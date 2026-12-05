@@ -41,7 +41,9 @@ representation to the class of the reduction of any of its `G`-stable full `O`-l
 * `TauCeti.reductionK0_eq_of_equiv_of_isFullLattice`: stable full lattices in equivalent
   representations over `K` have the same reduction class.
 * `TauCeti.decompositionMap_of`: the decomposition map sends the class of a representation
-  to the reduction class of any of its stable full lattices.
+  to the reduction class of any of its stable full lattices, for an unbundled representation
+  with an independent `O`-module structure on its carrier; the `FDRep` specialization is
+  `TauCeti.decompositionMap_of_fdRep_of_isFullLattice`.
 
 ## References
 
@@ -68,13 +70,26 @@ variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 
 /-- The carrier of a finite-dimensional representation over `K` is an `O`-module by
 restriction of scalars along `algebraMap O K`. This is the module structure with respect to
-which stable `O`-lattices in the representation are taken. -/
-instance (priority := 100) instModuleFDRep (V : FDRep K G) : Module O V :=
+which stable `O`-lattices in the representation are taken.
+
+This is a plain definition, not a global instance: the construction only assumes
+`[CommRing O] [Field K] [Algebra O K] [Group G]`, so as an instance it would fire for every
+algebra `O → K` and collide with pre-existing `O`-module structures on the same carrier —
+for the carrier `K ⊗[O] U`, for instance, typeclass search would select
+`TensorProduct.leftModule`, which is not definitionally the restriction-of-scalars
+structure. It is therefore supplied locally at the `FDRep` specializations below. -/
+@[instance_reducible]
+def instModuleFDRep (V : FDRep K G) : Module O V :=
   Module.compHom V (algebraMap O K)
 
+omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] [CharZero K] [Finite G] in
 /-- Restriction of scalars along `algebraMap O K` is compatible with the `K`-action on the
-carrier of a finite-dimensional representation. -/
-instance (priority := 100) (V : FDRep K G) : IsScalarTower O K V :=
+carrier of a finite-dimensional representation. Like `instModuleFDRep`, this is a plain
+definition, supplied locally at the `FDRep` specializations, not a global instance. -/
+theorem instIsScalarTowerFDRep (V : FDRep K G) :
+    letI := instModuleFDRep (O := O) (K := K) (G := G) V
+    IsScalarTower O K V :=
+  letI := instModuleFDRep (O := O) (K := K) (G := G) V
   IsScalarTower.of_algebraMap_smul (fun _r _ ↦ rfl)
 
 /-! ### Additivity of the reduction class for products -/
@@ -129,25 +144,35 @@ end Prod
 /-! ### Stable lattices and well-definedness of reduction -/
 
 /-- A choice of `G`-stable full `O`-lattice in a finite-dimensional representation over `K`,
-from `TauCeti.exists_isFullLattice_subrepresentation`. -/
-noncomputable def stableLattice (V : FDRep K G) :
-    Subrepresentation (Representation.restrictScalars O V.ρ) :=
-  Classical.choose (exists_isFullLattice_subrepresentation (O := O) K V.ρ)
+from `TauCeti.exists_isFullLattice_subrepresentation`. The representation is unbundled, with
+its `O`-module structure and scalar tower as independent instance arguments, matching
+`TauCeti.exists_isFullLattice_subrepresentation`: the lattice can therefore be taken in a
+representation whose carrier already carries an `O`-module structure (for example `K` itself
+via `Algebra.toModule`, or a tensor product via `TensorProduct.leftModule`). -/
+noncomputable def stableLattice {V : Type u} [AddCommGroup V] [Module K V] [Module O V]
+    [IsScalarTower O K V] [FiniteDimensional K V] (ρ : Representation K G V) :
+    Subrepresentation (ρ.restrictScalars O) :=
+  Classical.choose (exists_isFullLattice_subrepresentation (O := O) K ρ)
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [CharZero K] in
 /-- The chosen stable lattice is a full lattice. -/
-theorem stableLattice_isFullLattice (V : FDRep K G) :
-    Submodule.IsFullLattice (R := O) K (stableLattice V).toSubmodule :=
-  Classical.choose_spec (exists_isFullLattice_subrepresentation (O := O) K V.ρ)
+theorem stableLattice_isFullLattice {V : Type u} [AddCommGroup V] [Module K V] [Module O V]
+    [IsScalarTower O K V] [FiniteDimensional K V] (ρ : Representation K G V) :
+    Submodule.IsFullLattice (R := O) K (stableLattice ρ).toSubmodule :=
+  Classical.choose_spec (exists_isFullLattice_subrepresentation (O := O) K ρ)
 
-/-- The reduction class of the chosen stable lattice of a finite-dimensional representation. -/
+/-- The reduction class of the chosen stable lattice of a finite-dimensional representation.
+The `O`-module structure on the carrier is the restriction-of-scalars structure
+`instModuleFDRep`, supplied locally. -/
 noncomputable def reductionOfFDRep (V : FDRep K G) :
     ExactK0 (finiteModulesExactStructure (IsLocalRing.ResidueField O)[G]) :=
-  letI := stableLattice_isFullLattice (O := O) (K := K) (G := G) V
-  letI : Module.Finite O (stableLattice (O := O) (K := K) (G := G) V).toSubmodule :=
+  letI := instModuleFDRep (O := O) (K := K) (G := G) V
+  letI := instIsScalarTowerFDRep (O := O) (K := K) (G := G) V
+  letI := stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
+  letI : Module.Finite O (stableLattice (O := O) (K := K) (G := G) V.ρ).toSubmodule :=
     Submodule.IsLattice.finite K _
   reductionK0 (IsLocalRing.ResidueField O)
-    (stableLattice (O := O) (K := K) (G := G) V).toRepresentation
+    (stableLattice (O := O) (K := K) (G := G) V.ρ).toRepresentation
 
 omit [CharZero K] [Finite G] in
 /-- **Lattices in equivalent representations have the same reduction class.** If `ρ` and `σ`
@@ -178,11 +203,15 @@ class. -/
 theorem reductionOfFDRep_eq_of_iso {V W : FDRep K G} (e : V ≅ W) :
     reductionOfFDRep (O := O) (K := K) (G := G) V =
       reductionOfFDRep (O := O) (K := K) (G := G) W := by
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) V
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) W
+  let := instModuleFDRep (O := O) (K := K) (G := G) V
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) V
+  let := instModuleFDRep (O := O) (K := K) (G := G) W
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) W
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) V.ρ
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) W.ρ
   exact reductionK0_eq_of_equiv_of_isFullLattice
-    (stableLattice (O := O) (K := K) (G := G) V)
-    (stableLattice (O := O) (K := K) (G := G) W) (FDRep.isoToEquiv e)
+    (stableLattice (O := O) (K := K) (G := G) V.ρ)
+    (stableLattice (O := O) (K := K) (G := G) W.ρ) (FDRep.isoToEquiv e)
 
 /-! ### The product of two stable lattices -/
 
@@ -291,17 +320,23 @@ theorem reductionOfFDRep_biprod (X Y : FDRep K G) :
     reductionOfFDRep (O := O) (K := K) (G := G) (X ⊞ Y) =
       reductionOfFDRep (O := O) (K := K) (G := G) X +
         reductionOfFDRep (O := O) (K := K) (G := G) Y := by
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) X
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) Y
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) (X ⊞ Y)
-  have := (stableLattice (O := O) (K := K) (G := G) X).isFullLattice_prod
-    (stableLattice (O := O) (K := K) (G := G) Y)
+  let := instModuleFDRep (O := O) (K := K) (G := G) X
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) X
+  let := instModuleFDRep (O := O) (K := K) (G := G) Y
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) Y
+  let := instModuleFDRep (O := O) (K := K) (G := G) (X ⊞ Y)
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) (X ⊞ Y)
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) X.ρ
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) Y.ρ
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ
+  have := (stableLattice (O := O) (K := K) (G := G) X.ρ).isFullLattice_prod
+    (stableLattice (O := O) (K := K) (G := G) Y.ρ)
   refine (reductionK0_eq_of_equiv_of_isFullLattice
-    (stableLattice (O := O) (K := K) (G := G) (X ⊞ Y))
-    ((stableLattice (O := O) (K := K) (G := G) X).prod
-      (stableLattice (O := O) (K := K) (G := G) Y)) (FDRep.biprodEquivProd X Y)).trans ?_
-  exact reductionK0_prod_subrepresentation (stableLattice (O := O) (K := K) (G := G) X)
-    (stableLattice (O := O) (K := K) (G := G) Y)
+    (stableLattice (O := O) (K := K) (G := G) (X ⊞ Y).ρ)
+    ((stableLattice (O := O) (K := K) (G := G) X.ρ).prod
+      (stableLattice (O := O) (K := K) (G := G) Y.ρ)) (FDRep.biprodEquivProd X Y)).trans ?_
+  exact reductionK0_prod_subrepresentation (stableLattice (O := O) (K := K) (G := G) X.ρ)
+    (stableLattice (O := O) (K := K) (G := G) Y.ρ)
 
 /-- The additive invariant on finite-dimensional `K`-representations given by reduction of a
 stable full lattice. -/
@@ -334,19 +369,50 @@ theorem decompositionMap_of_fdRep (V : FDRep K G) :
   simp [decompositionMap, decompositionInvariant, - fdRepK0RingEquiv_of]
 
 /-- **The decomposition map on a representation class.** For a finite-dimensional
-representation `V` of `G` over `K` and any `G`-stable full `O`-lattice `L` in it, the
-decomposition map sends the class of `V` to the reduction class of `L`. -/
-theorem decompositionMap_of (V : FDRep K G)
-    (L : Subrepresentation (Representation.restrictScalars O V.ρ))
-    [L.toSubmodule.IsFullLattice K] :
+representation `ρ` of `G` over `K` and any `G`-stable full `O`-lattice `L` in it, the
+decomposition map sends the class of `ρ` to the reduction class of `L`. The representation
+is unbundled, with its `O`-module structure and scalar tower as independent instance
+arguments, matching `TauCeti.reductionK0_residueField_eq_of_isFullLattice`: the statement
+therefore applies to representations whose carrier already carries an `O`-module structure
+(for example `K` itself via `Algebra.toModule`, or a tensor product via
+`TensorProduct.leftModule`). -/
+theorem decompositionMap_of {V : Type u} [AddCommGroup V] [Module K V] [Module O V]
+    [IsScalarTower O K V] [FiniteDimensional K V] (ρ : Representation K G V)
+    (L : Subrepresentation (ρ.restrictScalars O)) [L.toSubmodule.IsFullLattice K] :
     decompositionMap (O := O) (K := K) (G := G)
-        (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
+        (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule ρ))) =
       letI : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
       reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation := by
-  let : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
-  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) V
-  rw [(fdRepK0RingEquiv_of V).symm, decompositionMap_of_fdRep]
-  exact reductionK0_residueField_eq_of_isFullLattice
-    (stableLattice (O := O) (K := K) (G := G) V) L
+  let := instModuleFDRep (O := O) (K := K) (G := G) (FDRep.ofShrink ρ)
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) (FDRep.ofShrink ρ)
+  have hLHS : ExactK0.of (FGModuleCat.of K[G] (Representation.asModule ρ)) =
+      fdRepK0RingEquiv K G (ExactK0.of (FDRep.ofShrink ρ)) := by
+    rw [fdRepK0RingEquiv_of]
+    exact (ExactK0.of_congr (LinearEquiv.toFGModuleCatIso (R := K[G])
+      (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)))).symm
+  rw [hLHS, decompositionMap_of_fdRep]
+  have := stableLattice_isFullLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ
+  exact reductionK0_eq_of_equiv_of_isFullLattice
+    (stableLattice (O := O) (K := K) (G := G) (FDRep.ofShrink ρ).ρ) L
+    (FDRep.ofShrinkEquiv ρ)
+
+/-- **The decomposition map on a representation class, `FDRep` form.** For a
+finite-dimensional representation `V` of `G` over `K` and any `G`-stable full `O`-lattice
+`L` in it — taken with respect to the restriction-of-scalars structure `instModuleFDRep`,
+supplied locally in the statement — the decomposition map sends the class of `V` to the
+reduction class of `L`. This is the specialization of `decompositionMap_of` to `V.ρ`. -/
+theorem decompositionMap_of_fdRep_of_isFullLattice (V : FDRep K G) :
+    letI := instModuleFDRep (O := O) (K := K) (G := G) V
+    letI := instIsScalarTowerFDRep (O := O) (K := K) (G := G) V
+    ∀ (L : Subrepresentation (Representation.restrictScalars O V.ρ))
+      [L.toSubmodule.IsFullLattice K],
+      decompositionMap (O := O) (K := K) (G := G)
+          (ExactK0.of (FGModuleCat.of K[G] (Representation.asModule V.ρ))) =
+        letI : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
+        reductionK0 (IsLocalRing.ResidueField O) L.toRepresentation := by
+  intro L _
+  let := instModuleFDRep (O := O) (K := K) (G := G) V
+  let := instIsScalarTowerFDRep (O := O) (K := K) (G := G) V
+  exact decompositionMap_of V.ρ L
 
 end TauCeti
