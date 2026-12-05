@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.ZariskiTopology
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 
