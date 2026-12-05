@@ -28,21 +28,16 @@ and `K₀`-invariant vector `v`, `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(�
 
 ## Main results
 
-* `HeckeRing.GLn.inverseTranspose_minusculeDiag`,
-  `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_minusculeDiag_eq`: `θ(η_j) = η_j⁻¹` and
-  `η_n · θ(η_j)` is conjugate to `η_{n - j}` by the reversal permutation matrix.
-* `HeckeRing.GLn.image_inverseTranspose_doubleCoset_integralGL`,
-  `HeckeRing.GLn.inverseTranspose_mem_doubleCoset_integralGL_iff`,
-  `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff`: action of `θ` and
-  `g ↦ η_n · θ(g)` on `integralGL` and minuscule double cosets.
-* `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inverseTranspose`,
-  `HeckeRing.GLn.single_inverseTranspose_minusculeDiag_eq`: local Hecke ring identities
-  `T^{(n)} [K₀ θ(η_j) K₀] = T^{(n - j)}` and `[K₀ θ(η_j) K₀] = (T^{(n)})⁻¹ T^{(n - j)}`.
-* `HeckeRing.GLn.exists_out_inverseTransposeCosetEquiv`,
+* `HeckeRing.GLn.inverseTranspose_minusculeDiag`: `θ(η_j) = η_j⁻¹`.
+* `HeckeRing.GLn.minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff`: action of
+  `g ↦ η_n · θ(g)` on minuscule double cosets.
+* `HeckeRing.GLn.inverseTransposeCosetEquiv_apply_mk`,
+  `HeckeRing.GLn.inverseTransposeCosetEquiv_symm`,
+  `HeckeRing.GLn.exists_out_inverseTransposeCosetEquiv`,
   `HeckeRing.GLn.out_inverseTransposeCosetEquiv_mem_doubleCoset_iff`,
-  `HeckeRing.GLn.doubleCosetOperator_comp_inverseTranspose_minusculeDiag`: representative formula,
-  coset-membership duality, and representation-theoretic duality of minuscule double coset
-  operators.
+  `HeckeRing.GLn.doubleCosetOperator_comp_inverseTranspose_minusculeDiag`: coset-evaluation API,
+  representative formula, coset-membership duality, and representation-theoretic duality of
+  minuscule double coset operators.
 
 ## References
 
@@ -51,13 +46,13 @@ and `K₀`-invariant vector `v`, `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(�
 * Adapted from `grh-lean` (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
   Anthropic PBC): `New.mem_partialCosets_invTransposeGL_iff` and `New.partialHecke_dual` (`m = 0`)
   in `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean`, generalized to any commutative ring `R`, field
-  `K`, `π : Kˣ`, and representation over a commutative ring `A`.
+  `K`, `π : Kˣ`, and representation over a commutative semiring `A`.
 -/
 
 public section
 
 open Matrix DoubleCoset TauCeti
-open scoped HeckeCosetModule Pointwise
+open scoped Pointwise
 
 namespace HeckeRing.GLn
 
@@ -71,40 +66,7 @@ theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
     GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) = (minusculeDiag π n j)⁻¹ := by
   rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv]; rfl
 
-/-- `η_n · θ(η_j)` is conjugate to `η_{n - j}` by the reversal permutation matrix. -/
-theorem minusculeDiag_self_mul_inverseTranspose_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
-    minusculeDiag π n n * GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) =
-      (permutationGL (k := K) Fin.revPerm)⁻¹ * minusculeDiag π n (n - j) *
-        permutationGL (k := K) Fin.revPerm := by
-  rw [inverseTranspose_minusculeDiag, minusculeDiag_self_mul_inv_eq π hj]
-
-variable {R : Type*} [CommRing R] [Algebra R K] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- Inverse transpose maps `K₀ g K₀` onto `K₀ θ(g) K₀`. -/
-theorem image_inverseTranspose_doubleCoset_integralGL (g : GL ι K) :
-    GeneralLinearGroup.inverseTranspose ''
-        doubleCoset g (integralGL R K ι) (integralGL R K ι) =
-      doubleCoset (GeneralLinearGroup.inverseTranspose g)
-        (integralGL R K ι) (integralGL R K ι) := by
-  ext h; simp only [Set.mem_image, mem_doubleCoset]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨x, ⟨k₁, hk₁, k₂, hk₂, rfl⟩, rfl⟩
-    exact ⟨_, inverseTranspose_mem_integralGL_iff.mpr hk₁, _,
-      inverseTranspose_mem_integralGL_iff.mpr hk₂, by simp only [map_mul]⟩
-  · rintro ⟨k₁, hk₁, k₂, hk₂, rfl⟩
-    exact ⟨GeneralLinearGroup.inverseTranspose k₁ * g * GeneralLinearGroup.inverseTranspose k₂,
-      ⟨_, inverseTranspose_mem_integralGL_iff.mpr hk₁, _,
-        inverseTranspose_mem_integralGL_iff.mpr hk₂, rfl⟩,
-      by simp only [map_mul, GeneralLinearGroup.inverseTranspose_inverseTranspose]⟩
-
-/-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
-theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :
-    GeneralLinearGroup.inverseTranspose h ∈
-        doubleCoset (GeneralLinearGroup.inverseTranspose g)
-          (integralGL R K ι) (integralGL R K ι) ↔
-      h ∈ doubleCoset g (integralGL R K ι) (integralGL R K ι) := by
-  rw [← image_inverseTranspose_doubleCoset_integralGL,
-    GeneralLinearGroup.inverseTranspose.injective.mem_set_image]
+variable {R : Type*} [CommRing R] [Algebra R K]
 
 /-- **Duality of minuscule double cosets.** For `j ≤ n`, `g ↦ η_n · θ(g)` carries `K₀ η_j K₀`
 bijectively onto `K₀ η_{n - j} K₀`. -/
@@ -128,7 +90,7 @@ theorem minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (π : Kˣ) {
           (minusculeDiag π n n * GeneralLinearGroup.inverseTranspose (minusculeDiag π n k)) *
           GeneralLinearGroup.inverseTranspose k₂ := by
       rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc, ← hc]; group
-    rw [hmul, minusculeDiag_self_mul_inverseTranspose_minusculeDiag_eq π hk]
+    rw [hmul, inverseTranspose_minusculeDiag, minusculeDiag_self_mul_inv_eq π hk]
     exact mem_doubleCoset.mpr ⟨_, mul_mem (inverseTranspose_mem_integralGL_iff.mpr hk₁)
         (inv_mem (permutationGL_mem_integralGL Fin.revPerm)), _,
       mul_mem (permutationGL_mem_integralGL Fin.revPerm)
@@ -140,34 +102,10 @@ theorem minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (π : Kˣ) {
 
 end MatrixDuality
 
-section HeckeRing
-
-open HeckeCosetModule
-
-variable {R K : Type*} [CommRing R] [Field K] [Algebra R K]
-  [IsFractionRing R K] [Ring.HasFiniteQuotients R] (S : Type*) [Semiring S] {n : ℕ}
-
-/-- In the local Hecke ring of `(GL_n(K), GL_n(R))`, `T^{(n)} [K₀ θ(η_j) K₀] = T^{(n - j)}`. -/
-theorem single_minusculeCoset_self_mul_single_inverseTranspose (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
-    single S (minusculeCoset R π n n) 1 *
-        single S (HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n))
-          ⟨GeneralLinearGroup.inverseTranspose (minusculeDiag π n j), Submonoid.mem_top _⟩) 1 =
-      single S (minusculeCoset R π n (n - j)) 1 := by
-  rw [inverseTranspose_minusculeDiag, single_minusculeCoset_self_mul_single_inv S π hj]
-
-/-- In the local Hecke ring, `[K₀ θ(η_j) K₀] = (T^{(n)})⁻¹ T^{(n - j)}`. -/
-theorem single_inverseTranspose_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
-    single S (HeckeCoset.mk (integralGL R K (Fin n)) (integralGL R K (Fin n))
-        ⟨GeneralLinearGroup.inverseTranspose (minusculeDiag π n j), Submonoid.mem_top _⟩) 1 =
-      ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
-  rw [inverseTranspose_minusculeDiag, single_inv_minusculeDiag_eq S π hj]
-
-end HeckeRing
-
 section RepresentationDuality
 
 variable {R K A W : Type*} [CommRing R] [Field K] [Algebra R K]
-  [CommRing A] [AddCommMonoid W] [Module A W] {n : ℕ}
+  [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
 
 variable (R) in
 /-- The involution `g K₀ ↦ (η_n · θ(g)) K₀` on `GL_n(K) ⧸ integralGL R K (Fin n)`. -/
@@ -187,6 +125,24 @@ def inverseTransposeCosetEquiv (π : Kˣ) (n : ℕ) :
         GeneralLinearGroup.inverseTranspose_inverseTranspose, ← mul_assoc, mul_inv_cancel, one_mul,
         inv_mul_cancel, one_mem])
 
+variable (R) in
+/-- Value of `inverseTransposeCosetEquiv` on a coset `g K₀`. -/
+@[simp]
+theorem inverseTransposeCosetEquiv_apply_mk (π : Kˣ) (n : ℕ) (g : GL (Fin n) K) :
+    inverseTransposeCosetEquiv R π n (g : GL (Fin n) K ⧸ integralGL R K (Fin n)) =
+      ((minusculeDiag π n n * GeneralLinearGroup.inverseTranspose g : GL (Fin n) K) :
+        GL (Fin n) K ⧸ integralGL R K (Fin n)) :=
+  by
+    -- `Function.Involutive.toPerm` and `Quotient.lift` compute definitionally on `Quotient.mk`.
+    rfl
+
+variable (R) in
+/-- `inverseTransposeCosetEquiv` is its own inverse. -/
+@[simp]
+theorem inverseTransposeCosetEquiv_symm (π : Kˣ) (n : ℕ) :
+    (inverseTransposeCosetEquiv R π n).symm = inverseTransposeCosetEquiv R π n := by
+  rfl
+
 /-- Representative formula for `inverseTransposeCosetEquiv`: `(e q).out = η_n · θ(q.out) · k` for
 some `k ∈ integralGL R K (Fin n)`. -/
 theorem exists_out_inverseTransposeCosetEquiv (π : Kˣ)
@@ -195,8 +151,7 @@ theorem exists_out_inverseTransposeCosetEquiv (π : Kˣ)
       minusculeDiag π n n * GeneralLinearGroup.inverseTranspose q.out * k := by
   have hrel : ((minusculeDiag π n n * GeneralLinearGroup.inverseTranspose q.out : GL (Fin n) K) :
       GL (Fin n) K ⧸ integralGL R K (Fin n)) = inverseTransposeCosetEquiv R π n q := by
-    conv_rhs => rw [← QuotientGroup.out_eq' q]
-    rfl
+    rw [← inverseTransposeCosetEquiv_apply_mk, QuotientGroup.out_eq']
   exact ⟨_, QuotientGroup.eq.mp (hrel.trans (QuotientGroup.out_eq' _).symm), by group⟩
 
 /-- `inverseTransposeCosetEquiv` swaps membership in the minuscule double cosets of `η_j` and
@@ -226,50 +181,18 @@ theorem doubleCosetOperator_comp_inverseTranspose_minusculeDiag
         (integralGL R K (Fin n)) (minusculeDiag π n j) v =
       ρ (minusculeDiag π n n)⁻¹
         (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
-  set K₀ := integralGL R K (Fin n)
-  set θ : GL (Fin n) K ≃* GL (Fin n) K := GeneralLinearGroup.inverseTranspose
-  set e := inverseTransposeCosetEquiv R π n
-  have hvK (k : GL (Fin n) K) (hk : k ∈ K₀) : ρ k v = v := by
-    simpa using Representation.mem_weightSpace.mp hv ⟨k, hk⟩
-  rw [Representation.doubleCosetOperator_def, Representation.doubleCosetOperator_def,
-    Representation.heckeOperator_def, Representation.heckeOperator_def]
-  set F₁ : GL (Fin n) K ⧸ K₀ → Module.End A W := fun q ↦
-    (doubleCoset (minusculeDiag π n j) K₀ K₀).indicator (1 : GL (Fin n) K → A) q.out •
-      (ρ.comp θ.toMonoidHom) q.out
-  set F₂ : GL (Fin n) K ⧸ K₀ → Module.End A W := fun q ↦
-    (doubleCoset (minusculeDiag π n (n - j)) K₀ K₀).indicator (1 : GL (Fin n) K → A) q.out • ρ q.out
-  have hmem (q : GL (Fin n) K ⧸ K₀) : (e q).out ∈ doubleCoset (minusculeDiag π n (n - j)) K₀ K₀ ↔
-      q.out ∈ doubleCoset (minusculeDiag π n j) K₀ K₀ :=
-    out_inverseTransposeCosetEquiv_mem_doubleCoset_iff (R := R) π hj q
-  have hsupp : Function.support F₁ = e ⁻¹' Function.support F₂ := by
-    ext q; simp only [Set.mem_preimage, Function.mem_support, ne_eq, F₁, F₂]
-    by_cases hq : q.out ∈ doubleCoset (minusculeDiag π n j) K₀ K₀
-    · simp only [Set.indicator_of_mem hq, Set.indicator_of_mem ((hmem q).mpr hq), Pi.one_apply,
-        one_smul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-      have h0 (g : GL (Fin n) K) : ρ g = 0 ↔ (1 : Module.End A W) = 0 :=
-        ⟨fun h ↦ by rw [← map_one ρ, ← inv_mul_cancel g, map_mul, h, mul_zero],
-          fun h ↦ by rw [← mul_one (ρ g), h, mul_zero]⟩
-      rw [h0, h0]
-    · simp [Set.indicator_of_notMem hq, Set.indicator_of_notMem (mt (hmem q).mp hq)]
-  by_cases hfin : (Function.support F₂).Finite
-  · have hfin₁ : (Function.support F₁).Finite := hsupp ▸ hfin.preimage e.injective.injOn
-    rw [finsum_eq_sum _ hfin₁, finsum_eq_sum _ hfin, LinearMap.sum_apply, LinearMap.sum_apply,
-      map_sum]
-    refine Finset.sum_bij (fun q _ ↦ e q)
-      (fun q hq ↦ hfin.mem_toFinset.mpr (by simpa [hsupp] using hfin₁.mem_toFinset.mp hq))
-      (fun _ _ _ _ h ↦ e.injective h) (fun q hq ↦ ⟨e.symm q, hfin₁.mem_toFinset.mpr
-        (by simpa [hsupp] using hfin.mem_toFinset.mp hq), e.apply_symm_apply q⟩) fun q _ ↦ ?_
-    obtain ⟨k, hk, hout⟩ := exists_out_inverseTransposeCosetEquiv (R := R) π q
-    by_cases hq : q.out ∈ doubleCoset (minusculeDiag π n j) K₀ K₀
-    · simp only [F₁, F₂, Set.indicator_of_mem hq, Set.indicator_of_mem ((hmem q).mpr hq),
-        Pi.one_apply, one_smul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-      rw [hout, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc, inv_mul_cancel_left, map_mul,
-        mul_apply_eq_comp, hvK k hk]
-    · simp [F₁, F₂, Set.indicator_of_notMem hq, Set.indicator_of_notMem (mt (hmem q).mp hq)]
-  · have hfin₁ : ¬(Function.support F₁).Finite :=
-      fun h ↦ hfin (by simpa [hsupp, Set.image_preimage_eq _ e.surjective] using h.image e)
-    rw [finsum_of_infinite_support hfin₁, finsum_of_infinite_support hfin, LinearMap.zero_apply,
-      map_zero]
+  rw [Representation.doubleCosetOperator_def, Representation.doubleCosetOperator_def]
+  exact Representation.heckeOperator_comp_apply_eq_of_equiv (inverseTransposeCosetEquiv R π n)
+    (fun q ↦ by
+      by_cases hq : q.out ∈ doubleCoset (minusculeDiag π n j)
+          (integralGL R K (Fin n)) (integralGL R K (Fin n))
+      · rw [Set.indicator_of_mem
+            ((out_inverseTransposeCosetEquiv_mem_doubleCoset_iff (R := R) π hj q).mpr hq),
+          Set.indicator_of_mem hq, Pi.one_apply, Pi.one_apply]
+      · rw [Set.indicator_of_notMem
+            (mt (out_inverseTransposeCosetEquiv_mem_doubleCoset_iff (R := R) π hj q).mp hq),
+          Set.indicator_of_notMem hq])
+    (exists_out_inverseTransposeCosetEquiv (R := R) π) hv
 
 end RepresentationDuality
 

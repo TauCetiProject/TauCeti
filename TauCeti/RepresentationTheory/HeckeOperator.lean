@@ -127,6 +127,40 @@ theorem heckeOperator_apply_comp_inv_mul (hf : ∀ g, ∀ k ∈ K, f (g * k) = f
         simp [mul_assoc]⟩)]
   simp [map_sum, map_mul]
 
+/-- **Reindexing a Hecke operator along a coset equivalence.** If `e` permutes `G ⧸ K` so that
+`f₂ (e q).out = f₁ q.out` and `(e q).out = c * θ q.out * k` with `k ∈ K`, then on any `K`-invariant
+vector `v`, the Hecke operator of `f₁` for `ρ ∘ θ` equals `ρ c⁻¹` applied to the Hecke operator of
+`f₂` for `ρ`. -/
+theorem heckeOperator_comp_apply_eq_of_equiv {θ : G →* G} {f₁ f₂ : G → A} {c : G}
+    (e : G ⧸ K ≃ G ⧸ K) (hf : ∀ q : G ⧸ K, f₂ (e q).out = f₁ q.out)
+    (he : ∀ q : G ⧸ K, ∃ k ∈ K, (e q).out = c * θ q.out * k)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    heckeOperator (ρ.comp θ) K f₁ v = ρ c⁻¹ (ρ.heckeOperator K f₂ v) := by
+  have hvK (k : G) (hk : k ∈ K) : ρ k v = v := by simpa using mem_weightSpace.1 hv ⟨k, hk⟩
+  have hsmul_zero (a : A) (g₁ g₂ : G) (h : a • ρ g₁ = 0) : a • ρ g₂ = 0 := by
+    have := congrArg (ρ (g₂ * g₁⁻¹) * ·) h
+    simpa [mul_smul_comm, ← map_mul] using this
+  rw [heckeOperator_def, heckeOperator_def,
+    ← finsum_comp_equiv e (f := fun q ↦ f₂ q.out • ρ q.out)]
+  set F₁ : G ⧸ K → Module.End A W := fun q ↦ f₁ q.out • (ρ.comp θ) q.out
+  set F₂ : G ⧸ K → Module.End A W := fun q ↦ f₂ (e q).out • ρ (e q).out
+  have hsupp : support F₁ = support F₂ := by
+    ext q
+    simp only [mem_support, ne_eq, F₁, F₂, hf q, MonoidHom.comp_apply]
+    exact not_congr ⟨hsmul_zero _ _ _, hsmul_zero _ _ _⟩
+  by_cases hfin : (support F₁).Finite
+  · have hfin₂ : (support F₂).Finite := hsupp ▸ hfin
+    rw [finsum_eq_sum F₁ hfin, finsum_eq_sum F₂ hfin₂, LinearMap.sum_apply,
+      LinearMap.sum_apply, map_sum]
+    refine Finset.sum_congr (by ext q; simp [hsupp]) fun q _ ↦ ?_
+    obtain ⟨k, hk, hout⟩ := he q
+    simp only [F₁, F₂, LinearMap.smul_apply, map_smul, hf q, MonoidHom.comp_apply]
+    rw [hout, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc, inv_mul_cancel_left, map_mul,
+      mul_apply_eq_comp, hvK k hk]
+  · have hinf₂ : ¬(support F₂).Finite := hsupp ▸ hfin
+    rw [finsum_of_infinite_support hfin, finsum_of_infinite_support hinf₂,
+      LinearMap.zero_apply, map_zero]
+
 /-- For `f` supported on finitely many cosets, the Hecke operator is the finite sum of
 `f(q.out) ρ(q.out)` over those cosets. -/
 theorem heckeOperator_eq_sum (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite) :
