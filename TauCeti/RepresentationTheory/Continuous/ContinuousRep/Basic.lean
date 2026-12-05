@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Transvection.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -66,6 +67,8 @@ finitely many vectors.
   and `trans`.
 * `TauCeti.ContinuousRep.ofCharacter`: the rank-one representation of a continuous character
   `Γ →ₜ* Aˣ`.
+* `TauCeti.ContinuousRep.characterExtension`: the unipotent extension of the trivial line by
+  itself on `A × A` attached to a continuous additive character `Γ →ₜ* Multiplicative A`.
 * `TauCeti.ContinuousRep.baseChange`: extension of scalars `B ⊗[A] M` along a continuous
   coefficient map, using `Representation.baseChange`.
 * `TauCeti.ContinuousRep.Iso.baseChange`: extension of scalars of an isomorphism.
@@ -666,6 +669,40 @@ theorem nonempty_iso_ofCharacter_iff (χ ψ : Γ →ₜ* Aˣ) :
   simpa [hψ] using e.isIntertwining g 1
 
 end ofCharacter
+
+section characterExtension
+
+variable {Γ A : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommSemiring A] [TopologicalSpace A]
+  [IsTopologicalSemiring A]
+
+/-- **The extension representation `E(ψ)` of an additive character** `ψ : Γ → A`, written as a
+continuous homomorphism to `Multiplicative A`: the module `A × A`, on which `g` acts by the
+unipotent matrix `[[1, ψ g], [0, 1]]`, that is `g • (x, y) = (x + ψ(g) y, y)`. It is an extension
+of the trivial line by itself. -/
+def characterExtension (ψ : Γ →ₜ* Multiplicative A) : ContinuousRep Γ A (A × A) where
+  toRepresentation :=
+    { toFun g := LinearMap.transvection (LinearMap.snd A A A) ((ψ g).toAdd, 0)
+      map_one' := by ext <;> simp [LinearMap.transvection.apply]
+      map_mul' g h := by ext <;> simp [LinearMap.transvection.apply, add_comm] }
+  continuous_action := by
+    have hψ : Continuous fun g : Γ => (ψ g).toAdd := continuous_toAdd.comp ψ.continuous
+    exact continuous_snd.add ((continuous_snd.comp continuous_snd).smul
+      ((hψ.comp continuous_fst).prodMk continuous_const))
+
+/-- `g` acts on `E(ψ)` by `(x, y) ↦ (x + ψ(g) y, y)`. -/
+@[simp]
+theorem characterExtension_apply (ψ : Γ →ₜ* Multiplicative A) (g : Γ) (x : A × A) :
+    characterExtension ψ g x = (x.1 + (ψ g).toAdd * x.2, x.2) := by
+  rw [← coe_toRepresentation]
+  ext <;> simp [characterExtension, LinearMap.transvection.apply, mul_comm]
+
+/-- The extension representation of the trivial character is the trivial representation. -/
+@[simp]
+theorem characterExtension_one :
+    characterExtension (1 : Γ →ₜ* Multiplicative A) = trivial Γ A (A × A) :=
+  ext fun g x => by simp
+
+end characterExtension
 
 section BaseChange
 

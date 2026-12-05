@@ -96,16 +96,17 @@ private theorem cocyclesMap1_kummerCocycleModTwo (e : K ≃+* L) {a : Kˣ}
     {α : (SeparableClosure K)ˣ}
     (hα : α ^ 2 = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a) :
     cocyclesMap1 (AbsoluteGaloisGroup K) (trivialF2 (AbsoluteGaloisGroup K)).V
-        (AbsoluteGaloisGroup L) (trivialF2 (AbsoluteGaloisGroup L)).V e.absoluteGaloisGroupCongr
+        (AbsoluteGaloisGroup L) (trivialF2 (AbsoluteGaloisGroup L)).V
+            e.absoluteGaloisGroupCongr.toContinuousMonoidHom
         trivialF2CoeffHom continuous_of_discreteTopology
         (trivialF2CoeffHom_smul
-          ((e.absoluteGaloisGroupCongr : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K) :
+          (e.absoluteGaloisGroupCongr.toContinuousMonoidHom :
             AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K))
         (kummerCocycleModTwo K hα) =
       kummerCocycleModTwo L (units_map_separableClosureCongr_symm_pow e hα) := by
   refine Subtype.ext (funext fun g ↦ (trivialF2Equiv _).injective ?_)
   rw [kummerCocycleModTwo_apply, cocyclesMap1_apply]
-  simp only [ContinuousMonoidHom.coe_coe, trivialF2CoeffHom_apply, AddEquiv.apply_symm_apply,
+  simp only [trivialF2CoeffHom_apply, AddEquiv.apply_symm_apply,
     kummerCocycleModTwo_apply]
   split_ifs with h₁ h₂ h₂
   · rfl

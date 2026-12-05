@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Kronecker
 import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 import TauCeti.Algebra.Homology.CochainComplex.Antidiagonal
 import TauCeti.Geometry.Manifold.Morse.Boundary.Duality
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The mod-two Morse cochain complex and duality for the opposite function
@@ -20,9 +21,13 @@ Morse–Smale pseudo-gradient adapted to `f`. The **mod-two Morse cochain comple
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainComplex`) is the cochain complex
 `Hom(CM_*(f), 𝔽₂)` of linear forms on the mod-two Morse chains, with differential `δa = a ∘ ∂`,
 Mathlib's `ChainComplex.linearYonedaObj` of the Morse chain complex. Its cohomology is the mod-two
-Morse cohomology of `(f, X)`. Since `𝔽₂` is a field, the Kronecker pairing identifies it with the
-dual of the mod-two Morse homology (`IsMorseSmale.morseCohomologyEquiv`), so the two have the same
-dimension in each degree.
+Morse cohomology of `(f, X)`. A cochain of degree `i` extends by zero to a linear form on all
+Morse chains (`IsMorseSmale.morseCochainExtension`), and a linear form on all Morse chains
+restricts to a cochain of each degree (`IsMorseSmale.morseCochainRestriction`); since the total
+Morse boundary lowers the index by exactly one, both intertwine the coboundary with
+precomposition by the total Morse boundary. Since `𝔽₂` is a field, the Kronecker pairing
+identifies the Morse cohomology with the dual of the mod-two Morse homology
+(`IsMorseSmale.morseCohomologyEquiv`), so the two have the same dimension in each degree.
 
 The opposite function `-f`, with the pseudo-gradient `-X`, has the same critical points, with
 Morse indices `n - ind_f`, and the trajectories of `-X` are those of `X` run backwards
@@ -50,11 +55,26 @@ manifolds.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `morseCochainComplex`: the mod-two Morse cochain complex.
+* `morseCochainComplex`: the mod-two Morse cochain complex, with
+  `morseCochainComplex_d_hom_hom_apply` evaluating the coboundary `δa = a ∘ ∂` on a chain.
+* `morseCochainExtension`: a cochain of degree `i` extended by zero to a linear form on all Morse
+  chains, with `morseCochainExtension_d`: the extension of `δa` is the extension of `a` composed
+  with the total Morse boundary.
+* `morseCochainRestriction`: a linear form on all Morse chains restricted to a cochain of degree
+  `n`, with `morseCochainComplex_d_morseCochainRestriction`: the coboundary of a restriction is the
+  restriction of the composite with the total Morse boundary, and
+  `morseCochainExtension_morseCochainRestriction`: extension by zero undoes restriction on forms
+  vanishing off index `n`.
+* `morseCochainExtension_comp_morseBoundary_eq_zero_iff`: a cochain is a cocycle exactly when its
+  extension by zero vanishes on boundaries, and
+  `morseCochainRestriction_comp_morseBoundary_mem_range`: the restriction of a form composed with
+  the total Morse boundary is a coboundary.
 * `morseCohomologyEquiv`: the Kronecker pairing identifies the Morse cohomology in degree `i` with
   the dual of the Morse homology in degree `i` (`morseCohomologyEquiv_apply`).
 * `finrank_homology_morseCochainComplex`: the Morse cohomology and homology have the same
   dimension in each degree.
+* `isZero_homology_morseCochainComplex_of_finrank_lt`: the Morse cohomology vanishes above the
+  dimension.
 * `morseCochainToNegChain`: a cochain of `f` read as a chain of `-f`.
 * `toDual_domLCongr_morseCochainToNegChain`: in complementary degrees it inverts the
   identification of chains of `-f` with cochains of `f` of `toDual_comp_morseBoundaryAt_neg`.
@@ -124,6 +144,17 @@ theorem morseCochainComplex_d_apply (i : ℕ)
     (h.morseCochainComplex hf).d i (i + 1) a = (h.morseComplex hf).d (i + 1) i ≫ a :=
   (rfl)
 
+/-- The Morse coboundary of a cochain `a` of index `i`, evaluated on a chain `c` of index `i + 1`,
+is the value of `a` on the graded Morse boundary of `c`. -/
+@[simp]
+theorem morseCochainComplex_d_hom_hom_apply (i : ℕ) (a : (h.morseCochainComplex hf).X i)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1} →₀ ZMod 2) :
+    (((h.morseCochainComplex hf).d i (i + 1)).hom a).hom c = a.hom (h.morseBoundaryAt hf i c) := by
+  -- `erw`: `morseCochainComplex_d_apply` and `morseComplex_d_apply` apply morphisms through the
+  -- concrete-category coercion, and the cochain `a` is an element of a term of the complex rather
+  -- than syntactically a morphism, so the rewrites only match up to unfolding these coercions.
+  erw [h.morseCochainComplex_d_apply hf i a, ConcreteCategory.comp_apply, morseComplex_d_apply]
+
 /-- **Morse cohomology is dual to Morse homology.** The Kronecker pairing identifies the mod-two
 Morse cohomology in degree `i` with the space of linear forms on the mod-two Morse homology in
 degree `i`. -/
@@ -154,6 +185,164 @@ theorem finrank_homology_morseCochainComplex (i : ℕ) :
   rw [((h.morseCohomologyEquiv hf i).trans (ModuleCat.homLinearEquiv.trans
     (LinearEquiv.congrRight ULift.moduleEquiv))).finrank_eq]
   exact Subspace.dual_finrank_eq
+
+/-- The mod-two Morse cohomology vanishes above the dimension of `M`: it is dual to the Morse
+homology, which vanishes there. -/
+theorem isZero_homology_morseCochainComplex_of_finrank_lt {i : ℕ} (hi : finrank ℝ E < i) :
+    IsZero ((h.morseCochainComplex hf).homology i) := by
+  have : Subsingleton ((h.morseComplex hf).homology i ⟶
+      ModuleCat.of (ZMod 2) (ULift.{u} (ZMod 2))) :=
+    ⟨fun _ _ ↦ (h.isZero_homology_morseComplex_of_finrank_lt hf hi).eq_of_src _ _⟩
+  have : Subsingleton ((h.morseCochainComplex hf).homology i) :=
+    (h.morseCohomologyEquiv hf i).toEquiv.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-! ### Cochains as linear forms on all Morse chains -/
+
+/-- **A Morse cochain as a linear form on all Morse chains.** A mod-two Morse cochain of degree `i`
+extended by zero to a linear form on all mod-two Morse chains: its value on a chain is its value on
+the part of index `i` of the chain (`morseCochainExtension_apply`). -/
+noncomputable def morseCochainExtension (i : ℕ) :
+    (h.morseCochainComplex hf).X i →ₗ[ZMod 2]
+      ((criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) where
+  toFun a := ULift.moduleEquiv.toLinearMap ∘ₗ a.hom ∘ₗ
+    Finsupp.lsubtypeDomain {p : criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f p = i}
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The value of the extension by zero of a cochain `a` of degree `i` on a chain `c` is the value
+of `a` on the part of index `i` of `c`. -/
+theorem morseCochainExtension_apply (i : ℕ) (a : (h.morseCochainComplex hf).X i)
+    (c : criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) :
+    h.morseCochainExtension hf i a c =
+      (a.hom (c.subtypeDomain fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        manifoldMorseIndex 𝓘(ℝ, E) f p = i)).down := by
+  unfold morseCochainExtension
+  rfl
+
+/-- The extension by zero of a cochain `a` of degree `i` takes at a critical point `q` of index `i`
+the value of `a` at `q`. -/
+@[simp]
+theorem morseCochainExtension_single_of_eq (i : ℕ) (a : (h.morseCochainComplex hf).X i)
+    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i) :
+    h.morseCochainExtension hf i a (Finsupp.single q 1) =
+      (a.hom (Finsupp.single ⟨q, hq⟩ 1)).down := by
+  rw [morseCochainExtension_apply, Finsupp.subtypeDomain_single_of_pos
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq]
+
+/-- The extension by zero of a cochain of degree `i` vanishes at the critical points of index other
+than `i`. -/
+@[simp]
+theorem morseCochainExtension_single_of_ne (i : ℕ) (a : (h.morseCochainComplex hf).X i)
+    {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q ≠ i) :
+    h.morseCochainExtension hf i a (Finsupp.single q 1) = 0 := by
+  rw [morseCochainExtension_apply, Finsupp.subtypeDomain_single_of_neg
+    (p := fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x = i) hq]
+  exact congrArg ULift.down (map_zero a.hom)
+
+/-- A linear form on all mod-two Morse chains restricted to the chains of index `n`, as a Morse
+cochain of degree `n`. -/
+noncomputable def morseCochainRestriction (n : ℕ) :
+    ((criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) →ₗ[ZMod 2]
+      (h.morseCochainComplex hf).X n where
+  toFun φ := ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ φ ∘ₗ
+    Finsupp.lmapDomain (ZMod 2) (ZMod 2) Subtype.val)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The value of the restriction of a linear form `φ` on a chain `c` of index `n` is the value of
+`φ` on `c` read as a chain on all critical points. -/
+@[simp]
+theorem morseCochainRestriction_hom_apply (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2)
+    (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ZMod 2) :
+    ((h.morseCochainRestriction hf n φ).hom c).down = φ (c.mapDomain Subtype.val) := by
+  unfold morseCochainRestriction
+  rfl
+
+/-- **Restriction undoes extension by zero.** Restricting to the chains of index `i` the extension
+by zero of a cochain `a` of degree `i` gives back `a`. -/
+@[simp]
+theorem morseCochainRestriction_morseCochainExtension (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
+    h.morseCochainRestriction hf i (h.morseCochainExtension hf i a) = a := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainRestriction_hom_apply, morseCochainExtension_apply,
+    Finsupp.subtypeDomain_mapDomain_subtype]
+
+/-- **Extension by zero undoes restriction on forms of a single degree.** A linear form `φ` on all
+Morse chains which vanishes at the critical points of index other than `n` is the extension by zero
+of its restriction to the chains of index `n`. -/
+theorem morseCochainExtension_morseCochainRestriction (n : ℕ)
+    {φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2}
+    (hφ : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n →
+      φ (Finsupp.single p 1) = 0) :
+    h.morseCochainExtension hf n (h.morseCochainRestriction hf n φ) = φ := by
+  ext p
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = n
+  · rw [morseCochainExtension_single_of_eq _ _ _ _ hp, morseCochainRestriction_hom_apply,
+      Finsupp.mapDomain_single]
+  · rw [morseCochainExtension_single_of_ne _ _ _ _ hp, hφ p hp]
+
+/-- **Restricting to index zero kills boundaries.** The restriction to the chains of index `0` of
+a linear form composed with the total Morse boundary vanishes, since chains of index `0` are
+cycles (`morseBoundary_mapDomain_eq_zero_of_index_zero`). -/
+@[simp]
+theorem morseCochainRestriction_zero_comp_morseBoundary
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
+    h.morseCochainRestriction hf 0 (φ ∘ₗ h.morseBoundary hf) = 0 := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = 0} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainRestriction_hom_apply, LinearMap.comp_apply,
+    h.morseBoundary_mapDomain_eq_zero_of_index_zero hf c, map_zero]
+  -- The zero on the right is the zero of the cochain group `(morseCochainComplex hf).X 0`, which
+  -- is only definitionally the zero of the `ModuleCat` hom-set `ModuleCat.Hom _ (ULift (ZMod 2))`.
+  -- So `ModuleCat.hom_zero` does not fire syntactically (nor does `simp`), and unfolding through
+  -- the hom-set and `ULift` wrappers by `rfl` is needed to close `0 = (0.hom c).down`.
+  rfl
+
+/-- **Extension by zero and the coboundary.** The extension by zero of the coboundary `δa = a ∘ ∂`
+of a cochain `a` is the extension of `a` composed with the total mod-two Morse boundary. -/
+theorem morseCochainExtension_d (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
+    h.morseCochainExtension hf (i + 1) (((h.morseCochainComplex hf).d i (i + 1)).hom a) =
+      h.morseCochainExtension hf i a ∘ₗ h.morseBoundary hf := by
+  refine LinearMap.ext fun c ↦ ?_
+  rw [LinearMap.comp_apply, morseCochainExtension_apply, morseCochainExtension_apply,
+    morseCochainComplex_d_hom_hom_apply, morseBoundaryAt_subtypeDomain]
+
+/-- The coboundary of the restriction of a linear form `φ` is the restriction of `φ` composed with
+the total Morse boundary. -/
+theorem morseCochainComplex_d_morseCochainRestriction (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
+    ((h.morseCochainComplex hf).d n (n + 1)).hom (h.morseCochainRestriction hf n φ) =
+      h.morseCochainRestriction hf (n + 1) (φ ∘ₗ h.morseBoundary hf) := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainComplex_d_hom_hom_apply, morseCochainRestriction_hom_apply,
+    morseCochainRestriction_hom_apply, LinearMap.comp_apply, mapDomain_morseBoundaryAt]
+
+/-- **Cocycles extend to forms vanishing on boundaries.** The extension by zero of a cochain `a`
+vanishes on boundaries exactly when `a` is a cocycle. -/
+theorem morseCochainExtension_comp_morseBoundary_eq_zero_iff {i : ℕ}
+    (a : (h.morseCochainComplex hf).X i) :
+    h.morseCochainExtension hf i a ∘ₗ h.morseBoundary hf = 0 ↔
+      ((h.morseCochainComplex hf).d i (i + 1)).hom a = 0 := by
+  rw [← morseCochainExtension_d]
+  exact ⟨fun h0 ↦ by rw [← h.morseCochainRestriction_morseCochainExtension hf (i + 1)
+    (((h.morseCochainComplex hf).d i (i + 1)).hom a), h0, map_zero], fun h0 ↦ by rw [h0, map_zero]⟩
+
+/-- **Restrictions of forms composed with the boundary are coboundaries.** The restriction to the
+chains of index `n` of a linear form composed with the total Morse boundary is the coboundary of a
+cochain of degree `n - 1`; for `n = 0` it vanishes. -/
+theorem morseCochainRestriction_comp_morseBoundary_mem_range (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
+    h.morseCochainRestriction hf n (φ ∘ₗ h.morseBoundary hf) ∈
+      LinearMap.range ((h.morseCochainComplex hf).d (n - 1) n).hom := by
+  rcases n with _ | n
+  · rw [morseCochainRestriction_zero_comp_morseBoundary]
+    exact Submodule.zero_mem _
+  · exact ⟨h.morseCochainRestriction hf n φ, h.morseCochainComplex_d_morseCochainRestriction hf n φ⟩
 
 /-! ### Cochains of `f` as chains of `-f` -/
 
@@ -286,7 +475,7 @@ theorem morseCochainToNegChain_d_comp (i k : ℕ)
       (Finsupp.basisSingleOne.toDual_injective ?_)
     have key := LinearMap.congr_fun (h.toDual_comp_morseBoundaryAt_neg hf (j := k) (n := i)
       (by omega)) (h.morseCochainToNegChain hf i (k + 1) a)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at key
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at key
     rw [key, h.toDual_domLCongr_morseCochainToNegChain hf (by omega),
       h.toDual_domLCongr_morseCochainToNegChain hf (by omega)]
     refine LinearMap.ext fun c ↦ ?_

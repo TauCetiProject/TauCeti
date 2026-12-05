@@ -80,10 +80,10 @@ of preimages. The involution is built from its two inverse laws and not from
 its recursion depth. The bodies are exposed so that importing modules can compute with the two
 permutations. -/
 
-/-- The image of the generator `a` of the presentation of `Fi₂₂`, of index zero: an involution of
-the `3510` points. Entry `i` of the table is the image of the point `i`, and also its preimage. -/
-@[expose] def imageA : Equiv.Perm (Fin 3510) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `imageA`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def imageATable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x92d5a833b3cc7fa73866950679d014013a1cac66a993763abd000c00b00a0096de949b1bb2d56ea4daf593f348,
      0x705cf9be2d418423ac432671b05032b766f1778a28da36d602ba022e685fc1c026aa58960233b5c747b701f952,
      0x0597ccd3d8f846a0544e5acd5b33ff63704e04d04c76c2db6ff04895592f5436036279f1aa94b6b593544554a8,
@@ -201,17 +201,20 @@ the `3510` points. Entry `i` of the table is the image of the point `i`, and als
      0x7c5d6244da9d4896cad73225b462f6770457749453c422fdaddb0f53e4bfd0fcf77c4d78734a70d7c782cc750d,
      0x45b78b1d8d945c14a7d9128895b37ca34809ac031142f8b1cab55a4fe98f73c5313c0bfe28bd7e783d5fd7b215,
      0x576439aff97d424795109dae93a66e51a5085bdb1cda71f41aada402dda2ae48c015ed9eb7c5d23287ffd99262]
-  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 t i)
+
+/-- The image of the generator `a` of the presentation of `Fi₂₂`, of index zero: an involution of
+the `3510` points, with the images of the table `imageATable`, which are also its preimages. -/
+@[expose] def imageA : Equiv.Perm (Fin 3510) :=
+  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageATable i)
   { toFun := f
     invFun := f
     left_inv := by decide +kernel
     right_inv := by decide +kernel }
 
-/-- The image of the generator `b` of the presentation of `Fi₂₂`, of index one: a permutation of
-order `13` of the `3510` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] def imageB : Equiv.Perm (Fin 3510) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `imageB`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def imageBTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x19ad9459784f0a75fabb87820b895e9d6d8217d15f1d7476ba9024882b9a06d2f558512990ea005d44c022921c,
      0x0743cc49c9630c3a1ba2e947c39cbd02bcca4661b0d7f145d362335e859d6b6b3e3ca6e5328d23104707956bac,
      0x20dd9341dcf7221c78be483fd3f506b632e28cc247aae09246bd8c2a13b04a87ad03bc3688e5ce29402e464719,
@@ -329,7 +332,11 @@ entry `i` of the second table is its preimage. -/
      0xa6a4107317bc22f09c3e37209cf7f13b73010820b193ea75ca6b65c08591699a9f3d79ac38c89666439aaf18eb,
      0x1780b29c892c5f4be7b4ccfd5d73ad8458d038f8956d975d18604b6aaa3a0ba0739cc83cd267d253b8f674ccd4,
      0xc5bc1604211045497f1db1ba843b957949733eb58d0401a22b11908f837456ab025488a55f9d050f51583646a6]
-  let u : ℕ := Nat.ofDigits (2 ^ 360)
+
+/-- The table of preimages of `imageB`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] def imageBInvTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x0b5d30d1d4310b18fbb2f4813520d988639c816b3a85f23aa7121075237225041d5a880b5c11b134a0f0559259,
      0x04307db15a2648b11d98024526e4cecbf787cc603e736456031215b2439541312b95700c2b79d3520b96110bfc,
      0x6e19827561987f4c87c4aba420fa43cdc7e530514fd86ca453aa048620a3bc9c60b3ddb3692da714b2e445ed4e,
@@ -447,8 +454,13 @@ entry `i` of the second table is its preimage. -/
      0x28e294669834339c96a1cc3421e16109c1093749c6800a72bb08327bea0fa7888b2b83a45ccafe3dc98920212e,
      0x993cfb26f01c0581b3cb730353e9c51db048421c313f86a3a9d95128b24023201250dc1702d2898848e2a47d35,
      0x21f0c0572b1ec563cc6533191451c87a58b99f1ccc98bcf932036c1da0e5afb64ba219876aaa6d99a72ba455be]
-  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 t i)
-  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 u i)
+
+/-- The image of the generator `b` of the presentation of `Fi₂₂`, of index one: a permutation of
+order `13` of the `3510` points, with the images of the table `imageBTable` and the preimages of
+the table `imageBInvTable`. -/
+@[expose] def imageB : Equiv.Perm (Fin 3510) :=
+  let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBTable i)
+  let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBInvTable i)
   { toFun := f
     invFun := g
     left_inv := by decide +kernel

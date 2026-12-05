@@ -77,7 +77,7 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_odd (hp : Odd p
   obtain ⟨-, e₁, he₁⟩ := exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordNeTwo ρ hnd
     (isAlt_degreeOneForm_of_ne_two hp2 ρ)
   set f : freeProP p (Fin n) →ₜ* freeProP p (Fin n) :=
-    (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
+    e₁.toContinuousMonoidHom
   set w : pLowerCentralSeries p (freeProP p (Fin n)) 1 :=
     ⟨demushkinWordNeTwo p n (freeProPGen p n),
       demushkinWordNeTwo_mem_pLowerCentralSeries_one dvd_rfl n _⟩ with hw
@@ -96,13 +96,13 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_odd (hp : Odd p
     · exfalso
       apply hi
       set f' : freeProP p (Fin n) →ₜ* freeProP p (Fin n) :=
-        (e₁.symm : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
+        e₁.symm.toContinuousMonoidHom
       have hback : gradedMap p f'.toMonoidHom f'.continuous 1
           (gradedMap p f.toMonoidHom f.continuous 1 ρ) = ρ := by
         obtain ⟨x, hx⟩ := gradedMk_surjective 1 ρ
         rw [← hx, gradedMap_gradedMk, gradedMap_gradedMk]
         congr 1
-        exact Subtype.ext (e₁.symm_apply_apply x)
+        exact Subtype.ext (e₁.symm_apply_apply (x : freeProP p (Fin n)))
       rw [← hback, degreeOneBasis_repr_gradedMap_inl, he₁]
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       rw [degreeOneBasis_repr_gradedMk_demushkinWordNeTwo_inl (dvd_zero p)]

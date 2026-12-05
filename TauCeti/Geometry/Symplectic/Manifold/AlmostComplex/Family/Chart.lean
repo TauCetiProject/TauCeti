@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.ChartSource
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Domain-dependent almost complex structures in product charts
@@ -57,6 +58,10 @@ is the prescribed field.
   `ContMDiffAlmostComplexStructureFamily.contDiffOn_chartField_chartAt` and
   `ContMDiffAlmostComplexStructureFamily.chartField_chartAt_apply_apply` are the case of a domain
   modelled on `ℂ`.
+* `ContMDiffAlmostComplexStructureFamily.contDiffOn_chartField_chartAt_refl`,
+  `ContMDiffAlmostComplexStructureFamily.chartField_refl_mul_self`: with values in a normed space
+  read in its identity chart, the structure read in a preferred chart is jointly `Cⁿ` on the
+  product of the chart target with the whole space, and it squares to minus the identity.
 
 ## References
 
@@ -362,6 +367,20 @@ theorem chartField_apply (J : ContMDiffAlmostComplexStructureFamily I M IP P n)
     J.chartField φ ψ z v = (J.freeze (φ.symm z)).chartPushforward ψ v :=
   (rfl)
 
+/-- The derivative of the target chart intertwines the original fibre endomorphism with its
+coordinate expression at the chosen source parameter. -/
+theorem chartField_apply_mvfderiv (J : ContMDiffAlmostComplexStructureFamily I M IP P n)
+    (φ : OpenPartialHomeomorph P D) (ψ : OpenPartialHomeomorph M G) (z : D) {y : M}
+    (hy : y ∈ ψ.source) (hψ : MDifferentiableAt I 𝓘(ℝ, G) ψ y)
+    (hψs : MDifferentiableAt 𝓘(ℝ, G) I ψ.symm (ψ y)) (w : TangentSpace I y) :
+    J.chartField φ ψ z (ψ y) (mvfderiv I ψ y w) =
+      mvfderiv I ψ y (J.tangentEndomorphism (φ.symm z, y) w) := by
+  have h := (J.freeze (φ.symm z)).mfderiv_comp_toEndomorphism ψ hy hψ hψs
+  rw [freeze_toEndomorphism_apply] at h
+  rw [chartField_apply, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+    tangentEndomorphism_apply]
+  exact (DFunLike.congr_fun h w).symm
+
 /-- **Changing the chart of the target.** For two charts `ψ₁` and `ψ₂` of `M` with values in
 normed spaces and a point `w` of the source of the transition `Θ = ψ₂ ∘ ψ₁⁻¹`, the derivative of
 `Θ` at `w` intertwines the structure read in `φ` and `ψ₁` at `(z, w)` with the structure read in
@@ -449,7 +468,7 @@ theorem chartField_comp_symm_chartAt (J : ContMDiffAlmostComplexStructureFamily 
     funext w
     simp [extChartAt]
   · refine Filter.EventuallyEq.of_eq ?_
-    rw [OpenPartialHomeomorph.coe_symm_extendTrans_refl]
+    rw [OpenPartialHomeomorph.coe_extendTrans_refl_symm]
     funext w
     simp [extChartAt]
 
@@ -509,6 +528,34 @@ theorem chartField_chartAt_apply_apply
   simpa using J.chartField_comp_symm_chartAt_apply_apply x y z hv w
 
 end PreferredCharts
+
+section IdentityChart
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On a normed space, read in the identity chart, a structure squares to minus the identity. -/
+theorem chartField_refl_mul_self {D : Type*} [TopologicalSpace D]
+    (J : ContMDiffAlmostComplexStructureFamily 𝓘(ℝ, F) F IP P n) (φ : OpenPartialHomeomorph P D)
+    (z : D) (v : F) :
+    J.chartField φ (OpenPartialHomeomorph.refl F) z v *
+      J.chartField φ (OpenPartialHomeomorph.refl F) z v = -1 := by
+  rw [chartField_refl]
+  exact (J.freeze _).toEndomorphism_mul_self v
+
+/-- In a preferred chart of a domain modelled on `ℂ` and the identity chart of a normed space, a
+domain-dependent structure read through `chartField` is jointly `Cⁿ` on the product of the chart
+target with the whole space. -/
+theorem contDiffOn_chartField_chartAt_refl {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y]
+    [IsManifold 𝓘(ℝ, ℂ) n Y] (J : ContMDiffAlmostComplexStructureFamily 𝓘(ℝ, F) F 𝓘(ℝ, ℂ) Y n)
+    (x : Y) :
+    ContDiffOn ℝ n
+      (fun q : ℂ × F ↦ J.chartField (chartAt ℂ x) (OpenPartialHomeomorph.refl F) q.1 q.2)
+      ((chartAt ℂ x).target ×ˢ Set.univ) := by
+  simpa only [OpenPartialHomeomorph.extendTrans_modelWithCornersSelf_refl, chartAt_self_eq,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_target] using
+    J.contDiffOn_chartField_chartAt x (0 : F)
+
+end IdentityChart
 
 end ContMDiffAlmostComplexStructureFamily
 

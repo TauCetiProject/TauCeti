@@ -224,7 +224,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
     g.isBaseChange_pullbackSectionsLE N hU hV hVU (fun _ ↦ rfl) ψ₀ (fun _ ↦ rfl)
   let φV : Γ((pullback g).obj N, V) →ₗ[Γ(Y', V)]
       Γ((f'.higherDirectImage q).obj ((pullback g').obj M), V) :=
-    { toFun := φ.app V, map_add' := map_add _, map_smul' := φ.app_smul }
+    φ.appₗ V
   -- Sections of higher direct images over `U` and `V` are cohomology of the open subschemes.
   let e := sectionsLinearEquivCohomologyPreimage q f M hU
   let κ := sectionsLinearEquivCohomologyPreimage q f' ((pullback g').obj M) hV
@@ -251,6 +251,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
     exact (bijective_cohomologyResLETransport g' M q hle).comp
       ((bijective_cohomologyOnBaseChange H₀ _ isCompact_univ isQuasiSeparated_univ q).comp
         (LinearEquiv.bijective _))
+  rw [← φ.coe_appₗ V]
   exact (Function.Bijective.of_comp_iff φV hψ₀.equiv.bijective).mp
     (hb.of_comp_left κ.injective)
 

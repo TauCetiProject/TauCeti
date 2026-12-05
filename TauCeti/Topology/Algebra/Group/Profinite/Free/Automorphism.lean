@@ -117,14 +117,16 @@ noncomputable def finSuccExtend (e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin 
   toFun := lift (isProP_freeProP p _) (Fin.cons (of 0) fun j ↦ map Fin.succ (e (of j)))
   invFun := lift (isProP_freeProP p _) (Fin.cons (of 0) fun j ↦ map Fin.succ (e.symm (of j)))
   left_inv y := by
-    have h := lift_cons_comp_lift_cons (p := p) (e.symm : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
-      (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
-    simp only [ContinuousMonoidHom.coe_coe, ContinuousMulEquiv.symm_apply_apply, lift_cons_id] at h
+    have h := lift_cons_comp_lift_cons (p := p) e.symm.toContinuousMonoidHom
+      e.toContinuousMonoidHom
+    simp only [ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.symm_apply_apply,
+      lift_cons_id] at h
     simpa using DFunLike.congr_fun h y
   right_inv y := by
-    have h := lift_cons_comp_lift_cons (p := p) (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
-      (e.symm : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
-    simp only [ContinuousMonoidHom.coe_coe, ContinuousMulEquiv.apply_symm_apply, lift_cons_id] at h
+    have h := lift_cons_comp_lift_cons (p := p) e.toContinuousMonoidHom
+      e.symm.toContinuousMonoidHom
+    simp only [ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMulEquiv.apply_symm_apply,
+      lift_cons_id] at h
     simpa using DFunLike.congr_fun h y
   map_mul' := map_mul _
   continuous_toFun := (lift _ _).continuous
@@ -155,7 +157,7 @@ theorem finSuccExtend_of_succ (j : Fin n) :
 theorem finSuccExtend_map_succ (y : freeProP p (Fin n)) :
     finSuccExtend e (map (Fin.succ : Fin n → Fin (n + 1)) y) = map Fin.succ (e y) := by
   rw [coe_finSuccExtend]
-  exact DFunLike.congr_fun (lift_cons_comp_map_succ (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)))
+  exact DFunLike.congr_fun (lift_cons_comp_map_succ e.toContinuousMonoidHom)
     y
 
 /-- The inverse of the extension of `e` along `Fin.succ` is the extension of `e.symm`. -/
@@ -178,8 +180,8 @@ theorem finSuccExtend_trans (e₁ e₂ : freeProP p (Fin n) ≃ₜ* freeProP p (
   ContinuousMulEquiv.ext fun y ↦ by
     rw [ContinuousMulEquiv.trans_apply, coe_finSuccExtend, coe_finSuccExtend, coe_finSuccExtend]
     exact (DFunLike.congr_fun (lift_cons_comp_lift_cons
-      (e₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
-      (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n))) y).symm
+      e₂.toContinuousMonoidHom
+      e₁.toContinuousMonoidHom) y).symm
 
 /-- The extension of `e` along `Fin.succ` fixes the first `ℕ`-indexed generator. -/
 theorem finSuccExtend_freeProPGen_zero :

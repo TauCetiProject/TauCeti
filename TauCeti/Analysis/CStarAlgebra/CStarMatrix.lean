@@ -12,20 +12,20 @@ public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.Algebra.GroupWithZero.Pi
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Compression
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import Mathlib.Analysis.CStarAlgebra.Hom
-import Mathlib.LinearAlgebra.Matrix.DotProduct
-import Mathlib.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
-import TauCeti.LinearAlgebra.Trace.Idempotent
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
+public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
 
 /-!
 # Rectangular matrix operations and positivity by quadratic forms
@@ -64,11 +64,9 @@ embeddings into block-diagonal matrices.
   rectangular multiplication and conjugate transpose, and sends `star` to conjugate transpose; the
   companions `CStarMatrix.ofMatrix_symm_zero`, `ofMatrix_symm_one`, `ofMatrix_symm_add`,
   `ofMatrix_symm_neg`, `ofMatrix_symm_sub`, `ofMatrix_symm_smul`, `ofMatrix_symm_sum`,
-  `CStarMatrix.ofMatrixL_symm_apply`, `CStarMatrix.trace_ofMatrix_symm_unitary_conj`,
-  `CStarMatrix.continuous_trace_ofMatrix_symm`, and
-  `CStarMatrix.eq_zero_of_isIdempotentElem_of_trace_eq_zero` do the same for the other algebraic
-  operations, `CStarMatrix.ofMatrixL.symm`, and unitary invariance, continuity, and the idempotent
-  vanishing criterion of the matrix trace.
+  `CStarMatrix.ofMatrixL_symm_apply`, `CStarMatrix.trace_ofMatrix_symm_unitary_conj`, and
+  `CStarMatrix.continuous_trace_ofMatrix_symm` do the same for the other algebraic operations,
+  `CStarMatrix.ofMatrixL.symm`, and unitary invariance and continuity of the matrix trace.
 * `Matrix.GeneralLinearGroup.toCStarMatrixUnits`: invertible matrices over a unital C⋆-algebra
   `A` as the invertible elements of `CStarMatrix n n A`, an isomorphism of topological groups.
 * `Matrix.toCStarMatrixUnitary`: unitary matrices over a unital C⋆-algebra `A` as the unitaries
@@ -355,7 +353,7 @@ lemma ofMatrix_symm_sub [Sub A] (M N : CStarMatrix n n A) :
 
 /-- Reading a C⋆-matrix as an ordinary matrix respects scalar multiplication. -/
 @[simp]
-lemma ofMatrix_symm_smul [SMul R A] (r : R) (M : CStarMatrix n n A) :
+lemma ofMatrix_symm_smul {m : Type*} [SMul R A] (r : R) (M : CStarMatrix m n A) :
     ofMatrix.symm (r • M) = r • ofMatrix.symm M := (rfl)
 
 /-- Reading the entrywise nonunital star-algebra homomorphism as an ordinary matrix applies
@@ -422,6 +420,16 @@ lemma isStarProjection_ofMatrix_symm_iff [Fintype n] [NonUnitalSemiring A] [Star
 lemma isStarProjection_ofMatrix_iff [Fintype n] [NonUnitalSemiring A] [StarRing A]
     {M : Matrix n n A} : IsStarProjection (ofMatrix M) ↔ IsStarProjection M := by
   rw [← isStarProjection_ofMatrix_symm_iff, Equiv.symm_apply_apply]
+
+/-- An element `v` of `CStarMatrix n n A` with `v⋆v = p` and `vv⋆ = q` makes the underlying
+matrices of the projections `p` and `q` Murray–von Neumann equivalent. -/
+theorem isMurrayVonNeumannEquivalent_of_star_mul_self_eq [Fintype n] [NonUnitalSemiring A]
+    [StarRing A] {p q v : CStarMatrix n n A} (hp : IsStarProjection p) (hq : IsStarProjection q)
+    (h₁ : star v * v = p) (h₂ : v * star v = q) :
+    Matrix.IsMurrayVonNeumannEquivalent (ofMatrix.symm p) (ofMatrix.symm q) :=
+  ⟨isStarProjection_ofMatrix_symm_iff.2 hp, isStarProjection_ofMatrix_symm_iff.2 hq,
+    ofMatrix.symm v, by rw [← ofMatrix_symm_star, ← ofMatrix_symm_mul, h₁],
+    by rw [← ofMatrix_symm_star, ← ofMatrix_symm_mul, h₂]⟩
 
 /-- A matrix is self-adjoint exactly when it is self-adjoint as a C⋆-matrix. -/
 @[simp]
@@ -934,7 +942,7 @@ instance instNonUnitalContinuousFunctionalCalculusReal :
   IsSelfAdjoint.instNonUnitalContinuousFunctionalCalculus
 
 instance instNonnegSpectrumClassReal : NonnegSpectrumClass ℝ (CStarMatrix n n A) :=
-  CStarAlgebra.instNonnegSpectrumClass'
+  inferInstance
 
 /-- A matrix over a C⋆-algebra is positive exactly when all its finite quadratic forms are
 positive. -/
@@ -1407,15 +1415,6 @@ theorem trace_ofMatrix_symm_unitary_conj {n A : Type*} [Fintype n] [DecidableEq 
 theorem continuous_trace_ofMatrix_symm {n A : Type*} [Fintype n] [NonUnitalCStarAlgebra A] :
     Continuous fun x : CStarMatrix n n A ↦ Matrix.trace (ofMatrix.symm x) := by
   simpa only [← ofMatrixL_symm_apply] using ofMatrixL.symm.continuous.matrix_trace
-
-/-- Over a field of characteristic zero, an idempotent C⋆-matrix of trace zero is zero. -/
-theorem eq_zero_of_isIdempotentElem_of_trace_eq_zero {n K : Type*} [Fintype n] [Field K]
-    [CharZero K] {P : CStarMatrix n n K} (hP : IsIdempotentElem P)
-    (htr : Matrix.trace (ofMatrix.symm P) = 0) : P = 0 := by
-  apply ofMatrix.symm.injective
-  rw [ofMatrix_symm_zero]
-  refine Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero ?_ htr
-  rw [IsIdempotentElem, ← ofMatrix_symm_mul, hP.eq]
 
 end CStarMatrix
 

@@ -33,9 +33,11 @@ near `x₀`
 (`TauCeti.SmoothForm.mlieBracket_contactHamiltonianVectorField_mem_kerDistribution`). Two such
 local solutions agree where both are defined: their difference preserves `ξ` there and is tangent
 to `ξ`, so it vanishes by nondegeneracy of the Levi form
-(`TauCeti.PreservesDistributionAt.apply_eq_zero`). Hence the local solutions glue to a global
-smooth contact vector field. Smoothness and preservation of `ξ` are local
-(`TauCeti.preservesDistribution_iff_forall_preservesDistributionAt`).
+(`TauCeti.PreservesDistributionAt.eq_of_eventually_mkQ_eq`). Hence the local solutions glue to a
+global smooth contact vector field. Smoothness and preservation of `ξ` are local
+(`TauCeti.preservesDistribution_iff_forall_preservesDistributionAt`). The construction only uses
+`V` near each point, so it applies to any section of `L` that is locally the class of a smooth
+vector field (`TauCeti.IsContactDistribution.exists_preservesDistribution_mkQ_eq_of_local_lift`).
 
 The contact vector field of `V` is `TauCeti.contactVectorField I ξ V`. It depends only on the
 section `[V]` (`TauCeti.contactVectorField_congr`), is additive and homogeneous in `V`, fixes
@@ -70,6 +72,8 @@ brackets of the local contact forms.
 
 * `TauCeti.IsContactDistribution.exists_preservesDistribution_sub_mem`: every smooth section of the
   contact line is the class of a smooth contact vector field.
+* `TauCeti.IsContactDistribution.exists_preservesDistribution_mkQ_eq_of_local_lift`: the same for
+  a section of the contact line given by local smooth lifts.
 * `TauCeti.eq_contactVectorField_iff`: `X_V` is the only differentiable vector field preserving
   `ξ` in the class of `V`.
 * `TauCeti.contactVectorField_congr`: `X_V` only depends on the section `[V]` of `TM ⧸ ξ`.
@@ -109,12 +113,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-! ### Local contact vector fields -/
 
 /-- **A local contact vector field in a given class.** Near every point `x₀` of a smooth contact
-structure `D` on a Hausdorff manifold, a smooth vector field `V` is congruent modulo `D` to a vector
-field which is smooth and preserves `D` at every point near `x₀`: a contact Hamiltonian vector field
-of a cut-off local contact form. -/
-private theorem exists_local [T2Space M] (hD : IsContactDistribution I ∞ D)
-    (hV : CMDiff ∞ (T% V)) (x₀ : M) :
-    ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧ ∃ X : Π x : M, TangentSpace I x, ∀ x ∈ U,
+structure `D` on a Hausdorff manifold, a vector field `V` smooth on an open set `W ∋ x₀` is
+congruent modulo `D` to a vector field which is smooth and preserves `D` at every point near `x₀`:
+a contact Hamiltonian vector field of a cut-off local contact form. -/
+private theorem exists_local [T2Space M] (hD : IsContactDistribution I ∞ D) {W : Set M}
+    (hW : IsOpen W) (hV : CMDiff[W] ∞ (T% V)) {x₀ : M} (hx₀W : x₀ ∈ W) :
+    ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧ U ⊆ W ∧ ∃ X : Π x : M, TangentSpace I x, ∀ x ∈ U,
       CMDiffAt ∞ (T% X) x ∧ PreservesDistributionAt I D X x ∧ X x - V x ∈ D x := by
   let _ : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   -- A local defining form `α` of `D`, contact at every point of its domain `U₀`.
@@ -126,28 +130,28 @@ private theorem exists_local [T2Space M] (hD : IsContactDistribution I ∞ D)
     rw [isSmoothForm_def]
     exact b.contMDiff.contMDiffOn.smul_section_of_tsupport hU₀ hb hα
   let β : SmoothForm I M ℝ 1 := ⟨_, hβ.mem_smoothBundleForms⟩
-  -- On the open set `U` where `b = 1` near each point, `β` agrees with `α` near each point.
-  set U := U₀ ∩ {y | ∀ᶠ z in 𝓝 y, b z = 1}
-  have hU : IsOpen U := hU₀.inter isOpen_setOfPred_eventually_nhds
+  -- On the open set `U ⊆ W` where `b = 1` near each point, `β` agrees with `α` near each point.
+  set U := U₀ ∩ {y | ∀ᶠ z in 𝓝 y, b z = 1} ∩ W
+  have hU : IsOpen U := (hU₀.inter isOpen_setOfPred_eventually_nhds).inter hW
   have hloc {y : M} (hy : y ∈ U) : ∀ᶠ z in 𝓝 y, β.val z = α z :=
-    hy.2.mono fun z hz ↦ by
+    hy.1.2.mono fun z hz ↦ by
       -- `β.val` is `fun y ↦ b y • α y` by construction.
       change b z • α z = α z
       rw [hz, one_smul]
   have hcontact : ∀ y ∈ U, IsContactFormAt β.val y := fun y hy ↦
     (isContactFormAt_congr (hloc hy).self_of_nhds fun v _ w _ ↦ by
-      rw [mextDeriv_congr_of_eventuallyEq (hloc hy)]).2 (hαD y hy.1).2
+      rw [mextDeriv_congr_of_eventuallyEq (hloc hy)]).2 (hαD y hy.1.1).2
   have hker : ∀ y ∈ U, β.kerDistribution y = D y := fun y hy ↦ by
-    rw [← (hαD y hy.1).1, SmoothForm.kerDistribution_eq_ker]
+    rw [← (hαD y hy.1.1).1, SmoothForm.kerDistribution_eq_ker]
     ext v
     rw [RoughForm.mem_ker, RoughForm.mem_ker, (hloc hy).self_of_nhds]
   -- The contact Hamiltonian vector field of `β(V)` solves the problem on `U`.
-  refine ⟨U, hU, ⟨hx₀, b.eventuallyEq_one⟩, β.contactHamiltonianVectorField fun y ↦ β.val y ![V y],
-    fun x hx ↦ ?_⟩
+  refine ⟨U, hU, ⟨⟨hx₀, b.eventuallyEq_one⟩, hx₀W⟩, inter_subset_right,
+    β.contactHamiltonianVectorField fun y ↦ β.val y ![V y], fun x hx ↦ ?_⟩
   have hc : ∀ᶠ y in 𝓝 x, IsContactFormAt β.val y := eventually_of_mem (hU.mem_nhds hx) hcontact
   have hXs : CMDiffAt ∞ (T% (β.contactHamiltonianVectorField fun y ↦ β.val y ![V y])) x :=
     SmoothForm.contMDiffAt_contactHamiltonianVectorField le_rfl hc
-      ((β.contMDiffAt_apply_vectorField (hV x)).of_le (by simp))
+      ((β.contMDiffAt_apply_vectorField (hV.contMDiffAt (hW.mem_nhds hx.2))).of_le (by simp))
   refine ⟨hXs, preservesDistributionAt_iff.2 fun U' hU' hxU' W hW hWD ↦ ?_, ?_⟩
   · rw [← hker x hx]
     refine SmoothForm.mlieBracket_contactHamiltonianVectorField_mem_kerDistribution hc
@@ -162,6 +166,41 @@ private theorem exists_local [T2Space M] (hD : IsContactDistribution I ∞ D)
 
 /-! ### Every section of the contact line comes from a contact vector field -/
 
+/-- **A section of the contact line with local smooth lifts is the class of a smooth contact
+vector field.** Let `D` be a smooth contact structure on a Hausdorff manifold, and let `q` assign
+to each point `x` a class `q x ∈ T_x M ⧸ D x` which near every point is the class of a vector field
+smooth there. Then there is a smooth vector field `X` preserving `D` with `[X x] = q x` at every
+point. The local solutions are contact Hamiltonian vector fields of cut-off local contact forms;
+they glue because two vector fields preserving `D` with the same classes near a point agree there
+(`TauCeti.PreservesDistributionAt.eq_of_eventually_mkQ_eq`). No contact form, coorientation or
+partition of unity is needed. -/
+theorem IsContactDistribution.exists_preservesDistribution_mkQ_eq_of_local_lift [T2Space M]
+    (hD : IsContactDistribution I ∞ D) {q : Π x : M, TangentSpace I x ⧸ D x}
+    (hq : ∀ x₀, ∃ W : Set M, IsOpen W ∧ x₀ ∈ W ∧ ∃ V : Π x : M, TangentSpace I x,
+      CMDiff[W] ∞ (T% V) ∧ ∀ x ∈ W, (D x).mkQ (V x) = q x) :
+    ∃ X : Π x : M, TangentSpace I x, CMDiff ∞ (T% X) ∧ PreservesDistribution I D X ∧
+      ∀ x, (D x).mkQ (X x) = q x := by
+  have hloc (x₀ : M) : ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧ ∃ X : Π x : M, TangentSpace I x,
+      ∀ x ∈ U, CMDiffAt ∞ (T% X) x ∧ PreservesDistributionAt I D X x ∧ (D x).mkQ (X x) = q x := by
+    obtain ⟨W, hW, hx₀W, V, hV, hVq⟩ := hq x₀
+    obtain ⟨U, hU, hx₀U, hUW, X, hX⟩ := exists_local hD hW hV hx₀W
+    exact ⟨U, hU, hx₀U, X, fun x hx ↦ ⟨(hX x hx).1, (hX x hx).2.1,
+      ((Submodule.Quotient.eq _).2 (hX x hx).2.2).trans (hVq x (hUW hx))⟩⟩
+  choose U hU hxU Y hY using hloc
+  -- Two local solutions agree where both are defined.
+  have heq (x₀ : M) : (fun y ↦ Y y y) =ᶠ[𝓝 x₀] Y x₀ :=
+    eventually_of_mem ((hU x₀).mem_nhds (hxU x₀)) fun y hy ↦
+      (hY y y (hxU y)).2.1.eq_of_eventually_mkQ_eq hD (hY x₀ y hy).2.1
+        ((hY y y (hxU y)).1.mdifferentiableAt (by simp))
+        ((hY x₀ y hy).1.mdifferentiableAt (by simp)) <| by
+          filter_upwards [(hU y).mem_nhds (hxU y), (hU x₀).mem_nhds hy] with z hz hz'
+          exact (hY y z hz).2.2.trans (hY x₀ z hz').2.2.symm
+  refine ⟨fun y ↦ Y y y, fun x₀ ↦ ?_,
+    preservesDistribution_iff_forall_preservesDistributionAt.2 fun x₀ ↦
+      (hY x₀ x₀ (hxU x₀)).2.1.congr_of_eventuallyEq (heq x₀).symm,
+    fun x ↦ (hY x x (hxU x)).2.2⟩
+  exact (hY x₀ x₀ (hxU x₀)).1.congr_of_eventuallyEq ((heq x₀).mono fun y hy ↦ by simp [hy])
+
 /-- **Every smooth section of the contact line is the class of a smooth contact vector field.**
 For a smooth contact structure `D` on a Hausdorff manifold and a smooth vector field `V`, there is
 a smooth vector field `X` preserving `D` with `X - V` tangent to `D`. It is unique among
@@ -171,24 +210,9 @@ theorem IsContactDistribution.exists_preservesDistribution_sub_mem [T2Space M]
     (hD : IsContactDistribution I ∞ D) (hV : CMDiff ∞ (T% V)) :
     ∃ X : Π x : M, TangentSpace I x, CMDiff ∞ (T% X) ∧ PreservesDistribution I D X ∧
       ∀ x, X x - V x ∈ D x := by
-  choose U hU hxU Y hY using exists_local hD hV
-  -- Two local solutions agree where both are defined: their difference preserves `D` there and
-  -- is tangent to `D`, so it vanishes.
-  have hagree (x₀ : M) : ∀ y ∈ U x₀, Y y y = Y x₀ y := fun y hy ↦ by
-    have hyd := ((hY y y (hxU y)).1).mdifferentiableAt (by simp)
-    have hx₀d := ((hY x₀ y hy).1).mdifferentiableAt (by simp)
-    rw [← sub_eq_zero, ← Pi.sub_apply (Y y)]
-    refine ((hY y y (hxU y)).2.1.sub (hY x₀ y hy).2.1 hyd hx₀d).apply_eq_zero hD
-      (mdifferentiableAt_sub_section hyd hx₀d) ?_
-    filter_upwards [(hU y).mem_nhds (hxU y), (hU x₀).mem_nhds hy] with z hz hz'
-    simpa using sub_mem (hY y z hz).2.2 (hY x₀ z hz').2.2
-  have heq (x₀ : M) : (fun y ↦ Y y y) =ᶠ[𝓝 x₀] Y x₀ :=
-    eventually_of_mem ((hU x₀).mem_nhds (hxU x₀)) (hagree x₀)
-  refine ⟨fun y ↦ Y y y, fun x₀ ↦ ?_,
-    preservesDistribution_iff_forall_preservesDistributionAt.2 fun x₀ ↦
-      (hY x₀ x₀ (hxU x₀)).2.1.congr_of_eventuallyEq (heq x₀).symm,
-    fun x ↦ (hY x x (hxU x)).2.2⟩
-  exact (hY x₀ x₀ (hxU x₀)).1.congr_of_eventuallyEq ((heq x₀).mono fun y hy ↦ by simp [hy])
+  obtain ⟨X, hX, hXD, hXV⟩ := hD.exists_preservesDistribution_mkQ_eq_of_local_lift
+    fun _ ↦ ⟨univ, isOpen_univ, mem_univ _, V, hV.contMDiffOn, fun _ _ ↦ rfl⟩
+  exact ⟨X, hX, hXD, fun x ↦ (Submodule.Quotient.eq _).1 (hXV x)⟩
 
 /-! ### The contact vector field of a section of the contact line -/
 
@@ -401,7 +425,7 @@ theorem jacobiBracket_eq_apply_reebVectorField_mul_jacobiBracket (hV : CMDiff �
         α.jacobiBracket (fun y ↦ α.val y ![V y]) (fun y ↦ α.val y ![W y]) x := by
   rw [← hD.apply_mlieBracket_contactVectorField hV hW hαD,
     ← hD.apply_mlieBracket_contactVectorField hV hW hβD]
-  simpa only [ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+  simpa only [_root_.smul_apply, smul_eq_mul] using
     DFunLike.congr_fun (apply_eq_smul_of_kerDistribution_le
       (hαD.self_of_nhds.trans hβD.self_of_nhds.symm).le (apply_reebVectorField_of_isContactFormAt
         (hD.isContactFormAt_of_eventually_kerDistribution_eq (by simp) hαD))) _
@@ -423,10 +447,7 @@ theorem mlieBracket_contactVectorField_sub_mem_iff (hV : CMDiff ∞ (T% V))
     rw [← hαD.self_of_nhds, mem_kerDistribution, ContinuousAlternatingMap.map_vecCons_sub,
       hD.apply_mlieBracket_contactVectorField hV hW hαD, sub_eq_zero, eq_comm]
   refine ⟨fun h α x hαD ↦ (key hαD).1 (h x), fun h x ↦ ?_⟩
-  obtain ⟨U, hU, hxU, α, hα⟩ := hD.exists_smoothForm_ker_eq_isContactFormAt x
-  have hαD : ∀ᶠ y in 𝓝 x, α.kerDistribution y = D y :=
-    eventually_of_mem (hU.mem_nhds hxU) fun y hy ↦
-      (SmoothForm.kerDistribution_eq_ker α y).trans (hα y hy).1
+  obtain ⟨α, hαD⟩ := hD.exists_smoothForm_eventually_kerDistribution_eq x
   exact (key hαD).2 (h α x hαD)
 
 end IsContactDistribution

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Set.Countable
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -24,11 +22,16 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 `K - μ n • 1` steps down, which the ascending-chain criterion
 `IsCompactOperator.exists_succ_eq_of_ascending_chain` rules out when the `μ n` are bounded away
 from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
-countable and can accumulate only at zero, still without completeness of `𝕜`.
+countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
+each nonzero point `μ` forms a clopen part `{μ}` of the spectrum.
+On an infinite-dimensional space over a complete field, `IsCompactOperator.zero_mem_spectrum`
+uses `IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
+requiring completeness of the space.
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* R. Kress, *Linear Integral Equations*, Theorem 3.9.
 -/
 
 public section
@@ -85,6 +88,17 @@ theorem countable_eigenvalues (hK : IsCompactOperator K) :
   · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.mpr hzero)
     exact Or.inr (Set.mem_iUnion.mpr ⟨n, hμ, hn.le⟩)
 
+/-- Zero belongs to the spectrum of a compact operator on an infinite-dimensional normed space
+over a complete field, even when the space is not complete (Kress, Theorem 3.9). -/
+theorem zero_mem_spectrum [CompleteSpace 𝕜] (hK : IsCompactOperator K)
+    (hE : ¬FiniteDimensional 𝕜 E) : (0 : 𝕜) ∈ spectrum 𝕜 K := by
+  rw [spectrum.zero_mem_iff]
+  rintro ⟨u, rfl⟩
+  refine hE (hK.finiteDimensional_of_norm_le_mul_norm (C := ‖(↑u⁻¹ : E →L[𝕜] E)‖) ?_)
+  intro x
+  have h := (↑u⁻¹ : E →L[𝕜] E).le_opNorm ((u : E →L[𝕜] E) x)
+  simpa only [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] using h
+
 variable [CompleteSpace E]
 
 /-- Away from any ball of positive radius about zero, the spectrum of a compact operator on a
@@ -121,6 +135,21 @@ theorem eq_zero_of_accPt_spectrum (hK : IsCompactOperator K) {μ : 𝕜}
   obtain ⟨ν, ⟨hne, hν⟩, hnorm, hnot⟩ :=
     ((accPt_iff_frequently.mp hμ).and_eventually (hnear.and havoid)).exists
   exact hnot ⟨⟨hν, hnorm.le⟩, hne⟩
+
+open Filter Topology in
+/-- For a compact operator on a Banach space over a nontrivially normed field and a nonzero scalar
+`μ`, the points of the spectrum equal to `μ` form a clopen part of the spectrum, empty when `μ` is
+not a spectral value. -/
+theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
+    IsClopen {x : spectrum 𝕜 K | (x : 𝕜) = μ} := by
+  refine ⟨isClosed_eq continuous_subtypeVal continuous_const,
+    isOpen_iff_mem_nhds.mpr fun x (hx : (x : 𝕜) = μ) ↦ ?_⟩
+  have h : ∀ᶠ y in 𝓝 μ, ¬(y ≠ μ ∧ y ∈ spectrum 𝕜 K) :=
+    not_frequently.mp fun h ↦ hμ (hK.eq_zero_of_accPt_spectrum (accPt_iff_frequently.mpr h))
+  rw [← hx] at h
+  filter_upwards [(continuous_subtypeVal.tendsto x).eventually h] with y hy
+  by_contra hne
+  exact hy ⟨fun h ↦ hne (h.trans hx), y.property⟩
 
 open Filter Topology in
 /-- The nonzero points of the real spectrum of a compact operator on a complex Banach space are

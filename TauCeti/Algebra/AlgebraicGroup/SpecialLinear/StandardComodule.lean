@@ -102,7 +102,7 @@ theorem coefficientMatrix_basisFun :
   rw [standardComodule, Comodule.coefficientMatrix_corestrict,
     GeneralLinear.coefficientMatrix_basisFun]
   ext i j
-  simp [BialgHom.toCoalgHom_apply]
+  simp
 
 /-- The coefficient matrix of the standard comodule of `SL_n` has determinant one. -/
 theorem det_coefficientMatrix_basisFun :
@@ -236,8 +236,9 @@ theorem scalar_pow_eq_one_of_basePointsRepresentation_eq_smul {R : Type u} [Comm
     intro v
     have hv := LinearMap.congr_fun hc v
     rw [basePointsRepresentation_eq_mulVec] at hv
-    simpa only [Matrix.toLin'_apply, Matrix.smul_mulVec, Matrix.one_mulVec,
-      LinearMap.smul_apply, one_apply_eq_self] using hv
+    change _ *ᵥ v = (c • (1 : Matrix (Fin n) (Fin n) R)) *ᵥ v
+    rw [Matrix.smul_mulVec, Matrix.one_mulVec]
+    exact hv
   have hd := Matrix.SpecialLinearGroup.det_coe (pointsMulEquiv (R := R) (A := R) n g)
   rw [hm, Matrix.det_smul] at hd
   simpa using hd
@@ -313,7 +314,7 @@ private theorem exists_specialLinearGroup_mulVec {v w : Fin m → k} (hm : 2 ≤
   refine ⟨⟨LinearMap.toMatrix' (θ : (Fin m → k) →ₗ[k] Fin m → k), ?_⟩, ?_⟩
   · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet]
     rfl
-  · rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+  · rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
     exact hθw
 
 /-- **The standard comodule of `SL_m` over a field is simple** for `m ≠ 0`: its only

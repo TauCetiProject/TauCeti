@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Abelian varieties
@@ -114,6 +115,10 @@ instance smooth (A : AbelianVariety K) : Smooth A.toOver.hom := by
 instance isLocallyNoetherian (A : AbelianVariety K) : IsLocallyNoetherian A.toScheme :=
   LocallyOfFiniteType.isLocallyNoetherian A.toOver.hom
 
+/-- The underlying scheme of an abelian variety is quasi-compact: it is proper over `Spec K`. -/
+instance compactSpace_toScheme (A : AbelianVariety K) : CompactSpace A.toScheme :=
+  QuasiCompact.compactSpace_of_compactSpace A.toOver.hom
+
 /-- An abelian variety is geometrically connected over the base field. -/
 instance geometricallyConnected (A : AbelianVariety K) :
     GeometricallyConnected A.toOver.hom :=
@@ -189,6 +194,21 @@ lemma zeroResidueFieldRingEquiv_apply (A : AbelianVariety K)
         (A.zeroPoint_def ▸ z) := by
   exact residueFieldRingEquivOfSection_apply (zeroSection_comp_toOver_hom A)
     (A.zeroPoint_def ▸ z)
+
+/-- The residue of a stalk element at the zero point evaluates along the zero section. -/
+lemma zeroResidueFieldRingEquiv_residue (D : AbelianVariety K)
+    (a : D.toScheme.presheaf.stalk D.zeroPoint) :
+    D.zeroResidueFieldRingEquiv (IsLocalRing.residue _ a) =
+      ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom ≫
+        Scheme.stalkClosedPointTo D.zeroSection) a := by
+  rw [zeroResidueFieldRingEquiv_apply]
+  refine (congrArg (fun z ↦ D.toScheme.descResidueField
+    (Scheme.stalkClosedPointTo D.zeroSection) z)
+    (D.toScheme.residue_cast D.zeroPoint_def a)).trans ?_
+  have h := Scheme.residue_descResidueField (Scheme.stalkClosedPointTo D.zeroSection)
+  simpa only [ConcreteCategory.comp_apply] using
+    congrArg (fun (F : _ ⟶ CommRingCat.of K) ↦
+      F ((D.toScheme.presheaf.stalkCongr (.of_eq D.zeroPoint_def)).hom a)) h
 
 /-- The residue field at the identity is a `K`-algebra through `zeroResidueFieldRingEquiv`. -/
 noncomputable instance algebraZeroResidueField (A : AbelianVariety K) :

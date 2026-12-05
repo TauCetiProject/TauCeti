@@ -33,12 +33,11 @@ that every finite-dimensional symplectic vector space, and especially the standa
 gives a non-vacuous manifold-level example.
 
 Closedness is the separate predicate `TauCeti.SmoothForm.IsClosed` of
-`TauCeti/Geometry/Manifold/DifferentialForm/Closed.lean`, defined through the exterior derivative
-of the coordinate expressions of the form. A **symplectic form** on a manifold is a smooth two-form
-which
-is both closed and fiberwise nondegenerate; `TauCeti.SmoothTwoForm.IsSymplectic` bundles the two
-conditions, and a constant symplectic form on a finite-dimensional vector space is the basic
-example.
+`TauCeti/Geometry/Manifold/DifferentialForm/Closed/Basic.lean`, defined through the exterior
+derivative of the coordinate expressions of the form. A **symplectic form** on a manifold is a
+smooth two-form which is both closed and fiberwise nondegenerate;
+`TauCeti.SmoothTwoForm.IsSymplectic` bundles the two conditions, and a constant symplectic form
+on a finite-dimensional vector space is the basic example.
 
 ## Main declarations
 
@@ -80,9 +79,10 @@ example.
   continuous bilinear form `B`, in any dimension, is nondegenerate exactly when `B` separates
   points on the left.
 * `TauCeti.SymplecticForm.constSmooth`: a symplectic form as a constant smooth two-form, which is
-  symplectic (`TauCeti.SymplecticForm.isSymplectic_constSmooth`), together with its `mvfderiv` and
-  partial-diffeomorphism pullback characterizations
+  symplectic (`TauCeti.SymplecticForm.isSymplectic_constSmooth`), together with its `mvfderiv`,
+  continuous linear map and partial-diffeomorphism pullback characterizations
   (`TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq`,
+  `TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap`,
   `TauCeti.SmoothTwoForm.mpullback_constSmooth_eq_mpullback_subtype_val_iff`).
 * `TauCeti.SymplecticForm.IsSymplectomorphism.mpullback_constSmooth`: a linear symplectomorphism
   pulls one constant symplectic form back to the other.
@@ -147,6 +147,20 @@ theorem IsNondegenerate.apply_ne_zero [Nontrivial E] (h : form.IsNondegenerate) 
   have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
   rw [ne_eq, ← SmoothForm.bilinFormAt_eq_zero_iff]
   exact (h x).ne_zero
+
+/-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form is positive on
+some pair of tangent vectors at every point. -/
+theorem IsNondegenerate.exists_pos_eval₂ [Nontrivial E] (h : form.IsNondegenerate) (x : M) :
+    ∃ v w : TangentSpace I x, 0 < SmoothBundleForm.eval₂ form x v w := by
+  -- `TangentSpace I x` is the model space `E` by definition
+  have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  obtain ⟨w, hw⟩ : ∃ w, SmoothBundleForm.eval₂ form x v w ≠ 0 := by
+    by_contra! h'
+    exact hv (isNondegenerate_iff_separatingLeft.mp h x v h')
+  rcases hw.lt_or_gt with hw | hw
+  · exact ⟨v, -w, by rw [SmoothBundleForm.eval₂_neg_right]; linarith⟩
+  · exact ⟨v, w, hw⟩
 
 /-- The negative of a fiberwise nondegenerate smooth two-form is fiberwise nondegenerate. -/
 theorem IsNondegenerate.neg (h : form.IsNondegenerate) : (-form).IsNondegenerate := by
@@ -234,25 +248,19 @@ include hσ in
 nondegenerate form. -/
 theorem IsNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph {f : M₂ → M}
     (hf : IsLocalDiffeomorph I₂ I ∞ f) :
-    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) := by
-  rw [isNondegenerate_iff_separatingLeft] at hσ ⊢
-  intro x v hv
-  -- The differential at `x` is invertible, so `df v` pairs to zero with every tangent vector.
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ) := fun x ↦
   have hinv := hf.isInvertible_mfderiv (by simp) x
-  refine (injective_iff_map_eq_zero _).1 hinv.injective v (hσ (f x) _ fun w ↦ ?_)
-  obtain ⟨u, rfl⟩ := hinv.surjective w
-  simpa only [SmoothForm.eval₂_mpullback] using hv u
+  (nondegenerate_bilinFormAt_mpullback_iff _ σ ⟨hinv.injective, hinv.surjective⟩).2 (hσ (f x))
 
 /-- A two-form whose pullback along a local diffeomorphism `f` is nondegenerate is nondegenerate at
 every point `f x`: a tangent vector at `f x` pairing to zero with every vector is zero. -/
 theorem _root_.IsLocalDiffeomorph.eq_zero_of_isNondegenerate_mpullback {f : M₂ → M}
     (hf : IsLocalDiffeomorph I₂ I ∞ f)
     (h : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf.contMDiff σ)) (x : M₂)
-    (v : TangentSpace I (f x)) (hv : ∀ w, SmoothBundleForm.eval₂ σ (f x) v w = 0) : v = 0 := by
-  rw [isNondegenerate_iff_separatingLeft] at h
-  -- The differential at `x` is onto, so `v = df u`, and `u` pairs to zero with every vector.
-  obtain ⟨u, rfl⟩ := (hf.isInvertible_mfderiv (by simp) x).surjective v
-  rw [h x u fun w ↦ by rw [SmoothForm.eval₂_mpullback]; exact hv _, map_zero]
+    (v : TangentSpace I (f x)) (hv : ∀ w, SmoothBundleForm.eval₂ σ (f x) v w = 0) : v = 0 :=
+  have hinv := hf.isInvertible_mfderiv (by simp) x
+  ((nondegenerate_bilinFormAt_mpullback_iff _ σ ⟨hinv.injective, hinv.surjective⟩).1 (h x)).1 v
+    fun w ↦ (SmoothForm.bilinFormAt_apply σ (f x) v w).trans (hv w)
 
 /-- A surjective local diffeomorphism, such as the projection of a covering space, pulls a two-form
 back to a nondegenerate form exactly when the form is nondegenerate. -/
@@ -296,8 +304,8 @@ theorem nondegenerate_bilinFormAt_iff_ker_bilinFormAt_mpullback (hp : ContMDiff 
     (η.bilinFormAt (p z)).Nondegenerate ↔
       LinearMap.ker ((SmoothForm.mpullback p hp η).bilinFormAt z) = (mfderiv I J p z).ker := by
   rw [ker_bilinFormAt_mpullback hp η hdp]
-  refine ((SmoothForm.isAlt_bilinFormAt η (p z)).isRefl.nondegenerate_iff_separatingLeft.trans
-    LinearMap.separatingLeft_iff_ker_eq_bot).trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  refine (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot η (p z)).trans
+    ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [h]
     exact Submodule.comap_bot _
   · exact Submodule.comap_injective_of_surjective hdp (h.trans (Submodule.comap_bot _).symm)
@@ -564,6 +572,16 @@ theorem eval₂_constSmooth_mfderiv_eq (omegaForm : SymplecticForm V) (f : M →
   rw [fromTangentSpace_constSmooth_apply, mvfderiv_apply_eq_mfderiv_apply,
     mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply]
+
+/-- Evaluating the constant smooth two-form `omegaForm.constSmooth` on `mfderiv` of a continuous
+linear map `L` evaluates `omegaForm` on the images under `L`. -/
+theorem eval₂_constSmooth_mfderiv_continuousLinearMap {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] (omegaForm : SymplecticForm V) (L : U →L[ℝ] V) (x : U)
+    (v w : TangentSpace 𝓘(ℝ, U) x) :
+    omegaForm.constSmooth.eval₂ (L x) (mfderiv 𝓘(ℝ, U) 𝓘(ℝ, V) L x v)
+      (mfderiv 𝓘(ℝ, U) 𝓘(ℝ, V) L x w) = omegaForm (L v) (L w) := by
+  rw [L.mfderiv_eq]
+  exact constSmooth_apply _ _ _ _
 
 /-- A constant smooth symplectic form is fiberwise nondegenerate. -/
 @[simp]

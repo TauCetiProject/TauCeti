@@ -57,11 +57,12 @@ this controls the binomial expansion of the powers of `x`.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
-* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom`: the identity base-valued point is the counit.
+* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
+  identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
-  normalization rules and `WithConv.mulTensor_convMul`.
+  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`.
@@ -187,6 +188,12 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
   rw [AlgHom.convOne_def, ofConv_toConv, Algebra.ofId_self, AlgHom.id_comp]
+
+/-- The base-valued counit represents the identity convolution point. Use this explicitly:
+`simp [AlgHom.convOne_def]` expands the identity back to the counit. -/
+theorem toConv_counitAlgHom :
+    toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
+  rw [← ofConv_one_eq_counitAlgHom, toConv_ofConv]
 
 end Semiring
 
@@ -370,6 +377,29 @@ lemma mulTensor_convMul
 end WithConv
 
 end ExteriorConvolution
+
+section ExteriorConvolutionUnit
+
+open WithConv
+
+variable {R C M N : Type*} [CommSemiring R] [CommSemiring C] [Algebra R C]
+  [AddCommMonoid M] [Module R M] [Coalgebra R M]
+  [AddCommMonoid N] [Module R N] [Coalgebra R N]
+
+namespace WithConv
+
+/-- The exterior product of the two counits is the counit of the tensor product. -/
+@[simp]
+theorem mulTensor_one_one :
+    mulTensor (1 : WithConv (M →ₗ[R] C)) (1 : WithConv (N →ₗ[R] C)) = 1 := by
+  apply ofConv_injective
+  apply TensorProduct.ext
+  ext m n
+  simp [mul_comm]
+
+end WithConv
+
+end ExteriorConvolutionUnit
 
 section CoefficientChange
 

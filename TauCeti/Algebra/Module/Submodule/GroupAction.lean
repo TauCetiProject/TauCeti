@@ -167,11 +167,11 @@ def restrictLinearEquivHom (P : Submodule S V) (ρ : G →* (V ≃ₗ[K] V))
     (((ρ g⁻¹).toLinearMap.restrictScalars S).restrict fun x hx ↦ by simpa using hP g⁻¹ x hx)
     (LinearMap.ext fun x ↦ Subtype.ext <| by
       simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearMap.restrict_apply,
-        LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
       rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self])
     (LinearMap.ext fun x ↦ Subtype.ext <| by
       simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearMap.restrict_apply,
-        LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
       rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self])
   map_one' := LinearEquiv.ext fun x ↦ Subtype.ext <| by
     simp [LinearEquiv.coe_ofLinearMap]
