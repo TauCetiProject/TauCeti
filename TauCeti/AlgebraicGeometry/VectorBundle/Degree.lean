@@ -114,9 +114,9 @@ amount `r · dim_k Γ(Q, ⊤)`
   `InvertibleSheaf.eulerDegree`;
 * `FixedRank.vectorBundleDegree_eq_relativeDegree`: the degree of `𝒪_X(D)` is the degree of the
   divisor `D`;
-* `FixedRank.vectorBundleDegree_biprod` and `FixedRank.vectorBundleDegree_biprod_of_isCurveOver`:
+* `FixedRank.vectorBundleDegree_biprod` and `FixedRank.vectorBundleDegree_biprod_of_isProper`:
   `deg (E ⊞ F) = deg E + deg F`, given finite-dimensional cohomology in degrees `0` and `1`, and
-  on a proper integral curve;
+  on any proper scheme over `k`;
 * `FixedRank.vectorBundleDegree_add_of_shortExact`: additivity in a short exact sequence, given
   finite-dimensionality of the cohomology it reads and vanishing of `H²` of the subbundle, and
   `FixedRank.vectorBundleDegree_add_of_shortExact_of_isCurveOver`, where these hypotheses are
@@ -288,9 +288,10 @@ theorem vectorBundleDegree_biprod {s : ℕ} (E : FixedRank X r) (F : FixedRank X
   push_cast
   ring
 
-/-- **The degree of a direct sum on a curve.** On a proper integral curve over `k`, possibly
-singular, `deg (E ⊞ F) = deg E + deg F` for vector bundles `E` and `F` of constant ranks. -/
-theorem vectorBundleDegree_biprod_of_isCurveOver [X.IsCurveOver k] {s : ℕ}
+/-- **The degree of a direct sum on a proper scheme.** On a proper scheme over `k`, for instance
+a proper integral curve, possibly singular, `deg (E ⊞ F) = deg E + deg F` for vector bundles `E`
+and `F` of constant ranks. -/
+theorem vectorBundleDegree_biprod_of_isProper [IsProper (X ↘ Spec (.of k))] {s : ℕ}
     (E : FixedRank X r) (F : FixedRank X s) :
     vectorBundleDegree k (E.biprod F) = vectorBundleDegree k E + vectorBundleDegree k F := by
   have := finite_cohomology_of_isProper k E.obj.obj 0

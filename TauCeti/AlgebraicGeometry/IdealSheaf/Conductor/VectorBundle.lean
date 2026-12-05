@@ -118,11 +118,8 @@ theorem subsingleton_cohomology_iff_of_two_le_of_isModification (n : ℕ) (hn : 
   have hQ₂ := subsingleton_cohomology_succ_tensor_cokernel E hX f (m + 1)
   -- `Hᵐ⁺²(X, E) → Hᵐ⁺²(X, E ⊗ f_* 𝒪_Y)` is bijective, as `E ⊗ Q` has no cohomology in
   -- positive degrees.
-  have hbij : Function.Bijective (cohomologyMap (E.obj.obj ◁ φ) (m + 2)) := by
-    refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
-      fun y ↦ (exact_cohomologyMap_cohomologyMap hS (m + 2) y).mp (hQ₂.elim _ _)⟩
-    obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS (m + 1) (m + 2) rfl x).mp hx
-    exact (congrArg _ (hQ₁.elim z 0)).trans (map_zero _)
+  have hbij : Function.Bijective (cohomologyMap (E.obj.obj ◁ φ) (m + 2)) :=
+    cohomologyMap_f_bijective hS (m + 1) (m + 2) rfl hQ₁ hQ₂
   -- `E ⊗ 𝒪_X ≅ E`, and `E ⊗ f_* 𝒪_Y ≅ f_* f^* E` has the cohomology of `f^* E`.
   let e₁ := ((cohomologyFunctor X (m + 2)).mapIso (ρ_ E.obj.obj)).addCommGroupIsoToAddEquiv
   let e₂ := ((cohomologyFunctor X (m + 2)).mapIso
