@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Module.FiniteType
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
-import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
 
 /-!
 # Finite-type ideal sheaves and constructible closed subsets
 
-A finite-type quasi-coherent submodule of the structure sheaf defines a finitely generated
-ideal on every affine open. On a quasi-compact quasi-separated scheme, finite-type ideal
-sheaves extend from quasi-compact opens. Consequently every constructible closed subset is
-the support of a finite-type ideal sheaf. These ideals give proper blowups with prescribed
-set-theoretic centres, without a Noetherian hypothesis.
+An ideal sheaf is of finite type exactly when its ideals on affine opens are finitely
+generated. On a quasi-compact quasi-separated scheme, finite-type ideals extend across
+quasi-compact open immersions, including prescribed subideals of a restricted ideal.
+Every closed subset with quasi-compact complement is the support of a finite-type ideal
+sheaf. The application to separating closed subsets by blowups is in
+`TauCeti.AlgebraicGeometry.Blowup.Separation.Closed`.
 
 ## References
 
@@ -41,6 +45,21 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 open Scheme.Modules
 
 variable {X Y : Scheme.{u}}
+
+/-- An ideal sheaf is a finite-type module exactly when its ideals on affine opens are
+finitely generated. This is the ideal-sheaf specialization of
+`Scheme.Modules.isFiniteType_iff_finite_sections`. -/
+theorem isFiniteType_sheaf_iff {X : Scheme.{u}} (I : X.IdealSheafData) :
+    I.sheaf.IsFiniteType ↔ ∀ U : X.affineOpens, (I.ideal U).FG := by
+  rw [Scheme.Modules.isFiniteType_iff_finite_sections]
+  have h (U : X.affineOpens) :
+      Module.Finite Γ(X, U.val) Γ(I.sheaf, U.val) ↔ (I.ideal U).FG := by
+    rw [Module.Finite.equiv_iff (I.sheafSectionsEquiv U.val), I.sections_eq_ideal U,
+      Module.Finite.iff_fg]
+    -- Ideal.FG and Submodule.FG both assert that a finite set spans the same ideal.
+    rfl
+  exact ⟨fun H U ↦ (h U).mp (H U.val U.property),
+    fun H U hU ↦ (h ⟨U, hU⟩).mpr (H ⟨U, hU⟩)⟩
 
 /-- A finite-type subideal of the restriction of an ideal on a qcqs scheme extends to a
 finite-type subideal of that ideal. This applies
@@ -81,7 +100,7 @@ theorem exists_fg_le_comap_eq [CompactSpace Y] [QuasiSeparatedSpace Y]
         rw [Functor.map_comp, Category.assoc, ← hK, ← Category.assoc, hi]
         simp [Category.assoc, sheafιUnit_def]
   rw [sheafιUnit_def] at hψ
-  erw [← φ.imageIdealSheaf_pullback j, ← ψ.imageIdealSheaf_comp_iso (e.app N), hψ,
+  rw [← φ.imageIdealSheaf_pullback j, ← ψ.imageIdealSheaf_comp_iso (e.app N), hψ,
     Modules.Hom.imageIdealSheaf_comp_iso, imageIdealSheaf_sheafι]
 
 /-- A finite-type ideal sheaf on a quasi-compact open of a qcqs scheme extends to a
