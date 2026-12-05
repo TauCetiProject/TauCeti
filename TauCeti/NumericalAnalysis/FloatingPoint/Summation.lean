@@ -184,6 +184,49 @@ theorem sumAbsPartialSums_add (rnd : ℝ → ℝ) (x : ι → ℝ) (a b : FreeAd
     (a + b).sumAbsPartialSums rnd x = |rnd (a.roundedSum rnd x + b.roundedSum rnd x)| +
       a.sumAbsPartialSums rnd x + b.sumAbsPartialSums rnd x := (rfl)
 
+/-! ### Relabelling the leaves -/
+
+section map
+
+variable {κ : Type*} (f : ι → κ)
+
+/-- Evaluating a relabelled tree on `x` is evaluating the tree on `x ∘ f`. -/
+@[simp]
+theorem roundedSum_map (rnd : ℝ → ℝ) (x : κ → ℝ) (t : FreeAddMagma ι) :
+    (map f t).roundedSum rnd x = t.roundedSum rnd (x ∘ f) := by
+  induction t with
+  | ih1 i => rfl
+  | ih2 a b ha hb => simp [ha, hb]
+
+/-- The standard model holds on a relabelled tree when it holds on the tree with the relabelled
+terms. -/
+@[simp]
+theorem hasStableEvaluation_map {rnd : ℝ → ℝ} {x : κ → ℝ} {u : ℝ} {t : FreeAddMagma ι} :
+    (map f t).HasStableEvaluation rnd x u ↔ t.HasStableEvaluation rnd (x ∘ f) u := by
+  induction t with
+  | ih1 i => simp
+  | ih2 a b ha hb => simp [ha, hb]
+
+/-- The inverse model holds on a relabelled tree when it holds on the tree with the relabelled
+terms. -/
+@[simp]
+theorem hasInverseRelativeError_map {rnd : ℝ → ℝ} {x : κ → ℝ} {u : ℝ} {t : FreeAddMagma ι} :
+    (map f t).HasInverseRelativeError rnd x u ↔ t.HasInverseRelativeError rnd (x ∘ f) u := by
+  induction t with
+  | ih1 i => simp
+  | ih2 a b ha hb => simp [ha, hb]
+
+/-- The computed partial sums of a relabelled tree are those of the tree with the relabelled
+terms. -/
+@[simp]
+theorem sumAbsPartialSums_map (rnd : ℝ → ℝ) (x : κ → ℝ) (t : FreeAddMagma ι) :
+    (map f t).sumAbsPartialSums rnd x = t.sumAbsPartialSums rnd (x ∘ f) := by
+  induction t with
+  | ih1 i => rfl
+  | ih2 a b ha hb => simp [ha, hb]
+
+end map
+
 /-! ### Backward and forward error -/
 
 /-- A tree with at least one addition can satisfy the standard model only for `0 ≤ u`. -/
@@ -192,16 +235,6 @@ theorem HasStableEvaluation.nonneg {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ
   cases t with
   | of i => simp at h
   | add a b => exact (hasStableEvaluation_add_iff.1 ht).2.2.nonneg
-
-/-- The constants of the two subtrees and of the root addition combine:
-`(1 + θ)(1 + δ) = 1 + θ'` with `|θ'| ≤ γ_{m+1}` for `|θ| ≤ γ_k`, `k ≤ m` and `|δ| ≤ u`. -/
-private theorem abs_one_add_mul_one_add_sub_one_le {u θ δ : ℝ} {k m : ℕ} (hu : 0 ≤ u)
-    (hkm : k ≤ m) (hm : ((m + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k)
-    (hδ : |δ| ≤ u) : |(1 + θ) * (1 + δ) - 1| ≤ roundingGamma u (m + 1) := by
-  have hm' : (m : ℝ) * u < 1 := by push_cast at hm; linarith
-  have hu1 : u < 1 := by push_cast at hm; nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-  exact hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma hm
-    (hθ.trans (roundingGamma_mono hu hkm hm')) (hδ.trans (le_roundingGamma_one hu1)))
 
 /-- **Backward error of summation**: if the indices of the leaves are distinct, the computed sum
 is the exact sum of the terms `xᵢ (1 + εᵢ)` with `|εᵢ| ≤ γ_height`. -/
@@ -216,20 +249,19 @@ theorem exists_roundedSum_eq_lift_mul {rnd : ℝ → ℝ} {x : ι → ℝ} {u : 
   | ih2 a b iha ihb =>
     rw [toList_add, List.nodup_append] at hnd
     obtain ⟨hta, htb, δ, hδ, hδeq⟩ := hasStableEvaluation_add_iff.1 ht
-    have hu0 : 0 ≤ u := (abs_nonneg δ).trans hδ
     rw [height_add] at hu ⊢
-    have hm : ((max a.height b.height : ℕ) : ℝ) * u < 1 := by push_cast at hu ⊢; linarith
+    have hm := natCast_mul_lt_one_of_le (max a.height b.height).le_succ hu
     obtain ⟨εa, hεa, ha⟩ := iha hnd.1 hta
-      (lt_of_le_of_lt (by gcongr; exact le_max_left _ _) hm)
+      (natCast_mul_lt_one_of_le (le_max_left _ _) hm)
     obtain ⟨εb, hεb, hb⟩ := ihb hnd.2.1 htb
-      (lt_of_le_of_lt (by gcongr; exact le_max_right _ _) hm)
+      (natCast_mul_lt_one_of_le (le_max_right _ _) hm)
     -- Each leaf picks up the root factor `1 + δ` on top of the factor from its own subtree.
     refine ⟨fun i ↦ if i ∈ Traversable.toList a then (1 + εa i) * (1 + δ) - 1
       else (1 + εb i) * (1 + δ) - 1, fun i ↦ ?_, ?_⟩
     · dsimp only
       split_ifs
-      · exact abs_one_add_mul_one_add_sub_one_le hu0 (le_max_left _ _) hu (hεa i) hδ
-      · exact abs_one_add_mul_one_add_sub_one_le hu0 (le_max_right _ _) hu (hεb i) hδ
+      · exact abs_one_add_mul_one_add_sub_one_le (le_max_left _ _) hu (hεa i) hδ
+      · exact abs_one_add_mul_one_add_sub_one_le (le_max_right _ _) hu (hεb i) hδ
     · rw [roundedSum_add, hδeq, ha, hb, map_add]
       simp only [lift_eq_sum_toList, add_mul, ← List.sum_map_mul_right]
       congr 1
@@ -280,8 +312,8 @@ theorem abs_roundedSum_sub_lift_le {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ
     have hu0 : 0 ≤ u := (abs_nonneg δ).trans hδ
     rw [height_add] at hu ⊢
     set m := max a.height b.height
-    have hm : (m : ℝ) * u < 1 := by push_cast at hu ⊢; linarith
-    have hu1 : u < 1 := by push_cast at hu; nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+    have hm := natCast_mul_lt_one_of_le m.le_succ hu
+    have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hu
     have hγ : 0 ≤ roundingGamma u m := roundingGamma_nonneg hu0 hm
     -- The subtree errors, enlarged to the common constant `γ_m`.
     have hsub {c : FreeAddMagma ι} (hc : c.height ≤ m) (htc : c.HasStableEvaluation rnd x u)
@@ -318,31 +350,25 @@ theorem abs_roundedSum_sub_sum_le_card [Fintype ι] {rnd : ℝ → ℝ} {x : ι 
     (hmem : ∀ i, i ∈ Traversable.toList t) (ht : t.HasStableEvaluation rnd x u)
     (hu : ((Fintype.card ι - 1 : ℕ) : ℝ) * u < 1) :
     |t.roundedSum rnd x - ∑ i, x i| ≤ roundingGamma u (Fintype.card ι - 1) * ∑ i, |x i| := by
-  have hlen : t.height ≤ Fintype.card ι - 1 := by
-    have := t.height_lt_length
-    rw [length_eq_card hnd hmem] at this
-    omega
-  rcases Nat.eq_zero_or_pos t.height with h0 | hpos
-  · -- A tree of height `0` is a single leaf, which is computed exactly.
-    have h := abs_roundedSum_sub_sum_le hnd hmem ht (by simp [h0])
-    simp only [h0, roundingGamma_zero, zero_mul] at h
-    have hS : 0 ≤ ∑ i, |x i| := Finset.sum_nonneg fun i _ ↦ abs_nonneg (x i)
-    rcases le_or_gt 0 u with hu0 | hu0
-    · exact h.trans (mul_nonneg (roundingGamma_nonneg hu0 hu) hS)
-    · -- For `u < 0` the hypothesis `ht` forces a single term, so `n - 1 = 0`.
-      cases t with
-      | of i =>
-        have hcard : Fintype.card ι - 1 = 0 := by
-          have := length_eq_card hnd hmem
-          simp only [length] at this
-          omega
-        simpa [hcard] using h
-      | add a b => exact absurd (hasStableEvaluation_add_iff.1 ht).2.2.nonneg (not_le.2 hu0)
-  · have hu0 := ht.nonneg hpos
-    have hS : 0 ≤ ∑ i, |x i| := Finset.sum_nonneg fun i _ ↦ abs_nonneg (x i)
-    exact (abs_roundedSum_sub_sum_le hnd hmem ht
-      (lt_of_le_of_lt (by gcongr) hu)).trans
-      (mul_le_mul_of_nonneg_right (roundingGamma_mono hu0 hlen hu) hS)
+  -- Only the shape of the root matters: the induction hypotheses are not used.
+  induction t with
+  | ih1 i =>
+    -- A single leaf is computed exactly, and it is the only index, so `n - 1 = 0`.
+    have hcard : Fintype.card ι - 1 = 0 := by
+      have := length_eq_card hnd hmem
+      simp only [length] at this
+      omega
+    simpa [hcard] using abs_roundedSum_sub_sum_le hnd hmem ht (by simp)
+  | ih2 a b =>
+    -- An addition forces `0 ≤ u`, and the height is at most `n - 1`.
+    have hu0 := ht.nonneg (by simp)
+    have hlen : (a + b).height ≤ Fintype.card ι - 1 := by
+      have := (a + b).height_lt_length
+      rw [length_eq_card hnd hmem] at this
+      omega
+    exact (abs_roundedSum_sub_sum_le hnd hmem ht (lt_of_le_of_lt (by gcongr) hu)).trans
+      (mul_le_mul_of_nonneg_right (roundingGamma_mono hu0 hlen hu)
+        (Finset.sum_nonneg fun i _ ↦ abs_nonneg (x i)))
 
 /-- **Pairwise summation**: summing `2 ^ r` terms pairwise gives a computed sum `y` with
 `|y - S| ≤ γ_r ∑ |xᵢ|`, where `S` is the exact sum. -/

@@ -139,6 +139,12 @@ private theorem one_sub_natCast_mul_pos {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (h
   · nlinarith [mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk : (j : ℝ) ≤ k) hu]
   · nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
 
+/-- Below the pole for `k`, every smaller index is below the pole: `j u < 1` for `j ≤ k` and
+`k u < 1`, whatever the sign of `u`. -/
+theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k : ℝ) * u < 1) :
+    (j : ℝ) * u < 1 :=
+  sub_pos.1 (one_sub_natCast_mul_pos hjk hk)
+
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
     (hk : (k : ℝ) * u < 1) : roundingGamma u j ≤ roundingGamma u k := by
@@ -253,6 +259,17 @@ theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
   rw [hasRelativeError_one_left_iff]
   refine (abs_mul_sub_one_le (by simpa using h₁) (by simpa using h₂)).trans ?_
   exact roundingGamma_add_add_mul_le h
+
+/-- **One more rounding**: `(1 + θ)(1 + δ) = 1 + θ'` with `|θ'| ≤ γ_{m+1}`, for `|θ| ≤ γ_k`,
+`k ≤ m`, `|δ| ≤ u` and `(m + 1) u < 1`. -/
+theorem abs_one_add_mul_one_add_sub_one_le {u θ δ : ℝ} {k m : ℕ} (hkm : k ≤ m)
+    (hm : ((m + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k) (hδ : |δ| ≤ u) :
+    |(1 + θ) * (1 + δ) - 1| ≤ roundingGamma u (m + 1) := by
+  have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hm
+  exact hasRelativeError_one_left_iff.1 (hasRelativeError_mul_of_roundingGamma hm
+    (hθ.trans (roundingGamma_mono ((abs_nonneg δ).trans hδ) hkm
+      (natCast_mul_lt_one_of_le m.le_succ hm)))
+    (hδ.trans (le_roundingGamma_one hu1)))
 
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
