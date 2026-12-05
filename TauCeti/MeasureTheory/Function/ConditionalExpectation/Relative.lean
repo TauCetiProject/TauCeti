@@ -7,6 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
+import TauCeti.Analysis.Normed.Module.Dual.Norming
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
@@ -47,6 +50,24 @@ On a piece where both `f` and `g` are integrable, `g` is identified with the con
 expectation `TauCeti.condExpL1Proj` on `L¹(μ)`, which exists for an arbitrary measure; the
 global statements follow by summing over a common disjoint `m`-measurable cover.
 
+Order and limits are tested in the same way. A real function that is a.e. strongly
+`m`-measurable and integrable on the pieces of a countable `m`-measurable cover is a.e.
+nonnegative as soon as its integrals over the `m`-measurable subsets of the pieces are
+(`TauCeti.ae_nonneg_of_forall_subset_setIntegral_nonneg`). Without any σ-finiteness of
+`μ.trim hm`, this gives for relative conditional expectations of σ-integrable functions:
+
+* order preservation and positivity for real functions (`TauCeti.IsRelativeCondExp.ae_le`,
+  `TauCeti.IsRelativeCondExp.ae_nonneg`);
+* the norm inequality `‖g‖ ≤ k` when `k` is a relative conditional expectation of `‖f‖`
+  (`TauCeti.IsRelativeCondExp.ae_norm_le`), by testing countably many functionals norming the
+  separable range of `g`;
+* conditional monotone convergence
+  (`TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`).
+
+When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
+(`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, both
+sides are Mathlib's conditional expectations for the restricted measure.
+
 ## Main definitions
 
 * `TauCeti.SigmaIntegrable m f μ`: `f` is integrable on each set of a countable `m`-measurable
@@ -63,6 +84,13 @@ global statements follow by summing over a common disjoint `m`-measurable cover.
 * `TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`, `TauCeti.IsRelativeCondExp.integrableOn`:
   inheritance of integrability.
 * `TauCeti.IsRelativeCondExp.ae_eq`: uniqueness.
+* `TauCeti.ae_le_of_forall_subset_setIntegral_le`: comparison of real functions from their set
+  integrals on the measurable subsets of the pieces of a cover.
+* `TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_norm_le`: order preservation
+  and the norm inequality.
+* `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
+  convergence.
+* `TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`: conditional Jensen inequality.
 
 ## References
 
@@ -73,7 +101,7 @@ global statements follow by summing over a common disjoint `m`-measurable cover.
 public section
 
 open Filter Function MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -265,6 +293,22 @@ theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ] g') :
     rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'.symm)),
       integral_congr_ae (ae_restrict_of_ae hgg')]⟩
 
+/-- A relative conditional expectation for `μ` is also one for the restriction of `μ` to an
+`m`-measurable set. -/
+theorem restrict (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : MeasurableSet[m] s) :
+    IsRelativeCondExp hm (μ.restrict s) f g := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  -- The trim of the restriction is the restriction of the trim, which is smaller.
+  have hle : (μ.restrict s).trim hm ≤ μ.trim hm := by
+    rw [← restrict_trim hm μ hs]
+    exact Measure.restrict_le_self
+  -- The measurable space of the trimmed measures is `m`, not the ambient instance `m0`.
+  refine ⟨⟨g₀, @FinStronglyMeasurable.mono_measure _ _ m _ _ _ _ _ hg₀ hle,
+    ae_restrict_of_ae hgg₀⟩, fun t ht hft hgt ↦ ?_⟩
+  rw [IntegrableOn, Measure.restrict_restrict (hm _ ht)] at hft hgt
+  rw [Measure.restrict_restrict (hm _ ht)]
+  exact h.setIntegral_eq (ht.inter hs) hft hgt
+
 variable [CompleteSpace E]
 
 /-- On an `m`-measurable set `s` on which `f` and `g` are both integrable, the restriction of `g`
@@ -361,5 +405,187 @@ theorem ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f 
 end IsRelativeCondExp
 
 end IsRelativeCondExp
+
+section Order
+
+variable {m m0 : MeasurableSpace α} {μ : Measure α}
+
+/-- **Positivity from set integrals on a cover.** Let `g` be a real function that is almost
+everywhere equal to a strongly `m`-measurable function and integrable on each set of a countable
+`m`-measurable cover `A` of the space. If `∫_s g ≥ 0` for every `m`-measurable subset `s` of a set
+of the cover, then `g ≥ 0` almost everywhere. The trimmed measure `μ.trim hm` need not be
+σ-finite. -/
+theorem ae_nonneg_of_forall_subset_setIntegral_nonneg (hm : m ≤ m0) {g : α → ℝ}
+    (hgm : AEStronglyMeasurable[m] g μ) {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n))
+    (hAU : ⋃ n, A n = univ) (hgA : ∀ n, IntegrableOn g (A n) μ)
+    (hg : ∀ n s, MeasurableSet[m] s → s ⊆ A n → 0 ≤ ∫ x in s, g x ∂μ) : 0 ≤ᵐ[μ] g := by
+  rw [← Measure.restrict_univ (μ := μ), ← hAU, EventuallyLE, ae_restrict_iUnion_iff]
+  -- On `A n`, apply the criterion for integrable functions to the restriction of `μ` to `A n`.
+  refine fun n ↦ ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm (hgA n)
+    hgm.restrict fun s hs _ ↦ ?_
+  rw [Measure.restrict_restrict (hm _ hs)]
+  exact hg n _ (hs.inter (hA n)) inter_subset_right
+
+/-- **Comparison from set integrals on a cover.** Let `g` and `k` be real functions that are almost
+everywhere equal to strongly `m`-measurable functions and integrable on each set of a countable
+`m`-measurable cover `A` of the space. If `∫_s g ≤ ∫_s k` for every `m`-measurable subset `s` of a
+set of the cover, then `g ≤ k` almost everywhere. The trimmed measure `μ.trim hm` need not be
+σ-finite. -/
+theorem ae_le_of_forall_subset_setIntegral_le (hm : m ≤ m0) {g k : α → ℝ}
+    (hgm : AEStronglyMeasurable[m] g μ) (hkm : AEStronglyMeasurable[m] k μ) {A : ℕ → Set α}
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hAU : ⋃ n, A n = univ)
+    (hgA : ∀ n, IntegrableOn g (A n) μ) (hkA : ∀ n, IntegrableOn k (A n) μ)
+    (hgk : ∀ n s, MeasurableSet[m] s → s ⊆ A n → ∫ x in s, g x ∂μ ≤ ∫ x in s, k x ∂μ) :
+    g ≤ᵐ[μ] k := by
+  rw [← eventually_sub_nonneg]
+  refine ae_nonneg_of_forall_subset_setIntegral_nonneg hm (hkm.sub hgm) hA hAU
+    (fun n ↦ (hkA n).sub (hgA n)) fun n s hs hsA ↦ ?_
+  rw [Pi.sub_def, integral_sub ((hkA n).mono_set hsA) ((hgA n).mono_set hsA), sub_nonneg]
+  exact hgk n s hs hsA
+
+variable [NormedSpace ℝ E] [CompleteSpace E] {hm : m ≤ m0}
+
+namespace IsRelativeCondExp
+
+/-- **Order preservation.** If real functions `f ≤ h` almost everywhere are σ-integrable with
+respect to `m` and have relative conditional expectations `g` and `k`, then `g ≤ k` almost
+everywhere. The trimmed measure `μ.trim hm` need not be σ-finite. -/
+theorem ae_le {f h g k : α → ℝ} (hg : IsRelativeCondExp hm μ f g)
+    (hk : IsRelativeCondExp hm μ h k) (hf : SigmaIntegrable m f μ) (hh : SigmaIntegrable m h μ)
+    (hfh : f ≤ᵐ[μ] h) : g ≤ᵐ[μ] k := by
+  obtain ⟨C, hC, -, hCU, hfhC⟩ := hf.exists_pairwise_disjoint_integrableOn hh
+  refine ae_le_of_forall_subset_setIntegral_le hm hg.aestronglyMeasurable hk.aestronglyMeasurable
+    hC hCU (fun n ↦ hg.integrableOn (hC n) (hfhC n).1)
+    (fun n ↦ hk.integrableOn (hC n) (hfhC n).2) fun n s hs hsC ↦ ?_
+  have hfs := (hfhC n).1.mono_set hsC
+  have hhs := (hfhC n).2.mono_set hsC
+  rw [hg.setIntegral_eq_of_integrableOn hs hfs, hk.setIntegral_eq_of_integrableOn hs hhs]
+  exact setIntegral_mono_ae hfs hhs hfh
+
+/-- **Positivity.** A relative conditional expectation of an almost everywhere nonnegative real
+function that is σ-integrable with respect to `m` is almost everywhere nonnegative. -/
+theorem ae_nonneg {f g : α → ℝ} (hg : IsRelativeCondExp hm μ f g) (hf : SigmaIntegrable m f μ)
+    (hf0 : 0 ≤ᵐ[μ] f) : 0 ≤ᵐ[μ] g :=
+  (aefinStronglyMeasurable_zero (μ := μ.trim hm)).isRelativeCondExp_self.ae_le hg
+    (integrable_zero α ℝ μ).sigmaIntegrable hf hf0
+
+/-- **Norm inequality.** If `f` is σ-integrable with respect to `m`, `g` is a relative conditional
+expectation of `f` and `k` one of `‖f‖`, then `‖g‖ ≤ k` almost everywhere. The trimmed measure
+`μ.trim hm` need not be σ-finite. -/
+theorem ae_norm_le {f g : α → E} {k : α → ℝ} (hg : IsRelativeCondExp hm μ f g)
+    (hk : IsRelativeCondExp hm μ (fun x ↦ ‖f x‖) k) (hf : SigmaIntegrable m f μ) :
+    ∀ᵐ x ∂μ, ‖g x‖ ≤ k x := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  -- After conditioning, every functional of norm at most one stays below `k`.
+  have hφ (φ : StrongDual ℝ E) (hφ1 : ‖φ‖ ≤ (1 : ℝ)) : ∀ᵐ x ∂μ, φ (g x) ≤ k x := by
+    refine ae_le_of_forall_subset_setIntegral_le hm
+      (φ.continuous.comp_aestronglyMeasurable hg.aestronglyMeasurable) hk.aestronglyMeasurable
+      hA hAU (fun n ↦ φ.integrable_comp (hg.integrableOn (hA n) (hfA n)))
+      (fun n ↦ hk.integrableOn (hA n) (hfA n).norm) fun n s hs hsA ↦ ?_
+    have hfs := (hfA n).mono_set hsA
+    rw [φ.integral_comp_comm (hg.integrableOn hs hfs), hg.setIntegral_eq_of_integrableOn hs hfs,
+      hk.setIntegral_eq_of_integrableOn hs hfs.norm]
+    calc φ (∫ x in s, f x ∂μ) ≤ ‖φ (∫ x in s, f x ∂μ)‖ := Real.le_norm_self _
+      _ ≤ 1 * ‖∫ x in s, f x ∂μ‖ := φ.le_of_opNorm_le hφ1 _
+      _ ≤ ∫ x in s, ‖f x‖ ∂μ := by rw [one_mul]; exact norm_integral_le_integral_norm _
+  -- Countably many such functionals recover the norm on the separable range of a strongly
+  -- measurable representative of `g`.
+  have hgm := hg.aestronglyMeasurable
+  obtain ⟨D, hDc, hD1, hDn⟩ :=
+    hgm.stronglyMeasurable_mk.isSeparable_range.exists_countable_dual_norming (𝕜 := ℝ)
+  have hD : ∀ᵐ x ∂μ, ∀ φ ∈ D, ‖φ (g x)‖ ≤ k x := by
+    rw [ae_ball_iff hDc]
+    intro φ hφD
+    filter_upwards [hφ φ (hD1 φ hφD), hφ (-φ) (by rw [norm_neg]; exact hD1 φ hφD)] with x h₁ h₂
+    rw [neg_apply] at h₂
+    exact abs_le.2 ⟨by linarith, h₁⟩
+  filter_upwards [hD, hgm.ae_eq_mk] with x hx hgx
+  rw [hgx] at hx ⊢
+  exact (hDn _ (mem_range_self x)).2 (forall_mem_image.2 hx)
+
+/-- **Conditional monotone convergence.** Let `f n` be an almost everywhere increasing sequence of
+almost everywhere strongly measurable real functions converging almost everywhere to `F`, where
+`f 0` and `F` are σ-integrable with respect to `m`. If `g n` is a relative conditional expectation
+of `f n` and `G` one of `F`, then almost everywhere `g n` increases to `G`. The trimmed measure
+`μ.trim hm` need not be σ-finite. -/
+theorem ae_monotone_and_tendsto_of_monotone {f g : ℕ → α → ℝ} {F G : α → ℝ}
+    (hG : IsRelativeCondExp hm μ F G) (hg : ∀ n, IsRelativeCondExp hm μ (f n) (g n))
+    (hfm : ∀ n, AEStronglyMeasurable (f n) μ) (hf0 : SigmaIntegrable m (f 0) μ)
+    (hF : SigmaIntegrable m F μ) (hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ f n x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (F x))) :
+    ∀ᵐ x ∂μ, Monotone (fun n ↦ g n x) ∧ Tendsto (fun n ↦ g n x) atTop (𝓝 (G x)) := by
+  obtain ⟨C, hC, -, hCU, hC0⟩ := hf0.exists_pairwise_disjoint_integrableOn hF
+  have hfle (n : ℕ) : f 0 ≤ᵐ[μ] f n ∧ f n ≤ᵐ[μ] F :=
+    ⟨hmono.mono fun x hx ↦ hx (Nat.zero_le n),
+      (hmono.and hlim).mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n⟩
+  -- Every `f n` is integrable on each piece of the common cover of `f 0` and `F`.
+  have hfC (n j : ℕ) : IntegrableOn (f n) (C j) μ :=
+    integrable_of_le_of_le (hfm n).restrict (ae_restrict_of_ae (hfle n).1)
+      (ae_restrict_of_ae (hfle n).2) (hC0 j).1 (hC0 j).2
+  have hfσ (n : ℕ) : SigmaIntegrable m (f n) μ := ⟨C, hC, hCU, hfC n⟩
+  -- By order preservation, `g n` increases and stays below `G`.
+  have hgmono : ∀ᵐ x ∂μ, Monotone fun n ↦ g n x := by
+    have : ∀ᵐ x ∂μ, ∀ n, g n x ≤ g (n + 1) x := ae_all_iff.2 fun n ↦
+      (hg n).ae_le (hg (n + 1)) (hfσ n) (hfσ (n + 1)) (hmono.mono fun x hx ↦ hx n.le_succ)
+    filter_upwards [this] with x hx using monotone_nat_of_le_succ hx
+  have hgG : ∀ᵐ x ∂μ, ∀ n, g n x ≤ G x :=
+    ae_all_iff.2 fun n ↦ (hg n).ae_le hG (hfσ n) hF (hfle n).2
+  -- So `g n` converges almost everywhere to its supremum `L ≤ G`.
+  set L : α → ℝ := fun x ↦ ⨆ n, g n x
+  have hgL : ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (L x)) := by
+    filter_upwards [hgmono, hgG] with x hx hxG
+    exact tendsto_atTop_ciSup hx ⟨G x, forall_mem_range.2 hxG⟩
+  have hLG : L ≤ᵐ[μ] G := by
+    filter_upwards [hgG] with x hxG using ciSup_le hxG
+  -- On each piece, `L` and `G` have the same integral, the limit of `∫ g n = ∫ f n`.
+  have hGL (j : ℕ) : G =ᵐ[μ.restrict (C j)] L := by
+    have hgC (n : ℕ) := (hg n).integrableOn (hC j) (hfC n j)
+    have hGC := hG.integrableOn (hC j) (hC0 j).2
+    have hLC : IntegrableOn L (C j) μ := integrable_of_le_of_le
+      (aestronglyMeasurable_of_tendsto_ae _ (fun n ↦ (hgC n).1) (ae_restrict_of_ae hgL))
+      (ae_restrict_of_ae ((hgmono.and hgL).mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 0))
+      (ae_restrict_of_ae hLG) (hgC 0) hGC
+    have hfg : (fun n ↦ ∫ x in C j, g n x ∂μ) = fun n ↦ ∫ x in C j, f n x ∂μ :=
+      funext fun n ↦ (hg n).setIntegral_eq_of_integrableOn (hC j) (hfC n j)
+    have hint : ∫ x in C j, L x ∂μ = ∫ x in C j, G x ∂μ := by
+      refine tendsto_nhds_unique (integral_tendsto_of_tendsto_of_monotone hgC hLC
+        (ae_restrict_of_ae hgmono) (ae_restrict_of_ae hgL)) ?_
+      rw [hfg, hG.setIntegral_eq_of_integrableOn (hC j) (hC0 j).2]
+      exact integral_tendsto_of_tendsto_of_monotone (fun n ↦ hfC n j) (hC0 j).2
+        (ae_restrict_of_ae hmono) (ae_restrict_of_ae hlim)
+    have h0 := (integral_eq_zero_iff_of_nonneg_ae (eventually_sub_nonneg.2 (ae_restrict_of_ae hLG))
+      (hGC.sub hLC)).1 (by rw [Pi.sub_def, integral_sub hGC hLC, hint, sub_self])
+    filter_upwards [h0] with x hx using sub_eq_zero.1 hx
+  have hGL' : G =ᵐ[μ] L := by
+    rw [← Measure.restrict_univ (μ := μ), ← hCU]
+    exact (ae_restrict_iUnion_iff _ _).2 hGL
+  filter_upwards [hgmono, hgL, hGL'] with x hx hxL hxG
+  exact ⟨hx, hxG ▸ hxL⟩
+
+/-- **Conditional Jensen inequality.** Let `μ.trim hm` be σ-finite and let `φ : E → ℝ` be convex
+and lower semicontinuous on a closed set `s` containing almost every value of `f`. If `f` and
+`φ ∘ f` are σ-integrable with respect to `m`, `g` is a relative conditional expectation of `f` and
+`k` one of `φ ∘ f`, then `φ ∘ g ≤ k` almost everywhere. -/
+theorem ae_comp_le_of_convexOn [SigmaFinite (μ.trim hm)] {f g : α → E} {k : α → ℝ} {φ : E → ℝ}
+    {s : Set E} (hg : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm μ (φ ∘ f) k)
+    (hφ_cvx : ConvexOn ℝ s φ) (hφ_cont : LowerSemicontinuousOn φ s) (hfs : ∀ᵐ x ∂μ, f x ∈ s)
+    (hs : IsClosed s) (hf : SigmaIntegrable m f μ) (hφf : SigmaIntegrable m (φ ∘ f) μ) :
+    φ ∘ g ≤ᵐ[μ] k := by
+  obtain ⟨C, hC, -, hCU, hfC⟩ := hf.exists_pairwise_disjoint_integrableOn hφf
+  rw [← Measure.restrict_univ (μ := μ), ← hCU, EventuallyLE, ae_restrict_iUnion_iff]
+  intro n
+  -- On `C n`, both relative expectations are conditional expectations for the restricted measure.
+  have : SigmaFinite ((μ.restrict (C n)).trim hm) := by
+    rw [← restrict_trim hm μ (hC n)]
+    infer_instance
+  filter_upwards [(hg.restrict (hC n)).ae_eq_condExp (hfC n).1,
+    (hk.restrict (hC n)).ae_eq_condExp (hfC n).2,
+    hφ_cvx.map_condExp_le hm hφ_cont (ae_restrict_of_ae hfs) hs (hfC n).1 (hfC n).2]
+    with x h₁ h₂ h₃
+  simpa only [Function.comp_apply, h₁, h₂] using h₃
+
+end IsRelativeCondExp
+
+end Order
 
 end TauCeti
