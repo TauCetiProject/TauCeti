@@ -21,13 +21,13 @@ Let `c` be a `p`-adic test over a commutative ring `R` (see
 `S♭ = TauCeti.PadicTest.TiltRing`.
 
 This file proves tilting statements for `p`-adic tests that specialize the
-general integral-perfectoid theory already in the library:
+general integral-perfectoid theory already in the library. The ring of a
+test is integral perfectoid: each cell is, by the instance
+`TauCeti.IsCell.isIntegralPerfectoid` in
+`TauCeti.RingTheory.Perfectoid.PadicTest.Basic`, and integral perfectoid
+rings are stable under products
+(`TauCeti.Perfectoid.IsIntegralPerfectoid.pi`).
 
-* The ring of a test is integral perfectoid: each cell is, by the instance
-  `TauCeti.IsCell.isIntegralPerfectoid` (from
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed`),
-  and integral perfectoid rings are stable under products
-  (`TauCeti.Perfectoid.IsIntegralPerfectoid.pi`).
 * The tilt `S♭` is perfect (Mathlib's `PerfectRing` instance for a
   perfection), and it contains an element `t` — a choice of `p♭` — whose
   untilt `t♯` is a unit multiple of `p` and which is a non-zero-divisor on
@@ -180,12 +180,7 @@ instance tiltFull [Perfectoid.IsIntegralPerfectoid p R] :
       intro r
       have hr : φ.hom.toRingHom (algebraMap (PreTilt R p) X.TiltRing r) =
           algebraMap (PreTilt R p) Y.TiltRing r := φ.hom.commutes r
-      -- Unfold the application of the composite ring hom: the goal is
-      -- `φ.hom.toRingHom` applied to the tilt of the structure map at `r`.
-      change φ.hom.toRingHom (PreTilt.map p (algebraMap R X.ProdRing) r) =
-        PreTilt.map p (algebraMap R Y.ProdRing) r
-      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
-        ← algebraMap_tiltRing (c := X), ← algebraMap_tiltRing (c := Y)]
+      simp only [algebraMap_prodRing, ← algebraMap_tiltRing]
       exact hr
     let h : X.ProdRing →ₐ[R] Y.ProdRing :=
       (PreTilt.algHomEquiv p R X.ProdRing Y.ProdRing).symm ⟨φ.hom.toRingHom, hg⟩
