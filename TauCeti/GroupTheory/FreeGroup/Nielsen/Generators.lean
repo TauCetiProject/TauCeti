@@ -92,6 +92,14 @@ theorem nielsenMul_mem_elementaryNielsenSubgroup {a b : α} (hab : a ≠ b) (n :
   rw [nielsenMul_eq_zpow]
   exact Subgroup.zpow_mem _ (Subgroup.subset_closure (Or.inr ⟨a, b, hab, rfl⟩)) n
 
+/-- Left multiplications `x_a ↦ x_b ^ n x_a` belong to the elementary Nielsen subgroup. -/
+theorem nielsenMulLeft_mem_elementaryNielsenSubgroup {a b : α} (hab : a ≠ b) (n : ℤ) :
+    nielsenMulLeft a b hab n ∈ elementaryNielsenSubgroup α := by
+  have hτ := mul_mem (invertAut_mem_elementaryNielsenSubgroup (α := α) a)
+    (invertAut_mem_elementaryNielsenSubgroup b)
+  rw [nielsenMulLeft_eq]
+  exact mul_mem (mul_mem hτ (nielsenMul_mem_elementaryNielsenSubgroup hab n)) hτ
+
 /-! ## Four generators -/
 
 section Fin
