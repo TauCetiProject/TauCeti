@@ -93,8 +93,6 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
   the transcendence degree over `k` of the residue field.
 * `finite_preimage_singleton_of_height_eq`: a fibre whose points all have the height of their
   image is finite.
-* `height_genericPoint_of_topologicalKrullDim_eq`: the generic point of an irreducible scheme of
-  dimension `n` has height `n`.
 * `exists_isFinite_morphismRestrict_of_height_add_one`: a proper dominant morphism from an
   irreducible scheme to a scheme of the same finite dimension is finite over a neighbourhood of
   every point of codimension one.
@@ -368,12 +366,6 @@ theorem finite_preimage_singleton_of_height_eq {Y : Scheme.{u}} [Y.Over (Spec (.
   have : Finite (f.fiber y) := TopologicalSpace.NoetherianSpace.finite_of_t1Space
   exact f.range_fiberι y ▸ Set.finite_range _
 
-/-- On an irreducible scheme of dimension `n`, the generic point has height `n`. -/
-theorem height_genericPoint_of_topologicalKrullDim_eq {Z : Scheme.{u}} [IrreducibleSpace Z]
-    {n : ℕ∞} (hZ : topologicalKrullDim Z = n) : Order.height (genericPoint Z) = n := by
-  rw [← (genericPoint_spec Z).height_eq_topologicalKrullDim] at hZ
-  exact_mod_cast hZ
-
 /-- **Proper generically finite morphisms are finite in codimension one.** Let `f : X ⟶ Y` be a
 proper dominant morphism of schemes over a field `k`, with `X` irreducible and locally of
 finite type over `k` (so `Y` is irreducible too), both of dimension `n + 1`, and let `y ∈ Y` be
@@ -386,9 +378,10 @@ theorem exists_isFinite_morphismRestrict_of_height_add_one {Y : Scheme.{u}}
     (hy : Order.height y = n) :
     ∃ V : Y.Opens, y ∈ V ∧ IsFinite (f ∣_ V) := by
   have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
-  have hgen (Z : Scheme.{u}) [IrreducibleSpace Z] (hZ : topologicalKrullDim Z = n + 1) :
-      Order.height (genericPoint Z) = n + 1 :=
-    height_genericPoint_of_topologicalKrullDim_eq (by exact_mod_cast hZ)
+  have hgen : ∀ (Z : Scheme.{u}) [IrreducibleSpace Z], topologicalKrullDim Z = n + 1 →
+      Order.height (genericPoint Z) = n + 1 := fun Z _ hZ ↦ by
+    rw [← (genericPoint_spec Z).height_eq_topologicalKrullDim] at hZ
+    exact_mod_cast hZ
   -- Every point `x` over `y` has height `n`: at least `n` since the closed map `f` does not
   -- increase heights, and less than `n + 1` since `x` is not the generic point of `X`, which maps
   -- to that of `Y`.
