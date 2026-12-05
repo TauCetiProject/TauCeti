@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Tactic.Module
 import Mathlib.Topology.MetricSpace.Antilipschitz
+import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
@@ -82,7 +83,8 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open TauCeti.Probability (eLpNorm_id_gaussianReal_lt_top toReal_eLpNorm_id_gaussianReal_pos)
+open TauCeti.Probability (eLpNorm_id_gaussianReal_lt_top eLpNorm_id_gaussianReal_ne_zero
+  toReal_eLpNorm_id_gaussianReal_pos)
 open scoped ENNReal NNReal
 
 namespace TauCeti.Complexification
@@ -253,9 +255,7 @@ theorem norm_re_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Compl
 /-- For `1 ≤ p < ∞`, the Gaussian norm dominates the norm of the imaginary part. -/
 theorem norm_im_le_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Complexification X) :
     ‖z.im‖ ≤ gaussianPairNorm p z := by
-  have h := norm_re_le_gaussianPairNorm hp hfin (Complex.I • z)
-  rwa [gaussianPairNorm_smul, Complex.norm_I, one_mul, smul_re, Complex.I_re, Complex.I_im,
-    zero_smul, one_smul, zero_sub, norm_neg] at h
+  simpa [smul_re] using norm_re_le_gaussianPairNorm hp hfin (Complex.I • z)
 
 /-- For `1 ≤ p < ∞`, the Gaussian norm of `x + i y` is at most `‖x‖ + ‖y‖`. -/
 theorem gaussianPairNorm_le_norm_re_add_norm_im (hp : 1 ≤ p) (hfin : p ≠ ⊤)
@@ -273,6 +273,13 @@ theorem gaussianPairNorm_le_norm_re_add_norm_im (hp : 1 ≤ p) (hfin : p ≠ ⊤
     (ENNReal.mul_ne_top hlt eNorm_ne_top)
   simp only [ENNReal.toReal_mul, toReal_eNorm] at h'
   linarith
+
+/-- For `1 ≤ p < ∞`, the Gaussian norm of `x + i y` is at most `2 * max ‖x‖ ‖y‖`. -/
+theorem gaussianPairNorm_le_two_mul_max (hp : 1 ≤ p) (hfin : p ≠ ⊤) (z : Complexification X) :
+    gaussianPairNorm p z ≤ 2 * max ‖z.re‖ ‖z.im‖ :=
+  (gaussianPairNorm_le_norm_re_add_norm_im hp hfin z).trans <| by
+    rw [two_mul]
+    exact add_le_add (le_max_left _ _) (le_max_right _ _)
 
 /-- For the complexification of `ℝ`, the Gaussian norm of `x + i y` is the modulus
 `√(x ^ 2 + y ^ 2)`. -/
@@ -315,12 +322,8 @@ theorem completeSpace_gaussianPairAddGroupNorm [CompleteSpace X] (hp : 1 ≤ p) 
     rw [one_mul, hnorm, equivProdLm_apply, Prod.norm_def]
     exact max_le (norm_re_le_gaussianPairNorm hp hfin z) (norm_im_le_gaussianPairNorm hp hfin z)
   have hanti := AddMonoidHomClass.antilipschitz_of_bound (equivProdLm X) (K := 2) fun z ↦ by
-    rw [hnorm, equivProdLm_apply, Prod.norm_def]
-    refine (gaussianPairNorm_le_norm_re_add_norm_im hp hfin z).trans ?_
-    have := le_max_left ‖z.re‖ ‖z.im‖
-    have := le_max_right ‖z.re‖ ‖z.im‖
-    push_cast
-    linarith
+    rw [hnorm, equivProdLm_apply, Prod.norm_def, NNReal.coe_ofNat]
+    exact gaussianPairNorm_le_two_mul_max hp hfin z
   exact (completeSpace_congr (e := (equivProdLm X).toEquiv)
     (hanti.isUniformEmbedding hlip.uniformContinuous)).2 inferInstance
 
@@ -329,19 +332,11 @@ theorem completeSpace_gaussianPairAddGroupNorm [CompleteSpace X] (hp : 1 ≤ p) 
 theorem continuous_gaussianPairNorm (hp : 1 ≤ p) (hfin : p ≠ ⊤) :
     Continuous fun q : X × X ↦ gaussianPairNorm p ⟨q.1, q.2⟩ := by
   refine (LipschitzWith.of_dist_le_mul fun q q' ↦ ?_).continuous (K := 2)
-  set z : Complexification X := ⟨q.1, q.2⟩
-  set w : Complexification X := ⟨q'.1, q'.2⟩
-  have h₁ := gaussianPairNorm_add_le hp hfin (z - w) w
-  have h₂ := gaussianPairNorm_add_le hp hfin (-(z - w)) z
-  have h₃ := gaussianPairNorm_le_norm_re_add_norm_im hp hfin (z - w)
-  rw [sub_add_cancel] at h₁
-  rw [gaussianPairNorm_neg, neg_sub, sub_add_cancel] at h₂
-  have h₄ : ‖(z - w).re‖ = dist q.1 q'.1 := by rw [sub_re, dist_eq_norm]
-  have h₅ : ‖(z - w).im‖ = dist q.2 q'.2 := by rw [sub_im, dist_eq_norm]
-  have := le_max_left (dist q.1 q'.1) (dist q.2 q'.2)
-  have := le_max_right (dist q.1 q'.1) (dist q.2 q'.2)
-  rw [Real.dist_eq, abs_sub_le_iff, NNReal.coe_ofNat, Prod.dist_eq]
-  constructor <;> linarith
+  have h := abs_sub_map_le_sub (gaussianPairAddGroupNorm (X := X) hp hfin) ⟨q.1, q.2⟩ ⟨q'.1, q'.2⟩
+  rw [coe_gaussianPairAddGroupNorm] at h
+  refine (h.trans (gaussianPairNorm_le_two_mul_max hp hfin _)).trans_eq ?_
+  rw [sub_re, sub_im, ← dist_eq_norm, ← dist_eq_norm, NNReal.coe_ofNat, Prod.dist_eq]
+
 end Norm
 
 /-! ### Mixed norms and the complexification of operators
@@ -365,7 +360,7 @@ private theorem rpow_mul_eNorm_gaussianPairNorm_rpow (hp₀ : p ≠ 0) (hp : p �
       eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) ^ p.toReal := by
   have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero hp₀ hp
-  have hcne : eLpNorm id p (gaussianReal 0 1) ≠ 0 := fun h ↦ by simp [h] at hc
+  have hcne := eLpNorm_id_gaussianReal_ne_zero 0 one_ne_zero hp₀
   rw [← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg,
     Real.eNorm_of_nonneg (gaussianPairNorm_nonneg p _), gaussianPairNorm_def,
     ENNReal.ofReal_div_of_pos hc, ENNReal.ofReal_toReal (eLpNorm_gaussianPair_lt_top hp x y).ne,
@@ -416,19 +411,6 @@ variable {X Y S R : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
   [NormedSpace ℝ Y] [MeasurableSpace S] [MeasurableSpace R] {μ : Measure S} {ν : Measure R}
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The `Lᵖ` seminorm of the pointwise combination `s ↦ a • u s + b • v s` is the norm of
-`a • u + b • v` in `Lᵖ`. -/
-private theorem eLpNorm_smul_add_smul_coeFn {E W : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasurableSpace W] {m : Measure W} (a b : ℝ) (u v : Lp E p m) :
-    eLpNorm (fun s ↦ a • u s + b • v s) p m = ‖a • u + b • v‖ₑ := by
-  rw [Lp.eNorm_def]
-  exact eLpNorm_congr_ae (Lp.coeFn_add_ae_eq_of_ae_eq (Lp.coeFn_smul _ _) (Lp.coeFn_smul _ _)).symm
-
-/-- An element of a submodule of `Lᵖ` has the same extended norm as its coercion. -/
-private theorem eNorm_coe_submodule {M : Submodule ℝ (Lp X p μ)} (f : M) :
-    ‖(f : Lp X p μ)‖ₑ = ‖f‖ₑ := by
-  rw [← ofReal_norm, Submodule.norm_coe, ofReal_norm]
-
 /-- The Gaussian fibre norms of `u + i 0` have `Lᵖ` norm `‖u‖ₑ`. -/
 private theorem eLpNorm_gaussianPairNorm_mk_zero {E W : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [MeasurableSpace W] {m : Measure W} (hp : p ≠ ⊤) (u : Lp E p m) :
@@ -448,9 +430,9 @@ private theorem eLpNorm_smul_add_smul_apply_le {M : Submodule ℝ (Lp X p μ)}
     (T : M →L[ℝ] Lp Y p ν) (f g : M) (a : ℝ × ℝ) :
     eLpNorm (fun t ↦ a.1 • T f t + a.2 • T g t) p ν ≤
       ‖T‖ₑ * eLpNorm (fun s ↦ a.1 • (f : Lp X p μ) s + a.2 • (g : Lp X p μ) s) p μ := by
-  rw [eLpNorm_smul_add_smul_coeFn, eLpNorm_smul_add_smul_coeFn, ← map_smul, ← map_smul,
+  rw [Lp.eLpNorm_smul_add_smul_coeFn, Lp.eLpNorm_smul_add_smul_coeFn, ← map_smul, ← map_smul,
     ← map_add, ← Submodule.coe_smul, ← Submodule.coe_smul, ← Submodule.coe_add,
-    eNorm_coe_submodule]
+    Submodule.eNorm_coe]
   exact T.le_opENorm _
 
 /-- **Complexification of a bounded real operator on Bochner spaces.** Let `T` be a bounded real
@@ -464,14 +446,11 @@ theorem eLpNorm_gaussianPairNorm_le [SFinite μ] [SFinite ν] (hp : p ≠ ⊤)
         gaussianPairNorm p (⟨(f : Lp X p μ) s, (g : Lp X p μ) s⟩ : Complexification X)) p μ := by
   have hp₁ : 1 ≤ p := Fact.out
   have hP : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp₁).ne' hp
-  have hc := toReal_eLpNorm_id_gaussianReal_pos one_ne_zero (zero_lt_one.trans_le hp₁).ne' hp
+  have hlt := eLpNorm_id_gaussianReal_lt_top 0 1 hp
   set c := eLpNorm id p (gaussianReal 0 1) ^ p.toReal
-  have hc₀ : c ≠ 0 := by
-    refine (ENNReal.rpow_pos ?_ ?_).ne'
-    · exact ENNReal.toReal_pos_iff.1 hc |>.1
-    · exact ENNReal.toReal_pos_iff.1 hc |>.2.ne
-  have hc₁ : c ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-    (ENNReal.toReal_pos_iff.1 hc).2.ne
+  have hc₀ : c ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2
+    (eLpNorm_id_gaussianReal_ne_zero 0 one_ne_zero (zero_lt_one.trans_le hp₁).ne')) hlt.ne).ne'
+  have hc₁ : c ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hlt.ne
   rw [← ENNReal.rpow_le_rpow_iff hP, ← ENNReal.mul_le_mul_iff_right hc₀ hc₁,
     ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, mul_left_comm,
     ← lintegral_eLpNorm_gaussianPair_rpow hp₁ hp (Lp.aestronglyMeasurable _)
@@ -500,7 +479,7 @@ theorem isLeast_opNNNorm_gaussianPairNorm [SFinite μ] [SFinite ν] (hp : p ≠ 
   have h := hC f 0
   rw [map_zero] at h
   rw [Submodule.coe_zero, eLpNorm_gaussianPairNorm_mk_zero hp, eLpNorm_gaussianPairNorm_mk_zero hp,
-    eNorm_coe_submodule, eNorm_eq_nnNorm, eNorm_eq_nnNorm] at h
+    Submodule.eNorm_coe, eNorm_eq_nnNorm, eNorm_eq_nnNorm] at h
   exact_mod_cast h
 
 end ContinuousLinearMap

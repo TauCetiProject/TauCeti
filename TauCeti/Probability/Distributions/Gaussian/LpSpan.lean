@@ -44,9 +44,10 @@ functions.
 
 * `TauCeti.Probability.eLpNorm_id_gaussianReal` and
   `TauCeti.Probability.eLpNorm_id_properComplexGaussianScalar`: the `Lᵖ` norms of the laws.
-* `TauCeti.Probability.eLpNorm_id_gaussianReal_lt_top` and
+* `TauCeti.Probability.eLpNorm_id_gaussianReal_lt_top`,
+  `TauCeti.Probability.eLpNorm_id_gaussianReal_ne_zero` and
   `TauCeti.Probability.toReal_eLpNorm_id_gaussianReal_pos`: the real Gaussian constant is finite
-  and, for nonzero variance, positive.
+  and, for nonzero variance, nonzero and positive.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_gaussianReal` and
   `ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_properComplexGaussianScalar`: the `Lᵖ` norm of a
   linear combination of random variables.
@@ -96,6 +97,16 @@ theorem eLpNorm_id_gaussianReal (v : ℝ≥0) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
 theorem eLpNorm_id_gaussianReal_lt_top (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     eLpNorm id p (gaussianReal m v) < ∞ :=
   (memLp_id_gaussianReal' p hp).eLpNorm_lt_top
+
+/-- The `Lᵖ` norm of a real Gaussian of variance `v ≠ 0` is nonzero, for `p ≠ 0`. -/
+theorem eLpNorm_id_gaussianReal_ne_zero (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {p : ℝ≥0∞}
+    (hp₀ : p ≠ 0) : eLpNorm id p (gaussianReal m v) ≠ 0 := by
+  have := nullSingletonClass_gaussianReal (μ := m) hv
+  rw [Ne, eLpNorm_eq_zero_iff hp₀]
+  intro h
+  have hcompl : gaussianReal m v {0}ᶜ = 0 := ae_iff.1 h
+  have huniv := measure_union_le (μ := gaussianReal m v) {0} {0}ᶜ
+  simp [hcompl] at huniv
 
 /-- The `Lᵖ` norm of a centered real Gaussian of variance `v ≠ 0` is positive, for
 `0 < p < ∞`. -/
