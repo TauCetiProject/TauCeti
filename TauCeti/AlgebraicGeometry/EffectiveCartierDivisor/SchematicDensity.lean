@@ -27,6 +27,9 @@ and so identifies the strict transform of a closed subscheme with a scheme-theor
 * `IsEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι`, in the namespace
   `AlgebraicGeometry.Scheme.IdealSheafData`: the inclusion of the complement of an effective
   Cartier divisor is scheme-theoretically dominant.
+* `IsEffectiveCartier.comap_of_isSchemeTheoreticallyDominant_of_flat_comp`: an effective Cartier
+  divisor pulls back along `f : Y ⟶ X` to an effective Cartier divisor whenever a quasi-compact
+  scheme-theoretically dominant morphism `g : U ⟶ Y` has flat composite `g ≫ f`.
 * `IsEffectiveCartier.dense_support_compl`, in the same namespace: the complement of an effective
   Cartier divisor is dense.
 
@@ -75,6 +78,20 @@ theorem IsEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
     (S := Γ(X, X.basicOpen (a x)))).mpr ?_ (hs0.trans (map_zero _).symm)
   rintro ⟨_, n, rfl⟩
   exact ((Commute.isRegular_iff (Commute.all _)).mpr (ha x).isLeftRegular).pow n
+
+/-- If `g : U ⟶ Y` is quasi-compact and scheme-theoretically dominant and `g ≫ f : U ⟶ X` is
+flat, then the pullback along `f : Y ⟶ X` of an effective Cartier divisor `I` on `X` is an
+effective Cartier divisor on `Y`. -/
+theorem IsEffectiveCartier.comap_of_isSchemeTheoreticallyDominant_of_flat_comp
+    (hI : I.IsEffectiveCartier) {Y U : Scheme.{u}} (f : Y ⟶ X) (g : U ⟶ Y)
+    [QuasiCompact g] [IsSchemeTheoreticallyDominant g] [Flat (g ≫ f)] :
+    (I.comap f).IsEffectiveCartier :=
+  hI.comap_of_forall_isSMulRegular f fun {_ V W} _ hWV a ha _ u v huv ↦ g.app_injective W.val <| by
+    have hWU : g ⁻¹ᵁ W.val ≤ (g ≫ f) ⁻¹ᵁ V.val := g.preimage_mono hWV
+    have hreg : IsSMulRegular Γ(U, g ⁻¹ᵁ W.val) (g.app W.val (f.appLE V.val W.val hWV a)) := by
+      rw [g.app_eq_appLE, ← ConcreteCategory.comp_apply, Scheme.Hom.appLE_comp_appLE]
+      exact (g ≫ f).isSMulRegular_appLE V.property hWU ha
+    exact hreg (by simpa [smul_eq_mul, map_mul] using congrArg (g.app W.val) huv)
 
 /-- **The complement of an effective Cartier divisor is dense.** -/
 theorem IsEffectiveCartier.dense_support_compl (hI : I.IsEffectiveCartier) :
