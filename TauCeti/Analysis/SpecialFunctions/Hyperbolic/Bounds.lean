@@ -20,6 +20,10 @@ import Mathlib.Tactic.Ring
 At a positive argument, the real hyperbolic cotangent is strictly smaller than the reciprocal
 plus one third of the argument (`Real.cosh_div_sinh_lt_inv_add_div_three`). Two derivative
 comparisons, each starting at zero, give the strict inequality. The radius sign is essential.
+The Gaussian bound `Real.cosh_le_exp_half_sq` for `cosh` bounds a sum of two exponentials by the
+mean and the squared difference of the exponents (`Real.exp_add_exp_le_two_mul_exp`), adapted
+from `exp_add_exp_le_two` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF).
 
 This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear bounds
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
@@ -87,6 +91,21 @@ theorem cosh_div_sinh_lt_inv_add_div_three {x : ℝ} (hx : 0 < x) :
     ring
   rw [hfactor]
   exact sub_pos.mp (linear_sinh_sub_mul_cosh_pos hx)
+
+/-- The sum of two real exponentials is at most twice the exponential of the mean plus one eighth
+of the squared difference: `exp x + exp y ≤ 2 exp ((x + y) / 2 + (x - y)² / 8)`. -/
+theorem exp_add_exp_le_two_mul_exp (x y : ℝ) :
+    exp x + exp y ≤ 2 * exp ((x + y) / 2 + (x - y) ^ 2 / 8) := by
+  have heq : exp x + exp y = 2 * exp ((x + y) / 2) * cosh ((x - y) / 2) := by
+    rw [cosh_eq, mul_assoc, mul_div_assoc', mul_add, ← exp_add, ← exp_add]
+    ring_nf
+  calc exp x + exp y ≤ 2 * exp ((x + y) / 2) * exp (((x - y) / 2) ^ 2 / 2) := by
+        rw [heq]
+        gcongr
+        exact cosh_le_exp_half_sq _
+    _ = 2 * exp ((x + y) / 2 + (x - y) ^ 2 / 8) := by
+        rw [mul_assoc, ← exp_add]
+        ring_nf
 
 end Real
 
