@@ -16,6 +16,8 @@ The lemmas `renyiDiv_eq_top_iff` and `renyiDiv_ne_top_iff` characterize when it 
 or finite, respectively. The computation lemmas `renyiDiv_eq_top_of_hellingerIntegral_eq_zero`
 and `renyiDiv_eq_top_of_hellingerIntegral_eq_top` cover the two exceptional values of the integral,
 and `renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top` gives the logarithmic formula otherwise.
+For finite measures and orders in `(0, 1)`, `renyiDiv_eq_top_iff_mutuallySingular` characterizes
+infinite divergence using `hellingerIntegral_lt_top` and `hellingerIntegral_eq_zero_iff`.
 The skew symmetry `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub` follows from
 `hellingerIntegral_one_sub`.
 
@@ -58,6 +60,15 @@ under negation. -/
 theorem renyiDiv_ne_top_iff {α : ℝ} {P Q : Measure X} :
     renyiDiv α P Q ≠ ∞ ↔ hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
   simpa only [ne_eq, not_or] using not_congr renyiDiv_eq_top_iff
+
+/-- For finite measures `P` and `Q` and `0 < α < 1`, the Rényi divergence is infinite exactly
+when `P` and `Q` are mutually singular (cf. van Erven and Harremoës, Theorem 24). -/
+theorem renyiDiv_eq_top_iff_mutuallySingular {P Q : Measure X}
+    [IsFiniteMeasure P] [IsFiniteMeasure Q] {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) :
+    renyiDiv α P Q = ∞ ↔ P ⟂ₘ Q := by
+  have hfinite : hellingerIntegral α P Q ≠ ∞ :=
+    (hellingerIntegral_lt_top hα0.le hα1.le).ne
+  rw [renyiDiv_eq_top_iff, or_iff_left hfinite, hellingerIntegral_eq_zero_iff hα0 hα1]
 
 /-- The Rényi divergence is infinite when the Hellinger integral is zero. -/
 theorem renyiDiv_eq_top_of_hellingerIntegral_eq_zero {α : ℝ} {P Q : Measure X}

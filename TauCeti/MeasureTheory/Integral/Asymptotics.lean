@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Integrability from asymptotics at infinity and at an endpoint
@@ -33,6 +34,9 @@ hypothesis of Watson's lemma `Asymptotics.hasAsymptoticExpansion_laplace`.
 A function `h` locally integrable on `(0, ∞)` with `h(τ) = O(τ^(-b))` at `+∞` gives integrable
 tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
 (`TauCeti.integrableOn_Ioi_sub_pow_smul`).
+
+A locally integrable exponential weight with sufficient logarithmic growth is integrable on `ℝ`
+(`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
 -/
 
 public section
@@ -72,6 +76,32 @@ namespace TauCeti
 
 open Asymptotics Filter MeasureTheory Set
 open scoped Topology
+
+/-- A locally integrable weighted factor with sufficient logarithmic growth is integrable,
+including when the exponential coefficient is zero. -/
+theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V : ℝ → ℝ}
+    (ha : 0 ≤ a) (hq : p - a * c < -1)
+    (hloc : LocallyIntegrable (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) volume)
+    (hGrowth : ∀ᶠ x in Filter.comap abs Filter.atTop, c * Real.log |x| ≤ V x) :
+    Integrable (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) volume := by
+  let q : ℝ := p - a * c
+  have hmajor : Integrable (fun x : ℝ => (1 + |x|) ^ q) volume := by
+    have hdim : (Module.finrank ℝ ℝ : ℝ) < -q := by
+      simp only [Module.finrank_self, Nat.cast_one]
+      dsimp [q]
+      linarith
+    simpa only [Real.norm_eq_abs, neg_neg] using
+      (integrable_one_add_norm (E := ℝ) (μ := volume) hdim)
+  have hbig : (fun x : ℝ => (1 + |x|) ^ p * Real.exp (-a * V x)) =O[Filter.comap abs atTop]
+      (fun x : ℝ => (1 + |x|) ^ q) := by
+    apply Asymptotics.IsBigO.of_bound (2 ^ max (a * c) 0)
+    filter_upwards [hGrowth, Filter.tendsto_comap.eventually (Filter.eventually_ge_atTop 1)]
+      with x hxGrowth hx
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.norm_eq_abs,
+      abs_of_nonneg (Real.rpow_nonneg (by positivity) q)]
+    exact one_add_abs_rpow_mul_exp_neg_le ha hx hxGrowth
+  rw [comap_abs_atTop, ← cocompact_eq_atBot_atTop] at hbig
+  exact hloc.integrable_of_isBigO_cocompact hbig (hmajor.integrableAtFilter _)
 
 /-- The two forms of the integrability hypothesis of Watson's lemma. If `q(t) = O(t^{a-1})` as
 `t → 0+` with `a > 0`, then `t ↦ e^{-σt} q(t)` is integrable on `(0, ∞)` if and only if `q` is
