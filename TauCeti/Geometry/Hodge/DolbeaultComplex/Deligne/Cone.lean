@@ -127,6 +127,20 @@ theorem mem_deligneConePiece_iff_iSup {p n : ℤ} {x : A × A × A} :
   rw [mem_deligneConePiece, mem_twistPiece, mem_totalPiece, mem_hodgeFiltrationPiece,
     mem_totalPiece]
 
+variable {X} in
+/-- Below the critical degree, a vector of the Deligne term `Dⁿ(A, p)` lies in `Aⁿ⁻¹`. -/
+theorem mem_totalPiece_of_mem_delignePiece_of_lt {p n : ℤ} (h : n < 2 * p) {x : A}
+    (hx : x ∈ X.delignePiece p n) : x ∈ totalPiece 𝒜 (n - 1) :=
+  mem_totalPiece.2 (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p})
+    (fun _ hi ↦ hi.1) ((mem_delignePiece_of_lt h).1 hx).1)
+
+variable {X} in
+/-- From the critical degree on, a vector of the Deligne term `Dⁿ(A, p)` lies in `Aⁿ`. -/
+theorem mem_totalPiece_of_mem_delignePiece_of_le {p n : ℤ} (h : 2 * p ≤ n) {x : A}
+    (hx : x ∈ X.delignePiece p n) : x ∈ totalPiece 𝒜 n :=
+  mem_totalPiece.2 (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
+    (fun _ hi ↦ hi.1) ((mem_delignePiece_of_le h).1 hx).1)
+
 /-- The differential `(r, f, ω) ↦ (d r, d f, f - r - d ω)` of the Deligne cone, on the ambient
 space `A × A × A`. -/
 def deligneConeDiff : A × A × A →ₗ[ℂ] A × A × A where

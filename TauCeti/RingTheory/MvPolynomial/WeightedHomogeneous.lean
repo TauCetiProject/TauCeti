@@ -382,6 +382,19 @@ theorem IsWeightedHomogeneous.apply_eq_zero_of_coeff_ne_zero (hφ : φ.IsWeighte
   haveI := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
   nonpos_iff_eq_zero.mp (hφ hc ▸ Finsupp.le_weight_of_ne_zero' w hi)
 
+/-- A polynomial is weighted homogeneous of weight zero exactly when only variables of weight zero
+occur in it, for canonically ordered weights. -/
+theorem isWeightedHomogeneous_zero_iff_forall_mem_vars :
+    φ.IsWeightedHomogeneous w 0 ↔ ∀ i ∈ φ.vars, w i = 0 := by
+  constructor
+  · intro h i hi
+    obtain ⟨c, hc, hic⟩ := (mem_vars_iff_mem_support i).1 hi
+    exact h.apply_eq_zero_of_coeff_ne_zero (mem_support_iff.1 hc) (Finsupp.mem_support_iff.1 hic)
+  · intro h c hc
+    rw [Finsupp.weight_apply, Finsupp.sum]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [h i ((mem_vars_iff_mem_support i).2 ⟨c, mem_support_iff.2 hc, hi⟩), smul_zero]
+
 /-- The value of a weighted homogeneous polynomial of weight zero only depends on the
 coordinates of weight zero, for canonically ordered weights. -/
 theorem IsWeightedHomogeneous.eval₂_congr (hφ : φ.IsWeightedHomogeneous w 0) (f : R →+* S)

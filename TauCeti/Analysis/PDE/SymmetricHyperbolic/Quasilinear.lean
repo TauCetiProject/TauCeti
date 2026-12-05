@@ -111,6 +111,15 @@ structure IsClassicalSolution (D : Set (ℝ × EuclideanSpace ℝ (Fin n)))
         (fderivWithin ℝ U D z (0, EuclideanSpace.single i 1)).ofLp =
       (Q.source (U z)).ofLp
 
+/-- The time coefficient is continuous on the admissible states. -/
+theorem continuousOn_timeCoefficient : ContinuousOn Q.timeCoefficient Q.domain :=
+  Q.contDiffOn_timeCoefficient.continuousOn
+
+/-- Each spatial coefficient is continuous on the admissible states. -/
+theorem continuousOn_spaceCoefficient (i : Fin n) :
+    ContinuousOn (Q.spaceCoefficient i) Q.domain :=
+  (Q.contDiffOn_spaceCoefficient i).continuousOn
+
 /-- The principal symbol evaluated at a continuous spacetime covector. -/
 noncomputable def symbol (U : EuclideanSpace ℝ (Fin N))
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : Matrix (Fin N) (Fin N) ℝ :=
@@ -150,17 +159,34 @@ theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
   simp only [symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
 
+/-- The symbol is symmetric at every state: the coefficients are symmetric at admissible states
+and vanish elsewhere. -/
+theorem isHermitian_symbol (U : EuclideanSpace ℝ (Fin N))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) : (Q.symbol U ζ).IsHermitian := by
+  by_cases hU : U ∈ Q.domain
+  · have hi (i : Fin n) :
+        (ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U).IsHermitian :=
+      (Q.isHermitian_spaceCoefficient i U hU).smul (IsSelfAdjoint.all _)
+    exact ((Q.posDef_timeCoefficient U hU).isHermitian.smul (IsSelfAdjoint.all _)).add
+      (isSelfAdjoint_sum Finset.univ fun i _ ↦ hi i)
+  · simp [symbol_apply, Q.timeCoefficient_of_notMem U hU, Q.spaceCoefficient_of_notMem _ U hU]
+
+/-- The quadratic form of the symbol pairs the covector with the quadratic forms of the
+coefficients. -/
+theorem dotProduct_symbol_mulVec (U : EuclideanSpace ℝ (Fin N))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (x : Fin N → ℝ) :
+    x ⬝ᵥ Q.symbol U ζ *ᵥ x = ζ (1, 0) * (x ⬝ᵥ Q.timeCoefficient U *ᵥ x) +
+      ∑ i, ζ (0, EuclideanSpace.single i 1) * (x ⬝ᵥ Q.spaceCoefficient i U *ᵥ x) := by
+  simp [symbol_apply, add_mulVec, smul_mulVec, Matrix.sum_mulVec, dotProduct_add,
+    dotProduct_sum, dotProduct_smul]
+
 /-- The symbol is continuous in the state within the constitutive domain. -/
 theorem continuousOn_symbol (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ContinuousOn (fun U ↦ Q.symbol U ζ) Q.domain := by
   unfold symbol
-  have ht : ContinuousOn (fun U ↦ ζ (1, 0) • Q.timeCoefficient U) Q.domain :=
-    (ContDiffOn.const_smul (ζ (1, 0)) Q.contDiffOn_timeCoefficient).continuousOn
-  have hs (i : Fin n) : ContinuousOn
-      (fun U ↦ ζ (0, EuclideanSpace.single i 1) • Q.spaceCoefficient i U) Q.domain :=
-    (ContDiffOn.const_smul (ζ (0, EuclideanSpace.single i 1))
-      (Q.contDiffOn_spaceCoefficient i)).continuousOn
-  exact ht.add (continuousOn_finsetSum Finset.univ fun i _ ↦ hs i)
+  exact (Q.continuousOn_timeCoefficient.const_smul (ζ (1, 0))).add
+    (continuousOn_finsetSum Finset.univ fun i _ ↦
+      (Q.continuousOn_spaceCoefficient i).const_smul (ζ (0, EuclideanSpace.single i 1)))
 
 /-- A positive-radius round cone centered on velocity `w` dominates at state `U` if its dual
 cone contains only covectors whose principal symbol is positive semidefinite. -/

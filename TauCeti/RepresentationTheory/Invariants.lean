@@ -100,6 +100,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.IntertwiningMap.map_averageMap`: intertwining maps commute with averaging.
 * `Convex.averageMap_mem`: an invariant convex set contains the average of the orbit of each of
   its points, which is a fixed point.
+* `Representation.isComplemented_invariants_of_isUnit`: when `#G` is invertible, the invariants
+  are a direct summand.
 * `Representation.range_norm_eq_invariants`: the group sum `Representation.norm ρ` has the
   invariants as its range.
 * `Representation.range_norm_eq_invariants_of_projective`: the same conclusion without
@@ -231,6 +233,20 @@ projection up to the unit `#G`, so the two have the same image. -/
 theorem range_norm_eq_invariants : LinearMap.range ρ.norm = ρ.invariants := by
   rw [← ρ.isProj_averageMap.range, averageMap_eq_invOf_card_smul_norm]
   exact (ρ.norm.range_smul_of_isUnit (isUnit_of_invertible (⅟(Fintype.card G : k)))).symm
+
+end Representation
+
+namespace Representation
+
+/-- **The invariants are a direct summand** when the order of the finite group `G` is a unit of
+`k`: they are complemented by the kernel of the averaging projection. -/
+theorem isComplemented_invariants_of_isUnit {k G V : Type*} [CommRing k] [Group G] [Finite G]
+    [AddCommGroup V] [Module k V] (hG : IsUnit (Nat.card G : k)) (ρ : Representation k G V) :
+    IsComplemented ρ.invariants := by
+  let _ := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card] at hG
+  let _ : Invertible (Fintype.card G : k) := hG.invertible
+  exact ⟨_, ρ.isProj_averageMap.isCompl⟩
 
 end Representation
 
@@ -1137,10 +1153,10 @@ theorem map_ofHom_subtype_invariants_injective :
     Function.Injective (F.map (ModuleCat.ofHom σ.invariants.subtype)).hom := by
   -- The inclusion has the retraction given by the averaging projection.
   let π : ModuleCat.of A M ⟶ ModuleCat.of A σ.invariants :=
-    ModuleCat.ofHom (σ.averageMap.codRestrict σ.invariants σ.averageMap_invariant)
+    ModuleCat.ofHom σ.isProj_averageMap.codRestrict
   have h : ModuleCat.ofHom σ.invariants.subtype ≫ π = 𝟙 _ := by
     ext m
-    exact σ.averageMap_id m m.property
+    exact congrArg Subtype.val (σ.isProj_averageMap.codRestrict_apply_cod m)
   refine Function.LeftInverse.injective (g := (F.map π).hom) fun y ↦ ?_
   rw [← ModuleCat.comp_apply, ← F.map_comp, h, F.map_id, ModuleCat.id_apply]
 
@@ -1159,7 +1175,7 @@ theorem invariants_mapRepresentation :
   -- The averaging projection factors as `π ≫ ι` through the invariants, and is the group sum
   -- `σ.norm` followed by multiplication `u` by `⅟#G`.
   let π : ModuleCat.of A M ⟶ ModuleCat.of A σ.invariants :=
-    ModuleCat.ofHom (σ.averageMap.codRestrict σ.invariants σ.averageMap_invariant)
+    ModuleCat.ofHom σ.isProj_averageMap.codRestrict
   let ι : ModuleCat.of A σ.invariants ⟶ ModuleCat.of A M := ModuleCat.ofHom σ.invariants.subtype
   let u : ModuleCat.of A M ⟶ ModuleCat.of A M :=
     ModuleCat.ofHom (⅟(Fintype.card G : A) • LinearMap.id)
@@ -1169,7 +1185,7 @@ theorem invariants_mapRepresentation :
   have havg : ModuleCat.ofHom σ.norm ≫ u = π ≫ ι := by
     ext m
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.coe_comp, Function.comp_apply,
-      u, π, ι, Submodule.subtype_apply, LinearMap.codRestrict_apply, σ.averageMap_apply,
+      u, π, ι, Submodule.subtype_apply, LinearMap.IsProj.codRestrict_apply, σ.averageMap_apply,
       LinearMap.smul_apply, LinearMap.id_apply, Representation.norm, LinearMap.sum_apply]
   have hnorm : ModuleCat.ofHom σ.norm = ∑ g : G, ModuleCat.ofHom (σ g) := by
     ext m
