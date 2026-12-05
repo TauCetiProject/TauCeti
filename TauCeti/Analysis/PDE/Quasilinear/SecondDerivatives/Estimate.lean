@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.PDE.Quasilinear.GradientEstimate
-import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
-import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
+import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The global `C^{2,α}` estimate for quasilinear divergence-form equations
@@ -55,11 +54,9 @@ is an input; in the classical theory it is supplied by a maximum principle.
   makes `∇u` agree almost everywhere with a field `h` that is `α`-Hölder on `closure Ω` with
   constant `C₁` and bounded there by `C₁`, with `C₁` fixed before `A`.
 * **A Lipschitz representative.** Extended by zero, `u` has gradient bounded by `C₁`, so it has a
-  `C₁`-Lipschitz representative `ū` on a ball containing `Ω`
-  (`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). This representative is
-  `C¹` on `Ω` with `∇ū = h`
-  (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`), and `|ū| ≤ M`
-  on `Ω` by continuity.
+  representative `ū` that is `C₁`-Lipschitz and `C¹` on `Ω` with `∇ū = h`
+  (`TauCeti.W1p0.exists_value_ae_eq_and_contDiffOn_and_lipschitzOnWith`), and `|ū| ≤ M` on `Ω`
+  by continuity (`ContinuousOn.le_of_ae_le`).
 * **The frozen coefficient.** By the chain rule the derivative of `x ↦ A(x, ū(x))` is
   `DA(x, ū(x)) ∘ (id, Dū(x))`, so it is bounded by `K max(1, C₁)` and `α`-Hölder on `Ω` with a
   constant depending only on `K`, `C₁` and `α`
@@ -150,50 +147,6 @@ private theorem exists_holderOnWith_gradient_and_norm_le_of_hasWeakDivergenceOn
   exact ⟨h, hae, hhK.mono subset_closure, fun y hy =>
     (hhM y (subset_closure hy)).trans (Real.le_coe_toNNReal _)⟩
 
-/-- **A `C¹` representative with constants.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain and
-`u ∈ H¹₀(Ω)` with `|u| ≤ M` almost everywhere on `Ω`. If `∇u` agrees almost everywhere on `Ω` with
-a field `h` that is `α`-Hölder on `Ω` and bounded there by `K`, then `u` agrees almost everywhere on
-`Ω` with a function `ū` that is `C¹` on `Ω` with `∇ū = h`, `K`-Lipschitz on `Ω` and has values in
-`[-M, M]` on `Ω`. It is the representative of the extension of `u` by zero, on a ball containing
-`Ω` centred outside `closure Ω`. -/
-private theorem exists_value_ae_eq_and_contDiffOn_and_lipschitzOnWith
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain
-      (EuclideanSpace ℝ (Fin n))) (hα : 0 < α) {u : W1p0 volume Ω 2}
-    {h : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {K Kh : ℝ≥0}
-    (hae : ⇑(W1p.gradient (u : W1p volume Ω 2)) =ᵐ[volume.restrict Ω] h)
-    (hhK : HolderOnWith Kh α h Ω) (hhM : ∀ y ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ‖h y‖ ≤ K) {M : ℝ} (hM : 0 ≤ M)
-    (huM : ∀ᵐ x ∂volume.restrict Ω, |W1p.value (u : W1p volume Ω 2) x| ≤ M) :
-    ∃ ub : EuclideanSpace ℝ (Fin (n + 1)) → ℝ,
-      W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] ub ∧ ContDiffOn ℝ 1 ub Ω ∧
-        (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), HasFDerivAt ub (innerSL ℝ (h x)) x) ∧
-        LipschitzOnWith K ub Ω ∧
-          ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ub x ∈ Icc (-M) M := by
-  have hΩm : MeasurableSet (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) := Ω.isOpen.measurableSet
-  -- A point outside `closure Ω`, and a ball around it containing `Ω`.
-  obtain ⟨x₀, hx₀⟩ : (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))ᶜ.Nonempty := by
-    rw [nonempty_compl]
-    exact fun h => NormedSpace.unbounded_univ ℝ (EuclideanSpace ℝ (Fin (n + 1)))
-      (h ▸ hb.closure)
-  obtain ⟨ρ, hρ, hΩρ⟩ := hb.subset_ball_lt 0 x₀
-  obtain ⟨ub, huub, hubL, -⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
-    isClosed_closure subset_closure u (subset_closure hx₀) hρ (M := K) (by
-      filter_upwards [(ae_restrict_iff' hΩm).1 hae] with x hx hxΩ
-      rw [hx hxΩ.1]
-      exact hhM x hxΩ.1)
-  obtain ⟨hubC, hder, -⟩ := W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb
-    hLip one_pos hα huub (hubL.mono hΩρ).holderOnWith hae hhK
-  refine ⟨ub, huub, hubC, hder, hubL.mono hΩρ, fun x hx => ?_⟩
-  -- `|ū| ≤ M` almost everywhere, hence everywhere on `Ω` by continuity.
-  have hvae : ub =ᵐ[volume.restrict Ω] fun x => max (-M) (min M (ub x)) := by
-    filter_upwards [huub, huM] with x h1 h2
-    rw [← h1, max_neg_min_eq_self_of_abs_le h2]
-  have hc := hubL.continuousOn.mono hΩρ
-  rw [Measure.eqOn_open_of_ae_eq hvae Ω.isOpen hc
-    ((continuous_const.max (continuous_const.min continuous_id)).comp_continuousOn hc) hx]
-  exact abs_le.1 (abs_max_min_le M _ |>.trans_eq (abs_of_nonneg hM))
-
 /-- **The global `C^{2,α}` estimate for quasilinear equations.** Let `0 < α < 1`, let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary, and fix `λ, Λ`, a range bound `M ≥ 0`,
 constants `K_x, L, K` and a bound `D` on the data. There is a constant `C ≥ 0` such that the
@@ -259,9 +212,13 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_q
     fun {u A f d G} hA hAx hAs hAC hdAM hdA hfM hf hG hdM hd huD huM hu => ?_⟩
   obtain ⟨h, hae, hhK, hhM⟩ := H₁ hA hAx hAs hfM hf hG hdM hd huD huM hu
   -- **A `C¹` representative** `ū` with `∇ū = h`, `C₁`-Lipschitz and with values in `[-M, M]`.
-  obtain ⟨ub, huub, hubC, hder, hubL, hubM⟩ := exists_value_ae_eq_and_contDiffOn_and_lipschitzOnWith
-    hb (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hα hae hhK
-    hhM hM huM
+  obtain ⟨ub, huub, hubC, hder, hubL⟩ :=
+    W1p0.exists_value_ae_eq_and_contDiffOn_and_lipschitzOnWith hb u hae (hhK.continuousOn hα) hhM
+  have hubM : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), ub x ∈ Icc (-M) M :=
+    fun x hx => abs_le.1 <| ContinuousOn.le_of_ae_le Ω.isOpen
+      hubL.continuousOn.abs continuousOn_const (by
+        filter_upwards [huub, huM] with y h1 h2
+        rwa [← h1]) x hx
   -- **The frozen coefficient** `x ↦ A(x, ū(x))` is `C^{1,α}` on `Ω` with bounds `K'`.
   have hFr := holderOnWith_fderiv_comp_and_norm_fderiv_comp_le hAC subset_rfl hdA
     (fun x hx => ⟨hx, hubM x hx⟩) (fun i j x hx => hdAM i j _ ⟨hx, hubM x hx⟩) hubL hder hhK hhM
