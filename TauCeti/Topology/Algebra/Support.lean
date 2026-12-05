@@ -21,6 +21,7 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 
 ## Main results
 
+* `TauCeti.setOf_lt_subset_tsupport`: a positive superlevel set lies in the topological support.
 * `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
   `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
   `TauCeti.tsupport_comp_add_right`.
@@ -91,6 +92,11 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 public section
 
 namespace TauCeti
+
+/-- A positive superlevel set of a real function lies in its topological support. -/
+theorem setOf_lt_subset_tsupport {X : Type*} [TopologicalSpace X] {f : X → ℝ}
+    {t : ℝ} (ht : 0 < t) : {x | t < f x} ⊆ tsupport f :=
+  fun _ hx ↦ subset_tsupport f (ne_of_gt (ht.trans hx))
 
 variable {X G : Type*} [TopologicalSpace X] [Group X] [SeparatelyContinuousMul X] [One G]
 

@@ -44,8 +44,9 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   disjoint sets add up to at most the local mass on their union, and
   `Distribution.localMass_eq_iSup_ofReal_apply` drops the absolute value from its local mass.
 * `Distribution.mass_add_le`, `Distribution.mass_smul`: the triangle inequality and homogeneity.
-* `Distribution.lowerSemicontinuous_mass`: mass is lower semicontinuous for pointwise
-  (weak) convergence; `Distribution.mass_le_liminf` is the corresponding `liminf` bound.
+* `Distribution.lowerSemicontinuous_localMass`, `Distribution.lowerSemicontinuous_mass`: local
+  mass and mass are lower semicontinuous for pointwise (weak) convergence;
+  `Distribution.localMass_le_liminf`, `Distribution.mass_le_liminf` are the corresponding bounds.
 * `Distribution.mass_comp_monoCLM`: the mass of the restriction to an open `Ω' ⊆ Ω` is the local
   mass on `Ω'`; `Distribution.localMass_comp_monoCLM` gives the local version.
 * `Distribution.HasLocallyFiniteMass.comp_monoCLM`: open restriction preserves local finiteness.
@@ -468,13 +469,23 @@ theorem lowerSemicontinuous_mass :
     LowerSemicontinuous fun f : 𝓓^{n}(Ω, F) → V => mass f := by
   simpa using lowerSemicontinuous_localMass (Ω := Ω) (n := n) (F := F) (V := V) univ
 
+/-- If `fᵢ φ → f φ` along `l` for every test `φ`, then the local mass of `f` on `U` is at
+most the liminf of the local masses of `fᵢ` on `U`. -/
+theorem localMass_le_liminf {ι : Type*} {l : Filter ι} {fs : ι → 𝓓^{n}(Ω, F) → V}
+    (U : Set E) (h : ∀ φ, Tendsto (fun i => fs i φ) l (𝓝 (f φ))) :
+    localMass f U ≤ liminf (fun i => localMass (fs i) U) l :=
+  calc
+    localMass f U ≤ liminf (fun g => localMass g U) (𝓝 f) :=
+      LowerSemicontinuousAt.le_liminf (lowerSemicontinuous_localMass U f)
+    _ ≤ liminf (fun g => localMass g U) (map fs l) :=
+      liminf_le_liminf_of_le (tendsto_pi_nhds.2 h)
+    _ = liminf (fun i => localMass (fs i) U) l := (liminf_comp _ fs l).symm
+
 /-- If `fᵢ φ → f φ` along `l` for every test `φ`, then `mass f ≤ liminf mass fᵢ`. -/
 theorem mass_le_liminf {ι : Type*} {l : Filter ι} {fs : ι → 𝓓^{n}(Ω, F) → V}
     (h : ∀ φ, Tendsto (fun i => fs i φ) l (𝓝 (f φ))) :
-    mass f ≤ liminf (fun i => mass (fs i)) l :=
-  calc mass f ≤ liminf mass (𝓝 f) := LowerSemicontinuousAt.le_liminf (lowerSemicontinuous_mass f)
-    _ ≤ liminf mass (map fs l) := liminf_le_liminf_of_le (tendsto_pi_nhds.2 h)
-    _ = liminf (fun i => mass (fs i)) l := liminf_comp mass fs l |>.symm
+    mass f ≤ liminf (fun i => mass (fs i)) l := by
+  simpa only [localMass_univ] using localMass_le_liminf univ h
 
 end Semicontinuity
 
