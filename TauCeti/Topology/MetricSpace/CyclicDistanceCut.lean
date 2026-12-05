@@ -125,6 +125,10 @@ theorem isCompact_cyclicDistanceCut [CompactSpace X] (δ : Fin (n + 1) → ℝ) 
     IsCompact (cyclicDistanceCut (X := X) δ) :=
   (isClosed_cyclicDistanceCut δ).isCompact
 
+/-- In a compact space the distance cut is a compact space. -/
+instance [CompactSpace X] (δ : Fin (n + 1) → ℝ) : CompactSpace (cyclicDistanceCut (X := X) δ) :=
+  isCompact_iff_compactSpace.1 (isCompact_cyclicDistanceCut δ)
+
 /-- The distance cut grows with the cut-offs. -/
 theorem cyclicDistanceCut_mono {δ δ' : Fin (n + 1) → ℝ} (h : δ ≤ δ') :
     cyclicDistanceCut (X := X) δ ⊆ cyclicDistanceCut δ' :=
