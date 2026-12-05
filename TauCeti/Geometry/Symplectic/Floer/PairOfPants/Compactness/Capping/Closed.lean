@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Energy
 
 /-!
 # Compactness of the capping family in a closed manifold

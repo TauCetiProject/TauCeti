@@ -103,7 +103,8 @@ cylinder coordinates of the end lift `φ_1` the datum at `c = 1` is the capped c
 exchanged Hamiltonians (`TauCeti.Floer.cappedCylinderComponent_exchangeEndData`). It is
 therefore `H_1(t) dt` for `s ≥ 2` and `H_∞(t + 1/2) dt` for `s ≤ -3`, like a continuation datum on
 the standard cylinder, and the energy identity and action bounds of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder` apply to it. For a symplectic
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Energy` and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Action` apply to it. For a symplectic
 vector space target, the energy identity and the action bounds of every member of the family,
 uniform in `c` and in the neck length, are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.LeftCapping`.
