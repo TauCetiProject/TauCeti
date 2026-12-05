@@ -24,6 +24,12 @@ the asymptotic analysis of their ends.
   coordinates: the points off the centre of `q` whose positive longitudinal coordinate exceeds `T`
   (`TauCeti.Floer.mem_endRegion`). It is open (`TauCeti.Floer.isOpen_endRegion`) and contains the
   part `s > T` of the positive end chart (`TauCeti.Floer.positiveEndChart_mem_endRegion`).
+* Read through `A⁻¹`, the part `s > T` of the end of `q` moved by `A(w) = c + a w` lies off the
+  moved centre `c + a c_q` (`TauCeti.Floer.equivRealProdCLM_symm_ne_add_mul_endCenter`) and is
+  covered by the moved end chart `A ∘ φ'_q`
+  (`TauCeti.Floer.realChart_add_mul_positiveEndChart_positiveEndCoord`); a function with compact
+  support there vanishes in that chart outside a finite band `(T, b) × ℝ`
+  (`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_eq_zero`).
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`).
@@ -85,6 +91,45 @@ theorem positiveEndChart_mem_endRegion (q : Puncture) {T : ℝ} {ζ : ℝ × ℝ
   · rw [positiveEndChart_apply]
     exact equivRealProdCLM_symm_endChart_ne_endCenter q _
   · rwa [fst_positiveEndCoord_positiveEndChart]
+
+/-- A point whose image under `w ↦ (w - c) / a` lies off the centre `c_q` of the end `q` lies off
+the moved centre `c + a c_q`. -/
+theorem equivRealProdCLM_symm_ne_add_mul_endCenter {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
+    {z : ℝ × ℝ} (hz : equivRealProdCLM.symm (realChart (fun w ↦ (w - c) / a) z) ≠ q.endCenter) :
+    equivRealProdCLM.symm z ≠ c + a * q.endCenter := fun h ↦ hz (by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, add_sub_cancel_left,
+    mul_div_cancel_left₀ _ ha])
+
+/-- A point of the part `s > T` of the end `q` moved by `A(w) = c + a w` is the image under the
+moved end chart `A ∘ φ'_q` of its end coordinates read through `A⁻¹`. -/
+theorem realChart_add_mul_positiveEndChart_positiveEndCoord {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
+    {T : ℝ} {z : ℝ × ℝ} (hz : realChart (fun w ↦ (w - c) / a) z ∈ endRegion q T) :
+    realChart (fun w ↦ c + a * w)
+      (positiveEndChart q (positiveEndCoord q (realChart (fun w ↦ (w - c) / a) z))) = z := by
+  rw [positiveEndChart_positiveEndCoord q (mem_endRegion.1 hz).1,
+    TauCeti.Complex.realChart_add_mul_realChart_sub_div ha]
+
+/-- A function with compact support in the part `s > T` of the end `q` moved by `A(w) = c + a w`
+vanishes in the moved end chart `A ∘ φ'_q` outside a finite band `(T, b) × ℝ`. -/
+theorem exists_forall_realChart_add_mul_positiveEndChart_eq_zero {M : Type*} [Zero M]
+    {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ} {f : ℝ × ℝ → M} (hfc : HasCompactSupport f)
+    (hfT : tsupport f ⊆ realChart (fun w ↦ (w - c) / a) ⁻¹' endRegion q T) :
+    ∃ b, ∀ s t, s ∉ Ioo T b →
+      f (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) = 0 := by
+  -- The longitudinal coordinate of the moved end is bounded on the support of `f`.
+  obtain ⟨N, hN⟩ := hfc.isCompact.exists_bound_of_continuousOn fun z hz ↦
+    ((continuousAt_fst_positiveEndCoord q (mem_endRegion.1 (hfT hz)).1).comp
+      (TauCeti.Complex.contDiff_realChart (n := 0)
+        (by fun_prop)).continuous.continuousAt).continuousWithinAt
+  refine ⟨max N T + 1, fun s t hs ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hs ?_⟩
+  have hfst : (positiveEndCoord q (realChart (fun w ↦ (w - c) / a)
+      (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))))).1 = s := by
+    rw [TauCeti.Complex.realChart_sub_div_realChart_add_mul ha,
+      fst_positiveEndCoord_positiveEndChart]
+  have hT := (mem_endRegion.1 (hfT h)).2
+  have hNs := (Real.le_norm_self _).trans (hN _ h)
+  simp only [comp_apply, hfst] at hT hNs
+  exact ⟨hT, by linarith [le_max_left N T]⟩
 
 /-- If an affine map sends the part `s > T` of the positive end chart of `q` into `U`, it sends the
 part `s > T` of the end of `q` into `U`. -/

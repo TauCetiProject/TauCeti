@@ -242,47 +242,10 @@ eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoin
 
 section MovedEnd
 
-open TauCeti.Complex (realChart contDiff_realChart realChart_add_mul_realChart_sub_div
-  realChart_sub_div_realChart_add_mul realChart_add_mul_injective)
+open TauCeti.Complex (realChart contDiff_realChart realChart_sub_div_realChart_add_mul
+  realChart_add_mul_injective)
 
 variable {q : Puncture} {c a : ℂ}
-
-/-- A point whose image under `w ↦ (w - c) / a` lies off the centre `c_q` of the end `q` lies off
-the moved centre `c + a c_q`. -/
-private theorem equivRealProdCLM_symm_ne_add_mul_endCenter (ha : a ≠ 0) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm (realChart (fun w ↦ (w - c) / a) z) ≠ q.endCenter) :
-    Complex.equivRealProdCLM.symm z ≠ c + a * q.endCenter := fun h ↦ hz (by
-  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, add_sub_cancel_left,
-    mul_div_cancel_left₀ _ ha])
-
-/-- A point of the part `s > T` of the end `q` moved by `A(w) = c + a w` is the image under the
-moved end chart `A ∘ φ'_q` of its end coordinates read through `A⁻¹`. -/
-private theorem realChart_add_mul_positiveEndChart_positiveEndCoord (ha : a ≠ 0) {T : ℝ}
-    {z : ℝ × ℝ} (hz : realChart (fun w ↦ (w - c) / a) z ∈ endRegion q T) :
-    realChart (fun w ↦ c + a * w)
-      (positiveEndChart q (positiveEndCoord q (realChart (fun w ↦ (w - c) / a) z))) = z := by
-  rw [positiveEndChart_positiveEndCoord q (mem_endRegion.1 hz).1,
-    realChart_add_mul_realChart_sub_div ha]
-
-/-- A function with compact support in the part `s > T` of the end `q` moved by `A(w) = c + a w`
-vanishes in the moved end chart `A ∘ φ'_q` outside a finite band `(T, b) × ℝ`. -/
-private theorem exists_forall_realChart_add_mul_positiveEndChart_eq_zero {M : Type*} [Zero M]
-    (ha : a ≠ 0) {T : ℝ} {f : ℝ × ℝ → M} (hfc : HasCompactSupport f)
-    (hfT : tsupport f ⊆ realChart (fun w ↦ (w - c) / a) ⁻¹' endRegion q T) :
-    ∃ b, ∀ s t, s ∉ Ioo T b →
-      f (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) = 0 := by
-  -- The longitudinal coordinate of the moved end is bounded on the support of `f`.
-  obtain ⟨N, hN⟩ := hfc.isCompact.exists_bound_of_continuousOn fun z hz ↦
-    ((continuousAt_fst_positiveEndCoord q (mem_endRegion.1 (hfT hz)).1).comp
-      (contDiff_realChart (n := 0) (by fun_prop)).continuous.continuousAt).continuousWithinAt
-  refine ⟨max N T + 1, fun s t hs ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hs ?_⟩
-  have hfst : (positiveEndCoord q (realChart (fun w ↦ (w - c) / a)
-      (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))))).1 = s := by
-    rw [realChart_sub_div_realChart_add_mul ha, fst_positiveEndCoord_positiveEndChart]
-  have hT := (mem_endRegion.1 (hfT h)).2
-  have hNs := (Real.le_norm_self _).trans (hN _ h)
-  simp only [comp_apply, hfst] at hT hNs
-  exact ⟨hT, by linarith [le_max_left N T]⟩
 
 /-- The formal adjoint along the map pre-glued at the end `q` moved by `A(w) = c + a w`, on a `C²`
 covector field supported in the part `s > R₁` of the moved end, is continuous when `J` is `C¹`, the
