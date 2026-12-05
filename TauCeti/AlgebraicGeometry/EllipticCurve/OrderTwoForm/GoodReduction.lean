@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
-import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.LinearAlgebra.Prod.Det
 import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # Non-archimedean good reduction of the quartic doubling forms
@@ -141,17 +141,13 @@ section NormedField
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
-private theorem max_valuation_eq_nnNorm (x : K × K) :
-    max (NormedField.valuation x.1) (NormedField.valuation x.2) = ‖x‖₊ := by
-  simp only [NormedField.valuation_apply, Prod.nnNorm_def]
-
 /-- Over an ultrametric normed field, if `c⁴ - 64` is a unit (`‖c⁴ - 64‖ = 1`), then
 `orderTwoFormDoubling c` raises the maximum norm of a pair to the fourth power. -/
 theorem norm_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K × K) :
     ‖orderTwoFormDoubling c w‖ = ‖w‖ ^ 4 := by
   have h := max_valuation_orderTwoFormDoubling (NormedField.valuation (K := K))
     (by rwa [NormedField.valuation_apply, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one]) w
-  rw [max_valuation_eq_nnNorm, max_valuation_eq_nnNorm] at h
+  rw [NormedField.max_valuation_eq_nnNorm, NormedField.max_valuation_eq_nnNorm] at h
   simpa only [← coe_nnNorm, ← NNReal.coe_pow] using congrArg NNReal.toReal h
 
 /-- Over an ultrametric normed field, if `c` is integral (`‖c‖ ≤ 1`), `w` and `w'` are integral
@@ -164,9 +160,9 @@ theorem norm_det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc : ‖c‖ �
     ‖w.1 * w'.2 - w.2 * w'.1‖ = 1 := by
   have h := valuation_det_eq_one_of_iterate_orderTwoFormDoubling (NormedField.valuation (K := K))
     (by rwa [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [max_valuation_eq_nnNorm, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
-    (by rwa [max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
-    (by rwa [max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
+    (by rwa [NormedField.max_valuation_eq_nnNorm, ← NNReal.coe_inj, coe_nnNorm, NNReal.coe_one])
     hfst hsnd
   simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one] using
     congrArg NNReal.toReal h
