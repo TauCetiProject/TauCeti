@@ -39,7 +39,8 @@ disjoint sets have vanishing cup pairing: disjoint cycles have intersection numb
   or by any set disjoint from a closed `A`
   (`TauCeti.HomologicalOrientation.singularCupPairing_intFundamentalClass_eq_zero_of_isClosed`).
   In a closed oriented four-manifold, the classes of two disjoint closed surfaces, for instance the
-  images of two disjoint embedded closed curves, have intersection number zero.
+  images of two disjoint embedded closed pseudoholomorphic curves (which are real surfaces), have
+  intersection number zero.
 
 ## References
 
