@@ -9,14 +9,20 @@ public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteType
+import TauCeti.Topology.Spectral.ProConstructible
 
 /-!
 # Separating closed subsets by a blowup
 
 Blowing up the intersection of two closed subschemes separates the closures of their
-inverse images away from that intersection. On a locally Noetherian scheme this gives a
-proper blowup separating any two disjoint closed subsets of an open subscheme, without
-changing that open. This is the separation step used when gluing compactifications.
+inverse images away from that intersection. On a quasi-compact quasi-separated scheme,
+disjoint constructible closed subsets of a quasi-compact open can therefore be separated by
+a proper blowup with finite-type centre avoiding that open
+(`AlgebraicGeometry.Scheme.Opens.exists_blowup_separating_of_isConstructible`). The finite-type
+ideals defining those closed subsets extend to the ambient scheme before taking their sum.
+On a locally Noetherian scheme, any two disjoint closed subsets of any open can be separated
+in the same way. This is the separation step used when gluing compactifications.
 
 The separation assertion is topological: no reduced structure is imposed on the blowup
 or on its ambient scheme.
@@ -27,7 +33,7 @@ exceptional divisor, so its strict-transform support misses that entire chart.
 
 ## References
 
-* The Stacks Project, Section 38.33, *Nagata compactification*, Tag 0F41.
+* The Stacks Project, Lemma 38.33.2, *Nagata compactification*, Tag 0F3V.
 * The Stacks Project, Section 31.32, *Blowing up*, Tag 01OF.
 -/
 
@@ -147,6 +153,74 @@ namespace AlgebraicGeometry.Scheme.Opens
 open Scheme.IdealSheafData
 
 variable {X : Scheme.{u}}
+
+/-- Finite-type ideals whose supports are disjoint on an open have a proper blowup,
+unchanged on that open, separating the closures of those supports there. The centre is
+their sum, and no compactness or Noetherian hypothesis on the ambient scheme is needed. -/
+theorem exists_blowup_separating_of_fg (U : X.Opens) (I J : X.IdealSheafData)
+    (hI : ∀ V : X.affineOpens, (I.ideal V).FG)
+    (hJ : ∀ V : X.affineOpens, (J.ideal V).FG)
+    (hU : Disjoint (U : Set X) ((I ⊔ J).support : Set X)) :
+    ∃ K : X.IdealSheafData, (∀ V : X.affineOpens, (K.ideal V).FG) ∧
+      IsProper K.blowupToBase ∧ Disjoint (U : Set X) (K.support : Set X) ∧
+      IsIso (K.blowupToBase ∣_ U) ∧
+      Disjoint
+        (closure (K.blowupToBase ⁻¹' ((I.support : Set X) ∩ U)))
+        (closure (K.blowupToBase ⁻¹' ((J.support : Set X) ∩ U))) := by
+  have hfg : ∀ V : X.affineOpens, ((I ⊔ J).ideal V).FG :=
+    fun V ↦ Submodule.FG.sup (hI V) (hJ V)
+  refine ⟨I ⊔ J, hfg, (I ⊔ J).isProper_blowupToBase hfg, hU,
+    (I ⊔ J).isIso_blowupToBase_restrict_of_disjoint_support hU, ?_⟩
+  have hsub (L : X.IdealSheafData) :
+      (L.support : Set X) ∩ U ⊆ (L.support : Set X) \ (I ⊔ J).support :=
+    fun _ hx ↦ ⟨hx.1, Set.disjoint_left.mp hU hx.2⟩
+  exact (I.disjoint_closure_preimage_support_sdiff_blowup J).mono
+    (closure_mono (Set.preimage_mono (hsub I)))
+    (closure_mono (Set.preimage_mono (hsub J)))
+
+/-- Disjoint constructible closed subsets of a quasi-compact open in a qcqs scheme have
+disjoint closures after a proper blowup with finite-type centre avoiding that open.
+This is [Stacks, Lemma 38.33.2 (2)](https://stacks.math.columbia.edu/tag/0F3V). -/
+theorem exists_blowup_separating_of_isConstructible (U : X.Opens)
+    [CompactSpace X] [QuasiSeparatedSpace X] (hU : IsCompact (U : Set X))
+    (Z₁ Z₂ : Closeds U.toScheme) (hZ : Disjoint Z₁ Z₂)
+    (hZ₁ : Topology.IsConstructible (Z₁ : Set U.toScheme))
+    (hZ₂ : Topology.IsConstructible (Z₂ : Set U.toScheme)) :
+    ∃ K : X.IdealSheafData, (∀ V : X.affineOpens, (K.ideal V).FG) ∧
+      IsProper K.blowupToBase ∧ Disjoint (U : Set X) (K.support : Set X) ∧
+      IsIso (K.blowupToBase ∣_ U) ∧
+      Disjoint
+        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₁ : Set U.toScheme))))
+        (closure (K.blowupToBase ⁻¹' (U.ι '' (Z₂ : Set U.toScheme)))) := by
+  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.mp hU
+  have : QuasiSeparatedSpace U.toScheme := U.ι.isOpenEmbedding.quasiSeparatedSpace
+  obtain ⟨I₀, hI₀, hIs⟩ :=
+    Z₁.exists_idealSheafData_fg_support_eq hZ₁.compl.isProConstructible.isCompact
+  obtain ⟨J₀, hJ₀, hJs⟩ :=
+    Z₂.exists_idealSheafData_fg_support_eq hZ₂.compl.isProConstructible.isCompact
+  obtain ⟨I, hI, hIr⟩ := I₀.exists_fg_comap_eq U.ι hI₀
+  obtain ⟨J, hJ, hJr⟩ := J₀.exists_fg_comap_eq U.ι hJ₀
+  have hpreI : U.ι ⁻¹' (I.support : Set X) = Z₁ := by
+    simpa only [hIr, hIs, Closeds.coe_preimage] using
+      (congrArg (fun Z : Closeds U.toScheme ↦ (Z : Set U.toScheme))
+        (I.support_comap U.ι)).symm
+  have hpreJ : U.ι ⁻¹' (J.support : Set X) = Z₂ := by
+    simpa only [hJr, hJs, Closeds.coe_preimage] using
+      (congrArg (fun Z : Closeds U.toScheme ↦ (Z : Set U.toScheme))
+        (J.support_comap U.ι)).symm
+  have hcentre : Disjoint (U : Set X) ((I ⊔ J).support : Set X) := by
+    refine Set.disjoint_left.mpr fun x hx hxIJ ↦ ?_
+    have hx' : x ∈ (I.support : Set X) ∧ x ∈ (J.support : Set X) := by
+      simpa only [support_sup, Closeds.coe_inf, Set.mem_inter_iff] using hxIJ
+    exact hZ.le_bot ⟨(Set.ext_iff.mp hpreI ⟨x, hx⟩).mp hx'.1,
+      (Set.ext_iff.mp hpreJ ⟨x, hx⟩).mp hx'.2⟩
+  obtain ⟨K, hK, hp, hdisj, hiso, hsep⟩ := U.exists_blowup_separating_of_fg I J hI hJ hcentre
+  refine ⟨K, hK, hp, hdisj, hiso, ?_⟩
+  have hIm : U.ι '' (Z₁ : Set U.toScheme) = (I.support : Set X) ∩ U := by
+    rw [← hpreI, Set.image_preimage_eq_inter_range, Scheme.Opens.range_ι]
+  have hJm : U.ι '' (Z₂ : Set U.toScheme) = (J.support : Set X) ∩ U := by
+    rw [← hpreJ, Set.image_preimage_eq_inter_range, Scheme.Opens.range_ι]
+  rwa [hIm, hJm]
 
 /-- Two disjoint closed subsets of an open subscheme of a locally Noetherian scheme can
 be separated by a proper blowup whose centre misses that open. The closures upstairs
