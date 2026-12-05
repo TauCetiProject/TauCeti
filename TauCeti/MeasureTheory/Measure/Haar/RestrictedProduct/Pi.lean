@@ -46,18 +46,6 @@ variable {G : ι → Type*} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
   [∀ i, SecondCountableTopology (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, BorelSpace (G i)]
 variable {K : ι → Type*} [∀ i, SetLike (K i) (G i)] [∀ i, SubgroupClass (K i) (G i)]
 
-omit [Countable ι] [Fintype n] [∀ i, IsTopologicalGroup (G i)] [∀ i, LocallyCompactSpace (G i)]
-  [∀ i, SecondCountableTopology (G i)] [∀ i, MeasurableSpace (G i)] [∀ i, BorelSpace (G i)] in
-/-- If every `B i` is open, so is every power `B iⁿ` for a finite type `n`. -/
-@[to_additive /-- If every `B i` is open, so is every power `B iⁿ` for a finite type `n`. -/]
-instance fact_isOpen_subgroupPi [Finite n] {B : ∀ i, K i}
-    [hBopen : Fact (∀ i, IsOpen (B i : Set (G i)))] :
-    Fact (∀ i, IsOpen ((Subgroup.pi univ fun _ : n ↦ Subgroup.ofClass (B i) :
-      Subgroup (n → G i)) : Set (n → G i))) :=
-  ⟨fun i ↦ by
-    simpa only [Subgroup.coe_pi, Subgroup.coe_ofClass] using
-      isOpen_set_pi finite_univ fun _ _ ↦ hBopen.out i⟩
-
 variable (B : ∀ i, K i) [hBopen : Fact (∀ i, IsOpen (B i : Set (G i)))]
   (μ : ∀ i, Measure (G i)) [∀ i, (μ i).IsHaarMeasure] (hμB : ∀ᶠ i in cofinite, μ i (B i) = 1)
 
@@ -75,45 +63,6 @@ theorem eventually_pi_subgroupPi_eq_one :
   hμB.mono fun i hi ↦ by
     rw [Subgroup.coe_pi, Measure.pi_pi]
     simp only [Subgroup.coe_ofClass, hi, Finset.prod_const_one]
-
-omit [Countable ι] [Fintype n] [∀ i, IsTopologicalGroup (G i)]
-  [∀ i, SecondCountableTopology (G i)] [∀ i, BorelSpace (G i)] in
-include hμB in
-/-- **A box of open sets of positive finite mass.** There are open sets `D i`, equal to `B i` for
-all but finitely many `i`, such that `μ i (D i) = 1` for all but finitely many `i` and
-`∏ᶠ i, μ i (D i)` is neither `0` nor `∞`. -/
-@[to_additive /-- **A box of open sets of positive finite mass.** There are open sets `D i`, equal
-to `B i` for all but finitely many `i`, such that `μ i (D i) = 1` for all but finitely many `i` and
-`∏ᶠ i, μ i (D i)` is neither `0` nor `∞`. -/]
-theorem exists_isOpen_eventually_eq_finprod_ne_zero_ne_top :
-    ∃ D : ∀ i, Set (G i), (∀ i, IsOpen (D i)) ∧ (∀ᶠ i in cofinite, D i = B i) ∧
-      Function.HasFiniteMulSupport (fun i ↦ μ i (D i)) ∧ ∏ᶠ i, μ i (D i) ≠ 0 ∧
-        ∏ᶠ i, μ i (D i) ≠ ∞ := by
-  classical
-  choose L hLc hL using fun i ↦ exists_compact_mem_nhds (1 : G i)
-  let D (i : ι) : Set (G i) := if μ i (B i) = 1 then B i else B i ∩ interior (L i)
-  have hDo (i : ι) : IsOpen (D i) := by
-    by_cases h : μ i (B i) = 1
-    · simpa only [D, h, ↓reduceIte] using hBopen.out i
-    · simpa only [D, h, ↓reduceIte] using (hBopen.out i).inter isOpen_interior
-  have hD1 (i : ι) : (1 : G i) ∈ D i := by
-    by_cases h : μ i (B i) = 1
-    · simpa only [D, h, ↓reduceIte] using SetLike.mem_coe.2 (one_mem (B i))
-    · simpa only [D, h, ↓reduceIte] using
-        ⟨SetLike.mem_coe.2 (one_mem (B i)), mem_interior_iff_mem_nhds.2 (hL i)⟩
-  have hDtop (i : ι) : μ i (D i) ≠ ∞ := by
-    by_cases h : μ i (B i) = 1
-    · simp only [D, h, ↓reduceIte, ENNReal.one_ne_top, ne_eq, not_false_eq_true]
-    · simp only [D, h, ↓reduceIte]
-      exact ((measure_mono (inter_subset_right.trans interior_subset)).trans_lt
-        (hLc i).measure_lt_top).ne
-  have hDB : ∀ᶠ i in cofinite, D i = B i := hμB.mono fun i hi ↦ by simp only [D, hi, ↓reduceIte]
-  have hfin : Function.HasFiniteMulSupport fun i ↦ μ i (D i) :=
-    hasFiniteMulSupport_iff_eventually_eq_one.2 <|
-      (hDB.and hμB).mono fun i hi ↦ by rw [hi.1, hi.2]
-  refine ⟨D, hDo, hDB, hfin, ?_, ?_⟩ <;> rw [finprod_eq_prod _ hfin]
-  · exact Finset.prod_ne_zero_iff.2 fun i _ ↦ (hDo i).measure_ne_zero _ ⟨1, hD1 i⟩
-  · exact ENNReal.prod_ne_top fun i _ ↦ hDtop i
 
 /-- **The power of a restricted product of Haar measures.** For a finite type `n`, the swap
 `(n → Πʳ i, [G i, B i]) ≃ Πʳ i, [n → G i, B iⁿ]` carries the product of `n` copies of
@@ -143,9 +92,19 @@ theorem measurePreserving_piRestrictedProductContinuousMulEquiv :
     locallyCompactSpace_restrictedProduct_of_measure_ne_top_of_isMulLeftInvariant
       (fun i ↦ Measure.pi fun _ : n ↦ μ i)
       ((eventually_pi_subgroupPi_eq_one B μ hμB).mono fun _ hi ↦ hi ▸ ENNReal.one_ne_top)
-  -- a box `D` of open sets of positive finite mass, equal to `B` off finitely many indices
-  obtain ⟨D, hDo, hDB, hfin, hc0, hctop⟩ :=
-    exists_isOpen_eventually_eq_finprod_ne_zero_ne_top B μ hμB
+  -- a box `D` of positive finite mass, equal to `B` off a finite set `T` outside which
+  -- `μ i (B i) = 1`
+  set T : Finset ι := (mem_cofinite.mp hμB).toFinset
+  have hT (i : ι) (hi : i ∉ T) : μ i (B i) = 1 :=
+    Classical.byContradiction fun h ↦ hi ((Set.Finite.mem_toFinset _).mpr h)
+  obtain ⟨D, -, hDm, hDT, -, hpos, hlt⟩ := exists_compact_measurable_one_mem_interior B T μ
+  have hDB : ∀ᶠ i in cofinite, D i = B i :=
+    Eventually.mono T.finite_toSet.compl_mem_cofinite fun i hi ↦ hDT i (Finset.mem_coe.not.mp hi)
+  have hsupp : Function.mulSupport (fun i ↦ μ i (D i)) ⊆ T := fun i hi ↦
+    Classical.byContradiction fun hiT ↦ hi (by dsimp only; rw [hDT i hiT, hT i hiT])
+  have hfin : Function.HasFiniteMulSupport fun i ↦ μ i (D i) := T.finite_toSet.subset hsupp
+  have hDprod : ∏ᶠ i, μ i (D i) = ∏ i ∈ T, μ i (D i) :=
+    finprod_eq_prod_of_mulSupport_subset _ hsupp
   -- the box `Π i, D iⁿ` and its preimage `(Π i, D i)ⁿ`
   have hD'B : ∀ᶠ i in cofinite, (univ.pi fun _ : n ↦ D i) = B' i :=
     hDB.mono fun i hi ↦ by rw [hB', hi]
@@ -156,15 +115,15 @@ theorem measurePreserving_piRestrictedProductContinuousMulEquiv :
     exact forall_comm
   have hmeas : MeasurableSet (box fun i ↦ univ.pi fun _ : n ↦ D i :
       Set (Πʳ i, [n → G i, B' i])) :=
-    measurableSet_box fun i ↦ (isOpen_set_pi finite_univ fun _ _ ↦ hDo i).measurableSet
+    measurableSet_box fun i ↦ MeasurableSet.univ_pi fun _ ↦ hDm i
   have hval : restrictedHaar B' (fun i ↦ Measure.pi fun _ : n ↦ μ i)
       (eventually_pi_subgroupPi_eq_one B μ hμB) (box fun i ↦ univ.pi fun _ : n ↦ D i) =
         (∏ᶠ i, μ i (D i)) ^ Fintype.card n := by
     rw [restrictedHaar_box_eq_finprod _ _ _ hD'B, finprod_pow hfin]
     simp only [Measure.pi_pi, Finset.prod_const, Finset.card_univ]
   refine ⟨(map_continuous Φ).measurable, isMulLeftInvariant_eq_of_apply_eq _ _
-    (s := box fun i ↦ univ.pi fun _ : n ↦ D i) (by rw [hval]; exact pow_ne_zero _ hc0)
-    (by rw [hval]; exact ENNReal.pow_ne_top hctop) ?_⟩
+    (s := box fun i ↦ univ.pi fun _ : n ↦ D i) (by rw [hval, hDprod]; exact pow_ne_zero _ hpos.ne')
+    (by rw [hval, hDprod]; exact ENNReal.pow_ne_top hlt.ne) ?_⟩
   rw [hval, map_apply (map_continuous Φ).measurable hmeas, hpre, Measure.pi_pi,
     restrictedHaar_box_eq_finprod _ _ _ hDB, Finset.prod_const, Finset.card_univ]
 
