@@ -153,6 +153,31 @@ theorem prodMap_subtype_fiberProductAssoc_apply
         ((ker (α.coprod (-β))).subtype.prodMap LinearMap.id (r : ker (α.coprod (-β)) × Z)) := by
   ext <;> simp
 
+/-- Transversality of the left bracketing `(X ×_T Y) ×_S Z` gives transversality of the outer
+fibre product `X ×_T (Y ×_S Z)` of the right bracketing: `α` and `β` restricted to `Y ×_S Z` are
+transverse. -/
+theorem surjective_coprod_neg_assoc_outer (h₁ : Function.Surjective (α.coprod (-β)))
+    (h₁₂ : Function.Surjective
+      ((γ ∘ₗ snd R X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))) :
+    Function.Surjective (α.coprod (-(β ∘ₗ fst R Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype))) := by
+  -- Correct a solution `(ξ, η)` of `α ξ - β η = τ` by a point `(ξ₀, η₀)` of `X ×_T Y` with
+  -- `γ η₀ - δ ζ₀ = -γ η`, so that `η + η₀` satisfies `γ (η + η₀) = δ ζ₀`.
+  intro τ
+  obtain ⟨⟨ξ, η⟩, hτ⟩ := h₁ τ
+  obtain ⟨⟨⟨⟨ξ₀, η₀⟩, h₀⟩, ζ₀⟩, hw⟩ := h₁₂ (-γ η)
+  simp only [coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg] at hτ
+  simp only [mem_ker, coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg, sub_eq_zero] at h₀
+  simp only [coprod_apply, comp_apply, Submodule.subtype_apply, snd_apply, LinearMap.neg_apply,
+    ← sub_eq_add_neg] at hw
+  refine ⟨(ξ + ξ₀, ⟨(η + η₀, ζ₀), ?_⟩), ?_⟩
+  · simp only [mem_ker, coprod_apply, LinearMap.neg_apply, map_add]
+    have hw' : γ η₀ - δ ζ₀ + γ η = 0 := by rw [hw, neg_add_cancel]
+    rw [← hw']
+    abel
+  · simp only [coprod_apply, comp_apply, Submodule.subtype_apply, fst_apply, LinearMap.neg_apply,
+      map_add, h₀, ← hτ]
+    abel
+
 /-- Transversality of the right bracketing `X ×_T (Y ×_S Z)` gives transversality of the outer
 fibre product `(X ×_T Y) ×_S Z` of the left bracketing: `γ` restricted to `X ×_T Y` and `δ` are
 transverse. -/
@@ -178,38 +203,6 @@ theorem surjective_coprod_neg_assoc_symm_outer (h₂ : Function.Surjective (γ.c
     abel
 
 end Assoc
-
-section AssocOuter
-
-variable {R X Y Z T S : Type*} [Semiring R] [AddCommGroup X] [Module R X] [AddCommGroup Y]
-  [Module R Y] [AddCommGroup Z] [Module R Z] [AddCommGroup T] [Module R T] [AddCommGroup S]
-  [Module R S] {α : X →ₗ[R] T} {β : Y →ₗ[R] T} {γ : Y →ₗ[R] S} {δ : Z →ₗ[R] S}
-
-/-- Transversality of the left bracketing `(X ×_T Y) ×_S Z` gives transversality of the outer
-fibre product `X ×_T (Y ×_S Z)` of the right bracketing: `α` and `β` restricted to `Y ×_S Z` are
-transverse. -/
-theorem surjective_coprod_neg_assoc_outer (h₁ : Function.Surjective (α.coprod (-β)))
-    (h₁₂ : Function.Surjective
-      ((γ ∘ₗ snd R X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))) :
-    Function.Surjective (α.coprod (-(β ∘ₗ fst R Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype))) := by
-  -- Correct a solution `(ξ, η)` of `α ξ - β η = τ` by a point `(ξ₀, η₀)` of `X ×_T Y` with
-  -- `γ η₀ - δ ζ₀ = γ η`, so that `η - η₀` satisfies `γ (η - η₀) = δ (-ζ₀)`.
-  intro τ
-  obtain ⟨⟨ξ, η⟩, hτ⟩ := h₁ τ
-  obtain ⟨⟨⟨⟨ξ₀, η₀⟩, h₀⟩, ζ₀⟩, hw⟩ := h₁₂ (γ η)
-  simp only [coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg] at hτ
-  simp only [mem_ker, coprod_apply, LinearMap.neg_apply, ← sub_eq_add_neg, sub_eq_zero] at h₀
-  simp only [coprod_apply, comp_apply, Submodule.subtype_apply, snd_apply, LinearMap.neg_apply,
-    ← sub_eq_add_neg] at hw
-  refine ⟨(ξ - ξ₀, ⟨(η - η₀, -ζ₀), ?_⟩), ?_⟩
-  · simp only [mem_ker, coprod_apply, LinearMap.neg_apply, map_sub, map_neg, ← hw]
-    abel
-  · simp only [coprod_apply, comp_apply, Submodule.subtype_apply, fst_apply, LinearMap.neg_apply,
-      map_sub,
-      h₀, ← hτ]
-    abel
-
-end AssocOuter
 
 section FiberProductInclusion
 

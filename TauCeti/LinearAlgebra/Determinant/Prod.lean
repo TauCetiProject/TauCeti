@@ -24,6 +24,11 @@ products of modules:
   between product bases, shears, and endomorphisms conjugate by a shear to a block triangular map
   with involutive diagonal blocks.
 
+For `R × R`, `LinearMap.det_finTwoProd` is `Matrix.det_fin_two` read through the basis
+`Module.Basis.finTwoProd R`, giving the Jacobian determinant in the change of variables formula for
+maps of the plane `ℝ × ℝ`, and `LinearMap.det_mul_wedge_finTwoProd` is the transformation rule of a
+two-form on the plane under pullback.
+
 ## Main results
 
 * `Module.Basis.coe_finTwoProd`: the vectors of the basis `Module.Basis.finTwoProd R`.
