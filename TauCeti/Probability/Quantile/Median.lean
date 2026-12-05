@@ -27,6 +27,9 @@ greatest. None of these statements assumes the law to be atomless.
 
 ## Main statements
 
+* `MeasureTheory.Measure.IsMedian.measureReal_Ioi_le` and
+  `MeasureTheory.Measure.IsMedian.measureReal_Iio_le` — at most half of the mass lies strictly on
+  either side of a median of a probability measure;
 * `MeasureTheory.Measure.setOf_isMedian_eq_Icc` — the medians form the closed interval between the
   lower and upper quantile at level `1 / 2`;
 * `MeasureTheory.Measure.isMedian_quantile_half` — the quantile at level `1 / 2` is a median;
@@ -52,6 +55,18 @@ def IsMedian (μ : Measure ℝ) (m : ℝ) : Prop :=
 /-- Unfolding lemma for `MeasureTheory.Measure.IsMedian`, whose body is not exposed. -/
 theorem isMedian_iff : μ.IsMedian m ↔ 2⁻¹ ≤ μ.real (Iic m) ∧ 2⁻¹ ≤ μ.real (Ici m) :=
   Iff.rfl
+
+/-- At most half of the mass of a probability measure on `ℝ` lies strictly above a median. -/
+theorem IsMedian.measureReal_Ioi_le [IsProbabilityMeasure μ] (h : μ.IsMedian m) :
+    μ.real (Ioi m) ≤ 2⁻¹ := by
+  rw [← compl_Iic, probReal_compl_eq_one_sub measurableSet_Iic]
+  linarith [(isMedian_iff.1 h).1]
+
+/-- At most half of the mass of a probability measure on `ℝ` lies strictly below a median. -/
+theorem IsMedian.measureReal_Iio_le [IsProbabilityMeasure μ] (h : μ.IsMedian m) :
+    μ.real (Iio m) ≤ 2⁻¹ := by
+  rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici]
+  linarith [(isMedian_iff.1 h).2]
 
 /-- The medians of a probability measure on `ℝ` are exactly the points between its lower and
 upper quantile at level `1 / 2`. -/

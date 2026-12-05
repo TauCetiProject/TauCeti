@@ -251,17 +251,16 @@ theorem stdSymplecticForm_linearActionMomentMap_circle_apply_mfderiv_circleExp (
 
 /-- **The rotational moment map.** The rotations of the planar phase space are a Hamiltonian
 circle action whose moment map is the angular momentum: `x ↦ L(x) Im (ι_* ·)`, where `ι_* ξ` is the
-image of `ξ` under the derivative of the inclusion `ι : Circle → ℂ`. -/
+image of `ξ` under the derivative of the inclusion `ι : Circle → ℂ` (`TauCeti.imCircleLieAlgebra`).
+-/
 theorem hamiltonianTorusData_angularMomentum :
     (stdSymplecticForm (V := ℂ)).constSmooth.HamiltonianTorusData fun x ↦
-      angularMomentum 1 I x •
-        (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap := by
-  have h : (fun x ↦ angularMomentum 1 I x •
-      (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap) =
+      angularMomentum 1 I x • imCircleLieAlgebra := by
+  have h : (fun x ↦ angularMomentum 1 I x • imCircleLieAlgebra) =
       stdSymplecticForm.linearActionMomentMap (𝓡 1) Circle := by
     ext x ξ
     rw [stdSymplecticForm_linearActionMomentMap_circle_apply, LinearMap.smul_apply, smul_eq_mul,
-      mul_comm, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, imCLM_apply]
+      mul_comm, imCircleLieAlgebra_apply]
   rw [h]
   exact SymplecticForm.hamiltonianTorusData_linearActionMomentMap (I := 𝓡 1) (T := Circle)
     stdSymplecticForm fun g u w ↦ stdSymplecticForm_smul (V := ℂ) g u w
@@ -275,8 +274,7 @@ theorem hamiltonianTorusData_angularMomentum_puncturedPhaseSpace :
     SmoothTwoForm.HamiltonianTorusData
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace ℂ → ℂ × ℂ) contMDiff_subtypeVal
         (stdSymplecticForm (V := ℂ)).constSmooth) fun x ↦
-      angularMomentum 1 I (x : ℂ × ℂ) •
-        (imCLM ∘L mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1).toLinearMap :=
+      angularMomentum 1 I (x : ℂ × ℂ) • imCircleLieAlgebra :=
   hamiltonianTorusData_angularMomentum.mpullback contMDiff_subtypeVal
     coe_smul_puncturedPhaseSpace
 
@@ -288,11 +286,15 @@ instance : ProperSMul Circle (puncturedPhaseSpace ℂ) :=
 nonzero position is the identity. -/
 theorem stabilizer_circle_puncturedPhaseSpace_eq_bot (x : puncturedPhaseSpace ℂ) :
     MulAction.stabilizer Circle x = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun z hz ↦ ?_
-  have h : (z : ℂ) * (x : ℂ × ℂ).1 = (x : ℂ × ℂ).1 :=
-    congrArg (fun y : puncturedPhaseSpace ℂ ↦ (y : ℂ × ℂ).1) (MulAction.mem_stabilizer_iff.1 hz)
-  exact Circle.coe_inj.1 (mul_right_cancel₀ (mem_puncturedPhaseSpace.1 x.property)
-    (h.trans (one_mul _).symm))
+  have hx : (x : ℂ × ℂ) ≠ 0 := fun h ↦ mem_puncturedPhaseSpace.1 x.property (congrArg Prod.fst h)
+  -- A rotation fixing `x` fixes the nonzero vector `↑x`, whose stabilizer is trivial.
+  refine eq_bot_iff.2 fun z hz ↦ ?_
+  rw [← stabilizer_circle_eq_bot_of_ne_zero hx, MulAction.mem_stabilizer_iff]
+  -- `exact`, not `rw`: the goal's action of the circle on `ℂ × ℂ` comes from the `ℂ`-module
+  -- structure and that of `coe_smul_puncturedPhaseSpace` from `DistribMulAction`; they agree
+  -- after unfolding instances.
+  exact (coe_smul_puncturedPhaseSpace z x).symm.trans
+    (congrArg Subtype.val (MulAction.mem_stabilizer_iff.1 hz))
 
 /-- **The rotation orbits are the common levels of `(r, p_r, L)`.** Two states of the punctured
 planar phase space differ by a rotation exactly when they have the same radius, radial momentum

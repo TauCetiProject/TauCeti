@@ -282,6 +282,18 @@ theorem vectorField_add (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞
     (δ₁ + δ₂).vectorField x = δ₁.vectorField x + δ₂.vectorField x := by
   simp only [vectorField, map_add]
 
+/-- The vector field of the negative of a derivation is the negative of its vector field. -/
+@[simp]
+theorem vectorField_neg (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (-δ).vectorField x = -δ.vectorField x := by
+  simp only [vectorField, map_neg]
+
+/-- The vector field of a difference of derivations is the difference of their vector fields. -/
+@[simp]
+theorem vectorField_sub (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (δ₁ - δ₂).vectorField x = δ₁.vectorField x - δ₂.vectorField x := by
+  simp only [vectorField, map_sub]
+
 /-- The vector field of a real multiple of a derivation is the same multiple of its vector field. -/
 @[simp]
 theorem vectorField_const_smul (r : ℝ) (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯)

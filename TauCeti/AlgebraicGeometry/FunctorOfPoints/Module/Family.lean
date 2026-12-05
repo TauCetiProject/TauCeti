@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Pseudofunctor
 
 /-!
@@ -30,6 +31,9 @@ This is the form used to compare descent data with coalgebras.
 * `TauCeti.CommAlgCat.moduleFamily`: the module pseudofunctor on `(CommAlgCat R)ᵒᵖ`.
 * `TauCeti.CommAlgCat.moduleAdjFamily`: its lift to adjunctions between extension and restriction
   of scalars.
+* `TauCeti.CommAlgCat.moduleAdjFamily_comp_forget₁_mapComp'_hom_app` and its `inv` version: the
+  composition isomorphisms of `moduleAdjFamily R` at arbitrary factorizations `f ≫ g = fg` are
+  `ModuleCat.extendScalarsComp'`.
 -/
 
 public section
@@ -140,5 +144,33 @@ lemma moduleAdjFamily_mapComp_inv_τr {S T U : LocallyDiscrete ((CommAlgCat.{v} 
     ((moduleAdjFamily R).mapComp f g).inv.τr = (Cat.Hom.isoMk
       (restrictScalarsComp f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).hom :=
   rfl
+
+/-- The composition isomorphisms of `moduleAdjFamily R` at an arbitrary factorization
+`f ≫ g = fg` are `ModuleCat.extendScalarsComp'` (hom part). -/
+@[simp]
+lemma moduleAdjFamily_comp_forget₁_mapComp'_hom_app
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    (h : f ≫ g = fg) (N : ((moduleAdjFamily R).comp Adj.forget₁).obj S) :
+    (((moduleAdjFamily R).comp Adj.forget₁).mapComp' f g fg h).hom.toNatTrans.app N =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).hom.app N := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  exact (congrArg (fun e ↦ e.hom.app N)
+    (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
+
+/-- The composition isomorphisms of `moduleAdjFamily R` at an arbitrary factorization
+`f ≫ g = fg` are `ModuleCat.extendScalarsComp'` (inv part). -/
+@[simp]
+lemma moduleAdjFamily_comp_forget₁_mapComp'_inv_app
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    (h : f ≫ g = fg) (N : ((moduleAdjFamily R).comp Adj.forget₁).obj S) :
+    (((moduleAdjFamily R).comp Adj.forget₁).mapComp' f g fg h).inv.toNatTrans.app N =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).inv.app N := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  exact (congrArg (fun e ↦ e.inv.app N)
+    (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
 
 end TauCeti.CommAlgCat

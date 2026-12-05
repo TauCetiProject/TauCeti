@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
+public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.Topology.LocallyConstant.Basic
 
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -190,13 +191,8 @@ theorem constantSheafToEtaleLocallyConstantSheaf_naturality {M M' : Type u} (φ 
   exact (constToEtaleLocallyConstantPresheaf S).naturality φ
 
 instance (M : Type u) : IsIso (constantSheafToEtaleLocallyConstantSheaf S M) :=
-  -- On presheaves, the map precomposed with `toSheafify` is the locally bijective
-  -- `constToEtaleLocallyConstantPresheaf`, so it is a weak equivalence by two-out-of-three.
-  ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
-    (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify _) <| by
-      rw [ObjectProperty.ι_map, toSheafify_comp_constantSheafToEtaleLocallyConstantSheaf_hom]
-      exact (smallEtaleTopology S).W_of_isLocallyBijective
-        ((constToEtaleLocallyConstantPresheaf S).app M)
+  isIso_homMk_sheafifyLift (F := (etaleLocallyConstantSheaf S).obj M) _
+    ((constToEtaleLocallyConstantPresheaf S).app M)
 
 /-- The constant function `m` is sent back to the class of `m` in the constant sheaf. -/
 @[reassoc (attr := simp)]

@@ -45,8 +45,9 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
 * `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the
   bracket, read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
-* `TauCeti.Lie.adjointContinuousLinearMap_eq_id`: the adjoint action of a commutative Lie group is
-  trivial.
+* `TauCeti.Lie.adjointContinuousLinearMap_eq_id_of_mem_center`: the adjoint action of a central
+  element is trivial; `TauCeti.Lie.adjointContinuousLinearMap_eq_id` is the case of a commutative
+  Lie group.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
 * `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
@@ -127,19 +128,26 @@ theorem adjointContinuousLinearMap_one :
     (map_one (conj (I := I) (n := 1)))
   simpa only [conj_apply, Diffeomorph.coe_one] using h
 
-/-- **The adjoint action of a commutative Lie group is trivial.** Conjugation by `g` is the
-identity map of a commutative group, so its differential `Ad_g` at the identity is the identity. -/
-@[simp]
-theorem adjointContinuousLinearMap_eq_id [IsMulCommutative G] (g : G) :
+/-- **The adjoint action of a central element is trivial.** Conjugation by an element `g` of the
+centre is the identity map, so its differential `Ad_g` at the identity is the identity. -/
+theorem adjointContinuousLinearMap_eq_id_of_mem_center {g : G} (hg : g ∈ Subgroup.center G) :
     adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) := by
   rw [← adjointContinuousLinearMap_one (I := I) (G := G), adjointContinuousLinearMap,
     adjointContinuousLinearMap, adjointContinuousLinearEquiv_coe,
     adjointContinuousLinearEquiv_coe]
-  -- Both sides are differentials at `1` of conjugations, and conjugation by `g` is conjugation by
-  -- `1` in a commutative group.
+  -- Both sides are differentials at `1` of conjugations, and conjugation by a central `g` is
+  -- conjugation by `1`.
   congr 2
   ext x
-  simp [mul_comm' g x]
+  simp [(Subgroup.mem_center_iff.mp hg x).symm]
+
+/-- **The adjoint action of a commutative Lie group is trivial.** Conjugation by `g` is the
+identity map of a commutative group, so its differential `Ad_g` at the identity is the identity. -/
+@[simp]
+theorem adjointContinuousLinearMap_eq_id [IsMulCommutative G] (g : G) :
+    adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) :=
+  adjointContinuousLinearMap_eq_id_of_mem_center
+    (Subgroup.mem_center_iff.mpr fun x ↦ mul_comm' x g)
 
 @[simp]
 theorem adjointContinuousLinearMap_mul (g h : G) :
