@@ -55,7 +55,8 @@ representation corresponds to the isomorphism `o(E) ≅ o(E')` induced by `φ`
 (`associatedLocalSystemSignIso_hom_naturality_of_fiberwise`), and pushing chains of the cover of
 `E'` forward to the cover of `E` reads, on sign coinvariants, as the change of coefficients
 `o(E') ≅ o(E)` on the twisted chains of the base
-(`coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise`). These are the
+(`coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise`), and so does
+`coverSignChainMap` (`coverSignChainMap_naturality_of_fiberwise`). These are the
 coefficient identifications through which the twisted Thom isomorphism of a non-orientable bundle
 is compared along bundle isomorphisms.
 
@@ -79,9 +80,10 @@ spaces and the ring, so here `ℤˣ` acts through its copy `ULift ℤˣ` in that
 * `coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_one`, in the namespace
   `TauCeti.VectorBundleOrientationCover`: the identification of sign coinvariants of the chains of
   `B'` with orientation-twisted chains of `B` is `coverSignChainMap` on the class of `1 ⊗ c`.
-* `associatedLocalSystemSignIso_hom_naturality_of_fiberwise` and
-  `coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise`, in the namespace
-  `TauCeti.VectorBundleOrientationCover`: both identifications are natural in fibrewise
+* `associatedLocalSystemSignIso_hom_naturality_of_fiberwise`,
+  `coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise` and
+  `coverSignChainMap_naturality_of_fiberwise`, in the namespace
+  `TauCeti.VectorBundleOrientationCover`: the identifications are natural in fibrewise
   isomorphisms of bundles.
 
 ## References
@@ -142,7 +144,8 @@ lemma associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk
   exact IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk
     (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
     (isQuotientCoveringMap_proj hι) k
-    (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm) o a r
+    (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+        (neg_one_smul_eq_deck p).symm) o a r
 
 /-- The identification of the local system of the sign representation with the orientation local
 system sends the class of `a ⊗ f`, for a formal sum `f` of orientations of the fibre, to `a` times
@@ -165,7 +168,8 @@ lemma signLocalSystemObjEquiv_associatedLocalSystemSignIso_hom_app_apply
     (IsQuotientCoveringMap.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk_eq_smul
       (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
       (isQuotientCoveringMap_proj hι) k
-      (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm)
+      (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+          (neg_one_smul_eq_deck p).symm)
       a f)).trans ?_
   rw [map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
   -- The fibres of `proj` and of the projection as a morphism of spaces are the same sets.
@@ -189,7 +193,8 @@ lemma associatedLocalSystemSignIso_inv_app_apply {x : FundamentalGroupoid (TopCa
   exact IsQuotientCoveringMap.associatedLocalSystemSignIso_inv_app_apply
     (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
     (isQuotientCoveringMap_proj hι) k
-    (σ := (deck (F := F) (E := E) (ι := ι) : C(_, _))) (fun p ↦ (neg_one_smul_eq_deck p).symm) o
+    (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap) (fun p ↦
+        (neg_one_smul_eq_deck p).symm) o
     ((eqToIso (signLocalSystem_def hι)).hom.app x f)
 
 /-- **Orientation-twisted chains of the base are sign coinvariants of the chains of the orientation
@@ -437,6 +442,34 @@ theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwis
   rw [IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom] at h
   exact congrArg (fun η ↦ _ ≫ twistedChainComplexCoefficientMap η)
     ((Iso.eq_comp_inv _).2 (by rw [Category.assoc, Category.assoc]; exact h))
+
+/-- **The chain map from the orientation cover to orientation-twisted chains, naturally in the
+bundle.** Let `φ b : E'_b ≃ E_b` be a fibrewise isomorphism with continuous total-space map.
+Pushing the chains of the orientation double cover of `E'` forward to that of `E` along the map
+induced by `φ` and reading them as chains of the base twisted by `o(E)` (`coverSignChainMap`) is
+reading them as chains twisted by `o(E')` and changing coefficients along the isomorphism
+`o(E') ≅ o(E)` induced by `φ`
+(`TauCeti.VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise`). -/
+@[reassoc]
+theorem coverSignChainMap_naturality_of_fiberwise :
+    SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom (map (g := ContinuousMap.id B) hι' hφ)))
+        (ModuleCat.of k k) ≫ coverSignChainMap F E ι hι k =
+      coverSignChainMap F' E' ι hι' k ≫
+        twistedChainComplexCoefficientMap (signLocalSystemIsoOfFiberwise k hι hι' hφ).inv := by
+  ext s : 1
+  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+  -- Both sides are read on the class of `1 ⊗ c` in the sign coinvariants, where the statement is
+  -- `coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise`.
+  have h := congr((($(coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwise
+    hι k hι' hφ)).f s).hom (Rep.coinvariantsTensorMk _ _ (1 : k) c))
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply] at h ⊢
+  -- `erw`: the coinvariants are formed from the degree-`s` term of the equivariant chains, which
+  -- is the representation on singular `s`-chains of the lemmas only up to unfolding `Rep.of`
+  erw [MonoidHom.coinvariantsTensorChainMap_f_mk,
+    coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_one,
+    coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk_one,
+    singularChainsRepResMap_f_hom_apply] at h
+  exact h
 
 end Fiberwise
 

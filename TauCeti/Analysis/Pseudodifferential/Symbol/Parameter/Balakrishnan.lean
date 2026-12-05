@@ -17,6 +17,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.TruncatedParametrix
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 
 /-!
@@ -445,39 +446,6 @@ private theorem sub_natCast_sub_two_mul_add_two_neg (j : ℕ) : m - j - 2 * σ +
   have := Nat.cast_nonneg (α := ℝ) j
   linarith
 
-/-- The Balakrishnan integral of a term `bⱼ`, quasi-homogeneous of degree `m - j` above `R`, is
-homogeneous of degree `m - 2 σ + 2 - j` above `R` as a symbol of that order. -/
-private theorem isHomogeneousAbove_inclusion_balakrishnanIntegral {j : ℕ}
-    {b : ParameterSymbol n Λ V W (m - j)} (hR : b.IsQuasiHomogeneousAbove (m - j) R) :
-    (Symbol.inclusion (le_of_eq (by ring))
-        (b.balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)) :
-      Symbol n V W (m - 2 * σ + 2 - j)).IsHomogeneousAbove (m - 2 * σ + 2 - j) R := by
-  refine Symbol.isHomogeneousAbove_iff.2 fun x ξ hξ t ht ↦ ?_
-  rw [Symbol.coefficient_inclusion, show m - 2 * σ + 2 - j = m - j - 2 * σ + 2 by ring]
-  exact Symbol.isHomogeneousAbove_iff.1 (hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _) x ξ
-    hξ t ht
-
-/-- The Balakrishnan integral of a term `bⱼ` of a quasi-homogeneous expansion, of order
-`m - 2 σ + 2 - j`, as a classical symbol with a single homogeneous term. -/
-private def termClassical {j : ℕ} (b : ParameterSymbol n Λ V W (m - j))
-    (hb : ∃ R, b.IsQuasiHomogeneousAbove (m - j) R) :
-    ClassicalSymbol n V W (m - 2 * σ + 2 - j) :=
-  ClassicalSymbol.ofIsHomogeneousAbove _
-    (hb.imp fun _ hR ↦ isHomogeneousAbove_inclusion_balakrishnanIntegral hΛ hσ hm hR)
-
-/-- The principal symbol of the Balakrishnan integral of a term `bⱼ` agrees with that integral at
-every nonzero frequency of norm at least a radius above which `bⱼ` is quasi-homogeneous. -/
-private theorem coefficient_principal_termClassical {j : ℕ} {b : ParameterSymbol n Λ V W (m - j)}
-    (hb : ∃ R, b.IsQuasiHomogeneousAbove (m - j) R) (hR : b.IsQuasiHomogeneousAbove (m - j) R)
-    {x ξ : CoordinateSpace n} (hξ : R ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
-    (termClassical hΛ hσ hm b hb).principal.coefficient (x, ξ) =
-      (b.balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)).coefficient
-        (x, ξ) := by
-  rw [termClassical, ClassicalSymbol.coefficient_principal_of_isHomogeneousAbove _
-      (by rw [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove]
-          exact isHomogeneousAbove_inclusion_balakrishnanIntegral hΛ hσ hm hR) hξ hξ0,
-    ClassicalSymbol.toSymbol_ofIsHomogeneousAbove, Symbol.coefficient_inclusion]
-
 /-- **The Balakrishnan integral preserves asymptotic expansions.** If `b ∼ ∑ⱼ bⱼ` with `bⱼ` of
 order `m - j`, the Balakrishnan integral of `b`, of order `m - 2 σ + 2`, is the asymptotic sum of
 the Balakrishnan integrals of the `bⱼ`, of orders `m - 2 σ + 2 - j`. -/
@@ -522,8 +490,12 @@ def classicalBalakrishnanIntegral (b : ParameterSymbol n Λ V W m)
     (hbs : ∀ j, ∃ R, (bs j).IsQuasiHomogeneousAbove (m - j) R)
     (hb : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) b) bs) :
     ClassicalSymbol n V W (m - 2 * σ + 2) :=
-  ClassicalSymbol.ofIsAsymptoticSum (fun j ↦ termClassical hΛ hσ hm (bs j) (hbs j))
-    (by simpa only [termClassical, ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] using
+  ClassicalSymbol.ofIsAsymptoticSum
+    (fun j ↦ ClassicalSymbol.ofIsHomogeneousAbove (Symbol.inclusion (le_of_eq (by ring))
+      ((bs j).balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)))
+      ((hbs j).imp fun _ hR ↦
+        ((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _))
+    (by simpa only [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] using
       hb.balakrishnanIntegral hΛ hσ hm)
 
 variable (b : ParameterSymbol n Λ V W m) (bs : ∀ j : ℕ, ParameterSymbol n Λ V W (m - j))
@@ -545,15 +517,11 @@ theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ)
     ((classicalBalakrishnanIntegral hΛ hσ hm b bs hbs hb).term j).coefficient (x, ξ) =
       ((bs j).balakrishnanIntegral hΛ hσ
         (by linarith [Nat.cast_nonneg (α := ℝ) j])).coefficient (x, ξ) := by
-  -- Only the integral of `bⱼ` contributes: the integrals of the `bₖ`, `k < j`, have a single
-  -- homogeneous term.
-  rw [classicalBalakrishnanIntegral, ClassicalSymbol.coefficient_term_ofIsAsymptoticSum,
-    Finset.sum_range_succ, Finset.sum_eq_zero fun k hk ↦ ?_, zero_add, Nat.sub_self,
-    ← ClassicalSymbol.coefficient_principal]
-  · exact coefficient_principal_termClassical hΛ hσ hm (hbs j) hR hξ hξ0
-  rw [show j - k = j - k - 1 + 1 by have := Finset.mem_range.1 hk; omega, termClassical,
-    ClassicalSymbol.term_ofIsHomogeneousAbove_succ, HomogeneousSymbol.coefficient_zero,
-    Pi.zero_apply]
+  rw [classicalBalakrishnanIntegral,
+    ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
+      (((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _)
+      hξ hξ0,
+    Symbol.coefficient_inclusion]
 
 /-- The principal symbol of the Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the
 Balakrishnan integral of the leading term `b₀` at every nonzero frequency of norm at least a radius
@@ -645,11 +613,10 @@ theorem coefficient_balakrishnanIntegral_inverse_of_smul_one (hσ0 : 0 < σ)
       q ^ (-σ) • (1 : V →L[ℂ] V) := by
   obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = q := ⟨⟨_, hq.le⟩, rfl⟩
   have hr0 : 0 < r := by rwa [← NNReal.coe_pos, hr]
-  have hmap (r : NNReal) : algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • (1 : V →L[ℂ] V) := by
-    rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
   rw [coefficient_balakrishnanIntegral_inverse hΛ hσ hσ0 hm ha (A := algebraMap NNReal _ r)
-    (isStrictlyPositive_algebraMap hr0) fun t ht ↦ by rw [hpq t ht, hmap, hr, add_smul],
-    CFC.rpow_algebraMap, hmap, NNReal.coe_rpow, hr]
+    (isStrictlyPositive_algebraMap hr0) fun t ht ↦ by
+      rw [hpq t ht, algebraMap_nnreal_eq_smul_one, hr, add_smul],
+    CFC.rpow_algebraMap_eq_smul_one, hr]
 
 /-- **The principal part of Seeley's symbol of a negative power.** Let `a` be a symbol of order
 `m` elliptic with parameter, and `N : ℕ`. The Balakrishnan integral of its truncated right

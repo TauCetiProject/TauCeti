@@ -82,6 +82,18 @@ theorem centralizerHopfIdeal_toIdeal_eq_map_centralizerIdeal
     simpa only [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker] using
       h (by rw [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker])
 
+/-- Each entry of the generic commutator `YA - AY` lies in the Hopf ideal of the centralizer
+of `A` in `GLₙ`, where `Y` is the generic matrix of `GLₙ`. -/
+theorem commutator_entry_mem_centralizerHopfIdeal (A : Matrix (Fin n) (Fin n) k)
+    (i j : Fin n) :
+    (genericMatrix k n * A.map (algebraMap k _) - A.map (algebraMap k _) * genericMatrix k n :
+        Matrix (Fin n) (Fin n) (coordinateHopfAlgebra k n)) i j ∈
+      centralizerHopfIdeal (coordinateHopfAlgebra k n) (cotangentDualMatrixEquiv.symm A) := by
+  rw [← HopfIdeal.mem_toIdeal, centralizerHopfIdeal_toIdeal_eq_map_centralizerIdeal,
+    LinearEquiv.apply_symm_apply]
+  convert Ideal.mem_map_of_mem _ (Matrix.commutator_entry_mem_centralizerIdeal A i j) using 1
+  simp [Matrix.mul_apply, genericMatrix_apply]
+
 /-- The coordinate algebra of the group centralizer is the determinant localization of the
 affine commuting-matrix scheme. This includes matrices of size zero, and needs neither
 algebraic closure nor characteristic zero. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
+import TauCeti.Analysis.Normed.Module.FiniteDimension.ContinuousSMul
 import TauCeti.RepresentationTheory.Continuous.ExteriorPower
 
 /-!
@@ -40,6 +41,9 @@ structure in which maps on two-forms built from the frames of `s`, such as the C
 Its fibres carry the inner product of `⋀² V`, which the rotations preserve
 (`TauCeti.SpinCStructure.TwoFormModel.inner_smul_smul`), and `twoFormEquiv` is an isometry for the
 inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEquiv_twoFormEquiv`).
+An equivalence `φ : s ≃ t` of `Spinᶜ` structures on `E` keeps the frames of `E`, so the
+isomorphism `[p, α] ↦ [φ p, α]` it induces on bundles of two-vectors is compatible with these
+identifications (`TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_twoFormEquiv`).
 
 ## Main definitions
 
@@ -56,6 +60,8 @@ inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEqui
 * `TauCeti.SpinCStructure.TwoFormModel.toExteriorPower_smul`: `g` acts on the model two-vectors
   by `⋀² π(g)`.
 * `TauCeti.SpinCStructure.twoFormEquiv_apply`: `α ↦ [p, ⋀² κ_p α]` in every frame `p`.
+* `TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_twoFormEquiv`: equivalences
+  of `Spinᶜ` structures preserve the identification `⋀² (E x) ≃ Λ²_s x`.
 
 ## References
 
@@ -152,6 +158,19 @@ theorem vectorRepresentationIsometryEquiv_toLinearMap (g : SpinC) :
     (vectorRepresentationIsometryEquiv hQ b g).toLinearMap = vectorRepresentation hQ b g :=
   (rfl)
 
+/-- **The rotations preserve orientations**: `π(g)` has determinant one, so it maps every
+orientation of `V` to itself. -/
+theorem orientation_map_vectorRepresentationIsometryEquiv (o : Orientation ℝ V (Fin 4))
+    (g : SpinC) :
+    o.map (Fin 4) (vectorRepresentationIsometryEquiv hQ b g).toLinearEquiv = o := by
+  have hφ : ((vectorRepresentationIsometryEquiv hQ b g).toLinearEquiv : V →ₗ[ℝ] V) =
+      vectorRepresentation hQ b g :=
+    vectorRepresentationIsometryEquiv_toLinearMap hQ b g
+  rw [Orientation.map_eq_iff_det_pos _ _ (by simp [Fact.out (p := finrank ℝ V = 4)]), hφ,
+    vectorRepresentation_apply, ← LinearEquiv.coe_det,
+    QuadraticMap.det_coe_specialOrthogonalGroup]
+  exact one_pos
+
 /-- **The model two-vectors** `⋀² V`, as a type on which `Spinᶜ(4)` acts through its rotation of
 `V`, compared with the coordinate group through the orthonormal basis `b`: `g` acts by `⋀² π(g)`
 (`TauCeti.SpinCStructure.TwoFormModel.toExteriorPower_smul`). The form `Q v = -‖v‖²` is recorded
@@ -213,23 +232,15 @@ instance instIsIsometricSMul : IsIsometricSMul SpinC (TwoFormModel hQ b) where
         inner_smul_smul]
 
 instance instContinuousSMul : ContinuousSMul SpinC (TwoFormModel hQ b) := by
-  -- The action is `(g, α) ↦ T g α` for the operators `T g = ⋀² π(g)`, continuous in `g`.
-  let T : SpinC → TwoFormModel hQ b →L[ℝ] TwoFormModel hQ b := fun g ↦
-    LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ (TwoFormModel hQ b) g)
-  have hT : Continuous T := by
-    refine (continuous_clm_apply (𝕜 := ℝ)).mpr fun α ↦ ?_
-    simp only [T, LinearMap.coe_toContinuousLinearMap', DistribSMul.toLinearMap_apply]
-    -- `g • α` is `⋀² π(g) α` read through the isometry `toExteriorPower`, where `⋀² V` carries
-    -- the topology of its norm rather than that of a subspace of the exterior algebra.
-    let : TopologicalSpace (⋀[ℝ]^2 V) := UniformSpace.toTopologicalSpace
-    refine ((toExteriorPower (hQ := hQ) (b := b)).symm.continuous.comp
-      ((vectorRepresentation hQ b).continuous_exteriorPower_apply
-        (continuous_vectorRepresentation_apply hQ b) 2 (toExteriorPower α))).congr fun g ↦ ?_
-    rw [Function.comp_apply, Representation.exteriorPower_apply, ← toExteriorPower_smul,
-      LinearIsometryEquiv.symm_apply_apply]
-  refine ⟨((hT.comp continuous_fst).clm_apply continuous_snd).congr fun _ ↦ ?_⟩
-  simp only [T, Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    DistribSMul.toLinearMap_apply]
+  refine continuousSMul_of_continuous_smul_apply ℝ fun α ↦ ?_
+  -- `g • α` is `⋀² π(g) α` read through the isometry `toExteriorPower`, where `⋀² V` carries
+  -- the topology of its norm rather than that of a subspace of the exterior algebra.
+  let : TopologicalSpace (⋀[ℝ]^2 V) := UniformSpace.toTopologicalSpace
+  refine ((toExteriorPower (hQ := hQ) (b := b)).symm.continuous.comp
+    ((vectorRepresentation hQ b).continuous_exteriorPower_apply
+      (continuous_vectorRepresentation_apply hQ b) 2 (toExteriorPower α))).congr fun g ↦ ?_
+  rw [Function.comp_apply, Representation.exteriorPower_apply, ← toExteriorPower_smul,
+    LinearIsometryEquiv.symm_apply_apply]
 
 end TwoFormModel
 
@@ -296,7 +307,7 @@ theorem twoFormEquiv_apply (s : SpinCStructure F E 4) {x : X} (p : s.P x)
   congr 1
   apply (toExteriorPower (hQ := hQ) (b := b)).injective
   rw [toExteriorPower_smul, LinearIsometryEquiv.apply_symm_apply,
-    LinearIsometryEquiv.apply_symm_apply, ← LinearEquiv.coe_coe,
+    LinearIsometryEquiv.apply_symm_apply, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.exteriorPower_toLinearMap, map_vectorFrame_eq_comp hQ s p₀ g,
     LinearMap.comp_apply]
 
@@ -326,3 +337,30 @@ theorem inner_twoFormEquiv_twoFormEquiv (s : SpinCStructure F E 4) {x : X}
   exact exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry α β
 
 end TauCeti.SpinCStructure
+
+namespace TauCeti.OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
+  {s t : SpinCStructure F E 4}
+
+/-- **Equivalences of `Spinᶜ` structures preserve the identification of two-vectors**: the
+isomorphism `[p, α] ↦ [φ p, α]` of the bundles of two-vectors induced by an equivalence `φ : s ≃ t`
+(`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) sends the class of `α ∈ ⋀² (E x)`
+for `s` (`TauCeti.SpinCStructure.twoFormEquiv`) to its class for `t`. -/
+@[simp]
+theorem associatedContinuousLinearEquiv_twoFormEquiv (φ : s.Equiv t) (x : X)
+    (α : ⋀[ℝ]^2 (E x)) :
+    φ.associatedContinuousLinearEquiv ℝ (SpinCStructure.TwoFormModel hQ b) x
+        (s.twoFormEquiv hQ b x α) =
+      t.twoFormEquiv hQ b x α := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  rw [SpinCStructure.twoFormEquiv_apply s p,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.twoFormEquiv_apply t (φ.toEquiv x p), vectorFrame_toEquiv]
+
+end TauCeti.OrthonormalFrameLift.Equiv

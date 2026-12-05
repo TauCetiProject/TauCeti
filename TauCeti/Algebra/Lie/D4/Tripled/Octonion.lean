@@ -202,7 +202,7 @@ private theorem trialityCoefficient_eq_octonion (R : Type u) [CommRing R]
   classical
   have hzero :
       blockZeroOctonionEquiv R (Pi.single a 1) =
-        TauCeti.Octonion.intCast R (blockZeroOctonionEquiv ℤ (Pi.single a 1)) := by
+        TauCeti.Octonion.map (Int.castRingHom R) (blockZeroOctonionEquiv ℤ (Pi.single a 1)) := by
     apply TauCeti.Octonion.ext
     · simp [Pi.single_apply]
     · simp [Pi.single_apply]
@@ -212,7 +212,7 @@ private theorem trialityCoefficient_eq_octonion (R : Type u) [CommRing R]
       fin_cases i <;> simp [Pi.single_apply]
   have hone :
       blockOneOctonionEquiv R (Pi.single b 1) =
-        TauCeti.Octonion.intCast R (blockOneOctonionEquiv ℤ (Pi.single b 1)) := by
+        TauCeti.Octonion.map (Int.castRingHom R) (blockOneOctonionEquiv ℤ (Pi.single b 1)) := by
     apply TauCeti.Octonion.ext
     · simp [Pi.single_apply]
     · simp [Pi.single_apply]
@@ -222,7 +222,7 @@ private theorem trialityCoefficient_eq_octonion (R : Type u) [CommRing R]
       fin_cases i <;> simp [Pi.single_apply]
   have htwo :
       blockTwoOctonionEquiv R (Pi.single c 1) =
-        TauCeti.Octonion.intCast R (blockTwoOctonionEquiv ℤ (Pi.single c 1)) := by
+        TauCeti.Octonion.map (Int.castRingHom R) (blockTwoOctonionEquiv ℤ (Pi.single c 1)) := by
     apply TauCeti.Octonion.ext
     · simp [Pi.single_apply]
     · simp [Pi.single_apply]
@@ -235,8 +235,7 @@ private theorem trialityCoefficient_eq_octonion (R : Type u) [CommRing R]
         (octonionBlockTrilinearForm ℤ (Pi.single a 1) (Pi.single b 1)
           (Pi.single c 1) : R) := by
     simp only [octonionBlockTrilinearForm_apply]
-    rw [hzero, hone, htwo, ← TauCeti.Octonion.intCast_mul R,
-      ← TauCeti.Octonion.intCast_mul R, TauCeti.Octonion.trace_intCast R]
+    rw [hzero, hone, htwo, ← map_mul, ← map_mul, TauCeti.Octonion.trace_map, eq_intCast]
   rw [hcast]
   exact congrArg (fun z : ℤ ↦ (z : R)) (trialityCoefficient_eq_octonion_int a b c)
 

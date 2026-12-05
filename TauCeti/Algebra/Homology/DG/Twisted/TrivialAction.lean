@@ -29,7 +29,9 @@ zero (`TauCeti.TwistingCocycle.map_trivialAction_m_eq_zero`), so the differentia
 `D (α ⊗ x) = dM α ⊗ x + (-1) ^ |α| Σ_{ind y = ind x - 1} ε(m x y) α ⊗ y`,
 
 the differential of the tensor product of the coefficients with the complex of free `R`-modules on
-`P` whose differential has the matrix `ε(m x y)`. For the Barraud–Cornea cocycle of a Morse
+`P` whose differential has the **augmented matrix** `ε(m x y)`
+(`TauCeti.TwistingCocycle.augmentedMatrix`), which squares to zero by the twisting equation and
+since `ε` annihilates differentials. For the Barraud–Cornea cocycle of a Morse
 function and coefficients on which the loops act trivially, such as the DG local system of a
 trivial fibration, the twisting is thus invisible beyond the augmented counts of trajectories.
 
@@ -40,6 +42,8 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
 * `TauCeti.TwistingCocycle.twistedCochainComplexTrivialActionIso`: for coefficients acted on
   trivially through an augmentation `ε`, the twisted complex of `m` is that of `ε ∘ m`. Its `hom`
   and `inv` are the identity of the underlying functions.
+* `TauCeti.TwistingCocycle.augmentedMatrix`: the matrix `ε(m x y)` of an augmented cocycle, read
+  as scalars.
 
 ## Main results
 
@@ -47,6 +51,10 @@ trivial fibration, the twisting is thus invisible beyond the augmented counts of
   differential.
 * `TauCeti.TwistingCocycle.map_trivialAction_m_eq_zero`: the entries of `ε ∘ m` vanish outside index
   difference one.
+* `TauCeti.TwistingCocycle.augmentedMatrix_mul_self`: the augmented matrix squares to zero.
+* `TauCeti.TwistingCocycle.sum_m_mul_m_of_trivialGrading`,
+  `TauCeti.ContinuationCocycle.sum_m_mul_ν_of_trivialGrading`: over the ground ring, a twisting
+  cocycle squares to zero and a continuation cocycle intertwines the two cocycles.
 
 ## References
 
@@ -113,7 +121,7 @@ noncomputable def twistedCochainComplexIsoOfOpSmulEq
       refine (twistedCochainComplexXEquiv m'.mem_graded m'.twisting hM (i + 1)).injective
         (Subtype.ext ?_)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe, twistedCochainComplexXEquiv_d,
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, twistedCochainComplexXEquiv_d,
         twistedCochainComplexXEquiv_twistedCochainComplexXEquivCocycle]
       rw [twistedDifferential_congr_of_op_smul_eq hmm']
 
@@ -151,6 +159,52 @@ theorem map_trivialAction_m_eq_zero {x y : P} (hxy : ind y - ind x + 1 ≠ 0) :
   rw [map_m, DGAlgAugmentation.trivialAction_apply,
     e.map_eq_zero_of_mem_ne_zero (m.mem_graded x y) hxy, map_zero]
 
+/-- The **augmented matrix** of a twisting cocycle: the matrix of the augmentations `ε(m x y)` of
+its entries, the entries of `ε ∘ m` read as scalars. -/
+def augmentedMatrix : Matrix P P R :=
+  Matrix.of fun x y ↦ e (m.m x y)
+
+@[simp]
+theorem augmentedMatrix_apply (x y : P) : m.augmentedMatrix e x y = e (m.m x y) :=
+  (rfl)
+
+/-- The augmented matrix vanishes outside index difference one, where the entries of `m` have
+degree zero. -/
+theorem augmentedMatrix_eq_zero {x y : P} (hxy : ind y + 1 ≠ ind x) :
+    m.augmentedMatrix e x y = 0 :=
+  e.map_eq_zero_of_mem_ne_zero (m.mem_graded x y) (by omega)
+
+/-- The augmented matrix raises the degree `-ind` by one: this is the degree hypothesis of
+`TauCeti.gradedMatrixComplex`. -/
+theorem augmentedMatrix_degree {x y : P} (hxy : m.augmentedMatrix e x y ≠ 0) :
+    -ind y = -ind x + 1 := by
+  by_contra h
+  exact hxy (m.augmentedMatrix_eq_zero e (by omega))
+
+/-- **The augmented matrix squares to zero**: the augmentation of the twisting equation, in which
+only the terms of index difference one survive, each with the sign `-1`. -/
+theorem augmentedMatrix_mul_self : m.augmentedMatrix e * m.augmentedMatrix e = 0 := by
+  ext x y
+  have htw := congrArg e (m.twisting x y)
+  rw [e.map_d, map_sum] at htw
+  have hterm (z : P) : e ((ind x - ind z).negOnePow • (m.m x z * m.m z y)) =
+      -(m.augmentedMatrix e x z * m.augmentedMatrix e z y) := by
+    rw [Units.smul_def, map_zsmul, map_mul]
+    by_cases hz : ind z + 1 = ind x
+    · rw [show ind x - ind z = 1 by omega, Int.negOnePow_one]
+      simp
+    · have hz0 : e (m.m x z) = 0 := m.augmentedMatrix_eq_zero e hz
+      simp [hz0]
+  simp_rw [hterm, Finset.sum_neg_distrib] at htw
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  exact neg_eq_zero.1 htw.symm
+
+/-- The entries of `ε ∘ m` act on every module by the entries of the augmented matrix. -/
+theorem op_smul_map_trivialAction_m (x y : P) (α : M) :
+    op ((m.map e.trivialAction).m x y) • α = m.augmentedMatrix e x y • α := by
+  rw [map_m, DGAlgAugmentation.trivialAction_apply, ← MulOpposite.algebraMap_apply,
+    algebraMap_smul, augmentedMatrix_apply]
+
 /-- **The twisted complex with coefficients acted on trivially sees only the augmented cocycle**:
 if every `a` acts on `M` by its augmentation, `α · a = ε(a) α`, the identity of `P → M` is an
 isomorphism from the twisted complex of `m` to the twisted complex of its image `ε ∘ m` under the
@@ -186,5 +240,60 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexTrivialActionIso_inv_f_
   twistedCochainComplexXEquiv_twistedCochainComplexIsoOfOpSmulEq_inv_f_apply hM _ n g
 
 end TwistingCocycle
+
+/-! ### Cocycles with scalar entries
+
+Over the ground ring with its trivial grading and zero differential, a twisting cocycle has entries
+only from a generator to one of index one less, and squares to zero; a continuation cocycle has
+entries only between generators of equal index, and intertwines the two cocycles. These are the
+cocycles of the classical complexes `R ⊗ ⟨P⟩`. -/
+
+namespace TwistingCocycle
+
+variable (m : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
+
+/-- A twisting cocycle with scalar entries has entries only from a generator to one of index one
+less: `TauCeti.TwistingCocycle.augmentedMatrix_eq_zero` for the identity augmentation. -/
+theorem m_eq_zero_of_add_one_ne_of_trivialGrading {x y : P} (hxy : ind y + 1 ≠ ind x) :
+    m.m x y = 0 := by
+  simpa using m.augmentedMatrix_eq_zero (DGAlgHom.id _) hxy
+
+/-- **A twisting cocycle with scalar entries squares to zero**:
+`TauCeti.TwistingCocycle.augmentedMatrix_mul_self` for the identity augmentation. -/
+theorem sum_m_mul_m_of_trivialGrading (x y : P) : ∑ z, m.m x z * m.m z y = 0 := by
+  simpa [Matrix.mul_apply] using
+    congrFun (congrFun (m.augmentedMatrix_mul_self (DGAlgHom.id _)) x) y
+
+end TwistingCocycle
+
+namespace ContinuationCocycle
+
+variable {Q : Type*} [Fintype Q] {indQ : Q → ℤ}
+  {mP : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind}
+  {mQ : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) Q indQ}
+  (ν : ContinuationCocycle mP mQ)
+
+/-- A continuation cocycle with scalar entries has entries only between generators of equal
+index. -/
+theorem ν_eq_zero_of_ne_of_trivialGrading {x : P} {y : Q} (hxy : indQ y ≠ ind x) :
+    ν.ν x y = 0 :=
+  ((mem_trivialGrading_iff R R).1 (ν.mem_graded x y)).resolve_left (by omega)
+
+/-- **A continuation cocycle with scalar entries intertwines the two cocycles**, `mP ν = ν mQ`:
+the continuation equation, whose nonzero terms on the right carry the sign `-1`. -/
+theorem sum_m_mul_ν_of_trivialGrading (x : P) (y : Q) :
+    ∑ z, mP.m x z * ν.ν z y = ∑ z, ν.ν x z * mQ.m z y := by
+  have hc := ν.continuation x y
+  have hterm (z : Q) :
+      (ind x - indQ z - 1).negOnePow • (ν.ν x z * mQ.m z y) = -(ν.ν x z * mQ.m z y) := by
+    by_cases hz : indQ z = ind x
+    · rw [show ind x - indQ z - 1 = -1 by omega, Int.negOnePow_neg, Int.negOnePow_one,
+        Units.neg_smul, one_smul]
+    · rw [ν.ν_eq_zero_of_ne_of_trivialGrading hz]
+      simp
+  simp_rw [hterm, Finset.sum_neg_distrib, LinearMap.zero_apply] at hc
+  exact add_neg_eq_zero.1 hc.symm
+
+end ContinuationCocycle
 
 end TauCeti

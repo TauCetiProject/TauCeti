@@ -1,0 +1,216 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Basic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
+
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
+import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
+
+/-!
+# Chart refinement and composition for morphisms locally of finite presentation
+
+A morphism `f : X ⟶ Y` of adic spaces is *locally of finite presentation*
+(`TauCeti.AdicSpace.LocallyOfFinitePresentation`, Huber 1996, (1.1.1) and Definition 1.2.1(v);
+Wedhorn, Remark 6.37 and Definition 8.48) when locally it comes from `φ : (A, A⁺) → (B, B⁺)`
+with `B` complete Hausdorff, `IsHuberStandard A`, `φ.IsTopologicallyFiniteType`, and
+`DiscreteTopology A → φ.toRingHom.FinitePresentation`. Completing the target via `{1} / 1` equates
+this to the pointwise chart condition `TauCeti.AdicSpace.LocallyOfFinitePresentationAt`.
+
+## Main definitions
+
+* `TauCeti.AdicSpace.LocallyOfFinitePresentationAt`: pointwise complete Hausdorff chart condition.
+
+## Main results
+
+* `locallyOfFinitePresentation_iff`,
+  `isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization`.
+* `LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalization`, `.comp`,
+  `.isStableUnderComposition`.
+
+## References
+
+* R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces* (1996), (1.1.1),
+  Definition 1.2.1(v).
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remark 6.37, Definition 8.48.
+-/
+
+public section
+
+open CategoryTheory TopologicalSpace Topology
+
+namespace TauCeti
+
+open Huber ValuationSpectrum
+
+universe u
+
+namespace AdicSpace
+
+open PreAdicSpace CompleteAffinoidOpen
+
+variable {X Y Z : AdicSpace.{u}}
+
+/-- **Pointwise chart condition for `TauCeti.AdicSpace.LocallyOfFinitePresentation`** at
+`x : X.obj`: there exist complete Hausdorff affinoid open immersions `CX` into `X` covering `x`
+and `CY` into `Y` with `IsHuberStandard CY.Ring`, together with a morphism `φ : CY.pair → CX.pair`
+topologically of finite type whose ring map is algebraically of finite presentation whenever
+`CY.Ring` is discrete, forming a commuting square `CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom`. -/
+@[expose] def LocallyOfFinitePresentationAt (f : X ⟶ Y) (x : X.obj) : Prop :=
+  ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
+    (_ : IsHuberStandard CY.Ring) (φ : Pair.Hom CY.pair CX.pair)
+    (_ : φ.IsTopologicallyFiniteType)
+    (_ : DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) (b₀ : CX.space),
+    CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom
+
+/-- Characterisation of `TauCeti.AdicSpace.LocallyOfFinitePresentation` in terms of complete
+Hausdorff pointwise charts `LocallyOfFinitePresentationAt`. -/
+theorem locallyOfFinitePresentation_iff (f : X ⟶ Y) :
+    LocallyOfFinitePresentation f ↔ ∀ x : X.obj, LocallyOfFinitePresentationAt f x := by
+  constructor
+  · intro hf x
+    obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P',
+      hP', φ, ⟨hφ, hStdA, hfp⟩, hsheafB, eU, eV, hfac⟩ := exists_complete_chart_of_chartLocally
+      (@fun A _ _ _ _ _ _ _ _ _ _ _ φ ↦ φ.IsTopologicallyFiniteType ∧
+        IsHuberStandard A ∧ (DiscreteTopology A → φ.toRingHom.FinitePresentation))
+      (fun hιA ⟨hcomp, hStdA, hfp⟩ ↦ by
+        have _ := hStdA; have hφ₁ := Pair.Hom.IsTopologicallyFiniteType.of_comp hcomp
+        exact ⟨hφ₁, .of_isTopologicallyFiniteType hιA.isTopologicallyFiniteType_toRingHom,
+          fun _ ↦ hιA.isTopologicallyFiniteType_toRingHom.finitePresentation_of_comp
+            hφ₁.isTopologicallyFiniteType_toRingHom
+            (fun hDisc ↦ by rw [← Pair.Hom.toRingHom_comp]; exact hfp hDisc)⟩)
+      ((locallyOfFinitePresentation_iff_chartLocally f).mp hf) x
+    have hsheafA := isSheaf_of_restrict_iso P hP eV
+    exact ⟨ofRestrictIso S P hP hsheafA eV, ofRestrictIso T P' hP' hsheafB eU,
+      (inferInstance : IsHuberStandard A), φ, hφ, hfp, eU.hom.base ⟨x, hxU⟩,
+      ofRestrictIso_hom_base .., ofRestrictIso_pairComap_comp_hom _ _ _ _ _ _ _ _ _ _ φ hfac⟩
+  · intro hf; rw [locallyOfFinitePresentation_iff_chartLocally, chartLocally_iff]; intro x
+    obtain ⟨CY, CX, hStd, φ, hφ, hfp, b₀, hb₀, hsq⟩ := hf x
+    let U : Opens X.obj := ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
+    let V : Opens Y.obj := ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩
+    refine ⟨U, ⟨b₀, hb₀⟩, V, fun _ ⟨b, hb⟩ ↦
+        hb ▸ ⟨(CY.pairComap CX φ).base b, CY.pairComap_comp_hom_base CX φ hsq b⟩,
+      CY.Ring, inferInstance, inferInstance, inferInstance, inferInstance, CY.pair,
+      CY.pairOfDefinition, CY.le_plus, CX.Ring, inferInstance, inferInstance, inferInstance,
+      inferInstance, inferInstance, inferInstance, inferInstance, CX.pair, CX.pairOfDefinition,
+      CX.le_plus, φ, ⟨hφ, hStd, hfp⟩, CX.isSheaf,
+      IsOpenImmersion.isoOfRangeEq (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
+        (Opens.set_range_inclusion' U),
+      IsOpenImmersion.isoOfRangeEq (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
+        (Opens.set_range_inclusion' V), ?_⟩
+    rw [← presentationLimitPreAdicSpacePairComap_def]
+    conv_lhs =>
+      rw [← IsOpenImmersion.isoOfRangeEq_hom_comp (X.obj.ofRestrict U.isOpenEmbedding) CX.hom
+        (Opens.set_range_inclusion' U), Category.assoc, ← hsq]
+    rw [IsOpenImmersion.isoOfRangeEq_inv_comp (Y.obj.ofRestrict V.isOpenEmbedding) CY.hom
+      (Opens.set_range_inclusion' V)]
+
+/-- Transfer of topological finite type and conditional algebraic finite presentation along a
+chart factorisation `φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ`. -/
+theorem isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
+    {X₀ Y₀ Z₀ : PreAdicSpace.{u}} {CZ : CompleteAffinoidOpen Z₀} [IsHuberStandard CZ.Ring]
+    {CY : CompleteAffinoidOpen Y₀} {CX₀ : CompleteAffinoidOpen X₀} {TC : Finset CX₀.Ring}
+    {sC : CX₀.Ring} {hTC : IsOpen (Ideal.span (TC : Set CX₀.Ring) : Set CX₀.Ring)}
+    {ψ : Pair.Hom CZ.pair CY.pair} (hψ : ψ.IsTopologicallyFiniteType)
+    {χ : Pair.Hom CZ.pair CX₀.pair} (hχ : χ.IsTopologicallyFiniteType)
+    (hχ_fp : DiscreteTopology CZ.Ring → χ.toRingHom.FinitePresentation)
+    {φ : Pair.Hom CY.pair (CX₀.rationalLocalization TC sC hTC).pair}
+    (hcomp : φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ) :
+    φ.IsTopologicallyFiniteType ∧ (DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) := by
+  have hφ_tft : φ.IsTopologicallyFiniteType :=
+    .of_comp (hcomp ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
+      CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp hχ)
+  refine ⟨hφ_tft, fun _ ↦ hψ.isTopologicallyFiniteType_toRingHom.finitePresentation_of_comp
+    hφ_tft.isTopologicallyFiniteType_toRingHom fun hDiscA ↦ ?_⟩
+  have : DiscreteTopology CX₀.Ring := hχ.isTopologicallyFiniteType_toRingHom.discreteTopology
+  rw [← Pair.Hom.toRingHom_comp, hcomp, Pair.Hom.toRingHom_comp]
+  exact (finitePresentation_toRationalLocalizationHom
+    CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp (hχ_fp hDiscA)
+
+/-- **Chart refinement over a prescribed target open for `LocallyOfFinitePresentation`**: refines
+an arbitrary complete affinoid open `CY` of `Y` to a rational localisation `CY₁` containing `a₀`
+with `IsHuberStandard CY₁.Ring`, together with a compatible source chart containing `x` that maps
+into `CY₁` over `f`. -/
+theorem LocallyOfFinitePresentation.exists_openImmersion_over_rationalLocalization {f : X ⟶ Y}
+    (hf : LocallyOfFinitePresentation f) (CY : CompleteAffinoidOpen Y.obj) (x : X.obj)
+    {a₀ : CY.space} (ha₀ : CY.hom.base a₀ = f.hom.base x) : ∃ (TA : Finset CY.Ring) (sA : CY.Ring)
+      (hTA : IsOpen (Ideal.span (TA : Set CY.Ring) : Set CY.Ring)),
+      a₀ ∈ spaBasicOpen CY.pair.plus TA sA ∧
+      let CY₁ := CY.rationalLocalization TA sA hTA; IsHuberStandard CY₁.Ring ∧
+      ∃ (CX : CompleteAffinoidOpen X.obj) (β : Pair.Hom CY₁.pair CX.pair)
+        (_ : β.IsTopologicallyFiniteType)
+        (_ : DiscreteTopology CY₁.Ring → β.toRingHom.FinitePresentation) (c₀ : CX.space),
+        CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom := by
+  obtain ⟨CY', CX₀, _, φ', hφ', hfp', c₀₀, hc₀₀, hsq'⟩ :=
+    (locallyOfFinitePresentation_iff f).mp hf x
+  have had₀ : CY'.hom.base ((CY'.pairComap CX₀ φ').base c₀₀) = CY.hom.base a₀ := by
+    rw [CY'.pairComap_comp_hom_base CX₀ φ' hsq' c₀₀, hc₀₀, ha₀]
+  obtain ⟨TA', sA', hTA', -, a'₁, α₀, ha'₁, hsq_α₀⟩ := exists_ofRationalLocalization_lift
+    CY'.pairOfDefinition CY'.le_plus CY'.isSheaf CY'.hom CY (𝟙 _) (by simpa using had₀)
+  obtain ⟨TA, sA, hTA, ha₀R, a₁, α₁, ha₁, hsq_α₁⟩ := exists_ofRationalLocalization_lift
+    CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom (CY'.rationalLocalization TA' sA' hTA')
+    (𝟙 Y.obj) (by rw [PreAdicSpace.comp_base_apply, PreAdicSpace.id_base_apply, ← had₀, ← ha'₁])
+  let CY₁ := CY.rationalLocalization TA sA hTA
+  let CY'₁ := CY'.rationalLocalization TA' sA' hTA'
+  have hα₁α₀ : α₁.comp α₀ = CY.rationalLocalizationHom TA sA hTA :=
+    CY.pairComap_comp_hom_injective CY₁ <| calc
+      CY.pairComap CY₁ (α₁.comp α₀) ≫ CY.hom
+        = CY'₁.pairComap CY₁ α₁ ≫ (CY.pairComap CY'₁ α₀ ≫ CY.hom) := by
+          rw [CY.pairComap_comp CY'₁ CY₁ α₀ α₁, Category.assoc]
+      _ = CY'₁.pairComap CY₁ α₁ ≫ CY'₁.hom := by rw [hsq_α₀, Category.comp_id]
+      _ = CY₁.hom := by rw [hsq_α₁, Category.comp_id]
+      _ = CY.pairComap CY₁ (CY.rationalLocalizationHom TA sA hTA) ≫ CY.hom := by
+        dsimp only [CY₁]; rw [ofRationalLocalization_hom, pairComap_rationalLocalizationHom]
+  let ψ₀ := α₁.comp (CY'.rationalLocalizationHom TA' sA' hTA')
+  have hψ₀_tft := (Pair.Hom.IsTopologicallyFiniteType.of_comp (by
+    rw [hα₁α₀]; exact isTopologicallyFiniteType_toRationalLocalizationHom
+      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TA sA hTA)).comp
+    (isTopologicallyFiniteType_toRationalLocalizationHom
+      CY'.pairOfDefinition CY'.le_plus CY'.isSheaf CY'.hom TA' sA' hTA')
+  obtain ⟨TC, sC, hTC, β, c₁, hc₁, hsq, hβψ₀⟩ := exists_rationalLocalization_lift_sq CY' CY₁ CX₀
+    ψ₀ φ' (ha₁.trans ha₀) hc₀₀
+    ((CY'.pairComap_comp_rationalLocalizationHom_comp_hom CY₁ α₁).trans hsq_α₁)
+    (by simpa using hsq')
+  obtain ⟨hβ_tft, hβ_fp⟩ :=
+    isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
+      hψ₀_tft hφ' hfp' hβψ₀
+  exact ⟨TA, sA, hTA, ha₀R,
+    .of_isTopologicallyFiniteType hψ₀_tft.isTopologicallyFiniteType_toRingHom,
+    CX₀.rationalLocalization TC sC hTC, β, hβ_tft, hβ_fp, c₁, hc₁, hsq⟩
+
+/-- **Composition of morphisms locally of finite presentation** (Huber 1996, §1.2): if `f : X ⟶ Y`
+and `g : Y ⟶ Z` are locally of finite presentation, then `f ≫ g` is locally of finite
+presentation. -/
+theorem LocallyOfFinitePresentation.comp {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : LocallyOfFinitePresentation f) (hg : LocallyOfFinitePresentation g) :
+    LocallyOfFinitePresentation (f ≫ g) := (locallyOfFinitePresentation_iff (f ≫ g)).mpr fun x ↦ by
+  obtain ⟨CZ, CY, _, ψ, hψ, hψ_fp, b₀, hb₀, hsq_g⟩ :=
+    (locallyOfFinitePresentation_iff g).mp hg (f.hom.base x)
+  obtain ⟨TB, sB, hTB, -, -, CX, β, hβ, hβ_fp, c₀, hc₀, hsq_f⟩ :=
+    hf.exists_openImmersion_over_rationalLocalization CY x hb₀
+  let ψ₁ := (CY.rationalLocalizationHom TB sB hTB).comp ψ
+  have hψ₁_tft := (isTopologicallyFiniteType_toRationalLocalizationHom
+    CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp hψ
+  have hfp : DiscreteTopology CZ.Ring → (β.comp ψ₁).toRingHom.FinitePresentation := fun hDiscA ↦ by
+    have := hψ.isTopologicallyFiniteType_toRingHom.discreteTopology
+    have := hψ₁_tft.isTopologicallyFiniteType_toRingHom.discreteTopology
+    rw [Pair.Hom.toRingHom_comp, Pair.Hom.toRingHom_comp]
+    exact (hβ_fp inferInstance).comp
+      ((finitePresentation_toRationalLocalizationHom
+        CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp (hψ_fp hDiscA))
+  exact ⟨CZ, CX, inferInstance, β.comp ψ₁, hβ.comp hψ₁_tft, hfp, c₀, hc₀, by
+    rw [ObjectProperty.FullSubcategory.comp_hom]
+    exact CZ.pairComap_comp_rationalLocalization_sq CY hTB CX ψ β hsq_g hsq_f⟩
+
+/-- `LocallyOfFinitePresentation` is stable under composition. -/
+instance LocallyOfFinitePresentation.isStableUnderComposition :
+    LocallyOfFinitePresentation.{u}.IsStableUnderComposition where comp_mem _ _ hf hg := hf.comp hg
+
+end AdicSpace
+
+end TauCeti

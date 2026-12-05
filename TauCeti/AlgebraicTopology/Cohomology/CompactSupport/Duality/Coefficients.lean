@@ -237,7 +237,7 @@ with `c ≠ 0`. -/
 theorem exists_ne_zero_fundamentalClassOver_eq_smul_singularHomologyCross :
     ∃ c : k, c ≠ 0 ∧ oX.fundamentalClassOver hX k =
       c • ((singularHomologyFunctor (ModuleCat k) N).obj (𝟙_ (ModuleCat k))).map
-        (TopCat.ofHom (e.symm : C(TopCat.sphere.{0} (d + 1) × M, X)) :
+        (TopCat.ofHom e.symm.toContinuousMap :
           TopCat.sphere.{0} (d + 1) ⊗ TopCat.of M ⟶ TopCat.of X)
         (((singularHomologyFunctor (ModuleCat k) N).map
           (λ_ (𝟙_ (ModuleCat k))).hom).app (TopCat.sphere.{0} (d + 1) ⊗ TopCat.of M)

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -337,6 +338,14 @@ theorem isMicrolocallySmoothAt_of_notMem_waveFrontSet {T : 𝓓'(Ω, ℂ)} {x ξ
     (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.waveFrontSet) : T.IsMicrolocallySmoothAt x ξ :=
   not_not.1 fun hs => h ⟨hx, hξ, hs⟩
 
+/-- Microlocal smoothness passes to a distribution with a smaller wave front set: if
+`WF(S) ⊆ WF(T)` and `T` is microlocally smooth at `(x, ξ)` with `x ∈ Ω` and `ξ ≠ 0`, then so is
+`S`. -/
+theorem IsMicrolocallySmoothAt.of_waveFrontSet_subset {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hST : S.waveFrontSet ⊆ T.waveFrontSet) (hx : x ∈ Ω) (hξ : ξ ≠ 0)
+    (h : T.IsMicrolocallySmoothAt x ξ) : S.IsMicrolocallySmoothAt x ξ :=
+  isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hξ fun hm ↦ (hST hm).2.2 h
+
 /-- The wave front set lies in `Ω × (E \ {0})`. -/
 theorem waveFrontSet_subset (T : 𝓓'(Ω, ℂ)) :
     T.waveFrontSet ⊆ (Ω : Set E) ×ˢ {0}ᶜ :=
@@ -411,6 +420,12 @@ theorem IsMicrolocallySmoothAt.smul {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMic
   refine ⟨‖c‖ * C, fun η hη => ?_⟩
   rw [localFourier_smul, norm_mul, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hC η hη) (norm_nonneg c)
+
+/-- A real multiple of `T` is microlocally smooth wherever `T` is: `IsMicrolocallySmoothAt.smul`
+for the real scalar action on complex distributions. -/
+theorem IsMicrolocallySmoothAt.real_smul {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySmoothAt x ξ) (r : ℝ) : (r • T).IsMicrolocallySmoothAt x ξ :=
+  Complex.coe_smul r T ▸ h.smul (r : ℂ)
 
 /-- A nonzero scalar multiple of `T` is microlocally smooth exactly where `T` is. -/
 theorem isMicrolocallySmoothAt_smul_iff_of_ne_zero {T : 𝓓'(Ω, ℂ)} {x ξ : E} {c : ℂ}
@@ -580,9 +595,8 @@ theorem exists_tsupport_subset_localFourier_at_zero_ne_zero {T : 𝓓'(Ω, ℂ)}
     ∃ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U ∧ T.localFourier φ 0 ≠ 0 := by
   obtain ⟨θ, hθ, hTθ⟩ := (mem_dsupport_iff_forall_exists_ne x).1 hx (interior U)
     (mem_interior_iff_mem_nhds.2 hU) isOpen_interior
-  refine ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ, ?_, by simpa using hTθ⟩
-  rw [postcompCLM_apply]
-  exact (tsupport_comp_subset (map_zero ofRealCLM) θ).trans (hθ.trans interior_subset)
+  exact ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ,
+    (tsupport_postcompCLM_subset _ θ).trans (hθ.trans interior_subset), by simpa using hTθ⟩
 
 /-- The zero distribution has empty wave front set. -/
 @[simp]

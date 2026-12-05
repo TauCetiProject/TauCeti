@@ -64,7 +64,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
   every invertible matrix acts on `OnePoint K` as an element of `PSL(2, K)`.
 * `OnePoint.instIsMultiplyPretransitiveGL`: `GL(2, K)` acts 2-transitively on `OnePoint K`, and
   `OnePoint.exists_smul_zero_infty_eq`: any two distinct points are the images of `0` and `∞`
-  under a matrix of determinant one.
+  under a matrix of determinant one, and so (`OnePoint.exists_psl_smul_zero_infty_eq`) under an
+  element of `PSL(2, K)`.
 * `Matrix.ProjectiveSpecialLinearGroup.mk_smul_zero_eq_infty_iff`,
   `mk_smul_infty_eq_infty_iff`, `mk_smul_zero_eq_coe_iff`, `mk_smul_infty_eq_coe_iff`: where the
   class of `!![a, b; c, d]` sends the points `0` and `∞`, in terms of its entries, and
@@ -73,7 +74,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`: over an algebraically closed field
   every element of `PSL(2, K)` has a fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.IsParabolic.smul_eq_self_iff`: a parabolic element fixes
-  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two).
+  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two), and
+  `IsParabolic.parabolicFixedPoint_zpow`: its nonzero powers have the same fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom`: an element
   fixing `∞` is parabolic exactly when it is a nonzero translation.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_conj_upperRightHom_of_smul_infty`: conjugation by
@@ -283,6 +285,12 @@ lemma equivProjectivization_symm_toGL_smul (γ : SL(2, K)) (p : ℙ K (Fin 2 →
   -- representatives by the underlying matrix.
   rfl
 
+/-- The inverse of `OnePoint.equivProjectivization` intertwines the actions of `GL(2, K)` on
+`ℙ K (Fin 2 → K)` and on `OnePoint K`. -/
+lemma equivProjectivization_symm_smul (g : GL (Fin 2) K) (p : ℙ K (Fin 2 → K)) :
+    (equivProjectivization K).symm (g • p) = g • (equivProjectivization K).symm p := by
+  rw [Equiv.smul_def (equivProjectivization K), Equiv.apply_symm_apply]
+
 /-- **`GL(2, K)` acts 2-transitively on the projective line**: any two distinct points of
 `OnePoint K` are carried to any two distinct points by some Möbius transformation. This is
 Mathlib's 2-transitivity of `SL(2, K)` on `ℙ K (Fin 2 → K)`, transported along
@@ -316,6 +324,15 @@ theorem exists_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
   · rw [← e.symm_apply_apply ((0 : K) : OnePoint K), equivProjectivization_symm_toGL_smul, h₀,
       e.symm_apply_apply]
   · rw [← e.symm_apply_apply ∞, equivProjectivization_symm_toGL_smul, h₁, e.symm_apply_apply]
+
+/-- Some element of `PSL(2, K)` carries `0` to `a` and `∞` to `b`, for distinct `a` and `b`: the
+class of a matrix of determinant one doing so (`OnePoint.exists_smul_zero_infty_eq`). -/
+theorem exists_psl_smul_zero_infty_eq {a b : OnePoint K} (h : a ≠ b) :
+    ∃ g : PSL(2, K), g • ((0 : K) : OnePoint K) = a ∧ g • (∞ : OnePoint K) = b := by
+  obtain ⟨g, hdet, h0, hinf⟩ := exists_smul_zero_infty_eq h
+  let A : SL(2, K) := ⟨g, hdet⟩
+  have hA : (A : GL (Fin 2) K) = g := Units.ext (SpecialLinearGroup.coe_GL_coe_matrix A)
+  exact ⟨A, by rw [pslMk_smul, hA, h0], by rw [pslMk_smul, hA, hinf]⟩
 
 end OnePoint
 
@@ -450,6 +467,12 @@ theorem IsParabolic.parabolicFixedPoint_conj [NeZero (2 : K)] {g : PSL(2, K)}
     parabolicFixedPoint (σ * g * σ⁻¹) = σ • parabolicFixedPoint g := by
   refine (((isParabolic_conj_iff σ g).mpr hg).smul_eq_self_iff.mp ?_).symm
   rw [mul_smul, mul_smul, inv_smul_smul, hg.smul_parabolicFixedPoint]
+
+/-- A nonzero integer power of a parabolic element has the same fixed point. -/
+theorem IsParabolic.parabolicFixedPoint_zpow [CharZero K] {g : PSL(2, K)} (hg : IsParabolic g)
+    {n : ℤ} (hn : n ≠ 0) : parabolicFixedPoint (g ^ n) = parabolicFixedPoint g :=
+  ((hg.zpow hn).smul_eq_self_iff.mp (MulAction.mem_stabilizer_iff.mp
+    (zpow_mem (MulAction.mem_stabilizer_iff.mpr hg.smul_parabolicFixedPoint) n))).symm
 
 /-- An element of `PSL(2, K)` fixing `∞` is parabolic exactly when it is a nonzero translation. -/
 theorem isParabolic_iff_exists_eq_upperRightHom {g : PSL(2, K)}

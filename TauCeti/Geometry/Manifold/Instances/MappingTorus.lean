@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.Flow.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.Quotient.Descent
@@ -102,6 +103,8 @@ for instance, `Y_φ` is path-connected when `M` is
   At a fixed point `x` of `φ`, where `[t + 1, x] = [t, x]`
   (`TauCeti.SmoothMappingTorus.mk_add_one_eq_mk_iff`), it reads `d(ι_(t + 1))_x = d(ι_t)_x ∘ dφ_x`
   (`TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_of_apply_eq`).
+* `TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_mfderiv_symm`: the seam identity
+  `d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x`.
 
 ## References
 
@@ -596,31 +599,30 @@ theorem contMDiff_uncurry_flow :
 
 /-- Each time-`s` map of the suspension flow is `C^n`. -/
 theorem contMDiff_flow (s : ℝ) : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (flow φ s) :=
-  (contMDiff_uncurry_flow φ).comp (contMDiff_const.prodMk contMDiff_id)
+  (contMDiff_uncurry_flow φ).curry_right
 
 /-- The time-`s` map of the suspension flow, as a `C^n` diffeomorphism of the mapping torus with
 inverse the time-`(-s)` map. -/
 def flowDiffeomorph (s : ℝ) :
-    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ where
-  toEquiv := ((flow φ).toHomeomorph s).toEquiv
-  contMDiff_toFun := contMDiff_flow φ s
-  contMDiff_invFun := contMDiff_flow φ (-s)
+    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ :=
+  (flow φ).toDiffeomorph (contMDiff_flow φ) s
 
 /-- The diffeomorphism `flowDiffeomorph φ s` is the time-`s` map of the suspension flow. -/
 @[simp]
-theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s := (rfl)
+theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s :=
+  Flow.coe_toDiffeomorph _ s
 
 /-- The inverse of the time-`s` map of the suspension flow is its time-`(-s)` map. -/
 @[simp]
 theorem flowDiffeomorph_symm (s : ℝ) : (flowDiffeomorph φ s).symm = flowDiffeomorph φ (-s) :=
-  Diffeomorph.ext fun _ ↦ (rfl)
+  Flow.toDiffeomorph_symm _ s
 
 /-- Composing the time-`s` and time-`r` maps of the suspension flow gives its time-`(r + s)`
 map. -/
 @[simp]
 theorem flowDiffeomorph_trans (s r : ℝ) :
     (flowDiffeomorph φ s).trans (flowDiffeomorph φ r) = flowDiffeomorph φ (r + s) :=
-  Diffeomorph.ext fun z ↦ ((flow φ).map_add r s z).symm
+  Flow.toDiffeomorph_trans _ r s
 
 end Manifold
 
@@ -712,6 +714,14 @@ variable {φ}
 @[simp]
 theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
 
+/-- Through the homeomorphism with the topological mapping torus of `φ⁻¹`, the inclusion of the
+fibre is the fibre inclusion `TauCeti.MappingTorus.incl` of the topological mapping torus. -/
+theorem homeomorphMappingTorus_comp_fiberInclusion :
+    (⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ :
+      C(SmoothMappingTorus φ, MappingTorus φ.toHomeomorph.symm)).comp (fiberInclusion φ) =
+      MappingTorus.incl φ.toHomeomorph.symm :=
+  ContinuousMap.ext fun y ↦ by simp [homeomorphMappingTorus_mk]
+
 /-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
 `(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
 theorem homotopic_fiberInclusion_comp :
@@ -795,6 +805,16 @@ theorem mfderiv_mk_add_one_of_apply_eq (hn : n ≠ 0) {x : M} (hx : φ x = x) (t
       mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I φ x v) :=
   (mfderiv_mk_add_one φ hn t x v).trans
     (congrArg (fun T : E →L[ℝ] ℝ × E ↦ T _) (mfderiv_congr_point hx))
+
+/-- The seam identity `[t + 1, φ⁻¹ x] = [t, x]` for the differentials of the fibre inclusions:
+`d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x`. -/
+theorem mfderiv_mk_add_one_mfderiv_symm (hn : n ≠ 0) (t : ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + 1)) (φ.symm x) (mfderiv I I φ.symm x v) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v := by
+  have h : mk φ (t + 1) ∘ φ.symm = mk φ t := funext fun y ↦ by simp [mk_add_one]
+  rw [← h]
+  exact (mfderiv_comp_apply_of_eq x ((contMDiff_mk φ (t + 1) _).mdifferentiableAt hn)
+    (φ.symm.mdifferentiable hn x) rfl v).symm
 
 end
 

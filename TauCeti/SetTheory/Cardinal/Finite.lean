@@ -12,6 +12,7 @@ import Mathlib.Basic.Denumerable
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Option
+import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
@@ -30,7 +31,9 @@ For instance, two linear maps intertwined by linear equivalences on the source a
 have ranges of the same cardinality; this is a counting step of exact-sequence arguments.
 
 For countable types, equality of extended natural cardinalities also gives an equivalence,
-including when both types are infinite.
+including when both types are infinite. A finite nonempty power `κ → ι` of an infinite type `ι`
+has the cardinality of `ι`, so it is equivalent to `ι`; for instance, for a cover indexed by an
+infinite type, the index tuples of a Čech term are in bijection with the indices.
 
 Finally, the cardinality `Nat.card` of an infinite type is `0`, and `0` is coprime only to `1`, so a
 type whose cardinality is coprime to that of an infinite type has `Nat.card` equal to `1`, and in
@@ -48,6 +51,8 @@ ring.
 
 ## Main results
 
+* `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
+  cardinality `k`.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
   cardinality at most two.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
@@ -62,6 +67,8 @@ ring.
   type is `0`.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
+* `TauCeti.nonempty_pi_equiv_of_infinite`: for infinite `ι` and finite nonempty `κ`, the type
+  `κ → ι` is equivalent to `ι`.
 * `TauCeti.finite_iff_of_natCard_eq`: nonempty types with equal `Nat.card` are either both finite or
   both infinite.
 * `TauCeti.finite_of_natCast_card_ne_zero`: a type whose cardinality has a nonzero cast in an
@@ -160,6 +167,18 @@ end Nat
 
 namespace TauCeti
 
+/-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
+theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :
+    ENat.card {n : ℕ // (n : ℕ∞) < k} = k := by
+  induction k using ENat.recTopCoe with
+  | top =>
+    rw [ENat.card_congr (Equiv.subtypeUnivEquiv ENat.natCast_lt_top),
+      ENat.card_eq_top_of_infinite]
+  | coe k =>
+    let e : {n : ℕ // (n : ℕ∞) < (k : ℕ∞)} ≃ Fin k :=
+      (Equiv.subtypeEquivRight fun _ ↦ ENat.natCast_lt_natCast).trans Fin.equivSubtype.symm
+    rw [ENat.card_congr e, ENat.card_eq_coe_fintype_card, Fintype.card_fin]
+
 /-- Countable types with equal extended natural cardinalities admit an equivalence. -/
 theorem nonempty_equiv_of_enatCard_eq {α β : Type*} [Countable α] [Countable β]
     (h : ENat.card α = ENat.card β) : Nonempty (α ≃ β) := by
@@ -175,6 +194,16 @@ theorem nonempty_equiv_of_enatCard_eq {α β : Type*} [Countable α] [Countable 
     have := hinf
     have : Infinite β := ENat.card_eq_top.1 (by rw [← h]; simp)
     exact nonempty_equiv_of_countable
+
+/-- A finite nonempty power of an infinite type is equivalent to the type. -/
+theorem nonempty_pi_equiv_of_infinite (ι κ : Type*) [Infinite ι] [Finite κ] [Nonempty κ] :
+    Nonempty ((κ → ι) ≃ ι) := by
+  have := Fintype.ofFinite κ
+  have hcard : Cardinal.mk (κ → ι) = Cardinal.lift (Cardinal.mk ι) := by
+    rw [Cardinal.mk_arrow, Cardinal.mk_fintype κ, Cardinal.lift_natCast]
+    exact Cardinal.power_nat_eq (Cardinal.aleph0_le_lift.mpr (Cardinal.aleph0_le_mk ι))
+      Fintype.card_pos
+  exact Cardinal.lift_mk_eq'.mp (by rw [hcard, Cardinal.lift_lift])
 
 /-- Nonempty types with equal `Nat.card` are either both finite or both infinite. -/
 theorem finite_iff_of_natCard_eq {α β : Type*} [Nonempty α] [Nonempty β]

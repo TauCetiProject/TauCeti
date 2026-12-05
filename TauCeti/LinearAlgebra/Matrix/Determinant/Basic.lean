@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -34,6 +34,10 @@ successor (`Matrix.det_eq_of_forall_row_eq_smul_add_pred`) leaves a single `1` i
 expanding along it (`Matrix.det_succ_column_zero`) leaves the matrix of consecutive row
 differences of the remaining columns.
 
+For a difference system `σY = AY` and an invertible matrix `G`, the substitution `Z = GY`
+changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is multiplied by
+`σ (det G) / det G`, so the determinant system undergoes a rank-one gauge change.
+
 ## Main results
 
 * `Matrix.det_updateRow_updateRow_swap`: exchanging the vectors in two prescribed rows reverses
@@ -42,9 +46,13 @@ differences of the remaining columns.
   `v k`.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
+* `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
+  the formula also valid for singular `G` using totalized inversion and division.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
+* `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
+  determinant.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero`: the alternating sum of the maximal
   minors of a matrix with `n + 2` rows and `n + 1` columns whose rows sum to `1` vanishes.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
@@ -65,6 +73,8 @@ differences of the remaining columns.
   `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
   `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
+* `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
+  non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
   homomorphism to a nontrivial commutative ring has nonzero determinant.
 * `RingHom.det_map_eq_one`: the image of a matrix of determinant one under a ring homomorphism has
@@ -109,6 +119,12 @@ theorem det_transpose_of_cons_cons (u v : Fin 2 → R) :
     (of ![u, v])ᵀ.det = u 0 * v 1 - u 1 * v 0 := by
   rw [det_transpose, det_fin_two]
   simp only [of_apply, cons_val_zero, cons_val_one]
+
+/-- A two-by-two matrix scales the area form `x₀ y₁ - x₁ y₀` on `R²` by its determinant. -/
+theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
+    (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
+  ring
 
 /-- **The alternating sum of the maximal minors of a matrix whose rows sum to one vanishes.** If
 every row of a matrix `B` with `n + 2` rows and `n + 1` columns sums to `1`, then deleting the row
@@ -299,6 +315,24 @@ theorem det_updateRow_zero_update_zero {R : Type*} [CommRing R] {n : ℕ}
   simp only [← Fin.succAbove_zero, submatrix_updateRow_succAbove]
   simp only [Fin.succAbove_zero, updateRow_self, Function.update_self, hentry, Fin.val_zero,
     pow_zero, one_mul, zero_mul, zero_add]
+
+/-- A square matrix whose row `i` is `f (x i)` has determinant zero when `x` is not injective: two
+equal values of `x` give two equal rows. -/
+theorem det_of_comp_eq_zero_of_not_injective {n α R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] (f : α → n → R) {x : n → α} (hx : ¬Function.Injective x) :
+    det (of fun i j => f (x i) j) = 0 :=
+  detRowAlternating.map_eq_zero_of_not_injective _ fun h =>
+    hx (Function.Injective.of_comp (f := f) h)
+
+/-- Under the gauge change `A ↦ σ.mapMatrix G * A * G⁻¹`, the determinant becomes
+`σ (det G) * det A / det G`. A coefficient endomorphism `σ` suffices, and the identity
+also holds for singular `G` with totalized matrix inversion and division.
+For the gauge action on q-difference systems, see
+[Sauloy, §1.1.2](https://www.numdam.org/item/10.1016/j.ansens.2002.10.001/). -/
+theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
+    (A G : Matrix n n K) (σ : K →+* K) :
+    (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
+  simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
 
 end Matrix
 

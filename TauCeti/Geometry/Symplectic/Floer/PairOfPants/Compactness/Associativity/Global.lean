@@ -53,8 +53,11 @@ namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, whose hypotheses are checked 
 
 The structures `J_τ` are taken cylindrical beyond some height `T₀` on each end, read through the
 end lift of each input end and through `φ_∞` on the output end, with end structures independent
-of `τ`. The bubbles at the points of `Z`, the regularity of the limit, the Floer cylinders breaking
-off along the three ends and the long-neck ends `L → ∞` are not treated here.
+of `τ`. For smooth solutions, the limit is a `C¹` solution of the Floer equation of the limit
+datum off `Z`, by
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity`. The bubbles at
+the points of `Z`, the Floer cylinders breaking off along the four ends and the long-neck ends
+`L → ∞` are not treated here.
 
 ## Main results
 
@@ -87,6 +90,38 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [ChartedSpace E' M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
+
+omit [I.Boundaryless] in
+/-- For `L > 4`, the pushforwards by a `C¹` map `e` into a normed space of the Hamiltonian vector
+fields of both components of the associativity family, read in the real coordinates of the domain,
+are bounded by one constant over every compact set `D` of pairs `(τ, z)` with `z` off the input
+punctures of the configuration at `τ`, uniformly in the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_associativityPerturbation_le_of_isCompact
+    (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L)
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D)
+    (hDS : ∀ q ∈ D, ∀ i, equivRealProdCLM.symm q.2 ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ b, ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤
+          b ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y
+          Complex.I) x)‖ ≤ b := by
+  have hb (v : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (q : ℝ × (ℝ × ℝ)) y ↦
+      associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y v)
+    fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts
+      hG hGs hG' hG's hL v (hDS q hq) x
+  obtain ⟨b₁, hb₁⟩ := hb 1
+  obtain ⟨b₂, hb₂⟩ := hb Complex.I
+  exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
+    (hb₂ q hq x).trans (le_max_right _ _)⟩⟩
 
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold
@@ -204,11 +239,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
   -- The parameters and the domain points off the input punctures form an open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i}
-  have hSo : IsOpen S := by
-    simp only [S, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-      ((continuous_apply i).comp
-        ((contDiff_associativityCenter (n := 0) _).continuous.comp continuous_fst))
+  have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   have hK (v : ℂ) (q : ℝ × (ℝ × ℝ)) (hq : q ∈ S) (x : M) :=
     contMDiffAt_uncurry_associativityPerturbation_apply hH hHs hHout hHouts hG hGs hG' hG's hL v
       hq x
@@ -229,16 +260,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (hK Complex.I) α).mono
         (prod_mono inter_subset_right subset_rfl))
       hJt hJc
-      (fun Q hQ hQS ↦ by
-        -- The Hamiltonian vector fields of both components are bounded over compact parts of `S`.
-        have hb (v : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hQ
-          he (f := fun (q : ℝ × (ℝ × ℝ)) y ↦
-            associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y v)
-          fun q hq x ↦ (hK v q (hQS q hq).2 x).of_le (by norm_num)
-        obtain ⟨b₁, hb₁⟩ := hb 1
-        obtain ⟨b₂, hb₂⟩ := hb Complex.I
-        exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
-          (hb₂ q hq x).trans (le_max_right _ _)⟩⟩)
+      (fun Q hQ hQS ↦
+        exists_forall_norm_mvfderiv_hamiltonianVectorField_associativityPerturbation_le_of_isCompact
+          hω hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+          (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL hQ (fun q hq ↦ (hQS q hq).2)
+          he)
       (T₀ := max T₀ 2) (H := H) (Hout := Hout)
       (fun τ _ i z x v hz ↦ by
         rw [associativityPerturbation_cylindricalEndLift_of_pos (by linarith) τ (hH i)

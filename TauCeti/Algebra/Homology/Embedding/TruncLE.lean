@@ -39,6 +39,8 @@ embedding of complex shapes, including boundary degrees, naturally in `K`.
 * `HomologicalComplex.liftTruncLE'`: the factorization of a morphism into `K.restriction e`
   whose boundary components are killed by the differential, and
   `HomologicalComplex.liftTruncLE'_truncLE'ToRestriction`, its defining property.
+* `ComplexShape.Embedding.shortComplexTruncLEFunctor`: the cokernel sequences of the truncations
+  `K.truncLE e ⟶ K`, functorially in `K`.
 * `CochainComplex.truncLE'ToX`: the inclusion of degree `n` of `τ_{≥ 0} K` into `K^{-n}`, with
   `CochainComplex.truncLE'ToX_d_succ` and `CochainComplex.truncLE'ToX_zero_d` for the
   differentials.
@@ -205,6 +207,84 @@ lemma truncLE'HomologyIso_hom_naturality {L : HomologicalComplex C c'}
 end Homology
 
 end HomologicalComplex
+
+namespace ComplexShape.Embedding
+
+section ShortComplexTruncLE
+
+open HomologicalComplex
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  (e : c.Embedding c') [e.IsTruncLE] (C : Type*) [Category* C] [Abelian C]
+
+/-- The cokernel sequences `K.truncLE e ⟶ K ⟶ cokernel (K.ιTruncLE e)` of
+`HomologicalComplex.shortComplexTruncLE`, functorially in the complex `K`. A morphism acts by
+`HomologicalComplex.truncLEMap` on the truncations and by the induced map on the cokernels. The
+body is exposed because the components of the image of a morphism are stated in terms of these
+short complexes, so their types only make sense once its values unfold. -/
+@[expose]
+noncomputable def shortComplexTruncLEFunctor :
+    HomologicalComplex C c' ⥤ ShortComplex (HomologicalComplex C c') where
+  obj K := K.shortComplexTruncLE e
+  map {K L} φ :=
+    { τ₁ := truncLEMap φ e
+      τ₂ := φ
+      τ₃ := cokernel.map _ _ (truncLEMap φ e) φ (ιTruncLE_naturality φ e)
+      comm₁₂ := ιTruncLE_naturality φ e
+      comm₂₃ := by simp [shortComplexTruncLE] }
+  map_id K := by
+    ext : 1
+    · exact truncLEMap_id K e
+    · rfl
+    · refine (cancel_epi (cokernel.π _)).1 ?_
+      simp only [cokernel.π_desc, Category.id_comp, ShortComplex.id_τ₃]
+      -- the cokernel is the last term of `K.shortComplexTruncLE e`
+      exact (Category.comp_id _).symm
+  map_comp φ ψ := by
+    ext : 1
+    · exact truncLEMap_comp φ ψ e
+    · rfl
+    · exact (cancel_epi (cokernel.π _)).1 (by simp [truncLEMap_comp])
+
+variable {e C}
+
+/-- On objects, `ComplexShape.Embedding.shortComplexTruncLEFunctor` is
+`HomologicalComplex.shortComplexTruncLE`. -/
+@[simp]
+lemma shortComplexTruncLEFunctor_obj (K : HomologicalComplex C c') :
+    (e.shortComplexTruncLEFunctor C).obj K = K.shortComplexTruncLE e := (rfl)
+
+/-- On truncations, `ComplexShape.Embedding.shortComplexTruncLEFunctor` acts by
+`HomologicalComplex.truncLEMap`. -/
+@[simp]
+lemma shortComplexTruncLEFunctor_map_τ₁ {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    ((e.shortComplexTruncLEFunctor C).map φ).τ₁ = truncLEMap φ e := (rfl)
+
+/-- On the middle terms, `ComplexShape.Embedding.shortComplexTruncLEFunctor` acts by the given
+morphism. -/
+@[simp]
+lemma shortComplexTruncLEFunctor_map_τ₂ {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    ((e.shortComplexTruncLEFunctor C).map φ).τ₂ = φ := (rfl)
+
+/-- On the cokernels, `ComplexShape.Embedding.shortComplexTruncLEFunctor` acts by the map induced
+on the cokernels of `HomologicalComplex.ιTruncLE`. -/
+@[simp]
+lemma shortComplexTruncLEFunctor_map_τ₃ {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    ((e.shortComplexTruncLEFunctor C).map φ).τ₃ =
+      cokernel.map _ _ (truncLEMap φ e) φ (ιTruncLE_naturality φ e) := (rfl)
+
+/-- On the cokernels, `ComplexShape.Embedding.shortComplexTruncLEFunctor` is compatible with the
+cokernel projections. -/
+@[reassoc]
+lemma shortComplexTruncLE_g_comp_shortComplexTruncLEFunctor_map_τ₃
+    {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    (K.shortComplexTruncLE e).g ≫ ((e.shortComplexTruncLEFunctor C).map φ).τ₃ =
+      φ ≫ (L.shortComplexTruncLE e).g :=
+  cokernel.π_desc _ _ _
+
+end ShortComplexTruncLE
+
+end ComplexShape.Embedding
 
 namespace CochainComplex
 

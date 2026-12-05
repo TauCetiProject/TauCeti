@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Dagger.WashnitzerAlgebra
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Algebra.Ring.Commutator.Binomial
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.NumberTheory.Padics.Factorial
@@ -170,16 +170,18 @@ private theorem pow_mul_pow_mul_pow_mul_pow_eq_sum {c : K} {x d : A}
     x ^ i * d ^ J * (x ^ k * d ^ l) = ∑ s ∈ range N,
       (((J.choose s * k.choose s * s ! : ℕ) : K) * c ^ s) •
         (x ^ (i + (k - s)) * d ^ (J - s + l)) := by
-  have hcomm (a : A) : Commute a (algebraMap K A c) := (Algebra.commutes c a).symm
-  rw [mul_assoc, ← mul_assoc (d ^ J),
-    Associative.pow_mul_pow_eq_sum_of_commutator_eq hdx (hcomm d) (hcomm x),
+  rw [mul_assoc, ← mul_assoc (d ^ J), Associative.pow_mul_pow_eq_sum_smul_of_mul_eq_add
+      (c := c) (by rwa [Algebra.smul_def, mul_one]),
     ← sum_subset (range_subset_range.2 (by omega : min J k + 1 ≤ N)) fun s _ hs ↦ by
       rw [mem_range, not_lt, Nat.succ_le_iff, min_lt_iff] at hs
       rcases hs with hs | hs <;> simp [Nat.choose_eq_zero_of_lt hs],
     sum_mul, mul_sum]
   refine sum_congr rfl fun s _ ↦ ?_
-  rw [← map_pow, ← Nat.cast_smul_eq_nsmul K, mul_smul, Algebra.algebraMap_eq_smul_one]
-  simp only [smul_mul_assoc, mul_smul_comm, mul_one, pow_add, mul_assoc]
+  rw [Nat.descFactorial_eq_factorial_mul_choose, ← Nat.cast_smul_eq_nsmul K, smul_smul]
+  simp only [smul_mul_assoc, mul_smul_comm, pow_add, mul_assoc]
+  congr 2
+  push_cast
+  ring
 
 variable [TopologicalSpace K]
 

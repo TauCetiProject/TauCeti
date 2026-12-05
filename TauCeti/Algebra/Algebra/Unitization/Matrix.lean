@@ -27,6 +27,8 @@ matrices multiply through the quasi-product of `Mₙ(A)`:
   identity scalar part form the quasi-product of their components.
 * `Matrix.map_snd_add_map_snd_add_mul_eq_zero`: the components in `A` of mutually inverse
   matrices with identity scalar part are quasi-inverse.
+* `Matrix.map_starMap_one_add_map_inr`: the unitization of a star homomorphism `φ` sends `1 + x`
+  to `1 + φ(x)`.
 -/
 
 public section
@@ -66,6 +68,23 @@ theorem map_snd_one_add_map_inr (x : Matrix n n A) :
 theorem map_snd_one : (1 : Matrix n n (Unitization R A)).map (fun x ↦ x.snd) = 0 := by
   ext i j
   by_cases hij : i = j <;> simp [hij]
+
+section StarMap
+
+variable {B : Type*} [StarRing R] [StarRing A] [Module R A] [SMulCommClass R A A]
+  [IsScalarTower R A A] [NonUnitalSemiring B] [StarRing B] [Module R B] [SMulCommClass R B B]
+  [IsScalarTower R B B] [StarModule R B]
+
+/-- The unitization `starMap φ` of a star homomorphism `φ : A →⋆ₙₐ[R] B`, applied to the entries
+of `1 + x` for a matrix `x` over `A`, is `1 + φ(x)`. -/
+@[simp]
+theorem map_starMap_one_add_map_inr (φ : A →⋆ₙₐ[R] B) (x : Matrix n n A) :
+    (1 + x.map ((↑) : A → Unitization R A)).map (starMap φ) =
+      1 + (x.map φ).map ((↑) : B → Unitization R B) := by
+  ext i j : 1
+  by_cases hij : i = j <;> simp [hij]
+
+end StarMap
 
 variable [Fintype n] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
 

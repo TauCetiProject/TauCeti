@@ -68,10 +68,10 @@ private theorem backwardKernelDilated_integrable {y : ℝ} (hy : 0 < y) :
   simpa only [finrank_self, pow_one, inv_inv, smul_eq_mul] using
     (backwardKernel_integrable.comp_smul hy').const_mul (2 * y)
 
-private theorem norm_backwardConvolution_le {y : ℝ} (hy : 0 < y) :
+private theorem norm_backwardConvolution_le (y : ℝ) :
     ‖backwardConvolution y‖ ≤ 1 := by
   have h := norm_convolutionLp_comp_inv_smul_le (F := ℂ) (p := 2)
-    (μ := (volume : Measure ℝ)) (by simp) backwardKernel (inv_pos.2 (mul_pos two_pos hy))
+    (μ := (volume : Measure ℝ)) (by simp) backwardKernel (2 * y)⁻¹
   unfold backwardConvolution backwardKernelDilated
   simpa only [Real.norm_of_nonneg (backwardKernel_nonneg _), integral_backwardKernel] using h
 
@@ -176,7 +176,7 @@ private theorem norm_backward_sub_one_le
     _ ≤ ‖Q‖ * ‖hQ.toLp _‖ := by
       refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
       exact (le_opNorm _ _).trans
-        (mul_le_of_le_one_left (norm_nonneg _) (norm_backwardConvolution_le hy))
+        (mul_le_of_le_one_left (norm_nonneg _) (norm_backwardConvolution_le y))
 
 private theorem norm_volterraInput_toLp_le
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hy : 0 ≤ y)
@@ -237,7 +237,7 @@ private theorem tendsto_backwardConvolution_volterraInput
     simp only [D, dite_eq_left hy.le]
     calc
       _ ≤ ‖hQ.toLp _ - g‖ := (le_opNorm _ _).trans
-        (mul_le_of_le_one_left (norm_nonneg _) (norm_backwardConvolution_le hy))
+        (mul_le_of_le_one_left (norm_nonneg _) (norm_backwardConvolution_le y))
       _ ≤ _ := by
         simpa only [div_mul_eq_mul_div] using norm_volterraInput_toLp_sub_le h0 hQ hM
   have hadd := (tendsto_backwardConvolution g).add hD

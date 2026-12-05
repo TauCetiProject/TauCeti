@@ -185,7 +185,7 @@ theorem not_isLiouvilleDomain_neg_of_mextDeriv_eq [Nonempty M] [Nontrivial E]
     by_contra! h0
     exact hv (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 h.isNondegenerate x v h0)
   have hvw := congrArg (fun φ ↦ φ x ![v, w]) hneg
-  simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply] at hvw
+  simp only [Pi.neg_apply, _root_.neg_apply] at hvw
   rw [SmoothBundleForm.eval₂_apply] at hw
   exact hw (by linarith)
 
