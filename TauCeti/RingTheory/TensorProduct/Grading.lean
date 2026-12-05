@@ -51,9 +51,9 @@ trivially.
 * **Tensor products with modules.** Gradings `Bg` of `B` over `G_B` and `Mg` of a module `M` over
   a set `S`, with a map `ρ : S → G_B → W`, grade `B ⊗ M` by `W`, the pure tensor `b ⊗ m` with
   `b ∈ Bg h` and `m ∈ Mg s` having degree `ρ s h` (`TauCeti.lTensorGradedPart`). When `M` is
-  graded by the spans of the vectors of a basis `(e_x)`, the coordinates of a homogeneous element
-  in the basis `1 ⊗ e_x` of `B ⊗ M` over `B` are homogeneous
-  (`TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`).
+  graded by the spans of the vectors of a basis `(e_x)`, the coordinate at `e_x`, in the basis
+  `1 ⊗ e_x` of `B ⊗ M` over `B`, of an element of degree `w` lies in the sum of the parts `Bg h`
+  with `ρ (gr_M x) h = w` (`TauCeti.basis_repr_mem_of_mem_lTensorGradedPart`).
 
 ## Main definitions
 
