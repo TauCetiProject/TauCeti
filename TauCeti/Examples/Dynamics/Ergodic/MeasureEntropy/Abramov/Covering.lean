@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.FixedPointMixture
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 
 /-!
 # Abramov's formula for induced maps needs the covering hypothesis
@@ -21,7 +22,7 @@ Take the disjoint union of a fixed point of mass `1 / 2` and the one-sided fair 
 `ℕ → Bool`, whose all-`false` path `allFalse` is the fixed point, and take `A = {allFalse}`.
 
 * The fair Bernoulli law has no mass at `allFalse`
-  (`TauCeti.Examples.AbramovCovering.fairBernoulli_singleton_allFalse`), nor on the paths that
+  (`TauCeti.MeasureEntropyExamples.fairBernoulli_singleton_allFalse`), nor on the paths that
   eventually reach it, so the forward saturation of `A` has measure `1 / 2`, not `1`
   (`TauCeti.Examples.AbramovCovering.fixedPointMixture_iUnion_preimage_iterate`).
 * The induced map fixes `allFalse`
@@ -42,22 +43,6 @@ open scoped ENNReal
 
 namespace TauCeti.Examples.AbramovCovering
 
-/-- The fair Bernoulli law has no mass at the all-`false` path: it lies in the cylinder of paths
-starting with `n` copies of `false`, of mass `2⁻¹ ^ n`. -/
-theorem fairBernoulli_singleton_allFalse : fairBernoulli {allFalse} = 0 := by
-  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-    (ENNReal.inv_lt_one.2 (by norm_num : (1 : ℝ≥0∞) < 2))) fun n ↦ ?_) bot_le
-  have hsub : ({allFalse} : Set (ℕ → Bool)) ⊆
-      Set.pi (Finset.range n : Set ℕ) fun _ ↦ {false} := by
-    rintro x rfl i -
-    exact mem_singleton_iff.2 (allFalse_apply i)
-  calc fairBernoulli {allFalse}
-      ≤ fairBernoulli (Set.pi (Finset.range n : Set ℕ) fun _ ↦ {false}) := measure_mono hsub
-    _ = 2⁻¹ ^ n := by
-      rw [Measure.infinitePi_pi (μ := fun _ : ℕ ↦ fairBit) (s := Finset.range n)
-        fun _ _ ↦ measurableSet_singleton _]
-      simp
-
 /-- The fair Bernoulli law gives no mass to the paths that eventually reach `allFalse`. -/
 theorem fairBernoulli_iUnion_preimage_iterate :
     fairBernoulli (⋃ n, (shift Bool)^[n] ⁻¹' {allFalse}) = 0 :=
@@ -65,20 +50,14 @@ theorem fairBernoulli_iUnion_preimage_iterate :
     rw [(measurePreserving_shift_fairBernoulli.iterate n).measure_preimage
       (measurableSet_singleton _).nullMeasurableSet, fairBernoulli_singleton_allFalse]
 
-/-- The fixed point has mass `1 / 2` under the mixture. -/
-theorem fixedPointMixture_singleton : fixedPointMixture {allFalse} = 2⁻¹ := by
-  rw [fixedPointMixture_def, add_apply, smul_apply, smul_apply,
-    fairBernoulli_singleton_allFalse, Measure.dirac_apply_of_mem (mem_singleton _)]
-  simp
-
 /-- **The covering hypothesis fails.** The forward saturation `⋃ n, T^[n] ⁻¹' {allFalse}` has
 mass `1 / 2` under the mixture. -/
 theorem fixedPointMixture_iUnion_preimage_iterate :
     fixedPointMixture (⋃ n, (shift Bool)^[n] ⁻¹' {allFalse}) = 2⁻¹ := by
   have hmem : allFalse ∈ ⋃ n, (shift Bool)^[n] ⁻¹' {allFalse} :=
     mem_iUnion.2 ⟨0, rfl⟩
-  rw [fixedPointMixture_def, add_apply, smul_apply, smul_apply,
-    fairBernoulli_iUnion_preimage_iterate, Measure.dirac_apply_of_mem hmem]
+  rw [fixedPointMixture_apply, fairBernoulli_iUnion_preimage_iterate,
+    Measure.dirac_apply_of_mem hmem]
   simp
 
 /-- The forward saturation of `{allFalse}` does not have full measure. -/
@@ -100,27 +79,19 @@ theorem inducedMap_shift_allFalse : inducedMap (shift Bool) {allFalse} allFalse 
     (by exact_mod_cast positiveReturnTime_shift_allFalse)]
   simp
 
-/-- The mixture restricted to `{allFalse}` and normalized is the Dirac mass at `allFalse`. -/
-theorem inv_smul_restrict_singleton_eq_dirac :
-    (fixedPointMixture {allFalse})⁻¹ • fixedPointMixture.restrict {allFalse} =
-      Measure.dirac allFalse := by
-  rw [Measure.restrict_singleton, smul_smul, ENNReal.inv_mul_cancel
-    (by simp [fixedPointMixture_singleton]) (by simp [fixedPointMixture_singleton]), one_smul]
-
 /-- **Abramov's formula, left side.** The induced map on `{allFalse}` has entropy `0` for the
 normalized restriction. -/
 theorem measureEntropy_inducedMap_eq_zero :
     measureEntropy ((fixedPointMixture {allFalse})⁻¹ • fixedPointMixture.restrict {allFalse})
       (inducedMap (shift Bool) {allFalse}) = 0 := by
-  rw [inv_smul_restrict_singleton_eq_dirac, measureEntropy_dirac]
+  rw [Measure.inv_smul_restrict_singleton _ (by simp) (by simp), measureEntropy_dirac]
 
 /-- **Abramov's formula, right side.** `h_μ(T) / μ A = ((log 2) / 2) / (1 / 2) = log 2`. -/
 theorem measureEntropy_div_eq_log_two :
     measureEntropy fixedPointMixture (shift Bool) / fixedPointMixture {allFalse} =
       ENNReal.ofReal (log 2) := by
-  rw [measureEntropy_fixedPointMixture, fixedPointMixture_singleton, div_eq_mul_inv, inv_inv,
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity [log_nonneg one_le_two]),
-    div_mul_cancel₀ _ two_ne_zero]
+  rw [measureEntropy_fixedPointMixture, fixedPointMixture_singleton]
+  simp [ENNReal.ofReal_div_of_pos two_pos, ENNReal.div_eq_inv_mul, ENNReal.mul_inv_cancel_left]
 
 /-- **Abramov's formula fails without the covering hypothesis.** For the fixed point `allFalse`
 of the mixture, the induced system has entropy `0` while `h_μ(T) / μ A = log 2 > 0`. -/
