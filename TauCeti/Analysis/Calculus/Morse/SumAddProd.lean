@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
-import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
@@ -280,7 +280,7 @@ theorem lipschitzWith_gradient_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
       sq_abs, hessField_apply]
     simp
-  have hsum := add_mul_sq_add_add_mul_sq_le (le_max_of_le_left Ma.coe_nonneg) Mb.coe_nonneg
+  have hsum := add_mul_sq_add_add_mul_sq_le
     ((ha (z 0) (z 1)).trans (le_max_left _ (Md : ℝ))) (hb (z 0) (z 1))
     ((hd (z 0) (z 1)).trans (le_max_right (Ma : ℝ) _)) (u 0) (u 1)
   rw [← Real.sq_sqrt (add_nonneg (sq_nonneg (u 0)) (sq_nonneg (u 1))), ← mul_pow] at hsum
