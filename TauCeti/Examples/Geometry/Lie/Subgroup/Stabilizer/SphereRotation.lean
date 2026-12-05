@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Tangent
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.AxisRotation
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Checks: stabilizers and orbit maps of the rotations of `S²` about an axis
