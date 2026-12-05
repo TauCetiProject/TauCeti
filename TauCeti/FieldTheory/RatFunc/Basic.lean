@@ -24,8 +24,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
-  `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: over a field, `X - u = -u (1 - X/u)` for `u ≠ 0`, and
-  `1 - X/u` is nonzero.
+  `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
+  `1 - X/u` is nonzero for every `u : K`.
 -/
 
 public section
