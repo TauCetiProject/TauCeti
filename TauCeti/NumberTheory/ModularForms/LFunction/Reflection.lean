@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LFunction.FunctionalEquation
-public import TauCeti.NumberTheory.ModularForms.Newforms.AnalyticInvariants
-public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
+public import TauCeti.NumberTheory.ModularForms.LFunction.Sign
 import TauCeti.Analysis.Analytic.IsolatedZeros
 
 /-!
@@ -49,24 +47,9 @@ no self-duality or character hypothesis is required. -/
 theorem Λ_sub_eq_mul_conj (f : Newform N k) (hk : 0 < k) (s : ℂ) :
     ModularForm.Λ hk f.toCuspForm ((k : ℂ) - s) =
       Complex.I ^ k * f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
-        ModularForm.Λ hk f.conj.toCuspForm s := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have h := CuspForm.frickeCompletedL_functional_equation_gamma1 f.toCuspForm s
-  rw [f.normalizedFrickeOperatorCusp_eq_frickePseudoEigenvalue_smul,
-    CuspForm.frickeCompletedL_smul,
-    CuspForm.frickeCompletedL_eq_cpow_mul_Λ _ _ hk,
-    CuspForm.frickeCompletedL_eq_cpow_mul_Λ _ _ hk] at h
-  -- The coercion of `Nat.toPNat` back to `ℕ` is definitional.
-  rw [show ((N.toPNat (NeZero.pos N) : ℕ+) : ℕ) = N from rfl] at h
-  have hpow : (N : ℂ) ^ (s / 2) =
-      (N : ℂ) ^ (((k : ℂ) - s) / 2) * (N : ℂ) ^ (s - (k : ℂ) / 2) := by
-    rw [← Complex.cpow_add _ _ hN]
-    congr 1
-    ring
-  apply mul_left_cancel₀ (by simp [hN] :
-    (N : ℂ) ^ (((k : ℂ) - s) / 2) ≠ 0)
-  rw [h, hpow]
-  ring
+        ModularForm.Λ hk f.conj.toCuspForm s :=
+  CuspForm.Λ_sub_eq_of_normalizedFrickeOperatorCusp_eq_smul f.toCuspForm hk
+    f.normalizedFrickeOperatorCusp_eq_frickePseudoEigenvalue_smul s
 
 /-- The common Gamma factors cancel from the functional equations of two newforms of the
 same weight. This cross-multiplied form holds at every point, including trivial zeros and
@@ -118,13 +101,11 @@ theorem eventuallyEq_L_sub_div_L_sub (f : Newform N k) (g : Newform M k) (hk : 0
     (x := (k : ℂ) - x) (Set.mem_univ _) (by simpa using hx) (Set.mem_univ s)
   have h₂ := hconj.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ
     (Set.mem_univ y) hy (Set.mem_univ s)
-  have hscalar : g.frickePseudoEigenvalue ≠ 0 := by
-    intro hzero
-    simpa [hzero] using g.norm_frickePseudoEigenvalue
   filter_upwards [h₁, h₂] with z hz₁ hz₂
   have hM : (M : ℂ) ^ (z - (k : ℂ) / 2) ≠ 0 := by simp [NeZero.ne M]
   have h := f.L_sub_mul_L_conj_eq g hk z
-  rw [div_mul_div_comm, div_eq_div_iff hz₁ (mul_ne_zero (mul_ne_zero hscalar hM) hz₂)]
+  rw [div_mul_div_comm,
+    div_eq_div_iff hz₁ (mul_ne_zero (mul_ne_zero g.frickePseudoEigenvalue_ne_zero hM) hz₂)]
   linear_combination h
 
 end HeckeRing.GL2.Newform
