@@ -31,7 +31,8 @@ augmentation conditions below, so the fibration theorem holds there for such `θ
 
 * **The path-loop fibration.** Suppose that `S` gives the two trajectories from the maximum to the
   minimum opposite unit coefficients `r` and `-r`, as the integral representing systems do
-  (`TauCeti.IsAdaptedPseudoGradient.exists_zeroEquiv_chain_circleCos_eq`), and that the chain of
+  (`TauCeti.IsAdaptedPseudoGradient.exists_zeroEquiv_chain_circleCos_eq`), that the grading puts
+  the minimum in lower index than the maximum, `ind min < ind max`, and that the chain of
   the Latour cell of the minimum, a point, has unit augmentation, as a chain representing its
   fundamental class does. The augmentation `ε(g(u))` only sees the coefficient of `u` at the
   minimum: the evaluated cell of the maximum is a chain of positive dimension. A cycle on which it
@@ -40,7 +41,7 @@ augmentation conditions below, so the fibration theorem holds there for such `θ
   (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`),
   and the cycle `1 ⊗ π` corrects the augmentation
   (`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos`).
-* **The fibration theorem.** Under the same conditions on `θ`, `S` and `Γ`, for every map
+* **The fibration theorem.** Under the same conditions on `θ`, `S`, `Γ` and `ind`, for every map
   `p : Z → S¹` the Morse fibration comparison
   `C_*(F'_0) ⊗ ⟨Crit cos⟩ → C_*(Z')`, from the DG Morse complex with coefficients in the chains on
   the fibre of the Moore-path replacement of `p` to the chains on its total space, is a
@@ -151,13 +152,13 @@ private theorem bimoduleOf_symm_linearCombination_circleCos
       mul_zero]
 
 include hθ' hS₁ hS₂ hind hr hΓ in
-/-- **The Barraud–Cornea cocycle of the circle, with its evaluated Latour cells, is a Brown
-model.** Let `θ` be homotopic to the identity relative to `0` and send the critical points of the
-cosine to `0`, let `S` give the two trajectories from the maximum to the minimum opposite unit
-coefficients, let `ind min < ind max`, and let the chain of the Latour cell of the minimum have unit
-augmentation. Then the augmentation `u ↦ ε(g(u))` of the evaluated Latour cells is a
-quasi-isomorphism from the DG Morse complex with coefficients in the chains `C_*(Ω₀ S¹)` onto the
-ground ring: every relative cycle `(u, w)` is a relative boundary. This is the hypothesis of
+/-- **The path-loop hypothesis of the Morse Brown model holds for the circle.** Let `θ` be
+homotopic to the identity relative to `0` and send the critical points of the cosine to `0`, let `S`
+give the two trajectories from the maximum to the minimum opposite unit coefficients, let
+`ind min < ind max`, and let the chain of the Latour cell of the minimum have unit augmentation.
+Then the augmentation `u ↦ ε(g(u))` of the evaluated Latour cells is a quasi-isomorphism from the
+DG Morse complex with coefficients in the chains `C_*(Ω₀ S¹)` onto the ground ring: every relative
+cycle `(u, w)` is a relative boundary. This is the hypothesis of
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`. -/
 theorem exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_circleCos
     (u : criticalPoints 𝓘(ℝ) circleCos →₀ loopChainAlgebra (AddCircle (2 * π)) 0 R)
