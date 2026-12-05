@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Asymptotics.Sum.Divergence
 
 /-!
 # Minimal solutions of three-term recurrences and Pincherle's theorem
@@ -40,6 +41,8 @@ reduction-of-order criterion is stated over a normed field.
   solution `f ≠ 0` exactly when their Casoratian vanishes.
 * `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality, for `f`
   nonzero from some index `N` on.
+* `TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`: a ratio criterion for
+  minimality, `f(n + 2) / (aₙ₊₁ f(n)) → 0`.
 * `TauCeti.tendsto_convs_of_isMinimalSolution`: a minimal solution with `f(0) ≠ 0` gives the value
   `-f(1)/f(0)`.
 * `TauCeti.pincherle`: Pincherle's theorem.
@@ -203,6 +206,33 @@ theorem isMinimalSolution_iff (hf : IsRecurrenceSolution a b f) {N : ℕ}
       hnot (hf.exists_eq_smul_of_casoratian_eq_zero hf0 hu h)
     exact eventually_ne_zero_and_tendsto_div_of_tendsto_norm_div_atTop
       (hf.tendsto_norm_div_atTop hu hW (eventually_atTop.2 ⟨N, hfN⟩) hdiv)
+
+/-- **A ratio criterion for minimality.** If the partial numerators `aₙ` (`n ≥ 1`) are nonzero, a
+solution `f` that is eventually nonzero with `f(n + 2) / (aₙ₊₁ f(n)) → 0` is minimal. -/
+theorem IsRecurrenceSolution.isMinimalSolution_of_tendsto_div (hf : IsRecurrenceSolution a b f)
+    (ha : ∀ ⦃n : ℕ⦄, 1 ≤ n → a n ≠ 0) (hne : ∀ᶠ n in atTop, f n ≠ 0)
+    (hlim : Tendsto (fun n => f (n + 2) / (a (n + 1) * f n)) atTop (𝓝 0)) :
+    IsMinimalSolution a b f := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 hne
+  refine (isMinimalSolution_iff hf hN).2 (tendsto_norm_sum_Ico_atTop_of_mul_norm_le le_rfl ?_
+    ((eventually_ge_atTop N).mono fun m hm => ?_).frequently N)
+  · filter_upwards [hlim.norm.eventually (ge_mem_nhds (by norm_num : ‖(0 : K)‖ < 2⁻¹)),
+      eventually_ge_atTop N] with m hm hmN
+    have h0 := hN m hmN
+    have h1 := hN (m + 1) (by omega)
+    have h2 := hN (m + 2) (by omega)
+    have ha1 : a (m + 1) ≠ 0 := ha (Nat.le_add_left 1 m)
+    rw [norm_div, norm_mul, div_le_iff₀ (by positivity)] at hm
+    -- the quotient of consecutive terms is `-aₘ₊₁ f(m) / f(m + 2)`
+    simp only [prod_Icc_succ_top (Nat.le_add_left 1 m), pow_succ, norm_div, norm_mul, norm_pow,
+      norm_neg, norm_one, one_pow, one_mul, mul_one, add_assoc, Nat.reduceAdd]
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+    have hP : 0 ≤ ‖∏ j ∈ Icc 1 m, a j‖ := norm_nonneg _
+    have h1' : 0 ≤ ‖f (m + 1)‖ := norm_nonneg _
+    nlinarith [mul_le_mul_of_nonneg_left hm (mul_nonneg hP h1')]
+  · refine norm_pos_iff.2 (div_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+      (prod_ne_zero_iff.2 fun j hj => ha (mem_Icc.1 hj).1)) (mul_ne_zero (hN m hm) (hN _ ?_)))
+    omega
 
 end NormedField
 
