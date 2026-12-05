@@ -22,11 +22,13 @@ topological basis `c : TauCeti.AdicBasis ι I A`.
   `TauCeti.AdicBasis.coord_algebraMap_ne`, `TauCeti.AdicBasis.algebraMap_injective`,
   `TauCeti.exists_adicBasis_b_eq_one`: unital `I`-adic topological bases (`c.b i₀ = 1`) and the
   resulting `S`-linear retraction `c.coord i₀` of `algebraMap S A`.
-* `TauCeti.AdicBasis.eventually_sub_sum_extendedCoord_mem`,
+* `TauCeti.AdicBasis.pow_smul_eq_algebraMap_add_of_le`,
+  `TauCeti.AdicBasis.eventually_sub_sum_extendedCoord_mem`,
   `TauCeti.AdicBasis.mem_of_extendedCoord_mem`,
   `TauCeti.AdicBasis.eq_zero_of_forall_extendedCoord_eq_zero`,
   `TauCeti.AdicBasis.eq_of_forall_extendedCoord_eq`: extended-coordinate approximation, submodule
-  membership, and uniqueness on an enlargement `B` with an `A`-submodule `M` and `S`-regular `r`.
+  membership, and uniqueness on an enlargement `B` with an `A`-submodule `M` and a scalar `r : S`
+  acting regularly on `B`.
 
 ## Provenance
 
@@ -35,7 +37,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `src/Lib/PadicHodge/Kisin/Charts.lean` (`New.Lift.Chart.exists_adicBasis_coord_eq_self`,
 `New.Lift.Chart.coord₀_coe`) and `src/Lib/PadicHodge/Kisin/Bicommutant.lean`
 (`New.Lift.Chart.eventually_approx_sum_extendedCoord`), generalized from `c.S`, `A_inf`, `A_max`,
-and `B⁺` to arbitrary algebras, `A`-submodules, and `S`-regular scalars.
+and `B⁺` to arbitrary algebras, `A`-submodules, and scalars acting regularly on `B`.
 -/
 
 public section
@@ -72,6 +74,19 @@ theorem algebraMap_injective {i₀ : ι} (hi₀ : c.b i₀ = 1) : Function.Injec
 
 end Algebra
 
+/-- Scaling an approximation `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` up to any
+exponent `k ≥ j`. -/
+theorem pow_smul_eq_algebraMap_add_of_le {S A B : Type*} [CommRing S] [CommRing A] [Ring B]
+    [Algebra S A] [Algebra S B] [Algebra A B] [IsScalarTower S A B]
+    {r : S} {z w : B} {a : A} {j k m : ℕ} (hj : j ≤ k)
+    (hz : r ^ j • z = algebraMap A B a + r ^ (j + m) • w) :
+    r ^ k • z = algebraMap A B (r ^ (k - j) • a) + r ^ (k + m) • w := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj
+  have hmap : algebraMap A B (r ^ d • a) = r ^ d • algebraMap A B a :=
+    map_smul (IsScalarTower.toAlgHom S A B) (r ^ d) a
+  simp only [add_tsub_cancel_left, hmap, pow_add, mul_comm (r ^ j), mul_smul, hz, smul_add,
+    add_assoc]
+
 section ExtendedCoord
 
 variable {ι S A B : Type*} [CommRing S] [CommRing A] [Ring B] [Algebra S A] [Algebra S B]
@@ -102,17 +117,20 @@ theorem eventually_sub_sum_extendedCoord_mem {y : B} {m : ℕ}
   have hT_alg : T (algebraMap A B a) = r ^ (k + m) • b := by
     rw [hT_apply, ← hb, map_sub, map_sum]
     refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-    rw [hext_alg, Algebra.smul_def, Algebra.smul_def, map_mul,
-      IsScalarTower.algebraMap_apply S A B, Algebra.commutes]
+    have hmap : algebraMap A B (c.coord i a • c.b i) = c.coord i a • algebraMap A B (c.b i) :=
+      map_smul (IsScalarTower.toAlgHom S A B) _ _
+    rw [hext_alg, hmap, Algebra.smul_def, Algebra.smul_def, Algebra.commutes]
   refine ⟨T w + b,
     add_mem (hT_apply w ▸ sub_mem hw (sum_mem fun i _ ↦ M.smul_mem _ (hext_mem i hw))) hbM, ?_⟩
   rw [← hT_apply]
-  exact (hr.pow k) <| by
-    dsimp only
-    rw [← T.map_smul, hy, map_add, hT_alg, T.map_smul, smul_add, smul_add, pow_add, mul_smul,
-      mul_smul, add_comm]
+  have hEq : r ^ k • T y = r ^ k • (r ^ m • (T w + b)) := by
+    rw [← T.map_smul, hy, map_add, hT_alg, T.map_smul]
+    simp only [smul_add, pow_add, mul_smul]
+    abel
+  exact hr.pow k hEq
 
-/-- A submodule `P : Submodule A B` containing `r ^ m • M` and every `extCoord i y` contains `y`. -/
+/-- If `r ^ k • y` agrees with an element of `A` modulo `r ^ (k + m) • M` for some `k`, then any
+`A`-submodule `P : Submodule A B` containing `r ^ m • M` and every `extCoord i y` contains `y`. -/
 theorem mem_of_extendedCoord_mem {P : Submodule A B} {y : B} {m : ℕ}
     (happrox : ∃ (k : ℕ) (a : A), ∃ w ∈ M, r ^ k • y = algebraMap A B a + r ^ (k + m) • w)
     (hP : ∀ w ∈ M, r ^ m • w ∈ P) (hy : ∀ i : ι, extCoord i y ∈ P) : y ∈ P := by
@@ -120,41 +138,42 @@ theorem mem_of_extendedCoord_mem {P : Submodule A B} {y : B} {m : ℕ}
     (c.eventually_sub_sum_extendedCoord_mem hr hext_alg hext_mem hI happrox).exists
   exact (sub_mem_iff_left P (sum_mem fun i _ ↦ P.smul_mem _ (hy i))).mp (hF ▸ hP w' hw')
 
-/-- If `M` is `r`-adically separated and `y : B` is approximable from `A` modulo every `r ^ m • M`,
-then `y = 0` as soon as all its extended coordinates `extCoord i y` vanish. -/
-theorem eq_zero_of_forall_extendedCoord_eq_zero
-    (hsep : ∀ z : B, (∀ m : ℕ, ∃ w ∈ M, z = r ^ m • w) → z = 0) {y : B}
+/-- If `M` is `r`-adically separated (`IsHausdorff (Ideal.span {r}) M`) and `y : B` is approximable
+from `A` modulo every `r ^ m • M`, then `y = 0` as soon as all its extended coordinates
+`extCoord i y` vanish. -/
+theorem eq_zero_of_forall_extendedCoord_eq_zero [H : IsHausdorff (Ideal.span {r}) M] {y : B}
     (happrox : ∀ m : ℕ,
       ∃ (k : ℕ) (a : A), ∃ w ∈ M, r ^ k • y = algebraMap A B a + r ^ (k + m) • w)
     (hy : ∀ i : ι, extCoord i y = 0) : y = 0 := by
-  refine hsep y fun m ↦ ?_
-  obtain ⟨F, w', hw', hF⟩ :=
-    (c.eventually_sub_sum_extendedCoord_mem hr hext_alg hext_mem hI (happrox m)).exists
-  exact ⟨w', hw', by simpa [hy] using hF⟩
+  have hdiv : ∀ m : ℕ, ∃ w ∈ M, y = r ^ m • w := fun m ↦ by
+    obtain ⟨F, w', hw', hF⟩ :=
+      (c.eventually_sub_sum_extendedCoord_mem hr hext_alg hext_mem hI (happrox m)).exists
+    exact ⟨w', hw', by simpa [hy] using hF⟩
+  obtain ⟨w₀, hw₀, hy₀⟩ := hdiv 0
+  have hyM : y ∈ M := by simpa [hy₀] using hw₀
+  refine congrArg Subtype.val (H.haus ⟨y, hyM⟩ fun m ↦ SModEq.zero.2 ?_)
+  obtain ⟨w, hw, hwm⟩ := hdiv m
+  have hmem : (⟨y, hyM⟩ : M) = r ^ m • (⟨w, hw⟩ : M) := Subtype.ext hwm
+  rw [hmem, Ideal.span_singleton_pow]
+  exact smul_mem_smul (Ideal.subset_span rfl) mem_top
 
-/-- If `M` is `r`-adically separated and `x, y : B` are both approximable from `A` modulo every
-`r ^ m • M`, then `x = y` as soon as they have the same extended coordinates. -/
-theorem eq_of_forall_extendedCoord_eq
-    (hsep : ∀ z : B, (∀ m : ℕ, ∃ w ∈ M, z = r ^ m • w) → z = 0) {x y : B}
+/-- If `M` is `r`-adically separated (`IsHausdorff (Ideal.span {r}) M`) and `x, y : B` are both
+approximable from `A` modulo every `r ^ m • M`, then `x = y` as soon as they have the same extended
+coordinates. -/
+theorem eq_of_forall_extendedCoord_eq [IsHausdorff (Ideal.span {r}) M] {x y : B}
     (hx : ∀ m : ℕ, ∃ (k : ℕ) (a : A), ∃ w ∈ M, r ^ k • x = algebraMap A B a + r ^ (k + m) • w)
     (hy : ∀ m : ℕ, ∃ (k : ℕ) (a : A), ∃ w ∈ M, r ^ k • y = algebraMap A B a + r ^ (k + m) • w)
     (hxy : ∀ i : ι, extCoord i x = extCoord i y) : x = y := by
   refine sub_eq_zero.mp <|
-    c.eq_zero_of_forall_extendedCoord_eq_zero hr hext_alg hext_mem hI hsep (fun m ↦ ?_) fun i ↦ by
+    c.eq_zero_of_forall_extendedCoord_eq_zero hr hext_alg hext_mem hI (fun m ↦ ?_) fun i ↦ by
       rw [map_sub, hxy, sub_self]
   obtain ⟨k₁, a₁, w₁, hw₁, hx₁⟩ := hx m
   obtain ⟨k₂, a₂, w₂, hw₂, hy₂⟩ := hy m
   set k := max k₁ k₂
-  have hscale {z w : B} {a : A} {j : ℕ} (hj : j ≤ k)
-      (hz : r ^ j • z = algebraMap A B a + r ^ (j + m) • w) :
-      r ^ k • z = algebraMap A B (r ^ (k - j) • a) + r ^ (k + m) • w := by
-    have hkj : k - j + j = k := Nat.sub_add_cancel hj
-    rw [← hkj, pow_add, mul_smul, hz, smul_add, Algebra.smul_def (A := A), map_mul,
-      ← IsScalarTower.algebraMap_apply S A B, ← Algebra.smul_def, ← mul_smul, ← pow_add,
-      ← add_assoc, hkj]
   exact ⟨k, r ^ (k - k₁) • a₁ - r ^ (k - k₂) • a₂, w₁ - w₂, sub_mem hw₁ hw₂, by
-    rw [smul_sub, hscale (le_max_left k₁ k₂) hx₁, hscale (le_max_right k₁ k₂) hy₂, map_sub,
-      smul_sub, add_sub_add_comm]⟩
+    rw [smul_sub, pow_smul_eq_algebraMap_add_of_le (le_max_left k₁ k₂) hx₁,
+      pow_smul_eq_algebraMap_add_of_le (le_max_right k₁ k₂) hy₂, map_sub, smul_sub,
+      add_sub_add_comm]⟩
 
 end ExtendedCoord
 
