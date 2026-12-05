@@ -120,8 +120,9 @@ theorem map_eq_zero_of_smul_eq_cyclotomicCharacter_mul {p : ℕ} [Fact p.Prime] 
     rw [twist_zero, one_mul, ← hθ_smul, ht_smul, map_mul,
       map_cyclotomicCharacter θ ι hθ_ι (j g).toRingEquiv]
 
-/-- In a discrete valuation ring `R`, if a uniformizer `t` transforms by the cyclotomic character,
-then the maximal ideal of `R` lies in the kernel of any equivariant map `θ : R →+* ℂ_p`. -/
+/-- In a discrete valuation ring `R`, if `j : Γ →* Gal(PadicAlgCl p / ℚ_p)` has open image and a
+uniformizer `t` transforms by the cyclotomic character through a section `ι : PadicAlgCl p →+* R`
+of an equivariant map `θ : R →+* ℂ_p`, then the maximal ideal of `R` lies in `RingHom.ker θ`. -/
 theorem maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul {p : ℕ} [Fact p.Prime]
     {R Γ : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Group Γ] [MulSemiringAction Γ R]

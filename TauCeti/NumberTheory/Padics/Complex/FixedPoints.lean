@@ -52,6 +52,8 @@ conjugates are close to them, hence by elements of `L`.
   `PadicAlgCl p` exactly when it is fixed by all `σ` near `1`.
 * `PadicComplex.eventually_smul_comm`: every algebraic scalar `a : PadicAlgCl p` eventually
   commutes with the Galois action on `ℂ_p` near `1`.
+* `PadicComplex.exists_mem_fixedField_of_forall_smul_eq`: every element of `ℂ_p` fixed by an open
+  subgroup `H ≤ Gal(PadicAlgCl p / ℚ_p)` lies in `IntermediateField.fixedField H`.
 
 ## References
 
@@ -63,6 +65,12 @@ conjugates are close to them, hence by elements of `L`.
   4.9.
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §2.1,
   Proposition 2.1.2.
+
+## Provenance
+
+`PadicComplex.exists_mem_fixedField_of_forall_smul_eq` is adapted from
+`New.Period.exists_mem_localFieldOf_of_forall_smul_eq` (`src/Lib/PadicHodge/TateSen.lean`) in
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
