@@ -36,6 +36,9 @@ and near a point the sum is the finite sum of the `Pᵢ` whose sets `Sᵢ` come 
 
 * `TauCeti.isSectionProperlySupported_locallyFiniteSum`: a locally finite sum of operators with
   outputs in compact sets `Sᵢ`, each only seeing its input near `Sᵢ`, is properly supported.
+* `TauCeti.exists_isSectionProperlySupported_locallyFiniteSum`: operators attached to the pieces
+  `u ↦ gᵢ T (gⱼ u)` of a properly supported operator `T`, with outputs in `supp gⱼ` and only seeing
+  their inputs on `supp gᵢ`, have a properly supported locally finite sum.
 * `TauCeti.sectionEntry_locallyFiniteSum_apply`: the matrix entries of a locally finite sum are the
   locally finite sums of the matrix entries.
 * `locallyFiniteSum_mem_sectionClassicalPseudodifferentialOperators_of_isSectionProperlySupported`:
@@ -101,6 +104,72 @@ theorem isSectionProperlySupported_locallyFiniteSum [T2Space M] (hS : LocallyFin
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     rw [hloc i s (hs.filter_mono (nhdsSet_mono (subset_biUnion_of_mem hi))),
       ContMDiffSection.coe_zero, Pi.zero_apply]
+
+section Pieces
+
+variable [T2Space M] {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+  {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
+  [∀ x, Module ℝ (E' x)] [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)]
+  [FiberBundle V' E'] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
+  {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W']
+  {F' : M → Type*} [TopologicalSpace (TotalSpace W' F')] [∀ x, AddCommGroup (F' x)]
+  [∀ x, Module ℝ (F' x)] [∀ x, Module ℂ (F' x)] [∀ x, TopologicalSpace (F' x)]
+  [FiberBundle W' F'] [VectorBundle ℝ W' F'] [VectorBundle ℂ W' F']
+
+/-- **Locally finite sums of operators attached to the pieces of a properly supported operator.**
+Let the functions `gᵢ` have supports in compact sets `Bᵢ` forming a locally finite family, and let
+`T : Γ(E) → Γ(F)` be properly supported. Let `Q'ᵢⱼ : Γ(F') → Γ(E')` be operators with outputs
+supported in `supp gⱼ`, vanishing on the sections `v` with `gᵢ v = 0`, and zero when the piece
+`u ↦ gᵢ T (gⱼ u)` is. Then the locally finite sum of the `Q'ᵢⱼ` is defined and properly supported,
+and `Q'ᵢⱼ v x ≠ 0` only at points `x` of `Bⱼ`, for sections `v` not vanishing on `Bᵢ`. This
+assembles transposes and formal adjoints of `T` from those of its pieces. -/
+theorem exists_isSectionProperlySupported_locallyFiniteSum
+    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {B : ι → Set M} (hB : LocallyFinite B)
+    (hBc : ∀ i, IsCompact (B i)) (hgB : ∀ i, tsupport (g i) ⊆ B i)
+    {T : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hT : IsSectionProperlySupported T)
+    {Q' : ι → ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
+    (hsupp : ∀ i j v, (Q' i j v).tsupport ⊆ tsupport (g j))
+    (hloc : ∀ i j v, g i • v = 0 → Q' i j v = 0)
+    (h0 : ∀ i j, g i • (T ∘ₗ (g j • LinearMap.id)) = 0 → Q' i j = 0) :
+    ∃ hQ' : ∀ v, LocallyFinite fun p : ι × ι ↦ {x | Q' p.1 p.2 v x ≠ 0},
+      IsSectionProperlySupported
+          (ContMDiffSection.locallyFiniteSum (fun p : ι × ι ↦ Q' p.1 p.2) hQ') ∧
+        ∀ (p : ι × ι) v x, Q' p.1 p.2 v x ≠ 0 → x ∈ B p.2 ∧ ∃ y ∈ B p.1, v y ≠ 0 := by
+  set U := fun i j ↦ g i • (T ∘ₗ (g j • LinearMap.id))
+  -- The nonzero pieces sit over the sets `Bᵢ ∪ Bⱼ`, which form a locally finite family.
+  set S := fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧ U p.1 p.2 ≠ 0}
+  have hS : LocallyFinite S := hT.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
+    hB hgB fun i ↦ (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
+  have hsuppS (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
+      (Q' p.1 p.2 v).tsupport ⊆ S p := by
+    by_cases hU : U p.1 p.2 = 0
+    · simp [h0 _ _ hU, ContMDiffSection.tsupport_zero]
+    · exact fun x hx ↦ ⟨Or.inr (hgB _ (hsupp _ _ v hx)), hU⟩
+  -- `Q'ᵢⱼ v` vanishes when `v` vanishes on `Bᵢ`.
+  have hvanish (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯)
+      (hv : ∀ y ∈ B p.1, v y = 0) : Q' p.1 p.2 v = 0 :=
+    hloc _ _ v <| ContMDiffSection.ext fun x ↦ by
+      by_cases hx : x ∈ tsupport (g p.1)
+      · simp [hv x (hgB _ hx)]
+      · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hQ' (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
+      LocallyFinite fun p : ι × ι ↦ {x | Q' p.1 p.2 v x ≠ 0} :=
+    hS.subset fun p x hx ↦ hsuppS p v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)
+  refine ⟨hQ', isSectionProperlySupported_locallyFiniteSum hS (fun p ↦ ?_) hsuppS
+    fun p v hv ↦ ?_, fun p v x hx ↦
+      ⟨hgB _ (hsupp _ _ v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)), by_contra fun h ↦ hx <| by
+        rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩,
+          ContMDiffSection.coe_zero, Pi.zero_apply]⟩⟩
+  · by_cases hU : U p.1 p.2 = 0
+    · simp [S, hU]
+    · simpa [S, hU] using (hBc p.1).union (hBc p.2)
+  · by_cases hU : U p.1 p.2 = 0
+    · simp [h0 _ _ hU]
+    · exact hvanish p v fun y hy ↦ hv.self_of_nhdsSet y ⟨Or.inl hy, hU⟩
+
+end Pieces
 
 section Entry
 

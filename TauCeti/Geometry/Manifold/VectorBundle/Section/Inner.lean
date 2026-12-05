@@ -66,8 +66,11 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` vanishes, for a measure positive on nonempty open sets.
 * `ContMDiffSection.forall_integral_complexInnerSection_eq_zero_iff`: for Hermitian fibres,
   orthogonality to a complex space of sections for the complex and for the real pairing agree.
-* `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
-  section in a Parseval frame.
+* `ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right`: multiplication
+  by a real-valued function is symmetric for the fibre inner products.
+* `ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset`: the expansion
+  `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a section supported in a set over which the `s k` form a Parseval
+  frame; `ContMDiffSection.sum_complexInnerSection_smul_eq` is the case of a global Parseval frame.
 -/
 
 public section
@@ -312,6 +315,30 @@ theorem forall_integral_complexInnerSection_eq_zero_iff [MeasurableSpace M]
   · rw [re_integral_complexInnerSection (.inr hr), h s hs, Complex.zero_re]
   · simpa using him
 
+omit [IsContMDiffRiemannianBundle I n F V] in
+/-- Multiplication by a complex-valued function `f` with real values is symmetric for the fibre
+inner products: `⟪(f • s) x, r x⟫ = ⟪s x, (f • r) x⟫`. -/
+theorem real_inner_smul_function_left_eq_real_inner_smul_function_right
+    {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : ∀ x, starRingEnd ℂ (f x) = f x) (s r : Cₛ^n⟮I; F, V⟯)
+    (x : M) : ⟪(f • s) x, r x⟫ = ⟪s x, (f • r) x⟫ := by
+  simp only [smul_apply_of_normedAlgebra]
+  exact TauCeti.real_inner_smul_left_eq_real_inner_smul_right (hf x) _ _
+
+/-- **Expansion of sections in a local Parseval frame.** If sections `s k` satisfy
+`y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre over a set `K`, then every
+section `u` supported in `K` is the finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the `s k` with
+complex-valued `C^n` coefficients. Such frames exist over every compact set
+(`IsCompact.exists_sum_extendRCLike_innerₗ_smul_eq`). -/
+theorem sum_complexInnerSection_smul_eq_of_tsupport_subset {ι : Type*} [Fintype ι]
+    {s : ι → Cₛ^n⟮I; F, V⟯} {K : Set M}
+    (hs : ∀ x ∈ K, ∀ y : V x,
+      ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y)
+    {u : Cₛ^n⟮I; F, V⟯} (hu : u.tsupport ⊆ K) : ∑ k, complexInnerSection (s k) u • s k = u :=
+  ext fun x ↦ by
+    by_cases hx : x ∈ u.tsupport
+    · simp [smul_apply_of_normedAlgebra, hs x (hu hx)]
+    · simp [smul_apply_of_normedAlgebra, u.eq_zero_of_notMem_tsupport hx]
+
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
 finite sum `∑ₖ ⟪s k, u⟫_ℂ • s k` of the `s k` with complex-valued `C^n` coefficients. Such
@@ -319,9 +346,8 @@ frames exist over a compact manifold (`TauCeti.exists_sum_extendRCLike_innerₗ_
 theorem sum_complexInnerSection_smul_eq {ι : Type*} [Fintype ι] {s : ι → Cₛ^n⟮I; F, V⟯}
     (hs : ∀ x (y : V x), ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y)
     (u : Cₛ^n⟮I; F, V⟯) : ∑ k, complexInnerSection (s k) u • s k = u :=
-  ext fun x ↦ by
-    simp only [coe_sum, Finset.sum_apply, smul_apply_of_normedAlgebra, complexInnerSection_apply,
-      hs]
+  sum_complexInnerSection_smul_eq_of_tsupport_subset (K := Set.univ) (fun x _ ↦ hs x)
+    (Set.subset_univ _)
 
 end ContMDiffSection
 

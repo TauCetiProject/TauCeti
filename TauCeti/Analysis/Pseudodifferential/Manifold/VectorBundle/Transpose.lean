@@ -692,39 +692,10 @@ private theorem exists_isSectionProperlySupported_forall_isCompact_integral_eq_o
           IsCompact u.tsupport → IsCompact v.tsupport →
             ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
   choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair
-  set T := fun i j ↦ g i • (P ∘ₗ (g j • LinearMap.id))
-  -- The nonzero pieces sit over the sets `Bᵢ ∪ Bⱼ`, which form a locally finite family.
-  set S := fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧ T p.1 p.2 ≠ 0}
-  have hS : LocallyFinite S := hP.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
-    hB hgB fun i ↦ (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
-  have hsupp (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
-      (Q' p.1 p.2 v).tsupport ⊆ S p := by
-    by_cases hT : T p.1 p.2 = 0
-    · simp [hQ'0 _ _ hT, ContMDiffSection.tsupport_zero]
-    · exact fun x hx ↦ ⟨Or.inr (hgB _ (hQ'supp _ _ v hx)), hT⟩
-  -- `Q'ᵢⱼ v` vanishes when `v` vanishes on `Bᵢ`.
-  have hvanish (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯)
-      (hv : ∀ y ∈ B p.1, v y = 0) : Q' p.1 p.2 v = 0 :=
-    hQ'loc _ _ v <| ContMDiffSection.ext fun x ↦ by
-      by_cases hx : x ∈ tsupport (g p.1)
-      · simp [hv x (hgB _ hx)]
-      · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hQ' (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯) :
-      LocallyFinite fun p : ι × ι ↦ {x | Q' p.1 p.2 v x ≠ 0} :=
-    hS.subset fun p x hx ↦ hsupp p v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)
-  refine ⟨ContMDiffSection.locallyFiniteSum (fun p : ι × ι ↦ Q' p.1 p.2) hQ',
-    isSectionProperlySupported_locallyFiniteSum hS (fun p ↦ ?_) hsupp fun p v hv ↦ ?_,
-    fun u v hu hv ↦ integral_eq_integral_locallyFiniteSum (hβ := hβ) (hβE := hβE) hB hgB hg1
-      hQ'adj (fun p v x hx ↦ ⟨hgB _ (hQ'supp _ _ v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)),
-        by_contra fun h ↦ hx <| by
-          rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩,
-            ContMDiffSection.coe_zero, Pi.zero_apply]⟩) hu hv⟩
-  · by_cases hT : T p.1 p.2 = 0
-    · simp [S, hT]
-    · simpa [S, hT] using (hBc p.1).union (hBc p.2)
-  · by_cases hT : T p.1 p.2 = 0
-    · simp [hQ'0 _ _ hT]
-    · exact hvanish p v fun y hy ↦ hv.self_of_nhdsSet y ⟨Or.inl hy, hT⟩
+  obtain ⟨hQ', hprop, hQ'B⟩ :=
+    exists_isSectionProperlySupported_locallyFiniteSum hB hBc hgB hP hQ'supp hQ'loc hQ'0
+  exact ⟨_, hprop, fun u v hu hv ↦ integral_eq_integral_locallyFiniteSum (hβ := hβ) (hβE := hβE)
+    hB hgB hg1 hQ'adj hQ'B hu hv⟩
 
 variable (hβ hβE) in
 include hβ hβE in

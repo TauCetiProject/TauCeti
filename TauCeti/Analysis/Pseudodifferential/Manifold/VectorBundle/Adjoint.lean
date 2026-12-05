@@ -587,24 +587,6 @@ private theorem inner_sum_sum_apply_eq_sum_sum_re_inner {K L : ℕ}
   rw [← conj_extendRCLike_innerₗ (hE x) (s k x) (u x), RCLike.inner_apply', mul_comm,
     complexInnerSection_apply]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- A section supported in a compact set `K` over which the sections `s k` form a Parseval frame
-for the complex pairings is the sum `∑ₖ ⟪s k, u⟫_ℂ • s k`. -/
-private theorem sum_complexInnerSection_smul_eq_of_tsupport_subset {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℂ G] {D : M → Type*} [TopologicalSpace (TotalSpace G D)]
-    [∀ x, NormedAddCommGroup (D x)] [∀ x, InnerProductSpace ℝ (D x)] [∀ x, Module ℂ (D x)]
-    [∀ x, IsScalarTower ℝ ℂ (D x)] [FiberBundle G D] [VectorBundle ℝ G D] [VectorBundle ℂ G D]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G D] {N : ℕ}
-    {s : Fin N → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, D⟯} {K : Set M}
-    (hs : ∀ x ∈ K, ∀ y : D x,
-      ∑ k, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s k x)) y • s k x = y)
-    {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, D⟯} (hu : u.tsupport ⊆ K) :
-    ∑ k, complexInnerSection (s k) u • s k = u :=
-  ContMDiffSection.ext fun x ↦ by
-    by_cases hx : x ∈ u.tsupport
-    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, hs x (hu hx)]
-    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, u.eq_zero_of_notMem_tsupport hx]
-
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
@@ -706,23 +688,20 @@ private theorem exists_forall_integral_inner_smul_comp_comp_smul_eq [SigmaCompac
   -- The sections `g₂ u` and `g₁ v` expand in the two frames, and multiplication by the real
   -- functions `g₁` and `g₂` is symmetric for the fibre inner products.
   calc ∫ x, ⟪(g₁ • (P ∘ₗ (g₂ • LinearMap.id))) u x, v x⟫ ∂μ =
-        ∫ x, ⟪P (g₂ • u) x, (g₁ • v) x⟫ ∂μ :=
-        integral_congr_ae (.of_forall fun x ↦ by
-          simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
-            ContMDiffSection.smul_apply_of_normedAlgebra]
-          exact real_inner_smul_left_eq_real_inner_smul_right (hg₁r x) _ _)
+        ∫ x, ⟪P (g₂ • u) x, (g₁ • v) x⟫ ∂μ := integral_congr_ae (.of_forall
+          (ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right hg₁r
+            (P (g₂ • u)) v))
     _ = ∫ x, ⟪(g₂ • u) x, Q₀ (g₁ • v) x⟫ ∂μ :=
       integral_inner_eq_integral_inner_sum_sum hE hF hsc hσc B (fun l k ↦ (hAB l k).1)
-        (sum_complexInnerSection_smul_eq_of_tsupport_subset hs
+        (ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset hs
           ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
             inter_subset_left))
-        (sum_complexInnerSection_smul_eq_of_tsupport_subset hσ
+        (ContMDiffSection.sum_complexInnerSection_smul_eq_of_tsupport_subset hσ
           ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
             inter_subset_left))
-    _ = _ := integral_congr_ae (.of_forall fun x ↦ by
-          simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
-            ContMDiffSection.smul_apply_of_normedAlgebra]
-          exact real_inner_smul_left_eq_real_inner_smul_right (hg₂r x) _ _)
+    _ = _ := integral_congr_ae (.of_forall
+          (ContMDiffSection.real_inner_smul_function_left_eq_real_inner_smul_function_right hg₂r
+            u (Q₀ (g₁ • v))))
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -846,39 +825,10 @@ private theorem exists_isSectionProperlySupported_forall_isCompact_integral_inne
           IsCompact u.tsupport → IsCompact v.tsupport →
             ∫ x, ⟪P u x, v x⟫ ∂μ = ∫ x, ⟪u x, Q v x⟫ ∂μ := by
   choose Q' hQ'supp hQ'loc hQ'adj hQ'0 using hpair
-  set T := fun i j ↦ g i • (P ∘ₗ (g j • LinearMap.id))
-  -- The nonzero pieces sit over the sets `Bᵢ ∪ Bⱼ`, which form a locally finite family.
-  set S := fun p : ι × ι ↦ {x | x ∈ B p.1 ∪ B p.2 ∧ T p.1 p.2 ≠ 0}
-  have hS : LocallyFinite S := hP.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
-    hB hgB fun i ↦ (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
-  have hsupp (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      (Q' p.1 p.2 v).tsupport ⊆ S p := by
-    by_cases hT : T p.1 p.2 = 0
-    · simp [hQ'0 _ _ hT, ContMDiffSection.tsupport_zero]
-    · exact fun x hx ↦ ⟨Or.inr (hgB _ (hQ'supp _ _ v hx)), hT⟩
-  -- `Q'ᵢⱼ v` vanishes when `v` vanishes on `Bᵢ`.
-  have hvanish (p : ι × ι) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-      (hv : ∀ y ∈ B p.1, v y = 0) : Q' p.1 p.2 v = 0 :=
-    hQ'loc _ _ v <| ContMDiffSection.ext fun x ↦ by
-      by_cases hx : x ∈ tsupport (g p.1)
-      · simp [hv x (hgB _ hx)]
-      · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hQ' (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      LocallyFinite fun p : ι × ι ↦ {x | Q' p.1 p.2 v x ≠ 0} :=
-    hS.subset fun p x hx ↦ hsupp p v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)
-  refine ⟨ContMDiffSection.locallyFiniteSum (fun p : ι × ι ↦ Q' p.1 p.2) hQ',
-    isSectionProperlySupported_locallyFiniteSum hS (fun p ↦ ?_) hsupp fun p v hv ↦ ?_,
-    fun u v hu hv ↦ integral_inner_eq_integral_inner_locallyFiniteSum hB hgB hg1
-      hQ'adj (fun p v x hx ↦ ⟨hgB _ (hQ'supp _ _ v ((Q' p.1 p.2 v).mem_tsupport_of_ne_zero hx)),
-        by_contra fun h ↦ hx <| by
-          rw [hvanish p v fun y hy ↦ by_contra fun hy' ↦ h ⟨y, hy, hy'⟩,
-            ContMDiffSection.coe_zero, Pi.zero_apply]⟩) hu hv⟩
-  · by_cases hT : T p.1 p.2 = 0
-    · simp [S, hT]
-    · simpa [S, hT] using (hBc p.1).union (hBc p.2)
-  · by_cases hT : T p.1 p.2 = 0
-    · simp [hQ'0 _ _ hT]
-    · exact hvanish p v fun y hy ↦ hv.self_of_nhdsSet y ⟨Or.inl hy, hT⟩
+  obtain ⟨hQ', hprop, hQ'B⟩ :=
+    exists_isSectionProperlySupported_locallyFiniteSum hB hBc hgB hP hQ'supp hQ'loc hQ'0
+  exact ⟨_, hprop, fun u v hu hv ↦ integral_inner_eq_integral_inner_locallyFiniteSum hB hgB hg1
+    hQ'adj hQ'B hu hv⟩
 
 /-- **Pseudodifferential operators between bundles on a σ-compact manifold have formal adjoints.**
 Let `E` and `F` be smooth complex vector bundles of finite rank over a σ-compact manifold `M`
