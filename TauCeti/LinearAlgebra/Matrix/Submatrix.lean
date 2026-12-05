@@ -219,22 +219,19 @@ theorem mul_submatrix_one_apply_eq_zero {n l p α : Type*} [Fintype l] [Decidabl
   simp [hne]
 
 /-- If `A - 1` is supported on the block `σ(m) × σ(m)` via `(1).submatrix id σ * (u * (1).submatrix
-σ id)` and `f : n → β` is constant on `σ(m)`, then `A i j = 0` whenever `f i ≠ f j`. -/
-theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n β α : Type*} [Fintype m]
-    [DecidableEq n] [NonAssocRing α] {f : n → β} {c : β} {σ : m → n}
-    (hσ : ∀ x : m, f (σ x) = c) {u : Matrix m m α} {A : Matrix n n α}
+σ id)`, then every off-diagonal entry `A i j` (`i ≠ j`) with `i ∉ Set.range σ` or
+`j ∉ Set.range σ` vanishes. -/
+theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
+    [DecidableEq n] [NonAssocRing α] {σ : m → n} {u : Matrix m m α} {A : Matrix n n α}
     (hA : A - 1 = (1 : Matrix n n α).submatrix id σ * (u * (1 : Matrix n n α).submatrix σ id))
-    {i j : n} (hij : f i ≠ f j) : A i j = 0 := by
-  have hne : i ≠ j := fun h ↦ hij (congrArg f h)
-  have hsub : (A - 1) i j = A i j := by simp [hne]
+    {i j : n} (hij : i ≠ j) (h : i ∉ Set.range σ ∨ j ∉ Set.range σ) : A i j = 0 := by
+  have hsub : (A - 1) i j = A i j := by simp [hij]
   rw [← hsub, hA]
-  by_cases hi : i ∈ Set.range σ
-  · obtain ⟨x, rfl⟩ := hi
-    have hj : j ∉ Set.range σ := fun ⟨y, hy⟩ ↦ hij (by rw [hσ x, ← hy, hσ y])
-    rw [Matrix.mul_apply]
+  rcases h with hi | hj
+  · exact submatrix_one_mul_apply_eq_zero _ hi j
+  · rw [Matrix.mul_apply]
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
-  · exact submatrix_one_mul_apply_eq_zero _ hi j
 
 /-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
 left. -/
