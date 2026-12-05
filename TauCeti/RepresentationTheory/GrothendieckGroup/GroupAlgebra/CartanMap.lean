@@ -70,6 +70,8 @@ theorem groupAlgebraBaseChangeK0_comp_cartanMap :
         ((MonoidAlgebra.mapRingHom G (algebraMap k K)).finiteProjectiveModulesK0Extend) := by
   apply ExactK0.hom_ext
   intro P
+  -- The `change` unfolds the two `AddMonoidHom.comp` applications to their pointwise
+  -- form on the generator `ExactK0.of P`; no single rewrite lemma names both sides.
   change groupAlgebraBaseChangeK0 K (cartanMap k[G] (ExactK0.of P)) =
     cartanMap K[G]
       ((MonoidAlgebra.mapRingHom G (algebraMap k K)).finiteProjectiveModulesK0Extend

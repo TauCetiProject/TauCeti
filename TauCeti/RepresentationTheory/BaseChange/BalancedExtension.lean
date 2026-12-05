@@ -47,6 +47,12 @@ section
 variable {k : Type u} (K : Type u) [CommRing k] [CommRing K] [Algebra k K]
 variable {M : Type u} [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTower k k[G] M]
 
+-- The action of a subring of scalars on a balanced extension, used for the `k`-module
+-- structure in `baseChangeTmulInner`'s type, is `BalancedExtension.moduleBase`
+-- (restriction of the `K[G]`-action); it is only a local instance in its home file, so
+-- activate it here too.
+attribute [local instance low] BalancedExtension.moduleBase
+
 omit [Finite G] in
 /-- The scalar action on the module underlying a scalar-extended representation is given by
 its algebra homomorphism. -/
@@ -54,6 +60,20 @@ private theorem smul_baseChange_asModule (a : K[G])
     (x : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule) :
     a • x = ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom a x :=
   rfl
+
+omit [Finite G] in
+/-- The algebra map into a monoid algebra is the basis element `single 1`. -/
+private theorem algebraMap_single_one (r : k) :
+    (algebraMap k k[G] r) = (MonoidAlgebra.single (1 : G) r : k[G]) := by
+  simp [MonoidAlgebra.coe_algebraMap]
+
+omit [Finite G] in
+/-- The algebra map `k → K[G]` is the basis element `single 1` of the image of `r` in
+`K`: the scalar tower `k → K → K[G]` applied to `MonoidAlgebra.coe_algebraMap` at `K`. -/
+private theorem algebraMap_single_one_baseChange (r : k) :
+    (algebraMap k K[G] r) = (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
+  rw [IsScalarTower.algebraMap_apply k K K[G] r]
+  simp [MonoidAlgebra.coe_algebraMap]
 
 /-- The semilinear map `m ↦ 1 ⊗ m` from a `k[G]`-module to the scalar extension of the
 corresponding representation, along the coefficient extension `k[G] →+* K[G]`. -/
@@ -72,12 +92,17 @@ private noncomputable def baseChangeOneTmul :
             ((MonoidAlgebra.mapRingHom G (algebraMap k K)) 0) (1 ⊗ₜ[k] m)
         simp
     | add a b ha hb =>
+        -- The induction hypotheses are restated through the `asModule` wrapper's action
+        -- (the `asAlgebraHom` form), which is how the goal reads after the `change`
+        -- below; there is no rewrite lemma for the wrapper's action on a sum.
         have ha' : (1 : K) ⊗ₜ[k] (a • m) =
             ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
               ((MonoidAlgebra.mapRingHom G (algebraMap k K)) a) (1 ⊗ₜ[k] m) := ha
         have hb' : (1 : K) ⊗ₜ[k] (b • m) =
             ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
               ((MonoidAlgebra.mapRingHom G (algebraMap k K)) b) (1 ⊗ₜ[k] m) := hb
+        -- As in the zero case, the `change` unfolds the `asModule` wrapper's scalar
+        -- action to the algebra homomorphism; no rewrite lemma names it.
         change (1 : K) ⊗ₜ[k] ((a + b) • m) =
           ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
             ((MonoidAlgebra.mapRingHom G (algebraMap k K)) (a + b)) (1 ⊗ₜ[k] m)
@@ -88,10 +113,12 @@ private noncomputable def baseChangeOneTmul :
           rw [show (MonoidAlgebra.single g c : k[G]) =
             (MonoidAlgebra.single (1 : G) c : k[G]) * (MonoidAlgebra.single g (1 : k) : k[G]) by
               rw [MonoidAlgebra.single_mul_single, one_mul, mul_one]]
-          have hsc : algebraMap k k[G] c = (MonoidAlgebra.single (1 : G) c : k[G]) := by
-            simp [MonoidAlgebra.coe_algebraMap]
+          have hsc : algebraMap k k[G] c = (MonoidAlgebra.single (1 : G) c : k[G]) :=
+            algebraMap_single_one c
           rw [mul_smul, ← hsc]
           exact IsScalarTower.algebraMap_smul k[G] _ _
+        -- As in the zero case, the `change` unfolds the `asModule` wrapper's scalar
+        -- action to the algebra homomorphism; no rewrite lemma names it.
         change (1 : K) ⊗ₜ[k] ((MonoidAlgebra.single g c : k[G]) • m) =
           ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
             ((MonoidAlgebra.mapRingHom G (algebraMap k K)) (MonoidAlgebra.single g c)) (1 ⊗ₜ[k] m)
@@ -100,83 +127,121 @@ private noncomputable def baseChangeOneTmul :
           Representation.ofModule'_apply, hact, TensorProduct.tmul_smul,
           TensorProduct.smul_tmul', Algebra.smul_def, mul_one]
 
+omit [Finite G] in
+/-- The semilinear map `baseChangeOneTmul` sends `m` to the pure tensor `1 ⊗ₜ m`, read in
+the `asModule` type of the scalar-extended representation. (The `show` form is needed:
+the plain equation between the `asModule` type and the tensor product does not
+elaborate as a standalone statement.) -/
+private theorem baseChangeOneTmul_apply (m : M) :
+    baseChangeOneTmul K m =
+      (show ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule from
+        (1 : K) ⊗ₜ[k] m) :=
+  rfl
+
+/-- The curried inner map of the inverse identification: `c ↦ (m ↦ (single 1 c) ⊗ m)`,
+as a `k`-linear map `K →ₗ[k] M →ₗ[k] BalancedExtension (mapRingHom G (algebraMap k K)) M`.
+Its `TensorProduct.lift` is the inverse map. The `k`-module structure on the balanced
+extension used here is `BalancedExtension.moduleBase`, pinned by the `letI` (the same
+device as in `TauCeti.BalancedExtension.includeRightBase`). -/
+private noncomputable def baseChangeTmulInner :
+    K →ₗ[k] M →ₗ[k] BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M :=
+  letI : Module k (BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M) :=
+    BalancedExtension.moduleBase (MonoidAlgebra.mapRingHom G (algebraMap k K)) M k
+  { toFun := fun c =>
+      { toFun := fun m =>
+          BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+            (MonoidAlgebra.single (1 : G) c) m
+        map_add' := fun _ _ => BalancedExtension.tmul_add _ _ _
+        map_smul' := fun r m => by
+          have e1 : BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+                (MonoidAlgebra.single (1 : G) c)
+                ((algebraMap k k[G] r) • m) =
+              BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+                (MonoidAlgebra.single (1 : G) (c * algebraMap k K r)) m := by
+            rw [algebraMap_single_one, BalancedExtension.tmul_smul,
+              MonoidAlgebra.mapRingHom_single, MonoidAlgebra.single_mul_single, mul_one]
+          -- The scalar action on the right is `BalancedExtension.moduleBase`, so `r`
+          -- acts through `algebraMap k K[G] r`; the `change` unfolds that instance,
+          -- which no rewrite lemma names.
+          change BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+              (MonoidAlgebra.single (1 : G) c) (r • m) =
+            (algebraMap k K[G] r) •
+              BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+                (MonoidAlgebra.single (1 : G) c) m
+          rw [← IsScalarTower.algebraMap_smul k[G] r m, e1, BalancedExtension.smul_tmul,
+            algebraMap_single_one_baseChange, MonoidAlgebra.single_mul_single, mul_one,
+            mul_comm c (algebraMap k K r)] }
+    map_add' := fun _ _ => by
+      apply LinearMap.ext
+      intro m
+      simp [← BalancedExtension.add_tmul]
+    map_smul' := fun r c => by
+      apply LinearMap.ext
+      intro m
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply]
+      have e2 : r •
+            BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+              (MonoidAlgebra.single (1 : G) c) m =
+          BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+            (MonoidAlgebra.single (1 : G) (algebraMap k K r * c)) m := by
+        -- As in the inner `map_smul'`, the `change` unfolds the `moduleBase` action.
+        change (algebraMap k K[G] r) •
+            BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+              (MonoidAlgebra.single (1 : G) c) m = _
+        rw [BalancedExtension.smul_tmul, algebraMap_single_one_baseChange,
+          MonoidAlgebra.single_mul_single, mul_one]
+      -- Restate the goal through the `moduleBase` action (the `change` unfolds that
+      -- instance) so that `Algebra.smul_def` and `e2` apply.
+      change BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+          (MonoidAlgebra.single (1 : G) (r • c)) m =
+        r •
+          BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+            (MonoidAlgebra.single (1 : G) c) m
+      rw [Algebra.smul_def, e2] }
+
+omit [Finite G] in
+/-- The curried inner map of the inverse identification, on elements. -/
+private theorem baseChangeTmulInner_apply (c : K) (m : M) :
+    baseChangeTmulInner K c m =
+      BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+        (MonoidAlgebra.single (1 : G) c) m :=
+  rfl
+
+omit [Finite G] [Module k M] [IsScalarTower k k[G] M] in
+/-- The balanced-extension computation behind the pure-tensor `single g b` case of the
+inverse identification's `K[G]`-linearity: balancing moves the `k[G]`-action across the
+tensor, and the two basis elements then multiply. (Stated on the balanced-extension side
+only: the corresponding statement about the lifted map itself, whose domain is the
+`asModule` type, does not elaborate as a standalone statement.) -/
+private theorem tmul_single_one_smul (g : G) (b c : K) (m : M) :
+    BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+        (MonoidAlgebra.single (1 : G) (b * c)) ((MonoidAlgebra.single g (1 : k)) • m) =
+      (MonoidAlgebra.single g b) •
+        BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
+          (MonoidAlgebra.single (1 : G) c) m := by
+  rw [BalancedExtension.tmul_smul, BalancedExtension.smul_tmul]
+  congr 1
+  rw [show (MonoidAlgebra.mapRingHom G (algebraMap k K))
+        (MonoidAlgebra.single g (1 : k) : k[G]) =
+      (MonoidAlgebra.single g (1 : K) : K[G]) by
+    rw [MonoidAlgebra.mapRingHom_single]
+    simp]
+  simp only [MonoidAlgebra.single_mul_single, mul_one, one_mul]
+
 /-- The `K[G]`-linear map from the scalar extension of a representation back to the
-extension of scalars of the module, `c ⊗ m ↦ (single 1 c) ⊗ m`. It is built with
+extension of scalars of the module, `c ⊗ m ↦ (single 1 c) ⊗ m`: the `TensorProduct.lift`
+of `baseChangeTmulInner`, with `K[G]`-linearity checked by induction on the tensor and
+then on the algebra element (the basis-element case reduces, via
+`TensorProduct.lift.tmul`, to `tmul_single_one_smul`). It is built with
 `TensorProduct.lift` rather than `LinearMap.liftBaseChange`: the domain here is the
 `asModule` type of the base-changed representation, which is only definitionally the
-tensor product, and the `K[G]`-linearity induction over pure tensors does not elaborate
-against the raw-tensor-typed `liftBaseChange`. -/
+tensor product, and the
+`K[G]`-linearity induction over pure tensors does not elaborate against the
+raw-tensor-typed `liftBaseChange`. -/
 private noncomputable def baseChangeTmulInv :
     ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule →ₗ[K[G]]
       BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M :=
-  letI : Module k (BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M) :=
-    BalancedExtension.moduleBase (MonoidAlgebra.mapRingHom G (algebraMap k K)) M k
-  { toFun := (TensorProduct.lift
-      { toFun := fun c =>
-          { toFun := fun m =>
-              BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                (MonoidAlgebra.single (1 : G) c) m
-            map_add' := fun _ _ => BalancedExtension.tmul_add _ _ _
-            map_smul' := fun r m => by
-              have hrr : (algebraMap k k[G] r) =
-                  (MonoidAlgebra.single (1 : G) r : k[G]) := by
-                simp [MonoidAlgebra.coe_algebraMap]
-              have hmap1 : (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                    (MonoidAlgebra.single (1 : G) r : k[G]) =
-                  (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-                rw [MonoidAlgebra.mapRingHom_single]
-              have e1 : BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                    (MonoidAlgebra.single (1 : G) c)
-                    ((algebraMap k k[G] r) • m) =
-                  BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                    (MonoidAlgebra.single (1 : G) (c * algebraMap k K r)) m := by
-                rw [hrr, BalancedExtension.tmul_smul, hmap1,
-                  MonoidAlgebra.single_mul_single, mul_one]
-              have hrr2 : (algebraMap k K[G] r) =
-                  (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-                have h2 : (algebraMap K K[G]) (algebraMap k K r) =
-                    (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-                  simp [MonoidAlgebra.coe_algebraMap]
-                exact h2
-              change BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                  (MonoidAlgebra.single (1 : G) c) (r • m) =
-                (algebraMap k K[G] r) •
-                  BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                    (MonoidAlgebra.single (1 : G) c) m
-              rw [← IsScalarTower.algebraMap_smul k[G] r m, e1, BalancedExtension.smul_tmul,
-                hrr2, MonoidAlgebra.single_mul_single, mul_one,
-                mul_comm c (algebraMap k K r)] }
-        map_add' := fun _ _ => by
-          apply LinearMap.ext
-          intro m
-          simp [← BalancedExtension.add_tmul]
-        map_smul' := fun r c => by
-          apply LinearMap.ext
-          intro m
-          simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply]
-          have hrr2 : (algebraMap k K[G] r) =
-              (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-            have h2 : (algebraMap K K[G]) (algebraMap k K r) =
-                (MonoidAlgebra.single (1 : G) (algebraMap k K r) : K[G]) := by
-              simp [MonoidAlgebra.coe_algebraMap]
-            exact h2
-          have e2 : r •
-                BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                  (MonoidAlgebra.single (1 : G) c) m =
-              BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                (MonoidAlgebra.single (1 : G) (algebraMap k K r * c)) m := by
-            change (algebraMap k K[G] r) •
-                BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                  (MonoidAlgebra.single (1 : G) c) m = _
-            rw [BalancedExtension.smul_tmul, hrr2,
-              MonoidAlgebra.single_mul_single, mul_one]
-          change BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-              (MonoidAlgebra.single (1 : G) (r • c)) m =
-            r •
-              BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                (MonoidAlgebra.single (1 : G) c) m
-          rw [Algebra.smul_def, e2] } :
-      K ⊗[k] M →ₗ[k] BalancedExtension (MonoidAlgebra.mapRingHom G (algebraMap k K)) M)
+  { toFun := TensorProduct.lift (baseChangeTmulInner K)
     map_add' := map_add _
     map_smul' := fun a x => by
       induction x using TensorProduct.inductionOn with
@@ -206,24 +271,18 @@ private noncomputable def baseChangeTmulInv :
           | single g b =>
               rw [ht, Representation.asAlgebraHom_baseChange_single_tmul,
                 Representation.ofModule'_apply]
-              simp only [TensorProduct.lift.tmul, LinearMap.coe_mk, AddHom.coe_mk]
-              rw [BalancedExtension.tmul_smul, RingHom.id_apply,
-                BalancedExtension.smul_tmul]
-              congr 1
-              rw [show (MonoidAlgebra.mapRingHom G (algebraMap k K))
-                  (MonoidAlgebra.single g (1 : k) : k[G]) =
-                (MonoidAlgebra.single g (1 : K) : K[G]) by
-                rw [MonoidAlgebra.mapRingHom_single]
-                simp]
-              simp only [MonoidAlgebra.single_mul_single, mul_one, one_mul] }
+              simp only [TensorProduct.lift.tmul, baseChangeTmulInner_apply,
+                RingHom.id_apply]
+              exact tmul_single_one_smul K g b c m }
 
 omit [Finite G] in
 /-- The inverse map of the balanced-extension identification, on pure tensors. -/
 private theorem baseChangeTmulInv_tmul (c : K) (m : M) :
     baseChangeTmulInv K (c ⊗ₜ[k] m) =
       BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
-        (MonoidAlgebra.single (1 : G) c) m :=
-  rfl
+        (MonoidAlgebra.single (1 : G) c) m := by
+  change (TensorProduct.lift (baseChangeTmulInner K)) (c ⊗ₜ[k] m) = _
+  rw [TensorProduct.lift.tmul, baseChangeTmulInner_apply]
 
 /-- The forward map of the balanced-extension identification: extension of scalars of a
 `k[G]`-module, viewed through the balanced tensor product, maps to the scalar extension
@@ -264,9 +323,12 @@ noncomputable def balancedExtensionMonoidAlgebraEquiv :
           rw [hx, hy]
           exact (map_add _ _ _).symm
       | tmul c m =>
+          -- The goal is the composite linear map applied to a pure tensor; the
+          -- `change` exposes that application (the coercion of the composite) so
+          -- the two computation rules can rewrite it.
           change baseChangeFwd K (baseChangeTmulInv K (c ⊗ₜ[k] m)) = c ⊗ₜ[k] m
           rw [baseChangeTmulInv_tmul, baseChangeFwd_tmul, smul_baseChange_asModule,
-            show (baseChangeOneTmul K) m = (1 : K) ⊗ₜ[k] m from rfl]
+            baseChangeOneTmul_apply]
           have h1 : ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asAlgebraHom
                 (MonoidAlgebra.single (1 : G) c) ((1 : K) ⊗ₜ[k] m) = c ⊗ₜ[k] m := by
             rw [Representation.asAlgebraHom_baseChange_single_tmul, mul_one,
@@ -276,8 +338,7 @@ noncomputable def balancedExtensionMonoidAlgebraEquiv :
       apply BalancedExtension.hom_ext
       intro m
       simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.id_apply]
-      rw [baseChangeFwd_tmul, one_smul,
-        show (baseChangeOneTmul K) m = (1 : K) ⊗ₜ[k] m from rfl, baseChangeTmulInv_tmul,
+      rw [baseChangeFwd_tmul, one_smul, baseChangeOneTmul_apply, baseChangeTmulInv_tmul,
         ← MonoidAlgebra.one_def])
 
 omit [Finite G] in
@@ -303,7 +364,7 @@ theorem balancedExtensionMonoidAlgebraEquiv_tmul (s : K[G]) (p : M) :
       s • (show ((Representation.ofModule' (k := k) (G := G) M).baseChange K).asModule from
         (1 : K) ⊗ₜ[k] p) := by
   simp only [balancedExtensionMonoidAlgebraEquiv, LinearEquiv.coe_ofLinearMap]
-  rw [baseChangeFwd_tmul, show (baseChangeOneTmul K) p = (1 : K) ⊗ₜ[k] p from rfl]
+  rw [baseChangeFwd_tmul, baseChangeOneTmul_apply]
 
 omit [Finite G] in
 /-- The identification of extension of scalars with scalar extension of the
