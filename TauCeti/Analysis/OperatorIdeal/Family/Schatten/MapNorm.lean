@@ -35,6 +35,8 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
   (`TauCeti.one_le_schattenMapNorm_of_apply_eq_self`); so the identity of `S₂(E, E)` for a
   nonzero `E` has `‖id‖_p = 1` (`TauCeti.schattenMapNorm_id`), while on the zero space every map
   has `‖·‖_p = 0` (`TauCeti.schattenMapNorm_of_subsingleton`).
+* At `p = 2` the `S_p` norm of a bounded operator on `S₂` is its operator norm
+  (`TauCeti.schattenMapNorm_two`).
 
 The completely bounded norm `‖T‖_{cb,p}` is the supremum of this norm over the amplifications
 `T^{(m)} : S₂(E^m, F^m) → S₂(E'^m, F'^m)`, `[A_{ij}] ↦ [T A_{ij}]`.
@@ -209,5 +211,25 @@ theorem schattenMapNorm_id [Nontrivial E] :
     schattenGauge_starProjection_of_finrank_eq_one p _ hU
   exact one_le_schattenMapNorm_of_apply_eq_self (A := A) rfl
     (by simpa using hA.trans_ne one_ne_zero) (by simp [hA])
+
+/-- **The Hilbert–Schmidt endpoint.** At `p = 2` the `S_p` norm of a bounded operator on `S₂` is
+its operator norm. -/
+theorem schattenMapNorm_two (T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm 2 (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') = ‖T‖ₑ := by
+  have hle : schattenMapNorm 2 (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') ≤
+      ‖T‖ₑ := schattenMapNorm_le fun A hA ↦ by
+    rw [← schattenOperatorGauge_apply, ← OperatorGauge.Carrier.enorm_eq_gauge] at hA ⊢
+    exact (T.le_opENorm_of_le hA).trans_eq (mul_one _)
+  refine le_antisymm hle ?_
+  have hfin := (hle.trans_lt eNorm_lt_top).ne
+  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hfin]
+  refine ENNReal.ofReal_le_ofReal (T.opNorm_le_bound ENNReal.toReal_nonneg fun A ↦ ?_)
+  have h := schattenGauge_apply_le_schattenMapNorm_mul (p := 2)
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') (A := A)
+    (by rw [← schattenOperatorGauge_apply]; exact A.gauge_lt_top.ne)
+  rw [← schattenOperatorGauge_apply, ← schattenOperatorGauge_apply,
+    ← OperatorGauge.Carrier.enorm_eq_gauge, ← OperatorGauge.Carrier.enorm_eq_gauge] at h
+  rw [← toReal_eNorm, ← toReal_eNorm, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top hfin eNorm_ne_top) h
 
 end TauCeti

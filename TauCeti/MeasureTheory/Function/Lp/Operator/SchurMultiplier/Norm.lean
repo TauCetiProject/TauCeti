@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.MapNorm
+
+/-!
+# The `S_p` norm of a Schur multiplier
+
+For `1 ≤ p ≤ ∞` and an essentially bounded symbol `M ∈ L^∞(μ ⊗ ν)`, the **`S_p` norm** of the
+Schur multiplier `S_M` is the `S_p` norm of a linear map on Hilbert–Schmidt operators
+(`TauCeti.schattenMapNorm`) applied to `S_M`:
+
+`‖S_M‖_p = sup { ‖S_M(A)‖_p : A ∈ S₂, ‖A‖_p ≤ 1 } ∈ [0, ∞]`
+
+(`TauCeti.schurMultiplierNorm`). It is a function of the class of `M` in `L^∞(μ ⊗ ν)`, so it is
+unchanged when `M` is changed on a null set.
+
+* `‖S_M(A)‖_p ≤ ‖S_M‖_p ‖A‖_p` for `A` of finite `p`-gauge
+  (`TauCeti.schattenGauge_schurMultiplierOperator_le`).
+* `M ↦ ‖S_M‖_p` is a seminorm with values in `[0, ∞]` (`TauCeti.schurMultiplierNorm_zero`,
+  `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`), and
+  `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` unless `‖S_M‖_p = 0` and `‖S_N‖_p = ∞`
+  (`TauCeti.schurMultiplierNorm_mul_le`).
+* At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
+  (`TauCeti.schurMultiplierNorm_two`).
+* On one σ-finite space with `L²(μ) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
+  `p` (`TauCeti.schurMultiplierNorm_const`); in particular `‖S_1‖_p = 1`
+  (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
+  (`TauCeti.schurMultiplierNorm_of_subsingleton`).
+
+## References
+
+* V. Lafforgue and M. de la Salle, *Noncommutative Lp-spaces without the completely bounded
+  approximation property*, Duke Math. J. **160** (2011), 71–116, for the norms of Schur
+  multipliers on `S_p`.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+  {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The **`S_p` norm** `‖S_M‖_p ∈ [0, ∞]` of the Schur multiplier with symbol `M`: the supremum
+of `‖S_M(A)‖_p` over Hilbert–Schmidt operators `A` with `‖A‖_p ≤ 1`. -/
+def schurMultiplierNorm (M : Lp 𝕜 ∞ (μ.prod ν)) : ℝ≥0∞ :=
+  schattenMapNorm p (schurMultiplierOperator M :
+    SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))
+
+theorem schurMultiplierNorm_def (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p M = schattenMapNorm p (schurMultiplierOperator M :
+      SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :=
+  (rfl)
+
+variable {p}
+
+/-- **The defining bound.** `‖S_M(A)‖_p ≤ ‖S_M‖_p ‖A‖_p` for `A` of finite `p`-gauge. -/
+theorem schattenGauge_schurMultiplierOperator_le (M : Lp 𝕜 ∞ (μ.prod ν))
+    {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)}
+    (hA : schattenGauge p A.toContinuousLinearMap ≠ ∞) :
+    schattenGauge p (schurMultiplierOperator M A).toContinuousLinearMap ≤
+      schurMultiplierNorm p M * schattenGauge p A.toContinuousLinearMap :=
+  schattenGauge_apply_le_schattenMapNorm_mul _ hA
+
+@[simp]
+theorem schurMultiplierNorm_zero : schurMultiplierNorm p (0 : Lp 𝕜 ∞ (μ.prod ν)) = 0 := by
+  rw [schurMultiplierNorm_def, schurMultiplierOperator_zero, ContinuousLinearMap.toLinearMap_zero,
+    schattenMapNorm_zero]
+
+theorem schurMultiplierNorm_smul (c : 𝕜) (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p (c • M) = ‖c‖ₑ * schurMultiplierNorm p M := by
+  rw [schurMultiplierNorm_def, schurMultiplierOperator_smul, ContinuousLinearMap.toLinearMap_smul,
+    schattenMapNorm_smul, schurMultiplierNorm_def]
+
+@[simp]
+theorem schurMultiplierNorm_neg (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p (-M) = schurMultiplierNorm p M := by
+  rw [← neg_one_smul 𝕜 M, schurMultiplierNorm_smul, eNorm_neg, eNorm_one, one_mul]
+
+theorem schurMultiplierNorm_add_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p (M + N) ≤ schurMultiplierNorm p M + schurMultiplierNorm p N := by
+  rw [schurMultiplierNorm_def, schurMultiplierOperator_add, ContinuousLinearMap.toLinearMap_add]
+  exact schattenMapNorm_add_le _ _
+
+/-- **Products of symbols.** `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p`, read in `[0, ∞]`, unless
+`‖S_M‖_p = 0` and `‖S_N‖_p = ∞`. -/
+theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν))
+    (h : schurMultiplierNorm p M ≠ 0 ∨ schurMultiplierNorm p N ≠ ∞) :
+    schurMultiplierNorm p (M * N) ≤ schurMultiplierNorm p M * schurMultiplierNorm p N := by
+  rw [schurMultiplierNorm_def, schurMultiplierOperator_mul, ContinuousLinearMap.toLinearMap_comp]
+  exact schattenMapNorm_comp_le _ _ h
+
+/-- **The Hilbert–Schmidt endpoint.** `‖S_M‖₂ = ‖M‖_∞`. -/
+@[simp]
+theorem schurMultiplierNorm_two (M : Lp 𝕜 ∞ (μ.prod ν)) : schurMultiplierNorm 2 M = ‖M‖ₑ := by
+  rw [schurMultiplierNorm_def, schattenMapNorm_two, ← ofReal_norm, norm_schurMultiplierOperator,
+    ofReal_norm]
+
+/-- On the zero space every Schur multiplier has `‖S_M‖_p = 0`. -/
+theorem schurMultiplierNorm_of_subsingleton
+    [Subsingleton (SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))] (M : Lp 𝕜 ∞ (μ.prod ν)) :
+    schurMultiplierNorm p M = 0 :=
+  schattenMapNorm_of_subsingleton _
+
+/-- **The constant symbol.** On a σ-finite space with `L²(μ) ≠ 0`, the Schur multiplier with
+the constant symbol `c` has `‖S_c‖_p = |c|` for every `p`. -/
+theorem schurMultiplierNorm_const [Nontrivial (Lp 𝕜 2 μ)] (c : 𝕜) :
+    schurMultiplierNorm p (c • (1 : Lp 𝕜 ∞ (μ.prod μ))) = ‖c‖ₑ := by
+  rw [schurMultiplierNorm_smul, schurMultiplierNorm_def, schurMultiplierOperator_one,
+    ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id, schattenMapNorm_id, mul_one]
+
+/-- **The identity multiplier.** On a σ-finite space with `L²(μ) ≠ 0`, `‖S_1‖_p = 1`. -/
+@[simp]
+theorem schurMultiplierNorm_one [Nontrivial (Lp 𝕜 2 μ)] :
+    schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod μ)) = 1 := by
+  simpa using schurMultiplierNorm_const (p := p) (μ := μ) (1 : 𝕜)
+
+end TauCeti
