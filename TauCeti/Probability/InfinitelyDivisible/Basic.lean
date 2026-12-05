@@ -10,12 +10,13 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Group.Convolution.Power
-import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ZeroFree
 import TauCeti.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Independence.ConvolutionPower
 
@@ -29,13 +30,14 @@ probability law `μ` is *infinitely divisible* (`TauCeti.IsInfinitelyDivisible`)
 `μ`.
 
 On a real inner product space the characteristic function of `iidSumLaw ν n` is `(charFun ν)ⁿ`.
-This gives the closure properties below, all through the uniqueness of characteristic functions.
+The zero-free result below holds in finite dimensions; convolution and affine closure follow
+from convolution-power algebra.
 
-* **No zeros.** If `ν` is an `(n + 1)`-st root of `μ`, the symmetrized law of `x - y` under
-  `ν ⊗ ν` has characteristic function `‖charFun μ‖ ^ (2 / (n + 1))`. These functions tend to the
-  indicator of `{charFun μ ≠ 0}`, which is equal to `1` near `0`; by Lévy's continuity theorem the
-  limit is a characteristic function, hence continuous, and the line or space is connected, so
-  `charFun μ` has no zeros.
+* **No zeros (finite dimensions).** If `ν` is an `(n + 1)`-st root of `μ`, the law of `x - y`
+  under `ν ⊗ ν` has characteristic function `‖charFun μ‖ ^ (2 / (n + 1))`. These functions tend
+  to the indicator of `{charFun μ ≠ 0}`, which equals `1` near `0`. Lévy's continuity theorem
+  makes the limit a characteristic function, hence continuous. Connectedness of the
+  finite-dimensional space implies that `charFun μ` has no zeros.
 * **Convolution and affine images.** Roots of `μ` and `ν` convolve to roots of `μ ∗ ν`, and an
   affine image of a root, with the translation divided by `n`, is a root of the affine image.
 * **Weak limits.** On `ℝ`, the same symmetrization shows that the limit `μ₀` of infinitely
@@ -56,7 +58,7 @@ This gives the closure properties below, all through the uniqueness of character
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
-  divisible law has no zeros.
+  divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
   and affine images of infinitely divisible laws are infinitely divisible.
 * `TauCeti.isInfinitelyDivisible_of_tendsto`: a weak limit of infinitely divisible laws on `ℝ` is
@@ -67,7 +69,8 @@ This gives the closure properties below, all through the uniqueness of character
 * A. Klenke, *Probability Theory: A Comprehensive Course*, 3rd ed., Universitext, Springer,
   2020, Definition 16.1, Exercise 16.1.2 and Corollary 16.9.
 * V. V. Petrov, *Sums of Independent Random Variables*, Springer, 1975, Theorems II.1–II.3.
-* O. Kallenberg, *Foundations of Modern Probability*, 2nd ed., Springer, 2002, Theorem 7.7.
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
+  Modelling 99, Springer, 2021, Theorem 7.7(i), p. 152.
 
 The proof that the characteristic function has no zeros follows
 `CKMA/Probability/InfinitelyDivisible/CharRoot.lean` (`charFun_ne_zero_of_isInfinitelyDivisible`)
@@ -103,6 +106,15 @@ theorem iidSumLaw_def (μ : Measure α) (n : ℕ) :
 theorem iidSumLaw_zero (μ : Measure α) : iidSumLaw μ 0 = Measure.dirac 0 := by
   simp [iidSumLaw_def, Measure.pi_of_empty (fun _ : Fin 0 ↦ μ)]
 
+/-- A single draw has the original law. -/
+@[simp]
+theorem iidSumLaw_one (μ : Measure α) : iidSumLaw μ 1 = μ := by
+  rw [iidSumLaw_def]
+  convert (measurePreserving_funUnique μ (Fin 1)).map_eq using 2
+  · ext x
+    simp [MeasurableEquiv.funUnique_apply]
+  · congr 1
+
 /-- For a finite measure `μ`, `iidSumLaw μ n` is the `n`-th convolution power of `μ`. -/
 theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [IsFiniteMeasure μ]
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
@@ -114,9 +126,10 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
     refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
     rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
       ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
-  rw [iidSumLaw_def, Measure.pi_smul, Measure.map_smul, Measure.map_sum_pi_eq_convolutionPower,
-    Fintype.card_fin, ENNReal.smul_def, ENNReal.smul_def, Measure.convolutionPower_smul]
-  · simp
+  rw [iidSumLaw_def, Measure.pi_smul, Measure.map_smul,
+    Measure.map_sum_pi_eq_convolutionPower]
+  · simp only [Fintype.card_fin, ENNReal.smul_def, Measure.convolutionPower_smul,
+      Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
   · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
@@ -146,7 +159,50 @@ theorem IsInfinitelyDivisible.exists_iidSumLaw_eq {μ : Measure α} (h : IsInfin
     {n : ℕ} (hn : 0 < n) : ∃ ν : Measure α, IsProbabilityMeasure ν ∧ iidSumLaw ν n = μ :=
   h.2 n hn
 
+/-- **Convolution.** The convolution of two infinitely divisible laws is infinitely divisible:
+the convolutions of their `n`-th roots are `n`-th roots of the convolution. -/
+theorem IsInfinitelyDivisible.conv [MeasurableAdd₂ α]
+    {μ ν : Measure α} (hμ : IsInfinitelyDivisible μ) (hν : IsInfinitelyDivisible ν) :
+    IsInfinitelyDivisible (μ ∗ ν) := by
+  have := hμ.1
+  have := hν.1
+  refine ⟨inferInstance, fun n hn ↦ ?_⟩
+  obtain ⟨μ', hμ', rfl⟩ := hμ.2 n hn
+  obtain ⟨ν', hν', rfl⟩ := hν.2 n hn
+  refine ⟨μ' ∗ ν', inferInstance, ?_⟩
+  simp only [iidSumLaw_eq_convolutionPower, Measure.convolutionPower_conv]
+
 end Defs
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [SecondCountableTopology E]
+
+/-- **Affine images.** The image of an infinitely divisible law under `x ↦ a • x + b` is
+infinitely divisible: the image of an `n`-th root under `x ↦ a • x + n⁻¹ • b` is an `n`-th root
+of it. -/
+theorem IsInfinitelyDivisible.map_smul_add
+    {μ : Measure E} (h : IsInfinitelyDivisible μ) (a : ℝ) (b : E) :
+    IsInfinitelyDivisible (μ.map fun x ↦ a • x + b) := by
+  have := h.1
+  refine ⟨inferInstance, fun n hn ↦ ?_⟩
+  obtain ⟨ν, hν, rfl⟩ := h.2 n hn
+  let f : E →+ E := DistribSMul.toAddMonoidHom E a
+  have hf : Measurable f := measurable_id.const_smul a
+  have hoffset : n • ((n : ℝ)⁻¹ • b) = b := by
+    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'),
+      one_smul]
+  refine ⟨ν.map fun x ↦ a • x + (n : ℝ)⁻¹ • b, inferInstance, ?_⟩
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower]
+  have hmap (c : E) : (ν.map fun x ↦ a • x + c) = (ν.map f).map (c + ·) := by
+    rw [Measure.map_map (by fun_prop) hf]
+    simp [f, Function.comp_def, add_comm]
+  rw [hmap, Measure.convolutionPower_map_add, hoffset, ← Measure.map_convolutionPower ν f hf,
+    Measure.map_map (by fun_prop) hf]
+  simp [f, Function.comp_def, add_comm]
+
+end NormedSpace
 
 section InnerProductSpace
 
@@ -166,47 +222,10 @@ theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFin
   have hlaw : ¬ IsFiniteMeasure (iidSumLaw μ n) := by
     rw [not_isFiniteMeasure_iff, iidSumLaw_def,
       Measure.map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i)
-        MeasurableSet.univ, Set.preimage_univ, Measure.pi_univ, Finset.prod_const,
-      not_isFiniteMeasure_iff.1 hμ, Finset.card_univ, Fintype.card_fin, ENNReal.top_pow hn.ne']
+        MeasurableSet.univ]
+    simp [Measure.pi_univ, not_isFiniteMeasure_iff.1 hμ, hn.ne']
   rw [charFun_of_not_isFiniteMeasure hlaw, charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply,
     zero_pow hn.ne']
-
-/-- **Convolution.** The convolution of two infinitely divisible laws is infinitely divisible:
-the convolutions of their `n`-th roots are `n`-th roots of the convolution. -/
-theorem IsInfinitelyDivisible.conv [CompleteSpace E] [SecondCountableTopology E]
-    {μ ν : Measure E} (hμ : IsInfinitelyDivisible μ) (hν : IsInfinitelyDivisible ν) :
-    IsInfinitelyDivisible (μ ∗ ν) := by
-  have := hμ.1
-  have := hν.1
-  refine ⟨inferInstance, fun n hn ↦ ?_⟩
-  obtain ⟨μ', hμ', rfl⟩ := hμ.2 n hn
-  obtain ⟨ν', hν', rfl⟩ := hν.2 n hn
-  refine ⟨μ' ∗ ν', inferInstance, Measure.ext_of_charFun (funext fun t ↦ ?_)⟩
-  rw [charFun_iidSumLaw, charFun_conv, charFun_conv, mul_pow, charFun_iidSumLaw,
-    charFun_iidSumLaw]
-
-/-- **Affine images.** The image of an infinitely divisible law under `x ↦ a • x + b` is
-infinitely divisible: the image of an `n`-th root under `x ↦ a • x + n⁻¹ • b` is an `n`-th root
-of it. -/
-theorem IsInfinitelyDivisible.map_smul_add [CompleteSpace E] [SecondCountableTopology E]
-    {μ : Measure E} (h : IsInfinitelyDivisible μ) (a : ℝ) (b : E) :
-    IsInfinitelyDivisible (μ.map fun x ↦ a • x + b) := by
-  have := h.1
-  -- The characteristic function of an affine image.
-  have hmap (ν : Measure E) (c : E) (t : E) :
-      charFun (ν.map fun x ↦ a • x + c) t = charFun ν (a • t) * cexp (inner ℝ c t * I) := by
-    rw [show (fun x ↦ a • x + c) = (· + c) ∘ (a • ·) from rfl,
-      ← Measure.map_map (by fun_prop) (by fun_prop), charFun_map_add_const, charFun_map_smul]
-  refine ⟨inferInstance, fun n hn ↦ ?_⟩
-  obtain ⟨ν, hν, rfl⟩ := h.2 n hn
-  refine ⟨ν.map fun x ↦ a • x + (n : ℝ)⁻¹ • b, inferInstance,
-    Measure.ext_of_charFun (funext fun t ↦ ?_)⟩
-  rw [charFun_iidSumLaw, hmap, hmap, charFun_iidSumLaw, mul_pow, ← Complex.exp_natCast_mul,
-    inner_smul_left]
-  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
-  congr 2
-  simp only [RCLike.conj_to_real, ofReal_mul, ofReal_inv, ofReal_natCast]
-  field_simp
 
 /-- For an infinitely divisible law `μ` and every `n`, the function `‖charFun μ‖ ^ (2 / (n + 1))`
 is a characteristic function: that of the law of `x - y` under `ν ⊗ ν`, for an `(n + 1)`-st root
@@ -221,49 +240,14 @@ theorem IsInfinitelyDivisible.exists_charFun_eq_norm_rpow [SecondCountableTopolo
   have hn : ((n + 1 : ℕ) : ℝ) * (2 / (n + 1 : ℝ)) = 2 := by
     push_cast
     field_simp
-  rw [ProbabilityMeasure.coe_mk, charFun_map_sub_prod, mul_conj, normSq_eq_norm_sq,
-    charFun_iidSumLaw, norm_pow, ← Real.rpow_natCast _ (n + 1), ← Real.rpow_mul (norm_nonneg _), hn,
-    Real.rpow_two]
+  rw [ProbabilityMeasure.coe_mk, charFun_map_sub_prod, charFun_iidSumLaw]
+  have hpow : ‖charFun ν t ^ (n + 1)‖ ^ (2 / (n + 1 : ℝ)) = ‖charFun ν t‖ ^ 2 := by
+    rw [norm_pow, ← Real.rpow_natCast _ (n + 1), ← Real.rpow_mul (norm_nonneg _), hn,
+      Real.rpow_two]
+  rw [hpow]
+  simp [mul_conj, normSq_eq_norm_sq]
 
 variable [FiniteDimensional ℝ E]
-
-/-- If for every `n` the function `‖charFun μ‖ ^ (2 / (n + 1))` is the characteristic function of
-a probability measure, then `charFun μ` has no zeros. The limit of these functions as `n → ∞` is
-the indicator of `{charFun μ ≠ 0}`, which is a characteristic function by Lévy's continuity
-theorem, hence continuous. -/
-theorem charFun_ne_zero_of_forall_exists_charFun_eq_norm_rpow {μ : Measure E}
-    (h : ∀ n : ℕ, ∃ ρ : ProbabilityMeasure E,
-      ∀ t, charFun (ρ : Measure E) t = ((‖charFun μ t‖ ^ (2 / (n + 1 : ℝ)) : ℝ) : ℂ)) (t : E) :
-    charFun μ t ≠ 0 := by
-  choose ρ hρ using h
-  have h0 : charFun μ 0 ≠ 0 := fun h0 ↦ by
-    simpa [h0] using hρ 0 0
-  have hopen : IsOpen {s | charFun μ s ≠ 0} :=
-    isOpen_ne_fun continuous_charFun_of_opensMeasurableSpace continuous_const
-  set g : E → ℂ := fun s ↦ if charFun μ s = 0 then 0 else 1
-  have hg : ContinuousAt g 0 :=
-    (continuousAt_const (y := (1 : ℂ))).congr
-      (eventually_of_mem (hopen.mem_nhds h0) fun s (hs : charFun μ s ≠ 0) ↦ by simp [g, hs])
-  have hexp : Tendsto (fun n : ℕ ↦ 2 / ((n : ℝ) + 1)) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (2 : ℝ)
-  have hlim (s : E) : Tendsto (fun n ↦ charFun (ρ n : Measure E) s) atTop (𝓝 (g s)) := by
-    simp only [hρ, g]
-    split_ifs with hs
-    · refine tendsto_const_nhds.congr fun n ↦ ?_
-      rw [hs, norm_zero, Real.zero_rpow (by positivity), ofReal_zero]
-    · have := (continuous_ofReal.tendsto _).comp
-        ((Real.continuousAt_const_rpow (norm_ne_zero_iff.2 hs)).tendsto.comp hexp)
-      rwa [Real.rpow_zero, ofReal_one] at this
-  obtain ⟨ρ₀, ⟨hρ₀, -⟩, -⟩ := exists_probabilityMeasure_of_tendsto_charFun hg hlim
-  -- `{charFun μ ≠ 0} = {g = 1}` is also closed, since `g = charFun ρ₀` is continuous.
-  have hclosed : IsClosed {s | charFun μ s ≠ 0} := by
-    have hset : {s | charFun μ s ≠ 0} = {s | g s = 1} := by
-      ext s
-      by_cases hs : charFun μ s = 0 <;> simp [g, hs]
-    rw [hset, ← hρ₀]
-    exact isClosed_eq continuous_charFun_of_opensMeasurableSpace continuous_const
-  have huniv := IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨0, h0⟩
-  exact Set.eq_univ_iff_forall.1 huniv t
 
 /-- **No zeros.** The characteristic function of an infinitely divisible law on a
 finite-dimensional real inner product space has no zeros. -/
@@ -271,7 +255,8 @@ theorem IsInfinitelyDivisible.charFun_ne_zero {μ : Measure E} (h : IsInfinitely
     (t : E) : charFun μ t ≠ 0 :=
   charFun_ne_zero_of_forall_exists_charFun_eq_norm_rpow h.exists_charFun_eq_norm_rpow t
 
-/-- The characteristic function of a weak limit of infinitely divisible laws has no zeros. -/
+/-- The characteristic function of a weak limit of infinitely divisible laws on a
+finite-dimensional real inner product space has no zeros. -/
 theorem charFun_ne_zero_of_tendsto {μ : ℕ → ProbabilityMeasure E} {μ₀ : ProbabilityMeasure E}
     (h : Tendsto μ atTop (𝓝 μ₀)) (hμ : ∀ k, IsInfinitelyDivisible (μ k : Measure E)) (t : E) :
     charFun (μ₀ : Measure E) t ≠ 0 := by
@@ -303,7 +288,7 @@ theorem isInfinitelyDivisible_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
   choose ν hν hνμ using fun k ↦ (hμ k).2 n hn
   have hroot (k : ℕ) :
       charFun (ν k) = fun t ↦ cexp (distLog (charFun (μ k : Measure ℝ)) t / n) := by
-    have := hν k
+    have := hν k -- instance for charFun_iidSumLaw
     exact eq_cexp_distLog_div (hμ k).charFun_ne_zero continuous_charFun_of_opensMeasurableSpace
       (by simp) hn.ne' fun t ↦ by rw [← charFun_iidSumLaw, hνμ k]
   have hlog := tendstoLocallyUniformly_distLog
