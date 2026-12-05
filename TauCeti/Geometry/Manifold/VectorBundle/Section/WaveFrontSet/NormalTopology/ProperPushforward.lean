@@ -64,9 +64,6 @@ itself lie over `C`, so they contribute only covectors of `f_* (Γ, C)`.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.ChartWaveFrontSpace.isProperOnSupport_of_mem_supportedIn`: a map proper on
-  `C` is proper on the support of every member of `𝓓'_Γ` supported in `C`
-  (`TauCeti.BundleTest.ChartWaveFrontSpace.supportedIn R Γ C`).
 * `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`: the pushforward
   `f_* : supportedIn (densityChartReadings I) Γ C →L[ℝ] 𝓓'_{f_* (Γ, C)}(Y)`.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.toFunctional_pushforwardCLM`: it is
@@ -100,25 +97,6 @@ variable {E H X E' H' Y : Type*}
 namespace TauCeti.BundleTest
 
 open BundleDistribution
-
-/-! ### Properness on the support of the functionals supported in a set -/
-
-namespace ChartWaveFrontSpace
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : X → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  {R : ChartReadings I F V} {Γ : Set (CotangentBundle I X)} {C : Set X}
-
-omit [T2Space Y] in
-/-- A map proper on `C` is proper on the support of every member of `𝓓'_Γ` supported in `C`. -/
-theorem isProperOnSupport_of_mem_supportedIn {f : X → Y}
-    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) {u : ChartWaveFrontSpace R Γ}
-    (hu : u ∈ supportedIn R Γ C) : IsProperOnSupport ⇑u.toFunctional f :=
-  isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 hu)
-
-end ChartWaveFrontSpace
 
 /-! ### Continuity of the pushforward -/
 
@@ -252,7 +230,7 @@ private theorem continuous_densityReading_pushforward
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (α : Y) :
     Continuous fun u : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C ↦
       densityReading (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
-        (isProperOnSupport_of_mem_supportedIn hC u.property)) α := by
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))) α := by
   -- Compact neighbourhoods `K z` in the chart target of its points `z`.
   have hK (z : (scalarDensityChart J α).target) := exists_compact_subset
     (scalarDensityChart J α).open_target z.property
@@ -270,7 +248,7 @@ private theorem continuous_densityReading_pushforward
   refine ((Distribution.restrictCLM (n := ⊤) (F := ℂ)).continuous.comp
     (TauCeti.WaveFrontSpace.continuous_toDistribution.comp B.continuous)).congr fun u ↦ ?_
   ext ψ
-  have h := hχ _ (isProperOnSupport_of_mem_supportedIn hC u.property)
+  have h := hχ _ (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))
     (mem_supportedIn.1 u.property)
     (TestFunction.monoCLM ℝ ψ) (by
       rw [TestFunction.coe_monoCLM_of_le le_rfl (interior_subset.trans (hKc z))]
@@ -294,8 +272,8 @@ private theorem exists_continuous_decay_le
       (∀ u, 0 ≤ g u) ∧ ∀ u : supportedIn (densityChartReadings I) Γ C, ∀ η ∈ i.cone,
         (1 + ‖η‖) ^ i.order *
         ‖(densityReading (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
-          (isProperOnSupport_of_mem_supportedIn hC u.property)) α).localFourier i.cutoff η‖ ≤
-            g u := by
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))) α).localFourier
+            i.cutoff η‖ ≤ g u := by
   set L := tsupport i.cutoff
   have hLc : L ⊆ (scalarDensityChart J α).target := i.cutoff.tsupport_subset
   have hLY : (scalarDensityChart J α).symm '' L ⊆ (scalarDensityChart J α).source :=
@@ -342,8 +320,8 @@ private theorem exists_continuous_decay_le
     (TauCeti.WaveFrontSpace.continuous_seminorm i').comp B.continuous, fun u ↦ apply_nonneg _ _,
     fun u η hη ↦ ?_⟩
   have h0 := Distribution.localFourier_eq_zero_of_isVanishingOn
-    (hχ _ (isProperOnSupport_of_mem_supportedIn hC u.property) (mem_supportedIn.1 u.property))
-    subset_rfl η
+    (hχ _ (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))
+      (mem_supportedIn.1 u.property)) subset_rfl η
   rw [Distribution.localFourier_sub, sub_eq_zero] at h0
   rw [h0]
   simpa [B] using TauCeti.WaveFrontSpace.le_seminorm i' (B u) hη
@@ -366,16 +344,18 @@ def pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
       DensityWaveFrontSpace (f.covectorPushforward C Γ) :=
     { toFun u := ChartWaveFrontSpace.mk
         (pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
-          (isProperOnSupport_of_mem_supportedIn hC u.property))
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)))
         (waveFrontSet_pushforward_subset_covectorPushforward _ (mem_supportedIn.1 u.property)
           (u : DensityWaveFrontSpace Γ).waveFrontSet_toFunctional_subset)
       map_add' u v := ChartWaveFrontSpace.ext <| by
         simp only [Submodule.coe_add, ChartWaveFrontSpace.toFunctional_add]
-        exact pushforward_add (isProperOnSupport_of_mem_supportedIn hC u.property)
-          (isProperOnSupport_of_mem_supportedIn hC v.property) _
+        exact pushforward_add
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property))
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 v.property)) _
       map_smul' a u := ChartWaveFrontSpace.ext <| by
         simp only [Submodule.coe_smul, ChartWaveFrontSpace.toFunctional_smul, RingHom.id_apply]
-        exact pushforward_smul (isProperOnSupport_of_mem_supportedIn hC u.property) a _ }
+        exact pushforward_smul
+          (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) a _ }
   ⟨A, ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     TauCeti.WaveFrontSpace.continuous_of_le
       (by simpa [A] using continuous_densityReading_pushforward hΓ hcone hΓ0 (f := f) hC α)
@@ -393,7 +373,7 @@ theorem toFunctional_pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     (u : ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C) :
     (pushforwardCLM hΓ hcone hΓ0 f hC hΓC u).toFunctional =
       pushforward (u : DensityWaveFrontSpace Γ).toFunctional f
-        (isProperOnSupport_of_mem_supportedIn hC u.property) :=
+        (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) :=
   (rfl)
 
 end DensityWaveFrontSpace
