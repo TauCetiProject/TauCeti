@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Geometry.Toric.Delzant.Face
+import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.KreinMilman
 
 /-!
@@ -174,12 +175,6 @@ private theorem facetFace_eq_segment_of_isMaxOn {x w : StrongDual ℝ V}
 
 end IsSmoothVertex
 
-/-- An extreme point of `A` on the segment between two extreme points of `A` is one of its ends. -/
-private theorem eq_or_eq_of_mem_segment {A : Set (StrongDual ℝ V)} {a b w : A.extremePoints ℝ}
-    (h : (w : StrongDual ℝ V) ∈ segment ℝ (a : StrongDual ℝ V) b) : w = a ∨ w = b :=
-  ((mem_extremePoints_iff_forall_segment.1 w.property).2 _ (extremePoints_subset a.property) _
-    (extremePoints_subset b.property) h).imp (fun h ↦ Subtype.ext h.symm) fun h ↦ Subtype.ext h.symm
-
 /-! ### The edges at a vertex of a Delzant polytope -/
 
 namespace IsDelzant
@@ -324,7 +319,9 @@ theorem eq_edgeEnd_iff {w : (facetPolyhedron i u c).extremePoints ℝ} :
     rw [← hΔ.facetFace_diff_singleton_eq_segment hi]
     exact mem_facetFace.2 ⟨extremePoints_subset w.property, fun l hl ↦
       mem_activeSet_facetPairing.1 (hsub hl)⟩
-  exact (eq_or_eq_of_mem_segment hwF).resolve_left hne
+  exact Subtype.ext <| (eq_or_eq_of_mem_extremePoints_of_mem_segment w.property
+    (extremePoints_subset v.property) (extremePoints_subset (hΔ.edgeEnd hi v j).property)
+    hwF).resolve_left (Subtype.coe_ne_coe.2 hne)
 
 /-- **The facets meeting an edge.** A point of the edge leaving the vertex `v` off the facet `j`
 lies only on facets through one of the two ends of the edge. -/
@@ -400,7 +397,7 @@ theorem basis_repr_eq_neg_one_of_mem_activeSet_edgeEnd {j' : ι}
   -- generate `N`, and the value `1` at `u j`.
   have hcoord (k : activeSet (facetPairing i u) c v) :
       hv.basis.coord j (u k) = if k = j then 1 else 0 := by
-    rw [Module.Basis.coord_apply, hv.basis_repr_apply]
+    rw [Module.Basis.coord_apply, ← hv.basis_apply, Module.Basis.repr_self_apply]
   have hspan : Submodule.span ℤ (u '' activeSet (facetPairing i u) c w) ≤
       Submodule.comap (hv.basis.coord j) (Ideal.span {a}) := by
     refine Submodule.span_le.2 ?_
@@ -511,7 +508,9 @@ theorem edgeGraph_adj_iff {v w : (facetPolyhedron i u c).extremePoints ℝ} :
     rw [← hF]
     exact facetFace_antitone hsub <| (Set.ext_iff.1 (hΔ.facetFace_diff_singleton_eq_segment hi
       (v := v) (j := ⟨j, hjv⟩)) _).2 (right_mem_segment ℝ _ _)
-  exact (eq_or_eq_of_mem_segment hmem).resolve_left (hΔ.edgeEnd_ne hi)
+  exact Subtype.ext <| (eq_or_eq_of_mem_extremePoints_of_mem_segment
+    (hΔ.edgeEnd hi v ⟨j, hjv⟩).property (extremePoints_subset v.property)
+    (extremePoints_subset w.property) hmem).resolve_left (Subtype.coe_ne_coe.2 (hΔ.edgeEnd_ne hi))
 
 /-- In the edge graph of a Delzant polytope, the neighbours of a vertex `v` are the endpoints of the
 edges at `v`. -/

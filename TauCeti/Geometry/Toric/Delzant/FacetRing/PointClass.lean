@@ -75,20 +75,23 @@ namespace TauCeti.Toric
 variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   (i : N →+ V) (u : ι → N) (c : ι → ℝ) (k : Type*) [CommRing k]
 
+omit [Fintype ι] in
 /-- The monomial `∏ j D j` over the facets `j` through the point `x`. At a vertex of a Delzant
 polytope, its class in the facet ring is the point class
 (`TauCeti.Toric.IsDelzant.mk_activeMonomial_eq`). -/
-def activeMonomial (x : StrongDual ℝ V) : MvPolynomial ι k :=
+def activeMonomial [Finite ι] (x : StrongDual ℝ V) : MvPolynomial ι k :=
   ∏ j ∈ (toFinite (activeSet (facetPairing i u) c x)).toFinset, X j
 
 variable {i u c k}
 
-theorem activeMonomial_def (x : StrongDual ℝ V) :
+omit [Fintype ι] in
+theorem activeMonomial_def [Finite ι] (x : StrongDual ℝ V) :
     activeMonomial i u c k x = ∏ j ∈ (toFinite (activeSet (facetPairing i u) c x)).toFinset, X j :=
   (rfl)
 
+omit [Fintype ι] in
 /-- Splitting off one factor of the monomial of the facets through `x`. -/
-theorem activeMonomial_eq_X_mul_prod {x : StrongDual ℝ V} {j : ι}
+theorem activeMonomial_eq_X_mul_prod [Finite ι] {x : StrongDual ℝ V} {j : ι}
     (hj : j ∈ activeSet (facetPairing i u) c x) :
     activeMonomial i u c k x =
       X j * ∏ l ∈ (toFinite (activeSet (facetPairing i u) c x \ {j})).toFinset, X l := by
@@ -154,8 +157,8 @@ theorem mk_activeMonomial_edgeEnd (v : (facetPolyhedron i u c).extremePoints ℝ
   have hterm (l : ι) (hlj : l ≠ j) (hlj' : l ≠ j') :
       φ (u l) • Ideal.Quotient.mkₐ k (facetIdeal i u c k) (X l * m) = 0 := by
     by_cases hlv : l ∈ activeSet (facetPairing i u) c v
-    · rw [hφ, hv.basis_repr_apply ⟨l, hlv⟩ j, ite_eq_right fun h ↦ hlj (congr_arg Subtype.val h),
-        Int.cast_zero, zero_smul]
+    · rw [hφ, ← hv.basis_apply ⟨l, hlv⟩, Module.Basis.repr_self_apply,
+        ite_eq_right fun h ↦ hlj (congr_arg Subtype.val h), Int.cast_zero, zero_smul]
     · have hlw : l ∉ activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j) := by
         rw [hw]
         exact fun h ↦ h.elim hlj' fun h ↦ hlv h.1
