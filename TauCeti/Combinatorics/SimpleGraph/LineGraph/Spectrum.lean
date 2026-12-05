@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 
 /-!
 # The spectrum of a line graph
@@ -64,45 +65,48 @@ theorem transpose_mul_unsignedIncMatrix (R : Type*) [NonAssocSemiring R] :
     (G.unsignedIncMatrix R)ᵀ * G.unsignedIncMatrix R =
       (2 : R) • (1 : Matrix G.edgeSet G.edgeSet R) + G.lineGraph.adjMatrix R := by
   ext e f
+  by_cases hef : e = f
+  · -- The diagonal entries of `UᵀU` are those of `(incMatrix)ᵀ * incMatrix`, which are `2`.
+    subst hef
+    have h := G.incMatrix_transpose_mul_diag (R := R) (e := (e : Sym2 V))
+    simp only [e.prop, ↓reduceIte, Matrix.mul_apply, transpose_apply,
+      unsignedIncMatrix_apply_eq_incMatrix] at h ⊢
+    simp [h]
   simp only [Matrix.mul_apply, transpose_apply, unsignedIncMatrix_apply, ite_zero_mul_ite_zero,
     mul_one, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, adjMatrix_apply]
   rw [Finset.sum_boole]
-  by_cases hef : e = f
-  · subst hef
-    have h2 : (univ.filter fun v ↦ v ∈ (e : Sym2 V) ∧ v ∈ (e : Sym2 V)) =
-        (e : Sym2 V).toFinset := by
-      ext v
-      simp
-    rw [h2, Sym2.card_toFinset_of_not_isDiag _ (G.not_isDiag_of_mem_edgeSet e.prop)]
-    simp
-  · simp only [hef, ↓reduceIte, smul_zero, zero_add, lineGraph_adj_iff_exists, ne_eq,
-      not_false_eq_true, true_and]
-    split_ifs with h
-    · obtain ⟨v, hve, hvf⟩ := h
-      -- Two distinct edges through `v` share no other vertex.
-      have h1 : (univ.filter fun w ↦ w ∈ (e : Sym2 V) ∧ w ∈ (f : Sym2 V)) = {v} := by
-        ext w
-        simp only [mem_filter, mem_univ, true_and, mem_singleton]
-        refine ⟨fun hw ↦ ?_, fun hw ↦ hw ▸ ⟨hve, hvf⟩⟩
-        by_contra hwv
-        exact hef (Subtype.ext (((Sym2.mem_and_mem_iff hwv).1 ⟨hw.1, hve⟩).trans
-          ((Sym2.mem_and_mem_iff hwv).1 ⟨hw.2, hvf⟩).symm))
-      rw [h1, card_singleton, Nat.cast_one]
-    · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun w _ hw ↦ h ⟨w, hw⟩), Nat.cast_zero]
+  simp only [hef, ↓reduceIte, smul_zero, zero_add, lineGraph_adj_iff_exists, ne_eq,
+    not_false_eq_true, true_and]
+  split_ifs with h
+  · obtain ⟨v, hve, hvf⟩ := h
+    -- Two distinct edges through `v` share no other vertex.
+    have h1 : (univ.filter fun w ↦ w ∈ (e : Sym2 V) ∧ w ∈ (f : Sym2 V)) = {v} := by
+      ext w
+      simp only [mem_filter, mem_univ, true_and, mem_singleton]
+      refine ⟨fun hw ↦ ?_, fun hw ↦ hw ▸ ⟨hve, hvf⟩⟩
+      by_contra hwv
+      exact hef (Subtype.ext (((Sym2.mem_and_mem_iff hwv).1 ⟨hw.1, hve⟩).trans
+        ((Sym2.mem_and_mem_iff hwv).1 ⟨hw.2, hvf⟩).symm))
+    rw [h1, card_singleton, Nat.cast_one]
+  · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun w _ hw ↦ h ⟨w, hw⟩), Nat.cast_zero]
+
+omit [Fintype V] [DecidableRel G.Adj] in
+/-- The matrix `A(L(G)) + 2I` of the line graph of a graph on a finite vertex type is positive
+semidefinite: it is the Gram matrix `UᵀU` of the columns of the unsigned incidence matrix. -/
+theorem posSemidef_adjMatrix_lineGraph_add_two [Finite V] :
+    (G.lineGraph.adjMatrix ℝ + 2).PosSemidef := by
+  classical
+  have := Fintype.ofFinite V
+  rw [add_comm, ← one_add_one_eq_two, ← two_smul ℝ, ← transpose_mul_unsignedIncMatrix,
+    ← conjTranspose_eq_transpose_of_trivial]
+  exact posSemidef_conjTranspose_mul_self _
 
 /-- **Line graph eigenvalues are at least `-2`.** Every adjacency eigenvalue of the line graph of
 a finite simple graph is at least `-2`. -/
 theorem neg_two_le_adjEigenvalues_lineGraph (i : Fin (Fintype.card G.edgeSet)) :
-    -2 ≤ adjEigenvalues G.lineGraph i := by
-  have hA := G.lineGraph.isHermitian_adjMatrix ℝ
-  -- `A(L(G)) + 2I = UᵀU` is a Gram matrix.
-  have hpsd : (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1).PosSemidef := by
-    rw [add_comm, ← transpose_mul_unsignedIncMatrix, ← conjTranspose_eq_transpose_of_trivial]
-    exact posSemidef_conjTranspose_mul_self _
-  have h := hpsd.eigenvalues₀_nonneg i
-  rw [hA.eigenvalues₀_add_smul_one 2 hpsd.isHermitian, Pi.add_apply] at h
-  rw [adjEigenvalues_def]
-  linarith
+    -2 ≤ adjEigenvalues G.lineGraph i :=
+  G.lineGraph.forall_neg_two_le_adjEigenvalues_iff_posSemidef.mpr
+    G.posSemidef_adjMatrix_lineGraph_add_two i
 
 omit [DecidableEq V] in
 /-- The line graph of a `k`-regular graph is `(2k - 2)`-regular: an edge `xy` is adjacent to the
@@ -168,13 +172,13 @@ theorem adjSpectrum_lineGraph_of_isRegular {k : ℕ} (hG : G.IsRegularOfDegree k
   -- The roots of `χ(A(L(G)) + 2I)` are the eigenvalues of `L(G)` shifted by `2`.
   have hA := G.lineGraph.isHermitian_adjMatrix ℝ
   have hA2 : (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1).IsHermitian := by
-    rw [add_comm, ← transpose_mul_unsignedIncMatrix, ← conjTranspose_eq_transpose_of_trivial]
-    exact isHermitian_conjTranspose_mul_self _
+    rw [two_smul, one_add_one_eq_two]
+    exact G.posSemidef_adjMatrix_lineGraph_add_two.isHermitian
   have hL : (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1).charpoly.roots =
       G.lineGraph.adjSpectrum.map (· + 2) := by
     rw [hA2.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one 2 hA2, adjSpectrum_def,
       adjEigenvalues_def, Multiset.map_map]
-    rfl
+    exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
   -- For a `k`-regular graph, the signless Laplacian eigenvalues are `k + θ`.
   have hQ : G.signlessLapSpectrum = G.adjSpectrum.map (fun θ ↦ (k : ℝ) + θ) := by
     rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, adjSpectrum_def, Multiset.map_map]
