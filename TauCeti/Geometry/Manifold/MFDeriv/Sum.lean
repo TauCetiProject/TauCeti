@@ -19,6 +19,8 @@ does not change its differential applied to a tangent vector.
 
 ## Main results
 
+* `TauCeti.isInvertible_mfderiv_sumInl`, `TauCeti.isInvertible_mfderiv_sumInr`: the differentials of
+  the inclusions are invertible.
 * `TauCeti.mfderiv_sumInl_comp_apply`, `TauCeti.mfderiv_sumInr_comp_apply`: following a map by an
   inclusion into a disjoint union.
 * `TauCeti.mfderiv_comp_sumInl_apply`, `TauCeti.mfderiv_comp_sumInr_apply`: restricting a map on a
@@ -35,7 +37,20 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M M' : Type*} [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace M'] [ChartedSpace H M']
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+
+/-- The manifold differential of `Sum.inl` is invertible at every point. -/
+theorem isInvertible_mfderiv_sumInl (x : M) :
+    (mfderiv I I (Sum.inl : M → M ⊕ M') x).IsInvertible := by
+  rw [mfderiv_sumInl (p := Sum.inl x), ← ContinuousLinearEquiv.coe_refl]
+  exact ContinuousLinearMap.isInvertible_equiv
+
+/-- The manifold differential of `Sum.inr` is invertible at every point. -/
+theorem isInvertible_mfderiv_sumInr (y : M') :
+    (mfderiv I I (Sum.inr : M' → M ⊕ M') y).IsInvertible := by
+  rw [mfderiv_sumInr, ← ContinuousLinearEquiv.coe_refl]
+  exact ContinuousLinearMap.isInvertible_equiv
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   [TopologicalSpace N] [ChartedSpace H' N]
 

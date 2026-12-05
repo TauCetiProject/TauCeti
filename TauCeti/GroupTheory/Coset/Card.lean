@@ -9,7 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.Index
 
 /-!
-# Counting the left cosets that a union of cosets meets
+# Cardinality of coset spaces
 
 Let `W` be a subgroup of a group `G` and `K ⊆ G` a union of left cosets of `W`, that is
 `k * w ∈ K` for `k ∈ K` and `w ∈ W`. The left cosets of `W` meeting `K` are those contained in
@@ -25,6 +25,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
 * `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
+* `Subgroup.card_quotient_lt_card_of_ne_bot`: in a finite group, the coset space of a
+  nontrivial subgroup has smaller cardinality than the group.
 -/
 
 public section
@@ -79,5 +81,13 @@ theorem ncard_image_mk_eq_relIndex {U : Subgroup G} (h : W ≤ U) :
     rw [mk_mem_image_iff_of_forall_mul_mem hU, mem_singleton_iff, eq_comm, QuotientGroup.eq,
       inv_one, one_mul, SetLike.mem_coe]
   rw [ncard_image_mk_of_le hU h, hone, ncard_singleton, one_mul]
+
+/-- The coset space `G ⧸ H` of a nontrivial subgroup of a finite group `G` has strictly smaller
+cardinality than `G`, whether or not `H` is normal. -/
+theorem card_quotient_lt_card_of_ne_bot [Finite G] (H : Subgroup G) (hH : H ≠ ⊥) :
+    Nat.card (G ⧸ H) < Nat.card G := by
+  have hcard : 1 < Nat.card H := H.one_lt_card_iff_ne_bot.mpr hH
+  rw [H.card_eq_card_quotient_mul_card_subgroup]
+  exact lt_mul_of_one_lt_right Nat.card_pos hcard
 
 end Subgroup

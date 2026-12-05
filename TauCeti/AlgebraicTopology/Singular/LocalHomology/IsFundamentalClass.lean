@@ -81,6 +81,9 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   equal.
 * `TauCeti.IsFundamentalClass.map_homeomorph`: homeomorphisms carry fundamental classes to
   fundamental classes.
+* `TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`: homeomorphisms of pairs carry
+  relative classes generating the local homology at every point outside the subspace to classes
+  with the same property.
 * `TauCeti.isFundamentalClass_iff_forall_isLocalOrientation`: with integral coefficients, `μ` is a
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
@@ -251,6 +254,37 @@ theorem IsFundamentalClass.map_homeomorph
     singularHomologyToLocalHomology_singularHomologyMap N e.toContinuousMap hx]
   exact h
 
+/-- **Local generation by relative classes is natural under homeomorphisms of pairs**, the relative
+analogue of `TauCeti.IsFundamentalClass.map_homeomorph`. Let `e : M ≃ₜ M'` carry `A` onto `A'`. If
+the image of a class `μ` of `Hₙ(M, A; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every
+`x ∉ A`, then the image of `e_* μ ∈ Hₙ(M', A'; N)` generates the local homology
+`Hₙ(M', M' ∖ {y}; N)` at every `y ∉ A'`. -/
+theorem span_singularHomologyMap_ofSubsetIso_hom_eq_top {A : Set (TopCat.of M)}
+    {A' : Set (TopCat.of M')} (e : M ≃ₜ M') (h : ∀ x, x ∈ A ↔ e x ∈ A')
+    {μ : ((TopPair.ofSubset A).singularHomology N n : ModuleCat.{w} R)}
+    (hμ : ∀ x (hx : x ∉ A), (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx)) N n).hom μ) = ⊤)
+    (y : M') (hy : y ∉ A') :
+    (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy)) N n).hom
+        ((TopPair.singularHomologyMap
+          (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom N n).hom μ)) =
+      ⊤ := by
+  obtain ⟨x, rfl⟩ := e.surjective y
+  have hx : x ∉ A := fun hx ↦ hy ((h x).1 hx)
+  -- Near `x`, the homeomorphism `e` is an isomorphism of pairs `(M, M ∖ {x}) ≅ (M', M' ∖ {e x})`.
+  let L := TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e
+    (B := {x}ᶜ) (B' := {e x}ᶜ) fun z ↦ e.injective.eq_iff.not.symm
+  have hsq : (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom ≫
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy) =
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx) ≫ L.hom := by
+    rw [TopPair.ofSubsetIso_hom, show L.hom = _ from TopPair.ofSubsetIso_hom _ _]
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ rfl
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp, hsq,
+    TopPair.singularHomologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact (TopPair.singularHomologyMapIso N L n).toLinearEquiv.span_singleton_apply_eq_top_iff.2
+    (hμ x hx)
+
 end Homeomorph
 
 section Manifold
@@ -262,11 +296,12 @@ include hn in
 /-- **A fundamental class has nonzero local images** in the top degree `n` of an `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0` does not generate. -/
-theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero [T1Space M] {R : Type u}
+theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero {R : Type u}
     [Ring R] {N : ModuleCat.{w} R} [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : M) : singularHomologyToLocalHomology N x n μ ≠ 0 := by
   subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
   have : Nontrivial (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R) :=
     (singularHomologyComplSingletonFinrankIso N (chartAt E x)
       (mem_chart_source E x)).toLinearEquiv.toEquiv.nontrivial
@@ -279,7 +314,7 @@ include hn in
 /-- **The zero class is not fundamental** in the top degree `n` of a nonempty `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0 ∈ Hₙ(M; N)` does not generate. -/
-theorem not_isFundamentalClass_zero [T1Space M] [Nonempty M] {R : Type u} [Ring R]
+theorem not_isFundamentalClass_zero [Nonempty M] {R : Type u} [Ring R]
     (N : ModuleCat.{w} R) [Nontrivial N] :
     ¬ IsFundamentalClass (0 : ((TopCat.toSSet.obj (TopCat.of M)).homology N n :
       ModuleCat.{w} R)) := fun h ↦
@@ -290,12 +325,13 @@ include hn in
 on which a commutative ring `R` acts faithfully, the image `v` of a fundamental class `μ` in the
 local homology `Hₙ(M, M ∖ {x}; N)` at a point satisfies `r • v = r' • v → r = r'`: `v` generates
 that module, a copy of `N`. -/
-theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology [T1Space M]
+theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology
     {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : M) :
     Function.Injective fun r : R ↦ r • singularHomologyToLocalHomology N x n μ := by
   subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
   intro r r' h
   have hv := (isFundamentalClass_iff μ).1 hμ x
   -- `r` and `r'` agree on the generator, hence on every local class.
@@ -313,7 +349,7 @@ include hn in
 /-- **Multiples of a fundamental class.** On a nonempty `n`-manifold, with faithful coefficients
 `N` over a commutative ring `R`, a multiple `r • μ` of a fundamental class `μ ∈ Hₙ(M; N)` is a
 fundamental class exactly when `r` is a unit. -/
-theorem IsFundamentalClass.isFundamentalClass_smul_iff [T1Space M] [Nonempty M] {R : Type u}
+theorem IsFundamentalClass.isFundamentalClass_smul_iff [Nonempty M] {R : Type u}
     [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (r : R) : IsFundamentalClass (r • μ) ↔ IsUnit r := by
@@ -332,7 +368,7 @@ include hn in
 /-- **A fundamental class is not torsion.** On a nonempty `n`-manifold, with coefficients `N` on
 which a commutative ring `R` acts faithfully, a multiple `r • μ` of a fundamental class vanishes
 only for `r = 0`: the image of `μ` generates the local homology at a point, a copy of `N`. -/
-theorem IsFundamentalClass.smul_eq_zero_iff [T1Space M] [Nonempty M] {R : Type u}
+theorem IsFundamentalClass.smul_eq_zero_iff [Nonempty M] {R : Type u}
     [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) {r : R} : r • μ = 0 ↔ r = 0 := by

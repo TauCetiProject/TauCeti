@@ -68,7 +68,8 @@ is the form of compactness that the families of the pair-of-pants product take o
 compact window of parameters, for instance the continuation family with bounded neck positions.
 The pair of pants itself is the case of a one-point parameter space,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal`, for
-solutions of topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`.
+solutions of topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, whose energy is
+then finite and need not be assumed so.
 
 Some families move their output end: the input-exchange family behind graded commutativity is
 cylindrical beyond `T₀` in the end chart of the output end recentred at the parameter `c`, not in
@@ -1334,12 +1335,13 @@ for `z ∈ S = ℂ ∖ {0, 1}` (read in real coordinates) and `C²` read in the 
 `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney embedding. There is a
 threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of
 `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge
-pointwise to loops `xₖ(q)` as `R → ∞`, with integrable energy and area densities and topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`. Then there are a subsequence `φ`, a finite
-set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a map `v : S \ Z → M`, continuous, such that
-along `φ` every disc about a point of `Z` eventually carries energy at least `δ`, the energy
-densities are eventually bounded near every point of `S \ Z`, and the solutions converge to `v`
-on `S \ Z`, locally uniformly after applying `e` and pointwise in `M`.
+pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
+Then there are a subsequence `φ`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a
+map `v : S \ Z → M`, continuous, such that along `φ` every disc about a point of `Z` eventually
+carries energy at least `δ`, the energy densities are eventually bounded near every point of
+`S \ Z`, and the solutions converge to `v` on `S \ Z`, locally uniformly after applying `e` and
+pointwise in `M`.
 This is the case of a one-point parameter space in
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_cylindrical`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal
@@ -1363,10 +1365,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thric
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -1426,10 +1424,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thric
       (fun _ _ q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
         ((le_max_right _ _).trans hw) x) hH hHs
       (fun _ _ q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun u x A hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun u x A hu hfl hx hA htop ↦ ?_⟩
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
+    (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k)
   -- The energy over `S` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   have hEb (k : ℕ) := hω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hE k) (hA k)
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
     (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k) subset_rfl
   obtain ⟨φ, hφ, -, -, -, Z, v, hZ, hcard, hconc, hbd, hv, hlim, hpt⟩ :=
     hconv (p := fun _ ↦ ()) (E := A + ∑ q, B q) (fun _ ↦ mem_univ _) hu hfl hE

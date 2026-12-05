@@ -24,16 +24,18 @@ at most one with nonzero determinant.
 
 ## Main definitions
 
-* `RatFunc.algEquivOfAdjoinEqTop`: the isomorphism `k(X) ≃ L` sending `X` to a given generator.
-* `RatFunc.algEquivEquivGenerator`: the resulting bijection between the isomorphisms `k(X) ≃ L`
-  over `k` and the generators of `L` over `k`.
+* `TauCeti.RatFunc.algEquivOfAdjoinEqTop`: the isomorphism `k(X) ≃ L` sending `X` to a given
+  generator.
+* `TauCeti.RatFunc.algEquivEquivGenerator`: the resulting bijection between the isomorphisms
+  `k(X) ≃ L` over `k` and the generators of `L` over `k`.
 
 ## Main results
 
-* `RatFunc.algHom_ext` and `RatFunc.algEquiv_ext`: a `k`-algebra homomorphism, or isomorphism, out
-  of `k(X)` is determined by the image of `X`.
-* `RatFunc.adjoin_apply_X_eq_top`: the image of `X` under an isomorphism generates the target.
-* `RatFunc.transcendental_apply_X`: the image of `X` under an injective homomorphism is
+* `TauCeti.RatFunc.algHom_ext` and `TauCeti.RatFunc.algEquiv_ext`: a `k`-algebra homomorphism, or
+  isomorphism, out of `k(X)` is determined by the image of `X`.
+* `TauCeti.RatFunc.adjoin_apply_X_eq_top`: the image of `X` under an isomorphism generates the
+  target.
+* `TauCeti.RatFunc.transcendental_apply_X`: the image of `X` under an injective homomorphism is
   transcendental.
 
 ## Provenance
@@ -56,7 +58,9 @@ public section
 
 open scoped IntermediateField
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 section AlgHom
 
@@ -69,7 +73,7 @@ theorem algHom_ext {σ τ : RatFunc K →ₐ[K] L} (h : σ X = τ X) : σ = τ :
   IsLocalization.algHom_ext (nonZeroDivisors (Polynomial K)) (Polynomial.algHom_ext (by simpa))
 
 /-- **An isomorphism out of `k(X)` is determined by the image of `X`**, the `AlgEquiv` form of
-`RatFunc.algHom_ext`. -/
+`TauCeti.RatFunc.algHom_ext`. -/
 @[ext]
 theorem algEquiv_ext {σ τ : RatFunc K ≃ₐ[K] L} (h : σ X = τ X) : σ = τ :=
   AlgEquiv.coe_toAlgHom_injective (algHom_ext h)
@@ -127,4 +131,4 @@ theorem algEquivEquivGenerator_symm_apply (f : {f : L // K⟮f⟯ = ⊤}) :
     (algEquivEquivGenerator K L).symm f = algEquivOfAdjoinEqTop f.property :=
   (rfl)
 
-end RatFunc
+end TauCeti.RatFunc

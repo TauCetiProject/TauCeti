@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Kummer
+public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Kummer.Basic
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Norm.Basic
 
 /-!
@@ -15,8 +15,9 @@ For an extension `L/K` embedded in a separable closure of `K`, restriction on th
 limit of Kummer cohomology corresponds to inclusion on the completed multiplicative groups.
 For finite extensions, corestriction corresponds to the completed field norm.
 
-The cohomology maps are induced coordinatewise by `kummerRes` and `kummerCor`, rather than
-being defined by conjugation through the limit Kummer isomorphism. Compatibility with the
+The cohomology maps are induced coordinatewise by `kummerRes` and `kummerCor`, transported to
+the `DiscreteH1` coordinates of the tower through `discreteH1Equiv`, rather than being defined
+by conjugation through the limit Kummer isomorphism. Compatibility with the
 power transitions follows from naturality in the coefficients, in every characteristic.
 The resulting
 maps are linear for the intrinsic p-adic scalar actions. The restriction square needs no
@@ -51,13 +52,17 @@ variable (σ : L →ₐ[K] SeparableClosure K)
 
 /-- Restriction of Kummer cohomology commutes with the power transitions. -/
 theorem kummerRes_kummerH1Transition (m : ℕ)
-    (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))) :
-    (kummerRes K (p ^ m) L σ (Multiplicative.ofAdd (kummerH1Transition p K m x))).toAdd =
-      kummerH1Transition p L m
-        (kummerRes K (p ^ (m + 1)) L σ (Multiplicative.ofAdd x)).toAdd := by
-  induction x using QuotientAddGroup.induction_on with
+    (x : DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ (m + 1)))) :
+    (kummerRes K (p ^ m) L σ
+        (Multiplicative.ofAdd (discreteH1Equiv _ _ (kummerH1Transition p K m x)))).toAdd =
+      discreteH1Equiv _ _ (kummerH1Transition p L m ((discreteH1Equiv _ _).symm
+        (kummerRes K (p ^ (m + 1)) L σ
+          (Multiplicative.ofAdd (discreteH1Equiv _ _ x))).toAdd)) := by
+  simp only [discreteH1Equiv_kummerH1Transition, AddEquiv.apply_symm_apply]
+  generalize discreteH1Equiv _ _ x = y
+  induction y using QuotientAddGroup.induction_on with
   | _ c =>
-    simp only [toAdd_kummerRes, toAdd_ofAdd, kummerH1Transition_def,
+    simp only [toAdd_kummerRes, toAdd_ofAdd,
       explicitCoeff1_mk, explicitRes1_mk, explicitMap1_mk]
     apply congrArg (fun z : Z1 (AbsoluteGaloisGroup L) (KummerCoeff L (p ^ m)) ↦
       (z : H1 (AbsoluteGaloisGroup L) (KummerCoeff L (p ^ m))))
@@ -75,19 +80,23 @@ at every finite coefficient level. -/
 def kummerH1LimitRes :
     kummerH1Limit p K →+ kummerH1Limit p L :=
   (kummerH1Tower p L).limLift
-    (fun m ↦ (AddMonoidHom.toMultiplicative.symm (kummerRes K (p ^ m) L σ)).comp
-      ((Pi.evalAddMonoidHom _ m).comp (kummerH1Limit p K).subtype))
+    (fun m ↦ (discreteH1Equiv _ _).symm.toAddMonoidHom.comp
+      ((AddMonoidHom.toMultiplicative.symm (kummerRes K (p ^ m) L σ)).comp
+        ((discreteH1Equiv _ _).toAddMonoidHom.comp
+          ((Pi.evalAddMonoidHom _ m).comp (kummerH1Limit p K).subtype))))
     (fun m x ↦ by
       simp only [AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply,
-        AddSubgroup.subtype_apply, AddMonoidHom.toMultiplicative_symm_apply_apply]
-      rw [← kummerRes_kummerH1Transition p K L σ,
-        (kummerH1Tower p K).mem_lim.mp x.property m])
+        AddSubgroup.subtype_apply, AddMonoidHom.toMultiplicative_symm_apply_apply,
+        AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+      rw [← (kummerH1Tower p K).mem_lim.mp x.property m, kummerRes_kummerH1Transition p K L σ,
+        AddEquiv.symm_apply_apply])
 
 /-- Restriction of a limit class is restriction in every coordinate. -/
 @[simp]
 theorem kummerH1LimitRes_apply (x : kummerH1Limit p K) (m : ℕ) :
     (kummerH1LimitRes p K L σ x).val m =
-      (kummerRes K (p ^ m) L σ (Multiplicative.ofAdd (x.val m))).toAdd := by
+      (discreteH1Equiv _ _).symm
+        (kummerRes K (p ^ m) L σ (Multiplicative.ofAdd (discreteH1Equiv _ _ (x.val m)))).toAdd := by
   simp [kummerH1LimitRes, CompactCoefficients.Tower.coe_limLift_apply]
 
 /-- The limit Kummer map intertwines completed inclusion and restriction. -/
@@ -108,7 +117,7 @@ theorem kummerH1LimitRes_padicKummerMap (hp : (p : K) ≠ 0)
   rw [padicKummerMap_apply_of_eq _ (x := Additive.ofMul
       (padicCompletionUnitsMap p ((algebraMap K L) : K →* L) x.toMul)) hi,
     kummerH1LimitRes_apply, padicKummerMap_apply_of_eq (isUnit_iff_ne_zero.mpr hp) ha.symm,
-    ofAdd_toAdd, kummerRes_kummerMap]
+    AddEquiv.apply_symm_apply, ofAdd_toAdd, kummerRes_kummerMap]
   simp only [RingHom.toMonoidHom_eq_coe]
 
 section PadicRestriction
@@ -122,9 +131,8 @@ def kummerH1LimitResLinear :
   map_add' := map_add _
   map_smul' a x := by
     ext m
-    simp only [kummerH1LimitRes_apply, kummerH1Limit_smul_apply]
-    exact map_nsmul (AddMonoidHom.toMultiplicative.symm (kummerRes K (p ^ m) L σ))
-      (a.appr m) (x.val m)
+    simp only [kummerH1LimitRes_apply, kummerH1Limit_smul_apply, map_nsmul, ofAdd_nsmul,
+      map_pow, toAdd_pow, RingHom.id_apply]
 
 /-- The linear restriction is the coordinatewise restriction homomorphism. -/
 @[simp]
@@ -151,12 +159,14 @@ variable [FiniteDimensional K L]
 
 /-- Corestriction of Kummer cohomology commutes with the power transitions. -/
 theorem kummerCor_kummerH1Transition (m : ℕ)
-    (x : H1 (AbsoluteGaloisGroup L) (KummerCoeff L (p ^ (m + 1)))) :
-    (kummerCor K (p ^ m) L σ (Multiplicative.ofAdd (kummerH1Transition p L m x))).toAdd =
-      kummerH1Transition p K m
-        (kummerCor K (p ^ (m + 1)) L σ (Multiplicative.ofAdd x)).toAdd := by
-  simp only [toAdd_kummerCor, toAdd_ofAdd, kummerH1Transition_def,
-    explicitCoeff1_eq_explicitMap1]
+    (x : DiscreteH1 (AbsoluteGaloisGroup L) (KummerCoeff L (p ^ (m + 1)))) :
+    (kummerCor K (p ^ m) L σ
+        (Multiplicative.ofAdd (discreteH1Equiv _ _ (kummerH1Transition p L m x)))).toAdd =
+      discreteH1Equiv _ _ (kummerH1Transition p K m ((discreteH1Equiv _ _).symm
+        (kummerCor K (p ^ (m + 1)) L σ
+          (Multiplicative.ofAdd (discreteH1Equiv _ _ x))).toAdd)) := by
+  simp only [discreteH1Equiv_kummerH1Transition, AddEquiv.apply_symm_apply, toAdd_kummerCor,
+    toAdd_ofAdd, explicitCoeff1_eq_explicitMap1]
   rw [← explicitCor1_explicitMap1_id _ _ _ _ _ continuous_of_discreteTopology
     (fun g z ↦ (kummerCoeffPow K _).map_smul g z)]
   apply congrArg (explicitCor1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))
@@ -176,19 +186,23 @@ every finite coefficient level. -/
 def kummerH1LimitCor :
     kummerH1Limit p L →+ kummerH1Limit p K :=
   (kummerH1Tower p K).limLift
-    (fun m ↦ (AddMonoidHom.toMultiplicative.symm (kummerCor K (p ^ m) L σ)).comp
-      ((Pi.evalAddMonoidHom _ m).comp (kummerH1Limit p L).subtype))
+    (fun m ↦ (discreteH1Equiv _ _).symm.toAddMonoidHom.comp
+      ((AddMonoidHom.toMultiplicative.symm (kummerCor K (p ^ m) L σ)).comp
+        ((discreteH1Equiv _ _).toAddMonoidHom.comp
+          ((Pi.evalAddMonoidHom _ m).comp (kummerH1Limit p L).subtype))))
     (fun m x ↦ by
       simp only [AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply,
-        AddSubgroup.subtype_apply, AddMonoidHom.toMultiplicative_symm_apply_apply]
-      rw [← kummerCor_kummerH1Transition p K L σ,
-        (kummerH1Tower p L).mem_lim.mp x.property m])
+        AddSubgroup.subtype_apply, AddMonoidHom.toMultiplicative_symm_apply_apply,
+        AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+      rw [← (kummerH1Tower p L).mem_lim.mp x.property m, kummerCor_kummerH1Transition p K L σ,
+        AddEquiv.symm_apply_apply])
 
 /-- Corestriction of a limit class is corestriction in every coordinate. -/
 @[simp]
 theorem kummerH1LimitCor_apply (x : kummerH1Limit p L) (m : ℕ) :
     (kummerH1LimitCor p K L σ x).val m =
-      (kummerCor K (p ^ m) L σ (Multiplicative.ofAdd (x.val m))).toAdd := by
+      (discreteH1Equiv _ _).symm
+        (kummerCor K (p ^ m) L σ (Multiplicative.ofAdd (discreteH1Equiv _ _ (x.val m)))).toAdd := by
   simp [kummerH1LimitCor, CompactCoefficients.Tower.coe_limLift_apply]
 
 variable [Fact p.Prime]
@@ -209,7 +223,8 @@ theorem kummerH1LimitCor_padicKummerMap (hp : (p : K) ≠ 0)
     rw [padicCompletionUnitsNorm_apply, ← ha, QuotientGroup.mk'_apply,
       padicCompletionPowerClassNorm_mk]
   rw [padicKummerMap_apply_of_eq (isUnit_iff_ne_zero.mpr hp) hn, kummerH1LimitCor_apply,
-    padicKummerMap_apply_of_eq _ ha.symm, ofAdd_toAdd, kummerCor_kummerMap]
+    padicKummerMap_apply_of_eq _ ha.symm, AddEquiv.apply_symm_apply, ofAdd_toAdd,
+    kummerCor_kummerMap]
 
 /-- Corestriction on the Kummer cohomology limit is p-adic linear. -/
 def kummerH1LimitCorLinear :
@@ -218,9 +233,8 @@ def kummerH1LimitCorLinear :
   map_add' := map_add _
   map_smul' a x := by
     ext m
-    simp only [kummerH1LimitCor_apply, kummerH1Limit_smul_apply]
-    exact map_nsmul (AddMonoidHom.toMultiplicative.symm (kummerCor K (p ^ m) L σ))
-      (a.appr m) (x.val m)
+    simp only [kummerH1LimitCor_apply, kummerH1Limit_smul_apply, map_nsmul, ofAdd_nsmul,
+      map_pow, toAdd_pow, RingHom.id_apply]
 
 /-- The linear corestriction is the coordinatewise corestriction homomorphism. -/
 @[simp]
@@ -247,8 +261,11 @@ theorem kummerH1LimitCor_kummerH1LimitRes (y : kummerH1Limit p K) :
     kummerH1LimitCor p K L σ (kummerH1LimitRes p K L σ y) =
       Module.finrank K L • y := by
   ext m
-  simp only [kummerH1LimitCor_apply, kummerH1LimitRes_apply,
-    toAdd_kummerCor, toAdd_kummerRes, toAdd_ofAdd, AddSubgroup.coe_nsmul, Pi.smul_apply]
+  apply (discreteH1Equiv _ _).injective
+  simp only [kummerH1LimitCor_apply, kummerH1LimitRes_apply, AddEquiv.apply_symm_apply,
+    toAdd_kummerCor, toAdd_kummerRes, toAdd_ofAdd, AddSubgroup.coe_nsmul, Pi.smul_apply,
+    map_nsmul]
+  generalize discreteH1Equiv _ _ (y.val m) = z
   rw [← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup,
     ← explicitCor1_comp_res1 _ _ _ (isOpen_fixingSubgroup_fieldRange K L σ)]
   apply congrArg (explicitCor1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m))

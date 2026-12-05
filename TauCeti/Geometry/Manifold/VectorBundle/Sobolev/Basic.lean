@@ -346,6 +346,18 @@ theorem chartValueL_ae_eq_coord {w : C.SobolevData μ p k} {s : S} {i : Fin C.n}
   simp_rw [hj, Basis.coord_apply]
   exact (finBasis ℝ F).sum_repr _
 
+variable {C μ p k} in
+/-- The components of the chart data of a tuple of Sobolev functions are the values of its
+entries: if the chart data in chart `i` agree almost everywhere with a function `f`, for instance
+the reading of a section, then the `j`th component of `f` in the basis `Module.finBasis ℝ F` is the
+value of the entry `w i j`, almost everywhere on `C.image i`. -/
+theorem value_ae_eq_repr_coord {w : C.SobolevData μ p k} {i : Fin C.n} {f : E → F}
+    (hf : C.chartValueL μ p k i w =ᵐ[μ.restrict (C.image i)] f) (j : Fin (finrank ℝ F)) :
+    (Wkp.value k (w i j) : E → ℝ) =ᵐ[μ.restrict (C.image i)]
+      fun y ↦ (finBasis ℝ F).repr (f y) j := by
+  filter_upwards [C.chartValueL_apply_ae μ p k i w, hf] with y hy hy'
+  rw [← hy', hy, (finBasis ℝ F).repr_sum_self]
+
 /-- The chart data in chart `i` of a tuple equal the reading of a section `s` almost everywhere
 exactly when its chart-`i` components are, almost everywhere, the components of that reading. -/
 theorem chartValueL_ae_eq_coord_iff {w : C.SobolevData μ p k} {s : S} {i : Fin C.n} :
@@ -353,8 +365,7 @@ theorem chartValueL_ae_eq_coord_iff {w : C.SobolevData μ p k} {s : S} {i : Fin 
       ∀ j, (Wkp.value k (w i j) : E → ℝ) =ᵐ[μ.restrict (C.image i)]
         fun y ↦ (finBasis ℝ F).coord j (C.coord i s y) := by
   refine ⟨fun h j ↦ ?_, C.chartValueL_ae_eq_coord μ p k⟩
-  filter_upwards [C.chartValueL_apply_ae μ p k i w, h] with y hy hy'
-  rw [← hy', hy, Basis.coord_apply, (finBasis ℝ F).repr_sum_self]
+  simpa only [Basis.coord_apply] using value_ae_eq_repr_coord h j
 
 /-- If the chart-`i` components of `w'` are those of `w` multiplied by a function `ψ` on the image
 of chart `i`, almost everywhere, then so are the chart data in chart `i`. -/
@@ -379,18 +390,6 @@ theorem chartValueL_ae_congr {q : ℝ≥0∞} [Fact (1 ≤ q)] {k' : ℕ} {w : C
     ae_all_iff.2 h] with y hw hv hj
   rw [hw, hv]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [hj j]
-
-variable {C μ p k} in
-/-- The components of the chart data of a tuple of Sobolev functions are the values of its
-entries: if the chart data in chart `i` agree with the reading of a section `s`, then the `j`th
-component of that reading in the basis `Module.finBasis ℝ F` is the value of the entry `w i j`,
-almost everywhere on `C.image i`. -/
-theorem value_ae_eq_repr_coord {w : C.SobolevData μ p k} {s : S} {i : Fin C.n}
-    (hs : C.chartValueL μ p k i w =ᵐ[μ.restrict (C.image i)] C.coord i s)
-    (j : Fin (finrank ℝ F)) :
-    (Wkp.value k (w i j) : E → ℝ) =ᵐ[μ.restrict (C.image i)]
-      fun y ↦ (finBasis ℝ F).repr (C.coord i s y) j := by
-  simpa only [Basis.coord_apply] using (C.chartValueL_ae_eq_coord_iff μ p k).1 hs j
 
 /-- Forgetting the highest derivative of every component does not change the chart data. -/
 theorem chartValueL_lowerOrderL (i : Fin C.n) (w : C.SobolevData μ p (k + 1)) :
@@ -623,6 +622,14 @@ theorem lowerOrderL_apply (w : C.sobolevSections μ p (k + 1)) (i : Fin C.n)
       Wkp.lowerOrder k ((w : C.SobolevData μ p (k + 1)) i j) := by
   rw [← Wkp.lowerOrderL_apply]
   rfl
+
+/-- The tuple underlying the Sobolev section with its highest derivative forgotten is obtained by
+forgetting the highest derivative of every component of the tuple. -/
+theorem coe_lowerOrderL (w : C.sobolevSections μ p (k + 1)) :
+    (C.lowerOrderL μ p k w : C.SobolevData μ p k) =
+      SobolevData.mapL (fun _ ↦ Wkp.lowerOrderL k) (w : C.SobolevData μ p (k + 1)) := by
+  funext i j
+  rw [lowerOrderL_apply, SobolevData.mapL_apply, Wkp.lowerOrderL_apply]
 
 /-- Forgetting the highest derivative does not change the chart data. -/
 @[simp]
@@ -1024,6 +1031,15 @@ theorem fiberMap_apply (L : G₁ →L[ℝ] G₂) {U U' : Opens E} (hU : U' ≤ U
     fiberMap μ p k L hU w c = ∑ a, LinearMap.toMatrix (finBasis ℝ G₁) (finBasis ℝ G₂)
       L.toLinearMap c a • Wkp.restrictL hU k (w a) := by
   simp [fiberMap]
+
+/-- The constant fibre map of the identity restricts every component. -/
+@[simp]
+theorem fiberMap_id {U U' : Opens E} (hU : U' ≤ U) :
+    fiberMap μ p k (ContinuousLinearMap.id ℝ G₁) hU =
+      ContinuousLinearMap.piMap fun _ ↦ Wkp.restrictL hU k := by
+  ext1 w
+  funext c
+  simp [Matrix.one_apply]
 
 /-- Almost everywhere on `U'`, the values of the components of the image of `w` under the constant
 fibre map `L` are the matrix of `L` applied to the values of the components of `w`. -/

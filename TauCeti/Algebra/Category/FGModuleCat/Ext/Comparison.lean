@@ -9,22 +9,26 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 
 /-!
-# Degree-one extensions of finitely generated modules
+# Extensions of finitely generated modules
 
-Over a left Noetherian ring, the inclusion of finitely generated modules into all modules
-induces a linear equivalence on Yoneda `Ext¹`. It commutes with base and cobase change, so
-dualities expressed via ambient module extensions can be transported to the exact category of
-finitely generated modules. Finite length of this `Ext¹` over an Artin algebra is
+Over a left Noetherian ring, `Ext` between finitely generated modules may be computed in the
+category of finitely generated modules: the inclusion into all modules induces a linear
+equivalence on `Ext` in every degree (`FGModuleCat.extLinearEquiv`). In degree one it gives a
+linear equivalence on Yoneda `Ext¹` (`FGModuleCat.ext1LinearEquiv`), which commutes with base
+and cobase change, so dualities expressed via ambient module extensions can be transported to the
+exact category of finitely generated modules. Finite length of this `Ext¹` over an Artin algebra is
 `FGModuleCat.isFiniteLength_ext1` in `TauCeti/Algebra/Category/FGModuleCat/Ext/FiniteLength.lean`.
 
-The comparison uses the linear identification of Yoneda extensions with derived `Ext¹` and
-Mathlib's bijectivity theorem for a fully faithful exact functor preserving projectives.
+The comparison uses Mathlib's bijectivity theorem for a fully faithful exact functor preserving
+projectives and, in degree one, the linear identification of Yoneda extensions with derived
+`Ext¹`.
 
 ## References
 
@@ -49,28 +53,45 @@ variable [IsNoetherianRing A]
 
 local instance : HasExt.{w} (FGModuleCat.{w} A) := hasExt_of_enoughProjectives _
 
--- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
--- instances of `(ModuleCat.isFG A).ι` transfer by `inferInstanceAs`. The adapters stay local to
--- avoid overlapping Mathlib's `forget₂` instances for commutative rings.
-local instance : (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)).Additive :=
-  inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Additive)
-
-/-- The inclusion of finitely generated modules into all modules induces an equivalence on
-Yoneda `Ext¹` for the abelian exact structures. The smallness hypothesis allows projective
-presentations in the universe of the modules. -/
-noncomputable def ext1LinearEquiv (M N : FGModuleCat.{w} A) :
-    (ExactStructure.abelian _).Ext1 M N ≃ₗ[R]
-      (ExactStructure.abelian _).Ext1 M.obj N.obj := by
+/-- **`Ext` of finitely generated modules.** Over a left Noetherian ring, the inclusion of
+finitely generated modules into all modules induces an `R`-linear equivalence
+`Extⁿ_{mod A}(M, N) ≃ Extⁿ_{Mod A}(M, N)` in every degree: the inclusion is exact, fully faithful
+and preserves projective objects. The smallness hypothesis allows projective presentations in the
+universe of the modules. -/
+noncomputable def extLinearEquiv (M N : FGModuleCat.{w} A) (n : ℕ) :
+    Ext.{w} M N n ≃ₗ[R] Ext.{w} M.obj N.obj n :=
   let F := forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)
-  -- As for additivity above: `forget₂` is the full-subcategory inclusion.
+  -- As for `FGModuleCat.forget₂_additive`, `forget₂` is the full-subcategory inclusion.
   letI : F.Linear R := inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Linear R)
   letI : F.PreservesProjectiveObjects :=
     ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
-  let e := LinearEquiv.ofBijective (F.mapExtLinearMap R M N 1) (by
+  LinearEquiv.ofBijective (F.mapExtLinearMap R M N n) (by
     simpa only [Functor.mapExtLinearMap_coe, Functor.mapExtAddHom_coe] using
-      F.mapExt_bijective_of_preservesProjectiveObjects M N 1)
-  exact (Ext1.abelianLinearEquiv R M N).trans
-    (e.trans (Ext1.abelianLinearEquiv R M.obj N.obj).symm)
+      F.mapExt_bijective_of_preservesProjectiveObjects M N n)
+
+/-- The comparison `FGModuleCat.extLinearEquiv` is the map induced by the inclusion. -/
+@[simp]
+theorem extLinearEquiv_apply {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M N n) :
+    extLinearEquiv R M N n α =
+      α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) :=
+  (rfl)
+
+/-- The inverse of `FGModuleCat.extLinearEquiv` recovers a class of `mod A` from its image in
+`Mod A`. -/
+@[simp]
+theorem extLinearEquiv_symm_mapExactFunctor {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M N n) :
+    (extLinearEquiv R M N n).symm
+        (α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A))) = α :=
+  (LinearEquiv.symm_apply_eq _).2 (extLinearEquiv_apply R α).symm
+
+/-- The inclusion of finitely generated modules into all modules induces an equivalence on
+Yoneda `Ext¹` for the abelian exact structures: the case `n = 1` of
+`FGModuleCat.extLinearEquiv`. -/
+noncomputable def ext1LinearEquiv (M N : FGModuleCat.{w} A) :
+    (ExactStructure.abelian _).Ext1 M N ≃ₗ[R]
+      (ExactStructure.abelian _).Ext1 M.obj N.obj :=
+  (Ext1.abelianLinearEquiv R M N).trans
+    ((extLinearEquiv R M N 1).trans (Ext1.abelianLinearEquiv R M.obj N.obj).symm)
 
 /-- On derived extension classes the comparison is the map induced by the inclusion. -/
 @[simp low] -- Give the short exact sequence formula priority on representatives.
@@ -79,7 +100,7 @@ theorem toExt_ext1LinearEquiv {M N : FGModuleCat.{w} A}
     (ext1LinearEquiv R M N ξ).toExt =
       ξ.toExt.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) := by
   simp only [ext1LinearEquiv, LinearEquiv.trans_apply, Ext1.toExt_abelianLinearEquiv_symm,
-    Ext1.abelianLinearEquiv_apply, LinearEquiv.ofBijective_apply, Functor.mapExtLinearMap_apply]
+    Ext1.abelianLinearEquiv_apply, extLinearEquiv_apply]
 
 /-- On a representative the comparison takes the Yoneda class of the same short exact
 sequence in the ambient module category. -/

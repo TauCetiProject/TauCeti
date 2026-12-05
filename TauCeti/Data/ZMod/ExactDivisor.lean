@@ -51,6 +51,9 @@ moves the nebentypus of a modular form of level `N`. At `Q = N` it is inversion,
   its restrictions to the two Chinese remainder factors.
 * `TauCeti.Nat.IsExactDivisor.eq_of_castHom_eq`: an element of `ZMod N` is determined by its
   residues modulo `Q` and modulo `N / Q`.
+* `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_fst`,
+  `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_snd`: the reductions of a Chinese
+  remainder lift modulo `Q` and modulo `N / Q` are its two components.
 * `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_of_dvd`,
   `TauCeti.Nat.IsExactDivisor.unitsMap_unitsEquivProd_symm_of_dvd_div`: the reductions of a
   Chinese remainder lift modulo divisors of the two factors.
@@ -130,6 +133,20 @@ complementary divisor. -/
 theorem unitsEquivProd_apply_snd (h : Q ∥ N) (u : (ZMod N)ˣ) :
     (h.unitsEquivProd u).2 = ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd) u :=
   Units.ext congr(($(h.ringEquivProd_apply u)).2)
+
+/-- The Chinese remainder lift of a pair of units reduces modulo the exact divisor to the first
+unit. -/
+@[simp]
+theorem unitsMap_unitsEquivProd_symm_fst (h : Q ∥ N) (p : (ZMod Q)ˣ × (ZMod (N / Q))ˣ) :
+    ZMod.unitsMap h.dvd (h.unitsEquivProd.symm p) = p.1 := by
+  rw [← h.unitsEquivProd_apply_fst, MulEquiv.apply_symm_apply]
+
+/-- The Chinese remainder lift of a pair of units reduces modulo the complementary divisor to the
+second unit. -/
+@[simp]
+theorem unitsMap_unitsEquivProd_symm_snd (h : Q ∥ N) (p : (ZMod Q)ˣ × (ZMod (N / Q))ˣ) :
+    ZMod.unitsMap (Nat.div_dvd_of_dvd h.dvd) (h.unitsEquivProd.symm p) = p.2 := by
+  rw [← h.unitsEquivProd_apply_snd, MulEquiv.apply_symm_apply]
 
 /-- A character modulo `N` splits as the product of its restrictions to the Chinese
 remainder factors modulo `Q` and `N / Q`. -/

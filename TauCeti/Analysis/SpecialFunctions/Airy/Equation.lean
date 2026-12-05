@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Airy's equation
@@ -190,10 +189,7 @@ theorem wronskian_airyAi_airyBi (z : ℂ) :
     airyAi z * deriv airyBi z - deriv airyAi z * airyBi z = (π : ℂ)⁻¹ := by
   rw [wronskian_eq_of_airy_ode differentiable_airyAi differentiable_airyBi airyAi_ode airyBi_ode
     z 0, airyAi_zero, airyBi_zero, deriv_airyAi_zero, deriv_airyBi_zero]
-  have hG : Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * π := by
-    have h30 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-    rw [Complex.Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
-    field_simp
+  have hG := Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half
   have h1 : Gamma (1 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have h2 : Gamma (2 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero

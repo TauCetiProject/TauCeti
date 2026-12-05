@@ -100,6 +100,8 @@ quadratic forms with the subgroup preserving both summands.
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
 * `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
   one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
+* `LinearMap.injective_coprod_subtype_of_leftInverse`: for a section `j` of `P` and a submodule
+  `Q` on which `P` vanishes, `(m, q) ↦ j m + q` is injective.
 * `LinearMap.surjective_coprod_neg_assoc_outer` and its converse
   `LinearMap.surjective_coprod_neg_assoc_symm_outer`: transversality of one bracketing of an
   iterated fibre product gives transversality of the outer fibre product of the other; the inner
@@ -130,6 +132,8 @@ quadratic forms with the subgroup preserving both summands.
   the map `A` is injective only in `0`.
 * `LinearMap.det_shear`, `LinearMap.det_coe_shear`: the determinant of a shear is one, read as a
   linear equivalence or as a linear map, including when `V × W` has no finite basis.
+* `LinearMap.det_eq_one_of_add_smul_eq_of_involutive`: an endomorphism of `V × V` conjugate by a
+  shear to a block triangular map with an involution on both diagonal blocks has determinant one.
 * `TauCeti.LinearMap.prodSubAdd`: the endomorphism `(x, y) ↦ (x - y, x + y)` of `V × V`, and
   `TauCeti.LinearMap.det_prodSubAdd`: over a free module its determinant is `2 ^ finrank R V`,
   whether or not two is a unit.
@@ -663,8 +667,7 @@ variable {R M₁ M₂ M₃ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R 
 
 /-- Precomposing a map on a product with the exchange of the factors exchanges its components. -/
 theorem coprod_comp_prodComm (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₃) :
-    f.coprod g ∘ₗ (LinearEquiv.prodComm R M₂ M₁).toLinearMap = g.coprod f := by
-  ext <;> simp
+    f.coprod g ∘ₗ (LinearEquiv.prodComm R M₂ M₁).toLinearMap = g.coprod f := by ext <;> simp
 
 /-- The coproduct `(x, y) ↦ f x + g y` of two linear maps is surjective if and only if their ranges
 together span the codomain. -/
@@ -676,14 +679,12 @@ variable {M₄ : Type*} [AddCommMonoid M₄] [Module R M₄]
 
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
 theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Injective f)
-    (hg : Function.Injective g) : Function.Injective (f.prodMap g) :=
-  hf.prodMap hg
+    (hg : Function.Injective g) : Function.Injective (f.prodMap g) := hf.prodMap hg
 
 /-- A product of surjective linear maps is surjective, stated for the coercion of
 `f.prodMap g`. -/
 theorem surjective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Surjective f)
-    (hg : Function.Surjective g) : Function.Surjective (f.prodMap g) :=
-  hf.prodMap hg
+    (hg : Function.Surjective g) : Function.Surjective (f.prodMap g) := hf.prodMap hg
 
 /-- If `(f, g) : M₁ → M₂ × M₃` is surjective, then so is its second component `g`. -/
 theorem surjective_of_surjective_prod_right {f : M₁ →ₗ[R] M₂} {g : M₁ →ₗ[R] M₃}
@@ -703,14 +704,12 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
 /-- The left square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
 theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by
-  ext <;> simp
+    f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
 
 /-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
 theorem snd_comp_prodMap (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
-    snd R M₃ M₄ ∘ₗ f.prodMap g = g ∘ₗ snd R M₁ M₂ := by
-  ext <;> simp
+    snd R M₃ M₄ ∘ₗ f.prodMap g = g ∘ₗ snd R M₁ M₂ := by ext <;> simp
 variable (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄)
 
 /-- The kernel of `f.prodMap g` is `ker f × ker g`. -/
@@ -719,24 +718,20 @@ def kerProdMapEquiv : ker (f.prodMap g) ≃ₗ[R] ker f × ker g :=
 
 @[simp]
 theorem coe_kerProdMapEquiv_apply_fst (x : ker (f.prodMap g)) :
-    ((kerProdMapEquiv f g x).1 : M₁) = (x : M₁ × M₂).1 :=
-  (rfl)
+    ((kerProdMapEquiv f g x).1 : M₁) = (x : M₁ × M₂).1 := (rfl)
 
 @[simp]
 theorem coe_kerProdMapEquiv_apply_snd (x : ker (f.prodMap g)) :
-    ((kerProdMapEquiv f g x).2 : M₂) = (x : M₁ × M₂).2 :=
-  (rfl)
+    ((kerProdMapEquiv f g x).2 : M₂) = (x : M₁ × M₂).2 := (rfl)
 
 @[simp]
 theorem coe_kerProdMapEquiv_symm_apply (x : ker f × ker g) :
-    ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) :=
-  (rfl)
+    ((kerProdMapEquiv f g).symm x : M₁ × M₂) = ((x.1 : M₁), (x.2 : M₂)) := (rfl)
 
 variable {f g} in
 /-- The kernel of `f.prodMap g` is `ker f × ker g`, so it is finite when they are. -/
 instance finite_ker_prodMap [Module.Finite R (ker f)] [Module.Finite R (ker g)] :
-    Module.Finite R (ker (f.prodMap g)) :=
-  .equiv (kerProdMapEquiv f g).symm
+    Module.Finite R (ker (f.prodMap g)) := .equiv (kerProdMapEquiv f g).symm
 
 /-- The kernel of `f.prodMap g` has rank `finrank (ker f) + finrank (ker g)`. -/
 @[simp]
@@ -807,6 +802,18 @@ theorem injective_prod_of_finrank_ker_eq_one {K V W : Type*} [DivisionRing K] [A
   rw [hw', map_smul, smul_eq_mul] at hw₁
   rw [hw', (mul_eq_zero.1 hw₁).resolve_right hl, zero_smul]
 
+/-- If `j` is a section of `P` and `P` vanishes on `Q`, then `(m, q) ↦ j m + q` is injective. -/
+theorem injective_coprod_subtype_of_leftInverse {R M L : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup L] [Module R L] {j : M →ₗ[R] L} {P : L →ₗ[R] M}
+    {Q : Submodule R L} (hj : Function.LeftInverse P j) (hQ : Q ≤ ker P) :
+    Function.Injective (j.coprod Q.subtype) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [coprod_apply, Submodule.subtype_apply] at hx
+  have h1 : x.1 = 0 := by
+    simpa [hj x.1, mem_ker.1 (hQ x.2.property)] using congrArg P hx
+  rw [h1, map_zero, zero_add] at hx
+  exact Prod.ext h1 (Subtype.ext hx)
+
 section KerProdMap
 
 variable {R L M N : Type*} [Semiring R] [AddCommMonoid L] [Module R L] [AddCommMonoid M]
@@ -825,14 +832,12 @@ def kerEquivKerIdProdMap (g : M →ₗ[R] N) :
 
 @[simp]
 theorem coe_kerEquivKerIdProdMap_apply (g : M →ₗ[R] N) (x : ker g) :
-    (kerEquivKerIdProdMap L g x : L × M) = (0, (x : M)) :=
-  (rfl)
+    (kerEquivKerIdProdMap L g x : L × M) = (0, (x : M)) := (rfl)
 
 @[simp]
 theorem coe_kerEquivKerIdProdMap_symm_apply (g : M →ₗ[R] N)
     (y : ker ((LinearMap.id : L →ₗ[R] L).prodMap g)) :
-    ((kerEquivKerIdProdMap L g).symm y : M) = (y : L × M).2 :=
-  (rfl)
+    ((kerEquivKerIdProdMap L g).symm y : M) = (y : L × M).2 := (rfl)
 
 end KerProdMap
 
@@ -899,29 +904,25 @@ variable {α β γ δ}
 @[simp]
 theorem fiberProductAssoc_apply_fst
     (r : ker ((γ ∘ₗ snd R X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))) :
-    (fiberProductAssoc α β γ δ r).val.1 = r.val.1.val.1 :=
- (rfl)
+    (fiberProductAssoc α β γ δ r).val.1 = r.val.1.val.1 := (rfl)
 
 /-- The `Y ×_S Z`-component of the reassociation of `((ξ, η), ζ)` is `(η, ζ)`. -/
 @[simp]
 theorem fiberProductAssoc_apply_snd
     (r : ker ((γ ∘ₗ snd R X Y ∘ₗ (ker (α.coprod (-β))).subtype).coprod (-δ))) :
-    ((fiberProductAssoc α β γ δ r).val.2 : Y × Z) = (r.val.1.val.2, r.val.2) :=
- (rfl)
+    ((fiberProductAssoc α β γ δ r).val.2 : Y × Z) = (r.val.1.val.2, r.val.2) := (rfl)
 
 /-- The `X ×_T Y`-component of the inverse reassociation of `(ξ, (η, ζ))` is `(ξ, η)`. -/
 @[simp]
 theorem fiberProductAssoc_symm_apply_fst
     (r : ker (α.coprod (-(β ∘ₗ fst R Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))) :
-    (((fiberProductAssoc α β γ δ).symm r).val.1 : X × Y) = (r.val.1, r.val.2.val.1) :=
- (rfl)
+    (((fiberProductAssoc α β γ δ).symm r).val.1 : X × Y) = (r.val.1, r.val.2.val.1) := (rfl)
 
 /-- The `Z`-component of the inverse reassociation of `(ξ, (η, ζ))` is `ζ`. -/
 @[simp]
 theorem fiberProductAssoc_symm_apply_snd
     (r : ker (α.coprod (-(β ∘ₗ fst R Y Z ∘ₗ (ker (γ.coprod (-δ))).subtype)))) :
-    ((fiberProductAssoc α β γ δ).symm r).val.2 = r.val.2.val.2 :=
- (rfl)
+    ((fiberProductAssoc α β γ δ).symm r).val.2 = r.val.2.val.2 := (rfl)
 
 /-- The reassociation is the restriction of `(X × Y) × Z ≃ X × (Y × Z)`: viewed in `X × (Y × Z)`,
 the image of `((ξ, η), ζ)` is `(ξ, (η, ζ))`. -/
@@ -1340,6 +1341,29 @@ theorem det_coe_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     [AddCommGroup W] [Module R W] (s : W →ₗ[R] V) : s.shear.det = 1 :=
   Units.ext (by simp)
+
+/-- **The shear determinant argument.** If `e` is a linear involution of a free module `V` and,
+with `w = v₁ + τ v₂`, `(L v)₁ + τ (L v)₂ = e w` and `(L v)₂ = e v₂ + K w`, then the shear by `τ`
+conjugates `L` to a block triangular map with diagonal blocks `e`, `e`, so `det L = 1`. -/
+theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Module.Free R V] (e : V ≃ₗ[R] V) (he : ∀ x, e (e x) = x) (τ : R)
+    (K : V →ₗ[R] V) (L : (V × V) →ₗ[R] (V × V))
+    (h₁ : ∀ v, (L v).1 + τ • (L v).2 = e (v.1 + τ • v.2))
+    (h₂ : ∀ v, (L v).2 = e v.2 + K (v.1 + τ • v.2)) :
+    LinearMap.det L = 1 := by
+  by_cases hV : Module.Finite R V
+  · set S := (τ • LinearMap.id : V →ₗ[R] V).shear
+    have hcomm : S.toLinearMap ∘ₗ L = (e.skewProd e K).toLinearMap ∘ₗ S.toLinearMap := by
+      refine LinearMap.ext fun v ↦ Prod.ext ?_ ?_
+      · simp [S, LinearEquiv.skewProd_apply, h₁]
+      · simp [S, LinearEquiv.skewProd_apply, h₂]
+    have hdet := congrArg LinearMap.det hcomm
+    rw [LinearMap.det_comp, LinearMap.det_comp, LinearMap.det_coe_shear, one_mul, mul_one,
+      ← LinearEquiv.coe_det, LinearEquiv.det_skewProd] at hdet
+    rw [hdet, ← LinearEquiv.det_trans, show e.trans e = .refl R V from LinearEquiv.ext he,
+      LinearEquiv.det_refl, Units.val_one]
+  · exact det_eq_one_of_not_module_finite
+      (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
 
 end LinearMap
 

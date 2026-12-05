@@ -23,8 +23,8 @@ rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
 `Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
 Every preorder supplies both instances.
 
-The file also records that a function strictly monotone on a chain is injective on it; this
-lemma assumes a partial order on the domain.
+The file also records that a function strictly monotone on a chain is injective on it and reflects
+the order on it; these lemmas assume a partial order on the domain.
 
 ## Main results
 
@@ -32,6 +32,7 @@ lemma assumes a partial order on the domain.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
+* `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -69,6 +70,18 @@ theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorde
   rcases hs.total hx hy with h | h
   · exact h.eq_of_not_lt fun h' ↦ (hf hx hy h').ne hxy
   · exact (h.eq_of_not_lt fun h' ↦ (hf hy hx h').ne hxy.symm).symm
+
+/-- On a chain, a strictly monotone function reflects the order: two elements of the chain compare
+as their values do. -/
+theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β]
+    {s : Set α} {f : α → β} (hs : IsChain (· ≤ ·) s) (hf : StrictMonoOn f s) {x y : α}
+    (hx : x ∈ s) (hy : y ∈ s) : x ≤ y ↔ f x ≤ f y := by
+  refine ⟨hf.monotoneOn hx hy, fun h ↦ ?_⟩
+  rcases hs.total hx hy with hxy | hyx
+  · exact hxy
+  · rcases hyx.lt_or_eq with hyx | rfl
+    · exact absurd h (hf hy hx hyx).not_ge
+    · exact le_rfl
 
 namespace Finset
 

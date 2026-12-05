@@ -252,6 +252,16 @@ theorem UpperHalfPlane.qExpansion_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0
   rw [_root_.UpperHalfPlane.qExpansion_coeff, _root_.UpperHalfPlane.qExpansion_coeff,
     (cuspFunction_eventuallyEq_nhds hfg).iteratedDeriv_eq]
 
+/-- A nonzero value of the cusp function at zero gives a nonzero constant coefficient, so the
+`q`-expansion has order zero. -/
+theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
+    (h0 : cuspFunction h f 0 ≠ 0) : (qExpansion h f).order = 0 := by
+  rw [← not_ne_iff, PowerSeries.order_ne_zero_iff_constCoeff_eq_zero]
+  by_contra hcoeff
+  exact h0 (by
+    simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
+      using hcoeff)
+
 /-- The cusp function of a constant function is constant. -/
 @[simp]
 theorem UpperHalfPlane.cuspFunction_const (h : ℝ) (c : ℂ) :
@@ -277,6 +287,17 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) 
     exact mul_nonpos_of_nonneg_of_nonpos
       (div_nonneg (neg_nonneg.2 hh) (by positivity)) hlog
   rw [cuspFunction_of_ne_zero hq, ofComplex_apply_of_im_nonpos him]
+
+/-- At nonpositive width `h`, the `q`-expansion of `f` is that of the constant function with
+value `f (ofComplex 0)`. -/
+theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
+    qExpansion h f = qExpansion h (fun _ : ℍ ↦ f (ofComplex 0)) := by
+  have h0 : (0 : ℂ).im ≤ 0 := by simp
+  rw [ofComplex_apply_of_im_nonpos h0]
+  refine UpperHalfPlane.qExpansion_congr ?_
+  simpa only [UpperHalfPlane.cuspFunction_const] using
+    (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).filter_mono
+      nhdsWithin_le_nhds
 
 /-- The cusp function of `1` is `1`. -/
 @[simp]

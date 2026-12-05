@@ -86,6 +86,10 @@ protected theorem neg_smul (a : A) (x : E) : (-a) • x = -(a • x) := by
   rw [← CStarModule.add_smul, neg_add_cancel]
   exact (smulWithZero A E).zero_smul x
 
+/-- The action commutes with negation of vectors, without requiring a unit. -/
+protected theorem smul_neg (a : A) (x : E) : a • (-x) = -(a • x) :=
+  @smul_neg _ _ _ (distribSMul A E) a x
+
 /-- The action preserves coefficient subtraction, without requiring a unit. -/
 protected theorem sub_smul (a b : A) (x : E) : (a - b) • x = a • x - b • x := by
   rw [sub_eq_add_neg, CStarModule.add_smul, CStarModule.neg_smul, sub_eq_add_neg]

@@ -307,22 +307,9 @@ theorem exists_degreeClass_mem_Ico_and_classGroupHom_eq (hF : IsFunctionField k 
     {P : Place k F} (hP : ∃ r : R, algebraMap R F r ∉ P.integers)
     (x : Additive (ClassGroup R)) :
     ∃ c, degreeClass hF c ∈ Set.Ico (0 : ℤ) (P.degree : ℤ) ∧ classGroupHom R hF c = x := by
-  obtain ⟨c, hc⟩ := classGroupHom_surjective (R := R) hF x
-  have hd : (0 : ℤ) < (P.degree : ℤ) := by
-    exact_mod_cast P.one_le_degree_of_isFunctionField hF
-  set c' := c - (degreeClass hF c / (P.degree : ℤ)) •
-    (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P) with hc'
-  -- Correcting by a multiple of `[P]` replaces the degree by its remainder modulo `deg P`.
-  have hmod : degreeClass hF c' = degreeClass hF c % (P.degree : ℤ) := by
-    rw [hc', map_sub, map_zsmul, degreeClass_divisorClass, degree_ofPoint, smul_eq_mul]
-    exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
-  refine ⟨c', ⟨?_, ?_⟩, ?_⟩
-  · rw [hmod]
-    exact Int.emod_nonneg _ hd.ne'
-  · rw [hmod]
-    exact Int.emod_lt_of_pos _ hd
-  · rw [hc', map_sub, map_zsmul,
-      classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP, smul_zero, sub_zero, hc]
+  exact exists_degreeClass_mem_Ico_and_eq_of_surjective_of_map_eq_zero hF
+    (classGroupHom_surjective (R := R) hF)
+    (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP) x
 
 variable (R) in
 /-- **With a rational place at infinity, every ideal class of the model comes from a degree-zero

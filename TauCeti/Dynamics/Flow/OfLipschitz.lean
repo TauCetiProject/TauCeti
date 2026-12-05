@@ -32,6 +32,9 @@ the initial condition, and the joint continuity required by `Flow` is
 * `TauCeti.eq_flowOfLipschitz`: every global solution is an orbit of the flow.
 * `TauCeti.eq_flowOfLipschitz_of_isIntegralCurveOn`: the corresponding uniqueness statement for a
   solution on any time set containing the interval between zero and the chosen time.
+* `TauCeti.isIntegralCurve_flowOfLipschitz_sub` and
+  `TauCeti.flowOfLipschitz_eq_add_of_isIntegralCurveOn`: read in the displacement from a base
+  point `x`, the orbits are exactly the solutions of the recentred equation `y' = v (x + y)`.
 * `TauCeti.flowOfLipschitz_congr`: it does not depend on the chosen Lipschitz bound.
 * `TauCeti.flowOfLipschitz_apply_eq_of_eqOn`: flows of two Lipschitz fields agree at time `t` on
   `y` when the fields agree along the orbit segment from `0` to `t`.
@@ -146,6 +149,22 @@ theorem eq_flowOfLipschitz_of_isIntegralCurveOn (hv : LipschitzWith K v) {γ : �
       (fun _ _ ↦ mem_univ _) hη.continuous.continuousOn
       (fun s _ ↦ (hη s).hasDerivWithinAt) (fun _ _ ↦ mem_univ _) hinit
     exact heq ⟨le_rfl, ht⟩
+
+/-- An orbit of the flow, read in the displacement from a base point `x`, is an integral curve of
+the recentred field `w ↦ v (x + w)`. -/
+theorem isIntegralCurve_flowOfLipschitz_sub (hv : LipschitzWith K v) (x y : E) :
+    IsIntegralCurve (fun t ↦ flowOfLipschitz v hv t y - x) fun _ w ↦ v (x + w) := fun t ↦ by
+  simpa only [add_sub_cancel] using (isIntegralCurve_flowOfLipschitz hv y t).sub_const x
+
+/-- **Uniqueness for the recentred equation.** A solution `y` of `y' = v (x + y)` on an
+order-connected time set containing `0` and `t` is, at `t`, the orbit of the flow through
+`x + y 0`, read in the displacement from `x`. -/
+theorem flowOfLipschitz_eq_add_of_isIntegralCurveOn (hv : LipschitzWith K v) {x : E} {s : Set ℝ}
+    (hs : s.OrdConnected) (h0 : 0 ∈ s) {y : ℝ → E}
+    (hy : IsIntegralCurveOn y (fun _ w ↦ v (x + w)) s) {t : ℝ} (ht : t ∈ s) :
+    flowOfLipschitz v hv t (x + y 0) = x + y t :=
+  (eq_flowOfLipschitz_of_isIntegralCurveOn hv (γ := fun t ↦ x + y t)
+    (fun τ hτ ↦ (hy τ hτ).const_add x) (hs.uIcc_subset h0 ht)).symm
 
 /-- **The rest points of the flow are the zeros of the vector field.** -/
 theorem forall_flowOfLipschitz_eq_self_iff (hv : LipschitzWith K v) (x : E) :

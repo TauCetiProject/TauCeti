@@ -323,7 +323,7 @@ theorem eq_euclideanTerminalSolutionBUC_weightedCoeff (hℓ : ContDiff ℝ 2 ℓ
   refine eq_euclideanTerminalSolutionBUC hα₀ hα₁ hT ha L fun f g' v hPv hg' ↦ ?_
   -- A classical solution of the conjugated problem, extended in time and multiplied by the
   -- weight, is a classical solution of the weighted problem whose terminal datum is its trace.
-  set g := v.spatialTrace ⟨T, right_mem_Icc.2 hT.le⟩
+  set g := spatialTraceL ⟨T, right_mem_Icc.2 hT.le⟩ v
   have hv : v = (euclideanTerminalDataCLE hα₀ hα₁ hT a (euclideanWeightedFirstOrderCoeff a b dℓ)
       (euclideanWeightedZerothOrderCoeff a b c dℓ d2ℓ) ha).symm (f, g) := by
     rw [ContinuousLinearEquiv.eq_symm_apply, euclideanTerminalDataCLE_apply, hPv]
@@ -332,7 +332,7 @@ theorem eq_euclideanTerminalSolutionBUC_weightedCoeff (hℓ : ContDiff ℝ 2 ℓ
     rw [timeExtension_of_mem]
   obtain ⟨hP, hfin⟩ := (eq_euclideanTerminalDataCLE_symm_iff_exp_mul hα₀ hα₁ hT b c ha hℓ hdℓ
     hd2ℓ v (u := fun y s ↦ exp (ℓ y) * timeExtension hT.le v y s) hu f g).1 hv
-  exact hL f g g' v _ (fun x ↦ by rw [hg', spatialTrace_apply]) hu hP hfin
+  exact hL f g g' v _ (fun x ↦ by rw [hg', spatialTraceL_apply]) hu hP hfin
 
 /-- **Comparison with classical weighted terminal solutions.** Let `w = exp ℓ` be a spatial weight
 as in `eq_euclideanInitialDataCLE_symm_iff_exp_mul`, let `f ∈ C_b^{α,α/2}` and let `g` be bounded

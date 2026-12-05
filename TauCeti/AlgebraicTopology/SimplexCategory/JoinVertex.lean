@@ -123,6 +123,12 @@ def joinVertexInr (m : SimplexCategory) : ⦋0⦌ ⟶ joinVertex.obj m :=
 theorem joinVertexInl_mk (n : ℕ) : joinVertexInl ⦋n⦌ = δ (Fin.last (n + 1)) :=
   (rfl)
 
+/-- The inclusion into the join with a final vertex sends `i` to `i.castSucc`. -/
+@[simp↓]
+theorem joinVertexInl_apply (m : SimplexCategory) (i : Fin (m.len + 1)) :
+    (joinVertexInl m).toOrderHom i = i.castSucc :=
+  Fin.succAbove_last_apply i
+
 /-- On `⦋n⦌`, the final vertex of the join is the vertex `n + 1` of `⦋n + 1⦌`. -/
 @[simp]
 theorem joinVertexInr_mk (n : ℕ) : joinVertexInr ⦋n⦌ = const ⦋0⦌ ⦋n + 1⦌ (Fin.last _) :=
@@ -133,8 +139,8 @@ theorem joinVertexInr_mk (n : ℕ) : joinVertexInr ⦋n⦌ = const ⦋0⦌ ⦋n 
 theorem joinVertexInl_comp_joinVertex_map {m n : SimplexCategory} (f : m ⟶ n) :
     joinVertexInl m ≫ joinVertex.map f = f ≫ joinVertexInl n := by
   ext i : 3
-  exact (congrArg (joinVertex.map f).toOrderHom (Fin.succAbove_last_apply i)).trans
-    ((joinVertex_map_castSucc f i).trans (Fin.succAbove_last_apply _).symm)
+  exact (congrArg (joinVertex.map f).toOrderHom (joinVertexInl_apply m i)).trans
+    ((joinVertex_map_castSucc f i).trans (joinVertexInl_apply n _).symm)
 
 /-- The join with a final vertex preserves the final vertex. -/
 @[reassoc (attr := simp)]

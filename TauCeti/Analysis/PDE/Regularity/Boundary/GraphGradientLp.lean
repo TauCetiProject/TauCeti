@@ -19,7 +19,6 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -1129,46 +1128,35 @@ theorem one_add_mul_two_mul_div_eq_and_min_div_sq_mul_le (K : ℝ≥0) (θ₀ : 
         exact min_le_left _ _
 
 /-- The arithmetic combining the flat estimate with the changes of norms under the shear. -/
-private theorem le_mul_add_add_mul_of_le {X Y g g' z z' W V w w' L C₀ c : ℝ≥0∞} (hL : 1 ≤ L)
-    (hc : 1 ≤ c) (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + z' + W * w')) (hg : g' ≤ L * g)
-    (hz : z' ≤ c * z) (hW : W ≤ c * V) (hw : w' ≤ L * w) :
-    X ≤ L ^ 2 * C₀ * c * (g + z + V * w) := by
-  have hsum : L * g + c * z + c * V * (L * w) ≤ L * c * (g + z + V * w) := by
-    rw [mul_add, mul_add]
-    refine add_le_add (add_le_add ?_ ?_) (le_of_eq (by ring))
-    · calc L * g = L * 1 * g := by rw [mul_one]
-        _ ≤ L * c * g := by gcongr
-    · calc c * z = 1 * c * z := by rw [one_mul]
-        _ ≤ L * c * z := by gcongr
-  calc X ≤ L * (C₀ * (L * g + c * z + c * V * (L * w))) :=
+private theorem le_mul_add_mul_of_le {X Y g g' W V w w' L C₀ c : ℝ≥0∞} (hc : 1 ≤ c)
+    (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + W * w')) (hg : g' ≤ L * g) (hW : W ≤ c * V)
+    (hw : w' ≤ L * w) :
+    X ≤ L ^ 2 * C₀ * c * (g + V * w) := by
+  have hsum : L * g + c * V * (L * w) ≤ L * c * (g + V * w) := by
+    rw [mul_add]
+    refine add_le_add ?_ (le_of_eq (by ring))
+    calc L * g = L * 1 * g := by rw [mul_one]
+      _ ≤ L * c * g := by gcongr
+  calc X ≤ L * (C₀ * (L * g + c * V * (L * w))) :=
         hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right
-          (add_le_add (add_le_add hg hz) (mul_le_mul' hW hw)) _)) _)
-    _ ≤ L * (C₀ * (L * c * (g + z + V * w))) := by gcongr
-    _ = L ^ 2 * C₀ * c * (g + z + V * w) := by ring
+          (add_le_add hg (mul_le_mul' hW hw)) _)) _)
+    _ ≤ L * (C₀ * (L * c * (g + V * w))) := by gcongr
+    _ = L ^ 2 * C₀ * c * (g + V * w) := by ring
 
 /-- **Carrying a flat bound back through the shear.** For `R = ρ / c`, `c ≥ 1`, and `L = 1 + K`:
-if `X ≤ L Y` and `Y ≤ C₀ (g' + R⁻¹ z' + |B(y₀, R)|^(1/p - 1/2) w')` with `g' ≤ L g`, `z' ≤ z` and
-`w' ≤ L w`, then `X ≤ L² C₀ c^(n+1) (g + ρ⁻¹ z + |B(x₀, ρ)|^(1/p - 1/2) w)`. -/
-theorem le_mul_add_add_mul_of_le_ball_div {K c C₀ : ℝ≥0} (hc : 1 ≤ c) {ρ : ℝ}
-    (hρ : 0 < ρ) (x₀ y₀ : E) {p : ℝ≥0∞} {X Y g g' z z' w w' : ℝ≥0∞}
+if `X ≤ L Y` and `Y ≤ C₀ (g' + |B(y₀, R)|^(1/p - 1/2) w')` with `g' ≤ L g` and `w' ≤ L w`, then
+`X ≤ L² C₀ c^(n+1) (g + |B(x₀, ρ)|^(1/p - 1/2) w)`. -/
+theorem le_mul_add_mul_of_le_ball_div {K c C₀ : ℝ≥0} (hc : 1 ≤ c) {ρ : ℝ}
+    (hρ : 0 < ρ) (x₀ y₀ : E) {p : ℝ≥0∞} {X Y g g' w w' : ℝ≥0∞}
     (hX : X ≤ ENNReal.ofReal (1 + K) * Y)
-    (hY : Y ≤ C₀ * (g' + ENNReal.ofReal (ρ / c)⁻¹ * z' +
-      volume (ball y₀ (ρ / c)) ^ (p.toReal⁻¹ - 2⁻¹) * w'))
-    (hg : g' ≤ ENNReal.ofReal (1 + K) * g) (hz : z' ≤ z) (hw : w' ≤ ENNReal.ofReal (1 + K) * w) :
+    (hY : Y ≤ C₀ * (g' + volume (ball y₀ (ρ / c)) ^ (p.toReal⁻¹ - 2⁻¹) * w'))
+    (hg : g' ≤ ENNReal.ofReal (1 + K) * g) (hw : w' ≤ ENNReal.ofReal (1 + K) * w) :
     X ≤ ((1 + K) ^ 2 * C₀ * c ^ (n + 1) : ℝ≥0) *
-      (g + ENNReal.ofReal ρ⁻¹ * z + volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) * w) := by
+      (g + volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) * w) := by
   have hW := Measure.addHaar_ball_div_rpow_le volume x₀ y₀ hρ (κ := c) (by exact_mod_cast hc)
     (e := p.toReal⁻¹ - 2⁻¹) (by linarith [inv_nonneg.2 (ENNReal.toReal_nonneg (a := p))])
   rw [finrank_euclideanSpace_fin, ENNReal.ofReal_coe_nnreal] at hW
-  have hz' : ENNReal.ofReal (ρ / c)⁻¹ * z' ≤ (c : ℝ≥0∞) ^ (n + 1) * (ENNReal.ofReal ρ⁻¹ * z) := by
-    rw [inv_div, div_eq_mul_inv, ENNReal.ofReal_mul (NNReal.coe_nonneg c),
-      ENNReal.ofReal_coe_nnreal, mul_assoc]
-    exact mul_le_mul' (le_self_pow₀ (by exact_mod_cast hc) n.succ_ne_zero) (mul_le_mul_right hz _)
-  have hL1 : 1 ≤ ENNReal.ofReal (1 + K) := by
-    rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right K.coe_nonneg)
-  refine (le_mul_add_add_mul_of_le hL1 (one_le_pow₀ (by exact_mod_cast hc)) hX hY hg hz' hW
-    hw).trans_eq ?_
+  refine (le_mul_add_mul_of_le (one_le_pow₀ (by exact_mod_cast hc)) hX hY hg hW hw).trans_eq ?_
   simp [ENNReal.ofReal_add, ENNReal.ofReal_coe_nnreal]
 
 end Internal
@@ -1222,9 +1210,8 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph 
                 volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
                   eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ))) := by
   obtain ⟨C₀, δ₀, θ₀, hδ₀, hθ₀, -, hflat⟩ :=
-    exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le
-    (n := n) hp hp_top (1 * lam / (1 + K) ^ 2)
-    ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam)
+    exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le (n := n) hp hp_top
+      (1 * lam / (1 + K) ^ 2) ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam)
   set D : ℝ := (1 + K) ^ 2 + 2 * |Lam| * (1 + K)
   have hD : 0 < D := by positivity
   refine ⟨(1 + K) ^ 2 * C₀ * (4 * (1 + K)) ^ (n + 1), δ₀ / D, min θ₀ 1 / (4 * (1 + K) ^ 2),
@@ -1268,12 +1255,10 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph 
   -- Back to `Ω`, on `B(x₀, θρ)` with `(1 + K) θρ ≤ θ₀R`.
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl hθ1 hθρ
     hv_grad p
-  -- `∇u ∈ Lᵖ` since `∇v ∈ Lᵖ` on the flat side; the norms carried back, with the volume factor
-  -- of `B(y₀, R)`.
+  -- `∇u ∈ Lᵖ` since `∇v ∈ Lᵖ` on the flat side; the norms carried back through the shear.
   have hc₄1 : 1 ≤ c₄ := one_le_mul_of_one_le_of_one_le (by norm_num) le_self_add
   refine ⟨memLp_iff.2 (hX.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_iff.1 hmem))),
-    (Internal.le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX (z := 0) (z' := 0)
-      (by rwa [mul_zero, add_zero]) hG' le_rfl hgv₂).trans_eq (by rw [mul_zero, add_zero])⟩
+    Internal.le_mul_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hgv₂⟩
 
 end Local
 
@@ -1448,16 +1433,13 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_g
         eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
   obtain ⟨C₀, h⟩ :=
     exists_eLpNorm_gradient_le_eLpNorm_two_of_contDiff_graph hp hp_top hΩ hbdry ha hcont hell
-  -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
-  set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  have hV : V ≠ ⊤ := ENNReal.mul_ne_top
-    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hΩ.measure_lt_top.ne two_ne_zero hp.le)
-    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
-  refine ⟨C₀ * (1 + V.toNNReal), fun u G hu0 hu hGp => ?_⟩
+  -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate.
+  set V : ℝ≥0 := (volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹).toNNReal
+  refine ⟨C₀ * (1 + V), fun u G hu0 hu hGp => ?_⟩
   -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ`, and Hölder's inequality on `Ω`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * eLpNorm G p (volume.restrict Ω) :=
-    (hell.mono_set subset_closure).eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule ha
-      hΩ.measure_lt_top.ne hu0 hu hp.le hGp
+    UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
+      (hell.mono_set subset_closure) ha hΩ.measure_lt_top.ne hu0 hu hp.le hGp
   -- The bound implies `∇u ∈ Lᵖ(Ω)`, since `G ∈ Lᵖ(Ω)`.
   refine (and_iff_right_of_imp fun hle =>
     memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top))).2 ?_
@@ -1465,8 +1447,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_g
       ≤ C₀ * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
         h u G hu0 hu hGp
     _ ≤ C₀ * (eLpNorm G p (volume.restrict Ω) + V * eLpNorm G p (volume.restrict Ω)) := by gcongr
-    _ = ((C₀ * (1 + V.toNNReal) : ℝ≥0) : ℝ≥0∞) * eLpNorm G p (volume.restrict Ω) := by
-        rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_toNNReal hV]
+    _ = ((C₀ * (1 + V) : ℝ≥0) : ℝ≥0∞) * eLpNorm G p (volume.restrict Ω) := by
+        rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one]
         ring
 
 end Global

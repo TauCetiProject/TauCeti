@@ -103,6 +103,10 @@ colimit cofan (`Cofan.isColimitOfEquiv`), and a cofan whose summands each decomp
 is a colimit whenever the resulting sigma-indexed cofan is a colimit
 (`Cofan.isColimitOfIsColimitSigma`, converse to `Cofan.isColimitTrans`).
 
+A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
+the coproduct of the family reindexed along an equivalence of index types is
+(`Sigma.isIso_desc_comp_equiv_iff`), since the two differ by the isomorphism `Sigma.reindex`.
+
 ## Finite partial sums of projections onto summands
 
 In a preadditive category, the endomorphism `∑ j ∈ t, Sigma.π g j ≫ Sigma.ι g j` of a coproduct
@@ -443,6 +447,16 @@ end IsColimit
 end CategoryTheory.Limits.Cofan
 
 namespace CategoryTheory.Limits.Sigma
+
+/-- A morphism out of a coproduct given by a family of morphisms is an isomorphism exactly when the
+morphism out of the coproduct of the family reindexed along an equivalence of index types is. -/
+theorem isIso_desc_comp_equiv_iff {C : Type*} [Category* C] {β γ : Type*} (e : β ≃ γ)
+    {X : γ → C} [HasCoproduct X] [HasCoproduct (X ∘ e)] {Y : C} (F : ∀ c, X c ⟶ Y) :
+    IsIso (Sigma.desc (f := X ∘ e) fun b ↦ F (e b)) ↔ IsIso (Sigma.desc F) := by
+  have h : (Sigma.reindex e X).hom ≫ Sigma.desc F = Sigma.desc (f := X ∘ e) fun b ↦ F (e b) := by
+    ext b
+    simp
+  rw [← h, isIso_comp_left_iff]
 
 /-- On the summands indexed by `t`, the endomorphism `∑ j ∈ t, π_j ≫ ι_j` of a coproduct in a
 preadditive category is the identity. -/

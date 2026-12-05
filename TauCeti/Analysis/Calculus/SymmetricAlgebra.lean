@@ -19,7 +19,7 @@ algebraic dual `Module.Dual 𝕜 M` and, when `E` is a normed `𝕜`-vector spac
 
 This module establishes the ordinary calculus formulas identifying the directional derivative along
 an affine line `t ↦ ξ + t • η` and the Fréchet derivative on `StrongDual 𝕜 E` with the algebraic
-gradient `p.gradient`, without depending on manifold infrastructure.
+gradient `gradient ξ p`, without depending on manifold infrastructure.
 
 ## Main results
 
@@ -29,7 +29,7 @@ gradient `p.gradient`, without depending on manifold infrastructure.
   `Module.Dual 𝕜 M`.
 * `SymmetricAlgebra.hasFDerivAt_lift`: Fréchet derivative at `ξ : StrongDual 𝕜 E` of
   `η ↦ SymmetricAlgebra.lift η.toLinearMap p`, identified via `ContinuousLinearMap.apply` with
-  `p.gradient ξ.toLinearMap`.
+  `gradient ξ.toLinearMap p`.
 
 ## References
 
@@ -43,14 +43,14 @@ namespace SymmetricAlgebra
 
 section AffineLineDeriv
 
-variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup M] [Module 𝕜 M]
+variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid M] [Module 𝕜 M]
 
 /-- **Directional derivative along an affine line of linear forms.** The derivative at `t₀` of
-`t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is `η` paired with `p.gradient (ξ + t₀ • η)`. -/
+`t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is `η` paired with `gradient (ξ + t₀ • η) p`. -/
 theorem hasDerivAt_lift_add_smul (p : SymmetricAlgebra 𝕜 M)
     (ξ η : Module.Dual 𝕜 M) (t₀ : 𝕜) :
     HasDerivAt (fun t : 𝕜 ↦ lift (ξ + t • η) p)
-      (η (p.gradient (ξ + t₀ • η))) t₀ := by
+      (η (gradient (ξ + t₀ • η) p)) t₀ := by
   induction p using SymmetricAlgebra.induction with
   | algebraMap r =>
     rw [gradient_algebraMap, map_zero]
@@ -61,7 +61,7 @@ theorem hasDerivAt_lift_add_smul (p : SymmetricAlgebra 𝕜 M)
     simpa only [lift_ι_apply, LinearMap.add_apply, LinearMap.smul_apply,
       smul_eq_mul, one_mul, id_eq] using ((hasDerivAt_id t₀).mul_const (η x)).const_add (ξ x)
   | add p q hp hq =>
-    rw [gradient_add, map_add]
+    rw [map_add, map_add]
     simpa only [map_add] using hp.fun_add hq
   | mul p q hp hq =>
     have hmul := hp.fun_mul hq
@@ -72,27 +72,27 @@ theorem hasDerivAt_lift_add_smul (p : SymmetricAlgebra 𝕜 M)
     ring
 
 /-- At `t = 0`, the directional derivative of `t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is
-`η (p.gradient ξ)`. -/
+`η (gradient ξ p)`. -/
 theorem hasDerivAt_lift_add_smul_zero (p : SymmetricAlgebra 𝕜 M)
     (ξ η : Module.Dual 𝕜 M) :
     HasDerivAt (fun t : 𝕜 ↦ lift (ξ + t • η) p)
-      (η (p.gradient ξ)) 0 := by
+      (η (gradient ξ p)) 0 := by
   simpa using hasDerivAt_lift_add_smul p ξ η 0
 
 /-- The derivative at `t₀` of `t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is
-`η (p.gradient (ξ + t₀ • η))`. -/
+`η (gradient (ξ + t₀ • η) p)`. -/
 theorem deriv_lift_add_smul (p : SymmetricAlgebra 𝕜 M)
     (ξ η : Module.Dual 𝕜 M) (t₀ : 𝕜) :
     deriv (fun t : 𝕜 ↦ lift (ξ + t • η) p) t₀ =
-      η (p.gradient (ξ + t₀ • η)) :=
+      η (gradient (ξ + t₀ • η) p) :=
   (hasDerivAt_lift_add_smul p ξ η t₀).deriv
 
 /-- The derivative at `0` of `t ↦ SymmetricAlgebra.lift (ξ + t • η) p` is
-`η (p.gradient ξ)`. -/
+`η (gradient ξ p)`. -/
 theorem deriv_lift_add_smul_zero (p : SymmetricAlgebra 𝕜 M)
     (ξ η : Module.Dual 𝕜 M) :
     deriv (fun t : 𝕜 ↦ lift (ξ + t • η) p) 0 =
-      η (p.gradient ξ) :=
+      η (gradient ξ p) :=
   (hasDerivAt_lift_add_smul_zero p ξ η).deriv
 
 end AffineLineDeriv
@@ -103,11 +103,11 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] 
 
 /-- **Fréchet derivative of polynomial evaluation on `StrongDual 𝕜 E`.** Under the biduality map
 `ContinuousLinearMap.apply 𝕜 𝕜`, the Fréchet derivative at `ξ` of
-`η ↦ SymmetricAlgebra.lift η.toLinearMap p` is `p.gradient ξ.toLinearMap`. -/
+`η ↦ SymmetricAlgebra.lift η.toLinearMap p` is `gradient ξ.toLinearMap p`. -/
 theorem hasFDerivAt_lift (p : SymmetricAlgebra 𝕜 E)
     (ξ : StrongDual 𝕜 E) :
     HasFDerivAt (fun η : StrongDual 𝕜 E ↦ lift η.toLinearMap p)
-      (ContinuousLinearMap.apply 𝕜 𝕜 (p.gradient ξ.toLinearMap)) ξ := by
+      (ContinuousLinearMap.apply 𝕜 𝕜 (gradient ξ.toLinearMap p)) ξ := by
   induction p using SymmetricAlgebra.induction with
   | algebraMap r =>
     rw [gradient_algebraMap, map_zero]
@@ -118,7 +118,7 @@ theorem hasFDerivAt_lift (p : SymmetricAlgebra 𝕜 E)
     simp_rw [lift_ι_apply, ContinuousLinearMap.coe_coe]
     exact (ContinuousLinearMap.apply 𝕜 𝕜 x : StrongDual 𝕜 E →L[𝕜] 𝕜).hasFDerivAt
   | add p q hp hq =>
-    rw [gradient_add, map_add]
+    rw [map_add, map_add]
     simpa only [map_add] using hp.fun_add hq
   | mul p q hp hq =>
     rw [gradient_mul, map_add, map_smul, map_smul]

@@ -108,13 +108,22 @@ theorem integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms
     exact integralTopForm_mextDeriv_eq_zero o (β.isSmoothForm.of_le (by simp))
       ((mem_compactlySupportedForms I).mp hβ)
 
+omit [SigmaCompactSpace M] in
 /-- **Stokes' theorem on a closed manifold**: on a compact oriented boundaryless manifold, every
 exact top form integrates to zero. -/
 theorem integralTopForm_eq_zero_of_mem_exactForms [CompactSpace M]
     (o : Manifold.Orientation I M (Fin n)) {φ : SmoothForm I M ℝ n}
-    (hφ : φ ∈ exactForms I M n) : integralTopForm o φ.val = 0 :=
-  integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o
-    ((exactCompactlySupportedForms_eq_exactForms I n).ge hφ)
+    (hφ : φ ∈ exactForms I M n) : integralTopForm o φ.val = 0 := by
+  cases n with
+  | zero =>
+    rw [exactForms_zero, Submodule.mem_bot] at hφ
+    rw [hφ]
+    exact integralTopForm_zero o
+  | succ n =>
+    rw [exactForms_succ] at hφ
+    obtain ⟨β, rfl⟩ := hφ
+    rw [← SmoothForm.integralTopFormₗ_apply]
+    exact SmoothForm.integralTopFormₗ_mextDerivₗ_eq_zero o β
 
 /-- On an oriented boundaryless manifold, the wedge `ψ ∧ φ` of an exact form `ψ` with a compactly
 supported closed form `φ` integrates to zero. The primitive of `ψ` need not be compactly

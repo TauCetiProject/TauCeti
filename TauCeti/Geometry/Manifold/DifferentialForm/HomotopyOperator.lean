@@ -469,7 +469,7 @@ theorem homotopyOperator_add [IsManifold I 1 M]
         ({extChartAt I x₀ x₀} ×ˢ Icc (0 : ℝ) 1) :=
     (contDiffOn_mpullbackWithin_cylinder (r := 0) x₀ hsub hsu hχ).continuousOn.mono
       (prod_mono (singleton_subset_iff.2 hxs) subset_rfl)
-  rw [Pi.add_apply, key, key, key, mpullbackWithin_add]
+  rw [Pi.add_apply, key, key, key, map_add]
   exact cylinderHomotopy_add_apply (hc hφ) (hc hψ)
 
 /-- The homotopy operator commutes with subtraction of continuous forms, on a `C¹` manifold
@@ -671,7 +671,7 @@ theorem mextDeriv_homotopyOperator_mpullback {E' H' N : Type*} [NormedAddCommGro
     mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
       mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
   rw [← mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv hΦ hθ,
-    hclosed, mpullback_zero, homotopyOperator_zero, add_zero]
+    hclosed, map_zero, homotopyOperator_zero, add_zero]
 
 /-! ### Forms vanishing at the ends of the cylinder, and the double cylinder -/
 

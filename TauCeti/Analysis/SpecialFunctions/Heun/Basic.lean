@@ -66,6 +66,11 @@ theorem add_add_heunEps (α β γ δ : ℂ) : γ + δ + heunEps α β γ δ = α
   rw [heunEps]
   ring
 
+/-- Applying the Fuchs relation twice recovers the fourth exponent parameter. -/
+@[simp] theorem heunEps_heunEps (α β γ δ : ℂ) : heunEps α β γ (heunEps α β γ δ) = δ := by
+  linear_combination add_add_heunEps α β γ (heunEps α β γ δ) -
+    add_add_heunEps α β γ δ
+
 /-- Heun's equation (DLMF 31.2.1) holds for `w` on the set `U`: `w` is complex differentiable on
 `U` and `w'' + (γ/z + δ/(z - 1) + ε/(z - a)) w' + (αβz - q)/(z(z - 1)(z - a)) w = 0` at each
 point of `U`. It is meant for open sets `U` avoiding `0`, `1` and `a`. -/

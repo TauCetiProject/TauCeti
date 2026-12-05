@@ -57,7 +57,8 @@ this controls the binomial expansion of the powers of `x`.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
-* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom`: the identity base-valued point is the counit.
+* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
+  identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
@@ -187,6 +188,12 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
   rw [AlgHom.convOne_def, ofConv_toConv, Algebra.ofId_self, AlgHom.id_comp]
+
+/-- The base-valued counit represents the identity convolution point. Use this explicitly:
+`simp [AlgHom.convOne_def]` expands the identity back to the counit. -/
+theorem toConv_counitAlgHom :
+    toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
+  rw [← ofConv_one_eq_counitAlgHom, toConv_ofConv]
 
 end Semiring
 

@@ -582,7 +582,7 @@ theorem isParameterElliptic_of_coefficient_eq_smul {d : ℝ} {p : Symbol n V V d
   have hpos : 0 < ‖1 - r * w₀‖ := (mul_pos hκ (by positivity)).trans_le hlow
   rw [hcoef]
   refine ⟨(ContinuousLinearMap.isInvertible_smul_iff (norm_pos_iff.1 hpos)).2
-    (by simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)),
+    (by simp),
     ?_⟩
   have hinv : ‖((1 - r * w₀) • ContinuousLinearMap.id ℂ V).inverse‖ ≤ ‖1 - r * w₀‖⁻¹ := by
     rw [ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id, norm_smul, norm_inv]

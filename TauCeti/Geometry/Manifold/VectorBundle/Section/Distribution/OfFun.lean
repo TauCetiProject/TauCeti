@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.BundleTest
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial.Topology
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.ContinuousMap
 /-!
 # Distribution densities of locally integrable functions on manifolds and their pushforward
 
-Let `X` be a boundaryless manifold modelled on a finite-dimensional space, with a measure `μ` on
+Let `X` be a manifold modelled on a finite-dimensional space, with a measure `μ` on
 its Borel sets. The continuous linear functionals on the scalar tests on `X`, the compactly
 supported smooth real functions (`TauCeti.BundleTest I ℝ (Bundle.Trivial X ℝ)`), are the
 distribution densities on `X`. A locally integrable function `f : X → W` with values in a normed
@@ -124,8 +124,6 @@ private def ofFunLinearMap (hf : LocallyIntegrable f μ) :
 
 section Continuity
 
-variable [I.Boundaryless]
-
 attribute [local instance] ContMDiffMap.manifoldWeakWhitneyTopology
 
 /-- Integration against a locally integrable function is continuous on the scalar tests: on the
@@ -139,16 +137,17 @@ private theorem continuous_ofFunLinearMap (hf : LocallyIntegrable f μ) :
   have hK := K.isCompact.measurableSet
   -- Restricting a test supported in `K` to `K` is continuous for the sup norm on `C(K, ℝ)`.
   have hC : Continuous fun σ : supportedIn I ℝ ∞ (Trivial X ℝ) K ↦
-      (ContinuousMap.ofClass (trivialEquiv σ.val : C^∞⟮I, X; ℝ⟯)).restrict (K : Set X) :=
+      (ContMDiffMap.forgetManifoldWeakWhitney (trivialEquiv σ.val)).restrict (K : Set X) :=
     (ContinuousMap.continuous_restrict _).comp
-      (ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney.comp
+      (ContMDiffMap.forgetManifoldWeakWhitney.continuous.comp
         (continuous_trivialEquiv_frameTopology.comp continuous_subtypeVal))
   have hfK : Integrable (fun x : (K : Set X) ↦ f x) (μ.comap Subtype.val) :=
     (integrableOn_iff_comap_subtypeVal hK).1 (hf.integrableOn_isCompact K.isCompact)
   refine (((ContinuousLinearMap.lsmul ℝ ℝ).continuousMapIntegralCLM hfK).continuous.comp
     hC).congr fun σ ↦ ?_
   simp only [comp_apply, ContinuousLinearMap.continuousMapIntegralCLM_apply,
-    ContinuousMap.restrict_apply, ContinuousLinearMap.lsmul_apply]
+    ContinuousMap.restrict_apply, ContMDiffMap.forgetManifoldWeakWhitney_apply,
+    ContinuousLinearMap.lsmul_apply]
   refine (integral_subtype_comap hK fun x ↦ (trivialEquiv σ.val : C^∞⟮I, X; ℝ⟯) x • f x).trans ?_
   -- Off `K` the test vanishes.
   refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_).trans ?_
@@ -312,7 +311,7 @@ end Continuity
 
 section Pushforward
 
-variable [I.Boundaryless] [SigmaCompactSpace X] [CompleteSpace W]
+variable [SigmaCompactSpace X] [CompleteSpace W]
   {E' H' Y : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace Y] [ChartedSpace H' Y]
   [IsManifold J ∞ Y] {Φ : C^∞⟮I, X; J, Y⟯}
@@ -371,9 +370,9 @@ end Pushforward
 
 section Fibre
 
-variable [I.Boundaryless] [SigmaCompactSpace X] [CompleteSpace W]
+variable [SigmaCompactSpace X] [CompleteSpace W]
   {E' H' Y : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
   [SecondCountableTopology Y] [MeasurableSpace Y] [BorelSpace Y] {ν : Measure Y}
   [SFinite μ] [SFinite ν] {f : X × Y → W}

@@ -12,6 +12,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Counting graph homomorphisms
@@ -51,6 +52,16 @@ complete graph on `V` is injective, and its image is a `card V`-clique; each cli
 * `SimpleGraph.labelledCopyCount_top` and `SimpleGraph.card_top_hom` count the copies of, and the
   homomorphisms from, a complete graph by the cliques of the host.
 * `SimpleGraph.card_top_fin_two_hom` counts the homomorphisms from `K₂` by the edges of the host.
+
+Both copy counts depend only on the host up to isomorphism, and the copies inside an induced
+subgraph `G.induce s` are the copies in `G` whose vertices lie in `s`.
+
+* `SimpleGraph.Iso.labelledCopyCount_eq` and `SimpleGraph.Iso.copyCount_eq`: isomorphic hosts
+  contain equally many labelled and unlabelled copies of a graph.
+* `SimpleGraph.labelledCopyCount_induce`: the labelled copies of `F` in `G.induce s` are counted
+  by the copies of `F` in `G` with range in `s`.
+* `SimpleGraph.copyCount_induce`: the unlabelled copies of `F` in `G.induce s` are counted by the
+  subgraphs of `G` isomorphic to `F` with vertex set in `s`.
 -/
 
 public section
@@ -249,5 +260,72 @@ theorem card_top_fin_two_hom (G : SimpleGraph W) [DecidableRel G.Adj] :
     exacts [(h rfl).elim, d.adj, d.adj.symm, (h rfl).elim]
   · ext i
     fin_cases i <;> rfl
+
+/-! ### Copies in isomorphic hosts and in induced subgraphs -/
+
+section Host
+
+variable {X : Type*} {G : SimpleGraph W} {G' : SimpleGraph X}
+
+/-- Isomorphic host graphs contain equally many labelled copies of `F`. -/
+theorem Iso.labelledCopyCount_eq [Fintype X] (e : G ≃g G') (F : SimpleGraph V) :
+    G.labelledCopyCount F = G'.labelledCopyCount F := by
+  classical
+  rw [labelledCopyCount, labelledCopyCount]
+  exact Fintype.card_congr
+    { toFun := e.toCopy.comp
+      invFun := e.symm.toCopy.comp
+      left_inv := fun f => by ext; simp
+      right_inv := fun f => by ext; simp }
+
+omit [Fintype V] in
+/-- Isomorphic host graphs contain equally many unlabelled copies of `F`, that is, subgraphs
+isomorphic to `F`: an isomorphism of hosts carries the subgraphs of one onto those of the other. -/
+theorem Iso.copyCount_eq [Fintype X] (e : G ≃g G') (F : SimpleGraph V) :
+    G.copyCount F = G'.copyCount F := by
+  classical
+  rw [copyCount, copyCount]
+  exact Fintype.card_congr
+    { toFun := fun A =>
+        ⟨A.val.map e.toHom, A.property.map (·.trans (e.toCopy.isoSubgraphMap A.val))⟩
+      invFun := fun A =>
+        ⟨A.val.map e.symm.toHom, A.property.map (·.trans (e.symm.toCopy.isoSubgraphMap A.val))⟩
+      left_inv := fun A => Subtype.ext <| by simp [← Subgraph.map_comp]
+      right_inv := fun A => Subtype.ext <| by simp [← Subgraph.map_comp] }
+
+omit [Fintype W] in
+/-- The labelled copies of `F` in the induced subgraph `G.induce s` are the copies of `F` in `G`
+whose range lies in `s`, composed with the inclusion of `G.induce s`. -/
+theorem labelledCopyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s]
+    (F : SimpleGraph V) :
+    (G.induce s).labelledCopyCount F = Nat.card {f : F.Copy G // Set.range f ⊆ s} := by
+  rw [labelledCopyCount, Fintype.card_eq_nat_card]
+  exact Nat.card_congr
+    { toFun := fun f => ⟨(Copy.induce G s).comp f, by rintro _ ⟨a, rfl⟩; exact (f a).property⟩
+      invFun := fun f =>
+        ⟨⟨fun a => ⟨f.val a, f.property ⟨a, rfl⟩⟩, fun h => f.val.toHom.map_adj h⟩,
+          fun _ _ h => f.val.injective (congrArg Subtype.val h)⟩
+      left_inv := fun _ => by ext; simp [Copy.induce]
+      -- Pointwise, the copy built by `invFun` sends `a` to `⟨f a, _⟩` by construction.
+      right_inv := fun _ => Subtype.ext <| by ext; rfl }
+
+omit [Fintype V] [Fintype W] in
+/-- The unlabelled copies of `F` in the induced subgraph `G.induce s` are the subgraphs of `G`
+isomorphic to `F` whose vertex set lies in `s`, through `SimpleGraph.subgraphInduceEquiv`. -/
+theorem copyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s] (F : SimpleGraph V) :
+    (G.induce s).copyCount F = Nat.card {A : F.UnlabeledCopy G // A.val.verts ⊆ s} := by
+  rw [copyCount, Fintype.card_eq_nat_card]
+  have hiff (M : (G.induce s).Subgraph) :
+      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (G.subgraphInduceEquiv s M).val.coe) := by
+    rw [subgraphInduceEquiv_apply_coe]
+    -- `Embedding.toCopy` is an abbreviation, so `e.toCopy.toHom` is reducibly `e.toHom`.
+    let ι := (Embedding.induce (G := G) s).toCopy.isoSubgraphMap M
+    exact ⟨fun ⟨i⟩ => ⟨i.trans ι⟩, fun ⟨i⟩ => ⟨i.trans ι.symm⟩⟩
+  exact Nat.card_congr <| ((G.subgraphInduceEquiv s).subtypeEquiv hiff).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
+      (Equiv.subtypeEquivRight fun _ => and_comm).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
+
+end Host
 
 end SimpleGraph

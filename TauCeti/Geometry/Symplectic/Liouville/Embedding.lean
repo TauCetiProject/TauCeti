@@ -191,7 +191,7 @@ theorem comp (hφ' : IsExactLiouvilleEmbedding α' W' α'' W'' φ' h')
       ext v
       simp only [mpullback_apply, hx', Pi.add_apply]
     rw [mpullback_comp_at (hφd x) ((hφ'.contMDiff.mdifferentiable (by simp)) (φ x)), hpull,
-      mpullback_add, Pi.add_apply, hx, mpullback_mextDeriv_ofFunction_apply (hφd x) (hh'd _),
+      map_add, Pi.add_apply, hx, mpullback_mextDeriv_ofFunction_apply (hφd x) (hh'd _),
       mextDeriv_ofFunction_add hhd (hh'd.comp hφd), Pi.add_apply, add_assoc]
 
 end IsExactLiouvilleEmbedding

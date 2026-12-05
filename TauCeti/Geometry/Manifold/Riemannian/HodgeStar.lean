@@ -72,6 +72,10 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
   an involution and is pointwise self-adjoint.
 * `TauCeti.RoughForm.wedge_self_apply_eq_alternatingFormInner_hodgeStar`: `α ∧ α = ⟨α, ⋆α⟩ vol` for
   a form `α` of even middle degree.
+* `TauCeti.RoughForm.hodgeStar_model_apply`, `TauCeti.RoughForm.hodgeStar_model`: on a
+  finite-dimensional inner product space `V` with its standard Riemannian metric and a constant
+  orientation, the Hodge star is the Hodge star `Orientation.formHodgeStar` of `V` applied
+  pointwise, since the identity of `V` is an isometry onto each tangent space.
 
 ## References
 
@@ -727,5 +731,50 @@ theorem hodgeStar_wedge_zero_right (o : Manifold.Orientation I M (Fin m))
 end SmoothForm
 
 end Theorems
+
+section ModelSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {n : ℕ} [Fact (finrank ℝ V = n)] (o : _root_.Orientation ℝ V (Fin n)) {k l : ℕ}
+
+namespace RoughForm
+
+/-- The Hodge star of a form on `V`, for the constant orientation `o` and the standard Riemannian
+metric, is the Hodge star `Orientation.formHodgeStar` of the oriented inner product space `V`
+applied to its values. -/
+theorem hodgeStar_model_apply (hkl : k + l = n) (φ : RoughForm 𝓘(ℝ, V) V ℝ k) (x : V) :
+    hodgeStar (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
+        ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) hkl φ x =
+      o.formHodgeStar (hkl.trans (Fact.out : finrank ℝ V = n).symm) (φ x) := by
+  have hm := (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
+    ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)).fact_finrank_tangentSpace x
+  -- The standard metric makes the identity of `V` an isometry onto the tangent space at `x`, and
+  -- the Hodge star is natural under isometries.
+  let D : V ≃ₗᵢ[ℝ] TangentSpace 𝓘(ℝ, V) x :=
+    { toLinearEquiv := LinearEquiv.refl ℝ V, norm_map' := fun _ ↦ norm_tangentSpace_vectorSpace }
+  have h := o.formHodgeStar_compContinuousLinearMap D
+    (hkl.trans (Fact.out : finrank ℝ V = n).symm) (hkl.trans hm.out.symm) (φ x)
+  have hmap : _root_.Orientation.map (Fin n) D.toLinearEquiv o = o :=
+    Equiv.ext_iff.1 (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
+  have hid {j : ℕ} (a : TangentSpace 𝓘(ℝ, V) x [⋀^Fin j]→L[ℝ] ℝ) :
+      a.compContinuousLinearMap D.toLinearIsometry.toContinuousLinearMap = a :=
+    ContinuousAlternatingMap.ext fun _ ↦ rfl
+  rw [hmap, hid, hid] at h
+  rw [hodgeStar_apply, Manifold.Orientation.orientationAt_model]
+  exact h
+
+/-- The Hodge star of a form on `V`, for the constant orientation `o` and the standard Riemannian
+metric, is the Hodge star `Orientation.formHodgeStar` of the oriented inner product space `V`
+applied pointwise. -/
+theorem hodgeStar_model (hkl : k + l = n) (φ : RoughForm 𝓘(ℝ, V) V ℝ k) :
+    (hodgeStar (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
+        ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) hkl φ :
+        V → V [⋀^Fin l]→L[ℝ] ℝ) =
+      fun x ↦ o.formHodgeStar (hkl.trans (Fact.out : finrank ℝ V = n).symm) (φ x) :=
+  funext (hodgeStar_model_apply o hkl φ)
+
+end RoughForm
+
+end ModelSpace
 
 end TauCeti

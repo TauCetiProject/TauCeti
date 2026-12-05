@@ -92,15 +92,14 @@ theorem baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom 
       (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l K).hom ≫
         coordinateMap K l := by
   refine CommHopfAlgCat.baseChangeMap_lift_comp_iso_hom
-    (AntidiagonalSpecialOrthogonal.coordinateMap R l) ?_ _
+    (AntidiagonalSpecialOrthogonal.coordinateMap R l)
+    (AntidiagonalSpecialOrthogonal.coordinateMap_hom_surjective R l) _
     (AntidiagonalSpecialOrthogonal.coordinateMap K l) _
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso.{u, v} R K l)
     (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso.{u, v} R l K)
     (coordinateHopfAlgebraBaseChangeIso.{u, v} R l K) (by simp) ?_
-  · rw [AntidiagonalSpecialOrthogonal.coordinateMap_def]
-    exact CommHopfAlgCat.mkQuotient_surjective _ _
-  · rw [coordinateMap_comp_coordinateMap, coordinateMap_comp_coordinateMap, Category.assoc,
-      baseChangeMap_mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_hom, Iso.inv_hom_id_assoc]
+  rw [coordinateMap_comp_coordinateMap, coordinateMap_comp_coordinateMap, Category.assoc,
+    baseChangeMap_mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_hom, Iso.inv_hom_id_assoc]
 
 /-- On a pure tensor of a function restricted from `SO_l^J`, the base-change isomorphism is the
 base-change isomorphism of `SO_l^J` followed by restriction. -/

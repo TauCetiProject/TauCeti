@@ -93,6 +93,14 @@ theorem cotangentSpaceMap_id {R : Type*} [CommRing R] [IsLocalRing R] :
   obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
   simp
 
+/-- Equal local ring homomorphisms have the same pointwise action under `cotangentSpaceMap`. -/
+theorem cotangentSpaceMap_congr_apply {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] {f g : R →+* S} [IsLocalHom f] [IsLocalHom g]
+    (h : f = g) (m : CotangentSpace R) :
+    cotangentSpaceMap f m = cotangentSpaceMap g m := by
+  subst g
+  rfl
+
 /-- Applying `cotangentSpaceMap` to the identity ring homomorphism is the identity on the
 cotangent space. -/
 @[simp]

@@ -16,6 +16,8 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- `IsAlgClosed` occurs in `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`.
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- `Matrix.SpecialLinearGroup.mapGL_neg_one` proves `OnePoint.mapGL_neg_one_smul`.
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Möbius transformations of the projective line
@@ -74,7 +76,8 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`: over an algebraically closed field
   every element of `PSL(2, K)` has a fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.IsParabolic.smul_eq_self_iff`: a parabolic element fixes
-  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two).
+  a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two), and
+  `IsParabolic.parabolicFixedPoint_zpow`: its nonzero powers have the same fixed point.
 * `Matrix.ProjectiveSpecialLinearGroup.isParabolic_iff_exists_eq_upperRightHom`: an element
   fixing `∞` is parabolic exactly when it is a nonzero translation.
 * `Matrix.ProjectiveSpecialLinearGroup.exists_conj_upperRightHom_of_smul_infty`: conjugation by
@@ -243,6 +246,12 @@ lemma mapGL_smul (g : SL(2, K)) (c : OnePoint K) :
     ext i j
     simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
   rw [pslMk_smul, h]
+
+/-- The central element `-I` of `SL(2, S)` fixes every point of `OnePoint K`.
+Not `@[simp]`: simp proves it from `mapGL_neg`, `map_one` and `OnePoint.neg_smul` (`simpNF`). -/
+lemma mapGL_neg_one_smul {S : Type*} [CommRing S] [Algebra S K] (c : OnePoint K) :
+    Matrix.SpecialLinearGroup.mapGL K (-1 : SL(2, S)) • c = c := by
+  rw [Matrix.SpecialLinearGroup.mapGL_neg_one, neg_smul, one_smul]
 
 /-- If a matrix `A` of `SL(2, K)` sends homogeneous coordinates `v` of a point `x` to a multiple
 of `w`, then its class in `PSL(2, K)` moves `x` to the point with homogeneous coordinates `w`. -/
@@ -466,6 +475,12 @@ theorem IsParabolic.parabolicFixedPoint_conj [NeZero (2 : K)] {g : PSL(2, K)}
     parabolicFixedPoint (σ * g * σ⁻¹) = σ • parabolicFixedPoint g := by
   refine (((isParabolic_conj_iff σ g).mpr hg).smul_eq_self_iff.mp ?_).symm
   rw [mul_smul, mul_smul, inv_smul_smul, hg.smul_parabolicFixedPoint]
+
+/-- A nonzero integer power of a parabolic element has the same fixed point. -/
+theorem IsParabolic.parabolicFixedPoint_zpow [CharZero K] {g : PSL(2, K)} (hg : IsParabolic g)
+    {n : ℤ} (hn : n ≠ 0) : parabolicFixedPoint (g ^ n) = parabolicFixedPoint g :=
+  ((hg.zpow hn).smul_eq_self_iff.mp (MulAction.mem_stabilizer_iff.mp
+    (zpow_mem (MulAction.mem_stabilizer_iff.mpr hg.smul_parabolicFixedPoint) n))).symm
 
 /-- An element of `PSL(2, K)` fixing `∞` is parabolic exactly when it is a nonzero translation. -/
 theorem isParabolic_iff_exists_eq_upperRightHom {g : PSL(2, K)}

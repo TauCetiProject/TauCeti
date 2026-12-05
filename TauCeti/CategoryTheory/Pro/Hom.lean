@@ -29,6 +29,12 @@ of a stage map `g` exactly when `f ≫ π Z j = π Y i ≫ const.map g`, and pre
 postcomposition with the pro-morphisms induced by natural transformations become the stagewise
 maps `h ↦ a.app i ≫ h ≫ b.app j`.
 
+For a cone `c` over `F`, the comparison `lift (const.mapCone c) : const.obj c.pt ⟶ mk F` is an
+isomorphism exactly when a single map `g : F.obj i ⟶ c.pt` is a retraction of the leg at `i` and
+inverts the legs up to the transition maps (`TauCeti.Pro.isIso_lift_mapCone_iff`). Every functor
+carries such a `g` along, so it preserves these isomorphisms
+(`TauCeti.Pro.isIso_lift_mapCone_mapCone`).
+
 ## Main definitions
 
 * `TauCeti.Pro.homConstEquiv Y A`: `Hom(mk Y, const A) ≃ colim_i Hom(Y_i, A)`.
@@ -40,6 +46,10 @@ maps `h ↦ a.app i ≫ h ≫ b.app j`.
 * `TauCeti.Pro.homEquiv_π_apply_eq_ι_iff`: the coordinates of `homEquiv` on stage
   representatives.
 * `TauCeti.Pro.homEquiv_naturality`: naturality in both diagrams.
+* `TauCeti.Pro.isIso_lift_mapCone_iff`: the comparison from the constant pro-object on the vertex
+  of a cone is an isomorphism exactly when the legs are inverted at one stage.
+* `TauCeti.Pro.isIso_lift_mapCone_mapCone`, `TauCeti.Pro.isIso_lift_mapCone_mapCone_iff`: functors
+  preserve these isomorphisms, and fully faithful functors reflect them.
 
 ## References
 
@@ -286,6 +296,79 @@ theorem homEquiv_naturality (a : Y' ⟶ Y) (f : mk Y ⟶ mk Z) (b : Z ⟶ Z') :
   exact h
 
 end Naturality
+
+section ConeComparison
+
+universe u'
+
+variable {F : I ⥤ C}
+
+/-- **Pro-isomorphism criterion.** For a cone `c` over a cofiltered diagram `F`, the comparison
+`lift (const.mapCone c) : const.obj c.pt ⟶ mk F` from the constant pro-object on the vertex is an
+isomorphism exactly when, at some stage `i`, the leg of `c` has a retraction `g` that inverts the
+legs up to the transition maps: for every stage `j` there are `a : k ⟶ i` and `b : k ⟶ j` with
+`F.map a ≫ g ≫ c.π.app j = F.map b`. -/
+theorem isIso_lift_mapCone_iff (c : Cone F) :
+    IsIso (lift (const.mapCone c)) ↔ ∃ (i : I) (g : F.obj i ⟶ c.pt), c.π.app i ≫ g = 𝟙 c.pt ∧
+      ∀ j, ∃ (k : I) (a : k ⟶ i) (b : k ⟶ j), F.map a ≫ g ≫ c.π.app j = F.map b := by
+  -- The morphism represented by `g` is a left inverse of the comparison iff `g` is a retraction.
+  have left (i : I) (g : F.obj i ⟶ c.pt) :
+      lift (const.mapCone c) ≫ π F i ≫ const.map g = 𝟙 (const.obj c.pt) ↔
+        c.π.app i ≫ g = 𝟙 c.pt := by
+    rw [lift_π_assoc, Functor.mapCone_π_app, ← const.map_comp, ← const.map_id]
+    exact const.map_injective.eq_iff
+  -- It is a right inverse iff, at every stage `j`, the representatives `g ≫ c.π.app j` and `𝟙` of
+  -- the stage projection agree at a common earlier stage.
+  have right (i : I) (g : F.obj i ⟶ c.pt) :
+      (π F i ≫ const.map g) ≫ lift (const.mapCone c) = 𝟙 (mk F) ↔
+        ∀ j, ∃ (k : I) (a : k ⟶ i) (b : k ⟶ j), F.map a ≫ g ≫ c.π.app j = F.map b := by
+    have hj (j : I) : (π F i ≫ const.map g) ≫ lift (const.mapCone c) ≫ π F j =
+        π F i ≫ const.map (g ≫ c.π.app j) := by simp
+    refine ⟨fun h j ↦ ?_, fun h ↦ hom_ext fun j ↦ ?_⟩
+    · have hπ := congr($h ≫ π F j)
+      rw [Category.assoc, hj, Category.id_comp, ← Category.comp_id (π F j), ← const.map_id] at hπ
+      simpa only [Category.comp_id] using (π_comp_const_map_eq_iff F _ _).1 hπ
+    · obtain ⟨k, a, b, hab⟩ := h j
+      rw [Category.assoc, hj, Category.id_comp, ← Category.comp_id (π F j), ← const.map_id]
+      exact (π_comp_const_map_eq_iff F _ _).2 ⟨k, a, b, by rw [Category.comp_id, hab]⟩
+  refine ⟨fun h ↦ ?_, fun ⟨i, g, hg, hj⟩ ↦ ⟨π F i ≫ const.map g, (left i g).2 hg, (right i g).2 hj⟩⟩
+  obtain ⟨i, g, hg⟩ := exists_π_comp_const_map_eq F (inv (lift (const.mapCone c)))
+  -- The vertex of `const.mapCone c` is `const.obj c.pt` by definition.
+  exact ⟨i, g, (left i g).1 (by rw [hg, IsIso.hom_inv_id]; rfl),
+    (right i g).1 (by rw [hg, IsIso.inv_hom_id])⟩
+
+/-- Functors preserve the criterion of `isIso_lift_mapCone_iff`: if the comparison from the
+constant pro-object on `c.pt` to `mk F` is an isomorphism, so is the comparison from the constant
+pro-object on `G.obj c.pt` to `mk (F ⋙ G)` given by the image cone, with the same witnessing
+stages. For instance, a direct sum of copies of such a pro-isomorphism is again one. -/
+theorem isIso_lift_mapCone_mapCone {D : Type u'} [Category.{v} D] (G : C ⥤ D) (c : Cone F)
+    [IsIso (lift (const.mapCone c))] : IsIso (lift (const.mapCone (G.mapCone c))) := by
+  obtain ⟨i, g, hg, h⟩ := (isIso_lift_mapCone_iff c).1 inferInstance
+  refine (isIso_lift_mapCone_iff (G.mapCone c)).2 ⟨i, G.map g, ?_, fun j ↦ ?_⟩
+  · -- The image cone has vertex `G.obj c.pt` and legs `G.map (c.π.app j)` by definition.
+    exact (G.map_comp _ _).symm.trans ((congrArg G.map hg).trans (G.map_id _))
+  · obtain ⟨k, a, b, hab⟩ := h j
+    refine ⟨k, a, b, ?_⟩
+    rw [Functor.comp_map, Functor.comp_map, Functor.mapCone_π_app, ← G.map_comp, ← G.map_comp,
+      hab]
+
+/-- A fully faithful functor reflects the criterion of `isIso_lift_mapCone_iff`: the
+comparison for the image cone `G.mapCone c` is an isomorphism exactly when the comparison for `c`
+is. -/
+theorem isIso_lift_mapCone_mapCone_iff {D : Type u'} [Category.{v} D] (G : C ⥤ D) [G.Full]
+    [G.Faithful] (c : Cone F) :
+    IsIso (lift (const.mapCone (G.mapCone c))) ↔ IsIso (lift (const.mapCone c)) := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isIso_lift_mapCone_mapCone G c⟩
+  obtain ⟨i, g, hg, h⟩ := (isIso_lift_mapCone_iff (G.mapCone c)).1 h
+  refine (isIso_lift_mapCone_iff c).2 ⟨i, G.preimage g, G.map_injective ?_, fun j ↦ ?_⟩
+  · rw [G.map_comp, G.map_preimage]
+    exact hg.trans (G.map_id _).symm
+  · obtain ⟨k, a, b, hab⟩ := h j
+    refine ⟨k, a, b, G.map_injective ?_⟩
+    rw [G.map_comp, G.map_comp, G.map_preimage]
+    exact hab
+
+end ConeComparison
 
 end Pro
 

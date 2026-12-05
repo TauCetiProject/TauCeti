@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Lifts of a residual representation and their strict classes
@@ -52,6 +56,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   locally constant.
 * `TauCeti.Deformation.Lift.nonempty_residue_iff`: `ρbar` lifts to `k` exactly when it is locally
   constant, and the lift is then unique.
+* `TauCeti.Deformation.Lift.not_isSolvable_residue_range`: nonsolvability of the specified
+  residual image implies nonsolvability of the image under canonical residue reduction.
 * `TauCeti.Deformation.Lift.map_smul`: pushforward of lifts is equivariant for the conjugation
   actions of the strict kernels.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff`: two lifts have the same strict class exactly
@@ -257,6 +263,28 @@ topology on `k`; the lift is then unique. -/
 theorem nonempty_residue_iff : Nonempty (Lift ρbar (residue Λ k)) ↔ IsLocallyConstant ρbar :=
   ⟨fun ⟨ρ⟩ ↦ ρ.isLocallyConstant_residual,
    fun h ↦ ⟨⟨ρbar, h, MonoidHom.ext fun g ↦ map_augmentation_residue (ρbar g)⟩⟩⟩
+
+/-- If the image of the specified residual representation is nonsolvable, then so is the image
+of the lift reduced along the canonical residue map. -/
+theorem not_isSolvable_residue_range {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {rbar : Γ →* GL n k} (ρ : Lift rbar A)
+    (hr : ¬ Group.IsSolvable rbar.range) :
+    ¬ Group.IsSolvable
+      ((GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom).range := by
+  intro h
+  let : IsLocalHom A.augmentation.toRingHom :=
+    IsLocalHom.of_surjective _ A.augmentation_surjective
+  let f := IsLocalRing.ResidueField.lift A.augmentation.toRingHom
+  let r := (GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom
+  have hf : f.comp (IsLocalRing.residue A.obj.left) = A.augmentation.toRingHom :=
+    IsLocalRing.ResidueField.lift_comp_residue _
+  have heq : (GeneralLinearGroup.map f).comp r = rbar := by
+    dsimp only [r]
+    rw [← MonoidHom.comp_assoc, ← GeneralLinearGroup.map_comp, hf]
+    exact ρ.map_augmentation_comp'
+  apply hr
+  rw [← heq, MonoidHom.range_comp]
+  exact Group.isSolvable_of_surjective (MonoidHom.subgroupMap_surjective _ r.range)
 
 end Residue
 

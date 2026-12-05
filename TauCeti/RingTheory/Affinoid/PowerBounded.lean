@@ -216,7 +216,7 @@ theorem isTopologicallyNilpotent_iff_supSeminorm_lt_one (hA : IsAffinoidAlgebra 
     have hcn : IsTopologicallyNilpotent (algebraMap K A c) :=
       IsTopologicallyNilpotent.map (continuous_algebraMap K A)
         (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hc1)
-    refine IsTopologicallyNilpotent.of_pow hn0 ?_
+    refine (isTopologicallyNilpotent_pow_iff hn0).mp ?_
     have hfu : f ^ n = c⁻¹ • f ^ n * algebraMap K A c := by
       rw [smul_mul_assoc, mul_comm, ← Algebra.smul_def, smul_smul, inv_mul_cancel₀ hc, one_smul]
     rw [hfu]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.TwistMap.GeneratingFunction
-public import TauCeti.Examples.Dynamics.TwistMap.Exact
+public import TauCeti.Examples.Dynamics.TwistMap.Exact.Basic
 
 /-!
 # Checks for the generating function of the shear

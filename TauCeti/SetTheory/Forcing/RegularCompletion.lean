@@ -1,0 +1,381 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.Hom.CompleteLattice
+public import TauCeti.Order.Heyting.Regular
+public import TauCeti.Order.Monotone.Basic
+public import TauCeti.Order.UpperLower
+
+/-!
+# The regular-open Boolean completion of a preorder of conditions
+
+For a preorder `P` of forcing conditions (smaller conditions are stronger), the regular-open
+completion `RO(P)` is the complete Boolean algebra `Heyting.Regular (LowerSet P)` of regular
+elements of the frame of lower sets of `P`. Each condition `p` is sent to the regularization of
+its principal lower set. This map lands in the nonzero elements, is monotone, reflects and
+preserves compatibility, and has dense range, and these properties characterise `RO(P)` up to a
+unique order isomorphism among complete Boolean algebras.
+
+Two conditions `p` and `q` are compatible when they have a common strengthening,
+`∃ r, r ≤ p ∧ r ≤ q`, and `p` is below `q` in the separative preorder when every strengthening of
+`p` is compatible with `q`. Both notions are written out explicitly in the statements below.
+
+## Main declarations
+
+* `TauCeti.Forcing.RegularCompletion P`: the regular-open completion `RO(P)`.
+* `TauCeti.Forcing.regularCondition`: the canonical map `P → RO(P)`.
+* `TauCeti.Forcing.regularCondition_inf_regularCondition_ne_bot_iff`: two conditions are
+  compatible if and only if their images meet.
+* `TauCeti.Forcing.regularCondition_le_regularCondition_iff`: the canonical map reflects exactly
+  the separative preorder.
+* `TauCeti.Forcing.exists_regularCondition_le`: the image of the canonical map is dense.
+* `TauCeti.Forcing.regularConditionEmbedding`: for a separative partial order, the canonical map
+  is an order embedding.
+* `TauCeti.Forcing.nontrivial_regularCompletion_iff`: `RO(P)` is nontrivial exactly when `P` is
+  nonempty.
+* `TauCeti.Forcing.CompletionMap`: a dense, compatibility-reflecting map into the nonzero elements
+  of a Boolean algebra.
+* `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
+  Boolean algebra induces an order isomorphism from `RO(P)` agreeing with it on conditions; it is
+  the unique such isomorphism (`TauCeti.Forcing.CompletionMap.eq_regularCompletionOrderIso`).
+
+## References
+
+* Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14.
+* Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
+  Chapter VII.
+-/
+
+public section
+
+namespace TauCeti.Forcing
+
+open Heyting
+
+variable {P : Type*}
+
+/-- The regular-open Boolean completion `RO(P)` of a preorder `P` of forcing conditions: the
+regular elements of the frame of lower sets of `P`. It is a complete Boolean algebra
+(`Heyting.Regular.instCompleteBooleanAlgebra`). -/
+abbrev RegularCompletion (P : Type*) [LE P] : Type _ :=
+  Regular (LowerSet P)
+
+section Preorder
+
+variable [Preorder P] {p q r : P} {b : RegularCompletion P}
+
+/-- The canonical map `P → RO(P)`: the regularization of the principal lower set of a
+condition. -/
+def regularCondition (p : P) : RegularCompletion P :=
+  Regular.toRegular (LowerSet.Iic p)
+
+theorem regularCondition_def (p : P) :
+    regularCondition p = Regular.toRegular (LowerSet.Iic p) :=
+  (rfl)
+
+/-- As a lower set, the image of `p` is the double pseudocomplement of its principal lower set. -/
+theorem coe_regularCondition (p : P) :
+    (regularCondition p : LowerSet P) = (LowerSet.Iic p)ᶜᶜ :=
+  Regular.coe_toRegular _
+
+/-- A condition `r` lies in the image of `p` exactly when every strengthening of `r` is compatible
+with `p`, that is, when `r` is below `p` in the separative preorder. -/
+theorem mem_regularCondition_iff :
+    r ∈ (regularCondition p : LowerSet P) ↔ ∀ s ≤ r, ∃ t, t ≤ s ∧ t ≤ p := by
+  simp only [coe_regularCondition, LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem,
+    LowerSet.mem_Iic_iff]
+
+/-- Every strengthening of `p` lies in the image of `p`. -/
+theorem mem_regularCondition_of_le (h : r ≤ p) : r ∈ (regularCondition p : LowerSet P) :=
+  mem_regularCondition_iff.2 fun s hs ↦ ⟨s, le_rfl, hs.trans h⟩
+
+@[simp]
+theorem mem_regularCondition_self (p : P) : p ∈ (regularCondition p : LowerSet P) :=
+  mem_regularCondition_of_le le_rfl
+
+/-- The image of `p` is below a regular lower set `b` exactly when `p ∈ b`. -/
+theorem regularCondition_le_iff : regularCondition p ≤ b ↔ p ∈ (b : LowerSet P) := by
+  rw [regularCondition_def, Regular.gi.gc.le_iff_le, LowerSet.Iic_le]
+
+/-- The canonical map is monotone: stronger conditions have smaller images. -/
+theorem regularCondition_mono : Monotone (regularCondition : P → RegularCompletion P) :=
+  fun _ _ h ↦ Regular.toRegular.monotone (LowerSet.Iic_le.2 h)
+
+/-- Conditions are sent to nonzero elements: zero is not a forcing condition. -/
+@[simp]
+theorem regularCondition_ne_bot (p : P) : regularCondition p ≠ ⊥ := by
+  intro h
+  simpa [h] using mem_regularCondition_self p
+
+/-- The canonical map reflects exactly the separative preorder: the image of `p` is below the
+image of `q` if and only if every strengthening of `p` is compatible with `q`. -/
+theorem regularCondition_le_regularCondition_iff :
+    regularCondition p ≤ regularCondition q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
+  rw [regularCondition_le_iff, mem_regularCondition_iff]
+
+/-- The image of the canonical map is dense: every nonzero element of `RO(P)` lies above the image
+of some condition. -/
+theorem exists_regularCondition_le (hb : b ≠ ⊥) : ∃ p, regularCondition p ≤ b := by
+  obtain ⟨p, hp⟩ := LowerSet.coe_nonempty.2 fun h ↦ hb (Regular.coe_injective h)
+  exact ⟨p, regularCondition_le_iff.2 hp⟩
+
+/-- Two conditions are compatible if and only if their images in `RO(P)` meet. -/
+theorem regularCondition_inf_regularCondition_ne_bot_iff :
+    regularCondition p ⊓ regularCondition q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q := by
+  refine ⟨fun h ↦ ?_, regularCondition_mono.inf_ne_bot_of_exists_le_le regularCondition_ne_bot⟩
+  obtain ⟨r, hr⟩ := exists_regularCondition_le h
+  rw [le_inf_iff, regularCondition_le_iff, regularCondition_le_iff] at hr
+  obtain ⟨t, htr, htp⟩ := mem_regularCondition_iff.1 hr.1 r le_rfl
+  obtain ⟨u, hut, huq⟩ := mem_regularCondition_iff.1 ((regularCondition q : LowerSet P).lower
+    htr hr.2) t le_rfl
+  exact ⟨u, hut.trans htp, huq⟩
+
+/-- Every element of `RO(P)` is the supremum of the images of the conditions it contains. -/
+theorem iSup₂_regularCondition (b : RegularCompletion P) :
+    ⨆ p ∈ (b : LowerSet P), regularCondition p = b := by
+  refine le_antisymm (iSup₂_le fun p hp ↦ regularCondition_le_iff.2 hp) ?_
+  refine Regular.coe_le_coe.1 (LowerSet.coe_subset_coe.1 fun p hp ↦ ?_)
+  exact regularCondition_le_iff.1
+    (le_iSup₂ (f := fun p (_ : p ∈ (b : LowerSet P)) ↦ regularCondition p) p hp)
+
+/-- `RO(P)` is nontrivial exactly when `P` is nonempty. For empty `P` it is the one-element
+algebra. -/
+theorem nontrivial_regularCompletion_iff : Nontrivial (RegularCompletion P) ↔ Nonempty P := by
+  refine ⟨fun h ↦ ?_, fun ⟨p⟩ ↦ ⟨⟨regularCondition p, ⊥, regularCondition_ne_bot p⟩⟩⟩
+  obtain ⟨b, hb⟩ := exists_ne (⊥ : RegularCompletion P)
+  exact ⟨(exists_regularCondition_le hb).choose⟩
+
+instance [Nonempty P] : Nontrivial (RegularCompletion P) :=
+  nontrivial_regularCompletion_iff.2 ‹_›
+
+/-- An element of `RO(P)` contains a condition `p` if and only if every strengthening of `p` can be
+strengthened into it. -/
+theorem RegularCompletion.mem_iff_forall_le_exists_le_mem (b : RegularCompletion P) :
+    p ∈ (b : LowerSet P) ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ∈ (b : LowerSet P) := by
+  rw [← LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem, b.prop.eq]
+
+end Preorder
+
+section PartialOrder
+
+variable [PartialOrder P]
+
+/-- For a separative partial order, in which `p ≤ q` as soon as every strengthening of `p` is
+compatible with `q`, the canonical map `P → RO(P)` is an order embedding. -/
+def regularConditionEmbedding (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) :
+    P ↪o RegularCompletion P :=
+  OrderEmbedding.ofMapLEIff regularCondition fun _ _ ↦
+    regularCondition_le_regularCondition_iff.trans ⟨hsep _ _, fun h r hr ↦ ⟨r, le_rfl, hr.trans h⟩⟩
+
+@[simp]
+theorem regularConditionEmbedding_apply
+    (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) (p : P) :
+    regularConditionEmbedding hsep p = regularCondition p :=
+  (rfl)
+
+end PartialOrder
+
+/-- A completion map of a preorder `P` of conditions into a Boolean algebra `B`: a monotone map
+into the nonzero elements of `B` whose range is dense, and such that two conditions are
+compatible as soon as their images meet. The canonical map `P → RO(P)` is one
+(`TauCeti.Forcing.regularCompletionMap`), and a completion map into a complete Boolean algebra
+identifies it with `RO(P)` (`TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`). -/
+structure CompletionMap (P B : Type*) [Preorder P] [BooleanAlgebra B] extends P →o B where
+  /-- Every condition is sent to a nonzero element. -/
+  ne_bot' (p : P) : toFun p ≠ ⊥
+  /-- Two conditions whose images meet are compatible. -/
+  exists_le_le_of_inf_ne_bot' (p q : P) : toFun p ⊓ toFun q ≠ ⊥ → ∃ r, r ≤ p ∧ r ≤ q
+  /-- The range is dense: every nonzero element lies above the image of a condition. -/
+  exists_le' (b : B) : b ≠ ⊥ → ∃ p, toFun p ≤ b
+
+namespace CompletionMap
+
+variable {B : Type*} [Preorder P]
+
+section BooleanAlgebra
+
+variable [BooleanAlgebra B]
+
+instance : FunLike (CompletionMap P B) P B where
+  coe e := e.toFun
+  coe_injective e f h := by
+    obtain ⟨⟨_, _⟩, _⟩ := e
+    obtain ⟨⟨_, _⟩, _⟩ := f
+    congr
+
+instance : OrderHomClass (CompletionMap P B) P B where
+  map_rel e _ _ h := e.monotone' h
+
+@[ext]
+theorem ext {e f : CompletionMap P B} (h : ∀ p, e p = f p) : e = f :=
+  DFunLike.ext _ _ h
+
+@[simp]
+theorem coe_mk (f : P →o B) (h₁ h₂ h₃) : ⇑(CompletionMap.mk f h₁ h₂ h₃) = f :=
+  (rfl)
+
+variable (e : CompletionMap P B) {p q : P} {b c : B}
+
+@[simp]
+theorem coe_toOrderHom : ⇑e.toOrderHom = e :=
+  (rfl)
+
+@[simp]
+theorem ne_bot (p : P) : e p ≠ ⊥ :=
+  e.ne_bot' p
+
+/-- An image lying below `b` meets `b`. -/
+theorem inf_ne_bot_of_le (h : e p ≤ b) : e p ⊓ b ≠ ⊥ := by
+  rw [inf_eq_left.2 h]
+  exact e.ne_bot p
+
+/-- An image lying below `b` does not lie below `bᶜ`. -/
+theorem not_le_compl_of_le (h : e p ≤ b) : ¬e p ≤ bᶜ :=
+  fun h' ↦ e.ne_bot p ((disjoint_compl_right.mono_left h).eq_bot_of_le h')
+
+/-- Density of the range: every nonzero element lies above the image of a condition. -/
+theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
+  e.exists_le' b hb
+
+/-- Two conditions are compatible if and only if their images meet. -/
+theorem inf_ne_bot_iff : e p ⊓ e q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q :=
+  ⟨e.exists_le_le_of_inf_ne_bot' p q, (OrderHomClass.mono e).inf_ne_bot_of_exists_le_le e.ne_bot⟩
+
+/-- If `c` does not lie below `b`, some condition has its image below `c` and disjoint from `b`. -/
+theorem exists_le_le_compl_of_not_le (h : ¬c ≤ b) : ∃ p, e p ≤ c ∧ e p ≤ bᶜ := by
+  obtain ⟨p, hp⟩ := e.exists_le (b := c ⊓ bᶜ) fun h' ↦
+    h (disjoint_compl_right_iff.1 (disjoint_iff.2 h'))
+  exact ⟨p, le_inf_iff.1 hp⟩
+
+/-- An element `c` lies below `b` as soon as every condition whose image lies below `c` has its
+image below `b`. -/
+theorem le_of_forall_le_imp_le (h : ∀ p, e p ≤ c → e p ≤ b) : c ≤ b := by
+  by_contra hcb
+  obtain ⟨p, hpc, hpb⟩ := e.exists_le_le_compl_of_not_le hcb
+  exact e.not_le_compl_of_le (h p hpc) hpb
+
+/-- The image of `p` lies below `b` as soon as every strengthening of `p` can be strengthened to a
+condition whose image lies below `b`. -/
+theorem le_of_forall_le_exists_le (h : ∀ r ≤ p, ∃ s, s ≤ r ∧ e s ≤ b) : e p ≤ b := by
+  by_contra hpb
+  obtain ⟨r, hrp, hrb⟩ := e.exists_le_le_compl_of_not_le hpb
+  obtain ⟨r', hr'r, hr'p⟩ := e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le hrp)
+  obtain ⟨s, hsr', hsb⟩ := h r' hr'p
+  exact e.not_le_compl_of_le hsb ((OrderHomClass.mono e (hsr'.trans hr'r)).trans hrb)
+
+/-- A completion map reflects exactly the separative preorder: the image of `p` lies below the
+image of `q` if and only if every strengthening of `p` is compatible with `q`. -/
+theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
+  refine ⟨fun h r hr ↦ e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)),
+    fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
+      (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
+
+/-- The regular lower set of conditions whose image lies below `b`. -/
+def regularLowerSet (b : B) : RegularCompletion P :=
+  ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (OrderHomClass.mono e h).trans hp⟩, le_antisymm
+    (fun _ hp ↦ e.le_of_forall_le_exists_le
+      (LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem.1 hp)) le_compl_compl⟩
+
+@[simp]
+theorem mem_regularLowerSet : p ∈ (e.regularLowerSet b : LowerSet P) ↔ e p ≤ b :=
+  (Iff.rfl)
+
+theorem regularLowerSet_mono : Monotone e.regularLowerSet := fun _ _ h ↦
+  Regular.coe_le_coe.1 (LowerSet.coe_subset_coe.1 fun _ hp ↦
+    e.mem_regularLowerSet.2 ((e.mem_regularLowerSet.1 hp).trans h))
+
+/-- The conditions whose image lies below the image of `p` form the image of `p` in `RO(P)`. -/
+@[simp]
+theorem regularLowerSet_eq_regularCondition (p : P) :
+    e.regularLowerSet (e p) = regularCondition p :=
+  Regular.coe_injective <| SetLike.ext fun r ↦ by
+    rw [mem_regularLowerSet, mem_regularCondition_iff, e.le_iff]
+
+end BooleanAlgebra
+
+section CompleteBooleanAlgebra
+
+variable [CompleteBooleanAlgebra B] (e : CompletionMap P B)
+
+/-- Every element of `B` is the supremum of the images of the conditions below it. -/
+theorem iSup₂_regularLowerSet (b : B) :
+    ⨆ p ∈ (e.regularLowerSet b : LowerSet P), e p = b :=
+  le_antisymm (iSup₂_le fun _ hp ↦ e.mem_regularLowerSet.1 hp)
+    (e.le_of_forall_le_imp_le fun p hp ↦ le_iSup₂_of_le p (e.mem_regularLowerSet.2 hp) le_rfl)
+
+/-- An element of `RO(P)` consists of the conditions whose image lies below the supremum of the
+images of its members. -/
+theorem regularLowerSet_iSup₂ (U : RegularCompletion P) :
+    e.regularLowerSet (⨆ p ∈ (U : LowerSet P), e p) = U := by
+  refine Regular.coe_injective <| SetLike.ext fun p ↦
+    ⟨fun h ↦ ?_, fun hp ↦ e.mem_regularLowerSet.2 (le_iSup₂_of_le p hp le_rfl)⟩
+  rw [RegularCompletion.mem_iff_forall_le_exists_le_mem]
+  intro r hr
+  have hr' : ¬Disjoint (e r) (⨆ q ∈ (U : LowerSet P), e q) := fun hd ↦
+    e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans (e.mem_regularLowerSet.1 h)) hd.eq_bot
+  rw [disjoint_iSup₂_iff] at hr'
+  push Not at hr'
+  obtain ⟨q, hq, hrq⟩ := hr'
+  obtain ⟨s, hsr, hsq⟩ := e.inf_ne_bot_iff.1 (disjoint_iff.not.1 hrq)
+  exact ⟨s, hsr, (U : LowerSet P).lower hsq hq⟩
+
+/-- A completion map into a complete Boolean algebra `B` identifies `RO(P)` with `B`: a regular
+lower set goes to the supremum of the images of its members, and an element of `B` to the regular
+lower set of conditions whose image lies below it. Being an order isomorphism, it preserves
+arbitrary suprema and infima and the Boolean operations. -/
+def regularCompletionOrderIso : RegularCompletion P ≃o B :=
+  Equiv.toOrderIso
+    { toFun U := ⨆ p ∈ (U : LowerSet P), e p
+      invFun := e.regularLowerSet
+      left_inv := e.regularLowerSet_iSup₂
+      right_inv := e.iSup₂_regularLowerSet }
+    (fun _ _ h ↦ iSup₂_le fun p hp ↦
+      le_iSup₂_of_le p (LowerSet.coe_subset_coe.2 (Regular.coe_le_coe.2 h) hp) le_rfl)
+    e.regularLowerSet_mono
+
+theorem regularCompletionOrderIso_apply (U : RegularCompletion P) :
+    e.regularCompletionOrderIso U = ⨆ p ∈ (U : LowerSet P), e p :=
+  (rfl)
+
+@[simp]
+theorem regularCompletionOrderIso_symm_apply (b : B) :
+    e.regularCompletionOrderIso.symm b = e.regularLowerSet b :=
+  (rfl)
+
+/-- The isomorphism `RO(P) ≃o B` agrees with the completion map on conditions. -/
+@[simp]
+theorem regularCompletionOrderIso_regularCondition (p : P) :
+    e.regularCompletionOrderIso (regularCondition p) = e p := by
+  rw [← e.regularLowerSet_eq_regularCondition, ← regularCompletionOrderIso_symm_apply,
+    OrderIso.apply_symm_apply]
+
+/-- Uniqueness of the completion: `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso` is the
+only order isomorphism `RO(P) ≃o B` agreeing with the completion map on conditions. -/
+theorem eq_regularCompletionOrderIso {φ : RegularCompletion P ≃o B}
+    (hφ : ∀ p, φ (regularCondition p) = e p) : φ = e.regularCompletionOrderIso := by
+  refine OrderIso.ext <| funext fun U ↦ ?_
+  conv_lhs => rw [← iSup₂_regularCondition U]
+  simp only [map_iSup₂, hφ, regularCompletionOrderIso_apply]
+
+end CompleteBooleanAlgebra
+
+end CompletionMap
+
+/-- The canonical map `P → RO(P)` is a completion map. -/
+def regularCompletionMap [Preorder P] : CompletionMap P (RegularCompletion P) where
+  toFun := regularCondition
+  monotone' := regularCondition_mono
+  ne_bot' := regularCondition_ne_bot
+  exists_le_le_of_inf_ne_bot' _ _ := regularCondition_inf_regularCondition_ne_bot_iff.1
+  exists_le' _ := exists_regularCondition_le
+
+@[simp]
+theorem coe_regularCompletionMap [Preorder P] :
+    ⇑(regularCompletionMap : CompletionMap P (RegularCompletion P)) = regularCondition :=
+  (rfl)
+
+end TauCeti.Forcing

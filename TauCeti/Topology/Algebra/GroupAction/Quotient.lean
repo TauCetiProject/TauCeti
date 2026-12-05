@@ -39,6 +39,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.continuous_section_orbitRelQuotientRec_iff`: the descent of a `G`-invariant section of
   the pullback of a family `V` over the orbit space is continuous, as a map into the total space,
   exactly when the section upstairs is.
+* `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
+  a continuous equivariant map descends to a continuous map of orbit spaces.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
@@ -99,6 +101,15 @@ theorem continuous_section_orbitRelQuotientRec_iff {F : Type*}
   simp only [Function.comp_def, MulAction.orbitRelQuotientRec_mk]
 
 end Lift
+
+/-- A continuous equivariant map descends to a continuous map of orbit spaces. -/
+@[to_additive /-- A continuous equivariant map descends to a continuous map of orbit spaces. -/]
+theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
 
 section Slice
 

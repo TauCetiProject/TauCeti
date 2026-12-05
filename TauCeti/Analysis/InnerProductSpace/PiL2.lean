@@ -13,7 +13,7 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Monoid.FunOnFinite
-public import TauCeti.Algebra.BigOperators.Finset.Fiber
+public import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -81,6 +81,8 @@ Borel measurable structure on the scalar field.
   standard basis vectors has norm `√2`.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
+* `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
+  `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
 * `EuclideanSpace.finTwoEquivProd`: the two coordinates identify `𝕜²` isometrically with the `L²`
@@ -260,6 +262,10 @@ theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
 /-- The squared Euclidean norm on `ℝ²` is the sum of the squared coordinates. -/
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+
+/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
+theorem norm_toLp_vec2_zero (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
 
 /-- The coordinates of a point of the unit sphere of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`. -/
 theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
@@ -482,6 +488,14 @@ theorem consEquivL_symm_single_succ {n : ℕ} (j : Fin n) (a : 𝕜) :
 theorem inner_consEquivL {n : ℕ} (z w : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :
     inner 𝕜 (consEquivL 𝕜 n z) (consEquivL 𝕜 n w) = inner 𝕜 z.1 w.1 + inner 𝕜 z.2 w.2 := by
   simp [PiLp.inner_apply, Fin.sum_univ_succ]
+
+/-- The inner product of `y ∈ 𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` with a vector `(0, ν)` only sees the last `n`
+coordinates of `y`. -/
+theorem inner_consEquivL_zero {n : ℕ} (y : EuclideanSpace 𝕜 (Fin (n + 1)))
+    (ν : EuclideanSpace 𝕜 (Fin n)) :
+    inner 𝕜 y (consEquivL 𝕜 n (0, ν)) = inner 𝕜 ((consEquivL 𝕜 n).symm y).2 ν := by
+  obtain ⟨z, rfl⟩ := (consEquivL 𝕜 n).surjective y
+  simp [inner_consEquivL]
 
 /-- The squared norm of `𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` is the sum of the squared norms of the factors. -/
 theorem norm_consEquivL_sq {n : ℕ} (z : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :

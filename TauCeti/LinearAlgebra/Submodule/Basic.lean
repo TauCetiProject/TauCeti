@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
-# Submodule membership and complementary scalars
+# Basic submodule lemmas
 
 Membership in a submodule splits into membership of the parts scaled by `r` and `1 - r`,
-without requiring `r` to be idempotent.
+without requiring `r` to be idempotent, and a module with finitely many submodules over a finite
+semiring is finite (`TauCeti.finite_of_finite_submodule`).
 -/
 
 public section
@@ -26,3 +29,13 @@ theorem mem_iff_smul_mem_and_one_sub_smul_mem {R M : Type*} [Ring R] [AddCommMon
   simpa only [smul_add_one_sub_smul] using L.add_mem h.1 h.2
 
 end Submodule
+
+namespace TauCeti
+
+/-- A module with finitely many submodules over a finite semiring is finite. -/
+theorem finite_of_finite_submodule {K V : Type*} [Semiring K] [Finite K]
+    [AddCommMonoid V] [Module K V] [Finite (Submodule K V)] : Finite V := by
+  have : IsNoetherian K V := isNoetherian_mk Finite.to_wellFoundedGT
+  exact Module.finite_of_finite K
+
+end TauCeti

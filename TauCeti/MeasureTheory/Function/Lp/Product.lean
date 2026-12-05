@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Pointwise products of `Lᵖ` functions on a product measure
@@ -23,7 +26,10 @@ s-finite `ν`.
 `MeasureTheory.eLpNorm_op_fst_snd_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mul_prod_le` and
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
-product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
+product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
+the product of two indicator classes is the indicator class of the rectangle
+(`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
+constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
 The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
 is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
 multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
@@ -191,6 +197,29 @@ theorem prodMul_zero_right (F : Lp A p μ) :
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (Lp.coeFn_zero A p ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
+
+/-- The product of the indicator classes of `s` and `t` with values `c` and `d` is the indicator
+class of the rectangle `s ×ˢ t` with value `c * d`. -/
+theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (ht : MeasurableSet t) (hνt : ν t ≠ ∞) (c d : A) :
+    prodMul (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hνt d) =
+      indicatorConstLp p (hs.prod ht) (Measure.prod_prod_ne_top hμs hνt) (c * d) := by
+  ext
+  filter_upwards [coeFn_prodMul (indicatorConstLp p hs hμs c) (indicatorConstLp p ht hνt d),
+    TauCeti.ae_of_ae_fst (ν := ν) (indicatorConstLp_coeFn (hs := hs) (hμs := hμs) (c := c)),
+    TauCeti.ae_of_ae_snd (μ := μ) (indicatorConstLp_coeFn (hs := ht) (hμs := hνt) (c := d)),
+    indicatorConstLp_coeFn (p := p) (hs := hs.prod ht) (c := c * d)] with z hz h₁ h₂ h₃
+  rw [hz, h₁, h₂, h₃]
+  by_cases hz₁ : z.1 ∈ s <;> by_cases hz₂ : z.2 ∈ t <;> simp [Set.mem_prod, hz₁, hz₂]
+
+/-- For finite measures, the product of the constant classes `c` and `d` is the constant class
+`c * d`. -/
+@[simp]
+theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
+    prodMul (Lp.const p μ c) (Lp.const p ν d) = Lp.const p (μ.prod ν) (c * d) := by
+  rw [← indicatorConstLp_univ (μ := μ) (c := c), ← indicatorConstLp_univ (μ := ν) (c := d),
+    prodMul_indicatorConstLp]
+  simp only [Set.univ_prod_univ, indicatorConstLp_univ]
 
 section SMul
 

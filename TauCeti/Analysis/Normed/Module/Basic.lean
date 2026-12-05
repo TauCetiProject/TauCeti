@@ -45,6 +45,8 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
+  `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
   vectors of norm at most `c` has norm at most `2 ^ r * c`.
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
@@ -77,6 +79,8 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
+  `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
@@ -120,6 +124,16 @@ instance RingHomIsometric.intCastRingHom {R : Type*} [SeminormedRing R]
   norm_map {n} := by simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
 
 namespace TauCeti
+
+/-- Dividing an increment bound by a nonzero step cancels the scale of the direction. -/
+theorem norm_inv_smul_le_of_le_mul_norm_smul {𝕜 E F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {v : F} {e : E} {t : 𝕜} {C : ℝ} (ht : t ≠ 0) (h : ‖v‖ ≤ C * ‖t • e‖) :
+    ‖t⁻¹ • v‖ ≤ C * ‖e‖ := by
+  calc
+    _ = ‖t‖⁻¹ * ‖v‖ := by rw [norm_smul, norm_inv]
+    _ ≤ ‖t‖⁻¹ * (C * ‖t • e‖) := mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by rw [norm_smul]; field_simp
 
 /-- Having a small linear combination with coefficients in any fixed set is an open condition
 on a family of vectors, with a fixed finite set of indices. -/
@@ -410,6 +424,13 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
+
+/-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
+`n ≠ 0`. -/
+theorem exists_nsmul_eq_and_norm_eq_div {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) {n : ℕ} (hn : n ≠ 0) : ∃ y : E, n • y = x ∧ ‖y‖ = ‖x‖ / n :=
+  ⟨(n : ℝ)⁻¹ • x, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn],
+    by simp [norm_smul, div_eq_inv_mul]⟩
 
 end TauCeti
 

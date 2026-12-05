@@ -26,17 +26,20 @@ biadditive (`CategoryTheory.Abelian.Ext.add_externalProduct`,
 `CategoryTheory.Abelian.Ext.externalProduct_add` and the `zero`, `neg` and `sub` variants; bundled
 as `CategoryTheory.Abelian.Ext.externalProductAddHom`), natural
 in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and in the coefficients
-(`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`), commutes with
+(`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`,
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), commutes with
 restriction along a functor, and comparison maps (`CategoryTheory.Functor.extComparison`) carry
 external products to external products when they carry the pairing to the pairing
 (`CategoryTheory.Functor.extComparison_externalProduct`).
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `src/Lib/Cohomology/Hodge/CupProduct.lean` (declarations `New.Variety.cup`,
-  `New.Variety.cup_map`, `New.Variety.Comparison.pull_cup`); Apache 2.0, Copyright 2026
-  Anthropic, PBC. The definitions and results are adapted from these declarations.
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `e4a38e1fd292c45690e455458c58cca52d646a87`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/Cohomology/Hodge/CupProduct.lean` (`New.Variety.cup`, `New.Variety.cup_map`,
+  `New.Variety.Comparison.pull_cup`) and `src/Lib/Cohomology/Hodge/Kunneth.lean`
+  (`New.Variety.cross_comp_eq_comp_cross`). The definitions and results are adapted from these
+  declarations.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press, 1994, Section 3.4 (Yoneda Ext and its products).
 -/
@@ -166,6 +169,21 @@ lemma externalProduct_comp_mk₀_left_right [M.HasFlatValues] [G.HasFlatValues]
     ← Category.assoc, ← Category.assoc]
   congr 4
   exact (objectwiseTensor.map_app_comp_map β₁ β₂).symm
+
+/-- **Balanced coefficient pushforward on `Ext.externalProduct`.** If `β : F ⟶ F'` and `γ : G ⟶ G'`
+satisfy `(β ⊗ G) ≫ μ = (F ⊗ γ) ≫ μ'`, then pushing the first factor forward along `β` and pairing
+by `μ` agrees with pushing the second factor forward along `γ` and pairing by `μ'`. -/
+lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValues]
+    {F' G' : C ⥤ AddCommGrpCat.{w}} [G'.HasFlatValues] (β : F ⟶ F') (γ : G ⟶ G')
+    (μ : ((T).obj F').obj G ⟶ K) (μ' : ((T).obj F).obj G' ⟶ K)
+    (hbal : ((T).map β).app G ≫ μ = ((T).obj F).map γ ≫ μ')
+    (x : Ext.{t} M F a) (y : Ext.{t} N G b) (h : a + b = n) :
+    externalProduct μ (x.comp (mk₀ β) (add_zero a)) y h =
+      externalProduct μ' x (y.comp (mk₀ γ) (add_zero b)) h := by
+  have hl := externalProduct_comp_mk₀_left_right β (𝟙 G) μ x y h
+  have hr := externalProduct_comp_mk₀_left_right (𝟙 F) γ μ' x y h
+  rw [comp_mk₀_id] at hl hr
+  simp only [hl, hr, Functor.map_id, NatTrans.id_app, Category.id_comp, hbal]
 
 /-- **Naturality of the external product in both arguments.** For `α : M' ⟶ M`, `β : N' ⟶ N`
 and `γ : L ⟶ M ⊗ N` equal to `γ' : L ⟶ M' ⊗ N'` followed by `α ⊗ β`, pulling back the external

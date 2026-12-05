@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
-public import TauCeti.Dynamics.Flow.Interval
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import TauCeti.Analysis.PDE.Incompressible.CircularFlow
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Incompressible.CauchyFormula
@@ -84,15 +81,13 @@ example (x : E) :
     (Fact.out : finrank ℝ E = 2), Nat.cast_ofNat]
 
 /-- **The flow of the rigid rotation.** The flow map at time `t` of the velocity `u x = J x` is the
-rotation by the angle `t`. -/
+rotation by the angle `t`. This is the circular flow with constant angular velocity `1`. -/
 theorem isFlowOn_rightAngleRotation (b : ℝ) :
-    TauCeti.IsFlowOn (fun _ : ℝ ↦ J) (fun t x ↦ o.rotation (t : Real.Angle) x) 0 b where
-  initial x := by simp
-  isIntegralCurveOn x t _ := by
-    simp only [rotation_apply, Real.Angle.cos_coe, Real.Angle.sin_coe]
-    refine (((Real.hasDerivAt_cos t).smul_const x).add
-      ((Real.hasDerivAt_sin t).smul_const (J x))).hasDerivWithinAt.congr_deriv ?_
-    simp [add_comm]
+    TauCeti.IsFlowOn (fun _ : ℝ ↦ J) (fun t x ↦ o.rotation (t : Real.Angle) x) 0 b := by
+  have h : o.circularFlow (fun _ ↦ 1) = J := by
+    ext x
+    simp [circularFlow_apply]
+  simpa [h] using o.isFlowOn_circularFlow (fun _ ↦ 1) 0 b
 
 /-- The scalar vorticity of the rigid rotation is constant along the trajectories, by Cauchy's
 formula. -/

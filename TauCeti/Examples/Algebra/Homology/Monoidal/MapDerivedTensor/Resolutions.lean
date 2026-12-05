@@ -11,8 +11,10 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Resolutio
 /-!
 # The identity functor and the derived tensor comparison
 
-Supply an arbitrary functorial K-flat resolution and check that the identity functor's
-comparison is the identity after the canonical identifications of its induced functors.
+The canonical comparison of the identity functor is invertible, directly by the identity law and
+also from an arbitrary functorial K-flat resolution. The resulting isomorphism on the product of
+the derived categories is the identity after the canonical identifications of the induced functors.
+An isomorphism computed by a functorial K-flat resolution agrees with it.
 -/
 
 public section
@@ -45,54 +47,56 @@ private def idDerivedTensorIso :
     MapDerivedTensor.source (𝟭 C) ≅ MapDerivedTensor.target (𝟭 C) :=
   (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.identityDerivedComparison.symm
 
+omit [BraidedCategory C] [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
+  [HasDerivedCategory.{w} C] in
+private lemma cochainComparison_idCochainTensorIso :
+    MapDerivedTensor.cochainComparison (𝟭 C) idCochainTensorIso =
+      (TauCeti.identityCochainComparison (C := C)).inv := by
+  ext K L : 4
+  simp [idCochainTensorIso]
+
+private instance : IsIso ((𝟭 C).mapDerivedTensorComparison
+    (MapDerivedTensor.cochainComparison (𝟭 C) idCochainTensorIso)) := by
+  rw [cochainComparison_idCochainTensorIso]
+  infer_instance
+
+example : (𝟭 C).mapDerivedTensorIso idCochainTensorIso = idDerivedTensorIso := by
+  apply Iso.ext_inv
+  ext X
+  simp [cochainComparison_idCochainTensorIso, idDerivedTensorIso]
+
 variable (P : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε : P ⟶ 𝟭 _)
   [∀ K, QuasiIso (ε.app K)] [∀ K, (P.obj K).IsKFlat]
 
-local instance (K : CochainComplex C ℤ) :
-    CochainComplex.IsKFlat (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj (P.obj K)) :=
-  by
-    let e : ((𝟭 C).mapHomologicalComplex (.up ℤ)).obj (P.obj K) ≅ P.obj K :=
-      (mapHomologicalComplexIdIso C (.up ℤ)).app (P.obj K)
-    exact CochainComplex.isKFlat_of_iso e.symm
+local instance (K : CochainComplex C ℤ) [K.IsKFlat] :
+    CochainComplex.IsKFlat (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj K) :=
+  CochainComplex.isKFlat_of_iso (K := K) ((mapHomologicalComplexIdIso C (.up ℤ)).app K).symm
 
-example : MapDerivedTensor.source (𝟭 C) ≅ MapDerivedTensor.target (𝟭 C) :=
-  (𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε
+include ε in
+-- A functorial K-flat resolution supplies the replacements of the pointwise criterion.
+example : IsIso ((𝟭 C).mapDerivedTensorComparison
+    (MapDerivedTensor.cochainComparison (𝟭 C) idCochainTensorIso)) :=
+  isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ _ fun K ↦
+    ⟨P.obj K, ε.app K, inferInstance, inferInstance, fun _ _ ↦ inferInstance⟩
 
-example (P' : CochainComplex C ℤ ⥤ CochainComplex C ℤ) (ε' : P' ⟶ 𝟭 _)
-    [∀ K, QuasiIso (ε'.app K)] [∀ K, (P'.obj K).IsKFlat] :
-    (𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε =
-      (𝟭 C).mapDerivedTensorIso idCochainTensorIso P' ε' :=
-  (𝟭 C).mapDerivedTensorIso_eq idCochainTensorIso P ε P' ε'
+-- The comparison is computed on every pair of complexes by the functorial resolution.
+example (K L : CochainComplex C ℤ) :
+    let a : (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) ≅
+        (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) :=
+      (asIso (DerivedCategory.Q.map (ε.app K))).prod (Iso.refl _)
+    ((𝟭 C).mapDerivedTensorIso idCochainTensorIso).app
+        (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
+      ((MapDerivedTensor.source (𝟭 C)).mapIso a).symm ≪≫
+        MapDerivedTensor.kFlatIso (𝟭 C) idCochainTensorIso (P.obj K) L ≪≫
+          (MapDerivedTensor.target (𝟭 C)).mapIso a :=
+  (𝟭 C).mapDerivedTensorIso_app_Q idCochainTensorIso (ε.app K) L
 
-private lemma id_comparison_app_resolution (K L : CochainComplex C ℤ) :
-    ((𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε).app
-        (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) =
-      idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) := by
-  rw [mapDerivedTensorIso_app_of_isKFlat]
-  -- The inverse of the K-flat comparison is the canonical comparison, so the identity law applies.
-  have h := congr(($(mapDerivedTensorComparison_id (C := C)).app
-    (DerivedCategory.Q.obj (P.obj K))).app (DerivedCategory.Q.obj L))
-  rw [mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map] at h
-  have hi : (idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K),
-      DerivedCategory.Q.obj L)).inv =
-      ((TauCeti.identityDerivedComparison (C := C)).hom.app
-        (DerivedCategory.Q.obj (P.obj K))).app (DerivedCategory.Q.obj L) := by
-    simp [idDerivedTensorIso]
-  apply Iso.ext
-  rw [← cancel_mono (idDerivedTensorIso.app (DerivedCategory.Q.obj (P.obj K),
-    DerivedCategory.Q.obj L)).inv, Iso.hom_inv_id, hi, ← h, MapDerivedTensor.kFlatIso_hom]
-  simp [idCochainTensorIso]
-
-example : (𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε = idDerivedTensorIso := by
-  apply Iso.ext
-  apply Localization.natTrans_ext (DerivedCategory.Q.prod DerivedCategory.Q)
-    ((quasiIso C (.up ℤ)).prod (quasiIso C (.up ℤ)))
-  rintro ⟨K, L⟩
-  let a : (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) ≅
-      (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) :=
-    (asIso (DerivedCategory.Q.map (ε.app K))).prod (Iso.refl _)
-  simp only [Functor.prod_obj]
-  rw [← cancel_epi ((MapDerivedTensor.source (𝟭 C)).map a.hom),
-    ((𝟭 C).mapDerivedTensorIso idCochainTensorIso P ε).hom.naturality a.hom,
-    idDerivedTensorIso.hom.naturality a.hom]
-  simp only [← Iso.app_hom, id_comparison_app_resolution]
+include ε in
+-- Every isomorphism given by the K-flat comparison on the resolution is the canonical one.
+example (e : MapDerivedTensor.source (𝟭 C) ≅ MapDerivedTensor.target (𝟭 C))
+    (he : ∀ K L : CochainComplex C ℤ,
+      e.app (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) =
+        MapDerivedTensor.kFlatIso (𝟭 C) idCochainTensorIso (P.obj K) L) :
+    e = (𝟭 C).mapDerivedTensorIso idCochainTensorIso :=
+  (𝟭 C).mapDerivedTensorIso_unique idCochainTensorIso e fun K ↦
+    ⟨P.obj K, ε.app K, inferInstance, inferInstance, inferInstance, he K⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.RepresentationTheory.SU11.Basic
 import Mathlib.Analysis.SpecialFunctions.Arsinh
+import TauCeti.Analysis.Complex.Circle.HalfAngle
 
 /-!
 # Euler angles of `SU(1,1)`
@@ -156,12 +157,6 @@ theorem mem_eulerDomain {α t γ : ℝ} :
     (α, t, γ) ∈ eulerDomain ↔ α ∈ Ico 0 (2 * π) ∧ 0 < t ∧ γ ∈ Ico (-(2 * π)) (2 * π) :=
   Iff.rfl
 
-private theorem half_mem_euler_Ico {γ : ℝ} :
-    γ / 2 ∈ Ico (-π) π ↔ γ ∈ Ico (-(2 * π)) (2 * π) := by
-  have h := preimage_mul_const_Ico₀ (-π) π (by norm_num : 0 < (2 : ℝ)⁻¹)
-  simpa only [mem_preimage, div_eq_mul_inv, inv_inv, neg_mul, mul_comm π] using
-    Set.ext_iff.mp h γ
-
 /-- Every element has Euler angles in the stated ranges, including the case `t = 0`. -/
 theorem exists_euler_eq (g : SU11) :
     ∃ α t γ : ℝ, α ∈ Ico 0 (2 * π) ∧ 0 ≤ t ∧ γ ∈ Ico (-(2 * π)) (2 * π) ∧
@@ -174,27 +169,10 @@ theorem exists_euler_eq (g : SU11) :
     have hsq := cosh_sq_sub_sinh_sq (t / 2)
     rw [hsinh] at hsq
     exact (sq_eq_sq₀ (cosh_pos _).le (norm_nonneg _)).mp (by linarith)
-  -- The product of the two phases determines `α` modulo `2π`. Once `α` is fixed,
-  -- the first phase determines the half-angle `γ / 2` modulo `2π`.
-  let u := Circle.exp (Complex.arg g.entryA)
-  let v := Circle.exp (Complex.arg g.entryB)
-  have hexp (l : ℝ) (z : Circle) : z ∈ Circle.exp '' Ico l (l + 2 * π) := by
-    obtain ⟨x, hx, heq⟩ := Circle.periodic_exp.exists_mem_Ico two_pi_pos (Complex.arg z) l
-    exact ⟨x, hx, heq.symm.trans (Circle.exp_arg z)⟩
-  obtain ⟨α, hα, hαphase⟩ := hexp 0 (u * v)
-  obtain ⟨δ, hδ, hδphase⟩ := hexp (-π) (u / Circle.exp (α / 2))
-  have hpA : Circle.exp ((α + 2 * δ) / 2) = u := by
-    rw [add_div, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), Circle.exp_add,
-      hδphase, mul_div_cancel]
-  have hpB : Circle.exp ((α - 2 * δ) / 2) = v := by
-    have hadd : (α - 2 * δ) / 2 + (α + 2 * δ) / 2 = α := by ring
-    apply mul_right_cancel (b := u)
-    rw [← hpA, ← Circle.exp_add, hadd, hαphase, hpA, mul_comm]
-  refine ⟨α, t, 2 * δ, by simpa using hα,
-    mul_nonneg (by norm_num) (arsinh_nonneg_iff.mpr (norm_nonneg _)), ?_, ?_⟩
-  · apply half_mem_euler_Ico.mp
-    rw [mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
-    simpa only [two_mul π, neg_add_cancel_left] using hδ
+  -- The phases of the two entries are the half-sum and half-difference phases.
+  obtain ⟨α, hα, γ, hγ, hpA, hpB⟩ := Circle.exists_exp_add_half_and_sub_half
+    (Circle.exp (Complex.arg g.entryA)) (Circle.exp (Complex.arg g.entryB))
+  refine ⟨α, t, γ, hα, mul_nonneg (by norm_num) (arsinh_nonneg_iff.mpr (norm_nonneg _)), hγ, ?_⟩
   · ext
     · rw [entryA_euler, hcosh, hpA, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
     · rw [entryB_euler, hsinh, hpB, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
@@ -218,16 +196,9 @@ private theorem injOn_euler : InjOn (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2
     Circle.coe_injective <| mul_left_cancel₀
       (Complex.ofReal_ne_zero.mpr (sinh_pos_iff.mpr (half_pos ht)).ne')
       (by simpa only [entryB_euler] using congrArg entryB h)
-  have hsum (a c : ℝ) : (a + c) / 2 + (a - c) / 2 = a := by ring
-  have hαeq : α = α' := Circle.exp_injOn_Ico (by simp) hα hα' (by
-    rw [← hsum α γ, Circle.exp_add, hpA, hpB, ← Circle.exp_add, hsum])
-  subst α'
-  have hδ : γ / 2 = γ' / 2 :=
-    Circle.exp_injOn_Ico (a := -π) (b := π) (by rw [sub_neg_eq_add, two_mul])
-      (half_mem_euler_Ico.mpr hγ) (half_mem_euler_Ico.mpr hγ')
-      (by simpa only [add_div, Circle.exp_add, mul_right_inj] using hpA)
-  have hγeq : γ = γ' := by linarith
-  subst γ'
+  have hangles := Circle.injOn_exp_add_half_sub_half (x₁ := (α, γ)) (mem_prod.mpr ⟨hα, hγ⟩)
+    (x₂ := (α', γ')) (mem_prod.mpr ⟨hα', hγ'⟩) (Prod.ext hpA hpB)
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hangles
   rfl
 
 /-- The Euler parametrization bijects its positive-boost domain with the matrices whose

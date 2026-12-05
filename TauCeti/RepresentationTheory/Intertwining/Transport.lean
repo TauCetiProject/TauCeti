@@ -25,32 +25,51 @@ public section
 
 namespace Representation
 
-variable {A G V W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid V] [Module A V]
+variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
   [AddCommMonoid W] [Module A W]
 
 /-- The **transport** of a representation `ρ` on `V` along a linear equivalence `e : V ≃ₗ[A] W`:
 the representation of `G` on `W` in which `g` acts by `e ∘ ρ g ∘ e⁻¹`. -/
 def transport (ρ : Representation A G V) (e : V ≃ₗ[A] W) : Representation A G W :=
-  (e.conjAlgEquiv A).toMonoidHom.comp ρ
+  e.conjRingEquiv.toMonoidHom.comp ρ
 
+/-- The transported action evaluates by applying the inverse equivalence, the action, then the
+forward equivalence. -/
 @[simp]
 theorem transport_apply (ρ : Representation A G V) (e : V ≃ₗ[A] W) (g : G) (w : W) :
-    ρ.transport e g w = e (ρ g (e.symm w)) := by
-  simp [transport, LinearEquiv.conjAlgEquiv_apply]
+    ρ.transport e g w = e (ρ g (e.symm w)) :=
+  (rfl)
 
 /-- A linear equivalence `e` is an equivalence of representations from `ρ` to its transport
 `ρ.transport e`. -/
 def transportEquiv (ρ : Representation A G V) (e : V ≃ₗ[A] W) : ρ.Equiv (ρ.transport e) :=
   .mk e fun g ↦ by ext; simp
 
+/-- The underlying linear equivalence of `transportEquiv` is the transporting equivalence. -/
 @[simp]
 theorem toLinearEquiv_transportEquiv (ρ : Representation A G V) (e : V ≃ₗ[A] W) :
     (ρ.transportEquiv e).toLinearEquiv = e :=
   (rfl)
 
+/-- The forward map of `transportEquiv` acts by the transporting equivalence. -/
 @[simp]
 theorem transportEquiv_apply (ρ : Representation A G V) (e : V ≃ₗ[A] W) (v : V) :
     ρ.transportEquiv e v = e v :=
   (rfl)
 
+/-- The inverse of `transportEquiv` acts by the inverse of the transporting linear equivalence. -/
+@[simp] theorem transportEquiv_symm_apply (ρ : Representation A G V) (e : V ≃ₗ[A] W) (w : W) :
+    (ρ.transportEquiv e).symm w = e.symm w := by
+  rw [← Equiv.coe_symm, toLinearEquiv_transportEquiv]
+
+/-- Transporting the representation induced by a linear automorphism-valued parameter is the
+same as conjugating that parameter. -/
+theorem transport_toLinearMapMonoidHom_comp (σ : G →* (V ≃ₗ[A] V)) (e : V ≃ₗ[A] V) :
+    transport (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp σ) e =
+      LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+        ((MulAut.conj e).toMonoidHom.comp σ) := by
+  ext g v
+  simp only [transport_apply, MonoidHom.comp_apply,
+    LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap,
+    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, mul_apply_eq_comp, LinearEquiv.coe_inv]
 end Representation

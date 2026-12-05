@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
 public import TauCeti.Combinatorics.Young.Partitions
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Reindex
-import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.Combinatorics.Young.RSK
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
@@ -218,6 +218,73 @@ theorem seminormalPiEquiv_apply
           TypeAHeckeAlgebra K q n ≃ₐ[K]
             TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card) x)) := by
   rw [seminormalPiEquiv, AlgEquiv.ofBijective_apply, seminormalPi_apply]
+
+/-- The seminormal action of a shape block of the split Hecke algebra. -/
+noncomputable def seminormalBlockRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    TypeAHeckeAlgebra K q n →ₐ[K]
+      Module.End K (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
+  Matrix.toLinAlgEquiv'.toAlgHom.comp
+    ((Pi.evalAlgHom K (fun ν : n.Partition =>
+      Matrix (StandardYoungTableau (YoungDiagram.ofPartition ν))
+        (StandardYoungTableau (YoungDiagram.ofPartition ν)) K) μ).comp
+      (seminormalPiEquiv hn).toAlgHom)
+
+/-- The shape-block action is multiplication by the corresponding seminormal matrix. -/
+@[simp]
+theorem seminormalBlockRep_apply
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (a : TypeAHeckeAlgebra K q n)
+    (v : StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :
+    seminormalBlockRep hn μ a v = seminormalPiEquiv hn a μ *ᵥ v :=
+  (rfl)
+
+/-- The block action agrees with the seminormal representation after the cardinality cast. -/
+theorem seminormalBlockRep_apply_eq_seminormalRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (a : TypeAHeckeAlgebra K q n) :
+    seminormalBlockRep hn μ a =
+      seminormalRep q (YoungDiagram.ofPartition μ)
+        (fun d hd hdμ => hn d hd (hdμ.le.trans_eq (YoungDiagram.card_ofPartition μ)))
+        ((AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm :
+          TypeAHeckeAlgebra K q n ≃ₐ[K]
+            TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card) a) := by
+  apply LinearMap.ext
+  intro v
+  rw [seminormalBlockRep_apply, seminormalPiEquiv_apply,
+    ← Matrix.toLinAlgEquiv'_apply, Matrix.toLinAlgEquiv'_toMatrixAlgEquiv']
+
+/-- The seminormal shape-block action is simple. -/
+theorem isSimpleModule_seminormalBlockRep
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+      (seminormalBlockRep hn μ).toRingHom
+    IsSimpleModule (TypeAHeckeAlgebra K q n)
+      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) := by
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+    (seminormalBlockRep hn μ).toRingHom
+  let hnμ : ∀ d : ℕ, 0 < d → d ≤ (YoungDiagram.ofPartition μ).card →
+      additiveContent ((q : K) ^ 2) d ≠ 0 :=
+    fun d hd hdμ => hn d hd (hdμ.trans_eq (YoungDiagram.card_ofPartition μ))
+  let σ : TypeAHeckeAlgebra K q n ≃ₐ[K]
+      TypeAHeckeAlgebra K q (YoungDiagram.ofPartition μ).card :=
+    AlgEquiv.cast (YoungDiagram.card_ofPartition μ).symm
+  let := Module.compHom (StandardYoungTableau (YoungDiagram.ofPartition μ) → K)
+    (seminormalRep q (YoungDiagram.ofPartition μ) fun d hd hdμ => hnμ d hd hdμ.le).toRingHom
+  let : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
+  let l : (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) →ₛₗ[σ.toRingHom]
+      (StandardYoungTableau (YoungDiagram.ofPartition μ) → K) :=
+    { toFun := id
+      map_add' := fun _ _ => rfl
+      map_smul' := by
+        intro a v
+        -- Express the two compHom scalar actions as evaluations before comparing matrices.
+        change seminormalBlockRep hn μ a v = seminormalRep q _ _ (σ a) v
+        rw [seminormalBlockRep_apply_eq_seminormalRep] }
+  exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).mpr
+    (isSimpleModule_seminormalRep hnμ)
 
 /-- In each split block, an additive Jucys–Murphy element is diagonal with entries given by
 the additive contents of its label in the standard tableaux of that shape. -/

@@ -32,7 +32,7 @@ equivalences provide the compact-to-global patching step for constructing global
 functions on arbitrary open plane sets.
 
 Building on the forward approximation theorems in `TauCeti.Analysis.Complex.Runge.Basic`, we
-identify `TauCeti.holomorphicHull Ω K` with `TauCeti.fillIn K Ω`, the union of `K` and all
+identify `TauCeti.holomorphicHull Ω K` with `TauCeti.fillIn Ω K`, the union of `K` and all
 relatively compact connected components of `Ω \ K` in `Ω` (`TauCeti.holomorphicHull_eq_fill`),
 establishing `holomorphicHull Ω K = K ↔ IsFilledIn K Ω`. Specializing to `Ω = Set.univ` links
 `TauCeti.holomorphicHull Set.univ K = TauCeti.filledHull K`, polynomial convexity in dimension one,
@@ -140,21 +140,21 @@ theorem isRungeCompactPair_iff_approximation {Ω K : Set ℂ}
         ((differentiableOn_id.sub_const a).inv fun _ hz ↦ sub_ne_zero.2 hz)⟩
 
 /-- For an open set `Ω ⊆ ℂ` and a compact subset `K ⊆ Ω`, `holomorphicHull Ω K` coincides with
-`TauCeti.fillIn K Ω`, the union of `K` and all connected components of `Ω \ K` whose closures are
+`TauCeti.fillIn Ω K`, the union of `K` and all connected components of `Ω \ K` whose closures are
 compact subsets of `Ω`. -/
 theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
     (hΩ : IsOpen Ω) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-    holomorphicHull Ω K = fillIn K Ω := by
+    holomorphicHull Ω K = fillIn Ω K := by
   refine Subset.antisymm (fun z hz => ?_)
     (hΩ.fillIn_subset_holomorphicHull hKΩ)
-  set Ktilde : Set ℂ := fillIn K Ω
+  set Ktilde : Set ℂ := fillIn Ω K
   by_contra hzKt
   -- Step 1: Adjoin `z ∉ Ktilde` to the filled compact set `Ktilde`, preserving Runge's condition.
   have hKt_cpt : IsCompact Ktilde := hK.fillIn hΩ
   have hRunge₁ : IsRungeCompactPair Ω (insert z Ktilde) :=
     isRungeCompactPair_iff.mpr ⟨hΩ, hKt_cpt.insert z,
       insert_subset_iff.mpr ⟨holomorphicHull_subset_left _ _ hz, fillIn_subset hKΩ⟩,
-      (isFilledIn_fillIn K Ω).insert Complex.one_lt_rank_real_complex (hΩ.sdiff hKt_cpt.isClosed) z⟩
+      (isFilledIn_fillIn Ω K).insert Complex.one_lt_rank_real_complex (hΩ.sdiff hKt_cpt.isClosed) z⟩
   -- Step 2: Separate `z` from `Ktilde` by a `0`/`1` function on disjoint open sets.
   obtain ⟨r, hr, hr_ball⟩ := Metric.isOpen_iff.mp hKt_cpt.isClosed.isOpen_compl z hzKt
   set r' : ℝ := r / 2
@@ -179,7 +179,7 @@ theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
       (insert_subset_iff.mpr ⟨Or.inr (mem_ball_self hr'), hKtU₁.trans subset_union_left⟩)
       hf_diff (by norm_num : (0 : ℝ) < 1 / 3)
   have hgK : ∀ w ∈ K, ‖g w‖ ≤ (1 / 3 : ℝ) := fun w hwK => by
-    have hwKt : w ∈ Ktilde := subset_fillIn hwK
+    have hwKt : w ∈ Ktilde := (fillIn Ω).le_closure K hwK
     have hlt := hg_lt w (mem_insert_of_mem z hwKt)
     have hfw : f w = 0 := by simp [f, hKtU₁ hwKt]
     rw [hfw, zero_sub, norm_neg] at hlt
@@ -252,7 +252,7 @@ theorem _root_.IsCompact.isConnected_compl_iff_forall_differentiableOn_exists_po
       ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
         ∀ ε > 0, ∃ p : Polynomial ℂ, ∀ z ∈ K, ‖f z - p.eval z‖ < ε := by
   rw [← filledHull_eq_self_iff_isConnected_compl Complex.one_lt_rank_real_complex hK.isBounded,
-    ← fillIn_univ K, fillIn_eq_self_iff_isFilledIn]
+    ← isFilledIn_univ_iff hK.isClosed]
   refine ⟨fun hfill U hU hKU f hf ε hε =>
     hfill.exists_polynomial_norm_sub_lt hK hU hKU hf hε, fun h => ?_⟩
   exact ((isRungeCompactPair_iff_approximation isOpen_univ hK (subset_univ K)).mpr

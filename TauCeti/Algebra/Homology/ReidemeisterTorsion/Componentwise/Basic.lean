@@ -66,6 +66,14 @@ characterization, zero pattern, field case and naturality as that of a `ℤ`-gra
 (`HomologicalComplex.componentwiseParityTorsion_id`,
 `HomologicalComplex.map_componentwiseParityTorsion`,
 `HomologicalComplex.componentwiseParityTorsion_eq_of_toMatrix_eq`).
+The coordinate base change of a two-periodic complex to each residue field also has a
+determinant readout (`HomologicalComplex.parityDetLineEquiv`), defined whether or not it is
+acyclic. On an acyclic component the readout of the standard bases is the component of the
+componentwise torsion times the standard generator of the trivial homology lines
+(`HomologicalComplex.mk_componentwiseParityTorsion` with
+`HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`). On a component that is not
+acyclic the torsion component is `0`, while the readout is still an isomorphism onto the
+determinant lines of the nonzero homology.
 
 Changing the bases `c i` of `C` to `c' i` multiplies the componentwise torsion by the image under
 `f` of a unit of `A` built from the determinants `[c'ᵢ / cᵢ]` of the new bases with respect to the
@@ -122,6 +130,9 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
+* `HomologicalComplex.componentwiseParityTorsion_reindex`: reordering the bases multiplies the
+  componentwise torsion by the signs of the permutations, and so does enumerating the same bases
+  differently (`HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign`).
 * `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`,
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
@@ -439,6 +450,35 @@ theorem componentwiseParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) A (
     rw [map_mul, map_mul, mk_componentwiseParityTorsion,
       parityTorsion_matrixBaseChange_eq_mul_det _ c c', RingHom.comp_apply,
       RingHom.comp_apply]).symm
+
+/-- Reordering the bases `c i` of a two-periodic complex by permutations `σ i` multiplies the
+componentwise torsion by the product of the signs of `σ 0` and `σ 1`. -/
+theorem componentwiseParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.componentwiseParityTorsion (fun i ↦ (c i).reindex (σ i)) f =
+      C.componentwiseParityTorsion c f *
+        (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : Q) := by
+  rw [componentwiseParityTorsion_eq_mul_det (c := c)]
+  congr 1
+  simp only [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Basis.det_self,
+    Equiv.Perm.sign_symm]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 0)) with h₀ | h₀ <;>
+    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;>
+    simp [h₀, h₁]
+
+/-- Enumerating bases `b i` of a two-periodic complex by bijections `σ i` instead of `σ' i`
+multiplies the componentwise torsion by the product of the signs of the permutations
+`(σ' i).symm.trans (σ i)` of `Fin (n i)`, for `i = 0, 1`. -/
+theorem componentwiseParityTorsion_reindex_eq_reindex_mul_sign {κ : ZMod 2 → Type*}
+    (b : ∀ i, Basis (κ i) A (C.X i)) (σ σ' : ∀ i, κ i ≃ Fin (n i)) :
+    C.componentwiseParityTorsion (fun i ↦ (b i).reindex (σ i)) f =
+      C.componentwiseParityTorsion (fun i ↦ (b i).reindex (σ' i)) f *
+        (((Equiv.Perm.sign ((σ' 0).symm.trans (σ 0)) *
+          Equiv.Perm.sign ((σ' 1).symm.trans (σ 1)) : ℤˣ) : ℤ) : Q) := by
+  have h : (fun i ↦ (b i).reindex (σ i)) =
+      fun i ↦ ((b i).reindex (σ' i)).reindex ((σ' i).symm.trans (σ i)) :=
+    funext fun i ↦ Basis.eq_of_apply_eq fun l ↦ by simp
+  rw [h]
+  exact componentwiseParityTorsion_reindex fun i ↦ (σ' i).symm.trans (σ i)
 
 /-- **Invariance of the componentwise torsion under isomorphisms of based complexes.** Transporting
 the bases `c i` of a two-periodic complex `C` along an isomorphism `e : C ≅ D` gives bases of `D`

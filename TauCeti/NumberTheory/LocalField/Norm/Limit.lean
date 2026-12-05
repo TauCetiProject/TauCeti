@@ -53,15 +53,28 @@ theorem principalUnitNormTower_transition (n : ℕ) :
   rw [ModuleTower.transition_def, Functor.ofOpSequence_map_homOfLE_succ]
   exact ModuleCat.hom_ofHom _
 
-/-- Each bundled stage carries the topology of its principal-unit subgroup. -/
-local instance : ∀ n, TopologicalSpace ((principalUnitNormTower K p).obj (op n)) :=
+/-- Each bundled stage carries the topology of its principal-unit subgroup. This is the stage
+topology from which `principalUnitNormLimit` gets its topology; it is not a global instance, so
+install it as a local instance to apply the `ModuleTower.limWithTopology` API to the norm
+tower. -/
+@[expose, instance_reducible]
+def principalUnitNormTowerStageTopology :
+    ∀ n, TopologicalSpace ((principalUnitNormTower K p).obj (op n)) :=
   fun n ↦ inferInstanceAs (TopologicalSpace (Additive (unitFiltration (K n) 1)))
+
+attribute [local instance] principalUnitNormTowerStageTopology
 
 local instance : ∀ n, T2Space ((principalUnitNormTower K p).obj (op n)) :=
   fun n ↦ inferInstanceAs (T2Space (Additive (unitFiltration (K n) 1)))
 
 local instance : ∀ n, CompactSpace ((principalUnitNormTower K p).obj (op n)) :=
   fun n ↦ inferInstanceAs (CompactSpace (Additive (unitFiltration (K n) 1)))
+
+local instance : ∀ n, IsTopologicalAddGroup ((principalUnitNormTower K p).obj (op n)) :=
+  fun n ↦ inferInstanceAs (IsTopologicalAddGroup (Additive (unitFiltration (K n) 1)))
+
+local instance : ∀ n, ContinuousSMul ℤ_[p] ((principalUnitNormTower K p).obj (op n)) :=
+  fun n ↦ inferInstanceAs (ContinuousSMul ℤ_[p] (Additive (unitFiltration (K n) 1)))
 
 private theorem continuous_principalUnitNormTower_transition (n : ℕ) :
     Continuous ((principalUnitNormTower K p).transition n) := by
@@ -100,6 +113,22 @@ instance instCompactSpacePrincipalUnitNormLimit : CompactSpace (principalUnitNor
   (principalUnitNormTower K p).compactSpace_limWithTopology
     (continuous_principalUnitNormTower_transition K p)
 
+/-- The principal-unit norm limit is a topological group. -/
+instance instIsTopologicalAddGroupPrincipalUnitNormLimit :
+    IsTopologicalAddGroup (principalUnitNormLimit K p) :=
+  inferInstance
+
+/-- Addition on the principal-unit norm limit is continuous. Instance search does not reach this
+from `instIsTopologicalAddGroupPrincipalUnitNormLimit` through the submodule's additive monoid
+structure, so it is recorded separately. -/
+instance instContinuousAddPrincipalUnitNormLimit : ContinuousAdd (principalUnitNormLimit K p) :=
+  (instIsTopologicalAddGroupPrincipalUnitNormLimit K p).toContinuousAdd
+
+/-- The `ℤ_[p]`-action on the principal-unit norm limit is continuous. -/
+instance instContinuousSMulPrincipalUnitNormLimit :
+    ContinuousSMul ℤ_[p] (principalUnitNormLimit K p) :=
+  inferInstance
+
 namespace PrincipalUnitNormLimit
 
 /-- Evaluation at level `n` as a continuous linear map. -/
@@ -111,6 +140,11 @@ def proj (n : ℕ) : principalUnitNormLimit K p →L[ℤ_[p]] Additive (unitFilt
 theorem proj_apply (n : ℕ) (u : principalUnitNormLimit K p) :
     proj K p n u = u.val n :=
   (principalUnitNormTower K p).limWithTopologyπ_apply n u
+
+/-- The level projection is the projection of the underlying limit of the norm tower. -/
+theorem proj_eq_limWithTopologyπ (n : ℕ) :
+    proj K p n = (principalUnitNormTower K p).limWithTopologyπ n :=
+  (rfl)
 
 /-- A map into the norm limit is continuous exactly when each of its level projections is
 continuous. -/
