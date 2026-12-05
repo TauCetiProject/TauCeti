@@ -66,18 +66,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
   [NormedSpace ℝ F] {J K : AlmostComplexStructure E} {J' K' : AlmostComplexStructure F}
   {σE : E →L[ℝ] E} {σF : F →L[ℝ] F}
 
-/-- **The complex orientations of two commuting complex structures.** Let `A` be a Fredholm
-operator complex linear for the almost complex structures `J`, `J'` and for `K`, `K'`, where `J`
-commutes with `K` and `J'` with `K'`. It intertwines `σE = J K` and `σF = J' K'`
-(`TauCeti.IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap`); let `A₊` be its restriction to
-the `1`-eigenspaces, on whose domain and target `K = -J` and `K' = -J'`. Then a complex positive
-element `z` of the determinant line of `A` for `J`, `J'` gives the complex positive element
-`(-1) ^ (k₊ + c₊) • z` for `K`, `K'`, where `2 k₊` and `2 c₊` are the real dimensions of the kernel
-and the cokernel of `A₊`: the two complex orientations differ by `(-1)` to the complex index of
-`A₊`. -/
+/-- **The complex orientations of two commuting complex structures.** Let `A` be an operator
+with finite-dimensional kernel and cokernel, complex linear for the almost complex structures `J`,
+`J'` and for `K`, `K'`, where `J` commutes with `K` and `J'` with `K'`. It intertwines
+`σE = J K` and `σF = J' K'` (`TauCeti.IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap`); let
+`A₊` be its restriction to the `1`-eigenspaces, on whose domain and target `K = -J` and
+`K' = -J'`. Then a complex positive element `z` of the determinant line of `A` for `J`, `J'` gives
+the complex positive element `(-1) ^ (k₊ + c₊) • z` for `K`, `K'`, where `2 k₊` and `2 c₊` are the
+real dimensions of the kernel and the cokernel of `A₊`: the two complex orientations differ by
+`(-1)` to the complex index of `A₊`. -/
 theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute {A : E →L[ℝ] F}
     {hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)} (hAK : IsComplexLinearMap K K' (A : E →ₗ[ℝ] F))
-    (hAF : A.IsFredholm) (hJK : ∀ x, J (K x) = K (J x)) (hJK' : ∀ y, J' (K' y) = K' (J' y))
+    [FiniteDimensional ℝ A.ker] [FiniteDimensional ℝ (F ⧸ A.range)] (hJK : ∀ x, J (K x) = K (J x))
+    (hJK' : ∀ y, J' (K' y) = K' (J' y))
     (hσE : ∀ x, σE x = J (K x)) (hσF : ∀ y, σF y = J' (K' y)) {z : (A : E →ₗ[ℝ] F).detLine}
     (hz : hA.IsComplexPositiveDetLine z) :
     hAK.IsComplexPositiveDetLine ((-1 : ℝ) ^
@@ -89,14 +90,13 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_of_commute 
     coe_injective (hA.comp_eq_comp_of_isComplexLinearMap hAK hσE hσF)
   have hσE' (x : E) : (σE : E →ₗ[ℝ] E) x = J (K x) := hσE x
   have hσF' (y : F) : (σF : F →ₗ[ℝ] F) y = J' (K' y) := hσF y
-  have hJE := AlmostComplexStructure.apply_left_comm_of_commute hJK hσE'
-  have hKE := AlmostComplexStructure.apply_right_comm_of_commute hJK hσE'
-  have hJF := AlmostComplexStructure.apply_left_comm_of_commute hJK' hσF'
-  have hKF := AlmostComplexStructure.apply_right_comm_of_commute hJK' hσF'
+  have hJE := AlmostComplexStructure.apply_apply_comm_left_of_commute hJK hσE'
+  have hKE := AlmostComplexStructure.apply_apply_comm_right_of_commute hJK hσE'
+  have hJF := AlmostComplexStructure.apply_apply_comm_left_of_commute hJK' hσF'
+  have hKF := AlmostComplexStructure.apply_apply_comm_right_of_commute hJK' hσF'
   have hσEi : Function.Involutive σE := AlmostComplexStructure.involutive_of_commute hJK hσE'
   have hσFi : Function.Involutive σF := AlmostComplexStructure.involutive_of_commute hJK' hσF'
-  obtain ⟨_, _⟩ := And.intro hAF.finite_ker hAF.finite_coker
-  obtain ⟨_, _, _, _⟩ := hAF.finiteDimensional_restrictEigenspace hσEi hσFi hAσ
+  obtain ⟨_, _, _, _⟩ := A.finiteDimensional_restrictEigenspace hσEi hσFi hAσ
   -- Complex positive elements of `det A₊` and `det A₋` for `J` and `J'`, and their product in
   -- `det A`, of which `z` is a positive multiple.
   obtain ⟨zp, hzp, -⟩ := (hA.restrictEigenspace hJE hJF hAσ 1).exists_isComplexPositiveDetLine

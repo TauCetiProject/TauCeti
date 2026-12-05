@@ -406,13 +406,13 @@ section Commute
 variable {J K : AlmostComplexStructure V} {σ : Module.End ℝ V}
 
 /-- The composite `σ = J K` of commuting almost complex structures commutes with `J`. -/
-theorem apply_left_comm_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x))
-    (x : V) : σ (J x) = J (σ x) := by
+theorem apply_apply_comm_left_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (J x) = J (σ x) := by
   rw [hσ, hσ, ← hJK]
 
 /-- The composite `σ = J K` of commuting almost complex structures commutes with `K`. -/
-theorem apply_right_comm_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x))
-    (x : V) : σ (K x) = K (σ x) := by
+theorem apply_apply_comm_right_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (K x) = K (σ x) := by
   rw [hσ, hσ, hJK (K x)]
 
 /-- The composite `σ = J K` of commuting almost complex structures is an involution. -/
@@ -424,8 +424,8 @@ theorem involutive_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ 
 is `J`. -/
 theorem restrictEigenspace_neg_one_eq_of_commute (hJK : ∀ x, J (K x) = K (J x))
     (hσ : ∀ x, σ x = J (K x)) :
-    K.restrictEigenspace (apply_right_comm_of_commute hJK hσ) (-1) =
-      J.restrictEigenspace (apply_left_comm_of_commute hJK hσ) (-1) := by
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) (-1) =
+      J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) (-1) := by
   ext x
   have hx : J (K x) = -x := by
     rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, neg_one_smul]
@@ -437,8 +437,8 @@ theorem restrictEigenspace_neg_one_eq_of_commute (hJK : ∀ x, J (K x) = K (J x)
 is `-J`. -/
 theorem restrictEigenspace_one_eq_neg_of_commute (hJK : ∀ x, J (K x) = K (J x))
     (hσ : ∀ x, σ x = J (K x)) :
-    K.restrictEigenspace (apply_right_comm_of_commute hJK hσ) 1 =
-      -J.restrictEigenspace (apply_left_comm_of_commute hJK hσ) 1 := by
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) 1 =
+      -J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) 1 := by
   ext x
   have hx : J (K x) = x := by
     rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, one_smul]
