@@ -66,8 +66,9 @@ the theta functions, are the same in both conventions.
   for `H` and their data.
 * `ZLattice.isPositive_appellHumbertData`: the Riemann form of `(H, χ)` is positive.
 * `ZLattice.sigmaSign`, `ZLattice.isAppellHumbertMultiplier_sigmaSign`, `ZLattice.sigmaSignData`:
-  the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
-  `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
+  the sign `ε`, squaring to `1` (`ZLattice.sigmaSign_sq`), and the datum `(H, ε)`, whose
+  semicharacter, form, Riemann form and factor are `simp` lemmas
+  (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
   `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
 * `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
   `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
@@ -322,6 +323,14 @@ theorem coe_sigmaSign (l : Λ) :
   unfold sigmaSign
   split_ifs <;> simp
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
+/-- The sign `ε` squares to `1`: `ε (l) ^ 2 = 1`. -/
+@[simp]
+theorem sigmaSign_sq (l : Λ) : sigmaSign Λ l ^ 2 = 1 := by
+  classical
+  unfold sigmaSign
+  split_ifs <;> simp
+
 variable (Λ) in
 /-- **The sign `ε` is an Appell–Humbert multiplier**: `ε (l + m) = (-1) ^ E (l, m) ε (l) ε (m)`
 for `l, m ∈ Λ`. -/
@@ -368,9 +377,7 @@ theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := b
 
 /-- The semicharacter `ε` of the datum `(H, ε)` squares to `1`. -/
 theorem semichar_sigmaSignData_sq (l : Λ) : (sigmaSignData Λ).semichar l ^ 2 = 1 := by
-  ext
-  rw [semichar_sigmaSignData, Circle.coe_pow, coe_sigmaSign, Circle.coe_one]
-  split_ifs <;> norm_num
+  rw [semichar_sigmaSignData, sigmaSign_sq]
 
 variable (Λ) in
 /-- The form of the datum `(H, ε)` is `B (l, z) = (π / A) conj(l) z`. -/
