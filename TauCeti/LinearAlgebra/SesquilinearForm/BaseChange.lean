@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # Base change of sesquilinear forms
 
-Let `K → K'` be a map of commutative rings carrying ring endomorphisms `σ` of `K` and `σ'` of
+Let `K → K'` be a map of commutative semirings carrying ring endomorphisms `σ` of `K` and `σ'` of
 `K'` that are compatible: `σ' (algebraMap k) = algebraMap (σ k)`. A `σ`-sesquilinear form `h` on
 a `K`-module `V` extends to a `σ'`-sesquilinear form `h_{K'}` on `K' ⊗[K] V`, determined on pure
 tensors by `h_{K'} (a ⊗ x) (b ⊗ y) = σ' a * b * h x y`. In the basis `1 ⊗ bᵢ` its Gram matrix is
@@ -41,8 +41,8 @@ open Module TensorProduct
 
 namespace LinearMap
 
-variable {K K' V : Type*} [CommRing K] [CommRing K'] [Algebra K K'] {σ : K →+* K}
-  {σ' : K' →+* K'} [AddCommGroup V] [Module K V]
+variable {K K' V : Type*} [CommSemiring K] [CommSemiring K'] [Algebra K K'] {σ : K →+* K}
+  {σ' : K' →+* K'} [AddCommMonoid V] [Module K V]
 
 variable (K' σ') in
 /-- The **base change** `h_{K'}` of a `σ`-sesquilinear form `h` on `V` to `K' ⊗[K] V`, for an
