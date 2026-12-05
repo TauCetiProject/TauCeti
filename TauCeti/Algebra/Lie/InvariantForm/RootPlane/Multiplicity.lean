@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.RootPairing
 public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Each real root of a compact Lie algebra has a single root plane
@@ -15,10 +16,12 @@ Let `B` be a positive definite invariant form on a Lie algebra `L`, the Lie alge
 Lie group for instance, and let `t` be a subspace of `L` containing every element commuting with
 it, such as a maximal commutative subspace. A **root pair** of `t` with root `α` is a pair `x, y`
 that every `H ∈ t` rotates by the angle `α(H)`: `⁅H, x⁆ = α(H) y` and `⁅H, y⁆ = -α(H) x`. These
-are the bases `v, J v` of the real root planes `TauCeti.IsRootPlane B t α E J`. This file proves
-that **a real root has multiplicity one**: if `x ≠ 0, y` is a root pair with root `α ≠ 0`, every
-root pair `u, w` with the same root which is `B`-orthogonal to `x` and `y` is zero
-(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`).
+are the bases `v, J v` of the real root planes `TauCeti.IsRootPlane B t α E J`. **A real root
+has multiplicity one**: if `x ≠ 0, y` is a root pair with root `α ≠ 0`, every root pair `u, w`
+with the same root which is `B`-orthogonal to `x` and `y` has `u = 0`
+(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`, in
+`TauCeti.Algebra.Lie.Coadjoint.RootPlane`), and so `w = 0` too, applying this to the root pair
+`w, -u`. This file draws the consequences for root-plane decompositions.
 
 The argument is real and needs no complexification.
 
@@ -36,22 +39,19 @@ In the language of complex root spaces, `u + i w` would be a vector of the root 
 killed by the lowering operator of its `𝔰𝔩₂`-triple, a lowest weight vector of positive weight.
 
 Consequently, two orthogonal root planes with the same root `α ≠ 0` cannot both be nonzero
-(`TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`), and in a root-plane decomposition
-`L = t + E₁ + ⋯ + E_r` with nonzero planes and nonzero roots, distinct planes have roots that are
-not equal up to sign (`TauCeti.IsRootPlaneDecomposition.eq_of_eq_or_eq_neg`). For a base of the
-root pairing of the real roots `±α_i` (`TauCeti.IsRootPlaneDecomposition.rootPairing`) the planes
-are therefore in bijection with the positive roots, `i ↦` the positive one of `±α_i`. So a count of
-planes by a condition on `α_i` invariant under `α_i ↦ -α_i` is the count of positive roots by the
-same condition (`TauCeti.IsRootPlaneDecomposition.ncard_setOf_isPos_and`). This is how the counts of
+(`TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`, also in `TauCeti.Algebra.Lie.Coadjoint.RootPlane`),
+and in a root-plane decomposition `L = t + E₁ + ⋯ + E_r` with nonzero planes and nonzero roots,
+distinct planes have roots that are not equal up to sign
+(`TauCeti.IsRootPlaneDecomposition.eq_of_eq_or_eq_neg`). For a base of the root pairing of the
+real roots `±α_i` (`TauCeti.IsRootPlaneDecomposition.rootPairing`) the planes are therefore in
+bijection with the positive roots, `i ↦` the positive one of `±α_i`. So a count of planes by a
+condition on `α_i` invariant under `α_i ↦ -α_i` is the count of positive roots by the same
+condition (`TauCeti.IsRootPlaneDecomposition.ncard_setOf_isPos_and`). This is how the counts of
 root planes in the indices of height functions on coadjoint orbits become counts of positive roots,
 to which the length formulas of Weyl groups apply.
 
 ## Main results
 
-* `LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`: a root pair orthogonal to a
-  nonzero root pair with the same nonzero root is zero.
-* `TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`: a root plane orthogonal to a nonzero root plane
-  with the same nonzero root is zero.
 * `TauCeti.IsRootPlaneDecomposition.eq_of_eq_or_eq_neg`: distinct planes of a root-plane
   decomposition have roots that differ up to sign.
 * `TauCeti.IsRootPlaneDecomposition.ncard_setOf_isPos_and`: counting positive roots by a condition
@@ -70,115 +70,6 @@ public section
 
 open Module Set
 open scoped Pointwise
-
-namespace LinearMap.BilinForm
-
-variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [LieRing L]
-  [LieAlgebra R L]
-
-/-- Two root pairs `x, y` and `u, w` of `t` with the same root, `B`-orthogonal for a positive
-definite invariant form, satisfy `⁅x, u⁆ = -⁅y, w⁆` and `⁅y, u⁆ = ⁅x, w⁆`: the brackets
-`⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in `t`, and they are
-orthogonal to `t`. -/
-private theorem lie_eq_neg_lie_and_lie_eq_lie (B : LinearMap.BilinForm R L)
-    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
-    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) {α : Dual R t} {x y : L}
-    (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (hy : ∀ H : t, ⁅(H : L), y⁆ = -(α H • x))
-    {u w : L} (hu : ∀ H : t, ⁅(H : L), u⁆ = α H • w) (hw : ∀ H : t, ⁅(H : L), w⁆ = -(α H • u))
-    (hxu : B x u = 0) (hxw : B x w = 0) (hyu : B y u = 0) (hyw : B y w = 0) :
-    ⁅x, u⁆ = -⁅y, w⁆ ∧ ⁅y, u⁆ = ⁅x, w⁆ := by
-  -- An element `Z ∈ t` with `B(H, Z) = 0` for every `H ∈ t` is zero.
-  have hzero_t {Z : L} (hZ : Z ∈ t) (h : ∀ H : t, B H Z = 0) : Z = 0 :=
-    hBp.anisotropic Z (by simpa using h ⟨Z, hZ⟩)
-  -- Invariance moves `H ∈ t` across a bracket: `B(H, ⁅a, b⁆) = B(⁅H, a⁆, b)`.
-  have hinv (H : t) (a b : L) : B H ⁅a, b⁆ = B ⁅(H : L), a⁆ b := by
-    have h := hB a (H : L) b
-    rw [← lie_skew a (H : L), map_neg, LinearMap.neg_apply] at h
-    linear_combination h
-  have hA : ⁅x, u⁆ + ⁅y, w⁆ = 0 := by
-    refine hzero_t (ht _ fun H ↦ ?_) fun H ↦ ?_
-    · rw [lie_add, leibniz_lie, leibniz_lie (H : L) y w, hx, hu, hy, hw]
-      simp only [smul_lie, lie_smul, neg_lie, lie_neg]
-      abel
-    · rw [map_add, hinv, hinv, hx, hy]
-      simp [hyu, hxw]
-  have hC : ⁅x, w⁆ - ⁅y, u⁆ = 0 := by
-    refine hzero_t (ht _ fun H ↦ ?_) fun H ↦ ?_
-    · rw [lie_sub, leibniz_lie, leibniz_lie (H : L) y u, hx, hw, hy, hu]
-      simp only [smul_lie, lie_smul, neg_lie, lie_neg]
-      abel
-    · rw [map_sub, hinv, hinv, hx, hy]
-      simp [hyw, hxu]
-  exact ⟨eq_neg_of_add_eq_zero_left hA, (sub_eq_zero.mp hC).symm⟩
-
-/-- **A real root has multiplicity one.** Let `B` be a positive definite invariant form and `t` a
-subspace containing every element commuting with it. If `x ≠ 0, y` is a root pair of `t` with root
-`α ≠ 0`, `⁅H, x⁆ = α(H) y` and `⁅H, y⁆ = -α(H) x`, then every root pair `u, w` with the same root
-which is `B`-orthogonal to `x` and `y` has `u = 0`. -/
-theorem eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero (B : LinearMap.BilinForm R L)
-    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
-    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) {α : Dual R t} (hα : α ≠ 0) {x y : L}
-    (hx0 : x ≠ 0) (hx : ∀ H : t, ⁅(H : L), x⁆ = α H • y) (hy : ∀ H : t, ⁅(H : L), y⁆ = -(α H • x))
-    {u w : L} (hu : ∀ H : t, ⁅(H : L), u⁆ = α H • w) (hw : ∀ H : t, ⁅(H : L), w⁆ = -(α H • u))
-    (hxu : B x u = 0) (hxw : B x w = 0) (hyu : B y u = 0) (hyw : B y w = 0) : u = 0 := by
-  have hnn (v : L) : 0 ≤ B v v := by simpa using hBp.nonneg v
-  have hzero {v : L} (hv : B v v = 0) : v = 0 := hBp.anisotropic v (by simpa using hv)
-  obtain ⟨hxu', hyu'⟩ := lie_eq_neg_lie_and_lie_eq_lie B hBp hB ht hx hy hu hw hxu hxw hyu hyw
-  -- The bracket `K = ⁅x, y⁆` lies in `t`, with `α(K) > 0`.
-  have hK : ⁅x, y⁆ ∈ t := TauCeti.lie_mem_of_lie_eq_smul ht hx hy
-  have hαK : 0 < α ⟨_, hK⟩ := hB.root_apply_lie_pos_of_lie_eq_smul hBp hα hx0 hx hy hK
-  -- `α(K) w = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆`, by the Jacobi identity.
-  have hKw : α ⟨_, hK⟩ • w = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆ := by
-    rw [← hu ⟨_, hK⟩, lie_lie, hyu', hxu', lie_neg, sub_neg_eq_add]
-  -- Pairing with `w`: `α(K) B(w, w) = -B(⁅x, w⁆, ⁅x, w⁆) - B(⁅y, w⁆, ⁅y, w⁆) ≤ 0`.
-  have hww : α ⟨_, hK⟩ * B w w = -B ⁅x, w⁆ ⁅x, w⁆ - B ⁅y, w⁆ ⁅y, w⁆ := by
-    have h := congrArg (fun v ↦ B v w) hKw
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_add, LinearMap.add_apply,
-      hB x ⁅x, w⁆ w, hB y ⁅y, w⁆ w] at h
-    linear_combination h
-  have hw0 : w = 0 := by
-    refine hzero (le_antisymm ?_ (hnn w))
-    have h₁ := hnn ⁅x, w⁆
-    have h₂ := hnn ⁅y, w⁆
-    by_contra! h
-    linarith [mul_pos hαK h]
-  -- Then `α(K) u = -⁅K, w⁆ = 0`.
-  have hKu : α ⟨_, hK⟩ • u = 0 := by
-    have h := hw ⟨_, hK⟩
-    rwa [hw0, lie_zero, eq_comm, neg_eq_zero] at h
-  refine hzero ?_
-  have h := congrArg (fun v ↦ B v u) hKu
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_zero, LinearMap.zero_apply] at h
-  exact (mul_eq_zero.mp h).resolve_left hαK.ne'
-
-end LinearMap.BilinForm
-
-namespace TauCeti.IsRootPlane
-
-variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [LieRing L]
-  [LieAlgebra R L] {B : LinearMap.BilinForm R L} {t : Submodule R L} {α : Dual R t}
-  {E E' : Submodule R L} {J : Module.End R E} {J' : Module.End R E'}
-
-/-- **Two orthogonal root planes with the same root.** For a positive definite invariant form and
-a subspace `t` containing every element commuting with it, if `E` is a nonzero root plane with
-nonzero root `α`, then every root plane `E'` with the same root which is `B`-orthogonal to `E` is
-zero. -/
-theorem eq_bot_of_le_orthogonal (h : IsRootPlane B t α E J) (h' : IsRootPlane B t α E' J')
-    (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L)
-    (ht : ∀ z : L, (∀ H : t, ⁅(H : L), z⁆ = 0) → z ∈ t) (hα : α ≠ 0) (hE : E ≠ ⊥)
-    (hEE' : E' ≤ B.orthogonal E) : E' = ⊥ := by
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hE
-  rw [Submodule.eq_bot_iff]
-  intro u hu
-  have horth {a b : L} (ha : a ∈ E) (hb : b ∈ E') : B a b = 0 := hEE' hb a ha
-  refine B.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero hBp hB ht hα (x := v) (y := J ⟨v, hv⟩)
-    (w := J' ⟨u, hu⟩) hv0 (fun H ↦ h.lie_apply H ⟨v, hv⟩) (fun H ↦ ?_)
-    (fun H ↦ h'.lie_apply H ⟨u, hu⟩) (fun H ↦ ?_) (horth hv hu) (horth hv (J' _).property)
-    (horth (J _).property hu) (horth (J _).property (J' _).property)
-  · rw [h.lie_apply, h.apply_apply, Submodule.coe_neg, smul_neg]
-  · rw [h'.lie_apply, h'.apply_apply, Submodule.coe_neg, smul_neg]
-
-end TauCeti.IsRootPlane
 
 namespace TauCeti.IsRootPlaneDecomposition
 
@@ -211,14 +102,6 @@ variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
   (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
   (hα : ∀ i, α i ≠ 0)
 
-/-- The negative of a real root, as an index of the root pairing, is the real root `-γ`. -/
-private theorem coe_indexNeg (γ : ↥(range α ∪ -range α)) :
-    letI := (hD.rootPairing hBs hBp hB hE hα).indexNeg
-    ((-γ : ↥(range α ∪ -range α)) : Dual ℝ t) = -(γ : Dual ℝ t) := by
-  let := (hD.rootPairing hBs hBp hB hE hα).indexNeg
-  rw [← rootPairing_root hD hBs hBp hB hE hα (-γ), RootPairing.indexNeg_neg,
-    RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self, rootPairing_root]
-
 /-- **Counting positive roots is counting root planes.** For a base of the root pairing of the real
 roots `±α_i` and a condition `p` on forms on `t` invariant under negation, the number of positive
 roots satisfying `p` is the number of planes `E_i` whose root satisfies `p`. -/
@@ -233,7 +116,9 @@ theorem ncard_setOf_isPos_and (b : (hD.rootPairing hBs hBp hB hE hα).Base)
   let pos (i : ι) : ↥(range α ∪ -range α) :=
     if b.IsPos ⟨α i, hmem i⟩ then ⟨α i, hmem i⟩ else ⟨-α i, hmem' i⟩
   have hneg (i : ι) : (-⟨α i, hmem i⟩ : ↥(range α ∪ -range α)) = ⟨-α i, hmem' i⟩ :=
-    Subtype.ext (coe_indexNeg hD hBs hBp hB hE hα _)
+    Subtype.ext (by
+      simpa only [rootPairing_root] using
+        (hD.rootPairing hBs hBp hB hE hα).root_neg_index ⟨α i, hmem i⟩)
   have hpos (i : ι) : b.IsPos (pos i) := by
     by_cases h : b.IsPos ⟨α i, hmem i⟩
     · simp [pos, h]
