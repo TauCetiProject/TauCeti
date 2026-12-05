@@ -175,6 +175,16 @@ theorem oseenKernel_eq_smul_oseenKernel_one {t : ℝ} (ht : 0 < t) (x : E) :
   set I₃ := ∫ s in Ioi 1, heatKernel s y / s ^ 3
   match_scalars <;> field_simp
 
+/-- Rescaling both space and time of the Oseen kernel gives its spatial homogeneity of
+degree `-(dim E + 1)`. -/
+theorem oseenKernel_sq_mul_smul {r t : ℝ} (hr : 0 < r) (ht : 0 < t) (x : E) :
+    oseenKernel (r ^ 2 * t) (r • x) =
+      r⁻¹ ^ (Module.finrank ℝ E + 1) • oseenKernel t x := by
+  rw [oseenKernel_eq_smul_oseenKernel_one (mul_pos (sq_pos_of_pos hr) ht),
+    oseenKernel_eq_smul_oseenKernel_one ht, Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le,
+    mul_inv_rev, mul_pow, smul_smul]
+  rw [mul_assoc, inv_mul_cancel₀ hr.ne', mul_one, mul_comm, mul_smul]
+
 /-- **The Oseen kernel is smooth** in the space variable at every positive time. -/
 theorem contDiff_oseenKernel {t : ℝ} (ht : 0 < t) {n : ℕ∞} :
     ContDiff ℝ n (oseenKernel t : E → (E →L[ℝ] E) →L[ℝ] E) := by

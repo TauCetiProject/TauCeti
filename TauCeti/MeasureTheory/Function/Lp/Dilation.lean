@@ -398,4 +398,16 @@ theorem MemLp.memLp_scaled_density_and_ae_zero
   simp only [smul_eq_mul] at hs
   simp only [hs hs', smul_zero]
 
+/-- A nonzero spatial dilation and scalar amplitude preserve the zero representative a.e. -/
+theorem Lp.coeFn_zero_ae_eq_comp_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {q : ℝ≥0∞}
+    {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
+    ⇑(0 : Lp F q μ) =ᵐ[μ] fun x ↦
+      c • (0 : Lp F q μ) (r • x) := by
+  have h := Lp.coeFn_zero F q μ
+  filter_upwards [h, (Measure.quasiMeasurePreserving_smul μ hr).ae_eq_comp h] with x hx hy
+  dsimp only [Function.comp_apply] at hy
+  simpa only [hy, smul_zero, Pi.zero_apply] using hx
+
 end MeasureTheory
