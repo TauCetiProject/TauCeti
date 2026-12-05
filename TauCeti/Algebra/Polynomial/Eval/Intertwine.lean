@@ -49,10 +49,8 @@ theorem AddMonoidHom.map_eval₂_apply {B' N : Type*} [Semiring B'] [AddCommMono
   | add p q hp hq =>
     simp only [Polynomial.eval₂_add, Polynomial.map_add, LinearMap.add_apply, map_add, hp, hq]
   | monomial n a =>
-    have hpow (k : ℕ) : ∀ y : M, ψ ((β ^ k) y) = (β' ^ k) (ψ y) := by
-      induction k with
-      | zero => intro y; simp
-      | succ k ih => intro y; simp only [pow_succ', mul_apply_eq_comp, hβ, ih]
+    have hpow (k : ℕ) (y : M) : ψ ((β ^ k) y) = (β' ^ k) (ψ y) := by
+      simpa only [FunLike.coe_pow_eq_iterate] using Function.Semiconj.iterate_right hβ k y
     simp only [Polynomial.eval₂_monomial, Polynomial.map_monomial, mul_apply_eq_comp, hc, hpow]
 
 /-- If a jointly injective family of additive maps `ψ i : M →+ N i` intertwines `(c', β)` with
