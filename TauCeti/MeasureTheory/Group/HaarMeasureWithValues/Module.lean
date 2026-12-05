@@ -96,15 +96,6 @@ theorem add_apply (μ ν : HaarMeasureWithValues A G) (K : CompactOpens G) :
 theorem coe_add (μ ν : HaarMeasureWithValues A G) : ⇑(μ + ν) = ⇑μ + ⇑ν :=
   (rfl)
 
-@[simp, norm_cast]
-theorem coe_zero : ⇑(0 : HaarMeasureWithValues A G) = 0 :=
-  (rfl)
-
-@[simp, norm_cast]
-theorem coe_smul {R : Type*} [DistribSMul R A] (c : R) (μ : HaarMeasureWithValues A G) :
-    ⇑(c • μ) = c • ⇑μ :=
-  funext (smul_apply μ c)
-
 instance : AddCommMonoid (HaarMeasureWithValues A G) :=
   DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ ↦ coe_smul _ _
 

@@ -162,6 +162,10 @@ instance : Zero (HaarMeasureWithValues A G) :=
 theorem zero_apply (K : CompactOpens G) : (0 : HaarMeasureWithValues A G) K = 0 :=
   (rfl)
 
+@[simp, norm_cast]
+theorem coe_zero : ⇑(0 : HaarMeasureWithValues A G) = 0 :=
+  (rfl)
+
 instance : Inhabited (HaarMeasureWithValues A G) :=
   ⟨0⟩
 
@@ -190,6 +194,11 @@ instance instSMul [DistribSMul R A] : SMul R (HaarMeasureWithValues A G) :=
 @[simp]
 theorem smul_apply [DistribSMul R A] (c : R) (K : CompactOpens G) : (c • μ) K = c • μ K :=
   (rfl)
+
+@[simp, norm_cast]
+theorem coe_smul [DistribSMul R A] (c : R) (μ : HaarMeasureWithValues A G) :
+    ⇑(c • μ) = c • ⇑μ :=
+  funext (smul_apply μ c)
 
 instance [DistribSMul R A] : SMulZeroClass R (HaarMeasureWithValues A G) where
   smul_zero c := ext fun K ↦ by simp
