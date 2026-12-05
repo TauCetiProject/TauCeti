@@ -39,7 +39,8 @@ this counts the general linear group over `ℤ/pᵏ` from that over `𝔽_p`.
 
 For a surjection of local rings `A → A'`, the image of the maximal ideal of `A` has radical the
 maximal ideal of `A'` (`TauCeti.IsLocalRing.radical_map_maximalIdeal_of_surjective`): the closed
-point of `Spec A'` is the only point over the closed point of `Spec A`.
+point of `Spec A'` is the only point over the closed point of `Spec A`. The quotient map
+`A → A ⧸ I` is the basic case (`TauCeti.IsLocalRing.radical_map_maximalIdeal_quotient`).
 -/
 
 public section
@@ -122,5 +123,14 @@ theorem radical_map_maximalIdeal_of_surjective (hf : Function.Surjective (algebr
       IsLocalRing.maximalIdeal A' := by
   rw [IsLocalRing.map_maximalIdeal_of_surjective _ hf]
   exact (IsLocalRing.maximalIdeal.isMaximal _).isPrime.radical
+
+/-- For an ideal `I` of `A` with `A ⧸ I` local, the closed point is the only point of
+`Spec (A ⧸ I)` over the closed point of `Spec A`. -/
+theorem radical_map_maximalIdeal_quotient (I : Ideal A) [IsLocalRing (A ⧸ I)] :
+    ((IsLocalRing.maximalIdeal A).map (algebraMap A (A ⧸ I))).radical =
+      IsLocalRing.maximalIdeal (A ⧸ I) :=
+  radical_map_maximalIdeal_of_surjective (by
+    rw [Ideal.Quotient.algebraMap_eq]
+    exact Ideal.Quotient.mk_surjective)
 
 end TauCeti.IsLocalRing

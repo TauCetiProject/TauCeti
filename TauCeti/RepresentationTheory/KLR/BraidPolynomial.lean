@@ -31,7 +31,7 @@ public section
 
 namespace TauCeti.KLR.Parameters
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {I k k' : Type*} [CommRing k] [CommRing k']
   {A : SymmetrizableDatum I} (P : Parameters A k)

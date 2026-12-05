@@ -87,6 +87,8 @@ inequality of arithmetic and geometric means.
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
   `K X^θ F^(1 - θ) ≤ F / 2 + (2 K)^(1/θ) X`, which absorbs half of `F`.
+* `Real.mul_rpow_sub_one_le_sub_one_mul_rpow_add_one`: Young's inequality with the conjugate
+  exponent `p / (p - 1)`, in the form `p x^(p - 1) ≤ (p - 1) x^p + 1` for `1 < p` and `0 ≤ x`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -332,6 +334,17 @@ theorem mul_rpow_mul_rpow_le_half_add {K X F θ : ℝ} (hK : 0 ≤ K) (hX : 0 �
         · exact mul_le_of_le_one_left hp₁ hθ1
         · exact mul_le_of_le_one_left hp₂ (by linarith)
     _ = _ := by ring
+
+/-- Young's inequality `1 · y ≤ 1 / p + y ^ q / q` for `y = x ^ (p - 1)` and the conjugate
+exponent `q = p / (p - 1)`, in the form `p x ^ (p - 1) ≤ (p - 1) x ^ p + 1`. -/
+theorem mul_rpow_sub_one_le_sub_one_mul_rpow_add_one {p x : ℝ} (hp : 1 < p) (hx : 0 ≤ x) :
+    p * x ^ (p - 1) ≤ (p - 1) * x ^ p + 1 := by
+  have h := young_inequality_of_nonneg zero_le_one (rpow_nonneg hx (p - 1))
+    (HolderConjugate.conjExponent hp)
+  rw [one_rpow, one_mul, ← rpow_mul hx, conjExponent,
+    mul_div_cancel₀ _ (sub_pos.2 hp).ne'] at h
+  calc p * x ^ (p - 1) ≤ p * (1 / p + x ^ p / (p / (p - 1))) := by gcongr
+    _ = (p - 1) * x ^ p + 1 := by field_simp; ring
 
 /-- **Young's inequality for absorbing a square.** For `-1 ≤ θ < 1`, `x, y ≥ 0`, `ν > 0` and
 `q = 2 / (1 - θ)`, `x y ^ (1 + θ) ≤ ν y ^ 2 + ν ^ (1 - q) x ^ q`. This is Young's inequality with

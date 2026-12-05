@@ -23,10 +23,15 @@ into every open neighbourhood of `Inv(P)` (`Flow.eventually_mapsTo_of_isCompact_
 
 * `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`: the ω-limit set of a convergent
   trajectory is the singleton of its limit.
+* `TauCeti.isCompact_omegaLimit_of_eventually_mem`: the ω-limit set of a trajectory that is
+  eventually in a compact subset `K` of a Hausdorff space is a compact subset of `K`, nonempty for a
+  nontrivial filter, and the trajectory is eventually in each of its open neighbourhoods.
 * `Flow.isFixedPt_of_tendsto_of_tendsto_add`: the limit of a convergent trajectory is fixed by
   each time map whose left translation tends to the time filter along itself.
 
-Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
+`TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto` and
+`Flow.isFixedPt_of_tendsto_of_tendsto_add` use the cluster-point characterizations in
+`TauCeti.Topology.MapClusterPt`.
 
 * `Flow.isConnected_omegaLimit_of_hasBasis`: the ω-limit set of an eventually compactly confined
   orbit in a Hausdorff space is connected along a nontrivial time filter with a preconnected basis.
@@ -56,6 +61,24 @@ theorem TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto {τ α β : Type*}
     ω f ϕ {x} = {q | MapClusterPt q f (fun t ↦ ϕ t x)} :=
       Set.ext fun q ↦ mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x q
     _ = {p} := h.setOf_mapClusterPt_eq_singleton
+
+/-- **ω-limit sets of eventually compact trajectories.** If `ϕ t x` lies in a compact subset `K`
+of a Hausdorff space for `f`-eventually all `t`, then the ω-limit set of `x` is a compact subset
+of `K`, nonempty when `f` is nontrivial, and the trajectory is eventually in every open set
+containing it. See Teschl, *Ordinary Differential Equations and Dynamical Systems*, Lemma 6.7, for
+flows of vector fields. -/
+theorem TauCeti.isCompact_omegaLimit_of_eventually_mem {τ α β : Type*} [TopologicalSpace β]
+    [T2Space β] (ϕ : τ → α → β) (f : Filter τ) (x : α) {K : Set β} (hK : IsCompact K)
+    (hx : ∀ᶠ t in f, ϕ t x ∈ K) :
+    IsCompact (ω f ϕ {x}) ∧ ω f ϕ {x} ⊆ K ∧ (f.NeBot → (ω f ϕ {x}).Nonempty) ∧
+      ∀ U : Set β, IsOpen U → ω f ϕ {x} ⊆ U → ∀ᶠ t in f, ϕ t x ∈ U := by
+  have hL : ω f ϕ {x} ⊆ K := fun y hy ↦
+    hK.isClosed.mem_of_mapClusterPt ((mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x y).mp hy) hx
+  refine ⟨hK.of_isClosed_subset (isClosed_omegaLimit _ _ _) hL, hL, fun _ ↦ ?_, fun U hU hLU ↦ ?_⟩
+  · obtain ⟨y, -, hy⟩ := hK.exists_mapClusterPt (u := fun t ↦ ϕ t x) (le_principal_iff.mpr hx)
+    exact ⟨y, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x y).mpr hy⟩
+  · exact (eventually_mapsTo_of_isCompact_absorbing_of_isOpen_of_omegaLimit_subset _ _ _ hK
+      (hx.mono fun _ ht ↦ mapsTo_singleton.mpr ht) hU hLU).mono fun _ ht ↦ mapsTo_singleton.mp ht
 
 namespace Flow
 

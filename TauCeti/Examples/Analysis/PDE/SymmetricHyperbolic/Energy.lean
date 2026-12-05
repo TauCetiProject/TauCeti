@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Energy
+public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Transport
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 
 /-!
@@ -24,15 +25,11 @@ open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.Examples
 
-/-- Transport with constant speed `a`. -/
-noncomputable def transportSystem (a : ℝ) : LinearSystem 1 1 :=
-  ⟨fun _ _ ↦ 1, fun _ _ _ ↦ a • 1, fun _ _ ↦ 0⟩
-
 /-- The energy matrix of transport with constant speed vanishes. -/
 theorem transportSystem_energyMatrix (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     (transportSystem a).energyMatrix t x = 0 := by
   ext p q
-  simp [LinearSystem.energyMatrix_def, transportSystem]
+  simp [LinearSystem.energyMatrix_def]
 
 example (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) (u : ℝ → EuclideanSpace ℝ (Fin 1) → Fin 1 → ℝ)
     (hut : DifferentiableAt ℝ (fun s ↦ u s x) t) (hux : DifferentiableAt ℝ (u t) x) :
@@ -41,18 +38,19 @@ example (a t : ℝ) (x : EuclideanSpace ℝ (Fin 1)) (u : ℝ → EuclideanSpace
       2 * (u t x ⬝ᵥ (deriv (fun s ↦ u s x) t +
         a • fderiv ℝ (u t) x (EuclideanSpace.single 0 1))) := by
   have h := (transportSystem a).energy_identity (u := u) (t := t) (x := x)
-    (fun _ _ ↦ by simp [transportSystem]) (fun _ _ _ ↦ by simp [transportSystem]) hut hux
-    (by simp [transportSystem, isSymm_one]) (fun _ ↦ (isSymm_one.smul a))
+    (fun _ _ ↦ by simp) (fun _ _ _ ↦ by simp) hut hux (by simp [isSymm_one])
+    (fun _ ↦ by simpa only [transportSystem_A] using isSymm_one.smul a)
   have h0 : (fun s ↦ u s x ⬝ᵥ ((transportSystem a).A0 s x *ᵥ u s x)) =
       fun s ↦ u s x ⬝ᵥ u s x :=
-    funext fun s ↦ by rw [transportSystem, one_mulVec]
+    funext fun s ↦ by rw [transportSystem_A0, one_mulVec]
   have h1 : (fun y ↦ u t y ⬝ᵥ ((transportSystem a).A 0 t y *ᵥ u t y)) =
       fun y ↦ a * (u t y ⬝ᵥ u t y) :=
-    funext fun y ↦ by rw [transportSystem, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
+    funext fun y ↦ by rw [transportSystem_A, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
   rw [Fin.sum_univ_one, h0, h1, transportSystem_energyMatrix, zero_mulVec, dotProduct_zero,
     zero_add] at h
   rw [h, LinearSystem.apply_def, Fin.sum_univ_one]
-  simp only [transportSystem, one_mulVec, smul_mulVec, zero_mulVec, add_zero]
+  simp only [transportSystem_A0, transportSystem_A, transportSystem_B, one_mulVec, smul_mulVec,
+    zero_mulVec, add_zero]
 
 /-- The constant Jordan block `[[0, 1], [0, 0]]`. -/
 def jordanBlock : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 0, 0]

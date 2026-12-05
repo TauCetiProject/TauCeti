@@ -32,13 +32,19 @@ are one more than distances from its neighbour. These facts support leaf-removal
   neighbours of `y` are the vertices at distance `1`, so there are `degree y` of them.
 * `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
   neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
+* `SimpleGraph.card_adj_dist_eq_one_eq_card_commonNeighbors`: the neighbours of `y` at distance
+  `1` from `x` are the common neighbours of `x` and `y`.
+* `SimpleGraph.card_adj_dist_eq_zero_eq_ite`: if `y` is reachable from `x`, it has one neighbour
+  at distance `0` from `x` when `x` and `y` are adjacent, and none otherwise.
 * `SimpleGraph.Reachable.dist_eq_dist_add_one_of_forall_adj_eq`: distances from a leaf are one
   more than distances from its neighbour.
 * `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
   preserves distances between the remaining vertices.
 
 The leaf-distance lemmas are adapted from the file
-`ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
+`ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
+counts from the file `ASGT/AssociationSchemesAndDistanceRegularGraphs/DistanceRegular.lean`, of
+the project lean-ASGT
 (https://github.com/bjbraams/lean-ASGT).
 -/
 
@@ -154,6 +160,29 @@ theorem card_adj_dist_add_one_eq_card_sub_one {x y : V} (hxy : G.Reachable x y) 
     rw [hxy.dist_eq_zero_iff] at hd
     exact absurd (hd ▸ h) hyz.ne
   · omega
+
+/-- The neighbours of `y` at distance `1` from `x` are the common neighbours of `x` and `y`. -/
+theorem card_adj_dist_eq_one_eq_card_commonNeighbors (x y : V) :
+    #{z | G.Adj y z ∧ G.dist x z = 1} = Fintype.card (G.commonNeighbors x y) := by
+  rw [← Fintype.card_subtype]
+  refine Fintype.card_congr (Equiv.subtypeEquiv (Equiv.refl V) fun z ↦ ?_)
+  simp only [Equiv.refl_apply, mem_commonNeighbors, dist_eq_one_iff_adj, and_comm]
+
+/-- If `y` is reachable from `x`, its only possible neighbour at distance `0` from `x` is `x`
+itself: there is one such neighbour when `x` and `y` are adjacent, and none otherwise. -/
+theorem card_adj_dist_eq_zero_eq_ite {x y : V} (hxy : G.Reachable x y) :
+    #{z | G.Adj y z ∧ G.dist x z = 0} = if G.Adj x y then 1 else 0 := by
+  split_ifs with ha
+  · refine card_eq_one.2 ⟨x, ?_⟩
+    ext z
+    simp only [mem_filter, mem_univ, true_and, mem_singleton]
+    constructor
+    · intro hz
+      exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2).symm
+    · rintro rfl
+      exact ⟨ha.symm, by simp⟩
+  · refine card_eq_zero.2 (filter_eq_empty_iff.2 fun z _ hz ↦ ha ?_)
+    exact ((hxy.trans hz.1.reachable).dist_eq_zero_iff.1 hz.2) ▸ hz.1.symm
 
 end Count
 
