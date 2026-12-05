@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Function.Iterate
 
 /-!
@@ -14,7 +15,9 @@ This file records `Function.iterate_two`, which writes the second iterate `f^[2]
 criterion for simulating the iterates of one function by another, and
 `Function.LeftInverse.iterate_iterate_of_le` and `Function.LeftInverse.iterate_iterate_of_ge`,
 which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it inverts, and `j`
-steps of a map against `n ≥ j` steps of its left inverse.
+steps of a map against `n ≥ j` steps of its left inverse. For a self-equivalence `e`,
+`Equiv.iterate_apply_iterate_symm_apply` and `Equiv.iterate_symm_apply_iterate_apply` cancel `n`
+steps of `e` against `n` steps of `e.symm`.
 
 Read `f : α → α` and `g : β → β` as the one-step transitions of two discrete-time systems and
 `Φ : α → β` as a translation of the states of the first into states of the second. Say that `g`
@@ -36,6 +39,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   `f` is a left inverse of `g`.
 * `Function.LeftInverse.iterate_iterate_of_ge`: `f^[n] (g^[j] x) = f^[n - j] x` for `j ≤ n` when
   `f` is a left inverse of `g`.
+* `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
+  iterates of a self-equivalence and of its inverse cancel.
 -/
 
 public section
@@ -75,3 +80,19 @@ theorem LeftInverse.iterate_iterate_of_ge {α : Type*} {f g : α → α} (h : Le
   rw [Nat.add_sub_cancel_left, Nat.add_comm, iterate_add_apply, h.iterate j]
 
 end Function
+
+namespace Equiv
+
+/-- `n` steps of a self-equivalence `e` cancel `n` steps of `e.symm`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e^[n] (e.symm^[n] a) = a :=
+  e.rightInverse_symm.iterate n a
+
+/-- `n` steps of `e.symm` cancel `n` steps of a self-equivalence `e`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply {α : Type*} (e : α ≃ α) (n : ℕ) (a : α) :
+    e.symm^[n] (e^[n] a) = a :=
+  e.leftInverse_symm.iterate n a
+
+end Equiv
