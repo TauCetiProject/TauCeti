@@ -55,6 +55,8 @@ finite-index subrings of finite products of principal ideal domains:
   `Matrix.card_quotient_range_mulVecLin_map_mk_of_finite`: cokernel invariance modulo a finite
   ideal.
 * `Matrix.cokernelMapRingEquiv`: additive equivalence of cokernels induced by a ring equivalence.
+* `Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det`: the cokernel of a square matrix
+  with unit determinant is trivial.
 * `Matrix.cardQuot_range_mulVecLin_ne_zero`: `C R^ι` has finite index if `(det C)` has.
 * `Matrix.relIndex_comap_mulVecLin_map_eq_cardQuot`: along an injective algebra `R ⊆ T`, for `C`
   over `R` invertible over `T`, the index of `R^ι` in `{y : C y ∈ R^ι}` is the order of the
@@ -206,6 +208,14 @@ theorem cokernelMapRingEquiv_symm_mk (e : R₁ ≃+* R₂) (A : Matrix m n R₁)
   (rfl)
 
 end RingEquiv
+
+/-- The cokernel `R^ι ⧸ A R^ι` of a square matrix `A` over a commutative ring with unit
+determinant is trivial, since `A` is then invertible. -/
+theorem subsingleton_quotient_range_mulVecLin_of_isUnit_det {R ι : Type*} [CommRing R]
+    [Fintype ι] [DecidableEq ι] {A : Matrix ι ι R} (hA : IsUnit A.det) :
+    Subsingleton ((ι → R) ⧸ LinearMap.range A.mulVecLin) :=
+  Submodule.Quotient.subsingleton_iff.2 <| LinearMap.range_eq_top.2 <|
+    mulVec_surjective_iff_isUnit.2 <| (isUnit_iff_isUnit_det A).2 hA
 
 /-- If the ideal `(det C)` of a commutative ring `R` has finite index, then so has the image
 `C R^ι` of the square matrix `C`: it contains `(det C) R^ι` by Cramer's rule. -/
