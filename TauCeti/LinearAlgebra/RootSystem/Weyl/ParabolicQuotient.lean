@@ -184,6 +184,7 @@ theorem _root_.RootPairing.parabolic_wallIndices_le_stabilizer (P : _root_.RootP
 /-- **A minimal coset representative moves a weight as the element does.** For any weight `λ` and
 Weyl-group element `w`, the minimal representative of the coset of `w` modulo the wall parabolic
 subgroup of `λ` sends `λ` to `w λ`. -/
+@[simp]
 theorem _root_.RootPairing.minimalCosetRep_wallIndices_smul (P : _root_.RootPairing ι R M N)
     (b : P.Base) [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
     (lam : M) (w : P.weylGroup) :
