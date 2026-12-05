@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.Derivation.CyclicVector
-public import TauCeti.RingTheory.Derivation.LogDeriv
 
 /-!
 # Horizontal sections of differential modules
