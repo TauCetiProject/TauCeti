@@ -70,7 +70,8 @@ noncomputable abbrev constantGaloisSheaf :
     Sheaf (ContAction.jointlySurjectiveTopology Gal(Ω/K)) GrpCat.{u} :=
   galoisSheaf K Ω (Scheme.etaleLocallyConstantGrpSheaf (Spec (.of K)) M)
 
-/-- The constant section with value `m` of `constantGaloisSheaf K Ω M` over `T`. -/
+/-- The homomorphism from `M` to the sections of `constantGaloisSheaf K Ω M` over `T` that sends
+`m` to the constant section with value `m`. -/
 noncomputable abbrev constantSection (T : ContAction FintypeCat.{u} Gal(Ω/K)) :
     M →* (constantGaloisSheaf K Ω M).obj.obj (op T) :=
   LocallyConstant.constMonoidHom (X := ((galoisSiteFunctor K Ω).obj T).left)
