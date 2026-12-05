@@ -10,14 +10,14 @@ import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
-# Extending unitary blocks into an indefinite unitary group
+# Extending isometric blocks to preserve a diagonal sign form
 
-Extending a unitary matrix `u` on a constant-sign coordinate block `σ(X)` by the identity on the
-remaining coordinates gives a matrix preserving the diagonal sign form
-`J = Matrix.diagonal (fun i ↦ (ε i : R))`, so it lies in the group of matrices preserving `J`.
-Here `u` need only satisfy `uᴴ * u = 1`, and the common sign `c` on `σ(X)` may be either `1` or
-`-1`. This allows one to modify the block `σ(X)` of a matrix preserving `J` by such a factor
-without leaving that group.
+Extending a matrix `u` satisfying `uᴴ * u = 1` on a constant-sign coordinate block `σ(X)` by the
+identity on the remaining coordinates gives a matrix `s` preserving the diagonal sign form
+`J = Matrix.diagonal (fun i ↦ (ε i : R))`, i.e. `sᴴ * J * s = J`. The common sign `c` on `σ(X)`
+may be either `1` or `-1`. When `R` is a commutative star ring (such as `ℂ`) or `u` is also
+invertible, `s` lies in the indefinite unitary group of `J`, allowing one to modify the `σ(X)`
+block of a `J`-unitary matrix by a compact factor without leaving that group.
 
 Concretely, for any injective coordinate map `σ : X → n`, any diagonal sign form
 `J = Matrix.diagonal (fun i ↦ (ε i : R))` over a star ring `R` whose sign `ε (σ x) = c` is
