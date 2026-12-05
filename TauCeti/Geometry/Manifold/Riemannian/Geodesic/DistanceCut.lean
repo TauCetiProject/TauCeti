@@ -89,8 +89,8 @@ compact space by the `CompactSpace` instance on `TauCeti.cyclicDistanceCut`, fro
 * `TauCeti.Manifold.contMDiff_subtypeVal_cyclicDistanceCut`: its inclusion into `Mⁿ⁺¹` is smooth.
 * `TauCeti.Manifold.ae_exists_isManifold_cyclicDistanceCut`,
   `TauCeti.Manifold.exists_cutoffs_isManifold_cyclicDistanceCut`: for almost every choice of
-  cut-offs, and for monotone cut-offs of all the stages in `(ε/2, ε)`, the cuts are smooth
-  manifolds with corners.
+  cut-offs, and for some monotone cut-offs of all the stages in `(ε/2, ε)`, which exist, the cuts
+  are smooth manifolds with corners.
 
 ## References
 
@@ -316,12 +316,6 @@ variable (hρ : ∀ x : M, IsNormalDomain I M x (ball 0 ρ)) {δ : Fin (n + 1) �
     (∀ i ∈ S, dist (q i) (q (i - 1)) = δ i) →
       IsRegularPoint (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ, S → ℝ)
         (fun q : Fin (n + 1) → M ↦ fun i : S ↦ dist (q i) (q (i - 1))) q)
-
-/-- The tuples of the squared cut have all their edges shorter than `ρ`. -/
-theorem forall_dist_lt_of_sq_sub_sq_nonneg (hδ : ∀ i, 0 ≤ δ i) (hδρ : ∀ i, δ i < ρ)
-    {q : Fin (n + 1) → M} (hq : ∀ i, 0 ≤ δ i ^ 2 - dist (q i) (q (i - 1)) ^ 2)
-    (i : Fin (n + 1)) : dist (q i) (q (i - 1)) < ρ :=
-  ((sq_le_sq₀ dist_nonneg (hδ i)).1 (sub_nonneg.1 (hq i))).trans_lt (hδρ i)
 
 /-- The atlas `TauCeti.transverseCutChartedSpace` of the squared cut
 `{q | ∀ i, 0 ≤ δᵢ² - d(qᵢ, qᵢ₋₁)²}`. -/
