@@ -148,8 +148,8 @@ theorem absNorm_spanFinset_mul_finprod_finitePlace_eq_one [Fintype ι] {x : ι �
       ((|Algebra.norm ℚ c| : ℚ) : ℝ) *
         (FractionalIdeal.absNorm (FractionalIdeal.spanFinset (𝓞 K) Finset.univ x) : ℝ) := by
     rw [← Rat.cast_natCast, ← FractionalIdeal.coeIdeal_absNorm (K := K), ← hspan,
-      FractionalIdeal.spanFinset_smul, map_mul, FractionalIdeal.absNorm_span_singleton,
-      Rat.cast_mul]
+      FractionalIdeal.spanFinset_smul]
+    simp [FractionalIdeal.absNorm_span_singleton]
   have hfin : ∏ᶠ v : FinitePlace K, ⨆ i, v (y i : K) =
       ((|Algebra.norm ℚ c|⁻¹ : ℚ) : ℝ) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
     simp_rw [hyx, map_mul, ← Real.mul_iSup_of_nonneg (apply_nonneg _ _)]

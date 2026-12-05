@@ -107,6 +107,10 @@ def ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) : ArakelovDivisor K where
     (ofTupleFubiniStudy x hx).infinitePart v =
       v.mult / 2 * Real.log (∑ i, ‖v.embedding (x i)‖ ^ 2) := (rfl)
 
+/-- The finite parts of `D_x^{FS}` and `D_x` agree: both are `𝔟⁻¹`. -/
+theorem finitePart_ofTupleFubiniStudy_eq_finitePart_ofTuple (x : ι → K) (hx : x ≠ 0) :
+    (ofTupleFubiniStudy x hx).finitePart = (ofTuple x hx).finitePart := (rfl)
+
 /-- The norm of the finite part `𝔟⁻¹` of `D_x` is the finite part `∏_{v finite} max_i |x_i|_v` of
 the height of `x`. -/
 theorem absNorm_finitePart_ofTuple (x : ι → K) (hx : x ≠ 0) :
@@ -148,8 +152,8 @@ theorem ofTupleFubiniStudy_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (
     ofTupleFubiniStudy ((c : K) • x) hcx =
       ofTupleFubiniStudy x hx - principal K (Additive.ofMul c) := by
   ext1
-  · -- The finite parts of `D_x^{FS}` and `D_x` agree.
-    simpa using congrArg finitePart (ofTuple_smul x hx c hcx)
+  · simpa only [finitePart_sub, finitePart_ofTupleFubiniStudy_eq_finitePart_ofTuple] using
+      congrArg finitePart (ofTuple_smul x hx c hcx)
   · ext v
     have hc : 0 < v c := pos_iff.mpr c.ne_zero
     have hsum : ∑ i, ‖v.embedding (((c : K) • x) i)‖ ^ 2 =
@@ -166,31 +170,27 @@ theorem ofTupleFubiniStudy_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) (hcx : (
 @[simp]
 theorem degree_ofTuple (x : ι → K) (hx : x ≠ 0) :
     degree K (ofTuple x hx) = Height.logHeight x := by
-  have hpos (v : InfinitePlace K) : 0 < (⨆ i, v (x i)) ^ v.mult :=
-    pow_pos (Height.iSup_apply_pos_iff.mpr hx) _
   rw [degree_apply, absNorm_finitePart_ofTuple, Height.logHeight_eq_log_mulHeight,
-    mulHeight_eq hx, Real.log_mul (Finset.prod_ne_zero_iff.mpr fun v _ ↦ (hpos v).ne')
-      (finprod_finitePlace_iSup_ne_zero hx),
-    Real.log_prod fun v _ ↦ (hpos v).ne']
-  simp [Real.log_pow, add_comm]
+    mulHeight_eq hx]
+  have hpos (v : InfinitePlace K) : (⨆ i, v (x i)) ^ v.mult ≠ 0 :=
+    pow_ne_zero _ (Height.iSup_apply_pos_iff.mpr hx).ne'
+  simp [Real.log_mul, Real.log_prod, Finset.prod_ne_zero_iff, hpos,
+    finprod_finitePlace_iSup_ne_zero hx, add_comm]
 
 /-- **The Arakelov degree of `D_x^{FS}` is the Euclidean height of `x`**:
 `deg^(D_x^{FS}) = TauCeti.arakelovLogHeight x`. -/
 @[simp]
 theorem degree_ofTupleFubiniStudy (x : ι → K) (hx : x ≠ 0) :
     degree K (ofTupleFubiniStudy x hx) = arakelovLogHeight x := by
-  have hpos (v : InfinitePlace K) :
-      0 < (∑ i, ‖v.embedding (x i)‖ ^ 2) ^ ((v.mult : ℝ) / 2) :=
-    Real.rpow_pos_of_pos (sum_norm_embedding_sq_pos hx v) _
-  -- The finite parts of `D_x^{FS}` and `D_x` agree, and `arakelovMulHeight_eq` sums over the
-  -- `Fintype` instance `Fintype.ofFinite ι`.
-  rw [degree_apply, finitePart_ofTupleFubiniStudy, ← finitePart_ofTuple x hx,
+  -- `arakelovMulHeight_eq` sums over the `Fintype` instance `Fintype.ofFinite ι`.
+  rw [degree_apply, finitePart_ofTupleFubiniStudy_eq_finitePart_ofTuple,
     absNorm_finitePart_ofTuple, arakelovLogHeight_eq_log_arakelovMulHeight,
-    arakelovMulHeight_eq hx, Subsingleton.elim (Fintype.ofFinite ι) ‹_›,
-    Real.log_mul (Finset.prod_ne_zero_iff.mpr fun v _ ↦ (hpos v).ne')
-      (finprod_finitePlace_iSup_ne_zero hx),
-    Real.log_prod fun v _ ↦ (hpos v).ne']
-  simp [Real.log_rpow (sum_norm_embedding_sq_pos hx _), add_comm]
+    arakelovMulHeight_eq hx, Subsingleton.elim (Fintype.ofFinite ι) ‹_›]
+  have hpos (v : InfinitePlace K) := sum_norm_embedding_sq_pos hx v
+  have hne (v : InfinitePlace K) : (∑ i, ‖v.embedding (x i)‖ ^ 2) ^ ((v.mult : ℝ) / 2) ≠ 0 :=
+    (Real.rpow_pos_of_pos (hpos v) _).ne'
+  simp [Real.log_mul, Real.log_prod, Real.log_rpow, Finset.prod_ne_zero_iff, hpos, hne,
+    finprod_finitePlace_iSup_ne_zero hx, add_comm]
 
 end TauCeti.ArakelovDivisor
 
