@@ -23,15 +23,15 @@ so it is diagonalizable over `k`, and the operators commute
 (`Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`). A line has only scalar
 endomorphisms (`FDRep.finrank_end_eq_one_of_finrank_eq_one`), so `k` splits `G` in the scalar-Schur
 form of `TauCeti.finrank_end_eq_one_of_scalarSchur`
-(`TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`). The field need not be finite or algebraically
-closed; for instance `𝔽₄(T)` splits the cyclic group of order `3`.
+(`TauCeti.finrank_end_eq_one_of_hasEnoughRootsOfUnity`). The field need not be finite or
+algebraically closed; for instance `𝔽₄(T)` splits the cyclic group of order `3`.
 
 ## Main results
 
 * `Representation.IsIrreducible.finrank_eq_one_of_pow_eq_one`: an irreducible representation of a
   commutative monoid of exponent dividing `m` over a field with a primitive `m`-th root of unity is
   a line.
-* `TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`: such a field splits such a group.
+* `TauCeti.finrank_end_eq_one_of_hasEnoughRootsOfUnity`: such a field splits such a group.
 -/
 
 public section
@@ -64,7 +64,7 @@ namespace TauCeti
 `m`-th root of unity and `g ^ m = 1` for every element `g` of the commutative monoid `G`, then
 every simple finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism
 space. -/
-theorem scalarSchur_of_hasEnoughRootsOfUnity {k G : Type*} [Field k] [Monoid G]
+theorem finrank_end_eq_one_of_hasEnoughRootsOfUnity {k G : Type*} [Field k] [Monoid G]
     [IsMulCommutative G] {m : ℕ} [NeZero m] [HasEnoughRootsOfUnity k m] (hm : ∀ g : G, g ^ m = 1)
     (V : FDRep k G) [Simple V] :
     finrank k (V ⟶ V) = 1 :=

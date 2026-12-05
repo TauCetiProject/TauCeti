@@ -30,7 +30,7 @@ The infinite field `𝔽₄(T)` does split `C₃`
 finite fields do not apply to it; instead it contains the primitive cube roots of unity of `𝔽₄`
 (`TauCeti.GroupAlgebraBlockExamples.hasEnoughRootsOfUnity_ratFunc_galoisField_two_two`), so the
 generator `r` is diagonalizable over `𝔽₄(T)` and every simple representation of `C₃` over it is a
-line (`TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`).
+line (`TauCeti.finrank_end_eq_one_of_hasEnoughRootsOfUnity`).
 -/
 
 public section
@@ -68,6 +68,7 @@ attribute [local instance] hasEnoughRootsOfUnity_ratFunc_galoisField_two_two in
 `C₃` over `𝔽₄(T)` has a one-dimensional endomorphism space. -/
 theorem scalarSchur_ratFunc_galoisField_two_two (V : FDRep (RatFunc (GaloisField 2 2)) C₃)
     [Simple V] : Module.finrank (RatFunc (GaloisField 2 2)) (V ⟶ V) = 1 :=
-  scalarSchur_of_hasEnoughRootsOfUnity (m := 3) (fun g ↦ by simpa using pow_card_eq_one (x := g)) V
+  finrank_end_eq_one_of_hasEnoughRootsOfUnity (m := 3)
+    (fun g ↦ by simpa using pow_card_eq_one (x := g)) V
 
 end TauCeti.GroupAlgebraBlockExamples
