@@ -185,7 +185,7 @@ theorem HasWeakFDerivOn.setIntegral_inner_apply_comm [FiniteDimensional ℝ V] {
     tendsto_nhds_unique (tendsto_integral_inner_fderiv_mollify hK'm hK'Ω hρ hφs hderiv hDψ v
       (hDξK w)) ((tendsto_integral_inner_fderiv_mollify hK'm hK'Ω hρ hφs hderiv hDψ w
         (hDξK v)).congr fun n => by
-          simpa only [TestFunction.lineDeriv_eq_fderiv] using
+          simpa only [TestFunction.lineDeriv_eq_fderiv _ le_top] using
             (hξ.hasWeakLineDerivOn v).integral_inner_lineDeriv_comm (hξ.hasWeakLineDerivOn w)
               (φ n))
   -- Both integrands vanish almost everywhere on `Ω` off `K'`.

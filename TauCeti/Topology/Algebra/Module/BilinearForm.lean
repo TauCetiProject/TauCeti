@@ -16,7 +16,7 @@ import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 -- Private: `TauCeti.ModuleTopology.t2Space` is used only inside a proof.
 import TauCeti.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Nondegeneracy of the bilinear form of a continuous linear map into the dual
@@ -641,7 +641,8 @@ theorem _root_.IsCompact.eventually_exists_pos_forall_mul_norm_sq_le_mul_add
   -- `x ∈ K`; rescaling gives positivity at every nonzero vector, and the uniform coercivity of
   -- the compact family `t a + b` gives the constant.
   filter_upwards [(hK.prod (isCompact_sphere (0 : E) 1)).eventually_forall_mul_add_pos
-    (hdiag ha) (hdiag hb) (fun p hp ↦ ha₀ p.1 hp.1 p.2) fun p hp ↦
+    (hdiag ha).lowerSemicontinuousOn (hdiag hb).lowerSemicontinuousOn (fun p hp ↦ ha₀ p.1 hp.1 p.2)
+      fun p hp ↦
       hpos p.1 hp.1 p.2 (ne_zero_of_mem_sphere one_ne_zero ⟨p.2, hp.2⟩)] with t ht
   -- Instance search for `ContinuousAdd` on continuous bilinear maps exceeds its budget, so the
   -- instance is supplied from the topological additive group structure.

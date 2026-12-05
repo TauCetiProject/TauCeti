@@ -51,6 +51,10 @@ isomorphism of determinant lines induced by `eΛ`. This covers
   `D₂'`: the extended operator written in two trivializations of the bundles over the domain and
   of the asymptotic kernels at the ends.
 
+The same holds for any isomorphisms of the kernels, cokernels and free directions which commute
+with the maps of the two exact sequences, whether or not they come from a commuting square of the
+operators (`ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`).
+
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
 (`TauCeti.detLinePiOrderedEquiv`), and gives the ordered identification
@@ -72,6 +76,8 @@ way, with the isomorphism induced on `⨂ i, det (U i)` by isomorphisms of the f
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_tmul`: its value on exterior products.
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`: it is natural for isomorphisms of
   extended operators.
+* `ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`: it is natural for isomorphisms
+  of the five-term exact sequences.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the ordered identification is
   natural for isomorphisms of extended operators acting on the free directions factorwise.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`: the permutation law of the ordered
@@ -220,30 +226,34 @@ private theorem lTensor_detLineTensorDualPUnitEquiv_congr {A B A' B' : Type*} [A
     | add s₁ s₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
     | tmul γ χ => simp [detLineTensorDualPUnitEquiv]
 
-/-- `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr` for given isomorphisms `e₁` and
-`e₂` of the kernels and `e₄` and `e₅` of the cokernels of the operators and of the extended
-operators, compatible with the five-term exact sequences. -/
-private theorem detLineCoprodTensorEquiv_congr (eΛ : Λ ≃ₗ[𝕜] Λ') (e₁ : D₁.ker ≃ₗ[𝕜] D₁'.ker)
-    (e₂ : (D₁.coprod D₂).ker ≃ₗ[𝕜] (D₁'.coprod D₂').ker)
-    (e₄ : (F ⧸ D₁.range) ≃ₗ[𝕜] F' ⧸ D₁'.range)
-    (e₅ : (F ⧸ (D₁.coprod D₂).range) ≃ₗ[𝕜] F' ⧸ (D₁'.coprod D₂').range)
-    (h₁ : ∀ x, kerCoprodHom D₁' D₂' (e₁ x) = e₂ (kerCoprodHom D₁ D₂ x))
-    (h₂ : ∀ p, parameterProj D₁' D₂' (e₂ p) = eΛ (parameterProj D₁ D₂ p))
-    (h₃ : ∀ l, parameterToCoker D₁' D₂' (eΛ l) = e₄ (parameterToCoker D₁ D₂ l))
-    (h₄ : ∀ z, cokerCoprodHom D₁' D₂' (e₄ z) = e₅ (cokerCoprodHom D₁ D₂ z))
+/-- **Naturality of the determinant line of an extended operator along exact sequences.** Let `eK`,
+`eS`, `eΛ`, `eC` and `eC'` be isomorphisms of the kernels, of the kernels of the extended
+operators, of the free directions, of the cokernels and of the cokernels of the extended operators
+of `D₁.coprod D₂` and `D₁'.coprod D₂'`, commuting with the maps of the five-term exact sequences
+`0 → ker D₁ → ker (D₁.coprod D₂) → Λ → F ⧸ range D₁ → F ⧸ range (D₁.coprod D₂) → 0`. Then the
+identifications `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ` intertwine the isomorphism of determinant
+lines induced by `eS` and `eC'` with the isomorphism induced by `eK`, `eC` and `eΛ`. The
+isomorphisms need not come from a commuting square of the operators themselves. -/
+theorem detLineCoprodTensorEquiv_congrKerCoker {eΛ : Λ ≃ₗ[𝕜] Λ'} (eK : D₁.ker ≃ₗ[𝕜] D₁'.ker)
+    (eS : (D₁.coprod D₂).ker ≃ₗ[𝕜] (D₁'.coprod D₂').ker)
+    (eC : (F ⧸ D₁.range) ≃ₗ[𝕜] (F' ⧸ D₁'.range))
+    (eC' : (F ⧸ (D₁.coprod D₂).range) ≃ₗ[𝕜] F' ⧸ (D₁'.coprod D₂').range)
+    (hK : ∀ u, eS (kerCoprodHom D₁ D₂ u) = kerCoprodHom D₁' D₂' (eK u))
+    (hS : ∀ y, parameterProj D₁' D₂' (eS y) = eΛ (parameterProj D₁ D₂ y))
+    (hC : ∀ l, parameterToCoker D₁' D₂' (eΛ l) = eC (parameterToCoker D₁ D₂ l))
+    (hC' : ∀ z, cokerCoprodHom D₁' D₂' (eC z) = eC' (cokerCoprodHom D₁ D₂ z))
     (t : ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine) :
     detLineCoprodTensorEquiv D₁' D₂'
-        (TensorProduct.congr e₂.detLineCongr e₅.detLineCongr.symm.dualMap t) =
-      TensorProduct.congr (TensorProduct.congr e₁.detLineCongr e₄.detLineCongr.symm.dualMap)
-        eΛ.detLineCongr (detLineCoprodTensorEquiv D₁ D₂ t) := by
+        (TensorProduct.congr eS.detLineCongr eC'.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (LinearMap.detLineCongrKerCoker eK eC) eΛ.detLineCongr
+        (detLineCoprodTensorEquiv D₁ D₂ t) := by
   rw [detLineCoprodTensorEquiv_apply, detLineCoprodTensorEquiv_apply,
-    ← lTensor_detLineTensorDualPUnitEquiv_congr e₁ e₄ eΛ]
+    LinearMap.detLineCongrKerCoker_def, ← lTensor_detLineTensorDualPUnitEquiv_congr eK eC eΛ]
   refine congrArg ((detLineTensorDualPUnitEquiv 𝕜 Λ').lTensor _) ?_
   -- The exactness data of both sequences is read off `detLineCoprodSixTermEquiv`.
-  refine TauCeti.detLineSixTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _ e₁ e₂ eΛ e₄ e₅
-    (LinearEquiv.refl 𝕜 PUnit.{1}) ?_ ?_ ?_ ?_ ?_ t
-  exacts [LinearMap.ext h₁, LinearMap.ext h₂, LinearMap.ext h₃, LinearMap.ext h₄,
-    LinearMap.ext fun _ ↦ rfl]
+  exact TauCeti.detLineSixTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _ eK eS eΛ eC eC'
+    (LinearEquiv.refl 𝕜 PUnit.{1}) (LinearMap.ext fun u ↦ (hK u).symm) (LinearMap.ext hS)
+    (LinearMap.ext hC) (LinearMap.ext hC') (LinearMap.ext fun _ ↦ rfl) t
 
 /-- **Naturality of the determinant line of an extended operator.** Let `e : E × Λ ≃ E' × Λ'` and
 `eF : F ≃ F'` intertwine `D₁.coprod D₂` with `D₁'.coprod D₂'`, and let `e` restrict to
@@ -266,8 +276,8 @@ theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ) ≃ₗ[𝕜] E' × 
       TensorProduct.congr
         ((D₁ : E →ₗ[𝕜] F).detLineCongr eE eF (comp_eq_of_coprod_comp_eq hD heE))
         eΛ.detLineCongr (detLineCoprodTensorEquiv D₁ D₂ t) := by
-  rw [LinearMap.detLineCongr_eq_congr, LinearMap.detLineCongr_eq_congr]
-  refine detLineCoprodTensorEquiv_congr eΛ _ _ _ _ (fun x ↦ Subtype.ext ?_) (fun p ↦ ?_)
+  rw [LinearMap.detLineCongr_eq_congr, LinearMap.detLineCongr_eq_detLineCongrKerCoker]
+  refine detLineCoprodTensorEquiv_congrKerCoker _ _ _ _ (fun x ↦ Subtype.ext ?_) (fun p ↦ ?_)
     (fun l ↦ ?_) (fun z ↦ ?_) t
   · simp [kerCoprodHom_apply, heE]
   · simp [parameterProj_apply, heΛ]

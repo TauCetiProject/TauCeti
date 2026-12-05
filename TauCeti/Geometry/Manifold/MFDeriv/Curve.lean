@@ -64,6 +64,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   within `s` is not unique the velocity is `0`
   (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), and
   `TauCeti.Manifold.curveVelocityWithin_map` is the chain rule for the velocity of an image curve.
+* `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod`: the velocity of a product
+  curve within a set is the pair of factor velocities under `tangentSpaceProdEquiv`.
 * `TauCeti.Manifold.curveVelocityLiftWithin` and `TauCeti.Manifold.curveVelocityLift`: the
   corresponding curves in the tangent bundle, together with their projection and fibre formulas.
   By `Filter.EventuallyEq.curveVelocityLiftWithin_eq`, the velocity lift within `s` at `t`
@@ -1411,6 +1413,38 @@ theorem fromTangentSpace_curveVelocityWithin {γ : ℝ → U} {s : Set ℝ} {t :
     (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) hs hγ
   rw [curveVelocityWithin_eq_derivWithin, mfderiv_subtype_val] at h
   exact congrArg (NormedSpace.fromTangentSpace (γ t).val) h.symm
+
+section ProductVelocityWithin
+
+variable
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F H G M N : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G}
+  [TopologicalSpace M] [ChartedSpace H M]
+  [TopologicalSpace N] [ChartedSpace G N]
+
+/-- The velocity of a product curve is the pair of the velocities within the same parameter set. -/
+theorem tangentSpaceProdEquiv_curveVelocityWithin_prod
+    {γ : 𝕜 → M} {δ : 𝕜 → N} {s : Set 𝕜} {t : 𝕜}
+    (hγ : MDifferentiableWithinAt 𝓘(𝕜) I γ s t)
+    (hδ : MDifferentiableWithinAt 𝓘(𝕜) J δ s t) :
+    tangentSpaceProdEquiv (γ t, δ t)
+      (curveVelocityWithin (I.prod J) (fun r ↦ (γ r, δ r)) s t) =
+      (curveVelocityWithin I γ s t, curveVelocityWithin J δ s t) := by
+  by_cases hs : UniqueDiffWithinAt 𝕜 s t
+  · rw [tangentSpaceProdEquiv_apply (I := I) (J := J)]
+    exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
+      ((hasMFDerivWithinAt_curveVelocityWithin hγ).prodMk_curve
+        (I := I) (I' := J) (f := γ) (g := δ)
+        (v := (curveVelocityWithin I γ s t, curveVelocityWithin J δ s t))
+        (hasMFDerivWithinAt_curveVelocityWithin hδ)) hs
+  · simp only [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs, map_zero]
+    exact Prod.mk_zero_zero.symm
+
+end ProductVelocityWithin
 
 end TauCeti.Manifold
 

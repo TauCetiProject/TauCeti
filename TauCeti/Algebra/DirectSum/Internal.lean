@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Order.SupIndep
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
@@ -18,9 +19,11 @@ This file provides reusable infrastructure for direct sums of submodules.  The g
 `DirectSum.piInclusion`, `DirectSum.piSubmodule`, and `DirectSum.piSubmoduleEquiv` declarations
 describe their componentwise inclusion and range, while `DirectSum.isInternal_of_lof` gives a
 criterion for proving that a family of submodules is an internal direct sum by identifying its
-summands with the components of a linear equivalence.
+summands with the components of a linear equivalence. `DirectSum.of_mk_eq_zero` records that the
+summand injection of a vanishing element of a submodule is zero.
 
-A second group of declarations concerns maps between decompositions.
+A second group of declarations concerns maps between decompositions. Homogeneous projections,
+viewed in the ambient additive monoid, commute with finite sums (`DirectSum.coe_decompose_sum`).
 `DirectSum.decompose_map_eq_sum` computes a target component by summing source components
 over its degree fiber, with no injectivity or finite-fiber assumption on the degree map;
 applied to the identity map, `DirectSum.Decomposition.eq_zero_of_mem_of_forall_ne` shows that any
@@ -88,6 +91,15 @@ one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 -/
 
 public section
+
+/-- A finite family of submodules is an internal direct sum exactly when it is
+supremum-independent and its supremum is the whole module. -/
+theorem _root_.Finset.isInternal_iff_supIndep_and_sup_eq_top {A M : Type*} [Ring A]
+    [AddCommGroup M] [Module A M] {ι : Type*} (s : Finset ι) [DecidableEq ↥s]
+    (f : ι → Submodule A M) :
+    DirectSum.IsInternal (f ∘ (Subtype.val : s → ι)) ↔ s.SupIndep f ∧ s.sup f = ⊤ := by
+  simp only [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top,
+    iSupIndep_comp_coe_iff_supIndep, Finset.sup_eq_iSup, iSup_subtype, Function.comp_apply]
 
 open scoped DirectSum
 
@@ -244,6 +256,13 @@ end TauCeti
 
 namespace DirectSum
 
+/-- The homogeneous component of a finite sum, as an element of the ambient additive monoid, is
+the sum of the homogeneous components of the summands. -/
+theorem coe_decompose_sum {ι ι' M σ : Type*} [DecidableEq ι] [AddCommMonoid M] [SetLike σ M]
+    [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ] (s : Finset ι') (f : ι' → M) (i : ι) :
+    (decompose ℳ (∑ j ∈ s, f j) i : M) = ∑ j ∈ s, (decompose ℳ (f j) i : M) := by
+  rw [decompose_sum, sum_apply, AddSubmonoidClass.coe_finsetSum]
+
 open Classical in
 /-- Under a homogeneous additive map, a target component is the finite sum of the images
 of the source components whose degrees map to that target degree. -/
@@ -267,8 +286,7 @@ theorem decompose_map_eq_sum {ι κ M N S T : Type*}
           (decompose ℳ x i : M))) j : N) := by rw [sum_support_decompose]
     _ = ∑ i ∈ (decompose ℳ x).support,
         (decompose 𝓝 (f (decompose ℳ x i : M)) j : N) := by
-      simp only [map_sum, decompose_sum, sum_apply]
-      exact map_sum (AddSubmonoidClass.subtype (𝓝 j)) _ _
+      rw [map_sum, coe_decompose_sum]
     _ = _ := by simp_rw [hproj]; rw [Finset.sum_filter]
 
 open Classical in
@@ -652,7 +670,7 @@ theorem eq_of_finsetSum_eq {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M] 
   -- the `i`-th component of such a sum is its `i`-th term
   have component {u : ι → M} (hu : ∀ j ∈ s, u j ∈ A j) :
       (decompose A (∑ j ∈ s, u j) i : M) = u i := by
-    rw [decompose_sum, DirectSum.sum_apply, AddSubmonoidClass.coe_finsetSum,
+    rw [coe_decompose_sum,
       Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ decompose_of_mem_ne A (hu j hj) hji,
       decompose_of_mem_same A (hu i hi)]
   rw [← component hv, hvw, component hw]
@@ -687,6 +705,13 @@ theorem coe_decompose_smul_add_of_right_mem {a : A} {x : M} {i j : ι} (hx : x �
 end DirectSum
 
 namespace DirectSum
+
+/-- A summand injection of a homogeneous element that vanishes is zero. -/
+theorem of_mk_eq_zero {ι R A : Type*} [DecidableEq ι] [Semiring R] [AddCommMonoid A] [Module R A]
+    (𝒜 : ι → Submodule R A) {i : ι} {x : A} (h : x ∈ 𝒜 i) (hx : x = 0) :
+    of (fun i => 𝒜 i) i ⟨x, h⟩ = 0 := by
+  subst hx
+  exact map_zero _
 
 /-- Let `g` be an additive map from an `ℕ`-graded additive monoid to a `ℤ`-graded one which
 raises degrees by `j`, carrying `ℬ i` into `ℳ (j + i)`. Then the degree-`d` component of `g b`

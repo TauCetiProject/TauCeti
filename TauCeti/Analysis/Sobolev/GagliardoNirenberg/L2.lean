@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Embedding
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
+import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
@@ -21,17 +23,19 @@ Let `E` be a real inner product space of dimension `d ≥ 3` with its Lebesgue m
 
 `‖u‖_q ≤ C(d) ^ θ ‖u‖₂ ^ (1 - θ) ‖∇u‖₂ ^ θ`.
 
-It holds in two settings, with the constant `C(d) = TauCeti.sobolevConst d 2` depending on the
+It holds in three settings, with the constant `C(d) = TauCeti.sobolevConst d 2` depending on the
 dimension alone.
 
 * For compactly supported `C¹` maps `u : E → F` into a real inner product space; here `‖∇u‖₂` is
   the `L²` norm of the pointwise operator norm of the derivative `Du(x) : E →L[ℝ] F`. Since the
   operator norm is at most the Hilbert–Schmidt norm, the same bound holds with the Hilbert–Schmidt
   norm of `Du`, the usual norm of the gradient of a vector field.
+* For `u ∈ L²(E, F)`, with `F` a real Hilbert space, that has a weak derivative in `L²`, again with
+  the pointwise operator norm of the derivative.
 * For real-valued `u` in the zero-boundary Sobolev space `W^{1,2}_0(Ω)` of any open set `Ω ⊆ E`,
   with the norms taken over `Ω` and `∇u` the weak gradient. Every `u ∈ W^{1,2}(E)` lies in
   `W^{1,2}_0(E)` (`TauCeti.W1p.mem_w1p0Submodule_top`), so the case `Ω = E` is the inequality on
-  `W^{1,2}(E)`; a vector field is handled componentwise.
+  `W^{1,2}(E)`.
 
 In dimension three with `q = 4` and `θ = 3 / 4` this is Ladyzhenskaya's inequality
 `‖u‖₄ ≤ C ‖u‖₂ ^ (1 / 4) ‖∇u‖₂ ^ (3 / 4)` with an absolute constant `C`.
@@ -57,13 +61,19 @@ The inequality interpolates between the trivial endpoint `θ = 0` and the Sobole
 norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`) gives
 `‖u‖_q ≤ ‖u‖₂ ^ (1 - θ) ‖u‖_{2⋆} ^ θ`. The Sobolev inequality with the dimensional constant is
 `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for test functions and
-`TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`.
+`TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`. For vector-valued
+fields with a weak derivative the inequality follows from the smooth case by density
+(`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`).
 
 ## Main results
 
 * `TauCeti.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow`: the Gagliardo–Nirenberg
   inequality for compactly supported `C¹` maps, and `TauCeti.eLpNorm_four_le_of_finrank_eq_three`
   its case `d = 3`, `q = 4`.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow`: the inequality for
+  vector-valued fields with a weak derivative in `L²`.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_le_finrank_mul_eLpNorm_rpow_mul_eLpNorm_rpow`: the inequality
+  for operator-valued fields, such as the gradient of a field in `H²`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow`: the inequality on
   `W^{1,2}_0(Ω)`, with `TauCeti.W1p.eLpNorm_value_four_le_of_finrank_eq_three` its case `d = 3`,
   `q = 4`.
@@ -202,6 +212,90 @@ theorem eLpNorm_four_le_of_finrank_eq_three (hE : finrank ℝ E = 3) {u : E → 
   rw [hE] at h
   norm_num at h ⊢
   exact h
+
+/-- **The Gagliardo–Nirenberg inequality for weak derivatives**, `L²` form, in dimension `d ≥ 3`.
+For `0 ≤ θ ≤ 1` and `1 / q = 1 / 2 - θ / d`, a field `u ∈ L²` with values in a real Hilbert space
+and with a weak derivative `U ∈ L²` satisfies
+
+`‖u‖_q ≤ C(d) ^ θ ‖u‖₂ ^ (1 - θ) ‖U‖₂ ^ θ`
+
+with `C(d) = TauCeti.sobolevConst d 2`, where `‖U‖₂` is the `L²` norm of the pointwise operator
+norm. -/
+theorem HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow (hd : 3 ≤ finrank ℝ E)
+    {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {q : ℝ≥0} (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / finrank ℝ E)
+    {u : E → F} {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn volume ⊤ u U)
+    (hu2 : MemLp u 2) (hU : MemLp U 2) :
+    eLpNorm u q volume ≤ (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ *
+      eLpNorm u 2 volume ^ (1 - θ) * eLpNorm U 2 volume ^ θ := by
+  rw [← ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  refine hu.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff one_le_two ENNReal.ofNat_ne_top hθ
+    (fun φ hφ hφc ↦ ?_) hu2 hU
+  rw [ENNReal.coe_rpow_of_nonneg _ hθ.1]
+  exact eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow hd
+    (hφ.of_le (by exact_mod_cast le_top)) hφc hθ hq
+
+/-- **The Gagliardo–Nirenberg inequality for operator-valued fields**, `L²` form, in dimension
+`d ≥ 3`. For `0 ≤ θ ≤ 1` and `1 / q = 1 / 2 - θ / d`, a field `U ∈ L²` of operators `E →L[ℝ] F`,
+with `F` a real Hilbert space, that has a weak derivative `V ∈ L²` satisfies
+
+`‖U‖_q ≤ d C(d) ^ θ ‖U‖₂ ^ (1 - θ) ‖V‖₂ ^ θ`
+
+with `C(d) = TauCeti.sobolevConst d 2`, where all norms are pointwise operator norms. The factor `d`
+comes from applying `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow` to the
+`d` columns `U (bᵢ)` in an orthonormal basis. For `U = ∇u` this bounds the gradient of a field
+in `H²` in `L^q`. -/
+theorem HasWeakFDerivOn.eLpNorm_le_finrank_mul_eLpNorm_rpow_mul_eLpNorm_rpow [CompleteSpace F]
+    (hd : 3 ≤ finrank ℝ E) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) {q : ℝ≥0}
+    (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / finrank ℝ E) {U : E → E →L[ℝ] F}
+    {V : E → E →L[ℝ] E →L[ℝ] F} (hU : HasWeakFDerivOn volume ⊤ U V) (hU2 : MemLp U 2)
+    (hV2 : MemLp V 2) :
+    eLpNorm U q volume ≤ finrank ℝ E * (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ *
+      eLpNorm U 2 volume ^ (1 - θ) * eLpNorm V 2 volume ^ θ := by
+  set b := stdOrthonormalBasis ℝ E
+  set C := (sobolevConst (finrank ℝ E) 2 : ℝ≥0∞) ^ θ * eLpNorm U 2 volume ^ (1 - θ) *
+    eLpNorm V 2 volume ^ θ
+  have hq1 : (1 : ℝ≥0∞) ≤ q := by
+    obtain ⟨hpos, hlo, hhi⟩ := inv_mem_Icc_of_eq_sub_div hd hθ hq
+    have hq0 : 0 < (q : ℝ) := inv_pos.1 (hpos.trans_le hlo)
+    have h2 : (2 : ℝ) ≤ q := (inv_le_inv₀ hq0 two_pos).1 hhi
+    exact ENNReal.one_le_coe_iff.2 (by exact_mod_cast (by linarith : (1 : ℝ) ≤ q))
+  -- Each column `U (bᵢ)` has the weak derivative `V (·) (bᵢ)`, and is bounded by `C` in `L^q`.
+  have hcol (i : Fin (finrank ℝ E)) : eLpNorm (fun x ↦ U x (b i)) q volume ≤ C := by
+    let L := ContinuousLinearMap.apply ℝ F (b i)
+    have hLU (x : E) : ‖L (U x)‖ ≤ ‖U x‖ := by
+      simpa [L, b.orthonormal.1 i] using (U x).le_opNorm (b i)
+    have hLV (x : E) : ‖L.comp (V x)‖ ≤ ‖V x‖ := by
+      refine (L.opNorm_comp_le (V x)).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
+      exact L.opNorm_le_bound zero_le_one fun A ↦ by
+        simpa [L, b.orthonormal.1 i] using A.le_opNorm (b i)
+    have hLU2 : MemLp (fun x ↦ L (U x)) 2 volume := L.comp_memLp' hU2
+    have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume :=
+      hV2.of_le_mul (g := V) (f := fun x ↦ L.comp (V x)) (c := 1)
+        ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F L).continuous.comp_aestronglyMeasurable
+          hV2.aestronglyMeasurable)
+        (ae_of_all _ fun x ↦ (hLV x).trans_eq (one_mul _).symm)
+    refine ((hU.clm_comp L).eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow hd hθ hq hLU2
+      hLV2).trans ?_
+    have hU' := eLpNorm_mono (p := 2) (μ := volume) (g := U) hLU2.aestronglyMeasurable hLU
+    have hV' := eLpNorm_mono (p := 2) (μ := volume) (g := V) hLV2.aestronglyMeasurable hLV
+    exact mul_le_mul' (mul_le_mul' le_rfl (ENNReal.rpow_le_rpow hU' (by linarith [hθ.2])))
+      (ENNReal.rpow_le_rpow hV' hθ.1)
+  -- The operator norm of `U x` is at most the sum of the norms of its columns.
+  have hpt (x : E) : ‖U x‖ ≤ ∑ i, ‖U x (b i)‖ :=
+    (U x).opNorm_le_sum_norm_apply_orthonormalBasis b
+  have hmeas (i : Fin (finrank ℝ E)) : AEStronglyMeasurable (fun x ↦ U x (b i)) volume :=
+    (ContinuousLinearMap.apply ℝ F (b i)).continuous.comp_aestronglyMeasurable
+      hU2.aestronglyMeasurable
+  calc eLpNorm U q volume ≤ eLpNorm (fun x ↦ ∑ i, ‖U x (b i)‖) q volume :=
+        eLpNorm_mono_real hU2.aestronglyMeasurable hpt
+    _ ≤ ∑ i, eLpNorm (fun x ↦ ‖U x (b i)‖) q volume := by
+        simpa only [Finset.sum_fn] using eLpNorm_sum_le (f := fun i x ↦ ‖U x (b i)‖)
+          (s := Finset.univ) (μ := volume) (p := q) hq1
+    _ ≤ ∑ _i : Fin (finrank ℝ E), C := Finset.sum_le_sum fun i _ ↦ by
+        rw [eLpNorm_norm _ (hmeas i)]
+        exact hcol i
+    _ = finrank ℝ E * C := by simp
+    _ = _ := by simp only [C, mul_assoc]
 
 /-! ### The inequality on `W^{1,2}_0(Ω)` -/
 

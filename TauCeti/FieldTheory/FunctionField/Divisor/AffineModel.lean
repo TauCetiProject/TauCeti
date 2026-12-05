@@ -308,21 +308,14 @@ theorem exists_degreeClass_mem_Ico_and_classGroupHom_eq (hF : IsFunctionField k 
     (x : Additive (ClassGroup R)) :
     ∃ c, degreeClass hF c ∈ Set.Ico (0 : ℤ) (P.degree : ℤ) ∧ classGroupHom R hF c = x := by
   obtain ⟨c, hc⟩ := classGroupHom_surjective (R := R) hF x
-  have hd : (0 : ℤ) < (P.degree : ℤ) := by
-    exact_mod_cast P.one_le_degree_of_isFunctionField hF
-  set c' := c - (degreeClass hF c / (P.degree : ℤ)) •
-    (Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P) with hc'
-  -- Correcting by a multiple of `[P]` replaces the degree by its remainder modulo `deg P`.
-  have hmod : degreeClass hF c' = degreeClass hF c % (P.degree : ℤ) := by
-    rw [hc', map_sub, map_zsmul, degreeClass_divisorClass, degree_ofPoint, smul_eq_mul]
-    exact (eq_sub_of_add_eq (Int.emod_add_ediv_mul _ _)).symm
-  refine ⟨c', ⟨?_, ?_⟩, ?_⟩
-  · rw [hmod]
-    exact Int.emod_nonneg _ hd.ne'
-  · rw [hmod]
-    exact Int.emod_lt_of_pos _ hd
-  · rw [hc', map_sub, map_zsmul,
-      classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP, smul_zero, sub_zero, hc]
+  obtain ⟨c', hdeg, hdiff⟩ := exists_degreeClass_mem_Ico_and_sub_mem_zmultiples hF P c
+  have hle : AddSubgroup.zmultiples
+      ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) ≤ (classGroupHom R hF).ker :=
+    AddSubgroup.zmultiples_le.mpr (AddMonoidHom.mem_ker.mpr
+      (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP))
+  have hzero : classGroupHom R hF (c - c') = 0 := AddMonoidHom.mem_ker.mp (hle hdiff)
+  rw [map_sub, sub_eq_zero] at hzero
+  exact ⟨c', hdeg, hzero.symm.trans hc⟩
 
 variable (R) in
 /-- **With a rational place at infinity, every ideal class of the model comes from a degree-zero

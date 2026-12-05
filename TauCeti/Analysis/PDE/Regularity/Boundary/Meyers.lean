@@ -69,10 +69,12 @@ constants `C` below depend only on `n`, `K`, `θ` and `ε`.
   form a Cauchy sequence in `W^{1,p}_0(Ω)` by the estimate below `2` and the Poincaré inequality,
   and their limit solves the problem; uniqueness is the estimate applied to the difference of two
   solutions. As the test functions include `C_c^∞(Ω)`, the solution is also a weak solution in the
-  usual sense. Uniqueness among all solutions tested only against `C_c^∞(Ω)` is not proved here:
-  it would need every `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`. For exponents
-  far below `2` uniqueness fails in general, by Serrin's pathological solutions, so the range near
-  `2` is essential.
+  usual sense. Uniqueness among all solutions tested only against `C_c^∞(Ω)` needs every
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`; this holds on bounded Lipschitz
+  domains, where the problem is well posed among all weak solutions
+  (`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain`,
+  in the `TauCeti.PDE` namespace). For exponents far below `2` uniqueness fails in general, by
+  Serrin's pathological solutions, so the range near `2` is essential.
 * **Solutions tested against `W^{1,q}_0(Ω)`, with the estimate.** In the same setting, for every
   `F ∈ Lᵖ(Ω; ℝⁿ)`, which need not be square integrable, the Dirichlet problem has a solution
   `u ∈ W^{1,p}_0(Ω)` in the sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`,
@@ -653,8 +655,11 @@ has exactly one solution `u ∈ W^{1,p}_0(Ω)` in the following sense: `∫_Ω �
 for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`. These test functions include `C_c^∞(Ω)`, so `u` is
 also a weak solution in the usual sense, tested against `C_c^∞(Ω)`. Uniqueness is proved only
 within the solution class above, which is built to contain the adjoint solutions of the duality
-argument. Uniqueness among all solutions tested only against `C_c^∞(Ω)` would also need every
-`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`, which is not proved here.
+argument. Uniqueness among all solutions tested only against `C_c^∞(Ω)` also needs every
+`v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)` to lie in `W^{1,2+ε}_0(Ω)`. This holds on bounded Lipschitz
+domains, where uniqueness among all weak solutions is
+`exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_isLipschitzDomain`, in
+the `TauCeti.PDE` namespace.
 
 When `ε` also lies in the range of
 `TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence`, the gradient of `u` obeys that
