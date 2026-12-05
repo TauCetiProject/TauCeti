@@ -35,8 +35,9 @@ operators `u ↦ (ι ∘ u)' + A(s) u` of `TauCeti.WeakDerivStep.familyDomainTra
 * **The `s`-derivative.** In the same way the path of slices of `ξ_s` is the weak derivative of the
   path of slices of `ξ` (`TauCeti.CylinderSobolev.hasWeakLineDerivOn_sliceLpₗᵢ`).
 * **The slicing map.** Slicing is an isometric isomorphism
-  `L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))` (`TauCeti.CylinderSobolev.sliceLpEquiv`). The path in
-  `H¹(S¹, F)` is the image of the slices of `ξ + ξ_t` under the
+  `L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))` (`TauCeti.CylinderSobolev.sliceLpEquiv`,
+  `TauCeti.CylinderSobolev.norm_sliceLpEquiv`). The path in `H¹(S¹, F)` is the image of the slices
+  of `ξ + ξ_t` under the
   inverse of the isomorphism `ζ ↦ ζ' + ζ` of `H¹(S¹, F)` onto `H⁰(S¹, F)`
   (`TauCeti.CircleSobolev.derivativeAddInclusionEquiv`). With the slices of `ξ_s` as its weak
   derivative it defines the continuous linear map `TauCeti.CylinderSobolev.sliceH1L` from
@@ -259,7 +260,8 @@ theorem coeFn_sliceLpEquiv (f : Lp F 2 stripMeasure) (s : ℝ) :
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.trans_apply,
     coeFn_castLpₗᵢ]
 
-private theorem norm_sliceLpEquiv (f : Lp F 2 stripMeasure) : ‖sliceLpEquiv F f‖ = ‖f‖ := by
+/-- The isomorphism `TauCeti.CylinderSobolev.sliceLpEquiv` preserves the `L²` norm. -/
+theorem norm_sliceLpEquiv (f : Lp F 2 stripMeasure) : ‖sliceLpEquiv F f‖ = ‖f‖ := by
   rw [sliceLpEquiv, ContinuousLinearEquiv.coe_restrictScalars',
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
 
