@@ -118,7 +118,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   norm-bounded subring differ by a bound independent of their degree.
 * `TauCeti.norm_fwdDiff_iter_pow_mul_pow_le`: for `‖x‖, ‖h‖ ≤ c`, the `k`-th forward difference
   of `y ↦ yᵐ` with step `h` at `x` satisfies `‖Δₕᵏ (y ↦ yᵐ)(x)‖ cᵏ ≤ ‖k!‖ ‖h‖ᵏ cᵐ`.
-* `TauCeti.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul`: pigeonhole separation bound
+* `Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul`: pigeonhole separation bound
   for a finite set `s` along geometric progressions `y ^ i` when `1 ≤ ‖y ^ j - 1‖` for all
   `1 ≤ j ≤ s.card` (adapted from `exists_one_le_nnnorm_one_sub_pow_mul_root` in
   `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean` of https://github.com/lsernau/grh-lean,
@@ -847,6 +847,10 @@ theorem norm_fwdDiff_iter_pow_mul_pow_le (hh : ‖h‖ ≤ c) (hx : ‖x‖ ≤ 
 
 end FwdDiff
 
+end TauCeti
+
+namespace Finset
+
 /-- In an ultrametric seminormed ring, if `y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all
 `1 ≤ j ≤ s.card`, then there exists `i ≤ s.card` such that `1 ≤ ‖1 - y ^ i * μ‖` for every
 `μ ∈ s`. -/
@@ -880,4 +884,4 @@ theorem exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul {E : Type*} [Semin
       (fun i _ j _ h ↦ hne h) (s := Finset.univ) (t := s)
   simp at hcard
 
-end TauCeti
+end Finset

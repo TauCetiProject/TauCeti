@@ -76,8 +76,9 @@ of the Ax–Sen lemma.
 
 Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j - 1‖` for all
 `1 ≤ j ≤ p.natDegree`, then pigeonhole over the roots of `p` produces `i ≤ p.natDegree` such that
-`1 ≤ ‖1 - y ^ i * μ‖` for every root `μ` of `p`
-(`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`).
+`1 ≤ ‖1 - y ^ i * μ‖` for every `μ ∈ p.roots`
+(`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
+this covers every root of `p`.
 
 ## References
 
@@ -423,7 +424,7 @@ namespace Polynomial
 
 /-- Over an ultrametric seminormed integral domain, if `y : E` satisfies `1 ≤ ‖y ^ j - 1‖` for all
 `1 ≤ j ≤ p.natDegree`, then there exists `i ≤ p.natDegree` such that `1 ≤ ‖1 - y ^ i * μ‖` for
-every root `μ` of `p`. -/
+every `μ ∈ p.roots`; when `p ≠ 0`, this covers every root of `p`. -/
 theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Type*}
     [SeminormedCommRing E] [IsDomain E] [IsUltrametricDist E]
     (p : E[X]) {y : E} (hy : ∀ j, 1 ≤ j → j ≤ p.natDegree → 1 ≤ ‖y ^ j - 1‖) :
@@ -431,7 +432,7 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
   classical
   have hcard : p.roots.toFinset.card ≤ p.natDegree :=
     (Multiset.toFinset_card_le p.roots).trans p.card_roots'
-  obtain ⟨i, hi, hμ⟩ := TauCeti.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
+  obtain ⟨i, hi, hμ⟩ := Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
     p.roots.toFinset fun j hj1 hjs ↦ hy j hj1 (hjs.trans hcard)
   exact ⟨i, hi.trans hcard, fun μ hroot ↦ hμ μ (Multiset.mem_toFinset.mpr hroot)⟩
 
