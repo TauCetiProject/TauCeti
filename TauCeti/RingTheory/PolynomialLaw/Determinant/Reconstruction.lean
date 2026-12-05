@@ -20,7 +20,8 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Two determinants of the same degree agree as polynomial laws if their characteristic
 polynomials agree on a set spanning the algebra as a module. In particular the polynomials
 at the individual monoid elements determine a determinant on a monoid algebra, including
-its mixed coefficients in positive characteristic. By the integral Newton identities
+its mixed coefficients in positive characteristic. On a group these polynomials form a class
+function (`charpoly_of_mul_mul_inv`). By the integral Newton identities
 (`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.injective_trace`
 recovers a determinant from its trace when multiplication by the degree factorial is injective.
 
@@ -128,6 +129,18 @@ theorem eq_of_charpoly_eq {G : Type*} [Monoid G] (D E : Determinant A (MonoidAlg
     exact Set.image_subset_range _ _
   · rintro _ ⟨g, rfl⟩
     exact h g
+
+/-- On a group `G`, the characteristic polynomial `g ↦ χ_D(g, X)` of a determinant on `A[G]` is a
+class function. -/
+theorem charpoly_of_mul_mul_inv {G : Type*} [Group G] (D : Determinant A (MonoidAlgebra A G) d)
+    (k g : G) :
+    D.charpoly (MonoidAlgebra.of A G (k * g * k⁻¹)) = D.charpoly (MonoidAlgebra.of A G g) := by
+  -- `of (k * g * k⁻¹)` is the conjugate of `of g` by the unit `of k`.
+  have hconj : MonoidAlgebra.of A G (k * g * k⁻¹) =
+      ↑(Units.map (MonoidAlgebra.of A G) (toUnits k)) * MonoidAlgebra.of A G g *
+        ↑(Units.map (MonoidAlgebra.of A G) (toUnits k))⁻¹ := by
+    simp
+  rw [hconj, charpoly_units_conj]
 
 /-- Degree-`d` determinants are determined by their trace if multiplication by `d!` in `A`
 is injective, in particular if `d!` is a unit. See Chenevier, Proposition 1.27. -/

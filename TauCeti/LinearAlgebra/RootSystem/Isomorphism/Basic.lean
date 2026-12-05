@@ -46,6 +46,8 @@ positive roots, maximal root height (when the root sets are nonempty), and the h
   `height_indexEquivOfCartanMatrixEq`, `isPos_indexEquivOfCartanMatrixEq_iff`,
   `image_indexEquivOfCartanMatrixEq_posRoots`, `height_highestRoot_eq_of_cartanMatrixEq`, and
   `indexEquivOfCartanMatrixEq_highestRoot`.
+* `TauCeti.HasCartanType.height_highestRoot_eq`: bases of the same Cartan type, over possibly
+  different characteristic-zero domains, have highest roots of the same height.
 * `TauCeti.equivOfCartanMatrixEq_indexEquiv_apply`: the isomorphism constructed from a Cartan
   matrix relabelling carries each simple-root index according to that relabelling.
 * `TauCeti.map_equivOfCartanMatrixEq`: transporting the first base along that isomorphism gives
@@ -244,6 +246,25 @@ end IndexEquiv
 end RootPairing.Base
 
 namespace TauCeti
+
+section IndexEquiv
+
+variable {ι R M N ι₂ R₂ M₂ N₂ : Type*}
+  [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [CommRing R₂] [IsDomain R₂] [CharZero R₂]
+  [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup N₂] [Module R₂ N₂]
+  {P : RootPairing ι R M N} [Finite ι] [Nonempty ι] [P.IsCrystallographic] [P.IsReduced]
+  {P₂ : RootPairing ι₂ R₂ M₂ N₂} [Finite ι₂] [Nonempty ι₂] [P₂.IsCrystallographic] [P₂.IsReduced]
+
+/-- **Bases of the same Cartan type have highest roots of the same height**, for finite reduced
+crystallographic root pairings over possibly different characteristic-zero domains. -/
+theorem HasCartanType.height_highestRoot_eq {b : P.Base} {b₂ : P₂.Base} {t : DynkinType}
+    (h : HasCartanType P b t) (h₂ : HasCartanType P₂ b₂ t) :
+    b.height b.highestRoot = b₂.height b₂.highestRoot := by
+  obtain ⟨e, he⟩ := h.exists_supportEquiv_cartanMatrix_eq h₂
+  exact b.height_highestRoot_eq_of_cartanMatrixEq b₂ e he
+
+end IndexEquiv
 
 variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]

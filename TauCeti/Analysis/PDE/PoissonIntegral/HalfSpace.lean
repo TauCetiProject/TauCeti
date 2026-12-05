@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -537,8 +538,7 @@ private theorem exists_integral_halfSpacePoissonKernel_mul_rpow (v : U) {α : �
     intro z
     have hpos : 0 < 1 + ‖z‖ ^ 2 := by positivity
     have h1 : ‖z‖ ^ α ≤ (1 + ‖z‖ ^ 2) ^ (α / 2) := by
-      rw [← Real.sq_rpow_div_two (norm_nonneg z)]
-      exact Real.rpow_le_rpow (by positivity) (by linarith) (by linarith)
+      simpa only [abs_norm] using Real.abs_rpow_le_one_add_sq_rpow ‖z‖ hα0
     calc φ z ≤ (1 + ‖z‖ ^ 2) ^ (-(n : ℝ) / 2) * (1 + ‖z‖ ^ 2) ^ (α / 2) := by
           simp only [φ]
           gcongr

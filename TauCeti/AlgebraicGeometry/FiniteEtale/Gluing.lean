@@ -50,31 +50,6 @@ variable {S W₁ W₂ W₁₂ : Scheme.{u}} {i₁ : W₁₂ ⟶ W₁} {i₂ : W�
   {j₂ : W₂ ⟶ S} [IsOpenImmersion i₁] [IsOpenImmersion i₂] [IsOpenImmersion j₁]
   [IsOpenImmersion j₂] {Y₁ : FiniteEtaleScheme W₁} {Y₂ : FiniteEtaleScheme W₂}
 
-/-- The isomorphism of underlying schemes of `e`, with source and target written as the
-pullbacks they are by definition. -/
-private def overlapIso (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
-    Limits.pullback Y₁.obj.hom i₁ ≅ Limits.pullback Y₂.obj.hom i₂ :=
-  (Over.forget _).mapIso ((ObjectProperty.ι _).mapIso e)
-
-omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] in
-private lemma overlapIso_hom (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
-    (overlapIso e).hom = e.hom.hom.left :=
-  rfl
-
-omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] in
-private lemma overlapIso_hom_snd (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
-    (overlapIso e).hom ≫ Limits.pullback.snd Y₂.obj.hom i₂ = Limits.pullback.snd Y₁.obj.hom i₁ :=
-  Over.w e.hom.hom
-
-omit [IsOpenImmersion i₁] [IsOpenImmersion i₂] in
-/-- The restriction `Y₁ ×_{W₁} W₁₂` of `Y₁`, mapped into `Y₂` through `e`, is the restriction of
-`Y₂` to `W₁₂`. -/
-private lemma isPullback_overlap (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
-    IsPullback ((overlapIso e).hom ≫ Limits.pullback.fst Y₂.obj.hom i₂)
-      (Limits.pullback.snd Y₁.obj.hom i₁) Y₂.obj.hom i₂ :=
-  IsPullback.of_iso_pullback ⟨by rw [Category.assoc, Limits.pullback.condition,
-    reassoc_of% overlapIso_hom_snd e]⟩ (overlapIso e) rfl (overlapIso_hom_snd e)
-
 /-- **Gluing finite étale covers along two opens.** Let `j₁ : W₁ ⟶ S` and `j₂ : W₂ ⟶ S` be open
 immersions covering `S`, with overlap `W₁₂` given by a cartesian square `i₁ ≫ j₁ = i₂ ≫ j₂`. Let
 `Y₁` and `Y₂` be finite étale covers of `W₁` and `W₂`, and `e` an isomorphism between their
@@ -90,13 +65,18 @@ theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
         e.hom.hom.left ≫ Limits.pullback.fst Y₂.obj.hom i₂ ≫ e₂.inv.hom.left ≫
           Limits.pullback.fst Y.obj.hom j₂ := by
   have h₁ := IsPullback.of_hasPullback Y₁.obj.hom i₁
-  have h₂ := isPullback_overlap e
+  -- The underlying morphism of `e`, with source and target written as the pullbacks they are by
+  -- definition, so that instances for pushouts along it are found.
+  let φ : Limits.pullback Y₁.obj.hom i₁ ⟶ Limits.pullback Y₂.obj.hom i₂ := e.hom.hom.left
+  have h₂ : IsPullback (φ ≫ Limits.pullback.fst Y₂.obj.hom i₂)
+      (Limits.pullback.snd Y₁.obj.hom i₁) Y₂.obj.hom i₂ :=
+    IsPullback.of_over_pullback_iso ((ObjectProperty.ι _).mapIso e)
   have : IsOpenImmersion (Limits.pullback.fst Y₁.obj.hom i₁) :=
     MorphismProperty.of_isPullback (P := @IsOpenImmersion) h₁.flip inferInstance
-  have : IsOpenImmersion ((overlapIso e).hom ≫ Limits.pullback.fst Y₂.obj.hom i₂) :=
+  have : IsOpenImmersion (φ ≫ Limits.pullback.fst Y₂.obj.hom i₂) :=
     MorphismProperty.of_isPullback (P := @IsOpenImmersion) h₂.flip inferInstance
   have w : Limits.pullback.fst Y₁.obj.hom i₁ ≫ Y₁.obj.hom ≫ j₁ =
-      ((overlapIso e).hom ≫ Limits.pullback.fst Y₂.obj.hom i₂) ≫ Y₂.obj.hom ≫ j₂ := by
+      (φ ≫ Limits.pullback.fst Y₂.obj.hom i₂) ≫ Y₂.obj.hom ≫ j₂ := by
     rw [h₁.w_assoc, h.w, ← h₂.w_assoc]
   have : IsFinite (pushout.desc (Y₁.obj.hom ≫ j₁) (Y₂.obj.hom ≫ j₂) w) :=
     (IsZariskiLocalAtTarget.pushout_desc_comp_iff h h₁ h₂ w hcover).mpr
@@ -122,7 +102,7 @@ theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
   have c₂ : e₂.inv.hom.left ≫ Limits.pullback.fst Y.obj.hom j₂ = pushout.inr _ _ :=
     chart₂.isoPullback_hom_fst
   refine ⟨Y, e₁, e₂, ?_⟩
-  rw [c₁, c₂, ← overlapIso_hom]
+  rw [c₁, c₂]
   exact pushout.condition.trans (Category.assoc _ _ _)
 
 end TauCeti.FiniteEtaleScheme
