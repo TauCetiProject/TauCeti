@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # General linear groups over valuation subrings
@@ -21,6 +22,8 @@ Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring 
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
+* `Valuation.IsEquiv.map_mem_range_map_algebraMap_iff`: pullback characterization of `GL m B`
+  under equivalent valuations.
 -/
 
 public section
@@ -57,3 +60,19 @@ theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL
   exact A.valuation_unit (GeneralLinearGroup.det k)
 
 end ValuationSubring
+
+namespace Valuation.IsEquiv
+
+/-- Under `ι : K →+* L` with `(B.valuation.comap ι).IsEquiv A.valuation`, `g.map ι` lies in the
+image of `GL_m(B)` in `GL_m(L)` iff `g` lies in the image of `GL_m(A)` in `GL_m(K)`. -/
+theorem map_mem_range_map_algebraMap_iff {K L m : Type*} [Field K] [Field L]
+    {A : ValuationSubring K} {B : ValuationSubring L} {ι : K →+* L}
+    [Fintype m] [DecidableEq m]
+    (hι : (B.valuation.comap ι).IsEquiv A.valuation) {g : GL m K} :
+    Matrix.GeneralLinearGroup.map ι g ∈ (Matrix.GeneralLinearGroup.map (algebraMap B L)).range ↔
+      g ∈ (Matrix.GeneralLinearGroup.map (algebraMap A K)).range :=
+  Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff (r := A.toSubring) (s := B.toSubring)
+    fun x ↦ by simpa [← ValuationSubring.valuation_le_one_iff, Valuation.comap_apply] using
+      hι.le_one_iff_le_one (x := x)
+
+end Valuation.IsEquiv
