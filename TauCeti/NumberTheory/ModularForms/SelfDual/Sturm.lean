@@ -23,7 +23,9 @@ reduces the test to the reality of the constant term.
 Ramin Takloo-Bighash and Xiangmiao Yin derived the finite test from Sturm uniqueness and
 their all-coefficients criterion at the strict cusp width for arithmetic groups in
 [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
-[Tau Ceti #53242](https://github.com/TauCetiProject/TauCeti/pull/53242) extends it to any positive strict period.
+The theorem `ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero` in
+`TauCeti.NumberTheory.ModularForms.SelfDual.Basic` gives the all-coefficients criterion at every
+positive strict period ([Tau Ceti #53242](https://github.com/TauCetiProject/TauCeti/pull/53242)).
 -/
 
 public section
