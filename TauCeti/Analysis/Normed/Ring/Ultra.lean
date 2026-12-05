@@ -135,6 +135,30 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 
 public section
 
+/-- In a normalized ultrametric seminorm, the mapped natural counts have norm at most one.
+If each mapped factor in the inner products also has norm at most one, only the budgets `B i`
+for the remaining factors `d i` contribute to the bound. -/
+theorem RingHom.norm_map_prod_mul_natCast_mul_prod_le {k K ι κ : Type*}
+    [CommSemiring k] [SeminormedCommRing K] [NormOneClass K] [IsUltrametricDist K]
+    (σ : k →+* K) (s : Finset ι) (t : ι → Finset κ) {d : ι → k} {γ : ι → κ → k}
+    (count : ι → ℕ) {B : ι → ℝ} (hd : ∀ i ∈ s, ‖σ (d i)‖ ≤ B i)
+    (hγ : ∀ i ∈ s, ∀ j ∈ t i, ‖σ (γ i j)‖ ≤ 1) :
+    ‖σ (∏ i ∈ s, (d i * (count i : k) * ∏ j ∈ t i, γ i j))‖ ≤ ∏ i ∈ s, B i := by
+  simp only [map_prod, map_mul, map_natCast]
+  refine (TauCeti.norm_prod_le_prod_norm _ _).trans
+    (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) ?_)
+  intro i hi
+  have hcomm : ‖∏ j ∈ t i, σ (γ i j)‖ ≤ 1 := TauCeti.norm_prod_le_one (hγ i hi)
+  calc
+    _ ≤ ‖σ (d i) * (count i : K)‖ * ‖∏ j ∈ t i, σ (γ i j)‖ := norm_mul_le _ _
+    _ ≤ ‖σ (d i)‖ * ‖(count i : K)‖ * ‖∏ j ∈ t i, σ (γ i j)‖ := by
+      gcongr
+      exact norm_mul_le _ _
+    _ ≤ ‖σ (d i)‖ * 1 * 1 := by
+      gcongr
+      exact IsUltrametricDist.norm_natCast_le_one K (count i)
+    _ ≤ B i := by simpa using hd i hi
+
 /-- Integer casts in an ultrametric seminormed ring have norm at most the norm of one. -/
 theorem IsUltrametricDist.norm_intCast_le_norm_one {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] (z : ℤ) : ‖(z : R)‖ ≤ ‖(1 : R)‖ := by
