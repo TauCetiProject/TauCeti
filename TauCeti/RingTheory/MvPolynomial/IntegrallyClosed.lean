@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Localization
 public import Mathlib.RingTheory.Polynomial.IsIntegral
 public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import TauCeti.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Localization.Normal
 
 /-!
 # Polynomial rings over an integrally closed domain are integrally closed
@@ -82,10 +83,7 @@ theorem forall_isDomain_and_isIntegrallyClosed {σ R : Type*} [CommRing R]
     exact ha haQ
   obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime M
     (MvPolynomial σ (Localization.AtPrime q)) Q hM
-  have : IsDomain (Localization.AtPrime P) :=
-    IsLocalization.isDomain_localization P.primeCompl_le_nonZeroDivisors
-  have : IsIntegrallyClosed (Localization.AtPrime P) :=
-    isIntegrallyClosed_of_isLocalization _ _ P.primeCompl_le_nonZeroDivisors
+  obtain ⟨_, _⟩ := forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ P
   exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv (R := Localization.AtPrime P) e.symm⟩
 
 end TauCeti.MvPolynomial

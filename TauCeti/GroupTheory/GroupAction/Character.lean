@@ -95,7 +95,8 @@ theorem natCard_additive_equivariantCharacterSubgroup_rootsOfUnity {ι : Type} [
     .of_dvd k (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
   let M := ∀ i, rootsOfUnity (n i) k
   have : HasEnoughRootsOfUnity k (Monoid.exponent M) :=
-    .of_dvd k (exponent_pi_rootsOfUnity_dvd_prod n)
+    .of_dvd k ((exponent_pi_rootsOfUnity_dvd_lcm n).trans
+      (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem n hi))
   let : MulDistribMulAction G M := trivialMulDistribMulAction G M
   have hcardM : Nat.card M = ∏ i, n i := by
     rw [Nat.card_pi]

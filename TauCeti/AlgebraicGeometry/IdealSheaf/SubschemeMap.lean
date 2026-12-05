@@ -33,6 +33,14 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+/-- Transport along an equality of ideal sheaves commutes with the closed immersions of their
+subschemes. -/
+@[reassoc]
+theorem eqToHom_subschemeι {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J) :
+    eqToHom (congrArg subscheme h) ≫ J.subschemeι = I.subschemeι := by
+  subst h
+  exact Category.id_comp _
+
 variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X ⟶ Y}
 
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`

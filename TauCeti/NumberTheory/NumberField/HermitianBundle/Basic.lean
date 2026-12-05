@@ -11,12 +11,14 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Codomain
 public import TauCeti.RingTheory.FractionalIdeal.BaseChange
 public import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
 
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Hermitian vector bundles over the ring of integers of a number field
@@ -36,6 +38,9 @@ extension `Codomain σ ⊗[𝓞 K] E`, a complex vector space, where
 given by `σ`. The hermitian forms are complex sesquilinear forms on these fibres,
 conjugate-linear in the first argument as in Mathlib.
 
+The lemma `TauCeti.HermitianMetric.form_tmul_map_tmul_map_eq_mul_of_span_eq_top` extends
+a comparison of pulled-back metric forms from a spanning family to all vectors.
+
 ## Main definitions
 
 * `TauCeti.HermitianMetric K E`: a hermitian metric on an `𝓞 K`-module `E`, a family of positive
@@ -44,6 +49,8 @@ conjugate-linear in the first argument as in Mathlib.
 * `TauCeti.HermitianMetric.toCore`: the form at `σ` as an inner product core on the complex
   fibre at `σ`.
 * `TauCeti.HermitianMetric.norm`: the norm `‖u‖_σ` of a vector in the complex fibre at `σ`.
+* `TauCeti.HermitianMetric.genericNorm`: the norm of a generic-fibre vector after scalar
+  extension to the complex fibre at `σ`.
 * `TauCeti.HermitianMetric.fiberConj`: complex conjugation `c ⊗ x ↦ conj c ⊗ x` from the complex
   fibre at `σ` to the one at `conj σ`; it is antiunitary
   (`TauCeti.HermitianMetric.form_fiberConj`).
@@ -174,6 +181,33 @@ theorem ext_tmul {h' : HermitianMetric K E}
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y => rw [h.form_tmul_tmul, h'.form_tmul_tmul, hh]
 
+/-- Two pullbacks of the arguments of a metric form along `f` and `f'` give `c` times
+another metric form if this holds on pairs from a spanning family `w`. -/
+theorem form_tmul_map_tmul_map_eq_mul_of_span_eq_top {F ι : Type*}
+    [AddCommGroup F] [Module (𝓞 K) F] {w : ι → E}
+    {g : HermitianMetric K E} {g' : HermitianMetric K F} (f f' : E →ₗ[𝓞 K] F)
+    (σ : K →+* ℂ) (c : ℂ) (hw : Submodule.span (𝓞 K) (Set.range w) = ⊤)
+    (hf : ∀ i j, g'.form σ (1 ⊗ₜ f (w i)) (1 ⊗ₜ f' (w j)) =
+      c * g.form σ (1 ⊗ₜ w i) (1 ⊗ₜ w j)) (x y : E) :
+    g'.form σ (1 ⊗ₜ f x) (1 ⊗ₜ f' y) = c * g.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
+  let v (i : ι) := (1 : Codomain σ) ⊗ₜ[𝓞 K] w i
+  have hv : Submodule.span ℂ (Set.range v) = ⊤ := by
+    rw [← Submodule.restrictScalars_span ℂ (Codomain σ)
+      (Codomain.bijective_algebraMap σ).surjective, Submodule.restrictScalars_eq_top_iff]
+    exact span_one_tmul_eq_top hw
+  let a := (f.baseChange (Codomain σ)).restrictScalars ℂ
+  let b := (f'.baseChange (Codomain σ)).restrictScalars ℂ
+  have he : ((g'.form σ).compl₂ b).comp a = c • g.form σ := by
+    apply LinearMap.ext_on_range hv
+    intro i
+    apply LinearMap.ext_on_range hv
+    intro j
+    simpa only [LinearMap.comp_apply, LinearMap.compl₂_apply, LinearMap.smul_apply, smul_eq_mul,
+      LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b, v] using hf i j
+  simpa only [LinearMap.comp_apply, LinearMap.compl₂_apply, LinearMap.smul_apply, smul_eq_mul,
+    LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b] using
+    LinearMap.congr_fun (LinearMap.congr_fun he (1 ⊗ₜ x)) (1 ⊗ₜ y)
+
 /-- The normed group structure on the complex fibre at `σ` given by the core `h.toCore σ`, whose
 norm is `HermitianMetric.norm`; used locally to read off the norm axioms. -/
 private abbrev normedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
@@ -250,6 +284,49 @@ theorem norm_form_le (σ : K →+* ℂ) (u v : Codomain σ ⊗[𝓞 K] E) :
 theorem norm_conjugate_tmul (σ : K →+* ℂ) (x : E) :
     h.norm (conjugate σ) (1 ⊗ₜ x) = h.norm σ (1 ⊗ₜ x) := by
   rw [norm_def, norm_def, h.form_conjugate_tmul, Complex.conj_re]
+
+/-- The norm of a generic-fibre vector after scalar extension to the complex embedding `σ`. -/
+def genericNorm (σ : K →+* ℂ) (t : K ⊗[𝓞 K] E) : ℝ :=
+  h.norm σ (((TensorProduct.AlgebraTensorModule.cancelBaseChange (𝓞 K) K (Codomain σ)
+    (Codomain σ) E).restrictScalars ℂ) (1 ⊗ₜ[K] t))
+
+/-- The generic norm is the complex-fibre norm of the scalar extension of `t` at `σ`. -/
+theorem genericNorm_def (σ : K →+* ℂ) (t : K ⊗[𝓞 K] E) :
+    h.genericNorm σ t =
+      h.norm σ (((TensorProduct.AlgebraTensorModule.cancelBaseChange (𝓞 K) K (Codomain σ)
+        (Codomain σ) E).restrictScalars ℂ) (1 ⊗ₜ[K] t)) :=
+  (rfl)
+
+/-- For an integral section, its generic norm is the norm of its image in the complex fibre. -/
+@[simp]
+theorem genericNorm_one_tmul (σ : K →+* ℂ) (x : E) :
+    h.genericNorm σ (1 ⊗ₜ[𝓞 K] x) = h.norm σ (1 ⊗ₜ[𝓞 K] x) := by
+  simp [genericNorm_def, LinearEquiv.restrictScalars_apply]
+
+/-- Multiplying a generic vector by `a` multiplies its norm at `σ` by `|σ(a)|`. -/
+@[simp]
+theorem genericNorm_smul (σ : K →+* ℂ) (a : K) (t : K ⊗[𝓞 K] E) :
+    h.genericNorm σ (a • t) = ‖σ a‖ * h.genericNorm σ t := by
+  have hσ : a • (1 : Codomain σ) = σ a • (1 : Codomain σ) := by
+    rw [Algebra.smul_def, Algebra.smul_def, ← Codomain.equiv_algebraMap σ a,
+      Codomain.algebraMap_equiv]
+  rw [genericNorm_def, ← TensorProduct.smul_tmul, hσ, ← TensorProduct.smul_tmul', map_smul,
+    norm_smul, genericNorm_def]
+
+/-- The zero generic vector has norm zero at every embedding. -/
+@[simp]
+theorem genericNorm_zero (σ : K →+* ℂ) : h.genericNorm σ 0 = 0 := by
+  simp [genericNorm_def]
+
+/-- A generic vector has strictly positive norm at every embedding exactly when it is nonzero. -/
+@[simp]
+theorem genericNorm_pos_iff (σ : K →+* ℂ) {t : K ⊗[𝓞 K] E} :
+    0 < h.genericNorm σ t ↔ t ≠ 0 := by
+  constructor
+  · rintro hp rfl
+    simp at hp
+  · intro ht
+    exact h.norm_pos ((LinearEquiv.map_ne_zero_iff _).2 (TauCeti.tmul_ne_zero one_ne_zero ht))
 
 /-- At a real embedding, the form takes real values on vectors of `E`: it is the
 complexification of a real inner product on `E ⊗_σ ℝ`. -/
@@ -449,7 +526,7 @@ theorem form_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y =>
       rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, h'.form_tmul_tmul,
-        h.form_tmul_tmul, LinearEquiv.coe_coe, e.form_tmul]
+        h.form_tmul_tmul, LinearEquiv.coe_toLinearMap, e.form_tmul]
 
 theorem norm_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     (u : Codomain σ ⊗[𝓞 K] E) :
@@ -504,6 +581,9 @@ theorem symm_apply_apply (e : IsometryEquiv h h') (x : E) : e.symm (e x) = x :=
 @[simp]
 theorem apply_symm_apply (e : IsometryEquiv h h') (x : F) : e (e.symm x) = x :=
   e.toLinearEquiv.apply_symm_apply x
+
+theorem symm_apply_eq (e : IsometryEquiv h h') {x : F} {y : E} : e.symm x = y ↔ x = e y :=
+  e.toLinearEquiv.symm_apply_eq
 
 @[simp]
 theorem trans_apply (e : IsometryEquiv h h') (e' : IsometryEquiv h' h'') (x : E) :

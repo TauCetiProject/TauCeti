@@ -23,12 +23,17 @@ on edges.
 The window of a graph on `ℕ` spanned by the first `n` labels is the pullback along `Fin.val`; it
 is how a graph on an infinite label set is read as a finite sample. A graph is also recorded by
 its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges of `G` by
-`SimpleGraph.Iso.mapEdgeSet` and on its darts by `SimpleGraph.Hom.mapDart`.
+`SimpleGraph.Iso.mapEdgeSet` and on its darts by `SimpleGraph.Hom.mapDart`. When `G` has finitely
+many edges, an injective endomorphism of `G` reflects adjacency, so a bijective one is an
+automorphism (`SimpleGraph.Hom.isoOfBijective`).
 
 ## Main definitions
 
 * `SimpleGraph.restrictFin` — the initial `n`-label window of a graph on `ℕ`;
 * `SimpleGraph.adjArray` — the Boolean adjacency array of a graph;
+* `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
+  as an automorphism;
+* `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it;
 * `SimpleGraph.Iso.instMulActionDart` — the action of `G ≃g G` on `G.Dart`, with
@@ -38,11 +43,18 @@ its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges
 
 * `SimpleGraph.comap_eq_iff_inf_map_top` — prescribing a pullback along an embedding is
   prescribing the intersection with the window;
+* `SimpleGraph.commonNeighbors_comap`: the common neighbours in a pullback are the preimage of
+  the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
+* `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
 * `SimpleGraph.adjArray_injective` — a graph is determined by its adjacency array;
+* `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
+* `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
+* `SimpleGraph.Hom.map_adj_iff_of_injective` — an injective endomorphism of a graph with finitely
+  many edges reflects adjacency;
 * `SimpleGraph.Embedding.isoInduceRange_apply` — evaluating `isoInduceRange` at a vertex gives the
   corresponding range subtype vertex;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
@@ -61,12 +73,24 @@ theorem comap_eq_iff_inf_map_top (f : V ↪ W) (G : SimpleGraph W) (H : SimpleGr
     G.comap ⇑f = H ↔ G ⊓ (⊤ : SimpleGraph V).map ⇑f = H.map ⇑f := by
   rw [← (map_injective f).eq_iff, G.map_comap_eq_inf f]
 
+/-- The common neighbours of `v` and `w` in `G.comap f` are the preimage under `f` of the common
+neighbours of `f v` and `f w` in `G`. -/
+theorem commonNeighbors_comap (G : SimpleGraph W) (f : V → W) (v w : V) :
+    (G.comap f).commonNeighbors v w = f ⁻¹' G.commonNeighbors (f v) (f w) :=
+  rfl
+
 /-- Pushing a graph forward along any map commutes with joins: an edge of the image of `G ⊔ H`
 is the image of an edge of `G` or of an edge of `H`. -/
 @[simp]
 theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f ⊔ H.map f := by
   ext
   grind
+
+/-- Inducing on a set of vertices commutes with taking complements. -/
+@[simp]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
+  ext
+  simp [Subtype.ext_iff]
 
 /-- The window of a graph on `ℕ` spanned by the first `n` labels. -/
 def restrictFin (G : SimpleGraph ℕ) (n : ℕ) : SimpleGraph (Fin n) :=
@@ -127,6 +151,55 @@ theorem adjArray_injective :
   ext i j
   simpa only [adjArray_apply, decide_eq_decide] using congrFun h (i, j)
 
+namespace Hom
+
+/-- A graph homomorphism commutes with reversing a dart. -/
+theorem mapDart_symm {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H) (d : G.Dart) :
+    f.mapDart d.symm = (f.mapDart d).symm := by
+  ext <;> simp
+
+/-- Mapping the dart from a vertex to a neighbor gives the dart to the mapped neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (v : V) (w : G.neighborSet v) :
+    f.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (f v) (f.mapNeighborSet v w) := by
+  apply Dart.ext
+  simp only [Hom.mapDart_apply, dartOfNeighborSet_toProd, Hom.mapNeighborSet_coe, Prod.map_apply]
+
+/-- The identity homomorphism fixes every dart. -/
+theorem mapDart_id {G : SimpleGraph V} (d : G.Dart) : (Hom.id : G →g G).mapDart d = d :=
+  (rfl)
+
+/-- Mapping a dart along a composite homomorphism maps it along each factor in turn. -/
+theorem mapDart_comp {X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {I : SimpleGraph X}
+    (g : H →g I) (f : G →g H) (d : G.Dart) :
+    (g.comp f).mapDart d = g.mapDart (f.mapDart d) :=
+  (rfl)
+
+/-- An injective endomorphism of a graph with finitely many edges reflects adjacency. -/
+@[simp]
+theorem map_adj_iff_of_injective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Injective f) {u v : V} : G.Adj (f u) (f v) ↔ G.Adj u v := by
+  refine ⟨fun h => ?_, f.map_adj⟩
+  -- `f` maps the finite edge set injectively into itself, so every edge is an image.
+  obtain ⟨e, he⟩ := Finite.injective_iff_surjective.mp (mapEdgeSet.injective f hf)
+    ⟨s(f u, f v), h⟩
+  have hev : (e : Sym2 V) = s(u, v) :=
+    Sym2.map.injective hf (by simpa using congrArg Subtype.val he)
+  simpa [hev] using e.property
+
+/-- A bijective endomorphism of a graph with finitely many edges, as an automorphism. -/
+noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : G ≃g G :=
+  .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
+
+/-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
+@[simp]
+theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
+  (rfl)
+
+end Hom
+
 namespace Embedding
 
 /-- Evaluating `SimpleGraph.Embedding.isoInduceRange` at a vertex `v` gives the range subtype
@@ -139,6 +212,18 @@ theorem isoInduceRange_apply {G : SimpleGraph V} {H : SimpleGraph W} (f : G ↪g
 end Embedding
 
 namespace Iso
+
+/-- Relabelling the dart from a vertex to a neighbor gives the dart to the relabelled neighbor. -/
+theorem mapDart_dartOfNeighborSet {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
+    (v : V) (w : G.neighborSet v) :
+    e.toHom.mapDart (G.dartOfNeighborSet v w) = H.dartOfNeighborSet (e v) (e.mapNeighborSet v w) :=
+  calc
+    _ = H.dartOfNeighborSet (e.toHom v) (e.toHom.mapNeighborSet v w) :=
+      e.toHom.mapDart_dartOfNeighborSet v w
+    _ = _ := congrArg (H.dartOfNeighborSet (e v)) (by
+      apply Subtype.ext
+      simp only [Hom.mapNeighborSet_coe, Iso.mapNeighborSet_apply_coe, Embedding.coe_toHom,
+        RelIso.coe_toRelEmbedding])
 
 /-- The underlying unordered pair of the image of an edge under a graph isomorphism. -/
 theorem coe_mapEdgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') (e : G.edgeSet) :
@@ -155,6 +240,21 @@ theorem coe_mapEdgeSet_symm {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃
 equivalence. -/
 @[simp]
 theorem coe_completeGraph (f : V ≃ W) : ⇑(Iso.completeGraph f) = f :=
+  (rfl)
+
+/-- A graph isomorphism is also an isomorphism of the complements. -/
+protected def compl {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') : Gᶜ ≃g G'ᶜ where
+  toEquiv := ψ.toEquiv
+  map_rel_iff' := and_congr ψ.injective.ne_iff (not_congr ψ.map_adj_iff)
+
+@[simp]
+theorem compl_apply {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') (v : V) :
+    ψ.compl v = ψ v :=
+  (rfl)
+
+@[simp]
+theorem compl_symm {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') :
+    ψ.compl.symm = ψ.symm.compl :=
   (rfl)
 
 variable {G : SimpleGraph V}

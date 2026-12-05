@@ -77,8 +77,12 @@ pseudo-gradients its coefficients reduce modulo two to the numbers of points of 
 `(X, X)` with the same orientation data at both ends it is the identity
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedPairMap_self`). Whether it commutes with the
 integral Morse boundaries is reduced to signed counts of broken configurations in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation`; that these counts agree, which needs
-the oriented ends of the one-dimensional intersections, is not proved.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation`. In
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap` these counts are shown to agree
+using the oriented ends of the one-dimensional intersections
+(`IsMorseSmalePair.finsum_mem_targetBrokenPairSign_eq_finsum_mem_sourceBrokenPairSign`), so the
+map commutes with the integral Morse boundaries
+(`IsMorseSmalePair.signedMorseBoundary_comp_signedPairMap`).
 
 ## Main definitions
 
@@ -92,6 +96,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 ## Main results
 
+* `surjective_pairComparison`: for a Morse–Smale pair the comparison map is onto at the points of
+  `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`.
 * `bijective_pairComparison`: the comparison map is an isomorphism at the points of
   `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` when `ind p = ind q`.
 * `pairSign_eq_one_or_eq_neg_one`, `intCast_signedPairCount`: the signs are `±1`, and the signed
@@ -278,38 +284,29 @@ variable (hφp : ∀ y ∈ φp.toChart.source,
       fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
 include hφp hφq
 
+/-- **The comparison map of a Morse–Smale pair is onto.** At every point `y` of
+`W^u_{X₀}(p) ∩ W^s_{X₁}(q)`, the comparison map `Vp → Vq` is surjective: every vector of `Vq` is
+the normal coordinates of a tangent vector at `y`, which splits along the transverse sum
+`T W^u_{X₀}(p) + T W^s_{X₁}(q)`, and the normal coordinates vanish on the second summand
+(`TauCeti.IsAdaptedPseudoGradient.surjective_stableNormal_comp_unstableFrame`). -/
+theorem surjective_pairComparison (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    {y : M} (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) :
+    Surjective (hX₀.pairComparison hX₁ φp φq y) :=
+  hX₀.surjective_stableNormal_comp_unstableFrame hφp hφq hf₀ hy
+    (h.span_mtangentConeAt_sup_eq_top hy)
+
 /-- **The comparison map is an isomorphism on a rigid intersection.** Let `(X₀, X₁)` be a
 Morse–Smale pair, `f₀` Morse, and `p`, `q` critical points of `f₀` and `f₁` with `ind p = ind q`,
 with Morse charts in which `X₀` and `X₁` are linear. At every point `y` of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(q)`, the comparison map `Vp → Vq` is bijective: a vector of the unstable
-frame with vanishing normal coordinates is tangent to the intersection, which is
-zero-dimensional. -/
+`W^u_{X₀}(p) ∩ W^s_{X₁}(q)`, the comparison map `Vp → Vq` is bijective: it is onto
+(`TauCeti.IsAdaptedPseudoGradient.surjective_pairComparison`) between spaces of the same
+dimension. -/
 theorem bijective_pairComparison (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) {y : M}
     (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) :
     Bijective (hX₀.pairComparison hX₁ φp φq y) := by
-  have hinj : Injective (hX₀.pairComparison hX₁ φp φq y) := by
-    refine (injective_iff_map_eq_zero (hX₀.pairComparison hX₁ φp φq y)).2 fun v hv ↦ ?_
-    rw [pairComparison_apply] at hv
-    have hdim :=
-      h.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_add_manifoldMorseIndex hf₀ hy
-    have h0 : Submodule.span ℝ
-        (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) y) = ⊥ :=
-      Submodule.finrank_eq_zero.1 (by omega)
-    -- `u = Fp v` is tangent to `W^u_{X₀}(p)` and to `W^s_{X₁}(q)`, hence to their
-    -- zero-dimensional intersection. It is read as a vector of the model space `E`.
-    obtain ⟨u, hu⟩ : ∃ u : E, hX₀.unstableFrame φp y v = u := ⟨_, rfl⟩
-    have hu₁ : u ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p) y) :=
-      (Set.ext_iff.1 (hX₀.range_unstableFrame hφp hf₀ hy.1) u).1 ⟨v, hu⟩
-    have hu₂ : u ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q) y) :=
-      (hX₁.stableNormal_eq_zero_iff hφq hy.2 u).1 (hu ▸ hv)
-    have hu₃ : u ∈ Submodule.span ℝ
-        (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) y) := by
-      rw [h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ hy]
-      exact ⟨hu₁, hu₂⟩
-    rw [h0, Submodule.mem_bot] at hu₃
-    exact hX₀.injective_unstableFrame_of_mem hφp hf₀ hy.1 (hu.trans (hu₃.trans (map_zero _).symm))
-  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
+  have hs := surjective_pairComparison hφp hφq h hf₀ hy
+  refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hs, hs⟩
   rw [φp.finrank_negativeWeight_fun, φq.finrank_negativeWeight_fun, hpq]
 
 /-- **The sign of a point of a rigid intersection is `±1`.** -/
@@ -364,11 +361,8 @@ same chart and orientation at both ends: `W^u(x) ∩ W^s(x)` is the critical poi
 theorem signedPairCount_self
     (o : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) :
     hX.signedPairCount hX φ φ o o rfl = 1 := by
-  have hset : hX.flow.unstableSet x ∩ hX.flow.stableSet x = {x} :=
-    eq_singleton_iff_unique_mem.2
-      ⟨hX.mem_unstableSet_inter_stableSet_self φ.toMorseBottChart.mfderiv_self,
-        fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
-  rw [signedPairCount_def, hset, finsum_mem_singleton, pairSign_self hφ]
+  rw [signedPairCount_def, hX.unstableSet_inter_stableSet_self φ.toMorseBottChart.mfderiv_self,
+    finsum_mem_singleton, pairSign_self hφ]
 
 end Self
 
@@ -523,12 +517,9 @@ theorem IsMorseSmale.signedPairCoeff_self {𝔬 : MorseOrientation f X} (h : hX.
     simp
   simp only [hpq, ↓reduceIte]
   by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q
-  · -- A point of `W^u(p) ∩ W^s(q)` would make the index drop strictly from `p` to `q`.
-    have hempty : hX.flow.unstableSet p ∩ hX.flow.stableSet q = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun y hy ↦
-        (hX.manifoldMorseIndex_lt_of_mem_unstableSet_inter_stableSet hf
-          (Subtype.coe_injective.ne hpq) hy (h.span_mtangentConeAt_sup_eq_top hy)).ne' hind
-    rw [signedPairCoeff_of_morseIndex_eq hind, signedPairCount_def, hempty, finsum_mem_empty]
+  · rw [signedPairCoeff_of_morseIndex_eq hind, signedPairCount_def,
+      h.unstableSet_inter_stableSet_eq_empty hf (Subtype.coe_injective.ne hpq) hind.le,
+      finsum_mem_empty]
   · exact signedPairCoeff_eq_zero_of_morseIndex_ne hind
 
 variable (hX₀ hX₁ 𝔬₀ 𝔬₁) in

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.MeasureTheory.Group.Measure
@@ -528,9 +529,9 @@ private theorem exists_forall_setIntegral_comp_positiveEndChart_le_comp_exchange
   have hδ' : TendstoUniformlyOn (fun s t ↦ sliceDefect
       (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t))
         ((u ∘ exchangeMap c) ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1) :=
-    hδ.congr (eventually_gt_atTop 1 |>.mono fun s hs t _ ↦ by
-      have h := comp_exchangeMap_comp_positiveEndChart_eventuallyEq (c := c) u (ζ := (s, t)) hs
-      simp only [sliceDefect_def, h.fderiv_eq, h.eq_of_nhds])
+    hδ.congr (eventually_gt_atTop 1 |>.mono fun s hs t _ ↦
+      (comp_exchangeMap_comp_positiveEndChart_eventuallyEq (c := c) u (ζ := (s, t))
+        hs).sliceDefect_eq.symm)
   exact ω.exists_forall_setIntegral_comp_positiveEndChart_le_mul_integral_floerLinearization hH hHs
     inf hX hx hnd hJe hJex hJeq' (fun _ _ _ ↦ ⟨rfl, rfl⟩) hJ'
     (fun z hz ↦ (hu (exchangeMap c z) (hΦS hz)).comp z hΦc.contDiffAt) hF' hux' hδ'

@@ -93,14 +93,12 @@ theorem arrowExtensionSnd_app (c : HomArrow M N) (i : Q) :
       ModuleCat.ofHom (LinearMap.snd k (vertexSpace k Q N i) (vertexSpace k Q M i)) := (rfl)
 
 /-- The inclusion sends a vector to the first factor of the vertex product. -/
-@[simp]
 theorem arrowExtensionInl_app_apply (c : HomArrow M N) (i : Q)
     (x : vertexSpace k Q N i) :
     ((arrowExtensionInl M N c).app ((Paths.of Q).obj i)).hom x =
       (x, (0 : vertexSpace k Q M i)) := (rfl)
 
 /-- The projection takes the second factor of the vertex product. -/
-@[simp]
 theorem arrowExtensionSnd_app_apply (c : HomArrow M N) (i : Q)
     (x : vertexSpace k Q N i × vertexSpace k Q M i) :
     ((arrowExtensionSnd M N c).app ((Paths.of Q).obj i)).hom x = x.2 := (rfl)
@@ -194,7 +192,7 @@ noncomputable def arrowExtensionHom (c c' : HomArrow M N) (h : HomVertex M N)
 theorem arrowExtensionHom_app_apply (c c' : HomArrow M N) (h : HomVertex M N)
     (hh : homDifferential M N h = c - c') (i : Q)
     (x : vertexSpace k Q N i × vertexSpace k Q M i) :
-    ((arrowExtensionHom M N c c' h hh).app ((Paths.of Q).obj i)).hom x =
+    ((arrowExtensionHom M N c c' h hh).app i).hom x =
       (x.1 + h i x.2, x.2) := (rfl)
 
 /-- A change of splittings fixes the inclusion of the subrepresentation. -/
@@ -322,7 +320,7 @@ noncomputable def arrowExtensionSection : M ⟶ arrowExtension M N 0 :=
 /-- The canonical section of the zero arrow extension is inclusion in the second factor. -/
 @[simp]
 theorem arrowExtensionSection_app_apply (i : Q) (x : vertexSpace k Q M i) :
-    ((arrowExtensionSection M N).app ((Paths.of Q).obj i)).hom x =
+    ((arrowExtensionSection M N).app i).hom x =
       ((0 : vertexSpace k Q N i), x) := (rfl)
 
 /-- The canonical section is a right inverse to the projection. -/

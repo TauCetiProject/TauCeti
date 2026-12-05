@@ -170,6 +170,11 @@ theorem smul_mem (h : IsNormalDomain I M p U) (hv : v ∈ U) (ht₀ : 0 ≤ t) (
     t • v ∈ U :=
   starConvex_zero_iff.1 h.starConvex hv ht₀ ht₁
 
+/-- Every scalar in the unit interval keeps a vector of a normal domain in that domain. -/
+theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
+    ∀ t ∈ Icc (0 : ℝ) 1, t • v ∈ U :=
+  fun _ ht ↦ h.smul_mem hv ht.1 ht.2
+
 /-- **The radial geodesic of a normal domain is defined up to time one.**  The maximal geodesic
 from `p` with initial velocity a vector `v` of a normal domain exists on `[0, 1]`; by
 `riemannianExp_smul` its value at `t` is the exponential of `t • v`. -/
@@ -787,33 +792,16 @@ theorem hasFDerivAt_riemannianLog_comp_riemannianExp_zero {f : M → N} {p : M}
     HasFDerivAt (fun u ↦ riemannianLog J N (f p) V (f (riemannianExp I M p u)))
       (mfderiv I J f p) 0 := by
   set L : N → TangentSpace J (f p) := riemannianLog J N (f p) V
-  set Ψ : TangentSpace I p → TangentSpace J (f p) := (L ∘ f) ∘ riemannianExp I M p
   have hL : MDifferentiableAt J 𝓘(ℝ, TangentSpace J (f p)) L (f p) :=
     hN.mdifferentiableAt_riemannianLog hN.self_mem_image
-  have hexp : MDifferentiableAt 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 :=
-    (contMDiffAt_riemannianExp (zero_mem_expDomain p)).mdifferentiableAt (by simp)
   have hLf : MDifferentiableAt I 𝓘(ℝ, TangentSpace J (f p)) (L ∘ f) p := hL.comp p hf
-  have hΨ_diff : DifferentiableAt ℝ Ψ 0 :=
-    mdifferentiableAt_iff_differentiableAt.1 (hLf.comp_of_eq 0 hexp (riemannianExp_zero p))
-  have hfderiv : fderiv ℝ Ψ 0 = mfderiv I J f p := by
+  have h := hasFDerivAt_comp_riemannianExp_zero hLf
+  have hderiv : mvfderiv I (L ∘ f) p = mfderiv I J f p := by
     ext v
-    let v₀ : TangentSpace 𝓘(ℝ, TangentSpace I p) (0 : TangentSpace I p) :=
-      (NormedSpace.fromTangentSpace (0 : TangentSpace I p)).symm v
-    calc fderiv ℝ Ψ 0 v
-        = mvfderiv 𝓘(ℝ, TangentSpace I p) Ψ 0 v₀ := by
-            rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
-      _ = mvfderiv I (L ∘ f) p (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v₀) :=
-            mvfderiv_comp_apply_of_eq 0 hLf hexp (riemannianExp_zero p) v₀
-      _ = mvfderiv I (L ∘ f) p v :=
-            congrArg (mvfderiv I (L ∘ f) p) <|
-              (congrArg (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0)
-                (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) (0 : TangentSpace I p) v)).trans
-                (mfderiv_riemannianExp_apply_zero (I := I) p v)
-      _ = mfderiv I J f p v := by
-            rw [mvfderiv_comp_apply p hL hf v, hN.mvfderiv_riemannianLog_self,
-              ContinuousLinearMap.id_apply]
-  exact hfderiv ▸ hΨ_diff.hasFDerivAt
+    rw [mvfderiv_comp_apply p hL hf v, hN.mvfderiv_riemannianLog_self,
+      ContinuousLinearMap.id_apply]
+  rw [hderiv] at h
+  exact h
 
 end MDifferentiableAt
 

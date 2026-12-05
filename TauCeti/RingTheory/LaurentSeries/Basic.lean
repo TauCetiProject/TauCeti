@@ -31,7 +31,9 @@ unit of `K⟦X⟧`. Consequently a field embedding `K → L`, applied to every c
 valuations.
 
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
-powers are the monomials `Xⁿ`.
+powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
+the action of `R⟦X⟧` on `R⸨X⸩` form a scalar tower `R → R⟦X⟧ → R⸨X⸩`, and that `R⟦X⟧` acts
+faithfully on `R⸨X⸩`.
 
 Over a domain, evaluating a polynomial `Q` at a Laurent series `x` of negative order is dominated
 by the leading term: `Q(x)` has order `deg Q` times that of `x`, and leading coefficient that of
@@ -73,6 +75,8 @@ derivative `f' / f` is the order of `f`.
   preserves the valuation.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
+* `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
+  coercing `R⟦X⟧` into `R⸨X⸩`.
 * `PowerSeries.coe_derivative` and `PowerSeries.coe_hasseDeriv`: the derivative and the Hasse
   derivatives of Laurent series extend those of power series.
 * `LaurentSeries.valuation_derivative_sub_zsmul_single_mul_le`: if `f` vanishes to order at least
@@ -139,6 +143,14 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
 
+/-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
+@[simp]
+theorem coe_aeval_polynomial_powerSeries {R : Type*} [CommSemiring R] (f : R⟦X⟧)
+    (P : Polynomial (Polynomial R)) :
+    ((Polynomial.aeval f P : R⟦X⟧) : R⸨X⸩) = Polynomial.aeval (f : R⸨X⸩) P := by
+  rw [Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.hom_eval₂,
+    HahnSeries.ofPowerSeries_comp_algebraMap]
+
 end PowerSeries
 
 namespace TauCeti.LaurentSeries
@@ -177,6 +189,16 @@ theorem algHom_ext {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
     {f g : R⸨X⸩ →ₐ[R] A} (h : ∀ p : R⟦X⟧, f p = g p) : f = g :=
   AlgHom.toRingHom_injective <| ringHom_ext h
 
+/-- Power series act on Laurent series compatibly with the coefficientwise action of `R`. -/
+instance : IsScalarTower R R⟦X⟧ R⸨X⸩ where
+  smul_assoc r p f := by
+    rw [Algebra.smul_def (r • p) f, Algebra.smul_def p f, LaurentSeries.coe_algebraMap,
+      PowerSeries.coe_smul, smul_mul_assoc]
+
+/-- Power series embed into Laurent series. -/
+instance : FaithfulSMul R⟦X⟧ R⸨X⸩ :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr HahnSeries.ofPowerSeries_injective
+
 section UnitX
 
 variable {R : Type*} [Semiring R]
@@ -203,6 +225,13 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
 end UnitX
+
+/-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
+-- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
+@[simp↓]
+theorem algebraMap_isUnit_X_unit_eq_unitX {R : Type*} [CommRing R] :
+    (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
+  Units.ext (by simp)
 
 section Valuation
 

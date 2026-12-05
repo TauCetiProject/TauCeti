@@ -159,8 +159,8 @@ theorem doubleComp_comp_baseChangeFunctorHom {X : EllObj B}
       doubleRepresentableBy_homEquiv_doubleComp, Functor.Monoidal.whiskerLeft_app_apply]
     -- whiskering keeps the `𝒫`-structure and projects the pair of `δ`-structures; the left side
     -- applies it to a literal tuple, which `rw` cannot match, so it is computed componentwise
-    exact Prod.ext (Functor.Monoidal.whiskerLeft_app_apply_fst _ _)
-      ((Functor.Monoidal.whiskerLeft_app_apply_snd _ _).trans
+    exact Prod.ext (Functor.Monoidal.whiskerLeft_app_apply_fst (fst Q Q) _)
+      ((Functor.Monoidal.whiskerLeft_app_apply_snd (fst Q Q) _).trans
         ((Functor.Monoidal.fst_app_apply _).trans (Functor.Monoidal.fst_app_apply _).symm)))
 
 /-- The composition of two composable triples has the last pair of the second triple. -/
@@ -178,8 +178,8 @@ theorem doubleComp_comp_doubleSnd {X : EllObj B} {f g : X ⟶ V.baseChangeFuncto
   -- whiskering keeps the `𝒫`-structure, where `hp` applies, and projects the pair of
   -- `δ`-structures, where both sides are the last `δ`-structure of `g`; as above, the left side
   -- is computed componentwise
-  exact Prod.ext ((Functor.Monoidal.whiskerLeft_app_apply_fst _ _).trans hp)
-    ((Functor.Monoidal.whiskerLeft_app_apply_snd _ _).trans
+  exact Prod.ext ((Functor.Monoidal.whiskerLeft_app_apply_fst (snd Q Q) _).trans hp)
+    ((Functor.Monoidal.whiskerLeft_app_apply_snd (snd Q Q) _).trans
       ((Functor.Monoidal.snd_app_apply _).trans (Functor.Monoidal.snd_app_apply _).symm))
 
 /-! ### The equivalence relation on the scheme of one rigidification -/

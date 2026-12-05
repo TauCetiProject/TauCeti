@@ -52,7 +52,7 @@ lemma ker_map_eq_span (f : α → β) (hf : f a = b)
     rintro _ ⟨x, hx, rfl⟩
     simp_all
   let s : ReducedFreeModule R b →ₗ[R] (ReducedFreeModule R a ⧸ P) :=
-    lift R (fun y ↦ if y = b then 0 else P.mkQ (mk R (Function.invFun f y))) (by simp)
+    lift R ⟨fun y ↦ if y = b then 0 else P.mkQ (mk R (Function.invFun f y)), by simp⟩
   have hs : s.comp (map R f hf) = P.mkQ := by
     ext x
     by_cases hx : f x = b
