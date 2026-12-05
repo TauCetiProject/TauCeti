@@ -17,8 +17,9 @@ morphisms (`TauCeti.ReducedCohomologyTheory`), consists of contravariant functor
 category of pointed CW complexes, together with
 
 * natural **suspension isomorphisms** `Eⁿ(X) ≅ Eⁿ⁺¹(ΣX)`;
-* **exactness**: for every CW pair `(X, A)` whose subcomplex contains the basepoint, the sequence
-  `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` induced by the cofiber sequence `A → X → X/A` is exact;
+* **exactness**: for every Hausdorff CW complex `X` based at a `0`-cell and every subcomplex `A`
+  containing the basepoint, the sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` induced by the cofiber
+  sequence `A → X → X/A` is exact;
 * the **wedge axiom**: for every family of pointed CW complexes, the restrictions to the summands
   exhibit `Eⁿ(⋁ᵢ Xᵢ)` as the product of the `Eⁿ(Xᵢ)`.
 
@@ -68,8 +69,8 @@ structure ReducedCohomologyTheory (C : Type*) [Category* C] [HasZeroMorphisms C]
   E (n : ℤ) : PointedCWHomotopyCat.{u}ᵒᵖ ⥤ C
   /-- The natural suspension isomorphism `Eⁿ(X) ≅ Eⁿ⁺¹(ΣX)`. -/
   suspensionIso (n : ℤ) : E n ≅ PointedCWHomotopyCat.reducedSuspension.op ⋙ E (n + 1)
-  /-- **Exactness.** For a CW pair `(X, A)` whose subcomplex `A` contains the basepoint, the
-  sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` is exact. -/
+  /-- **Exactness.** For a Hausdorff CW complex `X` based at a `0`-cell and a subcomplex `A`
+  containing the basepoint, the sequence `Eⁿ(X/A) → Eⁿ(X) → Eⁿ(A)` is exact. -/
   exact_pairQuotient (n : ℤ) (X : BasedTopologicalSpace.{u}) [T2Space X.carrier]
     [CWComplex (univ : Set X.carrier)] [Fact (X.basepoint ∈ skeletonLT (univ : Set X.carrier) 1)]
     (A : CWComplex.Subcomplex (univ : Set X.carrier)) (hA : X.basepoint ∈ A) :
@@ -143,9 +144,8 @@ lemma map_homMk_eq_zero_of_forall_eq_basepoint (n : ℤ) {X Y : BasedTopological
   let W := wedge (PEmpty.elim : PEmpty.{u + 1} → PointedCWHomotopyCat.{u})
   let g : X ⟶ W.obj.as := ⟨ContinuousMap.const _ W.obj.as.basepoint, rfl⟩
   let h : W.obj.as ⟶ Y := ⟨ContinuousMap.const _ Y.basepoint, rfl⟩
-  have hgh : g ≫ h = f := by
-    rw [BasedTopologicalSpace.comp_eq_hom_comp]
-    exact BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun x ↦ by
+  have hgh : h.comp g = f :=
+    BasedTopologicalSpace.Hom.ext (ContinuousMap.ext fun x ↦ by
       rw [BasedTopologicalSpace.Hom.toContinuousMap_comp, hf]; rfl)
   have hW : IsZero ((E.E n).obj (op W)) := E.isZero_obj_wedge_of_isEmpty n _
   rw [← hgh, homMk_comp (hY := W.property), op_comp, Functor.map_comp]

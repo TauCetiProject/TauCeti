@@ -21,9 +21,9 @@ two based maps of the cofiber sequence `A → X → X/A`:
   `TopPair.ordinaryPairQuotient` of the pair `(X, A)` based at the collapsed point, with the
   collapse map `X → X/A` (`TauCeti.BasedTopologicalSpace.pairQuotientπ`).
 
-The composite `A → X → X/A` sends every point to the basepoint, by
-`TopPair.ordinaryPairQuotientπ_map`. Reduced cohomology theories are required to carry this
-sequence to an exact sequence when `(X, A)` is a CW pair.
+The composite `A → X → X/A` is the basepoint-constant map
+(`TauCeti.BasedTopologicalSpace.ofSubsetι_comp_pairQuotientπ`). Reduced cohomology theories are
+required to carry this sequence to an exact sequence when `(X, A)` is a CW pair.
 
 ## References
 
@@ -86,5 +86,14 @@ lemma pairQuotientπ_apply (hA : X.basepoint ∈ A) (x : X.carrier) :
     DFunLike.coe (F := Hom X (pairQuotient X A)) (pairQuotientπ X hA) x =
       (TopPair.ofSubset (X := TopCat.of X.carrier) A).ordinaryPairQuotientπ x :=
   (rfl)
+
+/-- The composite `A ⟶ X ⟶ X/A` of the cofiber sequence is the basepoint-constant map. -/
+@[reassoc]
+lemma ofSubsetι_comp_pairQuotientπ (hA : X.basepoint ∈ A) :
+    ofSubsetι X hA ≫ pairQuotientπ X hA =
+      ⟨ContinuousMap.const _ (pairQuotient X A).basepoint, rfl⟩ :=
+  Hom.ext <| ContinuousMap.ext fun a ↦ by
+    rw [comp_eq_hom_comp, Hom.toContinuousMap_comp, ContinuousMap.comp_apply]
+    exact (TopPair.ofSubset (X := TopCat.of X.carrier) A).ordinaryPairQuotientπ_map a
 
 end TauCeti.BasedTopologicalSpace

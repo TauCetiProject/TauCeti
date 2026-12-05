@@ -28,9 +28,11 @@ under the operations their axioms use:
 * reduced suspension, giving the endofunctor `TauCeti.PointedCWHomotopyCat.reducedSuspension`;
 * wedge sums of arbitrary families (`TauCeti.PointedCWHomotopyCat.wedge`), which are the
   coproducts of `TauCeti.PointedCWHomotopyCat` (`TauCeti.PointedCWHomotopyCat.wedgeIsColimit`);
-* for a CW pair `(X, A)` whose subcomplex `A` contains the basepoint, the subcomplex `A`
-  and the quotient `X/A`, with the maps `A → X → X/A` of the cofiber sequence of the pair
-  (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι`, `TauCeti.PointedCWHomotopyCat.pairQuotientπ`).
+* for a Hausdorff CW complex `X` based at a `0`-cell and a subcomplex `A` containing the
+  basepoint, the subcomplex `A` and the quotient `X/A`, with the maps `A → X → X/A` of the
+  cofiber sequence of the pair (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι`,
+  `TauCeti.PointedCWHomotopyCat.pairQuotientπ`), whose composite is the class of the
+  basepoint-constant map (`TauCeti.PointedCWHomotopyCat.ofSubcomplexι_comp_pairQuotientπ`).
 
 ## References
 
@@ -145,13 +147,20 @@ abbrev homMk {X Y : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY : isPoin
     (f : X ⟶ Y) : of X hX ⟶ of Y hY :=
   ObjectProperty.homMk (PointedHomotopyCat.quotient.map f)
 
+/-- The class of the identity is the identity. The identity of `X` is written
+`BasedTopologicalSpace.Hom.id X`, the simp normal form of `𝟙 X`. -/
+@[simp]
 lemma homMk_id {X : BasedTopologicalSpace.{u}} (hX : isPointedCW X) :
-    homMk (hX := hX) (hY := hX) (𝟙 X) = 𝟙 (of X hX) :=
+    homMk (hX := hX) (hY := hX) (BasedTopologicalSpace.Hom.id X) = 𝟙 (of X hX) :=
   ObjectProperty.hom_ext _ (PointedHomotopyCat.quotient.map_id X)
 
+/-- The class of a composite is the composite of the classes. The composite `f ≫ g` is written
+`BasedTopologicalSpace.Hom.comp g f`, its simp normal form. -/
+@[simp]
 lemma homMk_comp {X Y Z : BasedTopologicalSpace.{u}} {hX : isPointedCW X} {hY : isPointedCW Y}
     {hZ : isPointedCW Z} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    homMk (hX := hX) (hY := hZ) (f ≫ g) = homMk (hY := hY) f ≫ homMk g :=
+    homMk (hX := hX) (hY := hZ) (BasedTopologicalSpace.Hom.comp g f) =
+      homMk (hY := hY) f ≫ homMk g :=
   ObjectProperty.hom_ext _ (PointedHomotopyCat.quotient.map_comp f g)
 
 /-- Two based maps between pointed CW complexes have the same class exactly when they are
@@ -243,6 +252,14 @@ abbrev pairQuotient : PointedCWHomotopyCat.{u} :=
 /-- The collapse map `X ⟶ X/A` of a CW pair whose subcomplex contains the basepoint. -/
 abbrev pairQuotientπ : ofCWComplex X ⟶ pairQuotient X A :=
   homMk (BasedTopologicalSpace.pairQuotientπ X hA)
+
+/-- The composite `A ⟶ X ⟶ X/A` of the cofiber sequence of a CW pair is the class of the
+basepoint-constant map. -/
+@[reassoc]
+lemma ofSubcomplexι_comp_pairQuotientπ :
+    ofSubcomplexι X A hA ≫ pairQuotientπ X A hA =
+      homMk ⟨ContinuousMap.const _ (BasedTopologicalSpace.pairQuotient X A).basepoint, rfl⟩ := by
+  rw [← homMk_comp, ← comp_eq_hom_comp, ofSubsetι_comp_pairQuotientπ]
 
 end Pair
 
