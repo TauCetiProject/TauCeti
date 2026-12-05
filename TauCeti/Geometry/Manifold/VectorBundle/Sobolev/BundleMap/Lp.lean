@@ -52,10 +52,11 @@ This file does not build an identification of `V` with its dual density bundle `
 such a smooth bundle isomorphism, for instance one built from a fibre metric and a smooth positive
 density, its transpose would identify the distributional sections of `V`, the functionals on the
 tests of `V →L |Λ|`, with the functionals on the tests of `V`, which are the distributional
-sections of `V* ⊗ |Λ|`. Through `besselPotentialMapDualEquiv` it would then transport the bilinear
-density duality `H^{-s,q}(V* ⊗ |Λ|) ≃ (H^{s,p}(V))*`
-(`TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv`) to a duality between `H^{-s,q}(V)` and
-`H^{s,p}(V)`.
+sections of `V* ⊗ |Λ|`. If moreover `M` is compact (this file only assumes it Lindelöf), then
+through `besselPotentialMapDualEquiv` it would transport the bilinear density duality
+`H^{-s,q}(V* ⊗ |Λ|) ≃ (H^{s,p}(V))*` for arbitrary square chart partitions
+(`TauCeti.SquareChartPartition.exists_besselPotentialDualEquiv`, which requires `M` compact) to a
+duality between `H^{-s,q}(V)` and `H^{s,p}(V)`.
 
 ## Main declarations
 
