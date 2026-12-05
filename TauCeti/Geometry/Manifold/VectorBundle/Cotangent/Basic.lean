@@ -11,7 +11,11 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Topology.FiberBundle.Countable
 public import TauCeti.Topology.FiberBundle.LocallyCompact
 public import TauCeti.Topology.VectorBundle.Dual
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -51,7 +55,10 @@ A map into the single fibre over a fixed point `q` moves only the fibre coordina
 charts, so its derivative is that of its covector part (`TauCeti.CotangentBundle.hasMFDerivAt_mk`),
 and it is stationary exactly when its covector part is
 (`TauCeti.CotangentBundle.mfderiv_mk_apply_eq_zero_iff`). The inclusion of that fibre is smooth
-(`TauCeti.CotangentBundle.contMDiff_mk`).
+(`TauCeti.CotangentBundle.contMDiff_mk`). Over the reals, the fibres being vector spaces, a
+differentiable function on `T*M` whose derivative vanishes on vertical vectors takes at every
+covector its value at the zero covector of the same fibre
+(`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`).
 
 Covectors pull back along the differential of a map `f : M → N`: a covector `p` at `f x` gives the
 covector `p ∘ df_x` at `x`. For a family of covectors over a parameter manifold this is smooth:
@@ -312,6 +319,44 @@ theorem mfderiv_mk_apply_eq_zero_iff (q : M) {c : X → E →L[𝕜] 𝕜} {y : 
   -- The tangent space of the model `E × (E →L[𝕜] 𝕜)` is this space itself, in which
   -- `inr (c' v) = (0, c' v)`.
   exact Prod.mk_eq_zero.trans (and_iff_right rfl)
+
+section Fibre
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
+differentiable function `s` on the cotangent bundle has derivative zero on every vertical tangent
+vector, then its value at a covector `z` is its value at the zero covector over the base point of
+`z`: the fibre over that point is a vector space, on which `s` has derivative zero. -/
+theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : CotangentBundle I M → F}
+    (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, F) s)
+    (h : ∀ z, ∀ v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+      (TotalSpace.proj : CotangentBundle I M → M) z).ker,
+        mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v = 0)
+    (z : CotangentBundle I M) :
+    s z = s (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj) := by
+  obtain ⟨q, p⟩ := z
+  -- The inclusion of the fibre over `q` has derivative `w ↦ (0, w)`, whose values are vertical.
+  set ι : (E →L[ℝ] ℝ) → CotangentBundle I M :=
+    fun p ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q p
+  have hι (p : E →L[ℝ] ℝ) : HasMFDerivAt 𝓘(ℝ, E →L[ℝ] ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ι p
+      ((ContinuousLinearMap.inr ℝ E (E →L[ℝ] ℝ)).comp (ContinuousLinearMap.id ℝ _)) :=
+    hasMFDerivAt_mk q (hasMFDerivAt_id p)
+  have hd (p : E →L[ℝ] ℝ) : DifferentiableAt ℝ (s ∘ ι) p :=
+    mdifferentiableAt_iff_differentiableAt.1 ((hs _).comp p (hι p).mdifferentiableAt)
+  have hg (p : E →L[ℝ] ℝ) : fderiv ℝ (s ∘ ι) p = 0 := by
+    ext w
+    -- The tangent space of the model `E →L[ℝ] ℝ` at `p` is this space itself.
+    let v : TangentSpace 𝓘(ℝ, E →L[ℝ] ℝ) p := w
+    refine (mvfderiv_eq_fderiv_apply (s ∘ ι) p v).symm.trans
+      ((mvfderiv_comp_apply p (hs _) (hι p).mdifferentiableAt v).trans ?_)
+    rw [(hι p).mfderiv]
+    exact h _ _ (LinearMap.mem_ker.2 (Bundle.mfderiv_proj_apply _ _))
+  exact is_const_of_fderiv_eq_zero hd hg p 0
+
+end Fibre
 
 section Pullback
 

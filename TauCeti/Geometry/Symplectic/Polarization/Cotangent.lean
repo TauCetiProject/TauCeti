@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Polarization.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Section
 import TauCeti.Geometry.Manifold.Distribution.Kernel
 import TauCeti.Geometry.Manifold.Distribution.Submersion
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # The vertical polarization of a cotangent bundle
@@ -26,13 +24,14 @@ quantization of a cotangent bundle.
 
 Since `ω = -dλ` is exact, the trivial complex line on `T*M` with the connection `∇ = d + iλ/ℏ`
 (`TauCeti.exactPrequantumConnection`) is a prequantum line. The Liouville form vanishes on vertical
-vectors (`TauCeti.CotangentBundle.liouvilleForm_apply_of_mem_ker`), so along the vertical
+vectors (`TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`), so along the vertical
 polarization `∇` is the ordinary derivative. As the fibres are vector spaces, hence connected, the
 polarized sections are exactly the functions constant on the fibres:
 
 * a differentiable function on `T*M` whose derivative vanishes on vertical vectors takes at every
   covector its value at the zero covector of the same fibre
-  (`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`);
+  (`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`, in the cotangent
+  bundle API);
 * a differentiable section of the prequantum line is polarized exactly when it is the pullback
   `φ ∘ π` of a function `φ` on the base
   (`TauCeti.CotangentBundle.isPolarizedSection_iff_exists_comp_proj`), and then `φ` is its
@@ -63,53 +62,9 @@ namespace TauCeti.CotangentBundle
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-section Fibre
-
-variable [IsManifold I 1 M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
-differentiable function `s` on the cotangent bundle has derivative zero on every vertical tangent
-vector, then its value at a covector `z` is its value at the zero covector over the base point of
-`z`: the fibre over that point is a vector space, on which `s` has derivative zero. -/
-theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : CotangentBundle I M → F}
-    (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, F) s)
-    (h : ∀ z, ∀ v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-      (TotalSpace.proj : CotangentBundle I M → M) z).ker,
-        mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v = 0)
-    (z : CotangentBundle I M) :
-    s z = s (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj) := by
-  obtain ⟨q, p⟩ := z
-  -- The restriction of `s` to the fibre over `q`, a function on the vector space of covectors.
-  set g : (E →L[ℝ] ℝ) → F := fun p ↦
-    s (TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q p)
-  -- The inclusion of the fibre has derivative `w ↦ (0, w)`, whose values are vertical vectors.
-  have hg (p : E →L[ℝ] ℝ) : HasFDerivAt g
-      ((mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s
-        (TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q p)).comp
-        (ContinuousLinearMap.inr ℝ E (E →L[ℝ] ℝ))) p :=
-    hasMFDerivAt_iff_hasFDerivAt.1 ((hs _).hasMFDerivAt.comp p
-      (hasMFDerivAt_mk (I := I) q (hasMFDerivAt_id (I := 𝓘(ℝ, E →L[ℝ] ℝ)) p)))
-  have hg' (p : E →L[ℝ] ℝ) : fderiv ℝ g p = 0 := by
-    rw [(hg p).fderiv]
-    ext w
-    exact h _ (0, w) (LinearMap.mem_ker.2 (Bundle.mfderiv_proj_apply _ (0, w)))
-  exact is_const_of_fderiv_eq_zero (fun p ↦ (hg p).differentiableAt) hg' p 0
-
-end Fibre
-
 section Polarization
 
 variable [IsManifold I ∞ M]
-
-/-- **The Liouville form vanishes on vertical vectors.** At a covector `z`, `λ_z(v) = z(dπ v)`
-is zero when `v` is tangent to the fibre. -/
-theorem liouvilleForm_apply_of_mem_ker {z : CotangentBundle I M}
-    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
-    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
-    (liouvilleForm I M).val z ![v] = 0 := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
-  rw [liouvilleForm_apply, Matrix.cons_val_zero, hv, map_zero]
 
 /-- **The vertical polarization.** The tangent spaces to the fibres of a cotangent bundle, the
 kernels of the differential of the projection `T*M → M`, form a real polarization of the canonical
@@ -137,8 +92,8 @@ theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
       (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
     exactPrequantumConnection (liouvilleForm I M) ℏ s z v =
       mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v := by
-  rw [exactPrequantumConnection_apply, liouvilleForm_apply_of_mem_ker hv, zero_div, zero_smul,
-    add_zero]
+  rw [exactPrequantumConnection_apply, liouvilleForm_apply_eq_zero_of_mem_ker hv, zero_div,
+    zero_smul, add_zero]
 
 /-- A differentiable section of the exact prequantum line of `T*M` that is polarized along the
 vertical polarization takes at every covector its value at the zero covector of the same fibre. -/
@@ -164,10 +119,9 @@ theorem isPolarizedSection_comp_proj (ℏ : ℝ) {φ : M → ℂ} (hφ : MDiffer
       (φ ∘ (TotalSpace.proj : CotangentBundle I M → M)) := by
   refine CovariantDerivative.isPolarizedSection_of_forall_mem fun z v hv ↦ ?_
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
-  rw [exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ _ hv, mvfderiv,
-    ContinuousLinearMap.comp_apply,
-    mfderiv_comp z (hφ _) ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
-    ContinuousLinearMap.comp_apply, hv, map_zero, map_zero]
+  rw [exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ _ hv,
+    mvfderiv_comp_apply z (hφ _) ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
+    hv, map_zero]
 
 variable [FiniteDimensional ℝ E]
 
