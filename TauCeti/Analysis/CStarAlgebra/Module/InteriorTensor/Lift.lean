@@ -15,9 +15,9 @@ Hilbert `B`-module `E` and a Hilbert `A`-module `F` with left action `φ`. A com
 `f : E →ₗ[ℂ] F →ₗ[ℂ] G` into a Banach space is *bounded in the interior tensor seminorm* with
 constant `C` when `‖∑ f xᵢ yᵢ‖ ≤ C ‖∑ xᵢ ⊗ yᵢ‖_{E ⊗_B F}` for every element `∑ xᵢ ⊗ yᵢ` of the
 algebraic tensor product. Such a map is automatically balanced, `f (x b) y = f x (φ b y)`, and it
-extends uniquely to a continuous linear map `E ⊗_B F →L[ℂ] G` of norm at most `C` sending `x ⊗ y`
-to `f x y` (HilbertModules §3.1). Conversely every continuous linear map out of `E ⊗_B F` arises
-this way from its values on elementary tensors.
+extends uniquely to a continuous linear map `E ⊗_B F →L[ℂ] G` sending `x ⊗ y` to `f x y`, of norm
+at most `C` when `0 ≤ C`. Conversely every continuous linear map out of `E ⊗_B F` arises this way
+from its values on elementary tensors.
 
 ## Main declarations
 
@@ -26,8 +26,8 @@ this way from its values on elementary tensors.
   uniqueness statement `lift_unique`.
 * `TauCeti.InteriorTensorProduct.map_op_smul_left_eq`: a bounded bilinear map is balanced.
 * `TauCeti.InteriorTensorProduct.compTmul g`: the bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous
-  linear map `g`, bounded with constant `‖g‖` (`norm_lift_compTmul_le`), and `lift_compTmul`:
-  `g` is recovered by `lift`.
+  linear map `g`, bounded with constant `‖g‖` (`norm_tensorProductLift_compTmul_le`), and the
+  inverse correspondences `lift_compTmul` (`g` is recovered by `lift`) and `compTmul_lift`.
 
 ## References
 
@@ -67,21 +67,15 @@ section Lift
 
 variable [CompleteSpace G]
 
-/-- The continuous linear map on the algebraic interior tensor product `Pre E φ` induced by a
-bilinear map bounded in the interior tensor seminorm. -/
-noncomputable def preLift (f : E →ₗ[ℂ] F →ₗ[ℂ] G) (C : ℝ)
-    (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift f t‖ ≤ C * ‖ofTensor E φ t‖) :
-    Pre E φ →L[ℂ] G :=
-  (TensorProduct.lift f ∘ₗ (Pre.linearEquivTensor E φ).toLinearMap).mkContinuous C fun p ↦ by
-    simpa [norm_ofTensor] using hf p.toTensor
-
 /-- **The universal property of the interior tensor product.** A complex-bilinear map
 `f : E →ₗ[ℂ] F →ₗ[ℂ] G` into a Banach space with `‖∑ f xᵢ yᵢ‖ ≤ C ‖∑ xᵢ ⊗ yᵢ‖` extends to a
 continuous linear map `E ⊗_B F →L[ℂ] G` sending `x ⊗ y` to `f x y`. -/
 noncomputable def lift (f : E →ₗ[ℂ] F →ₗ[ℂ] G) (C : ℝ)
     (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift f t‖ ≤ C * ‖ofTensor E φ t‖) :
     InteriorTensorProduct E φ →L[ℂ] G :=
-  liftCLM (preLift f C hf)
+  liftCLM <|
+    (TensorProduct.lift f ∘ₗ (Pre.linearEquivTensor E φ).toLinearMap).mkContinuous C fun p ↦ by
+      simpa [norm_ofTensor] using hf p.toTensor
 
 variable (f : E →ₗ[ℂ] F →ₗ[ℂ] G) {C : ℝ}
   (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift f t‖ ≤ C * ‖ofTensor E φ t‖)
@@ -89,7 +83,7 @@ variable (f : E →ₗ[ℂ] F →ₗ[ℂ] G) {C : ℝ}
 /-- `TauCeti.InteriorTensorProduct.lift` on the algebraic tensor product. -/
 @[simp] theorem lift_ofTensor (t : E ⊗[ℂ] F) :
     lift f C hf (ofTensor E φ t) = TensorProduct.lift f t := by
-  simp [lift, preLift]
+  simp [lift]
 
 /-- `TauCeti.InteriorTensorProduct.lift` on elementary tensors: `x ⊗ y ↦ f x y`. -/
 @[simp] theorem lift_tmul (x : E) (y : F) : lift f C hf (tmul E φ x y) = f x y := by
@@ -101,7 +95,7 @@ theorem lift_unique (g : InteriorTensorProduct E φ →L[ℂ] G)
     (hg : ∀ x y, g (tmul E φ x y) = f x y) : lift f C hf = g :=
   ext fun x y ↦ by rw [lift_tmul, hg]
 
-/-- The extension has norm at most the bound `C`. -/
+/-- The extension has norm at most the bound `C`, provided `0 ≤ C`. -/
 theorem norm_lift_le (hC : 0 ≤ C) : ‖lift f C hf‖ ≤ C := by
   refine ContinuousLinearMap.opNorm_le_bound _ hC fun z ↦ ?_
   induction z using induction_on with
@@ -114,33 +108,34 @@ section CompTmul
 
 /-- The bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous linear map out of `E ⊗_B F`. -/
 noncomputable def compTmul (g : InteriorTensorProduct E φ →L[ℂ] G) : E →ₗ[ℂ] F →ₗ[ℂ] G :=
-  LinearMap.mk₂ ℂ (fun x y ↦ g (tmul E φ x y))
-    (fun x₁ x₂ y ↦ by rw [add_tmul, map_add])
-    (fun c x y ↦ by rw [← smul_tmul', map_smul])
-    (fun x y₁ y₂ ↦ by rw [tmul_add, map_add])
-    (fun c x y ↦ by rw [tmul_smul, map_smul])
+  (TensorProduct.mk ℂ E F).compr₂ (g.toLinearMap ∘ₗ ofTensor E φ)
 
 @[simp] theorem compTmul_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (x : E) (y : F) :
-    compTmul g x y = g (tmul E φ x y) :=
-  (rfl)
+    compTmul g x y = g (tmul E φ x y) := by
+  simp [compTmul]
 
 /-- `TensorProduct.lift (compTmul g)` is `g` on the algebraic tensor product. -/
-theorem lift_compTmul_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (t : E ⊗[ℂ] F) :
-    TensorProduct.lift (compTmul g) t = g (ofTensor E φ t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul x y => simp
-  | add t t' ht ht' => simp [ht, ht']
+theorem tensorProductLift_compTmul_apply (g : InteriorTensorProduct E φ →L[ℂ] G)
+    (t : E ⊗[ℂ] F) : TensorProduct.lift (compTmul g) t = g (ofTensor E φ t) :=
+  LinearMap.congr_fun (TensorProduct.lift_mk_compr₂ (g.toLinearMap ∘ₗ ofTensor E φ)) t
 
 /-- The bilinear map of a continuous linear map `g` is bounded with constant `‖g‖`. -/
-theorem norm_lift_compTmul_le (g : InteriorTensorProduct E φ →L[ℂ] G) (t : E ⊗[ℂ] F) :
-    ‖TensorProduct.lift (compTmul g) t‖ ≤ ‖g‖ * ‖ofTensor E φ t‖ := by
-  rw [lift_compTmul_apply]
+theorem norm_tensorProductLift_compTmul_le (g : InteriorTensorProduct E φ →L[ℂ] G)
+    (t : E ⊗[ℂ] F) : ‖TensorProduct.lift (compTmul g) t‖ ≤ ‖g‖ * ‖ofTensor E φ t‖ := by
+  rw [tensorProductLift_compTmul_apply]
   exact g.le_opNorm _
 
 /-- Every continuous linear map out of `E ⊗_B F` is the extension of its bilinear map. -/
-theorem lift_compTmul [CompleteSpace G] (g : InteriorTensorProduct E φ →L[ℂ] G) :
-    lift (compTmul g) ‖g‖ (norm_lift_compTmul_le g) = g :=
-  lift_unique _ _ g fun _ _ ↦ rfl
+@[simp] theorem lift_compTmul [CompleteSpace G] (g : InteriorTensorProduct E φ →L[ℂ] G) {C : ℝ}
+    (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift (compTmul g) t‖ ≤ C * ‖ofTensor E φ t‖) :
+    lift (compTmul g) C hf = g :=
+  lift_unique _ _ g fun _ _ ↦ (compTmul_apply g _ _).symm
+
+/-- Every bounded bilinear map is the bilinear map of its extension. -/
+@[simp] theorem compTmul_lift [CompleteSpace G] (f : E →ₗ[ℂ] F →ₗ[ℂ] G) {C : ℝ}
+    (hf : ∀ t : E ⊗[ℂ] F, ‖TensorProduct.lift f t‖ ≤ C * ‖ofTensor E φ t‖) :
+    compTmul (lift f C hf) = f :=
+  LinearMap.ext₂ fun x y ↦ by simp
 
 end CompTmul
 
