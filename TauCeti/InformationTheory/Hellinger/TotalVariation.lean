@@ -104,6 +104,8 @@ theorem sq_hellingerAffinity_le_two_sub_tvDist :
 theorem sq_one_sub_sqHellinger_le_integral_min :
     (1 - sqHellinger P Q / 2) ^ 2 / 2 ≤
       ∫ x, min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal ∂(P + Q) := by
+  -- Since `sqHellinger P Q = 2 (1 - ρ)` with `ρ` the affinity, `1 - sqHellinger P Q / 2 = ρ`;
+  -- rewriting to `ρ` exposes the left side of Le Cam's bound `ρ² ≤ 2 - tvDist P Q`.
   rw [integral_min_rnDeriv_eq_one_sub_tvDist_div_two (Measure.absolutelyContinuous_self_add P Q)
     (Measure.absolutelyContinuous_add_self P Q), sqHellinger_def,
     show 1 - 2 * (1 - hellingerAffinity P Q) / 2 = hellingerAffinity P Q by ring]
@@ -131,6 +133,7 @@ theorem sqHellinger_le_tvDist_le :
       _ ≤ |√a - √b| * (√a + √b) := by
           gcongr; exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
       _ = |a - b| := by
+          -- Difference of squares, then `√a ^ 2 = a` and `√b ^ 2 = b`.
           rw [← abs_of_nonneg (add_nonneg hs ht), ← abs_mul,
             show (√a - √b) * (√a + √b) = √a ^ 2 - √b ^ 2 by ring,
             sq_sqrt ENNReal.toReal_nonneg, sq_sqrt ENNReal.toReal_nonneg]
