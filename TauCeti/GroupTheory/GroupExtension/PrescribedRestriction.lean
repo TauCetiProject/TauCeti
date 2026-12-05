@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.Character
+import Mathlib.GroupTheory.NoncommCoprod
 
 /-!
 # Lifts through a central extension with a prescribed restriction
@@ -69,7 +70,8 @@ variable {S q ρN} (hS : S.inl.range ≤ Subgroup.center E)
 
 include hS hρ hℓ
 
-/-- The restriction of a lift `ℓ` of `q` to `N` and `ρN` are both lifts of `q|_N`. -/
+/-- There is a unique character `χ : N →* M` with `ℓ n = S.inl (χ n) * ρN n` for every `n ∈ N`.
+(The restriction of `ℓ` to `N` and `ρN` are both lifts of `q|_N`.) -/
 theorem existsUnique_restrictionCharacter :
     ∃! χ : N →* M, ∀ n : N, ℓ n = S.inl (χ n) * ρN n :=
   S.existsUnique_monoidHom_of_lifts hS (q.comp N.subtype) hρ (ℓ₂ := ℓ.comp N.subtype)
@@ -95,8 +97,6 @@ theorem exists_lift_restrict_eq_iff :
     (∃ ℓ' : G →* E, S.rightHom.comp ℓ' = q ∧ ℓ'.comp N.subtype = ρN) ↔
       ∃ ψ : G →* M, ∀ n : N, ψ n = restrictionCharacter hS hρ hℓ n := by
   set χ := restrictionCharacter hS hρ hℓ
-  have hcomm (m : M) (e : E) : S.inl m * e = e * S.inl m :=
-    (Subgroup.mem_center_iff.1 (hS ⟨m, rfl⟩) e).symm
   constructor
   · rintro ⟨ℓ', hℓ', hres⟩
     obtain ⟨ψ, hψ, -⟩ := S.existsUnique_monoidHom_of_lifts hS q hℓ' hℓ
@@ -106,21 +106,16 @@ theorem exists_lift_restrict_eq_iff :
     rw [restrictionCharacter_spec hS hρ hℓ n, h₂] at h₁
     exact (mul_right_cancel h₁).symm
   · rintro ⟨ψ, hψ⟩
-    refine ⟨{ toFun := fun g => S.inl (ψ g)⁻¹ * ℓ g, map_one' := by simp, map_mul' := ?_ },
-      ?_, ?_⟩
-    · intro g g'
-      show S.inl (ψ (g * g'))⁻¹ * ℓ (g * g') = S.inl (ψ g)⁻¹ * ℓ g * (S.inl (ψ g')⁻¹ * ℓ g')
-      calc S.inl (ψ (g * g'))⁻¹ * ℓ (g * g')
-          = S.inl (ψ g)⁻¹ * (S.inl (ψ g')⁻¹ * ℓ g) * ℓ g' := by
-            rw [map_mul ψ, mul_inv, map_mul, map_mul ℓ]
-            simp only [mul_assoc]
-        _ = S.inl (ψ g)⁻¹ * ℓ g * (S.inl (ψ g')⁻¹ * ℓ g') := by
-            rw [hcomm (ψ g')⁻¹ (ℓ g)]
-            simp only [mul_assoc]
+    -- The lift `g ↦ S.inl (ψ g)⁻¹ * ℓ g`: the two factors commute since `S.inl` is central.
+    refine ⟨((S.inl.comp ψ⁻¹).noncommCoprod ℓ fun _ _ => by
+      rw [MonoidHom.comp_apply]
+      exact (Subgroup.mem_center_iff.1 (hS ⟨_, rfl⟩) _).symm).comp
+      ((MonoidHom.id G).prod (MonoidHom.id G)), ?_, ?_⟩
     · ext g
       simp [← hℓ]
     · ext n
-      simp only [MonoidHom.coe_comp, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_apply,
+      simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.prod_apply,
+        MonoidHom.id_apply, MonoidHom.noncommCoprod_apply, MonoidHom.inv_apply,
         Subgroup.coe_subtype, hψ, restrictionCharacter_spec hS hρ hℓ n]
       rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
 
@@ -139,7 +134,7 @@ theorem restrictionCharacter_conjNormal (hρN : IsEquivariantLiftOn S q ρN) (γ
   have h₂ := restrictionCharacter_spec hS hρN.rightHom_comp hℓ n
   have h₃ := hρN.conj_apply γ (ℓ γ) hγ n
   have h₄ : ℓ c = ℓ γ * ℓ n * (ℓ γ)⁻¹ := by
-    rw [show (c : G) = γ * n * γ⁻¹ from rfl, map_mul, map_mul, map_inv]
+    rw [MulAut.conjNormal_apply, map_mul, map_mul, map_inv]
   have hz := Subgroup.mem_center_iff.1 (hS ⟨χ n, rfl⟩) (ℓ γ)
   apply S.inl_injective
   apply mul_right_cancel (b := ρN c)
@@ -164,6 +159,18 @@ noncomputable def restrictionCharacterClass (hρN : IsEquivariantLiftOn S q ρN)
       simp [restrictionCharacter_conjNormal hS hℓ hρN γ n]⟩
 
 omit hρ in
+/-- The character attached to `restrictionCharacterClass` is `restrictionCharacter`, read in
+`Multiplicative (Additive M)`. -/
+@[simp]
+theorem toMul_H1EquivOfSmulEqSelf_restrictionCharacterClass_apply
+    (hρN : IsEquivariantLiftOn S q ρN) (n : N) :
+    Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : Additive M) => htriv n m)
+        (restrictionCharacterClass hS hℓ htriv hρN : H1 N (Additive M))) n =
+      (MulEquiv.multiplicativeAdditive M).symm
+        (restrictionCharacter hS hρN.rightHom_comp hℓ n) := by
+  simp [restrictionCharacterClass]
+
+omit hρ in
 /-- **For a discrete group, some lift of `q` restricts to `ρN` exactly when the transgression of
 the comparison character vanishes** in `H²(G ⧸ N, M^N)`, where `M^N = M` for the trivial action. -/
 theorem exists_lift_restrict_eq_iff_discreteTransgression_eq_zero
@@ -172,7 +179,7 @@ theorem exists_lift_restrict_eq_iff_discreteTransgression_eq_zero
       discreteTransgression G (Additive M) N (restrictionCharacterClass hS hℓ htriv hρN) = 0 := by
   rw [exists_lift_restrict_eq_iff hS hρN.rightHom_comp hℓ,
     discreteTransgression_eq_zero_iff_exists_extension htriv]
-  simp only [restrictionCharacterClass, AddEquiv.apply_symm_apply, toMul_ofMul]
+  simp only [toMul_H1EquivOfSmulEqSelf_restrictionCharacterClass_apply]
   constructor
   · rintro ⟨ψ, hψ⟩
     exact ⟨(MulEquiv.multiplicativeAdditive M).symm.toMonoidHom.comp ψ, fun n => by simp [hψ]⟩
