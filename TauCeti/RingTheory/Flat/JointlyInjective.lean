@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.Polynomial.Eval.Intertwine
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flat base change of jointly injective families and polynomial annihilation
@@ -21,7 +22,6 @@ combines this with `Polynomial.eval₂_eq_zero_of_jointly_injective` to reflect 
 annihilation of
 base-changed endomorphisms:
 
-* `Module.End.baseChangeHom_apply`: `Module.End.baseChangeHom R A M g = g.baseChange A`.
 * `LinearMap.pi_baseChange_injective_of_flat`: over a flat `R₀`-algebra `B`, if `LinearMap.pi f`
   is injective for a finite family `f : ∀ i : κ, T →ₗ[R₀] S i`, then
   `LinearMap.pi fun i ↦ (f i).baseChange B` is injective.
@@ -46,12 +46,6 @@ base-changed endomorphisms:
 public section
 
 open scoped TensorProduct
-
-/-- `Module.End.baseChangeHom` sends an `R`-linear endomorphism `g` to `g.baseChange A`. -/
-theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    [AddCommMonoid M] [Module R M] (g : Module.End R M) :
-    Module.End.baseChangeHom R A M g = g.baseChange A :=
-  rfl
 
 section FlatBaseChange
 
@@ -135,12 +129,7 @@ theorem LinearMap.baseChange_jointly_injective_of_flat (f : ∀ i : κ, T →ₗ
     (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
     {x : B ⊗[R₀] T} (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
   LinearMap.eq_zero_of_baseChange_eq_zero_of_flat f
-    (fun t₁ t₂ h ↦ sub_eq_zero.mp <| hinj (t₁ - t₂) fun i ↦ by
-      have hi : f i t₁ = f i t₂ := by
-        simpa only [LinearMap.pi_apply] using congrFun h i
-      calc f i (t₁ - t₂) = f i t₁ + f i (-t₂) := by rw [sub_eq_add_neg, map_add]
-        _ = f i t₂ + f i (-t₂) := by rw [hi]
-        _ = 0 := by rw [← map_add, add_neg_cancel, map_zero])
+    ((injective_iff_map_eq_zero (LinearMap.pi f)).2 fun t ht ↦ hinj t fun i ↦ congrFun ht i)
     hx
 
 end FlatBaseChangeGroup
