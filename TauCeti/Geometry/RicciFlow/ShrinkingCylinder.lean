@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Order.Field
 import all TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import all TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 import all TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Concordance
+import all TauCeti.Geometry.Manifold.Riemannian.WarpedProd
 import all TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!

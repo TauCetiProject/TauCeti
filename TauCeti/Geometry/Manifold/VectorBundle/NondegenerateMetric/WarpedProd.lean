@@ -51,7 +51,7 @@ warping function `1` it is `Bundle.ContMDiffRiemannianMetric.prodTangentSpace`.
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
-  Chapter 7, Definition 33 and Lemma 34.
+  Chapter 7, Definition 33.
 -/
 
 public section
