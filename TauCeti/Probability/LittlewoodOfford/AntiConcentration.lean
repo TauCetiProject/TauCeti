@@ -123,11 +123,8 @@ private theorem re_sq_div_le_integral_indicator_re_mul_sub_sq
   set f : ℂ × ℂ → ℝ := fun p ↦ (u * (p.1 - p.2)).re ^ 2
   have hf : Continuous f := by fun_prop
   have hsq : (fun p ↦ (B ×ˢ B).indicator (fun p : ℂ × ℂ ↦ (u * (p.1 - p.2)).re) p ^ 2) =
-      (B ×ˢ B).indicator f := by
-    ext p
-    by_cases hp : p ∈ B ×ˢ B
-    · rw [indicator_of_mem hp, indicator_of_mem hp]
-    · rw [indicator_of_notMem hp, indicator_of_notMem hp, sq, zero_mul]
+      (B ×ˢ B).indicator f :=
+    (indicator_comp_of_zero (g := fun x : ℝ ↦ x ^ 2) (by simp)).symm
   have hint : IntegrableOn f (B ×ˢ B) (ν.prod ν) :=
     hf.continuousOn.integrableOn_compact
       ((isCompact_closedBall _ _).prod (isCompact_closedBall _ _))
@@ -242,15 +239,10 @@ private theorem measureReal_abs_sum_indicator_le_le (h : HasControlledSecondMome
   have hη (i : ι) : Measurable (η i) := by fun_prop
   set Y : ι → (ι → ℂ × ℂ) → ℝ := fun i ω ↦ G.indicator (η i) (ω i)
   have hY (i : ι) : Measurable (Y i) := ((hη i).indicator hG).comp (measurable_pi_apply i)
-  -- Integrals of functions of one pair of coordinates are integrals against `ν.prod ν`.
-  have heval (i : ι) {g : ℂ × ℂ → ℝ} (hg : Measurable g) :
-      ∫ ω, g (ω i) ∂Q = ∫ p, g p ∂(ν.prod ν) := by
-    have h' := integral_map (μ := Q) (measurable_pi_apply i).aemeasurable hg.aestronglyMeasurable
-    rw [(measurePreserving_eval (fun _ : ι ↦ ν.prod ν) i).map_eq] at h'
-    exact h'.symm
   have hind : iIndepFun Y Q := iIndepFun_pi fun i ↦ ((hη i).indicator hG).aemeasurable
   have hYint (i : ι) : ∫ ω, Y i ω ∂Q = 0 := by
-    rw [heval i ((hη i).indicator hG)]
+    rw [integral_comp_eval (μ := fun _ : ι ↦ ν.prod ν) (i := i)
+      ((hη i).indicator hG).aestronglyMeasurable]
     exact integral_indicator_re_mul_sub_eq_zero ν (u i) κ
   have hYbd (i : ι) (ω : ι → ℂ × ℂ) : |Y i ω| ≤ 2 * κ * ‖u i‖ :=
     abs_indicator_re_mul_sub_le hκ.le (u i) (ω i)
@@ -275,7 +267,8 @@ private theorem measureReal_abs_sum_indicator_le_le (h : HasControlledSecondMome
           nlinarith [pow_pos hκ 4]
       _ ≤ ∑ i, variance (Y i) Q := Finset.sum_le_sum fun i _ ↦ by
           rw [variance_of_integral_eq_zero (hY i).aemeasurable (hYint i),
-            heval i (((hη i).indicator hG).pow_const 2)]
+            integral_comp_eval (μ := fun _ : ι ↦ ν.prod ν) (i := i)
+              (((hη i).indicator hG).pow_const 2).aestronglyMeasurable]
           exact re_sq_div_le_integral_indicator_re_mul_sub_sq h (u i)
   have hvar1 : 1 ≤ ∫ ω, (2 * κ ^ 2 / s * ∑ i ∈ Finset.univ, Y i ω) ^ 2 ∂Q := by
     simp only [mul_pow]
