@@ -43,8 +43,11 @@ broken-geodesic approximation with the free loop space.
 
 The homotopy groups at a broken geodesic `geoⁿ(q)` are seen as well, which makes the map
 `colimₙ 𝓛ⁿM → 𝓛M` induced by the broken geodesics a weak homotopy equivalence, read on homotopy
-groups and without putting a topology on the colimit. Write `ι` for the maps of the sequence of
-distance cuts.
+groups and without putting a topology on the colimit. With the final topology of the colimit in
+`TopCat`, the map is a weak homotopy equivalence in the topological sense
+(`TauCeti.Manifold.isWeakHomotopyEquivalence_desc_cyclicDistanceCutCocone`, in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Colimit`). Write `ι` for the maps of the
+sequence of distance cuts.
 
 * Every class of `π_N(𝓛M, geoⁿ(q))` is the image under `geoᵏ` of a class of `π_N(𝓛ᵏM, ι(q))`
   for some `k ≥ n`

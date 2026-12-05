@@ -53,6 +53,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   finitely many values on the critical set of `‖μ‖²`.
 * `finite_image_criticalPoints_momentNormSq`: on a compact manifold, `μ` takes finitely many
   values on the critical set of `‖μ‖²`.
+* `finite_image_criticalPoints_norm_apply_sq`: the same for `‖T ∘ μ‖²`, where `T : 𝔤* → V` is
+  an injective linear map into a real inner product space.
 * `finite_image_momentNormSq_criticalPoints`: on a compact manifold, `‖μ‖²` has finitely many
   critical values.
 
@@ -167,6 +169,32 @@ theorem finite_image_criticalPoints_momentNormSq [CompactSpace M]
   rintro _ ⟨y, hy, rfl⟩
   obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (by rw [ht]; trivial : y ∈ ⋃ x ∈ t, U x)
   exact mem_biUnion hxt ⟨y, ⟨hy, hyx⟩, rfl⟩
+
+/-- **Kirwan's index set is finite.** Let a compact commutative Lie group act smoothly on a
+compact symplectic manifold without boundary, preserving the symplectic form, with moment map
+`μ`, and let `T : 𝔤* → V` be an injective linear map into a real inner product space. Then `μ`
+takes only finitely many values on the critical set of `‖T ∘ μ‖²`. -/
+theorem finite_image_criticalPoints_norm_apply_sq [CompactSpace M]
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] V) (hT : Function.Injective T) :
+    (μ '' criticalPoints I' (fun y ↦ ‖T (μ y)‖ ^ 2)).Finite := by
+  -- The map `K : 𝔤* → 𝔤` with `ν' (K ν) = ⟪T ν', T ν⟫` is symmetric and positive definite, and
+  -- `⟨μ, K μ⟩ = ‖T ∘ μ‖²`.
+  set K : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G :=
+    (Module.evalEquiv ℝ _).symm.toLinearMap ∘ₗ ((innerₗ V).compl₁₂ T T).flip
+  have hK (ν ν' : Module.Dual ℝ (GroupLieAlgebra I G)) : ν' (K ν) = inner ℝ (T ν') (T ν) := by
+    simp [K]
+  have hf : momentNormSq μ K = fun y ↦ ‖T (μ y)‖ ^ 2 := by
+    ext y
+    rw [momentNormSq_apply, hK, real_inner_self_eq_norm_sq]
+  rw [← hf]
+  refine h.finite_image_criticalPoints_momentNormSq hσ hG
+    (fun ν ν' ↦ by rw [hK, hK, real_inner_comm]) fun ν hν ↦ ?_
+  rw [hK, real_inner_self_eq_norm_sq]
+  exact pow_pos (norm_pos_iff.2 ((map_ne_zero_iff T hT).2 hν)) 2
 
 /-- **The norm square of a torus moment map has finitely many critical values.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsMomentMap.finite_image_criticalPoints_momentNormSq`, the

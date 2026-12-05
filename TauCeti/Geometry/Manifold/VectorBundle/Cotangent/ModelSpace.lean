@@ -96,6 +96,18 @@ theorem modelSpaceDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜, E) E) :
     modelSpaceDiffeomorph E z = (z.proj, z.snd) :=
   (rfl)
 
+/-- The first coordinate of `modelSpaceDiffeomorph` is the base point. Unlike
+`modelSpaceDiffeomorph_apply`, this rewrites a single coordinate, without turning `(q, p)` into
+a pair whose covector is typed in the tangent space at `q`. -/
+theorem fst_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
+    (modelSpaceDiffeomorph E z).1 = z.proj :=
+  (rfl)
+
+/-- The second coordinate of `modelSpaceDiffeomorph` is the covector, read in the dual of `E`. -/
+theorem snd_modelSpaceDiffeomorph (z : CotangentBundle 𝓘(𝕜, E) E) :
+    (modelSpaceDiffeomorph E z).2 = z.snd :=
+  (rfl)
+
 /-- The inverse of `modelSpaceDiffeomorph` reads `(q, p)` as the covector `p` at `q`. -/
 @[simp]
 theorem modelSpaceDiffeomorph_symm_apply (w : E × (E →L[𝕜] 𝕜)) :
