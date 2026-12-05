@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.Group
 
 /-!
@@ -71,6 +72,15 @@ open Subgroup
 
 variable {G : Type*} [Group G]
 
+/-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
+`⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. This makes `a ↦ ⁅a, h⁆` multiplicative on `A(G, u, h)`. -/
+theorem commutatorElement_mul_left_eq_mul_of_mem_zpowers {u h a b : G} (hau : Commute a u)
+    (ha : ⁅a, h⁆ ∈ zpowers u) (hb : ⁅b, h⁆ ∈ zpowers u) : ⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆ := by
+  obtain ⟨i, hi⟩ := mem_zpowers_iff.mp ha
+  obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hb
+  -- `a` commutes with `⁅b, h⁆ = u ^ j`, and the powers of `u` commute with each other.
+  rw [commutatorElement_mul_left_of_commute (hj ▸ hau.zpow_right j), ← hi, ← hj, zpow_mul_comm]
+
 /-- The *cusp automorphism group* `A(G, u, h)`: the elements `a` of `G` that commute with `u` and
 whose commutator `⁅a, h⁆` is a power of `u`. Such an element automatically commutes with
 `h⁻¹ * u⁻¹ * h` (`mem_cuspAutomorphismGroup_iff_mem_centralizer`), so this is Chen's group of
@@ -81,9 +91,8 @@ def cuspAutomorphismGroup (u h : G) : Subgroup G where
   mul_mem' := by
     rintro a b ⟨hau, ha⟩ ⟨hbu, hb⟩
     refine ⟨hau.mul_left hbu, ?_⟩
-    obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hb
-    rw [commutatorElement_mul_left_of_commute (hj ▸ hau.zpow_right j)]
-    exact mul_mem hb ha
+    rw [commutatorElement_mul_left_eq_mul_of_mem_zpowers hau ha hb]
+    exact mul_mem ha hb
   inv_mem' := by
     rintro a ⟨hau, ha⟩
     refine ⟨hau.inv_left, ?_⟩
@@ -146,7 +155,7 @@ theorem center_le_cuspAutomorphismGroup : center G ≤ cuspAutomorphismGroup u h
 theorem cuspAutomorphismGroup_eq_center_of_closure_eq_top
     (hM : closure {u, h⁻¹ * u⁻¹ * h} = ⊤) : cuspAutomorphismGroup u h = center G := by
   refine le_antisymm ?_ center_le_cuspAutomorphismGroup
-  rw [← centralizer_univ, ← coe_top, ← hM, centralizer_closure]
+  rw [← centralizer_eq_center_of_closure_eq_top hM]
   exact cuspAutomorphismGroup_le_centralizer
 
 /-- In a commutative group every element is a cusp automorphism. -/
@@ -199,12 +208,9 @@ def cuspCommutatorHom (u h : G) : cuspAutomorphismGroup u h →* G where
   map_one' := commutatorElement_one_left h
   map_mul' a b := by
     obtain ⟨hau, ha⟩ := mem_cuspAutomorphismGroup.mp a.property
-    obtain ⟨-, hb⟩ := mem_cuspAutomorphismGroup.mp b.property
-    obtain ⟨i, hi⟩ := mem_zpowers_iff.mp ha
-    obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hb
-    -- `a` commutes with `⁅b, h⁆ = u ^ j`, and the powers of `u` commute with each other.
-    rw [coe_mul, commutatorElement_mul_left_of_commute (hj ▸ hau.zpow_right j), ← hi, ← hj,
-      zpow_mul_comm]
+    rw [coe_mul]
+    exact commutatorElement_mul_left_eq_mul_of_mem_zpowers hau ha
+      (mem_cuspAutomorphismGroup.mp b.property).2
 
 @[simp]
 theorem cuspCommutatorHom_apply (a : cuspAutomorphismGroup u h) :
@@ -248,8 +254,8 @@ conjugate to `(u, u ^ k * h)` if and only if `cuspTwistPeriod u h` divides `k`. 
 theorem exists_conj_eq_zpow_mul_iff_cuspTwistPeriod_dvd (k : ℤ) :
     (∃ g : G, g * u * g⁻¹ = u ∧ g * h * g⁻¹ = u ^ k * h) ↔ (cuspTwistPeriod u h : ℤ) ∣ k := by
   rw [← zpow_mem_range_cuspCommutatorHom_iff, cuspTwistPeriod,
-    ← MulAction.zpow_smul_eq_iff_period_dvd, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one,
-    QuotientGroup.eq, mul_one, inv_mem_iff]
+    ← MulAction.zpow_smul_eq_iff_period_dvd, ← MulAction.mem_stabilizer_iff,
+    MulAction.stabilizer_quotient]
 
 /-- The natural-number form of `exists_conj_eq_zpow_mul_iff_cuspTwistPeriod_dvd`. -/
 theorem exists_conj_eq_pow_mul_iff_cuspTwistPeriod_dvd (n : ℕ) :
@@ -334,12 +340,11 @@ theorem cuspTwistPeriod_conj (g u h : G) :
 /-- For a generating pair `(u, h)`, the kernel of `z` is the centre of `G`. -/
 theorem ker_cuspCommutatorHom (hgen : closure {u, h} = ⊤) :
     (cuspCommutatorHom u h).ker = (center G).subgroupOf (cuspAutomorphismGroup u h) := by
-  have hcen : centralizer {u, h} = center G := by
-    rw [← centralizer_closure, hgen, coe_top, centralizer_univ]
   ext a
   obtain ⟨hau, -⟩ := mem_cuspAutomorphismGroup.mp a.property
   rw [MonoidHom.mem_ker, cuspCommutatorHom_apply, mem_subgroupOf,
-    commutatorElement_eq_one_iff_mul_comm, ← hcen, mem_centralizer_iff]
+    commutatorElement_eq_one_iff_mul_comm,
+    ← centralizer_eq_center_of_closure_eq_top hgen, mem_centralizer_iff]
   constructor
   · rintro hah x (rfl | rfl)
     exacts [hau.eq.symm, hah.symm]
