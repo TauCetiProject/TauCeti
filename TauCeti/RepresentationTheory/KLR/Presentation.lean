@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
 public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -184,6 +185,12 @@ theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dot_idempotent (P := P) r i)
+
+/-- Sequence idempotents commute with polynomials in a dot. -/
+theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
+    Commute (e (P := P) i) (Polynomial.aeval (y r) p) :=
+  Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
+    (commute_y_e r i).symm
 
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
