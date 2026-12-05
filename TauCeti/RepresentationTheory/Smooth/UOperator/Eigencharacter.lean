@@ -26,7 +26,7 @@ localized away from `s : M` into a commutative group `H` and `U_{φ s}` has triv
 
 ## Main results
 
-* `Representation.exists_eigencharacter_uOperator_of_mem_subrepresentation`: extracts a joint
+* `Representation.exists_jointEigenvector_uOperator_of_mem_subrepresentation`: extracts a joint
   `U_T`-eigencharacter `χ : T →* K` and nonzero `y ∈ W ∩ V^C` with `χ (u i) = τ i`.
 * `Representation.exists_unitHom_jointEigenvector_uOperator_of_injective`: lifts the eigencharacter
   to `ξ : H →* Kˣ` along an `AwayMap s H` when `U_{φ s}` has trivial kernel on `W ∩ V^C`.
@@ -60,7 +60,7 @@ be a nonzero vector satisfying `U_{u i} x = τ i • x` for a family `u : ι →
 `U_t` (`t ∈ T`) form a pairwise-commuting family via `uOperatorHom`, then `W ∩ V^C` contains a
 nonzero joint `U_T`-eigenvector `y` with monoid eigencharacter `χ : T →* K` satisfying
 `χ (u i) = τ i` for every `i`. -/
-theorem exists_eigencharacter_uOperator_of_mem_subrepresentation
+theorem exists_jointEigenvector_uOperator_of_mem_subrepresentation
     (T : Submonoid G)
     (hT : ∀ t ∈ T, ∀ t' ∈ T, ∀ c ∈ C,
       ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ t'⁻¹ * b * t' ∈ C)
@@ -71,47 +71,16 @@ theorem exists_eigencharacter_uOperator_of_mem_subrepresentation
     (hx_ne : x ≠ 0) (hτ : ∀ i : ι, ρ.uOperator C hC (u i) x = τ i • x) :
     ∃ (χ : T →* K) (y : V), y ∈ W ∧ y ∈ invariants (ρ.comp C.subtype) ∧ y ≠ 0 ∧
       (∀ t : T, ρ.uOperator C hC t y = χ t • y) ∧ ∀ i : ι, χ (u i) = τ i := by
-  let S : Submodule K (invariants (ρ.comp C.subtype)) :=
-    W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))
-  let E : Submodule K (invariants (ρ.comp C.subtype)) :=
-    ⨅ i : ι, (ρ.uOperatorHom C hC T hT (u i)).eigenspace (τ i)
-  let M : Submodule K (invariants (ρ.comp C.subtype)) := S ⊓ E
-  have hM_fin : FiniteDimensional K M := Submodule.finiteDimensional_of_le inf_le_left
-  have hxM : (⟨x, hxC⟩ : invariants (ρ.comp C.subtype)) ∈ M := by
-    refine ⟨hxW, (Submodule.mem_iInf _).mpr fun i ↦ Module.End.mem_eigenspace_iff.mpr ?_⟩
-    exact Subtype.ext (by simpa [uOperatorHom_apply, coe_invariantsUOperator_apply] using hτ i)
-  have hM_nontriv : Nontrivial M :=
-    ⟨⟨⟨⟨x, hxC⟩, hxM⟩, 0, fun h ↦ hx_ne (congrArg (fun z : M ↦ (z.val : V)) h)⟩⟩
-  have hM_maps (t : T) : Set.MapsTo (ρ.uOperatorHom C hC T hT t) M M := by
-    rintro v ⟨hvS, hvE⟩
-    exact ⟨by simpa [uOperatorHom_apply] using
-        ρ.invariantsUOperator_apply_mem_submoduleOf C hC W t hvS,
-      (Submodule.mem_iInf _).mpr fun i ↦
-        Module.End.mapsTo_genEigenspace_of_comm (hcomm (u i) t) (τ i) 1
-          ((Submodule.mem_iInf _).mp hvE i)⟩
-  let f : T → Module.End K M := fun t ↦ (ρ.uOperatorHom C hC T hT t).restrict (hM_maps t)
-  have hf_comm : Pairwise fun t t' : T ↦ Commute (f t) (f t') :=
-    fun t t' _ ↦ LinearMap.restrict_commute (hcomm t t') (hM_maps t) (hM_maps t')
-  obtain ⟨χ₀, v, hv_ne, hv_eig⟩ :=
-    TauCeti.exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed f hf_comm
-  have hv_apply (t : T) : ρ.uOperatorHom C hC T hT t v.val = χ₀ t • v.val :=
-    congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp (hv_eig t))
-  have hv_val_ne : v.val ≠ 0 := Submodule.coe_eq_zero.not.mpr hv_ne
-  have hv_mem (t : T) : v.val ∈ (ρ.uOperatorHom C hC T hT t).eigenspace (χ₀ t) :=
-    Module.End.mem_eigenspace_iff.mpr (hv_apply t)
-  let χ : T →* K :=
-    { toFun := χ₀
-      map_one' := (ρ.uOperatorHom C hC T hT).eigenvalue_one_of_jointEigenvector χ₀ v.val
-        hv_val_ne hv_mem
-      map_mul' := (ρ.uOperatorHom C hC T hT).eigenvalue_mul_of_jointEigenvector χ₀ v.val
-        hv_val_ne hv_mem }
-  refine ⟨χ, v.val.val, v.property.left, v.val.property, Subtype.coe_ne_coe.mpr hv_val_ne,
-    fun t ↦ ?_, fun i ↦ ?_⟩
-  · simpa [uOperatorHom_apply, coe_invariantsUOperator_apply, χ] using
-      congrArg Subtype.val (hv_apply t)
-  · have hvi : ρ.uOperatorHom C hC T hT (u i) v.val = τ i • v.val :=
-      Module.End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp v.property.right i)
-    exact smul_left_injective K hv_val_ne ((hv_apply (u i)).symm.trans hvi)
+  obtain ⟨χ, y, hyS, hy_ne, hy_eig, hy_τ⟩ :=
+    (ρ.uOperatorHom C hC T hT).exists_jointEigenvector_mem_of_apply_eq_smul hcomm
+      (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)))
+      (fun t v hv ↦ by
+        simpa [uOperatorHom_apply] using ρ.invariantsUOperator_apply_mem_submoduleOf C hC W t hv)
+      u τ (x := ⟨x, hxC⟩) hxW (Subtype.coe_ne_coe.mp hx_ne)
+      (fun i ↦ Subtype.ext (by
+        simpa [uOperatorHom_apply, coe_invariantsUOperator_apply] using hτ i))
+  refine ⟨χ, y.val, hyS, y.property, Subtype.coe_ne_coe.mpr hy_ne, fun t ↦ ?_, hy_τ⟩
+  simpa [uOperatorHom_apply, coe_invariantsUOperator_apply] using congrArg Subtype.val (hy_eig t)
 
 /-- **Unit-valued eigencharacter on a localized commutative monoid.**
 Given a commutative monoid `M` mapping into `G` via `φ : M →* G` whose pairs split `C`, an element
@@ -146,7 +115,7 @@ theorem exists_unitHom_jointEigenvector_uOperator_of_injective
     rw [Commute, SemiconjBy, ← map_mul, ← map_mul, hmul]
   let u' : ι → T' := fun i ↦ φ.mrangeRestrict (u i)
   obtain ⟨χ, y, hyW, hyC, hy_ne, hy_eig, hy_τ⟩ :=
-    ρ.exists_eigencharacter_uOperator_of_mem_subrepresentation C hC T' hT' hcomm W u' τ
+    ρ.exists_jointEigenvector_uOperator_of_mem_subrepresentation C hC T' hT' hcomm W u' τ
       hxW hxC hx_ne hτ
   let χM : M →* K := χ.comp φ.mrangeRestrict
   have hχs : IsUnit (χM s) := by
