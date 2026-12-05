@@ -40,6 +40,8 @@ These inclusions model the finite stages of the CW complex `⋃ₙ RPⁿ`.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0, Example 0.4 (`RPⁿ⁺¹` as `RPⁿ` with an `(n + 1)`-cell attached).
+* The construction and its API are adapted from the complex analogue
+  `TauCeti.Topology.ComplexProjectiveSpace.Inclusion` (the inclusion `CPⁿ ⊆ CPⁿ⁺¹`).
 -/
 
 public section

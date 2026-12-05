@@ -53,6 +53,11 @@ homeomorphism `ContinuousLinearEquiv.unitBallHomeomorph`.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0, Example 0.4.
+* `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq` and
+  `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq_openCell` are adapted from their
+  complex analogues `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq` and
+  `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq_openCell` in
+  `TauCeti.Topology.CWComplex.Classical.ComplexProjective`.
 -/
 
 public section
