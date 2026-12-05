@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQu
 public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
 public import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 
 /-!
 # Averaging pseudodifferential operators between bundles over a finite group
@@ -69,7 +69,7 @@ public section
 
 noncomputable section
 
-open Bundle Set
+open Bundle
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -183,8 +183,8 @@ theorem sectionClassicalPrincipalSymbol_linHom_apply_comp
       αF g x ∘ₗ sectionClassicalPrincipalSymbol m P x
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) x)) := by
   have hmem := linHom_apply_mem_sectionClassicalPseudodifferentialOperators_iff (P := P) (m := m)
-    (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
-    (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) g
+    (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαE g))
+    (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαF g)) g
   by_cases hP : P ∈ sectionClassicalPseudodifferentialOperators m
   · refine sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining (ρ g) hP (hmem.2 hP)
       (hαE g) (hαF g) ?_ x ξ
@@ -218,12 +218,13 @@ theorem sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq
   have h (g : G) : sectionClassicalPrincipalSymbol m (Representation.linHom σE σF g P) y ξ =
       sectionClassicalPrincipalSymbol m P y ξ := by
     obtain ⟨x, rfl⟩ : ∃ x, ρ g x = y := ⟨_, (ρ g).apply_symm_apply y⟩
-    refine (LinearMap.cancel_right <| surjective_of_forall_apply_eq (ρ g)
+    refine (LinearMap.cancel_right <| surjective_of_surjective_of_forall_apply_eq
       (σE.apply_bijective g).surjective (hαE g) x).1 ?_
     rw [sectionClassicalPrincipalSymbol_linHom_apply_comp hαE hαF, hσ]
   rw [sectionClassicalPrincipalSymbol_averageMap_linHom
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP, Finset.sum_congr rfl fun g _ ↦ h g]
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαE g))
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαF g)) hP,
+    Finset.sum_congr rfl fun g _ ↦ h g]
   simp [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
 
 /-- **Averaging changes an invariant principal symbol only in lower order.** If the principal
@@ -242,8 +243,8 @@ theorem averageMap_linHom_sub_self_mem_sectionClassicalPseudodifferentialOperato
       sectionClassicalPseudodifferentialOperators (m - 1) :=
   sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq
     (averageMap_linHom_mem_sectionClassicalPseudodifferentialOperators
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP) hP
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαE g))
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαF g)) hP) hP
     (sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq hαE hαF hP hσ)
 
 /-- **Averaging keeps the ellipticity of an invariant principal symbol.** If the principal symbol
@@ -294,8 +295,8 @@ theorem exists_isIntertwiningMap_sectionClassicalPrincipalSymbol_eq_iff [Finite 
   have hPs : sectionClassicalPrincipalSymbol m P = s := by simpa using congrArg Subtype.val hPs
   subst hPs
   refine ⟨_, averageMap_linHom_mem_sectionClassicalPseudodifferentialOperators
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
-      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP,
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαE g))
+      (fun g ↦ map_smul_eq_symm_compRightComplexAlgEquiv_smul (hαF g)) hP,
     (Representation.mem_linHom_invariants_iff_isIntertwining _).1 fun g ↦ ?_,
     funext fun y ↦ funext fun ξ ↦
       sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq hαE hαF hP hsG y ξ⟩

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.Diffeomorph
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 
 /-!
 # The principal symbol of an operator between bundles under diffeomorphisms
@@ -62,9 +63,6 @@ for `B ∘ P ∘ A` take `s = A s'`, and for intertwined operators `s' = A s`.
 
 ## Main results
 
-* `TauCeti.map_smul_of_forall_apply_eq`, `TauCeti.surjective_of_forall_apply_eq`: a map of
-  sections acting through fibre maps covering `Φ` is semilinear over the composition with `Φ⁻¹`,
-  and its fibre maps are surjective when it is.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp_comp_of_apply_eq`: the principal symbol of
   `B ∘ P ∘ A`.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining`: the principal symbols
@@ -119,36 +117,6 @@ variable {n : ℕ} {M N : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateS
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯}
   {β : ∀ x, F x →ₗ[ℂ] F' (Φ x)}
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space N]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ N] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W']
-  [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Section maps through fibre maps are semilinear.** A map `B` from the sections of `F` over
-`M` to those of `F'` over `N` acting through fibre maps `β_x : F_x → F'_{Φ x}` covering the
-diffeomorphism `Φ`, by `B h (Φ x) = β_x (h x)`, is semilinear over the composition with `Φ⁻¹`:
-`B (f h) = (f ∘ Φ⁻¹) B h`. -/
-theorem map_smul_of_forall_apply_eq (hβ : ∀ h x, B h (Φ x) = β x (h x))
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    B (f • h) = Φ.symm.compRightComplexAlgEquiv f • B h := by
-  ext z
-  obtain ⟨y, rfl⟩ := Φ.surjective z
-  simp [hβ]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ V'] in
-/-- **Fibre maps of surjective section maps are surjective.** If a surjective map `A` from the
-sections of `E` over `M` to those of `E'` over `N` acts through fibre maps
-`α_x : E_x → E'_{Φ x}` covering the diffeomorphism `Φ`, by `A s (Φ x) = α_x (s x)`, then every
-`α_x` is surjective: every vector of `E'_{Φ x}` is the value at `Φ x` of a smooth section. -/
-theorem surjective_of_forall_apply_eq
-    {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯}
-    {α : ∀ x, E x →ₗ[ℂ] E' (Φ x)} (hA : Function.Surjective A)
-    (hα : ∀ s x, A s (Φ x) = α x (s x)) (x : M) : Function.Surjective (α x) := fun w ↦ by
-  obtain ⟨s', hs', -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
-    (I := 𝓘(ℝ, CoordinateSpace n)) (F := V') (n := ∞) (Φ x) w univ_mem
-  obtain ⟨s, rfl⟩ := hA s'
-  exact ⟨s x, by rw [← hα, hs']⟩
 
 /-- The principal symbol of `P'` at `Φ x`, applied to `s' (Φ x)`, when `P'` read along the section
 `s'` of `E'` is `B ∘ P` read along the section `s` of `E` and pulled back by `Φ`. -/
@@ -224,18 +192,13 @@ theorem sectionClassicalPrincipalSymbol_comp_comp_of_apply_eq
     sectionClassicalPrincipalSymbol m (B ∘ₗ P ∘ₗ A) (Φ x) ξ =
       β x ∘ₗ sectionClassicalPrincipalSymbol m P x
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ x)) ∘ₗ α x := by
-  -- The fibre maps make `A` semilinear over the composition with `Φ`.
-  have hA (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯)
-      (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V', E'⟯) :
-      A (g • s) = Φ.compRightComplexAlgEquiv g • A s := by
-    ext y
-    simp [hα]
+  have hA := map_smul_eq_compRightComplexAlgEquiv_smul hα
   ext w
   obtain ⟨s', hs', -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
     (I := 𝓘(ℝ, CoordinateSpace n)) (F := V') (n := ∞) (Φ x) w univ_mem
   have h := sectionClassicalPrincipalSymbol_apply_eq_of_smul_eq Φ hP
     (comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ hP hA
-      (map_smul_of_forall_apply_eq Φ hβ)) hβ
+      (map_smul_eq_symm_compRightComplexAlgEquiv_smul hβ)) hβ
     (A s') s' (fun f ↦ by simp [hA]) x ξ
   rw [hs', hα, hs'] at h
   simpa using h
@@ -263,8 +226,8 @@ theorem sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining
   have hA (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯)
       (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
       A (Φ.compRightComplexAlgEquiv g • s) = g • A s := by
-    rw [map_smul_of_forall_apply_eq Φ hα, ← Diffeomorph.compRightComplexAlgEquiv_symm,
-      AlgEquiv.symm_apply_apply]
+    rw [map_smul_eq_symm_compRightComplexAlgEquiv_smul hα,
+      ← Diffeomorph.compRightComplexAlgEquiv_symm, AlgEquiv.symm_apply_apply]
   ext w
   obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
     (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (n := ∞) x w univ_mem
