@@ -67,7 +67,8 @@ ideal. The scalar map on the target is the composite with the given ground-field
 /-- The boundary equation pulls back without changing its multiplicities. -/
 @[simp] theorem map_generator (c : AlgebraicChart K σ I) (f : R →+* S) (hf : f.Etale)
     (hJ : I.map f = J) : (c.map f hf hJ).generator = f c.generator := by
-  rw [generator_eq_prod, generator_eq_prod, map_prod]
+  simp only [generator_eq_prod, boundaryCoord_def, map_prod]
+  -- The pulled-back chart retains the index type and composes its coordinate map with `f`.
   rfl
 
 /-- Pullback along the identity recovers the chart, not just its boundary support. -/
