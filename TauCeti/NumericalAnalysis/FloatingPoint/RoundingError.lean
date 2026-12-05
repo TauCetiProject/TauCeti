@@ -51,7 +51,8 @@ junk value `0`).
   Definition 5.1 and (5.3), p. 166.
 
 The definitions, `HasRelativeError.abs_sub_le`, monotonicity, the composition rule
-`roundingGamma_add_add_mul_le`, `abs_mul_sub_one_le`, `abs_zpow_one_add_sub_one_le` and
+`roundingGamma_add_add_mul_le`, `abs_mul_sub_one_le`, `abs_mul_one_add_sub_le_of_abs_sub_le`,
+`abs_zpow_one_add_sub_one_le` and
 `hasRelativeError_prod_zpow` are adapted from `lean-NASC`
 (https://github.com/bjbraams/lean-NASC), `NASC/FloatingPoint/RoundingError.lean` and
 `NASC/Support/Algebra.lean`.
@@ -132,12 +133,12 @@ theorem roundingGamma_neg {u : ℝ} {n : ℕ} (hu : u < 0) (hn : 0 < n) : roundi
   div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by exact_mod_cast hn) hu)
     (by nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
 
-/-- Below the pole for `k`, every smaller index is below the pole, whatever the sign of `u`. -/
-private theorem one_sub_natCast_mul_pos {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k : ℝ) * u < 1) :
-    0 < 1 - j * u := by
-  rcases le_or_gt 0 u with hu | hu
-  · nlinarith [mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk : (j : ℝ) ≤ k) hu]
-  · nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+/-- The condition `k u < 1` passes to smaller indices, for every sign of `u`. -/
+theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k : ℝ) * u < 1) :
+    (j : ℝ) * u < 1 := by
+  rcases le_total 0 u with hu | hu
+  · exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu).trans_lt hk
+  · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg j) hu).trans_lt one_pos
 
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
@@ -151,8 +152,8 @@ theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
 theorem roundingGamma_add_add_mul_le {u : ℝ} {j k : ℕ} (h : ((j + k : ℕ) : ℝ) * u < 1) :
     roundingGamma u j + roundingGamma u k + roundingGamma u j * roundingGamma u k ≤
       roundingGamma u (j + k) := by
-  have ha' : 0 < 1 - j * u := one_sub_natCast_mul_pos (Nat.le_add_right j k) h
-  have hb' : 0 < 1 - k * u := one_sub_natCast_mul_pos (Nat.le_add_left k j) h
+  have ha' : 0 < 1 - j * u := sub_pos.2 (natCast_mul_lt_one_of_le (Nat.le_add_right j k) h)
+  have hb' : 0 < 1 - k * u := sub_pos.2 (natCast_mul_lt_one_of_le (Nat.le_add_left k j) h)
   push_cast at h
   have hab : 0 < 1 - (j * u + k * u) := by linarith
   simp only [roundingGamma_def, Nat.cast_add, add_mul]
@@ -169,8 +170,8 @@ theorem le_roundingGamma_one {u : ℝ} (h : u < 1) : u ≤ roundingGamma u 1 := 
 /-- `γ_k + u ≤ γ_{k+1}` for `(k + 1) u < 1`. -/
 theorem roundingGamma_add_le {u : ℝ} {k : ℕ} (h : ((k + 1 : ℕ) : ℝ) * u < 1) :
     roundingGamma u k + u ≤ roundingGamma u (k + 1) := by
-  have h1 : 0 < 1 - ((1 : ℕ) : ℝ) * u := one_sub_natCast_mul_pos (by omega) h
-  have hk : 0 < 1 - (k : ℝ) * u := one_sub_natCast_mul_pos (by omega) h
+  have h1 : 0 < 1 - ((1 : ℕ) : ℝ) * u := sub_pos.2 (natCast_mul_lt_one_of_le (by omega) h)
+  have hk : 0 < 1 - (k : ℝ) * u := sub_pos.2 (natCast_mul_lt_one_of_le (by omega) h)
   rw [Nat.cast_one, one_mul] at h1
   have hγ := roundingGamma_add_add_mul_le (j := k) (k := 1) h
   have : 0 ≤ roundingGamma u k * roundingGamma u 1 := by
@@ -208,7 +209,8 @@ theorem natCast_mul_roundingGamma_le {u : ℝ} {i k : ℕ} (h : ((i * k : ℕ) :
     i * roundingGamma u k ≤ roundingGamma u (i * k) := by
   rcases Nat.eq_zero_or_pos i with rfl | hi
   · simp
-  have hk : 0 < 1 - (k : ℝ) * u := one_sub_natCast_mul_pos (Nat.le_mul_of_pos_left k hi) h
+  have hk : 0 < 1 - (k : ℝ) * u :=
+    sub_pos.2 (natCast_mul_lt_one_of_le (Nat.le_mul_of_pos_left k hi) h)
   have hi1 : (1 : ℝ) ≤ i := by exact_mod_cast hi
   rw [roundingGamma_def, roundingGamma_def, ← mul_div_assoc, Nat.cast_mul,
     div_le_div_iff₀ hk (by push_cast at h; linarith)]
@@ -243,6 +245,17 @@ theorem abs_mul_sub_one_le {a b p q : ℝ} (ha : |a - 1| ≤ p) (hb : |b - 1| �
   rw [abs_mul]
   exact add_le_add ((abs_add_le _ _).trans (add_le_add ha hb))
     (mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha))
+
+/-- An absolute error `|a - b| ≤ p w` with `|b| ≤ w`, followed by a relative perturbation
+`a (1 + δ)` with `|δ| ≤ q`, has absolute error at most `(p + q + p q) w`. -/
+theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b| ≤ p * w)
+    (hb : |b| ≤ w) (hδ : |δ| ≤ q) : |a * (1 + δ) - b| ≤ (p + q + p * q) * w := by
+  have ha : |a| ≤ p * w + w := by
+    simpa using (abs_add_le (a - b) b).trans (add_le_add hab hb)
+  rw [show a * (1 + δ) - b = (a - b) + a * δ by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul]
+  nlinarith [mul_le_mul ha hδ (abs_nonneg _) ((abs_nonneg _).trans ha)]
 
 /-- **Product rule**: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`,
 `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`. -/
