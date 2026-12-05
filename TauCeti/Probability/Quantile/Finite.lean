@@ -59,35 +59,37 @@ theorem nonempty_setOf_le_cdf_of_ae_mem_finset (hs : ∀ᵐ y ∂μ, y ∈ s) (h
   exact μ.nonempty_setOf_le_cdf_of_ae_le (b := s.max' ⟨y, hy⟩)
     (hs.mono fun z hz ↦ s.le_max' z hz) hu
 
+/-- For a law carried by a finite set `s`, a lower set of positive mass carries the same mass as
+the closed ray below its largest point in `s`, so that mass is a cumulative mass at a point of `s`
+inside the lower set. -/
+private theorem exists_mem_finset_cdf_eq_measureReal_of_isLowerSet (hs : ∀ᵐ y ∂μ, y ∈ s)
+    {S : Set ℝ} (hS : IsLowerSet S) (h0 : μ.real S ≠ 0) :
+    ∃ z ∈ s, z ∈ S ∧ cdf μ z = μ.real S := by
+  classical
+  let t := s.filter (· ∈ S)
+  have ht : t.Nonempty := by
+    by_contra h
+    refine h0 ((measureReal_congr ?_).trans (measureReal_empty (μ := μ)))
+    filter_upwards [hs] with y hy
+    simp only [mem_empty_iff_false, iff_false]
+    exact fun hy' ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hy'⟩⟩
+  obtain ⟨hzs, hzS⟩ := Finset.mem_filter.mp (t.max'_mem ht)
+  refine ⟨t.max' ht, hzs, hzS, ?_⟩
+  rw [cdf_eq_real]
+  apply measureReal_congr
+  filter_upwards [hs] with y hy
+  exact ⟨fun h ↦ hS h hzS, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
+
 /-- A quantile at a level in `(0, 1]` of a law carried by a finite set belongs to that set,
 including the endpoint level `1`. The set may include points of zero mass. -/
 theorem quantile_mem_finset (hs : ∀ᵐ y ∂μ, y ∈ s) (hu : u ∈ Ioc 0 1) :
     μ.quantile u ∈ s := by
-  classical
   have hreach := μ.nonempty_setOf_le_cdf_of_ae_mem_finset hs hu.2
-  let t := s.filter (· ≤ μ.quantile u)
-  have ht : t.Nonempty := by
-    by_contra h
-    have he : μ.real (Iic (μ.quantile u)) = 0 := by
-      rw [← measureReal_empty (μ := μ)]
-      apply measureReal_congr
-      filter_upwards [hs] with y hy
-      simp only [mem_Iic, mem_empty_iff_false, iff_false]
-      exact fun hle ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hle⟩⟩
-    have := le_cdf_quantile_of_nonempty μ hreach
-    rw [cdf_eq_real, he] at this
-    exact hu.1.not_ge this
-  have ha : t.max' ht ≤ μ.quantile u := (Finset.mem_filter.mp (t.max'_mem ht)).2
-  have he : cdf μ (t.max' ht) = cdf μ (μ.quantile u) := by
-    simp only [cdf_eq_real]
-    apply measureReal_congr
-    filter_upwards [hs] with y hy
-    exact ⟨fun h ↦ h.trans ha, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
-  have hq : μ.quantile u = t.max' ht :=
-    le_antisymm ((μ.quantile_le_iff_of_nonempty hu.1 hreach).2
-      (he.symm ▸ le_cdf_quantile_of_nonempty μ hreach)) ha
-  rw [hq]
-  exact (Finset.mem_filter.mp (t.max'_mem ht)).1
+  have hcdf := le_cdf_quantile_of_nonempty μ hreach
+  obtain ⟨z, hzs, hzle, hz⟩ := μ.exists_mem_finset_cdf_eq_measureReal_of_isLowerSet hs
+    (IsLowerSet.Iic (μ.quantile u)) (by rw [← cdf_eq_real]; exact (hu.1.trans_le hcdf).ne')
+  rw [← cdf_eq_real] at hz
+  rwa [le_antisymm ((μ.quantile_le_iff_of_nonempty hu.1 hreach).2 (hz ▸ hcdf)) hzle]
 
 /-- At a level in `(0, 1]`, the endpoint level `1` included, the quantile is characterized by the
 least cumulative crossing among a finite set carrying the law, including levels equal to a
@@ -129,31 +131,14 @@ the quantile holds because the mass below it is the cumulative mass at the large
 carrying set lying below it. -/
 theorem quantile_eq_iff_measureReal_Iio_lt_of_ae_mem_finset (hs : ∀ᵐ y ∂μ, y ∈ s)
     (hu : u ∈ Ioc 0 1) : μ.quantile u = x ↔ μ.real (Iio x) < u ∧ u ≤ cdf μ x := by
-  classical
   have hreach := μ.nonempty_setOf_le_cdf_of_ae_mem_finset hs hu.2
   constructor
   · rintro rfl
     refine ⟨?_, le_cdf_quantile_of_nonempty μ hreach⟩
     by_contra! hleft
-    let t := s.filter (· < μ.quantile u)
-    have ht : t.Nonempty := by
-      by_contra h
-      have he : μ.real (Iio (μ.quantile u)) = 0 := by
-        rw [← measureReal_empty (μ := μ)]
-        apply measureReal_congr
-        filter_upwards [hs] with y hy
-        simp only [mem_Iio, mem_empty_iff_false, iff_false]
-        exact fun hlt ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hlt⟩⟩
-      rw [he] at hleft
-      exact hu.1.not_ge hleft
-    have hlt : t.max' ht < μ.quantile u := (Finset.mem_filter.mp (t.max'_mem ht)).2
-    have he : cdf μ (t.max' ht) = μ.real (Iio (μ.quantile u)) := by
-      rw [cdf_eq_real]
-      apply measureReal_congr
-      filter_upwards [hs] with y hy
-      exact ⟨fun h ↦ h.trans_lt hlt, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
-    rw [← he] at hleft
-    exact hlt.not_ge ((μ.quantile_le_iff_of_nonempty hu.1 hreach).2 hleft)
+    obtain ⟨z, -, hzlt, hz⟩ := μ.exists_mem_finset_cdf_eq_measureReal_of_isLowerSet hs
+      (IsLowerSet.Iio (μ.quantile u)) (hu.1.trans_le hleft).ne'
+    exact (mem_Iio.mp hzlt).not_ge ((μ.quantile_le_iff_of_nonempty hu.1 hreach).2 (hz ▸ hleft))
   · rintro ⟨hleft, hright⟩
     refine le_antisymm ((μ.quantile_le_iff_of_nonempty hu.1 hreach).2 hright) ?_
     by_contra! hlt
