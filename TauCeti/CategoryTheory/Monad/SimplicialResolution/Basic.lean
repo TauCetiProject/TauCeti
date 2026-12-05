@@ -72,6 +72,14 @@ def resolutionDegeneracy : ∀ n, Fin (n + 1) →
 @[simp] lemma resolutionFace_succ_app (n : ℕ) (i : Fin (n + 1)) (X : C) :
     (G.resolutionFace (n + 1) i.succ).app X = G.map ((G.resolutionFace n i).app X) := (rfl)
 
+/-- Equal degree and value indices give heterogeneously equal components of resolution faces. -/
+lemma resolutionFace_app_heq {n₁ n₂ : ℕ} {i₁ : Fin (n₁ + 1)} {i₂ : Fin (n₂ + 1)}
+    (hn : n₁ = n₂) (hi : i₁.val = i₂.val) (X : C) :
+    (G.resolutionFace n₁ i₁).app X ≍ (G.resolutionFace n₂ i₂).app X := by
+  subst hn
+  obtain rfl := Fin.ext hi
+  rfl
+
 @[simp] lemma resolutionDegeneracy_zero_app (n : ℕ) (X : C) :
     (G.resolutionDegeneracy n 0).app X = G.δ.app ((G.resolutionStage n).obj X) := by
   cases n <;> rfl
@@ -79,6 +87,21 @@ def resolutionDegeneracy : ∀ n, Fin (n + 1) →
 @[simp] lemma resolutionDegeneracy_succ_app (n : ℕ) (i : Fin (n + 1)) (X : C) :
     (G.resolutionDegeneracy (n + 1) i.succ).app X =
       G.map ((G.resolutionDegeneracy n i).app X) := (rfl)
+
+variable (C) in
+/-- Every face of the resolution of the identity comonad is an identity morphism. -/
+@[simp] lemma id_resolutionFace_app (n : ℕ) (i : Fin (n + 1)) (X : C) :
+    ((Comonad.id C).resolutionFace n i).app X = 𝟙 _ := by
+  -- All iterates of the identity comonad have object `X` by definition, so the identities
+  -- produced below agree up to unfolding `resolutionStage`.
+  induction n with
+  | zero =>
+    rw [Fin.eq_zero i]
+    exact (resolutionFace_zero_app _ 0 X).trans (rfl)
+  | succ n ih =>
+    induction i using Fin.cases with
+    | zero => exact (resolutionFace_zero_app _ (n + 1) X).trans (rfl)
+    | succ i => exact (resolutionFace_succ_app _ n i X).trans ((congrArg _ (ih i)).trans (rfl))
 
 -- Normalize components through the operator API, then reduce our recursive stage types
 -- (including implicit endpoints of morphisms). The separate dsimp step is necessary because

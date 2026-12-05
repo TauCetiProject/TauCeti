@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Grading.Map
 public import TauCeti.KnotTheory.Grid.Commutation.Homotopy.FullyBlocked
-public import TauCeti.KnotTheory.Grid.Homology.FullyBlockedBigraded
+public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.Bigraded
 import TauCeti.Algebra.CharP.Two
 
 /-!
@@ -96,7 +96,7 @@ theorem fullyBlockedHomologyCommutationMap_mk (z : G.fullyBlockedCycles) :
       Submodule.Quotient.mk
         (⟨G.fullyBlockedCommutationMap (ZMod 2) C z,
           G.fullyBlockedCommutationMap_mem_cycles C z.property⟩ : (G').fullyBlockedCycles) := by
-  simp only [fullyBlockedHomologyCommutationMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [fullyBlockedHomologyCommutationMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     fullyBlockedHomologyEquivLinearMapHomology_mk, LinearMap.homologyMap_mk,
     fullyBlockedHomologyEquivLinearMapHomology_symm_mk]
   apply congrArg Submodule.Quotient.mk

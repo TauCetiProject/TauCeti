@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 /-!
 # Comparisons of powers and logarithms
@@ -14,6 +15,9 @@ For a base `b ∈ (0, 1)`, a positive real `x` and natural numbers `m` and `n` w
 comparison of `x ^ n` with `b ^ m` is a comparison of `Real.logb b x` with the ratio `m / n`. The
 inequalities reverse because `Real.logb b` is antitone for such a base. In the same way, the
 integer floor `⌊logb b x⌋` is the largest integer `n` with `x ≤ b ^ n`.
+
+For a base `b > 0`, `b ≠ 1` and `0 < A`, raising `b` to a sum plus `logb b A` splits off the
+factor `A` and turns the sum into a product of powers of `b`.
 
 For a base greater than one, the natural floor of the logarithm locates a real number at least
 one between two consecutive powers. These intervals support dyadic decompositions and
@@ -25,11 +29,22 @@ convergence estimates.
 * `Real.pow_le_pow_iff_logb_le_div_of_base_lt_one`: `b ^ m ≤ x ^ n ↔ logb b x ≤ m / n`.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
+* `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
+* `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
+  between `⌊logb b x⌋₊` and `n ≠ 0` for `1 < b` and `0 ≤ x`.
+* `Real.natFloor_logb_eq_iff_mem_Ico`, `Real.natFloor_logb_eq_of_mem_Ico`,
+  `Real.mem_Ico_pow_natFloor_logb`: interval `[b ^ n, b ^ (n + 1))` characterizations of
+  `⌊logb b x⌋₊`.
+* `Real.natFloor_logb_pow_self`: `⌊logb b (b ^ n)⌋₊ = n` for `1 < b` and `n : ℕ`.
 * `Real.natFloor_logb_eq_natLog_natFloor`: `⌊logb b x⌋₊ = Nat.log b ⌊x⌋₊` for `b : ℕ` and
   `0 ≤ x`.
+* `Real.one_add_logb_le_log_sq_div_two_of_le_pow`: a quadratic log bound for an argument
+  bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
+* `Real.sum_le_card_mul_ceil_logb_two_mul`: the dyadic profile-sum estimate for a family
+  of real lengths trapped dyadically from below.
 -/
 
 public section
@@ -63,6 +78,13 @@ theorem le_floor_logb_iff_zpow_le_of_base_lt_one (b_pos : 0 < b) (b_lt_one : b <
     (hx : 0 < x) (n : ℤ) : n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n := by
   rw [Int.le_floor, le_logb_iff_rpow_le_of_base_lt_one b_pos b_lt_one hx, rpow_intCast]
 
+/-- For a base `b > 0`, `b ≠ 1` and `0 < A`, `b` raised to `∑ t ∈ s, a t + logb b A` is `A` times
+the product of the `b ^ a t` over `t ∈ s`. -/
+theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hA : 0 < A)
+    (s : Finset α) (a : α → ℝ) :
+    b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
+  rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
+
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/
 theorem pow_natFloor_logb_le_self (hb : 1 < b) (hx : 1 ≤ x) : b ^ ⌊logb b x⌋₊ ≤ x := by
@@ -78,6 +100,42 @@ theorem lt_pow_natFloor_logb_add_one (hb : 1 < b) (hx : 0 < x) :
   push_cast
   exact Nat.lt_floor_add_one (logb b x)
 
+/-- For `b > 1`, `x ≥ 0`, and `n ≠ 0`, `n ≤ ⌊logb b x⌋₊` if and only if `b ^ n ≤ x`. -/
+theorem le_natFloor_logb_iff_pow_le (hb : 1 < b) (hx : 0 ≤ x) (hn : n ≠ 0) :
+    n ≤ ⌊logb b x⌋₊ ↔ b ^ n ≤ x := by
+  rcases hx.eq_or_lt with rfl | hx0
+  · simp [hn, pow_pos (zero_lt_one.trans hb) n]
+  · rw [Nat.le_floor_iff' hn, le_logb_iff_rpow_le hb hx0, rpow_natCast]
+
+/-- For `b > 1`, `x ≥ 0`, and `n ≠ 0`, `⌊logb b x⌋₊ < n` if and only if `x < b ^ n`. -/
+theorem natFloor_logb_lt_iff_lt_pow (hb : 1 < b) (hx : 0 ≤ x) (hn : n ≠ 0) :
+    ⌊logb b x⌋₊ < n ↔ x < b ^ n := by
+  rw [← not_le, le_natFloor_logb_iff_pow_le hb hx hn, not_le]
+
+/-- For `b > 1` and `x ≥ 1`, `⌊logb b x⌋₊ = n` if and only if `x ∈ [b ^ n, b ^ (n + 1))`. -/
+theorem natFloor_logb_eq_iff_mem_Ico (hb : 1 < b) (hx : 1 ≤ x) :
+    ⌊logb b x⌋₊ = n ↔ x ∈ Set.Ico (b ^ n) (b ^ (n + 1)) := by
+  rw [Nat.floor_eq_iff (logb_nonneg hb hx), Set.mem_Ico,
+    le_logb_iff_rpow_le hb (zero_lt_one.trans_le hx),
+    logb_lt_iff_lt_rpow hb (zero_lt_one.trans_le hx), rpow_natCast, ← Nat.cast_add_one,
+    rpow_natCast]
+
+/-- If `b > 1` and `x ∈ [b ^ n, b ^ (n + 1))`, then `⌊logb b x⌋₊ = n`. -/
+theorem natFloor_logb_eq_of_mem_Ico (hb : 1 < b)
+    (hx : x ∈ Set.Ico (b ^ n) (b ^ (n + 1))) :
+    ⌊logb b x⌋₊ = n :=
+  (natFloor_logb_eq_iff_mem_Ico hb ((one_le_pow₀ hb.le).trans hx.1)).2 hx
+
+/-- For `b > 1` and `x ≥ 1`, `x` lies in `[b ^ ⌊logb b x⌋₊, b ^ (⌊logb b x⌋₊ + 1))`. -/
+theorem mem_Ico_pow_natFloor_logb (hb : 1 < b) (hx : 1 ≤ x) :
+    x ∈ Set.Ico (b ^ ⌊logb b x⌋₊) (b ^ (⌊logb b x⌋₊ + 1)) :=
+  (natFloor_logb_eq_iff_mem_Ico hb hx).mp rfl
+
+/-- For `b > 1` and `n : ℕ`, `⌊logb b (b ^ n)⌋₊ = n`. -/
+@[simp]
+theorem natFloor_logb_pow_self (hb : 1 < b) (n : ℕ) : ⌊logb b (b ^ n)⌋₊ = n := by
+  rw [← rpow_natCast, logb_rpow (zero_lt_one.trans hb) hb.ne', Nat.floor_natCast]
+
 /-- For a natural base `b` and `0 ≤ x`, the natural floor of `logb b x` equals `Nat.log b ⌊x⌋₊`.
 This extends `Real.natFloor_logb_natCast` from natural numbers to nonnegative reals. -/
 theorem natFloor_logb_eq_natLog_natFloor (b : ℕ) {x : ℝ} (hx : 0 ≤ x) :
@@ -88,8 +146,52 @@ theorem natFloor_logb_eq_natLog_natFloor (b : ℕ) {x : ℝ} (hx : 0 ≤ x) :
   · rw [Int.log_of_right_le_one b hx1.le, Int.toNat_of_nonpos (by simp),
       Nat.floor_eq_zero.mpr hx1, Nat.log_zero_right]
 
+/-- If `0 < y ≤ b^k`, `p ≥ 2`, and `log b ≥ 4k + 2`, then `1 + logb p y` is bounded
+by half the square of `log b`. -/
+theorem one_add_logb_le_log_sq_div_two_of_le_pow {p b y : ℝ} {k : ℕ} (hp : 2 ≤ p)
+    (hL : 4 * (k : ℝ) + 2 ≤ log b) (hy : 0 < y) (hcap : y ≤ b ^ k) :
+    1 + logb p y ≤ log b ^ 2 / 2 := by
+  have hL₁ : 1 ≤ log b := by linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hL₀ : 0 ≤ log b := zero_le_one.trans hL₁
+  have hlogp : 1 / 2 ≤ log p := by
+    simpa only [sub_add_cancel] using one_half_le_log_add_two (sub_nonneg.mpr hp)
+  have hlogp₀ : 0 < log p := by linarith
+  have hlog : logb p y ≤ 2 * (k : ℝ) * log b := by
+    rw [← log_div_log, div_le_iff₀ hlogp₀]
+    have hlogy := (log_le_log hy hcap).trans_eq (log_pow b k)
+    have hmul := mul_le_mul_of_nonneg_left hlogp (mul_nonneg (Nat.cast_nonneg k) hL₀)
+    nlinarith only [hlogy, hmul]
+  nlinarith only [hlog, hL₁, mul_le_mul_of_nonneg_right hL hL₀]
+
 /-- For a natural base `b` and any real `t`, `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊`. -/
 theorem natLog_natFloor_exp (b : ℕ) (t : ℝ) : Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊ := by
   rw [← natFloor_logb_eq_natLog_natFloor b (exp_nonneg t), logb, log_exp]
+
+/-- The dyadic profile-sum estimate for a family of real lengths: if every length
+`ℓ i` is trapped dyadically from below by the profile `x` and bounded above by
+`C`, then `∑ i, x i ≤ (card ι) * ⌈log₂ (2 * C)⌉`. -/
+theorem sum_le_card_mul_ceil_logb_two_mul {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {C : ℝ} (x : ι → ℤ)
+    (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < ℓ i)
+    (hv : ∀ i, ℓ i ≤ C) :
+    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (2 * C)⌉ := by
+  have hxi : ∀ i, x i ≤ ⌈Real.logb 2 (2 * C)⌉ := by
+    intro i
+    have hC : 0 < C :=
+      lt_of_lt_of_le (lt_trans (zpow_pos (by norm_num) _) (hx i)) (hv i)
+    have htwo : (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := by
+      conv_rhs => rw [zpow_sub_one₀ (show (2 : ℝ) ≠ 0 by norm_num)]
+      rw [mul_assoc, inv_mul_cancel₀ (show (2 : ℝ) ≠ 0 by norm_num), mul_one]
+    have hlt : (2 : ℝ) ^ (x i) < 2 * C := by
+      rw [htwo, mul_comm (2 : ℝ) C]
+      exact mul_lt_mul_of_pos_right (lt_of_lt_of_le (hx i) (hv i)) (by norm_num)
+    have hlt2 : (x i : ℝ) < Real.logb 2 (2 * C) := by
+      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (mul_pos (by norm_num) hC),
+        Real.rpow_intCast]
+      exact hlt
+    have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (2 * C)⌉ : ℝ) :=
+      le_trans hlt2.le (Int.le_ceil _)
+    exact_mod_cast hceil
+  simpa [nsmul_eq_mul] using
+    Finset.sum_le_card_nsmul Finset.univ x _ fun i _ ↦ hxi i
 
 end Real

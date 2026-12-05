@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 public import Mathlib.Algebra.Ring.Basic
 public import Mathlib.Algebra.Ring.Equiv
+public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -45,6 +47,11 @@ endomorphism fields. The inverses are `Ring.inverse`.
   `j`-antilinear `η` with `1 + η` invertible onto the square roots `J` of `-1` with `j + J`
   invertible, with inverse `cayleyCoord j`.
 
+At the base point `1`, the same coordinate is the Cayley transform `(1 - x)(1 + x)⁻¹`.
+It is an involution on the elements with `1 + x` invertible when `2` is a unit
+(`TauCeti.cayleyCoord_one_cayleyCoord_one`). This ring-level API also applies to matrices and
+provides the algebra behind Cayley charts of unitary groups.
+
 ## Main results
 
 * `TauCeti.cayleyParam_mul_self`: `cayleyParam j η` is a square root of `-1`.
@@ -64,6 +71,13 @@ endomorphism fields. The inverses are `Ring.inverse`.
 * `TauCeti.isUnit_add_iff_isUnit_one_sub_mul`: `j + J` is invertible exactly when `1 - j * J` is.
 * `TauCeti.map_cayleyParam`, `TauCeti.map_cayleyCoord`: both maps commute with ring isomorphisms,
   such as reading fibre endomorphisms in a trivialization.
+* `TauCeti.cayleyCoord_one_eq_mul_geom_sum`: for nilpotent `x` with `x ^ n = 0`, the Cayley
+  coordinate `cayleyCoord 1 x` is the polynomial `(1 - x) * ∑_{i < n} (-x) ^ i`.
+* `TauCeti.map_cayleyCoord_of_isUnit`: when `j + J` is invertible, `cayleyCoord j J` commutes with
+  all ring homomorphisms.
+* `TauCeti.cayleyCoord_apply_add_apply`, `TauCeti.cayleyCoord_one_apply_add_apply`: for module
+  endomorphisms, the Cayley coordinate sends `(j + J) u` to `(j - J) u`, and at the base point `1`
+  sends `u + h u` to `u - h u`.
 
 ## References
 
@@ -177,6 +191,20 @@ lemma one_add_cayleyCoord_mul_add (hJ : IsUnit (j + J)) :
   obtain ⟨u, hu⟩ := hJ
   rw [add_mul, cayleyCoord_def, ← hu, Ring.inverse_unit, Units.inv_mul_cancel_right, hu]
   noncomm_ring
+
+/-- Multiplying the Cayley coordinate by its denominator recovers its numerator:
+`cayleyCoord j J * (j + J) = j - J` for `j + J` invertible. -/
+lemma cayleyCoord_mul_add (hJ : IsUnit (j + J)) : cayleyCoord j J * (j + J) = j - J :=
+  ((cayleyCoord_eq_iff hJ).1 rfl).symm
+
+/-- For `j + J` invertible, `1 + cayleyCoord j J = 2 * j * (j + J)⁻¹`. -/
+lemma one_add_cayleyCoord (hJ : IsUnit (j + J)) :
+    1 + cayleyCoord j J = 2 * j * Ring.inverse (j + J) := by
+  rw [← one_add_cayleyCoord_mul_add hJ, mul_assoc, Ring.mul_inverse_cancel _ hJ, mul_one]
+
+/-- The Cayley coordinate of `-x` is `(j + x)(j - x)⁻¹`. -/
+lemma cayleyCoord_neg (j x : A) : cayleyCoord j (-x) = (j + x) * Ring.inverse (j - x) := by
+  rw [cayleyCoord_def, sub_neg_eq_add, ← sub_eq_add_neg]
 
 /-- For `J` with the same square as `j` and `j + J` invertible, `J + j` carries the Cayley
 coordinate of `J` to `J - j`: `(J + j) * cayleyCoord j J = J - j`. For square roots of `-1` this
@@ -326,9 +354,96 @@ theorem map_cayleyParam {S F : Type*} [Ring S] [EquivLike F A S] [RingEquivClass
     (f : F) (j η : A) : f (cayleyParam j η) = cayleyParam (f j) (f η) := by
   simp only [cayleyParam_def, map_mul, map_add, map_one, map_ringInverse]
 
-/-- Ring isomorphisms commute with the Cayley coordinate. -/
-theorem map_cayleyCoord {S F : Type*} [Ring S] [EquivLike F A S] [RingEquivClass F A S]
-    (f : F) (j J : A) : f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
+/-- Local ring homomorphisms commute with the Cayley coordinate. -/
+theorem map_cayleyCoord {S F : Type*} [Ring S] [FunLike F A S] [RingHomClass F A S]
+    (f : F) [IsLocalHom f] (j J : A) : f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
   simp only [cayleyCoord_def, map_mul, map_add, map_sub, map_ringInverse]
+
+/-! ### The Cayley coordinate relative to `1` -/
+
+/-- The Cayley coordinate relative to `1` sends `0` to `1`. -/
+@[simp]
+lemma cayleyCoord_one_zero : cayleyCoord (1 : A) 0 = 1 := by
+  simp [cayleyCoord_def]
+
+/-- The Cayley coordinate vanishes when its denominator is not a unit. -/
+lemma cayleyCoord_of_not_isUnit (hJ : ¬IsUnit (j + J)) : cayleyCoord j J = 0 := by
+  simp [cayleyCoord_def, Ring.inverse_non_unit _ hJ]
+
+/-- The two factors of the Cayley coordinate relative to `1` commute. -/
+lemma cayleyCoord_one_eq_ringInverse_mul (x : A) :
+    cayleyCoord 1 x = Ring.inverse (1 + x) * (1 - x) := by
+  by_cases hx : IsUnit (1 + x)
+  · -- `1 + x` commutes with `1 - x`, hence so does its inverse.
+    have h : Commute (hx.unit : A) (1 - x) := by
+      rw [hx.unit_spec]
+      exact (Commute.one_right _).sub_right ((Commute.one_left x).add_left (Commute.refl x))
+    rw [cayleyCoord_def, ← hx.unit_spec, Ring.inverse_unit]
+    exact h.units_inv_left.eq.symm
+  · simp [cayleyCoord_def, Ring.inverse_non_unit _ hx]
+
+/-- The left multiplication form of the defining equation of the Cayley coordinate at `1`. -/
+lemma one_add_mul_cayleyCoord_one (hx : IsUnit (1 + J)) :
+    (1 + J) * cayleyCoord 1 J = 1 - J := by
+  rw [cayleyCoord_one_eq_ringInverse_mul, ← mul_assoc, Ring.mul_inverse_cancel _ hx, one_mul]
+
+/-- If `2` is a unit, the denominator of the iterated Cayley coordinate at `1` is a unit,
+even when the original denominator is not a unit. -/
+lemma isUnit_one_add_cayleyCoord_one (h2 : IsUnit (2 : A)) (x : A) :
+    IsUnit (1 + cayleyCoord 1 x) := by
+  by_cases hx : IsUnit (1 + x)
+  · rw [one_add_cayleyCoord hx, mul_one]
+    exact h2.mul hx.ringInverse
+  · simp [cayleyCoord_of_not_isUnit hx]
+
+/-- The Cayley coordinate relative to `1` is an involution where its denominator is a unit,
+provided that `2` is a unit. -/
+@[simp]
+lemma cayleyCoord_one_cayleyCoord_one (h2 : IsUnit (2 : A)) (hx : IsUnit (1 + J)) :
+    cayleyCoord 1 (cayleyCoord 1 J) = J := by
+  rw [cayleyCoord_eq_iff (isUnit_one_add_cayleyCoord_one h2 J)]
+  -- Multiply on the right by `1 + J` to clear the denominator on both sides.
+  rw [← hx.mul_left_inj, sub_mul, one_mul, cayleyCoord_mul_add hx,
+    mul_assoc, one_add_cayleyCoord_mul_add hx, mul_one]
+  noncomm_ring
+
+open Finset in
+/-- **The Cayley coordinate of a nilpotent element is a polynomial in it**: for `x ^ n = 0`, the
+denominator `1 + x` is inverted by the geometric series in `-x`, so
+`cayleyCoord 1 x = (1 - x) * ∑_{i < n} (-x) ^ i`. -/
+theorem cayleyCoord_one_eq_mul_geom_sum {x : A} {n : ℕ} (hx : x ^ n = 0) :
+    cayleyCoord 1 x = (1 - x) * ∑ i ∈ range n, (-x) ^ i := by
+  have hn : (-x) ^ n = 0 := by rw [neg_pow, hx, mul_zero]
+  have hr : (1 + x) * ∑ i ∈ range n, (-x) ^ i = 1 := by
+    rw [← sub_neg_eq_add, mul_neg_geom_sum, hn, sub_zero]
+  have hl : (∑ i ∈ range n, (-x) ^ i) * (1 + x) = 1 := by
+    rw [← sub_neg_eq_add, geom_sum_mul_neg, hn, sub_zero]
+  rw [cayleyCoord_def, ← mul_one (Ring.inverse (1 + x)),
+    (Ring.inverse_mul_eq_iff_eq_mul _ _ _ (isUnit_iff_exists.mpr ⟨_, hr, hl⟩)).mpr hr.symm]
+
+/-- **Ring homomorphisms commute with the Cayley coordinate** where its denominator `j + J` is a
+unit: `f (cayleyCoord j J) = cayleyCoord (f j) (f J)`. -/
+theorem map_cayleyCoord_of_isUnit {S F : Type*} [Ring S] [FunLike F A S] [RingHomClass F A S]
+    (f : F) {j J : A} (hJ : IsUnit (j + J)) :
+    f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
+  simp only [cayleyCoord_def, map_mul, map_sub, map_add, hJ.map_ringInverse f]
+
+section ModuleEnd
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+
+/-- For module endomorphisms with `j + J` invertible, the Cayley coordinate sends `j u + J u` to
+`j u - J u`. -/
+theorem cayleyCoord_apply_add_apply {j J : Module.End R M} (hJ : IsUnit (j + J)) (u : M) :
+    cayleyCoord j J (j u + J u) = j u - J u := by
+  simpa using congrArg (fun f : Module.End R M ↦ f u) (cayleyCoord_mul_add hJ)
+
+/-- The Cayley transform `(1 - h)(1 + h)⁻¹` of a module endomorphism with `1 + h` invertible sends
+`u + h u` to `u - h u`. -/
+theorem cayleyCoord_one_apply_add_apply {h : Module.End R M} (hh : IsUnit (1 + h)) (u : M) :
+    cayleyCoord 1 h (u + h u) = u - h u := by
+  simpa using cayleyCoord_apply_add_apply hh u
+
+end ModuleEnd
 
 end TauCeti

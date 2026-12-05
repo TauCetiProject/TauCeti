@@ -10,10 +10,13 @@ public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Opposite
 
 /-!
-# Inverse pairs for the double-opposite ring equivalence
+# Opposite rings and ring homomorphisms
 
 The canonical equivalence `RingEquiv.opOp A` identifies a semiring with its double opposite.
 The inverse-pair instances here allow semilinear maps along this equivalence to invert and compose.
+The lemma `RingHom.surjective_op_iff` transfers surjectivity between a ring homomorphism and its
+opposite. The lemma `TauCeti.op_mul_op_eq_add_neg_op` transports a commutator relation to the
+opposite ring.
 -/
 
 public section
@@ -33,4 +36,23 @@ instance opOpRingHomInvPairSymm (A : Type*) [Semiring A] :
       (RingHomClass.toRingHom (RingEquiv.opOp A)) :=
   RingHomInvPair.of_ringEquiv_symm (RingEquiv.opOp A)
 
+/-- In the opposite ring, the correction term of a commutator relation changes sign. -/
+theorem op_mul_op_eq_add_neg_op {R : Type*} [AddGroup R] [Mul R] {x y a : R}
+    (h : x * y = y * x + a) :
+    MulOpposite.op x * MulOpposite.op y =
+      MulOpposite.op y * MulOpposite.op x + -MulOpposite.op a := by
+  rw [← MulOpposite.op_mul, ← MulOpposite.op_mul, h, MulOpposite.op_add, add_neg_cancel_right]
+
 end TauCeti
+
+namespace RingHom
+
+/-- A ring homomorphism is surjective on opposite rings exactly when it is surjective
+on the original rings. -/
+@[simp]
+theorem surjective_op_iff {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) :
+    Function.Surjective f.op ↔ Function.Surjective f :=
+  ⟨fun h ↦ MulOpposite.unop_surjective.comp (h.comp MulOpposite.op_surjective),
+    fun h ↦ MulOpposite.op_surjective.comp (h.comp MulOpposite.unop_surjective)⟩
+
+end RingHom

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
+public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Conjugation of tempered distributions
@@ -39,6 +41,10 @@ the Bessel-potential spaces `H^{s,p}` for every real `s`, including negative ord
 * `TemperedDistribution.conjPostcompCLM_toTemperedDistributionCLM_eq`,
   `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq`: it extends `f ↦ L ∘ f` from
   Schwartz functions and from `Lᵖ` functions.
+* `TemperedDistribution.conjPostcompCLM_toTemperedDistribution_eq_self_iff`: `L` fixes an `Lᵖ`
+  function as a distribution exactly when it fixes its values almost everywhere.
+* `TemperedDistribution.mapCLM_re_toDistribution`: on real test functions, the real part of a
+  scalar tempered distribution `u` is `(u + conj u) / 2`.
 * `TemperedDistribution.fourier_conjPostcompCLM`, `TemperedDistribution.fourierInv_conjPostcompCLM`:
   `𝓕 (L u) = L (𝓕⁻ u)` and `𝓕⁻ (L u) = L (𝓕 u)`.
 * `TemperedDistribution.fourierMultiplierCLM_conjPostcompCLM`: conjugation of Fourier multipliers.
@@ -81,6 +87,23 @@ theorem conjPostcompCLM_conjPostcompCLM {H : Type*} [NormedAddCommGroup H] [Norm
   ext φ
   simp
 
+/-- **The real part of a tempered distribution.** On the real test functions of an open set `Ω`,
+the real part of a scalar tempered distribution `u` is the restriction of `(u + conj u) / 2`, where
+`conj u` is `φ ↦ conj (u (conj φ))`. -/
+theorem mapCLM_re_toDistribution (Ω : TopologicalSpace.Opens E) (u : 𝓢'(E, ℂ)) :
+    Distribution.mapCLM (Complex.ofRealCLM ∘L Complex.reCLM) (toDistribution Ω u) =
+      toDistribution Ω ((2⁻¹ : ℂ) •
+        (u + conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)) := by
+  ext φ
+  -- A real test function is fixed by the conjugation of Schwartz functions.
+  have hφ : SchwartzMap.conjCLM
+      (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ)) =
+      SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ φ) := by
+    ext x
+    simp [SchwartzMap.conjCLM_apply]
+  simp [hφ, Complex.re_eq_add_conj]
+  ring
+
 variable [MeasurableSpace E] [BorelSpace E] [CompleteSpace F] [CompleteSpace G]
 
 /-- On a Schwartz function `f`, the action of a conjugate-linear map `L` is `f ↦ L ∘ f`. -/
@@ -111,6 +134,16 @@ theorem conjPostcompCLM_toTemperedDistribution_eq {μ : Measure E} [μ.HasTemper
     Lp.toTemperedDistribution_apply, ← L.integral_comp_commSL (fun r z ↦ by simp) hφf]
   refine integral_congr_ae ((L.coeFn_compLp f).mono fun x hx ↦ ?_)
   simp [hx]
+
+/-- A conjugate-linear map `L : F →L⋆[ℂ] F` fixes the tempered distribution of an `Lᵖ` function
+`f` exactly when it fixes `f` pointwise almost everywhere. For complex conjugation on `ℂ` this says
+that a scalar `Lᵖ` function is real exactly when its tempered distribution is. -/
+theorem conjPostcompCLM_toTemperedDistribution_eq_self_iff [FiniteDimensional ℝ E]
+    {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [Fact (1 ≤ p)] (L : F →L⋆[ℂ] F)
+    (f : Lp F p μ) : conjPostcompCLM L (f : 𝓢'(E, F)) = f ↔ ∀ᵐ x ∂μ, L (f x) = f x := by
+  rw [conjPostcompCLM_toTemperedDistribution_eq,
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
+  exact ⟨fun h ↦ (L.coeFn_compLp' f).symm.trans h, fun h ↦ (L.coeFn_compLp' f).trans h⟩
 
 end NormedSpace
 

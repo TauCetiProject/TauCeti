@@ -13,13 +13,10 @@ public import Mathlib.Topology.Homotopy.Path
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.Calculus.ContDiff.Approximation
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
-import TauCeti.Analysis.Contour.NullHomologous
-import TauCeti.Analysis.Contour.Winding.Proximity
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Affine
 import Mathlib.Analysis.SpecialFunctions.Bernstein
 import Mathlib.MeasureTheory.Integral.CircleIntegral
-import Mathlib.Topology.LocallyConstant.Basic
-import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Homotopy invariance of the winding number
@@ -54,6 +51,8 @@ value `w` on a closed disc, the image of the boundary circle does not wind aroun
   closed curves, with a moving base point.
 * `windingNumber_comp_circleMap_eq_of_annulus` and `windingNumber_comp_circleMap_eq_zero` are the
   annulus and disc forms for the image of a circle under a `C¹` map.
+* `windingNumber_exp_mul` says that a factor `exp u` does not change the winding number about `0`,
+  through the homotopy `exp (s u) v`, `0 ≤ s ≤ 1`.
 
 ## Provenance
 
@@ -116,7 +115,8 @@ private theorem windingNumber_eq_of_dist_lt_of_le_dist {γ δ : ℝ → ℂ} {w 
     (hγ : IsPiecewiseC1On γ 0 1) (hδ : IsPiecewiseC1On δ 0 1) (h₀ : γ 0 = δ 0) (h₁ : γ 1 = δ 1)
     (hclose : ∀ t : I, dist (γ t) (δ t) < c) (hfar : ∀ t : I, c ≤ dist (δ t) w) :
     windingNumber γ 0 1 w = windingNumber δ 0 1 w := by
-  refine hδ.windingNumber_eq_of_dist_lt_dist_of_eq_endpoints hγ h₀.symm h₁.symm fun t ht => ?_
+  refine hδ.absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist_of_eq_endpoints
+    hγ.absolutelyContinuousOnInterval h₀.symm h₁.symm fun t ht => ?_
   rw [Set.uIcc_of_le zero_le_one] at ht
   have hcoe : ((⟨t, ht⟩ : I) : ℝ) = t := rfl
   have hc := hclose ⟨t, ht⟩
@@ -325,7 +325,8 @@ theorem windingNumber_eq_of_continuousOn_uncurry {P : Type*} [TopologicalSpace P
     obtain ⟨v, hv, hclose⟩ := isCompact_uIcc.mem_uniformity_of_prod hH hq
       (Metric.dist_mem_uniformity (dist_pos.2 (havoid q hq t₀ ht₀)))
     filter_upwards [hv, self_mem_nhdsWithin] with p hpv hpS
-    exact (hpw q hq).windingNumber_eq_of_dist_lt_dist (hpw p hpS) (hclosed q hq) (hclosed p hpS)
+    exact (hpw q hq).absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist
+      (hpw p hpS).absolutelyContinuousOnInterval (hclosed q hq) (hclosed p hpS)
       fun t ht ↦ (hclose p hpv t ht).trans_le (hmin ht)
   -- A locally constant function on a preconnected space is constant.
   have := isPreconnected_iff_preconnectedSpace.1 hS
@@ -370,6 +371,24 @@ theorem windingNumber_comp_circleMap_eq_zero {f : ℂ → ℂ} {z₀ w : ℂ} {r
   rw [← windingNumber_comp_circleMap_eq_of_annulus le_rfl hr hf hw, circleMap_zero_radius,
     Function.comp_const]
   exact windingNumber_const _ _ _ _
+
+/-- **A factor `exp u` does not change the winding number about `0`.** If `u` and `v` are `C¹`
+curves, both closed on the parameter interval with endpoints `a`, `b`, and `v` avoids `0` there,
+then `exp u · v` winds around `0` as often as `v`: the curves `exp (s u) v`, `0 ≤ s ≤ 1`, join
+them and avoid `0`. -/
+theorem windingNumber_exp_mul {u v : ℝ → ℂ} {a b : ℝ} (hu : ContDiff ℝ 1 u)
+    (hv : ContDiff ℝ 1 v) (hua : u a = u b) (hva : v a = v b) (hv₀ : ∀ t ∈ uIcc a b, v t ≠ 0) :
+    windingNumber (fun t ↦ Complex.exp (u t) * v t) a b 0 = windingNumber v a b 0 := by
+  set H : ℝ → ℝ → ℂ := fun s t ↦ Complex.exp (s * u t) * v t with hH
+  have h0 : H 0 = v := funext fun t ↦ by simp [hH]
+  have h1 : H 1 = fun t ↦ Complex.exp (u t) * v t := funext fun t ↦ by simp [hH]
+  rw [← h1, ← h0]
+  refine windingNumber_eq_of_continuousOn_uncurry isPreconnected_Icc ?_
+    (fun s _ ↦ IsPiecewiseC1On.of_contDiffOn ((contDiff_const.mul hu).cexp.mul hv).contDiffOn)
+    (fun s _ ↦ by simp [hua, hva]) (fun s _ t ht ↦ mul_ne_zero (Complex.exp_ne_zero _)
+      (hv₀ t ht)) (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
+  exact Continuous.continuousOn (((Complex.continuous_ofReal.comp continuous_fst).mul
+    (hu.continuous.comp continuous_snd)).cexp.mul (hv.continuous.comp continuous_snd))
 
 end TauCeti.Contour
 

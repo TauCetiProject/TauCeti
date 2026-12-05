@@ -56,8 +56,13 @@ commutative ring, alternation is equivalent to skew-symmetry together with a zer
 the diagonal condition remains necessary in characteristic two. In a basis, the Gram matrix of an
 alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part.
 
+A ring homomorphism `f` carries the value of `Matrix.toBilin' A` at `v` and `w` to the value of
+`Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`; this computes scalar extensions of forms given
+by a Gram matrix.
+
 ## Main results
 
+* `RingHom.map_toBilin'_apply`: a ring homomorphism commutes with evaluating the form of a matrix.
 * `Matrix.isAlt_toBilin'_transpose_mul_mul`: rectangular pullback preserves alternation.
 * `Matrix.sum_sum_transpose_mul_mul_apply_mul`: a bilinear map summed against the entries of
   `Wᵀ A W` on vectors `eₖ` is the bilinear map summed against the entries of `A` on the vectors
@@ -81,6 +86,10 @@ alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part.
   vector in a basis are its pairings with the basis, contracted against the inverse Gram matrix.
 * `LinearMap.BilinForm.separatingLeft_of_toMatrix_mul_eq_smul`: over a domain, a form whose Gram
   matrix has a right inverse up to a nonzero scalar is nondegenerate.
+* `LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`: over a domain, a form on `n → R`
+  is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
+* `LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`: pairing with the inverse Gram matrix applied
+  to `y` is the dot product with `y`.
 * `LinearMap.BilinForm.toMatrix_collectedBasis`: the Gram matrix of a form in a basis collected
   from a pairwise orthogonal internal direct sum is block diagonal, with the Gram matrices of the
   summands as blocks.
@@ -116,6 +125,18 @@ alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part.
 public section
 
 universe u
+
+namespace RingHom
+
+variable {R S n : Type*} [CommSemiring R] [CommSemiring S] [Fintype n] [DecidableEq n]
+
+/-- A ring homomorphism `f` carries the value of the form `Matrix.toBilin' A` at `v` and `w` to the
+value of `Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`. -/
+theorem map_toBilin'_apply (f : R →+* S) (A : Matrix n n R) (v w : n → R) :
+    f (Matrix.toBilin' A v w) = Matrix.toBilin' (A.map f) (f ∘ v) (f ∘ w) := by
+  simp only [Matrix.toBilin'_apply', f.map_dotProduct, Function.comp_def, f.map_mulVec]
+
+end RingHom
 
 namespace Matrix
 
@@ -338,7 +359,21 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {B : LinearMap.BilinForm R M} (b 
   rw [Matrix.det_mul, h, zero_mul, Matrix.det_smul, Matrix.det_one, mul_one] at this
   exact pow_ne_zero _ hc this.symm
 
+/-- A bilinear form on `n → R` over a domain is nondegenerate if and only if the determinant of its
+Gram matrix is nonzero. -/
+theorem nondegenerate_iff_det_toMatrix'_ne_zero {B : LinearMap.BilinForm R (n → R)} :
+    B.Nondegenerate ↔ (toMatrix' B).det ≠ 0 := by
+  rw [← Matrix.nondegenerate_iff_det_ne_zero, nondegenerate_toMatrix'_iff]
+
 end Domain
+
+/-- If the Gram matrix `A` of a bilinear form `B` on `n → R` has unit determinant, pairing with
+`A⁻¹ y` is the dot product with `y`: `B (x, A⁻¹ y) = x ⬝ᵥ y`. -/
+theorem apply_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {B : LinearMap.BilinForm R (n → R)} (hB : IsUnit (toMatrix' B).det) (x y : n → R) :
+    B x ((toMatrix' B)⁻¹ *ᵥ y) = x ⬝ᵥ y := by
+  simpa [mulVec_mulVec, mul_nonsing_inv _ hB] using
+    Matrix.toBilin'_apply' (toMatrix' B) x ((toMatrix' B)⁻¹ *ᵥ y)
 
 section CollectedBasis
 

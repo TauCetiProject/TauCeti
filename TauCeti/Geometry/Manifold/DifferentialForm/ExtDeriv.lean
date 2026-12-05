@@ -46,6 +46,8 @@ differentiable function is closed exactly when the function is locally constant.
 * `TauCeti.mextDerivWithin_ofFunction`, `TauCeti.mextDeriv_ofFunction`,
   `TauCeti.mextDeriv_ofFunction_apply`: the exterior derivative of a function is its manifold
   derivative.
+* `TauCeti.mextDeriv_ofFunction_continuousLinearMap`: on the model space, the exterior
+  derivative of a continuous linear map is the associated constant `1`-form.
 * `TauCeti.mextDeriv_ofFunction_eq_zero_iff`: the `0`-form of a differentiable function is closed
   exactly when the function is locally constant.
 * `TauCeti.mextDeriv_ofFunction_snd_apply`: the differential of the second coordinate of `M × F`
@@ -121,7 +123,7 @@ theorem inChartAt_fun_smul (f : M → ℝ) (φ : RoughForm I M F k) (α : M) (y 
     inChartAt (I := I) (fun x ↦ f x • φ x) α y =
       f ((extChartAt I α).symm y) • φ.inChartAt α y := by
   ext v
-  simp only [inChartAt_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [inChartAt_apply, smul_apply]
 
 /-- At the centre of its own chart, the coordinate expression of a form is its value there. -/
 theorem inChartAt_extChartAt_self [IsManifold I 1 M] (φ : RoughForm I M F k) (x : M) :
@@ -396,6 +398,40 @@ theorem mextDeriv_ofFunction (f : M → F) (x : M) :
   rw [← mextDerivWithin_univ, mextDerivWithin_ofFunction f (uniqueMDiffWithinAt_univ I),
     mvfderivWithin_univ]
 
+/-- **The differential of a function in a chart.** In the extended chart `φ` at `x₀`, the
+coordinate expression of the differential `d f` of a function differentiable at `φ⁻¹ z` is, at
+`z`, the derivative of the coordinate expression `f ∘ φ⁻¹` within the chart target, read as a
+one-form. -/
+theorem RoughForm.inChartAt_mextDeriv_ofFunction [IsManifold I 1 M] {f : M → F} {x₀ : M} {z : E}
+    (hz : z ∈ (extChartAt I x₀).target)
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)) :
+    (mextDeriv (RoughForm.ofFunction I f)).inChartAt x₀ z =
+      ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1)
+        (fderivWithin ℝ (f ∘ (extChartAt I x₀).symm) (extChartAt I x₀).target z) := by
+  -- The chain rule computes the derivative of `f ∘ φ⁻¹` within `range I`, hence within the
+  -- smaller chart target, at which the derivative is unique.
+  have hderiv : HasFDerivWithinAt (f ∘ (extChartAt I x₀).symm)
+      ((mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)).comp
+        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z)) (range I) z :=
+    hasMFDerivWithinAt_iff_hasFDerivWithinAt.mp
+      (hf.hasMFDerivAt.comp_hasMFDerivWithinAt z
+        (mdifferentiableWithinAt_extChartAt_symm hz).hasMFDerivWithinAt)
+  have hfd : fderivWithin ℝ (f ∘ (extChartAt I x₀).symm) (extChartAt I x₀).target z =
+      (mfderiv I 𝓘(ℝ, F) f ((extChartAt I x₀).symm z)).comp
+        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm (range I) z) :=
+    -- The derivative is typed between tangent spaces, so the model spaces are given explicitly.
+    HasFDerivWithinAt.fderivWithin (𝕜 := ℝ) (E := E) (F := F)
+      (hderiv.mono (extChartAt_target_subset_range x₀)) (uniqueDiffOn_extChartAt_target x₀ z hz)
+  rw [hfd]
+  ext v
+  simp only [inChartAt_apply, mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+  -- `simp` cannot rewrite the right side: its derivative is typed between tangent spaces, whose
+  -- instances agree with those of `E →L[ℝ] F` only after unfolding `TangentSpace`. Up to that
+  -- unfolding, both sides are `mfderiv f (mfderivWithin φ⁻¹ (v 0))` by the definitions of
+  -- `ContinuousAlternatingMap.ofSubsingleton` and `ContinuousLinearMap.comp`.
+  rfl
+
 /-- The exterior derivative of the `0`-form of a function, evaluated on a tangent vector, is the
 manifold derivative of the function applied to that vector. -/
 theorem mextDeriv_ofFunction_apply (f : M → F) (x : M) (v : TangentSpace I x) :
@@ -421,7 +457,7 @@ theorem mextDeriv_ofFunction_comp_of_hasDerivAt {f : M → ℝ} {g : ℝ → ℝ
   have hcomp := mvfderiv_comp_apply_of_differentiableAt hg.differentiableAt hf (v 0)
   simp only [Function.comp_def] at hcomp
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    ContinuousAlternatingMap.smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+    smul_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
     hg.hasFDerivAt.fderiv]
   -- The derivative of a real function acts on a real number by multiplication.
   exact (ContinuousLinearMap.toSpanSingleton_apply _ _ _).trans (mul_comm _ _)
@@ -455,6 +491,14 @@ theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M →
   ext v
   simp [mextDeriv_ofFunction]
 
+/-- The exterior derivative of a function which is constant near a point vanishes there. -/
+theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}
+    {r : F} (h : g =ᶠ[𝓝 x] fun _ ↦ r) :
+    mextDeriv (RoughForm.ofFunction I g) x = 0 := by
+  have heq : g =ᶠ[𝓝 x] fun y ↦ (0 : M → F) y + r := by simpa using h
+  rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const heq, mextDeriv_ofFunction_zero,
+    Pi.zero_apply]
+
 /-- The `0`-form of a differentiable function is closed exactly when the function is locally
 constant. The manifold may have boundary or corners. -/
 theorem mextDeriv_ofFunction_eq_zero_iff [IsManifold I 1 M] {f : M → F}
@@ -475,6 +519,16 @@ theorem mextDeriv_ofFunction_add {f g : M → F} (hf : MDifferentiable I 𝓘(�
   funext x
   ext v
   simp [mextDeriv_ofFunction, mvfderiv_add (hf x) (hg x)]
+
+/-- Over the model space `𝓘(ℝ, E)`, the exterior derivative of a continuous linear map `L` is the
+constant `1`-form associated with `L`, transported to each tangent fibre. -/
+theorem mextDeriv_ofFunction_continuousLinearMap (L : E →L[ℝ] F) :
+    mextDeriv (RoughForm.ofFunction 𝓘(ℝ, E) L) =
+      fun x ↦ (ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1) L).compContinuousLinearMap
+        (NormedSpace.fromTangentSpace x).toContinuousLinearMap := by
+  funext x
+  ext v
+  simp [mextDeriv_ofFunction, mvfderiv_eq_fderiv, ContinuousLinearMap.fderiv]
 
 /-- On a product `M × F` with a normed space `F`, the exterior derivative of the second coordinate
 reads the second coordinate of a tangent vector. -/

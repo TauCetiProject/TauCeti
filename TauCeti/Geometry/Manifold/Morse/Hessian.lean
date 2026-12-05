@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Index
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.ExtChartAt.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -54,6 +55,11 @@ Morse index is the negative index of inertia of the critical Hessian.
 * `ContMDiffAt.criticalHessian_self_nonneg_of_isLocalMin` and
   `ContMDiffAt.criticalHessian_self_nonpos_of_isLocalMax`: the necessary sign tests at an interior
   local extremum, without a metric or finite-dimensionality assumption.
+* `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_isLocalMax`: at a
+  nondegenerate interior local maximum the Morse index is the dimension.
+* `TauCeti.IsMorse.apply_lt_of_forall_manifoldMorseIndex_eq_finrank`: a Morse function on a
+  compact boundaryless manifold with a single critical point of index `dim M` has a strict maximum
+  there.
 * `TauCeti.criticalHessian_apply_swap`: the critical Hessian of a `C²` function is symmetric.
 * `TauCeti.criticalHessian_apply_eq_mvfderiv`: at a critical point, differentiating `df(Y)`
   computes the Hessian against the value of the vector field `Y`.
@@ -221,6 +227,43 @@ theorem criticalHessian_neg : criticalHessian I (-f) x = -criticalHessian I f x 
   -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
   rfl
 
+/-- The critical Hessian of a constant function vanishes. -/
+@[simp]
+theorem criticalHessian_const (c : ℝ) : criticalHessian I (fun _ : M ↦ c) x = 0 := by
+  have h : fderiv ℝ (fderiv ℝ (fun _ : E ↦ c)) (extChartAt I x x) = 0 := by simp
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
+  exact h
+
+/-- Scaling the function scales the critical Hessian. No regularity of `f` is needed. -/
+@[simp]
+theorem criticalHessian_const_smul (c : ℝ) :
+    criticalHessian I (c • f) x = c • criticalHessian I f x := by
+  have hfun : (c • f) ∘ (extChartAt I x).symm = c • (f ∘ (extChartAt I x).symm) := rfl
+  rw [criticalHessian_def, criticalHessian_def, hfun]
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
+  exact fderiv_fderiv_const_smul c _ _
+
+/-- Adding a constant to the function does not change the critical Hessian. -/
+@[simp]
+theorem criticalHessian_add_const (c : ℝ) :
+    criticalHessian I (fun y ↦ f y + c) x = criticalHessian I f x := by
+  have hfd : fderiv ℝ ((fun y ↦ f y + c) ∘ (extChartAt I x).symm) =
+      fderiv ℝ (f ∘ (extChartAt I x).symm) :=
+    funext fun _ ↦ fderiv_add_const (f := f ∘ (extChartAt I x).symm) c
+  rw [criticalHessian_def, criticalHessian_def, hfd]
+
+/-- **The critical Hessian is additive** on functions whose coordinate expressions in the preferred
+chart at `x` are `C²` at the chart image of `x`. -/
+theorem criticalHessian_add (hf : ContDiffAt ℝ 2 (f ∘ (extChartAt I x).symm) (extChartAt I x x))
+    (hg : ContDiffAt ℝ 2 (g ∘ (extChartAt I x).symm) (extChartAt I x x)) :
+    criticalHessian I (f + g) x = criticalHessian I f x + criticalHessian I g x := by
+  have hfun : (f + g) ∘ (extChartAt I x).symm =
+      f ∘ (extChartAt I x).symm + g ∘ (extChartAt I x).symm := rfl
+  rw [criticalHessian_def, criticalHessian_def, criticalHessian_def, hfun,
+    fderiv_fderiv_add hf hg]
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
+  rfl
+
 /-- At an interior local minimum of a `C¹` function, the critical Hessian is nonnegative
 on the diagonal. No metric, finite dimensionality, or global smooth atlas is required. -/
 theorem _root_.ContMDiffAt.criticalHessian_self_nonneg_of_isLocalMin
@@ -238,6 +281,40 @@ theorem _root_.ContMDiffAt.criticalHessian_self_nonpos_of_isLocalMax
   have h : 0 ≤ criticalHessian I (-f) x v v :=
     hf.neg.criticalHessian_self_nonneg_of_isLocalMin hx hmax.neg v
   simpa only [criticalHessian_neg, neg_apply, neg_nonneg] using h
+
+/-- **At a nondegenerate interior local maximum the Morse index is the dimension.** At a
+nondegenerate critical point `x` of a `C¹` function `f` which is an interior local maximum, the
+Morse index of `f` is the dimension of the model space: `-f` has a local minimum there, so its
+index vanishes, and the two indices add to the dimension. -/
+theorem IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_eq_finrank_of_isLocalMax
+    (h : IsManifoldNondegenerateCriticalPoint I f x) (hf : ContMDiffAt I 𝓘(ℝ) 1 f x)
+    (hx : I.IsInteriorPoint x) (hmax : IsLocalMax f x) :
+    manifoldMorseIndex I f x = Module.finrank ℝ E := by
+  have h₀ := manifoldMorseIndex_eq_zero_of_isLocalMin (f := -f) hf.neg hx hmax.neg
+  have := h.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- **A Morse function with a single critical point of top index has a strict maximum there.** Let
+`f` be a Morse function on a compact manifold with a boundaryless model, and `b` a point such that
+every critical point of index `dim M` is `b`. Then `f x < f b` for every `x ≠ b`: a global maximum
+is a nondegenerate local maximum, so its index is `dim M`. -/
+theorem IsMorse.apply_lt_of_forall_manifoldMorseIndex_eq_finrank [I.Boundaryless] [CompactSpace M]
+    {b : M} (hf : IsMorse I f)
+    (huniq : ∀ x : criticalPoints I f, manifoldMorseIndex I f x = Module.finrank ℝ E → (x : M) = b)
+    (hx : x ≠ b) : f x < f b := by
+  -- Every global maximum is a critical point of index `dim M`, hence equal to `b`.
+  have hmax {y : M} (hy : ∀ z, f z ≤ f y) : y = b := by
+    have hcrit : y ∈ criticalPoints I f :=
+      IsLocalMax.mem_criticalPoints (.of_forall hy) BoundarylessManifold.isInteriorPoint
+    refine huniq ⟨y, hcrit⟩ ?_
+    exact (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 hcrit)).manifoldMorseIndex_eq_finrank_of_isLocalMax
+        (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) BoundarylessManifold.isInteriorPoint
+        (.of_forall hy)
+  obtain ⟨m, -, hm⟩ :=
+    isCompact_univ.exists_isMaxOn ⟨b, mem_univ b⟩ hf.contMDiff.continuous.continuousOn
+  have hb : ∀ z, f z ≤ f b := hmax (fun z ↦ hm (mem_univ z)) ▸ fun z ↦ hm (mem_univ z)
+  exact (hb x).lt_of_ne fun h ↦ hx (hmax fun z ↦ h ▸ hb z)
 
 /-- The Morse index of `-f` is the positive inertia index of the critical Hessian of `f`. -/
 theorem manifoldMorseIndex_neg_eq_sigPos_criticalHessian :
@@ -760,15 +837,11 @@ theorem criticalHessian_comp_apply {x : M} (hφx : φ y = x) (hf : ContMDiffAt I
       criticalHessian I f x (mfderiv I' I φ y u) (mfderiv I' I φ y w) := by
   subst hφx
   have hφd : MDifferentiableAt I' I φ y := hφ.mdifferentiableAt two_ne_zero
-  have hy : writtenInExtChartAt I' I y φ (extChartAt I' y y) = extChartAt I (φ y) (φ y) := by
-    simp [writtenInExtChartAt]
+  have hy : writtenInExtChartAt I' I y φ (extChartAt I' y y) = extChartAt I (φ y) (φ y) :=
+    writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source y)
   -- Near the chart image of `y`, the coordinate expression of `f ∘ φ` factors through the
   -- coordinate expression of `φ` in the charts at `y` and `φ y`.
-  have heq : (f ∘ φ) ∘ (extChartAt I' y).symm =ᶠ[𝓝 (extChartAt I' y y)]
-      (f ∘ (extChartAt I (φ y)).symm) ∘ writtenInExtChartAt I' I y φ := by
-    simpa [writtenInExtChartAt, I'.range_eq_univ, Function.comp_assoc] using
-      writtenInExtChartAt_comp (I := I') (I' := I) (I'' := 𝓘(ℝ)) (f := φ) (g := f) (s := univ)
-        hφd.continuousAt.continuousWithinAt
+  have heq := hφd.continuousAt.comp_comp_extChartAt_symm_eventuallyEq (I := I') (I' := I) f
   have hcrit' : fderiv ℝ (f ∘ (extChartAt I (φ y)).symm)
       (writtenInExtChartAt I' I y φ (extChartAt I' y y)) = 0 := by
     rw [hy, ← TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm]

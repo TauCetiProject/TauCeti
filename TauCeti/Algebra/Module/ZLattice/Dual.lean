@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
 # The dual lattice in a real inner product space
@@ -53,6 +54,8 @@ defined from it.
 ## Main definitions
 
 * `ZLattice.dual L`: the dual of `L : Submodule ℤ E` with respect to the inner product.
+* `OrthonormalBasis.latticeEquiv` converts between integer coordinates and lattice vectors
+  using `Module.Basis.restrictScalars`.
 * `ZLattice.basisSpanOrthonormalBasis b`: an orthonormal basis `b` as a `ℤ`-basis of its
   `ℤ`-span.
 * `ZLattice.dualComapEquiv L e`: the `ℤ`-linear equivalence `(e⁻¹ L)^∨ ≃ₗ[ℤ] L^∨` induced by a
@@ -156,6 +159,21 @@ theorem mem_dual_of_mem_orthogonal_span {L : Submodule ℤ E} {x : E}
   mem_dual.mpr fun _ hy ↦ ⟨0, by
     rw [Submodule.inner_left_of_mem_orthogonal (subset_span hy) hx, Int.cast_zero]⟩
 
+/-- If the real span admits orthogonal projection and the norms of nonzero dual vectors have a
+positive lower bound, then the lattice spans: otherwise the orthogonal complement gives
+arbitrarily short nonzero dual vectors. -/
+theorem span_eq_top_of_forall_mem_dual_le_norm {L : Submodule ℤ E}
+    [(span ℝ (L : Set E)).HasOrthogonalProjection] {r : ℝ} (hr : 0 < r)
+    (h : ∀ x ∈ dual L, x ≠ 0 → r ≤ ‖x‖) : span ℝ (L : Set E) = ⊤ := by
+  rw [← Submodule.orthogonal_eq_bot_iff]
+  by_contra hne
+  have : Nontrivial (span ℝ (L : Set E))ᗮ := Submodule.nontrivial_iff_ne_bot.mpr hne
+  obtain ⟨x, hx⟩ := exists_norm_eq (span ℝ (L : Set E))ᗮ (half_pos hr).le
+  have hx₀ : (x : E) ≠ 0 := norm_pos_iff.mp (hx.symm ▸ half_pos hr)
+  have hle := h x (mem_dual_of_mem_orthogonal_span x.property) hx₀
+  rw [Submodule.norm_coe, hx] at hle
+  exact (half_lt_self hr).not_ge hle
+
 /-- The dual of the `ℤ`-span of an `ℝ`-basis is the `ℤ`-span of the dual basis for the inner
 product. -/
 theorem dual_span_basis {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι ℝ E) :
@@ -189,6 +207,42 @@ theorem coe_basisSpanOrthonormalBasis_apply {ι : Type*} [Fintype ι]
   simp only [basisSpanOrthonormalBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
     Basis.restrictScalars_apply]
   exact congrFun b.coe_toBasis i
+
+section
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The linear equivalence from integer coordinates to the lattice spanned by `o`. -/
+noncomputable def _root_.OrthonormalBasis.latticeEquiv (o : OrthonormalBasis ι ℝ E) :
+    (ι → ℤ) ≃ₗ[ℤ] Submodule.span ℤ (Set.range o.toBasis) :=
+  (o.toBasis.restrictScalars ℤ).equivFun.symm
+
+/-- The lattice equivalence is the inverse coordinate map of the restricted basis. -/
+theorem _root_.OrthonormalBasis.latticeEquiv_def (o : OrthonormalBasis ι ℝ E) :
+    o.latticeEquiv = (o.toBasis.restrictScalars ℤ).equivFun.symm := (rfl)
+
+/-- The lattice vector with coordinates `n` in the basis `o` is `∑ i, n i • o i`. -/
+theorem _root_.OrthonormalBasis.coe_latticeEquiv (o : OrthonormalBasis ι ℝ E) (n : ι → ℤ) :
+    (o.latticeEquiv n : E) = ∑ i, (n i : ℝ) • o i := by
+  rw [o.latticeEquiv_def, Basis.coe_restrictScalars_equivFun_symm, Basis.equivFun_symm_apply,
+    o.coe_toBasis]
+  simp only [eq_intCast]
+
+/-- The real coordinates of an integer lattice vector are its integer coordinates cast to `ℝ`. -/
+@[simp↓]
+theorem _root_.OrthonormalBasis.repr_latticeEquiv (o : OrthonormalBasis ι ℝ E)
+    (n : ι → ℤ) (i : ι) : o.repr (o.latticeEquiv n : E) i = (n i : ℝ) := by
+  rw [← o.coe_toBasis_repr_apply, o.latticeEquiv_def, Basis.repr_restrictScalars_equivFun_symm,
+    eq_intCast]
+
+/-- The integer coordinates of a lattice vector agree with its real coordinates. -/
+@[simp↓]
+theorem _root_.OrthonormalBasis.intCast_latticeEquiv_symm (o : OrthonormalBasis ι ℝ E)
+    (v : Submodule.span ℤ (Set.range o.toBasis)) (i : ι) :
+    (o.latticeEquiv.symm v i : ℝ) = o.repr (v : E) i := by
+  rw [← o.repr_latticeEquiv, LinearEquiv.apply_symm_apply]
+
+end
 
 /-- The `ℤ`-span of an orthonormal basis is its own dual. -/
 @[simp]
@@ -315,7 +369,8 @@ theorem dual_comap (L : Submodule ℤ E) (e : F ≃ₗᵢ[ℝ] E) :
     dual (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) =
       ZLattice.comap ℝ (dual L) e.toLinearEquiv.toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h z hz ↦ ?_, fun h y hy ↦ e.inner_map_map x y ▸ h _ hy⟩
   obtain ⟨m, hm⟩ := h (e.symm z) (by rwa [e.apply_symm_apply])
   exact ⟨m, by rwa [← e.inner_map_map, e.apply_symm_apply] at hm⟩
@@ -349,7 +404,8 @@ theorem dual_comap_continuousLinearEquiv [CompleteSpace E] [CompleteSpace F] (L 
     dual (ZLattice.comap ℝ L e.toLinearMap) =
       ZLattice.comap ℝ (dual L) (ContinuousLinearMap.adjoint (e.symm : E →L[ℝ] F)).toLinearMap := by
   ext x
-  simp only [mem_comap, mem_dual, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [mem_comap, mem_dual, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     ContinuousLinearMap.coe_coe]
   refine ⟨fun h y hy ↦ ?_, fun h z hz ↦ ?_⟩
   · obtain ⟨m, hm⟩ := h (e.symm y) (by simpa using hy)
@@ -410,7 +466,7 @@ theorem dual_dual : dual (dual L) = L := by
     obtain ⟨ι, _, _, b, hb⟩ := exists_basis_span_eq ℝ L'
     rw [← hb]
     exact BilinForm.dualSubmodule_dualSubmodule_of_basis (innerₗ K)
-      TauCeti.nondegenerate_inner (BilinForm.isSymm_iff.mpr isSymm_inner) b
+      TauCeti.nondegenerate_inner TauCeti.isSymm_innerₗ b
   refine le_antisymm (fun y hy ↦ ?_) (le_dual_dual L)
   replace hy := mem_dual.mp hy
   -- `y` lies in `K`: a vector `u` orthogonal to `K` lies in `L^∨` with all its real multiples.

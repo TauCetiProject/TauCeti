@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Compactness.LocallyCompact
+public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 
@@ -15,6 +17,9 @@ If the trace `U ∩ S` of `S` on `U` is discrete, every point `x ∈ U ∩ S` is
 `U \ S` belongs to the relative punctured neighbourhood filter `𝓝[U \ {x}] x`
 (`IsDiscrete.sdiff_mem_nhdsWithin`). When `U` is open, `𝓝[U \ {x}] x = 𝓝[≠] x`, giving the ambient
 punctured neighbourhood membership `U \ S ∈ 𝓝[≠] x` (`IsOpen.sdiff_mem_nhdsNE_of_isDiscrete`).
+In a locally compact T1 space, removing from an open set `U` a set `S` which meets every compact
+subset of `U` in finitely many points, such as the bubbling points of a sequence of Floer solutions,
+leaves an open set (`IsOpen.sdiff_of_forall_finite_inter`).
 
 A point `x` of a T1 space is isolated as soon as some function `f` into a Hausdorff space, tending
 to `y` along the cofinite filter, is continuous at `x` with `f x ≠ y`
@@ -22,14 +27,30 @@ to `y` along the cofinite filter, is continuous at `x` with `f x ≠ y`
 which happens only finitely often. For instance, a summable real-valued function that is continuous
 at `x` and nonzero there is one such `f`, with `y = 0`.
 
+On a connected compact space, a dependent function `s` which is not identically zero, and which near
+every point either vanishes identically or has no zero other than that point, has finitely many
+zeros (`TauCeti.finite_setOf_eq_zero_of_forall_eventually`): the set of points near which `s`
+vanishes is open and closed, hence empty, so the nonzero set of `s` is codiscrete, and a codiscrete
+subset of a compact space is cofinite.
+
+In a T1 space, a set is closed and discrete exactly when it meets some neighbourhood of each point
+in a finite set (`TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`).
+
 ## Main results
 
 * `IsDiscrete.sdiff_mem_nhdsWithin`: `U \ S ∈ 𝓝[U \ {x}] x` whenever `U ∩ S` is discrete and
   `x ∈ U ∩ S`.
 * `IsOpen.sdiff_mem_nhdsNE_of_isDiscrete`: `U \ S ∈ 𝓝[≠] x` whenever `U` is open, `U ∩ S` is
   discrete, and `x ∈ U ∩ S`.
+* `IsOpen.sdiff_of_forall_finite_inter`: in a locally compact T1 space, `U \ S` is open whenever
+  `U` is open and `S` meets every compact subset of `U` in a finite set.
 * `Filter.Tendsto.isOpen_singleton_of_cofinite`: in a T1 space, `{x}` is open if some `f` into a
   Hausdorff space with `f → y` along the cofinite filter is continuous at `x` with `f x ≠ y`.
+* `TauCeti.finite_setOf_eq_zero_of_forall_eventually`: on a connected compact space, a function
+  which is not identically zero, and near each point vanishes identically or has no other zero, has
+  finitely many zeros.
+* `TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`: in a T1 space, a set is closed and
+  discrete exactly when it meets some neighbourhood of each point in a finite set.
 -/
 
 public section
@@ -56,6 +77,18 @@ theorem IsOpen.sdiff_mem_nhdsNE_of_isDiscrete {X : Type*} [TopologicalSpace X] {
   rwa [Set.sdiff_eq, Set.inter_comm,
     nhdsWithin_inter_of_mem' (nhdsWithin_le_nhds (hU.mem_nhds hxU))] at h
 
+/-- In a locally compact T1 space, removing from an open set `U` a set `S` which meets every compact
+subset of `U` in finitely many points leaves an open set: a compact neighbourhood in `U` of a point
+of `U \ S` meets `S` in a finite, hence closed, set which misses the point. -/
+theorem IsOpen.sdiff_of_forall_finite_inter {X : Type*} [TopologicalSpace X] [T1Space X]
+    [LocallyCompactSpace X] {U S : Set X} (hU : IsOpen U)
+    (hS : ∀ K, IsCompact K → K ⊆ U → (S ∩ K).Finite) : IsOpen (U \ S) := by
+  refine isOpen_iff_mem_nhds.2 fun y hy ↦ ?_
+  obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds (hU.mem_nhds hy.1)
+  filter_upwards [hK, (hS K hKc hKU).isClosed.isOpen_compl.mem_nhds fun h ↦ hy.2 h.1]
+    with p hpK hpS
+  exact ⟨hKU hpK, fun hp ↦ hpS ⟨hp, hpK⟩⟩
+
 /-- A point `x` of a T1 space is isolated if some function `f` into a Hausdorff space tends to `y`
 along the cofinite filter and is continuous at `x` with `f x ≠ y`: a neighbourhood of `x` on which
 `f` stays away from `y` is finite. For instance, `f` can be a summable real-valued function that
@@ -66,3 +99,49 @@ theorem Filter.Tendsto.isOpen_singleton_of_cofinite {X Y : Type*} [TopologicalSp
   obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hne
   exact isOpen_singleton_of_finite_mem_nhds x (hx.preimage_mem_nhds (hU.mem_nhds hxU))
     ((mem_cofinite.1 (hf (hV.mem_nhds hyV))).subset fun _ hz ↦ Set.disjoint_left.1 hUV hz)
+
+namespace TauCeti
+
+/-- **A function which vanishes identically or has no other zero near each point has finitely many
+zeros.** Let `M` be a connected compact space and `s` a dependent function on `M` with values in
+types with a zero, such as a section of a bundle. If near every point `x` either `s` vanishes
+identically, or `s` has no zero other than possibly `x`, and `s` does not vanish identically, then
+`s` has finitely many zeros. -/
+theorem finite_setOf_eq_zero_of_forall_eventually {M : Type*} [TopologicalSpace M] [CompactSpace M]
+    [ConnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
+    (hdich : ∀ x, (∀ᶠ y in 𝓝 x, s y = 0) ∨ ∀ᶠ y in 𝓝[≠] x, s y ≠ 0) (hne : ∃ x, s x ≠ 0) :
+    {x | s x = 0}.Finite := by
+  -- The set `A` of points near which `s` vanishes is open, and closed: near a point outside `A`,
+  -- `s` vanishes at most at that point.
+  set A := {x | ∀ᶠ y in 𝓝 x, s y = 0}
+  have hAc : IsOpen Aᶜ := isOpen_iff_mem_nhds.2 fun x hx ↦ by
+    have h := eventually_nhdsWithin_iff.1 ((hdich x).resolve_left hx)
+    filter_upwards [h] with y hy hyA
+    by_cases hyx : y = x
+    · exact hx (hyx ▸ hyA)
+    · exact hy hyx hyA.self_of_nhds
+  -- Since `M` is connected and `s` does not vanish identically, `A` is empty.
+  have hA : A = ∅ := by
+    refine (isClopen_iff.1 ⟨isOpen_compl_iff.1 hAc, isOpen_setOfPred_eventually_nhds⟩).resolve_right
+      fun hA ↦ ?_
+    obtain ⟨x, hx⟩ := hne
+    exact hx (hA ▸ mem_univ x : x ∈ A).self_of_nhds
+  -- So the zeros of `s` are isolated, and a codiscrete subset of a compact space is cofinite.
+  have h : {y | s y ≠ 0} ∈ codiscrete M := mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦
+    (hdich x).resolve_left (show x ∉ A by rw [hA]; exact notMem_empty x)
+  simpa [compl_ofPred] using cofinite_le_codiscrete h
+
+/-- In a T1 space, a set is closed and discrete if and only if it meets some neighbourhood of each
+point in a finite set. -/
+theorem isClosed_and_isDiscrete_iff_forall_finite_inter {X : Type*} [TopologicalSpace X]
+    [T1Space X] {s : Set X} : IsClosed s ∧ IsDiscrete s ↔ ∀ x, ∃ U ∈ 𝓝 x, (s ∩ U).Finite := by
+  simp_rw [isClosed_and_discrete_iff, disjoint_principal_right]
+  refine forall_congr' fun x ↦ ⟨fun h ↦ ⟨insert x sᶜ, insert_mem_nhds_iff.2 h, ?_⟩, ?_⟩
+  · -- The only point of `s` in `insert x sᶜ` is `x`.
+    exact (finite_singleton x).subset fun y ⟨hys, hy⟩ ↦ hy.resolve_right (not_not.2 hys)
+  · -- Removing the finitely many points of `s ∩ U` from `U` leaves a punctured neighbourhood.
+    rintro ⟨U, hU, hfin⟩
+    exact mem_of_superset (nhdsNE_of_nhdsNE_sdiff_finite (mem_nhdsWithin_of_mem_nhds hU)
+      hfin.to_subtype) fun y hy hys ↦ hy.2 ⟨hys, hy.1⟩
+
+end TauCeti

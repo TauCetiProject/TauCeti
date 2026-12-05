@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -42,9 +43,15 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
 
 * `TauCeti.W1p.ofTestFunctionₗ` and `TauCeti.W1p.ofTestFunctionₗ_injective`: the linear embedding
   `C_c^∞(Ω) → W^{1,p}(Ω)`, and its injectivity.
+* `TauCeti.W1p.norm_sq_ofTestFunctionₗ_top_le`: on the whole space, the squared `W^{1,2}` norm of
+  a finite family of test functions is at most the integral of their squared values and gradients.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
-* `TauCeti.W1p0.valueL`: the canonical continuous value map into `Lᵖ(Ω)`.
+* `TauCeti.W1p0.valueL` and `TauCeti.W1p0.valueL_injective`: the canonical continuous value map
+  into `Lᵖ(Ω)`, and its injectivity.
+* `TauCeti.W1p0.aestronglyMeasurable_value` and `TauCeti.W1p0.aestronglyMeasurable_gradient`: the
+  values and the gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)`
+  are almost everywhere strongly measurable families in `Lᵖ(Ω)`.
 * `TauCeti.W1p0.denseRange_valueL_two`: test functions make the value map from
   `W^{1,2}_0(Ω)` dense in `L²(Ω)`, and `TauCeti.W1p0.valueL_ne_zero`: on a nonempty `Ω` the value
   map is nonzero for every `p`.
@@ -155,6 +162,31 @@ theorem W1p.norm_gradient_ofTestFunctionₗ_top_sq (phi : 𝓓((⊤ : Opens E), 
   exact integral_congr_ae ((W1p.gradient_ofTestFunctionₗ_top_ae (p := 2) phi).mono fun x hx ↦ by
     simp only [hx, norm_gradient_eq_norm_fderiv])
 
+open scoped Gradient in
+/-- On the whole space, the squared `W^{1,2}` norm of a finite family of embedded test functions,
+with the sup norm on the family, is at most the integral of the sum of their squares plus the sum
+of their squared gradients. -/
+theorem W1p.norm_sq_ofTestFunctionₗ_top_le {ι : Type*} [Fintype ι]
+    (phi : ι → 𝓓((⊤ : Opens E), ℝ)) :
+    ‖fun i ↦ W1p.ofTestFunctionₗ mu ⊤ 2 (phi i)‖ ^ 2 ≤
+      ∫ x, (∑ i, phi i x ^ 2 + ∑ i, ‖∇ (phi i : E → ℝ) x‖ ^ 2) ∂mu := by
+  have hphi (i : ι) : Integrable (fun x ↦ phi i x ^ 2) mu := by
+    simpa using (phi i).continuous.integrable_norm_sq_of_hasCompactSupport (μ := mu)
+      (phi i).hasCompactSupport
+  have hgrad (i : ι) : Integrable (fun x ↦ ‖∇ (phi i : E → ℝ) x‖ ^ 2) mu :=
+    (continuous_gradient_testFunction (phi i)).integrable_norm_sq_of_hasCompactSupport
+      (phi i).hasCompactSupport.gradient
+  have hnorm (i : ι) : ‖W1p.ofTestFunctionₗ mu ⊤ 2 (phi i)‖ ^ 2 =
+      (∫ x, phi i x ^ 2 ∂mu) + ∫ x, ‖∇ (phi i : E → ℝ) x‖ ^ 2 ∂mu := by
+    simp only [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq,
+      W1p.norm_value_ofTestFunctionₗ_top_sq, W1p.norm_gradient_ofTestFunctionₗ_top_sq,
+      norm_gradient_eq_norm_fderiv]
+  refine (Pi.norm_pow_le_sum_norm_pow _ two_ne_zero).trans (le_of_eq ?_)
+  simp_rw [hnorm, Finset.sum_add_distrib]
+  rw [← integral_finsetSum _ fun i _ ↦ hphi i, ← integral_finsetSum _ fun i _ ↦ hgrad i,
+    ← integral_add (integrable_finsetSum _ fun i _ ↦ hphi i)
+      (integrable_finsetSum _ fun i _ ↦ hgrad i)]
+
 /-- The embedding of the test functions is **injective**: two test functions with the same jet
 agree almost everywhere on `Ω`, hence everywhere, being continuous, supported in `Ω`, and measured
 by a Haar measure, which is positive on nonempty open sets. So `W^{1,p}(Ω)` really does contain a
@@ -233,6 +265,33 @@ def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
+
+/-- The value map of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)` restricted to the subspace. -/
+theorem W1p0.valueL_eq_comp :
+    W1p0.valueL (mu := mu) (Omega := Omega) (p := p) =
+      W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
+  ext1 u
+  simp
+
+/-- The value map of `W^{1,p}_0(Ω)` is injective: an element is determined by its value. -/
+theorem W1p0.valueL_injective :
+    Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) :=
+  fun _ _ h ↦ Subtype.ext (W1p.ext_value (by simpa only [W1p0.valueL_apply] using h))
+
+/-- The values of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an almost
+everywhere strongly measurable family in `Lᵖ(Ω)`. -/
+theorem W1p0.aestronglyMeasurable_value {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
+    AEStronglyMeasurable (fun t => W1p.value (u t : W1p mu Omega p)) ν := by
+  simpa only [W1p0.valueL_apply] using W1p0.valueL.continuous.comp_aestronglyMeasurable hu
+
+/-- The gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an
+almost everywhere strongly measurable family in `Lᵖ(Ω)`. -/
+theorem W1p0.aestronglyMeasurable_gradient {α : Type*} [MeasurableSpace α] {ν : Measure α}
+    {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
+    AEStronglyMeasurable (fun t => W1p.gradient (u t : W1p mu Omega p)) ν := by
+  simpa only [Function.comp_apply, W1p.gradientL_apply] using
+    (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
 
 /-- The value map `W^{1,2}_0(Ω) → L²(Ω)` has dense range.  Indeed, its range contains
 all test functions, and an `L²` function orthogonal to every test function vanishes almost

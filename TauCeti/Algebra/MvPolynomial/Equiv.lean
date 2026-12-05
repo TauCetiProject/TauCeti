@@ -38,6 +38,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.finSuccEquiv'_zero`: for `p = 0` this is Mathlib's `MvPolynomial.finSuccEquiv`.
 * `MvPolynomial.degreeOf_eval_C_finSuccEquiv_le`: specializing `X₀ = a` via `finSuccEquiv` bounds
   the degree in `Xⱼ` by `P.degreeOf j.succ`.
+* `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
+  `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
+  evaluation at `x default` to `eval x`.
 * `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
   commutes with mapping the coefficients along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
@@ -59,6 +62,10 @@ the last variable is kept. Specializing the base variables in this form gives th
 `(optionEquivLeft R (Fin n) (rename finSuccEquivLast f)).map (eval α)`
 (`MvPolynomial.eval_optionEquivRight`), whose value at `β` is the value of `f` at `Fin.snoc α β`
 (`MvPolynomial.polynomial_eval_map_optionEquivLeft_rename_finSuccEquivLast`).
+More generally, specializing the coefficients of `optionEquivLeft R σ f` at a point `s` with
+values in an `R`-algebra `A` and the polynomial variable at `y` evaluates `f` at the point
+`Option.elim · y s` (`MvPolynomial.optionEquivLeft_elim_aeval`); for real polynomials and complex
+points, this is how a real polynomial singled out in one variable is evaluated off the real line.
 
 -/
 
@@ -155,6 +162,20 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
 
+/-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
+derivative. -/
+theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomial σ R) :
+    uniqueAlgEquiv R σ (pderiv i f) = (uniqueAlgEquiv R σ f).derivative := by
+  ext n
+  simp only [Polynomial.coeff_derivative, coeff_uniqueAlgEquiv, Unique.eq_default i, coeff_pderiv,
+    Finsupp.single_eq_same, ← Finsupp.single_add]
+
+/-- In one variable, evaluating `uniqueAlgEquiv R σ g` at `x default` equals evaluating `g` at
+`x`. -/
+theorem eval_uniqueAlgEquiv {σ : Type*} [Unique σ] (x : σ → R) (g : MvPolynomial σ R) :
+    Polynomial.eval (x default) (uniqueAlgEquiv R σ g) = eval x g := by
+  rw [← MvPolynomial.eval₂_id, ← Polynomial.eval₂_id, eval₂_uniqueAlgEquiv]
+
 section Map
 
 variable {S : Type*} [CommSemiring S]
@@ -228,6 +249,17 @@ theorem finSuccEquiv_rename_finRotate (f : MvPolynomial (Fin (n + 1)) R) :
     · simp [finSuccEquiv_X_succ, optionEquivLeft_X_some]
   exact DFunLike.congr_fun h f
 
+/-- Moving the distinguished variable into the coefficients commutes with renaming the
+remaining variables along any map. -/
+theorem optionEquivRight_rename {σ τ : Type*} (f : σ → τ) (p : MvPolynomial (Option σ) R) :
+    optionEquivRight R τ (rename (Option.map f) p) =
+      rename f (optionEquivRight R σ p) := by
+  have h : (optionEquivRight R τ).toAlgHom.comp (rename (Option.map f)) =
+      ((rename f).restrictScalars R).comp (optionEquivRight R σ).toAlgHom := by
+    ext i : 1
+    cases i <;> simp
+  exact DFunLike.congr_fun h p
+
 /-- Moving the polynomial variable into the coefficient ring maps a constant multivariate
 polynomial by the univariate constant-coefficient homomorphism. -/
 theorem optionEquivRight_optionEquivLeft_symm_C {σ : Type*} (g : MvPolynomial σ R) :
@@ -293,6 +325,18 @@ theorem eval_optionEquivRight {σ : Type*} (x : σ → R) (g : MvPolynomial (Opt
     eval (Polynomial.C ∘ x) (optionEquivRight R σ g) = (optionEquivLeft R σ g).map (eval x) := by
   have h := eval₂Hom_optionEquivRight_optionEquivLeft_symm (RingHom.id R) x (optionEquivLeft R σ g)
   rwa [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, Polynomial.mapRingHom_id] at h
+
+/-- Evaluating the coefficients of `optionEquivLeft R σ f` at `s` in an `R`-algebra `A` and then
+the polynomial variable at `y` is evaluating `f` at the point `fun x ↦ Option.elim x y s`. For
+`A = R` this is Mathlib's `MvPolynomial.optionEquivLeft_elim_eval`. -/
+theorem optionEquivLeft_elim_aeval {σ A : Type*} [CommSemiring A] [Algebra R A] (s : σ → A)
+    (y : A) (f : MvPolynomial (Option σ) R) :
+    aeval (fun x ↦ Option.elim x y s) f =
+      ((optionEquivLeft R σ f).map (aeval (R := R) s).toRingHom).eval y := by
+  induction f using MvPolynomial.induction_on with
+  | C r => simp [optionEquivLeft_C]
+  | add p q hp hq => simp only [map_add, Polynomial.map_add, Polynomial.eval_add, hp, hq]
+  | mul_X p i hp => cases i <;> simp [optionEquivLeft_X_none, optionEquivLeft_X_some, hp]
 
 section Last
 

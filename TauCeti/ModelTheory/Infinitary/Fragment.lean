@@ -191,9 +191,9 @@ theorem mem_sInf {𝒜 : Set (Fragment L)} {p : Σ n, L.BoundedFormulaω Empty n
 /-- Fragments form a complete lattice, whose meets are intersections. -/
 instance : CompleteLattice (Fragment L) :=
   completeLatticeOfInf (Fragment L) fun _ =>
-    ⟨fun A hA => IsConcreteLE.le_iff.2 fun _ hp => mem_sInf.1 hp A hA,
-      fun _ hB => IsConcreteLE.le_iff.2 fun _ hp =>
-        mem_sInf.2 fun _ hA => IsConcreteLE.le_iff.1 (hB hA) hp⟩
+    ⟨fun A hA => IsMemLE.le_iff_mem_imp_mem.2 fun _ hp => mem_sInf.1 hp A hA,
+      fun _ hB => IsMemLE.le_iff_mem_imp_mem.2 fun _ hp =>
+        mem_sInf.2 fun _ hA => IsMemLE.le_iff_mem_imp_mem.1 (hB hA) hp⟩
 
 /-- Every formula belongs to the top fragment. -/
 @[simp]
@@ -246,7 +246,7 @@ theorem coe_sSup (𝒜 : Set (Fragment L)) :
   refine Set.Subset.antisymm ?_
     (Set.iUnion₂_subset fun A hA => SetLike.coe_subset_coe.2 (le_sSup hA))
   exact SetLike.coe_subset_coe.2 (sSup_le (s := 𝒜) (a := U) fun A hA =>
-    IsConcreteLE.le_iff.2 fun _ hp => Set.mem_iUnion₂.2 ⟨A, hA, hp⟩)
+    IsMemLE.le_iff_mem_imp_mem.2 fun _ hp => Set.mem_iUnion₂.2 ⟨A, hA, hp⟩)
 
 /-- A formula belongs to the join of a family of fragments exactly when it belongs to one of
 them. -/
@@ -329,7 +329,7 @@ theorem subset_generated (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
 theorem generated_le_iff {S : Set (Σ n, L.BoundedFormulaω Empty n)} {A : Fragment L} :
     generated S ≤ A ↔ S ⊆ A := by
   refine ⟨fun h => (subset_generated S).trans (SetLike.coe_subset_coe.2 h),
-    fun h => IsConcreteLE.le_iff.2 fun p hp => ?_⟩
+    fun h => IsMemLE.le_iff_mem_imp_mem.2 fun p hp => ?_⟩
   induction hp with
   | base hp => exact h hp
   | imp_left _ ih => exact A.imp_left_mem ih
@@ -353,6 +353,17 @@ theorem generated_mono {S T : Set (Σ n, L.BoundedFormulaω Empty n)} (h : S ⊆
 theorem generated_coe (A : Fragment L) :
     generated (A : Set (Σ n, L.BoundedFormulaω Empty n)) = A :=
   le_antisymm (generated_le_iff.2 le_rfl) (subset_generated _)
+
+/-- Atomic formulas have no components, so a set of atomic formulas generates the fragment
+consisting of exactly those formulas. -/
+theorem coe_generated_of_forall_isAtomic {S : Set (Σ n, L.BoundedFormulaω Empty n)}
+    (hS : ∀ p ∈ S, p.2.IsAtomic) :
+    ((generated S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)) = S := by
+  refine Set.Subset.antisymm (fun p hp => ?_) (subset_generated _)
+  induction hp with
+  | base h => exact h
+  | imp_left _ ih | imp_right _ ih | all_body _ ih | iInf_comp _ _ ih | iSup_comp _ _ ih =>
+    cases hS _ ih
 
 /-! ### Countability -/
 
@@ -477,6 +488,16 @@ theorem mem_slice {A : Fragment L} {n : ℕ} {φ : L.BoundedFormulaω Empty n} :
 slice subtypes is `Set.inclusion (slice_mono hAB n)`. -/
 theorem slice_mono {A B : Fragment L} (hAB : A ≤ B) (n : ℕ) : A.slice n ⊆ B.slice n :=
   fun _ hφ => hAB hφ
+
+/-- Every formula with `n` bound-variable slots lies in the arity slice of the top fragment. -/
+@[simp]
+theorem slice_top (n : ℕ) : (⊤ : Fragment L).slice n = Set.univ :=
+  Set.eq_univ_of_forall fun _ => mem_top _
+
+/-- The arity slices of the bottom fragment are empty. -/
+@[simp]
+theorem slice_bot (n : ℕ) : (⊥ : Fragment L).slice n = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ => notMem_bot _
 
 /-- Every arity slice of a countable fragment is countable. -/
 theorem slice_countable {A : Fragment L}

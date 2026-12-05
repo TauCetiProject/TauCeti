@@ -111,6 +111,8 @@ equation `Δη = P η` for `η = δα / α` describes the infinitesimal deformat
   everywhere.
 * `TauCeti.exists_pos_forall_ae_eq_zero_of_integral_mul_neg_laplacian_add_mul_eq_zero`: weak `L²`
   solutions of `-Δh + V h = 0` vanish for every bounded potential `V` close enough to `P`.
+* `TauCeti.integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul`: Green's
+  identity `∫ h (-Δφ + V φ) = ∫ (-Δh + V h) φ` for `C²` functions `h`.
 * `TauCeti.integral_mul_neg_laplacian_add_mul_eq_zero_of_laplacian_eq_mul`: a `C²` solution of
   `Δh = V h` is a weak solution.
 * `TauCeti.integrable_and_integral_mul_neg_laplacian_add_mul_eq_of_re_im`: real weak solutions
@@ -201,7 +203,7 @@ theorem exists_continuousLinearMap_integral_mul_neg_laplacian_add_mul_eq [Nontri
     exact integral_congr_ae (ae_of_all _ fun z ↦ mul_comm _ _)
   set S := schrodingerToLp hP
   set ι :=
-    (TestFunction.ambientToLp 2 volume : TestFn E →L[ℝ] Lp ℝ 2 (volume : Measure E)).toLinearMap
+    (TestFunction.ambientToLp ℝ 2 volume : TestFn E →L[ℝ] Lp ℝ 2 (volume : Measure E)).toLinearMap
   have hSφ (φ : TestFn E) : S φ =
       (memLp_neg_laplacian_add_mul hP φ.contDiff φ.hasCompactSupport).toLp _ := rfl
   have hιφ (φ : TestFn E) : ι φ =
@@ -233,7 +235,7 @@ theorem exists_continuousLinearMap_integral_mul_neg_laplacian_add_mul_eq [Nontri
         _ = _ := by
             -- Green's identity `∫ φ (-Δφ) = ∫ ‖Dφ‖²`.
             have hG := integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := volume)
-              φ.contDiff (φ.contDiff.of_le (by norm_num)) φ.hasCompactSupport
+              (fun _ _ ↦ φ.contDiff.contDiffAt) (φ.contDiff.of_le (by norm_num)) φ.hasCompactSupport
             simp only [real_inner_self_eq_norm_sq, norm_gradient_eq_norm_fderiv] at hG
             rw [integral_add hΔφ hPφ]
             simp only [mul_neg, integral_neg, hG]
@@ -393,6 +395,39 @@ private theorem schrodingerForm_eq_zero (hP : MemLp P ⊤ (volume : Measure E))
   rw [← integral_value_mul_eq_schrodingerForm hP]
   exact hweak φ φ.contDiff φ.hasCompactSupport
 
+/-- **Green's identity for a Schrödinger operator.** If `h` is `C²`, then
+`∫ h (-Δφ + Q φ) = ∫ (-Δh + Q h) φ` for every smooth compactly supported `φ` and every potential
+`Q`. No integrability of `h` and no regularity of `Q` is needed: when `Q h φ` is not integrable,
+neither side is. -/
+theorem integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul {Q h : E → ℝ}
+    (hh : ContDiff ℝ 2 h) (φ : E → ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) :
+    ∫ z, h z * (-Δ φ z + Q z * φ z) = ∫ z, (-Δ h z + Q z * h z) * φ z := by
+  set ψ : TestFunction (⊤ : TopologicalSpace.Opens E) ℝ ⊤ := ⟨φ, hφ, hφc, by simp⟩
+  have hgreen := hh.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
+    (μ := volume) ψ
+  simp only [ψ, TestFunction.coe_mk, smul_eq_mul] at hgreen
+  have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
+  have i₁ : Integrable (fun z ↦ -(Δ φ z * h z)) volume :=
+    ((hφ2.continuous_laplacian.mul hh.continuous).integrable_of_hasCompactSupport
+      hφc.laplacian.mul_right).neg
+  have i₂ : Integrable (fun z ↦ -(Δ h z * φ z)) volume :=
+    ((hh.continuous_laplacian.mul hφ.continuous).integrable_of_hasCompactSupport
+      hφc.mul_left).neg
+  have e₁ : (fun z ↦ h z * (-Δ φ z + Q z * φ z)) =
+      fun z ↦ -(Δ φ z * h z) + Q z * h z * φ z := funext fun z ↦ by ring
+  have e₂ : (fun z ↦ (-Δ h z + Q z * h z) * φ z) =
+      fun z ↦ -(Δ h z * φ z) + Q z * h z * φ z := funext fun z ↦ by ring
+  rw [e₁, e₂]
+  by_cases hQ : Integrable (fun z ↦ Q z * h z * φ z) volume
+  · rw [integral_add i₁ hQ, integral_add i₂ hQ, integral_neg, integral_neg, hgreen]
+    simp only [mul_comm]
+  · rw [integral_undef fun h' ↦ hQ ((h'.sub i₁).congr (ae_of_all _ fun z ↦ by
+        simp only [Pi.sub_apply]
+        ring)),
+      integral_undef fun h' ↦ hQ ((h'.sub i₂).congr (ae_of_all _ fun z ↦ by
+        simp only [Pi.sub_apply]
+        ring))]
+
 /-- **Classical solutions are weak solutions.** If `h` is `C²` and `Δh = Q h` at every point,
 then `∫ h (-Δφ + Q φ) = 0` for every smooth compactly supported `φ`. No integrability of `h` and
 no regularity of `Q` is needed. -/
@@ -400,21 +435,8 @@ theorem integral_mul_neg_laplacian_add_mul_eq_zero_of_laplacian_eq_mul {Q h : E 
     (hh : ContDiff ℝ 2 h) (hΔ : ∀ z, Δ h z = Q z * h z) (φ : E → ℝ)
     (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) :
     ∫ z, h z * (-Δ φ z + Q z * φ z) = 0 := by
-  set ψ : TestFunction (⊤ : TopologicalSpace.Opens E) ℝ ⊤ := ⟨φ, hφ, hφc, by simp⟩
-  have hgreen := hh.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
-    (μ := volume) ψ
-  simp only [ψ, TestFunction.coe_mk, smul_eq_mul] at hgreen
-  have hφ2 : ContDiff ℝ 2 φ := hφ.of_le (by simp)
-  have i₁ : Integrable (fun z ↦ Δ φ z * h z) volume :=
-    (hφ2.continuous_laplacian.mul hh.continuous).integrable_of_hasCompactSupport
-      hφc.laplacian.mul_right
-  have i₂ : Integrable (fun z ↦ φ z * Δ h z) volume :=
-    (hφ.continuous.mul hh.continuous_laplacian).integrable_of_hasCompactSupport hφc.mul_right
-  calc ∫ z, h z * (-Δ φ z + Q z * φ z) = ∫ z, (φ z * Δ h z - Δ φ z * h z) := by
-        refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
-        simp only [hΔ z]
-        ring
-    _ = 0 := by rw [integral_sub i₂ i₁, hgreen, sub_self]
+  simp only [integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul hh φ hφ hφc,
+    hΔ, neg_add_cancel, zero_mul, integral_zero]
 
 /-- **Uniqueness of weak solutions is stable under small perturbations of the potential.** Let `P`
 be essentially bounded, almost everywhere nonnegative, and almost everywhere at least `a > 0`

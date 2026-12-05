@@ -27,10 +27,11 @@ permutation, and renaming the entries by an equivalence conjugates that permutat
 example, `TauCeti.KnotTheory.BraidWord.Cyclic` uses them to identify the closures of cyclically
 rotated braid words. Separately, rotating a power of a word gives a power of the rotated word:
 in the combinatorics of words of Lyndon and Schützenberger, a cyclic conjugate of a power is used
-throughout as a power of a cyclic conjugate. Finally, the prefix sums (and products) of a
-rotated list are computed from those of the original list, as needed when a construction indexed
-by the prefix sums of a cycle of digits is compared with the same construction for a rotated
-cycle.
+throughout as a power of a cyclic conjugate. Consequently a power of a cyclic conjugate of a word
+is a factor of a power of the word, and a word is a power `uⁿ`, `n ≥ 2`, of a word exactly when
+its cyclic conjugates are. Finally, the prefix sums (and products) of a rotated list are computed
+from those of the original list, as needed when a construction indexed by the prefix sums of a
+cycle of digits is compared with the same construction for a rotated cycle.
 
 ## Main results
 
@@ -46,12 +47,19 @@ cycle.
 * `List.prod_take_mul_prod_take_rotate`: the prefix products of a rotated list, computed from
   the prefix products of the doubled list.
 * `List.ofFn_comp_finRotate_pow`: precomposing with a power of `finRotate` rotates `List.ofFn`.
+* `List.rotate_eq_getElem_cons_drop_append_take` and
+  `List.rotate_add_one_eq_drop_append_take_append_getElem`: rotating by `k` brings the entry `l[k]`
+  to the front, and rotating once more moves it to the end.
 * `List.apply_rotate_of_append_singleton`: a function of lists that is unchanged by moving the
   first entry to the end is invariant under every rotation.
 * `List.rotate_flatten_replicate`: rotating the power `wⁿ = (replicate n w).flatten` of a word
   gives the `n`-th power of the same rotation of `w`.
 * `List.exists_isRotated_flatten_replicate_of_append_eq`: a cyclic conjugate of a power of a word
   is a power of a cyclic conjugate of that word.
+* `List.IsRotated.flatten_replicate_infix`: a power of a cyclic conjugate of a word is a factor of
+  a power of that word.
+* `List.IsRotated.exists_eq_flatten_replicate_iff`: a word is a power `uⁿ`, `n ≥ 2`, exactly when
+  its cyclic conjugates are.
 
 ## References
 
@@ -215,6 +223,17 @@ theorem ofFn_comp_finRotate_pow {α : Type*} {n : ℕ} (f : Fin n → α) (k : �
     congr 1
     exact Fin.ext (Fin.coe_finRotate_pow k ⟨i, hi⟩)
 
+/-- Rotating a list by `k < l.length` brings its entry `l[k]` to the front. -/
+theorem rotate_eq_getElem_cons_drop_append_take {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate k = l[k] :: (l.drop (k + 1) ++ l.take k) := by
+  rw [rotate_eq_drop_append_take hk.le, drop_eq_getElem_cons hk, cons_append]
+
+/-- Rotating a list by `k + 1`, for `k < l.length`, moves its entry `l[k]` to the end. -/
+theorem rotate_add_one_eq_drop_append_take_append_getElem {α : Type*} {l : List α} {k : ℕ}
+    (hk : k < l.length) : l.rotate (k + 1) = l.drop (k + 1) ++ l.take k ++ [l[k]] := by
+  rw [← rotate_rotate, rotate_eq_getElem_cons_drop_append_take hk]
+  simp
+
 /-- A function of lists that does not change when the first entry is moved to the end is invariant
 under every rotation. -/
 theorem apply_rotate_of_append_singleton {α β : Type*} (f : List α → β)
@@ -253,5 +272,27 @@ theorem exists_isRotated_flatten_replicate_of_append_eq {α : Type*} {w s t : Li
       t ++ s = (replicate n w').flatten :=
   ⟨w.rotate s.length, IsRotated.forall w _,
     by rw [← rotate_append_length_eq, ← h, rotate_flatten_replicate]⟩
+
+/-- If `l` is a rotation of `l'`, the concatenation of `n` copies of `l` is a factor of the
+concatenation of `n + 1` copies of `l'`. -/
+theorem IsRotated.flatten_replicate_infix {α : Type*} {l l' : List α} (h : l ~r l') (n : ℕ) :
+    (replicate n l).flatten <:+: (replicate (n + 1) l').flatten := by
+  obtain ⟨k, hk, rfl⟩ := isRotated_iff_mod.1 h.symm
+  rw [rotate_eq_drop_append_take hk]
+  -- `x (y x)ⁿ y = (x y)ⁿ x y = (x y)ⁿ⁺¹` with `x = l'.take k` and `y = l'.drop k`
+  refine ⟨l'.take k, l'.drop k, ?_⟩
+  have hblock := append_flatten_map_append (replicate n (l'.drop k)) (l'.take k)
+  simp only [map_replicate] at hblock
+  rw [hblock]
+  simp [replicate_succ']
+
+/-- A cyclic rotation of a word is a power `uⁿ` of a word `u` with `n ≥ 2` exactly when the word
+itself is such a power. -/
+theorem IsRotated.exists_eq_flatten_replicate_iff {α : Type*} {l l' : List α} (h : l ~r l') :
+    (∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) ↔ ∃ u n, 2 ≤ n ∧ l' = (replicate n u).flatten := by
+  suffices ∀ {l l' : List α}, l ~r l' → (∃ u n, 2 ≤ n ∧ l = (replicate n u).flatten) →
+      ∃ u n, 2 ≤ n ∧ l' = (replicate n u).flatten from ⟨this h, this h.symm⟩
+  rintro l l' ⟨k, rfl⟩ ⟨u, n, hn, rfl⟩
+  exact ⟨u.rotate k, n, hn, rotate_flatten_replicate u n k⟩
 
 end List

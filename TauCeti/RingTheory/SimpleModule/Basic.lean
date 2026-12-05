@@ -7,6 +7,12 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
+public import Mathlib.RingTheory.SimpleRing.Defs
+public import TauCeti.Algebra.Module.Generator
+-- Private: `isSimpleRing_iff_isTwoSided_imp` is used only inside the proof of
+-- `TauCeti.Module.IsGenerator.of_isSimpleRing`.
+import Mathlib.RingTheory.SimpleRing.Congr
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
 # Simple and semisimple modules: commuting scalars, products, linear maps, idempotents
@@ -44,6 +50,12 @@ finite-generation hypothesis.
   every cyclic submodule `R ∙ v` is isomorphic to `R f` for an idempotent `f` fixing `v`.
 * `IsSemisimpleRing.subsingleton_of_subsingleton_linearMap`: vanishing of all linear maps
   to the regular module detects the zero module over a semisimple ring.
+* `RingHom.isSemisimpleModule_iff_of_surjective`: semisimplicity is unchanged by pulling the
+  action back along a surjective ring map.
+* `TauCeti.isSimpleModule_iff_of_isScalarTower_quotient`: an `R ⧸ I`-module is simple over `R`
+  exactly when it is simple over `R ⧸ I`.
+* `TauCeti.Module.IsGenerator.of_isSimpleRing`: every nontrivial module over a simple semisimple
+  ring is a generator of the module category.
 -/
 
 public section
@@ -112,7 +124,7 @@ theorem _root_.IsSemisimpleModule.exists_apply_eq_iff [IsSemisimpleModule R M] {
     have hfw := LinearMap.congr_fun hf ⟨w, Submodule.mem_span_singleton_self w⟩
     rw [LinearMap.comp_apply, Submodule.subtype_apply] at hfw
     rw [hfw, ← hw]
-    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     -- `liftQ` evaluates on the class of `1` to `1 • x` by definition; the `Ideal R` and
     -- `Submodule R R` forms of the kernel condition block rewriting with `Submodule.liftQ_apply`
     exact one_smul R x
@@ -146,5 +158,51 @@ theorem _root_.IsSemisimpleRing.subsingleton_of_subsingleton_linearMap [IsSemisi
     (fun a ha => (he a).1 ha)
   have he0 : e = 0 := by simpa only [h.elim f 0, LinearMap.zero_apply] using hf.symm
   simpa only [he0, zero_smul] using hex.symm
+
+/-- **Every nontrivial module over a simple semisimple ring is a generator.** Its trace ideal
+`⨆ f : M →ₗ[R] R, range f` is a nonzero two-sided ideal of `R` (by
+`IsSemisimpleRing.subsingleton_of_subsingleton_linearMap`), hence equals `⊤` by simplicity of `R`.
+-/
+instance Module.IsGenerator.of_isSimpleRing [IsSimpleRing R] [IsSemisimpleRing R] [Nontrivial M] :
+    Module.IsGenerator R M := by
+  rw [Module.isGenerator_iff_iSup_range_eq_top]
+  let I : Ideal R := ⨆ f : M →ₗ[R] R, LinearMap.range f
+  have htwo : I.IsTwoSided := ⟨fun b ha ↦
+    Submodule.iSup_induction (p := fun f : M →ₗ[R] R ↦ LinearMap.range f)
+      (motive := fun y ↦ y * b ∈ I) ha
+      (fun f _ ⟨m, hm⟩ ↦ hm ▸ Submodule.mem_iSup_of_mem ((LinearMap.mulRight R b).comp f) ⟨m, rfl⟩)
+      (by rw [zero_mul]; exact I.zero_mem)
+      (fun _ _ h₁ h₂ ↦ by rw [add_mul]; exact I.add_mem h₁ h₂)⟩
+  have hne : I ≠ ⊥ := by
+    intro hbot
+    have hsub : Subsingleton (M →ₗ[R] R) := subsingleton_of_forall_eq 0 fun f ↦ by
+      ext m
+      have hf : f m ∈ I :=
+        Submodule.mem_iSup_of_mem (p := fun g : M →ₗ[R] R ↦ LinearMap.range g) f ⟨m, rfl⟩
+      rw [hbot] at hf
+      exact Ideal.mem_bot.mp hf
+    exact not_subsingleton M (IsSemisimpleRing.subsingleton_of_subsingleton_linearMap hsub)
+  exact ((isSimpleRing_iff_isTwoSided_imp.mp ‹_›).2 I htwo).resolve_left hne
+
+/-! ### Semisimplicity along a surjective ring map -/
+
+/-- **Semisimplicity along a surjective ring map.** If `σ : R →+* S` is surjective and compatible
+with the actions of `R` and `S` on `M`, then `M` is semisimple over `R` exactly when it is
+semisimple over `S`. -/
+theorem _root_.RingHom.isSemisimpleModule_iff_of_surjective {R S M : Type*} [Ring R] [Ring S]
+    [AddCommGroup M] [Module R M] [Module S M] (σ : R →+* S) (hσ : Function.Surjective σ)
+    (h : ∀ (r : R) (m : M), σ r • m = r • m) :
+    IsSemisimpleModule R M ↔ IsSemisimpleModule S M := by
+  have : RingHomSurjective σ := ⟨hσ⟩
+  exact LinearMap.isSemisimpleModule_iff_of_bijective (M' := M) (N' := M) (σ := σ)
+    ⟨⟨id, fun _ _ ↦ rfl⟩, fun r m ↦ (h r m).symm⟩ Function.bijective_id
+
+/-- **Simplicity over `R` and over `R ⧸ I` agree** for an `R ⧸ I`-module. -/
+theorem isSimpleModule_iff_of_isScalarTower_quotient {I : Ideal R} [I.IsTwoSided]
+    [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M] :
+    IsSimpleModule R M ↔ IsSimpleModule (R ⧸ I) M :=
+  LinearMap.isSimpleModule_iff_of_bijective (σ := Ideal.Quotient.mk I)
+    ⟨⟨id, fun _ _ ↦ rfl⟩, fun a x ↦ (quotient_mk_smul_of_isScalarTower a x).symm⟩
+    Function.bijective_id
 
 end TauCeti

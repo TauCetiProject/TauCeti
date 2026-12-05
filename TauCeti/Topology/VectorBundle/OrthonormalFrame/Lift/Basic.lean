@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
+public import TauCeti.Topology.FiberBundle.Principal.Equiv
+import TauCeti.Topology.FiberBundle.Principal.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Isometry
 
 /-!
@@ -26,8 +28,9 @@ lands in `SO(n)`, each fibre of `P` is a `G`-torsor, so its image is one `ρG`-o
 contained in one `SO(n)`-orbit, which singles out an orientation of `E`. There is no numerability
 field; on paracompact Hausdorff bases every principal bundle is numerable.
 
-An *equivalence* of lifts (`TauCeti.OrthonormalFrameLift.Equiv`) is a family of equivariant
-bijections between the fibres of the two principal bundles, inducing a homeomorphism of total
+An *equivalence* of lifts (`TauCeti.OrthonormalFrameLift.Equiv`) is an equivalence of the two
+principal bundles (`TauCeti.PrincipalBundle.Equiv`), a family of equivariant bijections between
+their fibres, inducing a homeomorphism of total
 spaces (`TauCeti.OrthonormalFrameLift.Equiv.toHomeomorph`) and commuting with the frame maps.
 Equivalences have identities, inverses and composites.
 
@@ -53,7 +56,8 @@ main instance.
 
 Precomposing every frame of a lift along `ρ` with a fixed linear isometry `r` of the model gives
 a lift along any `ρ'` with `ρ g ∘ r = r ∘ ρ' g`, on the same principal bundle
-(`TauCeti.OrthonormalFrameLift.precomp`).
+(`TauCeti.OrthonormalFrameLift.precomp`). Equivalences of lifts are equivalences of the lifts with
+precomposed frames (`TauCeti.OrthonormalFrameLift.Equiv.precomp`).
 
 ## Main definitions
 
@@ -67,11 +71,14 @@ a lift along any `ρ'` with `ρ g ∘ r = r ∘ ρ' g`, on the same principal bu
   lift and of an equivalence along fibrewise isometries.
 * `TauCeti.OrthonormalFrameLift.precomp`: the lift whose frames are those of a lift precomposed
   with a fixed isometry of the model.
+* `TauCeti.OrthonormalFrameLift.Equiv.precomp`: the equivalence of lifts with precomposed frames
+  induced by an equivalence of lifts.
 
 ## Main results
 
 * `TauCeti.OrthonormalFrameLift.frameAt_smul`: the frame of `p • g` is the frame of `p`
   precomposed with `ρ g`.
+* `TauCeti.OrthonormalFrameLift.Equiv.frameAt_toEquiv`: an equivalence of lifts keeps the frames.
 * `TauCeti.OrthonormalFrameLift.finrank_fiber`, `TauCeti.OrthonormalFrameLift.finrank_model`:
   a bundle whose orthonormal frame bundle of rank `n` has a lift has fibres of dimension `n`.
 * `TauCeti.OrthonormalFrameLift.pullback_map`,
@@ -215,24 +222,24 @@ theorem toFrame_smul_of_map_eq_one (s : OrthonormalFrameLift F E n G ρ) {g : G}
   OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ by
     rw [s.toFrame_smul, hg, FunLike.coe_one_eq_id, id_eq]
 
+/-- **Frames detect the kernel of `ρ`**: `p • g` and `p` have the same frame exactly when `g` lies
+in the kernel of `ρ`, since a frame is injective. -/
+theorem toFrame_smul_eq_self_iff (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) {g : G} :
+    s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ ↔ ρ g = 1 := by
+  refine ⟨fun h ↦ LinearEquiv.ext fun v ↦ ?_, fun hg ↦ s.toFrame_smul_of_map_eq_one hg x p⟩
+  rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h
+  have hv := s.frameAt_smul p g v
+  rw [h] at hv
+  exact congrArg WithLp.ofLp ((s.frameAt p).injective hv).symm
+
 /-! ### Equivalences -/
 
-/-- An **equivalence of lifts** `s ≃ t` on the same bundle: a family of bijections
-between the fibres of their principal bundles, equivariant for the right action of `G`,
-inducing continuous maps of total spaces in both directions, and commuting with the maps to the
-orthonormal frame bundle. -/
-structure Equiv (s t : OrthonormalFrameLift F E n G ρ) where
-  /-- The bijection between fibres. -/
-  toEquiv : ∀ x, s.P x ≃ t.P x
-  /-- The induced map of total spaces is continuous. -/
-  continuous_toFun : Continuous fun p : TotalSpace G s.P ↦
-    (⟨p.proj, toEquiv p.proj p.snd⟩ : TotalSpace G t.P)
-  /-- The inverse map of total spaces is continuous. -/
-  continuous_invFun : Continuous fun p : TotalSpace G t.P ↦
-    (⟨p.proj, (toEquiv p.proj).symm p.snd⟩ : TotalSpace G s.P)
-  /-- The bijection is equivariant. -/
-  map_smul : ∀ (x : X) (p : s.P x) (g : G),
-    toEquiv x (op g • p) = op g • toEquiv x p
+/-- An **equivalence of lifts** `s ≃ t` on the same bundle: an equivalence of their principal
+`G`-bundles (`TauCeti.PrincipalBundle.Equiv`), that is a family of bijections between the fibres,
+equivariant for the right action of `G` and inducing continuous maps of total spaces in both
+directions, commuting with the maps to the orthonormal frame bundle. -/
+structure Equiv (s t : OrthonormalFrameLift F E n G ρ) extends
+    toPrincipalBundleEquiv : PrincipalBundle.Equiv G s.P t.P where
   /-- The bijection commutes with the maps to frames. -/
   toFrame_map : ∀ (x : X) (p : s.P x), t.toFrame ⟨x, toEquiv x p⟩ = s.toFrame ⟨x, p⟩
 
@@ -240,13 +247,7 @@ namespace Equiv
 
 variable {s t u : OrthonormalFrameLift F E n G ρ}
 
-attribute [simp] map_smul toFrame_map
-
-/-- The inverse of the bijection of an equivalence is equivariant. -/
-@[simp]
-theorem map_smul_symm (φ : s.Equiv t) (x : X) (p : t.P x) (g : G) :
-    (φ.toEquiv x).symm (op g • p) = op g • (φ.toEquiv x).symm p := by
-  rw [_root_.Equiv.symm_apply_eq, φ.map_smul, _root_.Equiv.apply_symm_apply]
+attribute [simp] toFrame_map
 
 /-- The inverse of the bijection of an equivalence commutes with the maps to frames. -/
 @[simp]
@@ -254,14 +255,21 @@ theorem toFrame_map_symm (φ : s.Equiv t) (x : X) (p : t.P x) :
     s.toFrame ⟨x, (φ.toEquiv x).symm p⟩ = t.toFrame ⟨x, p⟩ := by
   rw [← φ.toFrame_map x ((φ.toEquiv x).symm p), _root_.Equiv.apply_symm_apply]
 
+/-- An equivalence of lifts keeps the frames: the frame of `E x` at `φ p` is the frame at `p`. -/
+@[simp]
+theorem frameAt_toEquiv (φ : s.Equiv t) {x : X} (p : s.P x) :
+    t.frameAt (φ.toEquiv x p) = s.frameAt p := by
+  have h := φ.toFrame_map x p
+  rw [toFrame_mk, toFrame_mk] at h
+  exact OrthonormalFrameBundle.mk_eq_mk_iff.1 h
+
 /-- Two equivalences of lifts are equal when their bijections agree pointwise. -/
 @[ext]
 theorem ext {φ ψ : s.Equiv t} (h : ∀ x p, φ.toEquiv x p = ψ.toEquiv x p) : φ = ψ := by
   obtain ⟨φ, _⟩ := φ
   obtain ⟨ψ, _⟩ := ψ
   congr
-  funext x
-  exact _root_.Equiv.ext (h x)
+  exact PrincipalBundle.Equiv.ext h
 
 /-- Equivalences between equal lifts are heterogeneously equal when their bijections are,
 fibre by fibre. This compares equivalences whose source and target lifts agree only
@@ -333,31 +341,22 @@ theorem toHomeomorph_symm_smul (φ : s.Equiv t) (g : Gᵐᵒᵖ)
 /-- The identity equivalence of a lift. -/
 @[refl]
 def refl (s : OrthonormalFrameLift F E n G ρ) : s.Equiv s where
-  toEquiv _ := _root_.Equiv.refl _
-  continuous_toFun := continuous_id
-  continuous_invFun := continuous_id
-  map_smul _ _ _ := rfl
+  toPrincipalBundleEquiv := .refl G s.P
   toFrame_map _ _ := rfl
 
 /-- The inverse of an equivalence of lifts. -/
 @[symm]
 def symm (φ : s.Equiv t) : t.Equiv s where
-  toEquiv x := (φ.toEquiv x).symm
-  continuous_toFun := φ.continuous_invFun
-  continuous_invFun := φ.continuous_toFun
-  map_smul := φ.map_smul_symm
+  toPrincipalBundleEquiv := φ.toPrincipalBundleEquiv.symm
   toFrame_map := φ.toFrame_map_symm
 
 /-- The composite of two equivalences of lifts. -/
 @[trans]
 def trans (φ : s.Equiv t) (ψ : t.Equiv u) : s.Equiv u where
-  toEquiv x := (φ.toEquiv x).trans (ψ.toEquiv x)
-  continuous_toFun := ψ.continuous_toFun.comp φ.continuous_toFun
-  continuous_invFun := φ.continuous_invFun.comp ψ.continuous_invFun
-  map_smul x p g := by
-    simp only [_root_.Equiv.trans_apply, φ.map_smul, ψ.map_smul]
+  toPrincipalBundleEquiv := φ.toPrincipalBundleEquiv.trans ψ.toPrincipalBundleEquiv
   toFrame_map x p := by
-    simp only [_root_.Equiv.trans_apply, ψ.toFrame_map, φ.toFrame_map]
+    simp only [PrincipalBundle.Equiv.trans_toEquiv, _root_.Equiv.trans_apply, ψ.toFrame_map,
+      φ.toFrame_map]
 
 @[simp]
 theorem refl_toEquiv (s : OrthonormalFrameLift F E n G ρ) (x : X) :
@@ -372,6 +371,25 @@ theorem symm_toEquiv (φ : s.Equiv t) (x : X) : φ.symm.toEquiv x = (φ.toEquiv 
 theorem trans_toEquiv (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) :
     (φ.trans ψ).toEquiv x = (φ.toEquiv x).trans (ψ.toEquiv x) :=
   (rfl)
+
+/-- A composite of equivalences of lifts applies its two pieces in turn. Not `@[simp]`: simp
+already proves it from `trans_toEquiv` and `Equiv.trans_apply`. -/
+theorem trans_toEquiv_apply (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) (a : s.P x) :
+    (φ.trans ψ).toEquiv x a = ψ.toEquiv x (φ.toEquiv x a) :=
+  (rfl)
+
+/-- If `φ` sends `z` to `w` and `ψ` sends `w` to `r`, then `φ.trans ψ` sends `z` to `r`. The values
+are taken as hypotheses, so that they can be supplied when the fibres are only definitionally equal
+to the expected ones, where `rw` cannot rewrite. -/
+theorem trans_toEquiv_apply_of_eq (φ : s.Equiv t) (ψ : t.Equiv u) {x : X} {z : s.P x}
+    {w : t.P x} {r : u.P x} (hz : φ.toEquiv x z = w) (hw : ψ.toEquiv x w = r) :
+    (φ.trans ψ).toEquiv x z = r := by
+  rw [trans_toEquiv, _root_.Equiv.trans_apply, hz, hw]
+
+/-- If `φ` sends `w` to `z`, then `φ.symm` sends `z` to `w`. -/
+theorem symm_toEquiv_apply_of_eq (φ : s.Equiv t) {x : X} {z : t.P x} {w : s.P x}
+    (h : φ.toEquiv x w = z) : φ.symm.toEquiv x z = w := by
+  rw [symm_toEquiv, _root_.Equiv.symm_apply_eq, h]
 
 @[simp]
 theorem symm_symm (φ : s.Equiv t) : φ.symm.symm = φ :=
@@ -513,18 +531,9 @@ theorem toFrame_pullback_mk (s : OrthonormalFrameLift F E n G ρ) (f : K) (y : Y
 commute with pullback. -/
 noncomputable def Equiv.pullback {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K) :
     (s.pullback f).Equiv (t.pullback f) where
-  toEquiv y := φ.toEquiv (f y)
-  continuous_toFun := (Pullback.continuous_iff (f := (f : Y → X))
-    (g := fun p : TotalSpace _ ((f : Y → X) *ᵖ s.P) ↦
-      (⟨p.proj, φ.toEquiv (f p.proj) p.snd⟩ : TotalSpace _ ((f : Y → X) *ᵖ t.P)))).2
-    ⟨Pullback.continuous_proj _ _ _, φ.continuous_toFun.comp (Pullback.continuous_lift _ _ _)⟩
-  continuous_invFun := (Pullback.continuous_iff (f := (f : Y → X))
-    (g := fun p : TotalSpace _ ((f : Y → X) *ᵖ t.P) ↦
-      (⟨p.proj, (φ.toEquiv (f p.proj)).symm p.snd⟩ : TotalSpace _ ((f : Y → X) *ᵖ s.P)))).2
-    ⟨Pullback.continuous_proj _ _ _, φ.continuous_invFun.comp (Pullback.continuous_lift _ _ _)⟩
-  map_smul y p g := φ.map_smul (f y) p g
+  toPrincipalBundleEquiv := φ.toPrincipalBundleEquiv.pullback (f : Y → X)
   toFrame_map y p := by
-    simp only [pullback_toFrame, pullbackToFrame]
+    simp only [pullback_toFrame, pullbackToFrame, PrincipalBundle.Equiv.pullback_toEquiv]
     congr 2
     exact Prod.ext rfl (φ.toFrame_map (f y) p)
 
@@ -532,41 +541,57 @@ noncomputable def Equiv.pullback {s t : OrthonormalFrameLift F E n G ρ} (φ : s
 theorem Equiv.pullback_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K)
     (y : Y) :
     (φ.pullback f).toEquiv y = φ.toEquiv (f y) :=
-  (rfl)
+  PrincipalBundle.Equiv.pullback_toEquiv φ.toPrincipalBundleEquiv (f : Y → X) y
 
 @[simp]
 theorem Equiv.toFrame_pullback_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (f : K) (y : Y) (p : s.P (f y)) :
     (t.pullback f).toFrame ⟨y, φ.toEquiv (f y) p⟩ = (s.pullback f).toFrame ⟨y, p⟩ :=
-  (φ.pullback f).toFrame_map y p
+  by
+    have h := (φ.pullback f).toFrame_map y p
+    rw [Equiv.pullback_toEquiv] at h
+    exact h
 
 @[simp]
 theorem Equiv.toFrame_pullback_toEquiv_symm {s t : OrthonormalFrameLift F E n G ρ}
     (φ : s.Equiv t) (f : K) (y : Y) (p : t.P (f y)) :
     (s.pullback f).toFrame ⟨y, (φ.toEquiv (f y)).symm p⟩ = (t.pullback f).toFrame ⟨y, p⟩ :=
-  (φ.pullback f).toFrame_map_symm y p
+  by
+    have h := (φ.pullback f).toFrame_map_symm y p
+    rw [Equiv.pullback_toEquiv] at h
+    exact h
 
 @[simp]
 theorem Equiv.pullback_refl (s : OrthonormalFrameLift F E n G ρ) (f : K) :
     (refl s).pullback f = refl (s.pullback f) :=
-  (rfl)
+  ext fun y p ↦ congrArg (fun e ↦ PrincipalBundle.Equiv.toEquiv e y p)
+    (PrincipalBundle.Equiv.pullback_refl (G := G) (P := s.P) (f : Y → X))
 
 @[simp]
 theorem Equiv.pullback_symm {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (f : K) :
     φ.symm.pullback f = (φ.pullback f).symm :=
-  (rfl)
+  ext fun y p ↦ congrArg (fun e ↦ PrincipalBundle.Equiv.toEquiv e y p)
+    (PrincipalBundle.Equiv.pullback_symm φ.toPrincipalBundleEquiv (f : Y → X))
 
 @[simp]
 theorem Equiv.pullback_trans {s t u : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (ψ : t.Equiv u) (f : K) : (φ.trans ψ).pullback f = (φ.pullback f).trans (ψ.pullback f) :=
-  (rfl)
+  ext fun y p ↦ congrArg (fun e ↦ PrincipalBundle.Equiv.toEquiv e y p)
+    (PrincipalBundle.Equiv.pullback_trans φ.toPrincipalBundleEquiv ψ.toPrincipalBundleEquiv
+      (f : Y → X))
 
 /-- The homeomorphism of total spaces induced by the pullback of an equivalence lifts to the one
 induced by the equivalence. -/
 theorem Equiv.lift_pullback_toHomeomorph {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
     (f : K) (p : TotalSpace G (s.pullback f).P) :
     Pullback.lift f ((φ.pullback f).toHomeomorph p) = φ.toHomeomorph (Pullback.lift f p) :=
-  (rfl)
+  by
+    obtain ⟨y, p⟩ := p
+    -- The pulled-back lift carriers reduce to pullback fibres only at default transparency.
+    erw [toHomeomorph_apply, Equiv.pullback_toEquiv, Pullback.lift_mk, Pullback.lift_mk,
+      toHomeomorph_apply]
+    -- Each occurrence of the pulled-back fibre at `y` is the original fibre at `f y`.
+    rfl
 
 end Pullback
 
@@ -857,6 +882,31 @@ theorem toFrame_precomp (s : OrthonormalFrameLift F E n G ρ)
     (hr : ∀ g v, ρ g (r (WithLp.toLp 2 v)).ofLp = (r (WithLp.toLp 2 (ρ' g v))).ofLp)
     (p : TotalSpace G s.P) :
     (s.precomp r ρ' hr).toFrame p = ⟨(s.toFrame p).proj, r.trans (s.toFrame p).frame⟩ :=
+  (rfl)
+
+/-- **Precomposing frames is functorial**: an equivalence `s ≃ t` of lifts is an equivalence of
+the lifts with frames precomposed with `r`. -/
+noncomputable def Equiv.precomp {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
+    (r : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
+    (ρ' : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ))
+    (hr : ∀ g v, ρ g (r (WithLp.toLp 2 v)).ofLp = (r (WithLp.toLp 2 (ρ' g v))).ofLp) :
+    (s.precomp r ρ' hr).Equiv (t.precomp r ρ' hr) where
+  toEquiv := φ.toEquiv
+  continuous_toFun := φ.continuous_toFun
+  continuous_invFun := φ.continuous_invFun
+  map_smul := φ.map_smul
+  -- `rw` and `simp` cannot see through the fibre `(s.precomp …).P x = s.P x`, so the frame
+  -- equation of `φ` is pushed through the precomposition `q ↦ ⟨q.proj, r.trans q.frame⟩` of the
+  -- frame map (`toFrame_precomp`) by `congrArg`.
+  toFrame_map x p := congrArg (fun q ↦ (⟨q.proj, r.trans q.frame⟩ :
+    OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin n)))) (φ.toFrame_map x p)
+
+@[simp]
+theorem Equiv.precomp_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
+    (r : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
+    (ρ' : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ))
+    (hr : ∀ g v, ρ g (r (WithLp.toLp 2 v)).ofLp = (r (WithLp.toLp 2 (ρ' g v))).ofLp) (x : X) :
+    (φ.precomp r ρ' hr).toEquiv x = φ.toEquiv x :=
   (rfl)
 
 end OrthonormalFrameLift

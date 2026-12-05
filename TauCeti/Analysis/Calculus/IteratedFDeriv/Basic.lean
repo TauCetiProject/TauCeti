@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Iterated derivatives of iterated derivatives
@@ -42,15 +43,18 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Bounded derivatives up
-to a finite order have a common bound
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). Hölder bounds for iterated derivatives agree
+for maps equal on an open set (`HolderOnWith.iteratedFDeriv_congr_of_isOpen`). Bounded
+derivatives up to a finite order have a common bound
 (`TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists`, and for derivatives of positive
 order `TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_one_le`), and such a
 common bound is nonnegative and bounds the function itself
 (`TauCeti.nonneg_and_norm_le_of_norm_iteratedFDeriv_le`). Adding a constant to a function does not
-change its iterated derivatives of positive order (`TauCeti.iteratedFDeriv_succ_add_const`). The
-iterated derivatives of a scalar multiple are the scalar multiples of the iterated derivatives,
-without differentiability assumptions (`TauCeti.iteratedFDeriv_fun_const_smul_apply`). The
+change its iterated derivatives of positive order (`TauCeti.iteratedFDeriv_succ_add_const`), nor,
+at any order, the distance between the iterated derivatives of two functions shifted by the same
+constant (`TauCeti.dist_iteratedFDeriv_add_const`). The iterated derivatives of a scalar multiple
+are the scalar multiples of the iterated derivatives, without differentiability assumptions
+(`TauCeti.iteratedFDeriv_fun_const_smul_apply`). The
 iterated derivatives of a constant `c` have norm at most `‖c‖`
 (`TauCeti.norm_iteratedFDeriv_const_le`), and those of positive order of the identity have norm at
 most one (`TauCeti.norm_iteratedFDeriv_id_le_one`), as have those of right translations
@@ -69,6 +73,8 @@ zeroth derivative of `f` is `O(ρ)` exactly when `f` is
 `n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
 (`TauCeti.isBigO_iteratedFDeriv_succ_of_eventuallyEq`); for power bounds the order goes up by one
 (`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`).
+Derivatives within `s ∩ u`, for an open set `u` on which `s` agrees with a subset `t`, are
+derivatives within `t` at points of `u` (`TauCeti.iteratedFDerivWithin_inter_open_of_subset`).
 -/
 
 public section
@@ -76,6 +82,17 @@ public section
 open scoped NNReal Topology
 
 namespace TauCeti
+
+/-- A Hölder bound for an iterated derivative only depends on the function on the open set
+where the bound is imposed. -/
+theorem _root_.HolderOnWith.iteratedFDeriv_congr_of_isOpen
+    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f g : E → F} {s : Set E} {K α : ℝ≥0} {k : ℕ}
+    (hf : HolderOnWith K α (iteratedFDeriv 𝕜 k f) s) (hs : IsOpen s) (hfg : Set.EqOn f g s) :
+    HolderOnWith K α (iteratedFDeriv 𝕜 k g) s :=
+  hf.congr fun x hx ↦ by
+    have h : f =ᶠ[𝓝 x] g := Filter.eventually_of_mem (hs.mem_nhds hx) fun _ hy ↦ hfg hy
+    exact (h.iteratedFDeriv 𝕜 k).eq_of_nhds
 
 section CurryFin2
 
@@ -275,6 +292,17 @@ theorem iteratedFDeriv_succ_add_const (f : E → F) (c : F) (n : ℕ) :
   funext x
   simp only [iteratedFDeriv_succ_eq_comp_right, fderiv_add_const]
 
+/-- Adding the same constant to two functions leaves the distance between their iterated
+derivatives unchanged, at every order: at order zero the constants cancel, and at positive order
+they do not change the derivatives (`TauCeti.iteratedFDeriv_succ_add_const`). -/
+theorem dist_iteratedFDeriv_add_const (n : ℕ) (f g : E → F) (c : F) (x : E) :
+    dist (iteratedFDeriv 𝕜 n (fun y ↦ f y + c) x) (iteratedFDeriv 𝕜 n (fun y ↦ g y + c) x) =
+      dist (iteratedFDeriv 𝕜 n f x) (iteratedFDeriv 𝕜 n g x) := by
+  rcases n with _ | n
+  · simp only [iteratedFDeriv_zero_eq_comp, Function.comp_apply, LinearIsometryEquiv.dist_map,
+      dist_add_right]
+  · rw [iteratedFDeriv_succ_add_const, iteratedFDeriv_succ_add_const]
+
 /-- Multiplying a function by a scalar multiplies every iterated derivative by that scalar.
 Unlike Mathlib's `iteratedFDeriv_const_smul_apply'`, no differentiability is needed. -/
 theorem iteratedFDeriv_fun_const_smul_apply (f : E → F) (a : 𝕜) (x : E) (i : ℕ) :
@@ -285,6 +313,12 @@ theorem iteratedFDeriv_fun_const_smul_apply (f : E → F) (a : 𝕜) (x : E) (i 
       |>.iteratedFDeriv_comp_left (f := f) (x := x) (i := i)
     ext v
     simpa [Function.comp_def] using congrArg (fun L ↦ L v) h
+
+/-- Negating a function does not change the norms of its iterated derivatives. -/
+@[simp]
+theorem norm_iteratedFDeriv_fun_neg (f : E → F) (n : ℕ) (x : E) :
+    ‖iteratedFDeriv 𝕜 n (fun y ↦ -f y) x‖ = ‖iteratedFDeriv 𝕜 n f x‖ := by
+  rw [← Pi.neg_def, iteratedFDeriv_neg_apply, norm_neg]
 
 /-- The iterated derivatives of a constant function `c` have norm at most `‖c‖`. -/
 theorem norm_iteratedFDeriv_const_le (n : ℕ) (c : F) (x : E) :
@@ -478,5 +512,15 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
+point of `u` are derivatives within `t`. -/
+theorem iteratedFDerivWithin_inter_open_of_subset
+    {f : E → F} {s t u : Set E} {x : E} (hts : t ⊆ s) (hst : s ∩ u ⊆ t) (hu : IsOpen u)
+    (hx : x ∈ u) (n : ℕ) :
+    iteratedFDerivWithin 𝕜 n f (s ∩ u) x = iteratedFDerivWithin 𝕜 n f t x := by
+  have h : s ∩ u = t ∩ u :=
+    Set.Subset.antisymm (fun w hw ↦ ⟨hst hw, hw.2⟩) fun w hw ↦ ⟨hts hw.1, hw.2⟩
+  rw [h, iteratedFDerivWithin_inter_open hu hx]
 
 end TauCeti

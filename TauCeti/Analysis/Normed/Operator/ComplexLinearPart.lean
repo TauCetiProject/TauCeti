@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.Complex.LinearPart
@@ -73,6 +74,8 @@ symplectic map is moved into place by complex-linear automorphisms in
 * `ContinuousLinearMap.restrictScalars_complexLinearPart`: the underlying real-linear operator
   `½ (Ψ - i ∘ Ψ ∘ i)`.
 * `ContinuousLinearMap.continuous_complexLinearPart`: continuity in the operator.
+* `ContinuousLinearMap.complexLinearPartL`: the complex-linear part as a continuous real-linear
+  retraction of scalar restriction.
 * `Submodule.ClosedComplemented.of_restrictScalars`: a complex submodule with a continuous
   real-linear projection onto it has a continuous complex-linear one.
 * `ContinuousLinearMap.complexAntilinearPart_add`, `ContinuousLinearMap.complexAntilinearPart_smul`,
@@ -320,6 +323,7 @@ section Normed
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
+variable [NormedSpace ℝ E] [IsScalarTower ℝ ℂ E] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] in
 /-- **The complex-linear part depends continuously on the operator.** -/
 theorem continuous_complexLinearPart :
     Continuous (complexLinearPart : (E →L[ℝ] F) → E →L[ℂ] F) := by
@@ -331,6 +335,33 @@ theorem continuous_complexLinearPart :
   have hJF : Continuous fun _ : E →L[ℝ] F => (Complex.smulIEquiv F : F →L[ℝ] F) :=
     continuous_const
   exact (continuous_id.sub (hJF.clm_comp (continuous_id.clm_comp hJE))).const_smul (2⁻¹ : ℝ)
+
+section CompatibleRealStructure
+
+variable [NormedSpace ℝ E] [IsScalarTower ℝ ℂ E] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
+
+/-- Taking the complex-linear part is a continuous real-linear retraction of scalar restriction. -/
+def complexLinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℂ] F where
+  toFun := complexLinearPart
+  map_add' := complexLinearPart_add
+  map_smul' := complexLinearPart_smul
+  cont := continuous_complexLinearPart
+
+@[simp]
+theorem complexLinearPartL_apply (f : E →L[ℝ] F) : complexLinearPartL f = f.complexLinearPart := by
+  simp [complexLinearPartL]
+
+variable (E F)
+
+/-- The complex-linear part is a left inverse to scalar restriction. -/
+theorem complexLinearPartL_comp_restrictScalarsL :
+    complexLinearPartL.comp (restrictScalarsL ℂ E F ℝ ℝ) = ContinuousLinearMap.id ℝ _ := by
+  apply ContinuousLinearMap.ext
+  intro f
+  simp only [comp_apply, complexLinearPartL_apply, coe_restrict_scalarsL',
+    complexLinearPart_restrictScalars, id_apply]
+
+end CompatibleRealStructure
 
 /-- **The complex-antilinear part depends continuously on the operator.** -/
 theorem continuous_complexAntilinearPart :
@@ -344,6 +375,26 @@ theorem continuous_complexAntilinearPart :
   exact TauCeti.norm_two_inv_smul_add_le (𝕜 := ℝ) (Ψ.le_opNorm v) (by simpa [norm_smul] using h)
 
 end Normed
+
+open Complex in
+open scoped ComplexConjugate in
+/-- For a compatible real and Hermitian metric, the `(0,1)` part of the real covector
+`⟪g, ·⟫_ℝ` is the conjugate-linear covector `w ↦ ½ ⟪w,g⟫_ℂ`. -/
+theorem complexAntilinearPart_ofRealCLM_comp_innerSL_apply
+    {T : Type*} [NormedAddCommGroup T] [InnerProductSpace ℂ T]
+    [InnerProductSpace ℝ T] [IsScalarTower ℝ ℂ T]
+    (hmetric : ∀ v w : T, (inner ℂ v w).re = inner ℝ v w) (g w : T) :
+    (Complex.ofRealCLM.comp (innerSL ℝ g)).complexAntilinearPart w =
+      (2 : ℂ)⁻¹ * inner ℂ w g := by
+  have hc : (inner ℝ g w : ℂ) + I * (inner ℝ g (I • w) : ℂ) = inner ℂ w g := by
+    rw [← hmetric, ← hmetric, inner_smul_right]
+    calc
+      _ = conj (inner ℂ g w) := by
+        apply Complex.ext <;> simp [-inner_conj_symm]
+      _ = inner ℂ w g := inner_conj_symm w g
+  rw [ContinuousLinearMap.complexAntilinearPart_apply]
+  simp only [ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, innerSL_apply_apply,
+    smul_eq_mul, hc, ← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
 
 /-! ### The complex-linear part of a linear symplectic map -/
 
@@ -410,13 +461,18 @@ theorem coe_toLinearEquiv_complexLinearPartEquiv (Ψ : V →L[ℝ] V)
     ((Ψ.complexLinearPartEquiv hΨ).toLinearEquiv : V →ₗ[ℂ] V) = Ψ.complexLinearPart :=
   (rfl)
 
+omit [FiniteDimensional ℂ V] in
 /-- The complex-linear part of a real-linear endomorphism preserving `Im ⟪·, ·⟫` has nonzero
-determinant. -/
+determinant. In infinite dimension this holds by Mathlib's convention that the determinant is
+`1` there. -/
 theorem det_complexLinearPart_ne_zero {Ψ : V →L[ℝ] V}
     (hΨ : ∀ x y, (⟪Ψ x, Ψ y⟫_ℂ).im = (⟪x, y⟫_ℂ).im) :
     LinearMap.det (Ψ.complexLinearPart : V →ₗ[ℂ] V) ≠ 0 := by
-  rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
-  exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  by_cases h : FiniteDimensional ℂ V
+  · rw [← coe_toLinearEquiv_complexLinearPartEquiv Ψ hΨ]
+    exact (Ψ.complexLinearPartEquiv hΨ).toLinearEquiv.isUnit_det'.ne_zero
+  · rw [LinearMap.det_eq_one_of_not_module_finite (R := ℂ) h]
+    exact one_ne_zero
 
 /-- The automorphism `ContinuousLinearMap.complexLinearPartEquiv` acts as the complex-linear
 part. -/
@@ -467,6 +523,12 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace
   [IsScalarTower ℝ ℂ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
   [IsScalarTower ℝ ℂ G]
 
+/-- Multiplication by `i`, as a real-linear map, squares to `-1`. -/
+theorem lsmul_I_mul_lsmul_I :
+    (lsmul ℝ ℂ Complex.I : F →L[ℝ] F) * lsmul ℝ ℂ Complex.I = -1 := by
+  ext v
+  simp [smul_smul]
+
 /-- The complex-antilinear part `Ψ ↦ ½ (Ψ + i • Ψ ∘ i)`, as a continuous real-linear operator on
 the real-linear maps `E →L[ℝ] F` between complex normed spaces. Unlike
 `ContinuousLinearMap.complexAntilinearPart`, the real structures of `E` and `F` are arbitrary real
@@ -482,6 +544,12 @@ def complexAntilinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℝ] F :=
 theorem complexAntilinearPartL_apply_apply (Ψ : E →L[ℝ] F) (v : E) :
     complexAntilinearPartL Ψ v = (2⁻¹ : ℝ) • (Ψ v + Complex.I • Ψ (Complex.I • v)) :=
   (rfl)
+
+/-- The value on `1` of the complex antilinear part of a real linear map `L : ℂ → F` is
+`½ (L 1 + i L i)`. -/
+theorem complexAntilinearPartL_apply_one (L : ℂ →L[ℝ] F) :
+    complexAntilinearPartL L 1 = (2⁻¹ : ℝ) • (L 1 + lsmul ℝ ℂ Complex.I (L Complex.I)) := by
+  simp
 
 /-- `ContinuousLinearMap.complexAntilinearPartL` is the algebraic complex-antilinear part
 `TauCeti.complexAntilinearPart` for the complex structures given by multiplication by `i`. -/

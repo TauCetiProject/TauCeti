@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import Mathlib.Geometry.Manifold.Algebra.Monoid
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
 /-!
 # Smooth maps between finite products of manifolds
@@ -22,7 +25,10 @@ It also records that a family of maps which is a `C^n` map at one index and zero
 `C^n` at every index (`ContMDiff.piSingle_apply`), as are the uncurried members of such a family of
 two-variable maps (`ContMDiff.uncurry_piSingle_apply`). Appending a `C^n` component to a `C^n`
 family of maps into normed spaces with `Fin.snoc` gives a `C^n` family (`ContMDiffAt.finSnoc`,
-`ContMDiff.finSnoc`).
+`ContMDiff.finSnoc`), forgetting the last component with `Fin.init` is `C^n`
+(`TauCeti.contMDiff_finInit`), and taking the dot product of two `C^n` maps into `ι → R` gives a
+`C^n` map into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`,
+`ContMDiffOn.dotProduct`, `ContMDiff.dotProduct`).
 
 ## Main results
 
@@ -32,12 +38,52 @@ family of maps into normed spaces with `Fin.snoc` gives a `C^n` family (`ContMDi
 * `ContMDiff.uncurry_piSingle_apply`: the uncurried members of `Pi.single i f` are `C^n` when
   `uncurry f` is.
 * `ContMDiffAt.finSnoc`, `ContMDiff.finSnoc`: appending a `C^n` component with `Fin.snoc`.
+* `TauCeti.contMDiff_finInit`: forgetting the last component with `Fin.init`.
+* `ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn.dotProduct`,
+  `ContMDiff.dotProduct`: the dot product of two `C^n` maps into `ι → R` is `C^n`.
 -/
 
 public section
 
 open Function
-open scoped Manifold
+open scoped ContDiff Manifold
+
+section DotProduct
+
+variable {𝕜 E H M R ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedRing R] [NormedAlgebra 𝕜 R] [Fintype ι] {n : WithTop ℕ∞} {s : Set M} {x : M}
+  {f g : M → ι → R}
+
+/-- The dot product of two maps into `ι → R` that are `C^n` within `s` at `x` is `C^n` within `s`
+at `x`. -/
+theorem ContMDiffWithinAt.dotProduct (hf : ContMDiffWithinAt I 𝓘(𝕜, ι → R) n f s x)
+    (hg : ContMDiffWithinAt I 𝓘(𝕜, ι → R) n g s x) :
+    ContMDiffWithinAt I 𝓘(𝕜, R) n (fun y ↦ f y ⬝ᵥ g y) s x :=
+  ContMDiffWithinAt.sum fun i _ ↦
+    (contDiff_mul (𝕜 := 𝕜) (𝔸 := R)).comp_contMDiffWithinAt
+      ((contMDiffWithinAt_pi_module_iff.1 hf i).prodMk_space
+        (contMDiffWithinAt_pi_module_iff.1 hg i))
+
+/-- The dot product of two maps into `ι → R` that are `C^n` at `x` is `C^n` at `x`. -/
+nonrec theorem ContMDiffAt.dotProduct (hf : ContMDiffAt I 𝓘(𝕜, ι → R) n f x)
+    (hg : ContMDiffAt I 𝓘(𝕜, ι → R) n g x) :
+    ContMDiffAt I 𝓘(𝕜, R) n (fun y ↦ f y ⬝ᵥ g y) x :=
+  hf.dotProduct hg
+
+/-- The dot product of two maps into `ι → R` that are `C^n` on `s` is `C^n` on `s`. -/
+theorem ContMDiffOn.dotProduct (hf : ContMDiffOn I 𝓘(𝕜, ι → R) n f s)
+    (hg : ContMDiffOn I 𝓘(𝕜, ι → R) n g s) :
+    ContMDiffOn I 𝓘(𝕜, R) n (fun y ↦ f y ⬝ᵥ g y) s :=
+  fun y hy ↦ (hf y hy).dotProduct (hg y hy)
+
+/-- The dot product of two `C^n` maps into `ι → R` is `C^n`. -/
+theorem ContMDiff.dotProduct (hf : ContMDiff I 𝓘(𝕜, ι → R) n f)
+    (hg : ContMDiff I 𝓘(𝕜, ι → R) n g) :
+    ContMDiff I 𝓘(𝕜, R) n (fun y ↦ f y ⬝ᵥ g y) :=
+  fun y ↦ (hf y).dotProduct (hg y)
+
+end DotProduct
 
 section FinSnoc
 
@@ -61,6 +107,12 @@ theorem ContMDiff.finSnoc {n : WithTop ℕ∞} (hF : ContMDiff I 𝓘(𝕜, ∀ 
     (hg : ContMDiff I 𝓘(𝕜, E' (Fin.last k)) n g) :
     ContMDiff I 𝓘(𝕜, ∀ i, E' i) n (fun y ↦ Fin.snoc (α := E') (F y) (g y)) :=
   fun x ↦ (hF x).finSnoc (hg x)
+
+omit [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] in
+/-- Forgetting the last component with `Fin.init` is `C^n`. -/
+theorem TauCeti.contMDiff_finInit {n : WithTop ℕ∞} :
+    ContMDiff 𝓘(𝕜, ∀ i, E' i) 𝓘(𝕜, ∀ j : Fin k, E' j.castSucc) n (Fin.init (α := E')) :=
+  contMDiff_iff_contDiff.2 (contDiff_pi.2 fun j ↦ contDiff_pi.1 contDiff_id j.castSucc)
 
 end FinSnoc
 

@@ -44,6 +44,9 @@ Viewing `ℍ` as a real manifold, every `g ∈ GL(2, ℝ)` acts, antiholomorphic
   inclusion `ℍ → ℂ`.
 * `Matrix.ProjectiveSpecialLinearGroup.deriv_smul_mul_smulDeriv_of_eventuallyEq`: the derivative
   of a function invariant under a Möbius transformation.
+* `UpperHalfPlane.comp_ofComplex_comp_coe_smul_ofComplex`: composing `f ∘ ofComplex` with the
+  Möbius transformation `w ↦ g • ofComplex w` of `ℂ` gives `τ ↦ f (g • τ)` read through
+  `ofComplex`.
 * `Matrix.ProjectiveSpecialLinearGroup.smulDeriv_mul`: the chain rule
   `(q₁ * q₂)' z = q₁' (q₂ • z) * q₂' z`, and
   `Matrix.ProjectiveSpecialLinearGroup.smulDeriv_inv` for the inverse.
@@ -51,6 +54,10 @@ Viewing `ℍ` as a real manifold, every `g ∈ GL(2, ℝ)` acts, antiholomorphic
   fixed point is unimodular, so a transformation fixing a point rotates about it.
 * `Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self`: at a fixed point of
   `g ∈ SL(2, ℝ)` the automorphy factor is unimodular, so its conjugate is its inverse.
+* `Matrix.SpecialLinearGroup.sq_add_sq_eq_one_of_smul_eq_self`: the same unimodularity in
+  coordinates, `(g₁₀ Re z + g₁₁)² + (g₁₀ Im z)² = 1`.
+* `Matrix.SpecialLinearGroup.im_smul_vadd_I`: the height formula
+  `Im (g • (x + i)) = 1 / ((g₁₀ x + g₁₁)² + g₁₀²)`.
 * `Matrix.ProjectiveSpecialLinearGroup.smulDeriv_dilation`: the dilation `z ↦ exp s * z` has
   derivative `exp s`.
 * `Matrix.GeneralLinearGroup.tangentSpaceCastModel_mfderiv_smul`: in model coordinates, the
@@ -107,6 +114,22 @@ theorem conj_denom_eq_inv_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g •
     conj (denom (mapGL ℝ g) (z : ℂ)) = (denom (mapGL ℝ g) (z : ℂ))⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by
     rw [mul_comm, Complex.mul_conj, normSq_denom_eq_one_of_smul_eq_self hz, Complex.ofReal_one]
+
+/-- At a point `z` fixed by `g ∈ SL(2, ℝ)`, the automorphy factor has modulus `1`
+(`Matrix.SpecialLinearGroup.normSq_denom_eq_one_of_smul_eq_self`), in coordinates
+`(g₁₀ Re z + g₁₁)² + (g₁₀ Im z)² = 1`. -/
+theorem sq_add_sq_eq_one_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g • z = z) :
+    (g 1 0 * z.re + g 1 1) ^ 2 + (g 1 0 * z.im) ^ 2 = 1 := by
+  have h := normSq_denom_eq_one_of_smul_eq_self hz
+  simp [denom, Complex.normSq_apply] at h
+  linear_combination h
+
+/-- The height formula at `x + i`: for `g ∈ SL(2, ℝ)` with lower row `(g₁₀, g₁₁)`,
+`Im (g • (x + i)) = 1 / ((g₁₀ x + g₁₁)² + g₁₀²)`. -/
+theorem im_smul_vadd_I (g : SL(2, ℝ)) (x : ℝ) :
+    (g • (x +ᵥ UpperHalfPlane.I)).im = 1 / ((g 1 0 * x + g 1 1) ^ 2 + g 1 0 ^ 2) := by
+  simp [UpperHalfPlane.im_smul_eq_div_normSq, denom, Complex.normSq_apply, ← mapGL_smul]
+  ring
 
 end Matrix.SpecialLinearGroup
 
@@ -298,3 +321,15 @@ theorem inner_smulFDeriv_apply (g : GL (Fin 2) ℝ) (z : ℍ) (v w : ℂ) :
   ring
 
 end Matrix.GeneralLinearGroup
+
+namespace UpperHalfPlane
+
+/-- Composing `f ∘ ofComplex` with the Möbius transformation `w ↦ g • ofComplex w`, read through
+`ofComplex`, gives `τ ↦ f (g • τ)` read through `ofComplex`. -/
+theorem comp_ofComplex_comp_coe_smul_ofComplex {g : GL (Fin 2) ℝ} (f : ℍ → ℂ) :
+    (f ∘ ofComplex) ∘ (fun w ↦ ((g • ofComplex w : ℍ) : ℂ)) =
+      (fun τ ↦ f (g • τ)) ∘ ofComplex := by
+  funext w
+  simp [ofComplex_apply]
+
+end UpperHalfPlane

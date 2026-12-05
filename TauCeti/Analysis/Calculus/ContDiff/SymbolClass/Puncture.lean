@@ -21,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
 # Symbol classes at a puncture
@@ -37,14 +38,13 @@ any real number.
 These classes are the bookkeeping device of the local analysis of pseudoholomorphic curves
 near a critical point or a point of intersection, where one keeps track of the order of
 vanishing of coefficients through products, derivatives, inverses and changes of coordinates.
-They form a graded calculus. Sums, linear images, constants and products, where products add
-orders, are the filter-independent rules of `TauCeti.IsSymbolAlong` (`IsSymbolAlong.add`,
-`IsSymbolAlong.continuousLinearMap_comp`, `TauCeti.isSymbolAlong_const`,
-`IsSymbolAlong.bilinear`, `IsSymbolAlong.mul`, `IsSymbolAlong.pow`, …). This file adds the rules
-particular to the puncture:
+They form a graded calculus. Sums, linear images, constants, continuous linear maps and products,
+where products add orders, are the filter-independent rules of `TauCeti.IsSymbolAlong`
+(`IsSymbolAlong.add`, `IsSymbolAlong.continuousLinearMap_comp`, `TauCeti.isSymbolAlong_const`,
+`ContinuousLinearMap.isSymbolAlong`, `IsSymbolAlong.bilinear`, `IsSymbolAlong.mul`,
+`IsSymbolAlong.pow`, …). This file adds the rules particular to the puncture:
 
-* restrictions to smaller orders (`IsPuncturedSymbol.mono`), and continuous linear maps of order
-  `1` (`ContinuousLinearMap.isPuncturedSymbol`);
+* restrictions to smaller orders (`IsPuncturedSymbol.mono`);
 * **differentiation lowers the order by one** (`IsPuncturedSymbol.fderiv`);
 * **inverses negate the order**: a symbol `f` of order `ℓ` with values in a normed division
   algebra and with `‖f z‖ ≥ c ‖z‖ ^ ℓ` has an inverse `z ↦ (f z)⁻¹` of order `-ℓ`
@@ -175,22 +175,9 @@ protected theorem fderiv (hf : IsPuncturedSymbol ℓ f) :
 
 end IsPuncturedSymbol
 
-/-- A continuous linear map is a punctured symbol of order `1`. -/
-theorem _root_.ContinuousLinearMap.isPuncturedSymbol (L : E →L[ℝ] F) :
-    IsPuncturedSymbol 1 L := by
-  refine isSymbolAlong_iff.2 ⟨Eventually.of_forall fun _ ↦ L.contDiff.contDiffAt, fun j _ ↦ ?_⟩
-  cases j with
-  | zero =>
-    refine IsBigO.of_bound ‖L‖ (Eventually.of_forall fun z ↦ ?_)
-    simpa using L.le_opNorm z
-  | succ j =>
-    exact isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq (g := fun _ ↦ L)
-      (Eventually.of_forall fun _ ↦ .of_forall fun _ ↦ L.fderiv)
-      ((isSymbolAlong_const (n := ⊤) L).isBigO_iteratedFDeriv le_top) (by ring)
-
 /-- The identity is a punctured symbol of order `1`. -/
 theorem isPuncturedSymbol_id : IsPuncturedSymbol 1 fun z : E ↦ z :=
-  (ContinuousLinearMap.id ℝ E).isPuncturedSymbol
+  (ContinuousLinearMap.id ℝ E).isSymbolAlong
 
 /-! ### Inverses -/
 
@@ -500,7 +487,7 @@ symbol of order `ℓ`. -/
 theorem isPuncturedSymbol_norm_rpow {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [ProperSpace E] (ℓ : ℝ) : IsPuncturedSymbol ℓ fun z : E ↦ ‖z‖ ^ ℓ :=
   isPuncturedSymbol_of_homogeneous (fun x hx ↦
-    ((contDiffAt_norm ℝ hx (n := ∞)).rpow_const_of_ne (norm_ne_zero_iff.2 hx)).contDiffWithinAt)
+    (contDiffAt_norm_rpow_of_ne (n := ∞) ℓ hx).contDiffWithinAt)
     fun t ht x _ ↦ by
       rw [norm_smul, Real.norm_of_nonneg ht.le, Real.mul_rpow ht.le (norm_nonneg x), smul_eq_mul]
 

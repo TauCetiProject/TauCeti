@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Complex.Pompeiu.Basic
-public import TauCeti.Analysis.Complex.UnitDisc.RotatingLineBoundary
+public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.BoundaryHolder
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -28,7 +28,7 @@ import TauCeti.Topology.MetricSpace.Holder
 /-!
 # The Riemann–Hilbert problem on the disc with boundary values on a rotating line
 
-Fix an integer `k`. The file `TauCeti.Analysis.Complex.UnitDisc.RotatingLineBoundary` computes the
+Fix an integer `k`. The file `TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary` computes the
 kernel of the Cauchy–Riemann operator `∂/∂(conj z)` on the closed unit disc with the boundary
 condition `u w = w ^ k * conj (u w)` on the unit circle, that is `u(e^{iθ}) ∈ e^{ikθ/2} ℝ`, whose
 loop of real lines has Maslov index `k`. This file treats the cokernel side, following the Fourier
@@ -79,9 +79,12 @@ onto, on compactly supported `C²` data
 plane and is `C²`, and `h` solves the Riemann–Hilbert problem with
 `φ w = w ^ k * conj (T f w) - T f w`, correcting the boundary values. The solution is unique up
 to the kernel `TauCeti.unitDiscCauchyRiemannKernel k`
-(`TauCeti.domRestrict_sub_mem_unitDiscCauchyRiemannKernel`). So for `k ≥ -1` the operator has no
-cokernel on this class of data, and the index `k + 1` predicted by the Riemann–Roch formula
-`n χ + μ` with `n = 1`, `χ = 1`, `μ = k` is the dimension of its kernel.
+(`TauCeti.domRestrict_sub_mem_unitDiscCauchyRiemannKernel`); for `k = 3` the kernel consists of
+the cubics `a₀ + a₁ z + conj a₁ z ^ 2 + conj a₀ z ^ 3`, so a solution is determined by its centre
+value and first jet
+(`TauCeti.eqOn_of_conjWirtingerDeriv_eq_of_eq_zpow_mul_conj_of_eq_of_fderiv_eq`). So for `k ≥ -1`
+the operator has no cokernel on this class of data, and the index `k + 1` predicted by the
+Riemann–Roch formula `n χ + μ` with `n = 1`, `χ = 1`, `μ = k` is the dimension of its kernel.
 
 ## Main definitions
 
@@ -114,6 +117,8 @@ cokernel on this class of data, and the index `k + 1` predicted by the Riemann�
   boundary values `u(e^{iθ}) ∈ e^{ikθ/2} ℝ` is onto on compactly supported `C²` data.
 * `TauCeti.domRestrict_sub_mem_unitDiscCauchyRiemannKernel`: two solutions differ by an element of
   the kernel `TauCeti.unitDiscCauchyRiemannKernel k`.
+* `TauCeti.eqOn_of_conjWirtingerDeriv_eq_of_eq_zpow_mul_conj_of_eq_of_fderiv_eq`: for `k = 3` a
+  solution is determined by its centre value and its first jet.
 
 ## References
 
@@ -141,7 +146,7 @@ satisfies `h w - w ^ k * conj (h w) = φ w` on the unit circle
 (`TauCeti.unitDiscRiemannHilbertSolution_sub_zpow_mul_conj`). -/
 noncomputable def unitDiscRiemannHilbertSolution (k : ℤ) (φ : ℂ → ℂ) (z : ℂ) : ℂ :=
   ∑' n : ℕ, ((if (n : ℤ) ≤ k then 2⁻¹ else 1) *
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n) * z ^ n
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n) * z ^ n
 
 variable {k : ℤ} {φ : ℂ → ℂ}
 
@@ -160,11 +165,11 @@ private theorem coe_toCircle_mem_sphere (x : AddCircle (2 * π)) :
 `c n = -conj (c (k - n))`. -/
 private theorem fourierCoeffOn_eq_neg_conj
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w))) (n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n =
-      -conj (fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) (k - n)) := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n =
+      -conj (AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) (k - n)) := by
   rw [← fourierCoeff_comp_toCircle, ← fourierCoeff_comp_toCircle, ← fourierCoeff_fourier_mul_conj,
-    ← neg_one_mul, ← fourierCoeff.const_mul]
-  refine congrArg (fourierCoeff · n) (funext fun x ↦ ?_)
+    ← neg_one_mul, ← AddCircle.fourierCoeff_const_mul]
+  refine congrArg (AddCircle.fourierCoeff · n) (funext fun x ↦ ?_)
   rw [fourier_apply_eq_coe_toCircle_zpow, neg_one_mul]
   exact hb _ (coe_toCircle_mem_sphere x)
 
@@ -203,17 +208,19 @@ private theorem norm_coeff_mul_pow_le {b : ℂ} (n : ℕ) {z : ℂ} (hz : ‖z�
 /-- **The power series of the explicit solution** converges on the closed unit disc when the
 Fourier coefficients `c n` of `θ ↦ φ(e^{iθ})` with `n ≥ 0` are summable. -/
 theorem hasSum_unitDiscRiemannHilbertSolution
-    (hs : Summable fun n : ℕ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+    (hs : Summable fun n : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n)
     {z : ℂ} (hz : ‖z‖ ≤ 1) :
     HasSum (fun n : ℕ ↦ ((if (n : ℤ) ≤ k then 2⁻¹ else 1) *
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n) * z ^ n)
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n) * z ^ n)
       (unitDiscRiemannHilbertSolution k φ z) :=
   ((summable_norm_iff.mpr hs).of_norm_bounded fun n ↦ norm_coeff_mul_pow_le n hz).hasSum
 
 /-- **The explicit solution is holomorphic on the disc and continuous up to the boundary**, when
 the Fourier coefficients `c n` of `θ ↦ φ(e^{iθ})` with `n ≥ 0` are summable. -/
 theorem diffContOnCl_unitDiscRiemannHilbertSolution
-    (hs : Summable fun n : ℕ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n) :
+    (hs : Summable fun n : ℕ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n) :
     DiffContOnCl ℂ (unitDiscRiemannHilbertSolution k φ) (ball 0 1) := by
   have hn := summable_norm_iff.mpr hs
   refine ⟨differentiableOn_tsum_of_summable_norm hn
@@ -230,14 +237,15 @@ circle, and let `c n = 0` for `k < n < 0`. Then
 `h w - w ^ k * conj (h w) = φ w` on the unit circle for `h = unitDiscRiemannHilbertSolution k φ`. -/
 theorem unitDiscRiemannHilbertSolution_sub_zpow_mul_conj
     (hφ : Continuous fun θ ↦ φ (circleMap 0 1 θ))
-    (hs : Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+    (hs : Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n)
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w)))
     (hvan : ∀ n : ℤ, k < n → n < 0 →
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
     {w : ℂ} (hw : w ∈ sphere (0 : ℂ) 1) :
     unitDiscRiemannHilbertSolution k φ w - w ^ k * conj (unitDiscRiemannHilbertSolution k φ w) =
       φ w := by
-  set b : ℤ → ℂ := fun n ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
+  set b : ℤ → ℂ := fun n ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
   set h := unitDiscRiemannHilbertSolution k φ w
   have hw1 : ‖w‖ = 1 := by simpa using hw
   -- The power series of `h` at `w`, as a sum over `ℤ`.
@@ -269,13 +277,13 @@ continuous boundary values `x ↦ h (toCircle x)` on `AddCircle (2 * π)`, and s
 private theorem continuous_comp_toCircle_and_fourier_mul_conj {h : ℂ → ℂ}
     (hh : DiffContOnCl ℂ h (ball 0 1)) :
     Continuous (fun x : AddCircle (2 * π) ↦ h (toCircle x)) ∧
-      Continuous fun x : AddCircle (2 * π) ↦ fourier k x * conj (h (toCircle x)) := by
+      Continuous fun x : AddCircle (2 * π) ↦ AddCircle.fourier k x * conj (h (toCircle x)) := by
   have hc : Continuous fun x : AddCircle (2 * π) ↦ h (toCircle x) := by
     refine hh.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_toCircle)
       fun x ↦ ?_
     rw [closure_ball 0 one_ne_zero]
     exact sphere_subset_closedBall (coe_toCircle_mem_sphere x)
-  exact ⟨hc, (map_continuous (fourier k)).mul (continuous_conj.comp hc)⟩
+  exact ⟨hc, (map_continuous (AddCircle.fourier k)).mul (continuous_conj.comp hc)⟩
 
 /-- **Solvability of the Riemann–Hilbert problem on the disc.** Let `θ ↦ φ(e^{iθ})` be continuous
 with summable Fourier coefficients `c n`, and let `φ w = -(w ^ k * conj (φ w))` on the unit
@@ -284,18 +292,19 @@ with `h w - w ^ k * conj (h w) = φ w` on the circle exactly when `c n = 0` for 
 are `-1 - k` real conditions for `k ≤ -2`, and none for `k ≥ -1`. -/
 theorem exists_diffContOnCl_sub_zpow_mul_conj_eq_iff
     (hφ : Continuous fun θ ↦ φ (circleMap 0 1 θ))
-    (hs : Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+    (hs : Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n)
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w))) :
     (∃ h : ℂ → ℂ, DiffContOnCl ℂ h (ball 0 1) ∧
         ∀ w ∈ sphere (0 : ℂ) 1, h w - w ^ k * conj (h w) = φ w) ↔
       ∀ n : ℤ, k < n → n < 0 →
-        fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0 := by
+        AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0 := by
   refine ⟨fun ⟨h, hh, hhb⟩ n hkn hn ↦ ?_, fun hvan ↦
     ⟨_, diffContOnCl_unitDiscRiemannHilbertSolution (hs.comp_injective Nat.cast_injective),
       fun w hw ↦ unitDiscRiemannHilbertSolution_sub_zpow_mul_conj hφ hs hb hvan hw⟩⟩
   obtain ⟨hc, hc'⟩ := continuous_comp_toCircle_and_fourier_mul_conj (k := k) hh
   have hφh : (fun x : AddCircle (2 * π) ↦ φ (toCircle x)) =
-      fun x ↦ h (toCircle x) - fourier k x * conj (h (toCircle x)) := funext fun x ↦ by
+      fun x ↦ h (toCircle x) - AddCircle.fourier k x * conj (h (toCircle x)) := funext fun x ↦ by
     rw [fourier_apply_eq_coe_toCircle_zpow, hhb _ (coe_toCircle_mem_sphere x)]
   rw [← fourierCoeff_comp_toCircle, hφh, fourierCoeff_sub
     hc.integrable_of_compactSpace hc'.integrable_of_compactSpace,
@@ -309,7 +318,8 @@ with summable Fourier coefficients and `φ w = -(w ^ k * conj (φ w))` on the un
 `h w - w ^ k * conj (h w) = φ w` on the circle. -/
 theorem exists_diffContOnCl_sub_zpow_mul_conj_eq (hk : -1 ≤ k)
     (hφ : Continuous fun θ ↦ φ (circleMap 0 1 θ))
-    (hs : Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+    (hs : Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n)
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w))) :
     ∃ h : ℂ → ℂ, DiffContOnCl ℂ h (ball 0 1) ∧
       ∀ w ∈ sphere (0 : ℂ) 1, h w - w ^ k * conj (h w) = φ w :=
@@ -347,15 +357,16 @@ circle, by comparing Fourier coefficients. -/
 private theorem sub_sum_range_toNat_sub_zpow_mul_conj_eq {G : ℂ → ℂ}
     (hφc : ContinuousOn φ (sphere 0 1)) (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w)))
     (hvan : ∀ n : ℤ, k < n → n < 0 →
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
     (hGd : DiffContOnCl ℂ G (ball 0 1))
     (hGF : EqOn G (fun z ↦ (2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w) (ball 0 1))
     {w : ℂ} (hw : w ∈ sphere (0 : ℂ) 1) :
     G w - ∑ n ∈ Finset.range (k + 1).toNat,
-        2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n -
+        2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n -
       w ^ k * conj (G w - ∑ n ∈ Finset.range (k + 1).toNat,
-        2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n) = φ w := by
-  set c : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ))
+        2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n) = φ
+            w := by
+  set c : ℤ → ℂ := AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ))
   set h : ℂ → ℂ := fun z ↦ G z - ∑ n ∈ Finset.range (k + 1).toNat, 2⁻¹ * c n * z ^ n
   -- `set` cannot abstract the beta-reduced form `G w - ∑ ...` of the goal, so fold it into `h`
   -- by definitional unfolding.
@@ -365,7 +376,8 @@ private theorem sub_sum_range_toNat_sub_zpow_mul_conj_eq {G : ℂ → ℂ}
   have hhd : DiffContOnCl ℂ h (ball 0 1) := hGd.sub hp.diffContOnCl
   -- On the circle, `h` has the Fourier coefficients of the explicit solution.
   have hcoeff (n : ℤ) :
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ h (circleMap 0 1 θ)) n = solutionCoeff k c n := by
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ h (circleMap 0 1 θ)) n = solutionCoeff k c
+          n := by
     rcases le_or_gt 0 n with hn | hn
     · lift n to ℕ using hn
       simp only [solutionCoeff, Nat.cast_nonneg, ↓reduceIte]
@@ -384,11 +396,12 @@ private theorem sub_sum_range_toNat_sub_zpow_mul_conj_eq {G : ℂ → ℂ}
   obtain ⟨hc, hc'⟩ := continuous_comp_toCircle_and_fourier_mul_conj (k := k) hhd
   have hcφ : Continuous fun x : AddCircle (2 * π) ↦ φ (toCircle x) :=
     hφc.comp_continuous (continuous_subtypeVal.comp continuous_toCircle) coe_toCircle_mem_sphere
-  have hD := ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero
-    ⟨fun x ↦ h (toCircle x) - fourier k x * conj (h (toCircle x)) - φ (toCircle x),
-      (hc.sub hc').sub hcφ⟩ fun n ↦ by
+  have hD := (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero
+    ⟨fun x ↦ h (toCircle x) - AddCircle.fourier k x * conj (h (toCircle x)) - φ (toCircle x),
+      (hc.sub hc').sub hcφ⟩).2 fun n ↦ by
     simp only [ContinuousMap.coe_mk]
-    rw [fourierCoeff_sub (f := fun x ↦ h (toCircle x) - fourier k x * conj (h (toCircle x)))
+    rw [fourierCoeff_sub (f := fun x ↦ h (toCircle x) - AddCircle.fourier k x * conj (h (toCircle
+        x)))
       (hc.sub hc').integrable_of_compactSpace hcφ.integrable_of_compactSpace,
       fourierCoeff_sub hc.integrable_of_compactSpace hc'.integrable_of_compactSpace,
       fourierCoeff_fourier_mul_conj, fourierCoeff_comp_toCircle, fourierCoeff_comp_toCircle,
@@ -407,21 +420,22 @@ private theorem diffContOnCl_holderOnWith_sub_sum_range_toNat {G : ℂ → ℂ} 
     (hα1 : α < 1) (hφc : ContinuousOn φ (sphere 0 1))
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w)))
     (hvan : ∀ n : ℤ, k < n → n < 0 →
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0)
     (hG : HolderOnWith K α G (closedBall 0 1)) (hGd : DiffContOnCl ℂ G (ball 0 1))
     (hGF : EqOn G (fun z ↦ (2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w) (ball 0 1)) :
     DiffContOnCl ℂ (fun z ↦ G z - ∑ n ∈ Finset.range (k + 1).toNat,
-        2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * z ^ n) (ball 0 1) ∧
+        2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * z ^ n)
+            (ball 0 1) ∧
       (∃ C, HolderOnWith C α (fun z ↦ G z - ∑ n ∈ Finset.range (k + 1).toNat,
-        2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * z ^ n)
+        2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * z ^ n)
         (closedBall 0 1)) ∧
       ∀ w ∈ sphere (0 : ℂ) 1, G w - ∑ n ∈ Finset.range (k + 1).toNat,
-          2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n -
+          2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n -
         w ^ k * conj (G w - ∑ n ∈ Finset.range (k + 1).toNat,
-          2⁻¹ * fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n) =
+          2⁻¹ * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n * w ^ n) =
           φ w := by
   have hb' := fun w hw ↦ sub_sum_range_toNat_sub_zpow_mul_conj_eq hφc hb hvan hGd hGF (w := w) hw
-  set c : ℤ → ℂ := fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ))
+  set c : ℤ → ℂ := AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ))
   have hp : ContDiff ℂ 1 fun z ↦ ∑ n ∈ Finset.range (k + 1).toNat, 2⁻¹ * c n * z ^ n := by
     fun_prop
   obtain ⟨Cp, hpC⟩ := ContDiffOn.exists_holderOnWith (hp.restrict_scalars ℝ).contDiffOn
@@ -440,7 +454,7 @@ theorem exists_holderOnWith_closedBall_sub_zpow_mul_conj_eq_of_fourierCoeffOn_eq
     {K α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hφ : HolderOnWith K α φ (sphere 0 1))
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w)))
     (hvan : ∀ n : ℤ, k < n → n < 0 →
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0) :
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0) :
     ∃ h : ℂ → ℂ, DiffContOnCl ℂ h (ball 0 1) ∧ (∃ C, HolderOnWith C α h (closedBall 0 1)) ∧
       ∀ w ∈ sphere (0 : ℂ) 1, h w - w ^ k * conj (h w) = φ w := by
   obtain ⟨G, hGF, hG, hGd⟩ :=
@@ -462,7 +476,7 @@ theorem exists_holderOnWith_closedBall_deriv_sub_zpow_mul_conj_eq_of_fourierCoef
     (hvH : HolderOnWith L α v (sphere 0 1))
     (hb : ∀ w ∈ sphere (0 : ℂ) 1, φ w = -(w ^ k * conj (φ w)))
     (hvan : ∀ n : ℤ, k < n → n < 0 →
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0) :
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n = 0) :
     ∃ h : ℂ → ℂ, DiffContOnCl ℂ h (ball 0 1) ∧ (∃ C, HolderOnWith C α h (closedBall 0 1)) ∧
       (∃ (h' : ℂ → ℂ) (C : ℝ≥0), HolderOnWith C α h' (closedBall 0 1) ∧
         ∀ z ∈ ball (0 : ℂ) 1, h' z = deriv h z) ∧
@@ -475,7 +489,7 @@ theorem exists_holderOnWith_closedBall_deriv_sub_zpow_mul_conj_eq_of_fourierCoef
   obtain ⟨Mφ, hMφ⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hlip.continuousOn
   have hφ := hlip.holderOnWith_of_norm_le (M := Mφ.toNNReal)
     (fun w hw ↦ (hMφ w hw).trans (Real.le_coe_toNNReal Mφ)) hα1.le
-  set c : ℤ → ℂ := fun n ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
+  set c : ℤ → ℂ := fun n ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
   obtain ⟨G, hGF, hG, hGd⟩ :=
     exists_eqOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_holderOnWith_closedBall hα0 hα1 hφ
   obtain ⟨G', hG'F, hG', -⟩ :=
@@ -545,7 +559,7 @@ theorem exists_holderOnWith_closedBall_sub_zpow_mul_conj_eq (hk : -1 ≤ k) {K �
 that `v + h` satisfies the boundary condition `(v + h) w = w ^ k * conj ((v + h) w)` on the unit
 circle. -/
 private theorem exists_diffContOnCl_add_eq_zpow_mul_conj {v : ℂ → ℂ} (hv : ContDiff ℝ 2 v)
-    (hvan : ∀ n : ℤ, k < n → n < 0 → fourierCoeffOn Real.two_pi_pos
+    (hvan : ∀ n : ℤ, k < n → n < 0 → AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ ↦ circleMap 0 1 θ ^ k * conj (v (circleMap 0 1 θ)) - v (circleMap 0 1 θ)) n = 0) :
     ∃ h : ℂ → ℂ, DiffContOnCl ℂ h (ball 0 1) ∧
       ∀ w ∈ sphere (0 : ℂ) 1, v w + h w = w ^ k * conj (v w + h w) := by
@@ -573,7 +587,7 @@ of `T f`. For `k ≥ -1` the range `k < n < 0` is empty
 (`TauCeti.exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj`). -/
 theorem exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_fourierCoeffOn_eq_zero {f : ℂ → ℂ}
     (hc : HasCompactSupport f) (hf : ContDiff ℝ 2 f)
-    (hvan : ∀ n : ℤ, k < n → n < 0 → fourierCoeffOn Real.two_pi_pos
+    (hvan : ∀ n : ℤ, k < n → n < 0 → AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ ↦ circleMap 0 1 θ ^ k * conj (cauchyTransform f (circleMap 0 1 θ)) -
         cauchyTransform f (circleMap 0 1 θ)) n = 0) :
     ∃ u : ℂ → ℂ, ContinuousOn u (closedBall 0 1) ∧ DifferentiableOn ℝ u (ball 0 1) ∧
@@ -622,5 +636,32 @@ theorem domRestrict_sub_mem_unitDiscCauchyRiemannKernel {u₁ u₂ : ℂ → ℂ
     ⟨u₁ - u₂, diffContOnCl_sub_of_conjWirtingerDeriv_eq isOpen_ball
       (by rwa [closure_ball 0 one_ne_zero]) (by rwa [closure_ball 0 one_ne_zero]) hd₁ hd₂ heq,
       fun w hw ↦ by simp only [Pi.sub_apply, map_sub, mul_sub, ← hb₁ w hw, ← hb₂ w hw], rfl⟩
+
+/-- **Uniqueness for Maslov index three.** Two functions, continuous on the closed unit disc and
+real differentiable on the open disc, with the same `∂/∂(conj z)` on the open disc, boundary
+values `u w = w ^ 3 * conj (u w)` on the unit circle, the same centre value and the same first jet
+`∂ₛu(0)`, agree on the closed disc. -/
+theorem eqOn_of_conjWirtingerDeriv_eq_of_eq_zpow_mul_conj_of_eq_of_fderiv_eq {u₁ u₂ : ℂ → ℂ}
+    (hc₁ : ContinuousOn u₁ (closedBall 0 1)) (hc₂ : ContinuousOn u₂ (closedBall 0 1))
+    (hd₁ : DifferentiableOn ℝ u₁ (ball 0 1)) (hd₂ : DifferentiableOn ℝ u₂ (ball 0 1))
+    (heq : ∀ z ∈ ball (0 : ℂ) 1, conjWirtingerDeriv u₁ z 1 = conjWirtingerDeriv u₂ z 1)
+    (hb₁ : ∀ w ∈ sphere (0 : ℂ) 1, u₁ w = w ^ (3 : ℤ) * conj (u₁ w))
+    (hb₂ : ∀ w ∈ sphere (0 : ℂ) 1, u₂ w = w ^ (3 : ℤ) * conj (u₂ w)) (h₀ : u₁ 0 = u₂ 0)
+    (h₁ : fderiv ℝ u₁ 0 1 = fderiv ℝ u₂ 0 1) : EqOn u₁ u₂ (closedBall 0 1) := by
+  have hv := diffContOnCl_sub_of_conjWirtingerDeriv_eq isOpen_ball
+    (by rwa [closure_ball 0 one_ne_zero]) (by rwa [closure_ball 0 one_ne_zero]) hd₁ hd₂ heq
+  have h0 : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
+  -- The real derivative of the holomorphic `u₁ - u₂` is multiplication by its complex derivative.
+  have hderiv : deriv (u₁ - u₂) 0 = 0 := by
+    have h := congr($((hv.differentiableAt isOpen_ball h0).hasDerivAt.complexToReal_fderiv.fderiv)
+      1)
+    rw [fderiv_sub (hd₁.differentiableAt (isOpen_ball.mem_nhds h0))
+      (hd₂.differentiableAt (isOpen_ball.mem_nhds h0)), sub_apply, h₁, sub_self] at h
+    simpa using h.symm
+  intro z hz
+  have := hv.eqOn_zero_of_eq_zpow_mul_conj_of_eq_zero_of_deriv_eq_zero
+    (fun w hw ↦ by simp only [Pi.sub_apply, map_sub, mul_sub, ← hb₁ w hw, ← hb₂ w hw])
+    (by simp [h₀]) hderiv hz
+  exact sub_eq_zero.mp this
 
 end TauCeti

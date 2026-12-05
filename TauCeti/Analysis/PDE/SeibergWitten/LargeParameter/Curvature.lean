@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
+import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Pointwise curvature bounds for the large-parameter Seiberg–Witten equations
@@ -51,11 +55,22 @@ are:
 * **The full curvature.** Adding the two bounds, `F = F⁺ + F⁻` satisfies
   `|F| ≤ (r / (2 √2)) w₊ + (2 K + 1) / (2 √2) + |η| + √2 C` (`norm_le_of_add_hodgeStar_eq`), so
   `F` is bounded independently of `r` where `w₊ = O(1 / r)`, provided `K`, `C` and `η` are
-  bounded.
+  bounded. Under the coarse anti-self-dual bound instead, the curvature is bounded by the defect
+  density `δ = (r / 4) |1 - |α|² - |β|²|`: `|F| ≤ (2 + C) δ + (2 + C) (K + 1) + |η|`
+  (`norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le`).
 * **The anti-`J`-invariant part.** The anti-self-dual part of `F` and `ω` are `J`-invariant, so
   the anti-`J`-invariant part of `F` comes from the cross term `q'(φ, β)` and from `η`:
   `D_J² F = 2 r q'(φ, β) - D_J² η / 2`, where `-D_J² / 4` is the projection onto the
-  anti-`J`-invariant forms (`lieMap_lieMap_eq_of_add_hodgeStar_eq`).
+  anti-`J`-invariant forms (`lieMap_lieMap_eq_of_add_hodgeStar_eq`), and
+  `‖D_J² F‖ ≤ √2 r |α| |β| + 2 |η|` (`norm_lieMap_lieMap_le_of_add_hodgeStar_eq`). For the form
+  `G = ⟪F, · ∧ ·⟫` of `F` this reads `‖G - J^* G‖ ≤ r |α| |β| / √2 + |η|` in comass
+  (`norm_alternatingFormEquiv_sub_compContinuousLinearMap_le_of_add_hodgeStar_eq`), and under
+  the coarse bounds `|α|² ≤ 1 + K / r` and `|β|² ≤ (K / r) w₊ + K / r²` it is `O(√(r w₊) + 1)`:
+  `‖G - J^* G‖ ≤ √(K r w₊ / 2) + √((K + 2 K²) / 2) + |η|`
+  (`norm_alternatingFormEquiv_sub_compContinuousLinearMap_le_sqrt`). This is the
+  anti-`J`-invariant curvature `‖F_a - J^* F_a‖` through which the Newton defects of the slices of
+  the cutoff current are bounded
+  (`TauCeti.SeibergWitten.norm_cutoffCurrent_sub_compContinuousLinearMap_le_of_norm_sub_le`).
 * **The distance to the positive cone.** Under the coarse anti-self-dual bound
   `|F⁻| ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`, the Hermitian part of `F` is only bounded below by
   `-(C √r w₊ / 8 + O(1)) g`, and `F` is at distance at most
@@ -133,6 +148,18 @@ private theorem div_sqrt_two_le_of_le_mul_add {x r C w : ℝ} (hr : 0 < r)
     clear h
     grind
   exact hexp ▸ h
+
+/-- With `s = |φ|²` and `t = |β|²`, the vacuum defect is controlled by the spinor defect:
+`(r / 4) max (1 - s) 0 ≤ (r / 4) |1 - s - t| + r t / 4`. -/
+private theorem div_mul_max_le_div_mul_abs_add {s t r : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
+    r / 4 * max (1 - s) 0 ≤ r / 4 * |1 - s - t| + r * t / 4 := by
+  have h1 := le_abs_self (1 - s - t)
+  have h0 := abs_nonneg (1 - s - t)
+  rcases le_total (1 - s) 0 with h | h
+  · rw [max_eq_right h, mul_zero]
+    nlinarith [mul_nonneg hr ht, mul_nonneg hr h0]
+  · rw [max_eq_left h]
+    nlinarith [mul_le_mul_of_nonneg_left h1 hr]
 
 /-- A vector `ω` with `‖ω‖² = 2`, such as a Kähler two-vector, pairs with `η` to at most
 `√2 ‖η‖`: `|⟪ω, η⟫| ≤ √2 ‖η‖`. -/
@@ -231,7 +258,7 @@ theorem norm_add_hodgeStar_add_sq_le (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v
     rw [hF, ← coe_quadraticTwoForm_sqrt_smul_add_sub_smul o hQ hkl hω hρ h₂ hφ hβ hr]
     abel
   have hXle : ‖r • X‖ ^ 2 ≤ r ^ 2 * (‖φ‖ ^ 2 * ‖β‖ ^ 2 / 2) := by
-    have h := norm_quadraticTwoFormPolar_le o hQ hkl hρ h₂ φ β
+    have h := norm_quadraticTwoFormPolar_le o hQ hkl hρ φ β
     rw [norm_smul, Real.norm_of_nonneg hr, mul_pow]
     gcongr
     calc ‖X‖ ^ 2 ≤ (‖φ‖ * ‖β‖ / √2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
@@ -452,14 +479,8 @@ theorem hermitianForm_apply_self_le_of_add_hodgeStar_eq (hr : 1 ≤ r) {K : ℝ}
     gcongr
     exact le_max_left _ _
   have hw : r / 4 * max (1 - ‖φ‖ ^ 2) 0 ≤
-      r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2| + r * ‖β‖ ^ 2 / 4 := by
-    have h1 := le_abs_self (1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2)
-    have h0 := abs_nonneg (1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2)
-    rcases le_total (1 - ‖φ‖ ^ 2) 0 with h | h
-    · rw [max_eq_right h]
-      nlinarith [sq_nonneg ‖β‖]
-    · rw [max_eq_left h]
-      nlinarith
+      r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2| + r * ‖β‖ ^ 2 / 4 :=
+    div_mul_max_le_div_mul_abs_add hr0.le (sq_nonneg _)
   -- The excess `C √r w₊ / 8 = (C / √r) (r w₊ / 4) / 2` of the coarse bound is `O(C / √r) δ`.
   have hCr : 0 ≤ C / √r := by positivity
   have hCr1 : C / √r ≤ C := div_le_self hC (Real.one_le_sqrt.2 hr)
@@ -493,26 +514,72 @@ theorem norm_le_of_add_hodgeStar_eq (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)
       (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η)
     {C : ℝ} (hC : ∀ v, -C * ‖v‖ ^ 2 ≤ J.hermitianForm F v v) :
     ‖F‖ ≤ r / (2 * √2) * max (1 - ‖φ‖ ^ 2) 0 + (2 * K + 1) / (2 * √2) + ‖η‖ + √2 * C := by
-  have hω₂ : ‖J.kahlerForm‖ ^ 2 = 2 := by
-    rw [AlmostComplexStructure.norm_kahlerForm_sq
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃),
-      Fact.out (p := finrank ℝ V = 4)]
-    norm_num
+  have hω₂ : ‖J.kahlerForm‖ ^ 2 = 2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
   have hplus := norm_smul_add_hodgeStar_le hQ hkl
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he) hω₂ hφ hβ hρ h₂ hr hβK hφβ hF
   have hminus := norm_smul_sub_hodgeStar_le h₀ h₂₃ hQ hkl he hφ hβ hr hβK hF hC
-  have hsplit : F = (2⁻¹ : ℝ) • (F + o.hodgeStar hkl F) + (2⁻¹ : ℝ) • (F - o.hodgeStar hkl F) := by
-    rw [← smul_add, add_add_sub_cancel, ← two_smul ℝ F, smul_smul]
-    norm_num
-  calc ‖F‖ ≤ ‖(2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)‖ + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ := by
-        nth_rewrite 1 [hsplit]
-        exact norm_add_le _ _
+  calc ‖F‖ ≤ ‖(2⁻¹ : ℝ) • (F + o.hodgeStar hkl F)‖ + ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ :=
+        norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub (R := ℝ) F (o.hodgeStar hkl F)
     _ ≤ (r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + (K + 1) / (2 * √2) + ‖η‖ / 2) +
           (r / (4 * √2) * max (1 - ‖φ‖ ^ 2) 0 + K / (2 * √2) + ‖η‖ / 2 + √2 * C) :=
         add_le_add hplus hminus
     _ = _ := by
         field_simp
         ring
+
+/-- **The full curvature bound by the defect density**: if
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 1`,
+`‖φ‖² + ‖β‖² ≤ 1 + K / r` and `‖β‖² ≤ (K / r) w₊ + K / r²`, where `w₊ = max (1 - ‖φ‖²) 0`, and
+Taubes's coarse anti-self-dual bound `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C` holds with
+`C ≥ 0`, where `F⁻ = (F - ⋆F) / 2`, then
+
+`‖F‖ ≤ (2 + C) δ + (2 + C) (K + 1) + ‖η‖`,  `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|`.
+
+So the whole curvature, not only its Hermitian part, is bounded by a fixed multiple of the defect
+density up to a constant. This is the form in which the curvature enters when the almost complex
+structure of a Darboux chart is replaced by its value at a point. -/
+theorem norm_le_of_add_hodgeStar_eq_of_norm_smul_sub_hodgeStar_le
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hr : 1 ≤ r) {K : ℝ}
+    (hβK : ‖β‖ ^ 2 ≤ K / r * max (1 - ‖φ‖ ^ 2) 0 + K / r ^ 2)
+    (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η)
+    {C : ℝ} (hC : 0 ≤ C)
+    (hFm : ‖(2⁻¹ : ℝ) • (F - o.hodgeStar hkl F)‖ ≤
+      r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ‖ ^ 2) 0 + C) :
+    ‖F‖ ≤ (2 + C) * (r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2|) + (2 + C) * (K + 1) + ‖η‖ := by
+  have hr0 : 0 < r := by linarith
+  have hK : 0 ≤ K := nonneg_of_le_div_mul_add_div (sq_nonneg _) hr0 (le_max_right _ _) hβK
+  have hω₂ : ‖J.kahlerForm‖ ^ 2 = 2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
+  have hplus := norm_smul_add_hodgeStar_le hQ hkl
+    (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he) hω₂ hφ hβ hρ h₂ hr hβK hφβ hF
+  have htri :=
+    norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub (R := ℝ) F (o.hodgeStar hkl F)
+  -- Both parts are at most a multiple of `r w₊ / 4`, and `r w₊ / 4 ≤ δ + K / 2`.
+  have hw₀ := div_mul_max_le_div_mul_abs_add (s := ‖φ‖ ^ 2) hr0.le (sq_nonneg ‖β‖)
+  set m := max (1 - ‖φ‖ ^ 2) 0
+  set δ := r / 4 * |1 - ‖φ‖ ^ 2 - ‖β‖ ^ 2|
+  have hm : 0 ≤ m := le_max_right _ _
+  have hrb : r * ‖β‖ ^ 2 ≤ 2 * K :=
+    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr hβK
+  have hw : r / 4 * m ≤ δ + K / 2 := by linarith
+  have hs2 : 1 ≤ √2 := Real.one_le_sqrt.2 one_le_two
+  have hrm : r / (4 * √2) * m ≤ r / 4 * m :=
+    mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_left hr0.le (by norm_num) (by linarith)) hm
+  have hCr : C / √r ≤ C := div_le_self hC (Real.one_le_sqrt.2 hr)
+  have hrmC : r / (4 * √2) * (1 + C / √r) * m ≤ (1 + C) * (r / 4 * m) := by
+    calc r / (4 * √2) * (1 + C / √r) * m = (1 + C / √r) * (r / (4 * √2) * m) := by ring
+      _ ≤ (1 + C) * (r / 4 * m) := by
+        exact mul_le_mul (by linarith) hrm (mul_nonneg (div_nonneg hr0.le (by positivity)) hm)
+          (by linarith)
+  have hK1 : (K + 1) / (2 * √2) ≤ (K + 1) / 2 := by
+    gcongr
+    linarith
+  have hδ : 0 ≤ δ := mul_nonneg (by linarith) (abs_nonneg _)
+  nlinarith [mul_le_mul_of_nonneg_left hw hC, norm_nonneg η, hδ]
 
 /-- **The anti-`J`-invariant part of the curvature is the cross term.** If
 `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, then
@@ -561,6 +628,113 @@ theorem lieMap_lieMap_eq_of_add_hodgeStar_eq
   rw [hsplit, map_add, hASD, add_zero, map_smul, map_smul, hsum]
   simp only [map_sub, map_neg, map_smul, hDω, hX, smul_zero, neg_zero, zero_sub]
   module
+
+/-- **The size of the anti-`J`-invariant part of the curvature.** If
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, then
+
+`‖D_J² F‖ ≤ √2 r ‖φ‖ ‖β‖ + 2 ‖η‖`,
+
+so the anti-`J`-invariant part `-D_J² F / 4` of `F` is at most `r ‖φ‖ ‖β‖ / (2 √2) + ‖η‖ / 2`:
+it is `-(r / 2) q'(φ, β)`, of norm at most `r ‖φ‖ ‖β‖ / (2 √2)`
+(`TauCeti.SeibergWitten.norm_quadraticTwoFormPolar_le`), minus half the anti-`J`-invariant part
+of `η` (`lieMap_lieMap_eq_of_add_hodgeStar_eq`). -/
+theorem norm_lieMap_lieMap_le_of_add_hodgeStar_eq
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
+    ‖exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F)‖ ≤
+      √2 * r * ‖φ‖ * ‖β‖ + 2 * ‖η‖ := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
+  rw [lieMap_lieMap_eq_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hρ h₂ hr hF]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+    Real.norm_of_nonneg (by norm_num)]
+  have h1 : ‖(quadraticTwoFormPolar o ρ hkl φ β : ⋀[ℝ]^2 V)‖ ≤ ‖φ‖ * ‖β‖ / √2 :=
+    norm_quadraticTwoFormPolar_le o hQ hkl hρ φ β
+  have h2 := AlmostComplexStructure.norm_lieMap_lieMap_le hJ η
+  have h3 : 2 * r * (‖φ‖ * ‖β‖ / √2) = √2 * r * ‖φ‖ * ‖β‖ := by
+    have hs2 : √2 ≠ 0 := by positivity
+    have hs2sq : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
+    clear * - hs2 hs2sq
+    grind
+  have := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 2 * r)
+  linarith
+
+/-- **The anti-`J`-invariant part of the curvature form.** If
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, then the form
+`G = ⟪F, · ∧ ·⟫` of `F` and its pullback `J^* G = G(J ·, J ·)` satisfy
+
+`‖G - J^* G‖ ≤ r ‖φ‖ ‖β‖ / √2 + ‖η‖`
+
+in comass. With `F = i F_a` and `φ = α u₀`, this is the anti-`J`-invariant curvature
+`‖F_a - J^* F_a‖` that bounds the Newton defects of the slices of the cutoff current
+(`TauCeti.SeibergWitten.norm_cutoffCurrent_sub_compContinuousLinearMap_le_of_norm_sub_le`): it is
+of size `r |α| |β|`, small where `β` is. -/
+theorem norm_alternatingFormEquiv_sub_compContinuousLinearMap_le_of_add_hodgeStar_eq
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hr : 0 ≤ r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
+    ‖alternatingFormEquiv V 2 F - (alternatingFormEquiv V 2 F).compContinuousLinearMap
+        (LinearMap.toContinuousLinearMap J.toLinearMap)‖ ≤ r * ‖φ‖ * ‖β‖ / √2 + ‖η‖ := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
+  refine (AlmostComplexStructure.norm_alternatingFormEquiv_sub_compContinuousLinearMap_le hJ
+    F).trans ?_
+  have h := norm_lieMap_lieMap_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hρ h₂ hr hF
+  have h3 : √2 * r * ‖φ‖ * ‖β‖ / 2 = r * ‖φ‖ * ‖β‖ / √2 := by
+    have hs2 : √2 ≠ 0 := by positivity
+    have hs2sq : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
+    clear * - hs2 hs2sq
+    grind
+  linarith
+
+/-- **The anti-`J`-invariant part of the curvature form under the coarse bounds.** Let
+`F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 1`, and
+suppose `‖φ‖² ≤ 1 + K / r`, a consequence of Taubes's coarse bound `‖φ‖² + ‖β‖² ≤ 1 + K / r`, and
+`‖β‖² ≤ (K / r) w₊ + K / r²`, where `w₊ = max (1 - ‖φ‖²) 0`. Then the form `G = ⟪F, · ∧ ·⟫` of `F`
+satisfies
+
+`‖G - J^* G‖ ≤ √(K r w₊ / 2) + √((K + 2 K²) / 2) + ‖η‖`.
+
+So the anti-`J`-invariant curvature is `O(√(r w₊) + 1)`: of size `√r` at most, and bounded
+independently of `r` wherever `w₊ = O(1 / r)`. -/
+theorem norm_alternatingFormEquiv_sub_compContinuousLinearMap_le_sqrt
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hr : 1 ≤ r) {K : ℝ}
+    (hβK : ‖β‖ ^ 2 ≤ K / r * max (1 - ‖φ‖ ^ 2) 0 + K / r ^ 2) (hφK : ‖φ‖ ^ 2 ≤ 1 + K / r)
+    (hF : F + o.hodgeStar hkl F = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
+    ‖alternatingFormEquiv V 2 F - (alternatingFormEquiv V 2 F).compContinuousLinearMap
+        (LinearMap.toContinuousLinearMap J.toLinearMap)‖ ≤
+      √(K * r * max (1 - ‖φ‖ ^ 2) 0 / 2) + √((K + 2 * K ^ 2) / 2) + ‖η‖ := by
+  have hr0 : 0 < r := by linarith
+  refine (norm_alternatingFormEquiv_sub_compContinuousLinearMap_le_of_add_hodgeStar_eq h₀ h₂₃ hQ
+    hkl he hφ hβ hρ h₂ hr0.le hF).trans (add_le_add_left ?_ _)
+  set w := max (1 - ‖φ‖ ^ 2) 0
+  have hK : 0 ≤ K := nonneg_of_le_div_mul_add_div (sq_nonneg _) hr0 (le_max_right _ _) hβK
+  have hw1 : w ≤ 1 := max_le (by nlinarith [sq_nonneg ‖φ‖]) zero_le_one
+  -- `r² ‖φ‖² ‖β‖² ≤ (r + K) (K w + K / r) ≤ K r w + K + 2 K²`.
+  have hprod : (r * ‖φ‖ * ‖β‖) ^ 2 ≤ K * r * w + (K + 2 * K ^ 2) := by
+    have h1 : (r * ‖φ‖ * ‖β‖) ^ 2 ≤ r ^ 2 * (1 + K / r) * (K / r * w + K / r ^ 2) := by
+      rw [mul_pow, mul_pow, mul_assoc, mul_assoc (r ^ 2)]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul hφK hβK (sq_nonneg _) (by positivity))
+        (sq_nonneg r)
+    have h2 : r ^ 2 * (1 + K / r) * (K / r * w + K / r ^ 2) =
+        K * r * w + K + K ^ 2 * w + K ^ 2 / r := by
+      field_simp
+      ring
+    have h3 : K ^ 2 / r ≤ K ^ 2 := div_le_self (sq_nonneg K) hr
+    have h4 : K ^ 2 * w ≤ K ^ 2 := mul_le_of_le_one_right (sq_nonneg K) hw1
+    linarith
+  -- `r ‖φ‖ ‖β‖ / √2 = √((r ‖φ‖ ‖β‖)² / 2) ≤ √((K r w + K + 2 K²) / 2)`.
+  have hx : r * ‖φ‖ * ‖β‖ / √2 = √((r * ‖φ‖ * ‖β‖) ^ 2 / 2) := by
+    rw [Real.sqrt_div' _ zero_le_two, Real.sqrt_sq (by positivity)]
+  rw [hx]
+  calc √((r * ‖φ‖ * ‖β‖) ^ 2 / 2) ≤ √((K * r * w + (K + 2 * K ^ 2)) / 2) := by gcongr
+    _ = √(K * r * w / 2 + (K + 2 * K ^ 2) / 2) := by rw [add_div]
+    _ ≤ √(K * r * w / 2) + √((K + 2 * K ^ 2) / 2) :=
+      Real.sqrt_add_le_add_sqrt _ _
 
 /-- **The coarse lower bound on the Hermitian part of the curvature.** Let
 `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` for the Kähler two-vector `ω` of `J`, with `r ≥ 1`, and
@@ -643,19 +817,9 @@ theorem infDist_positiveCone_le_of_add_hodgeStar_eq
     (neg_mul_norm_sq_le_inner_ιMulti_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hr hβK hφβ hF
       hFm)).trans ?_
   -- The anti-`J`-invariant part.
-  have hD : ‖exteriorPower.lieMap 2 J.toLinearMap (exteriorPower.lieMap 2 J.toLinearMap F)‖ ≤
-      2 * r * (‖φ‖ * ‖β‖ / √2) + 2 * ‖η‖ := by
-    rw [lieMap_lieMap_eq_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hρ h₂ hr0.le hF]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
-      Real.norm_of_nonneg (by norm_num)]
-    have h1 : ‖(quadraticTwoFormPolar o ρ hkl φ β : ⋀[ℝ]^2 V)‖ ≤ ‖φ‖ * ‖β‖ / √2 :=
-      norm_quadraticTwoFormPolar_le o hQ hkl hρ h₂ φ β
-    have h2 := AlmostComplexStructure.norm_lieMap_lieMap_le hJ η
-    have := mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ 2 * r)
-    linarith
+  have hD := norm_lieMap_lieMap_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hφ hβ hρ h₂ hr0.le hF
   rw [hω']
-  have heq : (2 * r * (‖φ‖ * ‖β‖ / √2) + 2 * ‖η‖) / 4 +
+  have heq : (√2 * r * ‖φ‖ * ‖β‖ + 2 * ‖η‖) / 4 +
         (C * √r * max (1 - ‖φ‖ ^ 2) 0 / 8 + C / √2 + K / 4 + √2 * ‖η‖ / 4) * √2 =
       r * ‖φ‖ * ‖β‖ / (2 * √2) + C * √r * max (1 - ‖φ‖ ^ 2) 0 / (4 * √2) + C +
         K / (2 * √2) + ‖η‖ := by

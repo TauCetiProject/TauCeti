@@ -57,6 +57,8 @@ its `H^s` wave front set is the whole punctured fibre over the point, since the 
 * `Distribution.sobolevWaveFrontSet_smul`, `Distribution.sobolevWaveFrontSet_conj`: nonzero
   scalar multiples have the same `H^s` wave front set, and complex conjugation reflects the
   frequencies.
+* `Distribution.isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq`: a real distribution is
+  microlocally `H^s` at `(x, -ξ)` exactly when it is at `(x, ξ)`.
 * `Distribution.sobolevWaveFrontSet_delta_eq_empty`, `Distribution.sobolevWaveFrontSet_delta`:
   the point mass at `x₀ ∈ Ω` has empty `H^s` wave front set for `s < -d / 2` and `H^s` wave front
   set `{x₀} × (E \ {0})` for `s ≥ -d / 2`.
@@ -118,6 +120,13 @@ def sobolevWaveFrontSet (s : ℝ) (T : 𝓓'(Ω, ℂ)) : Set (E × E) :=
 theorem mem_sobolevWaveFrontSet_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E} :
     (x, ξ) ∈ T.sobolevWaveFrontSet s ↔ x ∈ Ω ∧ ξ ≠ 0 ∧ ¬ T.IsMicrolocallySobolevAt s x ξ :=
   Iff.rfl
+
+/-- A distribution is microlocally `H^s` at every point `(x, ξ)` of `Ω × (E \ {0})` outside its
+`H^s` wave front set. -/
+theorem isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.sobolevWaveFrontSet s) :
+    T.IsMicrolocallySobolevAt s x ξ :=
+  not_not.1 fun hs ↦ h ⟨hx, hξ, hs⟩
 
 /-- The `H^s` wave front set lies in `Ω × (E \ {0})`. -/
 theorem sobolevWaveFrontSet_subset (s : ℝ) (T : 𝓓'(Ω, ℂ)) :
@@ -306,6 +315,14 @@ theorem sobolevWaveFrontSet_conj (s : ℝ) (T : 𝓓'(Ω, ℂ)) :
   ext ⟨x, ξ⟩
   simp [isMicrolocallySobolevAt_conj_iff]
 
+/-- A real distribution, one fixed by complex conjugation, is microlocally `H^s` at `(x, -ξ)`
+exactly when it is microlocally `H^s` at `(x, ξ)`. -/
+theorem isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq {s : ℝ} {T : 𝓓'(Ω, ℂ)}
+    (hT : mapCLM conjCLE.toContinuousLinearMap T = T) {x ξ : E} :
+    T.IsMicrolocallySobolevAt s x (-ξ) ↔ T.IsMicrolocallySobolevAt s x ξ := by
+  conv_rhs => rw [← hT]
+  exact isMicrolocallySobolevAt_conj_iff.symm
+
 /-! ### Point masses -/
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -376,7 +393,7 @@ theorem IsMicrolocallySobolevAt.compCLMOfContinuousLinearEquiv {s : ℝ} {T : �
     simpa using e.symm.adjoint_symm_adjoint_apply η
   set L : E ≃L[ℝ] E := e.symm.adjointEquiv
   have hLA : (L : E → E) = A := funext e.symm.adjointEquiv_apply
-  refine ⟨e.symm.transportTestFunction hOV φ, by simpa using hφ, A ⁻¹' Γ,
+  refine ⟨e.symm.transportTestFunction ℝ hOV φ, by simpa using hφ, A ⁻¹' Γ,
     hΓ.preimage A.continuous, hξ, fun t ht η hη ↦ ?_, ?_⟩
   · simpa only [mem_preimage, map_smul] using hcone t ht (A η) hη
   -- Change variables `ζ = A η` in the square integrability of `T` on `Γ`.

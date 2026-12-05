@@ -114,7 +114,8 @@ variable (𝕜 E F) in
 noncomputable def toOperator : InjectiveTensor 𝕜 (StrongDual 𝕜 E) F →ₗᵢ[𝕜] E →L[𝕜] F where
   toLinearMap := TensorProduct.toOperator ∘ₗ (linearEquiv 𝕜 (StrongDual 𝕜 E) F).toLinearMap
   norm_map' u := by
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, linearEquiv_apply, norm_def] using
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_apply,
+        norm_def] using
       (TensorProduct.injectiveSeminorm_eq_norm_toOperator u.toTensorProduct).symm
 
 /-- The embedding sends a wrapped algebraic tensor to its evaluation operator. -/
@@ -122,6 +123,14 @@ noncomputable def toOperator : InjectiveTensor 𝕜 (StrongDual 𝕜 E) F →ₗ
 theorem toOperator_mk (u : StrongDual 𝕜 E ⊗[𝕜] F) :
     toOperator 𝕜 E F ⟨u⟩ = TensorProduct.toOperator u := by
   simp [toOperator]
+
+/-- The injective norm of the swapped tensor `comm u ∈ F ⊗ E*` is the operator norm of the
+finite-rank operator `E →L[𝕜] F` represented by `u ∈ E* ⊗ F`. -/
+theorem norm_mk_comm (u : StrongDual 𝕜 E ⊗[𝕜] F) :
+    ‖(⟨TensorProduct.comm 𝕜 (StrongDual 𝕜 E) F u⟩ : InjectiveTensor 𝕜 F (StrongDual 𝕜 E))‖ =
+      ‖TensorProduct.toOperator u‖ := by
+  rw [norm_def, TensorProduct.injectiveSeminorm_comm,
+    TensorProduct.injectiveSeminorm_eq_norm_toOperator]
 
 /-- Every tensor induces an operator with finitely generated range. -/
 theorem hasFiniteRange_toOperator (u : InjectiveTensor 𝕜 (StrongDual 𝕜 E) F) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Convolution
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -48,17 +49,22 @@ this controls the binomial expansion of the powers of `x`.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
+  product of the values.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
-* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom`: the identity base-valued point is the counit.
+* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
+  identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
-  normalization rules and `WithConv.mulTensor_convMul`.
+  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`.
+* `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
+  of convolution algebras.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
   `AlgHom.toConv_toLinearMap_comp_mul'`.
@@ -104,6 +110,13 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
 
 end LinearMap
+
+/-- A convolution product evaluated at a group-like element is the product of the values. -/
+theorem IsGroupLikeElem.ofConv_convMul_apply {R C A : Type*} [CommSemiring R] [AddCommMonoid C]
+    [Module R C] [Coalgebra R C] [Semiring A] [Algebra R A] {c : C} (hc : IsGroupLikeElem R c)
+    (f g : WithConv (C →ₗ[R] A)) : (f * g).ofConv c = f.ofConv c * g.ofConv c := by
+  rw [LinearMap.convMul_apply, hc.comul_eq_tmul_self, TensorProduct.map_tmul,
+    LinearMap.mul'_apply]
 
 namespace TauCeti
 
@@ -177,6 +190,12 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
   rw [AlgHom.convOne_def, ofConv_toConv, Algebra.ofId_self, AlgHom.id_comp]
+
+/-- The base-valued counit represents the identity convolution point. Use this explicitly:
+`simp [AlgHom.convOne_def]` expands the identity back to the counit. -/
+theorem toConv_counitAlgHom :
+    toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
+  rw [← ofConv_one_eq_counitAlgHom, toConv_ofConv]
 
 end Semiring
 
@@ -360,6 +379,45 @@ lemma mulTensor_convMul
 end WithConv
 
 end ExteriorConvolution
+
+section ExteriorConvolutionUnit
+
+open WithConv
+
+variable {R C M N : Type*} [CommSemiring R] [CommSemiring C] [Algebra R C]
+  [AddCommMonoid M] [Module R M] [Coalgebra R M]
+  [AddCommMonoid N] [Module R N] [Coalgebra R N]
+
+namespace WithConv
+
+/-- The exterior product of the two counits is the counit of the tensor product. -/
+@[simp]
+theorem mulTensor_one_one :
+    mulTensor (1 : WithConv (M →ₗ[R] C)) (1 : WithConv (N →ₗ[R] C)) = 1 := by
+  apply ofConv_injective
+  apply TensorProduct.ext
+  ext m n
+  simp [mul_comm]
+
+/-- The exterior product as an algebra map from the tensor product of convolution algebras
+to the convolution algebra of the tensor product. -/
+noncomputable def mulTensorAlgHom :
+    WithConv (M →ₗ[R] C) ⊗[R] WithConv (N →ₗ[R] C) →ₐ[R]
+      WithConv (M ⊗[R] N →ₗ[R] C) :=
+  Algebra.TensorProduct.algHomOfLinearMapTensorProduct
+    (TensorProduct.lift (LinearMap.mk₂ R mulTensor mulTensor_add_left mulTensor_smul_left
+      mulTensor_add_right mulTensor_smul_right))
+    (fun _ _ _ _ => by simp) (by simp)
+
+/-- On pure tensors, the exterior-product algebra map is the exterior product. -/
+@[simp]
+theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
+    mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
+  simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
+
+end WithConv
+
+end ExteriorConvolutionUnit
 
 section CoefficientChange
 

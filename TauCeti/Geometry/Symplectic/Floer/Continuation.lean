@@ -146,15 +146,25 @@ theorem linearHomotopy_of_eq_one {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1
     linearHomotopy β H₀ H₁ z x = H₁ z.2 x := by
   simp [linearHomotopy_def, h]
 
+/-- The linear homotopy of two time-dependent Hamiltonians which are `Cⁿ` at `(t, x)`, with a
+profile which is `Cⁿ` at `s`, is `Cⁿ` at `((s, t), x)`. -/
+theorem contDiffAt_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
+    {β : ℝ → ℝ} {p : (ℝ × ℝ) × V} (hβ : ContDiffAt ℝ n β p.1.1)
+    (hH₀ : ContDiffAt ℝ n (uncurry H₀) (p.1.2, p.2))
+    (hH₁ : ContDiffAt ℝ n (uncurry H₁) (p.1.2, p.2)) :
+    ContDiffAt ℝ n (uncurry (linearHomotopy β H₀ H₁)) p := by
+  have hp : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2)) p :=
+    ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
+  exact (hH₀.comp p hp).add ((hβ.comp p (contDiff_fst.comp contDiff_fst).contDiffAt).mul
+    ((hH₁.comp p hp).sub (hH₀.comp p hp)))
+
 /-- The linear homotopy of two `Cⁿ` time-dependent Hamiltonians with a `Cⁿ` profile is `Cⁿ`. -/
 theorem contDiff_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
     {β : ℝ → ℝ} (hβ : ContDiff ℝ n β) (hH₀ : ContDiff ℝ n (uncurry H₀))
     (hH₁ : ContDiff ℝ n (uncurry H₁)) :
-    ContDiff ℝ n (uncurry (linearHomotopy β H₀ H₁)) := by
-  have hp : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  exact (hH₀.comp hp).add ((hβ.comp (contDiff_fst.comp contDiff_fst)).mul
-    ((hH₁.comp hp).sub (hH₀.comp hp)))
+    ContDiff ℝ n (uncurry (linearHomotopy β H₀ H₁)) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    contDiffAt_uncurry_linearHomotopy hβ.contDiffAt hH₀.contDiffAt hH₁.contDiffAt
 
 /-- Where the linear homotopy is differentiable, its `s`-derivative, its derivative along the
 direction `1` of the domain, is `β'(s) (H₁ - H₀)(t)`. -/
@@ -235,6 +245,25 @@ theorem continuationHomotopy_eq_right_of_one_le {s : ℝ} (hs : 1 ≤ s) :
     (fun t ↦ continuationHomotopy H₀ H₁ (s, t)) = H₁ :=
   funext fun t ↦ funext (continuationHomotopy_of_one_le (z := (s, t)) hs)
 
+/-- At a parameter `s ≤ 0` the continuation homotopy is its value at `s = 0`. -/
+theorem continuationHomotopy_eq_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (0, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_nonpos (z := (s, t)) hs,
+      continuationHomotopy_of_nonpos (z := (0, t)) le_rfl]
+
+/-- At a parameter `s ≥ 1` the continuation homotopy is its value at `s = 1`. -/
+theorem continuationHomotopy_eq_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (1, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_one_le (z := (s, t)) hs,
+      continuationHomotopy_of_one_le (z := (1, t)) le_rfl]
+
+/-- The continuation homotopy of two Hamiltonians of period one in time has period one in `t`. -/
+theorem continuationHomotopy_add_one (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1) (s t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
+  funext fun x ↦ by simp [continuationHomotopy_def, hH₀ t, hH₁ t]
+
 /-- The continuation homotopy is a convex combination of `H₀` and `H₁`, so a common bound
 `|H₀|, |H₁| ≤ B` bounds it. -/
 theorem abs_continuationHomotopy_le {B : ℝ} {z : ℝ × ℝ} {x : V} (h₀ : |H₀ z.2 x| ≤ B)
@@ -251,6 +280,28 @@ theorem contDiff_uncurry_continuationHomotopy [NormedAddCommGroup V] [NormedSpac
     (hH₀ : ContDiff ℝ n (uncurry H₀)) (hH₁ : ContDiff ℝ n (uncurry H₁)) :
     ContDiff ℝ n (uncurry (continuationHomotopy H₀ H₁)) :=
   contDiff_uncurry_linearHomotopy smoothTransition.contDiff hH₀ hH₁
+
+/-- The continuation homotopy from `H₀_μ` to `H₁_μ`, for families `H₀`, `H₁` of time-dependent
+Hamiltonians that are jointly `Cⁿ` in the parameter `μ`, the time and the point, is jointly `Cⁿ`
+in `μ`, the point of the cylinder and the point. -/
+theorem contDiff_uncurry_continuationHomotopy_family [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {n : ℕ∞} {H₀ H₁ : ℝ → ℝ → V → ℝ}
+    (hH₀ : ContDiff ℝ n fun p : ℝ × ℝ × V ↦ H₀ p.1 p.2.1 p.2.2)
+    (hH₁ : ContDiff ℝ n fun p : ℝ × ℝ × V ↦ H₁ p.1 p.2.1 p.2.2) :
+    ContDiff ℝ n
+      (uncurry fun p : ℝ × (ℝ × ℝ) ↦ continuationHomotopy (H₀ p.1) (H₁ p.1) p.2) := by
+  -- It is the continuation homotopy of `H₀`, `H₁` viewed as Hamiltonians on `ℝ × V`, read at
+  -- `(μ, y)`.
+  have heq : (uncurry fun p : ℝ × (ℝ × ℝ) ↦ continuationHomotopy (H₀ p.1) (H₁ p.1) p.2) =
+      uncurry (continuationHomotopy (fun t (q : ℝ × V) ↦ H₀ q.1 t q.2)
+        (fun t (q : ℝ × V) ↦ H₁ q.1 t q.2)) ∘ fun q ↦ (q.1.2, (q.1.1, q.2)) := by
+    funext q
+    simp only [comp_apply, uncurry_def, continuationHomotopy_def]
+  have hswap : ContDiff ℝ n fun p : ℝ × ℝ × V ↦ (p.2.1, p.1, p.2.2) :=
+    contDiff_snd.fst.prodMk (contDiff_fst.prodMk contDiff_snd.snd)
+  rw [heq]
+  exact (contDiff_uncurry_continuationHomotopy (V := ℝ × V) (hH₀.comp hswap)
+    (hH₁.comp hswap)).comp (contDiff_fst.snd.prodMk (contDiff_fst.fst.prodMk contDiff_snd))
 
 /-- The `s`-derivative of the continuation homotopy, its derivative along the direction `1` of
 the domain, is `β'(s) (H₁ - H₀)(t)`. -/
@@ -531,9 +582,6 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z) ≤
       ENNReal.ofReal (A₂ - A₁ + ∫ t in Icc 0 1, h t) := by
   -- The continuation homotopy, like `u`, has period one in `t`, hence so does the energy density.
-  have hKper (s t : ℝ) :
-      continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
-    funext fun x ↦ by simp [continuationHomotopy_def, hH₀p t, hH₁p t]
   have hcont := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
     (Kt := continuationHomotopy H₀ H₁) isOpen_univ (hu.of_le one_le_two).contDiffOn
     contDiffOn_const (contDiff_uncurry_continuationHomotopy hH₀ hH₁).contDiffOn
@@ -543,7 +591,8 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
     (ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hcont).measurable)
     (fun s t ↦ by
       have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
-        (fun _ ↦ rfl) (fun z ↦ by rw [Prod.add_def, add_zero]; exact hKper z.1 z.2)
+        (fun _ ↦ rfl) (fun z ↦ by
+          rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
         (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
       rw [Prod.mk_add_mk, add_zero] at h
       rw [h]) c]

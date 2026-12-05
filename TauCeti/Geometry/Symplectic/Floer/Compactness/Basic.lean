@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Geometry.Symplectic.Floer.DerivativeConvergence
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -124,15 +124,6 @@ Energy bounds for Floer solutions are usually lower Lebesgue integrals over the 
 `TauCeti.SymplecticForm.integrableOn_and_setIntegral_floerEnergyDensity_le` turns such a bound
 into the integrability and the bound on the Bochner integral over a window `Ω ⊆ S` that the
 theorems above take.
-
-Over such a window the derivatives converge as well
-(`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_floer_parametric`): if smooth solutions for
-parameters `pₙ → p₀` have derivatives bounded on compact sets and converge pointwise, then the
-limit is `C¹` and solves the equation for `p₀`, and the derivatives converge locally uniformly.
-This is `TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_floer` applied to the solutions with
-the parameter adjoined. It applies to the rescaled solutions at a bubbling point, whose equations
-form a family over the centres and scales of the rescaling
-(`TauCeti.Geometry.Symplectic.Floer.Rescaling.Bubble`).
 
 For smooth solutions, the convergence off `Z` in the unparametrized coordinate statement is
 upgraded to convergence in `C¹` to a `C¹` solution in `TauCeti.Geometry.Symplectic.Floer.WeakLimit`
@@ -536,72 +527,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
   · simpa [Function.comp_def, g] using
       (WithLp.sndL 2 ℝ _ V).uniformContinuous.comp_tendstoLocallyUniformlyOn hwlim
 
-/-- **The derivatives of Floer solutions converge over a parameter window.** Let `J_p` and `X_p`
-depend on a parameter `p` in a finite-dimensional real inner product space `P`, jointly `C¹` on an
-open set `W ⊆ P × (ℂ × V)`, and let `Ω ⊆ ℂ` be open. Let `uₙ` be smooth solutions of
-`∂ₜu - X_{pₙ}(z, u) i = J_{pₙ}(z, u)(∂ₛu - X_{pₙ}(z, u) 1)` on `Ω`, along which `J_{pₙ}² = -1`,
-whose derivatives are bounded on each compact subset of `Ω` uniformly in `n`. If `pₙ → p₀` and
-`uₙ → v` pointwise on `Ω`, with `(p₀, z, v z) ∈ W` for `z ∈ Ω`, then `v` is `C¹` on `Ω`,
-`Duₙ → Dv` locally uniformly on `Ω`, and `v` solves the equation for `p₀` on `Ω`. -/
-theorem tendstoLocallyUniformlyOn_fderiv_of_floer_parametric [FiniteDimensional ℝ P]
-    [FiniteDimensional ℝ V] {J : P → ℂ × V → V →L[ℝ] V} {X : P → ℂ × V → ℂ →L[ℝ] V}
-    {W : Set (P × (ℂ × V))} {Ω : Set ℂ} (hW : IsOpen W) (hJ : ContDiffOn ℝ 1 (uncurry J) W)
-    (hX : ContDiffOn ℝ 1 (uncurry X) W) (hΩ : IsOpen Ω) {p : ℕ → P} {p₀ : P} {u : ℕ → ℂ → V}
-    {v : ℂ → V} (hp : Tendsto p atTop (𝓝 p₀)) (hvW : ∀ y ∈ Ω, (p₀, (y, v y)) ∈ W)
-    (hu : ∀ n, ContDiffOn ℝ ∞ (u n) Ω)
-    (hJsq : ∀ n, ∀ y ∈ Ω, ∀ w, J (p n) (y, u n y) (J (p n) (y, u n y) w) = -w)
-    (hCR : ∀ n, ∀ y ∈ Ω, fderiv ℝ (u n) y I - X (p n) (y, u n y) I =
-      J (p n) (y, u n y) (fderiv ℝ (u n) y 1 - X (p n) (y, u n y) 1))
-    (hbd : ∀ C, IsCompact C → C ⊆ Ω → ∃ M, ∀ n, ∀ y ∈ C, ‖fderiv ℝ (u n) y‖ ≤ M)
-    (hlim : ∀ y ∈ Ω, Tendsto (fun n ↦ u n y) atTop (𝓝 (v y))) :
-    ContDiffOn ℝ 1 v Ω ∧ TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop Ω ∧
-      ∀ y ∈ Ω, fderiv ℝ v y I - X p₀ (y, v y) I =
-        J p₀ (y, v y) (fderiv ℝ v y 1 - X p₀ (y, v y) 1) := by
-  -- Apply `tendstoLocallyUniformlyOn_fderiv_of_floer` to the solutions `z ↦ ((pₙ, 0), uₙ z)`, whose
-  -- derivatives are those of `uₙ` followed by the inclusion `L` of the second factor.
-  set L : V →L[ℝ] WithLp 2 (WithLp 2 (P × P) × V) :=
-    (WithLp.prodContinuousLinearEquiv 2 ℝ (WithLp 2 (P × P)) V).symm.toContinuousLinearMap ∘L
-      inr ℝ (WithLp 2 (P × P)) V with hL
-  set S : WithLp 2 (WithLp 2 (P × P) × V) →L[ℝ] V := WithLp.sndL 2 ℝ (WithLp 2 (P × P)) V
-  have hSL : S ∘L L = ContinuousLinearMap.id ℝ V := by
-    ext x
-    simp [S, L]
-  have hdL (a : WithLp 2 (P × P)) (f : ℂ → V) (y : ℂ) :
-      fderiv ℝ (fun w ↦ WithLp.toLp 2 (a, f w)) y = L ∘L fderiv ℝ f y :=
-    ContinuousLinearMap.ext fun w ↦ by
-      simp [L, fderiv_toLp_const_prodMk_apply, WithLp.prodContinuousLinearEquiv_symm_apply]
-  set g : ℕ → ℂ → WithLp 2 (WithLp 2 (P × P) × V) :=
-    fun n w ↦ WithLp.toLp 2 (WithLp.toLp 2 (p n, 0), u n w) with hg
-  set G : ℂ → WithLp 2 (WithLp 2 (P × P) × V) :=
-    fun w ↦ WithLp.toLp 2 (WithLp.toLp 2 (p₀, 0), v w) with hG
-  have hgL (n : ℕ) (y : ℂ) : fderiv ℝ (g n) y = L ∘L fderiv ℝ (u n) y := hdL _ _ y
-  have hGL (y : ℂ) : fderiv ℝ G y = L ∘L fderiv ℝ v y := hdL _ _ y
-  obtain ⟨hGc, hconv, hsol⟩ := tendstoLocallyUniformlyOn_fderiv_of_floer (J := parameterJ J)
-    (X := parameterX X) (hW.preimage (parameterPoint (P := P) (V := V)).continuous)
-    (contDiffOn_parameterJ hJ) (contDiffOn_parameterX hX) hΩ (u := g) (v := G)
-    (fun y hy ↦ by simpa [hG] using hvW y hy)
-    (fun n ↦ WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_const.prodMk (hu n)))
-    (fun n y hy ζ ↦ by
-      simp [hg, WithLp.ext_iff, Prod.ext_iff, parameterStructure_parameterStructure, hJsq n y hy])
-    (fun n y hy ↦ by simp [hg, WithLp.ext_iff, hCR n y hy])
-    (fun C hC hCΩ ↦ by
-      obtain ⟨M, hM⟩ := hbd C hC hCΩ
-      exact ⟨‖L‖ * M, fun n y hy ↦ by
-        rw [hgL]
-        exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left (hM n y hy) (norm_nonneg _))⟩)
-    (fun y hy ↦ ((WithLp.prod_continuous_toLp 2 _ V).tendsto _).comp
-      (((WithLp.prod_continuous_toLp 2 P P).comp (continuous_id.prodMk continuous_const)).tendsto
-        p₀ |>.comp hp |>.prodMk_nhds (hlim y hy)))
-  refine ⟨?_, ?_, fun y hy ↦ ?_⟩
-  · exact (S.contDiff.comp_contDiffOn hGc).congr fun y _ ↦ by simp [S, hG]
-  · -- `Duₙ = S ∘ Dgₙ` and `Dv = S ∘ DG`.
-    have h := (compL ℝ ℂ _ V S).uniformContinuous.comp_tendstoLocallyUniformlyOn hconv
-    simp only [Function.comp_def, hgL, hGL, compL_apply, ← ContinuousLinearMap.comp_assoc, hSL,
-      ContinuousLinearMap.id_comp] at h
-    exact h
-  · have h := congrArg S (hsol y hy)
-    simpa [S, hG, hGL, hL] using h
-
 end Parameter
 
 /-! ### Real coordinates on the domain
@@ -738,8 +663,8 @@ private theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_f
 finitely many bubbling points.** Let `J_p(z, x)` and `X_p(z, x)` depend on a parameter `p` in a
 real inner product space `P`, jointly `C²` on an open set `W ⊆ P × ((ℝ × ℝ) × V)` containing
 `C × D × K` for compact `C ⊆ P`, `D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J_p(z, x)² = -1` on `C × D × K`,
-and let `A, B ≥ 0`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
-solutions of the coordinate Floer equation
+and let `A, B` be real numbers. There is a threshold `δ > 0` with the following property. Let
+`uₖ` be `C³` solutions of the coordinate Floer equation
 `∂ₜu - X_{pₖ}(z, u)(0, 1) = J_{pₖ}(z, u)(∂ₛu - X_{pₖ}(z, u)(1, 0))` on an open set `Ω ⊆ D`, for
 parameters `pₖ ∈ C`, with image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω`
 with `‖∂ₛuₖ‖² ≤ A fₖ + B` and `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a limit parameter
@@ -756,8 +681,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
     {W : Set (P × ((ℝ × ℝ) × V))} {C : Set P} {D : Set (ℝ × ℝ)} {K : Set V}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 (uncurry J) W) (hX : ContDiffOn ℝ 2 (uncurry X) W)
     (hC : IsCompact C) (hD : IsCompact D) (hK : IsCompact K) (hCDKW : C ×ˢ (D ×ˢ K) ⊆ W)
-    (hJsq : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, ∀ v, J p (z, x) (J p (z, x) v) = -v) {A B : ℝ}
-    (hA0 : 0 ≤ A) (hB0 : 0 ≤ B) :
+    (hJsq : ∀ p ∈ C, ∀ z ∈ D, ∀ x ∈ K, ∀ v, J p (z, x) (J p (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → V⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, p k ∈ C) → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω,
@@ -775,6 +699,13 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
           ∃ M, ∀ n, ∀ y ∈ C', ‖fderiv ℝ (u (φ n)) y‖ ≤ M) ∧
         ContinuousOn v (Ω \ ↑Z) ∧ MapsTo v (Ω \ ↑Z) K ∧
         TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop (Ω \ ↑Z) := by
+  -- The bound only gets weaker when `A` and `B` are replaced by their positive parts.
+  wlog hAB : 0 ≤ A ∧ 0 ≤ B generalizing A B with H
+  · obtain ⟨δ, hδ, hH⟩ := H (A := max A 0) (B := max B 0) ⟨le_max_right _ _, le_max_right _ _⟩
+    refine ⟨δ, hδ, fun Ω p u f E hΩ hΩD hpC hu hfl huK hf0 hgle hint hE ↦
+      hH hΩ hΩD hpC hu hfl huK hf0 (fun k z hz ↦ (hgle k z hz).trans ?_) hint hE⟩
+    exact add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) (hf0 k z hz)) (le_max_left _ _)
+  obtain ⟨hA0, hB0⟩ := hAB
   obtain ⟨δ₀, hδ₀, hconv⟩ :=
     exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm hW hJ hX hC hD
       hK hCDKW hJsq
@@ -818,10 +749,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of
 
 /-- **Solutions with energy-controlled derivatives converge off finitely many bubbling points.**
 Let `J(z, x)` and `X(z, x)` be `C²` on an open set `W ⊆ (ℝ × ℝ) × V` containing `D × K` for compact
-`D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J(z, x)² = -1` on `D × K`, and let `A, B ≥ 0`. There is a threshold
-`δ > 0` with the following property. Let `uₖ` be `C³` solutions of the coordinate Floer equation
-`∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set `Ω ⊆ D`, with image in `K`,
-and let `fₖ ≥ 0` be integrable energy densities on `Ω` with `‖∂ₛuₖ‖² ≤ A fₖ + B` and
+`D ⊆ ℝ × ℝ` and `K ⊆ V`, with `J(z, x)² = -1` on `D × K`, and let `A, B` be real numbers. There
+is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of the coordinate
+Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set `Ω ⊆ D`, with
+image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω` with `‖∂ₛuₖ‖² ≤ A fₖ + B` and
 `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ E`, and a
 continuous `v : Ω \ Z → K` such that along `φ` every disc about a point of `Z` eventually carries
 energy `∫ f_{φ n}` at least `δ`, the differentials are uniformly bounded on every compact subset of
@@ -835,8 +766,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq
     {W : Set ((ℝ × ℝ) × V)} {D : Set (ℝ × ℝ)} {K : Set V}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
     (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
-    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} (hA0 : 0 ≤ A)
-    (hB0 : 0 ≤ B) :
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → V⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω, fderiv ℝ (u k) z stdComplexLineImag - X (z, u k z) stdComplexLineImag =
@@ -858,7 +788,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq
       (J := fun _ : ℝ ↦ J) (X := fun _ ↦ X) (W := univ ×ˢ W) (C := {0})
       (isOpen_univ.prod hW) (hJ.comp contDiffOn_snd fun _ hq ↦ hq.2)
       (hX.comp contDiffOn_snd fun _ hq ↦ hq.2) isCompact_singleton hD hK
-      (prod_mono (subset_univ _) hDKW) (fun _ _ ↦ hJsq) hA0 hB0
+      (prod_mono (subset_univ _) hDKW) (fun _ _ ↦ hJsq) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω u f E hΩ hΩD hu hfl huK hf0 hgle hint hE ↦ ?_⟩
   obtain ⟨φ, -, Z, v, hφ, -, -, h⟩ :=
     hconv (p := fun _ ↦ 0) hΩ hΩD (fun _ ↦ rfl) hu hfl huK hf0 hgle hint hE
@@ -894,8 +824,7 @@ private theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_sq_le_of_small_energ
     (e.toHomeomorph.isCompact_preimage.2 hD) hK (fun q hq ↦ hDKW ⟨hq.1, hq.2⟩)
     (fun y hy x hx v ↦ hJsq _ hy x hx v)
   refine ⟨δ, hδ, fun u z₀ r hr hrD hu hu' hfl huK hE ↦ ?_⟩
-  have hball : MapsTo e (ball (e.symm z₀) r) (ball z₀ r) := fun y hy ↦
-    (dist_equivRealProdCLM_le y z₀).trans_lt hy
+  have hball : MapsTo e (ball (e.symm z₀) r) (ball z₀ r) := mapsTo_equivRealProdCLM_ball z₀ r
   have hcball : MapsTo e (closedBall (e.symm z₀) r) (closedBall z₀ r) := fun y hy ↦
     (dist_equivRealProdCLM_le y z₀).trans hy
   have h := hmean (u := u ∘ e) (z₀ := e.symm z₀) hr (fun y hy ↦ hrD (hball hy))
@@ -976,9 +905,9 @@ off finitely many bubbling points.** This is
 `TauCeti.Floer.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le` for a
 target `F` without an inner product, by moving the solutions to a Euclidean space along
 `toEuclidean`. Let `J(z, x)` and `X(z, x)` be `C²` on an open set `W ⊆ (ℝ × ℝ) × F` containing
-`D × K` for compact `D ⊆ ℝ × ℝ` and `K ⊆ F`, with `J(z, x)² = -1` on `D × K`, and let `A, B ≥ 0`.
-There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of the
-coordinate Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set
+`D × K` for compact `D ⊆ ℝ × ℝ` and `K ⊆ F`, with `J(z, x)² = -1` on `D × K`, and let `A, B` be
+real numbers. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions
+of the coordinate Floer equation `∂ₜu - X(z, u)(0, 1) = J(z, u)(∂ₛu - X(z, u)(1, 0))` on an open set
 `Ω ⊆ D`, with image in `K`, and let `fₖ ≥ 0` be integrable energy densities on `Ω` with
 `‖∂ₛuₖ‖² ≤ A fₖ + B` and `∫_Ω fₖ ≤ E`. Then there are a subsequence `φ`, a finite set `Z ⊆ Ω` with
 `#Z * δ ≤ E`, and a continuous `v : Ω \ Z → K` such that along `φ` every disc about a point of `Z`
@@ -994,8 +923,7 @@ theorem
     {W : Set ((ℝ × ℝ) × F)} {D : Set (ℝ × ℝ)} {K : Set F}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
     (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
-    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} (hA0 : 0 ≤ A)
-    (hB0 : 0 ≤ B) :
+    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v) {A B : ℝ} :
     ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃u : ℕ → ℝ × ℝ → F⦄ ⦃f : ℕ → ℝ × ℝ → ℝ⦄ ⦃E : ℝ⦄,
       IsOpen Ω → Ω ⊆ D → (∀ k, ContDiffOn ℝ 3 (u k) Ω) →
       (∀ k, ∀ z ∈ Ω, fderiv ℝ (u k) z stdComplexLineImag - X (z, u k z) stdComplexLineImag =
@@ -1016,8 +944,8 @@ theorem
   obtain ⟨hW', hJ', hX', hDKW', hJsq'⟩ := euclideanData hW hJ hX hDKW hJsq
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le hW' hJ' hX' hD
-      (hK.image L.continuous) hDKW' hJsq' (mul_nonneg (sq_nonneg ‖L.toContinuousLinearMap‖) hA0)
-      (mul_nonneg (sq_nonneg ‖L.toContinuousLinearMap‖) hB0)
+      (hK.image L.continuous) hDKW' hJsq' (A := ‖L.toContinuousLinearMap‖ ^ 2 * A)
+      (B := ‖L.toContinuousLinearMap‖ ^ 2 * B)
   refine ⟨δ, hδ, fun Ω u f E hΩ hΩD hu hfl huK hf0 hgle hint hE ↦ ?_⟩
   have hderiv (k : ℕ) (z w : ℝ × ℝ) : fderiv ℝ (L ∘ u k) z w = L (fderiv ℝ (u k) z w) := by
     simp only [L.comp_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
@@ -1055,8 +983,7 @@ private theorem setIntegral_ball_norm_fderiv_toEuclidean_comp_sq_le {u : ℝ × 
       ‖((toEuclidean : F ≃L[ℝ] _) : F →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ F)))‖ ^ 2 *
         ∫ y in ball z₀ r, ‖fderiv ℝ u y stdComplexLineReal‖ ^ 2 := by
   set f : ℝ × ℝ → ℝ := fun z ↦ ‖fderiv ℝ u z stdComplexLineReal‖ ^ 2
-  have hball : ∀ y ∈ ball (equivRealProdCLM.symm z₀) r, equivRealProdCLM y ∈ ball z₀ r :=
-    fun y hy ↦ (dist_equivRealProdCLM_le y z₀).trans_lt hy
+  have hball := mapsTo_equivRealProdCLM_ball z₀ r
   -- `equivRealProdCLM` preserves volume.
   have hint : IntegrableOn (f ∘ equivRealProdCLM) (equivRealProdCLM ⁻¹' ball z₀ r) :=
     (Complex.volume_preserving_equiv_real_prod.integrableOn_comp_preimage
@@ -1066,11 +993,11 @@ private theorem setIntegral_ball_norm_fderiv_toEuclidean_comp_sq_le {u : ℝ × 
   rw [← Complex.volume_preserving_equiv_real_prod.setIntegral_preimage_emb
     equivRealProdCLM.toHomeomorph.measurableEmbedding f, ← integral_const_mul]
   refine (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ by positivity)
-    ((hint.mono_set fun y hy ↦ hball y hy).const_mul _)
+    ((hint.mono_set hball).const_mul _)
     ((ae_restrict_mem measurableSet_ball).mono fun y _ ↦ ?_)).trans <|
     setIntegral_mono_set (hint.const_mul _)
       (Eventually.of_forall fun _ ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _))
-      (Eventually.of_forall fun y hy ↦ hball y hy)
+      (Eventually.of_forall hball)
   simp only [ContinuousLinearEquiv.comp_fderiv, ContinuousLinearMap.comp_apply, Function.comp_apply,
     f, ← mul_pow]
   gcongr
@@ -1161,7 +1088,9 @@ coordinate: a solution `u` for the parameter `p` is the second component of the 
 `z ↦ ((p, 0), u z)` into `(P × P) × F`, which solves the coordinate Floer equation for the
 structure `(a, b) ↦ (-b, a)` on the parameter block, `J` at the parameter `a` on `F`, and the
 one-form `X` at the parameter `a` with values in `F`. The parameter block has zero derivative, so
-the energy density is unchanged. -/
+the energy density is unchanged. The same device gives the `C¹` convergence of solutions over
+converging parameters
+(`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric`). -/
 
 section Parameter
 
@@ -1169,7 +1098,7 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-- The point of `(P × (ℝ × ℝ)) × F` read off from a point `(z, ((a, b), x))`: the parameter `a`,
 the domain point `z` and the target point `x`. -/
-private noncomputable def augmentedPoint :
+noncomputable def augmentedPoint :
     (ℝ × ℝ) × ((P × P) × F) →L[ℝ] (P × (ℝ × ℝ)) × F :=
   ((ContinuousLinearMap.fst ℝ P P ∘L ContinuousLinearMap.fst ℝ (P × P) F ∘L
       ContinuousLinearMap.snd ℝ (ℝ × ℝ) ((P × P) × F)).prod
@@ -1177,37 +1106,42 @@ private noncomputable def augmentedPoint :
     (ContinuousLinearMap.snd ℝ (P × P) F ∘L ContinuousLinearMap.snd ℝ (ℝ × ℝ) ((P × P) × F))
 
 omit [FiniteDimensional ℝ F] in
+/-- `augmentedPoint` keeps the first parameter coordinate, the domain point and the target
+point. -/
 @[simp]
-private theorem augmentedPoint_apply (z : ℝ × ℝ) (a b : P) (x : F) :
+theorem augmentedPoint_apply (z : ℝ × ℝ) (a b : P) (x : F) :
     augmentedPoint (z, ((a, b), x)) = ((a, z), x) := (rfl)
 
 /-- The structure on `(P × P) × F` adjoining the parameter: the standard structure
 `(a, b) ↦ (-b, a)` on `P × P` and `J` on `F`. -/
-private noncomputable def augmentedJ (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
+noncomputable def augmentedJ (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
     (q : (ℝ × ℝ) × ((P × P) × F)) : (P × P) × F →L[ℝ] (P × P) × F :=
   ContinuousLinearMap.prodMapL ℝ (P × P) (P × P) F F
     ((SmoothAlmostComplexStructure.product P).toEndomorphism 0, J (augmentedPoint q))
 
 omit [FiniteDimensional ℝ F] in
+/-- The adjoined structure rotates the parameter block and applies `J` on `F`. -/
 @[simp]
-private theorem augmentedJ_apply (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
+theorem augmentedJ_apply (J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F)
     (q : (ℝ × ℝ) × ((P × P) × F)) (ζ : (P × P) × F) :
     augmentedJ J q ζ = ((-ζ.1.2, ζ.1.1), J (augmentedPoint q) ζ.2) :=
   Prod.ext (SmoothAlmostComplexStructure.product_apply 0 ζ.1) rfl
 
 /-- The one-form with values in `(P × P) × F` adjoining the parameter. -/
-private noncomputable def augmentedX (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
+noncomputable def augmentedX (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
     (q : (ℝ × ℝ) × ((P × P) × F)) : ℝ × ℝ →L[ℝ] (P × P) × F :=
   ContinuousLinearMap.inr ℝ (P × P) F ∘L X (augmentedPoint q)
 
 omit [FiniteDimensional ℝ F] in
+/-- The adjoined one-form has no component in the parameter block. -/
 @[simp]
-private theorem augmentedX_apply (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
+theorem augmentedX_apply (X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F)
     (q : (ℝ × ℝ) × ((P × P) × F)) (v : ℝ × ℝ) :
     augmentedX X q v = (0, X (augmentedPoint q) v) := (rfl)
 
 omit [FiniteDimensional ℝ F] in
-private theorem contDiffOn_augmentedJ {J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F}
+/-- The adjoined structure is as regular as `J`. -/
+theorem contDiffOn_augmentedJ {J : (P × (ℝ × ℝ)) × F → F →L[ℝ] F}
     {W : Set ((P × (ℝ × ℝ)) × F)} {n : WithTop ℕ∞} (hJ : ContDiffOn ℝ n J W) :
     ContDiffOn ℝ n (augmentedJ J) (augmentedPoint ⁻¹' W) :=
   (ContinuousLinearMap.prodMapL ℝ (P × P) (P × P) F F).contDiff.comp_contDiffOn
@@ -1215,7 +1149,8 @@ private theorem contDiffOn_augmentedJ {J : (P × (ℝ × ℝ)) × F → F →L[�
       (mapsTo_preimage _ _)))
 
 omit [FiniteDimensional ℝ F] in
-private theorem contDiffOn_augmentedX {X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F}
+/-- The adjoined one-form is as regular as `X`. -/
+theorem contDiffOn_augmentedX {X : (P × (ℝ × ℝ)) × F → ℝ × ℝ →L[ℝ] F}
     {W : Set ((P × (ℝ × ℝ)) × F)} {n : WithTop ℕ∞} (hX : ContDiffOn ℝ n X W) :
     ContDiffOn ℝ n (augmentedX X) (augmentedPoint ⁻¹' W) :=
   contDiffOn_const.clm_comp
@@ -1398,7 +1333,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
         ContinuousOn v (Ω \ ↑Z) ∧ MapsTo v (Ω \ ↑Z) K ∧
         TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop (Ω \ ↑Z) := by
   have hX := ω.contDiffOn_hamiltonianOneForm (n := 2) hW hKs hKt
-  obtain ⟨A, hA0, B, hB0, hpt⟩ :=
+  obtain ⟨A, -, B, -, hpt⟩ :=
     ω.exists_forall_norm_fderiv_stdComplexLineReal_sq_le (Ks := Ks) (Kt := Kt) hC hD hK
       (hJ.continuousOn.mono hCDKW)
       ((hX.continuousOn.mono hCDKW).clm_apply (continuousOn_const (c := stdComplexLineReal))
@@ -1408,7 +1343,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset
     Floer.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_of_norm_sq_le
       (J := fun p q ↦ (J p q.1 q.2).toLinearMap.toContinuousLinearMap)
       (X := fun p q ↦ ω.hamiltonianOneForm (Ks p) (Kt p) q.1 q.2) hW hJ hX hC hD hK hCDKW
-      (fun _ _ _ _ _ _ v ↦ by simp) hA0 hB0
+      (fun _ _ _ _ _ _ v ↦ by simp) (A := A) (B := B)
   refine ⟨δ, hδ, fun Ω p u E hΩ hΩD hpC hu hfl huK hint hE ↦ hconv hΩ hΩD hpC hu
     (fun k z hz ↦ ?_) huK
     (fun k z hz ↦ ω.floerEnergyDensity_nonneg (hJt _ (hpC k) z (hΩD hz) _ (huK k hz)) (hfl k z hz))
@@ -1461,20 +1396,20 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset (ω : Symp
   exact ⟨φ, Z, v, hφ, h⟩
 
 /-- **The Floer energy over a subdomain as a Bochner integral.** Let `u` be `C¹` and
-`K = K_s ds + K_t dt` be `C¹` on an open set `S ⊆ ℝ × ℝ`, and let `Ω ⊆ S` be measurable with Floer
-energy density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
+`K = K_s ds + K_t dt` be `C¹` on an open set `S ⊆ ℝ × ℝ`, and let `Ω ⊆ S` have Floer energy
+density nonnegative on `Ω`. If the energy of `u` over `S` is at most `E ≥ 0`, then the
 density is integrable on `Ω` and its integral over `Ω` is at most `E`. This is the form of an
 energy bound over `S` that the compactness theorems above take on a window `Ω` of `S`. -/
 theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SymplecticForm V)
-    {u : ℝ × ℝ → V} {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩ : MeasurableSet Ω) (hΩS : Ω ⊆ S)
+    {u : ℝ × ℝ → V} {S Ω : Set (ℝ × ℝ)} (hS : IsOpen S) (hΩS : Ω ⊆ S)
     (hu : ContDiffOn ℝ 1 u S) (hKs : ContDiffOn ℝ 1 (Function.uncurry Ks) (S ×ˢ univ))
     (hKt : ContDiffOn ℝ 1 (Function.uncurry Kt) (S ×ˢ univ))
     (hf0 : ∀ z ∈ Ω, 0 ≤ ω.floerEnergyDensity Ks Kt u z) {E : ℝ} (hE0 : 0 ≤ E)
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
-      ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E :=
-  integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    (((ω.continuousOn_floerEnergyDensity hS hu hKs hKt).mono hΩS).aestronglyMeasurable hΩ)
-    (ae_restrict_of_forall_mem hΩ hf0) hΩS hE0 hE
+      ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E := by
+  exact integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (((ω.continuousOn_floerEnergyDensity hS hu hKs hKt).aestronglyMeasurable
+      hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
 
 end TauCeti.SymplecticForm

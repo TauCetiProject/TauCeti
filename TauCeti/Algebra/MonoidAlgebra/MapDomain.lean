@@ -53,6 +53,13 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.coeff_mul_mapDomainRingEquiv_inv_one`: for a commutative group `G`, the
   coefficient of the identity in `x * σ x` is the sum of the squares of the coefficients of `x`,
   where `σ` is the involution of `R[G]` induced by inversion.
+* `AddMonoidAlgebra.comapSMul_eq_mapDomain`: the action of a group on `S[M]` through the
+  exponents (`AddMonoidAlgebra.comapMulSemiringAction`) is `mapDomain` along its action on `M`,
+  and `AddMonoidAlgebra.comapSMul_eq_self_iff`: an element is fixed by `g` exactly when its
+  coefficients are constant along `g`.
+* `MonoidAlgebra.map_mapDomain`, `MonoidAlgebra.mapRingHom_mapDomain`,
+  `MonoidAlgebra.mapAlgHom_mapDomain` (and additive forms): coefficient maps commute with
+  pushing the index domain forward along an arbitrary function.
 -/
 
 public section
@@ -157,6 +164,36 @@ theorem lift_mapDomain {k A : Type*} [CommSemiring k] [Monoid M] [Monoid N] [Sem
   | add x y hx hy => rw [mapDomain_add, map_add, map_add, hx, hy]
   | single m r => simp [lift_single]
 
+/-- Mapping coefficients along an additive monoid homomorphism commutes with pushing the domain
+forward along an arbitrary function. -/
+@[to_additive (dont_translate := R S)
+/-- Mapping coefficients along an additive monoid homomorphism commutes with pushing the domain
+forward along an arbitrary function. -/]
+theorem map_mapDomain {S : Type*} [Semiring S] (g : R →+ S) (f : M → N)
+    (x : MonoidAlgebra R M) : map g (mapDomain f x) = mapDomain f (map g x) :=
+  ext <| (Finsupp.mapDomain_mapRange f x.coeff g g.map_zero g.map_add).symm
+
+/-- Mapping coefficients along a ring homomorphism commutes with pushing the domain forward along
+an arbitrary function. -/
+@[to_additive (dont_translate := R S)
+/-- Mapping coefficients along a ring homomorphism commutes with pushing the domain forward along
+an arbitrary function. -/]
+theorem mapRingHom_mapDomain {S : Type*} [Semiring S] [Monoid M] [Monoid N] (g : R →+* S)
+    (f : M → N) (x : MonoidAlgebra R M) :
+    mapRingHom N g (mapDomain f x) = mapDomain f (mapRingHom M g x) :=
+  map_mapDomain (g : R →+ S) f x
+
+/-- Mapping coefficients along an algebra homomorphism commutes with pushing the domain forward
+along an arbitrary function. -/
+@[to_additive (dont_translate := k A B)
+/-- Mapping coefficients along an algebra homomorphism commutes with pushing the domain forward
+along an arbitrary function. -/]
+theorem mapAlgHom_mapDomain {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B]
+    [Algebra k A] [Algebra k B] [Monoid M] [Monoid N] (φ : A →ₐ[k] B) (f : M → N)
+    (x : MonoidAlgebra A M) :
+    mapAlgHom N φ (mapDomain f x) = mapDomain f (mapAlgHom M φ x) :=
+  map_mapDomain (φ : A →+ B) f x
+
 /-- The ring isomorphism induced by an isomorphism of monoids is `mapDomain` along it. -/
 @[to_additive (dont_translate := R)
 /-- The ring isomorphism induced by an isomorphism of additive monoids is `mapDomain` along it. -/]
@@ -183,3 +220,32 @@ theorem coeff_mul_mapDomainRingEquiv_inv_one (x : MonoidAlgebra R G) :
 end Group
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+section ComapSMul
+
+variable {S G M : Type*} [CommSemiring S] [Group G] [AddMonoid M] [DistribMulAction G M]
+
+attribute [local instance] comapMulSemiringAction
+
+/-- The action of a group on `S[M]` through the exponents (`comapMulSemiringAction`) is
+`mapDomain` along its action on `M`. -/
+theorem comapSMul_eq_mapDomain (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = mapDomain (g • ·) x := by
+  induction x using induction_linear with
+  | zero => rw [smul_zero, mapDomain_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, mapDomain_add]
+  | single m r => rw [comapSMul_single, mapDomain_single]
+
+/-- An element of `S[M]` is fixed by `g` acting through the exponents exactly when its
+coefficients are constant along `g`: `[e^{g m}] x = [e^m] x`. -/
+theorem comapSMul_eq_self_iff (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = x ↔ ∀ m : M, x.coeff (g • m) = x.coeff m := by
+  refine ⟨fun h m ↦ ?_, fun h ↦ ext (Finsupp.ext fun m ↦ ?_)⟩
+  · rw [← congr(($h).coeff (g • m)), coeff_comapSMul, inv_smul_smul]
+  · rw [coeff_comapSMul, ← h, smul_inv_smul]
+
+end ComapSMul
+
+end AddMonoidAlgebra

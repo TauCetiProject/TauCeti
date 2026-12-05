@@ -5,18 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Ring
 public import Mathlib.Algebra.Order.Interval.Finset.Basic
 public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Data.Finset.Max
 
 /-!
-# Translation boundaries of integer intervals
+# Integer intervals: translation boundaries and absolute-value balls
 
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
+
+A function invariant under adjacent integer steps on an interval is constant there
+(`TauCeti.eq_of_forall_eq_add_one`). With zero extension from the intersection of two intervals,
+`TauCeti.eq_ite_of_forall_eq_add_one` also describes when this constant must vanish.
+
+`Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
+plus an upper bound on its diameter, including when that bound is measured in an ordered
+additive group with an integer cast. If distinct elements are moreover at least `A > 0` apart,
+`Finset.cast_card_le_div_add_one_of_le_sub` divides the diameter bound by `A`.
+
+For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
+interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
+`TauCeti.mem_Ioo_neg_ceil_ceil_iff`). They are therefore finitely many,
+and at most `3 Y` of them once `Y ≥ 1`. This is the one-coefficient count behind boxes of integer
+polynomials with real coefficient bounds.
+
+The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q`
+(`TauCeti.intCast_mem_Ioc_sub_one_iff`), the only natural number in `(q, q + 1]` is `q + 1`
+(`TauCeti.natCast_mem_Ioc_intCast_iff`), and the cut values `q ↦ q - c` are monotone
+(`TauCeti.monotone_intCast_sub`).
 -/
 
 public section
@@ -54,4 +79,180 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
   rw [Finset.symmDiff_def, card_union_of_disjoint disjoint_sdiff_sdiff, hdiff]
   omega
 
+/-- The symmetric interval `[-n, n]` of integers has `2 n + 1` elements. -/
+theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
+  rw [card_Icc]
+  omega
+
+/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
+theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
+    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
+  have h₁ := neg_abs_le c
+  have h₂ := le_abs_self c
+  omega
+
 end Int
+
+/-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
+elements. -/
+theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] (s : Finset ℤ) {d : R} (hd : -1 ≤ d)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : R) - m ≤ d) : (#s : R) ≤ d + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simpa using add_le_add_left hd 1
+  have hlo := s.isLeast_min' hs
+  have hhi := s.isGreatest_max' hs
+  have hcard := card_le_card (t := Icc (s.min' hs) (s.max' hs))
+    (fun n hn ↦ mem_Icc.mpr ⟨hlo.2 hn, hhi.2 hn⟩)
+  have hendpoints : s.min' hs ≤ s.max' hs + 1 := by
+    have := hlo.2 hhi.1
+    omega
+  have hcast : (#s : ℤ) ≤ (#(Icc (s.min' hs) (s.max' hs)) : ℤ) := by exact_mod_cast hcard
+  rw [Int.card_Icc_of_le _ _ hendpoints] at hcast
+  have hspan := h _ hlo.1 _ hhi.1 (hlo.2 hhi.1)
+  calc
+    (#s : R) ≤ (s.max' hs : R) + 1 - s.min' hs := by
+      simpa only [Int.cast_natCast, Int.cast_add, Int.cast_one, Int.cast_sub] using
+        (Int.cast_mono (R := R) hcast)
+    _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
+    _ ≤ d + 1 := add_le_add_left hspan 1
+
+/-- A finite set of integers whose distinct elements are at least `A > 0` apart and whose
+pairwise differences are at most `D`, where `-A ≤ D` (automatic when `s` is nonempty), has at
+most `D / A + 1` elements. -/
+theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (s : Finset ℤ) {A D : K} (hA : 0 < A)
+    (hD : -A ≤ D) (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ (n : K) - m)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : K) - m ≤ D) : (#s : K) ≤ D / A + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · have : -1 ≤ D / A := by rw [le_div_iff₀ hA]; linarith
+    simp only [card_empty, Nat.cast_zero]
+    linarith
+  have hlo := s.isLeast_min' hs
+  -- The scaled distance to the least element, rounded down, labels the elements injectively.
+  let r (n : ℤ) : ℕ := ⌊((n : K) - s.min' hs) / A⌋₊
+  have hnonneg (n : ℤ) (hn : n ∈ s) : 0 ≤ ((n : K) - s.min' hs) / A :=
+    div_nonneg (sub_nonneg.mpr (Int.cast_le.mpr (hlo.2 hn))) hA.le
+  have hDA : 0 ≤ D / A := div_nonneg (by simpa using h _ hlo.1 _ hlo.1 le_rfl) hA.le
+  have hlt (m : ℤ) (hm : m ∈ s) (n : ℤ) (hn : n ∈ s) (hmn : m < n) : r m < r n := by
+    have hstep : ((m : K) - s.min' hs) / A + 1 ≤ ((n : K) - s.min' hs) / A := by
+      rw [div_add_one hA.ne', div_le_div_iff_of_pos_right hA]
+      linarith [hsep m hm n hn hmn]
+    have hfloor := Nat.floor_mono hstep
+    rw [Nat.floor_add_one (hnonneg m hm)] at hfloor
+    exact hfloor
+  have hcard : #s ≤ #(range (⌊D / A⌋₊ + 1)) := by
+    refine card_le_card_of_injOn r (fun n hn ↦ ?_) fun m hm n hn hmn ↦ ?_
+    · exact mem_range.mpr (Nat.lt_succ_of_le (Nat.floor_mono
+        (div_le_div_of_nonneg_right (h _ hlo.1 n hn (hlo.2 hn)) hA.le)))
+    · rcases lt_trichotomy m n with hlt' | rfl | hlt'
+      · exact absurd hmn (hlt m hm n hn hlt').ne
+      · rfl
+      · exact absurd hmn (hlt n hn m hm hlt').ne'
+  rw [card_range] at hcard
+  calc (#s : K) ≤ (⌊D / A⌋₊ : K) + 1 := by exact_mod_cast hcard
+    _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
+
+namespace TauCeti
+
+/-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
+window `[lo, hi]` is constant on that window. -/
+theorem eq_of_forall_eq_add_one {α : Sort*} {φ : ℤ → α} {lo hi : ℤ}
+    (h : ∀ a, lo ≤ a → a < hi → φ a = φ (a + 1)) {a : ℤ} (hlo : lo ≤ a) (hhi : a ≤ hi) :
+    φ a = φ lo := by
+  induction a, hlo using Int.leInduction with
+  | base => rfl
+  | succ a ha ih => rw [← h a ha (by omega), ih (by omega)]
+
+/-- A function on the integers which vanishes outside `[t, u] ∩ [s + 1, v + 1]` and is invariant
+under the step `b ↦ b + 1` at every `b ∈ [t, u] ∩ [s, v]` is constant on `[t, v + 1]` when
+`s < t ≤ v + 1 ≤ u`, and vanishes identically otherwise. -/
+theorem eq_ite_of_forall_eq_add_one {α : Type*} [Zero α] {φ : ℤ → α} {s v t u : ℤ}
+    (hsupp : ∀ b, φ b ≠ 0 → (t ≤ b ∧ b ≤ u) ∧ s ≤ b - 1 ∧ b - 1 ≤ v)
+    (hstep : ∀ b, t ≤ b → b ≤ u → s ≤ b → b ≤ v → φ b = φ (b + 1)) (a : ℤ) :
+    φ a = if (s < t ∧ t ≤ v + 1 ∧ v < u) ∧ (t ≤ a ∧ a ≤ u) ∧ s ≤ a - 1 ∧ a - 1 ≤ v then φ t
+      else 0 := by
+  -- `φ` is constant on the window `[max s t, min u v + 1]`.
+  have hconst : ∀ b, max s t ≤ b → b ≤ min u v + 1 → φ b = φ (max s t) := fun b ↦
+    eq_of_forall_eq_add_one fun c hc hc' ↦ hstep c (by omega) (by omega) (by omega) (by omega)
+  split_ifs with h
+  · rw [hconst a (by omega) (by omega), max_eq_right (by omega)]
+  · -- If `φ a ≠ 0` then `a` lies in the window, at one of whose ends `φ` vanishes: at `s` when
+    -- `t ≤ s`, and at `u + 1` when `u ≤ v`.
+    by_contra ha
+    have := hsupp a ha
+    have hz : ∃ z, max s t ≤ z ∧ z ≤ min u v + 1 ∧ φ z = 0 := by
+      by_cases hst : t ≤ s
+      · exact ⟨s, by omega, by omega, by_contra fun hz ↦ by have := hsupp s hz; omega⟩
+      · exact ⟨u + 1, by omega, by omega, by_contra fun hz ↦ by have := hsupp (u + 1) hz; omega⟩
+    obtain ⟨z, hz₁, hz₂, hz₃⟩ := hz
+    exact ha (by rw [hconst a (by omega) (by omega), ← hconst z hz₁ hz₂, hz₃])
+
+/-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
+theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    {m q : ℤ} : (m : K) ∈ Set.Ioc ((q : K) - 1) q ↔ m = q := by
+  rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
+  omega
+
+/-- `TauCeti.intCast_mem_Ioc_sub_one_iff` for the interval `(q - 1, (q + 1) - 1]`, the band `q` of
+the cut values `q ↦ q - 1` (`TauCeti.monotone_intCast_sub`) as a filtration indexed by `q` writes
+it. -/
+theorem intCast_mem_Ioc_sub_one_add_one_sub_one_iff {K : Type*} [Ring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m q : ℤ} :
+    (m : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1) ↔ m = q := by
+  rw [Int.cast_add, Int.cast_one, add_sub_cancel_right, intCast_mem_Ioc_sub_one_iff]
+
+/-- **Integers in the same band `(q - 1, q]` are equal**: if `f C` and `f D` both lie in the band
+`q` of the cut values `q ↦ q - 1`, their casts agree. -/
+theorem intCast_eq_intCast_of_mem_Ioc_sub_one {K : Type*} [Ring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {ι : Type*} (f : ι → ℤ) (q : ℤ) (C D : ι)
+    (hC : (f C : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1))
+    (hD : (f D : K) ∈ Set.Ioc ((q : K) - 1) (((q + 1 : ℤ) : K) - 1)) : (f C : K) = f D := by
+  rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC hD
+  rw [hC, hD]
+
+/-- **The only natural number in `(q, q + 1]` is `q + 1`**, in any strictly ordered ring. -/
+theorem natCast_mem_Ioc_intCast_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    (m : ℕ) (q : ℤ) : (m : K) ∈ Set.Ioc (q : K) ((q + 1 : ℤ) : K) ↔ (m : ℤ) = q + 1 := by
+  rw [Set.mem_Ioc, ← Int.cast_natCast, Int.cast_lt, Int.cast_le]
+  omega
+
+/-- The map `q ↦ q - c` from the integers to an ordered ring is monotone. -/
+theorem monotone_intCast_sub {K : Type*} [Ring K] [PartialOrder K] [IsOrderedRing K] (c : K) :
+    Monotone fun q : ℤ ↦ (q : K) - c :=
+  fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) c
+
+section Ring
+
+variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
+
+/-- An integer has absolute value less than `Y` exactly when it lies in `(-⌈Y⌉, ⌈Y⌉)`. -/
+theorem mem_Ioo_neg_ceil_ceil_iff {c : ℤ} {Y : K} :
+    c ∈ Finset.Ioo (-⌈Y⌉) ⌈Y⌉ ↔ |(c : K)| < Y := by
+  simp [abs_lt, Int.lt_ceil, neg_lt]
+
+/-- The integers of absolute value less than `Y` are the interval `(-⌈Y⌉, ⌈Y⌉)`. -/
+theorem setOf_abs_intCast_lt_eq_Ioo (Y : K) :
+    {c : ℤ | |(c : K)| < Y} = ↑(Finset.Ioo (-⌈Y⌉) ⌈Y⌉) := by
+  ext c
+  rw [Set.mem_ofPred_eq, Finset.mem_coe, mem_Ioo_neg_ceil_ceil_iff]
+
+/-- There are finitely many integers of absolute value less than `Y`. -/
+theorem finite_setOf_abs_intCast_lt (Y : K) : {c : ℤ | |(c : K)| < Y}.Finite := by
+  rw [setOf_abs_intCast_lt_eq_Ioo]
+  exact Finset.finite_toSet _
+
+end Ring
+
+/-- For `Y ≥ 1`, there are at most `3 Y` integers of absolute value less than `Y`. -/
+theorem ncard_setOf_abs_intCast_lt_le {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorRing K] {Y : K} (hY : 1 ≤ Y) :
+    ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 3 * Y := by
+  have hceil : (1 : ℤ) ≤ ⌈Y⌉ := Int.one_le_ceil_iff.mpr (zero_lt_one.trans_le hY)
+  rw [setOf_abs_intCast_lt_eq_Ioo, Set.ncard_coe_finset, Int.card_Ioo, ← Int.cast_natCast,
+    Int.toNat_of_nonneg (by omega)]
+  push_cast
+  linarith [Int.ceil_lt_add_one Y]
+
+end TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -104,6 +104,14 @@ theorem symplecticForm_interior_vectorBundleEulerField :
   -- The two sides now agree up to definitional unfolding: `Bundle.Trivial _ ℝ z` is `ℝ`.
   exact h
 
+/-- `ι_Z ω = -λ` for the radial field `Z = p ∂_p`, with the right side read as the underlying form
+of the smooth form `-λ`: the form in which Liouville domains and their completions take their
+primitive. -/
+theorem symplecticForm_interior_vectorBundleEulerField_eq_coe_neg :
+    RoughForm.interior (vectorBundleEulerField I) (symplecticForm I M).val =
+      (-liouvilleForm I M).val := by
+  rw [NegMemClass.coe_neg, symplecticForm_interior_vectorBundleEulerField]
+
 /-- **The radial field `p ∂_p` is a Liouville vector field** of the canonical symplectic form of
 the cotangent bundle: `L_Z ω = ω`, for the Euler vector field `Z` of `T*M`. -/
 theorem isLiouvilleVectorField_vectorBundleEulerField :
@@ -140,7 +148,8 @@ theorem _root_.Diffeomorph.mfderiv_apply_vectorBundleEulerField_of_mpullback_lio
   have hliouville : mpullback _ _ ψ (-(liouvilleForm J N).val) = -(liouvilleForm I M).val := by
     rw [← NegMemClass.coe_neg, ← SmoothForm.coe_mpullback ψ ψ.contMDiff, map_neg, hψ,
       NegMemClass.coe_neg]
-  exact ψ.mfderiv_apply_eq_of_interior_eq isSymplectic_symplecticForm.isNondegenerate hω hliouville
+  exact ψ.isLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq
+    isSymplectic_symplecticForm.isNondegenerate hω hliouville
     symplecticForm_interior_vectorBundleEulerField symplecticForm_interior_vectorBundleEulerField z
 
 variable [T2Space N] [J.Boundaryless]

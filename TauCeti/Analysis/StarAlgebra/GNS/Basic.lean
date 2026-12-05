@@ -25,11 +25,16 @@ The construction applies in particular to positive noncommutative star-polynomia
 It needs no norm, order, faithfulness or traciality on the original algebra. Normalization is
 required only to make the cyclic vector a unit vector. `StarPositiveFunctional.comp` pulls positive
 functionals back along (possibly non-unital) `⋆`-algebra homomorphisms,
+`StarPositiveFunctional.smulOfNonneg` scales them by a nonnegative constant, which for a positive
+constant keeps the null space (`StarPositiveFunctional.nullSubmodule_smulOfNonneg`),
 `StarPositiveFunctional.ofPositiveLinearMap` views any order-positive functional on a
 `StarOrderedRing` as a `StarPositiveFunctional`, whose null space is then a left ideal
 (`TauCeti.map_star_mul_mul_self_eq_zero`), and
 `StarPositiveFunctional.algebraicPositiveLinearMap` realizes a unital positive functional as the
 positive vector functional at `cyclicVector` on `Module.End ℂ φ.GNS`.
+A positive functional on a unital star algebra vanishes if its value at `1` is zero
+(`StarPositiveFunctional.apply_eq_zero_of_apply_one_eq_zero`), in particular when `-1` is a
+star-square (`StarPositiveFunctional.apply_eq_zero_of_star_mul_self_eq_neg_one`).
 
 The seminormed construction uses Mathlib's `PreInnerProductSpace.Core`, as in
 `PositiveLinearMap.PreGNS`, followed by `SeparationQuotient` and its inner-product instance.
@@ -128,6 +133,19 @@ theorem toLinearMap_ofPositiveLinearMap {C : Type*} [NonUnitalRing C] [PartialOr
     (ofPositiveLinearMap ω).toLinearMap = ω.toLinearMap :=
   (rfl)
 
+/-- A positive functional scaled by a nonnegative complex number `c`, `a ↦ c * φ a`. -/
+def smulOfNonneg (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤ c) :
+    StarPositiveFunctional A where
+  toLinearMap := c • φ.toLinearMap
+  square_nonneg a := by
+    simpa [LinearMap.smul_apply] using mul_nonneg hc (φ.square_nonneg a)
+
+/-- `smulOfNonneg` evaluates as `c * φ a`. -/
+@[simp]
+theorem smulOfNonneg_apply (φ : StarPositiveFunctional A) {c : ℂ} (hc : 0 ≤ c) (a : A) :
+    φ.smulOfNonneg hc a = c * φ a :=
+  (rfl)
+
 variable (φ : StarPositiveFunctional A)
 
 variable [StarModule ℂ A] [IsScalarTower ℂ A A]
@@ -212,7 +230,7 @@ def nullSubmodule : Submodule ℂ A :=
 theorem mem_nullSubmodule_iff_norm_eq_zero (a : A) :
     a ∈ φ.nullSubmodule ↔ ‖φ.toPreGNS a‖ = 0 := by
   rw [nullSubmodule, Submodule.mem_comap, _root_.mem_nullSubmodule_iff,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The null space is precisely the zero set of the quadratic form. -/
 @[simp]
@@ -238,6 +256,13 @@ theorem apply_star_mul_self_pos_of_nullSubmodule_eq_bot
     (hφ : φ.nullSubmodule = ⊥) {a : A} (ha : a ≠ 0) : 0 < φ (star a * a) :=
   (φ.square_nonneg a).lt_of_ne' fun hz =>
     ha ((φ.apply_star_mul_self_eq_zero_iff_of_nullSubmodule_eq_bot hφ a).mp hz)
+
+/-- Scaling by a positive constant does not change the GNS null space. -/
+@[simp]
+theorem nullSubmodule_smulOfNonneg {c : ℂ} (hc : 0 < c) :
+    (φ.smulOfNonneg hc.le).nullSubmodule = φ.nullSubmodule := by
+  ext a
+  simp [hc.ne']
 
 /-- Membership in the null space is vanishing of all pairings. -/
 theorem mem_nullSubmodule (a : A) : a ∈ φ.nullSubmodule ↔ ∀ b, φ (star b * a) = 0 := by
@@ -391,6 +416,24 @@ namespace StarPositiveFunctional
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
+
+/-- A positive functional on a unital star algebra vanishes at every element if it vanishes at
+`1`. -/
+theorem apply_eq_zero_of_apply_one_eq_zero (hφ : φ 1 = 0) (x : A) : φ x = 0 := by
+  have hsq : φ (star (1 : A) * 1) = 0 := by
+    simpa only [star_one, mul_one] using hφ
+  have hx : φ (star (star x) * 1) = 0 :=
+    (φ.apply_star_mul_self_eq_zero_iff 1).mp hsq (star x)
+  simpa only [star_star, mul_one] using hx
+
+/-- A positive functional vanishes at every element if `-1` is a star-square. -/
+theorem apply_eq_zero_of_star_mul_self_eq_neg_one {a : A} (ha : star a * a = -1) (x : A) :
+    φ x = 0 := by
+  have hnonneg : 0 ≤ φ 1 := by
+    simpa only [star_one, mul_one, toLinearMap_apply] using φ.square_nonneg 1
+  have hneg : 0 ≤ -φ 1 := by
+    simpa only [ha, map_neg, toLinearMap_apply] using φ.square_nonneg a
+  exact φ.apply_eq_zero_of_apply_one_eq_zero (le_antisymm (nonpos_of_neg_nonneg hneg) hnonneg) x
 
 /-- A positive functional preserves the involution. -/
 @[simp]

@@ -49,6 +49,7 @@ degree:
 
 * `TauCeti.partialDslope`: the divided difference `g` of `f` in the `i`-th variable at `ζ`.
 * `TauCeti.add_sub_smul_partialDslope`: `f₀ z + (zᵢ - ζ) • g z = f z`.
+* `TauCeti.partialDslope_comp_update`: `g` only sees `f` on lines parallel to the `i`-th axis.
 * `TauCeti.partialDslope_of_ne`, `TauCeti.partialDslope_of_eq`: the values of `g` off and on the
   hyperplane `zᵢ = ζ`.
 * `TauCeti.eq_partialDslope`: for entire `f`, `g` is the only continuous function with this
@@ -96,6 +97,13 @@ theorem partialDslope_update (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z : �
     partialDslope i f ζ (update z i s) = dslope (fun t ↦ f (update z i t)) ζ s := by
   simp [partialDslope_apply]
 
+/-- The divided difference in the `i`-th variable only sees `f` on lines parallel to the `i`-th
+axis: freezing the other variables at those of `z` commutes with it. -/
+theorem partialDslope_comp_update (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z w : ι → ℂ) :
+    partialDslope i (fun w ↦ f (update z i (w i))) ζ w =
+      partialDslope i f ζ (update z i (w i)) := by
+  simp [partialDslope_apply]
+
 /-- The defining identity of the divided difference, in the form of Mathlib's `sub_smul_dslope`. -/
 theorem sub_smul_partialDslope (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) (z : ι → ℂ) :
     (z i - ζ) • partialDslope i f ζ z = f z - f (update z i ζ) := by
@@ -116,6 +124,15 @@ its partial derivative in the `i`-th variable. -/
 theorem partialDslope_of_eq [Finite ι] (hf : DifferentiableAt ℂ f z) (h : z i = ζ) :
     partialDslope i f ζ z = partialDeriv i f z := by
   rw [partialDslope_apply, h, dslope_same, ← h, partialDeriv_eq_deriv_update hf]
+
+/-- The divided difference of the zero function is zero. -/
+@[simp]
+theorem partialDslope_zero_fun (i : ι) (ζ : ℂ) : partialDslope i (0 : (ι → ℂ) → E) ζ = 0 := by
+  ext z
+  by_cases h : z i = ζ
+  · rw [partialDslope_apply, h, dslope_same]
+    simp
+  · simp [partialDslope_of_ne h]
 
 /-- **Uniqueness of the divided difference.** For entire `f`, a continuous function `g` with
 `f z = f (update z i ζ) + (z i - ζ) • g z` for every `z` is the divided difference of `f`. -/

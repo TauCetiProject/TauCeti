@@ -14,6 +14,9 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Separable
 import TauCeti.RingTheory.Polynomial.Vieta
+import TauCeti.Analysis.Complex.RootsOfUnity.Branches
+import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
+import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Root branches of the Newton coefficient equation through a collision
@@ -47,9 +50,31 @@ disc about `ζ = 0` (`TauCeti.exists_root_branches_hasWeakConjWirtingerDerivOn`)
 So near the collision the root multigraph is the union of the images of finitely many continuous
 maps `ζ ↦ (x + ζⁿ, u_i(ζ))` of a disc, each a distributional solution of a real-linear
 Cauchy–Riemann equation with continuous coefficients, the kind of equation treated by the
-similarity principle (`TauCeti.exists_similarity_of_hasWeakConjWirtingerDerivOn`). Grouping the
-branches into orbits of the rotation `ζ ↦ e^(2πi/n) ζ`, and the regularity of the branches at the
-centre beyond the distributional equation, are not treated here.
+similarity principle (`TauCeti.exists_similarity_of_hasWeakConjWirtingerDerivOn`).
+
+**Branch multiplicities.** The rotation `ζ ↦ c ζ` by a primitive `n`-th root of unity `c` fixes
+`x + ζⁿ`, so it permutes the branches: `u_(σ i)(ζ) = u_i(c ζ)` for a permutation `σ` of the labels,
+the same on the whole disc because the roots are distinct off the centre
+(`TauCeti.exists_perm_pow_apply_eq_of_map_eq`). Along a cycle of `σ` of length `k`, the branch `u_a`
+is invariant under the rotations by the `(n / k)`-th roots of unity, so it factors as
+`u_a(ζ) = v(ζ^(n / k))` through its descent `v = TauCeti.descendPow (n / k) u_a`, which is
+continuous because `ζ ↦ ζ^(n / k)` is an open map (`TauCeti.continuousOn_descendPow`). These
+functions are the local branches of the
+root multigraph at `x`, with the cycle lengths `k` as multiplicities
+(`TauCeti.exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn`):
+
+* the multiplicities sum to `m`, and for `s` near `0` the roots `R(x + s)` are, with multiplicity,
+  the values `v(t)` at the `k`-th roots `t` of `s` (`Polynomial.nthRoots`), over all branches;
+* each branch `t ↦ (x + tᵏ, v(t))` is injective on its disc, and distinct branches meet only over
+  `y = x`;
+* each `v` is `C¹` off `t = 0` and solves `\bar∂v + \overline{k t^(k-1)} (v ν(x + tᵏ) +
+  \bar v μ(x + tᵏ)) = 0` there, and it solves the same equation distributionally across `t = 0`.
+
+So near the collision the root multigraph is the union of the images of finitely many injective
+continuous maps `t ↦ (x + tᵏ, v(t))` of discs, disjoint off the fibre over `x`: its normalization
+there. When `ν` and `μ` are Hölder continuous, the branches are `C¹` across the centre as well
+(`TauCeti.exists_eq_sum_map_nthRoots_contDiffOn`, in
+`TauCeti.Analysis.Complex.Wirtinger.Root.Regularity`).
 
 The proof first extends continuous roots over the punctured disc across the centre
 (`TauCeti.Polynomial.exists_continuousOn_prod_X_sub_C_add_pow`). Off the centre a branch agrees
@@ -261,5 +286,175 @@ theorem exists_root_branches_hasWeakConjWirtingerDerivOn (hr : 0 < r)
   exact ⟨R' / 2, half_pos hR', u, fun ζ hζ ↦ hroots ζ (hρ hζ), fun i ↦ (huc i).mono hρ,
     fun i ζ hζ hζ0 ↦ hcl i ζ (hρ hζ) hζ0,
     fun i ↦ hasWeakConjWirtingerDerivOn_ball_half hν hμ hR' hpow (huc i) (hcl i)⟩
+
+/-! ### The branches grouped into orbits of the rotation -/
+
+section Orbits
+
+variable {n : ℕ} {ρ : ℝ} {c : ℂ} {u : Fin m → ℂ → ℂ} {σ : Equiv.Perm (Fin m)}
+
+/-- **The descended branches solve the pulled-back equation.** Let `u_i` be continuous branches
+on `ball 0 ρ`, `0 < ρ ≤ min 1 r`, listing the roots `R(x + ζⁿ)` of the Newton coefficient
+equation, with the roots simple off `x` and the labels rotated by `σ`. Then the descent `v` of
+`u_a` through `ζ ↦ ζ^(n / k)`, for a label `a` whose cycle has length `k`, is continuous on
+`ball 0 ρⁿ`; off `t = 0` it is `C¹` and solves
+`\bar∂v + \overline{k t^(k-1)} (v ν(x + tᵏ) + \bar v μ(x + tᵏ)) = 0`, and it solves the same
+equation distributionally on `ball 0 (ρⁿ / 2)`, centre included. -/
+private theorem descendPow_hasWeakConjWirtingerDerivOn
+    (hb : ∀ j ∈ Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
+    (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
+    (hsimple : ∀ y ∈ ball x r, y ≠ x → (R y).Nodup) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
+    (hν : ContinuousOn ν (ball x r)) (hμ : ContinuousOn μ (ball x r))
+    (heq : ∀ y ∈ ball x r, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
+      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0)
+    (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hρr : ρ ≤ r) (hc : IsPrimitiveRoot c n) (hn : n ≠ 0)
+    (huc : ∀ i, ContinuousOn (u i) (ball 0 ρ))
+    (hroots : ∀ ζ ∈ ball (0 : ℂ) ρ, R (x + ζ ^ n) = univ.val.map fun i ↦ u i ζ)
+    (hσ : ∀ j i, ∀ ζ ∈ ball (0 : ℂ) ρ, u ((σ ^ j) i) ζ = u i (c ^ j * ζ))
+    (hinj : ∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ u i ζ) (a : Fin m)
+    [NeZero (n / Function.minimalPeriod σ a)] :
+    letI v := descendPow (n / Function.minimalPeriod σ a) (u a)
+    letI k := Function.minimalPeriod σ a
+    ContinuousOn v (ball 0 (ρ ^ n)) ∧
+      (∀ t ∈ ball (0 : ℂ) (ρ ^ n), t ≠ 0 → ContDiffAt ℝ 1 v t ∧
+        conjWirtingerDeriv v t + conj (k * t ^ (k - 1)) •
+          (v t • ν (x + t ^ k) + conj (v t) • μ (x + t ^ k)) = 0) ∧
+      HasWeakConjWirtingerDerivOn volume ⟨ball 0 (ρ ^ n / 2), isOpen_ball⟩ v
+        fun t ↦ -(conj (k * t ^ (k - 1)) *
+          (v t * ν (x + t ^ k) 1 + conj (v t) * μ (x + t ^ k) 1)) := by
+  obtain ⟨-, hk0, -⟩ := minimalPeriod_dvd_and_pos_and_div_ne_zero hρ hc hn hσ hinj a
+  -- continuity: the branch `u_a` descends along the quotient map `ζ ↦ ζᵈ`
+  have hvc :
+      ContinuousOn (descendPow (n / Function.minimalPeriod σ a) (u a)) (ball 0 (ρ ^ n)) := by
+    exact (continuousOn_descendPow isOpen_ball (huc a) fun ζ hζ ↦
+      apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hn hσ hinj a hζ).mono
+      (ball_subset_image_pow_ball hρ.le hρ1 (Nat.div_le_self n (Function.minimalPeriod σ a)))
+  -- each value of the descended branch is a root
+  have hmem : ∀ t ∈ ball (0 : ℂ) (ρ ^ n), descendPow (n / Function.minimalPeriod σ a) (u a) t ∈
+      R (x + t ^ Function.minimalPeriod σ a) := fun t ht ↦ by
+    obtain ⟨ζ, hζ, -, htk, hvζ⟩ := exists_pow_eq_and_descendPow_eq hρ hρ1 hc hn hσ hinj a ht
+    rw [hvζ, htk, hroots ζ hζ]
+    exact Multiset.mem_map_of_mem _ (mem_univ_val a)
+  have hpow : Set.MapsTo (fun t : ℂ ↦ x + t ^ Function.minimalPeriod σ a) (ball 0 (ρ ^ n))
+      (ball x r) := fun t ht ↦ by
+    have hle : (ρ ^ n) ^ Function.minimalPeriod σ a ≤ r :=
+      (pow_le_of_le_one (by positivity) (pow_le_one₀ hρ.le hρ1) hk0.ne').trans
+        ((pow_le_of_le_one hρ.le hρ1 hn).trans hρr)
+    simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero hk0.ne' hle ht
+  have hcl := fun t (ht : t ∈ ball (0 : ℂ) (ρ ^ n)) (ht0 : t ≠ 0) ↦
+    contDiffAt_and_conjWirtingerDeriv_add_smul_eq_zero hb hR hsimple ν μ heq
+      (hpow ht) ht0 (hvc.continuousAt (isOpen_ball.mem_nhds ht))
+      (eventually_of_mem (isOpen_ball.mem_nhds ht) hmem)
+  exact ⟨hvc, hcl, hasWeakConjWirtingerDerivOn_ball_half hν hμ (by positivity) hpow hvc hcl⟩
+
+/-- The setting of the orbit branches: for `n = m!` there are continuous branches `u_i` on
+`ball 0 ρ`, `0 < ρ ≤ min 1 r`, listing the roots `R(x + ζⁿ)`, distinct off the centre, and a
+permutation `σ` of their labels through which the rotation `ζ ↦ c ζ` by a primitive `n`-th root of
+unity `c` acts: `u_(σʲ i)(ζ) = u_i(cʲ ζ)`. -/
+private theorem exists_perm_root_branches (hr : 0 < r)
+    (hb : ∀ j ∈ Icc 1 m, ContinuousOn (b j) (ball x r))
+    (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
+    (hsimple : ∀ y ∈ ball x r, y ≠ x → (R y).Nodup) :
+    ∃ ρ > 0, ρ ≤ 1 ∧ ρ ≤ r ∧ ∃ c : ℂ, IsPrimitiveRoot c m.factorial ∧
+      ∃ (u : Fin m → ℂ → ℂ) (σ : Equiv.Perm (Fin m)), (∀ i, ContinuousOn (u i) (ball 0 ρ)) ∧
+      (∀ ζ ∈ ball (0 : ℂ) ρ, R (x + ζ ^ m.factorial) = univ.val.map fun i ↦ u i ζ) ∧
+      (∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ u i ζ) ∧
+      ∀ j i, ∀ ζ ∈ ball (0 : ℂ) ρ, u ((σ ^ j) i) ζ = u i (c ^ j * ζ) := by
+  set n := m.factorial
+  have hn : n ≠ 0 := m.factorial_ne_zero
+  set ρ := min 1 r
+  have hρ : 0 < ρ := lt_min one_pos hr
+  have hρ1 : ρ ≤ 1 := min_le_left _ _
+  have hρn : ρ ^ n ≤ r := (pow_le_of_le_one hρ.le hρ1 hn).trans (min_le_right _ _)
+  obtain ⟨u, huc, hroots⟩ := exists_continuousOn_root_branches hb hR hsimple hn hρn dvd_rfl
+  -- the roots are simple off the centre, so the branches take distinct values there
+  have hinj : ∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ u i ζ := by
+    intro ζ hζ hζ0 i j hij
+    have hy : x + ζ ^ n ∈ ball x r := by
+      simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero hn hρn hζ
+    have hnd := hsimple _ hy (by simpa using pow_ne_zero n hζ0)
+    rw [hroots ζ hζ] at hnd
+    exact Multiset.inj_on_of_nodup_map hnd i (mem_univ_val i) j (mem_univ_val j) hij
+  have hc := Complex.isPrimitiveRoot_exp n hn
+  obtain ⟨σ, hσ⟩ :=
+    exists_perm_pow_apply_eq_of_map_eq_pow (g := fun y ↦ R (x + y)) hρ hc.pow_eq_one hn huc hinj
+      hroots
+  exact ⟨ρ, hρ, hρ1, min_le_right _ _, _, hc, u, σ, huc, hroots, hinj, hσ⟩
+
+/-- **Normalization of the root multigraph across a collision, with branch multiplicities.** Let
+`b₁, …, b_m` be `C¹` on the disc `ball x r`, `r > 0`, with `b_j(y) = e_j(R(y))` for multisets
+`R(y)` of `m` points, simple for `y ≠ x`, and let them solve the equation of the elementary
+symmetric functions of `m` solutions of `D_C = \bar∂ + ν W + μ \bar W` with continuous `ν`, `μ`.
+Then near `x` the root multigraph `{(y, w) : w ∈ R(y)}` is parametrized by finitely many local
+branches `t ↦ (x + t^(kₐ), vₐ(t))` on a disc `ball 0 δ`, with multiplicities `kₐ ≥ 1` summing
+to `m`:
+
+* for `s` in a disc `ball 0 ε`, `R(x + s)` is, with multiplicity, the multiset of the values
+  `vₐ(t)` at the `kₐ`-th roots `t` of `s`, over all branches `a`, and these roots lie in `ball 0 δ`;
+* each branch parametrization `t ↦ (t^(kₐ), vₐ(t))` is injective on `ball 0 δ`, and the
+  parametrizations of distinct branches meet only over `s = 0`;
+* each branch lies over the disc: `t ↦ x + t^(kₐ)` maps `ball 0 δ` into `ball x r`;
+* each `vₐ` is continuous on `ball 0 δ`, and off `t = 0` it is `C¹` and solves the pulled-back
+  equation `\bar∂v + \overline{kₐ t^(kₐ-1)} (v ν(x + t^(kₐ)) + \bar v μ(x + t^(kₐ))) = 0`;
+* each `vₐ` solves the same equation distributionally on the whole disc `ball 0 δ`, centre
+  included.
+
+The branches are the orbits of the rotation `ζ ↦ e^(2πi/m!) ζ` on the `m` branches of
+`TauCeti.exists_root_branches_hasWeakConjWirtingerDerivOn`, and `kₐ` is the length of an orbit:
+the number of sheets of the root multigraph over `ball x ε` that come together at `x` along the
+branch `a`. -/
+theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
+    (hb : ∀ j ∈ Icc 1 m, ContDiffOn ℝ 1 (b j) (ball x r))
+    (hR : ∀ y ∈ ball x r, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
+    (hsimple : ∀ y ∈ ball x r, y ≠ x → (R y).Nodup) {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
+    (hν : ContinuousOn ν (ball x r)) (hμ : ContinuousOn μ (ball x r))
+    (heq : ∀ y ∈ ball x r, ∀ j ∈ Icc 1 m, conjWirtingerDeriv (b j) y + (j * b j y) • ν y +
+      ((R y).map fun w ↦ conj w * ((R y).erase w).esymm (j - 1)).sum • μ y = 0) :
+    ∃ (ι : Type) (_ : Fintype ι) (k : ι → ℕ) (v : ι → ℂ → ℂ), ∃ ε > 0, ∃ δ > 0,
+      (∀ a, 0 < k a) ∧ ∑ a, k a = m ∧
+      (∀ s ∈ ball (0 : ℂ) ε, R (x + s) = ∑ a, (nthRoots (k a) s).map (v a)) ∧
+      (∀ a, ∀ s ∈ ball (0 : ℂ) ε, ∀ t ∈ nthRoots (k a) s, t ∈ ball (0 : ℂ) δ) ∧
+      (∀ a, Set.InjOn (fun t ↦ (t ^ k a, v a t)) (ball 0 δ)) ∧
+      (∀ a a', a ≠ a' → ∀ t ∈ ball (0 : ℂ) δ, ∀ t' ∈ ball (0 : ℂ) δ, t ≠ 0 →
+        (t ^ k a, v a t) ≠ (t' ^ k a', v a' t')) ∧
+      (∀ a, Set.MapsTo (fun t ↦ x + t ^ k a) (ball 0 δ) (ball x r)) ∧
+      (∀ a, ContinuousOn (v a) (ball 0 δ)) ∧
+      (∀ a, ∀ t ∈ ball (0 : ℂ) δ, t ≠ 0 → ContDiffAt ℝ 1 (v a) t ∧
+        conjWirtingerDeriv (v a) t + conj (k a * t ^ (k a - 1)) •
+          (v a t • ν (x + t ^ k a) + conj (v a t) • μ (x + t ^ k a)) = 0) ∧
+      ∀ a, HasWeakConjWirtingerDerivOn volume ⟨ball 0 δ, isOpen_ball⟩ (v a) fun t ↦
+        -(conj (k a * t ^ (k a - 1)) * (v a t * ν (x + t ^ k a) 1 +
+          conj (v a t) * μ (x + t ^ k a) 1)) := by
+  classical
+  have hn : m.factorial ≠ 0 := m.factorial_ne_zero
+  obtain ⟨ρ, hρ, hρ1, hρr, c, hc, u, σ, huc, hroots, hinj, hσ⟩ :=
+    exists_perm_root_branches hr (fun j hj ↦ (hb j hj).continuousOn) hR hsimple
+  set n := m.factorial
+  -- the descended branches on `ball 0 δ`, `δ = ρⁿ / 2`
+  have hper (i : Fin m) := minimalPeriod_dvd_and_pos_and_div_ne_zero hρ hc hn hσ hinj i
+  have (i : Fin m) : NeZero (n / Function.minimalPeriod σ i) := ⟨(hper i).2.2⟩
+  set δ := ρ ^ n / 2
+  have hδ : 0 < δ := by positivity
+  have hδ1 : δ ≤ 1 := (half_le_self (by positivity)).trans (pow_le_one₀ hρ.le hρ1)
+  have hδρ : ball (0 : ℂ) δ ⊆ ball 0 (ρ ^ n) := ball_subset_ball (half_le_self (by positivity))
+  -- the branches lie over `ball x r`, since `δ ≤ 1` and `δ ≤ ρⁿ ≤ ρ ≤ r`
+  have hδr (i : Fin m) : δ ^ Function.minimalPeriod σ i ≤ r :=
+    (pow_le_of_le_one hδ.le hδ1 (hper i).2.1.ne').trans ((half_le_self (by positivity)).trans
+      ((pow_le_of_le_one hρ.le hρ1 hn).trans hρr))
+  have hbr (a : Fin m) := descendPow_hasWeakConjWirtingerDerivOn hb hR hsimple hν hμ heq hρ hρ1
+    hρr hc hn huc hroots hσ hinj a
+  obtain ⟨hk0, hsum, hcov, hball, -, hinjOn, hdisj⟩ :=
+    eq_sum_map_nthRoots_descendPow (g := fun y ↦ R (x + y)) hρ hρ1 hc hn hσ hinj hroots hδ
+      (half_le_self (by positivity))
+  exact ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
+    fun q ↦ Function.minimalPeriod σ q.out,
+    fun q ↦ descendPow (n / Function.minimalPeriod σ q.out) (u q.out),
+    δ ^ (m + 1), by positivity, δ, hδ, hk0, hsum, hcov, hball, hinjOn, hdisj,
+    fun q t ht ↦ by
+      simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero (hk0 q).ne' (hδr q.out) ht,
+    fun q ↦ (hbr q.out).1.mono hδρ,
+    fun q t ht ↦ (hbr q.out).2.1 t (hδρ ht), fun q ↦ (hbr q.out).2.2⟩
+
+end Orbits
 
 end TauCeti

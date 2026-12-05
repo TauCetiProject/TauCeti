@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Group.End
 import Mathlib.Data.List.OfFn
 
 /-!
@@ -34,10 +35,16 @@ homomorphisms.
 The product of a word whose letters all equal `c` except for a single letter `a` in position `p`
 is `c ^ p * a * c ^ (n - p)` (`List.prod_ofFn_ite`).
 
+If two words agree away from two adjacent positions, the product of the first is the product of
+the second with its two adjacent letters replaced (`List.prod_ofFn_eq_take_mul_mul_drop_of_eq`).
+
 A monoid endomorphism fixing every letter of a word, or fixing the product of two adjacent
 letters and every other letter, fixes the product of the word (`List.map_prod_ofFn_of_forall`,
 `List.map_prod_ofFn_of_adjacent`). In a division monoid the inverse of a product is the product
 of the inverses in the reverse order (`List.inv_prod_ofFn`).
+
+In a group, conjugating the first `j` letters of a word by `x` conjugates the product of those
+letters by `x` (`List.prod_take_ofFn_conj`, `List.prod_ofFn_conj`).
 
 For a natural-indexed family `b`, the product `b 0 ⋯ b (n - 1)` of its first `n` entries splits
 off its last entry (`List.prod_ofFn_val_succ`), only reads the entries below `n`
@@ -154,6 +161,25 @@ theorem prod_ofFn_eq_take_mul_mul_drop {M : Type*} [Monoid M] {k : ℕ} (g : Fin
     drop_eq_getElem_cons hi₂]
   simp [hi, mul_assoc]
 
+/-- If two words `f` and `g` agree away from two adjacent positions `i` and `i + 1`, the product of
+`f` is the product of the letters of `g` before `i`, times `f i * f (i + 1)`, times the product of
+the letters of `g` after `i + 1`. -/
+theorem prod_ofFn_eq_take_mul_mul_drop_of_eq {M : Type*} [Monoid M] {k : ℕ} (f g : Fin k → M)
+    {i i' : Fin k} (hi : (i : ℕ) + 1 = i') (hfg : ∀ j, j ≠ i → j ≠ i' → f j = g j) :
+    (ofFn f).prod = ((ofFn g).take i).prod * (f i * f i') * ((ofFn g).drop (i' + 1)).prod := by
+  rw [prod_ofFn_eq_take_mul_mul_drop f hi]
+  have ht : (ofFn f).take i = (ofFn g).take i := by
+    refine ext_getElem (by simp) fun j hj _ ↦ ?_
+    simp only [length_take, length_ofFn, lt_min_iff] at hj
+    simpa only [getElem_take, List.getElem_ofFn] using
+      hfg ⟨j, hj.2⟩ (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
+  have hd : (ofFn f).drop (i' + 1) = (ofFn g).drop (i' + 1) := by
+    refine ext_getElem (by simp) fun j hj _ ↦ ?_
+    simp only [length_drop, length_ofFn] at hj
+    simpa only [getElem_drop, List.getElem_ofFn] using
+      hfg ⟨i'.val + 1 + j, by omega⟩ (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
+  rw [ht, hd]
+
 /-- A monoid endomorphism fixing the product of two adjacent letters of a word, and every other
 letter, fixes the product of the word. -/
 theorem map_prod_ofFn_of_adjacent {F M : Type*} [Monoid M] [FunLike F M M] [MonoidHomClass F M M]
@@ -181,6 +207,33 @@ theorem inv_prod_ofFn {M : Type*} [DivisionMonoid M] :
     rw [List.ofFn_succ, List.ofFn_succ', List.concat_eq_append, List.prod_cons, List.prod_append,
       mul_inv_rev, inv_prod_ofFn]
     simp [Fin.rev_castSucc]
+
+section Conj
+
+variable {G : Type*} [Group G]
+
+/-- Conjugating the first `j` entries of a list of group elements by `x` conjugates the product
+of those entries by `x`. -/
+theorem prod_take_ofFn_conj {m : ℕ} (γ : Fin m → G) (x : G) (j : ℕ) :
+    ((ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).take j).prod =
+      x⁻¹ * ((ofFn γ).take j).prod * x := by
+  have hmap : (ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).take j =
+      ((ofFn γ).take j).map (MulAut.conj x⁻¹) := by
+    refine ext_getElem (by simp) fun l h₁ _ ↦ ?_
+    simp only [length_take, length_ofFn, lt_inf_iff] at h₁
+    simp [h₁.1]
+  rw [hmap, ← map_list_prod, MulAut.conj_apply, inv_inv]
+
+/-- Conjugating the first `j` entries of a list of group elements by `x` replaces the product of
+those entries by its conjugate. -/
+theorem prod_ofFn_conj {m : ℕ} (γ : Fin m → G) (x : G) (j : ℕ) :
+    (ofFn fun l : Fin m ↦ if (l : ℕ) < j then x⁻¹ * γ l * x else γ l).prod =
+      x⁻¹ * ((ofFn γ).take j).prod * x * ((ofFn γ).drop j).prod := by
+  rw [← prod_take_mul_prod_drop _ j, prod_take_ofFn_conj]
+  congr 2
+  exact ext_getElem (by simp) fun l _ _ ↦ by simp
+
+end Conj
 
 section Nat
 

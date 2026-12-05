@@ -68,6 +68,25 @@ theorem normalFlatMass_le_of_eq_add_comp_extDerivCLM
   exact iInf_le_of_le S (iInf_le_of_le hS (iInf_le_of_le (hres ▸ hR)
     (by rw [hres])))
 
+/-- A decomposition `T = R + ∂S` of a normal current into currents of finite mass bounds its flat
+mass. Both terms are then normal: `∂S = T - R`, and `∂R = ∂T` since `∂∂S = 0`. -/
+theorem normalFlatMass_le_of_eq_add_comp_extDerivCLM_of_mass_ne_top (hT : IsNormal T)
+    {R : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    {S : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hR : mass R ≠ ⊤) (hS : mass S ≠ ⊤) (h : T = R + S ∘L extDerivCLM) :
+    T.normalFlatMass ≤ mass R + mass S := by
+  refine normalFlatMass_le_of_eq_add_comp_extDerivCLM T ?_ ?_ h
+  · cases k with
+    | zero => exact isNormal_finZero_iff.2 hR
+    | succ k =>
+      refine isNormal_succ_iff.2 ⟨hR, ?_⟩
+      have hRd : R ∘L extDerivCLM = T ∘L extDerivCLM := by
+        rw [h, add_comp, comp_assoc S, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero]
+      exact hRd ▸ (isNormal_succ_iff.1 hT).2
+  · refine isNormal_succ_iff.2 ⟨hS, ?_⟩
+    have hSd : S ∘L extDerivCLM = T - R := by rw [h]; abel
+    exact hSd ▸ ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hT.mass_ne_top, hR⟩) mass_sub_le
+
 /-- A strict flat-mass bound is witnessed by an actual normal decomposition. -/
 theorem normalFlatMass_lt_iff {c : ℝ≥0∞} : T.normalFlatMass < c ↔
     ∃ (R : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)
@@ -130,24 +149,24 @@ theorem normalFlatMass_add_le :
 theorem enorm_apply_le_normalFlatMass_mul
     (ω : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) :
     ‖T ω‖ₑ ≤ T.normalFlatMass *
-      max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖ₑ
-        ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖ₑ := by
+      max ‖ω.toBoundedContinuousFunction‖ₑ
+        ‖(extDerivCLM ω).toBoundedContinuousFunction‖ₑ := by
   by_cases hω : ω = 0
   · simp [hω]
   -- Multiplication preserves the infima over possibly empty normal-decomposition
   -- types only after the fixed test bound is known to be nonzero and finite.
-  have hb : (ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ) ≠ 0 := by
+  have hb : ω.toBoundedContinuousFunction ≠ 0 := by
     intro h
     apply hω
     apply TestFunction.ext
     intro x
     exact congrArg (fun f : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ => f x) h
-  have hb' : ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖ₑ ≠ 0 := by
+  have hb' : ‖ω.toBoundedContinuousFunction‖ₑ ≠ 0 := by
     rw [← ofReal_norm]
     exact ne_of_gt (ENNReal.ofReal_pos.mpr
-      ((norm_pos_iff (a := (ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ))).mpr hb))
-  have hc : max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖ₑ
-      ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖ₑ ≠ 0 :=
+      ((norm_pos_iff (a := ω.toBoundedContinuousFunction)).mpr hb))
+  have hc : max ‖ω.toBoundedContinuousFunction‖ₑ
+      ‖(extDerivCLM ω).toBoundedContinuousFunction‖ₑ ≠ 0 :=
     ne_of_gt ((pos_iff_ne_zero.2 hb').trans_le (le_max_left _ _))
   rw [normalFlatMass_def]
   simp_rw [ENNReal.iInf_mul_of_ne hc (by finiteness)]
@@ -235,8 +254,8 @@ theorem tendsto_apply_of_normalFlatMass_sub_tendsto_zero {ι : Type*} {l : Filte
     Tendsto (fun i => Ts i ω) l (𝓝 (T ω)) := by
   rw [tendsto_iff_eNorm_sub_tendsto_zero]
   have hb : Tendsto (fun i => (Ts i - T).normalFlatMass *
-      max ‖(ω : E →ᵇ E [⋀^Fin k]→L[ℝ] ℝ)‖ₑ
-        ‖(extDerivCLM ω : E →ᵇ E [⋀^Fin (k + 1)]→L[ℝ] ℝ)‖ₑ) l (𝓝 0) := by
+      max ‖ω.toBoundedContinuousFunction‖ₑ
+        ‖(extDerivCLM ω).toBoundedContinuousFunction‖ₑ) l (𝓝 0) := by
     simpa only [zero_mul] using ENNReal.Tendsto.mul_const h (Or.inr (by finiteness))
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hb
     (fun _ => zero_le) (fun i => (Ts i - T).enorm_apply_le_normalFlatMass_mul ω)

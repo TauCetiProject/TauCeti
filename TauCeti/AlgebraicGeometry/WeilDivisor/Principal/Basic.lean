@@ -25,8 +25,8 @@ statement that a rational function has zeros and poles at only finitely many poi
 
 From this data we build:
 
-* `OrderSystem.principalDivisor` and `OrderSystem.principalHom`, the principal divisor of a
-  function and its packaging as a homomorphism `G →+ WeilDivisor X`;
+* `OrderSystem.principalDivisor`, the principal divisor of a function, as a homomorphism
+  `G →+ WeilDivisor X`;
 * `OrderSystem.principalSubgroup`, the subgroup of principal divisors, and
   `OrderSystem.LinearlyEquivalent`, the equivalence relation "differ by a principal divisor";
 * `OrderSystem.ClassGroup`, the divisor class group `WeilDivisor X ⧸ principal`, with its
@@ -75,54 +75,29 @@ namespace OrderSystem
 
 variable {X G : Type*} [AddCommGroup G] (S : OrderSystem X G)
 
-/-- The principal divisor `Σ_x ord_x(g) · [x]` attached to `g : G`. -/
-noncomputable def principalDivisor (g : G) : WeilDivisor X :=
-  Finsupp.ofSupportFinite (fun x => S.ord x g) (S.finite_support g)
+/-- The principal divisor `Σ_x ord_x(g) · [x]` attached to `g : G`, as a homomorphism
+`G →+ WeilDivisor X`. -/
+noncomputable def principalDivisor : G →+ WeilDivisor X where
+  toFun g := Finsupp.ofSupportFinite (fun x => S.ord x g) (S.finite_support g)
+  map_zero' := by ext x; simp [coeff, Finsupp.ofSupportFinite_coe]
+  map_add' g₁ g₂ := by ext x; simp [coeff, Finsupp.ofSupportFinite_coe]
 
 @[simp]
 lemma coeff_principalDivisor (g : G) (x : X) :
     coeff (S.principalDivisor g) x = S.ord x g := by
-  rw [principalDivisor, coeff, Finsupp.ofSupportFinite_coe]
-
-/-- Principal divisors as a homomorphism `G →+ WeilDivisor X`. -/
-noncomputable def principalHom : G →+ WeilDivisor X where
-  toFun := S.principalDivisor
-  map_zero' := by ext x; simp
-  map_add' g₁ g₂ := by ext x; simp
-
-@[simp]
-lemma principalHom_apply (g : G) : S.principalHom g = S.principalDivisor g := by
-  rw [principalHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-
-@[simp]
-lemma principalDivisor_zero : S.principalDivisor 0 = 0 :=
-  map_zero S.principalHom
-
-lemma principalDivisor_add (g₁ g₂ : G) :
-    S.principalDivisor (g₁ + g₂) = S.principalDivisor g₁ + S.principalDivisor g₂ :=
-  map_add S.principalHom g₁ g₂
-
-@[simp]
-lemma principalDivisor_neg (g : G) : S.principalDivisor (-g) = -S.principalDivisor g :=
-  map_neg S.principalHom g
-
-lemma principalDivisor_sub (g₁ g₂ : G) :
-    S.principalDivisor (g₁ - g₂) = S.principalDivisor g₁ - S.principalDivisor g₂ :=
-  map_sub S.principalHom g₁ g₂
+  rw [principalDivisor, AddMonoidHom.coe_mk, ZeroHom.coe_mk, coeff, Finsupp.ofSupportFinite_coe]
 
 /-- The subgroup of principal divisors. -/
 noncomputable def principalSubgroup : AddSubgroup (WeilDivisor X) :=
-  S.principalHom.range
+  S.principalDivisor.range
 
 lemma mem_principalSubgroup {D : WeilDivisor X} :
     D ∈ S.principalSubgroup ↔ ∃ g, S.principalDivisor g = D :=
   AddMonoidHom.mem_range
 
 /-- The subgroup of principal divisors is the range of the principal-divisor homomorphism. -/
-lemma principalSubgroup_eq_range : S.principalSubgroup = S.principalHom.range := by
-  ext D
-  rw [mem_principalSubgroup, AddMonoidHom.mem_range]
-  simp only [principalHom_apply]
+lemma principalSubgroup_eq_range : S.principalSubgroup = S.principalDivisor.range := by
+  rw [principalSubgroup]
 
 @[simp]
 lemma principalDivisor_mem_principalSubgroup (g : G) :
@@ -194,7 +169,7 @@ lemma linearlyEquivalent_sub_principalDivisor (D : WeilDivisor X) (g : G) :
     S.LinearlyEquivalent (D - S.principalDivisor g) D := by
   rw [linearlyEquivalent_iff]
   convert S.principalDivisor_mem_principalSubgroup (-g) using 1
-  rw [S.principalDivisor_neg]
+  rw [map_neg]
   abel
 
 lemma equivalence_linearlyEquivalent : Equivalence S.LinearlyEquivalent :=

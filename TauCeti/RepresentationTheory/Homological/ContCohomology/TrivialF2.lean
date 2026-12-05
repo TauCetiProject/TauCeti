@@ -61,8 +61,13 @@ is required for the induced cohomology maps.
 * `TauCeti.trivialF2_two_nsmul_eq_zero`, `TauCeti.cohomF2.two_nsmul_eq_zero`: the coefficients,
   and hence every cohomology class, are killed by `2`.
 * `TauCeti.trivialF2_add_self`: every coefficient is its own additive inverse.
+* The carrier has its lifted `CommRing` structure, and the trivial action preserves it;
+  `TauCeti.trivialF2Equiv_mul` and `TauCeti.trivialF2Equiv_one` identify its multiplication
+  and unit.
+* `TauCeti.trivialF2RingEquiv`: `TauCeti.trivialF2Equiv` as a ring equivalence.
 * `TauCeti.trivialF2Pairing`: multiplication in `𝔽₂` as a biadditive pairing on the lifted
-  carrier, with `TauCeti.trivialF2Pairing_smul_smul` its equivariance.
+  carrier, with `TauCeti.trivialF2Pairing_eq_mul` identifying it with the ring multiplication
+  and `TauCeti.trivialF2Pairing_smul_smul` its equivariance.
 * `TauCeti.ofDiscreteModule_trivialF2`: the coefficient dictionary recovers `trivialF2`, with
   `TauCeti.eqToHom_ofDiscreteModule_trivialF2_apply` and
   `TauCeti.eqToHom_ofDiscreteModule_trivialF2_symm_apply` its carrier-level reading.
@@ -79,6 +84,7 @@ is required for the induced cohomology maps.
 * `TauCeti.eqToHom_comp_trivialF2Map`: read in discrete models of the coefficients, the pullback
   is the compatible-pair map of any coefficient map that is the identity of `𝔽₂`.
 * `TauCeti.isSmoothDiscrete_trivialF2`: the coefficient object is smooth discrete.
+* `TauCeti.continuousSMul_trivialF2`: the action on the carrier is continuous.
 * `TauCeti.trivialF2QuotientEquivFixedPoints_smul`: that identification is equivariant for the
   `G ⧸ N`-actions, with `TauCeti.trivialF2Equiv_apply_trivialF2QuotientEquivFixedPoints` its
   value rule.
@@ -140,6 +146,30 @@ theorem trivialF2Equiv_cast {H : Type u} [Monoid H] (h : (trivialF2 G).V = (triv
 instance : DiscreteTopology (trivialF2 G).V :=
   inferInstanceAs (DiscreteTopology (ULift.{u} (ZMod 2)))
 
+/-- The trivial coefficient carrier has the ring structure of the lifted field `𝔽₂`. -/
+noncomputable instance : CommRing (trivialF2 G).V := by
+  let R : CommRing (trivialF2 G).V := inferInstanceAs (CommRing (ULift.{u} (ZMod 2)))
+  -- Keep the coefficient object's existing additive operations visible to instance search.
+  exact { R with toAddCommGroup := (trivialF2 G).hV1 }
+
+/-- The coefficient identification preserves multiplication. -/
+@[simp]
+theorem trivialF2Equiv_mul (x y : (trivialF2 G).V) :
+    trivialF2Equiv G (x * y) = trivialF2Equiv G x * trivialF2Equiv G y := (rfl)
+
+/-- The coefficient identification preserves the multiplicative unit. -/
+@[simp]
+theorem trivialF2Equiv_one : trivialF2Equiv G 1 = 1 := (rfl)
+
+/-- The ring equivalence from the lifted carrier of `trivialF2 G` to `ZMod 2`, whose underlying
+additive equivalence is `trivialF2Equiv`. -/
+noncomputable def trivialF2RingEquiv : (trivialF2 G).V ≃+* ZMod 2 :=
+  { trivialF2Equiv G with map_mul' := trivialF2Equiv_mul G }
+
+/-- The ring equivalence `trivialF2RingEquiv` is the function `trivialF2Equiv`. -/
+@[simp]
+theorem coe_trivialF2RingEquiv : ⇑(trivialF2RingEquiv G) = trivialF2Equiv G := (rfl)
+
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- Applying the discrete coefficient dictionary to the carrier of `trivialF2` recovers the
@@ -185,12 +215,21 @@ theorem trivialF2_ρ_apply_apply (g : G) (x : (trivialF2 G).V) :
     (trivialF2 G).ρ g x = x :=
   ContRepresentation.trivial_apply g x
 
-/-- Multiplication in `𝔽₂`, transported along `trivialF2Equiv` to a biadditive pairing on the
-lifted carrier of `trivialF2 G`. It is the coefficient pairing of the `𝔽₂`-valued cup products
-and of the identities of the Evens norm. -/
+/-- The trivial coefficient action preserves the ring operations of `𝔽₂`. -/
+noncomputable instance : MulSemiringAction G (trivialF2 G).V where
+  __ := TopRep.distribMulAction (trivialF2 G)
+  smul_mul g x y := by simp
+  smul_one g := by simp
+
+/-- Multiplication in `𝔽₂` on the lifted carrier of `trivialF2 G`, as a biadditive pairing.
+It is the coefficient pairing of the `𝔽₂`-valued cup products and of the identities of the
+Evens norm. -/
 noncomputable def trivialF2Pairing : (trivialF2 G).V →+ (trivialF2 G).V →+ (trivialF2 G).V :=
-  ((AddMonoidHom.mul.comp (trivialF2Equiv G).toAddMonoidHom).compl₂
-    (trivialF2Equiv G).toAddMonoidHom).compr₂ (trivialF2Equiv G).symm.toAddMonoidHom
+  AddMonoidHom.mul
+
+/-- The pairing is the ring multiplication of the carrier. -/
+theorem trivialF2Pairing_eq_mul (x y : (trivialF2 G).V) : trivialF2Pairing G x y = x * y :=
+  (rfl)
 
 /-- The pairing multiplies the underlying values in `ZMod 2`. -/
 @[simp]
@@ -217,6 +256,12 @@ variable [TopologicalSpace G]
 /-- The trivial `𝔽₂` coefficient object is smooth discrete. -/
 theorem isSmoothDiscrete_trivialF2 : IsSmoothDiscrete ℤ (trivialF2 G) :=
   isSmoothDiscrete_trivial ℤ (ULift.{u} (ZMod 2))
+
+/-- The trivial action on the carrier of `trivialF2 G` is continuous, for any topology on `G`. -/
+instance continuousSMul_trivialF2 : ContinuousSMul G (trivialF2 G).V where
+  continuous_smul := by
+    simpa only [TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply] using
+      (continuous_snd : Continuous fun p : G × (trivialF2 G).V ↦ p.2)
 
 end Monoid
 
@@ -412,7 +457,7 @@ continuous cohomology with trivial `𝔽₂` coefficients, in every degree: inne
 trivially on `Hⁿ(G, 𝔽₂)` (`TauCeti.ContinuousCohomology.map_eq_id_of_inner`). -/
 theorem trivialF2Map_eq_of_conj [LocallyCompactSpace G] (φ ψ : H →ₜ* G) (g : G)
     (h : ∀ x, ψ x = g * φ x * g⁻¹) (n : ℕ) : trivialF2Map ψ n = trivialF2Map φ n := by
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g)
   have hψ : ψ = c.comp φ := ContinuousMonoidHom.ext fun x => by simp [c, h]
   have hc : trivialF2Map c n = 𝟙 _ := by
     rw [trivialF2Map_def]
@@ -420,25 +465,21 @@ theorem trivialF2Map_eq_of_conj [LocallyCompactSpace G] (φ ψ : H →ₜ* G) (g
       (fun v => by rw [TopRep.eqToHom_hom_apply, trivialF2_ρ_apply_apply, cast_eq]) n
   rw [hψ, trivialF2Map_comp, hc, Category.id_comp]
 
-/-- **Restriction to a subgroup of index one is injective**: corestricting the identity of `G` to
-`S` gives it a left inverse. -/
+/-- **Restriction to a subgroup of index one is injective**, with trivial `𝔽₂` coefficients. -/
 theorem trivialF2ResMap_injective_of_index_eq_one {S : Subgroup G} (hS : S.index = 1) (n : ℕ) :
     Function.Injective (trivialF2ResMap G S n) := by
-  let ι : G →ₜ* S :=
-    ⟨(MonoidHom.id G).codRestrict S fun g ↦ by simp [Subgroup.index_eq_one.1 hS],
-      continuous_id.subtype_mk _⟩
-  have hι : (ContinuousMonoidHom.subgroupSubtype S).comp ι = ContinuousMonoidHom.id G :=
-    ContinuousMonoidHom.ext fun _ ↦ rfl
-  refine Function.LeftInverse.injective (g := trivialF2Map ι n) fun a ↦ ?_
-  rw [← trivialF2Map_subgroupSubtype, ← ConcreteCategory.comp_apply, ← trivialF2Map_comp, hι,
-    trivialF2Map_id, ConcreteCategory.id_apply]
+  intro a b h
+  rw [trivialF2ResMap_def, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
+  exact ContinuousCohomology.res_injective_of_index_eq_one hS _ n
+    ((ConcreteCategory.bijective_of_isIso
+      (eqToHom (congrArg (continuousCohomology n) (res_trivialF2_hom S.subtype)))).1 h)
 
 /-- A topological group isomorphism induces an equivalence on continuous cohomology with
 trivial `𝔽₂` coefficients. The cohomology map runs along the inverse group isomorphism. -/
 noncomputable def trivialF2Iso (e : G ≃ₜ* H) (n : ℕ) :
     continuousCohomology n (trivialF2 G) ≅ continuousCohomology n (trivialF2 H) := by
-  let f : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e.symm
-  let g : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f : H →ₜ* G := ContinuousMonoidHom.ofClass e.symm
+  let g : G →ₜ* H := ContinuousMonoidHom.ofClass e
   have hfg : f.comp g = ContinuousMonoidHom.id G := by
     ext x
     exact e.symm_apply_apply x
@@ -455,14 +496,14 @@ noncomputable def trivialF2Iso (e : G ≃ₜ* H) (n : ℕ) :
 @[simp]
 theorem trivialF2Iso_hom (e : G ≃ₜ* H) (n : ℕ) :
     (trivialF2Iso e n).hom =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n :=
+      trivialF2Map (ContinuousMonoidHom.ofClass e.symm) n :=
   (rfl)
 
 /-- The inverse cohomology transport is pullback along the group isomorphism. -/
 @[simp]
 theorem trivialF2Iso_inv (e : G ≃ₜ* H) (n : ℕ) :
     (trivialF2Iso e n).inv =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom e) n :=
+      trivialF2Map (ContinuousMonoidHom.ofClass e) n :=
   (rfl)
 
 variable {M : Type u} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]

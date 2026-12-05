@@ -121,21 +121,15 @@ theorem comapOfSurjective_mono (f : H →ₐc[R] K) (hf : Function.Surjective f)
   intro h hh
   exact mem_comapOfSurjective.mpr (hIJ (mem_comapOfSurjective.mp hh))
 
-/-- For a surjective morphism, inverse image of Hopf ideals reflects containment. -/
-theorem le_of_comapOfSurjective_le_comapOfSurjective (f : H →ₐc[R] K)
-    (hf : Function.Surjective f) {I J : HopfIdeal R K}
-    (hIJ : I.comapOfSurjective f hf ≤ J.comapOfSurjective f hf) : I ≤ J := by
-  intro k hk
-  obtain ⟨h, rfl⟩ := hf k
-  exact mem_comapOfSurjective.mp (hIJ (mem_comapOfSurjective.mpr hk))
-
 /-- For a surjective morphism, containment after inverse image is equivalent to containment
 before inverse image. -/
 @[simp]
 theorem comapOfSurjective_le_comapOfSurjective_iff (f : H →ₐc[R] K)
     (hf : Function.Surjective f) {I J : HopfIdeal R K} :
-    I.comapOfSurjective f hf ≤ J.comapOfSurjective f hf ↔ I ≤ J :=
-  ⟨le_of_comapOfSurjective_le_comapOfSurjective f hf, comapOfSurjective_mono f hf⟩
+    I.comapOfSurjective f hf ≤ J.comapOfSurjective f hf ↔ I ≤ J := by
+  refine ⟨fun hIJ k hk ↦ ?_, comapOfSurjective_mono f hf⟩
+  obtain ⟨h, rfl⟩ := hf k
+  exact mem_comapOfSurjective.mp (hIJ (mem_comapOfSurjective.mpr hk))
 
 /-- For a surjective morphism, inverse image of Hopf ideals reflects equality. -/
 @[simp]
@@ -209,17 +203,11 @@ theorem comapOfSurjective_comapOfSurjective (I : HopfIdeal R L) (g : K →ₐc[R
 /-- Pulling a Hopf ideal back along a bialgebra equivalence and then along its inverse recovers the
 original ideal. -/
 theorem comapOfSurjective_bialgEquiv_symm_apply (I : HopfIdeal R H) (e : H ≃ₐc[R] K) :
-    comapOfSurjective
-        (I.comapOfSurjective e.symm.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e.symm))
-        e.toBialgHom
-          (by simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
-            EquivLike.surjective e) = I := by
+    comapOfSurjective (I.comapOfSurjective e.symm.toBialgHom e.symm.surjective) e.toBialgHom
+      e.surjective = I := by
   ext h
-  rw [mem_comapOfSurjective, mem_comapOfSurjective]
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom,
-    e.symm_apply_apply]
+  refine mem_comapOfSurjective.trans (mem_comapOfSurjective.trans ?_)
+  simp only [BialgEquiv.coe_toBialgHom, e.symm_apply_apply]
 
 section Flat
 

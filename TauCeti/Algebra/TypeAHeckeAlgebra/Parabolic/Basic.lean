@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 
 /-!
 # Parabolic subalgebras of the type-A Hecke algebra and their coset bases
@@ -169,7 +169,7 @@ theorem parabolicBasis_repr_apply (J : Set (Fin (n - 1))) (x : parabolic (R := R
     (parabolicBasis q cs J).ext fun v ↦ by
       have h := (basisTw (R := R) q cs).repr_self (v : W)
       rw [coe_basisTw] at h
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         Module.Basis.repr_self, Finsupp.lapply_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
         coe_parabolicBasis_apply, h]
       exact (Finsupp.single_apply_left Subtype.val_injective _ _ _).symm
@@ -198,7 +198,7 @@ theorem parabolicCosetEquivRight_apply (J : Set (Fin (n - 1)))
       Finsupp.lsum R fun d : {d : W // cs.IsMinimalCosetRep J d} ↦
         LinearMap.mulLeft R (Tw q cs d) ∘ₗ (parabolic (R := R) q J).val.toLinearMap := by
     refine (Finsupp.basis fun _ ↦ parabolicBasis q cs J).ext fun ⟨d, v⟩ ↦ ?_
-    rw [parabolicCosetEquivRight, LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+    rw [parabolicCosetEquivRight, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
     simp [Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property)]
   exact LinearMap.congr_fun key h
 
@@ -258,7 +258,7 @@ theorem parabolicCosetEquiv_apply (J : Set (Fin (n - 1)))
       Finsupp.lsum R fun d : {d : W // ∀ i ∈ J, ¬ cs.IsLeftDescent d i} ↦
         LinearMap.mulRight R (Tw q cs d) ∘ₗ (parabolic (R := R) q J).val.toLinearMap := by
     refine (Finsupp.basis fun _ ↦ parabolicBasis q cs J).ext fun ⟨d, v⟩ ↦ ?_
-    rw [parabolicCosetEquiv, LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+    rw [parabolicCosetEquiv, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
     simp [Tw_mul_Tw cs (cs.length_mul_of_forall_not_isLeftDescent v.property d.property)]
   exact LinearMap.congr_fun key h
 

@@ -5,27 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
 # Transcendental elements under translations, algebra maps, and automorphisms
 
-Adding a base-ring constant to a transcendental element preserves transcendence, over an
-arbitrary commutative ring and in an arbitrary ring algebra. So does applying an injective algebra
-homomorphism, the transcendental counterpart of Mathlib's `isAlgebraic_algHom_iff`.
+Adding a base-ring constant does not change transcendence, over an arbitrary commutative ring and
+in an arbitrary ring algebra (`TauCeti.transcendental_add_algebraMap_iff`). Neither does applying an
+injective algebra homomorphism (`TauCeti.transcendental_algHom_iff`), the transcendental counterpart
+of Mathlib's `isAlgebraic_algHom_iff`.
 An algebraic extension of scalars without zero divisors also preserves transcendence
 under an injective algebra map into a common overring, and so does a nonconstant polynomial
 with coefficients in a field, mapped into an algebra (`Transcendental.aeval_map`).
+An element of an algebra finite free over a commutative `k`-algebra `F` that is transcendental over
+the field `k` has a characteristic polynomial over `F` with a coefficient transcendental over `k`
+(`Transcendental.exists_transcendental_coeff_charpoly_lmul`).
 Dually, every root in `A` of a polynomial over `R` is algebraic over `R`
 (`isAlgebraic_of_mem_aroots`).
-The kernel of an algebra map into a field algebraic over the base field is a maximal ideal
+The kernel of an algebra map into a domain algebraic over the base field is a maximal ideal
 (`AlgHom.ker_isMaximal_of_isAlgebraic`).
-Every element of a finite-dimensional left ideal of an algebra over a field is algebraic
-(`Submodule.isAlgebraic_of_mem`).
 In a domain `A` faithful over `R`, the iterates of an `R`-algebra endomorphism on an algebraic
 element eventually collide (`IsAlgebraic.exists_pow_apply_eq_of_algHom`), every algebraic element is
 fixed by some positive power of any `R`-algebra automorphism
@@ -43,55 +44,52 @@ theorem isAlgebraic_of_mem_aroots {R A : Type*} [CommRing R] [CommRing A] [IsDom
     [Algebra R A] {p : R[X]} {x : A} (hx : x ∈ p.aroots A) : IsAlgebraic R x :=
   ⟨p, fun hp ↦ by simp [hp] at hx, (mem_aroots'.1 hx).2⟩
 
-/-- The kernel of an `F`-algebra map into a field algebraic over the field `F` is a maximal
-ideal, since the image is a field. -/
-theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [CommRing A] [Algebra F A]
-    [Field E] [Algebra F E] [Algebra.IsAlgebraic F E] (ψ : A →ₐ[F] E) :
+/-- The kernel of an `F`-algebra map into a (not necessarily commutative) domain algebraic over
+the field `F` is a maximal ideal, since every nonzero element of the image is integral over `F`,
+hence a unit in the image. -/
+theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [Ring A] [Algebra F A]
+    [Ring E] [IsDomain E] [Algebra F E] [Algebra.IsAlgebraic F E] (ψ : A →ₐ[F] E) :
     (RingHom.ker ψ).IsMaximal := by
-  let : Field ψ.range := (Subalgebra.isField_of_algebraic ψ.range).toField
-  have hker : RingHom.ker ψ.rangeRestrict = RingHom.ker ψ := by
-    ext a
-    simp [RingHom.mem_ker, Subtype.ext_iff]
-  rw [← hker]
-  exact RingHom.ker_isMaximal_of_surjective _ ψ.rangeRestrict_surjective
+  rw [Ideal.isMaximal_iff]
+  refine ⟨by simp [RingHom.mem_ker], fun J a hle ha haJ ↦ ?_⟩
+  -- `ψ a` is a nonzero element of the domain `ψ.range` integral over `F`, so a unit there.
+  have hint : IsIntegral F (ψ.rangeRestrict a) :=
+    (isIntegral_algHom_iff ψ.range.val Subtype.val_injective).1
+      (Algebra.IsAlgebraic.isAlgebraic (ψ a)).isIntegral
+  obtain ⟨⟨_, hb'⟩, hb⟩ :=
+    (hint.isUnit (by simpa [Subtype.ext_iff, RingHom.mem_ker] using ha)).exists_left_inv
+  obtain ⟨b, rfl⟩ := ψ.mem_range.1 hb'
+  have hba : b * a - 1 ∈ RingHom.ker ψ := by
+    simpa [RingHom.mem_ker, sub_eq_zero, Subtype.ext_iff] using hb
+  simpa using J.sub_mem (J.mul_mem_left b haJ) (hle hba)
 
-namespace Submodule
-
-/-- Every element of a finite-dimensional left ideal of an algebra over a field, given as a scalar
-submodule closed under left multiplication, is algebraic. -/
-theorem isAlgebraic_of_mem {K B : Type*} [Field K] [Ring B] [Algebra K B] (J : Submodule K B)
-    [FiniteDimensional K J] (hJ : ∀ (b : B) {y : B}, y ∈ J → b * y ∈ J) {x : B} (hxJ : x ∈ J) :
-    IsAlgebraic K x := by
-  -- `p ↦ p (x) * x` maps the infinite-dimensional `K[X]` into `J`, so it has a nonzero kernel.
-  let φ : K[X] →ₗ[K] J := LinearMap.codRestrict J
-    (LinearMap.mulRight K x ∘ₗ (aeval x).toLinearMap) fun p ↦ hJ _ hxJ
-  obtain ⟨p, hp, hp0⟩ : ∃ p, φ p = 0 ∧ p ≠ 0 := by
-    by_contra! h
-    exact Polynomial.not_finite (Module.Finite.of_injective φ
-      ((injective_iff_map_eq_zero φ).2 h))
-  have hpx : aeval x p * x = 0 := congrArg Subtype.val hp
-  exact ⟨p * X, mul_ne_zero hp0 X_ne_zero, by rw [map_mul, aeval_X, hpx]⟩
-
-end Submodule
-
-namespace Transcendental
+section Transcendental
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
 
-/-- Translating a transcendental element by a constant keeps it transcendental. -/
-theorem add_algebraMap (hx : Transcendental R x) (c : R) :
-    Transcendental R (x + algebraMap R A c) := by
-  rw [transcendental_iff] at hx ⊢
-  intro p hp
-  apply (comp_X_add_C_eq_zero_iff (t := c)).mp
-  apply hx
-  simpa only [aeval_comp, map_add, aeval_X, aeval_C] using hp
+namespace TauCeti
 
-/-- An injective algebra homomorphism carries a transcendental element to a transcendental
-element. -/
-protected theorem algHom {B G : Type*} [Ring B] [Algebra R B] [FunLike G A B] [AlgHomClass G R A B]
-    (f : G) (hf : Function.Injective f) (hx : Transcendental R x) : Transcendental R (f x) :=
-  (isAlgebraic_algHom_iff (AlgHom.ofClass f) hf).not.mpr hx
+/-- Translating an element by a constant does not change whether it is transcendental. -/
+@[simp]
+theorem transcendental_add_algebraMap_iff (c : R) :
+    Transcendental R (x + algebraMap R A c) ↔ Transcendental R x := by
+  have key {y : A} (c : R) (hy : Transcendental R y) : Transcendental R (y + algebraMap R A c) := by
+    rw [transcendental_iff] at hy ⊢
+    intro p hp
+    apply (comp_X_add_C_eq_zero_iff (t := c)).mp
+    apply hy
+    simpa only [aeval_comp, map_add, aeval_X, aeval_C] using hp
+  exact ⟨fun h ↦ by simpa using key (-c) h, key c⟩
+
+/-- An injective algebra homomorphism does not change whether an element is transcendental. -/
+theorem transcendental_algHom_iff {B G : Type*} [Ring B] [Algebra R B] [FunLike G A B]
+    [AlgHomClass G R A B] (f : G) (hf : Function.Injective f) :
+    Transcendental R (f x) ↔ Transcendental R x :=
+  (isAlgebraic_algHom_iff (AlgHom.ofClass f) hf).not
+
+end TauCeti
+
+namespace Transcendental
 
 /-- An algebraic extension of scalars without zero divisors preserves transcendence after an
 injective algebra map into a common overring. -/
@@ -114,6 +112,30 @@ theorem aeval_map {K : Type*} [Field K] [Algebra K R] (hx : Transcendental R x)
     rw [leadingCoeff_map]
     exact IsUnit.mem_nonZeroDivisors <|
       (leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hq)).isUnit.map _)
+
+/-- **A transcendental element has a transcendental characteristic coefficient**: if `z` lies in a
+(not necessarily commutative) algebra `A` that is finite free over a commutative `k`-algebra `F`,
+and is transcendental over the field `k`, then some coefficient of the characteristic polynomial of
+`z` over `F` is transcendental over `k`. Otherwise `z` would be a root of a monic polynomial with
+coefficients integral over `k`. -/
+theorem exists_transcendental_coeff_charpoly_lmul {k F A : Type*} [Field k] [CommRing F]
+    [Ring A] [Algebra k F] [Algebra F A] [Algebra k A] [IsScalarTower k F A] [Module.Free F A]
+    [Module.Finite F A] {z : A} (hz : Transcendental k z) :
+    ∃ i, Transcendental k ((Algebra.lmul F A z).charpoly.coeff i) := by
+  by_contra! h
+  -- As in Mathlib's `IsIntegral.of_aeval_monic_of_isIntegral_coeff`, the characteristic
+  -- polynomial lifts to a monic polynomial over the integral closure of `k` in `F`, which has
+  -- `z` as a root.
+  obtain ⟨q, hq, -, hqm⟩ := lifts_and_natDegree_eq_and_monic
+    (f := algebraMap (integralClosure k F) F) (p := (Algebra.lmul F A z).charpoly)
+    ((lifts_iff_coeff_lifts _).2 fun i ↦
+      ⟨⟨_, (mem_integralClosure_iff k F).2 (not_not.mp (h i)).isIntegral⟩, rfl⟩)
+    (LinearMap.charpoly_monic _)
+  refine hz (IsIntegral.isAlgebraic (isIntegral_trans (A := integralClosure k F) z
+    ⟨q, hqm, ?_⟩))
+  rw [← aeval_def, ← aeval_map_algebraMap F, hq, Algebra.aeval_self_charpoly_lmul]
+
+end Transcendental
 
 end Transcendental
 

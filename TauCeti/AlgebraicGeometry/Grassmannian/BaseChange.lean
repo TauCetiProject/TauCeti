@@ -48,6 +48,8 @@ modules are not definitionally identified
 * `IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom`: the morphism on points.
 * `IsBaseChange.isPullback_grassmannianSchemeHom`: **base change**; `G(k, M')` is the fibre
   product of `G(k, M)` and `Spec R'` over `Spec R`.
+* `IsBaseChange.isIso_grassmannianSchemeHom`: along a bijective `algebraMap R R'`, the morphism
+  `G(k, M') ⟶ G(k, M)` is an isomorphism.
 * `IsBaseChange.grassmannianSchemeHom_comp`: the morphisms for two successive base changes
   compose to the morphism for the composite base change.
 * `Module.Grassmannian.toSchemeHom_comp_baseChangeHom` and
@@ -186,6 +188,15 @@ theorem isPullback_grassmannianSchemeHom :
   rw [toSchemeHom_comp_grassmannianSchemeHom] at hc₁
   rw [← toSchemeHom_injective hc₁, Equiv.symm_apply_apply]
 
+variable (k) in
+/-- Along a bijective `algebraMap R R'`, the morphism `G(k, M') ⟶ G(k, M)` is an isomorphism: it is
+the base change of `G(k, M)` along the isomorphism `Spec R' ⟶ Spec R`. -/
+theorem isIso_grassmannianSchemeHom (h : Function.Bijective (algebraMap R R')) :
+    IsIso (grassmannianSchemeHom hf k) := by
+  have : IsIso (CommRingCat.ofHom (algebraMap R R')) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr h
+  exact (hf.isPullback_grassmannianSchemeHom k).flip.isIso_snd_of_isIso
+
 section Comp
 
 variable {R'' M'' : Type u} [CommRing R''] [Algebra R' R''] [Algebra R R'']
@@ -235,6 +246,12 @@ morphism of `G(k, R' ⊗[R] M)`, it exhibits `G(k, R' ⊗[R] M)` as the base cha
 `Spec R'` (`Module.Grassmannian.isPullback_baseChangeHom`). -/
 noncomputable def baseChangeHom : scheme R' (R' ⊗[R] M) k ⟶ scheme R M k :=
   (TensorProduct.isBaseChange R M R').grassmannianSchemeHom k
+
+/-- `baseChangeHom` is `IsBaseChange.grassmannianSchemeHom` for the base change `m ↦ 1 ⊗ m`, so
+the results about the latter apply to it. -/
+theorem baseChangeHom_eq_grassmannianSchemeHom :
+    baseChangeHom R R' M k = (TensorProduct.isBaseChange R M R').grassmannianSchemeHom k :=
+  (rfl)
 
 variable {R R' M k}
 

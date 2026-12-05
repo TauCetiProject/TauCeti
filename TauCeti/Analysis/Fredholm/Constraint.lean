@@ -31,12 +31,16 @@ sequence
 ```text
 0 → ker (D.prod L) → ker D → G → (F × G) ⧸ range (D.prod L) → F ⧸ range D → 0,
 ```
-whose maps are the inclusion, the restriction `L.domRestrict D.ker` of the constraint map to the
-kernel of `D`, the map `g ↦ [(0, g)]` (`ContinuousLinearMap.constraintToCoker`), and the map
-induced by the first projection (`ContinuousLinearMap.cokerProdHom`). Exactness at the three
-inner terms is `ContinuousLinearMap.ker_domRestrict_eq_comap_ker_prod`,
+whose maps are the inclusion (`ContinuousLinearMap.kerProdToKer`), the restriction
+`L.domRestrict D.ker` of the constraint map to the kernel of `D`, the map `g ↦ [(0, g)]`
+(`ContinuousLinearMap.constraintToCoker`), and the map induced by the first projection
+(`ContinuousLinearMap.cokerProdHom`). Exactness at the three inner terms is
+`ContinuousLinearMap.exact_kerProdToKer_domRestrict` (equivalently
+`ContinuousLinearMap.ker_domRestrict_eq_comap_ker_prod`),
 `ContinuousLinearMap.exact_domRestrict_constraintToCoker` and
-`ContinuousLinearMap.exact_constraintToCoker_cokerProdHom`, with no hypotheses.
+`ContinuousLinearMap.exact_constraintToCoker_cokerProdHom`, with no hypotheses. The determinant
+line of the extended operator is read off this sequence in
+`TauCeti.Analysis.Fredholm.DeterminantLine.Constraint`.
 
 * **Regularity of the constrained problem.** `D.prod L` is onto exactly when `D` is onto and the
   constraint map is onto on the kernel of `D` (`ContinuousLinearMap.surjective_prod_iff`). For a
@@ -44,7 +48,9 @@ inner terms is `ContinuousLinearMap.ker_domRestrict_eq_comap_ker_prod`,
   `ev (ker D) ⊔ N = ⊤`: the evaluation map on the solutions of the linearized equation is
   transverse to the constraint (`ContinuousLinearMap.surjective_prod_mkQL_comp_iff`). When `D`
   is onto, the cokernel of the extended operator is the cokernel `G ⧸ L (ker D)` of the
-  constraint map on the kernel (`ContinuousLinearMap.constraintCokerEquiv`).
+  constraint map on the kernel (`ContinuousLinearMap.constraintCokerEquiv`). Likewise, `D.prod L`
+  is injective exactly when the constraint map is injective on the kernel of `D`
+  (`ContinuousLinearMap.injective_prod_iff`).
 * **Dimensions.** The kernel shrinks by the rank of the constraint map on `ker D`
   (`ContinuousLinearMap.finrank_ker_prod_add_finrank_range_domRestrict`), and the cokernel grows
   by its corank (`ContinuousLinearMap.finrank_quotient_range_prod_add_finrank_range_domRestrict`).
@@ -108,6 +114,32 @@ theorem kerProdEquiv_apply (x : (L.domRestrict D.ker).ker) :
 theorem kerProdEquiv_symm_apply (v : (D.prod L).ker) :
     (((kerProdEquiv D L).symm v : D.ker) : E) = v :=
   (rfl)
+
+/-- The inclusion `ker (D.prod L) → ker D`: a solution of the constrained linearized problem
+solves the unconstrained one. It is the first map of the exact sequence of the constraints. -/
+def kerProdToKer : (D.prod L).ker →ₗ[𝕜] D.ker :=
+  Submodule.inclusion ((ker_prod D L).trans_le inf_le_left)
+
+/-- The inclusion of kernels does not move the underlying vector. It is not a `simp` lemma, since
+`ContinuousLinearMap.coe_prod` rewrites the kernel in its type. -/
+theorem coe_kerProdToKer_apply (v : (D.prod L).ker) : (kerProdToKer D L v : E) = v :=
+  (rfl)
+
+/-- The inclusion of kernels is injective: the exact sequence of the constraints starts with `0`. -/
+theorem kerProdToKer_injective : Function.Injective (kerProdToKer D L) :=
+  Submodule.inclusion_injective _
+
+/-- Exactness of `0 → ker (D.prod L) → ker D → G` at `ker D`, in terms of the inclusion of
+kernels. -/
+theorem exact_kerProdToKer_domRestrict :
+    Function.Exact (kerProdToKer D L) (L.domRestrict D.ker) := by
+  intro x
+  constructor
+  · intro hx
+    exact ⟨kerProdEquiv D L ⟨x, hx⟩,
+      Subtype.ext <| (coe_kerProdToKer_apply D L _).trans (kerProdEquiv_apply D L _)⟩
+  · rintro ⟨v, rfl⟩
+    exact ((ker_prod D L).le v.property).2
 
 /-! ### Exactness at the constraint space -/
 
@@ -213,6 +245,16 @@ theorem surjective_prod_iff :
     rw [domRestrict_apply] at hkg
     exact ⟨x + k, by simp [hk, hkg]⟩
 
+/-- **The extended operator is injective exactly when the constraint map is injective on the
+kernel of `D`**: both kernels are trivial together, since `ContinuousLinearMap.kerProdEquiv`
+identifies them. -/
+theorem injective_prod_iff :
+    Function.Injective (D.prod L) ↔ Function.Injective (L.domRestrict D.ker) := by
+  rw [← coe_coe (D.prod L), ← coe_coe (L.domRestrict D.ker), ← LinearMap.ker_eq_bot,
+    ← LinearMap.ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot]
+  exact (kerProdEquiv D L).toEquiv.subsingleton_congr.symm
+
 /-- If `D` is onto, so is the map from the constraint space onto the cokernel of the extended
 operator: every obstruction then comes from the constraints. -/
 theorem constraintToCoker_surjective (hD : Function.Surjective D) :
@@ -275,6 +317,12 @@ theorem finrank_ker_prod_add_finrank_range_domRestrict [FiniteDimensional 𝕜 D
   have h := (L.domRestrict D.ker : D.ker →ₗ[𝕜] G).finrank_range_add_finrank_ker
   rw [(kerProdEquiv D L).finrank_eq] at h
   omega
+
+/-- The kernel of the extended operator is finite dimensional when the kernel of `D` is: it
+embeds in `ker D` by `ContinuousLinearMap.kerProdToKer`. -/
+theorem finiteDimensional_ker_prod [FiniteDimensional 𝕜 D.ker] :
+    FiniteDimensional 𝕜 (D.prod L).ker :=
+  Module.Finite.of_injective (kerProdToKer D L) (kerProdToKer_injective D L)
 
 /-- The cokernel of the extended operator is finite dimensional when the cokernel of `D` and the
 constraint space are. -/

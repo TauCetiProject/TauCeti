@@ -21,6 +21,16 @@ dual.
 This is the affine algebraic criterion used in comparing finite locally free sheaves with
 dualizable quasicoherent sheaves.
 
+A finite projective module also forms an exact pairing with its algebraic dual `Module.Dual R M`
+(`ModuleCat.exactPairingDual`), transported from the internal-Hom dual. Its evaluation is
+`f ⊗ m ↦ f m`, and its coevaluation is a finite dual basis: under `M ⊗ M^∨ ≅ End M` it is the
+identity. More generally, the coevaluation of every exact pairing `(M, Y)` is a finite dual basis
+of `M` for the functionals `m ↦ ε(y ⊗ m)` (`ModuleCat.dualTensorHom_comm_lTensor_coevaluation`).
+
+A module identified with the ring has its internal Hom into the unit, which is its dual when it
+is finite projective, identified with the ring by evaluation at the element corresponding to `1`
+(`ModuleCat.ihomObjUnitIsoOfIsoSelf`).
+
 The dual-basis criterion used here is from Mathlib's `LinearAlgebra.Contraction`.
 -/
 
@@ -64,6 +74,76 @@ theorem rightDual_of_finite_projective
     HasRightDual.rightDual (X := M) = (ihom M).obj (𝟙_ (ModuleCat.{u} R)) :=
   rfl
 
+/-- A finite projective module and its algebraic dual `Module.Dual R M` form an exact pairing,
+transported from the internal-Hom right dual along `ModuleCat.homLinearEquiv`. Its evaluation is
+`f ⊗ m ↦ f m` (`ModuleCat.evaluation_dual_tmul`). -/
+noncomputable instance exactPairingDual [Module.Finite R M] [Module.Projective R M] :
+    ExactPairing M (ModuleCat.of R (Module.Dual R M)) :=
+  exactPairingCongrRight (X := M) (Y' := Mᘁ)
+    (ModuleCat.homLinearEquiv.toModuleIso :
+      (M ⟶[ModuleCat.{u} R] (𝟙_ (ModuleCat.{u} R))) ≅ ModuleCat.of R (Module.Dual R M)).symm
+
+/-- The evaluation of the algebraic dual is `f ⊗ m ↦ f m`. -/
+@[simp]
+theorem evaluation_dual_tmul [Module.Finite R M] [Module.Projective R M]
+    (f : Module.Dual R M) (m : M) :
+    (ε_ M (ModuleCat.of R (Module.Dual R M))).hom (f ⊗ₜ m) = f m := by
+  have : IsIso ((dualTensorIhom M).app M) :=
+    (ModuleCat.isIso_dualTensorIhom_app_iff M M).2 dualTensorHom_bijective
+  have he : @ExactPairing.evaluation _ _ _ _ _ (exactPairingOfIsIsoDualTensorIhom (Y := M)) =
+      (ihom.ev M).app (𝟙_ _) := exactPairingOfIsIsoDualTensorIhom_evaluation
+  -- Unfold the transported pairing: its evaluation identifies the dual with the internal Hom, then
+  -- applies the braiding and the evaluation of the internal-Hom left dual. The right dual is built
+  -- from that left dual by braiding, and `simp` cannot unfold these instance definitions.
+  change ((ModuleCat.homLinearEquiv.toModuleIso :
+      (ihom M).obj (𝟙_ (ModuleCat.{u} R)) ≅ ModuleCat.of R (Module.Dual R M)).inv ▷ M ≫
+      (β_ ((ihom M).obj (𝟙_ (ModuleCat.{u} R))) M).hom ≫
+      @ExactPairing.evaluation _ _ _ _ _ (exactPairingOfIsIsoDualTensorIhom (Y := M))).hom
+      (f ⊗ₜ m) = f m
+  rw [he, ModuleCat.ihom_ev_app]
+  -- The remaining steps hold by definition: `homLinearEquiv.toModuleIso.inv` turns `f` into the
+  -- morphism `ofHom f`, the braiding sends `ofHom f ⊗ m` to `m ⊗ ofHom f`, and the internal-Hom
+  -- evaluation sends that to `(ofHom f).hom m = f m`. `simp` stops at the whiskering, whose apply
+  -- lemma does not fire through the `ModuleCat.of` carrier of the dual.
+  rfl
+
+/-- The coevaluation of any exact pairing `(M, Y)` is a finite dual basis of `M`: writing it as
+`1 ↦ ∑ mᵢ ⊗ yᵢ`, every `x : M` is `∑ ε(yᵢ ⊗ x) • mᵢ`. Equivalently, after each `yᵢ` is sent to
+the functional `m ↦ ε(yᵢ ⊗ m)`, the coevaluation is the identity under the identification of
+`M ⊗ M^∨` with `End M`, `m ⊗ f ↦ (x ↦ f x • m)`. -/
+theorem dualTensorHom_comm_lTensor_coevaluation {Y : ModuleCat.{u} R} [ExactPairing M Y] :
+    dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
+      (((TensorProduct.mk R Y M).compr₂ (ε_ M Y).hom).lTensor M ((η_ M Y).hom 1))) =
+        LinearMap.id := by
+  ext x
+  have h := congrArg (fun φ ↦ (ρ_ M).hom.hom (φ.hom ((1 : R) ⊗ₜ x)))
+    (ExactPairing.evaluation_coevaluation M Y)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
+    MonoidalCategory.leftUnitor_hom_apply, one_smul,
+    MonoidalCategory.whiskerRight_apply] at h
+  refine Eq.trans ?_ h
+  generalize (η_ M Y).hom 1 = c
+  induction c using TensorProduct.inductionOn with
+  | tmul m y =>
+    -- The associator and the whiskering act on pure tensors by definition
+    -- (`ModuleCat.MonoidalCategory.associator_hom_apply` and `whiskerLeft_apply`), but those
+    -- lemmas do not fire here, so the right unitor's formula is applied up to definitional
+    -- equality.
+    exact (MonoidalCategory.rightUnitor_hom_apply m _).symm
+  | add c c' hc hc' => simp_all [TensorProduct.add_tmul]
+
+/-- The coevaluation of the algebraic dual is a finite dual basis: under the identification of
+`M ⊗ M^∨` with `End M`, `m ⊗ f ↦ (x ↦ f x • m)`, it is the identity. -/
+theorem dualTensorHom_comm_coevaluation_dual [Module.Finite R M] [Module.Projective R M] :
+    dualTensorHom R M M (TensorProduct.comm R M (Module.Dual R M)
+      ((η_ M (ModuleCat.of R (Module.Dual R M))).hom 1)) = LinearMap.id := by
+  have h : (TensorProduct.mk R (ModuleCat.of R (Module.Dual R M)) M).compr₂
+      (ε_ M (ModuleCat.of R (Module.Dual R M))).hom = LinearMap.id := by
+    ext f m
+    exact evaluation_dual_tmul M f m
+  have := dualTensorHom_comm_lTensor_coevaluation M (Y := ModuleCat.of R (Module.Dual R M))
+  rwa [h, LinearMap.lTensor_id, LinearMap.id_apply] at this
+
 /-- A dualizable module is finite projective: its coevaluation gives a finite dual basis. -/
 theorem finite_projective_of_hasLeftDual [HasLeftDual M] :
     Module.Finite R M ∧ Module.Projective R M := by
@@ -103,5 +183,28 @@ theorem nonempty_hasRightDual_iff_finite_projective :
     let _ : Module.Finite R M := hfinite
     let _ : Module.Projective R M := hproj
     exact ⟨inferInstance⟩
+
+/-- A module `A` identified with the ring by `e` has its internal Hom into the unit identified
+with the ring: a linear functional `φ` is sent to its value at the element of `A` corresponding to
+`1`. When `A` is finite projective, this internal Hom is the right dual `Aᘁ` by definition
+(`ModuleCat.rightDual_of_finite_projective`), and also the left dual. -/
+noncomputable def ihomObjUnitIsoOfIsoSelf {A : ModuleCat.{u} R} (e : A ≅ ModuleCat.of R R) :
+    (ihom A).obj (𝟙_ (ModuleCat.{u} R)) ≅ ModuleCat.of R R :=
+  (ModuleCat.homLinearEquiv (S := R) ≪≫ₗ e.symm.toLinearEquiv.dualMap ≪≫ₗ
+    LinearMap.ringLmapEquivSelf R R R).toModuleIso
+
+/-- `ModuleCat.ihomObjUnitIsoOfIsoSelf e` evaluates a linear functional at the element
+corresponding to `1`. -/
+theorem ihomObjUnitIsoOfIsoSelf_hom_apply {A : ModuleCat.{u} R} (e : A ≅ ModuleCat.of R R)
+    (φ : A ⟶ ModuleCat.of R R) :
+    (ihomObjUnitIsoOfIsoSelf e).hom.hom φ = φ.hom (e.inv.hom 1) :=
+  (rfl)
+
+/-- The inverse of `ModuleCat.ihomObjUnitIsoOfIsoSelf e` sends `x` to the linear functional that
+multiplies by `x` the scalar corresponding to its argument. -/
+theorem ihomObjUnitIsoOfIsoSelf_inv_apply {A : ModuleCat.{u} R} (e : A ≅ ModuleCat.of R R)
+    (x : R) (v : A) :
+    ((ihomObjUnitIsoOfIsoSelf e).inv.hom x : A ⟶ ModuleCat.of R R).hom v = e.hom.hom v * x :=
+  (rfl)
 
 end ModuleCat

@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.FiberBundle.Separation
@@ -156,6 +159,11 @@ theorem ext {φ ψ : SmoothBundleForm I F V k}
   intro v
   exact h x v
 
+/-- The zero form vanishes on every tuple of tangent vectors. -/
+theorem val_zero_apply (x : M) (v : Fin k → TangentSpace I x) :
+    (0 : SmoothBundleForm I F V k).val x v = 0 :=
+  (rfl)
+
 /-- Two smooth bundle-valued forms on a Hausdorff manifold that agree on a dense set are equal:
 their sections are continuous maps into the total space of the alternating bundle, which is
 Hausdorff. -/
@@ -179,6 +187,30 @@ def ofContMDiffSection
       (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) :
     SmoothBundleForm I F V k :=
   ⟨s, s.contMDiff⟩
+
+/-- The rough form underlying the form of a smooth section is the section. -/
+@[simp]
+theorem coe_ofContMDiffSection
+    (s : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) :
+    ((ofContMDiffSection s : SmoothBundleForm I F V k) : RoughBundleForm I M V k) = ⇑s :=
+  (rfl)
+
+/-- Reconstructing forms from smooth sections preserves addition. -/
+@[simp]
+theorem ofContMDiffSection_add
+    (s t : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) :
+    ofContMDiffSection (s + t) = ofContMDiffSection s + ofContMDiffSection t :=
+  Subtype.ext (by simp)
+
+/-- Reconstructing forms from smooth sections preserves scalar multiplication. -/
+@[simp]
+theorem ofContMDiffSection_smul (c : ℝ)
+    (s : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) :
+    ofContMDiffSection (c • s) = c • ofContMDiffSection s :=
+  Subtype.ext (by simp)
 
 @[simp]
 theorem toContMDiffSection_apply (φ : SmoothBundleForm I F V k) (x : M) :
@@ -211,6 +243,13 @@ theorem toContMDiffSection_injective :
         ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
           (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) := by
   exact Function.LeftInverse.injective ofContMDiffSection_toContMDiffSection
+
+/-- A smooth section is determined by the smooth bundle-valued form it defines. -/
+theorem ofContMDiffSection_injective :
+    Function.Injective
+      (ofContMDiffSection : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+          (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x) → SmoothBundleForm I F V k) :=
+  Function.LeftInverse.injective toContMDiffSection_ofContMDiffSection
 
 @[simp]
 theorem zero_toContMDiffSection :
@@ -252,6 +291,54 @@ theorem sub_toContMDiffSection (φ ψ : SmoothBundleForm I F V k) :
 
 end SmoothBundleForm
 
+section Equiv
+
+/-- The `ℝ`-linear equivalence between smooth bundle-valued differential forms and smooth sections
+of the alternating tangent bundle. -/
+def SmoothBundleForm.toContMDiffSectionEquiv {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace M]
+    [ChartedSpace H M] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (V : M → Type*)
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I 1 M]
+    (k : ℕ) :
+    SmoothBundleForm I F V k ≃ₗ[ℝ]
+      ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+        (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x) where
+  toFun := SmoothBundleForm.toContMDiffSection
+  invFun := SmoothBundleForm.ofContMDiffSection
+  map_add' := SmoothBundleForm.add_toContMDiffSection
+  map_smul' := SmoothBundleForm.smul_toContMDiffSection
+  left_inv := SmoothBundleForm.ofContMDiffSection_toContMDiffSection
+  right_inv := SmoothBundleForm.toContMDiffSection_ofContMDiffSection
+
+/-- Evaluating `SmoothBundleForm.toContMDiffSectionEquiv` gives `toContMDiffSection`. -/
+@[simp]
+theorem SmoothBundleForm.toContMDiffSectionEquiv_apply {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I 1 M]
+    {k : ℕ} (φ : SmoothBundleForm I F V k) :
+    SmoothBundleForm.toContMDiffSectionEquiv I F V k φ = φ.toContMDiffSection := (rfl)
+
+/-- Evaluating the inverse of `SmoothBundleForm.toContMDiffSectionEquiv` gives
+`ofContMDiffSection`. -/
+@[simp]
+theorem SmoothBundleForm.toContMDiffSectionEquiv_symm_apply {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I 1 M]
+    {k : ℕ} (s : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] V x)) :
+    (SmoothBundleForm.toContMDiffSectionEquiv I F V k).symm s =
+      SmoothBundleForm.ofContMDiffSection s := (rfl)
+
+end Equiv
+
 namespace SmoothBundleForm
 
 variable {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
@@ -290,10 +377,27 @@ theorem eval₂_add (φ ψ : SmoothBundleForm I F V 2) (x : M)
     (φ + ψ).eval₂ x v w = φ.eval₂ x v w + ψ.eval₂ x v w :=
   (rfl)
 
+/-- Evaluation of the zero degree-two form vanishes. -/
+theorem eval₂_zero (x : M) (v w : TangentSpace I x) :
+    (0 : SmoothBundleForm I F V 2).eval₂ x v w = 0 :=
+  (rfl)
+
+/-- Evaluation of a finite sum of degree-two forms is the sum of the evaluations. -/
+theorem eval₂_sum {ι : Type*} (s : Finset ι) (φ : ι → SmoothBundleForm I F V 2) (x : M)
+    (v w : TangentSpace I x) :
+    (∑ i ∈ s, φ i).eval₂ x v w = ∑ i ∈ s, (φ i).eval₂ x v w :=
+  map_sum (AddMonoidHom.mk' (fun ψ : SmoothBundleForm I F V 2 ↦ ψ.eval₂ x v w)
+    fun ψ ψ' ↦ eval₂_add ψ ψ' x v w) φ s
+
 /-- Evaluation of the negative of a degree-two form is the negative of the evaluation. -/
 theorem eval₂_neg (φ : SmoothBundleForm I F V 2) (x : M) (v w : TangentSpace I x) :
     (-φ).eval₂ x v w = -φ.eval₂ x v w :=
   (rfl)
+
+/-- Evaluation of a difference of degree-two forms is the difference of the evaluations. -/
+theorem eval₂_sub (φ ψ : SmoothBundleForm I F V 2) (x : M) (v w : TangentSpace I x) :
+    (φ - ψ).eval₂ x v w = φ.eval₂ x v w - ψ.eval₂ x v w := by
+  rw [sub_eq_add_neg, eval₂_add, eval₂_neg, ← sub_eq_add_neg]
 
 /-- Ordered-pair evaluation is additive in its first tangent argument. -/
 theorem eval₂_add_left (φ : SmoothBundleForm I F V 2) (x : M)
@@ -375,6 +479,20 @@ theorem ext_eval₂ {φ ψ : SmoothBundleForm I F V 2}
 theorem ext_eval₂_iff {φ ψ : SmoothBundleForm I F V 2} :
     φ = ψ ↔ ∀ x v w, φ.eval₂ x v w = ψ.eval₂ x v w :=
   ⟨fun h ↦ by subst h; intros; rfl, ext_eval₂⟩
+
+/-- Two smooth bundle-valued one-forms are equal when they agree on every tangent vector. -/
+theorem ext_eval₁ {φ ψ : SmoothBundleForm I F V 1}
+    (h : ∀ x (v : TangentSpace I x), φ.val x ![v] = ψ.val x ![v]) : φ = ψ :=
+  Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
+    rw [hv]
+    exact h x (v 0)
+
+/-- Two smooth bundle-valued one-forms are equal exactly when they agree on every tangent
+vector. -/
+theorem ext_eval₁_iff {φ ψ : SmoothBundleForm I F V 1} :
+    φ = ψ ↔ ∀ x (v : TangentSpace I x), φ.val x ![v] = ψ.val x ![v] :=
+  ⟨fun h ↦ by subst h; intros; rfl, ext_eval₁⟩
 
 section Evaluation
 
@@ -500,6 +618,20 @@ theorem IsSmoothForm.of_le [IsManifold I 1 M] {m n : WithTop ℕ∞} {φ : Rough
     (hφ : IsSmoothForm I n φ) (hmn : m ≤ n) : IsSmoothForm I m φ :=
   (isSmoothForm_def m φ).mpr (hφ.contMDiff.of_le hmn)
 
+/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
+theorem RoughForm.isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n)
+    {r : WithTop ℕ∞} {φ : RoughForm I M F m} :
+    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
+      IsSmoothForm I r φ := by
+  subst h
+  rfl
+
+/-- Multiplying a `C^n` form by a continuous scalar function gives a continuous (`C^0`) form. -/
+theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ∞}
+    {φ : RoughForm I M F k} (hφ : IsSmoothForm I n φ) {f : M → ℝ} (hf : Continuous f) :
+    IsSmoothForm I 0 (fun x ↦ f x • φ x) :=
+  (hφ.of_le bot_le).fun_smul (contMDiff_zero_iff.2 hf)
+
 /-- **Smoothness of a form read in tangent trivializations**: for a finite-dimensional model
 space, a form is `C^n` exactly when, near each point `x`, its values on the frame
 `e.symmL y ∘ v` of the tangent trivialization `e` at `x`, for each fixed tuple `v` of model
@@ -563,32 +695,6 @@ theorem coe_cast {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
       (fun v ↦ α.val x (v ∘ Fin.cast h)) := by
   funext v
   exact cast_apply h α x v
-
-/-- Transporting a smooth form along a trivial degree equality leaves it unchanged. -/
-theorem cast_refl {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {n : ℕ} (h : n = n) (α : SmoothForm I M F n) :
-    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) h α = α :=
-  (rfl)
-
-/-- Successive degree transports collapse to the transport along their composite equality. -/
-theorem cast_cast {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {n m o : ℕ} (h : n = m) (h' : m = o)
-    (α : SmoothForm I M F n) :
-    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) h'
-        (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) h α) =
-      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) (h.trans h') α := by
-  cases h
-  cases h'
-  rfl
-
-/-- Inverting a degree transport gives the transport along the inverse equality. -/
-@[simp]
-theorem cast_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {n m : ℕ} (h : n = m) :
-    (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) h).symm =
-      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F q) h.symm := by
-  cases h
-  rfl
 
 /-- The section underlying a smooth form is differentiable. -/
 theorem mdifferentiable (φ : SmoothForm I M F k) :
@@ -656,6 +762,20 @@ theorem toContMDiffSection_injective {k : ℕ} :
           (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F)) :=
   SmoothBundleForm.toContMDiffSection_injective
 
+/-- Evaluating `SmoothBundleForm.toContMDiffSectionEquiv` on a fixed-coefficient smooth form
+gives `SmoothForm.toContMDiffSection`. -/
+theorem toContMDiffSectionEquiv_apply {k : ℕ} (φ : SmoothForm I M F k) :
+    SmoothBundleForm.toContMDiffSectionEquiv I F (Bundle.Trivial M F) k φ =
+      φ.toContMDiffSection := (rfl)
+
+/-- Evaluating the inverse of `SmoothBundleForm.toContMDiffSectionEquiv` on a fixed-coefficient
+smooth section gives `SmoothForm.ofContMDiffSection`. -/
+theorem toContMDiffSectionEquiv_symm_apply {k : ℕ}
+    (s : ContMDiffSection I (E [⋀^Fin k]→L[ℝ] F) ∞
+      (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] F)) :
+    (SmoothBundleForm.toContMDiffSectionEquiv I F (Bundle.Trivial M F) k).symm s =
+      ofContMDiffSection s := (rfl)
+
 @[simp]
 theorem zero_toContMDiffSection {k : ℕ} :
     (0 : SmoothForm I M F k).toContMDiffSection = 0 :=
@@ -681,6 +801,12 @@ theorem sub_toContMDiffSection {k : ℕ} (φ ψ : SmoothForm I M F k) :
     (φ - ψ).toContMDiffSection = φ.toContMDiffSection - ψ.toContMDiffSection :=
   SmoothBundleForm.sub_toContMDiffSection φ ψ
 
+end SmoothForm
+
+namespace SmoothForm
+
+variable {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
+
 /-- The rough form underlying a sum of smooth forms is the sum of their rough forms. -/
 theorem add_toRoughForm {k : ℕ} (φ ψ : SmoothForm I M F k) :
     (φ + ψ).val = φ.val + ψ.val :=
@@ -703,6 +829,28 @@ pointwise product. -/
 theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
+
+/-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
+back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/
+theorem sum_funSMulₗ_funSMulₗ {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
+    (hJ : ∀ x, ∑ a, J a x ^ 2 = 1) {k : ℕ} (φ : SmoothForm I M F k) :
+    ∑ a, funSMulₗ (J a) (funSMulₗ (J a) φ) = φ := by
+  apply Subtype.ext
+  funext x
+  simp only [Submodule.coe_sum, Finset.sum_apply, coe_funSMulₗ, smul_smul, ← Finset.sum_smul,
+    ← sq, hJ, one_smul]
+
+/-- Multiplying a smooth section of the bundle of `F`-valued `k`-forms by a smooth function
+multiplies the corresponding smooth form by it. -/
+@[simp]
+theorem _root_.TauCeti.SmoothBundleForm.ofContMDiffSection_smul_eq_funSMulₗ
+    (g : C^∞⟮I, M; ℝ⟯)
+    (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x⟯) :
+    (SmoothBundleForm.ofContMDiffSection (g • s) : SmoothForm I M F k) =
+      funSMulₗ g (SmoothBundleForm.ofContMDiffSection s) :=
+  Subtype.ext <| funext fun x ↦ by
+    rw [SmoothBundleForm.coe_ofContMDiffSection, coe_funSMulₗ,
+      SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.smul_apply]
 
 /-- A smooth form whose degree exceeds the dimension of the model space vanishes. -/
 theorem eq_zero_of_finrank_lt [FiniteDimensional ℝ E] (h : Module.finrank ℝ E < k)
@@ -764,6 +912,14 @@ theorem const_apply {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (const A).val x v = A (fun i ↦ NormedSpace.fromTangentSpace x (v i)) := by
   rw [const_toRoughForm, ContinuousAlternatingMap.compContinuousLinearMap_apply]
   rfl
+
+/-- A constant one-form evaluates a tangent vector as the model-space vector it is. -/
+theorem const_apply_one {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (A : V [⋀^Fin 1]→L[ℝ] F) {x : V} (v : TangentSpace (modelWithCornersSelf ℝ V) x) :
+    (const A).val x ![v] = A ![v] := by
+  simp only [const_apply, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ), Matrix.cons_val_fin_one]
+  exact congrArg A (funext fun i ↦ (Matrix.cons_val_fin_one v ![] i).symm)
 
 /-- The coordinate one-form `dz` of the real line. -/
 def realLineCoordForm : SmoothForm 𝓘(ℝ) ℝ ℝ 1 :=
@@ -830,6 +986,13 @@ theorem isAlt_bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :
   apply MultilinearMap.isAlt_toBilinMap
   intro v
   exact (φ.val x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
+
+/-- The bilinear form represented by a degree-two smooth form at a point is nondegenerate exactly
+when its kernel is trivial: since the form is alternating, separation on one side suffices. -/
+theorem nondegenerate_bilinFormAt_iff_ker_eq_bot (φ : SmoothForm I M ℝ 2) (x : M) :
+    (φ.bilinFormAt x).Nondegenerate ↔ LinearMap.ker (φ.bilinFormAt x) = ⊥ :=
+  (φ.isAlt_bilinFormAt x).isRefl.nondegenerate_iff_separatingLeft.trans
+    LinearMap.separatingLeft_iff_ker_eq_bot
 
 /-- The bilinear form represented by a degree-two smooth form at a point vanishes exactly when the
 form vanishes there. -/

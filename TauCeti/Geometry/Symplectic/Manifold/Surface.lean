@@ -8,10 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.TopForm.Existence
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Symplectic.Plane
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Symplectic and almost complex geometry on surfaces
@@ -35,7 +37,9 @@ The symplectic orientation of such an area form is its orientation as a top form
 exactly when `σ(e₀, e₁) > 0`. Conversely, every orientation of a Hausdorff σ-compact surface is
 the orientation of a nowhere-vanishing smooth top form
 (`TauCeti.Manifold.Orientation.exists_ofTopForm_eq`), hence the symplectic orientation of an area
-form. So such a surface is orientable exactly when it carries a symplectic form.
+form. So such a surface is orientable exactly when it carries a symplectic form. Rescaling an area
+form by a constant `c ≠ 0` keeps or reverses its symplectic orientation according to the sign of
+`c`.
 
 ## Main results
 
@@ -45,6 +49,12 @@ form. So such a surface is orientable exactly when it carries a symplectic form.
   smooth two-form is symplectic exactly when it vanishes nowhere.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_eq_ofTopForm`: on a surface, the symplectic
   orientation of an area form is its orientation as a top form.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg`: on a surface, rescaling an area
+  form by `c < 0` reverses its symplectic orientation (rescaling by `c > 0` keeps it, by the
+  general `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`).
+* `TauCeti.SmoothTwoForm.Tames.exists_nonneg_eval₂_map_eq_mul`: on a surface, a linear map between
+  tangent spaces intertwining a tamed structure pulls the taming form back to a nonnegative
+  multiple of itself.
 * `TauCeti.exists_isSymplectic_orientation_eq_of_finrank_eq_two`: every orientation of a
   Hausdorff σ-compact surface is the symplectic orientation of an area form.
 * `TauCeti.orientable_iff_exists_isSymplectic_of_finrank_eq_two`: a Hausdorff σ-compact surface
@@ -123,6 +133,29 @@ theorem IsNondegenerate.orientation_eq_ofTopForm [FiniteDimensional ℝ E] (hσ 
     simpa only [symplecticFormAt_apply, SmoothBundleForm.eval₂_apply] using h
   rw [← hb, Manifold.Orientation.orientation_eq_orientationAt_ofTopForm_iff]
   exact hpos
+
+/-- **Rescaling an area form by a negative constant.** On a two-dimensional manifold, the
+symplectic orientation of `c σ`, `c < 0`, is the opposite of the symplectic orientation of
+`σ`. -/
+theorem IsNondegenerate.orientation_smul_of_neg [FiniteDimensional ℝ E] (hσ : σ.IsNondegenerate)
+    (hE : Module.finrank ℝ E = 2) {c : ℝ} (hc : c < 0) :
+    (hσ.smul c hc.ne).orientation hE = -hσ.orientation hE := by
+  rw [orientation_eq_ofTopForm, orientation_eq_ofTopForm]
+  exact Manifold.Orientation.ofTopForm_eq_neg_of_eq_smul _ _ _ _ _ (c := fun _ ↦ c) (fun _ ↦ hc)
+    fun _ ↦ by rw [Submodule.coe_smul, Pi.smul_apply]
+
+/-- **Maps intertwining a tamed structure on a surface.** A linear map
+`T : T_x M → T_y M` intertwining an almost complex structure `J` tamed by `σ`, for instance
+the derivative of a holomorphic map, pulls `σ` at `y` back to a nonnegative multiple of `σ`
+at `x`. -/
+theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure I M}
+    (h : σ.Tames J) (hE : Module.finrank ℝ E = 2) {x y : M}
+    (T : TangentSpace I x →L[ℝ] TangentSpace I y) (hT : ∀ u, T (J x u) = J y (T u)) :
+    ∃ c, 0 ≤ c ∧ ∀ v v', σ.eval₂ y (T v) (T v') = c * σ.eval₂ x v v' := by
+  have hx := tames_iff.1 h x
+  have hy := h.eval₂_nonneg y
+  simp only [SmoothBundleForm.eval₂_apply] at hx hy ⊢
+  exact (σ.val x).exists_nonneg_apply_map_eq_mul hE (σ.val y) hx hy T hT
 
 end SmoothTwoForm
 

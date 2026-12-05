@@ -214,7 +214,7 @@ private theorem lid_map_conjugationAlgHom (d : Derivation R H (Bialgebra.CounitA
     intro a b
     have hT : snd (T.ofConv a) = d' a :=
       derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d') a
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
       AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply, sndHom_apply,
       snd_productMap_tmul, Q, mapValue_inlAlgHom_ofConv_apply, fst_inl, snd_inl, mul_zero,
@@ -272,7 +272,8 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
   rw [Derivation.mem_adjointWeightSpace_iff_universalPointAction,
     ← (Derivation.tangentScalarExtensionEquiv (R := R) (A := H)
       (B := MonoidAlgebra R X)).injective.eq_iff,
-    Derivation.tangentScalarExtensionEquiv_adjointAction (CommAlgCat.of R (MonoidAlgebra R X))
+    Derivation.hom_adjointAction,
+    Derivation.tangentScalarExtensionEquiv_adjointActionHom (CommAlgCat.of R (MonoidAlgebra R X))
       (toConv π.toAlgHom),
     Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
     Derivation.tangentScalarExtensionEquiv_tmul, ← MonoidAlgebra.one_def, one_smul,
@@ -293,10 +294,8 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
       (∀ χ, d (centralizerCoefficient π h χ) = 0) ↔ (D * P - P * D).ofConv h = 0 :=
     forall_map_centralizerCoefficient_eq_zero_iff π d h
   rw [forall_congr' hgen]
-  have hPP' : P * P' = 1 := by
-    rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
-  have hP'P : P' * P = 1 := by
-    rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
+  have hPP' : P * P' = 1 := WithConv.algHom_toConv_mul_toConv_inv p
+  have hP'P : P' * P = 1 := WithConv.algHom_toConv_inv_mul_toConv p
   -- The adjoint action of the universal point is convolution conjugation.
   have had : Derivation.adDerivation A p d' = d' ↔ P * D * P' = D := by
     constructor

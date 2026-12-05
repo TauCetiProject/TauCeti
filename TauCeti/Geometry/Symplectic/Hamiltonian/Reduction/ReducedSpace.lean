@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Submanifold
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
@@ -46,12 +47,11 @@ for the orbit projection `π : Z → Z / G_c` and the inclusion `i : Z → M`. T
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isManifold_orbitRelQuotient`) for which `π` is a
   submersion
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isSubmersion_quotientMk_levelSubMulAction`).
-* The kernel of `dπ_z` is the orbit tangent space of `G_c` at `z`. The inclusion carries it
-  injectively into `𝔤 · z ∩ ker dμ_z = 𝔤_c · z`. It has the dimension of `𝔤_c`, since `G_c` acts
-  freely and is a manifold of dimension `dim 𝔤_c`
-  (`TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation`), while
-  `𝔤_c · z` has dimension at most that. So **the
-  vertical vectors of `π` are those that `di` sends into `𝔤_c · z`**
+* The kernel of `dπ_z` is the orbit tangent space of `G_c` at `z`. The inclusion is
+  `G_c`-equivariant and the differential of `G_c → G` maps `Lie(G_c)` onto `𝔤_c`, so the
+  inclusion carries this orbit tangent space injectively onto `𝔤_c · z`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.map_mfderiv_coe_orbitTangent_levelSubMulAction`).
+  So **the vertical vectors of `π` are those that `di` sends into `𝔤_c · z`**
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.ker_mfderiv_quotientMk_levelSubMulAction`).
 
 These are the level data of `existsUnique_isSymplectic_mpullback_eq_mpullback`
@@ -69,6 +69,12 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * `orbitRelQuotientChartedSpace`, `isManifold_orbitRelQuotient`,
   `isSubmersion_quotientMk_levelSubMulAction`: the reduced space `μ⁻¹(c) / G_c` is a smooth
   manifold and the orbit projection is a submersion.
+* `diffeomorphOfOrbitSubmersion`, `diffeomorphOfOrbitSubmersion_mk`: a surjective submersion out
+  of the level whose fibres are the `G_c`-orbits descends to a diffeomorphism of the reduced space.
+* `map_mfderiv_coe_orbitTangent_levelSubMulAction`: the inclusion carries the orbit directions
+  of `G_c` on the level onto `𝔤_c · z`.
+* `ker_bilinFormAt_mpullback_coe_levelSubMulAction`: where `σ` is nondegenerate, the null
+  directions of the level form are the orbit directions of `G_c`.
 * `ker_mfderiv_quotientMk_levelSubMulAction`: the vertical directions of the orbit projection.
 * `contMDiffSMul_orbitRelQuotient`, `contMDiffConstSMul_orbitRelQuotient`: a smooth action on the
   level commuting with `G_c`, or an action by smooth maps commuting with it, descends to one on the
@@ -205,7 +211,7 @@ theorem range_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) :
   let := h.levelSubMulActionChartedSpace c hreg hn
   let := h.toIsMomentMap.levelChartedSpace hreg hn
   rw [← h.coe_comp_levelSubMulActionDiffeomorph hreg hn,
-    Diffeomorph.range_mfderiv_comp_diffeomorph _ (by simp)]
+    ((h.levelSubMulActionDiffeomorph hreg hn).isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
   exact h.toIsMomentMap.range_mfderiv_coe_level hreg hn _
 
 end Level
@@ -323,13 +329,102 @@ theorem isSubmersion_quotientMk_levelSubMulAction :
   obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
   exact ProperSMul.isSubmersion_quotientMk
 
+variable (c) in
+/-- **The reduced space is the target of any orbit submersion.** If `p : μ⁻¹(c) → Q` is a
+surjective smooth submersion whose fibres are the orbits of the coadjoint stabilizer `G_c`, then `p`
+descends to a diffeomorphism `μ⁻¹(c) / G_c ≃ Q` sending `[z]` to `p z`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.diffeomorphOfOrbitSubmersion_mk`): this is
+`ProperSMul.diffeomorphOfOrbitSubmersion` for the reduced space. -/
+def diffeomorphOfOrbitSubmersion
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (p : h.levelSubMulAction c → Q)
+    (hp : letI := h.levelSubMulActionChartedSpace c hreg hn
+      Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) JQ ∞ p)
+    (hp_surj : Function.Surjective p)
+    (hfib : ∀ z z', p z = p z' ↔ ∃ k : (Lie.coadjointRepresentation ℝ I G).stabilizer c,
+      k • z' = z) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)), JQ⟯ Q :=
+  letI := d.chartedSpace
+  letI := h.levelSubMulActionChartedSpace c hreg hn
+  haveI := (h.quotient_hypotheses hreg hn d).1
+  haveI := (h.quotient_hypotheses hreg hn d).2.1
+  haveI := (h.quotient_hypotheses hreg hn d).2.2.1
+  haveI := (h.quotient_hypotheses hreg hn d).2.2.2
+  letI := h.orbitRelQuotientChartedSpace c hreg hn d
+  ProperSMul.diffeomorphOfOrbitSubmersion 𝓘(ℝ, F) le_rfl p hp hp_surj hfib
+
+/-- The diffeomorphism of the reduced space induced by an orbit submersion `p` sends the orbit
+`[z]` to `p z`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (p : h.levelSubMulAction c → Q)
+    (hp : letI := h.levelSubMulActionChartedSpace c hreg hn
+      Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) JQ ∞ p)
+    (hp_surj : Function.Surjective p)
+    (hfib : ∀ z z', p z = p z' ↔ ∃ k : (Lie.coadjointRepresentation ℝ I G).stabilizer c,
+      k • z' = z)
+    (z : h.levelSubMulAction c) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    h.diffeomorphOfOrbitSubmersion c hreg hn d p hp hp_surj hfib (Quotient.mk _ z) = p z := by
+  let := d.chartedSpace
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
+  exact ProperSMul.diffeomorphOfOrbitSubmersion_mk 𝓘(ℝ, F) le_rfl p hp hp_surj hfib z
+
+/-- Composing the diffeomorphism of the reduced space induced by an orbit submersion `p` with the
+orbit projection recovers `p`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_comp_mk
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (p : h.levelSubMulAction c → Q)
+    (hp : letI := h.levelSubMulActionChartedSpace c hreg hn
+      Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) JQ ∞ p)
+    (hp_surj : Function.Surjective p)
+    (hfib : ∀ z z', p z = p z' ↔ ∃ k : (Lie.coadjointRepresentation ℝ I G).stabilizer c,
+      k • z' = z) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    ⇑(h.diffeomorphOfOrbitSubmersion c hreg hn d p hp hp_surj hfib) ∘
+      Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c)) = p := by
+  let := d.chartedSpace
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
+  exact ProperSMul.diffeomorphOfOrbitSubmersion_comp_mk 𝓘(ℝ, F) le_rfl p hp hp_surj hfib
+
+/-- The inverse of the diffeomorphism of the reduced space induced by an orbit submersion `p`
+sends `p z` back to the orbit `[z]`. -/
+@[simp]
+theorem diffeomorphOfOrbitSubmersion_symm_apply
+    {EQ HQ Q : Type*} [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+    {JQ : ModelWithCorners ℝ EQ HQ} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    (p : h.levelSubMulAction c → Q)
+    (hp : letI := h.levelSubMulActionChartedSpace c hreg hn
+      Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) JQ ∞ p)
+    (hp_surj : Function.Surjective p)
+    (hfib : ∀ z z', p z = p z' ↔ ∃ k : (Lie.coadjointRepresentation ℝ I G).stabilizer c,
+      k • z' = z)
+    (z : h.levelSubMulAction c) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    (h.diffeomorphOfOrbitSubmersion c hreg hn d p hp hp_surj hfib).symm (p z) =
+      Quotient.mk _ z := by
+  let := d.chartedSpace
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
+  exact ProperSMul.diffeomorphOfOrbitSubmersion_symm_apply 𝓘(ℝ, F) le_rfl p hp hp_surj hfib z
+
 omit [I'.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
 /-- The orbit directions of `G_c` on the level are orbit directions of `G`: the inclusion of the
 level is `G_c`-equivariant, and `G_c` acts on `M` through its inclusion into `G`, so the
 differential of the inclusion carries the fundamental vector field of `ξ ∈ Lie(G_c)` to that of
 its image in `𝔤`. -/
-private theorem mfderiv_coe_fundamentalVectorField_mem_orbitTangent
+private theorem mfderiv_coe_fundamentalVectorField
     [ChartedSpace F ((Lie.coadjointRepresentation ℝ I G).stabilizer c)]
     [ChartedSpace (Fin n → ℝ) (h.levelSubMulAction c)]
     [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, Fin n → ℝ) ∞ ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
@@ -340,8 +435,10 @@ private theorem mfderiv_coe_fundamentalVectorField_mem_orbitTangent
     (z : h.levelSubMulAction c)
     (ξ : GroupLieAlgebra 𝓘(ℝ, F) ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) :
     mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z
-        (fundamentalVectorField 𝓘(ℝ, Fin n → ℝ) ξ z) ∈
-      (InfinitesimalAction.fundamental I G I' M).orbitTangent z := by
+        (fundamentalVectorField 𝓘(ℝ, Fin n → ℝ) ξ z) =
+      fundamentalVectorField I'
+        (((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
+          𝓘(ℝ, F) I ξ) (z : M) := by
   have h1 := mfderiv_fundamentalVectorField_of_map_smul (I := 𝓘(ℝ, F))
     (hi.mdifferentiableAt (by simp))
     ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, Fin n → ℝ)) (n := ∞)
@@ -349,11 +446,94 @@ private theorem mfderiv_coe_fundamentalVectorField_mem_orbitTangent
   have h2 := MonoidHom.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := I') (M := M)
     ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype
     (hGc.mdifferentiableAt (by simp)) (fun k x ↦ Subgroup.smul_def k x) ξ
-  refine (InfinitesimalAction.mem_orbitTangent_iff _ _).2
-    ⟨((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
-      𝓘(ℝ, F) I ξ, ?_⟩
-  rw [InfinitesimalAction.fundamental_apply, h2]
-  exact h1.symm
+  rw [h2]
+  exact h1
+
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The orbit directions of the stabilizer on the level.** At a point `z` of the level
+`μ⁻¹(c)`, the differential of the inclusion `i` of the level carries the orbit tangent space of
+the coadjoint stabilizer `G_c`, with the Lie group structure `d`, onto `𝔤_c · z`: the inclusion
+is `G_c`-equivariant, and the differential of `G_c → G` maps `Lie(G_c)` onto `𝔤_c`. -/
+theorem map_mfderiv_coe_orbitTangent_levelSubMulAction (z : h.levelSubMulAction c) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    ((InfinitesimalAction.fundamental 𝓘(ℝ, F)
+        ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+        (h.levelSubMulAction c)).orbitTangent z).map
+        (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z).toLinearMap =
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule.map
+        ((InfinitesimalAction.fundamental I G I' M).eval z) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  set φ := ((Lie.coadjointRepresentation ℝ I G).stabilizer c).subtype.groupLieAlgebraMap
+    𝓘(ℝ, F) I
+  -- The differential of `G_c → G` maps `Lie(G_c)` onto `𝔤_c`.
+  have hφ : φ.range = (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule :=
+    Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation d
+  -- The inclusion carries the generator of `ξ ∈ Lie(G_c)` to the generator of `φ ξ ∈ 𝔤`.
+  have hcomm := h.mfderiv_coe_fundamentalVectorField d.contMDiff_subtypeVal hemb.contMDiff z
+  ext v
+  constructor
+  · rintro ⟨u, hu, rfl⟩
+    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hu
+    refine ⟨φ ξ, hφ ▸ ⟨ξ, rfl⟩, ?_⟩
+    rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+      InfinitesimalAction.fundamental_apply]
+    exact (hcomm ξ).symm
+  · rintro ⟨η, hη, rfl⟩
+    obtain ⟨ξ, rfl⟩ := (hφ ▸ hη : η ∈ φ.range)
+    refine ⟨_, InfinitesimalAction.mem_orbitTangent _ _ ξ, ?_⟩
+    rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+      InfinitesimalAction.fundamental_apply]
+    exact hcomm ξ
+
+omit [ProperSMul G M] [FiniteDimensional ℝ F]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The null directions of the level form are the stabilizer orbit directions.** At a point
+`z` of the regular level `μ⁻¹(c)` where `σ` is nondegenerate, the kernel of the level form
+`i^* σ` at `z` is the orbit tangent space of the coadjoint stabilizer `G_c`, with the Lie group
+structure `d`. Here `i` is the inclusion of the level. -/
+theorem ker_bilinFormAt_mpullback_coe_levelSubMulAction (z : h.levelSubMulAction c)
+    (hσz : (σ.bilinFormAt (z : M)).Nondegenerate) :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    LinearMap.ker ((SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M)
+        (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ).bilinFormAt z) =
+      (InfinitesimalAction.fundamental 𝓘(ℝ, F)
+        ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
+        (h.levelSubMulAction c)).orbitTangent z := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  have hdi := hemb.isImmersion.mfderiv_injective (by simp) z
+  -- The kernel of `i^* σ` at `z` is the preimage of `𝔤_c · z`, which is `Lie(G_c) · z`.
+  rw [h.toIsMomentMap.ker_bilinFormAt_mpullback hemb.contMDiff hσz
+    (h.momentCocycle_eq_zero z) (h.range_mfderiv_coe_levelSubMulAction hreg hn z),
+    h.mem_levelSubMulAction.1 z.property,
+    ← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z,
+    Submodule.comap_map_eq_of_injective hdi]
 
 /-- **The vertical directions of the reduced space are the stabilizer orbit directions.** At a
 point `z` of the level, a tangent vector is in the kernel of the differential of the orbit
@@ -373,45 +553,11 @@ theorem ker_mfderiv_quotientMk_levelSubMulAction (z : h.levelSubMulAction c) :
   let := d.chartedSpace
   let := h.levelSubMulActionChartedSpace c hreg hn
   obtain ⟨_, _, _, _⟩ := h.quotient_hypotheses hreg hn d
-  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  have : LieGroup 𝓘(ℝ, F) 3 ((Lie.coadjointRepresentation ℝ I G).stabilizer c) :=
-    LieGroup.of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
-  have hz : μ z = c := h.mem_levelSubMulAction.1 z.property
-  set di := (mfderiv 𝓘(ℝ, Fin n → ℝ) I' (Subtype.val : h.levelSubMulAction c → M) z).toLinearMap
-  set V := (InfinitesimalAction.fundamental 𝓘(ℝ, F)
-    ((Lie.coadjointRepresentation ℝ I G).stabilizer c) 𝓘(ℝ, Fin n → ℝ)
-    (h.levelSubMulAction c)).orbitTangent z
-  set W := (lieAnnihilator ℝ (GroupLieAlgebra I G) c).toSubmodule.map
-    ((InfinitesimalAction.fundamental I G I' M).eval z)
-  rw [ProperSMul.ker_mfderiv_quotientMk]
-  have hdi : Function.Injective di := hemb.isImmersion.mfderiv_injective (by simp) z
-  -- `di` carries the orbit directions `V` of `G_c` on the level into `𝔤 · z ∩ ker dμ_z = W`.
-  have hW : W = (InfinitesimalAction.fundamental I G I' M).orbitTangent z ⊓
-      LinearMap.ker (h.differential z) := by
-    rw [h.orbitTangent_inf_ker_differential (h.momentCocycle_eq_zero z), hz]
-  have hle : V.map di ≤ W := by
-    rintro _ ⟨v, hv, rfl⟩
-    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hv
-    rw [hW]
-    refine ⟨?_, ?_⟩
-    · rw [InfinitesimalAction.fundamental_apply]
-      exact h.mfderiv_coe_fundamentalVectorField_mem_orbitTangent d.contMDiff_subtypeVal
-        hemb.contMDiff z ξ
-    · rw [← h.range_mfderiv_coe_levelSubMulAction hreg hn]
-      exact ⟨_, rfl⟩
-  -- `G_c` acts freely, so `V` has the dimension of `𝔤_c`, which bounds that of `W`.
-  have hdim : finrank ℝ W ≤ finrank ℝ (V.map di) := by
-    have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
-    have hV : V.map di ≃ₗ[ℝ] V := (Submodule.equivMapOfInjective di hdi V).symm
-    have hiso := Lie.isotropy_eq_bot_of_stabilizer_eq_bot (I := 𝓘(ℝ, F))
-      (I' := 𝓘(ℝ, Fin n → ℝ))
-      (IsCancelSMul.stabilizer_eq_bot (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c) z)
-    rw [hV.finrank_eq, InfinitesimalAction.finrank_orbitTangent_of_isotropy_eq_bot _ _ hiso]
-    exact (Submodule.finrank_map_le _ _).trans_eq
-      (d.finrank_eq_finrank_lieSubalgebraOfSubgroup.trans
-        (Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
-          BoundarylessManifold.isInteriorPoint)).symm
-  rw [← Submodule.eq_of_le_of_finrank_le hle hdim, Submodule.comap_map_eq_of_injective hdi]
+  have hdi := (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).isImmersion.mfderiv_injective
+    (by simp) z
+  rw [ProperSMul.ker_mfderiv_quotientMk,
+    ← h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z,
+    Submodule.comap_map_eq_of_injective hdi]
 
 /-- **The Marsden–Weinstein–Meyer theorem.** Let a Lie group `G` act smoothly and properly by
 symplectomorphisms on a symplectic manifold `(M, σ)`, with coadjoint-equivariant moment map `μ`,
@@ -434,6 +580,7 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback (hσ : σ.Is
             (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η =
           SmoothForm.mpullback Subtype.val
             (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   let := d.chartedSpace
   have := d.lieGroup
   let := h.levelSubMulActionChartedSpace c hreg hn

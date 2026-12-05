@@ -28,6 +28,8 @@ isotropic subspace.
   regular space has dimension at most the Witt index.
 * `QuadraticMap.IsTotallyIsotropic.exists_le_finrank_eq_wittIndex`: every totally isotropic
   subspace of a regular space lies in one whose dimension is the Witt index.
+* `QuadraticMap.IsTotallyIsotropic.formClass_eq_nsmul_hyperbolicClass`: a regular space with a
+  totally isotropic subspace of half its dimension is a sum of hyperbolic planes.
 * `QuadraticForm.maximal_isTotallyIsotropic_iff`: a totally isotropic subspace of a regular space
   is maximal exactly when its dimension is the Witt index.
 
@@ -160,17 +162,10 @@ private theorem finrank_eq_wittIndex_of_maximal_aux [Invertible (2 : K)] (n : �
   obtain ⟨f, hfQ, hwf⟩ :=
     exists_isotropic_polar_eq_one_of_radical_eq_bot hQ.radical_eq_bot hw0 hwQ
   set U := LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span K {w, f})
-  have hequiv := Q.equivalent_hyperbolicPlane_prod_restrict_orthogonal hwQ hfQ hwf
   have hU := hQ.nondegenerate_restrict_orthogonal_span_pair hwQ hfQ hwf
-  have hindex : RegularFormClass.wittIndex (formClass Q hQ) =
-      RegularFormClass.wittIndex (formClass (Q.restrict U) hU) + 1 := by
-    have hclass : formClass Q hQ = 1 • hyperbolicClass K + formClass (Q.restrict U) hU := by
-      rw [one_nsmul, ← formClass_hyperbolicPlane, ← formClass_prod, formClass_eq_iff]
-      exact hequiv
-    rw [hclass, RegularFormClass.wittIndex_nsmul_hyperbolicClass_add, add_comm]
-  have hdim : finrank K V = finrank K U + 2 := by
-    obtain ⟨e⟩ := hequiv
-    rw [e.toLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun, add_comm]
+  have hindex := (Q.wittIndex_formClass_restrict_orthogonal_span_pair_add_one hQ hwQ hfQ hwf).symm
+  have hdim : finrank K V = finrank K U + 2 :=
+    (Q.finrank_orthogonal_span_pair_add_two hwQ hfQ hwf).symm
   rw [← finrank_comap_orthogonal_span_pair_add_one hW.prop hwW hwf, hindex,
     ih (finrank K U) (by omega) (Q.restrict U) hU rfl
       (maximal_comap_orthogonal_span_pair hW hwW hwf)]
@@ -220,6 +215,19 @@ theorem IsTotallyIsotropic.finrank_le_wittIndex (hQ : Q.Nondegenerate)
     finrank K W ≤ RegularFormClass.wittIndex (formClass Q hQ) := by
   obtain ⟨W', hle, -, hW'⟩ := hW.exists_le_finrank_eq_wittIndex hQ
   exact hW' ▸ Submodule.finrank_mono hle
+
+/-- A regular finite-dimensional quadratic space containing a totally isotropic subspace of half
+its dimension is hyperbolic: its class is `finrank K W` hyperbolic planes. -/
+theorem IsTotallyIsotropic.formClass_eq_nsmul_hyperbolicClass (hQ : Q.Nondegenerate)
+    (hW : Q.IsTotallyIsotropic W) (h : 2 * finrank K W = finrank K V) :
+    formClass Q hQ = finrank K W • hyperbolicClass K := by
+  have hle := hW.finrank_le_wittIndex hQ
+  have hrank := RegularFormClass.rank_eq_two_mul_wittIndex_add (formClass Q hQ)
+  rw [rank_formClass] at hrank
+  have hm : RegularFormClass.wittIndex (formClass Q hQ) = finrank K W := by omega
+  have ha : RegularFormClass.anisotropicPart (formClass Q hQ) = 0 :=
+    RegularFormClass.rank_eq_zero_iff.mp (by omega)
+  rw [RegularFormClass.wittDecomposition (formClass Q hQ), hm, ha, add_zero]
 
 end QuadraticMap
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.LinearAlgebra.Alternating.Curry
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -36,12 +37,17 @@ curvature:
   orthonormal family `e` preserves their inner product,
   `⟪∑ i, ⟪b i, x⟫ • e i, ∑ i, ⟪b i, y⟫ • e i⟫ = ⟪x, y⟫`.
 * `OrthonormalBasis.sum_inner_self`: `∑ i, ⟪b i, b i⟫ = card ι`, the trace of the identity.
+* `OrthonormalBasis.sum_sum_inner_smul`: contracting a double frame sum against `⟪b j, b i⟫`
+  leaves its diagonal, `∑ i, ∑ j, ⟪b j, b i⟫ • X i j = ∑ i, X i i`.
 * `OrthonormalBasis.inner_eq_sum_repr`: the inner product in coordinates,
   `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`.
 * `OrthonormalBasis.real_sum_inner_mul_inner`: Parseval's identity over `ℝ` with both inner
   products taken against the basis vector on the right, `∑ i, ⟪x, b i⟫ ⟪y, b i⟫ = ⟪x, y⟫`.
 * `OrthonormalBasis.real_inner_fin_two`: in a real plane with orthonormal basis `b`,
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
+* `AlternatingMap.apply_vecCons_eq_inner_sum`: in an orthonormal basis `t, e₁, …, eₖ` indexed
+  by `Option ι`, a real two-form satisfies `f(t, u) = ⟪∑ᵢ f(t, eᵢ) eᵢ, u⟫`, so the vector
+  `∑ᵢ f(t, eᵢ) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`.
 * `Complex.isometryOfOrthonormal_symm_apply_eq_mk`: in the same plane, the complex coordinate of
   `x` given by `Complex.isometryOfOrthonormal b` is `⟪x, b₀⟫ + i ⟪x, b₁⟫`.
 -/
@@ -88,6 +94,14 @@ theorem sum_apply_mul_inner_sub_sum_apply_mul_inner_starProjection {F : Type*} [
 /-- The vectors of an orthonormal basis have unit length, so `∑ i, ⟪b i, b i⟫ = card ι`. -/
 theorem sum_inner_self (b : OrthonormalBasis ι 𝕜 E) : ∑ i, ⟪b i, b i⟫_𝕜 = Fintype.card ι := by
   simp [inner_self_eq_norm_sq_to_K, b.orthonormal.1]
+
+/-- Contracting a double sum over an orthonormal basis against `⟪b j, b i⟫` leaves its diagonal:
+`∑ i, ∑ j, ⟪b j, b i⟫ • X i j = ∑ i, X i i`. -/
+theorem sum_sum_inner_smul {M : Type*} [AddCommMonoid M] [Module 𝕜 M]
+    (b : OrthonormalBasis ι 𝕜 E) (X : ι → ι → M) :
+    ∑ i, ∑ j, ⟪b j, b i⟫_𝕜 • X i j = ∑ i, X i i := by
+  classical
+  simp [orthonormal_iff_ite.mp b.orthonormal]
 
 /-- The inner product in the coordinates of an orthonormal basis:
 `⟪x, y⟫ = ∑ i, conj (b.repr x i) * b.repr y i`. -/
@@ -178,6 +192,29 @@ theorem inner_sum_inner_smul (b : OrthonormalBasis ι 𝕜 E) {e : ι → F} (he
   simp_rw [he.inner_sum, inner_conj_symm, b.sum_inner_mul_inner]
 
 end OrthonormalBasis
+
+namespace AlternatingMap
+
+open scoped RealInnerProductSpace
+
+/-- **The metric dual of the contraction of a two-form.** In an orthonormal basis
+`t = b none, eᵢ = b (some i)`, the functional `u ↦ f(t, u)` of a real two-form `f` is the inner
+product with `∑ᵢ f(t, eᵢ) eᵢ`; the coefficient `f(t, t)` of `t` vanishes by alternation. -/
+theorem apply_vecCons_eq_inner_sum {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [Fintype ι] (f : E [⋀^Fin 2]→ₗ[ℝ] ℝ) (b : OrthonormalBasis (Option ι) ℝ E) (u : E) :
+    f ![b none, u] = ⟪∑ i, f ![b none, b (some i)] • b (some i), u⟫ := by
+  -- `u ↦ f(t, u)` is the linear functional of the one-form `f.curryLeft t`.
+  set L := (ofSubsingleton ℝ E ℝ (0 : Fin 1)).symm (f.curryLeft (b none))
+  have hL (w : E) : L w = f ![b none, w] := by
+    have h := congrArg (fun g ↦ g ![w])
+      ((ofSubsingleton ℝ E ℝ (0 : Fin 1)).apply_symm_apply (f.curryLeft (b none)))
+    simpa only [ofSubsingleton_apply_apply, Matrix.cons_val_fin_one, curryLeft_apply_apply] using h
+  have htt : f ![b none, b none] = 0 := f.map_eq_zero_of_eq ![b none, b none] (i := 0) (j := 1)
+    rfl (by decide)
+  rw [← hL, ← b.sum_apply_mul_inner L u, Fintype.sum_option]
+  simp [hL, htt, sum_inner, real_inner_smul_left]
+
+end AlternatingMap
 
 open scoped InnerProductSpace in
 /-- The complex coordinate of `x` given by `Complex.isometryOfOrthonormal b` is

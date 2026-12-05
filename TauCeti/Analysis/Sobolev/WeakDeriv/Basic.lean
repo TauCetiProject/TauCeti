@@ -163,6 +163,8 @@ weaken them for no gain.
 * `TauCeti.HasWeakLineDerivOn.congr_ae` and `.congr_ae_deriv`, together with their
   `TauCeti.HasWeakFDerivOn` counterparts: the notion only sees the function and its weak
   derivative up to almost-everywhere equality on `Ω`.
+* `TauCeti.HasWeakLineDerivOn.of_restrict`: a weak derivative for the restriction of `μ` to a
+  measurable set containing `Ω` is one for `μ`.
 * `TauCeti.HasWeakLineDerivOn.indicator` and `TauCeti.HasWeakFDerivOn.indicator`: extending a
   function and its weak derivative by zero off `Ω` preserves the weak derivative on `Ω`.
 * `TauCeti.hasWeakLineDerivOn_zero` and `TauCeti.hasWeakFDerivOn_zero`: the zero function has
@@ -174,6 +176,7 @@ weaken them for no gain.
 * `TauCeti.HasWeakLineDerivOn.clm_comp` and `TauCeti.HasWeakFDerivOn.clm_comp`: a continuous
   linear map on the codomain passes through the weak derivative, which is how a vector-valued weak
   derivative is read off its scalar components.
+* `TauCeti.HasWeakFDerivOn.compLp`: the same for `Lᵖ` classes, with `ContinuousLinearMap.compLp`.
 * `TauCeti.HasWeakLineDerivOn.integral_inner_lineDeriv_eq_neg`: the defining identity tested
   against a test function valued in a finite-dimensional real inner product space,
   `∫ ⟪∂_v φ, u⟫ = -∫ ⟪φ, u'⟫`.
@@ -202,8 +205,11 @@ weaken them for no gain.
   the whole space against every smooth function with compact support makes `U` a weak derivative
   of `u` on every open set, which is how a function with an integrable singularity, such as a
   fundamental solution, is shown to be weakly differentiable.
-* `TauCeti.hasWeakLineDerivOn_const`: against an additive Haar measure on a finite-dimensional
-  `E` with its Borel σ-algebra and for complete `F`, a constant has weak derivative `0`.
+* `TauCeti.hasWeakLineDerivOn_const` and `TauCeti.hasWeakFDerivOn_const`: against an additive Haar
+  measure on a finite-dimensional `E` with its Borel σ-algebra and for complete `F`, a constant
+  has weak derivative `0`.
+* `TauCeti.hasWeakFDerivOn_of_eqOn_continuousLinearMap`: under the same assumptions, a map that
+  agrees on `Ω` with a continuous linear map `A` has the constant weak derivative `A`.
 * `TauCeti.HasWeakFDerivOn.locallyIntegrableOn_gradient`: in finite dimension, a weak gradient is
   locally integrable on `Ω`.
 * `TauCeti.hasWeakFDerivOn_gradient_of_contDiffOn`: for an additive Haar measure on a
@@ -219,7 +225,8 @@ weaken them for no gain.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`: under the same assumptions, a weak line
   derivative vanishes almost everywhere on an open set where the function does.
 * `TauCeti.HasWeakFDerivOn.ae_apply_eq_zero_of_notMem_tsupport`: in particular, a weak
-  derivative vanishes almost everywhere on `Ω` off the support of the function.
+  derivative vanishes almost everywhere on `Ω` off the support of the function, in each
+  direction and, as `TauCeti.HasWeakFDerivOn.ae_eq_zero_of_notMem_tsupport`, as a linear map.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_lineDeriv` and `TauCeti.HasWeakFDerivOn.ae_eq_fderiv`: for an
   additive Haar measure on a finite-dimensional `E` with its Borel σ-algebra, where the classical
   derivative exists and is locally integrable on `Ω`, the weak one agrees with it almost
@@ -507,6 +514,28 @@ theorem HasWeakLineDerivOn.congr_ae_deriv {w : E → F} (h : HasWeakLineDerivOn 
     simp
 
 omit [OpensMeasurableSpace E] in
+/-- A weak derivative on `Ω` for the restriction of `μ` to a measurable set `s ⊇ Ω` is a weak
+derivative for `μ`: the test functions are supported in `Ω`, where the two measures agree. -/
+theorem HasWeakLineDerivOn.of_restrict {s : Set E} (hs : MeasurableSet s)
+    (hΩ : (Ω : Set E) ⊆ s) (h : HasWeakLineDerivOn (μ.restrict s) Ω u u' v) :
+    HasWeakLineDerivOn μ Ω u u' v := by
+  have hloc {w : E → F} (hw : LocallyIntegrableOn w Ω (μ.restrict s)) :
+      LocallyIntegrableOn w Ω μ := fun x hx ↦ by
+    obtain ⟨t, ht, hint⟩ := hw x hx
+    refine ⟨t ∩ Ω, Filter.inter_mem ht self_mem_nhdsWithin, ?_⟩
+    rw [IntegrableOn, Measure.restrict_restrict' hs] at hint
+    exact hint.mono_measure (Measure.restrict_mono (Set.inter_subset_inter_right t hΩ) le_rfl)
+  refine ⟨h.completeSpace, hloc h.locallyIntegrableOn, hloc h.locallyIntegrableOn_deriv,
+    fun φ => ?_⟩
+  have hsub {w : E → F} (hw : ∀ x ∉ (Ω : Set E), w x = 0) : ∫ x, w x ∂μ.restrict s = ∫ x, w x ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hw x fun h' => hx (hΩ h')
+  rw [← hsub fun x hx => by
+      rw [lineDeriv_of_notMem_tsupport (fun h' => hx (φ.tsupport_subset h')) v, zero_smul],
+    ← hsub fun x hx => by
+      rw [image_eq_zero_of_notMem_tsupport (fun h' => hx (φ.tsupport_subset h')), zero_smul]]
+  exact h.integral_lineDeriv_smul_eq_neg_integral_smul φ
+
+omit [OpensMeasurableSpace E] in
 /-- Replacing `u` by a function agreeing with it almost everywhere on `Ω` preserves the weak
 Fréchet derivative. -/
 theorem HasWeakFDerivOn.congr_ae {U : E → E →L[ℝ] F} {w : E → F} (h : HasWeakFDerivOn μ Ω u U)
@@ -630,6 +659,15 @@ theorem HasWeakFDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace
     [CompleteSpace G] {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) (L : F →L[ℝ] G) :
     HasWeakFDerivOn μ Ω (fun x => L (u x)) (fun x => L.comp (U x)) := fun v =>
   (h v).clm_comp L
+
+/-- **Weak derivatives commute with continuous linear maps, for `Lᵖ` classes.** If `D` is a weak
+derivative of `f` on `Ω`, then `M ∘ D` is a weak derivative of `M ∘ f`. -/
+theorem HasWeakFDerivOn.compLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] {p : ENNReal} {f : Lp F p (μ.restrict Ω)}
+    {D : Lp (E →L[ℝ] F) p (μ.restrict Ω)} (h : HasWeakFDerivOn μ Ω f D) (M : F →L[ℝ] G) :
+    HasWeakFDerivOn μ Ω (M.compLp f) ((ContinuousLinearMap.compL ℝ E F G M).compLp D) :=
+  ((h.clm_comp M).congr_ae (M.coeFn_compLp' f).symm).congr_ae_deriv
+    ((ContinuousLinearMap.compL ℝ E F G M).coeFn_compLp' D).symm
 
 /-- **Weak derivatives of pairs.** The pair of two weakly differentiable maps is weakly
 differentiable, with the paired derivative. -/
@@ -898,6 +936,12 @@ theorem hasWeakLineDerivOn_const (c : F) :
   hasWeakLineDerivOn_of_hasLineDerivAt (locallyIntegrableOn_const c) locallyIntegrableOn_zero
     fun x _ => (hasFDerivAt_const c x).hasLineDerivAt v
 
+/-- A constant function has weak Fréchet derivative zero against an additive Haar measure. -/
+theorem hasWeakFDerivOn_const (c : F) :
+    HasWeakFDerivOn μ Ω (fun _ ↦ c) (fun _ ↦ 0) := fun v ↦ by
+  simpa only [zero_apply] using
+    hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) c
+
 /-- **A classical Fréchet derivative is a weak one.** If `u` is differentiable at every point of
 the open set `Ω`, and `fderiv ℝ u` is locally integrable on `Ω`, then `fderiv ℝ u` is a weak
 derivative of `u` on `Ω`. Local integrability of `u` is automatic, since `u` is continuous. -/
@@ -912,6 +956,16 @@ theorem hasWeakFDerivOn_of_differentiableOn
       simpa [Function.comp_def] using
         (ContinuousLinearMap.apply ℝ F v).locallyIntegrableOn_comp hu')
     fun x hx => (h x hx).hasFDerivAt.hasLineDerivAt v
+
+/-- A map that agrees, on `Ω`, with a continuous linear map `A` has the constant weak derivative
+`A` on `Ω`. -/
+theorem hasWeakFDerivOn_of_eqOn_continuousLinearMap {A : E →L[ℝ] F} (hu : Set.EqOn u A Ω) :
+    HasWeakFDerivOn μ Ω u (fun _ => A) := fun v =>
+  hasWeakLineDerivOn_of_hasLineDerivAt
+    ((A.continuous.continuousOn.congr hu).locallyIntegrableOn Ω.isOpen.measurableSet)
+    (locallyIntegrableOn_const (A v)) fun _ hx =>
+      (A.hasFDerivAt.congr_of_eventuallyEq
+        (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hu)).hasLineDerivAt v
 
 /-- **A `C¹` function is weakly differentiable**, with weak derivative its classical one. Only
 differentiability inside the open set `Ω` is used. -/
@@ -1021,6 +1075,15 @@ theorem HasWeakFDerivOn.ae_apply_eq_zero_of_notMem_tsupport {Du : E → E →L[�
     (h : HasWeakFDerivOn μ Ω u Du) (c : E) : ∀ᵐ x ∂μ.restrict Ω, x ∉ tsupport u → Du x c = 0 :=
   (h.hasWeakLineDerivOn c).ae_eq_zero_of_isOpen (isClosed_tsupport u).isOpen_compl
     (.of_forall fun _ hx => image_eq_zero_of_notMem_tsupport hx)
+
+/-- **A weak derivative vanishes off the support.** If `Du` is a weak derivative of `u` on `Ω`,
+then `Du x = 0` for almost every `x ∈ Ω` outside the support of `u`. This is the direction-free
+form of `TauCeti.HasWeakFDerivOn.ae_apply_eq_zero_of_notMem_tsupport`. -/
+theorem HasWeakFDerivOn.ae_eq_zero_of_notMem_tsupport {Du : E → E →L[ℝ] F}
+    (h : HasWeakFDerivOn μ Ω u Du) : ∀ᵐ x ∂μ.restrict Ω, x ∉ tsupport u → Du x = 0 := by
+  let b := Module.finBasis ℝ E
+  filter_upwards [ae_all_iff.2 fun i ↦ h.ae_apply_eq_zero_of_notMem_tsupport (b i)] with x hx hxu
+  exact ContinuousLinearMap.coe_injective (b.ext fun i ↦ by simp [hx i hxu])
 
 /-- **A weak Fréchet derivative is unique almost everywhere.** Two weak derivatives of `u` on `Ω`
 agree almost everywhere on `Ω`.

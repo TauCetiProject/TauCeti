@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Factorial
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -33,6 +33,9 @@ exponential has one exactly on the closed disc `‖x‖ * c ≤ p ^ (-1 / (p - 1
 The same bounds hold for a finite combination `∑ aᵢ exp(xᵢX)` of such series, an exponential
 polynomial: it is restricted on every closed disc strictly inside the exponential discs of all
 the `xᵢ`, and its Gauss norm there is at most `max ‖aᵢ‖`, by the ultrametric inequality.
+Multiplying any power series `Q` by `exp(ψX)` keeps every bound on the weighted coefficients of `Q`
+at a radius `r` with `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))`
+(`PowerSeries.norm_coeff_mul_rescale_exp_mul_pow_le`), since the Gauss norm is submultiplicative.
 
 For `x = log u`, these estimates give discs of radius greater than one for normal series
 interpolating powers of sufficiently deep units. A quantitative Gauss norm, rather than just
@@ -97,19 +100,15 @@ theorem norm_coeff_exp_mul_pow_prime_pow (k : ℕ) :
       (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.out.pos
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.out.one_lt
-  have hv := congrArg (Nat.cast : ℕ → ℝ)
-    (TauCeti.sub_one_mul_padicValNat_factorial_pow p k)
-  rw [Nat.cast_mul, Nat.cast_sub hp.out.one_le,
-    Nat.cast_sub (Nat.one_le_pow _ _ hp.out.pos), Nat.cast_pow, Nat.cast_one] at hv
   rw [coeff_exp, one_div, map_inv₀, map_natCast, norm_inv,
     TauCeti.norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_natCast_eq_zpow (Nat.factorial_ne_zero _), ← Real.rpow_intCast,
+    Padic.norm_natCast_eq_rpow (Nat.factorial_ne_zero _),
     ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_neg hp0.le,
     ← Real.rpow_add hp0]
   congr 1
-  push_cast
+  rw [Nat.cast_pow, Nat.padicValNat_def, TauCeti.cast_multiplicity_factorial_pow]
   field_simp
-  nlinarith
+  ring
 
 /-- The exact criterion for a rescaled p-adic exponential to be restricted at a real radius.
 The boundary is excluded for every prime, including `2`. The case `x = 0` is included. -/
@@ -133,6 +132,13 @@ theorem isRestricted_rescale_exp_iff {x : K} {c : ℝ} (hc : 0 ≤ c) :
     (tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt)
   obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds hρ)).exists
   exact (not_lt_of_ge (hbound k)) hk
+
+/-- The exact criterion for the p-adic exponential to be restricted at a nonnegative real radius:
+the case `x = 1` of `isRestricted_rescale_exp_iff`. The boundary is excluded. -/
+theorem isRestricted_exp_iff {c : ℝ} (hc : 0 ≤ c) :
+    (exp K).IsRestricted c ↔ c < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
+  have h := isRestricted_rescale_exp_iff (p := p) (x := (1 : K)) hc
+  rwa [rescale_one, RingHom.id_apply, norm_one, one_mul] at h
 
 omit [Algebra ℚ K] [NormedAlgebra ℚ_[p] K] in
 /-- The closed p-adic exponential disc condition, rewritten as a geometric ratio at most one. -/
@@ -214,6 +220,23 @@ theorem gaussNorm_rescale_exp_sub_one_le {x : K} {c : ℝ} (hc : 0 ≤ c)
       (p : ℝ) ^ ((p - 1 : ℝ)⁻¹) * ‖x‖ * c := by
   rw [gaussNorm_eq]
   exact ciSup_le (norm_coeff_rescale_exp_sub_one_mul_pow_le hc hxc)
+
+/-- Multiplying a power series `Q` by `exp(ψX)` keeps every bound `M` on the weighted coefficients
+of `Q` at a radius `r` with `‖ψ‖ * r ≤ p ^ (-1 / (p - 1))`, boundary of the exponential disc
+included. -/
+theorem norm_coeff_mul_rescale_exp_mul_pow_le {Q : K⟦X⟧} {ψ : K} {r M : ℝ} (hr : 0 ≤ r)
+    (hψ : ‖ψ‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) (hQ : ∀ j, ‖coeff j Q‖ * r ^ j ≤ M) (k : ℕ) :
+    ‖coeff k (Q * rescale ψ (exp K))‖ * r ^ k ≤ M := by
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have hQ' : Q.HasGaussNorm norm r := ⟨M, Set.forall_mem_range.mpr hQ⟩
+  have he := hasGaussNorm_rescale_exp hr hψ
+  calc ‖coeff k (Q * rescale ψ (exp K))‖ * r ^ k
+      ≤ (Q * rescale ψ (exp K)).gaussNorm norm r :=
+        le_gaussNorm norm r _ (hasGaussNorm_mul hr hQ' he) k
+    _ ≤ Q.gaussNorm norm r * (rescale ψ (exp K)).gaussNorm norm r := gaussNorm_mul_le hr hQ' he
+    _ ≤ M := by
+        rw [gaussNorm_rescale_exp hr hψ, mul_one, gaussNorm_eq]
+        exact ciSup_le hQ
 
 end PowerSeries
 

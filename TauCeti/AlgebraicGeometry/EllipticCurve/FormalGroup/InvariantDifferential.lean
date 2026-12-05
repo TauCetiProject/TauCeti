@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Basic
-public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Derivation
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.Assoc
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Add.PairSubst
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.ThirdPoint
-import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.RingTheory.Derivation.Localization
 
 /-!
@@ -493,7 +490,7 @@ theorem invariantDifferential_formalGroup_mul_formalInvariantDifferentialDenom :
   have h := (formalGroup Universal.curve).invariantDifferential_mul_subst_pderiv
   rw [subst_pderiv_formalGroup_universal] at h
   have := congrArg (PowerSeries.map W.specialize) h
-  rw [map_mul, map_one, FormalGroup.map_invariantDifferential, ← map_formalGroup,
+  rw [map_mul, map_one, FormalGroup.map_invariantDifferential, map_specialize_formalGroup,
     ← map_formalInvariantDifferentialDenom] at this
   simpa using this
 

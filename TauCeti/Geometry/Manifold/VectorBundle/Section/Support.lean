@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Topology.Perfect
-public import Mathlib.Topology.Sets.Compacts
+public import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Compactly supported smooth bundle sections
@@ -15,7 +15,8 @@ public import Mathlib.Topology.Sets.Compacts
 The support of a bundle section is the closure of its nonzero locus, not the support of its
 map into the total space: the zero vector varies with the base point. We define this closed
 support on native `ContMDiffSection`, the submodules of sections supported in a prescribed set,
-and their compactly supported submodule. The latter is the directed supremum of the
+sections vanishing outside a subset of a chart target (`ContMDiffSection.zeroOffInChart`), and
+their compactly supported submodule. The latter is the directed supremum of the
 fixed-compact stages. These are algebraic carriers; no topology on section spaces is installed
 here. Support-preserving linear equivalences preserve both native support submodules.
 
@@ -27,7 +28,9 @@ on the support acts as the identity. These operations provide the support stages
 localizations used in test sections and their inductive-limit topologies.
 
 For fields of continuous linear maps `η : ∀ x, V x →L[𝕜] G`,
-`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support.
+`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support,
+and `ContMDiffSection.closure_clm_section_apply_ne_zero_subset` bounds the support of a section of
+continuous linear maps evaluated on any field by the support of that section.
 `ContMDiffSection.continuousOn_clm_apply` gives continuity of the pairing on a set `U`,
 and `ContMDiffSection.continuous_clm_apply_of_tsupport_subset` gives global continuity
 when the section is supported in an open `U`. Continuity of the field on `U` means
@@ -37,13 +40,20 @@ These lemmas allow arbitrary topological module targets `G`.
 The smoothness of multiplication is supplied by Mathlib's `ContMDiff.smul_section`.
 
 Over a base without isolated points, two sections that agree off a point are equal
-(`ContMDiffSection.eq_of_forall_ne`).
+(`ContMDiffSection.eq_of_forall_ne`). Any section vanishes off the closure of its nonzero locus
+(`Bundle.apply_eq_zero_of_notMem_closure`).
 -/
 
 public section
 
 open Set Bundle TopologicalSpace
 open scoped Manifold ContDiff Topology
+
+/-- A section vanishes off the closure of its nonzero locus. -/
+theorem Bundle.apply_eq_zero_of_notMem_closure {M : Type*} [TopologicalSpace M] {V : M → Type*}
+    [∀ x, Zero (V x)] {σ : Π x, V x} {y : M} (hy : y ∉ closure {x | σ x ≠ 0}) : σ y = 0 := by
+  by_contra h
+  exact hy (subset_closure h)
 
 namespace ContMDiffSection
 
@@ -89,11 +99,15 @@ theorem tsupport_def (s : Cₛ^n⟮I; F, V⟯) : s.tsupport = closure {x | s x �
 theorem isClosed_tsupport (s : Cₛ^n⟮I; F, V⟯) : IsClosed s.tsupport :=
   isClosed_closure
 
+/-- A point where a section is nonzero lies in its closed support. -/
+theorem mem_tsupport_of_ne_zero (s : Cₛ^n⟮I; F, V⟯) {x : M} (hx : s x ≠ 0) :
+    x ∈ s.tsupport :=
+  subset_closure hx
+
 /-- A section vanishes off its closed support. -/
 theorem eq_zero_of_notMem_tsupport (s : Cₛ^n⟮I; F, V⟯) {x : M}
-    (hx : x ∉ s.tsupport) : s x = 0 := by
-  by_contra h
-  exact hx (subset_closure h)
+    (hx : x ∉ s.tsupport) : s x = 0 :=
+  Bundle.apply_eq_zero_of_notMem_closure hx
 
 /-- Containment of closed support in a closed set is equivalent to vanishing outside it. -/
 theorem tsupport_subset_iff {s : Cₛ^n⟮I; F, V⟯} {K : Set M} (hK : IsClosed K) :
@@ -116,6 +130,19 @@ theorem tsupport_clm_apply_subset (s : Cₛ^n⟮I; F, V⟯) (η : ∀ x, V x →
   apply closure_minimal _ s.isClosed_tsupport
   exact Function.support_subset_iff'.2 fun x hx ↦ by
     simp [s.eq_zero_of_notMem_tsupport hx]
+
+/-- Evaluating a `C^n` section of continuous linear maps on any field does not enlarge the
+support of the section. The targets `G x` may vary with the base point, so the evaluation is a
+section of `G` and its support is the closure of its nonzero locus. -/
+theorem closure_clm_section_apply_ne_zero_subset {W G : M → Type*} [∀ x, AddCommMonoid (W x)]
+    [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, AddCommMonoid (G x)]
+    [∀ x, Module 𝕜 (G x)] [∀ x, TopologicalSpace (G x)]
+    [∀ x, TopologicalSpace (W x →L[𝕜] G x)]
+    [TopologicalSpace (TotalSpace F fun x ↦ W x →L[𝕜] G x)]
+    [FiberBundle F fun x ↦ W x →L[𝕜] G x]
+    (τ : Cₛ^n⟮I; F, fun x ↦ W x →L[𝕜] G x⟯) (t : ∀ x, W x) :
+    closure {x | τ x (t x) ≠ 0} ⊆ τ.tsupport :=
+  closure_mono fun x hx hτ ↦ hx (by rw [hτ]; rfl)
 
 /-- A field of continuous linear maps evaluates continuously on a `C^n` section on its
 continuity domain. -/
@@ -218,6 +245,32 @@ theorem supportedIn_inter (K L : Set M) :
   simp [subset_inter_iff]
 
 variable (I F n V) in
+/-- The submodule of `C^n` sections vanishing outside `L₀` on the chart target when pulled back
+along `c.symm`. -/
+def zeroOffInChart (c : OpenPartialHomeomorph M E) (L₀ : Set E) :
+    Submodule 𝕜 Cₛ^n⟮I; F, V⟯ where
+  carrier := {s | ∀ y ∈ c.target, y ∉ L₀ → s (c.symm y) = 0}
+  zero_mem' := fun _ _ _ ↦ rfl
+  add_mem' := fun hs₁ hs₂ y hyc hyL ↦ by simp [hs₁ y hyc hyL, hs₂ y hyc hyL]
+  smul_mem' := fun a _ hs y hyc hyL ↦ by simp [hs y hyc hyL]
+
+/-- Membership in `zeroOffInChart` is vanishing on `c.target \ L₀` along `c.symm`. -/
+@[simp]
+theorem mem_zeroOffInChart {c : OpenPartialHomeomorph M E} {L₀ : Set E} {s : Cₛ^n⟮I; F, V⟯} :
+    s ∈ zeroOffInChart I F n V c L₀ ↔ ∀ y ∈ c.target, y ∉ L₀ → s (c.symm y) = 0 :=
+  Iff.rfl
+
+/-- A section supported in a compact subset `K` of a chart source vanishes outside `c '' K` on the
+chart target. -/
+theorem supportedIn_le_zeroOffInChart (c : OpenPartialHomeomorph M E)
+    {K : Compacts M} (hK : (K : Set M) ⊆ c.source) :
+    supportedIn I F n V K ≤ zeroOffInChart I F n V c (c.imageCompact hK) := by
+  intro s hs
+  refine mem_zeroOffInChart.2 fun y hyc hy ↦ s.eq_zero_of_notMem_tsupport fun h ↦ ?_
+  rw [c.coe_imageCompact hK] at hy
+  exact hy ⟨c.symm y, hs h, c.right_inv hyc⟩
+
+variable (I F n V) in
 /-- The submodule of native smooth sections with compact closed support. Its subtype is the
 algebraic compact-test carrier, before a test-space topology is chosen. -/
 def compactlySupported : Submodule 𝕜 Cₛ^n⟮I; F, V⟯ where
@@ -316,6 +369,12 @@ instance instSMulContMDiffMap : SMul C^n⟮I, M; 𝕜⟯ Cₛ^n⟮I; F, V⟯ :=
 @[simp]
 theorem smul_apply (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) (x : M) :
     (f • s) x = f x • s x := (rfl)
+
+/-- The coercion of a section multiplied by a smooth function is the pointwise product. This is
+not a simp lemma: `ContMDiffSection.smul_apply` already evaluates such products pointwise, and
+lemmas such as `CovariantDerivative.apply_smul` are stated with `⇑(f • s)` on the left. -/
+theorem coe_smul_contMDiffMap (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) : ⇑(f • s) = ⇑f • ⇑s :=
+  (rfl)
 
 /-- The scalar-localization linear map agrees with smooth-function multiplication. -/
 @[simp]

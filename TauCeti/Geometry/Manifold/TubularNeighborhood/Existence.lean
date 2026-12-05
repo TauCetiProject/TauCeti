@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
@@ -26,7 +27,10 @@ complementary-coordinate atlas, both independent of that metric.
 
 Projecting the tubular neighbourhood to the base gives a smooth retraction of an open
 neighbourhood of the image onto the embedded manifold
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`).
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`). Applied to a Euclidean embedding of a
+neighbourhood of a nonempty compact set, this gives a smooth map `Φ` of the manifold into a
+Euclidean space and a smooth retraction back near the compact set
+(`IsCompact.exists_euclidean_retraction`).
 
 The tubular neighbourhood also supplies `TauCeti.IsTubularNeighborhood` data on the whole normal
 bundle (`TauCeti.SmoothEmbedding.exists_isTubularNeighborhood_subset`). Its straight-line
@@ -70,8 +74,8 @@ theorem exists_diffeomorph_normalBundle_subset
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
     letI := f.normalSpaceFiberBundle hn hdim
     ∃ W : TopologicalSpace.Opens N, (W : Set N) ⊆ O ∧
-      ∃ Φ : TotalSpace P (fun x ↦ f.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
-        ∀ x, (Φ (zeroSection P (fun x ↦ f.NormalSpace x hn) x) : N) = f x := by
+      ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
+        ∀ x, (Φ (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) : N) = f x := by
   have : LocallyCompactSpace G := J.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := J) (n := ⊤) (F := V)
@@ -106,9 +110,9 @@ theorem exists_contMDiffOn_retraction [Nonempty M] (f : SmoothEmbedding I J ∞ 
   refine ⟨W, W.isOpen, range_subset_iff.2 hfW, hWO, r, fun y hy ↦ ?_, fun x ↦ ?_⟩
   · have hsmooth : ContMDiff J I ∞ fun w : W ↦ r w := by
       simp only [hrW]
-      exact (contMDiff_proj (fun x ↦ f.NormalSpace x hn)).comp Φ.symm.contMDiff
+      exact (contMDiff_proj (fun x ↦ f.isImmersion.NormalSpace x hn)).comp Φ.symm.contMDiff
     exact (contMDiffAt_subtype_iff (x := ⟨y, hy⟩).1 (hsmooth _)).contMDiffWithinAt
-  · have h : Φ.symm ⟨f x, hfW x⟩ = zeroSection P (fun x ↦ f.NormalSpace x hn) x :=
+  · have h : Φ.symm ⟨f x, hfW x⟩ = zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x :=
       Φ.symm_apply_eq.2 (Subtype.ext (hΦ x).symm)
     rw [hrW ⟨f x, hfW x⟩, h, zeroSection_proj]
 
@@ -120,7 +124,7 @@ theorem exists_isTubularNeighborhood_subset
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     {O : Set N} (hO : IsOpen O) (hfO : range f ⊆ O) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-    ∃ Φ : TotalSpace P (fun x ↦ f.NormalSpace x hn) → N,
+    ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) → N,
       IsTubularNeighborhood f univ (univ.domRestrict Φ) ∧ range Φ ⊆ O := by
   intro hn
   let := f.normalSpaceFiberBundle hn hdim
@@ -128,7 +132,7 @@ theorem exists_isTubularNeighborhood_subset
   obtain ⟨W, hWO, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
   refine ⟨fun v ↦ Φ v, ⟨isOpen_univ, fun _ ↦ mem_univ _, fun x ↦ ?_, ?_, f.isEmbedding,
     fun x ↦ hΦ x, ?_⟩, ?_⟩
-  · simpa using starConvex_univ (𝕜 := ℝ) (0 : f.NormalSpace x hn)
+  · simpa using starConvex_univ (𝕜 := ℝ) (0 : f.isImmersion.NormalSpace x hn)
   · exact W.isOpen.isOpenEmbedding_subtypeVal.comp
       (Φ.toHomeomorph.isOpenEmbedding.comp isOpen_univ.isOpenEmbedding_subtypeVal)
   · exact (continuous_subtypeVal.comp continuous_fst).smul_totalSpace
@@ -167,3 +171,31 @@ theorem exists_homotopyEquiv_subset (f : SmoothEmbedding I J ∞ M N) {O : Set N
   exact hΦO (mem_range_self _)
 
 end TauCeti.SmoothEmbedding
+
+section Euclidean
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+
+/-- **A Euclidean retraction near a compact set.** A nonempty compact subset `K` of a Hausdorff
+boundaryless manifold modelled on a finite-dimensional space has an open neighbourhood `W` and a
+smooth map `Φ` into some Euclidean space, with a map `R` back into `W`, smooth on an open
+neighbourhood `V` of `Φ(W)`, such that `R ∘ Φ` is the identity on `W`. -/
+theorem IsCompact.exists_euclidean_retraction {K : Set M} (hK : IsCompact K) (hKne : K.Nonempty) :
+    ∃ W : Set M, IsOpen W ∧ K ⊆ W ∧ ∃ (n : ℕ) (Φ : M → EuclideanSpace ℝ (Fin n)),
+      ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ Φ ∧ ∃ V : Set (EuclideanSpace ℝ (Fin n)),
+        IsOpen V ∧ Φ '' W ⊆ V ∧ ∃ R : EuclideanSpace ℝ (Fin n) → M,
+          ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ R V ∧ (∀ y, R y ∈ W) ∧
+            ∀ y ∈ W, R (Φ y) = y := by
+  obtain ⟨W, hKW, -, n, Φ, hΦ, e, he⟩ := hK.exists_opens_smoothEmbedding_euclidean_eq (I := I)
+  have : Nonempty W := ⟨⟨_, hKW hKne.some_mem⟩⟩
+  obtain ⟨V, hVo, heV, -, r, hr, hre⟩ := e.exists_contMDiffOn_retraction isOpen_univ (subset_univ _)
+  refine ⟨W, W.isOpen, hKW, n, Φ, hΦ, V, hVo, ?_, fun y ↦ r y,
+    contMDiff_subtypeVal.comp_contMDiffOn hr, fun y ↦ (r y).property,
+    fun y hy ↦ by simp only [← he ⟨y, hy⟩, hre]⟩
+  rintro _ ⟨y, hy, rfl⟩
+  rw [← he ⟨y, hy⟩]
+  exact heV (mem_range_self _)
+
+end Euclidean

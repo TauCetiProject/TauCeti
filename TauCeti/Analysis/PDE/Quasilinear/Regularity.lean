@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
-import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Interior regularity for quasilinear divergence-form equations
@@ -42,6 +45,13 @@ weak solution agrees almost everywhere with a function that is `C²` on `Ω` and
 derivative is `α`-Hölder on every compact subset of `Ω`
 (`exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_energyFormH1_quasilinear_eq`).
 This is interior `C^{2,α}` regularity.
+
+Only the values of `A(x, s)` for `s` in the range `[-M, M]` of a solution matter. Truncating the
+coefficient to `A(x, max (-M) (min M s))` keeps its ellipticity, Hölder and Lipschitz constants on
+that range and makes them hold for every `s`
+(`TauCeti.PDE.uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min`), and when
+`|u| ≤ M` it does not change the equation
+(`TauCeti.PDE.energyFormH1_max_neg_min_eq_of_ae_abs_le`).
 
 ## The bootstrap
 
@@ -157,14 +167,12 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
       aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
       (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
   -- The datum `G` is bounded on the bounded set `B`.
-  have hGB : HolderOnWith KG α G B := hG.mono hB
-  obtain ⟨MG, hMG⟩ := (hGB.isBounded_image hBb).exists_norm_le
   have hGtop : MemLp G ⊤ (volume.restrict B) :=
-    memLp_top_of_bound ((hGB.continuousOn hα).aestronglyMeasurable B.isOpen.measurableSet) MG
-      (ae_restrict_of_forall_mem B.isOpen.measurableSet (forall_mem_image.1 hMG))
+    (hG.mono hB).memLp_top hα hBb B.isOpen.measurableSet subset_rfl
   have hfB : MemLp f q (volume.restrict B) := hf.mono_measure hrestr
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hB hint hu
-    (hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+    (c := 0) (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (hfB.mono_exponent hq2)
+  simp only [sub_zero] at hw
   have hK : cthickening (R / 4) (thickening (R / 2) S) ⊆
       (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) :=
     hBdef ▸ (cthickening_thickening_subset (by positivity) _ _).trans
@@ -176,11 +184,11 @@ private theorem exists_holderOnWith_preciseRepresentative_value (hα : 0 < α) (
     (B.isOpen.mem_nhds (hK (self_subset_cthickening _ hx))) (W1p.value_restrictL_ae hB u)
 
 /-- The coefficient `A(x, v(x))` frozen at a `γ`-Hölder function `v` is `γ`-Hölder on a bounded
-set, when `A` is `α`-Hölder in `x`, with `γ ≤ α`, and Lipschitz in `s`. -/
-private theorem holderOnWith_matrixBilinearForm_comp {T : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    {D : ℝ≥0} (hD : ∀ x ∈ T, ∀ y ∈ T, edist x y ≤ D) (hTΩ : T ⊆ Omega)
-    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) Omega)
-    (hAs : ∀ x ∈ Omega, LipschitzWith L fun s => matrixBilinearForm (A x s))
+set `T`, when `A` is `α`-Hölder in `x ∈ S ⊇ T`, with `γ ≤ α`, and Lipschitz in `s`. -/
+theorem holderOnWith_matrixBilinearForm_comp {S T : Set (EuclideanSpace ℝ (Fin (n + 1)))}
+    {D : ℝ≥0} (hD : ∀ x ∈ T, ∀ y ∈ T, edist x y ≤ D) (hTΩ : T ⊆ S)
+    (hAx : ∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x s))
     {γ Cv : ℝ≥0} (hγα : γ ≤ α) {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     (hv : HolderOnWith Cv γ v T) :
     HolderOnWith (Kx * D ^ ((α : ℝ) - γ) + L * Cv) γ
@@ -221,9 +229,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   -- A bound for the distances in the bounded set `S_ρ`.
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, ∀ x ∈ thickening ρ S, ∀ y ∈ thickening ρ S, edist x y ≤ D :=
-    ⟨(Metric.ediam (thickening ρ S)).toNNReal, fun x hx y hy => by
-      rw [ENNReal.coe_toNNReal (Metric.isBounded_iff_ediam_ne_top.1 hS.thickening)]
-      exact Metric.edist_le_ediam_of_mem hx hy⟩
+    ⟨_, fun _ hx _ hy => Metric.edist_le_diam_of_mem hS.thickening hx hy⟩
   have haK := holderOnWith_matrixBilinearForm_comp hD hρS hAx hAs hγα (hv.of_le hD hγγ₀)
   have hGK : HolderOnWith (KG * D ^ ((α : ℝ) - γ)) γ G (thickening ρ S) :=
     (hG.mono hρS).of_le hD hγα
@@ -245,6 +251,17 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
       (n := n) hβ hβ1 hβγ hq2 hβq (lam := lam) (Lam := Lam)
       (M := ↑(Kx * D ^ ((α : ℝ) - γ) + L * (Cv * D ^ ((γ₀ : ℝ) - γ))) * ρ ^ (γ : ℝ))
   exact ⟨_, h hell haK hGK le_rfl (hf.mono_measure (Measure.restrict_mono hρS le_rfl)) hu' hρ hρS⟩
+
+/-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
+`q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
+theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
+  rcases eq_or_ne q ⊤ with rfl | hqt
+  · simp
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
+    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
+    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
+    exact (div_lt_one hq0).1 (by linarith)
 
 /-- **Interior `C^{1,β}` regularity for quasilinear divergence-form equations.** Let `Ω ⊆ ℝⁿ⁺¹`
 be open and let `A(x, s)` be a field of matrices, uniformly elliptic with constants `λ, Λ` in `x`
@@ -280,15 +297,8 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
     (hR : 0 < R) (hRS : thickening R S ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   have hα : 0 < α := hβ.trans_le hβα
-  -- The datum costs `(n + 1) / q < 1` of a derivative, so `q > n + 1`.
-  have hβ' : (0 : ℝ) < β := hβ
-  have hqn : (n : ℝ≥0∞) + 1 < q := by
-    rcases eq_or_ne q ⊤ with rfl | hqt
-    · simp
-    · have hq0 : 0 < q.toReal := ENNReal.toReal_pos (by rintro rfl; simp at hq2) hqt
-      refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
-      rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
-      exact (div_lt_one hq0).1 (by linarith)
+  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+    (zero_lt_two.trans_le hq2).ne' hβq
   -- De Giorgi: `ū` is `γ₀`-Hölder on `S_{R/2}`.
   obtain ⟨γ₀, C₀, hγ₀, h₀⟩ :=
     exists_holderOnWith_preciseRepresentative_value hα hq2 hqn hA hAx hAs hG hf hu hS hR hRS
@@ -348,11 +358,8 @@ private theorem exists_mem_nhds_holderOnWith_preciseRepresentative_gradient (hα
   have hBΩ : B ≤ Omega := (ball_subset_ball (min_le_right _ _)).trans hρΩ
   -- The datum is Hölder, hence bounded, on `B`.
   have hfB : HolderOnWith Cf α f B := hCf.mono (ball_subset_ball (min_le_left _ _))
-  obtain ⟨M, hM⟩ := (hfB.isBounded_image isBounded_ball).exists_norm_le
   have hftop : MemLp f ⊤ (volume.restrict B) :=
-    memLp_top_of_bound ((hfB.continuousOn hα).aestronglyMeasurable
-      B.isOpen.measurableSet) M (ae_restrict_of_forall_mem B.isOpen.measurableSet
-        (forall_mem_image.1 hM))
+    hfB.memLp_top hα isBounded_ball B.isOpen.measurableSet subset_rfl
   -- The restriction of `u` to `B` solves the restricted equation against test functions.
   have huB : ∀ φ : 𝓓(B, ℝ), energyFormH1 (fun y => A y (W1p.value (W1p.restrictL hBΩ u) y)) 0 0
       (W1p.restrictL hBΩ u) (W1p.ofTestFunctionₗ volume B 2 φ) =
@@ -439,11 +446,11 @@ theorem
           exact ⟨ball p r, ball_mem_nhds p hr, C, hC i j⟩) hg₁ hdg₁H le_rfl le_rfl hx
     obtain ⟨r, hr, hrT⟩ := nhds_basis_ball.mem_iff.1
       (Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 fun j => hT i j)
-    refine ⟨r, hr, ∑ i, ∑ j, C i j, fun i j => ((hC i j).mono
-      (hrT.trans ((iInter_subset _ i).trans (iInter_subset _ j)))).mono_const ?_⟩
-    exact (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
-      (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le)
-        (Finset.mem_univ i))
+    obtain ⟨C', hC'⟩ := exists_forall_holderOnWith_of_finite
+      (f := fun p : Fin (n + 1) × Fin (n + 1) => fderiv ℝ fun y => A y (g₁ y) p.1 p.2)
+      fun p => ⟨_, (hC p.1 p.2).mono
+        (hrT.trans ((iInter_subset _ p.1).trans (iInter_subset _ p.2)))⟩
+    exact ⟨r, hr, C', fun i j => hC' (i, j)⟩
   -- `u` solves the linear equation with this coefficient, and the linear theorem applies.
   refine exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_contDiffOn hα hα1
     (UniformlyEllipticOn.apply_of_forall hA g₁) ha hda hf hfH fun v => ?_
@@ -453,3 +460,41 @@ theorem
 end PDE
 
 end TauCeti
+
+namespace TauCeti.PDE
+
+/-! ### Truncating the coefficient outside a bounded range -/
+
+/-- **Truncating the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
+constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
+`s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
+every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoEMetricSpace X] {S : Set X} {A : X → ℝ → Matrix ι ι ℝ}
+    {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
+    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
+    (∀ s, UniformlyEllipticOn S (fun x => A x (max (-M) (min M s))) lam Lam) ∧
+      (∀ s, HolderOnWith Kx α (fun x => matrixBilinearForm (A x (max (-M) (min M s)))) S) ∧
+      ∀ x ∈ S, LipschitzWith L fun s => matrixBilinearForm (A x (max (-M) (min M s))) :=
+  ⟨fun s => hA _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun s => hAx _ (projIcc (-M) M (neg_le_self hM) s).property,
+    fun x hx => by
+      simpa [Function.comp_def, coe_projIcc] using (lipschitzOnWith_iff_restrict.1 (hAs x hx)).comp
+        (LipschitzWith.projIcc (neg_le_self hM))⟩
+
+/-- If `|u| ≤ M` almost everywhere on `Ω`, the energy form of the coefficient `A(x, u)` frozen at
+`u` is unchanged when `A` is truncated to `A(x, max (-M) (min M u))`: a weak solution with one of
+these coefficients is a weak solution with the other. -/
+theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {u : W1p mu Ω 2} {M : ℝ}
+    (huM : ∀ᵐ x ∂mu.restrict Ω, |W1p.value u x| ≤ M) (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
+    energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
+      energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [max_neg_min_eq_self_of_abs_le hx]) .rfl .rfl
+    u v
+
+end TauCeti.PDE

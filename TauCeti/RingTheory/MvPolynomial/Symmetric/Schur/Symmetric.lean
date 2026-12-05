@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Sign
-public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Adjacent
 public import TauCeti.Combinatorics.Young.BenderKnuth
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 
@@ -47,6 +46,8 @@ polynomials they generalize already live.
 * `TauCeti.isSymmetric_diagramSchurPoly` and `TauCeti.schurPoly_isSymmetric`: **Schur polynomials
   are symmetric**.
 * `TauCeti.schurPoly_mem_symmetricSubalgebra`: the same, read in
+  `MvPolynomial.symmetricSubalgebra`.
+* `TauCeti.symmetricDiagramSchurPoly`: the Schur polynomial of a diagram as an element of
   `MvPolynomial.symmetricSubalgebra`.
 
 ## References
@@ -138,23 +139,38 @@ the single exchange `TauCeti.rename_swap_diagramSchurPoly` supplied by the Bende
 gives the whole symmetry. -/
 theorem isSymmetric_diagramSchurPoly (N : ℕ) (R : Type*) [CommSemiring R] (μ : YoungDiagram) :
     (diagramSchurPoly N R μ).IsSymmetric := by
-  intro e
-  match N with
-  | 0 =>
-    rw [Subsingleton.elim e 1]
-    simp
-  | M + 1 =>
-    have hmem : e ∈ Submonoid.closure
-        (Set.range fun i : Fin M => Equiv.swap i.castSucc i.succ) := by
-      rw [Equiv.Perm.mclosure_swap_castSucc_succ]
-      trivial
-    induction hmem using Submonoid.closure_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact rename_swap_diagramSchurPoly R μ (by simp)
-    | one => simp
-    | mul x y _ _ hx hy =>
-      rw [Equiv.Perm.coe_mul, ← rename_rename, hy, hx]
+  apply (isSymmetric_iff_rename_adjacent_swap_eq _).mpr
+  intro i
+  exact rename_swap_diagramSchurPoly R μ rfl
+
+/-- **Schur polynomials are symmetric**, read as membership in
+`MvPolynomial.symmetricSubalgebra`. -/
+theorem diagramSchurPoly_mem_symmetricSubalgebra (N : ℕ) (R : Type*) [CommSemiring R]
+    (μ : YoungDiagram) : diagramSchurPoly N R μ ∈ symmetricSubalgebra (Fin N) R :=
+  (mem_symmetricSubalgebra _).mpr (isSymmetric_diagramSchurPoly N R μ)
+
+/-- The Schur polynomial `TauCeti.diagramSchurPoly N R μ`, as an element of
+`MvPolynomial.symmetricSubalgebra`. -/
+noncomputable def symmetricDiagramSchurPoly (N : ℕ) (R : Type*) [CommSemiring R]
+    (μ : YoungDiagram) : symmetricSubalgebra (Fin N) R :=
+  ⟨diagramSchurPoly N R μ, diagramSchurPoly_mem_symmetricSubalgebra N R μ⟩
+
+@[simp, norm_cast]
+theorem coe_symmetricDiagramSchurPoly (N : ℕ) (μ : YoungDiagram) :
+    (symmetricDiagramSchurPoly N R μ : MvPolynomial (Fin N) R) = diagramSchurPoly N R μ :=
+  (rfl)
+
+/-- The Schur polynomial of the empty diagram is `1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricDiagramSchurPoly_bot (N : ℕ) :
+    symmetricDiagramSchurPoly N R ⊥ = 1 :=
+  Subtype.ext (by simp [diagramSchurPoly_bot])
+
+/-- The Schur polynomial of a diagram with more than `N` rows vanishes in the symmetric
+subalgebra of `N` variables. -/
+theorem symmetricDiagramSchurPoly_eq_zero_of_lt_colLen {N : ℕ} {μ : YoungDiagram}
+    (h : N < μ.colLen 0) : symmetricDiagramSchurPoly N R μ = 0 :=
+  Subtype.ext (by simp [diagramSchurPoly_eq_zero_of_lt_colLen h])
 
 /-- Renaming a diagram Schur polynomial along a bijection of finite alphabets preserves it. -/
 @[simp]
@@ -170,6 +186,16 @@ diagram-indexed Schur polynomial. -/
 theorem schurPoly_fin_shapePartition (N : ℕ) (μ : YoungDiagram) :
     schurPoly (Fin N) R (shapePartition μ) = diagramSchurPoly N R μ := by
   rw [schurPoly_eq_rename, ofPartition_shapePartition, rename_diagramSchurPoly]
+
+/-- The partition-indexed Schur polynomial in `Fin N` of the partition read off a Young diagram is
+its diagram-indexed Schur polynomial; this is `TauCeti.schurPoly_fin_shapePartition` for a
+diagram whose size is recorded as an arbitrary `d`. Both lemmas are needed: `simp` rewrites
+`μ.toPartition rfl` to the opaque `TauCeti.shapePartition μ`
+(`TauCeti.toPartition_eq_shapePartition`), which this lemma no longer matches. -/
+@[simp]
+theorem schurPoly_fin_toPartition (N : ℕ) {μ : YoungDiagram} {d : ℕ} (h : μ.card = d) :
+    schurPoly (Fin N) R (μ.toPartition h) = diagramSchurPoly N R μ := by
+  rw [schurPoly_eq_rename, YoungDiagram.ofPartition_toPartition, rename_diagramSchurPoly]
 
 /-- Renaming a symmetric polynomial along a bijection of alphabets keeps it symmetric. -/
 private theorem isSymmetric_rename {σ τ : Type*} {p : MvPolynomial τ R} (hp : p.IsSymmetric)

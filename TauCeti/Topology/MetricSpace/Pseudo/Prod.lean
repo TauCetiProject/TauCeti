@@ -23,7 +23,14 @@ of a set with a ball about a common centre, is injective on their union, since o
 
 In `ℝ × ℝ` with the sup distance, every point is within `1 / 2` of the integer point obtained by
 rounding its coordinates (`Prod.dist_round_le`), so the open unit balls about the integer points
-cover the plane.
+cover the plane. A ball of radius `r` about `w` lies in the half-space `s ≥ σ` once
+`σ ≤ w.1 - r` (`Prod.ball_subset_Ici_prod`), which is how balls are kept inside half-cylinders
+that exhaust a cylinder: if `σₙ → -∞`, every ball eventually lies in the half-spaces `s ≥ σₙ`
+(`Filter.Tendsto.eventually_ball_subset_Ici_prod`).
+
+A neighbourhood of `(t, x)` in a product contains every point `(s, y)` with `dist s t < r` and
+`y ∈ ball x r` for small `r > 0`, and `r` can be chosen so that a function continuous at `x` also
+moves by less than a given `δ` on that ball (`TauCeti.exists_pos_forall_mem_of_mem_nhds`).
 -/
 
 public section
@@ -53,7 +60,43 @@ theorem Prod.dist_round_le (y : ℝ × ℝ) : dist y ((round y.1 : ℝ), (round 
   rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
   exact max_le (abs_sub_round _) (abs_sub_round _)
 
+/-- In `ℝ × Y`, with the sup distance, the ball of radius `r` about `w` lies in the half-space
+`[σ, ∞) × Y` as soon as `σ ≤ w.1 - r`. -/
+theorem Prod.ball_subset_Ici_prod {Y : Type*} [PseudoMetricSpace Y] {σ r : ℝ} {w : ℝ × Y}
+    (h : σ ≤ w.1 - r) : Metric.ball w r ⊆ Ici σ ×ˢ univ := by
+  intro y hy
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq] at hy
+  exact ⟨mem_Ici.2 (h.trans (sub_lt_comm.1 (abs_sub_lt_iff.1 hy.1).2).le), mem_univ _⟩
+
+/-- If `σ` tends to `-∞` along `l`, then eventually along `l` the ball of radius `r` about `w` in
+`ℝ × Y`, with the sup distance, lies in the half-space `[σ n, ∞) × Y`. -/
+theorem Filter.Tendsto.eventually_ball_subset_Ici_prod {α Y : Type*} [PseudoMetricSpace Y]
+    {l : Filter α} {σ : α → ℝ} (hσ : Tendsto σ l atBot) (w : ℝ × Y) (r : ℝ) :
+    ∀ᶠ n in l, Metric.ball w r ⊆ Ici (σ n) ×ˢ univ :=
+  (hσ.eventually_le_atBot (w.1 - r)).mono fun _ ↦ Prod.ball_subset_Ici_prod
+
 namespace TauCeti
+
+section Neighbourhood
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+
+/-- **Small product balls in a neighbourhood.** If `N` is a neighbourhood of `(t, x)` in `X × Y`
+and `g : Y → ℝ` is continuous at `x`, then for some `r > 0` every `(s, y)` with `dist s t < r` and
+`y ∈ ball x r` lies in `N` and has `g y - g x ∈ (-δ, δ)`. -/
+theorem exists_pos_forall_mem_of_mem_nhds {N : Set (X × Y)} {t : X} {x : Y} (hN : N ∈ 𝓝 (t, x))
+    {g : Y → ℝ} (hg : ContinuousAt g x) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ r > 0, ∀ s y, dist s t < r → y ∈ Metric.ball x r → (s, y) ∈ N ∧ g y - g x ∈ Ioo (-δ) δ := by
+  obtain ⟨r₁, hr₁, hr₁N⟩ := Metric.mem_nhds_iff.1 hN
+  obtain ⟨r₂, hr₂, hr₂g⟩ := Metric.eventually_nhds_iff.1 (Metric.tendsto_nhds.1 hg δ hδ)
+  refine ⟨min r₁ r₂, lt_min hr₁ hr₂, fun s y hs hy ↦ ⟨hr₁N ?_, ?_⟩⟩
+  · rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+    exact ⟨hs.trans_le (min_le_left _ _), (Metric.mem_ball.1 hy).trans_le (min_le_left _ _)⟩
+  · have := hr₂g ((Metric.mem_ball.1 hy).trans_le (min_le_right _ _))
+    rw [Real.dist_eq] at this
+    exact mem_Ioo.2 (abs_lt.1 this)
+
+end Neighbourhood
 
 variable {ι X F F' : Type*} [PseudoMetricSpace F] {Φ : X × F → X × F'} {U : Set ι}
   {V : ι → Set X} {c : F} {r : ι → ℝ}

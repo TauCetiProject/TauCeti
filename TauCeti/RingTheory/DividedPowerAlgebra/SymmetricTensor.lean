@@ -31,7 +31,8 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
 
 * `DividedPowerAlgebra.toTensorPower_mem_symmetricTensors`: its values are symmetric tensors.
 * `DividedPowerAlgebra.symmetricTensorMap R M d`: the corestriction
-  `Γ^d_R(M) → TensorPower.symmetricTensors R M d`.
+  `Γ^d_R(M) → TensorPower.symmetricTensors R M d`, natural in `M`
+  (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
 * `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a free module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
 
@@ -87,7 +88,7 @@ theorem toTensorPower_mem_symmetricTensors (d : ℕ)
     LinearMap.toPolynomialLaw_toFun]
   obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq y
   rw [TensorPower.diagonalLaw_toFun_sum_tmul, map_sum, Fintype.piFinset_univ]
-  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_coe, reindex_tprod]
+  simp only [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, reindex_tprod]
   -- reindex the words by `σ`
   refine Fintype.sum_equiv (Equiv.arrowCongr σ (Equiv.refl _)) _ _ fun w ↦ ?_
   simp only [Equiv.arrowCongr_apply, Function.comp_apply, Equiv.coe_refl, id_eq]
@@ -104,6 +105,15 @@ def symmetricTensorMap (d : ℕ) :
 theorem coe_symmetricTensorMap_apply (d : ℕ) (x : homogeneousSubmodule (R := R) (M := M) d) :
     (symmetricTensorMap R M d x : ⨂[R]^d M) = toTensorPower d x :=
   (rfl)
+
+/-- The comparison with symmetric tensors is natural: it intertwines the map induced by a linear
+map `f` on homogeneous divided powers with the map `f` induces on symmetric tensors. -/
+theorem symmetricTensorMap_comp_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N]
+    [Module R N] (d : ℕ) (f : M →ₗ[R] N) :
+    symmetricTensorMap R N d ∘ₗ mapHomogeneousSubmodule f d =
+      TensorPower.mapSymmetricTensors f d ∘ₗ symmetricTensorMap R M d := by
+  ext x
+  simpa using congr($(toTensorPower_comp_mapHomogeneousSubmodule d f) x)
 
 /-! ### Free modules -/
 
@@ -144,8 +154,8 @@ of occurrences of the letter `j` in the word `w`. -/
 private def basisProd (w : Fin d → κ) : homogeneousSubmodule (R := R) (M := M) d :=
   ⟨∏ j ∈ Finset.univ.image w, dp R ((∑ t, Finsupp.single (w t) 1 : κ →₀ ℕ) j) (b j),
     prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq _ _ _
-      ((Finsupp.sum_sum_single_one_apply fun t ↦
-        Finset.mem_image_of_mem w (Finset.mem_univ t)).trans (Fintype.card_fin d))⟩
+      ((Finsupp.sum_sum_single_one_apply fun t _ ↦
+        Finset.mem_image_of_mem w (Finset.mem_univ t)).trans (by simp))⟩
 
 /-- The value of `toTensorPower` on `basisProd b w` is the sum of the product basis vectors over
 all words with the same letters as `w`. -/
@@ -154,11 +164,12 @@ private theorem toTensorPower_basisProd (w : Fin d → κ) :
       ∑ v ∈ Fintype.piFinset (fun _ : Fin d ↦ Finset.univ.image w) with
         Sym.ofFn v = Sym.ofFn w, Basis.piTensorProduct (fun _ ↦ b) v := by
   have hF : (∑ t, Finsupp.single (w t) 1 : κ →₀ ℕ).support ⊆ Finset.univ.image w := fun j hj ↦ by
-    obtain ⟨t, rfl⟩ := Finsupp.sum_single_one_apply_ne_zero_iff.mp (Finsupp.mem_support_iff.mp hj)
+    obtain ⟨t, -, rfl⟩ :=
+      Finsupp.sum_single_one_apply_ne_zero_iff.mp (Finsupp.mem_support_iff.mp hj)
     exact Finset.mem_image_of_mem w (Finset.mem_univ t)
   rw [basisProd, toTensorPower_prod_dp_eq_sum_tprod d _ b _ hF
-    ((Finsupp.sum_sum_single_one_apply fun t ↦ Finset.mem_image_of_mem w (Finset.mem_univ t)).trans
-      (Fintype.card_fin d))]
+    ((Finsupp.sum_sum_single_one_apply fun t _ ↦
+      Finset.mem_image_of_mem w (Finset.mem_univ t)).trans (by simp))]
   simp only [Sym.sum_single_eq_sum_single_iff, Basis.piTensorProduct_apply]
 
 /-- The map back from tensors to divided powers: the product basis vector of a chosen word goes to
@@ -192,20 +203,22 @@ private theorem fromTensorPower_comp_toTensorPower :
     (fun v hv w hw h ↦ ?_) (fun l hl ↦ ?_) (fun w hw ↦ ?_)
   · rw [Finset.mem_filter, Fintype.mem_piFinset] at hw
     refine Finset.mem_finsuppAntidiag.mpr
-      ⟨(Finsupp.sum_sum_single_one_apply hw.1).trans (Fintype.card_fin d), fun j hj ↦ ?_⟩
-    obtain ⟨t, rfl⟩ := Finsupp.sum_single_one_apply_ne_zero_iff.mp (Finsupp.mem_support_iff.mp hj)
+      ⟨(Finsupp.sum_sum_single_one_apply fun t _ ↦ hw.1 t).trans (by simp), fun j hj ↦ ?_⟩
+    obtain ⟨t, -, rfl⟩ :=
+      Finsupp.sum_single_one_apply_ne_zero_iff.mp (Finsupp.mem_support_iff.mp hj)
     exact hw.1 t
   · rw [← (Finset.mem_filter.mp hv).2, ← (Finset.mem_filter.mp hw).2,
       canonWord_eq_canonWord_iff, ← Sym.sum_single_eq_sum_single_iff, h]
   · rw [Finset.mem_finsuppAntidiag] at hl
-    obtain ⟨w₀, hw₀⟩ := (Finsupp.exists_sum_single_eq_iff l).2
-      ((Finsupp.sum_of_support_subset l hl.2 _ fun _ _ ↦ rfl).trans hl.1)
+    obtain ⟨w₀, hw₀⟩ := (Finsupp.exists_sum_single_eq_iff (ι := Fin d) l).2 <| by
+      rw [Finsupp.degree_apply, Finset.sum_subset hl.2 fun _ _ ↦ Finsupp.notMem_support_iff.1,
+        hl.1, Fintype.card_fin]
     have hcount : ∑ t, Finsupp.single (canonWord w₀ t) 1 = l := by
       rw [Sym.sum_single_eq_sum_single_iff.mpr (ofFn_canonWord w₀), hw₀]
     refine ⟨canonWord w₀, Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun t ↦ hl.2 ?_,
       canonWord_canonWord w₀⟩, hcount⟩
     rw [Finsupp.mem_support_iff, ← hcount]
-    exact Finsupp.sum_single_one_apply_ne_zero_iff.mpr ⟨t, rfl⟩
+    exact Finsupp.sum_single_one_apply_ne_zero_iff.mpr ⟨t, Finset.mem_univ t, rfl⟩
   · rw [Finset.mem_filter, Fintype.mem_piFinset] at hw
     have hmaps : ∀ t ∈ Finset.univ, w t ∈ s.support := fun t _ ↦ hw.1 t
     congr 1
@@ -213,13 +226,12 @@ private theorem fromTensorPower_comp_toTensorPower :
       simp [Finsupp.sum_single_one_apply]
     · apply Subtype.ext
       rw [DirectSum.decompose_of_mem_same _ (prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq _ b _
-        ((Finsupp.sum_sum_single_one_apply hw.1).trans (Fintype.card_fin d))), basisProd]
+        ((Finsupp.sum_sum_single_one_apply fun t _ ↦ hw.1 t).trans (by simp))), basisProd]
       -- letters of `s.support` outside the word have exponent zero
       refine Finset.prod_subset_one_on_sdiff (Finset.image_subset_iff.mpr hmaps)
         (fun j hj ↦ ?_) fun _ _ ↦ rfl
       rw [Finset.mem_sdiff, Finset.mem_image] at hj
-      rw [not_ne_iff.mp (mt Finsupp.sum_single_one_apply_ne_zero_iff.mp fun ⟨t, ht⟩ ↦
-        hj.2 ⟨t, Finset.mem_univ t, ht⟩), dp_zero]
+      rw [not_ne_iff.mp (mt Finsupp.sum_single_one_apply_ne_zero_iff.mp hj.2), dp_zero]
 
 /-- On product basis vectors, `toTensorPower ∘ fromTensorPower b` followed by the coordinate at a
 word `w` is the coordinate at the chosen word of `w`. -/
@@ -229,7 +241,8 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
       Finsupp.lapply (canonWord w) ∘ₗ
         (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap := by
   refine (Basis.piTensorProduct fun _ : Fin d ↦ b).ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply, Basis.repr_self,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+      Basis.repr_self,
     Finsupp.single_apply, eq_canonWord_iff]
   rw [Basis.piTensorProduct_apply, fromTensorPower_tprod]
   by_cases hv : canonWord v = v
@@ -261,7 +274,7 @@ private theorem symmetricTensorMap_bijective_of_basis :
   · rw [coe_symmetricTensorMap_apply]
     refine (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.injective (Finsupp.ext fun w ↦ ?_)
     have h := LinearMap.congr_fun (lapply_repr_toTensorPower_fromTensorPower b w) t
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lapply_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at h
     rw [h]
     -- the coordinates of a symmetric tensor are constant on words with the same letters
     obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (ofFn_canonWord w).symm

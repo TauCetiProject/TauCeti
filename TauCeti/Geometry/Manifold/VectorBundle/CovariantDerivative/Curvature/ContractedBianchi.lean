@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Derivative
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.DifferentiatedSymmetries
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -61,8 +64,6 @@ trace of `derivCurvatureTensor`.
 
 * `CovariantDerivative.exists_frame_sum_derivCurvatureTensor`: contracting `(∇_v R)(·, B) C`
   against the output gives `(∇_v Ric)(B, C)`.
-* `CovariantDerivative.derivRicciTensor`: the covariant derivative of Ricci curvature, with
-  its direction of differentiation last.
 * `CovariantDerivative.derivRicciTensor_eq_trace`: covariant differentiation commutes with
   the Ricci trace, without a metric assumption.
 * `CovariantDerivative.trace_derivCurvatureTensor_eq_sub`: the metric-free first contracted
@@ -74,6 +75,12 @@ trace of `derivCurvatureTensor`.
   the trace of `∇Ric` is the derivative of scalar curvature.
 * `CovariantDerivative.IsMetricCompatible.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature`:
   the twice contracted second Bianchi identity `2 div Ric = d Scal`.
+* `IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature`,
+  in the namespace `CovariantDerivative`: the same identity for the divergence of the Ricci tensor
+  as a field of bilinear forms.
+* `CovariantDerivative.rieszDual_divergenceBilinearTensor_ricciTensor_eq_mgradient` and
+  `CovariantDerivative.divergence_rieszDual_divergenceBilinearTensor_ricciTensor`: for the
+  Levi-Civita connection, `div Ric = ½ grad Scal` and `div (div Ric) = ½ Δ Scal`.
 
 ## References
 
@@ -248,29 +255,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
 
-/-- The covariant derivative of Ricci curvature, with the direction of differentiation last:
-`derivRicciTensor x u v w = (∇_w Ric)(u, v)`. -/
-def derivRicciTensor (x : M) :
-    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x
-
-/-- The covariant derivative of Ricci curvature uses the native bilinear-tensor derivative. -/
-theorem derivRicciTensor_def (x : M) :
-    cov.derivRicciTensor x =
-      cov.derivBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x :=
-  (rfl)
-
-/-- On vector fields differentiable at `x`, the derivative of Ricci curvature is the
-directional derivative of its evaluation minus the two connection corrections. -/
-theorem derivRicciTensor_apply {σ τ : Π y : M, TangentSpace I y} {x : M}
-    (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) (v : TangentSpace I x) :
-    cov.derivRicciTensor x (σ x) (τ x) v =
-      mvfderiv I (fun y ↦ cov.ricciTensor y (σ y) (τ y)) x v -
-        cov.ricciTensor x (cov σ x v) (τ x) - cov.ricciTensor x (σ x) (cov τ x v) := by
-  rw [derivRicciTensor_def]
-  exact cov.derivBilinearTensor_apply
-    (fun _ _ h₁ h₂ ↦ cov.mdifferentiableAt_ricciTensor_apply h₁ h₂) hσ hτ v
-
 /-- Covariant differentiation commutes with the trace defining Ricci curvature:
 `(∇_v Ric)(u, w) = tr (z ↦ (∇_v R)(z, u) w)`. No metric is needed. -/
 theorem derivRicciTensor_eq_trace (x : M) (u w v : TangentSpace I x) :
@@ -416,5 +400,45 @@ theorem IsMetricCompatible.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvat
     simp only [cov.sum_inner_derivCurvatureTensor_eq_derivRicciTensor,
       hcov.derivRicciTensor_comm ht x v]
   linarith
+
+/-- **The twice contracted second Bianchi identity** `2 div Ric = d Scal`, as an identity of
+covectors with the divergence `CovariantDerivative.divergenceBilinearTensor` of the Ricci tensor. -/
+theorem IsMetricCompatible.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature
+    (hcov : CovariantDerivative.IsMetricCompatible
+      (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0) (x : M) :
+    (2 : ℝ) • cov.divergenceBilinearTensor (fun y ↦ (cov.ricciTensor y).toContinuousBilinearMap) x =
+      mvfderiv I cov.scalarCurvature x := by
+  ext v
+  rw [smul_apply, smul_eq_mul,
+    cov.divergenceBilinearTensor_apply_eq_sum _ (stdOrthonormalBasis ℝ (TangentSpace I x)),
+    ← derivRicciTensor_def, hcov.two_mul_sum_derivRicciTensor_eq_mvfderiv_scalarCurvature ht]
+
+open TauCeti.Manifold in
+/-- **The contracted second Bianchi identity for vector fields** `div Ric = ½ grad Scal`: the
+vector field dual to the divergence of the Ricci tensor of the Levi-Civita connection is half the
+gradient of scalar curvature. -/
+theorem rieszDual_divergenceBilinearTensor_ricciTensor_eq_mgradient :
+    (fun y ↦ Riemannian.Tensor.rieszDual y ((leviCivitaConnection I M).divergenceBilinearTensor
+      (fun z ↦ ((leviCivitaConnection I M).ricciTensor z).toContinuousBilinearMap) y)) =
+      mgradient I ((2⁻¹ : ℝ) • (leviCivitaConnection I M).scalarCurvature) := by
+  have hLC := isLeviCivitaConnection_leviCivitaConnection (M := M) I
+  have hcov := hLC.isMetricCompatible
+  funext y
+  rw [mgradient_smul, Pi.smul_apply, mgradient_def,
+    ← hcov.two_smul_divergenceBilinearTensor_ricciTensor_eq_mvfderiv_scalarCurvature hLC.torsion y,
+    ← map_smul, smul_smul]
+  norm_num
+
+open TauCeti.Manifold in
+/-- **The doubly contracted second Bianchi identity** `div (div Ric) = ½ Δ Scal` for the
+Levi-Civita connection, with `Δ = div ∘ grad`. -/
+theorem divergence_rieszDual_divergenceBilinearTensor_ricciTensor (x : M) :
+    divergence I (fun y ↦ Riemannian.Tensor.rieszDual y
+      ((leviCivitaConnection I M).divergenceBilinearTensor
+        (fun z ↦ ((leviCivitaConnection I M).ricciTensor z).toContinuousBilinearMap) y)) x =
+      (2⁻¹ : ℝ) * laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x := by
+  rw [rieszDual_divergenceBilinearTensor_ricciTensor_eq_mgradient, ← laplaceBeltrami_def,
+    laplaceBeltrami_smul I _
+      (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))]
 
 end CovariantDerivative

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Entire
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.NumberTheory.NewtonPolygon.ActiveFace
 import TauCeti.NumberTheory.NewtonPolygon.Roots
 
 /-!
@@ -26,7 +27,8 @@ A power `(X - C x) ^ h` has the single slope `-v x`, with multiplicity `h`
 homomorphism compatible with the valuations preserves the multiplicities
 (`PowerSeries.newtonSlopeMultiplicity_map`). When only finitely many finite unit edges have slope
 at most `c`, their number is the sum of the multiplicities of the slopes at most `c`
-(`PowerSeries.ncard_setOf_unitSlope_newtonPolygon_le`).
+(`PowerSeries.ncard_setOf_unitSlope_newtonPolygon_le`); for a polynomial this sum is the number of
+its finite slopes at most `c` (`Polynomial.finsum_mem_Iic_newtonSlopeMultiplicity_coe`).
 
 Fix a real additive valuation `v` on a normed division ring and a base `b > 1` with
 `‖x‖ = b ^ (-(v x).untop₀)` for nonzero `x`. A nonzero entire series has a finite face of every
@@ -56,9 +58,13 @@ multiplicities are the slope multiplicities of their Newton polygons.
   multiplicities.
 * `PowerSeries.ncard_setOf_unitSlope_newtonPolygon_le`: the number of finite unit edges of slope
   at most a cutoff is the sum of the multiplicities of the slopes below it.
+* `Polynomial.finsum_mem_Iic_newtonSlopeMultiplicity_coe`: for a polynomial, that sum counts its
+  finite slopes at most the cutoff.
 * `PowerSeries.newtonSlopeMultiplicity_X_sub_C_pow`: the power `(X - C x) ^ h` has the slope
   `-v x` with multiplicity `h`.
 * `PowerSeries.IsEntire.newtonSlopeMultiplicity_mul`: multiplicities add under multiplication.
+* `PowerSeries.newtonSlopeMultiplicity_mul_of_lt_radius`: multiplicities add for series bounded
+  on a common disc of radius `s` at slopes `σ` with `b ^ σ < s`.
 
 ## References
 
@@ -210,6 +216,33 @@ theorem IsEntire.newtonSlopeMultiplicity_mul (hf : f.IsEntire) (hg : g.IsEntire)
 
 end Entire
 
+/-- At a slope `σ` satisfying `b ^ σ < s`, slope multiplicities add under multiplication of
+nonzero power series on a common disc of radius `s`. Here `b > 1` and the norm agrees with the
+valuation by `‖x‖ = b ^ (-(v x).untop₀)` for nonzero `x`; it suffices that both series have
+bounded weighted coefficients at `s`, as is the case for restricted series. See Lazard, §1,
+Proposition 1. -/
+theorem newtonSlopeMultiplicity_mul_of_lt_radius {K : Type*} [NormedDivisionRing K]
+    (f : K⟦X⟧) (v : AddValuation K (WithTop ℝ)) {g : K⟦X⟧} {b s σ : ℝ} (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
+    (hf : f.HasGaussNorm norm s) (hg : g.HasGaussNorm norm s)
+    (hf0 : f ≠ 0) (hg0 : g ≠ 0) (hσ : b ^ σ < s) :
+    (f * g).newtonSlopeMultiplicity v σ =
+      f.newtonSlopeMultiplicity v σ + g.newtonSlopeMultiplicity v σ := by
+  have hs : 0 < s := (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).trans hσ
+  have hr : b ^ Real.logb b s = s := Real.rpow_logb (zero_lt_one.trans hb) hb.ne' hs
+  have hστ : σ < Real.logb b s := (Real.rpow_lt_rpow_left_iff hb).mp (hr.symm ▸ hσ)
+  obtain ⟨l, u, hfσ⟩ :=
+    f.exists_isFiniteFace_newtonPolygon_of_hasGaussNorm v hb hv (hr.symm ▸ hf) hf0 hστ
+  obtain ⟨l', u', hgσ⟩ :=
+    g.exists_isFiniteFace_newtonPolygon_of_hasGaussNorm v hb hv (hr.symm ▸ hg) hg0 hστ
+  have hfgσ : TauCeti.IsFiniteFace ((f * g).newtonPolygon v) σ (l + l') (u + u') :=
+    isFiniteFace_newtonPolygon_mul v hfσ hgσ
+  rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hfgσ,
+    newtonSlopeMultiplicity_eq_of_isFiniteFace hfσ, newtonSlopeMultiplicity_eq_of_isFiniteFace hgσ]
+  have hle : l ≤ u := hfσ.left_le_right
+  have hle' : l' ≤ u' := hgσ.left_le_right
+  omega
+
 end PowerSeries
 
 namespace Polynomial
@@ -223,6 +256,18 @@ theorem newtonSlopeMultiplicity_coe (σ : ℝ) :
     (p : PowerSeries R).newtonSlopeMultiplicity v σ = (p.newtonSlopes v).count σ := by
   simp_rw [PowerSeries.newtonSlopeMultiplicity_def, newtonPolygon_coe,
     Multiset.count_eq_card_filter_eq, card_filter_newtonSlopes, eq_comm]
+
+/-- **Cutoff counts of a polynomial.** The sum of the multiplicities of the slopes at most `σ` of
+the Newton polygon of a polynomial is the number of its finite slopes at most `σ`, counted with
+multiplicity. -/
+theorem finsum_mem_Iic_newtonSlopeMultiplicity_coe (σ : ℝ) :
+    ∑ᶠ s ∈ Set.Iic σ, (p : PowerSeries R).newtonSlopeMultiplicity v s =
+      ((p.newtonSlopes v).filter (· ≤ σ)).card := by
+  rw [card_filter_newtonSlopes, ← newtonPolygon_coe,
+    PowerSeries.ncard_setOf_unitSlope_newtonPolygon_le]
+  -- The edges of slope at most `σ` are among the finitely many finite edges of the polygon.
+  rw [newtonPolygon_coe]
+  exact (p.finite_finiteEdges_newtonPolygon v).subset fun _ hn ↦ hn.1
 
 end Polynomial
 

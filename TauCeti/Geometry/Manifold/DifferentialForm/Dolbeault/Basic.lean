@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Nijenhuis
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 
 /-!
 # The operators `∂` and `∂bar` on an almost complex manifold
@@ -301,7 +301,6 @@ theorem mpullback_delBar (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J
     ← SmoothForm.mextDerivₗ_mpullback]
 
 /-- Pullback of type forms along a smooth pseudoholomorphic map commutes with `∂bar`. -/
-@[simp]
 theorem delBarType_mpullbackType (hu : ContMDiff I I' ∞ u) (hJ : IsPseudoholomorphic J J' u)
     (p q : ℕ) (φ : J'.typeForms (F := F) p q) :
     J.delBarType p q (mpullbackType hu hJ p q φ) =
@@ -405,7 +404,7 @@ theorem del_apply_apply_eq_delFunction (f : SmoothForm I M F 0) (x : M) (v : Tan
     Complex.ofReal_inv, Complex.ofReal_ofNat]
   simp only [coe_typeProjection, zero_add, ContinuousLinearMap.typeProjection_one_zero,
     LinearMap.smul_apply, LinearMap.sub_apply, one_apply_eq_self,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply]
+    _root_.smul_apply, _root_.sub_apply]
   rw [ContinuousLinearMap.alternatingDerivation_apply_vecCons_fin_one, mextDerivₗ_zero_apply,
     mextDerivₗ_zero_apply]
 
@@ -418,7 +417,7 @@ theorem delBar_apply_apply_eq_dbarFunction (f : SmoothForm I M F 0) (x : M)
     Complex.ofReal_inv, Complex.ofReal_ofNat]
   simp only [coe_typeProjection, zero_add, ContinuousLinearMap.typeProjection_zero_one,
     LinearMap.smul_apply, LinearMap.add_apply, one_apply_eq_self,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.add_apply]
+    _root_.smul_apply, _root_.add_apply]
   rw [ContinuousLinearMap.alternatingDerivation_apply_vecCons_fin_one, mextDerivₗ_zero_apply,
     mextDerivₗ_zero_apply]
 
@@ -469,7 +468,7 @@ theorem delBar_delBar_apply (f : SmoothForm I M F 0) (x : M) (v w : TangentSpace
     (J.delBar (J.delBar f)).val x ![v, w] = -(4 : ℂ)⁻¹ • (J.del f).val x ![J.nijenhuis x v w] := by
   have hf := SmoothForm.isOfType_zero_zero f J
   rw [hf.delBar.delBar_eq, mextDerivₗ_delBar, map_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, neg_smul]
+    _root_.neg_apply, neg_smul]
   exact congrArg Neg.neg (hf.del.typeProjection_zero_two_mextDerivₗ_apply x v w)
 
 /-- **`∂²` on functions is the Nijenhuis tensor.** For a smooth function `f`,
@@ -478,7 +477,7 @@ theorem del_del_apply (f : SmoothForm I M F 0) (x : M) (v w : TangentSpace I x) 
     (J.del (J.del f)).val x ![v, w] = -(4 : ℂ)⁻¹ • (J.delBar f).val x ![J.nijenhuis x v w] := by
   have hf := SmoothForm.isOfType_zero_zero f J
   rw [hf.del.del_eq, ← neg_eq_iff_eq_neg.2 (mextDerivₗ_delBar J f), map_neg,
-    SmoothForm.neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, neg_smul]
+    SmoothForm.neg_toRoughForm, Pi.neg_apply, _root_.neg_apply, neg_smul]
   exact congrArg Neg.neg (hf.delBar.typeProjection_two_zero_mextDerivₗ_apply x v w)
 
 /-! ### Vanishing Nijenhuis tensor -/

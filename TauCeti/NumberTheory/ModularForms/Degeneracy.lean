@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Radical.NatInt
 public import TauCeti.Algebra.GroupWithZero.Divisibility
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
+public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Basic
 public import TauCeti.RingTheory.PowerSeries.Support
@@ -19,6 +20,7 @@ public import TauCeti.RingTheory.PowerSeries.Support
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
@@ -39,11 +41,18 @@ results go up only.
 ## Main definitions
 
 * `TauCeti.scaleGL d`: the diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, a value of
-  `TauCeti.diagGL`.
-* `TauCeti.conjScale`: its conjugation action on an integral matrix whose lower-left entry is
-  divisible by `d`, `(a, b; d c, e) ↦ (a, d b; c, e)`.
-* `TauCeti.conjInvScale`: the inverse rearrangement, on an integral matrix whose upper-right entry
-  is divisible by `d`, `(a, d b; c, e) ↦ (a, b; d c, e)`.
+  `TauCeti.diagGL` (from `TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale`).
+* `TauCeti.conjScale`: the entry rearrangement `(a, b; d c, e) ↦ (a, d b; c, e)` on an integral
+  matrix whose lower-left entry is `d * c`, realizing conjugation by `diag(d, 1)` when `d ≠ 0`
+  (from `Degeneracy.ConjScale`).
+* `TauCeti.conjInvScale`: the entry rearrangement `(a, d b; c, e) ↦ (a, b; d c, e)` on an
+  integral matrix whose upper-right entry is `d * b`, realizing conjugation by `diag(d, 1)⁻¹`
+  (and mutually inverse to `conjScale`) when `d ≠ 0`, and undone by `conjScale 0` at `d = 0` when
+  the discarded lower-left entry is resupplied (from `Degeneracy.ConjScale`).
+* `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
+  `(a, b; c, e)` to `(a, δ b; c / δ, e)`, the conjugation by `diag(δ, 1)` when `δ ≠ 0`; it fixes
+  `-1` and sends `Tⁿ` to `T^{δ n}` (`TauCeti.conjScaleGamma0_negOne`,
+  `TauCeti.conjScaleGamma0_T_zpow`, from `Degeneracy.ConjScale`).
 * `TauCeti.gamma1Conj q N`: the intersection of `SL(2, ℤ)` with the conjugate
   `diag(q, 1) Γ₁(N) diag(q, 1)⁻¹`, a subgroup of `SL(2, ℤ)` of finite index for `N ≠ 0`; it is the
   whole conjugate when `q ∣ N`.
@@ -58,6 +67,12 @@ results go up only.
 * `TauCeti.ModularForm.levelRaise_apply`: `(V_d f) τ = f (d τ)`, the defining formula from which
   the algebraic properties (`levelRaise_one_apply`, `ModularForm.levelRaise_one`,
   `levelRaise_levelRaise`, `levelRaise_injective`, `finrank_map_levelRaiseₗ`) all follow.
+* `ModularForm.levelRaise_zero`, `ModularForm.levelRaise_add`, `ModularForm.levelRaise_smul` and
+  their cusp-form counterparts: `V_d` is linear. They need no `HasDetOne` hypothesis on the source
+  group, which `levelRaiseₗ` needs: `levelRaise_smul` takes any scalar action on the forms that
+  acts pointwise, as `restrictₗ` does, so it covers real scalars at any level and `ℂ` when the
+  source group has determinant one. Like `ModularForm.levelRaise_one`, they are stated in the root
+  namespaces, so that dot notation on a form resolves.
 * `TauCeti.slash_mapGL_eq_smul_of_unitsMap_eq`: a `T`-periodic function whose level-raise carries a
   nebentypus trivial on the kernel of `(ZMod N)ˣ → (ZMod (N/l))ˣ` transforms under each
   `γ' ∈ Γ₀(N / l)` by the character value at any unit lying over the label of `γ'`.
@@ -66,6 +81,9 @@ results go up only.
 * `TauCeti.Gamma1_map_le_conjAct_scaleGL`, `TauCeti.Gamma0_map_le_conjAct_scaleGL`: the level
   transport, `Γ₁(dM) ≤ diag(d,1)⁻¹ Γ₁(M) diag(d,1)` and likewise for `Γ₀`, which is what makes
   `V_d` a map `M_k(Γ₁(M)) → M_k(Γ₁(dM))`.
+* `TauCeti.Gamma1_map_le_conjAct_scaleGL_Gamma_map`: the level transport
+  `Γ₁(N²) ≤ diag(N,1)⁻¹ Γ(N) diag(N,1)`, which makes `V_N` a map from forms for any group
+  containing `Γ(N)` to forms on `Γ₁(N²)`.
 * `TauCeti.mem_gamma1Conj_iff`, `TauCeti.gamma1Conj_le_Gamma1`, `TauCeti.gamma1Conj_eq_inf`,
   `TauCeti.exists_mul_gamma1Conj_eq_of_mem_Gamma1`: the conjugate of `Γ₁(N)` by `diag(q, 1)`, its
   position below `Γ₁(M)` for `q * M ∣ N`, its intersection with `Γ₁(m)`, and the factorisation
@@ -82,12 +100,10 @@ results go up only.
   by the conjugate matrix `conjScale d γ` does.
 * `ModularForm.diamondOp_levelRaise`, `TauCeti.CuspForm.diamondOpCusp_levelRaise`: `V_d`
   intertwines diamond operators between a divisor level and any multiple of the raised level.
-* `TauCeti.ModularForm.levelRaise_mem_modFormCharSpace_of_dvd`,
-  `TauCeti.CuspForm.levelRaise_mem_cuspFormCharSpace_of_dvd`: the nebentypus transport, stated
-  at every level `N` with `d * M ∣ N`. Since the `diag(d, 1)`-conjugate of a `Γ₀(N)` matrix lies
-  in `Γ₀(M)` with the same lower-right entry, `V_d` carries `M_k(Γ₁(M), χ)` into
-  `M_k(Γ₁(N), χ ∘ ZMod.unitsMap)`, and likewise for `S_k`: the nebentypus of `V_d f` is that of
-  `f` read along `(ZMod N)ˣ → (ZMod M)ˣ`.
+* `TauCeti.slash_scaleGL_mem_functionCharSpace_of_dvd`,
+  `TauCeti.ModularForm.levelRaise_mem_modFormCharSpace_of_dvd`,
+  `TauCeti.CuspForm.levelRaise_mem_cuspFormCharSpace_of_dvd`: for `d * M ∣ N`, the slash by
+  `diag(d, 1)` and `V_d` take nebentypus `χ` at level `M` to `χ ∘ ZMod.unitsMap` at level `N`.
 * `TauCeti.ModularForm.restrict_mem_modFormCharSpace`,
   `TauCeti.CuspForm.restrict_mem_cuspFormCharSpace`: the same transport for the degeneracy map
   `V₁` at a divisor. Reading a form of level `M` as a form of level `N` for any `M ∣ N` carries
@@ -106,6 +122,12 @@ results go up only.
   `PowerSeries.expand d`; on coefficients (`TauCeti.ModularForm.qExpansion_levelRaise_coeff`
   and `TauCeti.CuspForm.qExpansion_levelRaise_coeff`), `aₙ(V_d f) = a_{n/d}(f)` for `d ∣ n` and
   `0` otherwise.
+* `ModularForm.qExpansion_one_levelRaise`, `CuspForm.qExpansion_one_levelRaise`:
+  when `d` is a strict period of `𝒢`, the width-`1` `q`-expansion of `V_d f` is the width-`d`
+  `q`-expansion of `f`.
+* `ModularForm.exists_qExpansion_one_eq_qExpansion_of_Gamma_le`: for a group containing
+  `Γ(N)`, the width-`N` `q`-expansion of a form is the width-`1` expansion of a form on
+  `Γ₁(N²)`, namely of `V_N f`.
 * `ModularForm.isSupportedOnDvd_qExpansion_levelRaise`,
   `CuspForm.isSupportedOnDvd_qExpansion_levelRaise`: the same fact as a support statement — the
   `q`-expansion of `V_d f` is supported on the multiples of `d`. This is the forward half of the
@@ -170,18 +192,6 @@ variable {k : ℤ} {d : ℕ}
 
 /-! ### The scaling matrix `diag(d, 1)` -/
 
-/-- The diagonal element `!![d, 0; 0, 1]` of `GL(2, ℝ)`, for `d` a nonzero natural number.
-Slashing by it is, up to the normalizing scalar `d ^ (1 - k)`, the level-raising operator
-`V_d`. -/
-def scaleGL (d : ℕ) [NeZero d] : GL (Fin 2) ℝ :=
-  diagGL ![Units.mk0 (d : ℝ) (Nat.cast_ne_zero.mpr (NeZero.ne d)), 1]
-
-@[simp]
-lemma coe_scaleGL [NeZero d] :
-    ((scaleGL d : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ), 0; 0, 1] := by
-  rw [scaleGL, diagGL_coe, Matrix.diagonal_fin_two]
-  simp
-
 /-- **`diag(d, 1)` over `ℚ`.** `scaleGL` is stated over `ℝ`, where the slash action lives, but
 some arguments need the same matrix over `ℚ`: the cusp argument, because what makes
 `diag(d, 1)⁻¹ · A` carry cusps to cusps is precisely that it is *rational*, and the Hecke
@@ -198,69 +208,6 @@ lemma map_natDiagGL_d_one_eq_scaleGL [NeZero d] :
   rw [Matrix.GeneralLinearGroup.map_apply, HeckeRing.GLn.natDiagGL_coe 2 ![d, 1]
     (fun i ↦ by fin_cases i <;> simp [hd]), coe_scaleGL]
   fin_cases i <;> fin_cases j <;> simp
-
-lemma coe_inv_scaleGL [NeZero d] :
-    (((scaleGL d)⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ)⁻¹, 0; 0, 1] := by
-  rw [scaleGL, ← map_inv, diagGL_coe, Matrix.diagonal_fin_two]
-  simp
-
-lemma val_det_scaleGL [NeZero d] : ((scaleGL d).det : ℝ) = d := by
-  rw [scaleGL, det_diagGL]
-  simp [Fin.prod_univ_two]
-
-lemma val_det_scaleGL_pos [NeZero d] : 0 < ((scaleGL d).det : ℝ) := by
-  rw [val_det_scaleGL]
-  exact mod_cast Nat.pos_of_ne_zero (NeZero.ne d)
-
-@[simp]
-lemma denom_scaleGL [NeZero d] (τ : ℍ) : denom (scaleGL d) τ = 1 := by
-  simp [UpperHalfPlane.denom]
-
-@[simp]
-lemma coe_scaleGL_smul [NeZero d] (τ : ℍ) : ((scaleGL d • τ : ℍ) : ℂ) = d * τ := by
-  rw [coe_smul_of_det_pos val_det_scaleGL_pos]
-  simp [UpperHalfPlane.num]
-
-/-- Scaling down divides the argument. -/
-@[simp]
-lemma coe_inv_scaleGL_smul [NeZero d] (τ : ℍ) : (((scaleGL d)⁻¹ • τ : ℍ) : ℂ) = τ / d := by
-  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
-  have hs := coe_scaleGL_smul (d := d) ((scaleGL d)⁻¹ • τ)
-  rw [smul_inv_smul] at hs
-  rw [hs, mul_comm, mul_div_assoc, div_self hd, mul_one]
-
-/-- Scaling down commutes with translation, at the cost of dividing the shift by `d`. -/
-@[simp]
-lemma inv_scaleGL_smul_vadd [NeZero d] (a : ℝ) (τ : ℍ) :
-    ((scaleGL d)⁻¹ • (a +ᵥ τ) : ℍ) = (a / (d : ℝ)) +ᵥ ((scaleGL d)⁻¹ • τ) := by
-  apply UpperHalfPlane.ext
-  rw [coe_inv_scaleGL_smul, UpperHalfPlane.coe_vadd, UpperHalfPlane.coe_vadd,
-    coe_inv_scaleGL_smul]
-  push_cast
-  ring
-
-/-- Scaling up commutes with translation, at the cost of multiplying the shift by `d`. -/
-@[simp]
-lemma scaleGL_smul_vadd [NeZero d] (a : ℝ) (τ : ℍ) :
-    (scaleGL d • (a +ᵥ τ) : ℍ) = ((d : ℝ) * a) +ᵥ (scaleGL d • τ) := by
-  apply UpperHalfPlane.ext
-  rw [coe_scaleGL_smul, UpperHalfPlane.coe_vadd, UpperHalfPlane.coe_vadd, coe_scaleGL_smul]
-  push_cast
-  ring
-
-@[simp]
-lemma scaleGL_one : scaleGL 1 = 1 := by
-  rw [scaleGL, ← map_one diagGL]
-  congr 1
-  ext i
-  fin_cases i <;> simp
-
-lemma scaleGL_mul (d e : ℕ) [NeZero d] [NeZero e] :
-    scaleGL (d * e) = scaleGL d * scaleGL e := by
-  rw [scaleGL, scaleGL, scaleGL, ← map_mul diagGL]
-  congr 1
-  ext i
-  fin_cases i <;> simp
 
 /-- Slashing by `diag(d, 1)` rescales the argument and introduces the factor `d ^ (k - 1)`. -/
 lemma slash_scaleGL_apply [NeZero d] (k : ℤ) (f : ℍ → ℂ) (τ : ℍ) :
@@ -333,13 +280,33 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
     levelRaise d h f τ = f (scaleGL d • τ) :=
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
+@[simp]
+lemma _root_.ModularForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
+    levelRaise d h (0 : ModularForm 𝒢 k) = 0 := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.ModularForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : ModularForm 𝒢 k) :
+    levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.ModularForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (ModularForm 𝒢 k)]
+    [SMul α (ModularForm 𝒢' k)] [IsSMulApply α (ModularForm 𝒢 k)] [IsSMulApply α (ModularForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : ModularForm 𝒢 k) :
+    levelRaise d h (c • f) = c • levelRaise d h f := by
+  ext τ; simp
+
 /-- The level-raising operator, as a `ℂ`-linear map. -/
 def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     ModularForm 𝒢 k →ₗ[ℂ] ModularForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' f g := by ext τ; simp
-  map_smul' c f := by ext τ; simp
+  map_add' := ModularForm.levelRaise_add h
+  map_smul' := ModularForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
@@ -355,8 +322,7 @@ lemma levelRaise_injective [𝒢'.HasDetOne] [NeZero d]
   have := congr($hfg ((scaleGL d)⁻¹ • τ))
   simpa [smul_smul] using this
 
-/-- `V_d` is injective as a `ℂ`-linear map, so its range is a copy of `M_k(𝒢)` inside
-`M_k(𝒢')`. -/
+/-- `V_d` is injective as a `ℂ`-linear map, so its range is a copy of `M_k(𝒢)` inside `M_k(𝒢')`. -/
 lemma levelRaiseₗ_injective [𝒢.HasDetOne] [𝒢'.HasDetOne] {d : ℕ} [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     Injective (levelRaiseₗ (k := k) d h) :=
@@ -449,13 +415,33 @@ lemma levelRaise_apply [𝒢'.HasDetOne] [NeZero d]
     levelRaise d h f τ = f (scaleGL d • τ) :=
   congrFun ((coe_levelRaise h f).trans (smul_slash_scaleGL_eq k f)) τ
 
+@[simp]
+lemma _root_.CuspForm.levelRaise_zero [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
+    levelRaise d h (0 : CuspForm 𝒢 k) = 0 := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.CuspForm.levelRaise_add [𝒢'.HasDetOne] [NeZero d]
+    (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f g : CuspForm 𝒢 k) :
+    levelRaise d h (f + g) = levelRaise d h f + levelRaise d h g := by
+  ext τ; simp
+
+@[simp]
+lemma _root_.CuspForm.levelRaise_smul {α : Type*} [SMul α ℂ] [SMul α (CuspForm 𝒢 k)]
+    [SMul α (CuspForm 𝒢' k)] [IsSMulApply α (CuspForm 𝒢 k)] [IsSMulApply α (CuspForm 𝒢' k)]
+    [𝒢'.HasDetOne] [NeZero d] (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (c : α)
+    (f : CuspForm 𝒢 k) :
+    levelRaise d h (c • f) = c • levelRaise d h f := by
+  ext τ; simp
+
 /-- The level-raising operator on cusp forms, as a `ℂ`-linear map. -/
 def levelRaiseₗ [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
     (h : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) :
     CuspForm 𝒢 k →ₗ[ℂ] CuspForm 𝒢' k where
   toFun := levelRaise d h
-  map_add' f g := by ext τ; simp
-  map_smul' c f := by ext τ; simp
+  map_add' := CuspForm.levelRaise_add h
+  map_smul' := CuspForm.levelRaise_smul h
 
 @[simp]
 lemma levelRaiseₗ_apply [𝒢.HasDetOne] [𝒢'.HasDetOne] (d : ℕ) [NeZero d]
@@ -532,72 +518,17 @@ end LevelRaise
 
 section Transport
 
-/-- The `diag(d, 1)`-conjugate of an integral matrix whose lower-left entry is `d * c`: the
-entries are rearranged as `(a, b; d c, e) ↦ (a, d b; c, e)`, which is again integral of
-determinant one. -/
-def conjScale (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) : SL(2, ℤ) :=
-  .mk !![γ 0 0, (d : ℤ) * γ 0 1; c, γ 1 1] (by
-    have hdet : (γ 0 0) * (γ 1 1) - (γ 0 1) * (γ 1 0) = 1 :=
-      Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ
-    rw [hc] at hdet
-    rw [Matrix.det_fin_two_of]
-    linarith [hdet])
-
-@[simp]
-lemma coe_conjScale (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) :
-    ((conjScale d γ c hc : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
-      !![γ 0 0, (d : ℤ) * γ 0 1; c, γ 1 1] := by
-  rw [conjScale, Matrix.SpecialLinearGroup.coe_mk]
-
-/-- `conjScale` leaves the lower-right entry alone. -/
-lemma conjScale_apply_one_one (d : ℕ) (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) :
-    conjScale d γ c hc 1 1 = γ 1 1 := by
-  simp
-
-/-- The `diag(d, 1)⁻¹`-conjugate of an integral matrix whose upper-right entry is `d * b`, the
-inverse rearrangement to `conjScale`: `(a, d b; c, e) ↦ (a, b; d c, e)`, which is again integral
-of determinant one. -/
-def conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) : SL(2, ℤ) :=
-  .mk !![γ 0 0, b; d * γ 1 0, γ 1 1] (by
-    rw [Matrix.det_fin_two_of]
-    linear_combination Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ + γ 1 0 * hb)
-
-@[simp]
-lemma coe_conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) :
-    ((conjInvScale d γ b hb : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
-      !![γ 0 0, b; d * γ 1 0, γ 1 1] := by
-  rw [conjInvScale, Matrix.SpecialLinearGroup.coe_mk]
-
-/-- `conjInvScale` multiplies the lower-left entry by `d`. -/
-lemma conjInvScale_apply_one_zero (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) :
-    conjInvScale d γ b hb 1 0 = d * γ 1 0 := by
-  simp
-
-/-- `conjScale` undoes `conjInvScale`. -/
-lemma conjScale_conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) :
-    conjScale d (conjInvScale d γ b hb) (γ 1 0) (conjInvScale_apply_one_zero d γ b hb) = γ :=
-  Matrix.SpecialLinearGroup.ext _ _ fun i j ↦ by
-    fin_cases i <;> fin_cases j <;> simp [hb]
-
-/-- Conjugation by `diag(d, 1)` realizes `conjScale`. -/
-lemma mapGL_conjScale [NeZero d] (γ : SL(2, ℤ)) (c : ℤ) (hc : γ 1 0 = d * c) :
-    scaleGL d * mapGL ℝ γ * (scaleGL d)⁻¹ = mapGL ℝ (conjScale d γ c hc) := by
-  have hc' : ((γ 1 0 : ℤ) : ℝ) = d * (c : ℝ) := by exact_mod_cast congrArg Int.cast hc
-  rw [mul_inv_eq_iff_eq_mul]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, hc', mul_comm]
-
-/-- The `diag(d, 1)`-conjugate of a matrix `γ ∈ Γ₀(N)` lies in `Γ₀(M)` whenever `d * M ∣ N`, and
-the conjugation leaves the lower-right entry alone: the diamond label of `γ` is read along the
-reduction `(ZMod N)ˣ → (ZMod M)ˣ`. -/
+/-- Whenever `d * M ∣ N`, the `conjScale` rearrangement of a matrix `γ ∈ Γ₀(N)` lies in
+`Γ₀(M)` (and is realized by `diag(d, 1)`-conjugation when `d ≠ 0`), while preserving the
+lower-right entry: the diamond label of `γ` is read along the reduction
+`(ZMod N)ˣ → (ZMod M)ˣ`. -/
 lemma exists_conjScale_mem_Gamma0_of_dvd (d M N : ℕ) (hdvd : d * M ∣ N) (γ : ↥(Gamma0 N)) :
     ∃ (c : ℤ) (hc : (γ : SL(2, ℤ)) 1 0 = d * c) (hm : conjScale d γ c hc ∈ Gamma0 M),
       (Gamma0Map M).toHomUnits ⟨conjScale d γ c hc, hm⟩ =
         ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd) ((Gamma0Map N).toHomUnits γ) := by
   obtain ⟨t, ht⟩ :=
     Int.natCast_mul d M ▸ mem_Gamma0_iff_dvd.mp (Gamma0_le_Gamma0_of_dvd hdvd γ.property)
-  refine ⟨_, ht.trans (mul_assoc _ _ _), mem_Gamma0_iff_dvd.mpr (dvd_mul_right _ _), ?_⟩
+  refine ⟨_, ht.trans (mul_assoc _ _ _), mem_Gamma0_iff_dvd.mpr (by simp), ?_⟩
   ext
   simp [Gamma0Map_apply, ZMod.unitsMap_val, ZMod.cast_intCast ((Dvd.intro_left d rfl).trans hdvd)]
 
@@ -642,6 +573,19 @@ theorem Gamma0_map_le_conjAct_scaleGL_of_dvd {M d N : ℕ} [NeZero d] (h : d * M
       ConjAct.toConjAct (scaleGL d)⁻¹ • ((Gamma0 M).map (mapGL ℝ)) :=
   (Subgroup.map_mono (Gamma0_le_Gamma0_of_dvd h)).trans (Gamma0_map_le_conjAct_scaleGL M d)
 
+/-- **Level transport from `Γ(N)`**: conjugation by `diag(N, 1)` carries `Γ₁(N²)` into `Γ(N)`.
+So `V_N` maps forms for any group containing `Γ(N)` to forms on `Γ₁(N²)`. -/
+theorem Gamma1_map_le_conjAct_scaleGL_Gamma_map (N : ℕ) [NeZero N] :
+    ((Gamma1 (N * N)).map (mapGL ℝ) : Subgroup (GL (Fin 2) ℝ)) ≤
+      ConjAct.toConjAct (scaleGL N)⁻¹ • ((Gamma N).map (mapGL ℝ)) := by
+  rintro _ ⟨γ, hγ, rfl⟩
+  rw [mem_conjAct_inv_scaleGL_iff]
+  obtain ⟨c, hc⟩ := (mem_Gamma1_iff_dvd_lowerRow.mp hγ).1
+  have hc' : γ 1 0 = N * (N * c) := by rw [hc]; push_cast; ring
+  obtain ⟨h00, h11, -⟩ := (Gamma1_mem N γ).mp (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N N) hγ)
+  refine ⟨conjScale N γ (N * c) hc', Gamma_mem.mpr ?_, (mapGL_conjScale γ _ hc').symm⟩
+  simp [h00, h11]
+
 end Transport
 
 /-! ### The conjugate of `Γ₁(N)` by `diag(q, 1)` -/
@@ -683,12 +627,8 @@ lemma mem_gamma1Conj_iff [NeZero q] {γ : SL(2, ℤ)} :
   have hmul : scaleGL q * mapGL ℝ δ = mapGL ℝ γ * scaleGL q := by
     rw [ConjAct.toConjAct_smul] at hγ
     rw [← hγ]; group
-  have h10 := congrArg (fun g : GL (Fin 2) ℝ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ) 1 0) hmul
-  have hc : δ 1 0 = q * γ 1 0 := by
-    have h10' : (δ 1 0 : ℝ) = γ 1 0 * q := by
-      simpa [Matrix.mul_apply, Fin.sum_univ_two] using h10
-    exact_mod_cast h10'.trans (mul_comm _ _)
-  refine ⟨δ, hδ, γ 1 0, hc, (mapGL_inj (S := ℝ) _ _).mp ?_⟩
+  refine ⟨δ, hδ, γ 1 0, apply_one_zero_eq_of_scaleGL_mul_eq hmul,
+    (mapGL_inj (S := ℝ) _ _).mp ?_⟩
   rw [← mapGL_conjScale, ← hγ, ConjAct.toConjAct_smul]
 
 /-- For `q ∣ N`, the image of `gamma1Conj q N` in `GL(2, ℝ)` is the whole conjugate
@@ -886,9 +826,8 @@ lemma ModularForm.coe_levelRaise_slash [𝒢'.HasDetOne] [NeZero d]
   rw [coe_levelRaise, _root_.ModularForm.smul_slash, σ_mapGL_real_eq_refl,
     ContinuousAlgEquiv.refl_apply, slash_scaleGL_slash_mapGL]
 
-/-- Slashing a level-raised cusp form by an integral matrix `γ` whose lower-left entry is
-divisible by `d` is the level-raise of the slash of `f` by the conjugate matrix
-`conjScale d γ`. -/
+/-- Slashing a level-raised cusp form by an integral matrix `γ` whose lower-left entry is divisible
+by `d` is the level-raise of the slash of `f` by the conjugate matrix `conjScale d γ`. -/
 lemma CuspForm.coe_levelRaise_slash [𝒢'.HasDetOne] [NeZero d]
     (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : CuspForm 𝒢 k)
     (γ : SL(2, ℤ)) {c : ℤ} (hc : γ 1 0 = d * c) :
@@ -1000,6 +939,17 @@ theorem CuspForm.diamondOpCusp_levelRaise {M d N : ℕ} [NeZero d]
     CuspForm.coe_levelRaise, coe_diamondOpCusp k _ ⟨conjScale d γ c hc, hm⟩ (heq.trans (by
       rw [hγ]))]
 
+/-- **The nebentypus of a raised function.** For `d * M ∣ N`, the slash by `diag(d, 1)` carries
+`functionCharSpace k χ` at level `M` into that of `χ ∘ (ZMod N)ˣ → (ZMod M)ˣ` at level `N`. -/
+theorem slash_scaleGL_mem_functionCharSpace_of_dvd {M d N : ℕ} [NeZero d] (hdvd : d * M ∣ N)
+    {χ : (ZMod M)ˣ →* ℂˣ} {f : ℍ → ℂ} (hf : f ∈ functionCharSpace k χ) :
+    f ∣[k] scaleGL d ∈
+      functionCharSpace k (χ.comp (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd))) := by
+  refine (mem_functionCharSpace_iff _ _ _).mpr fun γ ↦ ?_
+  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
+  rw [slash_scaleGL_slash_mapGL f γ hc, slash_mapGL_eq_smul_of_mem_functionCharSpace hf ⟨_, hm⟩,
+    ModularForm.smul_slash_of_det_pos k val_det_scaleGL_pos, heq, MonoidHom.comp_apply]
+
 /-- **The nebentypus of a level-raise.** For `d * M ∣ N`, `V_d` carries `M_k(Γ₁(M), χ)` into
 `M_k(Γ₁(N), χ ∘ (ZMod N)ˣ → (ZMod M)ˣ)`: the character of `V_d f` at level `N` is the character
 of `f` read along the reduction map. The target level is any multiple of `d * M`. -/
@@ -1008,11 +958,9 @@ theorem ModularForm.levelRaise_mem_modFormCharSpace_of_dvd {M d N : ℕ} [NeZero
     {f : ModularForm ((Gamma1 M).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ) :
     levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd) f ∈
       modFormCharSpace k (χ.comp (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd))) := by
-  rw [mem_modFormCharSpace_iff_nebentypus] at hf ⊢
-  intro γ
-  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
-  rw [MonoidHom.comp_apply, ← heq]
-  exact ModularForm.coe_levelRaise_slash_eq_smul _ f γ hc (hf ⟨_, hm⟩)
+  rw [← coe_mem_functionCharSpace_iff, ModularForm.coe_levelRaise]
+  exact Submodule.smul_mem _ _ (slash_scaleGL_mem_functionCharSpace_of_dvd hdvd
+    ((coe_mem_functionCharSpace_iff k χ f).mpr hf))
 
 /-- **The nebentypus of a level-raise (cusp forms).** For `d * M ∣ N`, `V_d` carries
 `S_k(Γ₁(M), χ)` into `S_k(Γ₁(N), χ ∘ (ZMod N)ˣ → (ZMod M)ˣ)`: the character of `V_d f` at level
@@ -1026,11 +974,9 @@ theorem CuspForm.levelRaise_mem_cuspFormCharSpace_of_dvd {M d N : ℕ} [NeZero d
     {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) :
     levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd) f ∈
       cuspFormCharSpace k (χ.comp (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd))) := by
-  rw [mem_cuspFormCharSpace_iff_nebentypus] at hf ⊢
-  intro γ
-  obtain ⟨c, hc, hm, heq⟩ := exists_conjScale_mem_Gamma0_of_dvd d M N hdvd γ
-  rw [MonoidHom.comp_apply, ← heq]
-  exact CuspForm.coe_levelRaise_slash_eq_smul _ f γ hc (hf ⟨_, hm⟩)
+  rw [← coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace, CuspForm.coe_levelRaise]
+  exact Submodule.smul_mem _ _ (slash_scaleGL_mem_functionCharSpace_of_dvd hdvd
+    ((coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace k χ f).mpr hf))
 
 /-- **The `T`-factorisation lift carries the label of the element it lifts.** Reduced to a level
 `M ∣ N`, the nebentypus label of a `Γ₀(N)` element `γ` whose lower-right entry differs from that
@@ -1212,8 +1158,44 @@ theorem _root_.ModularForm.analyticAt_cuspFunction_levelRaise [𝒢'.HasDetOne] 
   refine analyticAt_cuspFunction_zero one_pos
     (ModularForm.periodic_comp_ofComplex_levelRaise h𝒢 hle f) (ModularFormClass.holo _) ?_
   rw [ModularForm.coe_levelRaise]
-  exact (UpperHalfPlane.IsBoundedAtImInfty.slash k (by simp [scaleGL])
+  exact (UpperHalfPlane.IsBoundedAtImInfty.slash k (by simp)
     (ModularFormClass.bdd_at_infty f)).const_smul_left _
+
+/-- **The `q`-expansion of a level-raise at a wider cusp.** If `d` is a strict period of `𝒢`, so
+that `f` has an expansion `f(τ) = ∑ aₙ e^{2πinτ/d}` of width `d`, then
+`(V_d f)(τ) = f(dτ) = ∑ aₙ e^{2πinτ}`: the width-`1` expansion of `V_d f` is the width-`d`
+expansion of `f`. -/
+theorem _root_.ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
+    (h𝒢 : (d : ℝ) ∈ 𝒢.strictPeriods)
+    (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : ModularForm 𝒢 k) :
+    qExpansion 1 (ModularForm.levelRaise d hle f) = qExpansion d f := by
+  have hd : (0 : ℝ) < d := by exact_mod_cast NeZero.pos d
+  have : Fact (IsCusp OnePoint.infty 𝒢) := ⟨Subgroup.isCusp_of_mem_strictPeriods hd h𝒢⟩
+  have key (τ : ℍ) : HasSum (fun m ↦ (qExpansion d f).coeff m •
+      Function.Periodic.qParam 1 (τ : ℂ) ^ m) (ModularForm.levelRaise d hle f τ) := by
+    -- `q_d(d τ) = q_1(τ)`
+    have hq : Function.Periodic.qParam d ((scaleGL d • τ : ℍ) : ℂ) =
+        Function.Periodic.qParam 1 (τ : ℂ) := by
+      simp only [Function.Periodic.qParam, coe_scaleGL_smul, Complex.ofReal_natCast,
+        Complex.ofReal_one]
+      congr 1
+      field_simp [(Nat.cast_ne_zero.mpr (NeZero.ne d) : (d : ℂ) ≠ 0)]
+    rw [ModularForm.levelRaise_apply, ← hq]
+    exact ModularForm.hasSum_qExpansion f hd h𝒢 (scaleGL d • τ)
+  exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique one_pos
+    (ModularForm.analyticAt_cuspFunction_levelRaise h𝒢 hle f) key n).symm
+
+/-- **Width-`N` `q`-expansions for groups containing `Γ(N)`.** A modular form `f` for a group
+containing `Γ(N)` has the width-`N` `q`-expansion of a form on `Γ₁(N²)`, namely of
+`V_N f = f(Nτ)`, read at width `1`. -/
+theorem _root_.ModularForm.exists_qExpansion_one_eq_qExpansion_of_Gamma_le {N : ℕ} [NeZero N]
+    (f : ModularForm 𝒢 k) (h𝒢 : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ 𝒢) :
+    ∃ g : ModularForm ((Gamma1 (N * N)).map (mapGL ℝ)) k, qExpansion 1 g = qExpansion N f := by
+  have hN : (N : ℝ) ∈ 𝒢.strictPeriods := by
+    simpa using natCast_mem_strictPeriods_conjAct_of_Gamma_le h𝒢 1
+  exact ⟨_, ModularForm.qExpansion_one_levelRaise hN
+    ((Gamma1_map_le_conjAct_scaleGL_Gamma_map N).trans
+      (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 h𝒢)) f⟩
 
 /-- **The `q`-expansion of a level-raise.** Level-raising substitutes `q ↦ q ^ d` in the
 `q`-expansion, which on power series is `PowerSeries.expand d`. -/
@@ -1222,24 +1204,10 @@ theorem ModularForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
     (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : ModularForm 𝒢 k) :
     qExpansion 1 (ModularForm.levelRaise d hle f) =
       (qExpansion 1 f).expand d (NeZero.ne d) := by
-  have hd : d ≠ 0 := NeZero.ne d
-  have : Fact (IsCusp OnePoint.infty 𝒢) := ⟨Subgroup.isCusp_of_mem_strictPeriods one_pos h𝒢⟩
-  have key : ∀ τ : ℍ, HasSum (fun m ↦ ((qExpansion 1 f).expand d hd).coeff m •
-      Function.Periodic.qParam 1 (τ : ℂ) ^ m)
-      (ModularForm.levelRaise d hle f τ) := by
-    intro τ
-    have h1 := ModularForm.hasSum_qExpansion f (h := 1) one_pos h𝒢 (scaleGL d • τ)
-    rw [ModularForm.levelRaise_apply]
-    refine (Function.Injective.hasSum_iff (mul_right_injective₀ hd) ?_).mp ?_
-    · intro m hm
-      have : ¬ d ∣ m := fun ⟨j, hj⟩ ↦ hm ⟨j, hj.symm⟩
-      simp [PowerSeries.coeff_expand_of_not_dvd _ hd _ this]
-    · refine h1.congr_fun fun m ↦ ?_
-      simp only [Function.comp_apply, PowerSeries.coeff_expand_mul, smul_eq_mul, pow_mul,
-        ← qParam_scaleGL_smul]
-  have hana := ModularForm.analyticAt_cuspFunction_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f
-  exact PowerSeries.ext fun n ↦
-    (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos hana key n).symm
+  rw [ModularForm.qExpansion_one_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f]
+  simpa using qExpansion_nat_mul (h := 1) one_ne_zero (NeZero.pos d)
+    (SlashInvariantFormClass.periodic_comp_ofComplex f h𝒢)
+    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos h𝒢)
 
 /-- **The `q`-expansion of a level-raise, on coefficients.** `aₙ(V_d f) = a_{n/d}(f)` when
 `d ∣ n`, and `0` otherwise. -/
@@ -1268,6 +1236,16 @@ theorem CuspForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
     qExpansion 1 (CuspForm.levelRaise d hle f) = (qExpansion 1 f).expand d (NeZero.ne d) := by
   rw [CuspForm.coe_levelRaise_eq_modularForm]
   exact ModularForm.qExpansion_levelRaise h𝒢 hle (f : ModularForm 𝒢 k)
+
+/-- **The `q`-expansion of a level-raised cusp form at a wider cusp.** If `d` is a strict period
+of `𝒢`, the width-`1` expansion of `V_d f` is the width-`d` expansion of `f`, as in
+`ModularForm.qExpansion_one_levelRaise`. -/
+theorem _root_.CuspForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
+    (h𝒢 : (d : ℝ) ∈ 𝒢.strictPeriods)
+    (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : CuspForm 𝒢 k) :
+    qExpansion 1 (CuspForm.levelRaise d hle f) = qExpansion d f := by
+  rw [CuspForm.coe_levelRaise_eq_modularForm]
+  exact ModularForm.qExpansion_one_levelRaise h𝒢 hle (f : ModularForm 𝒢 k)
 
 /-- **The `q`-expansion of a level-raised cusp form, on coefficients.**
 `aₙ(V_d f) = a_{n/d}(f)` when `d ∣ n`, and `0` otherwise. -/

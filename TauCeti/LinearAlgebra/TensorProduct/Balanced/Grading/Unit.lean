@@ -53,7 +53,7 @@ theorem map_lid_grading_piece (p : ℤ) :
   apply le_antisymm
   · rw [Submodule.map_le_iff_le_comap, grading_piece_eq_iSup]
     refine iSup_le fun q ↦ Submodule.map₂_le.mpr fun a ha n hn ↦ ?_
-    rw [Submodule.mem_comap, mk_apply, LinearEquiv.coe_coe, lid_tmul]
+    rw [Submodule.mem_comap, mk_apply, LinearEquiv.coe_toLinearMap, lid_tmul]
     rw [InternalGrading.ofDecomposition_piece] at ha
     simpa only [vadd_eq_add, add_sub_cancel] using SetLike.GradedSMul.smul_mem ha hn
   · intro n hn
@@ -71,11 +71,6 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
   [IsScalarTower R Aᵐᵒᵖ M] (G : InternalGrading R M ℤ)
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece G.piece]
 
-local instance unitGradedLeft : SetLike.GradedSMul 𝒜
-    (InternalGrading.ofDecomposition 𝒜).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- The right unit identification carries the total-degree tensor piece onto the module piece. -/
 theorem map_rid_grading_piece (p : ℤ) :
     ((grading (𝒜 := 𝒜) G (InternalGrading.ofDecomposition 𝒜)).piece p).map
@@ -83,7 +78,7 @@ theorem map_rid_grading_piece (p : ℤ) :
   apply le_antisymm
   · rw [Submodule.map_le_iff_le_comap, grading_piece_eq_iSup]
     refine iSup_le fun q ↦ Submodule.map₂_le.mpr fun m hm a ha ↦ ?_
-    rw [Submodule.mem_comap, mk_apply, LinearEquiv.coe_coe, rid_tmul]
+    rw [Submodule.mem_comap, mk_apply, LinearEquiv.coe_toLinearMap, rid_tmul]
     have hop : op a ∈ (InternalGrading.ofDecomposition 𝒜).opposite.piece (p - q) :=
       (InternalGrading.op_mem_opposite_piece_iff _ _ _).mpr ha
     simpa only [vadd_eq_add, sub_add_cancel] using SetLike.GradedSMul.smul_mem hop hm

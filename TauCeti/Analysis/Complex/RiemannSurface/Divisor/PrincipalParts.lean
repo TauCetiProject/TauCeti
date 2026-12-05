@@ -37,6 +37,13 @@ meromorphic functions. Its kernel at `x` consists of the principal parts with po
 `E` (`TauCeti.RiemannSurface.LocalPrincipalPart.boundedBy`): the classes of germs of order at
 least `-E x`.
 
+On a connected surface, a meromorphic function `f` with `ord f ≥ D - E` multiplies Mittag-Leffler
+distributions relative to `D` into those relative to `E`
+(`TauCeti.RiemannSurface.PrincipalParts.meromorphicMul`), compatibly with taking principal parts
+(`TauCeti.RiemannSurface.PrincipalParts.meromorphicMul_principalParts`). If also `ord f ≥ E - E'`,
+it sends distributions bounded by `E` to distributions bounded by `E'`
+(`TauCeti.RiemannSurface.PrincipalParts.boundedFamilyMeromorphicMul` on families).
+
 Every local principal part `p` relative to `D` has a least pole bound
 `TauCeti.RiemannSurface.LocalPrincipalPart.poleBound D p ≥ D x`, and every Mittag-Leffler
 distribution `μ` a least bounding divisor
@@ -465,5 +472,187 @@ theorem ker_principalParts (D : WeilDivisor X) :
   exact forall_congr' fun x ↦ principalParts_apply_eq_zero_iff
 
 end MeromorphicFunction
+
+/-! ### Multiplication by meromorphic functions -/
+
+section MeromorphicMul
+
+variable [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] {D E F : WeilDivisor X}
+
+namespace LocalPrincipalPart
+
+/-- If `ord_x f ≥ D x - E x`, multiplication by the coordinate germ of `f` sends germs of order at
+least `-D x` to germs of order at least `-E x`. -/
+theorem toChartGerm_mul_mem_orderGE {f : MeromorphicFunction X} {x : X}
+    (hf : ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    {φ : meromorphicGerms ℂ (chartAt ℂ x x)}
+    (hφ : φ ∈ meromorphicGerms.orderGE (chartAt ℂ x x) (-D x)) :
+    MeromorphicFunction.toChartGerm x f * φ ∈ meromorphicGerms.orderGE (chartAt ℂ x x) (-E x) := by
+  rw [meromorphicGerms.mem_orderGE] at hφ ⊢
+  rw [meromorphicGerms.order_mul, MeromorphicFunction.order_toChartGerm]
+  calc ((-E x : ℤ) : WithTop ℤ) = ((D x - E x : ℤ) : WithTop ℤ) + ((-D x : ℤ) : WithTop ℤ) := by
+        norm_cast
+        ring
+    _ ≤ _ := add_le_add hf hφ
+
+/-- **Multiplication of local principal parts by a meromorphic function** `f` with
+`ord_x f ≥ D x - E x`: the class of a germ `φ` relative to `D` goes to the class of `f φ` relative
+to `E`. -/
+def meromorphicMul (f : MeromorphicFunction X) (x : X)
+    (hf : ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    LocalPrincipalPart D x →ₗ[ℂ] LocalPrincipalPart E x :=
+  Submodule.mapQ _ _ (LinearMap.mulLeft ℂ (MeromorphicFunction.toChartGerm x f))
+    fun _ hφ ↦ toChartGerm_mul_mem_orderGE hf hφ
+
+@[simp]
+theorem meromorphicMul_mk (f : MeromorphicFunction X) (x : X)
+    (hf : ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (φ : meromorphicGerms ℂ (chartAt ℂ x x)) :
+    meromorphicMul f x hf (Submodule.Quotient.mk φ) =
+      Submodule.Quotient.mk (MeromorphicFunction.toChartGerm x f * φ) :=
+  (rfl)
+
+variable {D' E' : WeilDivisor X} {f : MeromorphicFunction X} {x : X}
+
+/-- Multiplication by `f` with `ord_x f ≥ E x - E' x` sends principal parts bounded by `E` to
+principal parts bounded by `E'`. -/
+theorem meromorphicMul_mem_boundedBy
+    (hD : ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    {p : LocalPrincipalPart D x} (hp : p ∈ boundedBy D E x) :
+    meromorphicMul f x hD p ∈ boundedBy D' E' x := by
+  obtain ⟨φ, hφ, rfl⟩ := mem_boundedBy_iff.1 hp
+  rw [meromorphicMul_mk]
+  exact mk_mem_boundedBy (toChartGerm_mul_mem_orderGE hE hφ)
+
+/-- Multiplication by `f`, restricted to the principal parts bounded by `E` and `E'`. -/
+def boundedByMeromorphicMul (f : MeromorphicFunction X)
+    (hD : ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    boundedBy D E x →ₗ[ℂ] boundedBy D' E' x :=
+  (meromorphicMul f x hD).restrict fun _ ↦ meromorphicMul_mem_boundedBy hD hE
+
+@[simp]
+theorem coe_boundedByMeromorphicMul_apply
+    (hD : ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (p : boundedBy D E x) :
+    (boundedByMeromorphicMul f hD hE p : LocalPrincipalPart D' x) = meromorphicMul f x hD p :=
+  (rfl)
+
+end LocalPrincipalPart
+
+namespace PrincipalParts
+
+/-- **Multiplication of Mittag-Leffler distributions by a meromorphic function** `f` with
+`ord f ≥ D - E`, pointwise by `TauCeti.RiemannSurface.LocalPrincipalPart.meromorphicMul`. -/
+def meromorphicMul (f : MeromorphicFunction X)
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    PrincipalParts D →ₗ[ℂ] PrincipalParts E :=
+  DFinsupp.mapRange.linearMap fun x ↦ LocalPrincipalPart.meromorphicMul f x (hf x)
+
+@[simp]
+theorem meromorphicMul_apply (f : MeromorphicFunction X)
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (μ : PrincipalParts D) (x : X) :
+    meromorphicMul f hf μ x = LocalPrincipalPart.meromorphicMul f x (hf x) (μ x) :=
+  (rfl)
+
+/-- Multiplication of Mittag-Leffler distributions is additive in the meromorphic function. -/
+theorem meromorphicMul_add {f g h : MeromorphicFunction X}
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hg : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g)
+    (hh : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x h) (hfg : h = f + g) :
+    meromorphicMul h hh = meromorphicMul f hf + meromorphicMul g hg := by
+  subst hfg
+  ext μ x : 2
+  simp only [LinearMap.add_apply, DFinsupp.coe_add, Pi.add_apply, meromorphicMul_apply]
+  induction μ x using Submodule.Quotient.induction_on with
+  | _ φ => simp only [LocalPrincipalPart.meromorphicMul_mk, map_add, add_mul,
+    Submodule.Quotient.mk_add]
+
+/-- Multiplication of Mittag-Leffler distributions is homogeneous in the meromorphic function. -/
+theorem meromorphicMul_smul {f g : MeromorphicFunction X} (c : ℂ)
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hg : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g) (hfg : g = c • f) :
+    meromorphicMul g hg = c • meromorphicMul f hf := by
+  subst hfg
+  ext μ x : 2
+  simp only [LinearMap.smul_apply, DFinsupp.coe_smul, Pi.smul_apply, meromorphicMul_apply]
+  induction μ x using Submodule.Quotient.induction_on with
+  | _ φ => simp only [LocalPrincipalPart.meromorphicMul_mk, map_smul, smul_mul_assoc,
+    Submodule.Quotient.mk_smul]
+
+/-- Multiplying by `g` and then by `f` with `f g = 1` is the projection to the larger divisor. -/
+theorem meromorphicMul_meromorphicMul_eq_mapOfLE {f g : MeromorphicFunction X}
+    (hf : ∀ x, ((E x - F x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hg : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g) (hfg : f * g = 1)
+    (h : D ≤ F) (μ : PrincipalParts D) :
+    meromorphicMul f hf (meromorphicMul g hg μ) = mapOfLE h μ := by
+  ext x
+  simp only [meromorphicMul_apply, mapOfLE_apply]
+  induction μ x using Submodule.Quotient.induction_on with
+  | _ φ => rw [LocalPrincipalPart.meromorphicMul_mk, LocalPrincipalPart.meromorphicMul_mk,
+    LocalPrincipalPart.mapOfLE_mk, ← mul_assoc, ← map_mul, hfg, map_one, one_mul]
+
+section Bounds
+
+variable {D' E' : WeilDivisor X} {f : MeromorphicFunction X}
+
+/-- Multiplication by `f` with `ord f ≥ E - E'` sends distributions bounded by `E` to
+distributions bounded by `E'`. -/
+theorem meromorphicMul_mem_boundedBy
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    {μ : PrincipalParts D} (hμ : μ ∈ boundedBy D E) : meromorphicMul f hD μ ∈ boundedBy D' E' :=
+  mem_boundedBy_iff.2 fun x ↦
+    LocalPrincipalPart.meromorphicMul_mem_boundedBy (hD x) (hE x) (mem_boundedBy_iff.1 hμ x)
+
+/-- Multiplication by `f` on families of principal parts relative to `D` bounded by `E`, landing
+in families relative to `D'` bounded by `E'`, pointwise by
+`LocalPrincipalPart.boundedByMeromorphicMul`. -/
+def boundedFamilyMeromorphicMul (f : MeromorphicFunction X)
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f) :
+    (∀ x : X, LocalPrincipalPart.boundedBy D E x) →ₗ[ℂ]
+      ∀ x : X, LocalPrincipalPart.boundedBy D' E' x :=
+  LinearMap.piMap fun x ↦ LocalPrincipalPart.boundedByMeromorphicMul f (hD x) (hE x)
+
+@[simp]
+theorem coe_boundedFamilyMeromorphicMul_apply
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (c : ∀ x : X, LocalPrincipalPart.boundedBy D E x) (x : X) :
+    (boundedFamilyMeromorphicMul f hD hE c x : LocalPrincipalPart D' x) =
+      LocalPrincipalPart.meromorphicMul f x (hD x) (c x) := (rfl)
+
+/-- On distributions bounded by `E`, multiplication of families is multiplication of
+distributions. -/
+theorem boundedFamilyMeromorphicMul_toBoundedFamily
+    (hD : ∀ x, ((D x - D' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (hE : ∀ x, ((E x - E' x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (μ : boundedBy D E) :
+    boundedFamilyMeromorphicMul f hD hE (toBoundedFamily D E μ) =
+      toBoundedFamily D' E'
+        ⟨meromorphicMul f hD μ, meromorphicMul_mem_boundedBy hD hE μ.property⟩ :=
+  funext fun x ↦ Subtype.ext (by
+    rw [coe_boundedFamilyMeromorphicMul_apply, coe_toBoundedFamily_apply,
+      coe_toBoundedFamily_apply, meromorphicMul_apply])
+
+end Bounds
+
+/-- Multiplication by `f` sends the principal parts of `g` to the principal parts of `f g`. -/
+theorem meromorphicMul_principalParts [CompactSpace X] (f : MeromorphicFunction X)
+    (hf : ∀ x, ((D x - E x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f)
+    (g : MeromorphicFunction X) :
+    meromorphicMul f hf (MeromorphicFunction.principalParts D g) =
+      MeromorphicFunction.principalParts E (f * g) :=
+  DFinsupp.ext fun x ↦ by
+    rw [meromorphicMul_apply, MeromorphicFunction.principalParts_apply,
+      MeromorphicFunction.principalParts_apply, LocalPrincipalPart.meromorphicMul_mk, map_mul]
+
+end PrincipalParts
+
+end MeromorphicMul
 
 end TauCeti.RiemannSurface

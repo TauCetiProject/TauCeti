@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
 public import TauCeti.Topology.PathSpace.Moore.From
 
@@ -269,6 +269,11 @@ def homeomorphPathsFrom (A : Set X) :
   continuous_toFun := continuous_path.subtype_mk _
   continuous_invFun := continuous_mk ((MoorePath.continuous_source.comp
     continuous_subtypeVal).subtype_mk _) continuous_subtypeVal _
+
+@[simp]
+theorem coe_homeomorphPathsFrom (A : Set X) (x : MooreReplacement (ContinuousMap.subtypeVal A)) :
+    (homeomorphPathsFrom A x : MoorePath X) = x.path :=
+  (rfl)
 
 @[simp]
 theorem path_homeomorphPathsFrom_symm (A : Set X) (γ : {γ : MoorePath X // γ.source ∈ A}) :

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Calculus.EulerHomogeneous
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Calculus.SecondDerivative
 
@@ -26,15 +28,19 @@ for a line derivative first and the Fréchet version is deduced from it.
 
 For `m = 0` this is the familiar statement that a differentiable convex function lies above its
 tangent hyperplanes; it holds on an arbitrary convex set, with no interior or openness assumption
-on the base point. The parameter `m` may be negative, in which case the paraboloid opens
-downwards. In an inner product space, with `f'` given by the gradient, this is the inequality that
-makes the gradient of a strongly convex potential a subgradient of its potential energy on the
-Wasserstein space.
+on the base point, and its concave counterpart follows by negation. For a concave function that is
+positively homogeneous of degree one, Euler's identity `f' x = f x` moves the tangent hyperplane at
+`x` through the origin, which gives the tangent inequality `f y ≤ f' y`. The parameter `m` may be
+negative, in which case the paraboloid opens downwards. In an inner product space, with `f'` given
+by the gradient, this is the inequality that makes the gradient of a strongly convex potential a
+subgradient of its potential energy on the Wasserstein space.
 
-Uniform concavity is preserved by translation. Restriction to an affine line rescales a signed
-strong modulus by the squared direction norm. At a point where the derivative is differentiable,
-strong concavity and convexity bound the diagonal second derivative; differentiability of the
-original function is needed only in a neighbourhood, not continuity of its second derivative.
+Adding a convex function preserves strong convexity. Uniform concavity is preserved by
+translation. Restriction to an affine line rescales a signed strong modulus by the squared
+direction norm. At a point where the derivative is differentiable,
+strong concavity and convexity bound the diagonal second derivative, so that a convex function has
+nonnegative second derivative in every direction; differentiability of the original function is
+needed only in a neighbourhood, not continuity of its second derivative.
 
 ## References
 
@@ -47,13 +53,25 @@ original function is needed only in a neighbourhood, not continuity of its secon
   convexity, for a line derivative.
 * `StrongConvexOn.add_add_le_of_hasFDerivWithinAt`: the first-order condition for strong convexity,
   for a Fréchet derivative.
+* `StrongConvexOn.le_sub_apply_of_hasFDerivWithinAt`: for derivatives within the domain at two
+  points, the difference of derivatives evaluated on their displacement is at least
+  `m * ‖x - y‖ ^ 2`.
+* `StrongConvexOn.le_inner_gradient_sub_of_differentiableAt`: at two differentiable points of the
+  domain, the inner product of the gradient difference with their displacement is at least
+  `m * ‖x - y‖ ^ 2`.
+* `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
+  convex with the same modulus.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
+* `ConcaveOn.le_add_of_hasFDerivWithinAt`: a concave function lies below its tangent hyperplanes.
+* `ConcaveOn.le_apply_of_hasFDerivAt_of_homogeneous`: for a concave function that is positively
+  homogeneous of degree one along a ray, the tangent hyperplane at a point of that ray passes
+  through the origin, so `f y ≤ f' y`.
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped Gradient InnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m d : ℝ} {f : E → ℝ}
   {f' : E →L[ℝ] ℝ} {x y : E}
@@ -69,6 +87,21 @@ nonrec theorem StrongConvexOn.neg (hf : StrongConvexOn s m f) : StrongConcaveOn 
 /-- Negation turns signed strong concavity into signed strong convexity. -/
 nonrec theorem StrongConcaveOn.neg (hf : StrongConcaveOn s m f) : StrongConvexOn s m (-f) :=
   hf.neg
+
+/-- A strongly convex function plus a convex function is strongly convex with the same
+modulus. -/
+theorem StrongConvexOn.add_convexOn {g : E → ℝ} (hf : StrongConvexOn s m f)
+    (hg : ConvexOn ℝ s g) : StrongConvexOn s m (f + g) := by
+  -- `StrongConvexOn` is uniform convexity with a quadratic modulus, and a convex function is
+  -- uniformly convex with modulus zero.
+  have h := UniformConvexOn.add hf hg.uniformConvexOn_zero
+  rwa [add_zero] at h
+
+/-- A convex function plus a strongly convex function is strongly convex with the same
+modulus. -/
+theorem ConvexOn.add_strongConvexOn {g : E → ℝ} (hf : ConvexOn ℝ s f)
+    (hg : StrongConvexOn s m g) : StrongConvexOn s m (f + g) :=
+  add_comm g f ▸ hg.add_convexOn hf
 
 /-- **The first-order condition for strong convexity**, for a line derivative. If `f` is
 `m`-strongly convex on `s` and has line derivative `d` within `s` at a point `x ∈ s` in the
@@ -107,12 +140,70 @@ theorem StrongConvexOn.add_add_le_of_hasFDerivWithinAt (hf : StrongConvexOn s m 
     f x + f' (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y :=
   hf.add_add_le_of_hasLineDerivWithinAt hx hy (hd.hasLineDerivWithinAt _)
 
+/-- Applying the difference of two derivatives of a strongly convex function to
+`x - y` bounds `m * ‖x - y‖ ^ 2` from below. Both derivatives may be taken within `s`. -/
+theorem StrongConvexOn.le_sub_apply_of_hasFDerivWithinAt {g' : E →L[ℝ] ℝ}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : HasFDerivWithinAt f f' s x) (hdy : HasFDerivWithinAt f g' s y) :
+    m * ‖x - y‖ ^ 2 ≤ (f' - g') (x - y) := by
+  have hxy : f x + f' (y - x) + m / 2 * ‖y - x‖ ^ 2 ≤ f y :=
+    hf.add_add_le_of_hasFDerivWithinAt hx hy hdx
+  have hyx : f y + g' (x - y) + m / 2 * ‖x - y‖ ^ 2 ≤ f x :=
+    hf.add_add_le_of_hasFDerivWithinAt hy hx hdy
+  rw [← neg_sub x y, map_neg, norm_neg] at hxy
+  simp only [sub_apply]
+  linarith only [hxy, hyx]
+
+/-- At two differentiable points in the domain, the inner product of the gradient difference with
+their displacement is at least `m * ‖x - y‖ ^ 2`. -/
+theorem StrongConvexOn.le_inner_gradient_sub_of_differentiableAt {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] {s : Set H} {f : H → ℝ} {x y : H}
+    (hf : StrongConvexOn s m f) (hx : x ∈ s) (hy : y ∈ s)
+    (hdx : DifferentiableAt ℝ f x) (hdy : DifferentiableAt ℝ f y) :
+    m * ‖x - y‖ ^ 2 ≤ ⟪∇ f x - ∇ f y, x - y⟫_ℝ := by
+  have h : m * ‖x - y‖ ^ 2 ≤ (fderiv ℝ f x - fderiv ℝ f y) (x - y) :=
+    hf.le_sub_apply_of_hasFDerivWithinAt hx hy hdx.hasFDerivAt.hasFDerivWithinAt
+      hdy.hasFDerivAt.hasFDerivWithinAt
+  rw [← InnerProductSpace.toDual_apply_apply]
+  simpa only [map_sub, toDual_gradient] using h
+
+/-- The squared dual norm of a derivative within the domain bounds the value gap
+of a strongly convex function to any comparison point in the domain. -/
+theorem StrongConvexOn.mul_sub_le_norm_sq_of_hasFDerivWithinAt (hf : StrongConvexOn s m f)
+    (hm : 0 ≤ m) (hx : x ∈ s) (hy : y ∈ s) (hd : HasFDerivWithinAt f f' s x) :
+    2 * m * (f x - f y) ≤ ‖f'‖ ^ 2 := by
+  have ht := hf.add_add_le_of_hasFDerivWithinAt hx hy hd
+  have hb : -(‖f'‖ * ‖y - x‖) ≤ f' (y - x) :=
+    (neg_le_neg (f'.le_opNorm _)).trans (neg_abs_le _)
+  nlinarith [mul_nonneg hm (sub_nonneg.mpr ht), mul_nonneg hm (sub_nonneg.mpr hb),
+    sq_nonneg (‖f'‖ - m * ‖y - x‖)]
+
 /-- **Tangent support for convex functions.** If `f` is convex on `s` and has derivative `f'`
 within `s` at a point `x ∈ s`, then `f` lies above its tangent hyperplane at `x` on `s`:
 `f x + f' (y - x) ≤ f y` for every `y ∈ s`. -/
 theorem ConvexOn.add_le_of_hasFDerivWithinAt (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
     (hd : HasFDerivWithinAt f f' s x) : f x + f' (y - x) ≤ f y := by
   simpa using (strongConvexOn_zero.2 hf).add_add_le_of_hasFDerivWithinAt hx hy hd
+
+/-- **Tangent support for concave functions.** If `f` is concave on `s` and has derivative `f'`
+within `s` at a point `x ∈ s`, then `f` lies below its tangent hyperplane at `x` on `s`:
+`f y ≤ f x + f' (y - x)` for every `y ∈ s`. -/
+theorem ConcaveOn.le_add_of_hasFDerivWithinAt (hf : ConcaveOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hd : HasFDerivWithinAt f f' s x) : f y ≤ f x + f' (y - x) := by
+  have h := hf.neg.add_le_of_hasFDerivWithinAt hx hy hd.neg
+  simp only [Pi.neg_apply, neg_apply] at h
+  linarith
+
+/-- **The tangent inequality for positively homogeneous concave functions.** Let `f` be concave on
+`s` and differentiable at `x ∈ s` with derivative `f'`, and suppose that `f (t • x) = t * f x` for
+`t` near `1`. Then the tangent hyperplane at `x` passes through the origin, and `f y ≤ f' y` for
+every `y ∈ s`. -/
+theorem ConcaveOn.le_apply_of_hasFDerivAt_of_homogeneous (hf : ConcaveOn ℝ s f) (hx : x ∈ s)
+    (hy : y ∈ s) (hd : HasFDerivAt f f' x) (hhom : ∀ᶠ t in 𝓝 (1 : ℝ), f (t • x) = t * f x) :
+    f y ≤ f' y := by
+  have hsupp := hf.le_add_of_hasFDerivWithinAt hx hy hd.hasFDerivWithinAt
+  rw [map_sub, hd.apply_self_eq_of_eventually_homogeneous hhom] at hsupp
+  linarith
 
 /-- Uniform concavity depends only on the values of the function on its domain. -/
 theorem UniformConcaveOn.congr {f g : E → ℝ} {ψ : ℝ → ℝ} {s : Set E}
@@ -223,3 +314,13 @@ theorem StrongConvexOn.le_fderiv_fderiv_self {f : E → ℝ} {U : Set E} {m : �
     (hf.mono fun _ hy ↦ hy.neg) hneg v
   rw [TauCeti.fderiv_fderiv_neg] at h
   simpa only [neg_apply, neg_mul, neg_le_neg_iff] using h
+
+/-- A convex function has nonnegative second derivative in every direction at an interior point
+where the function is differentiable nearby. If its first derivative is not differentiable at the
+point, the second derivative is zero by definition. -/
+theorem ConvexOn.fderiv_fderiv_self_nonneg {f : E → ℝ} {U : Set E} (hconv : ConvexOn ℝ U f)
+    {x : E} (hx : U ∈ 𝓝 x) (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (v : E) :
+    0 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
+  by_cases hf' : DifferentiableAt ℝ (fderiv ℝ f) x
+  · simpa using (strongConvexOn_zero.2 hconv).le_fderiv_fderiv_self hx hf hf' v
+  · simp [fderiv_zero_of_not_differentiableAt hf']

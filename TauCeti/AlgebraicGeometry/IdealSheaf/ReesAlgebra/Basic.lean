@@ -102,26 +102,6 @@ variable {X : Scheme.{u}} (I : X.IdealSheafData)
 abbrev reesComponent (n : ℕ) : X.Modules :=
   (I ^ n).sheaf
 
-/-- The inclusion `I ⟶ 𝒪_X`, read as a morphism to the monoidal unit of `X.Modules`, so that
-composites with morphisms out of tensor products are formed in a single category. -/
-def sheafιUnit (J : X.IdealSheafData) : J.sheaf ⟶ 𝟙_ X.Modules :=
-  J.sheafι
-
-/-- The inclusion `J ⟶ 𝒪_X`, read as a morphism to the monoidal unit, is `sheafι`. -/
-theorem sheafιUnit_def (J : X.IdealSheafData) : J.sheafιUnit = J.sheafι :=
-  (rfl)
-
-/-- The inclusion `J ⟶ 𝒪_X`, read as a morphism to the monoidal unit, is a monomorphism. -/
-instance mono_sheafιUnit (J : X.IdealSheafData) : Mono J.sheafιUnit :=
-  inferInstanceAs (Mono J.sheafι)
-
-/-- Transport along an equality of ideal sheaves commutes with the inclusions into `𝒪_X`. -/
-@[reassoc]
-lemma eqToHom_sheafιUnit {J K : X.IdealSheafData} (h : J = K) :
-    eqToHom (congrArg sheaf h) ≫ K.sheafιUnit = J.sheafιUnit := by
-  subst h
-  exact Category.id_comp _
-
 /-- Transport along an equality of exponents commutes with the inclusions of the powers of `I`
 into `𝒪_X`. The equality of exponents is a side condition, so that `simp` can apply this to any
 transport between powers of `I`. -/
@@ -136,22 +116,43 @@ functions, through `Iⁱ * Iʲ = Iⁱ⁺ʲ`. -/
 def reesMul (i j : ℕ) : I.reesComponent i ⊗ I.reesComponent j ⟶ I.reesComponent (i + j) :=
   sheafMul (I ^ i) (I ^ j) ≫ eqToHom (congrArg sheaf (pow_add I i j).symm)
 
+/-- The multiplication `Iⁱ ⊗ Iʲ ⟶ Iⁱ⁺ʲ` of the Rees algebra is the multiplication
+`Iⁱ ⊗ Iʲ ⟶ Iⁱ * Iʲ` of ideal sheaves, followed by `Iⁱ * Iʲ = Iⁱ⁺ʲ`. -/
+lemma reesMul_def (i j : ℕ) :
+    I.reesMul i j = sheafMul (I ^ i) (I ^ j) ≫ eqToHom (congrArg sheaf (pow_add I i j).symm) :=
+  (rfl)
+
+/-- The multiplication of the Rees algebra, followed by the inclusion `Iⁱ⁺ʲ ⟶ 𝒪_X`, is the
+inclusion `Iⁱ ⊗ Iʲ ⟶ 𝒪_X ⊗ 𝒪_X` followed by the multiplication of `𝒪_X`, with the inclusions read
+as morphisms to the monoidal unit. -/
+@[reassoc]
+lemma reesMul_sheafιUnit (i j : ℕ) :
+    I.reesMul i j ≫ (I ^ (i + j)).sheafιUnit =
+      ((I ^ i).sheafιUnit ⊗ₘ (I ^ j).sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom :=
+  (Category.assoc _ _ _).trans
+    ((congrArg (sheafMul (I ^ i) (I ^ j) ≫ ·) (eqToHom_sheafιUnit (pow_add I i j).symm)).trans
+      (by
+        rw [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def]
+        exact sheafMul_sheafι (I ^ i) (I ^ j)))
+
 /-- The multiplication of the Rees algebra, followed by the inclusion `Iⁱ⁺ʲ ⟶ 𝒪_X`, is the
 inclusion `Iⁱ ⊗ Iʲ ⟶ 𝒪_X ⊗ 𝒪_X` followed by the multiplication of `𝒪_X`. -/
 @[reassoc]
 theorem reesMul_sheafι (i j : ℕ) :
     I.reesMul i j ≫ (I ^ (i + j)).sheafι =
-      ((I ^ i).sheafι ⊗ₘ (I ^ j).sheafι) ≫ (λ_ (𝟙_ X.Modules)).hom :=
-  (Category.assoc _ _ _).trans
-    ((congrArg (sheafMul (I ^ i) (I ^ j) ≫ ·) (eqToHom_sheafιUnit (pow_add I i j).symm)).trans
-      (sheafMul_sheafι (I ^ i) (I ^ j)))
+      ((I ^ i).sheafι ⊗ₘ (I ^ j).sheafι) ≫ (λ_ (𝟙_ X.Modules)).hom := by
+  have h := I.reesMul_sheafιUnit i j
+  rwa [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def] at h
 
-/-- `reesMul_sheafι`, stated with the inclusions read as morphisms to the monoidal unit. -/
-@[reassoc]
-lemma reesMul_sheafιUnit (i j : ℕ) :
-    I.reesMul i j ≫ (I ^ (i + j)).sheafιUnit =
-      ((I ^ i).sheafιUnit ⊗ₘ (I ^ j).sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom :=
-  I.reesMul_sheafι i j
+/-- On sections over any open, Rees multiplication sends a pure tensor to the product of the
+underlying regular functions in the structure sheaf. -/
+lemma sheafι_app_reesMul_μ_tmul {m n : ℕ} (U : X.Opens) (s : Γ((I ^ m).sheaf, U))
+    (t : Γ((I ^ n).sheaf, U)) :
+    (I ^ (m + n)).sheafι.app U ((I.reesMul m n).app U
+      (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (s ⊗ₜ t))) =
+        -- The product is taken in `Γ(X, U)`, as in `Scheme.app_μ_tmul_eq_mul_of_comp_eq`.
+        (· * · : Γ(X, U) → Γ(X, U) → Γ(X, U)) ((I ^ m).sheafι.app U s) ((I ^ n).sheafι.app U t) :=
+  Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesMul_sheafι m n) U s t
 
 /-- The unit `𝒪_X ⟶ I⁰` of the Rees algebra of `I`: every regular function is a section of
 `I⁰ = 𝒪_X`. -/
@@ -167,8 +168,9 @@ theorem reesOne_sheafι : I.reesOne ≫ (I ^ 0).sheafι = 𝟙 _ :=
 
 /-- `reesOne_sheafι`, stated with the inclusion read as a morphism to the monoidal unit. -/
 @[reassoc]
-lemma reesOne_sheafιUnit : I.reesOne ≫ (I ^ 0).sheafιUnit = 𝟙 _ :=
-  I.reesOne_sheafι
+lemma reesOne_sheafιUnit : I.reesOne ≫ (I ^ 0).sheafιUnit = 𝟙 _ := by
+  rw [sheafιUnit_def]
+  exact I.reesOne_sheafι
 
 /-- The unit of the Rees algebra is a left identity for its multiplication. -/
 private lemma reesOne_whiskerRight_reesMul (n : ℕ) :
@@ -315,13 +317,8 @@ private lemma reesSec_gMul {i j : ℕ} (x : Γ(I.reesAlgebra.obj.X i, U))
     (y : Γ(I.reesAlgebra.obj.X j, U)) :
     I.reesSec U (i + j) (GradedMonoid.GMul.mul (A := fun n ↦ Γ(I.reesAlgebra.obj.X n, U)) x y) =
       I.reesSec U i x * I.reesSec U j y := by
-  have h := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) (I.reesι_mul i j))
-    (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) _ _ (x ⊗ₜ y))
-  have hμ := ConcreteCategory.congr_hom (Functor.LaxMonoidal.μ_natural
-    (Scheme.Modules.sectionsFunctor U) (I.reesι i) (I.reesι j)) (x ⊗ₜ y)
   rw [CommMon.sections_gMul_def]
-  exact h.trans ((congrArg ((λ_ (𝟙_ X.Modules)).hom.app U) hμ.symm).trans
-    (Scheme.leftUnitor_hom_app_μ_tmul U _ _))
+  exact Scheme.app_μ_tmul_eq_mul_of_comp_eq (I.reesι_mul i j) U x y
 
 /-- The inclusion `I⁰ ⟶ 𝒪_X` sends the structure map of the graded ring of sections of the Rees
 algebra to the identity of `Γ(X, U)`. -/

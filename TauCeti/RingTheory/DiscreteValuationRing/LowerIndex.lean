@@ -6,53 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Invariant
-import TauCeti.RingTheory.IsGaloisGroup.IntegralClosure
-public import TauCeti.RingTheory.LocalRing.RamificationGroup
+public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 
 /-!
-# The lower index of a quotient, over discrete valuation rings
+# Lower-index coset formulas on discrete valuation rings
 
 Let a finite group `G` act faithfully on a discrete valuation ring `B` by `A`-algebra
-automorphisms, with invariants the discrete valuation ring `A`, and let `H` be a normal subgroup.
-Mathlib makes `G ⧸ H` act on the fixed ring `B^H = FixedPoints.subalgebra A B H`, with invariants
-`A`; this is the integer ring of the fixed field `L^H` of a finite Galois extension `L/K`, with
-`Gal(L^H/K) = G ⧸ H`. The ring `B^H` is again a discrete valuation ring
-(`TauCeti.FixedPoints.isDiscreteValuationRing_subalgebra`), on which `G ⧸ H` acts faithfully
-(`Subgroup.faithfulSMul_quotient_subalgebra`). This file proves Serre's formula
-comparing Serre's lower index `i_G(σ) = min_x v_B(σ x - x)` (`TauCeti.IsLocalRing.lowerIndex`) on
-`B` and on `B^H`: when the residue extension of `B` over `A` is separable,
+automorphisms over a local ring `A` with separable residue extension, and let `H` be a normal
+subgroup. Serre's quotient formula compares Serre's lower index `i_G(σ) = min_x v_B(σ x - x)`
+(`TauCeti.IsLocalRing.lowerIndex`) on `B` and on `B^H`:
 
 `e · i_{G/H}(σ H) = ∑_{τ ∈ H} i_G(σ τ)`,
 
 where `e` is the ramification index of `B` over `B^H`. Neither completeness of `A` nor finiteness
-of its residue field is assumed. Separability enters only through generators: `B` and `B^H` are
-then generated over `A` by single elements `x` and `y`, at which the lower indices are read, and
-`σ y - y` is associated in `B` with `(σ f)(x) = ∏_{τ ∈ H} (x - σ τ x)` for the characteristic
-polynomial `f` of `x` under `H`. Without separability the formula fails.
+of its residue field is assumed. Adapts the coset formula and its counting form from
+`TauCeti/NumberTheory/LocalField/LowerIndex.lean` and
+`TauCeti/NumberTheory/LocalField/Herbrand/Quotient.lean`.
 
-The formula is the input to Herbrand's theorem `(G/H)_{φ(u)} = G_u H / H`, which relates the
-lower numbering of `G ⧸ H` to that of `G` through the Herbrand function `φ` of `H`, and hence to
-the compatibility of the upper numbering with quotients. The counting form records Serre's
-lemma: if `σ` has the largest lower index `j` in its coset `σ H`, then
-`i_G(σ τ) = min (i_H(τ), j)` for `τ ∈ H`, and so `e · i_{G/H}(σ H) = ∑_{k < j} #H_k`. The
-nonarchimedean local field case is
-`TauCeti.LocalFieldsRamification.ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum`.
-
-The comparison of `σ y - y` with `(σ f)(x)` uses only the generators, so it is first proved for
-any tower of discrete valuation rings `C → B` generated over `A` by single elements, with `C` the
-ring of invariants of a finite group `H` acting faithfully on `B` and `σ` acting compatibly on
-`B` and `C`. This monogenic form also gives the nonarchimedean local field case.
+For invariant generators, the displacement formula also applies to nonnormal subgroups and
+to automorphisms that do not preserve the invariant ring.
 
 ## Main results
 
+* `TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top`: the valuation
+  of the displacement of a generator of the invariants is the sum over the induced automorphism
+  coset, expressed using representatives in the ambient action.
+* `TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_of_invariant`: the same formula for an invariant
+  element whose displacement divides every invariant displacement.
 * `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top`: the quotient
   formula `e · i(σ|_C) = ∑_{τ ∈ H} i(σ τ)` for a tower of monogenic discrete valuation rings.
-* `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_finsum`: **Serre's quotient formula**
-  `e · i_{G/H}(σ H) = ∑_{τ ∈ H} i_G(σ τ)`.
-* `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_sum_card`: its counting form
-  `e · i_{G/H}(σ H) = ∑_{k < j} #H_k` for `σ` of largest lower index `j` in `σ H`.
+* `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_finsum` and
+  `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_sum_card`: **Serre's
+  quotient formula** `e · i_{G/H}(σ H) = ∑_{τ ∈ H} i_G(σ τ)` and its counting form
+  `e · i_{G/H}(σ H) = ∑_{k < j} #H_k` over a general local ring `A`.
 
 ## References
 
@@ -76,6 +66,46 @@ variable {A C B : Type*} [CommSemiring A] [CommRing C] [IsDomain C] [IsDiscreteV
   [Group H] [Finite H] [MulSemiringAction H B] [SMulCommClass H C B]
   [FaithfulSMul H B] [Algebra.IsInvariant C B H]
 
+/-- If `x` generates `B` over `A` and the displacement `σ • y - y` of an `H`-invariant element
+divides every invariant displacement, its valuation is `∑ᶠ τ : H, lowerIndex B (σ * ι τ)`.
+Here `ι τ` induces the same automorphism of `B` as `τ`. -/
+theorem addVal_smul_sub_eq_finsum_of_invariant {x y : B}
+    (hx : Algebra.adjoin A {x} = ⊤) (hy : ∀ τ : H, τ • y = y) (σ : G) {ι : H → G}
+    (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b)
+    (hdiv : ∀ c : B, (∀ τ : H, τ • c = c) → σ • y - y ∣ σ • c - c) :
+    _root_.IsDiscreteValuationRing.addVal B (σ • y - y) =
+      ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
+  have := Fintype.ofFinite H
+  have : SMulCommClass H A B := ⟨fun τ a b ↦ by rw [← hι, smul_comm, hι]⟩
+  -- The displacement and the transformed orbit polynomial evaluated at `x` divide each other.
+  have hassoc : Associated (σ • y - y) ((σ • MulSemiringAction.charpoly H x).eval x) :=
+    associated_of_dvd_dvd (MulSemiringAction.dvd_eval_smul_charpoly hdiv x)
+      (dvd_sub_comm.1 (MulSemiringAction.eval_smul_charpoly_dvd_sub_smul
+        (smul_left_injective_of_adjoin_singleton_eq_top hx) (hx ▸ Algebra.mem_top) hy σ))
+  rw [(_root_.IsDiscreteValuationRing.addVal_eq_iff_associated _ _).2 hassoc,
+    MulSemiringAction.eval_smul_charpoly, AddValuation.map_prod, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun τ _ ↦ ?_
+  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hx, AddValuation.map_sub_swap, mul_smul,
+    hι]
+
+omit [IsDomain C] [IsDiscreteValuationRing C] in
+/-- If `x` and `y` generate `B` and `C` over `A`, respectively, the valuation of the displacement
+of `y` in `B` is `∑ᶠ τ : H, lowerIndex B (σ * ι τ)`. This sum ranges over a coset in the group
+of induced automorphisms of `B`, where `ι τ` induces the same automorphism as `τ`. The formula
+also applies when `σ` does not preserve the invariants. -/
+theorem addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top [IsScalarTower A C B]
+    {x : B} (hx : Algebra.adjoin A {x} = ⊤) {y : C} (hy : Algebra.adjoin A {y} = ⊤) (σ : G)
+    {ι : H → G} (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b) :
+    _root_.IsDiscreteValuationRing.addVal B (σ • algebraMap C B y - algebraMap C B y) =
+      ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
+  refine addVal_smul_sub_eq_finsum_of_invariant hx (fun τ ↦ smul_algebraMap τ y) σ hι ?_
+  intro c hc
+  obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
+  let incl := IsScalarTower.toAlgHom A C B
+  simpa only [incl, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
+    IsScalarTower.coe_toAlgHom'] using
+    ((MulSemiringAction.toAlgHom A B σ).comp incl).sub_dvd_sub_of_adjoin_singleton_eq_top incl hy w
+
 /-- **Serre's quotient formula for the lower index, monogenic form.** Let `C → B` be an extension
 of discrete valuation rings, generated over a common base `A` by single elements `y` and `x`, with
 `C` the invariants of a finite group `H` acting faithfully on `B` over `C` and `A`. Let `σ` act on
@@ -87,83 +117,62 @@ theorem ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top {x : B}
     (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b) :
     ((maximalIdeal B).ramificationIdx C : ℕ∞) * lowerIndex C σ' =
       ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
-  have := Fintype.ofFinite H
-  have : SMulCommClass H A B := ⟨fun τ a b ↦ by rw [← hι, smul_comm, hι]⟩
-  -- `B` is integral over `C`, so `C → B` is injective and local.
   have := Algebra.IsInvariant.isIntegral C B H
   have := IsDiscreteValuationRing.faithfulSMul_of_isIntegral (R := C) (S := B)
-  -- `σ y - y` and `(σ f)(x) = ∏_{τ ∈ H} (x - σ τ x)` divide each other in `B`, for `f` the
-  -- characteristic polynomial of `x` under `H`: the `H`-invariants are the image of `C`,
-  -- generated over `A` by `y`.
-  have key : _root_.IsDiscreteValuationRing.addVal B
-      (σ • algebraMap C B y - algebraMap C B y) =
-      _root_.IsDiscreteValuationRing.addVal B ((σ • MulSemiringAction.charpoly H x).eval x) := by
-    refine (_root_.IsDiscreteValuationRing.addVal_eq_iff_associated _ _).2 <|
-      associated_of_dvd_dvd (MulSemiringAction.dvd_eval_smul_charpoly (fun c hc ↦ ?_) x)
-        (dvd_sub_comm.1 (MulSemiringAction.eval_smul_charpoly_dvd_sub_smul
-          (smul_left_injective_of_adjoin_singleton_eq_top hx) (hx ▸ Algebra.mem_top)
-          (fun τ ↦ smul_algebraMap τ y) σ))
-    obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
-    rw [hσ, hσ, ← map_sub, ← map_sub]
-    exact map_dvd _ (smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top hy σ' w)
-  rw [finsum_eq_sum_of_fintype, lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hy, ← nsmul_eq_mul,
-    ← IsDiscreteValuationRing.addVal_algebraMap, map_sub, ← hσ, key,
-    MulSemiringAction.eval_smul_charpoly, AddValuation.map_prod]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hx, AddValuation.map_sub_swap, mul_smul,
-    hι]
+  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hy, ← nsmul_eq_mul,
+    ← IsDiscreteValuationRing.addVal_algebraMap, map_sub, ← hσ]
+  refine addVal_smul_sub_eq_finsum_of_invariant hx (fun τ ↦ smul_algebraMap τ y) σ hι ?_
+  intro c hc
+  obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
+  rw [hσ, hσ, ← map_sub, ← map_sub]
+  exact map_dvd _ (smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top hy σ' w)
 
 end Monogenic
 
-end IsLocalRing
+section
 
-variable {A B : Type*} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
-  [CommRing B] [IsDomain B] [IsDiscreteValuationRing B] [Algebra A B]
-  {G : Type*} [Group G] [Finite G] [MulSemiringAction G B] [SMulCommClass G A B]
-  [Algebra.IsInvariant A B G] [FaithfulSMul G B]
-  (H : Subgroup G) [H.Normal]
+attribute [local instance] fixedPointsSubalgebraAlgebra isScalarTower_fixedPoints_subalgebra
+  faithfulSMul_fixedPoints_subalgebra isLocalHom_algebraMap_fixedPoints_subalgebra
+  FixedPoints.moduleFinite_subalgebra_of_isDiscreteValuationRing
+  FixedPoints.moduleFinite_subalgebra_of_le
+  isSeparable_residueField_fixedPoints_subalgebra
+  isSeparable_residueField_fixedPoints_subalgebra_of_le
 
-namespace IsLocalRing
+variable (A B G : Type*) [CommRing A] [IsLocalRing A] [CommRing B] [IsDomain B]
+  [_root_.IsDiscreteValuationRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] [Group G]
+  [Finite G] [MulSemiringAction G B] [SMulCommClass G A B] [FaithfulSMul G B]
+  [Algebra.IsSeparable (ResidueField A) (ResidueField B)]
 
-variable (A B) in
-/-- **Serre's quotient formula for the lower index.** Let a finite group `G` act faithfully on the
-discrete valuation ring `B` by `A`-algebra automorphisms, with invariants the discrete valuation
-ring `A` and separable residue extension, and let `H` be a normal subgroup. Then for every
-`σ : G`, `e · i_{G/H}(σ H) = ∑_{τ ∈ H} i_G(σ τ)`, where `e` is the ramification index of `B` over
-the invariants `B^H` and `i_{G/H}` is the lower index of the action of `G ⧸ H` on `B^H`. Both
-sides are `⊤` for `σ ∈ H`. -/
-theorem ramificationIdx_mul_lowerIndex_mk_eq_finsum [IsLocalHom (algebraMap A B)]
-    [Algebra.IsSeparable (ResidueField A) (ResidueField B)] (σ : G) :
+/-- **Serre's quotient formula for the lower index**: for normal `H ≤ G`,
+`e(B / B^H) · i_{G ⧸ H}(σ H) = ∑ᶠ τ : H, i_G(σ τ)`. -/
+theorem ramificationIdx_mul_lowerIndex_mk_eq_finsum (H : Subgroup G) [H.Normal] (σ : G) :
     ((maximalIdeal B).ramificationIdx (FixedPoints.subalgebra A B H) : ℕ∞) *
         lowerIndex (FixedPoints.subalgebra A B H) (σ : G ⧸ H) =
       ∑ᶠ τ : H, lowerIndex B (σ * τ) := by
-  have := Algebra.IsInvariant.isIntegral A B G
-  have := IsDiscreteValuationRing.faithfulSMul_of_isIntegral (R := A) (S := B)
-  have : IsGaloisGroup G A B := ⟨inferInstance, inferInstance, inferInstance⟩
-  have := IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G A B
-  obtain ⟨x, hx⟩ := IsDiscreteValuationRing.exists_adjoin_eq_top (R := A) (S := B)
-  obtain ⟨y, hy⟩ := FixedPoints.exists_adjoin_eq_top A B H
-  exact ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top hx hy
+  obtain ⟨x, hx⟩ := IsDiscreteValuationRing.exists_adjoin_eq_top
+    (R := FixedPoints.subalgebra A B G) (S := B)
+  obtain ⟨y, hy⟩ := IsDiscreteValuationRing.exists_adjoin_eq_top
+    (R := FixedPoints.subalgebra A B G) (S := FixedPoints.subalgebra A B H)
+  exact ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top (G := G)
+    (G' := G ⧸ H) (H := H) (A := FixedPoints.subalgebra A B G)
+    (C := FixedPoints.subalgebra A B H) (B := B) hx hy
     (fun c ↦ (H.coe_mk_smul σ c).symm) fun τ b ↦ (Subgroup.smul_def τ b).symm
 
-variable (A) in
-/-- **Serre's lemma on the lower index of a quotient**, in counting form. Let a finite group `G`
-act faithfully on the discrete valuation ring `B` by `A`-algebra automorphisms, with invariants the
-discrete valuation ring `A` and separable residue extension, and let `H` be a normal subgroup. If
-`σ` has the largest lower index in its coset `σ H`, and `i_G(σ) = j` is finite, then
-`e · i_{G/H}(σ H) = ∑_{k < j} #H_k`, where `H_k` are the ramification groups of `H` acting on `B`
-and `e` is the ramification index of `B` over `B^H`. -/
-theorem ramificationIdx_mul_lowerIndex_mk_eq_sum_card [IsLocalHom (algebraMap A B)]
-    [Algebra.IsSeparable (ResidueField A) (ResidueField B)] {σ : G} {j : ℕ}
-    (hj : lowerIndex B σ = j) (hσ : ∀ τ ∈ H, lowerIndex B (σ * τ) ≤ lowerIndex B σ) :
+/-- **Serre's lemma on the lower index of a quotient**, in counting form. If `σ` maximizes
+`lowerIndex` in `σ H` with `i_G(σ) = j`, then
+`e(B / B^H) · i_{G ⧸ H}(σ H) = ∑ k ∈ range j, #H_k`. -/
+theorem ramificationIdx_mul_lowerIndex_mk_eq_sum_card (H : Subgroup G) [H.Normal]
+    {σ : G} {j : ℕ} (hj : lowerIndex B σ = j)
+    (hσ : ∀ τ ∈ H, lowerIndex B (σ * τ) ≤ lowerIndex B σ) :
     ((maximalIdeal B).ramificationIdx (FixedPoints.subalgebra A B H) : ℕ∞) *
         lowerIndex (FixedPoints.subalgebra A B H) (σ : G ⧸ H) =
       ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup H B k) : ℕ∞) := by
-  have := Fintype.ofFinite H
-  rw [ramificationIdx_mul_lowerIndex_mk_eq_finsum A B, finsum_eq_sum_of_fintype,
-    ← sum_min_lowerIndex_natCast (G := H) (S := B) j]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  rw [lowerIndex_mul_eq_min_of_le (hσ τ τ.property), lowerIndex_coe, hj]
+  let _ := Fintype.ofFinite H
+  rw [ramificationIdx_mul_lowerIndex_mk_eq_finsum A B G H σ, finsum_eq_sum_of_fintype]
+  exact sum_lowerIndex_mul_eq_sum_card (↑) (fun τ : H ↦ lowerIndex_coe (S := B) τ) hj
+    (fun τ : H ↦ hσ τ τ.property)
+
+end
 
 end IsLocalRing
 

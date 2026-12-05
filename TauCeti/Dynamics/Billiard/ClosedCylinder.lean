@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.Inverse
+public import TauCeti.Topology.Order.CylinderInclusion
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Dynamics.Billiard.Continuous
 import TauCeti.Dynamics.Billiard.GeneratingFunction
@@ -46,8 +47,10 @@ The extension descends to a homeomorphism `T'` of the closed cylinder `AddCircle
 (`TauCeti.StrictConvexBilliardTable.closedBilliardHomeomorph`) that fixes both boundary circles
 pointwise (`TauCeti.StrictConvexBilliardTable.closedBilliardMap_one`,
 `TauCeti.StrictConvexBilliardTable.closedBilliardMap_neg_one`) and restricts to the billiard map on
-the open cylinder (`TauCeti.StrictConvexBilliardTable.closedBilliardMap_inclusion`). In the angle
-coordinate `δ`, the circle `v = 1` is `δ = 0` and `v = -1` is `δ = π`.
+the open cylinder, which is dense in the closed one
+(`TauCeti.StrictConvexBilliardTable.closedBilliardMap_cylinderInclusion`,
+`TauCeti.denseRange_cylinderInclusion`). In the angle coordinate `δ`, the circle `v = 1` is `δ = 0`
+and `v = -1` is `δ = π`.
 
 ## Main definitions
 
@@ -468,20 +471,25 @@ theorem closedBilliardMap_neg_one (θ : AddCircle χ.period) :
   ext <;> simp
 
 /-- On the open cylinder `AddCircle L × (-1, 1)` the extended billiard map is the billiard map. -/
-theorem closedBilliardMap_inclusion (x : AddCircle χ.period × Ioo (-1 : ℝ) 1) :
-    χ.closedBilliardMap (x.1, inclusion Ioo_subset_Icc_self x.2) =
-      Prod.map id (inclusion Ioo_subset_Icc_self) (χ.billiardMap x) := by
+theorem closedBilliardMap_cylinderInclusion (x : AddCircle χ.period × Ioo (-1 : ℝ) 1) :
+    χ.closedBilliardMap (cylinderInclusion x) = cylinderInclusion (χ.billiardMap x) := by
   obtain ⟨θ, v⟩ := x
   induction θ using QuotientAddGroup.induction_on with | H s => ?_
   ext
   · simp [χ.closedNextParam_of_mem_Ioo v.property]
   · simp [χ.closedNextTangential_of_mem_Ioo v.property]
 
+/-- The inclusion of the open cylinder semiconjugates the billiard map to the extended billiard
+map. -/
+theorem semiconj_cylinderInclusion :
+    Semiconj cylinderInclusion χ.billiardMap χ.closedBilliardMap :=
+  fun x ↦ (χ.closedBilliardMap_cylinderInclusion x).symm
+
 /-- **The closed cylinder.** The billiard map extends to a homeomorphism `T'` of
 the closed cylinder `AddCircle L × [-1, 1]` that fixes both boundary circles pointwise
 (`TauCeti.StrictConvexBilliardTable.closedBilliardMap_one`,
 `TauCeti.StrictConvexBilliardTable.closedBilliardMap_neg_one`) and restricts to the billiard map on
-the open cylinder (`TauCeti.StrictConvexBilliardTable.closedBilliardMap_inclusion`). -/
+the open cylinder (`TauCeti.StrictConvexBilliardTable.closedBilliardMap_cylinderInclusion`). -/
 def closedBilliardHomeomorph :
     AddCircle χ.period × Icc (-1 : ℝ) 1 ≃ₜ AddCircle χ.period × Icc (-1 : ℝ) 1 where
   toEquiv := χ.closedBilliardMap

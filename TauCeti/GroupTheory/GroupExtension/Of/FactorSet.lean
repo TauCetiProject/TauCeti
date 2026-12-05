@@ -60,6 +60,8 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   induces.
 * `TauCeti.FactorSet.ofBimultiplicative`: the factor set of a map `G →* G →* M`, for a trivial
   action.
+* `TauCeti.FactorSet.extendHom`: for a trivial action, the homomorphism `x ↦ χ x.left` attached to
+  a homomorphism `χ` out of `M` that kills every value of the factor set.
 * `TauCeti.FactorSet.ofIsCocycle₂`: the factor set named by a normalized additive `2`-cocycle
   `G × G → Additive M`.
 
@@ -80,6 +82,9 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   `G`-component.
 * `TauCeti.FactorSet.commutatorElement_eq_inl`: for commutative `G` acting trivially, the
   commutator of `x` and `y` is the ratio of the values of `α` on their images in the two orders.
+* `TauCeti.FactorSet.forall_map_mul_left_iff` and `TauCeti.FactorSet.eq_extendHom`: for a trivial
+  action, `x ↦ χ x.left` is multiplicative exactly when `χ` kills the factor set, and it is then the
+  only homomorphism restricting to `χ` on `M` and trivial on the canonical section.
 * `TauCeti.FactorSet.forall_canonicalSection_mul_iff`: the canonical section is a homomorphism
   exactly for the trivial factor set.
 * `TauCeti.FactorSet.nonempty_groupExtensionEquiv`: cohomologous factor sets build equivalent
@@ -245,6 +250,12 @@ theorem equivProd_symm_apply {α : FactorSet G M} (p : M × G) :
     (equivProd α).symm p = ⟨p.1, p.2⟩ :=
   (rfl)
 
+/-- The cardinality of a factor-set extension is the product of the cardinalities of its
+coefficient group and quotient group. -/
+@[simp]
+theorem natCard (α : FactorSet G M) : Nat.card α.Extension = Nat.card M * Nat.card G := by
+  rw [Nat.card_congr (equivProd α), Nat.card_prod]
+
 variable {α : FactorSet G M}
 
 instance [Finite G] [Finite M] : Finite α.Extension :=
@@ -374,6 +385,11 @@ theorem range_inl_eq_ker_rightHom : (inl α).range = (rightHom α).ker :=
   le_antisymm ((MonoidHom.range_le_ker_iff (inl α) (rightHom α)).2 (by ext a; simp))
     fun x hx => ⟨x.left, by ext <;> simp_all [MonoidHom.mem_ker]⟩
 
+/-- An element of the extension lies in the image of `inl` exactly when its `G`-coordinate is
+`1`. -/
+theorem mem_range_inl_iff {x : α.Extension} : x ∈ (inl α).range ↔ x.right = 1 := by
+  rw [range_inl_eq_ker_rightHom, MonoidHom.mem_ker, rightHom_apply]
+
 theorem rightHom_surjective : Function.Surjective (rightHom α) := fun g => ⟨⟨1, g⟩, rfl⟩
 
 /-- The group extension `1 → M → E_α → G → 1` determined by a factor set. -/
@@ -489,6 +505,58 @@ theorem commutatorElement_eq_inl (h : ∀ (g : A) (a : M), g • a = a) (x y : �
   group
 
 end Commutator
+
+section ExtendHom
+
+variable {A : Type*} [Monoid A] (α : FactorSet G M) (h : ∀ (g : G) (a : M), g • a = a)
+  (χ : M →* A)
+
+include h in
+/-- **Reading off the `M`-component is multiplicative exactly when `χ` kills the factor set.** For
+a trivial action, `x ↦ χ x.left` preserves multiplication on the twisted product if and only if
+`χ (α (g, k)) = 1` for all `g` and `k`. -/
+theorem forall_map_mul_left_iff :
+    (∀ x y : α.Extension, χ (x * y).left = χ x.left * χ y.left) ↔ ∀ p, χ (α p) = 1 := by
+  refine ⟨fun H p => ?_, fun H x y => by simp [h, H]⟩
+  simpa using H ⟨1, p.1⟩ ⟨1, p.2⟩
+
+/-- **The section-trivial extension of a homomorphism on the kernel.** For a trivial action and a
+homomorphism `χ : M →* A` killing every value of `α`, the map `x ↦ χ x.left` is a homomorphism on
+the twisted product. It restricts to `χ` on the copy of `M`
+(`TauCeti.FactorSet.extendHom_comp_inl`), is trivial on the canonical section
+(`TauCeti.FactorSet.extendHom_canonicalSection`), and is the only homomorphism with these two
+properties (`TauCeti.FactorSet.eq_extendHom`). -/
+def extendHom (hχ : ∀ p, χ (α p) = 1) : α.Extension →* A where
+  toFun x := χ x.left
+  map_one' := by simp
+  map_mul' := (forall_map_mul_left_iff α h χ).2 hχ
+
+variable (hχ : ∀ p, χ (α p) = 1)
+
+@[simp]
+theorem extendHom_apply (x : α.Extension) : α.extendHom h χ hχ x = χ x.left := (rfl)
+
+/-- The section-trivial extension of `χ` restricts to `χ` on the copy of `M`. -/
+@[simp]
+theorem extendHom_comp_inl : (α.extendHom h χ hχ).comp (inl α) = χ := by
+  ext
+  simp
+
+/-- The section-trivial extension of `χ` is trivial on the canonical section. -/
+theorem extendHom_canonicalSection (g : G) : α.extendHom h χ hχ (α.canonicalSection g) = 1 := by
+  simp
+
+/-- **Uniqueness of the section-trivial extension.** A homomorphism out of the twisted product
+that restricts to `χ` on the copy of `M` and is trivial on the canonical section is
+`TauCeti.FactorSet.extendHom`. -/
+theorem eq_extendHom (f : α.Extension →* A) (hf : ∀ a, f (inl α a) = χ a)
+    (hs : ∀ g, f (α.canonicalSection g) = 1) : f = α.extendHom h χ hχ := by
+  ext x
+  rw [← inl_mul_canonicalSection α x]
+  simp only [map_mul, hf, hs]
+  simp
+
+end ExtendHom
 
 section Rescale
 

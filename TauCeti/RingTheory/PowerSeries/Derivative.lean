@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -50,6 +51,11 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
+* `PowerSeries.X_mul_derivative_mul`: the product rule for the Euler operator `X * d⁄dX`.
+* `PowerSeries.X_mul_derivative_multiset_prod_rescale`: if `Q G = X Q'`, the logarithmic
+  derivative of `∏_{x ∈ s} Q(x t)` is `∑ₘ gₘ pₘ(s) tᵐ`, with `pₘ(s)` the power sums of `s`.
+* `PowerSeries.X_mul_derivative_expand`: the Euler operator `X * d⁄dX` commutes with `X ↦ Xᵖ` up to
+  the factor `p`.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -86,9 +92,18 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   `(e : R) * coeff (e * k) (u ^ (-k)) + coeff (e * k - 1) (u ^ (-k - 1) * u') = 0`.
 * `PowerSeries.X_pow_dvd_X_mul_derivative_sub`: `X * d⁄dX` preserves congruence modulo
   `X ^ (n + 1)`.
+* `PowerSeries.coeff_X_mul_derivative_sub_C_mul`,
+  `PowerSeries.X_pow_dvd_X_mul_derivative_sub_C_mul`: the shifted Euler operator
+  `A ↦ X * d⁄dX A - C c * A` multiplies the `n`-th coefficient by `n - c` and preserves
+  divisibility by `X ^ n`.
 * `PowerSeries.xLogDeriv`, `PowerSeries.toAdd_xLogDeriv`: `X` times the logarithmic derivative,
   `u ↦ X * u' * u⁻¹`, as a homomorphism from the units of `R⟦X⟧` to the additive group of `R⟦X⟧`,
   over any commutative ring.
+* `PowerSeries.signedLogDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
+  over any commutative ring, without rational logarithms.
+* `PowerSeries.signedLogDerivCoeff_mul`, `PowerSeries.signedLogDerivCoeff_prod`,
+  `PowerSeries.signedLogDerivCoeff_inv`, and `PowerSeries.signedLogDerivCoeff_div`: signed
+  coefficients turn products into sums, inverses into negatives, and quotients into differences.
 * `PowerSeries.eq_of_mul_derivative_eq_mul`: over a commutative ring with `HasUniqueDiv`, a series
   `P` solving `u * d⁄dX P = w * P` for `u` with non-zero-divisor constant coefficient is uniquely
   determined by `constantCoeff P`.
@@ -149,6 +164,12 @@ theorem rescale_X_mul_derivative (a : R) (φ : R⟦X⟧) :
     rescale a (X * d⁄dX φ) = X * d⁄dX (rescale a φ) := by
   ext n
   rw [coeff_rescale, coeff_X_mul_derivative, coeff_X_mul_derivative, coeff_rescale]
+  ring
+
+/-- The product rule for the Euler operator `X * d⁄dX`, in multiplicative form. -/
+theorem X_mul_derivative_mul (f g : R⟦X⟧) :
+    X * d⁄dX (f * g) = X * d⁄dX f * g + f * (X * d⁄dX g) := by
+  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul]
   ring
 
 /-- The shifted coefficient identity when `n + 1` can be cancelled. -/
@@ -250,6 +271,18 @@ theorem evalNegHom_X_mul_derivative (φ : R⟦X⟧) :
     evalNegHom (X * d⁄dX φ) = X * d⁄dX (evalNegHom φ) :=
   rescale_X_mul_derivative (-1) φ
 
+/-- The Euler operator `X * d⁄dX` commutes with the expansion `X ↦ Xᵖ` up to the factor `p`. -/
+theorem X_mul_derivative_expand (p : ℕ) (hp : p ≠ 0) (f : R⟦X⟧) :
+    X * d⁄dX (expand p hp f) = (p : R⟦X⟧) * expand p hp (X * d⁄dX f) := by
+  ext m
+  rw [coeff_X_mul_derivative, ← map_natCast C p, coeff_C_mul, coeff_expand, coeff_expand]
+  split_ifs with h
+  · obtain ⟨j, rfl⟩ := h
+    rw [Nat.mul_div_cancel_left j (Nat.pos_of_ne_zero hp), coeff_X_mul_derivative]
+    push_cast
+    ring
+  · rw [mul_zero, mul_zero]
+
 /-- An operator intertwined with the derivative by substitution satisfies the iterated chain
 rule. -/
 theorem iterate_derivative_subst {a : R⟦X⟧} {D : R⟦X⟧ → R⟦X⟧}
@@ -321,6 +354,21 @@ theorem X_pow_dvd_X_mul_derivative_sub {a b : R⟦X⟧} {n : ℕ} (h : X ^ (n + 
   push_cast
   ring
 
+/-- The coefficients of `X * d⁄dX A - C c * A`, the shifted Euler operator `θ - c` applied to `A`,
+are `(n - c) * coeff n A`. -/
+theorem coeff_X_mul_derivative_sub_C_mul (c : R) (A : R⟦X⟧) (n : ℕ) :
+    coeff n (X * d⁄dX A - C c * A) = (n - c) * coeff n A := by
+  rw [map_sub, coeff_X_mul_derivative, coeff_C_mul, sub_mul]
+
+/-- The shifted Euler operator `θ - c`, `A ↦ X * d⁄dX A - C c * A`, preserves divisibility by
+`X ^ n`. -/
+theorem X_pow_dvd_X_mul_derivative_sub_C_mul {n : ℕ} {A : R⟦X⟧} (hA : X ^ n ∣ A) (c : R) :
+    X ^ n ∣ X * d⁄dX A - C c * A := by
+  refine dvd_sub ?_ (dvd_mul_of_dvd_right hA _)
+  rcases n with _ | n
+  · exact one_dvd _
+  · simpa using X_pow_dvd_X_mul_derivative_sub (a := A) (b := 0) (by rwa [sub_zero])
+
 /-- `X` times the logarithmic derivative, `u ↦ X * u' * u⁻¹`, turns products of units into
 sums. Unlike the logarithmic derivative over a `ℚ`-algebra it is defined over every commutative
 ring. -/
@@ -339,6 +387,60 @@ noncomputable def xLogDeriv : R⟦X⟧ˣ →* Multiplicative R⟦X⟧ where
 theorem toAdd_xLogDeriv (u : R⟦X⟧ˣ) :
     (xLogDeriv u).toAdd = X * d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧) := by
   simp only [xLogDeriv, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
+
+/-- The coefficient of degree `n` in the logarithmic derivative `u′ * u⁻¹` of a unit power series,
+multiplied by `(-1) ^ n`. For a finite product `u = ∏ (1 + xᵢ X)`, this is the Newton power sum
+`p_{n+1} = ∑ xᵢ^(n+1)`: degree `n` corresponds to power-sum index `n + 1`.
+The definition does not require division by integers. -/
+noncomputable def signedLogDerivCoeff (n : ℕ) (u : R⟦X⟧ˣ) : R :=
+  (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧))
+
+/-- `signedLogDerivCoeff` is the coefficient of `u′ * u⁻¹` multiplied by the sign
+`(-1) ^ n`. -/
+theorem signedLogDerivCoeff_eq_coeff (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u = (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧)) := by
+  rw [signedLogDerivCoeff]
+
+/-- `signedLogDerivCoeff` is the signed successor coefficient of `xLogDeriv`, allowing the
+coefficient and logarithmic-derivative APIs to be used interchangeably. -/
+theorem signedLogDerivCoeff_eq_xLogDeriv (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u = (-1) ^ n * coeff (n + 1) (xLogDeriv u).toAdd := by
+  rw [toAdd_xLogDeriv, mul_assoc, coeff_succ_X_mul, signedLogDerivCoeff_eq_coeff]
+
+/-- The signed logarithmic-derivative coefficients `signedLogDerivCoeff` turn products of
+unit power series over a commutative ring into sums. -/
+@[simp]
+theorem signedLogDerivCoeff_mul (n : ℕ) (u v : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (u * v) = signedLogDerivCoeff n u + signedLogDerivCoeff n v := by
+  rw [signedLogDerivCoeff_eq_xLogDeriv, map_mul, toAdd_mul]
+  rw [map_add, mul_add, ← signedLogDerivCoeff_eq_xLogDeriv, ← signedLogDerivCoeff_eq_xLogDeriv]
+
+/-- The signed logarithmic-derivative coefficient of the identity unit is zero. -/
+@[simp]
+theorem signedLogDerivCoeff_one (n : ℕ) : signedLogDerivCoeff n (1 : R⟦X⟧ˣ) = 0 := by
+  rw [signedLogDerivCoeff_eq_xLogDeriv]
+  simp
+
+/-- The signed logarithmic-derivative coefficient of an inverse unit is the negative. -/
+@[simp]
+theorem signedLogDerivCoeff_inv (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u⁻¹ = -signedLogDerivCoeff n u := by
+  have h : signedLogDerivCoeff n u⁻¹ + signedLogDerivCoeff n u = 0 := by
+    simpa only [inv_mul_cancel, signedLogDerivCoeff_one] using
+      (signedLogDerivCoeff_mul n u⁻¹ u).symm
+  exact add_eq_zero_iff_eq_neg.mp h
+
+/-- The signed logarithmic-derivative coefficient of a quotient of units is a difference. -/
+@[simp]
+theorem signedLogDerivCoeff_div (n : ℕ) (u v : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (u / v) = signedLogDerivCoeff n u - signedLogDerivCoeff n v := by
+  rw [div_eq_mul_inv, signedLogDerivCoeff_mul, signedLogDerivCoeff_inv, sub_eq_add_neg]
+
+/-- The signed logarithmic-derivative coefficient of a finite product is the sum of its terms. -/
+@[simp]
+theorem signedLogDerivCoeff_prod (n : ℕ) (s : Finset ι) (f : ι → R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (∏ i ∈ s, f i) = ∑ i ∈ s, signedLogDerivCoeff n (f i) := by
+  simp only [signedLogDerivCoeff_eq_xLogDeriv, map_prod, toAdd_prod, map_sum, Finset.mul_sum]
 
 /-- Over a commutative ring with unique division by positive integers, a formal power series `P`
 solving `u * d⁄dX P = w * P`, where `constantCoeff u` is not a zero divisor, is uniquely
@@ -487,6 +589,32 @@ theorem smul_derivative_mem {S : Submodule (Polynomial R) A⟦X⟧} {p : Polynom
     module
   rw [key]
   exact S.sub_mem (S.smul_mem _ (hS _ hx)) (S.smul_mem _ hx)
+
+/-- **Logarithmic derivative of `∏ Q(x t)`**: if `Q G = X Q'`, then for a multiset `s` of roots,
+`t F' = F · ∑ₘ gₘ pₘ(s) tᵐ` for `F = ∏_{x ∈ s} Q(x t)`, where `pₘ(s)` is the `m`-th power sum. -/
+theorem X_mul_derivative_multiset_prod_rescale {Q G : R⟦X⟧}
+    (hG : Q * G = X * d⁄dX Q) (s : Multiset A) :
+    X * d⁄dX (s.map fun x => rescale x (Q.map (algebraMap R A))).prod =
+      (s.map fun x => rescale x (Q.map (algebraMap R A))).prod *
+        mk fun m => algebraMap R A (coeff m G) * (s.map (· ^ m)).sum := by
+  induction s using Multiset.induction_on with
+  | empty => ext m; simp
+  | cons x s ih =>
+    have h₁ : X * d⁄dX (Q.map (algebraMap R A)) =
+        Q.map (algebraMap R A) * G.map (algebraMap R A) := by
+      simpa [derivative_map] using (congrArg (map (algebraMap R A)) hG).symm
+    have hx : X * d⁄dX (rescale x (Q.map (algebraMap R A))) =
+        rescale x (Q.map (algebraMap R A)) * rescale x (G.map (algebraMap R A)) := by
+      rw [derivative_rescale, ← mul_assoc, mul_comm X, ← rescale_X, ← map_mul, h₁, map_mul]
+    have hH : (mk fun m => algebraMap R A (coeff m G) * ((x ::ₘ s).map (· ^ m)).sum) =
+        rescale x (G.map (algebraMap R A)) +
+          mk fun m => algebraMap R A (coeff m G) * (s.map (· ^ m)).sum := by
+      ext m
+      simp only [Multiset.map_cons, Multiset.sum_cons, coeff_mk, map_add, coeff_rescale, coeff_map]
+      ring
+    rw [Multiset.map_cons, Multiset.prod_cons, Derivation.leibniz, smul_eq_mul, smul_eq_mul, hH]
+    linear_combination rescale x (Q.map (algebraMap R A)) * ih +
+      (s.map fun x => rescale x (Q.map (algebraMap R A))).prod * hx
 
 end AlgebraCommRing
 

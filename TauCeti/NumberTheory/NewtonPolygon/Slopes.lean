@@ -89,6 +89,8 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
 * `Polynomial.newtonSlopes_X_pow_sub_C` and `Polynomial.newtonSlopes_X_sub_C`: for `c` of finite
   valuation, `X ^ n - C c` has `n` finite slopes all equal to `-v c / n`, and in particular
   `X - C α` has the single finite slope `-v α`.
+* `Polynomial.newtonSlopes_one_sub_C_mul_X`: for `c` of finite valuation, `1 - C c * X` has the
+  single finite slope `v c`.
 * `PowerSeries.finite_finiteEdges_newtonPolygon_iff`: for a power series with
   admissible coefficient heights under a valuation that takes `⊤` only at `0`, the Newton polygon
   has finitely many finite unit edges if and only if the series is a polynomial.
@@ -309,22 +311,30 @@ theorem den_dvd_card_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = 
   exact Int.natCast_dvd_natCast.mp (Rat.den_dvd_of_intCast_eq_mul_intCast q hq)
 
 variable {f v} in
+/-- If every finite value of `v` is rational, then every height of `f.newtonPolygon v` is
+rational, where `WithTop.untop₀` reads an infinite height as `0`. -/
+theorem exists_rat_untop₀_newtonPolygon
+    (hrat : ∀ x : R, v x ≠ ⊤ → ∃ q : ℚ, v x = ((q : ℝ) : WithTop ℝ)) (n : ℕ) :
+    ∃ q : ℚ, (f.newtonPolygon v n).untop₀ = q := by
+  by_cases hn : f.newtonPolygon v n = ⊤
+  · exact ⟨0, by simp [hn]⟩
+  have hfin : {n | f.newtonPolygon v n ≠ ⊤}.Finite :=
+    (Set.finite_Iic f.natDegree).subset fun n hn =>
+      Set.mem_Iic.mpr (le_of_not_gt fun h => hn (f.newtonPolygon_eq_top_of_natDegree_lt v h))
+  obtain ⟨q, hq⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
+    (fun n hn => hrat _ hn) hfin hn
+  exact ⟨q, by rw [hq, WithTop.untop₀_coe]⟩
+
+variable {f v} in
 /-- If every finite value of `v` is rational, then every finite slope of `f.newtonPolygon v` is
 rational. -/
 theorem exists_rat_of_mem_newtonSlopes
     (hrat : ∀ x : R, v x ≠ ⊤ → ∃ q : ℚ, v x = ((q : ℝ) : WithTop ℝ))
     {s : ℝ} (hs : s ∈ f.newtonSlopes v) : ∃ q : ℚ, s = q := by
-  obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hs
-  rw [mem_finiteEdges] at hk
-  have hfin : {n | f.newtonPolygon v n ≠ ⊤}.Finite :=
-    (Set.finite_Iic f.natDegree).subset fun n hn =>
-      Set.mem_Iic.mpr (le_of_not_gt fun h => hn (f.newtonPolygon_eq_top_of_natDegree_lt v h))
-  obtain ⟨q₁, hq₁⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
-    (fun n hn => hrat _ hn) hfin hk.1
-  obtain ⟨q₂, hq₂⟩ := (f.isLowerConvexEnvelope_newtonPolygon v).exists_rat_height_of_finiteDomain
-    (fun n hn => hrat _ hn) hfin hk.2
-  refine ⟨q₂ - q₁, ?_⟩
-  rw [unitSlope_def, hq₁, hq₂, WithTop.untop₀_coe, WithTop.untop₀_coe, Rat.cast_sub]
+  obtain ⟨k, -, rfl⟩ := (mem_newtonSlopes f v).mp hs
+  obtain ⟨q₁, hq₁⟩ := exists_rat_untop₀_newtonPolygon hrat k
+  obtain ⟨q₂, hq₂⟩ := exists_rat_untop₀_newtonPolygon hrat (k + 1)
+  exact ⟨q₂ - q₁, by rw [unitSlope_def, hq₁, hq₂, Rat.cast_sub]⟩
 
 /-! ### Elementary operations -/
 
@@ -391,8 +401,8 @@ theorem newtonSlopes_reflect {N : ℕ} (hN : f.natDegree ≤ N) :
   refine newtonSlopes_eq_map (φ := (N - 1 - ·))
     (fun m hm n hn hmn => by have := hlt m hm; have := hlt n hn; dsimp only at hmn; omega)
     ?_ fun n hn => ?_
-  · rw [f.newtonPolygon_reflect v hN, finiteEdges_reflect fun n hn =>
-      f.newtonPolygon_eq_top_of_natDegree_lt v (hN.trans_lt hn)]
+  · rw [f.newtonPolygon_reflect v hN, finiteEdges_reflect,
+      (Set.inter_eq_left (t := Set.Iio N)).2 hlt]
   · have := hlt n hn
     rw [f.newtonPolygon_reflect v hN, unitSlope_reflect _ (by omega),
       show N - 1 - (N - 1 - n) = n by omega]
@@ -610,6 +620,17 @@ theorem newtonSlopes_X_pow_sub_C (n : ℕ) {c : R} (hc : v c ≠ ⊤) :
 theorem newtonSlopes_X_sub_C {α : R} (hα : v α ≠ ⊤) :
     (X - C α).newtonSlopes v = {-(v α).untop₀} := by
   simpa using newtonSlopes_X_pow_sub_C v 1 hα
+
+/-- The polynomial `1 - C c * X`, whose coefficient `c` has finite valuation, has the single
+finite slope `v c`; over a field its root `c⁻¹` has valuation `-v c`. -/
+theorem newtonSlopes_one_sub_C_mul_X {c : R} (hc : v c ≠ ⊤) :
+    (1 - C c * X).newtonSlopes v = {(v c).untop₀} := by
+  have h₁ : (1 - X : R[X]).newtonSlopes v = {0} := by
+    have h := newtonSlopes_C_mul (X - C 1) v (c := -1) (by simp)
+    rw [newtonSlopes_X_sub_C v (by simp)] at h
+    simpa [sub_eq_neg_add, mul_add, add_comm] using h
+  have h := newtonSlopes_comp_C_mul_X (1 - X) v hc
+  rwa [sub_comp, one_comp, X_comp, h₁, Multiset.map_singleton, zero_add] at h
 
 end Polynomial
 

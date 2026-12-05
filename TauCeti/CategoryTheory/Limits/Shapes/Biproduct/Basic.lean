@@ -42,13 +42,23 @@ category the underlying decomposition of the identity is
 satisfying a predicate `p` is an isomorphism whenever all excluded summands are zero objects
 (`TauCeti.biproductSubtypeIsoOfIsZero`). Reindexing the family of a biproduct descent or lift along
 an equivalence preserves and reflects being an isomorphism
-(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`). A
+(`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`), and so
+does changing the summands and the target along isomorphisms compatible with the family
+(`TauCeti.isIso_biproductDesc_iff_of_comp_eq`). A
 biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty`). The comparison
 isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
-(`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`).
+(`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
+bicone is zero exactly when every summand is
+(`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`). An object `P` is zero if the
+endomorphisms of `P ⊞ P` commute
+(`CategoryTheory.Limits.isZero_of_hasBinaryBiproduct_of_comp_comm`), since `fst ≫ inr` and
+`snd ≫ inl` commute only then.
 An additive functor which
 kills one summand of a binary biproduct inverts the projection onto the other
-(`CategoryTheory.Functor.isIso_map_biprod_fst_of_isZero`). The biproduct comparison
+(`CategoryTheory.Functor.isIso_map_biprod_fst_of_isZero`), and its comparison
+`F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y` with the sign `-1` on the second component turns the image of a
+Mayer–Vietoris sequence into a Mayer–Vietoris sequence (`CategoryTheory.Functor.mapBiprodNegIso`).
+The biproduct comparison
 `F.obj (X ⊞ Y) ⟶ F.obj X ⊞ F.obj Y` is natural (`CategoryTheory.Functor.biprodComparison_natural`)
 and compatible with lifts. Unlike the `Functor.mapBiprod` lemmas, these statements need no
 preservation hypothesis. For a functor preserving a binary biproduct, the inverse of
@@ -58,6 +68,17 @@ and morphisms into `F.obj (X ⊞ Y)` are determined by their composites with the
 projections (`CategoryTheory.Functor.map_biprod_hom_ext`). Commutative squares into the images
 under a functor combine into squares through lifts into and descents out of binary biproducts
 (`CategoryTheory.Functor.comp_map_biprod_lift` and `CategoryTheory.Functor.biprod_desc_comp_map`).
+For a functor preserving zero morphisms, the comparison maps
+`biprod.lift (F.map biprod.fst) (F.map biprod.snd)` and
+`biprod.desc (F.map biprod.inl) (F.map biprod.inr)`, the simp normal forms of the two components
+of `Functor.mapBiprod`, carry `F` of the inclusions to the inclusions and the projections to `F` of
+the projections (`CategoryTheory.Functor.map_biprod_inl_comp_biprod_lift_map`,
+`CategoryTheory.Functor.biprod_desc_map_comp_map_biprod_fst` and their siblings); again no
+preservation hypothesis is needed. When `F` preserves the biproduct and its target is
+preadditive, an automorphism of `F(X ⊞ Y)` which fixes `F` of the first inclusion and induces the
+identity along `F` of the second projection becomes, under `F.mapBiprod X Y`, the unipotent
+automorphism given by its off-diagonal block
+(`CategoryTheory.Functor.mapBiprod_symm_trans_trans_eq_unipotentLower`).
 For a functor out of `Cᵒᵖ`, the comparison `F.obj (op (X ⊞ Y)) ≅ F.obj (op X) ⊞ F.obj (op Y)`
 through `biprod.opIso` has inverse given by the images of the projections
 (`CategoryTheory.Functor.mapIso_biprod_opIso_trans_mapBiprod_inv`), and it identifies the lift of
@@ -534,6 +555,24 @@ theorem isIso_biproductLift_iff_of_equiv {X : C} {ψ : ∀ b, X ⟶ M b} :
 
 end Reindex
 
+section Comp
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {J : Type w} {X X' : J → C}
+  [HasBiproduct X] [HasBiproduct X'] {Y Y' : C}
+
+/-- If `a' j ≫ t = u j ≫ a j` for isomorphisms `t` and `u j`, then the biproduct descent of the
+`a' j` is an isomorphism exactly when that of the `a j` is. -/
+theorem isIso_biproductDesc_iff_of_comp_eq {a : ∀ j, X j ⟶ Y} {a' : ∀ j, X' j ⟶ Y'}
+    (u : ∀ j, X' j ⟶ X j) (t : Y' ⟶ Y) [IsIso t] [∀ j, IsIso (u j)]
+    (hau : ∀ j, a' j ≫ t = u j ≫ a j) :
+    IsIso (biproduct.desc a') ↔ IsIso (biproduct.desc a) := by
+  have : IsIso (biproduct.map u) := (biproduct.mapIso fun j ↦ asIso (u j)).isIso_hom
+  have hfac : biproduct.desc a' ≫ t = biproduct.map u ≫ biproduct.desc a :=
+    biproduct.hom_ext' _ _ fun j ↦ by simp [hau]
+  rw [← isIso_comp_right_iff _ t, hfac, isIso_comp_left_iff]
+
+end Comp
+
 end TauCeti
 
 namespace CategoryTheory.Limits
@@ -541,6 +580,36 @@ namespace CategoryTheory.Limits
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
   {D : Type u'} [Category.{w'} D] [HasZeroMorphisms D]
   {E : Type*} [Category* E] [HasZeroMorphisms E]
+
+/-- The forward map of the singleton biproduct isomorphism is its sole projection. -/
+@[simp high]
+theorem biproductUniqueIso_hom_eq_π {J : Type*} [Unique J] (A : J → C)
+    [HasBiproduct A] : (biproductUniqueIso A).hom = biproduct.π A default := by
+  apply biproduct.hom_ext'
+  intro i
+  obtain rfl : i = default := Subsingleton.elim _ _
+  simp [biproductUniqueIso_hom, limitBiconeOfUnique]
+
+/-- The inverse of the singleton biproduct isomorphism is the inclusion of its sole summand. -/
+@[simp high]
+theorem biproductUniqueIso_inv_eq_ι {J : Type*} [Unique J] (A : J → C)
+    [HasBiproduct A] : (biproductUniqueIso A).inv = biproduct.ι A default := by
+  apply (cancel_mono (biproductUniqueIso A).hom).1
+  rw [Iso.inv_hom_id, biproductUniqueIso_hom_eq_π, biproduct.ι_π_self]
+
+/-- A biproduct descent over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductDesc_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {Y : C} {φ : ∀ j, A j ⟶ Y} : IsIso (biproduct.desc φ) ↔ IsIso (φ default) := by
+  rw [← biproduct.ι_desc φ default, ← biproductUniqueIso_inv_eq_ι]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_left (biproductUniqueIso A).inv _⟩
+
+/-- A biproduct lift over an index type with exactly one term is an isomorphism exactly when its
+sole component is. -/
+theorem isIso_biproductLift_iff_of_unique {J : Type*} [Unique J] {A : J → C} [HasBiproduct A]
+    {X : C} {ψ : ∀ j, X ⟶ A j} : IsIso (biproduct.lift ψ) ↔ IsIso (ψ default) := by
+  rw [← biproduct.lift_π ψ default, ← biproductUniqueIso_hom_eq_π]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ IsIso.of_isIso_comp_right _ (biproductUniqueIso A).hom⟩
 
 /-- The composite of functors preserving biproducts of shape `J` preserves them. -/
 instance (priority := 100) preservesBiproductsOfShape_comp (J : Type w) (F : C ⥤ D)
@@ -580,6 +649,24 @@ instance (priority := 100) preservesBiproductsOfShape_of_preservesLimits_and_col
         change (𝟙 (F.obj (f j)) ≫ F.map (b.ι j)) ≫ 𝟙 (F.obj b.pt) = F.map (b.ι j)
         simp)) }⟩ }
 
+/-- The point of a bilimit bicone is zero if and only if every summand is zero: each summand is a
+retract of the point, and the point is a limit of the summands. -/
+theorem Bicone.IsBilimit.isZero_pt_iff {J : Type w} {f : J → C} {b : Bicone f}
+    (hb : b.IsBilimit) : IsZero b.pt ↔ ∀ j, IsZero (f j) :=
+  ⟨fun h j ↦ (IsZero.iff_id_eq_zero _).2 <| (bicone_ι_π_self b j).symm.trans <| by
+      rw [h.eq_of_src (b.π j) 0, comp_zero],
+    fun h ↦ (IsZero.iff_id_eq_zero _).2 <| hb.isLimit.hom_ext fun j ↦ (h j.as).eq_of_tgt _ _⟩
+
+/-- If the endomorphisms of `P ⊞ P` commute, then `P` is zero. -/
+theorem isZero_of_hasBinaryBiproduct_of_comp_comm {P : C} [HasBinaryBiproduct P P]
+    (h : ∀ f g : P ⊞ P ⟶ P ⊞ P, f ≫ g = g ≫ f) : IsZero P := by
+  -- Commuting `fst ≫ inr` with `snd ≫ inl` gives `fst ≫ inl = snd ≫ inr`; then compose with
+  -- `inl` on the left and `fst` on the right.
+  have h₁ := h (biprod.fst ≫ biprod.inr) (biprod.snd ≫ biprod.inl)
+  simp only [Category.assoc, biprod.inr_snd_assoc, biprod.inl_fst_assoc] at h₁
+  rw [IsZero.iff_id_eq_zero]
+  simpa using congr(biprod.inl ≫ $h₁ ≫ biprod.fst)
+
 end CategoryTheory.Limits
 
 namespace CategoryTheory.Functor
@@ -597,6 +684,28 @@ theorem isIso_map_biprod_fst_of_isZero (X Y : C) [HasBinaryBiproduct X Y]
   · rw [← F.map_comp, eq_sub_of_add_eq biprod.total]
     simp [hY.eq_zero_of_tgt (F.map biprod.snd)]
   · rw [← F.map_comp, biprod.inl_fst, F.map_id]
+
+/-- The comparison `F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y` for an additive functor `F`, with the sign
+`-1` on the second component. It carries the image of `biprod.lift f (-g)` to
+`biprod.lift (F.map f) (F.map g)`, the first map of a Mayer–Vietoris sequence. -/
+noncomputable def mapBiprodNegIso (X Y : C) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (F.obj X) (F.obj Y)] : F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y where
+  hom := biprod.lift (F.map biprod.fst) (-F.map biprod.snd)
+  inv := biprod.desc (F.map biprod.inl) (-F.map biprod.inr)
+  hom_inv_id := by simp [← F.map_id, ← biprod.total]
+  inv_hom_id := by apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← F.map_comp]
+
+@[simp]
+theorem mapBiprodNegIso_hom (X Y : C) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (F.obj X) (F.obj Y)] :
+    (F.mapBiprodNegIso X Y).hom = biprod.lift (F.map biprod.fst) (-F.map biprod.snd) :=
+  (rfl)
+
+@[simp]
+theorem mapBiprodNegIso_inv (X Y : C) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (F.obj X) (F.obj Y)] :
+    (F.mapBiprodNegIso X Y).inv = biprod.desc (F.map biprod.inl) (-F.map biprod.inr) :=
+  (rfl)
 
 /-- Commutative squares `a₁ ≫ F.map x = y ≫ a₂` and `a₁ ≫ F.map x' = y' ≫ a₃` combine into a
 commutative square through the maps `biprod.lift x x'` and `biprod.lift y y'` into binary
@@ -651,6 +760,45 @@ theorem biprod_desc_comp_map {A₂ A₃ A₄ : D} {B₂ B₃ B₄ : C} [HasBinar
   · rw [biprod.inr_desc_assoc, biprod.inr_desc_assoc, Category.assoc, ← F.map_comp,
       biprod.inr_desc, h']
 
+section PreservesZeroMorphisms
+
+variable [F.PreservesZeroMorphisms] (X Y : C) [HasBinaryBiproduct X Y]
+  [HasBinaryBiproduct (F.obj X) (F.obj Y)]
+
+/-- `F` of the first inclusion, followed by the comparison `F(X ⊞ Y) ⟶ F(X) ⊞ F(Y)`, is the first
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem map_biprod_inl_comp_biprod_lift_map :
+    F.map (biprod.inl : X ⟶ X ⊞ Y) ≫ biprod.lift (F.map biprod.fst) (F.map biprod.snd) =
+      biprod.inl := by
+  ext <;> simp [← F.map_comp]
+
+/-- `F` of the second inclusion, followed by the comparison `F(X ⊞ Y) ⟶ F(X) ⊞ F(Y)`, is the second
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem map_biprod_inr_comp_biprod_lift_map :
+    F.map (biprod.inr : Y ⟶ X ⊞ Y) ≫ biprod.lift (F.map biprod.fst) (F.map biprod.snd) =
+      biprod.inr := by
+  ext <;> simp [← F.map_comp]
+
+/-- The comparison `F(X) ⊞ F(Y) ⟶ F(X ⊞ Y)`, followed by `F` of the first projection, is the first
+projection. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_map_comp_map_biprod_fst :
+    biprod.desc (F.map (biprod.inl : X ⟶ X ⊞ Y)) (F.map biprod.inr) ≫ F.map biprod.fst =
+      biprod.fst := by
+  ext <;> simp [← F.map_comp]
+
+/-- The comparison `F(X) ⊞ F(Y) ⟶ F(X ⊞ Y)`, followed by `F` of the second projection, is the
+second projection. -/
+@[reassoc (attr := simp)]
+theorem biprod_desc_map_comp_map_biprod_snd :
+    biprod.desc (F.map (biprod.inl : X ⟶ X ⊞ Y)) (F.map biprod.inr) ≫ F.map biprod.snd =
+      biprod.snd := by
+  ext <;> simp [← F.map_comp]
+
+end PreservesZeroMorphisms
+
 end Comparison
 
 section MapBiprod
@@ -683,6 +831,28 @@ theorem map_biprod_hom_ext {Z : D} {f g : Z ⟶ F.obj (X ⊞ Y)}
   · simpa only [Category.assoc, mapBiprod_hom, biprod.lift_snd] using h₂
 
 end MapBiprod
+
+section Unipotent
+
+variable {C : Type u} {D : Type v} [Category.{w} C] [Category.{w'} D] [HasZeroMorphisms C]
+  [Preadditive D] [HasBinaryBiproducts D] (F : C ⥤ D) [F.PreservesZeroMorphisms] {X Y : C}
+  [HasBinaryBiproduct X Y] [PreservesBinaryBiproduct X Y F]
+
+/-- Under `F(X ⊞ Y) ≅ F(X) ⊞ F(Y)`, an automorphism of `F(X ⊞ Y)` fixing `F` of the first
+inclusion and inducing the identity along `F` of the second projection is the unipotent
+automorphism given by its off-diagonal block `F(Y) ⟶ F(X)`. -/
+theorem mapBiprod_symm_trans_trans_eq_unipotentLower (u : F.obj (X ⊞ Y) ≅ F.obj (X ⊞ Y))
+    (h₁ : F.map biprod.inl ≫ u.hom = F.map biprod.inl)
+    (h₂ : u.hom ≫ F.map biprod.snd = F.map biprod.snd) :
+    (F.mapBiprod X Y).symm ≪≫ u ≪≫ F.mapBiprod X Y =
+      Biprod.unipotentLower (F.map biprod.inr ≫ u.hom ≫ F.map biprod.fst) := by
+  ext
+  · simp [Biprod.ofComponents, reassoc_of% h₁]
+  · simp [Biprod.ofComponents, reassoc_of% h₁]
+  · simp [Biprod.ofComponents]
+  · simp [Biprod.ofComponents, h₂, ← F.map_comp]
+
+end Unipotent
 
 section Op
 

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.Homotopy.Cube.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -63,9 +64,10 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   constant on the boundary at each time, as a family of maps out of the sphere.
 * `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`.
 * `TauCeti.sphereGenLoop`: `TauCeti.cubeToSphere` as a generalized loop of the sphere.
+* `TauCeti.sphereGenLoopClass`: its class in `πₙ(Sⁿ)`.
 * `GenLoop.toSphere` and `GenLoop.sphereEquiv`: generalized loops are pointed maps out of the
-  sphere; `p` is the image of `TauCeti.sphereGenLoop` under `GenLoop.toSphere p`
-  (`GenLoop.map_toSphere_sphereGenLoop`).
+  sphere, compatible with products (`GenLoop.toSphere_prod`); `p` is the image of
+  `TauCeti.sphereGenLoop` under `GenLoop.toSphere p` (`GenLoop.map_toSphere_sphereGenLoop`).
 * `GenLoop.injective_toSphere_iff` and `GenLoop.surjective_toSphere_iff`: `GenLoop.toSphere p` is
   injective exactly when `p` identifies only boundary points, and surjective exactly when `p` is.
 * `TauCeti.exists_cubeToSphere_eq_of_ne`: `TauCeti.cubeToSphere` covers the sphere off the north
@@ -89,6 +91,8 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   is a free homotopy of the corresponding maps out of the sphere.
 * `HomotopyGroup.mk_eq_one_iff_nullhomotopic_toSphere`: a class is trivial exactly when the
   corresponding map `Sⁿ → X` is freely null-homotopic.
+* `HomotopyGroup.nontrivial_of_not_nullhomotopic`: so a map `Sⁿ → X` that is not null-homotopic
+  makes `πₙ` nontrivial at the image of the north pole.
 * `GenLoop.exists_diskBoundaryMap_eq`: every map `TopCat.diskBoundary (n + 1) ⟶ X` is the
   attaching map of a generalized loop.
 * `TopCat.Hom.nullhomotopic_comp_of_ker_le`: if every class of `πₙ(X, x)` killed by `f` is killed
@@ -330,9 +334,8 @@ exactly the boundary of the cube, to the north pole (`TauCeti.cubeToSphere_eq_sp
 (`TauCeti.isQuotientMap_cubeToSphere`). -/
 def cubeToSphere : C(I^(Fin n), sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :=
   (closedBallToSphere n).comp <|
-    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      C(ULift.{0} (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1), _)).comp
-      ((diskHomeomorphCube.{0} n).symm : C(I^(Fin n), TopCat.disk.{0} n))
+    (Homeomorph.ulift.{0} (X := closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).toContinuousMap.comp
+      ((diskHomeomorphCube.{0} n).symm).toContinuousMap
 
 lemma cubeToSphere_apply (y : I^(Fin n)) :
     cubeToSphere n y =
@@ -366,6 +369,17 @@ def sphereGenLoop :
 
 @[simp]
 lemma sphereGenLoop_apply (y : I^(Fin n)) : sphereGenLoop n y = cubeToSphere n y :=
+  (rfl)
+
+variable (n) in
+/-- **The class `[ι] ∈ πₙ(Sⁿ)` of the tautological loop** `TauCeti.sphereGenLoop n`, the collapse
+`Iⁿ → Sⁿ` of the boundary of the cube to the north pole. -/
+def sphereGenLoopClass :
+    HomotopyGroup (Fin n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) :=
+  ⟦sphereGenLoop n⟧
+
+variable (n) in
+theorem sphereGenLoopClass_def : sphereGenLoopClass n = ⟦sphereGenLoop n⟧ :=
   (rfl)
 
 variable (n) in
@@ -409,10 +423,10 @@ theorem exists_genLoop_sphere {V : Type*} [NormedAddCommGroup V] [InnerProductSp
     (e₀.unitSphereIsometryEquiv (sphereNorthPole n)) u₀
   let F := e₀.unitSphereIsometryEquiv.toHomeomorph.trans r
   -- `F` applies `e₀` and then `r`, so this is `hr` by unfolding `Homeomorph.trans`.
-  have he : F (sphereNorthPole n) = u₀ := hr
-  refine ⟨GenLoop.map F he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
+  have he : F.toContinuousMap (sphereNorthPole n) = u₀ := hr
+  refine ⟨GenLoop.map F.toContinuousMap he (sphereGenLoop n), fun q hq ↦ ?_, fun y z h ↦ ?_⟩
   · obtain ⟨y, hy⟩ := exists_cubeToSphere_eq_of_ne (s := F.symm q) fun h ↦
-      hq (by rw [← F.apply_symm_apply q, h, he])
+      hq (by rw [← F.apply_symm_apply q, h]; exact he)
     exact ⟨y, by rw [GenLoop.map_apply, sphereGenLoop_apply, hy]; exact F.apply_symm_apply q⟩
   · rw [GenLoop.map_apply, GenLoop.map_apply, sphereGenLoop_apply, sphereGenLoop_apply] at h
     exact cubeToSphere_eq_cubeToSphere_iff.1 (F.injective h)
@@ -553,6 +567,15 @@ theorem toSphere_const : toSphere (const : Ω^ (Fin n) X x) = ContinuousMap.cons
   ext s
   obtain ⟨z, rfl⟩ := cubeToSphere_surjective n s
   simp [const_apply]
+
+/-- The coordinatewise product of two generalized loops corresponds to the pairing of the maps out
+of the sphere. -/
+@[simp]
+theorem toSphere_prod (p : Ω^ (Fin n) X x) (q : Ω^ (Fin n) Y y) :
+    toSphere (GenLoop.prod p q) = (toSphere p).prodMk (toSphere q) := by
+  refine ContinuousMap.ext fun s ↦ ?_
+  obtain ⟨z, rfl⟩ := cubeToSphere_surjective n s
+  simp
 
 /-- The pointed map `GenLoop.toSphere p` out of the sphere is injective exactly when the generalized
 loop `p` identifies only points of the boundary of the cube. -/
@@ -757,7 +780,7 @@ variable {n : ℕ} {X : TopCat.{u}} {x : X}
 `TauCeti.diskHomeomorphCube`. When `TopCat.diskBoundary n` is attached at `x` along a constant
 map, this is the map onto `γ` of the resulting sphere. -/
 def diskMap (γ : Ω^ (Fin n) X x) : TopCat.disk.{u} n ⟶ X :=
-  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n : C(TopCat.disk.{u} n, I^(Fin n))))
+  TopCat.ofHom (γ.val.comp (diskHomeomorphCube n).toContinuousMap)
 
 @[simp]
 theorem diskMap_apply (γ : Ω^ (Fin n) X x) (s : TopCat.disk.{u} n) :
@@ -816,6 +839,15 @@ theorem mk_eq_one_iff_nullhomotopic_toSphere (p : Ω^ (Fin n) X x) :
       GenLoop.ext _ _ fun z ↦ by simp
     rw [← hp, ← map_mk]
     exact map_eq_one_of_nullhomotopic h _ _
+
+/-- **A map out of the sphere that is not null-homotopic gives a nontrivial homotopy group** at the
+image of the north pole: its class there is not the identity. -/
+theorem nontrivial_of_not_nullhomotopic (f : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, X))
+    (hf : ¬f.Nullhomotopic) : Nontrivial (HomotopyGroup (Fin n) X (f (sphereNorthPole n))) := by
+  let p := (GenLoop.sphereEquiv n X _).symm ⟨f, rfl⟩
+  have hp : GenLoop.toSphere p = f := by
+    rw [← GenLoop.coe_sphereEquiv_apply, Equiv.apply_symm_apply]
+  exact ⟨⟦p⟧, 1, fun h ↦ hf (hp ▸ (mk_eq_one_iff_nullhomotopic_toSphere p).1 h)⟩
 
 /-- **A homotopy class is trivial exactly when its attaching map is null-homotopic.** The class of
 a generalized loop `p` is the identity of `πₙ(X, x)` if and only if the map

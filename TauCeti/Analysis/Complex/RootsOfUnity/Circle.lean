@@ -18,11 +18,15 @@ spaces.
 
 ## Main results
 
+* `ZMod.toCircle_intCast_eq_circleExp`: the value at the class of an integer `j` is the point
+  `Circle.exp (2πj / n)`.
 * `ZMod.toCircle_pow_eq_one`: every value of `ZMod.toCircle` is an `n`-th root of unity.
 * `ZMod.exists_toCircle_eq_of_pow_eq_one`: every `n`-th root of unity in the circle is a value
   of `ZMod.toCircle`.
 * `ZMod.toCircle_pow_mul_eq_self_iff`: for `n` coprime to `b`, multiplication by `toCircle k ^ b`
   fixes a nonzero complex number only for `k = 0`, so `ℤ/n` acts freely on `ℂ \ {0}` this way.
+* `ZMod.exists_toCircle_pow_eq_toCircle`: for `n` coprime to `b`, every `n`-th root of unity
+  `toCircle j` is the `b`-th power of an `n`-th root of unity.
 * `ZMod.natCard_toCircle_pow_eq_one`: for arbitrary `b`, exactly `gcd(n, b)` elements `k` have
   `toCircle k ^ b = 1`, so the kernel of this action of `ℤ/n` has order `gcd(n, b)`.
 -/
@@ -32,6 +36,16 @@ public section
 namespace ZMod
 
 variable {n : ℕ} [NeZero n]
+
+open Real in
+/-- The value of `ZMod.toCircle` at the class of an integer `j` is the point `exp (2πj / n)` of
+the circle, the form of `ZMod.toCircle_intCast` in terms of `Circle.exp`. -/
+theorem toCircle_intCast_eq_circleExp (j : ℤ) :
+    toCircle (j : ZMod n) = Circle.exp (2 * π * j / n) := by
+  ext
+  rw [toCircle_intCast, Circle.coe_exp]
+  push_cast
+  ring_nf
 
 /-- The values of `ZMod.toCircle` are `n`-th roots of unity. -/
 theorem toCircle_pow_eq_one (j : ZMod n) : toCircle j ^ n = 1 := by
@@ -54,6 +68,15 @@ theorem toCircle_pow_mul_eq_self_iff {b : ℕ} (hnb : n.Coprime b) {w : ℂ} (hw
     {k : ZMod n} : ((toCircle k ^ b : Circle) : ℂ) * w = w ↔ k = 0 := by
   rw [mul_eq_right₀ hw, Circle.coe_eq_one, toCircle_pow_eq_one_iff, nsmul_eq_mul,
     ((isUnit_iff_coprime b n).2 hnb.symm).mul_right_eq_zero]
+
+/-- **Every `n`-th root of unity is a `b`-th power of one** when `n` is coprime to `b`: each value
+`toCircle j` is `toCircle k ^ b` for some `k : ZMod n`. -/
+theorem exists_toCircle_pow_eq_toCircle {b : ℕ} (hnb : n.Coprime b) (j : ZMod n) :
+    ∃ k : ZMod n, toCircle k ^ b = toCircle j := by
+  -- `b` is a unit `u` of `ℤ/n`, so `k = u⁻¹ j` works.
+  obtain ⟨u, hu⟩ := (isUnit_iff_coprime b n).2 hnb.symm
+  refine ⟨(u⁻¹ : (ZMod n)ˣ) * j, ?_⟩
+  rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ← hu, ← mul_assoc, Units.mul_inv, one_mul]
 
 /-- **The kernel of the rotations by `b`-th powers of `n`-th roots of unity has order
 `gcd(n, b)`.** Exactly `gcd(n, b)` elements `k ∈ ℤ/n` have `toCircle k ^ b = 1`, that is, act

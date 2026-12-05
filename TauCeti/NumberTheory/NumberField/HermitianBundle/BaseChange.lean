@@ -92,12 +92,13 @@ def baseChange : HermitianMetric L (𝓞 L ⊗[𝓞 K] E) where
   form τ := ((h.form (τ.comp (algebraMap K L))).comp
     (baseChangeFiberEquiv K E τ).toLinearMap).compl₂ (baseChangeFiberEquiv K E τ).toLinearMap
   isSymm_form τ := LinearMap.isSymm_def.mpr fun u v ↦ by
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h.conj_form]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        h.conj_form]
   form_self_pos τ u hu := by
-    simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe] using
+    simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       h.form_self_pos _ ((baseChangeFiberEquiv K E τ).map_ne_zero_iff.mpr hu)
   form_conjugate_tmul τ x y := by
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     induction x using TensorProduct.inductionOn with
     | add x₁ x₂ h₁ h₂ => simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, h₁, h₂]
     | tmul a x =>
@@ -172,7 +173,7 @@ private theorem baseChangeFiberEquiv_self_one_tmul (σ : K →+* ℂ) (z : 𝓞 
     exact (congrArg₂ (· + ·) h₁ h₂).trans (by rw [map_add, TensorProduct.tmul_add])
   | tmul a x =>
     refine (congrArg (fiberCongr _) (baseChangeFiberEquiv_one_tmul_tmul σ a x)).trans ?_
-    rw [fiberCongr_smul_one_tmul, TensorProduct.lid_tmul, Codomain.one_tmul_smul]
+    rw [fiberCongr_smul_one_tmul, TensorProduct.lid_tmul, Codomain.tmul_smul]
 
 /-- Base change along the identity of `K` is isometric to the original metric, through
 `𝓞 K ⊗_{𝓞 K} E ≅ E`. -/
@@ -216,7 +217,7 @@ def baseChange (e : IsometryEquiv h h') :
   toLinearEquiv := e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F
   form_tmul τ z w := by
     rw [baseChange_form_apply, baseChange_form_apply,
-      ← LinearEquiv.coe_coe (e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F),
+      ← LinearEquiv.coe_toLinearMap (e.toLinearEquiv.baseChange (𝓞 K) (𝓞 L) E F),
       LinearEquiv.coe_baseChange, baseChangeFiberEquiv_one_tmul_baseChange,
       baseChangeFiberEquiv_one_tmul_baseChange, e.form_toLinearMap_baseChange]
 

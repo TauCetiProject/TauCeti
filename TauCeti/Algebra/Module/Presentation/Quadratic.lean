@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.RingTheory.Ideal.RegularPrincipal
 
 /-!
 # Quadratic presentations
@@ -55,6 +56,8 @@ ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentati
 ## Main results
 
 * `TauCeti.QuadraticPresentation.fittingIdeal_eq`: `Fitt₀(N) = (det φ)`.
+* `TauCeti.QuadraticPresentation.det_mem_nonZeroDivisors_of_fittingIdeal_eq_span`: if
+  `Fitt₀(N) = (x)` with `x ∈ nonZeroDivisors R`, then `det φ ∈ nonZeroDivisors R`.
 * `TauCeti.QuadraticPresentation.baseChange_rel`: the base change of a presentation by `φ` is
   presented by the image of `φ`.
 * `TauCeti.isQuadraticallyPresented_iff_exists_linearEquiv`: `N` is quadratically presented iff
@@ -144,13 +147,23 @@ theorem fittingIdeal_eq (P : QuadraticPresentation R N) [Module.Finite R N] :
   P.rel.fittingIdeal_zero_eq_span_det_of_ker_eq_range P.gen_surjective <| by
     rw [← P.range_rel_eq_ker, Matrix.toLin'_apply']
 
+/-- If the zeroth Fitting ideal of `N` equals `Ideal.span {x}` for a non-zero-divisor `x`, then the
+determinant of the relation matrix of any quadratic presentation of `N` is also a non-zero-divisor.
+-/
+theorem det_mem_nonZeroDivisors_of_fittingIdeal_eq_span [Module.Finite R N] {x : R}
+    (hx : x ∈ nonZeroDivisors R) (hfitt : fittingIdeal R N 0 = Ideal.span {x}) :
+    P.rel.det ∈ nonZeroDivisors R :=
+  Ideal.mem_nonZeroDivisors_of_span_eq_of_mem_spanSubmonoid
+    (hfitt ▸ Ideal.span_singleton_mem_spanSubmonoid hx) P.fittingIdeal_eq.symm
+
 /-- A quadratically presented module is the cokernel of its relation matrix. -/
 def cokernelEquiv : ((Fin P.size → R) ⧸ LinearMap.range (Matrix.toLin' P.rel)) ≃ₗ[R] N :=
   (Submodule.quotEquivOfEq _ _ P.range_rel_eq_ker).trans
     (P.gen.quotKerEquivOfSurjective P.gen_surjective)
 
 /-- The identification of the cokernel of `P.rel` with `N` sends the class of `v` to `P.gen v`. -/
-@[simp]
+-- Not `@[simp]`: `Matrix.toLin'_apply'` rewrites the quotient by `range (toLin' P.rel)`
+-- in the type of `P.cokernelEquiv`, so tagging this theorem is a `simpNF` violation.
 theorem cokernelEquiv_mk (v : Fin P.size → R) :
     P.cokernelEquiv (Submodule.Quotient.mk v) = P.gen v :=
   (rfl)
@@ -185,7 +198,8 @@ def ofSubsingleton [Subsingleton N] : QuadraticPresentation R N where
   rel := 1
   gen := 0
   gen_surjective _ := ⟨0, Subsingleton.elim _ _⟩
-  range_rel_eq_ker := by rw [Matrix.toLin'_one, LinearMap.range_id, LinearMap.ker_zero]
+  range_rel_eq_ker := by
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_one, LinearMap.range_id, LinearMap.ker_zero]
 
 /-- The quadratic presentation `R^m →(0) R^m → N → 0` of a free module with a basis of positive
 size `m`. -/
@@ -210,7 +224,8 @@ def quotientSpanSingleton (a : R) : QuadraticPresentation R (R ⧸ Ideal.span {a
     exact ⟨fun _ ↦ y, rfl⟩
   range_rel_eq_ker := by
     ext v
-    simp only [LinearMap.mem_range, Matrix.toLin'_apply, LinearMap.mem_ker, LinearMap.coe_comp,
+    simp only [LinearMap.mem_range, Matrix.toLin'_apply', Matrix.mulVecLin_apply, LinearMap.mem_ker,
+      LinearMap.coe_comp,
       Function.comp_apply, LinearMap.coe_proj, Function.eval, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero, Ideal.mem_span_singleton']
     constructor
@@ -243,7 +258,8 @@ def ofExact {m : ℕ} (hm : 0 < m) (b₁ : Basis (Fin m) R P₁) (b₀ : Basis (
     have hrel : Matrix.toLin' (LinearMap.toMatrix b₁ b₀ f) =
         b₀.equivFun.toLinearMap ∘ₗ f ∘ₗ b₁.equivFun.symm.toLinearMap :=
       LinearMap.ext fun x ↦ by
-        simpa only [Matrix.toLin'_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simpa only [Matrix.toLin'_apply', Matrix.mulVecLin_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap,
           ← Basis.equivFun_apply, LinearEquiv.apply_symm_apply] using
           LinearMap.toMatrix_mulVec_repr b₁ b₀ f (b₁.equivFun.symm x)
     rw [hrel, LinearMap.range_comp,
@@ -274,7 +290,7 @@ theorem baseChange_rel : (P.baseChange S).rel = P.rel.map (algebraMap R S) :=
   -- The relation matrix of `P.baseChange S` is by definition (`ofExact_rel`) the matrix of the
   -- base change of `toLin' P.rel` in the bases `1 ⊗ eᵢ`.
   (LinearMap.toMatrix_baseChange S (Matrix.toLin' P.rel) _ _).trans <| by
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin']
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- The generator map of the base change sends `v` to `∑ᵢ vᵢ ⊗ xᵢ`, where the `xᵢ` are the
 original generators. This is not a simp lemma: `baseChange_size` rewrites the index type
@@ -424,11 +440,12 @@ theorem extension_size : (PA.extension PC hi hiq hc hX).size = PA.size + PC.size
 @[simp]
 theorem extension_rel : (PA.extension PC hi hiq hc hX).rel =
     Matrix.reindex finSumFinEquiv finSumFinEquiv (Matrix.fromBlocks PA.rel (-X) 0 PC.rel) := by
+  simp only [extension, ofExact_rel]
   ext k l
   obtain ⟨k, rfl⟩ := finSumFinEquiv.surjective k
   obtain ⟨l, rfl⟩ := finSumFinEquiv.surjective l
   rcases k with k | k <;> rcases l with l | l <;>
-    simp [extension, LinearMap.toMatrix_apply]
+    simp [LinearMap.toMatrix_apply, Matrix.toLin'_apply']
 
 /-- The relation matrix of the presentation of an extension has determinant `det ψ * det φ`. -/
 theorem det_extension_rel :
@@ -445,7 +462,7 @@ theorem extension_gen_castAdd (k : Fin PA.size) :
   simp only [extension, ofExact_gen]
   -- The index type `Fin (PA.extension PC hi hiq hc hX).size` is `Fin (PA.size + PC.size)` only
   -- after unfolding `extension`, so the rewrites below match up to that unfolding.
-  erw [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.equivFun_symm_single]
+  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_symm_single]
   simp
 
 /-- The last `m` generators of the presentation of an extension are the chosen lifts of the
@@ -456,7 +473,7 @@ theorem extension_gen_natAdd (j : Fin PC.size) :
   simp only [extension, ofExact_gen]
   -- The index type `Fin (PA.extension PC hi hiq hc hX).size` is `Fin (PA.size + PC.size)` only
   -- after unfolding `extension`, so the rewrites below match up to that unfolding.
-  erw [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.equivFun_symm_single]
+  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_symm_single]
   simp
 
 include hi hiq in
@@ -474,7 +491,7 @@ theorem exists_extension (hq : Function.Surjective q) :
     rw [range_comp_of_range_eq_top i (range_eq_top.2 PA.gen_surjective), ← hiq.linearMap_ker_eq,
       range_le_ker_iff, ← comp_assoc, hc, PC.exact.linearMap_comp_eq_zero]
   refine ⟨PA.extension PC hi hiq hc (X := LinearMap.toMatrix' X) ?_, rfl, det_extension_rel ..⟩
-  rwa [Matrix.toLin'_toMatrix']
+  rwa [Matrix.toLin'_apply' (LinearMap.toMatrix' X), LinearMap.mulVecLin_toMatrix']
 
 end QuadraticPresentation
 

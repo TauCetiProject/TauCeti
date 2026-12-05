@@ -53,6 +53,8 @@ the planes they span. Its local mass on a set `U` is at most `∫_U |θ| dμHE[k
 
 * `Distribution.frameCurrent θ τ`: the current `ω ↦ ∫ θ(x) ω_x(τ(x)) dμHE[k](x)`.
 * `Distribution.frameCurrent_apply`: its value on a test form, for locally integrable `θ`.
+* `Distribution.frameCurrent_indicator_one_apply`: for multiplicity one on a set, the integral of
+  the form over the set.
 * `Distribution.frameCurrent_eq_of_ae`: data with almost everywhere equal pairings have the same
   current.
 * `Distribution.frameCurrent_eq_add_of_ae`, `Distribution.frameCurrent_neg`: linearity in the
@@ -152,6 +154,19 @@ theorem frameCurrent_apply {θ : V → ℝ} {τ : V → Fin k → V} (hθ : Loca
   simp [frameCurrent, integralAgainstBilinCLM_eq_integral
     (locallyIntegrableOn_frameDensity hθ hτ hτo)]
 
+/-- The frame current of the multiplicity one on a measurable set `S` integrates a test form over
+`S`: its value on `ω` is `∫_S ω_x(τ(x)) dμHE[k](x)`, for measurable frames orthonormal on `S`. -/
+theorem frameCurrent_indicator_one_apply {S : Set V} (hS : MeasurableSet S)
+    (hSi : LocallyIntegrableOn (S.indicator (1 : V → ℝ)) Ω μHE[k]) {τ : V → Fin k → V}
+    (hτ : Measurable τ) (hτo : ∀ x ∈ S, Orthonormal ℝ (τ x))
+    (ω : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) :
+    frameCurrent (S.indicator 1) τ ω = ∫ x in S, ω x (τ x) ∂μHE[k] := by
+  rw [frameCurrent_apply hSi hτ fun x hx ↦ hτo x (mem_of_indicator_ne_zero hx),
+    ← integral_indicator hS]
+  congr 1
+  funext x
+  by_cases hx : x ∈ S <;> simp [hx]
+
 /-- The integrand of the frame current on a test form is integrable. -/
 theorem integrable_frameCurrent_integrand {θ : V → ℝ} {τ : V → Fin k → V}
     (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
@@ -198,12 +213,46 @@ theorem frameCurrent_neg (θ : V → ℝ) (τ : V → Fin k → V) :
       h (by simpa [hd] using h'.neg)
     simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
 
+variable {Ω' : Opens V}
+
+/-- Restriction to a smaller open set acts on a frame current by keeping its multiplicity and
+frame and changing the domain of its test forms. -/
+theorem frameCurrent_comp_monoCLM {θ : V → ℝ} {τ : V → Fin k → V}
+    (h : Ω' ≤ Ω) (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) ∘L
+      (monoCLM ℝ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) =
+      (frameCurrent θ τ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  ext ω
+  rw [ContinuousLinearMap.comp_apply, frameCurrent_apply hθ hτ hτo,
+    frameCurrent_apply (hθ.mono_set h) hτ hτo]
+  simp [monoCLM_apply, h]
+
 /-- The frame current of the zero multiplicity is zero. -/
 @[simp]
 theorem frameCurrent_zero (τ : V → Fin k → V) :
     (frameCurrent 0 τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = 0 := by
   ext ω
   simp [frameCurrent, frameDensity]
+
+/-- Scaling the multiplicity scales its frame current, including the convention of zero
+for a nonintegrable frame density. -/
+@[simp]
+theorem frameCurrent_smul (θ : V → ℝ) (τ : V → Fin k → V) (a : ℝ) :
+    (frameCurrent (a • θ) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      a • frameCurrent θ τ := by
+  by_cases ha : a = 0
+  · simp [ha]
+  have hd : frameDensity (a • θ) τ = a • frameDensity θ τ := by
+    funext x
+    simp [frameDensity, smul_smul]
+  ext ω
+  by_cases h : LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k]
+  · simp [frameCurrent, hd, integralAgainstBilinCLM_eq_integral h,
+      integralAgainstBilinCLM_eq_integral (h.smul a), integral_const_mul]
+  · have h' : ¬LocallyIntegrableOn (frameDensity (a • θ) τ) Ω μHE[k] := by
+      simpa only [hd, locallyIntegrableOn_smul_iff, ha, false_or] using h
+    simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
 
 /-- **The frame current depends only on the pairings on `Ω`.** If the pairings
 `θ(x) ω(τ(x))` and `θ'(x) ω(τ'(x))` agree for almost every `x ∈ Ω` and every form `ω`, the two

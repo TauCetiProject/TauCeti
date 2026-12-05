@@ -24,7 +24,18 @@ divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
-injective on finitely supported exponent tuples.
+injective on finitely supported exponent tuples. Multiplying `m ≠ 0` by a prime power `p ^ k` adds
+`k` to the exponent of `p` and leaves the other exponents unchanged
+(`Nat.Prime.factorization_pow_mul_apply`); in particular `p ^ k * m` has `p`-exponent `k` when `p`
+does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`), and `a * p` has `p`-exponent
+one more than `a` (`Nat.Prime.factorization_mul_self_apply`). A product `∏ p ∈ s, p ^ e p` over a
+finite set of primes has exponent `e q` at `q ∈ s` and `0` elsewhere
+(`Nat.factorization_prod_pow_apply`).
+
+Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
+set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
+nonzero `n` when `S` contains every prime, only `1` when `S = ∅`, and the `n` coprime to `q` when
+`S = {p | ¬ p ∣ q}`.
 
 ## Provenance
 
@@ -117,6 +128,52 @@ theorem Coprime.exists_mem_primeFactors_not_dvd {n p : ℕ} (hcop : n.Coprime p)
     ∃ q ∈ n.primeFactors, ¬ q ∣ p :=
   let ⟨q, hq⟩ := nonempty_primeFactors.2 hn
   ⟨q, hq, hcop.not_dvd_of_mem_primeFactors hq⟩
+
+/-- A nonzero `n` is coprime to `q` exactly when no prime factor of `n` divides `q`: the nonzero
+`n` coprime to `q` are those all of whose prime factors lie in `{p | ¬ p ∣ q}`. -/
+theorem coprime_iff_forall_mem_primeFactors_not_dvd {n q : ℕ} (hn : n ≠ 0) :
+    n.Coprime q ↔ ∀ p ∈ n.primeFactors, ¬ p ∣ q :=
+  ⟨fun h _ hp ↦ h.not_dvd_of_mem_primeFactors hp,
+    fun h ↦ coprime_of_dvd fun p hp hpn ↦ h p (mem_primeFactors.2 ⟨hp, hpn, hn⟩)⟩
+
+/-- If `S` contains every prime, every prime factor of every `n` lies in `S`. -/
+theorem forall_mem_primeFactors_mem_of_setOf_prime_subset {S : Set ℕ}
+    (hS : {p : ℕ | p.Prime} ⊆ S) (n : ℕ) : ∀ p ∈ n.primeFactors, p ∈ S :=
+  fun _ hp ↦ hS (prime_of_mem_primeFactors hp)
+
+/-- A nonzero `n` has all of its prime factors in `∅` exactly when `n = 1`. -/
+theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
+    (∀ p ∈ n.primeFactors, p ∈ (∅ : Set ℕ)) ↔ n = 1 := by
+  simp only [Set.mem_empty_iff_false, imp_false, ← Finset.eq_empty_iff_forall_notMem,
+    primeFactors_eq_empty]
+  omega
+
+/-- For a prime `p` and `m ≠ 0`, the exponent of `q` in `p ^ k * m` is that of `q` in `m`, plus
+`k` when `q = p`. -/
+theorem Prime.factorization_pow_mul_apply {p : ℕ} (hp : p.Prime) (k : ℕ) {m : ℕ} (hm : m ≠ 0)
+    (q : ℕ) : (p ^ k * m).factorization q = (if p = q then k else 0) + m.factorization q := by
+  rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, Finsupp.add_apply, hp.factorization_pow,
+    Finsupp.single_apply]
+
+/-- For a prime `p` and `m` not divisible by `p`, the exponent of `p` in `p ^ k * m` is `k`. -/
+theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : ℕ) (hm : ¬ p ∣ m) :
+    (p ^ k * m).factorization p = k := by
+  rw [hp.factorization_pow_mul_apply k (by rintro rfl; exact hm (dvd_zero p)),
+    factorization_eq_zero_of_not_dvd hm]
+  simp
+
+/-- For a prime `p` and `a ≠ 0`, the exponent of `p` in `a * p` is that of `p` in `a`, plus `1`. -/
+theorem Prime.factorization_mul_self_apply {p a : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
+    (a * p).factorization p = a.factorization p + 1 := by
+  rw [factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self]
+
+/-- A product `∏ p ∈ s, p ^ e p` over a finite set `s` of primes has exponent `e q` at each
+`q ∈ s` and `0` elsewhere. -/
+theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) (e : ℕ → ℕ)
+    (q : ℕ) : (∏ p ∈ s, p ^ e p).factorization q = if q ∈ s then e q else 0 := by
+  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
+    Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
+    Finset.sum_ite_eq']
 
 end Nat
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.CommSq
+public import Mathlib.CategoryTheory.Limits.Cones
 public import Mathlib.Topology.Category.TopCat.Basic
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 
@@ -24,6 +25,11 @@ continuous map `p : E → B` and a point `y` of a subset `Y` of `B`,
 of the restriction `p⁻¹(Y) → Y` (`ContinuousMap.preimageInclusion_eq`) and is natural in maps over
 the base (`ContinuousMap.preimageInclusion_comp_ofHom_restrictPreimageMap`,
 `TopCat.Hom.preimageMapOver_comp_preimageInclusion`).
+
+The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a
+subset `S` of the apex, the preimages of `S` in the spaces of the diagram form a diagram
+(`CategoryTheory.Limits.Cocone.preimageFunctor`), and the restrictions of the legs of `c` to them
+form a cocone with apex `S` (`CategoryTheory.Limits.Cocone.restrictPreimage`).
 
 The names and the dot-notation shape follow Mathlib's scheme-theoretic fibres
 `AlgebraicGeometry.Scheme.Hom.fiber` and `AlgebraicGeometry.Scheme.Hom.fiberι`.
@@ -59,6 +65,10 @@ lemma fiberι_comp (p : E ⟶ B) (b : B) : p.fiberι b ≫ p = TopCat.const b :=
   ext x
   exact x.property
 
+/-- The fibre of the identity of `B` over a point is a point. -/
+instance uniqueFiberId (b : B) : Unique ((𝟙 B : B ⟶ B).fiber b) :=
+  ⟨⟨⟨b, rfl⟩⟩, fun x ↦ Subtype.ext x.property⟩
+
 /-- A map `f` over `B`, that is with `f ≫ p' = p`, carries the part of `E` over a subset of `B`
 into the part of `E'` over it. -/
 lemma mapsTo_preimage_of_comp_eq {E' : TopCat.{u}} (f : E ⟶ E') {p : E ⟶ B} {p' : E' ⟶ B}
@@ -73,6 +83,13 @@ lemma mapsTo_preimage_of_comp_eq_comp {E' B' : TopCat.{u}} (g : E' ⟶ E) {p : E
     (hs : Set.MapsTo s T U) : Set.MapsTo g (p' ⁻¹' T) (p ⁻¹' U) := fun x hx ↦ by
   rw [Set.mem_preimage, ← ConcreteCategory.comp_apply, hg, ConcreteCategory.comp_apply]
   exact hs hx
+
+/-- A map `g` over `s`, that is with `g ≫ p = p' ≫ s`, carries the complement of the part of `E'`
+over `T` into the complement of the part of `E` over `U`, whenever `s` pulls `U` back into `T`. -/
+lemma mapsTo_compl_preimage_of_comp_eq_comp {E' B' : TopCat.{u}} (g : E' ⟶ E) {p : E ⟶ B}
+    {p' : E' ⟶ B'} {s : B' ⟶ B} (hg : g ≫ p = p' ≫ s) {T : Set B'} {U : Set B}
+    (hs : ∀ x, s x ∈ U → x ∈ T) : Set.MapsTo g (p' ⁻¹' T)ᶜ (p ⁻¹' U)ᶜ :=
+  g.mapsTo_preimage_of_comp_eq_comp (T := Tᶜ) (U := Uᶜ) hg fun x hx hxu ↦ hx (hs x hxu)
 
 /-- The restriction `p'⁻¹(T) ⟶ p⁻¹(U)` of a map `g` over `s`, that is with `g ≫ p = p' ≫ s`, where
 `s` maps `T` into `U` (`TopCat.Hom.mapsTo_preimage_of_comp_eq_comp`). -/
@@ -231,6 +248,13 @@ lemma fiberMap_comp_fiberι (sq : CommSq f p p' g) (b : B) :
 @[simp]
 lemma fiberMap_id (sq : CommSq (𝟙 E) p p (𝟙 B)) (b : B) : sq.fiberMap b = 𝟙 _ := (rfl)
 
+/-- Over the identity of the base, the map on fibres induced by a square is the restriction
+`TopCat.Hom.preimageMap` of its top map to the fibres. -/
+lemma fiberMap_eq_preimageMap {p' : E' ⟶ B} (sq : CommSq f p p' (𝟙 B)) (hf : f ≫ p' = p)
+    (b : B) : sq.fiberMap b = f.preimageMap hf {b} :=
+  _root_.TopCat.ext fun x ↦ Subtype.ext
+    ((sq.fiberMap_apply_coe b x).trans (f.coe_preimageMap_apply hf {b} x).symm)
+
 /-- The composite of the maps on fibres induced by two squares is the map on fibres induced by
 their horizontal composite.  It is stated in this direction so that `simp` can use it: the
 middle map `p'` cannot be recovered from the composite square, as for `eqToHom_trans`. -/
@@ -244,3 +268,62 @@ theorem hom_comp_eq (sq : CommSq f p p' g) : p'.hom.comp f.hom = g.hom.comp p.ho
   rw [← TopCat.hom_comp, ← TopCat.hom_comp, sq.w]
 
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.Limits.Cocone
+
+variable {J : Type*} [Category J] {F : J ⥤ TopCat.{u}} (c : Cocone F) (S : Set c.pt)
+
+/-- **The part of a diagram of spaces over a subset of the apex of a cocone.** For a cocone `c`
+over `F` and a subset `S` of its apex, the preimage of `S` under the leg `c.ι.app j` in each space
+`F.obj j`, with the restrictions of the maps of the diagram, which are maps over the apex. -/
+@[expose, simps obj map]
+def preimageFunctor : J ⥤ TopCat.{u} where
+  obj j := TopCat.of (c.ι.app j ⁻¹' S)
+  map f := (F.map f).preimageMap (c.w f) S
+  map_id j := by
+    ext x
+    simp
+  map_comp f g := by
+    ext x
+    simp
+
+/-- On points, the maps of the part of a diagram over a subset of the apex are the maps of the
+diagram. Not `@[simp]`: its left-hand side is rewritten by `preimageFunctor_map`. -/
+lemma coe_preimageFunctor_map_apply {j j' : J} (f : j ⟶ j') (x : c.ι.app j ⁻¹' S) :
+    Subtype.val ((c.preimageFunctor S).map f x) = F.map f x :=
+  (F.map f).coe_preimageMap_apply (c.w f) S x
+
+/-- **The restriction of a cocone to a subset of its apex.** The legs of a cocone `c` over a
+diagram of spaces, restricted to the preimages of a subset `S` of the apex, form a cocone with
+apex `S` over the part of the diagram over `S` (`CategoryTheory.Limits.Cocone.preimageFunctor`). -/
+@[expose, simps pt]
+def restrictPreimage : Cocone (c.preimageFunctor S) where
+  pt := TopCat.of S
+  ι :=
+    { app j := TopCat.ofHom ((c.ι.app j).hom.restrictPreimage S)
+      naturality j j' f := by
+        ext x
+        apply Subtype.ext
+        -- The restriction of `F.map f` is `F.map f` on points, and `c.ι.app j' ∘ F.map f`
+        -- is `c.ι.app j`.
+        exact (congrArg (c.ι.app j') ((F.map f).coe_preimageMap_apply (c.w f) S x)).trans
+          (c.w_apply f x.val) }
+
+@[simp]
+lemma restrictPreimage_ι_app_hom (j : J) :
+    ((c.restrictPreimage S).ι.app j).hom = (c.ι.app j).hom.restrictPreimage S :=
+  (rfl)
+
+/-- The restriction to the parts over `S` of a map of the diagram that is a closed embedding is a
+closed embedding. -/
+lemma isClosedEmbedding_preimageFunctor_map {j j' : J} {f : j ⟶ j'}
+    (hf : Topology.IsClosedEmbedding (F.map f)) :
+    Topology.IsClosedEmbedding ((c.preimageFunctor S).map f) := by
+  have h : ⇑((c.preimageFunctor S).map f) =
+      TauCeti.restrictPreimageMap S (congrArg TopCat.Hom.hom (c.w f)) :=
+    funext fun x ↦ Subtype.ext <| (c.coe_preimageFunctor_map_apply S f x).trans
+      (TauCeti.coe_restrictPreimageMap S _ x).symm
+  rw [h]
+  exact hf.restrictPreimageMap S _
+
+end CategoryTheory.Limits.Cocone

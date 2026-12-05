@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.UnitAction
 public import TauCeti.RingTheory.NormTrace.Pi
 public import TauCeti.RingTheory.NormTrace.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 
 /-!
 # The volume scaling of multiplication on the mixed space
@@ -36,6 +37,8 @@ mixed space leaves the volume of every set unchanged.
   `ι → mixedSpace K`, for any family `b` of vectors of `ι → K`, is `|N (det b)|`;
 * `NumberField.mixedEmbedding.volume_image_mul_left`: multiplication by `c` scales volume by
   `mixedEmbedding.norm c`;
+* `NumberField.mixedEmbedding.mixedSpace.map_volume_mul_left`: the corresponding pushforward
+  of volume for a multiplier of nonzero algebra norm;
 * `NumberField.mixedEmbedding.integral_comp_mul_left`: the corresponding change of variables
   `∫ g (c * x) = (mixedEmbedding.norm c)⁻¹ • ∫ g` in an integral;
 * `MeasureTheory.SMulInvariantMeasure (𝓞 K)ˣ (mixedSpace K) volume`: the unit action preserves
@@ -66,12 +69,12 @@ variable [NumberField K]
 than `algebraNorm_apply` when the norm feeds a measure-scaling lemma such as
 `Measure.addHaar_image_linearMap`, which asks for the absolute value. -/
 theorem abs_algebraNorm (c : mixedSpace K) : |Algebra.norm ℝ c| = mixedEmbedding.norm c := by
-  -- Both sides are the same product of local absolute values: a real place contributes `|c.1 w|`
-  -- with `mult w = 1`, a complex place `Complex.normSq (c.2 w) = ‖c.2 w‖ ^ 2` with `mult w = 2`.
-  rw [algebraNorm_apply, abs_mul, Finset.abs_prod, Finset.abs_prod, mixedEmbedding.norm_apply,
-    InfinitePlace.prod_eq_prod_mul_prod]
-  simp [normAtPlace_apply_of_isReal, normAtPlace_apply_of_isComplex, Complex.normSq_eq_norm_sq,
-    Subtype.prop]
+  -- Both sides are the same product of local absolute values: a real place contributes `|c.1 w|`,
+  -- a complex place `Complex.normSq (c.2 w) = ‖c.2 w‖ ^ 2`.
+  classical
+  rw [algebraNorm_apply, abs_mul, Finset.abs_prod, Finset.abs_prod,
+    mixedEmbedding.norm_eq_prod_mul_prod]
+  simp [Complex.normSq_eq_norm_sq]
 
 open scoped Classical in
 /-- **Multiplication by `c` scales volume by the mixed norm of `c`.**  The set `A` is arbitrary,
@@ -81,6 +84,17 @@ theorem volume_image_mul_left (c : mixedSpace K) (A : Set (mixedSpace K)) :
     volume ((c * ·) '' A) = ENNReal.ofReal (mixedEmbedding.norm c) * volume A := by
   have h : (c * ·) = ⇑(Algebra.lmul ℝ (mixedSpace K) c) := funext fun _ ↦ by simp
   rw [h, Measure.addHaar_image_linearMap, ← Algebra.norm_apply, abs_algebraNorm]
+
+open scoped Classical in
+/-- Left multiplication by `c` of nonzero algebra norm pushes volume on the mixed space
+forward to volume scaled by the reciprocal of the mixed norm of `c`. -/
+theorem mixedSpace.map_volume_mul_left (c : mixedSpace K) (hc : Algebra.norm ℝ c ≠ 0) :
+    (volume : Measure (mixedSpace K)).map (c * ·) =
+      ENNReal.ofReal (mixedEmbedding.norm c)⁻¹ • volume := by
+  have h := Measure.map_linearMap_addHaar_eq_smul_addHaar volume
+    (f := Algebra.lmul ℝ (mixedSpace K) c) (by rwa [← Algebra.norm_apply])
+  have hmul : ⇑(Algebra.lmul ℝ (mixedSpace K) c) = (c * ·) := funext fun _ ↦ by simp
+  rwa [← Algebra.norm_apply, abs_inv, abs_algebraNorm, hmul] at h
 
 open scoped Classical in
 /-- **Change of variables for multiplication on the mixed space.** The substitution `x ↦ c * x`
@@ -115,8 +129,9 @@ theorem abs_det_changeOfVariables {ι : Type*} [Fintype ι] [DecidableEq ι]
       |(Algebra.norm ℚ (Matrix.of b).det : ℝ)| := by
   have hA : (Matrix.of fun j i ↦ mixedEmbedding K (b i j)) =
       ((Matrix.of b).map (mixedEmbedding K)).transpose := rfl
-  rw [LinearMap.det_restrictScalars, LinearMap.det_toLin', hA, Matrix.det_transpose,
-    ← RingHom.mapMatrix_apply, ← RingHom.map_det, abs_algebraNorm, norm_eq_norm]
+  rw [LinearMap.det_restrictScalars, Matrix.toLin'_apply', Matrix.det_mulVecLin, hA,
+    Matrix.det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det, abs_algebraNorm,
+    norm_eq_norm]
   simp
 
 end NumberField.mixedEmbedding

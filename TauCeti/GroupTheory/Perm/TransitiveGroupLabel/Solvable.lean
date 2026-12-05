@@ -9,14 +9,16 @@ public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Basic
 
 import Mathlib.GroupTheory.PGroup
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
+import TauCeti.GroupTheory.Perm.Imprimitivity
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Cyclic
+import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Primitive
 
 /-!
-# Solvable transitive subgroups of the symmetric groups of degree at most five
+# Solvable transitive subgroups of the symmetric groups of degree at most six
 
 This file determines the solvability column of the table of transitive groups of degree at most
-five. In degree at most four every reference subgroup is solvable, because the whole symmetric
+six. In degree at most four every reference subgroup is solvable, because the whole symmetric
 group on at most four points is (Mathlib's `Equiv.Perm.isSolvable`). In degree five the labels
 `5T1`, `5T2` and `5T3` are solvable, while `5T4 = A₅` and `5T5 = S₅` are not.
 
@@ -28,9 +30,14 @@ of transitive subgroups: `5T1`, `5T2`, and `5T3` lie in `5T3`, while `5T4 = A₅
 The solvability of `5T3` comes from its normal cyclic subgroup `5T1` of order five.  The quotient
 has order four, hence is commutative, so both the subgroup and quotient are solvable.
 
+In degree six a transitive group is solvable exactly when it is imprimitive
+(`MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six`), so the solvability column is
+the negation of the primitivity column: the twelve imprimitive rows are solvable, and the four
+primitive rows `6T12`, `6T14`, `6T15` and `6T16` are not.
+
 Solvability of a permutation group with a transitive-group label depends only on the label
 (`TauCeti.TransitiveGroupLabel.isSolvable_iff`), so the table applies to every transitive
-subgroup of degree at most five.
+subgroup of degree at most five and to every labelled subgroup of degree six.
 
 ## Main results
 
@@ -38,9 +45,19 @@ subgroup of degree at most five.
 * `TauCeti.isSolvable_referenceSubgroup_iff`: the solvability column of the table of transitive
   groups of degree at most five.
 * `TauCeti.TransitiveGroupLabel.isSolvable_iff_ne_five_or_lt_three`: a permutation group with a
-  label is solvable unless its label is `5T4` or `5T5`.
+  label of degree at most five is solvable unless its label is `5T4` or `5T5`.
 * `TauCeti.isSolvable_iff_exists_le_map_conj_referenceSubgroup_five_two`: a transitive subgroup
   of `S₅` is solvable exactly when it is contained in a conjugate of `5T3`.
+* `TauCeti.isSolvable_referenceSubgroup_six_iff`: in degree six exactly the labels other than
+  `6T12`, `6T14`, `6T15` and `6T16` are solvable.
+* `TauCeti.TransitiveGroupLabel.isSolvable_iff_label_six`: a permutation group with a label of
+  degree six is solvable unless its label is `6T12`, `6T14`, `6T15` or `6T16`.
+
+## References
+
+* J. H. Conway, A. Hulpke and J. McKay, *On transitive permutation groups*, LMS J. Comput. Math.
+  1 (1998), 1–8, Table 2.
+* LMFDB, *Transitive groups*, entries of degree six.
 -/
 
 public section
@@ -137,28 +154,26 @@ theorem isSolvable_referenceSubgroup_five_iff (j : TransitiveGroupIndex 5) :
       not_isSolvable_referenceSubgroup_five_four, Nat.reduceLT]
 
 /-- **The solvability column of the table of transitive groups of degree at most five.** A
-reference subgroup is solvable unless its label is `5T4` or `5T5`, the alternating and symmetric
-groups on five points. -/
+reference subgroup of degree at most five is solvable unless its label is `5T4` or `5T5`, the
+alternating and symmetric groups on five points. The degree bound is needed: the reference
+subgroup of `6T16` is the full symmetric group on six points, which is not solvable. -/
 @[simp]
-theorem isSolvable_referenceSubgroup_iff {n : ℕ} (j : TransitiveGroupIndex n) :
+theorem isSolvable_referenceSubgroup_iff {n : ℕ} (hn : n ≤ 5) (j : TransitiveGroupIndex n) :
     Group.IsSolvable (referenceSubgroup n j) ↔ n ≠ 5 ∨ (j : ℕ) < 3 := by
-  rcases lt_trichotomy n 5 with hn | rfl | hn
+  rcases hn.lt_or_eq with hn | rfl
   · -- The whole symmetric group on at most four points is solvable.
     have : Group.IsSolvable (Perm (Fin n)) :=
       Perm.isSolvable ((Nat.card_fin n).trans_le (by omega))
     exact iff_of_true inferInstance (Or.inl hn.ne)
   · rw [isSolvable_referenceSubgroup_five_iff]
     simp
-  · have hj := j.isLt
-    have h0 := numTransitiveGroups_eq_zero_of_five_lt hn
-    omega
 
-/-- A permutation group with a transitive-group label is solvable unless its label is `5T4` or
-`5T5`. -/
-theorem TransitiveGroupLabel.isSolvable_iff_ne_five_or_lt_three {n : ℕ}
+/-- A permutation group with a transitive-group label of degree at most five is solvable unless
+its label is `5T4` or `5T5`. -/
+theorem TransitiveGroupLabel.isSolvable_iff_ne_five_or_lt_three {n : ℕ} (hn : n ≤ 5)
     {j : TransitiveGroupIndex n} {G : Subgroup (Perm (Fin n))} (h : TransitiveGroupLabel j G) :
     Group.IsSolvable G ↔ n ≠ 5 ∨ (j : ℕ) < 3 := by
-  rw [h.isSolvable_iff, isSolvable_referenceSubgroup_iff]
+  rw [h.isSolvable_iff, isSolvable_referenceSubgroup_iff hn]
 
 /-- **Solvable transitive subgroups of `S₅`.** A transitive subgroup of the symmetric group on
 five points is solvable if and only if it is contained in a conjugate of the Frobenius reference
@@ -190,5 +205,22 @@ theorem isSolvable_iff_exists_le_map_conj_referenceSubgroup_five_two
     let _ : Group.IsSolvable
         ((referenceSubgroup 5 ⟨2, by simp⟩).map (MulAut.conj τ).toMonoidHom) := hconj
     exact Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hG)
+
+/-- **The solvability column of the transitive groups of degree six.** A reference subgroup of
+degree six is solvable exactly when its label is not one of the primitive labels `6T12`, `6T14`,
+`6T15` and `6T16`. The label index is zero-based. -/
+theorem isSolvable_referenceSubgroup_six_iff (j : TransitiveGroupIndex 6) :
+    Group.IsSolvable (referenceSubgroup 6 j) ↔ (j : ℕ) < 11 ∨ (j : ℕ) = 12 := by
+  have := isPretransitive_referenceSubgroup 6 j
+  rw [isSolvable_iff_not_isPreprimitive_of_natCard_eq_six (Nat.card_fin 6),
+    isPreprimitive_referenceSubgroup_six_iff]
+  omega
+
+/-- A labelled subgroup of degree six is solvable exactly when its label is not one of the
+primitive labels `6T12`, `6T14`, `6T15` and `6T16`. The label index is zero-based. -/
+theorem TransitiveGroupLabel.isSolvable_iff_label_six {j : TransitiveGroupIndex 6}
+    {G : Subgroup (Perm (Fin 6))} (h : TransitiveGroupLabel j G) :
+    Group.IsSolvable G ↔ (j : ℕ) < 11 ∨ (j : ℕ) = 12 := by
+  rw [h.isSolvable_iff, isSolvable_referenceSubgroup_six_iff]
 
 end TauCeti

@@ -16,9 +16,11 @@ Enlarging either subgroup coarsens the double-coset relation.  This file package
 surjections, records their values on representatives, and proves their identity and composition
 laws.  It also transports a double-coset space along a group isomorphism, identifies the
 quotients by conjugate right subgroups by right translation, and carries a single double coset
-along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the image, and
+along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the image,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
-map. `Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
+map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
+specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
+`Subgroup.mem_doubleCoset_subgroupOf_iff` compares double cosets in a subgroup `P` with
 double cosets in the ambient group.
 
 These are the double-coset analogues of `Subgroup.quotientMapOfLE` and `QuotientGroup.congr` for
@@ -50,19 +52,19 @@ theorem quotientMapOfLELeft_apply_mk {H H' : Subgroup G} (h : H ≤ H')
 @[simp]
 theorem quotientMapOfLELeft_refl (H K : Subgroup G) :
     quotientMapOfLELeft (le_refl H) K = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of left subgroups. -/
 theorem quotientMapOfLELeft_trans {H H' H'' : Subgroup G} (h : H ≤ H') (h' : H' ≤ H'')
     (K : Subgroup G) :
     quotientMapOfLELeft (h.trans h') K =
       quotientMapOfLELeft h' K ∘ quotientMapOfLELeft h K :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the left subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLELeft_surjective {H H' : Subgroup G} (h : H ≤ H') (K : Subgroup G) :
     Function.Surjective (quotientMapOfLELeft h K) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- The map `H \ G / K → H \ G / K'` induced by an inclusion `K ≤ K'`. -/
 def quotientMapOfLERight (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
@@ -82,19 +84,19 @@ theorem quotientMapOfLERight_apply_mk (H : Subgroup G) {K K' : Subgroup G} (h : 
 @[simp]
 theorem quotientMapOfLERight_refl (H K : Subgroup G) :
     quotientMapOfLERight H (le_refl K) = id :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Double-coset quotient maps compose along inclusions of right subgroups. -/
 theorem quotientMapOfLERight_trans {K K' K'' : Subgroup G} (H : Subgroup G)
     (h : K ≤ K') (h' : K' ≤ K'') :
     quotientMapOfLERight H (h.trans h') =
       quotientMapOfLERight H h' ∘ quotientMapOfLERight H h :=
-  funext fun q ↦ q.inductionOn' fun _ ↦ rfl
+  funext fun q ↦ q.inductionOn fun _ ↦ rfl
 
 /-- Enlarging the right subgroup gives a surjection on double-coset quotients. -/
 theorem quotientMapOfLERight_surjective (H : Subgroup G) {K K' : Subgroup G} (h : K ≤ K') :
     Function.Surjective (quotientMapOfLERight H h) :=
-  fun q ↦ q.inductionOn' fun g ↦ ⟨mk H K g, rfl⟩
+  fun q ↦ q.inductionOn fun g ↦ ⟨mk H K g, rfl⟩
 
 /-- Right translation by `g` identifies quotients by `K` and by the conjugate `g⁻¹Kg`. -/
 def quotientConjRight (H K : Subgroup G) (g : G) :
@@ -178,6 +180,25 @@ theorem mem_doubleCoset_image_iff {f : F} (hf : Function.Injective f) (a : α) (
     (x : α) :
     f x ∈ doubleCoset (f a) (f '' s) (f '' t) ↔ x ∈ doubleCoset a s t := by
   rw [← image_doubleCoset, hf.mem_set_image]
+
+/-- Pushing a double coset of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E` forward
+along `Subtype.val : E → G` recovers the ambient double coset of `H ⊓ E` and `K ⊓ E`. -/
+theorem image_doubleCoset_subgroupOf {E H K : Subgroup G} (x : E) :
+    Subtype.val '' doubleCoset x (H.subgroupOf E : Set E) (K.subgroupOf E : Set E) =
+      doubleCoset (x : G) ((H ⊓ E : Subgroup G) : Set G) ((K ⊓ E : Subgroup G) : Set G) := by
+  have himg (L : Subgroup G) :
+      Subtype.val '' (L.subgroupOf E : Set E) = ((L ⊓ E : Subgroup G) : Set G) := by
+    rw [← Subgroup.coe_subtype, ← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype]
+  simpa only [Subgroup.coe_subtype, himg] using
+    image_doubleCoset E.subtype x (H.subgroupOf E : Set E) (K.subgroupOf E : Set E)
+
+/-- Membership in a double coset of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`
+is equivalent to ambient membership in the double coset of `H ⊓ E` and `K ⊓ E`. -/
+theorem mem_doubleCoset_subgroupOf_iff {E H K : Subgroup G} (a x : E) :
+    x ∈ doubleCoset a (H.subgroupOf E : Set E) (K.subgroupOf E : Set E) ↔
+      (x : G) ∈ doubleCoset (a : G) ((H ⊓ E : Subgroup G) : Set G)
+        ((K ⊓ E : Subgroup G) : Set G) := by
+  rw [← E.subtype_injective.mem_set_image, Subgroup.coe_subtype, image_doubleCoset_subgroupOf]
 
 end DoubleCoset
 

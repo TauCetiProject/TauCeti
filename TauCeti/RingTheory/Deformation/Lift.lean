@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 /-!
 # Lifts of a residual representation and their strict classes
@@ -36,6 +40,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
 
 * `TauCeti.Deformation.ArtinLocalAlg.strictKernel n A`: the kernel `Γ̂ₙ(A)` of the reduction
   `GL n A →* GL n k`.
+* `TauCeti.Deformation.ArtinLocalAlg.strictKernelMap n f`: the homomorphism of strict kernels
+  induced by a morphism `f` of `C_Λ`.
 * `TauCeti.Deformation.Lift ρbar A`: the lifts of `ρbar` to `A`.
 * `TauCeti.Deformation.Lift.map f`: the pushforward of lifts along a morphism `f` of `C_Λ`.
 * `TauCeti.Deformation.liftFunctor Λ ρbar`: the framed lifting functor `C_Λ ⥤ Type`.
@@ -50,6 +56,8 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   locally constant.
 * `TauCeti.Deformation.Lift.nonempty_residue_iff`: `ρbar` lifts to `k` exactly when it is locally
   constant, and the lift is then unique.
+* `TauCeti.Deformation.Lift.not_isSolvable_residue_range`: nonsolvability of the specified
+  residual image implies nonsolvability of the image under canonical residue reduction.
 * `TauCeti.Deformation.Lift.map_smul`: pushforward of lifts is equivariant for the conjugation
   actions of the strict kernels.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff`: two lifts have the same strict class exactly
@@ -103,12 +111,53 @@ theorem mem_strictKernel_iff {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
     a ∈ A.strictKernel n ↔ GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a = 1 :=
   MonoidHom.mem_ker
 
+/-- A matrix lies in the strict kernel exactly when each of its entries reduces to the
+corresponding entry of the identity matrix. -/
+theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
+    a ∈ A.strictKernel n ↔ ∀ i j, A.augmentation (a i j) = (1 : Matrix n n k) i j := by
+  rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
+  simp
+
 /-- A morphism of `C_Λ` maps the strict kernel of its source into that of its target. -/
 theorem map_mem_strictKernel {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) {a : GL n A.obj.left}
     (ha : a ∈ A.strictKernel n) :
     GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a ∈ B.strictKernel n := by
   rw [mem_strictKernel_iff, map_augmentation_map, ← mem_strictKernel_iff]
   exact ha
+
+variable (n) in
+/-- The homomorphism `Γ̂ₙ(A) →* Γ̂ₙ(B)` of strict kernels induced by a morphism `f : A ⟶ B` of
+`C_Λ`, applying `f` to the matrix entries. -/
+def strictKernelMap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) : A.strictKernel n →* B.strictKernel n :=
+  ((GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)).comp
+    (A.strictKernel n).subtype).codRestrict _ fun a ↦ map_mem_strictKernel f a.property
+
+@[simp]
+theorem coe_strictKernelMap_apply {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) (a : A.strictKernel n) :
+    (strictKernelMap n f a : GL n B.obj.left) =
+      GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left) a :=
+  (rfl)
+
+@[simp]
+theorem strictKernelMap_id {A : ArtinLocalAlg Λ k} (a : A.strictKernel n) :
+    strictKernelMap n (𝟙 A) a = a :=
+  Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B ⟶ C)
+    (a : A.strictKernel n) :
+    strictKernelMap n (f ≫ g) a = strictKernelMap n g (strictKernelMap n f a) :=
+  Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+/-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
+@[simp]
+theorem strictKernel_residue : (residue Λ k).strictKernel n = ⊥ :=
+  eq_bot_iff.mpr fun a ha ↦ by
+    rw [Subgroup.mem_bot, ← map_augmentation_residue a]
+    exact mem_strictKernel_iff.mp ha
+
+instance : Subsingleton ((residue Λ k).strictKernel n) := by
+  rw [strictKernel_residue]
+  infer_instance
 
 end ArtinLocalAlg
 
@@ -215,6 +264,28 @@ theorem nonempty_residue_iff : Nonempty (Lift ρbar (residue Λ k)) ↔ IsLocall
   ⟨fun ⟨ρ⟩ ↦ ρ.isLocallyConstant_residual,
    fun h ↦ ⟨⟨ρbar, h, MonoidHom.ext fun g ↦ map_augmentation_residue (ρbar g)⟩⟩⟩
 
+/-- If the image of the specified residual representation is nonsolvable, then so is the image
+of the lift reduced along the canonical residue map. -/
+theorem not_isSolvable_residue_range {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {rbar : Γ →* GL n k} (ρ : Lift rbar A)
+    (hr : ¬ Group.IsSolvable rbar.range) :
+    ¬ Group.IsSolvable
+      ((GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom).range := by
+  intro h
+  let : IsLocalHom A.augmentation.toRingHom :=
+    IsLocalHom.of_surjective _ A.augmentation_surjective
+  let f := IsLocalRing.ResidueField.lift A.augmentation.toRingHom
+  let r := (GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom
+  have hf : f.comp (IsLocalRing.residue A.obj.left) = A.augmentation.toRingHom :=
+    IsLocalRing.ResidueField.lift_comp_residue _
+  have heq : (GeneralLinearGroup.map f).comp r = rbar := by
+    dsimp only [r]
+    rw [← MonoidHom.comp_assoc, ← GeneralLinearGroup.map_comp, hf]
+    exact ρ.map_augmentation_comp'
+  apply hr
+  rw [← heq, MonoidHom.range_comp]
+  exact Group.isSolvable_of_surjective (MonoidHom.subgroupMap_surjective _ r.range)
+
 end Residue
 
 section Conjugation
@@ -238,7 +309,7 @@ instance : MulAction (A.strictKernel n) (Lift ρbar A) where
 /-- Pushforward along a morphism `f` of `C_Λ` intertwines conjugation by `a` with conjugation by
 the image of `a`. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : Lift ρbar A) :
-    map f (a • ρ) = (⟨_, map_mem_strictKernel f a.property⟩ : B.strictKernel n) • map f ρ :=
+    map f (a • ρ) = strictKernelMap n f a • map f ρ :=
   ext fun g ↦ by simp
 
 end Conjugation

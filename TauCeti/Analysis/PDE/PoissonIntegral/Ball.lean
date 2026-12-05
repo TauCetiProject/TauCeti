@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.GreenFunction.BoundaryConcentration
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Ball
-import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
@@ -50,6 +49,8 @@ the Poisson integral of its boundary values.
 * `TauCeti.ballPoissonIntegral_const`, `TauCeti.ballPoissonIntegral_add`,
   `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`: the Poisson integral is
   a positive linear operator preserving constants.
+* `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
+  Poisson integral is continuous for `L¹` convergence of the boundary data.
 * `TauCeti.tendsto_ballPoissonIntegral`: the Poisson integral of continuous boundary data attains
   the boundary values.
 * `TauCeti.harmonicOnNhd_ballPoissonIntegral`: the Poisson integral is harmonic off the sphere.
@@ -224,6 +225,35 @@ theorem ballPoissonIntegral_add {g₁ g₂ : sphere (0 : EuclideanSpace ℝ (Fin
     ballPoissonIntegral (a • g) x = a • ballPoissonIntegral g x := by
   simp only [ballPoissonIntegral_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ a,
     integral_const_mul]
+
+/-- **Continuity of the Poisson integral at an interior point for `L¹` boundary data.** If
+`gᵢ → g` in `L¹` of the unit sphere, then `P[gᵢ](x) → P[g](x)` at every `x`: off the sphere the
+Poisson kernel `K(x, ·)` is bounded on the sphere. -/
+theorem tendsto_ballPoissonIntegral_of_tendsto_lintegral {ι : Type*} {l : Filter ι}
+    {g : ι → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    {g₀ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    (hg : ∀ i, Integrable (g i) volume.toSphere) (hg₀ : Integrable g₀ volume.toSphere)
+    (h : Tendsto (fun i ↦ ∫⁻ y, ‖g i y - g₀ y‖ₑ ∂volume.toSphere) l (𝓝 0))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    Tendsto (fun i ↦ ballPoissonIntegral (g i) x) l (𝓝 (ballPoissonIntegral g₀ x)) := by
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (continuous_ballPoissonKernel_on_sphere x).continuousOn
+  have hlim : Tendsto (fun i ↦ ENNReal.ofReal C * ∫⁻ y, ‖g i y - g₀ y‖ₑ ∂volume.toSphere) l
+      (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)
+  rw [tendsto_iff_edist_tendsto_0]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+    (fun _ ↦ bot_le) fun i ↦ ?_
+  rw [eDist_eq_eNorm_sub, ballPoissonIntegral_def, ballPoissonIntegral_def,
+    ← integral_sub (integrable_ballPoissonKernel_mul (hg i))
+      (integrable_ballPoissonKernel_mul hg₀)]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun y ↦ ?_
+  rw [← mul_sub, eNorm_mul]
+  gcongr
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC y (mem_univ y))
 
 /-- The Poisson integral preserves constant boundary data at every point of the open unit
 ball. -/
@@ -437,11 +467,8 @@ theorem exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere {c : E} {r
   have hψc : Continuous ψ :=
     e.continuous.comp (continuous_const.smul (continuous_id.sub continuous_const))
   refine ⟨u₀ ∘ ψ, ?_, hu₀c.comp hψc.continuousOn fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [← harmonicOnNhd_comp_const_add_smul_ball_iff c hr]
-    have hcomp : (fun y ↦ (u₀ ∘ ψ) (c + r • y)) = u₀ ∘ e := funext fun y ↦ by
-      simp [ψ, smul_smul, hr.ne']
-    have he := (harmonicOnNhd_comp_linearIsometryEquiv_right_iff e).2 hu₀
-    rwa [LinearIsometryEquiv.preimage_ball, map_zero, ← hcomp] at he
+  · have h := (harmonicOnNhd_comp_inv_smul_sub_ball_iff e c hr 1).2 hu₀
+    rwa [mul_one] at h
   · rw [mem_closedBall_zero_iff, hnorm]
     exact inv_mul_le_one_of_le₀ (mem_closedBall.1 hx) hr.le
   · have hψs : ψ x ∈ sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1 := by

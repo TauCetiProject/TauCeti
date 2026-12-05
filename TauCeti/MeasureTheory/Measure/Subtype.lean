@@ -30,6 +30,9 @@ of `μ.comap (↑)`:
   `Set.inclusion hst` to `s` recovers the direct pullback to `s`.
 * Pulling `μ` back to a measurable subtype of `μ`-mass `1` yields a probability measure
   (`MeasureTheory.Measure.isProbabilityMeasure_comap_subtype`).
+* For a measurable set `s` and a map `f` almost everywhere measurable on `s`, pushing
+  `μ.comap ((↑) : s → α)` forward along `s.domRestrict f` agrees with pushing `μ.restrict s`
+  forward along `f`.
 * Local finiteness and finiteness on compact sets pass from `μ` to `μ.comap (Subtype.val)` for
   every subtype `Subtype p`, with no measurability or separation assumptions; in particular, if `s`
   is σ-compact and `μ` is finite on compacts, `μ.comap ((↑) : s → α)` is σ-finite
@@ -41,6 +44,9 @@ of `μ.comap (↑)`:
   back to one on every open interval.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
+* On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
+  a map between measurable conull sets preserving the pulled-back measures extends to a
+  measure-preserving map of the whole spaces.
 
 ## Main declarations
 
@@ -53,6 +59,11 @@ of `μ.comap (↑)`:
   subtype of `μ`-mass `1` yields a probability measure.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtype_coe`: finiteness of `μ.comap ((↑) : s → α)`
   when `μ s < ∞`.
+* `MeasureTheory.Measure.map_comap_subtype_coe_eq_self` and
+  `MeasureTheory.Measure.map_subtype_coe_compl_eq_zero`: pushing and pulling measures
+  concentrated on a measurable subtype `s`.
+* `MeasureTheory.Measure.map_domRestrict_comap_subtypeVal`: pushing the pullback to a measurable
+  subtype `s` forward along `s.domRestrict f` is pushing `μ.restrict s` forward along `f`.
 * `MeasureTheory.Measure.instIsLocallyFiniteMeasureComapSubtype`,
   `MeasureTheory.Measure.instIsFiniteMeasureOnCompactsComapSubtype`: local finiteness and finiteness
   on compact sets for `μ.comap (Subtype.val)`.
@@ -66,6 +77,10 @@ of `μ.comap (↑)`:
   a measure charging every nonempty open set charges every nonempty open set.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
+* `MeasureTheory.comap_subtypeVal_preimage_of_conull`: on a measurable conull set `s`,
+  `μ.comap (↑) ((↑) ⁻¹' B) = μ B`.
+* `MeasureTheory.MeasurePreserving.extend_subtypeVal`: extending a map between measurable conull
+  sets that preserves the pulled-back measures gives a measure-preserving map of the whole spaces.
 -/
 
 public section
@@ -117,6 +132,29 @@ theorem isFiniteMeasure_comap_subtype_coe (μ : Measure α) {s : Set α} (hs : �
   ⟨by
     convert (comap_preimage_le measurable_subtypeVal μ s).trans_lt hs.lt_top
     exact (eq_univ_of_forall Subtype.prop).symm⟩
+
+/-- Pushing the pullback of a measure concentrated on a measurable set `s` back along subtype
+inclusion recovers the ambient measure. -/
+theorem map_comap_subtype_coe_eq_self (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    (hμ : μ sᶜ = 0) :
+    (μ.comap ((↑) : s → α)).map (↑) = μ := by
+  rw [map_comap_subtypeVal hs, restrict_eq_self_of_ae_mem (ae_iff.mpr hμ)]
+
+/-- The pushforward of a measure on a measurable subtype assigns measure zero to the complement of
+the subtype. -/
+theorem map_subtype_coe_compl_eq_zero {s : Set α} (ν : Measure s) (hs : MeasurableSet s) :
+    (ν.map ((↑) : s → α)) sᶜ = 0 := by
+  rw [Measure.map_apply measurable_subtypeVal hs.compl]
+  simp
+
+/-- Pushing the pullback of `μ` to a measurable subtype `s` forward along the restriction of `f`
+to `s` agrees with pushing `μ` restricted to `s` forward along `f`. -/
+theorem map_domRestrict_comap_subtypeVal (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    {f : α → β} (hf : AEMeasurable f (μ.restrict s)) :
+    (μ.comap ((↑) : s → α)).map (s.domRestrict f) = (μ.restrict s).map f := by
+  rw [Set.domRestrict_eq, ← AEMeasurable.map_map_of_aemeasurable _
+    measurable_subtypeVal.aemeasurable, map_comap_subtypeVal hs]
+  rwa [map_comap_subtypeVal hs]
 
 end Measurable
 
@@ -204,5 +242,35 @@ theorem measurePreserving_prodMap_subtype_coe {α β : Type*} [MeasurableSpace �
       ((μ.prod ν).restrict (univ ×ˢ s)) := by
   have := (MeasurePreserving.id μ).prod (measurePreserving_subtypeVal (μa := ν) hs)
   rwa [← Measure.prod_restrict, Measure.restrict_univ]
+
+section Conull
+
+variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+  {s : Set α} {t : Set β}
+
+/-- On a measurable conull set `s`, the pullback of `μ` to `s` gives the preimage of any set `B` the
+mass `μ B`. -/
+theorem comap_subtypeVal_preimage_of_conull (hs : MeasurableSet s) (hμs : μ sᶜ = 0) (B : Set α) :
+    μ.comap ((↑) : s → α) ((↑) ⁻¹' B) = μ B := by
+  rw [comap_subtypeVal_apply hs, Subtype.image_preimage_coe, inter_comm, measure_inter_conull hμs]
+
+/-- Extending a map between measurable conull sets that preserves the pulled-back measures by a
+measurable map off the source gives a measure-preserving map of the whole spaces. -/
+theorem MeasurePreserving.extend_subtypeVal {g : s → t}
+    (hg : MeasurePreserving g (μ.comap (↑)) (ν.comap (↑))) (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμs : μ sᶜ = 0) (hνt : ν tᶜ = 0) {j : α → β} (hj : Measurable j) :
+    MeasurePreserving (Function.extend (↑) (fun x ↦ (g x : β)) j) μ ν := by
+  set F : α → β := Function.extend (↑) (fun x ↦ (g x : β)) j
+  have hF : Measurable F := (MeasurableEmbedding.subtypeVal hs).measurable_extend
+    (measurable_subtypeVal.comp hg.measurable) hj
+  refine ⟨hF, Measure.ext fun B hB ↦ ?_⟩
+  have hFg : ((↑) : s → α) ⁻¹' (F ⁻¹' B) = g ⁻¹' ((↑) ⁻¹' B) := by
+    rw [← preimage_comp, Function.extend_comp Subtype.val_injective]
+    rfl
+  rw [Measure.map_apply hF hB, ← comap_subtypeVal_preimage_of_conull hs hμs, hFg,
+    hg.measure_preimage (measurable_subtypeVal hB).nullMeasurableSet,
+    comap_subtypeVal_preimage_of_conull ht hνt]
+
+end Conull
 
 end MeasureTheory

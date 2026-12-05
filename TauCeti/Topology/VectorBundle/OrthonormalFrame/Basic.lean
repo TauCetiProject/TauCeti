@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.GramSchmidt
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # The orthonormal frame bundle of a Riemannian or Hermitian vector bundle
@@ -80,6 +81,10 @@ space of `E` (`TauCeti.OrthonormalFrameBundle.associatedHomeomorph`).
 
 * `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_frame_apply`: applying frames to vectors
   is jointly continuous.
+* `TauCeti.OrthonormalFrameBundle.continuousOn_frame_symm_apply`,
+  `TauCeti.OrthonormalFrameBundle.continuous_frame_symm_apply`: vectors read in frames,
+  `y ↦ (f y).frame.symm (w y)`, depend continuously on the frames and the vectors; in particular a
+  continuous section read in the frames, `p ↦ p.frame.symm (σ p.proj)`, is continuous.
 * `Bundle.Trivialization.continuous_orthonormalFrame`,
   `Bundle.Trivialization.continuous_orthonormalFrame_symm_apply`: the local orthonormal frame is a
   continuous local section, and reading vectors in it is continuous.
@@ -92,6 +97,9 @@ space of `E` (`TauCeti.OrthonormalFrameBundle.associatedHomeomorph`).
 * `TauCeti.OrthonormalFrameBundle.isProperMap_proj`: for a finite-dimensional frame domain,
   the projection of the frame bundle is proper,
   so the frames over a compact set of the base form a compact set.
+* `TauCeti.OrthonormalFrameBundle.exists_subseq_tendsto`: over a first-countable base with
+  finite-dimensional model fibre, frames over converging base points have a convergent subsequence
+  over the limiting point.
 * `TauCeti.OrthonormalFrameBundle.isOpenQuotientMap_totalSpaceMk_frame_apply`: applying frames to
   vectors is an open quotient map onto the total space of `E`.
 
@@ -331,6 +339,34 @@ theorem continuous_totalSpaceMk_frame_apply [FiniteDimensional 𝕜 V] :
   refine hc.congr ?_
   filter_upwards [continuous_fst.continuousAt.preimage_mem_nhds hU] with q hq
   exact coord_apply hq q.2
+
+/-- **Vectors read in orthonormal frames depend continuously on both.** For a bundle with
+continuous fibre norms, a family of frames `f y` and of vectors `w y` over the same base points,
+both continuous on `s`, the vector `(f y).frame.symm (w y)` of `V` representing `w y` in the frame
+`f y` is continuous on `s`: its coefficient on each vector `b i` of an orthonormal basis of `V` is
+the inner product of the frame applied to `b i` with `w y`. -/
+theorem continuousOn_frame_symm_apply [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 V]
+    {Y : Type*} [TopologicalSpace Y] {s : Set Y} {f : Y → OrthonormalFrameBundle 𝕜 F E V}
+    (hf : ContinuousOn f s) {w : ∀ y, E (f y).proj}
+    (hw : ContinuousOn (fun y ↦ (⟨(f y).proj, w y⟩ : TotalSpace F E)) s) :
+    ContinuousOn (fun y ↦ (f y).frame.symm (w y)) s := by
+  let b := stdOrthonormalBasis 𝕜 V
+  have h (i) : ContinuousOn (fun y ↦ inner 𝕜 ((f y).frame (b i)) (w y) • b i) s :=
+    (((continuous_totalSpaceMk_frame (b i)).comp_continuousOn
+      hf).inner_bundle_of_continuousFiberNorm hw).smul continuousOn_const
+  refine (continuousOn_finsetSum Finset.univ fun i _ ↦ h i).congr fun y _ ↦ ?_
+  rw [← b.sum_repr' ((f y).frame.symm (w y))]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← LinearIsometryEquiv.inner_map_map (f y).frame, LinearIsometryEquiv.apply_symm_apply]
+
+/-- **A continuous section read in orthonormal frames is continuous.** For a bundle with continuous
+fibre norms and a continuous section `σ`, the vector `p.frame.symm (σ p.proj)` of `V` representing
+`σ` in the frame `p` depends continuously on `p`. -/
+theorem continuous_frame_symm_apply [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 V]
+    {σ : ∀ b, E b} (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E)) :
+    Continuous fun p : OrthonormalFrameBundle 𝕜 F E V ↦ p.frame.symm (σ p.proj) :=
+  continuousOn_univ.1 (continuousOn_frame_symm_apply continuousOn_id
+    (hσ.comp continuous_proj).continuousOn)
 
 -- Here and below, `CompleteSpace V` follows from `FiniteDimensional 𝕜 V`, but instance search does
 -- not find it for a variable field `𝕜`; it is needed for the star structure on `V →L[𝕜] V`.
@@ -615,6 +651,20 @@ variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace (TotalSpa
   [TopologicalSpace B] [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
   [CompleteSpace V]
 
+omit [ContinuousFiberNorm F E] [CompleteSpace V] in
+/-- An orthonormal frame of a fibre identifies `V` linearly with the model fibre `F`: the frame
+followed by a linear trivialization of `E` at its base point. -/
+theorem nonempty_linearEquiv (p : OrthonormalFrameBundle 𝕜 F E V) : Nonempty (V ≃ₗ[𝕜] F) :=
+  ⟨p.frame.toLinearEquiv.trans ((trivializationAt F E p.proj).continuousLinearEquivAt 𝕜 p.proj
+    (mem_baseSet_trivializationAt F E p.proj)).toLinearEquiv⟩
+
+omit [ContinuousFiberNorm F E] [CompleteSpace V] in
+/-- A frame in a bundle with finite-dimensional model fibre has finite-dimensional domain. -/
+theorem finiteDimensional [FiniteDimensional 𝕜 F] (p : OrthonormalFrameBundle 𝕜 F E V) :
+    FiniteDimensional 𝕜 V := by
+  obtain ⟨L⟩ := p.nonempty_linearEquiv
+  exact L.symm.finiteDimensional
+
 /-- When `V` has the dimension of the model fibre, the orthonormal frame bundle is locally trivial
 with fibre the unitary group of `V`, by trivializations equivariant for the right action. -/
 theorem exists_trivialization [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜 V]
@@ -625,6 +675,20 @@ theorem exists_trivialization [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜
   ⟨(trivializationAt F E x).orthonormalFrameBundle (Module.finBasisOfFinrankEq 𝕜 F h.symm)
       (stdOrthonormalBasis 𝕜 V),
     mem_baseSet_trivializationAt F E x, Trivialization.orthonormalFrameBundle_smul _ _ _⟩
+
+omit [CompleteSpace V] in
+/-- The orthonormal frame bundle of a finite-dimensional vector bundle over a first-countable
+base is first-countable. -/
+instance instFirstCountableTopology [FiniteDimensional 𝕜 F] [FirstCountableTopology B] :
+    FirstCountableTopology (OrthonormalFrameBundle 𝕜 F E V) where
+  nhds_generated_countable p := by
+    have : FiniteDimensional 𝕜 V := p.finiteDimensional
+    have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+    obtain ⟨L⟩ := p.nonempty_linearEquiv
+    obtain ⟨t, ht, -⟩ := exists_trivialization (E := E) L.finrank_eq p.proj
+    have hpt : p ∈ t.source := by rwa [t.source_eq]
+    rw [← t.toOpenPartialHomeomorph.symm_map_nhds_eq hpt]
+    infer_instance
 
 omit [CompleteSpace V] in
 /-- For a finite-dimensional frame domain, the orthonormal-frame projection is proper.
@@ -645,6 +709,17 @@ theorem isProperMap_proj [FiniteDimensional 𝕜 V] :
     have := FiniteDimensional.proper_rclike 𝕜 (V →L[𝕜] V)
     exact isProperMap_of_forall_exists_trivialization fun y ↦
       (exists_trivialization (E := E) L.finrank_eq y).imp fun _ ht ↦ ht.1
+
+omit [CompleteSpace V] in
+/-- A sequence of orthonormal frames over convergent base points admits a convergent subsequence
+whose limit lies over the limiting base point. -/
+theorem exists_subseq_tendsto [FiniteDimensional 𝕜 F] [FirstCountableTopology B]
+    {e : ℕ → OrthonormalFrameBundle 𝕜 F E V} {q : B}
+    (hq : Filter.Tendsto (fun i ↦ (e i).proj) Filter.atTop (𝓝 q)) :
+    ∃ (φ : ℕ → ℕ) (e₀ : OrthonormalFrameBundle 𝕜 F E V),
+      StrictMono φ ∧ e₀.proj = q ∧ Filter.Tendsto (e ∘ φ) Filter.atTop (𝓝 e₀) := by
+  have : FiniteDimensional 𝕜 V := (e 0).finiteDimensional
+  exact (isProperMap_proj (𝕜 := 𝕜) (F := F) (E := E) (V := V)).exists_subseq_tendsto hq
 
 /-- Applying frames to vectors is an open map from pairs of an orthonormal frame and a vector of
 `V` to the total space of `E`. -/

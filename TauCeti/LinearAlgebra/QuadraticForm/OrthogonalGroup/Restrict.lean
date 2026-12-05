@@ -31,6 +31,8 @@ dimension induction in the Cartan--Dieudonné theorem.
   isometry of the associated bilinear form.
 * `TauCeti.QuadraticMap.map_orthogonal_of_mem_orthogonalGroup`: an orthogonal map mapping `W` onto
   itself maps the orthogonal complement of `W` onto itself.
+* `TauCeti.QuadraticMap.map_orthogonal_polarBilin_of_mem_orthogonalGroup`: the same for the polar
+  orthogonal complement, over any commutative ring.
 -/
 
 public section
@@ -83,6 +85,22 @@ theorem orthogonalGroup.restrict_inv (g : orthogonalGroup Q)
 
 end Restrict
 
+section PolarOrthogonal
+
+variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
+  {Q : QuadraticForm R M} {g : M ≃ₗ[R] M}
+
+/-- An orthogonal map mapping `W` onto itself maps the polar orthogonal complement of `W` onto
+itself. Unlike `map_orthogonal_of_mem_orthogonalGroup`, this needs no inverse of `2`. -/
+theorem map_orthogonal_polarBilin_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup Q)
+    {W : Submodule R M} (hW : W.map g.toLinearMap = W) :
+    (LinearMap.BilinForm.orthogonal Q.polarBilin W).map g.toLinearMap =
+      LinearMap.BilinForm.orthogonal Q.polarBilin W :=
+  ((QuadraticForm.isIsometry_polarBilin_of_forall_map_app
+    (map_app_of_mem_orthogonalGroup hg)).map_orthogonal g.surjective W).trans (by rw [hW])
+
+end PolarOrthogonal
+
 section Orthogonal
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M] [Invertible (2 : R)]
@@ -92,7 +110,7 @@ variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M] [I
 theorem isIsometry_associated_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup Q) :
     BilinForm.IsIsometry (QuadraticMap.associated Q) g.toLinearMap :=
   BilinForm.isIsometry_iff.mpr fun x y ↦ by
-    simp only [QuadraticMap.associated_apply, ← map_add, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.associated_apply, ← map_add, LinearEquiv.coe_toLinearMap,
       map_app_of_mem_orthogonalGroup hg]
 
 /-- An orthogonal map mapping `W` onto itself maps the orthogonal complement of `W` onto itself. -/

@@ -23,6 +23,9 @@ indexed by.
 
 ## Main results
 
+* `TopologicalSpace.Opens.infLELeftContinuousMap` and
+  `TopologicalSpace.Opens.infLERightContinuousMap`: the bundled continuous inclusions of an
+  open intersection into its two open sets.
 * `TopologicalSpace.IsTopologicalBasis.isBasis_opens` : a basis presented as a family of sets
   yields one presented as a family of `Opens`.
 * `TopologicalSpace.Opens.isClosed_setOf_not_exists` : the points with no open neighbourhood
@@ -34,10 +37,19 @@ indexed by.
   `TopologicalSpace.Opens.exists_mem_and_isCompact_closure` is the case of a point.
 * `TopologicalSpace.Opens.le_iSup_iff_subset_iUnion` : an open set lies below the supremum of a
   family of open sets exactly when their underlying sets cover it.
+* `TopologicalSpace.Opens.isBasis_setOf_exists_mem_subset` : the open sets contained in a member
+  of an open cover form a basis.
 * `TopologicalSpace.Opens.isEmpty_of_iSup_eq_top` : an empty family of open sets covers only the
   empty space.
+* `TopologicalSpace.Opens.eq_bot_of_not_nonempty` : an open set with no points is the empty open
+  set.
+* `TopologicalSpace.Opens.isEmpty_bot` : the empty open set has no points.
 * `TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top` : every member of a
   pairwise-disjoint open cover is clopen.
+* `TopologicalSpace.Opens.isCompl_comap_iff` : the preimages of two open sets under a continuous
+  map are complementary exactly when the range lies in their union and misses their intersection.
+* `TopologicalSpace.Opens.coe_comap_prodSwap` : pulling back an open set `s ×ˢ t` along the swap
+  of factors gives `t ×ˢ s`.
 * `TopologicalSpace.Opens.instLocallyCompactSpace` : an open subset of a locally compact space is
   locally compact.
 * `TopologicalSpace.Opens.sigmaCompactSpace_top` : the open subset `⊤` of a σ-compact space is
@@ -46,6 +58,7 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
 -/
 
 public section
@@ -68,6 +81,14 @@ end TopologicalSpace.IsTopologicalBasis
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open intersection into its first open set. -/
+abbrev infLELeftContinuousMap (U V : Opens X) : C(↥(U ⊓ V), U) :=
+  ContinuousMap.inclusion Set.inter_subset_left
+
+/-- The inclusion of an open intersection into its second open set. -/
+abbrev infLERightContinuousMap (U V : Opens X) : C(↥(U ⊓ V), V) :=
+  ContinuousMap.inclusion Set.inter_subset_right
 
 /-- The interior of the underlying set of an open set is that open set. -/
 @[simp]
@@ -115,10 +136,25 @@ theorem le_iSup_iff_subset_iUnion {ι : Sort*} {U : Opens X} {V : ι → Opens X
     U ≤ ⨆ i, V i ↔ (U : Set X) ⊆ ⋃ i, (V i : Set X) := by
   rw [← SetLike.coe_subset_coe, coe_iSup]
 
+/-- The open sets contained in a member of an open cover `𝒰` form a basis of the topology. -/
+theorem isBasis_setOf_exists_mem_subset {𝒰 : Set (Set X)} (h𝒰o : ∀ U ∈ 𝒰, IsOpen U)
+    (h𝒰c : ⋃₀ 𝒰 = Set.univ) : Opens.IsBasis {V : Opens X | ∃ U ∈ 𝒰, (V : Set X) ⊆ U} := by
+  refine Opens.isBasis_iff_nbhd.2 fun {O x} hx ↦ ?_
+  obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.1 (h𝒰c.symm ▸ Set.mem_univ x)
+  exact ⟨O ⊓ ⟨U, h𝒰o U hU⟩, ⟨U, hU, Set.inter_subset_right⟩, ⟨hx, hxU⟩, inf_le_left⟩
+
 /-- An empty family of open sets covers only the empty space. -/
 theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
     (hcover : ⨆ i, U i = ⊤) : IsEmpty X :=
   ⟨fun x ↦ isEmptyElim (Opens.mem_iSup.1 (hcover ▸ Opens.mem_top x)).choose⟩
+
+/-- An open set with no points is the empty open set. -/
+theorem eq_bot_of_not_nonempty {U : Opens X} (h : ¬ Nonempty U) : U = ⊥ :=
+  (not_nonempty_iff_eq_bot U).mp fun hne ↦ h (Set.nonempty_coe_sort.mpr hne)
+
+/-- The empty open set has no points. -/
+instance isEmpty_bot : IsEmpty (⊥ : Opens X) :=
+  ⟨fun x ↦ x.property⟩
 
 /-- Every member of a pairwise-disjoint open cover is clopen, without a finiteness assumption
 on the indexing type. -/
@@ -139,6 +175,24 @@ theorem _root_.TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_
     intro x hxj hxV
     obtain ⟨i, hi⟩ := mem_iSup.mp hxV
     exact (hdisj i.property).le_bot ⟨hi, hxj⟩
+
+/-- The preimages of two open sets under a continuous map are complementary exactly when the
+range of the map lies in their union and misses their intersection. -/
+theorem isCompl_comap_iff {Y : Type*} [TopologicalSpace Y] {f : C(X, Y)} (U V : Opens Y) :
+    IsCompl (comap f U) (comap f V) ↔
+      Set.range f ⊆ (U : Set Y) ∪ V ∧ Disjoint (Set.range f) ((U : Set Y) ∩ V) := by
+  rw [isCompl_iff, disjoint_iff, codisjoint_iff, ← coe_eq_empty, ← coe_eq_univ]
+  simp only [coe_inf, coe_sup, coe_comap, ← Set.preimage_inter, ← Set.preimage_union,
+    Set.preimage_eq_empty_iff, Set.preimage_eq_univ_iff]
+  exact and_comm.trans (and_congr_right' disjoint_comm)
+
+/-- Pulling back an open set `V = s ×ˢ t` of `X × Y` along the swap `Y × X → X × Y` gives
+`t ×ˢ s`. -/
+theorem coe_comap_prodSwap {Y : Type*} [TopologicalSpace Y] {V : Opens (X × Y)} {s : Set X}
+    {t : Set Y} (hV : (V : Set (X × Y)) = s ×ˢ t) :
+    (comap ContinuousMap.prodSwap V : Set (Y × X)) = t ×ˢ s := by
+  ext ⟨y, x⟩
+  simp [hV, and_comm]
 
 /-- An open subset of a locally compact space is locally compact. -/
 instance instLocallyCompactSpace [LocallyCompactSpace X] (U : Opens X) : LocallyCompactSpace U :=
@@ -178,6 +232,11 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
 
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) := by
+  rw [Opens.IsBasis, Set.image_insert_eq, Opens.coe_bot]
+  exact hB.insert_empty
+
 end TopologicalSpace.Opens.IsBasis
 
 open Set in
@@ -187,18 +246,8 @@ theorem IsCompact.preimage_val_of_pairwise_disjoint {X ι : Type*} [TopologicalS
     {U : ι → TopologicalSpace.Opens X} {A : Set X} (hA : IsCompact A)
     (hU : Pairwise fun i k ↦ Disjoint (A ∩ U i) (A ∩ U k)) (hAU : A ⊆ ⋃ i, (U i : Set X))
     (i : ι) : IsCompact ((Subtype.val : U i → X) ⁻¹' A) := by
-  -- `A` lies in `U i` together with the open union of the other `U k`, which misses `A ∩ U i`.
-  refine (U i).isOpenEmbedding'.isInducing.isCompact_preimage_of_subset_union
-    (V := ⋃ (k : ι) (_ : k ≠ i), (U k : Set X))
-    (isOpen_iUnion fun k ↦ isOpen_iUnion fun _ ↦ (U k).isOpen) hA (fun x hx ↦ ?_) ?_
-  · obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-    rw [Subtype.range_val]
-    by_cases hki : k = i
-    · exact .inl (hki ▸ hxk)
-    · exact .inr (mem_iUnion₂.2 ⟨k, hki, hxk⟩)
-  · rw [Subtype.range_val]
-    refine disjoint_left.2 fun x hx hxV ↦ ?_
-    obtain ⟨k, hki, hxk⟩ := mem_iUnion₂.1 hxV
-    exact disjoint_left.1 (hU hki) ⟨hx.1, hxk⟩ hx
+  rw [← preimage_inter_range, Subtype.range_val]
+  exact (U i).isOpenEmbedding'.isInducing.isCompact_preimage'
+    (hA.inter_of_subset_iUnion (fun k ↦ (U k).isOpen) hU hAU i) (by simp)
 
 end

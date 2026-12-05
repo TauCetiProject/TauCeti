@@ -15,7 +15,8 @@ This file evaluates Mathlib's basic bundled `C^n` maps (`ContMDiffMap.id`, `Cont
 `ContMDiffMap.fst`, `ContMDiffMap.snd`, and `ContMDiffMap.prodMk`) pointwise, and defines the
 `C^n` function `e^{t f}` of a real `C^n` function `f` (`ContMDiffMap.expMul`), with inverse
 `e^{-t f}` (`ContMDiffMap.expMul_mul_expMul_neg`). A continuous map is a `C⁰` map
-(`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`.
+(`ContMDiffMap.ofContinuous`), with the order written as the cast of the natural number `0`, and a
+`C^n` map between normed spaces is a bundled `C^n` map (`ContMDiffMap.ofContDiff`).
 -/
 
 public section
@@ -32,6 +33,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {G : Type*} [TopologicalSpace G]
   {J : ModelWithCorners 𝕜 F G} {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {n : WithTop ℕ∞}
+
+/-- The identity `C^n` map coerces to `id`. -/
+@[simp]
+theorem coe_id : ⇑(ContMDiffMap.id : C^n⟮I, M; I, M⟯) = _root_.id :=
+  rfl
 
 /-- The identity `C^n` map evaluates to the identity at every point. -/
 @[simp, grind =]
@@ -69,6 +75,14 @@ def ofContinuous (f : M → M') (hf : Continuous f) : C^(0 : ℕ)⟮I, M; I', M'
 @[simp]
 theorem coe_ofContinuous (f : M → M') (hf : Continuous f) :
     ⇑(ofContinuous (I := I) (I' := I') f hf) = f :=
+  (rfl)
+
+/-- A `C^n` map between normed spaces, as a `C^n` map for their model structures. -/
+def ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : C^n⟮𝓘(𝕜, E), E; 𝓘(𝕜, E'), E'⟯ :=
+  ⟨f, hf.contMDiff⟩
+
+@[simp]
+theorem coe_ofContDiff (f : E → E') (hf : ContDiff 𝕜 n f) : ⇑(ofContDiff f hf) = f :=
   (rfl)
 
 section Exp

@@ -9,10 +9,10 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Delta
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
 public import TauCeti.Analysis.Semigroups.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
-import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.PDE.HeatKernel.FrequencyLocalized
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # The heat semigroup on Besov spaces
@@ -46,6 +46,14 @@ exactly when the weighted blocks vanish at high frequency, `2^{js} ‖Δⱼ u‖
 continuous although it is not on `𝒞^s`. For instance `e^{tΔ} δ₀` does not tend to `δ₀` in
 `B^{-n/p'}_{p,∞}`, which is `𝒞^{-n}` at `p = ∞`
 (`TauCeti.BesovSpace.not_tendsto_heatSemigroup_delta_zero`).
+
+Where strong continuity fails, it fails uniformly in time. For `t > 0` the weighted blocks of
+`e^{tΔ} u` vanish at high frequency
+(`TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_heatSemigroup`), so if those of `u` are at least
+`c` for infinitely many `j`, then `‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`
+(`TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le`). Hence on `B^s_{p,∞}` the heat
+flow of `u` either tends to `u` or stays a fixed distance away from it at all positive times
+(`TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`).
 
 ## The argument
 
@@ -93,6 +101,11 @@ heat flow `e^{tΔ} u` lies in `B^{s+1}_{p,∞} ⊆ B^s_{p,1}`, so its weighted b
   and, for `p < ∞`, `TauCeti.BesovSpace.tendsto_heatSemigroup_iff_mem_littleBesov`.
 * `TauCeti.BesovSpace.not_tendsto_heatSemigroup_delta_zero`: no strong continuity at `δ₀` in
   `B^{-n/p'}_{p,∞}`.
+* `TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_heatSemigroup`: for `t > 0` the weighted blocks
+  of `e^{tΔ} u` vanish at high frequency.
+* `TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le` and
+  `TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`: where the heat flow of `u` does
+  not tend to `u`, it stays a fixed distance away from `u` at all positive times.
 
 ## References
 
@@ -115,41 +128,6 @@ namespace TauCeti
 
 open TemperedDistribution
 
-/-- **The gain of the heat flow on the weights.** For `σ ≥ 0` and `c > 0` there is `A` with
-`(4^j)^σ exp(-c (4^j - 1) t) ≤ A max 1 (t^{-σ})` for every `j` and every `t > 0`. -/
-private theorem exists_rpow_mul_exp_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c) :
-    ∃ A, 0 ≤ A ∧ ∀ (j : ℕ) {t : ℝ}, 0 < t →
-      ((4 : ℝ) ^ j) ^ σ * rexp (-(c * ((4 ^ j - 1) * t))) ≤ A * max 1 (t ^ (-σ)) := by
-  obtain ⟨M, hM0, hM⟩ := exists_rpow_mul_exp_neg_mul_le hσ hc
-  refine ⟨rexp c * M, by positivity, fun j t ht ↦ ?_⟩
-  have h4 : (1 : ℝ) ≤ 4 ^ j := one_le_pow₀ (by norm_num)
-  rcases le_total t 1 with h1 | h1
-  · -- For `t ≤ 1`, write `(4^j)^σ = (4^j t)^σ t^{-σ}` and use the bound at `x = 4^j t`.
-    have hx : ((4 : ℝ) ^ j) ^ σ = (4 ^ j * t) ^ σ * t ^ (-σ) := by
-      rw [mul_rpow (by positivity) ht.le, mul_assoc, ← rpow_add ht, add_neg_cancel, rpow_zero,
-        mul_one]
-    have he : -(c * ((4 ^ j - 1) * t)) = c * t + -(c * (4 ^ j * t)) := by ring
-    calc ((4 : ℝ) ^ j) ^ σ * rexp (-(c * ((4 ^ j - 1) * t)))
-        = rexp (c * t) * ((4 ^ j * t) ^ σ * rexp (-(c * (4 ^ j * t)))) * t ^ (-σ) := by
-          rw [hx, he, exp_add]
-          ring
-      _ ≤ rexp c * M * t ^ (-σ) := by
-          have hct : rexp (c * t) ≤ rexp c := exp_le_exp.2 (by nlinarith)
-          have hMx := hM (4 ^ j * t) (by positivity)
-          gcongr
-      _ ≤ rexp c * M * max 1 (t ^ (-σ)) := by gcongr; exact le_max_right _ _
-  · -- For `t ≥ 1` the exponential only decreases in `t`, so use the bound at `x = 4^j`.
-    have he : -(c * ((4 ^ j - 1) * 1)) = c + -(c * 4 ^ j) := by ring
-    calc ((4 : ℝ) ^ j) ^ σ * rexp (-(c * ((4 ^ j - 1) * t)))
-        ≤ ((4 : ℝ) ^ j) ^ σ * rexp (-(c * ((4 ^ j - 1) * 1))) := by
-          gcongr
-      _ = rexp c * (((4 : ℝ) ^ j) ^ σ * rexp (-(c * 4 ^ j))) := by
-          rw [he, exp_add]
-          ring
-      _ ≤ rexp c * M := by gcongr; exact hM _ (by positivity)
-      _ ≤ rexp c * M * max 1 (t ^ (-σ)) := le_mul_of_one_le_right (by positivity)
-          (le_max_left _ _)
-
 namespace BesovSpace
 
 variable [CompleteSpace F] {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -167,29 +145,17 @@ private theorem exists_littlewoodPaleyBlock_heatSemigroup_eq_and_rpow_mul_norm_l
             2 ^ (s' * j) * ‖g‖ ≤ C * max 1 ((t : ℝ) ^ (-σ)) * (2 ^ (s * j) * ‖f‖) := by
   obtain ⟨C, c, hC1, hc, hCc⟩ :=
     exists_littlewoodPaleyBlock_heatSemigroup_eq_and_norm_le (F := F) φ
-  obtain ⟨A, hA0, hA⟩ := exists_rpow_mul_exp_le hσ hc
+  obtain ⟨A, hA0, hA⟩ := exists_two_rpow_mul_exp_neg_le hσ hc
   have hC0 : 0 ≤ C := zero_le_one.trans hC1
   refine ⟨C * A, mul_nonneg hC0 hA0, fun {s s' p} _ hs' t ht j u f hf ↦ ?_⟩
   obtain ⟨g, hg, hgn⟩ := hCc j t u f hf
   refine ⟨g, hg, ?_⟩
-  -- Raising the order from `s` to `s + 2σ` multiplies the weight `2^{js}` by `(4^j)^σ`.
-  have h4 : (4 : ℝ) ^ j = 2 ^ (2 * j : ℝ) := by
-    rw [rpow_mul zero_le_two, rpow_natCast, rpow_two]
-    norm_num
-  have hw : (2 : ℝ) ^ ((s + 2 * σ) * j) = ((4 : ℝ) ^ j) ^ σ * 2 ^ (s * j) := by
-    rw [h4, ← rpow_mul zero_le_two, ← rpow_add two_pos]
-    ring_nf
-  have hs'j : (2 : ℝ) ^ (s' * j) ≤ ((4 : ℝ) ^ j) ^ σ * 2 ^ (s * j) :=
-    (rpow_le_rpow_of_exponent_le one_le_two
-      (mul_le_mul_of_nonneg_right hs' j.cast_nonneg)).trans_eq hw
   calc 2 ^ (s' * j) * ‖g‖
-      ≤ ((4 : ℝ) ^ j) ^ σ * 2 ^ (s * j) * (C * rexp (-(c * ((4 ^ j - 1) * t))) * ‖f‖) :=
-        mul_le_mul hs'j hgn (norm_nonneg _) (by positivity)
-    _ = C * (((4 : ℝ) ^ j) ^ σ * rexp (-(c * ((4 ^ j - 1) * t)))) * (2 ^ (s * j) * ‖f‖) := by
-        ring
-    _ ≤ C * (A * max 1 ((t : ℝ) ^ (-σ))) * (2 ^ (s * j) * ‖f‖) :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left (hA j (by positivity)) hC0) (by positivity)
+      ≤ 2 ^ (s' * j) * (C * rexp (-(c * ((4 ^ j - 1) * t))) * ‖f‖) := by gcongr
+    _ = C * (2 ^ (s' * j) * rexp (-(c * ((4 ^ j - 1) * t)))) * ‖f‖ := by ring
+    _ ≤ C * (A * max 1 ((t : ℝ) ^ (-σ)) * 2 ^ (s * j)) * ‖f‖ :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+          (hA hs' j (NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht))) hC0) (norm_nonneg _)
     _ = C * A * max 1 ((t : ℝ) ^ (-σ)) * (2 ^ (s * j) * ‖f‖) := by ring
 
 /-- **The heat flow preserves Besov membership.** If `u ∈ B^s_{p,q}`, then `e^{tΔ} u ∈ B^s_{p,q}`
@@ -231,7 +197,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le {σ : ℝ} (hσ : 0 
     exists_littlewoodPaleyBlock_heatSemigroup_eq_and_rpow_mul_norm_le (F := F) hσ φ
   refine ⟨C, hC0, fun {s s' p q} _ _ hs' t ht u ↦ ?_⟩
   choose g hg hgn using fun j ↦ hC hs' t ht j u.toDistr (u.block j) (coe_block u j).symm
-  exact exists_toDistr_eq_and_norm_le_of_block (by positivity) u g hg hgn
+  exact exists_toDistr_eq_and_norm_le_of_block u g hg hgn
 
 variable [Fact (1 ≤ q)]
 
@@ -243,7 +209,7 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_self (t : ℝ≥0)
       v.toDistr = TemperedDistribution.heatSemigroup E F t u.toDistr ∧ ‖v‖ ≤ ‖u‖ := by
   choose g hg hgn using fun j ↦ exists_heatSemigroup_eq_and_norm_le t (u.block j)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_block (s' := s)
-    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) zero_le_one u g
+    (w := TemperedDistribution.heatSemigroup E F t u.toDistr) u g
     (fun j ↦ by rw [littlewoodPaleyBlock_heatSemigroup_comm, ← coe_block, hg j])
     (fun j ↦ by rw [one_mul]; exact mul_le_mul_of_nonneg_left (hgn j) (by positivity))
   exact ⟨v, hv, hvn.trans_eq (one_mul _)⟩
@@ -435,60 +401,46 @@ theorem tendsto_heatSemigroup (hq : q ≠ ⊤) (u : BesovSpace F φ s p q) :
   have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
   rw [tendsto_iff_norm_sub_tendsto_zero]
   simp_rw [norm_eq_tsum_rpow hq]
-  -- Dominated convergence for the sum of the `q`-th powers of the weighted blocks.
-  have hsum : Tendsto (fun t : ℝ≥0 ↦ ∑' j : ℕ,
-      (2 ^ (s * j) * ‖(heatSemigroup F φ s p q t u - u).block j‖) ^ q.toReal) (𝓝 0)
-      (𝓝 (∑' _ : ℕ, (0 : ℝ))) := by
-    refine tendsto_tsum_of_dominated_convergence (bound := fun j ↦
-      2 ^ q.toReal * (2 ^ (s * j) * ‖u.block j‖) ^ q.toReal)
-      ((hasSum_norm hq u).summable.mul_left _) (fun j ↦ ?_) (.of_forall fun t j ↦ ?_)
-    · have h := (tendsto_rpow_mul_norm_block_heatSemigroup_sub u j).rpow_const (Or.inr hq0.le)
-      rwa [Real.zero_rpow hq0.ne'] at h
-    · rw [Real.norm_of_nonneg (by positivity), ← Real.mul_rpow zero_le_two (by positivity)]
-      exact Real.rpow_le_rpow (by positivity) (rpow_mul_norm_block_heatSemigroup_sub_le t u j)
-        hq0.le
-  rw [tsum_zero] at hsum
-  have h := hsum.rpow_const (Or.inr (one_div_pos.2 hq0).le)
-  rwa [Real.zero_rpow (one_div_pos.2 hq0).ne'] at h
+  refine TauCeti.tendsto_tsum_rpow_rpow_of_dominated hq0 (fun t j ↦ by positivity)
+    (fun t j ↦ rpow_mul_norm_block_heatSemigroup_sub_le t u j)
+    (tendsto_rpow_mul_norm_block_heatSemigroup_sub u)
+    (((hasSum_norm hq u).summable.mul_left (2 ^ q.toReal)).congr fun j ↦ ?_)
+  rw [Real.mul_rpow zero_le_two (by positivity)]
+
+/-- **The heat flow at a positive time has vanishing weighted blocks.** For `t > 0` and
+`u ∈ B^s_{p,q}`, `2^{js} ‖Δⱼ e^{tΔ} u‖_p → 0`, since `e^{tΔ} u` lies in
+`B^{s+1}_{p,q} ⊆ B^s_{p,1}`. At `p = ∞` the heat flow lies in the closed subspace of `𝒞^s` on which
+the heat semigroup is strongly continuous (`TauCeti.BesovSpace.tendsto_heatSemigroup_iff`). -/
+theorem tendsto_rpow_mul_norm_block_heatSemigroup {t : ℝ≥0} (ht : t ≠ 0)
+    (u : BesovSpace F φ s p q) :
+    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖(heatSemigroup F φ s p q t u).block j‖) atTop (𝓝 0) := by
+  set w := heatSemigroupOfNeZero F φ s p q (s + 1) ht u
+  have h := tendsto_rpow_mul_norm_block ENNReal.one_ne_top
+    (inclusionOfLT F φ p q 1 (lt_add_one s) w)
+  simp only [block_inclusionOfLT] at h
+  exact h.congr fun j ↦ by
+    rw [block_eq_of_toDistr_eq (u := heatSemigroup F φ s p q t u) (v := w) (by simp [w]) j]
 
 /-- If the heat flow of `u ∈ B^s_{p,∞}` tends to `u`, the weighted blocks of `u` vanish at high
 frequency, because those of `e^{tΔ} u`, `t > 0`, do and this is a closed condition. -/
 private theorem tendsto_rpow_mul_norm_block_of_tendsto_heatSemigroup {u : BesovSpace F φ s p ∞}
     (hu : Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
-    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  refine isClosed_setOf_tendsto_rpow_mul_norm_block.mem_of_tendsto
+    Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) :=
+  isClosed_setOf_tendsto_rpow_mul_norm_block.mem_of_tendsto
     (hu.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
-    (eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ?_)
-  -- At `t > 0`, `e^{tΔ} u` lies in `B^{s+1}_{p,∞} ⊆ B^s_{p,1}`, with the same blocks.
-  set w := heatSemigroupOfNeZero F φ s p ∞ (s + 1) (ne_of_gt ht) u
-  have h := tendsto_rpow_mul_norm_block ENNReal.one_ne_top
-    (inclusionOfLT F φ p ∞ 1 (lt_add_one s) w)
-  simp only [block_inclusionOfLT] at h
-  exact h.congr fun j ↦ by
-    rw [block_eq_of_toDistr_eq (u := heatSemigroup F φ s p ∞ t u) (v := w) (by simp [w]) j]
+    (eventually_nhdsWithin_of_forall fun _ (ht : 0 < _) ↦
+      tendsto_rpow_mul_norm_block_heatSemigroup (ne_of_gt ht) u)
 
 /-- If the weighted blocks of `u ∈ B^s_{p,∞}` vanish at high frequency, the heat flow of `u`
 tends to `u`: the high blocks are small uniformly in time, and each low block converges. -/
 private theorem tendsto_heatSemigroup_of_tendsto_rpow_mul_norm_block {u : BesovSpace F φ s p ∞}
     (ha : Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0)) :
     Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  -- High blocks are small for every `t`, and the finitely many low blocks converge.
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 ha (ε / 4) (by positivity)
-  have hlow : ∀ᶠ t in 𝓝 (0 : ℝ≥0), ∀ j ∈ Finset.range N,
-      2 ^ (s * j) * ‖(heatSemigroup F φ s p ∞ t u - u).block j‖ < ε / 2 :=
-    (Finset.range N).eventually_all.2 fun j _ ↦
-      (tendsto_rpow_mul_norm_block_heatSemigroup_sub u j).eventually (gt_mem_nhds (half_pos hε))
-  filter_upwards [hlow] with t ht
-  rw [dist_eq_norm]
-  refine lt_of_le_of_lt ?_ (half_lt_self hε)
-  rw [norm_eq_ciSup]
-  refine ciSup_le fun j ↦ ?_
-  rcases lt_or_ge j N with hj | hj
-  · exact (ht j (Finset.mem_range.2 hj)).le
-  · have hNj := hN j hj
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hNj
-    linarith [rpow_mul_norm_block_heatSemigroup_sub_le t u j]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  simp_rw [norm_eq_ciSup]
+  exact TauCeti.tendsto_iSup_of_dominated (fun t j ↦ by positivity)
+    (fun t j ↦ rpow_mul_norm_block_heatSemigroup_sub_le t u j)
+    (tendsto_rpow_mul_norm_block_heatSemigroup_sub u) (by simpa using ha.const_mul 2)
 
 /-- **Strong continuity of the heat semigroup on `B^s_{p,∞}`.** For `u ∈ B^s_{p,∞}`,
 `e^{tΔ} u → u` in `B^s_{p,∞}` as `t → 0` exactly when the weighted blocks of `u` vanish at high
@@ -547,6 +499,31 @@ theorem heatContractionSemigroup_apply (hq : q ≠ ⊤) (t : ℝ≥0) (u : Besov
   (rfl)
 
 end StrongContinuity
+
+section UniformFailure
+
+/-- **The heat flow stays away from weighted blocks that do not vanish.** If the weighted blocks
+`2^{js} ‖Δⱼ u‖_p` of `u ∈ B^s_{p,q}` are at least `c` for infinitely many `j`, then
+`‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`, with `c` independent of `t`. -/
+theorem le_norm_heatSemigroup_sub_of_frequently_le {u : BesovSpace F φ s p q} {c : ℝ}
+    (hu : ∃ᶠ j : ℕ in atTop, c ≤ 2 ^ (s * j) * ‖u.block j‖) {t : ℝ≥0} (ht : t ≠ 0) :
+    c ≤ ‖heatSemigroup F φ s p q t u - u‖ := by
+  rw [← norm_neg, neg_sub]
+  exact le_norm_sub_of_frequently_le hu (tendsto_rpow_mul_norm_block_heatSemigroup ht u)
+
+/-- **Strong continuity of the heat semigroup on `B^s_{p,∞}` fails uniformly in time.** If
+`e^{tΔ} u` does not tend to `u ∈ B^s_{p,∞}` as `t → 0`, there is `c > 0` with
+`‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`. So at each `u` the heat semigroup is either strongly
+continuous or bounded away from `u` at all positive times. -/
+theorem exists_pos_forall_le_norm_heatSemigroup_sub {u : BesovSpace F φ s p ∞}
+    (hu : ¬Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
+    ∃ c > 0, ∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ s p ∞ t u - u‖ := by
+  rw [tendsto_heatSemigroup_iff] at hu
+  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto
+    (.of_forall fun j ↦ by positivity) hu
+  exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht⟩
+
+end UniformFailure
 
 end BesovSpace
 

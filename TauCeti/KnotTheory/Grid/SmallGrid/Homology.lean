@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.Bigraded.Stabilization
-public import TauCeti.KnotTheory.Grid.Homology.FullyBlockedBigraded
+public import TauCeti.KnotTheory.Grid.Homology.FullyBlocked.Bigraded
 public import TauCeti.KnotTheory.Grid.SmallGrid.Gradings
 
 /-!
@@ -172,13 +172,13 @@ theorem finrank_bigradedFullyBlockedHomologyPiece_of_le_two (hn : n ≤ 2) (g : 
     constructor
     · rintro ⟨y, hy, rfl⟩
       obtain ⟨z, ⟨d, hd⟩, rfl⟩ := (mem_bigradedFullyBlockedHomologyPiece_iff_exists G).mp hy
-      rw [LinearEquiv.coe_coe, GridDiagram.fullyBlockedHomologyEquivChainOfLeTwo_apply_mk]
+      rw [LinearEquiv.coe_toLinearMap, GridDiagram.fullyBlockedHomologyEquivChainOfLeTwo_apply_mk]
       exact ⟨d, hd⟩
     · rintro ⟨d, rfl⟩
       refine ⟨Submodule.Quotient.mk ⟨_, G.val.mem_fullyBlockedCycles_of_le_two hn
         (G.bigradedChainInclusion F g d)⟩,
         (mem_bigradedFullyBlockedHomologyPiece_iff_exists G).mpr ⟨_, ⟨d, rfl⟩, rfl⟩, ?_⟩
-      rw [LinearEquiv.coe_coe, GridDiagram.fullyBlockedHomologyEquivChainOfLeTwo_apply_mk]
+      rw [LinearEquiv.coe_toLinearMap, GridDiagram.fullyBlockedHomologyEquivChainOfLeTwo_apply_mk]
   rw [(e.submoduleMap _).finrank_eq, hmap,
     LinearMap.finrank_range_of_inj (G.bigradedChainInclusion_injective F g),
     finrank_bigradedChainPiece]

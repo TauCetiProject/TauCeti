@@ -43,6 +43,8 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
   upper-unitriangular matrices supported on a set of pairs `i < j`.
 * `TauCeti.upperUnitriangularGroupEquivFun`: `Uₙ(R)` in bijection with the functions on the pairs
   `i < j`, through `TauCeti.upperUnitriangularEntries` and `TauCeti.upperUnitriangularOfEntries`.
+* `TauCeti.exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero`: clearing the `⊥`-row of
+  `u * g` off `(⊥, ⊥)` by some `u ∈ Uₙ(R)` when `g⁻¹ ⊥ ⊥` is a unit.
 
 ## References
 
@@ -186,6 +188,18 @@ theorem coe_mul (g h : upperUnitriangularGroup m R) :
       ((g : GL m R) : Matrix m m R) * ((h : GL m R) : Matrix m m R) := by
   rw [Subgroup.coe_mul, Units.val_mul]
 
+/-- The matrices of `g` and `g⁻¹` in `Uₙ(R)` multiply to the identity. -/
+theorem coe_mul_coe_inv (g : upperUnitriangularGroup m R) :
+    ((g : GL m R) : Matrix m m R) *
+        (((g⁻¹ : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) = 1 := by
+  rw [Subgroup.coe_inv, Units.mul_inv]
+
+/-- The matrices of `g⁻¹` and `g` in `Uₙ(R)` multiply to the identity. -/
+theorem coe_inv_mul_coe (g : upperUnitriangularGroup m R) :
+    (((g⁻¹ : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) *
+        ((g : GL m R) : Matrix m m R) = 1 := by
+  rw [Subgroup.coe_inv, Units.inv_mul]
+
 /-- An entry strictly above the diagonal of a product in `Uₙ(R)` is the sum of the two entries and
 of the products through the intermediate indices:
 `(g * h) i j = g i j + h i j + ∑_{i < k < j} g i k * h k j`. -/
@@ -196,6 +210,28 @@ theorem mul_apply_of_lt [LocallyFiniteOrder m] (g h : upperUnitriangularGroup m 
         ∑ k ∈ Finset.Ioo i j,
           ((g : GL m R) : Matrix m m R) i k * ((h : GL m R) : Matrix m m R) k j := by
   rw [coe_mul, (isUpperUnitriangular g).mul_apply_of_lt (isUpperUnitriangular h) hij]
+
+/-- Column `i` of an element of `Uₙ(R)` at a least index `i` is that of the identity, so
+multiplying a row vector by it keeps the entry at `i`. -/
+theorem vecMul_coe_apply_of_isBot (g : upperUnitriangularGroup m R) (u : m → R) {i : m}
+    (hi : IsBot i) : (u ᵥ* ((g : GL m R) : Matrix m m R)) i = u i := by
+  conv_rhs => rw [← Matrix.vecMul_one u]
+  simp only [Matrix.vecMul, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ congrArg (u k * ·) ?_
+  rcases eq_or_ne k i with rfl | hk
+  · rw [apply_diag, Matrix.one_apply_eq]
+  · rw [isUpperTriangular g ((hi k).lt_of_ne hk.symm), Matrix.one_apply_ne hk]
+
+/-- Row `j` of an element of `Uₙ(R)` at a greatest index `j` is that of the identity, so
+multiplying a column vector by it keeps the entry at `j`. -/
+theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R) {j : m}
+    (hj : IsTop j) : (((g : GL m R) : Matrix m m R) *ᵥ v) j = v j := by
+  conv_rhs => rw [← Matrix.one_mulVec v]
+  simp only [Matrix.mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ congrArg (· * v k) ?_
+  rcases eq_or_ne k j with rfl | hk
+  · rw [apply_diag, Matrix.one_apply_eq]
+  · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
 
 end Ring
 
@@ -439,3 +475,37 @@ theorem reindexUpperUnitriangularGroup_trans {m'' : Type*} [Fintype m''] [Linear
   simp
 
 end OrderIso
+
+namespace TauCeti
+
+/-- **Clearing the `⊥`-row by an upper-unitriangular matrix.** Over a commutative ring `R`, if
+`g : GL m R` has a unit `(⊥, ⊥)`-entry in `g⁻¹`, then there exists `u ∈ upperUnitriangularGroup m R`
+such that the `⊥`-row of `u * g` vanishes off `(⊥, ⊥)`.
+
+Adapted from `New.Patching.exists_clear_first_row` in
+`src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero {m R : Type*}
+    [Fintype m] [LinearOrder m] [OrderBot m] [CommRing R] {g : GL m R}
+    (hg : IsUnit (((g⁻¹ : GL m R) : Matrix m m R) ⊥ ⊥)) :
+    ∃ u ∈ upperUnitriangularGroup m R,
+      ∀ j ≠ (⊥ : m), ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 := by
+  obtain ⟨c, hc⟩ := hg
+  let uM : Matrix m m R :=
+    Matrix.updateRow (1 : Matrix m m R) ⊥ (c⁻¹.val • ((g⁻¹ : GL m R) : Matrix m m R) ⊥)
+  have huM_bot : uM ⊥ ⊥ = 1 := by
+    simp only [uM, Matrix.updateRow_self, Pi.smul_apply, smul_eq_mul, ← hc, Units.inv_mul]
+  have huM : uM.IsUpperUnitriangular := by
+    rw [Matrix.isUpperUnitriangular_def]
+    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · have hi : i ≠ ⊥ := ne_of_gt (bot_le.trans_lt hij)
+      have hne : i ≠ j := ne_of_gt hij
+      simp [uM, Matrix.updateRow_apply, hi, Matrix.one_apply_ne hne]
+    · by_cases hi : i = ⊥
+      · subst hi; exact huM_bot
+      · simp [uM, Matrix.updateRow_apply, hi]
+  refine ⟨huM.toGL, by simpa [UpperUnitriangularGroup.mem_iff] using huM, fun j hj ↦ ?_⟩
+  rw [Units.val_mul, Matrix.IsUpperUnitriangular.coe_toGL]
+  simp [uM, Matrix.updateRow_mul, Matrix.smul_vecMul, ← Matrix.mul_apply_eq_vecMul, hj.symm]
+
+end TauCeti

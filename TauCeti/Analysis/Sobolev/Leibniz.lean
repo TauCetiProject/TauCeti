@@ -161,7 +161,7 @@ theorem HasWeakLineDerivOn.contDiffOn_smul (h : HasWeakLineDerivOn μ Ω u u' v)
   have hlineΦ : ∀ x, lineDeriv ℝ (Φ : E → ℝ) x v
       = ψ x * lineDeriv ℝ (φ : E → ℝ) x v + (Ψ : E → ℝ) x := fun x => by
     rw [hΦ, hΨ, TestFunction.lineDeriv_fun_smul_of_differentiableOn
-      (hψ.differentiableOn (by simp)) φ x v]
+      (hψ.differentiableOn (by simp)) φ le_top x v]
     simp only [smul_eq_mul]
   have hsplit : ∫ x, (φ : E → ℝ) x • (ψ x • u' x + fderiv ℝ ψ x v • u x) ∂μ
       = ∫ x, (Φ : E → ℝ) x • u' x ∂μ + ∫ x, (Ψ : E → ℝ) x • u x ∂μ := by
@@ -267,8 +267,7 @@ private theorem integral_lineDeriv_smul_normed_convolution_eq
       -(∫ x, (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) x • ((φ : E → ℝ) x • u' x) ∂μ +
         ∫ x, fderiv ℝ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) x v • ((φ : E → ℝ) x • u x) ∂μ) := by
   have hsmooth : ContDiff ℝ ∞ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) :=
-    ρ.hasCompactSupport_normed.contDiff_convolution_left (lsmul ℝ ℝ)
-      ρ.contDiff_normed hψ.continuous.locallyIntegrable
+    ρ.contDiff_normed_convolution hψ.continuous.locallyIntegrable
   have hw₃ : Integrable (fun x => (φ : E → ℝ) x • u x) μ :=
     φ.integrable_smul h.locallyIntegrableOn
   have hw₂c : Integrable (fun x => (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] ψ) x •

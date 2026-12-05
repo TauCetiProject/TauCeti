@@ -10,6 +10,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Normed.Operator.Bilinear
+public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -38,14 +41,25 @@ result is the canonical linear graph shear.
 For a function of a scalar first variable, the partial derivatives along the coordinate lines
 `s ↦ (s, b)` and `t ↦ (a, t)` are its derivative applied to `(1, 0)` and `(0, 1)`. The same holds
 one order higher for the first derivative, and more generally along any line `r ↦ p + r • q`.
-A function differentiable everywhere whose partial derivative in the first variable vanishes
-everywhere is constant along every horizontal line. For a function differentiable at every point
-of a union `ℝ × T` of horizontal lines, the partial derivative vanishes on `ℝ × T` exactly when
-the function is constant along each of these lines.
+When the first variable lies in `𝕜 = ℝ` or `𝕜 = ℂ`, a function differentiable everywhere whose
+partial derivative in the first variable vanishes everywhere is constant along every horizontal
+line. For a function differentiable at every point of a union `𝕜 × T` of horizontal lines, the
+partial derivative vanishes on `𝕜 × T` exactly when the function is constant along each of these
+lines.
 
-The product `η (t) * u (t, x)` of a function of time and a function of time and space has the
-expected derivative, with a norm bound in terms of bounds on the factors and their derivatives
-(`TauCeti.hasFDerivAt_mul_fst`, `TauCeti.norm_fderiv_mul_fst_le`).
+The derivative of the reflected map `(s, t) ↦ u(-s, t)` is the derivative of `u` at the
+reflected point precomposed with the reflection `LinearIsometryEquiv.negFst`
+(`TauCeti.fderiv_comp_neg_fst`); in particular the reflection negates the derivative along the
+first factor and keeps the one along the second.
+
+The product `η (t) * u (t, x)` of a function of the first variable alone and a function on the
+product, with values in a normed commutative algebra, has the expected derivative, with a norm
+bound in terms of bounds on the factors and their derivatives (`TauCeti.hasFDerivAt_mul_fst`,
+`TauCeti.norm_fderiv_mul_fst_le`).
+
+In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales the fibre over `y` by
+`f y`, has derivative `(u, n) ↦ (u, f z * n + w * D f(z) u)` at `(z, w)`
+(`TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`).
 
 ## Main declarations
 
@@ -57,13 +71,18 @@ expected derivative, with a norm bound in terms of bounds on the factors and the
   derivatives of a first partial derivative.
 * `TauCeti.hasDerivAt_fderiv_apply_line`: the derivative of a first derivative along a line.
 * `TauCeti.apply_eq_apply_zero_of_fderiv_fst_eq_zero`: a differentiable function with vanishing
-  partial derivative in its real first variable is constant along horizontal lines.
-* `TauCeti.eq_zero_of_fderiv_fst_eq_zero_of_tendsto`: such a function which decays as `s → +∞`
-  along each horizontal line vanishes.
-* `TauCeti.fderiv_fst_eqOn_zero_iff`: for a function differentiable at every point of `ℝ × T`,
-  the partial derivative in the real first variable vanishes on `ℝ × T` exactly when the function
-  is constant along the horizontal lines through `T`.
+  partial derivative in its first variable, in `ℝ` or `ℂ`, is constant along horizontal lines.
+* `TauCeti.eq_zero_of_fderiv_fst_eq_zero_of_tendsto`: such a function which tends to `0` along a
+  nontrivial filter, for instance as `s → +∞`, on each horizontal line vanishes.
+* `TauCeti.fderiv_fst_eqOn_zero_iff`: for a function differentiable at every point of `𝕜 × T`,
+  with `𝕜 = ℝ` or `𝕜 = ℂ`, the partial derivative in the first variable vanishes on `𝕜 × T`
+  exactly when the function is constant along the horizontal lines through `T`.
 * `TauCeti.fderiv_comp_fst_add_comp_snd`: the same for the totalized derivative.
+* `TauCeti.range_fderiv_prodMk_const`, `TauCeti.mem_range_fderiv_prodMk_const_iff`: the range
+  of the derivative of `w ↦ (w, c)` is the kernel of the second projection.
+* `TauCeti.surjective_fderiv_prodMap`: a product `Prod.map f g` of maps with surjective
+  derivatives has surjective derivative; `TauCeti.surjective_fderiv_prodMap_of_differentiableOn`
+  is the same on a product `s ×ˢ t` of open sets.
 * `TauCeti.fderiv_comp_fst_add_comp_snd_eq_zero_iff`: a separated sum of differentiable functions
   is critical at `(a, b)` exactly when both summands are critical at `a` and `b`.
 * `DifferentiableAt.hasFDerivAt_slice_fst`, `DifferentiableAt.hasFDerivAt_slice_snd`: the
@@ -71,32 +90,52 @@ expected derivative, with a norm bound in terms of bounds on the factors and the
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `DifferentiableAt.isInvertible_fderiv_comp_inr_iff`: for a differentiable scalar-target map,
+  invertibility of the right partial Fréchet derivative is equivalent to nonvanishing of the
+  slice derivative.
 * `TauCeti.differentiableAt_comp_snd_iff` and `TauCeti.fderiv_comp_snd`: a function of the
   second variable alone is differentiable exactly when the function is, and its derivative is the
   derivative of the function read on the second component, with no differentiability assumption.
 * `TauCeti.fderiv_comp_snd_apply_mk_zero`: a function of the second variable alone has zero
   derivative along the first factor.
+* `TauCeti.norm_fderiv_comp_snd_le`: the derivative of a function of the second variable alone
+  has norm at most that of the derivative of the function.
 * `TauCeti.fderiv_comp_fst`, `TauCeti.norm_fderiv_comp_fst_le`: the derivative of a function of
   the first variable alone, and the bound of its norm by that of the derivative of the function.
+* `TauCeti.fderiv_add_comp_fst`: the derivative of `y ↦ f y + h y.1`, a function on the product
+  plus a function of the first variable alone.
+* `TauCeti.fderiv_comp_add_snd`: translating in the second coordinate commutes with taking the
+  derivative.
 * `TauCeti.fderiv_const_prodMk`: a map with a constant first coordinate has the derivative of its
   second coordinate, with no differentiability assumption.
 * `TauCeti.fderiv_apply_fst`: the first coordinate of the derivative of a map into a product is
   the derivative of its first coordinate.
+* `TauCeti.fderivWithin_fst_apply`, `TauCeti.fderivWithin_snd_apply`: the derivative within a set
+  of a coordinate of a map into a product is that coordinate of its derivative within the set.
+* `TauCeti.fderiv_apply_of_fst_eventuallyEq`: a map of products preserving the first coordinate
+  near a point has derivative `v ↦ (v.1, D v)`, with `D` the derivative of its second coordinate.
 * `HasDerivAt.hasFDerivAt_comp_snd`: a function `p ↦ x p.2` of a scalar second variable alone has
   derivative `(σ, τ) ↦ τ • x'`.
 * `HasDerivAt.hasFDerivAt_comp_fst_sub_comp_snd`: the map `p ↦ u₁ p.1 - u₂ p.2` of two scalar
   variables has derivative `(s, t) ↦ s • a - t • b`.
 * `TauCeti.fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right`: the derivative of a function
   on a product is the sum of the derivatives of its two slices.
+* `TauCeti.fderiv_uncurry_apply`: the derivative of `(s, y) ↦ f s y` for a family with a scalar
+  parameter, in terms of `deriv` in the parameter and the derivative of `f s`.
 * `TauCeti.hasDerivAt_slice_left`, `TauCeti.hasDerivAt_slice_right`: the partial derivatives of
   a function in a scalar first or second variable are its derivative applied to `(1, 0)` and
   `(0, 1)`.
+* `TauCeti.hasDerivAt_slice_right_left`, `TauCeti.hasDerivAt_slice_right_right`: the partial
+  derivatives of a function on a triple product in a scalar middle or last variable are its
+  derivative applied to `(0, 1, 0)` and `(0, 0, 1)`.
 * `TauCeti.hasDerivAt_fst_slice_left`, `TauCeti.hasDerivAt_snd_slice_left`: the same for the two
   components of a map into a product.
 * `TauCeti.norm_deriv_slice_right_le`: the partial derivative in a scalar second variable has
   norm at most that of the derivative.
 * `ContDiffOn.continuousOn_deriv_slice_right`: the partial derivative in a scalar second variable
   of a `C¹` map is continuous along every vertical segment inside its open domain.
+* `TauCeti.continuous_deriv_slice_right_graph`: the partial derivative in a scalar second variable
+  of a map that is `C¹` along a continuous graph `a ↦ (a, φ a)` is continuous along it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
 * `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
   function of two variables is continuous in both variables.
@@ -108,6 +147,8 @@ expected derivative, with a norm bound in terms of bounds on the factors and the
   `x ↦ f (x, u x)`.
 * `HasFDerivAt.superposition`: the chain rule for a superposition `x ↦ A x (u x)` in terms of the
   partial derivatives of `A`.
+* `TauCeti.fderiv_comp_snd_prodMk`: the chain rule along a graph `w ↦ f (w.2, u w)` over the
+  second factor of a product.
 * `TauCeti.norm_fderiv_comp_graph_le`: the derivative along a graph has norm at most
   `‖Df‖ max 1 ‖Du‖`.
 * `TauCeti.exists_bound_norm_fderiv_comp_graph`: along maps with values in a compact set and
@@ -122,6 +163,13 @@ expected derivative, with a norm bound in terms of bounds on the factors and the
   is the restriction of the ambient derivative to the first factor.
 * `DifferentiableAt.hasFDerivAt_fst_prodMk_of_slices`: the derivative of a graph map from its
   horizontal derivative and its vertical identity derivative.
+* `TauCeti.fderiv_comp_neg_fst`, `TauCeti.fderiv_comp_neg_fst_apply_mk_zero`,
+  `TauCeti.fderiv_comp_neg_fst_apply_zero_mk`: the derivative of the reflected map
+  `(s, t) ↦ u(-s, t)` and its derivatives along the two factors.
+* `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`, `TauCeti.fderiv_prodMk_fst_mul_snd`: the derivative
+  of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
+* `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
+  is `g x`.
 -/
 
 public section
@@ -180,6 +228,16 @@ theorem fderiv_slice_right {f : E × F → G} (hf : DifferentiableAt 𝕜 f (a, 
     fderiv 𝕜 (fun y ↦ f (a, y)) b = (fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) :=
   (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv
 
+/-- For a differentiable scalar-target map `f : E × 𝕜 → 𝕜`, the right Fréchet partial derivative
+`fderiv 𝕜 f u ∘L .inr 𝕜 E 𝕜` is invertible if and only if the slice derivative
+`deriv (fun t ↦ f (u.1, t)) u.2` is nonzero. -/
+theorem _root_.DifferentiableAt.isInvertible_fderiv_comp_inr_iff {f : E × 𝕜 → 𝕜} {u : E × 𝕜}
+    (hf : DifferentiableAt 𝕜 f u) :
+    (fderiv 𝕜 f u ∘L ContinuousLinearMap.inr 𝕜 E 𝕜).IsInvertible ↔
+      deriv (fun t ↦ f (u.1, t)) u.2 ≠ 0 := by
+  rw [← fderiv_slice_right hf, ← toSpanSingleton_deriv,
+    ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+
 /-- The derivative of a function on a product is the sum of the derivatives of its two slices,
 applied to the two components of the direction. -/
 theorem fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right {f : E × F → G}
@@ -189,6 +247,16 @@ theorem fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right {f : E × F →
   rw [fderiv_slice_left hf, fderiv_slice_right hf]
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.inl_apply,
     ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- The derivative of `(s, y) ↦ f s y`, for a family `f` with a scalar parameter, sends `(τ, ξ)`
+to `τ • ∂ₛ f + D(f s) ξ`: the parameter slice contributes through its derivative `deriv`. -/
+theorem fderiv_uncurry_apply {f : 𝕜 → F → G} {p : 𝕜 × F}
+    (hf : DifferentiableAt 𝕜 (Function.uncurry f) p) (w : 𝕜 × F) :
+    fderiv 𝕜 (Function.uncurry f) p w =
+      w.1 • deriv (fun r ↦ f r p.2) p.1 + fderiv 𝕜 (f p.1) p.2 w.2 := by
+  obtain ⟨s, y⟩ := p
+  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
+  simp only [Function.uncurry_apply_pair, fderiv_eq_smul_deriv]
 
 /-- A function of the second variable alone is differentiable at `z` exactly when the function is
 differentiable at `z.2`. -/
@@ -212,6 +280,14 @@ theorem fderiv_comp_snd_apply_mk_zero (f : F → G) (z : E × F) (v : E) :
     fderiv 𝕜 (fun w : E × F ↦ f w.2) z (v, 0) = 0 := by
   simp [← Function.comp_def f Prod.snd, fderiv_comp_snd]
 
+/-- The derivative of a function of the second variable alone has norm at most that of the
+derivative of the function: `‖fderiv 𝕜 (fun w ↦ f w.2) z‖ ≤ ‖fderiv 𝕜 f z.2‖`. -/
+theorem norm_fderiv_comp_snd_le (f : F → G) (z : E × F) :
+    ‖fderiv 𝕜 (fun w : E × F ↦ f w.2) z‖ ≤ ‖fderiv 𝕜 f z.2‖ := by
+  rw [← Function.comp_def f Prod.snd, fderiv_comp_snd]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_snd_le 𝕜 E F))
+
 /-- A function of the first variable alone has derivative `Df ∘ fst`. No differentiability is
 needed: otherwise both sides are zero. -/
 @[simp]
@@ -228,6 +304,25 @@ theorem norm_fderiv_comp_fst_le (f : E → G) (z : E × F) :
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le 𝕜 E F))
 
+/-- The derivative of `y ↦ f y + h y.1`, a function on the product plus a function of the first
+variable alone, is that of `f` plus that of `h` read on the first component. -/
+theorem fderiv_add_comp_fst {f : E × F → G} {h : E → G} {z : E × F}
+    (hf : DifferentiableAt 𝕜 f z) (hh : DifferentiableAt 𝕜 h z.1) :
+    fderiv 𝕜 (fun y ↦ f y + h y.1) z =
+      fderiv 𝕜 f z + (fderiv 𝕜 h z.1).comp (ContinuousLinearMap.fst 𝕜 E F) :=
+  (hf.hasFDerivAt.add (hh.hasFDerivAt.comp z hasFDerivAt_fst)).fderiv
+
+/-- The derivative of the translate `w ↦ f (w.1, w.2 + c)` at `z` is that of `f` at
+`(z.1, z.2 + c)`. No differentiability is needed: otherwise both sides are zero. -/
+theorem fderiv_comp_add_snd {f : E × F → G} (c : F) (z : E × F) :
+    fderiv 𝕜 (fun w : E × F ↦ f (w.1, w.2 + c)) z = fderiv 𝕜 f (z.1, z.2 + c) := by
+  have htr : (fun w : E × F ↦ f (w.1, w.2 + c)) = fun w ↦ f (w + ((0 : E), c)) := by
+    funext ⟨a, b⟩
+    simp
+  rw [htr, fderiv_comp_add_right]
+  congr 1
+  ext <;> simp
+
 /-- A map `w ↦ (c, g w)` with a constant first coordinate has the derivative of `g` in the second
 coordinate, with no differentiability assumption. -/
 theorem fderiv_const_prodMk (c : F) (g : E → G) (x : E) :
@@ -237,11 +332,69 @@ theorem fderiv_const_prodMk (c : F) (g : E → G) (x : E) :
   rw [h, fderiv_const_add, (ContinuousLinearMap.inr 𝕜 F G).fderiv_comp_left_of_leftInverse
     (ContinuousLinearMap.snd 𝕜 F G) (fun _ ↦ rfl)]
 
+/-- The range of the derivative of `w ↦ (w, c)` is the kernel of the second projection. -/
+theorem range_fderiv_prodMk_const (c : F) (x : E) :
+    (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range = LinearMap.ker (LinearMap.snd 𝕜 E F) := by
+  rw [(hasFDerivAt_prodMk_left x c).fderiv, ContinuousLinearMap.coe_inl, LinearMap.range_inl]
+
+/-- A vector lies in the range of the derivative of `w ↦ (w, c)` exactly when its second
+component vanishes. -/
+theorem mem_range_fderiv_prodMk_const_iff (c : F) (x : E) (v : E × F) :
+    v ∈ (fderiv 𝕜 (fun w ↦ (w, c)) x).toLinearMap.range ↔ v.2 = 0 := by
+  rw [range_fderiv_prodMk_const, LinearMap.mem_ker, LinearMap.snd_apply]
+
+/-- The derivative of a product map `Prod.map f g` at `p` is surjective when `f` and `g` are
+differentiable at `p.1` and `p.2` with surjective derivatives there. -/
+theorem surjective_fderiv_prodMap {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {f : E → G} {g : F → H} {p : E × F} (hf : DifferentiableAt 𝕜 f p.1)
+    (hg : DifferentiableAt 𝕜 g p.2) (hf' : Function.Surjective (fderiv 𝕜 f p.1))
+    (hg' : Function.Surjective (fderiv 𝕜 g p.2)) :
+    Function.Surjective (fderiv 𝕜 (Prod.map f g) p) := by
+  rw [(hf.hasFDerivAt.prodMap p hg.hasFDerivAt).fderiv, ContinuousLinearMap.coe_prodMap']
+  exact hf'.prodMap hg'
+
+/-- The derivative of a product map `Prod.map f g` is surjective at every point of `s ×ˢ t` when
+`f` and `g` are differentiable on the open sets `s` and `t` with surjective derivatives there: a
+product of submersions is a submersion. -/
+theorem surjective_fderiv_prodMap_of_differentiableOn {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace 𝕜 H] {f : E → G} {g : F → H} {s : Set E} {t : Set F} (hs : IsOpen s)
+    (ht : IsOpen t) (hf : DifferentiableOn 𝕜 f s) (hg : DifferentiableOn 𝕜 g t)
+    (hf' : ∀ x ∈ s, Function.Surjective (fderiv 𝕜 f x))
+    (hg' : ∀ y ∈ t, Function.Surjective (fderiv 𝕜 g y)) :
+    ∀ p ∈ s ×ˢ t, Function.Surjective (fderiv 𝕜 (Prod.map f g) p) := fun _ hp ↦
+  surjective_fderiv_prodMap (hf.differentiableAt (hs.mem_nhds hp.1))
+    (hg.differentiableAt (ht.mem_nhds hp.2)) (hf' _ hp.1) (hg' _ hp.2)
+
 /-- The first coordinate of the derivative of a map `f : E → F × G` is the derivative of its first
 coordinate `x ↦ (f x).1`. -/
 theorem fderiv_apply_fst {f : E → F × G} {L : E →L[𝕜] F} (hf : DifferentiableAt 𝕜 f a)
     (hL : HasFDerivAt (fun x ↦ (f x).1) L a) (v : E) : (fderiv 𝕜 f a v).1 = L v := by
   simp [← hL.fderiv, fderiv.fst hf]
+
+/-- The derivative within `s` of the first coordinate `x ↦ (f x).1` of a map `f : E → F × G` is the
+first coordinate of the derivative of `f` within `s`. -/
+theorem fderivWithin_fst_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ (f x).1) s a v = (fderivWithin 𝕜 f s a v).1 := by
+  simp [fderivWithin.fst hs hf]
+
+/-- The derivative within `s` of the second coordinate `x ↦ (f x).2` of a map `f : E → F × G` is
+the second coordinate of the derivative of `f` within `s`. -/
+theorem fderivWithin_snd_apply {f : E → F × G} {s : Set E} (hs : UniqueDiffWithinAt 𝕜 s a)
+    (hf : DifferentiableWithinAt 𝕜 f s a) (v : E) :
+    fderivWithin 𝕜 (fun x ↦ (f x).2) s a v = (fderivWithin 𝕜 f s a v).2 := by
+  simp [fderivWithin.snd hs hf]
+
+/-- The derivative of a map of products that preserves the first coordinate near `x` preserves
+that coordinate. Its second component is the derivative of the second coordinate function. -/
+theorem fderiv_apply_of_fst_eventuallyEq {f : E × F → E × G} {x : E × F}
+    (hf : (fun q ↦ (f q).1) =ᶠ[nhds x] Prod.fst) (hd : DifferentiableAt 𝕜 f x) (v : E × F) :
+    fderiv 𝕜 f x v = (v.1, fderiv 𝕜 (fun q ↦ (f q).2) x v) := by
+  have hD := hf.fderiv_eq (𝕜 := 𝕜)
+  rw [fderiv.fst hd, fderiv_fst] at hD
+  refine Prod.ext ?_ ?_
+  · simpa using DFunLike.congr_fun hD v
+  · simp [fderiv.snd hd]
 
 /-- A function `p ↦ x p.2` of a scalar second variable alone, where `x` has derivative `x'` at
 `z.2`, has derivative `(σ, τ) ↦ τ • x'` at `z`. -/
@@ -294,6 +447,16 @@ theorem fderiv_comp_graph_apply {u : E → F} {f : E × F → G} (hu : Different
   rw [(hf.hasFDerivAt.comp_graph hu.hasFDerivAt).fderiv, fderiv_slice_right hf,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_add]
   simp
+
+/-- **The chain rule along a graph over the second factor.** If `f` is differentiable at
+`(z.2, u z)` and `u` at `z`, then the derivative of `w ↦ f (w.2, u w)` at `z` is that of `f`
+composed with the derivative `v ↦ (v.2, du(v))` of `w ↦ (w.2, u w)`. -/
+theorem fderiv_comp_snd_prodMk {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    {f : F × H → G} {u : E × F → H} {z : E × F} (hf : DifferentiableAt 𝕜 f (z.2, u z))
+    (hu : DifferentiableAt 𝕜 u z) :
+    fderiv 𝕜 (fun w ↦ f (w.2, u w)) z =
+      (fderiv 𝕜 f (z.2, u z)).comp ((ContinuousLinearMap.snd 𝕜 E F).prod (fderiv 𝕜 u z)) :=
+  (hf.hasFDerivAt.comp z (hasFDerivAt_snd.prodMk hu.hasFDerivAt)).fderiv
 
 /-- The derivative of `fun x ↦ f (x, u x)` has norm at most `‖Df‖ max 1 ‖Du‖`. -/
 theorem norm_fderiv_comp_graph_le {u : E → F} {f : E × F → G} (hu : DifferentiableAt 𝕜 u a)
@@ -439,6 +602,20 @@ theorem hasDerivAt_slice_right {u : E × 𝕜 → G} {a : E} {t : 𝕜}
     HasDerivAt (fun t ↦ u (a, t)) (fderiv 𝕜 u (a, t) (0, 1)) t :=
   hu.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_prodMk_right a t)
 
+/-- Where `u` is differentiable on a triple product `E × 𝕜 × F`, its partial derivative in the
+scalar middle variable is its derivative applied to `(0, 1, 0)`. -/
+theorem hasDerivAt_slice_right_left {u : E × 𝕜 × F → G} {a : E} {t : 𝕜} {c : F}
+    (hu : DifferentiableAt 𝕜 u (a, t, c)) :
+    HasDerivAt (fun t ↦ u (a, t, c)) (fderiv 𝕜 u (a, t, c) (0, 1, 0)) t :=
+  hu.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t a).prodMk (hasDerivAt_prodMk_left t c))
+
+/-- Where `u` is differentiable on a triple product `E × F × 𝕜`, its partial derivative in the
+scalar last variable is its derivative applied to `(0, 0, 1)`. -/
+theorem hasDerivAt_slice_right_right {u : E × F × 𝕜 → G} {a : E} {b : F} {t : 𝕜}
+    (hu : DifferentiableAt 𝕜 u (a, b, t)) :
+    HasDerivAt (fun t ↦ u (a, b, t)) (fderiv 𝕜 u (a, b, t) (0, 0, 1)) t :=
+  hu.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t a).prodMk (hasDerivAt_prodMk_right b t))
+
 /-- Where `u` is differentiable, its partial derivative in the second variable has norm at most
 the norm of its derivative. -/
 theorem norm_deriv_slice_right_le {u : E × 𝕜 → G} {a : E} {t : 𝕜}
@@ -459,6 +636,19 @@ theorem _root_.ContDiffOn.continuousOn_deriv_slice_right {u : E × 𝕜 → G} {
   exact (hasDerivAt_slice_right ((hu.differentiableOn one_ne_zero _ (hKU t ht)).differentiableAt
     (hU.mem_nhds (hKU t ht)))).deriv
 
+/-- The partial derivative in the second variable of a map `u`, evaluated along a continuous graph
+`a ↦ (a, φ a)` at whose points `u` is `C¹`, is continuous. -/
+theorem continuous_deriv_slice_right_graph {u : E × 𝕜 → G} {φ : E → 𝕜} (hφ : Continuous φ)
+    (hu : ∀ a, ContDiffAt 𝕜 1 u (a, φ a)) :
+    Continuous fun a ↦ deriv (fun t ↦ u (a, t)) (φ a) := by
+  have heq (a : E) : deriv (fun t ↦ u (a, t)) (φ a) = fderiv 𝕜 u (a, φ a) (0, 1) :=
+    (hasDerivAt_slice_right ((hu a).differentiableAt one_ne_zero)).deriv
+  simp only [heq]
+  refine continuous_iff_continuousAt.2 fun a ↦ ContinuousAt.clm_apply ?_ continuousAt_const
+  exact ContinuousAt.comp (g := fderiv 𝕜 u) (f := fun a ↦ (a, φ a))
+    ((hu a).fderiv_right (m := 0) (by norm_num)).continuousAt
+    (continuous_id.prodMk hφ).continuousAt
+
 /-- For a `C¹` map `f` on a product, `t ↦ df(a, t) v` is continuous. -/
 theorem continuous_fderiv_apply_slice_right {f : E × F → G} (hf : ContDiff 𝕜 1 f) (a : E)
     (v : E × F) : Continuous fun t ↦ fderiv 𝕜 f (a, t) v :=
@@ -473,10 +663,9 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
 
-omit [NormedSpace 𝕜 E] in
 /-- The derivatives `fderiv 𝕜 (f a) y` of the second-variable slices of `f` vanish outside the
 topological support of `(a, y) ↦ f a y`. -/
-theorem tsupport_fderiv_slice_right_subset (f : E → F → G) :
+theorem tsupport_fderiv_slice_right_subset {E : Type*} [TopologicalSpace E] (f : E → F → G) :
     tsupport (fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2) ⊆ tsupport fun p : E × F ↦ f p.1 p.2 := by
   refine closure_minimal (fun p hp ↦ by_contra fun hpf ↦ hp ?_) (isClosed_tsupport _)
   -- Near a point outside the support, the slice through it vanishes.
@@ -505,34 +694,52 @@ theorem hasDerivAt_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
   simpa [Function.comp_def] using
     (hu.hasFDerivAt.clm_apply (hasFDerivAt_const v _)).comp_hasDerivAt s hline
 
-/-- A function on `ℝ × F` that is differentiable at every point of `ℝ × T` has vanishing partial
-derivative in the first variable there exactly when it is constant along the horizontal lines
-through `T`. -/
-theorem fderiv_fst_eqOn_zero_iff {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {u : ℝ × F → G} {T : Set F}
-    (hu : ∀ z ∈ (Set.univ : Set ℝ) ×ˢ T, DifferentiableAt ℝ u z) :
-    Set.EqOn (fun z ↦ fderiv ℝ u z (1, 0)) 0 ((Set.univ : Set ℝ) ×ˢ T) ↔
+section ConstantAlongLines
+
+variable [IsRCLikeNormedField 𝕜]
+
+/-- A function on `𝕜 × F`, for `𝕜 = ℝ` or `𝕜 = ℂ`, that is differentiable at every point of
+`𝕜 × T` has vanishing partial derivative in the first variable there exactly when it is constant
+along the horizontal lines through `T`. -/
+theorem fderiv_fst_eqOn_zero_iff {u : 𝕜 × F → G} {T : Set F}
+    (hu : ∀ z ∈ (Set.univ : Set 𝕜) ×ˢ T, DifferentiableAt 𝕜 u z) :
+    Set.EqOn (fun z ↦ fderiv 𝕜 u z (1, 0)) 0 ((Set.univ : Set 𝕜) ×ˢ T) ↔
       ∀ s, ∀ t ∈ T, u (s, t) = u (0, t) := by
   -- Along each horizontal line through `T`, the partial derivative is that of `r ↦ u (r, t)`.
-  have hline (r : ℝ) {t : F} (ht : t ∈ T) :
-      HasDerivAt (fun r ↦ u (r, t)) (fderiv ℝ u (r, t) (1, 0)) r :=
+  have hline (r : 𝕜) {t : F} (ht : t ∈ T) :
+      HasDerivAt (fun r ↦ u (r, t)) (fderiv 𝕜 u (r, t) (1, 0)) r :=
     hasDerivAt_slice_left (hu (r, t) ⟨Set.mem_univ r, ht⟩)
   refine ⟨fun h s t ht ↦ ?_, fun h z hz ↦ ?_⟩
-  · refine is_const_of_deriv_eq_zero (fun r ↦ (hline r ht).differentiableAt) (fun r ↦ ?_) s 0
-    rw [(hline r ht).deriv]
-    exact h ⟨Set.mem_univ r, ht⟩
+  · refine is_const_of_fderiv_eq_zero (fun r ↦ (hline r ht).differentiableAt) (fun r ↦ ?_) s 0
+    have hr : fderiv 𝕜 u (r, t) (1, 0) = 0 := h ⟨Set.mem_univ r, ht⟩
+    rw [(hline r ht).hasFDerivAt.fderiv, hr, ContinuousLinearMap.toSpanSingleton_zero]
   · have hz' := hline z.1 hz.2
     rw [show (fun r ↦ u (r, z.2)) = fun _ ↦ u (0, z.2) from funext fun r ↦ h r z.2 hz.2] at hz'
     exact hz'.unique (hasDerivAt_const _ _)
 
-/-- A differentiable function on `ℝ × F` whose partial derivative in the first variable vanishes
-everywhere is constant along every horizontal line. -/
-theorem apply_eq_apply_zero_of_fderiv_fst_eq_zero {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {u : ℝ × F → G}
-    (hu : Differentiable ℝ u) (h : ∀ z, fderiv ℝ u z (1, 0) = 0) (s : ℝ) (b : F) :
+/-- A differentiable function on `𝕜 × F`, for `𝕜 = ℝ` or `𝕜 = ℂ`, whose partial derivative in
+the first variable vanishes everywhere is constant along every horizontal line. -/
+theorem apply_eq_apply_zero_of_fderiv_fst_eq_zero {u : 𝕜 × F → G} (hu : Differentiable 𝕜 u)
+    (h : ∀ z, fderiv 𝕜 u z (1, 0) = 0) (s : 𝕜) (b : F) :
     u (s, b) = u (0, b) :=
   (fderiv_fst_eqOn_zero_iff (T := Set.univ) fun z _ ↦ hu z).1 (fun z _ ↦ h z) s b
     (Set.mem_univ b)
+
+/-- A differentiable function on `𝕜 × F`, for `𝕜 = ℝ` or `𝕜 = ℂ`, whose partial derivative in
+the first variable vanishes everywhere and which tends to `0` along a nontrivial filter `l` on
+each horizontal line, for instance as `s → +∞` when `𝕜 = ℝ`, vanishes identically. -/
+theorem eq_zero_of_fderiv_fst_eq_zero_of_tendsto {u : 𝕜 × F → G} {l : Filter 𝕜} [l.NeBot]
+    (hu : Differentiable 𝕜 u) (h : ∀ z, fderiv 𝕜 u z (1, 0) = 0)
+    (hdecay : ∀ t, Filter.Tendsto (fun r ↦ u (r, t)) l (nhds 0)) :
+    u = 0 := by
+  funext ⟨s, t⟩
+  have hc := apply_eq_apply_zero_of_fderiv_fst_eq_zero hu h
+  have hlim := hdecay t
+  simp only [hc] at hlim
+  rw [Pi.zero_apply, hc s t]
+  exact tendsto_nhds_unique tendsto_const_nhds hlim
+
+end ConstantAlongLines
 
 section FstClmApplySnd
 
@@ -593,47 +800,65 @@ theorem fderivWithin_prodMk_fst_clm_apply_snd {s : Set X} {a₀ : X} {F : X → 
   simp only [ContinuousLinearMap.comp_apply, add_apply, ContinuousLinearMap.flip_apply]
   rw [hfst_app, hsnd_app, add_comm]
 
+/-- The derivative of `(z, v) ↦ g z v` at `(x, v)`, restricted to the second factor, is `g x`. -/
+theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : DifferentiableAt 𝕜 g x)
+    (v : F) :
+    (fderiv 𝕜 (fun p : E × F ↦ g p.1 p.2) (x, v)).comp (ContinuousLinearMap.inr 𝕜 E F) = g x := by
+  have hd := ((hg.hasFDerivAt.comp (x, v) (hasFDerivAt_fst (𝕜 := 𝕜) (p := (x, v)))).clm_apply
+    (hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, v)))).fderiv
+  dsimp only [Function.comp_def] at hd
+  ext w
+  simp [hd]
+
 end FstClmApplySnd
 
-/-- A differentiable function on `ℝ × F` whose partial derivative in the first variable vanishes
-everywhere and which tends to `0` as `s → +∞` along each horizontal line vanishes identically. -/
-theorem eq_zero_of_fderiv_fst_eq_zero_of_tendsto {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {u : ℝ × F → G}
-    (hu : Differentiable ℝ u) (h : ∀ z, fderiv ℝ u z (1, 0) = 0)
-    (hdecay : ∀ t, Filter.Tendsto (fun r ↦ u (r, t)) Filter.atTop (nhds 0)) :
-    u = 0 := by
-  funext ⟨s, t⟩
-  have hc := apply_eq_apply_zero_of_fderiv_fst_eq_zero hu h
-  have hlim := hdecay t
-  simp only [hc] at hlim
-  rw [Pi.zero_apply, hc s t]
-  exact tendsto_nhds_unique tendsto_const_nhds hlim
-
-/-- The product `η (t) * u (t, x)` of a `C¹` function of time and a `C¹` function of time and space
-has the expected derivative. -/
-theorem hasFDerivAt_mul_fst {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {η : ℝ → ℝ}
-    {u : ℝ × E → ℝ} {q : ℝ × E} (hηd : DifferentiableAt ℝ η q.1) (hud : DifferentiableAt ℝ u q) :
-    HasFDerivAt (fun p : ℝ × E ↦ η p.1 * u p)
-      (η q.1 • fderiv ℝ u q + u q • (fderiv ℝ η q.1).comp (ContinuousLinearMap.fst ℝ ℝ E)) q :=
+/-- The product `η (t) * u (t, x)` of a function of the first variable alone and a function on the
+product, with values in a normed commutative algebra, has the expected derivative. -/
+theorem hasFDerivAt_mul_fst {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {η : E → 𝔸}
+    {u : E × F → 𝔸} {q : E × F} (hηd : DifferentiableAt 𝕜 η q.1) (hud : DifferentiableAt 𝕜 u q) :
+    HasFDerivAt (fun p : E × F ↦ η p.1 * u p)
+      (η q.1 • fderiv 𝕜 u q + u q • (fderiv 𝕜 η q.1).comp (ContinuousLinearMap.fst 𝕜 E F)) q :=
   (hηd.hasFDerivAt.comp q hasFDerivAt_fst).mul hud.hasFDerivAt
 
 /-- A bound for the derivative at `q` of the product `η (t) * u (t, x)` from bounds on `η` and
-`deriv η` at `q.1` and on `u` and `fderiv ℝ u` at `q`. -/
-theorem norm_fderiv_mul_fst_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {η : ℝ → ℝ}
-    {u : ℝ × E → ℝ} {q : ℝ × E} (hηd : DifferentiableAt ℝ η q.1) (hud : DifferentiableAt ℝ u q)
-    {A A' M M' : ℝ} (hA : ‖η q.1‖ ≤ A) (hA' : ‖deriv η q.1‖ ≤ A') (huM : ‖u q‖ ≤ M)
-    (hDu : ‖fderiv ℝ u q‖ ≤ M') :
-    ‖fderiv ℝ (fun p : ℝ × E ↦ η p.1 * u p) q‖ ≤ A * M' + M * A' := by
+`fderiv 𝕜 η` at `q.1` and on `u` and `fderiv 𝕜 u` at `q`. -/
+theorem norm_fderiv_mul_fst_le {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {η : E → 𝔸}
+    {u : E × F → 𝔸} {q : E × F} (hηd : DifferentiableAt 𝕜 η q.1) (hud : DifferentiableAt 𝕜 u q)
+    {A A' M M' : ℝ} (hA : ‖η q.1‖ ≤ A) (hA' : ‖fderiv 𝕜 η q.1‖ ≤ A') (huM : ‖u q‖ ≤ M)
+    (hDu : ‖fderiv 𝕜 u q‖ ≤ M') :
+    ‖fderiv 𝕜 (fun p : E × F ↦ η p.1 * u p) q‖ ≤ A * M' + M * A' := by
   have hA0 : 0 ≤ A := (norm_nonneg _).trans hA
   have hM : 0 ≤ M := (norm_nonneg _).trans huM
+  have hfst : ‖(fderiv 𝕜 η q.1).comp (ContinuousLinearMap.fst 𝕜 E F)‖ ≤ A' :=
+    ((fderiv 𝕜 η q.1).opNorm_comp_le _).trans
+      ((mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le 𝕜 E F)).trans hA')
   rw [(hasFDerivAt_mul_fst hηd hud).fderiv]
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul]
-  · exact mul_le_mul hA hDu (norm_nonneg _) hA0
-  · refine mul_le_mul huM ((ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ ℝ E)) |>.trans ?_)
-      (norm_nonneg _) hM
-    rw [← norm_deriv_eq_norm_fderiv]
-    exact hA'
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact (ContinuousLinearMap.opNorm_smul_le _ _).trans
+      (mul_le_mul hA hDu (norm_nonneg _) hA0)
+  · exact (ContinuousLinearMap.opNorm_smul_le _ _).trans
+      (mul_le_mul huM hfst (norm_nonneg _) hM)
+
+/-- **The derivative of a change of fibre frame.** If `f : E → 𝔸` has derivative `f'` at `z`, the
+map `(y, w) ↦ (y, f y * w)` has at `(z, w)` the derivative `(u, n) ↦ (u, f z * n + w * f' u)`. -/
+theorem hasFDerivAt_prodMk_fst_mul_snd {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {f : E → 𝔸} {f' : E →L[𝕜] 𝔸} {z : E} (hf : HasFDerivAt f f' z) (w : 𝔸) :
+    HasFDerivAt (fun y : E × 𝔸 ↦ (y.1, f y.1 * y.2))
+      ((ContinuousLinearMap.fst 𝕜 E 𝔸).prod
+        (f z • ContinuousLinearMap.snd 𝕜 E 𝔸 + w • f'.comp (ContinuousLinearMap.fst 𝕜 E 𝔸)))
+      (z, w) :=
+  hasFDerivAt_fst.prodMk ((hf.comp (z, w) hasFDerivAt_fst).mul hasFDerivAt_snd)
+
+/-- The `fderiv` form of `TauCeti.hasFDerivAt_prodMk_fst_mul_snd`: if `f : E → 𝔸` is
+differentiable at `z`, the derivative of `(y, w) ↦ (y, f y * w)` at `(z, w)` is
+`(u, n) ↦ (u, f z * n + w * D f(z) u)`. -/
+theorem fderiv_prodMk_fst_mul_snd {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {f : E → 𝔸} {z : E} (hf : DifferentiableAt 𝕜 f z) (w : 𝔸) :
+    fderiv 𝕜 (fun y : E × 𝔸 ↦ (y.1, f y.1 * y.2)) (z, w) =
+      (ContinuousLinearMap.fst 𝕜 E 𝔸).prod
+        (f z • ContinuousLinearMap.snd 𝕜 E 𝔸 +
+          w • (fderiv 𝕜 f z).comp (ContinuousLinearMap.fst 𝕜 E 𝔸)) :=
+  (hasFDerivAt_prodMk_fst_mul_snd hf.hasFDerivAt w).fderiv
 
 section LineMap
 
@@ -684,6 +909,41 @@ theorem norm_fderiv_lineMap_comp_inl_le {E F : Type*} [NormedAddCommGroup E] [No
     (mem_closedBall_zero_iff.2 hfL) (mem_closedBall_zero_iff.2 hgL) ht
 
 end LineMap
+
+section Reflection
+
+open LinearIsometryEquiv (negFst)
+
+variable {u : E × F → G}
+
+/-- The derivative of the reflected map `(s, t) ↦ u(-s, t)` at `z` is the derivative of `u` at
+`(-z.1, z.2)` precomposed with the reflection. -/
+theorem fderiv_comp_neg_fst {z : E × F} :
+    fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z =
+      (fderiv 𝕜 u (-z.1, z.2)).comp
+        ((negFst 𝕜 E F).toContinuousLinearEquiv : E × F →L[𝕜] E × F) := by
+  have h : (fun w ↦ u (-w.1, w.2)) = u ∘ (negFst 𝕜 E F).toContinuousLinearEquiv := by
+    funext w
+    simp
+  rw [h, ContinuousLinearEquiv.comp_right_fderiv]
+  simp
+
+/-- The derivative of the reflected map `(s, t) ↦ u(-s, t)` at `z` in a direction `(v, 0)` along
+the first factor is minus that of `u` at `(-z.1, z.2)`. -/
+@[simp]
+theorem fderiv_comp_neg_fst_apply_mk_zero {z : E × F} (v : E) :
+    fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z (v, 0) = -fderiv 𝕜 u (-z.1, z.2) (v, 0) := by
+  rw [fderiv_comp_neg_fst, ← map_neg]
+  simp
+
+/-- The derivative of the reflected map `(s, t) ↦ u(-s, t)` at `z` in a direction `(0, y)` along
+the second factor is that of `u` at `(-z.1, z.2)`. -/
+@[simp]
+theorem fderiv_comp_neg_fst_apply_zero_mk {z : E × F} (y : F) :
+    fderiv 𝕜 (fun w ↦ u (-w.1, w.2)) z (0, y) = fderiv 𝕜 u (-z.1, z.2) (0, y) := by
+  simp [fderiv_comp_neg_fst]
+
+end Reflection
 
 end TauCeti
 

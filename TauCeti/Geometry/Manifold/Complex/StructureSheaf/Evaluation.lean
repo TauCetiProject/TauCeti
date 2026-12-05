@@ -34,11 +34,13 @@ public noncomputable section
 open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
+universe u
+
 namespace TauCeti.holomorphicStructureSheaf
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
-  (X : Type) [TopologicalSpace X] [ChartedSpace H X] (p : X)
+  (X : Type u) [TopologicalSpace X] [ChartedSpace H X] (p : X)
 
 /-- Evaluation of a holomorphic module section at a point of its domain. -/
 def sectionEval (U : Opens X) (hp : p ∈ U) :
@@ -53,6 +55,8 @@ def sectionEval (U : Opens X) (hp : p ∈ U) :
 theorem sectionEval_apply (U : Opens X) (hp : p ∈ U)
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U)) :
     sectionEval I X p U hp f = f ⟨p, hp⟩ := (rfl)
+
+variable (X : Type) [TopologicalSpace X] [ChartedSpace H X] (p : X)
 
 /-- Evaluation of holomorphic module germs at their base point. -/
 def stalkEval : TopCat.Presheaf.stalk (X := TopCat.of X)
@@ -231,6 +235,19 @@ def isLimitPointEvaluationKernel : IsLimit (KernelFork.ofι
 instance evaluationToSkyscraper_epi : Epi (evaluationToSkyscraper I X p) := by
   have (U : (Opens X)ᵒᵖ) : Epi ((evaluationToSkyscraper I X p).hom.app U) :=
     ConcreteCategory.epi_of_surjective _ (evaluationToSkyscraper_app_surjective I X p U.unop)
+  #adaptation_note /-- Before the bump to Mathlib 9a422c5b, instance search found
+  `ReflectsEpimorphisms` for `sheafToPresheaf` quickly; now it does not finish (over 20
+  minutes, apparently exploring `reflectsEpimorphisms_of_reflectsColimitsOfShape`), so the
+  faithfulness instance is supplied by hand. The original proof was:
+  ```
+  have (U : (Opens X)ᵒᵖ) : Epi ((evaluationToSkyscraper I X p).hom.app U) :=
+    ConcreteCategory.epi_of_surjective _ (evaluationToSkyscraper_app_surjective I X p U.unop)
+  exact (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)).epi_of_epi_map
+    (NatTrans.epi_of_epi_app (evaluationToSkyscraper I X p).hom)
+  ```
+  -/
+  have := Functor.reflectsEpimorphisms_of_faithful
+    (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ))
   exact (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)).epi_of_epi_map
     (NatTrans.epi_of_epi_app (evaluationToSkyscraper I X p).hom)
 

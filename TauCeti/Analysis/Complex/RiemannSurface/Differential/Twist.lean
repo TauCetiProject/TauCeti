@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Sheaf
 import Mathlib.Analysis.Meromorphic.NormalForm
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Normalize
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Ratio
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -44,8 +45,13 @@ Consequently, on a compact Riemann surface the holomorphic `1`-forms are the glo
 finite-dimensionality of the global sections of every `Ω_D` is in
 `TauCeti.Analysis.Complex.RiemannSurface.Differential.FiniteDimensional`.
 
+The same normalization turns every `1`-form which is meromorphic with order at least `-D` into a
+global section of `Ω_D` (`TauCeti.RiemannSurface.differentialSections.normalize`).
+
 ## Main definitions
 
+* `TauCeti.RiemannSurface.differentialSections.normalize`: the global section of `Ω_D` of a
+  meromorphic `1`-form with order at least `-D`.
 * `TauCeti.RiemannSurface.differentialSectionsEquivDivisorSections`: division by `ω` on sections
   over an open set.
 * `TauCeti.RiemannSurface.differentialSheafIsoDivisorSheaf`: the isomorphism `Ω_D ≅ 𝒪_E`.
@@ -137,6 +143,24 @@ private theorem isDivisorSectionAt_toDivisorSection_ratio (hη : IsDifferentialS
     norm_cast at hle ⊢
     omega
 
+variable (D) in
+/-- The **normalization** of a `1`-form `θ` which is meromorphic with order at least `-D x` at
+every point `x`, as a global section of `Ω_D`: the values of `θ` are reset at the poles allowed by
+`D` and removable singularities are filled in, so it agrees with `θ` off a closed discrete set
+(`TauCeti.RiemannSurface.differentialSections.toOneForm_normalize_eventuallyEq`). -/
+def differentialSections.normalize (θ : OneForm X) (hθ : ∀ x, θ.MeromorphicAt x)
+    (ho : ∀ x, ((-D x : ℤ) : WithTop ℤ) ≤ θ.order x) : differentialSections D ⊤ :=
+  ⟨fun y ↦ normalizeForm D θ y,
+    restrict_mem_differentialSections fun x _ ↦ isDifferentialSectionAt_normalizeForm (hθ x) (ho x)⟩
+
+/-- The normalization of `θ` agrees with `θ` on a punctured neighbourhood of every point. -/
+theorem differentialSections.toOneForm_normalize_eventuallyEq (hθ : ∀ x, θ.MeromorphicAt x)
+    (ho : ∀ x, ((-D x : ℤ) : WithTop ℤ) ≤ θ.order x) (x : X) :
+    ∀ᶠ y in 𝓝[≠] x, toOneForm D (normalize D θ hθ ho) y = θ y :=
+  (normalizeForm_eventuallyEq (D := D) (hθ x)).mono fun y hy ↦ by
+    rw [toOneForm_apply]
+    exact hy
+
 end Normalize
 
 /-! ### Sections over an open set -/
@@ -145,30 +169,15 @@ section Sections
 
 variable {D E : WeilDivisor X} {ω : OneForm X} {U : Opens X}
 
-open Classical in
-/-- A section of `Ω_D` over `U`, extended by zero to a `1`-form on `X`. -/
-private def extendSection (s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ) : OneForm X :=
-  fun y ↦ if h : y ∈ U then s ⟨y, h⟩ else 0
-
 omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem extendSection_apply (s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ) (y : U) :
-    extendSection s y = s y := by
-  simp [extendSection, y.property]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem isDifferentialSectionAt_extendSection
+private theorem isDifferentialSectionAt_extendSectionByZero
     {s : (x : U) → TangentSpace 𝓘(ℂ) (x : X) →L[ℂ] ℂ} (hs : s ∈ differentialSections D U)
-    (x : U) : IsDifferentialSectionAt D (extendSection s) x := by
+    (x : U) : IsDifferentialSectionAt D (extendSectionByZero s) x := by
   obtain ⟨η, hη, e⟩ := mem_differentialSections_iff.1 hs x
   refine hη.congr ?_
   rw [← U.isOpenEmbedding'.map_nhds_eq x, eventually_map]
   filter_upwards [e] with y hy
-  rw [extendSection_apply, hy]
-
-private theorem differentialSections_ext_nhdsNE {s t : differentialSections D U}
-    (h : ∀ x : U, ∀ᶠ y in 𝓝[≠] x, s.val y = t.val y) : s = t :=
-  Subtype.ext (eq_of_eventually_codiscrete s.property t.property
-    (eventually_codiscrete_iff_forall_eventually_nhdsNE.2 h))
+  rw [extendSectionByZero_apply_coe, hy]
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 private theorem divisorSections_ext_nhdsNE {f g : divisorSections E U}
@@ -188,12 +197,13 @@ private theorem eventually_apply_ne_zero (ho : ∀ x, ω.order x ≠ ⊤) (x : U
 
 /-- Division of a section of `Ω_D` by `ω`, as a function. -/
 private def divideSection (s : differentialSections D U) : divisorSections E U :=
-  ⟨toDivisorSection E (OneForm.ratio (extendSection s.val) ω) ∘ Subtype.val,
+  ⟨toDivisorSection E (OneForm.ratio (extendSectionByZero s.val) ω) ∘ Subtype.val,
     comp_val_mem_divisorSections fun x hx ↦ isDivisorSectionAt_toDivisorSection_ratio
-      (isDifferentialSectionAt_extendSection s.property ⟨x, hx⟩) (hω x) (ho x)⟩
+      (isDifferentialSectionAt_extendSectionByZero s.property ⟨x, hx⟩) (hω x) (ho x)⟩
 
 private theorem divideSection_apply (s : differentialSections D U) (y : U) :
-    (divideSection hω ho s).val y = toDivisorSection E (OneForm.ratio (extendSection s.val) ω) y :=
+    (divideSection hω ho s).val y =
+      toDivisorSection E (OneForm.ratio (extendSectionByZero s.val) ω) y :=
   rfl
 
 private theorem divideSection_smul_eventuallyEq (s : differentialSections D U) (x : U) :
@@ -201,9 +211,9 @@ private theorem divideSection_smul_eventuallyEq (s : differentialSections D U) (
   have ht := continuous_subtypeVal.continuousAt.tendsto_nhdsNE (x := x) Subtype.val_injective
   filter_upwards [ht.eventually
       (toDivisorSection_eventuallyEq E (OneForm.meromorphicAt_ratio
-        (isDifferentialSectionAt_extendSection s.property x).meromorphicAt (hω x))),
+        (isDifferentialSectionAt_extendSectionByZero s.property x).meromorphicAt (hω x))),
     eventually_apply_ne_zero hω (fun x ↦ by rw [ho x]; exact WithTop.coe_ne_top) x] with y hy hne
-  rw [divideSection_apply, hy, OneForm.ratio_smul hne, extendSection_apply]
+  rw [divideSection_apply, hy, OneForm.ratio_smul hne, extendSectionByZero_apply_coe]
 
 /-- Multiplication of a section of `𝒪_E` by `ω`, as a function. -/
 private def multiplySection (f : divisorSections E U) : differentialSections D U :=
@@ -255,7 +265,7 @@ def differentialSectionsEquivDivisorSections (U : Opens X) :
     refine smul_left_injective ℂ hne ?_
     simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply, smul_eq_mul] at hcs ⊢
     rw [hcs, mul_smul, hs]
-  left_inv s := differentialSections_ext_nhdsNE fun x ↦ by
+  left_inv s := differentialSections.ext_of_eventually_nhdsNE fun x ↦ by
     filter_upwards [multiplySection_eventuallyEq hω ho (divideSection hω ho s) x,
       divideSection_smul_eventuallyEq hω ho s x] with y h₁ h₂
     exact h₁.trans h₂

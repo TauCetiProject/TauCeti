@@ -20,7 +20,11 @@ it is a chain map to `R` placed in degree zero with zero differential.
 When a topological monoid `G` acts on `Y` from the left, the augmentation is linear over the
 augmentation of the DG algebra `C^□_*(G; R)` (`TauCeti.cubicalChainModuleAugmentation_smul`):
 `ε (a · m) = ε(a) ε(m)`. In other words, `ε` is linear for the action of `C^□_*(G; R)` on `R`
-through its augmentation.
+through its augmentation. More generally, pushing chains forward along a map `f : Y → Y'` that is
+constant on the orbits is linear over the augmentation
+(`TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`): `f_* (a · m) = ε(a) f_* m`, since a
+chain of positive dimension of `G` acts by families of translates, which `f` collapses to degenerate
+cubes. For `Y'` a point this is the multiplicativity of `ε`.
 
 The point chain `[y]` of a point `y` (`TauCeti.cubicalChainModulePoint`) is a cycle of augmentation
 `1` in degree `0`, and for a left action the point chain of `g` takes it to `[g • y]`
@@ -56,8 +60,11 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleAugmentation_differential`: `ε ∘ d = 0`.
 * `TauCeti.cubicalChainModuleAugmentation_mem`: `ε` preserves degrees, so it vanishes on the
   chains of positive dimension.
+* `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
+  the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
 * `TauCeti.cubicalChainModuleAugmentation_surjective`: `ε` is onto when `Y` has a point.
+* `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
 * `TauCeti.cubicalChainPoint_smul_cubicalChainModulePoint`: for a left action,
   `[g] · [y] = [g • y]`.
 * `TauCeti.op_cubicalChainPoint_smul_cubicalChainModulePoint`: for a right action,
@@ -67,6 +74,8 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleDifferential_cone_cubicalChainModulePoint`: `d (K [y]) = [v] - [y]`.
 * `TauCeti.exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero`: for a contractible
   space, a cycle of augmentation zero is a boundary.
+* `TauCeti.bijective_cohomologyMap_cubicalChainAugmentation`: for a contractible topological
+  monoid `G`, the augmentation of the DG algebra `C^□_*(G; R)` is a quasi-isomorphism.
 
 ## References
 
@@ -145,6 +154,21 @@ theorem cubicalChainModuleAugmentation_surjective (y : Y) :
     rw [cubicalChainModuleAugmentation_lof_zero, map_smul, augment_ofCube, smul_eq_mul,
       _root_.mul_one]⟩
 
+/-- **Pushing chains forward preserves their augmentation**: `ε (f_* m) = ε m`. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_linearMap {Y' G' : Type*} [TopologicalSpace Y']
+    (f : C(Y, Y')) (m : cubicalChainModule Y G R) :
+    cubicalChainModuleAugmentation Y' G' R (cubicalChainModuleLinearMap R f m) =
+      cubicalChainModuleAugmentation Y G R m := by
+  induction m using cubicalChainModule.induction_on with
+  | add m m' hm hm' => simp only [map_add, hm, hm']
+  | lof n c =>
+    rw [cubicalChainModuleLinearMap_lof]
+    rcases n with _ | k
+    · rw [cubicalChainModuleAugmentation_lof_zero, cubicalChainModuleAugmentation_lof_zero,
+        ← LinearMap.comp_apply, augment_map]
+    · simp
+
 end Augmentation
 
 section PointChain
@@ -221,6 +245,65 @@ theorem cubicalChainPoint_smul_cubicalChainModulePoint (g : G) (y : Y) :
       cubicalChainModulePoint Y H R (g • y) := by
   rw [cubicalChainPoint_def, cubicalChainModulePoint_def, cubicalChainModulePoint_def,
     lof_smul_cubicalChainModuleLof, leftAct_ofCube_point]
+
+omit [ContinuousMul G] in
+/-- Pushing the left action forward along a map that is constant on the orbits only sees the chain
+of `G` through its push-forward to the unit: if `f (g • y) = f y`, then
+`f_* (a · c) = f_* ((1)_* a · c)`. -/
+theorem map_leftAct_eq_map_leftAct_map_const_one {Y' : Type*} [TopologicalSpace Y']
+    (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = f y) {p q : ℕ}
+    (a : NormalizedCubicalChain G R p)
+    (c : NormalizedCubicalChain Y R q) :
+    map R f (p + q) (leftAct G Y R p q a c) =
+      map R f (p + q) (leftAct G Y R p q (map R (ContinuousMap.const G 1) p a) c) := by
+  have key : f.comp (leftActMap G Y) =
+      (f.comp (leftActMap G Y)).comp ((ContinuousMap.const G (1 : G)).prodMap (.id Y)) := by
+    ext x
+    simp [hf]
+  rw [leftAct_def, leftAct_def, ← LinearMap.comp_apply (map R f (p + q)), ← map_comp, key,
+    map_comp, LinearMap.comp_apply, map_crossProduct, map_id, LinearMap.id_apply, map_comp,
+    LinearMap.comp_apply]
+
+omit [ContinuousMul G] in
+/-- A `0`-chain of `G` acts through its augmentation after pushing forward along a map that is
+constant on the orbits: if `f (g • y) = f y`, then `f_* (a · c) = ε(a) f_* c` for `a` of
+dimension `0`, up to reindexing along `0 + q = q`. -/
+theorem map_leftAct_zero_of_apply_smul {Y' : Type*} [TopologicalSpace Y']
+    (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = f y) {q : ℕ}
+    (a : NormalizedCubicalChain G R 0) (c : NormalizedCubicalChain Y R q) :
+    map R f (0 + q) (leftAct G Y R 0 q a c) =
+      augment G R a • cast R (Nat.zero_add q).symm (map R f q c) := by
+  rw [map_leftAct_eq_map_leftAct_map_const_one f hf, map_const_zero, ← one_def, map_smul,
+    LinearMap.smul_apply, map_smul, ← map_cast]
+  congr 2
+  conv_rhs => rw [← one_leftAct (G := G) c]
+  rw [NormalizedCubicalChain.cast_cast, NormalizedCubicalChain.cast_rfl]
+
+/-- **Pushing forward along a map constant on the orbits is linear over the augmentation**: if
+`f (g • y) = f y` for all `g` and `y`, then `f_* (a · m) = ε(a) f_* m`. A chain of positive
+dimension of `G` acts by families of translates, which `f` collapses to degenerate cubes, and a
+`0`-chain acts through the sum of its coefficients. -/
+theorem cubicalChainModuleLinearMap_smul_of_apply_smul {Y' H' : Type*} [TopologicalSpace Y']
+    (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = f y)
+    (a : normalizedCubicalChainAlgebra G R) (m : cubicalChainModule Y H R) :
+    cubicalChainModuleLinearMap (G' := H') R f (a • m) =
+      cubicalChainAugmentation G R a • cubicalChainModuleLinearMap R f m := by
+  induction m using cubicalChainModule.induction_on with
+  | add m m' hm hm' => rw [smul_add, map_add, hm, hm', map_add, smul_add]
+  | lof q c =>
+    induction a using DirectSum.induction_on with
+    | zero => rw [zero_smul, map_zero, map_zero, zero_smul]
+    | add a a' ha ha' => rw [add_smul, map_add, ha, ha', map_add, add_smul]
+    | of p z =>
+      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof,
+        cubicalChainModuleLinearMap_lof, cubicalChainModuleLinearMap_lof,
+        cubicalChainAugmentation_lof]
+      rcases p with _ | p
+      · rw [map_leftAct_zero_of_apply_smul f hf, map_smul, cubicalChainAugmentLof_zero,
+          cubicalChainModuleLof_cast]
+      · rw [map_leftAct_eq_map_leftAct_map_const_one f hf, map_const_succ, LinearMap.zero_apply,
+          map_zero, LinearMap.zero_apply, map_zero, map_zero,
+          cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero p), zero_smul]
 
 end LeftAction
 
@@ -308,5 +391,39 @@ theorem exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero [Contra
   rw [map_neg, key, neg_neg]
 
 end Cone
+
+section Monoid
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {R : Type*} [CommRing R]
+
+/-- On the chains of a topological monoid, the augmentation of the module of cubical chains is the
+augmentation of the DG algebra of cubical chains, read through the equivalence of the two. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv
+    (a : normalizedCubicalChainAlgebra G R) :
+    cubicalChainModuleAugmentation G G R ((cubicalChainModuleEquiv G G R).symm a) =
+      cubicalChainAugmentation G R a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n y =>
+    rw [← DirectSum.lof_eq_of R]
+    exact (congrArg _ (cubicalChainModuleEquiv_symm_lof y)).trans
+      ((cubicalChainModuleAugmentation_lof n y).trans (cubicalChainAugmentation_lof n y).symm)
+  | add a b ha hb => rw [map_add, map_add, map_add, ha, hb]
+
+/-- **The chains of a contractible topological monoid are quasi-isomorphic to the ground ring**:
+the augmentation `C^□_*(G; R) → R` of the DG algebra of cubical chains induces a bijection on
+cohomology. -/
+theorem bijective_cohomologyMap_cubicalChainAugmentation [ContractibleSpace G] :
+    Function.Bijective (cubicalChainAugmentation G R).cohomologyMap := by
+  refine (cubicalChainAugmentation G R).bijective_cohomologyMap_iff_forall.2 fun a hda hea ↦ ?_
+  obtain ⟨m, hm⟩ := exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero
+    (m := (cubicalChainModuleEquiv G G R).symm a)
+    (by rw [← cubicalChainModuleEquiv_symm_differential, hda, map_zero])
+    (by rw [cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv, hea])
+  exact ⟨cubicalChainModuleEquiv G G R m, by
+    rw [← cubicalChainModuleEquiv_differential, hm, LinearEquiv.apply_symm_apply]⟩
+
+end Monoid
 
 end TauCeti

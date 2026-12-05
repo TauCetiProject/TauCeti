@@ -13,11 +13,13 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+public import TauCeti.Topology.VectorBundle.Complex.Structure
 import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -52,7 +54,9 @@ differentiable.
 * `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm`: on a
   complex curve, a `(0,1)`-form read in a chart is `w ↦ conj w • η (∂/∂x)`.
 * `TauCeti.IsRealCauchyRiemannOperator.apply_eq_of_eventuallyEq`: locality, a real Cauchy–Riemann
-  operator at `x` only sees the germ at `x` of a section differentiable at `x`.
+  operator at `x` only sees the germ at `x` of a section differentiable at `x`, and
+  `TauCeti.IsRealCauchyRiemannOperator.apply_eq_zero_of_notMem_closure`: it vanishes off the
+  closure of the nonzero locus of the section.
 * `TauCeti.IsRealCauchyRiemannOperator.leibniz_complex`: the Leibniz rule
   `D (f • ξ) = f • D ξ + (∂bar f) ⊗ ξ` of a complex linear real Cauchy–Riemann operator for
   complex valued `f`.
@@ -187,6 +191,20 @@ theorem dbarSMulRight_const (c : ℝ) (σ : Π x : M, V x) (x : M) :
     j.dbarSMulRight (fun _ ↦ c) σ x = 0 := by
   ext v
   simp [dbarSMulRight_apply, mvfderiv_const]
+
+/-- For the complex vector bundle given by a continuous complex structure `K` on a real vector
+bundle `W`, the term `(∂bar g) ⊗ ξ` read in `W` is `½ (dg v • ξ + dg (j v) • K ξ)`. -/
+theorem _root_.TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_dbarSMulRight_apply
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {W : M → Type*}
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+    (K : Bundle.ContinuousComplexStructure F' W) (g : M → ℝ) (ξ : Π x : M, K.Fiber x) (x : M)
+    (v : TangentSpace I x) :
+    K.fiberEquiv x (j.dbarSMulRight g ξ x v) =
+      (2⁻¹ : ℝ) • (d% g x v • K.fiberEquiv x (ξ x) +
+        d% g x (j x v) • K x (K.fiberEquiv x (ξ x))) := by
+  rw [dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul, K.fiberEquiv_I_smul]
 
 variable [∀ x, IsScalarTower ℝ ℂ (V x)]
 
@@ -549,6 +567,18 @@ theorem apply_eq_of_eventuallyEq [VectorBundle ℝ F V] (hD : IsRealCauchyRieman
     simp [τ]
   rw [hστ, hD.add hσ' hτ, hDτ, add_zero]
 
+/-- **Locality.** A real Cauchy–Riemann operator vanishes off the closure of the nonzero locus of
+the section. -/
+theorem apply_eq_zero_of_notMem_closure [VectorBundle ℝ F V]
+    (hD : IsRealCauchyRiemannOperator F j D) {σ : Π x : M, V x} {x : M}
+    (hx : x ∉ closure {y | σ y ≠ 0}) : D σ x = 0 := by
+  have hev : ∀ᶠ y in 𝓝 x, σ y = (0 : Π y : M, V y) y := by
+    filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hx] with y hy
+    exact Bundle.apply_eq_zero_of_notMem_closure hy
+  have h0 : MDiffAt (T% (0 : Π y : M, V y)) x := mdifferentiableAt_zeroSection ..
+  rw [hD.apply_eq_of_eventuallyEq h0 hev]
+  simpa using hD.smul_const 0 h0
+
 section Difference
 
 variable [VectorBundle ℝ F V] [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
@@ -777,6 +807,20 @@ theorem SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartA
   simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V _)]
   module
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so a one-form is a `(0,1)`-form exactly when `η (i • v) = -(i • η v)` for all `v`. -/
+theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
+    {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} :
+    (ofComplexManifold ℂ M).IsZeroOneForm η ↔ ∀ v : ℂ, η (Complex.I • v) = -(Complex.I • η v) :=
+  isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
+    -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
+    obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
+    have hJ : (ofComplexManifold ℂ M).toEndomorphism x w = Complex.I • w :=
+      ofComplexManifold_apply x w
+    beta_reduce
+    rw [hJ])
 
 namespace SmoothAlmostComplexStructure.IsZeroOneForm
 

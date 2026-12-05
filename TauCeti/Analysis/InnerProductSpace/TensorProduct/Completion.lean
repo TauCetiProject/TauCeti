@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 public import TauCeti.Analysis.Normed.Operator.Completion
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Topology.UniformSpace.Completion
 
 /-!
 # Completed tensor products of Hilbert spaces and amplified operators
@@ -17,14 +19,21 @@ public import TauCeti.Analysis.Normed.Operator.Completion
 For inner product spaces `E` and `F` over `𝕜` (`ℝ` or `ℂ`), Mathlib puts on the algebraic tensor
 product `E ⊗[𝕜] F` the inner product with `⟪x ⊗ₜ y, x' ⊗ₜ y'⟫ = ⟪x, x'⟫ ⟪y, y'⟫`. Its completion
 `UniformSpace.Completion (E ⊗[𝕜] F)` is the *completed Hilbert tensor product* `E ⊗̂ F`, a Hilbert
-space, whether or not `E` and `F` are complete. This file develops the operators on it.
+space, whether or not `E` and `F` are complete. This file develops the core API and bounded
+operators on it.
 
 * The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), so a
-  bounded operator out of `E ⊗̂ F` is determined by its values on them
-  (`TensorProduct.completion_ext`), a vector orthogonal to all of them vanishes
-  (`TensorProduct.eq_zero_of_forall_inner_coe_tmul`), and a bounded operator maps `E ⊗̂ F` into a
+  bounded (semi)linear operator out of `E ⊗̂ F` is determined by its values on them
+  (`TensorProduct.completion_ext`, `TensorProduct.completion_ext_iff`), a vector
+  orthogonal to all of them vanishes (`TensorProduct.eq_zero_of_forall_inner_coe_tmul`), vectors
+  are determined by their inner products with pure tensors
+  (`TensorProduct.ext_iff_completion_inner_tmul_right`,
+  `TensorProduct.ext_iff_completion_inner_tmul_left`), and a bounded operator maps `E ⊗̂ F` into a
   closed submodule if it maps every pure tensor there
-  (`TensorProduct.apply_mem_of_forall_apply_coe_tmul_mem`).
+  (`TensorProduct.apply_mem_of_forall_apply_coe_tmul_mem`). The bounded bilinear pure-tensor
+  creation map `TensorProduct.tmulCLM` has partial adjoints contracting against a vector in one
+  factor and generating amplified rank-one operators (`TensorProduct.flip_tmulCLM_comp_adjoint`,
+  `TensorProduct.tmulCLM_comp_adjoint`).
 * A bounded operator `f : E →L[𝕜] E'` induces the bounded operator `f ⊗ 1` on `E ⊗̂ F`, the
   *amplification* `f.rTensorCompletion F`, which extends `ContinuousLinearMap.rTensor` and sends
   `x ⊗ₜ y` to `f x ⊗ₜ y`. It is the only bounded operator doing so
@@ -38,29 +47,33 @@ space, whether or not `E` and `F` are complete. This file develops the operators
   adjoints of `f` and `g` then `mapL f' g'` is a formal adjoint of `mapL f g`
   (`TensorProduct.inner_mapL_left`), so `ContinuousLinearMap.adjoint_completion` applies.
 * Amplification preserves the operator norm when the other factor is nonzero
-  (`ContinuousLinearMap.norm_rTensorCompletion`), composition and the identity, and it commutes
-  with adjoints (`ContinuousLinearMap.adjoint_rTensorCompletion`), since `f ⊗ 1` is `f ⊗ id`
+  (`ContinuousLinearMap.norm_rTensorCompletion`, `ContinuousLinearMap.rTensorCompletionₗᵢ`),
+  composition and the identity, and it commutes with adjoints
+  (`ContinuousLinearMap.adjoint_rTensorCompletion`), since `f ⊗ 1` is `f ⊗ id`
   (`ContinuousLinearMap.rTensorCompletion_eq_mapLCompletion`) and `id` is its own formal adjoint.
   When `E` is complete, `f ↦ f ⊗ 1` is therefore a unital star algebra homomorphism
   `B(E) →⋆ₐ[𝕜] B(E ⊗̂ F)` (`ContinuousLinearMap.rTensorCompletionStarAlgHom`), injective and
   isometric when `F ≠ 0`. When `F = 0` the completed tensor product is `0`, so every amplification
-  is `0`.
+  is `0`. Amplification preserves isometries
+  (`ContinuousLinearMap.norm_rTensorCompletion_apply_of_adjoint_comp_self`,
+  `ContinuousLinearMap.norm_lTensorCompletion_apply_of_adjoint_comp_self`).
+  Composing with this homomorphism amplifies a representation `π : A → B(E)` to
+  `a ↦ π a ⊗ 1` (`NonUnitalStarAlgHom.rTensorCompletion`), and symmetrically `b ↦ 1 ⊗ ρ b`
+  (`NonUnitalStarAlgHom.lTensorCompletion`); the two amplifications commute.
 * The flip `E ⊗ F ≃ F ⊗ E` extends to a unitary `E ⊗̂ F ≃ F ⊗̂ E`, which exchanges the two
   amplifications (`ContinuousLinearMap.lTensorCompletion_commIsometry_completion`,
   `ContinuousLinearMap.rTensorCompletion_commIsometry_completion`) and the factors of `f ⊗ g`
   (`TensorProduct.mapLCompletion_commIsometry_completion`).
-* Completing a factor first does not change the completed tensor product: `E ⊗[𝕜] F` is dense in
-  `Ê ⊗[𝕜] F` (`TensorProduct.denseRange_rTensor_toComplₗᵢ`, an instance of
-  `ContinuousLinearMap.denseRange_rTensor`), which gives the unitaries
-  `E ⊗̂ F ≃ Ê ⊗̂ F` and `E ⊗̂ F ≃ E ⊗̂ F̂` (`TensorProduct.completionLeftIsometry`,
-  `TensorProduct.completionRightIsometry`). Through them the associator of the algebraic tensor
-  product extends to the unitary `(E ⊗̂ F) ⊗̂ G ≃ E ⊗̂ (F ⊗̂ G)`
-  (`TensorProduct.assocIsometryCompletion`). Bounded operators out of `(E ⊗̂ F) ⊗̂ G` are
-  determined by their values on `(x ⊗ₜ y) ⊗ₜ z` (`TensorProduct.completion_ext₃`), so the
-  associator is the only one sending it to `x ⊗ₜ (y ⊗ₜ z)`
-  (`TensorProduct.eq_assocIsometryCompletion_iff`). It is natural in each factor:
-  `(f ⊗ (g ⊗ h)) ∘ assoc = assoc ∘ ((f ⊗ g) ⊗ h)`
-  (`TensorProduct.mapLCompletion_mapLCompletion_assocIsometryCompletion`).
+
+Further constructions on completed tensor products live in sibling modules:
+* `TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv`: partial-completion
+  identifications, the associator, scalar units, and unitary conjugation formulas.
+* `TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.HilbertSum`: vector-valued `ℓ²`
+  coordinates from a Hilbert basis of one factor.
+* `TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice`: vector-functional slice
+  maps (Fubini maps).
+* `TauCeti.Analysis.InnerProductSpace.TensorProduct.Ultraweak`: ultraweak continuity of
+  amplifications and slice maps.
 
 These are the bounded operators `A ⊗ 1` and `1 ⊗ B` on tensor products of Hilbert spaces from which
 spatial tensor products of operator algebras are built, and they act on tensor products of `L²`
@@ -68,10 +81,12 @@ spaces of sections, for instance in the block operators of products of elliptic 
 
 ## References
 
-* R. V. Kadison, J. R. Ringrose, *Fundamentals of the Theory of Operator Algebras, Volume I*,
-  Academic Press, 1983, §2.6 (tensor products of Hilbert spaces and of operators).
+* J. Dixmier, *Von Neumann Algebras*, North-Holland, 1981, Part I, Chapter 2, §§3–4.
+* R. V. Kadison, J. R. Ringrose, *Fundamentals of the Theory of Operator Algebras*, Vols. I–II,
+  Academic Press, 1983–1986, §2.6 and §11.2.
 * M. Reed, B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*, Academic
   Press, 1980, §II.4 and §VIII.10.
+* M. Takesaki, *Theory of Operator Algebras I*, Springer, 1979, Chapter IV, §1 and §5.
 -/
 
 public section
@@ -79,14 +94,13 @@ public section
 noncomputable section
 
 open UniformSpace TensorProduct
-open scoped InnerProductSpace
+open scoped InnerProduct InnerProductSpace
 
-variable {𝕜 E E' E'' F F' F'' G G' : Type*} [RCLike 𝕜]
+variable {𝕜 E E' E'' F F' F'' : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
   [NormedAddCommGroup E''] [InnerProductSpace 𝕜 E''] [NormedAddCommGroup F]
   [InnerProductSpace 𝕜 F] [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F']
-  [NormedAddCommGroup F''] [InnerProductSpace 𝕜 F''] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
-  [NormedAddCommGroup G'] [InnerProductSpace 𝕜 G']
+  [NormedAddCommGroup F''] [InnerProductSpace 𝕜 F'']
 
 namespace TensorProduct
 
@@ -107,15 +121,24 @@ theorem dense_span_coe_tmul :
   exact h ▸ Completion.denseRange_coe.topologicalClosure_map_submodule
     (top_unique (Submodule.le_topologicalClosure _))
 
-/-- Two bounded operators from the completed tensor product of `E` and `F` to a Hausdorff space
-agree when they agree on pure tensors. -/
-theorem completion_ext {M : Type*} [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M] [T2Space M]
-    {l l' : Completion (E ⊗[𝕜] F) →L[𝕜] M}
-    (h : ∀ x y, l (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = l' (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F)) : l = l' := by
-  have h' : l ∘L Completion.toComplL = l' ∘L Completion.toComplL :=
-    ContinuousLinearMap.coe_inj.1 <| TensorProduct.ext' fun x y ↦ by simpa using h x y
-  exact DFunLike.coe_injective <|
-    Completion.ext l.continuous l'.continuous fun u ↦ by simpa using congr($h' u)
+/-- Two continuous semilinear maps from the completed tensor product of `E` and `F` to a Hausdorff
+space agree when they agree on pure tensors. -/
+theorem completion_ext {𝕜₂ M : Type*} [Semiring 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+    [AddCommMonoid M] [Module 𝕜₂ M] [TopologicalSpace M] [T2Space M]
+    {l l' : Completion (E ⊗[𝕜] F) →SL[σ] M}
+    (h : ∀ (x : E) (y : F), l (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = l' (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F)) : l = l' := by
+  refine DFunLike.coe_injective <| Completion.ext l.continuous l'.continuous fun z ↦ ?_
+  induction z using TensorProduct.inductionOn with
+  | tmul x y => exact h x y
+  | add _ _ hz₁ hz₂ => rw [Completion.coe_add, map_add, map_add, hz₁, hz₂]
+
+/-- Two continuous semilinear maps from the completed tensor product of `E` and `F` to a Hausdorff
+space agree if and only if they agree on pure tensors. -/
+theorem completion_ext_iff {𝕜₂ M : Type*} [Semiring 𝕜₂] {σ : 𝕜 →+* 𝕜₂}
+    [AddCommMonoid M] [Module 𝕜₂ M] [TopologicalSpace M] [T2Space M]
+    {l l' : Completion (E ⊗[𝕜] F) →SL[σ] M} :
+    l = l' ↔ ∀ (x : E) (y : F), l (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = l' (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) :=
+  ⟨fun h _ _ ↦ h ▸ rfl, completion_ext⟩
 
 /-- A vector of the completed tensor product that is orthogonal to every pure tensor vanishes. -/
 theorem eq_zero_of_forall_inner_coe_tmul {w : Completion (E ⊗[𝕜] F)}
@@ -138,131 +161,29 @@ theorem apply_mem_of_forall_apply_coe_tmul_mem {M : Type*} [AddCommGroup M] [Mod
   rw [dense_span_coe_tmul] at htop
   exact htop Submodule.mem_top
 
-section Associator
+/-- Vectors in `Completion (E ⊗[𝕜] F)` are determined by right inner products with pure tensors. -/
+theorem ext_iff_completion_inner_tmul_right {u v : Completion (E ⊗[𝕜] F)} :
+    u = v ↔ ∀ (x : E) (y : F), ⟪u, (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F)⟫_𝕜 = ⟪v, (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F)⟫_𝕜 := by
+  rw [← innerSL_inj (𝕜 := 𝕜), completion_ext_iff]; simp
 
-variable (𝕜 E F) in
-/-- The pure tensors `x ⊗ₜ y` with `x` in `E` have dense span in `Completion E ⊗[𝕜] F`, so the
-algebraic tensor product `E ⊗[𝕜] F` is dense there. -/
-theorem denseRange_rTensor_toComplₗᵢ :
-    DenseRange ((Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)).rTensor F) := by
-  have := ContinuousLinearMap.denseRange_rTensor F
-    (f := (Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)).toContinuousLinearMap) Completion.denseRange_coe
-  rwa [← LinearIsometry.toContinuousLinearMap_rTensor,
-    LinearIsometry.coe_toContinuousLinearMap] at this
+/-- Vectors in `Completion (E ⊗[𝕜] F)` are determined by left inner products with pure tensors. -/
+theorem ext_iff_completion_inner_tmul_left {u v : Completion (E ⊗[𝕜] F)} :
+    u = v ↔ ∀ (x : E) (y : F), ⟪((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)), u⟫_𝕜 =
+      ⟪((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)), v⟫_𝕜 := by
+  simp_rw [ext_iff_completion_inner_tmul_right (𝕜 := 𝕜), ← inner_conj_symm u, ← inner_conj_symm v,
+    (starRingEnd 𝕜).injective.eq_iff]
 
-variable (𝕜 E F) in
-/-- Completing the left factor does not change the completed tensor product:
-`E ⊗̂ F ≃ Ê ⊗̂ F`, sending `x ⊗ₜ y` to `x ⊗ₜ y`. -/
-def completionLeftIsometry :
-    Completion (E ⊗[𝕜] F) ≃ₗᵢ[𝕜] Completion (Completion E ⊗[𝕜] F) :=
-  LinearIsometry.completionEquivOfDenseRange _ (denseRange_rTensor_toComplₗᵢ 𝕜 E F)
-
-variable (𝕜 E F) in
-/-- Completing the right factor does not change the completed tensor product:
-`E ⊗̂ F ≃ E ⊗̂ F̂`, sending `x ⊗ₜ y` to `x ⊗ₜ y`. -/
-def completionRightIsometry :
-    Completion (E ⊗[𝕜] F) ≃ₗᵢ[𝕜] Completion (E ⊗[𝕜] Completion F) :=
-  (commIsometry 𝕜 E F).completion.trans <| (completionLeftIsometry 𝕜 F E).trans
-    (commIsometry 𝕜 (Completion F) E).completion
-
-/-- On the algebraic tensor product, completing the left factor is
-`LinearIsometry.rTensor` of the inclusion `E → Ê`. -/
-@[simp]
-theorem completionLeftIsometry_coe (u : E ⊗[𝕜] F) :
-    completionLeftIsometry 𝕜 E F u =
-      ((Completion.toComplₗᵢ.rTensor F u : Completion E ⊗[𝕜] F) :
-        Completion (Completion E ⊗[𝕜] F)) :=
-  LinearIsometry.completionEquivOfDenseRange_coe _ _ u
-
-theorem completionLeftIsometry_coe_tmul (x : E) (y : F) :
-    completionLeftIsometry 𝕜 E F (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) =
-      ((x : Completion E) ⊗ₜ[𝕜] y : Completion E ⊗[𝕜] F) := by
-  simp
-
-theorem completionRightIsometry_coe_tmul (x : E) (y : F) :
-    completionRightIsometry 𝕜 E F (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) =
-      (x ⊗ₜ[𝕜] (y : Completion F) : E ⊗[𝕜] Completion F) := by
-  simp [completionRightIsometry]
-
-/-- On the algebraic tensor product, completing the right factor is
-`LinearIsometry.lTensor` of the inclusion `F → F̂`. -/
-@[simp]
-theorem completionRightIsometry_coe (u : E ⊗[𝕜] F) :
-    completionRightIsometry 𝕜 E F u =
-      ((Completion.toComplₗᵢ.lTensor E u : E ⊗[𝕜] Completion F) :
-        Completion (E ⊗[𝕜] Completion F)) := by
-  induction u using TensorProduct.inductionOn with
-  | tmul x y => simpa using completionRightIsometry_coe_tmul x y
-  | add u v hu hv => simp only [Completion.coe_add, map_add, hu, hv]
-
-@[simp]
-theorem completionLeftIsometry_symm_coe_tmul (x : E) (y : F) :
-    (completionLeftIsometry 𝕜 E F).symm ((x : Completion E) ⊗ₜ[𝕜] y : Completion E ⊗[𝕜] F) =
-      (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) :=
-  (LinearIsometryEquiv.symm_apply_eq _).2 (completionLeftIsometry_coe_tmul x y).symm
-
-@[simp]
-theorem completionRightIsometry_symm_coe_tmul (x : E) (y : F) :
-    (completionRightIsometry 𝕜 E F).symm (x ⊗ₜ[𝕜] (y : Completion F) : E ⊗[𝕜] Completion F) =
-      (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) :=
-  (LinearIsometryEquiv.symm_apply_eq _).2 (completionRightIsometry_coe_tmul x y).symm
-
-variable (𝕜 E F G) in
-/-- The associator `(E ⊗̂ F) ⊗̂ G ≃ E ⊗̂ (F ⊗̂ G)` of completed tensor products, extending
-`TensorProduct.assocIsometry`. -/
-def assocIsometryCompletion :
-    Completion (Completion (E ⊗[𝕜] F) ⊗[𝕜] G) ≃ₗᵢ[𝕜] Completion (E ⊗[𝕜] Completion (F ⊗[𝕜] G)) :=
-  (completionLeftIsometry 𝕜 (E ⊗[𝕜] F) G).symm.trans <|
-    (assocIsometry 𝕜 E F G).completion.trans (completionRightIsometry 𝕜 E (F ⊗[𝕜] G))
-
-/-- The associator sends `(x ⊗ₜ y) ⊗ₜ z` to `x ⊗ₜ (y ⊗ₜ z)`. -/
-@[simp]
-theorem assocIsometryCompletion_coe_tmul (x : E) (y : F) (z : G) :
-    assocIsometryCompletion 𝕜 E F G
-        (((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ⊗ₜ[𝕜] z :
-          Completion (E ⊗[𝕜] F) ⊗[𝕜] G) =
-      (x ⊗ₜ[𝕜] ((y ⊗ₜ[𝕜] z : F ⊗[𝕜] G) : Completion (F ⊗[𝕜] G)) :
-        E ⊗[𝕜] Completion (F ⊗[𝕜] G)) := by
-  simp [assocIsometryCompletion]
-
-/-- The inverse associator sends `x ⊗ₜ (y ⊗ₜ z)` to `(x ⊗ₜ y) ⊗ₜ z`. -/
-@[simp]
-theorem assocIsometryCompletion_symm_coe_tmul (x : E) (y : F) (z : G) :
-    (assocIsometryCompletion 𝕜 E F G).symm
-        (x ⊗ₜ[𝕜] ((y ⊗ₜ[𝕜] z : F ⊗[𝕜] G) : Completion (F ⊗[𝕜] G)) :
-          E ⊗[𝕜] Completion (F ⊗[𝕜] G)) =
-      (((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ⊗ₜ[𝕜] z :
-        Completion (E ⊗[𝕜] F) ⊗[𝕜] G) :=
-  (LinearIsometryEquiv.symm_apply_eq _).2 (assocIsometryCompletion_coe_tmul x y z).symm
-
-/-- Two bounded operators from the completed tensor product of `E ⊗̂ F` and `G` to a Hausdorff
-space agree when they agree on the triple pure tensors `(x ⊗ₜ y) ⊗ₜ z`. -/
-theorem completion_ext₃ {M : Type*} [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M]
-    [T2Space M] {l l' : Completion (Completion (E ⊗[𝕜] F) ⊗[𝕜] G) →L[𝕜] M}
-    (h : ∀ x y z, l (((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ⊗ₜ[𝕜] z :
-        Completion (E ⊗[𝕜] F) ⊗[𝕜] G) =
-      l' (((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ⊗ₜ[𝕜] z :
-        Completion (E ⊗[𝕜] F) ⊗[𝕜] G)) :
-    l = l' :=
-  completion_ext fun c z ↦ by
-    -- For fixed `z`, both sides are bounded operators in `c`, agreeing on pure tensors `x ⊗ₜ y`.
-    have hz : l ∘L Completion.toComplL ∘L (mkL 𝕜 (Completion (E ⊗[𝕜] F)) G).flip z =
-        l' ∘L Completion.toComplL ∘L (mkL 𝕜 (Completion (E ⊗[𝕜] F)) G).flip z :=
-      completion_ext fun x y ↦ by simpa using h x y z
-    simpa using congr($hz c)
-
-/-- The associator is the only bounded operator sending `(x ⊗ₜ y) ⊗ₜ z` to `x ⊗ₜ (y ⊗ₜ z)`. -/
-theorem eq_assocIsometryCompletion_iff
-    {T : Completion (Completion (E ⊗[𝕜] F) ⊗[𝕜] G) →L[𝕜]
-      Completion (E ⊗[𝕜] Completion (F ⊗[𝕜] G))} :
-    T = (assocIsometryCompletion 𝕜 E F G : _ →L[𝕜] _) ↔
-      ∀ x y z, T (((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ⊗ₜ[𝕜] z :
-          Completion (E ⊗[𝕜] F) ⊗[𝕜] G) =
-        (x ⊗ₜ[𝕜] ((y ⊗ₜ[𝕜] z : F ⊗[𝕜] G) : Completion (F ⊗[𝕜] G)) :
-          E ⊗[𝕜] Completion (F ⊗[𝕜] G)) :=
-  ⟨fun h x y z ↦ by simp [h], fun h ↦ completion_ext₃ fun x y z ↦ by simp [h]⟩
-
-end Associator
+/-- `Completion (E ⊗[𝕜] F)` is nontrivial if and only if both `E` and `F` are nontrivial. -/
+theorem nontrivial_completion_iff :
+    Nontrivial (Completion (E ⊗[𝕜] F)) ↔ Nontrivial E ∧ Nontrivial F := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  · contrapose! h; infer_instance
+  · contrapose! h; infer_instance
+  · obtain ⟨x, hx⟩ := exists_ne (0 : E)
+    obtain ⟨y, hy⟩ := exists_ne (0 : F)
+    have : Nontrivial (E ⊗[𝕜] F) :=
+      nontrivial_of_ne (x ⊗ₜ[𝕜] y) 0 (norm_ne_zero_iff.mp <| by simp [hx, hy])
+    infer_instance
 
 section mapL
 
@@ -366,6 +287,10 @@ theorem mapLCompletion_comp (f₂ : E' →L[𝕜] E'') (f₁ : E →L[𝕜] E') 
     mapLCompletion (f₂ ∘L f₁) (g₂ ∘L g₁) = mapLCompletion f₂ g₂ ∘L mapLCompletion f₁ g₁ :=
   completion_ext fun _ _ ↦ by simp
 
+theorem mapLCompletion_mul (f₁ f₂ : E →L[𝕜] E) (g₁ g₂ : F →L[𝕜] F) :
+    mapLCompletion (f₁ * f₂) (g₁ * g₂) = mapLCompletion f₁ g₁ * mapLCompletion f₂ g₂ :=
+  mapLCompletion_comp f₁ f₂ g₁ g₂
+
 /-- The tensor product `f† ⊗ g†` is the adjoint of `f ⊗ g`. -/
 @[simp]
 theorem adjoint_mapLCompletion [CompleteSpace E] [CompleteSpace E'] [CompleteSpace F]
@@ -373,6 +298,12 @@ theorem adjoint_mapLCompletion [CompleteSpace E] [CompleteSpace E'] [CompleteSpa
     (mapLCompletion f g).adjoint = mapLCompletion f.adjoint g.adjoint :=
   ContinuousLinearMap.adjoint_completion <| inner_mapL_left
     (fun x y ↦ (f.adjoint_inner_right x y).symm) fun x y ↦ (g.adjoint_inner_right x y).symm
+
+@[simp]
+theorem star_mapLCompletion [CompleteSpace E] [CompleteSpace F]
+    (f : E →L[𝕜] E) (g : F →L[𝕜] F) :
+    star (mapLCompletion f g) = mapLCompletion (star f) (star g) := by
+  simp only [ContinuousLinearMap.star_eq_adjoint, adjoint_mapLCompletion]
 
 /-- The extension of the flip `E ⊗ F ≃ F ⊗ E` to the completions exchanges the factors of a
 tensor product of operators: `(g ⊗ f) ∘ flip = flip ∘ (f ⊗ g)`. -/
@@ -385,19 +316,6 @@ theorem mapLCompletion_commIsometry_completion (f : E →L[𝕜] E')
   | ih u =>
     simp only [LinearIsometryEquiv.completion_apply_coe, mapLCompletion_coe]
     exact congr(($(mapL_comp_commIsometry g f) u : Completion (F' ⊗[𝕜] E')))
-
-/-- The associator of completed tensor products is natural in each factor:
-`(f ⊗ (g ⊗ h)) ∘ assoc = assoc ∘ ((f ⊗ g) ⊗ h)`. -/
-theorem mapLCompletion_mapLCompletion_assocIsometryCompletion (f : E →L[𝕜] E')
-    (g : F →L[𝕜] F') (h : G →L[𝕜] G') (u : Completion (Completion (E ⊗[𝕜] F) ⊗[𝕜] G)) :
-    mapLCompletion f (mapLCompletion g h) (assocIsometryCompletion 𝕜 E F G u) =
-      assocIsometryCompletion 𝕜 E' F' G' (mapLCompletion (mapLCompletion f g) h u) := by
-  have key : mapLCompletion f (mapLCompletion g h) ∘L
-      (assocIsometryCompletion 𝕜 E F G : _ →L[𝕜] _) =
-        (assocIsometryCompletion 𝕜 E' F' G' : _ →L[𝕜] _) ∘L
-          mapLCompletion (mapLCompletion f g) h :=
-    completion_ext₃ fun x y z ↦ by simp
-  exact congr($key u)
 
 end mapL
 
@@ -517,6 +435,12 @@ theorem adjoint_rTensorCompletion [CompleteSpace E] [CompleteSpace E'] (f : E �
   exact adjoint_completion <|
     inner_mapL_left (fun x y ↦ (f.adjoint_inner_right x y).symm) fun _ _ ↦ rfl
 
+/-- The amplification `f ⊗ 1` of an isometry `f`, that is `f† f = 1`, preserves norms. -/
+theorem norm_rTensorCompletion_apply_of_adjoint_comp_self [CompleteSpace E] [CompleteSpace E']
+    {f : E →L[𝕜] E'} (hf : adjoint f ∘L f = 1) (u : Completion (E ⊗[𝕜] F)) :
+    ‖f.rTensorCompletion F u‖ = ‖u‖ :=
+  (norm_map_iff_adjoint_comp_self _).2 (by simp [← rTensorCompletion_comp, hf]) u
+
 end rTensor
 
 section lTensor
@@ -631,6 +555,12 @@ theorem adjoint_lTensorCompletion [CompleteSpace F] [CompleteSpace F'] (g : F �
   exact adjoint_completion <|
     inner_mapL_left (fun _ _ ↦ rfl) fun x y ↦ (g.adjoint_inner_right x y).symm
 
+/-- The amplification `1 ⊗ g` of an isometry `g`, that is `g† g = 1`, preserves norms. -/
+theorem norm_lTensorCompletion_apply_of_adjoint_comp_self [CompleteSpace F] [CompleteSpace F']
+    {g : F →L[𝕜] F'} (hg : adjoint g ∘L g = 1) (u : Completion (E ⊗[𝕜] F)) :
+    ‖g.lTensorCompletion E u‖ = ‖u‖ :=
+  (norm_map_iff_adjoint_comp_self _).2 (by simp [← lTensorCompletion_comp, hg]) u
+
 end lTensor
 
 /-- Amplifications on the two factors commute, with product the tensor product of the operators:
@@ -729,4 +659,144 @@ theorem lTensorCompletionStarAlgHom_injective [CompleteSpace F] [Nontrivial E] :
 
 end StarAlgHom
 
+@[simp]
+theorem rTensorCompletion_pow (f : E →L[𝕜] E) (n : ℕ) :
+    (f ^ n).rTensorCompletion F = f.rTensorCompletion F ^ n := by
+  induction n <;> simp [pow_succ, rTensorCompletion_mul, *]
+
+@[simp]
+theorem lTensorCompletion_pow (g : F →L[𝕜] F) (n : ℕ) :
+    (g ^ n).lTensorCompletion E = g.lTensorCompletion E ^ n := by
+  induction n <;> simp [pow_succ, lTensorCompletion_mul, *]
+
+variable (𝕜 E E' F) in
+/-- `f ↦ f.rTensorCompletion F` bundled as a linear isometry when `F` is nontrivial. -/
+def rTensorCompletionₗᵢ [Nontrivial F] :
+    (E →L[𝕜] E') →ₗᵢ[𝕜] (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E' ⊗[𝕜] F)) where
+  toLinearMap := ⟨⟨rTensorCompletion F, rTensorCompletion_add⟩, rTensorCompletion_smul⟩
+  norm_map' := norm_rTensorCompletion
+
+@[simp]
+theorem rTensorCompletionₗᵢ_apply [Nontrivial F] (f : E →L[𝕜] E') :
+    rTensorCompletionₗᵢ 𝕜 E E' F f = f.rTensorCompletion F := (rfl)
+
+variable (𝕜 E F F') in
+/-- `g ↦ g.lTensorCompletion E` bundled as a linear isometry when `E` is nontrivial. -/
+def lTensorCompletionₗᵢ [Nontrivial E] :
+    (F →L[𝕜] F') →ₗᵢ[𝕜] (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F')) where
+  toLinearMap := ⟨⟨lTensorCompletion E, lTensorCompletion_add⟩, lTensorCompletion_smul⟩
+  norm_map' := norm_lTensorCompletion
+
+@[simp]
+theorem lTensorCompletionₗᵢ_apply [Nontrivial E] (g : F →L[𝕜] F') :
+    lTensorCompletionₗᵢ 𝕜 E F F' g = g.lTensorCompletion E := (rfl)
+
+@[simp]
+theorem rTensorCompletion_inj [Nontrivial F] {f₁ f₂ : E →L[𝕜] E'} :
+    f₁.rTensorCompletion F = f₂.rTensorCompletion F ↔ f₁ = f₂ :=
+  (rTensorCompletionₗᵢ 𝕜 E E' F).injective.eq_iff
+
+@[simp]
+theorem lTensorCompletion_inj [Nontrivial E] {g₁ g₂ : F →L[𝕜] F'} :
+    g₁.lTensorCompletion E = g₂.lTensorCompletion E ↔ g₁ = g₂ :=
+  (lTensorCompletionₗᵢ 𝕜 E F F').injective.eq_iff
+
+@[simp]
+theorem star_rTensorCompletion [CompleteSpace E] (f : E →L[𝕜] E) :
+    star (f.rTensorCompletion F) = (star f).rTensorCompletion F := by
+  simp only [star_eq_adjoint, adjoint_rTensorCompletion]
+
+@[simp]
+theorem star_lTensorCompletion [CompleteSpace F] (g : F →L[𝕜] F) :
+    star (g.lTensorCompletion E) = (star g).lTensorCompletion E := by
+  simp only [star_eq_adjoint, adjoint_lTensorCompletion]
+
 end ContinuousLinearMap
+
+/-! ### Amplifications of representations -/
+
+namespace NonUnitalStarAlgHom
+
+variable {A B : Type*} [NonUnitalRing A] [StarRing A] [Module 𝕜 A] [NonUnitalRing B] [StarRing B]
+  [Module 𝕜 B] [CompleteSpace E] [CompleteSpace F]
+
+variable (F) in
+/-- The **left amplification** `a ↦ π a ⊗ 1` of a representation `π : A → B(E)` to the completed
+tensor product `E ⊗̂ F`. -/
+def rTensorCompletion (π : A →⋆ₙₐ[𝕜] (E →L[𝕜] E)) :
+    A →⋆ₙₐ[𝕜] (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F)) :=
+  (ContinuousLinearMap.rTensorCompletionStarAlgHom 𝕜 E F).toNonUnitalStarAlgHom.comp π
+
+variable (E) in
+/-- The **right amplification** `b ↦ 1 ⊗ ρ b` of a representation `ρ : B → B(F)` to the completed
+tensor product `E ⊗̂ F`. -/
+def lTensorCompletion (ρ : B →⋆ₙₐ[𝕜] (F →L[𝕜] F)) :
+    B →⋆ₙₐ[𝕜] (Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F)) :=
+  (ContinuousLinearMap.lTensorCompletionStarAlgHom 𝕜 E F).toNonUnitalStarAlgHom.comp ρ
+
+omit [CompleteSpace F] in
+/-- The left amplification of `π` sends `a` to `π a ⊗ 1`. -/
+@[simp]
+theorem rTensorCompletion_apply (π : A →⋆ₙₐ[𝕜] (E →L[𝕜] E)) (a : A) :
+    π.rTensorCompletion F a = (π a).rTensorCompletion F :=
+  ContinuousLinearMap.rTensorCompletionStarAlgHom_apply (π a)
+
+omit [CompleteSpace E] in
+/-- The right amplification of `ρ` sends `b` to `1 ⊗ ρ b`. -/
+@[simp]
+theorem lTensorCompletion_apply (ρ : B →⋆ₙₐ[𝕜] (F →L[𝕜] F)) (b : B) :
+    ρ.lTensorCompletion E b = (ρ b).lTensorCompletion E :=
+  ContinuousLinearMap.lTensorCompletionStarAlgHom_apply (ρ b)
+
+/-- The amplifications `π a ⊗ 1` and `1 ⊗ ρ b` commute. -/
+theorem commute_rTensorCompletion_lTensorCompletion (π : A →⋆ₙₐ[𝕜] (E →L[𝕜] E))
+    (ρ : B →⋆ₙₐ[𝕜] (F →L[𝕜] F)) (a : A) (b : B) :
+    Commute (π.rTensorCompletion F a) (ρ.lTensorCompletion E b) := by
+  rw [rTensorCompletion_apply, lTensorCompletion_apply]
+  exact ContinuousLinearMap.commute_rTensorCompletion_lTensorCompletion (π a) (ρ b)
+
+end NonUnitalStarAlgHom
+
+/-! ### Pure-tensor creation maps and amplified rank-one operators -/
+
+namespace TensorProduct
+
+variable (𝕜 E F) in
+/-- The canonical bounded bilinear map `(x, y) ↦ ↑(x ⊗ₜ[𝕜] y)` into `Completion (E ⊗[𝕜] F)`. -/
+def tmulCLM : E →L[𝕜] F →L[𝕜] Completion (E ⊗[𝕜] F) :=
+  (ContinuousLinearMap.compL 𝕜 F (E ⊗[𝕜] F) _ Completion.toComplL).comp (mkL 𝕜 E F)
+
+@[simp]
+theorem tmulCLM_apply (x : E) (y : F) :
+    tmulCLM 𝕜 E F x y = (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) := by simp [tmulCLM]
+
+theorem norm_tmulCLM_apply_le (x : E) : ‖tmulCLM 𝕜 E F x‖ ≤ ‖x‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x) fun _ ↦ by simp
+
+theorem norm_flip_tmulCLM_apply_le (y : F) : ‖(tmulCLM 𝕜 E F).flip y‖ ≤ ‖y‖ :=
+  ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg y) fun _ ↦ by simp [mul_comm]
+
+@[simp]
+theorem adjoint_flip_tmulCLM_tmul [CompleteSpace E] (ξ y : F) (x : E) :
+    ((tmulCLM 𝕜 E F).flip ξ).adjoint (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = ⟪ξ, y⟫_𝕜 • x :=
+  ext_inner_left 𝕜 fun _ ↦ by
+    simp [ContinuousLinearMap.adjoint_inner_right, inner_smul_right, mul_comm]
+
+@[simp]
+theorem adjoint_tmulCLM_tmul [CompleteSpace F] (e x : E) (y : F) :
+    (tmulCLM 𝕜 E F e).adjoint (x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) = ⟪e, x⟫_𝕜 • y :=
+  ext_inner_left 𝕜 fun _ ↦ by simp [ContinuousLinearMap.adjoint_inner_right, inner_smul_right]
+
+/-- Right pure-tensor creation composed with another's adjoint is `1 ⊗ |η⟩⟨ξ|`. -/
+theorem flip_tmulCLM_comp_adjoint [CompleteSpace E] (ξ η : F) :
+    (tmulCLM 𝕜 E F).flip η ∘L ((tmulCLM 𝕜 E F).flip ξ).adjoint =
+      (InnerProductSpace.rankOne 𝕜 η ξ).lTensorCompletion E :=
+  completion_ext fun _ _ ↦ by simp
+
+/-- Left pure-tensor creation composed with another's adjoint is `|e₂⟩⟨e₁| ⊗ 1`. -/
+theorem tmulCLM_comp_adjoint [CompleteSpace F] (e₁ e₂ : E) :
+    tmulCLM 𝕜 E F e₂ ∘L (tmulCLM 𝕜 E F e₁).adjoint =
+      (InnerProductSpace.rankOne 𝕜 e₂ e₁).rTensorCompletion F :=
+  completion_ext fun _ _ ↦ by simp [← smul_tmul', Completion.coe_smul]
+
+end TensorProduct

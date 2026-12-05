@@ -120,6 +120,15 @@ theorem map_id_apply (a : HomotopyGroup N X x) :
     rw [map_mk, GenLoop.map_id]
     rfl
 
+/-- Any quantity depending on a base point and a homotopy class at that point takes the same value
+on a class as on its image under `HomotopyGroup.map` of the identity, which only renames the base
+point along an equality of points. -/
+theorem apply_map_id {α : Sort*} {x' : X} (f : ∀ x', HomotopyGroup N X x' → α)
+    (h : ContinuousMap.id X x = x') (a : HomotopyGroup N X x) :
+    f x' (map (ContinuousMap.id X) h a) = f x a := by
+  obtain rfl : x = x' := (ContinuousMap.id_apply x).symm.trans h
+  exact congrArg (f x) (map_id_apply a)
+
 /-- Composition law: the map induced by a composite continuous map is the composite of the
 induced maps on homotopy classes. -/
 @[simp]
@@ -164,6 +173,14 @@ theorem injective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = 
   subst hfe h₁ h₂
   rfl
 
+/-- Whether `HomotopyGroup.map` identifies two classes depends only on the underlying continuous
+map, not on the presentation of the target basepoint or its proof. -/
+theorem map_eq_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
+    (h₂ : f₂ x = y₂) {a b : HomotopyGroup N X x} :
+    map f₁ h₁ a = map f₁ h₁ b ↔ map f₂ h₂ a = map f₂ h₂ b := by
+  subst hfe h₁ h₂
+  rfl
+
 /-- Whether `HomotopyGroup.map` is bijective depends only on the underlying continuous map, not on
 the presentation of the target basepoint or its proof. -/
 theorem bijective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
@@ -204,7 +221,13 @@ homomorphism for the standard group structure on homotopy groups. -/
     -- argument of `GenLoop.map`.
     rfl
 
+/-- The underlying function of the induced homomorphism is the induced map on homotopy groups. -/
 @[simp]
+theorem coe_mapHom [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y) :
+    ⇑(mapHom (N := N) f hf) = map f hf :=
+  rfl
+
+/-- The induced homomorphism acts by the induced map on each homotopy class. -/
 theorem mapHom_apply [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y)
     (a : HomotopyGroup N X x) :
     mapHom f hf a = map f hf a :=
@@ -275,6 +298,15 @@ theorem pi1EquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x
   refine congrArg FundamentalGroup.fromPath
     (congrArg Path.Homotopic.Quotient.mk (Path.ext (funext fun t => ?_)))
   simp [genLoopEquivOfUnique, GenLoop.map_apply]
+
+/-- In dimension one, the induced map on homotopy groups is the induced map on fundamental groups,
+under Mathlib's group isomorphism `pi1MulEquivFundamentalGroup` of `π_1` with the fundamental
+group. -/
+@[simp]
+theorem pi1MulEquivFundamentalGroup_map (f : C(X, Y)) (hf : f x = y) (a : π_ 1 X x) :
+    pi1MulEquivFundamentalGroup (map f hf a) =
+      FundamentalGroup.mapOfEq f hf (pi1MulEquivFundamentalGroup a) :=
+  pi1EquivFundamentalGroup_map f hf a
 
 /-- In dimension one, a map induces a bijection on homotopy groups exactly when it induces a
 bijection of fundamental groups. -/

@@ -121,7 +121,7 @@ private theorem memLp_testFunction_smul {s : ℝ≥0∞} {W : ℂ → V} (c : �
 
 /-- The field `F = η + (∂_t J) ξ - S ξ` is locally `Lˢ` when `η` is, for a Hölder triple
 `1/p + 1/q = 1/t` with `s ≤ t`. -/
-private theorem IsWeakCRSolution.memLpLoc_divergenceForm_fst {s t : ℝ≥0∞}
+theorem IsWeakCRSolution.memLpLoc_divergenceForm_fst {s t : ℝ≥0∞}
     [ENNReal.HolderTriple p q t] (h : IsWeakCRSolution q Ω J DJ S ξ η)
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hst : s ≤ t) (hη : MemLpLoc s Ω η) :
     MemLpLoc s Ω (fun z => η z + DJ z I (ξ z) - S z (ξ z)) :=
@@ -130,7 +130,7 @@ private theorem IsWeakCRSolution.memLpLoc_divergenceForm_fst {s t : ℝ≥0∞}
 
 /-- The field `G = -J F - (∂_s J) ξ - (∂_t J) (J ξ)` is locally `Lˢ` when `η` is and `J` is
 locally bounded, for a Hölder triple `1/p + 1/q = 1/t` with `s ≤ t`. -/
-private theorem IsWeakCRSolution.memLpLoc_divergenceForm_snd {s t : ℝ≥0∞}
+theorem IsWeakCRSolution.memLpLoc_divergenceForm_snd {s t : ℝ≥0∞}
     [ENNReal.HolderTriple p q t] (h : IsWeakCRSolution q Ω J DJ S ξ η)
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hJ : MemLpLoc ⊤ Ω J) (hst : s ≤ t)
     (hη : MemLpLoc s Ω η) :
@@ -391,7 +391,8 @@ private theorem inner_divergenceForm_eq (v : V) (ψ : 𝓓(Ω, ℝ)) (z : ℂ)
   have hsymm : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w 1) z I =
       fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z 1 := by
     have h := TestFunction.lineDeriv_lineDerivOp_comm ψ 1 I z
-    rwa [TestFunction.lineDeriv_eq_fderiv, TestFunction.lineDeriv_eq_fderiv, hc, hc] at h
+    rwa [TestFunction.lineDeriv_eq_fderiv _ le_top, TestFunction.lineDeriv_eq_fderiv _ le_top,
+      hc, hc] at h
   -- `J (J ξ) = -ξ` wherever the second derivative in `t` does not vanish
   have hJJξ : fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, J z (J z (ξ z))⟫_ℝ =
       -(fderiv ℝ (fun w => fderiv ℝ (ψ : ℂ → ℝ) w I) z I * ⟪v, ξ z⟫_ℝ) := by

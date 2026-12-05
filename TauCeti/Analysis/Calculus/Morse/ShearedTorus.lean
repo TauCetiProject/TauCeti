@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Basis.Fin
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Analysis.Calculus.Deriv.Growth
@@ -35,7 +39,8 @@ needed. A point of the torus is represented by a pair `(θ, φ)` of real lifts, 
 appears both as `θ = π` and as `θ = -π`.
 
 * **The negative gradient.** The metric `g` is positive definite where `h > 0`
-  (`TauCeti.shearedTorusMetric_self_pos`), and the negative gradient of `cos θ` for `g` is
+  (`TauCeti.shearedTorusMetric_self_pos`); its Gram determinant in the coordinates `(θ, φ)` is `h`
+  (`TauCeti.det_toMatrix_shearedTorusMetric`). The negative gradient of `cos θ` for `g` is
 
   `(sin θ / h θ) (∂_θ + a θ ∂_φ)` (`TauCeti.shearedTorusField`),
 
@@ -45,7 +50,9 @@ appears both as `θ = π` and as `θ = -π`.
   integral curves exist through every point for all times
   (`TauCeti.exists_hasDerivAt_shearedTorusField`).
 * **A first integral.** Along an integral curve `dφ / dθ = a(θ)`, so `φ - ∫₀^θ a` is constant
-  (`TauCeti.snd_sub_intervalIntegral_eq_of_hasDerivAt_shearedTorusField`).
+  (`TauCeti.snd_sub_intervalIntegral_eq_of_hasDerivAt_shearedTorusField`), and `φ` itself is
+  constant while the angle stays where `a` vanishes
+  (`TauCeti.snd_eq_of_hasDerivAt_shearedTorusField`).
 * **Confinement and limits.** The angle `θ` never crosses a zero of `sin`
   (`TauCeti.fst_mem_Ioo_of_hasDerivAt_shearedTorusField`), so the integral curves through the
   open upper half `0 < θ < π` and the open lower half `-π < θ < 0` form two families. A curve of
@@ -53,7 +60,9 @@ appears both as `θ = π` and as `θ = -π`.
   value of `φ - ∫₀^θ a`. A curve of the lower family runs from `(0, c)` to
   `(-π, c - ∫_{-π}^0 a)`. The lower family is the upper family for the reflected profiles
   `θ ↦ h (-θ)` and `θ ↦ a (-θ)`, under the reflection `(θ, φ) ↦ (-θ, -φ)`
-  (`TauCeti.shearedTorusField_neg`).
+  (`TauCeti.shearedTorusField_neg`). For an even `h` and an odd `a`, the map
+  `(θ, φ) ↦ (-θ, φ + c)` carries integral curves to integral curves of the same field
+  (`TauCeti.hasDerivAt_neg_fst_prodMk_snd_add_shearedTorusField`).
 * **Parametrization by the source angle.** In each family, an integral curve is determined up to
   translation in time by its source angle `c`, and every `c` occurs. So each family is a copy of
   the source circle, and its endpoint map sends `c` to `c + ∫₀^π a` for the upper family and to
@@ -64,13 +73,15 @@ the upper family ends at `φ + A` and the lower family at `φ`
 (`TauCeti.tendsto_atTop_of_hasDerivAt_shearedTorusField_of_mem_Ioo_neg_pi_zero_of_eqOn`). This is
 the pair of endpoint maps whose difference `R_A - id` is the Bott correspondence of the sheared
 torus. For `a = 0` the two families end at the same angle and the contributions cancel already on
-chains. Choosing `h` so that `g` is standard in the Morse–Bott coordinates near the critical
-circles, and the transversality of the stable and unstable manifolds, are not treated here.
+chains. Explicit profiles `h` and `a` for which `g` is standard in the Morse–Bott coordinates near
+the critical circles are constructed in `TauCeti.Analysis.Calculus.Morse.ShearedTorus.Standard`;
+the transversality of the stable and unstable manifolds is not treated here.
 
 ## Main declarations
 
 * `TauCeti.shearedTorusMetric`: the metric `h(θ) dθ² + (dφ - a(θ) dθ)²`.
 * `TauCeti.shearedTorusField`: its negative gradient of `cos θ`.
+* `TauCeti.det_toMatrix_shearedTorusMetric`: the Gram determinant of the metric is `h`.
 * `TauCeti.shearedTorusMetric_shearedTorusField`, `TauCeti.eq_shearedTorusField_iff`: the
   negative gradient property and its uniqueness.
 * `TauCeti.exists_hasDerivAt_shearedTorusField`: the flow is complete.
@@ -131,6 +142,13 @@ theorem shearedTorusMetric_self_pos {θ : ℝ} (hθ : 0 < h θ) {v : ℝ × ℝ}
       rw [mul_assoc]
       exact mul_pos hθ (mul_self_pos.2 h1)
     linarith [mul_self_nonneg (v.2 - a θ * v.1)]
+
+/-- **The Gram determinant.** In the coordinate basis `(∂_θ, ∂_φ)` the Gram matrix of the sheared
+metric is `[[h θ + a θ ^ 2, -a θ], [-a θ, 1]]`, whose determinant is `h θ`. -/
+theorem det_toMatrix_shearedTorusMetric (θ : ℝ) :
+    (LinearMap.BilinForm.toMatrix (Module.Basis.finTwoProd ℝ) (shearedTorusMetric h a θ)).det =
+      h θ := by
+  simp [Matrix.det_fin_two, LinearMap.BilinForm.toMatrix_apply]
 
 /-- The vector field `(sin θ / h θ) (∂_θ + a θ ∂_φ)`, the negative gradient of `cos θ` for the
 sheared metric. -/
@@ -243,6 +261,18 @@ private theorem hasDerivAt_neg_shearedTorusField
   rw [shearedTorusField_neg]
   exact (hγ t).neg
 
+/-- **The seam symmetry of the sheared field.** For an even coefficient `h` and an odd shear `a`,
+the map `(θ, φ) ↦ (-θ, φ + c)` carries integral curves of `TauCeti.shearedTorusField h a` to
+integral curves: it preserves the metric `h(θ) dθ² + (dφ - a(θ) dθ)²` and the function `cos θ`. -/
+theorem hasDerivAt_neg_fst_prodMk_snd_add_shearedTorusField (heven : h.Even) (hodd : a.Odd)
+    (hγ : ∀ t, HasDerivAt γ (shearedTorusField h a (γ t)) t) (c t : ℝ) :
+    HasDerivAt (fun s ↦ (-(γ s).1, (γ s).2 + c))
+      (shearedTorusField h a (-(γ t).1, (γ t).2 + c)) t := by
+  refine HasDerivAt.congr_deriv (HasDerivAt.prodMk
+    (hasDerivAt_fst_of_hasDerivAt_shearedTorusField hγ t).neg
+    ((hasDerivAt_snd_of_hasDerivAt_shearedTorusField hγ t).add_const c)) ?_
+  simp only [shearedTorusField_apply, sin_neg, heven _, hodd _, neg_div, neg_mul_neg]
+
 /-- **The first integral `φ - ∫₀^θ a`.** Along an integral curve `dφ / dθ = a(θ)`, so
 `φ - ∫₀^θ a` keeps its initial value. -/
 theorem snd_sub_intervalIntegral_eq_of_hasDerivAt_shearedTorusField (ha : Continuous a)
@@ -254,6 +284,17 @@ theorem snd_sub_intervalIntegral_eq_of_hasDerivAt_shearedTorusField (ha : Contin
     simpa only [sub_self, Pi.sub_def, comp_def] using
       (hasDerivAt_snd_of_hasDerivAt_shearedTorusField hγ s).sub h₂
   exact is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) (fun s ↦ (hd s).deriv) t 0
+
+/-- **The circle coordinate is constant where the shear vanishes.** If `a` vanishes at the angle
+of an integral curve at all times between `0` and `t`, then `φ` takes the same value at the times
+`0` and `t`. -/
+theorem snd_eq_of_hasDerivAt_shearedTorusField
+    (hγ : ∀ t, HasDerivAt γ (shearedTorusField h a (γ t)) t) {t : ℝ}
+    (ha0 : ∀ s ∈ uIcc 0 t, a (γ s).1 = 0) : (γ t).2 = (γ 0).2 := by
+  have := (convex_uIcc (0 : ℝ) t).norm_image_sub_le_of_norm_hasDerivWithin_le (C := 0)
+    (fun s _ ↦ (hasDerivAt_snd_of_hasDerivAt_shearedTorusField hγ s).hasDerivWithinAt)
+    (fun s hs ↦ by simp [ha0 s hs]) left_mem_uIcc right_mem_uIcc
+  rwa [zero_mul, norm_le_zero_iff, sub_eq_zero] at this
 
 /-- If the angle of an integral curve is a zero of `sin` at one time, it is constant. -/
 private theorem fst_eq_of_sin_eq_zero (hh : ContDiff ℝ 1 h) (hhp : Periodic h (2 * π))
@@ -335,6 +376,16 @@ private theorem tendsto_fst_of_mem_Ioo_neg_pi_zero (hh : ContDiff ℝ 1 h)
   have h := tendsto_fst_of_mem_Ioo_zero_pi (hh.comp contDiff_neg) (periodic_comp_neg hhp)
     (fun θ ↦ hpos (-θ)) (hasDerivAt_neg_shearedTorusField hγ) (neg_mem_Ioo_zero_pi h0)
   exact ⟨by simpa using h.1.neg, by simpa using h.2.neg⟩
+
+/-- **An integral curve through the upper half reaches every angle in `(0, π)`.** -/
+theorem exists_fst_eq_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi (hh : ContDiff ℝ 1 h)
+    (hhp : Periodic h (2 * π)) (hpos : ∀ θ, 0 < h θ)
+    (hγ : ∀ t, HasDerivAt γ (shearedTorusField h a (γ t)) t) (h0 : (γ 0).1 ∈ Ioo 0 π) {θ : ℝ}
+    (hθ : θ ∈ Ioo 0 π) : ∃ τ, (γ τ).1 = θ := by
+  have hlim := tendsto_fst_of_mem_Ioo_zero_pi hh hhp hpos hγ h0
+  obtain ⟨τ, -, hτ⟩ := isPreconnected_univ.intermediate_value_Ioo (by simp) (by simp)
+    (continuous_fst_of_hasDerivAt_shearedTorusField hγ).continuousOn hlim.1 hlim.2 hθ
+  exact ⟨τ, hτ⟩
 
 /-! ### Limits of the integral curves -/
 
@@ -458,10 +509,8 @@ theorem exists_eq_comp_add_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi
     (hγ₂ : ∀ t, HasDerivAt γ₂ (shearedTorusField h a (γ₂ t)) t) (h₁ : (γ₁ 0).1 ∈ Ioo 0 π)
     (h₂ : (γ₂ 0).1 ∈ Ioo 0 π) {c : ℝ} (hc₁ : Tendsto γ₁ atBot (𝓝 (0, c)))
     (hc₂ : Tendsto γ₂ atBot (𝓝 (0, c))) : ∃ τ, ∀ t, γ₂ t = γ₁ (t + τ) := by
-  have hlim := tendsto_fst_of_mem_Ioo_zero_pi hh hhp hpos hγ₁ h₁
-  obtain ⟨τ, -, hτ⟩ := isPreconnected_univ.intermediate_value_Ioo (by simp) (by simp)
-    (continuous_fst_of_hasDerivAt_shearedTorusField hγ₁).continuousOn
-    hlim.1 hlim.2 h₂
+  obtain ⟨τ, hτ⟩ :=
+    exists_fst_eq_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi hh hhp hpos hγ₁ h₁ h₂
   have e₁ := tendsto_nhds_unique hc₁ <|
     tendsto_atBot_of_hasDerivAt_shearedTorusField_of_mem_Ioo_zero_pi hh hhp hpos ha
       hγ₁ h₁

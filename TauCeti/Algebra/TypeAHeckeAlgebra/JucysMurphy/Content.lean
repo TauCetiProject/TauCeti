@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
+public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Tactic.LinearCombination
@@ -114,6 +115,16 @@ theorem sub_one_mul_additiveContent {Q : R} (hQ : Q ≠ 0) (c : ℤ) :
     rw [hrec, mul_add, hpow] at ih
     linear_combination ih
 
+/-- Positive additive contents do not vanish at a generic quantum parameter. In particular,
+this supplies the separation hypothesis for the seminormal construction at every rank. -/
+theorem additiveContent_ne_zero_of_isGenericQuantumParameter {Q : R}
+    (hQ : IsGenericQuantumParameter Q) {d : ℕ} (hd : 0 < d) :
+    additiveContent Q d ≠ 0 := by
+  intro hz
+  have h := sub_one_mul_additiveContent hQ.ne_zero (d : ℤ)
+  rw [hz, mul_zero, zpow_natCast] at h
+  exact hQ.pow_ne_one hd (sub_eq_zero.mp h.symm)
+
 /-- The cocycle identity `[a + b]_Q = [a]_Q + Q ^ a * [b]_Q` of additive contents. Like
 `additiveContent_add_one`, it holds also at `Q = 1`. -/
 theorem additiveContent_add {Q : R} (hQ : Q ≠ 0) (a b : ℤ) :
@@ -200,6 +211,22 @@ end TauCeti.TypeAHeckeAlgebra
 namespace YoungDiagram
 
 open TauCeti.TypeAHeckeAlgebra
+
+/-- Additive contents separate the addable cells when the quantum integers through
+`μ.card + 1` are nonzero. -/
+theorem injOn_additiveContent_cellContent_of_forall_ne_zero (μ : YoungDiagram)
+    {R : Type*} [Field R] {Q : R} (hQ : Q ≠ 0)
+    (hQint : ∀ d : ℕ, 0 < d → d ≤ μ.card + 1 → additiveContent Q d ≠ 0) :
+    Set.InjOn (fun c => additiveContent Q (cellContent c)) {c | IsAddable μ c} := by
+  intro c hc d hd he
+  by_contra hne
+  have hbound := (Finset.mem_Icc.mp (hc.natAbs_cellContent_sub_mem hd hne)).2
+  have habs : |cellContent c - cellContent d| < ((μ.card + 2 : ℕ) : ℤ) := by
+    rw [← Int.natCast_natAbs]
+    have hnat : (cellContent c - cellContent d).natAbs < μ.card + 2 := by omega
+    exact_mod_cast hnat
+  exact hne (μ.injOn_cellContent hc hd
+    ((additiveContent_inj hQ (fun e he' he'' => hQint e he' (by omega)) habs).mp he))
 
 /-- Additive contents separate the addable cells of a fixed diagram at every
 positive parameter, including `Q = 1`. No bound on the diagram size is needed. -/

@@ -15,7 +15,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Analysis.Calculus.Hadamard
+import TauCeti.Analysis.Calculus.Hadamard.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 public import TauCeti.Analysis.Calculus.Jet.Realization
 
@@ -296,8 +296,10 @@ private theorem coe_cutoff (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘
 private theorem tsupport_cutoff_subset_closedBall {y : E} {ε : ℝ} (hε : 0 < ε)
     (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) : tsupport (cutoff y ε u : E → F) ⊆ closedBall y ε := by
   rw [coe_cutoff]
-  exact (tsupport_smul_subset_left _ _).trans
-    (TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall unitBump.tsupport_eq.subset hε y)
+  have h := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall (r := 1)
+    (unitBump : ContDiffBump (0 : E)).tsupport_eq.subset hε y
+  rw [mul_one] at h
+  exact (tsupport_smul_subset_left _ _).trans h
 
 private theorem tsupport_cutoff_subset (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) :
     tsupport (cutoff y ε u : E → F) ⊆ tsupport (u : E → F) := by

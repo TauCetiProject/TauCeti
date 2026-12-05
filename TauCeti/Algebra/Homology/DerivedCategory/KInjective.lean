@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.KInjective
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
+public import TauCeti.Algebra.Homology.EssentiallySmall
 
 /-!
 # K-injective replacements in the derived category
@@ -28,6 +29,10 @@ triangulated functor `DerivedCategory.Qh`, it commutes with shifts and is triang
 morphisms into an object of the derived category are computed as homotopy classes of chain maps
 into its replacement, which is how unbounded right derived functors and derived `Hom` are
 constructed.
+
+Since K-injective replacement is faithful, local smallness of `C` implies local smallness of
+any choice of its derived category (`DerivedCategory.locallySmall_of_hasKInjectiveResolutions`).
+The smallness universe can be smaller than the morphism universe of that choice.
 
 The adjunction is built from Mathlib's `CochainComplex.IsKInjective.Qh_map_bijective`: maps in
 the homotopy category into a K-injective complex are the maps in the derived category. In terms of
@@ -52,6 +57,17 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
+namespace TauCeti
+
+/-- A cochain map is a quasi-isomorphism exactly when its homotopy class becomes
+invertible in the derived category. -/
+theorem isIso_Qh_map_quotient_map_iff_quasiIso [HasDerivedCategory.{w} C]
+    {K L : CochainComplex C ℤ} (f : K ⟶ L) :
+    IsIso (Qh.map ((HomotopyCategory.quotient C _).map f)) ↔ QuasiIso f :=
+  (NatIso.isIso_map_iff (quotientCompQhIso C) f).trans (isIso_Q_map_iff_quasiIso C f)
+
+end TauCeti
+
 namespace CochainComplex.IsKInjective
 
 /-- Precomposition with a quasi-isomorphism is injective on homotopy classes of maps into a
@@ -60,9 +76,7 @@ theorem nonempty_homotopy_of_comp {K K' I : CochainComplex C ℤ} [I.IsKInjectiv
     (f : K ⟶ K') [QuasiIso f] (g₁ g₂ : K' ⟶ I) (h : Homotopy (f ≫ g₁) (f ≫ g₂)) :
     Nonempty (Homotopy g₁ g₂) := by
   let := HasDerivedCategory.standard C
-  have hf : IsIso (Qh.map ((HomotopyCategory.quotient _ _).map f)) := by
-    rw [isIso_Qh_map_iff, HomotopyCategory.quotient_map_mem_quasiIso_iff]
-    exact HomologicalComplex.mem_quasiIso_iff _ |>.2 inferInstance
+  have hf := (TauCeti.isIso_Qh_map_quotient_map_iff_quasiIso f).2 inferInstance
   refine ⟨HomotopyCategory.homotopyOfEq _ _ ((Qh_map_bijective _ I).injective ?_)⟩
   rw [← cancel_epi (Qh.map ((HomotopyCategory.quotient _ _).map f))]
   simp only [← Functor.map_comp, HomotopyCategory.eq_of_homotopy _ _ h]
@@ -273,3 +287,17 @@ instance : (kInjectiveReplacement C).IsTriangulated :=
   (kInjectiveReplacementAdjunction C).isTriangulated_rightAdjoint
 
 end TauCeti
+
+namespace DerivedCategory
+
+universe w'
+
+/-- An abelian category with K-injective resolutions has a locally small unbounded derived
+category whenever the original category is locally small. This applies to any choice of
+the localization, including a choice with morphism types in a larger universe. -/
+instance locallySmall_of_hasKInjectiveResolutions [LocallySmall.{w} C]
+    [TauCeti.HasKInjectiveResolutions C] [HasDerivedCategory.{w'} C] :
+    LocallySmall.{w} (DerivedCategory C) :=
+  locallySmall_of_faithful (TauCeti.kInjectiveReplacement C)
+
+end DerivedCategory

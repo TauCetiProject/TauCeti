@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
+import Mathlib.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.AlgebraicGeometry.Modules.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Tensor products and multiplication of ideal sheaves
@@ -36,7 +38,12 @@ nonvanishing locus of that functional, `M ⊗ I → M` is not surjective on glob
   sectionwise tensor product of presheaves of modules;
 * `Scheme.IdealSheafData.sheafMul`: the multiplication morphism `I ⊗ J ⟶ I * J` of
   `𝒪_X`-modules, characterized by `sheafMul_sheafι` as the restriction of the multiplication of
-  `𝒪_X`.
+  `𝒪_X`, surjective on sections over affine opens
+  (`Scheme.IdealSheafData.sheafMul_app_surjective`) and so an epimorphism
+  (`Scheme.IdealSheafData.epi_sheafMul`); `tensorPresheafHom` is likewise locally surjective
+  (`Scheme.IdealSheafData.isLocallySurjective_tensorPresheafHom`);
+* `Scheme.IdealSheafData.sheafιUnit`: the inclusion `I ⟶ 𝒪_X` read as a morphism to the monoidal
+  unit of `X.Modules`, with its transport rule `Scheme.IdealSheafData.eqToHom_sheafιUnit`;
 * `Scheme.Modules.imageIdealSheaf_le_of_tensorLift`: a tensor lift places the functional's
   image ideal in the given ideal sheaf;
 * `Scheme.Modules.not_surjective_app_tensorIdeal`: an ideal meeting the nonvanishing locus of
@@ -76,6 +83,11 @@ theorem mul_mem_sections_mul {I J : X.IdealSheafData} {U : X.Opens} {s t : Γ(X,
   exact Ideal.mul_mem_mul hsW htW
 
 variable (I J : X.IdealSheafData) (U : X.Opens)
+
+/-- The product of the ideals of sections is contained in the sections of the product ideal
+sheaf. -/
+lemma sections_mul_sections_le : I.sections U * J.sections U ≤ (I * J).sections U :=
+  Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
 
 /-- Multiplication of local functions, as a map from sections of `I` and `J` to sections of
 `I * J`. -/
@@ -165,6 +177,44 @@ lemma tensorPresheafHom_app_tmul (s : Γ(I.sheaf, U)) (t : Γ(J.sheaf, U)) :
     (tensorPresheafHom I J).app (op U) (s ⊗ₜ t) = sectionsMul I J U s t :=
   (rfl)
 
+/-- Over an affine open `V`, multiplication `I ⊗ J ⟶ I * J` is surjective on sections: the sections
+of `I * J` form the ideal `I(V) J(V)`, the range of multiplication `I(V) ⊗ J(V) ⟶ Γ(X, V)`. -/
+private lemma tensorPresheafHom_app_surjective {V : X.Opens} (hV : IsAffineOpen V) :
+    Function.Surjective ((tensorPresheafHom I J).app (op V)) := by
+  -- The inclusion `K ⟶ 𝒪_X` identifies the sections of `K` over `V` with the ideal `K(V)`.
+  let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) := K.sheafι.appₗ V
+  have hι (K : X.IdealSheafData) : ⇑(ι K) = ⇑(K.sheafι.app V) := Modules.Hom.coe_appₗ _ _
+  let e (K : X.IdealSheafData) : Γ(K.sheaf, V) ≃ₗ[Γ(X, V)] K.ideal ⟨V, hV⟩ :=
+    (K.sheafSectionsEquiv V).trans (LinearEquiv.ofEq _ _ (K.sections_eq_ideal ⟨V, hV⟩))
+  have he (K : X.IdealSheafData) (s : Γ(K.sheaf, V)) :
+      (e K s : Γ(X, V)) = Scheme.Modules.Hom.app K.sheafι V s :=
+    (LinearEquiv.coe_ofEq_apply (K.sections_eq_ideal ⟨V, hV⟩) (K.sheafSectionsEquiv V s)).trans
+      (coe_sheafSectionsEquiv_apply K V s)
+  -- Under these identifications, multiplication of sections is `Submodule.mulMap`.
+  have h : ι (I * J) ∘ₗ ((tensorPresheafHom I J).app (op V)).hom =
+      Submodule.mulMap _ _ ∘ₗ (TensorProduct.congr (e I) (e J)).toLinearMap :=
+    TensorProduct.ext' fun s t ↦ (congrFun (hι (I * J)) _).trans <|
+      (sheafι_app_sectionsMul I J V s t).trans (congrArg₂ (· * ·) (he I s).symm (he J t).symm)
+  intro z
+  have hz := (I * J).sheafι_app_mem V z
+  rw [(I * J).sections_eq_ideal ⟨V, hV⟩, ideal_mul, Pi.mul_apply, ← Submodule.mulMap_range] at hz
+  obtain ⟨w, hw⟩ := hz
+  refine ⟨(TensorProduct.congr (e I) (e J)).symm w, (I * J).sheafι_app_injective V ?_⟩
+  rw [← hw, ← hι (I * J)]
+  exact (LinearMap.congr_fun h _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ _))
+
+/-- **Multiplication of ideal sheaves is locally surjective**, being surjective on sections over
+affine opens. -/
+lemma isLocallySurjective_tensorPresheafHom :
+    Presheaf.IsLocallySurjective (Opens.grothendieckTopology X)
+      ((PresheafOfModules.toPresheaf X.ringCatSheaf.obj).map (tensorPresheafHom I J)) where
+  imageSieve_mem {U} z x hx := by
+    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+      X.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
+    obtain ⟨w, hw⟩ := tensorPresheafHom_app_surjective I J hV
+      ((I * J).sheaf.presheaf.map (homOfLE hVU).op z)
+    exact ⟨V, homOfLE hVU, ⟨w, hw⟩, hxV⟩
+
 section SheafMul
 
 open MonoidalCategory
@@ -239,7 +289,49 @@ theorem sheafMul_sheafι :
   erw [← h]
   exact tensorPresheafHom_comp_sheafι I J
 
+/-- **Multiplication of ideal sheaves is surjective on affine sections.** Over an affine open `V`,
+every section of `I * J` is the image under `sheafMul` of a section of `I ⊗ J`: the sections of
+`I * J` form the ideal `I(V) J(V)`, whose elements are sums of products. -/
+theorem sheafMul_app_surjective {V : X.Opens} (hV : IsAffineOpen V) :
+    Function.Surjective (Scheme.Modules.Hom.app (sheafMul I J) V) := fun z ↦ by
+  obtain ⟨w, rfl⟩ := tensorPresheafHom_app_surjective I J hV z
+  -- On sections, `sheafMul` after the comparison of tensor products is `tensorPresheafHom`.
+  exact ⟨_, ConcreteCategory.congr_hom
+    (congrArg (fun φ ↦ φ.app (op V)) (forget_μ_comp_sheafMul I J)) w⟩
+
+/-- **Multiplication of ideal sheaves is an epimorphism.** Multiplication of local functions
+`I ⊗ J ⟶ I * J` is an epimorphism of `𝒪_X`-modules, for all ideal sheaves `I` and `J`, as it is
+surjective on sections over affine opens. -/
+theorem epi_sheafMul : Epi (sheafMul I J) :=
+  Scheme.Modules.Hom.epi_of_surjective_on_affineOpens _ fun _ ↦ sheafMul_app_surjective I J
+
 end SheafMul
+
+section SheafιUnit
+
+open MonoidalCategory
+
+/-- The inclusion `I ⟶ 𝒪_X`, read as a morphism to the monoidal unit of `X.Modules`, so that
+composites with morphisms out of tensor products are formed in a single category. -/
+def sheafιUnit (J : X.IdealSheafData) : J.sheaf ⟶ 𝟙_ X.Modules :=
+  J.sheafι
+
+/-- The inclusion `J ⟶ 𝒪_X`, read as a morphism to the monoidal unit, is `sheafι`. -/
+theorem sheafιUnit_def (J : X.IdealSheafData) : J.sheafιUnit = J.sheafι :=
+  (rfl)
+
+/-- The inclusion `J ⟶ 𝒪_X`, read as a morphism to the monoidal unit, is a monomorphism. -/
+instance mono_sheafιUnit (J : X.IdealSheafData) : Mono J.sheafιUnit :=
+  inferInstanceAs (Mono J.sheafι)
+
+/-- Transport along an equality of ideal sheaves commutes with the inclusions into `𝒪_X`. -/
+@[reassoc]
+lemma eqToHom_sheafιUnit {J K : X.IdealSheafData} (h : J = K) :
+    eqToHom (congrArg sheaf h) ≫ K.sheafιUnit = J.sheafιUnit := by
+  subst h
+  exact Category.id_comp _
+
+end SheafιUnit
 
 end
 

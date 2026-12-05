@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeNormal
-import TauCeti.Geometry.Manifold.VectorBundle.ComplementarySubbundle
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Complementary.Subbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -35,12 +36,15 @@ indices are constant, the spaces `ν⁻ s` and `ν⁺ s` have `C^k` local frames
 namespace `TauCeti.SmoothEmbedding`). By the smooth local frame criterion
 `TauCeti.HasLocalContMDiffSubbundleFrames.contMDiffVectorBundle` they are therefore `C^k`
 subbundles of the normal bundle, the **negative and positive normal bundles** `ν⁻` and `ν⁺`.
-Conversely, local frames of the negative normal spaces of any size `r` force the index to be `r`
-(`IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_eq_of_hasLocalSubbundleFrames`), so the
-rank of `ν⁻` is the index of the submanifold. The indices are locally constant along a Morse–Bott
-submanifold, so on a connected one the hypothesis holds automatically (the `_of_preconnectedSpace`
-versions). For a smooth function and a smooth fibre metric, the negative normal spaces of a
-submanifold of constant index therefore form a topological vector bundle whose rank is the index
+Conversely, local frames of the negative normal spaces indexed by a finite type `κ` force the index
+to be the cardinality of `κ`
+(`IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames`, and
+`IsNondegenerateCriticalSubmanifold.manifoldMorseIndex_eq_of_hasLocalSubbundleFrames` for frames
+of size `r`), so the rank of `ν⁻` is the index of the submanifold. The indices are locally
+constant along a Morse–Bott submanifold, so on a connected one the hypothesis holds automatically
+(the `_of_preconnectedSpace` versions). For a smooth function and a smooth fibre metric, the
+negative normal spaces of a submanifold of constant index therefore form a topological vector
+bundle whose rank is the index
 (`IsNondegenerateCriticalSubmanifold.hasLocalSubbundleFrames_negativeNormalSpace`). The negative
 normal bundle is the bundle whose disc bundle is attached when the critical level of the
 submanifold is crossed.
@@ -48,8 +52,9 @@ submanifold is crossed.
 The subbundles depend on the metric `g`, but their ranks do not. No eigenbasis of the normal
 Hessian is chosen. In the preferred normal-bundle trivialization at `s₀`, with fibre model `P`, the
 metric becomes a `C^k` family `G` of bilinear forms on `P`
-(`Bundle.Trivialization.contMDiffOn_compl₁₂_symmₗ`). The projections onto the negative relative
-spectral subspaces of the normal Hessian with respect to `G`, along the positive ones, are then a
+(`Bundle.ContMDiffRiemannianMetric.exists_contMDiffOn_apply_eq_inner_symm`). The projections onto
+the negative relative spectral subspaces of the normal Hessian with respect to `G`, along the
+positive ones, are then a
 `C^k` family of operators on `P` whose ranges and kernels read the negative and positive normal
 spaces in the trivialization
 (`IsNondegenerateCriticalSubmanifold.exists_contMDiffOn_negativeNormalProjection`), and a `C^k`
@@ -123,13 +128,13 @@ theorem exists_contMDiffOn_negativeNormalProjection_trivializationAt
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) (s₀ : S) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) (s₀ : S) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    let e := trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀
+    let e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀
     ∃ p : S → P →L[ℝ] P, ContMDiffOn J 𝓘(ℝ, P →L[ℝ] P) k p e.baseSet ∧
       ∀ s ∈ e.baseSet, IsIdempotentElem (p s) ∧
         h.negativeNormalSpace hn g.toRiemannianMetric s = (p s).range.map (e.symmₗ ℝ s) ∧
@@ -145,19 +150,13 @@ theorem exists_contMDiffOn_negativeNormalProjection_trivializationAt
   let := i.normalSpaceVectorBundle hn hdim
   have : IsManifold I (k + 1) M := .of_le (n := k + 2) (by gcongr; exact one_le_two)
   let := i.normalSpaceContMDiffVectorBundle hn hk hdim
-  set e := trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀
+  set e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀
   -- The metric read in the trivialization.
-  set G : S → P →L[ℝ] P →L[ℝ] ℝ := fun s ↦
-    ((g.inner s).toLinearMap₁₂.compl₁₂ (e.symmₗ ℝ s) (e.symmₗ ℝ s)).toContinuousBilinearMap
-  have hG : ContMDiffOn J 𝓘(ℝ, P →L[ℝ] P →L[ℝ] ℝ) k G e.baseSet :=
-    e.contMDiffOn_compl₁₂_symmₗ g.contMDiff.contMDiffOn
+  obtain ⟨G, hG, hGg⟩ := g.exists_contMDiffOn_apply_eq_inner_symm e
   obtain ⟨p, hp, hps⟩ := h.exists_contMDiffOn_negativeNormalProjection hn
     g.toRiemannianMetric (le_self_add.trans hk) hf hdim s₀ hG fun s hs u v ↦ by
       simp only [← normalSpaceFiberBundle_trivializationAt] at hs ⊢
-      simp only [G, LinearMap.toContinuousBilinearMap_apply, LinearMap.compl₁₂_apply,
-        ContinuousLinearMap.toLinearMap₁₂_apply, e.symmₗ_apply hs.2]
-      -- The underlying metric of `g` has the inner products of `g`, by definition.
-      rfl
+      exact hGg s hs.2 u v
   -- The normal-bundle trivialization at `s₀` is the bundle chart `e` at `s₀`.
   simp only [← normalSpaceFiberBundle_trivializationAt] at hp hps
   exact ⟨p, hp.mono fun s hs ↦ ⟨hs, hs⟩, fun s hs ↦ hps s ⟨hs, hs⟩⟩
@@ -177,7 +176,7 @@ theorem hasLocalContMDiffSubbundleFrames_negativeNormalSpace
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -197,10 +196,11 @@ theorem hasLocalContMDiffSubbundleFrames_negativeNormalSpace
   obtain ⟨p, hp, hps⟩ :=
     exists_contMDiffOn_negativeNormalProjection_trivializationAt hn h hk hf hdim g s₀
   obtain ⟨U, hUe, hU, hs₀U, X, hX, hXk⟩ :=
-    (trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀).exists_isSubbundleFrameOn_map_symmₗ
-      (trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀).open_baseSet subset_rfl hp
+    (trivializationAt P
+        (fun s ↦ i.isImmersion.NormalSpace s hn) s₀).exists_isSubbundleFrameOn_map_symmₗ
+      (trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀).open_baseSet subset_rfl hp
       (fun s hs ↦ by obtain ⟨-, -, -, hrank, -⟩ := hps s hs; exact hrank.trans (hr s))
-      (mem_baseSet_trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀)
+      (mem_baseSet_trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀)
   exact ⟨U, hU, hs₀U, X, ⟨hX.continuousOn, hX.linearIndependent, fun hy ↦ by
     obtain ⟨-, hneg, -⟩ := hps _ (hUe hy); exact (hX.span_eq hy).trans hneg.symm⟩, hXk⟩
 
@@ -219,7 +219,7 @@ theorem hasLocalContMDiffSubbundleFrames_positiveNormalSpace
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex I (-f) (i s) = r) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -239,20 +239,22 @@ theorem hasLocalContMDiffSubbundleFrames_positiveNormalSpace
   obtain ⟨p, hp, hps⟩ :=
     exists_contMDiffOn_negativeNormalProjection_trivializationAt hn h hk hf hdim g s₀
   -- The kernel of a projection `p` is the range of the complementary projection `1 - p`.
-  have hker (s : S) (hs : s ∈ (trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀).baseSet) :
+  have hker (s : S)
+      (hs : s ∈ (trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀).baseSet) :
       (1 - p s).range = (p s).ker := by
     obtain ⟨hidem, -⟩ := hps s hs
     have hP : IsIdempotentElem (p s : P →ₗ[ℝ] P) := congr(($hidem : P →ₗ[ℝ] P))
     rw [LinearMap.IsIdempotentElem.ker_eq_range_one_sub hP,
       ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_one]
   obtain ⟨U, hUe, hU, hs₀U, X, hX, hXk⟩ :=
-    (trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀).exists_isSubbundleFrameOn_map_symmₗ
-      (trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀).open_baseSet subset_rfl
+    (trivializationAt P
+        (fun s ↦ i.isImmersion.NormalSpace s hn) s₀).exists_isSubbundleFrameOn_map_symmₗ
+      (trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀).open_baseSet subset_rfl
       (A := fun s ↦ 1 - p s) ((contDiff_const.sub contDiff_id :
         ContDiff ℝ k fun A : P →L[ℝ] P ↦ 1 - A).contMDiff.comp_contMDiffOn hp)
       (fun s hs ↦ by
         obtain ⟨-, -, -, -, hnull, -⟩ := hps s hs; exact (hker s hs ▸ hnull).trans (hr s))
-      (mem_baseSet_trivializationAt P (fun s ↦ i.NormalSpace s hn) s₀)
+      (mem_baseSet_trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s₀)
   exact ⟨U, hU, hs₀U, X, ⟨hX.continuousOn, hX.linearIndependent, fun hy ↦ by
     obtain ⟨-, -, hpos, -⟩ := hps _ (hUe hy); rw [hX.span_eq hy, hker _ (hUe hy), hpos]⟩, hXk⟩
 
@@ -268,7 +270,7 @@ theorem hasLocalContMDiffSubbundleFrames_negativeNormalSpace_of_preconnectedSpac
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) (s₀ : S) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) (s₀ : S) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -292,7 +294,7 @@ theorem hasLocalContMDiffSubbundleFrames_positiveNormalSpace_of_preconnectedSpac
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) (s₀ : S) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) (s₀ : S) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -316,42 +318,29 @@ theorem contMDiff_negativeNormalProjection
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
     ContMDiff (J.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, P)) k
-      (fun w : TotalSpace P (fun s ↦ i.NormalSpace s hn) ↦
-        TotalSpace.mk' P (E := fun s ↦ i.NormalSpace s hn) w.proj
+      (fun w : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) w.proj
           (h.negativeNormalProjection hn g.toRiemannianMetric w.proj w.snd)) := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   have : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
   have : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  have : IsManifold I (k + 1) M := .of_le (n := k + 2) (by gcongr; exact one_le_two)
-  let := i.normalSpaceContMDiffVectorBundle hn hk hdim
-  intro w₀
-  rw [Bundle.contMDiffAt_totalSpace_iff]
-  refine ⟨(Bundle.contMDiff_proj _).contMDiffAt, ?_⟩
+  -- In the trivialization at any point, the projection reads as the `C^k` family `p`.
+  refine contMDiff_bundleMap_of_contMDiffOn_symm
+    (fun s ↦ h.negativeNormalProjection hn g.toRiemannianMetric s) fun s₀ ↦ ?_
   obtain ⟨p, hp, hps⟩ :=
-    exists_contMDiffOn_negativeNormalProjection_trivializationAt hn h hk hf hdim g w₀.proj
-  set e := trivializationAt P (fun s ↦ i.NormalSpace s hn) w₀.proj
-  have hw₀ : w₀.proj ∈ e.baseSet := mem_baseSet_trivializationAt P _ w₀.proj
-  have hpw : ContMDiffAt (J.prod 𝓘(ℝ, P)) 𝓘(ℝ, P →L[ℝ] P) k (fun w ↦ p w.proj) w₀ :=
-    (hp.contMDiffAt (e.open_baseSet.mem_nhds hw₀)).comp w₀ (Bundle.contMDiff_proj _).contMDiffAt
-  have he : ContMDiffAt (J.prod 𝓘(ℝ, P)) 𝓘(ℝ, P) k (fun w ↦ (e w).2) w₀ :=
-    ((e.contMDiffOn (IB := J) (n := k)).contMDiffAt
-      (e.open_source.mem_nhds (e.mem_source.mpr hw₀))).snd
-  refine (hpw.clm_apply he).congr_of_eventuallyEq ?_
-  filter_upwards [(FiberBundle.continuous_proj P _).continuousAt.preimage_mem_nhds
-    (e.open_baseSet.mem_nhds hw₀)] with w hw
-  obtain ⟨-, -, -, -, -, hpe⟩ := hps w.proj hw
-  have hy : w.snd = e.symm w.proj (e w).2 := (e.symm_proj_apply w hw).symm
-  rw [hy, ← hpe]
-  exact congr_arg Prod.snd (e.apply_mk_symm hw _)
+    exists_contMDiffOn_negativeNormalProjection_trivializationAt hn h hk hf hdim g s₀
+  refine ⟨p, hp.mono inter_subset_left, fun s hs ↦ ?_⟩
+  obtain ⟨-, -, -, -, -, hpe⟩ := hps s hs.1
+  exact hpe
 
 /-- Projecting the normal bundle onto the positive normal bundle relative to a `C^k` fibre metric,
 along the negative normal bundle, is a `C^k` map of total spaces: it is `v ↦ v - P v` for the
@@ -364,15 +353,15 @@ theorem contMDiff_sub_negativeNormalProjection
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
     ContMDiff (J.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, P)) k
-      (fun w : TotalSpace P (fun s ↦ i.NormalSpace s hn) ↦
-        TotalSpace.mk' P (E := fun s ↦ i.NormalSpace s hn) w.proj
+      (fun w : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) w.proj
           (w.snd - h.negativeNormalProjection hn g.toRiemannianMetric w.proj w.snd)) := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   have : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -386,7 +375,7 @@ theorem contMDiff_sub_negativeNormalProjection
     (contMDiff_negativeNormalProjection hn h hk hf hdim g w₀)
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨hA.1, ?_⟩
-  set e := trivializationAt P (fun s ↦ i.NormalSpace s hn) w₀.proj
+  set e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) w₀.proj
   have hw₀ : w₀.proj ∈ e.baseSet := mem_baseSet_trivializationAt P _ w₀.proj
   have he : ContMDiffAt (J.prod 𝓘(ℝ, P)) 𝓘(ℝ, P) k (fun w ↦ (e w).2) w₀ :=
     ((e.contMDiffOn (IB := J) (n := k)).contMDiffAt
@@ -395,7 +384,8 @@ theorem contMDiff_sub_negativeNormalProjection
   filter_upwards [(FiberBundle.continuous_proj P _).continuousAt.preimage_mem_nhds
     (e.open_baseSet.mem_nhds hw₀)] with w hw
   -- In the trivialization, the fibre coordinate is linear on the fibre over `w.proj`.
-  have hlin (x : i.NormalSpace w.proj hn) : (e ⟨w.proj, x⟩).2 = e.linearMapAt ℝ w.proj x := by
+  have hlin (x : i.isImmersion.NormalSpace w.proj hn) : (e ⟨w.proj, x⟩).2 =
+      e.linearMapAt ℝ w.proj x := by
     rw [e.coe_linearMapAt_of_mem hw]
   simp only [TotalSpace.mk', hlin]
   rw [map_sub]
@@ -416,7 +406,7 @@ theorem exists_bundleDiffeomorph_negativeNormalSpace
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -464,7 +454,9 @@ theorem exists_bundleDiffeomorph_negativeNormalSpace
     g'.toRiemannianMetric s).toContinuousLinearEquiv) hΦ, fun v ↦ by simp⟩
 
 /-- Projecting the negative normal spaces of `g'` along the positive normal spaces of `g` is
-continuous on the total spaces of the negative normal bundles. -/
+continuous on the total spaces of the negative normal bundles, whatever model fibre `F''` labels
+them: their topologies are the subbundle topologies, which depend only on the subbundles
+(`exists_bundleDiffeomorph_negativeNormalSpace`, `TauCeti.subbundleTotalSpaceModelHomeomorph`). -/
 theorem continuous_negativeNormalSpaceEquiv
     (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
     (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) (k + 2) f (i s))
@@ -473,18 +465,17 @@ theorem continuous_negativeNormalSpaceEquiv
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
+    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) {F'' : Type*} :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-    Continuous fun v : TotalSpace (Fin r → ℝ)
-        (fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s) ↦
-      TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    Continuous fun v : TotalSpace F'' (fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
         v.proj ((h.negativeNormalSpaceEquiv hn g'.toRiemannianMetric g.toRiemannianMetric
           v.proj).toContinuousLinearEquiv v.snd) := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
@@ -496,9 +487,18 @@ theorem continuous_negativeNormalSpaceEquiv
   let := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g hr).fiberBundle
   let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
   let := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g' hr).fiberBundle
+  let := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g.toRiemannianMetric)
+  let := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g'.toRiemannianMetric)
   obtain ⟨Φ, hΦ⟩ := h.exists_bundleDiffeomorph_negativeNormalSpace hn hk hf hdim g' g hr
-  refine Φ.continuous.congr fun v ↦ (hΦ v).trans ?_
-  rw [LinearEquiv.coe_toContinuousLinearEquiv']
+  -- Both total spaces carry the topology induced from the normal bundle, whatever their model
+  -- fibre, so the map for `F''` is continuous because the one for `Fin r → ℝ` is.
+  exact ((subbundleTotalSpaceModelHomeomorph P (Fin r → ℝ) F''
+    (h.negativeNormalSpace hn g.toRiemannianMetric)).continuous.comp
+      (Φ.continuous.comp (subbundleTotalSpaceModelHomeomorph P F'' (Fin r → ℝ)
+        (h.negativeNormalSpace hn g'.toRiemannianMetric)).continuous)).congr
+    fun v ↦ by
+      rw [Function.comp_apply, Function.comp_apply, hΦ, subbundleTotalSpaceModelHomeomorph_apply,
+        subbundleTotalSpaceModelHomeomorph_apply, LinearEquiv.coe_toContinuousLinearEquiv']
 
 /-- **The positive normal bundle does not depend on the metric, up to isomorphism.** Let `i` be a
 nondegenerate critical submanifold of `f`, with `f` of class `C^{k+2}` along it, `i` of class
@@ -516,7 +516,7 @@ theorem exists_bundleDiffeomorph_positiveNormalSpace
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex I (-f) (i s) = r) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -561,7 +561,7 @@ theorem exists_bundleDiffeomorph_positiveNormalSpace
           h.sub_negativeNormalProjection_apply_mem hn _ _).congr_of_eventuallyEq
       (.of_forall fun w ↦ TotalSpace.mk_inj.mpr <| Subtype.ext <| by
         simpa using h.projection_positiveNormalSpace_apply hn g'.toRiemannianMetric
-          (w.snd : i.NormalSpace w.proj hn))
+          (w.snd : i.isImmersion.NormalSpace w.proj hn))
   exact ⟨bundleDiffeomorph (fun s ↦ (h.positiveNormalSpaceEquiv hn g.toRiemannianMetric
     g'.toRiemannianMetric s).toContinuousLinearEquiv) hΦ, fun v ↦ by simp⟩
 
@@ -586,15 +586,15 @@ theorem contMDiff_normalMetricChange
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
     ContMDiff (J.prod 𝓘(ℝ, P)) (J.prod 𝓘(ℝ, P)) k
-      (fun v : TotalSpace P (fun s ↦ i.NormalSpace s hn) ↦
-        TotalSpace.mk' P (E := fun s ↦ i.NormalSpace s hn) v.proj
+      (fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj
           (h.normalMetricChange hn g₀.toRiemannianMetric g₁.toRiemannianMetric v.proj v.snd)) := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   have : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -623,14 +623,14 @@ def normalMetricChangeDiffeomorph
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    TotalSpace P (fun s ↦ i.NormalSpace s hn) ≃ₘ^k⟮J.prod 𝓘(ℝ, P), J.prod 𝓘(ℝ, P)⟯
-      TotalSpace P (fun s ↦ i.NormalSpace s hn) :=
+    TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ≃ₘ^k⟮J.prod 𝓘(ℝ, P), J.prod 𝓘(ℝ, P)⟯
+      TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) :=
   haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
   haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -652,8 +652,8 @@ theorem normalMetricChangeDiffeomorph_apply
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn)
-    (v : TotalSpace P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (v : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -680,8 +680,8 @@ theorem normalMetricChangeDiffeomorph_symm_apply
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn)
-    (v : TotalSpace P fun s ↦ i.NormalSpace s hn) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (v : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -713,7 +713,7 @@ theorem exists_bundleDiffeomorph_prod_negativeNormalSpace_positiveNormalSpace
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.NormalSpace s hn) {r r' : ℕ}
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r r' : ℕ}
     (hr : ∀ s, manifoldMorseIndex I f (i s) = r) (hr' : ∀ s, manifoldMorseIndex I (-f) (i s) = r') :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
@@ -728,8 +728,8 @@ theorem exists_bundleDiffeomorph_prod_negativeNormalSpace_positiveNormalSpace
           ((fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ×ᵇ
             fun s ↦ h.positiveNormalSpace hn g.toRiemannianMetric s)
         ≃ₘ^k⟮J.prod 𝓘(ℝ, (Fin r → ℝ) × (Fin r' → ℝ)), J.prod 𝓘(ℝ, P)⟯
-        TotalSpace P (fun s ↦ i.NormalSpace s hn),
-      ∀ v, Φ v = ⟨v.proj, (v.snd.1 : i.NormalSpace v.proj hn) + v.snd.2⟩ := by
+        TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn),
+      ∀ v, Φ v = ⟨v.proj, (v.snd.1 : i.isImmersion.NormalSpace v.proj hn) + v.snd.2⟩ := by
   have : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   have : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
   have : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
@@ -767,7 +767,7 @@ theorem hasLocalSubbundleFrames_negativeNormalSpace
     (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.NormalSpace s hn) {r : ℕ}
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
     (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
@@ -794,13 +794,72 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **The rank of the negative normal bundle is the Morse index.** If the negative normal spaces
 of a nondegenerate critical submanifold relative to a fibre metric `g` have continuous local frames
-of size `r`, then the Morse index of `f` is `r` all along the submanifold, since every negative
-normal space has the dimension of the index (`finrank_negativeNormalSpace`). This is the converse
-of `hasLocalSubbundleFrames_negativeNormalSpace`. -/
+indexed by a finite type `κ`, then the Morse index of `f` is the cardinality of `κ` all along the
+submanifold, since every negative normal space has the dimension of the index
+(`finrank_negativeNormalSpace`). -/
+theorem manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames
+    (h : i.IsNondegenerateCriticalSubmanifold f)
+        (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Fintype κ] (hV : HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g))
+    (s : S) : manifoldMorseIndex I f (i s) = Fintype.card κ := by
+  rw [← h.finrank_negativeNormalSpace hn g, hV.finrank_eq]
+
+/-- **The rank of the negative normal bundle is the Morse index.** If the negative normal spaces
+of a nondegenerate critical submanifold relative to a fibre metric `g` have continuous local frames
+of size `r`, then the Morse index of `f` is `r` all along the submanifold
+(`manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames`). This is the converse of
+`hasLocalSubbundleFrames_negativeNormalSpace`. -/
 theorem manifoldMorseIndex_eq_of_hasLocalSubbundleFrames
-    (h : i.IsNondegenerateCriticalSubmanifold f) (g : RiemannianMetric fun s ↦ i.NormalSpace s hn)
+    (h : i.IsNondegenerateCriticalSubmanifold f)
+        (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn)
     {r : ℕ} (hV : HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g)) (s : S) :
-    manifoldMorseIndex I f (i s) = r := by
-  rw [← h.finrank_negativeNormalSpace hn g, hV.finrank_eq, Fintype.card_fin]
+    manifoldMorseIndex I f (i s) = r :=
+  (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn g hV s).trans (Fintype.card_fin r)
+
+end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
+
+/-! ### The metric change between smooth negative normal bundles -/
+
+namespace TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
+  {f : M → ℝ} {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
+  [I.Boundaryless] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+
+/-- For a smooth function `f` and two smooth fibre metrics `g` and `g'`, where the negative normal
+spaces of `g'` have continuous local frames indexed by a finite type `κ`, the projection
+`B : ν⁻_g ≃ ν⁻_{g'}` along the positive normal bundle of `g'` (`negativeNormalSpaceEquiv`) is
+continuous on the total spaces, whatever model fibre `F''` labels them. This is
+`continuous_negativeNormalSpaceEquiv`, with the Morse index read off the frames
+(`manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames`). -/
+theorem continuous_negativeNormalSpaceEquiv_of_hasLocalSubbundleFrames
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g g' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type*} [Finite κ]
+    (hV' : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
+    (F'' : Type*) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    Continuous fun v : TotalSpace F'' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s)
+        v.proj ((h.negativeNormalSpaceEquiv hn g.toRiemannianMetric g'.toRiemannianMetric
+          v.proj).toContinuousLinearEquiv v.snd) := by
+  have := Fintype.ofFinite κ
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (∞ + 1) S := .of_le (n := ∞) (by simp)
+  exact h.continuous_negativeNormalSpaceEquiv hn (k := ∞) (by simp)
+    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g' g
+    (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV')
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold

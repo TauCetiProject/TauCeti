@@ -50,13 +50,18 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   spheres, with the integral and integrability forms
   `TauCeti.setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one`,
   `TauCeti.setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one` and
-  `TauCeti.integrableOn_sphere_iff`. For `r ≤ 0` the sphere contains at most its center
+  `TauCeti.integrableOn_sphere_iff`. For the total measure, see
+  `TauCeti.euclideanHausdorffMeasure_sphere_eq_mul_sphere_zero_one`.
+  For `r ≤ 0` the sphere contains at most its center
   (`TauCeti.setIntegral_sphere_eq_zero_of_nonpos`).
 * `TauCeti.euclideanHausdorffMeasure_image_eq_finrank_mul_volume_Ioo_smul`: the cone formula for
   a regular injective parametrization of a piece of the unit sphere.
 * `TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure`: Mathlib's surface measure on the
   unit sphere is normalized `(n - 1)`-dimensional Hausdorff measure.
-* `TauCeti.euclideanHausdorffMeasure_restrict_sphere`: the same comparison as measures on `E`.
+* `TauCeti.euclideanHausdorffMeasure_restrict_sphere`: the same comparison as measures on `E`,
+  with its almost-everywhere, lower-integral and integrability forms
+  `TauCeti.ae_toSphere_volume_iff`, `TauCeti.lintegral_toSphere_volume` and
+  `TauCeti.integrable_toSphere_volume_iff`.
 * `TauCeti.euclideanHausdorffMeasure_sphere_zero_one_eq_ofReal`: the unit sphere has
   `(n - 1)`-dimensional Hausdorff measure `2 π ^ (n / 2) / Γ(n / 2)`.
 * `TauCeti.toSphere_volume_apply_univ`: the same value `2 π ^ (n / 2) / Γ(n / 2)` for the total
@@ -70,6 +75,12 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   (`TauCeti.euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume`).
 * `TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma`, `TauCeti.roundSphereVolume_pos`: the
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
+* `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
+  `TauCeti.roundSphereVolume_two`: `|S⁰| = 2`, `|S¹| = 2π` and `|S²| = 4π`.
+* `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
+  is bounded at infinity is integrable on the spheres of large radius around the origin.
+* `TauCeti.tendsto_setIntegral_sphere_of_isLittleO`: in dimension `d + 1`, the integral over the
+  sphere of radius `r` of a function that is `o(‖x‖ ^ (-d))` at infinity tends to `0` as `r → ∞`.
 
 ## References
 
@@ -124,6 +135,15 @@ theorem euclideanHausdorffMeasure_restrict_sphere_eq_smul_map (d : ℕ) (c : E) 
   rw [restrict_apply hs, _root_.smul_apply, φ.map_apply,
     restrict_apply' isClosed_sphere.measurableSet, ← hpre, ← preimage_inter, smul_eq_mul, ← himage,
     φ.image_preimage]
+
+/-- The `d`-dimensional Euclidean Hausdorff measure of a sphere of radius `r > 0` is
+`r ^ d` times that of the unit sphere. -/
+theorem euclideanHausdorffMeasure_sphere_eq_mul_sphere_zero_one (d : ℕ) (c : E) {r : ℝ}
+    (hr : 0 < r) :
+    μHE[d] (sphere c r) = ENNReal.ofReal r ^ d * μHE[d] (sphere (0 : E) 1) := by
+  rw [← restrict_apply_univ, euclideanHausdorffMeasure_restrict_sphere_eq_smul_map d c hr,
+    _root_.smul_apply, map_apply (by fun_prop) MeasurableSet.univ, preimage_univ,
+    restrict_apply_univ, smul_eq_mul]
 
 /-- **Rescaling integrals over spheres.** For `r > 0`, integrating a nonnegative function against
 `d`-dimensional Hausdorff measure on `sphere c r` amounts to integrating its pullback by
@@ -368,6 +388,33 @@ theorem euclideanHausdorffMeasure_restrict_sphere :
   rw [toSphere_volume_eq_comap_euclideanHausdorffMeasure,
     (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).map_comap, Subtype.range_coe]
 
+/-- A property holds almost everywhere on the unit sphere for Mathlib's surface measure
+`Measure.toSphere volume` exactly when it holds almost everywhere on the sphere for normalized
+`(n - 1)`-dimensional Hausdorff measure. -/
+theorem ae_toSphere_volume_iff {p : E → Prop} :
+    (∀ᵐ y : sphere (0 : E) 1 ∂(volume : Measure E).toSphere, p y) ↔
+      ∀ᵐ y ∂(μHE[finrank ℝ E - 1] : Measure E).restrict (sphere 0 1), p y := by
+  rw [euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).ae_map_iff]
+
+/-- Lower integrals over the unit sphere for Mathlib's surface measure `Measure.toSphere volume`
+are lower integrals for normalized `(n - 1)`-dimensional Hausdorff measure. -/
+theorem lintegral_toSphere_volume (g : E → ℝ≥0∞) :
+    ∫⁻ y : sphere (0 : E) 1, g y ∂(volume : Measure E).toSphere =
+      ∫⁻ y in sphere 0 1, g y ∂(μHE[finrank ℝ E - 1] : Measure E) := by
+  rw [euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).lintegral_map]
+
+/-- A function is integrable on the unit sphere for Mathlib's surface measure
+`Measure.toSphere volume` exactly when it is integrable on the sphere for normalized
+`(n - 1)`-dimensional Hausdorff measure. -/
+theorem integrable_toSphere_volume_iff {F : Type*} [NormedAddCommGroup F] {g : E → F} :
+    Integrable (fun y : sphere (0 : E) 1 ↦ g y) (volume : Measure E).toSphere ↔
+      IntegrableOn g (sphere 0 1) (μHE[finrank ℝ E - 1] : Measure E) := by
+  rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff,
+    Function.comp_def]
+
 /-- The unit sphere of an `n`-dimensional real inner product space has `(n - 1)`-dimensional
 Hausdorff measure `n ω_n`, where `ω_n` is the volume of the unit ball. -/
 theorem euclideanHausdorffMeasure_sphere_zero_one :
@@ -409,9 +456,29 @@ unit ball. -/
 theorem euclideanHausdorffMeasure_sphere (c : E) {r : ℝ} (hr : 0 < r) :
     μHE[finrank ℝ E - 1] (sphere c r) =
       finrank ℝ E * volume (ball (0 : E) 1) * ENNReal.ofReal r ^ (finrank ℝ E - 1) := by
-  rw [← restrict_apply_univ, euclideanHausdorffMeasure_restrict_sphere_eq_smul_map _ c hr,
-    _root_.smul_apply, map_apply (by fun_prop) MeasurableSet.univ, preimage_univ,
-    restrict_apply_univ, euclideanHausdorffMeasure_sphere_zero_one, smul_eq_mul, mul_comm]
+  rw [euclideanHausdorffMeasure_sphere_eq_mul_sphere_zero_one _ c hr,
+    euclideanHausdorffMeasure_sphere_zero_one, mul_comm]
+
+/-- Every sphere has finite codimension-one Euclidean Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_sphere_lt_top (c : E) (r : ℝ) :
+    μHE[finrank ℝ E - 1] (sphere c r) < ∞ := by
+  rcases lt_trichotomy r 0 with hr | rfl | hr
+  · simp [sphere_eq_empty_of_neg hr]
+  · rw [sphere_zero, Measure.euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def]
+    have h := hausdorffMeasure_le_one_of_subsingleton (s := {c}) subsingleton_singleton
+      (Nat.cast_nonneg (finrank ℝ E - 1))
+    exact ENNReal.mul_lt_top (by finiteness) (h.trans_lt (by simp))
+  · rw [euclideanHausdorffMeasure_sphere c hr]
+    finiteness
+
+/-- A continuous function on a sphere is integrable for its codimension-one Euclidean Hausdorff
+measure. -/
+theorem _root_.ContinuousOn.integrableOn_sphere_euclideanHausdorffMeasure
+    {F : Type*} [NormedAddCommGroup F]
+    {f : E → F} {c : E} {r : ℝ} (hf : ContinuousOn f (sphere c r)) :
+    IntegrableOn f (sphere c r) μHE[finrank ℝ E - 1] :=
+  hf.integrableOn_of_subset_isCompact (isCompact_sphere c r) isClosed_sphere.measurableSet
+    Subset.rfl (euclideanHausdorffMeasure_sphere_lt_top c r).ne
 
 /-- The area `|Sⁿ|` of the unit round sphere `Sⁿ ⊆ ℝⁿ⁺¹`: the normalized `n`-dimensional Hausdorff
 measure of the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))`. -/
@@ -447,6 +514,29 @@ theorem roundSphereVolume_pos (n : ℕ) : 0 < roundSphereVolume n := by
   rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma]
   positivity
 
+/-- `|S⁰| = 2`: the sphere `S⁰ = {±1}` has two points. -/
+@[simp]
+theorem roundSphereVolume_zero : roundSphereVolume 0 = 2 := by
+  have hs : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, Nat.cast_zero, zero_add,
+    ← Real.sqrt_eq_rpow, Real.Gamma_one_half_eq]
+  field_simp
+
+/-- `|S¹| = 2π`: the circumference of the unit circle. -/
+@[simp]
+theorem roundSphereVolume_one : roundSphereVolume 1 = 2 * Real.pi := by
+  simp [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma]
+
+/-- `|S²| = 4π`: the area of the unit sphere of `ℝ³`. -/
+@[simp]
+theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
+  have h3 : ((2 : ℕ) + 1 : ℝ) / 2 = 1 / 2 + 1 := by norm_num
+  have hs : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h3, Real.rpow_add_one Real.pi_pos.ne',
+    Real.Gamma_add_one (by norm_num), ← Real.sqrt_eq_rpow, Real.Gamma_one_half_eq]
+  field_simp
+  ring
+
 omit [FiniteDimensional ℝ E] in
 /-- The unit sphere of every real inner product space of dimension `n + 1` has normalized
 `n`-dimensional Hausdorff measure `|Sⁿ|`. In particular, this measure is finite. -/
@@ -462,9 +552,54 @@ omit [FiniteDimensional ℝ E] in
 theorem euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume {n : ℕ}
     (hE : finrank ℝ E = n + 1) (c : E) {r : ℝ} (hr : 0 < r) :
     μHE[n] (sphere c r) = ENNReal.ofReal (r ^ n * roundSphereVolume n) := by
-  rw [← restrict_apply_univ, euclideanHausdorffMeasure_restrict_sphere_eq_smul_map _ c hr,
-    _root_.smul_apply, map_apply (by fun_prop) MeasurableSet.univ, preimage_univ,
-    restrict_apply_univ, euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume hE,
-    smul_eq_mul, ← ENNReal.ofReal_pow hr.le, ← ENNReal.ofReal_mul (pow_nonneg hr.le n)]
+  rw [euclideanHausdorffMeasure_sphere_eq_mul_sphere_zero_one n c hr,
+    euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume hE,
+    ← ENNReal.ofReal_pow hr.le, ← ENNReal.ofReal_mul (pow_nonneg hr.le n)]
+
+omit [FiniteDimensional ℝ E] in
+/-- In a real inner product space of dimension `d + 1`, an `AEStronglyMeasurable` function that is
+bounded at infinity is integrable, for `d`-dimensional Hausdorff measure, on the spheres of large
+radius around the origin: these have finite measure `r ^ d |Sᵈ|`. -/
+theorem eventually_integrableOn_sphere_of_isBigO_one {F : Type*} [NormedAddCommGroup F] {d : ℕ}
+    (hE : finrank ℝ E = d + 1) {f : E → F} (hm : AEStronglyMeasurable f μHE[d])
+    (hf : f =O[Bornology.cobounded E] fun _ ↦ (1 : ℝ)) :
+    ∀ᶠ r in atTop, IntegrableOn f (sphere (0 : E) r) μHE[d] := by
+  obtain ⟨C, hC⟩ := hf.bound
+  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.1 hC
+  filter_upwards [eventually_ge_atTop R, eventually_gt_atTop 0] with r hRr hr
+  refine Measure.integrableOn_of_bounded (M := C * ‖(1 : ℝ)‖) ?_ hm ?_
+  · rw [euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume hE 0 hr]
+    exact ENNReal.ofReal_ne_top
+  · refine (ae_restrict_iff' isClosed_sphere.measurableSet).2 (Eventually.of_forall fun x hx ↦ ?_)
+    exact hR (show R ≤ ‖x‖ by rw [mem_sphere_zero_iff_norm.1 hx]; exact hRr)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Sphere integrals of functions decaying faster than the area.** If `f = o(‖x‖ ^ (-d))` at
+infinity in a real inner product space of dimension `d + 1`, then the integral of `f` over the
+sphere of radius `r` around the origin, for `d`-dimensional Hausdorff measure, tends to `0` as
+`r → ∞`: the sphere has area `r ^ d |Sᵈ|`. -/
+theorem tendsto_setIntegral_sphere_of_isLittleO {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {d : ℕ} (hE : finrank ℝ E = d + 1) {f : E → F}
+    (hf : f =o[Bornology.cobounded E] fun x ↦ ‖x‖ ^ (-(d : ℝ))) :
+    Tendsto (fun r ↦ ∫ x in sphere (0 : E) r, f x ∂μHE[d]) atTop (𝓝 0) := by
+  have hS := roundSphereVolume_pos d
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  -- Outside a ball, `‖f x‖ ≤ ε ‖x‖ ^ (-d) / (2 |Sᵈ|)`.
+  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.1
+    (hf.def (c := ε / (2 * roundSphereVolume d)) (by positivity))
+  filter_upwards [eventually_ge_atTop R, eventually_gt_atTop 0] with r hRr hr
+  have hμ := euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume hE 0 hr
+  rw [dist_zero_right]
+  refine (norm_setIntegral_le_of_norm_le_const
+    (C := ε / (2 * roundSphereVolume d) * r ^ (-(d : ℝ)))
+    (by rw [hμ]; exact ENNReal.ofReal_lt_top) fun x hx ↦ ?_).trans_lt ?_
+  · have hx : ‖x‖ = r := mem_sphere_zero_iff_norm.1 hx
+    have := hR (show R ≤ ‖x‖ by rw [hx]; exact hRr)
+    rwa [hx, Real.norm_of_nonneg (Real.rpow_nonneg hr.le _)] at this
+  · rw [measureReal_def, hμ, ENNReal.toReal_ofReal (by positivity), Real.rpow_neg hr.le,
+      Real.rpow_natCast]
+    field_simp
+    linarith
 
 end TauCeti

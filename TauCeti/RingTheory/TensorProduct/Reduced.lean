@@ -10,14 +10,15 @@ public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.RingTheory.FiniteType.Tensor.Product
 import TauCeti.RingTheory.Localization.TensorProduct
+import TauCeti.RingTheory.Polynomial.Nilpotent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
 # Reduced tensor products after separable field extensions
@@ -38,6 +39,10 @@ closure of `k` embeds in `L` and the tensor product over a field preserves injec
 over any commutative ring `R`, geometric reducedness is preserved by arbitrary base change
 (`S ⊗[R] A` and `A ⊗[R] S`) and by localization, and in particular passes to any total quotient ring
 or `FractionRing` of `A ⊗[R] K`.
+
+Separability cannot be dropped: over a field `k` of prime characteristic `p`, if `A` contains an
+element `a ∉ k` with `a ^ p ∈ k`, then `a ⊗ 1 - 1 ⊗ a` is a nonzero nilpotent of `A ⊗[k] A`
+(`TauCeti.not_isReduced_tensorProduct_of_pow_char_mem_range`).
 
 ## References
 
@@ -135,9 +140,6 @@ theorem isReduced_tensorProduct_of_isLocalization {k : Type*} [CommRing k] {A : 
 instance isReduced_ratFunc_tensorProduct {k : Type*} [CommRing k] [IsDomain k] {A : Type*}
     [CommRing A] [IsReduced A] [Algebra k A] : IsReduced (RatFunc k ⊗[k] A) := by
   -- `k[X] ⊗[k] A = A[X]` is reduced, and `RatFunc k` is a localization of `k[X]`
-  have : IsReduced (Polynomial A) :=
-    isReduced_of_injective (MvPolynomial.uniqueAlgEquiv A Unit).symm
-      (MvPolynomial.uniqueAlgEquiv A Unit).symm.injective
   have : IsReduced (Polynomial k ⊗[k] A) :=
     let e := (Algebra.TensorProduct.comm k _ A).trans (polyEquivTensor k A).symm
     isReduced_of_injective e e.injective
@@ -254,5 +256,22 @@ theorem isGeometricallyReduced_fractionRing_tensorProduct
   isGeometricallyReduced_of_isFractionRing_tensorProduct (R := R) (A := A)
 
 end RightAlgebra
+
+/-- If `k` has prime characteristic `p` and `A` contains an element `a` not in the image of `k`
+with `a ^ p` in the image of `k`, then `A ⊗[k] A` is not reduced: `a ⊗ 1 - 1 ⊗ a` is a nonzero
+nilpotent, as its `p`-th power is `a ^ p ⊗ 1 - 1 ⊗ a ^ p = 0`. -/
+theorem not_isReduced_tensorProduct_of_pow_char_mem_range {k A : Type*} [Field k] [CommRing A]
+    [Algebra k A] (p : ℕ) [Fact p.Prime] [CharP k p] {a : A}
+    (ha : a ∉ Set.range (algebraMap k A)) (hap : a ^ p ∈ Set.range (algebraMap k A)) :
+    ¬ IsReduced (A ⊗[k] A) := by
+  intro hred
+  have hne := tmul_one_add_smul_one_tmul_ne_zero ha (-1)
+  rw [neg_one_smul, ← sub_eq_add_neg] at hne
+  have : Nontrivial (A ⊗[k] A) := ⟨⟨_, _, hne⟩⟩
+  have : CharP (A ⊗[k] A) p := charP_of_injective_algebraMap' k p
+  refine hne (hred.eq_zero _ ⟨p, ?_⟩)
+  obtain ⟨c, hc⟩ := hap
+  simp [sub_pow_char, Algebra.TensorProduct.tmul_pow, ← hc, Algebra.algebraMap_eq_smul_one,
+    TensorProduct.smul_tmul]
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.CoordinateCover
+import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The section map of a regular Lagrangian torus fibration
@@ -37,8 +39,9 @@ which the canonical form appears with a plus sign. In particular, if `s` is a La
 (`IsLagrangianTorusFibration.mpullback_sectionMap_eq_symplecticForm`). Together with the
 description of its fibres, this says that `Φ_s` induces a bijective symplectic local
 diffeomorphism from `T*B / Λ` onto `M`, which is how Duistermaat identifies a regular Lagrangian
-torus fibration with a Lagrangian section with its period torus bundle. The quotient `T*B / Λ` of
-an arbitrary period lattice is not constructed here.
+torus fibration with a Lagrangian section with its period torus bundle
+(`IsLagrangianTorusFibration.torusBundleSectionDiffeomorph`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient`).
 
 ## Implementation notes
 
@@ -61,8 +64,9 @@ through the first. The pullback of `σ` along the second cover is computed by
   `IsLagrangianTorusFibration.sectionMap_mk_add`: `Φ_s` lies over `B`, extends `s` and is
   equivariant.
 * `IsLagrangianTorusFibration.sectionMap_mk_eq_sectionMap_mk_iff`,
-  `IsLagrangianTorusFibration.surjective_sectionMap`: the fibres of `Φ_s` are the cosets of the
-  period lattice, and `Φ_s` is onto.
+  `IsLagrangianTorusFibration.surjective_sectionMap`,
+  `IsLagrangianTorusFibration.exists_sectionMap_mk_eq`: the fibres of `Φ_s` are the cosets of the
+  period lattice, and `Φ_s` maps the covectors at `b` onto the fibre over `b`.
 * `IsLagrangianTorusFibration.isLocalDiffeomorph_sectionMap`,
   `IsLagrangianTorusFibration.contMDiff_sectionMap`: for a smooth section, `Φ_s` is a smooth local
   diffeomorphism.
@@ -167,6 +171,15 @@ theorem surjective_sectionMap : Surjective (h.sectionMap hσc hs) := fun y ↦ b
   obtain ⟨α, hα⟩ := h.exists_fiberAction_eq hσc (π y) ⟨s (π y), hs (π y)⟩ ⟨y, rfl⟩
   refine ⟨TotalSpace.mk' (F →L[ℝ] ℝ) (π y) (-α), ?_⟩
   exact congrArg Subtype.val ((congrArg (h.fiberAction hσc (π y) · _) (neg_neg α)).trans hα)
+
+/-- **Every point over `b` is the image of a covector at `b`** under the section map. -/
+theorem exists_sectionMap_mk_eq {y : M} {b : B} (hy : π y = b) :
+    ∃ ξ : TangentSpace J b →L[ℝ] ℝ, h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) b ξ) = y := by
+  obtain ⟨⟨p, ξ⟩, hξ⟩ := h.surjective_sectionMap hσc hs y
+  obtain rfl : p = b := by
+    rw [← hy, ← hξ]
+    exact (h.proj_sectionMap hσc hs (⟨p, ξ⟩ : CotangentBundle J B)).symm
+  exact ⟨ξ, hξ⟩
 
 /-! ### The section map in coordinates -/
 

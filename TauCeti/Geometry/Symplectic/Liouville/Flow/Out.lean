@@ -19,7 +19,8 @@ dimension less, injective with image the frontier of `W`; for instance the inclu
 level of a defining function.
 
 The Liouville field crosses the boundary outwards, so it is transverse along `ι`
-(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), and by the flow-out theorem
+(`TauCeti.IsLiouvilleDomain.isTransverseAlong`), so the primitive restricts to a contact form
+`ι^* α` on `S` (`TauCeti.IsLiouvilleDomain.isContactForm_mpullback`), and by the flow-out theorem
 (`TauCeti.isLocalDiffeomorph_globalFlow_comp`) the map `Φ (t, s) = ψₜ (ι s)` is a local
 diffeomorphism `ℝ × S → M` (`TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`). Distinct
 Liouville trajectories through the boundary are disjoint, so `Φ` is injective
@@ -40,6 +41,8 @@ boundary point it flows out of.
 
 * `TauCeti.IsLiouvilleDomain.isTransverseAlong`: the Liouville field is transverse along every
   differentiable map into the boundary.
+* `TauCeti.IsLiouvilleDomain.isContactForm_mpullback`: the primitive restricts to a contact form
+  on every immersed boundary of one dimension less.
 * `TauCeti.IsLiouvilleDomain.isLocalDiffeomorph_flowOf_comp`: the Liouville flow-out of an
   immersed boundary is a local diffeomorphism.
 * `TauCeti.IsLiouvilleDomain.isOpenEmbedding_flowOf_comp`: the flow-out of an injectively
@@ -48,6 +51,8 @@ boundary point it flows out of.
   `(0, ∞) × S` bijectively onto the complement of `W`.
 * `TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph`: the Liouville flow-out of the
   boundary, as a diffeomorphism from `(0, ∞) × S` onto the complement of `W`.
+* `TauCeti.IsLiouvilleCompletion.coe_cylindricalEndPartialDiffeomorph_symm`: its inverse is the
+  inverse of the flow-out on `(0, ∞) × S`.
 * `TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph_symm_apply_fst`: its inverse
   reads off the logarithm of the radial coordinate.
 
@@ -103,6 +108,16 @@ theorem IsLiouvilleCompletion.bijOn_flowOf_comp (h : IsLiouvilleCompletion ω α
     rwa [image_univ, hιW] at this
   exact (h.bijOn_flowOf_Ioi_prod_frontier hZ).comp hmap
 
+/-- **Every point of the cylindrical end flows out of the boundary.** Let `M` be a completion of
+the Liouville domain `W`, with Liouville flow `ψ`, and let `ι : S → M` be a map whose range
+contains the boundary of `W`. Then every point `x ∉ W` is `ψₜ (ι s)` for some `t > 0` and `s`. -/
+theorem IsLiouvilleCompletion.exists_flowOf_eq_of_notMem (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hιW : frontier W ⊆ range ι)
+    {x : M} (hx : x ∉ W) : ∃ t > 0, ∃ s, flowOf Z t (ι s) = x := by
+  obtain ⟨⟨y, t⟩, ⟨hy, ht, hyx⟩, -⟩ := h.existsUnique_flowOf_eq hZ hx
+  obtain ⟨s, rfl⟩ := hιW hy
+  exact ⟨t, ht, s, hyx⟩
+
 /-! ### Smoothness of the flow-out -/
 
 variable [TopologicalSpace S] [ChartedSpace H' S]
@@ -131,6 +146,21 @@ theorem isTransverseAlong (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interi
     -- The zero map applied to `w`, read in the tangent space of `ℝ` at `c`.
     rfl
   exact (hfc _ (hιW s)).2.ne' h0
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **The boundary of a Liouville domain is a contact manifold.** Let `ι : S → M` be a smooth map
+with injective differentials into the boundary of the Liouville domain `W`, from a manifold of one
+dimension less. Then the restriction `ι^* α` of the primitive is a contact form on `S`. The
+Liouville field need not be complete. -/
+theorem isContactForm_mpullback [IsManifold J 2 S] (h : IsLiouvilleDomain ω α W)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιW : ∀ s, ι s ∈ frontier W)
+    (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    (SmoothForm.mpullback ι hι α).IsContactForm := by
+  obtain ⟨Z, hZs, hZ, -⟩ := h.exists_liouville_outward
+  -- The Liouville field is transverse to the boundary, so `ι` is of restricted contact type.
+  exact (isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, hZs, hZ,
+    h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW⟩).isContactType
+    |>.isContactForm_mpullback h.isNondegenerate hι hιs hdim
 
 variable [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
 
@@ -191,6 +221,13 @@ theorem coe_cylindricalEndPartialDiffeomorph :
     ⇑(h.cylindricalEndPartialDiffeomorph hZ hι himm hιinj hιW hdim) =
       fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2) :=
   IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn ..
+
+/-- The inverse of `cylindricalEndPartialDiffeomorph` is the inverse of the Liouville flow-out of
+the boundary on `(0, ∞) × S`: it sends `ψₜ (ι s)`, `t > 0`, to `(t, s)`. -/
+theorem coe_cylindricalEndPartialDiffeomorph_symm :
+    ⇑(h.cylindricalEndPartialDiffeomorph hZ hι himm hιinj hιW hdim).symm =
+      invFunOn (fun p : ℝ × S ↦ flowOf Z p.1 (ι p.2)) (Ioi 0 ×ˢ univ) :=
+  funext fun _ ↦ IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_symm_apply ..
 
 /-- The source of `cylindricalEndPartialDiffeomorph` is `(0, ∞) × S`. -/
 @[simp]

@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
@@ -75,6 +76,8 @@ weight vectors is a weight vector whose weight is the product of their weights.
   `TauCeti.Comodule.weightSpace_subcomodule`.
 * `TauCeti.Comodule.weightProj_mem_subcomodule`: every subcomodule is stable under the weight
   projections.
+* `Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace`: a submodule is a subcomodule
+  exactly when it is the sum of its intersections with the weight submodules.
 * `TauCeti.Comodule.range_weightProj`: the `g`-weight submodule is the range of the `g`-weight
   projection.
 * `TauCeti.Comodule.finite_setOf_weightSpace_ne_bot`: **a comodule finitely generated as a module
@@ -275,7 +278,7 @@ private theorem totalSum_comp_tensorCoeffEquiv :
         (Coalgebra.counit (R := R) (A := MonoidAlgebra R G)).lTensor V := by
   classical
   refine TensorProduct.ext' fun v x => ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.lTensor_tmul, TensorProduct.rid_tmul, counit_eq_sum, totalSum_apply,
     tensorCoeffEquiv_tmul]
   rw [Finsupp.sum_mapRange_index (fun _ => rfl), Finsupp.sum, Finsupp.sum, Finset.sum_smul]
@@ -584,6 +587,32 @@ theorem weightSpace_subcomodule (N : Subcomodule R (MonoidAlgebra R G) V) (g : G
   rw [Hom.weightSpace_eq_comap_of_injective (Subcomodule.subtype N)
     (Subcomodule.subtype_injective N) g, Subcomodule.subtype_toLinearMap]
 
+/-- **A submodule is a subcomodule exactly when it is spanned by its weight vectors**: the
+coaction maps `N` into `N ⊗ R[G]` exactly when `N` is the sum of its intersections with the weight
+submodules. -/
+theorem _root_.Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace (N : Submodule R V) :
+    (∀ v ∈ N, coact (R := R) (C := MonoidAlgebra R G) v ∈
+        LinearMap.range (TensorProduct.map N.subtype (LinearMap.id : MonoidAlgebra R G →ₗ[R] _))) ↔
+      N = ⨆ g : G, N ⊓ weightSpace R G V g := by
+  classical
+  constructor
+  · intro hN
+    let N' : Subcomodule R (MonoidAlgebra R G) V := Subcomodule.ofSubmodule N fun _ hm ↦ hN _ hm
+    let _ : Comodule R (MonoidAlgebra R G) N' := Subcomodule.instComodule N'
+    have h := congrArg (Submodule.map (SMulMemClass.subtype N')) (iSup_weightSpace_eq_top R G N')
+    simp only [weightSpace_subcomodule, Submodule.map_iSup, Submodule.map_comap_eq,
+      Submodule.map_top, ← Subcomodule.subtype_toLinearMap, Subcomodule.range_subtype_toLinearMap,
+      Subcomodule.toSubmodule_carrier, Subcomodule.ofSubmodule_carrier, N'] at h
+    exact h.symm
+  · intro hN v hv
+    rw [hN] at hv
+    refine Submodule.iSup_induction _ (motive := fun x ↦ coact (R := R)
+      (C := MonoidAlgebra R G) x ∈ LinearMap.range (TensorProduct.map N.subtype LinearMap.id)) hv
+      (fun g w hw ↦ ?_) (by simp) fun x y hx hy ↦ by simpa using add_mem hx hy
+    refine ⟨⟨w, hw.1⟩ ⊗ₜ MonoidAlgebra.single g 1, ?_⟩
+    rw [mem_weightSpace.mp hw.2, TensorProduct.map_tmul, Submodule.subtype_apply,
+      LinearMap.id_apply]
+
 variable (R G V)
 
 /-- The `g`-weight submodule is the range of the `g`-weight projection: the projection is
@@ -729,10 +758,8 @@ dimension of the `g`-weight space is the number of basis vectors of weight `g`. 
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
-  have hli : LinearIndepOn k id (b '' {i | wt i = g}) :=
-    b.linearIndependent.linearIndepOn_id.mono (Set.image_subset_range _ _)
-  rw [b.comoduleWeightSpace_eq_span wt hb g, finrank_span_set_eq_ncard hli,
-    Set.ncard_image_of_injective _ b.injective, ← Nat.card_coe_set_eq]
+  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
+    ← Nat.card_coe_set_eq]
   rfl
 
 end WeightBasis

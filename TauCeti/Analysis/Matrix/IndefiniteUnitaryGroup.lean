@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
+public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -28,8 +32,17 @@ that use the topology or the order of `ℝ` and `ℂ`.
   the same values on the diagonal and so the same isometries.
 * Over `ℝ` or `ℂ`, the form `⟨z, z⟩` of `J = indefiniteDiagonal p q 𝕜` is the real number
   `Σ_{i ∈ p} ‖zᵢ‖² - Σ_{j ∈ q} ‖zⱼ‖²`.
-* Over a Hausdorff topological ring with continuous star, `unitaryGroupOf A` is a closed subgroup
-  of the general linear group, with the topology of units.
+* For invertible `A` over a Hausdorff commutative topological ring with continuous star,
+  `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
+  (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
+  `U(p, q)` locally compact and second countable.
+* Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
+  unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
+* For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
+  `A⁻¹ * star g * A` of `g ∈ unitaryGroupOf A` has the operator norm of `g`, since multiplying by
+  a unitary matrix and taking adjoints preserve the operator norm. As `1 ≤ ‖g‖ * ‖g⁻¹‖`, every such
+  `g` has operator norm at least `1` when the size is positive.
 * The block-diagonal embedding of `U(p) × U(q)` in `U(p, q)` is continuous, so over `ℝ` or `ℂ`
   its image is compact, being the continuous image of a product of compact unitary groups.
 
@@ -39,11 +52,31 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
-* `Matrix.isClosed_unitaryGroupOf`: `unitaryGroupOf A` is closed in `GL n R`.
+* `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one`: over `ℝ` or `ℂ`, `unitaryGroupOf 1`
+  preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
+* `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
+  `‖det g‖ = 1`.
+* `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
+  norm.
+* `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
+* `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
+  conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
+  `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
+  is locally compact and second countable.
+
+## Provenance
+
+`Matrix.norm_val_inv_of_mem_unitaryGroupOf` and `Matrix.one_le_norm_val_of_mem_unitaryGroupOf` are
+adapted from `New.U.norm_inv` and `New.U.one_le_norm` (file
+`src/Lib/General/LinearAlgebra/HermitianMatrices.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the source
+treats complex Hermitian involutions `J`, and the generalisation to unitary Gram matrices over `ℝ`
+or `ℂ` is new here.
 -/
 
 public section
@@ -54,17 +87,27 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `unitaryGroupOf A` is a closed subgroup of `GL n R`: it is cut out by the continuous equation
-`star g * A * g = A`. -/
-theorem isClosed_unitaryGroupOf {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [ContinuousStar R] [T2Space R] (A : Matrix n n R) :
-    IsClosed (unitaryGroupOf A : Set (GL n R)) := by
-  have h : (unitaryGroupOf A : Set (GL n R)) =
-      {g : GL n R | star (g : Matrix n n R) * A * g = A} :=
-    Set.ext fun _ => mem_unitaryGroupOf_iff
-  rw [h]
-  exact isClosed_eq (((Units.continuous_val.star).matrix_mul continuous_const).matrix_mul
-    Units.continuous_val) continuous_const
+section Congruence
+
+variable {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  {A A' : Matrix n n R} {b : GL n R} {K : Type*} [Semifield K] [Algebra K R] {t : K}
+
+/-- The conjugation isomorphism `g ↦ b⁻¹ g b` between unitary groups of congruent forms is
+continuous. -/
+theorem unitaryGroupOf.continuous_conjEquiv (ht : t ≠ 0)
+    (hb : star (b : Matrix n n R) * (t • A) * b = A') : Continuous (conjEquiv ht hb) :=
+  (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
+    fun g ↦ inv_mul_mul_mem hb g.property).congr fun g ↦ (conjEquiv_apply ht hb g).symm
+
+/-- The bijection `g ↦ a g b` between unitary groups of congruent forms
+(`Matrix.unitaryGroupOf.transport`) is continuous. -/
+theorem unitaryGroupOf.continuous_transport (ht : t ≠ 0)
+    (hb : star (b : Matrix n n R) * (t • A) * b = A') {a : GL n R}
+    (hab : a * b ∈ unitaryGroupOf A') : Continuous (transport ht hb hab) :=
+  ((continuous_const (y := (⟨a * b, hab⟩ : unitaryGroupOf A'))).mul
+    (continuous_conjEquiv ht hb)).congr fun g ↦ (transport_apply ht hb hab g).symm
+
+end Congruence
 
 /-- **Membership in `unitaryGroupOf A` by polarization.** Over `ℝ` or `ℂ` and for Hermitian `A`,
 `g ∈ unitaryGroupOf A` exactly when `⟨g z, g z⟩ = ⟨z, z⟩` for every `z`, where
@@ -84,6 +127,50 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
   rw [sub_mulVec, dotProduct_sub, sub_eq_zero, ← h z, star_eq_conjTranspose,
     star_dotProduct_conjTranspose_mul_mul_mulVec]
 
+/-- Over `ℝ` or `ℂ`, an element of the unitary group `unitaryGroupOf 1` preserves the squared
+Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one {𝕜 : Type*} [RCLike 𝕜] {g : GL n 𝕜}
+    (hg : g ∈ unitaryGroupOf (1 : Matrix n n 𝕜)) (v : n → 𝕜) :
+    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+  have h := (mem_unitaryGroupOf_iff_forall_dotProduct_self isHermitian_one).mp hg v
+  simp only [one_mulVec, dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul] at h
+  exact_mod_cast h
+
+/-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
+norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
+theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
+  CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
+
+section OperatorNorm
+
+open scoped Matrix.Norms.L2Operator
+
+variable {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+
+/-- For a unitary Gram matrix `A`, an element `g` of `unitaryGroupOf A` and its inverse
+`A⁻¹ * star g * A` have the same operator norm. -/
+theorem norm_val_inv_of_mem_unitaryGroupOf (hA : A ∈ unitary (Matrix n n 𝕜)) {g : GL n 𝕜}
+    (hg : g ∈ unitaryGroupOf A) :
+    ‖((g⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ = ‖(g : Matrix n n 𝕜)‖ := by
+  rw [val_inv_of_mem_unitaryGroupOf (Unitary.isUnit_coe (U := ⟨A, hA⟩)) hg,
+    inv_eq_left_inv (Unitary.star_mul_self_of_mem hA), CStarRing.norm_mul_mem_unitary _ hA,
+    CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hA), norm_star]
+
+/-- For a unitary Gram matrix `A` of positive size, every element of `unitaryGroupOf A` has
+operator norm at least `1`: `1 = ‖g * g⁻¹‖ ≤ ‖g‖ * ‖g⁻¹‖ = ‖g‖ ^ 2`. -/
+theorem one_le_norm_val_of_mem_unitaryGroupOf [Nonempty n] (hA : A ∈ unitary (Matrix n n 𝕜))
+    {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : 1 ≤ ‖(g : Matrix n n 𝕜)‖ := by
+  have h : (1 : ℝ) ≤ ‖(g : Matrix n n 𝕜)‖ ^ 2 :=
+    calc (1 : ℝ) = ‖((g * g⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ := by simp
+      _ ≤ ‖(g : Matrix n n 𝕜)‖ * ‖((g⁻¹ : GL n 𝕜) : Matrix n n 𝕜)‖ := by
+        rw [Units.val_mul]
+        exact norm_mul_le _ _
+      _ = ‖(g : Matrix n n 𝕜)‖ ^ 2 := by rw [norm_val_inv_of_mem_unitaryGroupOf hA hg, sq]
+  exact (one_le_sq_iff₀ (norm_nonneg _)).1 h
+
+end OperatorNorm
+
 end Matrix
 
 namespace LieAlgebra.Orthogonal
@@ -98,7 +185,72 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
 
+/-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
+vanishes. -/
+theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 : Type*}
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜] {x : p ⊕ q → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x) ≤ 0)
+    (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
+  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
+  simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
+  funext i
+  cases i with
+  | inr j => exact hneg j
+  | inl i =>
+    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
+      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
+        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
+    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+
 end LieAlgebra.Orthogonal
+
+namespace Matrix
+
+open LieAlgebra.Orthogonal
+
+/-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
+columns belongs to its column space. -/
+theorem mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero
+    {p q 𝕜 : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜]
+    {m : Type*} [Fintype m] (F : Matrix (p ⊕ q) m 𝕜) (hq : Fintype.card q ≤ Fintype.card m)
+    (hF : Function.Injective F.mulVec)
+    (hnonpos : ∀ c, RCLike.re (star c ⬝ᵥ (Fᴴ * indefiniteDiagonal p q 𝕜 * F) *ᵥ c) ≤ 0)
+    {x : p ⊕ q → 𝕜} (hx : RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x) ≤ 0)
+    (horth : Fᴴ *ᵥ (indefiniteDiagonal p q 𝕜 *ᵥ x) = 0) :
+    x ∈ LinearMap.range F.mulVecLin := by
+  let J := indefiniteDiagonal p q 𝕜
+  let f := (F.submatrix Sum.inr id).mulVecLin
+  have hf_apply (v : m → 𝕜) (j : q) : f v j = (F *ᵥ v) (.inr j) := rfl
+  have hQ (v : m → 𝕜) : RCLike.re (star (F *ᵥ v) ⬝ᵥ J *ᵥ (F *ᵥ v)) ≤ 0 := by
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec]
+    exact hnonpos v
+  have hf : Function.Injective f := by
+    refine (LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr fun v hv ↦ ?_))
+    apply hF
+    simpa using eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero (hQ v)
+      (fun j ↦ (hf_apply v j).symm.trans (congrFun hv j))
+  have hdim := LinearMap.finrank_le_finrank_of_injective hf
+  simp only [Module.finrank_fintype_fun_eq_card] at hdim
+  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by simpa only [Module.finrank_fintype_fun_eq_card] using hdim.antisymm hq) (f := f)).mp hf
+  obtain ⟨v, hv⟩ := hsurj (fun j ↦ x (.inr j))
+  -- Subtract the unique vector of the column space with the same negative coordinates.
+  let y := F *ᵥ v
+  have hy : star y = star v ᵥ* Fᴴ := by simp [y, star_mulVec]
+  have hyx : star y ⬝ᵥ J *ᵥ x = 0 := by
+    rw [hy, ← dotProduct_mulVec, horth, dotProduct_zero]
+  have hxy : star x ⬝ᵥ J *ᵥ y = 0 := by
+    have hJ : J.IsHermitian := isHermitian_indefiniteDiagonal
+    rw [← hJ.star_dotProduct_mulVec_comm y x, hyx, star_zero]
+  have hsub : RCLike.re (star (x - y) ⬝ᵥ J *ᵥ (x - y)) ≤ 0 := by
+    simp only [mulVec_sub, star_sub, sub_dotProduct, dotProduct_sub, hxy, hyx,
+      sub_zero, zero_sub, sub_neg_eq_add, map_add]
+    exact add_nonpos hx (hQ v)
+  have hzero := eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero hsub
+    (fun j ↦ sub_eq_zero.mpr ((congrFun hv j).symm.trans (hf_apply v j)))
+  exact ⟨v, (sub_eq_zero.mp hzero).symm⟩
+
+end Matrix
 
 namespace TauCeti
 
@@ -120,6 +272,19 @@ theorem isCompact_range_fromBlocksHom {𝕜 : Type*} [RCLike 𝕜] :
     IsCompact ((fromBlocksHom p q 𝕜).range : Set (indefiniteUnitaryGroup p q 𝕜)) := by
   rw [MonoidHom.coe_range]
   exact isCompact_range continuous_fromBlocksHom
+
+/-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
+(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
+instance instLocallyCompactSpace {𝕜 : Type*} [RCLike 𝕜] :
+    LocallyCompactSpace (indefiniteUnitaryGroup p q 𝕜) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).locallyCompactSpace
+
+/-- `U(p, q)` over `ℝ` or `ℂ` is second countable, being a subspace of the matrices. -/
+instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
+    SecondCountableTopology (indefiniteUnitaryGroup p q 𝕜) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
 

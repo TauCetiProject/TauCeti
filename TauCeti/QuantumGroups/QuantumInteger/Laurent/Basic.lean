@@ -34,6 +34,8 @@ classical specialization at `v = 1` at the same time.
 ## Main definitions
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
+* `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
 
 ## Main results
 
@@ -45,6 +47,10 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.qInt_add_inv_eq_laurentEval`: the value of `[n]_v` at a unit `u` of a commutative ring
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
+* `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
+  with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
+  at loop parameter `q + q⁻¹`, including at `q = ±1`.
 * `TauCeti.sub_inv_mul_qInt_add_inv`: `(u - u⁻¹) [n] = uⁿ - u⁻ⁿ` at `δ = u + u⁻¹`.
 * `TauCeti.qInt_add_inv_eq_quantumInteger`: at `q` in a field with `q - q⁻¹ ≠ 0`, the quantum
   integer at `δ = q + q⁻¹` is the field quantum integer `TauCeti.quantumInteger q n`.
@@ -128,6 +134,20 @@ theorem qInt_add_inv_eq_laurentEval {R : Type*} [CommRing R] (u : Rˣ) (n : ℕ)
     ← Polynomial.eval_map, map_S]
   simp
 
+/-- The integral Laurent polynomial `[n]` is a sum of `n` monomials with coefficient one. -/
+theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
+    laurentQuantumInteger n = ∑ j ∈ Finset.range n, T (2 * (j : ℤ) + 1 - n) := by
+  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
+  simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
+    Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- At a unit of a commutative ring, the quantum integer at loop parameter `q + q⁻¹`
+is the sum of the corresponding integer powers of `q`. -/
+theorem qInt_add_inv_eq_sum {R : Type*} [CommRing R] (q : Rˣ) (n : ℕ) :
+    qInt R (q + ↑q⁻¹) n = ∑ j ∈ Finset.range n, ↑(q ^ (2 * (j : ℤ) + 1 - n)) := by
+  rw [qInt_add_inv_eq_laurentEval, laurentQuantumInteger_natCast_eq_sum, map_sum]
+  simp only [laurentEval_T]
+
 /-- **The `q`-side characterization of the quantum integers**: at `δ = u + u⁻¹` for a unit `u`,
 `(u - u⁻¹) [n] = uⁿ - u⁻ⁿ`. -/
 theorem sub_inv_mul_qInt_add_inv {R : Type*} [CommRing R] (u : Rˣ) (n : ℕ) :
@@ -149,5 +169,60 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
+
+/-! ### The image of `v` in a field -/
+
+section Parameter
+
+variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+
+/-- The image `v ∈ K` of the variable `T` of `ℤ[v, v⁻¹] = ℤ[T;T⁻¹]` in a `ℤ[T;T⁻¹]`-algebra field,
+for instance the field of fractions `ℚ(v)`. -/
+noncomputable def laurentParameter : K := algebraMap ℤ[T;T⁻¹] K (T 1)
+
+theorem laurentParameter_def : laurentParameter K = algebraMap ℤ[T;T⁻¹] K (T 1) := (rfl)
+
+/-- The Laurent monomial `T n` maps to `v ^ n`. -/
+@[simp] theorem algebraMap_T_eq_laurentParameter_zpow (n : ℤ) :
+    algebraMap ℤ[T;T⁻¹] K (T n) = laurentParameter K ^ n :=
+  LaurentPolynomial.algebraMap_T_zpow n
+
+theorem laurentParameter_ne_zero : laurentParameter K ≠ 0 :=
+  ((LaurentPolynomial.isUnit_T 1).map (algebraMap ℤ[T;T⁻¹] K)).ne_zero
+
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is not a root of unity. -/
+theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    IsGenericQuantumParameter (laurentParameter K) := by
+  refine isGenericQuantumParameter_iff.mpr ⟨laurentParameter_ne_zero K, fun n hn h => ?_⟩
+  rw [← zpow_natCast, ← algebraMap_T_eq_laurentParameter_zpow,
+    ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
+  exact T_sub_T_ne_zero (R := ℤ) (by omega)
+    (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
+
+variable {K}
+
+/-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
+theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] K p =
+      laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) p :=
+  DFunLike.congr_fun (laurentEval_unique (Units.mk0 (laurentParameter K)
+    (laurentParameter_ne_zero K)) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (laurentParameter_def K).symm) p
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
+theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)
+    {x : B} (hx : x ∈ S) : laurentParameter K ^ n • x ∈ S := by
+  rw [← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
+  exact S.smul_mem hx _
+
+/-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `(v^d)^n`. -/
+theorem laurentParameter_pow_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
+    [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (d : ℕ)
+    (n : ℤ) {x : B} (hx : x ∈ S) : (laurentParameter K ^ d) ^ n • x ∈ S := by
+  rw [← zpow_natCast, ← zpow_mul]
+  exact laurentParameter_zpow_smul_mem _ hx
+
+end Parameter
 
 end TauCeti

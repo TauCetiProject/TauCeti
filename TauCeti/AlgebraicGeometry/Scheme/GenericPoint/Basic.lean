@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -31,6 +33,11 @@ open `U`, the preimage of `U` is all of `Spec k(X)`, and the induced ring map fr
 its sections `k(X)` makes them a fraction field of `Γ(X, U)`. This is how the normalization of `X`
 in its function field is computed on affine opens.
 
+For a domain `R` with a chosen fraction field `K`, the spectrum of `K` is identified with the
+spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres computed along
+`R → K` and along the generic point of `Spec R` agree. For a field `k`, the generic point
+`Spec k(Spec k) ⟶ Spec k` is an isomorphism.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
@@ -48,6 +55,8 @@ in its function field is computed on affine opens.
   than the generic point.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint`: on an irreducible
   scheme of dimension at most one, every point other than the generic point is closed.
+* `TauCeti.AlgebraicGeometry.Scheme.surjective_of_isClosedImmersion`: on such a scheme, a closed
+  immersion from an irreducible scheme with more than one point is surjective.
 * `TauCeti.AlgebraicGeometry.Scheme.isClosed_of_isLocallyClosed_of_genericPoint_notMem`: on a
   Noetherian irreducible scheme of dimension at most one, a locally closed set missing the generic
   point is closed, since all its points are closed. For instance, the zero locus of a function on
@@ -70,6 +79,16 @@ in its function field is computed on affine opens.
 * `TauCeti.AlgebraicGeometry.Scheme.algEquivAppPreimageSpecExtension`: on an integral scheme, for
   a field extension `L` of `k(X)`, the sections of `Spec L` over the preimage of a nonempty open `U`
   along `Spec L ⟶ Spec k(X) ⟶ X` are `L`, as a `Γ(X, U)`-algebra.
+* `TauCeti.isFractionRing_functionField_spec`: for a domain `R`, the function field of `Spec R` is
+  an `R`-algebra (`TauCeti.algebraFunctionFieldSpec`) and a fraction field of `R`.
+* `TauCeti.specFractionRingIsoFunctionField`: `Spec K ≅ Spec k(Spec R)` for a fraction field `K`
+  of a domain `R`, compatibly with the maps to `Spec R`
+  (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`), with dominant morphisms
+  `Spec R' ⟶ Spec R` (`TauCeti.specFractionRingIsoFunctionField_hom_specMap_functionFieldMap`),
+  with stalk localizations (`TauCeti.inv_specMap_functionFieldMap_fromSpecStalk`), and with
+  Cartesian squares (`TauCeti.isPullback_specFractionRingIsoFunctionField`).
+* `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
+  an isomorphism.
 -/
 
 public section
@@ -135,6 +154,23 @@ theorem isClosed_singleton_of_ne_genericPoint (hX : topologicalKrullDim X ≤ 1)
     exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans hX
   exact TauCeti.isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one hdim
     ((coheight_eq_one_iff_ne_genericPoint hX).mpr hz)
+
+/-- On an irreducible scheme of dimension at most one, a closed immersion from an irreducible
+scheme with more than one point is surjective. -/
+theorem surjective_of_isClosedImmersion (hX : topologicalKrullDim X ≤ 1) {C : Scheme.{u}}
+    [IrreducibleSpace C] [Nontrivial C] (i : C ⟶ X) [IsClosedImmersion i] : Surjective i := by
+  -- The image of the generic point of `C` is not a closed point of `X`: its preimage would be a
+  -- closed point generizing every point of `C`. So it is the generic point of `X`.
+  have hgen : i (genericPoint C) = genericPoint X := by
+    by_contra hne
+    have hcl := (isClosed_singleton_of_ne_genericPoint hX hne).preimage i.continuous
+    rw [← Set.image_singleton, i.isClosedEmbedding.injective.preimage_image] at hcl
+    have h (c : C) : c = genericPoint C := by
+      simpa [hcl.closure_eq] using specializes_iff_mem_closure.mp (genericPoint_specializes c)
+    obtain ⟨a, b, hab⟩ := exists_pair_ne C
+    exact hab ((h a).trans (h b).symm)
+  exact ⟨fun x ↦ (genericPoint_specializes x).mem_closed i.isClosedEmbedding.isClosed_range
+    ⟨_, hgen⟩⟩
 
 /-- On a Noetherian irreducible scheme of dimension at most one, a locally closed set which does
 not contain the generic point is closed: all of its points have codimension one, so they are
@@ -232,7 +268,8 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   have key : f.app U = X.germToFunctionField U ≫ ι := Scheme.fromSpecStalk_app hη
   have := functionField_isFractionRing_of_isAffineOpen X U hU
   exact IsLocalization.isLocalization_of_algEquiv _ <|
-    AlgEquiv.ofBijective ⟨ι.hom, fun a ↦ (ConcreteCategory.congr_hom key a).symm⟩ hι
+    AlgEquiv.ofBijective
+      { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
 
 open CategoryTheory in
 /-- Let `L` be a field extension of the function field `k(X)` of an integral scheme `X`. Over a
@@ -271,10 +308,13 @@ noncomputable def algEquivAppPreimageSpecExtension {X : Scheme.{u}} [IsIntegral 
       Scheme.Hom.naturality, reassoc_of% hnat]
     -- The two restriction maps are along the same inclusion of opens of `Spec L`.
     rfl
-  .ofBijective ⟨ι.hom, fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply Γ(X, U) X.functionField L, RingHom.algebraMap_toAlgebra,
-      key]
-    rfl⟩ (ConcreteCategory.bijective_of_isIso ι)
+  .ofBijective
+    { toRingHom := ι.hom
+      commutes' a := by
+        rw [IsScalarTower.algebraMap_apply Γ(X, U) X.functionField L]
+        change _ = (f.app U).hom a
+        rw [key]
+        rfl } (ConcreteCategory.bijective_of_isIso ι)
 
 open CategoryTheory in
 /-- The underlying ring homomorphism of `algEquivAppPreimageSpecExtension` identifies `L` with the
@@ -361,5 +401,118 @@ theorem _root_.AlgebraicGeometry.Scheme.eq_of_fromSpecStalk_eq_specMap_comp
 end Scheme
 
 end AlgebraicGeometry
+
+end TauCeti
+
+namespace TauCeti
+
+open CategoryTheory
+
+universe u
+
+section FunctionField
+
+variable (R K : Type u) [CommRing R] [IsDomain R] [CommRing K] [Algebra R K] [IsFractionRing R K]
+
+/-- The function field of `Spec R` is an `R`-algebra through the map to the generic stalk.
+Mathlib states this instance over the bundled ring `CommRingCat.of R`, where instance search does
+not find the domain hypothesis on `R`. -/
+noncomputable instance algebraFunctionFieldSpec : Algebra R (Spec (.of R)).functionField :=
+  instAlgebraCarrierFunctionFieldSpec (.of R)
+
+/-- The function field of `Spec R` is a fraction field of the domain `R`, so it is isomorphic as an
+`R`-algebra to any chosen fraction field `K` of `R` (`IsLocalization.algEquiv`). -/
+instance isFractionRing_functionField_spec : IsFractionRing R (Spec (.of R)).functionField :=
+  functionField_isFractionRing_of_affine (.of R)
+
+/-- The spectrum of a chosen fraction field `K` of a domain `R` is isomorphic to the spectrum of
+the function field of `Spec R`, over `Spec R`
+(`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`). -/
+noncomputable def specFractionRingIsoFunctionField :
+    Spec (.of K) ≅ Spec (Spec (.of R)).functionField :=
+  asIso (Spec.map (RingEquiv.toCommRingCatIso
+    (IsLocalization.algEquiv (nonZeroDivisors R) (Spec (.of R)).functionField K).toRingEquiv).hom)
+
+/-- The isomorphism `Spec K ≅ Spec K(Spec R)` lies over `Spec R`: followed by the generic point of
+`Spec R`, it is the morphism induced by `R → K`. -/
+@[reassoc (attr := simp)]
+lemma specFractionRingIsoFunctionField_hom_fromSpecStalk :
+    (specFractionRingIsoFunctionField R K).hom ≫
+        (Spec (.of R)).fromSpecStalk (genericPoint (Spec (.of R))) =
+      Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
+  rw [Spec.fromSpecStalk_eq', specFractionRingIsoFunctionField, asIso_hom]
+  -- `rw [← Spec.map_comp]` fails here: the stalk in `Spec.fromSpecStalk_eq'` is the stalk of the
+  -- structure presheaf, which matches the function field only up to unfolding.
+  refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
+  ext r
+  exact (IsLocalization.algEquiv (nonZeroDivisors R) (Spec (.of R)).functionField K).commutes r
+
+/-- A dominant morphism `Spec R' ⟶ Spec R` between affine integral schemes induces on function
+fields, through the canonical identifications with chosen fraction fields `K` and `K'`, the
+corresponding map `Spec K' ⟶ Spec K`. -/
+@[reassoc]
+lemma specFractionRingIsoFunctionField_hom_specMap_functionFieldMap
+    {R' K' : Type u} [CommRing R'] [IsDomain R'] [CommRing K'] [Algebra R' K']
+    [IsFractionRing R' K'] (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))]
+    (φK : K →+* K') (hφK : ∀ r : R, φK (algebraMap R K r) = algebraMap R' K' (φ r)) :
+    (specFractionRingIsoFunctionField R' K').hom ≫
+        Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap =
+      Spec.map (CommRingCat.ofHom φK) ≫ (specFractionRingIsoFunctionField R K).hom := by
+  -- Compare both morphisms after postcomposing with the generic point `Spec k(Spec R) ⟶ Spec R`,
+  -- which is a monomorphism (`IsPreimmersion`).
+  rw [← cancel_mono ((Spec (.of R)).fromSpecStalk (genericPoint (Spec (.of R)))),
+    Category.assoc, _root_.AlgebraicGeometry.Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    specFractionRingIsoFunctionField_hom_fromSpecStalk_assoc,
+    Category.assoc, specFractionRingIsoFunctionField_hom_fromSpecStalk,
+    ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  exact CommRingCat.hom_ext (RingHom.ext fun r ↦ (hφK r).symm)
+
+end FunctionField
+
+/-- On an integral scheme `S`, the inverse of the function-field isomorphism induced by
+`Spec 𝒪_{S,s} ⟶ S` is the canonical identification of `Spec K(S)` with the spectrum of the
+function field of `Spec 𝒪_{S,s}`. -/
+lemma inv_specMap_functionFieldMap_fromSpecStalk {S : Scheme.{u}} [IsIntegral S] (s : S) :
+    inv (Spec.map (S.fromSpecStalk s).functionFieldMap) =
+      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom := by
+  refine IsIso.inv_eq_of_inv_hom_id ?_
+  have h :
+      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom ≫
+          (Spec (S.presheaf.stalk s)).fromSpecStalk
+            (genericPoint (Spec (S.presheaf.stalk s))) =
+        Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s) S.functionField)) :=
+    specFractionRingIsoFunctionField_hom_fromSpecStalk (S.presheaf.stalk s) S.functionField
+  rw [← cancel_mono (S.fromSpecStalk (genericPoint S)), Category.assoc,
+    _root_.AlgebraicGeometry.Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    reassoc_of% h, Category.id_comp]
+  exact S.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes s)
+
+/-- Given a Cartesian square over chosen fraction fields `K → K'` compatible with a dominant
+morphism `Spec R' ⟶ Spec R`, transport it to a Cartesian square over the function fields of
+`Spec R` and `Spec R'`. -/
+lemma isPullback_specFractionRingIsoFunctionField
+    {R R' K K' : Type u} [CommRing R] [IsDomain R] [CommRing R'] [IsDomain R']
+    [CommRing K] [Algebra R K] [IsFractionRing R K]
+    [CommRing K'] [Algebra R' K'] [IsFractionRing R' K']
+    (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))]
+    (φK : K →+* K') (hφK : ∀ r : R, φK (algebraMap R K r) = algebraMap R' K' (φ r))
+    {C C' : Scheme.{u}} {toK : C ⟶ Spec (.of K)} {toK' : C' ⟶ Spec (.of K')} {c' : C' ⟶ C}
+    (H : IsPullback c' toK' toK (Spec.map (CommRingCat.ofHom φK))) :
+    IsPullback c' (toK' ≫ (specFractionRingIsoFunctionField R' K').hom)
+      (toK ≫ (specFractionRingIsoFunctionField R K).hom)
+      (Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap) :=
+  H.of_iso (Iso.refl _) (Iso.refl _) (specFractionRingIsoFunctionField R' K')
+    (specFractionRingIsoFunctionField R K) (by simp) (by simp) (by simp)
+    (specFractionRingIsoFunctionField_hom_specMap_functionFieldMap R K φ φK hφK).symm
+
+/-- The generic point `Spec K(Spec k) ⟶ Spec k` of the spectrum of a field is an isomorphism: the
+generic point of `Spec k` is its closed point, whose stalk is `k` (`Spec_stalkClosedPointIso`). -/
+instance isIso_fromSpecStalk_genericPoint_spec (k : Type u) [Field k] :
+    IsIso ((Spec (.of k)).fromSpecStalk (genericPoint (Spec (.of k)))) := by
+  have h : genericPoint (Spec (.of k)) = IsLocalRing.closedPoint (CommRingCat.of k) :=
+    Subsingleton.elim _ _
+  rw [h, ← Spec_stalkClosedPointIso]
+  infer_instance
 
 end TauCeti

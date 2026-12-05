@@ -12,7 +12,7 @@ import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Hilbert.Reciprocity
 import TauCeti.NumberTheory.QuadraticForm.Global.CohomologicalSymbol
-import TauCeti.NumberTheory.QuadraticForm.Global.Transport
+import TauCeti.NumberTheory.QuadraticForm.Global.Transport.Basic
 
 /-!
 # The product formula for the norm-equation Hilbert symbol and for the Hasse invariant
@@ -25,7 +25,7 @@ contribute nothing, because every element of `ℂ` is a square.
 Hilbert's reciprocity law in its cohomological form is the vanishing of the sum of the local
 invariants of `(a) ∪ (b)` in `ZMod 2` (`TauCeti.ClassFieldTheory.hilbertProductFormula`), and the
 product of the norm-equation symbols over the finite and real places is the sign of that sum
-(`TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign`). For `K : Type` this gives
+(`TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow`). For `K : Type` this gives
 the norm-equation formula directly, and `Shrink.ringEquiv K` transports it to number fields in any
 universe. Over `ℚ` it reads `∏_ℓ (a, b)_ℓ · (a, b)_∞ = 1` over the primes `ℓ` and the real place,
 with the symbols computed in `ℚ_ℓ` and in `ℝ`.
@@ -71,8 +71,8 @@ private theorem hilbertSymbol_productFormula_zero {K₀ : Type} [Field K₀] [Nu
         hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b)) *
       ∏ w : {w : InfinitePlace K₀ // w.IsReal},
         hilbertSymbol (unitAtRealPlace w a) (unitAtRealPlace w b) = 1 := by
-  rw [finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign,
-    ClassFieldTheory.hilbertProductFormula a b, hilbertSign_zero]
+  rw [finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow,
+    ClassFieldTheory.hilbertProductFormula a b, uzpow_zero]
 
 variable {K : Type*} [Field K] [NumberField K]
 

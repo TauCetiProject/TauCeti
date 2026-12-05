@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Cutting off a Schwartz function
@@ -46,8 +48,13 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   `𝓢(E, F)`.
 * `SchwartzMap.hasCompactSupport_smulLeftCLM_comp_inv_smul`: the truncations are compactly
   supported.
+* `SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero`: if the
+  derivatives of `f` of order at most `N` vanish at `x`, the seminorms of order at most `N` of the
+  products `φ (t • (· - x)) • f` with shrinking cutoffs tend to zero as `t → ∞`.
 * `SchwartzMap.tendsto_smulLeftCLM_contDiffBump`: the truncations `φ (R⁻¹ ·) • f` by a
-  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers.
+  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers, and
+  `SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero`: as `R → 0⁺`
+  their seminorms of order at most `N` tend to zero when `f` is flat to order `N` at the origin.
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
@@ -57,6 +64,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
   supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`: for compact sets `K` and `L`
+  there is a Schwartz function supported in a ball about `0` and equal to `1` on the differences
+  `K - L`.
 * `SchwartzMap.hasSum_smulLeftCLM_latticeBump_sub`: the partition of unity `∑ⱼ χ(· - j) = 1` by the
   integer translates of `TauCeti.latticeBump n` cuts a Schwartz function on `ℝⁿ` into pieces whose
   series converges to it in `𝓢(ℝⁿ, F)`. The partial sums are `f` times `∑_{j ∈ s} χ(· - j)`, which
@@ -93,6 +103,15 @@ theorem hasCompactSupport_smulLeftCLM_comp_inv_smul
     HasCompactSupport (smulLeftCLM F (fun y ↦ χ (R⁻¹ • y)) f) :=
   (hsupp.comp_smul (inv_ne_zero hR)).isCompact.of_isClosed_subset (isClosed_tsupport _)
     ((tsupport_smulLeftCLM_subset _ f).trans Set.inter_subset_right)
+
+/-- Multiplying a Schwartz function by the shifted and dilated cutoff `φ (t • (· - x))`, for a
+smooth compactly supported `φ` and `t ≠ 0`, is pointwise multiplication. -/
+theorem smulLeftCLM_comp_smul_sub_apply {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : HasCompactSupport φ) {t : ℝ} (ht : t ≠ 0) (x : E) (f : 𝓢(E, F)) :
+    smulLeftCLM F (fun y ↦ φ (t • (y - x))) f = fun y ↦ φ (t • (y - x)) • f y :=
+  smulLeftCLM_apply ((hφc.comp_homeomorph
+    ((Homeomorph.subRight x).trans (Homeomorph.smulOfNeZero t ht))).hasTemperateGrowth
+    (hφ.comp ((contDiff_const_smul t).comp (contDiff_id.sub contDiff_const)))) f
 
 /-- Where `‖x‖ ≥ ρ > 0`, one power of `‖x‖` can be traded for `ρ⁻¹` against the next seminorm. -/
 private lemma pow_mul_norm_iteratedFDeriv_le_div (f : 𝓢(E, F)) (k j : ℕ) {ρ : ℝ} (hρ : 0 < ρ)
@@ -204,6 +223,53 @@ theorem tendsto_smulLeftCLM_comp_inv_smul_atTop (hχ : ContDiff ℝ ∞ χ)
   rw [div_lt_iff₀ (mul_pos hr hε)] at hKR
   linarith [mul_comm R (r * ε), mul_left_comm ε r R]
 
+section ShrinkingCutoff
+
+variable [FiniteDimensional ℝ E]
+
+/-- **Shrinking cutoffs at a flat point.** If the derivatives of `f` of order at most `N` vanish
+at `x`, the Schwartz seminorms of order `n ≤ N` of the products of `f` with the shrinking cutoffs
+`φ (t • (· - x))` tend to zero as `t → ∞`: by `TauCeti.exists_norm_iteratedFDeriv_smul_le_mul`
+their derivatives of order at most `N` are `O(t⁻¹)`, and they are supported in
+`closedBall x t⁻¹`. -/
+theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero {φ : E → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) (hφs : tsupport φ ⊆ closedBall 0 1) (f : 𝓢(E, F)) {x : E} {N : ℕ}
+    (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f x = 0) (k : ℕ) {n : ℕ} (hn : n ≤ N) :
+    Tendsto (fun t : ℝ ↦ (smulLeftCLM F (fun y ↦ φ (t • (y - x))) f).seminorm ℝ k n)
+      atTop (𝓝 0) := by
+  have hφc : HasCompactSupport φ :=
+    (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport φ) hφs
+  obtain ⟨C, hC⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (r := N)
+    (hφ.of_le (mod_cast le_top)) hφs (f.smooth _) hf
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 1 one_pos le_rfl 0 (Nat.zero_le _) x)
+  refine squeeze_zero' (g := fun t : ℝ ↦ (‖x‖ + 1) ^ k * C * t⁻¹)
+    (.of_forall fun _ ↦ apply_nonneg _ _) ?_
+    (by simpa using tendsto_inv_atTop_zero.const_mul ((‖x‖ + 1) ^ k * C))
+  filter_upwards [eventually_ge_atTop 1] with t ht
+  have ht0 : 0 < t := one_pos.trans_le ht
+  have ht1 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
+  refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
+  have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
+  have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
+  simp only [inv_inv, mul_one] at hy hsupp
+  rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
+  by_cases hyx : y ∈ closedBall x t⁻¹
+  · have hy1 : ‖y‖ ≤ ‖x‖ + 1 := by
+      calc ‖y‖ = ‖x + (y - x)‖ := by simp
+        _ ≤ ‖x‖ + ‖y - x‖ := norm_add_le _ _
+        _ ≤ ‖x‖ + 1 := by gcongr; exact (mem_closedBall_iff_norm.1 hyx).trans ht1
+    calc ‖y‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ φ (t • (y - x)) • f y) y‖
+        ≤ (‖x‖ + 1) ^ k * (C * t⁻¹) := by gcongr
+      _ = (‖x‖ + 1) ^ k * C * t⁻¹ := by ring
+  · -- Away from `closedBall x t⁻¹` the product vanishes near `y`.
+    have hy0 : y ∉ tsupport fun y ↦ φ (t • (y - x)) • f y :=
+      fun h ↦ hyx (hsupp (tsupport_smul_subset_left _ _ h))
+    rw [Function.notMem_support.mp fun h ↦ hy0 (support_iteratedFDeriv_subset n h), norm_zero,
+      mul_zero]
+    positivity
+
+end ShrinkingCutoff
+
 section Truncation
 
 variable [FiniteDimensional ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
@@ -221,6 +287,41 @@ theorem tendsto_smulLeftCLM_contDiffBump {α : Type*} {l : Filter α} {R : α �
   have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
   rw [Function.comp_apply, Function.comp_apply, ← smulLeftCLM_ofReal ℂ hc,
     RCLike.ofReal_eq_complex_ofReal]
+
+/-- **Shrinking low-pass cutoffs at a flat point.** If the derivatives of `f` of order at most `N`
+vanish at the origin, the Schwartz seminorms of order `n ≤ N` of the products `φ (R⁻¹ ·) • f` with
+a `ContDiffBump`, for complex-valued multipliers, tend to zero along any family of scales
+`R → 0⁺`. -/
+theorem tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero {α : Type*}
+    {l : Filter α} {R : α → ℝ} (hR : Tendsto R l (𝓝[>] 0)) (φ : ContDiffBump (0 : E))
+    (f : 𝓢(E, G)) {N : ℕ} (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f 0 = 0) (k : ℕ) {n : ℕ}
+    (hn : n ≤ N) :
+    Tendsto (fun a ↦ (smulLeftCLM G (fun ξ ↦ (φ ((R a)⁻¹ • ξ) : ℂ)) f).seminorm ℝ k n) l
+      (𝓝 0) := by
+  -- The rescaled bump `χ = φ (φ.rOut • ·)` is supported in the closed unit ball, and
+  -- `φ (R⁻¹ • ξ) = χ ((R φ.rOut)⁻¹ • ξ)`.
+  set χ : E → ℝ := fun z ↦ φ (φ.rOut • z)
+  have hχ : ContDiff ℝ ∞ χ := φ.contDiff.comp (contDiff_const_smul _)
+  have hχs : tsupport χ ⊆ closedBall 0 1 := by
+    refine closure_minimal (fun z hz ↦ ?_) isClosed_closedBall
+    have h : φ.rOut • z ∈ ball (0 : E) φ.rOut := φ.support_eq ▸ hz
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg φ.rOut_pos.le] at h
+    exact mem_closedBall_zero_iff.2 ((mul_lt_iff_lt_one_right φ.rOut_pos).1 h).le
+  have hRr := tendsto_nhdsWithin_iff.1 hR
+  have ht : Tendsto (fun a ↦ (R a * φ.rOut)⁻¹) l atTop := by
+    refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+    · simpa using hRr.1.mul_const φ.rOut
+    · filter_upwards [hRr.2] with a ha using mul_pos ha φ.rOut_pos
+  refine ((tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero hχ hχs f
+    hf k hn).comp ht).congr fun a ↦ ?_
+  have hφ : (⇑φ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
+  have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
+  have hχR : (fun y ↦ χ ((R a * φ.rOut)⁻¹ • (y - 0))) = fun ξ ↦ φ ((R a)⁻¹ • ξ) := by
+    funext ξ
+    simp only [χ, sub_zero, smul_smul]
+    congr 2
+    field_simp [φ.rOut_pos.ne']
+  rw [Function.comp_apply, hχR, ← smulLeftCLM_ofReal ℂ hc, RCLike.ofReal_eq_complex_ofReal]
 
 end Truncation
 
@@ -340,3 +441,15 @@ theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- **Cutoffs for differences of compact sets.** For compact sets `K` and `L` of a
+finite-dimensional space there is a Schwartz function `χ` supported in a ball about `0` and equal
+to `1` at all differences `x - y` of points `x ∈ K` and `y ∈ L`. -/
+theorem IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one [FiniteDimensional ℝ E]
+    {K L : Set E} (hK : IsCompact K) (hL : IsCompact L) :
+    ∃ (χ : 𝓢(E, ℂ)) (R : ℝ), Function.support χ ⊆ ball 0 R ∧ ∀ x ∈ K, ∀ y ∈ L, χ (x - y) = 1 := by
+  obtain ⟨χ, hχc, -, hχ1⟩ := ((hK.prod hL).image continuous_sub).exists_schwartzMap_cutoff
+    isOpen_univ (subset_univ _)
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball 0
+  exact ⟨χ, R, (subset_tsupport _).trans hR,
+    fun x hx y hy ↦ hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, hy⟩, rfl⟩⟩

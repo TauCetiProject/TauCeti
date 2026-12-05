@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.Distribution
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -36,7 +36,10 @@ corresponding to `α` itself under the contact flat equivalence
 
 The Reeb field depends on the contact form, not only on the distribution: the form `eˣ (dz - x dy)`
 has the same kernel but Reeb vector field `e^(-x) (∂_y + (x + 1) ∂_z)`
-(`TauCeti.reebVectorField_of_eq_exp_smul_standardContactForm`).
+(`TauCeti.reebVectorField_of_eq_exp_smul_standardContactForm`). In the normalized rescaling law
+`R_(f α) = (R_α + z) / f` this is the correction term `z = ∂_y + x ∂_z` of `f = eˣ`, the vector of
+the contact plane with `dα(z, w) = w_x = d(eˣ)(w) / eˣ`
+(`TauCeti.exp_smul_reebVectorField_sub_reebVectorField_of_eq_exp_smul_standardContactForm`).
 
 The form is assembled from the constant forms `dz` and `dy` and the coordinate function `x`, so its
 exterior derivative is computed by the Leibniz rule `d(x dy) = dx ∧ dy`.
@@ -50,7 +53,9 @@ In every dimension, let `V` be a real inner product space and give `V × V × �
 coordinates
 (`TauCeti.mextDeriv_innerProductContactForm_apply`), and its kernel at `(q, p, z)` consists of
 the vectors
-`(u, v, w)` with `w = ⟪p, u⟫` (`TauCeti.mem_kerDistribution_innerProductContactForm`). The proof of
+`(u, v, w)` with `w = ⟪p, u⟫` (`TauCeti.mem_kerDistribution_innerProductContactForm`). For finite
+dimensional `V` its Reeb vector field is the constant field `∂_z = (0, 0, 1)`
+(`TauCeti.reebVectorField_innerProductContactForm`). The proof of
 contactness tests a kernel vector `(u, v, w)` against the kernel vectors `(0, u, 0)` and
 `(v, 0, ⟪p, v⟫)`, on which `dα` takes the values `‖u‖²` and `-‖v‖²`.
 
@@ -118,9 +123,10 @@ theorem standardContactForm_apply (p : ℝ × ℝ × ℝ)
     (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :
     standardContactForm.val p ![v] = v.2.2 - p.1 * v.2.1 := by
   simp only [standardContactForm, standardNegXDy, SmoothForm.add_toRoughForm, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, SmoothForm.const_apply]
-  rw [standardDz_apply, standardDy_apply, smul_eq_mul, neg_mul, ← sub_eq_add_neg]
-  simp only [Matrix.cons_val_zero, NormedSpace.fromTangentSpace_apply (𝕜 := ℝ)]
+    _root_.add_apply, _root_.smul_apply,
+    SmoothForm.const_apply_one]
+  rw [standardDz_apply, standardDy_apply, smul_eq_mul, neg_mul, ← sub_eq_add_neg,
+    Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![]]
 
 /-- The exterior derivative of the standard contact form is `-dx ∧ dy`. -/
 theorem mextDeriv_standardContactForm_apply (p : ℝ × ℝ × ℝ)
@@ -136,12 +142,10 @@ theorem mextDeriv_standardContactForm_apply (p : ℝ × ℝ × ℝ)
     mextDeriv_fun_smul_apply
       (contDiff_fst.neg.contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero)
       ((SmoothForm.const standardDy).mdifferentiableAt p), hdy]
-  simp only [SmoothForm.const_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero, mul_zero,
-    add_zero]
-  rw [standardDy_apply, standardDy_apply, mvfderiv_neg_fst, mvfderiv_neg_fst]
-  simp only [Matrix.cons_val_zero]
-  rw [NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) p v,
-    NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) p w]
+  simp only [SmoothForm.const_apply_one, Pi.zero_apply, FunLike.coe_zero,
+    mul_zero, add_zero]
+  rw [standardDy_apply, standardDy_apply, mvfderiv_neg_fst, mvfderiv_neg_fst,
+    Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) v ![], Matrix.cons_val_zero (α := ℝ × ℝ × ℝ) w ![]]
   ring
 
 /-- The kernel of the standard contact form is the standard contact distribution. -/
@@ -235,6 +239,33 @@ theorem reebVectorField_standardContactForm (p : ℝ × ℝ × ℝ) :
     ⟨standardContactForm_apply_standardReebField p,
       mextDeriv_standardContactForm_standardReebField p⟩).symm
 
+/-- For the contact form `eˣ (dz - x dy)`, the correction term `eˣ R_(eˣ α) - R_α` of the
+normalized rescaling law
+(`TauCeti.SmoothForm.IsContactForm.eq_smul_reebVectorField_sub_reebVectorField_iff`) is the
+vector `∂_y + x ∂_z` of the contact plane: it lies in `ker α` and
+`dα(∂_y + x ∂_z, w) = w_x = d(eˣ)(w) / eˣ`. Here `β` is the one-form `eˣ (dz - x dy)`, given
+through its values. -/
+theorem exp_smul_reebVectorField_sub_reebVectorField_of_eq_exp_smul_standardContactForm
+    {β : SmoothForm 𝓘(ℝ, ℝ × ℝ × ℝ) (ℝ × ℝ × ℝ) ℝ 1}
+    (hβ : ∀ q : ℝ × ℝ × ℝ, β.val q = Real.exp q.1 • standardContactForm.val q) (p : ℝ × ℝ × ℝ) :
+    (Real.exp p.1 • β.reebVectorField p - standardContactForm.reebVectorField p :
+      ℝ × ℝ × ℝ) = (0, 1, p.1) := by
+  have hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ) 1 (fun q : ℝ × ℝ × ℝ ↦ Real.exp q.1) p :=
+    (Real.contDiff_exp.comp contDiff_fst).contMDiff.contMDiffAt
+  have hd : HasFDerivAt (fun q : ℝ × ℝ × ℝ ↦ Real.exp q.1)
+      (Real.exp p.1 • ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)) p :=
+    (Real.hasDerivAt_exp p.1).comp_hasFDerivAt p hasFDerivAt_fst
+  -- The candidate `∂_y + x ∂_z`, as a tangent vector at `p`.
+  obtain ⟨z, hz⟩ : ∃ z : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p, z = ((0, 1, p.1) : ℝ × ℝ × ℝ) :=
+    ⟨_, rfl⟩
+  rw [← hz]
+  refine ((isContactForm_standardContactForm.eq_smul_reebVectorField_sub_reebVectorField_iff hf
+    (Real.exp_ne_zero p.1) hβ z).2 ⟨?_, fun w _ ↦ ?_⟩).symm
+  · rw [standardContactForm_apply, hz]
+    simp
+  · rw [mextDeriv_standardContactForm_apply, mvfderiv_eq_fderiv, hd.fderiv, hz]
+    simp [NormedSpace.fromTangentSpace_apply]
+
 /-- The Reeb vector field of the contact form `eˣ (dz - x dy)` is `e^(-x) (∂_y + (x + 1) ∂_z)`.
 This form has the same kernel as `dz - x dy`, but a different Reeb field. Here `β` is the one-form
 `eˣ (dz - x dy)`, given through its values. -/
@@ -242,29 +273,19 @@ theorem reebVectorField_of_eq_exp_smul_standardContactForm
     {β : SmoothForm 𝓘(ℝ, ℝ × ℝ × ℝ) (ℝ × ℝ × ℝ) ℝ 1}
     (hβ : ∀ q : ℝ × ℝ × ℝ, β.val q = Real.exp q.1 • standardContactForm.val q) (p : ℝ × ℝ × ℝ) :
     (β.reebVectorField p : ℝ × ℝ × ℝ) = Real.exp (-p.1) • (0, 1, p.1 + 1) := by
-  have hf : ContMDiffAt 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ) 1 (fun q : ℝ × ℝ × ℝ ↦ Real.exp q.1) p :=
-    (Real.contDiff_exp.comp contDiff_fst).contMDiff.contMDiffAt
-  -- The rescaling law, with the correction `y = e^(-x) (∂_y + x ∂_z)` in the contact plane.
-  obtain ⟨y, hy⟩ : ∃ y : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p,
-      y = Real.exp (-p.1) • ((0, 1, p.1) : ℝ × ℝ × ℝ) := ⟨_, rfl⟩
-  have key := (isContactForm_standardContactForm.reebVectorField_eq_inv_smul_add_iff hf
-    hβ y).2 ⟨?_, fun w _ ↦ ?_⟩
-  · rw [key, hy, reebVectorField_standardContactForm, standardReebField_apply]
-    -- The tangent space of `ℝ × ℝ × ℝ` carries the vector operations of `ℝ × ℝ × ℝ` by
-    -- definition. Restate the goal there, where the `Prod` simp lemmas apply.
-    change (Real.exp p.1)⁻¹ • ((0, 0, 1) : ℝ × ℝ × ℝ) +
-      Real.exp (-p.1) • ((0, 1, p.1) : ℝ × ℝ × ℝ) = Real.exp (-p.1) • ((0, 1, p.1 + 1) : ℝ × ℝ × ℝ)
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp [Real.exp_neg]
-    ring
-  · rw [standardContactForm_apply, hy]
-    simp only [Prod.smul_snd, Prod.smul_fst, smul_eq_mul, mul_one]
-    ring
-  · have hd : HasFDerivAt (fun q : ℝ × ℝ × ℝ ↦ Real.exp q.1)
-        (Real.exp p.1 • ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)) p :=
-      (Real.hasDerivAt_exp p.1).comp_hasFDerivAt p hasFDerivAt_fst
-    rw [mextDeriv_standardContactForm_apply, mvfderiv_eq_fderiv, hd.fderiv, hy, Real.exp_neg]
-    simp [NormedSpace.fromTangentSpace_apply]
-    field_simp
+  -- The normalized rescaling law `R_β = e^(-x) (R_α + z)`, with the correction term `z` computed
+  -- in `exp_smul_reebVectorField_sub_reebVectorField_of_eq_exp_smul_standardContactForm`.
+  have h : β.reebVectorField p = (Real.exp p.1)⁻¹ • (standardContactForm.reebVectorField p +
+      (Real.exp p.1 • β.reebVectorField p - standardContactForm.reebVectorField p)) := by
+    rw [add_sub_cancel, inv_smul_smul₀ (Real.exp_ne_zero p.1)]
+  rw [h, exp_smul_reebVectorField_sub_reebVectorField_of_eq_exp_smul_standardContactForm hβ p,
+    reebVectorField_standardContactForm, standardReebField_apply, Real.exp_neg]
+  -- The tangent space of `ℝ × ℝ × ℝ` carries the vector operations of `ℝ × ℝ × ℝ` by
+  -- definition. Restate the goal there, where the `Prod` simp lemmas apply.
+  change (Real.exp p.1)⁻¹ • (((0, 0, 1) : ℝ × ℝ × ℝ) + ((0, 1, p.1) : ℝ × ℝ × ℝ)) =
+    (Real.exp p.1)⁻¹ • ((0, 1, p.1 + 1) : ℝ × ℝ × ℝ)
+  congr 1
+  refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp [add_comm]
 
 section InnerProductSpace
 
@@ -370,6 +391,22 @@ theorem isContactForm_innerProductContactForm : (innerProductContactForm V).IsCo
   -- The zero tangent vector is by definition the zero of `V × V × ℝ`.
   exact Prod.ext h₁ (Prod.ext h₂ hv)
 
+/-- The Reeb vector field of the standard contact form `dz - ⟪p, dq⟫` on `V × V × ℝ` is the
+constant vector field `∂_z = (0, 0, 1)`. -/
+@[simp]
+theorem reebVectorField_innerProductContactForm [FiniteDimensional ℝ V] (x : V × V × ℝ) :
+    (innerProductContactForm V).reebVectorField x = ((0, 0, 1) : V × V × ℝ) := by
+  -- Name `∂_z` as a tangent vector at `x`, so that the Reeb equations can be evaluated on it.
+  obtain ⟨e, he⟩ : ∃ e : TangentSpace 𝓘(ℝ, V × V × ℝ) x, e = ((0, 0, 1) : V × V × ℝ) :=
+    ⟨_, rfl⟩
+  rw [← he]
+  refine ((isContactForm_innerProductContactForm V).eq_reebVectorField_iff.2
+    ⟨?_, fun w ↦ ?_⟩).symm
+  · rw [innerProductContactForm_apply, he]
+    simp
+  · rw [mextDeriv_innerProductContactForm_apply, he]
+    simp [stdSymplecticForm_apply]
+
 /-- On `ℝ^(2n+1) = ℝⁿ × ℝⁿ × ℝ`, the standard contact form is `dz - Σᵢ pᵢ dqᵢ`. -/
 theorem innerProductContactForm_euclideanSpace_apply {n : ℕ}
     (x : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)
@@ -433,7 +470,7 @@ theorem mpullback_innerProductContactForm_smul (c : ℝ) :
     (ContinuousLinearMap.fst ℝ V (V × ℝ)).prod (c • ContinuousLinearMap.snd ℝ V (V × ℝ))
   exact mpullback_innerProductContactForm_linear_eq V L (by funext x; simp [L]) _
     fun x w ↦ by
-      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+      rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply,
         innerProductContactForm_apply]
       obtain ⟨a, b, d⟩ := w
       simp [L, inner_smul_left, mul_sub]

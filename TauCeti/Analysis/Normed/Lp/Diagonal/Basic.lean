@@ -27,7 +27,8 @@ coordinate vectors whose coefficients have norm at least `c > 0`, a diagonal ope
 inverse of norm at most `c⁻¹` (`lp.exists_comp_diagonalCLM_comp_subtypeL_eq_id`). Over a locally
 compact scalar field, coefficients tending to zero along the cofinite filter give a compact
 diagonal operator. Over `RCLike 𝕜`, every antitone `ℕ → ℝ≥0` sequence defines a nonnegative
-bounded sequence (`lp.ofAntitone`).
+bounded sequence (`lp.ofAntitone`), whose diagonal operator is injective exactly when no term
+vanishes.
 
 The construction uses Mathlib's `lp.mapCLM` for uniformly bounded families of operators.
 -/
@@ -312,12 +313,9 @@ theorem isCompactOperator_diagonalCLM [LocallyCompactSpace 𝕜]
     IsCompactOperator (diagonalCLM (p := p) d) := by
   classical
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
-  refine isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
-    (Eventually.of_forall fun s ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (diagonalTruncation (p := p) d s).toLinearMap) :=
-    Module.rank_lt_aleph0_iff.mp
-      ((rank_diagonalTruncation_le (p := p) d s).trans_lt Cardinal.natCast_lt_aleph0)
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto (tendsto_diagonalTruncation d hd)
+    (Eventually.of_forall fun s ↦
+      ContinuousLinearMap.isCompactOperator_of_rank_le (rank_diagonalTruncation_le (p := p) d s))
 
 end Multiplier
 
@@ -336,9 +334,25 @@ theorem norm_ofAntitone_apply (𝕜 : Type*) [RCLike 𝕜] {c : ℕ → ℝ≥0}
     ‖ofAntitone 𝕜 hc n‖ = c n := by
   rw [ofAntitone_apply, RCLike.norm_ofReal, abs_of_nonneg (NNReal.coe_nonneg _)]
 
+/-- The diagonal operator of `lp.ofAntitone 𝕜 hc` is injective exactly when no `c n` vanishes. -/
+theorem injective_diagonalCLM_ofAntitone_iff (𝕜 : Type*) [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {c : ℕ → ℝ≥0} (hc : Antitone c) :
+    Function.Injective (diagonalCLM (p := p) (ofAntitone 𝕜 hc)) ↔ ∀ n, c n ≠ 0 := by
+  simp [injective_diagonalCLM_iff]
+
 open scoped ComplexOrder in
 /-- Every entry of `lp.ofAntitone 𝕜 hc` is nonnegative in the `RCLike` order. -/
 theorem ofAntitone_apply_nonneg (𝕜 : Type*) [RCLike 𝕜] {c : ℕ → ℝ≥0} (hc : Antitone c) (n : ℕ) :
     0 ≤ ofAntitone 𝕜 hc n := by simp
 
 end lp
+
+namespace TauCeti
+
+/-- The coefficients `1 / (n + 1)` decrease, so they define the diagonal sequence
+`lp.ofAntitone 𝕜 TauCeti.antitone_one_div_add_one`. -/
+theorem antitone_one_div_add_one : Antitone fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0) := fun _ _ h ↦ by
+  dsimp only
+  gcongr
+
+end TauCeti

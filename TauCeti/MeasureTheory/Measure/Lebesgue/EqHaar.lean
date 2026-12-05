@@ -7,7 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Haar measure under dilations and affine maps
@@ -44,13 +48,24 @@ For an invertible real square matrix `A` and nonnegative bounds `a i`, the regio
 `{x | ∀ i, |(A *ᵥ x) i| ≤ a i}` cut out by the linear forms of `A` has volume
 `2 ^ n * (∏ i, a i) / |det A|`, where `n` is the size of `A`
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
-this is the volume computation behind Minkowski's linear forms theorem.
+this is the volume computation behind Minkowski's linear forms theorem. An orthogonal real matrix
+preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
+
+An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
+under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
+variables for nonnegative integrals is `TauCeti.lintegral_eq_norm_det_sq_mul_lintegral_mulVec`.
+These formulas adapt the change of variables in grh-lean,
+`src/Lib/General/Analysis/GaussianIntegral.lean`.
 
 We also bound the additive Haar measure of the closure of a set in a finite-dimensional real
 normed space by the measure of the unit ball times the dimension power of its diameter. This is
 the elementary estimate converting coverings by sets of small diameter into measure bounds.
 Combined with the diameter bound for Lipschitz images, it bounds the measure of the closure of
 the image of a set under a Lipschitz map.
+
+In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
+radius `r` about any point tends to `∞` as `r → ∞`
+(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`).
 
 An element of finite order acting linearly on a finite-dimensional real space preserves every
 additive Haar measure, because its determinant has finite order and so absolute value one
@@ -84,6 +99,40 @@ theorem volume_smul_rpow {A : Set E} (hn : Module.finrank ℝ E ≠ 0) (c : ℝ)
   rw [Measure.addHaar_smul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
     abs_pow, ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
     Real.pow_rpow_inv_natCast (abs_nonneg c) hn]
+
+section ComplexMatrix
+
+open Matrix
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The pushforward of an additive Haar measure `μ` on `ι → ℂ` under an invertible complex matrix
+`u` is `‖u.det‖⁻² • μ`. -/
+theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure]
+    {u : Matrix ι ι ℂ} (hu : u.det ≠ 0) :
+    μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
+  let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
+  have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
+    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      Complex.normSq_eq_norm_sq]
+  have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
+    funext x
+    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+  rw [h_mulVec]
+  simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
+
+/-- Change of variables on `ι → ℂ` for any additive Haar measure `μ`: for an invertible complex
+matrix `u` and any `g : (ι → ℂ) → ENNReal`,
+`∫⁻ y, g y ∂μ = ‖u.det‖² * ∫⁻ y, g (u *ᵥ y) ∂μ`. -/
+theorem lintegral_eq_norm_det_sq_mul_lintegral_mulVec [DecidableEq ι] {μ : Measure (ι → ℂ)}
+    [μ.IsAddHaarMeasure] {u : Matrix ι ι ℂ} (hu : u.det ≠ 0) (g : (ι → ℂ) → ENNReal) :
+    ∫⁻ y : ι → ℂ, g y ∂μ = ENNReal.ofReal (‖u.det‖ ^ 2) * ∫⁻ y : ι → ℂ, g (u *ᵥ y) ∂μ := by
+  have h_emb : MeasurableEmbedding (fun y : ι → ℂ ↦ u *ᵥ y) :=
+    Continuous.measurableEmbedding (by fun_prop) (mulVec_injective_of_det_ne_zero hu)
+  rw [← h_emb.lintegral_map, map_mulVec_addHaar_eq_smul hu]
+  simp [ENNReal.mul_inv_cancel_left, hu]
+
+end ComplexMatrix
 
 end TauCeti
 
@@ -195,10 +244,8 @@ theorem addHaar_preimage_add_smul_inter_closedBall (x : F) {r : ℝ} (hr : r ≠
     (ρ : ℝ) :
     μ ((fun y ↦ x + r • y) ⁻¹' s ∩ Metric.closedBall 0 ρ) =
       ENNReal.ofReal |(r ^ Module.finrank ℝ F)⁻¹| * μ (s ∩ Metric.closedBall x (|r| * ρ)) := by
-  have hball : (fun y ↦ x + r • y) ⁻¹' Metric.closedBall x (|r| * ρ) = Metric.closedBall 0 ρ := by
-    simpa [vadd_eq_add, add_comm, Real.norm_eq_abs] using
-      TauCeti.preimage_smul_vadd_closedBall x (c := r) (norm_pos_iff.2 hr) ρ
-  rw [← hball, ← preimage_inter, addHaar_preimage_add_smul μ x hr]
+  rw [← TauCeti.preimage_add_smul_closedBall x hr ρ, ← preimage_inter,
+    addHaar_preimage_add_smul μ x hr]
 
 end Affine
 
@@ -232,6 +279,26 @@ theorem addHaar_closure_le_mul_ediam_pow (μ : Measure E) [μ.IsAddHaarMeasure] 
         ENNReal.ofReal_pow Metric.diam_nonneg, Metric.diam, ENNReal.ofReal_toReal hs]
 
 end Diameter
+
+section BallAtTop
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+
+open Filter Topology in
+/-- In a nontrivial finite-dimensional real normed space, the additive Haar measure `μ (ball x r)`
+of a ball tends to `∞` as its radius `r` tends to `∞`. -/
+theorem tendsto_addHaar_ball_atTop (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) :
+    Tendsto (fun r : ℝ ↦ μ (ball x r)) atTop (𝓝 ∞) := by
+  have h₁ : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ Module.finrank ℝ E)) atTop (𝓝 ∞) :=
+    ENNReal.tendsto_ofReal_atTop.comp (tendsto_pow_atTop Module.finrank_pos.ne')
+  have h₂ := ENNReal.Tendsto.mul_const h₁ (b := μ (ball 0 1)) (Or.inl ENNReal.top_ne_zero)
+  rw [ENNReal.top_mul (measure_ball_pos μ 0 one_pos).ne'] at h₂
+  refine h₂.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with r hr
+  rw [addHaar_ball_of_pos _ _ hr]
+
+end BallAtTop
 
 section FiniteOrder
 
@@ -357,12 +424,26 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
   have hS : {x : ι → ℝ | ∀ i, |(A *ᵥ x) i| ≤ a i} = toLin' A ⁻¹' Icc (-a) a := by
     ext x
     simp [abs_le, Pi.le_def, forall_and]
-  rw [hS, Measure.addHaar_preimage_linearMap _ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin', Real.volume_Icc_pi]
+  rw [hS,
+    Measure.addHaar_preimage_linearMap _ (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin]),
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Real.volume_Icc_pi]
   simp_rw [Pi.neg_apply, sub_neg_eq_add, ← two_mul]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ mul_nonneg zero_le_two (ha i),
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ, inv_mul_eq_div]
+
+/-- An orthogonal matrix preserves Lebesgue measure on `ℝ^ι`. -/
+theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ}
+    (hU : U ∈ orthogonalGroup ι ℝ) : MeasurePreserving U.mulVecLin volume volume := by
+  have hdet : |U.det| = 1 := by
+    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup hU with h | h <;> simp [h]
+  have hdet' : LinearMap.det U.mulVecLin ≠ 0 := by
+    rw [Matrix.det_mulVecLin]
+    exact abs_ne_zero.mp (hdet ▸ one_ne_zero)
+  refine ⟨U.mulVecLin.continuous_of_finiteDimensional.measurable, ?_⟩
+  rw [Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet', Matrix.det_mulVecLin, abs_inv,
+    hdet]
+  simp
 
 end Matrix
 

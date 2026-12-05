@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # `C^n` bilinear fields
@@ -15,7 +16,8 @@ public import Mathlib.LinearAlgebra.Projection
 Pairing two `C^n` sections with a `C^n` bilinear field gives a `C^n` function
 (`ContMDiffWithinAt.clm_bundle_apply₂_trivial` and its variant on a set). Interchanging the two
 inputs of a `C^n` family of bilinear bundle maps, over any base map and within a set, preserves
-its regularity (`ContMDiffWithinAt.clm_bundle_flip`); this permits contraction of a smooth tensor
+its regularity (`ContMDiffWithinAt.clm_bundle_flip`, with the variants `ContMDiffAt.clm_bundle_flip`
+and `ContMDiff.clm_bundle_flip`); this permits contraction of a smooth tensor
 in any input slot. Precomposing both inputs of a `C^n` bilinear field with a `C^n` field of
 continuous linear maps gives a `C^n` bilinear field (`ContMDiff.bilinearComp_bundle`).
 
@@ -59,6 +61,22 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
   [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
   {n : ℕ∞ω} {b : M → B} {s : Set M} {x : M}
+
+/-- Pairing two differentiable sections with a differentiable bilinear field, over a base map,
+gives a differentiable function with values in the trivial target bundle. -/
+theorem MDifferentiableAt.clm_bundle_apply₂_trivial
+    {β : ∀ x : M, V₁ (b x) →L[𝕜] V₂ (b x) →L[𝕜] G} {U : ∀ x : M, V₁ (b x)}
+    {W : ∀ x : M, V₂ (b x)}
+    (hβ : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₂ →L[𝕜] G))
+      (fun y ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂ →L[𝕜] G)
+        (E := fun z ↦ V₁ z →L[𝕜] V₂ z →L[𝕜] G) (b y) (β y)) x)
+    (hU : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₁))
+      (fun y ↦ TotalSpace.mk' F₁ (b y) (U y)) x)
+    (hW : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₂))
+      (fun y ↦ TotalSpace.mk' F₂ (b y) (W y)) x) :
+    MDifferentiableAt IM 𝓘(𝕜, G) (fun y ↦ β y (U y) (W y)) x :=
+  (Bundle.Trivial.mdifferentiableAt_mk_iff.mp
+    (hβ.clm_bundle_apply₂ (F₃ := G) (E₃ := Bundle.Trivial B G) hU hW)).2
 
 /-- Pairing two `C^n` sections with a `C^n` bilinear field, over a base map `b`, gives a `C^n`
 function, within a set at a point. -/
@@ -142,6 +160,28 @@ theorem ContMDiffWithinAt.clm_bundle_flip
       inCoordinates_apply_eq₂ hy.1.1 hy.1.2 hy.2, ContinuousLinearMap.flip_apply]
   exact hflip.congr_of_eventuallyEq (heq.filter_mono (nhdsWithin_mono _ (Set.subset_insert x s)))
     (heq.self_of_nhdsWithin (Set.mem_insert x s))
+
+/-- Interchanging the two inputs of a family of bilinear bundle maps over a base map `b` preserves
+`C^n` regularity at a point. -/
+theorem ContMDiffAt.clm_bundle_flip
+    (hA : ContMDiffAt IM (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₂ →L[𝕜] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂ →L[𝕜] F₃)
+        (E := fun z ↦ V₁ z →L[𝕜] V₂ z →L[𝕜] V₃ z) (b y) (A y)) x) :
+    ContMDiffAt IM (IB.prod 𝓘(𝕜, F₂ →L[𝕜] F₁ →L[𝕜] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁ →L[𝕜] F₃)
+        (E := fun z ↦ V₂ z →L[𝕜] V₁ z →L[𝕜] V₃ z) (b y) (A y).flip) x :=
+  ContMDiffWithinAt.clm_bundle_flip hA
+
+/-- Interchanging the two inputs of a family of bilinear bundle maps over a base map `b` preserves
+`C^n` regularity. -/
+theorem ContMDiff.clm_bundle_flip
+    (hA : ContMDiff IM (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₂ →L[𝕜] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂ →L[𝕜] F₃)
+        (E := fun z ↦ V₁ z →L[𝕜] V₂ z →L[𝕜] V₃ z) (b y) (A y))) :
+    ContMDiff IM (IB.prod 𝓘(𝕜, F₂ →L[𝕜] F₁ →L[𝕜] F₃)) n
+      (fun y ↦ TotalSpace.mk' (F₂ →L[𝕜] F₁ →L[𝕜] F₃)
+        (E := fun z ↦ V₂ z →L[𝕜] V₁ z →L[𝕜] V₃ z) (b y) (A y).flip) :=
+  fun x ↦ (hA x).clm_bundle_flip
 
 end Flip
 

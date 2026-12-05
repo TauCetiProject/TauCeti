@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
 # Quotients of possibly nonunital rings by two-sided ideals
@@ -28,7 +29,14 @@ quotient.
   with kernel `I` (`TwoSidedIdeal.Quotient.ker_mk`).
 * `TwoSidedIdeal.Quotient.lift` and `TwoSidedIdeal.Quotient.factor`: universal descent of nonunital
   ring homomorphisms through `A ⧸ I` and canonical maps between quotients.
+* `TwoSidedIdeal.Quotient.opEquiv`: the canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op`,
+  together with quotient pushforward/pullback lemmas `TwoSidedIdeal.comap_map_mk` and
+  `TwoSidedIdeal.map_mk_eq_top_iff`.
 * `TwoSidedIdeal.quotEquivOfEq`: ring equivalence between quotients by equal two-sided ideals.
+* `TwoSidedIdeal.Quotient.comapMkRelIso`: order isomorphism between two-sided ideals of `A ⧸ I`
+  and two-sided ideals of `A` containing `I`, with endpoint lemmas
+  `TwoSidedIdeal.Quotient.comap_mk_eq_iff_eq_bot` and
+  `TwoSidedIdeal.Quotient.comap_mk_eq_top_iff`.
 -/
 
 public section
@@ -75,7 +83,7 @@ instance nonUnitalRing (I : TwoSidedIdeal A) : NonUnitalRing (A ⧸ I) :=
 
 instance nonUnitalCommRing {A : Type*} [NonUnitalCommRing A] (I : TwoSidedIdeal A) :
     NonUnitalCommRing (A ⧸ I) where
-  mul_comm := Quotient.ind₂' fun a b => congrArg Quotient.mk'' (mul_comm a b)
+  mul_comm := Quotient.ind₂ fun a b => congrArg Quotient.mk'' (mul_comm a b)
 
 -- Verify that the ring additive group agrees definitionally with the subgroup quotient.
 example (I : TwoSidedIdeal A) : (nonUnitalRing I).toAddCommGroup = addCommGroup I := by
@@ -100,7 +108,7 @@ theorem mk_surjective (I : TwoSidedIdeal A) : Function.Surjective (mk I) :=
 @[elab_as_elim]
 protected theorem induction_on {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} (x : A ⧸ I)
     (h : ∀ a : A, p (mk I a)) : p x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 protected theorem «forall» {I : TwoSidedIdeal A} {p : A ⧸ I → Prop} :
     (∀ x : A ⧸ I, p x) ↔ ∀ a : A, p (mk I a) :=
@@ -114,6 +122,17 @@ theorem eq_zero_iff_mem {I : TwoSidedIdeal A} {a : A} :
 protected theorem eq {I : TwoSidedIdeal A} {x y : A} :
     mk I x = mk I y ↔ x - y ∈ I := by
   rw [← sub_eq_zero, ← map_sub, eq_zero_iff_mem]
+
+/-- The quotient `A ⧸ I` is a subsingleton if and only if `I = ⊤`. -/
+protected theorem subsingleton_iff {I : TwoSidedIdeal A} :
+    Subsingleton (A ⧸ I) ↔ I = ⊤ := by
+  rw [subsingleton_iff_forall_eq (0 : A ⧸ I), Quotient.forall]
+  simp [eq_zero_iff_mem, eq_top_iff, IsMemLE.le_iff_mem_imp_mem]
+
+/-- The quotient `A ⧸ I` is nontrivial if and only if `I ≠ ⊤`. -/
+protected theorem nontrivial_iff {I : TwoSidedIdeal A} :
+    Nontrivial (A ⧸ I) ↔ I ≠ ⊤ := by
+  rw [← not_subsingleton_iff_nontrivial, Quotient.subsingleton_iff]
 
 @[simp]
 theorem ker_mk (I : TwoSidedIdeal A) : TwoSidedIdeal.ker (mk I) = I := by
@@ -131,7 +150,7 @@ theorem nonUnitalRingHom_ext [NonUnitalNonAssocSemiring B] {I : TwoSidedIdeal A}
 def lift (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)
     (hf : ∀ a ∈ I, f a = 0) : A ⧸ I →ₙ+* B :=
   { QuotientAddGroup.lift (AddSubgroup.ofClass I) f.toAddMonoidHom hf with
-    map_mul' := fun x y => Quotient.inductionOn₂' x y (map_mul f) }
+    map_mul' := fun x y => Quotient.inductionOn₂ x y (map_mul f) }
 
 @[simp]
 theorem lift_mk (I : TwoSidedIdeal A) [NonUnitalNonAssocSemiring B] (f : A →ₙ+* B)
@@ -190,7 +209,77 @@ theorem factor_surjective {I J : TwoSidedIdeal A} (h : I ≤ J) :
     Function.Surjective (factor h) :=
   lift_surjective_of_surjective _ (mk_surjective J)
 
+/-- Canonical ring isomorphism `(A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op` identifying the opposite of a
+quotient ring with the quotient of the opposite ring by `I.op`. -/
+def opEquiv (I : TwoSidedIdeal A) : (A ⧸ I)ᵐᵒᵖ ≃+* Aᵐᵒᵖ ⧸ I.op :=
+  let toFunAux : A ⧸ I →+ Aᵐᵒᵖ ⧸ I.op :=
+    QuotientAddGroup.lift (AddSubgroup.ofClass I)
+      ((mk I.op).toAddMonoidHom.comp (MulOpposite.opAddEquiv : A ≃+ Aᵐᵒᵖ).toAddMonoidHom)
+      fun _ ha => eq_zero_iff_mem.mpr (mem_op_iff.mpr ha)
+  let invHom : Aᵐᵒᵖ →ₙ+* (A ⧸ I)ᵐᵒᵖ :=
+    { toFun := fun u => MulOpposite.op (mk I u.unop)
+      map_zero' := rfl
+      map_add' := fun u v => by rw [MulOpposite.unop_add, map_add, MulOpposite.op_add]
+      map_mul' := fun u v => by rw [MulOpposite.unop_mul, map_mul, ← MulOpposite.op_mul] }
+  { toFun := fun x => toFunAux x.unop
+    invFun := lift I.op invHom fun u hu => by
+      rw [← invHom.coe_toMulHom]
+      simp only [invHom, MulHom.coe_mk, eq_zero_iff_mem.mpr (mem_op_iff.mp hu),
+        MulOpposite.op_zero]
+    left_inv := fun x => by
+      obtain ⟨x, rfl⟩ := MulOpposite.op_surjective x
+      obtain ⟨a, rfl⟩ := mk_surjective I x
+      rfl
+    right_inv := Quotient.forall.mpr fun _ => rfl
+    map_add' := fun x y => by rw [MulOpposite.unop_add, map_add]
+    map_mul' := fun x y => by
+      obtain ⟨x, rfl⟩ := MulOpposite.op_surjective x
+      obtain ⟨a, rfl⟩ := mk_surjective I x
+      obtain ⟨y, rfl⟩ := MulOpposite.op_surjective y
+      obtain ⟨b, rfl⟩ := mk_surjective I y
+      exact (map_mul (mk I.op) (MulOpposite.op a) (MulOpposite.op b)).symm }
+
+@[simp]
+theorem opEquiv_op_mk (I : TwoSidedIdeal A) (a : A) :
+    opEquiv I (MulOpposite.op (mk I a)) = mk I.op (MulOpposite.op a) := by rfl
+
+@[simp]
+theorem opEquiv_symm_mk (I : TwoSidedIdeal A) (u : Aᵐᵒᵖ) :
+    (opEquiv I).symm (mk I.op u) = MulOpposite.op (mk I u.unop) := by rfl
+
 end Quotient
+
+/-- Pulling back the image of `I` in `A ⧸ J` along the quotient map recovers `I ⊔ J`. -/
+@[simp]
+theorem comap_map_mk (I J : TwoSidedIdeal A) :
+    TwoSidedIdeal.comap (Quotient.mk J) (TwoSidedIdeal.map (Quotient.mk J) I) = I ⊔ J := by
+  ext a
+  rw [TwoSidedIdeal.mem_comap, mem_map_iff_of_surjective (Quotient.mk_surjective J),
+    TwoSidedIdeal.mem_sup]
+  constructor
+  · rintro ⟨x, hx, hxa⟩
+    refine ⟨x, hx, a - x, ?_, add_sub_cancel x a⟩
+    have hsub : x - a ∈ J := Quotient.eq.mp hxa
+    simpa only [neg_sub] using J.neg_mem hsub
+  · rintro ⟨x, hx, y, hy, rfl⟩
+    refine ⟨x, hx, Quotient.eq.mpr ?_⟩
+    simpa only [sub_add_cancel_left] using J.neg_mem hy
+
+/-- The image of `I` in `A ⧸ J` is the whole quotient if and only if `I ⊔ J = ⊤`. -/
+@[simp]
+theorem map_mk_eq_top_iff {I J : TwoSidedIdeal A} :
+    TwoSidedIdeal.map (Quotient.mk J) I = ⊤ ↔ I ⊔ J = ⊤ := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · rw [← comap_map_mk I J, h]
+    ext a
+    simp [TwoSidedIdeal.mem_comap]
+  · ext z
+    obtain ⟨a, rfl⟩ := Quotient.mk_surjective J z
+    simp only [TwoSidedIdeal.mem_top, iff_true]
+    have ha : a ∈ TwoSidedIdeal.comap (Quotient.mk J) (TwoSidedIdeal.map (Quotient.mk J) I) := by
+      rw [comap_map_mk, h]
+      exact TwoSidedIdeal.mem_top A
+    exact (TwoSidedIdeal.mem_comap (Quotient.mk J)).mp ha
 
 /-- Ring equivalence between quotients by equal two-sided ideals. -/
 def quotEquivOfEq {I J : TwoSidedIdeal A} (h : I = J) : A ⧸ I ≃+* A ⧸ J where
@@ -203,13 +292,72 @@ def quotEquivOfEq {I J : TwoSidedIdeal A} (h : I = J) : A ⧸ I ≃+* A ⧸ J wh
 
 @[simp]
 theorem quotEquivOfEq_mk {I J : TwoSidedIdeal A} (h : I = J) (a : A) :
-    quotEquivOfEq h (Quotient.mk I a) = Quotient.mk J a :=
-  (rfl)
+    quotEquivOfEq h (Quotient.mk I a) = Quotient.mk J a := (rfl)
 
 @[simp]
 theorem quotEquivOfEq_symm {I J : TwoSidedIdeal A} (h : I = J) :
     (quotEquivOfEq h).symm = quotEquivOfEq h.symm :=
   RingEquiv.ext <| Quotient.forall.mpr fun _ => rfl
+
+namespace Quotient
+
+/-- Correspondence theorem for two-sided ideals: two-sided ideals of `A ⧸ I` correspond
+order-isomorphically to two-sided ideals of `A` containing `I`, via `comap (mk I)` and
+`map (mk I)`. -/
+def comapMkRelIso (I : TwoSidedIdeal A) :
+    TwoSidedIdeal (A ⧸ I) ≃o Set.Ici I where
+  toFun J := ⟨J.comap (mk I), fun _ ha =>
+    (TwoSidedIdeal.mem_comap (mk I)).mpr ((eq_zero_iff_mem.mpr ha).symm ▸ J.zero_mem)⟩
+  invFun K := K.val.map (mk I)
+  left_inv J := by
+    ext x
+    rw [TwoSidedIdeal.mem_map_iff_of_surjective (mk_surjective I)]
+    refine ⟨?_, fun hx => ?_⟩
+    · rintro ⟨a, ha, rfl⟩
+      exact (TwoSidedIdeal.mem_comap (mk I)).mp ha
+    · obtain ⟨a, rfl⟩ := mk_surjective I x
+      exact ⟨a, (TwoSidedIdeal.mem_comap (mk I)).mpr hx, rfl⟩
+  right_inv K := Subtype.ext <|
+    (TwoSidedIdeal.comap_map_mk K.val I).trans (sup_eq_left.mpr K.property)
+  map_rel_iff' {J₁ J₂} :=
+    ⟨fun h x hx => by
+      have hle : J₁.comap (mk I) ≤ J₂.comap (mk I) := Subtype.mk_le_mk.mp h
+      obtain ⟨a, rfl⟩ := mk_surjective I x
+      exact (TwoSidedIdeal.mem_comap (mk I)).mp
+        (IsMemLE.le_iff_mem_imp_mem.mp hle ((TwoSidedIdeal.mem_comap (mk I)).mpr hx)),
+     fun h => TwoSidedIdeal.comap_le_comap (mk I) h⟩
+
+@[simp]
+theorem comapMkRelIso_apply (I : TwoSidedIdeal A) (J : TwoSidedIdeal (A ⧸ I)) :
+    (comapMkRelIso I J).val = J.comap (mk I) :=
+  (rfl)
+
+@[simp]
+theorem comapMkRelIso_symm_apply (I : TwoSidedIdeal A) (K : Set.Ici I) :
+    (comapMkRelIso I).symm K = K.val.map (mk I) :=
+  (rfl)
+
+/-- Under `comapMkRelIso`, the preimage ideal of `J : TwoSidedIdeal (A ⧸ I)` has carrier
+`(mk I) ⁻¹' J`. -/
+theorem coe_comapMkRelIso (I : TwoSidedIdeal A) (J : TwoSidedIdeal (A ⧸ I)) :
+    ((comapMkRelIso I J).val : Set A) = mk I ⁻¹' (J : Set (A ⧸ I)) := by
+  rw [comapMkRelIso_apply]
+  ext a
+  exact TwoSidedIdeal.mem_comap (mk I)
+
+/-- Pulling back `J : TwoSidedIdeal (A ⧸ I)` along `mk I` yields `I` if and only if `J = ⊥`. -/
+@[simp]
+theorem comap_mk_eq_iff_eq_bot {I : TwoSidedIdeal A} {J : TwoSidedIdeal (A ⧸ I)} :
+    J.comap (mk I) = I ↔ J = ⊥ := by
+  rw [← comapMkRelIso_apply I J, ← Set.Ici.eq_bot_iff, map_eq_bot_iff]
+
+/-- Pulling back `J : TwoSidedIdeal (A ⧸ I)` along `mk I` yields `⊤` if and only if `J = ⊤`. -/
+@[simp]
+theorem comap_mk_eq_top_iff {I : TwoSidedIdeal A} {J : TwoSidedIdeal (A ⧸ I)} :
+    J.comap (mk I) = ⊤ ↔ J = ⊤ := by
+  rw [← comapMkRelIso_apply I J, ← Set.Ici.coe_top (a := I), Subtype.coe_inj, map_eq_top_iff]
+
+end Quotient
 
 end NonUnitalRing
 
@@ -241,30 +389,24 @@ def mkRingHom (I : TwoSidedIdeal A) : A →+* A ⧸ I :=
   { mk I with map_one' := rfl }
 
 @[simp]
-theorem coe_mkRingHom (I : TwoSidedIdeal A) : ⇑(mkRingHom I) = mk I :=
-  (rfl)
+theorem coe_mkRingHom (I : TwoSidedIdeal A) : ⇑(mkRingHom I) = mk I := (rfl)
 
 @[simp]
-theorem mk_one (I : TwoSidedIdeal A) : mk I (1 : A) = 1 :=
-  (rfl)
+theorem mk_one (I : TwoSidedIdeal A) : mk I (1 : A) = 1 := (rfl)
 
 theorem idealQuotientMk_asIdeal_eq_mk (I : TwoSidedIdeal A) (a : A) :
-    (Ideal.Quotient.mk I.asIdeal a : A ⧸ I) = mk I a :=
-  (rfl)
+    (Ideal.Quotient.mk I.asIdeal a : A ⧸ I) = mk I a := (rfl)
 
 theorem algebraMap_apply (I : TwoSidedIdeal A) (r : R) :
-    algebraMap R (A ⧸ I) r = mk I (algebraMap R A r) :=
-  (rfl)
+    algebraMap R (A ⧸ I) r = mk I (algebraMap R A r) := (rfl)
 
 @[simp]
 theorem mk_algebraMap (I : TwoSidedIdeal A) (r : R) :
-    mk I (algebraMap R A r) = algebraMap R (A ⧸ I) r :=
-  (rfl)
+    mk I (algebraMap R A r) = algebraMap R (A ⧸ I) r := (rfl)
 
 @[simp]
 theorem mkRingHom_comp_algebraMap (I : TwoSidedIdeal A) :
-    (mkRingHom I).comp (algebraMap R A) = algebraMap R (A ⧸ I) :=
-  (rfl)
+    (mkRingHom I).comp (algebraMap R A) = algebraMap R (A ⧸ I) := (rfl)
 
 end Quotient
 

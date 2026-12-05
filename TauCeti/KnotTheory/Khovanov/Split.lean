@@ -99,7 +99,7 @@ theorem circleDuality_apply_eq_repr_mul (x y : CircleTensor R ι) :
     (B := (circleDuality R ι).toLinearMap)
     (B' := (Algebra.lmul R (CircleTensor R ι)).toLinearMap.compr₂
       ((Finsupp.lapply fun _ ↦ true) ∘ₗ (circleBasis R ι).repr.toLinearMap)) fun l k ↦ by
-    rw [LinearEquiv.coe_coe, circleDuality_circleBasis]
+    rw [LinearEquiv.coe_toLinearMap, circleDuality_circleBasis]
     simp [tprod_mul_tprod]
   exact DFunLike.congr_fun (DFunLike.congr_fun this x) y
 
@@ -182,11 +182,16 @@ theorem fiberwiseSplit_equiv (e : σ ≃ τ) :
   refine (circleBasis R τ).ext fun l ↦ (circleBasis R σ).ext_elem fun k ↦ ?_
   rw [circleBasis_repr_fiberwiseSplit_eq_circleDuality, ← AlgHom.toLinearMap_apply,
     toLinearMap_fiberwiseMul_equiv]
-  simp only [LinearEquiv.coe_coe, reindex_circleBasis, circleDuality_apply_circleBasis,
+  simp only [LinearEquiv.coe_toLinearMap, reindex_circleBasis, circleDuality_apply_circleBasis,
     Function.comp_apply, Bool.not_not]
   simp only [Module.Basis.repr_self, Finsupp.single_apply]
   have he : (l = fun i ↦ k (e.symm i)) ↔ l ∘ e = k := e.eq_comp_symm l k
   simp only [Equiv.symm_symm, he]
+
+/-- Along a bijection the split map sends each circle tensor to its inverse reindexing. -/
+theorem fiberwiseSplit_equiv_apply (e : σ ≃ τ) (x : CircleTensor R τ) :
+    fiberwiseSplit (R := R) e x = reindex R (fun _ ↦ R[ε]) e.symm x := by
+  rw [fiberwiseSplit_equiv, LinearEquiv.coe_toLinearMap]
 
 /-- The split map is natural in the index map: reindexing along bijections of the source and
 target carries the split along `f` to the split along `f'` when the square `eτ ∘ f = f' ∘ eσ`
@@ -204,7 +209,7 @@ theorem reindex_fiberwiseSplit {σ' τ' : Type*} [Fintype σ'] [Fintype τ'] [De
     simpa only [Equiv.symm_symm] using (fiberwiseSplit_equiv (R := R) eσ.symm).symm
   have hτ : (reindex R (fun _ ↦ R[ε]) eτ).toLinearMap = fiberwiseSplit eτ.symm := by
     simpa only [Equiv.symm_symm] using (fiberwiseSplit_equiv (R := R) eτ.symm).symm
-  rw [← LinearEquiv.coe_coe, hσ, ← LinearEquiv.coe_coe, hτ, ← LinearMap.comp_apply,
+  rw [← LinearEquiv.coe_toLinearMap, hσ, ← LinearEquiv.coe_toLinearMap, hτ, ← LinearMap.comp_apply,
     fiberwiseSplit_comp, hcomp, ← fiberwiseSplit_comp, LinearMap.comp_apply]
 
 /-- **The projection formula.** The split map along `f : σ → τ` is linear over the algebra of
@@ -293,7 +298,7 @@ theorem fiberwiseSplit_comp_fiberwiseMul_equiv_comp [Fintype υ] {τ' : Type*} [
   rw [← fiberwiseSplit_comp, ← fiberwiseMul_comp, AlgHom.comp_toLinearMap,
     toLinearMap_fiberwiseMul_equiv, fiberwiseSplit_equiv, ← reindex_symm]
   refine LinearMap.ext fun x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- Splitting `1` into two circles gives `1 ⊗ X + X ⊗ 1`; splitting `X` gives `X ⊗ X`.
 The two output circles are indexed by `Bool`, and the input by `Unit`. -/
@@ -415,7 +420,7 @@ theorem circlePieceDuality_apply {p : ℤ} (x : (circleQuantumGrading R ι).piec
         (circleDuality R ι).toLinearMap ∘ₗ ((circleQuantumGrading R ι).piece p).subtype from
     DFunLike.congr_fun (LinearMap.congr_fun h x) y
   refine (circlePieceBasis R ι p).ext fun l ↦ (circlePieceBasis R ι (-p)).ext fun k ↦ ?_
-  simp only [circlePieceDuality, LinearEquiv.coe_coe, Module.Basis.equiv_apply,
+  simp only [circlePieceDuality, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply,
     Module.Basis.dualBasis_apply_self, LinearMap.coe_comp, Function.comp_apply,
     Submodule.coe_subtype, LinearMap.dualMap_apply, coe_circlePieceBasis,
     circleDuality_apply_circleBasis, Module.Basis.repr_self, Finsupp.single_apply]

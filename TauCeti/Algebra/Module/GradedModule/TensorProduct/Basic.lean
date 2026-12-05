@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Tensor products of internally graded modules
@@ -36,7 +37,8 @@ degrees. This grading is used by tensor products of differential graded objects 
 
 ## Main results
 
-* `TauCeti.InternalGrading.tmul_mem_tensorProduct`: degrees add on pure tensors.
+* `TauCeti.InternalGrading.tmul_mem_tensorProduct` and
+  `TauCeti.InternalGrading.tmul_mem_tensorProduct_ofDecomposition`: degrees add on pure tensors.
 * `TauCeti.InternalGrading.tensorProduct_piece_le_of_add_eq`: a submodule containing every
   homogeneous pure tensor `x ⊗ₜ y` with `p + q = n` contains the degree-`n` piece.
 * `TauCeti.InternalGrading.tensorProduct_piece_eq_iSup` and
@@ -89,7 +91,7 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   apply PiTensorProduct.ext_of_span_eq_top
     (g := fun i (q : Σ d : ℤ, (G i).piece d) ↦ (q.2 : M i))
   · intro i
-    convert (G i).span_setOf_exists_mem_piece_eq_top R using 2
+    convert TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R (G i).piece using 2
     ext x
     simp
   · exact h
@@ -158,6 +160,14 @@ theorem tmul_mem_tensorProduct {ι : Type*} [DecidableEq ι] [Add ι]
     simpa only [tensorProductBidegreePiece, TensorProduct.mk_apply] using
       Submodule.apply_mem_map₂ (TensorProduct.mk R M N) hx hy
 
+/-- For gradings given by decompositions `ℳ` and `𝒩`, a pure tensor of elements of `ℳ p` and
+`𝒩 q` is homogeneous of degree `p + q` in the tensor-product grading. -/
+theorem tmul_mem_tensorProduct_ofDecomposition {ι : Type*} [DecidableEq ι] [Add ι]
+    (ℳ : ι → Submodule R M) (𝒩 : ι → Submodule R N) [DirectSum.Decomposition ℳ]
+    [DirectSum.Decomposition 𝒩] {p q : ι} {x : M} {y : N} (hx : x ∈ ℳ p) (hy : y ∈ 𝒩 q) :
+    x ⊗ₜ[R] y ∈ ((ofDecomposition ℳ).tensorProduct (ofDecomposition 𝒩)).piece (p + q) :=
+  tmul_mem_tensorProduct _ _ (by rwa [ofDecomposition_piece]) (by rwa [ofDecomposition_piece])
+
 /-- A submodule containing every pure tensor of homogeneous elements whose degrees sum to `n`
 contains the whole degree-`n` piece of the tensor-product grading. -/
 theorem tensorProduct_piece_le_of_add_eq {ι : Type*} [DecidableEq ι] [Add ι]
@@ -204,8 +214,10 @@ theorem span_range_tmul_piece_eq_top (G : InternalGrading R M ℤ) (H : Internal
     Submodule.span R (Set.range fun z : Σ pq : ℤ × ℤ, G.piece pq.1 × H.piece pq.2 ↦
       (z.2.1 : M) ⊗ₜ[R] (z.2.2 : N)) = ⊤ := by
   refine top_unique ?_
-  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← G.span_setOf_exists_mem_piece_eq_top R,
-    ← H.span_setOf_exists_mem_piece_eq_top R, Submodule.map₂_span_span, Submodule.span_le]
+  rw [← TensorProduct.map₂_mk_top_top_eq_top,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R G.piece,
+    ← TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top R H.piece, Submodule.map₂_span_span,
+    Submodule.span_le]
   rintro _ ⟨x, ⟨p, hx⟩, y, ⟨q, hy⟩, rfl⟩
   exact Submodule.subset_span ⟨⟨(p, q), ⟨x, hx⟩, ⟨y, hy⟩⟩, rfl⟩
 
@@ -225,7 +237,8 @@ theorem isHomogeneous_assoc_symm {ι : Type*} [DecidableEq ι] [AddMonoid ι]
     (C := (((G.tensorProduct H).tensorProduct K).piece (n + 0)).comap
       ((TensorProduct.assoc R M N P).symm.toLinearMap ∘ₗ TensorProduct.mk R M (N ⊗[R] P) x))
     (fun r u hru y hy v hv ↦ ?_) ht
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.assoc_symm_tmul]
   have hdeg : n + 0 = p + r + u := by rw [add_zero, ← hps, ← hru, add_assoc]
   rw [hdeg]
@@ -260,7 +273,8 @@ theorem isHomogeneous_tensorTensorTensorComm {M' : Type v'} {N' : Type w'}
         (C := target.comap ((TensorProduct.tensorTensorTensorComm R M M' N N').toLinearMap ∘ₗ
           TensorProduct.mk R (M ⊗[R] M') (N ⊗[R] N') (x₁ ⊗ₜ[R] x₂)))
         (fun r y₁ hy₁ y₂ hy₂ ↦ ?_) ht₂) ht₁) hz
-  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, TensorProduct.mk_apply,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.tensorTensorTensorComm_tmul]
   have hdeg : n + 0 = (q + r) + ((p - q) + (n - p - r)) := by ring
   rw [htarget, hdeg]

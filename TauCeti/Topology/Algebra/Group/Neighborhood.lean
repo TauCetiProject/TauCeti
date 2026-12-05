@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Neighborhood
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Identity neighbourhoods under translation
@@ -20,13 +21,24 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 * `TauCeti.isInducing_iff_nhds_one` characterises inducing group homomorphisms by the neighbourhood
   filters at the identity, assuming only continuous left translations on both groups.
 * `TauCeti.isInducing_iff_nhds_zero` is the additive counterpart.
+* `TauCeti.preimage_mul_mem_nhds_one` and `TauCeti.frontier_preimage_mul` move a neighbourhood
+  of `p` to one of the identity, and a frontier, along left multiplication by `p`;
+  `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
+  counterparts.
+* `IsCompact.lebesgue_number_lemma_nhds_one`: a compact set covered by neighbourhoods of its points
+  has a single identity neighbourhood `V` such that each translate `x * V`, `x ∈ K`, lies in
+  a member of the cover that may depend on `x`; `IsCompact.lebesgue_number_lemma_nhds_zero` is
+  the additive counterpart.
 * `Subgroup.eventually_mem_iff_exists_mul_eq_of_mem` transports an eventual identity-neighbourhood
   characterisation `f y = x` to the translated form `g * f y = x` near `g ∈ K`.
 * `AddSubgroup.eventually_mem_iff_exists_add_eq_of_mem` is the additive counterpart.
 
-The only regularity required is continuity of left translations (`ContinuousConstSMul G G`, or
-`ContinuousConstVAdd G G` additively); in a group this already makes every left translation a
-homeomorphism.
+For the translation lemmas the only regularity required is continuity of left translations
+(`ContinuousConstSMul G G`, or `ContinuousConstVAdd G G` additively); in a group this already
+makes every left translation a homeomorphism. The Lebesgue number lemmas instead require joint
+continuity of multiplication (`ContinuousMul M`, or `ContinuousAdd M` additively) on a
+`[MulOneClass M]` (or `[AddZeroClass M]`); they specialise
+`IsCompact.lebesgue_number_lemma_of_tendsto` to `F (x, v) = x * v`.
 -/
 
 public section
@@ -64,7 +76,42 @@ theorem isInducing_iff_nhds_one {H : Type*} [Group H] [TopologicalSpace H]
   ext y
   simp
 
+/-- The preimage of a neighbourhood of `p` under left multiplication by `p` is a neighbourhood of
+the identity. -/
+@[to_additive
+  /-- The preimage of a neighbourhood of `p` under left addition of `p` is a neighbourhood of
+  zero. -/]
+theorem preimage_mul_mem_nhds_one {s : Set G} {p : G} (hp : s ∈ 𝓝 p) :
+    (p * ·) ⁻¹' s ∈ 𝓝 (1 : G) :=
+  (continuous_const_smul p).continuousAt.preimage_mem_nhds (by simpa using hp)
+
+/-- The frontier of the preimage of `s` under left multiplication by `p` is the preimage of the
+frontier of `s`. -/
+@[to_additive
+  /-- The frontier of the preimage of `s` under left addition of `p` is the preimage of the
+  frontier of `s`. -/]
+theorem frontier_preimage_mul (s : Set G) (p : G) :
+    frontier ((p * ·) ⁻¹' s) = (p * ·) ⁻¹' frontier s :=
+  ((Homeomorph.smul p).preimage_frontier s).symm
+
 end TauCeti
+
+namespace IsCompact
+
+/-- **The Lebesgue number lemma in a space with continuous multiplication.** If every point `x` of
+a compact set `K` has a neighbourhood `U x`, then a single neighbourhood `V` of the identity works
+for all of `K`: for each `x ∈ K` the translate `x * V` lies in `U y` for some `y ∈ K`. -/
+@[to_additive
+  /-- **The Lebesgue number lemma in a space with continuous addition.** If every point `x` of a
+  compact set `K` has a neighbourhood `U x`, then a single neighbourhood `V` of zero works for all
+  of `K`: for each `x ∈ K` the translate `x + V` lies in `U y` for some `y ∈ K`. -/]
+theorem lebesgue_number_lemma_nhds_one {M : Type*} [MulOneClass M] [TopologicalSpace M]
+    [ContinuousMul M] {K : Set M} (hK : IsCompact K) {U : M → Set M} (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
+    ∃ V ∈ 𝓝 (1 : M), ∀ x ∈ K, ∃ y ∈ K, ∀ v ∈ V, x * v ∈ U y :=
+  hK.lebesgue_number_lemma_of_tendsto (F := fun p : M × M ↦ p.1 * p.2) (l := 𝓝 (1 : M))
+    (fun x _ ↦ by simpa [← nhds_prod_eq] using continuous_mul.tendsto (x, (1 : M))) hU
+
+end IsCompact
 
 namespace Subgroup
 

@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Holder.LowOrder
+import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Holder.CompLinear
+import TauCeti.Analysis.Holder.Translation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
-# The sine function in the bounded Hölder spaces `C_b^{k,α}(ℝ)`
+# Sine and cosine plane waves in the bounded Hölder spaces `C_b^{k,α}`
 
 The sine function is the basic calibrating element of the spaces `C_b^{k,α}(ℝ)` of bounded `C^k`
 maps with bounded derivatives and globally `α`-Hölder `k`-th derivative
@@ -35,6 +39,10 @@ are never equal: its sum norm is its `C1HolderSpace` norm plus one. By the bound
 
 By contrast `x ↦ x²` lies in no `C_b^{k,α}(ℝ)`, since it is unbounded.
 
+Translating `sin` by `π / 2` and composing with a linear form puts every cosine plane wave
+`x ↦ cos ⟪ξ, x⟫` on a real inner product space in `C_b^{k,α}`; these are the initial data whose
+heat flow is `exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`.
+
 ## Main declarations
 
 * `TauCeti.holderWith_iteratedFDeriv_sin`, `TauCeti.nnHolderNorm_iteratedFDeriv_sin_le`,
@@ -46,6 +54,9 @@ By contrast `x ↦ x²` lies in no `C_b^{k,α}(ℝ)`, since it is unbounded.
   `k + 2` when `π^α < 2`.
 * `TauCeti.CkHolderSpace.norm_eq_norm_equivC1HolderSpace_add_one_of_coe_eq_sin`: at `k = 1` the
   sum norm of `sin` is its `C1HolderSpace` norm plus one.
+* `TauCeti.CkHolderSpace.exists_coe_eq_cos_inner`: `cos ⟪ξ, ·⟫ ∈ C_b^{k,α}(E)` for `α ≤ 1`.
+* `TauCeti.CkHolderSpace.norm_le_of_coe_eq_cos_inner`: its norm is at most
+  `(k + 3) max(1, ‖ξ‖)^(k + 1)`.
 * `TauCeti.CkHolderSpace.not_exists_coe_eq_sq`: `x ↦ x²` is not in `C_b^{k,α}(ℝ)`.
 
 ## References
@@ -59,7 +70,7 @@ public section
 noncomputable section
 
 open Real
-open scoped NNReal
+open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -116,6 +127,15 @@ theorem exists_coe_eq_sin (hα : α ≤ 1) : ∃ f : CkHolderSpace k α ℝ ℝ,
   ⟨ofContDiff sin contDiff_sin (fun i _ ↦ ⟨1, norm_iteratedFDeriv_sin_le_one i⟩)
     (holderWith_iteratedFDeriv_sin hα k).memHolder, coe_ofContDiff _ _ _ _⟩
 
+/-- For `α ≤ 1` and a vector `ξ` of a real inner product space `E`, the cosine plane wave
+`x ↦ cos ⟪ξ, x⟫` is a bounded `C^{k,α}` map on `E` for every `k`. -/
+theorem exists_coe_eq_cos_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hα : α ≤ 1) (ξ : E) : ∃ f : CkHolderSpace k α E ℝ, ⇑f = fun x ↦ cos ⟪ξ, x⟫ := by
+  -- `cos ⟪ξ, x⟫ = sin (⟪ξ, x⟫ + π / 2)`: translate `sin`, then compose with `⟪ξ, ·⟫`.
+  obtain ⟨f, hf⟩ := exists_coe_eq_sin (k := k) hα
+  refine ⟨compLinearL (innerSL ℝ ξ) (translateLIE k α ℝ (π / 2) f), funext fun x ↦ ?_⟩
+  rw [compLinearL_apply, translateLIE_apply, hf, innerSL_apply_apply, sin_add_pi_div_two]
+
 /-- Every derivative field of `sin` in `C_b^{k,α}(ℝ)` has supremum norm `1`. -/
 theorem norm_iteratedFDeriv_eq_one_of_coe_eq_sin {f : CkHolderSpace k α ℝ ℝ} (hf : ⇑f = sin)
     (i : Fin (k + 1)) : ‖f.iteratedFDeriv i‖ = 1 := by
@@ -142,6 +162,34 @@ theorem norm_le_add_three_of_coe_eq_sin (hα : α ≤ 1) {f : CkHolderSpace k α
     Real.rpow_le_rpow_of_exponent_le one_le_two (by simp)
   rw [norm_eq_of_coe_eq_sin hf]
   linarith [nnHolderNorm_iteratedFDeriv_sin_le hα k, Real.rpow_one (2 : ℝ)]
+
+/-- For `α ≤ 1`, the `C^{k,α}` norm of the cosine plane wave `x ↦ cos ⟪ξ, x⟫` on a real inner
+product space is at most `(k + 3) max(1, ‖ξ‖)^(k + 1)`: it grows at most polynomially in the
+frequency. -/
+theorem norm_le_of_coe_eq_cos_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hα : α ≤ 1) {ξ : E} {f : CkHolderSpace k α E ℝ} (hf : ⇑f = fun x ↦ cos ⟪ξ, x⟫) :
+    ‖f‖ ≤ (k + 3) * max 1 ‖ξ‖ ^ (k + 1) := by
+  -- As in `exists_coe_eq_cos_inner`, `f` is `sin` translated by `π / 2` and composed with
+  -- `⟪ξ, ·⟫`, whose operator norm is `‖ξ‖`.
+  obtain ⟨g, hg⟩ := exists_coe_eq_sin (k := k) hα
+  have hfg : f = compLinearL (innerSL ℝ ξ) (translateLIE k α ℝ (π / 2) g) := ext fun x ↦ by
+    rw [hf, compLinearL_apply, translateLIE_apply, hg, innerSL_apply_apply, sin_add_pi_div_two]
+  have hξ : max 1 (‖ξ‖ ^ (α : ℝ)) ≤ max 1 ‖ξ‖ := by
+    rcases le_total ‖ξ‖ 1 with h | h
+    · exact max_le (le_max_left _ _) ((Real.rpow_le_one (norm_nonneg _) h α.coe_nonneg).trans
+        (le_max_left _ _))
+    · exact max_le_max le_rfl ((Real.rpow_le_rpow_of_exponent_le h (by exact_mod_cast hα)).trans_eq
+        (Real.rpow_one _))
+  have hop := norm_compLinearL_le (k := k) (α := α) (F := ℝ) (innerSL ℝ ξ)
+  rw [innerSL_apply_norm] at hop
+  calc ‖f‖ ≤ ‖compLinearL (k := k) (α := α) (F := ℝ) (innerSL ℝ ξ)‖ *
+        ‖translateLIE k α ℝ (π / 2) g‖ := hfg ▸ ContinuousLinearMap.le_opNorm _ _
+    _ ≤ (max 1 ‖ξ‖ ^ k * max 1 ‖ξ‖) * (k + 3) := by
+        rw [LinearIsometryEquiv.norm_map]
+        gcongr
+        · exact hop.trans (by gcongr)
+        · exact norm_le_add_three_of_coe_eq_sin hα hg
+    _ = (k + 3) * max 1 ‖ξ‖ ^ (k + 1) := by ring
 
 /-- The `C^{k,α}` norm of `sin` exceeds `k + 2` when `π^α < 2`, that is for small `α`. -/
 theorem add_two_lt_norm_of_coe_eq_sin (hα : π ^ (α : ℝ) < 2) {f : CkHolderSpace k α ℝ ℝ}

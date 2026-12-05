@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
@@ -25,10 +26,16 @@ This file provides generic results about full submodules over commutative algebr
 bases and ranks of full submodules to their ambient spaces. It also extends integral linear
 equivalences between full submodules to linear equivalences of their ambient modules, and proves
 that surjective linear maps preserve full lattices over fraction fields, as do finite
-products. Injective linear maps pull back full lattices over localizations of Noetherian
-commutative rings. Scalar extension of a free full lattice recovers its ambient module. Finally,
-the stabilizer of a free full lattice `L` in the ambient automorphism group is the automorphism
-group of `L`, hence `GL_n` of the coefficients in a basis of `L`.
+products and translation by a group acting linearly over both scalar rings. Injective linear
+maps pull back full lattices over localizations of Noetherian commutative rings. Scalar extension
+of a free full lattice recovers its ambient module. Over a discrete valuation ring with maximal
+ideal `𝔪`, the maximal ideal and every nonzero scalar of the fraction field translate submodules as
+powers of a uniformizer do, so no homothety moves a submodule between `𝔪 N` and `N` to another
+one strictly between them, and a homothety moving `N` strictly inside itself moves it into `𝔪 N`.
+Over a principal ideal domain, a full lattice in a space of dimension at most two is spanned by two
+vectors. Finally, the stabilizer of a free full lattice `L` in the ambient
+automorphism group is the automorphism group of `L`, hence `GL_n` of the coefficients in a basis
+of `L`.
 
 ## Main declarations
 
@@ -44,16 +51,24 @@ group of `L`, hence `GL_n` of the coefficients in a basis of `L`.
   in the `ℤ`-spans of two `ℚ`-bases differ by the determinant of the change of basis.
 * `Submodule.toAddSubgroup_submoduleOf`: taking the underlying additive subgroup commutes
   with restricting a submodule to another submodule.
+* `Submodule.natCard_quotient_submoduleOf`: the order of `N / (L ∩ N)` is `[N : L]`.
+* `Submodule.natCard_quotient_comap_eq_index_range_restrict`: for `g` with `g L ⊆ L`,
+  `ker g ⊆ L` and `L ⊆ range g`, `Nat.card (g⁻¹ L / L)` is the index of `g L` in `L` (both `0` if
+  infinite); `Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective` is the case
+  of a bijective `g`.
 * `Submodule.isFullLattice_span`: the span of a finite set spanning the ambient module is a full
-  lattice.
+  lattice; `Module.Basis.isFullLattice_span_range` specializes this to the span of a finite basis.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
 * `Module.Finite.of_isFullLattice`: a module containing a full lattice is finite.
 * `Submodule.finrank_eq_finrank`: a full lattice and its ambient space have the
   same finrank.
+* `Submodule.IsLattice.pointwise_smul`, `Submodule.IsFullLattice.pointwise_smul`: a group acting by
+  maps linear over both scalar rings moves (full) lattices to (full) lattices.
 * `Submodule.IsFullLattice.pi`: the product of a finite family of full lattices is a full lattice.
 * `Submodule.IsFullLattice.prod`: the product of two full lattices is a full lattice.
+* `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
 * `Submodule.isBaseChange_subtype`: the inclusion of a free full lattice
@@ -70,6 +85,24 @@ group of `L`, hence `GL_n` of the coefficients in a basis of `L`.
   finitely generated submodule into a submodule spanning the ambient space over `K`.
 * `Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le`: over a discrete valuation ring, a power
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
+* `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
+  space of dimension at most two is spanned by two vectors.
+* `Submodule.maximalIdeal_smul_eq_units_smul`: over a discrete valuation ring, the maximal ideal
+  multiplies submodules as a uniformizer does.
+* `Submodule.maximalIdeal_pow_smul_eq_units_pow_smul`: the same for the powers of the maximal
+  ideal and of a uniformizer.
+* `Submodule.exists_units_maximalIdeal_smul_eq`: over a discrete valuation ring, some uniformizer,
+  viewed as a nonzero scalar of the fraction field, multiplies every submodule as `𝔪` does.
+* `Submodule.exists_smul_eq_zpow_smul`: over a discrete valuation ring, every nonzero scalar of
+  the fraction field translates submodules as a power of a uniformizer does.
+* `Submodule.zpow_smul_eq_zpow_smul_of_irreducible`: over a discrete valuation ring, the integral
+  powers of any two uniformizers translate submodules in the same way.
+* `Submodule.smul_eq_self_of_maximalIdeal_smul_lt`: a homothety placing a submodule `M` between
+  `𝔪 N` and `N` strictly between them fixes `M`.
+* `Submodule.smul_le_maximalIdeal_smul_of_smul_lt`: a homothety moving a submodule `N` strictly
+  inside itself moves it into `𝔪 N`.
+* `Submodule.IsFullLattice.of_maximalIdeal_smul_le`: over a discrete valuation ring, a submodule
+  between `𝔪 L` and a full lattice `L` is a full lattice.
 * `Submodule.stabilizerMulEquiv`: the stabilizer of a free full lattice `L` in `V ≃ₗ[K] V` is
   isomorphic to `L ≃ₗ[R] L` by restriction.
 * `Module.Basis.stabilizerMulEquivGL`: in an `R`-basis of `L`, that stabilizer is `GL ι R`, and
@@ -127,6 +160,16 @@ theorem _root_.Module.Basis.extendOfIsFullLattice_repr_coe {N : Submodule R V} [
     split_ifs <;> simp
   exact LinearMap.congr_fun h x
 
+/-- Extending two bases of the same full lattice applies the coefficient map to their
+change-of-basis matrix. -/
+@[simp]
+theorem _root_.Module.Basis.toMatrix_extendOfIsFullLattice {ι : Type*} {L : Submodule R V}
+    [L.IsFullLattice K] (b c : Basis ι R L) :
+    (b.extendOfIsFullLattice K).toMatrix (c.extendOfIsFullLattice K) =
+      (b.toMatrix c).map (algebraMap R K) := by
+  ext i j
+  simp [Basis.toMatrix_apply]
+
 /-- The additive subgroup generated by an extended basis of a full `ℤ`-submodule is the submodule's
 underlying additive subgroup. -/
 theorem _root_.Module.Basis.toAddSubgroup_eq_closure_range_extendOfIsFullLattice
@@ -159,6 +202,56 @@ submodule. -/
 theorem _root_.Submodule.toAddSubgroup_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
     [Module R V] (p q : Submodule R V) :
     (p.submoduleOf q).toAddSubgroup = p.toAddSubgroup.addSubgroupOf q.toAddSubgroup := rfl
+
+/-- The order of the quotient `N / (L ∩ N)` is the relative index `[N : L]`. -/
+theorem _root_.Submodule.natCard_quotient_submoduleOf {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (L N : Submodule R M) :
+    Nat.card (N ⧸ (L.submoduleOf N).toAddSubgroup) = L.toAddSubgroup.relIndex N.toAddSubgroup :=
+  -- `relIndex` is by definition the index of `L.toAddSubgroup.addSubgroupOf N.toAddSubgroup`,
+  -- whose underlying subgroup of `N` is by definition that of `L.submoduleOf N`, the preimage of
+  -- `L` under the inclusion of `N`.
+  rfl
+
+/-- **The index of a submodule in its preimage.** If `g` is a linear map with `g L ⊆ L`,
+`ker g ⊆ L` and `L ⊆ range g`, then `Nat.card` of `g⁻¹ L / (L ∩ g⁻¹ L) = g⁻¹ L / L` is the index
+in `L` of the range of the restriction of `g` to `L`, as a natural number (`AddSubgroup.index`):
+`g` maps `g⁻¹ L` onto `L` and `L` onto `g L`, and its kernel lies in `L`. When the quotient is
+infinite, both sides are `0`. -/
+theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict {R M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] (L : Submodule R M) {g : M →ₗ[R] M} (hg : ∀ l ∈ L, g l ∈ L)
+    (hker : LinearMap.ker g ≤ L) (hrange : L ≤ LinearMap.range g) :
+    Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g)) =
+      (LinearMap.range (g.restrict hg)).toAddSubgroup.index := by
+  rw [← Submodule.toAddSubgroup_le, LinearMap.ker_toAddSubgroup] at hker
+  rw [← Submodule.toAddSubgroup_le, LinearMap.range_toAddSubgroup] at hrange
+  calc Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g))
+      = L.toAddSubgroup.relIndex (L.toAddSubgroup.comap g.toAddMonoidHom) :=
+        Submodule.natCard_quotient_submoduleOf L _
+    _ = ((L.toAddSubgroup.map g.toAddMonoidHom).comap g.toAddMonoidHom).relIndex
+          (L.toAddSubgroup.comap g.toAddMonoidHom) := by
+        rw [AddSubgroup.comap_map_eq_self hker]
+    _ = (L.toAddSubgroup.map g.toAddMonoidHom).relIndex
+          ((L.toAddSubgroup.comap g.toAddMonoidHom).map g.toAddMonoidHom) :=
+        AddSubgroup.relIndex_comap _ _ _
+    _ = (LinearMap.range (g.restrict hg)).toAddSubgroup.index := by
+        -- The range of the restriction is `g L ∩ L`, as a subgroup of `L`.
+        rw [AddSubgroup.map_comap_eq_self hrange, AddSubgroup.relIndex, LinearMap.range_restrict,
+          ← Submodule.submoduleOf, Submodule.toAddSubgroup_submoduleOf, Submodule.map_toAddSubgroup]
+        -- `g.toAddMonoidHom` and the coercion `(g : M →+ M)` are the same map by definition.
+        rfl
+
+/-- The case of a bijective `g` of
+`Submodule.natCard_quotient_comap_eq_index_range_restrict`: if `g L ⊆ L`, then `Nat.card` of
+`g⁻¹ L / L` is the index in `L` of the range of the restriction of `g` to `L` (both `0` when the
+quotient is infinite). -/
+theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (L : Submodule R M) {g : M →ₗ[R] M}
+    (hg : ∀ l ∈ L, g l ∈ L) (hbij : Function.Bijective g) :
+    Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g)) =
+      (LinearMap.range (g.restrict hg)).toAddSubgroup.index :=
+  L.natCard_quotient_comap_eq_index_range_restrict hg
+    ((LinearMap.ker_eq_bot.mpr hbij.1).trans_le bot_le)
+    (le_top.trans_eq (LinearMap.range_eq_top.mpr hbij.2).symm)
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
@@ -294,7 +387,7 @@ theorem isBaseChange_subtype (S : Submodule R V') [Module.Free R S] [S.IsFullLat
     apply b.ext
     intro i
     simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-      LinearEquiv.coe_coe, Submodule.subtype_apply]
+      LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
     rw [← Module.Basis.baseChange_apply K b i, Basis.equiv_apply,
       Basis.extendOfIsFullLattice_apply, Equiv.refl_apply]
   exact IsBaseChange.of_equiv e fun x ↦ DFunLike.congr_fun hmap x
@@ -335,6 +428,39 @@ theorem _root_.LinearMap.det_eq_algebraMap_det_of_isFullLattice {S : Submodule R
 
 end Rationalization
 
+section MapEquiv
+
+variable {R A : Type*} {V : Type u} {W : Type v}
+variable [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
+variable [AddCommGroup W] [Module R W] [Module A W] [IsScalarTower R A W]
+
+/-- A linear equivalence sends a full lattice to a full lattice. -/
+instance IsFullLattice.map (S : Submodule R V) [S.IsFullLattice A] (e : V ≃ₗ[A] W) :
+    (S.map ((e : V →ₗ[A] W).restrictScalars R)).IsFullLattice A where
+  fg := (IsLattice.fg A S).map _
+  linearIndepOn s hs hli := by
+    have hS : e.symm '' s ⊆ (S : Set V) := by
+      rintro _ ⟨_, hy, rfl⟩
+      obtain ⟨x, hx, rfl⟩ := hs hy
+      simpa using hx
+    have hR : LinearIndepOn R id (e.symm '' s) :=
+      LinearIndepOn.id_image (v := (e.symm : W →ₗ[A] V).restrictScalars R)
+        (hli.map' ((e.symm : W →ₗ[A] V).restrictScalars R)
+          (LinearMap.ker_eq_bot_of_injective e.symm.injective))
+    have hA : LinearIndepOn A id (e.symm '' s) := IsLattice.linearIndepOn _ hS hR
+    have him : (e : V →ₗ[A] W) '' (e.symm '' s) = s := by
+      ext y
+      simp
+    rw [← him]
+    exact LinearIndepOn.id_image (v := (e : V →ₗ[A] W))
+      (hA.map' (e : V →ₗ[A] W) (LinearMap.ker_eq_bot_of_injective e.injective))
+  span_eq_top := by
+    simp [Submodule.map_coe, _root_.Submodule.IsFullLattice.span_eq_top,
+      LinearMap.range_eq_top.mpr e.surjective]
+
+end MapEquiv
+
 section Map
 
 variable {R A : Type*} {V : Type u} {W : Type v}
@@ -350,7 +476,71 @@ theorem isFullLattice_map (S : Submodule R V) [S.IsFullLattice A] (f : V →ₗ[
     simp [Submodule.map_coe, Submodule.span_image, _root_.Submodule.IsFullLattice.span_eq_top,
       LinearMap.range_eq_top.mpr hf]
 
+/-- A linear equivalence over the fraction field preserves and reflects full lattices. -/
+theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
+    (S.map (f.toLinearMap.restrictScalars R)).IsFullLattice A ↔ S.IsFullLattice A := by
+  constructor
+  · intro h
+    let := h
+    have hmap := isFullLattice_map (S.map (f.toLinearMap.restrictScalars R))
+      f.symm.toLinearMap f.symm.surjective
+    simpa only [← map_comp, ← LinearMap.restrictScalars_comp, LinearEquiv.symm_comp,
+      LinearMap.restrictScalars_id, map_id] using hmap
+  · intro h
+    let := h
+    exact isFullLattice_map S f.toLinearMap f.surjective
+
 end Map
+
+section Pointwise
+
+open scoped Pointwise
+
+variable {R A V G : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
+variable [Group G] [DistribMulAction G V] [SMulCommClass G R V] [SMulCommClass G A V]
+
+/-- A group acting on `V` by maps that are linear over both `R` and `A` moves lattices to
+lattices. This generalizes `Submodule.IsLattice.smul`, the action of the units of `A`. -/
+instance IsLattice.pointwise_smul (M : Submodule R V) [M.IsLattice A] (g : G) :
+    (g • M).IsLattice A where
+  fg := (IsLattice.fg A M).map _
+  linearIndepOn s hsM hs := by
+    rw [coe_pointwise_smul, Set.subset_smul_set_iff] at hsM
+    rw [← linearIndepOn_id_smul_set_iff g⁻¹] at hs ⊢
+    exact IsLattice.linearIndepOn _ hsM hs
+
+/-- A group acting on `V` by maps that are linear over both `R` and `A` moves full lattices to
+full lattices. This generalizes `Submodule.IsFullLattice.smul`, the action of the units of
+`A`. -/
+instance IsFullLattice.pointwise_smul (M : Submodule R V) [M.IsFullLattice A] (g : G) :
+    (g • M).IsFullLattice A where
+  span_eq_top := by
+    rw [coe_pointwise_smul, span_smul, _root_.Submodule.IsFullLattice.span_eq_top, smul_top]
+
+end Pointwise
+
+section Subsingleton
+
+variable {R A V : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
+
+/-- Every submodule of a subsingleton module is a full lattice. -/
+theorem IsFullLattice.of_subsingleton (S : Submodule R V) [Subsingleton V] :
+    S.IsFullLattice A where
+  fg := by
+    rw [eq_bot_of_subsingleton (p := S)]
+    exact fg_bot
+  linearIndepOn := by
+    intro s _ hs
+    rcases subsingleton_or_nontrivial A with hA | hA
+    · exact linearIndependent_of_subsingleton
+    · have : Nontrivial R := (algebraMap R A).domain_nontrivial
+      have : IsEmpty s := (linearIndependent_subsingleton_iff _).mp hs
+      exact linearIndependent_empty_type
+  span_eq_top := Subsingleton.elim _ _
+
+end Subsingleton
 
 section Comap
 
@@ -446,15 +636,22 @@ end Prod
 
 section Span
 
-variable {R A V : Type*} [CommRing R] [Field A] [Algebra R A] [IsFractionRing R A]
+variable {R A V : Type*} [CommRing R] [CommRing A] [Algebra R A] [IsFractionRing R A]
 variable [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V]
 
 /-- The `R`-span of a finite set spanning `V` over `A` is a full lattice. In particular every
 finite-dimensional vector space contains a lattice, the span of a basis. -/
 theorem isFullLattice_span {s : Set V} (hs : s.Finite) (hspan : span A s = ⊤) :
     (span R s).IsFullLattice A where
-  __ := IsLattice.of_fg A ⟨hs.toFinset, by simp⟩
+  fg := ⟨hs.toFinset, by simp⟩
+  linearIndepOn _ _ := (LinearIndependent.iff_fractionRing R A).mp
   span_eq_top := by rw [span_span_of_tower, hspan]
+
+/-- The `R`-span of a finite `A`-basis `b` of `V` is a full `R`-lattice in `V` (over `A`). -/
+instance _root_.Module.Basis.isFullLattice_span_range {ι : Type*} [Finite ι]
+    (b : Module.Basis ι A V) :
+    (span R (Set.range b)).IsFullLattice A :=
+  isFullLattice_span (Set.finite_range b) b.span_eq
 
 end Span
 
@@ -503,13 +700,13 @@ noncomputable def stabilizerMulEquiv :
       -- The image of `L` under `g` is the pointwise translate `g • L`, which is `L`.
       have h := MulAction.mem_stabilizer_iff.mp g.property
       simp only [← Set.image_smul, LinearEquiv.smul_def] at h
-      simpa only [Submodule.map_coe, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply]
+      simpa only [Submodule.map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
         using h))
   invFun e := ⟨LinearEquiv.extendOfIsFullLattice (K := K) e, by
     -- The extension maps `L` onto `L`, and its image of `L` is its pointwise translate of `L`.
     rw [MulAction.mem_stabilizer_iff, ← Set.image_smul]
     have h := congrArg SetLike.coe (LinearEquiv.extendOfIsFullLattice_map (K := K) e)
-    simpa only [Submodule.map_coe, LinearEquiv.coe_coe, LinearEquiv.restrictScalars_apply,
+    simpa only [Submodule.map_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       LinearEquiv.smul_def] using h⟩
   left_inv g := Subtype.ext (LinearEquiv.eq_extendOfIsFullLattice _ _ fun _ => rfl).symm
   right_inv e := LinearEquiv.ext fun x => Subtype.ext (LinearEquiv.extendOfIsFullLattice_apply e x)
@@ -729,5 +926,145 @@ theorem _root_.Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le [IsDiscre
   obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp (hm ▸ hs)
   rw [mul_smul]
   exact S.smul_mem c (hr x hx)
+
+variable (K) in
+/-- **Full lattices of a plane are spanned by two vectors.** Over a principal ideal domain, a full
+lattice is free of rank the dimension of the ambient space, so in a space of dimension at most two
+it is spanned by two vectors. -/
+theorem _root_.Submodule.IsFullLattice.exists_span_pair_eq [IsPrincipalIdealRing R]
+    (M : Submodule R V') [M.IsFullLattice K] (h : finrank K V' ≤ 2) :
+    ∃ e f : V', span R {e, f} = M := by
+  have := IsLattice.finite K M
+  have := Module.IsTorsionFree.trans K (S := R) (M := V')
+  obtain ⟨s, hs, rfl⟩ := (IsLattice.fg K M).exists_span_set_encard_eq_spanFinrank
+  -- A free module of rank `n` needs exactly `n` generators.
+  have h₂ : (span R s).spanFinrank ≤ 2 := by
+    rwa [← spanFinrank_top, ← finrank_eq_spanFinrank_of_free, IsFullLattice.finrank_eq K]
+  interval_cases hn : (span R s).spanFinrank
+  · obtain rfl := Set.encard_eq_zero.1 (by simpa using hs)
+    exact ⟨0, 0, by simp⟩
+  · obtain ⟨e, rfl⟩ := Set.encard_eq_one.1 (by simpa using hs)
+    exact ⟨e, e, by simp⟩
+  · obtain ⟨e, f, -, rfl⟩ := Set.encard_eq_two.1 (by simpa using hs)
+    exact ⟨e, f, rfl⟩
+
+section Pointwise
+
+open scoped Pointwise
+
+variable [IsDiscreteValuationRing R]
+
+omit [IsFractionRing R K] in
+/-- Over a discrete valuation ring, the maximal ideal multiplies a submodule as a uniformizer,
+viewed as a nonzero scalar of `K`, does. -/
+theorem _root_.Submodule.maximalIdeal_smul_eq_units_smul {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K ϖ) (N : Submodule R V') :
+    IsLocalRing.maximalIdeal R • N = π • N := by
+  rw [hϖ.maximalIdeal_eq, Submodule.ideal_span_singleton_smul,
+    Submodule.units_smul_eq_smul_of_val_eq hπ]
+
+omit [IsFractionRing R K] in
+/-- Over a discrete valuation ring, the `n`-th power of the maximal ideal multiplies a submodule
+as the `n`-th power of a uniformizer, viewed as a nonzero scalar of `K`, does. -/
+theorem _root_.Submodule.maximalIdeal_pow_smul_eq_units_pow_smul {ϖ : R} (hϖ : Irreducible ϖ)
+    {π : Kˣ} (hπ : (π : K) = algebraMap R K ϖ) (n : ℕ) (N : Submodule R V') :
+    IsLocalRing.maximalIdeal R ^ n • N = π ^ n • N := by
+  rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+    Submodule.units_smul_eq_smul_of_val_eq (by rw [Units.val_pow_eq_pow_val, hπ, map_pow])]
+
+variable (R K V') in
+/-- Over a discrete valuation ring, the maximal ideal multiplies every submodule as a uniformizer,
+viewed as a nonzero scalar of the fraction field, does. -/
+theorem _root_.Submodule.exists_units_maximalIdeal_smul_eq :
+    ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ (π : K) = algebraMap R K ϖ ∧
+      ∀ N : Submodule R V', IsLocalRing.maximalIdeal R • N = π • N := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  have hϖ0 : algebraMap R K ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hϖ.ne_zero
+  exact ⟨ϖ, Units.mk0 _ hϖ0, hϖ, rfl,
+    Submodule.maximalIdeal_smul_eq_units_smul hϖ (Units.val_mk0 hϖ0)⟩
+
+/-- On submodules over a discrete valuation ring, every nonzero scalar of its fraction field acts
+as an integral power of a uniformizer, since it is a unit of the ring times such a power. -/
+theorem _root_.Submodule.exists_smul_eq_zpow_smul {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
+    (hπ : (π : K) = algebraMap R K ϖ) (a : Kˣ) :
+    ∃ n : ℤ, ∀ N : Submodule R V', a • N = π ^ n • N := by
+  obtain ⟨n, u, hu⟩ :=
+    IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ a.ne_zero
+  have hau : a = Units.map (algebraMap R K).toMonoidHom u * π ^ n := by
+    ext
+    rw [hu, Units.smul_def, Algebra.smul_def]
+    simp [hπ]
+  refine ⟨n, fun N => ?_⟩
+  rw [hau, mul_smul]
+  exact (Submodule.units_smul_eq_smul_of_val_eq (c := (u : R)) rfl _).trans
+    (Submodule.smul_eq_self_of_isUnit u.isUnit)
+
+omit [IsFractionRing R K] in
+/-- On submodules over a discrete valuation ring, the integral powers of two uniformizers, viewed
+as nonzero scalars of `K`, act in the same way, since the uniformizers differ by a unit. -/
+theorem _root_.Submodule.zpow_smul_eq_zpow_smul_of_irreducible {ϖ ϖ' : R} (hϖ : Irreducible ϖ)
+    (hϖ' : Irreducible ϖ') {π π' : Kˣ} (hπ : (π : K) = algebraMap R K ϖ)
+    (hπ' : (π' : K) = algebraMap R K ϖ') (n : ℤ) (N : Submodule R V') :
+    π' ^ n • N = π ^ n • N := by
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ hϖ'
+  have hπu : π' = Units.map (algebraMap R K).toMonoidHom u * π := by
+    ext
+    simp [hπ, hπ', ← hu, mul_comm]
+  rw [hπu, mul_zpow, mul_smul, ← map_zpow]
+  exact (Submodule.units_smul_eq_smul_of_val_eq (c := ((u ^ n : Rˣ) : R)) rfl _).trans
+    (Submodule.smul_eq_self_of_isUnit (u ^ n).isUnit)
+
+/-- **Rigidity of the submodules between `𝔪 N` and `N`.** Over a discrete valuation ring with
+maximal ideal `𝔪`, if `M` lies between `𝔪 N` and `N`, a homothety which places `M` strictly
+between them fixes `M`. -/
+theorem _root_.Submodule.smul_eq_self_of_maximalIdeal_smul_lt {a : Kˣ} {N M : Submodule R V'}
+    (hM : IsLocalRing.maximalIdeal R • N ≤ M) (hMN : M ≤ N)
+    (h₁ : IsLocalRing.maximalIdeal R • N < a • M) (h₂ : a • M < N) : a • M = M := by
+  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
+  obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V') hϖ hπ a
+  rw [h𝔪] at hM h₁
+  rw [ha] at h₁ h₂ ⊢
+  rcases lt_trichotomy n 0 with hn | rfl | hn
+  · -- For `n < 0`, `ϖⁿ M` contains `ϖ⁻¹ M`, which contains `ϖ⁻¹ ϖ N = N`.
+    refine absurd h₂ (not_lt_of_ge ?_)
+    calc N = π ^ (-1 : ℤ) • π • N := by rw [zpow_neg_one, inv_smul_smul]
+      _ ≤ π ^ (-1 : ℤ) • M := Submodule.pointwise_smul_le_pointwise_smul_iff.2 hM
+      _ ≤ π ^ n • M := Submodule.zpow_smul_le_zpow_smul hπ (by omega) M
+  · rw [zpow_zero, one_smul]
+  · -- For `n > 0`, `ϖⁿ M` lies in `ϖ M`, which lies in `ϖ N`.
+    refine absurd h₁ (not_lt_of_ge ?_)
+    calc π ^ n • M ≤ π ^ (1 : ℤ) • M := Submodule.zpow_smul_le_zpow_smul hπ (by omega) M
+      _ ≤ π • N := by
+        rw [zpow_one]
+        exact Submodule.pointwise_smul_le_pointwise_smul_iff.2 hMN
+
+/-- Over a discrete valuation ring with maximal ideal `𝔪`, a homothety moving a submodule `N`
+strictly inside itself moves it into `𝔪 N`: it acts as a positive power of a uniformizer. -/
+theorem _root_.Submodule.smul_le_maximalIdeal_smul_of_smul_lt {a : Kˣ} {N : Submodule R V'}
+    (h : a • N < N) : a • N ≤ IsLocalRing.maximalIdeal R • N := by
+  obtain ⟨ϖ, π, hϖ, hπ, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
+  obtain ⟨n, ha⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V') hϖ hπ a
+  rw [ha] at h ⊢
+  rw [h𝔪]
+  refine (Submodule.zpow_smul_le_zpow_smul hπ (m := 1) ?_ N).trans_eq (by rw [zpow_one])
+  -- For `n ≤ 0`, `ϖⁿ N` contains `N`.
+  by_contra! hn
+  refine h.not_ge ?_
+  calc N = π ^ (0 : ℤ) • N := by rw [zpow_zero, one_smul]
+    _ ≤ π ^ n • N := Submodule.zpow_smul_le_zpow_smul hπ (by omega) N
+
+variable (K) in
+/-- Over a discrete valuation ring with maximal ideal `𝔪`, every submodule between `𝔪 L` and a full
+lattice `L` is a full lattice. -/
+theorem _root_.Submodule.IsFullLattice.of_maximalIdeal_smul_le {L M : Submodule R V'}
+    [L.IsFullLattice K] (h₁ : IsLocalRing.maximalIdeal R • L ≤ M) (h₂ : M ≤ L) :
+    M.IsFullLattice K := by
+  have : M.IsLattice K := IsLattice.mono K h₂
+  obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq R K V'
+  -- `𝔪 L = ϖ L` is the translate of `L` by the unit `ϖ` of `K`, hence a full lattice.
+  exact IsFullLattice.of_le K (M := π • L) ((h𝔪 L).symm.le.trans h₁)
+
+end Pointwise
 
 end Submodule.IsLattice

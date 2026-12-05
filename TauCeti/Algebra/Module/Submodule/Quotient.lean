@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Submodule intervals and quotients
@@ -21,6 +22,7 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
 
 ## Main declarations
 
+* `Submodule.subquotientEquivOfEqTop`: a subquotient `↥P ⧸ Q` with `P = ⊤` is `M ⧸ Q`.
 * `Submodule.iccOrderIsoQuotientOfMapEq`: the interval/quotient correspondence for a
   specified copy of the lower endpoint inside the upper endpoint.
 * `LinearMap.mapSubquotientEquivOfInjective`: an injective linear map identifies the subquotient of
@@ -32,13 +34,14 @@ induces when it is injective or surjective.  The submodule-map facts behind thes
   `LinearMap.ker_mkQ_comp_rangeRestrict` is the kernel computation behind it.
 * `Module.Basis.mem_span_range_smul_iff`: rescaling the vectors of a basis `b` by scalars `a i`,
   a vector lies in the span of the `a i • b i` exactly when its `i`-th coordinate is divisible by
-  `a i`.
+  `a i`; `Module.Basis.mem_span_range_smul_comp_iff` is the same criterion for rescaled vectors
+  selected by an embedding `e`.
 * `Module.Basis.quotientSpanSMulEquiv`: the quotient by the span of the rescaled basis vectors
   `a i • b i` is the product of the quotients of the ring by the principal ideals of the `a i`.
   Unlike the diagonal-basis results below, the scalars may be zero divisors or zero.
-* `Submodule.eq_span_of_diagonal_basis`: a submodule with a specified diagonal basis is the span
-  of the rescaled ambient basis vectors, so the results below are derived from the rescaled-basis
-  ones.
+* `Submodule.eq_span_of_diagonal_basis`: a submodule with a basis diagonal relative to a family
+  of ambient vectors is the span of the rescaled vectors, so the results below are derived from
+  the rescaled-basis ones.
 * `Submodule.mem_iff_dvd_repr_of_diagonal_basis` and `Submodule.map_equivFun_eq_pi_span`:
   a submodule with a specified diagonal basis consists of the vectors whose ambient coordinates
   are divisible by the diagonal coefficients, so the ambient coordinate isomorphism carries it
@@ -85,6 +88,22 @@ noncomputable def subquotientEquivOfEq
     (subquotientEquivOfEq A B A' B' hA hB).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (⟨x, hB ▸ x.property⟩ : B) := by
   subst hA hB
+  rfl
+
+/-- A subquotient `↥P ⧸ Q` whose ambient submodule `P` is `⊤` is the quotient `M ⧸ Q`. -/
+noncomputable def subquotientEquivOfEqTop
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {P : Submodule R M} (Q : Submodule R M) (hP : P = ⊤) :
+    (↥P ⧸ Submodule.comap P.subtype Q) ≃ₗ[R] M ⧸ Q := by
+  subst hP
+  exact Submodule.Quotient.equiv _ _ Submodule.topEquiv (by ext; simp)
+
+/-- `Submodule.subquotientEquivOfEqTop` sends the class of `x` to the class of `x` in `M ⧸ Q`. -/
+@[simp] theorem subquotientEquivOfEqTop_mk
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {P : Submodule R M} (Q : Submodule R M) (hP : P = ⊤) (x : P) :
+    subquotientEquivOfEqTop Q hP (Submodule.Quotient.mk x) = Submodule.Quotient.mk (x : M) := by
+  subst hP
   rfl
 
 section QuotientInterval
@@ -183,7 +202,7 @@ theorem mapSubquotientEquivOfInjective_symm_apply (f : M →ₗ[R] N) (hf : Func
     (mapSubquotientEquivOfInjective f hf A B).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (Submodule.equivMapOfInjective f hf B x) := by
   rw [mapSubquotientEquivOfInjective, LinearEquiv.symm_symm, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- `LinearMap.mapSubquotientEquivOfInjective` read on representatives, in the forward direction:
 it undoes the restriction `Submodule.equivMapOfInjective` of `f` to `B`. -/
@@ -316,6 +335,29 @@ theorem mem_span_range_smul_iff (b : Basis ι R M) (a : ι → R) {x : M} :
     rw [hq i, mul_comm, mul_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
 
+/-- **Membership in the span of rescaled selected basis vectors.** A vector lies in the span of
+the `a j • b (e j)` exactly when each coordinate along `e j` is divisible by `a j` and every
+coordinate off the range of `e` vanishes. -/
+theorem mem_span_range_smul_comp_iff {κ : Type*} (b : Basis ι R M) (e : κ ↪ ι) (a : κ → R)
+    {x : M} :
+    x ∈ Submodule.span R (Set.range fun j ↦ a j • b (e j)) ↔
+      (∀ j, a j ∣ b.repr x (e j)) ∧ ∀ i ∉ Set.range e, b.repr x i = 0 := by
+  classical
+  -- extend the coefficients by zero off the range of `e`, and use the full rescaled-basis criterion
+  have hspan : Submodule.span R (Set.range fun i ↦ Function.extend e a 0 i • b i) =
+      Submodule.span R (Set.range fun j ↦ a j • b (e j)) := by
+    rw [Submodule.span_range_eq_span_range_comp_of_eq_zero e fun i hi ↦ by
+      simp [Function.extend_apply' _ _ _ hi]]
+    simp only [Function.comp_def, e.injective.extend_apply]
+  rw [← hspan, b.mem_span_range_smul_iff]
+  refine ⟨fun h ↦ ⟨fun j ↦ ?_, fun i hi ↦ ?_⟩, fun ⟨hdvd, hoff⟩ i ↦ ?_⟩
+  · simpa [e.injective.extend_apply] using h (e j)
+  · simpa [Function.extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi ⟨j, hj⟩] using h i
+  · by_cases hi : ∃ j, e j = i
+    · obtain ⟨j, rfl⟩ := hi
+      simpa [e.injective.extend_apply] using hdvd j
+    · simp [Function.extend_apply' _ _ _ hi, hoff i fun ⟨j, hj⟩ ↦ hi ⟨j, hj⟩]
+
 /-- The coordinate isomorphism of a basis `b` carries the span of the rescaled basis vectors
 `a i • b i` onto the product of the principal ideals generated by the `a i`. -/
 theorem map_equivFun_span_range_smul [Finite ι] (b : Basis ι R M) (a : ι → R) :
@@ -324,7 +366,7 @@ theorem map_equivFun_span_range_smul [Finite ι] (b : Basis ι R M) (a : ι → 
   let _ := Fintype.ofFinite ι
   ext x
   simp only [Submodule.mem_map, Submodule.mem_pi, b.mem_span_range_smul_iff, Set.mem_univ,
-    Ideal.mem_span_singleton, forall_true_left, LinearEquiv.coe_coe, Basis.equivFun_apply]
+    Ideal.mem_span_singleton, forall_true_left, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply]
   constructor
   · rintro ⟨y, hy, rfl⟩
     exact hy
@@ -365,12 +407,13 @@ open Module
 
 variable {R M ι : Type*}
 
-/-- A submodule with a diagonal basis relative to an ambient basis `b`, with diagonal coefficients
-`a i`, is the span of the rescaled basis vectors `a i • b i`. -/
+/-- A submodule with a basis that is diagonal relative to a family `v` of ambient vectors, with
+diagonal coefficients `a i`, is the span of the rescaled vectors `a i • v i`. The family is usually
+an ambient basis, or the vectors of an ambient basis selected by an embedding. -/
 theorem eq_span_of_diagonal_basis [Semiring R] [AddCommMonoid M] [Module R M] (N : Submodule R M)
-    (b : Basis ι R M) (bN : Basis ι R N) {a : ι → R}
-    (hdiag : ∀ i, (bN i : M) = a i • b i) :
-    N = span R (Set.range fun i ↦ a i • b i) := by
+    (v : ι → M) (bN : Basis ι R N) {a : ι → R}
+    (hdiag : ∀ i, (bN i : M) = a i • v i) :
+    N = span R (Set.range fun i ↦ a i • v i) := by
   conv_lhs => rw [← N.range_subtype, ← map_top, ← bN.span_eq, map_span, ← Set.range_comp]
   congr
   exact funext hdiag

@@ -14,7 +14,8 @@ public import Mathlib.Analysis.Calculus.MeanValue
 A differentiable map with zero differential on an open subset of a real manifold is locally
 constant there. Both manifolds may have boundary or corners, and neither needs to be finite
 dimensional. On a preconnected source, or on a preconnected open set, the map is constant.
-Conversely, a locally constant map is smooth (`IsLocallyConstant.contMDiff`).
+Conversely, a locally constant map is smooth (`IsLocallyConstant.contMDiff`), and a locally
+constant vector-valued function has zero differential (`IsLocallyConstant.mvfderiv_eq_zero`).
 
 These results turn infinitesimal independence of a parameter into independence of that
 parameter itself, for example when separating the factors of a product isometry.
@@ -104,6 +105,20 @@ theorem apply_eq_of_mfderiv_eq_zero (hf : MDifferentiableOn I J f s) (hs : IsOpe
         (hf.eventuallyEq_const_of_mfderiv_eq_zero hs hzero z.property)
   exact hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨y, hy⟩
 
+/-- A compactly supported differentiable function with zero differential on a preconnected open
+set whose closure is not compact vanishes on that set: it is constant there, and the set is not
+contained in its support. -/
+theorem eqOn_zero_of_hasCompactSupport {f : M → F}
+    (hf : MDifferentiableOn I 𝓘(ℝ, F) f s) (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hzero : ∀ y ∈ s, mfderiv I 𝓘(ℝ, F) f y = 0) (hc : HasCompactSupport f)
+    (hcl : ¬IsCompact (closure s)) : EqOn f 0 s := by
+  obtain ⟨u, hus, hu⟩ : ∃ u ∈ s, u ∉ tsupport f := by
+    by_contra! h
+    exact hcl (hc.of_isClosed_subset isClosed_closure (closure_minimal h (isClosed_tsupport f)))
+  intro x hx
+  rw [hf.apply_eq_of_mfderiv_eq_zero hs hs' hzero hx hus, image_eq_zero_of_notMem_tsupport hu,
+    Pi.zero_apply]
+
 end MDifferentiableOn
 
 namespace MDifferentiable
@@ -145,5 +160,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F : Type*} [NormedAddC
 agrees with a constant map. -/
 theorem contMDiff (hf : IsLocallyConstant f) {n : WithTop ℕ∞} : ContMDiff I J n f := fun x ↦
   contMDiffAt_const.congr_of_eventuallyEq ((IsLocallyConstant.iff_eventually_eq f).mp hf x)
+
+/-- A locally constant vector-valued function on a manifold has zero differential: near each point
+it agrees with a constant function. -/
+theorem mvfderiv_eq_zero {g : M → F} (hg : IsLocallyConstant g) (x : M) : mvfderiv I g x = 0 := by
+  rw [mvfderiv, Filter.EventuallyEq.mfderiv_eq ((IsLocallyConstant.iff_eventually_eq g).mp hg x),
+    mfderiv_const]
+  exact ContinuousLinearMap.comp_zero _
 
 end IsLocallyConstant

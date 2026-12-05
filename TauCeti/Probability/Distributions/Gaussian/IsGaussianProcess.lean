@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -22,6 +26,13 @@ Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Indepe
 independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
 `IsGaussianProcess` is preserved by finite continuous linear combinations and measure completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
+`IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
+maps without requiring the source measurable space to be Borel.
+The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
+means and covariances of the process
+(`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`). For an almost everywhere
+measurable path map, its law is the projective limit of these finite-dimensional laws
+(`ProbabilityTheory.IsGaussianProcess.isProjectiveLimit_map_multivariateGaussian`).
 
 ## References
 
@@ -35,6 +46,26 @@ open MeasureTheory Finset InnerProductSpace
 open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory
+
+/-- Applying a measurable continuous linear map at each index preserves Gaussianity of a process.
+The target is second-countable with measurable opens; the source need not be Borel. -/
+theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [MeasurableSpace Ω]
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E]
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F]
+    [OpensMeasurableSpace F] [SecondCountableTopology F] {X : T → Ω → E} {P : Measure Ω}
+    (hX : IsGaussianProcess X P) (L : T → E →L[ℝ] F) (hL : ∀ t, Measurable (L t)) :
+    IsGaussianProcess (fun t ω ↦ L t (X t ω)) P where
+  hasGaussianLaw I := by
+    let K : (I → E) →L[ℝ] (I → F) :=
+      ContinuousLinearMap.pi fun i ↦ (L i).comp (ContinuousLinearMap.proj i)
+    have hK : Measurable K := Measurable.of_eval fun i ↦ (hL i).comp (measurable_pi_apply i)
+    have heq : K ∘ (fun ω ↦ I.restrict (X · ω)) =
+        (fun ω ↦ I.restrict (fun t ↦ L t (X t ω))) := by
+      funext ω i
+      simp only [Function.comp_apply, K, ContinuousLinearMap.pi_apply,
+        ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Finset.restrict_def]
+    rw [← heq]
+    exact (hX.hasGaussianLaw I).map_of_measurable K hK
 
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -96,6 +127,57 @@ theorem IndepFun.isGaussianProcess {S : Type*} {X : S → Ω → E} {Y : T → �
 end Independence
 
 namespace IsGaussianProcess
+
+/-- The finite-dimensional laws of a real Gaussian process: the values at finitely many times
+`s i`, collected into a Euclidean vector, have the multivariate Gaussian law whose mean and
+covariance matrix are those of the process. The times need not be distinct. -/
+theorem map_toLp_eq_multivariateGaussian {X : T → Ω → ℝ} (hX : IsGaussianProcess X P)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → T) :
+    P.map (fun ω ↦ WithLp.toLp 2 fun i ↦ X (s i) ω) =
+      multivariateGaussian (WithLp.toLp 2 fun i ↦ P[X (s i)])
+        (Matrix.of fun i j ↦ cov[X (s i), X (s j); P]) := by
+  classical
+  have := hX.isProbabilityMeasure
+  let L : (↥(univ.image s) → ℝ) →L[ℝ] EuclideanSpace ℝ ι :=
+    (EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap ∘L
+      { toFun x i := x ⟨s i, mem_image_of_mem s (mem_univ i)⟩
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl
+        cont := by fun_prop }
+  have hG : HasGaussianLaw (fun ω ↦ WithLp.toLp 2 fun i ↦ X (s i) ω) P :=
+    (hX.hasGaussianLaw _).map L
+  have := hG.isGaussian_map
+  have hV := hG.aemeasurable
+  rw [TauCeti.Probability.eq_multivariateGaussian_covMatrix (P.map _)]
+  congr 1
+  · ext i
+    have h := (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
+      (IsGaussian.integrable_id (μ := P.map fun ω ↦ WithLp.toLp 2 fun i ↦ X (s i) ω))
+    simp only [EuclideanSpace.coe_proj, id_eq] at h
+    rw [← h, integral_map hV (by fun_prop)]
+  · ext i j
+    rw [TauCeti.covMatrix_apply, covariance_map (by fun_prop) (by fun_prop) hV]
+    simp [Function.comp_def]
+
+/-- The law on `T → ℝ` of a real Gaussian process with almost everywhere measurable paths is the
+projective limit of the multivariate Gaussian laws whose means and covariance matrices are those
+of the process. -/
+theorem isProjectiveLimit_map_multivariateGaussian [DecidableEq T] {Z : T → Ω → ℝ}
+    (hZm : AEMeasurable (fun ω t ↦ Z t ω) P) (hZ : IsGaussianProcess Z P) :
+    IsProjectiveLimit (P.map fun ω t ↦ Z t ω)
+      (TauCeti.Probability.gaussianProjectiveFamily (fun t ↦ P[Z t])
+        (fun s t ↦ cov[Z s, Z t; P])) := by
+  intro I
+  rw [TauCeti.Probability.gaussianProjectiveFamily_def]
+  conv_rhs => simp only [Finset.restrict_def, Matrix.submatrix, Matrix.of_apply]
+  have hR : AEMeasurable (fun ω ↦ WithLp.toLp 2 fun i : I ↦ Z i ω) P :=
+    (EuclideanSpace.equiv I ℝ).symm.continuous.measurable.comp_aemeasurable
+      (hZ.hasGaussianLaw I).aemeasurable
+  rw [← hZ.map_toLp_eq_multivariateGaussian (fun i : I ↦ (i : T)),
+    AEMeasurable.map_map_of_aemeasurable (EuclideanSpace.equiv I ℝ).continuous.aemeasurable hR,
+    AEMeasurable.map_map_of_aemeasurable I.measurable_restrict.aemeasurable hZm]
+  -- Both compositions evaluate the path at the coordinates in I; the equivalence removes toLp.
+  rfl
 
 /-- Finite sums of pointwise continuous linear images preserve `IsGaussianProcess`. -/
 theorem sum_comp_left [NormedSpace ℝ E] {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

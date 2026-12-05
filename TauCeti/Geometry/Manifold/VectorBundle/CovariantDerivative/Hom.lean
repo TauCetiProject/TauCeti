@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -161,6 +161,17 @@ theorem covariantDerivative_clm_apply {A : Π x : M, V x →L[𝕜] W x} {s : Π
     (hs : MDiffAt (T% s) x) (v : TangentSpace I x) :
     covW (fun y ↦ A y (s y)) x v = covV.hom covW A x v (s x) + A x (covV s x v) := by
   rw [hom_apply covV covW hA hs v, sub_add_cancel]
+
+/-- **A parallel homomorphism commutes with covariant differentiation.** If the homomorphism `A`
+is parallel at `x`, then `∇_v (A s) = A (∇_v s)` for every section `s` differentiable at `x`. -/
+theorem covariantDerivative_clm_apply_of_hom_eq_zero {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (hpar : covV.hom covW A x = 0) (v : TangentSpace I x) :
+    covW (fun y ↦ A y (s y)) x v = A x (covV s x v) := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v, hpar]
+  simp
 
 /-- Evaluate the induced Hom connection on a fibre vector using its local extension. -/
 theorem hom_apply_eq_extend {A : Π x : M, V x →L[𝕜] W x} {x : M}

@@ -13,6 +13,8 @@ public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.LowDimTopology.Heegaard.Generator
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -72,6 +74,7 @@ differential of `HF̂` is a finite count.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -152,6 +155,27 @@ theorem IsCrossingCompatible.corner_sum_eq
     D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) + (D (aLeft a₀) + D (aRight a₀)) =
       D (bLeft (bNext.symm b₀)) + D (bRight (bNext.symm b₀)) + (D (bLeft b₀) + D (bRight b₀)) := by
   rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> abel
+
+/-- At a compatible crossing, the sum of the multiplicities of `D` at the four corners is twice the
+sum of the coefficients of the `a`- and `b`-parts of `∂D` on the arcs starting there, modulo four,
+after weighting by `1 - u - v` for `u` and `v` in `{0, 1}` whose difference `v - u` is the jump of
+the `a`-part of `∂D` across the crossing. Where `u = v` the crossing is not a corner of the
+`a`-part, and where `u ≠ v` the weight vanishes. -/
+theorem IsCrossingCompatible.four_dvd_mul_cornerSum_sub
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ) {u v : ℤ}
+    (hu : u = 0 ∨ u = 1) (hv : v = 0 ∨ v = 1)
+    (ha : D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) - (D (aLeft a₀) - D (aRight a₀)) =
+      v - u) :
+    (4 : ℤ) ∣ (1 - u - v) * (D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) +
+        D (aLeft a₀) + D (aRight a₀)) -
+      2 * ((1 - u - v) * (D (aLeft a₀) - D (aRight a₀) + (D (bLeft b₀) - D (bRight b₀)))) := by
+  have huv : (1 - u - v) * (v - u) = 0 := by
+    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> norm_num
+  rcases h with ⟨h₁, -, h₃, -⟩ | ⟨-, h₂, -, h₄⟩
+  · rw [← h₁, ← h₃]
+    exact ⟨(1 - u - v) * D (aRight a₀), by linear_combination -(1 - u - v) * ha - huv⟩
+  · rw [← h₂, ← h₄]
+    exact ⟨(1 - u - v) * D (aRight (aNext.symm a₀)), by linear_combination (1 - u - v) * ha + huv⟩
 
 /-- At a compatible crossing, the local intersection number of the `a`-part of `∂D` with the
 `b`-part of `∂E` cancels that of the `b`-part of `∂E` with the `a`-part of `∂D`. Each is the sum of
@@ -273,6 +297,27 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 @[simp]
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
+
+include H in
+/-- A diagram has finitely many regions: each region lies on a side of one of the finitely many
+arcs, unless there are no arcs and only one region. -/
+theorem finite_region : Finite Region := by
+  have := H.pointFintype
+  by_cases hP : IsEmpty Point
+  · have : Subsingleton Region := ⟨fun r s => by
+      rcases H.regionCovered r with ⟨p, -⟩ | ⟨-, h⟩
+      · exact (hP.false p).elim
+      · exact h.elim r s⟩
+    infer_instance
+  · refine Finite.of_surjective
+      (fun c : Point × Fin 4 => ![H.alphaLeft c.1, H.alphaRight c.1, H.betaLeft c.1,
+        H.betaRight c.1] c.2) fun r => ?_
+    rcases H.regionCovered r with ⟨p, h | h | h | h⟩ | ⟨h, -⟩
+    · exact ⟨(p, 0), h⟩
+    · exact ⟨(p, 1), h⟩
+    · exact ⟨(p, 2), h⟩
+    · exact ⟨(p, 3), h⟩
+    · exact (hP h).elim
 
 section WithBasepoints
 
@@ -417,6 +462,20 @@ theorem betaArcBoundary_eq_zero_iff (c : Point → ℤ) :
     H.betaArcBoundary c = 0 ↔ ∃ b : Fin n → ℤ, ∀ p, c p = b (H.beta p) := by
   simpa [funext_iff] using H.betaNext.forall_comp_symm_sub_eq_zero_iff H.betaNext_isCycleOn c
 
+/-- Summation by parts along the oriented `α`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `α`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_alphaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.alphaArcBoundary c q * c q = -∑ q, H.alphaArcBoundary c q ^ 2 :=
+  H.alphaNext.two_mul_sum_comp_symm_sub_mul_self c
+
+/-- Summation by parts along the oriented `β`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `β`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_betaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.betaArcBoundary c q * c q = -∑ q, H.betaArcBoundary c q ^ 2 :=
+  H.betaNext.two_mul_sum_comp_symm_sub_mul_self c
+
 end Boundary
 
 section Domain
@@ -446,6 +505,13 @@ theorem isDomainBetween_withBasepoints {B : Type*} (b : B → Region) {x y : H.G
 theorem isDomainBetween_zero (x : H.Generator) : H.IsDomainBetween x x 0 := by
   simp
 
+/-- The zero domain connects a generator only to itself. -/
+theorem isDomainBetween_zero_iff {x y : H.Generator} : H.IsDomainBetween x y 0 ↔ x = y := by
+  refine ⟨fun h => H.generatorChain_injective ?_, fun h => h ▸ isDomainBetween_zero x⟩
+  have := h.1
+  rw [map_zero, map_zero] at this
+  exact (sub_eq_zero.mp this.symm).symm
+
 /-- The whole surface connects every generator to itself. -/
 theorem isDomainBetween_one (x : H.Generator) : H.IsDomainBetween x x 1 := by
   simp
@@ -470,6 +536,13 @@ theorem add (hD : H.IsDomainBetween x y D) (hE : H.IsDomainBetween y w E) :
 /-- Reversing a domain from `x` to `y` gives a domain from `y` to `x`. -/
 theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_neg, hD.1, hD.2, neg_sub]
+
+/-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
+`y`, since the whole surface has no boundary. -/
+theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
+    H.IsDomainBetween x y (D - m • 1) := by
+  refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    smul_zero, sub_zero, hD.1, hD.2]
 
 /-- On an `α`-curve where `x` and `y` differ, the point of `x` is a corner of every domain from
 `x` to `y`, at which the boundary of its `α`-part has coefficient `-1`. -/
@@ -510,6 +583,15 @@ theorem mem_periodicDomains_iff {P : Region → ℤ} :
       H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧ H.betaArcBoundary (H.betaBoundary P) = 0 :=
   Iff.rfl
 
+/-- A domain is periodic for the diagram pointed at the region `z` exactly when it vanishes at
+`z` and its `α`- and `β`-parts are cycles. -/
+theorem mem_periodicDomains_withBasepoints_iff {z : Region} {P : Region → ℤ} :
+    P ∈ (H.withBasepoints fun _ : Unit => z).periodicDomains ↔
+      P z = 0 ∧ H.alphaArcBoundary (H.alphaBoundary P) = 0 ∧
+        H.betaArcBoundary (H.betaBoundary P) = 0 :=
+  -- `withBasepoints` changes only `basepoint`, so the boundary maps agree definitionally.
+  ⟨fun h => ⟨h.1 (), h.2⟩, fun h => ⟨fun _ => h.1, h.2⟩⟩
+
 /-- A domain is periodic exactly when it has multiplicity zero at every basepoint and its
 boundary is `∑ aᵢ αᵢ + ∑ bⱼ βⱼ` for some integers `aᵢ`, `bⱼ`. -/
 theorem mem_periodicDomains_iff_exists_curves {P : Region → ℤ} :
@@ -523,6 +605,16 @@ periodic. -/
 theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
+
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
 
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting
@@ -554,6 +646,31 @@ theorem IsDomainBetween.exists_nonneg_sub_smul_one_mem_periodicDomains [Subsingl
   · exact ⟨0, le_rfl, by simpa using isDomainBetween_self_iff.mp ⟨hE, isEmptyElim⟩⟩
   · exact ⟨E (H.basepoint z), hE₀ _,
       (isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains z).mp hE⟩
+
+variable (H) in
+/-- The diagram `H` with its basepoints forgotten, `H.withBasepoints` with no basepoints. It has
+the generators and the domains of `H` (`isDomainBetween_withBasepoints`), every domain avoids its
+basepoints, and its periodic domains are all the domains from a generator to itself
+(`mem_periodicDomains_unpointed_iff`). -/
+abbrev unpointed : HeegaardRegionSystem n Point Region Empty :=
+  H.withBasepoints isEmptyElim
+
+variable (H) in
+/-- The domains of the diagram with its basepoints forgotten are those of `H`. -/
+theorem isDomainBetween_unpointed {x y : H.Generator} {D : Region → ℤ} :
+    H.unpointed.IsDomainBetween x y D ↔ H.IsDomainBetween x y D :=
+  isDomainBetween_withBasepoints _
+
+/-- The periodic domains of the diagram with its basepoints forgotten are the domains from any
+generator to itself. -/
+theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ} :
+    E ∈ H.unpointed.periodicDomains ↔ H.IsDomainBetween x x E := by
+  rw [mem_periodicDomains_iff, isDomainBetween_self_iff_arcBoundary_eq_zero]
+  exact ⟨fun h => h.2, fun h => ⟨isEmptyElim, h⟩⟩
+
+/-- The whole surface is a periodic domain of the diagram with its basepoints forgotten. -/
+theorem one_mem_periodicDomains_unpointed : (1 : Region → ℤ) ∈ H.unpointed.periodicDomains :=
+  ⟨isEmptyElim, by simp, by simp⟩
 
 variable (H) in
 /-- The supplied region incidence system is weakly admissible when every nonzero periodic domain

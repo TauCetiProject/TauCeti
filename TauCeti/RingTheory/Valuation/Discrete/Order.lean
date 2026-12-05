@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
+public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 
@@ -31,7 +32,12 @@ involve the order are in `TauCeti.RingTheory.Valuation.Surjective` and the files
 As `WithZero.log 0 = 0`, the order has the junk value `ord_v f = 0` whenever `v f = 0`.
 On a division ring, `v f = 0` is equivalent to `f = 0`; hypotheses excluding zero are
 included where necessary.
-
+Along a field extension, a ramification formula `ord_w = e · ord_v` with `e > 0` makes `w` an
+extension of `v` in the sense of `Valuation.HasExtension`
+(`Valuation.HasExtension.of_ord_algebraMap_eq_mul`).
+The file also defines the valuation-power character `Valuation.powChar v u : Fˣ →* A`,
+`x ↦ u ^ WithZero.log (v x) = u ^ (-ord_v x)` (with simp lemma `Valuation.powChar_apply`),
+used to build modulus characters of the diagonal torus.
 -/
 
 public section
@@ -158,6 +164,23 @@ theorem ord_units_mul (v : _root_.Valuation F ℤᵐ⁰) (f g : Fˣ) :
     ord v ((f : F) * (g : F)) = ord v (f : F) + ord v (g : F) :=
   ord_mul v (f.isUnit.map v.toMonoidHom).ne_zero (g.isUnit.map v.toMonoidHom).ne_zero
 
+/-- The valuation-power character `Fˣ →* A` sending a unit `x` to `u ^ WithZero.log (v x)`
+(equivalently `u ^ (-v.ord x)`).
+
+Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
+PBC): `New.normAbsChar` (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`). -/
+def powChar {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) : Fˣ →* A where
+  toFun x := u ^ WithZero.log (v (x : F))
+  map_one' := by simp
+  map_mul' x y := by
+    rw [Units.val_mul, map_mul,
+      WithZero.log_mul (x.isUnit.map v).ne_zero (y.isUnit.map v).ne_zero, zpow_add]
+
+@[simp]
+theorem powChar_apply {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) (x : Fˣ) :
+    v.powChar u x = u ^ WithZero.log (v (x : F)) := by
+  rfl
+
 /-- The ultrametric inequality in additive form. The sum must lie outside the valuation
 support, where the order has its junk value. -/
 theorem min_ord_le_ord_add (v : _root_.Valuation F ℤᵐ⁰) {f g : F} (h : v (f + g) ≠ 0) :
@@ -188,6 +211,14 @@ theorem ord_add_eq_min_of_ord_ne (v : _root_.Valuation F ℤᵐ⁰) {f g : F}
     neg_le_neg ((WithZero.log_le_log ha hb).mpr hab)
   rw [ord_def, v.map_add_of_distinct_val fun hfg ↦ h (by rw [ord_def, ord_def, hfg])]
   exact hanti.map_max hf hg
+
+/-- If `r + s = 1` and `r` has positive order, then `s` has order zero. -/
+theorem ord_eq_zero_of_add_eq_one_of_ord_pos (v : _root_.Valuation F ℤᵐ⁰) {r s : F}
+    (h : r + s = 1) (hr : 0 < ord v r) : ord v s = 0 := by
+  rw [eq_sub_of_add_eq' h, sub_eq_add_neg, ord_add_eq_min_of_ord_ne v (by simp)
+    (by rw [map_neg]; exact valuation_ne_zero_of_ord_ne_zero v hr.ne')
+    (by rw [ord_one, ord_neg]; omega), ord_one, ord_neg]
+  omega
 
 /-- The valuation of a finite sum with a strict minimum of orders: the summand of least order
 dominates.  It is stated on the valuation because both
@@ -223,6 +254,58 @@ theorem ord_sum_eq_of_forall_lt (v : _root_.Valuation F ℤᵐ⁰) {ι : Type*} 
     (hlt : ∀ i ∈ s, i ≠ j → v (f i) ≠ 0 → ord v (f j) < ord v (f i)) :
     ord v (∑ i ∈ s, f i) = ord v (f j) := by
   rw [ord_def, ord_def, valuation_sum_eq_of_forall_ord_lt v hj hfj hlt]
+
+/-- If some `A j₁` has nonzero valuation and each term `A j` with nonzero valuation has order
+congruent to `j` modulo `e`, then `∑ j, A j` has the same valuation as a term `A j₀` of nonzero
+valuation and order at most `ord v (A j₁)`. -/
+private theorem exists_valuation_sum_eq_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰)
+    {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) :
+    ∃ j₀, v (A j₀) ≠ 0 ∧ ord v (A j₀) ≤ ord v (A j₁) ∧ v (∑ j, A j) = v (A j₀) := by
+  classical
+  set J : Finset (Fin e) := {j | v (A j) ≠ 0} with hJdef
+  have hJ : J.Nonempty := ⟨j₁, by simp [hJdef, hj₁]⟩
+  obtain ⟨j₀, hj₀J, hj₀⟩ := J.exists_min_image (fun j ↦ ord v (A j)) hJ
+  have hj₀A : v (A j₀) ≠ 0 := by simpa [hJdef] using hj₀J
+  have hlt : ∀ j ∈ (Finset.univ : Finset (Fin e)), j ≠ j₀ → v (A j) ≠ 0 →
+      ord v (A j₀) < ord v (A j) := by
+    intro j _ hne hAj
+    obtain ⟨m, hm⟩ := hAord j hAj
+    obtain ⟨m₀, hm₀⟩ := hAord j₀ hj₀A
+    have hord_ne : ord v (A j) ≠ ord v (A j₀) := by
+      rw [hm, hm₀]
+      intro hcontra
+      apply hne
+      apply Fin.ext
+      have hmod := congrArg (· % (e : ℤ)) hcontra
+      simpa only [Int.mul_add_emod_self_left, ← Int.natCast_emod,
+        Nat.mod_eq_of_lt j.isLt, Nat.mod_eq_of_lt j₀.isLt, Int.natCast_inj] using hmod
+    exact lt_of_le_of_ne (hj₀ j (by simp [hJdef, hAj])) hord_ne.symm
+  exact ⟨j₀, hj₀A, hj₀ j₁ (by simp [hJdef, hj₁]),
+    valuation_sum_eq_of_forall_ord_lt v (Finset.mem_univ j₀) hj₀A hlt⟩
+
+/-- **A sum with a term outside the valuation support whose terms outside the support have orders
+congruent to their indices modulo `e` lies outside the valuation support**: if `v (A j₁) ≠ 0` and
+each `A j` with `v (A j) ≠ 0` satisfies `ord v (A j) = e * m + j` for some `m : ℤ`, then the
+nonzero-valuation terms have pairwise distinct orders and cannot cancel. -/
+theorem map_sum_ne_zero_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰) {e : ℕ}
+    (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) : v (∑ j, A j) ≠ 0 := by
+  obtain ⟨j₀, hj₀A, -, hval⟩ := exists_valuation_sum_eq_of_ord_eq_mul_add_natCast v A hAord hj₁
+  rwa [hval]
+
+/-- **Upper bound on the order of a sum whose terms outside the valuation support have orders
+congruent to their indices modulo `e`**: if `v (A j₁) ≠ 0` and each `A j` with `v (A j) ≠ 0`
+satisfies `ord v (A j) = e * m + j` for some `m : ℤ`, then `ord v (∑ j, A j) ≤ ord v (A j₁)`. -/
+theorem ord_sum_le_of_ord_eq_mul_add_natCast (v : _root_.Valuation F ℤᵐ⁰) {e : ℕ}
+    (A : Fin e → F)
+    (hAord : ∀ j, v (A j) ≠ 0 → ∃ m : ℤ, ord v (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : v (A j₁) ≠ 0) : ord v (∑ j, A j) ≤ ord v (A j₁) := by
+  obtain ⟨j₀, -, hle, hval⟩ := exists_valuation_sum_eq_of_ord_eq_mul_add_natCast v A hAord hj₁
+  calc ord v (∑ j, A j) = ord v (A j₀) := by simp only [ord_def, hval]
+    _ ≤ ord v (A j₁) := hle
 
 /-- **Equivalent valuations agree on which elements have nonnegative order.** Equivalence
 identifies the valuation support and preserves comparison with `1` away from the support.
@@ -315,6 +398,18 @@ theorem mem_valuationSubring_iff_ord_nonneg (v : _root_.Valuation F ℤᵐ⁰) {
       valuation_eq_exp_neg_ord v (v.ne_zero_iff.mpr hf), ← WithZero.exp_zero, WithZero.exp_le_exp]
     omega
 
+/-- **A valuation extension from a ramification formula.** Let `L / K` be a field extension and
+`v`, `w` be `ℤᵐ⁰`-valued valuations on `K` and `L` with `ord_w r = e · ord_v r` for every `r ∈ K`
+and some `e > 0`. Then `w` extends `v` in the sense of `Valuation.HasExtension`; this supplies the
+local map between the valuation rings and the induced embedding of residue fields. -/
+theorem HasExtension.of_ord_algebraMap_eq_mul {L : Type*} [Field L] [Algebra F L]
+    {v : _root_.Valuation F ℤᵐ⁰} {w : _root_.Valuation L ℤᵐ⁰} {e : ℤ} (he : 0 < e)
+    (h : ∀ r : F, ord w (algebraMap F L r) = e * ord v r) : v.HasExtension w where
+  val_isEquiv_comap := isEquiv_of_val_le_one fun x => by
+    rw [comap_apply, ← mem_valuationSubring_iff, ← mem_valuationSubring_iff,
+      mem_valuationSubring_iff_ord_nonneg, mem_valuationSubring_iff_ord_nonneg, h,
+      mul_nonneg_iff_of_pos_left he]
+
 /-- For a `ℤᵐ⁰`-valued valuation, any integer of valuation `exp (-1)` generates the maximal ideal
 of the valuation ring. -/
 theorem maximalIdeal_eq_span_of_map_eq_exp_neg_one (v : _root_.Valuation F ℤᵐ⁰)
@@ -366,6 +461,14 @@ theorem unitGroupToResidueFieldUnits_eq_one_of_ord_sub_one_pos (v : _root_.Valua
     Subgroup.coe_subtype, ValuationSubring.mem_principalUnitGroup_iff]
   exact (v.valuationSubring.valuation_lt_one_iff ⟨_, hmem⟩).1
     ((mem_maximalIdeal_iff_ord_pos v (f := ⟨_, hmem⟩) hne).2 h)
+
+/-- If `r + s = 1` with `r` of positive order and `s` a unit of the valuation ring, then the
+residue of `s` is one. -/
+theorem unitGroupToResidueFieldUnits_eq_one_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r : F}
+    {s : v.valuationSubring.unitGroup} (h : r + ((s : Fˣ) : F) = 1) (hr : 0 < ord v r) :
+    v.valuationSubring.unitGroupToResidueFieldUnits s = 1 :=
+  unitGroupToResidueFieldUnits_eq_one_of_ord_sub_one_pos v s (by
+    rwa [show ((s : Fˣ) : F) - 1 = -r by rw [← h]; ring, ord_neg])
 
 end Field
 

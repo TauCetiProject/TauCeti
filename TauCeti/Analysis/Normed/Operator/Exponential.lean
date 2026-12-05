@@ -30,14 +30,22 @@ space. The norm bounds for exponentials in a general normed algebra live in
 
 ## Main results
 
+* `ContinuousLinearMap.restrictScalars_exp`: scalar restriction commutes with the exponential.
+
 * `ContinuousLinearMap.exp_add_smul`, `ContinuousLinearMap.exp_add_smul_apply`: exponentials of
   scalar multiples of a bounded operator compose additively.
+* `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
+  orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
+* `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
+  intertwines `exp A` with `exp B`.
 * `ContinuousLinearMap.expEquiv`: the exponential of a bounded operator as a continuous linear
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
   `exp (-B)`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_smul`: the exponential of an operator acts on an
   eigenvector by the scalar exponential of the eigenvalue.
+* `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
+  acting on a pair of vectors `x, y` by `x ↦ a y`, `y ↦ -a x` rotates `x` by the angle `a`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_zero`: the exponential of an operator fixes its kernel.
 * `ContinuousLinearMap.exp_apply_eq_self_iff`: if `‖B‖ < log 2`, the fixed vectors of `exp B` are
   the kernel of `B`.
@@ -62,6 +70,29 @@ section Operator
 variable {𝕜 : Type*} [RCLike 𝕜] {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [CompleteSpace X]
 
+/-- Restricting a bounded operator to real scalars commutes with the exponential. -/
+theorem restrictScalars_exp [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X] (A : X →L[𝕜] X) :
+    (exp A).restrictScalars ℝ = exp (A.restrictScalars ℝ) := by
+  let +nondep : NormedAlgebra ℚ (X →L[𝕜] X) := .restrictScalars ℚ 𝕜 _
+  let +nondep : NormedAlgebra ℚ (X →L[ℝ] X) := .restrictScalars ℚ ℝ _
+  let φ : (X →L[𝕜] X) →+* (X →L[ℝ] X) :=
+    { toFun := restrictScalars ℝ
+      map_one' := by
+        ext x
+        simp only [coe_restrictScalars', one_apply_eq_self]
+      map_mul' := by
+        intro B C
+        ext x
+        simp only [coe_restrictScalars', mul_apply_eq_comp]
+      map_zero' := restrictScalars_zero
+      map_add' := restrictScalars_add }
+  have hφ : Continuous φ := by
+    -- The local rational normed algebras carry the operator norm topologies. Expose the
+    -- underlying restriction map in those topologies to apply the restriction isometry.
+    change Continuous (fun B : X →L[𝕜] X => B.restrictScalars ℝ)
+    exact (restrictScalarsIsometry 𝕜 X X ℝ ℝ).continuous
+  exact NormedSpace.map_exp φ hφ A
+
 /-- Exponentials of scalar multiples of the same bounded operator split over addition. -/
 theorem exp_add_smul (A : X →L[𝕜] X) (s t : 𝕜) :
     exp ((s + t) • A) = (exp (s • A)).comp (exp (t • A)) := by
@@ -72,6 +103,37 @@ theorem exp_add_smul (A : X →L[𝕜] X) (s t : 𝕜) :
 theorem exp_add_smul_apply (A : X →L[𝕜] X) (s t : 𝕜) (x : X) :
     exp ((s + t) • A) x = exp (s • A) (exp (t • A) x) := by
   rw [ContinuousLinearMap.exp_add_smul, ContinuousLinearMap.comp_apply]
+
+/-- The orbit `t ↦ exp (t • A) z` of a bounded operator has derivative `exp (t • A) (A z)`. -/
+theorem hasDerivAt_exp_smul_apply (A : X →L[𝕜] X) (t : 𝕜) (z : X) :
+    HasDerivAt (fun s : 𝕜 ↦ exp (s • A) z) (exp (t • A) (A z)) t := by
+  simpa [mul_apply_eq_comp] using
+    (hasDerivAt_exp_smul_const A t).clm_apply (hasDerivAt_const t z)
+
+omit [CompleteSpace X] in
+/-- A bounded operator commutes with the exponentials of its scalar multiples:
+`A (exp (t • A) z) = exp (t • A) (A z)`. -/
+theorem apply_exp_smul_apply (A : X →L[𝕜] X) (t : 𝕜) (z : X) :
+    A (exp (t • A) z) = exp (t • A) (A z) := by
+  simpa [mul_apply_eq_comp] using congr($(((Commute.refl A).smul_right t).exp_right) z)
+
+/-- **Intertwiners intertwine exponentials.** If a bounded operator `ι : X → Y` intertwines `A`
+with `B`, `ι ∘ A = B ∘ ι`, then it intertwines their exponentials: `ι ∘ exp A = exp B ∘ ι`. For
+instance, the inclusion of an invariant subspace intertwines the restriction of an operator with
+the operator itself. -/
+theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [CompleteSpace Y] (ι : X →L[𝕜] Y) {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
+    (h : ι.comp A = B.comp ι) : ι.comp (exp A) = (exp B).comp ι := by
+  have hpow (n : ℕ) : ι.comp (A ^ n) = (B ^ n).comp ι := by
+    induction n with
+    | zero => rfl
+    | succ n hn =>
+      rw [pow_succ, pow_succ, mul_def, mul_def, ← comp_assoc, hn, comp_assoc, h, comp_assoc]
+  -- compose the exponential series of `A` with `ι` on the left and that of `B` on the right
+  have hA := (exp_series_hasSum_exp' (𝕂 := 𝕜) A).mapL (compL 𝕜 X X Y ι)
+  have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
+  simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
+  exact hA.unique hB
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
@@ -205,6 +267,30 @@ end Matrix
 section Real
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+
+/-- **The exponential of an operator rotating a pair of vectors.** If `B x = a • y` and
+`B y = -(a • x)`, so that `B` acts on the span of `x` and `y` as `a` times a quarter turn, then
+`exp B x = cos a • x + sin a • y`. -/
+theorem exp_apply_eq_cos_smul_add_sin_smul (B : X →L[ℝ] X) {x y : X} {a : ℝ}
+    (hx : B x = a • y) (hy : B y = -(a • x)) :
+    exp B x = Real.cos a • x + Real.sin a • y := by
+  -- The real-linear map `z ↦ re z • x + im z • y` intertwines multiplication by `a i` with `B`.
+  let Φ : ℂ →L[ℝ] X := Complex.reCLM.smulRight x + Complex.imCLM.smulRight y
+  have hΦ (z : ℂ) : B (Φ z) = Φ (a * Complex.I * z) := by
+    simp only [Φ, add_apply, smulRight_apply, Complex.reCLM_apply, Complex.imCLM_apply, map_add,
+      map_smul, hx, hy, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im]
+    module
+  have hpow (n : ℕ) : (B ^ n) x = Φ ((a * Complex.I) ^ n) := by
+    induction n with
+    | zero => simp [Φ]
+    | succ n hn => rw [pow_succ', mul_apply_eq_comp, hn, hΦ, ← pow_succ']
+  have hop := (exp_series_hasSum_exp' (𝕂 := ℝ) B).mapL (ContinuousLinearMap.apply ℝ X x)
+  simp only [ContinuousLinearMap.apply_apply, smul_apply, hpow] at hop
+  have hscalar := (exp_series_hasSum_exp' (𝕂 := ℝ) ((a : ℂ) * Complex.I)).mapL Φ
+  simp only [map_smul] at hscalar
+  rw [hop.unique hscalar, ← Complex.exp_eq_exp_ℂ]
+  simp [Φ, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
 
 /-- **The Duhamel identity for the exponential of a bounded operator.** For `B : X →L[ℝ] X`,
 `exp (t B) x - x = ∫₀ᵗ exp (u B) (B x) du`.

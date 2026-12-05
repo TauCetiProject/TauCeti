@@ -28,7 +28,10 @@ under homotopies of based loops (`Circle.degree_eq_of_homotopic`). It is additiv
 concatenation (`Circle.degree_trans`) and the pointwise product (`Circle.degree_mul`) of loops,
 because angle functions concatenate and add, and reversing a loop negates it
 (`Circle.degree_symm`). Raising a loop pointwise to the `n`-th power multiplies its degree by `n`
-(`Circle.degree_map_pow`), and inverting it pointwise negates its degree (`Circle.degree_inv`).
+(`Circle.degree_map_pow`, and `Circle.degree_map_zpow` for integer powers), and inverting it
+pointwise negates its degree (`Circle.degree_inv`). The degree of a monomial
+`t ↦ x(t) ^ a * y(t) ^ b` in the coordinates of a loop of the torus is `a deg x + b deg y`
+(`Circle.degree_eq_of_forall_eq_zpow_mul_zpow`).
 A loop that avoids a point has degree zero, so two loops that are never antipodal have the same
 degree (`Circle.degree_eq_of_forall_ne_neg`). In particular, the loop of directions `z t / ‖z t‖`
 of a family of complex numbers keeps its degree under perturbations of `z` smaller than `‖z‖`
@@ -58,6 +61,9 @@ The same angle for an unbundled map `w : I → Circle` is `Circle.sweptAngle w`,
 * `Circle.degree_eq_of_homotopy`: the degree is invariant under free homotopies of loops.
 * `Circle.degree_eq_of_homotopy_div_norm`: the loops of directions of the two ends of a
   homotopy of closed curves in `ℂ` avoiding `0` have the same degree.
+* `Circle.eq_zero_of_homotopy_div_norm_exp`: a curve whose direction turns uniformly through a
+  multiple `a` of a full turn is homotopic away from `0` to a curve of constant direction only if
+  `a = 0`.
 * `Circle.degree_symm_trans_trans`: the degree is invariant under change of basepoint.
 * `Circle.degree_trans`, `Circle.degree_symm`: the degree of a concatenation of loops is the sum
   of the degrees, and reversing a loop negates its degree.
@@ -68,6 +74,10 @@ The same angle for an unbundled map `w : I → Circle` is `Circle.sweptAngle w`,
 * `Circle.degree_eq_of_forall_eq_pow`: for `a`, `b` of the same sign the loop `t ↦ (z / ‖z‖)ⁿ`,
   `z = a cos 2πt + i b sin 2πt`, has degree `n`.
 * `Circle.degree_inv`: the pointwise inverse of a loop has the opposite degree.
+* `Circle.degree_map_zpow`: the pointwise `n`-th power of a loop, for an integer `n`, has `n`
+  times its degree.
+* `Circle.degree_eq_of_forall_eq_zpow_mul_zpow`: the loop `t ↦ x(t) ^ a * y(t) ^ b` built from a
+  loop `(x, y)` of the torus has degree `a deg x + b deg y`.
 * `Circle.degree_congr`: loops agreeing pointwise have the same degree.
 * `Circle.degree_eq_zero_of_forall_ne`: a loop avoiding a point of the circle has degree `0`.
 * `Circle.degree_eq_of_forall_ne_neg`: two loops that are never antipodal have the same degree.
@@ -432,6 +442,26 @@ theorem degree_eq_of_homotopy_div_norm {x y : Circle} (γ₀ : Path x x) (γ₁ 
   exact degree_eq_of_homotopy γ₀ γ₁ G (fun t => Circle.ext (by rw [hG, h₀]))
     (fun t => Circle.ext (by rw [hG, h₁])) (fun s => Circle.ext (by rw [hG, hG, hF]))
 
+/-- If a homotopy of closed curves in `ℂ` avoiding `0` joins a curve whose loop of directions
+turns uniformly through the angle `a` from `θ₀`, with `exp a = 1`, to a curve of constant direction
+`θ₀`, then `a = 0`. -/
+theorem eq_zero_of_homotopy_div_norm_exp {θ₀ a : ℝ} (ha : exp a = 1) (F : C(I × I, ℂ))
+    (hne : ∀ st, F st ≠ 0) (h₀ : ∀ s : I, (exp (θ₀ + a * s) : ℂ) = F (0, s) / ‖F (0, s)‖)
+    (h₁ : ∀ s : I, (exp θ₀ : ℂ) = F (1, s) / ‖F (1, s)‖) (hF : ∀ s, F (s, 0) = F (s, 1)) :
+    a = 0 := by
+  let γ₀ : Path (exp θ₀) (exp θ₀) :=
+    { toFun := fun s ↦ exp (θ₀ + a * s)
+      continuous_toFun := by fun_prop
+      source' := by simp
+      target' := by rw [Set.Icc.coe_one, mul_one, exp_add, ha, mul_one] }
+  have hdeg : degree γ₀ = 0 :=
+    (degree_eq_of_homotopy_div_norm γ₀ (Path.refl (exp θ₀)) F hne h₀ h₁ hF).trans (degree_refl _)
+  have hθ := sub_eq_degree_mul γ₀ (θ := fun s : I ↦ θ₀ + a * s) (by fun_prop) fun _ ↦ rfl
+  rw [hdeg] at hθ
+  simp only [Set.Icc.coe_one, Set.Icc.coe_zero, mul_one, mul_zero, add_zero, Int.cast_zero,
+    zero_mul] at hθ
+  linarith
+
 /-- Homotopic loops, relative to their basepoint, have the same degree. -/
 theorem degree_eq_of_homotopic {x : Circle} {γ₀ γ₁ : Path x x} (h : γ₀.Homotopic γ₁) :
     degree γ₀ = degree γ₁ :=
@@ -566,6 +596,26 @@ theorem degree_eq_of_forall_eq_pow {x : Circle} (γ : Path x x) {a b : ℝ} (hab
 theorem degree_inv {x : Circle} (γ : Path x x) : degree γ.inv = -degree γ :=
   degree_eq_of_angleChange_eq _ (by
     rw [angleChange_inv, angleChange_eq_degree_mul]; push_cast; ring)
+
+/-- The pointwise `n`-th power of a loop has `n` times its degree, for an integer `n`. -/
+@[simp]
+theorem degree_map_zpow {x : Circle} (γ : Path x x) (n : ℤ) :
+    degree (γ.map (continuous_zpow n)) = n * degree γ := by
+  obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · rw [degree_congr _ (γ.map (continuous_pow k)) fun t ↦ by simp, degree_map_pow]
+  · rw [degree_congr _ (γ.map (continuous_pow k)).inv fun t ↦ by simp, degree_inv,
+      degree_map_pow]
+    ring
+
+/-- **Degrees of monomials in the coordinates of a torus loop.** If a loop `γ'` of the circle is
+`t ↦ x(t) ^ a * y(t) ^ b` for a loop `γ = (x, y)` of the torus, then
+`deg γ' = a deg x + b deg y`. -/
+theorem degree_eq_of_forall_eq_zpow_mul_zpow {x : Circle × Circle} {y : Circle} (γ : Path x x)
+    (γ' : Path y y) (a b : ℤ) (h : ∀ t, γ' t = (γ t).1 ^ a * (γ t).2 ^ b) :
+    degree γ' = a * degree (γ.map continuous_fst) + b * degree (γ.map continuous_snd) := by
+  rw [degree_congr γ' (((γ.map continuous_fst).map (continuous_zpow a)).mul
+      ((γ.map continuous_snd).map (continuous_zpow b))) fun t ↦ by simp [h],
+    degree_mul, degree_map_zpow, degree_map_zpow]
 
 /-! ### Loops that avoid a point -/
 

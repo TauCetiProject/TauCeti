@@ -15,7 +15,9 @@ import Mathlib.Tactic.Ring
 # The submodule of symmetric bilinear forms and its rank
 
 On any module `M` over a commutative semiring `R`, symmetric bilinear forms form an `R`-submodule
-`LinearMap.BilinForm.symmSubmodule R M`. When `R` is a commutative ring with `Invertible (2 : R)`,
+`LinearMap.BilinForm.symmSubmodule R M`, and alternating ones an `R`-submodule
+`LinearMap.BilinForm.altSubmodule R M`; over a commutative ring, so do skew-symmetric ones,
+`LinearMap.BilinForm.skewSubmodule R M`. When `R` is a commutative ring with `Invertible (2 : R)`,
 splitting a bilinear form into symmetric and alternating parts identifies
 `symmSubmodule R M × Module.Dual R (⋀[R]^2 M)` with `BilinForm R M` without choosing a basis. On a
 finite free module `M` over a commutative semiring `R`, `Module.finrank R (symmSubmodule R M) =
@@ -24,6 +26,8 @@ Module.finrank R M * (Module.finrank R M + 1) / 2` in arbitrary characteristic.
 ## Main definitions
 
 * `LinearMap.BilinForm.symmSubmodule`: the submodule of symmetric bilinear forms.
+* `LinearMap.BilinForm.altSubmodule`: the submodule of alternating bilinear forms.
+* `LinearMap.BilinForm.skewSubmodule`: the submodule of skew-symmetric bilinear forms.
 * `LinearMap.BilinForm.symmProdExteriorDualEquiv`: the canonical linear equivalence
   `(symmSubmodule R M × Module.Dual R (⋀[R]^2 M)) ≃ₗ[R] BilinForm R M` when `2` is invertible.
 
@@ -31,8 +35,13 @@ Module.finrank R M * (Module.finrank R M + 1) / 2` in arbitrary characteristic.
 
 * `LinearMap.BilinForm.isSymm_add_flip` and `LinearMap.BilinForm.isAlt_sub_flip`: adding or
   subtracting the flip of a bilinear form yields a symmetric or alternating bilinear form.
+* `LinearMap.BilinForm.disjoint_symmSubmodule_altSubmodule`: when `2` is invertible, only the zero
+  form is both symmetric and alternating.
 * `LinearMap.BilinForm.finrank_symmSubmodule`: `Module.finrank R (symmSubmodule R M) =
   Module.finrank R M * (Module.finrank R M + 1) / 2` on a finite free module.
+* `LinearMap.BilinForm.IsSymm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero`:
+  a symmetric bilinear form on a plane with a nonzero vector in its kernel has
+  `B(u, u) B(v, v) = B(u, v)²`.
 -/
 
 public section
@@ -52,10 +61,20 @@ def symmSubmodule : Submodule R (BilinForm R M) where
   add_mem' h₁ h₂ := h₁.add h₂
   smul_mem' c _ h := h.smul c
 
+/-- The submodule of alternating bilinear forms on `M`. -/
+def altSubmodule : Submodule R (BilinForm R M) where
+  carrier := {B | B.IsAlt}
+  zero_mem' := isAlt_zero
+  add_mem' h₁ h₂ := h₁.add h₂
+  smul_mem' c _ h := h.smul c
+
 variable {R M}
 
 /-- Membership in `symmSubmodule R M` is `LinearMap.BilinForm.IsSymm`. -/
 @[simp] theorem mem_symmSubmodule {B : BilinForm R M} : B ∈ symmSubmodule R M ↔ B.IsSymm := Iff.rfl
+
+/-- Membership in `altSubmodule R M` is `LinearMap.BilinForm.IsAlt`. -/
+@[simp] theorem mem_altSubmodule {B : BilinForm R M} : B ∈ altSubmodule R M ↔ B.IsAlt := Iff.rfl
 
 /-- Adding a bilinear form to its flip produces a symmetric bilinear form. -/
 theorem isSymm_add_flip (B : BilinForm R M) : (B + B.flip).IsSymm :=
@@ -65,7 +84,23 @@ end CommSemiring
 
 section CommRing
 
-variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+variable (R M : Type*) [CommRing R] [AddCommMonoid M] [Module R M]
+
+/-- The submodule of skew-symmetric bilinear forms on `M`, `B y x = -B x y`. These are the fixed
+points of the involution `B ↦ -B.flip`. -/
+def skewSubmodule : Submodule R (BilinForm R M) where
+  carrier := {B | ∀ x y, B y x = -B x y}
+  add_mem' {B₁ B₂} h₁ h₂ x y := by simp [h₁ x y, h₂ x y, add_comm]
+  zero_mem' := by simp
+  smul_mem' c B h x y := by simp [h x y]
+
+variable {R M}
+
+/-- Membership in `skewSubmodule R M` is `B y x = -B x y` for all `x` and `y`. -/
+@[simp]
+theorem mem_skewSubmodule {B : BilinForm R M} :
+    B ∈ skewSubmodule R M ↔ ∀ x y, B y x = -B x y :=
+  Iff.rfl
 
 /-- Subtracting the flip of a bilinear form produces an alternating bilinear form. -/
 theorem isAlt_sub_flip (B : BilinForm R M) : (B - B.flip).IsAlt := fun _ ↦ by
@@ -145,6 +180,17 @@ variable {R M}
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, LinearMap.smul_apply, LinearMap.sub_apply,
     flip_apply, smul_eq_mul]
 
+/-- When `2` is invertible, a bilinear form that is both symmetric and alternating is zero. -/
+theorem disjoint_symmSubmodule_altSubmodule :
+    Disjoint (symmSubmodule R M) (altSubmodule R M) := by
+  refine Submodule.disjoint_def.2 fun B hs ha ↦ LinearMap.ext₂ fun x y ↦ ?_
+  have h₁ := (mem_symmSubmodule.1 hs).eq x y
+  have h₂ := (mem_altSubmodule.1 ha).neg_eq x y
+  have h : (2 : R) * B x y = 0 := by
+    rw [two_mul, ← sub_neg_eq_add, h₂, ← h₁, sub_self]
+  rw [LinearMap.zero_apply, LinearMap.zero_apply]
+  simpa using congrArg (⅟(2 : R) * ·) h
+
 end InvertibleTwo
 
 section FiniteFree
@@ -178,5 +224,38 @@ theorem finrank_symmSubmodule {R M : Type*} [CommSemiring R] [AddCommMonoid M] [
   simp [e.finrank_eq, Sym2.card, Nat.choose_two_right, Nat.mul_comm]
 
 end FiniteFree
+
+section Field
+
+open Module
+
+/-- A symmetric bilinear form on a plane with a nonzero vector in its kernel has
+`B(u, u) B(v, v) = B(u, v)²` for all `u`, `v`. -/
+theorem IsSymm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zero {K W : Type*}
+    [Field K] [AddCommGroup W] [Module K W] {B : BilinForm K W} (hB : B.IsSymm)
+    (hW : finrank K W = 2) {z : W} (hz : z ≠ 0) (hBz : B z = 0) (u v : W) :
+    B u u * B v v = B u v ^ 2 := by
+  have : FiniteDimensional K W := Module.finite_of_finrank_pos (by rw [hW]; norm_num)
+  -- Extend `z` to a basis `![e, z]` of the plane.
+  have hlt : K ∙ z < ⊤ := by
+    refine Submodule.lt_top_of_finrank_lt_finrank ?_
+    rw [hW, finrank_span_singleton hz]
+    norm_num
+  obtain ⟨e, -, he⟩ := exists_mem_notMem_of_lt hlt
+  have hli : LinearIndependent K ![e, z] := by
+    refine linearIndependent_fin2.2 ⟨hz, fun a hae ↦ he ?_⟩
+    simp only [Matrix.cons_val_one, Matrix.cons_val_zero] at hae
+    exact hae ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self z)
+  let b := basisOfLinearIndependentOfCardEqFinrank hli (by rw [Fintype.card_fin, hW])
+  have hrepr (x : W) : x = b.repr x 0 • e + b.repr x 1 • z := by
+    conv_lhs => rw [← b.sum_repr x]
+    simp [Fin.sum_univ_two, b]
+  have hBz' (w : W) : B w z = 0 := by rw [hB.eq, hBz, LinearMap.zero_apply]
+  rw [hrepr u, hrepr v]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hBz,
+    LinearMap.zero_apply, hBz']
+  ring
+
+end Field
 
 end LinearMap.BilinForm

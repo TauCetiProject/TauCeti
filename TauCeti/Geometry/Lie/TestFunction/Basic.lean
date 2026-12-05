@@ -82,6 +82,10 @@ instance : FunLike (LieTestFunction I G) G ℂ where
 protected theorem contMDiff (a : LieTestFunction I G) : ContMDiff I 𝓘(ℝ, ℂ) ∞ a :=
   a.contMDiff'
 
+/-- A test function is `Cⁿ` for every natural number `n`. -/
+theorem contMDiff_natCast (a : LieTestFunction I G) (n : ℕ) : ContMDiff I 𝓘(ℝ, ℂ) n a :=
+  contMDiff_infty.1 a.contMDiff n
+
 /-- A test function has compact support. -/
 protected theorem hasCompactSupport (a : LieTestFunction I G) : HasCompactSupport a :=
   a.hasCompactSupport'
@@ -328,6 +332,10 @@ def involution : LieTestFunction I G →ₗ⋆[ℂ] LieTestFunction I G :=
 @[simp]
 theorem involution_apply (a : LieTestFunction I G) (x : G) :
     involution a x = starRingEnd ℂ (a x⁻¹) :=
+  (rfl)
+
+theorem involution_eq_conj_inversion (a : LieTestFunction I G) :
+    involution a = conj (inversion a) :=
   (rfl)
 
 @[simp]

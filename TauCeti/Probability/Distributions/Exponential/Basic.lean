@@ -14,6 +14,7 @@ public import Mathlib.Probability.ConditionalProbability
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gamma.CharFun
+import TauCeti.Probability.Moments.Basic
 -- Non-public: the finite-extrema CDF formulas are used only inside proofs.
 import TauCeti.Probability.Distributions.Relations
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -60,6 +61,9 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `mgf_id_expMeasure` — moment-generating function `r / (r - t)`;
 * `cgf_id_expMeasure` — cumulant-generating function `log (r / (r - t))`;
 * `charFun_expMeasure` — characteristic function `(r : ℂ) / (r - I * t)`;
+* the results in `ProbabilityTheory.HasLaw` with the same moment or transform name transfer the
+  real-power moments, natural moments, mean, variance, exact exponential-moment criterion, MGF,
+  and CGF to every random variable with the exponential law;
 * `measureReal_Ioi_expMeasure`, `measure_Ioi_expMeasure` — tail probabilities;
 * `expMeasure_map_const_mul`, `ProbabilityTheory.HasLaw.const_mul_expMeasure` — positive scaling
   divides the rate at the measure and random-variable levels;
@@ -72,7 +76,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `hasLaw_min_iid_expMeasure` — minimum of `d` i.i.d. exponentials of rate `r` is exponential of
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
-  and its law equivalence with `expMeasure`.
+  and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`.
 
 ## References
 
@@ -357,29 +361,16 @@ theorem mgf_id_expMeasure (hr : 0 < r) (ht : t < r) :
 @[simp]
 theorem integrable_exp_mul_sub_expMeasure_iff (hr : 0 < r) (t c : ℝ) :
     Integrable (fun x : ℝ => exp (t * (x - c))) (expMeasure r) ↔ t < r := by
-  have hfun : (fun x : ℝ => exp (t * (x - c))) =
-      fun x => exp (-(t * c)) * exp (t * x) := by
-    funext x
-    rw [← exp_add]
-    congr 1
-    ring
-  rw [hfun, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr (exp_ne_zero _)),
-    integrable_exp_mul_expMeasure_iff hr]
+  rw [integrable_exp_mul_sub_const_iff, integrable_exp_mul_expMeasure_iff hr]
 
 /-- The MGF of a shifted positive-rate exponential law, on its integrability domain. -/
 @[simp]
 theorem mgf_sub_const_expMeasure (hr : 0 < r) (ht : t < r) (c : ℝ) :
     mgf (fun x : ℝ => x - c) (expMeasure r) t =
       exp (-(t * c)) * (r / (r - t)) := by
-  calc
-    mgf (fun x : ℝ => x - c) (expMeasure r) t =
-        mgf id (expMeasure r) t * exp (t * (-c)) := by
-      simpa only [sub_eq_add_neg, id_eq] using
-        (mgf_add_const (X := id) (μ := expMeasure r) (t := t) (-c))
-    _ = exp (-(t * c)) * (r / (r - t)) := by
-      rw [mgf_id_expMeasure hr ht]
-      simp only [mul_neg]
-      ring
+  have h : mgf (fun x : ℝ => x - c) (expMeasure r) t =
+      exp (-(t * c)) * mgf id (expMeasure r) t := mgf_sub_const c
+  rw [h, mgf_id_expMeasure hr ht]
 
 /-- The cumulant-generating function of an exponential law with positive rate. -/
 @[simp]
@@ -584,6 +575,31 @@ theorem isProbabilityMeasure_nnrealExpMeasure {r : ℝ} (hr : 0 < r) :
   rw [nnrealExpMeasure_def]
   infer_instance
 
+/-- The exponential measure on `ℝ≥0` is finite for every rate: it is a probability measure for a
+positive rate and the zero measure otherwise. -/
+instance isFiniteMeasure_nnrealExpMeasure (r : ℝ) : IsFiniteMeasure (nnrealExpMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [nnrealExpMeasure_def, expMeasure_of_nonpos hr, Measure.map_zero]
+    infer_instance
+  · have := isProbabilityMeasure_nnrealExpMeasure hr
+    infer_instance
+
+/-- The mean of the exponential measure of rate `r` on `ℝ≥0` is `r⁻¹`, as an extended nonnegative
+integral. This holds for every rate: for `r ≤ 0` the measure is zero and so is
+`ENNReal.ofReal r⁻¹`. -/
+@[simp]
+theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
+    ∫⁻ x, (x : ℝ≥0∞) ∂nnrealExpMeasure r = ENNReal.ofReal r⁻¹ := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [nnrealExpMeasure_def, expMeasure_of_nonpos hr,
+      ENNReal.ofReal_of_nonpos (inv_nonpos.2 hr)]
+  have := isProbabilityMeasure_expMeasure hr
+  rw [nnrealExpMeasure_def, lintegral_map (by fun_prop) measurable_real_toNNReal,
+    ← integral_id_expMeasure hr, ofReal_integral_eq_lintegral_ofReal (f := fun x ↦ x)
+      ((memLp_id_expMeasure hr).integrable one_le_two)
+      (by filter_upwards [ae_pos_expMeasure r] with x hx using hx.le)]
+  simp only [ENNReal.ofReal]
+
 /-- Coercing `nnrealExpMeasure r` back to `ℝ` recovers `expMeasure r`, for every rate `r`
 (including nonpositive rates, where both measures are zero). -/
 @[simp]
@@ -630,3 +646,73 @@ theorem hasLaw_nnrealExpMeasure_iff {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     simpa only [← nnrealExpMeasure_def, Function.comp_def, Real.toNNReal_coe] using h
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {r : ℝ}
+
+/-- A real power of an exponential random variable is integrable exactly when its exponent is
+greater than `-1`. -/
+theorem integrable_rpow_expMeasure_iff (hX : HasLaw X (expMeasure r) P)
+    (hr : 0 < r) (q : ℝ) : Integrable (fun ω ↦ X ω ^ q) P ↔ -1 < q := by
+  rw [← TauCeti.Probability.integrable_rpow_expMeasure_iff hr q, ← hX.map_eq,
+    integrable_map_measure (by fun_prop) hX.aemeasurable]
+  simp only [Function.comp_def]
+
+/-- The real-power moment of an exponential random variable, on its exact integrability domain. -/
+theorem integral_rpow_expMeasure (hX : HasLaw X (expMeasure r) P)
+    (hr : 0 < r) {q : ℝ} (hq : -1 < q) :
+    ∫ ω, X ω ^ q ∂P = Real.Gamma (1 + q) / r ^ q := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_rpow_expMeasure hr hq]
+
+/-- Every natural power of an exponential random variable is integrable, including for a
+nonpositive rate, when the totalized exponential measure is zero. -/
+theorem integrable_pow_expMeasure (hX : HasLaw X (expMeasure r) P) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P := by
+  apply hX.integrable_fun_comp
+  by_cases hr : 0 < r
+  · exact TauCeti.Probability.integrable_pow_expMeasure hr n
+  · simp [ProbabilityTheory.expMeasure_of_nonpos (le_of_not_gt hr)]
+
+/-- The natural raw moments of an exponential random variable. -/
+theorem integral_pow_expMeasure (hX : HasLaw X (expMeasure r) P)
+    (hr : 0 < r) (n : ℕ) :
+    ∫ ω, X ω ^ n ∂P = (Nat.factorial n : ℝ) / r ^ n := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_expMeasure hr]
+
+/-- The expectation of an exponential random variable is the reciprocal of its rate. -/
+theorem integral_expMeasure (hX : HasLaw X (expMeasure r) P) (hr : 0 < r) :
+    ∫ ω, X ω ∂P = r⁻¹ := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_expMeasure hr]
+
+/-- An exponential random variable has an exponential moment of rate `t` exactly when `t` is
+below the distribution's rate parameter. -/
+theorem integrable_exp_mul_expMeasure_iff (hX : HasLaw X (expMeasure r) P)
+    (hr : 0 < r) (t : ℝ) : Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < r := by
+  rw [← TauCeti.Probability.integrable_exp_mul_expMeasure_iff (t := t) hr, ← hX.map_eq,
+    integrable_map_measure (by fun_prop) hX.aemeasurable]
+  simp only [Function.comp_def]
+
+/-- The moment-generating function of an exponential random variable on its integrability
+domain. -/
+theorem mgf_expMeasure (hX : HasLaw X (expMeasure r) P) (hr : 0 < r)
+    {t : ℝ} (ht : t < r) : mgf X P t = r / (r - t) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_expMeasure hr ht]
+
+/-- The cumulant-generating function of an exponential random variable on its integrability
+domain. -/
+theorem cgf_expMeasure (hX : HasLaw X (expMeasure r) P) (hr : 0 < r)
+    {t : ℝ} (ht : t < r) : cgf X P t = Real.log (r / (r - t)) := by
+  rw [cgf, hX.mgf_expMeasure hr ht]
+
+/-- The variance of an exponential random variable is the reciprocal of the square of its rate. -/
+theorem variance_expMeasure (hX : HasLaw X (expMeasure r) P) (hr : 0 < r) :
+    variance X P = (r ^ 2)⁻¹ := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_expMeasure hr]
+
+end ProbabilityTheory.HasLaw

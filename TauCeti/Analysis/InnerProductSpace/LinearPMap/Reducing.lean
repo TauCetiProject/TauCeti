@@ -9,6 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
+import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # Reducing subspaces of partial linear maps
@@ -23,7 +26,19 @@ The reduced part `A.restrict hR.isInvariant.apply_mem : U →ₗ.[𝕜] U` inher
 `A` that matter for spectral theory: it is densely defined when `A` is, closed when `A` is
 (`LinearPMap.IsClosed.restrict`), symmetric when `A` is, and self-adjoint when `A` is. The last
 statement is what lets the spectral theory of a self-adjoint operator be split along an
-orthogonal decomposition into reducing subspaces.
+orthogonal decomposition into reducing subspaces. A compact resolvent also passes to the reduced
+part: the projection onto `U` commutes with every resolvent of `A`, so each resolvent maps `U` into
+itself and its restriction to `U` is the resolvent of the reduced part, compact when the resolvent
+of `A` is.
+
+Reducing subspaces also govern eigenspaces. Let a linear isometry `J : E → F` identify `A` with
+the part of `B` over the range of `J`, in the sense that `(J u, J w)` lies on the graph of `B`
+exactly when `(u, w)` lies on the graph of `A`. Then `J` maps each eigenspace `ker (A - μ)` onto
+the part of `ker (B - μ)` in the range of `J`. If the range of `J` reduces `B`, the projection
+onto it maps `ker (B - μ)` into itself, so `ker (B - μ)` splits along the range of `J` and its
+orthogonal complement, and `J` intertwines the orthogonal projections onto the two eigenspaces.
+This is how spectral projections transplant along an isometric identification of `A` with the
+reduced part of `B`, for instance along the normalized pullback of a finite covering.
 
 ## Main definitions
 
@@ -44,6 +59,11 @@ orthogonal decomposition into reducing subspaces.
   subspace is symmetric.
 * `LinearPMap.IsReducing.isSelfAdjoint_restrict`: the reduced part of a self-adjoint map is
   self-adjoint.
+* `LinearPMap.IsReducing.hasCompactResolvent_restrict`: the reduced part of a map with compact
+  resolvent has compact resolvent.
+* `LinearPMap.IsReducing.apply_starProjection_ker_subScalar`: if a linear isometry `J` with
+  `(J u, J w) ∈ graph B ↔ (u, w) ∈ graph A` has range reducing `B`, then `J` intertwines the
+  orthogonal projections onto the eigenspaces `ker (A - μ)` and `ker (B - μ)`.
 
 ## References
 
@@ -193,5 +213,83 @@ theorem IsReducing.isSelfAdjoint_restrict [CompleteSpace E] {U : Submodule 𝕜 
   have hyA := hR.coe_mem_adjoint_domain hA.dense_domain hy
   rw [isSelfAdjoint_def.mp hA] at hyA
   exact (mem_restrict_domain _).2 hyA
+
+/-- A resolvent of a partial linear map maps every reducing subspace into itself. -/
+theorem IsReducing.apply_mem_of_isResolventAt (hR : A.IsReducing U) {z : 𝕜} {T : E →L[𝕜] E}
+    (hT : A.IsResolventAt z T) {x : E} (hx : x ∈ U) : T x ∈ U := by
+  have h := DFunLike.congr_fun
+    ((isReducing_iff_intertwines_starProjection.1 hR).comp_eq_of_isResolventAt hT hT) x
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Submodule.starProjection_eq_self_iff.2 hx] at h
+  rw [← h]
+  exact U.starProjection_apply_mem _
+
+/-- The restriction of a resolvent of a partial linear map to a reducing subspace is a resolvent
+of the reduced part. -/
+theorem IsReducing.isResolventAt_restrict (hR : A.IsReducing U) {z : 𝕜} {T : E →L[𝕜] E}
+    (hT : A.IsResolventAt z T) :
+    (A.restrict hR.isInvariant.apply_mem).IsResolventAt z
+      (T.restrict fun _ ↦ hR.apply_mem_of_isResolventAt hT) where
+  mem_domain y := (mem_restrict_domain _).2 (hT.mem_domain y)
+  smul_sub_apply y := Subtype.ext <| by
+    simpa only [Submodule.coe_sub, Submodule.coe_smul, coe_restrict_apply,
+      ContinuousLinearMap.coe_restrict_apply] using hT.smul_sub_apply y
+  apply_smul_sub x := Subtype.ext <| by
+    simpa only [Submodule.coe_sub, Submodule.coe_smul, coe_restrict_apply,
+      ContinuousLinearMap.coe_restrict_apply] using
+      hT.apply_smul_sub ⟨x, (mem_restrict_domain _).1 x.property⟩
+
+/-- **Reduced parts of operators with compact resolvent.** The reduced part of a partial linear map
+with compact resolvent along a reducing subspace has compact resolvent. -/
+theorem IsReducing.hasCompactResolvent_restrict (hR : A.IsReducing U)
+    (hA : A.HasCompactResolvent) : (A.restrict hR.isInvariant.apply_mem).HasCompactResolvent := by
+  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 hA
+  have hT := hR.isResolventAt_restrict (isResolventAt_resolvent hz)
+  refine HasCompactResolvent.of_isCompactOperator_resolvent hT.mem_resolventSet ?_
+  rw [resolvent_eq_of_isResolventAt hT]
+  exact hc.restrict (fun _ ↦ hR.apply_mem_of_isResolventAt (isResolventAt_resolvent hz))
+    U.isClosed_of_hasOrthogonalProjection
+
+end LinearPMap
+
+/-! ### Eigenspace projections along a reduced isometric embedding -/
+
+namespace LinearPMap
+
+open scoped InnerProductSpace
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- **Eigenspace projections along a reduced isometric embedding.** Let a linear isometry
+`J : E → F` identify `A` with the part of `B` over its range, in the sense that `(J u, J w)` lies on
+the graph of `B` exactly when `(u, w)` lies on the graph of `A`, and let the range of `J` reduce
+`B`. Then `J` intertwines the orthogonal projections `Π^A_μ` and `Π^B_μ` onto the eigenspaces
+`ker (A - μ I)` and `ker (B - μ I)`: `J (Π^A_μ f) = Π^B_μ (J f)`. -/
+theorem IsReducing.apply_starProjection_ker_subScalar {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F}
+    {J : E →ₗᵢ[𝕜] F} [(LinearMap.range J.toLinearMap).HasOrthogonalProjection]
+    (hR : B.IsReducing (LinearMap.range J.toLinearMap))
+    (hJ : ∀ u w, (J u, J w) ∈ B.graph ↔ (u, w) ∈ A.graph) (μ : 𝕜)
+    [(A.subScalar μ).ker.HasOrthogonalProjection] [(B.subScalar μ).ker.HasOrthogonalProjection]
+    (f : E) :
+    J ((A.subScalar μ).ker.starProjection f) = (B.subScalar μ).ker.starProjection (J f) := by
+  set U := LinearMap.range J.toLinearMap
+  set K := (A.subScalar μ).ker
+  have hmap := map_ker_subScalar_eq_ker_subScalar_inf_range (J := J.toLinearMap) hJ μ
+  refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero
+    (hmap.le (Submodule.mem_map_of_mem (K.starProjection_apply_mem f))).1 fun e he ↦ ?_).symm
+  -- the projection of the eigenvector `e` onto the range of `J` is an eigenvector `J e'`
+  have hPe : U.starProjection e ∈ (B.subScalar μ).ker ⊓ U := by
+    refine Submodule.mem_inf.2 ⟨?_, U.starProjection_apply_mem e⟩
+    rw [mem_ker_subScalar_iff_mem_graph] at he
+    rw [mem_ker_subScalar_iff_mem_graph, ← U.starProjection.map_smul]
+    exact isReducing_iff_starProjection_mem_graph.1 hR _ _ he
+  obtain ⟨e', he', he'e⟩ := hmap.ge hPe
+  -- `J (f - Π f)` lies in the range of `J`, so only the component `J e'` of `e` contributes
+  have hJU : J (f - K.starProjection f) ∈ U := LinearMap.mem_range_self J.toLinearMap _
+  rw [LinearIsometry.coe_toLinearMap, ← J.map_sub, ← Submodule.starProjection_eq_self_iff.2 hJU,
+    Submodule.inner_starProjection_left_eq_right, ← he'e, LinearIsometry.coe_toLinearMap,
+    LinearIsometry.inner_map_map]
+  exact K.starProjection_inner_eq_zero f e' he'
 
 end LinearPMap

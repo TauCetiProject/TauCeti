@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Data.Finset.Card
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
@@ -36,7 +37,10 @@ For an independent family `Y`, the expectation of a finite product of functions 
 `Y`, several factors possibly reading the same member, is the product over the members of the
 expectations of the products of the factors reading them
 (`ProbabilityTheory.iIndepFun.integral_fun_prod_comp_fiberwise`). This is the factorization
-used to evaluate expected products of entries of random matrices along trace words.
+used to evaluate expected products of entries of random matrices along trace words. When every
+member read is read at least twice, with moments controlled by the number of readings, the
+expected product is bounded accordingly
+(`ProbabilityTheory.iIndepFun.norm_integral_fun_prod_comp_le_of_no_singleton_fiber`).
 -/
 
 public section
@@ -242,6 +246,75 @@ theorem measureReal_preimage_le {Ω α β : Type*}
       exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hb).2 hx
     _ = ENNReal.ofReal b := by simp
 
+/-- For two independent variables, a uniform bound on the sections outside an exceptional
+event bounds the joint probability up to the outer probability of that event. -/
+theorem measureReal_preimage_le_add {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {b : ℝ} (hb : 0 ≤ b) {bad : Set Ω}
+    (h : ∀ ω ∉ bad, P.real (Y ⁻¹' (Prod.mk (X ω) ⁻¹' s)) ≤ b) :
+    P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) ≤ b + P.real bad := by
+  let := (Measure.isProbabilityMeasure_map_iff hX).2 ‹IsProbabilityMeasure P›
+  let := (Measure.isProbabilityMeasure_map_iff hY).2 ‹IsProbabilityMeasure P›
+  let f (x : α) := P.map Y (Prod.mk x ⁻¹' s)
+  let t : Set α := {x | ENNReal.ofReal b < f x}
+  have ht : MeasurableSet t := measurableSet_lt measurable_const (measurable_measure_prodMk_left hs)
+  have htbad : X ⁻¹' t ⊆ bad := by
+    intro ω hω
+    by_contra hgood
+    have hle := (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hb).2 (h ω hgood)
+    have hmap : f (X ω) = P (Y ⁻¹' (Prod.mk (X ω) ⁻¹' s)) :=
+      Measure.map_apply_of_aemeasurable hY (hs.preimage measurable_prodMk_left)
+    have hgt : ENNReal.ofReal b < f (X ω) := Set.mem_ofPred.mp (Set.mem_preimage.mp hω)
+    exact hgt.not_ge (hmap.trans_le hle)
+  have hmajor (x : α) : f x ≤ ENNReal.ofReal b + t.indicator (fun _ ↦ 1) x := by
+    by_cases hx : x ∈ t
+    · rw [Set.indicator_of_mem hx]
+      exact (prob_le_one : P.map Y _ ≤ 1).trans (le_add_left le_rfl)
+    · rw [Set.indicator_of_notMem hx, add_zero]
+      exact le_of_not_gt hx
+  rw [← map_measureReal_apply_of_aemeasurable (hX.prodMk hY) hs,
+    hXY.map_prod_eq_prod_map_map hX hY]
+  have hbound : (P.map X).prod (P.map Y) s ≤ ENNReal.ofReal b + P bad := by
+    rw [Measure.prod_apply hs]
+    refine (lintegral_mono hmajor).trans ?_
+    rw [lintegral_add_left measurable_const, lintegral_const, lintegral_indicator_const ht,
+      measure_univ, mul_one, one_mul, Measure.map_apply_of_aemeasurable hX ht]
+    exact add_le_add le_rfl (measure_mono htbad)
+  simpa [measureReal_def, ENNReal.toReal_add ENNReal.ofReal_ne_top (measure_ne_top _ _), hb] using
+    ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, measure_ne_top _ _⟩) hbound
+
+/-- A lower bound on the sections over a measurable set of first coordinates gives
+a joint-event lower bound weighted by the probability of that set. -/
+theorem mul_measureReal_preimage_le {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {u : Set α} (hu : MeasurableSet u) {b : ℝ}
+    (h : ∀ x ∈ u, b ≤ P.real (Y ⁻¹' (Prod.mk x ⁻¹' s))) :
+    b * P.real (X ⁻¹' u) ≤ P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) := by
+  by_cases hb : 0 ≤ b
+  swap
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hb) measureReal_nonneg).trans
+      measureReal_nonneg
+  rw [← map_measureReal_apply_of_aemeasurable (hX.prodMk hY) hs,
+    hXY.map_prod_eq_prod_map_map hX hY]
+  have hsub (x : α) : u.indicator (fun _ ↦ ENNReal.ofReal b) x ≤ P.map Y (Prod.mk x ⁻¹' s) := by
+    by_cases hx : x ∈ u
+    · rw [Set.indicator_of_mem hx, Measure.map_apply_of_aemeasurable hY
+        (hs.preimage measurable_prodMk_left)]
+      rw [← ENNReal.ofReal_toReal (measure_ne_top P (Y ⁻¹' (Prod.mk x ⁻¹' s)))]
+      exact ENNReal.ofReal_le_ofReal (h x hx)
+    · rw [Set.indicator_of_notMem hx]
+      exact bot_le
+  have hbound : ENNReal.ofReal b * P (X ⁻¹' u) ≤ (P.map X).prod (P.map Y) s := by
+    rw [Measure.prod_apply hs, ← Measure.map_apply_of_aemeasurable hX hu,
+      ← lintegral_indicator_const hu]
+    exact lintegral_mono hsub
+  simpa [measureReal_def, ENNReal.toReal_mul, hb] using
+    ENNReal.toReal_mono (measure_ne_top _ _) hbound
+
 /-- For independent random variables, a uniform bound on the probabilities of the sections
 of a measurable set in the product space bounds the measure of that set by the bound times
 the mass of the underlying measure. -/
@@ -313,6 +386,43 @@ theorem integral_fun_prod_comp_fiberwise {Ω κ ι β 𝕜 : Type*} [MeasurableS
     ∫ ω, ∏ i, φ i (Y (e i) ω) ∂P = ∏ j, ∫ ω, ∏ i with e i = j, φ i (Y j ω) ∂P :=
   hY.integral_fun_prod_comp_fiberwise_of_maps_to (fun _ _ ↦ Finset.mem_univ _)
     (fun j _ ↦ mY j) (fun i _ ↦ hφ i)
+
+open Finset in
+/-- **Expected products reading each member at least twice.** Let `Y` be an independent family,
+and let the factors `φ i (Y (e i))` of a finite product read each member they read at least
+twice, the members read being almost everywhere measurable and each `φ i` almost everywhere
+strongly measurable for the law of `Y (e i)`. If, for each factor `i`, the product
+of the norms of the `d` factors reading the member `Y (e i)` has integral at most
+`b ^ (d - 2) * c`, then the expected product has norm at most `c ^ m * b ^ (card ι - 2 * m)`,
+where `m` is the number of members read. This bounds the expected words of the moment method for
+random matrices with independent entries. -/
+theorem norm_integral_fun_prod_comp_le_of_no_singleton_fiber {Ω κ ι β 𝕜 : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace β] [RCLike 𝕜] [DecidableEq κ] [Fintype ι]
+    {P : Measure Ω} {Y : κ → Ω → β} (hY : iIndepFun Y P) {e : ι → κ}
+    (mY : ∀ i, AEMeasurable (Y (e i)) P) (he : ∀ i, ∃ i' ≠ i, e i' = e i) {φ : ι → β → 𝕜}
+    (hφ : ∀ i, AEStronglyMeasurable (φ i) (P.map (Y (e i)))) {b c : ℝ}
+    (hmom : ∀ i, ∫ ω, ∏ i' with e i' = e i, ‖φ i' (Y (e i) ω)‖ ∂P ≤
+      b ^ (#{i' | e i' = e i} - 2) * c) :
+    ‖∫ ω, ∏ i, φ i (Y (e i) ω) ∂P‖ ≤
+      c ^ #(univ.image e) * b ^ (Fintype.card ι - 2 * #(univ.image e)) := by
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := univ) (t := univ.image e)
+    (fun i _ ↦ mem_image_of_mem _ (mem_univ i))
+    (fun j hj ↦ (mem_image.mp hj).elim fun i hi ↦ hi.2 ▸ mY i) (fun i _ ↦ hφ i), norm_prod]
+  have hfib := TauCeti.two_le_card_filter_eq_of_no_singleton_fiber he
+  -- The multiplicities of the members read add up to the number of factors.
+  have hsum : ∑ j ∈ univ.image e, (#{i | e i = j} - 2) + 2 * #(univ.image e) =
+      Fintype.card ι := by
+    rw [← card_univ, card_eq_sum_card_image e univ, mul_comm, ← smul_eq_mul, ← sum_const,
+      ← sum_add_distrib]
+    exact sum_congr rfl fun j hj ↦ Nat.sub_add_cancel (hfib j hj)
+  calc _ ≤ ∏ j ∈ univ.image e, b ^ (#{i | e i = j} - 2) * c := by
+        refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j hj ↦ ?_
+        obtain ⟨i₀, -, rfl⟩ := mem_image.mp hj
+        exact (norm_integral_le_integral_norm _).trans (by simpa only [norm_prod] using hmom i₀)
+    _ = _ := by
+        rw [prod_mul_distrib, prod_const, prod_pow_eq_pow_sum, mul_comm]
+        congr 2
+        omega
 
 end ProbabilityTheory.iIndepFun
 

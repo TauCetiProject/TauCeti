@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 public import TauCeti.Analysis.PDE.Strichartz.TTStar
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.Analysis.PDE.Strichartz.Retarded
-import TauCeti.MeasureTheory.Integral.ChristKiselev
 
 /-!
 # Strichartz estimates for the Schrödinger equation
@@ -28,24 +26,20 @@ and the Strichartz estimate `‖S(t) f‖_{L⁴_t L^∞_x} ≤ C ‖f‖₂` tes
 
 In every dimension `n`, the dispersive estimate from `L^{r'}` to `L^r`,
 `‖S(t) g‖_r ≤ (4π|t|)^(-n (1/2 - 1/r)) ‖g‖_{r'}`
-(`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`), obtained from the Riesz–Thorin theorem for
+(`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`), obtained from the Riesz–Thorin theorem for
 complex-valued functions, decays like `|t| ^ (-2 / q)` exactly when `(q, r)` is admissible,
 
 `2 / q + n / r = n / 2`.
 
 For every such pair with `2 < q < ∞`, that is every admissible pair other than the energy pair
-`(∞, 2)` and the endpoint `q = 2`, the `TT*` argument gives the dual estimate
-`‖∫ S(-s) F(s) ds‖₂ ≤ C ‖F‖_{L^{q'}_t L^{r'}_x}`, the homogeneous estimate
-`‖S(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖₂` in weak form, and the bilinear bound on the Duhamel pairings
+`(∞, 2)` and the endpoint `q = 2`, the `TT*` argument gives the homogeneous estimate
+`‖S(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖₂` in weak form and the bilinear bound on the Duhamel pairings
 `⟪S(t - s) F(s), G(t)⟫`, whose restriction to `s < t` is the retarded (inhomogeneous) estimate
 `‖∫_{s < t} S(t - s) F(s) ds‖_{L^q_t L^r_x} ≤ C ‖F‖_{L^{q'}_t L^{r'}_x}` in weak form.
 
-The retarded estimate also holds with the forcing measured along a second non-endpoint admissible
-pair `(q₁, r₁)`, `‖∫_{s < t} S(t - s) F(s) ds‖_{L^q_t L^r_x} ≤ C ‖F‖_{L^{q₁'}_t L^{r₁'}_x}`, in
-weak form and for forcings `F` and test functions `G` with `s ↦ S(-s) F(s)` and `t ↦ S(-t) G(t)`
-integrable; the constant does not depend on these qualitative hypotheses. The untruncated form is
-bounded by the dual estimates for the two pairs, and the Christ–Kiselev lemma passes the bound to
-`s < t`, since `q₁' < 2 < q` (`TauCeti.Analysis.PDE.Strichartz.Retarded`).
+The dual estimate `‖∫ S(-s) F(s) ds‖₂ ≤ C ‖F‖_{L^{q'}_t L^{r'}_x}` at every admissible pair, and
+the retarded estimate for two different admissible pairs, either of which may be the endpoint
+pair, are in `TauCeti.Analysis.PDE.Schrodinger.Endpoint`.
 
 ## Main declarations
 
@@ -53,25 +47,24 @@ bounded by the dual estimates for the two pairs, and the Christ–Kiselev lemma 
   estimate on the line at `(4, ∞)`.
 * `TauCeti.exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_one`: the
   homogeneous estimate on the line at `(4, ∞)`, in weak form.
-* `TauCeti.two_le_of_admissible`: an admissible pair with `2 < q` has `2 ≤ r`.
-* `TauCeti.exists_enorm_integral_schrodingerPropagator_neg_le`: the dual estimate in every
-  dimension.
+* `TauCeti.two_le_of_admissible`, `TauCeti.ne_top_of_admissible_of_finrank_pos`: an admissible
+  pair has `2 ≤ r`, so the Hölder conjugate `r'` is finite.
+* `TauCeti.holderConjugate_inv_one_sub_inv_of_admissible`: the Hölder conjugates of the exponents
+  of an admissible pair.
+* `TauCeti.one_lt_half_finrank_of_eq_two`: the endpoint condition `n ≥ 3` as the decay rate
+  `n / 2 > 1` of the dispersive estimate.
 * `TauCeti.exists_enorm_integral_inner_schrodingerPropagator_le`: the homogeneous estimate in
   every dimension, in weak form.
 * `TauCeti.exists_lintegral_lintegral_enorm_inner_schrodingerPropagator_sub_le`: the bilinear
   estimate for the Duhamel pairings in every dimension.
 * `TauCeti.exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le`: the retarded
   estimate in every dimension, in weak form.
-* `TauCeti.exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le_of_integrable`:
-  the retarded estimate for two different admissible pairs, in weak form.
 
 ## References
 
 * T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
   Series in Mathematics 106, AMS, 2006, Section 2.3.
 * M. Keel and T. Tao, *Endpoint Strichartz estimates*, Amer. J. Math. 120 (1998), 955–980.
-* M. Christ and A. Kiselev, *Maximal functions associated to filtrations*, J. Funct. Anal. 179
-  (2001), 409–425.
 -/
 
 public section
@@ -167,13 +160,66 @@ section Admissible
 variable {p q : ℝ≥0} {r r' : ℝ≥0∞} [r'.HolderConjugate r]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Admissibility `2 / q + n / r = n / 2` with `2 < q` forces `n > 0`, hence `1 / r < 1 / 2`, so
-`2 ≤ r`. -/
-theorem two_le_of_admissible (hq : 2 < q) (hr0 : r ≠ 0)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+/-- In dimension `n ≥ 1`, the spatial exponent `r ≠ 0` of an admissible pair
+`2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, satisfies `2 ≤ r`. -/
+theorem two_le_of_admissible_of_finrank_pos {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hr0 : r ≠ 0)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
     2 ≤ r := by
-  have hq0 : (0 : ℝ) < 2 / q := div_pos two_pos (by exact_mod_cast zero_lt_two.trans hq)
-  exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith)
+  have hn0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith [ENNReal.toReal_nonneg (a := q⁻¹)])
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Admissibility `2 / q + n / r = n / 2` with `0 < q` forces `n > 0`. -/
+theorem finrank_pos_of_admissible (hq : 0 < q)
+    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    0 < Module.finrank ℝ E := by
+  refine Nat.pos_of_ne_zero fun h ↦ ?_
+  have hq0 : (0 : ℝ) < 2 / q := div_pos two_pos (by exact_mod_cast hq)
+  simp only [h, Nat.cast_zero, zero_mul, add_zero, zero_div] at hqr
+  linarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Admissibility `2 / q + n / r = n / 2` with `0 < q` forces `n > 0`, hence `1 / r < 1 / 2`, so
+`2 ≤ r`. -/
+theorem two_le_of_admissible (hq : 0 < q) (hr0 : r ≠ 0)
+    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    2 ≤ r :=
+  two_le_of_admissible_of_finrank_pos (q := q) (finrank_pos_of_admissible hq hqr) hr0
+    (by simpa [div_eq_mul_inv] using hqr)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `n ≥ 1`, the Hölder conjugate `r'` of the space exponent of an admissible pair
+`2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, is finite, since
+`2 ≤ r`. -/
+theorem ne_top_of_admissible_of_finrank_pos {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    r' ≠ ∞ :=
+  (ENNReal.HolderConjugate.ne_top_iff_ne_one r' r).2 fun h ↦ by
+    have := two_le_of_admissible_of_finrank_pos hE (ENNReal.HolderConjugate.ne_zero r r') hqr
+    rw [h] at this
+    norm_num at this
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `n ≥ 1`, the exponents of an admissible pair `(q, r)` with `r ≠ 0` are at least
+`1`, so `(1 - q⁻¹)⁻¹` and `(1 - r⁻¹)⁻¹` are their Hölder conjugates: the exponents of the dual
+Strichartz space `L^{q'}_t L^{r'}_x`. -/
+theorem holderConjugate_inv_one_sub_inv_of_admissible {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hq : 2 ≤ q) (hr0 : r ≠ 0)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    ((1 - q⁻¹)⁻¹).HolderConjugate q ∧ ((1 - r⁻¹)⁻¹).HolderConjugate r :=
+  ⟨(ENNReal.HolderConjugate.inv_one_sub_inv' (one_le_two.trans hq)).symm,
+    (ENNReal.HolderConjugate.inv_one_sub_inv'
+      (one_le_two.trans (two_le_of_admissible_of_finrank_pos hE hr0 hqr))).symm⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The endpoint condition `n ≥ 3` of an admissible pair with time exponent `q = 2`, in terms of the
+decay rate `n / 2` of the dispersive estimate, as the abstract Strichartz theorems take it. -/
+theorem one_lt_half_finrank_of_eq_two {q : ℝ≥0∞} (hn : q = 2 → 2 < Module.finrank ℝ E) :
+    q = 2 → 1 < (Module.finrank ℝ E : ℝ) / 2 :=
+  fun h ↦ by
+    have : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn h
+    linarith
 
 /-- In every dimension `n`, the time pairings `S(s) S(t)* = S(s - t)` of the Schrödinger
 propagator decay from `L^{r'}` to `L^r` like `|s - t| ^ (-2 / q)` along an admissible pair
@@ -185,7 +231,8 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le (hq : 2 < q)
       ENNReal.ofReal ((4 * Real.pi) ^ (-(2 / q : ℝ))) * ‖s - t‖ₑ ^ (-(2 / q : ℝ)) *
         eLpNorm g r' volume := by
   have hst' : s - t ≠ 0 := sub_ne_zero.2 hst
-  have hr := two_le_of_admissible hq (ENNReal.HolderConjugate.ne_zero r r') hqr
+  have hr := two_le_of_admissible (zero_lt_two.trans hq) (ENNReal.HolderConjugate.ne_zero r r')
+    hqr
   have hk : ENNReal.ofReal ((4 * Real.pi) ^ (-(2 / q : ℝ))) * ‖s - t‖ₑ ^ (-(2 / q : ℝ)) =
       ENNReal.ofReal ((4 * Real.pi * |s - t|) ^
         (-(Module.finrank ℝ E : ℝ) * (1 / 2 - (r⁻¹).toReal))) := by
@@ -195,10 +242,7 @@ private theorem eLpNorm_schrodingerPropagator_adjoint_le (hq : 2 < q)
       ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) (abs_nonneg _)]
   rw [schrodingerPropagator_def, schrodingerPropagator_def, adjoint_phasePropagator,
     ← phasePropagator_add_apply, ← sub_eq_add_neg, ← schrodingerPropagator_def, hk]
-  by_cases hg : MemLp g r' volume
-  · exact eLpNorm_schrodingerPropagator_le_of_memLp hst' hr g hg
-  · rw [top_unique (not_lt.1 (memLp_iff.not.1 hg)), ENNReal.mul_top (by positivity)]
-    exact le_top
+  exact eLpNorm_schrodingerPropagator_le_of_two_le hst' hr g
 
 /-- **The bilinear Strichartz estimate for the Schrödinger equation** in every dimension `n`, at
 a non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` and `r'` the
@@ -259,28 +303,6 @@ theorem exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le
   exact ⟨C, fun F G hF hG =>
     (enorm_integral_setIntegral_Iio_le_lintegral_lintegral_enorm _).trans (hC F G hF hG)⟩
 
-/-- **The dual Strichartz estimate for the Schrödinger equation** in every dimension `n`, at a
-non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` and `r'` the
-Hölder conjugates of `q` and `r`. There is `C` such that for every almost everywhere strongly
-measurable `F : ℝ → L²(E)`,
-
-`‖∫ S(-s) F(s) ds‖₂ ≤ C ‖F‖_{L^p_t L^{r'}_x}`.
-
-No integrability of `s ↦ S(-s) F(s)` is assumed: without it the Bochner integral is `0`. -/
-theorem exists_enorm_integral_schrodingerPropagator_neg_le (hq : 2 < q)
-    (hpq : p.HolderConjugate q)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
-    ∃ C : ℝ≥0, ∀ F : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
-      ‖∫ s, schrodingerPropagator ℂ (-s) (F s)‖ₑ ≤
-        C * eLpNorm (fun s ↦ eLpNorm (F s) r' volume) p volume := by
-  obtain ⟨C, hC⟩ := exists_enorm_integral_adjoint_le (𝕜 := ℂ) (H := Lp ℂ 2 (volume : Measure E))
-    (E := ℂ) (X := E) (μ := volume) (r := r) (r' := r') hq hpq
-  refine ⟨C * (ENNReal.ofReal ((4 * Real.pi) ^ (-(2 / q : ℝ))) ^ (2⁻¹ : ℝ)).toNNReal,
-    fun F hF => ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (by finiteness)]
-  simpa only [adjoint_phasePropagator] using hC (schrodingerPropagator ℂ) _
-    (fun s t hst g ↦ eLpNorm_schrodingerPropagator_adjoint_le hq hqr hst g) F hF
-
 /-- **The Strichartz estimate for the Schrödinger equation** in every dimension `n`, in weak
 form, at a non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` and
 `r'` the Hölder conjugates of `q` and `r`. There is `C` such that for every `f ∈ L²(E)` and every
@@ -306,53 +328,5 @@ theorem exists_enorm_integral_inner_schrodingerPropagator_le (hq : 2 < q)
     (by simpa only [adjoint_phasePropagator] using hSG)
 
 end Admissible
-
-/-! ### Two admissible pairs -/
-
-section TwoPairs
-
-variable {p q p₁ q₁ : ℝ≥0} {r r' r₁ r₁' : ℝ≥0∞} [r'.HolderConjugate r] [r₁'.HolderConjugate r₁]
-
-/-- **The inhomogeneous Strichartz estimate for the Schrödinger equation** in every dimension `n`,
-in weak form, for two non-endpoint admissible pairs: `2 < q, q₁ < ∞` with `2 / q + n / r = n / 2`
-and `2 / q₁ + n / r₁ = n / 2`, where `p`, `p₁`, `r'` and `r₁'` are the Hölder conjugates of `q`,
-`q₁`, `r` and `r₁`. There is `C` such that for all almost everywhere strongly measurable
-`F, G : ℝ → L²(E)` for which `s ↦ S(-s) F(s)` and `t ↦ S(-t) G(t)` are integrable,
-
-`|∫ ∫_{s < t} ⟪S(t - s) F(s), G(t)⟫ ds dt| ≤ C ‖F‖_{L^{p₁}_t L^{r₁'}_x} ‖G‖_{L^p_t L^{r'}_x}`.
-
-This is the Duhamel estimate
-`‖∫_{s < t} S(t - s) F(s) ds‖_{L^q_t L^r_x} ≤ C ‖F‖_{L^{p₁}_t L^{r₁'}_x}` tested against `G`; for
-`F` vanishing on negative times the inner integral runs over `(0, t)`. The integrability
-hypotheses are qualitative: `C` does not depend on them. For a single pair,
-`TauCeti.exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le` gives the
-bound without them. -/
-theorem exists_enorm_integral_setIntegral_Iio_inner_schrodingerPropagator_sub_le_of_integrable
-    (hq : 2 < q) (hpq : p.HolderConjugate q)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2)
-    (hq₁ : 2 < q₁) (hpq₁ : p₁.HolderConjugate q₁)
-    (hqr₁ : 2 / (q₁ : ℝ) + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2) :
-    ∃ C : ℝ≥0, ∀ F G : ℝ → Lp ℂ 2 (volume : Measure E), AEStronglyMeasurable F →
-      AEStronglyMeasurable G → Integrable (fun s ↦ schrodingerPropagator ℂ (-s) (F s)) →
-      Integrable (fun t ↦ schrodingerPropagator ℂ (-t) (G t)) →
-      ‖∫ t, ∫ s in Set.Iio t, ⟪schrodingerPropagator ℂ (t - s) (F s), G t⟫_ℂ‖ₑ ≤
-        C * eLpNorm (fun s ↦ eLpNorm (F s) r₁' volume) p₁ volume *
-          eLpNorm (fun t ↦ eLpNorm (G t) r' volume) p volume := by
-  obtain ⟨C₁, hC₁⟩ := exists_enorm_integral_schrodingerPropagator_neg_le (E := E) (r' := r₁') hq₁
-    hpq₁ hqr₁
-  obtain ⟨C, hC⟩ := exists_enorm_integral_schrodingerPropagator_neg_le (E := E) (r' := r') hq hpq
-    hqr
-  have := hpq.coe_ennreal
-  have := hpq₁.coe_ennreal
-  refine ⟨((1 - (2 : ℝ≥0∞) ^ (-((p₁ : ℝ≥0∞)⁻¹ + (p : ℝ≥0∞)⁻¹ - 1).toReal))⁻¹).toNNReal * C₁ * C,
-    fun F G hF hG hSF hSG ↦ ?_⟩
-  rw [ENNReal.coe_mul, ENNReal.coe_mul]
-  simp_rw [inner_schrodingerPropagator_sub_apply, ← adjoint_schrodingerPropagator]
-  simp_rw [← adjoint_schrodingerPropagator] at hC₁ hC hSF hSG
-  exact enorm_integral_setIntegral_Iio_inner_adjoint_le_of_holderConjugate (q := q) (q₁ := q₁)
-    (by exact_mod_cast hq) (by exact_mod_cast hq₁.le) (fun F hF _ ↦ hC₁ F hF) (fun G hG _ ↦ hC G hG)
-    hF hG hSF hSG
-
-end TwoPairs
 
 end TauCeti

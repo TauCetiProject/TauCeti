@@ -53,6 +53,8 @@ Everything is stated for an arbitrary `V`; no finite-dimensionality is used anyw
   complexification, bundled as `TauCeti.complexificationLinearEquivProd`;
   `TauCeti.one_tmul_realPart_add_I_tmul_imaginaryPart` reassembles it, and
   `TauCeti.complexification_ext` says the two coordinates determine the vector.
+* `TauCeti.complexificationRealPointsEquiv`: the real-linear isomorphism `w ↦ 1 ⊗ₜ w` of `W` with
+  the real points of `tmulConj W`, with inverse `TauCeti.realPart`.
 * `LinearEquiv.conjugationOfComplexification`: the tensor conjugation transported through a
   complexification equivalence `ℂ ⊗[ℝ] W ≃ₗ[ℂ] V`.
 
@@ -75,9 +77,6 @@ Everything is stated for an arbitrary `V`; no finite-dimensionality is used anyw
 * `TauCeti.finrank_realPoints`: the real points of a conjugation have `Module.finrank` over `ℝ`
   equal to `Module.finrank ℂ V`.  If `V` is infinite-dimensional, both sides are `0`, so this says
   nothing about the cardinal `Module.rank`.
-* `TauCeti.finrank_selfAdjoint_submodule`: in particular, the self-adjoint elements of a complex
-  star module have `Module.finrank` over `ℝ` equal to the module's `Module.finrank` over `ℂ`, with
-  both sides `0` in infinite dimension.
 * `TauCeti.exists_one_tmul_add_I_tmul`: every element of `ℂ ⊗[ℝ] W` is `1 ⊗ₜ w₁ + I ⊗ₜ w₂`; this
   is what makes the lift injective.
 * `LinearMap.liftBaseChange_complex_injective_of_conj`: more generally, an injective real-linear
@@ -90,6 +89,8 @@ Everything is stated for an arbitrary `V`; no finite-dimensionality is used anyw
   the canonical real-descent equivalence identifies tensor conjugation with `K`.
 * `TauCeti.tmulConj_baseChange`: that conjugation commutes with every base-changed map, which is
   what makes it equivariant for a base-changed action.
+* `LinearMap.map_real_smul` and `LinearMap.map_ofReal_smul`: a conjugate-linear map is
+  real-linear.
 * `LinearEquiv.conjugationOfComplexification_apply_apply`: the transported conjugation sends
   `e u` to `e (tmulConj W u)`.
 * `LinearEquiv.conjugationOfComplexification_eq_self_iff`,
@@ -324,6 +325,21 @@ theorem _root_.LinearMap.liftBaseChange_complex_injective_of_conj (f : W →ₗ[
 
 end LiftBaseChange
 
+/-- A conjugate-linear map is real-linear, for any real structures compatible with the complex
+ones. -/
+@[simp]
+theorem _root_.LinearMap.map_real_smul {E F : Type*} [AddCommMonoid E] [Module ℂ E] [Module ℝ E]
+    [IsScalarTower ℝ ℂ E] [AddCommMonoid F] [Module ℂ F] [Module ℝ F] [IsScalarTower ℝ ℂ F]
+    (K : E →ₛₗ[starRingEnd ℂ] F) (r : ℝ) (x : E) : K (r • x) = r • K x := by
+  rw [← algebraMap_smul ℂ r x, K.map_smulₛₗ, ← algebraMap_smul ℂ r (K x), Complex.coe_algebraMap,
+    starRingEnd_apply, Complex.star_def, Complex.conj_ofReal]
+
+/-- A conjugate-linear map sends a real multiple `(r : ℂ) • x` to the same real multiple. -/
+theorem _root_.LinearMap.map_ofReal_smul {E F : Type*} [AddCommMonoid E] [Module ℂ E]
+    [AddCommMonoid F] [Module ℂ F] (K : E →ₛₗ[starRingEnd ℂ] F) (r : ℝ) (x : E) :
+    K ((r : ℂ) • x) = (r : ℂ) • K x := by
+  rw [K.map_smulₛₗ, Complex.conj_ofReal]
+
 /-! ### The complexification of the real points -/
 
 variable (K) in
@@ -385,19 +401,6 @@ junk value `0`. -/
 theorem finrank_realPoints (hK : Function.Involutive K) :
     finrank ℝ (realPoints K) = finrank ℂ V := by
   rw [← (realPointsEquiv hK).finrank_eq, Module.finrank_baseChange]
-
-/-- The self-adjoint elements of a complex star module have `Module.finrank` over `ℝ` equal to the
-module's `Module.finrank` over `ℂ`: they are the real points of the conjugation `star`.  This is a
-statement about `Module.finrank` only: in the infinite-dimensional case both sides are the junk
-value `0`. -/
-theorem finrank_selfAdjoint_submodule {A : Type*} [AddCommGroup A] [Module ℂ A] [StarAddMonoid A]
-    [StarModule ℂ A] : finrank ℝ (selfAdjoint.submodule ℝ A) = finrank ℂ A := by
-  let K : A →ₛₗ[starRingEnd ℂ] A := (starLinearEquiv ℂ (A := A)).toLinearMap
-  have h : selfAdjoint.submodule ℝ A = realPoints K := by
-    ext x
-    rw [mem_realPoints, LinearEquiv.coe_coe, starLinearEquiv_apply]
-    exact selfAdjoint.mem_iff (R := A)
-  rw [h, finrank_realPoints (K := K) star_star]
 
 /-! ### The conjugation of a complexification -/
 
@@ -583,6 +586,33 @@ theorem tmulConj_eq_self_iff (u : ℂ ⊗[ℝ] W) :
   rintro ⟨w, rfl⟩
   simp
 
+variable (W) in
+/-- **A real vector space is the space of real points of its complexification**, through
+`w ↦ 1 ⊗ₜ w`, with inverse the real part. -/
+noncomputable def complexificationRealPointsEquiv : W ≃ₗ[ℝ] realPoints (tmulConj W) where
+  toFun w := ⟨1 ⊗ₜ[ℝ] w, by simp⟩
+  map_add' v w := Subtype.ext (TensorProduct.tmul_add _ v w)
+  map_smul' r w := Subtype.ext (TensorProduct.tmul_smul r (1 : ℂ) w)
+  invFun u := realPart W u
+  left_inv := realPart_one_tmul W
+  right_inv u := by
+    obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W u).mp (mem_realPoints.mp u.property)
+    exact Subtype.ext (by simp [hw])
+
+/-- The identification of a real vector space with the real points of its complexification sends
+`w` to `1 ⊗ₜ w`. -/
+@[simp]
+theorem coe_complexificationRealPointsEquiv_apply (w : W) :
+    (complexificationRealPointsEquiv W w : ℂ ⊗[ℝ] W) = 1 ⊗ₜ[ℝ] w :=
+  (rfl)
+
+/-- The inverse of the identification of a real vector space with the real points of its
+complexification is the real part. -/
+@[simp]
+theorem complexificationRealPointsEquiv_symm_apply (u : realPoints (tmulConj W)) :
+    (complexificationRealPointsEquiv W).symm u = realPart W u :=
+  (rfl)
+
 variable {W' : Type*} [AddCommGroup W'] [Module ℝ W']
 
 /-- **The conjugation of a complexification commutes with every base-changed map**, because
@@ -622,9 +652,11 @@ theorem realPointsEquiv_tmulConj (hK : Function.Involutive K)
   have h := ((tmulConj_involutive (realPoints K)).comp_eq_comp_iff_mapsTo_realPoints
     (realPointsEquiv hK).toLinearMap).mpr fun u hu ↦ by
       obtain ⟨w, rfl⟩ := (tmulConj_eq_self_iff (realPoints K) u).mp (mem_realPoints.mp hu)
-      simpa only [LinearEquiv.coe_coe, realPointsEquiv_tmul, one_smul, SetLike.mem_coe] using
+      simpa only [LinearEquiv.coe_toLinearMap, realPointsEquiv_tmul, one_smul,
+          SetLike.mem_coe] using
         w.property
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using (LinearMap.congr_fun h x).symm
+  simpa only [LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap] using (LinearMap.congr_fun h x).symm
 
 /-- `K` cancels against itself on the image of the real-descent equivalence.  `simp` cannot use
 `hK` by itself, but here it reads `hK` off `TauCeti.realPointsEquiv hK`, so it cancels the two
@@ -654,7 +686,7 @@ noncomputable def conjugationOfComplexification : V →ₛₗ[starRingEnd ℂ] V
 theorem conjugationOfComplexification_apply (v : V) :
     conjugationOfComplexification e v = e (tmulConj W (e.symm v)) := by
   simp only [conjugationOfComplexification, arrowCongrAddEquiv_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The transport formula read through `e`: the transported conjugation of `e u` is `e` of the
 tensor conjugation of `u`.  As a simp lemma it moves the conjugation inside `e`. -/

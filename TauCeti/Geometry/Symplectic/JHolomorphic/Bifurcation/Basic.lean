@@ -75,6 +75,9 @@ bifurcation models of a generic path of almost complex structures is separate.
 * `TauCeti.configurationCount_union_eq_union_of_coeff_rayTorusWeightSeries_eq`: replacing a
   cluster of tori by one with the same ray series up to the area cutoff.
 * `TauCeti.configurationCount_insert_insert_of_eq_torusWeight_not`: birth and death of tori.
+* `TauCeti.configurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq`: replacing a torus
+  by a torus in the same class and one in twice the class, when their local series factor that
+  of the first.
 * `TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_castSucc`,
   `TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ`: period doubling.
 * `TauCeti.configurationCount_insert_eq_insert_of_area_lt_two_mul`: changing the index of a torus
@@ -465,8 +468,7 @@ theorem configurationCount_union_eq_union_of_coeff_rayTorusWeightSeries_eq {K K'
       have := hpos c (Or.inl hc)
       rw [hcls c hc, map_nsmul, nsmul_eq_mul] at this
       exact pos_of_mul_pos_right this (Nat.cast_nonneg _)
-    have hinj : Function.Injective fun n : ℕ ↦ n • A₀ := .of_comp (f := ω) <| by
-      simpa only [Function.comp_def, map_nsmul] using (nsmul_left_strictMono hA₀).injective
+    have hinj := ω.nsmul_left_injective_of_map_ne_zero hA₀.ne'
     -- The class `j • A₀` is at most `A` in area, as `U` has a configuration in class `A - j • A₀`.
     have hj : ω (j • A₀) ≤ ω A := by
       have := area_nonneg_of_mem_compatibleConfigurations
@@ -538,7 +540,7 @@ class of `c` and `d` of twice that class, all three with the same compatibility 
 candidates of `s`. If the candidates have positive area `ω`, with finitely many of area at most
 `ω A`, and the local series satisfy `f_(σc, ic)(t) = f_(σc', ic')(t) f_(σd, id)(t ^ 2)`, then
 replacing `c` by `c'` and `d` does not change the count in class `A`. -/
-private theorem configurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq {c c' d : ι}
+theorem configurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq {c c' d : ι}
     (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hr : r c' d ∧ r d c') (hcls' : cls c' = cls c)
     (hclsd : cls d = 2 • cls c) (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
     (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c) {σc σc' σd : Bool} {ic ic' id : Fin 4}

@@ -59,7 +59,9 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   `TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one` (the open unit disc) and
   `TauCeti.ordinaryHypergeometric_gaussEquation_of_neg_nat` (terminating series, everywhere).
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation`: Gauss's hypergeometric equation
-  for the series as a formal power series, over any field of characteristic zero.
+  for the series as a formal power series, over any field of characteristic zero, and
+  `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
+  written with the Euler operator `X * d⁄dX`.
 
 ## References
 
@@ -289,13 +291,9 @@ theorem ordinaryHypergeometric_gaussEquation (a b c : 𝕂) (hc : ∀ k : ℕ, (
       (ordinaryHypergeometricSeries 𝕂 a b c).radius :=
     (ordinaryHypergeometricSeries 𝕂 a b c).hasFPowerSeriesOnBall (pos_of_gt hx)
   have hf' := hf.deriv_ofScalars
-  have hxb : x ∈ Metric.eball (0 : 𝕂) (ordinaryHypergeometricSeries 𝕂 a b c).radius :=
-    mem_eball_zero_iff.mpr hx
   -- the series of `f`, `f'`, `x f'`, `x f''` and `x² f''` at `x`, all indexed by powers `x ^ n`
-  have h0 : HasSum (fun n : ℕ ↦ C n * x ^ n) (f x) := by
-    simpa [FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using hf.hasSum hxb
-  have h1 : HasSum (fun n : ℕ ↦ (n + 1) * C (n + 1) * x ^ n) (deriv f x) := by
-    simpa [FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using hf'.hasSum hxb
+  have h0 := hf.hasSum_ofScalars hx
+  have h1 := hf'.hasSum_ofScalars hx
   have h2 := hf.hasSum_mul_deriv_ofScalars hx
   have h3 := hf'.hasSum_mul_deriv_ofScalars hx
   have h4 : HasSum (fun n : ℕ ↦ ((n : 𝕂) - 1) * n * C n * x ^ n) (x * (x * deriv (deriv f) x)) := by
@@ -353,6 +351,33 @@ open PowerSeries
 
 variable {K : Type*} [Field K] [CharZero K]
 
+/-- The Gauss series `F = ∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ` satisfies the hypergeometric equation
+written with the Euler operator `θ = X * d⁄dX`, `θ (θ + c - 1) F = X (θ + a) (θ + b) F`, as a
+formal power series, when `c` is not a nonpositive integer. Comparing coefficients, this is the
+recurrence `(n + 1) (c + n) fₙ₊₁ = (a + n) (b + n) fₙ`. -/
+theorem mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator (a b c : K)
+    (hc : ∀ k : ℕ, (k : K) ≠ -c) :
+    X * d⁄dX (X * d⁄dX (mk (ordinaryHypergeometricCoefficient a b c))) +
+        C (c - 1) * (X * d⁄dX (mk (ordinaryHypergeometricCoefficient a b c))) =
+      X * (X * d⁄dX (X * d⁄dX (mk (ordinaryHypergeometricCoefficient a b c))) +
+        C (a + b) * (X * d⁄dX (mk (ordinaryHypergeometricCoefficient a b c))) +
+        C (a * b) * mk (ordinaryHypergeometricCoefficient a b c)) := by
+  ext n
+  cases n with
+  | zero => simp
+  | succ m =>
+    have hm₁ : (m : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero m
+    have hm₂ : c + (m : K) ≠ 0 := fun h ↦ hc m (by linear_combination h)
+    simp only [map_add, add_mul, coeff_C_mul, coeff_X_mul_derivative]
+    rw [coeff_succ_X_mul]
+    simp only [map_add, coeff_C_mul, coeff_X_mul_derivative, coeff_mk]
+    rw [ordinaryHypergeometricCoefficient_add_one]
+    generalize ordinaryHypergeometricCoefficient a b c m = t
+    have hr : ((m : K) + 1) * (c + m) * ((a + m) * (b + m) / ((m + 1) * (c + m))) =
+        (a + m) * (b + m) := mul_div_cancel₀ _ (mul_ne_zero hm₁ hm₂)
+    push_cast
+    linear_combination t * hr
+
 /-- The Gauss series `∑ (a)ₙ (b)ₙ / ((c)ₙ n!) Xⁿ` satisfies the hypergeometric equation
 `X (1 - X) F'' + (c - (a + b + 1) X) F' = a b F` (DLMF 15.10.1) as a formal power series, when `c`
 is not a nonpositive integer. -/
@@ -361,28 +386,10 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
     X * (1 - X) * d⁄dX (d⁄dX (mk (ordinaryHypergeometricCoefficient a b c))) +
         (C c - C (a + b + 1) * X) * d⁄dX (mk (ordinaryHypergeometricCoefficient a b c)) =
       C (a * b) * mk (ordinaryHypergeometricCoefficient a b c) := by
-  set F := mk (ordinaryHypergeometricCoefficient a b c)
-  -- The equation multiplied by `X`, written with the Euler operator `X * d⁄dX`, is the
-  -- coefficient recurrence `(n + 1) (c + n) fₙ₊₁ = (a + n) (b + n) fₙ`.
-  have hθ : X * d⁄dX (X * d⁄dX F) + (c - 1) • (X * d⁄dX F) =
-      X * (X * d⁄dX (X * d⁄dX F) + (a + b) • (X * d⁄dX F) + (a * b) • F) := by
-    ext n
-    cases n with
-    | zero => simp
-    | succ m =>
-      have hm₁ : (m : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero m
-      have hm₂ : c + (m : K) ≠ 0 := fun h ↦ hc m (by linear_combination h)
-      simp only [map_add, coeff_smul, smul_eq_mul, coeff_X_mul_derivative]
-      rw [coeff_succ_X_mul]
-      simp only [map_add, coeff_smul, smul_eq_mul, coeff_X_mul_derivative, F, coeff_mk]
-      rw [ordinaryHypergeometricCoefficient_add_one]
-      generalize ordinaryHypergeometricCoefficient a b c m = t
-      have hr : ((m : K) + 1) * (c + m) * ((a + m) * (b + m) / ((m + 1) * (c + m))) =
-          (a + m) * (b + m) := mul_div_cancel₀ _ (mul_ne_zero hm₁ hm₂)
-      push_cast
-      linear_combination t * hr
+  -- The equation multiplied by `X` is the Euler-operator form of the equation.
+  have hθ := mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator a b c hc
   refine mul_left_cancel₀ (X_ne_zero (R := K)) ?_
-  simp only [smul_eq_C_mul, Derivation.leibniz, derivative_X, smul_eq_mul, map_add, map_sub,
+  simp only [Derivation.leibniz, derivative_X, smul_eq_mul, map_add, map_sub,
     map_mul, map_one] at hθ ⊢
   linear_combination hθ
 

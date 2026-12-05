@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
 public import TauCeti.Topology.OpenPartialHomeomorph.ChartOpens
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 
@@ -33,8 +34,8 @@ are point evaluations.
 * A coordinate change need not preserve Lebesgue measure, and the hypotheses here do not guarantee
   that the Čech differential is a bounded map between the chart-read Bergman products. The cocycle
   condition is therefore stated as the vanishing of continuous point evaluations
-  (`BergmanSpace.evalCLM`) on triple overlaps, which needs no such bound; `cocycles₁` is closed and
-  complete.
+  (`WeightedBergmanSpace.evalCLM`) on triple overlaps, which needs no such bound; `cocycles₁` is
+  closed and complete.
 * For a smaller family `W' i ⊆ W i` with the same charts, componentwise Bergman restriction
   (`BergmanSpace.restrictPi`, `BergmanSpace.restrictPi₂`) preserves cocycles and is a compact
   operator when every `closure (W' i)` is compact and lies in `W i`
@@ -59,14 +60,17 @@ For the structure sheaf, these spaces are realized with its native holomorphic s
 For a holomorphic line bundle with any normed rank-one model, actual holomorphic frames and
 scalar model coordinates give the injective realizations `toBundleSections₀` and
 `toBundleSections₁`. Their native cocycle and coboundary identities use the actual
-`Bundle.Trivialization.scalarCoordChange` factors and native presheaf restrictions.
+`Bundle.Trivialization.scalarCoordChange` factors and native presheaf restrictions; in
+particular a realized one-cochain is a native Čech cocycle exactly when it lies in `cocycles₁`
+(`toBundleSections₁_mem_cocycles₁_iff`).
 `Bundle.Trivialization.bergmanRestriction` reads a section on a larger open as a Bergman class
 only after compact shrinking; `bundleSections₁ToBergman` shrinks both overlap indices. The
 round trips recover restrictions. No unbounded frame change is asserted to induce a Bergman
 isomorphism, and no arbitrary section is asserted to be square-integrable up to the boundary
 of its original domain.
 
-The continuous linear `middleProjection` retains the middle cocycle of a compatible triple.
+The continuous linear `outerProjection` and `middleProjection` retain the outer and the middle
+cocycle of a compatible triple.
 Compact holomorphic realization identifies functions and cocycles with their native Bergman
 classes. `Bergman.Lifting` proves surjectivity and uniform bounded lifting of the middle projection.
 These Banach spaces and compact restrictions enter the analytic finiteness argument for `H¹`.
@@ -123,11 +127,11 @@ the frame of `i`: each component is evaluated in its own first chart, and the co
 read in the frame of `j`, is converted by the factor `g i j x`. -/
 private def cocycleEval (i j k : ι) {x : X} (hx : x ∈ W i ⊓ W j ⊓ W k) :
     ((i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))) →L[ℂ] ℂ :=
-  g i j x • (BergmanSpace.evalCLM
+  g i j x • (WeightedBergmanSpace.evalCLM
       (map_mem_imageOpens (hW j hx.1.2) (V := W j ⊓ W k) ⟨hx.1.2, hx.2⟩)).comp (proj₁ j k) -
-    (BergmanSpace.evalCLM
+    (WeightedBergmanSpace.evalCLM
       (map_mem_imageOpens (hW i hx.1.1) (V := W i ⊓ W k) ⟨hx.1.1, hx.2⟩)).comp (proj₁ i k) +
-    (BergmanSpace.evalCLM (map_mem_imageOpens (hW i hx.1.1) hx.1)).comp (proj₁ i j)
+    (WeightedBergmanSpace.evalCLM (map_mem_imageOpens (hW i hx.1.1) hx.1)).comp (proj₁ i j)
 
 /-- The square-integrable holomorphic Čech one-cocycles of the chart family, for the overlap
 scalars `g`. -/
@@ -139,9 +143,9 @@ def cocycles₁ : Submodule ℂ ((i j : ι) → bergmanSpace ℂ ((e i).imageOpe
 in the frame of the first index, at every point of every triple overlap. -/
 theorem mem_cocycles₁_iff {ξ : (i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))} :
     ξ ∈ cocycles₁ g hW ↔ ∀ i j k, ∀ x ∈ W i ⊓ W j ⊓ W k,
-      g i j x * BergmanSpace.representative (ξ j k) (e j x) -
-          BergmanSpace.representative (ξ i k) (e i x) +
-        BergmanSpace.representative (ξ i j) (e i x) = 0 := by
+      g i j x * WeightedBergmanSpace.representative (ξ j k) (e j x) -
+          WeightedBergmanSpace.representative (ξ i k) (e i x) +
+        WeightedBergmanSpace.representative (ξ i j) (e i x) = 0 := by
   simp [cocycles₁, cocycleEval]
 
 /-- Square-integrable cocycles form a closed subspace: they are cut out by continuous point
@@ -269,16 +273,17 @@ private def tripleEval (i j : ι) {x : X} (hx : x ∈ W'' i ⊓ W'' j) :
     (((i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))) ×
       ((i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W' i ⊓ W' j))) ×
         ((i : ι) → bergmanSpace ℂ ((e i).imageOpens (W'' i)))) →L[ℂ] ℂ :=
-  (BergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1)))
+  (WeightedBergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1)))
       (V := W' i ⊓ W' j) ⟨h'' i hx.1, h'' j hx.2⟩)).comp ((proj₁ i j).comp
         ((ContinuousLinearMap.fst ℂ _ _).comp (ContinuousLinearMap.snd ℂ _ _))) -
-    (BergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1)))
+    (WeightedBergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1)))
       (V := W i ⊓ W j) ⟨h' i (h'' i hx.1), h' j (h'' j hx.2)⟩)).comp
         ((proj₁ i j).comp (ContinuousLinearMap.fst ℂ _ _)) -
-    g i j x • (BergmanSpace.evalCLM (map_mem_imageOpens (hW j (h' j (h'' j hx.2))) hx.2)).comp
+    g i j x •
+      (WeightedBergmanSpace.evalCLM (map_mem_imageOpens (hW j (h' j (h'' j hx.2))) hx.2)).comp
       ((ContinuousLinearMap.proj j).comp
         ((ContinuousLinearMap.snd ℂ _ _).comp (ContinuousLinearMap.snd ℂ _ _))) +
-    (BergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1))) hx.1)).comp
+    (WeightedBergmanSpace.evalCLM (map_mem_imageOpens (hW i (h' i (h'' i hx.1))) hx.1)).comp
       ((ContinuousLinearMap.proj i).comp
         ((ContinuousLinearMap.snd ℂ _ _).comp (ContinuousLinearMap.snd ℂ _ _)))
 
@@ -303,16 +308,16 @@ theorem mem_compatibleTriples_iff
         ((i : ι) → bergmanSpace ℂ ((e i).imageOpens (W'' i)))} :
     t ∈ compatibleTriples g hW h' h'' ↔ t.1 ∈ cocycles₁ g hW ∧
       t.2.1 ∈ cocycles₁ g (subset_source_of_le hW h') ∧ ∀ i j, ∀ x ∈ W'' i ⊓ W'' j,
-        BergmanSpace.representative (t.2.1 i j) (e i x) =
-          BergmanSpace.representative (t.1 i j) (e i x) +
-            (g i j x * BergmanSpace.representative (t.2.2 j) (e j x) -
-              BergmanSpace.representative (t.2.2 i) (e i x)) := by
+        WeightedBergmanSpace.representative (t.2.1 i j) (e i x) =
+          WeightedBergmanSpace.representative (t.1 i j) (e i x) +
+            (g i j x * WeightedBergmanSpace.representative (t.2.2 j) (e j x) -
+              WeightedBergmanSpace.representative (t.2.2 i) (e i x)) := by
   simp only [compatibleTriples, Submodule.mem_inf, Submodule.mem_prod, Submodule.mem_top,
     and_true, Submodule.mem_iInf, LinearMap.mem_ker, and_assoc]
   refine and_congr_right' (and_congr_right' (forall₄_congr fun i j x hx ↦ ?_))
   simp only [tripleEval, ContinuousLinearMap.coe_coe, add_apply, sub_apply,
     smul_apply, smul_eq_mul,
-    ContinuousLinearMap.comp_apply, BergmanSpace.evalCLM_apply, proj₁_apply,
+    ContinuousLinearMap.comp_apply, WeightedBergmanSpace.evalCLM_apply, proj₁_apply,
     ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply]
   constructor <;> intro h <;> linear_combination h
 
@@ -345,6 +350,18 @@ theorem coe_middleProjection (t : compatibleTriples g hW h' h'') :
   unfold middleProjection
   exact ContinuousLinearMap.coe_codRestrict_apply _ _ _ t
 
+/-- The continuous linear projection of a compatible triple to its outer cocycle. -/
+def outerProjection : compatibleTriples g hW h' h'' →L[ℂ] cocycles₁ g hW :=
+  ((ContinuousLinearMap.fst ℂ _ _).comp (compatibleTriples g hW h' h'').subtypeL).codRestrict _
+    fun t ↦ ((mem_compatibleTriples_iff g hW h' h'').mp t.property).1
+
+/-- The projection retains the outer cochain of the original compatible triple. -/
+@[simp]
+theorem coe_outerProjection (t : compatibleTriples g hW h' h'') :
+    (outerProjection g hW h' h'' t).val = t.val.1 := by
+  unfold outerProjection
+  exact ContinuousLinearMap.coe_codRestrict_apply _ _ _ t
+
 end ChartBergman
 
 /-! ### Compact holomorphic representatives -/
@@ -352,7 +369,7 @@ end ChartBergman
 namespace ChartBergman
 
 open MeasureTheory
-open scoped ENNReal Topology
+open scoped ENNReal _root_.Topology
 
 universe u
 
@@ -367,7 +384,7 @@ theorem exists_representative_eq {e : OpenPartialHomeomorph M ℂ} {V : Opens M}
     (hK : IsCompact (closure (V : Set M))) (hKS : closure (V : Set M) ⊆ S)
     (hKe : closure (V : Set M) ⊆ e.source) {f : M → ℂ} (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S) :
     ∃ u : bergmanSpace ℂ (e.imageOpens V),
-      ∀ x ∈ V, BergmanSpace.representative u (e x) = f x := by
+      ∀ x ∈ V, WeightedBergmanSpace.representative u (e x) = f x := by
   have hfe : DifferentiableOn ℂ (f ∘ e.symm) (e.imageOpens V) :=
     ((hf.mono (subset_closure.trans hKS)).comp
       (((contMDiffOn_symm_of_mem_maximalAtlas he).mdifferentiableOn one_ne_zero).mono
@@ -390,8 +407,8 @@ theorem mdifferentiableOn_representative_comp_chart
     {e : OpenPartialHomeomorph M ℂ} {A : Opens M}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 M) (hA : (A : Set M) ⊆ e.source)
     (u : bergmanSpace ℂ (e.imageOpens A)) :
-    MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (BergmanSpace.representative u ∘ e) A := by
-  exact (BergmanSpace.differentiableOn_representative u).mdifferentiableOn.comp
+    MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (WeightedBergmanSpace.representative u ∘ e) A := by
+  exact (WeightedBergmanSpace.differentiableOn_representative u).mdifferentiableOn.comp
     (((contMDiffOn_of_mem_maximalAtlas he).mdifferentiableOn one_ne_zero).mono hA)
     fun x hx ↦ e.map_mem_imageOpens (hA hx) hx
 
@@ -409,7 +426,7 @@ theorem exists_cocycle_representative_eq
       ζ i j x + g i j x • ζ j k x = ζ i k x) :
     ∃ Z : (i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j)),
       Z ∈ cocycles₁ g (fun i ↦ subset_closure.trans (hKeW i)) ∧ ∀ i j, ∀ x ∈ W i ⊓ W j,
-        BergmanSpace.representative (Z i j) (e i x) = ζ i j x := by
+        WeightedBergmanSpace.representative (Z i j) (e i x) = ζ i j x := by
   have hKij (i j : ι) : IsCompact (closure ((W i ⊓ W j : Opens M) : Set M)) :=
     (hKW i).of_isClosed_subset isClosed_closure (closure_mono inter_subset_left)
   have hKUij (i j : ι) : closure ((W i ⊓ W j : Opens M) : Set M) ⊆ U i ∩ U j :=
@@ -440,29 +457,31 @@ def chartSection (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) (hV : (V : S
     bergmanSpace ℂ (e.imageOpens V) →ₗ[ℂ]
       (holomorphicStructureSheafModules 𝓘(ℂ) X).obj.obj (op V) where
   toFun u := holomorphicStructureSheafModules.ofContMDiff
-    (fun x : V ↦ BergmanSpace.representative u (e x))
+    (fun x : V ↦ WeightedBergmanSpace.representative u (e x))
     (Manifold.mdifferentiable_restrict_comp_chart he hV fun x hx ↦
-      ((BergmanSpace.differentiableOn_representative u).differentiableAt
+      ((WeightedBergmanSpace.differentiableOn_representative u).differentiableAt
         ((e.imageOpens V).isOpen.mem_nhds
           (map_mem_imageOpens (hV hx) hx))).mdifferentiableAt).contMDiff
   map_add' u v := by
     ext x
-    simp [BergmanSpace.representative_add _ _ (map_mem_imageOpens (hV x.property) x.property)]
+    simp [WeightedBergmanSpace.representative_add _ _
+      (map_mem_imageOpens (hV x.property) x.property)]
   map_smul' c u := by
     ext x
-    simp [BergmanSpace.representative_smul _ _ (map_mem_imageOpens (hV x.property) x.property)]
+    simp [WeightedBergmanSpace.representative_smul _ _
+      (map_mem_imageOpens (hV x.property) x.property)]
 
 @[simp]
 theorem chartSection_apply (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
     (hV : (V : Set X) ⊆ e.source) (u : bergmanSpace ℂ (e.imageOpens V)) (x : V) :
-    chartSection he hV u x = BergmanSpace.representative u (e x) :=
+    chartSection he hV u x = WeightedBergmanSpace.representative u (e x) :=
   holomorphicStructureSheafModules.ofContMDiff_apply _ _ x
 
 /-- A chart-read Bergman class is determined by its native section. -/
 theorem chartSection_injective (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
     (hV : (V : Set X) ⊆ e.source) : Function.Injective (chartSection he hV) := by
   intro u v h
-  apply BergmanSpace.ext
+  apply WeightedBergmanSpace.ext
   intro z hz
   obtain ⟨hzt, hzV⟩ := mem_imageOpens.1 hz
   have := congrArg (fun s ↦ s ⟨e.symm z, hzV⟩) h
@@ -501,13 +520,13 @@ def toSections₁ :
 
 @[simp]
 theorem toSections₀_apply (η : (i : ι) → bergmanSpace ℂ ((e i).imageOpens (W i))) (i : ι)
-    (x : W i) : toSections₀ he hW η i x = BergmanSpace.representative (η i) (e i x) :=
+    (x : W i) : toSections₀ he hW η i x = WeightedBergmanSpace.representative (η i) (e i x) :=
   chartSection_apply (he i) (hW i) _ x
 
 @[simp]
 theorem toSections₁_apply (ξ : (i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j)))
     (i j : ι) (x : ↥(W i ⊓ W j)) :
-    toSections₁ he hW ξ i j x = BergmanSpace.representative (ξ i j) (e i x) :=
+    toSections₁ he hW ξ i j x = WeightedBergmanSpace.representative (ξ i j) (e i x) :=
   chartSection_apply (he i) (inf_subset_source hW i j) _ x
 
 /-- A square-integrable zero-cochain is determined by its native sections. -/
@@ -613,7 +632,7 @@ theorem bergmanSection_apply (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
     (hU : (U : Set X) ⊆ e.source) (hτ : (U : Set X) ⊆ τ.baseSet)
     (u : bergmanSpace ℂ (e.imageOpens U)) (x : U) :
     τ.bergmanSection q hτa he hU hτ u x =
-      τ.symmL ℂ x (q.symm (BergmanSpace.representative u (e x))) := by
+      τ.symmL ℂ x (q.symm (WeightedBergmanSpace.representative u (e x))) := by
   rw [bergmanSection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     τ.holomorphicSectionLinearEquiv_symm_apply q hτa hτ
       (RiemannSurface.chartSection he hU u) x, RiemannSurface.chartSection_apply he hU u x]
@@ -623,7 +642,7 @@ theorem bergmanSection_coordinate_self (he : e ∈ IsManifold.maximalAtlas 𝓘(
     (hU : (U : Set X) ⊆ e.source) (hτ : (U : Set X) ⊆ τ.baseSet)
     (u : bergmanSpace ℂ (e.imageOpens U)) (x : U) :
     q (τ.continuousLinearMapAt ℂ x (τ.bergmanSection q hτa he hU hτ u x)) =
-      BergmanSpace.representative u (e x) := by
+      WeightedBergmanSpace.representative u (e x) := by
   rw [bergmanSection_apply, τ.continuousLinearMapAt_symmL (hτ x.property), q.apply_symm_apply]
 
 /-- Realization in a line-bundle frame retains every Bergman class. -/
@@ -718,13 +737,13 @@ def holomorphicSectionToBergman :
 @[simp]
 theorem holomorphicSectionToBergman_apply
     (s : (holomorphicStructureSheafModules 𝓘(ℂ) X).obj.obj (op U)) (x : W) :
-    BergmanSpace.representative (e.holomorphicSectionToBergman he hU hK hKU s) (e x) =
+    WeightedBergmanSpace.representative (e.holomorphicSectionToBergman he hU hK hKU s) (e x) =
       s ⟨x, hKU (subset_closure x.property)⟩ := by
   let : IsFiniteMeasure (volume.restrict (e.imageOpens W : Set ℂ)) :=
     e.isFiniteMeasure_restrict_imageOpens volume hK (hKU.trans hU)
   have hx := map_mem_imageOpens (hU (hKU (subset_closure x.property))) x.property
   calc
-    BergmanSpace.representative (e.holomorphicSectionToBergman he hU hK hKU s) (e x) =
+    WeightedBergmanSpace.representative (e.holomorphicSectionToBergman he hU hK hKU s) (e x) =
         BoundedHolomorphicFunctions.extend (holomorphicSectionBoundedAux e he hU hK hKU s)
           (e x) := by
       exact BergmanSpace.representative_ofBounded
@@ -768,7 +787,7 @@ omit [IsManifold 𝓘(ℂ) 1 X] in
 theorem bergmanRestriction_apply (hK : IsCompact (closure (W : Set X)))
     (hKU : closure (W : Set X) ⊆ U)
     (s : (holomorphicSectionSheaf 𝓘(ℂ) F V).obj.obj (op U)) (x : W) :
-    BergmanSpace.representative (τ.bergmanRestriction q hτa he hU hτ hK hKU s) (e x) =
+    WeightedBergmanSpace.representative (τ.bergmanRestriction q hτa he hU hτ hK hKU s) (e x) =
       q (τ.continuousLinearMapAt ℂ x (s ⟨x, hKU (subset_closure x.property)⟩)) := by
   rw [bergmanRestriction, LinearMap.comp_apply, e.holomorphicSectionToBergman_apply]
   exact τ.holomorphicSectionLinearEquiv_apply q hτa hτ s
@@ -798,7 +817,7 @@ theorem bergmanRestriction_bergmanSection (hK : IsCompact (closure (W : Set X)))
       BergmanSpace.restrict
         (OpenPartialHomeomorph.imageOpens_mono
           (show W ≤ U from subset_closure.trans hKU)) u := by
-  apply BergmanSpace.ext
+  apply WeightedBergmanSpace.ext
   intro z hz
   obtain ⟨hzt, hzx⟩ := OpenPartialHomeomorph.mem_imageOpens.1 hz
   have hx : e.symm z ∈ W := hzx
@@ -815,7 +834,7 @@ theorem bergmanSection_coordinate (τ' : Trivialization F (π F V)) [τ'.IsLinea
     (q' : F ≃L[ℂ] ℂ) (u : bergmanSpace ℂ (e.imageOpens U)) (x : U)
     (hx' : (x : X) ∈ τ'.baseSet) :
     q' (τ'.continuousLinearMapAt ℂ x (τ.bergmanSection q hτa he hU hτ u x)) =
-      τ.scalarCoordChange τ' q q' x * BergmanSpace.representative u (e x) := by
+      τ.scalarCoordChange τ' q q' x * WeightedBergmanSpace.representative u (e x) := by
   rw [← τ.scalarCoordChange_mul_coordinate τ' q q' (hτ x.property) hx',
     bergmanSection_apply, τ.continuousLinearMapAt_symmL (hτ x.property), q.apply_symm_apply]
 
@@ -829,10 +848,10 @@ theorem bergmanRestriction_bergmanSection_coordinate
       (contMDiffFiberwiseLinear X F 𝓘(ℂ) ω).maximalAtlas (TotalSpace F V))
     (hτ' : (U : Set X) ⊆ τ'.baseSet) (hK : IsCompact (closure (W : Set X)))
     (hKU : closure (W : Set X) ⊆ U) (u : bergmanSpace ℂ (e.imageOpens U)) (x : W) :
-    BergmanSpace.representative
+    WeightedBergmanSpace.representative
         (τ'.bergmanRestriction q' hτ'a he hU hτ' hK hKU
           (τ.bergmanSection q hτa he hU hτ u)) (e x) =
-      τ.scalarCoordChange τ' q q' x * BergmanSpace.representative u (e x) := by
+      τ.scalarCoordChange τ' q q' x * WeightedBergmanSpace.representative u (e x) := by
   rw [τ'.bergmanRestriction_apply]
   exact τ.bergmanSection_coordinate q hτa he hU hτ τ' q' u
     ⟨x, hKU (subset_closure x.property)⟩ (hτ' (hKU (subset_closure x.property)))
@@ -1025,17 +1044,28 @@ theorem mem_cocycles₁_iff_toBundleSections₁
   simp only [holomorphicSectionSheaf.add_apply, holomorphicSectionSheaf.sub_apply,
     holomorphicSectionSheaf.map_apply, holomorphicSectionSheaf.zero_apply]
 
+/-- Realized in the actual frames of a line bundle, a square-integrable one-cochain is a native
+Čech cocycle of the sheaf of holomorphic sections exactly when it is a cocycle for the frame
+transition scalars. -/
+theorem toBundleSections₁_mem_cocycles₁_iff
+    {ξ : (i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))} :
+    toBundleSections₁ τ q hτa he hW hτ ξ ∈
+        Topology.CechOne.cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj W ↔
+      ξ ∈ cocycles₁ (fun i j ↦ (τ j).scalarCoordChange (τ i) (q j) (q i)) hW :=
+  (Topology.CechOne.mem_cocycles₁_iff _ _).trans
+    (mem_cocycles₁_iff_toBundleSections₁ τ q hτa he hW hτ).symm
+
 private theorem bundleSections_coboundary_iff
     (h' : ∀ i, W' i ≤ W i) (h'' : ∀ i, W'' i ≤ W' i)
     (t : ((i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))) ×
       ((i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W' i ⊓ W' j))) ×
         ((i : ι) → bergmanSpace ℂ ((e i).imageOpens (W'' i))))
     (i j : ι) (x : X) (hx : x ∈ W'' i ⊓ W'' j) :
-      BergmanSpace.representative (t.2.1 i j) (e i x) =
-          BergmanSpace.representative (t.1 i j) (e i x) +
+      WeightedBergmanSpace.representative (t.2.1 i j) (e i x) =
+          WeightedBergmanSpace.representative (t.1 i j) (e i x) +
             ((τ j).scalarCoordChange (τ i) (q j) (q i) x *
-              BergmanSpace.representative (t.2.2 j) (e j x) -
-                BergmanSpace.representative (t.2.2 i) (e i x)) ↔
+              WeightedBergmanSpace.representative (t.2.2 j) (e j x) -
+                WeightedBergmanSpace.representative (t.2.2 i) (e i x)) ↔
       toBundleSections₁ τ q hτa he (subset_source_of_le hW h')
           (fun i _ hx ↦ hτ i (h' i hx)) t.2.1 i j ⟨x, h'' i hx.1, h'' j hx.2⟩ =
         toBundleSections₁ τ q hτa he hW hτ t.1 i j

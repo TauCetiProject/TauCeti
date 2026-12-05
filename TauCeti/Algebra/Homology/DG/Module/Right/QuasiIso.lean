@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Cohomology
+public import TauCeti.Algebra.Homology.SquareZero
 
 /-!
 # Quasi-isomorphisms of differential graded right modules
@@ -211,6 +212,15 @@ theorem isQuasiIso_iff_forall_exists (f : DGRightModuleHom hM hN) :
       refine ⟨-v, ?_⟩
       rw [Submodule.coe_sub, cyclesMap_apply_coe, map_neg, ← huv]
       exact (sub_add_cancel_left _ _).symm
+
+/-- Quasi-isomorphisms induce bijections on homology after forgetting to ground-ring modules. -/
+theorem isQuasiIso_iff_bijective_homologyMap (f : DGRightModuleHom hM hN) :
+    f.IsQuasiIso ↔ Function.Bijective (LinearMap.homologyMap (f.toLinearMap.restrictScalars R)
+      (LinearMap.ext hM.sq_zero) (LinearMap.ext hN.sq_zero)
+      (LinearMap.ext fun x ↦ (f.map_d x).symm)) := by
+  rw [← LinearMap.ker_le_range_mappingCone_iff,
+    LinearMap.ker_le_range_mappingCone_iff_forall_exists, isQuasiIso_iff_forall_exists]
+  simp only [LinearMap.restrictScalars_apply, coe_toLinearMap]
 
 /-- A morphism between DG right modules without nonzero elements is a quasi-isomorphism. -/
 theorem isQuasiIso_of_subsingleton [Subsingleton M] [Subsingleton N]

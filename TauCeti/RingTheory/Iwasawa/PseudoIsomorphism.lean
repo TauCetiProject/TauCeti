@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Iwasawa.PseudoNull
+public import TauCeti.RingTheory.Iwasawa.PseudoNull.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.Algebra.Module.Torsion.Basic
 
@@ -54,6 +54,8 @@ Chapter V, §3, Exercise 1).
   pseudo-isomorphism.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.restrict_torsion`: over a noetherian domain, a
   pseudo-isomorphism restricts to a pseudo-isomorphism between the torsion submodules.
+* `TauCeti.Iwasawa.IsPseudoIsomorphism.isTorsion_iff`: over a domain, the source of a
+  pseudo-isomorphism is torsion iff its target is.
 * `TauCeti.Iwasawa.IsPseudoIsomorphism.finite_iff`: over a noetherian ring, the source of a
   pseudo-isomorphism is finitely generated iff its target is.
 * `TauCeti.Iwasawa.isPseudoIsomorphism_lsmul`: multiplication by `a` on a finitely generated
@@ -233,6 +235,23 @@ theorem IsPseudoIsomorphism.restrict_torsion [IsDomain A] [IsNoetherianRing A] {
     rw [mul_smul]
     exact congr(($hb : M))
 
+/-- Over a domain, the source of a pseudo-isomorphism is torsion iff its target is: the kernel
+and the cokernel are pseudo-null, hence torsion. -/
+theorem IsPseudoIsomorphism.isTorsion_iff [IsDomain A] {f : M →ₗ[A] N}
+    (hf : IsPseudoIsomorphism f) : Module.IsTorsion A M ↔ Module.IsTorsion A N := by
+  refine ⟨fun hM n ↦ ?_, fun hN m ↦ ?_⟩
+  · -- Some `a` moves `n` into the range of `f`, and some `b` kills the preimage.
+    obtain ⟨a, ha⟩ := hf.isPseudoNull_coker.isTorsion (x := Submodule.Quotient.mk n)
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at ha
+    obtain ⟨m, hm⟩ := ha
+    obtain ⟨b, hb⟩ := hM (x := m)
+    exact ⟨b * a, by rw [mul_smul, ← hm, ← LinearMap.map_smul_of_tower, hb, map_zero]⟩
+  · -- Some `a` moves `m` into the kernel of `f`, and some `b` kills it there.
+    obtain ⟨a, ha⟩ := hN (x := f m)
+    obtain ⟨b, hb⟩ := hf.isPseudoNull_ker.isTorsion (x := ⟨a • m, by
+      rw [LinearMap.mem_ker, LinearMap.map_smul_of_tower, ha]⟩)
+    exact ⟨b * a, by rw [mul_smul]; exact congr(($hb : M))⟩
+
 /-- The multiplication criterion: over a noetherian ring, multiplication by `a` on a finitely
 generated module `M` is a pseudo-isomorphism if `a` lies in no prime of height at most one in the
 support of `M`. -/
@@ -313,15 +332,14 @@ theorem IsPseudoIsomorphism.exists_reverse [IsNoetherianRing A] [Module.Finite A
     ∃ g : N →ₗ[A] M, IsPseudoIsomorphism g := by
   have := hf.finite_iff.mpr ‹Module.Finite A N›
   obtain ⟨γ, hker, hcoker, hγ⟩ := hf.exists_mem_annihilator_notMem hN
-  obtain ⟨g, -, hgf⟩ := f.exists_comp_eq_lsmul_of_mem_annihilator hker hcoker
-  refine ⟨g, .of_bijective_localizedModule_map fun 𝔭 h𝔭 ↦ ?_⟩
+  refine ⟨f.scaledInverse hker hcoker, .of_bijective_localizedModule_map fun 𝔭 h𝔭 ↦ ?_⟩
   have hfloc := hf.bijective_localizedModule_map 𝔭 h𝔭
   by_cases hmem : 𝔭 ∈ Module.support A N
-  · -- Here `γ` is a unit, and `g` is `γ²` times the inverse of `f`.
+  · -- Here `γ` is a unit, and the scaled inverse is `γ²` times the inverse of `f`.
     have hγ𝔭 : γ * γ ∈ 𝔭.asIdeal.primeCompl :=
       Submonoid.mul_mem _ (hγ 𝔭 hmem h𝔭) (hγ 𝔭 hmem h𝔭)
     have := LocalizedModule.bijective_map_lsmul M hγ𝔭
-    rw [← hgf, LocalizedModule.map_comp, LinearMap.coe_comp] at this
+    rw [← f.scaledInverse_comp hker hcoker, LocalizedModule.map_comp, LinearMap.coe_comp] at this
     exact (Function.Bijective.of_comp_iff _ hfloc).mp this
   · -- Here `N` vanishes, and so does `M`.
     have := Module.notMem_support_iff.mp hmem

@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.MvPolynomial.Poincare
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 
 /-!
 # Polynomial kernel of the top weak derivative on `W^{m+1,p}(Ω)`
@@ -57,8 +58,8 @@ Euclidean polynomial Poincaré lemma:
 * `TauCeti.Wkp.exists_mem_polynomialsDegLE_value_ae_eq_of_iteratedGradient_eq_zero`: on a
   preconnected domain, vanishing of `Wkp.iteratedGradient m u` implies almost-everywhere agreement
   with a polynomial in `polynomialsDegLE ι m`.
-* `TauCeti.Wkp.iteratedGradient_eq_zero_iff`, `TauCeti.Wkp.norm_iteratedGradient_eq_zero_iff`:
-  characterizations of the kernel of the top weak derivative and its `Lᵖ` seminorm.
+* `TauCeti.Wkp.iteratedGradient_eq_zero_iff`: characterization of the kernel of the top weak
+  derivative.
 
 ## References
 
@@ -89,7 +90,7 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 theorem iteratedGradientChain_eq_zero_of_mem_polynomialsDegLE {m k : ℕ} (hmk : m ≤ k)
     {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι m) :
     iteratedGradientChain q k = 0 := by
-  ext x
+  funext x
   rw [Pi.zero_apply, ← norm_eq_zero, norm_iteratedGradientChain,
     iteratedFDeriv_eq_zero_of_mem_polynomialsDegLE (Nat.lt_succ_of_le hmk) hq, Pi.zero_apply,
     norm_zero]
@@ -217,17 +218,6 @@ theorem Wkp.iteratedGradient_eq_zero_iff
         (Wkp.value (m + 1) u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] q :=
   ⟨Wkp.exists_mem_polynomialsDegLE_value_ae_eq_of_iteratedGradient_eq_zero hOmega,
     fun ⟨_, hq, hu⟩ ↦ Wkp.iteratedGradient_eq_zero_of_ae_eq_mem_polynomialsDegLE le_rfl hq hu⟩
-
-/-- **Characterization of the kernel of the top weak-derivative seminorm.** On a preconnected open
-subset `Ω` of `EuclideanSpace ℝ ι`, `‖Wkp.iteratedGradient m u‖ = 0` if and only if `u` agrees
-almost everywhere on `Ω` with a polynomial of total degree at most `m`. -/
-theorem Wkp.norm_iteratedGradient_eq_zero_iff
-    (hOmega : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι))) {m : ℕ}
-    (u : Wkp mu Omega p (m + 1)) :
-    ‖Wkp.iteratedGradient m u‖ = 0 ↔
-      ∃ q ∈ polynomialsDegLE ι m,
-        (Wkp.value (m + 1) u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] q := by
-  rw [norm_eq_zero, Wkp.iteratedGradient_eq_zero_iff hOmega]
 
 end Euclidean
 

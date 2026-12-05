@@ -243,6 +243,12 @@ theorem firstOrder_succ (k : ℕ) (u : Wkp mu Omega p (k + 2)) :
     firstOrder (k + 1) u = firstOrder k (lowerOrder (k + 1) u) :=
   (rfl)
 
+/-- The first-order part preserves subtraction. Unlike `value_sub` it is not `@[simp]`: the
+simpNF linter finds that its left-hand side does not simplify with it. -/
+theorem firstOrder_sub (k : ℕ) (u v : Wkp mu Omega p (k + 1)) :
+    firstOrder k (u - v) = firstOrder k u - firstOrder k v :=
+  map_sub (firstOrderL k) u v
+
 /-- The continuous projection to the highest weak derivative of a positive-order Sobolev
 function.  For `W^{k+1,p}` its target is `Lᵖ(Ω; IteratedGradient E k)`. -/
 def iteratedGradientL (k : ℕ) : Wkp mu Omega p (k + 1) →L[ℝ]
@@ -258,6 +264,12 @@ def iteratedGradient (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
 theorem iteratedGradientL_apply (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     iteratedGradientL k u = iteratedGradient k u :=
   (rfl)
+
+/-- The highest weak derivative preserves subtraction. Unlike `value_sub` it is not `@[simp]`: the
+simpNF linter finds that its left-hand side does not simplify with it. -/
+theorem iteratedGradient_sub (k : ℕ) (u v : Wkp mu Omega p (k + 1)) :
+    iteratedGradient k (u - v) = iteratedGradient k u - iteratedGradient k v :=
+  map_sub (iteratedGradientL k) u v
 
 /-- The continuous projection of a Sobolev function to its `Lᵖ` value component. -/
 def valueL : (k : ℕ) → Wkp mu Omega p k →L[ℝ] Lp ℝ p (mu.restrict Omega)
@@ -322,6 +334,16 @@ theorem value_neg_ae (k : ℕ) (u : Wkp mu Omega p k) :
     ⇑(value k (-u)) =ᵐ[mu.restrict Omega] -⇑(value k u) := by
   simpa only [value_neg] using Lp.coeFn_neg (value k u)
 
+/-- Negating a doubly indexed family of Sobolev functions with given values negates their values
+almost everywhere, simultaneously over finitely many indices. -/
+theorem ae_forall_value_neg_eq {ι κ : Type*} {k : ℕ} {Y : ι → κ → Wkp mu Omega p k}
+    {c : ι → κ → E → ℝ} (hY : ∀ i j, ⇑(value k (Y i j)) =ᵐ[mu.restrict Omega] c i j)
+    (s : Finset ι) (t : Finset κ) :
+    ∀ᵐ x ∂mu.restrict Omega, ∀ i ∈ s, ∀ j ∈ t, value k (-Y i j) x = -c i j x :=
+  s.eventually_all.2 fun i _ => t.eventually_all.2 fun j _ => by
+    filter_upwards [value_neg_ae k (Y i j), hY i j] with x h₁ h₂
+    rw [h₁, Pi.neg_apply, h₂]
+
 /-- The highest weak derivative preserves negation. (Not `@[simp]`: the `simpNF` linter reports
 that `simp` cannot use it to rewrite its own left-hand side.) -/
 theorem iteratedGradient_neg (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
@@ -335,10 +357,27 @@ theorem iteratedGradient_neg_ae (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
   rw [iteratedGradient_neg]
   exact Lp.coeFn_neg (iteratedGradient k u)
 
+/-- On a set `s` of finite measure, the highest weak derivative of `u ∈ W^{k+1,p}(Ω)` lies in
+`L^q(s ∩ Ω)` for every `q ≤ p`. -/
+theorem memLp_iteratedGradient_inter (k : ℕ) (u : Wkp mu Omega p (k + 1)) {s : Set E}
+    (hs : mu s ≠ ⊤) {q : ENNReal} (hqp : q ≤ p) :
+    MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict (s ∩ Omega)) := by
+  have : IsFiniteMeasure (mu.restrict (s ∩ Omega)) :=
+    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top hs).ne
+  have h := (Lp.memLp (iteratedGradient k u)).restrict s
+  rw [Measure.restrict_restrict' Omega.isOpen.measurableSet] at h
+  exact h.mono_exponent hqp
+
 /-- The value of a sum of two Sobolev functions is almost everywhere the sum of their values. -/
 theorem value_add_ae (k : ℕ) (u v : Wkp mu Omega p k) :
     ⇑(value k (u + v)) =ᵐ[mu.restrict Omega] ⇑(value k u) + ⇑(value k v) := by
   simpa only [value_add] using Lp.coeFn_add (value k u) (value k v)
+
+/-- The value of a difference of two Sobolev functions is almost everywhere the difference of their
+values. -/
+theorem value_sub_ae (k : ℕ) (u v : Wkp mu Omega p k) :
+    ⇑(value k (u - v)) =ᵐ[mu.restrict Omega] ⇑(value k u) - ⇑(value k v) := by
+  simpa only [value_sub] using Lp.coeFn_sub (value k u) (value k v)
 
 /-- The value of a scalar multiple of a Sobolev function is almost everywhere the scalar multiple
 of its value. -/
@@ -387,6 +426,22 @@ theorem value_zero (u : Wkp mu Omega p 0) : value 0 u = u :=
 theorem value_succ (k : ℕ) (u : Wkp mu Omega p (k + 1)) :
     value (k + 1) u = value k (lowerOrder k u) :=
   (rfl)
+
+/-- A function agreeing almost everywhere with the value of an element of `W^{k+1,p}(Ω)` agrees
+almost everywhere with the value of an element of `W^{k,p}(Ω)`, its lower-order part. -/
+theorem exists_value_ae_eq_of_succ {k : ℕ} {ν : Measure E} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p (k + 1), (value (k + 1) u : E → ℝ) =ᵐ[ν] f) :
+    ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[ν] f :=
+  let ⟨u, hu⟩ := h
+  ⟨lowerOrder k u, by rwa [← value_succ]⟩
+
+/-- A function agreeing almost everywhere on `Ω` with the value of an element of `W^{k,p}(Ω)` lies
+in `Lᵖ(Ω)`. -/
+theorem memLp_of_exists_value_ae_eq {k : ℕ} {f : E → ℝ}
+    (h : ∃ u : Wkp mu Omega p k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    MemLp f p (mu.restrict Omega) :=
+  let ⟨u, hu⟩ := h
+  (Lp.memLp (value k u)).ae_eq hu
 
 /-- Convergence in `W^{k,p}(Ω)` gives convergence of the values in `Lᵖ(Ω)`. -/
 theorem tendsto_value {α : Type*} {l : Filter α} {k : ℕ} {u : α → Wkp mu Omega p k}
@@ -680,6 +735,20 @@ theorem norm_le_norm_lowerOrder_add_norm_iteratedGradient (k : ℕ)
       rw [lowerOrder_succ, iteratedGradient_succ]
       exact WeakDerivStep.norm_le_norm_prev_add_norm_weakFDeriv
         (sobolevStage (mu := mu) (Omega := Omega) (p := p) k).iteratedGradientL u
+
+/-- For `μ ≥ 1`, the quantity `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖`, the left side of the shifted a priori
+estimates for second-order equations, bounds the `W^{2,p}(Ω)` norm of `u`. -/
+theorem norm_le_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : ℝ} (hμ : 1 ≤ μ)
+    (u : Wkp mu Omega p 2) :
+    ‖u‖ ≤ μ * ‖value 2 u‖ + √μ * ‖iteratedGradient 0 (lowerOrder 1 u)‖ +
+      ‖iteratedGradient 1 u‖ := by
+  have h₁ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
+  have h₂ := norm_le_norm_lowerOrder_add_norm_iteratedGradient 0 (lowerOrder 1 u)
+  rw [lowerOrder_zero, value_lowerOrder_one] at h₂
+  have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hμ
+  have h₄ := le_mul_of_one_le_left (norm_nonneg (iteratedGradient 0 (lowerOrder 1 u)))
+    (Real.one_le_sqrt.2 hμ)
+  linarith
 
 /-- At exponent two, the squared graph norm at every positive order is the sum of the squared
 norm of the lower-order component and the squared norm of the highest weak derivative.  The

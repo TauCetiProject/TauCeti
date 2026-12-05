@@ -185,9 +185,8 @@ theorem coroot'_twoWeylVector_eq_two_mul_height_flip (i : ι) :
     rw [← hpair]
     exact coroot'_twoWeylVector P b hj
   rw [hpair i]
-  have hval := apply_root_eq_height_zsmul P.flip b.flip
-    (P.toLinearMap (twoWeylVector P b)).toAddMonoidHom hg i
-  rwa [LinearMap.toAddMonoidHom_coe, zsmul_eq_mul, mul_comm] at hval
+  have hval := b.flip.apply_root_eq_height_zsmul (P.toLinearMap (twoWeylVector P b)) hg i
+  rwa [zsmul_eq_mul, mul_comm] at hval
 
 /-- **The sum of the positive roots pairs to a nonzero scalar with every coroot.** No order on the
 coefficient ring is involved: the pairing is twice the height of the coroot, and no root has height
@@ -319,6 +318,10 @@ lemma weylVector_def : weylVector P b = ⅟(2 : R) • twoWeylVector P b := by
 @[simp]
 lemma two_smul_weylVector : (2 : R) • weylVector P b = twoWeylVector P b := by
   rw [weylVector, smul_smul, mul_invOf_self, one_smul]
+
+/-- `n` times the sum of the positive roots is the multiple `2 n` of the Weyl vector. -/
+theorem nsmul_twoWeylVector (n : ℕ) : n • twoWeylVector P b = (2 * n) • weylVector P b := by
+  rw [← two_smul_weylVector, two_smul, ← two_nsmul, smul_smul, mul_comm]
 
 /-- **A Weyl-group element moves the Weyl vector by minus the inversions of its inverse**:
 `w ρ - ρ = -∑_{α > 0, w⁻¹ α < 0} α`. In particular `w ρ - ρ` is a sum of roots, whether or not

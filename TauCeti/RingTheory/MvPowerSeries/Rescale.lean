@@ -8,22 +8,33 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Rescaling multivariate power series
 
 This file records general facts about Mathlib's coefficientwise rescaling of multivariate
-power series. If scalars `uᵢ` scale norms by `rᵢ / sᵢ`, then the monomial `uᵗ` turns weighted
-norms at `s` into weighted norms at `r` (`TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`).
+power series. Rescaling by scalars in the closed unit ball does not increase any coefficient
+norm (`MvPowerSeries.nnNorm_coeff_rescale_le`). Over an ultrametric ring, a lower bound
+on a coefficient norm of a nonempty product of such rescaled series gives a degree
+decomposition and the same bound on the product of the original coefficient norms
+(`TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale`).
+If scalars `uᵢ` scale norms by `rᵢ / sᵢ`, then
+the monomial `uᵗ` turns weighted norms at `s` into weighted norms at `r`
+(`TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`).
 Hence rescaling by elements `uᵢ` by which left multiplication scales every norm by `‖uᵢ‖`
 (`uᵢ` need not be invertible; multiplicative units are the main instance) transports weighted
 coefficient norms, and restrictedness, when the weights are changed by the corresponding scalar
 norms. In particular, rescaling by the inverses of multiplicative units `uᵢ` turns the weighted
 coefficient norms at the radii `‖uᵢ‖⁻¹` into plain coefficient norms. Rescaling by a family of
-units and then by their inverses is the identity. Substituting a family into a rescaled
-power series is substituting the rescaled family: `f(a X)` at `X = v` is `f(a v)`; in particular,
-`s • g = f(s X)` gives `s • g(v) = f(s v)`.
+units and then by their inverses is the identity. Rescaling multiplies each variable by its scalar
+(`MvPowerSeries.rescale_X`). Rescaling by the indicator of the complement of a set of variables
+sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), and keeps restricted
+series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
+family into a rescaled power series is substituting the rescaled family: `f(a X)` at `X = v` is
+`f(a v)`; in particular, `s • g = f(s X)` gives `s • g(v) = f(s v)`.
 -/
 
 public section
@@ -33,6 +44,36 @@ namespace MvPowerSeries
 open Filter TauCeti
 
 variable {σ R : Type*} {r s : σ → ℝ}
+
+/-- Rescaling the variables by elements in the closed unit ball does not increase any
+coefficient norm. -/
+theorem nnNorm_coeff_rescale_le [SeminormedCommRing R] (f : MvPowerSeries σ R) (a : σ → R)
+    (ha : ∀ i, ‖a i‖₊ ≤ 1) (α : σ →₀ ℕ) : ‖coeff α (rescale a f)‖₊ ≤ ‖coeff α f‖₊ := by
+  classical
+  have ha' (i : σ) : ‖a i‖ ≤ 1 := by exact_mod_cast ha i
+  have hnorm : ‖coeff α (rescale a f)‖ ≤ ‖coeff α f‖ := by
+    rw [coeff_rescale, Finsupp.prod, mul_comm]
+    refine (Finset.norm_mul_prod_pow_le α.support a α (coeff α f)).trans ?_
+    exact mul_le_of_le_one_right (norm_nonneg _)
+      (Finset.prod_le_one₀ (fun _ _ ↦ by positivity)
+        fun i _ ↦ pow_le_one₀ (norm_nonneg _) (ha' i))
+  exact_mod_cast hnorm
+
+open scoped NNReal in
+open Finset in
+/-- In an ultrametric ring, a lower bound on a coefficient norm of a nonempty finite product
+of series rescaled by scalars in the closed unit ball gives a degree decomposition with the
+same lower bound on the product of the original coefficient norms. -/
+theorem _root_.TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
+    [SeminormedCommRing R] [IsUltrametricDist R] {ι : Type*} {r : ℝ≥0}
+    {ν : σ →₀ ℕ} (f : ι → MvPowerSeries σ R) {t : Finset ι} (ht : t.Nonempty)
+    (a : ι → σ → R) (ha : ∀ i ∈ t, ∀ j, ‖a i j‖₊ ≤ 1)
+    (h : r ≤ ‖coeff ν (∏ i ∈ t, rescale (a i) (f i))‖₊) :
+    ∃ α : ι → σ →₀ ℕ, ∑ i ∈ t, α i = ν ∧ r ≤ ∏ i ∈ t, ‖coeff (α i) (f i)‖₊ := by
+  obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod
+    (fun i ↦ rescale (a i) (f i)) ht h
+  exact ⟨α, hα, hb.trans (prod_le_prod fun i hi ↦
+    (f i).nnNorm_coeff_rescale_le (a i) (ha i hi) (α i))⟩
 
 /-- Rescaling by elements `u i` by which left multiplication scales every norm by `‖u i‖` (for
 instance multiplicative units, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms when
@@ -71,6 +112,31 @@ theorem norm_coeff_rescale_units_inv [CommSemiring R] [Norm R] (u : σ → Rˣ)
   simpa [Finsupp.prod] using
     norm_coeff_rescale_mul_prod _ (fun i ↦ (hu i).units_inv.norm_mul) hinv f n
 
+/-- Rescaling the variables fixes constant power series. -/
+@[simp]
+theorem rescale_C {A : Type*} [CommSemiring A] (a : σ → A) (b : A) :
+    rescale a (C b) = C b := by
+  classical
+  ext d
+  by_cases hd : d = 0 <;> simp [coeff_rescale, coeff_C, hd]
+
+/-- Rescaling multiplies each variable by its scalar: `rescale a (X i) = a i * X i`. -/
+@[simp]
+theorem rescale_X {A : Type*} [CommSemiring A] (a : σ → A) (i : σ) :
+    rescale a (X i) = C (a i) * X i := by
+  classical
+  ext n
+  rw [coeff_rescale, coeff_X, coeff_C_mul, coeff_X]
+  split_ifs with h
+  · simp [h]
+  · simp
+
+/-- The algebra-map form of `MvPowerSeries.rescale_X`. -/
+@[simp]
+theorem rescaleAlgHom_X {A : Type*} [CommRing A] (a : σ → A) (i : σ) :
+    rescaleAlgHom a (X i) = C (a i) * X i := by
+  rw [rescaleAlgHom_apply, rescale_X]
+
 /-- Rescaling by a family of units and then by their inverses is the identity. -/
 theorem rescale_inv_rescale {A : Type*} [CommSemiring A] (u : σ → Aˣ) (f : MvPowerSeries σ A) :
     rescale (fun i ↦ (((u i)⁻¹ : Aˣ) : A)) (rescale (fun i ↦ (u i : A)) f) = f := by
@@ -78,6 +144,38 @@ theorem rescale_inv_rescale {A : Type*} [CommSemiring A] (u : σ → Aˣ) (f : M
     funext i
     simp
   rw [rescale_rescale, h, rescale_one, RingHom.id_apply]
+
+open Classical in
+/-- Rescaling by the indicator of the complement of `s` sets the variables of `s` to zero. -/
+theorem coeff_rescale_indicator_compl {A : Type*} [CommSemiring A] (s : Set σ)
+    (f : MvPowerSeries σ A) (t : σ →₀ ℕ) :
+    coeff t (rescale (sᶜ.indicator 1) f) = if ∀ j ∈ s, t j = 0 then coeff t f else 0 := by
+  rw [coeff_rescale, Finsupp.prod,
+    Finset.prod_congr rfl fun j hj ↦ (?_ : _ = if j ∈ sᶜ then (1 : A) else 0),
+    Finset.prod_boole]
+  · have : (∀ j ∈ t.support, j ∈ sᶜ) ↔ ∀ j ∈ s, t j = 0 := by
+      simp only [Finsupp.mem_support_iff, Set.mem_compl_iff]
+      exact ⟨fun h j hj ↦ by_contra fun h' ↦ h j h' hj, fun h j hj hjs ↦ hj (h j hjs)⟩
+    by_cases h : ∀ j ∈ s, t j = 0
+    · simp only [this, eq_true h, ↓reduceIte, one_mul]
+    · simp only [this, eq_false h, ↓reduceIte, zero_mul]
+  · rw [Set.indicator_apply]
+    split_ifs
+    · exact one_pow _
+    · exact zero_pow (Finsupp.mem_support_iff.mp hj)
+
+/-- Setting the variables of `s` to zero, by rescaling with the indicator of the complement of
+`s`, keeps a restricted series restricted. -/
+theorem IsRestricted.rescale_indicator_compl [NormedCommRing R] {c : σ → ℝ} (s : Set σ)
+    {f : MvPowerSeries σ R} (hf : IsRestricted c f) :
+    IsRestricted c (rescale (sᶜ.indicator 1) f) := by
+  classical
+  refine squeeze_zero_norm (fun t ↦ ?_) (tendsto_zero_iff_norm_tendsto_zero.mp hf)
+  rw [coeff_rescale_indicator_compl]
+  split_ifs
+  · exact le_rfl
+  · rw [norm_zero, zero_mul, norm_zero]
+    exact norm_nonneg _
 
 /-- Substituting a family `v` into the rescaling `f(a X)` of `f` substitutes the rescaled family:
 `f(a X)` at `X = v` is `f(a v)`. -/

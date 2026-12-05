@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.Analysis.Sobolev.BesselPotential.Extension
@@ -114,6 +114,9 @@ families of operators.
   the fibres, quantizes to `L ∘ Op(a) ∘ K`.
 * `TauCeti.Symbol.postcomp_comp_quantizeSobolev`: the component `ℓ ∘ Op(a)` of a matrix-valued
   quantization is `∑ⱼ Op(ℓ ∘ a ∘ e_j) ∘ c_j`.
+* `TauCeti.Symbol.postcomp_comp_quantizeSobolev_map_smulRight_id`: for a scalar symbol `c`, the
+  symbol `c Id_V` acts componentwise, `ℓ ∘ Op(c Id_V) = Op(c) ∘ ℓ`, and
+  `TauCeti.Symbol.postcomp_quantizeSobolev_map_smulRight_id` is its applied form.
 * `TauCeti.Symbol.exists_quantizeSobolev`: the mapping property for finite-dimensional normed
   `V` and `W`.
 * `TauCeti.Symbol.exists_one_add_norm_pow_mul_norm_fourier_le_sum_seminorm`,
@@ -849,6 +852,35 @@ theorem exists_norm_quantizeSobolev_le_sum_seminorm (K : Compacts (CoordinateSpa
   exact norm_quantizeSobolev_le_of_eLpNorm_le ha s (mul_nonneg hD (mul_nonneg hC hP))
     (hE a.coefficient K C' _ a.contDiff_coefficient.continuous K.isCompact hC' haK (h a haK))
 
+/-- **Uniform Sobolev bounds for a bounded family of symbols.** Let `a i` be symbols of order `m`
+whose position-derivative seminorms `p_{K,α,[]}(a i)` on a compact set `K` are bounded uniformly
+in `i`. Then for every smooth `ψ` supported in `K`, the operators `Op(ψ a i) : H^s → H^{s - m}`
+have operator norms bounded uniformly in `i`. -/
+theorem exists_norm_quantizeSobolev_smulLeft_le {ι : Type*} (K : Compacts (CoordinateSpace n))
+    {a : ι → Symbol n V W m} (ha : ∀ α, BddAbove (Set.range fun i ↦ Symbol.seminorm K α [] (a i)))
+    {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (hψK : tsupport ψ ⊆ K) (s : ℝ) :
+    ∃ C, ∀ i, ‖(smulLeft hψ (a i)).quantizeSobolev (hasCompactSpatialSupport_smulLeft hψ
+      (K.isCompact.of_isClosed_subset (isClosed_tsupport ψ) hψK) (a i)) s‖ ≤ C := by
+  obtain ⟨t, C, hC, hop⟩ :=
+    exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m) K s
+  choose D hD using fun α ↦ (ha α)
+  set b := ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const)
+  -- Only position derivatives enter the Leibniz estimate for `p_{K,α,[]}(ψ a i)`.
+  have hb (α : List (Fin n)) (i : ι) : Symbol.seminorm K α [] (smulLeft hψ (a i)) ≤
+      (α.sublists'.revzip.map fun s ↦ Symbol.seminorm K s.1 [] b * D s.2).sum := by
+    have he : smulLeft hψ (a i) = inclusion (zero_add m).le (b.comp (a i)) :=
+      Symbol.ext (funext fun p ↦ by simp [b, ContinuousLinearMap.smul_comp])
+    rw [he]
+    refine (seminorm_inclusion_le _ K α [] _).trans ((seminorm_comp_le K α [] b (a i)).trans ?_)
+    have h₀ : ([] : List (Fin n)).sublists'.revzip = [([], [])] := by simp [List.revzip]
+    simp only [h₀, List.map_singleton, List.sum_singleton]
+    exact List.sum_le_sum fun s _ ↦
+      mul_le_mul_of_nonneg_left (hD s.2 ⟨i, rfl⟩) (apply_nonneg _ _)
+  refine ⟨C * ∑ α ∈ t, (α.sublists'.revzip.map fun s ↦ Symbol.seminorm K s.1 [] b * D s.2).sum,
+    fun i ↦ (hop _ _ fun x hx ξ ↦ ?_).trans
+      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hb α i) hC)⟩
+  simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψK h)]
+
 /-- The operator `Op(a)` does not depend on the proof that `a` has compact spatial support, and
 equal symbols give equal operators. -/
 private theorem quantizeSobolev_congr {b : Symbol n V W m} (hab : a = b)
@@ -1122,6 +1154,44 @@ theorem postcomp_comp_quantizeSobolev [FiniteDimensional ℂ V] (ha : a.HasCompa
   simp only [_root_.sum_apply, ContinuousLinearMap.comp_apply,
     quantizeSobolev_map ha ℓ _ (entryMap_apply ℓ _), ← map_sum,
     BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord]
+
+/-- **Scalar symbols act componentwise.** For a scalar symbol `c` with compact spatial support, the
+symbol `c(x, ξ) Id_V` with values in the endomorphisms of `V` quantizes to an operator commuting
+with every functional `ℓ` on `V`: `ℓ (Op(c Id_V) v) = Op(c) (ℓ v)`. -/
+theorem postcomp_comp_quantizeSobolev_map_smulRight_id {c : Symbol n ℂ ℂ m}
+    (hc : c.HasCompactSpatialSupport) (ℓ : V →L[ℂ] ℂ) (s : ℝ) :
+    BesselPotentialSpace.postcomp _ _ 2 ℓ ∘L
+        (c.map (((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).smulRight
+          (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ)).quantizeSobolev (hc.map _) s =
+      c.quantizeSobolev hc s ∘L BesselPotentialSpace.postcomp _ s 2 ℓ := by
+  set Ψ := ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).smulRight
+    (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ
+  set Φ₁ := ((ContinuousLinearMap.compL ℂ V V ℂ) ℓ).restrictScalars ℝ
+  set Φ₂ := ((ContinuousLinearMap.compL ℂ V ℂ ℂ).flip ℓ).restrictScalars ℝ
+  -- Both sides are quantizations of the scalar-valued symbol `ℓ ∘ c(x, ξ) Id_V = c(x, ξ) ∘ ℓ`.
+  have h₁ := quantizeSobolev_map (hc.map Ψ) (Φ := Φ₁) ℓ (.id ℂ V) (fun _ ↦ rfl) s
+  have h₂ := quantizeSobolev_map hc (Φ := Φ₂) (.id ℂ ℂ) ℓ (fun _ ↦ rfl) s
+  have heq : (c.map Ψ).map Φ₁ = c.map Φ₂ :=
+    Symbol.ext <| funext fun p ↦ ContinuousLinearMap.ext fun v ↦ by
+      have h := (c.coefficient p).map_smul (ℓ v) 1
+      simp only [smul_eq_mul, mul_one] at h
+      simp [Ψ, Φ₁, Φ₂, h, mul_comm]
+  have h₃ : ((c.map Ψ).map Φ₁).quantizeSobolev ((hc.map Ψ).map Φ₁) s =
+      (c.map Φ₂).quantizeSobolev (hc.map Φ₂) s := by
+    congr 1
+  rw [h₁, h₂, BesselPotentialSpace.postcomp_id, BesselPotentialSpace.postcomp_id] at h₃
+  simpa using h₃
+
+/-- **Scalar symbols act componentwise**, applied form of
+`TauCeti.Symbol.postcomp_comp_quantizeSobolev_map_smulRight_id`: `ℓ (Op(c Id_V) v) = Op(c) (ℓ v)`
+for a scalar symbol `c` with compact spatial support and every functional `ℓ` on `V`. -/
+theorem postcomp_quantizeSobolev_map_smulRight_id {c : Symbol n ℂ ℂ m}
+    (hc : c.HasCompactSpatialSupport) (ℓ : V →L[ℂ] ℂ) (s : ℝ) (v : H^{s}(CoordinateSpace n, V)) :
+    BesselPotentialSpace.postcomp _ _ 2 ℓ
+        ((c.map (((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).smulRight
+          (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ)).quantizeSobolev (hc.map _) s v) =
+      c.quantizeSobolev hc s (BesselPotentialSpace.postcomp _ s 2 ℓ v) :=
+  DFunLike.congr_fun (postcomp_comp_quantizeSobolev_map_smulRight_id hc ℓ s) v
 
 end Sobolev
 

@@ -19,13 +19,9 @@ import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 /-!
 # Maps determined by their value on a primitive root
 
-In a domain the `n`-th roots of unity are exactly the powers of a primitive one, so a monoid
-endomorphism is pinned down on all of them by its value on a single primitive `n`-th root: if it
-raises that root to the `j`-th power, it raises every `n`-th root of unity to the `j`-th power.
-
-The same principle characterises when the cyclotomic character `IsPrimitiveRoot.autToPow` is
-trivial: it kills an automorphism exactly when that automorphism fixes the chosen primitive root,
-because the character records nothing but the power the root is sent to.
+The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
+automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
+automorphism fixes the chosen primitive root.
 
 Over a normal extension of a field where `Φ_n` is irreducible, every coprime power of a
 primitive `n`-th root is attained by an automorphism. Indeed the two primitive roots have the
@@ -52,11 +48,17 @@ primitive root of unity of order `orderOf g` as soon as `μ ^ l = 1` forces `g ^
 For a primitive `n`-th root of unity `ζ` with `0 < n`, factoring `1 - X ^ n` via the powers of `ζ`
 gives the reciprocal cyclotomic factorization `∏ i < n, (1 - ζ ^ i X) = 1 - X ^ n` and its
 evaluated scalar form.
+Applied to the primitive `n`-th root `ζ ^ m`, where `ζ` is a primitive `m * n`-th root of unity,
+it factors `1 - ζ ^ (b * n)` into the `n` differences `1 - ζ ^ (b + j * m)`. For `ζ` of order
+`p ^ a`, `n = p ^ r` with `r < a` and `b` prime to `p`, this writes a difference whose exponent is
+divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
 ## Main results
 
-* `IsPrimitiveRoot.map_eq_pow`: a monoid endomorphism sending a primitive `n`-th root of
-  unity `ζ` to `ζ ^ j` sends every `n`-th root of unity `μ` to `μ ^ j`.
+* `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
+  root of order greater than two.
+* `IsPrimitiveRoot.ratCast_ne`: a primitive root of unity of order greater than two in a field of
+  characteristic zero is not rational.
 * `IsPrimitiveRoot.of_algebraMap_eq_pow`: if `ζ` is a primitive `m * ℓ`-th root of unity and `η`
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
@@ -93,6 +95,8 @@ evaluated scalar form.
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
+* `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
+  `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
 
 ## References
 
@@ -107,16 +111,29 @@ namespace TauCeti
 
 universe u
 
-variable {R : Type u} [CommRing R] [IsDomain R]
+/-- The two signs give different powers of a primitive root of order greater than two. -/
+theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
+    {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :
+    Function.Injective (fun s : ℤˣ ↦ r ^ (s : ℤ)) := by
+  have hne : r ≠ r⁻¹ := by
+    intro h
+    apply hr.pow_ne_one_of_pos_of_lt (by decide : (2 : ℕ) ≠ 0) hm
+    have hunit := hr.isUnit (by omega)
+    rwa [pow_two, hunit.mul_eq_one_iff_eq_inv]
+  intro u v huv
+  rcases Int.units_eq_one_or u with rfl | rfl <;>
+    rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
 
-/-- A monoid endomorphism that raises one primitive `n`-th root of unity to the `j`-th power
-raises every `n`-th root of unity to the `j`-th power, since the `n`-th roots of unity are exactly
-the powers of a primitive one. -/
-theorem _root_.IsPrimitiveRoot.map_eq_pow {F : Type*} [FunLike F R R] [MonoidHomClass F R R]
-    {n j : ℕ} [NeZero n] {ζ : R} (hζ : IsPrimitiveRoot ζ n) (σ : F) (hσ : σ ζ = ζ ^ j) {μ : R}
-    (hμ : μ ^ n = 1) : σ μ = μ ^ j := by
-  obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
-  rw [map_pow, hσ, ← pow_mul, ← pow_mul, Nat.mul_comm]
+/-- A primitive root of unity of order greater than two in a field of characteristic zero is not
+rational: a rational root of unity has order at most two. -/
+theorem _root_.IsPrimitiveRoot.ratCast_ne {K : Type*} [Field K] [CharZero K] {ζ : K} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) (q : ℚ) : (q : K) ≠ ζ := by
+  rintro rfl
+  have h := (hζ.of_map_of_injective (f := Rat.castHom K) Rat.cast_injective).eq_orderOf
+  have := LinearOrderedRing.orderOf_le_two (x := q)
+  omega
+
+variable {R : Type u} [CommRing R] [IsDomain R]
 
 /-- If `ζ` is a primitive `m * ℓ`-th root of unity and `η` maps to `ζ ^ ℓ`, then `η` is a
 primitive `m`-th root of unity. -/
@@ -327,5 +344,17 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul {n : ℕ} {ζ : R} (hζ : Is
     (hn : 0 < n) (z : R) : ∏ i ∈ Finset.range n, (1 - ζ ^ i * z) = 1 - z ^ n := by
   have h := congrArg (Polynomial.eval z) (hζ.prod_one_sub_pow_mul_X hn)
   simpa [Polynomial.eval_prod] using h
+
+/-- **Factorization of `1 - ζ ^ (b * n)` into differences.** If `ζ` is a primitive `m * n`-th root
+of unity in an integral domain `R` with `0 < m` and `0 < n`, then `1 - ζ ^ (b * n)` is the product
+of the differences `1 - ζ ^ (b + j * m)` over `j < n`. -/
+theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ (m * n)) (hm : 0 < m) (hn : 0 < n) (b : ℕ) :
+    ∏ j ∈ Finset.range n, (1 - ζ ^ (b + j * m)) = 1 - ζ ^ (b * n) := by
+  have h := (hζ.pow (Nat.mul_pos hm hn) rfl).prod_one_sub_pow_mul hn (ζ ^ b)
+  rw [← pow_mul] at h
+  rw [← h]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
 
 end TauCeti

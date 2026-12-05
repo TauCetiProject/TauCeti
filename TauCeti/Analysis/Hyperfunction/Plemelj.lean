@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Probability.Distributions.Cauchy.ApproximateIdentity
+import TauCeti.Topology.Instances.NNReal
 
 /-!
 # The Sokhotski–Plemelj jump of the Cauchy transform
@@ -200,7 +201,7 @@ private theorem tendsto_apply_poissonRegularization {F : Type*} [NormedAddCommGr
   let L : Compacts ℝ := ⟨tsupport φ + closedBall 0 b.rOut,
     φ.hasCompactSupport.isCompact.add (isCompact_closedBall _ _)⟩
   have hLφ : tsupport φ ⊆ L := fun t ht ↦ ⟨t, ht, 0, by simpa using b.rOut_pos.le, add_zero t⟩
-  obtain ⟨N, C, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
+  obtain ⟨N, C, -, hC0, hC⟩ := exists_norm_apply_le T (K := L) (subset_univ _)
   -- The derivatives of order at most `N` converge uniformly.
   have hderiv (i : Fin (N + 1)) : TendstoUniformly
       (fun (γ : ℝ≥0) (t : ℝ) ↦ ∫ s, (b s * cauchyPDFReal 0 γ s) • iteratedFDeriv ℝ i φ (t - s))
@@ -289,11 +290,8 @@ theorem tendsto_integral_smul_cauchyTransform_sub (u : 𝓓'((⊤ : Opens ℝ), 
   obtain ⟨A, hA0, hA⟩ := χ.hasCompactSupport.isCompact.isBounded.subset_closedBall_lt 0 0
   obtain ⟨B, hB0, hB⟩ := φ.hasCompactSupport.isCompact.isBounded.subset_closedBall_lt 0 0
   let b : ContDiffBump (0 : ℝ) := ⟨A + B + 1, A + B + 2, by positivity, by linarith⟩
-  have hlim : Tendsto Real.toNNReal (𝓝[>] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨(continuous_real_toNNReal.tendsto' 0 0 (by simp)).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
-        (Real.toNNReal_pos.2 hε).ne'⟩
-  refine ((tendsto_apply_poissonRegularization u φ b).comp hlim).congr' ?_
+  refine ((tendsto_apply_poissonRegularization u φ b).comp
+    Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   rw [Function.comp_apply, ← integral_smul_cauchyTransform_sub_eq u hχ φ hA hB le_rfl,
     Real.coe_toNNReal ε hε.le]
@@ -381,18 +379,15 @@ theorem cauchyTransform_mem_throughReal_iff_of_eqOn_one (u : 𝓓'(Ω, ℂ)) {χ
   rw [hC, cauchyTransform_mem_throughReal_iff v
     (hρ.filter_mono (nhdsSet_mono (hv.trans inter_subset_left)))]
   refine ⟨fun h ↦ ?_, fun h ↦ h.mono_right (hv.trans inter_subset_right)⟩
-  -- A test `φ` supported in `V`, where `χ = 1`, satisfies `u φ = v φ`.
+  -- `u` and `v` have the same restriction to `V`, where `χ = 1`.
   rw [← isVanishingOn_iff_disjoint_dsupport u V.isOpen]
   rw [← isVanishingOn_iff_disjoint_dsupport v V.isOpen] at h
   intro φ hφ
-  have hφ' : ⇑(monoCLM ℝ φ : 𝓓((⊤ : Opens ℝ), ℝ)) = φ := by
-    ext t
-    simp
-  have hχφ : TestFunction.cutoffCLM χ.contDiff hχΩ (monoCLM ℝ φ) = φ := by
-    ext t
-    by_cases ht : t ∈ tsupport φ
-    · simp [hφ', hχ (hφ ht)]
-    · simp [hφ', image_eq_zero_of_notMem_tsupport ht]
-  simpa [v, hχφ] using h (monoCLM ℝ φ) (by rwa [hφ'])
+  have hVΩ : V ≤ Ω := fun t ht ↦ χ.tsupport_subset (subset_tsupport χ (by simp [hχ ht]))
+  obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hVΩ hφ
+  have hvu := DFunLike.congr_fun (restrictCLM_cutoffCLM_of_eqOn_one χ.contDiff hχΩ hχ le_top u) ψ
+  rw [restrictCLM_apply, restrictCLM_apply] at hvu
+  rw [← hvu]
+  exact h _ (by rw [TestFunction.coe_monoCLM_of_le le_rfl le_top]; exact ψ.tsupport_subset)
 
 end Distribution

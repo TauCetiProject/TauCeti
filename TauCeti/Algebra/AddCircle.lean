@@ -49,7 +49,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.coe_eq_coe_iff_exists_zsmul`: two elements have the same class in `AddCircle p`
   exactly when they differ by an integer multiple of `p`, and
   `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal.
-* `AddCircle.exists_pi_coe_eq`: every point of a torus `(𝕜 / pℤ)^ι` lifts to `𝕜^ι`.
+* `AddCircle.exists_pi_coe_eq`: every point of a torus `(𝕜 / pℤ)^ι` lifts to `𝕜^ι`, and
+  `AddCircle.pi_coe_eq_zero_iff`: a lift of `0` is a family of integer multiples of `p`.
 * `AddCircle.intCast_floor_equivIco_add`: the floor of the sum of two representatives in
   `[0, 1)` is their defect of additivity.
 * `AddCircle.natCard_torsionBy_le` and `AddCircle.natCard_torsionBy_pi_le`: when
@@ -61,14 +62,16 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   `p / 2`.
 * `AddCircle.addOrderOf_period_div_of_ne_zero`: for a nonzero period and positive `n`, the class
   of `p / n` has additive order `n`.
-* `AddCircle.infinite_of_neZero`: the instance that `AddCircle p` is infinite for a nonzero
-  period in characteristic zero.
+* `AddCircle.infinite`: the instance that `AddCircle p` is infinite for every period in
+  characteristic zero.
 * `AddCircle.natCard_torsionBy`: for positive `n`, the `n`-torsion of `AddCircle p` has exactly `n`
   elements; for `n = 0` the statement holds only through the junk value `Nat.card = 0` of the
   infinite group.
 * `AddCircle.eq_torsionBy_of_natCard_eq`: a subgroup of `AddCircle p` with `n` elements is the
   `n`-torsion; equivalently, `AddCircle.exists_eq_torsionBy` writes every finite subgroup as a
   torsion subgroup, and `AddCircle.isAddCyclic_of_finite` shows that it is cyclic.
+* `AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq`: two points of the same positive
+  additive order are multiples of each other by an integer prime to that order.
 * `AddCircle.isCyclic_of_finite_multiplicative`: a finite subgroup of the multiplicative copy of a
   circle `𝕜 ⧸ p ℤ` over a characteristic-zero division ring is cyclic.
 * `AddCircle.torsionBy_le_torsionBy_iff` and `AddCircle.torsionBy_inj`: the torsion subgroups
@@ -78,9 +81,13 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.range_nsmul_coe_rat` and `AddCircle.ncard_range_nsmul_coe_rat`: for a positive
   period in a linearly ordered field, the `ℕ`-multiples of the class of a rational multiple
   `q * p` of the period form the `q.den`-torsion, so there are exactly `q.den` of them.
+* `Int.fract_natCast_mul_ratCast_eq_iff`: in a linearly ordered floor field, the multiples
+  `m * q` and `n * q` of a rational number `q` have the same fractional part exactly when
+  `m ≡ n [MOD q.den]`.
 * `AddCircle.nsmul_coe_period_div` and `AddCircle.nsmul_coe_period_div_of_mul_eq`: scaling the
   class of `p / n` by a divisor `d` of `n` gives the class of `p / (n / d)`; when `n` is nonzero
   in `𝕜` these are the canonical generators of the `n`- and the `n / d`-torsion.
+* `AddCircle.coe_neg_period_div_two`: the points `-(p / 2)` and `p / 2` of `AddCircle p` agree.
 * `AddCircle.natCard_eq_of_injective_of_range_eq_torsionBy`,
   `AddCircle.existsUnique_apply_eq_coe_period_div`,
   `AddCircle.exists_zsmul_eq_of_apply_eq_coe_period_div`,
@@ -93,7 +100,10 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `ZMod.toRatAddCircle` and `ZMod.toRatAddCircle_range`: the homomorphism from `ℤ/n` to `ℚ/ℤ`
   sending the class of an integer `k` to the class of `k / n`; for nonzero `n`, it is an
   injection onto the `n`-torsion, so every element killed by `n` lies in its image
-  (`ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero`).
+  (`ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero`). Every element of `ℚ/ℤ` is in the image
+  for some nonzero `n` (`ZMod.exists_toRatAddCircle_eq`), the characters are compatible with the
+  inclusions `ℤ/n → ℤ/N` for `n ∣ N` (`ZMod.toRatAddCircle_natCast_div_mul`), and the residues
+  `0 ≤ k < n` have distinct characters (`ZMod.toRatAddCircle_natCast_injective`).
 
 ## References
 
@@ -174,6 +184,13 @@ coercion so that `obtain ⟨t, rfl⟩` leaves terms that lemmas about coerced an
 theorem exists_pi_coe_eq {𝕜 ι : Type*} [AddCommGroup 𝕜] {p : 𝕜} (θ : ι → AddCircle p) :
     ∃ t : ι → 𝕜, (fun j ↦ (t j : AddCircle p)) = θ :=
   QuotientAddGroup.mk_surjective.comp_left θ
+
+/-- A family of representatives vanishes in the torus `(𝕜 / pℤ)^ι` exactly when it is a family of
+integer multiples of the period. -/
+theorem pi_coe_eq_zero_iff {𝕜 ι : Type*} [AddCommGroup 𝕜] {p : 𝕜} {t : ι → 𝕜} :
+    (fun j ↦ (t j : AddCircle p)) = 0 ↔ ∃ v : ι → ℤ, (fun j ↦ v j • p) = t := by
+  simp only [funext_iff, Pi.zero_apply, coe_eq_zero_iff]
+  exact Classical.skolem
 
 /-- An integer reduces to zero in `AddCircle (1 : 𝕜)`. -/
 @[simp]
@@ -346,6 +363,18 @@ theorem isAddCyclic_of_finite (H : AddSubgroup (AddCircle p)) [Finite H] : IsAdd
   rw [hH]
   exact isAddCyclic_torsionBy p (Nat.cast_ne_zero.mpr hn.ne')
 
+/-- Two points of `AddCircle p` of the same positive additive order `n` are unit multiples of
+each other: both generate the `n`-torsion, the only subgroup of order `n`. -/
+theorem exists_isCoprime_zsmul_eq_of_addOrderOf_eq {u v : AddCircle p} (hu : 0 < addOrderOf u)
+    (h : addOrderOf u = addOrderOf v) : ∃ k : ℤ, IsCoprime k (addOrderOf u) ∧ k • u = v := by
+  have hn : ((addOrderOf u : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hu.ne'
+  have huv : zmultiples u = zmultiples v := by
+    rw [eq_torsionBy_of_natCard_eq p hn (Nat.card_zmultiples u),
+      eq_torsionBy_of_natCard_eq p hn (H := zmultiples v) (by rw [Nat.card_zmultiples, h])]
+  obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (huv ▸ mem_zmultiples v)
+  exact ⟨k, Int.isCoprime_iff_gcd_eq_one.mpr
+    (mem_zmultiples_zsmul_iff.mp (huv.symm ▸ mem_zmultiples u)), rfl⟩
+
 end FiniteSubgroups
 
 section ExactOrder
@@ -371,14 +400,33 @@ theorem addOrderOf_period_div_of_ne_zero (hn : 0 < n) :
   have hdvd : (n : ℤ) ∣ m := ⟨k, by rw [mul_comm]; exact_mod_cast hkm⟩
   exact hmn.not_ge (Nat.le_of_dvd hm (Int.natCast_dvd_natCast.mp hdvd))
 
-/-- For a nonzero period in characteristic zero, `AddCircle p` is infinite: the classes of
-`p / (k + 1)` have pairwise distinct additive orders. -/
-instance infinite_of_neZero : Infinite (AddCircle p) :=
-  Infinite.of_injective (fun k : ℕ ↦ ((p / (k + 1 : ℕ) : 𝕜) : AddCircle p)) fun a b h ↦ by
+end ExactOrder
+
+section Infinite
+
+variable {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜] (p : 𝕜)
+
+/-- In characteristic zero, `AddCircle p` is infinite for every period `p`. For `p ≠ 0` the
+classes of `p / (k + 1)` have pairwise distinct additive orders; `AddCircle 0` is a copy of `𝕜`,
+in which the natural numbers are distinct. -/
+instance infinite : Infinite (AddCircle p) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · refine Infinite.of_injective (fun k : ℕ ↦ ((k : 𝕜) : AddCircle (0 : 𝕜))) fun a b h ↦ ?_
+    obtain ⟨k, hk⟩ := coe_eq_coe_iff_exists_zsmul.1 h
+    rw [smul_zero, eq_comm, sub_eq_zero] at hk
+    exact_mod_cast hk
+  · have : NeZero p := ⟨hp⟩
+    refine Infinite.of_injective (fun k : ℕ ↦ ((p / (k + 1 : ℕ) : 𝕜) : AddCircle p)) fun a b h ↦ ?_
     have := congrArg addOrderOf h
     rw [addOrderOf_period_div_of_ne_zero p (Nat.succ_pos _),
       addOrderOf_period_div_of_ne_zero p (Nat.succ_pos _)] at this
     exact Nat.succ_injective this
+
+end Infinite
+
+section ExactOrder
+
+variable {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜] (p : 𝕜) [NeZero p] {m n : ℕ}
 
 /-- The `n`-torsion of `AddCircle p` has exactly `n` elements. For `n = 0` this is the junk value
 `Nat.card = 0` of the infinite group `AddCircle p`. -/
@@ -451,6 +499,18 @@ theorem ncard_range_nsmul_coe_rat (q : ℚ) :
   rw [← AddSubmonoid.coe_multiples, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe,
     Nat.card_addSubmonoidMultiples, addOrderOf_coe_rat]
 
+/-- For a rational number `q`, the multiples `m * q` and `n * q` have the same fractional part
+exactly when `m` and `n` are congruent modulo the denominator of `q`. -/
+theorem _root_.Int.fract_natCast_mul_ratCast_eq_iff [FloorRing 𝕜] (q : ℚ) {m n : ℕ} :
+    Int.fract (m * (q : 𝕜)) = Int.fract (n * (q : 𝕜)) ↔ m ≡ n [MOD q.den] := by
+  have : Fact ((0 : 𝕜) < 1) := ⟨one_pos⟩
+  -- Route: `m ≡ n [MOD q.den]` is `m • ↑q = n • ↑q` in `AddCircle 1`, as `q.den` is the order of
+  -- `↑q`; that is `↑(m * q) = ↑(n * q)`, i.e. `m * q - n * q` is an integer, which is the equality
+  -- of fractional parts.
+  rw [← addOrderOf_coe_rat (p := (1 : 𝕜)) (q := q), ← nsmul_eq_nsmul_iff_modEq, ← coe_nsmul,
+    ← coe_nsmul, Int.fract_eq_fract, ← sub_eq_zero, ← coe_sub, coe_eq_zero_iff]
+  simp [eq_comm]
+
 end RationalMultiple
 
 section PeriodDiv
@@ -494,6 +554,14 @@ theorem nsmul_coe_period_div {d : ℕ} (hd : d ∣ n) :
 theorem nsmul_coe_period_div_of_mul_eq {a b d : ℕ} (h : a * d = b) (hd : 0 < d) :
     d • ((p / b : 𝕜) : AddCircle p) = ((p / a : 𝕜) : AddCircle p) := by
   rw [nsmul_coe_period_div p (Dvd.intro_left _ h), ← h, Nat.mul_div_cancel _ hd]
+
+/-- The points `-(p / 2)` and `p / 2` of `AddCircle p` agree: they differ by the period. When `2`
+vanishes in `𝕜`, both sides are `0`. -/
+theorem coe_neg_period_div_two : ((-(p / 2) : 𝕜) : AddCircle p) = ((p / 2 : 𝕜) : AddCircle p) := by
+  rcases eq_or_ne (2 : 𝕜) 0 with h2 | h2
+  · rw [h2, div_zero, neg_zero]
+  · have : NeZero (2 : 𝕜) := ⟨h2⟩
+    rw [← coe_add_period, neg_add_eq_sub, sub_half]
 
 end PeriodDiv
 
@@ -682,6 +750,11 @@ theorem toRatAddCircle_natCast (k : ℕ) :
     toRatAddCircle n (k : ZMod n) = ((k / n : ℚ) : AddCircle (1 : ℚ)) := by
   simpa using toRatAddCircle_intCast n (k : ℤ)
 
+/-- The residue class of `1` maps to the class of `1 / n` in the rational circle. -/
+@[simp]
+theorem toRatAddCircle_one : toRatAddCircle n 1 = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
+  simpa only [Nat.cast_one] using toRatAddCircle_natCast n 1
+
 /-- The value of `ZMod.toRatAddCircle` on the canonical representative of a residue class. -/
 theorem toRatAddCircle_apply (x : ZMod n) :
     toRatAddCircle n x = ((x.val / n : ℚ) : AddCircle (1 : ℚ)) := by
@@ -693,6 +766,14 @@ theorem toRatAddCircle_apply (x : ZMod n) :
     have hx : ((x.val : ℕ) : ZMod n) = x := ZMod.natCast_rightInverse x
     conv_lhs => rw [← hx]
     rw [toRatAddCircle_natCast]
+
+/-- Transport along an equality of moduli commutes with the embeddings of `ℤ/m` and `ℤ/n` into
+`ℚ/ℤ`. -/
+@[simp]
+theorem toRatAddCircle_ringEquivCongr {m : ℕ} (h : m = n) (x : ZMod m) :
+    toRatAddCircle n (ZMod.ringEquivCongr h x) = toRatAddCircle m x := by
+  subst h
+  rw [ZMod.ringEquivCongr_refl_apply]
 
 /-- Only the zero residue has integral image in `ℚ/ℤ`. -/
 @[simp]
@@ -732,5 +813,34 @@ theorem exists_toRatAddCircle_eq_of_nsmul_eq_zero [NeZero n] {v : AddCircle (1 :
     rw [toRatAddCircle_range, AddSubgroup.torsionBy.nsmul_iff]
     exact hv
   exact AddMonoidHom.mem_range.mp hmem
+
+/-- Every element of `ℚ/ℤ` is the image of a residue class under the rational-circle character
+of `ℤ/n` for some nonzero `n`: the class of `q` is the image of `q.num` modulo `q.den`. -/
+theorem exists_toRatAddCircle_eq (v : AddCircle (1 : ℚ)) :
+    ∃ m ≠ 0, ∃ a : ZMod m, toRatAddCircle m a = v := by
+  obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective v
+  exact ⟨q.den, q.den_ne_zero, q.num, by rw [toRatAddCircle_intCast, Rat.num_div_den]⟩
+
+/-- Compatibility with the inclusion `ℤ/n → ℤ/N`, `k ↦ (N / n) k`, of character groups for
+`n ∣ N`: the class of `(N / n) k` modulo `N` and the class of `k` modulo `n` have the same image
+`k / n` in `ℚ/ℤ`. -/
+theorem toRatAddCircle_natCast_div_mul {N : ℕ} [NeZero N] (hnN : n ∣ N) (k : ℕ) :
+    toRatAddCircle N ((N / n * k : ℕ) : ZMod N) = toRatAddCircle n (k : ZMod n) := by
+  obtain ⟨m, rfl⟩ := hnN
+  have hm : m ≠ 0 := right_ne_zero_of_mul (NeZero.ne (n * m))
+  have hn : n ≠ 0 := left_ne_zero_of_mul (NeZero.ne (n * m))
+  rw [toRatAddCircle_natCast, toRatAddCircle_natCast, Nat.mul_div_cancel_left m (by omega)]
+  congr 1
+  push_cast
+  field_simp
+
+/-- The rational characters `k / n` of the residues `0 ≤ k < n` are pairwise distinct in `ℚ/ℤ`. -/
+theorem toRatAddCircle_natCast_injective :
+    Function.Injective fun k : Fin n ↦ toRatAddCircle n ((k : ℕ) : ZMod n) := by
+  intro i j h
+  have : NeZero n := ⟨i.pos.ne'⟩
+  have h' := congrArg ZMod.val (toRatAddCircle_injective n h)
+  simp only [ZMod.val_natCast_of_lt i.isLt, ZMod.val_natCast_of_lt j.isLt] at h'
+  exact Fin.ext h'
 
 end ZMod

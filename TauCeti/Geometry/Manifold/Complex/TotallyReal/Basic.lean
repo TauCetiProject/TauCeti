@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.TotallyReal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -211,8 +212,8 @@ images. -/
 theorem _root_.Diffeomorph.isMaximalTotallyRealMap_comp_diffeomorph_iff
     (φ : P ≃ₘ^n⟮I', I'⟯ N) (hn : n ≠ 0) :
     IsMaximalTotallyRealMap I' I A (f ∘ φ) ↔ IsMaximalTotallyRealMap I' I A f := by
-  simp only [isMaximalTotallyRealMap_iff, φ.range_mfderiv_comp_diffeomorph hn,
-    Function.comp_apply]
+  simp only [isMaximalTotallyRealMap_iff,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -249,6 +250,14 @@ theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap_of
   intro x
   have hx := (SmoothTwoForm.IsNondegenerate.isLagrangianMap_iff_forall).1 h x
   exact hx.isMaximalTotallyReal_of_tames (htame x)
+
+omit [FiniteDimensional ℝ F] in
+/-- A Lagrangian tangent image is maximal totally real for every smooth almost complex structure
+tamed by the ambient form. -/
+theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap
+    (h : hσ.IsLagrangianMap I' f) {J : SmoothAlmostComplexStructure I M} (htame : σ.Tames J) :
+    IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f :=
+  h.isMaximalTotallyRealMap_of_tames fun x ↦ hσ.tames_iff.1 htame (f x)
 
 /-- A half-dimensional `C^n` embedding with Lagrangian tangent images is totally real for
 any pointwise field tame along the image. This allows arbitrary finite embedding regularity. -/

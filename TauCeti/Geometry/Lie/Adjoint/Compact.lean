@@ -7,16 +7,21 @@ module
 
 public import TauCeti.Algebra.Lie.InvariantForm.Positive
 public import TauCeti.Algebra.Lie.InvariantForm.RankOne
+public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Center
+public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Decomposition
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
-# The centre and derived algebra of a compact Lie group
+# The Lie algebra of a compact Lie group
 
 The Lie algebra of a compact finite-dimensional real smooth Lie group is the direct sum
 of its centre and derived ideal. The derived algebra is centreless and semisimple, and
 its Killing form is negative definite. On the whole Lie algebra the Killing form is
 nonpositive, with diagonal zero exactly on the centre. Unless it is abelian, the Lie algebra
-contains a copy of `so(3) ≅ 𝔰𝔲(2)`. Connectedness is not required.
+contains a copy of `so(3) ≅ 𝔰𝔲(2)`. The Lie algebra also has a root-plane decomposition, for a
+separating invariant form, over an abelian subspace containing a regular element, and the subspace
+of any root-plane decomposition with nonzero roots is the direct sum of the centre and its part in
+the derived algebra. Connectedness is not required.
 
 ## Main results
 
@@ -36,6 +41,12 @@ contains a copy of `so(3) ≅ 𝔰𝔲(2)`. Connectedness is not required.
   the derived algebra has negative-definite Killing form.
 * `TauCeti.Lie.exists_injective_lieHom_soThree_of_compactSpace`: a non-abelian Lie algebra of a
   compact Lie group receives an injective homomorphism from `so(3) ≅ 𝔰𝔲(2)`.
+* `TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra`: the Lie algebra carries a
+  separating invariant form and a root-plane decomposition, with two-dimensional planes, over an
+  abelian subspace containing a regular element.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_comap_center_comap_derivedSeries_of_compactSpace`:
+  the subspace `t` of a root-plane decomposition with nonzero roots is the direct sum of the
+  centre and of `t ∩ [𝔤, 𝔤]`.
 
 ## References
 
@@ -154,4 +165,54 @@ theorem exists_injective_lieHom_soThree_of_compactSpace
     exists_posDef_orthogonal_derivedSeries_one_eq_center_of_compactSpace (I := I) (G := G)
   exact B.exists_injective_lieHom_soThree hsymm hpos hinv hG
 
+/-- **A root-plane decomposition of the Lie algebra of a compact Lie group.** The Lie algebra `𝔤`
+of a compact Lie group carries a separating invariant form `B` and a root-plane decomposition
+`𝔤 = t + Σ F_k` for `B`, with planes of dimension two, over an abelian subspace `t` containing a
+regular element, at which no root vanishes. -/
+theorem _root_.TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra :
+    ∃ (B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)) (t : Submodule ℝ (GroupLieAlgebra I G))
+      (r : ℕ) (α : Fin r → Module.Dual ℝ t) (F : Fin r → Submodule ℝ (GroupLieAlgebra I G))
+      (J : (k : Fin r) → Module.End ℝ (F k)),
+      IsRootPlaneDecomposition B t α F J ∧ (∀ k, Module.finrank ℝ (F k) = 2) ∧
+        B.lieInvariant (GroupLieAlgebra I G) ∧ B.SeparatingLeft ∧ ∃ X : t, ∀ k, α k X ≠ 0 := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- An `Ad`-invariant inner product, and a maximal abelian subspace for it.
+  obtain ⟨B, hBinv, hBs, hpos, hsep⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
+  have hB : B.lieInvariant (GroupLieAlgebra I G) :=
+    lieInvariant_of_isInvariantForm_adjointRepresentation hBinv
+  obtain ⟨t, r, α, F, J, hD, hF, hX⟩ := TauCeti.exists_isRootPlaneDecomposition hBs hpos hB
+  exact ⟨B, t, r, α, F, J, hD, hF, hB, hsep, hX⟩
+
 end TauCeti.Lie
+
+namespace TauCeti.IsRootPlaneDecomposition
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [CompactSpace G]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- **The torus splits into the centre and a semisimple part.** In a root-plane decomposition with
+nonzero roots over a subspace `t` of the Lie algebra `𝔤` of a compact Lie group, `t` is the direct
+sum of the centre of `𝔤`, which lies in `t`, and its part `t ∩ [𝔤, 𝔤]` in the derived algebra. No
+condition on the invariant form `B` of the decomposition is needed. -/
+theorem isCompl_comap_center_comap_derivedSeries_of_compactSpace
+    {ι : Type*} [Finite ι] {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Module.Dual ℝ t}
+    {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
+    (hD : IsRootPlaneDecomposition B t α F J) (hα : ∀ i, α i ≠ 0) :
+    IsCompl ((center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype)
+      ((derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype) :=
+  Submodule.isCompl_comap_subtype_of_isCompl_of_le
+    (LieSubmodule.isCompl_toSubmodule.mpr
+      ((LieEquiv.isCompl_center_derivedSeries_iff
+        (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint)).mp
+        Lie.isCompl_center_derivedSeries_one_of_compactSpace))
+    (hD.center_le hα)
+
+end TauCeti.IsRootPlaneDecomposition

@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -28,8 +28,10 @@ algebra `A` with a linear map `d`, with operations `m_{n+1}` and `m'_{n+1}`. A *
 relations of an `A∞` morphism, as in Lipshitz, Ozsváth and Thurston (§2.1): every Koszul sign
 is `1`. Their length-zero case says that `f₁` is a chain map for `m₁` and `m'₁`. These are the
 morphisms of type `A` modules of bordered Heegaard Floer homology, which induce chain maps of box
-tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Basic`). Tau Ceti's morphisms of graded `A∞`
-modules (`TauCeti.AInfinityRightModuleHom`) do not apply here, since the modules are ungraded.
+tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Hom`). Tau Ceti's morphisms of graded `A∞`
+modules (`TauCeti.AInfinityRightModuleHom`) do not apply here, since the modules are ungraded; over
+a DG algebra in characteristic two they forget to morphisms of this kind
+(`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom`).
 
 * **Mapping cones.** The relations of a morphism make the operations
   `(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + f_{n+1}(m, a…))` on `M × M'` satisfy the `A∞`

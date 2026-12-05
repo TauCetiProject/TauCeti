@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration
+public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
+public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 
 /-!
 # Slices and coslices of quasicategories
@@ -30,10 +32,14 @@ fibrations (HTT Proposition 2.1.2.1). Those are proved through the pushout-join 
   `SSet.coslice.leftFibration_map`, `SSet.coslice.leftFibration_π`, `SSet.coslice.quasicategory`
   are the duals for coslices.
 * `SSet.slice.hasLift_of_isEquivalence`: the restriction of cones along a monomorphism lifts, with
-  prescribed source, every edge whose image in `C` is an equivalence.
+  prescribed source, every edge whose image in `C` is an equivalence;
+  `SSet.slice.hasLift_restrictionMap_of_isEquivalence` is the relative form, for the relative
+  slice map of an inner fibration to a quasicategory.
+* `SSet.slice.rlp_map_of_leftAnodyneExtensions`: the restriction of cones along a left anodyne
+  extension is a trivial fibration; `SSet.coslice.rlp_map_of_rightAnodyneExtensions` is the dual for
+  cocones and right anodyne extensions.
 * `SSet.slice.hasLiftingProperty_map_horn_ι`: for a simplex `τ : Δ[m] ⟶ C` and `j < m`, the
-  restriction of cones `C_{/τ} ⟶ C_{/(Λ[m, j] ⟶ Δ[m] ⟶ C)}` is a trivial fibration, by the inner
-  horns `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])`; in particular
+  restriction of cones `C_{/τ} ⟶ C_{/(Λ[m, j] ⟶ Δ[m] ⟶ C)}` is a trivial fibration; in particular
   (`SSet.slice.hasLiftingProperty_map_δ_one`) so is the restriction `C_{/g} ⟶ C_{/g(0)}` of cones
   over an edge `g` to cones over its source.
 
@@ -60,14 +66,18 @@ variable {C : SSet.{u}}
 
 namespace slice
 
+/-- The restriction of cones for diagrams in a terminal simplicial set is an isomorphism. -/
+private lemma isIso_map_terminal_from (p : K ⟶ C) (j : L ⟶ K) :
+    IsIso (map j (𝟙 _) (by simp) :
+      slice (p ≫ terminal.from C) ⟶ slice (j ≫ p ≫ terminal.from C)) :=
+  isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
+
 /-- For a quasicategory `C`, a diagram `p : K ⟶ C` and a monomorphism `j : L ⟶ K`, the
 restriction of cones `C_{/p} ⟶ C_{/j ≫ p}` is a right fibration. It is the relative slice map of
 `C ⟶ Δ[0]`, followed by an isomorphism. -/
 instance rightFibration_map [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [Mono j] :
     RightFibration (map j (𝟙 C) (by simp) : slice p ⟶ slice (j ≫ p)) := by
-  have : IsIso (map j (𝟙 _) (by simp) :
-      slice (p ≫ terminal.from C) ⟶ slice (j ≫ p ≫ terminal.from C)) :=
-    isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
+  have := isIso_map_terminal_from p j
   rw [← restrictionMap_fst j (terminal.from C) p]
   infer_instance
 
@@ -99,6 +109,43 @@ theorem hasLift_of_isEquivalence [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [
       ((isEquivalence_iff_of_edge_eq (by rw [map_edge, mk'_edge, mk'_edge, yonedaEquiv_comp])).2
         hb))
 
+open Edge in
+/-- For an inner fibration `p : X ⟶ S` to a quasicategory, a diagram `σ : K ⟶ X` and a
+monomorphism `j : L ⟶ K`, **the relative slice map
+`X_{/σ} ⟶ X_{/j ≫ σ} ×_{S_{/j ≫ σ ≫ p}} S_{/σ ≫ p}` lifts, with prescribed source, every edge
+whose image in `X` is an equivalence**: a commutative square from `Λ[1, 0] ⟶ Δ[1]` to it has a
+lift when the edge of `X` underlying its bottom edge is an equivalence. This is the relative form
+of `SSet.slice.hasLift_of_isEquivalence`: the target of the relative slice map lies over `X` by a
+right fibration, a base change of the restriction of cones `S_{/σ ≫ p} ⟶ S_{/j ≫ σ ≫ p}` followed
+by the projection `X_{/j ≫ σ} ⟶ X`, and right fibrations reflect equivalences. -/
+theorem hasLift_restrictionMap_of_isEquivalence {X S : SSet.{u}} [Quasicategory S] (p : X ⟶ S)
+    [InnerFibration p] (σ : K ⟶ X) (j : L ⟶ K) [Mono j] {t : (Λ[1, 0] : SSet) ⟶ slice σ}
+    {b : Δ[1] ⟶ pullback (map (𝟙 L) p (by simp) : slice (j ≫ σ) ⟶ slice (j ≫ σ ≫ p))
+      (map j (𝟙 S) (by simp) : slice (σ ≫ p) ⟶ slice (j ≫ σ ≫ p))}
+    (sq : CommSq t Λ[1, 0].ι (restrictionMap j p σ) b)
+    (hb : (Edge.mk' (yonedaEquiv (b ≫ pullback.fst _ _ ≫ π (j ≫ σ)))).IsEquivalence) :
+    sq.HasLift := by
+  have := quasicategory_of_innerFibration p
+  let f₁ : slice (j ≫ σ) ⟶ slice (j ≫ σ ≫ p) := map (𝟙 L) p (by simp)
+  let f₂ : slice (σ ≫ p) ⟶ slice (j ≫ σ ≫ p) := map j (𝟙 S) (by simp)
+  have : RightFibration (pullback.fst f₁ f₂) :=
+    RightFibration.of_isPullback (IsPullback.of_hasPullback _ _).flip
+  have := quasicategory_of_innerFibration (pullback.fst f₁ f₂ ≫ π (j ≫ σ))
+  exact RightFibration.hasLift_of_isEquivalence _ sq
+    ((isEquivalence_map_iff_of_rightFibration (pullback.fst f₁ f₂ ≫ π (j ≫ σ)) _).1
+      ((isEquivalence_iff_of_edge_eq (by rw [map_edge, mk'_edge, mk'_edge, yonedaEquiv_comp])).2
+        hb))
+
+/-- For a quasicategory `C` and a left anodyne extension `j : L ⟶ K`, **the restriction of cones
+`C_{/p} ⟶ C_{/j ≫ p}` is a trivial fibration**. This is the case `S = Δ[0]` of
+`SSet.slice.rlp_restrictionMap`. -/
+theorem rlp_map_of_leftAnodyneExtensions [Quasicategory C] (p : K ⟶ C) {j : L ⟶ K}
+    (hj : leftAnodyneExtensions j) : (monomorphisms SSet.{u}).rlp
+      (map j (𝟙 C) (by simp) : slice p ⟶ slice (j ≫ p)) := by
+  have := isIso_map_terminal_from p j
+  rw [← restrictionMap_fst j (terminal.from C) p]
+  exact MorphismProperty.comp_mem _ _ _ (rlp_restrictionMap j hj _ p) (rlp_of_isIso _ _)
+
 variable {m : ℕ} {j : Fin (m + 1)}
 
 /-- For a quasicategory `C`, a simplex `τ : Δ[m] ⟶ C` and `j < m`, **the restriction of cones
@@ -108,34 +155,9 @@ says that maps `(X ⋆ Δ[m]) ∪ (Y ⋆ Λ[m, j]) ⟶ C` extending `τ` extend 
 theorem hasLiftingProperty_map_horn_ι [Quasicategory C] (hj : j < Fin.last m) (τ : Δ[m] ⟶ C)
     {X Y : SSet.{u}} (i : X ⟶ Y) [Mono i] :
     HasLiftingProperty i
-      (map Λ[m, j].ι (𝟙 C) (by simp) : slice τ ⟶ slice (Λ[m, j].ι ≫ τ)) := by
-  suffices (monomorphisms SSet.{u}).rlp
-      (map Λ[m, j].ι (𝟙 C) (by simp) : slice τ ⟶ slice (Λ[m, j].ι ≫ τ)) from
-    this i (monomorphisms.infer_property i)
-  rw [rlp_monomorphisms]
-  rintro _ _ _ ⟨n⟩
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  -- The square amounts to maps `∂Δ[n] ⋆ Δ[m] ⟶ C` and `Δ[n] ⋆ Λ[m, j] ⟶ C` agreeing on
-  -- `∂Δ[n] ⋆ Λ[m, j]`. Glue them on the pushout-join and extend along the inner horn inclusion.
-  have hw : join.map (𝟙 _) Λ[m, j].ι ≫ (homEquiv a).val =
-      join.map ∂Δ[n].ι (𝟙 _) ≫ (homEquiv b).val :=
-    by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w
-  have hpush := Subcomplex.unionJoin.isPushout ∂Δ[n] Λ[m, j]
-  have := join.innerAnodyneExtensions_unionJoin_boundary_horn n hj (terminal.from C)
-    (mem_innerFibrations _)
-  have sq' : CommSq (hpush.desc (homEquiv a).val (homEquiv b).val hw)
-      (Subcomplex.unionJoin ∂Δ[n] Λ[m, j]).ι (terminal.from C) (terminal.from _) :=
-    ⟨Subsingleton.elim _ _⟩
-  have h₁ : join.map ∂Δ[n].ι (𝟙 _) ≫ sq'.lift = (homEquiv a).val := by
-    rw [← Subcomplex.unionJoin.ι₁_ι, Category.assoc, sq'.fac_left, IsPushout.inl_desc]
-  have h₂ : join.map (𝟙 _) Λ[m, j].ι ≫ sq'.lift = (homEquiv b).val := by
-    rw [← Subcomplex.unionJoin.ι₂_ι, Category.assoc, sq'.fac_left, IsPushout.inr_desc]
-  refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, ?_, ?_⟩⟩⟩
-  · calc join.inr _ _ ≫ sq'.lift = join.inr _ _ ≫ join.map ∂Δ[n].ι (𝟙 _) ≫ sq'.lift := by
-          rw [join.inr_map_assoc, Category.id_comp]
-      _ = τ := by rw [h₁, (homEquiv a).property]
-  · exact hom_ext (by rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁])
-  · exact hom_ext (by rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, h₂])
+      (map Λ[m, j].ι (𝟙 C) (by simp) : slice τ ⟶ slice (Λ[m, j].ι ≫ τ)) :=
+  rlp_map_of_leftAnodyneExtensions τ (leftAnodyneExtensions.horn_ι hj) i
+    (monomorphisms.infer_property i)
 
 /-- For a quasicategory `C` and an edge `g : Δ[1] ⟶ C` with source `p : Δ[0] ⟶ C`, **the
 restriction of cones `C_{/g} ⟶ C_{/p}` to the source of `g` is a trivial fibration**: it has the
@@ -149,11 +171,7 @@ theorem hasLiftingProperty_map_δ_one [Quasicategory C] (g : Δ[1] ⟶ C) {p : �
   -- isomorphism, through which restricting to the source factors as restricting to `Λ[1, 0]`.
   let e : Δ[0] ⟶ (Λ[1, 0] : SSet.{u}) := horn.ι 0 1 (by decide)
   have he : e ≫ Λ[1, 0].ι = stdSimplex.δ 1 := horn.ι_ι _ _ _
-  have : IsIso e := ⟨stdSimplex.isTerminalObj₀.from _, stdSimplex.isTerminalObj₀.hom_ext _ _,
-    horn.hom_ext' fun j hj ↦ by
-      obtain rfl : j = 1 := Fin.eq_one_of_ne_zero j hj
-      rw [← Category.assoc, stdSimplex.isTerminalObj₀.hom_ext (horn.ι 0 1 hj ≫ _) (𝟙 _),
-        Category.id_comp, Category.comp_id]⟩
+  have : IsIso e := horn.isIso_ι_one 0 1 (by decide)
   have hmap : map (stdSimplex.δ 1) (𝟙 C) h = map (q := Λ[1, 0].ι ≫ g) Λ[1, 0].ι (𝟙 C) (by simp) ≫
       map e (𝟙 C) (by rw [← h, ← he]; simp) := by
     -- After `map_comp`, the two sides differ only in the restriction maps, equal by `he`.
@@ -167,16 +185,30 @@ end slice
 
 namespace coslice
 
+/-- The restriction of cocones for diagrams in a terminal simplicial set is an isomorphism. -/
+private lemma isIso_map_terminal_from (p : K ⟶ C) (j : L ⟶ K) :
+    IsIso (map j (𝟙 _) (by simp) :
+      coslice (p ≫ terminal.from C) ⟶ coslice (j ≫ p ≫ terminal.from C)) :=
+  isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
+
 /-- For a quasicategory `C`, a diagram `p : K ⟶ C` and a monomorphism `j : L ⟶ K`, the
 restriction of cocones `C_{p/} ⟶ C_{j ≫ p/}` is a left fibration. It is the relative coslice map
 of `C ⟶ Δ[0]`, followed by an isomorphism. -/
 instance leftFibration_map [Quasicategory C] (p : K ⟶ C) (j : L ⟶ K) [Mono j] :
     LeftFibration (map j (𝟙 C) (by simp) : coslice p ⟶ coslice (j ≫ p)) := by
-  have : IsIso (map j (𝟙 _) (by simp) :
-      coslice (p ≫ terminal.from C) ⟶ coslice (j ≫ p ≫ terminal.from C)) :=
-    isIso_of_isTerminal (isTerminal _ terminalIsTerminal) (isTerminal _ terminalIsTerminal) _
+  have := isIso_map_terminal_from p j
   rw [← restrictionMap_fst j (terminal.from C) p]
   infer_instance
+
+/-- For a quasicategory `C` and a right anodyne extension `j : L ⟶ K`, **the restriction of
+cocones `C_{p/} ⟶ C_{j ≫ p/}` is a trivial fibration**. This is the case `S = Δ[0]` of
+`SSet.coslice.rlp_restrictionMap`. -/
+theorem rlp_map_of_rightAnodyneExtensions [Quasicategory C] (p : K ⟶ C) {j : L ⟶ K}
+    (hj : rightAnodyneExtensions j) : (monomorphisms SSet.{u}).rlp
+      (map j (𝟙 C) (by simp) : coslice p ⟶ coslice (j ≫ p)) := by
+  have := isIso_map_terminal_from p j
+  rw [← restrictionMap_fst j (terminal.from C) p]
+  exact MorphismProperty.comp_mem _ _ _ (rlp_restrictionMap j hj _ p) (rlp_of_isIso _ _)
 
 /-- The projection of the coslice of a quasicategory is a left fibration. It is the restriction of
 cocones to the empty diagram, followed by an isomorphism. -/
@@ -191,5 +223,20 @@ instance quasicategory [Quasicategory C] (p : K ⟶ C) : Quasicategory (coslice 
   quasicategory_of_innerFibration (π p)
 
 end coslice
+
+namespace comma
+
+variable {A B : SSet.{u}} (i : A ⟶ B) (b : B _⦋0⦌)
+
+/-- The comma projection is a left fibration when its codomain diagram lands in
+a quasicategory. -/
+instance leftFibration_π [Quasicategory B] : LeftFibration (π i b) :=
+  LeftFibration.of_isPullback (isPullback i b).flip
+
+/-- The comma simplicial set is a quasicategory when both `A` and `B` are. -/
+instance quasicategory [Quasicategory A] [Quasicategory B] : Quasicategory (comma i b) :=
+  quasicategory_of_innerFibration (π i b)
+
+end comma
 
 end SSet

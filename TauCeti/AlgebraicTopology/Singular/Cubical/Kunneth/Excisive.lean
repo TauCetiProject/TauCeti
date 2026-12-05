@@ -53,6 +53,14 @@ semisimple ring such as a field, and over any commutative ring when the relative
 `(x, y)`, so the local homology of `X × Y` at `(x, y)` is computed from the local homology of the
 factors.
 
+On classes coming from absolute homology the Künneth map is the singular cross product: the
+Künneth class of the images of `a ∈ Hₚ(X; k)` and `b ∈ H_q(Y; k)` is the image of `a × b`
+(`TauCeti.ι_singularHomologyKunnethPair_singularHomologyπ_tmul`). At the chain level, the cubical
+cross product of pairs on images of absolute chains is the absolute cubical cross product
+(`TauCeti.tensorHom_π_cubicalCrossProductPair_cubicalChainComplexProdToSingular`), and the
+absolute cubical and simplicial cross products agree on homology
+(`TauCeti.singularCubicalHomologyIso_inv_homologyMap_cubicalCrossProduct_homologyCross`).
+
 ## Main definitions
 
 * `TauCeti.cubicalChainComplexProdToSingular k A B`: the comparison
@@ -70,10 +78,14 @@ factors.
   quasi-isomorphism.
 * `TauCeti.cubicalChainComplexProdToSingular_naturality`,
   `TauCeti.singularHomologyKunnethPair_naturality`: naturality in both pairs.
+* `TauCeti.cubicalChainComplexProdComparison_comp_cubicalToSingularRel`: naturality in a map out
+  of the product.
 * `TauCeti.tensorHom_ι_cubicalHomologyKunnethPair_comp_cubicalChainComplexProdToSingular`: the
   cubical Künneth class of arbitrary pairs, read in the singular homology of the pairs it maps to.
 * `TauCeti.ι_singularHomologyKunnethPair`: on each summand the Künneth map is the cubical cross
   product of pairs, read in singular homology.
+* `TauCeti.ι_singularHomologyKunnethPair_singularHomologyπ_tmul`: on the images of absolute
+  classes the Künneth map is the singular cross product.
 * `TauCeti.isIso_singularHomologyKunnethPair_of_isSemisimpleRing`,
   `TauCeti.isIso_singularHomologyKunnethPair_of_projective`: the Künneth theorem for a product of
   open pairs.
@@ -292,6 +304,36 @@ theorem cubicalChainComplexProdToSingular_naturality :
     π_cubicalChainComplexProdToSingular_assoc, cubicalToSingularRel_naturality_assoc,
     ← TopPair.singularChainComplexMap_comp, ← TopPair.singularChainComplexMap_comp, hpair]
 
+omit hg hh in
+/-- **Naturality of the comparison in a map out of the product.** For a continuous map
+`f : X × Y → Z` carrying `A × Y ∪ X × B` into `C`, carrying the cubical chains of the product of the
+pairs `(X, A)` and `(Y, B)` along `f` to the relative cubical chains of `(Z, C)` and then to
+singular chains is the comparison of the product with singular chains followed by the singular
+chain map of `f`. -/
+@[reassoc]
+theorem cubicalChainComplexProdComparison_comp_cubicalToSingularRel {Z : Type u}
+    [TopologicalSpace Z] {C : Set Z} (f : C(↑(X ⊗ Y), Z))
+    (hf : Set.MapsTo (TopCat.ofHom (X := ↑(X ⊗ Y)) f) (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) C) :
+    (ofSubset A).cubicalChainComplexProdComparison k (ofSubset B) ≫
+        cubicalChainComplexMap k
+          (ofSubsetMap (TopCat.ofHom (X := ↑((ofSubset A).fst ⊗ (ofSubset B).fst)) f)
+            (hf.mono_left (Set.union_subset_union (Set.preimage_mono range_ofSubset_map.subset)
+              (Set.preimage_mono range_ofSubset_map.subset)))) ≫
+          cubicalToSingularRel k (ofSubset (X := TopCat.of Z) C) =
+      cubicalChainComplexProdToSingular k A B ≫
+        TopPair.singularChainComplexMap (ofSubsetMap (X := X ⊗ Y) _ hf) (ModuleCat.of k k) := by
+  refine coequalizer.hom_ext ?_
+  rw [π_cubicalChainComplexProdComparison_assoc, ← Category.assoc, ← cubicalChainComplexMap_comp,
+    cubicalToSingularRel_naturality, π_cubicalChainComplexProdToSingular_assoc,
+    ← TopPair.singularChainComplexMap_comp]
+  refine congrArg (_ ≫ TopPair.singularChainComplexMap · _) (hom_ext_of_fst _ ?_)
+  simp only [Hom.fst_comp, prodLeftToProdSubspace_fst, prodLeftToPreimageUnion_fst, ofSubsetMap_fst]
+  -- Both sides are `𝟙 _ ≫ TopCat.ofHom f`, with the identity typed on the ambient space of the
+  -- product subspace on the left and on `X ⊗ Y` on the right; these agree only up to unfolding,
+  -- so neither `rw [Category.id_comp]` nor `simp only [ofSubsetMap_fst]` can see the left
+  -- composite.
+  exact (Category.id_comp _).trans ((ofSubsetMap_fst _ _).trans (Category.id_comp _).symm)
+
 end Naturality
 
 section Kunneth
@@ -381,6 +423,89 @@ theorem singularHomologyKunnethPair_naturality {X' Y' : TopCat.{u}} {A' : Set X'
     ← TopPair.singularCubicalHomologyIso_hom_naturality,
     ← TopPair.singularCubicalHomologyIso_hom_naturality, ← tensorHom_comp_tensorHom_assoc,
     homologyCross_naturality_assoc, hnat]
+
+/-- On the images of absolute chains, the cubical cross product of pairs followed by the comparison
+with singular chains is the absolute cubical cross product, read in singular chains and then in
+the relative singular chains of `(X × Y, A × Y ∪ X × B)`. -/
+@[reassoc]
+theorem tensorHom_π_cubicalCrossProductPair_cubicalChainComplexProdToSingular :
+    (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset A).map) ⊗ₘ
+        cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset B).map)) ≫
+      cubicalCrossProductPair k (ofSubset A) (ofSubset B) ≫
+        cubicalChainComplexProdToSingular k A B =
+      cubicalCrossProduct k X Y ≫ (cubicalToSingular k).app (X ⊗ Y) ≫
+        singularRelπ k (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)) := by
+  rw [tensorHom_def', Category.assoc, whiskerRight_π_cubicalCrossProductPair_assoc,
+    whiskerLeft_π_cubicalCrossProductRel_assoc, π_cubicalChainComplexProdToSingular]
+  have h₁ := π_cubicalToSingularRel_assoc k ((ofSubset B).prodLeft (ofSubset A).fst)
+    (singularChainComplexMap (prodLeftToPreimageUnion A B) (ModuleCat.of k k))
+  have h₂ := singularRelπ_naturality k (prodLeftToPreimageUnion A B)
+  rw [prodLeftToPreimageUnion_fst] at h₂
+  -- The ambient space of `(X × Y, X × B)` is `X ⊗ Y` only up to unfolding, so the remaining
+  -- composites are matched by terms rather than by rewriting.
+  refine (Category.assoc _ _ _).trans ?_
+  refine congrArg (cubicalCrossProduct k X Y ≫ ·) (h₁.trans (congrArg (_ ≫ ·) (h₂.symm.trans ?_)))
+  exact (congrArg (· ≫ _) ((singularChains k).map_id _)).trans (Category.id_comp _)
+
+/-- On the images of absolute cubical classes, the Künneth map of a product of pairs is the
+absolute cubical cross product followed by the comparison with singular homology and the map to
+relative singular homology. -/
+private theorem tensorHom_singularCubicalHomologyIso_inv_ι_singularHomologyKunnethPair
+    (p q n : ℕ) (h : p + q = n) :
+    (homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset A).map)) p ≫
+          (TopPair.singularCubicalHomologyIso k (ofSubset A) p).inv ⊗ₘ
+        homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map (ofSubset B).map)) q ≫
+          (TopPair.singularCubicalHomologyIso k (ofSubset B) q).inv) ≫
+      GradedObject.Monoidal.ιTensorObj
+        (fun p ↦ (ofSubset A).singularHomology (ModuleCat.of k k) p)
+        (fun q ↦ (ofSubset B).singularHomology (ModuleCat.of k k) q) p q n h ≫
+        singularHomologyKunnethPair k A B n =
+      homologyCross ((normalizedCubicalChainComplex k).obj X)
+          ((normalizedCubicalChainComplex k).obj Y) p q n h ≫
+        homologyMap (cubicalCrossProduct k X Y) n ≫ (singularCubicalHomologyIso k (X ⊗ Y) n).inv ≫
+          (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularHomologyπ (ModuleCat.of k k) n := by
+  rw [ι_singularHomologyKunnethPair, tensorHom_comp_tensorHom_assoc, Category.assoc,
+    Category.assoc, Iso.inv_hom_id, Iso.inv_hom_id, Category.comp_id, Category.comp_id,
+    homologyCross_naturality_assoc, ← homologyMap_comp, ← homologyMap_comp,
+    singularCubicalHomologyIso_inv]
+  refine congrArg (_ ≫ ·) ?_
+  refine (congrArg (homologyMap · n)
+    (tensorHom_π_cubicalCrossProductPair_cubicalChainComplexProdToSingular k A B)).trans ?_
+  -- On homology, the comparison followed by `singularRelπ` is the comparison followed by
+  -- `singularHomologyπ`.
+  have e := homologyMap_π_comp_singularCubicalHomologyIso_inv k
+    (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)) n
+  rw [TopPair.singularCubicalHomologyIso_inv, singularCubicalHomologyIso_inv, ← homologyMap_comp,
+    π_cubicalToSingularRel] at e
+  -- The composite is split by terms since `(ofSubset _).fst` is `X ⊗ Y` only up to unfolding.
+  exact (homologyMap_comp _ _ n).trans (congrArg (_ ≫ ·) e)
+
+/-- **The Künneth map of a product of pairs on absolute classes is the cross product.** For
+classes `a ∈ Hₚ(X; k)` and `b ∈ H_q(Y; k)`, the Künneth class of their images in `Hₚ(X, A; k)`
+and `H_q(Y, B; k)` is the image in `Hₙ(X × Y, A × Y ∪ X × B; k)` of the singular cross product
+`a × b` (`TopCat.singularHomologyCrossBilinear`). So the cubical Künneth map of pairs agrees with
+the simplicial cross product on everything coming from absolute homology; no condition is placed
+on `A` and `B`. -/
+theorem ι_singularHomologyKunnethPair_singularHomologyπ_tmul (p q n : ℕ) (h : p + q = n)
+    (a : ((singularChains k).obj X).homology p) (b : ((singularChains k).obj Y).homology q) :
+    (GradedObject.Monoidal.ιTensorObj
+        (fun p ↦ (ofSubset A).singularHomology (ModuleCat.of k k) p)
+        (fun q ↦ (ofSubset B).singularHomology (ModuleCat.of k k) q) p q n h ≫
+        singularHomologyKunnethPair k A B n).hom
+      ((ofSubset A).singularHomologyπ (ModuleCat.of k k) p a ⊗ₜ
+        (ofSubset B).singularHomologyπ (ModuleCat.of k k) q b) =
+      (ofSubset (fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B)).singularHomologyπ (ModuleCat.of k k) n
+        (TopCat.singularHomologyCrossBilinear k X Y p q n h a b) := by
+  have key := congrArg (fun f ↦ f.hom ((singularCubicalHomologyIso k X p).hom a ⊗ₜ
+      (singularCubicalHomologyIso k Y q).hom b))
+    (tensorHom_singularCubicalHomologyIso_inv_ι_singularHomologyKunnethPair k A B p q n h)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at key
+  rw [singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply k (ofSubset A) p a,
+    singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply k (ofSubset B) q b]
+  refine key.trans (congrArg ((ofSubset _).singularHomologyπ (ModuleCat.of k k) n).hom
+    ((singularCubicalHomologyIso_inv_homologyMap_cubicalCrossProduct_homologyCross k X Y p q n h
+      _ _).trans ?_))
+  rw [Iso.hom_inv_id_apply, Iso.hom_inv_id_apply]
 
 variable {A B}
 

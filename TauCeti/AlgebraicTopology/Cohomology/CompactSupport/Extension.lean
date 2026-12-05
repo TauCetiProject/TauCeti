@@ -29,13 +29,16 @@ compared in the proof of Poincaré duality.
 ## Main definitions and results
 
 * `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map` and
-  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`.
+  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`, with
+  `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton` its case `K = {x}`.
 * `TopCat.compactSupportCohomologyExtend`: the extension `f_! : Hⁿ_c(U) ⟶ Hⁿ_c(X)`, characterized
   by `TopCat.compactSupportCohomologyι_comp_extend` and
   `TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_comp_extend`.
 * `TopCat.compactSupportCohomologyExtend_id` and `TopCat.compactSupportCohomologyExtend_comp`:
   functoriality, with `TopCat.singularCohomologyComplCompactsMapIso_hom_comp` and
   `TopCat.singularCohomologyComplCompactsMapIso_inv_comp` for the excision isomorphisms.
+* `TopCat.compactSupportCohomologyIsoOfHomeomorph`: a homeomorphism `U ≃ₜ X` induces an
+  isomorphism `Hⁿ_c(U) ≅ Hⁿ_c(X)`.
 * `TopCat.exists_compactSupportCohomologyExtend_eq` and
   `TopCat.compactSupportCohomologyι_eq_zero_of_restrict_eq_zero`: a class of `Hⁿ(X, X ∖ K)` with
   `K` inside the image of `f` is extended from `Hⁿ_c(U)`, and a class of `Hⁿ(U, U ∖ K)` vanishes in
@@ -108,6 +111,24 @@ theorem isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map [T2Space X] {
     · refine Or.inr fun x hx ↦ ?_
       rw [TopPair.ofSubsetMap_fst]
       exact hx
+
+/-- **Excision at a point along an open embedding.** For an open embedding `f : U ⟶ X` into a
+Hausdorff space and `x : U`, the map of pairs `(U, U ∖ {x}) ⟶ (X, X ∖ {f x})` induced by `f` is an
+isomorphism `Hⁿ(X, X ∖ {f x}) ≅ Hⁿ(U, U ∖ {x})` on relative singular cohomology: the case
+`K = {x}` of `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map`. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_compl_singleton [T2Space X] {f : U ⟶ X}
+    (hf : IsOpenEmbedding f) (x : U) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := {f x}ᶜ) f fun _ hy h ↦ hy (hf.injective h)) n) := by
+  -- The image `f '' {x}` of the compact set is `{f x}` only propositionally, so the excision
+  -- theorem is stated for a set `T` equal to `{f x}`, which is then substituted.
+  obtain ⟨T, hT, hTiso⟩ : ∃ T : Set X, T = {f x} ∧ ∀ hm,
+      IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+        (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := Tᶜ) f hm) n) :=
+    ⟨_, Set.image_singleton, fun _ ↦ isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map
+      hf {x} n⟩
+  subst hT
+  exact hTiso _
 
 /-- For compact sets `K ⊆ L` of `U`, restricting along the identity commutes with the
 excision maps of an injective `f : U ⟶ X`. -/
@@ -376,6 +397,22 @@ lemma isIso_compactSupportCohomologyExtend [T2Space U] {f : U ⟶ X} [IsIso f]
       compactSupportCohomologyExtend_congr (IsIso.inv_hom_id f) _
         (by simpa using IsOpenEmbedding.id),
       compactSupportCohomologyExtend_id]
+
+variable (R k M) in
+/-- **Cohomology with compact supports is invariant under homeomorphisms**: a homeomorphism
+`e : U ≃ₜ X` induces an isomorphism `Hⁿ_c(U) ≅ Hⁿ_c(X)`, the extension along `e`. -/
+def compactSupportCohomologyIsoOfHomeomorph [T2Space U] (e : U ≃ₜ X) (n : ℕ) :
+    U.compactSupportCohomology R k M n ≅ X.compactSupportCohomology R k M n :=
+  have := isIso_compactSupportCohomologyExtend (R := R) (k := k) (M := M)
+    (f := (isoOfHomeo e).hom) e.isOpenEmbedding n
+  asIso (compactSupportCohomologyExtend (f := (isoOfHomeo e).hom) e.isOpenEmbedding n)
+
+/-- The isomorphism induced by a homeomorphism is the extension along it. -/
+@[simp]
+lemma compactSupportCohomologyIsoOfHomeomorph_hom [T2Space U] (e : U ≃ₜ X) (n : ℕ) :
+    (compactSupportCohomologyIsoOfHomeomorph R k M e n).hom =
+      compactSupportCohomologyExtend (f := (isoOfHomeo e).hom) e.isOpenEmbedding n :=
+  (rfl)
 
 variable (R k M) in
 /-- The class in `Hⁿ_c(U)` of a class of `Hⁿ(X, X ∖ S)` restricted along `f`, extended back along

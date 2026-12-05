@@ -15,6 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.ModularForms.JacobiTheta.Bounds
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # The normalized Mellin continuation
@@ -50,6 +52,8 @@ function at negative integers: applied to the Bernoulli kernel `t / (e^t - 1)` i
 * `TauCeti.IsSmoothExpDecay.normalizedMellinContinuation_neg_nat`: `L_f(-n) = (-1)ⁿ f⁽ⁿ⁾(0)`.
 * `TauCeti.IsSmoothExpDecay.eq_normalizedMellinContinuation`: uniqueness among entire functions
   agreeing with `M(f, s) / Γ(s)` on `0 < Re s`.
+* `TauCeti.isSmoothExpDecay_ofReal`, `TauCeti.isSmoothExpDecay_ofReal_of_contDiff`: the
+  hypotheses for a real function viewed as a complex one.
 * `TauCeti.exists_normalizedMellinContinuation`: the existence statement, with the decay given by
   explicit bounds `‖f⁽ⁿ⁾(t)‖ ≤ C e^{-c t}`.
 * `TauCeti.normalizedMellinContinuation_exp_neg_mul`: for `a > 0`, `f(t) = e^{-a t}` has
@@ -245,13 +249,8 @@ theorem mellin_iteratedDerivWithin_succ (hf : IsSmoothExpDecay f) (n : ℕ) {s :
   have hinfty : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ s * iteratedDerivWithin n f (Ici 0) t) atTop
       (𝓝 0) := by
     obtain ⟨c, hc, hO⟩ := hf.isBigO_exp n
-    have hpow' : (fun t : ℝ ↦ (t : ℂ) ^ s) =O[atTop] fun t ↦ t ^ s.re := by
-      refine IsBigO.of_bound 1 ?_
-      filter_upwards [eventually_gt_atTop 0] with t ht
-      rw [norm_cpow_eq_rpow_re_of_pos ht, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _),
-        one_mul]
-    have hprod := hpow'.mul_isLittleO (hO.trans_isLittleO
-      (isLittleO_exp_neg_mul_rpow_atTop hc (-s.re)))
+    have hprod := (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) s).mul_isLittleO
+      (hO.trans_isLittleO (isLittleO_exp_neg_mul_rpow_atTop hc (-s.re)))
     refine (isLittleO_one_iff ℝ).mp (hprod.congr' EventuallyEq.rfl ?_)
     filter_upwards [eventually_gt_atTop 0] with t ht
     rw [← Real.rpow_add ht, add_neg_cancel, Real.rpow_zero]
@@ -378,6 +377,31 @@ theorem exists_normalizedMellinContinuation (f : ℝ → ℂ) (hsmooth : ContDif
   ⟨normalizedMellinContinuation f, hf.differentiable_normalizedMellinContinuation,
     fun _ hs ↦ hf.normalizedMellinContinuation_eq_mellin_div hs,
     hf.normalizedMellinContinuation_neg_nat⟩
+
+/-- A real function that is smooth on `[0, ∞)`, with every derivative within `[0, ∞)` decaying
+exponentially at `+∞`, is smooth with exponentially decaying derivatives as a complex function. -/
+theorem isSmoothExpDecay_ofReal {f : ℝ → ℝ} (hsmooth : ContDiffOn ℝ ∞ f (Ici 0))
+    (hdecay : ∀ n : ℕ, ∃ c : ℝ, 0 < c ∧
+      iteratedDerivWithin n f (Ici 0) =O[atTop] fun t ↦ Real.exp (-c * t)) :
+    IsSmoothExpDecay fun t ↦ (f t : ℂ) where
+  contDiffOn := ofRealCLM.contDiff.comp_contDiffOn hsmooth
+  isBigO_exp n := by
+    obtain ⟨c, hc, hO⟩ := hdecay n
+    exact ⟨c, hc, (isBigO_ofReal_left.mpr hO).congr_left fun t ↦
+      (iteratedDerivWithin_ofReal_comp f (Ici 0) n t).symm⟩
+
+/-- A real function smooth on `ℝ`, with every derivative decaying exponentially at `+∞`, is smooth
+with exponentially decaying derivatives as a complex function. -/
+theorem isSmoothExpDecay_ofReal_of_contDiff {f : ℝ → ℝ} (hf : ContDiff ℝ ∞ f)
+    (hdecay : ∀ n : ℕ, ∃ c : ℝ, 0 < c ∧
+      iteratedDeriv n f =O[atTop] fun t ↦ Real.exp (-c * t)) :
+    IsSmoothExpDecay fun t ↦ (f t : ℂ) := by
+  refine isSmoothExpDecay_ofReal hf.contDiffOn fun n ↦ ?_
+  obtain ⟨c, hc, hO⟩ := hdecay n
+  refine ⟨c, hc, hO.congr' ?_ EventuallyEq.rfl⟩
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  exact (iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
+    (hf.contDiffAt.of_le (mod_cast le_top)) ht).symm
 
 /-- For `a > 0`, the exponential `t ↦ e^{-a t}` is smooth with exponentially decaying
 derivatives on `[0, ∞)`. -/

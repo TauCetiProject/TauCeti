@@ -15,16 +15,24 @@ the scaled form `c e^{a u} → c`, which is how a discount factor `K e^{-r τ}` 
 undiscounted amount `K` as the time `τ` tends to `0`, and the first-order limit
 `(e^{a t} - 1) / t → a`, the difference quotient of `t ↦ e^{a t}` at zero, which identifies the
 generator of an exponentially rescaled semigroup. At infinity, it records that an exponentially
-decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`.
+decaying bound `c e^{-κ s}`, `κ > 0`, tends to zero as `s → ∞`. Consequently a two-term bound
+`C (e^{-c v / u} + e^{-c √v})` with `c > 0` is below any `ε > 0` once `v ≥ L u` for a large
+enough `L`, uniformly in `u` bounded below. With `u = log q` and `v = log x` this is the
+relative error in Linnik's range, small once `x ≥ q ^ L`.
 
 ## Main declarations
 
 * `Real.tendsto_mul_exp_mul_nhds_zero`: `c e^{a u} → c` as `u → 0`.
 * `Real.le_of_forall_pos_le_exp_mul`: a bound `a ≤ e^{δ c} N` for all `δ > 0` gives `a ≤ N`.
 * `Real.tendsto_exp_mul_sub_one_div`: `(e^{a t} - 1) / t → a` as `t → 0`, `t ≠ 0`.
+* `Real.eventually_mul_lt_and_exp_mul_sub_one_lt`: near `0`, both `a x` and `e^{b x} - 1` are
+  smaller than a given `ε > 0`.
 * `Real.isBigO_exp_comp_sub_one`: if `f → 0` and `f = O(g)` along a filter, then
   `e^f - 1 = O(g)`.
 * `Real.tendsto_const_mul_exp_neg_mul_atTop`: `c e^{-κ s} → 0` as `s → ∞`, for `κ > 0`.
+* `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
+* `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
+  `L u ≤ v`, uniformly in `u ≥ δ > 0`.
 -/
 
 public section
@@ -54,6 +62,16 @@ theorem tendsto_exp_mul_sub_one_div (a : ℝ) :
     Tendsto (fun t => (exp (a * t) - 1) / t) (𝓝[≠] 0) (𝓝 a) := by
   simpa [div_eq_inv_mul] using ((hasDerivAt_id (0 : ℝ)).const_mul a).exp.tendsto_slope_zero
 
+/-- For `ε > 0`, both `a x` and `e^{b x} - 1` are smaller than `ε` for `x` near `0`: the choice
+of a small parameter making a linear displacement bound and an exponential derivative bound
+smaller than `ε`. -/
+theorem eventually_mul_lt_and_exp_mul_sub_one_lt (a b : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x in 𝓝 0, a * x < ε ∧ exp (b * x) - 1 < ε :=
+  (ContinuousAt.eventually_lt (f := fun x ↦ a * x) (by fun_prop) continuousAt_const
+      (by simpa using hε)).and
+    (ContinuousAt.eventually_lt (f := fun x ↦ exp (b * x) - 1) (by fun_prop) continuousAt_const
+      (by simpa using hε))
+
 /-- If `f` tends to zero and `f = O(g)` along a filter, then `e^f - 1 = O(g)`: near zero,
 `e^u - 1 = O(u)` (`HasDerivAt.isBigO_sub` for `exp` at `0`). -/
 theorem isBigO_exp_comp_sub_one {α F : Type*} [Norm F] {l : Filter α} {f : α → ℝ} {g : α → F}
@@ -66,5 +84,38 @@ theorem isBigO_exp_comp_sub_one {α F : Type*} [Norm F] {l : Filter α} {f : α 
 theorem tendsto_const_mul_exp_neg_mul_atTop (c : ℝ) {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun s => c * exp (-(κ * s))) atTop (𝓝 0) := by
   simpa using (tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hκ)).const_mul c
+
+/-- An exponentially decaying bound `c e^{κ s}` with `κ > 0` tends to zero as `s → -∞`. -/
+theorem tendsto_const_mul_exp_mul_atBot (c : ℝ) {κ : ℝ} (hκ : 0 < κ) :
+    Tendsto (fun s => c * exp (κ * s)) atBot (𝓝 0) := by
+  simpa using (tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul c
+
+/-- For `c > 0`, the two-term decay `C (e^{-c v / u} + e^{-c √v})` is at most `ε > 0` once
+`L u ≤ v`, for one `L` that works for every `u ≥ δ > 0`. With `u = log q` and `v = log x`, this
+makes the relative error in Linnik's range small once `x ≥ q ^ L`, uniformly in the modulus `q`. -/
+theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc : 0 < c)
+    (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ L, ∀ {u v : ℝ}, δ ≤ u → L * u ≤ v → C * (exp (-c * (v / u)) + exp (-c * √v)) ≤ ε := by
+  have hM : 0 < max 1 C := zero_lt_one.trans_le (le_max_left ..)
+  obtain ⟨D, hD⟩ := eventually_atTop.mp
+    ((tendsto_const_mul_exp_neg_mul_atTop 1 hc).eventually_le_const
+      (by positivity : 0 < ε / (2 * max 1 C)))
+  refine ⟨max D (D ^ 2 / δ), fun {u v} hu hv ↦ ?_⟩
+  have hu₀ := hδ.trans_le hu
+  have hDv : D * u ≤ v := (mul_le_mul_of_nonneg_right (le_max_left ..) hu₀.le).trans hv
+  have hsq : D ^ 2 ≤ v := calc
+    D ^ 2 = D ^ 2 / δ * δ := (div_mul_cancel₀ _ hδ.ne').symm
+    _ ≤ max D (D ^ 2 / δ) * u :=
+      mul_le_mul (le_max_right ..) hu hδ.le
+        ((by positivity : 0 ≤ D ^ 2 / δ).trans (le_max_right ..))
+    _ ≤ v := hv
+  calc
+    _ ≤ max 1 C * (exp (-c * (v / u)) + exp (-c * √v)) :=
+      mul_le_mul_of_nonneg_right (le_max_right ..) (by positivity)
+    _ ≤ max 1 C * (ε / (2 * max 1 C) + ε / (2 * max 1 C)) := by
+      gcongr
+      · simpa only [one_mul, neg_mul] using hD _ ((le_div_iff₀ hu₀).mpr hDv)
+      · simpa only [one_mul, neg_mul] using hD _ (le_sqrt_of_sq_le hsq)
+    _ = ε := by field_simp [hM.ne']; ring
 
 end Real

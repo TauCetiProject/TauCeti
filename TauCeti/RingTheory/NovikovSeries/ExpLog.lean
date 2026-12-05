@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.NovikovSeries.Derivation
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
+public import TauCeti.RingTheory.NovikovSeries.PowerSeries
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
 public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
@@ -35,6 +36,13 @@ The degree derivations of `TauCeti/RingTheory/NovikovSeries/Derivation.lean` are
 they differentiate the logarithm of a principal unit logarithmically: `u * D (log u) = D u`
 (`TauCeti.NovikovSeries.mul_degreeDerivation_log`).
 
+On series in one monomial the exponential is the formal one. For an exponent `γ` of positive
+period and a power series `f` without constant term, the series map `f ↦ f(e^γ)`
+(`TauCeti.NovikovSeries.ofPowerSeries`) sends the formal exponential `(exp K).subst f` of Mathlib
+to `exp (f(e^γ))` (`TauCeti.NovikovSeries.ofPowerSeries_subst_exp`), since both have the
+coefficients of `∑ fⁿ / n!`. This is how a zeta function defined in a Novikov ring is compared
+with one defined as a formal power series, such as the Lefschetz zeta function of a map.
+
 ## Main definitions
 
 * `TauCeti.NovikovSeries.expMulEquiv`: the exponential, as an isomorphism from the additive group
@@ -49,10 +57,17 @@ they differentiate the logarithm of a principal unit logarithmically: `u * D (lo
 * `TauCeti.NovikovSeries.support_exp_subset`, `TauCeti.NovikovSeries.support_log_subset`: the
   totalized exponential and logarithm preserve support in an additive submonoid or subgroup of
   the exponent monoid, without a positivity assumption.
+* `TauCeti.NovikovSeries.hasSum_log_one_sub`: for `a` in the positive ideal,
+  `log (1 - a) = -∑ aⁿ⁺¹ / (n + 1)` in the Novikov series.
 * `TauCeti.NovikovSeries.mul_degreeDerivation_log`: the logarithmic derivative of the logarithm
   along a degree derivation.
+* `TauCeti.NovikovSeries.exp_sub_exp_mem_periodFiltration_iff`: for series of the positive ideal,
+  `exp a` and `exp b` agree below a period cutoff exactly when `a` and `b` do.
 * `TauCeti.NovikovSeries.mapRingHom_exp`: the pushforward along a coefficient map and a
   period-rescaling exponent map commutes with the exponential of a series of the positive ideal.
+* `TauCeti.NovikovSeries.toPowerSeries_exp`, `TauCeti.NovikovSeries.ofPowerSeries_subst_exp`: on
+  series in one monomial `e^γ` of positive period, the exponential is the formal exponential
+  `PowerSeries.exp` of Mathlib, substituted.
 
 ## References
 
@@ -141,6 +156,20 @@ theorem coe_expMulEquiv_symm_apply (u : (posIdeal K N).principalUnitGroup) :
       NormedSpace.log ((u : (nonnegSubring K N)ˣ) : nonnegSubring K N) :=
   Ideal.coe_expMulEquiv_symm_apply _ _ u
 
+/-- For a series `a` of the positive ideal, the logarithm of `1 - a` in the Novikov series is
+`-∑ₙ aⁿ⁺¹ / (n + 1)`. -/
+theorem hasSum_log_one_sub {a : nonnegSubring K N} (ha : a ∈ posIdeal K N) :
+    HasSum (fun n : ℕ => -(((n + 1 : ℕ) : ℚ)⁻¹ • (a : NovikovSeries K H N) ^ (n + 1)))
+      (NormedSpace.log (1 - (a : NovikovSeries K H N))) := by
+  have h := (isTopologicallyNilpotent_of_mem_posIdeal' ha).hasSum_log_one_sub.map
+    (nonnegSubring K N).subtype continuous_subtypeVal
+  rw [Subring.coe_subtype] at h
+  convert h using 1
+  · funext n
+    simp only [Function.comp_apply, NegMemClass.coe_neg, coe_smul_nonnegSubring,
+      SubmonoidClass.coe_pow]
+  · simp
+
 /-- A degree derivation differentiates the logarithm of a principal unit of the nonnegative
 subring logarithmically: `u * D (log u) = D u`, read in the Novikov series. -/
 theorem mul_degreeDerivation_log (ℓ : H →+ K) {u : nonnegSubring K N}
@@ -151,6 +180,33 @@ theorem mul_degreeDerivation_log (ℓ : H →+ K) {u : nonnegSubring K N}
     ((isTopologicallyNilpotent_of_mem_posIdeal' hu).mul_derivation_log
       (nonnegDegreeDerivation ℓ) (continuous_nonnegDegreeDerivation ℓ))
   simpa only [Subring.coe_mul, coe_nonnegDegreeDerivation, coe_log_nonnegSubring] using this
+
+/-- **Exponentials agree below a cutoff exactly when their arguments do.** For series `a` and `b`
+of the positive ideal and a cutoff `C`, the coefficients of `exp a` and `exp b` of period below
+`C` agree if and only if those of `a` and `b` do. -/
+theorem exp_sub_exp_mem_periodFiltration_iff {a b : nonnegSubring K N} (ha : a ∈ posIdeal K N)
+    (hb : b ∈ posIdeal K N) {C : ℝ} :
+    NormedSpace.exp (a : NovikovSeries K H N) - NormedSpace.exp (b : NovikovSeries K H N) ∈
+        periodFiltration K N C ↔
+      (a : NovikovSeries K H N) - b ∈ periodFiltration K N C := by
+  have hab := sub_mem ha hb
+  have tb := isTopologicallyNilpotent_of_mem_posIdeal' hb
+  have tab := isTopologicallyNilpotent_of_mem_posIdeal' hab
+  -- `exp a - exp b = exp b * (exp (a - b) - 1)`, and `exp (-b)` inverts `exp b`.
+  have hdiff : NormedSpace.exp a - NormedSpace.exp b =
+      NormedSpace.exp b * (NormedSpace.exp (a - b) - 1) := by
+    rw [mul_sub_one, ← tb.exp_add tab, add_sub_cancel]
+  have hinv : NormedSpace.exp (-b) * NormedSpace.exp b = 1 := by
+    rw [← (isTopologicallyNilpotent_of_mem_posIdeal' (neg_mem hb)).exp_add tb, neg_add_cancel,
+      NormedSpace.exp_zero]
+  rw [← coe_exp_nonnegSubring, ← coe_exp_nonnegSubring, ← AddSubgroupClass.coe_sub,
+    ← AddSubgroupClass.coe_sub, ← mem_periodIdeal, ← mem_periodIdeal, hdiff]
+  refine ⟨fun h ↦ ?_, fun h ↦ (periodIdeal K N C).mul_mem_left _ (tab.exp_sub_one_mem h)⟩
+  -- Conversely `a - b = log (exp (a - b))` lies in every ideal containing `exp (a - b) - 1`.
+  have h' := (periodIdeal K N C).mul_mem_left (NormedSpace.exp (-b)) h
+  rw [← mul_assoc, hinv, one_mul] at h'
+  rw [← tab.log_exp]
+  exact (isTopologicallyNilpotent_of_mem_posIdeal' (tab.exp_sub_one_mem hab)).log_mem h'
 
 section Map
 
@@ -168,6 +224,48 @@ theorem mapRingHom_exp (ρ : K →+* K') (φ : H →+ H') (hφ : ∃ c > 0, ∀ 
     coe_exp_nonnegSubring, coe_mapNonnegSubring, mapRingHom_apply]
 
 end Map
+
+section PowerSeries
+
+open scoped PowerSeries
+
+/-- **The exponential of a power series.** For a Novikov series on `ℕ` without constant term,
+read as a power series, the exponential `∑ aⁿ / n!` in the period topology is the formal
+exponential: `exp a = (exp K).subst a`. -/
+theorem toPowerSeries_exp {a : NovikovSeries K ℕ (Nat.castAddMonoidHom ℝ)} (ha : a.coeff 0 = 0) :
+    toPowerSeries (NormedSpace.exp a) = (PowerSeries.exp K).subst (toPowerSeries a) := by
+  let b : nonnegSubring K (Nat.castAddMonoidHom ℝ) := ⟨a, mem_nonnegSubring_nat a⟩
+  have hb : b ∈ posIdeal K (Nat.castAddMonoidHom ℝ) := mem_posIdeal_nat_iff.2 ha
+  have hsum : HasSum (fun n : ℕ ↦ (n.factorial : ℚ)⁻¹ • a ^ n) (NormedSpace.exp a) := by
+    have := ((isTopologicallyNilpotent_of_mem_posIdeal' hb).hasSum_exp).map
+      (nonnegSubring K (Nat.castAddMonoidHom ℝ)).subtype continuous_subtypeVal
+    rw [Subring.coe_subtype, coe_exp_nonnegSubring] at this
+    exact this.congr_fun fun n ↦ by simp [b]
+  -- Both sides have `n`-th coefficient `∑_d (a ^ d)ₙ / d!`.
+  ext n
+  rw [coeff_toPowerSeries, coeff_eq_finsum_of_hasSum hsum,
+    PowerSeries.coeff_subst' (PowerSeries.HasSubst.of_constantCoeff_zero'
+      (by rwa [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_toPowerSeries]))]
+  refine finsum_congr fun d ↦ ?_
+  rw [coeff_smul, PowerSeries.coeff_exp, ← map_pow, coeff_toPowerSeries, algebraMap_smul,
+    one_div]
+
+/-- **The series map commutes with the exponential.** For an exponent `γ` of positive period and
+a power series `f` without constant term, the image at `e^γ` of the formal exponential
+`(exp K).subst f` is the exponential of the image of `f`. -/
+theorem ofPowerSeries_subst_exp {γ : H} (hγ : 0 < N γ) {f : K⟦X⟧}
+    (hf : PowerSeries.constantCoeff f = 0) :
+    ofPowerSeries γ hγ ((PowerSeries.exp K).subst f) =
+      NormedSpace.exp (ofPowerSeries γ hγ f) := by
+  have hf' : (toPowerSeries.symm f : NovikovSeries K ℕ (Nat.castAddMonoidHom ℝ)).coeff 0 = 0 := by
+    rwa [coeff_toPowerSeries_symm, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  have h := toPowerSeries_exp hf'
+  rw [RingEquiv.apply_symm_apply] at h
+  rw [← h, ofPowerSeries_apply, ofPowerSeries_apply, RingEquiv.symm_apply_apply,
+    ← mapRingHom_apply, ← mapRingHom_apply]
+  exact mapRingHom_exp (a := ⟨_, mem_nonnegSubring_nat _⟩) _ _ _ (mem_posIdeal_nat_iff.2 hf')
+
+end PowerSeries
 
 end NovikovSeries
 

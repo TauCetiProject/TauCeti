@@ -6,11 +6,12 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.Algebra.Algebra.Rat
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 
 /-!
 # Upper-triangular representatives of integral matrices of fixed determinant
@@ -33,6 +34,8 @@ common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are t
   `FixedDetMatrices.reps n` into `FixedDetMatrices.reps n` is `g = 1`; hence
   (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`) two matrices of `FixedDetMatrices.reps n` in the
   same `SL(2, ℤ)`-orbit are equal.
+* `FixedDetMatrices.pos_val_one_one_of_mem_reps`: a representative `(a b; 0 d)` of positive
+  determinant has `0 < d`.
 * `FixedDetMatrices.repsEquiv`: the representatives are parametrized by positive factor pairs
   `(a, d)` of `|n|` and residues `0 ≤ b < d`.
 * `FixedDetMatrices.ncard_reps`: `FixedDetMatrices.reps n` has `σ₁(|n|)` elements.
@@ -48,6 +51,13 @@ common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are t
 * `FixedDetMatrices.primitiveReps`: the primitive matrices of `FixedDetMatrices.reps n`, and
   `FixedDetMatrices.exists_smul_mem_primitiveReps`: for `n ≠ 0` every primitive matrix of
   determinant `n` can be moved into them by `SL(2, ℤ)`.
+
+## Provenance
+
+Chris Birkbeck formalized the upper-triangular representatives. Xiangmiao Yin contributed the
+squarefree-determinant and coprime-entry criteria for primitivity in
+[Tau Ceti #52289](https://github.com/TauCetiProject/TauCeti/pull/52289) and
+[Tau Ceti #52293](https://github.com/TauCetiProject/TauCeti/pull/52293), respectively.
 
 ## References
 
@@ -114,6 +124,11 @@ theorem eq_of_smul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2
 lemma apply_zero_zero_mul_apply_one_one {R : Type*} [CommRing R] {m : R}
     {A : FixedDetMatrix (Fin 2) R m} (h : A.val 1 0 = 0) : A.val 0 0 * A.val 1 1 = m := by
   simpa only [det_fin_two, h, mul_zero, sub_zero] using A.property
+
+/-- A representative `(a b; 0 d)` of positive determinant has `0 < d`. -/
+theorem pos_val_one_one_of_mem_reps (hn : 0 < n) {A : FixedDetMatrix (Fin 2) ℤ n}
+    (hA : A ∈ reps n) : 0 < A.val 1 1 :=
+  pos_of_mul_pos_right ((apply_zero_zero_mul_apply_one_one hA.1).symm ▸ hn) hA.2.1.le
 
 /-- **The upper-triangular representatives, explicitly parametrized.** For `n ≠ 0`, a
 representative `(a b; 0 d)` is recorded by the positive factor pair `(|a|, |d|)` of `|n|`
@@ -296,6 +311,17 @@ end ToGL
 
 /-! ### Primitive representatives -/
 
+/-- Every two by two integral matrix of squarefree determinant is primitive: a common
+scalar factor of the entries would contribute its square to the determinant. -/
+theorem isPrimitive_of_squarefree (hn : Squarefree n) (A : FixedDetMatrix (Fin 2) ℤ n) :
+    TauCeti.IsPrimitive A.val := by
+  have hA : A.val ≠ 0 := fun h ↦ hn.ne_zero (by simpa [h] using A.property.symm)
+  obtain ⟨d, B, hd, hB, heq⟩ := TauCeti.exists_eq_zsmul_isPrimitive hA
+  have hunit : IsUnit d := hn d ⟨B.det, by
+    simpa only [heq, Matrix.det_smul, Fintype.card_fin, sq] using A.property.symm⟩
+  have hd1 := (Int.isUnit_iff.mp hunit).resolve_right (by omega)
+  simpa [heq, hd1] using hB
+
 open scoped Classical in
 /-- The primitive matrices among the upper-triangular representatives `reps n`: the matrices
 `(a b; 0 d)` with `ad = n`, `0 < a`, `0 ≤ b < |d|` and `gcd(a, b, d) = 1`. For `n ≠ 0` they
@@ -308,6 +334,36 @@ noncomputable def primitiveReps (n : ℤ) : Finset (FixedDetMatrix (Fin 2) ℤ n
 theorem mem_primitiveReps {A : FixedDetMatrix (Fin 2) ℤ n} :
     A ∈ primitiveReps n ↔ A ∈ reps n ∧ TauCeti.IsPrimitive A.val := by
   simp [primitiveReps]
+
+/-- An upper-triangular representative is primitive exactly when its upper-right entry is
+coprime to the gcd of its two diagonal entries. -/
+theorem isPrimitive_iff_coprime_entries (A : reps n) :
+    TauCeti.IsPrimitive A.val.val ↔
+      ((A.val.val 0 0).natAbs.gcd (A.val.val 1 1).natAbs).Coprime (A.val.val 0 1).natAbs := by
+  let g := ((A.val.val 0 0).natAbs.gcd (A.val.val 1 1).natAbs).gcd (A.val.val 0 1).natAbs
+  rw [Nat.coprime_iff_gcd_eq_one]
+  constructor
+  · intro h
+    have hdiv (i j : Fin 2) : (g : ℤ) ∣ A.val.val i j := by
+      rw [Int.natCast_dvd]
+      fin_cases i <;> fin_cases j
+      exacts [(Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _), Nat.gcd_dvd_right _ _,
+        by simp [A.property.1], (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)]
+    apply h.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A.val.val i j / g)
+    ext i j
+    exact (Int.mul_ediv_cancel' (hdiv i j)).symm
+  · intro hg
+    have hne : A.val.val ≠ 0 := fun h ↦ (ne_of_gt A.property.2.1) (congrFun (congrFun h 0) 0)
+    obtain ⟨k, B, hk, hB, he⟩ := TauCeti.exists_eq_zsmul_isPrimitive hne
+    have hd (i j : Fin 2) : k.natAbs ∣ (A.val.val i j).natAbs := by
+      rw [he, Matrix.smul_apply, zsmul_eq_mul, Int.natAbs_mul]
+      exact dvd_mul_right _ _
+    have hone : k.natAbs ∣ 1 :=
+      hg ▸ (Nat.dvd_gcd (Nat.dvd_gcd (hd 0 0) (hd 1 1)) (hd 0 1) : k.natAbs ∣ g)
+    have hk1 : k = 1 := by
+      have := Nat.dvd_one.mp hone
+      omega
+    simpa [he, hk1] using hB
 
 /-- For `n ≠ 0`, every primitive matrix of determinant `n` can be moved into
 `primitiveReps n` by left multiplication by `SL(2, ℤ)`. -/

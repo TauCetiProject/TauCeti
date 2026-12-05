@@ -50,7 +50,9 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sum_localIndex`). For a map between open
   subsets of a vector space, the local index at a solution where the derivative is invertible is
   the sign of the Jacobian (`TauCeti.HomologicalOrientation.localIndex_comap_eq_sign_det`), so the
-  count is then `∑ sign det Df(x)`.
+  count is then `∑ sign det Df(x)`. The counts of finitely many charts that together see every
+  point of a finite set exactly once add up to a sum over that set
+  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`).
 
 This is the form in which the solutions of finite-dimensional reductions of nonlinear elliptic
 equations are counted (Taubes): a positive boundary margin `b` on an isolating open set lets any
@@ -72,6 +74,8 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_localDegree`: excision.
 * `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sum_localIndex`: the count as a sum of
   local indices.
+* `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`: the total count of a finite
+  family of charts that see every solution of a finite set exactly once.
 
 ## References
 
@@ -203,9 +207,42 @@ theorem localDegree_restrict_eq_sum_localIndex {U : Opens M} {f : C(M, N)} {y : 
     Finset.sum_map]
   -- Each local index of the restriction is that of `f`, by naturality under open embeddings.
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  have h := localIndex_comap hF o o' U.isOpenEmbedding' IsOpenEmbedding.id
+  have h := o.localIndex_comap o' hF U.isOpenEmbedding' IsOpenEmbedding.id
     (f := (f.restrict U : C(U, N))) (g := f) (x := x) (.of_forall fun _ ↦ rfl)
   rwa [comap_id] at h
+
+include hF in
+/-- **The total count of a finite family of charts.** Let finitely many charts `i` count the
+solutions of `f i x = y` in the open sets `U i`, each solution `p` standing for the point `s i p`
+of a set `Z`. Suppose that each chart sees its points once (`s i` is injective on the solutions of
+`f i x = y` in `U i`), that different charts see different points, and that together they see
+exactly the finite set `S`. If the local index of `f i` at each solution `p` is the value
+`ν (s i p)` of a sign function `ν : Z → ℤ`, then the local degrees of the charts add up to
+`∑_{z ∈ S} ν z`: no point of `S` is omitted or counted twice. -/
+theorem sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
+    {U : ι → Opens M} {f : ι → C(M, N)} {y : N} {s : ι → M → Z} {S : Finset Z} {ν : Z → ℤ}
+    (hZ : ∀ i, (f i ⁻¹' {y} ∩ U i).Finite) (hinj : ∀ i, InjOn (s i) (f i ⁻¹' {y} ∩ U i))
+    (hdisj : Pairwise fun i j ↦
+      Disjoint (s i '' (f i ⁻¹' {y} ∩ U i)) (s j '' (f j ⁻¹' {y} ∩ U j)))
+    (hS : ⋃ i, s i '' (f i ⁻¹' {y} ∩ U i) = S)
+    (hν : ∀ i, ∀ p ∈ f i ⁻¹' {y} ∩ U i, o.localIndex o' (f i) p = ν (s i p)) :
+    ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hE ((f i).restrict (U i)) y =
+      ∑ z ∈ S, ν z := by
+  classical
+  -- The solutions seen by the chart `i`, as a finite set.
+  set T : ι → Finset Z := fun i ↦ (hZ i).toFinset.image (s i)
+  have hT (i : ι) : (T i : Set Z) = s i '' (f i ⁻¹' {y} ∩ U i) := by simp [T]
+  have hS' : Finset.univ.biUnion T = S := by
+    rw [← Finset.coe_inj, Finset.coe_biUnion, ← hS]
+    simp [hT]
+  rw [← hS', Finset.sum_biUnion fun i _ j _ hij ↦ by
+    rw [Function.onFun, ← Finset.disjoint_coe, hT, hT]
+    exact hdisj hij]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hF (hZ i),
+    Finset.sum_image fun p hp q hq hpq ↦ hinj i ((Finite.mem_toFinset _).1 hp)
+      ((Finite.mem_toFinset _).1 hq) hpq]
+  exact Finset.sum_congr rfl fun p hp ↦ hν i p ((Finite.mem_toFinset _).1 hp)
 
 end Manifold
 

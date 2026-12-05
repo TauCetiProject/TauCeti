@@ -39,11 +39,16 @@ Lie-group exponential.
 * `lieMap`: the Lie-algebra homomorphism induced by a smooth monoid morphism.
 * `ContMDiffMonoidMorphism.groupLieAlgebraMap_lie`: the differential at the identity of a smooth
   homomorphism preserves the Lie bracket.
+* `leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap`: `lieMap` is the
+  differential at the identity, read through the canonical equivalences.
+* `ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap`: a homomorphism with surjective
+  Lie map has surjective differential at every point.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap`: the differential formula
   in the model vector space.
 * `lieMap_id`, `lieMap_comp`: the identity and composition laws.
 * `lieMap_one`: the Lie map of the trivial homomorphism is zero.
-* `map_lieExp`: naturality with respect to the Lie-group exponential.
+* `ContMDiffMonoidMorphism.map_mulInvariantExp`, `map_lieExp`: naturality with respect to the
+  Lie-group exponential.
 * `continuous_lieMap`: the Lie map is continuous.
 * `ContMDiffMonoidMorphism.isLocalDiffeomorph_iff_lieMap_bijective` and
   `ContMDiffMonoidMorphism.isLocalDiffeomorph_of_lieMap_bijective`: the local-diffeomorphism
@@ -191,6 +196,36 @@ theorem leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap
   rw [e'.apply_symm_apply]
   exact φ.toMonoidHom.groupLieAlgebraMap_apply I (e D)
 
+/-- **A smooth homomorphism with surjective Lie map has surjective differential at every point.**
+The Lie map is the differential at the identity, read on left-invariant derivations. -/
+theorem ContMDiffMonoidMorphism.surjective_mfderiv_of_surjective_lieMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : Surjective (lieMap φ)) (g : G) :
+    Surjective (mfderiv I I' φ g) :=
+  φ.surjective_mfderiv_of_surjective_groupLieAlgebraMap (fun Y ↦ by
+    obtain ⟨D, hD⟩ := hφ ((leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).symm Y)
+    refine ⟨leftInvariantDerivationLieEquivGroupLieAlgebra
+      (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D, ?_⟩
+    have h := leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap φ D
+    rw [hD, LieEquiv.apply_symm_apply] at h
+    rw [MonoidHom.groupLieAlgebraMap_apply]
+    exact h.symm) g
+
+/-- `lieMap` is the differential at the identity of the homomorphism, read through the canonical
+equivalences between left-invariant derivations and tangent spaces at the identity. -/
+theorem leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap
+    [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (D : LeftInvariantDerivation I G) :
+    (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (ContMDiffMul.isInteriorPoint (I := I') (n := ∞) (by simp) (1 : G'))).symm
+        (φ.toMonoidHom.groupLieAlgebraMap I I'
+          (leftInvariantDerivationLieEquivGroupLieAlgebra
+            (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) D)) =
+      lieMap φ D := by
+  rw [LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap,
+    MonoidHom.groupLieAlgebraMap_apply, ContMDiffMonoidMorphism.coe_toMonoidHom]
+
 /-- In model-vector-space coordinates, the Lie map is the differential at the identity. -/
 @[simp high]
 theorem leftInvariantDerivationLinearIsometryEquivModelVectorSpace_lieMap
@@ -276,7 +311,9 @@ theorem lieMap_comp
   rw [LieHom.comp_apply]
   exact hleft.trans (hchain'.trans hright)
 
-private theorem monoidHom_mulInvariantExp
+/-- A smooth group homomorphism intertwines the exponentials `mulInvariantExp` through its
+differential at the identity: `φ (exp X) = exp (dφ X)`. -/
+theorem ContMDiffMonoidMorphism.map_mulInvariantExp
     [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     (φ : ContMDiffMonoidMorphism I I' ∞ G G') (X : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -332,7 +369,7 @@ theorem map_lieExp [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   let _ : T2Space G' := I'.t2Space_of_lieGroup ∞
   dsimp only
   rw [lieExp_eq_mulInvariantExp, lieExp_eq_mulInvariantExp]
-  rw [monoidHom_mulInvariantExp (I := I) (I' := I') φ]
+  rw [φ.map_mulInvariantExp (I := I) (I' := I')]
   congr 1
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, MonoidHom.groupLieAlgebraMap_apply]

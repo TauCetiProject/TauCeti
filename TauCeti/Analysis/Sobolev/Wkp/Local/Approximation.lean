@@ -102,7 +102,7 @@ private def localAverage {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
         (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet (subset_univ _) f))
 
 private theorem localAverage_ae {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] (hp : p ≠ ∞) (phi : ContDiffBump (0 : E))
+    (hp : p ≠ ∞) (phi : ContDiffBump (0 : E))
     (f : Lp F p (mu.restrict Omega)) :
     localAverage (U := U) hp phi f =ᵐ[mu.restrict U] smoothField phi f := by
   have he := normedBumpLp_extendByZero_ae_eq_convolution hp phi Omega.isOpen.nullMeasurableSet f

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Density.Orientation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Rough densities on manifolds and the density of an oriented top form
@@ -55,6 +56,14 @@ def toDensity (φ : RoughForm I M ℝ m) (o : Manifold.Orientation I M (Fin m)) 
   haveI := o.fact_finrank_tangentSpace x
   (φ x).toAlternatingMap.toDensity (o.orientationAt x)
 
+/-- The density of a top form on a basis of a tangent space is the value of the form, weighted by
+the sign of the basis relative to the tangent orientation. -/
+theorem toDensity_apply_basis (φ : RoughForm I M ℝ m) (o : Manifold.Orientation I M (Fin m))
+    (x : M) (b : Basis (Fin m) ℝ (TangentSpace I x)) :
+    φ.toDensity o x b = ((o.orientationAt x).signBasis b : ℝ) * φ x b :=
+  have := o.fact_finrank_tangentSpace x
+  AlternatingMap.toDensity_apply_basis (φ x).toAlternatingMap (o.orientationAt x) b
+
 /-- The density of a top form on a basis of a tangent space: the value of the form, negated
 when the basis is negatively oriented. -/
 theorem toDensity_apply (φ : RoughForm I M ℝ m) (o : Manifold.Orientation I M (Fin m)) (x : M)
@@ -91,6 +100,14 @@ theorem toDensity_apply_eq_abs_det_mul (φ : RoughForm I M ℝ m)
   have := o.fact_finrank_tangentSpace x
   AlternatingMap.toDensity_apply_eq_abs_det_mul _ hb v
 
+/-- If the density of a top form is nonnegative on one basis of a tangent space, then there it is
+the absolute value of the form. -/
+theorem toDensity_apply_eq_abs (φ : RoughForm I M ℝ m) {o : Manifold.Orientation I M (Fin m)}
+    {x : M} {b : Basis (Fin m) ℝ (TangentSpace I x)} (hb : 0 ≤ φ.toDensity o x b)
+    (v : Fin m → TangentSpace I x) : φ.toDensity o x v = |φ x v| :=
+  have := o.fact_finrank_tangentSpace x
+  AlternatingMap.toDensity_apply_eq_abs _ hb v
+
 /-- Reversing the orientation negates the density of a top form. -/
 @[simp]
 theorem toDensity_neg_orientation (φ : RoughForm I M ℝ m)
@@ -118,6 +135,17 @@ theorem toDensity_smul (c : ℝ) (φ : RoughForm I M ℝ m) (o : Manifold.Orient
   simp only [toDensity, Pi.smul_apply, ContinuousAlternatingMap.toAlternatingMap_smul,
     AlternatingMap.toDensity_smul]
 
+/-- The density of a top form multiplied pointwise by a function is the density multiplied
+pointwise by that function. -/
+@[simp]
+theorem toDensity_fun_smul (f : M → ℝ) (φ : RoughForm I M ℝ m)
+    (o : Manifold.Orientation I M (Fin m)) :
+    RoughForm.toDensity (fun x ↦ f x • φ x) o = fun x ↦ f x • φ.toDensity o x := by
+  funext x
+  have := o.fact_finrank_tangentSpace x
+  simp only [toDensity, ContinuousAlternatingMap.toAlternatingMap_smul,
+    AlternatingMap.toDensity_smul]
+
 /-- The density of the zero top form is zero. -/
 @[simp]
 theorem toDensity_zero (o : Manifold.Orientation I M (Fin m)) :
@@ -141,6 +169,23 @@ theorem toDensity_injective (o : Manifold.Orientation I M (Fin m)) :
   rw [← Orientation.densityEquiv_apply, ← Orientation.densityEquiv_apply] at hx
   exact ContinuousAlternatingMap.toAlternatingMap_injective
     ((Orientation.densityEquiv (o.orientationAt x)).injective hx)
+
+/-- The density of a top form has the topological support of the form. -/
+@[simp]
+theorem tsupport_toDensity (o : Manifold.Orientation I M (Fin m)) (φ : RoughForm I M ℝ m) :
+    _root_.tsupport (α := Density E m) (φ.toDensity o) =
+      _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ := by
+  have h (x : M) : φ.toDensity o x = 0 ↔ φ x = 0 := by
+    let c : Basis (Fin m) ℝ (TangentSpace I x) :=
+      finBasisOfFinrankEq ℝ _ (o.fact_finrank_tangentSpace x).out
+    rw [← Density.apply_basis_eq_zero_iff _ c, φ.toDensity_apply_basis o x c,
+      mul_eq_zero_iff_left (Int.cast_ne_zero.mpr (Units.ne_zero _)),
+      ContinuousAlternatingMap.map_basis_eq_zero_iff]
+  unfold _root_.tsupport
+  congr 1
+  ext x
+  -- Membership in a support is the negated vanishing condition.
+  exact not_congr (h x)
 
 end RoughForm
 

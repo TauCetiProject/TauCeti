@@ -79,7 +79,8 @@ space is the empty family, whose Čech complex is zero, so the Čech cohomology 
 vanishes in every degree, even if its value on the empty open is nonzero. -/
 theorem isZero_cechCohomology_obj_of_isEmpty [IsEmpty X] (P : (Opens X)ᵒᵖ ⥤ A) :
     IsZero ((cechCohomology X A n).obj P) :=
-  TauCeti.CategoryTheory.isZero_cechCohomology_obj _ _ n (fun _ ↦ inferInstanceAs (IsEmpty X)) P
+  TauCeti.CategoryTheory.isZero_cechCohomology_obj _ _ n
+    (fun U ↦ ⟨U, le_rfl, inferInstanceAs (IsEmpty X)⟩) P
 
 /-- **Čech cohomology of the zero presheaf vanishes.** If every value of `P` is a zero object, so
 is every Čech cohomology group of `P`. -/
@@ -152,3 +153,29 @@ lemma sectionsIsoCechZero_hom_naturality {G : Sheaf (Opens.grothendieckTopology 
 end GlobalSections
 
 end TauCeti.Topology
+
+namespace TauCeti.Topology.PointOpenCover
+
+universe u₁ a₁ b₁
+
+open CategoryTheory Limits TopologicalSpace Opposite TauCeti.CategoryTheory
+
+variable {X : TopCat.{u₁}} {A : Type a₁} [Category.{b₁} A] [Preadditive A]
+  [HasProducts.{u₁} A] [CategoryWithHomology A]
+  [HasColimitsOfShape (PointOpenCover X) A]
+
+/-- Equality transport of the actual cover complex preserves its native colimit class. -/
+@[reassoc]
+theorem homologyMap_eqToIso_comp_cechCohomologyι (U V : PointOpenCover X) (q : U = V)
+    (P : (Opens X)ᵒᵖ ⥤ A) (n : ℕ) :
+    HomologicalComplex.homologyMap
+        ((eqToIso (congrArg (fun W : PointOpenCover X ↦
+          cechComplexFunctor.{u₁} (A := A) W.opens) q)).hom.app P) n ≫
+        (cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ hf ↦ hf) n V).app P =
+      (cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ hf ↦ hf) n U).app P := by
+  subst V
+  simp only [eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
+    HomologicalComplex.homologyMap_id]
+  exact Category.id_comp _
+
+end TauCeti.Topology.PointOpenCover

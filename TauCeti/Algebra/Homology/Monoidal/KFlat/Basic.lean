@@ -12,7 +12,9 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Connecting
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.Algebra.Homology.Single.Coproduct
+public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -57,6 +59,8 @@ K-flat. K-flat resolutions of unbounded complexes are constructed in
 * `CochainComplex.isKFlat_single_of_flat`, `CochainComplex.isKFlat_tensorUnit`,
   `CochainComplex.isKFlat_of_bounded_flat`: flat objects, the monoidal unit complex, and bounded
   complexes of flat objects are K-flat.
+* `HomologicalComplex.Acyclic.mapHomologicalComplex_tensorRight`: in a braided category,
+  tensoring on the right with a flat object preserves acyclic complexes.
 * `CochainComplex.isKFlat_of_isColimit`: closure under suitable colimits.
 * `CochainComplex.isKFlat_of_boundedAbove_flat`: bounded above complexes of flat objects are
   K-flat.
@@ -169,6 +173,19 @@ theorem isKFlat_X₃ {S : ShortComplex (CochainComplex C ℤ)}
     (quasiIsoAt_iff_exactAt _ i (h₁ i)).2 (h₂ i))
 
 end CategoryTheory.ShortComplex.ShortExact
+
+omit [∀ K L : CochainComplex C ℤ, HasTensor K L] in
+/-- In a braided monoidal abelian category, tensoring on the right with a flat object `G` preserves
+acyclic complexes: by the braiding, `- ⊗ G` is isomorphic to `G ⊗ -`, which is exact. -/
+theorem HomologicalComplex.Acyclic.mapHomologicalComplex_tensorRight [BraidedCategory C]
+    {ι : Type*} {c : ComplexShape ι} {E : HomologicalComplex C c} (hE : E.Acyclic) (G : C)
+    [PreservesFiniteLimits (tensorLeft G)] [PreservesFiniteColimits (tensorLeft G)] :
+    (((tensorRight G).mapHomologicalComplex c).obj E).Acyclic := by
+  have : PreservesFiniteLimits (tensorRight G) :=
+    preservesFiniteLimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight G)
+  have : PreservesFiniteColimits (tensorRight G) :=
+    preservesFiniteColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight G)
+  exact fun i ↦ (hE i).map (tensorRight G)
 
 namespace CochainComplex
 
@@ -306,6 +323,18 @@ theorem isKFlat_of_d_eq_zero (K : CochainComplex C ℤ) (hK : ∀ i j, K.d i j =
     isKFlat_single_of_flat _ n.as
   exact isKFlat_of_isColimit (G := Discrete.functor fun n ↦ (single C (.up ℤ) n).obj (K.X n))
     (HomologicalComplex.isColimitCofanSingleOfDEqZero K hK)
+
+/-- A functor preserving zero morphisms maps a zero-differential complex to a K-flat complex when
+its terms have flat images, provided countable coproducts in the target are exact and commute with
+tensoring on the right. -/
+theorem _root_.CategoryTheory.Functor.isKFlat_map_graded
+    {B : Type*} [Category* B] [HasZeroMorphisms B] (F : B ⥤ C) [F.PreservesZeroMorphisms]
+    (A : ℤ → B)
+    [∀ n, PreservesFiniteLimits (tensorLeft (F.obj (A n)))]
+    [∀ n, PreservesFiniteColimits (tensorLeft (F.obj (A n)))] :
+    IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj (HomologicalComplex.graded (.up ℤ) A)) := by
+  rw [F.mapHomologicalComplex_obj_graded]
+  exact isKFlat_of_d_eq_zero _ fun _ _ ↦ rfl
 
 end ZeroDifferential
 

@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.AELeOfIntegral
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.CommonDensity
 
@@ -54,7 +54,11 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
 * `TauCeti.integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity`: its directional form
   `∫ ∂_v φ · u dμ = -∫ φ ⟪v, σ_u⟫ d|Du|` for scalar test functions.
 * `TauCeti.ae_norm_polarDensity_eq_one`: `‖σ_u‖ = 1` at `|Du|`-almost every point.
-* `TauCeti.locallyIntegrable_polarDensity`: `σ_u` is locally integrable with respect to `|Du|`.
+* `TauCeti.withDensity_enorm_polarDensity`: hence `|Du|` with density `‖σ_u‖ₑ` is `|Du|`.
+* `TauCeti.ae_norm_polarDensity_le_one`: `‖σ_u‖ ≤ 1` at `|Du|`-almost every point, without
+  hypotheses on `u`.
+* `TauCeti.locallyIntegrable_polarDensity`: `σ_u` is locally integrable with respect to `|Du|`,
+  and `TauCeti.integrable_polarDensity`: integrable when `|Du|(Ω) < ∞`.
 * `TauCeti.ae_eq_polarDensity`: a locally integrable vector field representing `Du` against `|Du|`
   is `σ_u` almost everywhere.
 * `TauCeti.enorm_integral_divergenceCLM_mul_le_lintegral_enorm`: the pairing is bounded by
@@ -251,21 +255,43 @@ theorem ae_norm_polarDensity_eq_one :
     ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ = 1 :=
   (polarDensity_spec hu hfin).1
 
+/-- Against `|Du|`, the density `‖σ_u‖ₑ` of a function of locally finite variation gives back
+`|Du|`. -/
+theorem withDensity_enorm_polarDensity :
+    (variationMeasure μ Ω u).withDensity (fun x => ‖polarDensity μ Ω u x‖ₑ) =
+      variationMeasure μ Ω u := by
+  conv_rhs => rw [← withDensity_one (μ := variationMeasure μ Ω u)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_norm_polarDensity_eq_one hu hfin] with x hx
+  rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]
+
+omit hu hfin in
+/-- The polar density has norm at most one at `|Du|`-almost every point. (If `u` is not locally
+integrable with locally finite variation, `|Du| = 0`.) -/
+theorem ae_norm_polarDensity_le_one :
+    ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ ≤ 1 := by
+  by_cases h : LocallyIntegrableOn u Ω μ ∧ ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞
+  · exact (ae_norm_polarDensity_eq_one h.1 h.2).mono fun _ hx => hx.le
+  · rw [variationMeasure_eq_zero_of_not h]
+    simp
+
 omit hu hfin in
 /-- The polar density is locally integrable with respect to `|Du|`. (If `u` is not locally
 integrable with locally finite variation, `|Du| = 0`.) -/
 theorem locallyIntegrable_polarDensity :
     LocallyIntegrable (polarDensity μ Ω u) (variationMeasure μ Ω u) := by
   have := Ω.isOpen.locallyCompactSpace
-  by_cases h : LocallyIntegrableOn u Ω μ ∧ ∀ K, IsCompact K → K ⊆ Ω →
-      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞
-  · exact locallyIntegrable_iff.2 fun K hK => Measure.integrableOn_of_bounded hK.measure_lt_top.ne
-      measurable_polarDensity.aestronglyMeasurable (M := 1)
-      (ae_restrict_of_ae ((ae_norm_polarDensity_eq_one h.1 h.2).mono fun x hx => hx.le))
-  · rw [variationMeasure_eq_zero_of_not h]
-    exact locallyIntegrable_iff.2 fun K _ => by
-      rw [IntegrableOn, Measure.restrict_zero]
-      exact integrable_zero_measure
+  exact (memLp_top_of_bound measurable_polarDensity.aestronglyMeasurable 1
+    ae_norm_polarDensity_le_one).locallyIntegrable le_top
+
+omit hu hfin in
+/-- The polar density of a function of finite total variation on `Ω` is integrable with respect
+to `|Du|`. -/
+theorem integrable_polarDensity (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    Integrable (polarDensity μ Ω u) (variationMeasure μ Ω u) :=
+  have := isFiniteMeasure_variationMeasure hfin
+  .of_bound measurable_polarDensity.aestronglyMeasurable 1 ae_norm_polarDensity_le_one
 
 /-- **Uniqueness of the polar density.** A locally integrable vector field `σ` on `Ω` with
 `∫ u div φ dμ = -∫ ⟪φ, σ⟫ d|Du|` for every test vector field `φ` agrees with `σ_u` at

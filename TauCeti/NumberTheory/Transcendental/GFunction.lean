@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Transcendental.EFunction.Basic
-import Mathlib.NumberTheory.Chebyshev
+import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.NumberTheory.LcmUpto
+import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
 # Siegel's G-functions
@@ -149,17 +151,9 @@ theorem radius_pos {a : ℕ → ℂ} (ha : IsGFunction a) :
 theorem hasFPowerSeriesOnBall {a : ℕ → ℂ} (ha : IsGFunction a) :
     HasFPowerSeriesOnBall (fun z ↦ ∑' n, a n * z ^ n)
       (FormalMultilinearSeries.ofScalars ℂ a) 0 (PowerSeries.mk a).radius := by
-  set p := FormalMultilinearSeries.ofScalars ℂ a
-  have hrad : p.radius = (PowerSeries.mk a).radius := by
-    simpa [p] using (PowerSeries.radius_eq_radius_ofScalars ℂ (PowerSeries.mk a)).symm
-  have hp := p.hasFPowerSeriesOnBall (hrad ▸ ha.radius_pos)
-  rw [hrad] at hp
-  have hsum : p.sum = fun z ↦ ∑' n, a n * z ^ n := by
-    ext z
-    rw [FormalMultilinearSeries.sum]
-    refine tsum_congr fun n ↦ ?_
-    simp [p, mul_comm]
-  rwa [hsum] at hp
+  have hrad : (FormalMultilinearSeries.ofScalars ℂ a).radius = (PowerSeries.mk a).radius := by
+    simpa using (PowerSeries.radius_eq_radius_ofScalars ℂ (PowerSeries.mk a)).symm
+  exact hasFPowerSeriesOnBall_tsum_mul_pow a ha.radius_pos hrad.ge
 
 /-- Every G-function has a finite positive radius `r : ℝ≥0` on which `∑ aₙ zⁿ` is its convergent
 power series around `0`. -/
@@ -371,18 +365,10 @@ theorem isGFunction_one_div_natCast : IsGFunction fun n : ℕ ↦ 1 / (n : ℂ) 
     · simp
     · simp only [one_div, Rat.cast_inv, Rat.cast_natCast, abs_inv, Nat.abs_cast]
       exact inv_le_one_of_one_le₀ (by exact_mod_cast hn)
-  · refine ⟨Real.exp (Real.log 4 + 4), Real.exp_pos _, Nat.lcmUpto, fun n ↦ ?_⟩
+  · refine ⟨4, by norm_num, Nat.lcmUpto, fun n ↦ ?_⟩
     refine ⟨Nat.succ_le_of_lt (Nat.lcmUpto_pos n), ?_, fun m hm ↦ ?_⟩
-    · calc (Nat.lcmUpto n : ℝ)
-          = Real.exp (Real.log (Nat.lcmUpto n)) :=
-            (Real.exp_log (Nat.cast_pos.mpr (Nat.lcmUpto_pos n))).symm
-        _ = Real.exp (Chebyshev.psi n) := by rw [Chebyshev.psi_eq_log_lcmUpto]
-        _ ≤ Real.exp ((Real.log 4 + 4) * n) :=
-            Real.exp_le_exp.mpr (Chebyshev.psi_le_const_mul_self (Nat.cast_nonneg n))
-        _ ≤ Real.exp ((Real.log 4 + 4) * (n + 1 : ℕ)) := by
-            gcongr
-            exact_mod_cast Nat.le_succ n
-        _ = Real.exp (Real.log 4 + 4) ^ (n + 1) := by rw [mul_comm, Real.exp_natCast_mul]
+    · exact_mod_cast (Nat.lcmUpto_le_four_pow n).trans
+        (Nat.pow_le_pow_right (by norm_num) n.le_succ)
     · rcases m.eq_zero_or_pos with rfl | hm0
       · simp [isIntegral_zero]
       · have hdvd : m ∣ Nat.lcmUpto n :=

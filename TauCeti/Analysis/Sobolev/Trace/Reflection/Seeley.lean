@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
 # Seeley's extension of smooth functions across a half-space boundary
@@ -32,7 +34,8 @@ cutoff makes the series converge with all its derivatives. Unlike the finite ref
 `TauCeti.HalfSpaceExtension.halfSpaceReflection`, which preserve `Cⁿ` regularity only for bounded
 `n`, one operator works for every order at once: it sends `Cⁿ` inputs to `Cⁿ` functions for every
 `n : ℕ∞` (`TauCeti.HalfSpaceExtension.contDiff_seeleyExtension`). The extension depends only on
-the values of `f` on the closed half-space, and it is linear on the inputs continuous there.
+the values of `f` on the closed half-space, and it is linear: at each negative time only finitely
+many terms of the series are nonzero.
 
 The coefficients are Seeley's `aₖ = ∏_{j ≠ k} (1 + 2ʲ) / (2ʲ - 2ᵏ)`. For finitely many nodes
 `2⁰, …, 2ᴺ` the products over `j ≤ N` are the Lagrange weights which evaluate an interpolating
@@ -54,8 +57,17 @@ form a convergent product. Tannery's theorem passes the identities to the limit 
   `TauCeti.HalfSpaceExtension.seeleyCutoff`, with the resulting estimates.
 * `TauCeti.HalfSpaceExtension.iteratedFDeriv_seeleyExtension_of_nonneg`: at nonnegative times the
   derivatives of the extension are those of the input within the closed upper half-space.
-* `TauCeti.HalfSpaceExtension.exists_contDiff_infty_extension_halfSpace`: every function `C^∞` on
-  the closed upper half-space is the restriction of a `C^∞` function.
+* `TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_upperHalfSpace`: a function `Cⁿ` on the
+  half-space near a point agrees there, near the point, with a function `Cⁿ` on the whole space.
+* `TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_Ici_prod`,
+  `TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_Iic_prod`: a function `Cⁿ` on the closed
+  half-space `[a, ∞) × E` or `(-∞, b] × E` is the restriction of a function `Cⁿ` on the whole
+  space, for every `n : ℕ∞`; by translation and reflection in time.
+* `TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_Icc_prod`,
+  `TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc`: a function `Cⁿ` on a closed slab
+  `[a, b] × E`, or `E × [a, b]`, is the restriction of a function `Cⁿ` on the whole space. A cutoff
+  in the slab coordinate splits it into two parts, each extended across one of the two boundary
+  hyperplanes.
 
 ## References
 
@@ -490,18 +502,38 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   gcongr
   exact hC.self_of_nhds hz k
 
-/-- For inputs continuous on the closed upper half-space, the extension is additive. -/
-theorem seeleyExtension_add [CompleteSpace F] {f g : ℝ × E → F}
-    (hf : ContinuousOn f (upperHalfSpace E)) (hg : ContinuousOn g (upperHalfSpace E)) :
+/-- At a point of the open lower half-space only finitely many terms of the series defining the
+extension are nonzero, so it is summable for every input. -/
+private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
+    Summable fun k ↦
+      seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (2 / -z.1) one_lt_two
+  refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
+  have hkN : N ≤ k := by simpa using hk
+  have h2 : 2 < 2 ^ k * -z.1 :=
+    (div_lt_iff₀ (neg_pos.2 hz)).1 (hN.trans_le (pow_le_pow_right₀ one_le_two hkN))
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul, smul_zero]
+
+/-- The extension is additive. -/
+theorem seeleyExtension_add (f g : ℝ × E → F) :
     seeleyExtension (f + g) = seeleyExtension f + seeleyExtension g := by
   funext x
   by_cases hx : 0 ≤ x.1
   · simp only [seeleyExtension_of_nonneg _ hx, Pi.add_apply]
   · have hneg : x.1 < 0 := lt_of_not_ge hx
     simp only [seeleyExtension_of_neg _ hneg, Pi.add_apply]
-    rw [← (summable_seeleyCoeff_smul_seeleyCutoff hf hneg.le).tsum_add
-      (summable_seeleyCoeff_smul_seeleyCutoff hg hneg.le)]
+    rw [← (summable_seeleyCoeff_smul_of_neg f hneg).tsum_add
+      (summable_seeleyCoeff_smul_of_neg g hneg)]
     exact tsum_congr fun k ↦ by simp only [smul_add]
+
+/-- Seeley extension commutes with negation. -/
+theorem seeleyExtension_neg (f : ℝ × E → F) : seeleyExtension (-f) = -seeleyExtension f := by
+  rw [← neg_one_smul ℝ f, seeleyExtension_smul, neg_one_smul]
+
+/-- Seeley extension commutes with subtraction. -/
+theorem seeleyExtension_sub (f g : ℝ × E → F) :
+    seeleyExtension (f - g) = seeleyExtension f - seeleyExtension g := by
+  rw [sub_eq_add_neg, seeleyExtension_add, seeleyExtension_neg, ← sub_eq_add_neg]
 
 /-- **Seeley's reflection of a Taylor series.** Let `g` have a Taylor series `p` up to order `n` on
 the closed upper half-space whose coefficients vanish at normal coordinates `t > 2`. If the
@@ -656,12 +688,124 @@ theorem norm_iteratedFDeriv_seeleyExtension_le_of_neg [CompleteSpace F] {n : ℕ
   gcongr
   exact hC _ (timeScale_neg_two_pow_mem_upperHalfSpace k hx.le)
 
-/-- Every function which is `C^∞` on the closed upper half-space is the restriction of a `C^∞`
-function on the whole space, namely its Seeley extension. -/
-theorem exists_contDiff_infty_extension_halfSpace [CompleteSpace F] {f : ℝ × E → F}
-    (hf : ContDiffOn ℝ ∞ f (upperHalfSpace E)) :
-    ∃ g : ℝ × E → F, ContDiff ℝ ∞ g ∧ EqOn g f (upperHalfSpace E) :=
-  ⟨seeleyExtension f, contDiff_seeleyExtension hf, seeleyExtension_eqOn_upperHalfSpace f⟩
+open Metric in
+/-- A bump supported inside an open set gives an ambient Seeley extension of the local half-space
+input on the bump's inner ball. -/
+theorem contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace
+    [HasContDiffBump (ℝ × E)] [CompleteSpace F] {n : ℕ∞}
+    {f : ℝ × E → F} {a : ℝ × E} {U : Set (ℝ × E)} (χ : ContDiffBump a)
+    (hU : IsOpen U) (hχU : tsupport χ ⊆ U)
+    (hf : ContDiffOn ℝ n f (upperHalfSpace E ∩ U)) :
+    ContDiff ℝ n (seeleyExtension fun x ↦ χ x • f x) ∧
+      EqOn (seeleyExtension fun x ↦ χ x • f x) f (upperHalfSpace E ∩ ball a χ.rIn) := by
+  refine ⟨contDiff_seeleyExtension
+    (contDiffOn_smul_of_tsupport_subset χ.contDiff.contDiffOn hf hU hχU), fun x hx ↦ ?_⟩
+  rw [seeleyExtension_eqOn_upperHalfSpace _ hx.1,
+    χ.one_of_mem_closedBall (ball_subset_closedBall hx.2), one_smul]
+
+open Metric in
+/-- **Local Seeley extension.** A function `Cⁿ` on the part of a neighbourhood `s` of `a` in the
+closed upper half-space agrees, on the half-space near `a`, with a function `Cⁿ` on the whole space:
+cut it off by a bump function supported near `a`, which makes it `Cⁿ` on the whole closed
+half-space, and apply Seeley's extension. -/
+theorem exists_contDiff_eqOn_upperHalfSpace [FiniteDimensional ℝ E] [CompleteSpace F] {n : ℕ∞}
+    {f : ℝ × E → F} {a : ℝ × E} {s : Set (ℝ × E)}
+    (hf : ContDiffOn ℝ n f (s ∩ upperHalfSpace E)) (hs : s ∈ 𝓝 a) :
+    ∃ g : ℝ × E → F, ∃ r > 0, ball a r ⊆ s ∧
+      ContDiff ℝ n g ∧ EqOn g f (ball a r ∩ upperHalfSpace E) := by
+  obtain ⟨R, hR, hRs⟩ := nhds_basis_ball.mem_iff.mp hs
+  let χ : ContDiffBump a := ⟨R / 4, R / 2, by positivity, by linarith⟩
+  have hχU : tsupport χ ⊆ ball a R :=
+    χ.tsupport_eq.subset.trans (closedBall_subset_ball (by dsimp [χ]; linarith))
+  obtain ⟨hCD, hEq⟩ := contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace χ
+    isOpen_ball hχU (hf.mono fun z hz ↦ ⟨hRs hz.2, hz.1⟩)
+  exact ⟨seeleyExtension fun y ↦ χ y • f y, R / 4, by positivity,
+    (ball_subset_ball (by linarith)).trans hRs, hCD, fun y hy ↦ hEq ⟨hy.2, hy.1⟩⟩
+
+/-! ### Extension from closed half-spaces and slabs -/
+
+/-- **Seeley extension from a translated half-space.** A function `Cⁿ` on the closed half-space
+`[a, ∞) × E` is the restriction of a function `Cⁿ` on the whole space. -/
+theorem exists_contDiff_eqOn_Ici_prod [CompleteSpace F] {n : ℕ∞} {f : ℝ × E → F} {a : ℝ}
+    (hf : ContDiffOn ℝ n f (Ici a ×ˢ univ)) :
+    ∃ g : ℝ × E → F, ContDiff ℝ n g ∧ EqOn g f (Ici a ×ˢ univ) := by
+  -- Translate the upper half-space onto `[a, ∞) × E`, extend there, and translate back.
+  have hτ : ContDiff ℝ n fun w : ℝ × E ↦ (w.1 + a, w.2) :=
+    (contDiff_fst.add contDiff_const).prodMk contDiff_snd
+  have hfτ : ContDiffOn ℝ n (fun w : ℝ × E ↦ f (w.1 + a, w.2)) (upperHalfSpace E) :=
+    hf.comp hτ.contDiffOn fun w hw ↦ ⟨by simpa using mem_upperHalfSpace.mp hw, mem_univ _⟩
+  refine ⟨fun z ↦ seeleyExtension (fun w ↦ f (w.1 + a, w.2)) (z.1 - a, z.2),
+    (contDiff_seeleyExtension hfτ).comp
+      ((contDiff_fst.sub contDiff_const).prodMk contDiff_snd), fun z hz ↦
+    (seeleyExtension_eqOn_upperHalfSpace _ (mem_upperHalfSpace.mpr (sub_nonneg.mpr hz.1))).trans
+      (by simp)⟩
+
+/-- **Seeley extension from a reflected half-space.** A function `Cⁿ` on the closed half-space
+`(-∞, b] × E` is the restriction of a function `Cⁿ` on the whole space. -/
+theorem exists_contDiff_eqOn_Iic_prod [CompleteSpace F] {n : ℕ∞} {f : ℝ × E → F} {b : ℝ}
+    (hf : ContDiffOn ℝ n f (Iic b ×ˢ univ)) :
+    ∃ g : ℝ × E → F, ContDiff ℝ n g ∧ EqOn g f (Iic b ×ˢ univ) := by
+  -- The reflection `(t, x) ↦ (b - t, x)` exchanges the upper half-space and `(-∞, b] × E`.
+  have hσ : ContDiff ℝ n fun w : ℝ × E ↦ (b - w.1, w.2) :=
+    (contDiff_const.sub contDiff_fst).prodMk contDiff_snd
+  have hfσ : ContDiffOn ℝ n (fun w : ℝ × E ↦ f (b - w.1, w.2)) (upperHalfSpace E) :=
+    hf.comp hσ.contDiffOn fun w hw ↦ ⟨by simpa using mem_upperHalfSpace.mp hw, mem_univ _⟩
+  refine ⟨fun z ↦ seeleyExtension (fun w ↦ f (b - w.1, w.2)) (b - z.1, z.2),
+    (contDiff_seeleyExtension hfσ).comp hσ, fun z hz ↦
+    (seeleyExtension_eqOn_upperHalfSpace _ (mem_upperHalfSpace.mpr (sub_nonneg.mpr hz.1))).trans
+      (by simp)⟩
+
+/-- **Seeley extension from a slab.** A function `Cⁿ` on the closed slab `[a, b] × E` is the
+restriction of a function `Cⁿ` on the whole space. -/
+theorem exists_contDiff_eqOn_Icc_prod [CompleteSpace F] {n : ℕ∞} {f : ℝ × E → F} {a b : ℝ}
+    (hf : ContDiffOn ℝ n f (Icc a b ×ˢ univ)) :
+    ∃ g : ℝ × E → F, ContDiff ℝ n g ∧ EqOn g f (Icc a b ×ˢ univ) := by
+  rcases lt_trichotomy a b with hab | rfl | hab
+  · -- A cutoff `χ` in time, equal to `1` near `a` and to `0` near `b`, splits `f` into `χ f`,
+    -- which is `Cⁿ` on `[a, ∞) × E`, and `(1 - χ) f`, which is `Cⁿ` on `(-∞, b] × E`.
+    set δ := (b - a) / 3 with hδ
+    have hδpos : 0 < δ := by linarith
+    set χ : ℝ → ℝ := fun t ↦ Real.smoothTransition ((a + 2 * δ - t) / δ)
+    have hχ : ContDiff ℝ n χ :=
+      Real.smoothTransition.contDiff.comp ((contDiff_const.sub contDiff_id).div_const δ)
+    have hχ0 {t : ℝ} (ht : a + 2 * δ ≤ t) : χ t = 0 :=
+      Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) hδpos.le)
+    have hχ1 {t : ℝ} (ht : t ≤ a + δ) : χ t = 1 :=
+      Real.smoothTransition.one_of_one_le (by rw [le_div_iff₀ hδpos]; linarith)
+    have hf₁ : ContDiffOn ℝ n (fun z : ℝ × E ↦ χ z.1 • f z) (Ici a ×ˢ univ) :=
+      contDiffOn_smul_of_eqOn_zero (hχ.comp contDiff_fst).contDiffOn hf
+        (isOpen_Ioi.prod isOpen_univ) (isOpen_Iio.prod isOpen_univ) (fun w hw ↦ hχ0 (le_of_lt hw.1))
+        (fun w hw ↦ ⟨⟨hw.1.1, le_of_lt hw.2.1⟩, mem_univ _⟩) fun z _ ↦ (lt_or_ge z.1 b).symm.imp
+          (fun h ↦ ⟨show a + 2 * δ < z.1 by linarith, mem_univ _⟩) fun h ↦ ⟨h, mem_univ _⟩
+    have hf₂ : ContDiffOn ℝ n (fun z : ℝ × E ↦ (1 - χ z.1) • f z) (Iic b ×ˢ univ) :=
+      contDiffOn_smul_of_eqOn_zero (contDiff_const.sub (hχ.comp contDiff_fst)).contDiffOn hf
+        (isOpen_Iio.prod isOpen_univ) (isOpen_Ioi.prod isOpen_univ)
+        (fun w hw ↦ by simp [hχ1 (le_of_lt hw.1)])
+        (fun w hw ↦ ⟨⟨le_of_lt hw.2.1, hw.1.1⟩, mem_univ _⟩) fun z _ ↦ (lt_or_ge a z.1).symm.imp
+          (fun h ↦ ⟨show z.1 < a + δ by linarith, mem_univ _⟩) fun h ↦ ⟨h, mem_univ _⟩
+    obtain ⟨g₁, hg₁, hg₁f⟩ := exists_contDiff_eqOn_Ici_prod hf₁
+    obtain ⟨g₂, hg₂, hg₂f⟩ := exists_contDiff_eqOn_Iic_prod hf₂
+    refine ⟨g₁ + g₂, hg₁.add hg₂, fun z hz ↦ ?_⟩
+    rw [Pi.add_apply, hg₁f ⟨hz.1.1, mem_univ _⟩, hg₂f ⟨hz.1.2, mem_univ _⟩, ← add_smul,
+      add_sub_cancel, one_smul]
+  · -- On a degenerate slab `{a} × E` the function is extended constantly in time.
+    refine ⟨fun z ↦ f (a, z.2), contDiffOn_univ.mp (hf.comp
+      (contDiff_const.prodMk contDiff_snd).contDiffOn fun _ _ ↦ ⟨left_mem_Icc.mpr le_rfl,
+        mem_univ _⟩), fun z hz ↦ ?_⟩
+    obtain ⟨t, x⟩ := z
+    obtain rfl : t = a := le_antisymm hz.1.2 hz.1.1
+    rfl
+  · exact ⟨0, contDiff_const, fun z hz ↦ absurd (hz.1.1.trans hz.1.2) (not_le.mpr hab)⟩
+
+/-- **Seeley extension from a slab, slab coordinate last.** A function `Cⁿ` on the closed slab
+`E × [a, b]` is the restriction of a function `Cⁿ` on the whole space. -/
+theorem exists_contDiff_eqOn_prod_Icc [CompleteSpace F] {n : ℕ∞} {f : E × ℝ → F} {a b : ℝ}
+    (hf : ContDiffOn ℝ n f (univ ×ˢ Icc a b)) :
+    ∃ g : E × ℝ → F, ContDiff ℝ n g ∧ EqOn g f (univ ×ˢ Icc a b) := by
+  obtain ⟨g, hg, hgf⟩ := exists_contDiff_eqOn_Icc_prod (f := f ∘ Prod.swap)
+    (hf.comp (contDiff_snd.prodMk contDiff_fst).contDiffOn (mapsTo_swap_prod _ _))
+  exact ⟨g ∘ Prod.swap, hg.comp (contDiff_snd.prodMk contDiff_fst), fun z hz ↦
+    hgf ⟨hz.2, mem_univ _⟩⟩
 
 end TauCeti.HalfSpaceExtension
 

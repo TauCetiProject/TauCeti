@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Dart
+public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 public import TauCeti.Combinatorics.SimpleGraph.NeighborChoice
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.Augmentation
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.Signless.Corner
@@ -531,7 +531,7 @@ private theorem projBasis_repr_koszulLift
       (Sum.elim (fun l : G.neighborSet u => Ξ l (Pi.single
         ⟨u, (G.mem_neighborSet l u).2 ((G.mem_neighborSet u l).1 l.property).symm⟩ t)) fun _ => 0)
             := by
-  rw [← Module.Basis.equivFun_apply, koszulLift, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [← Module.Basis.equivFun_apply, koszulLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   funext β
   rcases β with _ | l | _ <;> rfl

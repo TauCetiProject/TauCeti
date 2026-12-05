@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 
+import TauCeti.Algebra.Algebra.Unitization
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -173,7 +174,7 @@ noncomputable def unitizationSndL : WithLp 1 (Unitization 𝕜 A) →L[𝕜] A :
   ((Unitization.sndHom 𝕜 𝕜 A).comp
     (WithLp.linearEquiv 1 𝕜 (Unitization 𝕜 A)).toLinearMap).mkContinuous
     1 fun u ↦ by
-      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_coe,
+      simpa only [LinearMap.comp_apply, Unitization.sndHom_apply, LinearEquiv.coe_toLinearMap,
         WithLp.coe_linearEquiv,
         one_mul, unitization_norm_def] using
           (le_add_of_nonneg_left (norm_nonneg (ofLp u).fst) :
@@ -192,8 +193,7 @@ theorem unitizationInrL_unitizationSndL_of_fst_eq_zero {u : WithLp 1 (Unitizatio
     unitizationInrL 𝕜 A (unitizationSndL 𝕜 A u) = u := by
   apply WithLp.ofLp_injective 1
   rw [unitizationInrL_apply, ofLp_toLp, unitizationSndL_apply]
-  simpa only [hu, Unitization.inl_zero, zero_add] using
-    Unitization.inl_fst_add_inr_snd_eq (ofLp u)
+  exact Unitization.inr_snd_of_fst_eq_zero hu
 
 variable [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
 
@@ -206,7 +206,7 @@ theorem unitizationInrL_mul (a b : A) :
 /-- The scalar coordinate projection (augmentation) on the external ℓ¹ unitization as a continuous
 unital algebra homomorphism. -/
 noncomputable def unitizationFstA : WithLp 1 (Unitization 𝕜 A) →A[𝕜] 𝕜 :=
-  { (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom with
+  { toAlgHom := (Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom
     cont := AddMonoidHomClass.continuous_of_bound
       ((Unitization.fstHom 𝕜 A).comp (unitizationAlgEquiv 𝕜).toAlgHom) 1 fun u ↦ by
         rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, unitizationAlgEquiv_apply,

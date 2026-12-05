@@ -196,14 +196,14 @@ private theorem chartMetricDerivative_eq (k : ℕ∞)
     g.chartMetricDerivative x₀ m = ((symInclusion m).comp
       (ContMDiffMap.openIteratedFDerivContinuousMap (extChartTargetOpens I x₀)
         (symChartMetric k g x₀) m (by exact_mod_cast hm))).comp
-      (chartTargetHomeomorph (I := I) x₀ :
-        C((extChartAt I x₀).target, extChartTargetOpens I x₀)) := by
+      (chartTargetHomeomorph (I := I) x₀).toContinuousMap := by
   ext1 z
   have hT : IsOpen ((extChartTargetOpens I x₀ : Set E)) := (extChartTargetOpens I x₀).isOpen
   have hz : (z : E) ∈ (extChartTargetOpens I x₀ : Set E) := mem_extChartTargetOpens.mpr z.property
   refine (chartMetricDerivative_apply g x₀ m z).trans ?_
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, coe_chartTargetHomeomorph_apply,
-    ContMDiffMap.openIteratedFDerivContinuousMap_apply, symInclusion_apply]
+  simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+    coe_chartTargetHomeomorph_apply, ContMDiffMap.openIteratedFDerivContinuousMap_apply,
+    symInclusion_apply]
   rw [← ContinuousLinearMap.iteratedFDerivWithin_comp_left _
     ((ContMDiffMap.contMDiffOn_extend _ _ _).contDiffOn.contDiffWithinAt hz) hT.uniqueDiffOn hz
     (by exact_mod_cast hm), ← iteratedFDerivWithin_of_isOpen m hT hz]
@@ -223,8 +223,8 @@ private theorem continuous_symChartMetric (k : ℕ∞) (x₀ : M) :
   refine continuous_pi fun m ↦ ?_
   apply ((ContinuousMap.isInducing_postcomp _
     (isInducing_symInclusion (E := E) m.val)).continuous_iff).mpr
-  refine ((ContinuousMap.continuous_precomp ((chartTargetHomeomorph (I := I) x₀).symm :
-    C(extChartTargetOpens I x₀, (extChartAt I x₀).target))).comp
+  refine ((ContinuousMap.continuous_precomp ((chartTargetHomeomorph (I := I)
+      x₀).symm).toContinuousMap).comp
       (continuous_chartMetricDerivative k x₀ (by exact_mod_cast m.property))).congr fun g ↦ ?_
   -- The two descriptions of the chart target are identified by mutually inverse identity maps.
   ext1 z
@@ -234,19 +234,6 @@ private theorem continuous_symChartMetric (k : ℕ∞) (x₀ : M) :
   rfl
 
 /-! ### Comparison of the topologies -/
-
-omit [I.Boundaryless] in
-private theorem frameTopology_eq_induced (n : ℕ∞) {ι : Type*}
-    (e : ι → Trivialization (symmetricBilinearMaps ℝ E ℝ)
-      (π (symmetricBilinearMaps ℝ E ℝ)
-        (fun x : M ↦ symmetricBilinearMaps ℝ (TangentSpace I x) ℝ)))
-    [∀ i, MemTrivializationAtlas (e i)]
-    (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) :
-    frameTopology I n e U hU =
-      .induced toSymmetricSection (ContMDiffSection.frameTopology (I := I) (n := n) e U hU) := by
-  let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
-  let _ := frameTopology I n e U hU
-  exact (isEmbedding_toSymmetricSection_frameTopology (IB := I) (n := n) e U hU).eq_induced
 
 /-- The chart Cᵏ topology on smooth metrics is induced by forgetting regularity and using the
 section topology on Cᵏ metrics, for every finite order and for smooth regularity. -/
@@ -261,7 +248,7 @@ theorem chartCkTopology_eq_induced_ofLE [LocallyCompactSpace E] (k : ℕ∞)
     chartCkTopology (I := I) (M := M) k =
       .induced (fun g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) ↦
         g.ofLE (m := (k : ℕ∞ω)) (by exact_mod_cast le_top)) (frameTopology I k e U hU) := by
-  rw [frameTopology_eq_induced, induced_compose,
+  rw [frameTopology_eq_induced_toSymmetricSection, induced_compose,
     ContMDiffSection.frameTopology_eq_of_covers e U hU hcover
     (symTriv (I := I) (M := M)) (chartSourceOpens H) chartSourceOpens_subset_baseSet
     fun x ↦ ⟨x, mem_chartSourceOpens.mpr (mem_chart_source H x)⟩]
@@ -306,8 +293,8 @@ theorem chartCkTopology_eq_induced_ofLE [LocallyCompactSpace E] (k : ℕ∞)
         ((ContMDiffMap.continuous_openWeakWhitneyJet _).comp hchart) |>.congr fun g ↦
           ContMDiffMap.openWeakWhitneyJet_apply _ _ _
     have hincl := (ContinuousMap.continuous_postcomp (symInclusion (E := E) m)).comp hjet
-    refine ((ContinuousMap.continuous_precomp (chartTargetHomeomorph (I := I) x₀ :
-      C((extChartAt I x₀).target, extChartTargetOpens I x₀))).comp hincl).congr fun g ↦ ?_
+    refine ((ContinuousMap.continuous_precomp (chartTargetHomeomorph (I := I)
+        x₀).toContinuousMap).comp hincl).congr fun g ↦ ?_
     exact (chartMetricDerivative_eq k g x₀ m hm).symm
 
 /-- The chart and section definitions of the finite-order topology on smooth metrics agree.
@@ -371,7 +358,8 @@ theorem isEmbedding_toSymmetricSection_chartCInfty [LocallyCompactSpace E]
   let _ := chartCInftyTopology (I := I) (M := M)
   let _ := ContMDiffSection.frameTopology (I := I) (n := ∞) e U hU
   exact ⟨⟨(chartCInftyTopology_eq_frameTopology e U hU hcover).trans
-    (frameTopology_eq_induced ⊤ e U hU)⟩, toSymmetricSection_injective⟩
+    (frameTopology_eq_induced_toSymmetricSection (IB := I) (n := ∞) e U hU)⟩,
+    toSymmetricSection_injective⟩
 
 /-- On a compact manifold the smooth metrics with the chart C∞ topology form an open subspace of
 the smooth sections of `Sym²(T*M)`, with the compact derivative topology of any covering frame

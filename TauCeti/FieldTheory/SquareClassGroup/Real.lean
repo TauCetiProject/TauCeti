@@ -10,6 +10,10 @@ public import Mathlib.Algebra.Ring.Subring.Units
 public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 
+import Mathlib.FieldTheory.Finiteness
+import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.Data.ZMod.Two
+
 /-!
 # Square classes of real numbers
 
@@ -18,12 +22,19 @@ has two elements: the trivial class and the class of `-1`.  This file records th
 the form used to read signs off square-class invariants such as the discriminant of a quadratic
 form.
 
+## Main definitions
+
+* `TauCeti.squareClassGroupRealEquiv`: the sign `ℝˣ ⧸ (ℝˣ)² ≃ ZMod 2` of a real square class, as a
+  `ZMod 2`-linear equivalence.
+
 ## Main results
 
 * `Units.isSquare_iff_pos`: a real unit is a square iff it is positive.
 * `Units.squareClass_eq_zero_iff_pos`: a real unit has trivial square class iff it is positive.
 * `Units.squareClass_eq_squareClass_neg_one_iff_neg`: a real unit has the square class of `-1`
   iff it is negative.
+* `TauCeti.powMonoidHom_two_range_mk_eq_one_iff_pos_real`: a real unit has trivial class in
+  `ℝˣ ⧸ (ℝˣ)²`, spelled through `powMonoidHom 2` as in `2`-descent, iff it is positive.
 * `TauCeti.sum_squareClass_eq_ncard_nsmul`: the square classes of a finite family of real units
   add up to the number of negative members times the class of `-1`.
 * `TauCeti.nsmul_squareClass_neg_one_eq_zero_iff_even`: `n • [-1]` vanishes in the real
@@ -32,6 +43,8 @@ form.
   class or the class of `-1`, in multiplicative notation.
 * `TauCeti.natCard_units_quotient_square_real`: the multiplicative real square-class group has two
   elements.
+* `TauCeti.natCard_squareClassGroup_real` and `TauCeti.finrank_squareClassGroup_real`: the
+  additive real square-class group has two elements, so it is a line over `ZMod 2`.
 -/
 
 public section
@@ -71,6 +84,13 @@ theorem squareClass_eq_squareClass_neg_one_iff_neg (u : ℝˣ) :
 end Units
 
 namespace TauCeti
+
+/-- A real unit has trivial class in `ℝˣ ⧸ (ℝˣ)²`, with the squares written as the range of
+`powMonoidHom 2`, exactly when it is positive. -/
+theorem powMonoidHom_two_range_mk_eq_one_iff_pos_real (u : ℝˣ) :
+    (u : ℝˣ ⧸ (powMonoidHom 2 : ℝˣ →* ℝˣ).range) = 1 ↔ 0 < (u : ℝ) := by
+  rw [QuotientGroup.eq_one_iff, ← Units.isSquare_iff_pos]
+  simp [IsSquare, sq, eq_comm]
 
 /-- The `n`-th multiple of the square class of `-1` in the real square-class group vanishes
 exactly when `n` is even. -/
@@ -114,5 +134,39 @@ theorem natCard_units_quotient_square_real : Nat.card (ℝˣ ⧸ Subgroup.square
   · rw [ne_comm, Ne, squareClassHom_eq_one_iff, Units.isSquare_iff_pos]
     norm_num
   · exact Set.eq_univ_of_forall fun x ↦ by simpa using eq_one_or_eq_squareClassHom_neg_one x
+
+/-- The real square-class group has exactly two elements, the trivial class and the class of
+`-1`. -/
+@[simp]
+theorem natCard_squareClassGroup_real : Nat.card (SquareClassGroup ℝ) = 2 := by
+  rw [← natCard_multiplicativeSquareClassGroup]
+  exact natCard_units_quotient_square_real
+
+/-- The real square-class group is finite. -/
+instance : Finite (SquareClassGroup ℝ) :=
+  Nat.finite_of_card_ne_zero (natCard_squareClassGroup_real ▸ two_ne_zero)
+
+/-- The real square-class group is a line over `ZMod 2`. -/
+@[simp]
+theorem finrank_squareClassGroup_real : Module.finrank (ZMod 2) (SquareClassGroup ℝ) = 1 := by
+  have h := Module.natCard_eq_pow_finrank (K := ZMod 2) (V := SquareClassGroup ℝ)
+  rw [natCard_squareClassGroup_real, Nat.card_zmod] at h
+  exact Nat.pow_right_injective le_rfl (h.symm.trans (pow_one 2).symm)
+
+/-- The **sign of a real square class**: the `ZMod 2`-linear equivalence `ℝˣ ⧸ (ℝˣ)² ≃ ZMod 2`,
+sending the class of a positive unit to `0` and the class of a negative unit to `1`
+(`squareClassGroupRealEquiv_squareClass`). Both sides are lines over `ZMod 2`, so this is the only
+such equivalence. -/
+noncomputable def squareClassGroupRealEquiv : SquareClassGroup ℝ ≃ₗ[ZMod 2] ZMod 2 :=
+  LinearEquiv.ofFinrankEq _ _ (by rw [finrank_squareClassGroup_real, Module.finrank_self])
+
+/-- The sign of the square class of a real unit `u` is `0` if `u` is positive and `1` otherwise. -/
+@[simp]
+theorem squareClassGroupRealEquiv_squareClass (u : ℝˣ) :
+    squareClassGroupRealEquiv (squareClass u) = if 0 < (u : ℝ) then 0 else 1 := by
+  split_ifs with hu
+  · rw [(Units.squareClass_eq_zero_iff_pos u).mpr hu, map_zero]
+  · exact ZMod.ne_zero_iff_eq_one.mp <| by
+      rwa [Ne, LinearEquiv.map_eq_zero_iff, Units.squareClass_eq_zero_iff_pos]
 
 end TauCeti

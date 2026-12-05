@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.FieldTheory.IsSepClosed
+public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Etale.Pi
@@ -66,11 +67,11 @@ residue field as `A`; to use the residue-field API, first install
   the root is `A ⧸ (f)`.
 * `TauCeti.standardTameCoverBaseChangeAlgEquiv`: base change of `A[x]/(x^e − f)` to `B` is
   `B[x]/(x^e − f)`.
+* `TauCeti.standardTameCoverPiBaseChangeAlgEquiv`: base change of a finite product of standard
+  covers to `B` is the corresponding product of standard covers over `B`.
 * `TauCeti.standardTameCoverAwayAlgEquiv`, `TauCeti.standardTameCoverPiAwayAlgEquiv`: the
   localization of a standard cover (or a finite product of standard covers) away from `f` is the
   corresponding cover (or product of covers) of `A_f` along the image of `f`.
-* `TauCeti.standardTameCoverAlgHomOfDvd`: for `e ∣ e'`, the map `A[x]/(x^e − f) → A[x]/(x^e' − f)`
-  sending `x` to `x ^ (e' / e)`.
 * `TauCeti.standardTameCoverAut`: the action `x ↦ ζ x` of the `e`-th roots of unity of `A` on
   `A[x]/(x^e − f)`.
 * `TauCeti.standardTameCoverAlgEquivOfMulPowEq`: for a unit `u` with `u ^ e * g = f`, scaling
@@ -404,31 +405,6 @@ section Maps
 
 variable (f : A) {e e' : ℕ}
 
-/-- For `e ∣ e'`, the `A`-algebra map `A[x]/(x^e − f) → A[x]/(x^e' − f)` sending `x` to
-`x ^ (e' / e)`. -/
-noncomputable def standardTameCoverAlgHomOfDvd (h : e ∣ e') :
-    standardTameCover A f e →ₐ[A] standardTameCover A f e' :=
-  (AdjoinRoot.algHomEquiv _ _).symm ⟨AdjoinRoot.root _ ^ (e' / e), by
-    simp [← pow_mul, Nat.div_mul_cancel h]⟩
-
-/-- The map `standardTameCoverAlgHomOfDvd` sends the root `x` to `x ^ (e' / e)`. -/
-@[simp]
-theorem standardTameCoverAlgHomOfDvd_root (h : e ∣ e') :
-    standardTameCoverAlgHomOfDvd f h (AdjoinRoot.root _) = AdjoinRoot.root _ ^ (e' / e) :=
-  AdjoinRoot.algHomEquiv_symm_apply_root _
-
-/-- The map `standardTameCoverAlgHomOfDvd` of `e ∣ e` is the identity. -/
-@[simp]
-theorem standardTameCoverAlgHomOfDvd_refl [NeZero e] :
-    standardTameCoverAlgHomOfDvd f (dvd_refl e) = AlgHom.id A _ :=
-  AdjoinRoot.algHom_ext (by simp [Nat.div_self (Nat.pos_of_neZero e)])
-
-/-- The maps `standardTameCoverAlgHomOfDvd` are compatible with composition. -/
-theorem standardTameCoverAlgHomOfDvd_comp {e'' : ℕ} (h₁ : e ∣ e') (h₂ : e' ∣ e'') :
-    (standardTameCoverAlgHomOfDvd f h₂).comp (standardTameCoverAlgHomOfDvd f h₁) =
-      standardTameCoverAlgHomOfDvd f (h₁.trans h₂) :=
-  AdjoinRoot.algHom_ext (by simp [← pow_mul, Nat.div_mul_div h₂ h₁])
-
 /-- The `A`-algebra endomorphism `x ↦ ζ x` of `A[x]/(x^e − f)`, for an `e`-th root of unity `ζ`
 of `A`. -/
 private noncomputable def standardTameCoverMulAlgHom (ζ : rootsOfUnity e A) :
@@ -476,11 +452,11 @@ theorem standardTameCoverAut_root (ζ : rootsOfUnity e A) :
 
 /-- For `e ∣ e'`, the map `x ↦ x ^ (e' / e)` intertwines the action of an `e'`-th root of unity
 `ζ` with that of the `e`-th root of unity `ζ ^ (e' / e)`. -/
-theorem standardTameCoverAut_comp_standardTameCoverAlgHomOfDvd (h : e ∣ e')
+theorem standardTameCoverAut_comp_rootChartTransition (h : e ∣ e')
     (ζ : rootsOfUnity e' A) (ξ : rootsOfUnity e A) (hξ : (ξ : Aˣ) = ζ ^ (e' / e)) :
     (standardTameCoverAut f ζ : standardTameCover A f e' →ₐ[A] _).comp
-        (standardTameCoverAlgHomOfDvd f h) =
-      (standardTameCoverAlgHomOfDvd f h).comp (standardTameCoverAut f ξ) :=
+        (rootChartTransition A f h) =
+      (rootChartTransition A f h).comp (standardTameCoverAut f ξ) :=
   AdjoinRoot.algHom_ext (by simp [mul_pow, hξ, -AdjoinRoot.algebraMap_eq])
 
 /-- If `u` is a unit of `R` with `u ^ e * g = f`, scaling the root by `u` identifies
@@ -557,6 +533,29 @@ theorem standardTameCoverBaseChangeAlgEquiv_one_tmul_mk (B : Type*) [CommRing B]
       AdjoinRoot.mk _ (p.map (algebraMap A B)) := by
   simp [standardTameCoverBaseChangeAlgEquiv]
 
+/-- Base change of a finite product `∀ i, A[x]/(x^{e i} − f)` of standard tamely ramified covers to
+an `A`-algebra `B` is the product `∀ i, B[x]/(x^{e i} − f)` of the standard covers over `B`. -/
+noncomputable def standardTameCoverPiBaseChangeAlgEquiv {ι : Type*} [Finite ι]
+    (B : Type*) [CommRing B] [Algebra A B] (f : A) (e : ι → ℕ) :
+    B ⊗[A] (∀ i, standardTameCover A f (e i)) ≃ₐ[B]
+      ∀ i, standardTameCover B (algebraMap A B f) (e i) := by
+  classical
+  let _ := Fintype.ofFinite ι
+  exact (Algebra.TensorProduct.piRight A B B _).trans <|
+    AlgEquiv.piCongrRight fun i ↦ standardTameCoverBaseChangeAlgEquiv B f (e i)
+
+/-- `standardTameCoverPiBaseChangeAlgEquiv` sends `b ⊗ x` at `i` to the base change `b ⊗ x i` of
+`x i`. -/
+@[simp]
+theorem standardTameCoverPiBaseChangeAlgEquiv_tmul {ι : Type*} [Finite ι]
+    (B : Type*) [CommRing B] [Algebra A B] (f : A) (e : ι → ℕ) (b : B)
+    (x : ∀ i, standardTameCover A f (e i)) (i : ι) :
+    standardTameCoverPiBaseChangeAlgEquiv B f e (b ⊗ₜ x) i =
+      standardTameCoverBaseChangeAlgEquiv B f (e i) (b ⊗ₜ x i) := by
+  classical
+  let _ := Fintype.ofFinite ι
+  simp [standardTameCoverPiBaseChangeAlgEquiv]
+
 /-- Being a finite product of standard tame covers is stable under base change to any `A`-algebra
 `B`. -/
 theorem IsFiniteProductOfStandardTameCovers.baseChange (B : Type*) [CommRing B] [Algebra A B]
@@ -568,8 +567,7 @@ theorem IsFiniteProductOfStandardTameCovers.baseChange (B : Type*) [CommRing B] 
   refine (isFiniteProductOfStandardTameCovers_iff _).mpr
     ⟨ι, inferInstance, e, he, fun i ↦ by simpa using (heu i).map (algebraMap A B), ⟨?_⟩⟩
   exact (Algebra.TensorProduct.congr AlgEquiv.refl σ).trans <|
-    (Algebra.TensorProduct.piRight A B B _).trans <|
-      AlgEquiv.piCongrRight fun i ↦ standardTameCoverBaseChangeAlgEquiv B f (e i)
+    standardTameCoverPiBaseChangeAlgEquiv B f e
 
 end BaseChange
 
@@ -632,8 +630,7 @@ noncomputable def standardTameCoverPiAwayAlgEquiv {C : Type*} (Sf : Type*) [Comm
   have := (Algebra.isPushout_of_isLocalization (.powers f) Af C Sf).symm
   exact (Algebra.IsPushout.equiv A Af C Sf).symm.trans <|
     (Algebra.TensorProduct.congr AlgEquiv.refl Φ).trans <|
-      (Algebra.TensorProduct.piRight A Af Af _).trans <|
-        AlgEquiv.piCongrRight fun i ↦ standardTameCoverBaseChangeAlgEquiv Af f (e_idx i)
+      standardTameCoverPiBaseChangeAlgEquiv Af f e_idx
 
 /-- `standardTameCoverPiAwayAlgEquiv` sends `algebraMap C Sf c` at `i` to the base-changed image of
 `Φ c i`. -/

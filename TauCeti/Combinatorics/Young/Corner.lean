@@ -162,6 +162,18 @@ theorem erase_eq_self_of_notMem (h : c ∉ μ) : erase μ c = μ := by
   refine ⟨fun hd => mem_of_mem_erase hd, fun hd => mem_erase.mpr ⟨hd, fun hcd => h ?_⟩⟩
   exact μ.isLowerSet hcd hd
 
+/-- Erasing a cell `c` of `μ` gives a diagram that no other cell erases to. -/
+theorem erase_inj (hc : c ∈ μ) : erase μ c = erase μ d ↔ c = d := by
+  refine ⟨fun h => by_contra fun hne => ?_, fun h => h ▸ rfl⟩
+  by_cases hd : d ∈ μ
+  swap
+  · rw [erase_eq_self_of_notMem hd] at h
+    exact notMem_erase (μ := μ) (c := c) (h.symm ▸ hc)
+  by_cases hdc : d ≤ c
+  · have hcd : ¬ c ≤ d := fun hcd => hne (le_antisymm hcd hdc)
+    exact notMem_erase (μ := μ) (c := d) (h ▸ mem_erase.mpr ⟨hd, hcd⟩)
+  · exact notMem_erase (μ := μ) (c := c) (h ▸ mem_erase.mpr ⟨hc, hdc⟩)
+
 namespace IsCorner
 
 theorem mem_erase_iff (h : IsCorner μ c) : d ∈ erase μ c ↔ d ∈ μ ∧ d ≠ c := by
@@ -184,6 +196,29 @@ theorem card_pos (h : IsCorner μ c) : 0 < μ.card :=
   Finset.card_pos.mpr ⟨c, h.mem⟩
 
 /-! ### Rows and columns after erasure -/
+
+/-- The cells left after removing a corner are the original cells other than that corner. -/
+def eraseCellsEquiv (hc : μ.IsCorner c) :
+    ↥(μ.erase c).cells ≃ {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩} where
+  toFun d := ⟨⟨d.val, YoungDiagram.mem_of_mem_erase d.property⟩,
+    fun h => (hc.mem_erase_iff.mp d.property).2 (congrArg Subtype.val h)⟩
+  invFun d := ⟨d.val.val, hc.mem_erase_iff.mpr
+    ⟨d.val.property, fun h => d.property (Subtype.ext h)⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The corner-deletion equivalence preserves the coordinates of every remaining cell. -/
+@[simp]
+theorem eraseCellsEquiv_apply_coe (hc : μ.IsCorner c) (d : ↥(μ.erase c).cells) :
+    ((hc.eraseCellsEquiv d).val : ℕ × ℕ) = d.val :=
+  (rfl)
+
+/-- The inverse corner-deletion equivalence preserves cell coordinates. -/
+@[simp]
+theorem eraseCellsEquiv_symm_apply_coe (hc : μ.IsCorner c)
+    (d : {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩}) :
+    ((hc.eraseCellsEquiv).symm d : ℕ × ℕ) = d.val.val :=
+  (rfl)
 
 /-- Erasing a corner erases that cell from every row finset. Only its own row contains it. -/
 @[simp]

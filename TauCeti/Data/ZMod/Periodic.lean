@@ -11,6 +11,7 @@ public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Zify
 
 /-!
 # Equally spaced cyclic points and periodic functions indexed by `ZMod`
@@ -33,6 +34,7 @@ map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincide
 ## Main results
 
 * `ZMod.val_add_one_eq_or`: `(k + 1).val = k.val + 1 ∨ (k + 1).val + N = k.val + 1` for `N ≠ 0`.
+* `ZMod.one_add_val_sub_one`: `1 + (k - 1).val` is `N` if `k = 0` and `k.val` otherwise.
 * `ZMod.val_add_one_mul_div_eq_or`: advancing `k : ZMod N` to `k + 1` in `k.val * (L / N)` either
   adds `L / N` or adds `L / N - L`.
 * `Function.Periodic.apply_add_val_add_one_mul_div`,
@@ -40,6 +42,8 @@ map `g` advances a family `u` indexed by `ZMod p` by one step, a single coincide
   `L`-periodic function evaluated at `s₀ + k.val * (L / N)` shifts the argument by `±L / N`.
 * `Function.Periodic.apply_eq_apply_zmod`: a function on `ZMod p`, `p` prime, with a nonzero
   period is constant.
+* `ZMod.injective_comp_sub`: the rotations `fun i ↦ u (i - c)` of a nonconstant function `u` on
+  `ZMod p`, `p` prime, are pairwise distinct.
 * `Function.Semiconj.apply_eq_of_isFixedPt_zmod_add_one`,
   `Function.Semiconj.apply_eq_apply_of_collision_zmod_add_one`: a family indexed by `ZMod N` that a
   map advances by one step is constant once, for `N ≠ 0`, one of its values is a fixed point of the
@@ -61,6 +65,13 @@ theorem val_add_one_eq_or {N : ℕ} [NeZero N] (k : ZMod N) :
   · right
     have hN : k.val + 1 = N := by have := k.val_lt; omega
     rw [hk, hN, ZMod.natCast_self, ZMod.val_zero, zero_add]
+
+/-- Stepping back by `1` in `ZMod N` (`N ≠ 0`): one more than the canonical representative of
+`k - 1` is `N` if `k = 0`, and `k.val` otherwise. -/
+theorem one_add_val_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :
+    1 + (k - 1).val = if k = 0 then N else k.val := by
+  zify
+  simp [ZMod.cast_sub_one]
 
 /-- For equally spaced points `k.val * (L / N)` of step `L / N` in a division semiring (such as
 `ℝ`), advancing `k : ZMod N` to `k + 1` either adds `L / N` or adds `L / N - L`. -/
@@ -117,6 +128,20 @@ theorem Periodic.apply_eq_apply_zmod {α : Type*} {p : ℕ} [Fact p.Prime] {u : 
   have hl : k + (((l - k) / d).val : ZMod p) * d = l := by
     rw [ZMod.natCast_zmod_val, div_mul_cancel₀ _ hd, add_sub_cancel]
   rw [← hl, hu.nat_mul _ k]
+
+end Function
+
+/-- A nonconstant function on `ZMod p`, `p` prime, has `p` distinct rotations: the shifts
+`c ↦ fun i ↦ u (i - c)` are injective, since two equal shifts would give `u` a nonzero period. -/
+theorem ZMod.injective_comp_sub {α : Type*} {p : ℕ} [Fact p.Prime] {u : ZMod p → α}
+    {k l : ZMod p} (hkl : u k ≠ u l) : Function.Injective fun c i ↦ u (i - c) := by
+  intro c d h
+  by_contra hcd
+  refine hkl (Function.Periodic.apply_eq_apply_zmod (d := d - c) (fun i ↦ ?_)
+    (sub_ne_zero.2 (Ne.symm hcd)) k l)
+  simpa [add_sub_assoc] using congrFun h (i + d)
+
+namespace Function
 
 namespace Semiconj
 

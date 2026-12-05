@@ -34,11 +34,19 @@ The reason is that the based path space is contractible: its augmentation
 quasi-isomorphism (`TauCeti.exists_differential_eq_and_pathFromChainAugmentationHom_add_eq`), so
 the composite of the comparison with it is a quasi-isomorphism from `K_m` onto `R`
 (`TauCeti.BrownModel.exists_differential_eq_and_augmentation_add_eq`): a Brown model is a
-semi-free resolution of `R`. A semi-free resolution of `R` computes the derived tensor product
-with `R` (`TauCeti.nonempty_localizedFunctor_iso_derivedTensor`).
+semi-free resolution of `R`. So it is homologous to the canonical semi-free resolution of `R`
+(`TauCeti.BrownModel.nonempty_rowFiniteHomologous_semifreeResolution`), and homologous semi-free
+cocycles induce isomorphic functors on the localizations
+(`TauCeti.RowFiniteHomologous.localizedFunctorIso`), so a Brown model computes the derived tensor
+product with `R`.
+
+Conversely, if the composite of a comparison `g : K_m → C_*(P_b B; R)` with the augmentation is a
+quasi-isomorphism onto `R`, then so is `g`
+(`TauCeti.exists_differential_eq_and_linearCombination_add_eq_of_augmentation`), by two out of
+three. So a semi-free resolution of `R` compared with the based path chains is a Brown model.
 
 For the circle, Brown's resolution `TauCeti.loopCellCocycle` with its comparison
-`TauCeti.loopCellPathComparison` is a Brown model (`TauCeti.loopCellBrownModel`), so
+`TauCeti.cycleCellPathComparison` is a Brown model (`TauCeti.loopCellBrownModel`), so
 (`TauCeti.nonempty_loopCellCocycle_localizedFunctor_iso_derivedTensor_loopChainAugmentation`) the
 two-generator twisted complex `𝓕 e₀ ⊕ 𝓕 e₁` with `D e₁ = ([γ] - [1]) e₀` computes
 `𝓕 ⊗^L_{C_*(Ω S¹; R)} R`.
@@ -46,10 +54,11 @@ two-generator twisted complex `𝓕 e₀ ⊕ 𝓕 e₁` with `D e₁ = ([γ] - [
 ## Implementation notes
 
 The derived tensor product is built from the canonical semi-free resolution, whose generators lie
-in the universe of the loop chains, and a model is compared with it through generators in that
-same universe. The generators `Unit ⊕ Unit` of `TauCeti.loopCellCocycle` lie in `Type`, so the
-circle is treated with coefficients `R : Type`, as in
-`TauCeti.exists_loopCellCocycle_expLoop_differential_eq_and_loopCellPathComparison_add_eq`.
+in the universe of the loop chains. A Brown model with generators in any universe is homologous
+to it, but their localized functors are compared only for generators in that same universe, where
+the two coefficient complexes lie in one category. The generators `Unit ⊕ Unit` of
+`TauCeti.loopCellCocycle` lie in `Type`, so the circle is treated with coefficients `R : Type`,
+as in `TauCeti.exists_loopCellCocycle_expLoop_differential_eq_and_cycleCellPathComparison_add_eq`.
 
 ## Main definitions
 
@@ -62,6 +71,11 @@ circle is treated with coefficients `R : Type`, as in
   chains on the based path space is a quasi-isomorphism onto `R`.
 * `TauCeti.BrownModel.exists_differential_eq_and_augmentation_add_eq`: a Brown model is a
   semi-free resolution of the ground ring.
+* `TauCeti.exists_differential_eq_and_linearCombination_add_eq_of_augmentation`: a comparison
+  whose augmentation is a quasi-isomorphism onto the ground ring is a quasi-isomorphism onto the
+  based path chains.
+* `TauCeti.BrownModel.nonempty_rowFiniteHomologous_semifreeResolution`: a Brown model is
+  homologous to the canonical semi-free resolution of the ground ring.
 * `TauCeti.BrownModel.nonempty_localizedFunctor_iso_derivedTensor`: a Brown model computes the
   derived tensor product with the ground ring.
 * `TauCeti.nonempty_loopCellCocycle_localizedFunctor_iso_derivedTensor_loopChainAugmentation`:
@@ -81,7 +95,7 @@ public noncomputable section
 
 open CategoryTheory
 
-universe uB uR uM
+universe uB uR uM uP
 
 namespace TauCeti
 
@@ -158,6 +172,59 @@ section DerivedTensor
 
 variable {B : Type uB} [TopologicalSpace B] {b : B} {H : Type*} {R : Type uR} [CommRing R]
 
+/-- **A comparison with the based path chains is a quasi-isomorphism when its augmentation is.**
+Let `m` be a row-finite twisting cocycle over the loop chains and `g` the images of its generators
+in the chains on the based path space, solving its cocycle equation. If the composite of `g` with
+the augmentation `TauCeti.pathFromChainAugmentationHom` of the based path chains is a
+quasi-isomorphism from the free module `K_m` onto `R`, then so is `g` onto the based path chains:
+every relative cycle `(u, w)`, with `D u = 0` and `g(u) = ∂ w`, is a relative boundary
+`(D u', g(u') + ∂ w')`. This is the converse of
+`TauCeti.BrownModel.exists_differential_eq_and_augmentation_add_eq`, and holds because the based
+path space is contractible. -/
+theorem exists_differential_eq_and_linearCombination_add_eq_of_augmentation {P : Type*}
+    {ind : P → ℤ}
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+      P ind)
+    {g : P → cubicalChainModule (MoorePathFrom B b) H R}
+    (hg : ∀ x, Finsupp.linearCombination (loopChainAlgebra B b R) g (m.m x) =
+      cubicalChainModuleDifferential (MoorePathFrom B b) H R (g x))
+    (hε : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u = 0 →
+      Finsupp.linearCombination (loopChainAlgebra B b R)
+          (pathFromChainAugmentationHom B b H R ∘ g) u =
+        (loopChainAugmentation B b R).bimoduleDifferential w →
+      ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u' = u ∧
+        Finsupp.linearCombination (loopChainAlgebra B b R)
+            (pathFromChainAugmentationHom B b H R ∘ g) u' +
+          (loopChainAugmentation B b R).bimoduleDifferential w' = w)
+    (u : P →₀ loopChainAlgebra B b R) (w : cubicalChainModule (MoorePathFrom B b) H R)
+    (hu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+      (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+      (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u = 0)
+    (hw : Finsupp.linearCombination (loopChainAlgebra B b R) g u =
+      cubicalChainModuleDifferential (MoorePathFrom B b) H R w) :
+    ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u' = u ∧
+      Finsupp.linearCombination (loopChainAlgebra B b R) g u' +
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
+  -- The images of the generators in `R` are the augmentations of their images in the path chains.
+  have hlc := Finsupp.apply_linearCombination _ (pathFromChainAugmentationHom B b H R) g
+  exact exists_differential_eq_and_add_eq_of_comp_right
+    (g := (Finsupp.linearCombination (loopChainAlgebra B b R) g).restrictScalars R)
+    (f := (pathFromChainAugmentationHom B b H R).restrictScalars R)
+    (linearCombination_rowFiniteTwistedDifferential (pathFromChain_isDGLeftModule B b H R) m.m hg)
+    pathFromChainAugmentationHom_differential
+    exists_differential_eq_and_pathFromChainAugmentationHom_add_eq
+    (fun u w hu hw ↦ by
+      obtain ⟨u', w', hu', hw'⟩ := hε u w hu ((hlc u).symm.trans hw)
+      exact ⟨u', w', hu', (congrArg (· + _) (hlc u')).trans hw'⟩)
+    u w hu hw
+
 namespace BrownModel
 
 /-- **A Brown model resolves the ground ring.** For a Brown model `M`, the composite of its
@@ -189,6 +256,32 @@ theorem exists_differential_eq_and_augmentation_add_eq {P : Type*} {ind : P → 
     exists_differential_eq_and_pathFromChainAugmentationHom_add_eq u w hu ((hlc u).trans hw)
   exact ⟨u', w', hu', (congrArg (· + _) (hlc u')).symm.trans hw'⟩
 
+/-- **A Brown model is homologous to the semi-free resolution of the ground ring.** For a Brown
+model `M`, with generators in any universe, the cocycle of `M` and the canonical semi-free
+resolution (`TauCeti.semifreeResolution`) of `R`, on which the loop chains act through their
+augmentation, are homologous. When the generators of `M` lie in the universe of the loop chains,
+the twisted complex `𝓕 ⊗ K_m` is therefore homotopy equivalent to `𝓕 ⊗ K`, for the free module
+`K` of that resolution, with coefficients in every DG right module `𝓕`
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`). -/
+theorem nonempty_rowFiniteHomologous_semifreeResolution {P : Type uP} {ind : P → ℤ}
+    (M : BrownModel B b H R P ind) :
+    Nonempty (RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle
+      (semifreeResolution (R := R) (A := loopChainAlgebra B b R)
+        (cubicalChainGrading (MooreLoopSpace B b) R)
+        (cubicalChainDifferential (MooreLoopSpace B b) R)
+        (loopChainAugmentation B b R).bimoduleGrading
+        (loopChainAugmentation B b R).bimoduleDifferential)) := by
+  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
+  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
+  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B b R)
+  refine TauCeti.nonempty_rowFiniteHomologous_semifreeResolution
+    (loopChainAugmentation B b R).isDGBimodule.toIsDGLeftModule M.wellFounded
+    (ε := pathFromChainAugmentationHom B b H R ∘ M.comparison)
+    (fun x ↦ pathFromChainAugmentationHom_mem (M.comparison_mem x)) (fun x ↦ ?_)
+    M.exists_differential_eq_and_augmentation_add_eq
+  rw [← Finsupp.apply_linearCombination, M.linearCombination_comparison_m,
+    pathFromChainAugmentationHom_differential, Function.comp_apply]
+
 variable {D₁ D₂ : Type*} [Category* D₁] [Category* D₂]
   (L₁ : DGRightModuleCat.{uR, max uB uR, uM} (loopChain_isDGAlgebra B b R) ⥤ D₁)
   [L₁.IsLocalization (DGRightModuleCat.quasiIsos (loopChain_isDGAlgebra B b R))]
@@ -208,16 +301,9 @@ theorem nonempty_localizedFunctor_iso_derivedTensor {P : Type (max uB uR)} {ind 
       (derivedTensorLocalizerMorphism (loopChain_isDGAlgebra B b R)
         (loopChainAugmentation B b R).bimoduleGrading
         (loopChainAugmentation B b R).bimoduleDifferential).localizedFunctor L₁ L₂) := by
-  -- The left action of the loop chains on `{}_ε R` respects degrees; the instance has to be
-  -- supplied, since the grading of the loop chains is stated with the direct-sum module structure.
-  have := DGAlgHom.bimoduleGradedSMulLeft (loopChainAugmentation B b R)
-  refine TauCeti.nonempty_localizedFunctor_iso_derivedTensor L₁ L₂
-    (loopChainAugmentation B b R).isDGBimodule.toIsDGLeftModule M.wellFounded
-    (ε := pathFromChainAugmentationHom B b H R ∘ M.comparison)
-    (fun x ↦ pathFromChainAugmentationHom_mem (M.comparison_mem x)) (fun x ↦ ?_)
-    M.exists_differential_eq_and_augmentation_add_eq
-  rw [← Finsupp.apply_linearCombination, M.linearCombination_comparison_m,
-    pathFromChainAugmentationHom_differential, Function.comp_apply]
+  rw [derivedTensorLocalizerMorphism_def]
+  exact M.nonempty_rowFiniteHomologous_semifreeResolution.map fun E ↦
+    E.localizedFunctorIso L₁ L₂ M.wellFounded wellFounded_mem_support_semifreeResolution
 
 end BrownModel
 

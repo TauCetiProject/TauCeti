@@ -25,7 +25,10 @@ import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 For a symmetric matrix `A` over a commutative ring, every congruent matrix `P A Pᵀ` is symmetric,
 and the quadratic form `x ↦ xᵀ A x` satisfies the polarization identities
-`(x ± y)ᵀ A (x ± y) = xᵀ A x + yᵀ A y ± 2 xᵀ A y`.
+`(x ± y)ᵀ A (x ± y) = xᵀ A x + yᵀ A y ± 2 xᵀ A y`. If moreover `A` is invertible, translating `x`
+by `A y` changes the quadratic form of `A⁻¹` by
+`(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`. The matrix `N M⁻¹` is symmetric
+whenever `Mᵀ N` is.
 
 For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 `mᵀ A m = ∑ᵢⱼ mᵢ mⱼ aᵢⱼ` agrees modulo two with `∑ᵢ mᵢ aᵢᵢ`: its off-diagonal part is even
@@ -56,11 +59,18 @@ function on the unordered pairs `Sym2 n`, so there are `#R ^ (n (n + 1) / 2)` of
 generally, for an alternating matrix `Q` the solutions `S` of `S - Sᵀ = Q` are determined in the
 same way by their entries on and above the diagonal, in every characteristic.
 
+A symmetric matrix on `ι ⊕ Unit` is the same as a symmetric matrix on `ι` together with a border
+column and a corner, the transpose of the column filling the last row.
+
 ## Main results
 
+* `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
+* `Matrix.IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec`: for an invertible symmetric `A`,
+  `(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`.
 * `Matrix.IsSymm.dotProduct_eq_zero_of_mem_eigenspace`: distinct eigenspaces of a symmetric matrix
   are orthogonal.
 * `Matrix.IsSymm.even_sum_mul_diag_iff_even_dotProduct_mulVec`: if `A` is a symmetric integer
@@ -82,6 +92,8 @@ same way by their entries on and above the diagonal, in every characteristic.
   to the scalar `a` by `(a * r) • E` multiplies its determinant by an element of `1 + 2 r R`.
 * `Matrix.natCard_isSymm`: the number of symmetric `n × n` matrices over `R` is
   `Nat.card R ^ (n + 1).choose 2`.
+* `Matrix.isSymmSumUnitEquiv`: a symmetric matrix on `ι ⊕ Unit` is a symmetric matrix on `ι`
+  bordered by a column, its transpose and a corner.
 * `Matrix.subTransposeEqEquiv`: for an alternating `Q`, the solutions of `S - Sᵀ = Q` are
   parametrized by the functions on `Sym2 n`.
 -/
@@ -92,10 +104,31 @@ namespace Matrix
 
 open Finset
 
+/-- The outer product `v vᵀ` of a vector `v` with itself is symmetric. -/
+theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
+    (vecMulVec v v).IsSymm :=
+  transpose_vecMulVec v v
+
 /-- A congruence `P A Pᵀ` of a symmetric matrix `A` is symmetric. -/
 theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
+
+/-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
+of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
+is singular, `M⁻¹ = 0`. -/
+theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {M N : Matrix n n R} (h : Mᵀ * N = Nᵀ * M) : (N * M⁻¹).IsSymm := by
+  by_cases hM : IsUnit M.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit _ hM, Matrix.mul_zero]
+    exact isSymm_zero
+  have hMT : IsUnit Mᵀ.det := by rwa [det_transpose]
+  calc (N * M⁻¹)ᵀ = Mᵀ⁻¹ * (Nᵀ * M) * M⁻¹ := by
+        rw [transpose_mul, transpose_nonsing_inv, Matrix.mul_assoc, Matrix.mul_assoc,
+          mul_nonsing_inv _ hM, Matrix.mul_one]
+    _ = N * M⁻¹ := by
+        rw [← h, ← Matrix.mul_assoc, nonsing_inv_mul _ hMT, Matrix.one_mul]
 
 /-- Expanding the quadratic form of a symmetric matrix at a sum. -/
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
@@ -113,13 +146,29 @@ theorem IsSymm.sub_dotProduct_mulVec_sub {ι R : Type*} [Fintype ι] [CommRing R
     dotProduct_neg, neg_neg]
   ring
 
+/-- Translating `x` by `A y` in the quadratic form of the inverse of an invertible symmetric
+matrix: `(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`. -/
+theorem IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec {ι R : Type*} [Fintype ι]
+    [DecidableEq ι] [CommRing R] {A : Matrix ι ι R} (hA : A.IsSymm) (hdet : IsUnit A.det)
+    (x y : ι → R) :
+    (x + A *ᵥ y) ⬝ᵥ A⁻¹ *ᵥ (x + A *ᵥ y) = x ⬝ᵥ A⁻¹ *ᵥ x + 2 * (x ⬝ᵥ y) + y ⬝ᵥ A *ᵥ y := by
+  -- `A⁻¹ (A y) = y` and, by symmetry of `A`, `(A y)ᵀ A⁻¹ x = yᵀ A (A⁻¹ x) = xᵀ y`.
+  have hinv : A⁻¹ *ᵥ (A *ᵥ y) = y := by
+    rw [mulVec_mulVec, nonsing_inv_mul A hdet, one_mulVec]
+  have hswap : (A *ᵥ y) ⬝ᵥ A⁻¹ *ᵥ x = x ⬝ᵥ y := by
+    rw [dotProduct_comm, hA.dotProduct_mulVec_comm, mulVec_mulVec, mul_nonsing_inv A hdet,
+      one_mulVec, dotProduct_comm]
+  rw [mulVec_add, hinv, add_dotProduct, dotProduct_add, dotProduct_add, hswap,
+    dotProduct_comm (A *ᵥ y) y]
+  ring
+
 /-- **Distinct eigenspaces of a symmetric matrix are orthogonal** for the dot product, over a ring
 without zero divisors: `ν (u ⬝ᵥ v) = u ⬝ᵥ A v = v ⬝ᵥ A u = μ (u ⬝ᵥ v)`. -/
 theorem IsSymm.dotProduct_eq_zero_of_mem_eigenspace {ι R : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [NoZeroDivisors R] {A : Matrix ι ι R} (hA : A.IsSymm) {μ ν : R} (h : μ ≠ ν)
     {u v : ι → R} (hu : u ∈ Module.End.eigenspace A.toLin' μ)
     (hv : v ∈ Module.End.eigenspace A.toLin' ν) : u ⬝ᵥ v = 0 := by
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hu hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hu hv
   have key := hA.dotProduct_mulVec_comm (x := u) (y := v)
   rw [hu, hv, dotProduct_smul, dotProduct_smul, dotProduct_comm v, smul_eq_mul, smul_eq_mul,
     ← sub_eq_zero, ← sub_mul] at key
@@ -306,6 +355,59 @@ theorem natCard_isSymm (n R : Type*) [Fintype n] :
     fun M => ?_).trans (Sym2.lift (α := n) (β := R))
   rw [IsSymm.ext_iff]
   exact ⟨fun h a b => h b a, fun h a b => h b a⟩
+
+section SumUnit
+
+variable (α ι : Type*)
+
+/-- A symmetric matrix on `ι ⊕ Unit` is a symmetric matrix on `ι` bordered by a column, its
+transpose and a corner. -/
+def isSymmSumUnitEquiv :
+    {M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) α // M.IsSymm} ≃
+      {S : Matrix ι ι α // S.IsSymm} × (ι → α) × α where
+  toFun M := (⟨M.val.toBlocks₁₁,
+    (isSymm_fromBlocks_iff.mp (M.val.fromBlocks_toBlocks ▸ M.property)).left⟩,
+    fun i => M.val (.inl i) (.inr ()), M.val (.inr ()) (.inr ()))
+  invFun p := ⟨fromBlocks p.1.val (replicateCol Unit p.2.1) (replicateRow Unit p.2.1)
+    (of fun _ _ => p.2.2), p.1.property.fromBlocks (by simp) (by ext; simp)⟩
+  left_inv M := by
+    ext (i | i) (j | _)
+    · simp [toBlocks₁₁]
+    · simp
+    · simpa using (M.property.apply _ _).symm
+    · simp
+  right_inv p := by ext <;> simp [toBlocks₁₁]
+
+variable {α ι}
+
+/-- The symmetric block of a symmetric matrix on `ι ⊕ Unit` is its `ι × ι` block. -/
+@[simp]
+theorem coe_isSymmSumUnitEquiv_apply_fst (M : {M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) α // M.IsSymm}) :
+    ((isSymmSumUnitEquiv α ι M).1 : Matrix ι ι α) = M.val.toBlocks₁₁ :=
+  (rfl)
+
+/-- The border column of a symmetric matrix on `ι ⊕ Unit` is its last column. -/
+@[simp]
+theorem isSymmSumUnitEquiv_apply_snd_fst (M : {M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) α // M.IsSymm}) :
+    (isSymmSumUnitEquiv α ι M).2.1 = fun i => M.val (.inl i) (.inr ()) :=
+  (rfl)
+
+/-- The corner of a symmetric matrix on `ι ⊕ Unit` is its last diagonal entry. -/
+@[simp]
+theorem isSymmSumUnitEquiv_apply_snd_snd (M : {M : Matrix (ι ⊕ Unit) (ι ⊕ Unit) α // M.IsSymm}) :
+    (isSymmSumUnitEquiv α ι M).2.2 = M.val (.inr ()) (.inr ()) :=
+  (rfl)
+
+/-- The symmetric matrix with block `S`, border column `v` and corner `a` is
+`[[S, v], [vᵀ, a]]`. -/
+@[simp]
+theorem coe_isSymmSumUnitEquiv_symm_apply (p : {S : Matrix ι ι α // S.IsSymm} × (ι → α) × α) :
+    ((isSymmSumUnitEquiv α ι).symm p : Matrix (ι ⊕ Unit) (ι ⊕ Unit) α) =
+      fromBlocks p.1.val (replicateCol Unit p.2.1) (replicateRow Unit p.2.1)
+        (of fun _ _ => p.2.2) :=
+  (rfl)
+
+end SumUnit
 
 section SubTranspose
 

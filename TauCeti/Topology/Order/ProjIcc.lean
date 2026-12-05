@@ -10,6 +10,9 @@ public import Mathlib.Topology.Order.ProjIcc
 /-!
 # Continuous extension from a closed interval
 
+A closed interval `[a, b]` with `a ≤ b` is a retract of the whole space: clamp each point to it
+with `Set.projIcc`.
+
 A function continuous on a closed interval `[a, b]` of a linear order with the order
 topology agrees on `[a, b]` with a continuous function on the whole space: extend it by its
 endpoint values with `Set.IccExtend`. This extension also preserves right continuity within
@@ -19,6 +22,8 @@ coordinate to `[a, b]` with `Set.projIcc`.
 
 ## Main results
 
+* `TauCeti.exists_continuous_retraction_Icc`, `TauCeti.exists_continuous_retraction_uIcc`: there is
+  a continuous retraction of the whole space onto `[a, b]`, if `a ≤ b`, and onto `[[a, b]]`.
 * `ContinuousOn.exists_continuous_eqOn_Icc`: a function continuous on `[a, b]`
   agrees on `[a, b]` with a continuous function.
 * `ContinuousOn.exists_continuous_eqOn_univ_prod_Icc`: a function continuous on
@@ -26,12 +31,35 @@ coordinate to `[a, b]` with `Set.projIcc`.
 * `ContinuousOn.comp_projIcc`: that extension, written as `f ∘ projIcc a b`, is continuous.
 * `TauCeti.continuousWithinAt_IccExtend_Ici`: constant extension preserves right continuity
   within the interval and is right-continuous outside `[a, b)` without further assumptions.
+* `Filter.Tendsto.comp_min_atBot`, `TauCeti.tendsto_comp_min_atTop`,
+  `TauCeti.tendsto_comp_max_atBot` and `Filter.Tendsto.comp_max_atTop`: the limits at `±∞` of
+  the clamped functions `s ↦ f (min s t)` and `s ↦ f (max s t)`.
 -/
 
 public section
 
 open Set Filter
 open scoped Topology
+
+namespace TauCeti
+
+variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
+
+/-- If `a ≤ b`, there is a continuous retraction of the whole space onto the closed interval
+`[a, b]`. -/
+theorem exists_continuous_retraction_Icc {a b : X} (hab : a ≤ b) :
+    ∃ r : X → X, Continuous r ∧ (∀ x, r x ∈ Icc a b) ∧ ∀ ⦃x⦄, x ∈ Icc a b → r x = x :=
+  ⟨fun x ↦ projIcc a b hab x, by simp only [coe_projIcc]; fun_prop,
+    fun x ↦ (projIcc a b hab x).property, fun _ hx ↦ by simp only [projIcc_of_mem hab hx]⟩
+
+/-- There is a continuous retraction of the whole space onto the closed interval between `a` and
+`b`, in either order. -/
+theorem exists_continuous_retraction_uIcc (a b : X) :
+    ∃ r : X → X, Continuous r ∧ (∀ x, r x ∈ uIcc a b) ∧ ∀ ⦃x⦄, x ∈ uIcc a b → r x = x := by
+  rw [← Icc_min_max]
+  exact exists_continuous_retraction_Icc min_le_max
+
+end TauCeti
 
 variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [TopologicalSpace β] {a b : α} {f : α → β}
@@ -87,3 +115,23 @@ theorem TauCeti.continuousWithinAt_IccExtend_Ici (hab : a ≤ b) {x : α}
         (fun y hy ↦ ⟨by simpa only [coe_projIcc] using
           (le_max_of_le_right (le_min hxb.le hy) : x ≤ max a (min b y)),
           (projIcc a b hab y).property.2⟩) hproj
+
+/-- A function stopped at time `t`, `s ↦ g (min s t)`, has the same limit at `-∞` as `g`. -/
+theorem Filter.Tendsto.comp_min_atBot {ι X : Type*} [LinearOrder ι] {g : ι → X} {l : Filter X}
+    (h : Tendsto g atBot l) (t : ι) : Tendsto (fun s ↦ g (min s t)) atBot l :=
+  h.congr' ((eventually_le_atBot t).mono fun s hs ↦ by simp only [min_eq_left hs])
+
+/-- A function started at time `t`, `s ↦ g (max s t)`, has the same limit at `∞` as `g`. -/
+theorem Filter.Tendsto.comp_max_atTop {ι X : Type*} [LinearOrder ι] {g : ι → X} {l : Filter X}
+    (h : Tendsto g atTop l) (t : ι) : Tendsto (fun s ↦ g (max s t)) atTop l :=
+  h.congr' ((eventually_ge_atTop t).mono fun s hs ↦ by simp only [max_eq_left hs])
+
+/-- A function stopped at time `t`, `s ↦ g (min s t)`, is eventually `g t` at `∞`. -/
+theorem TauCeti.tendsto_comp_min_atTop {ι X : Type*} [LinearOrder ι] [TopologicalSpace X]
+    {g : ι → X} (t : ι) : Tendsto (fun s ↦ g (min s t)) atTop (𝓝 (g t)) :=
+  tendsto_const_nhds.congr' ((eventually_ge_atTop t).mono fun s hs ↦ by simp only [min_eq_right hs])
+
+/-- A function started at time `t`, `s ↦ g (max s t)`, is `g t` near `-∞`. -/
+theorem TauCeti.tendsto_comp_max_atBot {ι X : Type*} [LinearOrder ι] [TopologicalSpace X]
+    {g : ι → X} (t : ι) : Tendsto (fun s ↦ g (max s t)) atBot (𝓝 (g t)) :=
+  tendsto_const_nhds.congr' ((eventually_le_atBot t).mono fun s hs ↦ by simp only [max_eq_right hs])

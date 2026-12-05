@@ -55,9 +55,13 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
-  `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`, and
-  `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`: symmetry and
-  maximal-symmetry uniqueness for Hermitian forms, and semibounded lower bounds.
+  `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`,
+  `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`,
+  `ContinuousLinearMap.re_inner_closedFormOperator_nonneg`,
+  `ContinuousLinearMap.ker_closedFormOperator_eq_bot`, and
+  `ContinuousLinearMap.ker_closedFormOperator_eq_bot_of_coercive`: symmetry and maximal-symmetry
+  uniqueness for Hermitian forms, semibounded lower bounds and nonnegativity, and injectivity for
+  forms without nonzero isotropic vectors, such as coercive forms.
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
   `ContinuousLinearMap.shiftedForm_zero`, `ContinuousLinearMap.shiftedForm_shiftedForm`,
   `ContinuousLinearMap.shiftedForm_sub_shiftedForm`,
@@ -65,6 +69,8 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.shiftedForm_eq_star`,
   `ContinuousLinearMap.closedFormDomain_shiftedForm`, and
   `ContinuousLinearMap.closedFormOperator_shiftedForm`.
+* `ContinuousLinearMap.closedFormOperator_smul_id_smul_innerSL`: along `j = a • id`, the scalar
+  form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
 * `ContinuousLinearMap.range_formSolutionOperator_shiftedForm`,
@@ -292,7 +298,43 @@ theorem neg_mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj 
   have h0 : 0 ≤ c * ‖u‖ ^ 2 := mul_nonneg hc (sq_nonneg _)
   linarith [hcoercive u]
 
+/-- If `re (q u u)` is nonnegative on `V`, then so is the quadratic form of `closedFormOperator`
+on its domain. -/
+theorem re_inner_closedFormOperator_nonneg (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (hq : ∀ u : V, 0 ≤ RCLike.re (q u u))
+    (x : (closedFormOperator j hj hdense q).domain) :
+    0 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_𝕜 := by
+  simpa using mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q (γ := 0)
+    (fun u => by simpa using hq u) x
+
+/-- **Injectivity of `closedFormOperator`.** If `q` has no nonzero isotropic vectors, as for a
+coercive form, then the kernel of `closedFormOperator` is trivial. -/
+theorem ker_closedFormOperator_eq_bot (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (hdef : ∀ u, q u u = 0 → u = 0) :
+    (closedFormOperator j hj hdense q).ker = ⊥ := by
+  -- `A (j u) = 0` gives `q u u = ⟪A (j u), j u⟫_𝕜 = 0`.
+  refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
+  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hx
+  obtain ⟨u, hu, -⟩ := (mem_domain_closedFormOperator_iff j hj hdense q).1 y.property
+  rw [← hu, hdef u (by rw [← inner_closedFormOperator j hj hdense q hu u, hy, inner_zero_left]),
+    _root_.map_zero]
+
 end Definition
+
+section Coercive
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- The operator of a coercive form, `c * ‖u‖ ^ 2 ≤ re (q u u)` with `0 < c`, is injective. -/
+theorem ker_closedFormOperator_eq_bot_of_coercive (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u : V, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u)) :
+    (closedFormOperator j hj hdense q).ker = ⊥ :=
+  ker_closedFormOperator_eq_bot j hj hdense q fun _ hu =>
+    InnerProductSpace.eq_zero_of_re_apply_self_nonpos_of_coercive q hc hcoercive (by simp [hu])
+
+end Coercive
 
 /-! ### Shifted sesquilinear form -/
 
@@ -395,6 +437,51 @@ theorem closedFormOperator_shiftedForm (j : V →L[𝕜] H) (hj : Function.Injec
     inner_smul_left, RCLike.conj_ofReal, hu]
 
 end ShiftedOperator
+
+/-! ### Scalar forms -/
+
+section ScalarForm
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **The represented operator of a scalar form.** Along `j = a • id`, which is injective only for
+`a ≠ 0` unless `H` is trivial, the form `q(u, v) = b ⟪u, v⟫_𝕜` represents the everywhere defined
+operator `(conj b / ‖a‖ ^ 2) • id`: for `x = a u` the representative `h` must satisfy
+`b ⟪u, v⟫ = ⟪h, a v⟫` for all `v`, so `h = conj (b / a) • u = (conj b / ‖a‖ ^ 2) • x`. -/
+theorem closedFormOperator_smul_id_smul_innerSL {a : 𝕜} (b : 𝕜)
+    (hj : Function.Injective (a • ContinuousLinearMap.id 𝕜 H))
+    (hdense : DenseRange (a • ContinuousLinearMap.id 𝕜 H)) :
+    closedFormOperator (a • ContinuousLinearMap.id 𝕜 H) hj hdense (b • innerSL 𝕜) =
+      ((starRingEnd 𝕜 b / ((‖a‖ ^ 2 : ℝ) : 𝕜)) • LinearMap.id).toPMap ⊤ := by
+  by_cases ha : a = 0
+  · -- `a • id` is injective, so `H` is trivial and the two operators agree.
+    subst ha
+    have : Subsingleton H := ⟨fun x y ↦ hj (by simp)⟩
+    exact LinearPMap.ext (Subsingleton.elim _ _) fun _ _ _ ↦ Subsingleton.elim _ _
+  have ha' : starRingEnd 𝕜 a ≠ 0 := (map_ne_zero _).2 ha
+  have hnorm : ((‖a‖ ^ 2 : ℝ) : 𝕜) = starRingEnd 𝕜 a * a := by
+    rw [RCLike.conj_mul, RCLike.ofReal_pow]
+  rw [hnorm]
+  symm
+  refine eq_closedFormOperator_of_mem_graph_iff _ _ _ _ fun x h => ?_
+  simp only [LinearPMap.mem_graph_iff, LinearMap.toPMap_domain, LinearMap.toPMap_apply,
+    LinearMap.smul_apply, LinearMap.id_coe, id_eq, Subtype.exists, Submodule.mem_top,
+    exists_true_left, exists_eq_left, coe_id', smul_apply, innerSL_apply_apply]
+  constructor
+  · rintro rfl
+    refine ⟨a⁻¹ • x, by simp [smul_smul, ha], fun v => ?_⟩
+    simp only [inner_smul_left, inner_smul_right, map_inv₀, map_div₀, map_mul,
+      RCLike.conj_conj, smul_eq_mul]
+    field_simp
+  · rintro ⟨u, rfl, hu⟩
+    refine ext_inner_right 𝕜 fun v => ?_
+    have := hu v
+    simp only [inner_smul_left, inner_smul_right, map_div₀, map_mul, RCLike.conj_conj,
+      smul_eq_mul] at this ⊢
+    field_simp
+    linear_combination this
+
+end ScalarForm
 
 /-! ### Resolvent, closedness, density, and self-adjointness -/
 

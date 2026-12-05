@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 public import Mathlib.Logic.Function.Iterate
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.MetricSpace.Defs
+import Mathlib.Order.Filter.Finite
+import Mathlib.Topology.Order.LeftRightNhds
 
 /-!
 # Perturbing a map near one point of an orbit
@@ -26,7 +29,10 @@ identity near the later points `φ^[j] (ψ p)` of the orbit of `ψ p`
 (`Function.iterate_comp_eventuallyEq_iterate_comp`); pointwise, it suffices that `ψ` fixes these
 points (`Function.iterate_comp_apply_eq_iterate_apply`). In particular, if `ψ` is the translation by
 `c` near `p`, then near `p` the `k`-th iterate of `φ ∘ ψ` is `w ↦ φ^[k] (w + c)`
-(`Function.iterate_comp_eventuallyEq_comp_add`).
+(`Function.iterate_comp_eventuallyEq_comp_add`). A perturbation which fixes the first `n` points of
+an orbit leaves them unchanged (`Function.iterate_comp_apply_eq_of_forall_apply_iterate_eq`), and
+one which is the identity near all of its points does not change the iterates near it
+(`Function.iterate_comp_eventuallyEq_iterate`).
 
 When `p` is a periodic point of period `k`, the derivative of `φ^[k]` at `p` is the linearized
 return map of its orbit. The return map of the perturbed map `φ ∘ ψ` is then the return map of
@@ -34,6 +40,16 @@ return map of its orbit. The return map of the perturbed map `φ ∘ ψ` is then
 (`HasFDerivAt.iterate_comp_of_eventuallyEq_id`). This is how a perturbation supported in a small
 neighbourhood of one point of a periodic orbit, for instance a Hamiltonian twist, changes the
 linearized return map of that orbit.
+
+Such localized perturbations need neighbourhoods of `p` that the orbits starting in them leave
+before returning. Near a point of least period `k` of a continuous self-map of a metric space,
+small closed balls are left by every orbit starting in them until time `k`
+(`TauCeti.exists_pos_closedBall_subset_and_iterate_notMem`).
+
+The hypotheses on the later orbit points hold for all points near `p` when `p` is not fixed by any
+`φ^[j]`, `0 < j < k`: in a metric space, the orbits of the points of every small enough ball around
+`p` leave that ball until time `k`, with a margin proportional to its radius
+(`Continuous.eventually_forall_mul_le_dist_iterate`).
 -/
 
 public section
@@ -110,7 +126,56 @@ theorem iterate_comp_eventuallyEq_comp_add [Add X] [ContinuousAdd X] (hk : 0 < k
     ((continuous_id.add continuous_const).continuousAt.congr_of_eventuallyEq hadd) hφ hid).trans
     (hadd.fun_comp φ^[k])
 
+omit [TopologicalSpace X] in
+/-- **Orbits fixed by a perturbation.** If `ψ` fixes the orbit points `φ^[j] p` for `j < n`,
+then the `n`-th iterate of `φ ∘ ψ` at `p` is `φ^[n] p`. This is
+`Function.iterate_comp_apply_eq_iterate_apply` for a perturbation fixing `p`. -/
+theorem iterate_comp_apply_eq_of_forall_apply_iterate_eq {n : ℕ}
+    (hψ : ∀ j < n, ψ (φ^[j] p) = φ^[j] p) : (φ ∘ ψ)^[n] p = φ^[n] p := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rfl
+  have hp : ψ p = p := hψ 0 hn
+  rw [iterate_comp_apply_eq_iterate_apply hn fun j _ hj ↦ by rw [hp]; exact hψ j hj, hp]
+
+/-- **Iterates of a map perturbed away from an orbit.** If `ψ` is the identity near the orbit
+points `φ^[j] p` for `j < n`, and `φ` is continuous at them, then near `p` the `n`-th iterate of
+`φ ∘ ψ` is that of `φ`. -/
+theorem iterate_comp_eventuallyEq_iterate {n : ℕ} (hφ : ∀ j < n, ContinuousAt φ (φ^[j] p))
+    (hid : ∀ j < n, ψ =ᶠ[𝓝 (φ^[j] p)] id) : (φ ∘ ψ)^[n] =ᶠ[𝓝 p] φ^[n] := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rfl
+  have hψ : ψ =ᶠ[𝓝 p] id := hid 0 hn
+  exact (iterate_comp_eventuallyEq_of_eventuallyEq_id hn hψ.eq_of_nhds
+    (continuousAt_id.congr hψ.symm) hφ fun j _ hj ↦ hid j hj).trans (hψ.fun_comp φ^[n])
+
 end Function
+
+namespace Continuous
+
+variable {X : Type*} [MetricSpace X] {φ : X → X} {p : X} {k : ℕ}
+
+/-- **Orbits leave small balls with a margin.** If no iterate `φ^[j] p` with `0 < j < k` equals
+`p`, then for every `c` and all small enough `ρ > 0`, the points `φ^[j] y` with
+`y ∈ closedBall p ρ` and `0 < j < k` lie at distance at least `c * ρ` from `p`. -/
+theorem eventually_forall_mul_le_dist_iterate (hφ : Continuous φ)
+    (hp : ∀ j, 0 < j → j < k → φ^[j] p ≠ p) (c : ℝ) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ j, 0 < j → j < k → ∀ y ∈ Metric.closedBall p ρ,
+      c * ρ ≤ dist (φ^[j] y) p := by
+  have hc : Tendsto (fun ρ : ℝ ↦ c * ρ) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul c)
+  refine ((eventually_all_finset (Finset.Ioo 0 k)).2 fun j hj ↦ ?_).mono fun ρ h j hj hjk ↦
+    h j (Finset.mem_Ioo.2 ⟨hj, hjk⟩)
+  obtain ⟨hj, hjk⟩ := Finset.mem_Ioo.1 hj
+  -- The iterate `φ^[j] p` lies at distance `d > 0` from `p`; points near `p` stay within `d / 2`.
+  have hd : 0 < dist (φ^[j] p) p := dist_pos.2 (hp j hj hjk)
+  obtain ⟨θ, hθ, hcont⟩ := Metric.continuousAt_iff.1 ((hφ.iterate j).continuousAt (x := p))
+    _ (half_pos hd)
+  filter_upwards [hc.eventually (gt_mem_nhds (half_pos hd)),
+    nhdsWithin_le_nhds (gt_mem_nhds hθ)] with ρ hcρ hρθ y hy
+  have h := hcont ((Metric.mem_closedBall.1 hy).trans_lt hρθ)
+  linarith [dist_triangle (φ^[j] p) (φ^[j] y) p, dist_comm (φ^[j] p) (φ^[j] y)]
+
+end Continuous
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {φ ψ : E → E} {p : E} {k : ℕ} {A B : E →L[𝕜] E}
@@ -126,3 +191,44 @@ theorem HasFDerivAt.iterate_comp_of_eventuallyEq_id (hA : HasFDerivAt φ^[k] A p
   rw [← hψp] at hA
   exact (hA.comp p hB).congr_of_eventuallyEq
     (Function.iterate_comp_eventuallyEq_of_eventuallyEq_id hk hψp hB.continuousAt hφ hid)
+
+namespace TauCeti
+
+open Metric
+
+/-! ### Small balls around points of least period `k` -/
+
+/-- Around a point `x ∈ W` whose first `k - 1` iterates under a continuous self-map `φ` of a
+metric space differ from it, the closed balls of small enough radius `r` lie in `W` and are left
+by every orbit starting in them until time `k`. -/
+theorem exists_pos_closedBall_subset_and_iterate_notMem {X : Type*} [MetricSpace X] {φ : X → X}
+    (hφ : Continuous φ) {W : Set X} (hW : IsOpen W) {x : X} (hx : x ∈ W) {k : ℕ}
+    (hmin : ∀ j, 0 < j → j < k → φ^[j] x ≠ x) :
+    ∃ r > 0, closedBall x r ⊆ W ∧
+      ∀ y ∈ closedBall x r, ∀ j, 0 < j → j < k → φ^[j] y ∉ closedBall x r := by
+  suffices h : ∀ᶠ r in 𝓝[>] (0 : ℝ), closedBall x r ⊆ W ∧
+      ∀ j ∈ Finset.range k, 0 < j → ∀ y ∈ closedBall x r, φ^[j] y ∉ closedBall x r by
+    obtain ⟨r, ⟨hrW, hr⟩, hr0⟩ := (h.and self_mem_nhdsWithin).exists
+    exact ⟨r, hr0, hrW, fun y hy j hj hjk ↦ hr j (Finset.mem_range.2 hjk) hj y hy⟩
+  obtain ⟨ρ, hρ, hρW⟩ := Metric.isOpen_iff.1 hW x hx
+  refine Filter.Eventually.and ?_ ((Finset.eventually_all _).2 fun j hj ↦ ?_)
+  · filter_upwards [Ioo_mem_nhdsGT hρ] with r hr
+    exact (closedBall_subset_ball hr.2).trans hρW
+  · -- With `d = dist (φ^[j] x) x > 0`, take `r < d / 2` and `r` below a radius on which
+    -- `φ^[j]` moves points by less than `d / 2`.
+    by_cases hj0 : 0 < j
+    · have hd : 0 < dist (φ^[j] x) x :=
+        dist_pos.2 (hmin j hj0 (Finset.mem_range.1 hj))
+      obtain ⟨ρ', hρ', hcont⟩ := Metric.continuousAt_iff.1 (hφ.iterate j).continuousAt
+        (dist (φ^[j] x) x / 2) (half_pos hd)
+      filter_upwards [Ioo_mem_nhdsGT (lt_min hρ' (half_pos hd))] with r hr _ y hy
+      rw [mem_closedBall] at hy ⊢
+      have hr₁ := hr.2.trans_le (min_le_left _ _)
+      have hr₂ := hr.2.trans_le (min_le_right _ _)
+      have h := hcont (hy.trans_lt (by linarith))
+      have := dist_triangle (φ^[j] x) (φ^[j] y) x
+      rw [dist_comm] at h
+      linarith
+    · exact Eventually.of_forall fun r h ↦ absurd h hj0
+
+end TauCeti

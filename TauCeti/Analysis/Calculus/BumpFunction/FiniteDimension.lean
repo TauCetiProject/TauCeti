@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
+import TauCeti.Analysis.Normed.Group.Prod
 
 /-!
 # Extending finite-dimensional smooth germs
@@ -29,11 +30,17 @@ and a representative of order at least one is moreover globally Lipschitz.
 Dually, a function smooth outside a compact set agrees near every point outside a larger compact
 set with a globally smooth function, obtained by cutting it off near the origin
 (`TauCeti.exists_contDiff_eventually_eventuallyEq`). This lets estimates at infinity be proved for
-globally smooth functions only.
+globally smooth functions only. The same holds for a family of functions on a product `P × E`
+which is smooth where `‖p‖ < r₁` and `‖z‖ > R₀`: it agrees near every point of a smaller such
+region with a globally smooth family (`TauCeti.exists_contDiff_forall_eventuallyEq_prod`).
 
 A function which is `C^n` at every point of a sphere can be filled in across the open ball it
 bounds: it agrees near every point outside the ball with a function which is `C^n` at every point
 of the closed ball (`TauCeti.exists_contDiffAt_closedBall_eventuallyEq`).
+
+A family `f p` of functions which is `C^n`, `n ≠ 0`, in `(p, x)` near `{p₀} × closedBall x₀ R`
+agrees near `{p₀} × closedBall x₀ R'`, for `R' < R`, with a compactly supported, globally `C^n` and
+Lipschitz function with bounded derivatives (`TauCeti.exists_lipschitzWith_contDiff_eq_prod`).
 
 These general calculus lemmas are used by the parameter-dependent ODE construction for the
 Lie-group exponential, and by the construction of a local flow out of the global solution of a
@@ -136,6 +143,49 @@ theorem exists_contDiff_eventually_eventuallyEq [FiniteDimensional ℝ E] {n : �
     filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
     rw [b.zero_of_le_dist (by simpa using hy.le), sub_zero, one_smul]
 
+/-- **Smoothing a family away from an edge.** A family of functions on a product `P × E` of
+finite-dimensional spaces, smooth on the region `‖p‖ < r₁`, `‖z‖ > R₀`, agrees with a globally
+smooth family near every point of a region `‖p‖ < r₂`, `‖z‖ > R₁`, for some `r < r₂ < r₁` and
+`R₁ ≥ R₀`. -/
+theorem exists_contDiff_forall_eventuallyEq_prod {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] [FiniteDimensional ℝ E] {n : ℕ∞} {f : P × E → F}
+    {r r₁ R₀ : ℝ} (hr₀ : 0 ≤ r) (hr : r < r₁)
+    (hf : ∀ w : P × E, ‖w.1‖ < r₁ → R₀ < ‖w.2‖ → ContDiffAt ℝ n f w) :
+    ∃ g : P × E → F, ContDiff ℝ n g ∧ ∃ r₂ R₁, r < r₂ ∧ r₂ < r₁ ∧ R₀ ≤ R₁ ∧
+      ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g =ᶠ[𝓝 w] f := by
+  obtain ⟨r₂, hr₂, hr₂₃⟩ : ∃ r₂, r < r₂ ∧ r₂ < (r + 3 * r₁) / 4 :=
+    ⟨(r + r₁) / 2, by linarith, by linarith⟩
+  obtain ⟨R, hR₀, hR⟩ : ∃ R, R₀ ≤ R ∧ 0 ≤ R := ⟨max R₀ 0, le_max_left _ _, le_max_right _ _⟩
+  -- A smooth cutoff, equal to one where `‖p‖ ≤ r₂` and `‖z‖ ≥ R + 2`, and vanishing where
+  -- `‖p‖ ≥ (r + 3 r₁) / 4` or `‖z‖ ≤ R + 1`.
+  let bP : ContDiffBump (0 : P) := ⟨r₂, (r + 3 * r₁) / 4, by linarith, hr₂₃⟩
+  let bE : ContDiffBump (0 : E) := ⟨R + 1, R + 2, by linarith, by linarith⟩
+  have hχc : ContDiff ℝ n fun w : P × E ↦ bP w.1 * (1 - bE w.2) :=
+    (bP.contDiff.comp contDiff_fst).mul (contDiff_const.sub (bE.contDiff.comp contDiff_snd))
+  refine ⟨fun w ↦ (bP w.1 * (1 - bE w.2)) • f w, contDiff_iff_contDiffAt.2 fun w ↦ ?_, r₂,
+    R + 2, hr₂, by linarith, by linarith, fun w hw₁ hw₂ ↦ ?_⟩
+  · by_cases h₁ : ‖w.1‖ < r₁
+    · by_cases h₂ : R₀ < ‖w.2‖
+      · exact hχc.contDiffAt.smul (hf w h₁ h₂)
+      -- Near `w` the cutoff in `z` vanishes.
+      refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
+      have hopen : IsOpen {v : P × E | ‖v.2‖ < R + 1} :=
+        isOpen_lt (continuous_norm.comp continuous_snd) continuous_const
+      filter_upwards [hopen.mem_nhds (show ‖w.2‖ < R + 1 by linarith [not_lt.1 h₂])] with v hv
+      rw [bE.one_of_mem_closedBall (by simpa using hv.le), sub_self, mul_zero, zero_smul]
+    -- Near `w` the cutoff in `p` vanishes.
+    refine contDiffAt_const (c := (0 : F)).congr_of_eventuallyEq ?_
+    have hopen : IsOpen {v : P × E | (r + 3 * r₁) / 4 < ‖v.1‖} :=
+      isOpen_lt continuous_const (continuous_norm.comp continuous_fst)
+    filter_upwards [hopen.mem_nhds (show (r + 3 * r₁) / 4 < ‖w.1‖ by linarith [not_lt.1 h₁])]
+      with v hv
+    rw [bP.zero_of_le_dist (by simpa using hv.le), zero_mul, zero_smul]
+  · -- Near `w` the cutoff is one.
+    filter_upwards [(isOpen_setOf_norm_fst_lt_and_lt_norm_snd r₂ (R + 2)).mem_nhds ⟨hw₁, hw₂⟩]
+      with v hv
+    rw [bP.one_of_mem_closedBall (by simpa using hv.1.le),
+      bE.zero_of_le_dist (by simpa using hv.2.le), sub_zero, one_mul, one_smul]
+
 open Metric
 
 /-- **Filling a hole.** A function which is `C^n` at every point of the sphere `dist x c = r` of a
@@ -178,5 +228,30 @@ theorem exists_contDiffAt_closedBall_eventuallyEq [FiniteDimensional ℝ E] {n :
     filter_upwards [(isOpen_lt continuous_const (continuous_id.dist continuous_const)).mem_nhds
       hx'] with y hy
     rw [χ.zero_of_le_dist (x := y) hy.le, sub_zero, one_smul]
+
+/-- **Cutting off a family.** Let `f p`, for `p` near `p₀` in a finite-dimensional space, be
+functions on a finite-dimensional space which are `C^n`, `n ≠ 0`, in `(p, x)` at every point of
+`{p} × closedBall x₀ R`. For some `r > 0` and every `R' < R`, a compactly supported, globally `C^n`
+and Lipschitz function `g`, with bounded derivatives of every order up to `n`, agrees with `f` on
+`closedBall p₀ r × closedBall x₀ R'`. -/
+theorem exists_lipschitzWith_contDiff_eq_prod {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] [FiniteDimensional ℝ E] {f : P → E → F} {p₀ : P}
+    {x₀ : E} {R R' : ℝ} {n : ℕ} (hn : n ≠ 0) (hR : R' < R)
+    (hf : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall x₀ R, ContDiffAt ℝ n (Function.uncurry f) (p, x)) :
+    ∃ r > 0, ∃ g : P × E → F, ∃ L : NNReal, ContDiff ℝ n g ∧ HasCompactSupport g ∧
+      LipschitzWith L g ∧ (∀ i ≤ n, ∃ C, ∀ y, ‖iteratedFDeriv ℝ i g y‖ ≤ C) ∧
+      ∀ p ∈ closedBall p₀ r, ∀ x ∈ closedBall x₀ R', g (p, x) = f p x := by
+  obtain ⟨r, hr, hfr⟩ := eventually_nhds_iff_ball.1 hf
+  have hfU : ContDiffOn ℝ (n : ℕ∞) (Function.uncurry f) (ball p₀ r ×ˢ ball x₀ R) :=
+    fun v hv ↦ by exact_mod_cast (hfr v.1 hv.1 v.2 (ball_subset_closedBall hv.2)).contDiffWithinAt
+  obtain ⟨g, hg, hgc, -, -, hgf⟩ := hfU.exists_contDiff_eventuallyEq_on_isCompact
+    ((isCompact_closedBall p₀ (r / 2)).prod (isCompact_closedBall x₀ R'))
+    (isOpen_ball.prod isOpen_ball)
+    (Set.prod_mono (closedBall_subset_ball (by linarith)) (closedBall_subset_ball hR))
+  have hg' : ContDiff ℝ n g := by exact_mod_cast hg
+  obtain ⟨L, hgL⟩ := hg'.lipschitzWith_of_hasCompactSupport hgc (by exact_mod_cast hn)
+  exact ⟨r / 2, by linarith, g, L, hg', hgc, hgL, fun i hi ↦
+    (hg'.continuous_iteratedFDeriv (by exact_mod_cast hi)).bounded_above_of_compact_support
+      (hgc.iteratedFDeriv i), fun p hp x hx ↦ (hgf (p, x) ⟨hp, hx⟩).eq_of_nhds⟩
 
 end TauCeti

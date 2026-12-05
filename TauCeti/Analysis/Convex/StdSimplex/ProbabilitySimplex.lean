@@ -1,0 +1,130 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
+public import TauCeti.Analysis.Convex.StdSimplex.Faces
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
+import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.Order.Compact
+
+/-!
+# The probability simplex
+
+The probability simplex `TauCeti.simplex ι` is the set of weight vectors of
+`Convexity.StdSimplex ℝ ι` in `ι → ℝ`, the nonnegative vectors of sum `1`. Its points are the
+probability distributions, or mixed strategies, over `ι`.
+
+## Main results
+
+* `TauCeti.mem_simplex_iff`: the simplex consists of the nonnegative vectors of sum `1`.
+* `TauCeti.convex_simplex`, `TauCeti.isCompact_simplex`: the simplex is convex, and compact over
+  a finite type.
+* `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
+  and the uniform strategy lie in the simplex.
+* `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
+  total puts them in the simplex.
+* `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
+  `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
+  `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
+-/
+
+public section
+
+open Finset Convexity
+
+namespace TauCeti
+
+variable {ι : Type*}
+
+variable (ι) in
+/-- The probability simplex in `ι → ℝ`, the weight vectors of `Convexity.StdSimplex ℝ ι`. Its
+points are the mixed strategies over the actions `ι`. -/
+def simplex : Set (ι → ℝ) :=
+  Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.weights
+
+variable (ι) in
+/-- The probability simplex is the set of weight vectors of `Convexity.StdSimplex ℝ ι`. -/
+theorem simplex_def : simplex ι = Set.range fun p : StdSimplex ℝ ι ↦ ⇑p.weights := (rfl)
+
+/-- A vector is a mixed strategy exactly when its coordinates are nonnegative and sum to `1`. -/
+@[simp]
+theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
+    p ∈ simplex ι ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 :=
+  StdSimplex.mem_range_toFun_comp_weights_iff
+
+/-- The uniform vector is a mixed strategy on a finite nonempty action type. -/
+theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
+    (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι :=
+  ⟨StdSimplex.barycenter, funext StdSimplex.weights_barycenter_apply⟩
+
+/-- Divide each weight by the total, returning zero weights when the total is zero. -/
+noncomputable def normalizeWeights [Fintype ι] (x : ι → ℝ) : ι → ℝ :=
+  fun i ↦ x i / ∑ j, x j
+
+/-- Each normalized weight is the original weight divided by the total. -/
+@[simp]
+theorem normalizeWeights_apply [Fintype ι] (x : ι → ℝ) (i : ι) :
+    normalizeWeights x i = x i / ∑ j, x j := by
+  rfl
+
+/-- Normalizing weights with zero total gives the zero vector. -/
+theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → ℝ}
+    (hx : ∑ i, x i = 0) : normalizeWeights x = 0 := by
+  funext i
+  simp only [normalizeWeights_apply, hx, div_zero, Pi.zero_apply]
+
+/-- Multiplying all weights by the same nonzero real scalar preserves normalized weights. -/
+@[simp]
+theorem normalizeWeights_const_mul [Fintype ι] {c : ℝ} (hc : c ≠ 0) (x : ι → ℝ) :
+    normalizeWeights (fun i ↦ c * x i) = normalizeWeights x := by
+  funext i
+  simp only [normalizeWeights_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
+
+/-- Weight normalization is continuous at vectors with nonzero total. -/
+@[fun_prop]
+theorem continuousAt_normalizeWeights [Fintype ι] {x : ι → ℝ} (hx : ∑ i, x i ≠ 0) :
+    ContinuousAt normalizeWeights x := by
+  refine continuousAt_pi.mpr fun i ↦ ?_
+  simp only [normalizeWeights_apply]
+  exact (continuous_apply i).continuousAt.div
+    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+
+/-- Weights with nonzero total sum to one after normalization. -/
+theorem sum_normalizeWeights [Fintype ι] {x : ι → ℝ} (hsum : ∑ i, x i ≠ 0) :
+    ∑ i, normalizeWeights x i = 1 := by
+  simp only [normalizeWeights_apply, ← Finset.sum_div, div_self hsum]
+
+/-- Normalizing nonnegative weights with nonzero total gives a point of the simplex. -/
+theorem normalizeWeights_mem_simplex [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
+    (hsum : ∑ i, x i ≠ 0) : normalizeWeights x ∈ simplex ι := by
+  have htotal : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
+  have hnonneg (i : ι) : 0 ≤ normalizeWeights x i := by
+    rw [normalizeWeights_apply]
+    exact div_nonneg (hx i) htotal
+  exact mem_simplex_iff.mpr ⟨hnonneg, sum_normalizeWeights hsum⟩
+
+variable (ι) in
+/-- The probability simplex is convex. -/
+theorem convex_simplex : Convex ℝ (simplex ι) :=
+  StdSimplex.convex_range_toFun_comp_weights ℝ ι
+
+variable (ι) in
+/-- The probability simplex over finitely many actions is compact. -/
+theorem isCompact_simplex [Finite ι] : IsCompact (simplex ι) :=
+  isCompact_range (StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).continuous
+
+/-- The pure strategy playing `i` is a mixed strategy. -/
+theorem single_mem_simplex [DecidableEq ι] (i : ι) : Pi.single i 1 ∈ simplex ι :=
+  StdSimplex.pi_single_mem_range_toFun_comp_weights i
+
+variable (ι) in
+/-- There is a mixed strategy as soon as there is an action. -/
+theorem simplex_nonempty [Nonempty ι] : (simplex ι).Nonempty :=
+  Set.range_nonempty _
+
+end TauCeti

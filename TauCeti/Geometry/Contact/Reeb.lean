@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # The Reeb vector field of a contact form
@@ -33,9 +34,21 @@ kernel. For a nowhere vanishing function `f`, the **rescaling law**
 
 `R_(f α) = R_α / f + Y`,
 
-where `Y` is the unique vector field in `ξ` with `dα(Y, w) = df(w) / f²` for all `w ∈ ξ`. For a
-constant `c ≠ 0` this gives `R_(c α) = R_α / c`
-(`TauCeti.SmoothForm.IsContactForm.reebVectorField_smul`), and in particular `R_(-α) = -R_α`.
+where `Y` is the unique vector field in `ξ` with `dα(Y, w) = df(w) / f²` for all `w ∈ ξ`. Where
+`f ≠ 0` it takes the normalized form
+(`TauCeti.SmoothForm.IsContactForm.smul_reebVectorField_eq_add_iff`)
+
+`R_(f α) = (R_α + Z) / f`,
+
+where `Z = f Y = f R_(f α) - R_α` is the unique vector field in `ξ` with `dα(Z, w) = df(w) / f`
+for all `w ∈ ξ`
+(`TauCeti.SmoothForm.IsContactForm.eq_smul_reebVectorField_sub_reebVectorField_iff`).
+Evaluating `α` on it gives `α(R_(f α)) = 1 / f`
+(`TauCeti.SmoothForm.IsContactForm.apply_reebVectorField_of_eq_smul`), which is where the factor
+`f²` in the equation for `Y` comes from. For a constant `c` this gives `R_(c α) = R_α / c`
+(`TauCeti.SmoothForm.IsContactForm.reebVectorField_smul`), and in particular `R_(-α) = -R_α`; the
+same holds for a locally constant factor
+(`TauCeti.SmoothForm.IsContactForm.reebVectorField_eq_inv_smul_of_isLocallyConstant`).
 
 The Reeb vector field is the characteristic vector field of the stable Hamiltonian structure
 `(α, dα)` (`TauCeti.SmoothForm.characteristicVectorField_mextDerivₗ`), so its basic equations are
@@ -54,14 +67,24 @@ law is pointwise linear algebra at each point, applying `Module.Dual.reebVector`
   `TauCeti.SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt` at a single contact point.
 * `TauCeti.SmoothForm.IsContactForm.interior_mextDeriv_reebVectorField`: the second Reeb
   equation `ι_(R_α) dα = 0` as an identity of one-forms.
-* `TauCeti.SmoothForm.IsContactForm.eq_reebVectorField_iff`: uniqueness.
+* `TauCeti.SmoothForm.IsContactForm.eq_reebVectorField_iff`: uniqueness, with the pointwise
+  version `TauCeti.SmoothForm.eq_reebVectorField_iff_of_isContactFormAt`.
 * `TauCeti.SmoothForm.IsContactForm.isCompl_kerDistribution_span_reebVectorField`: the splitting
   `T_x M = ξ_x ⊕ ℝ R_α(x)`.
+* `TauCeti.SmoothForm.reebProj`: the projection `v ↦ v - α(v) R_α` along the Reeb vector, onto
+  `ker α_x` at contact points.
 * `TauCeti.SmoothForm.IsContactForm.kerSectionEquivKerDistribution`: projection along `R_α(x)` from
   the tangent hyperplane `ker dg_x` of a transverse function to `ξ_x`.
 * `TauCeti.SmoothForm.IsContactForm.exists_contMDiffAt_and_mvfderiv_reebVectorField_eq_one`:
   existence of a function `g`, `C^n` at `x`, with `dg_x(R_α x) = 1`.
 * `TauCeti.SmoothForm.IsContactForm.reebVectorField_eq_inv_smul_add_iff`: the rescaling law.
+* `TauCeti.SmoothForm.IsContactForm.smul_reebVectorField_eq_add_iff`: its normalized form
+  `f R_(f α) = R_α + Z`.
+* `TauCeti.SmoothForm.IsContactForm.eq_smul_reebVectorField_sub_reebVectorField_iff`: the
+  correction `Z = f R_(f α) - R_α` is the unique such vector.
+* `TauCeti.SmoothForm.IsContactForm.apply_reebVectorField_of_eq_smul`: `α(R_(f α)) = 1 / f`.
+* `TauCeti.SmoothForm.IsContactForm.reebVectorField_eq_inv_smul_of_isLocallyConstant`:
+  `R_(c α) = R_α / c` for a locally constant `c`.
 
 ## References
 
@@ -145,6 +168,15 @@ theorem mextDeriv_reebVectorField_right_of_isContactFormAt {x : M} (h : IsContac
   rw [← characteristicVectorField_mextDerivₗ, ← mextDerivₗ_apply]
   exact apply_characteristicVectorField_right (isContactFormAt_iff_isContact.1 h) w
 
+/-- **Characterization of the Reeb vector at a contact point**: if `α` is a contact form at `x`,
+`R_α(x)` is the unique tangent vector `v` with `α(v) = 1` and `ι_v dα = 0`. -/
+theorem eq_reebVectorField_iff_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x)
+    {v : TangentSpace I x} :
+    v = α.reebVectorField x ↔
+      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 := by
+  rw [reebVectorField, eq_characteristicVectorField_iff (isContactFormAt_iff_isContact.1 h),
+    mextDerivₗ_apply]
+
 /-- A contact form takes the value `1` on its Reeb vector field. -/
 @[simp]
 theorem IsContactForm.apply_reebVectorField (hα : α.IsContactForm) (x : M) :
@@ -176,9 +208,8 @@ theorem IsContactForm.interior_mextDeriv_reebVectorField (hα : α.IsContactForm
 theorem IsContactForm.eq_reebVectorField_iff (hα : α.IsContactForm) {x : M}
     {v : TangentSpace I x} :
     v = α.reebVectorField x ↔
-      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 := by
-  rw [reebVectorField, eq_characteristicVectorField_iff (isContactForm_def.1 hα x),
-    mextDerivₗ_apply]
+      α.val x ![v] = 1 ∧ ∀ w : TangentSpace I x, mextDeriv α.val x ![v, w] = 0 :=
+  eq_reebVectorField_iff_of_isContactFormAt (isContactForm_iff_forall_isContactFormAt.1 hα x)
 
 /-- The Reeb vector field of a contact form vanishes nowhere. -/
 theorem IsContactForm.reebVectorField_ne_zero (hα : α.IsContactForm) (x : M) :
@@ -261,6 +292,51 @@ theorem IsContactForm.sub_smul_reebVectorField_mem_kerDistribution (hα : α.IsC
   sub_smul_reebVectorField_mem_kerDistribution_of_isContactFormAt
     (isContactForm_iff_forall_isContactFormAt.1 hα x) v
 
+/-! ### The projection along the Reeb vector -/
+
+omit [FiniteDimensional ℝ E] in
+/-- The projection `v ↦ v - α(v) R_α` of `T_x M` along the Reeb vector. At a contact point it
+projects onto `ker α_x` (`TauCeti.SmoothForm.apply_reebProj_of_isContactFormAt`). -/
+def reebProj (α : SmoothForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
+  ContinuousLinearMap.id ℝ (TangentSpace I x) - (degreeOneEquiv α x).smulRight (α.reebVectorField x)
+
+omit [FiniteDimensional ℝ E] in
+theorem reebProj_apply (α : SmoothForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
+    α.reebProj x v = v - α.val x ![v] • α.reebVectorField x := by
+  simp [reebProj]
+
+omit [FiniteDimensional ℝ E] in
+/-- A tangent vector is its projection along the Reeb vector plus its Reeb component. -/
+theorem reebProj_add_smul_reebVectorField (x : M) (v : TangentSpace I x) :
+    α.reebProj x v + α.val x ![v] • α.reebVectorField x = v := by
+  rw [reebProj_apply, sub_add_cancel]
+
+/-- At a contact point, the projection along the Reeb vector lands in `ker α_x`. -/
+theorem apply_reebProj_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x)
+    (v : TangentSpace I x) : α.val x ![α.reebProj x v] = 0 := by
+  rw [reebProj_apply]
+  exact mem_kerDistribution.1 (sub_smul_reebVectorField_mem_kerDistribution_of_isContactFormAt h v)
+
+/-- At a contact point, the projection along the Reeb vector kills the Reeb vector. -/
+theorem reebProj_reebVectorField_of_isContactFormAt {x : M} (h : IsContactFormAt α.val x) :
+    α.reebProj x (α.reebVectorField x) = 0 := by
+  rw [reebProj_apply, apply_reebVectorField_of_isContactFormAt h, one_smul, sub_self]
+
+omit [FiniteDimensional ℝ E] in
+/-- The projection along the Reeb vector fixes `ker α_x`. -/
+theorem reebProj_of_apply_eq_zero {x : M} {v : TangentSpace I x} (hv : α.val x ![v] = 0) :
+    α.reebProj x v = v := by
+  rw [reebProj_apply, hv, zero_smul, sub_zero]
+
+omit [FiniteDimensional ℝ E] in
+/-- A covector composed with the projection along the Reeb vector. -/
+theorem comp_reebProj (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
+    φ.comp (α.reebProj x) = φ - φ (α.reebVectorField x) • degreeOneEquiv α x := by
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, reebProj_apply, map_sub, map_smul,
+    sub_apply, smul_apply, degreeOneEquiv_apply_apply_vec, smul_eq_mul]
+  ring
+
 /-- **Rescaling law for the Reeb vector field.** Let `α` be a contact form and `β = f α` for a
 function `f`, `C¹` at `x`. Then `R_β(x) = R_α(x) / f(x) + y` exactly when `y` lies in
 `ξ_x = ker α_x` and `dα(y, w) = df(w) / f(x)²` for all `w ∈ ξ_x`. In particular
@@ -276,7 +352,7 @@ theorem IsContactForm.reebVectorField_eq_inv_smul_add_iff (hα : α.IsContactFor
   have ha : ∀ v, a v = α.val x ![v] := degreeOneEquiv_coe_apply α x
   have hb : (degreeOneEquiv β x : TangentSpace I x →ₗ[ℝ] ℝ) = f x • a := by
     ext v
-    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [degreeOneEquiv_coe_apply, hβ, LinearMap.smul_apply, _root_.smul_apply,
       ha]
   -- The Leibniz rule `d(f α) = df ∧ α + f dα`, evaluated against a vector of `ker α`.
   have hdβ : ∀ v w, a w = 0 → (mextDerivₗ I 1 β).bilinFormAt x v w =
@@ -295,28 +371,89 @@ theorem IsContactForm.reebVectorField_eq_inv_smul_add_iff (hα : α.IsContactFor
   simp only [degreeOneEquiv_coe_apply, ← mextDeriv_eq_bilinFormAt]
   simp only [ContinuousLinearMap.coe_coe]
 
+/-- **Normalized rescaling law for the Reeb vector field.** Let `α` be a contact form and
+`β = f α` for a function `f`, `C¹` at `x`, with `f(x) ≠ 0`. Then `f(x) R_β(x) = R_α(x) + z`, that
+is `R_β(x) = (R_α(x) + z) / f(x)`, exactly when `z` lies in `ξ_x = ker α_x` and
+`dα(z, w) = df(w) / f(x)` for all `w ∈ ξ_x`. In particular `f(x) R_β(x) - R_α(x)` is the unique
+such vector. -/
+theorem IsContactForm.smul_reebVectorField_eq_add_iff (hα : α.IsContactForm)
+    {β : SmoothForm I M ℝ 1} {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x)
+    (hfx : f x ≠ 0) (hβ : ∀ y, β.val y = f y • α.val y) (z : TangentSpace I x) :
+    f x • β.reebVectorField x = α.reebVectorField x + z ↔
+      α.val x ![z] = 0 ∧ ∀ w : TangentSpace I x, α.val x ![w] = 0 →
+        mextDeriv α.val x ![z, w] = mvfderiv I f x w / f x := by
+  -- This is the rescaling law for the correction `y = z / f(x)`.
+  rw [← eq_inv_smul_iff₀ hfx, smul_add, hα.reebVectorField_eq_inv_smul_add_iff hf hβ,
+    ContinuousAlternatingMap.vecCons_smul, smul_eq_zero, or_iff_right (inv_ne_zero hfx)]
+  refine and_congr_right fun _ ↦ forall₂_congr fun w _ ↦ ?_
+  rw [ContinuousAlternatingMap.vecCons_smul, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hfx]
+  field_simp
+
+/-- **The correction term of the rescaled Reeb vector field.** Let `α` be a contact form and
+`β = f α` for a function `f`, `C¹` at `x` with `f(x) ≠ 0`. The vector `f(x) R_β(x) - R_α(x)` is the
+unique `z ∈ ξ_x = ker α_x` with `dα(z, w) = df(w) / f(x)` for all `w ∈ ξ_x`, so that
+`R_β(x) = (R_α(x) + z) / f(x)`. -/
+theorem IsContactForm.eq_smul_reebVectorField_sub_reebVectorField_iff
+    (hα : α.IsContactForm) {β : SmoothForm I M ℝ 1} {f : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x) (hfx : f x ≠ 0) (hβ : ∀ y, β.val y = f y • α.val y)
+    (z : TangentSpace I x) :
+    z = f x • β.reebVectorField x - α.reebVectorField x ↔
+      α.val x ![z] = 0 ∧ ∀ w : TangentSpace I x, α.val x ![w] = 0 →
+        mextDeriv α.val x ![z, w] = mvfderiv I f x w / f x := by
+  rw [← hα.smul_reebVectorField_eq_add_iff hf hfx hβ, eq_sub_iff_add_eq', eq_comm]
+
+/-- **The contact form on the rescaled Reeb vector field.** Let `α` be a contact form and
+`β = f α` for a function `f`, `C¹` at `x`. Then `α(R_β(x)) = 1 / f(x)`. For `f(x) = 0` both sides
+are `0`, by the junk value `0⁻¹ = 0`. -/
+theorem IsContactForm.apply_reebVectorField_of_eq_smul (hα : α.IsContactForm)
+    {β : SmoothForm I M ℝ 1} {f : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ, ℝ) 1 f x)
+    (hβ : ∀ y, β.val y = f y • α.val y) : α.val x ![β.reebVectorField x] = (f x)⁻¹ := by
+  -- By the rescaling law, `R_β(x) = R_α(x) / f(x) + y` with `y ∈ ξ_x`.
+  have hy := (hα.reebVectorField_eq_inv_smul_add_iff hf hβ _).1
+    (add_sub_cancel _ _).symm
+  rw [← add_sub_cancel ((f x)⁻¹ • α.reebVectorField x) (β.reebVectorField x),
+    ContinuousAlternatingMap.vecCons_add, ContinuousAlternatingMap.vecCons_smul,
+    hα.apply_reebVectorField, hy.1, smul_eq_mul, mul_one, add_zero]
+
+/-- **Reeb vector field under a locally constant rescaling.** If `β = c α` for a locally constant
+function `c`, such as a constant on each connected component, then `R_β = R_α / c`. -/
+theorem IsContactForm.reebVectorField_eq_inv_smul_of_isLocallyConstant (hα : α.IsContactForm)
+    {β : SmoothForm I M ℝ 1} {c : M → ℝ} (hc : IsLocallyConstant c)
+    (hβ : ∀ y, β.val y = c y • α.val y) (x : M) :
+    β.reebVectorField x = (c x)⁻¹ • α.reebVectorField x := by
+  simpa using (hα.reebVectorField_eq_inv_smul_add_iff (hc.contMDiff x) hβ 0).2
+    ⟨(α.val x).map_coord_zero (m := ![0]) 0 rfl, fun w _ ↦ by
+      rw [hc.mvfderiv_eq_zero x, zero_apply, zero_div]
+      exact (mextDeriv α.val x).map_coord_zero (m := ![0, w]) 0 rfl⟩
+
 omit [FiniteDimensional ℝ E] in
-/-- Multiplying a contact form by a nonzero constant `c` divides its Reeb vector field by `c`. -/
-theorem IsContactForm.reebVectorField_smul (hα : α.IsContactForm) {c : ℝ} (hc : c ≠ 0)
-    (x : M) : (c • α).reebVectorField x = c⁻¹ • α.reebVectorField x := by
+/-- Multiplying a contact form by a constant `c` divides its Reeb vector field by `c`. For `c = 0`
+both sides are `0`. Unlike the locally constant version
+`TauCeti.SmoothForm.IsContactForm.reebVectorField_eq_inv_smul_of_isLocallyConstant`, this needs no
+finite-dimensionality. -/
+theorem IsContactForm.reebVectorField_smul (hα : α.IsContactForm) (c : ℝ) (x : M) :
+    (c • α).reebVectorField x = c⁻¹ • α.reebVectorField x := by
   have ha : (degreeOneEquiv (c • α) x : TangentSpace I x →ₗ[ℝ] ℝ) =
       c • (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) := by
     ext v
     simp only [degreeOneEquiv_coe_apply, LinearMap.smul_apply, Submodule.coe_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply]
+      _root_.smul_apply]
   have hB : (mextDerivₗ I 1 (c • α)).bilinFormAt x = c • (mextDerivₗ I 1 α).bilinFormAt x := by
     ext v w
     simp only [map_smul, bilinFormAt_apply, SmoothBundleForm.eval₂_apply, LinearMap.smul_apply,
-      Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply]
+      Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply]
   rw [reebVectorField, reebVectorField, characteristicVectorField_def,
-    characteristicVectorField_def, ha, hB, Module.Dual.reebVector_smul_bilinForm hc,
-    (isContactForm_def.1 hα x).reebVector_smul hc]
+    characteristicVectorField_def, ha]
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- The zero covector has the junk Reeb vector `0`.
+    rw [zero_smul, Module.Dual.reebVector_zero, inv_zero, zero_smul]
+  · rw [hB, Module.Dual.reebVector_smul_bilinForm hc, (isContactForm_def.1 hα x).reebVector_smul hc]
 
 omit [FiniteDimensional ℝ E] in
 /-- The Reeb vector field of `-α` is `-R_α`. -/
 theorem IsContactForm.reebVectorField_neg (hα : α.IsContactForm) (x : M) :
     (-α).reebVectorField x = -α.reebVectorField x := by
-  rw [← neg_one_smul ℝ α, hα.reebVectorField_smul (by norm_num), inv_neg, inv_one, neg_one_smul]
+  rw [← neg_one_smul ℝ α, hα.reebVectorField_smul, inv_neg, inv_one, neg_one_smul]
 
 end SmoothForm
 

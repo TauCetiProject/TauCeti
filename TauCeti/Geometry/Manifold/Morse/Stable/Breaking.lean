@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
+import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
 /-!
@@ -54,6 +55,8 @@ ambient space.
   reversal: a sequence converging into a stable (respectively unstable) manifold from outside it
   has orbit points, at times tending to `+∞` (respectively `-∞`), converging to the unstable
   (respectively stable) manifold.
+* `IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times taking points
+  near `W^s(x)` to points near `W^u(x)` below them tend to `+∞`.
 * `IsAdaptedPseudoGradient.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet`
   and its time reversal: limits of trajectories break at a critical point.
 * `reflTransGen_of_mem_closure_unstableSet` and its time reversal
@@ -77,6 +80,11 @@ ambient space.
   an index-one level slice is closed.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.finite_unstableSet_inter_stableSet_inter_level`:
   an index-one level slice is finite.
+* `IsMorseSmale.mem_of_tendsto_upperLevelPoint_of_mem_unstableSet` and its time reversal
+  `IsMorseSmale.mem_of_tendsto_lowerLevelPoint_of_mem_stableSet`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`: when a sequence of `W^u(p)` (respectively `W^s(r)`) breaks at
+  a critical point of adjacent index, the limits of its points on an intermediate level lie on a
+  trajectory from `p` (respectively to `r`) to (respectively from) that critical point.
 
 ## References
 
@@ -120,8 +128,8 @@ theorem exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet (hf : IsMorse �
   obtain ⟨z, hz, hzx, n, t, hn, ht, hlim⟩ :=
     Flow.exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet (half_pos hε)
       (isClosed_sphere.isCompact)
-      (fun w ↦ hX.mem_stableSet_of_forall_mem hf isClosed_closedBall hK)
-      (fun w ↦ hX.mem_unstableSet_of_forall_mem hf isClosed_closedBall hK) hy hu hux
+      (fun w ↦ hX.mem_stableSet_of_forall_mem isClosed_closedBall hK)
+      (fun w ↦ hX.mem_unstableSet_of_forall_mem isClosed_closedBall hK) hy hu hux
   refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, hlim⟩
   rw [h, dist_self] at hzx
   exact (half_pos hε).ne hzx
@@ -145,11 +153,42 @@ theorem exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet (hf : IsMorse �
   obtain ⟨z, hz, hzx, n, t, hn, ht, hlim⟩ :=
     Flow.exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet (half_pos hε)
       (isClosed_sphere.isCompact)
-      (fun w ↦ hX.mem_stableSet_of_forall_mem hf isClosed_closedBall hK)
-      (fun w ↦ hX.mem_unstableSet_of_forall_mem hf isClosed_closedBall hK) hy hu hux
+      (fun w ↦ hX.mem_stableSet_of_forall_mem isClosed_closedBall hK)
+      (fun w ↦ hX.mem_unstableSet_of_forall_mem isClosed_closedBall hK) hy hu hux
   refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, hlim⟩
   rw [h, dist_self] at hzx
   exact (half_pos hε).ne hzx
+
+/-- **Passage times near a critical point diverge.** Let `yₙ` tend to a point `y₀` of `W^s(x)`,
+and let times `tₙ` carry `yₙ` along the flow to points tending to a point `z₀` of `W^u(x)` below
+`y₀`, `f z₀ < f y₀`, as for the two points of a trajectory broken at `x`. Then `tₙ → +∞`: no time
+takes `y₀` to `z₀`, so the times are unbounded (`Flow.tendsto_abs_atTop_of_forall_apply_ne`), and
+they are eventually positive since `f` decreases along the flow. -/
+theorem tendsto_atTop_of_tendsto_flow_of_mem_stableSet {y₀ z₀ : M}
+    (hy₀ : y₀ ∈ hX.flow.stableSet x) (hz₀ : z₀ ∈ hX.flow.unstableSet x) (hlt : f z₀ < f y₀)
+    {ι : Type*} {l : Filter ι} {y : ι → M} {t : ι → ℝ} (hy : Tendsto y l (𝓝 y₀))
+    (hz : Tendsto (fun n ↦ hX.flow (t n) (y n)) l (𝓝 z₀)) :
+    Tendsto t l atTop := by
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  -- A time taking `y₀` to `z₀` would put both on `W^u(x) ∩ W^s(x)`, where `f` is `f x`.
+  have hne : ∀ s, hX.flow s y₀ ≠ z₀ := fun s hs ↦ by
+    have h₁ := Flow.le_of_mem_unstableSet_of_antitone
+      ((Flow.apply_mem_unstableSet_iff hX.flow s).1 (hs ▸ hz₀)) hcont.continuousAt
+      (hX.antitone_flow y₀)
+    have h₂ := Flow.le_of_mem_stableSet_of_antitone
+      (hs ▸ (Flow.apply_mem_stableSet_iff hX.flow s).2 hy₀) hcont.continuousAt
+      (hX.antitone_flow z₀)
+    exact (lt_of_lt_of_le hlt (h₁.trans h₂)).false
+  have habs := hX.flow.tendsto_abs_atTop_of_forall_apply_ne hne hy hz
+  -- Eventually `f` is lower at `Φ_{tₙ} yₙ` than at `yₙ`, so `tₙ > 0`.
+  obtain ⟨m, hzm, hmy⟩ := exists_between hlt
+  have hpos : ∀ᶠ n in l, 0 < t n := by
+    filter_upwards [((hcont.tendsto z₀).comp hz).eventually (gt_mem_nhds hzm),
+      ((hcont.tendsto y₀).comp hy).eventually (lt_mem_nhds hmy)] with n hn₁ hn₂
+    refine (hX.antitone_flow (y n)).reflect_lt ?_
+    rw [Flow.map_zero_apply]
+    exact hn₁.trans hn₂
+  exact habs.congr' (hpos.mono fun _ hn ↦ abs_of_pos hn)
 
 /-- **Limits of trajectories break at a critical point.** Let `x` be a critical point of the Morse
 function `f`, and `S` a set invariant under the flow and disjoint from the stable manifold `W^s(x)`.
@@ -198,7 +237,7 @@ theorem reflTransGen_of_mem_closure_unstableSet {hX : IsAdaptedPseudoGradient f 
     · exact Relation.ReflTransGen.refl
     obtain ⟨z, hz, hza⟩ := hX.exists_mem_closure_inter_stableSet_of_mem_closure_inter_unstableSet
       hf (Flow.isInvariant_unstableSet _ p) (Flow.disjoint_unstableSet hpa) ⟨hy, hya⟩
-    obtain ⟨b, hb, hzb⟩ := hX.exists_tendsto_atBot hf z
+    obtain ⟨b, hb, hzb⟩ := hX.exists_tendsto_atBot z
     have hzb : z ∈ hX.flow.unstableSet b := Flow.mem_unstableSet.2 hzb
     have hba : b ≠ a := fun hba ↦
       hza (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hba ▸ hzb, hz.2⟩)
@@ -228,7 +267,7 @@ theorem reflTransGen_of_mem_closure_stableSet {hX : IsAdaptedPseudoGradient f X}
     · exact Relation.ReflTransGen.refl
     obtain ⟨z, hz, hzb⟩ := hX.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet
       hf (Flow.isInvariant_stableSet _ q) (Flow.disjoint_stableSet hqb) ⟨hy, hyb⟩
-    obtain ⟨a, ha, hza⟩ := hX.exists_tendsto_atTop hf z
+    obtain ⟨a, ha, hza⟩ := hX.exists_tendsto_atTop z
     have hza : z ∈ hX.flow.stableSet a := Flow.mem_stableSet.2 hza
     have hba : b ≠ a := fun hba ↦
       hzb (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hz.2, hba ▸ hza⟩)
@@ -286,7 +325,7 @@ theorem nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_un
   obtain ⟨y, hy⟩ := hne
   obtain ⟨z, hz, hza⟩ := hX.exists_mem_closure_inter_stableSet_of_mem_closure_inter_unstableSet hf
     (Flow.isInvariant_unstableSet _ p) (Flow.disjoint_unstableSet hap.symm) hy
-  obtain ⟨c, -, hzc⟩ := hX.exists_tendsto_atBot hf z
+  obtain ⟨c, -, hzc⟩ := hX.exists_tendsto_atBot z
   have hzc : z ∈ hX.flow.unstableSet c := Flow.mem_unstableSet.2 hzc
   by_cases hcp : c = p
   · exact ⟨z, hcp ▸ hzc, hz.2⟩
@@ -313,7 +352,7 @@ theorem nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stab
   obtain ⟨y, hy⟩ := hne
   obtain ⟨z, hz, hzb⟩ := hX.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet hf
     (Flow.isInvariant_stableSet _ q) (Flow.disjoint_stableSet hbq.symm) hy
-  obtain ⟨c, -, hzc⟩ := hX.exists_tendsto_atTop hf z
+  obtain ⟨c, -, hzc⟩ := hX.exists_tendsto_atTop z
   have hzc : z ∈ hX.flow.stableSet c := Flow.mem_stableSet.2 hzc
   by_cases hcq : c = q
   · exact ⟨z, hz.2, hcq ▸ hzc⟩
@@ -344,8 +383,8 @@ theorem IsMorseSmale.isClosed_unstableSet_inter_stableSet_inter_level
   have hyc : f y = c := (isClosed_eq hdf.continuous continuous_const).closure_subset
     (closure_mono inter_subset_right hy)
   -- The limit `y` lies on a trajectory from some critical point `a` to some critical point `b`.
-  obtain ⟨a, -, hya⟩ := hX.exists_tendsto_atBot hf y
-  obtain ⟨b, -, hyb⟩ := hX.exists_tendsto_atTop hf y
+  obtain ⟨a, -, hya⟩ := hX.exists_tendsto_atBot y
+  obtain ⟨b, -, hyb⟩ := hX.exists_tendsto_atTop y
   have hya : y ∈ hX.flow.unstableSet a := Flow.mem_unstableSet.2 hya
   have hyb : y ∈ hX.flow.stableSet b := Flow.mem_stableSet.2 hyb
   -- A trajectory from a critical point to itself is constant, and lies off the level `c`.
@@ -401,6 +440,94 @@ theorem IsMorseSmale.finite_unstableSet_inter_stableSet_inter_level
     have hpq : p ≠ q := by rintro rfl; omega
     refine finite_empty.subset fun y hy ↦ hc ?_
     exact hy.2 ▸ hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq hy.1
+
+/-! ### Level points near a broken trajectory -/
+
+namespace IsMorseSmale
+
+omit hX in
+/-- **Level points of a sequence breaking at the source.** Let `u n` be points of `W^u(p)`
+converging to a point `y` of `W^u(a)`, where `ind p = ind a + 1`. If the points of their orbits on
+the levels `max (f (u n)) c`, for `f a < c < f p`, converge to `w`, then `w` lies on a trajectory
+from `p` to `a`, on the level `c`: the orbits of the `u n` break at `a`, and their level points
+follow the first component. -/
+theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p a y w : M}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f a + 1)
+    (hy : y ∈ hX.flow.unstableSet a) {c : ℝ} (hac : f a < c) (hcp : c < f p) {u : ℕ → M}
+    (hu : ∀ n, u n ∈ hX.flow.unstableSet p) (hlim : Tendsto u atTop (𝓝 y))
+    (hw : Tendsto (fun n ↦ hX.upperLevelPoint c (u n)) atTop (𝓝 w)) :
+    w ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a ∧ f w = c := by
+  have hpa : p ≠ a := by rintro rfl; omega
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  -- Flowing backward, the `u n` accumulate at a point `z ≠ a` of `W^s(a)`.
+  obtain ⟨z, hz, hza, n, t, hn, -, hzlim⟩ :=
+    hX.exists_tendsto_mem_stableSet_of_tendsto_mem_unstableSet hf hy hlim
+      (Frequently.of_forall fun k ↦ (Flow.disjoint_unstableSet hpa).notMem_of_mem_left (hu k))
+  -- The backward limit of `z` is `p`, as no index fits strictly between those of `a` and `p`.
+  obtain ⟨p', -, hp'⟩ := hX.exists_tendsto_atBot z
+  have hzp' : z ∈ hX.flow.unstableSet p' := Flow.mem_unstableSet.2 hp'
+  have hzcl : z ∈ closure (hX.flow.unstableSet p) := mem_closure_of_tendsto hzlim
+    (.of_forall fun k ↦ (Flow.apply_mem_unstableSet_iff _ _).2 (hu _))
+  have hp'a : p' ≠ a := by
+    rintro rfl
+    exact hza (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hzp', hz⟩)
+  have hlt := h.manifoldMorseIndex_lt hf hp'a ⟨z, hzp', hz⟩
+  obtain rfl : p = p' := by
+    by_contra hne
+    have := h.manifoldMorseIndex_lt_of_reflTransGen hf
+      (reflTransGen_of_mem_closure_unstableSet hf hzcl hzp') (Ne.symm hne)
+    omega
+  -- Eventually the `u n` lie below the level `c`, so their orbits cross it.
+  have hya : f y ≤ f a :=
+    Flow.le_of_mem_unstableSet_of_antitone hy hcont.continuousAt (hX.antitone_flow y)
+  have hbelow₀ := (hcont.tendsto y).comp hlim |>.eventually (gt_mem_nhds (hya.trans_lt hac))
+  have hw' : Tendsto (fun m ↦ hX.levelPoint c (u m)) atTop (𝓝 w) :=
+    hw.congr' (hbelow₀.mono fun m hm ↦ hX.upperLevelPoint_of_lt hm)
+  have hbelow : ∀ᶠ k in atTop, f (u (n k)) < c := hn.eventually hbelow₀
+  have hex : ∀ᶠ k in atTop, ∃ s, f (hX.flow s (u (n k))) = c :=
+    hbelow.mono fun k hk ↦ hX.exists_flow_eq_of_mem_unstableSet (hu _) hcp hk
+  -- The level points of the shifted points converge to the level point of `z`.
+  have h1 := hX.tendsto_levelPoint ⟨hzp', hz⟩ hac hcp hzlim (hex.mono fun k ⟨s, hs⟩ ↦
+    ⟨s - t k, by rwa [← Flow.map_add, sub_add_cancel]⟩)
+  have h2 : ∀ᶠ k in atTop,
+      hX.levelPoint c (hX.flow (t k) (u (n k))) = hX.levelPoint c (u (n k)) := by
+    filter_upwards [hbelow, hex] with k hk hk'
+    obtain ⟨a', hpa', hxa'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
+      (hu (n k)) (ne_of_apply_ne f (hk.trans hcp).ne)
+    exact hX.levelPoint_flow hpa' hxa' hk' _
+  obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hpa hac hcp ⟨hzp', hz⟩
+  exact tendsto_nhds_unique (hw'.comp hn) (h1.congr' h2) ▸ ⟨hmem, hc⟩
+
+omit hX in
+/-- **Level points of a sequence breaking at the target.** Let `u n` be points of `W^s(r)`
+converging to a point `y` of `W^s(b)`, where `ind b = ind r + 1`. If the points of their orbits on
+the levels `min (f (u n)) c`, for `f r < c < f b`, converge to `w`, then `w` lies on a trajectory
+from `b` to `r`, on the level `c`: the orbits of the `u n` break at `b`, and their level points
+follow the last component. -/
+theorem mem_of_tendsto_lowerLevelPoint_of_mem_stableSet {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {b r y w : M}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f b = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
+    (hy : y ∈ hX.flow.stableSet b) {c : ℝ} (hrc : f r < c) (hcb : c < f b) {u : ℕ → M}
+    (hu : ∀ n, u n ∈ hX.flow.stableSet r) (hlim : Tendsto u atTop (𝓝 y))
+    (hw : Tendsto (fun n ↦ hX.lowerLevelPoint c (u n)) atTop (𝓝 w)) :
+    w ∈ hX.flow.unstableSet b ∩ hX.flow.stableSet r ∧ f w = c := by
+  -- Reversing the pseudo-gradient, the sequence breaks at the source for `-X`, with the Morse
+  -- indices `n - ind` of `-f`.
+  have hb := hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hX.mfderiv_eq_zero_of_mem_stableSet hy)
+  have hr := hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+    (hX.mfderiv_eq_zero_of_mem_stableSet (hu 0))
+  have hrev := (h.neg hf).mem_of_tendsto_upperLevelPoint_of_mem_unstableSet hf.neg
+    (hb.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one hr hind)
+    (by rwa [← hX.stableSet_eq_unstableSet_neg hf]) (neg_lt_neg hcb) (neg_lt_neg hrc)
+    (fun n ↦ by rw [← hX.stableSet_eq_unstableSet_neg hf]; exact hu n) hlim
+    (hw.congr fun n ↦ hX.lowerLevelPoint_eq_upperLevelPoint_neg hf (hu n) hrc)
+  rw [← hX.stableSet_eq_unstableSet_neg hf, ← hX.unstableSet_eq_stableSet_neg hf, Pi.neg_apply,
+    neg_inj] at hrev
+  exact ⟨⟨hrev.1.2, hrev.1.1⟩, hrev.2⟩
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

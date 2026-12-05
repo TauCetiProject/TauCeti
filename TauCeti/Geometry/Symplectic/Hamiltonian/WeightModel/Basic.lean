@@ -54,7 +54,8 @@ the minus sign in `μ`.
 
 The local invariants of the model are explicit:
 
-* the image of `μ` is the cone `-cone{α_i}` spanned by the negated weights;
+* `μ` is homogeneous of degree two (`TauCeti.weightMomentMap_smul`), and its image is the cone
+  `-cone{α_i}` spanned by the negated weights;
 * the rotation by `θ` fixes `z` exactly when `θ_i ∈ 2πℤ` for every `i` with `z_i ≠ 0`, and the
   generator of `θ` vanishes at `z` exactly when `θ_i = 0` for those `i`;
 * the image of the derivative of `μ` at `z` is the span of the weights `α_i` with `z_i ≠ 0`, and
@@ -90,13 +91,16 @@ torus.
 * `TauCeti.weightModelCoords`: the real coordinates `(q_i)_i ⊔ (p_i)_i` of `ℂ^ι`, indexed by
   `ι ⊕ ι`.
 * `TauCeti.weightInfinitesimalAction α z`: the infinitesimal action `ξ ↦ ξ_M(z)` at `z`.
+* `TauCeti.weightOrbitSetoid α c`: the orbit relation of the action of `𝔱` on the level
+  `μ⁻¹(c)`.
 
 ## Main results
 
 * `TauCeti.stdSymplecticForm_weightRotation`: rotations are symplectic.
 * `TauCeti.weightRotation_add`, `TauCeti.weightRotation_zero`: rotations form an action of the
   additive group `ι → ℝ`; in particular `weightRotation θ ^ n` is the rotation by `n • θ`
-  (`TauCeti.weightRotation_nsmul`).
+  (`TauCeti.weightRotation_nsmul`). For weights `α`, `ξ ↦ weightRotation (α · ξ)` is an action of
+  `𝔱` (`TauCeti.weightRotation_map_add_apply`, `TauCeti.weightRotation_map_zero_apply`).
 * `TauCeti.weightRotation_product_apply`: rotations commute with the complex structure
   `J(q, p) = (-p, q)`.
 * `TauCeti.complexEuclideanEquivRealProd_symm_weightRotation_apply`: in the complex coordinates
@@ -111,7 +115,8 @@ torus.
   of the generator for the angles `α_i(ξ)`.
 * `TauCeti.hasDerivAt_weightRotation_hamiltonianVectorField`: `t ↦ (t ξ) • z` is the integral
   curve of the Hamiltonian vector field of `μ^ξ` through `z`.
-* `TauCeti.range_weightMomentMap`: the image of `μ` is the cone spanned by the `-α_i`.
+* `TauCeti.range_weightMomentMap`: the image of `μ` is the cone spanned by the `-α_i`; in
+  particular `μ` takes values in the span of the weights (`TauCeti.weightMomentMap_mem_span`).
 * `Module.Basis.range_weightMomentMap_neg`: when the negated weights form a basis `b` of `𝔱*`,
   the image of `μ` is the cone of covectors with nonnegative coordinates in `b`.
 * `TauCeti.weightRotation_apply_eq_self_iff`, `TauCeti.weightGenerator_apply_eq_zero_iff`: the
@@ -136,8 +141,6 @@ torus.
   `θ` fixes `z` exactly when `θ_i = 0` for every `i` with `z_i ≠ 0`; coordinatewise,
   `TauCeti.torusRotation_apply_eq_self_iff_apply`.
 * `TauCeti.stdSymplecticForm_torusRotation`: these rotations are symplectic.
-* `TauCeti.prodMap_piLpCongrLeft_torusRotation`: relabelling the coordinates of `ℂ^ι` relabels the
-  angles of the rotations.
 * `TauCeti.forall_weightRotation_apply_eq_self_iff`: the fixed points of the action of `𝔱`.
 * `TauCeti.weightMomentMap_eq_weightMomentMap_iff_exists_weightRotation`: for linearly independent
   weights, the fibres of the moment map are orbits of `𝔱`.
@@ -146,6 +149,9 @@ torus.
   fixed points are the preimage of the apex, which is an extreme point of the image.
 * `TauCeti.zero_notMem_interior_range_weightMomentMap`: for a nonempty family of linearly
   independent weights, the apex is not an interior point of the image.
+* `TauCeti.weightMomentMap_eq_zero_iff_of_pos`: if one `ξ` makes every weight positive, the zero
+  level is the origin; for instance for the weights `1` and `1`
+  (`TauCeti.weightMomentMap_id_id_eq_zero_iff`).
 * `TauCeti.weightRotation_id_neg_id_eq_id_iff`, `TauCeti.range_weightMomentMap_id_neg_id`,
   `TauCeti.zero_mem_interior_range_weightMomentMap_id_neg_id`: the effective circle action on
   `ℂ²` with weights `1` and `-1` has the whole line as moment image, with the apex in its
@@ -274,6 +280,14 @@ theorem weightRotation_injective (θ : ι → ℝ) : Function.Injective (weightR
     simpa only [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
       weightRotation_zero, ContinuousLinearMap.id_apply] using congrArg (weightRotation (-θ)) h
 
+/-- The standard symplectic form `ω = Σ dq_j ∧ dp_j` of `ℂ^ι = ℝ^ι × ℝ^ι` in coordinates:
+`ω(a, b) = Σ_j (a_{q,j} b_{p,j} - a_{p,j} b_{q,j})`. -/
+theorem stdSymplecticForm_euclideanSpace_apply (a b : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    stdSymplecticForm a b = ∑ j, (a.1 j * b.2 j - a.2 j * b.1 j) := by
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 /-- Rotations preserve the standard symplectic form. -/
 theorem stdSymplecticForm_weightRotation (θ : ι → ℝ)
     (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
@@ -332,6 +346,14 @@ theorem weightMomentMap_apply (α : ι → StrongDual ℝ 𝔱)
 theorem weightMomentMap_zero (α : ι → StrongDual ℝ 𝔱) : weightMomentMap α 0 = 0 := by
   simp [weightMomentMap]
 
+/-- The moment map of the weight model is homogeneous of degree two. -/
+theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap α (c • x) = c ^ 2 • weightMomentMap α x := by
+  simp only [weightMomentMap_def, Finset.smul_sum, smul_smul, Prod.smul_fst, Prod.smul_snd,
+    PiLp.smul_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring_nf
+
 /-- The moment map of the weight model is continuous. -/
 @[fun_prop]
 theorem continuous_weightMomentMap (α : ι → StrongDual ℝ 𝔱) : Continuous (weightMomentMap α) := by
@@ -371,6 +393,43 @@ theorem weightMomentMap_weightRotation (α : ι → StrongDual ℝ 𝔱) (θ : �
   congr 2
   simp only [weightRotation_apply_fst, weightRotation_apply_snd]
   linear_combination (x.1 i ^ 2 + x.2 i ^ 2) * sin_sq_add_cos_sq (θ i)
+
+/-- The action of `𝔱` with weights `α` is additive: the rotation by `ξ + η` is the rotation by `η`
+followed by the rotation by `ξ`. -/
+theorem weightRotation_map_add_apply (α : ι → StrongDual ℝ 𝔱) (ξ η : 𝔱)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (fun j ↦ α j (ξ + η)) x =
+      weightRotation (fun j ↦ α j ξ) (weightRotation (fun j ↦ α j η) x) := by
+  rw [← ContinuousLinearMap.comp_apply, ← weightRotation_add]
+  congr 2
+  funext j
+  simp
+
+/-- The element `0 ∈ 𝔱` acts as the identity. -/
+theorem weightRotation_map_zero_apply (α : ι → StrongDual ℝ 𝔱)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (fun j ↦ α j 0) x = x := by
+  simp [← Pi.zero_def]
+
+/-- The orbit relation of the action of `𝔱` with weights `α` on the level `μ⁻¹(c)` of its moment
+map: two points are related when a rotation carries one to the other. The rotations preserve the
+level (`TauCeti.weightMomentMap_weightRotation`), so its classes are the orbits in the level. -/
+def weightOrbitSetoid (α : ι → StrongDual ℝ 𝔱) (c : StrongDual ℝ 𝔱) :
+    Setoid {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι // weightMomentMap α x = c} where
+  r x y := ∃ ξ : 𝔱, weightRotation (fun j ↦ α j ξ) x.val = y.val
+  iseqv :=
+    ⟨fun x ↦ ⟨0, weightRotation_map_zero_apply α x.val⟩,
+      fun ⟨ξ, h⟩ ↦ ⟨-ξ, by rw [← h, ← weightRotation_map_add_apply, neg_add_cancel,
+        weightRotation_map_zero_apply]⟩,
+      fun ⟨ξ, h⟩ ⟨η, h'⟩ ↦ ⟨η + ξ, by rw [weightRotation_map_add_apply, h, h']⟩⟩
+
+/-- Two points of a level are related by the orbit setoid exactly when a rotation carries one to
+the other. -/
+@[simp]
+theorem weightOrbitSetoid_apply {α : ι → StrongDual ℝ 𝔱} {c : StrongDual ℝ 𝔱}
+    {x y : {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι // weightMomentMap α x = c}} :
+    weightOrbitSetoid α c x y ↔ ∃ ξ : 𝔱, weightRotation (fun j ↦ α j ξ) x.val = y.val :=
+  Iff.rfl
 
 /-- The derivative of the moment map at `(q, p)`:
 `(δq, δp) ↦ -Σ_i (q_i δq_i + p_i δp_i) α_i`. -/
@@ -436,6 +495,14 @@ theorem hasDerivAt_weightRotation_hamiltonianVectorField (α : ι → StrongDual
         (weightRotation (fun i ↦ α i (t • ξ)) x)) t := by
   simp only [map_smul, hamiltonianVectorField_weightMomentMap]
   exact hasDerivAt_weightRotation_smul (fun i ↦ α i ξ) x t
+
+/-- The moment map of the weight model takes values in the span of the weights. -/
+theorem weightMomentMap_mem_span (α : ι → StrongDual ℝ 𝔱)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap α x ∈ Submodule.span ℝ (Set.range α) := by
+  rw [weightMomentMap_def]
+  exact Submodule.sum_mem _ fun i _ ↦
+    Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self i))
 
 /-- **The local moment cone.** The image of the moment map is the convex cone spanned by the
 negated weights `-α_i`. -/
@@ -717,7 +784,7 @@ theorem finrank_range_weightInfinitesimalAction (α : ι → StrongDual ℝ 𝔱
       -((weightInfinitesimalAction α x).dualMap ∘ₗ D.toLinearMap) := by
     refine LinearMap.ext fun v ↦ LinearMap.ext fun ξ ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.dualMap_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
       ContinuousLinearMap.coe_coe, D, J]
     rw [← stdSymplecticForm_weightInfinitesimalAction, ← SymplecticForm.neg_eq]
   rw [← range_fderiv_weightMomentMap, (Submodule.equivMapOfInjective J hJ _).finrank_eq,
@@ -876,6 +943,27 @@ theorem weightMomentMap_eq_zero_iff {α : ι → StrongDual ℝ 𝔱} (hα : Lin
   refine ⟨fun h ↦ ⟨fun j ↦ ?_, fun j ↦ ?_⟩, fun h j ↦ by simp [h.1 j, h.2 j]⟩ <;>
     nlinarith [h j, sq_nonneg (x.1 j), sq_nonneg (x.2 j)]
 
+/-- If some `ξ ∈ 𝔱` makes every weight positive, the origin is the only point of `ℂ^ι` mapped
+to `0`: evaluated at `ξ`, the moment map is `-½ Σ_j α_j(ξ) |z_j|²`, a negatively weighted sum of
+the `|z_j|²`. -/
+theorem weightMomentMap_eq_zero_iff_of_pos {α : ι → StrongDual ℝ 𝔱} {ξ : 𝔱}
+    (hξ : ∀ j, 0 < α j ξ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap α x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ weightMomentMap_zero α⟩
+  have hsum : ∑ j, α j ξ * (x.1 j ^ 2 + x.2 j ^ 2) = 0 := by
+    have hξx := congrArg (· ξ) h
+    simp only [weightMomentMap_apply, zero_apply] at hξx
+    linarith
+  have hx (j : ι) : x.1 j ^ 2 + x.2 j ^ 2 = 0 :=
+    (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
+      mul_nonneg (hξ j).le (by positivity)).1 hsum j (Finset.mem_univ j))).resolve_left
+      (hξ j).ne'
+  ext j
+  · exact pow_eq_zero_iff two_ne_zero |>.1
+      ((add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 (hx j)).1
+  · exact pow_eq_zero_iff two_ne_zero |>.1
+      ((add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 (hx j)).2
+
 /-- **Fixed points lie over the apex.** For linearly independent weights, a point of `ℂ^ι` is
 fixed by the whole action of `𝔱` exactly when its moment image is the apex `0` of the moment
 cone, and then it is the origin. -/
@@ -933,6 +1021,16 @@ theorem weightRotation_id_neg_id_eq_id_iff (ξ : ℝ) :
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousLinearMap.id_apply, neg_apply]
   refine ⟨fun h ↦ h.1, fun ⟨k, hk⟩ ↦ ⟨⟨k, hk⟩, ⟨-k, by push_cast; linear_combination -hk⟩⟩⟩
 
+/-- The moment map of the circle action with the weights `1` and `-1` is
+`ξ ↦ -½ ξ (|z₀|² - |z₁|²)`. -/
+theorem weightMomentMap_id_neg_id_apply (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2))
+    (ξ : ℝ) :
+    weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x ξ =
+      -(1 / 2) * ξ * ((x.1 0 ^ 2 + x.2 0 ^ 2) - (x.1 1 ^ 2 + x.2 1 ^ 2)) := by
+  simp only [weightMomentMap_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, ContinuousLinearMap.id_apply, neg_apply]
+  ring
+
 /-- **The apex can be interior beyond complexity zero.** For the effective circle action on `ℂ²`
 with the weights `1` and `-1` (`TauCeti.weightRotation_id_neg_id_eq_id_iff`), the image of the
 moment map is the whole dual line. -/
@@ -942,15 +1040,9 @@ theorem range_weightMomentMap_id_neg_id :
   refine Set.eq_univ_of_forall fun ν ↦ ?_
   -- A covector on `ℝ` is determined by its value `c` at `1`. Realize `c` by the coordinates
   -- `√(max (-2c) 0)` and `√(max (2c) 0)`, one of which vanishes.
-  have hμ (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
-      weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ] x 1 =
-        -(1 / 2) * ((x.1 0 ^ 2 + x.2 0 ^ 2) - (x.1 1 ^ 2 + x.2 1 ^ 2)) := by
-    simp only [weightMomentMap_apply, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, ContinuousLinearMap.id_apply, neg_apply]
-    ring
   refine ⟨(WithLp.toLp 2 ![√(-(2 * ν 1)), √(2 * ν 1)], 0), ContinuousLinearMap.ext_ring ?_⟩
-  simp only [hμ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    PiLp.zero_apply, Real.sq_sqrt']
+  simp only [weightMomentMap_id_neg_id_apply, mul_one, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, PiLp.zero_apply, Real.sq_sqrt']
   linear_combination (1 / 2) * max_zero_sub_max_neg_zero_eq_self (2 * ν 1)
 
 /-- **The apex can be interior beyond complexity zero.** For the effective circle action on `ℂ²`
@@ -963,6 +1055,14 @@ theorem zero_mem_interior_range_weightMomentMap_id_neg_id :
       (Set.range (weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, -ContinuousLinearMap.id ℝ ℝ])) := by
   rw [range_weightMomentMap_id_neg_id, interior_univ]
   exact Set.mem_univ _
+
+/-- For the circle action on `ℂ²` with the weights `1` and `1`, the zero level of the moment map is
+the origin: `|z₀|² + |z₁|²` vanishes only at the fixed point, so `0` is the maximum of
+`μ = -½ (|z₀|² + |z₁|²)`, attained only there. -/
+theorem weightMomentMap_id_id_eq_zero_iff
+    {x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)} :
+    weightMomentMap ![ContinuousLinearMap.id ℝ ℝ, ContinuousLinearMap.id ℝ ℝ] x = 0 ↔ x = 0 :=
+  weightMomentMap_eq_zero_iff_of_pos (ξ := 1) (fun j ↦ by fin_cases j <;> simp) x
 
 /-! ### Rotations by multiples of `2π` -/
 
@@ -1080,18 +1180,6 @@ theorem torusRotation_apply_eq_self_iff (θ : ι → AddCircle (2 * π))
     torusRotation θ x = x ↔ ∀ j, (x.1 j ≠ 0 ∨ x.2 j ≠ 0) → θ j = 0 := by
   simp only [Prod.ext_iff, PiLp.ext_iff, ← forall_and]
   exact forall_congr' (torusRotation_apply_eq_self_iff_apply θ x)
-
-/-- **Relabelling the coordinates.** Moving the coordinates of `ℂ^ι'` to `ℂ^ι` along a bijection
-`e : ι' ≃ ι` turns the rotation by `θ ∈ (ℝ / 2πℤ)^ι'` into the rotation by `θ ∘ e.symm`. -/
-theorem prodMap_piLpCongrLeft_torusRotation {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι)
-    (θ : ι' → AddCircle (2 * π)) (x : EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') :
-    Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) (torusRotation θ x) =
-      torusRotation (θ ∘ e.symm) (Prod.map (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e)
-        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e) x) := by
-  ext j <;>
-    simp [torusRotation_apply_fst, torusRotation_apply_snd,
-      LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
 
 /-- The action of the rotation torus is jointly continuous. -/
 theorem continuous_torusRotation :

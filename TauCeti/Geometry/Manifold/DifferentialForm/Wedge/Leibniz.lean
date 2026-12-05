@@ -69,6 +69,16 @@ theorem inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : Roug
   ext w
   simp only [inChartAt_apply, wedgeWith_apply, pairedWedge_apply]
 
+/-- The coordinate expression of a paired wedge is differentiable within a subset `s` at `z`
+whenever the coordinate expressions of both factors are. -/
+theorem differentiableWithinAt_inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    {φ : RoughForm I M F₁ k} {ψ : RoughForm I M F₂ l} {x₀ : M} {s : Set E} {z : E}
+    (hφ : DifferentiableWithinAt ℝ (φ.inChartAt x₀) s z)
+    (hψ : DifferentiableWithinAt ℝ (ψ.inChartAt x₀) s z) :
+    DifferentiableWithinAt ℝ ((φ.wedgeWith μ ψ).inChartAt x₀) s z :=
+  ((differentiableWithinAt_const _).pairedWedge hφ hψ).congr
+    (fun w _ ↦ inChartAt_wedgeWith μ φ ψ x₀ w) (inChartAt_wedgeWith μ φ ψ x₀ z)
+
 end RoughForm
 
 variable [IsManifold I 1 M]
@@ -179,7 +189,7 @@ theorem mextDeriv_fun_smul {f : M → ℝ} {φ : RoughForm I M ℝ l}
   have hsmul : ∀ y (u : Fin l → TangentSpace I y), (f y • φ y) u =
       (RoughForm.ofFunction I f).wedge φ y (u ∘ Fin.cast (zero_add l)) := by
     intro y u
-    rw [RoughForm.ofFunction_wedge_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    rw [RoughForm.ofFunction_wedge_apply, _root_.smul_apply, smul_eq_mul]
     simp only [Function.comp_apply, Fin.cast_cast, Fin.cast_eq_self]
   rw [mextDeriv_apply_eq_of_degree_eq (zero_add l).symm hsmul, mextDeriv_wedge hf' hφ, pow_zero,
     one_smul, RoughForm.ofFunction_wedge_apply]
@@ -215,6 +225,20 @@ theorem mextDeriv_wedgeWith_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
           (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) := by
   exact TauCeti.mextDeriv_wedgeWith μ (φ.mdifferentiableAt x) (ψ.mdifferentiableAt x) v
 
+/-- The exterior derivative of the paired wedge of a smooth `1`-form `φ` with a smooth function
+`ψ`, evaluated on two tangent vectors: `d(φ ψ)(v, w) = μ(dφ(v, w), ψ) - (μ(φ v, dψ w) -
+μ(φ w, dψ v))`. -/
+theorem mextDeriv_wedgeWith_apply_one_zero (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (φ : SmoothForm I M F₁ 1) (ψ : SmoothForm I M F₂ 0) (x : M) (v w : TangentSpace I x) :
+    mextDeriv (RoughForm.wedgeWith μ φ.val ψ.val) x ![v, w] =
+      μ (mextDeriv φ.val x ![v, w]) (ψ.val x 0) -
+        (μ (φ.val x ![v]) (mextDeriv ψ.val x ![w]) -
+          μ (φ.val x ![w]) (mextDeriv ψ.val x ![v])) := by
+  have hvw : ∀ h : 1 + 1 + 0 = 1 + 0 + 1, (![v, w] ∘ Fin.cast h : Fin 2 → TangentSpace I x) =
+      ![v, w] := fun _ ↦ funext fun i ↦ by fin_cases i <;> rfl
+  rw [mextDeriv_wedgeWith_apply μ φ ψ x ![v, w], hvw, RoughForm.wedgeWith_apply_zero_right,
+    RoughForm.wedgeWith_apply_one_one, pow_one, neg_one_smul, ← sub_eq_add_neg]
+
 /-- The exterior derivative of the real wedge `RoughForm.wedge` of the underlying forms of two
 smooth forms, evaluated on tangent vectors. See `SmoothForm.mextDerivₗ_wedge` for the bundled
 law. -/
@@ -242,8 +266,8 @@ theorem mextDerivₗ_wedgeWith [IsManifold I 2 M] (μ : F₁ →L[ℝ] F₂ →L
   apply Subtype.ext
   ext x v
   simpa only [mextDerivₗ_apply, SmoothForm.coe_wedgeWith, Submodule.coe_add,
-    Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.cast_apply] using
+    Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, _root_.add_apply,
+    _root_.smul_apply, SmoothForm.cast_apply] using
     mextDeriv_wedgeWith_apply μ φ ψ x v
 
 /-- The bundled exterior derivative of the real wedge of smooth forms. -/
@@ -306,9 +330,9 @@ theorem mextDerivₗ_funSMulₗ (f : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M 
     mextDerivₗ I k (funSMulₗ f φ) = extDerivWedgeₗ f k φ + funSMulₗ f (mextDerivₗ I k φ) := by
   apply Subtype.ext
   ext x v
-  simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
     mextDerivₗ_funSMulₗ_apply, extDerivWedgeₗ_apply, coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    _root_.smul_apply, smul_eq_mul]
 
 /-- Exterior multiplication by `df` is linear over smooth functions:
 `df ∧ (g φ) = g (df ∧ φ)`. -/
@@ -319,7 +343,7 @@ theorem extDerivWedgeₗ_funSMulₗ (f g : C^∞⟮I, M; ℝ⟯) (φ : SmoothFor
   ext x v
   simp only [extDerivWedgeₗ_apply, coe_funSMulₗ, RoughForm.wedge_def,
     RoughForm.wedgeWith_apply', ContinuousAlternatingMap.pairedWedge_smul_right,
-    ContinuousAlternatingMap.smul_apply]
+    _root_.smul_apply]
 
 /-- The exterior derivative of `f dg` is `df ∧ dg`, for smooth functions `f` and `g`: evaluated on a
 pair of tangent vectors it is the determinant `df(v) dg(w) - df(w) dg(v)`. -/
@@ -343,9 +367,9 @@ theorem mextDerivₗ_lie_lie_funSMulₗ_eq_zero (f g : C^∞⟮I, M; ℝ⟯) (k 
   refine LinearMap.ext fun α ↦ Subtype.ext (funext fun x ↦ ?_)
   ext v
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, mextDerivₗ_funSMulₗ_apply, coe_funSMulₗ,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, RoughForm.wedge_def,
+    _root_.sub_apply, LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply,
+    FunLike.coe_zero, mextDerivₗ_funSMulₗ_apply, coe_funSMulₗ,
+    _root_.smul_apply, smul_eq_mul, RoughForm.wedge_def,
     RoughForm.wedgeWith_apply', ContinuousAlternatingMap.pairedWedge_smul_right]
   ring
 

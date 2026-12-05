@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.MeasureTheory.Integral.Torus.ContinuousMap
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -49,6 +50,8 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
 * `TauCeti.analyticOnNhd_iff_continuousOn_and_differentiableAt_update`: on an open subset of
   `ι → ℂ`, analyticity is equivalent to continuity together with separate complex
   differentiability.
+* `TauCeti.analyticOnNhd_tsum_of_summable_norm`: a series of complex differentiable functions on an
+  open subset of `ι → ℂ`, dominated there by a summable series of constants, is analytic there.
 * `DifferentiableOn.analyticAt_of_finiteDimensional`,
   `DifferentiableOn.analyticOnNhd_of_finiteDimensional`: a function on a finite-dimensional complex
   normed space which is complex differentiable on a neighbourhood of a point is analytic there.
@@ -58,6 +61,9 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
   are the corresponding statements for a function differentiable everywhere.
 * `TauCeti.analyticOnNhd_iff_differentiableOn_of_finiteDimensional`: on an open subset of a
   finite-dimensional complex normed space, analyticity and complex differentiability agree.
+* `TauCeti.analyticAt_iff_eventually_differentiableAt_of_finiteDimensional`: on a
+  finite-dimensional complex normed space, analyticity at a point is equivalent to complex
+  differentiability on a neighbourhood of that point.
 * `AnalyticAt.star_star`: on a finite-dimensional complex normed space with conjugations,
   `star ∘ f ∘ star` is analytic at `star z` whenever `f` is analytic at `z`.
 * `TauCeti.hasFDerivAt_integral_smul_of_analyticAt`: an integral `q ↦ ∫ a, g a • f (q, φ a) ∂μ`,
@@ -327,6 +333,27 @@ theorem analyticOnNhd_iff_continuousOn_and_differentiableAt_update (hs : IsOpen 
   ⟨fun h => ⟨h.continuousOn, fun y hy i => (h y hy).differentiableAt.comp_update i⟩,
     fun h => h.1.analyticOnNhd_of_differentiableAt_update hs h.2⟩
 
+omit [DecidableEq ι] in
+/-- A series of complex differentiable functions of finitely many complex variables that is
+dominated on an open set by a summable series of constants is analytic there: the sum is continuous
+by uniform convergence and complex differentiable in each variable separately by the one-variable
+theorem `differentiableOn_tsum_of_summable_norm`, so Osgood's lemma applies. -/
+theorem analyticOnNhd_tsum_of_summable_norm {κ : Type*} {F : κ → (ι → ℂ) → E} {u : κ → ℝ}
+    (hu : Summable u) (hF : ∀ k, DifferentiableOn ℂ (F k) s) (hs : IsOpen s)
+    (hFu : ∀ k, ∀ y ∈ s, ‖F k y‖ ≤ u k) :
+    AnalyticOnNhd ℂ (fun y => ∑' k, F k y) s := by
+  classical
+  refine ContinuousOn.analyticOnNhd_of_differentiableAt_update
+    (continuousOn_tsum (fun k => (hF k).continuousOn) hu hFu) hs fun y hy i => ?_
+  -- The slice of `s` through `y` in the variable `i` is open, and the series converges uniformly
+  -- on it.
+  have ht : IsOpen {x : ℂ | update y i x ∈ s} :=
+    hs.preimage (continuous_const.update i continuous_id)
+  refine (differentiableOn_tsum_of_summable_norm hu (fun k x hx => ?_) ht
+    fun k x hx => hFu k _ hx).differentiableAt (ht.mem_nhds (by simpa using hy))
+  exact (((hF k).differentiableAt (hs.mem_nhds hx)).comp x
+    (hasFDerivAt_update y x).differentiableAt).differentiableWithinAt
+
 end Osgood
 
 section FiniteDimensional
@@ -384,6 +411,15 @@ only if it is complex differentiable. This is the several-variable form of
 theorem analyticOnNhd_iff_differentiableOn_of_finiteDimensional (hs : IsOpen s) :
     AnalyticOnNhd ℂ f s ↔ DifferentiableOn ℂ f s :=
   ⟨AnalyticOnNhd.differentiableOn, fun hd => hd.analyticOnNhd_of_finiteDimensional hs⟩
+
+/-- On a finite-dimensional complex normed space, a function is analytic at a point if and only if
+it is complex differentiable on a neighbourhood of that point. This is the several-variable form of
+`Complex.analyticAt_iff_eventually_differentiableAt`. -/
+theorem analyticAt_iff_eventually_differentiableAt_of_finiteDimensional :
+    AnalyticAt ℂ f z ↔ ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ f w :=
+  ⟨fun h => h.eventually_analyticAt.mono fun _ hw => hw.differentiableAt,
+    fun h => DifferentiableOn.analyticAt_of_finiteDimensional
+      (s := {w | DifferentiableAt ℂ f w}) (fun _ hw => hw.differentiableWithinAt) h⟩
 
 /-- If `f` is analytic at `z`, then `star ∘ f ∘ star` is analytic at `star z`, for a function on
 a finite-dimensional complex normed space with conjugations. This is the analytic form of

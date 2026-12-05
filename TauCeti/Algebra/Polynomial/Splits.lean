@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Algebra.Squarefree.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 
@@ -35,8 +37,25 @@ and scalar extension.
   roots `α`.
 * `Polynomial.Splits.eq_prod_roots_of_coeff_zero_eq_one`: the case of constant coefficient `1`,
   where the polynomial is the product of the factors `1 - α⁻¹ X` alone.
+* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
+  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units`: over a commutative ring `R`, a split
+  monic polynomial with unit constant term factors as a product of `natDegree` linear factors
+  `X - C (a i)` indexed by units `a : Fin f.natDegree → Rˣ`, with `a` injective when `f` is
+  squarefree.
+* `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
+  polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
+  remaining ones.
 * `Polynomial.Splits.exists_eq_C_mul_map_of_dvd_map`: descent up to a unit constant of divisors
   of mapped split polynomials whose mapped leading coefficient is a unit.
+* `Units.exists_pow_eq_of_splits`: a unit `a` is an `m`-th power of a unit when `Xᵐ - a` splits.
+
+## Provenance
+
+* `Polynomial.Splits.exists_eq_prod_X_sub_C_units` and
+  `Polynomial.Splits.exists_injective_eq_prod_X_sub_C_units` are adapted from
+  `src/Lib/LocalGL/Green/LabelCharacters.lean` in `grh-lean` (`https://github.com/lsernau/grh-lean`,
+  Apache 2.0, Copyright 2026 Anthropic PBC): `New.IsLabel.exists_eq_prod_charName_of_splits`,
+  generalized from finite fields to commutative rings with unit constant term.
 -/
 
 public section
@@ -99,6 +118,74 @@ theorem Splits.eq_prod_roots_of_coeff_zero_eq_one {f : K[X]} (hf : f.Splits)
     (h0 : f.coeff 0 = 1) : f = (f.roots.map fun α ↦ 1 - C α⁻¹ * X).prod := by
   simpa [h0] using hf.eq_C_mul_prod_roots_of_coeff_zero_ne_zero (by simp [h0])
 
+/-- **A split monic polynomial with unit constant term** over a commutative ring factors as a
+product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units
+`a : Fin f.natDegree → Rˣ`. -/
+theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
+    (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_coeff : IsUnit (f.coeff 0)) :
+    ∃ a : Fin f.natDegree → Rˣ, f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨fun _ ↦ 1, Subsingleton.elim _ _⟩
+  obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp hf_splits
+  have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
+    simpa [hf_monic.leadingCoeff] using hs
+  have hlen : s.toList.length = f.natDegree := by
+    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.length_toList]
+  let r : Fin f.natDegree → R := fun i ↦ s.toList.get (i.cast hlen.symm)
+  have hfac : f = ∏ i : Fin f.natDegree, (X - C (r i)) := by
+    conv_lhs => rw [hf_prod]
+    rw [← Multiset.coe_toList s, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
+    exact congrArg List.prod (List.ext_getElem (by simp [hlen]) fun n hn _ ↦ by simp [r])
+  have hunit (i : Fin f.natDegree) : IsUnit (r i) := by
+    have hroot : f.IsRoot (r i) := by
+      rw [IsRoot, hfac, eval_prod]
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
+    exact isUnit_of_dvd_unit hroot.dvd_coeff_zero hf_coeff
+  exact ⟨fun i ↦ (hunit i).unit, by simpa only [IsUnit.unit_spec] using hfac⟩
+
+/-- **A split monic squarefree polynomial with unit constant term** over a commutative ring factors
+as a product of distinct linear factors `X - C (a i : R)` indexed by units
+`a : Fin f.natDegree → Rˣ`. -/
+theorem Splits.exists_injective_eq_prod_X_sub_C_units {R : Type*} [CommRing R]
+    {f : R[X]} (hf_splits : f.Splits) (hf_monic : f.Monic) (hf_sqfree : Squarefree f)
+    (hf_coeff : IsUnit (f.coeff 0)) :
+    ∃ a : Fin f.natDegree → Rˣ,
+      Function.Injective a ∧ f = ∏ i : Fin f.natDegree, (X - C (a i : R)) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨fun _ ↦ 1, fun i ↦ ?_, Subsingleton.elim _ _⟩
+    rw [Subsingleton.elim f 0, natDegree_zero] at i
+    exact i.elim0
+  obtain ⟨a, ha⟩ := hf_splits.exists_eq_prod_X_sub_C_units hf_monic hf_coeff
+  refine ⟨a, fun i j hij ↦ ?_, ha⟩
+  by_contra hne
+  have hdvd : (X - C (a i : R)) * (X - C (a i : R)) ∣ f := by
+    rw [ha]
+    have hpair : (X - C (a i : R)) * (X - C (a i : R)) =
+        ∏ l ∈ ({i, j} : Finset _), (X - C (a l : R)) := by
+      rw [Finset.prod_pair hne, hij]
+    rw [hpair]
+    exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.subset_univ _)
+  exact not_isUnit_X_sub_C (a i : R) (hf_sqfree _ hdvd)
+
+section Order
+
+variable {R : Type*} [CommRing R] [IsDomain R] [PartialOrder R] [IsOrderedRing R] {f : R[X]}
+  {x : R}
+
+/-- **Sign between the two largest roots.** A split polynomial with nonnegative leading
+coefficient is nonpositive at every point `x` that lies below one of its roots `a` and above all
+the other roots, `a` itself counted once less. -/
+theorem Splits.eval_nonpos_of_forall_mem_erase_le [DecidableEq R] (hf : f.Splits)
+    (hlc : 0 ≤ f.leadingCoeff) {a : R} (ha : a ∈ f.roots) (hxa : x ≤ a)
+    (hx : ∀ b ∈ f.roots.erase a, b ≤ x) : f.eval x ≤ 0 := by
+  rw [hf.eval_eq_prod_roots, ← Multiset.cons_erase ha, Multiset.map_cons, Multiset.prod_cons]
+  refine mul_nonpos_of_nonneg_of_nonpos hlc
+    (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hxa) (Multiset.prod_nonneg fun c hc ↦ ?_))
+  obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.1 hc
+  exact sub_nonneg.2 (hx b hb)
+
+end Order
+
 end Polynomial
 
 open Polynomial
@@ -135,3 +222,16 @@ theorem Polynomial.Splits.exists_eq_C_mul_map_of_dvd_map
   · rw [hf]
     exact (Finset.prod_dvd_prod_of_subset t Finset.univ _ (Finset.subset_univ t)).mul_left _
   · simpa only [Polynomial.map_prod, Polynomial.map_sub, map_X, map_C, IsUnit.unit_spec] using hp
+
+/-- **Roots of units from splitting.** If `m ≠ 0` and `Xᵐ - a` splits for a unit `a` of a
+commutative ring, then `a` is the `m`-th power of a unit. -/
+theorem Units.exists_pow_eq_of_splits {R : Type*} [CommRing R] {m : ℕ} (hm : m ≠ 0) {a : Rˣ}
+    (h : (X ^ m - C (a : R)).Splits) : ∃ v : Rˣ, v ^ m = a := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  obtain ⟨c, hc⟩ := h.exists_eval_eq_zero (by
+    rw [degree_X_pow_sub_C (Nat.pos_of_ne_zero hm)]
+    exact_mod_cast hm)
+  rw [eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hc
+  obtain ⟨v, rfl⟩ := (isUnit_pow_iff hm).1 (hc ▸ a.isUnit)
+  exact ⟨v, Units.ext (by simpa using hc)⟩

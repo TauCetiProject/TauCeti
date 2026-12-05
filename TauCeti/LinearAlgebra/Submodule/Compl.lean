@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Complementary submodules under restriction, quotients and products
@@ -25,7 +25,9 @@ consequence of the pair spanning the ambient module.
 
 **Quotients.** The images of two submodules `A` and `B` in `M ⧸ p` are complementary exactly when
 `A ⊔ p` and `B ⊔ p` meet in `p` and `A`, `B` and `p` together span `M`. This is the form in which
-opposedness of filtrations induced on a graded piece is checked in the ambient module.
+opposedness of filtrations induced on a graded piece is checked in the ambient module. Read through
+complements, the isomorphism of quotients `M ⧸ p ≃ M' ⧸ q` induced by a linear isomorphism carrying
+`p` to `q` is the restriction of that isomorphism to the complements.
 
 **Products.** Complementarity is also preserved by products: a complementary pair in `E` and one in
 `F` give a complementary pair in `E × F`. This is what lets a direct-sum decomposition be built
@@ -34,6 +36,8 @@ factor by factor, and it is used that way for the doubled totally real modules i
 
 A complement in a finite flat module over a local ring is finite free
 (`Submodule.finite_free_of_isCompl`). In particular this applies to finite free ambient modules.
+So a complemented submodule of full rank is the whole module
+(`Submodule.eq_top_of_isCompl_of_finrank_eq`).
 
 ## Main results
 
@@ -41,9 +45,13 @@ A complement in a finite flat module over a local ring is finite free
   submodules of `U` exactly when their intersections with `U` are disjoint and span `U`.
 * `Submodule.isCompl_map_mkQ_iff`: complementarity of images in a quotient, read in the
   ambient module.
+* `Submodule.quotientEquiv_trans_quotientEquivOfIsCompl`: an isomorphism of quotients induced by a
+  linear isomorphism, read through matching complements, is its restriction to the complements.
 * `IsCompl.prod`: a product of complementary pairs is complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
+* `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
+  finite flat module with the module's rank is the whole module.
 * `Submodule.finrank_lt_of_isCompl_of_ne_bot`: over a domain satisfying rank-nullity, a nonzero
   summand of a finite torsion-free module has a complement of strictly smaller rank.
 -/
@@ -73,6 +81,22 @@ theorem isCompl_map_mkQ_iff {R : Type u} {M : Type v} [Ring R]
     Submodule.comap_map_mkQ, Submodule.comap_map_mkQ, Submodule.comap_bot, Submodule.ker_mkQ]
   exact and_congr_left' ⟨le_of_eq, fun h ↦ le_antisymm h (le_inf le_sup_left le_sup_left)⟩
 
+/-- The isomorphism of quotients `M ⧸ p ≃ M' ⧸ q` induced by `e : M ≃ M'` with `e (p) = q`, read
+through complements `H` of `p` and `H'` of `q` with `e (H) = H'`, is the restriction of `e` to
+`H`. -/
+theorem quotientEquiv_trans_quotientEquivOfIsCompl {R M M' : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module R M'] {p H : Submodule R M} {q H' : Submodule R M'}
+    (e : M ≃ₗ[R] M') (hpq : p.map (e : M →ₗ[R] M') = q) (hH : IsCompl p H) (hH' : IsCompl q H')
+    (hHH' : H.map (e : M →ₗ[R] M') = H') :
+    (Quotient.equiv p q e hpq).trans (quotientEquivOfIsCompl q H' hH') =
+      (quotientEquivOfIsCompl p H hH).trans (e.ofSubmodules H H' hHH') := by
+  ext x
+  obtain ⟨y, rfl⟩ := (quotientEquivOfIsCompl p H hH).symm.surjective x
+  simp only [LinearEquiv.trans_apply, quotientEquivOfIsCompl_symm_apply, Quotient.equiv_apply,
+    mapQ_apply, LinearEquiv.coe_toLinearMap]
+  rw [← LinearEquiv.ofSubmodules_apply (h := hHH'), quotientEquivOfIsCompl_apply_mk_right,
+    quotientEquivOfIsCompl_apply_mk_right]
+
 end Submodule
 
 section Prod
@@ -100,6 +124,24 @@ theorem finite_free_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
   have : Module.Flat R S := Module.Flat.of_retract S.subtype
     (S.projectionOnto T h) (by ext; simp)
   exact ⟨inferInstance, Module.free_of_flat_of_isLocalRing⟩
+
+/-- **A complemented submodule of full rank is everything**, over a local ring: if `T` has a
+complement `T'` in a finite flat module `M` and `T` has the rank of `M`, then `T = M`. Without
+the complement this fails: over a discrete valuation ring with uniformizer `ϖ`, the submodule
+`ϖ M` has the rank of `M`. -/
+theorem eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
+    {T T' : Submodule R M} (hcompl : IsCompl T T') (h : Module.finrank R T = Module.finrank R M) :
+    T = ⊤ := by
+  -- Both `T` and `T'` are finite free, and `T'` has rank zero.
+  obtain ⟨_, _⟩ := T.finite_free_of_isCompl hcompl
+  obtain ⟨_, _⟩ := T'.finite_free_of_isCompl hcompl.symm
+  have hT' : Module.finrank R T' = 0 := by
+    have := (Submodule.prodEquivOfIsCompl T T' hcompl).finrank_eq
+    rw [Module.finrank_prod] at this
+    omega
+  rw [Module.finrank_eq_zero_iff_of_free] at hT'
+  exact eq_top_of_isCompl_bot (T'.eq_bot_of_subsingleton ▸ hcompl)
 
 /-- Over a domain satisfying rank-nullity (for instance a commutative domain or a division ring), a
 nonzero summand of a finite torsion-free module has a complement of strictly smaller rank. -/

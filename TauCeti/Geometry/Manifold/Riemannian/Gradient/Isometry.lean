@@ -59,6 +59,13 @@ theorem mfderiv_mgradient_comp (hf : IsLocalRiemannianIsometry I J f)
   obtain ⟨w, rfl⟩ := hf.mfderiv_surjective x v
   rw [hf.inner_mfderiv, inner_mgradient_comp hφ (hf.mdifferentiableAt x)]
 
+/-- A local isometry carries the negative gradient of a pullback to the target negative gradient,
+under pointwise differentiability of the target function. -/
+theorem mfderiv_neg_mgradient_comp (hf : IsLocalRiemannianIsometry I J f)
+    {φ : N → ℝ} {x : M} (hφ : MDifferentiableAt J 𝓘(ℝ) φ (f x)) :
+    mfderiv I J f x (-mgradient I (φ ∘ f) x) = -mgradient J φ (f x) := by
+  rw [map_neg, hf.mfderiv_mgradient_comp hφ]
+
 /-- A local isometry pulls back the pointwise inner product of two gradients:
 `⟪∇(φ ∘ f), ∇(ψ ∘ f)⟫ = ⟪∇φ, ∇ψ⟫ ∘ f`. -/
 theorem inner_mgradient_comp_comp (hf : IsLocalRiemannianIsometry I J f)
@@ -74,6 +81,13 @@ theorem norm_mgradient_comp (hf : IsLocalRiemannianIsometry I J f)
     ‖mgradient I (φ ∘ f) x‖ = ‖mgradient J φ (f x)‖ := by
   obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
   rw [← e.norm_map, he, hf.mfderiv_mgradient_comp hφ]
+
+/-- For a local isometry `f` and `φ` differentiable at `f x`, the differential of `φ ∘ f` at `x`
+has the length of the gradient of `φ` at `f x`. -/
+theorem norm_mvfderiv_comp_eq_norm_mgradient (hf : IsLocalRiemannianIsometry I J f)
+    {φ : N → ℝ} {x : M} (hφ : MDifferentiableAt J 𝓘(ℝ) φ (f x)) :
+    ‖mvfderiv I (φ ∘ f) x‖ = ‖mgradient J φ (f x)‖ := by
+  rw [← norm_mgradient_eq_norm_mvfderiv, hf.norm_mgradient_comp hφ]
 
 section Symmetry
 

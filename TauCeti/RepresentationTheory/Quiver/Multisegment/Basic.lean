@@ -39,6 +39,8 @@ occurrence while dropping singletons, `shift` translates every occurrence, and
 * `TauCeti.IntInterval.shorten`: optional right shortening deleting singletons.
 * `TauCeti.IntInterval.extendRight`: right extension `[b, e] ↦ [b, e + 1]`, the unique preimage
   under `shorten`.
+* `TauCeti.IntInterval.Precedes`: the endpoint relation `s₁ < t₁ ≤ s₂ + 1 ≤ t₂` of `[s₁, s₂]`
+  and `[t₁, t₂]`.
 * `TauCeti.Multisegment`: finite multisets of integral intervals.
 * `TauCeti.Multisegment.degreeDimension`: number of occurrences containing a given degree.
 * `TauCeti.Multisegment.supportDegrees`: finite set of degrees covered by at least one occurrence.
@@ -65,6 +67,8 @@ occurrence while dropping singletons, `shift` translates every occurrence, and
 
 * H. Atobe, S. Kondo, S. Yasuda, *Local newforms for the general linear groups over a
   non-archimedean local field*, Forum of Mathematics, Pi 10 (2022), e24, §§2.1, 2.3, 3.1.
+* C. Mœglin, J.-L. Waldspurger, *Sur l'involution de Zelevinski*, J. reine angew. Math. 372
+  (1986), 136–177, Lemme II.4 (precedence of intervals).
 -/
 
 public section
@@ -183,6 +187,14 @@ theorem add_mem_shift_iff (s : IntInterval) (a c : ℤ) : a + c ∈ s.shift c �
 /-- Membership in `s.shift c` is shifted by `-c`. -/
 theorem mem_shift_iff (s : IntInterval) (a c : ℤ) : a ∈ s.shift c ↔ a - c ∈ s := by
   simpa using add_mem_shift_iff s (a - c) c
+
+/-- An interval contains `a` or `a + 1` if and only if it starts at most at `a + 1` and ends at
+least at `a`. -/
+theorem mem_or_add_one_mem_iff (s : IntInterval) (a : ℤ) :
+    a ∈ s ∨ a + 1 ∈ s ↔ s.fst ≤ a + 1 ∧ a ≤ s.snd := by
+  have := s.fst_le_snd
+  simp only [NonemptyInterval.mem_def]
+  omega
 
 /-- Translation preserves and reflects interval inclusion. -/
 @[simp]
@@ -339,6 +351,36 @@ theorem le_of_shorten_eq_some {s t : IntInterval} (h : s.shorten = some t) : t �
   subst h
   rw [NonemptyInterval.le_def]
   simp only [fst_extendRight, snd_extendRight]
+  omega
+
+/-! ### Precedence of intervals -/
+
+/-- The interval `s = [s₁, s₂]` precedes `t = [t₁, t₂]` when `s₁ < t₁ ≤ s₂ + 1 ≤ t₂`: both
+endpoints of `s` lie strictly below those of `t`, and `t` begins no later than just after the
+end of `s`. These are exactly the pairs of interval blocks of a raising operator admitting a
+nonzero commuting lowering block from `t` to `s`. -/
+def Precedes (s t : IntInterval) : Prop :=
+  s.fst < t.fst ∧ t.fst ≤ s.snd + 1 ∧ s.snd < t.snd
+
+theorem precedes_def {s t : IntInterval} :
+    s.Precedes t ↔ s.fst < t.fst ∧ t.fst ≤ s.snd + 1 ∧ s.snd < t.snd :=
+  Iff.rfl
+
+instance : DecidableRel Precedes := fun _ _ ↦
+  decidable_of_iff _ precedes_def.symm
+
+/-- No interval precedes itself. -/
+theorem not_precedes_self (s : IntInterval) : ¬s.Precedes s := fun h ↦ lt_irrefl _ h.1
+
+/-- Precedence is asymmetric. -/
+theorem Precedes.not_precedes {s t : IntInterval} (h : s.Precedes t) : ¬t.Precedes s :=
+  fun h' ↦ lt_asymm h.1 h'.1
+
+/-- A singleton precedes a singleton exactly when it lies one degree lower. -/
+@[simp]
+theorem precedes_pure_pure_iff {a b : ℤ} :
+    Precedes (NonemptyInterval.pure a) (NonemptyInterval.pure b) ↔ b = a + 1 := by
+  simp only [precedes_def, NonemptyInterval.pure_fst, NonemptyInterval.pure_snd]
   omega
 
 end IntInterval
@@ -726,6 +768,20 @@ theorem card_filter_occurrenceInterval_perm (m : Multisegment) (σ : Equiv.Perm 
 theorem card_filter_occurrenceInterval_eq (m : Multisegment) (s : IntInterval) :
     (Finset.univ.filter fun i : Fin m.card => occurrenceInterval m i = s).card = m.count s :=
   card_filter_occurrenceInterval_perm m 1 s
+
+/-- The labels carrying an interval of a finite set `B` are as many as the occurrences of the
+intervals of `B`, counted with multiplicity. -/
+theorem card_filter_occurrenceInterval_mem (m : Multisegment) (B : Finset IntInterval) :
+    (Finset.univ.filter fun i : Fin m.card => occurrenceInterval m i ∈ B).card =
+      ∑ s ∈ B, m.count s := by
+  classical
+  rw [Finset.card_eq_sum_card_fiberwise (f := occurrenceInterval m)
+    (s := Finset.univ.filter fun i => occurrenceInterval m i ∈ B) (t := B)
+    fun i hi => by simpa using hi]
+  refine Finset.sum_congr rfl fun s hs => ?_
+  rw [← card_filter_occurrenceInterval_eq m s, Finset.filter_filter]
+  exact congrArg Finset.card
+    (Finset.filter_congr fun i _ => ⟨And.right, fun h => ⟨h ▸ hs, h⟩⟩)
 
 /-- Summing interval lengths over all occurrence labels equals `totalLength m`. -/
 theorem sum_length_occurrenceInterval (m : Multisegment) :

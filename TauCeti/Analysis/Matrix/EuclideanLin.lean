@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
 /-!
@@ -23,7 +25,8 @@ transformation of the underlying vector.
 
 The rank of a matrix is the rank of the linear map it induces, in both the `ℕ`-valued and the
 `Cardinal`-valued sense; this is what lets a matrix-rank statement be read off an operator-rank
-one.
+one. The kernel of the map of the conjugate transpose is the orthogonal complement of the span of
+the columns.
 
 Normal square matrices induce normal operators on Euclidean space.
 The instance `Matrix.isStarNormal_toEuclideanLin` supplies this normality automatically
@@ -48,23 +51,41 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
+* `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
+* `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
+  isometry is the same form of the compression `Sᴴ * A * S`;
+* `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
 * `Matrix.inner_toEuclideanLin_piLpExtendByZero` — the form `y ↦ ⟪A y, y⟫` (the conjugate of the
   quadratic form `⟪y, A y⟫`) at a vector extended by zero is the same form of the principal
   submatrix at the original vector;
 * `TauCeti.inner_self_toEuclideanLin_diagonal_apply` — the quadratic form `⟪x, diag(w) x⟫` of
   `diag(w)` is `∑ᵢ |xᵢ|² wᵢ`; for real weights the real part of `⟪diag(w) x, x⟫` is the same sum
   (`Matrix.re_inner_toEuclideanLin_diagonal_apply_self`);
+* `Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec` — for a real matrix `A`, the form
+  `⟪A x, x⟫` on Euclidean space is the coordinate dot product `xᵀAx`;
+* `Matrix.innerSL_toLp_row_apply` — the inner product with the row `W j` of a real matrix is the
+  `j`-th coordinate of `W *ᵥ y`;
 * `Matrix.exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner` — the values of the quadratic
   form of `A` on an orthonormal basis are the diagonal entries of a unitary conjugate `U A Uᴴ`;
 * `Matrix.rank_eq_finrank_range_toEuclideanLin`, `Matrix.rank_coe_toEuclideanCLM` — the matrix
   rank is the dimension of the range of the induced map, and the `LinearMap.rank` of the induced
   continuous linear map;
+* `Matrix.toEuclideanLin_conjTranspose_mul`, `Matrix.toEuclideanLin_mul_conjTranspose` —
+  adjoint-composition bridges for `toEuclideanLin`;
+* `Matrix.trace_adjoint_comp_toEuclideanLin` — operator trace of
+  `A.toEuclideanLin† ∘ₗ B.toEuclideanLin` equals `(Aᴴ * B).trace`;
+* `Matrix.ker_toEuclideanLin_conjTranspose` — the kernel of the map of `Aᴴ` is the orthogonal
+  complement of the span of the columns of `A`;
 * `Matrix.mem_unitaryGroup_iff_inner_toEuclideanCLM` — a matrix is unitary exactly when its
   Euclidean operator preserves the inner product;
-* `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`: the adjoint and the determinant
-  of the induced continuous linear map are those of the conjugate transpose and of the matrix;
+* `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`, `Matrix.trace_toEuclideanCLM`:
+  the adjoint, the determinant and the trace of the induced continuous linear map are those of
+  the conjugate transpose and of the matrix;
 * `Matrix.inner_toEuclideanCLM_mul_mul_conjTranspose` — the sesquilinear form of `A * B * Aᴴ`
   at `x, y` is that of `B` at `Aᴴ x, Aᴴ y`;
+* `Matrix.inner_toEuclideanCLM_left_of_conjTranspose_eq_neg`,
+  `Matrix.re_inner_toEuclideanCLM_self_eq_zero_of_conjTranspose_eq_neg` — a skew-Hermitian matrix
+  acts by a skew-adjoint operator, whose quadratic form has zero real part;
 * `Matrix.UnitaryGroup.toLinearIsometryEquiv` — the group isomorphism from the unitary group to
   the linear isometry group of Euclidean space, acting as the matrix does
   (`Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`); it preserves determinants
@@ -80,9 +101,17 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * the actions of the unitary and special unitary groups on the unit sphere of Euclidean space by
   matrix-vector multiplication (`Matrix.UnitaryGroup.coe_smul_unitSphere`,
   `Matrix.coe_specialUnitaryGroup_smul_unitSphere`), which are jointly continuous;
-* `Matrix.toEuclideanCLM_apply_apply` — the coordinate formula for the continuous linear map of
-  a matrix, which depends continuously on the matrix (`Matrix.continuous_toEuclideanCLM`) and
-  conversely (`Matrix.continuous_toEuclideanCLM_symm`);
+* `Matrix.toEuclideanCLM_apply_apply`, `Matrix.toEuclideanLin_single_basisFun`,
+  `Matrix.toEuclideanCLM_single_basisFun` — the coordinate and matrix-unit formulas for the
+  continuous linear map of a matrix, whose columns have squared norms
+  `Matrix.norm_toEuclideanCLM_single_sq`, and which depends continuously on the matrix
+  (`Matrix.continuous_toEuclideanCLM`) and conversely (`Matrix.continuous_toEuclideanCLM_symm`);
+* `Matrix.applyEuclideanCLM` — evaluation `A ↦ A v` of matrices at a fixed vector, as a
+  continuous linear map to Euclidean space;
+* `TauCeti.euclideanEntryCLM` — the entry `(T e_j)_i` of an operator `T` on Euclidean space, as
+  a continuous linear functional of `T`, which reads off the matrix entries of
+  `Matrix.toEuclideanCLM` (`TauCeti.euclideanEntryCLM_toEuclideanCLM`,
+  `TauCeti.euclideanEntryCLM_comp_toEuclideanCLM`);
 * `Matrix.toEuclideanCLM_apply_toEuclideanCLM_nonsing_inv_apply` — the map of an invertible
   matrix undoes the map of its inverse;
 * `Matrix.toEuclideanCLE` — the continuous linear equivalence of an invertible matrix, with its
@@ -114,9 +143,69 @@ theorem toEuclideanCLM_symm_eq_toMatrix {ι 𝕜 : Type*} [RCLike 𝕜] [Fintype
   rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, StarAlgEquiv.apply_symm_apply,
     Matrix.toEuclideanLin_eq_toLin_orthonormal, Matrix.toLin_toMatrix]
 
+/-- The matrix of a continuous linear map has entries given by its action on coordinate units. -/
+@[simp] theorem toEuclideanCLM_symm_apply_single {ι 𝕜 : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] (T : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) (i j : ι) :
+    (Matrix.toEuclideanCLM (𝕜 := 𝕜)).symm T i j = T (EuclideanSpace.single j 1) i := by
+  rw [toEuclideanCLM_symm_eq_toMatrix, LinearMap.toMatrix_apply]
+  simp
+
 end ContinuousLinearMap
 
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+variable (𝕜) in
+/-- The `(i, j)` entry `(T e_j)_i` of an operator `T` on `EuclideanSpace 𝕜 ι`, as a continuous
+linear functional of `T`. -/
+noncomputable def euclideanEntryCLM (i j : ι) :
+    (EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) →L[𝕜] 𝕜 :=
+  (EuclideanSpace.proj i).comp
+    (ContinuousLinearMap.apply 𝕜 (EuclideanSpace 𝕜 ι) (EuclideanSpace.single j 1))
+
+@[simp]
+theorem euclideanEntryCLM_apply (i j : ι) (T : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) :
+    euclideanEntryCLM 𝕜 i j T = T (EuclideanSpace.single j 1) i := by
+  simp [euclideanEntryCLM]
+
+/-- The entry functional reads off the entries of the operator of a matrix. -/
+theorem euclideanEntryCLM_toEuclideanCLM (i j : ι) (A : Matrix ι ι 𝕜) :
+    euclideanEntryCLM 𝕜 i j (Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜) A) = A i j := by
+  simp
+
+/-- The entries of `T ∘L A`, for the operator of a matrix `A`, are `∑ₖ Tᵢₖ Aₖⱼ`. -/
+theorem euclideanEntryCLM_comp_toEuclideanCLM (i j : ι)
+    (T : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) (A : Matrix ι ι 𝕜) :
+    euclideanEntryCLM 𝕜 i j (T ∘L Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜) A) =
+      ∑ k, euclideanEntryCLM 𝕜 i k T * A k j := by
+  obtain ⟨B, rfl⟩ : ∃ B, Matrix.toEuclideanCLM (n := ι) (𝕜 := 𝕜) B = T :=
+    ⟨_, StarAlgEquiv.apply_symm_apply _ T⟩
+  rw [← ContinuousLinearMap.mul_def, ← map_mul]
+  simp only [euclideanEntryCLM_toEuclideanCLM, Matrix.mul_apply]
+
+end TauCeti
+
 namespace Matrix
+
+section applyEuclideanCLM
+
+variable {κ ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- Evaluation `A ↦ A v` of matrices at a fixed vector `v`, as a continuous linear map to
+`EuclideanSpace 𝕜 κ`. -/
+def applyEuclideanCLM (v : ι → 𝕜) : Matrix κ ι 𝕜 →L[𝕜] EuclideanSpace 𝕜 κ where
+  toFun A := WithLp.toLp 2 (A *ᵥ v)
+  map_add' A B := by rw [add_mulVec, WithLp.toLp_add]
+  map_smul' c A := by rw [smul_mulVec, WithLp.toLp_smul, RingHom.id_apply]
+  cont := (PiLp.continuous_toLp 2 _).comp (continuous_id.matrix_mulVec continuous_const)
+
+@[simp]
+theorem applyEuclideanCLM_apply (v : ι → 𝕜) (A : Matrix κ ι 𝕜) :
+    applyEuclideanCLM v A = WithLp.toLp 2 (A *ᵥ v) :=
+  (rfl)
+
+end applyEuclideanCLM
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
@@ -129,6 +218,15 @@ theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix 
       ⟪x, (Aᴴ * B * A).toEuclideanLin x⟫_𝕜 := by
   rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
   simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+
+/-- For a real matrix `X`, the inner product `⟪r, X d⟫` is `∑ⱼ (Xᵀ r)ⱼ dⱼ`: the `j`-th
+coordinate of `Xᵀ r` is the inner product of `r` with the `j`-th column of `X`. -/
+theorem inner_toEuclideanLin_eq_sum (X : Matrix κ ι ℝ) (r : EuclideanSpace ℝ κ)
+    (d : EuclideanSpace ℝ ι) :
+    ⟪r, X.toEuclideanLin d⟫_ℝ = ∑ j, Xᵀ.toEuclideanLin r j * d j := by
+  rw [← LinearMap.adjoint_inner_left, ← conjTranspose_eq_transpose_of_trivial,
+    ← toEuclideanLin_conjTranspose_eq_adjoint]
+  simp [PiLp.inner_apply, mul_comm]
 
 /-- The form `y ↦ ⟪A y, y⟫`, the conjugate of the quadratic form `⟪y, A y⟫`, at a vector extended
 by zero along `f` is the same form of the principal submatrix `A.submatrix f f` at the original
@@ -165,6 +263,27 @@ theorem re_inner_toEuclideanLin_diagonal_apply_self (w : ι → ℝ) (x : Euclid
   simp only [TauCeti.inner_self_toEuclideanLin_diagonal_apply, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re]
 
+/-- The real quadratic form `⟪A x, x⟫` of a real square matrix `A` on Euclidean space, read on
+coordinates, is the dot product `xᵀAx`. -/
+theorem inner_toEuclideanLin_toLp_eq_dotProduct_mulVec (A : Matrix ι ι ℝ) (x : ι → ℝ) :
+    ⟪toEuclideanLin A (WithLp.toLp 2 x), WithLp.toLp 2 x⟫_ℝ = x ⬝ᵥ (A *ᵥ x) := by
+  simp [EuclideanSpace.inner_toLp_toLp]
+
+omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+/-- The inner product on Euclidean space with the row `W j` of a real matrix is the `j`-th
+coordinate of `W *ᵥ y`. -/
+theorem innerSL_toLp_row_apply (W : Matrix κ ι ℝ) (j : κ) (y : EuclideanSpace ℝ ι) :
+    innerSL ℝ (WithLp.toLp 2 (W j)) y = (W *ᵥ y.ofLp) j := by
+  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- The real part of the Euclidean quadratic form of a matrix agrees with the real part of
+its coordinate star-dot-product form. -/
+theorem re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec (A : Matrix ι ι 𝕜)
+    (x : EuclideanSpace 𝕜 ι) :
+    RCLike.re ⟪A.toEuclideanLin x, x⟫_𝕜 = RCLike.re (star x.ofLp ⬝ᵥ A *ᵥ x.ofLp) := by
+  rw [inner_re_symm, EuclideanSpace.inner_eq_star_dotProduct, toLpLin_apply]
+  simp [dotProduct_comm]
+
 /-- An orthonormal basis `e` of `EuclideanSpace 𝕜 ι` gives a unitary matrix `U`, whose rows are
 the conjugates of the vectors `e k`, such that the diagonal entries of `U A Uᴴ` are the values
 `⟪e k, A (e k)⟫` of the quadratic form of `A` on the basis vectors. -/
@@ -184,6 +303,15 @@ theorem exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner (A : Matrix ι 
   ring
 
 omit [Fintype κ] [DecidableEq κ] in
+/-- The Euclidean linear map of a matrix is injective exactly when its matrix-vector
+multiplication map is injective. -/
+theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
+    Function.Injective (toEuclideanLin A) ↔ Function.Injective A.mulVec := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
+  · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
 space. -/
 theorem rank_eq_finrank_range_toEuclideanLin (A : Matrix κ ι 𝕜) :
@@ -195,6 +323,20 @@ theorem rank_eq_finrank_range_toEuclideanLin (A : Matrix κ ι 𝕜) :
   rw [h, LinearMap.range_comp, LinearEquiv.range_comp, LinearEquiv.finrank_map_eq,
     Matrix.finrank_range_mulVecLin]
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- The kernel of the map of the conjugate transpose of a matrix is the orthogonal complement of
+the span of the columns of the matrix. -/
+theorem ker_toEuclideanLin_conjTranspose (A : Matrix κ ι 𝕜) :
+    LinearMap.ker (toEuclideanLin Aᴴ) =
+      (Submodule.span 𝕜 (Set.range fun j ↦ WithLp.toLp 2 fun i ↦ A i j))ᗮ := by
+  ext x
+  -- A vector is orthogonal to a span exactly when it is orthogonal to each spanning column.
+  rw [LinearMap.mem_ker, ← Submodule.span_singleton_le_iff_mem, ← Submodule.isOrtho_iff_le,
+    Submodule.isOrtho_comm, Submodule.isOrtho_span]
+  simp only [Set.forall_mem_range, Set.mem_singleton_iff, forall_eq]
+  simp [WithLp.ext_iff, funext_iff, EuclideanSpace.inner_eq_star_dotProduct, mulVec, dotProduct,
+    mul_comm]
+
 /-- The `Cardinal`-valued rank of the continuous linear map of a square matrix is its matrix rank.
 This is the bridge that turns an operator-rank statement into a matrix-rank one. -/
 theorem rank_coe_toEuclideanCLM (A : Matrix ι ι 𝕜) :
@@ -203,6 +345,64 @@ theorem rank_coe_toEuclideanCLM (A : Matrix ι ι 𝕜) :
       A.rank := by
   rw [LinearMap.rank, coe_toEuclideanCLM_eq_toEuclideanLin, ← Module.finrank_eq_rank,
     rank_eq_finrank_range_toEuclideanLin]
+
+section MultiplicationAndTrace
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Multiplying on the left by `Aᴴ` corresponds under `Matrix.toEuclideanLin` to composing with
+`LinearMap.adjoint A.toEuclideanLin`. -/
+theorem toEuclideanLin_conjTranspose_mul {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+    [DecidableEq n] [DecidableEq p] (A : Matrix m n 𝕜) (B : Matrix m p 𝕜) :
+    (Aᴴ * B).toEuclideanLin = LinearMap.adjoint A.toEuclideanLin ∘ₗ B.toEuclideanLin := by
+  classical
+  rw [toLpLin_mul_same, toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Multiplying on the right by `Bᴴ` corresponds under `Matrix.toEuclideanLin` to composing with
+`LinearMap.adjoint B.toEuclideanLin` on the right. -/
+theorem toEuclideanLin_mul_conjTranspose {m n p : Type*} [Fintype n] [Fintype p]
+    [DecidableEq n] [DecidableEq p] (A : Matrix m n 𝕜) (B : Matrix p n 𝕜) :
+    (A * Bᴴ).toEuclideanLin = A.toEuclideanLin ∘ₗ LinearMap.adjoint B.toEuclideanLin := by
+  classical
+  rw [toLpLin_mul_same, toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, acts on Euclidean space as a linear
+isometry. -/
+noncomputable def toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    EuclideanSpace 𝕜 ι →ₗᵢ[𝕜] EuclideanSpace 𝕜 κ :=
+  S.toEuclideanLin.isometryOfInner fun x y ↦ by
+    classical
+    rw [← LinearMap.adjoint_inner_right, ← LinearMap.comp_apply,
+      ← toEuclideanLin_conjTranspose_mul, hS]
+    simp [toEuclideanLin]
+
+omit [DecidableEq κ] in
+/-- The linear isometry of a matrix with orthonormal columns is its Euclidean linear map. -/
+@[simp]
+theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
+    ⇑(toEuclideanLinearIsometry hS) = S.toEuclideanLin :=
+  LinearMap.coe_isometryOfInner _ _
+
+/-- The form `y ↦ ⟪A y, y⟫` at the image of `x` under the linear isometry of a matrix `S` with
+orthonormal columns is the same form of the compression `Sᴴ * A * S` at `x`. -/
+theorem inner_toEuclideanLin_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (A : Matrix κ κ 𝕜) (x : EuclideanSpace 𝕜 ι) :
+    ⟪A.toEuclideanLin (toEuclideanLinearIsometry hS x), toEuclideanLinearIsometry hS x⟫_𝕜 =
+      ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 := by
+  rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, inner_toEuclideanLin_toEuclideanLin,
+    inner_conj_symm]
+
+omit [DecidableEq κ] in
+/-- The Hilbert–Schmidt operator trace pairing `tr (A† B)` of `A.toEuclideanLin` and
+`B.toEuclideanLin` equals the matrix trace `(Aᴴ * B).trace`. -/
+theorem trace_adjoint_comp_toEuclideanLin (A B : Matrix κ ι 𝕜) :
+    LinearMap.trace 𝕜 (EuclideanSpace 𝕜 ι)
+        (LinearMap.adjoint A.toEuclideanLin ∘ₗ B.toEuclideanLin) =
+      (Aᴴ * B).trace := by
+  rw [← toEuclideanLin_conjTranspose_mul, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
+
+end MultiplicationAndTrace
 
 /-- The continuous linear map of a matrix acts as its Euclidean linear map. -/
 @[simp]
@@ -214,6 +414,38 @@ theorem toEuclideanCLM_apply (A : Matrix ι ι 𝕜) (x : EuclideanSpace 𝕜 ι
 theorem toEuclideanCLM_apply_apply (A : Matrix ι ι 𝕜) (x : EuclideanSpace 𝕜 ι) (i : ι) :
     toEuclideanCLM (𝕜 := 𝕜) A x i = ∑ j, A i j * x j := by
   simp [mulVec, dotProduct]
+
+/-- A matrix operator sends a coordinate unit vector to the corresponding column. -/
+theorem toEuclideanCLM_apply_single (A : Matrix ι ι 𝕜) (j : ι) :
+    toEuclideanCLM (𝕜 := 𝕜) A (EuclideanSpace.single j 1) =
+      WithLp.toLp 2 (fun i => A i j) := by
+  rw [toEuclideanCLM_apply, toLpLin_apply, PiLp.ofLp_single,
+    Matrix.mulVec_single_one, Matrix.col_apply']
+
+/-- The column `A e_j` of a matrix has squared norm `∑ᵢ ‖Aᵢⱼ‖²`. -/
+theorem norm_toEuclideanCLM_single_sq (A : Matrix ι ι 𝕜) (j : ι) :
+    ‖toEuclideanCLM (𝕜 := 𝕜) A (EuclideanSpace.single j 1)‖ ^ 2 = ∑ i, ‖A i j‖ ^ 2 := by
+  rw [toEuclideanCLM_apply_single, EuclideanSpace.norm_sq_eq]
+
+/-- The Euclidean linear map of a matrix unit `Matrix.single i j c` sends the standard orthonormal
+basis vector `e_k` to `c • e_i` when `k = j` and `0` otherwise. -/
+theorem toEuclideanLin_single_basisFun (i : κ) (j k : ι) (c : 𝕜) :
+    toEuclideanLin (single i j c) (EuclideanSpace.basisFun ι 𝕜 k) =
+      if k = j then c • EuclideanSpace.basisFun κ 𝕜 i else 0 := by
+  apply (WithLp.linearEquiv 2 𝕜 (κ → 𝕜)).injective
+  ext w
+  split_ifs with hk
+  · subst hk
+    simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single,
+      single_apply, Pi.single_apply, eq_comm]
+  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single, Ne.symm hk]
+
+/-- The continuous linear map of a square matrix unit `Matrix.single i j c` sends the standard
+orthonormal basis vector `e_k` to `c • e_i` when `k = j` and `0` otherwise. -/
+theorem toEuclideanCLM_single_basisFun (i j k : ι) (c : 𝕜) :
+    toEuclideanCLM (n := ι) (𝕜 := 𝕜) (single i j c) (EuclideanSpace.basisFun ι 𝕜 k) =
+      if k = j then c • EuclideanSpace.basisFun ι 𝕜 i else 0 := by
+  rw [toEuclideanCLM_apply, toEuclideanLin_single_basisFun]
 
 /-- The continuous linear map of a matrix depends continuously on the matrix. -/
 theorem continuous_toEuclideanCLM :
@@ -246,6 +478,64 @@ transpose. -/
 theorem adjoint_toEuclideanCLM (A : Matrix ι ι 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) A).adjoint = toEuclideanCLM (𝕜 := 𝕜) Aᴴ := by
   rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose]
+
+/-- A skew-Hermitian matrix, `Aᴴ = -A`, acts by a skew-adjoint operator:
+`⟪A x, y⟫ = -⟪x, A y⟫`. -/
+theorem inner_toEuclideanCLM_left_of_conjTranspose_eq_neg {A : Matrix ι ι 𝕜} (hA : Aᴴ = -A)
+    (x y : EuclideanSpace 𝕜 ι) :
+    ⟪toEuclideanCLM (𝕜 := 𝕜) A x, y⟫_𝕜 = -⟪x, toEuclideanCLM (𝕜 := 𝕜) A y⟫_𝕜 := by
+  rw [← ContinuousLinearMap.adjoint_inner_left, adjoint_toEuclideanCLM, hA, map_neg,
+    neg_apply, inner_neg_left, neg_neg]
+
+/-- The quadratic form `⟪x, A x⟫` of a skew-Hermitian matrix, `Aᴴ = -A`, has zero real part. -/
+theorem re_inner_toEuclideanCLM_self_eq_zero_of_conjTranspose_eq_neg {A : Matrix ι ι 𝕜}
+    (hA : Aᴴ = -A) (x : EuclideanSpace 𝕜 ι) : RCLike.re ⟪x, toEuclideanCLM (𝕜 := 𝕜) A x⟫_𝕜 = 0 := by
+  have h := congrArg RCLike.re (inner_toEuclideanCLM_left_of_conjTranspose_eq_neg hA x x)
+  rw [← inner_conj_symm, RCLike.conj_re, map_neg] at h
+  linarith
+
+/-- The case `‖x‖ = 1` of `Matrix.exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq`: the matrix
+`A = u x* - x u* - ⟪x, u⟫ x x*` is skew-Hermitian, the number `⟪x, u⟫` being purely imaginary, and
+`A x = u`. -/
+private theorem exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq_of_norm_eq_one
+    {x u : EuclideanSpace 𝕜 ι} (hx : ‖x‖ = 1) (hu : RCLike.re ⟪x, u⟫_𝕜 = 0) :
+    ∃ A : Matrix ι ι 𝕜, Aᴴ = -A ∧ toEuclideanCLM (𝕜 := 𝕜) A x = u := by
+  set c : 𝕜 := ⟪x, u⟫_𝕜
+  have hc : starRingEnd 𝕜 c = -c :=
+    RCLike.ext (by rw [RCLike.conj_re, map_neg, hu, neg_zero]) (by rw [RCLike.conj_im, map_neg])
+  have hxx : ∑ j, starRingEnd 𝕜 (x j) * x j = 1 := by
+    have h := EuclideanSpace.inner_eq_star_dotProduct x x
+    rw [inner_self_eq_norm_sq_to_K, hx] at h
+    simpa [dotProduct, mul_comm] using h.symm
+  have hux : ∑ j, starRingEnd 𝕜 (u j) * x j = starRingEnd 𝕜 c := by
+    simp [c, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, map_sum, mul_comm]
+  refine ⟨of fun i j ↦ u i * starRingEnd 𝕜 (x j) - x i * starRingEnd 𝕜 (u j) -
+    c * (x i * starRingEnd 𝕜 (x j)), ?_, ?_⟩
+  · ext i j
+    simp only [conjTranspose_apply, of_apply, Matrix.neg_apply, RCLike.star_def, map_sub, map_mul,
+      RCLike.conj_conj, hc]
+    ring
+  · ext i
+    rw [toEuclideanCLM_apply_apply]
+    simp only [of_apply, sub_mul, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum, hxx, hux, hc]
+    ring
+
+/-- **Every vector orthogonal to a nonzero vector is its image under a skew-Hermitian matrix**:
+if `x ≠ 0` and `Re ⟪x, u⟫ = 0`, then `u = A x` for some matrix `A` with `Aᴴ = -A`. For `‖x‖ = 1`
+one can take `A = u x* - x u* - ⟪x, u⟫ x x*`. This is the converse of
+`Matrix.re_inner_toEuclideanCLM_self_eq_zero_of_conjTranspose_eq_neg`. -/
+theorem exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq {x u : EuclideanSpace 𝕜 ι}
+    (hx : x ≠ 0) (hu : RCLike.re ⟪x, u⟫_𝕜 = 0) :
+    ∃ A : Matrix ι ι 𝕜, Aᴴ = -A ∧ toEuclideanCLM (𝕜 := 𝕜) A x = u := by
+  -- Rescale `x` and `u` by `t = ‖x‖⁻¹` to reduce to a unit vector `x`.
+  set t : 𝕜 := ((‖x‖⁻¹ : ℝ) : 𝕜)
+  have ht : t ≠ 0 := by simpa [t] using hx
+  obtain ⟨A, hA, hAx⟩ := exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq_of_norm_eq_one
+    (x := t • x) (u := t • u)
+    (by simp [t, norm_smul, hx])
+    (by simp [t, inner_smul_left, inner_smul_right, hu])
+  rw [map_smul] at hAx
+  exact ⟨A, hA, smul_right_injective _ ht hAx⟩
 
 /-- Congruence by `A` on the operator side: the sesquilinear form of `A * B * Aᴴ` at `x, y` is
 the sesquilinear form of `B` at `Aᴴ x, Aᴴ y`. -/
@@ -282,6 +572,25 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+namespace UnitaryGroup
+
+/-- Unitary matrices act isometrically on Euclidean space. This instance is scoped to avoid
+changing the existing action on the unit sphere when importing this module. -/
+scoped instance instIsIsometricSMulEuclideanSpace :
+    IsIsometricSMul (unitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- Both maps act by matrix-vector multiplication, as in `toLinearIsometryEquiv_apply`.
+  isometry_smul A := (toLinearIsometryEquiv A).isometry
+
+/-- Special unitary matrices act isometrically on Euclidean space. Like the unitary instance,
+this is enabled by `open scoped Matrix.UnitaryGroup`. -/
+scoped instance instIsIsometricSMulSpecialEuclideanSpace :
+    IsIsometricSMul (specialUnitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- The subgroup action is the same matrix-vector multiplication as the unitary action.
+  isometry_smul A := (toLinearIsometryEquiv
+    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A)).isometry
+
+end UnitaryGroup
 
 /-- The linear isometry of a unitary matrix sends the standard basis vector `e_j` to the column
 `j` of the matrix. -/
@@ -478,6 +787,12 @@ theorem det_toEuclideanCLM (A : Matrix ι ι 𝕜) : (toEuclideanCLM (𝕜 := �
 theorem det_toEuclideanCLM_diagonal (d : ι → 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) (diagonal d)).det = ∏ i, d i := by
   rw [det_toEuclideanCLM, det_diagonal]
+
+/-- The trace of the continuous linear map of a square matrix is the trace of the matrix. -/
+@[simp]
+theorem trace_toEuclideanCLM (A : Matrix ι ι 𝕜) :
+    LinearMap.trace 𝕜 _ (toEuclideanCLM (𝕜 := 𝕜) A).toLinearMap = A.trace := by
+  rw [coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin_eq_toLin_orthonormal, trace_toLin_eq]
 
 section Invertible
 

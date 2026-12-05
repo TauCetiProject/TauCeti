@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.InnerProductSpace.Convex
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -23,7 +24,8 @@ the canonical image is norm dense in the bidual. For a Banach space this image i
 closed, because the canonical map is an isometry, and so the canonical map is onto.
 
 Uniform convexity passes to every subspace with the induced norm, so the Milman–Pettis theorem
-applies to every closed subspace of a uniformly convex Banach space.
+applies to every closed subspace of a uniformly convex Banach space. Inner-product spaces over
+`ℝ` or `ℂ` are uniformly convex, so every complete inner-product space is reflexive.
 
 ## Main results
 
@@ -32,7 +34,11 @@ applies to every closed subspace of a uniformly convex Banach space.
 * `TauCeti.denseRange_inclusionInDoubleDual_of_uniformConvexSpace`: the canonical image of a
   uniformly convex space is norm dense in its bidual.
 * `TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace`: the Milman–Pettis theorem.
+* `TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace`: a complete inner-product space
+  is reflexive.
 * `Submodule.uniformConvexSpace`: a subspace of a uniformly convex space is uniformly convex.
+* `InnerProductSpace.uniformConvexSpace`: an inner product space over `ℝ` or `ℂ` is uniformly
+  convex.
 
 ## Implementation notes
 
@@ -66,6 +72,13 @@ instance uniformConvexSpace (s : Submodule R E) : UniformConvexSpace s where
 
 end Submodule
 
+/-- An inner product space over `ℝ` or `ℂ` is uniformly convex, as its underlying real inner
+product space is. This is not an instance, since `𝕜` cannot be inferred from the goal. -/
+theorem InnerProductSpace.uniformConvexSpace (𝕜 : Type*) {F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] : UniformConvexSpace F := by
+  let := InnerProductSpace.rclikeToReal 𝕜 F
+  infer_instance
+
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [UniformConvexSpace E]
 
@@ -80,13 +93,7 @@ theorem exists_norm_le_norm_sub_inclusionInDoubleDual_le_of_uniformConvexSpace
   set r := ‖φ‖
   obtain ⟨δ, hδ, hconv⟩ := exists_forall_closed_ball_dist_add_le_two_mul_sub E hε r
   -- A functional of norm at most one on which the real part of `φ` is almost its norm.
-  obtain ⟨f, hf, hφf⟩ : ∃ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 ∧ r - δ / 2 < re (φ f) := by
-    by_contra! h
-    have hbound := (StrongDual.re_apply_add_mul_norm_le_iff (f := φ) (x := 0)
-      (r := 1) zero_le_one).2 (fun f hf ↦ h f
-        ((mem_closedBall_zero_iff (E := StrongDual 𝕜 E)).mp hf))
-    simp only [map_zero, zero_add, one_mul] at hbound
-    linarith
+  obtain ⟨f, hf, hφf⟩ := φ.exists_norm_le_one_lt_re_apply (r := r - δ / 2) (by linarith)
   -- Any two points of the ball on which the real part of `f` is almost `r` are `ε`-close.
   have hclose : ∀ x ∈ closedBall (0 : E) r, ∀ y ∈ closedBall (0 : E) r,
       r - δ / 2 < re (f x) → r - δ / 2 < re (f y) → ‖y - x‖ < ε := by
@@ -104,7 +111,7 @@ theorem exists_norm_le_norm_sub_inclusionInDoubleDual_le_of_uniformConvexSpace
       StrongDual.toWeakDual_apply, dual_def]
   set U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) := {ψ | r - δ / 2 < re (ψ f)}
   have hU : IsOpen U := isOpen_lt continuous_const
-    (continuous_re.comp (WeakDual.eval_continuous f))
+    (continuous_re.comp (WeakDual.continuous_eval continuous_id f))
   set B := inclusionInDoubleDualWeak 𝕜 E '' (toWeakSpace 𝕜 E '' closedBall 0 r)
   have hφB : StrongDual.toWeakDual φ ∈ U ∩ closure B := by
     refine ⟨hφf, ?_⟩
@@ -150,5 +157,14 @@ theorem surjective_inclusionInDoubleDual_of_uniformConvexSpace [CompleteSpace E]
     (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
   rw [← range_eq_univ, ← hclosed.closure_eq]
   exact denseRange_inclusionInDoubleDual_of_uniformConvexSpace.closure_range
+
+omit [UniformConvexSpace E] in
+/-- A complete inner-product space over `ℝ` or `ℂ` is reflexive: its canonical map into the
+continuous bidual is surjective. It is uniformly convex, so the Milman–Pettis theorem applies. -/
+theorem surjective_inclusionInDoubleDual_of_innerProductSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] [CompleteSpace F] :
+    Surjective (inclusionInDoubleDual 𝕜 F) := by
+  have := InnerProductSpace.uniformConvexSpace 𝕜 (F := F)
+  exact surjective_inclusionInDoubleDual_of_uniformConvexSpace
 
 end TauCeti

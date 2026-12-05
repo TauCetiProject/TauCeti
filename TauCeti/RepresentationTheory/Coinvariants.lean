@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import Mathlib.RepresentationTheory.Subrepresentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -48,6 +49,10 @@ the degree `-1` Tate cohomology of a permutation module vanishes.
 Finally, if a finset `s ⊆ X` meets every `G`-orbit in exactly one point, then for `r : k` the
 element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
 
+For a normal subgroup `S` of a group `G`, Mathlib's functor `Rep.quotientToCoinvariantsFunctor`
+taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to short
+complexes of representations of `G ⧸ S`.
+
 ## Main results
 
 * `Representation.coinvariantsKer_eq_map_ker_augmentation_smul_top`: the coinvariant kernel is
@@ -58,6 +63,8 @@ element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
+  the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
   representation `k[X]` is the kernel of the orbit-sum map `k[X] → k[X ⧸ G]`.
 * `MonoidAlgebra.mapDomainLinearMap_orbitRel_mk_norm_ofMulAction`: over a semiring, the orbit sums
@@ -68,6 +75,8 @@ element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
   `⨆ g ∈ s, range (ρ g - 1)`.
 * `Representation.coinvariantsKer_eq_range_of_forall_mem_zpowers`: if `g` generates `G`, the
   coinvariant kernel is `range (ρ g - 1)`.
+* `Representation.sum_apply_sub_card_nsmul_mem_coinvariantsKer`: modulo the coinvariant kernel,
+  a sum of `#s` translates of `v` is `#s • v`.
 * `Representation.mem_coinvariantsKer_iff_exists_sum`: for finite `G`, the coinvariant kernel
   is the set of sums `∑ g, (ρ g (y g) - y g)`.
 * `Representation.coinvariantsEquivOfIsTrivial`: the coinvariants of a trivial representation are
@@ -142,7 +151,7 @@ theorem coinvariantsKer_eq_map_ker_augmentation_smul_top :
           (⊤ : Submodule (MonoidAlgebra k G) ρ.asModule) :=
       Submodule.smul_mem_smul hgen Submodule.mem_top
     refine Submodule.mem_map.2 ⟨_, hmem, ?_⟩
-    simp only [LinearEquiv.coe_coe, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
+    simp only [LinearEquiv.coe_toLinearMap, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
       map_sub, asAlgebraHom_single_one, map_one, LinearMap.sub_apply, one_apply_eq_self]
   · rw [Submodule.map_le_iff_le_comap]
     intro x hx
@@ -203,6 +212,33 @@ theorem coinvariantsKer_comp_of_surjective {G' : Type*} [Monoid G'] (ψ : G' →
   exact congrArg (Submodule.span k)
     ((Prod.map_surjective.2 ⟨hψ, Function.surjective_id⟩).range_comp
       fun gv : G × V => ρ gv.1 gv.2 - gv.2)
+
+/-- The coinvariant kernel is stable under the action: `ρ g (ρ h x - x)` is the difference of
+`ρ (g * h) x - x` and `ρ g x - x`. The acting monoid need not be a group. -/
+theorem apply_mem_coinvariantsKer (g : G) {v : V} (hv : v ∈ Coinvariants.ker ρ) :
+    ρ g v ∈ Coinvariants.ker ρ := by
+  refine (Submodule.span_le (p := (Coinvariants.ker ρ).comap (ρ g))).2 ?_ hv
+  rintro _ ⟨⟨h, x⟩, rfl⟩
+  have e : ρ g (ρ h x - x) = (ρ (g * h) x - x) - (ρ g x - x) := by
+    rw [map_mul, mul_apply_eq_comp, map_sub]
+    abel
+  rw [SetLike.mem_coe, Submodule.mem_comap, e]
+  exact sub_mem (Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
+
+/-- The coinvariant kernel `Representation.Coinvariants.ker ρ` as a subrepresentation of `ρ`. -/
+def coinvariantsKerSubrepresentation : Subrepresentation ρ where
+  toSubmodule := Coinvariants.ker ρ
+  apply_mem_toSubmodule g _ hv := ρ.apply_mem_coinvariantsKer g hv
+
+@[simp]
+theorem toSubmodule_coinvariantsKerSubrepresentation :
+    ρ.coinvariantsKerSubrepresentation.toSubmodule = Coinvariants.ker ρ :=
+  (rfl)
+
+@[simp]
+theorem mem_coinvariantsKerSubrepresentation {v : V} :
+    v ∈ ρ.coinvariantsKerSubrepresentation ↔ v ∈ Coinvariants.ker ρ :=
+  Iff.rfl
 
 end Functoriality
 
@@ -369,6 +405,21 @@ theorem coinvariantsEquivQuotientTwo_symm_mk (h : ∀ g, ρ g = 1 ∨ ρ g = -1)
 
 end Sign
 
+/-! ### Finite sums of translates -/
+
+section Translates
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+
+/-- Modulo the coinvariant kernel, a sum of `#s` translates of `x` is `#s • x`. -/
+theorem sum_apply_sub_card_nsmul_mem_coinvariantsKer (ρ : Representation k G V) {ι : Type*}
+    (s : Finset ι) (f : ι → G) (x : V) :
+    ∑ i ∈ s, ρ (f i) x - s.card • x ∈ Coinvariants.ker ρ := by
+  rw [← Finset.sum_const, ← Finset.sum_sub_distrib]
+  exact Submodule.sum_mem _ fun i _ ↦ Coinvariants.sub_mem_ker _ _
+
+end Translates
+
 /-! ### The coinvariant kernel of a representation of a finite monoid -/
 
 section Finite
@@ -444,3 +495,17 @@ theorem coeff_mapDomainLinearMap_orbitRel_sum_single {s : Finset X}
   exact hfix _ hg h hx
 
 end MonoidAlgebra
+
+namespace TauCeti
+
+variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
+
+open CategoryTheory Representation in
+/-- Taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to
+short complexes of representations of `G ⧸ S`. -/
+instance : (Rep.quotientToCoinvariantsFunctor k S).Additive where
+  -- Both sides act on classes of representatives by the sum of the underlying maps.
+  map_add :=
+    Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <| LinearMap.ext fun _ => rfl
+
+end TauCeti

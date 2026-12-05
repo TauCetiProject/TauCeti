@@ -50,6 +50,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   homomorphism of monoids is trivial; in particular `Rep.res f A` is trivial when `A` is.
 * `Representation.invariants_le_invariants_comp`: an invariant vector remains invariant under
   restriction along any homomorphism of groups.
+* `Representation.isIntertwiningMap_conj`: the action of a group element intertwines the
+  representation with its conjugate.
 * `Representation.IsIntertwiningMap.trans` and `Representation.IsIntertwiningMap.symm`:
   intertwining maps along homomorphisms of monoids compose, and invert along an isomorphism when
   their linear part is an equivalence.
@@ -156,6 +158,17 @@ theorem IsIntertwiningMap.comp_norm {ρ : Representation R G V} {σ : Representa
       fun g ↦ hφ.isIntertwining g x
 
 end Norm
+
+/-- The action of `g` intertwines `ρ` with its pullback along inner conjugation by `g`. -/
+theorem isIntertwiningMap_conj {R G V : Type*} [Semiring R] [Group G]
+    [AddCommMonoid V] [Module R V] (ρ : Representation R G V) (g : G) :
+    ρ.IsIntertwiningMap (ρ.comp (MulAut.conj g : G →* G)) (ρ g) := by
+  refine ⟨fun h v ↦ ?_⟩
+  have he : g * h = MulAut.conj g h * g := by
+    rw [MulAut.conj_apply, mul_assoc (g * h), inv_mul_cancel, mul_one]
+  have he' : g * h = (MulAut.conj g : G →* G) h * g := he
+  simpa only [MonoidHom.comp_apply, map_mul, mul_apply_eq_comp] using
+    congrArg (fun x : G ↦ ρ x v) he'
 
 end Representation
 
@@ -357,7 +370,8 @@ restriction along the inverse isomorphism.  This is the `Rep` analogue of Mathli
 `Action.resEquiv`, which does not apply because `Rep` is a structure rather than an `Action`.
 
 Its two functors are identified with restriction by `MulEquiv.resFunctorEquiv_functor` and
-`MulEquiv.resFunctorEquiv_inverse`. -/
+`MulEquiv.resFunctorEquiv_inverse`, and its counit is the identity by
+`MulEquiv.resFunctorEquiv_counitIso`. -/
 def _root_.MulEquiv.resFunctorEquiv (e : H ≃* K) : Rep k K ≌ Rep k H :=
   -- Mathlib's `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` and its mirror, restated for
   -- `MulEquiv.toMonoidHom`: the coercion in those lemmas is `toMonoidHom` definitionally but not
@@ -380,6 +394,15 @@ theorem _root_.MulEquiv.resFunctorEquiv_functor (e : H ≃* K) :
 @[simp]
 theorem _root_.MulEquiv.resFunctorEquiv_inverse (e : H ≃* K) :
     (MulEquiv.resFunctorEquiv (k := k) e).inverse = Rep.resFunctor e.symm.toMonoidHom :=
+  (rfl)
+
+/-- The counit of the restriction equivalence is the identity: the two restrictions compose to
+restriction along the identity, which is the identity functor. -/
+theorem _root_.MulEquiv.resFunctorEquiv_counitIso (e : H ≃* K) :
+    (MulEquiv.resFunctorEquiv (k := k) e).counitIso = eqToIso (by
+      rw [MulEquiv.resFunctorEquiv_functor, MulEquiv.resFunctorEquiv_inverse,
+        ← MonoidHom.resFunctor_comp]
+      exact congrArg Rep.resFunctor (MulEquiv.toMonoidHom_symm_comp_toMonoidHom e)) :=
   (rfl)
 
 end Functor

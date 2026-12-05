@@ -17,6 +17,10 @@ an arbitrary category.
 
 * `TopCat.KPresheaf.commSq_map`: the restriction maps of a K-presheaf along a bicartesian square
   of compact sets form a commutative square.
+* `TopCat.KPresheaf.mono_coe_functor_op_comp_map`: the diagram of `coconeOfCompacts K` sends a
+  morphism between compact neighbourhoods of `K` to the corresponding restriction map.
+* `TopCat.KPresheaf.map_opHomOfLE_comp_map_opHomOfLE` and `TopCat.KPresheaf.map_opHomOfLE_refl`:
+  restriction maps compose, and restriction to the same compact set is the identity.
 -/
 
 public section
@@ -25,7 +29,28 @@ open CategoryTheory Opposite TopologicalSpace
 
 namespace TopCat.KPresheaf
 
-variable {X : TopCat} [T2Space X] {A : Type*} [Category* A] (F : KPresheaf A X)
+variable {X : TopCat} {A : Type*} [Category* A] (F : KPresheaf A X)
+
+/-- The diagram `(Set.mono_coe K.compactNhds).functor.op ⋙ F` of the cocone `F.coconeOfCompacts K`
+sends a morphism `f : L ⟶ M` between compact neighbourhoods of `K` (so `M ⊆ L`) to the restriction
+map `F.map (opHomOfLE _)` from `L` to `M`. -/
+theorem mono_coe_functor_op_comp_map {K : Compacts X} {L M : (K.compactNhds)ᵒᵖ} (f : L ⟶ M) :
+    ((Set.mono_coe K.compactNhds).functor.op ⋙ F).map f =
+      F.map (opHomOfLE (show M.unop.val ≤ L.unop.val from leOfHom f.unop)) :=
+  rfl
+
+/-- Restriction along `L ≤ K` followed by restriction along `M ≤ L` is restriction along `M ≤ K`. -/
+@[reassoc, elementwise]
+theorem map_opHomOfLE_comp_map_opHomOfLE {K L M : Compacts X} (h : L ≤ K) (h' : M ≤ L) :
+    F.map (opHomOfLE h) ≫ F.map (opHomOfLE h') = F.map (opHomOfLE (h'.trans h)) := by
+  rw [← F.map_comp, Subsingleton.elim (opHomOfLE h ≫ opHomOfLE h') _]
+
+/-- Restriction along `K ≤ K` is the identity. -/
+@[elementwise]
+theorem map_opHomOfLE_refl (K : Compacts X) : F.map (opHomOfLE (le_refl K)) = 𝟙 _ := by
+  rw [Subsingleton.elim (opHomOfLE (le_refl K)) (𝟙 (op K)), F.map_id]
+
+variable [T2Space X]
 
 /-- The restriction maps of a K-presheaf along a bicartesian square `K₁ = K₂ ⊓ K₃`,
 `K₄ = K₂ ⊔ K₃` of compact sets form a commutative square. -/

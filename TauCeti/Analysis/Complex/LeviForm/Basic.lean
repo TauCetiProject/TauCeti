@@ -59,6 +59,8 @@ function.
 
 ## Main results
 
+* `ContinuousAt.leviForm_apply`: the Levi form on fixed vectors is continuous wherever the second
+  derivative is.
 * `TauCeti.leviForm_apply_self`: the diagonal of the Levi form is one quarter of
   `Hess f(v, v) + Hess f(I • v, I • v)`.
 * `TauCeti.re_leviForm_nonpos_of_isLocalMax`: at a local maximum, the Levi form is nonpositive
@@ -68,6 +70,7 @@ function.
   `TauCeti.leviForm_smul`: the Levi form is real linear in the function.
 * `TauCeti.imLeviFormCLM_add`, `TauCeti.imLeviFormCLM_neg`, `TauCeti.imLeviFormCLM_smul`: so is
   its imaginary part.
+* `TauCeti.leviForm_const`: the Levi form vanishes on constants.
 * `TauCeti.leviForm_I_smul_I_smul`: the Levi form is invariant under `I • ·` in both arguments.
 * `TauCeti.leviForm_mul_apply`: the product rule
   `L(f g) = f L g + g L f + (conj (∂f) ⊗ ∂g + conj (∂g) ⊗ ∂f)`.
@@ -143,6 +146,22 @@ theorem im_leviForm_apply (f : V → ℝ) (x v w : V) :
     (leviForm f x v w).im =
       (fderiv ℝ (fderiv ℝ f) x (I • v) w - fderiv ℝ (fderiv ℝ f) x v (I • w)) / 4 := by
   simp [leviForm_def]
+
+/-- The Levi form of `f`, evaluated on fixed vectors, is continuous at a point where the second
+derivative of `f` is continuous. -/
+theorem _root_.ContinuousAt.leviForm_apply (h : ContinuousAt (fderiv ℝ (fderiv ℝ f)) x)
+    (v w : V) : ContinuousAt (fun y ↦ leviForm f y v w) x := by
+  have hD (v' w' : V) : ContinuousAt (fun y ↦ fderiv ℝ (fderiv ℝ f) y v' w') x :=
+    (h.clm_apply continuousAt_const).clm_apply continuousAt_const
+  have hre : ContinuousAt (fun y ↦ (leviForm f y v w).re) x := by
+    simp only [re_leviForm_apply]
+    exact ((hD _ _).add (hD _ _)).div_const _
+  have him : ContinuousAt (fun y ↦ (leviForm f y v w).im) x := by
+    simp only [im_leviForm_apply]
+    exact ((hD _ _).sub (hD _ _)).div_const _
+  simpa only [Function.comp_def, Pi.add_def, re_add_im] using
+    (continuous_ofReal.continuousAt.comp hre).add
+      ((continuous_ofReal.continuousAt.comp him).mul_const I)
 
 /-- The imaginary part `(v, w) ↦ Im L_f(x)(v, w)` of the Levi form of `f : V → ℝ` at `x`, as a
 continuous real bilinear form: `(D²f(I • v, w) - D²f(v, I • w)) / 4`. -/
@@ -222,6 +241,12 @@ theorem leviForm_neg (f : V → ℝ) (x : V) : leviForm (-f) x = -leviForm f x :
     rw [hfd, fderiv_neg]
   ext v w
   apply Complex.ext <;> simp [h2] <;> ring
+
+/-- The Levi form of a constant function vanishes. -/
+@[simp]
+theorem leviForm_const (c : ℝ) (x : V) : leviForm (fun _ : V ↦ c) x = 0 := by
+  ext v w
+  apply Complex.ext <;> simp
 
 /-- The Levi form is real homogeneous in the function. -/
 @[simp]
@@ -355,6 +380,16 @@ theorem _root_.ContinuousLinearMap.abs_re_leviForm_toBilinForm_apply_self_le
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   nlinarith [abs_add_le (B v v) (B (I • v) (I • v))]
 
+/-- The diagonal of the real part of the Levi form, `(B, v) ↦ re (L_B(v, v))`, is jointly continuous
+in the continuous real bilinear form `B` and the vector `v`. -/
+theorem continuous_re_leviForm_toBilinForm_apply_self :
+    Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ (z.1.toBilinForm.leviForm z.2 z.2).re := by
+  simp only [LinearMap.BilinForm.re_leviForm_apply]
+  have hvI : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ I • z.2 :=
+    continuous_const_smul I |>.comp continuous_snd
+  exact ((continuous_fst.clm_apply continuous_snd).clm_apply continuous_snd).add
+    ((continuous_fst.clm_apply hvI).clm_apply hvI) |>.div_const 4
+
 private theorem re_leviForm_toBilinForm_apply_self_sub (B B' : V →L[ℝ] V →L[ℝ] ℝ) (v : V) :
     (B.toBilinForm.leviForm v v).re - (B'.toBilinForm.leviForm v v).re =
       ((B - B').toBilinForm.leviForm v v).re := by
@@ -396,11 +431,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
   have hφ : ContinuousOn φ (K ×ˢ sphere (0 : V) 1) := by
     have h₁ : ContinuousOn (fun p : X × V ↦ B p.1) (K ×ˢ sphere (0 : V) 1) :=
       hB.comp continuousOn_fst fun p hp ↦ hp.1
-    simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply]
-    refine ContinuousOn.div_const (ContinuousOn.add ?_ ?_) _
-    · exact (h₁.clm_apply continuousOn_snd).clm_apply continuousOn_snd
-    · exact (h₁.clm_apply (continuousOn_snd.const_smul I)).clm_apply
-        (continuousOn_snd.const_smul I)
+    exact continuous_re_leviForm_toBilinForm_apply_self.comp_continuousOn
+      (h₁.prodMk continuousOn_snd)
   -- The Levi diagonal is homogeneous of degree two, so a bound on unit vectors suffices.
   have hhom (c : ℝ) (x : X) (h : ∀ u ∈ sphere (0 : V) 1, c ≤ φ (x, u)) (v : V) :
       c * ‖v‖ ^ 2 ≤ ((B x).toBilinForm.leviForm v v).re := by
@@ -410,9 +442,8 @@ theorem _root_.IsCompact.exists_pos_mul_sq_norm_le_re_leviForm [FiniteDimensiona
     have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv'.ne']
     have hsmul : φ (x, ‖v‖⁻¹ • v) = (‖v‖ ^ 2)⁻¹ * ((B x).toBilinForm.leviForm v v).re := by
-      simp only [φ, LinearMap.BilinForm.re_leviForm_apply, ContinuousLinearMap.toBilinForm_apply,
-        map_smul, smul_apply, smul_eq_mul, smul_comm I ‖v‖⁻¹]
-      ring
+      simp only [φ]
+      rw [LinearMap.BilinForm.re_leviForm_smul_smul, inv_pow]
     have := h _ hu
     rw [hsmul, inv_mul_eq_div, le_div_iff₀ (by positivity)] at this
     linarith

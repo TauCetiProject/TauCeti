@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Transport
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
+
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # Complex-linear maps and transported complex structures
@@ -29,6 +32,11 @@ real-linear equivalences from scalar-restricted complex modules.
 
 ## Main declarations
 
+* `LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one`: a real-linear map out of
+  `ℂ` intertwines the structures exactly when its value at `Complex.I` is the target structure
+  applied to its value at `1`. For `J = AlmostComplexStructure.ofComplexModule E`, the criterion
+  becomes `L Complex.I = Complex.I • L 1`.
+
 * `TauCeti.AlmostComplexStructure.ofRestrictScalars_transport_naturality`: transport naturality
   through a commuting square of arbitrary modules.
 
@@ -38,6 +46,10 @@ real-linear equivalences from scalar-restricted complex modules.
   `ℂ`-linear for the induced complex structures.
 * `TauCeti.IsComplexLinearMap.toComplexLinearMap`: a complex-linear real map packaged as a genuine
   `ℂ`-linear map `V →ₗ[ℂ] W`.
+* `TauCeti.IsComplexLinearMap.even_finrank_quotient_range`: the cokernel of a complex-linear real
+  map has even real dimension.
+* `TauCeti.IsComplexLinearMap.toComplexContinuousLinearMap`: a continuous complex-linear real map
+  packaged as a continuous `ℂ`-linear map `V →L[ℂ] W`.
 * `TauCeti.isComplexLinearMap_restrictScalars`: restricting a `ℂ`-linear map to the real scalars
   gives a complex-linear real map.
 * `TauCeti.complexLinearMapEquiv`: the bijection between complex-linear real maps and `ℂ`-linear
@@ -49,6 +61,19 @@ they are introduced with `letI` exactly as in `ComplexModule.lean`, `Finrank.lea
 -/
 
 public section
+
+open TauCeti in
+/-- A real-linear map `L` out of `ℂ` intertwines multiplication by `Complex.I` with `J` exactly
+when `L Complex.I = J.toLinearMap (L 1)`. -/
+@[simp]
+theorem LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one
+    {E : Type*} [AddCommGroup E] [Module ℝ E] (L : ℂ →ₗ[ℝ] E)
+    (J : AlmostComplexStructure E) :
+    IsComplexLinearMap (AlmostComplexStructure.ofComplexModule ℂ) J L ↔
+      L Complex.I = J.toLinearMap (L 1) := by
+  rw [isComplexLinearMap_iff_apply]
+  simp only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul]
+  exact L.forall_apply_I_mul_eq_iff_apply_I_eq J.apply_apply
 
 namespace TauCeti
 
@@ -140,6 +165,22 @@ theorem IsComplexLinearMap.restrictScalars_toComplexLinearMap {J : AlmostComplex
   let := J'.complexModule_isScalarTower
   exact LinearMap.ext fun _ => rfl
 
+/-- The cokernel of a real map intertwining almost complex structures has even real dimension:
+it is a complex vector space for the structure induced by `J'`. -/
+theorem IsComplexLinearMap.even_finrank_quotient_range {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
+    Even (Module.finrank ℝ (W ⧸ LinearMap.range F)) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- This closes the goal by definitional unfolding: `hF.toComplexLinearMap.restrictScalars ℝ` is
+  -- `F` by definition (`restrictScalars_toComplexLinearMap` is proved pointwise by `rfl`), and the
+  -- real module structure on `W` restricted from `J'.complexModule` is by definition the original
+  -- one. Rewriting with `restrictScalars_toComplexLinearMap` instead fails, because its statement
+  -- carries the restricted `Module ℝ W` instance.
+  exact hF.toComplexLinearMap.even_finrank_quotient_range_restrictScalars
+
 /-- Forgetting a `ℂ`-linear map down to the real scalars and repackaging recovers the original
 `ℂ`-linear map. -/
 @[simp]
@@ -156,6 +197,76 @@ theorem toComplexLinearMap_isComplexLinearMap_restrictScalars (J : AlmostComplex
   let := J.complexModule_isScalarTower
   let := J'.complexModule_isScalarTower
   exact LinearMap.ext fun _ => rfl
+
+/-- A continuous real-linear map intertwining `J` and `J'`, packaged as a continuous `ℂ`-linear map
+for the complex module structures `J.complexModule` and `J'.complexModule`. Its underlying real
+map is the original map (`restrictScalars_toComplexContinuousLinearMap`). -/
+noncomputable def IsComplexLinearMap.toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    V →L[ℂ] W :=
+  letI := J.complexModule
+  letI := J'.complexModule
+  { hF.toComplexLinearMap with cont := F.continuous }
+
+@[simp]
+theorem IsComplexLinearMap.toComplexContinuousLinearMap_apply [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) (v : V) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    hF.toComplexContinuousLinearMap v = F v :=
+  (rfl)
+
+/-- The underlying `ℂ`-linear map of `IsComplexLinearMap.toComplexContinuousLinearMap` is
+`IsComplexLinearMap.toComplexLinearMap`. -/
+@[simp]
+theorem IsComplexLinearMap.coe_toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    (hF.toComplexContinuousLinearMap : V →ₗ[ℂ] W) = hF.toComplexLinearMap :=
+  (rfl)
+
+/-- Packaging a continuous complex-linear real map as a continuous `ℂ`-linear map and then
+forgetting back down to the real scalars recovers the original map. -/
+@[simp]
+theorem IsComplexLinearMap.restrictScalars_toComplexContinuousLinearMap [TopologicalSpace V]
+    [TopologicalSpace W] {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
+    {F : V →L[ℝ] W} (hF : IsComplexLinearMap J J' (F : V →ₗ[ℝ] W)) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    hF.toComplexContinuousLinearMap.restrictScalars ℝ = F := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  ext
+  rfl
+
+/-- Forgetting a continuous `ℂ`-linear map down to the real scalars and repackaging recovers the
+original continuous `ℂ`-linear map. -/
+@[simp]
+theorem toComplexContinuousLinearMap_isComplexLinearMap_restrictScalars [TopologicalSpace V]
+    [TopologicalSpace W] (J : AlmostComplexStructure V) (J' : AlmostComplexStructure W)
+    (G : letI := J.complexModule; letI := J'.complexModule; V →L[ℂ] W) :
+    letI := J.complexModule
+    letI := J'.complexModule
+    letI := J.complexModule_isScalarTower
+    letI := J'.complexModule_isScalarTower
+    IsComplexLinearMap.toComplexContinuousLinearMap (F := G.restrictScalars ℝ)
+      (isComplexLinearMap_restrictScalars J J' (G : V →ₗ[ℂ] W)) = G := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  ext
+  rfl
 
 /-- The morphism-level form of the dictionary between almost complex structures and complex module
 structures: real-linear maps intertwining `J` and `J'` are in bijection with `ℂ`-linear maps for
@@ -229,7 +340,7 @@ theorem ofRestrictScalars_transport_naturality
         (f (RestrictScalars.addEquiv ℝ ℂ M x)) := by
     have h' := h (RestrictScalars.addEquiv ℝ ℂ M x)
     simp only [AddEquiv.symm_apply_apply] at h'
-    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [h', e'.symm_apply_apply]
   have hF : IsComplexLinearMap (ofRestrictScalars M) (ofRestrictScalars N) F := by
     rw [isComplexLinearMap_iff_apply]
@@ -238,7 +349,7 @@ theorem ofRestrictScalars_transport_naturality
   have hconj : e.arrowCongr e' F = g := by
     ext x
     simp only [LinearEquiv.arrowCongr_apply, F, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   have htransport := hF.arrowCongr e e'
   rw [hconj, isComplexLinearMap_iff_apply] at htransport
   exact htransport X

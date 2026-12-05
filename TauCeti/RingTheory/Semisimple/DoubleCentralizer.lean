@@ -89,9 +89,9 @@ See T. Y. Lam, *A First Course in Noncommutative Rings*, GTM 131, Chapter 4, and
 
 public section
 
-namespace TauCeti
-
 open Module
+
+namespace TauCeti
 
 variable {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M]
 
@@ -150,7 +150,7 @@ noncomputable def algEquivEndEnd (K : Type*) [CommSemiring K] [Algebra K R] [Mod
     [IsScalarTower K R M] [IsSemisimpleModule R M] [FaithfulSMul R M]
     [Module.Finite (Module.End R M) M] :
     R ≃ₐ[K] Module.End (Module.End R M) M :=
-  AlgEquiv.ofRingEquiv (f := ringEquivEndEnd R M) fun k ↦ by
+  AlgEquiv.ofCommutes (e := ringEquivEndEnd R M) fun k ↦ by
     ext m
     rw [ringEquivEndEnd_apply, algebraMap_smul, Module.algebraMap_end_apply]
 

@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Map
+public import TauCeti.RingTheory.Dagger.DaggerAlgebra.IntSubring
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.ResidueNorm
 
 import TauCeti.RingTheory.Affinoid.Continuity
 import TauCeti.RingTheory.Affinoid.PowerBounded
 import TauCeti.RingTheory.Dagger.DaggerAlgebra.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.QuotientCompletion
+import TauCeti.RingTheory.Dagger.Radius
 import TauCeti.RingTheory.Dagger.TateLift
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Automatic continuity and the canonical topology of dagger algebras
@@ -49,7 +51,12 @@ dagger algebras:
   canonical topology on `A`, the power-bounded elements are `{a | |a|sup ≤ 1}` (preserved by
   arbitrary `K`-algebra homomorphisms via `AlgHom.isPowerBounded_map_of_isDaggerAlgebra`) and
   the topologically nilpotent elements are `{a | |a|sup < 1}` (preserved via automatic continuity
-  and `IsTopologicallyNilpotent.map`).
+  and `IsTopologicallyNilpotent.map`). So the power-bounded subring is the integral subring
+  `A^int` for every topology induced from the affinoid completion
+  (`TauCeti.Dagger.intSubring_eq_powerBoundedSubring_of_isInducing`), in particular for the
+  residue norm (`TauCeti.Dagger.mem_intSubring_iff_isPowerBounded`,
+  `TauCeti.Dagger.intSubring_eq_powerBoundedSubring`) and for the Gauss norm on `W`
+  (`TauCeti.Dagger.washnitzerAlgebra.intSubring_eq_powerBoundedSubring`).
 
 ## Main definitions
 
@@ -634,6 +641,13 @@ theorem isTopologicallyNilpotent_toCompletion_iff (a : A) :
   rw [hfun, ← map_zero (toCompletion K A),
     (isometry_toCompletion K A).isEmbedding.isInducing.tendsto_nhds_iff]
 
+/-- **The integral subring is the ring of power-bounded elements**: in the canonical residue-norm
+topology on a dagger algebra `A`, the power-bounded elements are exactly those of `A^int`. -/
+theorem mem_intSubring_iff_isPowerBounded {a : A} :
+    letI := residueNormedCommRing K A
+    a ∈ intSubring K A ↔ Huber.IsPowerBounded a :=
+  mem_intSubring_iff_isPowerBounded_toCompletion.trans (isPowerBounded_toCompletion_iff a)
+
 namespace IsDaggerAlgebra
 
 /-- **The supremum seminorm is bounded by the residue norm** on a dagger algebra:
@@ -649,12 +663,8 @@ theorem supSeminorm_le_norm (a : A) :
 an element is power-bounded if and only if its supremum seminorm is at most one. -/
 theorem isPowerBounded_iff_supSeminorm_le_one {a : A} :
     letI := residueNormedCommRing K A
-    Huber.IsPowerBounded a ↔ supSeminorm K a ≤ 1 := by
-  let := residueNormedCommRing K A
-  exact (isPowerBounded_toCompletion_iff (K := K) a).symm.trans <|
-    (IsAffinoidAlgebra.isPowerBounded_iff_supSeminorm_le_one (K := K) (A := completion K A)
-      isAffinoidAlgebra_completion (f := toCompletion K A a)).trans
-      (by rw [supSeminorm_toCompletion])
+    Huber.IsPowerBounded a ↔ supSeminorm K a ≤ 1 :=
+  mem_intSubring_iff_isPowerBounded.symm.trans mem_intSubring_iff_supSeminorm_le_one
 
 /-- **Topologically nilpotent elements of a dagger algebra.** In the canonical residue-norm topology
 on `A`, an element is topologically nilpotent if and only if its supremum seminorm is strictly less
@@ -738,6 +748,27 @@ theorem continuous_completionLift (hC : IsAffinoidAlgebra K C) (χ : A →ₐ[K]
   have := (isAffinoidAlgebra_completion (K := K) (A := A)).isNoetherianRing
   IsAffinoidAlgebra.continuous_algHom (K := K) (A := C) (B := completion K A) hC
     (completionLift hC χ)
+
+/-- A homomorphism `W_k → A` into a dagger algebra, restricted to the series of `T_k(r)` for a
+radius `r > 1`, is continuous into the completion of `A`: it extends to the Tate algebra `T_k`,
+and maps between affinoid algebras are continuous. -/
+theorem continuous_toCompletion_comp_ofRestricted {k : ℕ}
+    (χ : washnitzerAlgebra (Fin k) K →ₐ[K] A) {r : ℝ} (hr : 1 < r) :
+    letI (_ : Fin k) : Fact (0 < r) := ⟨zero_lt_one.trans hr⟩
+    Continuous ((toCompletion K A).comp (χ.comp (washnitzerAlgebra.ofRestricted hr
+      fun _ : Fin k ↦ le_rfl))) := by
+  let (_ : Fin k) : Fact (0 < r) := ⟨zero_lt_one.trans hr⟩
+  have hA := isAffinoidAlgebra_completion (K := K) (A := A)
+  have := (isAffinoidAlgebra_tate (K := K) (σ := Fin k)).isNoetherianRing
+  convert (IsAffinoidAlgebra.continuous_algHom (K := K) (A := completion K A)
+      (B := IsRestricted.subring (R := K) (fun _ : Fin k ↦ (1 : ℝ))) hA
+      (washnitzerAlgebra.liftToTate hA ((toCompletion K A).comp χ))).comp
+    (TauCeti.MvPowerSeries.continuous_restrictedRadiusHom (R := K)
+      (fun _ ↦ zero_le_one) fun _ ↦ hr.le) using 1
+  funext f
+  rw [Function.comp_apply, ← TauCeti.MvPowerSeries.restrictedRadiusAlgHom_apply,
+    ← washnitzerAlgebra.toTate_ofRestricted hr fun _ ↦ le_rfl,
+    washnitzerAlgebra.liftToTate_toTate, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply]
 
 end CompletionLift
 
@@ -921,6 +952,47 @@ theorem isPowerBounded_map [TopologicalSpace A] [TopologicalSpace B]
       (isAffinoidAlgebra_completion (K := K) (A := B)) ((toCompletion K B).comp φ) ha
 
 end IsDaggerAlgebra
+
+section IntSubring
+
+variable {A : Type*} [CommRing A] [Algebra K A] [IsDaggerAlgebra K A]
+
+/-- **The integral subring is the ring of power-bounded elements** for every topology on a dagger
+algebra `A` induced from its affinoid completion. -/
+theorem mem_intSubring_iff_isPowerBounded_of_isInducing [TopologicalSpace A]
+    (hA : Topology.IsInducing (toCompletion K A)) {a : A} :
+    a ∈ intSubring K A ↔ Huber.IsPowerBounded a :=
+  mem_intSubring_iff_isPowerBounded_toCompletion.trans
+    (IsDaggerAlgebra.isPowerBounded_toCompletion_iff_of_isInducing hA)
+
+/-- **The integral subring is the power-bounded subring** `A^int = A°` for every nonarchimedean
+topology on a dagger algebra `A` induced from its affinoid completion. -/
+theorem intSubring_eq_powerBoundedSubring_of_isInducing [TopologicalSpace A]
+    [NonarchimedeanAddGroup A] (hA : Topology.IsInducing (toCompletion K A)) :
+    intSubring K A = Huber.powerBoundedSubring A := by
+  ext a
+  rw [Huber.mem_powerBoundedSubring]
+  exact mem_intSubring_iff_isPowerBounded_of_isInducing hA
+
+/-- **The integral subring is the power-bounded subring**: for the canonical residue norm on a
+dagger algebra `A`, which is ultrametric, `A^int = A°`. -/
+theorem intSubring_eq_powerBoundedSubring :
+    letI := residueNormedCommRing K A
+    letI := isUltrametricDist_residueNormedCommRing K A
+    intSubring K A = Huber.powerBoundedSubring A := by
+  let := residueNormedCommRing K A
+  let := isUltrametricDist_residueNormedCommRing K A
+  exact intSubring_eq_powerBoundedSubring_of_isInducing
+    (isometry_toCompletion K A).isEmbedding.isInducing
+
+/-- The integral subring of `W = K⟨X⟩†` is the ring of power-bounded elements of `W` for the Gauss
+norm. -/
+theorem washnitzerAlgebra.intSubring_eq_powerBoundedSubring :
+    intSubring K (W σ) = Huber.powerBoundedSubring (W σ) :=
+  intSubring_eq_powerBoundedSubring_of_isInducing
+    isEmbedding_toCompletion_washnitzerAlgebra.isInducing
+
+end IntSubring
 
 
 section NormEquivalence

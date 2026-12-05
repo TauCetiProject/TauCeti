@@ -10,6 +10,7 @@ import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The complex upper incomplete Gamma function
@@ -36,9 +37,20 @@ as `x → 0+`.
 
 ## Main results
 
+* `Complex.upperIncompleteGamma_ofReal_eq_ofReal_integral`,
+  `Complex.upperIncompleteGamma_ofReal_im`: for real `a` and `0 ≤ x`, `Γ(a, x)` is the real
+  integral `∫ₓ^∞ t^{a−1} e^{−t} dt`, hence real;
+* `Complex.strictAntiOn_upperIncompleteGamma_ofReal_re`,
+  `Complex.upperIncompleteGamma_ofReal_re_pos`,
+  `Complex.upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg`: for real `a`, `Γ(a, x)` is
+  positive and strictly decreasing in `x > 0`, and `Γ(a, x) ≤ x^{a−1} e^{−x}` for `a ≤ 1`
+  (DLMF 8.10.1);
 * `Complex.hasDerivAt_upperIncompleteGamma`, `Complex.deriv_upperIncompleteGamma`,
   `Complex.analyticOnNhd_upperIncompleteGamma`: `∂Γ(a, z)/∂z = −z^{a−1} e^{−z}` on the slit
   plane (DLMF 8.8.13), so `Γ(a, ·)` is holomorphic there;
+* `Complex.upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral`: `Γ(a, z) − Γ(a, z + w)`
+  is the integral of `t^{a−1} e^{−t}` along the segment from `z` to `z + w`, when that segment
+  lies in the slit plane;
 * `Complex.differentiable_upperIncompleteGamma_left`: `Γ(·, z)` is entire for `z` in the slit
   plane;
 * `Complex.continuousOn_upperIncompleteGamma_ofReal`,
@@ -64,7 +76,11 @@ positive axis is Mathlib's `MeasureTheory.IntegrableOn.continuousOn_Ici_primitiv
   <https://dlmf.nist.gov/8.2>
 
 The results after `Complex.partialGamma_add_upperIncompleteGamma` are new proofs; the statements
-follow DLMF.
+follow DLMF. `Complex.upperIncompleteGamma_ofReal_eq_ofReal_integral` is adapted from the lean-DLMF
+project (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/IncompleteGamma/RealIntegrals.lean`.
+`Complex.upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral` adapts the
+fundamental-theorem step of lean-DLMF's `incompleteGamma_increment_series`, file
+`DLMF/IncompleteGamma/SeriesRecurrences.lean`, from `γ(a, ·)` to `Γ(a, ·)`.
 -/
 
 public section
@@ -141,6 +157,60 @@ theorem upperIncompleteGamma_ofReal (a : ℂ) (x : ℝ) :
     (measurePreserving_add_left volume x).setIntegral_preimage_emb
       (MeasurableEquiv.addLeft x).measurableEmbedding
       (fun t : ℝ => (t : ℂ) ^ (a - 1) * _root_.Complex.exp (-(t : ℂ))) (Ioi x)
+
+/-- For real `a` and `0 ≤ x`, `Γ(a, x)` is the real tail integral `∫ₓ^∞ t^{a−1} e^{−t} dt`. -/
+theorem upperIncompleteGamma_ofReal_eq_ofReal_integral (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    upperIncompleteGamma a x = ((∫ t in Ioi x, t ^ (a - 1) * Real.exp (-t) : ℝ) : ℂ) := by
+  rw [upperIncompleteGamma_ofReal, ← integral_complex_ofReal]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+  rw [ofReal_mul, ofReal_cpow (hx.trans ht.le), ofReal_exp, ofReal_sub, ofReal_one, ofReal_neg]
+
+/-- `Γ(a, x)` is real for every real `a` and `0 ≤ x`. -/
+@[simp]
+theorem upperIncompleteGamma_ofReal_im (a : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    (upperIncompleteGamma a x).im = 0 := by
+  rw [upperIncompleteGamma_ofReal_eq_ofReal_integral a hx, ofReal_im]
+
+/-- For real `a`, `x ↦ Γ(a, x)` is strictly decreasing on `(0, ∞)`. -/
+theorem strictAntiOn_upperIncompleteGamma_ofReal_re (a : ℝ) :
+    StrictAntiOn (fun x : ℝ => (upperIncompleteGamma a x).re) (Ioi 0) := by
+  intro x (hx : 0 < x) y _ hxy
+  simp only [upperIncompleteGamma_ofReal_eq_ofReal_integral a hx.le,
+    upperIncompleteGamma_ofReal_eq_ofReal_integral a (hx.trans hxy).le, ofReal_re]
+  have hint : IntegrableOn (fun t : ℝ => t ^ (a - 1) * Real.exp (-t)) (Ioi x) := by
+    simpa using TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos (a := 1) (s := a - 1) hx
+      (Or.inl zero_lt_one)
+  rw [← sub_pos, intervalIntegral.integral_Ioi_sub_Ioi hint hxy.le]
+  refine intervalIntegral.intervalIntegral_pos_of_pos_on
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hxy.le).2 (hint.mono_set Ioc_subset_Ioi_self))
+    (fun t ht => ?_) hxy
+  have ht0 := hx.trans ht.1
+  positivity
+
+/-- For real `a` and `0 < x`, `Γ(a, x) > 0`. -/
+theorem upperIncompleteGamma_ofReal_re_pos (a : ℝ) {x : ℝ} (hx : 0 < x) :
+    0 < (upperIncompleteGamma a x).re := by
+  have hx1 : 0 < x + 1 := hx.trans (lt_add_one x)
+  refine lt_of_le_of_lt ?_
+    (strictAntiOn_upperIncompleteGamma_ofReal_re a hx hx1 (lt_add_one x))
+  dsimp only
+  rw [upperIncompleteGamma_ofReal_eq_ofReal_integral a hx1.le, ofReal_re]
+  refine setIntegral_nonneg measurableSet_Ioi fun t ht => ?_
+  have ht0 := hx1.trans ht
+  positivity
+
+/-- **DLMF 8.10.1**: for `a ≤ 1` and `0 < x`, `Γ(a, x) ≤ x^{a−1} e^{−x}`. -/
+theorem upperIncompleteGamma_ofReal_re_le_rpow_mul_exp_neg {a x : ℝ} (ha : a ≤ 1) (hx : 0 < x) :
+    (upperIncompleteGamma a x).re ≤ x ^ (a - 1) * Real.exp (-x) := by
+  have hint : IntegrableOn (fun t : ℝ => t ^ (a - 1) * Real.exp (-t)) (Ioi x) := by
+    simpa using TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos (a := 1) (s := a - 1) hx
+      (Or.inl zero_lt_one)
+  rw [upperIncompleteGamma_ofReal_eq_ofReal_integral a hx.le, ofReal_re, ← integral_exp_neg_Ioi,
+    ← integral_const_mul]
+  refine setIntegral_mono_on hint ((integrableOn_exp_neg_Ioi x).const_mul _) measurableSet_Ioi
+    fun t ht => ?_
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hx ht.le (by linarith))
+    (Real.exp_pos _).le
 
 /-- At shape one the ray integral is an exponential, even on the branch cut. -/
 @[simp]
@@ -225,6 +295,32 @@ theorem hasDerivAt_upperIncompleteGamma {z : ℂ} (hz : z ∈ slitPlane) (a : �
 theorem deriv_upperIncompleteGamma {z : ℂ} (hz : z ∈ slitPlane) (a : ℂ) :
     deriv (upperIncompleteGamma a) z = -(z ^ (a - 1) * cexp (-z)) :=
   (hasDerivAt_upperIncompleteGamma hz a).deriv
+
+/-- **DLMF 8.2.2** along a segment: if the segment from `z` to `z + w` lies in the slit plane,
+then `Γ(a, z) − Γ(a, z + w) = ∫₀¹ w (z + t w)^{a−1} e^{−(z + t w)} dt`, the integral of
+`t^{a−1} e^{−t}` along that segment. -/
+theorem upperIncompleteGamma_sub_upperIncompleteGamma_add_eq_integral (a : ℂ) {z w : ℂ}
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, z + t * w ∈ slitPlane) :
+    upperIncompleteGamma a z - upperIncompleteGamma a (z + w) =
+      ∫ t in (0 : ℝ)..1, w * ((z + t * w) ^ (a - 1) * cexp (-(z + t * w))) := by
+  have hI : uIcc (0 : ℝ) 1 = Icc 0 1 := uIcc_of_le zero_le_one
+  -- `t ↦ −Γ(a, z + t w)` is a primitive of the integrand on `[0, 1]`
+  have hderiv (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :
+      HasDerivAt (fun s : ℝ => -upperIncompleteGamma a (z + s * w))
+        (w * ((z + t * w) ^ (a - 1) * cexp (-(z + t * w)))) t := by
+    have h1 : HasDerivAt (fun s : ℂ => z + s * w) w (t : ℂ) := by
+      simpa using ((hasDerivAt_id (t : ℂ)).mul_const w).const_add z
+    refine (((hasDerivAt_upperIncompleteGamma (h t (hI ▸ ht)) a).comp (t : ℂ)
+      h1).comp_ofReal.neg).congr_deriv ?_
+    ring
+  have hcont : ContinuousOn
+      (fun t : ℝ => w * ((z + t * w) ^ (a - 1) * cexp (-(z + t * w)))) (uIcc 0 1) := fun t ht =>
+    (continuousAt_const.mul (((continuousAt_const.add (continuous_ofReal.continuousAt.mul
+      continuousAt_const)).cpow continuousAt_const (h t (hI ▸ ht))).mul
+        (by fun_prop))).continuousWithinAt
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
+  simp only [ofReal_one, one_mul, ofReal_zero, zero_mul, add_zero]
+  ring
 
 /-- `Γ(a, ·)` is analytic on the slit plane. -/
 theorem analyticOnNhd_upperIncompleteGamma (a : ℂ) :

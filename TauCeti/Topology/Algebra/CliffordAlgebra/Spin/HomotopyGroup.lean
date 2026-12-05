@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
-public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering
+public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Covering.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SimplyConnected
 public import TauCeti.Topology.Algebra.QuadraticForm.RealSpecialOrthogonal
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Covering
@@ -32,7 +33,10 @@ exact sequence `π_n(SO(n + 1)) → π_n(Sⁿ) → π_(n - 1)(SO(n))` of the fib
 `SO(n) → SO(n + 1) → Sⁿ`. The same statements are transported to the matrix group
 `Matrix.specialOrthogonalGroup (Fin 3) ℝ`
 (`TauCeti.specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere`,
-`TauCeti.subsingleton_homotopyGroup_specialOrthogonalGroup_three`).
+`TauCeti.subsingleton_homotopyGroup_specialOrthogonalGroup_three`). In degree three the
+comparison with `S³` gives `π₃(SO(3)) ≅ ℤ` at every basepoint
+(`TauCeti.specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt`), so `SO(3)` is not
+aspherical (`TauCeti.not_isAspherical_specialOrthogonalGroup_three`).
 
 ## Main definitions
 
@@ -42,12 +46,16 @@ exact sequence `π_n(SO(n + 1)) → π_n(Sⁿ) → π_(n - 1)(SO(n))` of the fib
   `π_N(SO(3), 1) ≃* π_N(S³, 1)` for `Nat.card N ≥ 2`.
 * `TauCeti.specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere`: the same isomorphism for the
   matrix group `SO(3)`.
+* `TauCeti.specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt`: `π₃(SO(3), S) ≃* ℤ` for
+  every `S`, for the matrix group.
 
 ## Main results
 
 * `CliffordAlgebra.subsingleton_homotopyGroup_realSpecialOrthogonal_three`: `π₂(SO(3), g)` is
   trivial for every `g`.
 * `TauCeti.subsingleton_homotopyGroup_specialOrthogonalGroup_three`: the same for the matrix group.
+* `TauCeti.not_isAspherical_specialOrthogonalGroup_three`: the matrix group `SO(3)` is not
+  aspherical at any basepoint.
 
 ## References
 
@@ -76,7 +84,7 @@ def realCliffordSpinProjectionZeroHomotopyGroupMulEquiv (n : ℕ) [NeZero n] :
     HomotopyGroup N (realCliffordSpinGroupZero n) 1 ≃*
       HomotopyGroup N (QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)) 1 :=
   MulEquiv.ofBijective
-    (HomotopyGroup.mapHom (realCliffordSpinProjectionZero n : C(_, _))
+    (HomotopyGroup.mapHom (realCliffordSpinProjectionZero n).toContinuousMap
       (map_one (realCliffordSpinProjectionZero n)))
     (HomotopyGroup.map_bijective (isCoveringMap_realCliffordSpinProjectionZero n) _)
 
@@ -85,7 +93,7 @@ def realCliffordSpinProjectionZeroHomotopyGroupMulEquiv (n : ℕ) [NeZero n] :
 theorem realCliffordSpinProjectionZeroHomotopyGroupMulEquiv_apply (n : ℕ) [NeZero n]
     (a : HomotopyGroup N (realCliffordSpinGroupZero n) 1) :
     realCliffordSpinProjectionZeroHomotopyGroupMulEquiv n a =
-      HomotopyGroup.map (realCliffordSpinProjectionZero n : C(_, _))
+      HomotopyGroup.map (realCliffordSpinProjectionZero n).toContinuousMap
         (map_one (realCliffordSpinProjectionZero n)) a :=
   (rfl)
 
@@ -104,7 +112,7 @@ the Spin projection after the quaternion model of compact `Spin(3)`. -/
 theorem realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere_symm_apply
     (a : HomotopyGroup N (sphere (0 : ℍ[ℝ]) 1) 1) :
     realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere.symm a =
-      HomotopyGroup.map ((realCliffordSpinProjectionZero 3 : C(_, _)).comp
+      HomotopyGroup.map ((realCliffordSpinProjectionZero 3).toContinuousMap.comp
           ⟨realSpinThreeHomeomorphQuaternionSphere.symm,
             realSpinThreeHomeomorphQuaternionSphere.symm.continuous⟩)
         (by simp [realSpinThreeHomeomorphQuaternionSphere_symm_one,
@@ -155,7 +163,7 @@ theorem specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere_apply
     specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere a =
       CliffordAlgebra.realSpecialOrthogonalThreeHomotopyGroupMulEquivSphere
         (HomotopyGroup.map
-          (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3 : C(_, _))
+          (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3).toContinuousMap
           (map_one (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3))
           a) :=
   (rfl)
@@ -170,5 +178,35 @@ theorem subsingleton_homotopyGroup_specialOrthogonalGroup_three {N : Type*} (hN 
   (HomotopyGroup.homeomorphEquivOfEq
     (QuadraticMap.matrixSpecialOrthogonalContinuousMulEquivRealCliffordForm 3).toHomeomorph
     rfl).subsingleton
+
+/-- **`π₃(SO(3)) ≅ ℤ` for the matrix group**, at every basepoint: `π₃(SO(3)) ≅ π₃(S³)` through
+the double cover of `SO(3)` by `Spin(3) ≅ S³`, and `π₃(S³) ≅ ℤ`. -/
+def specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt
+    (S : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
+    HomotopyGroup (Fin 3) (Matrix.specialOrthogonalGroup (Fin 3) ℝ) S ≃* Multiplicative ℤ :=
+  -- Translate the basepoint to `1`, where the comparison with `S³` is stated.
+  (HomotopyGroup.homeomorphMulEquivOfEq (Homeomorph.mulLeft S) (mul_one S)).symm.trans <|
+    specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere.trans <|
+      homotopyGroupSphereQuaternionMulEquiv 1
+
+/-- The isomorphism `π₃(SO(3)) ≅ ℤ` translates the basepoint to `1` by left multiplication, then
+applies `TauCeti.specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere` and
+`TauCeti.homotopyGroupSphereQuaternionMulEquiv`. -/
+theorem specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt_apply
+    (S : Matrix.specialOrthogonalGroup (Fin 3) ℝ)
+    (a : HomotopyGroup (Fin 3) (Matrix.specialOrthogonalGroup (Fin 3) ℝ) S) :
+    specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt S a =
+      homotopyGroupSphereQuaternionMulEquiv 1
+        (specialOrthogonalGroupThreeHomotopyGroupMulEquivSphere
+          ((HomotopyGroup.homeomorphMulEquivOfEq (Homeomorph.mulLeft S) (mul_one S)).symm a)) :=
+  (rfl)
+
+/-- **`SO(3)` is not aspherical**, at any basepoint, since `π₃(SO(3)) ≅ ℤ` is nontrivial. -/
+theorem not_isAspherical_specialOrthogonalGroup_three
+    (S : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
+    ¬IsAspherical (Matrix.specialOrthogonalGroup (Fin 3) ℝ) S := fun hS ↦ by
+  have := hS.subsingleton_homotopyGroup 1
+  exact not_subsingleton (Multiplicative ℤ)
+    (specialOrthogonalGroupThreeHomotopyGroupThreeMulEquivInt S).symm.toEquiv.subsingleton
 
 end TauCeti

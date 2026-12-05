@@ -431,6 +431,14 @@ theorem comp_add (S : AdjointableMap A F G) (T₁ T₂ : AdjointableMap A E F) :
     S.comp (T₁ + T₂) = S.comp T₁ + S.comp T₂ :=
   ext fun _ ↦ map_add S _ _
 
+theorem sub_comp (S₁ S₂ : AdjointableMap A F G) (T : AdjointableMap A E F) :
+    (S₁ - S₂).comp T = S₁.comp T - S₂.comp T :=
+  ext fun _ ↦ rfl
+
+theorem comp_sub (S : AdjointableMap A F G) (T₁ T₂ : AdjointableMap A E F) :
+    S.comp (T₁ - T₂) = S.comp T₁ - S.comp T₂ :=
+  ext fun _ ↦ map_sub S _ _
+
 theorem smul_comp (c : ℂ) (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
     (c • S).comp T = c • (S.comp T) := ext fun _ ↦ rfl
 theorem comp_smul (c : ℂ) (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
@@ -628,6 +636,10 @@ theorem continuous_comp :
   (isometry_toContinuousLinearMap (A := A) (E := E) (F := G)).comp_continuous_iff.mp <|
     (isometry_toContinuousLinearMap.continuous.comp continuous_fst).clm_comp
       (isometry_toContinuousLinearMap.continuous.comp continuous_snd)
+
+/-- Evaluation at a vector is continuous for the operator norm on `AdjointableMap A E F`. -/
+instance instContinuousEvalConst : ContinuousEvalConst (AdjointableMap A E F) E F :=
+  .of_continuous_forget isometry_toContinuousLinearMap.continuous
 
 noncomputable instance instNormedRing : NormedRing (AdjointableMap A E E) where
   dist_eq := instNormedAddCommGroup.dist_eq
@@ -887,6 +899,29 @@ theorem inner_star_right (T : AdjointableMap A E E) (x y : E) :
     inner A x (star T y) = inner A (T x) y :=
   T.adjoint_inner_right x y
 
+/-- For a star-preserving map `φ` from a type with `Star` into adjointable operators,
+`⟪φ b x, y⟫_A = ⟪x, φ (star b) y⟫_A`. -/
+theorem inner_map_apply_left {B G : Type*} [Star B] [FunLike G B (AdjointableMap A E E)]
+    [StarHomClass G B (AdjointableMap A E E)] (φ : G) (b : B) (x y : E) :
+    inner A (φ b x) y = inner A x (φ (star b) y) := by
+  rw [map_star, inner_star_right]
+
+/-- For a star-preserving map `φ` from a type with `Star` into adjointable operators,
+`⟪x, φ b y⟫_A = ⟪φ (star b) x, y⟫_A`. -/
+theorem inner_map_apply_right {B G : Type*} [Star B] [FunLike G B (AdjointableMap A E E)]
+    [StarHomClass G B (AdjointableMap A E E)] (φ : G) (b : B) (x y : E) :
+    inner A x (φ b y) = inner A (φ (star b) x) y := by
+  rw [map_star, inner_star_left]
+
+/-- If `S` intertwines two star-preserving maps into adjointable operators, `S φ(b) = φ'(b) S`,
+then so does its adjoint: `S* φ'(b) = φ(b) S*`. -/
+theorem adjoint_comp_eq_comp_adjoint {B G G' : Type*} [InvolutiveStar B]
+    [FunLike G B (AdjointableMap A E E)] [StarHomClass G B (AdjointableMap A E E)]
+    [FunLike G' B (AdjointableMap A F F)] [StarHomClass G' B (AdjointableMap A F F)]
+    {φ : G} {φ' : G'} {S : AdjointableMap A E F} (hS : ∀ b, S.comp (φ b) = (φ' b).comp S)
+    (b : B) : S.adjoint.comp (φ' b) = (φ b).comp S.adjoint := by
+  simpa [map_star, ← star_eq_adjoint, eq_comm] using congrArg adjoint (hS (star b))
+
 /-- An endomorphism `T : AdjointableMap A E E` is self-adjoint if and only if
 `⟪T x, y⟫_A = ⟪x, T y⟫_A` for all `x, y : E`. -/
 theorem isSelfAdjoint_iff_forall_inner_eq (T : AdjointableMap A E E) :
@@ -977,6 +1012,13 @@ theorem adjoint_comp_self_nonneg (S : AdjointableMap A E F) :
   nonneg_iff_forall_inner_nonneg.mpr fun x ↦ by
     rw [comp_apply, S.adjoint_inner_right]
     exact inner_self_nonneg
+
+/-- `T* T ≤ ‖T‖ ^ 2` in the C⋆-algebra `AdjointableMap A E E`, for a rectangular adjointable map
+`T : AdjointableMap A E F`. -/
+theorem adjoint_comp_self_le_algebraMap_norm_sq (T : AdjointableMap A E F) :
+    T.adjoint.comp T ≤ algebraMap ℝ (AdjointableMap A E E) (‖T‖ ^ 2) := by
+  simpa using IsSelfAdjoint.le_algebraMap_norm_self (T.adjoint.comp T)
+    (adjoint_comp_self_nonneg T).isSelfAdjoint
 
 /-- Congruence of positivity along a rectangular adjointable map `S : AdjointableMap A E F`: if
 `0 ≤ T` on `F`, then `0 ≤ S* ∘ T ∘ S` on `E`. -/

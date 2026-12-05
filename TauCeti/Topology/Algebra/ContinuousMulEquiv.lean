@@ -20,12 +20,17 @@ isomorphic to `Multiplicative M`. These are `MulEquiv.prodMultiplicative`,
 `MulEquiv.piMultiplicative` and `Equiv.prodUnique` between the multiplicative type tags,
 upgraded to `ContinuousMulEquiv`s: the first two transport properties of topological groups, such
 as being pro-`p` or amenable, between the two shapes of a product, and the last collapses a
-product decomposition of a topological group whose second factor turns out to be trivial. Likewise,
+product decomposition of a topological group whose second factor turns out to be trivial. The
+product of two topological isomorphisms is `MulEquiv.prodCongr` upgraded to a `ContinuousMulEquiv`,
+which needs only `Mul` on the factors.
+Likewise,
 `ContinuousMulEquiv.multiplicativeAdditive` upgrades the round-trip equivalence
 `MulEquiv.multiplicativeAdditive` (`Multiplicative (Additive M) ≃ₜ* M`), and the universe lift
 `ULift M` of a topological monoid is topologically isomorphic to `M`, which is `MulEquiv.ulift`
 upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target must live in a fixed
 universe be applied to a group in a smaller one.
+Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
+into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
 
 ## Main definitions
 
@@ -38,6 +43,9 @@ universe be applied to a group in a smaller one.
 * `TauCeti.ContinuousMulEquiv.multiplicativeProdUnique`: the topological isomorphism
   `Multiplicative (M × T) ≃ₜ* Multiplicative M` for `[Unique T]`, with its evaluation lemmas
   `multiplicativeProdUnique_apply` and `multiplicativeProdUnique_symm_apply`.
+* `ContinuousMulEquiv.prodCongr`: the product `M × N ≃ₜ* M' × N'` of topological isomorphisms
+  `M ≃ₜ* M'` and `N ≃ₜ* N'` (with additive version `ContinuousAddEquiv.prodCongr`), with its
+  evaluation lemmas `prodCongr_apply` and `prodCongr_symm`.
 * `ContinuousAddEquiv.toMultiplicative`: a topological isomorphism `M ≃ₜ+ N` of additive groups
   as a topological isomorphism `Multiplicative M ≃ₜ* Multiplicative N`, with its evaluation
   lemmas `toMultiplicative_apply` and `toMultiplicative_symm_apply`.
@@ -46,6 +54,10 @@ universe be applied to a group in a smaller one.
   and `multiplicativeAdditive_symm_apply`.
 * `TauCeti.ContinuousMulEquiv.ulift`: the topological isomorphism `ULift M ≃ₜ* M`, with its
   evaluation lemmas `ulift_apply` and `ulift_symm_apply`.
+* `ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv`: the equivalence
+  `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
+  `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
+  `continuousMonoidHomCongrRightEquiv_apply_apply`.
 -/
 
 public section
@@ -137,6 +149,34 @@ theorem ContinuousMulEquiv.multiplicativeProdUnique_symm_apply (v : Multiplicati
 
 end Unique
 
+section ProdCongr
+
+variable {M M' N N' : Type*} [Mul M] [Mul M'] [Mul N] [Mul N'] [TopologicalSpace M]
+  [TopologicalSpace M'] [TopologicalSpace N] [TopologicalSpace N']
+
+/-- The product of two topological isomorphisms, as a topological isomorphism of the products.
+This is `MulEquiv.prodCongr` as a `ContinuousMulEquiv`, needing only `Mul` on the factors. -/
+@[to_additive /-- The product of two topological isomorphisms of additive structures, as a
+topological isomorphism of the products. This is `AddEquiv.prodCongr` as a `ContinuousAddEquiv`,
+needing only `Add` on the factors. -/]
+def _root_.ContinuousMulEquiv.prodCongr (e : M ≃ₜ* M') (e' : N ≃ₜ* N') : M × N ≃ₜ* M' × N' where
+  toEquiv := e.toEquiv.prodCongr e'.toEquiv
+  map_mul' _ _ := Prod.ext (map_mul e _ _) (map_mul e' _ _)
+  continuous_toFun := e.continuous.prodMap e'.continuous
+  continuous_invFun := e.symm.continuous.prodMap e'.symm.continuous
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.prodCongr_apply (e : M ≃ₜ* M') (e' : N ≃ₜ* N') (x : M × N) :
+    e.prodCongr e' x = (e x.1, e' x.2) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.prodCongr_symm (e : M ≃ₜ* M') (e' : N ≃ₜ* N') :
+    (e.prodCongr e').symm = e.symm.prodCongr e'.symm :=
+  (rfl)
+
+end ProdCongr
+
 section ToMultiplicative
 
 variable {M N : Type*} [Add M] [Add N] [TopologicalSpace M] [TopologicalSpace N]
@@ -211,5 +251,36 @@ theorem ContinuousMulEquiv.ulift_symm_apply (x : M) :
   (rfl)
 
 end ULift
+
+section HomCongr
+
+variable {M N N' : Type*} [Monoid M] [Monoid N] [Monoid N'] [TopologicalSpace M]
+  [TopologicalSpace N] [TopologicalSpace N']
+
+/-- The equivalence `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with a topological
+isomorphism `e : N ≃ₜ* N'`. This is `MulEquiv.monoidHomCongrRightEquiv` for continuous
+homomorphisms. -/
+@[to_additive /-- The equivalence `(M →ₜ+ N) ≃ (M →ₜ+ N')` given by postcomposition with a
+topological isomorphism `e : N ≃ₜ+ N'`. This is `AddEquiv.addMonoidHomCongrRightEquiv` for
+continuous homomorphisms. -/]
+def _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv (e : N ≃ₜ* N') :
+    (M →ₜ* N) ≃ (M →ₜ* N') where
+  toFun φ := e.toContinuousMonoidHom.comp φ
+  invFun φ := e.symm.toContinuousMonoidHom.comp φ
+  left_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.symm_apply_apply _
+  right_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.apply_symm_apply _
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply (e : N ≃ₜ* N')
+    (φ : M →ₜ* N) (x : M) : e.continuousMonoidHomCongrRightEquiv φ x = e (φ x) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N ≃ₜ* N') :
+    (e.continuousMonoidHomCongrRightEquiv : (M →ₜ* N) ≃ (M →ₜ* N')).symm =
+      e.symm.continuousMonoidHomCongrRightEquiv :=
+  (rfl)
+
+end HomCongr
 
 end TauCeti

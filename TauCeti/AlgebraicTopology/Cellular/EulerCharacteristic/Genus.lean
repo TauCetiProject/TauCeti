@@ -30,8 +30,9 @@ connected homologically oriented surface `M`, the native computation `χ(M) = 2 
 (`TauCeti.HomologicalOrientation.genus_eq_surfaceGenus`); so `χ(M) = 2 - 2 · genus M` holds if and
 only if `b₁(M)` is even
 (`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank`). Evenness
-of `b₁` itself needs the nondegenerate alternating intersection pairing from Poincaré duality, and
-is not asserted here.
+of `b₁` is not asserted here; for compact connected Riemann surfaces it is
+`TauCeti.RiemannSurface.even_finrank_singularHomology_one`, proved from
+`χ = 2 - 2 · genus`.
 
 ## Main definitions
 
@@ -60,10 +61,9 @@ is not asserted here.
   `TauCeti.RiemannSurface.eulerChar_realProjectiveSpace_two_ne_two_sub_two_mul_genus`: the real
   projective plane has `χ = 1` and genus `0`, and `χ = 2 - 2 · genus` fails, since `χ(RP²) = 1` is
   odd.
+* `TauCeti.RiemannSurface.genus_onePoint_complex`: the Riemann sphere has genus `0`.
 
-The Riemann sphere and the level-one modular curve have genus `0`: see
-`TauCeti.RiemannSurface.genus_onePoint_complex` and
-`TauCeti.ModularGroup.genus_compactifiedQuotient`.
+The level-one modular curve has genus `0`: see `TauCeti.ModularGroup.genus_compactifiedQuotient`.
 
 ## References
 
@@ -164,6 +164,11 @@ theorem eulerChar_realProjectiveSpace_two_ne_two_sub_two_mul_genus :
   rw [eulerChar_realProjectiveSpace, genus_realProjectiveSpace_two]
   decide
 
+/-- **The Riemann sphere has genus `0`**: its Euler characteristic is `2`. -/
+@[simp]
+theorem genus_onePoint_complex : genus (OnePoint ℂ) = 0 :=
+  genus_eq_of_eulerChar_eq (by rw [eulerChar_onePoint, Complex.finrank_real_complex]; norm_num)
+
 end Checks
 
 end RiemannSurface
@@ -187,8 +192,8 @@ theorem genus_eq_surfaceGenus : genus M = surfaceGenus M := by
 
 /-- **The Euler number of a closed oriented surface.** On a compact connected homologically
 oriented surface of finite CW type, `χ(M) = 2 - 2 · genus M` holds if and only if the first
-rational Betti number is even. Evenness itself follows from Poincaré duality and is not asserted
-here. -/
+rational Betti number is even. Evenness itself is not asserted here; for compact connected Riemann
+surfaces it is `TauCeti.RiemannSurface.even_finrank_singularHomology_one`. -/
 theorem eulerChar_eq_two_sub_two_mul_genus_iff_even_finrank :
     eulerChar M = 2 - 2 * genus M ↔ Even (finrank ℚ
       (((singularHomologyFunctor (ModuleCat.{0} ℚ) 1).obj (ModuleCat.of ℚ ℚ)).obj

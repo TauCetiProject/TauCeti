@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Geometry.Manifold.Riemannian.Poisson
+import TauCeti.MeasureTheory.Function.L2Space.Pairing
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Schrödinger operators with a nonnegative potential on a closed manifold
@@ -54,6 +56,10 @@ of this operator on `H¹(M)` is therefore available at every configuration with 
 
 * `TauCeti.Manifold.SobolevH1.potentialForm_apply`,
   `TauCeti.Manifold.SobolevH1.potentialForm_ofSmooth`: `P_V(w, v) = ∫ V w v dV`.
+* `TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_ofSmooth_self`: for a continuous
+  potential, `D(v, v) + P_V(v, v) = ∫ ‖∇v‖² + V v² dV` for a smooth function `v`.
+* `TauCeti.Manifold.SobolevH1.dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner`: a smooth
+  eigenfunction of `Δ⁺ + V` is a weak eigenfunction against all of `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.potentialForm_self_nonneg`,
   `TauCeti.Manifold.SobolevH1.potentialForm_self_le`: `0 ≤ P_V(w, w) ≤ ‖V‖_∞ ‖w‖²_{L²}` for
   `V ≥ 0`.
@@ -134,16 +140,21 @@ theorem potentialForm_self_nonneg {V : Lp ℝ ∞ (riemannianVolume I M)}
   filter_upwards [hV] with x hx
   simpa [mul_assoc] using mul_nonneg hx (mul_self_nonneg (toLp w x))
 
-/-- The potential form is bounded on the diagonal by the `L²` norm:
-`P_V(w, w) ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
-theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
-    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
+/-- The absolute value of the potential form is bounded on the diagonal by the `L²` norm:
+`|P_V(w, w)| ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem abs_potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    |potentialForm V w w| ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
   have h := (ContinuousLinearMap.mul ℝ ℝ).norm_holder_apply_apply_le (r := 2) V (toLp w)
   have hmul : ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ 1 := ContinuousLinearMap.opNorm_mul_le ℝ ℝ
   rw [potentialForm_eq_inner]
-  refine (real_inner_le_norm _ _).trans ?_
+  refine (abs_real_inner_le_norm _ _).trans ?_
   have hVw := mul_nonneg (norm_nonneg V) (norm_nonneg (toLp w))
   nlinarith [mul_le_mul_of_nonneg_right hmul hVw, norm_nonneg (toLp w)]
+
+/-- The potential form is bounded above by `‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 :=
+  (le_abs_self _).trans (abs_potentialForm_self_le V w)
 
 /-- The potential form of two smooth functions is `∫ V u v dV`. -/
 @[simp]
@@ -162,6 +173,52 @@ theorem potentialForm_ofSmooth_right (V : Lp ℝ ∞ (riemannianVolume I M)) (w 
   refine integral_congr_ae ?_
   filter_upwards [toLp_ofSmooth_ae_eq φ] with x hx
   rw [hx]
+
+/-- For a continuous potential `V` represented by `pV ∈ L^∞(M)`, the Schrödinger form of a smooth
+function `v` is `D(v, v) + P_V(v, v) = ∫ ‖∇v‖² + V v² dV`. -/
+theorem dirichletForm_add_potentialForm_ofSmooth_self {V : M → ℝ} (hV : Continuous V)
+    (pV : Lp ℝ ∞ (riemannianVolume I M)) (hrepV : pV =ᵐ[riemannianVolume I M] V)
+    (v : C^∞⟮I, M; ℝ⟯) :
+    dirichletForm (ofSmooth v) (ofSmooth v) + potentialForm pV (ofSmooth v) (ofSmooth v) =
+      ∫ x, ‖mgradient I v x‖ ^ 2 + V x * v x ^ 2 ∂riemannianVolume I M := by
+  rw [dirichletForm_ofSmooth, potentialForm_ofSmooth, integral_add]
+  · simp only [real_inner_self_eq_norm_sq]
+    congr 1
+    exact integral_congr_ae (hrepV.mono fun x hx ↦ by
+      dsimp only
+      rw [hx, pow_two, mul_assoc])
+  · have hgrad := (continuous_norm_mgradient (v.contMDiff.of_le (by simp))).pow 2
+    exact hgrad.integrable_of_compactSpace
+  · exact (hV.mul ((map_continuous v).pow 2)).integrable_of_compactSpace
+
+/-- **Smooth eigenfunctions are weak eigenfunctions.** On a closed manifold with a `C¹` metric,
+let `V` be a continuous potential represented by `pV ∈ L^∞(M)`. A smooth solution `g` of
+`Δ⁺g + V g = μ g`, where `Δ⁺ = -div grad`, satisfies `D(z, g) + P_V(z, g) = μ ⟪z, g⟫_{L²}` for
+every `z ∈ H¹(M)`. -/
+theorem dirichletForm_add_potentialForm_ofSmooth_eq_mul_inner [I.Boundaryless] [IsManifold I ∞ M]
+    [T2Space M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {V : M → ℝ}
+    (hV : Continuous V) (pV : Lp ℝ ∞ (riemannianVolume I M))
+    (hrepV : pV =ᵐ[riemannianVolume I M] V) {μ : ℝ} {g : C^∞⟮I, M; ℝ⟯}
+    (hg : ∀ x, -laplaceBeltrami I g x + V x * g x = μ * g x) (z : SobolevH1 I M) :
+    dirichletForm z (ofSmooth g) + potentialForm pV z (ofSmooth g) =
+      μ * ⟪toLp z, toLp (ofSmooth g)⟫_ℝ := by
+  have hL2 (f : M → ℝ) (hf : Continuous f) :
+      Integrable (fun x ↦ toLp z x * f x) (riemannianVolume I M) :=
+    (Lp.memLp (toLp z)).integrable_mul
+      (hf.memLp_of_hasCompactSupport (p := 2) (HasCompactSupport.of_compactSpace f))
+  have hP : ∫ x, pV x * toLp z x * g x ∂riemannianVolume I M =
+      ∫ x, toLp z x * (V x * g x) ∂riemannianVolume I M :=
+    integral_congr_ae (hrepV.mono fun x hx ↦ by
+      dsimp only
+      rw [hx]
+      ring)
+  rw [dirichletForm_ofSmooth_right, potentialForm_ofSmooth_right, inner_toLp_ofSmooth_right, hP,
+    ← integral_add (hL2 (fun x ↦ -laplaceBeltrami I g x)
+      (continuous_laplaceBeltrami (g.contMDiff.of_le (by simp))).neg)
+      (hL2 (fun x ↦ V x * g x) (hV.mul (map_continuous g))), ← integral_const_mul]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  dsimp only
+  linear_combination toLp z x * hg x
 
 /-! ### Coercivity -/
 
@@ -270,9 +327,9 @@ theorem existsUnique_dirichletForm_add_potentialForm_eq {V : Lp ℝ ∞ (riemann
     ∃! w : SobolevH1 I M, ∀ v, dirichletForm w v + potentialForm V w v =
       ∫ x, f x * toLp v x ∂riemannianVolume I M := by
   -- The right-hand side as a continuous linear functional.
-  set ℓ : StrongDual ℝ (SobolevH1 I M) := (innerSL ℝ f).comp toLp
-  have hℓ (v : SobolevH1 I M) : ℓ v = ∫ x, f x * toLp v x ∂riemannianVolume I M := by
-    simp [ℓ, L2.inner_def, mul_comm]
+  set ℓ : StrongDual ℝ (SobolevH1 I M) := Lp.pairingL f toLp
+  have hℓ (v : SobolevH1 I M) : ℓ v = ∫ x, f x * toLp v x ∂riemannianVolume I M :=
+    Lp.pairingL_apply f toLp v
   simpa only [add_apply, hℓ] using
     (isCoercive_dirichletForm_add_potentialForm hV₀ hV).existsUnique_forall_eq ℓ
 

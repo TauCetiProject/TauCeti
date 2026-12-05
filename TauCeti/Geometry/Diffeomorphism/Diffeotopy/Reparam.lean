@@ -58,8 +58,13 @@ respect homotopy.
   concatenation.
 * `TauCeti.Diffeotopy.final_concat`: a concatenation ends at `ψ₁ ∘ φ₁`.
 * `TauCeti.Diffeotopy.isCollared_concat`: every concatenation is collared.
-* `TauCeti.Diffeotopy.reparam_homotopic`: a reparametrization fixing both ends is homotopic to
-  the original diffeotopy.
+* `TauCeti.Diffeotopy.isHomotopy_reparam`, `reparam_homotopic`: a reparametrization fixing both
+  ends is homotopic to the original diffeotopy, through time slices of the original diffeotopy.
+* `TauCeti.Diffeotopy.isHomotopy_reverse`: the homotopy from the reversal to the pointwise
+  inverse, through composites of time slices of the original diffeotopy.
+* `TauCeti.Diffeotopy.IsHomotopy.reparam`: reparametrizing a homotopy in time.
+* `TauCeti.Diffeotopy.exists_reparam_timeSlice_eq_comp`: every diffeotopy has a reparametrization
+  fixing both ends whose time slices are those of a jointly smooth real-time family.
 * `TauCeti.Diffeotopy.concat_homotopic_trans`, `reverse_homotopic_symm`: the path-class laws of
   concatenation and reversal.
 * `TauCeti.Diffeotopy.concat_reverse_homotopic_refl`: reversal inverts concatenation up to
@@ -334,41 +339,69 @@ variable (Φ Ψ)
 /-- **Every concatenation is collared**, whether or not its factors are: it is the identity up to
 time `1 / 8` and equal to its final diffeomorphism from time `7 / 8` on. -/
 theorem isCollared_concat (hn : n ≤ ∞) : (Φ.concat Ψ hn).IsCollared := by
-  have hcoe : Continuous fun t : I ↦ (t : ℝ) := continuous_subtypeVal
-  have h₀ : ∀ᶠ t : I in 𝓝 0, (t : ℝ) < 1 / 8 :=
-    (isOpen_lt hcoe continuous_const).mem_nhds (by norm_num [Set.Icc.coe_zero])
-  have h₁ : ∀ᶠ t : I in 𝓝 1, 7 / 8 < (t : ℝ) :=
-    (isOpen_lt continuous_const hcoe).mem_nhds (by norm_num [Set.Icc.coe_one])
-  refine ⟨h₀.mono fun t ht ↦ _root_.Diffeomorph.ext fun x ↦ ?_,
-    h₁.mono fun t ht ↦ _root_.Diffeomorph.ext fun x ↦ ?_⟩
-  · rw [timeSlice_apply, concat_apply_of_le _ _ _ (by linarith),
-      collaredSmoothTransitionUnit_eq_zero_of_le (by linarith), apply_zero,
-      _root_.Diffeomorph.coe_refl, id_eq]
-  · rw [timeSlice_apply, final_apply, concat_apply_of_ge _ _ _ (by linarith),
-      concat_apply_of_ge _ _ _ (by norm_num), Set.Icc.coe_one,
-      collaredSmoothTransitionUnit_eq_one_of_ge (by linarith),
-      collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)]
+  -- Both time maps are constant near each end of the interval.
+  rw [concat_def]
+  refine (isCollared_reparam_iff.2 ⟨?_, ?_⟩).trans (isCollared_reparam_iff.2 ⟨?_, ?_⟩)
+  · exact (collaredFirstHalf_eventually_eq_zero hn).mono fun t ht ↦ by
+      rw [ht, collaredFirstHalf_zero]
+  · exact (collaredFirstHalf_eventually_eq_one hn).mono fun t ht ↦ by
+      rw [ht, collaredFirstHalf_one]
+  · exact (collaredSecondHalf_eventually_eq_zero hn).mono fun t ht ↦ by
+      rw [ht, collaredSecondHalf_zero]
+  · exact (collaredSecondHalf_eventually_eq_one hn).mono fun t ht ↦ by
+      rw [ht, collaredSecondHalf_one]
 
 /-! ### Homotopy laws -/
 
 section Homotopy
 
 /-- **A reparametrization fixing both ends is homotopic to the original diffeotopy**, through the
-straight-line homotopy `((x, t), s) ↦ φ_{(1 - s) ρ t + s t} x` of time maps. -/
-theorem reparam_homotopic {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
-    (Φ.reparam ρ).Homotopic Φ := by
+straight-line homotopy `((x, t), s) ↦ φ_{(1 - s) ρ t + s t} x` of time maps, with inverse
+`((x, t), s) ↦ φ_{(1 - s) ρ t + s t}⁻¹ x` in the space variable. Every intermediate map is a time
+slice of `Φ`. -/
+theorem isHomotopy_reparam {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
+    IsHomotopy (Φ.reparam ρ) Φ (fun q ↦ Φ (Set.Icc.convexComb (ρ q.1.2) q.1.2 q.2, q.1.1))
+      (fun q ↦ Φ.symm (Set.Icc.convexComb (ρ q.1.2) q.1.2 q.2, q.1.1)) := by
   have hτ : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) ((𝓡∂ 1).prod J) n
       fun q : (M × I) × I ↦ (Set.Icc.convexComb (ρ q.1.2) q.1.2 q.2, q.1.1) :=
     ((ρ.contMDiff.comp (contMDiff_snd.comp contMDiff_fst)).convexComb
       (contMDiff_snd.comp contMDiff_fst) contMDiff_snd).prodMk (contMDiff_fst.comp contMDiff_fst)
-  refine homotopic_iff.mpr ⟨fun q ↦ Φ (Set.Icc.convexComb (ρ q.1.2) q.1.2 q.2, q.1.1),
-    fun q ↦ Φ.symm (Set.Icc.convexComb (ρ q.1.2) q.1.2 q.2, q.1.1), Φ.contMDiff.comp hτ,
-    fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_, fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ,
-    fun x t s ↦ symm_apply_apply_mk _ _ _, fun x t s ↦ apply_symm_apply_mk _ _ _⟩
+  refine isHomotopy_iff.2 ⟨Φ.contMDiff.comp hτ, fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_,
+    fun x s ↦ ?_, Φ.symm.contMDiff.comp hτ, fun x t s ↦ symm_apply_apply_mk _ _ _,
+    fun x t s ↦ apply_symm_apply_mk _ _ _⟩
   · simp only [Set.Icc.convexComb_zero, cylinderMap_apply, reparam_apply_of_map_zero _ h₀]
   · simp only [Set.Icc.convexComb_one, cylinderMap_apply]
   · simp only [h₀, Set.Icc.convexComb_eq, apply_zero]
   · simp only [h₁, Set.Icc.convexComb_eq, final_apply, reparam_apply_of_map_zero _ h₀]
+
+/-- **A reparametrization fixing both ends is homotopic to the original diffeotopy**, through the
+straight-line homotopy `((x, t), s) ↦ φ_{(1 - s) ρ t + s t} x` of time maps. -/
+theorem reparam_homotopic {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
+    (Φ.reparam ρ).Homotopic Φ :=
+  (Φ.isHomotopy_reparam h₀ h₁).homotopic
+
+/-- **Every diffeotopy has a reparametrization by the restriction of a real-time family.** There
+are a `C^n` reparametrization `ρ` of the unit interval fixing both ends, so that `Φ.reparam ρ` is
+homotopic to `Φ` relative to both time ends (`TauCeti.Diffeotopy.reparam_homotopic`), and a `C^n`
+map `c : ℝ → [0, 1]` such that the time slices of `Φ.reparam ρ` are `φ_{c t}` and the family
+`u ↦ φ_{c u}`, `u ∈ ℝ`, and its inverses are `C^n` jointly in time and space. Here `c` is the
+collared smooth transition and `ρ` is its restriction to the unit interval. -/
+theorem exists_reparam_timeSlice_eq_comp (hn : n ≤ ∞) :
+    ∃ (ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) (c : ℝ → I), ρ 0 = 0 ∧ ρ 1 = 1 ∧
+      ContMDiff 𝓘(ℝ, ℝ) (𝓡∂ 1) n c ∧ (∀ t : I, (Φ.reparam ρ).timeSlice t = Φ.timeSlice (c t)) ∧
+      ContMDiff (𝓘(ℝ, ℝ).prod J) J n (fun p : ℝ × M ↦ Φ (c p.1, p.2)) ∧
+      ContMDiff (𝓘(ℝ, ℝ).prod J) J n (fun p : ℝ × M ↦ Φ.symm (c p.1, p.2)) := by
+  have hc : ContMDiff 𝓘(ℝ, ℝ) (𝓡∂ 1) n collaredSmoothTransitionUnit :=
+    contMDiff_collaredSmoothTransitionUnit hn
+  let ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯ :=
+    ⟨fun t ↦ collaredSmoothTransitionUnit t, hc.comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))⟩
+  have hρ₀ : ρ 0 = 0 := collaredSmoothTransitionUnit_eq_zero_of_le (by norm_num)
+  refine ⟨ρ, collaredSmoothTransitionUnit, hρ₀,
+    collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num), hc,
+    fun t ↦ _root_.Diffeomorph.ext fun x ↦ ?_, Φ.contMDiff.comp (hc.prodMap contMDiff_id),
+    Φ.symm.contMDiff.comp (hc.prodMap contMDiff_id)⟩
+  rw [timeSlice_apply, timeSlice_apply, reparam_apply_of_map_zero _ hρ₀]
+  rfl
 
 /-- **The path-class law of concatenation.** The concatenation of `Φ` and `Ψ` is homotopic to their
 pointwise composite `ψ_t ∘ φ_t`. -/
@@ -377,9 +410,16 @@ theorem concat_homotopic_trans (hn : n ≤ ∞) : (Φ.concat Ψ hn).Homotopic (�
   exact (Φ.reparam_homotopic (collaredFirstHalf_zero hn) (collaredFirstHalf_one hn)).trans_congr
     (Ψ.reparam_homotopic (collaredSecondHalf_zero hn) (collaredSecondHalf_one hn))
 
-/-- **The path-class law of time reversal.** The reversal `φ_{1 - t} ∘ φ₁⁻¹` is homotopic to the
-pointwise inverse `φ_t⁻¹`, through `((x, t), s) ↦ φ_{(1 - s)(1 - t)} (φ_{(1 - s) + s t}⁻¹ x)`. -/
-theorem reverse_homotopic_symm : Φ.reverse.Homotopic Φ.symm := by
+/-- **Time reversal is homotopic to the pointwise inverse**, through the homotopy
+`((x, t), s) ↦ φ_{(1 - s)(1 - t)} (φ_{(1 - s) + s t}⁻¹ x)`, with inverse
+`((x, t), s) ↦ φ_{(1 - s) + s t} (φ_{(1 - s)(1 - t)}⁻¹ x)` in the space variable. Every
+intermediate map is a composite `φ_a ∘ φ_b⁻¹` of time slices of `Φ`. -/
+theorem isHomotopy_reverse :
+    IsHomotopy Φ.reverse Φ.symm
+      (fun q ↦ Φ (Set.Icc.convexComb (σ q.1.2) 0 q.2,
+        Φ.symm (Set.Icc.convexComb 1 q.1.2 q.2, q.1.1)))
+      (fun q ↦ Φ (Set.Icc.convexComb 1 q.1.2 q.2,
+        Φ.symm (Set.Icc.convexComb (σ q.1.2) 0 q.2, q.1.1))) := by
   have ha : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (𝓡∂ 1) n
       fun q : (M × I) × I ↦ Set.Icc.convexComb (σ q.1.2) 0 q.2 :=
     (contMDiff_symm.comp (contMDiff_snd.comp contMDiff_fst)).convexComb contMDiff_const
@@ -387,11 +427,7 @@ theorem reverse_homotopic_symm : Φ.reverse.Homotopic Φ.symm := by
   have hb : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (𝓡∂ 1) n
       fun q : (M × I) × I ↦ Set.Icc.convexComb 1 q.1.2 q.2 :=
     contMDiff_const.convexComb (contMDiff_snd.comp contMDiff_fst) contMDiff_snd
-  -- The inverse homotopy is `((x, t), s) ↦ φ_{(1 - s) + s t} (φ_{(1 - s)(1 - t)}⁻¹ x)`.
-  refine homotopic_iff.mpr ⟨fun q ↦ Φ (Set.Icc.convexComb (σ q.1.2) 0 q.2,
-      Φ.symm (Set.Icc.convexComb 1 q.1.2 q.2, q.1.1)),
-    fun q ↦ Φ (Set.Icc.convexComb 1 q.1.2 q.2, Φ.symm (Set.Icc.convexComb (σ q.1.2) 0 q.2, q.1.1)),
-    Φ.contMDiff.comp (ha.prodMk (Φ.symm.contMDiff.comp
+  refine isHomotopy_iff.2 ⟨Φ.contMDiff.comp (ha.prodMk (Φ.symm.contMDiff.comp
       (hb.prodMk (contMDiff_fst.comp contMDiff_fst)))),
     fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_, fun x s ↦ ?_,
     Φ.contMDiff.comp (hb.prodMk (Φ.symm.contMDiff.comp
@@ -404,7 +440,32 @@ theorem reverse_homotopic_symm : Φ.reverse.Homotopic Φ.symm := by
   · simp only [symm_one, Set.Icc.convexComb_eq, apply_zero, final_reverse]
     rw [final_def, symm_timeSlice_apply]
 
+/-- **The path-class law of time reversal.** The reversal `φ_{1 - t} ∘ φ₁⁻¹` is homotopic to the
+pointwise inverse `φ_t⁻¹`, through `((x, t), s) ↦ φ_{(1 - s)(1 - t)} (φ_{(1 - s) + s t}⁻¹ x)`. -/
+theorem reverse_homotopic_symm : Φ.reverse.Homotopic Φ.symm :=
+  Φ.isHomotopy_reverse.homotopic
+
 variable {Φ Ψ} {Φ' Ψ' : Diffeotopy J n M}
+
+/-- **Reparametrizing a homotopy.** A homotopy `G` from `Φ` to `Ψ` fixing both time ends,
+reparametrized in time by a map `ρ` fixing both ends of the interval, is a homotopy
+`((x, t), s) ↦ G ((x, ρ t), s)` from `Φ.reparam ρ` to `Ψ.reparam ρ`. -/
+theorem IsHomotopy.reparam {G K : (M × I) × I → M} (h : IsHomotopy Φ Ψ G K)
+    {ρ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
+    IsHomotopy (Φ.reparam ρ) (Ψ.reparam ρ) (fun q ↦ G ((q.1.1, ρ q.1.2), q.2))
+      (fun q ↦ K ((q.1.1, ρ q.1.2), q.2)) := by
+  obtain ⟨hG, hG₀, hG₁, hx₀, hx₁, hK, hl, hr⟩ := isHomotopy_iff.1 h
+  have hτ : ContMDiff ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) ((J.prod (𝓡∂ 1)).prod (𝓡∂ 1)) n
+      fun q : (M × I) × I ↦ ((q.1.1, ρ q.1.2), q.2) :=
+    ((contMDiff_fst.comp contMDiff_fst).prodMk
+      (ρ.contMDiff.comp (contMDiff_snd.comp contMDiff_fst))).prodMk contMDiff_snd
+  refine isHomotopy_iff.2 ⟨hG.comp hτ, fun p ↦ ?_, fun p ↦ ?_, fun x s ↦ ?_, fun x s ↦ ?_,
+    hK.comp hτ, fun x t s ↦ hl x _ s, fun x t s ↦ hr x _ s⟩
+  all_goals dsimp only
+  · rw [hG₀, cylinderMap_apply, cylinderMap_apply, reparam_apply_of_map_zero _ h₀]
+  · rw [hG₁, cylinderMap_apply, cylinderMap_apply, reparam_apply_of_map_zero _ h₀]
+  · rw [h₀, hx₀]
+  · rw [h₁, hx₁, final_apply, final_apply, reparam_apply_of_map_zero _ h₀, h₁]
 
 /-- Concatenation is compatible with homotopy. -/
 theorem Homotopic.concat_congr (h : Φ.Homotopic Φ') (h' : Ψ.Homotopic Ψ') (hn : n ≤ ∞) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # Matrices preserving a symmetric matrix over a field
@@ -15,7 +15,7 @@ Let `A` be a symmetric matrix over a field of characteristic different from two.
 with `Xᵀ * A * X = A`, which form `Matrix.isometryMatrices A`, act transitively on the vectors `x`
 with a given nonzero value of `xᵀ A x`, by the reflection transport
 `QuadraticMap.reflectionTransport`. When `A` is moreover nondegenerate, these matrices are
-identified with the isometry group `LinearMap.BilinForm.isometryGroup` of the bilinear form with
+identified with the isometry group `LinearMap.isometryGroup` of the bilinear form with
 Gram matrix `A`, so the orbit–stabilizer theorem `MulAction.orbitProdStabilizerEquivGroup` gives
 `#O(A) = N(c) · #Stab(e)` for any `e` with `eᵀ A e = c ≠ 0`, where `N(c)` is the number of
 solutions of `xᵀ A x = c`. When `A` is block diagonal with last block the `1 × 1` matrix `(c)` and
@@ -67,7 +67,7 @@ theorem exists_mem_isometryMatrices_mulVec_eq [NeZero (2 : F)] {A : Matrix ι ι
       (Pi.basisFun F ι) (X := LinearMap.toMatrix' G.toLinearMap)).mp
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at h
     refine h ?_
-    rwa [Matrix.toLin_eq_toLin', Matrix.toLin'_toMatrix']
+    rwa [Matrix.toLin_eq_toLin', Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
   · rw [LinearMap.toMatrix'_mulVec]
     exact QuadraticMap.reflectionTransport_apply _ x y _ _
 

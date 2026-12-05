@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
 # Powers of s-finite, finite and Markov kernels
@@ -15,9 +16,14 @@ Iterating an s-finite kernel remains s-finite; iterating a uniformly finite kern
 uniformly finite. The latter permits taking finite transition masses, and thus nonnegative real
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
-Every power of a kernel preserves each of its invariant measures.
+Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
+measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
+mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
+measurable map `f` under each transition `η s` is `κ (f s)`, the same holds for all powers of `η`
+and `κ`.
 
-The powers of a deterministic kernel are the deterministic kernels of the iterates. Restricting
+The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
+that one step keeps fixed is kept fixed by every power. Restricting
 the Chapman–Kolmogorov integral to one intermediate state bounds `(κ ^ (m + n)) x s` below by
 `(κ ^ m) x {y} * (κ ^ n) y s`; this is how positivity of multi-step transition masses propagates
 along paths of states.
@@ -63,6 +69,33 @@ variable {α : Type*} [MeasurableSpace α]
 /-- The unit of the monoid of kernels `Kernel α α` is the identity kernel. -/
 theorem one_def : (1 : Kernel α α) = Kernel.id := (rfl)
 
+/-- The unit kernel returns the Dirac measure at the starting state. -/
+@[simp] theorem one_apply (x : α) : (1 : Kernel α α) x = Measure.dirac x := by
+  rw [one_def, id_apply]
+
+/-- Multiplication in the monoid of kernels `Kernel α α` is composition. -/
+theorem mul_def (κ η : Kernel α α) : κ * η = κ ∘ₖ η := (rfl)
+
+variable (α) in
+/-- Markov kernels form a submonoid of the monoid `Kernel α α`, whose multiplication is
+composition. -/
+def markovSubmonoid : Submonoid (Kernel α α) where
+  carrier := {κ | IsMarkovKernel κ}
+  mul_mem' {κ η} (_ : IsMarkovKernel κ) (_ : IsMarkovKernel η) := by
+    rw [Set.mem_ofPred_eq, mul_def]
+    infer_instance
+  one_mem' := by
+    rw [Set.mem_ofPred_eq, one_def]
+    infer_instance
+
+/-- Membership in `markovSubmonoid` is being a Markov kernel. -/
+@[simp]
+theorem mem_markovSubmonoid {κ : Kernel α α} : κ ∈ markovSubmonoid α ↔ IsMarkovKernel κ :=
+  Iff.rfl
+
+/-- An element of `markovSubmonoid` is a Markov kernel. -/
+instance (κ : markovSubmonoid α) : IsMarkovKernel (κ : Kernel α α) := κ.property
+
 /-- Every power of a kernel preserves each of its invariant measures. -/
 @[simp]
 theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invariant ν)
@@ -72,6 +105,34 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
   | succ n ih =>
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
+
+/-- For an invariant measure `π` of a Markov kernel `κ` and a measurable set `A`, the chain
+started from `π` restricted to `A` carries mass at most `t` times the one-step flow
+`∫⁻ x in A, κ x Aᶜ ∂π` outside `A` after `t` steps. -/
+theorem Invariant.pow_comp_restrict_apply_compl_le {κ : Kernel α α} [IsMarkovKernel κ]
+    {π : Measure α} (hπ : κ.Invariant π) {A : Set α} (hA : MeasurableSet A) (t : ℕ) :
+    ((κ ^ t) ∘ₘ π.restrict A) Aᶜ ≤ t * ∫⁻ x in A, κ x Aᶜ ∂π := by
+  induction t with
+  | zero => simp [one_def, hA.compl]
+  | succ t ih =>
+    set ν := (κ ^ t) ∘ₘ π.restrict A
+    -- The law at time `t` of the chain started from `π` restricted to `A` is at most `π`.
+    have hν : ν ≤ π :=
+      (Measure.bind_mono_left (κ ^ t).aemeasurable Measure.restrict_le_self).trans_eq
+        (hπ.pow_comp t)
+    -- Multiplication in the kernel monoid is composition, so `κ ^ (1 + t) = κ ∘ₖ κ ^ t`.
+    rw [Nat.add_comm, pow_add, pow_one, ← Measure.comp_assoc,
+      Measure.bind_apply hA.compl κ.aemeasurable, ← lintegral_add_compl _ hA]
+    calc ∫⁻ x in A, κ x Aᶜ ∂ν + ∫⁻ x in Aᶜ, κ x Aᶜ ∂ν
+        ≤ ∫⁻ x in A, κ x Aᶜ ∂π + ∫⁻ _ in Aᶜ, 1 ∂ν :=
+          add_le_add (lintegral_mono' (Measure.restrict_mono le_rfl hν) le_rfl)
+            (lintegral_mono fun _ ↦ prob_le_one)
+      _ ≤ ∫⁻ x in A, κ x Aᶜ ∂π + t * ∫⁻ x in A, κ x Aᶜ ∂π := by
+          rw [setLIntegral_one]
+          exact add_le_add le_rfl ih
+      _ = ((1 + t : ℕ) : ENNReal) * ∫⁻ x in A, κ x Aᶜ ∂π := by
+          push_cast
+          ring
 
 /-- A kernel intertwining two one-step kernels also intertwines all their powers. -/
 theorem comp_pow_eq_pow_comp_of_comp_eq {β : Type*} [MeasurableSpace β]
@@ -83,6 +144,18 @@ theorem comp_pow_eq_pow_comp_of_comp_eq {β : Type*} [MeasurableSpace β]
     -- Use the composition form of powers; the monoid instance does not expose multiplication.
     simp only [Nat.add_comm n 1, pow_add, pow_one]
     rw [← comp_assoc, h, comp_assoc, ih, comp_assoc]
+
+/-- If the law of `f` under every transition `η s` is `κ (f s)`, then the law of `f` under every
+`n`-step transition `(η ^ n) s` is `(κ ^ n) (f s)`: the map `f` intertwines `η` with `κ`, hence
+also their powers. -/
+theorem map_pow_apply_of_map_apply {β : Type*} [MeasurableSpace β] {η : Kernel β β}
+    {κ : Kernel α α} {f : β → α} (hf : Measurable f) (h : ∀ s, (η s).map f = κ (f s)) (n : ℕ)
+    (s : β) : ((η ^ n) s).map f = (κ ^ n) (f s) := by
+  have hiff (θ : Kernel β β) (ρ : Kernel α α) :
+      deterministic f hf ∘ₖ θ = ρ ∘ₖ deterministic f hf ↔ ∀ s, (θ s).map f = ρ (f s) := by
+    simp only [Kernel.ext_iff, deterministic_comp_eq_map, comp_deterministic_eq_comap,
+      map_apply _ hf, comap_apply]
+  exact (hiff _ _).1 (comp_pow_eq_pow_comp_of_comp_eq ((hiff η κ).2 h) n) s
 
 /-- A measure invariant under a kernel is invariant under every natural power of it. -/
 theorem Invariant.pow {κ : Kernel α α} {μ : Measure α} (hκ : κ.Invariant μ) (n : ℕ) :
@@ -103,6 +176,20 @@ theorem deterministic_pow {f : α → α} (hf : Measurable f) (n : ℕ) :
   | succ n ih =>
     rw [pow_add, pow_one, ih, deterministic_comp_deterministic]
     simp_rw [Function.iterate_succ]
+
+/-- An absorbing state stays put: if one step of `κ` keeps `a` fixed, so does every power. -/
+theorem pow_apply_eq_dirac_of_apply_eq_dirac {κ : Kernel α α} {a : α}
+    (ha : κ a = Measure.dirac a) (n : ℕ) : (κ ^ n) a = Measure.dirac a := by
+  induction n with
+  | zero => rw [pow_zero, one_apply]
+  | succ n ih => rw [pow_succ, mul_def, comp_apply, ha, Measure.dirac_bind (κ ^ n).measurable, ih]
+
+/-- The constant kernel sending every state to `Measure.dirac b` is the deterministic kernel of
+the constant map `fun _ => b`. -/
+theorem const_dirac_eq_deterministic {β : Type*} [MeasurableSpace β] (b : β) :
+    const α (Measure.dirac b) = deterministic (fun _ : α => b) measurable_const := by
+  ext1 _
+  simp [deterministic_apply]
 
 /-- **Chapman–Kolmogorov lower bound.** The `m + n`-step mass of a set `s` is at least the mass of
 the paths that sit at the intermediate state `y` at time `m`. -/

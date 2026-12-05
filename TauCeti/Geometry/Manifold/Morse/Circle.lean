@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Circle.AddCircle
 
 /-!
@@ -39,7 +40,9 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 * `TauCeti.circleCosTwoMax_inj`, `TauCeti.circleCosTwoMin_inj`,
   `TauCeti.circleCosTwoMax_ne_circleCosTwoMin`: the four labelled angles are distinct.
 * `TauCeti.exists_circleCosTwoMax_eq`, `TauCeti.exists_circleCosTwoMin_eq`: every lifted maximum
-  `r + j π` and minimum `r + π / 2 + j π`, `j ∈ ℤ`, is one of them.
+  `r + j π` and minimum `r + π / 2 + j π`, `j ∈ ℤ`, is one of them;
+  `TauCeti.exists_circleCosTwoMax_eq_add`, `TauCeti.exists_circleCosTwoMin_eq_add`: rotating a
+  critical point of `f_{r₀}` by `r₁ - r₀ - n π`, `n ∈ ℤ`, gives one of `f_{r₁}`.
 * `TauCeti.circleCosTwoMax_add_coe`, `TauCeti.circleCosTwoMin_add_coe`,
   `TauCeti.circleCosTwoMax_sub_coe`: rotating the function moves the labelled points with it.
 * `TauCeti.circleCosTwo_add_pi`: rotating the function by `π` does not change it;
@@ -47,9 +50,15 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 * `TauCeti.circleCosTwoMaxCrit`, `TauCeti.circleCosTwoMinCrit`: the same points as elements of
   the set of critical points, the basis elements of the Morse complex;
   `TauCeti.circleCosTwoMaxCrit_ne_circleCosTwoMinCrit`: a maximum is never a minimum among them.
+* `TauCeti.mvfderiv_circleCosTwo_coe`: its differential at the class of `t` is multiplication
+  by `-2 δ sin (2 (t - r))`.
 * `TauCeti.isMorse_circleCosTwo`: for `δ ≠ 0` it is a Morse function.
 * `TauCeti.mem_criticalPoints_circleCosTwo_iff_exists`: for `δ ≠ 0` its critical points are the
-  two maxima and the two minima.
+  two maxima and the two minima;
+  `TauCeti.exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit` states this for the critical
+  points.
+* `TauCeti.notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four`: rotating the function by
+  `π / 4` gives a function with no critical point in common with it.
 * `TauCeti.manifoldMorseIndex_circleCosTwoMax`, `TauCeti.manifoldMorseIndex_circleCosTwoMin`: for
   `δ > 0` the maxima have index `1` and the minima index `0`; likewise
   `TauCeti.manifoldMorseIndex_circleCosTwoMaxCrit` and
@@ -204,12 +213,40 @@ theorem exists_circleCosTwoMin_eq (r : ℝ) (m : ℤ) :
   obtain ⟨j, hj⟩ := exists_circleCosTwoMax_eq (r + π / 2) m
   exact ⟨j, by rw [circleCosTwoMin_def, ← hj, circleCosTwoMax_def]⟩
 
+/-- The rotation of the maximum `p_i(r₀)` by `r₁ - r₀ - n π` is a maximum of `f_{r₁}`. -/
+theorem exists_circleCosTwoMax_eq_add (r₀ r₁ : ℝ) (n : ℤ) (i : Fin 2) :
+    ∃ k, circleCosTwoMax r₁ k =
+      circleCosTwoMax r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq r₁ ((i : ℕ) - n)
+  refine ⟨k, ?_⟩
+  rw [hk, circleCosTwoMax_def, ← coe_add]
+  congr 1
+  push_cast
+  ring
+
+/-- The rotation of the minimum `q_i(r₀)` by `r₁ - r₀ - n π` is a minimum of `f_{r₁}`. -/
+theorem exists_circleCosTwoMin_eq_add (r₀ r₁ : ℝ) (n : ℤ) (i : Fin 2) :
+    ∃ k, circleCosTwoMin r₁ k =
+      circleCosTwoMin r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq r₁ ((i : ℕ) - n)
+  refine ⟨k, ?_⟩
+  rw [hk, circleCosTwoMin_def, ← coe_add]
+  congr 1
+  push_cast
+  ring
+
 /-- Rotating the function by `π` does not change it, since `cos` has period `2 π`. -/
 theorem circleCosTwo_add_pi (δ r : ℝ) : circleCosTwo δ (r + π) = circleCosTwo δ r := by
   funext θ
   obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
   rw [circleCosTwo_coe, circleCosTwo_coe,
     show 2 * (t - (r + π)) = 2 * (t - r) - 2 * π by ring, Real.cos_sub_two_pi]
+
+/-- Rotating `δ cos (2 θ)` by `r` gives `δ cos (2 (θ - r))`. -/
+theorem circleCosTwo_zero_apply_sub (δ r : ℝ) (θ : AddCircle (2 * π)) :
+    circleCosTwo δ 0 (θ - r) = circleCosTwo δ r θ := by
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  rw [← AddCircle.coe_sub, circleCosTwo_coe, circleCosTwo_coe, sub_zero]
 
 /-- Rotating the function by `c` moves its maxima by `c`, keeping their labels. -/
 theorem circleCosTwoMax_add_coe (r c : ℝ) (j : Fin 2) :
@@ -283,6 +320,15 @@ theorem contMDiff_circleCosTwo (δ r : ℝ) : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ 
   contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.2 <|
     ContDiffAt.congr_of_eventuallyEq (by fun_prop)
       (circleCosTwo_comp_extChartAt_symm_eventuallyEq δ r x)
+
+/-- **The differential of `θ ↦ δ cos (2 (θ - r))`.** At the class of `t`, the tangent line of the
+circle being read as `ℝ` through the local real lifts, it is multiplication by
+`-2 δ sin (2 (t - r))`. -/
+theorem mvfderiv_circleCosTwo_coe (δ r t : ℝ) :
+    mvfderiv 𝓘(ℝ) (circleCosTwo δ r) (t : AddCircle (2 * π)) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (-(2 * δ) * Real.sin (2 * (t - r))) :=
+  AddCircle.mvfderiv_eq_smulRight_of_hasDerivAt <| by
+    simpa only [Function.comp_def, circleCosTwo_coe] using hasDerivAt_cos_two δ r t
 
 /-- At a point `x` of the circle with lift `y`, the angle `2 (y - r)` has the sine and cosine of the
 class of `2 (θ - r)`; these do not depend on the lift. -/
@@ -436,6 +482,41 @@ theorem mem_criticalPoints_circleCosTwo_iff_exists {δ : ℝ} (hδ : δ ≠ 0) (
   · rintro ⟨j, rfl | rfl⟩
     · exact circleCosTwoMax_mem_criticalPoints δ r j
     · exact circleCosTwoMin_mem_criticalPoints δ r j
+
+/-- For `δ ≠ 0`, every critical point of `θ ↦ δ cos (2 (θ - r))` is one of the labelled maxima
+`circleCosTwoMaxCrit δ r j` or minima `circleCosTwoMinCrit δ r j`. -/
+theorem exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit {δ : ℝ} (hδ : δ ≠ 0) (r : ℝ)
+    (p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) :
+    ∃ j, p = circleCosTwoMaxCrit δ r j ∨ p = circleCosTwoMinCrit δ r j := by
+  obtain ⟨j, h | h⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ r).1 p.property
+  · exact ⟨j, Or.inl (Subtype.ext h)⟩
+  · exact ⟨j, Or.inr (Subtype.ext h)⟩
+
+/-- **Rotating by `π / 4` moves the critical points off each other.** For `δ, δ' ≠ 0` and
+`r' = r + π / 4`, the critical points of `θ ↦ δ cos (2 (θ - r))` are zeros of
+`θ ↦ δ' cos (2 (θ - r'))`, which takes the values `±δ'` at its own critical points; so the two
+functions have no common critical point. -/
+theorem notMem_criticalPoints_circleCosTwo_of_eq_add_pi_div_four {δ δ' r r' : ℝ} (hδ : δ ≠ 0)
+    (hδ' : δ' ≠ 0) (hr : r' = r + π / 4) {x : AddCircle (2 * π)}
+    (hx : x ∈ criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) :
+    x ∉ criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') := by
+  subst hr
+  have key (t : ℝ) (n : ℕ) (ht : 2 * (t - r) = n * π) :
+      circleCosTwo δ' (r + π / 4) (t : AddCircle (2 * π)) = 0 := by
+    rw [circleCosTwo_coe, show 2 * (t - (r + π / 4)) = n * π - π / 2 by linarith,
+      Real.cos_sub_pi_div_two, Real.sin_nat_mul_pi, mul_zero]
+  have h0 : circleCosTwo δ' (r + π / 4) x = 0 := by
+    obtain ⟨j, rfl | rfl⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ r).1 hx
+    · rw [circleCosTwoMax_def]
+      exact key _ (2 * j) (by push_cast; ring)
+    · rw [circleCosTwoMin_def]
+      exact key _ (2 * j + 1) (by push_cast; ring)
+  intro hx'
+  obtain ⟨j, rfl | rfl⟩ := (mem_criticalPoints_circleCosTwo_iff_exists hδ' (r + π / 4)).1 hx'
+  · rw [circleCosTwo_circleCosTwoMax] at h0
+    exact hδ' h0
+  · rw [circleCosTwo_circleCosTwoMin, neg_eq_zero] at h0
+    exact hδ' h0
 
 /-- **The maxima have Morse index `1`.** -/
 theorem manifoldMorseIndex_circleCosTwoMax {δ : ℝ} (hδ : 0 < δ) (r : ℝ) (j : Fin 2) :

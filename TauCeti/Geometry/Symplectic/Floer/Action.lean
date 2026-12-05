@@ -12,6 +12,8 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -79,15 +81,19 @@ loop, its speed and the Hamiltonian along it (`SymplecticForm.abs_hamiltonianAct
 the actions of the loops of `L`-Lipschitz maps with periodic loops in a compact set are bounded
 uniformly in the map (`SymplecticForm.exists_forall_abs_hamiltonianAction_le`). The action
 is continuous for uniform `C¹` convergence of loops
-(`SymplecticForm.tendsto_hamiltonianAction`). Uniform convergence of the loops alone, with a bound
-on their speed, still controls differences of actions: loops `x i` and `y i` with a common uniform
-limit have `A_H(x i) - A_H(y i) → 0`
-(`SymplecticForm.tendsto_hamiltonianAction_sub_hamiltonianAction`). Consequently, if the two
-boundary loops of maps `u i` on a window `[a, b] × [0, 1]` converge uniformly to the same loop,
-with bounded derivatives along them, then the energy of `u i` over the window tends to zero
-(`SymplecticForm.tendsto_integral_floerEnergyDensity_of_tendstoUniformlyOn`). This is the form of
-convergence that compactness off the bubbling points provides, without convergence of the
-derivatives.
+(`SymplecticForm.tendsto_hamiltonianAction`); so the actions of the loops `v i (s, ·)` of maps
+converging locally uniformly with their derivatives converge
+(`SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly`). Uniform convergence
+of the loops alone, with a bound on their speed, still controls differences of actions: loops
+`x i` and `y i` with a common uniform limit have `A_H(x i) - A_H(y i) → 0`
+(`SymplecticForm.tendsto_hamiltonianAction_sub_hamiltonianAction`). In particular, if the loops
+`g(s, ·)` of a Lipschitz `C¹` map converge uniformly to a closed `C¹` loop `x`, then their actions
+converge to `A_H(x)` (`SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoUniformly`).
+Consequently, if the two boundary loops of maps `u i` on a window `[a, b] × [0, 1]` converge
+uniformly to the same loop, with bounded derivatives along them, then the energy of `u i` over the
+window tends to zero (`SymplecticForm.tendsto_integral_floerEnergyDensity_of_tendstoUniformlyOn`).
+This is the form of convergence that compactness off the bubbling points provides, without
+convergence of the derivatives.
 
 ## Main definitions
 
@@ -114,6 +120,8 @@ derivatives.
   Floer solution on an open interval of `s`-values.
 * `SymplecticForm.monotone_hamiltonianAction_of_floer`: the action is monotone in `s` along a
   Floer solution on the whole cylinder.
+* `SymplecticForm.integral_floerEnergyDensity_le_hamiltonianAction_sub`: the energy of a Floer
+  solution over `[a, b] × [0, 1]` is at most the increase of its action over a larger window.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction`: the energy of a
   Floer solution on the whole cylinder is the difference of its limiting actions.
 * `SymplecticForm.continuous_hamiltonianAction_slice`: the action of the loops of a `C¹` map is
@@ -123,8 +131,15 @@ derivatives.
   loops of Lipschitz maps with periodic loops in a compact set.
 * `SymplecticForm.tendsto_hamiltonianAction`: the action is continuous for uniform `C¹`
   convergence of loops.
+* `SymplecticForm.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le`: the
+  loops of a map converging in `C¹` to an orbit converge, and so do their actions.
+* `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly`: the actions of the
+  loops of maps converging locally uniformly in `C¹` converge.
+* `SymplecticForm.tendsto_hamiltonianAction_comp_add`: the same for the loops of translates.
 * `SymplecticForm.tendsto_hamiltonianAction_sub_hamiltonianAction`: loops of bounded speed with a
   common uniform limit have asymptotically equal actions.
+* `SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoUniformly`: the actions of the loops of
+  a Lipschitz `C¹` map converge to the action of their uniform limit.
 * `SymplecticForm.tendsto_integral_floerEnergyDensity_of_tendstoUniformlyOn`: the energy over a
   window tends to zero when its two boundary loops converge uniformly to the same loop.
 * `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral`: the energy
@@ -479,6 +494,27 @@ theorem monotone_hamiltonianAction_of_floer (ω : SymplecticForm V)
   monotoneOn_univ.1 <| ω.monotoneOn_hamiltonianAction_of_floer isOpen_univ hH hu.contDiffOn
     (fun s _ ↦ hper s) hJ hfloer
 
+/-- **The energy of a Floer cylinder is at most the action increase over a larger window.** Let
+`u` be a `C²` solution of the Floer equation on `ℝ × [0, 1]` with `1`-periodic loops and tame
+almost complex structures. Then the energy of `u` over `[a, b] × [0, 1]` is at most the increase
+`A_H(u(b', ·)) - A_H(u(a', ·))` of the action over any larger window `[a', b'] ⊇ [a, b]`, by
+`SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub` and
+`SymplecticForm.monotone_hamiltonianAction_of_floer`. -/
+theorem integral_floerEnergyDensity_le_hamiltonianAction_sub (ω : SymplecticForm V)
+    {J : ℝ × ℝ → AlmostComplexStructure V} (hH : ContDiff ℝ 1 (uncurry H)) (hu : ContDiff ℝ 2 u)
+    (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1)
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {a' b' : ℝ} (hab : a ≤ b) (ha : a' ≤ a) (hb : b ≤ b') :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤
+      ω.hamiltonianAction H (fun t ↦ u (b', t)) - ω.hamiltonianAction H (fun t ↦ u (a', t)) := by
+  have hmono := ω.monotone_hamiltonianAction_of_floer hH hu hper hJ hfloer
+  rw [ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub hH isOpen_univ hu.contDiffOn hab
+    (subset_univ _) fun s _ ↦ by simpa using hper s 0]
+  linarith [hmono ha, hmono hb]
+
 /-- **The energy of a Floer cylinder.** Let `H` be a `C¹` time-dependent Hamiltonian and let `u`
 be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 1) = u(s, 0)` for all `s`,
 solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_t}(u)) = 0` there for almost complex
@@ -675,6 +711,96 @@ theorem tendsto_hamiltonianAction (ω : SymplecticForm V) (hH : Continuous (uncu
     (tendsto_const_nhds.mul (hP.tendsto_intervalIntegral_comp hg1 hPc)).add
       (hP.tendsto_intervalIntegral_comp hg2 hPc)
 
+/-- **The loops of a map converging in `C¹` to an orbit.** Let `H` be a continuous time-dependent
+Hamiltonian and `y` an orbit of `X_{H_t}`. If the `C¹` distance on `[0, 1]` between the loops of a
+`C¹` map `u` and `y`, that is, the sum of `‖u(s, t) - y(t)‖` and of the distance between
+`du(s, t)` and the derivative `(σ, τ) ↦ τ X_{H_t}(y(t))` of the stationary cylinder over `y`, is
+eventually at most `f(s)` for a rate `f → 0`, then the loops converge at the time `0` to `y(0)`
+and their actions converge to `A_H(y)`. -/
+theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
+    (ω : SymplecticForm V) {l : Filter ℝ} [l.IsCountablyGenerated] (hH : Continuous (uncurry H))
+    {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) {f : ℝ → ℝ}
+    (hf : Tendsto f l (𝓝 0))
+    (hb : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - y t‖ +
+      ‖fderiv ℝ u (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
+          f s) :
+    Tendsto (fun s ↦ u (s, 0)) l (𝓝 (y 0)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) l
+        (𝓝 (ω.hamiltonianAction H y)) := by
+  have hderiv (s t : ℝ) : deriv (fun t ↦ u (s, t)) t = fderiv ℝ u (s, t) (0, 1) :=
+    (hasDerivAt_slice_right ((hu.differentiable one_ne_zero) (s, t))).deriv
+  -- Both terms of the bound are at most `f s`, which is eventually below every `ε > 0`.
+  have hsmall {g : ℝ → ℝ → V} {g₀ : ℝ → V}
+      (hg : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖g s t - g₀ t‖ ≤ f s) :
+      TendstoUniformlyOn g g₀ l (Icc 0 1) :=
+    TauCeti.tendstoUniformlyOn_of_dist_le hf (hg.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]; exact hs t ht)
+  have hloop : TendstoUniformlyOn (fun s t ↦ u (s, t)) y l (Icc 0 1) :=
+    hsmall (hb.mono fun s hs t ht ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t ht))
+  refine ⟨hloop.tendsto_at (left_mem_Icc.2 zero_le_one), ω.tendsto_hamiltonianAction hH
+    (.of_forall fun s ↦ (hu.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
+    (.of_forall fun s ↦ hu.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
+      fun _ _ ↦ mem_univ _) hloop (hsmall (hb.mono fun s hs t ht ↦ ?_))⟩
+  -- The derivative of the loop is `du(s, t)(0, 1)`, and that of `y` is `X_{H_t}(y(t))`.
+  rw [hderiv, (hy t).deriv]
+  refine le_trans ?_ ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs t ht))
+  have h := (fderiv ℝ u (s, t) -
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))).le_opNorm
+      ((0 : ℝ), (1 : ℝ))
+  simpa using h
+
+/-- **Actions of loops converge under locally uniform `C¹` convergence.** Let `H` be a continuous
+time-dependent Hamiltonian. If maps `u_i`, eventually `C¹`, converge locally uniformly to a `C¹`
+map `g` together with their derivatives, then for every `s` the actions of the loops `u_i(s, ·)`
+converge to the action of the loop `g(s, ·)`. -/
+theorem tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly (ω : SymplecticForm V)
+    (hH : Continuous (uncurry H)) {v : ι → ℝ × ℝ → V} {g : ℝ × ℝ → V}
+    (hv : ∀ᶠ i in l, ContDiff ℝ 1 (v i)) (hg : ContDiff ℝ 1 g)
+    (hlim : TendstoLocallyUniformly v g l)
+    (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (v i)) (fderiv ℝ g) l) (s : ℝ) :
+    Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ v i (s, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
+  -- The derivative of the loop at `s` of a `C¹` map is its derivative in the direction `(0, 1)`.
+  have hd {f : ℝ × ℝ → V} (hf : ContDiff ℝ 1 f) :
+      deriv (fun t ↦ f (s, t)) = fun t ↦ fderiv ℝ f (s, t) (0, 1) :=
+    funext fun t ↦ (hasDerivAt_slice_right ((hf.differentiable one_ne_zero) (s, t))).deriv
+  -- On the segment `{s} × [0, 1]` the loops and their derivatives converge uniformly.
+  have hdslice : TendstoUniformlyOn (fun i t ↦ fderiv ℝ (v i) (s, t)) (fun t ↦ fderiv ℝ g (s, t))
+      l (Icc 0 1) := (hdlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right
+    isCompact_Icc fun _ _ ↦ mem_univ _
+  have hdunif := (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous
+    |>.comp_tendstoUniformlyOn hdslice
+  refine ω.tendsto_hamiltonianAction hH
+    (hv.mono fun i hi ↦ (hi.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
+    (hv.mono fun i hi ↦ hi.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
+      fun _ _ ↦ mem_univ _)
+    ((hlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
+      fun _ _ ↦ mem_univ _) ?_
+  rw [hd hg]
+  exact hdunif.congr (hv.mono fun i hi t _ ↦ by simp [hd hi])
+
+/-- **Actions of loops of translates converge under locally uniform `C¹` convergence.** Let `H` be
+a continuous time-dependent Hamiltonian, and let maps `w_i`, eventually `C¹`, translated in `s` by
+`c_i`, converge locally uniformly to a `C¹` map `u` together with their derivatives. Then for every
+`s` the actions of the loops `w_i(s + c_i, ·)` converge to the action of the loop `u(s, ·)`. This is
+`SymplecticForm.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly` for the translates. -/
+theorem tendsto_hamiltonianAction_comp_add (ω : SymplecticForm V) (hH : Continuous (uncurry H))
+    {w : ι → ℝ × ℝ → V} {c : ι → ℝ} {u : ℝ × ℝ → V} (hw : ∀ᶠ i in l, ContDiff ℝ 1 (w i))
+    (hu : ContDiff ℝ 1 u) (hwu : TendstoLocallyUniformly (fun i z ↦ w i (z + (c i, 0))) u l)
+    (hdwu : TendstoLocallyUniformly (fun i z ↦ fderiv ℝ (w i) (z + (c i, 0))) (fderiv ℝ u) l)
+    (s : ℝ) :
+    Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ w i (s + c i, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ u (s, t)))) := by
+  have hd : (fun i ↦ fderiv ℝ (fun z ↦ w i (z + (c i, 0)))) =
+      fun i z ↦ fderiv ℝ (w i) (z + (c i, 0)) :=
+    funext fun i ↦ funext fun z ↦ fderiv_comp_add_right _
+  have h := ω.tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly hH
+    (v := fun i z ↦ w i (z + (c i, 0)))
+    (hw.mono fun i hi ↦ hi.comp (contDiff_id.add contDiff_const)) hu hwu (hd ▸ hdwu) s
+  simpa only [Prod.mk_add_mk, add_zero] using h
+
 /-- **Loops of bounded speed with a common uniform limit have asymptotically equal actions.** Let
 `H` be a continuous time-dependent Hamiltonian, and let `x i` and `y i` be closed loops which are
 eventually differentiable at every point of `[0, 1]`, with derivatives continuous there and of
@@ -730,6 +856,36 @@ theorem tendsto_hamiltonianAction_sub_hamiltonianAction (ω : SymplecticForm V)
   refine h.congr fun i ↦ ?_
   rw [hamiltonianAction_def, hamiltonianAction_def]
   ring
+
+/-- **The actions of the loops of a Lipschitz map at its ends.** Let `H` be a continuous
+time-dependent Hamiltonian and `g` a `C¹` map with closed loops `g(s, 1) = g(s, 0)` and
+`‖dg‖ ≤ L`. If the loops `g(s, ·)` converge uniformly along a countably generated filter `l` to a
+closed `C¹` loop `x`, then their actions converge to the action of `x`. -/
+theorem tendsto_hamiltonianAction_slice_of_tendstoUniformly (ω : SymplecticForm V)
+    (hH : Continuous (uncurry H)) {l : Filter ℝ} [l.IsCountablyGenerated] {g : ℝ × ℝ → V}
+    (hg : ContDiff ℝ 1 g)
+    (hgper : ∀ s, g (s, 1) = g (s, 0)) {L : ℝ} (hgL : ∀ z, ‖fderiv ℝ g z‖ ≤ L) {x : ℝ → V}
+    (hx : ContDiff ℝ 1 x) (hxper : x 1 = x 0)
+    (hlim : TendstoUniformly (fun s t ↦ g (s, t)) x l) :
+    Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ g (s, t))) l
+      (𝓝 (ω.hamiltonianAction H x)) := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hx.continuous_deriv le_rfl).continuousOn (s := Icc (0 : ℝ) 1)
+  -- Both loops have speed at most `max L M`, so the difference of the actions tends to zero.
+  have h := ω.tendsto_hamiltonianAction_sub_hamiltonianAction hH (L := max L M)
+    (x := fun s t ↦ g (s, t)) (y := fun _ ↦ x) (x₀ := x)
+    (.of_forall fun s t _ ↦
+      (hasDerivAt_slice_right ((hg.differentiable one_ne_zero) (s, t))).differentiableAt)
+    (.of_forall fun _ t _ ↦ (hx.differentiable one_ne_zero) t)
+    (.of_forall fun _ ↦ hg.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
+      fun _ _ ↦ mem_univ _)
+    (.of_forall fun _ ↦ (hx.continuous_deriv le_rfl).continuousOn) (.of_forall hgper)
+    (.of_forall fun _ ↦ hxper)
+    (.of_forall fun s t _ ↦ (norm_deriv_slice_right_le
+      ((hg.differentiable one_ne_zero) (s, t))).trans ((hgL _).trans (le_max_left _ _)))
+    (.of_forall fun _ t ht ↦ (hM t ht).trans (le_max_right _ _)) hlim.tendstoUniformlyOn
+    fun _ hu ↦ .of_forall fun _ _ _ ↦ refl_mem_uniformity hu
+  simpa using h.add_const (ω.hamiltonianAction H x)
 
 /-- **The energy over a window tends to zero when its two boundary loops converge to the same
 loop.** Let `H` be a `C¹` time-dependent Hamiltonian, and let the maps `u i` be eventually `C²` on
