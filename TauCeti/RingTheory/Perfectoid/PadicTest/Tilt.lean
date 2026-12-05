@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Regular.Pi
-public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
-public import TauCeti.RingTheory.Perfectoid.PadicTest
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 public import TauCeti.RingTheory.Perfectoid.Untilt
 
@@ -18,14 +17,14 @@ public import TauCeti.RingTheory.Perfectoid.Untilt
 # Tilting `p`-adic tests: perfection, divisibility and full faithfulness
 
 Let `c` be a `p`-adic test over a commutative ring `R` (see
-`TauCeti.RingTheory.Perfectoid.PadicTest`), with ring `S = ∏ i, Cell i` and tilt
+`TauCeti.RingTheory.Perfectoid.PadicTest.Basic`), with ring `S = ∏ i, Cell i` and tilt
 `S♭ = TauCeti.PadicTest.TiltRing`.
 
 This file proves tilting statements for `p`-adic tests that specialize the
 general integral-perfectoid theory already in the library:
 
 * The ring of a test is integral perfectoid: each cell is, by the instance
-  `TauCeti.PadicTest.isIntegralPerfectoid_of_isCell` (from
+  `TauCeti.IsCell.isIntegralPerfectoid` (from
   `TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed`),
   and integral perfectoid rings are stable under products
   (`TauCeti.Perfectoid.IsIntegralPerfectoid.pi`).
@@ -86,20 +85,6 @@ namespace PadicTest
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] (c : PadicTest p R)
 
 attribute [instance] nonempty commRing isCell
-
-/-- A cell at `p` is integral perfectoid: it is a domain, absolutely integrally
-closed and `p`-adically complete, so
-`TauCeti.Perfectoid.IsIntegralPerfectoid.of_isAbsolutelyIntegrallyClosed`
-applies. This is an instance, so the ring of a `p`-adic test — a product of
-cells — is integral perfectoid by
-`TauCeti.Perfectoid.IsIntegralPerfectoid.pi`. -/
-instance isIntegralPerfectoid_of_isCell {V : Type u} [CommRing V] [IsCell p V] :
-    Perfectoid.IsIntegralPerfectoid p V := by
-  have : IsDomain V := IsCell.toIsDomain (p := p)
-  have : IsAbsolutelyIntegrallyClosed V :=
-    IsCell.toIsAbsolutelyIntegrallyClosed (p := p)
-  have : IsAdicComplete (span {(p : V)}) V := IsCell.toIsAdicComplete (p := p)
-  infer_instance
 
 /-! ### The tilt: perfection and the divisibility test -/
 
