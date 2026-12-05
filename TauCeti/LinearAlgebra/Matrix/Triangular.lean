@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import Mathlib.Order.Extension.Linear
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
@@ -45,10 +46,15 @@ Lie-algebra theory.
 
 * `Matrix.BlockTriangular.det_eq_prod_diag` — a matrix that is block triangular for an injective
   ranking of its indices has the product of its diagonal entries as determinant.
+* `Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le` — a matrix that is triangular for a partial
+  order on its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
   matrices for an injective ranking is the pointwise product of the diagonals.
+* `Matrix.mul_apply_eq_zero_of_not_le` and `Matrix.mul_apply_self_of_triangular` — products of
+  matrices triangular for a partial order are triangular, with the pointwise product of the
+  diagonals as diagonal.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
@@ -142,6 +148,16 @@ theorem BlockTriangular.det_eq_prod_diag {ι α S : Type*} [Fintype ι] [Decidab
   let _ : Unique {j // b j = b i} := ⟨⟨⟨i, rfl⟩⟩, fun j ↦ Subtype.ext (hb j.property)⟩
   exact det_unique _
 
+/-- A square matrix whose entry `(i, j)` vanishes unless `j ≤ i`, for a partial order on its
+indices, has the product of its diagonal entries as determinant. -/
+theorem det_eq_prod_diag_of_apply_eq_zero_of_not_le {m S : Type*} [Fintype m] [DecidableEq m]
+    [PartialOrder m] [CommRing S] {N : Matrix m m S} (hN : ∀ i j, ¬ j ≤ i → N i j = 0) :
+    N.det = ∏ i, N i i := by
+  refine BlockTriangular.det_eq_prod_diag
+    (b := fun i ↦ OrderDual.toDual (toLinearExtension i)) (fun i j hij ↦ hN i j fun hji ↦ ?_)
+    fun _ _ h ↦ h
+  exact (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
+
 /-- A principal minor of a matrix that is block triangular for an injective ranking of its
 indices is the product of the chosen diagonal entries. -/
 theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [DecidableEq ι] [CommRing S]
@@ -174,6 +190,27 @@ theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrd
   rw [Matrix.mul_apply, Fintype.sum_unique, (hU.uniq ⟨i, rfl⟩).symm] at h2
   simp only [hentry] at h2
   exact h2
+
+/-- Lower triangularity for a partial order on the indices is preserved by products. -/
+theorem mul_apply_eq_zero_of_not_le {T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) {s r : T} (hrs : ¬ r ≤ s) : (Y * Z) s r = 0 := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hks : k ≤ s
+  · rw [hZ k r fun hrk ↦ hrs (hrk.trans hks), mul_zero]
+  · rw [hY s k hks, zero_mul]
+
+/-- The diagonal of a product of matrices that are lower triangular for a partial order on the
+indices is the product of the diagonals. -/
+theorem mul_apply_self_of_triangular {T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) (t : T) : (Y * Z) t t = Y t t * Z t t := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_single t (fun k _ hkt ↦ ?_) (by simp)
+  by_cases hkt' : k ≤ t
+  · rw [hZ k t fun htk ↦ hkt (le_antisymm hkt' htk), mul_zero]
+  · rw [hY t k hkt', zero_mul]
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
