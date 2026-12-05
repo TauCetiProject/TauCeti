@@ -72,6 +72,33 @@ public section
 
 namespace YoungDiagram
 
+private def dropRowsCells (μ : YoungDiagram) (d : ℕ) : Finset (ℕ × ℕ) :=
+  (μ.cells.filter fun c ↦ d ≤ c.1).image fun c ↦ (c.1 - d, c.2)
+
+private theorem mem_dropRowsCells {μ : YoungDiagram} {d i j : ℕ} :
+    (i, j) ∈ dropRowsCells μ d ↔ (d + i, j) ∈ μ := by
+  simp only [dropRowsCells, Finset.mem_image, Finset.mem_filter, mem_cells]
+  constructor
+  · rintro ⟨⟨k, l⟩, ⟨hc, hk⟩, he⟩
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+    rwa [Nat.add_sub_of_le hk]
+  · intro hc
+    exact ⟨(d + i, j), ⟨hc, Nat.le_add_right _ _⟩, by simp⟩
+
+/-- Delete the first `d` rows of a Young diagram and renumber the remaining rows from zero. -/
+def dropRows (μ : YoungDiagram) (d : ℕ) : YoungDiagram where
+  cells := dropRowsCells μ d
+  isLowerSet := by
+    rintro ⟨i, j⟩ ⟨k, l⟩ ⟨hi, hj⟩ hc
+    simp only [Finset.mem_coe, mem_dropRowsCells] at hc ⊢
+    exact μ.up_left_mem (Nat.add_le_add_left hi d) hj hc
+
+/-- A cell in the truncated diagram corresponds to a cell `d` rows down in the original. -/
+@[simp]
+theorem mem_dropRows {μ : YoungDiagram} {d i j : ℕ} :
+    (i, j) ∈ μ.dropRows d ↔ (d + i, j) ∈ μ :=
+  mem_dropRowsCells
+
 /-- A row of a Young diagram is nonempty exactly when it is one of the rows of the diagram, that
 is, when it lies above the end of the first column. -/
 theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < μ.colLen 0 :=

@@ -223,6 +223,12 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
 
+/-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
+theorem qPochhammer_mul_self_eq_prod_Icc (a q : R) (n : ℕ) :
+    qPochhammer (a * q) q n = ∏ i ∈ Icc 1 n, (1 - a * q ^ i) := by
+  rw [qPochhammer_def, ← Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  simp only [Nat.add_comm 1, pow_succ', mul_assoc]
+
 /-- The finite q-Pochhammer product commutes with ring homomorphisms. -/
 @[simp]
 theorem map_qPochhammer {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (x q : R)

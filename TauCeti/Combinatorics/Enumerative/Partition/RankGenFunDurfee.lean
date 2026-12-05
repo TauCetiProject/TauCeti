@@ -20,10 +20,16 @@ parts bounded by the side length of the square. The difference between their num
 the original rank. This gives
 `∑_{d ≥ 0} X^(d²) / ((z X; X)_d (z⁻¹ X; X)_d)` for the rank generating series.
 
+See [Garvan (1988), §7, equations (7.2)–(7.3)][Garvan1988] for the formula and
+its Durfee-square proof, and [Zagier (2009), §7][Zagier2009] for the rank series.
+
 The statement is the `m = 1` case of the Apache-2.0 AxiomMath HigherDyson3
 [series definition](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Definitions.lean#L90-L94)
 and [weighted counting theorem](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Dyson/CombinatorialGenSeries.lean#L33-L66).
 The proof uses the native Young diagram dissection and weighted bounded partition series.
+
+[Garvan1988]: https://doi.org/10.1090/S0002-9947-1988-0920146-8
+[Zagier2009]: https://numdam.org/item/AST_2009__326__143_0/
 -/
 
 public section
@@ -116,9 +122,10 @@ private theorem coeff_rankGenFun_eq_durfeePartitionIndex {R : Type*} [Semiring R
   let e := durfeeDissection
   have harea (μ : YoungDiagram) :
       (e μ).1 ^ 2 + (e μ).2.1.val.card + (e μ).2.2.val.card = μ.card :=
-    (durfeeDissection_area μ).symm
+    (card_cells_eq_durfeeDissection μ).symm
   have hrank (μ : YoungDiagram) : (μ.rowLen 0 : ℤ) - μ.colLen 0 =
-      ((e μ).2.1.val.colLen 0 : ℤ) - (e μ).2.2.val.colLen 0 := durfeeDissection_rank μ
+      ((e μ).2.1.val.colLen 0 : ℤ) - (e μ).2.2.val.colLen 0 :=
+    rowLen_zero_sub_colLen_zero_eq_durfeeDissection μ
   rw [coeff_rankGenFun]
   refine Finset.sum_bij (fun p _ => durfeePartitionData (e (ofPartition p))) ?_ ?_ ?_ ?_
   · intro p _
@@ -142,7 +149,7 @@ private theorem coeff_rankGenFun_eq_durfeePartitionIndex {R : Type*} [Semiring R
     refine ⟨μ.toPartition hn, mem_univ _, ?_⟩
     apply eraseDurfeePartitionData_injective
     rw [erase_durfeePartitionData, ofPartition_toPartition, hμ]
-    rfl
+    simp only [eraseDurfeeDiagramData, eraseDurfeePartitionData, z]
   · intro p _
     simp only [durfeePartitionWeight, durfeePartitionData, rank_def,
       ← rowLen_zero_ofPartition p, ← colLen_zero_ofPartition p, hrank,
