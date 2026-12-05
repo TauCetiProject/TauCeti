@@ -109,7 +109,7 @@ private theorem airy_value_coefficients {z : ℂ} (hz0 : z ≠ 0)
         (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (-(1 / 3) : ℂ) * F +
           ε * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (1 / 3 : ℂ) * G)) := by
   rw [half_airyZeta_cpow hz₁ hz₂, half_airyZeta_cpow hz₁ hz₂, div_three_cpow_one_half]
-  norm_num
+  norm_num only
   rw [cpow_neg z (1 / 2), three_cpow_eq (c := 1 / 3) 2 0 (by norm_num),
     three_cpow_eq (c := -(1 / 3)) 4 1 (by norm_num),
     three_cpow_eq (c := -(2 / 3)) 2 1 (by norm_num),
@@ -139,7 +139,7 @@ private theorem airy_deriv_coefficients {z : ℂ} (hz0 : z ≠ 0)
         (((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (-(2 / 3) : ℂ) * F +
           ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ (2 / 3 : ℂ) * G)) := by
   rw [half_airyZeta_cpow hz₁ hz₂, half_airyZeta_cpow hz₁ hz₂]
-  norm_num
+  norm_num only [cpow_one]
   rw [cpow_neg_one, three_cpow_eq (c := -(2 / 3)) 2 1 (by norm_num),
     three_cpow_eq (c := 2 / 3) 4 0 (by norm_num),
     three_cpow_eq (c := -(1 / 3)) 4 1 (by norm_num),
@@ -314,7 +314,9 @@ private theorem three_div_cpow_one_half {z : ℂ} (hz : arg z ≠ π) :
     (3 / z) ^ (1 / 2 : ℂ) = ((3 : ℂ) ^ (1 / 6 : ℂ)) ^ 3 / z ^ (1 / 2 : ℂ) := by
   have h := (one_div_cpow_mul_ofReal_rpow hz (p := 3) (by norm_num) (1 / 2)).symm
   rw [ofReal_cpow (by norm_num), ofReal_ofNat, three_cpow_eq 3 0 (by norm_num)] at h
-  simpa [div_eq_mul_inv, mul_comm] using h
+  push_cast only [ofReal_div, ofReal_one, ofReal_ofNat] at h
+  simp only [pow_zero, div_eq_mul_inv, inv_one, mul_one, one_mul] at h ⊢
+  exact h.trans (mul_comm _ _)
 
 /-- The substitution `z = (3ζ/2)^{2/3}` inverts `ζ = (2/3) z^{3/2}`: either `z = ζ = 0`, or
 `z ≠ 0`, `−2π/3 < ph z ≤ 2π/3` and `ζ = (2/3) z^{3/2}`. -/
