@@ -66,6 +66,8 @@ one-forms, such as the differentials of global action coordinates.
 * `TauCeti.CotangentBundle.LatticeQuotient α hα`: its orbit space `T*B/Λ`.
 * `TauCeti.CotangentBundle.LatticeQuotient.mk`, `TauCeti.CotangentBundle.LatticeQuotient.proj`:
   the quotient map `T*B → T*B/Λ` and the projection `T*B/Λ → B`.
+* `TauCeti.CotangentBundle.LatticeQuotient.lift`: the map out of `T*B/Λ` descended from a map
+  on `T*B` invariant under the lattice translations.
 * `TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`: the descended symplectic form.
 
 ## Main results
@@ -455,6 +457,44 @@ theorem mk_mk_eq_mk_mk_iff {x : B} {p q : TangentSpace I x →L[ℝ] ℝ} :
       ∃ k : ι → ℤ, p = q + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) x := by
   rw [mk_eq_mk_iff]
   exact exists_congr fun _ ↦ TotalSpace.mk_inj
+
+/-- The map `T*B/Λ → X` descended from a map `f : T*B → X` that is invariant under the lattice
+translations `ξ ↦ ξ + ∑ i, k i • α i`. -/
+def lift {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z) :
+    LatticeQuotient α hα → X :=
+  Quotient.lift (fun w ↦ f ((ofCotangent hα).symm w)) fun z w h ↦ by
+    have hzw : mk hα ((ofCotangent hα).symm z) = mk hα ((ofCotangent hα).symm w) := by
+      simpa only [mk_def, Equiv.apply_symm_apply] using Quotient.sound h
+    obtain ⟨k, hk⟩ := (mk_eq_mk_iff hα).1 hzw
+    rw [hk]
+    exact hf _ k
+
+/-- The descended map sends the class of a covector to the value of `f` at that covector. -/
+@[simp]
+theorem lift_mk {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z)
+    (z : CotangentBundle I B) : lift hα f hf (mk hα z) = f z :=
+  congrArg f ((ofCotangent hα).symm_apply_apply z)
+
+/-- The descended map lifts `f` through the quotient map. -/
+theorem lift_comp_mk {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z) :
+    lift hα f hf ∘ mk hα = f :=
+  funext (lift_mk hα f hf)
+
+/-- A map out of `T*B/Λ` that lifts `f` is the descended map. -/
+theorem lift_unique {X : Sort*} (f : CotangentBundle I B → X)
+    (hf : ∀ (z : CotangentBundle I B) (k : ι → ℤ),
+      f ⟨z.proj, z.snd + ∑ i, (k i : ℝ) • SmoothForm.degreeOneEquiv (α i) z.proj⟩ = f z)
+    {g : LatticeQuotient α hα → X} (hg : g ∘ mk hα = f) : g = lift hα f hf :=
+  funext fun y ↦ by
+    obtain ⟨z, rfl⟩ := mk_surjective hα y
+    rw [lift_mk]
+    exact congrFun hg z
 
 /-- The quotient map `T*B → T*B/Λ` is continuous. -/
 theorem continuous_mk : Continuous (mk hα) := continuous_quot_mk
