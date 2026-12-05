@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
+public import TauCeti.RingTheory.Localization.Away.NatCast
 
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.NumberTheory.Padics.FractionField
@@ -88,10 +89,7 @@ private theorem map_dp_aux (f : A →+* B)
 def mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ) :
     periodPDEnvelope p A ξ →+* periodPDEnvelope p B η := by
   let F : Localization.Away (p : A) →+* Localization.Away (p : B) :=
-    IsLocalization.map (M := Submonoid.powers (p : A))
-      (T := Submonoid.powers (p : B)) _ f (by
-      rintro x ⟨n, rfl⟩
-      exact ⟨n, by simp⟩)
+    Localization.awayMapNatCast f p
   refine (F.comp (periodPDEnvelope p A ξ).val.toRingHom).codRestrict
     (periodPDEnvelope p B η).toSubring fun ⟨x, hx⟩ ↦ ?_
   -- Unfold the inclusion and subring membership before induction, so its motive depends
@@ -104,10 +102,11 @@ def mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ) :
     obtain ⟨a, ha⟩ := h
     dsimp only
     rw [← periodPDEnvelope.coe_dp p A ξ n]
-    rw [map_dp_aux f F (fun a ↦ IsLocalization.map_eq _ a) ha]
+    rw [map_dp_aux f F (Localization.awayMapNatCast_algebraMap f p) ha]
     exact (algebraMap B (periodPDEnvelope p B η) a ^ n * periodPDEnvelope.dp p B η n).property
   | algebraMap a =>
-    simpa only [F, IsLocalization.map_eq] using (periodPDEnvelope p B η).algebraMap_mem (f a)
+    simpa only [F, Localization.awayMapNatCast_algebraMap] using
+      (periodPDEnvelope p B η).algebraMap_mem (f a)
   | add x y _ _ hx hy => simpa only [map_add] using (periodPDEnvelope p B η).add_mem hx hy
   | mul x y _ _ hx hy => simpa only [map_mul] using (periodPDEnvelope p B η).mul_mem hx hy
 
@@ -116,10 +115,7 @@ def mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ) :
 theorem coe_mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ)
     (x : periodPDEnvelope p A ξ) :
     (f.mapPeriodPDEnvelope h x : Localization.Away (p : B)) =
-      IsLocalization.map (M := Submonoid.powers (p : A))
-        (T := Submonoid.powers (p : B)) _ f (by
-          rintro y ⟨n, rfl⟩
-          exact ⟨n, by simp⟩) (x : Localization.Away (p : A)) := by
+      Localization.awayMapNatCast f p (x : Localization.Away (p : A)) := by
   rfl
 
 /-- The induced map agrees with `f` on the base ring. -/
@@ -127,7 +123,8 @@ theorem coe_mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ)
 theorem mapPeriodPDEnvelope_algebraMap (f : A →+* B) (h : η ∣ f ξ) (a : A) :
     f.mapPeriodPDEnvelope (p := p) h (algebraMap A _ a) = algebraMap B _ (f a) := by
   apply Subtype.val_injective
-  simp only [coe_mapPeriodPDEnvelope, Subalgebra.coe_algebraMap, IsLocalization.map_eq]
+  simp only [coe_mapPeriodPDEnvelope, Subalgebra.coe_algebraMap,
+    Localization.awayMapNatCast_algebraMap]
 
 /-- If `f ξ = η * a`, the induced map sends the `n`-th divided power of `ξ` to `a ^ n` times
 that of `η`. -/
@@ -137,7 +134,7 @@ theorem mapPeriodPDEnvelope_dp_of_eq_mul (f : A →+* B) (h : η ∣ f ξ) {a : 
       algebraMap B _ a ^ n * periodPDEnvelope.dp p B η n := by
   apply Subtype.val_injective
   rw [coe_mapPeriodPDEnvelope]
-  exact map_dp_aux f _ (fun a ↦ IsLocalization.map_eq _ a) ha n
+  exact map_dp_aux f _ (Localization.awayMapNatCast_algebraMap f p) ha n
 
 /-- A map sending the chosen generator to the chosen generator preserves its divided powers. -/
 @[simp]

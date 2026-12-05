@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.Localization.Action
 
-import TauCeti.Algebra.Group.Submonoid.Membership
+import TauCeti.RingTheory.Localization.Away.NatCast
 import TauCeti.Algebra.Ring.Action.Group
 
 /-!
@@ -70,20 +70,6 @@ open Ideal WittVector
 
 namespace BDeRhamPlus
 
-/-- A ring homomorphism sends the powers of `p` to powers of `p`. -/
-private theorem powers_le_comap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B) :
-    Submonoid.powers (p : A) ≤ (Submonoid.powers (p : B)).comap f := by
-  simpa using Submonoid.powers_le_comap_powers f (p : A)
-
-/-- The map `A[1/p] → B[1/p]` induced by a ring homomorphism `f : A →+* B`. -/
-private noncomputable def invertPMap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
-    (f : A →+* B) : Localization.Away (p : A) →+* Localization.Away (p : B) :=
-  IsLocalization.map _ f (powers_le_comap p f)
-
-private theorem invertPMap_algebraMap (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
-    (f : A →+* B) (a : A) : invertPMap p f (algebraMap A _ a) = algebraMap B _ (f a) :=
-  IsLocalization.map_eq _ _
-
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
@@ -93,7 +79,7 @@ variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Com
 private noncomputable abbrev ainfMap (f : R →+* S) :
     Localization.Away (p : WittVector p (PreTilt R p)) →+*
       Localization.Away (p : WittVector p (PreTilt S p)) :=
-  invertPMap p (WittVector.map (p := p) (PreTilt.map p f))
+  Localization.awayMapNatCast (WittVector.map (p := p) (PreTilt.map p f)) p
 
 /-- Fontaine's map inverting `p` is natural: `θ_S ∘ ainfMap f = f ∘ θ_R` after inverting `p`. -/
 private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
@@ -104,14 +90,15 @@ private theorem fontaineThetaInvertP_ainfMap (f : R →+* S)
   have h : (fontaineThetaInvertP S p).comp (ainfMap p f) = F.comp (fontaineThetaInvertP R p) :=
     IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p))) <|
       RingHom.ext fun w ↦ by
-        simp [invertPMap_algebraMap, hF]
+        simp [hF]
   exact congr($h x)
 
 private theorem ker_le_comap_ainfMap (f : R →+* S) :
     RingHom.ker (fontaineThetaInvertP R p) ≤
       (RingHom.ker (fontaineThetaInvertP S p)).comap (ainfMap p f) := fun x hx ↦ by
   rw [mem_comap, RingHom.mem_ker,
-    fontaineThetaInvertP_ainfMap p f (invertPMap p f) (invertPMap_algebraMap p f)]
+    fontaineThetaInvertP_ainfMap p f (Localization.awayMapNatCast f p)
+      (Localization.awayMapNatCast_algebraMap f p)]
   rw [RingHom.mem_ker] at hx
   rw [hx, map_zero]
 
@@ -136,15 +123,15 @@ private theorem ainfAlgHom_apply (f : R →+* S)
 omit [IsAdicComplete (span {(p : R)}) R] in
 private theorem ainfMap_id (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     ainfMap p (RingHom.id R) x = x := by
-  simp [invertPMap, PreTilt.map_id, WittVector.map_id, IsLocalization.map_id]
+  simp [ainfMap, PreTilt.map_id, WittVector.map_id]
 
 omit [IsAdicComplete (span {(p : R)}) R] [IsAdicComplete (span {(p : S)}) S]
   [IsAdicComplete (span {(p : T)}) T] in
 private theorem ainfMap_comp (g : S →+* T) (f : R →+* S)
     (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     ainfMap p (g.comp f) x = ainfMap p g (ainfMap p f x) := by
-  simp only [ainfMap, invertPMap, PreTilt.map_comp, WittVector.map_comp]
-  exact (IsLocalization.map_map _ _ x).symm
+  simp only [ainfMap, PreTilt.map_comp, WittVector.map_comp, Localization.awayMapNatCast_comp,
+    RingHom.comp_apply]
 
 private theorem evalOne_map (f : R →+* S) (x : BDeRhamPlus R p) :
     AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP S p)) (map p f x) =
@@ -165,7 +152,8 @@ theorem map_toBDeRhamPlus (f : R →+* S) (w : WittVector p (PreTilt R p)) :
     map p f (TauCeti.toBDeRhamPlus R p w) =
       TauCeti.toBDeRhamPlus S p (WittVector.map (p := p) (PreTilt.map p f) w) := by
   rw [TauCeti.toBDeRhamPlus_apply, TauCeti.toBDeRhamPlus_apply]
-  exact (map_algebraMap_localization p f _).trans (congrArg _ (invertPMap_algebraMap p _ w))
+  exact (map_algebraMap_localization p f _).trans
+    (congrArg _ (Localization.awayMapNatCast_algebraMap _ p w))
 
 /-- The identity of `R` induces the identity of `B_dR⁺(R)`. -/
 @[simp]
@@ -231,8 +219,8 @@ theorem map_mem_ker_fontaineThetaBDeRhamPlus (f : R →+* S) {x : BDeRhamPlus R 
     (hx : x ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus R p)) :
     map p f x ∈ RingHom.ker (TauCeti.fontaineThetaBDeRhamPlus S p) := by
   rw [RingHom.mem_ker] at hx ⊢
-  rw [TauCeti.fontaineThetaBDeRhamPlus_map p f (invertPMap p f) (invertPMap_algebraMap p f), hx,
-    map_zero]
+  rw [TauCeti.fontaineThetaBDeRhamPlus_map p f (Localization.awayMapNatCast f p)
+    (Localization.awayMapNatCast_algebraMap f p), hx, map_zero]
 
 section Action
 
