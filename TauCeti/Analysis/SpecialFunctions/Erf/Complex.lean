@@ -178,8 +178,7 @@ theorem erf_I_mul_ofReal (y : ℝ) :
     rw [← exp_add, add_neg_cancel, exp_zero]
   rw [erf_I_mul, dawson_eq]
   have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
-    push_cast
-    rfl
+    rw [ofReal_exp, ofReal_pow, ofReal_mul]
   simp_rw [hint]
   rw [intervalIntegral.integral_ofReal]
   push_cast
