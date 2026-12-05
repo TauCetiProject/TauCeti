@@ -27,8 +27,9 @@ hence an isomorphism of Banach spaces with inverse the pullback along `φ⁻¹`
 (`TauCeti.SobolevSection.compDiffeomorphEquiv`). An involutive diffeomorphism, such as the deck
 translation of a double cover of a torus `ℂ ⧸ Λ'`, gives a continuous involution of the Sobolev
 space (`TauCeti.SobolevSection.compDiffeomorphL_comp_self`). In this way the deck group of a
-covering surface acts on its Sobolev spaces of functions, and its invariant sections are exactly
-the pullbacks from the base: if a countable family of diffeomorphisms `g j` of `M` with
+covering surface acts on its Sobolev spaces of functions. For a normal covering, whose deck
+transformations act transitively on the fibres, the invariant sections are exactly the pullbacks
+from the base: if a countable family of diffeomorphisms `g j` of `M` with
 `f ∘ g j = f` acts transitively on the fibres of a surjective local diffeomorphism `f : M → N`, an
 element of `W^{k,p}(M × F)` is a pullback along `f` exactly when every `g j` fixes it
 (`TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`), and these pullbacks form a closed
@@ -214,12 +215,12 @@ theorem compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq {f : M → N}
     (A := A) (f := f) (hf := hf) (hfs := hfs) hs)
   rwa [show (s ∘ f) ∘ φ = s ∘ f from funext fun x ↦ congrArg s (hφ x)] at h
 
-/-- **Sections invariant under the deck transformations descend.** Let `f : M → N` be a surjective
-local diffeomorphism and `g` a countable family of diffeomorphisms of `M` acting transitively on
-the fibres of `f`: any two points with the same image are related by some `g j`. Then every
-element of `W^{k,p}(M × F)` invariant under precomposition with every `g j` is the pullback of an
-element of `W^{k,p}(N × F)`. For a covering map `f`, such as a finite cover of a torus, the `g j`
-are its deck transformations. -/
+/-- **Sections invariant under a family transitive on the fibres descend.** Let `f : M → N` be a
+surjective local diffeomorphism and `g` a countable family of diffeomorphisms of `M` acting
+transitively on the fibres of `f`: any two points with the same image are related by some `g j`.
+Then every element of `W^{k,p}(M × F)` invariant under precomposition with every `g j` is the
+pullback of an element of `W^{k,p}(N × F)`. For a normal covering map `f`, such as a finite cover
+of a torus, the deck transformations form such a family. -/
 theorem exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq {ι : Type*} [Countable ι]
     {f : M → N} (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
     {g : ι → M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hg : ∀ x x', f x = f x' → ∃ j, g j x = x')
@@ -241,11 +242,11 @@ theorem exists_compLocalDiffeomorphL_eq_of_forall_compDiffeomorphL_eq {ι : Type
   obtain ⟨v, hv⟩ := exists_represents_of_represents_comp B hf hfs hsf
   exact ⟨v, (compLocalDiffeomorphL_apply_eq_iff hv).2 hsf⟩
 
-/-- **The pullbacks along a covering map are the deck-invariant sections.** Let `f : M → N` be a
-surjective local diffeomorphism and `g` a countable family of diffeomorphisms of `M` with
-`f ∘ g j = f`, acting transitively on the fibres of `f`. An element of `W^{k,p}(M × F)` is the
-pullback of an element of `W^{k,p}(N × F)` exactly when it is invariant under precomposition with
-every `g j`. -/
+/-- **The pullbacks along a normal covering map are the deck-invariant sections.** Let
+`f : M → N` be a surjective local diffeomorphism and `g` a countable family of diffeomorphisms of
+`M` with `f ∘ g j = f`, acting transitively on the fibres of `f`. An element of `W^{k,p}(M × F)`
+is the pullback of an element of `W^{k,p}(N × F)` exactly when it is invariant under
+precomposition with every `g j`. -/
 theorem mem_range_compLocalDiffeomorphL_iff {ι : Type*} [Countable ι] {f : M → N}
     (hf : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ f) (hfs : Function.Surjective f)
     {g : ι → M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} (hgf : ∀ j x, f (g j x) = f x)
@@ -258,8 +259,8 @@ theorem mem_range_compLocalDiffeomorphL_iff {ι : Type*} [Countable ι] {f : M �
   exact congr($(compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq (A := A) (B := B)
     (μ := μ) (p := p) (k := k) (hf := hf) (hfs := hfs) (hgf j)) v)
 
-/-- **The pullbacks along a covering map form a closed subspace**, the deck-invariant sections
-(`TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`). With the injectivity of the
+/-- **The pullbacks along a normal covering map form a closed subspace**, the deck-invariant
+sections (`TauCeti.SobolevSection.mem_range_compLocalDiffeomorphL_iff`). With the injectivity of the
 pullback (`TauCeti.SobolevSection.compLocalDiffeomorphL_injective`), the Banach open mapping
 theorem then identifies `W^{k,p}(N × F)` with this subspace
 (`ContinuousLinearMap.equivRange`). -/
