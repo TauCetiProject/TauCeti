@@ -34,6 +34,9 @@ combinations of these tensors in that topology.
 * `TauCeti.GlobalNumberFields.mixedPiPlaceProd`: the product over the infinite places.
 * `TauCeti.GlobalNumberFields.dense_span_mixedPiPlaceProd`: such products span a dense subspace
   of the Schwartz space of `K_∞^ι`.
+* `TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_linearMap_tensor_eq`: two linear maps on
+  `S(𝔸_K^ι)` which are continuous in the archimedean factor at a fixed finite level `g` and agree on
+  the tensors `φ ⊗ g` with `φ` a product over the infinite places agree on all tensors `φ ⊗ g`.
 * `TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_linearMap_ext`: a linear map on `S(𝔸_K^ι)`
   which is continuous in the archimedean factor at each finite level is determined by its values
   on these products.
@@ -116,6 +119,30 @@ private def adelePiTensorLinearMap (g : (ι → 𝔸f) → ℂ) :
   map_smul' c φ := adelePiTensor_smul c φ g
 
 open scoped Classical in
+/-- **Uniqueness at a fixed finite level.** Let `T₁` and `T₂` be linear maps on `S(𝔸_K^ι)` with
+values in a Hausdorff space, and `g` a function on `𝔸_f^ι` with `φ ⊗ g ∈ S(𝔸_K^ι)` for every
+Schwartz function `φ` on `K_∞^ι`. If `φ ↦ Tⱼ (φ ⊗ g)` is continuous and `T₁` and `T₂` agree on
+`φ ⊗ g` whenever `φ` is a product `mixedPiPlaceProd f g'` over the infinite places, then they agree
+on `φ ⊗ g` for every `φ`. -/
+theorem adelePiSchwartzBruhat_linearMap_tensor_eq {G : Type*} [AddCommMonoid G] [Module ℂ G]
+    [TopologicalSpace G] [T2Space G] {T₁ T₂ : adelePiSchwartzBruhat K ι →ₗ[ℂ] G}
+    {g : (ι → 𝔸f) → ℂ} (hg : ∀ φ, adelePiTensor K φ g ∈ adelePiSchwartzBruhat K ι)
+    (hT₁ : Continuous fun φ : 𝓢(ι → mixedSpace K, ℂ) ↦ T₁ ⟨_, hg φ⟩)
+    (hT₂ : Continuous fun φ : 𝓢(ι → mixedSpace K, ℂ) ↦ T₂ ⟨_, hg φ⟩)
+    (h : ∀ (f : {w : InfinitePlace K // IsReal w} → 𝓢(ι → ℝ, ℂ))
+      (g' : {w : InfinitePlace K // IsComplex w} → 𝓢(ι → ℂ, ℂ)),
+        T₁ ⟨_, hg (mixedPiPlaceProd f g')⟩ = T₂ ⟨_, hg (mixedPiPlaceProd f g')⟩)
+    (φ : 𝓢(ι → mixedSpace K, ℂ)) : T₁ ⟨_, hg φ⟩ = T₂ ⟨_, hg φ⟩ := by
+  -- Both sides are continuous linear in `φ`.
+  let Φ : 𝓢(ι → mixedSpace K, ℂ) →ₗ[ℂ] adelePiSchwartzBruhat K ι :=
+    LinearMap.codRestrict _ (adelePiTensorLinearMap g) hg
+  have hΦ := Continuous.ext_on (dense_span_mixedPiPlaceProd K ι) hT₁ hT₂
+    (f := T₁ ∘ₗ Φ) (g := T₂ ∘ₗ Φ) (LinearMap.eqOn_span' ?_)
+  · exact congr($hΦ φ)
+  · rintro _ ⟨p, rfl⟩
+    exact h p.1 p.2
+
+open scoped Classical in
 /-- **Uniqueness on products over the places.** Let `T₁` and `T₂` be linear maps on `S(𝔸_K^ι)`
 with values in a Hausdorff space, such that for every family `g` of locally constant compactly
 supported functions on `𝔸_f`, `φ ↦ Tⱼ (φ ⊗ ∏ᵢ gᵢ)` is continuous on the Schwartz space of
@@ -138,15 +165,9 @@ theorem adelePiSchwartzBruhat_linearMap_ext {G : Type*} [AddCommMonoid G] [Modul
   ext ⟨F, hF⟩
   induction hF using adelePiSchwartzBruhat_induction with
   | tensor φ g hg hgc =>
-    -- At a fixed finite level both sides are continuous linear in `φ`.
-    let Φ : 𝓢(ι → mixedSpace K, ℂ) →ₗ[ℂ] adelePiSchwartzBruhat K ι :=
-      LinearMap.codRestrict _ (adelePiTensorLinearMap fun b ↦ ∏ i, g i (b i))
-        fun φ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat φ hg hgc
-    have hΦ := Continuous.ext_on (dense_span_mixedPiPlaceProd K ι) (hT₁ g hg hgc) (hT₂ g hg hgc)
-      (f := T₁ ∘ₗ Φ) (g := T₂ ∘ₗ Φ) (LinearMap.eqOn_span' ?_)
-    · exact congr($hΦ φ)
-    · rintro _ ⟨p, rfl⟩
-      exact h p.1 p.2 g hg hgc
+    exact adelePiSchwartzBruhat_linearMap_tensor_eq
+      (fun φ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat φ hg hgc) (hT₁ g hg hgc)
+      (hT₂ g hg hgc) (fun f g' ↦ h f g' g hg hgc) φ
   | zero =>
     rw [(Submodule.mk_eq_zero _ _).2 rfl, map_zero, map_zero]
   | add F₁ F₂ hF₁ hF₂ h₁ h₂ =>
