@@ -13,7 +13,8 @@ public import TauCeti.Data.ZMod.IntUnitsPower
 # The determinant constraint on sign vectors
 
 Let `ψ = ⊞ᵢ ψᵢ` be a parameter whose summands `ψᵢ`, indexed by a finite type `I`, are
-self-dual of dimension `d i` and of the parity of the dual group. Its centralizer is a sign
+pairwise non-isomorphic irreducible self-dual representations of dimension `d i` and of the
+parity of the dual group (the discrete, multiplicity-free case). Its centralizer is then a sign
 group `(ℤ/2)^I`: the sign `s i` acts by `(-1) ^ s i` on the `i`-th summand. When the dual group
 is special orthogonal, a sign vector must also satisfy the determinant-one constraint
 `∏ᵢ ((-1) ^ s i) ^ d i = 1`. Written additively this is the vanishing of the weighted parity
@@ -102,9 +103,9 @@ public theorem determinantSignKernel_eq_bot_iff {d : I → ℕ} :
     refine ⟨⟨fun i j ↦ ?_⟩, hodd⟩
     by_contra hij
     have hmem : Pi.single i (1 : ZMod 2) + Pi.single j 1 ∈ determinantSignKernel d := by
-      simp only [mem_determinantSignKernel_iff, Pi.add_apply, Pi.single_apply, mul_add,
-        Finset.sum_add_distrib, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, ite_true, ZMod.natCast_eq_one_iff_odd.2 (hodd _)]
+      suffices (d i : ZMod 2) + d j = 0 by
+        simpa [Pi.single_apply, Finset.sum_add_distrib, mul_add]
+      rw [ZMod.natCast_eq_one_iff_odd.2 (hodd i), ZMod.natCast_eq_one_iff_odd.2 (hodd j)]
       decide
     rw [h, AddSubgroup.mem_bot] at hmem
     simpa [Pi.single_apply, hij] using congr_fun hmem i
@@ -150,8 +151,8 @@ public theorem card_determinantSignKernel {d : I → ℕ} {i : I} (hi : Odd (d i
     Nat.card (determinantSignKernel d) = 2 ^ (Fintype.card I - 1) := by
   have h := AddSubgroup.card_mul_index (determinantSignKernel d)
   rw [index_determinantSignKernel hi, Nat.card_fun, Nat.card_zmod,
-    Nat.card_eq_fintype_card (α := I), ← Nat.succ_pred_eq_of_pos (Fintype.card_pos_iff.2 ⟨i⟩),
-    pow_succ] at h
-  exact Nat.eq_of_mul_eq_mul_right two_pos h
+    Nat.card_eq_fintype_card (α := I)] at h
+  rw [← Nat.pow_div (Fintype.card_pos_iff.2 ⟨i⟩) two_pos, pow_one, ← h,
+    Nat.mul_div_cancel _ two_pos]
 
 end TauCeti
