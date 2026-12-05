@@ -20,6 +20,8 @@ the `u x g - 1` in finitely many `u x (gen i) - 1` to elements of `R[G]`, and bu
 
 ## Main results
 
+* `TauCeti.map_single_one_eq_mapMatrix`: such a `U x` sends `g` to the image of `u x g` under
+  `(Algebra.ofId O R).mapMatrix`.
 * `TauCeti.exists_mem_span_forall_map_eq_sub_augmentation`: given coordinates `z g` of every
   `u x g - 1` in the `u x (gen i) - 1`, every `v ∈ R[G]` acts under every `U x` as an element of
   the left ideal spanned by the `gen i - 1`, plus its augmentation.
@@ -54,6 +56,13 @@ namespace TauCeti
 variable {O R Y G σ ι : Type*} [CommRing O] [CommRing R] [Algebra O R] [Monoid G] [Fintype σ]
   [DecidableEq σ] {u : Y → G → Matrix σ σ O} {U : Y → R[G] →ₐ[R] Matrix σ σ R}
 
+/-- If `U x : R[G] → M_σR` extends the matrices `u x g` over `O`, read over `R`, then `U x` sends
+`g` to the image of `u x g` under the `O`-algebra homomorphism `(Algebra.ofId O R).mapMatrix`. -/
+theorem map_single_one_eq_mapMatrix
+    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) (x : Y) (g : G) :
+    U x (single g 1) = (Algebra.ofId O R).mapMatrix (u x g) := by
+  rw [hU, map_algebraMap_eq_mapMatrix]
+
 /-- **Coordinates in the generators.** Let `U x : R[G] → M_σR` extend the matrices `u x g` over
 `O`, and let `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`, for all
 `x`. Then every `v ∈ R[G]` acts under every `U x` as an element of the left ideal spanned by the
@@ -76,16 +85,13 @@ theorem exists_mem_span_forall_map_eq_sub_augmentation [Fintype ι]
     refine ⟨c • ∑ i, z g i • (single (gen i) 1 - 1), Submodule.smul_of_tower_mem _ c
       (sum_mem fun i _ ↦ Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)),
       fun x ↦ ?_⟩
-    let Φ : Matrix σ σ O →ₐ[O] Matrix σ σ R := (Algebra.ofId O R).mapMatrix
-    have hΦ (h : G) : U x (single h 1) = Φ (u x h) := by
-      rw [hU, map_algebraMap_eq_mapMatrix]
-    have hsingle : single g c = c • single g (1 : R) := by rw [smul_single', mul_one]
+    have hΦ := map_single_one_eq_mapMatrix hU x
     calc U x (c • ∑ i, z g i • (single (gen i) 1 - 1))
-        = c • Φ (∑ i, z g i • (u x (gen i) - 1)) := by
-          simp [map_sum, AlgHom.map_smul_of_tower, hΦ]
+        = c • (Algebra.ofId O R).mapMatrix (∑ i, z g i • (u x (gen i) - 1)) := by
+          simp only [map_smul, map_sum, AlgHom.map_smul_of_tower, map_sub, map_one, hΦ]
       _ = U x (single g c) - augmentation _ G (single g c) • 1 := by
           rw [← hz, map_sub, map_one, augmentation_single]
-          rw [hsingle, map_smul, hΦ, smul_sub]
+          rw [← MonoidAlgebra.smul_of, map_smul, MonoidAlgebra.of_apply, hΦ, smul_sub]
 
 /-- The combinations `∑_g θ_g (u x g - 1)`, extended to `R`, are the images of one element of the
 left ideal spanned by the `gen i - 1`. -/
@@ -97,21 +103,20 @@ theorem exists_mem_span_forall_map_eq_linearCombination [Fintype ι]
   obtain ⟨v, hv, hUv⟩ := exists_mem_span_forall_map_eq_sub_augmentation hU hz
     (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ)
   refine ⟨v, hv, fun x ↦ ?_⟩
-  let Ψ : Matrix σ σ O →ₐ[O] Matrix σ σ R := (Algebra.ofId O R).mapMatrix
-  have hΨ (A : Matrix σ σ O) : Ψ A = A.map (algebraMap O R) :=
-    (map_algebraMap_eq_mapMatrix A).symm
   have haug :
       augmentation R G (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ) = 0 := by
     simp [Finsupp.linearCombination_apply, Finsupp.sum, ← algebraMap_smul R]
-  -- Both `U x` and `Ψ` are `O`-linear, so they commute with the combination.
+  -- Both `U x` and the entrywise image over `R` are `O`-linear, so they commute with the
+  -- combination.
   have hU' := Finsupp.apply_linearCombination O ((U x).restrictScalars O).toLinearMap
     (fun g ↦ single g (1 : R) - 1) θ
-  have hΨ' := Finsupp.apply_linearCombination O Ψ.toLinearMap (fun g ↦ u x g - 1) θ
+  have hΨ' := Finsupp.apply_linearCombination O (Algebra.ofId O R).mapMatrix.toLinearMap
+    (fun g ↦ u x g - 1) θ
   simp only [AlgHom.toLinearMap_apply, AlgHom.restrictScalars_apply, Function.comp_def, map_sub,
     map_one] at hU' hΨ'
   rw [hUv x, haug, zero_smul, sub_zero]
-  rw [hU', ← hΨ, hΨ']
-  simp only [hU, hΨ]
+  rw [hU', map_algebraMap_eq_mapMatrix, hΨ']
+  simp only [hU, ← map_algebraMap_eq_mapMatrix]
 
 /-- An element of `R[G]` that is `0` on every block `ψ x`, `x ∈ 𝓧` finite, and `1` on every
 character `η t`, when `γ x` acts on `ψ x` by a scalar `y x` with `y x - 1` a unit and trivially on

@@ -66,8 +66,9 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
 `(Algebra.ofId R A).mapMatrix`, which is `R`-linear and multiplicative. -/
 theorem map_algebraMap_eq_mapMatrix {n R A : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
     [Semiring A] [Algebra R A] (M : Matrix n n R) :
-    M.map (algebraMap R A) = (Algebra.ofId R A).mapMatrix M :=
-  rfl
+    M.map (algebraMap R A) = (Algebra.ofId R A).mapMatrix M := by
+  ext i j
+  rw [AlgHom.mapMatrix_apply, map_apply, map_apply, Algebra.ofId_apply]
 
 /-! ### Matrices over a product -/
 

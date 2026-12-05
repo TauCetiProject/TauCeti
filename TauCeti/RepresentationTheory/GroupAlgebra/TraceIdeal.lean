@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Family
+import TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates
 
 /-!
 # Trace ideals and common Ribet elements
@@ -306,9 +307,7 @@ private theorem map_trace_p_smul_mem
   | zero => simp [← Pi.zero_def]
   | add v v' hv hv' => simpa [smul_add, ← Pi.add_def] using add_mem hv hv'
   | single g c =>
-    have hsingle : single g c = c • single g (1 : MvPolynomial J O) := by
-      rw [smul_single', mul_one]
-    rw [hsingle, smul_comm]
+    rw [← MonoidAlgebra.smul_of, MonoidAlgebra.of_apply, smul_comm]
     refine h.map_trace_smul_mem c ?_
     have hg : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (p • single g 1)).trace) =
         fun x ↦ MvPolynomial.C (p • ((u x g).map (algebraMap O L)).trace) := by
@@ -331,8 +330,7 @@ private theorem map_trace_tie_mul_mem
   -- The image of the tie times `g` is that of an identity of matrices over `O`.
   let Φ : Matrix σ σ O →ₐ[O] Matrix σ σ (MvPolynomial J O) :=
     (Algebra.ofId O (MvPolynomial J O)).mapMatrix
-  have hΦ (x : Y) (g : G) : U x (single g 1) = Φ (u x g) := by
-    rw [hU, map_algebraMap_eq_mapMatrix]
+  have hΦ (x : Y) (g : G) : U x (single g 1) = Φ (u x g) := map_single_one_eq_mapMatrix hU x g
   have haeval (x : Y) (P : Polynomial O) (h : G) :
       U x (Polynomial.aeval (single h 1) P) = Φ (Polynomial.aeval (u x h) P) := by
     rw [← AlgHom.restrictScalars_apply O, ← Polynomial.aeval_algHom_apply,
@@ -362,9 +360,8 @@ private theorem map_trace_tie_mul_mem
             (u x g).map (algebraMap O L)).trace) := by
     ext1 x
     -- Read the two traces over `L`, then compare the matrices over `L`.
-    rw [himage, Matrix.trace_sub, Matrix.trace_smul, map_sub]
-    rw [smul_eq_mul, map_mul (MvPolynomial.map (algebraMap O L))]
-    rw [MvPolynomial.map_X, hF_Φ, hF_Φ]
+    simp only [himage, Matrix.trace_sub, Matrix.trace_smul, map_sub, smul_eq_mul,
+      map_mul (MvPolynomial.map (algebraMap O L)), MvPolynomial.map_X, hF_Φ]
     simp only [map_algebraMap_eq_mapMatrix, map_mul, map_sub, map_one,
       Polynomial.aeval_algHom_apply]
   rw [htie]
