@@ -43,6 +43,8 @@ is `(1 - e)`.
 * `IsIdempotentElem.cornerMap`: a homomorphism of nonunital semirings restricts to a unital
   homomorphism of corners; a surjective homomorphism remains surjective on corners.
 * `IsIdempotentElem.cornerEquiv`: a ring equivalence restricts to an equivalence of corners.
+* `IsIdempotentElem.cornerAlgHom` and `IsIdempotentElem.cornerAlgEquiv`: an algebra homomorphism
+  or equivalence sending `e` to `e'` restricts to the corner algebras `eAe → e'Be'`.
 * `IsIdempotentElem.cornerPiEquiv`: the corner of an idempotent in a product of rings is the
   product of the corners of its components.
 * `IsIdempotentElem.isNoetherian_corner`: the corner of a Noetherian algebra is Noetherian, so the
@@ -475,6 +477,60 @@ theorem val_cornerEquiv_symm_apply (f : A ≃+* B) (y : (he.map f).Corner) :
   (rfl)
 
 end Map
+
+section AlgMap
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  {e : A} {e' : B} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
+
+/-- An algebra homomorphism `f` with `f e = e'` restricts to a homomorphism of corner algebras
+`eAe →ₐ[R] e'Be'`. Unlike `IsIdempotentElem.cornerMap`, the target idempotent is any element
+equal to `f e`, so that the target corner can be one already named. -/
+def cornerAlgHom (f : A →ₐ[R] B) (h : f e = e') : he.Corner →ₐ[R] he'.Corner where
+  toFun x := ⟨f x.val, (Subsemigroup.mem_corner_iff he').mpr
+    ⟨by rw [← h, ← map_mul, he.mul_corner_val], by rw [← h, ← map_mul, he.corner_val_mul]⟩⟩
+  map_one' := Subtype.ext h
+  map_mul' x y := Subtype.ext (map_mul f x.val y.val)
+  map_zero' := Subtype.ext (map_zero f)
+  map_add' x y := Subtype.ext (map_add f x.val y.val)
+  commutes' r := Subtype.ext <|
+    ((congrArg f (Corner.val_algebraMap (he := he) r)).trans
+      ((map_smul f r e).trans (congrArg (r • ·) h))).trans
+        (Corner.val_algebraMap (he := he') r).symm
+
+@[simp]
+theorem val_cornerAlgHom_apply (f : A →ₐ[R] B) (h : f e = e') (x : he.Corner) :
+    (he.cornerAlgHom he' f h x).val = f x.val :=
+  (rfl)
+
+/-- A surjective algebra homomorphism is surjective on corners. -/
+theorem cornerAlgHom_surjective {f : A →ₐ[R] B} (h : f e = e') (hf : Function.Surjective f) :
+    Function.Surjective (he.cornerAlgHom he' f h) := by
+  intro y
+  obtain ⟨x, hx⟩ := hf y.val
+  refine ⟨he.compress x, Subtype.ext ?_⟩
+  rw [val_cornerAlgHom_apply, val_compress, map_mul, map_mul, hx, h, he'.mul_corner_val,
+    he'.corner_val_mul]
+
+/-- An algebra equivalence `f` with `f e = e'` restricts to an equivalence of corner algebras
+`eAe ≃ₐ[R] e'Be'`. -/
+def cornerAlgEquiv (f : A ≃ₐ[R] B) (h : f e = e') : he.Corner ≃ₐ[R] he'.Corner :=
+  AlgEquiv.ofAlgHom (he.cornerAlgHom he' f h)
+    (he'.cornerAlgHom he f.symm (by rw [← h]; exact f.symm_apply_apply e))
+    (AlgHom.ext fun y ↦ Subtype.ext (f.apply_symm_apply y.val))
+    (AlgHom.ext fun x ↦ Subtype.ext (f.symm_apply_apply x.val))
+
+@[simp]
+theorem val_cornerAlgEquiv_apply (f : A ≃ₐ[R] B) (h : f e = e') (x : he.Corner) :
+    (he.cornerAlgEquiv he' f h x).val = f x.val :=
+  (rfl)
+
+@[simp]
+theorem val_cornerAlgEquiv_symm_apply (f : A ≃ₐ[R] B) (h : f e = e') (y : he'.Corner) :
+    ((he.cornerAlgEquiv he' f h).symm y).val = f.symm y.val :=
+  (rfl)
+
+end AlgMap
 
 section Pi
 
