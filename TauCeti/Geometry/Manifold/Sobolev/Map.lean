@@ -22,6 +22,12 @@ class involves no metric, and no measure on `N`. The definition accepts any real
 the model of `N`, but for nonempty `M` it has members only when that space is complete, since a
 weak derivative requires a complete codomain (`TauCeti.MemW1pLoc.completeSpace`).
 
+For a model with boundary or corners, the chart targets lie in `range I`, so `chartDomain` lies in
+`interior (range I)` and never meets the chart image of a boundary point. For such a model the
+class is continuity on `M` together with the Euclidean condition on the chart images that lie in
+`interior (range I)`. It imposes no integrability up to the boundary, so it contains, and in
+general is strictly larger than, the usual `W^{1,p}_loc` class of a manifold with boundary.
+
 For a finite-dimensional source model with Haar `volume` and a complete target model, `C¹` maps
 between `C¹` manifolds are members for every exponent (`ContMDiff.isSobolevMap`), and the identity
 and constant maps are members for every exponent. When `volume` is finite on compacts, the class
@@ -54,9 +60,16 @@ def chartDomain (f : M → N) (x : M) : Opens E :=
       (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)), isOpen_interior⟩
 
 /-- The underlying set of `chartDomain`. -/
+@[simp]
 theorem coe_chartDomain : (chartDomain I J f x : Set E) = interior ((extChartAt I x).target ∩
     (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)) :=
   (rfl)
+
+/-- Membership in `chartDomain`. -/
+@[simp]
+theorem mem_chartDomain {y : E} : y ∈ chartDomain I J f x ↔ y ∈ interior ((extChartAt I x).target ∩
+    (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source)) :=
+  Iff.rfl
 
 /-- `chartDomain` lies in the target of the source chart and is mapped into the source of the
 target chart. -/
@@ -87,7 +100,9 @@ variable [MeasureSpace E] {p q : ℝ≥0∞}
 variable (I J) in
 /-- A map `f : M → N` is in `W^{1,p}_loc(M, N)` when it is continuous and each of its chart
 representatives `writtenInExtChartAt I J x f` is in the Euclidean class `MemW1pLoc p` on
-`chartDomain I J f x`, for the measure `volume` on the model. -/
+`chartDomain I J f x`, for the measure `volume` on the model. For a model with boundary,
+`chartDomain` lies in `interior (range I)`, so the Euclidean condition is imposed only away from
+the boundary of `M`. -/
 def IsSobolevMap (p : ℝ≥0∞) (f : M → N) : Prop :=
   Continuous f ∧ ∀ x : M, MemW1pLoc p (chartDomain I J f x) (writtenInExtChartAt I J x f)
 
