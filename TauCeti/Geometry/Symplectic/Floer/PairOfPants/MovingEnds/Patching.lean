@@ -402,7 +402,8 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
       exact integrableOn_sobolevDensity_comp_positiveEndChart_inf hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
-      exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ hθc hθU i 2
+      exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ i
+        (fun h ↦ hθU h i (Complex.equivRealProdCLM.symm_apply_apply _)) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
@@ -539,7 +540,8 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
-        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc hθU i 2
+        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ i
+        (fun h ↦ hθU h i (Complex.equivRealProdCLM.symm_apply_apply _)) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 

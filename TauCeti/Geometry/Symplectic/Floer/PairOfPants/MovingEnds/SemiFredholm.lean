@@ -69,10 +69,14 @@ disc `‖w‖ ≤ 2 exp (2π)`, as along the associativity path (`TauCeti.Floer.
   (`floerLinearizationAdjoint_congr_data_of_tsupport`), and are patched by
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Patching`.
 
-The end geometry and integrability of energy densities on the ends are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain`. The target is a symplectic
-vector space. The Sobolev realization of `D_u`, the finiteness of its cokernel and the Fredholm
-index are not treated here.
+The end geometry and the integrability estimates on the input ends are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain`. For the output end,
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral` proves
+`TauCeti.Floer.integrableOn_sobolevDensity_comp_positiveEndChart_inf` for sections and
+`TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf` for covectors.
+
+The target is a symplectic vector space. The Sobolev realization of `D_u`, the finiteness of its
+cokernel and the Fredholm index are not treated here.
 
 ## References
 

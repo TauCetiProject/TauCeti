@@ -17,7 +17,8 @@ import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 The positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`) of the end `q` of the pair of
 pants `S = ℂ ∖ {0, 1}` is injective on the band `ℝ × [0, 1)` with positive Jacobian determinant.
-This file records the facts used to move integral estimates from the half-cylinder to `S`.
+This file transfers integral estimates from the half-cylinder to `S` and proves integrability of
+Sobolev densities in the output chart.
 
 ## Main results
 
@@ -28,6 +29,12 @@ This file records the facts used to move integral estimates from the half-cylind
   the integral of a nonnegative integrable `g` over the plane.
 * `TauCeti.Floer.exists_forall_comp_positiveEndChart_eq_zero`: a section with compact support in
   the part `±s > R` of the end `q`, read in `φ'_q`, vanishes outside a finite band `(R, b) × ℝ`.
+* `TauCeti.Floer.integrableOn_sobolevDensity_comp_positiveEndChart_inf`: a compactly supported
+  `C¹` section composed with the output chart has integrable Sobolev density on every half-cylinder
+  `(b, ∞) × [0, 1]`.
+* `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf`: a compactly
+  supported `C¹` covector field pulled back to the output chart has integrable Sobolev density on
+  every half-cylinder `(b, ∞) × [0, 1]` when `u` and `J` along `u` are `C¹` on its support.
 -/
 
 public section
