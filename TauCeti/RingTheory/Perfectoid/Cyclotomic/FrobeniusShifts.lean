@@ -16,7 +16,7 @@ import TauCeti.Algebra.GroupWithZero.Divisibility.Iterate
 Divisibility and non-divisibility laws for Frobenius translates `φ^a E` of a generator `E` of
 Fontaine's kernel `ker θ` and the shifted cyclotomic period `φ⁻¹(μ(ε))` in `W(A♭)`. In
 particular, these show that distinct translates `φ^a E` and `φ^b E` do not divide each other
-(hence are pairwise non-associate primes) and do not divide `[ϖ] * φ⁻¹(μ(ε))`, as used in
+(hence are pairwise non-associate) and do not divide `[ϖ] * φ⁻¹(μ(ε))`, as used in
 Breuil–Kisin module and crystalline de Rham comparison arguments.
 
 ## Main results
