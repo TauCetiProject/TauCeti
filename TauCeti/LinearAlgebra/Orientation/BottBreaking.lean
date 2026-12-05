@@ -121,15 +121,19 @@ variable {K P L N T : Type*} [Ring K] [AddCommGroup P] [Module K P] [AddCommGrou
 /-- For `A : P → L × N × T`, the `T`-component of `A` on the kernel of its `L × N`-component
 `(id × fst) ∘ A`. For the comparison map of a Morse–Bott trajectory ending on a critical
 submanifold `E`, with `N` the negative normal fibre and `T` the tangent space of `E`, this is the
-differential of the endpoint map of the space of trajectories. -/
+differential of the endpoint map of the space of trajectories.
+
+It is the map `ker ((id × fst) ∘ A) → ker (id × fst)` given by `A` (`LinearMap.kerCompToKer`),
+followed by the identification of `ker (id × fst) = 0 × ker fst = 0 × 0 × T` with `T`. -/
 def endpointOfProdMapFst : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A) →ₗ[K] T :=
-  (snd K N T ∘ₗ snd K L (N × T) ∘ₗ A).domRestrict _
+  (snd K N T ∘ₗ (ker (fst K N T)).subtype ∘ₗ
+    (kerEquivKerIdProdMap L (fst K N T)).symm.toLinearMap) ∘ₗ A.kerCompToKer _
 
 @[simp]
 theorem endpointOfProdMapFst_apply
     (p : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) :
-    A.endpointOfProdMapFst p = (A p).2.2 :=
-  (rfl)
+    A.endpointOfProdMapFst p = (A p).2.2 := by
+  simp [endpointOfProdMapFst]
 
 /-- A vector of the kernel of the `L × N`-component of `A` is sent by `A` to `(0, 0, τ p)`, where
 `τ` is the endpoint map. -/
@@ -148,20 +152,21 @@ is exact. -/
 theorem exact_inclusion_endpointOfProdMapFst :
     Function.Exact (Submodule.inclusion (ker_le_ker_comp A
       ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T)))) A.endpointOfProdMapFst := by
-  intro p
-  constructor
-  · intro hp
-    refine ⟨⟨p, ?_⟩, rfl⟩
-    rw [mem_ker, apply_eq_endpointOfProdMapFst, hp, Prod.mk_zero_zero, Prod.mk_zero_zero]
-  · rintro ⟨q, rfl⟩
-    simp [mem_ker.1 q.property]
+  -- The identification `ker (id × fst) ≃ ker fst → T` is injective, so exactness is that of
+  -- `kerCompToKer`.
+  have h : Function.Injective (snd K N T ∘ₗ (ker (fst K N T)).subtype) := fun x y hxy ↦
+    Subtype.ext (Prod.ext ((mem_ker.1 x.property).trans (mem_ker.1 y.property).symm) hxy)
+  exact (exact_inclusion_kerCompToKer A _).comp_injective _
+    (h.comp (kerEquivKerIdProdMap L (fst K N T)).symm.injective) (by simp)
 
 /-- If `A` is onto, so is its endpoint map. -/
 theorem surjective_endpointOfProdMapFst (hA : Function.Surjective A) :
     Function.Surjective A.endpointOfProdMapFst := by
-  intro t
-  obtain ⟨p, hp⟩ := hA (0, 0, t)
-  exact ⟨⟨p, by simp [hp]⟩, by simp [hp]⟩
+  -- `kerCompToKer` is onto, and `(0, t)` lies in `ker fst` for every `t : T`.
+  have h : Function.Surjective (snd K N T ∘ₗ (ker (fst K N T)).subtype) := fun t ↦
+    ⟨⟨(0, t), by simp⟩, rfl⟩
+  exact (h.comp (kerEquivKerIdProdMap L (fst K N T)).symm.surjective).comp
+    (surjective_kerCompToKer A _ hA)
 
 /-- If `A : P → L × N × T` is onto, so is its `L × N`-component `(id × fst) ∘ A`. -/
 theorem surjective_prodMap_fst_comp (hA : Function.Surjective A) :
@@ -177,9 +182,9 @@ theorem finrank_ker_prodMap_fst_comp {K P L N T : Type*} [DivisionRing K] [AddCo
     [AddCommGroup L] [Module K L] [AddCommGroup N] [Module K N] [AddCommGroup T] [Module K T]
     [FiniteDimensional K P] (A : P →ₗ[K] L × N × T) (hA : Function.Surjective A) :
     finrank K (ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) =
-      finrank K (ker A) + finrank K T :=
-  (exact_inclusion_endpointOfProdMapFst A).finrank_eq_add (Submodule.inclusion_injective _)
-    (surjective_endpointOfProdMapFst A hA)
+      finrank K (ker A) + finrank K T := by
+  rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap L (fst K N T)).finrank_eq,
+    ker_fst, finrank_range_of_inj inr_injective]
 
 /-- If `A : P → L × N × T` is onto, `dim (ker A) = k` and `dim T = e`, the kernel of its
 `L × N`-component has dimension `k + e`. -/
@@ -226,21 +231,25 @@ theorem shortExact_ker_prodMap_fst_shortExact_endpointOfProdMapFst (hA : Functio
           (prod oL (prod oN oT hν he) hl (by rw [finrank_prod, hν, he])) hk
           (by rw [finrank_prod, finrank_prod, hl, hν, he])) := by
   set M := ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)
+  -- The endpoint map is the restriction of the `T`-component of `A` to `M`.
+  have hτ : (snd K N T ∘ₗ snd K L (N × T) ∘ₗ A) ∘ₗ M.subtype = A.endpointOfProdMapFst := by
+    ext p
+    exact (A.endpointOfProdMapFst_apply p).symm
   -- Collapse the tower `ker A ⊆ M ⊆ P` to the single sequence with quotient `T × (L × N)`.
   rw [shortExact_shortExact (Submodule.inclusion_injective _)
     (exact_inclusion_endpointOfProdMapFst A) (surjective_endpointOfProdMapFst A hA)
     (Submodule.injective_subtype _) (exact_subtype_ker_map _)
     (surjective_prodMap_fst_comp A hA)
-    (h := snd K N T ∘ₗ snd K L (N × T) ∘ₗ A) rfl o oT (prod oL oN hl hν) hk he
+    hτ o oT (prod oL oN hl hν) hk he
     (by rw [finrank_prod, hl, hν]) (finrank_ker_prodMap_fst_comp_eq A hA hk he)]
   -- Its quotient `T × (L × N)` is carried to `L × N × T` by moving `T` to the end.
   set eW : (T × L × N) ≃ₗ[K] L × N × T :=
     (LinearEquiv.prodComm K T (L × N)).trans (LinearEquiv.prodAssoc K L N T)
   have E := map_shortExact (injective_comp (Submodule.injective_subtype M)
       (Submodule.inclusion_injective (ker_le_ker_comp A _)))
-    ((exact_inclusion_endpointOfProdMapFst A).comp_prod (exact_subtype_ker_map _) rfl)
+    ((exact_inclusion_endpointOfProdMapFst A).comp_prod (exact_subtype_ker_map _) hτ)
     (surjective_prod_of_comp_eq_zero (exact_subtype_ker_map _).linearMap_comp_eq_zero
-      (surjective_endpointOfProdMapFst A hA)
+      (hτ ▸ surjective_endpointOfProdMapFst A hA)
       (surjective_prodMap_fst_comp A hA))
     hk (by rw [finrank_prod, finrank_prod, hl, hν, he])
     (Submodule.injective_subtype _) (exact_subtype_ker_map A) hA
