@@ -178,6 +178,10 @@ theorem toContinuousLinearMap_apply_adjointContinuousLinearMap
     (g : G) (X : E) :
     (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) (adjointContinuousLinearMap (I := I) g X) =
       (LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) X := by
+  -- Read the wrapper as `ν` itself. The domain of `ν` is the synonym `GroupLieAlgebra I G` of the
+  -- model space, so the rewrite is stated with the model-space type the goal uses.
+  rw [show ⇑(LinearMap.toContinuousLinearMap ν : E →L[ℝ] ℝ) = ν from
+    LinearMap.coe_toContinuousLinearMap' _]
   -- `g` stabilizes `ν`, and the stabilizer condition reads `ν ∘ Ad(g) = ν`.
   exact mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 (hν g)) X
 

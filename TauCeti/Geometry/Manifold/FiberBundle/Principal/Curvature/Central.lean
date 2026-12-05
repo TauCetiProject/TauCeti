@@ -157,8 +157,11 @@ theorem curvaturePairing_apply_mfderiv (hA : IsConnectionForm A) (x : ManifoldTo
     (v : Fin 2 → TangentSpace (IB.prod IG) x) :
     (hA.curvaturePairing hβ hν).val (proj G P x)
         (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) =
-      ν ((gaugeCurvature β A).val x v) :=
-  IsAdTensorialForm.descendedPairing_apply_mfderiv _ x v
+      ν ((gaugeCurvature β A).val x v) := by
+  -- Read `ν` as the wrapper `LinearMap.toContinuousLinearMap ν` on the model space `EG`.
+  rw [← show ⇑(LinearMap.toContinuousLinearMap ν : EG →L[ℝ] ℝ) = ν from
+    LinearMap.coe_toContinuousLinearMap' _]
+  exact IsAdTensorialForm.descendedPairing_apply_mfderiv _ x v
 
 /-- **The central curvature form pulls back to an exact form.** Since `ν` kills brackets, the
 pullback of `c_ν(A)` to the total space is `d⟨ν, A⟩`. The one-form `⟨ν, A⟩` is in general not
