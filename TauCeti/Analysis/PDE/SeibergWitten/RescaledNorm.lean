@@ -732,15 +732,13 @@ theorem exists_norm_le_mul_inv_pow_mul_sqrt_rescaledFieldNormSq_of_finrank_eq_fo
     exists_norm_le_mul_rpow_mul_sqrt_rescaledFieldNormSq_left (B := B) (S := S) hs'
   refine ⟨max C₁ C₂, le_max_of_le_left hC₁, fun h hh b ζ hb hζ hbm hζm x ↦ ⟨?_, ?_⟩⟩
   · have e : h ^ (-(finrank ℝ V : ℝ) / 2) = h⁻¹ ^ 2 := by
-      rw [hV, show -((4 : ℕ) : ℝ) / 2 = ((-2 : ℤ) : ℝ) by norm_num, Real.rpow_intCast, inv_pow,
-        zpow_neg, zpow_ofNat]
+      norm_num [hV, Real.rpow_neg_ofNat, inv_pow]
     refine (h₁ h hh b ζ hζ hζm x).trans ?_
     rw [e]
     gcongr
     exact le_max_left C₁ C₂
   · have e : h ^ (-(finrank ℝ V : ℝ) / 2 - 1) = h⁻¹ ^ 3 := by
-      rw [hV, show -((4 : ℕ) : ℝ) / 2 - 1 = ((-3 : ℤ) : ℝ) by norm_num, Real.rpow_intCast,
-        inv_pow, zpow_neg, zpow_ofNat]
+      norm_num [hV, Real.rpow_neg_ofNat, inv_pow]
     refine (h₂ h hh b ζ hb hbm x).trans ?_
     rw [e]
     gcongr
