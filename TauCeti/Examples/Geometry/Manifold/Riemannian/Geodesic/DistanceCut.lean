@@ -31,9 +31,9 @@ normal domain (`TauCeti.Manifold.isNormalDomain_ball_model_space`), so the hypot
 genericity theorem holds with `ρ = 2`, and yet its conclusion fails for the cut-offs
 `(1, 1, 1, 1)` (`TauCeti.Examples.KraghDistanceCut.not_forall_isRegularPoint`).
 
-The failure is not isolated: every positive cut-off with `δ₀ + δ₂ = δ₁ + δ₃` fails in the same
-way, in every nonzero inner product space
-(`TauCeti.Manifold.exists_forall_dist_sub_one_eq_and_not_isRegularPoint`).
+The failure is not isolated: every positive cut-off with a vanishing signed sum `∑ᵢ ±δᵢ = 0`,
+for instance every one with `δ₀ + δ₂ = δ₁ + δ₃`, fails in the same way, in every nonzero inner
+product space (`TauCeti.Manifold.exists_forall_dist_sub_one_eq_and_not_isRegularPoint`).
 
 ## References
 
