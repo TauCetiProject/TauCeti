@@ -12,6 +12,8 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
@@ -450,6 +452,24 @@ theorem exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero
     · exact hb t
     · exact (hout (s, t) fun h' ↦ hbs.not_ge h'.2).eq_of_nhds
 
+/-- **Data cylindrical on the end, read at a point of the plane.** If from `ε s > r` on a family `f`
+on a PSS plane, read in end coordinates, is a family `g(t)` of the angular coordinate, then at every
+point `w` of the part `‖w‖ > exp (2π r)` of the plane, `f w` is `g` at the angular coordinate of
+`w`. -/
+theorem apply_eq_of_forall_realChart_cylindricalEndLift_eq {α : Type*} (p : PSSPlane)
+    {f : ℝ × ℝ → α} {g : ℝ → α} {r : ℝ}
+    (h : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → f (realChart p.cylindricalEndLift ζ) = g ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) :
+    f z = g (p.endCoord (Complex.equivRealProdCLM.symm z)).im := by
+  -- `z` is the image under the end lift of its end coordinates.
+  have hφ : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))) = z := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
+      p.cylindricalEndLift_endCoord (norm_pos_iff.1 ((Real.exp_pos _).trans hz)),
+      ContinuousLinearEquiv.apply_symm_apply]
+  have hf := h _ (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 (by rwa [hφ]))
+  rwa [hφ, Complex.equivRealProdCLM_apply] at hf
+
 /-- **Structures cylindrical on the end are smooth there.** If from `ε s > r` on the structures
 of a PSS plane read in end coordinates are a `Cⁿ` family `J_e(t)`, then `J` is `Cⁿ` jointly in the
 domain point and the target point on the part `‖w‖ > exp (2π r)` of the plane. -/
@@ -479,14 +499,7 @@ theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq {V : Type*} [NormedAd
     isOpen_lt continuous_const (by fun_prop)
   filter_upwards [(hΩ.preimage continuous_fst).mem_nhds hz] with q hq
   rw [mem_preimage, mem_ofPred_eq] at hq
-  have hφ : realChart p.cylindricalEndLift
-      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm q.1))) = q.1 := by
-    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-      p.cylindricalEndLift_endCoord (norm_pos_iff.1 ((Real.exp_pos _).trans hq)),
-      ContinuousLinearEquiv.apply_symm_apply]
-  have hJq := hJeq _ (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 (by rwa [hφ]))
-  rw [hφ] at hJq
-  simp [hJq]
+  simp [p.apply_eq_of_forall_realChart_cylindricalEndLift_eq hJeq hq]
 
 /-- **The energy density of a lift on a band of the end is integrable.** If, in end coordinates,
 the lift of a `C¹` section `ξ` vanishes near every point `(s, t)` with `s ∈ P` and `s ∉ [a, b]`,
