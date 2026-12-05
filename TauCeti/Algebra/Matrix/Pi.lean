@@ -16,9 +16,10 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 -- `LinearMap.finrank_le_finrank_of_surjective` only to bound a block from below by the dimension of
 -- its coefficients and from above by that of the algebra presented.
 -- `Matrix.piRingEquiv` and `Matrix.algebraMap_matrix_apply` build `piLeftMatrixEquiv`.
-import TauCeti.Data.Matrix.Basis
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
+-- `Matrix.piMatrix_eq_sum_single` decomposes `z` in `mul_piMatrixIntertwiner`.
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Finite products of matrix algebras
@@ -55,6 +56,11 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
 
 * `TauCeti.piLeftMatrixEquiv`: `A i`-algebra isomorphisms `A i ⊗[R] B ≃ₐ[A i] Matrix n n (A i)`
   assemble into one `(∀ i, A i) ⊗[R] B ≃ₐ[∀ i, A i] Matrix n n (∀ i, A i)`.
+
+Homomorphisms out of a finite product `Π i, Matrix (d i) (d i) R` are controlled by the images of
+the blockwise matrix units, feeding the retract criteria in
+`TauCeti.LinearAlgebra.Matrix.PiRetract`:
+
 * `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
   `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
   `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
