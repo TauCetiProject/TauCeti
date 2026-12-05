@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Contraction
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
@@ -22,6 +23,10 @@ recovered from the contraction `∑ᵢⱼ Aᵢⱼ ⟪S eᵢ, eⱼ⟫` with `A`:
   coefficient field satisfies `λ ≤ ⟪a(x) w, w⟫` on unit vectors `w`, so `A = a(x)` qualifies;
 * `TauCeti.PDE.UniformlyEllipticOn.norm_matrixBilinearForm_sub_le_two_mul`: a matrix whose form
   has norm at most `Λ` is within `2Λ` of the coefficient field;
+* `Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm` and
+  `Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm`: the
+  contraction `∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` is bounded by `m ‖M‖ ‖H‖`, and freezing `M` at `A` changes it
+  by at most `m ‖M - A‖ ‖H‖`;
 * `TauCeti.PDE.norm_le_sum_norm_apply_add_abs_contraction`:
   `‖S‖ ≤ (2 + 2 m ‖A‖ / λ) ∑ⱼ ‖S τⱼ‖ + |∑ᵢⱼ Aᵢⱼ ⟪S eᵢ, eⱼ⟫| / λ`;
 * `TauCeti.PDE.norm_sq_le_sum_norm_apply_sq_add_contraction_sq`: its squared form, for
@@ -68,6 +73,43 @@ lemma UniformlyEllipticOn.norm_matrixBilinearForm_sub_le_two_mul {X n : Type*} [
     ‖matrixBilinearForm M - matrixBilinearForm (a x)‖ ≤ 2 * Lam :=
   (norm_sub_le (matrixBilinearForm M) (matrixBilinearForm (a x))).trans (by
     linarith [h.opNorm_matrixBilinearForm_le hx])
+
+/-- The contraction `∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` of an endomorphism `H` of `ℝᵐ` with a matrix `M` is at
+most `m ‖M‖ ‖H‖` in absolute value, where `‖M‖` is the operator norm of the bilinear form
+`(η, ξ) ↦ ηᵀ M ξ` and `‖H‖` that of `H`. -/
+theorem _root_.Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm
+    (M : Matrix (Fin m) (Fin m) ℝ)
+    (H : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
+    |Matrix.contraction M H| ≤ m * ‖matrixBilinearForm M‖ * ‖H‖ := by
+  have h : Matrix.contraction M H = ∑ i, matrixBilinearForm M (EuclideanSpace.single i 1)
+      (H (EuclideanSpace.single i 1)) := by
+    simp [Matrix.mulVec, dotProduct, EuclideanSpace.inner_single_right]
+  rw [h]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ i, |matrixBilinearForm M (EuclideanSpace.single i 1) (H (EuclideanSpace.single i 1))|
+      ≤ ∑ _i : Fin m, ‖matrixBilinearForm M‖ * ‖H‖ := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        refine ((matrixBilinearForm M).le_opNorm₂ _ _).trans ?_
+        simp only [PiLp.norm_single, norm_one, mul_one]
+        refine mul_le_mul_of_nonneg_left ((H.le_opNorm _).trans ?_) (by positivity)
+        simp
+    _ = m * ‖matrixBilinearForm M‖ * ‖H‖ := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        ring
+
+/-- **Freezing the coefficients of a contraction.** Replacing `M` by `A` changes the contraction
+`∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` by at most `m ‖M - A‖ ‖H‖`, where `‖M - A‖` is the operator norm of the
+difference of the bilinear forms. -/
+theorem _root_.Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm
+    (A M : Matrix (Fin m) (Fin m) ℝ)
+    (H : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
+    |Matrix.contraction A H - Matrix.contraction M H| ≤
+      m * ‖matrixBilinearForm M - matrixBilinearForm A‖ * ‖H‖ := by
+  have h := Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm (A - M) H
+  have hn : ‖matrixBilinearForm M - matrixBilinearForm A‖ =
+      ‖matrixBilinearForm A - matrixBilinearForm M‖ :=
+    norm_sub_rev (matrixBilinearForm M) (matrixBilinearForm A)
+  rwa [Matrix.contraction_sub, sub_apply, matrixBilinearForm_sub, ← hn] at h
 
 /-- **An endomorphism is controlled by its tangential values and one contraction.** Let `w` be a
 unit vector of `ℝᵐ`, write `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` for the parts of the coordinate vectors
