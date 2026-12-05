@@ -24,14 +24,20 @@ are local diffeomorphisms; along them the isomorphism is the real-linear identif
 
 ## Main definitions
 
-* `TauCeti.rectangularLattice p q`: the lattice `pℤ + qiℤ` of `ℂ`.
+* `TauCeti.rectangularPeriodPair p q`: the period pair `(p, q i)`.
+* `TauCeti.rectangularLattice p q`: the lattice `pℤ + qiℤ` of `ℂ`, the period lattice of
+  `TauCeti.rectangularPeriodPair p q` (`TauCeti.rectangularLattice_eq`).
 * `TauCeti.rectangularLatticeQuotientAddEquiv p q`: the isomorphism `ℂ ⧸ Λ ≃ ℝ / pℤ × ℝ / qℤ`,
   `[z] ↦ ([Re z], [Im z])`.
 * `TauCeti.rectangularLatticeQuotientDiffeomorph p q n`: the same map as a `C^n` diffeomorphism.
 
 ## Main results
 
-* `TauCeti.mem_rectangularLattice_iff`: `z ∈ Λ` exactly when `[Re z] = 0` and `[Im z] = 0`.
+* `TauCeti.mem_rectangularLattice_iff`: `z ∈ Λ` exactly when `[Re z] = 0` and `[Im z] = 0`;
+  `TauCeti.mem_rectangularLattice_iff_exists_int`: `z ∈ Λ` exactly when `z = m p + n q i` for
+  integers `m` and `n`.
+* `TauCeti.ofReal_mem_rectangularLattice`, `TauCeti.ofReal_mul_I_mem_rectangularLattice`: the
+  generators `p` and `q i` lie in `Λ`.
 * `TauCeti.rectangularLatticeQuotientAddEquiv_mk`,
   `TauCeti.rectangularLatticeQuotientAddEquiv_symm_mk`: the isomorphism and its inverse on
   representatives.
@@ -70,8 +76,8 @@ private theorem addCircleProdMk_surjective : Surjective (addCircleProdMk p q) :=
 
 variable [hp : Fact (0 < p)] [hq : Fact (0 < q)]
 
-/-- The period pair `(p, q i)`. -/
-private def rectangularPeriodPair : PeriodPair where
+/-- The period pair `(p, q i)`, whose period lattice is `TauCeti.rectangularLattice p q`. -/
+def rectangularPeriodPair : PeriodPair where
   ω₁ := p
   ω₂ := q * Complex.I
   indep := LinearIndependent.pair_iff.2 fun s t h ↦ by
@@ -83,11 +89,39 @@ private def rectangularPeriodPair : PeriodPair where
     exact ⟨(mul_eq_zero.1 (by linarith)).resolve_right hp.out.ne',
       (mul_eq_zero.1 (by linarith)).resolve_right hq.out.ne'⟩
 
+@[simp]
+theorem rectangularPeriodPair_ω₁ : (rectangularPeriodPair p q).ω₁ = p :=
+  (rfl)
+
+@[simp]
+theorem rectangularPeriodPair_ω₂ : (rectangularPeriodPair p q).ω₂ = q * Complex.I :=
+  (rfl)
+
 /-- The rectangular lattice `pℤ + qiℤ` of `ℂ`, the period lattice of the period pair `(p, q i)`.
 The quotient `ℂ ⧸ (pℤ + qiℤ)` is the torus `ℝ / pℤ × ℝ / qℤ`
 (`TauCeti.rectangularLatticeQuotientAddEquiv`). -/
 def rectangularLattice : AddSubgroup ℂ :=
   (rectangularPeriodPair p q).lattice.toAddSubgroup
+
+/-- The rectangular lattice is the period lattice of `TauCeti.rectangularPeriodPair p q`, so the
+`PeriodPair` API (Weierstrass functions, lattice bases) applies to it. -/
+theorem rectangularLattice_eq :
+    rectangularLattice p q = (rectangularPeriodPair p q).lattice.toAddSubgroup :=
+  (rfl)
+
+/-- A complex number lies in the lattice `pℤ + qiℤ` exactly when it is `m p + n q i` for integers
+`m` and `n`. -/
+theorem mem_rectangularLattice_iff_exists_int {z : ℂ} :
+    z ∈ rectangularLattice p q ↔ ∃ m n : ℤ, m * p + n * (q * Complex.I) = z :=
+  PeriodPair.mem_lattice
+
+/-- The period `p` lies in the lattice `pℤ + qiℤ`. -/
+theorem ofReal_mem_rectangularLattice : (p : ℂ) ∈ rectangularLattice p q :=
+  (rectangularPeriodPair p q).ω₁_mem_lattice
+
+/-- The period `q i` lies in the lattice `pℤ + qiℤ`. -/
+theorem ofReal_mul_I_mem_rectangularLattice : (q : ℂ) * Complex.I ∈ rectangularLattice p q :=
+  (rectangularPeriodPair p q).ω₂_mem_lattice
 
 instance : DiscreteTopology (rectangularLattice p q) :=
   inferInstanceAs (DiscreteTopology (rectangularPeriodPair p q).lattice)
