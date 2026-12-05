@@ -16,9 +16,9 @@ a restriction `r_ℓ` back from level `ℓ + 1` to level `ℓ`, and a smoother: 
 `x ↦ x + N_ℓ (b - A_ℓ x)` with iteration matrix `S_ℓ = I - N_ℓ A_ℓ`. Level `0` is the coarsest.
 
 One two-grid step at the fine level `ℓ + 1` applies `ν₁` smoothing steps, then the coarse-grid
-correction, which solves the restricted residual equation exactly on level `ℓ`, then `ν₂`
-smoothing steps. Its error propagation matrix is
-`M^TG(ν₁, ν₂) = S_{ℓ+1}^ν₂ (I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}) S_{ℓ+1}^ν₁`.
+correction, then `ν₂` smoothing steps. When `A_ℓ` is invertible, the coarse-grid correction
+solves the restricted residual equation exactly on level `ℓ`. The error propagation matrix of the
+step is `M^TG(ν₁, ν₂) = S_{ℓ+1}^ν₂ (I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}) S_{ℓ+1}^ν₁`.
 
 The convergence theory of the two-grid method rests on factoring this matrix through
 `A_{ℓ+1}⁻¹ - p_ℓ A_ℓ⁻¹ r_ℓ`, whose norm is controlled by the approximation property, and
@@ -51,7 +51,7 @@ commutative ring; `A⁻¹` is Mathlib's `Matrix.inv`, which is `0` at a singular
   p. 274, for the two-grid matrix, and the proof of Theorem 11.35, p. 301, for its factorization.
 * The same factorization `(1 - B A) S^ν = (A⁻¹ - B) (A S^ν)`, for a unit `A` of a normed ring,
   appears in the proof of `NASC.norm_twoGrid_le` in Bastiaan J. Braams's lean-NASC,
-  `NASC/Multilevel/SchwarzAndMultigrid.lean` (https://github.com/bjbraams/lean-NASC).
+  `NASC/Multilevel.lean` at commit 609a366 (https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
@@ -94,9 +94,10 @@ section CommRing
 
 variable {R : Type*} [CommRing R] (H : LevelHierarchy R)
 
-/-- The coarse-grid correction matrix `I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}` at the fine level `ℓ + 1`: the
-error propagation matrix of solving the restricted residual equation exactly on level `ℓ` and
-adding the prolongated solution. -/
+/-- The coarse-grid correction matrix `I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}` at the fine level `ℓ + 1`. When
+`A_ℓ` is invertible, it is the error propagation matrix of solving the restricted residual equation
+exactly on level `ℓ` and adding the prolongated solution. Otherwise `A_ℓ⁻¹` is Mathlib's totalized
+inverse `Matrix.inv`, which is `0` at a singular matrix. -/
 noncomputable def coarseCorrection (ℓ : ℕ) :
     Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) R :=
   1 - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1)
