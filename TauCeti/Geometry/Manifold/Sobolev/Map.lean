@@ -26,8 +26,8 @@ For a model with boundary or corners, the chart targets lie in `range I`, so `ch
 lies in `interior (range I)`; in particular it does not contain `extChartAt I x x` when `x` is a
 boundary point of `M`. For such a model the class is continuity on `M` together with the Euclidean
 condition on the chart images that lie in `interior (range I)`. It imposes no integrability up to
-the boundary, so it contains, and in general is strictly larger than, the usual `W^{1,p}_loc`
-class of a manifold with boundary.
+the boundary, so it contains, and in general is strictly larger than, the set of continuous
+members of the usual `W^{1,p}_loc` class of a manifold with boundary.
 
 For a finite-dimensional source model with Haar `volume` and a complete target model, `C¹` maps
 between `C¹` manifolds are members for every exponent (`ContMDiff.isSobolevMap`), and the identity
