@@ -20,8 +20,10 @@ strands outside the block, so the map is unital.
 Maps for disjoint blocks have commuting images. The two blocks `[0, n)` and `[n, n + m)` give the
 concatenation map `Rₙ ⊗ Rₘ → Rₙ₊ₘ` from the ordinary, unsigned tensor product, which sends
 `e(i) ⊗ e(j)` to the idempotent `e(ij)` of the concatenated sequence. Concatenation is
-associative. Restricted to fixed-content blocks it is the embedding
-`R(ν) ⊗ R(ν′) → R(ν + ν′)` along which restriction and induction of modules are defined.
+associative. This is the strand-count concatenation map: `Rₙ` is the product of the
+fixed-content blocks `R(ν)` with `|ν| = n`. The non-unital fixed-content embedding
+`R(ν) ⊗ R(ν′) → R(ν + ν′)`, along which restriction and induction of modules are defined, is its
+restriction to a pair of blocks; that restriction, and its injectivity, are not formalized here.
 Only the presentation is used: neither the polynomial representation nor the basis theorem is
 needed.
 

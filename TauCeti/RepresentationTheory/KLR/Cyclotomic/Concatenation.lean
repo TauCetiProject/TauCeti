@@ -14,9 +14,11 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
 The cyclotomic relation `y₁ ^ Λ(i₁) * e(i) = 0` lives on the first strand. Placing a quiver Hecke
 algebra on the initial block of strands therefore sends the cyclotomic ideal into the cyclotomic
 ideal, and induces an algebra map `R^Λₙ → R^Λₘ` for `n ≤ m`. Together with the uncut algebra on
-the final block it gives the concatenation map `R^Λₙ ⊗ Rₘ → R^Λₙ₊ₘ`. This is the
-`(R^Λ(β) ⊗ R(ν))`-module structure on `R^Λ(β + ν)` through which the induction functors between
-cyclotomic quotients are defined.
+the final block it gives the strand-count concatenation map `R^Λₙ ⊗ Rₘ → R^Λₙ₊ₘ`. On fixed
+content, the unit of `R^Λ(β) ⊗ R(ν)` acts on `R^Λ(β + ν)` by the idempotent `e(β, ν)`, which can
+be a proper projection. The induction functors between cyclotomic quotients use the resulting
+right `(R^Λ(β) ⊗ R(ν))`-module `R^Λ(β + ν)e(β, ν)`, whose action is induced by this map; the
+fixed-content restriction itself is not formalized here.
 
 ## References
 
