@@ -40,9 +40,7 @@ theorem IsSymplectomorphism.hamiltonianEnd_comp (he : IsSymplectomorphism ω ω'
     ω.hamiltonianEnd (Q.comp (e : V →ₗ[ℝ] W)) =
       (e.symm : W →ₗ[ℝ] V) ∘ₗ ω'.hamiltonianEnd Q ∘ₗ (e : V →ₗ[ℝ] W) := by
   refine (ω.eq_hamiltonianEnd_iff.2 fun v w ↦ ?_).symm
-  rw [← he.apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, apply_hamiltonianEnd]
-  simp [QuadraticMap.polar]
+  simp [← he.apply, apply_hamiltonianEnd, QuadraticMap.polar]
 
 /-- **The Poisson bracket of quadratic Hamiltonians is natural** under linear symplectomorphisms:
 `{Q ∘ e, R ∘ e} = {Q, R} ∘ e`. -/

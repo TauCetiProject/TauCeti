@@ -281,9 +281,7 @@ theorem isNondegenerateQuadraticFamily_comp_iff {V' : Type*} [AddCommGroup V'] [
     simp only [φ, LieEquiv.trans_apply, skewAdjointLieSubalgebraEquiv_apply,
       LieEquiv.ofEq_apply, LinearEquiv.lieConj_apply, coe_hamiltonianEndEquiv_apply]
     ext v
-    rw [LinearEquiv.conj_apply_apply, he.hamiltonianEnd_comp, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+    simp [he.hamiltonianEnd_comp]
   have hspan : (lieSpan ℝ (skewAdjointLieSubalgebra ω.toBilinForm) (Set.range fun i ↦
       ω.hamiltonianEndEquiv ((Q i).comp (e : V →ₗ[ℝ] V')))).map (φ : _ →ₗ⁅ℝ⁆ _) =
       lieSpan ℝ (skewAdjointLieSubalgebra ω'.toBilinForm)

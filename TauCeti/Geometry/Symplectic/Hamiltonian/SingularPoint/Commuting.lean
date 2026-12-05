@@ -41,7 +41,9 @@ exist and Poisson-commute.
   `v ↦ Hess f(v, X_g(x))` because `df_x = 0`. Hence, for `ℓ` vanishing on the image of `dF_x`, the
   critical Hessian of `ℓ ∘ F` vanishes on `U^σ` and descends to the transversal space
   `U ⧸ U^σ`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal`). So
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal`), in
+  the form required of a nondegenerate point when the functions `ℓ ∘ F` Poisson-commute
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.polar_criticalHessian_eq_zero_of_poissonBracket`). So
   `x` is a nondegenerate point exactly when the transversal Hessians form a nondegenerate family
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isNondegeneratePoint_iff_of_poissonBracket`), and a
   point at which `dF_x` has rank `n` on a manifold of dimension `2 n` is nondegenerate
@@ -68,7 +70,8 @@ exist and Poisson-commute.
   (`TauCeti.SmoothTwoForm.IsSymplectic.isNondegeneratePoint_iff_forall_mem_span`).
 
 For an integrable system these give the descent and commutation of the transversal Hessians at
-every point (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isNondegeneratePoint_iff` and
+every point (`TauCeti.SmoothTwoForm.IsIntegrableSystem.polar_criticalHessian_eq_zero`,
+`TauCeti.SmoothTwoForm.IsIntegrableSystem.isNondegeneratePoint_iff` and
 `IsIntegrableSystem.commute_hamiltonianEnd_reducedQuadraticForm_criticalHessian`, in the namespace
 `TauCeti.SmoothTwoForm`), and every regular point is nondegenerate
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isNondegeneratePoint_of_isRegularPoint`).
@@ -161,6 +164,19 @@ theorem polar_criticalHessian_eq_zero_of_mem_orthogonal (hF : ContMDiffAt I 𝓘
   | add y z _ _ hy hz => rw [QuadraticMap.polar_add_left, hy, hz, add_zero]
   | smul c y _ hy => rw [QuadraticMap.polar_smul_left, hy, smul_zero]
 
+/-- **The transversal Hessians of Poisson-commuting components descend.** When the functions
+`ℓ ∘ F` pairwise Poisson-commute near `x`, the critical Hessian of every `ℓ ∘ F` with
+`ℓ ∘ dF_x = 0` vanishes on `(U ∩ U^σ) × U` for `U = ker dF_x`, so it descends to the transversal
+space. This is the descent condition of
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsNondegeneratePoint`. -/
+theorem polar_criticalHessian_eq_zero_of_poissonBracket (hF : ContMDiffAt I 𝓘(ℝ, G) 2 F x)
+    (hcomm : ∀ ℓ ℓ' : G →L[ℝ] ℝ, σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) =ᶠ[𝓝 x] 0)
+    (ℓ : G →L[ℝ] ℝ) (hℓ : ℓ.comp (mvfderiv I F x) = 0) :
+    ∀ w ∈ (mvfderiv I F x).ker ⊓ (hσ.symplecticFormAt x).orthogonal (mvfderiv I F x).ker,
+      ∀ u ∈ (mvfderiv I F x).ker,
+        QuadraticMap.polar (criticalHessian I (ℓ ∘ F) x).toBilinForm.toQuadraticMap w u = 0 :=
+  fun _ hw _ _ ↦ hσ.polar_criticalHessian_eq_zero_of_mem_orthogonal hF hℓ (hcomm ℓ) hw.2 _
+
 /-- **Nondegeneracy for Poisson-commuting components.** When the functions `ℓ ∘ F` pairwise
 Poisson-commute near `x`, the transversal Hessians descend automatically, and `x` is a
 nondegenerate point exactly when they form a nondegenerate family on the transversal space. -/
@@ -171,10 +187,9 @@ theorem isNondegeneratePoint_iff_of_poissonBracket (hF : ContMDiffAt I 𝓘(ℝ,
         fun ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (mvfderiv I F x) = 0} ↦
           (hσ.symplecticFormAt x).reducedQuadraticForm _
             (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
-            fun _ hw _ _ ↦ hσ.polar_criticalHessian_eq_zero_of_mem_orthogonal hF ℓ.property
-              (hcomm ℓ.val) hw.2 _ :=
-  ⟨fun h ↦ h.isNondegenerateQuadraticFamily, fun h ↦ ⟨hF, fun ℓ hℓ _ hw _ _ ↦
-    hσ.polar_criticalHessian_eq_zero_of_mem_orthogonal hF hℓ (hcomm ℓ) hw.2 _, h⟩⟩
+            (hσ.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm ℓ.val ℓ.property) :=
+  ⟨fun h ↦ h.isNondegenerateQuadraticFamily, fun h ↦
+    ⟨hF, hσ.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm, h⟩⟩
 
 /-- **Regular points of maximal rank are nondegenerate.** If the functions `ℓ ∘ F` Poisson-commute
 near `x` and `dF_x` has rank `n` on a manifold of dimension `2 n`, the transversal space is zero
@@ -332,18 +347,18 @@ theorem isNondegeneratePoint_iff_forall_mem_span (hF : ContMDiffAt I 𝓘(ℝ, G
               (mvfderiv I F x).ker).quadraticPoissonBracket R
               ((hσ.isNondegenerate.symplecticFormAt x).reducedQuadraticForm _
                 (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
-                fun _ hw _ _ ↦ hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal
-                  hF ℓ.property (hcomm ℓ.val) hw.2 _) ∈
+                (hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm ℓ.val
+                  ℓ.property)) ∈
             Submodule.span ℝ (Set.range fun ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (mvfderiv I F x) = 0} ↦
               (hσ.isNondegenerate.symplecticFormAt x).reducedQuadraticForm _
                 (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
-                fun _ hw _ _ ↦ hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal
-                  hF ℓ.property (hcomm ℓ.val) hw.2 _)) →
+                (hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm ℓ.val
+                  ℓ.property))) →
           R ∈ Submodule.span ℝ (Set.range fun ℓ : {ℓ : G →L[ℝ] ℝ // ℓ.comp (mvfderiv I F x) = 0} ↦
             (hσ.isNondegenerate.symplecticFormAt x).reducedQuadraticForm _
               (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
-              fun _ hw _ _ ↦ hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal
-                hF ℓ.property (hcomm ℓ.val) hw.2 _) := by
+              (hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_poissonBracket hF hcomm ℓ.val
+                ℓ.property)) := by
   rw [hσ.isNondegenerate.isNondegeneratePoint_iff_of_poissonBracket hF hcomm]
   exact SymplecticForm.isNondegenerateQuadraticFamily_iff_forall_mem_span fun ℓ ℓ' ↦
     hσ.quadraticPoissonBracket_reducedQuadraticForm_criticalHessian_eq_zero hF hcomm
@@ -359,6 +374,17 @@ variable {ι : Type*} [Fintype ι] {F : M → ι → ℝ}
 
 variable [I.Boundaryless]
 
+/-- **The transversal Hessians of an integrable system descend.** At every point `x` of an
+integrable system, the critical Hessian of every `ℓ ∘ F` with `ℓ ∘ dF_x = 0` vanishes on
+`(U ∩ U^σ) × U` for `U = ker dF_x`, so it descends to the transversal space. -/
+theorem polar_criticalHessian_eq_zero (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate)
+    (x : M) (ℓ : (ι → ℝ) →L[ℝ] ℝ) (hℓ : ℓ.comp (mvfderiv I F x) = 0) :
+    ∀ w ∈ (mvfderiv I F x).ker ⊓ (hσ.symplecticFormAt x).orthogonal (mvfderiv I F x).ker,
+      ∀ u ∈ (mvfderiv I F x).ker,
+        QuadraticMap.polar (criticalHessian I (ℓ ∘ F) x).toBilinForm.toQuadraticMap w u = 0 :=
+  hσ.polar_criticalHessian_eq_zero_of_poissonBracket ((h.contMDiff x).of_le (by simp))
+    (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ ℓ')) ℓ hℓ
+
 /-- **Nondegenerate points of an integrable system.** At every point `x` of an integrable system,
 the critical Hessians of the functions `ℓ ∘ F` with `ℓ ∘ dF_x = 0` descend to the transversal
 space, and `x` is a nondegenerate point exactly when they form a nondegenerate family there. -/
@@ -368,9 +394,7 @@ theorem isNondegeneratePoint_iff (h : σ.IsIntegrableSystem F) (hσ : σ.IsNonde
         fun ℓ : {ℓ : (ι → ℝ) →L[ℝ] ℝ // ℓ.comp (mvfderiv I F x) = 0} ↦
           (hσ.symplecticFormAt x).reducedQuadraticForm _
             (criticalHessian I (ℓ.val ∘ F) x).toBilinForm.toQuadraticMap
-            fun _ hw _ _ ↦ hσ.polar_criticalHessian_eq_zero_of_mem_orthogonal
-              ((h.contMDiff x).of_le (by simp)) ℓ.property
-              (fun ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ.val ℓ')) hw.2 _ :=
+            (h.polar_criticalHessian_eq_zero hσ x ℓ.val ℓ.property) :=
   hσ.isNondegeneratePoint_iff_of_poissonBracket ((h.contMDiff x).of_le (by simp))
     fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ ℓ ℓ')
 
@@ -396,17 +420,11 @@ theorem commute_hamiltonianEnd_reducedQuadraticForm_criticalHessian
       (((hσ.isNondegenerate.symplecticFormAt x).reduction (mvfderiv I F x).ker).hamiltonianEnd
         ((hσ.isNondegenerate.symplecticFormAt x).reducedQuadraticForm _
           (criticalHessian I (ℓ ∘ F) x).toBilinForm.toQuadraticMap
-          fun _ hw _ _ ↦ hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal
-            ((h.contMDiff x).of_le (by simp)) hℓ
-            (fun ℓ'' ↦ Eventually.of_forall
-              (h.poissonBracket_comp_eq_zero hσ.isNondegenerate ℓ ℓ'')) hw.2 _))
+          (h.polar_criticalHessian_eq_zero hσ.isNondegenerate x ℓ hℓ)))
       (((hσ.isNondegenerate.symplecticFormAt x).reduction (mvfderiv I F x).ker).hamiltonianEnd
         ((hσ.isNondegenerate.symplecticFormAt x).reducedQuadraticForm _
           (criticalHessian I (ℓ' ∘ F) x).toBilinForm.toQuadraticMap
-          fun _ hw _ _ ↦ hσ.isNondegenerate.polar_criticalHessian_eq_zero_of_mem_orthogonal
-            ((h.contMDiff x).of_le (by simp)) hℓ'
-            (fun ℓ'' ↦ Eventually.of_forall
-              (h.poissonBracket_comp_eq_zero hσ.isNondegenerate ℓ' ℓ'')) hw.2 _)) :=
+          (h.polar_criticalHessian_eq_zero hσ.isNondegenerate x ℓ' hℓ'))) :=
   hσ.commute_hamiltonianEnd_reducedQuadraticForm_criticalHessian
     ((h.contMDiff x).of_le (by simp))
     (fun ℓ ℓ' ↦ Eventually.of_forall (h.poissonBracket_comp_eq_zero hσ.isNondegenerate ℓ ℓ'))

@@ -861,7 +861,9 @@ theorem toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph
   rw [criticalHessian_congr_of_eventuallyEq hfe, toQuadraticMap_toBilinForm_criticalHessian_comp
     (contMDiffAt_iff_contDiffAt.2 (κ.contDiffAt_comp_symm hn hx hf)) hκ hcrit,
     toQuadraticMap_toBilinForm_criticalHessian_modelSpace]
-  -- The two sides differ only in the coercions of `dκ_x` to a linear map.
+  -- The two sides differ only in the coercions of `dκ_x` to a linear map: both compose the
+  -- Hessian form on `F` with `dκ_x`, whose codomain `TangentSpace 𝓘(ℝ, F) (κ x)` is `F` by
+  -- definition, but through different instance paths, so no rewriting lemma matches them.
   rfl
 
 end PartialDiffeomorph
