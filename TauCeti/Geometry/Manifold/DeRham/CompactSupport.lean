@@ -35,6 +35,8 @@ back to a function without compact support.
 ## Main definitions
 
 * `TauCeti.compactlySupportedForms I M k`: compactly supported smooth `k`-forms.
+* `TauCeti.compactlySupportedForms.ofCompactSpace I M k`: on a compact manifold, every smooth
+  `k`-form as a compactly supported one.
 * `TauCeti.compactlySupportedClosedForms I M k`: compactly supported closed smooth `k`-forms.
 * `TauCeti.compactlySupportedDeRhamComplex I M`: the compactly supported de Rham complex.
 * `TauCeti.compactlySupportedDeRhamCohomology I M k`: its cohomology.
@@ -111,6 +113,33 @@ theorem compactlySupportedForms_eq_top [CompactSpace M] (k : ℕ) :
   eq_top_iff.mpr fun _ _ ↦ (mem_compactlySupportedForms I).mpr
     (isCompact_univ.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) _)
       (Set.subset_univ _))
+
+variable (M) in
+/-- On a compact manifold, every smooth form, viewed as a compactly supported smooth form. -/
+def compactlySupportedForms.ofCompactSpace [CompactSpace M] (k : ℕ) :
+    SmoothForm I M ℝ k ≃ₗ[ℝ] compactlySupportedForms I M k :=
+  (LinearEquiv.ofTop _ (compactlySupportedForms_eq_top I k)).symm
+
+/-- A smooth form, viewed as a compactly supported form, is the same form. -/
+@[simp]
+theorem compactlySupportedForms.coe_ofCompactSpace [CompactSpace M] {k : ℕ}
+    (φ : SmoothForm I M ℝ k) :
+    (compactlySupportedForms.ofCompactSpace I M k φ : SmoothForm I M ℝ k) = φ :=
+  (rfl)
+
+/-- A compactly supported form, viewed as a smooth form and back, is the same form. -/
+@[simp]
+theorem compactlySupportedForms.ofCompactSpace_coe [CompactSpace M] {k : ℕ}
+    (φ : compactlySupportedForms I M k) :
+    compactlySupportedForms.ofCompactSpace I M k (φ : SmoothForm I M ℝ k) = φ :=
+  (rfl)
+
+/-- The inverse of `TauCeti.compactlySupportedForms.ofCompactSpace` forgets compact support. -/
+@[simp]
+theorem compactlySupportedForms.ofCompactSpace_symm_apply [CompactSpace M] {k : ℕ}
+    (φ : compactlySupportedForms I M k) :
+    (compactlySupportedForms.ofCompactSpace I M k).symm φ = φ :=
+  (rfl)
 
 end Forms
 
