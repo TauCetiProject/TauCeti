@@ -75,6 +75,9 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
   `TauCeti.existsUnique_prod_ofFn_of_mem_besselU`: `𝒩_{<j} = 𝒩₀ ⋯ 𝒩_{j-1}` and
   `U = 𝒩₀ ⋯ 𝒩_{ϱ-1}`, with unique factors.
 * `TauCeti.mem_besselS_iff_exists_mul`: `S = U H`.
+* `TauCeti.mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent`: over a subring `𝒪` stable
+  under the involution such that the split form has entries in `𝒪`, an element of `𝒩_a` whose
+  image of `e*_a` has entries in `𝒪` lies in `K_𝒪(1) = TauCeti.besselCongruenceSubgroup ϱ T 𝒪 1`.
 
 ## References
 
@@ -90,7 +93,9 @@ Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorMeasure
 `New.Floors.FloorGroups.exists_floorGroup_mul_floorUnipotent`,
 `New.Floors.FloorGroups.exists_floorGroup_mul_unipotentBelow`,
 `New.Floors.FloorGroups.existsUnique_prod_of_mem_unipotentBelow`,
-`New.Floors.FloorGroups.existsUnique_prod_of_mem_besselU`, `New.mem_besselS`).
+`New.Floors.FloorGroups.existsUnique_prod_of_mem_besselU`, `New.mem_besselS`), and file
+`src/Lib/DiscreteSeries/Bruhat/BigCell.lean` (declaration `New.Filling.heisenbergElem_mem_intGL`,
+for the integrality of the elements of `𝒩_a`).
 * M. Eichler, *Quadratische Formen und orthogonale Gruppen*, Grundlehren der mathematischen
   Wissenschaften 63, Springer (1952), for Eichler transformations.
 -/
@@ -502,6 +507,75 @@ theorem mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement
     exact floorHeisenbergElement_mem_floorUnipotent hT hτ a _ (fun i hi ↦ hv i hi.le) hβ
 
 end Parametrisation
+
+/-! ### Integrality of the elements of `𝒩_a` -/
+
+section Integrality
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {𝒪 : Subring R}
+
+/-- Let `𝒪` be a subring stable under `star` such that the Gram matrix `J` of the split form has
+entries in `𝒪`, and let `T` be hermitian. An element `ν` of `𝒩_a` whose image `ν e*_a` of `e*_a`
+has entries in `𝒪` lies in `K_𝒪(1)`. -/
+theorem mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent (hT : T.IsHermitian)
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) {a : Fin ϱ}
+    {ν : unitaryGroupOf (splitGram ϱ T)}
+    (hν : ν ∈ floorUnipotent ϱ T a)
+    (hy : ∀ i, (((ν : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+      Pi.single (.inr (.inr a)) 1) i ∈ 𝒪) :
+    ν ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
+  set y := ((ν : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+    Pi.single (.inr (.inr a)) 1
+  have h_single (k i : BesselIndex ϱ κ) : (Pi.single k 1 : BesselIndex ϱ κ → R) i ∈ 𝒪 := by
+    rw [Pi.single_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  have h_one (i k : BesselIndex ϱ κ) : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i k ∈ 𝒪 :=
+    by rw [Matrix.one_apply]; split_ifs; exacts [one_mem _, zero_mem _]
+  -- `ν` is the Siegel transformation `S(e_a, v, y(e_a))` that sends `e*_a` to `y`
+  have hmem : y ∈ _ := (bijOn_mulVec_eStar_floorUnipotent hT a).mapsTo hν
+  obtain ⟨h₀, h₂, h₁⟩ := hmem
+  obtain ⟨v, hv, hc, hSy⟩ := exists_siegelTransvection_single_inl_mulVec_eStar_eq hT h₀ h₁ h₂
+  have hx : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ
+      splitGram ϱ T *ᵥ Pi.single (.inl a) 1 = 0 := by
+    rw [star_single_inl_dotProduct_splitGram_mulVec]; simp
+  have hxv : star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
+    rw [star_single_inl_dotProduct_splitGram_mulVec]; exact hv _ (besselFloor_eStar a).le
+  have hνS : ν = unitaryGroupOf.siegelTransvection (isHermitian_splitGram hT) hx hxv hc :=
+    (bijOn_mulVec_eStar_floorUnipotent hT a).injOn hν
+      (siegelTransvection_single_inl_mem_floorUnipotent (isHermitian_splitGram hT) hx hxv hc
+        fun i hi ↦ hv i hi.le)
+      (by rw [unitaryGroupOf.val_siegelTransvection, hSy])
+  -- `v = y - e*_a - y(e_a) e_a` has entries in `𝒪`
+  have hv𝒪 (i : BesselIndex ϱ κ) : v i ∈ 𝒪 := by
+    have h := congrFun hSy i
+    rw [siegelTransvection_single_inl_mulVec_single_eStar, hv _ (by simp), star_zero,
+      sub_zero] at h
+    have h' : v i = y i - (Pi.single (.inr (.inr a)) 1 : BesselIndex ϱ κ → R) i -
+        y (.inl a) * (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) i := by
+      rw [← h]
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [h']
+    exact sub_mem (sub_mem (hy i) (h_single _ _)) (mul_mem (hy _) (h_single _ _))
+  -- `S(e_a, w, c)` is integral for integral `w`, `c`; so are `ν` and `ν⁻¹ = S(e_a, -v, star c)`
+  have hS (w : BesselIndex ϱ κ → R) (hw : ∀ i, w i ∈ 𝒪) {c : R} (hc : c ∈ 𝒪) :
+      (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) w c ∈
+        𝒪.matrix := by
+    refine Subring.mem_matrix.2 fun i k ↦ ?_
+    rw [siegelTransvection_single_inl_apply]
+    have hwJ : (star w ᵥ* splitGram ϱ T) k ∈ 𝒪 :=
+      sum_mem fun m _ ↦ mul_mem (h𝒪 _ (hw m)) (Subring.mem_matrix.1 hJ𝒪 m k)
+    exact sub_mem (add_mem (h_one _ _)
+      (mul_mem (h_one _ _) (add_mem (hw i) (mul_mem hc (h_one _ _))))) (mul_mem hwJ (h_one _ _))
+  refine mem_besselCongruenceSubgroup_one.2 ⟨?_, ?_⟩
+  · rw [hνS, unitaryGroupOf.val_siegelTransvection]
+    exact hS v hv𝒪 (hy _)
+  · rw [hνS, unitaryGroupOf.val_inv_siegelTransvection]
+    exact hS (-v) (fun i ↦ neg_mem (hv𝒪 i)) (h𝒪 _ (hy _))
+
+end Integrality
 
 /-! ### The factorisation of `𝒩_{<j}`, and the Bessel subgroup -/
 

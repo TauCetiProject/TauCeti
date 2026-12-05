@@ -75,8 +75,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
 * `Complex.exp_ne_exp_neg`: an exponential differs from its reciprocal away from `π i ℤ`.
-* `Function.exists_periodic_of_forall_add_eq_cexp_mul`: a function with exponential multiplier
-  under translation factors as an exponential times a periodic function.
+* `Function.forall_add_eq_cexp_mul_iff_exists_periodic`: a function has exponential multiplier
+  under translation iff it factors as an exponential times a periodic function (Floquet form).
 -/
 
 public section
@@ -342,15 +342,23 @@ namespace Function
 
 open Complex
 
-/-- A function with `u(x + T) = e^{iTν} u(x)` is `e^{iνx} P(x)` with `P` `T`-periodic. -/
-theorem exists_periodic_of_forall_add_eq_cexp_mul {T : ℝ} {u : ℝ → ℂ} {ν : ℂ}
-    (h : ∀ x, u (x + T) = cexp (T * I * ν) * u x) :
-    ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, u x = cexp (I * ν * x) * P x := by
-  refine ⟨fun x ↦ cexp (-(I * ν * x)) * u x, fun x ↦ ?_, fun x ↦ ?_⟩
-  · simp only [h x, ← mul_assoc, ← Complex.exp_add]
+/-- **Floquet form.** A function satisfies `u(x + T) = e^{iTν} u(x)` for all `x` iff it is
+`e^{iνx} P(x)` with `P` `T`-periodic. -/
+theorem forall_add_eq_cexp_mul_iff_exists_periodic {T : ℝ} {u : ℝ → ℂ} {ν : ℂ} :
+    (∀ x, u (x + T) = cexp (T * I * ν) * u x) ↔
+      ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, u x = cexp (I * ν * x) * P x := by
+  constructor
+  · intro h
+    refine ⟨fun x ↦ cexp (-(I * ν * x)) * u x, fun x ↦ ?_, fun x ↦ ?_⟩
+    · simp only [h x, ← mul_assoc, ← Complex.exp_add]
+      congr 2
+      push_cast
+      ring
+    · rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+  · rintro ⟨P, hP, hu⟩ x
+    rw [hu, hu, hP x, ← mul_assoc, ← Complex.exp_add]
     congr 2
     push_cast
     ring
-  · rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
 
 end Function

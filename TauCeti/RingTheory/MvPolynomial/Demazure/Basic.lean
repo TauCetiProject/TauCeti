@@ -24,8 +24,8 @@ differences of distinct variables are regular.
 
 The twisted Leibniz rule, square-zero relation, dot relations, commutation for disjoint pairs,
 and braid relation supply the operators in the polynomial action of the nilHecke algebra.
-For variables indexed by `Fin (n + 1)`, the adjacent operator is obtained by taking
-`i = r.castSucc` and `j = r.succ` for `r : Fin n`.
+The adjacent operators on `Fin n` are packaged as `adjDemazure R n r` for
+`r : Fin (n - 1)`.
 
 ## References
 
@@ -50,6 +50,18 @@ noncomputable def demazure (h : i ≠ j) : MvPolynomial σ R →ₗ[R] MvPolynom
       (Finsupp.basisSingleOne (R := R) i - Finsupp.basisSingleOne (R := R) j)
       (Finsupp.sub_lmapDomain_swap_mem_span · i j)
       ((Finsupp.basisSingleOne (R := R)).isRegular_ι_sub h).left)
+
+/-- The divided difference for the adjacent variables numbered `i` and `i + 1` in `Fin n`.
+For zero or one variable, the indexing type is empty. -/
+noncomputable def adjDemazure (n : ℕ) (i : Fin (n - 1)) :
+    Module.End R (MvPolynomial (Fin n) R) :=
+  demazure R (i := ⟨i, by omega⟩) (j := ⟨i + 1, by omega⟩) (by simp [Fin.ext_iff])
+
+/-- The adjacent operator is the divided difference for its two consecutive indices. -/
+theorem adjDemazure_def (n : ℕ) (i : Fin (n - 1)) :
+    adjDemazure R n i =
+      demazure R (i := (⟨i, by omega⟩ : Fin n)) (j := ⟨i + 1, by omega⟩)
+        (by simp [Fin.ext_iff]) := (rfl)
 
 variable {R}
 

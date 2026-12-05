@@ -40,7 +40,8 @@ This file sets up these conditions at three levels.
   `Matrix.IsStronglyGenericAt A q` ask the same of the characteristic roots of `A` in an
   algebraic closure of `K`. They can be tested on any listing of these roots, with one entry per
   row of `A`, in any field extension (`Matrix.isGenericAt_iff_of_isRootEnumeration`), and are
-  invariant under conjugation, inversion and extension of scalars.
+  invariant under conjugation, inversion, transposition, multiplication by a nonzero scalar and
+  extension of scalars.
 * For a representation `ρ : G →* GL n K`, a subgroup `I` (the inertia group) and an element
   `frob` (a Frobenius lift), `MonoidHom.IsGenericAt ρ I frob q` says that `I` acts trivially and
   `ρ frob` is generic at `q`; similarly `MonoidHom.IsStronglyGenericAt`. When `I` acts trivially
@@ -507,6 +508,37 @@ theorem isGenericAt_inv_iff (hA : IsUnit A) : A⁻¹.IsGenericAt q ↔ A.IsGener
 theorem isStronglyGenericAt_inv_iff (hA : IsUnit A) :
     A⁻¹.IsStronglyGenericAt q ↔ A.IsStronglyGenericAt q := by
   simp only [isStronglyGenericAt_iff_and, isGenericAt_inv_iff hA]
+
+/-- **Transposing a matrix preserves genericity.** -/
+@[simp]
+theorem isGenericAt_transpose_iff : Aᵀ.IsGenericAt q ↔ A.IsGenericAt q :=
+  isGenericAt_iff_of_charpoly_eq (charpoly_transpose A)
+
+/-- **Transposing a matrix preserves strong genericity.** -/
+@[simp]
+theorem isStronglyGenericAt_transpose_iff :
+    Aᵀ.IsStronglyGenericAt q ↔ A.IsStronglyGenericAt q :=
+  isStronglyGenericAt_iff_of_charpoly_eq (charpoly_transpose A)
+
+/-- **Scaling a matrix by a nonzero scalar preserves genericity**: the characteristic roots of
+`c • A` are those of `A` multiplied by `c`. -/
+@[simp]
+theorem isGenericAt_smul_iff {c : K} (hc : c ≠ 0) : (c • A).IsGenericAt q ↔ A.IsGenericAt q := by
+  let L := AlgebraicClosure K
+  obtain ⟨β, hprod⟩ := exists_charpoly_map_eq_prod_X_sub_C (E := L) A
+  have hsmul :
+      ((c • A).map (algebraMap K L)).charpoly = ∏ i, (X - C (algebraMap K L c * β i)) := by
+    rw [Matrix.map_smul' _ _ _ (map_mul _)]
+    exact charpoly_smul_eq_prod_X_sub_C hprod _
+  rw [isGenericAt_iff_of_charpoly_map_eq_prod hsmul, isGenericAt_iff_of_charpoly_map_eq_prod hprod]
+  exact TauCeti.isGenericEigenvalues_mul_left_iff
+    (IsUnit.mk0 _ ((map_ne_zero (algebraMap K L)).2 hc)).isRegular.left
+
+/-- **Scaling a matrix by a nonzero scalar preserves strong genericity.** -/
+@[simp]
+theorem isStronglyGenericAt_smul_iff {c : K} (hc : c ≠ 0) :
+    (c • A).IsStronglyGenericAt q ↔ A.IsStronglyGenericAt q := by
+  simp only [isStronglyGenericAt_iff_and, isGenericAt_smul_iff hc]
 
 end Matrix
 

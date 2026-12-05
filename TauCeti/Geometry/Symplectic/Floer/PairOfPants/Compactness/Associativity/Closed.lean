@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Topology.Separation.Basic
 
 /-!

@@ -9,9 +9,7 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Algebra.Order.Ring.Basic
-import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.NormRpow
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 
 /-!
@@ -69,22 +67,10 @@ variable {p : ENNReal} {U : Set ℂ} {s : ℝ}
 plane when `(s - 1) p > -2`. Its weak derivative is `s ‖z‖ ^ (s - 2) ⟪z, ·⟫`. -/
 theorem memWkpLoc_one_norm_rpow (hp1 : 1 ≤ p) (hp : p ≠ ∞) (hs : -2 < (s - 1) * p.toReal) :
     MemWkpLoc p U 1 (fun z : ℂ => ‖z‖ ^ s) := by
-  have hpr : 1 ≤ p.toReal := by
-    simpa using ENNReal.toReal_mono hp hp1
-  have hs1 : 1 - (Module.finrank ℝ ℂ : ℝ) < s := by
-    rw [Complex.finrank_real_complex]
-    push_cast
-    linarith [neg_lt_of_neg_lt_mul (by norm_num) hpr hs]
-  refine memWkpLoc_succ_iff.2 ⟨memLpLoc_norm_rpow hp
-      (by rw [Complex.finrank_real_complex]; push_cast; nlinarith),
-    fun z => (s * ‖z‖ ^ (s - 2)) • innerSL ℝ z, hasWeakFDerivOn_norm_rpow hs1 _,
-    memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K hK hc => ?_)⟩
-  refine ((memLpLoc_iff.1 (memLpLoc_norm_rpow hp
-    (by rw [Complex.finrank_real_complex]; push_cast; exact hs)) K hK hc).const_mul |s|).of_le
-    (locallyIntegrable_norm_rpow_smul_innerSL hs1).aestronglyMeasurable.restrict
-    (ae_of_all _ fun z => ?_)
-  refine (norm_rpow_smul_innerSL_le s z).trans (le_of_eq ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
+  obtain ⟨hf, D, hD, hDp⟩ := memW1pLoc_iff.1 (memW1pLoc_norm_rpow (μ := volume) hp1 hp
+    (by rw [Complex.finrank_real_complex]; push_cast; exact hs) ⊤)
+  exact memWkpLoc_succ_iff.2 ⟨hf.mono_set (by simp), D, hD.mono le_top,
+    memWkpLoc_zero_iff.2 (hDp.mono_set (by simp))⟩
 
 /-- For `s ≠ 0`, if `(s - 1) p ≤ -2` then `z ↦ ‖z‖ ^ s` is not in `W^{1,p}_loc` on any
 neighbourhood of the origin. The hypothesis forces `0 < p < ∞`. -/
@@ -92,24 +78,11 @@ theorem not_memWkpLoc_one_norm_rpow (hU : U ∈ 𝓝 (0 : ℂ))
     (hs0 : s ≠ 0) (hs : (s - 1) * p.toReal ≤ -2) :
     ¬ MemWkpLoc p U 1 (fun z : ℂ => ‖z‖ ^ s) := by
   intro h
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    simp only [ENNReal.toReal_zero, mul_zero] at hs
-    linarith
-  have hp : p ≠ ∞ := by
-    rintro rfl
-    simp only [ENNReal.toReal_top, mul_zero] at hs
-    linarith
-  obtain ⟨-, D, hD, hDp⟩ := memWkpLoc_succ_iff.1 h
-  obtain ⟨r, hr, hrU⟩ := nhds_basis_closedBall.mem_iff.1 (interior_mem_nhds.2 hU)
-  -- The weak derivative `D` is `p`-integrable on a ball about the origin.
-  have hint := (memLpLoc_iff.1 (memWkpLoc_zero_iff.1 hDp) _ (hrU.trans interior_subset)
-    (isCompact_closedBall 0 r)).integrable_norm_rpow hp0 hp
-  have h2 := hD.neg_finrank_lt_sub_one_mul_of_integrableOn hs0 hr
-    (ball_subset_closedBall.trans hrU) (IntegrableOn.mono_set hint ball_subset_closedBall)
-  rw [Complex.finrank_real_complex] at h2
-  push_cast at h2
-  linarith
+  obtain ⟨hf, D, hD, hDp⟩ := memWkpLoc_succ_iff.1 h
+  exact not_memW1pLoc_norm_rpow (Ω := Opens.interior U) (mem_interior_iff_mem_nhds.2 hU) hs0
+    (by rw [Complex.finrank_real_complex]; push_cast; exact hs)
+    (memW1pLoc_iff.2 ⟨hf.mono_set interior_subset, D, hD,
+      (memWkpLoc_zero_iff.1 hDp).mono_set interior_subset⟩)
 
 /-- **Local `W^{1,p}` membership of a norm power.** For `1 ≤ p < ∞`, `s ≠ 0` and a neighbourhood
 `U` of the origin, `z ↦ ‖z‖ ^ s` is in `W^{1,p}_loc` on `U` exactly when `(s - 1) p > -2`. -/

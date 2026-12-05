@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MulChar.ThetaChar
+public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
 
 import TauCeti.Algebra.GroupWithZero.Basic
@@ -23,7 +23,7 @@ multiplicative character. For a polynomial `P ∈ k[X]` of degree `d`, let `x �
 in `K`, for instance when `K` is algebraically closed and `P` is nonconstant; otherwise `x` is
 arbitrary and the value is
 unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed character from
-`TauCeti.NumberTheory.MulChar.ThetaChar`. **Green's cuspidal function** of `P` is
+`TauCeti.NumberTheory.MulChar.ThetaChar.Basic`. **Green's cuspidal function** of `P` is
 
 `τ_P := (-1) ^ d • (C_{θ_x})|_d ∈ HallAlgebra k`,
 

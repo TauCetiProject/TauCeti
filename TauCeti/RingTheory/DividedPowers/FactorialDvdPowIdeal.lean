@@ -50,6 +50,8 @@ with crystalline period rings.
 * `TauCeti.pow_mem_span_natCast_of_mem_factorialDvdPowIdeal`: `xⁿ ∈ n R` for `x ∈ 𝔡(R)` and
   `n ≠ 0`. For a prime `p`, this is the hypothesis of `Ideal.frobeniusQuot` for the map
   `R ⧸ 𝔡(R) → R ⧸ p`, `x ↦ x ^ p`.
+* `IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal`: if `x : R` is regular on `R` and
+  lies in `𝔡(R)`, then every factorial `n!` is regular on `R`.
 * `TauCeti.natCast_mem_factorialDvdPowIdeal`: `n ∈ 𝔡(S)` when `n` lies in the Jacobson radical.
 * `TauCeti.factorialDvdPowIdeal_le_jacobson`, `TauCeti.isLocalHom_mk_factorialDvdPowIdeal`: then,
   for `n ≠ 0`, `𝔡(S)` lies in the Jacobson radical, and `S → S ⧸ 𝔡(S)` is a local homomorphism.
@@ -129,6 +131,16 @@ theorem pow_mem_span_natCast_of_mem_factorialDvdPowIdeal {x : R}
     (hx : x ∈ factorialDvdPowIdeal R) {n : ℕ} (hn : n ≠ 0) : x ^ n ∈ Ideal.span {(n : R)} :=
   Ideal.mem_span_singleton.mpr <|
     (Nat.cast_dvd_cast (Nat.dvd_factorial (Nat.pos_of_ne_zero hn) le_rfl)).trans (hx n)
+
+/-- If `x` is regular on `R` and lies in `factorialDvdPowIdeal R`, then every factorial `n !` is
+regular on `R` (since `n ! ∣ x ^ n` in `R`). -/
+theorem _root_.IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal {x : R}
+    (hx_reg : IsSMulRegular R x) (hx_dp : x ∈ factorialDvdPowIdeal R) (n : ℕ) :
+    IsSMulRegular R (n ! : R) := by
+  obtain ⟨c, hc⟩ := mem_factorialDvdPowIdeal.mp hx_dp n
+  have hpow : IsSMulRegular R (x ^ n) := hx_reg.pow n
+  rw [hc, mul_comm] at hpow
+  exact hpow.of_mul
 
 end Semiring
 
