@@ -55,7 +55,7 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`), and which depends continuously on
-`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For a continuous bounded `C(z)`, the
+`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially bounded `C(z)`, the
 field of `∂s + A ∂t + C(z)` is in `L^∞` (`TauCeti.memLp_top_firstOrderJetCoeff`). Composed with
 bounded continuous coefficients along an almost everywhere strongly measurable map, the field
 `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
@@ -493,15 +493,14 @@ theorem continuousAt_firstOrderJetCoeff {X : Type*} [TopologicalSpace X] {A C : 
     ContinuousAt (fun x ↦ firstOrderJetCoeff (A x) (C x)) x :=
   (continuousAt_const.add (hA.clm_comp continuousAt_const)).add (hC.clm_comp continuousAt_const)
 
-/-- The coefficient field of `∂s + A ∂t + C(z)` on jets is essentially bounded for a continuous
-bounded `C`. -/
-theorem memLp_top_firstOrderJetCoeff {μ : Measure (ℝ × ℝ)} (A : V →L[ℝ] V)
-    {C : ℝ × ℝ → V →L[ℝ] V} (hC : Continuous C) {K : ℝ} (hK : ∀ z, ‖C z‖ ≤ K) :
+/-- The coefficient field of `∂s + A ∂t + C(z)` on jets is essentially bounded when `C` is. -/
+theorem memLp_top_firstOrderJetCoeff {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (A : V →L[ℝ] V) {C : α → V →L[ℝ] V} (hC : MemLp C ∞ μ) :
     MemLp (fun z ↦ firstOrderJetCoeff A (C z)) ∞ μ :=
-  memLp_top_of_bound (continuous_iff_continuousAt.2 fun _ ↦
-    continuousAt_firstOrderJetCoeff continuousAt_const hC.continuousAt).aestronglyMeasurable
-    (1 + ‖A‖ + K) (ae_of_all _ fun z ↦ (norm_firstOrderJetCoeff_le _ _).trans
-      (add_le_add_right (hK z) _))
+  ((memLp_top_const (1 + ‖A‖)).add hC.norm).of_le
+    ((continuous_iff_continuousAt.2 fun _ ↦ continuousAt_firstOrderJetCoeff continuousAt_const
+      continuousAt_id).comp_aestronglyMeasurable hC.aestronglyMeasurable)
+    (ae_of_all _ fun _ ↦ (norm_firstOrderJetCoeff_le _ _).trans (Real.le_norm_self _))
 
 /-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `J` be bounded
 and continuous, and `J'`, `G'` bounded and continuous, along an almost everywhere strongly

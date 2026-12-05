@@ -108,8 +108,8 @@ theorem ae_sliceLpₗᵢ_eq_mulLoopL2 {S : ℝ → C(AddCircle (1 : ℝ), F →L
     congr 1
     ext x
     induction x using QuotientAddGroup.induction_on with | H t => ?_
-    have hst : sliceLoop hgc hgp s t = S s t (sliceLoop hξc hξp s t) := by
-      rw [sliceLoop_coe, sliceLoop_coe]
+    have hst : AddCircle.liftCurry _ hgc hgp s t = S s t (AddCircle.liftCurry _ hξc hξp s t) := by
+      rw [AddCircle.liftCurry_apply_coe, AddCircle.liftCurry_apply_coe]
     simp [applyContinuousLinearMap_apply, hst]
   have hgf : g = Mc f := Lp.ext (hg.trans (hMc f).symm)
   filter_upwards [Lp.operatorMultiplication_ae (hm.toLp _) (sliceLpₗᵢ f), hm.coeFn_toLp]

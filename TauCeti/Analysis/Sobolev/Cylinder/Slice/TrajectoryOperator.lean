@@ -75,12 +75,12 @@ private theorem memLp_of_ae_apply_eq (hS : Continuous S) (hSb : ∃ K, ∀ s t, 
   have hC : Continuous fun z : ℝ × ℝ ↦
       -((Complex.I • ContinuousLinearMap.id ℝ F).comp (S z.1 z.2)) :=
     (continuous_const.clm_comp hSc).neg
-  have hbound := memLp_top_firstOrderJetCoeff (μ := stripMeasure)
-    (Complex.I • ContinuousLinearMap.id ℝ F) hC
-    (K := ‖Complex.I • ContinuousLinearMap.id ℝ F‖ * K) fun z ↦ by
-      rw [norm_neg]
-      exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul_of_nonneg_left (hK _ _) (norm_nonneg _))
+  have hbound := memLp_top_firstOrderJetCoeff (Complex.I • ContinuousLinearMap.id ℝ F)
+    (memLp_top_of_bound (μ := stripMeasure) hC.aestronglyMeasurable
+      (‖Complex.I • ContinuousLinearMap.id ℝ F‖ * K) (ae_of_all _ fun z ↦ by
+        rw [norm_neg]
+        exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (mul_le_mul_of_nonneg_left (hK _ _) (norm_nonneg _))))
   refine hbound.ae_eq (hM.mono fun z hz ↦ ContinuousLinearMap.ext fun v ↦ ?_)
   rw [firstOrderJetCoeff_apply, hz]
   simp only [neg_apply, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
