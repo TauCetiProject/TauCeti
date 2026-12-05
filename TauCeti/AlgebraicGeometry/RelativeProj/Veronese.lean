@@ -42,6 +42,15 @@ noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) (d : ℕ) [NeZero d]
 
+/-- The identification of the graded sections of `A^{(d)}` with the Veronese subalgebra of the
+graded sections of `A` is surjective, so it induces a morphism of projective spectra. -/
+theorem irrelevant_le_map_veroneseSectionsGradedHom (U : X.Opens) :
+    HomogeneousIdeal.irrelevant (veroneseGrading (A.gradedSectionsGrading U) d) ≤
+      (HomogeneousIdeal.irrelevant ((A.veronese d).gradedSectionsGrading U)).map
+        (A.veroneseSectionsGradedHom d U) :=
+  HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (A.veroneseSectionsGradedHom_rightInverse d U).surjective
+
 /-- The projective spectrum of the graded sections of `A^{(d)}` over `U` identifies with that
 of `A`: first identify its graded sections with the Veronese subalgebra of the graded sections
 of `A`, then apply the Veronese isomorphism of projective spectra. -/
@@ -70,8 +79,7 @@ theorem relativeProjVeroneseChartIso_inv (U : X.Opens) :
     (A.relativeProjVeroneseChartIso d U).inv =
       (Proj.veroneseIso (A.gradedSectionsGrading U) d).inv ≫
         Proj.map (A.veroneseSectionsGradedHom d U)
-          (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-            (A.veroneseSectionsGradedHom_rightInverse d U).surjective) := by
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) := by
   simp only [relativeProjVeroneseChartIso, Iso.trans_inv, Iso.symm_inv, Proj.mapIso_hom]
 
 /-- The inverse chart comparison sends a standard open of the graded sections of `A^{(d)}`
@@ -137,8 +145,7 @@ theorem relativeProjVeroneseChartIso_inv_naturality
     (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
   refine ((Category.assoc _ _ _).symm.trans ((congrArg
     (· ≫ Proj.map (A.veroneseSectionsGradedHom d V.toOpens)
-      (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-        (veroneseSectionsGradedHom_rightInverse A d V.toOpens).surjective)) h).trans
+      (A.irrelevant_le_map_veroneseSectionsGradedHom d V.toOpens)) h).trans
           (Category.assoc _ _ _))).trans ?_
   apply congrArg (_ ≫ ·)
   exact (Proj.map_comp _ _ _ _).symm.trans ((Proj.map_congr
