@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ClosedIdeal
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ClosedIdeal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
