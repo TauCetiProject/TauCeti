@@ -46,14 +46,18 @@ inner product space `ℝ³`, as the Lie algebra of its orthogonal group does
 * `TauCeti.inner_self_euclideanCrossProduct`, `TauCeti.inner_euclideanCrossProduct_self` and
   `TauCeti.norm_euclideanCrossProduct_le`: `u ⨯₃ v` is orthogonal to `u` and to `v`, and
   `‖u ⨯₃ v‖ ≤ ‖u‖ ‖v‖`.
+* `TauCeti.inner_euclideanCrossProduct_left`: the infinitesimal rotation is skew-adjoint.
 * `TauCeti.inner_euclideanCrossProduct_map_map`: a linear map multiplies the triple product by its
   determinant.
 * `TauCeti.euclideanSoThreeEquiv`: the hat map `ℝ³ ≃ₗ[ℝ] so(3)`.
 * `TauCeti.coe_euclideanSoThreeEquiv`: the hat map sends `u` to the infinitesimal rotation
-  `TauCeti.euclideanCrossProduct u`.
+  `TauCeti.euclideanCrossProduct u`, which therefore determines `u`
+  (`TauCeti.euclideanCrossProduct_injective`).
 * `TauCeti.sub_adjoint_apply_eq_euclideanCrossProduct`: for an operator `A` on `ℝ³`, the operator
   `A - A†` is an explicit cross product, the pointwise form of the curl.
 * `TauCeti.sub_adjoint_apply_eq_euclideanCrossProduct_sum`: the same axis as `∑ⱼ eⱼ × A eⱼ`.
+* `TauCeti.sum_apply_single_euclideanCrossProduct_eq_zero`: `∑ⱼ H(eⱼ, eⱼ ⨯₃ u) = 0` for a
+  symmetric bilinear form `H`, the pointwise form of `curl ∇ = 0`.
 * `TauCeti.lie_euclideanSoThreeEquiv`: the hat map carries the cross product to the commutator.
 -/
 
@@ -244,6 +248,30 @@ theorem sub_adjoint_apply_eq_euclideanCrossProduct_sum
   congr 2
   ext i
   fin_cases i <;> simp [Fin.sum_univ_three, cross_apply] <;> ring
+
+/-- **A symmetric bilinear form kills the curl.** For a symmetric bilinear form `H` on `ℝ³` and
+every `u`, `∑ⱼ H(eⱼ, eⱼ ⨯₃ u) = 0`: the coefficients of `H(eⱼ, eₖ)` are antisymmetric in `j, k`.
+For the Hessian of a function this is `curl ∇ = 0`. -/
+theorem sum_apply_single_euclideanCrossProduct_eq_zero
+    (H : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ)
+    (hH : ∀ a b, H a b = H b a) (u : EuclideanSpace ℝ (Fin 3)) :
+    ∑ j, H (EuclideanSpace.single j 1) (euclideanCrossProduct (EuclideanSpace.single j 1) u) =
+      0 := by
+  have h₀ : euclideanCrossProduct (EuclideanSpace.single 0 1) u =
+      (-u 2) • EuclideanSpace.single 1 1 + u 1 • EuclideanSpace.single 2 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  have h₁ : euclideanCrossProduct (EuclideanSpace.single 1 1) u =
+      u 2 • EuclideanSpace.single 0 1 + (-u 0) • EuclideanSpace.single 2 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  have h₂ : euclideanCrossProduct (EuclideanSpace.single 2 1) u =
+      (-u 1) • EuclideanSpace.single 0 1 + u 0 • EuclideanSpace.single 1 1 := by
+    ext i; fin_cases i <;> simp [cross_apply]
+  rw [Fin.sum_univ_three, h₀, h₁, h₂]
+  simp only [map_add, map_smul, smul_eq_mul]
+  rw [hH (EuclideanSpace.single 1 1) (EuclideanSpace.single 0 1),
+    hH (EuclideanSpace.single 2 1) (EuclideanSpace.single 0 1),
+    hH (EuclideanSpace.single 2 1) (EuclideanSpace.single 1 1)]
+  ring
 
 /-- **The hat map carries the cross product to the commutator**: `⁅û, v̂⁆ = (u ⨯₃ v)^`. This is
 the matrix identity `TauCeti.lie_soThreeEquiv` transported along the standard basis. -/
