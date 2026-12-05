@@ -82,7 +82,7 @@ square class. -/
 private theorem isSquare_prod_filter_mul_prod_filter (hp : p ≠ 2) {ι κ : Type*} [Fintype ι]
     [Fintype κ] {u : ι → ℤ_[p]ˣ} {v : κ → ℤ_[p]ˣ} {k : ι → ℕ} {l : κ → ℕ} {θ : ι → ℤ} {η : κ → ℤ}
     (hθz : ∀ i, PadicInt.toZMod (u i : ℤ_[p]) = θ i)
-    (hηz : ∀ j, PadicInt.toZMod (v j : ℤ_[p]) = η j) (hη0 : ∀ j, (η j : ZMod p) ≠ 0)
+    (hηz : ∀ j, PadicInt.toZMod (v j : ℤ_[p]) = η j)
     (hleg : ∀ m, 0 < m →
       ∏ i with k i = m, legendreSym p (θ i) = ∏ j with l j = m, legendreSym p (η j))
     (htot : IsSquare ((∏ i, u i) * ∏ j, v j)) (m : ℕ) :
@@ -91,7 +91,8 @@ private theorem isSquare_prod_filter_mul_prod_filter (hp : p ≠ 2) {ι κ : Typ
     refine Units.isSquare_coe_iff.mp ?_
     push_cast
     exact PadicInt.isSquare_prod_mul_prod_of_prod_legendreSym_eq hp (fun i _ ↦ hθz i)
-      (fun j _ ↦ hηz j) (fun j _ ↦ hη0 j) (hleg m hm)
+      (fun j _ ↦ hηz j) (fun j _ ↦ hηz j ▸ ((v j).isUnit.map PadicInt.toZMod).ne_zero)
+      (hleg m hm)
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- The unimodular part is the quotient of the total product by the positive exponents.
     set T := insert 0 (univ.image k ∪ univ.image l)
@@ -161,7 +162,7 @@ private theorem localIntegralForm_equivalent_of_isometry (hp : p ≠ 2)
       ((w : ℤ_[p]) ^ 2 * L.determinant) * hw' + ((w : ℤ_[p]) ^ 2 * (w' : ℤ_[p]) ^ 2) * hr
   exact LinearMap.BilinForm.iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod
     (PadicInt.isUnit_two hp) hb hc hbu hcv hcard
-    (isSquare_prod_filter_mul_prod_filter hp hθz hηz hη0 (fun m hm ↦ (hdata m hm).2) htot)
+    (isSquare_prod_filter_mul_prod_filter hp hθz hηz (fun m hm ↦ (hdata m hm).2) htot)
 
 /-- **Localizations at odd primes from the discriminant bilinear form.** At an odd prime `p`, the
 localizations of two nondegenerate lattices are integrally isometric exactly when the lattices
