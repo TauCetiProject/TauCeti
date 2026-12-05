@@ -29,12 +29,10 @@ evaluated at `r • u` is the zonal Bessel function `Ω_n(2π, |ξ| r)` times th
 * `TauCeti.fourier_radial_finrank`: the Bessel form on a real inner product space of dimension
   `n`, for `ξ ≠ 0`.
 * `TauCeti.fourier_radial`: the Bessel form on `ℝⁿ`.
-* `TauCeti.fourier_radial_coefficient`: the real identity combining the sphere area, the radial
-  Jacobian and the Bessel normalization into `2π q^{1-n/2} r^{n/2}`.
 
 The proofs are adapted from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>),
 `SFVK/MotionGroups/Hankel.lean` (`fourier_radial` and its normalization step
-`radialCoefficient`, here `TauCeti.fourier_radial_coefficient`).
+`radialCoefficient`, here the private lemma `fourier_radial_coefficient`).
 -/
 
 public section
@@ -47,7 +45,8 @@ namespace TauCeti
 /-- **The normalization of the radial Fourier transform.** For `n ≥ 1` and `q, r ≥ 0`, the radial
 Jacobian `r^{n-1}`, the sphere area `2π^{n/2}/Γ(n/2)` and the factor `Γ(n/2) (2/(2πqr))^{n/2-1}`
 relating `Ω_n(2π, qr)` to `J_{n/2-1}(2πqr)` combine to `2π q^{1-n/2} r^{n/2}`. -/
-theorem fourier_radial_coefficient {n : ℕ} (hn : 1 ≤ n) {q r : ℝ} (hq : 0 ≤ q) (hr : 0 ≤ r) :
+private theorem fourier_radial_coefficient {n : ℕ} (hn : 1 ≤ n) {q r : ℝ}
+    (hq : 0 ≤ q) (hr : 0 ≤ r) :
     r ^ (n - 1) * (2 * π ^ ((n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2)) *
       (Real.Gamma ((n : ℝ) / 2) * (2 / (2 * π * q * r)) ^ ((n : ℝ) / 2 - 1)) =
         2 * π * q ^ (1 - (n : ℝ) / 2) * r ^ ((n : ℝ) / 2) := by
