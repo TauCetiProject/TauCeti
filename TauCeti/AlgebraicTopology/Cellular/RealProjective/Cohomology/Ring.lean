@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DirectSum.Pow
-public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology
+public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Inclusion
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import Mathlib.Algebra.Field.ZMod
+import TauCeti.LinearAlgebra.Dimension.FinrankOne
 
 /-!
 # The mod `2` cohomology ring of real projective space
@@ -132,13 +133,8 @@ private theorem exists_ne_zero (hN : 1 ≤ N) :
 /-- For `N ≥ 1`, a class `a ∈ H¹(RPᴺ; 𝔽₂)` spans this one-dimensional group exactly when it is
 nonzero. -/
 theorem span_singleton_eq_top_iff (hN : 1 ≤ N) {a : ModTwoCohomology N 1} :
-    Submodule.span (ZMod 2) {a} = ⊤ ↔ a ≠ 0 := by
-  refine ⟨?_, fun ha ↦ (finrank_eq_one_iff_of_ne_zero a ha).1 (finrank_singularCohomology hN)⟩
-  rintro h rfl
-  obtain ⟨b, hb⟩ := exists_ne_zero hN
-  have hb' : b ∈ Submodule.span (ZMod 2) {(0 : ModTwoCohomology N 1)} := h ▸ Submodule.mem_top
-  rw [Submodule.span_zero_singleton, Submodule.mem_bot] at hb'
-  exact hb hb'
+    Submodule.span (ZMod 2) {a} = ⊤ ↔ a ≠ 0 :=
+  span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_singularCohomology hN) a
 
 /-! ### Restriction along `RPⁿ ⊆ RPⁿ⁺¹` -/
 

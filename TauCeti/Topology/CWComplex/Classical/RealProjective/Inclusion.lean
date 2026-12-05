@@ -64,6 +64,7 @@ theorem coe_sphereInclusion (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
       LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (Nat.le_succ (n + 1))) x :=
   (rfl)
 
+@[simp]
 theorem sphereInclusion_neg (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     sphereInclusion n (-x) = -sphereInclusion n x :=
   Subtype.ext (LinearIsometry.map_neg _ _)
