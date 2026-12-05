@@ -513,7 +513,7 @@ def restrictTopCLE :
     withSeminorms restrictTopEquiv.symm.toLinearMap
     fun ⟨K, α, β⟩ => ⟨{(⟨K, fun x _ => TopologicalSpace.Opens.mem_top x⟩, α, β)}, 1,
       fun a => by
-        simp only [seminormFamily_apply, Seminorm.comp_apply, LinearEquiv.coe_coe,
+        simp only [seminormFamily_apply, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap,
           seminorm_restrictTopEquiv_symm, Finset.sup_singleton, one_smul]
         exact le_rfl⟩
 

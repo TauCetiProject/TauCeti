@@ -29,6 +29,7 @@ groups modelled on them.
 
 ## Main statements
 
+* `Representation.smul_top_le_comap_smul_top`: each operator `ρ g` preserves `r • V`.
 * `Representation.quotSMulTop_forall_eq_sum`: if the identity of `ρ` is a norm
   `x ↦ ∑ g, ρ g (φ (ρ g⁻¹ x))`, then so is the identity of `ρ.quotSMulTop r`.
 -/
@@ -41,14 +42,19 @@ namespace Representation
 
 variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
 
+/-- **`r • V` is `G`-stable**: each operator `ρ g` is `k`-linear, so it preserves `r • V`. -/
+theorem smul_top_le_comap_smul_top (ρ : Representation k G V) (r : k) (g : G) :
+    r • (⊤ : Submodule k V) ≤ (r • (⊤ : Submodule k V)).comap (ρ g) := by
+  simpa only [Submodule.ideal_span_singleton_smul] using
+    Submodule.smul_top_le_comap_smul_top (Ideal.span {r}) (ρ g)
+
 /-- The representation induced by `ρ` on the reduction `V ⧸ r • V` of `V` modulo `r`: Mathlib's
-quotient representation `Representation.quotient` by the `G`-stable submodule `r • ⊤`. Its
-operators are `QuotSMulTop.map r (ρ g)` (`Representation.quotSMulTop_apply`). -/
+quotient representation `Representation.quotient` by the `G`-stable submodule `r • ⊤`
+(`Representation.smul_top_le_comap_smul_top`). Its operators are `QuotSMulTop.map r (ρ g)`
+(`Representation.quotSMulTop_apply`). -/
 noncomputable def quotSMulTop (ρ : Representation k G V) (r : k) :
     Representation k G (QuotSMulTop r V) :=
-  ρ.quotient (r • ⊤) fun g ↦ by
-    simpa only [Submodule.ideal_span_singleton_smul] using
-      Submodule.smul_top_le_comap_smul_top (Ideal.span {r}) (ρ g)
+  ρ.quotient (r • ⊤) (ρ.smul_top_le_comap_smul_top r)
 
 /-- The operators of `ρ.quotSMulTop r` are the reductions `QuotSMulTop.map r (ρ g)`. -/
 @[simp]

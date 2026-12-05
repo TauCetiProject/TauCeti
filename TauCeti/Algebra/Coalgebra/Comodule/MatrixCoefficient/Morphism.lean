@@ -174,7 +174,7 @@ theorem counit_baseChange_matrixCoefficientHom (φ : Module.Dual R M)
     _ = φ.baseChange A z := by
       simp only [Module.Dual.baseChange, LinearMap.compRight_apply,
         LinearMap.baseChangeHom_apply, LinearMap.coe_comp, Function.comp_apply,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
 
 /-- After extending scalars to a commutative algebra, the base changes of all
 matrix-coefficient morphisms still jointly separate vectors. -/

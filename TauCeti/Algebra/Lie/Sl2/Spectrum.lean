@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import TauCeti.Algebra.Lie.Sl2.CompleteReducibility
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Order.Int.LeastGreatest
@@ -152,23 +153,25 @@ variable {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModul
 variable {h e f : L} {v : M} {μ : K}
 
 /-- The raising operator moves the `μ`-eigenspace of the Cartan element into the
-`μ + 2`-eigenspace. -/
-theorem lie_mem_eigenspace_add_two (t : IsSl2Triple h e f)
+`μ + 2`-eigenspace. Only `⁅h, e⁆ = 2 • e` is used, so this holds for zero-inclusive triples; apply
+it to an `sl₂` triple `t` as `t.isSl2TripleOrZero.lie_mem_eigenspace_add_two`. -/
+theorem IsSl2TripleOrZero.lie_mem_eigenspace_add_two (t : IsSl2TripleOrZero h e f)
     (hv : v ∈ (toEnd K L M h).eigenspace μ) :
     ⁅e, v⁆ ∈ (toEnd K L M h).eigenspace (μ + 2) := by
   rw [Module.End.mem_eigenspace_iff] at hv ⊢
   rw [toEnd_apply_apply] at hv ⊢
-  rw [leibniz_lie h e v, t.lie_h_e_smul (R := K), hv, smul_lie, lie_smul, add_smul]
+  rw [leibniz_lie h e v, t.lie_h_e_smul K, hv, smul_lie, lie_smul, add_smul]
   abel
 
 /-- The lowering operator moves the `μ`-eigenspace of the Cartan element into the
-`μ - 2`-eigenspace. -/
-theorem lie_mem_eigenspace_sub_two (t : IsSl2Triple h e f)
+`μ - 2`-eigenspace. Only `⁅h, f⁆ = -(2 • f)` is used, so this holds for zero-inclusive triples;
+apply it to an `sl₂` triple `t` as `t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two`. -/
+theorem IsSl2TripleOrZero.lie_mem_eigenspace_sub_two (t : IsSl2TripleOrZero h e f)
     (hv : v ∈ (toEnd K L M h).eigenspace μ) :
     ⁅f, v⁆ ∈ (toEnd K L M h).eigenspace (μ - 2) := by
   rw [Module.End.mem_eigenspace_iff] at hv ⊢
   rw [toEnd_apply_apply] at hv ⊢
-  rw [leibniz_lie h f v, t.lie_lie_smul_f (R := K), hv, neg_lie, smul_lie, lie_smul, sub_smul]
+  rw [leibniz_lie h f v, t.lie_lie_smul_f K, hv, neg_lie, smul_lie, lie_smul, sub_smul]
   abel
 
 /-- The Cartan element preserves its own eigenspaces. -/
@@ -196,8 +199,10 @@ def eigenspaceSup : LieSubmodule K (t.toLieSubalgebra K) M :=
     intro z hz y hy
     exact (iSup_le hz : S ≤ S.comap (toEnd K L M z)) hy
   t.lieSubmoduleOfStable S
-    (key e fun ν _ hw ↦ Submodule.mem_iSup_of_mem (ν + 2) (lie_mem_eigenspace_add_two t hw))
-    (key f fun ν _ hw ↦ Submodule.mem_iSup_of_mem (ν - 2) (lie_mem_eigenspace_sub_two t hw))
+    (key e fun ν _ hw ↦
+      Submodule.mem_iSup_of_mem (ν + 2) (t.isSl2TripleOrZero.lie_mem_eigenspace_add_two hw))
+    (key f fun ν _ hw ↦
+      Submodule.mem_iSup_of_mem (ν - 2) (t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two hw))
 
 /-- The submodule underlying `TauCeti.eigenspaceSup` is the sum of the eigenspaces of the Cartan
 element. This is the abstraction boundary: it is how a downstream proof should pass between the
@@ -414,7 +419,7 @@ private theorem lie_e_eq_zero_of_wt_add_two_ne (t : IsSl2Triple h e f)
     ⁅e, v j⁆ = 0 :=
   eq_zero_of_lie_h_eq_intCast_smul hspan hwt (by
     simpa [Module.End.mem_eigenspace_iff] using
-      TauCeti.lie_mem_eigenspace_add_two (K := K) t
+      t.isSl2TripleOrZero.lie_mem_eigenspace_add_two (K := K)
         (Module.End.mem_eigenspace_iff.mpr (hwt j))) hno
 
 private theorem lie_f_eq_zero_of_wt_sub_two_ne (t : IsSl2Triple h e f)

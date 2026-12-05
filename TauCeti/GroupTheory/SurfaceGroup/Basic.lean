@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Sum
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.Tactic.DeriveFintype
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import Mathlib.Tactic.Group
@@ -68,6 +69,8 @@ surface glued from two pieces along a boundary curve.
   generators.
 * `TauCeti.SurfaceGroup.orientableRelator_mem_commutator`: the relator `[a₁, b₁] ⋯ [a_g, b_g]` of
   the closed orientable surface group `S⁺(g, 0)` lies in the commutator subgroup of the free group.
+* `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
+  `S⁺(g, m)` is equivariant for conjugation in the target.
 * `TauCeti.SurfaceGroup.Nonorientable.commute_c_iff`: two generators `cᵢ` and `cⱼ` of `S⁻(g, m)`
   commute only when they are equal.
 * `TauCeti.SurfaceGroup.Orientable.not_isMulCommutative_of_eulerChar_neg` and
@@ -120,6 +123,28 @@ theorem map_orientableWord (f : G →* H) (α β : Fin g → G) (γ : Fin m → 
     f (orientableWord α β γ) =
       orientableWord (fun i ↦ f (α i)) (fun i ↦ f (β i)) fun j ↦ f (γ j) := by
   simp [orientableWord, map_list_prod, List.map_ofFn, Function.comp_def]
+
+/-- Replacing `βᵢ` by `αᵢ ^ k * βᵢ` does not change the orientable surface word. -/
+theorem orientableWord_update_right (α β : Fin g → G) (γ : Fin m → G) (i : Fin g) (k : ℤ) :
+    orientableWord α (Function.update β i (α i ^ k * β i)) γ = orientableWord α β γ := by
+  simp only [orientableWord_def]
+  congr 3
+  funext l
+  rcases eq_or_ne l i with rfl | hl
+  · rw [Function.update_self]
+    group
+  · rw [Function.update_of_ne hl]
+
+/-- Replacing `αᵢ` by `βᵢ ^ k * αᵢ` does not change the orientable surface word. -/
+theorem orientableWord_update_left (α β : Fin g → G) (γ : Fin m → G) (i : Fin g) (k : ℤ) :
+    orientableWord (Function.update α i (β i ^ k * α i)) β γ = orientableWord α β γ := by
+  simp only [orientableWord_def]
+  congr 3
+  funext l
+  rcases eq_or_ne l i with rfl | hl
+  · rw [Function.update_self]
+    group
+  · rw [Function.update_of_ne hl]
 
 /-- Appending a last boundary element multiplies the orientable surface word by it on the
 right. -/
@@ -437,6 +462,12 @@ theorem homEquiv_apply (f : Orientable g m →* G) :
 theorem homEquiv_symm_apply
     (t : {t : (Fin g → G) × (Fin g → G) × (Fin m → G) // orientableWord t.1 t.2.1 t.2.2 = 1}) :
     homEquiv.symm t = lift t.val.1 t.val.2.1 t.val.2.2 t.property := (rfl)
+
+/-- Evaluation at the generators of `S⁺(g, m)` is equivariant for conjugation in `G`. -/
+theorem homEquiv_conjAct_smul (k : ConjAct G) (f : Orientable g m →* G) :
+    (homEquiv (k • f) : (Fin g → G) × (Fin g → G) × (Fin m → G)) =
+      k • (homEquiv f : (Fin g → G) × (Fin g → G) × (Fin m → G)) := by
+  ext <;> simp [MonoidHom.conjAct_smul_def, ConjAct.smul_def]
 
 open Equiv in
 /-- The orientable surface group of a surface of negative Euler characteristic is not

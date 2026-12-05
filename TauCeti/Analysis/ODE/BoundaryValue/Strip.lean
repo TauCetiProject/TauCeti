@@ -173,8 +173,6 @@ theorem isInvertible_domainTrajectoryOperator_valueL [CompleteSpace X]
 
 variable [FiniteDimensional ℝ X]
 
-local instance : CompleteSpace X := FiniteDimensional.completeSpace ℝ X
-
 /-- **The strip operator between two nondegenerate chords is Fredholm.** Let `J` be invertible
 and skew-adjoint, and let `F₀` and `F₁` be isotropic for `⟪J ·, ·⟫`. Let `S(s)` be a continuous
 path of coefficients in `L∞((0, 1], X →L[ℝ] X)` converging to `J`-symmetric coefficients `S₋` at

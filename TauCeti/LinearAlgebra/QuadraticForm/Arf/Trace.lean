@@ -143,7 +143,7 @@ theorem traceGaussSum_prod [Fintype V₁] [Fintype V₂]
     (Q₁ : QuadraticForm k V₁) (Q₂ : QuadraticForm k V₂) :
     (Q₁.prod Q₂).traceGaussSum = Q₁.traceGaussSum * Q₂.traceGaussSum := by
   simp only [traceGaussSum_def, Fintype.sum_prod_type, QuadraticMap.prod_apply, map_add,
-    ← coe_hilbertSign, hilbertSign_add, Units.val_mul]
+    ← coe_neg_one_uzpow, uzpow_add, Units.val_mul]
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Finset.mul_sum]
@@ -154,10 +154,10 @@ theorem traceGaussSum_pi {ι : Type*} [Fintype ι] [DecidableEq ι] {M : ι → 
     [∀ i, AddCommGroup (M i)] [∀ i, Module k (M i)] [∀ i, Fintype (M i)]
     (Q : ∀ i, QuadraticForm k (M i)) :
     (QuadraticMap.pi Q).traceGaussSum = ∏ i, (Q i).traceGaussSum := by
-  simp_rw [traceGaussSum_def, pi_apply, map_sum, ← coe_hilbertSign, hilbertSign_sum,
-    Units.coe_prod]
+  simp_rw [traceGaussSum_def, pi_apply, map_sum, ← coe_neg_one_uzpow,
+    ← Finset.prod_uzpow_eq_uzpow_sum, Units.coe_prod]
   exact (Fintype.prod_sum fun i v ↦
-    (hilbertSign (Algebra.trace (ZMod 2) k (Q i v)) : ℤ)).symm
+    (((-1 : ℤˣ) ^ Algebra.trace (ZMod 2) k (Q i v) : ℤˣ) : ℤ)).symm
 
 end TraceGaussSum
 
@@ -219,7 +219,8 @@ theorem traceGaussSum_eq_of_toMatrix_polarBilin_eq_J [Fintype k] [Fintype V]
         (Fintype.card k : ℤ) ^ Fintype.card ι := by
   rw [(Q.isometryEquivPiBinaryQuadraticForm b hb).traceGaussSum_eq, traceGaussSum_pi]
   simp only [traceGaussSum_binaryQuadraticForm, Finset.prod_mul_distrib, Finset.prod_const,
-    Finset.card_univ, map_sum, ← coe_hilbertSign, ← Units.coe_prod, hilbertSign_sum]
+    Finset.card_univ, map_sum, ← coe_neg_one_uzpow, ← Units.coe_prod,
+    ← Finset.prod_uzpow_eq_uzpow_sum]
 
 /-- **Basis independence of the absolute trace of the symplectic-basis sum.** Over a finite field
 `k` of characteristic two, any two symplectic bases of `Q.polarBilin` give sums
@@ -239,8 +240,9 @@ theorem trace_sum_mul_eq_of_toMatrix_polarBilin_eq_J [Finite k]
     have hbdim := Module.finrank_eq_two_mul_card_of_basis_sum b
     have hcdim := Module.finrank_eq_two_mul_card_of_basis_sum c
     omega
-  refine eq_of_neg_one_pow_val_mul_eq (pow_ne_zero (Fintype.card κ)
-    (Nat.cast_ne_zero.mpr Fintype.card_ne_zero : (Fintype.card k : ℤ) ≠ 0)) ?_
+  have hneg : (Fintype.card k : ℤ) ^ Fintype.card κ ≠ -(Fintype.card k : ℤ) ^ Fintype.card κ :=
+    mt CharZero.eq_neg_self_iff.mp (pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
+  refine eq_of_neg_one_pow_val_mul_eq hneg ?_
   conv_lhs => rw [← hcard]
   rw [← Q.traceGaussSum_eq_of_toMatrix_polarBilin_eq_J hb,
     Q.traceGaussSum_eq_of_toMatrix_polarBilin_eq_J hc]
@@ -328,7 +330,7 @@ theorem traceArf_eq_of_traceGaussSum_eq [Fintype k] [Fintype V] {Q : QuadraticFo
     Q.traceArf = a := by
   rw [Q.traceGaussSum_eq_of_finrank_eq hQ hdim] at hg
   exact eq_of_neg_one_pow_val_mul_eq
-    (pow_ne_zero m (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)) hg
+    (mt CharZero.eq_neg_self_iff.mp (pow_ne_zero m (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))) hg
 
 /-- The sign of the trace Gauss sum is `(-1) ^ Q.traceArf.val`: over a finite field, the trace
 Gauss sum of a form with nondegenerate polar form is nonzero and equals `(-1) ^ Q.traceArf.val`
@@ -349,7 +351,8 @@ private theorem traceArf_eq_of_traceGaussSum_eq_neg_one_pow_mul_abs [Finite k] [
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {a : ZMod 2}
     (hg : Q.traceGaussSum = (-1 : ℤ) ^ a.val * |Q.traceGaussSum|) : Q.traceArf = a :=
   have h := traceGaussSum_eq_neg_one_pow_mul_abs hQ
-  eq_of_neg_one_pow_val_mul_eq (abs_ne_zero.mpr h.1) (h.2.symm.trans hg)
+  eq_of_neg_one_pow_val_mul_eq (mt CharZero.eq_neg_self_iff.mp (abs_ne_zero.mpr h.1))
+    (h.2.symm.trans hg)
 
 /-- Isometric quadratic forms over a finite field of characteristic two have the same
 absolute-trace Arf invariant. -/
@@ -387,8 +390,8 @@ theorem traceArf_prod [Finite k] [FiniteDimensional k V₁] [FiniteDimensional k
     (nondegenerate_polarBilin_prod_iff.mpr ⟨hQ₁, hQ₂⟩) ?_
   have h₁ := (traceGaussSum_eq_neg_one_pow_mul_abs hQ₁).2
   have h₂ := (traceGaussSum_eq_neg_one_pow_mul_abs hQ₂).2
-  rw [traceGaussSum_prod, abs_mul, ← coe_hilbertSign, hilbertSign_add, Units.val_mul,
-    coe_hilbertSign, coe_hilbertSign]
+  rw [traceGaussSum_prod, abs_mul, ← coe_neg_one_uzpow, uzpow_add, Units.val_mul,
+    coe_neg_one_uzpow, coe_neg_one_uzpow]
   linear_combination Q₂.traceGaussSum * h₁ + (-1 : ℤ) ^ Q₁.traceArf.val * |Q₁.traceGaussSum| * h₂
 
 /-- The absolute-trace Arf invariant of `Q.prod Q` vanishes for every quadratic form `Q` over a
@@ -414,10 +417,10 @@ theorem traceArf_pi [Finite k] {ι : Type*} [Fintype ι] {M : ι → Type*}
   let _ (i : ι) : Fintype (M i) := @Fintype.ofFinite (M i) (Module.finite_of_finite k)
   refine traceArf_eq_of_traceGaussSum_eq_neg_one_pow_mul_abs
     (nondegenerate_polarBilin_pi_iff.mpr hQ) ?_
-  rw [traceGaussSum_pi, Finset.abs_prod, ← coe_hilbertSign, hilbertSign_sum, Units.coe_prod,
-    ← Finset.prod_mul_distrib]
+  rw [traceGaussSum_pi, Finset.abs_prod, ← coe_neg_one_uzpow, ← Finset.prod_uzpow_eq_uzpow_sum,
+    Units.coe_prod, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [coe_hilbertSign]
+  rw [coe_neg_one_uzpow]
   exact (traceGaussSum_eq_neg_one_pow_mul_abs (hQ i)).2
 
 end TraceArf

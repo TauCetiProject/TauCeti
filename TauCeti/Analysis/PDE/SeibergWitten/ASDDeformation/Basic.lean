@@ -159,10 +159,12 @@ theorem deformationTargetRescale_comp_asdDeformationOperator :
       abelianDeformationOperator o := by
   ext a : 1
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, deformationTargetRescale_apply_fst,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      deformationTargetRescale_apply_fst,
       asdDeformationOperator_apply_fst, abelianDeformationOperator_apply_fst]
     module
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_deformationTargetRescale_apply_snd,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      coe_deformationTargetRescale_apply_snd,
       coe_asdDeformationOperator_apply_snd, coe_abelianDeformationOperator_apply_snd, smul_smul,
       sqrt_two_div_two_mul_sqrt_two, one_smul]
 
@@ -197,7 +199,7 @@ theorem asdDeformationOperator_eq_zero_iff (a : SmoothForm I M ℝ 1) :
         SmoothForm.codifferential o (show 0 + 1 + 3 = 2 + 2 from rfl) a = 0 := by
   rw [← abelianDeformationOperator_eq_zero_iff o a,
     ← deformationTargetRescale_comp_asdDeformationOperator o, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
 
 /-- On a closed oriented Riemannian four-manifold, `ker δ₀ = ker T = ker d ⊓ ker d*`. -/
 theorem ker_asdDeformationOperator :
@@ -272,11 +274,11 @@ theorem asdDeformationOperator_wedge_sub_fst_apply (a : SmoothForm I M ℝ 1)
   -- with `⟨df, a⟩`.
   rw [Prod.fst_sub, asdDeformationOperator_apply_fst, deformationTargetMulRight_apply_fst,
     asdDeformationOperator_apply_fst, hwa, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
-    Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+    sub_apply, Submodule.coe_neg, Pi.neg_apply,
+    neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
+    Pi.neg_apply, neg_apply,
     congrFun (SmoothForm.coe_codifferential_funSMulₗ o h13 g a) x, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    sub_apply, smul_apply, smul_eq_mul,
     RoughForm.interior_apply, alternatingFormInner_comm, alternatingFormInner_apply, ← hξ,
     LinearEquiv.symm_apply_apply, inner_alternatingFormEquiv_symm_ιMulti, ← hgrad]
   simp only [g, ContMDiffMap.coeFn_mk]

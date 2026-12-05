@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.AlgebraicTopology.Singular.Transfer.Sign
@@ -94,6 +95,8 @@ Poincaré duality on a nonorientable manifold takes coefficients twisted by `o(T
 ## Main results
 
 * `TauCeti.Manifold.OrientationCover.mapFundamentalClass_deck`: `τ_*[M'] = -[M']`.
+* `TauCeti.Manifold.OrientationCover.isFundamentalClass_coverFundamentalClass`: the fundamental
+  class `[M']` of the orientation cover with coefficients in `ℤ` is a fundamental class.
 * `TauCeti.Manifold.OrientationCover.singularHomologyPermutationIso_inv_twistedFundamentalClass`:
   returning to the cover carries `[M]_or` to `[M']`.
 * `TauCeti.Manifold.OrientationCover.eq_twistedFundamentalClass`: `[M]_or` is the only class
@@ -128,7 +131,7 @@ open scoped Manifold
 
 namespace TauCeti.Manifold.OrientationCover
 
-variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1)
 
@@ -171,9 +174,8 @@ theorem homologicalOrientation_def :
 canonical homological orientation. -/
 theorem localIndex_deck (p : OrientationCover 𝓘(ℝ, E) M) :
     (homologicalOrientation hE).localIndex (homologicalOrientation hE)
-      ((VectorBundleOrientationCover.deck :
-        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-          C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M)) p = -1 := by
+      (VectorBundleOrientationCover.deck :
+        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap p = -1 := by
   have hinv : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E)
       (VectorBundleOrientationCover.deck : OrientationCover 𝓘(ℝ, E) M → _) p).IsInvertible :=
     (isOrientationReversingAt_deck p).isInvertible_mfderiv
@@ -187,21 +189,19 @@ variable [CompactSpace M]
 `τ_*[M'] = -[M']`. -/
 theorem mapFundamentalClass_deck :
     (homologicalOrientation hE).mapFundamentalClass hE
-        ((VectorBundleOrientationCover.deck :
-        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-          C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M)) =
+        (VectorBundleOrientationCover.deck :
+        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap =
       -(homologicalOrientation hE).fundamentalClass hE := by
   set o := homologicalOrientation (M := M) hE
   set τ : C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M) :=
-    ((VectorBundleOrientationCover.deck :
-      OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-        C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M))
+    (VectorBundleOrientationCover.deck :
+      OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap
   rw [← HomologicalOrientation.fundamentalClass_neg]
   refine (-o).eq_fundamentalClass hE fun y ↦ ?_
   -- The fibre of `τ` over `y` is the single point `τ y`, where the local index is `-1`.
   have hfib : τ ⁻¹' {y} = {τ y} := by
     ext q
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, τ, ContinuousMap.coe_ofClass]
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, τ, Homeomorph.coe_toContinuousMap]
     exact ⟨fun h ↦ h ▸ (VectorBundleOrientationCover.deck_deck q).symm,
       fun h ↦ h ▸ VectorBundleOrientationCover.deck_deck y⟩
   have hdeg : o.localDegree o hE τ y = -1 := by
@@ -225,32 +225,37 @@ theorem coverFundamentalClass_def :
       (uliftIntHomologyIso _ (n + 1)).hom.hom ((homologicalOrientation hE).fundamentalClass hE) :=
   (rfl)
 
+/-- The fundamental class `[M']` of the orientation cover, with coefficients in `ℤ`, is a
+fundamental class: its image in the local homology of the cover at every point generates it. -/
+theorem isFundamentalClass_coverFundamentalClass :
+    IsFundamentalClass (coverFundamentalClass M hE) := by
+  rw [coverFundamentalClass_def, uliftIntHomologyIso_hom]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
+    ((homologicalOrientation hE).isFundamentalClass_fundamentalClass hE)
+
 omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
 /-- The deck involution of the orientation cover lies over the base. -/
 private theorem deck_comp_projHom :
-    TopCat.ofHom ((VectorBundleOrientationCover.deck :
-      OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-        C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M)) ≫ projHom M = projHom M :=
+    TopCat.ofHom (VectorBundleOrientationCover.deck :
+      OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap ≫ projHom M =
+      projHom M :=
   TopCat.hom_ext (ContinuousMap.ext (congrFun VectorBundleOrientationCover.proj_comp_deck))
 
 /-- The deck involution negates the fundamental class of the orientation cover with coefficients
 in `ℤ`. -/
 theorem homologyMap_deck_coverFundamentalClass :
-    (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom ((VectorBundleOrientationCover.deck :
-        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-          C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M))))
+    (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (VectorBundleOrientationCover.deck :
+        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap))
             (ModuleCat.of ℤ ℤ) (n + 1)).hom (coverFundamentalClass M hE) =
       -coverFundamentalClass M hE := by
   have hdeck := congrArg (fun φ ↦ φ.hom ((homologicalOrientation hE).fundamentalClass hE))
     (homologyMap_comp_uliftIntHomologyIso_hom
-      (TopCat.ofHom ((VectorBundleOrientationCover.deck :
-        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-          C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M))) (n + 1))
+      (TopCat.ofHom (VectorBundleOrientationCover.deck :
+        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap) (n + 1))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hdeck
   have hτ : (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom
-      ((VectorBundleOrientationCover.deck :
-        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M) :
-          C(OrientationCover 𝓘(ℝ, E) M, OrientationCover 𝓘(ℝ, E) M))))
+      (VectorBundleOrientationCover.deck :
+        OrientationCover 𝓘(ℝ, E) M ≃ₜ OrientationCover 𝓘(ℝ, E) M).toContinuousMap))
             (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1)).hom
         ((homologicalOrientation hE).fundamentalClass hE) =
       -(homologicalOrientation hE).fundamentalClass hE :=

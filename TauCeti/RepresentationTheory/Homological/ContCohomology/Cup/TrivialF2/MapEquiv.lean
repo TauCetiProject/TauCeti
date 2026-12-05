@@ -86,7 +86,8 @@ theorem trivialF2Map2Equiv_cup_one_one (φ : H ≃ₜ* G)
   -- The comparison is explicit cup naturality for the compatible pair `(φ, trivialF2CoeffHom)`.
   rw [explicitMap2_explicitCup11 G _ _ _ (trivialF2Pairing G) continuous_of_discreteTopology
     (trivialF2Pairing_smul_smul G) H _ _ _ (trivialF2Pairing H) continuous_of_discreteTopology
-    (trivialF2Pairing_smul_smul H) φ trivialF2CoeffHom trivialF2CoeffHom trivialF2CoeffHom
+    (trivialF2Pairing_smul_smul H) φ.toContinuousMonoidHom trivialF2CoeffHom trivialF2CoeffHom
+        trivialF2CoeffHom
     continuous_of_discreteTopology continuous_of_discreteTopology continuous_of_discreteTopology
     _ _ _ hpair]
 

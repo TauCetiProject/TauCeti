@@ -102,16 +102,16 @@ private theorem morseLevelPoint_comp_chain (hf : IsMorse 𝓘(ℝ, E) f)
     (hw : ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i) (i' : ι') :
     f (hX.morseLevelPoint p r c w (c' i')) = c' i' ∧
       ∃ j t, hX.flow t (z j) = hX.morseLevelPoint p r c w (c' i') := by
-  -- The level `c' i'` lies strictly between the values of two consecutive critical points of the
-  -- chain, so the component joining them crosses it.
-  obtain ⟨j, hlo, hhi⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun j ↦ f (x j))
-    (fun j h ↦ hreg' i' ⟨x j, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc j)⟩ h.symm)
-    (by rw [hx0]; exact (hc' i').2) (by rw [hxk]; exact (hc' i').1)
-  obtain ⟨t, ht⟩ :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hxne j) (hz j) hlo hhi).exists
-  have h := hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hw (Or.inr ⟨j, t, rfl⟩)
-  rw [ht] at h
-  exact ⟨by rw [h, ht], j, t, h.symm⟩
+  -- The point on the level `c' i'` lies on the broken trajectory, and it is not a critical point
+  -- of the chain since the level avoids the critical values.
+  have hIcc : c' i' ∈ Icc (f r) (f p) := Ioo_subset_Icc_self (hc' i')
+  have hf' := hX.apply_morseLevelPoint
+    (hX.mem_morseBrokenTrajectoryRecords.2 ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hw⟩) hIcc
+  refine ⟨hf', ?_⟩
+  rcases hX.exists_morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hw hIcc with ⟨l, hl⟩ | h
+  · rw [← hl] at hf'
+    exact absurd hf' (hreg' i' ⟨x l, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc l)⟩).symm
+  · exact h
 
 /-- **Reading a recorded broken trajectory on other levels.** If `w` records a broken trajectory
 from `p` to `r` on levels dense between `f r` and `f p`, its points on levels `c'` strictly between

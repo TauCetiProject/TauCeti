@@ -324,7 +324,7 @@ private theorem not_forall_existsUnique_forall_energyFormH1_eq (hab : a < b) {k 
   obtain ⟨u, -, huniq⟩ := h 0
   refine hs0 ((huniq s fun v ↦ ?_).trans (huniq 0 fun v ↦ ?_).symm)
   · rw [hs v, zero_apply]
-  · exact (energyFormH1_zero_left _ _ _ _).trans (zero_apply _).symm
+  · exact energyFormH1_zero_left _ _ _ _
 
 /-- A nonzero solution of the homogeneous problem for `-u'' - κ u` makes `κ` a Dirichlet
 eigenvalue of `-Δ`. -/
@@ -512,7 +512,7 @@ theorem exists_isWeakSolutionDirichlet_intervalDomain_of_ae_eq_sin (hab : a < b)
 /-! ### The examples on `(0, π)` -/
 
 /-- The first sine mode of `(0, π)` is `sin x`. -/
-private theorem sin_one_mul_pi_div (x : ℝ) :
+theorem sin_one_mul_pi_div (x : ℝ) :
     Real.sin (((1 : ℕ) : ℝ) * π * (x - 0) / (π - 0)) = Real.sin x := by
   congr 1
   push_cast
@@ -520,7 +520,7 @@ private theorem sin_one_mul_pi_div (x : ℝ) :
   ring
 
 /-- The first Dirichlet eigenvalue of `(0, π)` is `1`. -/
-private theorem sq_one_mul_pi_div : (((1 : ℕ) : ℝ) * π / (π - 0)) ^ 2 = 1 := by
+theorem sq_one_mul_pi_div : (((1 : ℕ) : ℝ) * π / (π - 0)) ^ 2 = 1 := by
   push_cast
   field_simp
   ring

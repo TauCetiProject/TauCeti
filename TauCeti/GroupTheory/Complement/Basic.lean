@@ -13,8 +13,9 @@ import TauCeti.Algebra.Group.Subgroup.Normalizer
 
 Mathlib packages the unique product decomposition of a complement `Subgroup.IsComplement` as
 `Subgroup.IsComplement.equiv` and relates complements to coset spaces via
-`Subgroup.IsComplement.leftQuotientEquiv` and, for subgroup complements `Subgroup.IsComplement'`,
-the quotient isomorphism `Subgroup.IsComplement'.QuotientMulEquiv`.
+`Subgroup.IsComplement.leftQuotientEquiv`, `Subgroup.IsComplement.rightQuotientEquiv` and, for
+subgroup complements `Subgroup.IsComplement'`, the quotient isomorphism
+`Subgroup.IsComplement'.QuotientMulEquiv`.
 
 This file evaluates those quotient maps on explicit cosets in terms of `Subgroup.IsComplement.equiv`
 and deduces the multiplicative and conjugation-twisted product laws for the two components of
@@ -24,10 +25,14 @@ and deduces the multiplicative and conjugation-twisted product laws for the two 
 
 * `Subgroup.IsComplement'.normal_left_of_le_normalizer`: a subgroup complemented by a subgroup
   normalizing it is normal in the ambient group.
+* `Subgroup.IsComplement'.le_normalizer_of_le`: a subgroup `Q` normalized by a complement of the
+  normal subgroup `N` is normalized by every subgroup containing `Q` and meeting `N` trivially.
 * `Subgroup.IsComplement'.eq_of_le`: a complement of `N` contained in a subgroup disjoint from
   `N` is equal to it.
 * `Subgroup.IsComplement.leftQuotientEquiv_mk`: `leftQuotientEquiv` sends the coset of `g` to the
   left component of `g` in `Subgroup.IsComplement.equiv`.
+* `Subgroup.IsComplement.rightQuotientEquiv_symm_apply`: the inverse of `rightQuotientEquiv` sends
+  an element of the transversal to its right coset.
 * `Subgroup.IsComplement'.quotientMulEquiv_mk`,
   `Subgroup.IsComplement'.equiv_snd_eq_quotientMulEquiv`: `Subgroup.IsComplement'.QuotientMulEquiv`
   evaluates on a coset to the corresponding complement component of `Subgroup.IsComplement.equiv`.
@@ -46,6 +51,28 @@ variable {G : Type*} [Group G] {N K H : Subgroup G}
 theorem IsComplement'.normal_left_of_le_normalizer (h : N.IsComplement' K)
     (hLE : K ≤ normalizer (N : Set G)) : N.Normal :=
   normal_of_le_normalizer_of_sup_eq_top hLE h.sup_eq_top
+
+/-- If a complement `H` of the normal subgroup `N` normalizes `Q`, then every subgroup `K`
+containing `Q` and meeting `N` trivially normalizes `Q`. -/
+theorem IsComplement'.le_normalizer_of_le [N.Normal] {Q : Subgroup G}
+    (hH : N.IsComplement' H) (hHQ : H ≤ normalizer (Q : Set G)) (hQK : Q ≤ K)
+    (hNK : Disjoint N K) : K ≤ normalizer (Q : Set G) := by
+  have key : ∀ k ∈ K, ∀ q ∈ Q, k * q * k⁻¹ ∈ Q := by
+    intro k hk q hq
+    obtain ⟨⟨n, h⟩, rfl⟩ := hH.surjective k
+    -- Write `k = n h`; then `h q h⁻¹ ∈ Q`, and `k q k⁻¹` differs from it by an element of
+    -- `N ⊓ K = ⊥`.
+    have hq' : (h : G) * q * (h : G)⁻¹ ∈ Q := (mem_normalizer_iff.mp (hHQ h.property) q).mp hq
+    have hmemN : (n : G) * h * q * (n * h : G)⁻¹ * ((h : G) * q * (h : G)⁻¹)⁻¹ ∈ N := by
+      have := (inferInstance : N.Normal).conj_mem _ (N.inv_mem n.property) ((h : G) * q * h⁻¹)
+      simpa [mul_assoc] using N.mul_mem n.property this
+    have hmemK : (n : G) * h * q * (n * h : G)⁻¹ * ((h : G) * q * (h : G)⁻¹)⁻¹ ∈ K :=
+      K.mul_mem (K.mul_mem (K.mul_mem hk (hQK hq)) (K.inv_mem hk)) (K.inv_mem (hQK hq'))
+    rw [disjoint_def.mp hNK hmemN hmemK |> mul_inv_eq_one.mp]
+    exact hq'
+  intro k hk
+  refine mem_normalizer_iff.mpr fun q => ⟨key k hk q, fun hq => ?_⟩
+  simpa [mul_assoc] using key k⁻¹ (K.inv_mem hk) _ hq
 
 /-- A complement of `N` contained in a subgroup disjoint from `N` is equal to that subgroup. -/
 theorem IsComplement'.eq_of_le (hK : N.IsComplement' K) (hH : Disjoint N H) (hKH : K ≤ H) :
@@ -66,6 +93,13 @@ theorem IsComplement.leftQuotientEquiv_mk {S : Set G} (h : IsComplement S K) (g 
   refine (h.quotientGroupMk_leftQuotientEquiv (g : G ⧸ K)).trans ?_
   rw [eq_comm, QuotientGroup.eq, ← h.equiv_snd_eq_inv_mul g]
   exact (h.equiv g).2.property
+
+/-- The inverse of `Subgroup.IsComplement.rightQuotientEquiv` sends `s ∈ S` to its right coset. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.IsComplement.rightQuotientEquiv`
+sends `s ∈ S` to its right coset. -/]
+theorem IsComplement.rightQuotientEquiv_symm_apply {S : Set G} (hS : IsComplement (H : Set G) S)
+    (s : S) : hS.rightQuotientEquiv.symm s = Quotient.mk'' (s : G) := by
+  rw [← hS.mk''_rightQuotientEquiv (hS.rightQuotientEquiv.symm s), Equiv.apply_symm_apply]
 
 /-- For a complement `H` of a normal subgroup `K`, the isomorphism `G ⧸ K ≃* H` sends the coset
 of `g` to the `H`-component of `g`. -/
