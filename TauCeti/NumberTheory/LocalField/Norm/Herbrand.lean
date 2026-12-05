@@ -45,6 +45,8 @@ is transitive, `N_{L/K} = N_{F/K} ∘ N_{L/F}`, and so is the inverse Herbrand f
 * `TauCeti.map_normUnits_unitFiltration_psiNat_le`: `N_{L/K}(U(L, ψℕ_{L/K}(n))) ⊆ U(K, n)`.
 * `TauCeti.map_normUnits_unitFiltration_le_floor_herbrand`: the unshifted form,
   `N_{L/K}(U(L, i)) ⊆ U(K, ⌊φ_{L/K}(i)⌋)`.
+* `TauCeti.norm_add_sub_norm_sub_norm_mem`: Wintenberger’s prime-degree norm additivity
+  estimate, using the norm expansion and the different bound from Hilbert’s formula.
 
 ## References
 
@@ -202,6 +204,92 @@ theorem norm_one_add_sub_one_sub_norm_mem_maximalIdeal_pow_succ
   exact add_mem (trace_mem_maximalIdeal_pow_succ hℓ.two_le hG hz)
     (trace_mem_maximalIdeal_pow_succ hℓ.two_le hG
       (Ideal.pow_le_pow_right (show v ≤ 2 * v by omega) hw))
+
+/-- In prime degree, the norm is additive modulo `𝓂[K] ^ r` whenever
+`e(L/K) * r ≤ d(L/K)`. -/
+theorem norm_add_sub_norm_sub_norm_mem_of_le_differentExponent
+    (hℓ : (finrank K L).Prime) {r : ℕ}
+    (hr : ramificationIndex K L * r ≤ differentExponent K L) (α β : 𝒪[L]) :
+    Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈ 𝓂[K] ^ r := by
+  have htrace (z : 𝒪[L]) : Algebra.trace 𝒪[K] 𝒪[L] z ∈ 𝓂[K] ^ r := by
+    rw [← Algebra.intTrace_eq_trace]
+    exact intTrace_mem_maximalIdeal_pow_of_mem (m := 0) (by simp) (by simpa only [zero_add])
+  have hdvd {a b : 𝒪[L]} (hab : a ∣ b) :
+      Algebra.norm 𝒪[K] (a + b) - Algebra.norm 𝒪[K] a - Algebra.norm 𝒪[K] b ∈
+        𝓂[K] ^ r := by
+    obtain ⟨z, rfl⟩ := hab
+    obtain ⟨w, -, hN⟩ := exists_norm_one_add_eq_of_mem_maximalIdeal_pow hℓ
+      (m := 0) (x := z) (by simp)
+    have hfactor : a + a * z = a * (1 + z) := by rw [mul_add, mul_one]
+    have heq : Algebra.norm 𝒪[K] (a + a * z) - Algebra.norm 𝒪[K] a -
+        Algebra.norm 𝒪[K] (a * z) =
+        Algebra.norm 𝒪[K] a * (Algebra.trace 𝒪[K] 𝒪[L] z + Algebra.trace 𝒪[K] 𝒪[L] w) := by
+      simp only [hfactor, map_mul, hN]
+      ring
+    rw [heq]
+    exact Ideal.mul_mem_left _ _ (add_mem (htrace z) (htrace w))
+  rcases ValuationRing.dvd_total α β with hab | hba
+  · exact hdvd hab
+  · simpa only [add_comm β α, sub_sub, add_comm (Algebra.norm 𝒪[K] β) (Algebra.norm 𝒪[K] α)]
+      using hdvd hba
+
+/-- In a Galois extension of prime degree `p`, if `G^u = Gal(L/K)`, the valuation of
+`N(α + β) - N(α) - N(β)` is at least `(p - 1) * u / p` for integral `α` and `β`.
+This is the additivity estimate of Wintenberger (1983), Lemma 2.2.2.3. -/
+theorem norm_add_sub_norm_sub_norm_mem (hℓ : (finrank K L).Prime)
+    {u : RamificationIndexDomain} (hu : upperRamificationGroup K L u = ⊤) (α β : 𝒪[L]) :
+    Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
+      𝓂[K] ^ ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ := by
+  let p := finrank K L
+  have hp : (0 : ℝ) < p := by exact_mod_cast hℓ.pos
+  have hp1 : (0 : ℝ) ≤ (p : ℝ) - 1 := by exact sub_nonneg.mpr (by exact_mod_cast hℓ.one_lt.le)
+  by_cases hu0 : (u : ℝ) ≤ 0
+  · have hceil : ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ = 0 :=
+      Nat.eq_zero_of_le_zero <| Nat.ceil_le.mpr <| by
+        simpa only [Nat.cast_zero] using div_nonpos_of_nonpos_of_nonneg
+          (mul_nonpos_of_nonneg_of_nonpos hp1 hu0) hp.le
+    simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
+  rw [upperRamificationGroup_def] at hu
+  have htop (v : ℝ) (hv : v ≤ (inverseHerbrand K L u : ℝ)) :
+      lowerRamificationGroupReal K L v = ⊤ :=
+    top_le_iff.mp <| hu ▸ lowerRamificationGroupReal_antitone K L hv
+  have hψ : inverseHerbrand K L u = u := by
+    have hh := herbrand_eq_self_of_forall_eq K L (u := inverseHerbrand K L u)
+      fun v hv hvu ↦ by
+        rw [htop v hvu, ← lowerRamificationGroupReal_intCast K L 0, Int.cast_zero,
+          htop 0 (hv.le.trans hvu)]
+    rwa [herbrand_inverseHerbrand, eq_comm] at hh
+  rw [hψ, lowerRamificationGroupReal_def] at hu
+  let t := ⌈(u : ℝ)⌉₊
+  have htcast : (t : ℤ) = ⌈(u : ℝ)⌉ := by
+    exact Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)
+  rw [← htcast] at hu
+  have he : ramificationIndex K L = p :=
+    (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
+      (lowerRamificationGroup_zero_eq_top_iff K L).1 <|
+        top_le_iff.mp <| hu ▸ lowerRamificationGroup_antitone K L (Int.natCast_nonneg t)
+  have hd : (t + 1) * (p - 1) ≤ differentExponent K L :=
+    succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top K L hu
+  -- Division by `p` discards at most `p - 1` from the different bound.
+  let b := (t + 1) * (p - 1)
+  have hrem : b % p ≤ p - 1 := Nat.le_pred_of_lt (Nat.mod_lt b hℓ.pos)
+  have hmul : t * (p - 1) ≤ p * (b / p) := by
+    have hdiv := Nat.div_add_mod b p
+    have hb : b = t * (p - 1) + (p - 1) := by simp only [b, add_mul, one_mul]
+    omega
+  have hceil : ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊ ≤ b / p := by
+    apply Nat.ceil_le.mpr
+    apply (div_le_iff₀ hp).2
+    have hmulR : (t : ℝ) * ((p : ℝ) - 1) ≤ (p : ℝ) * (↑(b / p : ℕ) : ℝ) := by
+      have hpNat : 1 ≤ p := hℓ.one_lt.le
+      rw [← Nat.cast_one, ← Nat.cast_sub hpNat]
+      exact_mod_cast hmul
+    calc
+      _ ≤ ((p : ℝ) - 1) * t := mul_le_mul_of_nonneg_left (Nat.le_ceil _) hp1
+      _ ≤ _ := by simpa only [mul_comm] using hmulR
+  apply norm_add_sub_norm_sub_norm_mem_of_le_differentExponent hℓ
+  rw [he]
+  exact ((Nat.mul_le_mul_left p hceil).trans (Nat.mul_div_le b p)).trans hd
 
 end Norm
 
