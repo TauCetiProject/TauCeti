@@ -17,9 +17,11 @@ Let `Λ` be the lattice of a period pair `L`, `σ = L.reducedSigma` its reduced 
 twisted translate of `σ` by `t`. Write `e = ℘ (t)` and `c = 3 e² - g₂ / 4`, which is `℘'' (t) / 2`.
 This file transfers the addition and duplication formulas of `σ` to the pair `(θ, σ)`:
 
-* `θ (z)² = (℘ (z) - e) σ (z)²` for `z ∉ Λ` (`PeriodPair.translatedTheta_sq`), and
+* `θ (z)² = (℘ (z) - e) σ (z)²` for `z ∉ Λ` (`PeriodPair.translatedTheta_sq`),
   `(℘ (z + t) - e) θ (z)² = c σ (z)²` for `z + t ∉ Λ`
-  (`PeriodPair.weierstrassP_add_sub_mul_translatedTheta_sq`); so the coordinate
+  (`PeriodPair.weierstrassP_add_sub_mul_translatedTheta_sq`), and the half-period involution
+  `(℘ (z + t) - e) (℘ (z) - e) = c` away from `Λ ∪ (t + Λ)`
+  (`PeriodPair.weierstrassP_add_sub_mul_weierstrassP_sub`); so the coordinate
   `x (z) = ℘ (z + t) - e` is `c σ² / θ²`;
 * the **addition formula** `θ (z + w) θ (z - w) = θ (z)² θ (w)² - c σ (z)² σ (w)²`
   (`PeriodPair.translatedTheta_add_mul_translatedTheta_sub`), for all `z`, `w`;
@@ -51,12 +53,12 @@ three values of `℘` at the points of order two are the roots of `4 X³ - g₂ 
   Mathematics 151, Springer, 1994, §I.5 (the sigma function and its addition formula).
 * NIST Digital Library of Mathematical Functions, §23.10 (addition and duplication formulas for
   `σ` and `℘`).
-* The statements follow `New.CMLattice.theta_sq`, `New.CMLattice.theta_add_mul_theta_sub`,
-  `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq` and
-  `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in `Lib/CM/Sigma/ThetaSections.lean` and
-  `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of https://github.com/lsernau/grh-lean at
-  commit 72fead102f663d5c7a407964a13dc0cf9d977207, there for a lattice normalised by
-  `℘'' (t) = 2`.
+* The statements follow `New.CMLattice.theta_sq`, `New.CMLattice.translatedX_mul_translatedX_add_t`,
+  `New.CMLattice.theta_add_mul_theta_sub`, `New.CMLattice.theta_two_mul`,
+  `New.CMLattice.sigma_two_mul_sq` and `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in
+  `Lib/CM/Sigma/ThetaSections.lean` and `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, there for
+  a lattice normalised by `℘'' (t) = 2`.
 -/
 
 public section
