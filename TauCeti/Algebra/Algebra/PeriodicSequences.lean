@@ -21,7 +21,9 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 For an additive monoid `M`, the sequences `ℕ → M` with a positive period form an additive
 submonoid `TauCeti.periodicSequencesAddSubmonoid M` of `ℕ → M`, stable under the shift
 `(σ f) k = f (k + 1)` (`TauCeti.periodicSequencesAddSubmonoid.shift`), whose fixed points are the
-constant sequences (`TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`).
+constant sequences (`TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`). When `M` is a
+torsion additive commutative monoid (`IsAddTorsion M`), partial sums of periodic sequences remain
+periodic (`TauCeti.periodicSequencesAddSubmonoid.partialSum_mem`).
 
 For an additive group `M`, the same carrier is an additive subgroup
 `TauCeti.periodicSequencesAddSubgroup M` with shift endomorphism
@@ -58,9 +60,10 @@ follows from the additive-group statement.
   `TauCeti.periodicSequencesAddSubmonoid.shift_apply_val`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_const`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_comp_const`,
-  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, constant-sequence
-  inclusion, shift closure, shift evaluation, and fixed-point characterization for
-  `periodicSequencesAddSubmonoid M`.
+  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`,
+  `TauCeti.periodicSequencesAddSubmonoid.partialSum_mem`: membership, constant-sequence inclusion,
+  shift closure, shift evaluation, fixed-point characterization, and periodicity of partial sums
+  in a torsion `AddCommMonoid` for `periodicSequencesAddSubmonoid M`.
 * `TauCeti.mem_periodicSequencesAddSubgroup_iff`,
   `TauCeti.periodicSequencesAddSubgroup_toAddSubmonoid`,
   `TauCeti.periodicSequencesAddSubgroup.const_mem`,
