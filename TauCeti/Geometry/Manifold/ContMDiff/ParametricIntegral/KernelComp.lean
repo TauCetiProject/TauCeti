@@ -91,7 +91,7 @@ theorem exists_contMDiff_eq_add_kernelComp [SecondCountableTopology M] {k : C(M 
       _ = k + kernelComp μ k (k + kernelComp μ s k) := by rw [← hs₂]
       _ = _ := by rw [kernelComp_add_right, add_assoc]
   refine ⟨s, ?_, hs₁⟩
-  rw [hs, ContinuousMap.coe_add, ContinuousMap.coe_add]
+  rw [hs, FunLike.coe_add, FunLike.coe_add]
   exact (hk.add (contMDiff_kernelComp μ hk hk)).add (contMDiff_kernelComp_kernelComp μ hk s)
 
 end TauCeti
