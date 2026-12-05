@@ -554,20 +554,27 @@ theorem one_sub_constOne_pow_apply_eq_zero (m : ℕ) (c : SimilarityClass k) (hc
     refine mul_apply_eq_zero_of_dim_lt ih (fun c hc ↦ ?_) c hc
     simp [one_apply, show c.dim = 0 by omega]
 
-/-- `𝟙` multiplies the truncated geometric series `c ↦ ∑ i ≤ c.dim, (1 - 𝟙)^i c` to `1`. -/
-theorem constOne_mul_moebiusSeries :
-    let μ : HallAlgebra k :=
-      fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
-    (constOne : HallAlgebra k) * μ = 1 := by
+/-- The truncated geometric series `c ↦ ∑ i ≤ c.dim, (1 - 𝟙)^i c` inverting `constOne` in
+`HallAlgebra k`. -/
+noncomputable def moebiusSeries : HallAlgebra k :=
+  fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
+
+/-- Evaluation of `moebiusSeries` at a similarity class `c`. -/
+@[simp]
+theorem moebiusSeries_apply (c : SimilarityClass k) :
+    moebiusSeries c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
+  rfl
+
+/-- `𝟙` multiplies `moebiusSeries` to `1`. -/
+theorem constOne_mul_moebiusSeries : (constOne : HallAlgebra k) * moebiusSeries = 1 := by
   -- The geometric series in `E = 1 - 𝟙` is finite at each class, since `E ^ i` vanishes on the
   -- classes of size less than `i`; its sum inverts `𝟙 = 1 - E`.
-  intro μ
   let E : HallAlgebra k := 1 - constOne
   refine ext fun c ↦ ?_
-  have h_trunc : ((constOne : HallAlgebra k) * μ) c =
+  have h_trunc : ((constOne : HallAlgebra k) * moebiusSeries : HallAlgebra k) c =
       ((constOne : HallAlgebra k) * ∑ i ∈ Finset.range (c.dim + 1), E ^ i) c := by
     refine mul_apply_congr_right _ c fun c' hc' ↦ ?_
-    rw [finset_sum_apply]
+    rw [moebiusSeries_apply, finset_sum_apply]
     refine Finset.sum_subset (Finset.range_subset_range.2 (by omega)) fun i hi hi' ↦ ?_
     exact one_sub_constOne_pow_apply_eq_zero i c' (by simp at hi hi'; omega)
   have h_one : (constOne : HallAlgebra k) = 1 - E := by simp [E]
@@ -592,16 +599,17 @@ theorem constOne_mul_moebius : (constOne : HallAlgebra k) * moebius = 1 :=
 theorem moebius_mul_constOne : (moebius : HallAlgebra k) * constOne = 1 :=
   Ring.inverse_mul_cancel _ isUnit_constOne
 
+/-- The Möbius function `moebius = constOne⁻¹` equals the truncated geometric series
+`moebiusSeries`. -/
+theorem moebius_eq_moebiusSeries : (moebius : HallAlgebra k) = moebiusSeries := by
+  calc (moebius : HallAlgebra k) = moebius * (constOne * moebiusSeries) := by
+        rw [constOne_mul_moebiusSeries, mul_one]
+    _ = moebiusSeries := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
+
 /-- Finite geometric-series formula for `moebius = constOne⁻¹` at a similarity class `c`. -/
 theorem moebius_apply_eq_sum (c : SimilarityClass k) :
     moebius c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
-  let μ : HallAlgebra k :=
-    fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
-  have h : (moebius : HallAlgebra k) = μ := by
-    calc (moebius : HallAlgebra k) = moebius * (constOne * μ) := by
-          rw [constOne_mul_moebiusSeries, mul_one]
-      _ = μ := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
-  exact congrArg (· c) h
+  rw [moebius_eq_moebiusSeries, moebiusSeries_apply]
 
 open scoped Classical in
 /-- For a `g`-invariant subspace `W`, the values of `μ` at the restrictions of `g` to the
