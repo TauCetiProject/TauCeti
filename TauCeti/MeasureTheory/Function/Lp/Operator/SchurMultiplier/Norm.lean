@@ -21,14 +21,15 @@ Schur multiplier `S_M` is the `S_p` norm of a linear map on Hilbert–Schmidt op
 unchanged when `M` is changed on a null set.
 
 * `‖S_M(A)‖_p ≤ ‖S_M‖_p ‖A‖_p` for `A` of finite `p`-gauge
-  (`TauCeti.schattenGauge_schurMultiplierOperator_le`).
+  (`TauCeti.schattenGauge_schurMultiplierOperator_le`), and `‖S_M‖_p ≤ c` once
+  `‖S_M(A)‖_p ≤ c` whenever `‖A‖_p ≤ 1` (`TauCeti.schurMultiplierNorm_le`).
 * `M ↦ ‖S_M‖_p` is a seminorm with values in `[0, ∞]` (`TauCeti.schurMultiplierNorm_zero`,
   `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`), and
-  `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` unless `‖S_M‖_p = 0` and `‖S_N‖_p = ∞`
-  (`TauCeti.schurMultiplierNorm_mul_le`).
+  `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` in `[0, ∞]` with no exception
+  (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`.
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
-* On one σ-finite space with `L²(μ) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
+* When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
   `p` (`TauCeti.schurMultiplierNorm_const`); in particular `‖S_1‖_p = 1`
   (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
   (`TauCeti.schurMultiplierNorm_of_subsingleton`).
@@ -73,6 +74,15 @@ theorem schattenGauge_schurMultiplierOperator_le (M : Lp 𝕜 ∞ (μ.prod ν))
       schurMultiplierNorm p M * schattenGauge p A.toContinuousLinearMap :=
   schattenGauge_apply_le_schattenMapNorm_mul _ hA
 
+/-- **Bounding the norm.** If `‖S_M(A)‖_p ≤ c` for every Hilbert–Schmidt `A` with `‖A‖_p ≤ 1`,
+then `‖S_M‖_p ≤ c`. -/
+theorem schurMultiplierNorm_le {M : Lp 𝕜 ∞ (μ.prod ν)} {c : ℝ≥0∞}
+    (h : ∀ A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ),
+      schattenGauge p A.toContinuousLinearMap ≤ 1 →
+        schattenGauge p (schurMultiplierOperator M A).toContinuousLinearMap ≤ c) :
+    schurMultiplierNorm p M ≤ c :=
+  schattenMapNorm_le h
+
 @[simp]
 theorem schurMultiplierNorm_zero : schurMultiplierNorm p (0 : Lp 𝕜 ∞ (μ.prod ν)) = 0 := by
   rw [schurMultiplierNorm_def, schurMultiplierOperator_zero, ContinuousLinearMap.toLinearMap_zero,
@@ -93,13 +103,12 @@ theorem schurMultiplierNorm_add_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
   rw [schurMultiplierNorm_def, schurMultiplierOperator_add, ContinuousLinearMap.toLinearMap_add]
   exact schattenMapNorm_add_le _ _
 
-/-- **Products of symbols.** `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p`, read in `[0, ∞]`, unless
-`‖S_M‖_p = 0` and `‖S_N‖_p = ∞`. -/
-theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν))
-    (h : schurMultiplierNorm p M ≠ 0 ∨ schurMultiplierNorm p N ≠ ∞) :
+/-- **Products of symbols.** `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p`, read in `[0, ∞]` with no
+exception: `S_M` is bounded on `S₂`, so `‖S_M‖_p = 0` forces `S_M = 0`. -/
+theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p (M * N) ≤ schurMultiplierNorm p M * schurMultiplierNorm p N := by
   rw [schurMultiplierNorm_def, schurMultiplierOperator_mul, ContinuousLinearMap.toLinearMap_comp]
-  exact schattenMapNorm_comp_le _ _ h
+  exact schattenMapNorm_coe_comp_le _ _
 
 /-- **The Hilbert–Schmidt endpoint.** `‖S_M‖₂ = ‖M‖_∞`. -/
 @[simp]
@@ -113,17 +122,17 @@ theorem schurMultiplierNorm_of_subsingleton
     schurMultiplierNorm p M = 0 :=
   schattenMapNorm_of_subsingleton _
 
-/-- **The constant symbol.** On a σ-finite space with `L²(μ) ≠ 0`, the Schur multiplier with
-the constant symbol `c` has `‖S_c‖_p = |c|` for every `p`. -/
-theorem schurMultiplierNorm_const [Nontrivial (Lp 𝕜 2 μ)] (c : 𝕜) :
-    schurMultiplierNorm p (c • (1 : Lp 𝕜 ∞ (μ.prod μ))) = ‖c‖ₑ := by
+/-- **The constant symbol.** When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the Schur multiplier with the
+constant symbol `c` has `‖S_c‖_p = |c|` for every `p`. -/
+theorem schurMultiplierNorm_const [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] (c : 𝕜) :
+    schurMultiplierNorm p (c • (1 : Lp 𝕜 ∞ (μ.prod ν))) = ‖c‖ₑ := by
   rw [schurMultiplierNorm_smul, schurMultiplierNorm_def, schurMultiplierOperator_one,
     ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id, schattenMapNorm_id, mul_one]
 
-/-- **The identity multiplier.** On a σ-finite space with `L²(μ) ≠ 0`, `‖S_1‖_p = 1`. -/
+/-- **The identity multiplier.** When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, `‖S_1‖_p = 1`. -/
 @[simp]
-theorem schurMultiplierNorm_one [Nontrivial (Lp 𝕜 2 μ)] :
-    schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod μ)) = 1 := by
-  simpa using schurMultiplierNorm_const (p := p) (μ := μ) (1 : 𝕜)
+theorem schurMultiplierNorm_one [Nontrivial (Lp 𝕜 2 μ)] [Nontrivial (Lp 𝕜 2 ν)] :
+    schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod ν)) = 1 := by
+  simpa using schurMultiplierNorm_const (p := p) (μ := μ) (ν := ν) (1 : 𝕜)
 
 end TauCeti

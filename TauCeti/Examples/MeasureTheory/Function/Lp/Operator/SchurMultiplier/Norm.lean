@@ -22,9 +22,9 @@ symbol `c` has `‖S_c‖_p = |c|` for every `p`, whatever `w`
 multiplier `S_1 = id` has `‖S_1‖₁ = 1`
 (`TauCeti.Examples.SchurMultiplierNorm.schurMultiplierNorm_one_count`), while the operator
 `A = I/√2` has `‖A‖₂ = 1` and `‖A‖₁ = √2`
-(`TauCeti.Examples.SchurMultiplierNorm.schattenGauge_two_halfIdentity`,
-`TauCeti.Examples.SchurMultiplierNorm.schattenGauge_one_halfIdentity`): a supremum of `‖S_1 A‖₁`
-over `‖A‖₂ ≤ 1` would be at least `√2`.
+(`TauCeti.Examples.SchurMultiplierNorm.schattenGauge_two_invSqrtTwoIdentity`,
+`TauCeti.Examples.SchurMultiplierNorm.schattenGauge_one_invSqrtTwoIdentity`): a supremum of
+`‖S_1 A‖₁` over `‖A‖₂ ≤ 1` would be at least `√2`.
 -/
 
 public section
@@ -48,11 +48,6 @@ theorem schurMultiplierNorm_const_unit {w : ℝ≥0} (hw : w ≠ 0) (c : 𝕜) :
       ⟨inferInstance, Set.univ, .univ, by simp [hw], by simp⟩
   exact schurMultiplierNorm_const c
 
-/-- `L²` of counting measure on `{1, 2}` is nonzero. -/
-instance instNontrivialLpCountFinTwo : Nontrivial (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) :=
-  (nontrivial_Lp_iff two_ne_zero ENNReal.ofNat_ne_top).2
-    ⟨inferInstance, {0}, measurableSet_singleton (0 : Fin 2), by simp, by simp⟩
-
 /-- **Check: the identity multiplier on `{1, 2}`** has `‖S_1‖₁ = 1`. -/
 theorem schurMultiplierNorm_one_count :
     schurMultiplierNorm 1
@@ -60,42 +55,32 @@ theorem schurMultiplierNorm_one_count :
         1 :=
   schurMultiplierNorm_one
 
-/-- `L²` of counting measure on `{1, 2}` is finite-dimensional. -/
-instance instFiniteDimensionalLpCountFinTwo :
-    FiniteDimensional 𝕜 (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) :=
-  Module.Finite.of_basis (L2.countHilbertBasis 𝕜 (Fin 2)).toOrthonormalBasis.toBasis
-
-/-- `L²` of counting measure on `{1, 2}` has dimension `2`. -/
-theorem finrank_count_fin_two :
-    Module.finrank 𝕜 (Lp 𝕜 2 (Measure.count : Measure (Fin 2))) = 2 := by
-  rw [Module.finrank_eq_card_basis (L2.countHilbertBasis 𝕜 (Fin 2)).toOrthonormalBasis.toBasis,
-    Fintype.card_fin]
-
 /-- The operator `I/√2` on `L²` of counting measure on `{1, 2}`. -/
-def halfIdentity : Lp 𝕜 2 (Measure.count : Measure (Fin 2)) →L[𝕜]
+def invSqrtTwoIdentity : Lp 𝕜 2 (Measure.count : Measure (Fin 2)) →L[𝕜]
     Lp 𝕜 2 (Measure.count : Measure (Fin 2)) :=
   ((Real.sqrt 2)⁻¹ : 𝕜) • ContinuousLinearMap.id 𝕜 _
 
 /-- The extended Schatten gauge of `I/√2` at a finite exponent `q` is `2^(1/q) / √2`. -/
-theorem schattenGauge_halfIdentity {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) :
-    schattenGauge q (halfIdentity (𝕜 := 𝕜)) =
+theorem schattenGauge_invSqrtTwoIdentity {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) :
+    schattenGauge q (invSqrtTwoIdentity (𝕜 := 𝕜)) =
       ENNReal.ofReal (Real.sqrt 2)⁻¹ * (2 : ℝ≥0∞) ^ (1 / q.toReal) := by
-  rw [halfIdentity, schattenGauge_smul, schattenGauge_id_of_finiteDimensional]
+  rw [invSqrtTwoIdentity, schattenGauge_smul, schattenGauge_id_of_finiteDimensional]
   simp only [hq, ↓reduceIte]
-  rw [finrank_count_fin_two, ← RCLike.ofReal_inv, RCLike.eNorm_ofReal,
+  rw [L2.finrank_Lp_count, Fintype.card_fin, ← RCLike.ofReal_inv, RCLike.eNorm_ofReal,
     Real.eNorm_of_nonneg (by positivity), Nat.cast_ofNat]
 
 /-- **Check: `‖I/√2‖₂ = 1`.** -/
-theorem schattenGauge_two_halfIdentity : schattenGauge 2 (halfIdentity (𝕜 := 𝕜)) = 1 := by
-  rw [schattenGauge_halfIdentity (q := 2) ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
+theorem schattenGauge_two_invSqrtTwoIdentity :
+    schattenGauge 2 (invSqrtTwoIdentity (𝕜 := 𝕜)) = 1 := by
+  rw [schattenGauge_invSqrtTwoIdentity (q := 2) ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
     ← ENNReal.ofReal_ofNat 2, ENNReal.ofReal_rpow_of_nonneg (by norm_num) (by norm_num),
     ← ENNReal.ofReal_mul (by positivity), ← Real.sqrt_eq_rpow, inv_mul_cancel₀ (by positivity),
     ENNReal.ofReal_one]
 
 /-- **Check: `‖I/√2‖₁ = √2`.** -/
-theorem schattenGauge_one_halfIdentity :
-    schattenGauge 1 (halfIdentity (𝕜 := 𝕜)) = ENNReal.ofReal (Real.sqrt 2) := by
-  rw [schattenGauge_halfIdentity (q := 1) ENNReal.one_ne_top, ENNReal.toReal_one, div_one,
+theorem schattenGauge_one_invSqrtTwoIdentity :
+    schattenGauge 1 (invSqrtTwoIdentity (𝕜 := 𝕜)) = ENNReal.ofReal (Real.sqrt 2) := by
+  rw [schattenGauge_invSqrtTwoIdentity (q := 1) ENNReal.one_ne_top, ENNReal.toReal_one, div_one,
     ENNReal.rpow_one, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   have h := Real.mul_self_sqrt (show (0 : ℝ) ≤ 2 by norm_num)
