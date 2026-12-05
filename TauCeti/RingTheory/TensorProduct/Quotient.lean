@@ -37,6 +37,9 @@ tensor products involving quotient algebras:
   (`TauCeti.Algebra.TensorProduct.tensorPiQuotEquiv`): base change of a finite product of quotient
   rings is the product of the quotients by the extended ideals. This comparison is used for base
   change and descent of totally split algebras.
+* **Normal forms and annihilation in `M ⊗[R] (R ⧸ I)`** (`Ideal.exists_tmul_one_eq`,
+  `TensorProduct.smul_eq_zero_of_mem_of_quotient`): every element of `M ⊗[R] (R ⧸ I)` has the form
+  `x ⊗ 1`, and every element of `I` annihilates `M ⊗[R] (R ⧸ I)`.
 -/
 
 public section
@@ -306,3 +309,31 @@ theorem tensorPiQuotEquiv_symm_mk {R : Type*} [CommRing R]
   · simp
 
 end TauCeti.Algebra.TensorProduct
+
+section ModuleQuotient
+
+/-- Every element of `M ⊗[R] (R ⧸ I)` has the form `x ⊗ 1`. -/
+theorem Ideal.exists_tmul_one_eq {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    (I : Ideal R) (d : M ⊗[R] (R ⧸ I)) :
+    ∃ x : M, x ⊗ₜ[R] (1 : R ⧸ I) = d := by
+  induction d using TensorProduct.inductionOn with
+  | tmul x q =>
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
+    exact ⟨r • x, by simp [TensorProduct.smul_tmul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]⟩
+  | add _ _ hx hy =>
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    exact ⟨x + y, TensorProduct.add_tmul _ _ _⟩
+
+/-- Every element `r ∈ I` annihilates `M ⊗[R] (R ⧸ I)`. -/
+theorem TensorProduct.smul_eq_zero_of_mem_of_quotient
+    {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    {I : Ideal R} (d : M ⊗[R] (R ⧸ I)) {r : R} (hr : r ∈ I) :
+    r • d = 0 := by
+  obtain ⟨x, rfl⟩ := I.exists_tmul_one_eq d
+  have h : r • (1 : R ⧸ I) = 0 := by
+    simp [_root_.Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hr]
+  rw [← TensorProduct.tmul_smul, h, TensorProduct.tmul_zero]
+
+end ModuleQuotient

@@ -913,8 +913,8 @@ private theorem exists_value_gradient_and_energyFormH1_eq_of_shearAlong (hν : �
   have hU : ∀ w : W1p0 volume U 2, energyFormH1 a 0 0 (W1p.restrictL hUΩ u) (w : W1p volume U 2) =
       ∫ y in U, ⟪G y, W1p.gradient (w : W1p volume U 2) y⟫_ℝ := fun w => by
     rw [forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hUΩ
-      (memLp_energyIntegrand_zero_zero_of_norm_le hM ha hbd) (f := 0) (fun φ => by simp [hu φ])
-      hG MemLp.zero w]
+      (memLp_energyIntegrand_zero_zero_of_norm_le hM ha hbd) (G := G) (f := 0)
+      (fun φ => by simp [hu φ]) (c := 0) (by simp only [sub_zero]; exact hG) MemLp.zero w]
     simp [inner_neg_left, integral_neg]
   obtain ⟨v, hv_val, hv_grad, -, hv_eq⟩ :=
     exists_compL_shearAlong hν hγ hγν hK hU' (W1p.restrictL hUΩ u)

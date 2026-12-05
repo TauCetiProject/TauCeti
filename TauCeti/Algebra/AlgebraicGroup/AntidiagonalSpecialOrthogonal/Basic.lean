@@ -187,6 +187,13 @@ theorem formMatrix_mul_transpose_mul_formMatrix (Y : Matrix (Fin l) (Fin l) T) :
 
 end FormMatrixRing
 
+/-- `J_l` acts on vectors by reversing the coordinates. -/
+theorem formMatrix_mulVec {R : Type*} [CommRing R] {l : ℕ} (y : Fin l → R) :
+    formMatrix R l *ᵥ y = fun i ↦ y i.rev := by
+  rw [formMatrix, permMatrix_mulVec]
+  ext i
+  simp [Fin.revPerm_apply]
+
 /-- **A matrix preserves `J_l` exactly when its antitranspose is a right inverse**:
 `g J_l gᵀ = J_l ↔ g * gᴬ = 1`. -/
 theorem mul_formMatrix_mul_transpose_eq_iff {T : Type*} [Semiring T] {l : ℕ}
@@ -450,6 +457,20 @@ theorem finiteTypeCoordinateHopfAlgebra_obj :
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- Mapping a point of `SO_l^J` along the quotient coordinate morphism gives its ambient
+general-linear point. `CommHopfAlgCat.quotientPointsHom` is by definition the points map induced
+by the quotient morphism, so this is `coordinateMap_def` read on points. -/
+-- Not `@[simp]`: `CommHopfAlgCat.Hom.mapPointsFunctor_app_apply` already rewrites the left-hand
+-- side to its composition form before this lemma could apply.
+theorem mapPointsFunctor_coordinateMap_app
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R l) (CommAlgCat.of R A)) :
+    (CommHopfAlgCat.Hom.mapPointsFunctor (coordinateMap R l)).app (CommAlgCat.of R A) f =
+      CommHopfAlgCat.quotientPointsHom
+        (GeneralLinear.coordinateHopfAlgebra R l) (definingHopfIdeal R l)
+        (CommAlgCat.of R A) f := by
+  rw [coordinateMap_def]
+  rfl
 
 /-- The matrix subgroup of `GL_l(A)` cut out by the defining Hopf ideal is `pointsSubgroup l A`. -/
 theorem hopfIdealPointsSubgroup_definingHopfIdeal :

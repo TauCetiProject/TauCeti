@@ -36,6 +36,8 @@ factor by factor, and it is used that way for the doubled totally real modules i
 
 A complement in a finite flat module over a local ring is finite free
 (`Submodule.finite_free_of_isCompl`). In particular this applies to finite free ambient modules.
+So a complemented submodule of full rank is the whole module
+(`Submodule.eq_top_of_isCompl_of_finrank_eq`).
 
 ## Main results
 
@@ -48,6 +50,8 @@ A complement in a finite flat module over a local ring is finite free
 * `IsCompl.prod`: a product of complementary pairs is complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
+* `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
+  finite flat module with the module's rank is the whole module.
 * `Submodule.finrank_lt_of_isCompl_of_ne_bot`: over a domain satisfying rank-nullity, a nonzero
   summand of a finite torsion-free module has a complement of strictly smaller rank.
 -/
@@ -120,6 +124,24 @@ theorem finite_free_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
   have : Module.Flat R S := Module.Flat.of_retract S.subtype
     (S.projectionOnto T h) (by ext; simp)
   exact ⟨inferInstance, Module.free_of_flat_of_isLocalRing⟩
+
+/-- **A complemented submodule of full rank is everything**, over a local ring: if `T` has a
+complement `T'` in a finite flat module `M` and `T` has the rank of `M`, then `T = M`. Without
+the complement this fails: over a discrete valuation ring with uniformizer `ϖ`, the submodule
+`ϖ M` has the rank of `M`. -/
+theorem eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
+    {T T' : Submodule R M} (hcompl : IsCompl T T') (h : Module.finrank R T = Module.finrank R M) :
+    T = ⊤ := by
+  -- Both `T` and `T'` are finite free, and `T'` has rank zero.
+  obtain ⟨_, _⟩ := T.finite_free_of_isCompl hcompl
+  obtain ⟨_, _⟩ := T'.finite_free_of_isCompl hcompl.symm
+  have hT' : Module.finrank R T' = 0 := by
+    have := (Submodule.prodEquivOfIsCompl T T' hcompl).finrank_eq
+    rw [Module.finrank_prod] at this
+    omega
+  rw [Module.finrank_eq_zero_iff_of_free] at hT'
+  exact eq_top_of_isCompl_bot (T'.eq_bot_of_subsingleton ▸ hcompl)
 
 /-- Over a domain satisfying rank-nullity (for instance a commutative domain or a division ring), a
 nonzero summand of a finite torsion-free module has a complement of strictly smaller rank. -/

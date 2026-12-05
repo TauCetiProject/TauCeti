@@ -207,17 +207,8 @@ projection to the circle `ℝ / ℤ` winds `d` times around it. -/
 @[simp]
 theorem timePeriodHom_closedOrbitHomologyClass {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x) :
     timePeriodHom φ (closedOrbitHomologyClass hx) = d := by
-  have hd : (d : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := ⟨d, by simp⟩
-  have hcomp :
-      (⟨proj φ, (contMDiff_proj φ).continuous⟩ : C(SmoothMappingTorus φ, UnitAddCircle)).comp
-        ⟨closedOrbit φ hx, continuous_closedOrbit hx⟩ =
-      ⟨AddCircle.coverMap hd, AddCircle.continuous_coverMap hd⟩ := by
-    ext θ
-    induction θ using QuotientAddGroup.induction_on with
-    | H t => simp [closedOrbit_coe, proj_mk]
-  rw [timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj, closedOrbitHomologyClass_def,
-    ← ContinuousMap.singularHomologyMap_comp, hcomp,
-    AddCircle.singularHomologyMap_coverMap_fundamentalClass hd d (by simp), map_zsmul,
+  rw [timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj,
+    singularHomologyMap_proj_closedOrbitHomologyClass, map_zsmul,
     AddCircle.homologyPeriodHom_timeForm_fundamentalClass]
   simp
 

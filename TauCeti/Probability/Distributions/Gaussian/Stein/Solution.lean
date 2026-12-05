@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.CDF
+import TauCeti.Probability.Cdf
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
@@ -56,6 +58,8 @@ reflection `w ↦ -w` up to sign.
   `TauCeti.Probability.steinSolution_smul`: linearity of `h ↦ f_h`.
 * `TauCeti.Probability.steinSolution_id`: the identity test function has solution `-1`.
 * `TauCeti.Probability.steinSolution_comp_neg`: `f_{h(-·)}(w) = -f_h(-w)`.
+* `TauCeti.Probability.steinSolution_eq_integral_sub`: a two-sided Gaussian integral
+  representation in terms of `h(w) - h(t)`.
 * `TauCeti.Probability.steinSolution_eq_neg_integral_Ioi`: the form
   `f_h(w) = -e^{w²/2} ∫_{t > w} (h(t) - ∫ h dγ) e^{-t²/2} dt`.
 * `TauCeti.Probability.hasCompactSupport_steinSolution`: if `h` has compact support and
@@ -89,6 +93,45 @@ theorem steinSolution_def (h : ℝ → ℝ) (w : ℝ) :
     steinSolution h w =
       exp (w ^ 2 / 2) * ∫ t in Iic w, (h t - ∫ x, h x ∂gaussianReal 0 1) * exp (-(t ^ 2 / 2)) :=
   (rfl)
+
+/-- The Stein solution written directly as a Gaussian integral, divided by the density. -/
+theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
+    steinSolution h w =
+      (∫ t in Iic w, h t - ∫ x, h x ∂gaussianReal 0 1 ∂gaussianReal 0 1) /
+        gaussianPDFReal 0 1 w := by
+  have hI (g : ℝ → ℝ) :
+      (∫ t in Iic w, g t ∂gaussianReal 0 1) =
+        ∫ t in Iic w, gaussianPDFReal 0 1 t * g t := by
+    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
+      setIntegral_withDensity_eq_setIntegral_toReal_smul
+        (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top)
+        g measurableSet_Iic]
+    simp only [toReal_gaussianPDF, smul_eq_mul]
+  rw [hI, steinSolution_def]
+  simp_rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
+  rw [integral_const_mul]
+  rw [div_eq_mul_inv (∫ t in Iic w, _),
+    ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
+  simp only [mul_comm (gaussianPDFReal 0 1 _) (h _ - _)]
+  ring
+
+/-- A two-sided representation of the Stein solution in terms of increments of the test
+function from its value at the evaluation point. -/
+theorem steinSolution_eq_integral_sub {h : ℝ → ℝ}
+    (hh : Integrable h (gaussianReal 0 1)) (w : ℝ) :
+    steinSolution h w =
+      (cdf (gaussianReal 0 1) w *
+          (∫ t in Ioi w, h w - h t ∂gaussianReal 0 1) -
+        (1 - cdf (gaussianReal 0 1) w) *
+          (∫ t in Iic w, h w - h t ∂gaussianReal 0 1)) / gaussianPDFReal 0 1 w := by
+  have hsum := intervalIntegral.integral_Iic_add_Ioi
+    (b := w) hh.integrableOn hh.integrableOn
+  rw [steinSolution_eq_integral_gaussianReal]
+  simp only [integral_sub (integrable_const _).integrableOn hh.integrableOn,
+    integral_sub hh.integrableOn (integrable_const _).integrableOn, setIntegral_const,
+    smul_eq_mul, ← cdf_eq_real, Measure.measureReal_Ioi_eq_one_sub_cdf]
+  congr 1
+  linear_combination cdf (gaussianReal 0 1) w * hsum
 
 /-- The Stein solution of a constant function vanishes. -/
 @[simp]
@@ -300,6 +343,24 @@ theorem deriv_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0
     (hw : ContinuousAt h w) :
     deriv (steinSolution h) w = w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1 :=
   (hasDerivAt_steinSolution hh hw).deriv
+
+/-- The derivative of the Stein solution as a nonnegative combination of two integrals of
+`h(w) - h(t)`, one on either side of `w`. -/
+theorem deriv_steinSolution_eq_integral_sub {h : ℝ → ℝ}
+    (hh : Integrable h (gaussianReal 0 1)) {w : ℝ} (hc : ContinuousAt h w) :
+    deriv (steinSolution h) w =
+      (1 - w * ((1 - cdf (gaussianReal 0 1) w) / gaussianPDFReal 0 1 w)) *
+          (∫ t in Iic w, h w - h t ∂gaussianReal 0 1) +
+        (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
+          (∫ t in Ioi w, h w - h t ∂gaussianReal 0 1) := by
+  have hi : Integrable (fun t => h w - h t) (gaussianReal 0 1) :=
+    (integrable_const _).sub hh
+  have hsum := intervalIntegral.integral_Iic_add_Ioi
+    (b := w) hi.integrableOn hi.integrableOn
+  simp only [integral_sub (integrable_const _) hh, integral_const, probReal_univ,
+    smul_eq_mul, one_mul] at hsum
+  rw [deriv_steinSolution hh hc, steinSolution_eq_integral_sub hh]
+  linear_combination -hsum
 
 /-- For a continuous `h` integrable against the standard normal law, the Stein solution is
 differentiable. -/

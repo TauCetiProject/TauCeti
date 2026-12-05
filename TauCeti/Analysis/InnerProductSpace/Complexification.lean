@@ -10,6 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Module.Complexification
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # The Hilbert-space complexification of a real inner product space
@@ -48,6 +50,9 @@ self-adjoint operator, to operators on real Hilbert spaces.
   `WithLp.instComplexificationCompleteSpace` as a consequence.
 * `WithLp.finrank_complexification`: the complexification of a finite-dimensional space has
   complex dimension the real dimension of `X`.
+* `TauCeti.Complexification.exists_norm_eq_one_inner_smul_re_smul_im_eq_zero`: every vector of
+  the complexification has a unit-modulus multiple with orthogonal real and imaginary parts, the
+  real part the longer one.
 * `ContinuousLinearMap.complexifyL2`: the complexification of a bounded real operator, with
   `ContinuousLinearMap.eq_complexifyL2_iff` (it is the unique complex-linear extension),
   `ContinuousLinearMap.norm_complexifyL2`, `ContinuousLinearMap.complexifyL2_comp` and
@@ -277,6 +282,32 @@ theorem inner_complexificationOfRealₗᵢ (x y : X) :
 end InnerProductSpace
 
 end WithLp
+
+namespace TauCeti.Complexification
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+
+/-- **Phase normalization.** Every vector `z` of the complexification has a unit-modulus multiple
+`ω z` whose real and imaginary parts are orthogonal, with the real part the longer one: choose `ω`
+with `ω² g(z, z) ≥ 0` for the complex bilinear square
+`g(z, z) = ‖z.re‖² - ‖z.im‖² + 2 i ⟪z.re, z.im⟫`. -/
+theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X) :
+    ∃ ω : ℂ, ‖ω‖ = 1 ∧ ⟪(ω • z).re, (ω • z).im⟫_ℝ = 0 ∧ ‖(ω • z).im‖ ≤ ‖(ω • z).re‖ := by
+  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_sq_eq_neg_norm
+    (-⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩)
+  have hre : (_ * ω ^ 2).re ≤ 0 := (congrArg Complex.re hγω).trans_le (by simp)
+  have him := congrArg Complex.im hγω
+  simp only [neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
+    pow_two, Complex.ofReal_im] at hre him
+  refine ⟨ω, hω, ?_, ?_⟩
+  · simp only [smul_re, smul_im, inner_sub_left, inner_add_right, real_inner_smul_left,
+      real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
+    linear_combination -him / 2
+  · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
+    simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq_real_inner]
+    nlinarith [hre]
+
+end TauCeti.Complexification
 
 namespace Submodule
 

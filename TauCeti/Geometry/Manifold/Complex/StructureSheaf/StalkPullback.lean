@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 public import TauCeti.Order.Filter.Germ
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Pullback of holomorphic stalks by local analytic maps
@@ -19,7 +20,8 @@ through the injective comparison with function germs. The two pullbacks agree wh
 Pullback along a map with a local analytic inverse, such as a chart, is an equivalence
 (`stalkPullbackEquiv`), with evaluation and function-germ laws in both directions.
 It is in particular bijective (`stalkPullback_bijective`), as is pullback along a continuous
-linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`). For a boundaryless
+linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`) and along the
+inclusion of the top open subset (`stalkPrecomp_subtypeVal_top_bijective`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a manifold stalk with a
 stalk on a continuously linearly equivalent model space using any analytic chart, and
 `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
@@ -237,6 +239,18 @@ theorem toFilterGerm_stalkPullbackEquiv_symm
   exact hfg.mono fun y hy ↦ congrArg u hy.symm
 
 end LocalInverse
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- Pulling holomorphic germs back along the inclusion of the top open subset `⊤ : Opens X` is
+bijective: the inclusion has the global analytic inverse `x ↦ ⟨x, trivial⟩`. -/
+theorem stalkPrecomp_subtypeVal_top_bijective (x : (⊤ : TopologicalSpace.Opens X)) :
+    Function.Bijective
+      (stalkPrecomp I (⊤ : TopologicalSpace.Opens X) Subtype.val contMDiff_subtypeVal x) := by
+  have hg : ContMDiff I I ω (fun y : X ↦ (⟨y, trivial⟩ : (⊤ : TopologicalSpace.Opens X))) :=
+    (ContMDiff.subtypeVal_comp_iff ⊤ _).1 contMDiff_id
+  rw [← stalkPullback_eq_stalkPrecomp]
+  exact stalkPullback_bijective _ (Eventually.of_forall fun y ↦ hg y)
+    (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall fun _ ↦ rfl)
 
 end TauCeti.holomorphicStructureSheaf
 

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The Euclidean space of a form and its integral lattice

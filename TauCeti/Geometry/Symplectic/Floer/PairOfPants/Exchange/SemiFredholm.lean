@@ -488,8 +488,8 @@ private theorem exists_forall_setIntegral_comp_positiveEndChart_le_comp_exchange
           (u ∘ exchangeMap c) ξ z‖ ^ 2 := by
   have hΦS {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
       exchangeMap c z ∈ thricePuncturedSphereReal :=
-    (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ z).2 hz
-  have hΦc : ContDiff ℝ 1 (exchangeMap c) := (contDiff_exchangeMap c).of_le one_le_two
+    (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) z).2 hz
+  have hΦc : ContDiff ℝ 1 (exchangeMap c) := contDiff_exchangeMap c
   -- Beyond `R₂` on the output end, `Φ_c` is the translation by `c` and the hypotheses apply.
   set R₂ := max R₁ 2
   have hR₂ {z : ℝ × ℝ} (hz : R₂ ≤ (positiveEndCoord inf z).1) :
