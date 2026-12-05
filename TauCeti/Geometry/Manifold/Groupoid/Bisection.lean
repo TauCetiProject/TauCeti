@@ -378,8 +378,9 @@ theorem IsLieGroupoid.exists_isLocalBisection (g : Quiver.Total C) :
   -- A local section of the source through `g` along which the target is a local
   -- diffeomorphism: a slice through `g` transverse to both `ker ds_g` and `ker dt_g`.
   obtain ⟨β, U, hU, hgU, hβg, hβ, hleft, hright, hinj⟩ :=
-    exists_contMDiffOn_section_isLocalDiffeomorphOn_comp
-      (IsLieGroupoid.contMDiff_source I J C) (IsLieGroupoid.contMDiff_target I J C)
+    exists_contMDiffOn_section_isLocalDiffeomorphOn_comp (by simp) isOpen_univ
+      (IsLieGroupoid.contMDiff_source I J C).contMDiffOn
+      (IsLieGroupoid.contMDiff_target I J C).contMDiffOn (mem_univ g)
       (IsLieGroupoid.surjective_mfderiv_source I J C g)
       (IsLieGroupoid.surjective_mfderiv_target I J C g)
   obtain ⟨φ, σ, hσ, hσβ⟩ := exists_isLocalBisection_of_section hU hβ hleft hright hinj

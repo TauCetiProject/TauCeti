@@ -6,22 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.LinearAlgebra.Submodule.CommonComplement
 
 /-!
 # Local sections of one map transverse to another
 
-Let `s t : X → M` be smooth maps between finite-dimensional manifolds, `X` boundaryless, whose
-differentials are both surjective at a point `p`. Then `s` has a smooth local section `β` through
-`p`, defined on an open neighbourhood `U` of `s p`, along which `t` is an injective local
-diffeomorphism on `U` (`TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`).
+Let `s t : X → M` be maps between finite-dimensional manifolds, `X` boundaryless, which are `C^n`
+(`1 ≤ n`) near a point `p` and whose differentials are both surjective at `p`. Then `s` has a `C^n`
+local section `β` through `p`, defined on an open neighbourhood `U` of `s p`, along which `t` is an
+injective `C^n` local diffeomorphism on `U`
+(`TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`).
 
 The kernels `ker ds_p` and `ker dt_p` have the same dimension `dim X - dim M`, so they have a common
-complement `W` in `T_p X` (`Submodule.exists_isCompl_isCompl_of_finrank_eq`). The affine slice
-through `p` in the direction `W`, read in the chart at `p`, is a smooth map `ψ` from the model space
-of `M` to `X` whose differential at `0` is an isomorphism onto `W`. Since `W` meets both kernels
+complement `W` in `T_p X`, the range of an injective `L : E → T_p X`
+(`LinearMap.exists_injective_comp_of_surjective`). The affine slice through `p` in the direction
+`W`, read in the chart at `p`, is a `C^n` map `ψ` from the model space of `M` to `X` whose
+differential at `0` is `L`. Since `W` meets both kernels
 trivially, `s ∘ ψ` and `t ∘ ψ` have injective differentials at `0` between spaces of equal
 dimension, so by the inverse function theorem they are local diffeomorphisms there. The section is
 `β = ψ ∘ (s ∘ ψ)⁻¹`, and `t ∘ β = (t ∘ ψ) ∘ (s ∘ ψ)⁻¹`.
@@ -31,9 +33,9 @@ every arrow.
 
 ## Main results
 
-* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a smooth map from `X` to `M` is a local
+* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map from `X` to `M` is a local
   diffeomorphism along every chart slice on whose direction its differential is injective.
-* `TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`: a smooth local section of `s`
+* `TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`: a `C^n` local section of `s`
   through `p` along which `t` is an injective local diffeomorphism.
 
 ## References
@@ -44,8 +46,8 @@ every arrow.
 
 public section
 
-open Function Module Set
-open scoped Manifold ContDiff
+open Function Set
+open scoped Manifold
 
 namespace TauCeti
 
@@ -53,110 +55,76 @@ variable {E H F G : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
-  {J : ModelWithCorners ℝ F G} [J.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {X : Type*} [TopologicalSpace X] [ChartedSpace G X] [IsManifold J ∞ X]
+  {J : ModelWithCorners ℝ F G} [J.Boundaryless] {n : WithTop ℕ∞}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M]
+  {X : Type*} [TopologicalSpace X] [ChartedSpace G X] [IsManifold J n X]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- The slice `v ↦ φ⁻¹(φ p + L v)` through `p` in the direction of `L`, in the chart `φ` at `p`, is
-smooth on the open set of `v` for which `φ p + L v` lies in the chart target. -/
-private theorem contMDiffOn_extChartAt_symm_add (p : X) (L : E →L[ℝ] F) :
-    IsOpen {v : E | extChartAt J p p + L v ∈ (extChartAt J p).target} ∧
-      (0 : E) ∈ {v : E | extChartAt J p p + L v ∈ (extChartAt J p).target} ∧
-      ContMDiffOn 𝓘(ℝ, E) J ∞ (fun v ↦ (extChartAt J p).symm (extChartAt J p p + L v))
-        {v : E | extChartAt J p p + L v ∈ (extChartAt J p).target} := by
-  have hA : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ fun v : E ↦ extChartAt J p p + L v :=
-    (contDiff_const.add L.contDiff).contMDiff
-  exact ⟨(isOpen_extChartAt_target p).preimage hA.continuous, by simp,
-    (contMDiffOn_extChartAt_symm p).comp hA.contMDiffOn fun _ hv ↦ hv⟩
-
-/-- **Slices transverse to a kernel.** Let `f : X → M` be smooth, where `X` is boundaryless and `M`
-is modelled on `E`. If `L : E →L[ℝ] F` is a direction on which `df_p` is injective, then `f` is a
-local diffeomorphism at `0` along the slice `v ↦ φ⁻¹(φ p + L v)` through `p` in the direction of
-`L`, read in the chart `φ` at `p`. -/
-theorem isLocalDiffeomorphAt_comp_extChartAt_symm_add {f : X → M} (hf : ContMDiff J I ∞ f)
-    (p : X) {L : E →L[ℝ] F} (hfL : Injective ((mfderiv J I f p).comp L)) :
-    IsLocalDiffeomorphAt 𝓘(ℝ, E) I ∞
+/-- **Slices transverse to a kernel.** Let `f : X → M` be `C^n` (`1 ≤ n`) on an open neighbourhood
+`V` of `p`, where `X` is boundaryless and `M` is modelled on `E`. If `L : E →L[ℝ] F` is a direction
+on which `df_p` is injective, then `f` is a `C^n` local diffeomorphism at `0` along the slice
+`v ↦ φ⁻¹(φ p + L v)` through `p` in the direction of `L`, read in the chart `φ` at `p`. -/
+theorem isLocalDiffeomorphAt_comp_extChartAt_symm_add {f : X → M} {V : Set X} (hn : 1 ≤ n)
+    (hV : IsOpen V) (hf : ContMDiffOn J I n f V) {p : X} (hpV : p ∈ V) {L : E →L[ℝ] F}
+    (hfL : Injective ((mfderiv J I f p).comp L)) :
+    IsLocalDiffeomorphAt 𝓘(ℝ, E) I n
       (fun v ↦ f ((extChartAt J p).symm (extChartAt J p p + L v))) 0 := by
-  let c := extChartAt J p
-  let ψ : E → X := fun v ↦ c.symm (c p + L v)
-  obtain ⟨hD, h0D, hψ⟩ := contMDiffOn_extChartAt_symm_add (J := J) p L
-  have hψ0 : ψ 0 = p := by simp [ψ, c]
-  -- The slice has differential `L` at `0`, since the inverse chart has differential `id` there.
-  have hψ' : HasMFDerivAt 𝓘(ℝ, E) J ψ 0 L := by
-    have hc := hasMFDerivAt_extChartAt_symm_self (I := J) p
-    rw [show c p = c p + L 0 by simp] at hc
-    exact (hc.comp 0 (L.hasFDerivAt.const_add (c p)).hasMFDerivAt).congr_mfderiv
-      (ContinuousLinearMap.id_comp L)
-  refine isLocalDiffeomorphAt_of_injective_mfderiv (hf.comp_contMDiffOn hψ) hD h0D
-    BoundarylessManifold.isInteriorPoint (by simp) ?_ rfl
+  let ψ : E → X := fun v ↦ (extChartAt J p).symm (extChartAt J p p + L v)
+  have hψ : ContMDiffOn 𝓘(ℝ, E) J n ψ _ := contMDiffOn_extChartAt_symm_add p L
+  have hψ' : HasMFDerivAt 𝓘(ℝ, E) J ψ 0 L := hasMFDerivAt_extChartAt_symm_add p L
+  have hψ0 : ψ 0 = p := by simp [ψ]
+  -- The slice parameters sent into `V`, on which `f ∘ ψ` is `C^n`.
+  have hD := hψ.continuousOn.isOpen_inter_preimage (isOpen_setOf_extChartAt_add_mem_target p L) hV
+  have h0D : (0 : E) ∈ {v : E | extChartAt J p p + L v ∈ (extChartAt J p).target} ∩ ψ ⁻¹' V :=
+    ⟨zero_mem_setOf_extChartAt_add_mem_target p L, mem_preimage.2 (hψ0.symm ▸ hpV)⟩
+  refine isLocalDiffeomorphAt_of_injective_mfderiv
+    (hf.comp (hψ.mono inter_subset_left) fun _ hv ↦ hv.2) hD h0D
+    BoundarylessManifold.isInteriorPoint hn ?_ rfl
   have hcomp : mfderiv 𝓘(ℝ, E) I (f ∘ ψ) 0 = (mfderiv J I f p).comp L := by
-    rw [mfderiv_comp_of_eq (hf.mdifferentiableAt (by simp)) hψ'.mdifferentiableAt hψ0,
-      hψ'.mfderiv, hψ0]
+    have hfp := (hf.contMDiffAt (hV.mem_nhds hpV)).mdifferentiableAt (zero_lt_one.trans_le hn).ne'
+    rw [mfderiv_comp_of_eq hfp hψ'.mdifferentiableAt hψ0, hψ'.mfderiv, hψ0]
     -- The two sides differ only in writing `TangentSpace J p` for its definition `F`.
     rfl
-  change Injective (mfderiv 𝓘(ℝ, E) I (f ∘ ψ) 0)
-  rwa [hcomp]
+  -- The goal is about the lambda `fun v ↦ f (ψ v)`, which is `f ∘ ψ` by `Function.comp_def`.
+  rwa [← comp_def f ψ, hcomp]
 
 variable [FiniteDimensional ℝ F]
 
-omit [J.Boundaryless] [IsManifold I ∞ M] [IsManifold J ∞ X] in
-/-- Two differentials `TX → TM` that are surjective at `p` are both injective along a common
-direction `L : E →L[ℝ] F`, whose range is a common complement of their kernels. -/
-private theorem exists_injective_mfderiv_comp {s t : X → M} {p : X}
-    (hsp : Surjective (mfderiv J I s p)) (htp : Surjective (mfderiv J I t p)) :
-    ∃ L : E →L[ℝ] F, Injective ((mfderiv J I s p).comp L) ∧
-      Injective ((mfderiv J I t p).comp L) := by
-  -- A common complement `W` of the two kernels, parametrised by an injective `L : E →L[ℝ] F`.
-  have hks := (isRegularPoint_iff.2 hsp).finrank_ker_mfderiv_add_finrank
-  have hkt := (isRegularPoint_iff.2 htp).finrank_ker_mfderiv_add_finrank
-  obtain ⟨W, hWs, hWt⟩ := Submodule.exists_isCompl_isCompl_of_finrank_eq
-    (mfderiv J I s p).ker (mfderiv J I t p).ker (by omega)
-  have hW : finrank ℝ E = finrank ℝ W := by
-    have := Submodule.finrank_add_eq_of_isCompl hWs
-    -- The tangent space `TangentSpace J p` is `F` by definition.
-    change _ = finrank ℝ F at this
-    omega
-  let e := LinearEquiv.ofFinrankEq E W hW
-  let L : E →L[ℝ] F := LinearMap.toContinuousLinearMap (W.subtype ∘ₗ e.toLinearMap)
-  have hL (v : E) : L v = ((e v : W) : TangentSpace J p) := rfl
-  have hLinj : Injective L := fun v w hvw ↦ e.injective (Subtype.ext ((hL v).symm.trans
-    (hvw.trans (hL w))))
-  have hLW (v : E) : L v ∈ W := hL v ▸ (e v).property
-  -- A differential whose kernel is complementary to `W` is injective along `L`.
-  have hinj (f : X → M) (hfW : IsCompl (mfderiv J I f p).ker W) :
-      Injective ((mfderiv J I f p).comp L) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hLinj ?_
-    -- `hv` says `df_p (L v) = 0`, which is membership in the kernel by definition.
-    have hker : L v ∈ (mfderiv J I f p).ker := hv
-    exact ((Submodule.disjoint_def.1 hfW.disjoint) _ hker (hLW v)).trans L.map_zero.symm
-  exact ⟨L, hinj s hWs, hinj t hWt⟩
-
-/-- **Local sections transverse to a second map.** If `s t : X → M` are smooth maps from a
-boundaryless finite-dimensional manifold whose differentials are surjective at `p`, then there is a
-smooth local section `β` of `s` through `p`, defined on an open neighbourhood `U` of `s p`, along
-which `t` is an injective local diffeomorphism on `U`. -/
-theorem exists_contMDiffOn_section_isLocalDiffeomorphOn_comp {s t : X → M}
-    (hs : ContMDiff J I ∞ s) (ht : ContMDiff J I ∞ t) {p : X}
-    (hsp : Surjective (mfderiv J I s p)) (htp : Surjective (mfderiv J I t p)) :
-    ∃ (β : M → X) (U : Set M), IsOpen U ∧ s p ∈ U ∧ β (s p) = p ∧ ContMDiffOn I J ∞ β U ∧
-      (∀ x ∈ U, s (β x) = x) ∧ IsLocalDiffeomorphOn I I ∞ (t ∘ β) U ∧ InjOn (t ∘ β) U := by
+/-- **Local sections transverse to a second map.** Let `s t : X → M` be `C^n` (`1 ≤ n`) on an open
+neighbourhood `V` of `p`, where `X` is a boundaryless finite-dimensional manifold, with
+differentials surjective at `p`. Then there is a `C^n` local section `β` of `s` through `p`,
+defined on an open neighbourhood `U` of `s p`, along which `t` is an injective `C^n` local
+diffeomorphism on `U`. -/
+theorem exists_contMDiffOn_section_isLocalDiffeomorphOn_comp {s t : X → M} {V : Set X}
+    (hn : 1 ≤ n) (hV : IsOpen V) (hs : ContMDiffOn J I n s V) (ht : ContMDiffOn J I n t V)
+    {p : X} (hpV : p ∈ V) (hsp : Surjective (mfderiv J I s p))
+    (htp : Surjective (mfderiv J I t p)) :
+    ∃ (β : M → X) (U : Set M), IsOpen U ∧ s p ∈ U ∧ β (s p) = p ∧ ContMDiffOn I J n β U ∧
+      (∀ x ∈ U, s (β x) = x) ∧ IsLocalDiffeomorphOn I I n (t ∘ β) U ∧ InjOn (t ∘ β) U := by
   -- The slice `ψ` through `p` in a direction `L` complementary to both kernels, along which `s`
   -- and `t` are local diffeomorphisms `Φ` and `Ψ` at `0`.
-  obtain ⟨L, hsL, htL⟩ := exists_injective_mfderiv_comp hsp htp
+  -- Both differentials are maps `F →L[ℝ] E`, as the tangent spaces are the model spaces.
+  let ds : F →L[ℝ] E := mfderiv J I s p
+  let dt : F →L[ℝ] E := mfderiv J I t p
+  obtain ⟨L₀, hsL, htL⟩ := LinearMap.exists_injective_comp_of_surjective
+    (f := ds.toLinearMap) (g := dt.toLinearMap) hsp htp
+  let L : E →L[ℝ] F := LinearMap.toContinuousLinearMap L₀
   let ψ : E → X := fun v ↦ (extChartAt J p).symm (extChartAt J p p + L v)
-  obtain ⟨hD, h0D, hψ⟩ := contMDiffOn_extChartAt_symm_add (J := J) p L
+  have hD := isOpen_setOf_extChartAt_add_mem_target (I := J) p L
+  have h0D := zero_mem_setOf_extChartAt_add_mem_target (I := J) p L
+  have hψ : ContMDiffOn 𝓘(ℝ, E) J n ψ _ := contMDiffOn_extChartAt_symm_add p L
   have hψ0 : ψ 0 = p := by simp [ψ]
-  obtain ⟨Φ, h0Φ, hΦD, hΦ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add hs p
-    hsL).exists_partialDiffeomorph_eqOn hD h0D
-  obtain ⟨Ψ, h0Ψ, -, hΨ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add ht p
-    htL).exists_partialDiffeomorph_eqOn hD h0D
+  obtain ⟨Φ, h0Φ, hΦD, hΦ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hV hs hpV
+    (L := L) hsL).exists_partialDiffeomorph_eqOn hD h0D
+  obtain ⟨Ψ, h0Ψ, -, hΨ⟩ := (isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hV ht hpV
+    (L := L) htL).exists_partialDiffeomorph_eqOn hD h0D
   have hΦ0 : Φ 0 = s p := (hΦ h0Φ).symm.trans (congrArg s hψ0)
   have hΦs0 : Φ.symm (s p) = 0 := hΦ0 ▸ Φ.left_inv h0Φ
   -- The section `ψ ∘ Φ⁻¹`, on the source of `Ψ ∘ Φ⁻¹`, along which `t` is `Ψ ∘ Φ⁻¹`.
   let T := Φ.symm.trans Ψ
-  have hT : T.source = Φ.target ∩ Φ.symm ⁻¹' Ψ.source := rfl
-  have htT : EqOn (t ∘ ψ ∘ Φ.symm) T T.source := fun x hx ↦ hΨ hx.2
+  have hT : T.source = Φ.target ∩ Φ.symm ⁻¹' Ψ.source := by
+    rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.symm_toPartialEquiv,
+      PartialEquiv.symm_source]
+  have htT : EqOn (t ∘ ψ ∘ Φ.symm) T T.source := fun x hx ↦ hΨ (hT ▸ hx).2
   refine ⟨ψ ∘ Φ.symm, T.source, T.open_source, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine hT ▸ ⟨hΦ0 ▸ Φ.map_source h0Φ, ?_⟩
     rw [mem_preimage, hΦs0]
