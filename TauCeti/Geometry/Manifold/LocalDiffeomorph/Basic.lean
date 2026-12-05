@@ -69,6 +69,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   a chart of the maximal atlas, with the differential given by the chain rule.
 * `TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorph`: an open partial homeomorphism between
   model spaces which is `C^n` in both directions, as a partial diffeomorphism.
+* `PartialDiffeomorph.symm_apply_apply`: the inverse of a partial diffeomorphism undoes it on its
+  source.
 * `TauCeti.exists_norm_fderiv_comp_extend_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
   boundaryless manifold, Fréchet derivative norms of a map into a normed space read in any
   maximal-atlas chart are bounded by a multiple of those read in the preferred chart.
@@ -466,6 +468,25 @@ theorem PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv {n : WithTop �
     (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     (PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm).toPartialEquiv =
       Θ.toPartialEquiv := (rfl)
+
+section InverseLaws
+
+variable {I : ModelWithCorners 𝕂 E H} {J : ModelWithCorners 𝕂 F G} {n : WithTop ℕ∞}
+  (Φ : PartialDiffeomorph I J M N n)
+
+/-! The inverse `Φ.symm` of a partial diffeomorphism is the inverse of its underlying partial
+equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemma states its left inverse law
+for `Φ.symm`, for use in `rw` and `simp only` without passing through `Φ.toPartialEquiv`; in term
+position the inherited fields `Φ.left_inv`, `Φ.map_target` and `Φ.right_inv` already apply. It is
+not `@[simp]`: `simp` already proves it by rewriting `Φ.symm` with
+`PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv`. -/
+
+/-- The inverse of a partial diffeomorphism undoes it on its source. -/
+theorem _root_.PartialDiffeomorph.symm_apply_apply {x : M} (hx : x ∈ Φ.source) :
+    Φ.symm (Φ x) = x :=
+  Φ.left_inv hx
+
+end InverseLaws
 
 section EqOn
 
