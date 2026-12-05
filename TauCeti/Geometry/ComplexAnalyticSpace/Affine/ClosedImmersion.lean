@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ComplexAnalyticSpace.AffineScheme
+public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Scheme
 
 /-!
 # Affine analytic closed inclusions
@@ -55,7 +55,7 @@ theorem affineClosedInclusion_refl (I : Ideal 𝒫) :
   simp [affineClosedInclusion_hom]
 
 /-- Composing affine closed inclusions gives the inclusion for transitive containment. -/
-@[simp]
+@[simp, reassoc (attr := simp)]
 theorem affineClosedInclusion_comp {I J K : Ideal 𝒫} (hIJ : I ≤ J) (hJK : J ≤ K) :
     affineClosedInclusion.{u} hJK ≫ affineClosedInclusion.{u} hIJ =
       affineClosedInclusion.{u} (hIJ.trans hJK) := by
@@ -95,18 +95,6 @@ theorem toComplexAnalyticSpaceHomeomorph_affineClosedInclusion {I J : Ideal 𝒫
   simp only [Ideal.toComplexAnalyticSpaceLeftIso_hom] at hbase
   exact hbase.trans (closedAnalyticSubspace.inclusion_base _ _)
 
-/-- The point formula in the local model identifies the base points of the two input stalks
-in the affine stalk comparison. -/
-theorem toComplexAnalyticSpaceLeftIso_hom_base_affineClosedInclusion {I J : Ideal 𝒫} (h : I ≤ J)
-    (x : (J.toComplexAnalyticSpace.{u}).obj.left) :
-    I.toComplexAnalyticSpaceLeftIso.hom.base ((affineClosedInclusion h).hom.left.base x) =
-      ULift.up (Set.inclusion (closedAnalyticSubspace.zeroLocus_anti_mono
-        (Ideal.toHolomorphic_mono h)) (J.toComplexAnalyticSpaceLeftIso.hom.base x).down) := by
-  have hpoint := toComplexAnalyticSpaceHomeomorph_affineClosedInclusion h x
-  simp only [Ideal.toComplexAnalyticSpaceHomeomorph_apply] at hpoint
-  rw [Ideal.toComplexAnalyticSpaceLeftIso_hom, Ideal.toComplexAnalyticSpaceLeftIso_hom]
-  exact hpoint
-
 /-- The affine closed inclusion is a closed embedding on points. -/
 theorem isClosedEmbedding_affineClosedInclusion_base {I J : Ideal 𝒫} (h : I ≤ J) :
     Topology.IsClosedEmbedding ((affineClosedInclusion.{u} h).hom.left.base : _ → _) := by
@@ -120,8 +108,9 @@ theorem isClosedEmbedding_affineClosedInclusion_base {I J : Ideal 𝒫} (h : I �
 
 /-- In the canonical local-model stalk coordinates, the affine closed inclusion sends a germ
 class to its class modulo the larger extended ideal. The stalk maps of the affine identifications
-transport the input and output. The equality `hw` aligns the input stalk using
-`toComplexAnalyticSpaceLeftIso_hom_base_affineClosedInclusion`. -/
+transport the input and output. The equality `hw` aligns the input stalk and follows from
+`toComplexAnalyticSpaceHomeomorph_affineClosedInclusion` by rewriting the homeomorphisms and
+the forward maps of the local-model identifications. -/
 theorem toOverStalkEquiv_stalkMap_affineClosedInclusion {I J : Ideal 𝒫} (h : I ≤ J)
     (x : (J.toComplexAnalyticSpace.{u}).obj.left) :
     let eI := I.toComplexAnalyticSpaceLeftIso.{u}
