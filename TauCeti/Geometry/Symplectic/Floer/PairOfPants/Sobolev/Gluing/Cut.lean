@@ -30,7 +30,8 @@ by bounded linear maps `ι₁ : S₁ → L²(S)` and `ι₂ : S₂ → L²`, wit
 stabilized operators `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ`. A first-order operator
 `D'` on `S` whose coefficient field is close to `M` below the height `R` of the end `q` and to the
 translated cylinder field `N(s - 2R, t)` beyond it is stabilized by the glued stabilizer `j_R`
-(`TauCeti.Floer.endGluedStabilizer`), with kernel `E'` of `A' (ξ, σ₁, σ₂) = D' ξ + j_R (σ₁, σ₂)`.
+(`TauCeti.ConformalBandChart.endGluedStabilizer`), with kernel `E'` of
+`A' (ξ, σ₁, σ₂) = D' ξ + j_R (σ₁, σ₂)`.
 
 **Cutting.** Let `β_R(s) = ψ(2 s / R - 1)` be the slowly varying cutoff, `0` below `R / 2` and `1`
 beyond `R`. An element `(ξ, σ₁, σ₂)` of `E'` is cut into two pieces:
@@ -205,7 +206,7 @@ private theorem ae_kernel_positiveEndChart {q : Puncture} {R : ℝ}
     {x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight} {σ : S₁ × S₂}
     (hx : (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)) (x, σ) = 0) :
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)) (x, σ) = 0) :
     ∀ᵐ ζ ∂stripMeasure, M' (positiveEndChart q ζ)
         ((positiveEndBandChart q).lpEquiv.symm (x : Lp (V × V × V) 2 _) ζ) +
       (positiveEndBandChart q).lpEquiv.symm (ι₁ σ.1) ζ + translateLp (-(2 * R)) (ι₂ σ.2) ζ = 0 := by
@@ -218,7 +219,7 @@ private theorem ae_kernel_positiveEndChart {q : Puncture} {R : ℝ}
   have hker : jetOperator 2 stripMeasure (fun ζ ↦ M' (positiveEndChart q ζ)) X + I₁ + I₂ = 0 := by
     have h := congrArg (positiveEndBandChart q).lpEquiv.symm hx
     simp only [ContinuousLinearMap.coprod_apply, ContinuousLinearMap.comp_apply,
-      Submodule.subtypeL_apply, endGluedStabilizer_apply, map_add, map_zero,
+      Submodule.subtypeL_apply, ConformalBandChart.endGluedStabilizer_apply, map_add, map_zero,
       LinearIsometryEquiv.symm_apply_apply, (positiveEndBandChart q).lpEquiv_symm_jetOperator hM',
       positiveEndBandChart_chart] at h
     rwa [← add_assoc] at h
@@ -261,7 +262,7 @@ private theorem norm_coprod_endCut_fst_le {q : Puncture} {R δ d B T : ℝ} (hR 
     {x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight} {σ : S₁ × S₂}
     (hx : (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)) (x, σ) = 0) :
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)) (x, σ) = 0) :
     ‖(((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod ι₁)
         (x - farEndTransfer q (cutoffL 2 (contDiff_slowCutoff R)
@@ -344,7 +345,7 @@ private theorem norm_coprod_endCut_snd_le {q : Puncture} {R ε d B T : ℝ} (hR 
     {x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight} {σ : S₁ × S₂}
     (hx : (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)) (x, σ) = 0) :
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)) (x, σ) = 0) :
     ‖(((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂)
         (translate 2 (CylinderSobolev.testSection V) (2 * R)
           (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
@@ -425,7 +426,7 @@ private theorem eq_zero_of_endCut {q : Puncture} {R δ ε d B B' T τ : ℝ} (hR
     {v : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂)}
     (hv : (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)) v = 0)
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)) v = 0)
     (h₁ : ((v.1 - farEndTransfer q (cutoffL 2 (contDiff_slowCutoff R)
         (abs_slowCutoff_le_one R) hβ (endRestrictL q v.1)), v.2.1) :
           ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × S₁) =
@@ -442,7 +443,7 @@ private theorem eq_zero_of_endCut {q : Puncture} {R δ ε d B B' T τ : ℝ} (hR
     v = 0 := by
   have hv' : (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)) (v.1, v.2) = 0 := hv
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)) (v.1, v.2) = 0 := hv
   have e₁ := norm_coprod_endCut_fst_le hR hTR hβ hd hδ hM hM' hMB hι₁ hι₂ hcore hv'
   have e₂ := norm_coprod_endCut_snd_le hR hTR hβ hd hε hM' hN hNB hι₁ hι₂ hGN hv'
   set y := cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
@@ -524,10 +525,10 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small {q : Pun
     (hsmall : ‖Q₁‖ * (δ + d * (3 * B)) + 3 * ((τ + 1) * ‖Q₂‖) * (ε + d * B') < 1) :
     FiniteDimensional ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)).ker ∧
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ∧
     finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-        (endGluedStabilizer q ι₁ ι₂ R)).ker ≤
+        ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ≤
       finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
           ι₁).ker +
@@ -592,7 +593,7 @@ on `S` whose essentially bounded coefficient field `M'` is within `δ` of `M` wh
 the end `q` is below `R` and, read along `φ'_q`, within `δ` of the translate `N(s - 2R, t)` where
 `s ≥ R`, almost everywhere, the kernel `E'` of the stabilized operator
 `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` with the glued stabilizer
-`j_R (σ₁, σ₂) = ι₁ σ₁ + (ι₂ σ₂)(· - 2R, ·)` (`TauCeti.Floer.endGluedStabilizer`) is
+`j_R (σ₁, σ₂) = ι₁ σ₁ + (ι₂ σ₂)(· - 2R, ·)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) is
 finite-dimensional, with `dim E' ≤ dim E₁ + dim E₂`. -/
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W}
@@ -630,10 +631,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (q : Pun
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
       FiniteDimensional ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker ∧
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ∧
       finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker ≤
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ≤
         finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
             ι₁).ker +
