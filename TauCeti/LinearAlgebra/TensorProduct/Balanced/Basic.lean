@@ -154,6 +154,18 @@ theorem tmul_smul (r : k) (m : M) (n : N) :
     tmul k A m (r • n) = r • tmul k A m n := by
   simp only [tmul, map_smul]
 
+/-- A sign `u : ℤˣ` passes through the first factor of a pure tensor. -/
+@[simp]
+theorem units_smul_tmul (u : ℤˣ) (m : M) (n : N) :
+    tmul k A (u • m) n = u • tmul k A m n := by
+  simp only [Units.smul_def, tmul, map_zsmul, LinearMap.smul_apply]
+
+/-- A sign `u : ℤˣ` passes through the second factor of a pure tensor. -/
+@[simp]
+theorem tmul_units_smul (u : ℤˣ) (m : M) (n : N) :
+    tmul k A m (u • n) = u • tmul k A m n := by
+  simp only [Units.smul_def, tmul, map_zsmul]
+
 /-- An `A` action can be moved from the right module to the left module. -/
 theorem balance (a : A) (m : M) (n : N) :
     tmul k A (op a • m) n = tmul k A m (a • n) := by
