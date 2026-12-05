@@ -155,11 +155,11 @@ theorem mono_quotientSieveHom [φ.Full] [φ.Faithful]
       exact e_b.homEquiv.symm.injective (h1.trans h2.symm)
   exact NatTrans.mono_of_mono_app _
 
-/-- When `R` consists of morphisms whose images under `φ` factor uniquely through `q`, the range
+/-- When `R` consists of morphisms whose images under `φ` factor through `q`, the range
 of `quotientSieveHom` is `R`. -/
 theorem range_quotientSieveHom [φ.Full] [φ.Faithful]
     (h_factor : ∀ {d : C'} (f : A ⟶ d), e_A.homEquiv f ∈ R.obj d →
-      ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+      ∃ g : b ⟶ φ.obj d, q ≫ g = φ.map f)
     (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f →
       e_A.homEquiv f ∈ R.obj d) :
     range (quotientSieveHom φ e_A e_b q) = R :=
@@ -169,7 +169,7 @@ theorem range_quotientSieveHom [φ.Full] [φ.Faithful]
       simp only [Functor.comp_obj, quotientSieveHom_app_apply]
       exact h_mem _ _ (φ.map_preimage _).symm
     · intro hy
-      obtain ⟨g, hg, _⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
+      obtain ⟨g, hg⟩ := h_factor (e_A.homEquiv.symm y) (by simpa using hy)
       refine ⟨e_b.homEquiv g, ?_⟩
       simp only [Functor.comp_obj, quotientSieveHom_app_apply, Equiv.symm_apply_apply, hg,
         φ.preimage_map, Equiv.apply_symm_apply])
@@ -185,7 +185,7 @@ noncomputable def quotientSieveIso [φ.Full] [φ.Faithful]
     (φ ⋙ H_b) ≅ R.toFunctor :=
   have := R.mono_quotientSieveHom φ e_A e_b q h_factor h_mem
   isoOfRangeEq (quotientSieveHom φ e_A e_b q)
-    (R.range_quotientSieveHom φ e_A e_b q h_factor h_mem)
+    (R.range_quotientSieveHom φ e_A e_b q (fun f hf ↦ (h_factor f hf).exists) h_mem)
 
 /-- Composing the forward map of `quotientSieveIso` with `R.ι` recovers `quotientSieveHom`. -/
 @[reassoc (attr := simp)]
@@ -197,7 +197,8 @@ theorem quotientSieveIso_hom_ι [φ.Full] [φ.Faithful]
     (R.quotientSieveIso φ e_A e_b q h_factor h_mem).hom ≫ R.ι =
       quotientSieveHom φ e_A e_b q :=
   have := R.mono_quotientSieveHom φ e_A e_b q h_factor h_mem
-  isoOfRangeEq_hom_ι _ (R.range_quotientSieveHom φ e_A e_b q h_factor h_mem)
+  isoOfRangeEq_hom_ι _
+    (R.range_quotientSieveHom φ e_A e_b q (fun f hf ↦ (h_factor f hf).exists) h_mem)
 
 /-- Evaluating the forward map of `quotientSieveIso` on `x : H_b.obj (φ.obj d)` lifts
 `q ≫ e_b.homEquiv.symm x` along `φ` and applies `e_A.homEquiv`. -/
