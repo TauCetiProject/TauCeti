@@ -23,6 +23,7 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 
 ## Main results
 
+* `RingHom.botSubfieldEquiv`: a field homomorphism identifies the prime subfields.
 * `RingHom.lift_trdeg_bot_le` and `RingHom.trdeg_bot_le`: a field homomorphism cannot decrease
   transcendence degree over the prime subfields.
 
@@ -47,25 +48,40 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 
 public section
 
+/-- A field homomorphism `f` induces an isomorphism between the prime subfields. -/
+noncomputable def RingHom.botSubfieldEquiv {K L : Type*} [Field K] [Field L] (f : K →+* L) :
+    (⊥ : Subfield K) ≃+* (⊥ : Subfield L) :=
+  let g := f.comp (⊥ : Subfield K).subtype
+  have hrange : g.fieldRange = (⊥ : Subfield L) :=
+    calc
+      g.fieldRange = ((⊥ : Subfield K).subtype.fieldRange).map f :=
+        (RingHom.map_fieldRange f (⊥ : Subfield K).subtype).symm
+      _ = (⊥ : Subfield K).map f :=
+        congrArg (Subfield.map f) (Subfield.fieldRange_subtype _)
+      _ = ⊥ := Subfield.map_bot f
+  g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
+
+/-- The prime-subfield equivalence induced by `f` acts by `f` on underlying elements. -/
+@[simp] theorem RingHom.botSubfieldEquiv_apply_coe {K L : Type*} [Field K] [Field L]
+    (f : K →+* L) (x : (⊥ : Subfield K)) : (f.botSubfieldEquiv x : L) = f x := by
+  rw [botSubfieldEquiv]
+  simp only [RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
+    RingHom.rangeRestrictFieldEquiv_apply_coe, RingHom.comp_apply, Subfield.coe_subtype]
+
 /-- A field homomorphism cannot decrease transcendence degree over the prime subfields,
 with cardinal lifts allowing the fields to lie in different universes. -/
 theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] (f : K →+* L) :
     Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) ≤
       Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L) := by
-  let g := f.comp (⊥ : Subfield K).subtype
-  have hrange : g.fieldRange = (⊥ : Subfield L) := by
-    rw [← RingHom.map_fieldRange, Subfield.fieldRange_subtype, Subfield.map_bot]
-  let φ := g.rangeRestrictFieldEquiv.trans (RingEquiv.subfieldCongr hrange)
-  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp φ.toRingHom =
+  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp f.botSubfieldEquiv.toRingHom =
       f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
     ext x
     simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, φ, RingEquiv.trans_apply,
-      RingEquiv.coe_subfieldCongr_apply, RingHom.rangeRestrictFieldEquiv_apply_coe, g]
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.botSubfieldEquiv_apply_coe]
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
   rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
-  exact (hs.1.ringHom_of_comp_eq φ.toRingHom f φ.surjective f.injective
-    hcomp).lift_cardinalMk_le_trdeg
+  exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f
+    f.botSubfieldEquiv.surjective f.injective hcomp).lift_cardinalMk_le_trdeg
 
 /-- A field homomorphism between fields in the same universe cannot decrease transcendence
 degree over the prime subfields. -/

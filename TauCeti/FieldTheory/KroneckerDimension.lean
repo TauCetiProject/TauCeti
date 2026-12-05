@@ -24,8 +24,8 @@ specializations, and proves invariance under field isomorphisms in
 `RingEquiv.lift_kroneckerDimension_eq` and `RingEquiv.kroneckerDimension_eq` using
 monotonicity of transcendence degree over prime subfields (`RingHom.lift_trdeg_bot_le`).
 `TauCeti.lift_kroneckerDimension_eq_of_isAlgebraic` and
-`TauCeti.kroneckerDimension_eq_of_finite` use the transcendence degree tower formula
-`lift_trdeg_add_eq` to prove invariance under algebraic and finite extensions.
+`TauCeti.kroneckerDimension_eq_of_isAlgebraic` use the transcendence degree tower formula
+`lift_trdeg_add_eq` to prove invariance under algebraic extensions, including finite extensions.
 
 ## References
 
@@ -66,6 +66,17 @@ prime subfield. -/
     kroneckerDimension K = Algebra.trdeg ↥(⊥ : Subfield K) K := by
   simp only [kroneckerDimension_def, ite_eq_right h, add_zero]
 
+/-- Equal lifted transcendence degrees over the prime subfields give equal lifted Kronecker
+dimensions when the fields agree on whether they have characteristic zero. -/
+theorem lift_kroneckerDimension_eq_of_lift_trdeg_eq {K : Type u} {L : Type v} [Field K] [Field L]
+    (htrdeg : Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) =
+      Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L))
+    (hchar : ringChar K = 0 ↔ ringChar L = 0) :
+    Cardinal.lift.{v} (kroneckerDimension K) = Cardinal.lift.{u} (kroneckerDimension L) := by
+  by_cases h : ringChar L = 0 <;>
+    simp only [kroneckerDimension_def, hchar, h, ite_true, ite_false, Cardinal.lift_add,
+      Cardinal.lift_one, Cardinal.lift_zero, htrdeg]
+
 /-- An algebraic extension preserves `kroneckerDimension` after lifting to a common
 cardinal universe. -/
 theorem lift_kroneckerDimension_eq_of_isAlgebraic (K : Type u) (L : Type v)
@@ -73,18 +84,14 @@ theorem lift_kroneckerDimension_eq_of_isAlgebraic (K : Type u) (L : Type v)
     Cardinal.lift.{v} (kroneckerDimension K) = Cardinal.lift.{u} (kroneckerDimension L) := by
   let k := (⊥ : Subfield K)
   let l := (⊥ : Subfield L)
-  let g := (algebraMap K L).comp k.subtype
-  have hrange : g.fieldRange = l := by
-    rw [← RingHom.map_fieldRange, Subfield.fieldRange_subtype, Subfield.map_bot]
-  let f := g.codRestrict l fun x ↦ hrange ▸ g.mem_fieldRange_self x
-  have hf : Function.Surjective f := by
-    intro y
-    have hy : (y : L) ∈ g.fieldRange := hrange.symm ▸ y.property
-    obtain ⟨x, hx⟩ := RingHom.mem_fieldRange.mp hy
-    exact ⟨x, Subtype.ext hx⟩
-  let : Algebra k l := f.toAlgebra
-  let : IsScalarTower k l L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let : Algebra.IsAlgebraic k l := (Algebra.isIntegral_of_surjective hf).isAlgebraic
+  let φ := (algebraMap K L).botSubfieldEquiv
+  let : Algebra k l := φ.toRingHom.toAlgebra
+  let : IsScalarTower k l L := IsScalarTower.of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply k K L]
+    simp only [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
+    exact ((algebraMap K L).botSubfieldEquiv_apply_coe x).symm
+  let : Algebra.IsAlgebraic k l := (Algebra.isIntegral_of_surjective φ.surjective).isAlgebraic
   have hbase : Algebra.trdeg l L = Algebra.trdeg k L := trdeg_eq_of_isAlgebraic_base
   have htower : Cardinal.lift.{v} (Algebra.trdeg k K) =
       Cardinal.lift.{u} (Algebra.trdeg k L) := by
@@ -92,14 +99,11 @@ theorem lift_kroneckerDimension_eq_of_isAlgebraic (K : Type u) (L : Type v)
   have htrdeg : Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) =
       Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L) := by
     exact htower.trans (congrArg Cardinal.lift.{u} hbase.symm)
-  rw [kroneckerDimension_def, kroneckerDimension_def, Algebra.ringChar_eq K L]
-  by_cases h : ringChar L = 0 <;>
-    simp only [h, ite_true, ite_false, Cardinal.lift_add, Cardinal.lift_one,
-      Cardinal.lift_zero, htrdeg]
+  exact lift_kroneckerDimension_eq_of_lift_trdeg_eq htrdeg (by rw [Algebra.ringChar_eq K L])
 
-/-- A finite extension of fields in the same universe preserves `kroneckerDimension`. -/
-theorem kroneckerDimension_eq_of_finite (K L : Type u) [Field K] [Field L]
-    [Algebra K L] [Module.Finite K L] :
+/-- An algebraic extension of fields in the same universe preserves `kroneckerDimension`. -/
+theorem kroneckerDimension_eq_of_isAlgebraic (K L : Type u) [Field K] [Field L]
+    [Algebra K L] [Algebra.IsAlgebraic K L] :
     kroneckerDimension K = kroneckerDimension L := by
   simpa only [Cardinal.lift_id] using lift_kroneckerDimension_eq_of_isAlgebraic K L
 
@@ -116,9 +120,7 @@ theorem RingEquiv.lift_kroneckerDimension_eq {K : Type u} {L : Type v} [Field K]
     e.toRingHom.lift_trdeg_bot_le.antisymm e.symm.toRingHom.lift_trdeg_bot_le
   have hchar : ringChar L = ringChar K :=
     ringChar.eq_iff.mpr (charP_of_injective_ringHom (f := e.toRingHom) e.injective (ringChar K))
-  by_cases h : ringChar K = 0 <;>
-    simp only [TauCeti.kroneckerDimension_def, hchar, h, ite_true, ite_false,
-      Cardinal.lift_add, Cardinal.lift_one, Cardinal.lift_zero, htrdeg]
+  exact TauCeti.lift_kroneckerDimension_eq_of_lift_trdeg_eq htrdeg (by rw [hchar])
 
 /-- Isomorphic fields in the same universe have the same `TauCeti.kroneckerDimension`. -/
 theorem RingEquiv.kroneckerDimension_eq {K L : Type u} [Field K] [Field L] (e : K ≃+* L) :
