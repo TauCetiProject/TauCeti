@@ -26,10 +26,10 @@ import TauCeti.Topology.MetricSpace.CoveringNumbers
 * `Metric.IsSeparated.card_add_eq_mul_card`: packing by disjoint translates. If the points of `C`
   are more than `2 ρ` apart and every element of `S` has norm at most `ρ`, then the sums `c + s`
   are pairwise distinct, so `#(C + S) = #C * #S`.
-* `Metric.packingNumber_two_mul_mul_card_le_card_add` and
-  `Metric.exists_isCover_card_mul_card_le_card_add`: for a finite set `A` and such an `S`, the
-  packing number of `A` at scale `2 ρ` times `#S` is at most `#(A + S)`, and `A` has a `2 ρ`-net
-  `C ⊆ A` with `#C * #S ≤ #(A + S)`.
+* `Metric.exists_isCover_card_mul_card_le_card_add` and
+  `Metric.packingNumber_two_mul_mul_card_le_card_add`: for a finite set `A` and such an `S`, `A`
+  has a `2 ρ`-net `C ⊆ A` whose cardinality is the packing number of `A` at scale `2 ρ` and with
+  `#C * #S ≤ #(A + S)`. In particular, that packing number times `#S` is at most `#(A + S)`.
 
 The pigeonhole principle bounds `#A` from above by the size of a cover times a count of short
 differences. The packing bounds go the other way: they bound the size of a net, or the packing
@@ -91,26 +91,20 @@ theorem Metric.IsSeparated.card_add_eq_mul_card {E : Type*} [SeminormedAddGroup 
     exact hpq ▸ hball _ _ hq.2
   exact Prod.ext h₁ (add_left_cancel (hpq.trans (by rw [h₁])))
 
-/-- If every element of `S` has norm at most `ρ`, then a finite set `A` has a `2 ρ`-net `C ⊆ A`
-with as many elements as the packing number of `A` at scale `2 ρ` and with `#C * #S ≤ #(A + S)`.
-The net is a maximal `2 ρ`-separated subset of `A`. -/
-private theorem exists_isCover_encard_eq_packingNumber_card_mul_card_le_card_add {E : Type*}
-    [SeminormedAddGroup E] [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E}
-    (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
+/-- **Nets from packing.** If every element of `S` has norm at most `ρ`, then a finite set `A` has
+a `2 ρ`-net `C ⊆ A` with as many elements as the packing number of `A` at scale `2 ρ` and with
+`#C * #S ≤ #(A + S)`. The net is a maximal `2 ρ`-separated subset of `A`. -/
+theorem Metric.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
+    [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
     ∃ C : Finset E, C ⊆ A ∧ IsCover (2 * ρ) (A : Set E) C ∧
       (#C : ℕ∞) = packingNumber (2 * ρ) (A : Set E) ∧ #C * #S ≤ #(A + S) := by
-  have hfin : packingNumber (2 * ρ) (A : Set E) ≠ ⊤ :=
-    ((packingNumber_le_encard_self _).trans_lt A.finite_toSet.encard_lt_top).ne
-  have hMA : maximalSeparatedSet (2 * ρ) (A : Set E) ⊆ A := maximalSeparatedSet_subset
-  have hMf := A.finite_toSet.subset hMA
-  refine ⟨hMf.toFinset, by simpa using hMA, by simpa using isCover_maximalSeparatedSet hfin, ?_,
-    ?_⟩
-  · rw [← hMf.encard_eq_coe_toFinset_card, encard_maximalSeparatedSet hfin]
-  · have hsep : IsSeparated (2 * ρ : ℝ≥0) (hMf.toFinset : Set E) := by
-      rw [hMf.coe_toFinset]
-      exact isSeparated_maximalSeparatedSet
-    rw [← hsep.card_add_eq_mul_card hS]
-    exact card_le_card (add_subset_add_right (by simpa using hMA))
+  obtain ⟨C, hCA, hcov, hsep, hC⟩ :=
+    TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber
+      ((packingNumber_le_encard_self _).trans_lt A.finite_toSet.encard_lt_top).ne
+  rw [coe_subset] at hCA
+  refine ⟨C, hCA, hcov, hC, ?_⟩
+  rw [← hsep.card_add_eq_mul_card hS]
+  exact card_le_card (add_subset_add_right hCA)
 
 /-- **Packing bound.** If every element of `S` has norm at most `ρ`, then the packing number of a
 finite set `A` at scale `2 ρ`, times `#S`, is at most `#(A + S)`: the translates of `S` by a
@@ -118,16 +112,6 @@ finite set `A` at scale `2 ρ`, times `#S`, is at most `#(A + S)`: the translate
 theorem Metric.packingNumber_two_mul_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
     [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
     packingNumber (2 * ρ) (A : Set E) * #S ≤ #(A + S) := by
-  obtain ⟨C, -, -, hC, hCS⟩ :=
-    exists_isCover_encard_eq_packingNumber_card_mul_card_le_card_add A hS
+  obtain ⟨C, -, -, hC, hCS⟩ := exists_isCover_card_mul_card_le_card_add A hS
   rw [← hC]
   exact_mod_cast hCS
-
-/-- **Nets from packing.** If every element of `S` has norm at most `ρ`, then a finite set `A` has
-a `2 ρ`-net `C ⊆ A` with `#C * #S ≤ #(A + S)`. -/
-theorem Metric.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
-    [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
-    ∃ C : Finset E, C ⊆ A ∧ IsCover (2 * ρ) (A : Set E) C ∧ #C * #S ≤ #(A + S) := by
-  obtain ⟨C, hCA, hcov, -, hCS⟩ :=
-    exists_isCover_encard_eq_packingNumber_card_mul_card_le_card_add A hS
-  exact ⟨C, hCA, hcov, hCS⟩
