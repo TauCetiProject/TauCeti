@@ -327,19 +327,19 @@ theorem floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (ω : 
   have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
   exact ω.floerEnergyDensity_congr_perturbation u (by rw [hK]) (by rw [hK])
 
-/-- **The capped structures are `C²` in the charts of `M`.** The capped structures with cutoff
-parameter `1` and a fixed neck length `L`, read in the chart at every point of `M`, are `C²` on the
-whole plane chart `ℝ × ℝ`, for period-one end structures which are `C²` on `ℝ × M`. -/
+/-- **The capped structures are `C^n` in the charts of `M`.** The capped structures with cutoff
+parameter `1` and a fixed neck length `L`, read in the chart at every point of `M`, are `C^n` on the
+whole plane chart `ℝ × ℝ`, for period-one end structures which are `C^n` on `ℝ × M`. -/
 theorem Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex {ω : SmoothTwoForm I M}
     {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
     {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+    (hJp : ∀ q, Periodic (J q) 1) {n : ℕ∞}
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.2 ((J q p.1).toEndomorphism p.2)))
     (L : ℝ) (α : M) :
-    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z ↦
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun z ↦
         (h₀.cappedAlmostComplex J hJ 1 L (equivRealProdCLM.symm z)).almostComplexStructureAt)
       (univ ×ˢ (extChartAt I α).target) :=
   contDiffOn_almostComplexInChartAt_almostComplexStructureAt
@@ -347,17 +347,17 @@ theorem Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex {ω : S
     (fun z _ x ↦ (h₀.contMDiff_cappedAlmostComplex J hJ hJp hJs contMDiff_const contMDiff_const
       ((equivRealProdCLM.symm.contDiff.contMDiff).comp contMDiff_fst) contMDiff_snd) (z, x)) α
 
-/-- **The pair-of-pants structure is `C²` in the charts of `M`.** A family of structures on the
+/-- **The pair-of-pants structure is `C^n` in the charts of `M`.** A family of structures on the
 plane chart which agrees on the pair of pants `S` with the pair-of-pants structure
 `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J hJ`, read in the chart at every
-point of `M`, is `C²` on `S` times the chart target, for period-one end structures which are `C²` on
-`ℝ × M`. Near each point of `S` it is a capped structure of a fixed neck length
+point of `M`, is `C^n` on `S` times the chart target, for period-one end structures which are
+`C^n` on `ℝ × M`. Near each point of `S` it is a capped structure of a fixed neck length
 (`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex_eq_pairOfPantsAlmostComplex`). -/
 theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
     {ω : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
     {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
-    (hJp : ∀ q, Periodic (J q) 1)
-    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+    (hJp : ∀ q, Periodic (J q) 1) {n : ℕ∞}
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
         p.2 ((J q p.1).toEndomorphism p.2)))
@@ -365,7 +365,7 @@ theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
     (hJ' : ∀ z (hz : z ∈ thricePuncturedSphereReal), J' z =
       (h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt)
     (α : M) :
-    ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
+    ContDiffOn ℝ n (almostComplexInChartAt I α J')
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) := by
   refine contDiffOn_of_locally_contDiffOn fun p hp ↦ ?_
   obtain ⟨T, hT⟩ := exists_subset_interior_truncation (C := {equivRealProdCLM.symm p.1})

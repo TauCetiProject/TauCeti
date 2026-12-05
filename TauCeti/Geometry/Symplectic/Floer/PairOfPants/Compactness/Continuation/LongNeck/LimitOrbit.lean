@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Finite
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Global
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.LimitOrbit
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
@@ -42,18 +41,17 @@ periodic orbit of the inner Hamiltonian `G_q` at each end `q`. Both are in the n
   The second set `Z'` of bubbling points lies in the finite set `Z` of the first: near a point of
   `S \ Z` the energy densities of the pair-of-pants data are eventually bounded, and they are those
   of the family once the necks have passed a truncation containing a neighbourhood of the point;
-  energy that concentrates at a point of measure zero forces the densities to blow up there
-  (`TauCeti.exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball`). So the
+  energy that concentrates at a point of measure zero forces the densities to blow up there, so
+  none concentrates where they are bounded
+  (`TauCeti.not_forall_eventually_le_setIntegral_ball_of_eventually_eqOn`). So the
   limit is a `C¹` Floer pair of pants of the inner data off the finite set `Z`, of energy on
   `S \ Z` at most `A + ∑ q, (B_q + Δ_q)`. This is the theorem
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation_pairOfPants`.
-* **The orbits at the ends.** The pair-of-pants data of `G` are the continuation data with equal
-  inner and outer Hamiltonians (`TauCeti.Floer.pairOfPantsContinuationPerturbation_self`), which
-  are `G_q(t) dt` far out on each end, where the pair-of-pants structure is the end structure
-  `J₁ q t`. A finite-energy Floer solution of such data off finitely many points breaks off a
-  periodic orbit at each end (the theorem
-  `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pantsContinuation` in the
-  namespace `TauCeti.SmoothTwoForm.IsNondegenerate`): there are an orbit `y_q` of `G_q` and heights
+* **The orbits at the ends.** The pair-of-pants data of `G` are `G_q(t) dt` far out on each end,
+  where the pair-of-pants structure is the end structure `J₁ q t`. A finite-energy Floer solution
+  of such data off finitely many points breaks off a periodic orbit at each end (the theorem
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants` in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`): there are an orbit `y_q` of `G_q` and heights
   `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to `y_q`. This is the theorem
 `exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_pantsContinuation_pairOfPants`.
 
@@ -110,31 +108,22 @@ private theorem not_forall_eventually_le_setIntegral_ball_pantsContinuation
         (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
           Complex.I) (u k) y := by
-  intro hconc
-  -- Concentration at the point `z`, of measure zero, forces the family densities to blow up at
-  -- points converging to `z`.
-  obtain ⟨φ, hφ, y, -, hy, hgy⟩ :=
-    exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball (μ := volume)
-      (g := fun k ↦ σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k))
-      hδ (by rw [Measure.volume_eq_prod]; exact measure_singleton z)
-      ⟨1, one_pos, measure_ball_lt_top.ne⟩
-      (fun M ↦ ⟨M, fun _ _ _ h ↦ h⟩) hconc
   -- A truncation `S_T` contains a neighbourhood of `z`, on which the two densities agree once
   -- every neck is beyond `T`.
   obtain ⟨T, hT⟩ := exists_subset_interior_truncation (C := {equivRealProdCLM.symm z})
     isCompact_singleton (singleton_subset_iff.2 hz)
-  have hNT : N ∩ equivRealProdCLM.symm ⁻¹' interior (truncation T) ∈ 𝓝 z :=
-    inter_mem hN ((isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hT rfl))
-  have hLT : ∀ᶠ k in atTop, ∀ q, T ≤ L k q :=
-    eventually_all.2 fun q ↦ (hL q).eventually_ge_atTop T
-  obtain ⟨k, hk, hyk, hgk⟩ := ((hφ.tendsto_atTop.eventually (hbd.and hLT)).and
-    ((hy.eventually hNT).and (hgy.eventually_gt_atTop A'))).exists
-  rw [σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
-    (H := H) hk.2 _ (interior_subset hyk.2)] at hgk
-  exact (hk.1 _ hyk.1).not_gt hgk
+  exact not_forall_eventually_le_setIntegral_ball_of_eventually_eqOn (μ := volume)
+    (e := fun k ↦ σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+        Complex.I) (u k))
+    hδ (by rw [Measure.volume_eq_prod]; exact measure_singleton z)
+    ⟨1, one_pos, measure_ball_lt_top.ne⟩
+    (inter_mem hN ((isOpen_interior.preimage equivRealProdCLM.symm.continuous).mem_nhds (hT rfl)))
+    ((eventually_all.2 fun q ↦ (hL q).eventually_ge_atTop T).mono fun k hk y hy ↦
+      σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (G := G)
+        (H := H) hk _ (interior_subset hy.2))
+    (hbd.mono fun k hk y hy ↦ hk y hy.1)
 
 variable [I.Boundaryless] [CompactSpace M]
 
@@ -287,61 +276,6 @@ theorem
     (setIntegral_mono_set hvint (ae_restrict_of_forall_mem hS'm hv0)
       hsub.eventuallySubset).trans hvE⟩
 
-omit [I.Boundaryless] in
-/-- A `C¹` Floer pair of pants of the pair-of-pants data of `G`, for the pair-of-pants structure of
-`J₁`, defined off finitely many points and of finite energy there, breaks off a `1`-periodic orbit
-of `G_q` at each end `q`, along a sequence of heights. -/
-private theorem exists_mem_periodicSolutions_endChart_of_floer_pairOfPants [FiniteDimensional ℝ F]
-    (h₀ : σ.Compatible J₀) (J₁ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
-    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₁p : ∀ q, Periodic (J₁ q) 1)
-    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₁ q p.1).toEndomorphism p.2)))
-    (hG : ∀ q, Periodic (G q) 1) (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
-    (hJc : ∀ C, IsCompact C → ∀ hCS : C ⊆ thricePuncturedSphereReal, ∃ c > 0, ∀ z, ∀ hz : z ∈ C,
-      ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ h₀.isNondegenerate.symplecticFormAt x v
-        ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
-          ⟨equivRealProdCLM.symm z, hCS hz⟩).almostComplexStructureAt x v))
-    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
-    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z))
-    (hfloer : ∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ ↑Z, IsComplexLinearMap
-      (AlmostComplexStructure.product ℝ) ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
-        ⟨equivRealProdCLM.symm y, hy.1⟩).almostComplexStructureAt (v y))
-      (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-        v y).toLinearMap)
-    (hE : IntegrableOn (σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v)
-      (thricePuncturedSphereReal \ ↑Z)) (q : Puncture) :
-    ∃ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (G q t)) 1,
-      ∃ s : ℕ → ℝ, Tendsto s atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (v (endChart q (q.endSign * s n, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ v (endChart q (q.endSign * s n, t))) atTop (𝓝 (y t)) := by
-  -- The pair-of-pants structure of `J₁`, extended off `S`.
-  obtain ⟨J', hJ', -, -⟩ := h₀.exists_eq_pairOfPantsAlmostComplex hJ₁ hJ₁p hJ₁s
-  -- Beyond the height `2` of each end `r`, it is the end structure `J₁ r t`.
-  have hJe (r : Puncture) (s t : ℝ) (x : M) (hs : 2 ≤ s) :
-      J' (endChart r (r.endSign * s, t)) x = (J₁ r t).almostComplexStructureAt x := by
-    have hmem : endChart r (r.endSign * s, t) ∈ thricePuncturedSphereReal :=
-      endChart_mem_thricePuncturedSphereReal (by simp; linarith)
-    rw [hJ' _ hmem, h₀.pairOfPantsAlmostComplex_cylindricalEndLift J₁ hJ₁ _ (hJ₁p r)
-      (z := equivRealProdCLM.symm (r.endSign * s, t)) (equivRealProdCLM_symm_endChart r _)
-      (by simpa [Complex.equivRealProdCLM_symm_apply] using hs)]
-    simp [Complex.equivRealProdCLM_symm_apply]
-  -- The pair-of-pants data of `G` are the continuation data with equal inner and outer
-  -- Hamiltonians, whose limits break off an orbit at each end.
-  rw [← pairOfPantsContinuationPerturbation_self G 0] at hfloer hE
-  open IsNondegenerate in
-  exact exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pantsContinuation
-    h₀.isNondegenerate (T₀ := 2) (Jq := fun r t ↦ (J₁ r t).almostComplexStructureAt) hG hGs 0
-    (fun r s t x hs ↦ hJe r s t x hs)
-    (fun D hD hDS ↦ (hJc D hD hDS).imp fun c ⟨hc, h⟩ ↦
-      ⟨hc, fun z hz x w ↦ by rw [hJ' z (hDS hz)]; exact h z hz x w⟩)
-    he he_inj hde hv (fun y hy ↦ by rw [hJ' y hy.1]; exact hfloer y hy) hE q
-
 /-- **At the long-neck end of the continuation family, the limit on the whole pair of pants breaks
 off a periodic orbit of the inner Hamiltonian at each end.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation_pairOfPants`,
@@ -440,7 +374,7 @@ theorem
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL hu hfl hx harea htop
   exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
-    exists_mem_periodicSolutions_endChart_of_floer_pairOfPants h₀ J₁ hJ₁ hJ₁p hJ₁s hG
-      (fun q ↦ (hGs q).of_le (by norm_num)) he he_inj hde hJc hvC1 hvfl hvint⟩
+    exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants h₀ J₁ hJ₁ hJ₁p hJ₁s
+      hG (fun q ↦ (hGs q).of_le (by norm_num)) he he_inj hde hJc hvC1 hvfl hvint⟩
 
 end TauCeti.SmoothTwoForm.Compatible
