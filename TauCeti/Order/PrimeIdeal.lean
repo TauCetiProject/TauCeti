@@ -13,9 +13,11 @@ public import Mathlib.Order.PrimeIdeal
 Mathlib's `Order.PFilter.IsPrime` says that the complement of a filter is an ideal. This file
 records its elementary consequences: a prime filter is proper, it contains a binary join exactly
 when it contains one of the two elements, and in a Boolean algebra it contains exactly one of an
-element and its complement, so that it is an ultrafilter. In a Boolean algebra it therefore
-interprets the Boolean connectives classically: it contains the Heyting implication `x ⇨ y`
-exactly when membership of `x` implies membership of `y`.
+element and its complement, so that it is an ultrafilter. Conversely, a filter of a Boolean
+algebra not containing `⊥` is prime as soon as it contains an element or its complement, for every
+element. In a Boolean algebra a prime filter therefore interprets the Boolean connectives
+classically: it contains the Heyting implication `x ⇨ y` exactly when membership of `x` implies
+membership of `y`.
 
 ## Main results
 
@@ -26,6 +28,8 @@ exactly when membership of `x` implies membership of `y`.
   `xᶜ` exactly when it does not contain `x`.
 * `Order.PFilter.IsPrime.himp_mem_iff`: in a Boolean algebra, a prime filter contains `x ⇨ y`
   exactly when membership of `x` implies membership of `y`.
+* `Order.PFilter.isPrime_iff_mem_or_compl_mem`: in a Boolean algebra, a filter not containing `⊥`
+  is prime exactly when it contains each element or its complement.
 -/
 
 public section
@@ -68,6 +72,24 @@ theorem himp_mem_iff (hF : F.IsPrime) {x y : P} : x ⇨ y ∈ F ↔ (x ∈ F →
   rw [himp_eq, hF.sup_mem_iff, hF.compl_mem_iff_notMem, or_iff_not_imp_right, not_not]
 
 end IsPrime
+
+variable [BooleanAlgebra P] {F : PFilter P}
+
+/-- In a Boolean algebra, a filter not containing `⊥` that contains each element or its
+complement is prime. -/
+theorem isPrime_of_mem_or_compl_mem (hF : ⊥ ∉ F) (h : ∀ x, x ∈ F ∨ xᶜ ∈ F) : F.IsPrime := by
+  refine ⟨⟨fun x y hxy hy hx ↦ hy (F.mem_of_le hxy hx), ⟨⊥, hF⟩, fun x hx y hy ↦
+    ⟨x ⊔ y, fun hxy ↦ hF ?_, le_sup_left, le_sup_right⟩⟩⟩
+  have hc : (x ⊔ y)ᶜ ∈ F := by
+    rw [compl_sup]
+    exact F.inf_mem ((h x).resolve_left hx) ((h y).resolve_left hy)
+  rw [← inf_compl_self (x ⊔ y)]
+  exact F.inf_mem hxy hc
+
+/-- In a Boolean algebra, a filter not containing `⊥` is prime exactly when it contains each
+element or its complement. -/
+theorem isPrime_iff_mem_or_compl_mem (hF : ⊥ ∉ F) : F.IsPrime ↔ ∀ x, x ∈ F ∨ xᶜ ∈ F :=
+  ⟨fun hF' _ ↦ or_iff_not_imp_left.2 hF'.compl_mem_iff_notMem.2, isPrime_of_mem_or_compl_mem hF⟩
 
 end PFilter
 
