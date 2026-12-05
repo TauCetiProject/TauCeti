@@ -266,14 +266,17 @@ denominators has absolute value at most `H ^ N`. -/
 theorem abs_prod_den_mul_le_pow_card (hx : ∀ i, mulHeight₁ (x i) ≤ H) (i : ι) :
     |((∏ j, (x j).den : ℕ) : ℝ) * x i| ≤ H ^ Fintype.card ι := by
   classical
-  -- `(∏ⱼ den xⱼ) xᵢ = num xᵢ · ∏_{j ≠ i} den xⱼ`, a product of `N` factors of size at most `H`.
   have hnum : ((x i).den : ℝ) * x i = (x i).num := by exact_mod_cast den_mul_eq_num (x i)
-  have hrest := prod_den_le_pow_card (s := Finset.univ.erase i) fun j _ ↦ hx j
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Nat.cast_mul, mul_right_comm, hnum,
-    abs_mul, Nat.abs_cast, ← Finset.card_univ, ← Finset.card_erase_add_one (Finset.mem_univ i),
-    pow_succ']
   have hH : 0 ≤ H := zero_le_one.trans ((one_le_mulHeight₁ (x i)).trans (hx i))
-  exact mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i)) hrest (by positivity) hH
+  calc |((∏ j, (x j).den : ℕ) : ℝ) * x i|
+      = |((x i).num : ℝ)| * ((∏ j ∈ Finset.univ.erase i, (x j).den : ℕ) : ℝ) := by
+        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Nat.cast_mul, mul_right_comm, hnum,
+          abs_mul, Nat.abs_cast]
+    _ ≤ H * H ^ (Finset.univ.erase i).card :=
+        mul_le_mul ((abs_num_le_mulHeight₁ (x i)).trans (hx i))
+          (prod_den_le_pow_card fun j _ ↦ hx j) (by positivity) hH
+    _ = H ^ Fintype.card ι := by
+        rw [← pow_succ', Finset.card_erase_add_one (Finset.mem_univ i), Finset.card_univ]
 
 /-- **Height to integral form.** Let `x` be a family of `N` rationals of height at most `H`, and
 let `D` be a common denominator of the `x i` that is at most the product of their denominators,
