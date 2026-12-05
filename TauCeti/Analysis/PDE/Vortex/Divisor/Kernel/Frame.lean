@@ -9,9 +9,10 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 public import TauCeti.Analysis.PDE.Vortex.Index
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Adjoint.Inverse
+public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
-import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -37,17 +38,19 @@ which Taubes's slow variables, sections of the kernel bundle along a curve, are 
 coordinates.
 
 **The proof.** The velocity of the normalized vortices is the kernel field plus an infinitesimal
-gauge transformation, `∂_v y_c = E_c⁻¹ v + d₀ u`
-(`TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection`), and infinitesimal gauge
-transformations are `L²`-orthogonal to the kernel
+gauge transformation, `∂_v y_c = E_c⁻¹ v + d₀ u` with `u` the gauge velocity
+(`TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`), and infinitesimal
+gauge transformations are `L²`-orthogonal to the kernel
 (`TauCeti.Vortex.integral_inner_eq_zero_of_mem_deformationCoboundaries`). So `E_c⁻¹ v` is the
 `L²`-orthogonal projection of the velocity onto the kernel. Both factors are smooth in `c`:
 
-* the real coordinates of `y_c` in `A_m^2` are smooth in `c`
-  (`TauCeti.Vortex.SobolevFieldSpace.contDiff_subRef_normalizedVortex`), and the field of
-  continuous representatives of real `H²` coordinates is a continuous linear function of them,
-  both with values in the bounded continuous functions (`TauCeti.Vortex.continuousRepFieldBCF`)
-  and in `L²` (`TauCeti.Vortex.continuousRepFieldLp`). Hence the `L∞` class of
+* the real coordinates of `y_c` in `A_m^s` (`TauCeti.Vortex.normalizedVortexRealCoords`) are
+  smooth in `c` (`TauCeti.Vortex.contDiff_normalizedVortexRealCoords`), and for `s > 1` the field
+  of continuous representatives of real `H^s` coordinates is a continuous linear function of
+  them, both with values in the bounded continuous functions
+  (`TauCeti.Vortex.continuousRepFieldBCF`) and in `L²` (`TauCeti.Vortex.continuousRepFieldLp`).
+  So the change of the `L∞` class of `y_c` is the class of the field of the change of its
+  coordinates (`TauCeti.Vortex.normalizedVortexLp_sub_normalizedVortexLp`), the `L∞` class of
   `y_c` is smooth in `c` (`TauCeti.Vortex.contDiff_normalizedVortexLp`), and so is the `L²` class
   of the velocity, the image of the derivative of the coordinates;
 * the projection onto the kernel is `1 - L* R`, where `R` is the orthogonal left inverse of the
@@ -67,11 +70,15 @@ families over compact sets (`IsCompact.exists_forall_norm_fderiv_clm_apply_sub_l
 
 ## Main definitions
 
+* `TauCeti.Vortex.normalizedVortexRealCoords`: the real coordinates of the normalized vortex in
+  `A_m^s`.
 * `TauCeti.Vortex.normalizedVortexLp`: the `L∞` class of the normalized vortex.
 * `TauCeti.Vortex.normalizedVortexKernelFrame`: the kernel frame `v ↦ [E_c⁻¹ v]` at `y_c`.
 
 ## Main results
 
+* `TauCeti.Vortex.normalizedVortexLp_sub_normalizedVortexLp`: the change of the `L∞` class of
+  `y_c` is the class of the field of the change of its real coordinates.
 * `TauCeti.Vortex.contDiff_normalizedVortexLp`: the `L∞` class of `y_c` is smooth in `c`.
 * `TauCeti.Vortex.contDiff_gaugeFixedKernelToLp_normalizedVortexKernelEquiv_symm`: the `L²`
   class of each kernel field `E_c⁻¹ v` is smooth in `c`.
@@ -106,22 +113,34 @@ variable {m : ℕ}
 
 section Coordinates
 
-/-- The real coordinates of the normalized vortex `y_c` in `A_m^2`. -/
-private def coords (hm : 0 < m) (c : Fin m → ℂ) :
-    Fin 4 → realSubmodule ℂ (zero_le_two : (0 : ℝ) ≤ 2) :=
-  (SobolevFieldSpace.normalizedVortex hm default 2 c).realSubRef zero_le_two
+variable {s : ℝ}
 
-private theorem contDiff_coords (hm : 0 < m) : ContDiff ℝ ∞ (coords hm) := by
-  have h : coords hm = fun c j ↦ realPartCLM ℂ (zero_le_two : (0 : ℝ) ≤ 2)
-      ((SobolevFieldSpace.normalizedVortex hm default 2 c).subRef j) :=
-    funext fun c ↦ SobolevFieldSpace.realSubRef_eq_realPartCLM_subRef _ _
-  rw [h]
-  exact contDiff_pi.2 fun j ↦ (realPartCLM ℂ _).contDiff.comp
-    (contDiff_pi.1 (SobolevFieldSpace.contDiff_subRef_normalizedVortex hm default zero_le_two) j)
+/-- **The real coordinates of the normalized vortex** `y_c` in `A_m^s`: the coordinates
+`(H^s_ℝ)⁴` of `y_c - x_m`, where `x_m` is the reference field
+(`TauCeti.Vortex.SobolevFieldSpace.realSubRef`). -/
+def normalizedVortexRealCoords (hm : 0 < m) (h : 0 ≤ s) (c : Fin m → ℂ) :
+    Fin 4 → realSubmodule ℂ h :=
+  (SobolevFieldSpace.normalizedVortex hm default s c).realSubRef h
 
-private theorem normalizedVortex_eq_add (hm : 0 < m) (c : Fin m → ℂ) :
-    normalizedVortex c = referenceField default m + continuousRepField (coords hm c) := by
-  rw [coords, SobolevFieldSpace.continuousRepField_realSubRef one_lt_two,
+/-- The real coordinates of `y_c` are those of the normalized vortex as a point of `A_m^s`
+(`TauCeti.Vortex.SobolevFieldSpace.realSubRef`). -/
+theorem normalizedVortexRealCoords_def (hm : 0 < m) (h : 0 ≤ s) (c : Fin m → ℂ) :
+    normalizedVortexRealCoords hm h c =
+      (SobolevFieldSpace.normalizedVortex hm default s c).realSubRef h :=
+  (rfl)
+
+/-- The real coordinates of `y_c` in `A_m^s` are smooth in the divisor coordinates `c`. -/
+theorem contDiff_normalizedVortexRealCoords (hm : 0 < m) (h : 0 ≤ s) :
+    ContDiff ℝ ∞ (normalizedVortexRealCoords hm h) :=
+  SobolevFieldSpace.contDiff_realSubRef_normalizedVortex hm default h
+
+/-- For `s > 1`, the normalized vortex is the reference field plus the field of continuous
+representatives of its real coordinates in `A_m^s`. -/
+theorem normalizedVortex_eq_referenceField_add_continuousRepField (hm : 0 < m) (hs : 1 < s)
+    (h : 0 ≤ s) (c : Fin m → ℂ) :
+    normalizedVortex c =
+      referenceField default m + continuousRepField (normalizedVortexRealCoords hm h c) := by
+  rw [normalizedVortexRealCoords_def, SobolevFieldSpace.continuousRepField_realSubRef hs,
     SobolevFieldSpace.coe_normalizedVortex]
   abel
 
@@ -149,26 +168,39 @@ theorem normalizedVortexLp_ae_eq (hm : 0 < m) (c : Fin m → ℂ) :
     normalizedVortexLp hm c =ᵐ[μ⊤] normalizedVortex c :=
   (memLp_normalizedVortex hm c).coeFn_toLp
 
+/-- **The change of the `L∞` class of the normalized vortex.** For `s > 1`, the difference of the
+`L∞` classes of `y_c` and `y_{c₀}` is the class of the field of continuous representatives of the
+change of their real coordinates in `A_m^s`. -/
+theorem normalizedVortexLp_sub_normalizedVortexLp (hm : 0 < m) {s : ℝ} (hs : 1 < s) (h : 0 ≤ s)
+    (c c₀ : Fin m → ℂ) :
+    normalizedVortexLp hm c - normalizedVortexLp hm c₀ =
+      BoundedContinuousFunction.toLpTop μ⊤ ℝ (continuousRepFieldBCF hs
+        (normalizedVortexRealCoords hm h c - normalizedVortexRealCoords hm h c₀)) := by
+  refine Lp.ext ?_
+  filter_upwards [normalizedVortexLp_ae_eq hm c, normalizedVortexLp_ae_eq hm c₀,
+    Lp.coeFn_sub (normalizedVortexLp hm c) (normalizedVortexLp hm c₀),
+    BoundedContinuousFunction.coeFn_toLpTop μ⊤ (𝕜 := ℝ) (continuousRepFieldBCF hs
+      (normalizedVortexRealCoords hm h c - normalizedVortexRealCoords hm h c₀))] with z h₁ h₂ h₃ h₄
+  rw [h₃, Pi.sub_apply, h₁, h₂, h₄, continuousRepFieldBCF_apply, map_sub, Pi.sub_apply,
+    normalizedVortex_eq_referenceField_add_continuousRepField hm hs h c,
+    normalizedVortex_eq_referenceField_add_continuousRepField hm hs h c₀]
+  simp
+
 /-- **The `L∞` class of the normalized vortex is smooth in the divisor.** For `m ≥ 1`, the `L∞`
 class of the normalized vortex `y_c` is a smooth function of the symmetric coordinates `c ∈ ℂᵐ`
 of its divisor, collisions of zeros included. -/
 theorem contDiff_normalizedVortexLp (hm : 0 < m) : ContDiff ℝ ∞ (normalizedVortexLp hm) := by
   refine contDiff_iff_contDiffAt.2 fun c₀ ↦ ?_
-  set T := (BoundedContinuousFunction.toLpTop μ⊤ ℝ).comp
-    (continuousRepFieldBCF (h := (zero_le_two : (0 : ℝ) ≤ 2)) one_lt_two)
-  -- `y_c` is `y_{c₀}` plus the field of the change of real coordinates.
-  have h : normalizedVortexLp hm =
-      fun c ↦ normalizedVortexLp hm c₀ + T (coords hm c - coords hm c₀) := by
-    funext c
-    refine Lp.ext ?_
-    filter_upwards [normalizedVortexLp_ae_eq hm c,
-      Lp.coeFn_add (normalizedVortexLp hm c₀) (T (coords hm c - coords hm c₀)),
-      normalizedVortexLp_ae_eq hm c₀, BoundedContinuousFunction.coeFn_toLpTop μ⊤ (𝕜 := ℝ)
-        (continuousRepFieldBCF one_lt_two (coords hm c - coords hm c₀))] with z h₁ h₂ h₃ h₄
-    rw [h₁, h₂, Pi.add_apply, h₃, ContinuousLinearMap.comp_apply, h₄]
-    simp [normalizedVortex_eq_add hm]
+  have h : normalizedVortexLp hm = fun c ↦ normalizedVortexLp hm c₀ +
+      BoundedContinuousFunction.toLpTop μ⊤ ℝ (continuousRepFieldBCF one_lt_two
+        (normalizedVortexRealCoords hm zero_le_two c -
+          normalizedVortexRealCoords hm zero_le_two c₀)) :=
+    funext fun c ↦
+      eq_add_of_sub_eq' (normalizedVortexLp_sub_normalizedVortexLp hm one_lt_two _ c c₀)
   rw [h]
-  exact (contDiff_const.add (T.contDiff.comp ((contDiff_coords hm).sub contDiff_const))).contDiffAt
+  exact (contDiff_const.add (((BoundedContinuousFunction.toLpTop μ⊤ ℝ).comp
+    (continuousRepFieldBCF one_lt_two)).contDiff.comp
+      ((contDiff_normalizedVortexRealCoords hm _).sub contDiff_const))).contDiffAt
 
 /-- **The adjoint block at a normalized vortex has a continuous left inverse.** For `m ≥ 1`, at the
 normalized vortex `y_c`, `L_{y_c}* : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is injective with closed range, so it has
@@ -185,42 +217,26 @@ end LInfty
 
 section Velocity
 
-/-- The velocity `∂_v y_c` of the normalized vortices is the field of continuous representatives
-of the derivative of their real coordinates. -/
-private theorem fderiv_normalizedVortex_eq (hm : 0 < m) (c v : Fin m → ℂ) :
-    (fun z ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' z) c v) =
-      continuousRepField (fderiv ℝ (coords hm) c v) := by
-  funext z
-  have hd : HasFDerivAt (coords hm) (fderiv ℝ (coords hm) c) c :=
-    ((contDiff_coords hm).differentiable (by simp) c).hasFDerivAt
-  set T := (BoundedContinuousFunction.evalCLM ℝ z).comp
-    (continuousRepFieldBCF (h := (zero_le_two : (0 : ℝ) ≤ 2)) one_lt_two)
-  have hfun : (fun c' ↦ normalizedVortex c' z) =
-      fun c' ↦ referenceField default m z + T (coords hm c') := by
-    funext c'
-    simp [T, continuousRepFieldBCF_apply, normalizedVortex_eq_add hm c']
-  have h₂ : HasFDerivAt (fun c' ↦ referenceField default m z + T (coords hm c'))
-      (T.comp (fderiv ℝ (coords hm) c)) c := (T.hasFDerivAt.comp c hd).const_add _
-  rw [hfun, h₂.fderiv]
-  simp [T, continuousRepFieldBCF_apply]
-
 /-- The `L²` class of the velocity `∂_v y_c`. -/
 private def velocityLp (hm : 0 < m) (c v : Fin m → ℂ) : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm
-    (continuousRepFieldLp _ (fderiv ℝ (coords hm) c v))
+    (continuousRepFieldLp _ (fderiv ℝ (normalizedVortexRealCoords hm zero_le_two) c v))
 
 private theorem velocityLp_ae_eq (hm : 0 < m) (c v : Fin m → ℂ) :
     velocityLp hm c v =ᵐ[μ⊤] fun z ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' z) c v := by
-  rw [fderiv_normalizedVortex_eq hm c v]
+  rw [← SobolevFieldSpace.continuousRepField_fderiv_realSubRef_normalizedVortex hm default
+    one_lt_two (h := zero_le_two) c v]
   filter_upwards [ae_restrict_of_ae (coeFn_continuousRepFieldLp one_lt_two
-    (fderiv ℝ (coords hm) c v))] with z hz
-  rw [velocityLp, coeFn_castLpₗᵢ, hz]
+    (fderiv ℝ (normalizedVortexRealCoords hm zero_le_two) c v))] with z hz
+  rw [velocityLp, coeFn_castLpₗᵢ]
+  exact hz
 
 private theorem contDiff_velocityLp (hm : 0 < m) (v : Fin m → ℂ) :
     ContDiff ℝ ∞ fun c ↦ velocityLp hm c v :=
   (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure ℂ)).symm).contDiff.comp
     ((continuousRepFieldLp _).contDiff.comp
-      (((contDiff_coords hm).fderiv_right le_rfl).clm_apply contDiff_const))
+      (((contDiff_normalizedVortexRealCoords hm zero_le_two).fderiv_right le_rfl).clm_apply
+        contDiff_const))
 
 end Velocity
 
@@ -264,7 +280,11 @@ private theorem starProjection_velocityLp (v : Fin m → ℂ) :
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
     (Submodule.mem_map_of_mem (Subtype.prop _)) ?_
   rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨u, hu, hu3, hvel⟩ := exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm le_rfl c v
+  have hu := gaugeVelocity_mem_realSobolevFunctions hm c v ((3 : ℕ) + 2 : ℝ)
+  have hu3 : ContDiff ℝ 3 (gaugeVelocity hm c v) :=
+    contDiff_infty.1 (contDiff_gaugeVelocity hm c v) 3
+  have hvel := fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm c v
+  generalize gaugeVelocity hm c v = u at hu hu3 hvel
   set K := (normalizedVortexKernelEquiv hm c).symm v
   set Y := kerEquiv hm c ⟨y, hy⟩
   have hK : sobolevFieldValues ((kerEquiv hm c).symm K).val =ᵐ[μ⊤]

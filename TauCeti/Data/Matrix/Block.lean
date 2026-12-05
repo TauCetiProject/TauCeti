@@ -15,6 +15,9 @@ import TauCeti.Data.Fin.Parity
 /-!
 # Products, powers and idempotents of block matrices
 
+`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
+zero-diagonal block matrix with opposite transpose blocks along maps preserving the summands.
+
 The difference of the two products of block matrices can be computed block by block.
 `Matrix.fromBlocks_mul_sub_mul` records this calculation without requiring an associative
 or unital coefficient ring.
@@ -106,6 +109,15 @@ them.
 -/
 
 namespace Matrix
+
+/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
+respects the summands restricts the upper-right block and preserves the negative transpose. -/
+public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ ofLex) (Sum.map f g ∘ ofLex) =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+  rw [← submatrix_submatrix, fromBlocks_submatrix_sumMap]
+  simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
 
 section OrthogonalSum
 

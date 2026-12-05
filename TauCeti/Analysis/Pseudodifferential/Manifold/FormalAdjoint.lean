@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Adjoint.Classical
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
 /-!
 # Formal adjoints of chart quantizations

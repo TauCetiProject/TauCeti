@@ -53,7 +53,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
   `Tᵐ` to `T^{mn}` and fixes constants.
-* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`.
+* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`;
+  `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps.
 * `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
 * `AlgHom.apply_laurentPolynomial_C` and `AlgHom.apply_laurentPolynomial_T_of_apply_T_one`: an
   algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`, and, if it sends
@@ -292,6 +293,13 @@ lemma laurentEvalEquiv_symm_apply (f : R[T;T⁻¹] →ₐ[R] A) :
 lemma laurentEvalEquiv_symm_apply_inv (f : R[T;T⁻¹] →ₐ[R] A) :
     (((laurentEvalEquiv.symm f : Aˣ)⁻¹ : Aˣ) : A) = f (T (-1)) :=
   (rfl)
+
+/-- `R`-algebra maps out of `R[T;T⁻¹]` that agree at `T` are equal. -/
+@[ext high]
+theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h : f (T 1) = g (T 1)) :
+    f = g :=
+  laurentEvalEquiv.symm.injective <| Units.ext <| by
+    rw [laurentEvalEquiv_symm_apply, laurentEvalEquiv_symm_apply, h]
 
 /-- Reading a Laurent algebra map as a unit is natural in the target algebra. -/
 @[simp]

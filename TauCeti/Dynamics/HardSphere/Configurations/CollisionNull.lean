@@ -87,7 +87,7 @@ theorem pi_not_isContactMatching_eq_zero (μ : Measure X) (ν : Measure V)
   intro Z hZ
   by_contra h
   apply hZ
-  exact isContactMatching_of_contactPairs_eq_empty (contactPairs_eq_empty_iff.mpr h)
+  exact isContactMatching_of_subsingleton (contactPairs_eq_empty_iff.mpr h ▸ Set.subsingleton_empty)
 
 end MeasureTheory.Measure
 

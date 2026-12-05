@@ -74,6 +74,9 @@ space. The inner product is needed to interpret the gradient as a weak derivativ
   everywhere its value-gradient pair.
 * `TauCeti.W1p.inner_eq_inner_value_add_inner_gradient`: at `p = 2` the inner product is
   `⟪u, v⟫_{L²(Ω)} + ⟪∇u, ∇v⟫_{L²(Ω; E)}`.
+* `TauCeti.W1p.mul_norm_sq_le_of_gradient_sub_value_bound`: a Poincaré inequality turns a
+  gradient-minus-value lower bound `A ‖∇u‖² - B ‖u‖² ≤ q` (`0 ≤ A + B`) into an `H¹`-norm lower
+  bound `(A - B P²)/(P² + 1) · ‖u‖² ≤ q`.
 * `TauCeti.W1p.eLpNorm_two_eq_ofReal_sqrt_setIntegral`: on `s ⊆ Ω`, the `L²(s)` seminorm of the
   value of `w ∈ W^{1,2}(Ω)` is `√(∫_s w²)`, which is at most `‖w‖`
   (`TauCeti.W1p.sqrt_setIntegral_value_sq_le_norm`).
@@ -697,6 +700,28 @@ theorem W1p.norm_sq_le_mul_norm_gradient_sq_of_norm_value_le {u : W1p mu Omega 2
     exact pow_le_pow_left₀ (norm_nonneg _) hP 2
   rw [W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq]
   linarith
+
+/-- **From a gradient-minus-value lower bound to an `H¹`-norm lower bound.** If
+`A ‖∇u‖²_{L²} - B ‖u‖²_{L²} ≤ q` with `0 ≤ A + B` and `u` satisfies the Poincaré inequality
+`‖u‖_{L²} ≤ P ‖∇u‖_{L²}`, then
+
+`(A - B P²)/(P² + 1) · ‖u‖²_{H¹} ≤ q`.
+
+This turns a gradient-minus-value lower bound into an `H¹`-norm lower bound via
+`TauCeti.W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq`. -/
+theorem W1p.mul_norm_sq_le_of_gradient_sub_value_bound {A B P q : ℝ}
+    {u : W1p mu Omega 2} (hAB : 0 ≤ A + B)
+    (hlower : A * ‖W1p.gradient u‖ ^ 2 - B * ‖W1p.value u‖ ^ 2 ≤ q)
+    (hu : ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖) :
+    (A - B * P ^ 2) / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ q := by
+  have hP : 0 < P ^ 2 + 1 := by positivity
+  have hnorm := W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u
+  have hsq : ‖W1p.value u‖ ^ 2 ≤ P ^ 2 * ‖W1p.gradient u‖ ^ 2 := by
+    have := mul_self_le_mul_self (norm_nonneg (W1p.value u)) hu
+    nlinarith [this]
+  refine le_trans ?_ hlower
+  rw [div_mul_eq_mul_div, div_le_iff₀ hP, hnorm]
+  nlinarith [mul_nonneg hAB (sub_nonneg.2 hsq)]
 
 /-- The integral of the squared Sobolev gradient is its squared `L²` norm. -/
 theorem W1p.integral_norm_gradient_sq_eq_norm_gradient_sq (u : W1p mu Omega 2) :
@@ -1323,6 +1348,12 @@ end Exponent
 section Real
 
 variable {mu : Measure ℝ} [mu.IsAddHaarMeasure] {Omega : Opens ℝ}
+
+/-- On a domain in `ℝ`, the weak gradient of a Sobolev class is its weak derivative in the
+direction `1`. -/
+theorem W1p.hasWeakLineDerivOn_one (u : W1p mu Omega p) :
+    HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.gradient u) 1 := by
+  simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
 
 /-- On a domain in `ℝ`, the Dirichlet form `∫_Ω u' v'` is the `L²` inner product of the weak
 gradients. -/

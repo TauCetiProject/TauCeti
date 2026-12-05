@@ -8,6 +8,13 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
+public import Mathlib.Data.Finsupp.Weight
+public import TauCeti.Data.Finsupp.Multiset
+public import Mathlib.RingTheory.Finiteness.Basic
+
+import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+
 
 /-!
 # Homogeneous words in algebra generators
@@ -35,6 +42,11 @@ algebra is graded as soon as it sends each generator into the piece of the gener
 * `TauCeti.GradedAlgebra.wordSpan`: the `R`-submodule spanned by generator words of a given total
   degree, with `wordSpan_gradedMonoid`, `iSup_wordSpan`, `map_mem_of_mem_wordSpan`, and
   `algHom_apply_of_mem_wordSpan`.
+* `TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom`: the word spans form an internal direct sum
+  as soon as an algebra map to their direct sum places each generator in its summand.
+* `TauCeti.GradedAlgebra.finite_wordSpan_single`, `wordSpan_single_zero`: for the multidegree
+  grading `deg i = Finsupp.single i 1`, each word span is finitely generated, and degree `0` gives
+  `R ∙ 1`.
 * `TauCeti.GradedAlgebra.grade_eq_wordSpan`: a homogeneous generating family spans each graded piece
   by `wordSpan`, i.e., words of that total degree.
 * `TauCeti.GradedAlgebra.grade_le_of_adjoin_eq_top` and
@@ -175,7 +187,48 @@ theorem algHom_apply_of_mem_wordSpan {F : Type*} [DecidableEq Γ]
       f (AddMonoidHom.id Γ) hf hx)
     (hcoe x)
 
+/-- If an algebra map `f : A → ⨁ n, wordSpan R e deg n` places each generator `e s` in its
+`(deg s)`-th summand and is split by `DirectSum.coeAlgHom`, then the word spans form an internal
+direct sum: the grading by `deg` descends to `A`. -/
+theorem isInternal_wordSpan_of_algHom [DecidableEq Γ] (e : S → A) (deg : S → Γ)
+    (f : A →ₐ[R] ⨁ n, wordSpan R e deg n)
+    (hcoe : (DirectSum.coeAlgHom (wordSpan R e deg)).comp f = AlgHom.id R A)
+    (hf : ∀ s, f (e s) ∈ DirectSum.summand R (fun n => ↥(wordSpan R e deg n)) (deg s)) :
+    DirectSum.IsInternal (wordSpan R e deg) := by
+  let := _root_.GradedAlgebra.ofAlgHom (wordSpan R e deg) f hcoe fun _ x =>
+    algHom_apply_of_mem_wordSpan f (AlgHom.congr_fun hcoe) hf x.property
+  exact DirectSum.Decomposition.isInternal (wordSpan R e deg)
+
 end WordSpan
+
+section Multidegree
+
+variable {I : Type*}
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- For the multidegree grading, each word span is finitely generated. -/
+theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
+    Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
+  rw [wordSpan_def]
+  have hfin := (Finsupp.linearIndependent_single_one ℕ I).finite_setOf_sum_map_eq ν
+  refine Module.Finite.span_of_finite R ((hfin.image fun l => (l.map e).prod).subset ?_)
+  rintro _ ⟨l, hl, rfl⟩
+  exact ⟨l, hl, rfl⟩
+
+/-- For the multidegree grading, the word span of degree `0` is the line `R ∙ 1`. -/
+theorem wordSpan_single_zero (e : I → A) :
+    wordSpan R e (fun i => Finsupp.single i 1) 0 = R ∙ 1 := by
+  rw [wordSpan_def]
+  congr 1
+  ext a
+  refine ⟨fun ⟨l, hl, ha⟩ => ?_, fun ha => ⟨[], by simp, by simpa using ha.symm⟩⟩
+  have hlen := List.length_eq_degree_of_sum_map_single_one hl
+  rw [map_zero, List.length_eq_zero_iff] at hlen
+  subst hlen
+  simpa using ha.symm
+
+end Multidegree
 
 section Words
 

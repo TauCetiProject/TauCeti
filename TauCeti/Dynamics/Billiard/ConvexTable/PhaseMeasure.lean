@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -26,7 +27,13 @@ on `AddCircle ℓ × ℝ`:
 
 * `TauCeti.sinAngleMeasure`: Lebesgue measure on `(0, π)` with density `sin δ`, giving `(a, b)`
   the mass `cos a - cos b` (`TauCeti.sinAngleMeasure_Ioo`) and of total mass `2`
-  (`TauCeti.sinAngleMeasure_univ`);
+  (`TauCeti.sinAngleMeasure_univ`); on `ℝ × ℝ`, `ds ⊗ sin δ dδ` is Lebesgue measure on the strip
+  `ℝ × (0, π)` with density `sin δ` (`TauCeti.volume_prod_sinAngleMeasure`,
+  `TauCeti.volume_prod_sinAngleMeasure_apply`); the change of height `y = −cos δ` carries
+  `sin δ dδ` to Lebesgue measure on `(−1, 1)` (`TauCeti.map_neg_cos_sinAngleMeasure`) and
+  `ds ⊗ sin δ dδ` to Lebesgue measure on `ℝ × (−1, 1)`
+  (`TauCeti.measurePreserving_prodMap_neg_cos`), with inverse `δ = arccos(−y)`
+  (`TauCeti.map_arccos_neg_volume`, `TauCeti.measurePreserving_prodMap_arccos_neg`);
 * `TauCeti.phaseMeasure ℓ`: the product of the Haar measure `volume` of `AddCircle ℓ` with
   `TauCeti.sinAngleMeasure`.
 
@@ -81,6 +88,23 @@ theorem sinAngleMeasure_apply {S : Set ℝ} (hS : MeasurableSet S) :
     sinAngleMeasure S = ∫⁻ δ in S ∩ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) := by
   rw [sinAngleMeasure_def, withDensity_apply _ hS, Measure.restrict_restrict hS]
 
+/-- The measure `ds ⊗ sin δ dδ` on `ℝ × ℝ` is Lebesgue measure on the open strip `ℝ × (0, π)`
+with density `sin δ`. -/
+theorem volume_prod_sinAngleMeasure :
+    (volume : Measure ℝ).prod sinAngleMeasure =
+      (volume.restrict (univ ×ˢ Ioo 0 Real.pi)).withDensity
+        fun p : ℝ × ℝ => ENNReal.ofReal (Real.sin p.2) := by
+  rw [sinAngleMeasure_def, prod_withDensity_right (by fun_prop),
+    ← Measure.restrict_univ (μ := (volume : Measure ℝ)), Measure.prod_restrict,
+    Measure.restrict_univ, ← Measure.volume_eq_prod]
+
+/-- The measure `ds ⊗ sin δ dδ` of a measurable set `B ⊆ ℝ × ℝ` is the integral of `sin δ` over
+its part in the open strip. -/
+theorem volume_prod_sinAngleMeasure_apply {B : Set (ℝ × ℝ)} (hB : MeasurableSet B) :
+    (volume : Measure ℝ).prod sinAngleMeasure B =
+      ∫⁻ p in B ∩ univ ×ˢ Ioo 0 Real.pi, ENNReal.ofReal (Real.sin p.2) := by
+  rw [volume_prod_sinAngleMeasure, withDensity_apply _ hB, Measure.restrict_restrict hB]
+
 /-- Integrating against `sin δ dδ` is integrating `sin δ · f δ` over `(0, π)`. -/
 theorem lintegral_sinAngleMeasure (f : ℝ → ℝ≥0∞) :
     ∫⁻ δ, f δ ∂sinAngleMeasure = ∫⁻ δ in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin δ) * f δ :=
@@ -133,6 +157,62 @@ theorem map_cos_sinAngleMeasure :
 theorem measurePreserving_cos_sinAngleMeasure :
     MeasurePreserving Real.cos sinAngleMeasure (volume.restrict (Ioo (-1) 1)) :=
   ⟨Real.continuous_cos.measurable, map_cos_sinAngleMeasure⟩
+
+/-- **Change of variables `y = −cos δ`.** The image of `sin δ dδ` on `(0, π)` under `−cos` is
+Lebesgue measure on `(−1, 1)`. -/
+@[simp]
+theorem map_neg_cos_sinAngleMeasure :
+    sinAngleMeasure.map (fun δ => -Real.cos δ) = volume.restrict (Ioo (-1) 1) := by
+  have h : (fun δ => -Real.cos δ) = Neg.neg ∘ Real.cos := rfl
+  rw [h, ← Measure.map_map measurable_neg Real.continuous_cos.measurable,
+    map_cos_sinAngleMeasure]
+  conv_rhs => rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
+  have hI : Neg.neg ⁻¹' Ioo (-1 : ℝ) 1 = Ioo (-1) 1 := by simp
+  rw [Measure.restrict_map measurable_neg measurableSet_Ioo, hI]
+
+/-- The map `−cos` carries `sin δ dδ` on `(0, π)` to Lebesgue measure on `(−1, 1)`. -/
+theorem measurePreserving_neg_cos_sinAngleMeasure :
+    MeasurePreserving (fun δ => -Real.cos δ) sinAngleMeasure (volume.restrict (Ioo (-1) 1)) :=
+  ⟨Real.continuous_cos.neg.measurable, map_neg_cos_sinAngleMeasure⟩
+
+/-- **The inverse change of variables `δ = arccos(−y)`.** The image of Lebesgue measure on
+`(−1, 1)` under `y ↦ arccos(−y)` is `sin δ dδ` on `(0, π)`. -/
+@[simp]
+theorem map_arccos_neg_volume :
+    (volume.restrict (Ioo (-1) 1)).map (fun y => Real.arccos (-y)) = sinAngleMeasure := by
+  have hg : Measurable fun y : ℝ => Real.arccos (-y) :=
+    Real.continuous_arccos.measurable.comp measurable_neg
+  have hf : Measurable fun δ : ℝ => -Real.cos δ := Real.continuous_cos.neg.measurable
+  rw [← map_neg_cos_sinAngleMeasure, Measure.map_map hg hf]
+  refine (Measure.map_congr ?_).trans Measure.map_id
+  rw [sinAngleMeasure_def]
+  refine (ae_withDensity_iff (by fun_prop)).2 ((ae_restrict_iff' measurableSet_Ioo).2
+    (.of_forall fun δ hδ _ => ?_))
+  simpa using Real.arccos_cos hδ.1.le hδ.2.le
+
+/-- The map `y ↦ arccos(−y)` carries Lebesgue measure on `(−1, 1)` to `sin δ dδ` on `(0, π)`. -/
+theorem measurePreserving_arccos_neg_volume :
+    MeasurePreserving (fun y => Real.arccos (-y)) (volume.restrict (Ioo (-1) 1))
+      sinAngleMeasure :=
+  ⟨(Real.continuous_arccos.comp continuous_neg).measurable, map_arccos_neg_volume⟩
+
+/-- The change of coordinates `(s, δ) ↦ (s, −cos δ)` carries `ds ⊗ sin δ dδ` to Lebesgue measure
+on the open strip `ℝ × (−1, 1)`. -/
+theorem measurePreserving_prodMap_neg_cos :
+    MeasurePreserving (Prod.map id fun δ : ℝ => -Real.cos δ)
+      ((volume : Measure ℝ).prod sinAngleMeasure)
+      ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1)) := by
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+  exact (MeasurePreserving.id volume).prod measurePreserving_neg_cos_sinAngleMeasure
+
+/-- The change of coordinates `(s, y) ↦ (s, arccos(−y))` carries Lebesgue measure on the open strip
+`ℝ × (−1, 1)` to `ds ⊗ sin δ dδ`. -/
+theorem measurePreserving_prodMap_arccos_neg :
+    MeasurePreserving (Prod.map id fun y : ℝ => Real.arccos (-y))
+      ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (-1) 1))
+      ((volume : Measure ℝ).prod sinAngleMeasure) := by
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+  exact (MeasurePreserving.id volume).prod measurePreserving_arccos_neg_volume
 
 /-- The measure `sin δ dδ` on `(0, π)` is invariant under `δ ↦ π − δ`. -/
 @[simp]

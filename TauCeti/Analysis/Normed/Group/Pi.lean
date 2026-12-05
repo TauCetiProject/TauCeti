@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Norms on products
@@ -28,6 +29,8 @@ most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this i
 coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
 finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
+(`TauCeti.dotProduct_self_le_card_mul_sq_norm`).
 -/
 
 public section
@@ -106,3 +109,13 @@ theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Ty
   exact inv_anti₀ (Finset.prod_pos fun _ _ ↦ by positivity) (Finset.prod_le_prod₀
     (fun _ _ ↦ by positivity) fun i _ ↦
       pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
+
+/-- The dot product of a real vector with itself is at most the number of coordinates times the
+square of its sup norm. -/
+theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x : ι → ℝ) :
+    x ⬝ᵥ x ≤ Fintype.card ι * ‖x‖ ^ 2 := by
+  calc x ⬝ᵥ x = ∑ i, x i ^ 2 := by simp [dotProduct, sq]
+    _ ≤ ∑ _i : ι, ‖x‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ by
+        rw [← sq_abs, ← Real.norm_eq_abs]
+        exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm x i) 2
+    _ = Fintype.card ι * ‖x‖ ^ 2 := by simp

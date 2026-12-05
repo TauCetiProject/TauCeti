@@ -62,6 +62,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
+* `PadicComplex.hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero`: a nonzero jump implies a
+  nontrivial weight space.
 * `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
   `PadicAlgCl p`, its jump vanishes iff the weight space is `⊥`.
 * `PadicComplex.exists_hasHodgeTateJumps_iff`: a multiset recording `hodgeTateJump` exists iff the
@@ -233,6 +235,13 @@ theorem hodgeTateJump_eq_zero_iff (u : ℤ)
     [Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρ γ u)] :
     hodgeTateJump j ρ γ u = 0 ↔ hodgeTateMaps j ρ γ u = ⊥ := by
   rw [hodgeTateJump_def, Submodule.finrank_eq_zero]
+
+variable {j ρ γ} in
+/-- A nonzero Hodge–Tate jump implies the corresponding weight space is nontrivial. -/
+theorem hodgeTateMaps_ne_bot_of_hodgeTateJump_ne_zero {u : ℤ}
+    (h : hodgeTateJump j ρ γ u ≠ 0) : hodgeTateMaps j ρ γ u ≠ ⊥ := by
+  intro hbot
+  exact h (by rw [hodgeTateJump_def, hbot, finrank_bot])
 
 /-- A multiset `J` of integers *is the multiset of Hodge–Tate jumps at `γ`* if every `u` has
 multiplicity `hodgeTateJump j ρ γ u` in `J`. -/

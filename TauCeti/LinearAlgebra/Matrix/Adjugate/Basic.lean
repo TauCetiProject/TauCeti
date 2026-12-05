@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Matrix adjugation
@@ -62,6 +63,11 @@ When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R
 relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
 (`Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd`).
 
+For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
+`U * O y` semiconjugates a matrix `P : Matrix ι ι A` to `Q`, then `O.mapMatrix` sends
+`U * y * P * adj y * U'` to `(O.mapMatrix y).det • e • Q`
+(`AlgHom.mapMatrix_mul_adjugate_mul_eq_smul`).
+
 ## Provenance
 
 - `RingHom.map_det_eq_zero_of_map_mulVec_eq_zero` is adapted from `grh-lean`
@@ -74,6 +80,10 @@ relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
+- `AlgHom.mapMatrix_mul_adjugate_mul_eq_smul` is adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Limit/TraceLimit.lean`
+  (`New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame`).
 -/
 
 public section
@@ -344,3 +354,47 @@ theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [Comm
   exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
 
 end RingHom
+
+namespace AlgHom
+
+open Matrix
+
+/-- Integral lift of a semiconjugated matrix: if `U * U' = e • 1` and `U * O(y)` semiconjugates
+`P` (mapped from `A` to `B`) to `Q`, then `O.mapMatrix` sends `U * y * P * adj y * U'` to
+`(O.mapMatrix y).det • e • Q`. -/
+theorem mapMatrix_mul_adjugate_mul_eq_smul
+    {A S B ι : Type*} [CommSemiring A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B]
+    [Fintype ι] [DecidableEq ι] (O : S →ₐ[A] B) {e : A} {U U' P : Matrix ι ι A}
+    (hUU' : U * U' = e • (1 : Matrix ι ι A)) {y : Matrix ι ι S}
+    {Q : Matrix ι ι B}
+    (hconj : SemiconjBy ((algebraMap A B).mapMatrix U * O.mapMatrix y)
+      ((algebraMap A B).mapMatrix P) Q) :
+    O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P * y.adjugate *
+      (algebraMap A S).mapMatrix U') = (O.mapMatrix y).det • e • Q := by
+  have hmap (X : Matrix ι ι A) :
+      O.mapMatrix ((algebraMap A S).mapMatrix X) = (algebraMap A B).mapMatrix X := by
+    simpa only [AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply] using
+      Matrix.map_map_algebraMap O X
+  have h1 : O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P *
+        y.adjugate * (algebraMap A S).mapMatrix U') =
+      ((algebraMap A B).mapMatrix U * O.mapMatrix y) *
+        (algebraMap A B).mapMatrix P * (O.mapMatrix y).adjugate *
+        (algebraMap A B).mapMatrix U' := by
+    simp only [map_mul, O.map_adjugate, hmap]
+  have hUU'_B : (algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U' =
+      e • (1 : Matrix ι ι B) := by
+    simpa only [RingHom.mapMatrix_apply, algebraMap_smul] using
+      Matrix.map_mul_eq_smul_one (algebraMap A B) hUU'
+  calc
+    O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P * y.adjugate *
+        (algebraMap A S).mapMatrix U')
+        = Q * ((algebraMap A B).mapMatrix U * (O.mapMatrix y * (O.mapMatrix y).adjugate)) *
+            (algebraMap A B).mapMatrix U' := by
+          rw [h1, hconj.eq]; simp only [mul_assoc]
+    _ = (O.mapMatrix y).det •
+          (Q * ((algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U')) := by
+          simp only [Matrix.mul_adjugate, mul_smul_comm, smul_mul_assoc, mul_one, mul_assoc]
+    _ = (O.mapMatrix y).det • e • Q := by
+          rw [hUU'_B, mul_smul_comm, mul_one]
+
+end AlgHom

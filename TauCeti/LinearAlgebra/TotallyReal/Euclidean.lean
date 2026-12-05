@@ -80,8 +80,8 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   direct sum of the chart subspaces of its blocks.
 * `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
   matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
-  (`Matrix.im_inner_complexFrame`). The frame `x ↦ x + i A x` sends exactly the kernel of `A` into
-  `ℝⁿ` (`Matrix.comap_complexFrame_one_realSubspace`).
+  (`Matrix.im_inner_complexFrame`). The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y`
+  into `ℝⁿ` (`Matrix.comap_complexFrame_realSubspace`).
 * `Matrix.realImage_one_add_I_smul_eq_range_complexFrame`: the graph `{x + i A x}` of a real
   matrix `A` is the range of the frame `x ↦ x + i A x`.
 * `Matrix.realImage_one_add_I_smul_inf_realImage_one_add_I_smul`,
@@ -800,6 +800,12 @@ theorem complexFrame_apply (X Y : Matrix n n ℝ) (x : n → ℝ) (i : n) :
     complexFrame X Y x i = ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩ :=
   (rfl)
 
+/-- Scaling both matrices of a frame scales the frame. -/
+theorem complexFrame_smul (c : ℝ) (X Y : Matrix n n ℝ) :
+    complexFrame (c • X) (c • Y) = c • complexFrame X Y := by
+  ext x i
+  apply Complex.ext <;> simp [smul_mulVec]
+
 /-- **The symplectic form `Im ⟪·, ·⟫` in frames.**
 `Im ⟪X u + i Y u, X' u' + i Y' u'⟫ = ⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`. -/
 theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
@@ -810,10 +816,10 @@ theorem im_inner_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
   simp [Complex.mul_im]
   ring
 
-/-- The frame `x ↦ x + i A x` of the graph of `A` sends exactly the kernel of `A` into the real
-subspace `ℝⁿ`. -/
-theorem comap_complexFrame_one_realSubspace [DecidableEq n] (A : Matrix n n ℝ) :
-    (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
+/-- The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y` into the real subspace `ℝⁿ`. For
+the frame `x ↦ x + i A x` of the graph of `A` this is the kernel of `A`. -/
+theorem comap_complexFrame_realSubspace (X Y : Matrix n n ℝ) :
+    (realSubspace n).comap (complexFrame X Y) = LinearMap.ker Y.mulVecLin := by
   ext x
   simp [mem_realSubspace, funext_iff]
 
