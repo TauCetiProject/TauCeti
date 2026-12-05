@@ -63,13 +63,6 @@ theorem mem_meanValueForm {f : (ι → ℝ) → ℝ} {X D : ι → NonemptyInter
         ∑ i, a i * (x i - ((X i).fst + (X i).snd) / 2) :=
   Iff.rfl
 
-omit [Fintype ι] in
-/-- The midpoint of a box lies in the box. -/
-theorem mid_mem_box (X : ι → NonemptyInterval ℝ) :
-    (fun i ↦ ((X i).fst + (X i).snd) / 2) ∈ box X :=
-  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr
-    ⟨by linarith [(X i).fst_le_snd], by linarith [(X i).fst_le_snd]⟩
-
 /-- The value at the midpoint belongs to the mean-value form. -/
 theorem apply_mid_mem_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → NonemptyInterval ℝ) :
     f (fun i ↦ ((X i).fst + (X i).snd) / 2) ∈ meanValueForm f X D :=
@@ -92,10 +85,9 @@ theorem exists_mem_box_sub_eq_sum_mul {f : (ι → ℝ) → ℝ} {X D : ι → N
     (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) {x y : ι → ℝ}
     (hx : x ∈ box X) (hy : y ∈ box X) :
     ∃ a ∈ box D, f x - f y = ∑ i, a i * (x i - y i) := by
-  have hconv : Convex ℝ (box X) := fun x hx y hy a b ha hb hab ↦ mem_box.mpr fun i ↦
-    NonemptyInterval.mem_def.mpr (convex_Icc (X i).fst (X i).snd
-      (NonemptyInterval.mem_def.mp (mem_box.mp hx i))
-      (NonemptyInterval.mem_def.mp (mem_box.mp hy i)) ha hb hab)
+  have hconv : Convex ℝ (box X) := by
+    rw [box_def]
+    exact convex_pi fun i _ ↦ by rw [NonemptyInterval.coe_def]; exact convex_Icc _ _
   obtain ⟨z, hz, hzeq⟩ := domain_mvt (f := f) (f' := fun z ↦ fderiv ℝ f z)
     (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hconv hy hx
   refine ⟨fun i ↦ fderiv ℝ f z (Pi.single i 1),
