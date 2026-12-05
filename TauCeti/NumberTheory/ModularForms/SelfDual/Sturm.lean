@@ -15,8 +15,9 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 The finite test uses the width and Sturm length of a common level for a form and its
 reflected conjugate. At a reflection-stable level one can use the original group.
-For nondiscrete strict periods, `ModularFormClass.exists_const_of_not_discrete_strictPeriods`
-reduces the test to the reality of the constant term.
+For nondiscrete strict periods,
+`ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods` reduces the test
+to the reality of the constant term.
 
 ## Provenance
 
@@ -62,7 +63,8 @@ theorem isSelfDual_iff_forall_lt_sturmLength_im_coeff_eq_zero_of_le
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate]
       simpa only [ModularForm.coe_restrict, hg] using
         (ModularForm.coe_conj hJ g).symm.trans (congrArg DFunLike.coe he)
-  · obtain ⟨c, hc⟩ := exists_const_of_not_discrete_strictPeriods (ModularForm.restrict hΓ g) hd
+  · obtain ⟨c, hc⟩ := exists_const_of_not_discreteTopology_strictPeriods
+      (ModularForm.restrict hΓ g) hd
     simp only [ModularForm.coe_restrict, hg] at hc
     have hfix : IsSelfDual f ↔ c.im = 0 := by
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate, hc]

@@ -71,8 +71,8 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `CuspForm.qExpansion_injective`: a cusp form is determined by its `q`-expansion.
 * `ModularFormClass.coe_eq_of_qExpansion_eq`: modular forms for possibly different groups with the
   same `q`-expansion are the same function.
-* `ModularFormClass.exists_const_of_not_discrete_strictPeriods` gives constancy on the upper
-  half-plane for a form with nondiscrete strict periods.
+* `ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods` gives constancy on the
+  upper half-plane for a form with nondiscrete strict periods.
 * `TauCeti.UpperHalfPlane.qExpansion_const` identifies the expansion of a constant with its
   constant power series at any real period.
 * `TauCeti.smul_qParam_pow_shift_eq`: a shift by `1 / d` fixes every `q`-power that a
@@ -272,7 +272,7 @@ theorem UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
 
 open Filter Complex Topology in
 /-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
-theorem _root_.ModularFormClass.exists_const_of_not_discrete_strictPeriods
+theorem _root_.ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods
     {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
     [ModularFormClass F Γ k] (f : F) (hd : ¬ DiscreteTopology Γ.strictPeriods) :
     ∃ c : ℂ, ⇑f = fun _ ↦ c := by
