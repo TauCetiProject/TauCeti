@@ -118,10 +118,9 @@ theorem smulSectionDualCLM_cutoffPushforwardCLM (s : Cₛ^∞⟮J; F, V⟯) (χ 
   refine BundleTest.ext fun x ↦ ?_
   rw [cutoffCompCLM_apply, smulSectionCLM_apply, smulSectionCLM_apply,
     BundleTest.cutoffCompCLM_apply, smul_smul, smul_eq_mul]
-  -- The fibre of `f*V` at `x` is `V (f x)`, so `ContMDiffSection.pullback_apply` only matches up
-  -- to unfolding the pullback fibre.
-  erw [ContMDiffSection.pullback_apply]
-  rfl
+  -- `ContMDiffSection.pullback_apply` states its fibre with `ContinuousMap.coe_ofClass` applied, so
+  -- it does not match this coercion syntactically and is applied as a term instead.
+  exact congrArg _ (s.pullback_apply f x).symm
 
 variable [ContinuousSMul ℝ W] [LocallyConvexSpace ℝ W]
 
