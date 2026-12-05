@@ -49,6 +49,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.hasMFDerivAt_extChartAt_self`, `TauCeti.mfderiv_extChartAt_eq_id`, and
     `TauCeti.hasMFDerivAt_extChartAt_symm_self`: the preferred extended chart (and, without
     boundary, its inverse) has the identity as its derivative at its centre.
+  - `TauCeti.contMDiffOn_extChartAt_symm_add` and `TauCeti.hasMFDerivAt_extChartAt_symm_add`: the
+    chart slice `v ↦ φ⁻¹(φ x + L v)` is `C^n`, and without boundary has derivative `L` at `0`.
   - `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence a map read in the preferred chart at the
     image of `x` has derivative `mfderiv` at `x`.
   - `TauCeti.writtenInExtChartAt_self_eq` and `MDifferentiableAt.mfderiv_eq_fderivWithin_self`: a
@@ -294,6 +296,36 @@ theorem hasMFDerivAt_extChartAt_symm_self [I.Boundaryless] (x : M) :
     (Filter.eventuallyEq_of_mem (nhdsWithin_le_nhds (extChartAt_target_mem_nhds x))
       fun _ h ↦ (extChartAt I x).right_inv h)
     ((extChartAt I x).right_inv (mem_extChartAt_target x))
+
+/-- Without boundary, the parameters `v` of the slice `v ↦ φ⁻¹(φ x + L v)` through `x`, in the
+preferred extended chart `φ` at `x`, for which `φ x + L v` lies in the chart target form an open
+set. -/
+theorem isOpen_setOf_extChartAt_add_mem_target [I.Boundaryless] (x : M) (L : E' →L[𝕜] E) :
+    IsOpen {v : E' | extChartAt I x x + L v ∈ (extChartAt I x).target} :=
+  (isOpen_extChartAt_target x).preimage (continuous_const.add L.continuous)
+
+/-- The parameter `0` of the slice through `x` lands in the preferred extended chart target. -/
+theorem zero_mem_setOf_extChartAt_add_mem_target (x : M) (L : E' →L[𝕜] E) :
+    (0 : E') ∈ {v : E' | extChartAt I x x + L v ∈ (extChartAt I x).target} := by
+  simp
+
+/-- The slice `v ↦ φ⁻¹(φ x + L v)` through `x` in the direction of `L`, in the preferred extended
+chart `φ` at `x`, is `C^n` on the parameters for which `φ x + L v` lies in the chart target. -/
+theorem contMDiffOn_extChartAt_symm_add {n : WithTop ℕ∞} [IsManifold I n M] (x : M)
+    (L : E' →L[𝕜] E) :
+    ContMDiffOn 𝓘(𝕜, E') I n (fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v))
+      {v : E' | extChartAt I x x + L v ∈ (extChartAt I x).target} :=
+  (contMDiffOn_extChartAt_symm x).comp (contDiff_const.add L.contDiff).contMDiff.contMDiffOn
+    fun _ hv ↦ hv
+
+/-- Without boundary, the slice `v ↦ φ⁻¹(φ x + L v)` through `x` in the direction of `L`, in the
+preferred extended chart `φ` at `x`, has derivative `L` at `0`. -/
+theorem hasMFDerivAt_extChartAt_symm_add [I.Boundaryless] (x : M) (L : E' →L[𝕜] E) :
+    HasMFDerivAt 𝓘(𝕜, E') I (fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v)) 0 L := by
+  have hc := hasMFDerivAt_extChartAt_symm_self (I := I) x
+  rw [show extChartAt I x x = extChartAt I x x + L 0 by simp] at hc
+  exact (hc.comp 0 (L.hasFDerivAt.const_add _).hasMFDerivAt).congr_mfderiv
+    (ContinuousLinearMap.id_comp L)
 
 /-- A map between model spaces, read in their preferred extended charts at `z` and at `g z`, is the
 map read through the models, `I' ∘ g ∘ I.symm`. -/
