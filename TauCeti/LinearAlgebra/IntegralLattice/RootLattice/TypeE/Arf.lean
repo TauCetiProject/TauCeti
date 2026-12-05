@@ -34,10 +34,10 @@ dimension eight over `ZMod 2`, of Arf invariant `0` and `1`, are isometric.
 
 ## Main results
 
-* `TauCeti.IntegralLattice.arf_reduceModTwo_quadraticForm_typeE₈RootLattice`: the reduction
-  modulo two of the quadratic refinement of `E₈` has Arf invariant `0`.
-* `TauCeti.IntegralLattice.natCard_reduceModTwo_quadraticForm_typeE₈RootLattice_eq_zero` and
-  `TauCeti.IntegralLattice.natCard_reduceModTwo_quadraticForm_typeE₈RootLattice_eq_one`: it
+* `IntegralLattice.arf_reduceModTwo_quadraticForm_typeE₈RootLattice`: the reduction modulo two
+  of the quadratic refinement of `E₈` has Arf invariant `0`.
+* `IntegralLattice.natCard_subtype_reduceModTwo_quadraticForm_typeE₈RootLattice_apply_eq_zero` and
+  `IntegralLattice.natCard_subtype_reduceModTwo_quadraticForm_typeE₈RootLattice_apply_eq_one`: it
   vanishes at `136` classes of `E₈ / 2 E₈` and takes the value `1` at `120`.
 
 ## References
@@ -148,7 +148,7 @@ theorem arf_reduceModTwo_quadraticForm_typeE₈RootLattice :
 /-- **The zeros of the quadratic refinement of `E₈` modulo two.** The reduction modulo two of the
 half-norm quadratic form of the `E₈` root lattice vanishes at exactly `136 = 2 ^ 7 + 2 ^ 3` of the
 `256` classes of `E₈ / 2 E₈`. -/
-theorem natCard_reduceModTwo_quadraticForm_typeE₈RootLattice_eq_zero :
+theorem natCard_subtype_reduceModTwo_quadraticForm_typeE₈RootLattice_apply_eq_zero :
     Nat.card {c : QuotSMulTop (2 : ℤ) typeE₈RootLattice //
       (typeE₈RootLattice.quadraticForm isEven_typeE₈RootLattice).reduceModTwo c = 0} = 136 := by
   classical
@@ -165,7 +165,7 @@ theorem natCard_reduceModTwo_quadraticForm_typeE₈RootLattice_eq_zero :
 /-- **The classes of odd half-norm in `E₈` modulo two.** The reduction modulo two of the half-norm
 quadratic form of the `E₈` root lattice takes the value `1` at exactly `120 = 2 ^ 7 - 2 ^ 3` of
 the `256` classes of `E₈ / 2 E₈`. -/
-theorem natCard_reduceModTwo_quadraticForm_typeE₈RootLattice_eq_one :
+theorem natCard_subtype_reduceModTwo_quadraticForm_typeE₈RootLattice_apply_eq_one :
     Nat.card {c : QuotSMulTop (2 : ℤ) typeE₈RootLattice //
       (typeE₈RootLattice.quadraticForm isEven_typeE₈RootLattice).reduceModTwo c = 1} = 120 := by
   classical

@@ -173,26 +173,15 @@ theorem isTotallyIsotropic_span_iff {s : Set M} :
       (∀ v ∈ s, Q v = 0) ∧ ∀ v ∈ s, ∀ w ∈ s, polar Q v w = 0 := by
   refine ⟨fun h ↦ ⟨fun v hv ↦ h v (Submodule.subset_span hv), fun v hv w hw ↦
     h.polar_eq_zero (Submodule.subset_span hv) (Submodule.subset_span hw)⟩, fun ⟨h₀, h₁⟩ ↦ ?_⟩
-  -- The polar form vanishes on `span R s × s`, hence on `span R s × span R s`.
-  have hleft (x : M) (hx : x ∈ Submodule.span R s) (w : M) (hw : w ∈ s) : polar Q x w = 0 := by
-    induction hx using Submodule.span_induction with
-    | mem v hv => exact h₁ v hv w hw
-    | zero => exact polar_zero_left Q w
-    | add x y _ _ hx hy => rw [polar_add_left, hx, hy, add_zero]
-    | smul a x _ hx => rw [polar_smul_left, hx, smul_zero]
-  have hpolar (x : M) (hx : x ∈ Submodule.span R s) (y : M) (hy : y ∈ Submodule.span R s) :
-      polar Q x y = 0 := by
-    induction hy using Submodule.span_induction with
-    | mem w hw => exact hleft x hx w hw
-    | zero => exact polar_zero_right Q x
-    | add y z _ _ hy hz => rw [polar_add_right, hy, hz, add_zero]
-    | smul a y _ hy => rw [polar_smul_right, hy, smul_zero]
+  -- The polar form vanishes on `span R s × span R s`.
+  have hspan : Submodule.span R s ≤ (Submodule.span R s).orthogonalBilin (polarBilin Q) :=
+    Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦ h₁ x hx y hy
   intro x hx
   induction hx using Submodule.span_induction with
   | mem v hv => exact h₀ v hv
   | zero => exact map_zero Q
   | add x y hx hy hQx hQy =>
-    have h := hpolar x hx y hy
+    have h : polar Q x y = 0 := hspan hy x hx
     rwa [polar, hQx, hQy, sub_zero, sub_zero] at h
   | smul a x _ hQx => rw [QuadraticMap.map_smul, hQx, smul_zero]
 
