@@ -27,9 +27,9 @@ The latter proof also applies to the seminormed quotient by a nonclosed submodul
 
 A Banach space that embeds into a reflexive space by an antilipschitz bounded linear map is
 reflexive (`ContinuousLinearMap.surjective_inclusionInDoubleDual_of_antilipschitz`), since the map
-is an isomorphism onto its range, a closed subspace. Reflexivity is not a property of the norm
-alone, so this transfers it to spaces such as Sobolev spaces whose natural norm is not uniformly
-convex.
+is an isomorphism onto its range, a closed subspace. Unlike uniform convexity, reflexivity is
+invariant under linear isomorphisms and so does not depend on the choice of equivalent norm; this
+transfers it to spaces such as Sobolev spaces whose natural norm is not uniformly convex.
 
 ## References
 

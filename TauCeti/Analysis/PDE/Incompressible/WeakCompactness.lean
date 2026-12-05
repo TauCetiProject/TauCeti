@@ -131,11 +131,9 @@ private theorem exists_antilipschitzWith_pairL : ∃ K, AntilipschitzWith K (pai
     rw [hx]
     calc ‖weakFDerivL E q μ u x‖ = ‖C' (C (weakFDerivL E q μ u x))‖ := by simp [C, C']
       _ ≤ ‖C'‖ * ‖C (weakFDerivL E q μ u x)‖ := C'.le_opNorm _
-  -- `‖u‖² = ‖u‖₂² + ‖∇u‖₂²`, so `‖u‖ ≤ ‖u‖₂ + ‖∇u‖₂`.
   have hu : ‖u‖ ≤ ‖(toLpL E q μ u : Lp E q μ)‖ + ‖weakFDerivL E q μ u‖ := by
-    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-    rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, Submodule.norm_coe]
-    nlinarith [norm_nonneg (toLpL E q μ u), norm_nonneg (weakFDerivL E q μ u)]
+    rw [Submodule.norm_coe]
+    exact norm_le_norm_toLpL_add_norm_weakFDerivL u
   calc ‖u‖ ≤ ‖e (pairL E q μ u)‖ + ‖C'‖ * ‖e (pairL E q μ u)‖ :=
         hu.trans (add_le_add hfst (hD.trans (mul_le_mul_of_nonneg_left hsnd (norm_nonneg C'))))
     _ = (1 + ‖C'‖) * ‖e (pairL E q μ u)‖ := by ring

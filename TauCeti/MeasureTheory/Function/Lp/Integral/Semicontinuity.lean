@@ -106,8 +106,7 @@ theorem exists_setIntegral_lower_comparison {X E : Type*} [MeasurableSpace X]
   set R := LpToLpRestrictCLM X E ℝ μ 2 s
   have hR (f : Lp E 2 μ) : ⇑(R f) =ᵐ[μ.restrict s] f := LpToLpRestrictCLM_coeFn ℝ s f
   have hRv : Tendsto (fun n ↦ toWeakSpace ℝ _ (R (v n))) atTop (𝓝 (toWeakSpace ℝ _ (R w))) :=
-    tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦
-      tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hv (ℓ.comp R)
+    R.tendsto_toWeakSpace_comp hv
   set D : Lp (E →L[ℝ] E →L[ℝ] ℝ) ∞ (μ.restrict s) := (memLp_top_const A).toLp _
   have hDa : ⇑D =ᵐ[μ.restrict s] fun _ ↦ A := (memLp_top_const A).coeFn_toLp
   have hint (f : Lp E 2 μ) : ∫ x in s, D x (R f x) (R f x) ∂μ = ∫ x in s, A (f x) (f x) ∂μ := by

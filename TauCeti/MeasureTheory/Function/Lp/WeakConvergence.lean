@@ -40,12 +40,13 @@ variable {α 𝕜 X Y : Type*} {_ : MeasurableSpace α} {ν : Measure α} {p : �
 
 /-- **Weak and strong limits agree.** If `u n → v` weakly in `Lᵖ(ν; X)` and the functions
 `t ↦ A (u n t)` converge in `Lᵖ(ν; Y)` to some `g`, then they converge to `t ↦ A (v t)`. -/
-theorem tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace (A : X →L[𝕜] Y) {u : ℕ → α → X}
-    (hu : ∀ n, MemLp (u n) p ν) {v : α → X} (hv : MemLp v p ν)
-    (hweak : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp X p ν) ((hu n).toLp (u n))) atTop
+theorem tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace (A : X →L[𝕜] Y) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {u : ι → α → X} (hu : ∀ n, MemLp (u n) p ν) {v : α → X}
+    (hv : MemLp v p ν)
+    (hweak : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp X p ν) ((hu n).toLp (u n))) l
       (𝓝 (toWeakSpace 𝕜 (Lp X p ν) (hv.toLp v))))
-    {g : α → Y} (hg : Tendsto (fun n ↦ eLpNorm (fun t ↦ A (u n t) - g t) p ν) atTop (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm (fun t ↦ A (u n t) - A (v t)) p ν) atTop (𝓝 0) := by
+    {g : α → Y} (hg : Tendsto (fun n ↦ eLpNorm (fun t ↦ A (u n t) - g t) p ν) l (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (fun t ↦ A (u n t) - A (v t)) p ν) l (𝓝 0) := by
   -- `g` lies in `Lᵖ`, since it differs from some `A ∘ u n` by a function of finite norm.
   obtain ⟨n₀, hn₀⟩ := (hg.eventually (gt_mem_nhds zero_lt_one)).exists
   have hdiff : MemLp (fun t ↦ A (u n₀ t) - g t) p ν := memLp_iff.2 (hn₀.trans ENNReal.one_lt_top)
@@ -56,16 +57,15 @@ theorem tendsto_eLpNorm_comp_sub_of_tendsto_toWeakSpace (A : X →L[𝕜] Y) {u 
   set L := A.compLpL p ν
   have hL (f : Lp X p ν) : ⇑(L f) =ᵐ[ν] fun t ↦ A (f t) := A.coeFn_compLpL f
   -- Along the sequence, `L (u n)` converges strongly to `g`, hence weakly.
-  have hstrong : Tendsto (fun n ↦ L ((hu n).toLp (u n))) atTop (𝓝 (hgm.toLp g)) := by
+  have hstrong : Tendsto (fun n ↦ L ((hu n).toLp (u n))) l (𝓝 (hgm.toLp g)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm _ g hgm]
     refine hg.congr fun n ↦ eLpNorm_congr_ae ?_
     filter_upwards [hL ((hu n).toLp (u n)), (hu n).coeFn_toLp] with t h₁ h₂
     rw [Pi.sub_apply, h₁, h₂]
   -- It also converges weakly to `L v`, since `L` is weakly continuous.
-  have hweak' : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp Y p ν) (L ((hu n).toLp (u n)))) atTop
-      (𝓝 (toWeakSpace 𝕜 (Lp Y p ν) (L (hv.toLp v)))) := by
-    refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦ ?_
-    exact TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hweak (ℓ.comp L)
+  have hweak' : Tendsto (fun n ↦ toWeakSpace 𝕜 (Lp Y p ν) (L ((hu n).toLp (u n)))) l
+      (𝓝 (toWeakSpace 𝕜 (Lp Y p ν) (L (hv.toLp v)))) :=
+    L.tendsto_toWeakSpace_comp hweak
   have heq : L (hv.toLp v) = hgm.toLp g :=
     (toWeakSpace 𝕜 (Lp Y p ν)).injective <| tendsto_nhds_unique hweak'
       (((toWeakSpaceCLM 𝕜 (Lp Y p ν)).continuous.tendsto _).comp hstrong)
