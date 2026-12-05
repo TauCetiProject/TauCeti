@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FiberMap
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
