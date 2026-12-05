@@ -61,6 +61,9 @@ universe u
 variable {n : ℕ}
 
 local notation "𝒫" => MvPolynomial (Fin n) ℂ
+local notation "𝒰" => (⊤ : Opens (Fin n → ℂ))
+local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat)
+  (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰)
 
 namespace Ideal
 
@@ -174,6 +177,28 @@ theorem toComplexAnalyticSpaceHomeomorph_apply (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) :
     toComplexAnalyticSpaceHomeomorph I x =
       (eqToHom (toComplexAnalyticSpace_left.{u} I)).base x :=
+  (rfl)
+
+/-- The stalk at a point of the affine analytic model is the holomorphic germ ring at the
+corresponding complex zero modulo the extended defining ideal. -/
+def toComplexAnalyticSpaceStalkEquiv (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left) :
+    (toComplexAnalyticSpace.{u} I).obj.left.presheaf.stalk x ≃+*
+      ((𝒪).stalk (I.toComplexAnalyticSpaceLeftIso.hom.base x).down.val ⧸
+        (𝒪).stalkIdeal I.toHolomorphic (I.toComplexAnalyticSpaceLeftIso.hom.base x).down.val) :=
+  ((asIso (I.toComplexAnalyticSpaceLeftIso.hom.stalkMap x)).commRingCatIsoToRingEquiv.symm).trans
+    (closedAnalyticSubspace.toOverStalkEquiv I.toHolomorphic
+      (I.toComplexAnalyticSpaceLeftIso.hom.base x).down)
+
+/-- Compute the affine stalk equivalence by transporting to the local model and taking the
+class of the resulting germ. -/
+theorem toComplexAnalyticSpaceStalkEquiv_apply (I : Ideal 𝒫)
+    (x : (toComplexAnalyticSpace.{u} I).obj.left)
+    (s : (toComplexAnalyticSpace.{u} I).obj.left.presheaf.stalk x) :
+    toComplexAnalyticSpaceStalkEquiv I x s =
+      closedAnalyticSubspace.toOverStalkEquiv I.toHolomorphic
+        (I.toComplexAnalyticSpaceLeftIso.hom.base x).down
+        ((asIso (I.toComplexAnalyticSpaceLeftIso.hom.stalkMap x)).inv s) :=
   (rfl)
 
 /-- A polynomial class belongs to the comparison point's prime ideal exactly when the
