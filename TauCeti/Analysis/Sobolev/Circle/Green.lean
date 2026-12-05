@@ -160,7 +160,7 @@ private theorem isInvertible_neg_one_smul_inclusion_sub_laplacian (hT : T ≠ 0)
       laplacianAddInclusionEquiv_apply, neg_one_smul]
     abel
   rw [h, ContinuousLinearMap.isInvertible_neg_iff]
-  exact ⟨_, rfl⟩
+  exact ContinuousLinearMap.isInvertible_equiv
 
 /-- **`-∂²` is self-adjoint** on `H⁰` with domain `H²`, for `T ≠ 0`. -/
 theorem isSelfAdjoint_laplacianRealization [CompleteSpace F] (hT : T ≠ 0) :
