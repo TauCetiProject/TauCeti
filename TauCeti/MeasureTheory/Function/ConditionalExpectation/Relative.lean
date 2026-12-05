@@ -7,8 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteLimit
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
@@ -29,12 +27,12 @@ almost everywhere finitely strongly measurable for `μ.trim hm`
 (`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`).
 
 A function `g` is a *relative conditional expectation* of `f` with respect to `m`
-(`TauCeti.IsRelativeCondExp hm μ f g`) if `g` is almost everywhere finitely strongly measurable for
-`μ.trim hm`, that is, `m`-measurable with σ-finite support, and `∫_s g = ∫_s f` for every
-`m`-measurable set `s` on which both `f` and `g` are integrable. No σ-finiteness of `μ.trim hm` is
-assumed. On every `m`-measurable set on which `f` is integrable, so is `g`
-(`TauCeti.IsRelativeCondExp.integrableOn`), and their integrals agree. If `f` is σ-integrable
-with respect to `m`, then:
+(`TauCeti.IsRelativeCondExp hm μ f g`) if `g` is `μ`-almost everywhere equal to a function that
+is finitely strongly measurable for `μ.trim hm`, that is, `m`-measurable with σ-finite support,
+and `∫_s g = ∫_s f` for every `m`-measurable set `s` on which both `f` and `g` are integrable. No
+σ-finiteness of `μ.trim hm` is assumed. On every `m`-measurable set on which `f` is integrable, so
+is `g` (`TauCeti.IsRelativeCondExp.integrableOn`), and their integrals agree. If `f` is
+σ-integrable with respect to `m`, then:
 
 * `g` satisfies `∫⁻_s ‖g‖ₑ ≤ ∫⁻_s ‖f‖ₑ` on every `m`-measurable set `s`
   (`TauCeti.IsRelativeCondExp.setLIntegral_eNorm_le`);
@@ -209,13 +207,15 @@ section IsRelativeCondExp
 variable [NormedSpace ℝ E] {m m0 : MeasurableSpace α}
 
 /-- A function `g` is a **relative conditional expectation** of `f` with respect to a
-sub-σ-algebra `m` if `g` is equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.)
-to an `m`-measurable function supported on a countable union of `m`-measurable sets of finite
-measure, and `∫_s g = ∫_s f` for every `m`-measurable set `s` on which both `f` and `g` are
-integrable. The trimmed measure need not be σ-finite, and `f` need not be integrable. -/
+sub-σ-algebra `m` if `g` is `μ`-almost everywhere equal to an `m`-measurable function supported
+on a countable union of `m`-measurable sets of finite measure, and `∫_s g = ∫_s f` for every
+`m`-measurable set `s` on which both `f` and `g` are integrable. The trimmed measure need not be
+σ-finite, and `f` need not be integrable. -/
 structure IsRelativeCondExp (hm : m ≤ m0) (μ : Measure α) (f g : α → E) : Prop where
-  /-- The candidate is `m`-measurable, with σ-finite support for the trimmed measure. -/
-  aefinStronglyMeasurable_trim : AEFinStronglyMeasurable g (μ.trim hm)
+  /-- The candidate is `μ`-a.e. equal to an `m`-measurable function with σ-finite support for the
+  trimmed measure. -/
+  exists_finStronglyMeasurable_trim_ae_eq :
+    ∃ g₀ : α → E, FinStronglyMeasurable g₀ (μ.trim hm) ∧ g =ᵐ[μ] g₀
   /-- The candidate has the same integral as `f` over every `m`-measurable set on which both are
   integrable. -/
   setIntegral_eq ⦃s : Set α⦄ : MeasurableSet[m] s → IntegrableOn f s μ → IntegrableOn g s μ →
@@ -227,40 +227,41 @@ variable {hm : m ≤ m0} {μ : Measure α} {f f' g g' : α → E}
 conditional expectation. -/
 theorem isRelativeCondExp_self (hf : AEFinStronglyMeasurable f (μ.trim hm)) :
     IsRelativeCondExp hm μ f f :=
-  ⟨hf, fun _ _ _ _ ↦ rfl⟩
+  ⟨⟨hf.mk f, hf.finStronglyMeasurable_mk, ae_eq_of_ae_eq_trim hf.ae_eq_mk⟩, fun _ _ _ _ ↦ rfl⟩
 
 /-- For an integrable function and a σ-algebra on which the trimmed measure is σ-finite, Mathlib's
 conditional expectation is a relative conditional expectation. -/
 theorem isRelativeCondExp_condExp [CompleteSpace E] [SigmaFinite (μ.trim hm)]
     (hf : Integrable f μ) : IsRelativeCondExp hm μ f (μ[f | m]) :=
-  ⟨(integrable_condExp.trim hm stronglyMeasurable_condExp).aefinStronglyMeasurable,
+  ⟨⟨_, stronglyMeasurable_condExp.finStronglyMeasurable _, .rfl⟩,
     fun _ hs _ _ ↦ setIntegral_condExp hm hf hs⟩
 
 namespace IsRelativeCondExp
 
 /-- A relative conditional expectation is almost everywhere equal to an `m`-measurable function. -/
 theorem aestronglyMeasurable (h : IsRelativeCondExp hm μ f g) : AEStronglyMeasurable[m] g μ :=
-  h.aefinStronglyMeasurable_trim.aestronglyMeasurable.of_trim hm
+  have ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  ⟨g₀, hg₀.stronglyMeasurable, hgg₀⟩
 
 /-- A relative conditional expectation is σ-integrable with respect to `m`. -/
 theorem sigmaIntegrable (h : IsRelativeCondExp hm μ f g) : SigmaIntegrable m g μ :=
-  sigmaIntegrable_of_aefinStronglyMeasurable_trim hm h.aefinStronglyMeasurable_trim
+  have ⟨_, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  (sigmaIntegrable_of_aefinStronglyMeasurable_trim hm hg₀.aefinStronglyMeasurable).congr hgg₀.symm
 
 /-- Relative conditional expectations are unchanged when `f` is changed on a null set. -/
 theorem congr_left (h : IsRelativeCondExp hm μ f g) (hff' : f =ᵐ[μ] f') :
     IsRelativeCondExp hm μ f' g :=
-  ⟨h.aefinStronglyMeasurable_trim, fun s hs hf's hgs ↦ by
+  ⟨h.exists_finStronglyMeasurable_trim_ae_eq, fun s hs hf's hgs ↦ by
     rw [h.setIntegral_eq hs (hf's.congr_fun_ae (ae_restrict_of_ae hff'.symm)) hgs,
       integral_congr_ae (ae_restrict_of_ae hff')]⟩
 
-/-- A relative conditional expectation may be changed on a set that is null for the trimmed
-measure, that is, contained in an `m`-measurable null set. -/
-theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ.trim hm] g') :
+/-- A relative conditional expectation may be changed on a null set. -/
+theorem congr_right (h : IsRelativeCondExp hm μ f g) (hgg' : g =ᵐ[μ] g') :
     IsRelativeCondExp hm μ f g' :=
-  have hgg'μ : g =ᵐ[μ] g' := ae_eq_of_ae_eq_trim hgg'
-  ⟨letI := m; h.aefinStronglyMeasurable_trim.congr hgg', fun s hs hfs hg's ↦ by
-    rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'μ.symm)),
-      integral_congr_ae (ae_restrict_of_ae hgg'μ)]⟩
+  have ⟨g₀, hg₀, hgg₀⟩ := h.exists_finStronglyMeasurable_trim_ae_eq
+  ⟨⟨g₀, hg₀, hgg'.symm.trans hgg₀⟩, fun s hs hfs hg's ↦ by
+    rw [← h.setIntegral_eq hs hfs (hg's.congr_fun_ae (ae_restrict_of_ae hgg'.symm)),
+      integral_congr_ae (ae_restrict_of_ae hgg')]⟩
 
 variable [CompleteSpace E]
 
