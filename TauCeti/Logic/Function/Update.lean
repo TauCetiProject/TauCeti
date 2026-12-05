@@ -17,6 +17,8 @@ functions is updated at a point inside or outside `S`. These are the steps that 
 coordinate in and out of a comparison of tuples, as in the matrix entries of operators acting on
 finitely many coordinates of a tuple. It also describes the fibres of `Function.update id b a`,
 the map that sends `b` to `a` and fixes every other point.
+Applying an involution at one coordinate of a dependent function is itself an involution
+(`Function.Involutive.update`).
 
 ## Main results
 
@@ -56,6 +58,11 @@ theorem forall_notMem_iff_forall_notMem_insert {s : Finset α} {a : α} {p : α 
 end Finset
 
 namespace Function
+
+/-- Applying an involution at one coordinate of a dependent function is an involution. -/
+theorem Involutive.update {β : α → Type*} {a : α} {f : β a → β a}
+    (hf : Involutive f) : Involutive (fun g : ∀ a, β a ↦ update g a (f (g a))) := fun g ↦ by
+  simp only [update_self, update_idem, hf (g a), update_eq_self]
 
 variable {β : α → Type*} {S : Finset α} {a : α} {f g : ∀ x, β x} {b : β a}
 

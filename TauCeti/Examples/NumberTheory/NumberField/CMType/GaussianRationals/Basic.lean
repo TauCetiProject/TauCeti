@@ -110,6 +110,14 @@ theorem coe_Φ : (Φ : Set (K →+* ℂ)) = {φ} :=
 theorem coe_star_Φ : ((star Φ : CMType K) : Set (K →+* ℂ)) = {star φ} := by
   rw [CMType.coe_star_eq_image, coe_Φ, Set.image_singleton]
 
+/-- The only embedding in `Φ` is `φ : i ↦ I`. -/
+theorem mem_Φ_iff {ψ : K →+* ℂ} : ψ ∈ Φ ↔ ψ = φ := by
+  rw [← SetLike.mem_coe, coe_Φ, Set.mem_singleton_iff]
+
+/-- The only embedding in `star Φ` is `star φ : i ↦ -I`. -/
+theorem mem_star_Φ_iff {ψ : K →+* ℂ} : ψ ∈ star Φ ↔ ψ = star φ := by
+  rw [← SetLike.mem_coe, coe_star_Φ, Set.mem_singleton_iff]
+
 /-- **Each singleton of an embedding of `ℚ(i)` is a CM type.** -/
 theorem exists_coe_eq_singleton (ψ : K →+* ℂ) : ∃ Ψ : CMType K, (Ψ : Set (K →+* ℂ)) = {ψ} := by
   rcases eq_or_eq_star ψ with rfl | rfl
