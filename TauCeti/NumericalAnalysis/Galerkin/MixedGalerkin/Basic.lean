@@ -96,6 +96,28 @@ structure IsDiscreteMixedSolution : Prop where
   /-- The second equation, `b(uh, q) = g(q)`, tested on `Q_h`. -/
   second : ∀ q ∈ Qh, B uh q = g q
 
+variable {f' : StrongDual 𝕜 V} {g' : StrongDual 𝕜 Q} {u' : V} {p' : Q}
+
+/-- The discrete saddle-point problem is linear: the difference of two discrete solutions solves
+the discrete problem with the difference of the data. -/
+theorem IsDiscreteMixedSolution.sub (h : IsDiscreteMixedSolution A B Vh Qh f g u p)
+    (h' : IsDiscreteMixedSolution A B Vh Qh f' g' u' p') :
+    IsDiscreteMixedSolution A B Vh Qh (f - f') (g - g') (u - u') (p - p') where
+  mem_left := Vh.sub_mem h.mem_left h'.mem_left
+  mem_right := Qh.sub_mem h.mem_right h'.mem_right
+  first v hv := by
+    simp only [map_sub, sub_apply, ← h.first v hv, ← h'.first v hv]
+    ring
+  second q hq := by simp [h.second q hq, h'.second q hq]
+
+/-- `(0, 0)` solves the discrete problem with zero data. -/
+@[simp]
+theorem isDiscreteMixedSolution_zero : IsDiscreteMixedSolution A B Vh Qh 0 0 0 0 where
+  mem_left := Vh.zero_mem
+  mem_right := Qh.zero_mem
+  first _ _ := by simp
+  second _ _ := by simp
+
 /-- On the full spaces, the discrete problem is the saddle-point problem itself. -/
 @[simp]
 theorem isDiscreteMixedSolution_top_top_iff :
@@ -261,8 +283,7 @@ theorem exists_mem_discreteConstraint_norm_sub_le (B : V →L[𝕜] StrongDual �
     {wh : V} (hwh : wh ∈ Vh) :
     ∃ vh ∈ Vh, (∀ q ∈ Qh, B vh q = B u q) ∧ ‖u - vh‖ ≤ (1 + ‖B‖ / βh) * ‖u - wh‖ := by
   -- The form `b` restricted to `V_h × Q_h`.
-  let Bh : Vh →L[𝕜] StrongDual 𝕜 Qh :=
-    ContinuousLinearMap.precomp 𝕜 Qh.subtypeL ∘L B ∘L Vh.subtypeL
+  let Bh := B.bilinearComp Vh.subtypeL Qh.subtypeL
   have hBh : ∀ q, βh * ‖q‖ ≤ ‖Bh.flip q‖ := fun q ↦ by
     have hq : Bh.flip q = (B.flip q).comp Vh.subtypeL := by
       ext v
@@ -282,8 +303,8 @@ theorem exists_mem_discreteConstraint_norm_sub_le (B : V →L[𝕜] StrongDual �
     exact hzn.trans hres
   refine ⟨wh + z, Vh.add_mem hwh z.property, fun q hq ↦ ?_, ?_⟩
   · have := congr($hz ⟨q, hq⟩)
-    simp only [Bh, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      ContinuousLinearMap.precomp_apply] at this
+    simp only [Bh, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply] at this
     rw [map_add, add_apply, this, map_sub, sub_apply]
     ring
   · calc ‖u - (wh + z)‖ = ‖(u - wh) - z‖ := by rw [sub_add_eq_sub_sub]
