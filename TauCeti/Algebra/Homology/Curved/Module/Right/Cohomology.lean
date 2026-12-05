@@ -45,20 +45,6 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
   (S : ShortComplex
     (ForgetEnrichment (CochainComplex (ModuleCat R) ℤ) (CurvedDGRightModuleCat.{u, u, u} h)))
 
-/-- At curvature zero, a module has zero DG-module cohomology exactly when its differential is
-exact, that is, when every cycle is a boundary. -/
-theorem subsingleton_cohomology_iff_exact (M : CurvedDGRightModuleCat.{u, u, u} h) :
-    Subsingleton M.toDG.isDGRightModule.Cohomology ↔
-      Function.Exact M.differential M.differential := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff']
-  refine ⟨fun hM x ↦ ⟨fun hx ↦ ?_, ?_⟩, fun hM z ↦ ?_⟩
-  · exact (IsDGRightModule.mem_boundaries _).mp
-      (hM ⟨x, (M.toDG.isDGRightModule.mem_cycles).mpr hx⟩)
-  · rintro ⟨y, rfl⟩
-    exact M.toDG.isDGRightModule.sq_zero y
-  · rw [IsDGRightModule.mem_boundaries]
-    exact (hM z).1 ((M.toDG.isDGRightModule.mem_cycles).mp z.property)
-
 /-- At curvature zero, the differential of a short-exact totalization has image equal to
 kernel. This is ordinary acyclicity, not a claim that the totalization is contractible. -/
 theorem totalization_differential_exact (hS : S.ShortExact) :
@@ -103,6 +89,7 @@ theorem totalization_differential_exact (hS : S.ShortExact) :
 zero. Since cohomology is internally graded, this also makes every cohomological degree zero. -/
 theorem subsingleton_cohomology_totalization (hS : S.ShortExact) :
     Subsingleton (totalization S).toDG.isDGRightModule.Cohomology :=
-  (subsingleton_cohomology_iff_exact _).2 (totalization_differential_exact S hS)
+  (totalization S).toDG.isDGRightModule.subsingleton_cohomology_iff_exact.2
+    (totalization_differential_exact S hS)
 
 end TauCeti.CurvedDGRightModuleCat

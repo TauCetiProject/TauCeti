@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Cohomology
-public import TauCeti.Algebra.Homology.Curved.Module.Right.Comparison
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Cone.Triangulated
+public import TauCeti.Algebra.Homology.Curved.Module.Right.SecondKind
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 
 /-!
@@ -114,7 +114,7 @@ theorem acyclic_iff_forall_exists (M : CurvedDGRightModuleCat.{u, u, u} h) :
 theorem acyclic_iff_subsingleton_cohomology (M : CurvedDGRightModuleCat.{u, u, u} h) :
     acyclic R h (DGHomotopyCategory.of R M) ↔
       Subsingleton M.toDG.isDGRightModule.Cohomology :=
-  (subsingleton_cohomology_iff_exact M).symm
+  M.toDG.isDGRightModule.subsingleton_cohomology_iff_exact.symm
 
 /-- A contractible module is acyclic: a contraction `k` writes every cycle `x` as the boundary
 `d (k x)`. -/
