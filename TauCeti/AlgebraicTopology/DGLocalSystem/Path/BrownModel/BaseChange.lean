@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Independence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 
 /-!
 # Brown's theorem over a path-connected base

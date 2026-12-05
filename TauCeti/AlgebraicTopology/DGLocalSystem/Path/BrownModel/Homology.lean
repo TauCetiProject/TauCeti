@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Independen
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Transport
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
-import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 -- The coefficient complex is a graded cochain complex and the fibration comparison a graded
 -- cochain map followed by the cubical identification; the proofs of this file compare cochain maps
 -- built on that description, which stays hidden from consumers.

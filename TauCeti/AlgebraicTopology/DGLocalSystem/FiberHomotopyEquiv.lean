@@ -37,8 +37,6 @@ along the Moore-path replacement.
   induces a quasi-isomorphism of DG local systems.
 * `TauCeti.isQuasiIso_fibrationLocalSystemMap_incl`: the DG local system of a map is
   quasi-isomorphic to that of its Moore-path replacement.
-* `TauCeti.quasiIso_normalizedCubicalChainComplex_map_proj`: the projection from the total space of
-  the Moore-path replacement induces a quasi-isomorphism of normalized cubical chains.
 
 ## References
 
@@ -92,17 +90,6 @@ theorem isQuasiIso_fibrationLocalSystemMap_incl (p : C(E, B)) (b : B) :
     simp
   rw [DGRightModuleCat.comp_eq_comp] at hcomp
   exact (isQuasiIso_transportLocalSystemHom hΦ b).of_comp_left hcomp
-
-/-- **The total space of the Moore-path replacement has the chains of the source**: for every map
-`p : E → B`, the projection `E' → E` from the total space of the Moore-path replacement, a
-homotopy inverse of the inclusion (`TauCeti.MooreReplacement.homotopyEquiv`), induces a
-quasi-isomorphism of normalized cubical chains. -/
-theorem quasiIso_normalizedCubicalChainComplex_map_proj (p : C(E, B)) :
-    QuasiIso ((normalizedCubicalChainComplex R).map (TopCat.ofHom (MooreReplacement.proj p))) := by
-  have hproj : (MooreReplacement.homotopyEquiv p).symm.toFun = MooreReplacement.proj p :=
-    ContinuousMap.ext fun x ↦ congrFun (MooreReplacement.coe_homotopyEquiv_symm p) x
-  rw [← hproj]
-  exact (MooreReplacement.homotopyEquiv p).symm.quasiIso_normalizedCubicalChainComplex_map
 
 end TauCeti
 
