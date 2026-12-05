@@ -89,13 +89,6 @@ private theorem isUpperUnitriangular_liftEntries (D : DefiningSystem Γ R n χ) 
   have hc : ¬ (i = 0 ∧ j = Fin.last n) := fun h ↦ absurd hji (by rw [h.1]; exact Fin.not_lt_zero j)
   rw [liftEntries_apply_of_ne D c g hji.ne' hc, D.entry_eq_zero i j (Or.inl hji.le), Pi.zero_apply]
 
-/-- The indices strictly between `i` and `j` pair with neither `i` nor `j` to form the corner. -/
-private theorem not_corner_of_mem_Ioo {i j k : Fin (n + 1)} (hk : k ∈ Finset.Ioo i j) :
-    ¬ (i = 0 ∧ k = Fin.last n) ∧ ¬ (k = 0 ∧ j = Fin.last n) := by
-  rw [Finset.mem_Ioo] at hk
-  exact ⟨fun h ↦ absurd hk.2 (by rw [h.2]; exact not_lt.2 (Fin.le_last j)),
-    fun h ↦ absurd hk.1 (by rw [h.1]; exact Fin.not_lt_zero i)⟩
-
 /-- An entry strictly above the diagonal of a product of two matrices `liftEntries`: by the
 defining equations it is the entry at the product away from the corner, while at the corner it is
 the sum of the two corner entries minus the value of `D`. -/

@@ -156,6 +156,14 @@ theorem dotProduct_sub_one_mulVec_of_mem_center (hn : 0 < n)
   rw [add_sub_cancel_left, single_mulVec]
   simp [dotProduct, Function.update_apply, mul_assoc]
 
+/-- The indices strictly between `i` and `j` pair with neither `i` nor `j` to form the corner
+`(0, n)`. -/
+theorem not_corner_of_mem_Ioo {i j k : Fin (n + 1)} (hk : k ∈ Finset.Ioo i j) :
+    ¬ (i = 0 ∧ k = Fin.last n) ∧ ¬ (k = 0 ∧ j = Fin.last n) := by
+  rw [Finset.mem_Ioo] at hk
+  exact ⟨fun h ↦ absurd hk.2 (by rw [h.2]; exact not_lt.2 (Fin.le_last j)),
+    fun h ↦ absurd hk.1 (by rw [h.1]; exact Fin.not_lt_zero i)⟩
+
 /-- Two elements of `Uₙ₊₁(R)` are congruent modulo the centre exactly when their entries strictly
 above the diagonal agree away from the corner `(0, n)`. Thus these entries are well-defined
 functions on `Uₙ₊₁(R) / Z`. -/

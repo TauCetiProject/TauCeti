@@ -294,9 +294,8 @@ theorem cornerFactorSet_mk (u v : upperUnitriangularGroup (Fin (n + 1)) R) :
   rw [cornerFactorSet_apply]
   -- The intermediate entries are away from the corner.
   refine congrArg _ (Finset.sum_congr rfl fun m hm ↦ ?_)
-  rw [Finset.mem_Ioo] at hm
-  rw [cornerSection_mk_apply_of_not u fun h ↦ hm.2.ne h.2,
-    cornerSection_mk_apply_of_not v fun h ↦ hm.1.ne' h.1]
+  obtain ⟨h1, h2⟩ := not_corner_of_mem_Ioo hm
+  rw [cornerSection_mk_apply_of_not u h1, cornerSection_mk_apply_of_not v h2]
 
 end FactorSet
 
@@ -353,13 +352,11 @@ private theorem cornerFactorSet_ne_swap [Nontrivial R] (hn : 2 ≤ n) :
     QuotientGroup.mk (transvection h1n (1 : R)), ?_, ?_⟩
   · -- The commutator `e₀ₙ(1)` of the two transvections is central.
     rw [← commutatorElement_eq_one_iff_mul_comm, ← QuotientGroup.mk'_apply,
-      ← QuotientGroup.mk'_apply, ← map_commutatorElement, commutatorElement_transvection,
-      QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-    exact transvection_zero_last_mem_center _ _
+      ← QuotientGroup.mk'_apply, ← map_commutatorElement, commutatorElement_transvection]
+    simpa using transvection_zero_last_mem_center _ _
   · rw [cornerFactorSet_mk, cornerFactorSet_mk, Ne, EmbeddingLike.apply_eq_iff_eq,
-      Finset.sum_eq_single_of_mem k h1 fun m hm hm1 ↦ ?_, Finset.sum_eq_zero fun m hm ↦ ?_,
-      coe_transvection_apply_same, coe_transvection_apply_same, mul_one]
-    · exact one_ne_zero
+      Finset.sum_eq_single_of_mem k h1 fun m hm hm1 ↦ ?_, Finset.sum_eq_zero fun m hm ↦ ?_]
+    · simp
     · -- Row `0` of `e₁ₙ(1)` is that of the identity.
       rw [coe_transvection_apply_of_ne _ _ fun h ↦ h01.ne' h.1,
         one_apply_ne (Finset.mem_Ioo.1 hm).1.ne, zero_mul]
@@ -379,8 +376,8 @@ theorem cornerExtensionClass_eq_zero_iff [Nontrivial R] :
     obtain ⟨x, y, hxy, hne⟩ := cornerFactorSet_ne_swap (R := R)
       (by have := NeZero.pos n; omega : 2 ≤ n)
     refine hne ?_
-    rw [← hc, ← hc, hxy, trivialMulDistribMulAction_smul, trivialMulDistribMulAction_smul,
-      div_mul_eq_mul_div, div_mul_eq_mul_div, mul_comm (c x)]
+    rw [← hc, ← hc, hxy, trivialMulDistribMulAction_smul, trivialMulDistribMulAction_smul]
+    exact div_mul_comm _ _ _
   · -- For `n = 1` there is no index strictly between `0` and `n`.
     intro hn
     refine ⟨1, fun x y ↦ ?_⟩
