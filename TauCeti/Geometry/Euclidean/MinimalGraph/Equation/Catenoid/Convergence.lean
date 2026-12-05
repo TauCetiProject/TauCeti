@@ -253,8 +253,8 @@ theorem tendstoUniformlyOn_iteratedFDeriv_scaledUpperCatenoidHeight (k : ℕ) {r
     have hxL : ‖x‖ • v ∈ L := ⟨‖x‖, hx, rfl⟩
     have hvx : ‖x‖ = ‖‖x‖ • v‖ := by rw [norm_smul, Real.norm_of_nonneg (norm_nonneg x), hv,
       mul_one]
-    obtain ⟨e, -, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq
-      0 x (‖x‖ • v) hvx (by simp)
+    obtain ⟨e, -, he⟩ : ∃ e : E ≃ₗᵢ[ℝ] E, e 0 = 0 ∧ e x = ‖x‖ • v :=
+      TauCeti.exists_linearIsometryEquiv_apply_eq_self_and_apply_eq 0 x (‖x‖ • v) hvx (by simp)
     have hrad : scaledUpperCatenoidHeight a ∘ e = scaledUpperCatenoidHeight a := by
       ext y
       simp [scaledUpperCatenoidHeight]
