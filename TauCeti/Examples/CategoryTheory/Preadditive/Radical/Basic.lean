@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
+public import TauCeti.Algebra.Category.FGModuleCat.Radical
 public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
+public import TauCeti.Algebra.Category.FGModuleCat.Residue.Radical
 public import TauCeti.Algebra.Category.FGModuleCat.Semisimple
 public import TauCeti.CategoryTheory.AlmostSplit.Components
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
@@ -23,7 +25,8 @@ public import TauCeti.Examples.CategoryTheory.Preadditive.Radical.HaradaSai
   whose square is zero
   (`FGModuleCat.hom_one_mem_maximalIdeal_of_mem_jacobsonRadical`), but the categorical
   `rad²(R, R)` contains the nonzero composite `R ⟶ R/𝔪 ⟶ R`
-  (`TauCeti.residueSequence_g_comp_f_mem_jacobsonRadicalSq_and_ne_zero`). For `rad³ = 0` and
+  (`TauCeti.residueSequence_g_comp_f_mem_jacobsonRadicalSq`,
+  `TauCeti.residueSequence_g_comp_f_ne_zero`). For `rad³ = 0` and
   `rad² ≠ 0` in `mod R` see
   `TauCeti.jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot`.
 * The endpoint hypotheses of the irreducibility criterion
@@ -47,23 +50,6 @@ section SquareZero
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {ε : R}
   (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0)
-
-/-- Over a local ring `R`, a radical endomorphism `f` of `R` in `mod R` sends `1` into the maximal
-ideal: if `f 1` were a unit `u`, then `f ≫ u⁻¹ = 𝟙`, which is not radical. -/
-theorem _root_.FGModuleCat.hom_one_mem_maximalIdeal_of_mem_jacobsonRadical
-    {f : FGModuleCat.of R R ⟶ FGModuleCat.of R R} (hf : f ∈ jacobsonRadical _ _) :
-    f.hom.hom 1 ∈ maximalIdeal R := by
-  refine (mem_maximalIdeal _).2 fun hu ↦ ?_
-  obtain ⟨v, hv⟩ := hu.exists_right_inv
-  have h1 : v • f = 𝟙 _ := by
-    ext
-    simp only [FGModuleCat.hom_hom_smul, LinearMap.smul_apply, smul_eq_mul, mul_comm v, hv,
-      ObjectProperty.FullSubcategory.id_hom, ModuleCat.hom_id, LinearMap.id_coe, id_eq]
-  have h0 : 𝟙 _ - f ≫ (v • 𝟙 (FGModuleCat.of R R)) = 0 := by
-    rw [Linear.comp_smul, Category.comp_id, h1, sub_self]
-  have := mem_jacobsonRadical_iff_isIso_id_sub_comp_right.1 hf (v • 𝟙 _)
-  rw [h0] at this
-  exact (FGModuleCat.indecomposable_self R).1 ((isIsoZero_iff_source_target_isZero _ _).1 this).1
 
 include hm hε in
 /-- **The square of the ring radical of `End_R(R) ≅ R` is zero**: a radical endomorphism of `R` is
@@ -89,7 +75,8 @@ ring radical of `End_R(R)`. -/
 example : (residueSequence hm hε).g ≫ (residueSequence hm hε).f ∈
       jacobsonRadicalSq (FGModuleCat.of R R) (FGModuleCat.of R R) ∧
     (residueSequence hm hε).g ≫ (residueSequence hm hε).f ≠ 0 :=
-  residueSequence_g_comp_f_mem_jacobsonRadicalSq_and_ne_zero hm hε hε₀
+  ⟨residueSequence_g_comp_f_mem_jacobsonRadicalSq hm hε hε₀,
+    residueSequence_g_comp_f_ne_zero hm hε hε₀⟩
 
 include hm hε hε₀ in
 /-- **The endpoint hypotheses of the irreducibility criterion are needed.** For `S = R/𝔪` and
