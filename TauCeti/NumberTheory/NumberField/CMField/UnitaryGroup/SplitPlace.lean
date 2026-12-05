@@ -58,6 +58,10 @@ Hecke eigenforms on unitary groups are read at split places.
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace`: elements trivial at `w` and `conj w`
   commute with the image of `ι_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.cut_pair_eq_ofSplitPlace`: cutting `g ∈ G_f` along
+  `{w, w.conjPlace}` recovers `ι_w(g_w)`.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_proj_mul_cut_compl`: every `g ∈ G_f` factors as
+  `ι_w(g_w)` times its cut off `{w, w.conjPlace}`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`: for any family of
   places pairwise distinct and pairwise non-conjugate (so all split), every family of local integral
   matrices `kᵢ ∈ GL_n(𝒪_{wᵢ})` lifts to `g ∈ K₀` supported on the places and their conjugates.
@@ -255,6 +259,30 @@ theorem commute_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace 
   · rw [mem_supportedOn_iff.1 hg u (Set.notMem_compl_iff.2 hu), one_mul, mul_one]
   · obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
     rw [proj_ofSplitPlace_of_ne hw hu hu', one_mul, mul_one]
+
+/-- Cutting `g ∈ G_f` along `{w, w.conjPlace}` at a split place `w` recovers
+`ofSplitPlace E ι w hw (proj E ι w g)`. -/
+theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) (preimage_conjPlace_pair w) g =
+      ofSplitPlace E ι w hw (proj E ι w g) := by
+  refine ext_proj fun u ↦ ?_
+  rcases eq_or_ne u w with rfl | hu
+  · rw [proj_cut_of_mem _ g (Set.mem_insert u _), proj_ofSplitPlace_self]
+  rcases eq_or_ne u w.conjPlace with rfl | hu'
+  · rw [proj_cut_of_mem _ g (Set.mem_insert_of_mem _ rfl), proj_conjPlace_ofSplitPlace,
+      proj_conjPlace]
+  · rw [proj_cut_of_notMem _ g (by simp [hu, hu']), proj_ofSplitPlace_of_ne hw hu hu']
+
+/-- Every element `g ∈ G_f` factors at a split place `w` as the product of its split-place
+component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
+theorem ofSplitPlace_proj_mul_cut_compl {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    ofSplitPlace E ι w hw (proj E ι w g) *
+        cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
+          (preimage_conjPlace_compl_pair w) g = g := by
+  rw [← cut_pair_eq_ofSplitPlace hw g]
+  exact cut_mul_cut_compl (preimage_conjPlace_pair w) g
 
 end finiteAdelicUnitaryGroup
 

@@ -9,9 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Covering
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Circle
 import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
@@ -48,7 +52,12 @@ there:
   rotations by `d`-th roots of unity exactly when `d ∣ k`
   (`TauCeti.CircleQuotient.forall_coe_smul_zpow_eq_iff`), and exactly then it is the pullback of
   a function on the quotient (`TauCeti.CircleQuotient.exists_comp_mk_eq_zpow_iff`); for `d > 1`
-  the mode `z ↦ z` is not (`TauCeti.CircleQuotient.not_exists_comp_mk_eq_coe`).
+  the mode `z ↦ z` is not (`TauCeti.CircleQuotient.not_exists_comp_mk_eq_coe`);
+* an invariant mode has frequency `k = d j`, and the function it descends to is an eigenfunction
+  of the Laplacian of the quotient with the eigenvalue `-d² j²` of the mode on `S¹`
+  (`TauCeti.CircleQuotient.laplaceBeltrami_eq_of_comp_mk_eq`,
+  `TauCeti.CircleQuotient.exists_comp_mk_eq_and_laplaceBeltrami_eq`), because the projection is a
+  local Riemannian isometry and so intertwines the two Laplacians.
 
 ## References
 
@@ -62,7 +71,7 @@ public section
 
 noncomputable section
 
-open Bundle Function MeasureTheory Real Set
+open Bundle Function MeasureTheory Real Set TauCeti.Manifold
 open scoped ContDiff ENNReal InnerProductSpace Manifold TauCeti.RoundCircle
 
 namespace TauCeti
@@ -290,6 +299,43 @@ theorem not_exists_comp_mk_eq_coe (hd : 1 < d) :
   simp only [zpow_one] at h
   rw [h, Int.natCast_dvd_ofNat]
   exact Nat.not_dvd_of_pos_of_lt one_pos hd
+
+/-! ### Eigenvalues of the descended modes -/
+
+/-- **The descended Fourier modes are eigenfunctions of the Laplacian of the quotient.** If a
+function `f` on the quotient by the rotations by `d`-th roots of unity pulls back to the invariant
+mode `z ↦ L (z ^ (d j))`, read through a real-linear form `L` on `ℂ`, then
+`Δ f = -d² j² f`: the eigenvalue of the mode `e^(i d j x)` on the circle
+(`TauCeti.laplaceBeltrami_clm_zpow_coe_circle`). -/
+theorem laplaceBeltrami_eq_of_comp_mk_eq (L : ℂ →L[ℝ] ℝ) (j : ℤ) {f : CircleQuotient d → ℝ}
+    (hf : ∀ z, f (mk d z) = L ((z : ℂ) ^ (d * j))) (y : CircleQuotient d) :
+    laplaceBeltrami (𝓡 1) f y = -((d : ℝ) ^ 2 * j ^ 2) * f y := by
+  obtain ⟨z, rfl⟩ := mk_surjective d y
+  have hcomp : f ∘ mk d = fun q : Circle ↦ L ((q : ℂ) ^ ((d : ℤ) * j)) := funext hf
+  -- `Circle` is the unit sphere of `ℂ` with its round metric (`TauCeti.roundMetricCircle` unfolds
+  -- to the sphere's), so the eigenvalue computation on the sphere applies to the pullback.
+  have hcircle : laplaceBeltrami (𝓡 1) (f ∘ mk d) z =
+      -((((d : ℤ) * j : ℤ) : ℝ) ^ 2) * f (mk d z) := by
+    rw [hcomp, hf]
+    exact laplaceBeltrami_clm_zpow_coe_circle L _ z
+  have hsmooth : ContMDiffAt (𝓡 1) 𝓘(ℝ) 2 f (mk d z) :=
+    ((isLocalDiffeomorph_mk d (k := 2) z).contMDiffAt_comp_iff le_rfl).1
+      (hcomp ▸ ((contMDiff_clm_zpow_coe_circle L _).of_le (by simp)).contMDiffAt)
+  rw [← (isLocalRiemannianIsometry_mk d).laplaceBeltrami_comp hsmooth, hcircle]
+  push_cast
+  ring
+
+/-- **The invariant modes descend to eigenfunctions.** For every `j : ℤ` and real-linear form `L`
+on `ℂ`, the invariant mode `z ↦ L (z ^ (d j))` on the circle is the pullback of a function on the
+quotient by the rotations by `d`-th roots of unity, and that function satisfies `Δ f = -d² j² f`,
+with the same eigenvalue as the mode on the circle. -/
+theorem exists_comp_mk_eq_and_laplaceBeltrami_eq (L : ℂ →L[ℝ] ℝ) (j : ℤ) :
+    ∃ f : CircleQuotient d → ℝ, (∀ z, f (mk d z) = L ((z : ℂ) ^ (d * j))) ∧
+      ∀ y, laplaceBeltrami (𝓡 1) f y = -((d : ℝ) ^ 2 * j ^ 2) * f y := by
+  obtain ⟨g, hg⟩ := (exists_comp_mk_eq_zpow_iff d (d * j)).2 (dvd_mul_right _ _)
+  have hf : ∀ z, (L ∘ g) (mk d z) = L ((z : ℂ) ^ (d * j)) := fun z ↦ by
+    rw [Function.comp_apply, hg]
+  exact ⟨L ∘ g, hf, laplaceBeltrami_eq_of_comp_mk_eq d L j hf⟩
 
 end CircleQuotient
 

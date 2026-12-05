@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -43,6 +42,27 @@ run counterclockwise and those of the negative plane clockwise around the pole
 swept by the loops converging to `x`. A constant plane at a point, with the constant loop at that
 point, has the trivial cap (`TauCeti.Floer.PSSPlane.rawCap_const`).
 
+The cap does not change along a continuous family of planes `u μ`, `μ ∈ [0, 1]`, whose end loops
+converge to the same loop `γ` locally uniformly in `μ`, as along a path in a moduli space of
+planes with fixed asymptotics (`TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
+`TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
+`TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`): the free homotopies of loops traced by
+the planes form a continuous family (`TauCeti.continuous_asymptoticLoopHomotopy_family`), whose
+starts are the constant loops at the images of the pole, and transport of the trivial cap along
+such a family is constant (`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`). A sphere
+bubbling off at the end of the planes would change the cap; the locally uniform convergence at the
+end excludes it.
+
+A plane asymptotic to an input of a seamed pair of pants glues into that input, as in the unit of
+the pair-of-pants product, and leaves a seamed cylinder from the other input to the output: the
+pair of pants capped by the disc of the plane
+(`TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+`TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`). Its class is the class of the pair of
+pants relative to a reference cap class `r` of that input plus the class `r -ᵥ u` in which the
+plane is counted
+(`TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapLeft_rawCap`,
+`TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapRight_rawCap`).
+
 ## Main definitions
 
 * `TauCeti.Floer.PSSPlane.endLoopMap`: the end loops of a map of the plane, as a map of the
@@ -52,6 +72,19 @@ point, has the trivial cap (`TauCeti.Floer.PSSPlane.rawCap_const`).
 * `TauCeti.Floer.PSSPlane.rawCap`, `TauCeti.Floer.PSSPlane.capClass`,
   `TauCeti.Floer.PSSPlane.orbitCapClass`: the raw cap of a plane, its cap class, and its cap class
   as a cap of a contractible orbit.
+
+## Main results
+
+* `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
+  `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
+  `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
+  continuous family of planes with a fixed asymptotic loop.
+* `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+  `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`: a plane glued into an input of a seamed
+  pair of pants gives a seamed cylinder.
+* `TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapLeft_rawCap`,
+  `TauCeti.Floer.PSSPlane.cylinderClass_cylinderGlue_pantsCapRight_rawCap`: the classes of the
+  pair of pants and of the plane add.
 
 ## References
 
@@ -96,12 +129,20 @@ omit [TopologicalSpace X] in
 theorem endLoopMap_const (p : PSSPlane) (y : X) : p.endLoopMap (fun _ ↦ y) = fun _ ↦ y :=
   (rfl)
 
+/-- The end loops of a continuous family of maps of the plane are continuous jointly in the
+member, the height and the angle. -/
+theorem continuous_endLoopMap_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) :
+    Continuous fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2 :=
+  hu.comp (continuous_fst.prodMk ((contDiff_realChart
+    (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp (by fun_prop)))
+
 /-- The end loops of a continuous map of the plane are continuous jointly in the height and the
 angle. -/
 theorem continuous_endLoopMap (p : PSSPlane) (hu : Continuous u) :
     Continuous (p.endLoopMap u) :=
-  hu.comp ((contDiff_realChart (p.contDiff_cylindricalEndLift (n := 0))).continuous.comp
-    (by fun_prop))
+  (p.continuous_endLoopMap_family (u := fun _ : Unit ↦ u) (hu.comp continuous_snd)).comp
+    (Continuous.prodMk_right ())
 
 omit [TopologicalSpace X] in
 /-- The end loops of a map of the plane have period one in the angle, so they are loops on
@@ -110,11 +151,13 @@ theorem periodic_endLoopMap (p : PSSPlane) (u : ℝ × ℝ → X) (s : ℝ) :
     Function.Periodic (fun t ↦ p.endLoopMap u (s, t)) 1 :=
   p.periodic_comp_realChart_cylindricalEndLift u (p.endSign * s)
 
-/-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
-`-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
-`0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
-theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
-    Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) := by
+omit [TopologicalSpace X] in
+/-- As the height `s` tends to `-∞`, the points `φ(ε s + i t)` of the end lift shrink to the pole
+`0`, jointly with the angular coordinate. -/
+private theorem tendsto_endPoint_atBot (p : PSSPlane) (l : Filter ℝ) :
+    Tendsto (fun z : ℝ × ℝ ↦
+      Complex.equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * z.1) + ↑z.2 * Complex.I)))
+      (atBot ×ˢ l) (𝓝 0) := by
   -- The norm of the point of the end lift is `exp (2π s)`, which tends to `0`.
   have hnorm : Tendsto (fun z : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm
       (realChart p.cylindricalEndLift (p.endSign * z.1, z.2))) (atBot ×ˢ l) (𝓝 0) := by
@@ -125,8 +168,15 @@ theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Fil
     rw [norm_symm_realChart_cylindricalEndLift, ← mul_assoc p.endSign, endSign_mul_endSign,
       one_mul]
   have h0 : Complex.equivRealProdCLM (0 : ℂ) = 0 := map_zero _
-  exact hu.tendsto.comp (((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr
-    fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _)
+  exact ((h0 ▸ Complex.equivRealProdCLM.continuous.tendsto 0).comp hnorm).congr fun z ↦ by
+    rw [Function.comp_apply, Complex.equivRealProdCLM.apply_symm_apply, realChart_mk]
+
+/-- **The end loops of a plane shrink to the image of the pole.** As the height `s` tends to
+`-∞`, the circles `φ(ε s + i t)` of the end lift shrink to `0`, so for a map `u` continuous at
+`0` the end loops converge to `u(0)`, jointly with the angular coordinate. -/
+theorem tendsto_endLoopMap_atBot (p : PSSPlane) (hu : ContinuousAt u 0) (l : Filter ℝ) :
+    Tendsto (p.endLoopMap u) (atBot ×ˢ l) (𝓝 (u 0)) :=
+  (hu.tendsto.comp (p.tendsto_endPoint_atBot l)).congr fun z ↦ (p.endLoopMap_apply u z).symm
 
 /-- **The free homotopy of loops traced by the end loops of a plane.** Let `u` be a continuous map
 of the plane, in the real coordinates `ℝ × ℝ` of `ℂ`, whose end loops `t ↦ u(φ(ε s + i t))`
@@ -175,6 +225,53 @@ theorem rawCap_const (p : PSSPlane) :
   rw [rawCap_def, endLoopHomotopy, asymptoticLoopHomotopy_eq_refl _ _ _ _ fun _ _ ↦ by simp]
   exact RawCap.transportAlong_refl _
 
+/-- **The end loops of a continuous family of planes shrink to the images of the pole**, locally
+uniformly in the member: for maps `u μ` of the plane, continuous jointly in the member and the
+point at `(μ, 0)`, the end loops of `u ν` converge to `u μ (0)` as `ν → μ` and the height tends to
+`-∞`. -/
+theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} {μ : Λ} (hu : ContinuousAt (fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) (μ, 0))
+    (l : Filter ℝ) :
+    Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2) (𝓝 μ ×ˢ (atBot ×ˢ l))
+      (𝓝 (u μ 0)) :=
+  (hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
+    tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
+
+/-- **The cap of a plane is constant along a continuous family of planes** with a fixed
+asymptotic loop. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the plane, continuous jointly in `μ` and
+the point, whose end loops converge to the loop `γ`, jointly with the angular coordinate and
+locally uniformly in `μ`. Then `u 0` and `u 1` have the same raw cap. This is the invariance of
+the cap of a plane along a path in a moduli space of planes with fixed asymptotics, whose planes
+are counted by their cap. -/
+theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ → X}
+    (hu : Continuous fun q : unitInterval × ℝ × ℝ ↦ u q.1 q.2)
+    (hγu : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : Continuous (u 0)) (hγ₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : Continuous (u 1)) (hγ₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    p.rawCap hu₀ hγ₀ = p.rawCap hu₁ hγ₁ := by
+  have hum (μ : unitInterval) : Continuous (u μ) :=
+    hu.comp ((continuous_const : Continuous fun _ : ℝ × ℝ ↦ μ).prodMk continuous_id)
+  have hγm (μ : unitInterval) (t : unitInterval) :
+      Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
+    (hγu μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
+  have hF : Continuous fun q : unitInterval × unitInterval × unitInterval ↦
+      p.endLoopHomotopy (hum q.1) (hγm q.1) q.2 := by
+    simp only [endLoopHomotopy]
+    exact continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
+      (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
+      (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
+      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
+      (p.continuous_endLoopMap_family hu)
+      ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+        fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
+      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
+  rw [rawCap_def, rawCap_def]
+  exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
+    (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
+
 end Raw
 
 section Spherical
@@ -208,6 +305,19 @@ theorem capClass_eq_transportAlong (p : PSSPlane) (hu : Continuous u)
         (SphericalCapClass.mk ω c (𝟙 _)) := by
   rw [SphericalCapClass.transportAlong_mk, capClass_def, rawCap_def]
 
+/-- **The cap class of a plane is constant along a continuous family of planes** with a fixed
+asymptotic loop, as in `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`. -/
+theorem capClass_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ → X}
+    (hu : Continuous fun q : unitInterval × ℝ × ℝ ↦ u q.1 q.2)
+    (hγu : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t)))
+    (hu₀ : Continuous (u 0)) (hγ₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu₁ : Continuous (u 1)) (hγ₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (u 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    p.capClass ω c hu₀ hγ₀ = p.capClass ω c hu₁ hγ₁ := by
+  rw [capClass_def, capClass_def, p.rawCap_eq_of_continuous hu hγu hu₀ hγ₀ hu₁ hγ₁]
+
 end Spherical
 
 section Orbit
@@ -239,6 +349,97 @@ theorem toSphericalCapClass_orbitCapClass (p : PSSPlane) (hv : Continuous v)
       p.capClass ω c hv (γ := orbitLoop x) (fun t ↦ by simpa using hx t) :=
   Equiv.apply_symm_apply _ _
 
+/-- **The cap class of a plane asymptotic to an orbit is constant along a continuous family of
+planes** asymptotic to that orbit, as in `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`. -/
+theorem orbitCapClass_eq_of_continuous (p : PSSPlane) {v : unitInterval → ℝ × ℝ → M}
+    (hv : Continuous fun q : unitInterval × ℝ × ℝ ↦ v q.1 q.2)
+    (hxv : ∀ μ (t : unitInterval), Tendsto (fun q : unitInterval × ℝ × ℝ ↦ p.endLoopMap (v q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (x.val t)))
+    (hv₀ : Continuous (v 0)) (hx₀ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (v 0)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t)))
+    (hv₁ : Continuous (v 1)) (hx₁ : ∀ t : unitInterval,
+      Tendsto (p.endLoopMap (v 1)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x.val t))) :
+    p.orbitCapClass ω c hv₀ hx₀ = p.orbitCapClass ω c hv₁ hx₁ := by
+  rw [← OrbitCapClass.toSphericalCapClass.injective.eq_iff, toSphericalCapClass_orbitCapClass,
+    toSphericalCapClass_orbitCapClass]
+  exact p.capClass_eq_of_continuous ω c hv (fun μ t ↦ by simpa using hxv μ t) _ _ _ _
+
 end Orbit
+
+/-! ### Planes glued into an input of a pair of pants -/
+
+section PantsGlue
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
+  {X₀ X₁ X₂ : ℝ → (x : M) → TangentSpace I x} {x₀ : contractiblePeriodicSolutions X₀ 1}
+  {x₁ : contractiblePeriodicSolutions X₁ 1} {x₂ : contractiblePeriodicSolutions X₂ 1}
+  {v : ℝ × ℝ → M}
+  (ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ)
+  (c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ)
+  (p₁ : Path (x₁.val 0) (x₀.val 0)) (p₂ : Path (x₂.val 0) (x₀.val 0))
+  (P : (⟨orbitLoop x₀⟩ : FundamentalGroupoid (Ω M (x₀.val 0))) ⟶
+    ⟨(p₁.conjLoop (orbitLoop x₁)).trans (p₂.conjLoop (orbitLoop x₂))⟩)
+
+/-- **A plane glued into the first input of a seamed pair of pants** gives a seamed cylinder from
+the second input to the output: gluing the cap class of a plane `v` asymptotic to `x₁` and a cap
+class of `x₂` along `P` is gluing the cap class of `x₂` along the cylinder with seam `p₂` left by
+capping the first input of `P` with the disc of the plane, its raw cap transported along `p₁`. -/
+theorem pantsGlue_orbitCapClass_left (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₁.val t))) :
+    OrbitCapClass.pantsGlue p₁ p₂ P (p.orbitCapClass ω c hv hx) =
+      OrbitCapClass.cylinderGlue p₂ (RawCap.pantsCapLeft P
+        (RawCap.transport p₁ (p.rawCap hv (γ := orbitLoop x₁) fun t ↦ by simpa using hx t))) :=
+  OrbitCapClass.pantsGlue_eq_cylinderGlue_left p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def])
+
+/-- **A plane glued into the second input of a seamed pair of pants** gives a seamed cylinder from
+the first input to the output: gluing a cap class of `x₁` and the cap class of a plane `v`
+asymptotic to `x₂` along `P` is gluing the cap class of `x₁` along the cylinder with seam `p₁` left
+by capping the second input of `P` with the disc of the plane, its raw cap transported along
+`p₂`. -/
+theorem pantsGlue_orbitCapClass_right (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₂.val t))) :
+    (OrbitCapClass.pantsGlue p₁ p₂ P · (p.orbitCapClass ω c hv hx)) =
+      OrbitCapClass.cylinderGlue p₁ (RawCap.pantsCapRight P
+        (RawCap.transport p₂ (p.rawCap hv (γ := orbitLoop x₂) fun t ↦ by simpa using hx t))) :=
+  OrbitCapClass.pantsGlue_eq_cylinderGlue_right p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def])
+
+variable [PathConnectedSpace M]
+
+/-- **Classes add when a plane is glued into the first input.** A plane `v` asymptotic to `x₁` is
+counted in the class `r₁ -ᵥ u` relative to a reference cap class `r₁`, where `u` is its cap
+class. The class of the seamed cylinder of `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
+relative to caps `q₂` of `x₂` and `q₀` of `x₀`, is the class of `P` relative to `r₁`, `q₂`, `q₀`
+plus the class of the plane. -/
+theorem cylinderClass_cylinderGlue_pantsCapLeft_rawCap (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₁.val t)))
+    (r₁ : OrbitCapClass ω c x₁) (q₂ : OrbitCapClass ω c x₂) (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (OrbitCapClass.cylinderGlue p₂ (RawCap.pantsCapLeft P
+        (RawCap.transport p₁ (p.rawCap hv (γ := orbitLoop x₁) fun t ↦ by simpa using hx t))))
+        q₂ q₀ =
+      productClass (OrbitCapClass.pantsGlue p₁ p₂ P) r₁ q₂ q₀ + (r₁ -ᵥ p.orbitCapClass ω c hv hx) :=
+  OrbitCapClass.cylinderClass_cylinderGlue_pantsCapLeft p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def]) r₁ q₂ q₀
+
+/-- **Classes add when a plane is glued into the second input.** A plane `v` asymptotic to `x₂` is
+counted in the class `r₂ -ᵥ u` relative to a reference cap class `r₂`, where `u` is its cap
+class. The class of the seamed cylinder of `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`,
+relative to caps `q₁` of `x₁` and `q₀` of `x₀`, is the class of `P` relative to `q₁`, `r₂`, `q₀`
+plus the class of the plane. -/
+theorem cylinderClass_cylinderGlue_pantsCapRight_rawCap (p : PSSPlane) (hv : Continuous v)
+    (hx : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (x₂.val t)))
+    (r₂ : OrbitCapClass ω c x₂) (q₁ : OrbitCapClass ω c x₁) (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (OrbitCapClass.cylinderGlue p₁ (RawCap.pantsCapRight P
+        (RawCap.transport p₂ (p.rawCap hv (γ := orbitLoop x₂) fun t ↦ by simpa using hx t))))
+        q₁ q₀ =
+      productClass (OrbitCapClass.pantsGlue p₁ p₂ P) q₁ r₂ q₀ + (r₂ -ᵥ p.orbitCapClass ω c hv hx) :=
+  OrbitCapClass.cylinderClass_cylinderGlue_pantsCapRight p₁ p₂ P
+    (by rw [toSphericalCapClass_orbitCapClass, capClass_def]) r₂ q₁ q₀
+
+end PantsGlue
 
 end TauCeti.Floer.PSSPlane

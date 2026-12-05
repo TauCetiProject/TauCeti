@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.LinearAlgebra.Matrix.Cartan.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Classification and cycle orthogonality of simply-laced diagram symmetries

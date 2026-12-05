@@ -623,6 +623,14 @@ theorem lowerOrderL_apply (w : C.sobolevSections μ p (k + 1)) (i : Fin C.n)
   rw [← Wkp.lowerOrderL_apply]
   rfl
 
+/-- The tuple underlying the Sobolev section with its highest derivative forgotten is obtained by
+forgetting the highest derivative of every component of the tuple. -/
+theorem coe_lowerOrderL (w : C.sobolevSections μ p (k + 1)) :
+    (C.lowerOrderL μ p k w : C.SobolevData μ p k) =
+      SobolevData.mapL (fun _ ↦ Wkp.lowerOrderL k) (w : C.SobolevData μ p (k + 1)) := by
+  funext i j
+  rw [lowerOrderL_apply, SobolevData.mapL_apply, Wkp.lowerOrderL_apply]
+
 /-- Forgetting the highest derivative does not change the chart data. -/
 @[simp]
 theorem chartValueL_coe_lowerOrderL (w : C.sobolevSections μ p (k + 1)) (i : Fin C.n) :
@@ -1023,6 +1031,15 @@ theorem fiberMap_apply (L : G₁ →L[ℝ] G₂) {U U' : Opens E} (hU : U' ≤ U
     fiberMap μ p k L hU w c = ∑ a, LinearMap.toMatrix (finBasis ℝ G₁) (finBasis ℝ G₂)
       L.toLinearMap c a • Wkp.restrictL hU k (w a) := by
   simp [fiberMap]
+
+/-- The constant fibre map of the identity restricts every component. -/
+@[simp]
+theorem fiberMap_id {U U' : Opens E} (hU : U' ≤ U) :
+    fiberMap μ p k (ContinuousLinearMap.id ℝ G₁) hU =
+      ContinuousLinearMap.piMap fun _ ↦ Wkp.restrictL hU k := by
+  ext1 w
+  funext c
+  simp [Matrix.one_apply]
 
 /-- Almost everywhere on `U'`, the values of the components of the image of `w` under the constant
 fibre map `L` are the matrix of `L` applied to the values of the components of `w`. -/
