@@ -11,7 +11,6 @@ public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
