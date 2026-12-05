@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Roth.ApproximationCl
 public import TauCeti.NumberTheory.Height.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.WeightedIndex
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.NumberTheory.DiophantineApproximation.Roth.ValueBounds
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.RingTheory.MvPolynomial.Abv.Taylor
@@ -120,21 +121,6 @@ section Local
 
 variable {F : Type*} [Field F] [Algebra K F]
 
-/-- If `D ≤ d j h j` for every `j` with `0 ≤ D`, then a multi-index `μ ≤ d` of weight
-`∑ j, μ j / d j ≥ t` has `t D ≤ ∑ j, μ j h j`. -/
-private theorem mul_le_sum_mul {d : ι → ℕ} {h : ι → ℝ} {t D : ℝ} (hD : 0 ≤ D)
-    (hDh : ∀ j, D ≤ d j * h j) {μ : ι →₀ ℕ} (hμd : ∀ j, μ j ≤ d j)
-    (hμt : t ≤ ∑ j, (μ j : ℝ) / d j) : t * D ≤ ∑ j, μ j * h j := by
-  calc t * D ≤ (∑ j, (μ j : ℝ) / d j) * D := mul_le_mul_of_nonneg_right hμt hD
-    _ = ∑ j, (μ j : ℝ) / d j * D := sum_mul ..
-    _ ≤ ∑ j, μ j * h j := sum_le_sum fun j _ ↦ by
-        rcases (Nat.zero_le (d j)).eq_or_lt with h₀ | h₀
-        · have : μ j = 0 := Nat.le_zero.1 (h₀ ▸ hμd j)
-          simp [this]
-        · rw [div_mul_eq_mul_div, div_le_iff₀ (by exact_mod_cast h₀)]
-          have := mul_le_mul_of_nonneg_left (hDh j) (Nat.cast_nonneg (μ j))
-          linarith
-
 /-- If `min 1 (w (β j - a j)) ^ n ≤ H(β j) ^ (-θ)` for every `j`, with `D ≤ d j h(β j)`, then every
 multi-index `μ ≤ d` of weight `∑ j, μ j / d j ≥ t` has
 `∏ j, w (β j - a j) ^ μ j ≤ ∏ j, (2 max (v (β j), 1) max (w (a j), 1)) ^ d j ·
@@ -172,7 +158,7 @@ private theorem prod_apply_sub_pow_le [NumberField K] {v : AbsoluteValue K ℝ}
     refine (pow_le_pow_left₀ h₀ h₁ _).trans_eq ?_
     rw [← rpow_natCast, ← rpow_mul hH.le, rpow_def_of_pos hH, logHeight₁_eq_log_mulHeight₁]
     ring_nf
-  have hsum := mul_le_sum_mul hD hDβ hμd hμt
+  have hsum := TauCeti.mul_le_sum_mul_of_le_sum_div hD hDβ hμd hμt
   calc ∏ j, u j ^ μ j = (∏ j, min 1 (u j) ^ μ j) * ∏ j, max 1 (u j) ^ μ j := by
         rw [← prod_mul_distrib]
         refine prod_congr rfl fun j _ ↦ ?_
@@ -241,34 +227,7 @@ end Local
 
 section ProductFormula
 
-variable [NumberField K] {κ : Type*} [Finite κ]
-
-/-- **The product formula against a tuple, with typed bounds.** This is
-`NumberField.one_le_mulHeight_mul_prod_of_apply_le` with the bounds at the infinite and at the
-finite places given as functions on the two types of places. -/
-private theorem one_le_mulHeight_mul_prod_of_apply_le' {x : κ → K} {y : K} (hy : y ≠ 0)
-    (S₀ : Finset (FinitePlace K)) (Binf : InfinitePlace K → ℝ) (Bfin : FinitePlace K → ℝ)
-    (hinf : ∀ v : InfinitePlace K, v y ≤ Binf v * ⨆ i, v (x i))
-    (hfin : ∀ v ∈ S₀, v y ≤ Bfin v * ⨆ i, v (x i))
-    (hout : ∀ v : FinitePlace K, v ∉ S₀ → v y ≤ ⨆ i, v (x i)) :
-    1 ≤ mulHeight x * ((∏ v : InfinitePlace K, Binf v ^ v.mult) * ∏ v ∈ S₀, Bfin v) := by
-  classical
-  -- Spread the bounds to all absolute values; an infinite place and a finite place never share
-  -- their underlying absolute value.
-  have hne (v : InfinitePlace K) (u : FinitePlace K) : v.val ≠ u.val := fun h ↦
-    v.not_isNonarchimedean (h ▸ fun x y ↦ u.add_le x y)
-  set B : AbsoluteValue K ℝ → ℝ := fun u ↦
-    if h : ∃ v : InfinitePlace K, v.val = u then Binf h.choose
-    else if h : ∃ v : FinitePlace K, v.val = u then Bfin h.choose else 0
-  have hBinf (v : InfinitePlace K) : B v.val = Binf v := by
-    have h : ∃ v' : InfinitePlace K, v'.val = v.val := ⟨v, rfl⟩
-    simp only [B, dite_eq_left h, Subtype.ext h.choose_spec]
-  have hBfin (v : FinitePlace K) : B v.val = Bfin v := by
-    have h : ∃ v' : FinitePlace K, v'.val = v.val := ⟨v, rfl⟩
-    have h' : ¬∃ v' : InfinitePlace K, v'.val = v.val := fun ⟨v', hv'⟩ ↦ hne v' v hv'
-    simp only [B, dite_eq_right h', dite_eq_left h, Subtype.ext h.choose_spec]
-  simpa only [hBinf, hBfin] using one_le_mulHeight_mul_prod_of_apply_le hy S₀ B
-    (fun v ↦ hBinf v ▸ hinf v) (fun v hv ↦ hBfin v ▸ hfin v hv) hout
+variable [NumberField K]
 
 /-- The bounds of the key inequality at the places, with a factor `c` at every infinite place and a
 factor `G a` at every place `a` of `Sinf` and `Sfin`, multiply to
@@ -300,6 +259,55 @@ variable [NumberField K] {F : Type*} [Field F] [Algebra K F]
   {Sinf : Finset (InfinitePlace K)} {Sfin : Finset (FinitePlace K)}
   (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ)
 
+omit [Algebra K F] in
+/-- The Taylor bound at a selected place, without the monomial count at infinite places. -/
+private noncomputable def keyLocalBound (α : ι → AbsoluteValue K ℝ → F) (d : ι → ℕ)
+    (θ : Sinf ⊕ Sfin → ℝ) (t D : ℝ) (a : Sinf ⊕ Sfin) : ℝ :=
+  (∏ j, (2 * max (w (sPlaceAbsValue Sinf Sfin a)
+    (α j (sPlaceAbsValue Sinf Sfin a))) 1) ^ d j) ^ 2 *
+      exp (-(θ a / sPlaceWeight Sinf Sfin a * (t * D)))
+
+omit [Algebra K F] in
+private theorem keyLocalBound_pos (α : ι → AbsoluteValue K ℝ → F) (d : ι → ℕ)
+    (θ : Sinf ⊕ Sfin → ℝ) (t D : ℝ) (a : Sinf ⊕ Sfin) :
+    0 < keyLocalBound w α d θ t D a := by
+  unfold keyLocalBound
+  positivity
+
+omit [Algebra K F] in
+private theorem mul_log_keyLocalBound (α : ι → AbsoluteValue K ℝ → F) (d : ι → ℕ)
+    (θ : Sinf ⊕ Sfin → ℝ) (t D : ℝ) (a : Sinf ⊕ Sfin) :
+    sPlaceWeight Sinf Sfin a * log (keyLocalBound w α d θ t D a) =
+      2 * ∑ j, d j * (sPlaceWeight Sinf Sfin a *
+        log (2 * max (w (sPlaceAbsValue Sinf Sfin a) (α j (sPlaceAbsValue Sinf Sfin a))) 1)) -
+        θ a * (t * D) := by
+  have hn : (sPlaceWeight Sinf Sfin a : ℝ) ≠ 0 := by
+    rcases a with v | v <;> simp [InfinitePlace.mult_ne_zero]
+  simp (disch := first | positivity | intro j _; positivity) only [keyLocalBound, log_mul,
+    log_exp, log_pow, log_prod]
+  simp_rw [mul_left_comm (d _ : ℝ) (sPlaceWeight Sinf Sfin a : ℝ), ← mul_sum]
+  field_simp
+  push_cast
+  ring
+
+omit [Algebra K F] in
+private theorem log_mulHeight_mul_pow_mul_prod (Q : MvPolynomial ι K) (d : ι → ℕ) (β : ι → K)
+    (α : ι → AbsoluteValue K ℝ → F) (θ : Sinf ⊕ Sfin → ℝ) (t D : ℝ) :
+    log ((Q.mulHeight * ∏ j, mulHeight₁ (β j) ^ d j) *
+      (((∏ j, ((d j : ℝ) + 1)) ^ 2) ^ finrank ℚ K *
+        ∏ a, keyLocalBound w α d θ t D a ^ sPlaceWeight Sinf Sfin a)) =
+      Q.logHeight + ∑ j, d j * logHeight₁ (β j) +
+        2 * finrank ℚ K * ∑ j, log (d j + 1) +
+          ∑ a, sPlaceWeight Sinf Sfin a * log (keyLocalBound w α d θ t D a) := by
+  have hQ := Q.mulHeight_pos
+  have hG : 0 < ∏ a, keyLocalBound w α d θ t D a ^ sPlaceWeight Sinf Sfin a :=
+    prod_pos fun a _ ↦ pow_pos (keyLocalBound_pos w α d θ t D a) _
+  simp (disch := first | positivity |
+    (intro a _; first | positivity | exact (pow_pos (keyLocalBound_pos w α d θ t D _) _).ne'))
+    only [log_mul, log_prod, log_pow,
+    ← MvPolynomial.logHeight_eq_log_mulHeight, ← logHeight₁_eq_log_mulHeight₁]
+  ring
+
 /-- **The product formula against the local bounds for `Q(β)`.** Under the hypotheses of the key
 inequality, `1` is at most `H(Q) ∏ j, H(β j) ^ d j` times `(∏ j, (d j + 1)) ^ (2 [K : ℚ])` times
 the product over the places `v` of `Sinf` and `Sfin` of
@@ -315,38 +323,32 @@ private theorem one_le_mulHeight_mul_pow_mul_prod
     {D : ℝ} (hD : 0 ≤ D) (hDβ : ∀ j, D ≤ d j * logHeight₁ (β j)) :
     1 ≤ (Q.mulHeight * ∏ j, mulHeight₁ (β j) ^ d j) *
       (((∏ j, ((d j : ℝ) + 1)) ^ 2) ^ finrank ℚ K *
-        ∏ a, ((∏ j, (2 * max (w (sPlaceAbsValue Sinf Sfin a)
-          (α j (sPlaceAbsValue Sinf Sfin a))) 1) ^ d j) ^ 2 *
-            exp (-(θ a / sPlaceWeight Sinf Sfin a * (t * D)))) ^ sPlaceWeight Sinf Sfin a) := by
+        ∏ a, keyLocalBound w α d θ t D a ^ sPlaceWeight Sinf Sfin a) := by
   classical
   have hQ : Q ≠ 0 := by
     rintro rfl
     exact hQβ (map_zero _)
   rw [← mulHeight_coeff_mul_prod hQ, ← prod_pow_mult_mul_prod_eq]
-  set C : ℝ := ∏ j, ((d j : ℝ) + 1) with hC_def
-  have hC : 1 ≤ C := one_le_prod₀ fun j _ ↦ by simp
-  -- The bound at a place of `Sinf` or `Sfin`, apart from the factor `C ^ 2` at an infinite place.
-  set G : Sinf ⊕ Sfin → ℝ := fun a ↦
-    (∏ j, (2 * max (w (sPlaceAbsValue Sinf Sfin a)
-      (α j (sPlaceAbsValue Sinf Sfin a))) 1) ^ d j) ^ 2 *
-      exp (-(θ a / sPlaceWeight Sinf Sfin a * (t * D)))
+  have hC : 1 ≤ ∏ j, ((d j : ℝ) + 1) := one_le_prod₀ fun j _ ↦ by simp
   set x := fun p : Q.support × (∀ j, Fin (d j + 1)) ↦ Q.coeff p.1 * ∏ j, β j ^ (p.2 j : ℕ)
     with hx_def
   have hx (v : AbsoluteValue K ℝ) :=
     iSup_coeff_mul_prod_le (Q := Q) (d := d) (β := β) v
-  refine one_le_mulHeight_mul_prod_of_apply_le' (x := x) hQβ Sfin
-    (fun v ↦ C ^ 2 * if h : v ∈ Sinf then G (.inl ⟨v, h⟩) else 1)
-    (fun v ↦ if h : v ∈ Sfin then G (.inr ⟨v, h⟩) else 1) (fun v ↦ ?_) (fun v hv ↦ ?_)
+  refine one_le_mulHeight_mul_prod_of_apply_le (x := x) hQβ Sfin
+    (fun v ↦ (∏ j, ((d j : ℝ) + 1)) ^ 2 *
+      if h : v ∈ Sinf then keyLocalBound w α d θ t D (.inl ⟨v, h⟩) else 1)
+    (fun v ↦ if h : v ∈ Sfin then keyLocalBound w α d θ t D (.inr ⟨v, h⟩) else 1)
+    (fun v ↦ ?_) (fun v hv ↦ ?_)
     fun v _ ↦ ?_
   · by_cases h : v ∈ Sinf
     · have := hwInf v h
       have ht' := ht (.inl ⟨v, h⟩)
       simp only [sPlaceAbsValue_inl] at ht'
-      simp only [h, ↓reduceDIte, G, sPlaceAbsValue_inl, sPlaceWeight_inl]
+      simp only [h, ↓reduceDIte, keyLocalBound, sPlaceAbsValue_inl, sPlaceWeight_inl]
       exact (apply_eval_le_of_liesOver (v := v.val) (w := w v.val) InfinitePlace.mult_pos hd
         ht' (hθ _) hD hDβ fun j ↦ by simpa using hβ j (.inl ⟨v, h⟩)).trans
         ((mul_le_mul_of_nonneg_right (hx v.val) (by positivity)).trans_eq
-          (by simp only [hC_def, hx_def, InfinitePlace.coe_apply]; ring))
+          (by simp only [hx_def, InfinitePlace.coe_apply]; ring))
     · simp only [h, ↓reduceDIte, mul_one]
       refine (v.val.apply_eval_le hd (abv_coeff_le_iSup_support v.val Q) β).trans ?_
       rw [mul_right_comm]
@@ -357,7 +359,7 @@ private theorem one_le_mulHeight_mul_pow_mul_prod
   · have := hwFin v hv
     have ht' := ht (.inr ⟨v, hv⟩)
     simp only [sPlaceAbsValue_inr] at ht'
-    simp only [hv, ↓reduceDIte, G, sPlaceAbsValue_inr, sPlaceWeight_inr]
+    simp only [hv, ↓reduceDIte, keyLocalBound, sPlaceAbsValue_inr, sPlaceWeight_inr]
     have hw : IsNonarchimedean (w v.val) :=
       AbsoluteValue.isNonarchimedean_of_liesOver (u := v.val) v.add_le
     refine (apply_eval_le_of_liesOver_of_isNonarchimedean (v := v.val) hw one_pos hd
@@ -391,50 +393,12 @@ theorem mul_mul_sum_le_logHeight_add_of_le_weightedIndex
         log (2 * max (w (sPlaceAbsValue Sinf Sfin a) (α j (sPlaceAbsValue Sinf Sfin a))) 1) +
       2 * finrank ℚ K * ∑ j, log (d j + 1) := by
   have hmain := one_le_mulHeight_mul_pow_mul_prod w hwInf hwFin α hd ht hQβ hθ hβ hD hDβ
-  set C : ℝ := ∏ j, ((d j : ℝ) + 1) with hC_def
-  have hC : 1 ≤ C := one_le_prod₀ fun j _ ↦ by simp
-  set G : Sinf ⊕ Sfin → ℝ := fun a ↦
-    (∏ j, (2 * max (w (sPlaceAbsValue Sinf Sfin a)
-      (α j (sPlaceAbsValue Sinf Sfin a))) 1) ^ d j) ^ 2 *
-      exp (-(θ a / sPlaceWeight Sinf Sfin a * (t * D)))
-  -- Take logarithms in the product formula.
-  have hGpos (a : Sinf ⊕ Sfin) : 0 < G a := by
-    simp only [G]
-    positivity
-  have hG (a : Sinf ⊕ Sfin) : sPlaceWeight Sinf Sfin a * log (G a) =
-      2 * ∑ j, d j * (sPlaceWeight Sinf Sfin a *
-        log (2 * max (w (sPlaceAbsValue Sinf Sfin a) (α j (sPlaceAbsValue Sinf Sfin a))) 1)) -
-        θ a * (t * D) := by
-    have hn : (sPlaceWeight Sinf Sfin a : ℝ) ≠ 0 := by
-      rcases a with v | v <;> simp [InfinitePlace.mult_ne_zero]
-    simp only [G]
-    rw [log_mul (by positivity) (exp_pos _).ne', log_exp, log_pow,
-      log_prod (fun j _ ↦ by positivity)]
-    simp_rw [log_pow]
-    set n : ℝ := (sPlaceWeight Sinf Sfin a : ℝ)
-    set u := sPlaceAbsValue Sinf Sfin a
-    have hs : ∑ j, (d j : ℝ) * (n * log (2 * max (w u (α j u)) 1)) =
-        n * ∑ j, (d j : ℝ) * log (2 * max (w u (α j u)) 1) := by
-      rw [mul_sum]
-      exact sum_congr rfl fun j _ ↦ by ring
-    rw [hs]
-    field_simp
-    push_cast
-    ring
-  have hC₀ : (C ^ 2) ^ finrank ℚ K ≠ 0 := pow_ne_zero _ (pow_ne_zero _ (by linarith))
-  have hG₀ : ∏ a, G a ^ sPlaceWeight Sinf Sfin a ≠ 0 :=
-    (prod_pos fun a _ ↦ pow_pos (hGpos a) _).ne'
-  have hlog := log_le_log one_pos hmain
-  have hH₀ : ∏ j, mulHeight₁ (β j) ^ d j ≠ 0 :=
-    (prod_pos fun j _ ↦ pow_pos (mulHeight₁_pos _) _).ne'
-  rw [log_one, log_mul (mul_ne_zero Q.mulHeight_pos.ne' hH₀) (mul_ne_zero hC₀ hG₀),
-    log_mul Q.mulHeight_pos.ne' hH₀, log_mul hC₀ hG₀, log_prod (fun j _ ↦ by positivity),
-    log_prod (fun a _ ↦ (pow_pos (hGpos a) _).ne'), ← MvPolynomial.logHeight_eq_log_mulHeight,
-    log_pow, log_pow, hC_def, log_prod (fun j _ ↦ by positivity)] at hlog
-  simp_rw [log_pow, ← logHeight₁_eq_log_mulHeight₁, hG, sum_sub_distrib, ← mul_sum] at hlog
+  have hlog := log_nonneg hmain
+  rw [log_mulHeight_mul_pow_mul_prod w Q d β α θ t D] at hlog
+  simp_rw [mul_log_keyLocalBound, sum_sub_distrib, ← mul_sum] at hlog
   rw [sum_comm] at hlog
   simp_rw [← mul_sum] at hlog
-  rw [← sum_mul, mul_comm (∑ a, θ a), Nat.cast_ofNat] at hlog
+  rw [← sum_mul, mul_comm (∑ a, θ a)] at hlog
   linarith
 
 
