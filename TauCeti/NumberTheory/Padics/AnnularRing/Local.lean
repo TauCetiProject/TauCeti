@@ -84,7 +84,7 @@ theorem p_mem_maximalIdeal : (p : AnnularRing p) ∈ maximalIdeal (AnnularRing p
 
 /-- `p` is not a unit of the annular coefficient ring. -/
 theorem not_isUnit_p : ¬IsUnit (p : AnnularRing p) :=
-  p_mem_maximalIdeal
+  mem_nonunits_iff.1 <| (mem_maximalIdeal _).1 p_mem_maximalIdeal
 
 /-- An element of the annular coefficient ring lies in the maximal ideal exactly when its constant
 coefficient has norm less than one, that is, is divisible by `p`. -/
@@ -101,7 +101,7 @@ theorem mem_maximalIdeal_iff {x : AnnularRing p} :
   rw [hx']
   constructor
   · intro h
-    refine PadicInt.not_isUnit_iff.1 fun hu ↦ h ?_
+    refine PadicInt.not_isUnit_iff.1 fun hu ↦ mem_nonunits_iff.1 ((mem_maximalIdeal _).1 h) ?_
     exact hu.map (algebraMap ℤ_[p] (AnnularRing p))
   · intro h
     obtain ⟨c, hc⟩ := (PadicInt.norm_lt_one_iff_dvd _).1 h
