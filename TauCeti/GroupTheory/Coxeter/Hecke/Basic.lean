@@ -312,6 +312,18 @@ theorem Tw_mul_T_of_isRightDescent {w : W} {i : B} (h : cs.IsRightDescent w i) :
   conv_lhs => rw [hw]
   rw [mul_assoc, T_mul_self, mul_add, mul_one, mul_smul_comm, ← hw]
 
+/-- A simple-reflection intertwining equation lifts to the corresponding PBW element,
+including when multiplication decreases length. -/
+theorem T_mul_Tw_eq_Tw_mul_T {w : W} {i j : B}
+    (h : cs.simple i * w = w * cs.simple j) :
+    T M c i * Tw c cs w = Tw c cs w * T M c j := by
+  have hd : cs.IsLeftDescent w i ↔ cs.IsRightDescent w j := by
+    rw [cs.isLeftDescent_iff, cs.isRightDescent_iff, h]
+  by_cases hi : cs.IsLeftDescent w i
+  · rw [T_mul_Tw_of_isLeftDescent hi, Tw_mul_T_of_isRightDescent (hd.mp hi), h]
+  · rw [T_mul_Tw_of_not_isLeftDescent hi,
+      Tw_mul_T_of_not_isRightDescent (fun hj ↦ hi (hd.mpr hj)), h]
+
 /-- Left multiplication by a generator `T i` preserves the span of the elements `T_w` for `w` in a
 set `S` that is closed under left multiplication by the simple reflection `s i`. -/
 theorem T_mul_mem_span_image_Tw {S : Set W} {i : B} (hS : ∀ w ∈ S, cs.simple i * w ∈ S)

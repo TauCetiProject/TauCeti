@@ -158,6 +158,14 @@ theorem Tw_mul_T_of_isRightDescent {w : W} {i : Fin (n - 1)} (h : cs.IsRightDesc
   (algEquivHeckeAlgebra R q n).injective <| by
     simpa using CoxeterMatrix.HeckeAlgebra.Tw_mul_T_of_isRightDescent h
 
+/-- A simple-reflection intertwining equation lifts to the corresponding PBW element,
+including when multiplication decreases length. -/
+theorem T_mul_Tw_eq_Tw_mul_T {w : W} {i j : Fin (n - 1)}
+    (h : cs.simple i * w = w * cs.simple j) :
+    T q i * Tw q cs w = (Tw q cs w * T q j : TypeAHeckeAlgebra R q n) :=
+  (algEquivHeckeAlgebra R q n).injective <| by
+    simpa using CoxeterMatrix.HeckeAlgebra.T_mul_Tw_eq_Tw_mul_T h
+
 /-- The span of the elements `T_w`, `w ∈ S`, is the image under the inverse of
 `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra` of the span of the corresponding elements of the
 Hecke algebra of the Coxeter matrix. -/
