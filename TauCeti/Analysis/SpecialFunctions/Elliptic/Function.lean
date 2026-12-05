@@ -34,8 +34,9 @@ protected theorem IsEllipticFunction.deriv {L : PeriodPair} {f : ℂ → ℂ}
   refine ⟨hf.meromorphic.deriv, ?_⟩
   exact fun l hl => (hf.periodic l hl).deriv
 
+-- Not @[simp]: preserve `IsEllipticFunction` for closure lemmas such as `.deriv`.
 /-- Ellipticity is equivalent to meromorphy and periodicity under every lattice vector. -/
-@[simp] theorem isEllipticFunction_iff {L : PeriodPair} {f : ℂ → ℂ} :
+theorem isEllipticFunction_iff {L : PeriodPair} {f : ℂ → ℂ} :
     L.IsEllipticFunction f ↔ Meromorphic f ∧ ∀ l ∈ L.lattice, Function.Periodic f l :=
   ⟨fun hf => ⟨hf.meromorphic, hf.periodic⟩, fun h => ⟨h.1, h.2⟩⟩
 
