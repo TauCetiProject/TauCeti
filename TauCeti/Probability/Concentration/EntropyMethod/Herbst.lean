@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Moments.SubGamma
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Probability.Moments.Basic
