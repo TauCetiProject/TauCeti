@@ -67,6 +67,8 @@ the Galerkin approximations in terms of their initial values in `H` and of `∫ 
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_forall_inner_add_eq_iff`: inverting the Gram operator turns the Galerkin
+  equation into an explicit linear ODE `c' = B c + R φ` on the coordinate space.
 * `TauCeti.PDE.existsUnique_galerkinSolution`: the autonomous Galerkin equation with continuous
   forcing has a unique global `C¹` solution.
 * `TauCeti.exists_hasWeakLineDerivOn_gelfandDual_of_finiteDimensional`: the abstract linear
@@ -90,15 +92,15 @@ variable {V H F : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- **Existence and uniqueness of Galerkin approximations.** For a bounded autonomous energy
-operator, continuous forcing and a finite-dimensional trial map injective into the pivot space,
-the projected parabolic equation has a unique global `C¹` solution with prescribed value at
-any time `t₀`. The coordinate space needs only a norm, with no chosen inner product. -/
-theorem existsUnique_galerkinSolution (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual ℝ V)
-    (e : F →L[ℝ] V) (he : Function.Injective (ι.comp e)) {f : ℝ → StrongDual ℝ V}
-    (hf : Continuous f) (x : F) (t₀ : ℝ) :
-    ∃! c : ℝ → F, c t₀ = x ∧ ContDiff ℝ 1 c ∧ ∀ t v,
-      ⟪ι (e (deriv c t)), ι (e v)⟫_ℝ + A (e (c t)) (e v) = f t (e v) := by
+/-- **Reduction of the Galerkin equation to an explicit ODE.** For a finite-dimensional trial map
+`e` whose composite with `ι` is injective, there are `B : F →L[ℝ] F` and `R : F* →L[ℝ] F` such
+that `⟪ι (e d), ι (e v)⟫ + A (e z) (e v) = φ v` holds for every `v` exactly when
+`d = B z + R φ`. The proof takes for `R` the inverse of the Gram operator
+`z ↦ ⟪ι (e z), ι (e ·)⟫` and for `B` the map `-R ∘ A` restricted to `F`. -/
+theorem exists_forall_inner_add_eq_iff (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual ℝ V)
+    (e : F →L[ℝ] V) (he : Function.Injective (ι.comp e)) :
+    ∃ (B : F →L[ℝ] F) (R : StrongDual ℝ F →L[ℝ] F), ∀ (φ : StrongDual ℝ F) (z d : F),
+      (∀ v, ⟪ι (e d), ι (e v)⟫_ℝ + A (e z) (e v) = φ v) ↔ d = B z + R φ := by
   have := FiniteDimensional.completeSpace ℝ F
   -- The Gram map into the coordinate dual is invertible, independently of the energy form.
   let j := ι.comp e
@@ -108,35 +110,45 @@ theorem existsUnique_galerkinSolution (ι : V →L[ℝ] H) (A : V →L[ℝ] Stro
     intro z v
     simpa [j] using congr($hQ z v)
   let D := A.bilinearComp e e
-  let R : StrongDual ℝ V →L[ℝ] StrongDual ℝ F := (ContinuousLinearMap.compL ℝ F V ℝ).flip e
   let B : F →L[ℝ] F := -(Q.symm.toContinuousLinearMap.comp D)
-  let g : ℝ → F := fun t ↦ Q.symm (R (f t))
-  have hg : Continuous g := Q.symm.continuous.comp (R.continuous.comp hf)
-  have hEq (z d : F) (t : ℝ) :
-      (∀ v, ⟪ι (e d), ι (e v)⟫_ℝ + A (e z) (e v) = f t (e v)) ↔
-        d = B z + g t := by
-    constructor
-    · intro h
-      have hmass : Q d = R (f t) - D z := by
-        ext v
-        simpa [hQ, R, D] using eq_sub_of_add_eq (h v)
-      have := congrArg Q.symm hmass
-      simpa [B, g, map_sub, sub_eq_add_neg, add_comm] using this
-    · rintro rfl
-      have hmass : Q (B z + g t) = R (f t) - D z := by
-        simp [B, g, sub_eq_add_neg, add_comm]
-      intro v
-      have hv := congr($hmass v)
-      simpa [hQ, R, D, inner_add_left] using (eq_sub_iff_add_eq).1 hv
+  refine ⟨B, Q.symm, fun φ z d ↦ ?_⟩
+  constructor
+  · intro h
+    have hmass : Q d = φ - D z := by
+      ext v
+      simpa [hQ, D] using eq_sub_of_add_eq (h v)
+    have := congrArg Q.symm hmass
+    simpa [B, map_sub, sub_eq_add_neg, add_comm] using this
+  · rintro rfl
+    have hmass : Q (B z + Q.symm φ) = φ - D z := by
+      simp [B, sub_eq_add_neg, add_comm]
+    have hφ (v : F) : ⟪ι (e (Q.symm φ)), ι (e v)⟫_ℝ = φ v := (hQ _ v).symm.trans (by simp)
+    intro v
+    have hv := congr($hmass v)
+    simpa [hQ, hφ, D, inner_add_left] using (eq_sub_iff_add_eq).1 hv
+
+/-- **Existence and uniqueness of Galerkin approximations.** For a bounded autonomous energy
+operator, continuous forcing and a finite-dimensional trial map injective into the pivot space,
+the projected parabolic equation has a unique global `C¹` solution with prescribed value at
+any time `t₀`. The coordinate space needs only a norm, with no chosen inner product. -/
+theorem existsUnique_galerkinSolution (ι : V →L[ℝ] H) (A : V →L[ℝ] StrongDual ℝ V)
+    (e : F →L[ℝ] V) (he : Function.Injective (ι.comp e)) {f : ℝ → StrongDual ℝ V}
+    (hf : Continuous f) (x : F) (t₀ : ℝ) :
+    ∃! c : ℝ → F, c t₀ = x ∧ ContDiff ℝ 1 c ∧ ∀ t v,
+      ⟪ι (e (deriv c t)), ι (e v)⟫_ℝ + A (e (c t)) (e v) = f t (e v) := by
+  obtain ⟨B, Q, hEq⟩ := exists_forall_inner_add_eq_iff ι A e he
+  let R : StrongDual ℝ V →L[ℝ] StrongDual ℝ F := (ContinuousLinearMap.compL ℝ F V ℝ).flip e
+  let g : ℝ → F := fun t ↦ Q (R (f t))
+  have hg : Continuous g := Q.continuous.comp (R.continuous.comp hf)
   -- Solve the reduced ODE, then transfer both its equation and its uniqueness back.
   obtain ⟨c, hc, huniq⟩ := B.existsUnique_hasDerivAt_add hg x t₀
   have hc1 : ContDiff ℝ 1 c := contDiff_one_of_hasDerivAt (X := fun t z ↦ B z + g t)
     ((B.continuous.comp continuous_snd).add (hg.comp continuous_fst)) hc.2
-  refine ⟨c, ⟨hc.1, hc1, fun t ↦ (hEq _ _ t).2 ((hc.2 t).deriv)⟩, ?_⟩
+  refine ⟨c, ⟨hc.1, hc1, fun t ↦ (hEq (R (f t)) _ _).2 ((hc.2 t).deriv)⟩, ?_⟩
   intro d hd
   apply huniq d
   refine ⟨hd.1, fun t ↦ ?_⟩
-  rw [← (hEq (d t) (deriv d t) t).1 (hd.2.2 t)]
+  rw [← (hEq (R (f t)) (d t) (deriv d t)).1 (hd.2.2 t)]
   exact (hd.2.1.differentiable one_ne_zero t).hasDerivAt
 
 end TauCeti.PDE

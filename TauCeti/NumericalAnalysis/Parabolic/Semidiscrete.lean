@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -42,16 +42,18 @@ exact solution the error analysis of the Galerkin method bounds.
 * `TauCeti.IsSemidiscreteSolution ι a S f uh`: `uh` solves the semidiscrete problem on `[0, ∞)`.
 * `TauCeti.IsSemidiscreteSolution.derivWithin_mem`: the time derivative of a semidiscrete solution
   stays in a closed trial space, so it may be used as a test function.
-* `TauCeti.IsSemidiscreteSolution.add`, `sub`, `const_smul`: the problem is linear.
+* `TauCeti.IsSemidiscreteSolution.zero`, `neg`, `add`, `sub`, `const_smul`: the problem is
+  linear.
 * `TauCeti.IsSemidiscreteSolution.eqOn`: two solutions with the same forcing and the same initial
   value agree on `[0, ∞)`; no continuity of the forcing is needed.
 * `TauCeti.exists_isSemidiscreteSolution`: existence for forcing continuous on `[0, ∞)`.
 * `TauCeti.existsUnique_isSemidiscreteSolution`: existence and uniqueness together.
 
 Existence restricts `TauCeti.PDE.existsUnique_galerkinSolution` to `[0, ∞)`, after extending the
-forcing by its value at `0`. Uniqueness reduces to the homogeneous problem, which on `S` is the
-linear equation `u' = -G⁻¹ D u` (`G` the Gram operator of `ι` on `S`, `D` the restriction of `a`),
-and concludes with Mathlib's uniqueness theorem `ODE_solution_unique` for Lipschitz vector fields.
+forcing by its value at `0`. Uniqueness reduces to the homogeneous problem, which on `S` is a
+linear equation `u' = B u` by `TauCeti.PDE.exists_forall_inner_add_eq_iff` (`B = -G⁻¹ D`, with
+`G` the Gram operator of `ι` on `S` and `D` the restriction of `a`), and concludes with the linear
+uniqueness theorem `Convex.eqOn_of_hasDerivWithinAt_clm_apply`.
 
 ## References
 
@@ -97,6 +99,12 @@ theorem derivWithin_mem (h : IsSemidiscreteSolution ι a S f u) (hS : IsClosed (
   exact closure_minimal hspan hS <| range_derivWithin_subset_closure_span_image u
     (by simp) (mem_range_self t)
 
+/-- The zero function solves the semidiscrete problem with zero forcing. -/
+theorem zero : IsSemidiscreteSolution ι a S 0 0 where
+  mem _ _ := S.zero_mem
+  differentiableWithinAt _ _ := differentiableWithinAt_const 0
+  inner_derivWithin_add _ _ _ _ := by simp
+
 /-- The sum of two semidiscrete solutions solves the problem with the sum of the forcings. -/
 theorem add (hu : IsSemidiscreteSolution ι a S f u) (hw : IsSemidiscreteSolution ι a S g w) :
     IsSemidiscreteSolution ι a S (f + g) (u + w) where
@@ -107,6 +115,16 @@ theorem add (hu : IsSemidiscreteSolution ι a S f u) (hw : IsSemidiscreteSolutio
     rw [derivWithin_add (hu.differentiableWithinAt t ht) (hw.differentiableWithinAt t ht)]
     simp only [Pi.add_apply, map_add, add_apply, inner_add_left,
       ← hu.inner_derivWithin_add t ht χ hχ, ← hw.inner_derivWithin_add t ht χ hχ]
+    ring
+
+/-- The negation of a semidiscrete solution solves the problem with the negated forcing. -/
+theorem neg (h : IsSemidiscreteSolution ι a S f u) : IsSemidiscreteSolution ι a S (-f) (-u) where
+  mem t ht := S.neg_mem (h.mem t ht)
+  differentiableWithinAt t ht := (h.differentiableWithinAt t ht).neg
+  inner_derivWithin_add t ht χ hχ := by
+    rw [derivWithin.neg]
+    simp only [Pi.neg_apply, map_neg, neg_apply, inner_neg_left,
+      ← h.inner_derivWithin_add t ht χ hχ]
     ring
 
 /-- The difference of two semidiscrete solutions solves the problem with the difference of the
@@ -138,31 +156,21 @@ theorem const_smul (h : IsSemidiscreteSolution ι a S f u) (c : ℝ) :
 `[0, ∞)`, when `ι` is injective on the finite-dimensional trial space. -/
 theorem eqOn_zero [FiniteDimensional ℝ S] (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0)
     (h : IsSemidiscreteSolution ι a S 0 u) (h0 : u 0 = 0) : EqOn u 0 (Ici 0) := by
-  -- The Gram operator `G z = ⟪ι z, ι ·⟫` of `ι` on `S` is invertible.
   have hj : Function.Injective (ι.comp S.subtypeL) :=
     (injective_iff_map_eq_zero _).2 fun χ hχ ↦ Subtype.ext (hι χ χ.property hχ)
-  obtain ⟨G, hG⟩ := ContinuousLinearMap.isInvertible_of_injective
-    ((ι.comp S.subtypeL).gelfandDual_comp_injective_iff.2 hj)
-  replace hG : ∀ z χ : S, G z χ = ⟪ι z, ι χ⟫_ℝ := fun z χ ↦ by simpa using congr($hG z χ)
+  -- On `S` the homogeneous equation reads `u' = B u`; extend `B` to `V` by a projection `P`.
+  obtain ⟨B, _, hB⟩ := PDE.exists_forall_inner_add_eq_iff ι a S.subtypeL hj
   obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
-  -- On `S` the homogeneous equation is the linear ODE `u' = L u`, `L = -G⁻¹ D` extended by `P`.
-  let D := a.bilinearComp S.subtypeL S.subtypeL
-  let L : V →L[ℝ] V := S.subtypeL ∘L (G.symm : StrongDual ℝ S →L[ℝ] S) ∘L (-D) ∘L P
-  have hL (t : ℝ) (ht : 0 ≤ t) : HasDerivWithinAt u (L (u t)) (Ici 0) t := by
+  let L : V →L[ℝ] V := S.subtypeL ∘L B ∘L P
+  have hL (t : ℝ) (ht : t ∈ Ici 0) : HasDerivWithinAt u (L (u t)) (Ici 0) t := by
     have hm := h.derivWithin_mem S.isClosed_of_finiteDimensional t
-    have hGd : G ⟨_, hm⟩ = -D ⟨u t, h.mem t ht⟩ := by
-      ext χ
-      have := h.inner_derivWithin_add t ht χ χ.property
-      simp only [Pi.zero_apply, inner_zero_left] at this
-      simp [hG, D, eq_neg_of_add_eq_zero_left this]
-    have hd : derivWithin u (Ici 0) t = L (u t) := by
-      simpa [L, hP ⟨u t, h.mem t ht⟩] using congrArg Subtype.val (G.eq_symm_apply.2 hGd)
-    exact hd ▸ (h.differentiableWithinAt t ht).hasDerivWithinAt
-  intro T hT
-  refine ODE_solution_unique (v := fun _ ↦ L) (fun _ ↦ L.lipschitzWith)
-    (fun t ht ↦ (h.differentiableWithinAt t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun t ht ↦ (hL t ht.1).mono (Ici_subset_Ici.2 ht.1)) continuousOn_const
-    (fun t _ ↦ by simpa using hasDerivWithinAt_const t (Ici t) (0 : V)) h0 ⟨hT, le_rfl⟩
+    have hd := (hB 0 ⟨u t, h.mem t ht⟩ ⟨_, hm⟩).1 fun χ ↦ by
+      simpa using h.inner_derivWithin_add t ht χ χ.property
+    have hd' : derivWithin u (Ici 0) t = L (u t) := by
+      simpa [L, hP ⟨u t, h.mem t ht⟩] using congrArg Subtype.val hd
+    exact hd' ▸ (h.differentiableWithinAt t ht).hasDerivWithinAt
+  exact (convex_Ici 0).eqOn_of_hasDerivWithinAt_clm_apply (A := fun _ ↦ L) continuousOn_const hL
+    (fun t _ ↦ by simpa using hasDerivWithinAt_zero (F := V) t (Ici 0)) self_mem_Ici h0
 
 /-- **Uniqueness of the semidiscrete solution.** When `ι` is injective on the finite-dimensional
 trial space, two semidiscrete solutions with the same forcing and the same initial value agree
@@ -177,8 +185,8 @@ end IsSemidiscreteSolution
 /-- **Existence of the semidiscrete solution.** When `ι` is injective on the finite-dimensional
 trial space `S` and the forcing is continuous on `[0, ∞)`, the semidiscrete problem has a
 solution with any initial value in `S`. -/
-theorem exists_isSemidiscreteSolution [FiniteDimensional ℝ S] (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0)
-    (hf : ContinuousOn f (Ici 0)) {x : V} (hx : x ∈ S) :
+theorem exists_isSemidiscreteSolution [FiniteDimensional ℝ S] (a : V →L[ℝ] V →L[ℝ] ℝ)
+    (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0) (hf : ContinuousOn f (Ici 0)) {x : V} (hx : x ∈ S) :
     ∃ uh, uh 0 = x ∧ IsSemidiscreteSolution ι a S f uh := by
   have hj : Function.Injective (ι.comp S.subtypeL) :=
     (injective_iff_map_eq_zero _).2 fun χ hχ ↦ Subtype.ext (hι χ χ.property hχ)
@@ -199,11 +207,11 @@ theorem exists_isSemidiscreteSolution [FiniteDimensional ℝ S] (hι : ∀ χ �
 finite-dimensional trial space `S` and the forcing is continuous on `[0, ∞)`, the semidiscrete
 problem has, for every initial value `x ∈ S`, a solution with `uh 0 = x`, and every other
 solution with the same initial value agrees with it on `[0, ∞)`. -/
-theorem existsUnique_isSemidiscreteSolution [FiniteDimensional ℝ S]
+theorem existsUnique_isSemidiscreteSolution [FiniteDimensional ℝ S] (a : V →L[ℝ] V →L[ℝ] ℝ)
     (hι : ∀ χ ∈ S, ι χ = 0 → χ = 0) (hf : ContinuousOn f (Ici 0)) {x : V} (hx : x ∈ S) :
     ∃ uh, uh 0 = x ∧ IsSemidiscreteSolution ι a S f uh ∧
       ∀ w, w 0 = x → IsSemidiscreteSolution ι a S f w → EqOn w uh (Ici 0) := by
-  obtain ⟨uh, huh0, huh⟩ := exists_isSemidiscreteSolution (a := a) hι hf hx
+  obtain ⟨uh, huh0, huh⟩ := exists_isSemidiscreteSolution a hι hf hx
   exact ⟨uh, huh0, huh, fun w hw0 hw ↦ hw.eqOn hι huh (hw0.trans huh0.symm)⟩
 
 end TauCeti
