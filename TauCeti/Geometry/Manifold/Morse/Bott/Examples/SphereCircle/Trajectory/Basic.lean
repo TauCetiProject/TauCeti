@@ -38,7 +38,7 @@ function does not depend on `t`, so for the metric `dt² + g` on the cover `ℝ 
 gradient has no `∂_t` component, and the trajectories through the fibre over `t` are the curves
 `σ ↦ [t, γ σ]` for the gradient trajectories `γ` of `h` on `S² × S¹`. This file works with these
 curves `γ`; the descent of the metric and of the gradient field to `X` is the subject of
-`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.TrajectorySpace`. The
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Trajectory.Space`. The
 gradient of `h` for the product metric is the product of the gradients of its two summands
 (`TauCeti.mgradient_sphereCircleHeight`), so `γ` is a pair of gradient trajectories of the two
 summands.
@@ -77,7 +77,7 @@ trajectories as the Klein bottle, of dimension `2 - 0 + 1 - 1 = 2`, with both en
 also needs the descent of the metric to `X`, so that the curves `[t, γ]` are the trajectories on
 `X`, and the uniqueness of integral curves there, so that distinct trajectories meet the slice in
 distinct points, is made in
-`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.TrajectorySpace`.
+`TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Trajectory.Space`.
 
 The Klein bottle is not orientable, while `X`, `C` and `D` are; its orientation local system is
 that of the negative normal plane bundle of `C`, which has monodromy `-1`

@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Trajectory
+public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereCircle.Trajectory.Basic
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Riemannian
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Morse.Trajectory
 import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
 
 /-!
@@ -133,10 +132,8 @@ def sphereCircleIsometry : Isom ((𝓡 2).prod (𝓡 1)) (sphere (0 : E) 1 × sp
 theorem toDiffeomorph_sphereCircleIsometry (v : E) :
     (sphereCircleIsometry v).toDiffeomorph = sphereCircleReflection v :=
   Diffeomorph.ext fun x ↦ by
-    rw [RiemannianIsometry.coe_toDiffeomorph, sphereCircleIsometry,
-      RiemannianIsometry.coe_prodCongr, coe_sphereCircleReflection,
-      LinearIsometryEquiv.coe_unitSphereRiemannianIsometry,
-      LinearIsometryEquiv.coe_unitSphereRiemannianIsometry]
+    simp [sphereCircleIsometry, coe_sphereCircleReflection,
+      LinearIsometryEquiv.coe_unitSphereDiffeomorph]
 
 /-- **The metric `dt² + g` on the mapping torus of `τ`.** Some smooth Riemannian metric on the
 mapping torus makes the quotient map `ℝ × S² × S¹ → X` a local isometry from the product of `dt²`
@@ -158,25 +155,6 @@ theorem exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_uncurry_mk (v
 /-! ### The negative gradient flow on the mapping torus -/
 
 variable {v : E} {u : sphere (0 : E) 1} {ε : ℝ}
-
-/-- If the points `[t, γ σ]` of the fibre over `[t]` converge to a point `[s, x]` with `x` fixed by
-`τ`, then `γ σ` converges to `x`. -/
-private theorem tendsto_of_tendsto_mk {l : Filter ℝ} [l.NeBot]
-    {γ : ℝ → sphere (0 : E) 1 × sphere (0 : ℂ) 1} {t s : ℝ}
-    {x : sphere (0 : E) 1 × sphere (0 : ℂ) 1} (hx : IsFixedPt (sphereCircleReflection v) x)
-    (h : Tendsto (fun σ ↦ SmoothMappingTorus.mk (sphereCircleReflection v) t (γ σ)) l
-      (𝓝 (SmoothMappingTorus.mk _ s x))) :
-    Tendsto γ l (𝓝 x) := by
-  have he := SmoothMappingTorus.isClosedEmbedding_mk (sphereCircleReflection v) t
-  -- The limit lies in the closed fibre over `[t]`, at the point `[t, (τ ^ k) x] = [t, x]`.
-  obtain ⟨y, hy⟩ := he.isClosed_range.mem_of_tendsto h (Eventually.of_forall fun σ ↦ ⟨γ σ, rfl⟩)
-  obtain ⟨k, hk⟩ := (SmoothMappingTorus.exists_mk_eq_mk_iff _).1 ⟨s, hy.symm⟩
-  have hkx : (sphereCircleReflection v ^ k) x = x :=
-    ((sphereCircleReflection v).isFixedPt_zpow_iff_minimalPeriod_dvd x k).2 (by
-      rw [minimalPeriod_eq_one_iff_isFixedPt.2 hx, Nat.cast_one]
-      exact one_dvd k)
-  rw [← hy, ← hk, hkx] at h
-  exact he.isEmbedding.tendsto_nhds_iff.2 h
 
 variable [RiemannianBundle (fun z : SmoothMappingTorus (sphereCircleReflection v) ↦
     TangentSpace (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) z)]
@@ -204,26 +182,6 @@ def sphereCircleTorusFlow (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ) :
   globalFlow _ (contMDiff_neg_mgradient_sphereCircleTorusHeight v huv ε)
     (isCompleteVectorField_of_compactSpace
       (contMDiff_neg_mgradient_sphereCircleTorusHeight v huv ε))
-
-/-- The flow lines of `TauCeti.sphereCircleTorusFlow` are negative gradient trajectories. -/
-theorem isMIntegralCurve_sphereCircleTorusFlow (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ)
-    (z : SmoothMappingTorus (sphereCircleReflection v)) :
-    IsMIntegralCurve (fun σ ↦ sphereCircleTorusFlow huv ε σ z)
-      (-mgradient (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) (sphereCircleTorusHeight huv ε)) :=
-  isMIntegralCurve_globalFlow _ _ z
-
-/-- The flow line of `TauCeti.sphereCircleTorusFlow` through `z` is the only negative gradient
-trajectory through `z` at time `0`. -/
-theorem sphereCircleTorusFlow_eq_of_isMIntegralCurve (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ)
-    {Γ : ℝ → SmoothMappingTorus (sphereCircleReflection v)}
-    (hΓ : IsMIntegralCurve Γ
-      (-mgradient (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) (sphereCircleTorusHeight huv ε)))
-    (σ : ℝ) : sphereCircleTorusFlow huv ε σ (Γ 0) = Γ σ :=
-  congrFun (isMIntegralCurve_eq_of_contMDiff (t₀ := 0)
-    (fun _ ↦ BoundarylessManifold.isInteriorPoint)
-    (contMDiff_neg_mgradient_sphereCircleTorusHeight v huv ε)
-    (isMIntegralCurve_sphereCircleTorusFlow huv ε (Γ 0)) hΓ
-    (by simp [sphereCircleTorusFlow])) σ
 
 /-- The points of the mapping torus on negative gradient trajectories of
 `f [t, p, w] = ⟪p, u⟫ + ε Re w` from the critical circle `C = {[t, u, -1]}` to the critical circle
@@ -259,7 +217,7 @@ theorem sphereCircleTorusFlow_mk (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ)
   have h := SmoothMappingTorus.isMIntegralCurve_mk_neg_mgradient_liftOfInvariant
     (sphereCircleHeight_sphereCircleReflection huv ε) hY (contMDiff_sphereCircleHeight u ε) t hγ
   rw [← sphereCircleTorusHeight_eq_liftOfInvariant huv ε] at h
-  exact sphereCircleTorusFlow_eq_of_isMIntegralCurve huv ε h σ
+  exact globalFlow_eq_of_isMIntegralCurve _ _ h σ
 
 /-- **The points on trajectories from `C` to `D`.** A point of the mapping torus lies on a negative
 gradient trajectory from `C = {[t, u, -1]}` to `D = {[t, -u, -1]}` exactly when it is `[t, γ 0]` for
@@ -289,8 +247,8 @@ theorem mem_sphereCircleConnectingSet_iff (huv : ⟪v, (u : E)⟫ = 0) (ε : ℝ
         IsFixedPt (sphereCircleReflection v) (p, -1) :=
       isFixedPt_sphereCircleReflection_of_mem_criticalPoints huv one_ne_zero
         ((mem_criticalPoints_sphereCircleHeight_iff u one_ne_zero _).2 ⟨hp, .inr rfl⟩)
-    exact ⟨t, γ, hγ, tendsto_of_tendsto_mk (hfix (.inl rfl)) hs,
-      tendsto_of_tendsto_mk (hfix (.inr rfl)) hs', rfl⟩
+    exact ⟨t, γ, hγ, SmoothMappingTorus.tendsto_of_tendsto_mk (hfix (.inl rfl)) hs,
+      SmoothMappingTorus.tendsto_of_tendsto_mk (hfix (.inr rfl)) hs', rfl⟩
   · rintro ⟨t, γ, hγ, hbot, htop, rfl⟩
     refine ⟨mem_iUnion₂.2 ⟨_, ⟨t, rfl⟩, ?_⟩, mem_iUnion₂.2 ⟨_, ⟨t, rfl⟩, ?_⟩⟩
     · rw [Flow.mem_unstableSet]
@@ -306,6 +264,21 @@ section Slice
 
 variable (j : ℂ →ₗᵢ[ℝ] E) (hj : ∀ z, (ℝ ∙ v)ᗮ.reflection (j z) = j (starRingEnd ℂ z))
 
+/-- A point on a trajectory from `C` to `D` is `[t, γ 0]` for a trajectory `γ` of `h` from
+`(u, -1)` to `(-u, -1)` along which the circle coordinate stays at `w = -1` and whose sphere
+coordinate is not at a pole. -/
+private theorem exists_of_mem_sphereCircleConnectingSet (hε : 0 < ε) (huv : ⟪v, (u : E)⟫ = 0)
+    {x : SmoothMappingTorus (sphereCircleReflection v)}
+    (hx : x ∈ sphereCircleConnectingSet huv ε) :
+    ∃ (t : ℝ) (γ : ℝ → sphere (0 : E) 1 × sphere (0 : ℂ) 1),
+      IsMIntegralCurve γ (-mgradient ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)) ∧
+      Tendsto γ atBot (𝓝 (u, -1)) ∧ Tendsto γ atTop (𝓝 (-u, -1)) ∧ (∀ σ, (γ σ).2 = -1) ∧
+      sphereHeight u (γ 0).1 ∈ Ioo (-1) 1 ∧ SmoothMappingTorus.mk _ t (γ 0) = x := by
+  obtain ⟨t, γ, hγ, hbot, htop, rfl⟩ := (mem_sphereCircleConnectingSet_iff hY huv ε).1 hx
+  obtain ⟨h₂, h₁⟩ :=
+    (hγ.tendsto_atBot_and_tendsto_atTop_neg_mgradient_sphereCircleHeight_iff hε).1 ⟨hbot, htop⟩
+  exact ⟨t, γ, hγ, hbot, htop, h₂, h₁, rfl⟩
+
 /-- **The level slice of the trajectories from `C` to `D` is a Klein bottle.** For `ε > 0` and a
 linear isometry `j : ℂ → u^⊥` with `ρ ∘ j = j ∘ conj`, the points on trajectories from
 `C = {[t, u, -1]}` to `D = {[t, -u, -1]}` at which `f [t, p, w] = ⟪p, u⟫ + ε Re w` takes the value
@@ -316,12 +289,11 @@ theorem sphereCircleConnectingSet_inter_eq_range_sphereCircleSlice (hε : 0 < ε
     sphereCircleConnectingSet huv ε ∩ {x | sphereCircleTorusHeight huv ε x = -ε} =
       range (sphereCircleSlice j hj) := by
   ext x
-  rw [mem_inter_iff, mem_sphereCircleConnectingSet_iff hY, mem_ofPred_eq]
+  rw [mem_inter_iff, mem_ofPred_eq (p := fun x ↦ sphereCircleTorusHeight huv ε x = -ε)]
   constructor
-  · rintro ⟨⟨t, γ, hγ, hbot, htop, rfl⟩, hx⟩
+  · rintro ⟨hx', hx⟩
     -- The circle coordinate stays at `-1`, so the sphere coordinate is on the equator.
-    obtain ⟨h₂, -⟩ :=
-      (hγ.tendsto_atBot_and_tendsto_atTop_neg_mgradient_sphereCircleHeight_iff hε).1 ⟨hbot, htop⟩
+    obtain ⟨t, γ, -, -, -, h₂, -, rfl⟩ := exists_of_mem_sphereCircleConnectingSet hY hε huv hx'
     refine (mem_range_sphereCircleSlice_iff j hj hju).2 ⟨t, (γ 0).1, ?_, by rw [← h₂ 0]⟩
     rw [sphereCircleTorusHeight_mk, sphereCircleHeight_apply, h₂ 0] at hx
     rw [sphereHeight_apply]
@@ -331,7 +303,7 @@ theorem sphereCircleConnectingSet_inter_eq_range_sphereCircleSlice (hε : 0 < ε
     obtain ⟨γ, hγ0, hγ, hbot, htop⟩ :=
       exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSlice j hε hju z
     rw [uncurry_apply_pair, sphereCircleSlice_mk, ← hγ0]
-    refine ⟨⟨t, γ, hγ, hbot, htop, rfl⟩, ?_⟩
+    refine ⟨(mem_sphereCircleConnectingSet_iff hY huv ε).2 ⟨t, γ, hγ, hbot, htop, rfl⟩, ?_⟩
     rw [sphereCircleTorusHeight_mk, sphereCircleHeight_apply, hγ0]
     simp [hju z]
 
@@ -348,9 +320,7 @@ private theorem strictAnti_sphereCircleTorusHeight_sphereCircleTorusFlow (hε : 
     (huv : ⟪v, (u : E)⟫ = 0) {x : SmoothMappingTorus (sphereCircleReflection v)}
     (hx : x ∈ sphereCircleConnectingSet huv ε) :
     StrictAnti fun σ ↦ sphereCircleTorusHeight huv ε (sphereCircleTorusFlow huv ε σ x) := by
-  obtain ⟨t, γ, hγ, hbot, htop, rfl⟩ := (mem_sphereCircleConnectingSet_iff hY huv ε).1 hx
-  obtain ⟨h₂, h₁⟩ :=
-    (hγ.tendsto_atBot_and_tendsto_atTop_neg_mgradient_sphereCircleHeight_iff hε).1 ⟨hbot, htop⟩
+  obtain ⟨t, γ, hγ, -, -, h₂, h₁, rfl⟩ := exists_of_mem_sphereCircleConnectingSet hY hε huv hx
   -- With `w = -1` fixed, `f` is the height of the sphere coordinate minus `ε`.
   have hγ₁ : IsMIntegralCurve (fun s ↦ (γ s).1) (-mgradient (𝓡 2) (sphereHeight u)) :=
     (isMIntegralCurve_neg_mgradient_sphereCircleHeight_iff.1 hγ).1
@@ -367,9 +337,8 @@ private theorem exists_sphereCircleTorusHeight_sphereCircleTorusFlow_eq (hε : 0
     (huv : ⟪v, (u : E)⟫ = 0) {x : SmoothMappingTorus (sphereCircleReflection v)}
     (hx : x ∈ sphereCircleConnectingSet huv ε) :
     ∃ σ, sphereCircleTorusHeight huv ε (sphereCircleTorusFlow huv ε σ x) = -ε := by
-  obtain ⟨t, γ, hγ, hbot, htop, rfl⟩ := (mem_sphereCircleConnectingSet_iff hY huv ε).1 hx
-  obtain ⟨h₂, -⟩ :=
-    (hγ.tendsto_atBot_and_tendsto_atTop_neg_mgradient_sphereCircleHeight_iff hε).1 ⟨hbot, htop⟩
+  obtain ⟨t, γ, hγ, hbot, htop, h₂, -, rfl⟩ :=
+    exists_of_mem_sphereCircleConnectingSet hY hε huv hx
   obtain ⟨σ, hσ, -⟩ :=
     hγ.existsUnique_sphereHeight_eq_zero_of_neg_mgradient_sphereCircleHeight hε hbot htop
   refine ⟨σ, ?_⟩
@@ -405,10 +374,8 @@ theorem sphereCircleTrajectoryHomeomorph_symm_apply (hε : 0 < ε) (huv : ⟪v, 
         sphereCircleSlice_mem_sphereCircleConnectingSet hY j hj hε huv hju k⟩ := by
   rw [sphereCircleTrajectoryHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply,
     Homeomorph.symm_symm, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply]
-  -- `Homeomorph.setCongr` keeps the underlying point, and the homeomorphism of an embedding onto
-  -- its range sends `k` to `sphereCircleSlice j hj k`; Mathlib states no lemma for the former, so
-  -- the two classes are identified by definition.
-  congr 1
+  refine congrArg (Quotient.mk _) (Subtype.ext ?_)
+  simp [Homeomorph.setCongr, Set.equivOfEq_symm_apply]
 
 /-- **The source of the trajectory through `[t, j z, -1]`** is the point `[t, u, -1]` of `C`. So
 the source map `𝓜(C, D) → C` is the projection `[t, z] ↦ [t]` of the Klein bottle. -/
