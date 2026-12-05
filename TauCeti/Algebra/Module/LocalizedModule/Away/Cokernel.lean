@@ -44,6 +44,9 @@ rank of `HF⁻`.
 * `IsLocalizedModule.nonempty_quotient_range_linearEquiv_pi`: over a principal ideal domain, the
   cokernel of a localization of a finitely generated module of rank `r` at the powers of an
   irreducible element `p` is isomorphic to the direct sum of `r` copies of `R[1/p] ⧸ R`.
+* `IsLocalizedModule.nonempty_range_linearEquiv_pi_of_exact`,
+  `IsLocalizedModule.range_eq_bot_iff_of_exact`: the same for the image of a map `h` with `f` and
+  `h` exact, which vanishes exactly when `M` has rank zero.
 
 ## References
 
@@ -133,5 +136,34 @@ theorem nonempty_quotient_range_linearEquiv_pi [IsDomain R] [IsPrincipalIdealRin
     (0 : LocalizedModule S N ⧸ LinearMap.range (LocalizedModule.mkLinearMap S N))
   exact ⟨(Quotient.equiv _ _ φ hφ).trans ((LinearMap.cokerProdMapEquiv _ _).trans
     (LinearEquiv.uniqueProd.trans (LinearMap.cokerPiMapEquiv _)))⟩
+
+/-- **The image of a map whose kernel is the image of a localization away from an irreducible
+element.** Over a principal ideal domain `R`, let `f : M → L` be a localization at the powers of an
+irreducible element `p` of a finitely generated module `M` of rank `r`, `g : R → B` a localization
+of `R` itself at the powers of `p`, and `h : L → K` a map with `f` and `h` exact. Then the image of
+`h` is isomorphic to the direct sum of `r` copies of `B ⧸ g(R)`, that is, of `R[1/p] ⧸ R`. -/
+theorem nonempty_range_linearEquiv_pi_of_exact [IsDomain R] [IsPrincipalIdealRing R]
+    (hp : Irreducible p) (f : M →ₗ[R] L) [IsLocalizedModule (Submonoid.powers p) f]
+    [Module.Finite R M] {B : Type*} [AddCommGroup B] [Module R B] (g : R →ₗ[R] B)
+    [IsLocalizedModule (Submonoid.powers p) g] {K : Type*} [AddCommGroup K] [Module R K]
+    {h : L →ₗ[R] K} (hfh : Function.Exact f h) :
+    Nonempty (LinearMap.range h ≃ₗ[R] (Fin (Module.finrank R M) → B ⧸ LinearMap.range g)) := by
+  obtain ⟨e⟩ := nonempty_quotient_range_linearEquiv_pi hp f g
+  rw [← hfh.linearMap_ker_eq] at e
+  exact ⟨h.quotKerEquivRange.symm.trans e⟩
+
+/-- In the situation of `IsLocalizedModule.nonempty_range_linearEquiv_pi_of_exact`, when
+`B ⧸ g(R)` is nontrivial, the image of `h` vanishes exactly when `M` has rank zero. -/
+theorem range_eq_bot_iff_of_exact [IsDomain R] [IsPrincipalIdealRing R]
+    (hp : Irreducible p) (f : M →ₗ[R] L) [IsLocalizedModule (Submonoid.powers p) f]
+    [Module.Finite R M] {B : Type*} [AddCommGroup B] [Module R B] (g : R →ₗ[R] B)
+    [IsLocalizedModule (Submonoid.powers p) g] [Nontrivial (B ⧸ LinearMap.range g)]
+    {K : Type*} [AddCommGroup K] [Module R K] {h : L →ₗ[R] K} (hfh : Function.Exact f h) :
+    LinearMap.range h = ⊥ ↔ Module.finrank R M = 0 := by
+  obtain ⟨e⟩ := nonempty_range_linearEquiv_pi_of_exact hp f g hfh
+  rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
+  refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
+  rw [hr] at hne
+  exact not_nontrivial _ hne
 
 end IsLocalizedModule
