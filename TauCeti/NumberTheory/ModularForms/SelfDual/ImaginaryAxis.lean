@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SelfDual
 public import TauCeti.NumberTheory.ModularForms.ResToImagAxis
-import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Self-duality on the imaginary axis
@@ -35,24 +34,17 @@ namespace UpperHalfPlane
 positive imaginary axis. -/
 theorem eq_of_resToImagAxis_eq {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g)
     (h : resToImagAxis f = resToImagAxis g) : f = g := by
-  have ha : AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
-    (mdifferentiable_iff.mp hf).analyticOnNhd isOpen_upperHalfPlaneSet
-  have hb : AnalyticOnNhd ℂ (g ∘ ofComplex) upperHalfPlaneSet :=
-    (mdifferentiable_iff.mp hg).analyticOnNhd isOpen_upperHalfPlaneSet
-  have ht : Tendsto (fun t : ℝ ↦ I * (t : ℂ)) (𝓝[≠] 1) (𝓝[≠] (I * (1 : ℝ))) := by
-    apply (continuous_const.mul continuous_ofReal).continuousWithinAt.tendsto_nhdsWithin
-    intro t ht
-    simpa using ht
-  have he := ha.eqOn_of_preconnected_of_frequently_eq hb (convex_halfSpace_im_gt 0).isPreconnected
-    (z₀ := I * (1 : ℝ)) (by change 0 < (I * (1 : ℝ)).im; simp) (ht.frequently <| by
-      apply Filter.Eventually.frequently
-      filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds (zero_lt_one : (0 : ℝ) < 1))] with t ht
-      have him : 0 < (I * (t : ℂ)).im := by simpa using ht
-      simpa only [Function.comp_apply, ofComplex_apply_of_im_pos him, resToImagAxis_of_pos _ ht]
-        using congrFun h t)
-  funext z
-  simpa only [Function.comp_apply, ofComplex_apply] using
-    he (show (z : ℂ) ∈ upperHalfPlaneSet from z.coe_im_pos)
+  let axis (t : Set.Ioi (0 : ℝ)) : ℍ :=
+    ⟨I * (t : ℝ), by simpa using (show 0 < (t : ℝ) from t.property)⟩
+  have hcont : Continuous axis := continuous_induced_rng.mpr (by dsimp [axis]; fun_prop)
+  have hinj : Function.Injective axis := fun _ _ he ↦
+    Subtype.ext (by simpa [axis, im] using congrArg im he)
+  let one : Set.Ioi (0 : ℝ) := ⟨1, zero_lt_one⟩
+  have ht : Tendsto axis (𝓝[≠] one) (𝓝[≠] (axis one)) :=
+    hcont.continuousWithinAt.tendsto_nhdsWithin fun _ ht ↦ hinj.ne ht
+  refine sub_eq_zero.mp (eq_zero_of_frequently (hf.sub hg) (ht.frequently ?_))
+  apply (Eventually.of_forall fun t ↦ ?_).frequently
+  exact sub_eq_zero.mpr (by simpa [axis, resToImagAxis_of_pos _ t.property] using congrFun h t)
 
 end UpperHalfPlane
 

@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Xiangmiao Yin
 -/
 module
 
@@ -15,10 +15,7 @@ import TauCeti.Data.Nat.Totient
 Over a factor pair `a * d = |n|`, primitivity requires the upper-right entry modulo `d` to be
 coprime to `gcd a d`. The gcd–totient divisor formula for Dedekind's ψ counts these residues.
 
-## Provenance
-
-The divisor-sum argument adapts Xiangmiao Yin’s
-[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
+The divisor-sum argument is adapted from `SmwYin/XYin`, `Cox/CoxMatrices/Cardinality.lean`.
 -/
 
 public section

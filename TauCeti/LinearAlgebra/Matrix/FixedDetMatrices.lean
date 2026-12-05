@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Chris Birkbeck. All rights reserved.
+Copyright (c) 2026 Chris Birkbeck, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Chris Birkbeck
+Authors: Chris Birkbeck, Xiangmiao Yin
 -/
 module
 
@@ -51,13 +51,6 @@ common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are t
 * `FixedDetMatrices.primitiveReps`: the primitive matrices of `FixedDetMatrices.reps n`, and
   `FixedDetMatrices.exists_smul_mem_primitiveReps`: for `n ≠ 0` every primitive matrix of
   determinant `n` can be moved into them by `SL(2, ℤ)`.
-
-## Provenance
-
-Chris Birkbeck formalized the upper-triangular representatives. Xiangmiao Yin contributed the
-squarefree-determinant and coprime-entry criteria for primitivity in
-[Tau Ceti #52289](https://github.com/TauCetiProject/TauCeti/pull/52289) and
-[Tau Ceti #52293](https://github.com/TauCetiProject/TauCeti/pull/52293), respectively.
 
 ## References
 
