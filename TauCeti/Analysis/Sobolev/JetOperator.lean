@@ -35,8 +35,10 @@ essentially bounded field of maps after a first-order operator is the first-orde
 composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
 of `M` bounded by `B` almost everywhere moves the operator by at most `B`, even when `M` is not
-essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`). Hence it depends
-continuously along families of coefficient fields continuous in `L^∞`
+essentially bounded (`TauCeti.norm_jetOperator_sub_le_of_ae_norm_sub_le`), and a change of `M`
+bounded by `δ` on a measurable set moves the part of the image on that set by at most `δ` times
+the part of the jet there (`TauCeti.norm_indicatorMultiplication_jetOperator_sub_le`). Hence it
+depends continuously along families of coefficient fields continuous in `L^∞`
 (`TauCeti.continuousOn_jetOperator`), and a bounded right inverse of the operator of `M` on a space
 of jets survives every change of `M` that is small in `L^∞` compared with its norm
 (`TauCeti.exists_rightInverse_jetOperator_comp_subtypeL_of_norm_sub_le`), as does a bounded right
@@ -283,6 +285,27 @@ theorem norm_jetOperator_sub_le_of_ae_norm_sub_le {μ : Measure (ℝ × ℝ)}
     have hM : ¬ MemLp M ∞ μ := fun h ↦ hM' (by simpa only [sub_sub_cancel] using h.sub hDm)
     rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hM', sub_zero, norm_zero]
     exact hB₀
+
+/-- If `M'` is within `δ` of `M` almost everywhere on a measurable set `A`, the part on `A` of
+`D_{M'} f - D_M f` has norm at most `δ` times the part of `f` on `A`. -/
+theorem norm_indicatorMultiplication_jetOperator_sub_le {μ : Measure (ℝ × ℝ)} {A : Set (ℝ × ℝ)}
+    (hA : MeasurableSet A) {δ : ℝ} {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
+    (hM' : MemLp M' ∞ μ) (hMM' : ∀ᵐ z ∂μ, z ∈ A → ‖M' z - M z‖ ≤ δ)
+    (f : Lp (V × V × V) p μ) :
+    ‖Lp.indicatorMultiplication ℝ p hA (jetOperator p μ M' f - jetOperator p μ M f)‖ ≤
+      δ * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
+  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA
+      (jetOperator p μ M' f - jetOperator p μ M f),
+    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA f,
+    Lp.coeFn_sub (jetOperator p μ M' f) (jetOperator p μ M f),
+    coeFn_jetOperator hM' f, coeFn_jetOperator hM f, hMM'] with z h₁ h₂ h₃ h₄ h₅ h₆
+  rw [h₁, h₂]
+  by_cases hz : z ∈ A
+  · rw [Set.indicator_of_mem hz, Set.indicator_of_mem hz, h₃, Pi.sub_apply, h₄, h₅,
+      ← sub_apply]
+    exact ((M' z - M z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (h₆ hz) (norm_nonneg _))
+  · simp [Set.indicator_of_notMem hz]
 
 /-- **Right inverses survive small changes of the coefficient field.** Let `S` be a subspace of the
 `Lᵖ` jets, such as a Sobolev space, and suppose that the first-order operator of an essentially
