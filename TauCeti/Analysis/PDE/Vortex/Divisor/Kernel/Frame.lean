@@ -37,9 +37,9 @@ which Taubes's slow variables, sections of the kernel bundle along a curve, are 
 coordinates.
 
 **The proof.** The velocity of the normalized vortices is the kernel field plus an infinitesimal
-gauge transformation, `∂_v y_c = E_c⁻¹ v + d₀ u`
-(`TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection`), and infinitesimal gauge
-transformations are `L²`-orthogonal to the kernel
+gauge transformation, `∂_v y_c = E_c⁻¹ v + d₀ u` with `u` the gauge velocity
+(`TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`), and infinitesimal
+gauge transformations are `L²`-orthogonal to the kernel
 (`TauCeti.Vortex.integral_inner_eq_zero_of_mem_deformationCoboundaries`). So `E_c⁻¹ v` is the
 `L²`-orthogonal projection of the velocity onto the kernel. Both factors are smooth in `c`:
 
@@ -264,7 +264,11 @@ private theorem starProjection_velocityLp (v : Fin m → ℂ) :
   refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
     (Submodule.mem_map_of_mem (Subtype.prop _)) ?_
   rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨u, hu, hu3, hvel⟩ := exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm le_rfl c v
+  have hu := gaugeVelocity_mem_realSobolevFunctions hm c v ((3 : ℕ) + 2 : ℝ)
+  have hu3 : ContDiff ℝ 3 (gaugeVelocity hm c v) :=
+    contDiff_infty.1 (contDiff_gaugeVelocity hm c v) 3
+  have hvel := fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm c v
+  generalize gaugeVelocity hm c v = u at hu hu3 hvel
   set K := (normalizedVortexKernelEquiv hm c).symm v
   set Y := kerEquiv hm c ⟨y, hy⟩
   have hK : sobolevFieldValues ((kerEquiv hm c).symm K).val =ᵐ[μ⊤]

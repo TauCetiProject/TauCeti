@@ -45,6 +45,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
+* `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
+  polynomial in `a` and `b`.
 * `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
   `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`.
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
@@ -124,6 +126,14 @@ theorem norm_sub_mul_inner_div_smul_sq_le {r h : F} {γ ν : ℝ} (hγ : 0 ≤ �
     linarith [mul_le_mul_of_nonneg_left hsq (mul_nonneg hν (sub_nonneg.2 hν2))]
   rw [hid]
   linarith
+
+/-- The squared norm of a linear combination `a • x + b • y` is a quadratic polynomial in the
+coefficients. -/
+theorem norm_smul_add_smul_sq_real_inner (a b : ℝ) (x y : F) :
+    ‖a • x + b • y‖ ^ 2 = a ^ 2 * ‖x‖ ^ 2 + 2 * (a * b) * ⟪x, y⟫ + b ^ 2 * ‖y‖ ^ 2 := by
+  simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, norm_smul,
+    Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
 
 /-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
 theorem norm_add_smul_sq_real_inner (x ξ : F) (t : ℝ) :

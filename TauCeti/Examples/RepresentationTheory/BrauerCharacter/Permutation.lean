@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.RepresentationTheory.BrauerCharacter.Permutation
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+public import TauCeti.RepresentationTheory.Symmetric.Three.Endomorphism
 
 /-!
 # Examples: the Brauer character of `Ind_1^{S₃}(1)` at `p = 2`
@@ -25,6 +26,10 @@ fixed points on `Fin 3` less one (`Representation.brauerCharacter_augmentationSu
 The standard representation is irreducible in characteristic `2`, since `3 ≠ 0` there
 (`TauCeti.isIrreducible_standardRepresentation_fin_three`), so the Brauer character of `k[S₃]` is
 twice the sum of the Brauer characters of these two simple modules at every element of `S₃`.
+
+Over `𝔽₂`, which splits `S₃` without containing a primitive cube root of unity, the standard
+representation is a simple module whose endomorphism ring is `𝔽₂`
+(`TauCeti.endAlgEquivStandardRepresentationFinThree`).
 -/
 
 public section
@@ -36,6 +41,7 @@ open _root_.Representation
 /-- The `3`-cycle `r = (0 1 2)` of `S₃`. -/
 abbrev r : Equiv.Perm (Fin 3) := c[0, 1, 2]
 
+/-- The `3`-cycle `r` has order `3`. -/
 theorem orderOf_r : orderOf r = 3 :=
   haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   orderOf_eq_prime (by decide) (by decide)
@@ -100,9 +106,10 @@ example : (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ 1 = 2 
     brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ (by simp) (by simp)]
   norm_num [MulAction.fixedBy_one_eq_univ, Nat.card_eq_fintype_card]
 
--- The standard representation of `S₃` has Brauer character `-1` at the `3`-cycle `r`, which fixes
--- no element of `Fin 3`.
-example : (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ r = -1 := by
+/-- The standard representation of `S₃` has Brauer character `-1` at the `3`-cycle `r`, which
+fixes no element of `Fin 3`. -/
+theorem brauerCharacter_standardRepresentation_r :
+    (TauCeti.standardRepresentation k (Fin 3)).brauerCharacter 2 τ r = -1 := by
   rw [← TauCeti.toRepresentation_augmentationSubrepresentation,
     brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one 2 τ
       (by rw [orderOf_r]; decide) (by rw [orderOf_r])]
@@ -137,5 +144,14 @@ theorem brauerCharacter_regular_eq (g : Equiv.Perm (Fin 3)) :
     push_cast
     ring
   · simp [brauerCharacter_of_not_coprime 2 τ _ hg]
+
+-- Over `𝔽₂` the endomorphism ring of the standard representation of `S₃` is `𝔽₂`.
+noncomputable example :
+    ZMod 2 ≃ₐ[ZMod 2] IntertwiningMap (TauCeti.standardRepresentation (ZMod 2) (Fin 3))
+      (TauCeti.standardRepresentation (ZMod 2) (Fin 3)) :=
+  TauCeti.endAlgEquivStandardRepresentationFinThree (ZMod 2)
+
+-- Over `𝔽₂` the endomorphisms of the standard representation of `S₃` form a line.
+example := TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three (k := ZMod 2)
 
 end TauCeti.Examples.BrauerCharacterPermutation

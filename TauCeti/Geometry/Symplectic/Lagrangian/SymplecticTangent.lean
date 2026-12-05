@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Maps with symplectic tangent images
@@ -175,7 +176,8 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Topol
 does not change whether a map has symplectic tangent images. -/
 theorem hasSymplecticTangentImages_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.HasSymplecticTangentImages K (f ∘ φ) ↔ hσ.HasSymplecticTangentImages J f := by
-  simp only [HasSymplecticTangentImages, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [HasSymplecticTangentImages,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x

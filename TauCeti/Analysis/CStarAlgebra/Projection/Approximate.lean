@@ -22,22 +22,28 @@ a C⋆-algebra, possibly without unit, by exact ones.
   projection (`TauCeti.exists_isStarProjection_norm_sub_le`): the spectral projection
   `χ_{[1/2, ∞)}(x)`, computed in the unitization and lying in the algebra since the indicator
   vanishes at `0`.
-* **Approximate partial isometries.** Let `p` and `q` be star projections and `w = q w p` with
-  `‖w⋆w - p‖ < 1` and `‖ww⋆ - q‖ < 1`. Then `p` and `q` are Murray–von Neumann equivalent
-  (`IsStarProjection.exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one`). In the
-  unitization, `h = p - w⋆w` has norm `< 1`, so `c = (1 - h) ^ (-1 / 2)` exists and commutes with
-  `p`; the polar part `v = w c` has `v⋆v = p` and `vv⋆ ≤ q`, and `e = q - vv⋆` satisfies
-  `e = e (q - ww⋆)`, so `‖e‖ ≤ ‖e‖ ‖ww⋆ - q‖` forces `e = 0`.
+* **Approximate partial isometries.** Let `p` be a star projection and `w * p = w` with
+  `‖w⋆w - p‖ < 1`. In the unitization, `h = p - w⋆w` has norm `< 1`, so `c = (1 - h) ^ (-1 / 2)`
+  exists and commutes with `p`; the polar part `v = w c` has `v⋆v = p`, `vv⋆ w = w`, and
+  `q * v = v` whenever `q * w = w`
+  (`IsStarProjection.exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one`).
+  If moreover `q` is a star projection, `w = q w p` and `‖ww⋆ - q‖ < 1`, then `p` and `q` are
+  Murray–von Neumann equivalent
+  (`IsStarProjection.exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one`): `e = q - vv⋆`
+  satisfies `e = e (q - ww⋆)`, so `‖e‖ ≤ ‖e‖ ‖ww⋆ - q‖` forces `e = 0`.
 * **Estimates.** An element within `η ≤ 1` of a projection has defect `‖x - x * x‖ ≤ 4η`
   (`IsStarProjection.norm_sub_mul_self_le`), and compressing an element within `η ≤ 1` of a
   partial isometry `v` between its final and initial projections gives an approximate partial
   isometry with defects at most `3η` (`IsStarProjection.norm_compress_sub_le`).
 
-These are the perturbation steps of the continuity of `K₀` along C⋆-inductive limits.
+These are the perturbation steps of the continuity of `K₀` along C⋆-inductive limits and of the
+comparison of Cuntz and Murray–von Neumann subequivalence of projections.
 
 ## Main statements
 
 * `TauCeti.exists_isStarProjection_norm_sub_le`: rounding an almost-projection.
+* `IsStarProjection.exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one`: the
+  polar part of an approximate partial isometry.
 * `IsStarProjection.exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one`: projections joined
   by an approximate partial isometry are Murray–von Neumann equivalent.
 * `IsStarProjection.norm_sub_mul_self_le`, `IsStarProjection.norm_compress_sub_le`: the defect
@@ -86,16 +92,14 @@ section Unital
 
 variable {A : Type*} [CStarAlgebra A] {p q w : A}
 
-/-- **Approximate partial isometries, unital case.** If `w = q w p` with `‖w⋆w - p‖ < 1` and
-`‖ww⋆ - q‖ < 1`, then `v = w (1 - p + w⋆w) ^ (-1 / 2)` has `v⋆v = p` and `vv⋆ = q`. -/
-private theorem exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one_of_unital
-    (hp : IsStarProjection p) (hq : IsStarProjection q) (hw : q * w * p = w)
-    (h₁ : ‖star w * w - p‖ < 1) (h₂ : ‖w * star w - q‖ < 1) :
-    ∃ v : A, star v * v = p ∧ v * star v = q := by
+/-- **Polar part of an approximate partial isometry, unital case.** If `w * p = w`, `q * w = w`
+and `‖w⋆w - p‖ < 1`, then `v = w (1 - p + w⋆w) ^ (-1 / 2)` has `v⋆v = p`, `v * p = v`,
+`q * v = v` and `vv⋆ w = w`. -/
+private theorem exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one_of_unital
+    (hp : IsStarProjection p) (hwp : w * p = w) (hqw : q * w = w)
+    (h₁ : ‖star w * w - p‖ < 1) :
+    ∃ v : A, star v * v = p ∧ q * v = v ∧ v * star v * w = w ∧ v * p = v := by
   have hpp : p * p = p := hp.isIdempotentElem.eq
-  have hqq : q * q = q := hq.isIdempotentElem.eq
-  have hwp : w * p = w := by rw [← hw, mul_assoc, hpp]
-  have hqw : q * w = w := by rw [← hw, ← mul_assoc, ← mul_assoc, hqq]
   have hpw : p * star w = star w := by
     simpa [hp.isSelfAdjoint.star_eq] using congrArg star hwp
   -- `h = p - w⋆w` commutes with `p`, and `w⋆w = (1 - h) * p`
@@ -118,27 +122,36 @@ private theorem exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one_of_unit
       _ = c * c * (1 - h) * p := by rw [mul_assoc, ← hcw.eq, ← mul_assoc, hww, ← mul_assoc]
       _ = p := by rw [hcc, one_mul]
   have hvp : v * p = v := by rw [hv, mul_assoc, hcp.eq, ← mul_assoc, hwp]
-  have hqv : q * v = v := by rw [hv, ← mul_assoc, hqw]
-  -- `w = v * c'` for `c' = c * (1 - h)`, so `e = q - vv⋆` kills `ww⋆`
+  -- `w = v * c'` for `c' = c * (1 - h)`, so `vv⋆` fixes `w`
   have hwv : w = v * (c * (1 - h)) := by rw [hv, mul_assoc, ← mul_assoc c, hcc, mul_one]
-  set e := q - v * star v with he
-  have hev : e * v = 0 := by rw [he, sub_mul, hqv, mul_assoc, hv₁, hvp, sub_self]
-  have heq : e * q = e := by
-    have : v * star v * q = v * star v := by
-      rw [mul_assoc, ← hq.isSelfAdjoint.star_eq, ← star_mul, hqv]
-    rw [he, sub_mul, hqq, this]
-  have hee : e = e * (q - w * star w) := by
-    rw [mul_sub, heq, hwv, ← mul_assoc, ← mul_assoc, hev, zero_mul, zero_mul, sub_zero]
-  have hnorm : ‖e‖ ≤ ‖e‖ * ‖w * star w - q‖ := by
-    conv_lhs => rw [hee]
-    rw [← norm_neg (w * star w - q), neg_sub]
-    exact norm_mul_le _ _
-  have he0 : e = 0 := norm_le_zero_iff.1 (by nlinarith [norm_nonneg e])
-  exact ⟨v, hv₁, (sub_eq_zero.1 he0).symm⟩
+  refine ⟨v, hv₁, by rw [hv, ← mul_assoc, hqw], ?_, hvp⟩
+  rw [hwv, ← mul_assoc, mul_assoc v, hv₁, hvp]
 
 end Unital
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] {p q w : A}
+
+/-- **Polar part of an approximate partial isometry.** Let `p` be a star projection of a
+C⋆-algebra, possibly without unit, and `w * p = w` with `‖w⋆w - p‖ < 1`, and let `q * w = w`.
+Then some `v` has `v⋆v = p`, `q * v = v` and `vv⋆ w = w`. -/
+theorem exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one
+    (hp : IsStarProjection p) (hwp : w * p = w) (hqw : q * w = w)
+    (h₁ : ‖star w * w - p‖ < 1) :
+    ∃ v : A, star v * v = p ∧ q * v = v ∧ v * star v * w = w := by
+  obtain ⟨u, hu₁, hqu, huw, hup⟩ :=
+    exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one_of_unital hp.inr
+      (w := (w : Unitization ℂ A)) (q := (q : Unitization ℂ A))
+      (by rw [← Unitization.inr_mul, hwp]) (by rw [← Unitization.inr_mul, hqw])
+      (by rwa [← Unitization.inr_star, ← Unitization.inr_mul, ← Unitization.inr_sub,
+        Unitization.norm_inr])
+  -- `u = u * p` lies in `A`
+  have hv : ((u.fst • p + u.snd * p : A) : Unitization ℂ A) = u :=
+    (Unitization.mul_inr u p).symm.trans hup
+  refine ⟨u.fst • p + u.snd * p, Unitization.inr_injective (R := ℂ) ?_,
+    Unitization.inr_injective (R := ℂ) ?_, Unitization.inr_injective (R := ℂ) ?_⟩
+  · rw [Unitization.inr_mul, Unitization.inr_star, hv, hu₁]
+  · rw [Unitization.inr_mul, hv, hqu]
+  · rw [Unitization.inr_mul, Unitization.inr_mul, Unitization.inr_star, hv, huw]
 
 /-- **Approximate partial isometries give equivalences.** Let `p` and `q` be star projections of
 a C⋆-algebra, possibly without unit, and `w = q w p` with `‖w⋆w - p‖ < 1` and `‖ww⋆ - q‖ < 1`.
@@ -146,15 +159,26 @@ Then `star v * v = p` and `v * star v = q` for some `v`. -/
 theorem exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one (hp : IsStarProjection p)
     (hq : IsStarProjection q) (hw : q * w * p = w) (h₁ : ‖star w * w - p‖ < 1)
     (h₂ : ‖w * star w - q‖ < 1) : ∃ v : A, star v * v = p ∧ v * star v = q := by
-  have hp' : IsStarProjection (p : Unitization ℂ A) := hp.inr
-  have hq' : IsStarProjection (q : Unitization ℂ A) := hq.inr
-  have hinr {x y : A} : ‖x - y‖ = ‖(x : Unitization ℂ A) - y‖ := by
-    rw [← Unitization.inr_sub, Unitization.norm_inr]
-  obtain ⟨u, hu₁, hu₂⟩ := exists_star_mul_self_eq_of_norm_star_mul_self_sub_lt_one_of_unital hp'
-    hq' (w := (w : Unitization ℂ A)) (by rw [← Unitization.inr_mul, ← Unitization.inr_mul, hw])
-    (by rwa [← Unitization.inr_star, ← Unitization.inr_mul, ← hinr])
-    (by rwa [← Unitization.inr_star, ← Unitization.inr_mul, ← hinr])
-  exact hp.exists_star_mul_self_eq_of_star_mul_self_eq_unitization hq.isIdempotentElem hu₁ hu₂
+  have hqq : q * q = q := hq.isIdempotentElem.eq
+  have hwp : w * p = w := by rw [← hw, mul_assoc, hp.isIdempotentElem.eq]
+  have hqw : q * w = w := by rw [← hw, ← mul_assoc, ← mul_assoc, hqq]
+  obtain ⟨v, hv₁, hqv, hvw⟩ :=
+    hp.exists_star_mul_self_eq_and_mul_eq_of_norm_star_mul_self_sub_lt_one hwp hqw h₁
+  -- `e = q - vv⋆` kills `w`, so `e = e (q - ww⋆)` and `‖e‖ ≤ ‖e‖ ‖ww⋆ - q‖` forces `e = 0`
+  set e := q - v * star v with he
+  have hew : e * w = 0 := by rw [he, sub_mul, hqw, hvw, sub_self]
+  have heq : e * q = e := by
+    have : v * star v * q = v * star v := by
+      rw [mul_assoc, ← hq.isSelfAdjoint.star_eq, ← star_mul, hqv]
+    rw [he, sub_mul, hqq, this]
+  have hee : e = e * (q - w * star w) := by
+    rw [mul_sub, heq, ← mul_assoc, hew, zero_mul, sub_zero]
+  have hnorm : ‖e‖ ≤ ‖e‖ * ‖w * star w - q‖ := by
+    conv_lhs => rw [hee]
+    rw [← norm_neg (w * star w - q), neg_sub]
+    exact norm_mul_le _ _
+  have he0 : e = 0 := norm_le_zero_iff.1 (by nlinarith [norm_nonneg e])
+  exact ⟨v, hv₁, (sub_eq_zero.1 he0).symm⟩
 
 /-- **Defect near a projection.** If `‖x - p‖ ≤ η ≤ 1` for a star projection `p`, then
 `‖x - x * x‖ ≤ 4 η`. -/

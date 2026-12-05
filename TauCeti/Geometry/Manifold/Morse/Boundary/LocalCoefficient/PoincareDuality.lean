@@ -372,7 +372,7 @@ theorem exists_twistedMorseDualToNegChain_eq {i j : ℤ} (hij : i + -(finrank �
         twistedMorseComplexToChains hsq (-i)) (twistedMorseComplexOfChains hsq (-i) x) =
           x (Set.equivOfEq criticalPoints_neg q) := by
       rw [LinearMap.comp_apply, twistedMorseComplexToChains_ofChains, LinearMap.proj_apply,
-        twistedMorseGradingProj_apply]
+        homogeneousComponent_twistedMorseGrading_apply]
       simp only [(morseIndex_eq_iff_neg_eq hf hij q).2 hq, ↓reduceIte]
     exact congrArg (e q (c q)) h
   · have hcq : c q = 0 := mem_twistedMorseGrading_iff.1 hc q hq

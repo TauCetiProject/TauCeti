@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The density profile of a dyadic Jordan splitting
@@ -133,6 +133,13 @@ theorem IsJordanSplitting.mem_dyadicJordanProfile_typeI_iff_exists {i : ℕ} :
   have : Module.Free R (N i) := h.free i
   rw [h.mem_dyadicJordanProfile_typeI_iff, h.isScaleEven_restrict_iff]
   simp only [not_forall, exists_prop]
+
+/-- A constituent is of type II in the profile exactly when every self-pairing is divisible
+by `π ^ (i + 1)`. -/
+theorem IsJordanSplitting.notMem_dyadicJordanProfile_typeI_iff {i : ℕ} :
+    i ∉ (h.dyadicJordanProfile hB hπ hπ').typeI ↔ ∀ x ∈ N i, π ^ (i + 1) ∣ B x x := by
+  rw [h.mem_dyadicJordanProfile_typeI_iff_exists]
+  simp only [not_exists, not_not, not_and]
 
 /-- **The profile is an isometry invariant.** Jordan splittings of isometric symmetric forms with
 respect to the same nonzero non-unit `π` have the same profile. In particular the profile does

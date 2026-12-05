@@ -1081,6 +1081,16 @@ theorem lowerOrder_compL (h : IsChangeOfVariables (k + 1) U V Φ L c)
   filter_upwards [value_compL_ae h u] with x hx
   rw [← value_succ, hx, value_succ]
 
+/-- Truncating a Sobolev function after precomposition is precomposition after truncation. -/
+theorem toOrderL_compL (h : IsChangeOfVariables k U V Φ L c)
+    {j : ℕ} (hj : j ≤ k) (u : Wkp mu V p k) :
+    toOrderL hj (compL h u) = compL (h.mono hj) (toOrderL hj u) := by
+  apply ext j
+  apply Lp.ext
+  rw [value_toOrderL]
+  filter_upwards [value_compL_ae h u, value_compL_ae (h.mono hj) (toOrderL hj u)] with x hx hy
+  rw [hx, hy, value_toOrderL]
+
 /-- The first-order change of variables `TauCeti.W1p.compL` along a change of variables `Φ` of
 order at least one: precomposition with `Φ` as a bounded operator `W^{1,p}(V) →L[ℝ] W^{1,p}(U)`. -/
 abbrev IsChangeOfVariables.w1pCompL (h : IsChangeOfVariables (k + 1) U V Φ L c) (hp : p ≠ ⊤) :

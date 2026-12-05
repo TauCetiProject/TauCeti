@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.MatrixBaseChange
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The torsion of the coordinate base change of a based complex
@@ -81,41 +82,19 @@ theorem map_parityTorsion_matrixBaseChange
 
 section BasisChange
 
+open CategoryTheory
+
 variable {ι : Type*} {s : ComplexShape ι} {C : HomologicalComplex (ModuleCat A) s} {n : ι → ℕ}
   (c c' : ∀ i, Basis (Fin (n i)) A (C.X i))
 
-/-- The automorphism of the coordinate base change of `(C, c)` along `φ` in degree `i` whose
-matrix in the standard basis is the image under `φ` of the matrix of `c' i` in the basis `c i`. -/
-private noncomputable def basisChangeEquiv (i : ι) :
-    (C.matrixBaseChange c φ).X i ≃ₗ[K] (C.matrixBaseChange c φ).X i :=
-  Matrix.toLinearEquiv (C.matrixBaseChangeBasis c φ i) (((c i).toMatrix (c' i)).map φ) <| by
-    simpa [Basis.det_apply, RingHom.map_det] using ((c i).isUnit_det (c' i)).map φ
-
 /-- The basis of the coordinate base change of `(C, c)` along `φ` corresponding to the basis
-`c' i` of `C.X i`: its vectors are the columns of the image under `φ` of the matrix of `c' i` in
-`c i`. -/
+`c' i` of `C.X i`: the image of the standard basis of the coordinate base change of `(C, c')` under
+the coordinate base change of the identity of `C`. Its vectors are the columns of the image under
+`φ` of the matrix of `c' i` in `c i`. -/
 private noncomputable def basisChangeBasis (i : ι) :
     Basis (Fin (n i)) K ((C.matrixBaseChange c φ).X i) :=
-  (C.matrixBaseChangeBasis c φ i).map (basisChangeEquiv φ c c' i)
-
-/-- The automorphism `basisChangeEquiv` is `Matrix.toLin` of the image under `φ` of the matrix of
-`c' i` in `c i`. -/
-private theorem basisChangeEquiv_toLinearMap (i : ι) :
-    (basisChangeEquiv φ c c' i).toLinearMap =
-      Matrix.toLin (C.matrixBaseChangeBasis c φ i) (C.matrixBaseChangeBasis c φ i)
-        (((c i).toMatrix (c' i)).map φ) :=
-  LinearMap.ext fun x ↦ by simp [basisChangeEquiv]
-
-/-- The inverse of `basisChangeEquiv` is `Matrix.toLin` of the image under `φ` of the matrix of
-`c i` in `c' i`. -/
-private theorem basisChangeEquiv_symm_toLinearMap (i : ι) :
-    (basisChangeEquiv φ c c' i).symm.toLinearMap =
-      Matrix.toLin (C.matrixBaseChangeBasis c φ i) (C.matrixBaseChangeBasis c φ i)
-        (((c' i).toMatrix (c i)).map φ) := by
-  refine LinearMap.ext fun x ↦ (LinearEquiv.symm_apply_eq _).2 ?_
-  rw [← LinearEquiv.coe_toLinearMap, basisChangeEquiv_toLinearMap, ← LinearMap.comp_apply,
-    ← Matrix.toLin_mul]
-  simp [← Matrix.map_mul]
+  (C.matrixBaseChangeBasis c' φ i).map
+    (Hom.isoApp (matrixBaseChangeMapIso c φ c' (Iso.refl C)) i).toLinearEquiv
 
 /-- In the bases `basisChangeBasis`, the matrices of the differentials of the coordinate base
 change of `(C, c)` are those of the coordinate base change of `(C, c')`. -/
@@ -123,19 +102,25 @@ private theorem toMatrix_basisChangeBasis_d (i j : ι) :
     LinearMap.toMatrix (basisChangeBasis φ c c' i) (basisChangeBasis φ c c' j)
         ((C.matrixBaseChange c φ).d i j).hom =
       (LinearMap.toMatrix (c' i) (c' j) (C.d i j).hom).map φ := by
-  -- Both sides are the conjugate of the matrix of `d` in `c` by the matrix of `c'` in `c`: on the
-  -- left as matrices of `basisChangeEquiv` and its inverse, on the right by `Basis.toMatrix`.
-  simp [basisChangeBasis, LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right,
-    LinearMap.toMatrix_comp _ (C.matrixBaseChangeBasis c φ _), toMatrix_matrixBaseChange_d,
-    basisChangeEquiv_toLinearMap, basisChangeEquiv_symm_toLinearMap, ← Matrix.map_mul]
+  -- The coordinate base change of the identity is a chain isomorphism, so it conjugates the
+  -- differentials of the base change of `(C, c)` to those of the base change of `(C, c')`.
+  set E := matrixBaseChangeMapIso c φ c' (Iso.refl C)
+  rw [basisChangeBasis, basisChangeBasis, LinearMap.toMatrix_map_left,
+    LinearMap.toMatrix_map_right, ← toMatrix_matrixBaseChange_d]
+  refine congrArg _ (LinearMap.ext fun x ↦ ?_)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq]
+  exact congr($(E.hom.comm i j).hom x)
 
 /-- The determinant of `basisChangeBasis` with respect to the standard basis is the image under
 `φ` of the determinant of `c' i` with respect to `c i`. -/
 private theorem det_basisChangeBasis (i : ι) :
     (C.matrixBaseChangeBasis c φ i).det (basisChangeBasis φ c c' i) =
       φ ((c i).det (c' i)) := by
-  rw [basisChangeBasis, Basis.coe_map, ← LinearEquiv.coe_toLinearMap, Basis.det_comp]
-  simp [basisChangeEquiv_toLinearMap, Basis.det_apply, RingHom.map_det]
+  have hE : ((Hom.isoApp (matrixBaseChangeMapIso c φ c' (Iso.refl C)) i).toLinearEquiv :
+      _ →ₗ[K] _) = ((matrixBaseChangeMap c φ c' (𝟙 C)).f i).hom := by
+    simp
+  rw [basisChangeBasis, Basis.det_map_eq_det_toMatrix, hE, det_toMatrix_matrixBaseChangeMap_id]
 
 /-- The differentials of the coordinate base changes of `(C, c)` and of `(C, c')` along `φ` have
 images of the same dimension: in suitable bases they have the same matrices. -/

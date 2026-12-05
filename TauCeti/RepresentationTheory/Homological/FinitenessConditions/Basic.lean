@@ -49,6 +49,8 @@ invertible.
 ## Main results
 
 * `TauCeti.isOfTypeFPn_zero`: every group is of type `FP_0`.
+* `TauCeti.isOfTypeFPn_one_iff_fg`: over a nontrivial ring, type `FP_1` is finite generation,
+  using `TauCeti.MonoidAlgebra.ker_augmentation_fg_iff`.
 * `TauCeti.isOfTypeFPn_top_iff`: type `FP_∞` is type `FP_n` for every `n : ℕ`.
 * `TauCeti.IsOfTypeFL.isOfTypeFP`, `TauCeti.IsOfTypeFP.isOfTypeFPn`: type `FL` implies type `FP`,
   which implies type `FP_n` for every `n`.
@@ -136,6 +138,16 @@ variable (R G) in
 theorem isOfTypeFPn_zero : IsOfTypeFPn R G 0 :=
   Huber.IsPseudoCoherentOver.zero_iff.mpr
     (Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R G) _)
+
+variable (R G) in
+/-- Over a nontrivial coefficient ring, a group is of type `FP_1` if and only if it is finitely
+generated (Brown, *Cohomology of Groups*, VIII.5). -/
+theorem isOfTypeFPn_one_iff_fg [Nontrivial R] : IsOfTypeFPn R G 1 ↔ Group.FG G := by
+  have hfp := Module.FinitePresentation.fg_ker_iff (Representation.augmentationToTrivial R G)
+    (Representation.augmentationToTrivial_surjective R G)
+  rw [isOfTypeFPn_iff, Huber.IsPseudoCoherentOver.one_iff, ← hfp,
+    Representation.ker_augmentationToTrivial]
+  exact MonoidAlgebra.ker_augmentation_fg_iff R
 
 /-- A group of type `FP_n` is of type `FP_m` for every `m ≤ n`. -/
 theorem IsOfTypeFPn.mono {m : ℕ∞} (h : IsOfTypeFPn R G n) (hm : m ≤ n) : IsOfTypeFPn R G m :=
