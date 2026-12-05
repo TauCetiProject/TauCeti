@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Topology.Compactness.ContinuousInverse
+import TauCeti.Topology.Compactness.Compact
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
