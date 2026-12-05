@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basis
+public import TauCeti.RingTheory.GradedAlgebra.Quotient
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
@@ -113,12 +114,6 @@ theorem isHomogeneous_facetIdeal :
   rw [facetIdeal_def]
   exact (isHomogeneous_stanleyReisnerIdeal i u c k).sup (isHomogeneous_linearRelationIdeal u k)
 
-variable {i u c k} in
-/-- The homogeneous components of an element of the ideal of the facet presentation lie in it. -/
-theorem homogeneousComponent_mem_facetIdeal {p : MvPolynomial ι k}
-    (hp : p ∈ facetIdeal i u c k) (m : ℕ) : homogeneousComponent m p ∈ facetIdeal i u c k :=
-  homogeneousComponent_mem_of_mem (isHomogeneous_facetIdeal i u c k) hp m
-
 /-! ### The graded pieces of the facet ring -/
 
 /-- The **degree-`m` part** of the facet ring: the classes of the homogeneous polynomials of degree
@@ -128,6 +123,11 @@ cohomological degree `2`, it is the part which the facet presentation of the coh
 toric manifold places in degree `2m`. -/
 def facetRingHomogeneousSubmodule (m : ℕ) : Submodule k (FacetRing i u c k) :=
   TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule ι k) (facetIdeal i u c k) m
+
+theorem facetRingHomogeneousSubmodule_def (m : ℕ) :
+    facetRingHomogeneousSubmodule i u c k m =
+      TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule ι k) (facetIdeal i u c k) m :=
+  (rfl)
 
 variable {i u c k} in
 /-- The degree-`m` part consists of the classes of the homogeneous polynomials of degree `m`. -/
@@ -209,7 +209,7 @@ theorem span_range_mk_facetIdeal_descendingMonomial_eq_facetRingHomogeneousSubmo
     conv_lhs => rw [← b.sum_repr (Ideal.Quotient.mk (facetIdeal i u c k) p)]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     rw [facetRingBasis_apply, Ideal.Quotient.mk_C_mul]
-  have hcomp := homogeneousComponent_mem_facetIdeal hmem m
+  have hcomp := homogeneousComponent_mem_of_mem (isHomogeneous_facetIdeal i u c k) hmem m
   have hpm : homogeneousComponent m p = p := by simp [homogeneousComponent_of_mem hp]
   rw [map_sub, map_sum, hpm, ← Ideal.Quotient.eq_zero_iff_mem,
     map_sub, map_sum, sub_eq_zero] at hcomp
