@@ -90,6 +90,13 @@ theorem overPullbackMap_comp_eq_iff {S T U : C} (P : MorphismProperty C) [P.Resp
   P.arrow_mk_iso_iff (Arrow.isoOfNatIso
     (Functor.isoWhiskerRight (Over.pullbackCompIsoOfEq h) (Over.forget U)) (Arrow.mk f))
 
+/-- Conjugation of an over-category morphism by isomorphisms preserves any morphism
+property that respects isomorphisms. -/
+theorem over_iso_comp (P : MorphismProperty C) [P.RespectsIso] {S : C}
+    {A B A' B' : Over S} (eA : A' ≅ A) (eB : B' ≅ B) (f : A ⟶ B) (hf : P f.left) :
+    P (eA.hom ≫ f ≫ eB.inv).left := by
+  simpa only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso] using hf
+
 /-- An isomorphism-invariant property of an over-category morphism holds after successive
 base changes exactly when it holds after base change along their composite. -/
 theorem overPullbackMap_comp_iff {S T U : C} (P : MorphismProperty C) [P.RespectsIso]

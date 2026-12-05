@@ -34,6 +34,8 @@ open CategoryTheory Limits
 
 namespace TauCeti.CommRingCat
 
+section Diagram
+
 variable (R : Type*) [CommRing R] (A : Type u) [CommRing A] [Algebra R A]
 
 /-- The finitely generated `R`-subalgebras `R[s]` of `A`, for `s` a finite subset of `A`, with
@@ -76,5 +78,35 @@ noncomputable def isColimitAdjoinFinsetCocone : IsColimit (adjoinFinsetCocone R 
   isColimitSubalgebraCocone _ <| eq_top_iff.mpr fun x _ ↦
     le_iSup (fun s : Finset A ↦ Algebra.adjoin R (s : Set A)) {x}
       (Algebra.subset_adjoin (by simp))
+
+end Diagram
+
+variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A]
+
+/-- The transition between two generated subalgebras commutes with the base algebra maps. -/
+@[reassoc]
+lemma algebraMap_comp_adjoinFinsetDiagram_map {s t : Finset A} (h : s ⟶ t) :
+    CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A))) ≫
+        (adjoinFinsetDiagram R A).map h =
+      CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (t : Set A))) := by
+  let f := CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A)))
+  let g : Algebra.adjoin R (s : Set A) →ₐ[R] Algebra.adjoin R (t : Set A) :=
+    Subalgebra.inclusion (Algebra.adjoin_mono (Finset.coe_subset.mpr h.le))
+  calc
+    _ = f ≫ CommRingCat.ofHom g.toRingHom :=
+      congrArg (f ≫ ·) (adjoinFinsetDiagram_map R A h)
+    _ = _ := (CommRingCat.ofHom_comp _ _).symm.trans (congrArg CommRingCat.ofHom g.comp_algebraMap)
+
+/-- The inclusion into the ambient algebra commutes with the base algebra maps. -/
+@[reassoc]
+lemma algebraMap_comp_adjoinFinsetCocone_ι_app (s : Finset A) :
+    CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A))) ≫
+        (adjoinFinsetCocone R A).ι.app s = CommRingCat.ofHom (algebraMap R A) := by
+  let f := CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A)))
+  let g := (Algebra.adjoin R (s : Set A)).val
+  calc
+    _ = f ≫ CommRingCat.ofHom g.toRingHom :=
+      congrArg (f ≫ ·) (adjoinFinsetCocone_ι_app R A s)
+    _ = _ := (CommRingCat.ofHom_comp _ _).symm.trans (congrArg CommRingCat.ofHom g.comp_algebraMap)
 
 end TauCeti.CommRingCat
