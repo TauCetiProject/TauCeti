@@ -38,7 +38,8 @@ so a bound `∫⁻ V² ‖g‖² ≤ K ∫ ‖g‖²` gives `‖V • g‖₂ �
 `∫⁻ W² ‖y‖² ≤ K₀ ∫⁻ W² ‖f‖²` passes to any weight `w` comparable to `W`
 (`TauCeti.eLpNorm_two_smul_le_of_lintegral_le_of_sq_le`). The `Lᵖ` seminorm of the pairing
 `x ↦ ⟪f x, c⟫` of a function with a constant vector is at most `‖c‖ₑ` times that of `f`
-(`MeasureTheory.eLpNorm_inner_const_le`).
+(`MeasureTheory.eLpNorm_inner_const_le`), and for `f ∈ Lᵖ` the same holds for the real norms
+(`MeasureTheory.MemLp.toReal_eLpNorm_inner_const_le`).
 For counting measure, singleton-supported vectors separate L² functions and determine
 continuous linear maps out of L². On a compact space with a finite measure, the L² pairing of an
 L² function with a continuous function is an integral
@@ -151,6 +152,13 @@ theorem eLpNorm_inner_const_le (f : α → E) (c : E) (p : ℝ≥0∞) :
   obtain rfl | hc := eq_or_ne c 0
   · simp
   simp [eLpNorm_of_not_aestronglyMeasurable hf, hc]
+
+/-- For `f ∈ Lᵖ`, the real `Lᵖ` norm of the pairing `x ↦ ⟪f x, c⟫` with a constant vector `c` is
+at most `‖c‖` times that of `f`. -/
+theorem MemLp.toReal_eLpNorm_inner_const_le {f : α → E} (hf : MemLp f p μ) (c : E) :
+    (eLpNorm (fun x ↦ ⟪f x, c⟫_𝕜) p μ).toReal ≤ ‖c‖ * (eLpNorm f p μ).toReal := by
+  simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hf.eLpNorm_ne_top)
+    (eLpNorm_inner_const_le f c p)
 
 /-- The squared norm `‖u‖²` of an element of `L²` is integrable. -/
 theorem Lp.integrable_sq_norm {F : Type*} [NormedAddCommGroup F] (u : Lp F 2 μ) :
