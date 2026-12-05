@@ -53,6 +53,9 @@ has two connected components and one connected component respectively.
 * `PeriodPair.weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg`,
   `PeriodPair.weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub`: the sign of the discriminant of a
   rectangular and of a rhombic lattice.
+* `WeierstrassCurve.leastPositiveRealPeriod_pos`,
+  `WeierstrassCurve.ofReal_leastPositiveRealPeriod_mem`: the least positive real period of an
+  elliptic curve over `ℝ` is a positive period.
 * `WeierstrassCurve.periodLattice_rectangular_of_pos`,
   `WeierstrassCurve.periodLattice_rhombic_of_neg`: the shape of the period lattice of an elliptic
   curve over `ℝ`.
@@ -82,7 +85,28 @@ attained. -/
 def leastPositiveRealPeriod : ℝ :=
   sInf {x : ℝ | 0 < x ∧ (x : ℂ) ∈ Λ}
 
+/-- The real periods of `Λ`, as an additive subgroup of `ℝ`. -/
+private def realPeriods : AddSubgroup ℝ := Λ.toAddSubgroup.comap ofRealHom.toAddMonoidHom
+
 variable {Λ}
+
+@[simp] private lemma mem_realPeriods {x : ℝ} : x ∈ realPeriods Λ ↔ (x : ℂ) ∈ Λ := Iff.rfl
+
+/-- The least positive real period is the least positive element of the subgroup of real periods
+when `Λ` is discrete with a nonzero real element. -/
+private theorem isLeast_realPeriods [DiscreteTopology Λ] (h : ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ Λ) :
+    IsLeast {x : ℝ | x ∈ realPeriods Λ ∧ 0 < x} Λ.leastPositiveRealPeriod := by
+  -- The real periods form a discrete subgroup of `ℝ`, which embeds continuously and injectively
+  -- into the discrete `Λ`.
+  have : DiscreteTopology (realPeriods Λ) := DiscreteTopology.of_continuous_injective
+    (f := fun x : realPeriods Λ ↦ (⟨x, x.property⟩ : Λ)) (by fun_prop)
+    fun x x' hxx' ↦ Subtype.ext (ofReal_injective (congrArg Subtype.val hxx'))
+  obtain ⟨x, hx, hxΛ⟩ := h
+  obtain ⟨a, ha⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology (H := realPeriods Λ)
+    fun hbot ↦ hx (by simpa [hbot] using (mem_realPeriods (Λ := Λ)).mpr hxΛ)
+  convert ha
+  rw [leastPositiveRealPeriod, ← ha.csInf_eq]
+  exact congrArg sInf (Set.ext fun _ ↦ and_comm)
 
 /-- The least positive real period is at most every positive real element. -/
 theorem leastPositiveRealPeriod_le {x : ℝ} (hx : 0 < x) (hxΛ : (x : ℂ) ∈ Λ) :
@@ -93,21 +117,8 @@ theorem leastPositiveRealPeriod_le {x : ℝ} (hx : 0 < x) (hxΛ : (x : ℂ) ∈ 
 it is the least positive real element of `Λ`. -/
 theorem isLeast_leastPositiveRealPeriod [DiscreteTopology Λ] (h : ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ Λ) :
     IsLeast {x : ℝ | 0 < x ∧ (x : ℂ) ∈ Λ} Λ.leastPositiveRealPeriod := by
-  -- The real elements of `Λ` form a discrete subgroup `H` of `ℝ`, which embeds continuously and
-  -- injectively into the discrete `Λ`.
-  set H := Λ.toAddSubgroup.comap ofRealHom.toAddMonoidHom
-  have hH (x : ℝ) : x ∈ H ↔ (x : ℂ) ∈ Λ := by simp [H]
-  have : DiscreteTopology H := DiscreteTopology.of_continuous_injective
-    (f := fun x : H ↦ (⟨x, (hH x).mp x.property⟩ : Λ)) (by fun_prop)
-    fun x x' hxx' ↦ Subtype.ext (ofReal_injective (congrArg Subtype.val hxx'))
-  obtain ⟨x, hx, hxΛ⟩ := h
-  obtain ⟨a, ha⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology (H := H) fun hbot ↦
-    hx (by simpa [hbot] using (hH x).mpr hxΛ)
-  have hset : {x : ℝ | x ∈ H ∧ 0 < x} = {x : ℝ | 0 < x ∧ (x : ℂ) ∈ Λ} := by
-    ext x
-    simp [hH, and_comm]
-  rw [hset] at ha
-  rwa [leastPositiveRealPeriod, ha.csInf_eq]
+  convert isLeast_realPeriods h using 1
+  exact Set.ext fun _ ↦ and_comm
 
 /-- The least positive real period of a discrete `Λ` with a nonzero real element is positive. -/
 theorem leastPositiveRealPeriod_pos [DiscreteTopology Λ] (h : ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ Λ) :
@@ -124,19 +135,12 @@ nonzero real element, `Λ ∩ ℝ = ℤ · Λ.leastPositiveRealPeriod`. -/
 theorem ofReal_mem_iff_exists_intCast_mul [DiscreteTopology Λ]
     (h : ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ Λ) {x : ℝ} :
     (x : ℂ) ∈ Λ ↔ ∃ n : ℤ, n * Λ.leastPositiveRealPeriod = x := by
-  set H := Λ.toAddSubgroup.comap ofRealHom.toAddMonoidHom
-  have hH (x : ℝ) : (x : ℂ) ∈ Λ ↔ x ∈ H := by simp [H]
-  -- The least positive element of `H` generates it.
-  have hl : IsLeast {x : ℝ | x ∈ H ∧ 0 < x} Λ.leastPositiveRealPeriod := by
-    convert isLeast_leastPositiveRealPeriod h using 1
-    ext x
-    simp [hH, and_comm]
-  simp_rw [hH, ← AddSubgroup.zmultiples_eq_of_isLeast_mem_and_pos hl,
-    AddSubgroup.mem_zmultiples_iff, zsmul_eq_mul]
+  -- The least positive real period generates the subgroup of real periods.
+  rw [← mem_realPeriods, ← AddSubgroup.zmultiples_eq_of_isLeast_mem_and_pos (isLeast_realPeriods h),
+    AddSubgroup.mem_zmultiples_iff]
+  simp_rw [zsmul_eq_mul]
 
-/-- **A conjugation-stable full lattice has a nonzero real element**: for `z ∈ Λ` the real number
-`z + conj z = 2 Re z` lies in `Λ`, and it cannot vanish for every `z` since `Λ` spans `ℂ` over
-`ℝ`. -/
+/-- **A conjugation-stable full lattice has a nonzero real element.** -/
 theorem exists_ofReal_mem_ne_zero_of_conj_mem [DiscreteTopology Λ] [IsZLattice ℝ Λ]
     (hΛ : ∀ z ∈ Λ, conj z ∈ Λ) :
     ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ Λ := by
@@ -158,12 +162,15 @@ namespace PeriodPair
 
 variable (L : PeriodPair)
 
-/-- The discriminant of `L` through the values `e₁ = ℘(ω₁ / 2)`, `e₂ = ℘(ω₂ / 2)` and
-`e₃ = ℘((ω₁ + ω₂) / 2)` at the three points of order two. -/
-private theorem weierstrassCurve_Δ_eq_halfPeriods :
-    L.weierstrassCurve.Δ = 16 * ((℘[L] (L.ω₁ / 2) - ℘[L] (L.ω₂ / 2)) *
-      (℘[L] (L.ω₁ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2)) *
-        (℘[L] (L.ω₂ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2))) ^ 2 := by
+/-- The product `(e₁ - e₂) (e₁ - e₃) (e₂ - e₃)` of the differences of the values `e₁ = ℘(ω₁ / 2)`,
+`e₂ = ℘(ω₂ / 2)` and `e₃ = ℘((ω₁ + ω₂) / 2)` at the three points of order two. -/
+private def halfPeriodsProd : ℂ :=
+  (℘[L] (L.ω₁ / 2) - ℘[L] (L.ω₂ / 2)) * (℘[L] (L.ω₁ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2)) *
+    (℘[L] (L.ω₂ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2))
+
+/-- The discriminant of `L` is `16 p²` for `p = L.halfPeriodsProd`. -/
+private theorem weierstrassCurve_Δ_eq_halfPeriodsProd :
+    L.weierstrassCurve.Δ = 16 * L.halfPeriodsProd ^ 2 := by
   -- Every point below is `(m ω₁ + n ω₂) / 2` with `m` or `n` odd.
   have hnot (m n : ℤ) (hmn : ¬(Even m ∧ Even n)) {u : ℂ} (hu : u = (m * L.ω₁ + n * L.ω₂) / 2) :
       u ∉ L.lattice := hu ▸ (L.div_two_mem_lattice_iff m n).not.mpr hmn
@@ -176,11 +183,20 @@ private theorem weierstrassCurve_Δ_eq_halfPeriods :
     (hnot 1 (-1) (by decide) (by push_cast; ring)) (hnot 0 (-1) (by decide) (by push_cast; ring))
     (hnot (-1) 0 (by decide) (by push_cast; ring))
 
-/-- If complex conjugation maps `ω₁` and `ω₂` into the lattice, it preserves the lattice. -/
-private theorem conj_mem_lattice_of_conj_mem (h₁ : conj L.ω₁ ∈ L.lattice)
-    (h₂ : conj L.ω₂ ∈ L.lattice) {z : ℂ} (hz : z ∈ L.lattice) : conj z ∈ L.lattice := by
-  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
-  simpa [← zsmul_eq_mul] using add_mem (zsmul_mem h₁ m) (zsmul_mem h₂ n)
+/-- If `p = s conj p` for `p = L.halfPeriodsProd` and a real `s`, then the discriminant of `L` is
+the real number `s · 16 |p|²`, with `|p|² > 0`. -/
+private theorem weierstrassCurve_Δ_eq_ofReal_mul_normSq {s : ℝ}
+    (hs : L.halfPeriodsProd = s * conj L.halfPeriodsProd) :
+    L.weierstrassCurve.Δ = (s * (16 * normSq L.halfPeriodsProd) : ℝ) ∧
+      0 < 16 * normSq L.halfPeriodsProd := by
+  have hp0 : L.halfPeriodsProd ≠ 0 := fun hp0 ↦
+    L.weierstrassCurve_Δ_ne_zero (by rw [weierstrassCurve_Δ_eq_halfPeriodsProd, hp0]; ring)
+  refine ⟨?_, mul_pos (by norm_num) (normSq_pos.mpr hp0)⟩
+  rw [weierstrassCurve_Δ_eq_halfPeriodsProd, sq]
+  nth_rw 1 [hs]
+  push_cast
+  rw [normSq_eq_conj_mul_self]
+  ring
 
 /-- **`℘` of a conjugation-stable lattice commutes with complex conjugation**:
 `℘(conj z) = conj ℘(z)`. -/
@@ -193,11 +209,10 @@ theorem weierstrassP_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : �
   rw [← weierstrassP_star, weierstrassP_eq_of_lattice_eq hstar]
 
 /-- **A rectangular lattice has positive discriminant**: if `ω₁` is real and `ω₂` is purely
-imaginary, then the values of `℘` at the three points of order two are real, and
-`Δ = g₂³ - 27 g₃²` is positive. -/
+imaginary, then `Δ = g₂³ - 27 g₃²` is positive. -/
 theorem weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg (h₁ : conj L.ω₁ = L.ω₁)
     (h₂ : conj L.ω₂ = -L.ω₂) : 0 < L.weierstrassCurve.Δ := by
-  have hc (z : ℂ) := (L.weierstrassP_conj (fun _ ↦ L.conj_mem_lattice_of_conj_mem
+  have hc (z : ℂ) := (L.weierstrassP_conj (fun _ ↦ conj_mem_lattice_of_conj_mem
     (by rw [h₁]; exact L.ω₁_mem_lattice) (by rw [h₂]; exact neg_mem L.ω₂_mem_lattice)) z).symm
   have he₁ : conj (℘[L] (L.ω₁ / 2)) = ℘[L] (L.ω₁ / 2) := by
     rw [hc, map_div₀, h₁, map_ofNat]
@@ -207,23 +222,17 @@ theorem weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg (h₁ : conj L.ω₁ = L.ω
     rw [hc, map_div₀, map_add, h₁, h₂, map_ofNat]
     convert L.weierstrassP_sub_coe ((L.ω₁ + L.ω₂) / 2) ⟨L.ω₂, L.ω₂_mem_lattice⟩ using 2
     ring
-  -- `Δ = 16 p²` for a real `p ≠ 0`, so `Δ = 16 p conj p = 16 |p|²`.
-  have hΔ := L.weierstrassCurve_Δ_eq_halfPeriods
-  set p := (℘[L] (L.ω₁ / 2) - ℘[L] (L.ω₂ / 2)) * (℘[L] (L.ω₁ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2)) *
-    (℘[L] (L.ω₂ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2))
-  have hp : conj p = p := by simp only [p, map_mul, map_sub, he₁, he₂, he₃]
-  have hp0 : p ≠ 0 := fun hp0 ↦ L.weierstrassCurve_Δ_ne_zero (by rw [hΔ, hp0]; ring)
-  rw [hΔ, sq]
-  nth_rw 2 [← hp]
-  rw [mul_conj, ← ofReal_ofNat, ← ofReal_mul, zero_lt_real]
-  exact mul_pos (by norm_num) (normSq_pos.mpr hp0)
+  -- So `p = (e₁ - e₂) (e₁ - e₃) (e₂ - e₃)` is real, and `Δ = 16 p² = 16 |p|²`.
+  obtain ⟨hΔ, hpos⟩ := L.weierstrassCurve_Δ_eq_ofReal_mul_normSq (s := 1) <| by
+    simp only [halfPeriodsProd, map_mul, map_sub, he₁, he₂, he₃, ofReal_one, one_mul]
+  rw [hΔ, zero_lt_real, one_mul]
+  exact hpos
 
 /-- **A rhombic lattice has negative discriminant**: if `ω₁` is real and `conj ω₂ = ω₁ - ω₂`, then
-complex conjugation fixes the value of `℘` at `ω₁ / 2` and swaps its values at the two other points
-of order two, and `Δ = g₂³ - 27 g₃²` is negative. -/
+`Δ = g₂³ - 27 g₃²` is negative. -/
 theorem weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub (h₁ : conj L.ω₁ = L.ω₁)
     (h₂ : conj L.ω₂ = L.ω₁ - L.ω₂) : L.weierstrassCurve.Δ < 0 := by
-  have hc (z : ℂ) := (L.weierstrassP_conj (fun _ ↦ L.conj_mem_lattice_of_conj_mem
+  have hc (z : ℂ) := (L.weierstrassP_conj (fun _ ↦ conj_mem_lattice_of_conj_mem
     (by rw [h₁]; exact L.ω₁_mem_lattice)
     (by rw [h₂]; exact sub_mem L.ω₁_mem_lattice L.ω₂_mem_lattice)) z).symm
   have he₁ : conj (℘[L] (L.ω₁ / 2)) = ℘[L] (L.ω₁ / 2) := by
@@ -235,19 +244,12 @@ theorem weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub (h₁ : conj L.ω₁ = L.ω
     ring
   have he₃ : conj (℘[L] ((L.ω₁ + L.ω₂) / 2)) = ℘[L] (L.ω₂ / 2) := by
     rw [← he₂, conj_conj]
-  -- `Δ = 16 p²` for `p ≠ 0` with `conj p = -p`, so `Δ = -16 p conj p = -16 |p|²`.
-  have hΔ := L.weierstrassCurve_Δ_eq_halfPeriods
-  set p := (℘[L] (L.ω₁ / 2) - ℘[L] (L.ω₂ / 2)) * (℘[L] (L.ω₁ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2)) *
-    (℘[L] (L.ω₂ / 2) - ℘[L] ((L.ω₁ + L.ω₂) / 2))
-  have hp : -conj p = p := by
-    simp only [p, map_mul, map_sub, he₁, he₂, he₃]
+  -- So `p = (e₁ - e₂) (e₁ - e₃) (e₂ - e₃)` satisfies `conj p = -p`, and `Δ = 16 p² = -16 |p|²`.
+  obtain ⟨hΔ, hpos⟩ := L.weierstrassCurve_Δ_eq_ofReal_mul_normSq (s := -1) <| by
+    simp only [halfPeriodsProd, map_mul, map_sub, he₁, he₂, he₃, ofReal_neg, ofReal_one]
     ring
-  have hp0 : p ≠ 0 := fun hp0 ↦ L.weierstrassCurve_Δ_ne_zero (by rw [hΔ, hp0]; ring)
-  rw [hΔ, sq]
-  nth_rw 2 [← hp]
-  rw [mul_neg, mul_conj, mul_neg, ← ofReal_ofNat, ← ofReal_mul, ← ofReal_neg, ← ofReal_zero,
-    real_lt_real, neg_neg_iff_pos]
-  exact mul_pos (by norm_num) (normSq_pos.mpr hp0)
+  rw [hΔ, ← ofReal_zero, real_lt_real, neg_one_mul, neg_neg_iff_pos]
+  exact hpos
 
 end PeriodPair
 
@@ -353,31 +355,29 @@ namespace WeierstrassCurve
 
 variable (W : WeierstrassCurve ℝ) [W.IsElliptic]
 
-/-- The period pair `(x, w)` of a nonzero real number `x` and a non-real `w`. -/
-private def realPeriodPair (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) : PeriodPair where
-  ω₁ := x
-  ω₂ := w
-  indep := LinearIndependent.pair_iff.mpr fun s t hst ↦ by
-    have him := congrArg im hst
-    have hre := congrArg re hst
-    simp only [real_smul, mul_im, ofReal_re, ofReal_im, mul_zero, zero_add,
-      add_im, zero_im, add_re, mul_re, zero_mul, sub_zero, zero_re] at him hre
-    have ht : t = 0 := by simpa [hw] using him
-    subst ht
-    simpa [hx] using hre
+/-- The period lattice of `W` over `ℂ` has a nonzero real element. -/
+private theorem exists_ofReal_mem_periodLattice_ne_zero :
+    ∃ x : ℝ, x ≠ 0 ∧ (x : ℂ) ∈ (W.map (algebraMap ℝ ℂ)).periodLattice :=
+  Submodule.exists_ofReal_mem_ne_zero_of_conj_mem fun _ hz ↦
+    (conj_mem_periodLattice_map_algebraMap_iff W).mpr hz
 
-private theorem lattice_realPeriodPair (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
-    (realPeriodPair x w hx hw).lattice = Submodule.span ℤ {(x : ℂ), w} := by
-  rw [PeriodPair.lattice]
-  rfl
+/-- **The least positive real period of an elliptic curve over `ℝ` is positive.** -/
+theorem leastPositiveRealPeriod_pos :
+    0 < (W.map (algebraMap ℝ ℂ)).periodLattice.leastPositiveRealPeriod :=
+  Submodule.leastPositiveRealPeriod_pos W.exists_ofReal_mem_periodLattice_ne_zero
+
+/-- **The least positive real period of an elliptic curve over `ℝ` is a period.** -/
+theorem ofReal_leastPositiveRealPeriod_mem :
+    ((W.map (algebraMap ℝ ℂ)).periodLattice.leastPositiveRealPeriod : ℂ) ∈
+      (W.map (algebraMap ℝ ℂ)).periodLattice :=
+  Submodule.ofReal_leastPositiveRealPeriod_mem W.exists_ofReal_mem_periodLattice_ne_zero
 
 /-- The discriminant of the curve `W` over `ℂ`, a real number, is that of a period pair spanning its
 period lattice. -/
 private theorem ofReal_Δ_eq {L : PeriodPair}
     (hL : (W.map (algebraMap ℝ ℂ)).periodLattice = L.lattice) :
     (W.Δ : ℂ) = L.weierstrassCurve.Δ := by
-  rw [PeriodPair.weierstrassCurve_Δ, ← Δ_eq_of_periodLattice_eq hL, map_Δ]
-  rfl
+  rw [PeriodPair.weierstrassCurve_Δ, ← Δ_eq_of_periodLattice_eq hL, map_Δ, Complex.coe_algebraMap]
 
 /-- **The period lattice of a real elliptic curve with positive discriminant is rectangular**: with
 `x` its least positive real period, there is `y > 0` with `Λ = ℤ x ⊕ ℤ y i`. -/
@@ -391,16 +391,15 @@ theorem periodLattice_rectangular_of_pos (h : 0 < W.Δ) :
   · exact ⟨y, hy, hrect⟩
   -- A rhombic period lattice would have negative discriminant.
   exfalso
-  have hℓ := Submodule.leastPositiveRealPeriod_pos
-    (Submodule.exists_ofReal_mem_ne_zero_of_conj_mem hΛ)
-  set L := realPeriodPair Λ.leastPositiveRealPeriod
-    (((Λ.leastPositiveRealPeriod / 2 : ℝ) : ℂ) + (y : ℂ) * I) hℓ.ne' (by simp [hy.ne'])
-  have hneg := L.weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub (conj_ofReal _) <| by
+  set L := PeriodPair.ofReal Λ.leastPositiveRealPeriod
+    (((Λ.leastPositiveRealPeriod / 2 : ℝ) : ℂ) + (y : ℂ) * I) W.leastPositiveRealPeriod_pos.ne'
+    (by simp [hy.ne'])
+  have hneg := L.weierstrassCurve_Δ_neg_of_conj_ω₂_eq_sub (by simp [L]) <| by
     apply Complex.ext
-    · simp [L, realPeriodPair, map_ofNat]
+    · simp [L, map_ofNat]
       ring
-    · simp [L, realPeriodPair, map_ofNat]
-  rw [← W.ofReal_Δ_eq (hrhomb.trans (lattice_realPeriodPair ..).symm), ← ofReal_zero,
+    · simp [L, map_ofNat]
+  rw [← W.ofReal_Δ_eq (hrhomb.trans (PeriodPair.lattice_ofReal ..).symm), ← ofReal_zero,
     real_lt_real] at hneg
   exact hneg.not_gt h
 
@@ -418,12 +417,11 @@ theorem periodLattice_rhombic_of_neg (h : W.Δ < 0) :
   · exact ⟨y, hy, hrhomb⟩
   -- A rectangular period lattice would have positive discriminant.
   exfalso
-  have hℓ := Submodule.leastPositiveRealPeriod_pos
-    (Submodule.exists_ofReal_mem_ne_zero_of_conj_mem hΛ)
-  set L := realPeriodPair Λ.leastPositiveRealPeriod ((y : ℂ) * I) hℓ.ne' (by simp [hy.ne'])
-  have hpos := L.weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg (conj_ofReal _) <| by
-    simp [L, realPeriodPair]
-  rw [← W.ofReal_Δ_eq (hrect.trans (lattice_realPeriodPair ..).symm), zero_lt_real] at hpos
+  set L := PeriodPair.ofReal Λ.leastPositiveRealPeriod ((y : ℂ) * I)
+    W.leastPositiveRealPeriod_pos.ne' (by simp [hy.ne'])
+  have hpos := L.weierstrassCurve_Δ_pos_of_conj_ω₂_eq_neg (by simp [L]) <| by
+    simp [L]
+  rw [← W.ofReal_Δ_eq (hrect.trans (PeriodPair.lattice_ofReal ..).symm), zero_lt_real] at hpos
   exact hpos.not_gt h
 
 end WeierstrassCurve

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Period pairs and removable singularities along a period lattice
@@ -45,13 +46,18 @@ this also shows that `ℂ / Λ` has exactly three points of order two: given thr
 point is congruent to one of the `N²` points `(a ω₁ + b ω₂) / N` with `a, b : Fin N`
 (`PeriodPair.exists_fin_sub_mem_of_natCast_mul_mem`).
 
+A nonzero real number `x` and a non-real `w` form the period pair `PeriodPair.ofReal x w`, whose
+lattice is `ℤ x ⊕ ℤ w` (`PeriodPair.lattice_ofReal`).
+
 The complex conjugate of a period pair `(ω₁, ω₂)` is the period pair `(conj ω₁, conj ω₂)`
 (`PeriodPair.instInvolutiveStar`), whose lattice is the complex conjugate `conj Λ` of the
 lattice `Λ` (`PeriodPair.mem_lattice_star_iff`) and has the same covolume
 (`PeriodPair.covolume_lattice_star`). Reindexing the absolutely convergent lattice sums along
 `l ↦ conj l` gives `G_k(conj Λ) = conj G_k(Λ)` (`PeriodPair.G_star`), so
 `g₂(conj Λ) = conj g₂(Λ)` and `g₃(conj Λ) = conj g₃(Λ)`; the same reindexing gives
-`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`).
+`℘_{conj Λ}(conj z) = conj ℘_Λ(z)` (`PeriodPair.weierstrassP_star`). Complex conjugation
+preserves the lattice as soon as it maps `ω₁` and `ω₂` into it
+(`PeriodPair.conj_mem_lattice_of_conj_mem`).
 
 ## Provenance
 
@@ -249,6 +255,24 @@ theorem exists_fin_sub_mem_of_natCast_mul_mem {N : ℕ} (hN : N ≠ 0)
   field_simp [hNc]
   linear_combination hmn - L.ω₁ * ha - L.ω₂ * hb
 
+/-! ### Period pairs with a real period -/
+
+/-- The period pair `(x, w)` of a nonzero real number `x` and a non-real complex number `w`. -/
+def ofReal (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) : PeriodPair where
+  ω₁ := x
+  ω₂ := w
+  indep := TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero.mpr (by simp [hx, hw])
+
+@[simp] lemma ofReal_ω₁ (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).ω₁ = x := (rfl)
+
+@[simp] lemma ofReal_ω₂ (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).ω₂ = w := (rfl)
+
+/-- The lattice of `PeriodPair.ofReal x w` is `ℤ x ⊕ ℤ w`. -/
+lemma lattice_ofReal (x : ℝ) (w : ℂ) (hx : x ≠ 0) (hw : w.im ≠ 0) :
+    (ofReal x w hx hw).lattice = Submodule.span ℤ {(x : ℂ), w} := (rfl)
+
 /-! ### Complex conjugation -/
 
 /-- The **complex conjugate** `(conj ω₁, conj ω₂)` of a period pair. Its lattice is the complex
@@ -274,6 +298,13 @@ variable {L} in
   refine exists₂_congr fun m n ↦ ⟨fun h ↦ by simp [← h], fun h ↦ ?_⟩
   rw [← Complex.conj_conj z, ← h]
   simp
+
+variable {L} in
+/-- If complex conjugation maps `ω₁` and `ω₂` into the lattice, it preserves the lattice. -/
+theorem conj_mem_lattice_of_conj_mem (h₁ : conj L.ω₁ ∈ L.lattice) (h₂ : conj L.ω₂ ∈ L.lattice)
+    {z : ℂ} (hz : z ∈ L.lattice) : conj z ∈ L.lattice := by
+  obtain ⟨m, n, rfl⟩ := mem_lattice.mp hz
+  simpa [← zsmul_eq_mul] using add_mem (zsmul_mem h₁ m) (zsmul_mem h₂ n)
 
 /-- The lattice of the conjugate period pair has the same covolume: a conjugate basis spans the
 same area with the opposite orientation. -/
