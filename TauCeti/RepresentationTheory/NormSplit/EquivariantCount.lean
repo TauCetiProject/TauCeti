@@ -14,7 +14,13 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import Mathlib.RepresentationTheory.Invariants
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Charpoly.Idempotent
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.RepresentationTheory.NormSplit.Basic
 
 /-!
 # Counting equivariant maps into a Higman-projective module
@@ -97,31 +103,38 @@ private theorem average_apply (τ : V →+ V) (a : Δ →* Matrix ι ι ℤ) (v 
     average R τ a v j = ∑ g, smulComp R τ g (∑ i, a g⁻¹ i j • v i) :=
   rfl
 
-omit [DecidableEq ι] in
-private theorem sum_smul_sum_smul (a b : Matrix ι ι ℤ) (v : ι → V) (j : ι) :
-    ∑ i, b i j • ∑ m, a m i • v m = ∑ m, (a * b) m j • v m := by
-  simp_rw [Finset.smul_sum, smul_smul, Matrix.mul_apply, Finset.sum_smul]
-  rw [Finset.sum_comm]
-  simp_rw [mul_comm]
+/-- The action of `Δ` on `ℤ^ι` by the integral matrices `a`. -/
+private def matrixRep (a : Δ →* Matrix ι ι ℤ) : Representation ℤ Δ (ι → ℤ) :=
+  (Matrix.toLinAlgEquiv'.toRingEquiv : Matrix ι ι ℤ ≃+* Module.End ℤ (ι → ℤ)).toMonoidHom.comp a
+
+variable (R) in
+/-- The action of `Δ` on `V` through `R[Δ]`, as a representation over `ℤ`. -/
+private def smulRep : Representation ℤ Δ V :=
+  (Module.toModuleEnd ℤ (S := R[Δ]) V).toMonoidHom.comp (MonoidAlgebra.of R Δ)
+
+/-- The averaging operator is the norm, for the action of `Δ` on linear maps `ℤ^ι → V`, of `τ`
+composed with the linear map sending the standard basis to `v`. -/
+private theorem average_apply_eq_norm (τ : V →+ V) (a : Δ →* Matrix ι ι ℤ) (v : ι → V)
+    (j : ι) :
+    average R τ a v j = (Representation.linHom (matrixRep a) (smulRep R)).norm
+      (τ.toIntLinearMap ∘ₗ Fintype.linearCombination ℤ v) (Pi.single j 1) := by
+  rw [Representation.norm_linHom_apply, average_apply]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  simp [matrixRep, smulRep, smulComp_apply, Fintype.linearCombination_apply, mulVec_single,
+    fun (n : ℤ) (x : V) ↦ smul_comm (MonoidAlgebra.single g (1 : R)) n x]
 
 private theorem average_mem (τ : V →+ V) (a : Δ →* Matrix ι ι ℤ) (v : ι → V) (h : Δ) (j : ι) :
     ∑ i, a h i j • average R τ a v i =
       MonoidAlgebra.of R Δ h • average R τ a v j := by
-  have h1 (g : Δ) : ∑ i, a h i j • smulComp R τ g (∑ m, a g⁻¹ m i • v m) =
-      smulComp R τ g (∑ m, a (g⁻¹ * h) m j • v m) := by
-    rw [map_mul, ← sum_smul_sum_smul, map_sum]
-    simp_rw [map_zsmul]
-  calc ∑ i, a h i j • average R τ a v i
-      = ∑ g, ∑ i, a h i j • smulComp R τ g (∑ m, a g⁻¹ m i • v m) := by
-        simp_rw [average_apply, Finset.smul_sum]
-        exact Finset.sum_comm
-    _ = ∑ g, smulComp R τ g (∑ m, a (g⁻¹ * h) m j • v m) := Finset.sum_congr rfl fun g _ ↦ h1 g
-    _ = ∑ g, MonoidAlgebra.of R Δ h • smulComp R τ g (∑ m, a g⁻¹ m j • v m) :=
-        Fintype.sum_equiv (Equiv.mulLeft h⁻¹) _ _ fun g ↦ by
-          simp only [smulComp_apply, smul_smul, ← map_mul, Equiv.coe_mulLeft,
-            mul_inv_cancel_left, _root_.mul_inv_rev, inv_inv]
-    _ = MonoidAlgebra.of R Δ h • average R τ a v j := by
-        rw [average_apply, Finset.smul_sum]
+  simp_rw [average_apply_eq_norm]
+  set ρ := Representation.linHom (matrixRep a) (smulRep R : Representation ℤ Δ V)
+  set N := ρ.norm (τ.toIntLinearMap ∘ₗ Fintype.linearCombination ℤ v)
+  have hN : (matrixRep a).IsIntertwiningMap (smulRep R) N :=
+    (Representation.mem_linHom_invariants_iff_isIntertwining N).1 fun g ↦ ρ.self_norm_apply g _
+  calc ∑ i, a h i j • N (Pi.single i 1) = N (matrixRep a h (Pi.single j 1)) := by
+        rw [(Pi.basisFun ℤ ι).apply_eq_sum_repr_zsmul N]
+        simp [matrixRep, mulVec_single]
+    _ = MonoidAlgebra.of R Δ h • N (Pi.single j 1) := hN.isIntertwining h _
 
 private theorem average_eq_self (τ : V →+ V)
     (hτ : ∀ x : V, ∑ g : Δ, MonoidAlgebra.of R Δ g • τ (MonoidAlgebra.of R Δ g⁻¹ • x) = x)
@@ -145,36 +158,33 @@ private theorem avgMatrix_map {S T : Type*} [CommRing S] [CommRing T] (f : S →
   ext p q
   simp [avgMatrix, Matrix.sub_apply, Matrix.one_apply, Matrix.sum_apply, apply_ite f]
 
-/-- Conjugating the matrix action `a` by an invertible matrix conjugates `avgMatrix a s`, so its
-characteristic polynomial does not change. -/
-private theorem charpoly_avgMatrix_eq {S : Type*} [CommRing S] (a a' : Δ → Matrix ι ι S)
-    (s : Δ → Matrix κ κ S) {P : Matrix ι ι S} (hP : IsUnit P) (h : ∀ g, P * a g = a' g * P) :
-    (avgMatrix a s).charpoly = (avgMatrix a' s).charpoly := by
-  obtain ⟨u, rfl⟩ := hP
-  set U : Matrix (ι × κ) (ι × κ) S := (↑u⁻¹ : Matrix ι ι S)ᵀ ⊗ₖ 1
-  set W : Matrix (ι × κ) (ι × κ) S := (↑u : Matrix ι ι S)ᵀ ⊗ₖ 1
-  have hUW : U * W = 1 := by
-    rw [← mul_kronecker_mul, ← transpose_mul, u.mul_inv, transpose_one, mul_one, one_kronecker_one]
-  have hWU : W * U = 1 := by
-    rw [← mul_kronecker_mul, ← transpose_mul, u.inv_mul, transpose_one, mul_one, one_kronecker_one]
-  have ha' (g : Δ) (t : Matrix κ κ S) : (a' g)ᵀ ⊗ₖ t = U * ((a g)ᵀ ⊗ₖ t) * W := by
-    have : a' g = u.val * a g * u⁻¹.val := by rw [h, mul_assoc, u.mul_inv, mul_one]
-    rw [this, transpose_mul, transpose_mul, ← mul_kronecker_mul, ← mul_kronecker_mul, one_mul,
-      mul_one, mul_assoc]
-  have hconj : avgMatrix a' s = U * avgMatrix a s * W := by
-    simp only [avgMatrix, ha']
-    rw [← Finset.sum_mul, ← Finset.mul_sum, mul_sub, sub_mul, mul_one, hUW]
-  rw [hconj, charpoly_mul_comm, ← mul_assoc, hWU, one_mul]
-
 /-- Integral matrix actions conjugate over a commutative ring of characteristic zero give
-`avgMatrix` the same characteristic polynomial. -/
+`avgMatrix` the same characteristic polynomial: conjugating `a` by `P` conjugates
+`avgMatrix a s` by `Pᵀ⁻¹ ⊗ₖ 1`. -/
 private theorem charpoly_avgMatrix_eq_of_intertwining {S : Type*} [CommRing S] [CharZero S]
     (a a' : Δ →* Matrix ι ι ℤ) (s : Δ → Matrix κ κ ℤ) {P : Matrix ι ι S} (hP : IsUnit P)
     (h : ∀ g, P * (a g).map (Int.castRingHom S) = (a' g).map (Int.castRingHom S) * P) :
     (avgMatrix (a ·) s).charpoly = (avgMatrix (a' ·) s).charpoly := by
-  refine Polynomial.map_injective (Int.castRingHom S) (RingHom.injective_int _) ?_
-  rw [← charpoly_map, ← charpoly_map, avgMatrix_map, avgMatrix_map]
-  exact charpoly_avgMatrix_eq _ _ _ hP h
+  obtain ⟨u, rfl⟩ := hP
+  let U : GL (ι × κ) S :=
+    GeneralLinearGroup.kronecker (GeneralLinearGroup.transposeMulEquiv ι u).unop 1
+  have hU : (U : Matrix (ι × κ) (ι × κ) S) = (↑u : Matrix ι ι S)ᵀ ⊗ₖ 1 := rfl
+  have hU' : (↑U⁻¹ : Matrix (ι × κ) (ι × κ) S) = (↑u⁻¹ : Matrix ι ι S)ᵀ ⊗ₖ 1 := by
+    change (↑((GeneralLinearGroup.transposeMulEquiv ι u).unop⁻¹) : Matrix ι ι S) ⊗ₖ
+      (↑((1 : GL κ S)⁻¹) : Matrix κ κ S) = _
+    rw [← MulOpposite.unop_inv, ← map_inv, GeneralLinearGroup.coe_unop_transposeMulEquiv, inv_one,
+      Units.val_one]
+  refine charpoly_eq_of_map_eq_conj (RingHom.injective_int (Int.castRingHom S)) (P := U) ?_
+  have ha (g : Δ) (t : Matrix κ κ S) : ((a g).map (Int.castRingHom S))ᵀ ⊗ₖ t =
+      (U : Matrix (ι × κ) (ι × κ) S) * (((a' g).map (Int.castRingHom S))ᵀ ⊗ₖ t) *
+        (↑U⁻¹ : Matrix (ι × κ) (ι × κ) S) := by
+    have : (a g).map (Int.castRingHom S) = u⁻¹.val * (a' g).map (Int.castRingHom S) * u.val := by
+      rw [mul_assoc, ← h, ← mul_assoc, u.inv_mul, one_mul]
+    rw [hU, hU', this, transpose_mul, transpose_mul, ← mul_kronecker_mul, ← mul_kronecker_mul,
+      one_mul, mul_one, mul_assoc]
+  rw [avgMatrix_map, avgMatrix_map]
+  simp only [avgMatrix, ha]
+  rw [← Finset.sum_mul, ← Finset.mul_sum, mul_sub, sub_mul, mul_one, Units.mul_inv]
 
 section ZMod
 
@@ -296,14 +306,6 @@ private theorem latticeMatrix_apply (ρ : Δ →* Module.End ℤ L) (b : Basis �
     (i j : ι) : latticeMatrix ρ b g i j = b.repr (ρ g (b j)) i := by
   simp [latticeMatrix, LinearMap.toMatrixAlgEquiv_apply]
 
-omit [DecidableEq ι] in
-/-- Expanding a vector in a basis and applying a linear form. -/
-private theorem sum_repr_mul {K : Type*} [Ring K] (b : Basis ι ℤ L) (f : L →ₗ[ℤ] K) (x : L) :
-    ∑ i, (b.repr x i : K) * f (b i) = f x := by
-  calc ∑ i, (b.repr x i : K) * f (b i) = f (∑ i, b.repr x i • b i) := by
-        simp only [map_sum, map_zsmul, zsmul_eq_mul]
-    _ = f x := by rw [b.sum_repr]
-
 omit [Fintype Δ] in
 /-- A family `v` is equivariant for the matrices of `ρ` in the basis `b` exactly when the
 `ℤ`-linear map sending `b` to `v` is equivariant. -/
@@ -338,32 +340,16 @@ private theorem mem_torsion_int_iff {x : A} :
     x ∈ Submodule.torsion ℤ A ↔ IsOfFinAddOrder x := by
   rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion]
 
-omit [Fintype Δ] in
-private theorem smul_mem_torsion (g : Δ) {x : A} (hx : x ∈ Submodule.torsion ℤ A) :
-    g • x ∈ Submodule.torsion ℤ A := by
-  obtain ⟨n, hn⟩ := (Submodule.mem_torsion_iff x).1 hx
-  refine (Submodule.mem_torsion_iff _).2 ⟨n, ?_⟩
-  rw [Submonoid.smul_def] at hn ⊢
-  rw [← smul_comm, hn, smul_zero]
-
 variable (Δ A) in
 /-- The action of `Δ` on the quotient of `A` by its torsion. -/
-private def torsionQuotRep : Δ →* Module.End ℤ (A ⧸ Submodule.torsion ℤ A) where
-  toFun g := (Submodule.torsion ℤ A).mapQ _ (DistribSMul.toLinearMap ℤ A g)
-    fun _ hx ↦ smul_mem_torsion g hx
-  map_one' := by
-    ext x
-    change Submodule.Quotient.mk ((1 : Δ) • x) = Submodule.Quotient.mk x
-    rw [one_smul]
-  map_mul' g h := by
-    ext x
-    change Submodule.Quotient.mk ((g * h) • x) = Submodule.Quotient.mk (g • h • x)
-    rw [mul_smul]
+private def torsionQuotRep : Representation ℤ Δ (A ⧸ Submodule.torsion ℤ A) :=
+  (Representation.ofDistribMulAction ℤ Δ A).quotient _ fun g ↦
+    (Representation.ofDistribMulAction ℤ Δ A g).le_comap_torsion
 
 omit [Fintype Δ] in
 private theorem torsionQuotRep_mk (g : Δ) (a : A) :
-    torsionQuotRep Δ A g (Submodule.Quotient.mk a) = Submodule.Quotient.mk (g • a) :=
-  rfl
+    torsionQuotRep Δ A g (Submodule.Quotient.mk a) = Submodule.Quotient.mk (g • a) := by
+  simp [torsionQuotRep]
 
 /-- Equivariant additive maps from `A` killing the torsion of `A` are the equivariant `ℤ`-linear
 maps from the quotient of `A` by its torsion. -/
@@ -389,18 +375,10 @@ section Forms
 
 variable {A : Type*} [AddCommGroup A] {K : Type*} [Field K] [CharZero K]
 
-omit [Fintype Δ] in
-private theorem map_eq_zero_of_mem_torsion (φ : A →+ K) {x : A}
-    (hx : x ∈ Submodule.torsion ℤ A) : φ x = 0 := by
-  obtain ⟨n, hn⟩ := (Submodule.mem_torsion_iff x).1 hx
-  have h : (n : ℤ) • φ x = 0 := by rw [← map_zsmul, ← Submonoid.smul_def, hn, map_zero]
-  rw [zsmul_eq_mul, mul_eq_zero] at h
-  exact h.resolve_left (Int.cast_ne_zero.2 (nonZeroDivisors.coe_ne_zero n))
-
 /-- An additive form on `A` with values in a field of characteristic zero, as a form on the
 quotient of `A` by its torsion. -/
 private def torsionForm (φ : A →+ K) : (A ⧸ Submodule.torsion ℤ A) →ₗ[ℤ] K :=
-  (Submodule.torsion ℤ A).liftQ φ.toIntLinearMap fun _ hx ↦ map_eq_zero_of_mem_torsion φ hx
+  (Submodule.torsion ℤ A).liftQ φ.toIntLinearMap φ.toIntLinearMap.torsion_le_ker
 
 omit [Fintype Δ] in
 private theorem torsionForm_torsionQuotRep [DistribMulAction Δ A] {Z : Type*} [MulAction Δ Z]
@@ -426,17 +404,11 @@ private theorem linearIndependent_torsionForm [Finite ι] {Z : Type*} (Λ : Z �
   funext z a
   simp only [φ, Function.comp_apply, LinearMap.pi_apply, LinearMap.coe_sum, Finset.sum_apply,
     LinearMap.smul_apply, LinearMap.coe_proj, Function.eval, smul_eq_mul]
-  exact sum_repr_mul b (torsionForm (Λ z)) (Submodule.Quotient.mk a)
+  change _ = torsionForm (Λ z) (Submodule.Quotient.mk a)
+  rw [b.apply_eq_sum_repr_zsmul (torsionForm (Λ z)) (Submodule.Quotient.mk a)]
+  simp only [zsmul_eq_mul]
 
 end Forms
-
-variable (Δ) in
-/-- The permutation matrices of an action of `Δ` on a finite set `Z`. -/
-private def permHom (Z : Type*) [MulAction Δ Z] [Fintype Z] [DecidableEq Z] :
-    Δ →* Matrix Z Z ℤ where
-  toFun g := Matrix.of fun z y ↦ if z = g • y then 1 else 0
-  map_one' := by ext z y; simp [Matrix.one_apply]
-  map_mul' g h := by ext z y; simp [Matrix.mul_apply, mul_smul]
 
 end EquivariantCount
 
@@ -474,15 +446,15 @@ theorem IsHigmanProjective.natCard_equivariant_addMonoidHom_eq_natCard_equivaria
   have hP : IsUnit P := Matrix.linearIndependent_row_iff_isUnit.1
     (linearIndependent_torsionForm Λ hΛ b)
   have hPg (g : Δ) : P * (latticeMatrix (torsionQuotRep Δ A) b g).map (Int.castRingHom K) =
-      (permHom Δ Z g).map (Int.castRingHom K) * P := by
+      ((permMatrixHom (R := ℤ)).comp (MulAction.toPermHom Δ Z) g).map (Int.castRingHom K) * P := by
     ext z j
     trans torsionForm (Λ (g⁻¹ • z)) (b j)
-    · rw [Matrix.mul_apply, ← torsionForm_torsionQuotRep hΛg, ← sum_repr_mul b]
-      simp [P, latticeMatrix_apply, mul_comm]
-    · simp [Matrix.mul_apply, permHom, P, ← inv_smul_eq_iff (a := z)]
+    · rw [Matrix.mul_apply, ← torsionForm_torsionQuotRep hΛg, b.apply_eq_sum_repr_zsmul]
+      simp [P, latticeMatrix_apply, zsmul_eq_mul, mul_comm]
+    · simp [Matrix.mul_apply, P]
   rw [Nat.card_congr torsionEquiv,
     Nat.card_congr (equivariantLinearMapEquiv (torsionQuotRep Δ A) b),
-    hV.natCard_matrixEquivariant_eq hℓ _ (permHom Δ Z) hP hPg]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun v ↦ by simp [permHom, ite_smul])
+    hV.natCard_matrixEquivariant_eq hℓ _ _ hP hPg]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun v ↦ by simp [ite_smul, inv_smul_eq_iff])
 
 end TauCeti
