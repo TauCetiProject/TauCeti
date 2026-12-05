@@ -194,8 +194,10 @@ theorem innerForm_lTensor_lTensor_le {S : AdjointableMap A F F'}
           rw [← AdjointableMap.comp_assoc, AdjointableMap.adjoint_comp_eq_comp_adjoint hS,
             AdjointableMap.comp_assoc]
   set R := CFC.sqrt Q with hR
-  have hRc : ∀ b, R.comp (φ b) = (φ b).comp R := fun b =>
-    ((hQc b).cfcₙ_nnreal NNReal.sqrt).eq
+  have hRc : ∀ b, R.comp (φ b) = (φ b).comp R := fun b => by
+    -- `CFC.sqrt` is `cfcₙ NNReal.sqrt` by definition (unfolded by its equation lemma).
+    rw [← AdjointableMap.mul_def, ← AdjointableMap.mul_def, hR, CFC.sqrt]
+    exact ((hQc b).cfcₙ_nnreal NNReal.sqrt).eq
   have hRR : R.adjoint.comp R = Q := by
     rw [← AdjointableMap.star_eq_adjoint, (CFC.sqrt_nonneg Q).isSelfAdjoint.star_eq,
       ← AdjointableMap.mul_def, hR, CFC.sqrt_mul_sqrt_self Q hQ0]
