@@ -456,22 +456,12 @@ private theorem eLpNorm_gradient_le_of_forall_w1p_ball {p : ℝ≥0∞} [Fact (1
   have hgrad : W1p.gradient v =ᵐ[volume.restrict (ball x₀ R)] W1p.gradient u :=
     hv2.trans (W1p.gradient_restrictL_ae hBΩ u)
   have key := h v (hG.mono_exponent hp2) (hf.mono_exponent hp2) fun φ => by
-    have h0 (x : E) (hx : x ∈ (Ω : Set E) \ ball x₀ R) : φ x = 0 ∧ ∇ (φ : E → ℝ) x = 0 :=
-      eq_zero_and_gradient_eq_zero_of_notMem_tsupport fun h => hx.2 (φ.tsupport_subset h)
-    have hΩm := Ω.isOpen.measurableSet
-    set ψ : 𝓓(Ω, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hball⟩
-    calc ∫ x in ball x₀ R, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient v x)
-        = ∫ x in (Ω : Set E), matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) := by
-          rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hball
-            (fun x hx => by simp [(h0 x hx).2])]
-          exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
-      _ = (∫ x in (Ω : Set E), f x * φ x) + ∫ x in (Ω : Set E), ⟪G x, ∇ φ x⟫_ℝ :=
-          setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (hu ψ)
-      _ = _ := by
-          rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hball
-              (fun x hx => by simp [(h0 x hx).1]),
-            setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩm hball
-              (fun x hx => by simp [(h0 x hx).2])]
+    have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hball
+      (fun ψ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (hu ψ))
+      ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hball⟩ φ.tsupport_subset
+    simp only [TestFunction.coe_mk] at h
+    rw [← h]
+    exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
   have hval' : (fun x => W1p.value v x - m) =ᵐ[volume.restrict (ball x₀ R)]
       fun x => W1p.value u x - m := hval.mono fun x hx => by simp only [hx]
   rwa [eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset hS hgrad),

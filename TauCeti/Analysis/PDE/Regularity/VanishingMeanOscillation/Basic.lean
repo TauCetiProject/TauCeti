@@ -110,6 +110,8 @@ functions whose gradient vanishes outside a small ball, so the work is the local
   `TauCeti.PDE.setIntegral_cutoff_forcing_eq_zero`: the localization of a local weak solution for
   bounded measurable coefficients. A cutoff of the solution, extended by zero, solves a
   whole-space equation whose scalar forcing has mean zero.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_tsupport_subset`: the weak equation of a local
+  weak solution, tested against a test function supported in `U ⊆ Ω`, as integrals over `U`.
 * `TauCeti.PDE.setIntegral_matrixBilinearForm_cutoff_eq`: the weak equation of a cutoff of a local
   weak solution as integrals over the support of the cutoff, for test functions on any open set.
 * `TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`: for a local weak solution
@@ -276,7 +278,8 @@ private theorem integrable_cutoff_terms (ha : AEStronglyMeasurable a volume)
 
 /-- The weak equation `∫_Ω ⟨∇ψ, a ∇u⟩ = ∫_Ω f ψ + ∫_Ω ⟪G, ∇ψ⟫` of `u ∈ W^{1,q}(Ω)`, tested
 against a test function `ψ` supported in `U ⊆ Ω`, as integrals over `U`. -/
-private theorem setIntegral_test_eq {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω)
+theorem setIntegral_matrixBilinearForm_eq_of_tsupport_subset
+    {U : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hUΩ : U ⊆ Ω)
     {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : W1p volume Ω q}
     {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
@@ -314,7 +317,8 @@ private theorem setIntegral_cutoff_test_eq {U : Set (EuclideanSpace ℝ (Fin (n 
         ∫ x in U, ⟪G x, ζ x • ∇ φ x + φ x • ∇ ζ x⟫_ℝ := by
   obtain ⟨ψ, hψ, hgradψ⟩ := exists_testFunction_mul (Ω := ⊤) le_top hζ.contDiffOn φ (by simp)
   rw [← hψ] at hts
-  have h := setIntegral_test_eq hUΩ hu ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hts.trans hUΩ⟩ hts
+  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hUΩ hu
+    ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hts.trans hUΩ⟩ hts
   simp only [TestFunction.coe_mk, hgradψ] at h
   simpa only [hψ] using h
 
@@ -432,7 +436,7 @@ theorem setIntegral_cutoff_forcing_eq_zero (ha : AEStronglyMeasurable a volume)
   have hUΩ' : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := SetLike.coe_subset_coe.2 hUΩ
   obtain ⟨hT1, hT2⟩ := integrable_inner_and_matrixBilinearForm ha hbd hUΩ' hG (u := u)
     (ContDiff.continuous_gradient hζ (by simp)) hgradN
-  have h := setIntegral_test_eq hUΩ'
+  have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hUΩ'
     (fun ψ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (G := G) (f := 0)
       ((hu ψ).trans (by simp)))
     ⟨ζ, hζ, hζc, hts.trans hUΩ⟩ (by rw [TestFunction.coe_mk]; exact hts)
