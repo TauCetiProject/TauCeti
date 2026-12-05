@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Center
-public import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-public import TauCeti.Geometry.Manifold.FiberBundle.Submersion
 
 /-!
 # The ineffective kernel of the gauge action on connections
@@ -30,31 +28,37 @@ constant gauge functions with values in `C`
 
 `u ∈ I_P ↔ u(x) ∈ C_G(G⁰) for every x, and u is locally constant`.
 
-A locally constant gauge function with values in `C`, equivariant for conjugation,
-`u (x · g) = g⁻¹ u(x) g`, is a parallel section of the flat group bundle `P ×_conj C`, on which `G`
-acts through the component group `π₀ G`, because `G⁰` centralizes `C`.
+Informally, a locally constant gauge function with values in `C`, equivariant for conjugation,
+`u (x · g) = g⁻¹ u(x) g`, corresponds to a parallel section of the flat group bundle `P ×_conj C`,
+on which `G` acts through the component group `π₀ G`, because `G⁰` centralizes `C`; that bundle is
+not constructed here.
 
 * **Such gauge functions fix every connection.** If `Ad(u(x))` is the identity, then
   `Φ_u^* A = A + u^* θ`, and `u^* θ = 0` exactly when `u` is locally constant
-  (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`).
+  (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`,
+  through `TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer`).
 * **Varying the connection forces `Ad(u(x)) = id`.** If `u` fixes `A` and `A + η` for a tensorial
   one-form `η`, then `Ad(u(x)⁻¹) η_x = η_x`. Tensorial one-forms take every value `c(dπ v) z` on
   a tangent vector `v`, for any real one-form `c` on the base and `z ∈ 𝔤`, so `Ad(u(x))` is the
-  identity (`TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`). This uses a
+  identity (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`,
+  `TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`). This uses a
   connection form to start from (`TauCeti.PrincipalBundle.exists_isConnectionForm`, over a
   Hausdorff σ-compact finite-dimensional base) and a base of positive dimension. The latter is
   needed: over a zero-dimensional base every tangent vector of `P` is vertical, so there is only
   one connection form.
 
-Over a preconnected base, evaluation at one point `x₀` of the total space is injective on `I_P`
-(`TauCeti.PrincipalBundle.eq_of_mem_ineffectiveKernel_of_apply_eq`), and its values lie in `C`.
-So evaluation identifies `I_P` with a subgroup of `C`: the set where two elements of `I_P` agree
-is open and closed and invariant under the right action, hence is everything
-(`TauCeti.PrincipalBundle.exists_eq_const_of_isLocallyConstant_of_apply_op_smul`). For a connected
-structure group `C = Z(G)`, and `I_P` consists of the constant gauge functions with central values
-(`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_eq_const`). For a discrete structure
-group, `𝔤 = 0`, and every gauge transformation acts trivially
-(`TauCeti.PrincipalBundle.ineffectiveKernel_eq_top`).
+Over a Hausdorff σ-compact base of positive finite dimension, evaluation at a point `x₀` of the
+total space is a homomorphism `I_P → C` (`TauCeti.PrincipalBundle.evalIneffectiveKernel`). If the
+base is moreover preconnected, it is injective
+(`TauCeti.PrincipalBundle.evalIneffectiveKernel_injective`,
+`TauCeti.PrincipalBundle.eq_of_mem_ineffectiveKernel_of_apply_eq`), so evaluation identifies `I_P`
+with a subgroup of `C`: the set where two elements of `I_P` agree is open and closed and invariant
+under the right action, hence is everything
+(`TauCeti.PrincipalBundle.exists_eq_const_of_isLocallyConstant_of_apply_op_smul`). Under the same
+hypotheses, for a connected structure group `C = Z(G)`, and `I_P` consists of the constant gauge
+functions with central values (`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_eq_const`).
+For a discrete structure group, `𝔤 = 0`, and every gauge transformation acts trivially, over any
+base (`TauCeti.PrincipalBundle.ineffectiveKernel_eq_top`).
 
 The ineffective kernel is not the stabilizer of a particular connection. For a commutative group
 both are the constant gauge functions
@@ -65,27 +69,36 @@ in general the stabilizer of a flat connection is the centralizer of its holonom
 
 * `TauCeti.PrincipalBundle.ineffectiveKernel`: the gauge transformations fixing every connection
   form, a normal subgroup of the gauge group.
+* `TauCeti.PrincipalBundle.evalIneffectiveKernel`: evaluation of the ineffective kernel at a point,
+  a homomorphism to `C_G(G⁰)`.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`: a
-  gauge function with values in `C_G(G⁰)` fixes a connection form exactly when it is locally
-  constant.
+* `TauCeti.PrincipalBundle.mem_ineffectiveKernel_of_isLocallyConstant`: locally constant gauge
+  functions with values in `C_G(G⁰)` lie in the ineffective kernel.
 * `TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`: the values of an element of
   the ineffective kernel lie in `C_G(G⁰)`.
 * `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_isLocallyConstant`: the ineffective kernel
   consists of the locally constant gauge functions with values in `C_G(G⁰)`.
-* `TauCeti.PrincipalBundle.eq_of_mem_ineffectiveKernel_of_apply_eq`: over a preconnected base,
-  elements of the ineffective kernel are determined by their value at one point.
+* `TauCeti.PrincipalBundle.eq_of_mem_ineffectiveKernel_of_apply_eq`,
+  `TauCeti.PrincipalBundle.evalIneffectiveKernel_injective`: over a preconnected base, elements of
+  the ineffective kernel are determined by their value at one point.
 * `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_eq_const`: for a connected structure
   group, the ineffective kernel is the group of constant gauge functions with central values.
 * `TauCeti.PrincipalBundle.ineffectiveKernel_eq_top`: for a structure group with zero Lie algebra
   every gauge transformation acts trivially.
 
+The results about `C_G(G⁰)` from `TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`
+onwards, including those over a preconnected base, assume a Hausdorff σ-compact base of positive
+finite dimension.
+
 ## References
 
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces. I*, Duke Math. J. 80
-  (1995), 737–756, §§1–2.
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.1 and §1.2, pp. 4–5 (the
+  action of the gauge group on the space of connections of a bundle whose compact structure group
+  need not be connected, and the stabilizer `Z_A` of a connection). The description of the
+  ineffective kernel itself is not taken from there.
 -/
 
 public section
@@ -164,73 +177,19 @@ theorem ineffectiveKernel_eq_top [Subsingleton EG] : ineffectiveKernel G P IB IG
 
 variable [FiniteDimensional ℝ EG]
 
-namespace IsConnectionForm
-
-variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-/-- **The gauge functions with values in `C_G(G⁰)` fixing a connection**: for a smooth `u` whose
-values centralize the identity component, so that `Ad(u(x))` is the identity,
-`Φ_u^* A = A + u^* θ`, and `Φ_u^* A = A` exactly when `u` is locally constant. -/
-theorem mpullback_gaugeMap_eq_self_iff_isLocallyConstant (hA : IsConnectionForm A)
-    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u)
-    (hC : ∀ x, u x ∈ Subgroup.centralizer (connectedComponent (1 : G))) :
-    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A = A ↔ IsLocallyConstant u := by
-  have := IG.t2Space_of_lieGroup (G := G) ∞
-  rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu]
-  have h (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
-      (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A).val x ![v] -
-          (SmoothForm.mpullback u hu (leftMaurerCartanForm IG G)).val x ![v] =
-        A.val x ![v] := by
-    rw [hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu x v,
-      (Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer (I := IG) _).2
-        (Subgroup.inv_mem _ (hC x))]
-    -- The identity of `GroupLieAlgebra IG G`, applied to a value in the model space `EG`.
-    rfl
-  refine ⟨fun hA' ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ ?_,
-    fun hθ ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ ?_⟩
-  · have := h x v
-    rw [hA', sub_eq_self] at this
-    exact this
-  · have := h x v
-    rwa [hθ, ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply,
-      sub_zero] at this
-
-end IsConnectionForm
-
 /-- **Locally constant gauge functions with values in `C_G(G⁰)` lie in the ineffective kernel.** -/
 theorem mem_ineffectiveKernel_of_isLocallyConstant {u : gaugeGroup G P IB IG}
     (hC : ∀ x, (u : ManifoldTotalSpace G P → G) x ∈
       Subgroup.centralizer (connectedComponent (1 : G)))
     (hlc : IsLocallyConstant (u : ManifoldTotalSpace G P → G)) :
     u ∈ ineffectiveKernel G P IB IG := fun _ hA ↦
-  (hA.mpullback_gaugeMap_eq_self_iff_isLocallyConstant
-    (contMDiff_of_mem_gaugeGroup u.property) hC).2 hlc
+  have := IG.t2Space_of_lieGroup (G := G) ∞
+  (hA.mpullback_gaugeMap_eq_self_iff_isLocallyConstant (contMDiff_of_mem_gaugeGroup u.property)
+    fun x ↦ (Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer (I := IG) _).2 (hC x)).2 hlc
 
 /-! ### The ineffective kernel acts trivially on the Lie algebra -/
 
 variable [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] [Nontrivial EB]
-
-omit [FiniteDimensional ℝ EG] [SigmaCompactSpace B] in
-/-- **Tensorial one-forms take every value.** At a point `x` of the total space of a principal
-bundle over a base of positive dimension, for every `z` in the Lie algebra there are a tensorial
-one-form `η` and a tangent vector `v` at `x` with `η_x(v) = z`: take `η = (π^* c) ξ` for a section
-`ξ` of the adjoint bundle with `ξ(x) = z` and a real one-form `c` on the base with `c(dπ v) = 1`. -/
-private theorem exists_adTensorialForms_one_apply_eq (x : ManifoldTotalSpace G P) (z : EG) :
-    ∃ (η : adTensorialForms G P IB IG 1) (v : TangentSpace (IB.prod IG) x),
-      (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x ![v] = z := by
-  set b := ManifoldTotalSpace.proj G P x
-  obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x z
-  obtain ⟨w, hw⟩ := exists_ne (0 : EB)
-  obtain ⟨f, hf⟩ := SeparatingDual.exists_eq_one (R := ℝ) hw
-  obtain ⟨c, hc⟩ := SmoothForm.exists_val_eq (I := IB) (F := ℝ) b
-    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB b) ℝ (0 : Fin 1) f)
-  obtain ⟨v, hv⟩ :=
-    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x w
-  refine ⟨baseFormSMul c ξ, v, ?_⟩
-  rw [baseFormSMul_apply, hc, hξ]
-  convert one_smul ℝ z
-  -- `ofSubsingleton ℝ _ ℝ 0 f` evaluates a one-element family at its only entry, here `dπ v`.
-  exact (congrArg f hv).trans hf
 
 omit [FiniteDimensional ℝ EG] in
 /-- **The elements of the ineffective kernel act trivially on the Lie algebra**: if `Φ_u` fixes
@@ -271,8 +230,7 @@ theorem mem_centralizer_of_mem_ineffectiveKernel {u : gaugeGroup G P IB IG}
 
 /-- **The ineffective kernel of the gauge action.** Over a Hausdorff σ-compact base of positive
 finite dimension, a gauge transformation fixes every connection form exactly when it is locally
-constant with values in `C = ker (Ad) = C_G(G⁰)`. Such a gauge function is a parallel section of
-the flat group bundle `P ×_conj C`. -/
+constant with values in `C = ker (Ad) = C_G(G⁰)`. -/
 theorem mem_ineffectiveKernel_iff_isLocallyConstant {u : gaugeGroup G P IB IG} :
     u ∈ ineffectiveKernel G P IB IG ↔
       (∀ x, (u : ManifoldTotalSpace G P → G) x ∈
@@ -280,17 +238,19 @@ theorem mem_ineffectiveKernel_iff_isLocallyConstant {u : gaugeGroup G P IB IG} :
         IsLocallyConstant (u : ManifoldTotalSpace G P → G) := by
   refine ⟨fun hu ↦ ⟨mem_centralizer_of_mem_ineffectiveKernel hu, ?_⟩,
     fun h ↦ mem_ineffectiveKernel_of_isLocallyConstant h.1 h.2⟩
+  have := IG.t2Space_of_lieGroup (G := G) ∞
   obtain ⟨A, hA⟩ := exists_isConnectionForm (G := G) (P := P) (IB := IB) (IG := IG)
   exact (hA.mpullback_gaugeMap_eq_self_iff_isLocallyConstant
-    (contMDiff_of_mem_gaugeGroup u.property)
-    (mem_centralizer_of_mem_ineffectiveKernel hu)).1 (hu A hA)
+    (contMDiff_of_mem_gaugeGroup u.property) fun x ↦
+      (Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer (I := IG) _).2
+        (mem_centralizer_of_mem_ineffectiveKernel hu x)).1 (hu A hA)
 
-/-- **Evaluation at a point is injective on the ineffective kernel**, over a preconnected base:
-two elements of the ineffective kernel agreeing at one point are equal. The set where they agree is
-open and closed, as both are locally constant, and invariant under the right action, as both are
-equivariant for conjugation; so it is the whole total space. Hence evaluation at `x₀` identifies
-the ineffective kernel with a subgroup of `C_G(G⁰)`
-(`TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`). -/
+/-- **Elements of the ineffective kernel are determined by their value at one point**, over a
+preconnected Hausdorff σ-compact base of positive finite dimension: two elements of the ineffective
+kernel agreeing at one point are equal. The set where they agree is open and closed, as both are
+locally constant, and invariant under the right action, as both are equivariant for conjugation;
+so it is the whole total space. Hence evaluation at `x₀` identifies the ineffective kernel with a
+subgroup of `C_G(G⁰)` (`TauCeti.PrincipalBundle.evalIneffectiveKernel_injective`). -/
 theorem eq_of_mem_ineffectiveKernel_of_apply_eq [PreconnectedSpace B] {u v : gaugeGroup G P IB IG}
     (hu : u ∈ ineffectiveKernel G P IB IG) (hv : v ∈ ineffectiveKernel G P IB IG)
     {x₀ : ManifoldTotalSpace G P}
@@ -312,8 +272,37 @@ theorem eq_of_mem_ineffectiveKernel_of_apply_eq [PreconnectedSpace B] {u v : gau
   simp only [eq_iff_iff] at hx hx₀
   exact hx.2 (hx₀.1 h)
 
-/-- **The ineffective kernel for a connected structure group**: over a preconnected base, it is the
-group of constant gauge functions whose value lies in the centre of `G`. -/
+variable (G P IB IG) in
+/-- **Evaluation of the ineffective kernel at a point** `x₀` of the total space, a homomorphism to
+`C = ker (Ad) = C_G(G⁰)` (`TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`), as
+multiplication of gauge functions is pointwise. Over a preconnected base it is injective
+(`TauCeti.PrincipalBundle.evalIneffectiveKernel_injective`), so it identifies the ineffective
+kernel with a subgroup of `C`. -/
+def evalIneffectiveKernel (x₀ : ManifoldTotalSpace G P) :
+    ineffectiveKernel G P IB IG →* Subgroup.centralizer (connectedComponent (1 : G)) where
+  toFun u := ⟨((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀,
+    mem_centralizer_of_mem_ineffectiveKernel u.property x₀⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- Evaluation of the ineffective kernel at `x₀` is the value of the gauge function at `x₀`. -/
+@[simp]
+theorem coe_evalIneffectiveKernel_apply (x₀ : ManifoldTotalSpace G P)
+    (u : ineffectiveKernel G P IB IG) :
+    (evalIneffectiveKernel G P IB IG x₀ u : G) =
+      ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ :=
+  (rfl)
+
+/-- **Evaluation at a point is injective on the ineffective kernel**, over a preconnected
+Hausdorff σ-compact base of positive finite dimension. -/
+theorem evalIneffectiveKernel_injective [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
+    Injective (evalIneffectiveKernel G P IB IG x₀) := fun u v h ↦
+  Subtype.ext (eq_of_mem_ineffectiveKernel_of_apply_eq u.property v.property
+    (congrArg Subtype.val h))
+
+/-- **The ineffective kernel for a connected structure group**: over a preconnected Hausdorff
+σ-compact base of positive finite dimension, it is the group of constant gauge functions whose
+value lies in the centre of `G`. -/
 theorem mem_ineffectiveKernel_iff_exists_eq_const [PreconnectedSpace G] [PreconnectedSpace B]
     {u : gaugeGroup G P IB IG} :
     u ∈ ineffectiveKernel G P IB IG ↔
