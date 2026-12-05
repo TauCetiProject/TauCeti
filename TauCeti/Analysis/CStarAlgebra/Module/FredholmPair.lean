@@ -33,7 +33,7 @@ the transport of gradings (`TauCeti.CStarModuleGrading.map`), of countable gener
 * `TauCeti.GradedFredholmPair.perturb`: perturbation of the operator by an odd module-compact
   operator.
 * `TauCeti.GradedFredholmPair.map`: transport along a module unitary, with `map_refl`,
-  `map_map`, `opposite_map` and `perturb_map`, and unitary equivalence `IsUnitarilyEquivalent` of
+  `map_map`, `map_opposite` and `map_perturb`, and unitary equivalence `IsUnitarilyEquivalent` of
   pairs on possibly different modules, with `refl`, `symm`, `trans` and
   `isUnitarilyEquivalent_equivalence`.
 
@@ -239,12 +239,13 @@ theorem isDegenerate_map_iff (U : CStarModuleUnitary A E F) :
   simpa [map_map, CStarModuleUnitary.self_trans_symm] using h.map U.symm
 
 /-- Transporting the opposite pair gives the opposite of the transported pair. -/
-theorem opposite_map (U : CStarModuleUnitary A E F) : P.opposite.map U = (P.map U).opposite :=
+@[simp]
+theorem map_opposite (U : CStarModuleUnitary A E F) : P.opposite.map U = (P.map U).opposite :=
   GradedFredholmPair.ext (CStarModuleGrading.map_neg U P.grading) (map_neg _ _)
 
 /-- Transporting a perturbed pair gives the transported pair perturbed by the conjugate of the
 perturbation. -/
-theorem perturb_map (U : CStarModuleUnitary A E F) (K : AdjointableMap A E E)
+theorem map_perturb (U : CStarModuleUnitary A E F) (K : AdjointableMap A E E)
     (hK : K ∈ AdjointableMap.compactOperator A E E) (hKodd : K ∈ P.grading.operatorGrading.odd) :
     (P.perturb K hK hKodd).map U =
       (P.map U).perturb (U.conjStarAlgEquiv K) (U.conjStarAlgEquiv_mem_compactOperator hK)

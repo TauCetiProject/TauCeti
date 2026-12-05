@@ -48,12 +48,6 @@ noncomputable def grading :
     CStarModuleGrading (StarGrading.trivial ℂ) (EuclideanSpace ℂ (Fin 2)) :=
   CStarModuleGrading.ofSelfAdjointUnitary gradingUnitary isSelfAdjoint_gradingUnitary
 
-/-- `ℂ²` is countably generated over `ℂ`: a countable dense subset generates it. -/
-theorem isCountablyGenerated : IsCountablyGenerated ℂ (EuclideanSpace ℂ (Fin 2)) := by
-  obtain ⟨s, hs, hd⟩ := TopologicalSpace.exists_countable_dense (EuclideanSpace ℂ (Fin 2))
-  exact isCountablyGenerated_iff.mpr
-    ⟨s, hs, hd.mono fun x hx ↦ Submodule.subset_span ⟨1, x, hx, one_smul ℂ x⟩⟩
-
 theorem toAdjointable_e₁_mem_odd : toAdjointable e₁ ∈ grading.operatorGrading.odd := by
   rw [grading, CStarModuleGrading.operatorGrading_ofSelfAdjointUnitary,
     StarGrading.mem_odd_ofSelfAdjointUnitary_iff]
@@ -67,7 +61,8 @@ theorem toAdjointable_e₁_mem_odd : toAdjointable e₁ ∈ grading.operatorGrad
 /-- The degenerate graded Fredholm pair `(ℂ^(1|1), F)` with `F = [[0, 1], [1, 0]]`. -/
 noncomputable def swapPair :
     GradedFredholmPair (StarGrading.trivial ℂ) (EuclideanSpace ℂ (Fin 2)) :=
-  .ofDegenerate grading (toAdjointable e₁) isCountablyGenerated toAdjointable_e₁_mem_odd
+  .ofDegenerate grading (toAdjointable e₁) isCountablyGenerated_of_separableSpace
+    toAdjointable_e₁_mem_odd
     (isSelfAdjoint_e₁.map toAdjointable) (by rw [← map_mul, e₁_mul_self, map_one])
 
 /-- The swap pair on `ℂ^(1|1)` is degenerate. -/

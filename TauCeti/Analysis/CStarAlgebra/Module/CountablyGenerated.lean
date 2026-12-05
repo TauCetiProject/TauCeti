@@ -52,7 +52,8 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   `CStarModule.isCountablyGenerated_of_topologicalClosure_eq_top` and the generating-sequence form
   `CStarModule.isCountablyGenerated_iff_exists_seq`, and its transport along continuous
   coefficient-linear maps with dense range (`CStarModule.IsCountablyGenerated.of_denseRange`) and
-  along module unitaries (`CStarModule.IsCountablyGenerated.of_unitary`).
+  along module unitaries (`CStarModule.IsCountablyGenerated.of_unitary`). Complete separable
+  modules are countably generated (`CStarModule.isCountablyGenerated_of_separableSpace`).
 * `CStarModule.isCountablyGenerated_iff_exists_isStrictlyPositive`: for complete `E`, countable
   generation is equivalent to `K_A(E)` having a strictly positive element, with the two
   directions `CStarModule.IsCountablyGenerated.exists_isStrictlyPositive` and
@@ -142,6 +143,16 @@ theorem IsCountablyGenerated.of_unitary {F : Type*} [NormedAddCommGroup F] [Norm
     IsCountablyGenerated A F :=
   h.of_denseRange U.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap
     U.toLinearIsometryEquiv.surjective.denseRange U.map_smul_coeff
+
+/-- A complete separable Hilbert C⋆-module is countably generated: by the special factorization
+each vector `x` of a countable dense subset is `⟪y, y⟫_A • y`, so the countably many `y` generate
+`E`. -/
+theorem isCountablyGenerated_of_separableSpace [CompleteSpace E]
+    [TopologicalSpace.SeparableSpace E] : IsCountablyGenerated A E := by
+  obtain ⟨s, hs, hd⟩ := TopologicalSpace.exists_countable_dense E
+  choose y hy using fun x : E ↦ (existsUnique_inner_self_smul_eq (A := A) x).exists
+  exact ⟨y '' s, hs.image y, hd.mono fun x hx ↦
+    Submodule.subset_span ⟨_, y x, Set.mem_image_of_mem y hx, hy x⟩⟩
 
 /-- **`K_A(E)` is σ-unital for countably generated `E`.** If a complete Hilbert C⋆-module `E` is
 countably generated, the C⋆-algebra `K_A(E)` of module-compact operators has a strictly positive
