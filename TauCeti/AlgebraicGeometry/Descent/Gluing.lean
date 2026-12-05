@@ -124,12 +124,6 @@ private theorem eq_transitionBaseChange {V W : J} (h : V ≤ W)
   simp only [Hom.comp_hom, Over.comp_left] at h₁ h₂
   rw [h₁, h₂]
 
-/-- The image of the base change of a morphism `φ` over `S` is the preimage of the image of `φ`. -/
-private theorem range_baseChangeHom {A B : Over S} (φ : A ⟶ B) :
-    Set.range (baseChangeHom p φ).hom.left = pullback.fst B.hom p ⁻¹' Set.range φ.left := by
-  have := Scheme.image_preimage_eq_of_isPullback (isPullback_baseChangeHom p φ).flip Set.univ
-  rwa [Set.preimage_univ, Set.image_univ, Set.image_univ] at this
-
 variable [Surjective p] [Flat p] [QuasiCompact p]
 
 /-- The transition morphism `Y V ⟶ Y W` over `S`, for pieces `V ≤ W`: the descent of

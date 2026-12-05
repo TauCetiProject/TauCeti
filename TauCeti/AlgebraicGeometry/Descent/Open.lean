@@ -296,6 +296,13 @@ theorem IsStable.mem_of_fst_eq {X₀ : Over S} {V : (pullback X₀.hom p).Opens}
   rw [← hV, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hφ₁, hz₂] at hz
   exact hz
 
+/-- The image of the base change `A ×_S S' ⟶ B ×_S S'` of a morphism `φ : A ⟶ B` over `S` is the
+preimage of the image of `φ` under the projection `B ×_S S' ⟶ B`. -/
+theorem range_baseChangeHom {A B : Over S} (φ : A ⟶ B) :
+    Set.range (baseChangeHom p φ).hom.left = pullback.fst B.hom p ⁻¹' Set.range φ.left := by
+  have := Scheme.image_preimage_eq_of_isPullback (isPullback_baseChangeHom p φ).flip Set.univ
+  rwa [Set.preimage_univ, Set.image_univ, Set.image_univ] at this
+
 variable [Surjective p] [Flat p] [QuasiCompact p]
 
 /-- **Descent of opens.** For `p` surjective, flat and quasi-compact, every open of `X₀ ×_S S'`
@@ -345,8 +352,8 @@ theorem exists_baseChange_hom_isIso_restrict {X₀ : Over S} (f : Hom (baseChang
     (isPullback_baseChangeHom p (Over.homMk U₀.ι : Over.mk (U₀.ι ≫ X₀.hom) ⟶ X₀)).flip
   -- The image of `U₀ ×_S S'` in `X₀ ×_S S'` is the preimage of `U₀`, which `f` maps onto `U`.
   have hrange : Set.range m.hom.left = SetLike.coe (pullback.fst X₀.hom p ⁻¹ᵁ U₀) := by
-    have := Scheme.image_preimage_eq_of_isPullback hm Set.univ
-    rwa [Set.preimage_univ, Set.image_univ, Set.image_univ, Scheme.Opens.range_ι] at this
+    rw [range_baseChangeHom]
+    exact congrArg (pullback.fst X₀.hom p ⁻¹' ·) (Scheme.Opens.range_ι U₀)
   -- `f` maps the image `pullback.fst X₀.hom p ⁻¹ᵁ U₀` of `U₀ ×_S S'` onto `U`.
   have hrange' : Set.range (f.comp m).hom.left = Set.range U.ι := by
     simp [Set.range_comp, hrange, hU₀, Set.image_preimage_eq _ f.hom.left.surjective]
