@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.Polar.Finite
+import TauCeti.Analysis.InnerProductSpace.Polar.Unitary
 
 /-!
 # Eigenvalues of the Hermitian part and comparison by a unitary
@@ -106,9 +107,7 @@ theorem exists_unitary_operatorAbs_add_le (A B : E →ₗ[𝕜] E) :
       ((U : E →ₗ[𝕜] E) ∘ₗ A.operatorAbs ∘ₗ (U.symm : E →ₗ[𝕜] E) +
         (V : E →ₗ[𝕜] E) ∘ₗ B.operatorAbs ∘ₗ (V.symm : E →ₗ[𝕜] E) -
         (A + B).operatorAbs).IsPositive := by
-  obtain ⟨W, hW⟩ := (A + B).exists_linearIsometryEquiv_eqOn_polarFactor rfl
-  have hpolar : W.toLinearMap ∘ₗ (A + B).operatorAbs = A + B :=
-    ((A + B).comp_operatorAbs_eq_iff_eqOn_polarFactor W.toLinearMap).2 hW
+  obtain ⟨W, hpolar⟩ := (A + B).exists_linearIsometryEquiv_comp_operatorAbs_eq rfl
   let T (X : E →ₗ[𝕜] E) : E →ₗ[𝕜] E := W.symm.toLinearIsometry.toLinearMap ∘ₗ X
   have hT : T (A + B) = (A + B).operatorAbs :=
     (W.toLinearEquiv.toLinearMap_symm_comp_eq _ _).2 hpolar.symm
