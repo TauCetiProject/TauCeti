@@ -57,6 +57,10 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `[0, 1]`.
 * `ZMod.stdAddChar_mul_intCast`: the same identity read from the character,
   `stdAddChar (j * n) = e(n * (j.val / N))` with `e = Real.fourierChar`.
+* `ZMod.fourier_mul_val_div_eq_stdAddChar`: the same identity on `AddCircle T` at the node
+  `T * j.val / N`.
+* `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
+  exactly the terms with `l ≡ k (mod N)`.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
 * `ZMod.dft_apply_mem`: the transform of an `R`-valued function is `R`-valued when `R` contains
   the `N`-th roots of unity.
@@ -122,6 +126,35 @@ theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
 theorem val_div_natCast_mem_Icc (j : ZMod N) : (j.val / (N : ℝ) : ℝ) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
     (div_le_one (Nat.cast_pos.mpr (NeZero.pos N))).mpr (by exact_mod_cast (val_lt j).le)⟩
+
+/-- The Fourier mode `n` on `AddCircle T`, `T ≠ 0`, at the node `T * j.val / N` is the standard
+additive character at `j * n`. This is `fourier_val_div_eq_stdAddChar` rescaled from the unit
+circle. -/
+theorem fourier_mul_val_div_eq_stdAddChar {T : ℝ} (hT : T ≠ 0) (j : ZMod N) (n : ℤ) :
+    AddCircle.fourier n ((T * j.val / N : ℝ) : AddCircle T) = stdAddChar (j * (n : ZMod N)) := by
+  rw [← fourier_val_div_eq_stdAddChar, AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **Orthogonality of the characters, averaged.** Summing `N⁻¹ w^{-jk} w^{jl} c` over
+`j : ZMod N`, with `w^{jm} = stdAddChar (j * m)`, gives `c` if `l ≡ k (mod N)` and `0`
+otherwise. -/
+theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
+    ∑ j : ZMod N, (N : ℂ)⁻¹ * (stdAddChar (-(j * (k : ZMod N))) *
+      (stdAddChar (j * (l : ZMod N)) * c)) =
+      if ((l - k : ℤ) : ZMod N) = 0 then c else 0 := by
+  have h (j : ZMod N) :
+      stdAddChar (-(j * (k : ZMod N))) * (stdAddChar (j * (l : ZMod N)) * c) =
+      stdAddChar (j * ((l - k : ℤ) : ZMod N)) * c := by
+    rw [← mul_assoc, ← AddChar.map_add_eq_mul]
+    push_cast
+    ring_nf
+  simp_rw [h, ← Finset.mul_sum, ← Finset.sum_mul,
+    AddChar.sum_mulShift _ (isPrimitive_stdAddChar N), card]
+  split_ifs
+  · exact inv_mul_cancel_left₀ ((Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne N)) c
+  · simp
 
 /-- **The Fourier transform of a function of the reduction modulo a divisor.** For `v ∣ N` and
 `L = N / v`, the discrete Fourier transform modulo `N` of `j ↦ f (j mod v)` is `L • 𝓕 f m` at

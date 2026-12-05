@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
+public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
+public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!

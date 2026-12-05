@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
+public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import Mathlib.Algebra.Lie.Cochain
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -19,6 +20,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Moment maps of infinitesimal actions
