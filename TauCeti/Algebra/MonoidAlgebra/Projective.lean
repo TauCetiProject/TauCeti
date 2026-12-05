@@ -20,9 +20,9 @@ particular the monoid algebra is projective over the smaller monoid algebra.
 
 ## Main results
 
-* `TauCeti.MonoidAlgebra.basis_mapRingHom_monoidAlgebra`: the basis of the
-  monoid algebra over the smaller monoid algebra obtained from a basis of the
-  coefficient ring.
+* `Module.Basis.mapRingHom_monoidAlgebra`: the basis of the monoid algebra
+  over the smaller monoid algebra obtained from a basis of the coefficient
+  ring.
 * `TauCeti.MonoidAlgebra.moduleFree_mapRingHom_monoidAlgebra`: freeness of
   the monoid algebra under a coefficient extension with free coefficients.
 * `TauCeti.MonoidAlgebra.moduleProjective_mapRingHom_monoidAlgebra`: the
@@ -33,13 +33,11 @@ public section
 
 open scoped MonoidAlgebra
 
-namespace TauCeti.MonoidAlgebra
-
-open _root_.MonoidAlgebra
-
 section Semiring
 
 variable {k K G ι : Type*} [CommSemiring k] [Semiring K] [Algebra k K] [Monoid G]
+
+namespace MonoidAlgebra
 
 /-- The coefficient at `g` of a scalar multiple of `single 1 c` under the
 coefficient-extension module structure is the coefficient of the scalar at
@@ -52,6 +50,10 @@ theorem coeff_smul_single_one (a : MonoidAlgebra k G) (c : K) (g : G) :
   classical
   rw [RingHom.toModule_smul, MonoidAlgebra.coeff_mul_single_one,
     MonoidAlgebra.coeff_mapRingHom, Algebra.smul_def]
+
+end MonoidAlgebra
+
+namespace Module.Basis
 
 /-- The family obtained by placing a basis of `K` over `k` at the identity of
 `G` is linearly independent over `k[G]` under the coefficient-extension module
@@ -70,14 +72,14 @@ theorem linearIndependent_single_one (b : Module.Basis ι k K) :
     calc ∑ j ∈ s, (f j).coeff g₀ • b j
         = ∑ j ∈ s, ((f j • MonoidAlgebra.single 1 (b j)).coeff g₀) :=
           Finset.sum_congr rfl fun j _ ↦
-            (coeff_smul_single_one (f j) (b j) g₀).symm
+            (MonoidAlgebra.coeff_smul_single_one (f j) (b j) g₀).symm
       _ = ((∑ j ∈ s, f j • MonoidAlgebra.single 1 (b j)).coeff g₀) := by
           simp [MonoidAlgebra.coeff_sum, Finset.sum_apply']
       _ = ((∑ j ∈ s, g j • MonoidAlgebra.single 1 (b j)).coeff g₀) := by
           rw [hg]
       _ = ∑ j ∈ s, (g j).coeff g₀ • b j := by
           simp [MonoidAlgebra.coeff_sum, Finset.sum_apply',
-            coeff_smul_single_one]
+            MonoidAlgebra.coeff_smul_single_one]
   have hzero : ∀ g₀ : G, (f i).coeff g₀ = (g i).coeff g₀ := fun g₀ ↦
     (linearIndependent_iff'ₛ.mp b.linearIndependent) s
       (fun j ↦ (f j).coeff g₀) (fun j ↦ (g j).coeff g₀) (hcoeff g₀) i hi
@@ -106,11 +108,7 @@ theorem single_one_mem_span_single_one (b : Module.Basis ι k K) (c : K) :
     have hstep : (MonoidAlgebra.single 1 (r • c) : MonoidAlgebra K G)
         = (MonoidAlgebra.single 1 r : MonoidAlgebra k G) •
           MonoidAlgebra.single 1 c := by
-      ext g₀
-      simp only [coeff_smul_single_one, MonoidAlgebra.coeff_single]
-      by_cases h : (1 : G) = g₀
-      · subst h; simp [Finsupp.single_eq_same]
-      · simp [Finsupp.single_eq_of_ne (fun hh ↦ h hh.symm)]
+      simp [RingHom.toModule_smul, Algebra.smul_def]
     rw [hstep]
     exact Submodule.smul_mem _ _ hc
 
@@ -131,23 +129,33 @@ theorem span_single_one (b : Module.Basis ι k K) :
     have hstep : MonoidAlgebra.single g c
         = (MonoidAlgebra.single g 1 : MonoidAlgebra k G) •
           MonoidAlgebra.single 1 c := by
-      ext g₀
-      simp only [coeff_smul_single_one, MonoidAlgebra.coeff_single]
-      by_cases h : g = g₀
-      · subst h; simp [Finsupp.single_eq_same]
-      · simp [Finsupp.single_eq_of_ne (fun hh ↦ h hh.symm)]
+      simp [RingHom.toModule_smul]
     rw [hstep]
-    exact Submodule.smul_mem _ _ (single_one_mem_span_single_one b c)
+    exact Submodule.smul_mem _ _ (b.single_one_mem_span_single_one c)
 
 /-- **The basis of a monoid algebra under a coefficient extension.** A basis
 of `K` over `k`, placed at the identity of `G`, is a basis of `K[G]` over
 `k[G]` for the module structure induced by the coefficient-extension map
 `MonoidAlgebra.mapRingHom G (algebraMap k K)`. -/
-noncomputable def basis_mapRingHom_monoidAlgebra (b : Module.Basis ι k K) :
+noncomputable def mapRingHom_monoidAlgebra (b : Module.Basis ι k K) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Basis ι (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  Module.Basis.mk (linearIndependent_single_one b) (span_single_one b).ge
+  Module.Basis.mk b.linearIndependent_single_one b.span_single_one.ge
+
+/-- The basis vectors of `Module.Basis.mapRingHom_monoidAlgebra` are the
+elements of the original basis placed at the identity of `G`. -/
+@[simp]
+theorem mapRingHom_monoidAlgebra_apply (b : Module.Basis ι k K) (i : ι) :
+    letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+    (b.mapRingHom_monoidAlgebra i : MonoidAlgebra K G)
+      = MonoidAlgebra.single 1 (b i) :=
+  letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+  Module.Basis.mk_apply _ _ _
+
+end Module.Basis
+
+namespace TauCeti.MonoidAlgebra
 
 /-- **Freeness of a monoid algebra under a coefficient extension.** If `K` is
 free over `k`, then `K[G]` is free over `k[G]` for the module structure
@@ -156,14 +164,17 @@ theorem moduleFree_mapRingHom_monoidAlgebra [Module.Free k K] :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Free (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  Module.Free.of_basis (basis_mapRingHom_monoidAlgebra
-    (Module.Free.chooseBasis k K))
+  Module.Free.of_basis (Module.Free.chooseBasis k K).mapRingHom_monoidAlgebra
+
+end TauCeti.MonoidAlgebra
 
 end Semiring
 
 section Ring
 
 variable {k K G : Type*} [CommRing k] [Ring K] [Algebra k K] [Monoid G]
+
+namespace TauCeti.MonoidAlgebra
 
 /-- **Projectivity of a monoid algebra under a coefficient extension.** If
 `K` is free over `k`, then `K[G]` is projective over `k[G]` for the module
@@ -173,9 +184,8 @@ theorem moduleProjective_mapRingHom_monoidAlgebra [Module.Free k K] :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Projective (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  Module.Projective.of_basis (basis_mapRingHom_monoidAlgebra
-    (Module.Free.chooseBasis k K))
-
-end Ring
+  Module.Projective.of_basis (Module.Free.chooseBasis k K).mapRingHom_monoidAlgebra
 
 end TauCeti.MonoidAlgebra
+
+end Ring
