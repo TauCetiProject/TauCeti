@@ -136,8 +136,9 @@ function `t ↦ ∫ ⟪u t, φ⟫` has the weak derivative
 
 on `(a, b)`, where matrices are paired by the Hilbert–Schmidt inner product. That is, the system
 holds in distributions on `(a, b) × E` when tested against the products `ψ(t) φ(x)` of a scalar
-test function `ψ` on `(a, b)` and a test vector field `φ`. The predicate itself places no
-space-time integrability condition on `p`. Unlike the weak formulation
+test function `ψ` on `(a, b)` and a test vector field `φ`. The pressure `p t` is locally integrable
+on `E` for almost every `t ∈ (a, b)`, so that the pressure term is a genuine integral; no
+space-time measurability of `p` is required. Unlike the weak formulation
 `TauCeti.IsLinearStokesSolution`, which is tested only against solenoidal fields, this one sees the
 pressure. -/
 structure IsLinearStokesSolutionWithPressure (ν : ℝ) (f : ℝ → Lp E 2 (volume : Measure E))
@@ -151,6 +152,8 @@ structure IsLinearStokesSolutionWithPressure (ν : ℝ) (f : ℝ → Lp E 2 (vol
         (∫ x, (F t x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x)) -
         ν * (∫ x, (weakFDerivL E 2 volume (u t) x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x)) +
         ∫ x, TestFunction.divergenceCLM φ x * p t x) 1
+  /-- The pressure is locally integrable in space for almost every time in `(a, b)`. -/
+  ae_locallyIntegrable : ∀ᵐ t ∂(volume.restrict (Ioo a b)), LocallyIntegrable (p t) volume
 
 namespace IsLinearStokesSolution
 
@@ -162,7 +165,7 @@ of the pressure (`TauCeti.IsLinearStokesSolution.isLinearStokesSolutionWithPress
 theorem isLinearStokesSolutionWithPressure (h : IsLinearStokesSolution ν f F a b u) :
     IsLinearStokesSolutionWithPressure ν (fun t ↦ lerayProjection volume (f t)) F
       (fun t x ↦ -pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top (F t) x) a b u := by
-  refine ⟨fun φ ↦ ?_⟩
+  refine ⟨fun φ ↦ ?_, .of_forall fun t ↦ ((Lp.memLp _).locallyIntegrable one_le_two).neg⟩
   -- Test the weak formulation against `v = ℙφ`.
   set v := lerayProjectionL volume (WeakDerivStep.mkTop (TestFunction.ambientToLp ℝ 2 volume φ)
     (TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
@@ -203,7 +206,11 @@ theorem isLinearStokesSolutionWithPressure_add (h : IsLinearStokesSolution ν f 
     IsLinearStokesSolutionWithPressure ν f F
       (fun t x ↦ -pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top (F t) x + q t x)
       a b u := by
-  refine ⟨fun φ ↦ (h.isLinearStokesSolutionWithPressure.hasWeakLineDerivOn φ).congr_ae_deriv ?_⟩
+  have hqi (t) (ht : t ∈ Ioo a b) : LocallyIntegrable (q t) volume := by
+    simpa only [Opens.coe_top, locallyIntegrableOn_univ] using (hq t ht).locallyIntegrableOn
+  refine ⟨fun φ ↦ (h.isLinearStokesSolutionWithPressure.hasWeakLineDerivOn φ).congr_ae_deriv ?_,
+    ae_restrict_of_forall_mem measurableSet_Ioo fun t ht ↦
+      ((Lp.memLp _).locallyIntegrable one_le_two).neg.add (hqi t ht)⟩
   filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioo] with t ht
   -- The gradient `∇q = f - ℙf` turns `∫ div φ · q` into `-∫ ⟪f - ℙf, φ⟫`.
   have hq' := (hq t ht).integral_divergenceCLM_smul_eq_neg_integral φ
