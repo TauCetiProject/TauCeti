@@ -270,18 +270,6 @@ lemma coe_eigenspaceNegEquiv_symm_apply {σ J : X →L[𝕜] X}
 
 variable {Y : Type*} [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
 
-/-- An operator commuting with `σ` and `J` intertwines its restrictions to the `μ`- and
-`-μ`-eigenspaces through `eigenspaceNegEquiv`. -/
-lemma restrictEigenspace_comp_eigenspaceNegEquiv (T : X →L[𝕜] Y) {σX JX : X →L[𝕜] X}
-    {σY JY : Y →L[𝕜] Y} (hJX : JX.comp JX = -ContinuousLinearMap.id 𝕜 X)
-    (hJσX : σX.comp JX = -JX.comp σX) (hJY : JY.comp JY = -ContinuousLinearMap.id 𝕜 Y)
-    (hJσY : σY.comp JY = -JY.comp σY) (hT : T.comp σX = σY.comp T)
-    (hTJ : T.comp JX = JY.comp T) (μ : 𝕜) :
-    (T.restrictEigenspace hT (-μ)).comp (eigenspaceNegEquiv hJX hJσX μ : _ →L[𝕜] _) =
-      (eigenspaceNegEquiv hJY hJσY μ : _ →L[𝕜] _).comp (T.restrictEigenspace hT μ) := by
-  ext x
-  simpa using congr($hTJ x)
-
 variable {X' Y' : Type*}
 variable [AddCommGroup X'] [Module 𝕜 X'] [TopologicalSpace X'] [IsTopologicalAddGroup X']
 variable [AddCommGroup Y'] [Module 𝕜 Y'] [TopologicalSpace Y'] [IsTopologicalAddGroup Y']
@@ -301,6 +289,19 @@ lemma restrictEigenspace_comp_restrictEigenspaceNeg {T : X →L[𝕜] Y} {T' : X
       (g'.restrictEigenspaceNeg hg' μ : _ →L[𝕜] _).comp (T.restrictEigenspace hT μ) := by
   ext x
   simpa using congr($hTg x)
+
+/-- An operator commuting with `σ` and `J` intertwines its restrictions to the `μ`- and
+`-μ`-eigenspaces through `eigenspaceNegEquiv` (the case `g = J` of
+`ContinuousLinearMap.restrictEigenspace_comp_restrictEigenspaceNeg`). -/
+lemma restrictEigenspace_comp_eigenspaceNegEquiv (T : X →L[𝕜] Y) {σX JX : X →L[𝕜] X}
+    {σY JY : Y →L[𝕜] Y} (hJX : JX.comp JX = -ContinuousLinearMap.id 𝕜 X)
+    (hJσX : σX.comp JX = -JX.comp σX) (hJY : JY.comp JY = -ContinuousLinearMap.id 𝕜 Y)
+    (hJσY : σY.comp JY = -JY.comp σY) (hT : T.comp σX = σY.comp T)
+    (hTJ : T.comp JX = JY.comp T) (μ : 𝕜) :
+    (T.restrictEigenspace hT (-μ)).comp (eigenspaceNegEquiv hJX hJσX μ : _ →L[𝕜] _) =
+      (eigenspaceNegEquiv hJY hJσY μ : _ →L[𝕜] _).comp (T.restrictEigenspace hT μ) := by
+  apply restrictEigenspace_comp_restrictEigenspaceNeg
+  exact hTJ
 
 end Anticommute
 

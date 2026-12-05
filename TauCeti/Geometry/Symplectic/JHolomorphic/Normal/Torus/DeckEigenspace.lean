@@ -41,9 +41,10 @@ operator `D'` with coefficients `ν'` and `μ'` satisfies `D ∘ e = e ∘ D'`
 (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv`), and it commutes with the deck
 involution as well (`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL_of_frame`).
 Multiplication by `e` commutes with multiplication by `i` and conjugates the complex-linear parts
-`∂bar + ν'` and `∂bar + ν` too. These are the hypotheses of
+`∂bar + ν'` and `∂bar + ν` too. These supply the hypotheses of
 `IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`,
-by which the sign of `D₋` is the sign of the restriction `D'₊` of `D'` to the `1`-eigenspaces.
+which identifies the sign of `D₋` with the sign of the restriction `D'₊` of `D'` to the
+`1`-eigenspaces. Instantiating that theorem on the torus realizations is not stated here.
 
 On the double cover, with `e` the phase frame of a lift of `ι`, the `1`-eigenspaces consist of the
 sections and forms pulled back from `C`, and `D'` is the pullback of the operator on `C` twisted by
@@ -52,8 +53,6 @@ sections and forms pulled back from `C`, and `D'` is the pullback of the operato
 
 ## Main results
 
-* `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
-  translation by a half period.
 * `TauCeti.compDiffeomorphL_constVAdd_comp_torusFrameSobolevEquiv`,
   `TauCeti.torusZeroOneTranslateL_comp_torusFrameZeroOneEquiv`: multiplication by an
   anti-invariant frame anticommutes with the deck involution on sections and on `(0,1)`-forms.
@@ -78,27 +77,6 @@ namespace TauCeti
 open SmoothAlmostComplexStructure
 
 variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
-
-/-! ### Phases changing sign under a translation -/
-
-omit [DiscreteTopology Λ] in
-/-- **Translating the phase of a real linear form.** On `ℂ ⧸ Λ`, translating the phase
-`e_d (z) = exp (2π i d z)` by the class of `z₀` multiplies it by `e_d (z₀)`. -/
-theorem torusLinearPhase_mk_add {d : ℂ →L[ℝ] ℝ} (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
-    (z₀ : ℂ) (x : ℂ ⧸ Λ) :
-    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = linearPhase d z₀ * torusLinearPhase Λ d hd x := by
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [← QuotientAddGroup.mk_add, torusLinearPhase_mk, torusLinearPhase_mk, linearPhase_add]
-
-omit [DiscreteTopology Λ] in
-/-- **The phase of a real linear form is anti-invariant under a half period.** If
-`exp (2π i d z₀) = -1`, the phase `e_d` on `ℂ ⧸ Λ` changes sign under translation by the class of
-`z₀`. On the double cover `ℂ ⧸ ker ι` of a torus, this is the phase frame of a lift `d` of `ι`
-under the deck translation. -/
-theorem torusLinearPhase_add_eq_neg {d : ℂ →L[ℝ] ℝ} (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
-    {z₀ : ℂ} (hz₀ : cexp (2 * π * I * d z₀) = -1) (x : ℂ ⧸ Λ) :
-    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = -torusLinearPhase Λ d hd x := by
-  rw [torusLinearPhase_mk_add, linearPhase_apply, hz₀, neg_one_mul]
 
 /-! ### Anti-invariant frames anticommute with the deck involution -/
 
