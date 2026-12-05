@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.Factor
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
+import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -108,12 +109,7 @@ private theorem fourier_binaryExpansion_flipDigit {k : ℕ} {m : ℤ} (hm : Odd 
 digits. -/
 theorem integral_fourier_binaryExpansion_eq_zero {n : ℤ} (hn : n ≠ 0) :
     ∫ x, AddCircle.fourier n (binaryExpansion x) ∂fairDigits = 0 := by
-  obtain ⟨k, m, hm, rfl⟩ : ∃ k : ℕ, ∃ m : ℤ, Odd m ∧ n = 2 ^ k * m := by
-    obtain ⟨k, m, hm, h⟩ := Nat.exists_eq_two_pow_mul_odd (Int.natAbs_ne_zero.2 hn)
-    have hm' : Odd (m : ℤ) := by exact_mod_cast hm
-    rcases Int.natAbs_eq n with h' | h'
-    · exact ⟨k, m, hm', by rw [h', h]; push_cast; ring⟩
-    · exact ⟨k, -m, hm'.neg, by rw [h', h]; push_cast; ring⟩
+  obtain ⟨k, m, hm, rfl⟩ := Int.exists_eq_two_pow_mul_odd hn
   have hmp := measurePreserving_flipDigit k
   have hc : Continuous fun x ↦ AddCircle.fourier (2 ^ k * m) (binaryExpansion x) :=
     (map_continuous _).comp continuous_binaryExpansion
