@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
+public import Mathlib.Algebra.Order.Interval.Set.Group
 public import Mathlib.MeasureTheory.Function.Floor
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -37,21 +38,15 @@ namespace TauCeti.Examples.LinftyUnitIntervals
 pulled back along `⌊·⌋`. -/
 @[instance_reducible]
 def unitIntervals : MeasurableSpace ℝ :=
-  MeasurableSpace.comap (fun x : ℝ ↦ ⌊x⌋) ⊤
+  MeasurableSpace.comap (Int.floor : ℝ → ℤ) ⊤
 
 theorem unitIntervals_le : unitIntervals ≤ (inferInstance : MeasurableSpace ℝ) :=
   Int.measurable_floor.comap_le
 
 /-- Every preimage of a set of integers under `⌊·⌋` is measurable for `unitIntervals`. -/
 theorem measurableSet_unitIntervals_preimage (T : Set ℤ) :
-    MeasurableSet[unitIntervals] ((fun x : ℝ ↦ ⌊x⌋) ⁻¹' T) :=
+    MeasurableSet[unitIntervals] ((Int.floor : ℝ → ℤ) ⁻¹' T) :=
   ⟨T, trivial, rfl⟩
-
-/-- The fibre of `⌊·⌋` over `k` is `[k, k + 1)`. -/
-theorem preimage_floor_singleton (k : ℤ) :
-    (fun x : ℝ ↦ ⌊x⌋) ⁻¹' {k} = Ico (k : ℝ) (k + 1) := by
-  ext x
-  simp
 
 /-- Lebesgue measure is σ-finite on the σ-algebra of the unit intervals. -/
 instance instSigmaFiniteTrimUnitIntervals : SigmaFinite (volume.trim unitIntervals_le) := by
@@ -104,18 +99,6 @@ theorem setIntegral_Ico_halfIndicator (k : ℤ) :
   rw [max_eq_left (by linarith)]
   ring
 
-/-- A preimage under `⌊·⌋` is the disjoint union of the unit intervals it contains. -/
-theorem preimage_floor_eq_iUnion (T : Set ℤ) :
-    (fun x : ℝ ↦ ⌊x⌋) ⁻¹' T = ⋃ k : T, Ico ((k : ℤ) : ℝ) (k + 1) := by
-  ext x
-  simp only [mem_preimage, mem_iUnion, ← preimage_floor_singleton, mem_singleton_iff,
-    Subtype.exists, exists_prop, exists_eq_right']
-
-theorem pairwise_disjoint_Ico (T : Set ℤ) :
-    Pairwise (Function.onFun Disjoint fun k : T ↦ Ico ((k : ℤ) : ℝ) (k + 1)) := fun i j hij ↦ by
-  simp only [Function.onFun, ← preimage_floor_singleton]
-  exact (disjoint_singleton.2 (Subtype.coe_injective.ne hij)).preimage _
-
 /-- **Check: the conditional expectation on `L∞` of `φ` is the constant `1/2`.** -/
 theorem condExpLinftyCLM_halfIndicator :
     (condExpLinftyCLM ℝ ℝ unitIntervals_le volume (memLp_halfIndicator.toLp _) : ℝ → ℝ)
@@ -124,11 +107,13 @@ theorem condExpLinftyCLM_halfIndicator :
     (fun s _ hs ↦ integrableOn_const hs.ne) (fun s hs hμs ↦ ?_)
     aestronglyMeasurable_const).symm
   obtain ⟨T, -, rfl⟩ := hs
-  have hfin : volume ((fun x : ℝ ↦ ⌊x⌋) ⁻¹' T) ≠ ⊤ := hμs.ne
-  rw [preimage_floor_eq_iUnion] at hfin ⊢
-  rw [integral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico T)
-      (integrableOn_const hfin),
-    integral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico T)
+  have hfin : volume ((Int.floor : ℝ → ℤ) ⁻¹' T) ≠ ⊤ := hμs.ne
+  rw [← biUnion_preimage_singleton, biUnion_eq_iUnion] at hfin ⊢
+  simp_rw [Int.preimage_floor_singleton] at hfin ⊢
+  have hdisj : Pairwise (Function.onFun Disjoint fun k : T ↦ Ico ((k : ℤ) : ℝ) (k + 1)) :=
+    (pairwise_disjoint_Ico_intCast ℝ).comp_of_injective Subtype.coe_injective
+  rw [integral_iUnion (fun _ ↦ measurableSet_Ico) hdisj (integrableOn_const hfin),
+    integral_iUnion (fun _ ↦ measurableSet_Ico) hdisj
       (integrableOn_Lp_of_measure_ne_top _ le_top hfin)]
   refine tsum_congr fun k ↦ ?_
   rw [setIntegral_congr_ae measurableSet_Ico
@@ -141,10 +126,9 @@ theorem condExpLinftyCLM_halfIndicator :
 summable. -/
 theorem not_integrable_halfIndicator : ¬ Integrable halfIndicator volume := by
   intro h
-  have hsum := hasSum_integral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico univ)
-    h.integrableOn
+  have hsum := hasSum_integral_iUnion (fun _ ↦ measurableSet_Ico)
+    (pairwise_disjoint_Ico_intCast ℝ) h.integrableOn
   simp only [setIntegral_Ico_halfIndicator] at hsum
-  have : Infinite (univ : Set ℤ) := infinite_univ.to_subtype
   exact one_half_pos.ne' ((summable_const_iff _).1 hsum.summable)
 
 /-- **Check: Mathlib's conditional expectation of `φ` is `0`**, because `φ` is not
