@@ -20,7 +20,7 @@ particular the monoid algebra is projective over the smaller monoid algebra.
 
 ## Main results
 
-* `Module.Basis.mapRingHom_monoidAlgebra`: the basis of the monoid algebra
+* `Module.Basis.mapRingHomMonoidAlgebra`: the basis of the monoid algebra
   over the smaller monoid algebra obtained from a basis of the coefficient
   ring.
 * `TauCeti.MonoidAlgebra.moduleFree_mapRingHom_monoidAlgebra`: freeness of
@@ -137,18 +137,18 @@ theorem span_single_one (b : Module.Basis ι k K) :
 of `K` over `k`, placed at the identity of `G`, is a basis of `K[G]` over
 `k[G]` for the module structure induced by the coefficient-extension map
 `MonoidAlgebra.mapRingHom G (algebraMap k K)`. -/
-noncomputable def mapRingHom_monoidAlgebra (b : Module.Basis ι k K) :
+noncomputable def mapRingHomMonoidAlgebra (b : Module.Basis ι k K) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Basis ι (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
   Module.Basis.mk b.linearIndependent_single_one b.span_single_one.ge
 
-/-- The basis vectors of `Module.Basis.mapRingHom_monoidAlgebra` are the
+/-- The basis vectors of `Module.Basis.mapRingHomMonoidAlgebra` are the
 elements of the original basis placed at the identity of `G`. -/
 @[simp]
-theorem mapRingHom_monoidAlgebra_apply (b : Module.Basis ι k K) (i : ι) :
+theorem mapRingHomMonoidAlgebra_apply (b : Module.Basis ι k K) (i : ι) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-    (b.mapRingHom_monoidAlgebra i : MonoidAlgebra K G)
+    (b.mapRingHomMonoidAlgebra i : MonoidAlgebra K G)
       = MonoidAlgebra.single 1 (b i) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
   Module.Basis.mk_apply _ _ _
@@ -164,7 +164,7 @@ theorem moduleFree_mapRingHom_monoidAlgebra [Module.Free k K] :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Free (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  Module.Free.of_basis (Module.Free.chooseBasis k K).mapRingHom_monoidAlgebra
+  Module.Free.of_basis (Module.Free.chooseBasis k K).mapRingHomMonoidAlgebra
 
 end TauCeti.MonoidAlgebra
 
@@ -184,7 +184,7 @@ theorem moduleProjective_mapRingHom_monoidAlgebra [Module.Free k K] :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Projective (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  Module.Projective.of_basis (Module.Free.chooseBasis k K).mapRingHom_monoidAlgebra
+  Module.Projective.of_basis (Module.Free.chooseBasis k K).mapRingHomMonoidAlgebra
 
 end TauCeti.MonoidAlgebra
 
