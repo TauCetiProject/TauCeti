@@ -109,7 +109,7 @@ theorem HasWeight.smul {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOperator
   simpa only [map_smul, Pi.smul_apply] using (hA.isHomogeneous n).smul r
 
 /-- The n-th product of fields of weights a and b has weight a + b - n - 1. -/
-@[grind →]
+@[grind ←]
 theorem HasWeight.nthProduct {G : ℤ → Submodule R V} {a b : ℤ} {A B : VertexOperator R V}
     (hA : HasWeight G a A) (hB : HasWeight G b B) (n : ℤ) :
     HasWeight G (a + b - n - 1) (nthProduct n A B) := by
