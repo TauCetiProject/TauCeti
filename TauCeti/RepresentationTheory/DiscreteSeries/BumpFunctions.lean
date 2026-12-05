@@ -470,7 +470,7 @@ theorem smear_apply_eq_integral_inv_mul [μ.IsMulLeftInvariant]
 function `α`, the convolution `smear μ F α` along `γ` has at `t` the derivative
 `smear μ F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
 theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
-    [CompleteSpace E] [μ.IsMulLeftInvariant] [MeasurableMul (Matrix.unitaryGroupOf J)]
+    [μ.IsMulLeftInvariant] [MeasurableMul (Matrix.unitaryGroupOf J)]
     (F : Matrix.unitaryGroupOf J → E) (α : bumps J) (hF : Continuous F)
     {γ : ℝ → Matrix.unitaryGroupOf J} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
@@ -527,7 +527,7 @@ theorem hasDerivAt_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
 function `α` is the smooth function `f`. Then for every matrix `X`, the convolution
 with the right derivative `bumpDeriv X α` is the right derivative of `f` along `X`. -/
 theorem rightDeriv_smear (hJ : Jᴴ = J) (hJJ : J * J = 1)
-    [CompleteSpace E] [μ.IsMulLeftInvariant]
+    [μ.IsMulLeftInvariant]
     (F : Matrix.unitaryGroupOf J → E) (hF : Continuous F) {α : bumps J}
     {f : smoothUnitaryFunctions J E}
     (hf : smear μ F hF α = f.val) (X : Matrix n n ℂ) :
