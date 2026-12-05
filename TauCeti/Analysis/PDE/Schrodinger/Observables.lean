@@ -147,7 +147,7 @@ theorem integrable_two_mul_pi_mul_norm_fourier_sq_smul {f : Lp F 2 (volume : Mea
     hasFiniteIntegral_iff_eNorm.2 ?_⟩
   have h := lintegral_eNorm_smul_sub_smul_le (b := 0) (Lp.aestronglyMeasurable (𝓕 f))
     aestronglyMeasurable_const (Lp.aestronglyMeasurable (𝓕 f)) (by simp)
-  refine lt_of_le_of_lt (by simpa using h) (ENNReal.mul_lt_top (Lp.eLpNorm_lt_top _) ?_)
+  refine lt_of_le_of_lt (by simpa using h) (ENNReal.mul_lt_top eNorm_lt_top ?_)
   rw [← eHomogeneousSobolevNorm_one]
   exact hf.lt_top
 

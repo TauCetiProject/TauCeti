@@ -53,8 +53,6 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
   finite if and only if `f` is in the Bessel-potential space `Hˢ`.
-* `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
-  representative of `𝓕 f`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
@@ -201,12 +199,6 @@ theorem eHomogeneousSobolevNorm_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
     gcongr
     rw [← sq_rpow_div_two (norm_nonneg ξ)]
     exact rpow_le_rpow (by positivity) (by linarith) (by positivity)
-
-/-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
-`‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
-theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
-    eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
-  rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
 
 /-- **Plancherel's identity** for the homogeneous seminorm of order zero:
 `|f|_{\dot H^0} = ‖f‖_{L²}`. -/
