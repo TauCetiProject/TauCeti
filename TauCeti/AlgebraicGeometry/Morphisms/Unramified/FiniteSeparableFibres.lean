@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
 import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # The finite separable spectra in an unramified fibre
 
-A formally unramified morphism locally of finite type is locally quasi-finite. Over a field its
-source is a disjoint union of spectra of finite separable extensions, with compatibility of the
-structure maps. Applying the existing criterion of formal unramifiedness on residue-field fibres
-gives the corresponding equivalence over an arbitrary base.
+Over a field, a formally unramified morphism locally of finite type has source a disjoint union
+of spectra of finite separable extensions, with compatibility of the structure maps. The proof
+uses the local quasi-finiteness instance `LocallyQuasiFinite.of_formallyUnramified`. Applying the
+criterion of formal unramifiedness on residue-field fibres gives the corresponding equivalence
+over an arbitrary base.
 
 ## References
 
@@ -38,16 +39,6 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
 universe u
 
 namespace TauCeti
-
-/-- A formally unramified morphism locally of finite type is locally quasi-finite. -/
-theorem locallyQuasiFinite_of_formallyUnramified {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [LocallyOfFiniteType f] [FormallyUnramified f] : LocallyQuasiFinite f := by
-  constructor
-  intro U hU V hV h
-  have hfinite := f.finiteType_appLE hU hV h
-  have hunramified := f.formallyUnramified_appLE hU hV h
-  algebraize [(f.appLE U V h).hom]
-  exact RingHom.quasiFinite_algebraMap.mpr inferInstance
 
 variable {k : Type u} [Field k] {X : Scheme.{u}}
 
@@ -108,7 +99,6 @@ private theorem finite_separable_of_spec_map {K : Type u} [Field K] (φ : k →+
     by spectra of finite separable field extensions. -/
 theorem isCoproductOfFiniteSeparableSpectra_of_formallyUnramified (f : X ⟶ Spec (.of k))
     [LocallyOfFiniteType f] [FormallyUnramified f] : IsCoproductOfFiniteSeparableSpectra f := by
-  let := locallyQuasiFinite_of_formallyUnramified f
   let : IsLocallyArtinian X := IsLocallyArtinian.of_locallyQuasiFinite f
   let U (x : X) : X.Opens := ⟨{x}, isOpen_discrete _⟩
   have hU (x : X) : IsAffineOpen (U x) := IsAffineOpen.of_subsingleton Set.subsingleton_singleton
@@ -158,24 +148,13 @@ theorem IsCoproductOfFiniteSeparableSpectra.formallyUnramified {f : X ⟶ Spec (
   let (i : I) : Algebra.IsSeparable k (K i) := hSep i
   apply (MorphismProperty.cancel_left_of_respectsIso (P := @FormallyUnramified.{u}) e.hom f).mp
   rw [he]
-  let g (i : I) := Spec (.of (K i))
-  let U := sigmaOpenCover g
-  let (i : U.I₀) : IsAffine (U.X i) := by
-    let j : I := i
-    change IsAffine (g j)
-    exact inferInstanceAs (IsAffine (Spec (.of (K j))))
-  refine HasRingHomProperty.of_source_openCover (P := @FormallyUnramified) U ?_
-  intro i
-  rw [← HasRingHomProperty.iff_of_isAffine (P := @FormallyUnramified)]
-  let j : I := i
-  let maps (i : I) : g i ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k (K i)))
-  change FormallyUnramified (Sigma.ι g j ≫ Sigma.desc maps)
-  have hj : FormallyUnramified (maps j) := by
-    change FormallyUnramified (Spec.map (CommRingCat.ofHom (algebraMap k (K j))))
-    rw [HasRingHomProperty.Spec_iff (P := @FormallyUnramified)]
-    exact RingHom.formallyUnramified_algebraMap.mpr
-      (Algebra.FormallyUnramified.of_isSeparable k (K j))
-  exact (Sigma.ι_comp_desc maps j).symm ▸ hj
+  have : IsZariskiLocalAtSource @FormallyUnramified.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @FormallyUnramified.{u})
+      (Q := @RingHom.FormallyUnramified)
+  exact IsZariskiLocalAtSource.sigmaDesc fun i ↦
+    (HasRingHomProperty.Spec_iff (P := @FormallyUnramified)).mpr
+      (RingHom.formallyUnramified_algebraMap.mpr
+        (Algebra.FormallyUnramified.of_isSeparable k (K i)))
 
 /-- Over a base field, formal unramifiedness of a locally finite-type morphism is equivalent to
     being a disjoint union of spectra of finite separable field extensions. -/
