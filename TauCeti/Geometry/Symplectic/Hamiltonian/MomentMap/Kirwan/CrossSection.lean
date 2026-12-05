@@ -43,10 +43,9 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
   `G ×_T Y → M`, `[g, y] ↦ g • y`, is injective.
 * **The larger cross-section `{x | μ x ∈ 𝔪°}`.** Write `𝔪 = ⨆ i, F_i` for the sum of the root
-  planes. If `μ x ∈ 𝔪°`, then `μ x = B p` for some `p ∈ t`, so the torus fixes it
-  (`apply_smul_eq_of_mem_dualAnnihilator`). If moreover `p` is regular, then the stabilizer of `x`
-  in `G` lies in `T` (`stabilizer_le_of_apply_eq`), and this holds whenever the chamber map sends
-  `x` into the open chamber (`exists_eq_and_forall_apply_ne_zero_of_chamberMap`).
+  planes. If `μ x = B p` with `p ∈ t` regular, then the stabilizer of `x` in `G` lies in `T`
+  (`stabilizer_le_of_apply_eq`). Whenever the chamber map sends `x` into the open chamber and
+  `μ x ∈ 𝔪°`, `μ x` is such a covector (`exists_eq_and_forall_apply_ne_zero_of_chamberMap`).
 * **The saturation.** The chamber map `μ₊` (`TauCeti.IsRootPlaneDecomposition.chamberMap`) is `p`
   on the fibre `μ⁻¹(B p)` of a point `p` of the chamber (`chamberMap_eq_of_apply_eq`), and the
   saturation `G · Y` is the preimage `μ₊⁻¹(C°)` of the open chamber
@@ -71,8 +70,7 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
-* `apply_smul_eq_of_mem_dualAnnihilator`, `stabilizer_le_of_apply_eq`,
-  `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the torus invariance and the stabilizer
+* `stabilizer_le_of_apply_eq`, `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the stabilizer
   comparison on `{x | μ x ∈ 𝔪°}`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_iff`,
   `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of `Y` is the open set `μ₊⁻¹(C°)`.
@@ -227,17 +225,6 @@ theorem inv_mul_mem_torus_of_smul_eq_smul {g h : G} {y y' : M} {p p' : t}
   refine hD.mem_torus_of_mem_openChamber_of_apply_smul_eq hT hB hsep hF ht hX hμ hp
     (openChamber_subset_closedChamber hp') hy ?_
   rw [mul_smul, hgh, inv_smul_smul, hy']
-
-omit [CompactSpace G] [ConnectedSpace G] in
-include hD hB hsep ht hμ in
-/-- **The torus fixes the values of `μ` on the cross-section.** If `μ x` vanishes on the root
-planes, then `μ (g • x) = μ x` for every `g ∈ T`. -/
-theorem apply_smul_eq_of_mem_dualAnnihilator (hα : ∀ i, α i ≠ 0) {g : G} (hg : g ∈ T) {x : M}
-    (hx : μ x ∈ (⨆ i, F i).dualAnnihilator) : μ (g • x) = μ x := by
-  -- `μ x` is the covector of a point of `t`, which `T` fixes.
-  obtain ⟨p, hp⟩ := hD.exists_eq_of_mem_dualAnnihilator
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hx
-  exact apply_smul_eq_of_mem_torus hB ht hμ hg hp
 
 end Action
 

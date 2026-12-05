@@ -71,6 +71,9 @@ stabilizer `Z_G(X) = {g | Ad_g X = X}` of `X ∈ t` from the roots that vanish a
   covectors `B p` and `B q` of `p, q ∈ t` lie in one coadjoint orbit and `q` is regular, then so is
   `p`, since the stabilizer of `B p` contains `T` and is conjugate to `T`
   (`apply_ne_zero_of_orbitRel_coadjointRepresentation`).
+* **Covectors vanishing on the root planes.** When no root vanishes, every covector vanishing on
+  the sum of the root planes is a covector `B p` with `p ∈ t`, so `T` fixes it
+  (`le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator`).
 
 Connectedness of `G` is needed for the group statements: in `O(2)`, with `T = SO(2)` and no roots,
 the stabilizer of `0` is all of `O(2)`, not `T`.
@@ -96,6 +99,8 @@ starting with `IsRootPlane.` are in the namespace `TauCeti`.
   exactly when `X` is regular.
 * `apply_ne_zero_of_orbitRel_coadjointRepresentation`: for a maximal torus, regularity is constant
   on the points of `t` whose covectors lie in one coadjoint orbit.
+* `le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator`: the torus fixes the covectors
+  vanishing on the root planes.
 
 ## References
 
@@ -437,6 +442,26 @@ theorem apply_ne_zero_of_orbitRel_coadjointRepresentation [CompactSpace G] [Conn
   rw [hconj] at hle
   rw [← hT.eq_of_le (hT.map_conj g).isTorus hle] at hconj
   exact (hstab p).mp hconj i
+
+/-- **A commutative subgroup fixes the covectors vanishing on the root planes.** Decompose the
+tangent Lie algebra into the image `t` of the Lie algebra of a commutative subgroup `T` and root
+planes with nonzero roots, for a separating `Ad`-invariant form `B`. Then `T` fixes, under the
+coadjoint action, every covector vanishing on the sum `⨆ i, V i` of the root planes. -/
+theorem le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator {T : Subgroup G}
+    [IsMulCommutative T] {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
+    {V : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (V i)}
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hD : IsRootPlaneDecomposition B t α V J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0) {ν : Dual ℝ (GroupLieAlgebra I G)}
+    (hν : ν ∈ (⨆ i, V i).dualAnnihilator) :
+    T ≤ (coadjointRepresentation ℝ I G).stabilizer ν := by
+  obtain ⟨p, rfl⟩ := hD.exists_eq_of_mem_dualAnnihilator
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hν
+  exact Lie.le_stabilizer_coadjointRepresentation_apply hB ht p
 
 end IsRootPlaneDecomposition
 
