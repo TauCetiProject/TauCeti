@@ -292,7 +292,7 @@ private theorem sum_inner_compLp_inclusionLp_lineDerivCLM_eq_zero {s : ℝ}
   have hs₀ : (finrank ℝ ℝ³ : ℝ) < 2 * s := by linarith
   have hs₁ : (finrank ℝ ℝ³ : ℝ) < 2 * (s - 1) := by linarith
   have hU : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; simp at hs; linarith) hw
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw
   have hv : ⇑(inclusionLp (by linarith) (inclusion (by linarith : s - 2 + 1 ≤ s) w)) =ᵐ[volume]
       fun x ↦ complexificationOfRealₗᵢ ℝ³ (U x) := by
     simpa only [inclusionLp_inclusion] using
@@ -333,7 +333,9 @@ theorem integral_inner_eq_of_vorticity_eq (h : IsEulerHsSolution hs a b u p)
     {t : ℝ} (ht : t ∈ Icc a b) :
     ∫ x, ⟪u t x, ω t x⟫_ℝ = ∫ x, ⟪u a x, ω a x⟫_ℝ := by
   obtain ⟨w, w', -, -, hd, hu, heq⟩ := h.exists_hasDerivWithinAt
-  have hr : 0 ≤ s - 2 := by simp at hs; linarith
+  have hs₃ : (3 : ℝ) / 2 + 1 < s := by
+    simpa only [finrank_euclideanSpace_fin, Nat.cast_ofNat] using hs
+  have hr : 0 ≤ s - 2 := by linarith
   have hrs : s - 2 + 1 ≤ s := by linarith
   have hrs' : s - 2 + 1 ≤ s - 1 := by linarith
   -- The pairing `Φ τ = ∑ⱼ ⟪W τ, eⱼ × ∂ⱼ W τ⟫` along the path `W` in `H^{s-1}`.
@@ -375,7 +377,7 @@ theorem integral_inner_eq_of_vorticity_eq (h : IsEulerHsSolution hs a b u p)
         coeFn_inclusionLp_ae_eq_complexificationOfReal (by linarith) (hu τ hτ)
     simpa only [D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compLpL_apply] using
       sum_inner_compLp_inclusionLp_lineDerivCLM hr (h.contDiff (k := 1)
-        (by push_cast; simp at hs; linarith) hτ) hv (hω τ hτ) hv
+        (by push_cast; linarith) hτ) hv (hω τ hτ) hv
   rw [hval t ht, hval a (left_mem_Icc.2 (ht.1.trans ht.2))] at hconst
   exact_mod_cast hconst
 
