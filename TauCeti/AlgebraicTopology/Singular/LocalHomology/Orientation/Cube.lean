@@ -211,6 +211,17 @@ lemma cubeBoundaryPairToComplZero_fst_apply_ofLp (n : ℕ) (y : (cubeBoundaryPai
   rw [cubeBoundaryPairToComplZero_fst_apply]
   simp [cubeAffineMap]
 
+/-- The ambient map `y ↦ 2y - 1` of `TauCeti.cubeBoundaryPairToComplZero` is injective. -/
+theorem cubeBoundaryPairToComplZero_fst_injective (n : ℕ) :
+    Function.Injective (TopPair.Hom.fst (cubeBoundaryPairToComplZero.{w} n)) := by
+  intro y y' h
+  have h' := congrArg (fun z : EuclideanSpace ℝ (ULift.{w} (Fin n)) ↦ z.ofLp) h
+  refine ULift.ext (funext fun i ↦ Subtype.ext ?_)
+  have := congrFun h' ⟨i⟩
+  rw [cubeBoundaryPairToComplZero_fst_apply_ofLp, cubeBoundaryPairToComplZero_fst_apply_ofLp]
+    at this
+  linarith
+
 /-- The disk pair carried into the cube and then onto `[-1, 1]ⁿ` is a nonnegative multiple of the
 inclusion of the disk: the radial rescaling of the Euclidean ball onto the sup-norm ball. The values
 are read in `EuclideanSpace ℝ (ULift (Fin n))` through `id`, since the ambient space of the pair is

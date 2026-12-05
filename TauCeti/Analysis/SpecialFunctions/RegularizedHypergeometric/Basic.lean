@@ -32,6 +32,8 @@ functions, and establishes the unit-disk calculus, parameter-shift relations, fi
 contiguous-derivative relations, and joint analyticity of the regularized Gaussian function
 `Complex.regularizedGaussHGFun a b c z = ∑ (a)ₙ (b)ₙ zⁿ / (n! Γ(c + n))`.
 
+Because `1 / Γ` is entire, `₀F₁(; b; z)` is jointly analytic in `(b, z)`, so it is an entire
+function of its parameter; this is what makes the Bessel function `J_ν(z)` entire in its order.
 For every complex `b`, Mathlib provides the contiguous relation
 `₀F₁(; b; z) = b ₀F₁(; b + 1; z) + z ₀F₁(; b + 2; z)`.
 For every pair of complex parameters `a`, `b`, the product `₀F₁(; a; z) ₀F₁(; b; z)` expands as
@@ -69,6 +71,14 @@ with no condition on the lower parameters.
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
   `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
+* `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
+  `AnalyticAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableAt.regularizedHGFun_zero_singleton`,
+  `DifferentiableOn.regularizedHGFun_zero_singleton`,
+  `Differentiable.regularizedHGFun_zero_singleton` — `₀F₁(; b; z)` is jointly analytic in
+  `(b, z) ∈ ℂ × ℂ`, and so entire in the parameter `b`; composition with analytic or holomorphic
+  maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -129,6 +139,8 @@ with no condition on the lower parameters.
 * `Complex.regularizedGaussHGFun_eq_mul_one_sub_mul_add_mul` — the three-term relation
   `𝐅(a, b; c; z) = c (1 - z) 𝐅(a + 1, b + 1; c + 1; z) + (c - a)(c - b) z 𝐅(a + 1, b + 1; c + 2; z)`
   on `‖z‖ < 1`.
+* `Complex.regularizedGaussHGFun_ode` — Gauss's hypergeometric equation
+  `z (1 - z) w'' + (c - (a + b + 1) z) w' - a b w = 0` for `w = 𝐅(a, b; c; ·)` on `‖z‖ < 1`.
 * `Complex.choose_mul_coeff_regularizedGaussHGFunSeries` — the coefficient shift
   `C(m + i, m) 𝐅ₘ₊ᵢ = (a)ₘ (b)ₘ / m! · 𝐅(a + m, b + m; c + m)ᵢ`.
 * `Complex.norm_regularizedGaussHGFun_le_tsum` — the majorant bound
@@ -360,6 +372,136 @@ theorem hasSum_cpow_mul_regularizedHGFun_zero_singleton (c ν w : ℂ) :
       ← pow_mul, hadd]
     ring
 
+/-- The tail terms of `₀F₁(; b; z)` are dominated by the exponential series: if `Re (b + M) ≥ 1`,
+`‖1 / Γ(b + M)‖ ≤ CΓ` and `‖z‖ ≤ r`, then the term of index `M + k` is at most
+`CΓ rᴹ rᵏ / k!`. -/
+private theorem norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le {b z : ℂ} {M k : ℕ}
+    {CΓ r : ℝ} (hb : 1 ≤ (b + M).re) (hCΓ : ‖(Gamma (b + M))⁻¹‖ ≤ CΓ) (hz : ‖z‖ ≤ r) :
+    ‖regularizedHGFunCoeff 0 {b} (M + k) * z ^ (M + k)‖ ≤ CΓ * r ^ M * (r ^ k / k !) := by
+  have hr₀ : 0 ≤ r := (norm_nonneg z).trans hz
+  have hCΓ₀ : 0 ≤ CΓ := (norm_nonneg _).trans hCΓ
+  have hΓ : ‖Gamma (b + M + k)‖⁻¹ ≤ CΓ / k ! := by
+    rw [← norm_inv]
+    exact (norm_inv_Gamma_add_natCast_le hb k).trans
+      (div_le_div_of_nonneg_right hCΓ (Nat.cast_nonneg _))
+  have hfac : ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ ≤ 1 := by
+    rw [Complex.norm_natCast]
+    exact inv_le_one_of_one_le₀ (mod_cast (M + k).factorial_pos)
+  calc ‖regularizedHGFunCoeff 0 {b} (M + k) * z ^ (M + k)‖
+      = ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ * ‖Gamma (b + M + k)‖⁻¹ * (‖z‖ ^ M * ‖z‖ ^ k) := by
+        rw [regularizedHGFunCoeff_zero_singleton]
+        simp only [mul_inv, norm_mul, norm_inv, Nat.cast_add, ← add_assoc, norm_pow, pow_add]
+    _ ≤ 1 * (CΓ / k !) * (r ^ M * r ^ k) := by gcongr
+    _ = CΓ * r ^ M * (r ^ k / k !) := by ring
+
+/-- Each term `zⁿ / (n! Γ(b + n))` of `₀F₁(; b; z)` is entire in `(b, z)`. -/
+private theorem differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow (n : ℕ) :
+    Differentiable ℂ fun q : ℂ × ℂ => regularizedHGFunCoeff 0 {q.1} n * q.2 ^ n := by
+  simp only [regularizedHGFunCoeff_zero_singleton, mul_inv]
+  have : Differentiable ℂ fun q : ℂ × ℂ => (Gamma (q.1 + n))⁻¹ :=
+    differentiable_one_div_Gamma.comp (by fun_prop)
+  fun_prop
+
+/-- On the ball of radius `1` about any point of `ℂ × ℂ`, the terms of `₀F₁(; b; z)` are dominated
+by a summable sequence independent of `(b, z)`. -/
+private theorem exists_summable_bound_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
+    ∃ u : ℕ → ℝ, Summable u ∧ ∀ n : ℕ, ∀ q ∈ Metric.ball p 1,
+      ‖regularizedHGFunCoeff 0 {q.1} n * q.2 ^ n‖ ≤ u n := by
+  -- On the compact closed ball `K` around `p`, `1 / Γ(b + M)` and the first `M` terms are bounded.
+  let K : Set (ℂ × ℂ) := Metric.closedBall p 1
+  have hK : IsCompact K := isCompact_closedBall p 1
+  obtain ⟨M, hM⟩ := exists_nat_gt (‖p‖ + 2)
+  have hΓ : Continuous fun q : ℂ × ℂ => (Gamma (q.1 + M))⁻¹ :=
+    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous
+  obtain ⟨CΓ, hCΓ⟩ := hK.exists_bound_of_continuousOn hΓ.continuousOn
+  choose B hB using fun n => hK.exists_bound_of_continuousOn
+    (differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow n).continuous.continuousOn
+  -- The tail is dominated by the exponential series at `r = ‖p‖ + 1`.
+  let r : ℝ := ‖p‖ + 1
+  let u : ℕ → ℝ := fun n => if n < M then B n else CΓ * r ^ M * (r ^ (n - M) / (n - M)!)
+  refine ⟨u, ?_, fun n q hq => ?_⟩
+  · rw [← summable_nat_add_iff M]
+    refine ((Real.summable_pow_div_factorial r).mul_left (CΓ * r ^ M)).congr fun k => ?_
+    simp [u]
+  · have hqK : q ∈ K := Metric.ball_subset_closedBall hq
+    have hq_norm : ‖q‖ ≤ r := by
+      have := norm_le_norm_add_norm_sub' q p
+      have := (mem_ball_iff_norm.mp hq).le
+      dsimp only [r]
+      linarith
+    simp only [u]
+    split_ifs with hn
+    · exact hB n q hqK
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
+      rw [Nat.add_sub_cancel_left]
+      refine norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le ?_ (hCΓ q hqK)
+        ((norm_snd_le q).trans hq_norm)
+      have := neg_le_of_abs_le ((abs_re_le_norm q.1).trans ((norm_fst_le q).trans hq_norm))
+      simp only [add_re, natCast_re]
+      dsimp only [r] at this
+      linarith
+
+/-- `₀F₁(; b; z)` is jointly analytic in the parameter `b` and the argument `z`, at every point
+of `ℂ × ℂ`. -/
+theorem analyticAt_uncurry_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ => regularizedHGFun 0 {q.1} q.2) p := by
+  obtain ⟨u, hu, hbound⟩ := exists_summable_bound_regularizedHGFun_zero_singleton p
+  -- The partial sums are entire and converge uniformly on `ball p 1`.
+  have hd : DifferentiableOn ℂ
+      (fun q : ℂ × ℂ => ∑' n, regularizedHGFunCoeff 0 {q.1} n * q.2 ^ n) (Metric.ball p 1) :=
+    (tendstoUniformlyOn_tsum hu hbound).differentiableOn
+      (Eventually.of_forall fun s => DifferentiableOn.fun_sum fun n _ =>
+        (differentiable_regularizedHGFunCoeff_zero_singleton_mul_pow n).differentiableOn)
+      Metric.isOpen_ball
+  refine (hd.analyticAt_of_finiteDimensional (Metric.ball_mem_nhds p one_pos)).congr
+    (Eventually.of_forall fun q => ?_)
+  exact (hasSum_regularizedHGFun (by simp) q.2).tsum_eq
+
+section Comp
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {fb fz : E → ℂ} {s : Set E} {x : E}
+
+/-- `₀F₁(; b; z)` composed with two functions analytic at `x` is analytic at `x`. -/
+@[fun_prop]
+theorem _root_.AnalyticAt.regularizedHGFun_zero_singleton (hb : AnalyticAt ℂ fb x)
+    (hz : AnalyticAt ℂ fz x) : AnalyticAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) x :=
+  (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).comp₂ hb hz
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable at `x` within `s` is
+complex-differentiable at `x` within `s`. -/
+@[fun_prop]
+theorem _root_.DifferentiableWithinAt.regularizedHGFun_zero_singleton
+    (hb : DifferentiableWithinAt ℂ fb s x) (hz : DifferentiableWithinAt ℂ fz s x) :
+    DifferentiableWithinAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) s x := by
+  have h := (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).differentiableAt
+  exact h.comp_differentiableWithinAt x (hb.prodMk hz)
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable at `x` is
+complex-differentiable at `x`. -/
+@[fun_prop]
+theorem _root_.DifferentiableAt.regularizedHGFun_zero_singleton (hb : DifferentiableAt ℂ fb x)
+    (hz : DifferentiableAt ℂ fz x) :
+    DifferentiableAt ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) x := by
+  have h := (analyticAt_uncurry_regularizedHGFun_zero_singleton (fb x, fz x)).differentiableAt
+  exact h.comp x (hb.prodMk hz)
+
+/-- `₀F₁(; b; z)` composed with two functions complex-differentiable on `s` is
+complex-differentiable on `s`. -/
+@[fun_prop]
+theorem _root_.DifferentiableOn.regularizedHGFun_zero_singleton (hb : DifferentiableOn ℂ fb s)
+    (hz : DifferentiableOn ℂ fz s) :
+    DifferentiableOn ℂ (fun w => regularizedHGFun 0 {fb w} (fz w)) s := fun x hx =>
+  (hb x hx).regularizedHGFun_zero_singleton (hz x hx)
+
+/-- `₀F₁(; b; z)` composed with two complex-differentiable functions is complex-differentiable;
+in particular `b ↦ ₀F₁(; b; z)` is entire. -/
+@[fun_prop]
+theorem _root_.Differentiable.regularizedHGFun_zero_singleton (hb : Differentiable ℂ fb)
+    (hz : Differentiable ℂ fz) : Differentiable ℂ fun w => regularizedHGFun 0 {fb w} (fz w) :=
+  fun x => (hb x).regularizedHGFun_zero_singleton (hz x)
+
+end Comp
+
 /-- The coefficients of `₁F_q(1; b; z) / ∏ᵢ Γ(bᵢ)` are `1 / ∏ᵢ Γ(bᵢ + n)`: the rising factorial
 `(1)ₙ = n!` of the upper parameter `1` cancels the `n!` of the series. -/
 theorem regularizedHGFunCoeff_one_left (b : Multiset ℂ) (n : ℕ) :
@@ -468,30 +610,10 @@ theorem regularizedHGFun_zero_singleton_ofReal_re_pos {b y : ℝ} (hb : 0 < b) (
 /-- The real part of `₀F₁(; b; y)` is jointly continuous in the real parameter `b` and the real
 argument `y`. -/
 theorem continuous_regularizedHGFun_zero_singleton_ofReal_re :
-    Continuous fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re := by
-  have heq : (fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re) =
-      fun p => ∑' n : ℕ, p.2 ^ n * ((n ! : ℝ)⁻¹ * (Real.Gamma (p.1 + n))⁻¹) := by
-    ext p
-    simp_rw [← mul_inv, ← div_eq_mul_inv]
-    exact (hasSum_regularizedHGFun_zero_singleton_ofReal_re p.1 p.2).tsum_eq.symm
-  rw [heq, continuous_iff_continuousAt]
-  rintro ⟨b₀, y₀⟩
-  obtain ⟨C, hC⟩ := Real.exists_abs_inv_Gamma_le (b₀ - 1)
-  set R := |y₀| + 1
-  have hmem : (b₀, y₀) ∈ Ioi (b₀ - 1) ×ˢ Ioo (-R) R :=
-    ⟨by simp, by constructor <;> linarith [neg_abs_le y₀, le_abs_self y₀]⟩
-  refine (continuousOn_tsum (u := fun n => C * (R ^ n / n !)) (fun n => ?_)
-    ((Real.summable_pow_div_factorial R).mul_left C) (fun n p hp => ?_)).continuousAt
-    ((isOpen_Ioi.prod isOpen_Ioo).mem_nhds hmem)
-  · exact (continuous_snd.pow n).mul (continuous_const.mul
-      (Real.continuous_inv_Gamma.comp (continuous_fst.add continuous_const))) |>.continuousOn
-  · obtain ⟨hb, hy⟩ := hp
-    have hy' : |p.2| ≤ R := (abs_lt.2 hy).le
-    have hG := hC (p.1 + n) (by simp only [mem_Ioi] at hb; linarith [n.cast_nonneg (α := ℝ)])
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_pow, abs_inv, Nat.abs_cast]
-    calc |p.2| ^ n * ((n ! : ℝ)⁻¹ * |(Real.Gamma (p.1 + n))⁻¹|)
-        ≤ R ^ n * ((n ! : ℝ)⁻¹ * C) := by gcongr
-      _ = C * (R ^ n / n !) := by ring
+    Continuous fun p : ℝ × ℝ => (regularizedHGFun 0 {(p.1 : ℂ)} p.2).re :=
+  continuous_re.comp <| continuous_iff_continuousAt.2 fun p =>
+    (analyticAt_uncurry_regularizedHGFun_zero_singleton _).continuousAt.comp
+      (f := fun p : ℝ × ℝ => ((p.1 : ℂ), (p.2 : ℂ))) (by fun_prop)
 
 /-- The derivative of `₀F₁(; b; y)` in a real argument `y` is `₀F₁(; b + 1; y)`. -/
 theorem hasDerivAt_regularizedHGFun_zero_singleton_ofReal_re (b y : ℝ) :
@@ -1309,6 +1431,34 @@ theorem regularizedGaussHGFun_eq_mul_one_sub_mul_add_mul (a b c : ℂ) {z : ℂ}
   have hext := hL.ext_on (dense_compl_singleton 0) hR fun a' ha' =>
     mul_left_cancel₀ (Set.mem_compl_singleton_iff.mp ha') (hmul a')
   exact congrFun hext a
+
+/-- **Gauss's hypergeometric equation** (DLMF 15.10.1): on the open unit disk, `w = 𝐅(a, b; c; ·)`
+satisfies `z (1 - z) w''(z) + (c - (a + b + 1) z) w'(z) - a b w(z) = 0`, for all complex `a`, `b`,
+`c`. -/
+theorem regularizedGaussHGFun_ode (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    z * (1 - z) * deriv^[2] (regularizedGaussHGFun a b c) z +
+      (c - (a + b + 1) * z) * deriv (regularizedGaussHGFun a b c) z -
+      a * b * regularizedGaussHGFun a b c z = 0 := by
+  have hev : deriv (regularizedGaussHGFun a b c) =ᶠ[𝓝 z]
+      fun w => a * b * regularizedGaussHGFun (a + 1) (b + 1) (c + 1) w := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz)] with w hw
+    exact deriv_regularizedGaussHGFun a b c (mem_ball_zero_iff.1 hw)
+  have h2 : deriv^[2] (regularizedGaussHGFun a b c) z =
+      a * b * deriv (regularizedGaussHGFun (a + 1) (b + 1) (c + 1)) z := by
+    rw [Function.iterate_succ_apply', Function.iterate_one, hev.deriv_eq, deriv_const_mul]
+    exact (analyticAt_regularizedGaussHGFun _ _ _ hz).differentiableAt
+  -- With `z 𝐅'(a + 1, b + 1; c + 1) = 𝐅(a + 1, b + 1; c) - c 𝐅(a + 1, b + 1; c + 1)`, the equation
+  -- is a combination of the contiguous relations shifting `b` and `c`.
+  have h₁ := mul_deriv_regularizedGaussHGFun_add_mul_eq (a + 1) (b + 1) c hz
+  have h₂ := regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hz
+  have h₃ := regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul (b + 1) a c hz
+  have h₄ := regularizedGaussHGFun_eq_sub_mul_add_mul (b + 1) (a + 1) c hz
+  rw [regularizedGaussHGFun_symm (b + 1) a, regularizedGaussHGFun_symm (b + 1) (a + 1),
+    regularizedGaussHGFun_symm (b + 1 + 1) (a + 1)] at h₃
+  rw [regularizedGaussHGFun_symm (b + 1) (a + 1), regularizedGaussHGFun_symm (b + 1) (a + 1),
+    regularizedGaussHGFun_symm (b + 1 + 1) (a + 1)] at h₄
+  rw [h2, deriv_regularizedGaussHGFun a b c hz]
+  linear_combination a * b * (1 - z) * h₁ - a * b * h₂ - a * b * h₃ - a * b * z * h₄
 
 end Gaussian
 

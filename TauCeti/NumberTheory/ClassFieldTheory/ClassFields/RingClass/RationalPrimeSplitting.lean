@@ -48,10 +48,9 @@ theorem exists_natAbs_norm_eq_of_ncard_primesOver_ringClassField_eq_finrank
   by_cases hp : p = 0
   · subst p
     exact ⟨0, zero_mem _, by simp⟩
-  obtain ⟨Q, hQ, hQp⟩ := Set.nonempty_of_ncard_ne_zero (hs.trans_ne finrank_pos.ne')
-  have : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr <|
-    (span_singleton_prime (Nat.cast_ne_zero.mpr hp)).mp (isPrime_of_liesOver Q _)⟩
   obtain ⟨P, hP, hPp, _⟩ := TauCeti.exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank hs
+  have : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr <|
+    (span_singleton_prime (Nat.cast_ne_zero.mpr hp)).mp (isPrime_of_liesOver P _)⟩
   let q := P.under (𝓞 K)
   let J : integralIdealsPrimeTo O.conductorModulus :=
     ⟨q, O.mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime hc q⟩

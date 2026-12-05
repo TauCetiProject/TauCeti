@@ -167,6 +167,13 @@ variable [TopologicalSpace M] [DiscreteTopology M]
 instance : ContinuousEval (PointwiseHom G M N) M N :=
   ⟨continuous_prod_of_discrete_right.mpr continuous_eval_const⟩
 
+/-- The evaluation pairing is jointly continuous when the source is discrete. This is the
+continuity hypothesis of the cup products formed with it. -/
+theorem continuous_evalPairing :
+    Continuous fun p : PointwiseHom G M N × M => evalPairing p.1 p.2 := by
+  simpa only [evalPairing_apply] using
+    (continuous_eval : Continuous fun p : PointwiseHom G M N × M => p.1 p.2)
+
 /-- On a discrete source, compact-open convergence of homomorphisms is pointwise convergence. -/
 def continuousAddMonoidHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
   toFun f := ContinuousAddMonoidHom.ofClass f

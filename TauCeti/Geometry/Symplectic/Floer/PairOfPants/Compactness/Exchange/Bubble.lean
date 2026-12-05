@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
 
 /-!
 # A bubble at every bubbling point of the input-exchange family
@@ -88,8 +89,8 @@ every compact subset of `W` lying over `S`, and let every frozen structure `J_c(
 `κ(c, z) > 0` for `c ∈ C`, `z ∈ S` with the following property. Let `uₖ` be smooth maps from `S`
 to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures `J_{cₖ}(z, u)`,
 with `cₖ ∈ C`, whose input loops `uₖ(φ_q(R + i t))` and recentred output loops
-`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose Floer energy and
-symplectic area densities are integrable over `S`, and whose topological energy
+`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area
+densities are integrable over `S`, and whose topological energy
 `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are a subsequence `φ`, a limit
 `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S`, a map `v` and masses `m` such that,
 along `φ`, the conclusions of the energy theorem
@@ -145,10 +146,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchang
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -231,9 +228,15 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchang
       (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left) fun q hq ↦ (hDW hq).2.2)
       (fun D hD hDW ↦ hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
         (fun q ↦ (hHs q).of_le (by norm_num)) hD (fun q hq ↦ (hDW hq).2.2) he) he he_inj hJ₀
-  refine ⟨δ, hδ, κ, hκ, fun c u x A hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, κ, hκ, fun c u x A hcC hu hfl hx hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hcC hu hfl hx hxinf hint harea htop
+    hmE⟩ := hacc hcC hu hfl hx hxinf harea htop
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_cast)) (hx k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z)) (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hz⟩) hz _) (hfl k)
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ hbub (fun n ↦ hcC (φ n)) hc₀ hcφ (hZ hz) Z.finite_toSet hδ (fun n ↦ hu (φ n))
       (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) (hconc z hz) hint_v (hm z hz)⟩

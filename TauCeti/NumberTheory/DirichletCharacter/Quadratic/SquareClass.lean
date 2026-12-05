@@ -38,6 +38,8 @@ primes of bad reduction (Bennett and Siksek, §6, Lemma 6.2 (ii)).
 * `Rat.squareClassDiscr`: the fundamental discriminant of the square class of `u`.
 * `Rat.isFundamentalDiscr_squareClassDiscr`: it is a fundamental discriminant for `u ≠ 0`.
 * `Rat.squareClassDiscr_eq_squareClassDiscr_iff`: it is a complete invariant of square classes.
+* `Int.exists_eq_sq_mul_squareClassDiscr`: every integer `n ≡ 0, 1 (mod 4)` is `f²` times the
+  discriminant of its square class, for a nonzero integer `f`.
 * `Rat.prime_dvd_squareClassDiscr_iff`: an odd prime `p` divides it iff `padicValRat p u` is odd.
 * `Rat.factorization_natAbs_squareClassDiscr_two`: the `2`-adic valuation of the conductor.
 * `Rat.ordCompl_two_natAbs_squareClassDiscr_eq_one_iff`: the odd part of the conductor is `1`
@@ -146,6 +148,21 @@ theorem squareClassDiscr_intCast_of_squarefree {d : ℤ} (hd : Squarefree d) :
 theorem squareClassDiscr_intCast_of_isFundamentalDiscr {D : ℤ} (hD : Int.IsFundamentalDiscr D) :
     (D : ℚ).squareClassDiscr = D :=
   hD.fundamentalDiscriminant_squarefreePart
+
+/-- **Every discriminant is a square times the discriminant of its square class.** An integer
+`n ≡ 0, 1 (mod 4)` is `f² * Rat.squareClassDiscr n` for a nonzero integer `f`. When `n` is not a
+square this is the factorization `n = f² D` of the discriminant of a quadratic order into its
+squared conductor and the discriminant `D` of its field. -/
+theorem _root_.Int.exists_eq_sq_mul_squareClassDiscr {n : ℤ} (hn : n % 4 = 0 ∨ n % 4 = 1) :
+    ∃ f : ℤ, f ≠ 0 ∧ n = f ^ 2 * (n : ℚ).squareClassDiscr := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · exact ⟨1, one_ne_zero, by simp⟩
+  obtain ⟨f, D, hD, rfl⟩ := Int.exists_isFundamentalDiscr_eq_sq_mul hn hn0
+  have hf : (f : ℤ) ≠ 0 := fun h ↦ hn0 (by rw [h]; ring)
+  refine ⟨f, hf, ?_⟩
+  rw [show ((f ^ 2 * D : ℤ) : ℚ) = D * (f : ℚ) ^ 2 by push_cast; ring,
+    squareClassDiscr_mul_sq _ (by exact_mod_cast hf),
+    squareClassDiscr_intCast_of_isFundamentalDiscr hD]
 
 /-- The discriminant of a square class is positive exactly when the class is positive. -/
 @[simp]

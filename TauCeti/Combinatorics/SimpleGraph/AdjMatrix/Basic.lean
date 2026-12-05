@@ -75,6 +75,16 @@ namespace SimpleGraph
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
 
+/-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
+pairs. -/
+theorem adjMatrix_add_two_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (α : Type*) [AddMonoidWithOne α] (x y : V) :
+    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  by_cases hxy : x = y
+  · subst hxy
+    simp [ofNat_apply]
+  · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
+
 /-- The adjacency matrix is preserved by any map sending `0` to `0` and `1` to `1`. -/
 @[simp]
 theorem adjMatrix_map [Zero R] [One R] [Zero S] [One S] [ZeroHomClass F R S] [OneHomClass F R S]

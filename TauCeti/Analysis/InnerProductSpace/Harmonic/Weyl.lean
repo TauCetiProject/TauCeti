@@ -178,7 +178,7 @@ theorem HasWeakFDerivOn.weaklyHarmonicOn {W : E → E →L[ℝ] F}
   have := h.completeSpace
   refine ⟨h.locallyIntegrableOn_deriv, fun φ => ?_⟩
   ext v
-  rw [ContinuousLinearMap.integral_apply (φ.integrable_laplacian_smul
+  rw [ContinuousLinearMap.integral_apply (φ.integrable_laplacian_smul le_top
     h.locallyIntegrableOn_deriv) v]
   exact (h.hasWeakLineDerivOn v).weaklyHarmonicOn hw |>.integral_laplacian_smul_eq_zero φ
 
@@ -202,9 +202,9 @@ theorem WeaklyHarmonicOn.add {w₁ w₂ : E → F} (h₁ : WeaklyHarmonicOn μ �
     (h₂ : WeaklyHarmonicOn μ Ω w₂) : WeaklyHarmonicOn μ Ω (w₁ + w₂) := by
   refine ⟨h₁.locallyIntegrableOn.add h₂.locallyIntegrableOn, fun φ ↦ ?_⟩
   simp only [Pi.add_apply, smul_add]
-  rw [integral_add (φ.integrable_laplacian_smul h₁.locallyIntegrableOn)
-    (φ.integrable_laplacian_smul h₂.locallyIntegrableOn), h₁.integral_laplacian_smul_eq_zero φ,
-    h₂.integral_laplacian_smul_eq_zero φ, add_zero]
+  rw [integral_add (φ.integrable_laplacian_smul le_top h₁.locallyIntegrableOn)
+    (φ.integrable_laplacian_smul le_top h₂.locallyIntegrableOn),
+    h₁.integral_laplacian_smul_eq_zero φ, h₂.integral_laplacian_smul_eq_zero φ, add_zero]
 
 /-- Weak harmonicity is preserved by subtraction. -/
 theorem WeaklyHarmonicOn.sub {w₁ w₂ : E → F} (h₁ : WeaklyHarmonicOn μ Ω w₁)
@@ -219,8 +219,8 @@ theorem weaklyHarmonicOn_sub_of_integral_laplacian_smul_eq {w₁ w₂ : E → F}
     WeaklyHarmonicOn μ Ω (w₁ - w₂) := by
   refine ⟨h₁.sub h₂, fun φ ↦ ?_⟩
   simp only [Pi.sub_apply, smul_sub]
-  rw [integral_sub (φ.integrable_laplacian_smul h₁) (φ.integrable_laplacian_smul h₂), h φ,
-    sub_self]
+  rw [integral_sub (φ.integrable_laplacian_smul le_top h₁)
+    (φ.integrable_laplacian_smul le_top h₂), h φ, sub_self]
 
 /-- A continuous linear map of complete real normed spaces preserves weak harmonicity. -/
 theorem WeaklyHarmonicOn.clm_comp [CompleteSpace F] {G : Type*} [NormedAddCommGroup G]
@@ -228,7 +228,7 @@ theorem WeaklyHarmonicOn.clm_comp [CompleteSpace F] {G : Type*} [NormedAddCommGr
     WeaklyHarmonicOn μ Ω (fun x ↦ L (w x)) := by
   refine ⟨L.locallyIntegrableOn_comp h.locallyIntegrableOn, fun φ ↦ ?_⟩
   simpa only [map_smul, h.integral_laplacian_smul_eq_zero φ, map_zero] using
-    L.integral_comp_comm (φ.integrable_laplacian_smul h.locallyIntegrableOn)
+    L.integral_comp_comm (φ.integrable_laplacian_smul le_top h.locallyIntegrableOn)
 
 end OpensMeasurable
 

@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Fin
+public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 
 /-!
 # Orthogonal bases of signed hermitian spaces
@@ -28,12 +30,21 @@ which every vector is isotropic, so it has no orthogonal basis. No hypothesis on
 characteristic is needed: over `𝔽₄/𝔽₂` the form `σ x₁ * y₁ + σ x₂ * y₂` has the orthogonal basis
 `e₁, e₂`, while its isotropic vector `(1, 1)` belongs to no orthogonal basis.
 
+If moreover every element fixed by `σ` is a norm `σ z * z`, a hermitian space has an orthonormal
+basis, hence is isometric to the standard space `∑ σ (xᵢ) yᵢ` of the same dimension: the
+diagonal values `aᵢ = h(xᵢ, xᵢ)` of an orthogonal basis are fixed by `σ`, and rescaling `xᵢ` by
+`zᵢ` with `σ zᵢ * zᵢ = aᵢ⁻¹` makes it orthonormal.
+
 ## Main statements
 
 * `TauCeti.exists_isOrthoᵢ_basis_of_forall_form_swap`: every `ε`-hermitian form on a
   finite-dimensional space, nondegenerate or not, has an orthogonal basis.
 * `TauCeti.SignedHermitianSpace.exists_isOrthoᵢ_basis`: a signed hermitian space has an
   orthogonal basis whose vectors are anisotropic.
+* `TauCeti.SignedHermitianSpace.exists_basis_form_eq_ite`: if every element fixed by `σ` is a
+  norm, a finite-dimensional hermitian space has an orthonormal basis.
+* `TauCeti.SignedHermitianSpace.equivalent_standard_of_forall_exists_mul_eq`: under the same
+  hypothesis, a finite-dimensional hermitian space is isometric to the standard one.
 
 ## Attribution
 
@@ -113,6 +124,47 @@ theorem exists_isOrthoᵢ_basis [FiniteDimensional K V] (hσ : ∃ z, σ z ≠ z
     ∃ b : Basis (Fin (finrank K V)) K V, H.form.IsOrthoᵢ b ∧ ∀ i, H.form (b i) (b i) ≠ 0 := by
   obtain ⟨b, hb⟩ := exists_isOrthoᵢ_basis_of_forall_form_swap hσ H.form_swap
   exact ⟨b, hb, hb.not_isOrtho_basis_self_of_separatingLeft H.separatingLeft⟩
+
+end SignedHermitianSpace
+
+/-! ### Orthonormal bases of hermitian spaces -/
+
+namespace SignedHermitianSpace
+
+variable (H : SignedHermitianSpace K V σ 1)
+
+/-- **Orthonormal bases.** Over a field whose involution `σ` is not the identity, if every element
+fixed by `σ` is a norm `σ z * z`, then a finite-dimensional hermitian space has an orthonormal
+basis. -/
+theorem exists_basis_form_eq_ite [FiniteDimensional K V] (hσ : ∃ z, σ z ≠ z)
+    (hN : ∀ a, σ a = a → ∃ z, σ z * z = a) :
+    ∃ b : Basis (Fin (finrank K V)) K V,
+      ∀ i j, H.form (b i) (b j) = if i = j then 1 else 0 := by
+  obtain ⟨b, hb, hb₀⟩ := H.exists_isOrthoᵢ_basis hσ
+  have hfix (i) : σ (H.form (b i) (b i))⁻¹ = (H.form (b i) (b i))⁻¹ := by
+    rw [map_inv₀, H.apply_form_self, one_smul]
+  choose z hz using fun i ↦ hN _ (hfix i)
+  have hz₀ (i) : z i ≠ 0 := by
+    rintro h
+    have := hz i
+    rw [h, mul_zero] at this
+    exact inv_ne_zero (hb₀ i) this.symm
+  refine ⟨b.unitsSMul fun i ↦ Units.mk0 (z i) (hz₀ i), fun i j ↦ ?_⟩
+  rw [Basis.unitsSMul_apply, Basis.unitsSMul_apply, Units.smul_def, Units.smul_def, Units.val_mk0,
+    Units.val_mk0, form_smul_smul]
+  split_ifs with h
+  · subst h
+    rw [← mul_assoc, hz, inv_mul_cancel₀ (hb₀ i)]
+  · rw [LinearMap.isOrthoᵢ_def.mp hb i j h, mul_zero, mul_zero]
+
+/-- Over a field whose involution `σ` is not the identity, if every element fixed by `σ` is a norm
+`σ z * z`, then every finite-dimensional hermitian space is isometric to the standard space of the
+same dimension. -/
+theorem equivalent_standard_of_forall_exists_mul_eq [RingHomInvPair σ σ] [FiniteDimensional K V]
+    (hσ : ∃ z, σ z ≠ z) (hN : ∀ a, σ a = a → ∃ z, σ z * z = a) :
+    Equivalent H (standard σ (Fin (finrank K V))) := by
+  obtain ⟨b, hb⟩ := H.exists_basis_form_eq_ite hσ hN
+  exact (H.isometryEquivStandard b hb).equivalent
 
 end SignedHermitianSpace
 

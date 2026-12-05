@@ -398,14 +398,11 @@ theorem energyFormH1_restrictL_add_const_nonneg_mass
     (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
     0 ≤ energyFormH1 a b (fun x => c x * (max (W1p.value u x) 0 / (max (W1p.value u x) 0 + δ)))
       (W1p.restrictL hU u + W1p.const δ) (v : W1p mu U 2) := by
-  refine (energyFormH1_restrictL_nonneg hU hu v hv).trans_eq ?_
-  rw [energyFormH1_def, energyFormH1_def]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_restrictL_add_const_ae hU u δ, W1p.value_restrictL_ae hU u,
-    hu0] with x h1 h2 h3
+  refine (energyFormH1_restrictL_nonneg hU hu v hv).trans_eq
+    (energyFormH1_add_const_left_eq_of_ae_mul_eq _ _ ?_).symm
+  filter_upwards [W1p.value_restrictL_ae hU u, hu0] with x h2 h3
   have hne : W1p.value u x + δ ≠ 0 := by linarith
-  simp only [energyIntegrand_apply, jetField_apply, W1p.gradient_add_const, massForm_apply, h1,
-    h2, max_eq_left h3]
+  rw [h2, max_eq_left h3]
   field_simp
 
 /-- The mass coefficient `c u⁺ / (u⁺ + δ)` of `energyFormH1_restrictL_add_const_nonneg_mass` is

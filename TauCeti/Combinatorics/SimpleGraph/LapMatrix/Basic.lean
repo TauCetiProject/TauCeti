@@ -12,17 +12,83 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 /-!
 # Basic identities for graph Laplacians
 
+For a regular graph, the Laplacian is the degree times the identity minus adjacency
+(`SimpleGraph.IsRegularOfDegree.lapMatrix_eq`), using Mathlib's `IsRegularOfDegree.degMatrix_eq`.
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
 For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
+The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference of the endpoint
+coordinate vectors by `Sym2.edgeLapMatrix_mk`, and is positive semidefinite by
+`Sym2.posSemidef_edgeLapMatrix`.
+
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 
 public section
 
 open Matrix
+
+namespace Sym2
+
+variable {V : Type*}
+
+/-- The ordinary edge contribution is zero on diagonal pairs or outside the endpoints;
+on a nondiagonal pair its supported entries are `1` on the diagonal and `-1` elsewhere. -/
+noncomputable def edgeLapMatrix (e : Sym2 V) (R : Type*) [Zero R] [One R] [Neg R] : Matrix V V R :=
+  open scoped Classical in
+  Matrix.of fun i j ↦ if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then
+    (if i = j then 1 else -1) else 0
+
+/-- Entries of the ordinary edge contribution are guarded by endpoint membership. -/
+@[simp]
+theorem edgeLapMatrix_apply (e : Sym2 V) (R : Type*) [Zero R] [One R] [Neg R] (i j : V) :
+    e.edgeLapMatrix R i j = (open scoped Classical in
+      if ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e then (if i = j then 1 else -1) else 0) := by
+  rfl
+
+/-- The ordinary edge contribution vanishes on diagonal pairs. -/
+@[simp]
+theorem edgeLapMatrix_of_isDiag {e : Sym2 V} (R : Type*) [Zero R] [One R] [Neg R]
+    (he : e.IsDiag) : e.edgeLapMatrix R = 0 :=
+  Matrix.ext fun i j ↦ by simp [he]
+
+/-- The edge Laplacian of `s(x, y)` is the outer product of `eₓ - eᵧ` with itself. -/
+@[simp]
+theorem edgeLapMatrix_mk [DecidableEq V] (R : Type*) [AddGroup R] [MulOneClass R]
+    [RightDistribClass R] (x y : V) :
+    (s(x, y) : Sym2 V).edgeLapMatrix R =
+      vecMulVec (Pi.single x 1 - Pi.single y 1) (Pi.single x 1 - Pi.single y 1) := by
+  classical
+  have hzero (a : R) : 0 * a = 0 := by
+    have h : 0 * a + 0 = 0 * a + 0 * a := by
+      rw [add_zero, ← add_mul, add_zero]
+    exact (add_left_cancel h).symm
+  have hneg (a : R) : (-1 : R) * a = -a := by
+    apply eq_neg_of_add_eq_zero_left
+    calc
+      (-1 : R) * a + a = (-1 : R) * a + 1 * a := by rw [one_mul]
+      _ = 0 := by rw [← add_mul, neg_add_cancel, hzero]
+  rcases eq_or_ne x y with rfl | hxy
+  · ext i j
+    simp [mk_isDiag_iff, vecMulVec_apply, hzero]
+  · ext i j
+    by_cases hix : i = x <;> by_cases hiy : i = y <;>
+      by_cases hjx : j = x <;> by_cases hjy : j = y <;>
+      simp [mk_isDiag_iff, mem_iff, vecMulVec_apply, Pi.sub_apply,
+        hzero, hneg, hxy, hix, hiy, hjx, hjy, eq_comm]
+
+/-- Every ordinary edge contribution is positive semidefinite over a star-ordered ring. -/
+theorem posSemidef_edgeLapMatrix (e : Sym2 V) (R : Type*) [Ring R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] : (e.edgeLapMatrix R).PosSemidef := by
+  classical
+  induction e using Sym2.ind with | _ x y =>
+    rw [edgeLapMatrix_mk]
+    have h := posSemidef_vecMulVec_self_star (Pi.single x 1 - Pi.single y 1 : V → R)
+    simpa only [star_sub, Pi.star_single, star_one] using h
+
+end Sym2
 
 namespace SimpleGraph
 
@@ -37,6 +103,12 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
   ext x
   simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
+
+/-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
+theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : G.IsRegularOfDegree d) :
+    G.lapMatrix R = (d : Matrix V V R) - G.adjMatrix R := by
+  rw [lapMatrix, hd.degMatrix_eq R]
 
 /-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
 theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]

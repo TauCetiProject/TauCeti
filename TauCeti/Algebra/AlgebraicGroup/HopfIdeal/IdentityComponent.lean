@@ -156,9 +156,7 @@ ambient group. -/
 theorem lieSubalgebra_identityComponent (I : HopfIdeal k H) :
     I.identityComponent.lieSubalgebra (B := k) = I.lieSubalgebra (B := k) := by
   apply le_antisymm
-  · intro d hd
-    rw [mem_lieSubalgebra_iff] at hd ⊢
-    exact fun x hx ↦ hd x (I.le_identityComponent hx)
+  · exact lieSubalgebra_antitone I.le_identityComponent
   · intro d hd
     obtain ⟨d', hd'⟩ := (I.quotientLieEquiv (B := k)).surjective ⟨d, hd⟩
     have heq : (I.quotientLieEquiv d' :

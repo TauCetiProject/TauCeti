@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
 
 /-!
@@ -40,7 +41,11 @@ jointly in the parameter, the domain point and the target point
 (`TauCeti.Floer.contMDiffAt_uncurry_exchangePerturbation_apply`), so their Hamiltonian vector
 fields are `C²` in every chart and bounded over compact parts of `C × S`, and the Floer energy
 over `S` exceeds the topological energy by at most `B₀ + B₁ + B_∞`
-(`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le`).
+(`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le`). That bound needs the
+energy density to be integrable over `S`, which holds for every solution whose end loops converge
+and whose symplectic area density is integrable
+(`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop`), so the
+solutions are not assumed to have finite energy.
 
 The structures `J_c` are taken cylindrical beyond some height `T₀` on each end, in the end chart
 of an input end and in the end chart recentred at `c` of the output end, with end structures
@@ -115,9 +120,10 @@ embedding, and over every compact `D ⊆ S` let the structures `J_c`, `c ∈ C`,
 with respect to `e`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops `uₖ(φ_q(R + i t))` and recentred output loops
-`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose Floer energy and
-symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are a subsequence `φ`, a limit
+`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose symplectic area
+densities are integrable over `S`, and whose topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; their Floer energy densities are then
+integrable over `S`. Then there are a subsequence `φ`, a limit
 `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` and a
 map `v : S \ Z → M`, continuous, such that along `φ` every disc about a point of `Z` eventually
 carries energy at least `δ`, the energy densities are eventually bounded near every point of
@@ -155,10 +161,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -213,7 +215,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
         (hC₀₁ hc).2 ((le_max_right _ _).trans hw) x) hH hHs
       (fun c hc q hq s t x hs ↦ hJe c hc q hq s t x ((le_max_left _ _).trans hs))
       (fun c hc s t x hs ↦ hJe' c hc s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf harea htop ↦ ?_⟩
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_num)) (hx k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z hz _) (hfl k)
   -- The Floer energy over `S` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   exact hconv (p := c) (E := A + ∑ q, B q) hcC hu hfl hint fun k ↦
     hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH

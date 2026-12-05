@@ -359,7 +359,7 @@ theorem mpullback_contactizationShift_contactization (hg : ContMDiff I 𝓘(ℝ)
     mpullback_mextDeriv_ofFunction mdifferentiable_fst (hg.mdifferentiable (by simp))
   apply Subtype.ext
   simp only [SmoothForm.contactization, map_sub, Submodule.coe_sub, SmoothForm.coe_mpullback]
-  rw [hdz, hθ, hθ', mpullback_add, hdg, SmoothForm.mpullback_realLineCoordForm, hsplit]
+  rw [hdz, hθ, hθ', map_add, hdg, SmoothForm.mpullback_realLineCoordForm, hsplit]
   abel
 
 end Shift

@@ -116,7 +116,9 @@ spanning the matched subalgebra are generators.
   for the matched subalgebra.
 * `TauCeti.StrandsAlgebra.isUngradedDGAlgebra_matchedDifferential`: over a ring of characteristic
   two, the matched subalgebra is an ungraded differential algebra.
-* `TauCeti.StrandsAlgebra.repr_horizontalCompletion_apply`: the coefficients of `a(ρ, h)`.
+* `TauCeti.StrandsAlgebra.repr_horizontalCompletion_apply`: the coefficients of `a(ρ, h)`, so
+  that `a(ρ, h) ≠ 0` over a nontrivial semiring when `h` consists of pairs of the matching
+  (`TauCeti.StrandsAlgebra.horizontalCompletion_ne_zero`).
 * `TauCeti.StrandsAlgebra.horizontalCompletion_eq_matchedSum`: `a(ρ, h)` is the matched
   completion sum of any of its summands.
 * `TauCeti.StrandsAlgebra.matchedAlgebra_eq_matchedSubalgebra`: the span of the generators
@@ -644,7 +646,24 @@ theorem disjoint_target_of_image_subset (hρ : IsMatchedGenerator M ρ h) {U : F
     (hU : U.image M ⊆ h) : Disjoint ρ.target U :=
   (disjoint_of_subset_right hU hρ.disjoint_target).of_image_finset
 
+/-- A pair `(ρ, ∅)` indexing a generator stays one when horizontal strands are added along pairs
+avoiding the ends of the chords. -/
+theorem of_disjoint (hρ : IsMatchedGenerator M ρ ∅)
+    (hh : Disjoint (ρ.source.image M ∪ ρ.target.image M) h) : IsMatchedGenerator M ρ h where
+  notMem_self := hρ.notMem_self
+  injOn_source := hρ.injOn_source
+  injOn_target := hρ.injOn_target
+  disjoint_source := (disjoint_union_left.1 hh).1
+  disjoint_target := (disjoint_union_left.1 hh).2
+
 end IsMatchedGenerator
+
+/-- For a set of Reeb chords without horizontal strands, `(ρ, ∅)` indexes a generator exactly when
+no two chords start, or end, at matched points. -/
+theorem isMatchedGenerator_empty_iff {ρ : StrandDiagram α} (hρ : ∀ i, i ∉ ρ i) :
+    IsMatchedGenerator M ρ ∅ ↔ Set.InjOn M ρ.source ∧ Set.InjOn M ρ.target :=
+  ⟨fun h ↦ ⟨h.injOn_source, h.injOn_target⟩, fun h ↦
+    ⟨hρ, h.1, h.2, disjoint_empty_right _, disjoint_empty_right _⟩⟩
 
 section Product
 
@@ -1184,6 +1203,14 @@ theorem repr_horizontalCompletion_apply (hρ : IsMatchedGenerator M ρ h) (φ : 
   rw [horizontalCompletion_def, ← sum_image (f := of) fun U _ V _ hUV ↦
     StrandDiagram.addHorizontal_injective hρ.notMem_self hUV]
   simp [← basis_apply, Finsupp.single_apply]
+
+/-- A generator `a(ρ, h)` over pairs of the matching is nonzero over a nontrivial semiring. -/
+theorem horizontalCompletion_ne_zero [Nontrivial R] (hρ : IsMatchedGenerator M ρ h)
+    (hh : (h : Set β) ⊆ Set.range M) : (horizontalCompletion M ρ h : StrandsAlgebra R α) ≠ 0 := by
+  obtain ⟨U, hU⟩ := matchedChoices_nonempty_iff.2 fun b hb ↦ by simpa using hh hb
+  intro h0
+  have := congrArg (fun x ↦ (basis R α).repr x (ρ.addHorizontal U)) h0
+  simp [repr_horizontalCompletion_apply hρ, mem_image_of_mem _ hU] at this
 
 /-- **A generator is a matched completion sum.** `a(ρ, h)` is the matched completion sum of any of
 its summands. -/

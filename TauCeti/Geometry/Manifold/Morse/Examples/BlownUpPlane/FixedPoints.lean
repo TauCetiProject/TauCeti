@@ -227,6 +227,22 @@ noncomputable def blownUpPlaneMinPoint : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin
 noncomputable def blownUpPlaneMaxPoint : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) :=
   (mk ℂ (Pi.single 2 1) (by simp), mk ℂ (Pi.single 1 1) (by simp))
 
+theorem blownUpPlaneLowerPole_def :
+    blownUpPlaneLowerPole = (mk ℂ (Pi.single 1 1) (by simp), mk ℂ (Pi.single 0 1) (by simp)) :=
+  (rfl)
+
+theorem blownUpPlaneUpperPole_def :
+    blownUpPlaneUpperPole = (mk ℂ (Pi.single 1 1) (by simp), mk ℂ (Pi.single 1 1) (by simp)) :=
+  (rfl)
+
+theorem blownUpPlaneMinPoint_def :
+    blownUpPlaneMinPoint = (mk ℂ (Pi.single 0 1) (by simp), mk ℂ (Pi.single 0 1) (by simp)) :=
+  (rfl)
+
+theorem blownUpPlaneMaxPoint_def :
+    blownUpPlaneMaxPoint = (mk ℂ (Pi.single 2 1) (by simp), mk ℂ (Pi.single 1 1) (by simp)) :=
+  (rfl)
+
 theorem blownUpPlaneLowerPole_mem_projectiveBlownUpPlane :
     blownUpPlaneLowerPole ∈ projectiveBlownUpPlane := by
   simp [blownUpPlaneLowerPole, mem_blownUpPlane_iff]
