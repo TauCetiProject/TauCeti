@@ -73,6 +73,8 @@ zeroth derivative of `f` is `O(ρ)` exactly when `f` is
 `n`-th derivative is `O(ρ)`, the `(n + 1)`-th derivative of `f` is `O(ρ)`
 (`TauCeti.isBigO_iteratedFDeriv_succ_of_eventuallyEq`); for power bounds the order goes up by one
 (`TauCeti.isBigO_iteratedFDeriv_succ_rpow_of_eventuallyEq`).
+Derivatives within `s ∩ u`, for an open set `u` on which `s` agrees with a subset `t`, are
+derivatives within `t` at points of `u` (`TauCeti.iteratedFDerivWithin_inter_open_of_subset`).
 -/
 
 public section
@@ -510,5 +512,15 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
+point of `u` are derivatives within `t`. -/
+theorem iteratedFDerivWithin_inter_open_of_subset
+    {f : E → F} {s t u : Set E} {x : E} (hts : t ⊆ s) (hst : s ∩ u ⊆ t) (hu : IsOpen u)
+    (hx : x ∈ u) (n : ℕ) :
+    iteratedFDerivWithin 𝕜 n f (s ∩ u) x = iteratedFDerivWithin 𝕜 n f t x := by
+  have h : s ∩ u = t ∩ u :=
+    Set.Subset.antisymm (fun w hw ↦ ⟨hst hw, hw.2⟩) fun w hw ↦ ⟨hts hw.1, hw.2⟩
+  rw [h, iteratedFDerivWithin_inter_open hu hx]
 
 end TauCeti
