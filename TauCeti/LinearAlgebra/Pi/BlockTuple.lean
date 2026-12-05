@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.CompleteLattice.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Dimension.Finrank
 
 /-!
@@ -37,7 +38,6 @@ every constant tuple is a block tuple.
 
 * `TauCeti.blockTuple_injective`, `TauCeti.finrank_range_blockTuple`: for `0 < j < n` the block
   tuples at `j` form a copy of `M × M`.
-* `LinearMap.finrank_range_const`: the constant tuples form a copy of `M`.
 * `TauCeti.range_const_le_range_blockTuple`: every constant tuple is a block tuple at every `j`.
 * `TauCeti.const_add_sum_blockTuple`: the telescoping decomposition of a tuple.
 * `TauCeti.range_const_sup_iSup_range_blockTuple`: the constant tuples and the block tuples at
@@ -55,18 +55,6 @@ every constant tuple is a block tuple.
 public section
 
 open Module
-
-namespace LinearMap
-
-variable (R M ι : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- Over a nonempty index type, the constant tuples in `ι → M` form a submodule of the same
-dimension as `M`. -/
-theorem finrank_range_const [Nonempty ι] :
-    finrank R (range (LinearMap.const : M →ₗ[R] ι → M)) = finrank R M :=
-  finrank_range_of_inj (Function.const_injective (α := ι) (β := M))
-
-end LinearMap
 
 namespace TauCeti
 
@@ -141,52 +129,7 @@ theorem finrank_range_blockTuple [StrongRankCondition R] [Module.Free R M]
   · rw [finrank_of_not_finite hM,
       finrank_of_not_finite fun h ↦ hM (.of_surjective (LinearMap.fst R M M) Prod.fst_surjective)]
 
-end Semiring
-
-section AddCommGroup
-
-variable (R : Type*) {M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
-
-/-- The telescoping sum behind `const_add_sum_blockTuple`, for a sequence indexed by `ℕ`. -/
-private theorem add_sum_range_ite_sub {M : Type*} [AddCommGroup M] (u : ℕ → M) {i m : ℕ}
-    (hi : i ≤ m) :
-    u m + ∑ k ∈ Finset.range m, (if i < k + 1 then u k - u (k + 1) else 0) = u i := by
-  induction m with
-  | zero => simp [Nat.le_zero.1 hi]
-  | succ m ih =>
-    rcases hi.lt_or_eq with hi | rfl
-    · rw [Finset.sum_range_succ, ← ih (by omega)]
-      simp only [show i < m + 1 by omega, ite_true]
-      abel
-    · rw [Finset.sum_eq_zero fun k hk ↦ by simp at hk; simp [show ¬m + 1 < k + 1 by omega],
-        add_zero]
-
-/-- The telescoping decomposition of a tuple: `v` is the constant tuple at its last coordinate plus,
-for each `j < m`, the block tuple of `(v j - v (j + 1), 0)` at `j + 1`. -/
-theorem const_add_sum_blockTuple {m : ℕ} (v : Fin (m + 1) → M) :
-    Function.const _ (v (Fin.last m)) +
-        ∑ j : Fin m, blockTuple R M (m + 1) (j + 1) (v j.castSucc - v j.succ, 0) = v := by
-  ext i
-  set u : ℕ → M := fun k ↦ if h : k < m + 1 then v ⟨k, h⟩ else 0
-  have hu : ∀ k : Fin (m + 1), v k = u k := fun k ↦ by simp only [u, k.isLt, dite_true]
-  simp only [Pi.add_apply, Function.const_apply, Finset.sum_apply, blockTuple_apply, hu,
-    Fin.val_castSucc, Fin.val_succ, Fin.val_last]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ if (i : ℕ) < k + 1 then u k - u (k + 1) else 0) m]
-  exact add_sum_range_ite_sub u (Nat.lt_succ_iff.1 i.isLt)
-
-/-- The constant tuples and the block tuples at `0 < j < n` span `Fin n → M`. -/
-theorem range_const_sup_iSup_range_blockTuple (n : ℕ) :
-    LinearMap.range (LinearMap.const : M →ₗ[R] Fin n → M) ⊔
-        ⨆ j ∈ Set.Ioo 0 n, LinearMap.range (blockTuple R M n j) = ⊤ := by
-  rcases n with _ | m
-  · exact Subsingleton.elim _ _
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  rw [← const_add_sum_blockTuple R v]
-  refine Submodule.add_mem_sup ⟨v (Fin.last m), rfl⟩ (Submodule.sum_mem _ fun j _ ↦ ?_)
-  exact Submodule.mem_iSup_of_mem (j + 1 : ℕ)
-    (Submodule.mem_iSup_of_mem (⟨j.succ_pos, by omega⟩ : (j : ℕ) + 1 ∈ Set.Ioo 0 (m + 1))
-      ⟨_, rfl⟩)
-
+variable (R) in
 /-- For `2 ≤ n` and nontrivial `M`, the constant tuples and the block tuples at the `0 < j < n` are
 not independent: the constant tuples lie in every space of block tuples. -/
 theorem not_iSupIndep_range_const_blockTuple [Nontrivial M] {n : ℕ} (hn : 2 ≤ n) :
@@ -202,6 +145,42 @@ theorem not_iSupIndep_range_const_blockTuple [Nontrivial M] {n : ℕ} (hn : 2 �
     ⟨a, rfl⟩
   have := (Submodule.disjoint_def.1 hd) _ hmem (range_const_le_range_blockTuple hmem)
   exact ha (congr_fun this ⟨0, by omega⟩)
+
+end Semiring
+
+section AddCommGroup
+
+variable (R : Type*) {M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+
+/-- The telescoping decomposition of a tuple: `v` is the constant tuple at its last coordinate plus,
+for each `j < m`, the block tuple of `(v j - v (j + 1), 0)` at `j + 1`. -/
+theorem const_add_sum_blockTuple {m : ℕ} (v : Fin (m + 1) → M) :
+    Function.const _ (v (Fin.last m)) +
+        ∑ j : Fin m, blockTuple R M (m + 1) (j + 1) (v j.castSucc - v j.succ, 0) = v := by
+  ext i
+  set u : ℕ → M := fun k ↦ if h : k < m + 1 then v ⟨k, h⟩ else 0
+  have hu : ∀ k : Fin (m + 1), v k = u k := fun k ↦ by simp only [u, k.isLt, dite_true]
+  simp only [Pi.add_apply, Function.const_apply, Finset.sum_apply, blockTuple_apply, hu,
+    Fin.val_castSucc, Fin.val_succ, Fin.val_last]
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ if (i : ℕ) < k + 1 then u k - u (k + 1) else 0) m]
+  simp_rw [Nat.lt_succ_iff]
+  rw [← Finset.sum_filter, ← Nat.Ico_zero_eq_range, Finset.Ico_filter_le, Nat.zero_max]
+  have := Finset.sum_Ico_sub (fun k ↦ -u k) (Nat.lt_succ_iff.1 i.isLt)
+  simp only [neg_sub_neg] at this
+  rw [this, add_sub_cancel]
+
+/-- The constant tuples and the block tuples at `0 < j < n` span `Fin n → M`. -/
+theorem range_const_sup_iSup_range_blockTuple (n : ℕ) :
+    LinearMap.range (LinearMap.const : M →ₗ[R] Fin n → M) ⊔
+        ⨆ j ∈ Set.Ioo 0 n, LinearMap.range (blockTuple R M n j) = ⊤ := by
+  rcases n with _ | m
+  · exact Subsingleton.elim _ _
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  rw [← const_add_sum_blockTuple R v]
+  refine Submodule.add_mem_sup ⟨v (Fin.last m), rfl⟩ (Submodule.sum_mem _ fun j _ ↦ ?_)
+  exact Submodule.mem_iSup_of_mem (j + 1 : ℕ)
+    (Submodule.mem_iSup_of_mem (⟨j.succ_pos, by omega⟩ : (j : ℕ) + 1 ∈ Set.Ioo 0 (m + 1))
+      ⟨_, rfl⟩)
 
 end AddCommGroup
 
