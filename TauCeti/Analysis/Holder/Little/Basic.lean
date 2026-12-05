@@ -113,6 +113,19 @@ theorem memLittleHolder_iff [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y} :
       ∀ ε > 0, ∃ δ > 0, ∀ x y, dist x y < δ → dist (f x) (f y) ≤ ε * dist x y ^ (α : ℝ) :=
   Iff.rfl
 
+/-- The `α`-Hölder difference quotients of a little `α`-Hölder function at every point tend to
+`0`. -/
+theorem MemLittleHolder.tendsto_dist_div_rpow_nhdsNE [PseudoMetricSpace Y] {α : ℝ≥0} {f : X → Y}
+    (hf : MemLittleHolder α f) (x₀ : X) :
+    Tendsto (fun x ↦ dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ)) (𝓝[≠] x₀) (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, h⟩ := memLittleHolder_iff.1 hf (ε / 2) (half_pos hε)
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x₀ hδ)] with x hxδ
+  have hq : dist (f x) (f x₀) / dist x x₀ ^ (α : ℝ) ≤ ε / 2 :=
+    div_le_of_le_mul₀ (by positivity) (half_pos hε).le (h x x₀ hxδ)
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (by positivity)]
+  linarith
+
 /-- A Hölder function of exponent `β` is little Hölder of every smaller exponent `α < β`. -/
 theorem _root_.HolderWith.memLittleHolder [PseudoMetricSpace Y] {C α β : ℝ≥0} {f : X → Y}
     (hf : HolderWith C β f) (hαβ : α < β) : MemLittleHolder α f := by
