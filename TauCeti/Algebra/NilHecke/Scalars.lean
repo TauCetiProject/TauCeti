@@ -44,18 +44,16 @@ private theorem d_mul_polynomialMap_X (r : Fin (n - 1)) (i : Fin n) :
     d r * polynomialMap R n (X i) =
       polynomialMap R n (rename (Equiv.swap (strand r) (strandSucc r)) (X i)) * d r +
         polynomialMap R n (demazure R (strand_ne_strandSucc r) (X i)) := by
+  have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
+  have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
   by_cases hi : i = strand r
   · subst i
-    have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
-    have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
     simpa [hs, ht] using d_mul_x (R := R) r
   · by_cases hj : i = strandSucc r
     · subst i
       have h := x_mul_d (R := R) r
       simp only [polynomialMap_X, rename_X, Equiv.swap_apply_right,
         demazure_X_right, map_neg, map_one]
-      have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
-      have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
       simpa only [hs, ht, sub_eq_add_neg] using eq_sub_of_add_eq h.symm
     · have h₀ : (i : ℕ) ≠ r := by
         intro h
@@ -82,7 +80,7 @@ theorem d_mul_polynomialMap (r : Fin (n - 1)) (p : MvPolynomial (Fin n) R) :
     noncomm_ring
 
 /-- A polynomial in dots commutes with a crossing precisely when the polynomial is fixed
-by the crossing's transposition. The reverse implication needs no faithfulness theorem. -/
+by the crossing's transposition. -/
 @[simp]
 theorem commute_d_polynomialMap_iff (r : Fin (n - 1)) (p : MvPolynomial (Fin n) R) :
     Commute (d r) (polynomialMap R n p) ↔
@@ -131,13 +129,14 @@ theorem polynomialMap_mem_center_iff (p : MvPolynomial (Fin n) R) :
 variable (R n)
 
 /-- The central symmetric-polynomial scalar structure on the presented nilHecke algebra. -/
-instance symmetricAlgebra : Algebra (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
+instance algebraSymmetricSubalgebra :
+    Algebra (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
   ((polynomialMap R n).comp (symmetricSubalgebra (Fin n) R).val).toRingHom.toAlgebra'
     fun p a ↦ (Subalgebra.mem_center_iff.mp (polynomialMap_mem_center p.property) a).symm
 
 /-- Symmetric scalars are evaluated at the dot generators. -/
 @[simp]
-theorem algebraMap_symmetric (p : symmetricSubalgebra (Fin n) R) :
+theorem algebraMap_symmetricSubalgebra_apply (p : symmetricSubalgebra (Fin n) R) :
     algebraMap (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) p =
       polynomialMap R n (p : MvPolynomial (Fin n) R) := (rfl)
 
