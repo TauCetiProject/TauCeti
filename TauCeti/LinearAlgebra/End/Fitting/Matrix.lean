@@ -9,13 +9,13 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Basis
-import TauCeti.LinearAlgebra.End.Fitting
+import TauCeti.LinearAlgebra.End.Fitting.Basic
 
 /-!
 # The Fitting decomposition in matrix form
 
 For an endomorphism `F` of a finite-dimensional vector space, the Fitting decomposition of
-`TauCeti.LinearAlgebra.End.Fitting` splits the space into the stable range
+`TauCeti.LinearAlgebra.End.Fitting.Basic` splits the space into the stable range
 `⨅ n, range (F ^ n)`, on which `F` is bijective, and the generalized kernel
 `⨆ n, ker (F ^ n)`, on which `F` is nilpotent. In a basis adapted to this splitting the matrix of
 `F` is block diagonal with an invertible and a nilpotent block.

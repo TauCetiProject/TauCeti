@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.End.FittingMatrix
+import TauCeti.LinearAlgebra.End.Fitting.Matrix
 
 /-!
 # The Weierstrass form of a regular matrix pencil
