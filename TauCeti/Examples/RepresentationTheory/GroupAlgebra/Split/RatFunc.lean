@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.RatFunc.Basic
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split.Center
 import TauCeti.FieldTheory.FunctionField.ConstantField
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # `𝔽₂(T)` does not split `C₃`
@@ -53,15 +54,14 @@ theorem not_scalarSchur_ratFunc_zmod_two_c₃ :
   intro hk
   have hG : IsUnit (Nat.card C₃ : RatFunc (ZMod 2)) := by
     have h3 : (3 : RatFunc (ZMod 2)) = 1 := by
-      rw [← map_ofNat (algebraMap (ZMod 2) (RatFunc (ZMod 2))) 3,
-        show (OfNat.ofNat 3 : ZMod 2) = 1 by decide, map_one]
+      simpa only [map_ofNat, map_one] using
+        congrArg (algebraMap (ZMod 2) (RatFunc (ZMod 2))) (by decide : (3 : ZMod 2) = 1)
     simp [Nat.card_eq_fintype_card, h3]
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_exponent_of_scalarSchur hG hk
   have hexp : Monoid.exponent C₃ = 3 := by
     rw [Monoid.exponent_multiplicative, ZMod.exponent]
   rw [hexp] at hζ
   refine not_exists_sq_add_self_add_one_eq_zero_ratFunc_zmod_two ⟨ζ, ?_⟩
-  have h := hζ.geom_sum_eq_zero (by norm_num)
-  simpa [Finset.sum_range_succ, add_comm, add_left_comm, add_assoc, sq] using h
+  linear_combination hζ.one_add_add_sq
 
 end TauCeti.GroupAlgebraBlockExamples
