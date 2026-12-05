@@ -34,7 +34,10 @@ rectangle lies in the square with rational center `w = w₁ + w₂ i` and half-w
 The approximation `Σ_j a_j w^j` lies in `ℚ(i)`, realised as `QuadraticAlgebra ℚ (-1) 0`, so this
 gives a rational box enclosing `σ_c α` (`TauCeti.ComplexEmbeddingDatum.enclosure`). Bisecting the
 rectangle (`TauCeti.ComplexEmbeddingDatum.refine`) keeps the root and the embedding and makes the
-enclosure of `σ_c α` as precise as desired.
+enclosure of `σ_c α` as precise as desired. If the box of any `ComplexEnclosure` of `σ_c α`
+excludes zero, then `α ≠ 0` (`TauCeti.ComplexEmbeddingDatum.ne_zero_of_box_excludes_zero`), and
+every ring homomorphism from `K` into a nontrivial semiring sends `α` to a nonzero element
+(`TauCeti.ComplexEmbeddingDatum.map_ne_zero_of_box_excludes_zero`).
 
 Every embedding `K →+* ℂ` has a datum, and a family of at least `[K : ℚ]` data with pairwise
 disjoint rectangles lists every embedding of `K`. A rectangle whose imaginary side is
@@ -505,6 +508,19 @@ noncomputable def enclosure (α : K) : ComplexEnclosure (c.embedding α) where
     simpa using (abs_re_le_norm _).trans (c.norm_embedding_sub_approx_le α)
   im := .ofAbsSubLe <| by
     simpa using (abs_im_le_norm _).trans (c.norm_embedding_sub_approx_le α)
+
+/-- If the box of an enclosure `E` of `c.embedding α` excludes zero, then `α` is nonzero. -/
+theorem ne_zero_of_box_excludes_zero {α : K} (E : ComplexEnclosure (c.embedding α))
+    (h : (0 : ℂ) ∉ E.box) : α ≠ 0 := by
+  have hne : c.embedding α ≠ 0 := ne_of_mem_of_not_mem E.self_mem_box h
+  exact (map_ne_zero c.embedding).mp hne
+
+/-- If the enclosure box of `c.embedding α` excludes zero, every ring homomorphism `τ` from
+`K` to a nontrivial semiring sends `α` to a nonzero element. -/
+theorem map_ne_zero_of_box_excludes_zero {R : Type*} [NonAssocSemiring R] [Nontrivial R]
+    (τ : K →+* R) {α : K} (E : ComplexEnclosure (c.embedding α))
+    (h : (0 : ℂ) ∉ E.box) : τ α ≠ 0 :=
+  (map_ne_zero τ).mpr (c.ne_zero_of_box_excludes_zero E h)
 
 @[simp]
 theorem fst_enclosure_re_interval (α : K) :
