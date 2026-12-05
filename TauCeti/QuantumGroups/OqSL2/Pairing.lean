@@ -190,9 +190,7 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
     have h₁ := coeff_relation_of_cup hq β 0 1
     have h₂ := coeff_relation_of_cup hq β 1 0
     rw [← coeff_b_mul_coeff_c] at h₂
-    simp only [cup, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.empty_val', Matrix.cons_val_fin_one, map_one, map_neg,
-      Algebra.algebraMap_eq_smul_one] at h₁ h₂
+    simp [cup, Algebra.algebraMap_eq_smul_one] at h₁ h₂
     linear_combination (norm := skip) h₁ + q⁻¹ • h₂
     match_scalars <;> field_simp <;> ring
   a_mul_d_sub_b_mul_c := by simpa [cup] using coeff_relation_of_cup hq β 0 1
@@ -272,9 +270,7 @@ theorem hopfPairing_one_left (f : OqSL2 q) :
     simp
   | generator g => cases g <;> simp
   | mul f g hf hg =>
-    rw [hopfPairing_mul_right, Bialgebra.comul_one, Algebra.TensorProduct.one_def,
-      TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.flip_apply, LinearMap.flip_apply,
-      hf, hg, Bialgebra.counit_mul]
+    simp [hopfPairing_mul_right, Algebra.TensorProduct.one_def, hf, hg]
   | add f g hf hg => rw [map_add, hf, hg, map_add]
 
 /-! ### The left pairing equation -/
@@ -285,35 +281,21 @@ maps out of `O_q(SL₂)`, so it suffices to compare them on the fundamental matr
 identity is multiplicativity of the fundamental representation. -/
 private theorem convolutionDelta_pairingAlgHom (f : OqSL2 q) :
     TauCeti.Bialgebra.convolutionDelta ℂ ℂ (UqSl2 q) (pairingAlgHom hq β f) =
-      TensorProduct.lift (LinearMap.mk₂ ℂ mulTensor mulTensor_add_left mulTensor_smul_left
-        mulTensor_add_right mulTensor_smul_right)
-        (TensorProduct.map (pairingAlgHom hq β).toLinearMap (pairingAlgHom hq β).toLinearMap
+      mulTensorAlgHom
+        (Algebra.TensorProduct.map (pairingAlgHom hq β) (pairingAlgHom hq β)
           (Coalgebra.comul f)) := by
-  -- `φ ⊗ ψ ↦ mulTensor φ ψ` is multiplicative by `mulTensor_convMul`.
-  let T : WithConv (UqSl2 q →ₗ[ℂ] ℂ) ⊗[ℂ] WithConv (UqSl2 q →ₗ[ℂ] ℂ) →ₐ[ℂ]
-      WithConv (UqSl2 q ⊗[ℂ] UqSl2 q →ₗ[ℂ] ℂ) :=
-    Algebra.TensorProduct.algHomOfLinearMapTensorProduct
-      (TensorProduct.lift (LinearMap.mk₂ ℂ mulTensor mulTensor_add_left mulTensor_smul_left
-        mulTensor_add_right mulTensor_smul_right))
-      (fun _ _ _ _ => by simp) (by simp)
-  -- `T` unfolds on pure tensors to the exterior product, by construction.
-  have hT_tmul (φ ψ : WithConv (UqSl2 q →ₗ[ℂ] ℂ)) : T (φ ⊗ₜ ψ) = mulTensor φ ψ := (rfl)
   have key (i j : Fin 2) :
       TauCeti.Bialgebra.convolutionDelta ℂ ℂ (UqSl2 q)
           (pairingAlgHom hq β (OqSL2.fundamentalMatrix q i j)) =
-        T (Algebra.TensorProduct.map (pairingAlgHom hq β) (pairingAlgHom hq β)
+        mulTensorAlgHom (Algebra.TensorProduct.map (pairingAlgHom hq β) (pairingAlgHom hq β)
           (Coalgebra.comul (OqSL2.fundamentalMatrix q i j))) := by
     refine ofConv_injective (TensorProduct.ext' fun x y => ?_)
-    simp [hT_tmul, OqSL2.comul_fundamentalMatrix, pairingAlgHom_fundamentalMatrix, coeff_apply,
+    simp [OqSL2.comul_fundamentalMatrix, pairingAlgHom_fundamentalMatrix, coeff_apply,
       Matrix.mul_apply]
   have hT : ((TauCeti.Bialgebra.convolutionDelta ℂ ℂ (UqSl2 q)).restrictScalars ℂ).comp
-      (pairingAlgHom hq β) = T.comp ((Algebra.TensorProduct.map (pairingAlgHom hq β)
+      (pairingAlgHom hq β) = mulTensorAlgHom.comp ((Algebra.TensorProduct.map (pairingAlgHom hq β)
         (pairingAlgHom hq β)).comp (Bialgebra.comulAlgHom ℂ (OqSL2 q))) := by
-    refine OqSL2.hom_ext ?_ ?_ ?_ ?_
-    · simpa using key 0 0
-    · simpa using key 0 1
-    · simpa using key 1 0
-    · simpa using key 1 1
+    exact OqSL2.hom_ext_fundamentalMatrix key
   exact congrArg (· f) hT
 
 /-- **The left pairing equation** `⟨x y, f⟩ = ∑ ⟨x, f₍₁₎⟩ ⟨y, f₍₂₎⟩`: the pairing turns the
@@ -337,9 +319,7 @@ theorem hopfPairing_antipode (x : UqSl2 q) (f : OqSL2 q) :
       hopfPairing hq β x (HopfAlgebra.antipode ℂ f) := by
   induction f using OqSL2.induction generalizing x with
   | algebraMap r =>
-    rw [TauCeti.HopfAlgebra.antipode_algebraMap, hopfPairing_apply, hopfPairing_apply,
-      AlgHom.commutes, LinearMap.convAlgebraMap_apply, LinearMap.convAlgebraMap_apply,
-      HopfAlgebra.counit_antipode]
+    simp [hopfPairing_apply, HopfAlgebra.counit_antipode]
   | generator g => cases g <;> simp [fundamentalRep_antipode]
   | mul f g hf hg =>
     rw [hopfPairing_mul_right, _root_.HopfAlgebra.antipode_mul_antidistrib, hopfPairing_mul_right,
@@ -370,11 +350,7 @@ theorem eq_hopfPairing {P : UqSl2 q →ₗ[ℂ] OqSL2 q →ₗ[ℂ] ℂ}
     WithConv.ext (LinearMap.ext fun x => by
       simp [Q, hu, pairingAlgHom_fundamentalMatrix, coeff_apply])
   have hQ : Q = pairingAlgHom hq β := by
-    refine OqSL2.hom_ext ?_ ?_ ?_ ?_
-    · simpa using key 0 0
-    · simpa using key 0 1
-    · simpa using key 1 0
-    · simpa using key 1 1
+    exact OqSL2.hom_ext_fundamentalMatrix key
   ext x f
   rw [hopfPairing_apply]
   simpa [Q] using congrArg (fun F => (F f).ofConv x) hQ

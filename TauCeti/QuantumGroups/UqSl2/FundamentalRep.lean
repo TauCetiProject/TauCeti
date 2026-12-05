@@ -119,14 +119,9 @@ theorem fundamentalRep_one_eq_toMatrixAlgEquiv_basis [Fact (q ≠ 0)] :
     fundamentalRep q hq 1 =
       (LinearMap.toMatrixAlgEquiv (LadderModule.basis q 1 1)).toAlgHom.comp
         (LadderModule.rep q 1 1) := by
-  have h (x : UqSl2 q) :
-      LinearMap.toMatrixAlgEquiv (LadderModule.basis q 1 1) (LadderModule.rep q 1 1 x) =
-        LinearMap.toMatrix (LadderModule.basis q 1 1) (LadderModule.basis q 1 1)
-          (LadderModule.rep q 1 1 x) := by
-    ext i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   refine UqSl2.hom_ext ?_ ?_ ?_ <;>
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, h, LadderModule.toMatrix_rep_e (m := 1) hq,
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv,
+      AlgEquiv.ofLinearEquiv_apply, LadderModule.toMatrix_rep_e (m := 1) hq,
       LadderModule.toMatrix_rep_f (m := 1) hq, LadderModule.toMatrix_rep_k (m := 1)] <;>
     ext i j <;> fin_cases i <;> fin_cases j <;>
     simp [ladderMatrixE_apply, ladderMatrixF_apply, ladderMatrixK_apply]
@@ -140,15 +135,8 @@ theorem fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis {q : ℝ} (hq : 0 < q
           (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) =
       (LinearMap.toMatrixAlgEquiv (LadderModule.normalizedBasis hq hd 1)).toAlgHom.comp
         (LadderModule.rep (q : ℂ) 1 1) := by
-  have h (x : UqSl2 (q : ℂ)) :
-      LinearMap.toMatrixAlgEquiv (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.rep (q : ℂ) 1 1 x) =
-        LinearMap.toMatrix (LadderModule.normalizedBasis hq hd 1)
-          (LadderModule.normalizedBasis hq hd 1) (LadderModule.rep (q : ℂ) 1 1 x) := by
-    ext i j
-    rw [LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
   refine UqSl2.hom_ext ?_ ?_ ?_ <;>
-    simp [h, LadderModule.toMatrix_rep_e_normalizedBasis_one,
+    simp [LinearMap.toMatrixAlgEquiv, LadderModule.toMatrix_rep_e_normalizedBasis_one,
       LadderModule.toMatrix_rep_f_normalizedBasis_one,
       LadderModule.toMatrix_rep_k_normalizedBasis_one]
 
