@@ -84,6 +84,41 @@ theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [CommRing R]
   · calc x⁺ i * (A i j * x⁻ j) = A i j * (x⁺ i * x⁻ j) := by ring
       _ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) (mul_nonneg hp hn)
 
+/-- A positive definite Z-matrix reflects entrywise nonnegativity of vectors. -/
+theorem PosDef.nonneg_of_mulVec_nonneg {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] [StarRing R] [TrivialStar R] {A : Matrix n n R} (hA : A.PosDef)
+    (hoff : ∀ i j, i ≠ j → A i j ≤ 0) {x : n → R} (hx : 0 ≤ A *ᵥ x) : 0 ≤ x := by
+  apply negPart_eq_zero.mp
+  by_contra hn
+  have hpos := hA.dotProduct_mulVec_pos hn
+  rw [star_trivial] at hpos
+  have hcross : x⁻ ⬝ᵥ A *ᵥ x⁺ ≤ 0 := by
+    simpa only [posPart_neg, negPart_neg] using posPart_dotProduct_mulVec_negPart_nonpos hoff (-x)
+  have h := dotProduct_nonneg_of_nonneg (negPart_nonneg x) hx
+  have heq : A *ᵥ x⁺ - A *ᵥ x⁻ = A *ᵥ x := by rw [← mulVec_sub, posPart_sub_negPart]
+  rw [← heq, dotProduct_sub] at h
+  exact (not_lt_of_ge hcross) (lt_of_lt_of_le hpos (sub_nonneg.mp h))
+
+/-- The inverse of a positive semidefinite Z-matrix is entrywise nonnegative.
+When the determinant is a nonunit the nonsingular inverse is zero. -/
+theorem PosSemidef.inv_apply_nonneg_of_offDiag_nonpos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [DecidableEq n]
+    {A : Matrix n n R} (hA : A.PosSemidef) (hoff : ∀ i j, i ≠ j → A i j ≤ 0) (i j : n) :
+    0 ≤ A⁻¹ i j := by
+  by_cases hu : IsUnit A.det
+  · have hs := isSymm_toBilin'_iff_isSymm.mpr hA.isHermitian.isSymm
+    have hq (x : n → R) : 0 ≤ A.toBilin' x x := by
+      simpa only [toBilin'_apply', star_trivial] using hA.dotProduct_mulVec_nonneg x
+    have hd : A.PosDef := PosDef.of_dotProduct_mulVec_pos hA.isHermitian fun x hx ↦ by
+      have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' A hu.ne_zero
+      simpa only [toBilin'_apply', star_trivial] using
+        (A.toBilin'.nondegenerate_iff' hq (LinearMap.BilinForm.isSymm_iff.mp hs)).mp hnd x hx
+    apply hd.nonneg_of_mulVec_nonneg hoff (x := A⁻¹.col j) _ i
+    rw [← col_mul_eq_mulVec_col, mul_nonsing_inv _ hu]
+    intro k
+    by_cases h : k = j <;> simp [Matrix.col, h]
+  · simp [nonsing_inv_apply_not_isUnit _ hu]
+
 /-- **Taking entrywise absolute values does not increase the quadratic form of a Z-matrix.** The
 diagonal terms are unchanged, while `x i * x j ≤ |x i| * |x j|` and the off-diagonal entries are
 nonpositive. -/
