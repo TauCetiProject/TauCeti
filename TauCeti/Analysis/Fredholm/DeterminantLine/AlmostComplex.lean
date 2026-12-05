@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Naturality
+public import TauCeti.Analysis.Normed.Operator.Compact.Pi
 public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 public import TauCeti.LinearAlgebra.Determinant.Sign
 
@@ -636,7 +637,6 @@ theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prod
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
     (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A'))
-    (hKp : IsCompactOperator ⇑(B.prodMap B' - A.prodMap A'))
     [FiniteDimensional ℝ (LinearMap.ker (B : E →ₗ[ℝ] F))]
     [FiniteDimensional ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F))]
     [FiniteDimensional ℝ (LinearMap.ker (B' : E' →ₗ[ℝ] F'))]
@@ -645,7 +645,8 @@ theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prod
     (hou : rayOfNeZero ℝ u hu = hA.canonicalDetLineOrientation hAF hK)
     (hou' : rayOfNeZero ℝ u' hu' = hA'.canonicalDetLineOrientation hA'F hK') :
     Module.Ray.map (LinearMap.detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'))
-        ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F) hKp) =
+        ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F)
+          (hK.prodMap_sub_prodMap hK')) =
       rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) *
           finrank ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))) •
         (LinearMap.detLineProdMapEquiv (B : E →ₗ[ℝ] F) (B' : E' →ₗ[ℝ] F')).symm (u ⊗ₜ u'))
@@ -695,7 +696,8 @@ theorem IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prod
     (hz.detLineProdMapEquiv_symm_tmul hz')] at hstart
   -- Where `hsplit` ends, at `P 1 ⊕ P' 1`, it is read back at `B ⊕ B'`.
   have hend := map_detLineCongrOfEq_rayOfNeZero_prodMap_coe h₁ h₁' hQ₁ hu hu'
-  rw [(hA.prodMap hA').canonicalDetLineOrientation_eq_map (hAF.prodMap hA'F) hKp hQ
+  rw [(hA.prodMap hA').canonicalDetLineOrientation_eq_map (hAF.prodMap hA'F)
+      (hK.prodMap_sub_prodMap hK') hQ
       (hPc.prod_mapL ℝ hP'c) (fun t ht ↦ (hPF t ht).prodMap (hP'F t ht)), hstart,
     LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq, ← hend]
   exact congrArg _ hsplit
@@ -708,9 +710,9 @@ determinant signs of the canonical orientations of `B` and `B'`. -/
 theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
-    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A'))
-    (hKp : IsCompactOperator ⇑(B.prodMap B' - A.prodMap A')) :
-    ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F) hKp).detLineSign =
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) :
+    ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F)
+        (hK.prodMap_sub_prodMap hK')).detLineSign =
       (hA.canonicalDetLineOrientation hAF hK).detLineSign *
         (hA'.canonicalDetLineOrientation hA'F hK').detLineSign := by
   have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hK
@@ -723,7 +725,7 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
   set o := hA.canonicalDetLineOrientation hAF hK
   set o' := hA'.canonicalDetLineOrientation hA'F hK'
   rw [← Module.Ray.detLineSign_map_detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'),
-    hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hK' hKp
+    hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hK'
       o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray o'.someVector_ray]
   by_cases hb : Function.Bijective B ∧ Function.Bijective B'
   · -- The cokernels vanish, so the normalizing sign is `1`, and the trivializations given by
