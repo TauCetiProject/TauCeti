@@ -29,7 +29,7 @@ open Filter Topology
 namespace TauCeti
 
 /-- The value at `x` of a function from the reals to a preorder with an order-closed topology,
-decreasing under unit steps on `[x, ∞)`, bounds its limit at infinity from below. -/
+decreasing under unit steps on `[x, ∞)`, bounds its limit at infinity from above. -/
 theorem le_of_add_one_le_of_tendsto {α : Type*} [TopologicalSpace α] [Preorder α]
     [OrderClosedTopology α] {f : ℝ → α} {x : ℝ} {l : α}
     (hstep : ∀ y, x ≤ y → f (y + 1) ≤ f y) (hlim : Tendsto f atTop (𝓝 l)) : l ≤ f x := by

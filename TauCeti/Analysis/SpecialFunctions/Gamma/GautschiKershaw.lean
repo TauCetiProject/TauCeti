@@ -30,7 +30,8 @@ step-and-limit argument, the step
 `y ↦ y + 1` changes `log (Γ(y + 1)/Γ(y + s)) − (1 − s) ψ(y + c)` by
 `log ((y + 1)/(y + s)) − (1 − s)/(y + c)`, whose sign is fixed for `c = √s` and `c = (s + 1)/2`
 by the comparison of the logarithmic mean of `y + s` and `y + 1` with their geometric and
-arithmetic means; since the difference tends to `0` as `y → ∞`, it has the sign of its steps.
+arithmetic means. Since the difference tends to `0` as `y → ∞`, nonpositive steps imply a
+nonnegative difference, and nonnegative steps imply a nonpositive difference.
 
 ## Main results
 
