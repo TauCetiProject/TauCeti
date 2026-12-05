@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Basic
-public import TauCeti.Algebra.Bialgebra.CharP
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 /-!
@@ -107,7 +106,8 @@ private theorem map_comp_comul_iterateFrobeniusAlgHom (m : ℕ) :
         (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)) =
       (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)).comp
         (iterateFrobeniusAlgHom p n R m) := by
-  have := Bialgebra.charP R (coordinateHopfAlgebra p n R ⊗[R] coordinateHopfAlgebra p n R) p
+  have := charP_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := R)
+    (coordinateHopfAlgebra p n R ⊗[R] coordinateHopfAlgebra p n R)) p
   refine coordinateHopfAlgebra_algHom_ext p n R fun i ↦ ?_
   rw [AlgHom.comp_apply, AlgHom.comp_apply, iterateFrobeniusAlgHom_X, map_pow]
   simp only [Bialgebra.comulAlgHom_apply, coordinateHopfAlgebra_comul_X]
