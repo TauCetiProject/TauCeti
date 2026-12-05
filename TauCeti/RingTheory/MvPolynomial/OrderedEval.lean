@@ -7,6 +7,10 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.Algebra.Opposite
+
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+import Mathlib.Algebra.MvPolynomial.Rename
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -15,7 +19,8 @@ A polynomial in finitely many numbered variables has a canonical linear evaluati
 algebra: evaluate each monomial with the variables in increasing order. This is useful for
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
-linear map in general.
+linear map in general. For a pairwise commuting family it behaves like ordinary evaluation:
+it is compatible with renaming the variables and with passing to the opposite algebra.
 -/
 
 public section
@@ -98,5 +103,51 @@ theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     intro d
     simp [coe_basisMonomials, aeval_monomial, Fin.prod_ofFn, Finsupp.prod_fintype, Algebra.smul_def]
   exact DFunLike.congr_fun h p
+
+/-- An element commuting with every entry of a family commutes with each ordered evaluation. -/
+theorem commute_orderedProdEval {c : B} {x : Fin m → B} (hc : ∀ i, Commute c (x i))
+    (p : MvPolynomial (Fin m) R) : Commute c (orderedProdEval x p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    rw [orderedProdEval_monomial]
+    refine (Commute.list_prod_right _ _ fun y hy => ?_).smul_right r
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hy
+    exact (hc i).pow_right _
+  | add p q hp hq => simpa only [map_add] using hp.add_right hq
+
+/-- A pairwise commuting family generates a commutative subalgebra. -/
+private theorem isMulCommutative_adjoin_range {x : Fin m → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) :
+    IsMulCommutative (Algebra.adjoin R (Set.range x)) :=
+  Algebra.isMulCommutative_adjoin R (by
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne
+    exact hx fun h => hne (congrArg x h))
+
+open scoped IsMulCommutative in
+/-- For a pairwise commuting family, ordered evaluation of a renamed polynomial is ordered
+evaluation at the reindexed family. -/
+theorem orderedProdEval_rename_of_pairwise_commute {m' : ℕ} {x : Fin m' → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) (σ : Fin m → Fin m')
+    (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x (rename σ p) = orderedProdEval (x ∘ σ) p := by
+  have := isMulCommutative_adjoin_range (R := R) hx
+  let z : Fin m' → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
+  rw [hxz, Function.comp_assoc, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
+    orderedProdEval_eq_aeval, orderedProdEval_eq_aeval, aeval_rename]
+
+open scoped IsMulCommutative in
+/-- For a pairwise commuting family, ordered evaluation commutes with passing to the opposite
+algebra. -/
+theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
+    (hx : Pairwise fun i j => Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval (fun i => MulOpposite.op (x i)) p = MulOpposite.op (orderedProdEval x p) := by
+  have := isMulCommutative_adjoin_range (R := R) hx
+  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
+  let f := (Algebra.adjoin R (Set.range x)).val.toOpposite fun a b =>
+    congrArg Subtype.val (mul_comm a b)
+  have hop : (fun i => MulOpposite.op (x i)) = f ∘ z := rfl
+  rw [hop, ← AlgHom.map_orderedProdEval]
+  exact congrArg MulOpposite.op ((Algebra.adjoin R (Set.range x)).val.map_orderedProdEval z p)
 
 end TauCeti
