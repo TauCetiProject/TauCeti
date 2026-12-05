@@ -19,7 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 On a null-measurable set `K`, the lower Lebesgue integral of `‖1_s - 1_t‖ₑ` is at most the
 measure of `(s ∆ t) ∩ K`: the integrand is the indicator of the symmetric difference. For a step
 function `∑ᵢ 1_{Aᵢ} cᵢ` over finitely many pairwise disjoint measurable sets, the lower Lebesgue
-integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖ₑ ^ r μ(Aᵢ)`.
+integral of `‖∑ᵢ 1_{Aᵢ} cᵢ‖ₑ ^ r`, `r > 0`, is `∑ᵢ ‖cᵢ‖ₑ ^ r μ(Aᵢ)`. In particular
+`∫ |1_s|ᵖ = μ s` for `p > 0`.
 
 For countably many pairwise disjoint measurable sets `Qᵢ` and a function `g`, at most one of the
 pieces `1_{Qᵢ} g` is nonzero at each point. So for `0 < r` and `0 < p` the `ℓʳ` sum of the pieces
@@ -34,6 +35,7 @@ integral is the integral of `‖g‖ₑ ^ p` over `⋃ i, Qᵢ`.
   between the indicators of `s` and `t` is at most the measure of `(s ∆ t) ∩ K`.
 * `MeasureTheory.lintegral_enorm_rpow_sum_indicator_const`: the integral of the `r`-th power of
   the norm of a step function over pairwise disjoint sets.
+* `MeasureTheory.lintegral_enorm_rpow_indicator_one`: `∫ |1_s|ᵖ = μ s` for `p > 0`.
 * `TauCeti.eNorm_indicator_rpow`: `‖1_s g‖ₑ ^ r = 1_s ‖g‖ₑ ^ r` for `0 < r`.
 * `TauCeti.rpow_tsum_eNorm_indicator_rpow`, `TauCeti.lintegral_rpow_tsum_eNorm_indicator_rpow`:
   the `ℓʳ` sum of the pieces of a function on pairwise disjoint sets, pointwise and integrated.
@@ -85,6 +87,18 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
   simp_rw [h]
   rw [lintegral_finsetSum _ fun i hi ↦ measurable_const.indicator (hA i hi)]
   exact Finset.sum_congr rfl fun i hi ↦ lintegral_indicator_const (hA i hi) _
+
+/-- The `p`-th power of the indicator of a null-measurable set integrates to the set's measure:
+for `p > 0`, `∫ |1_s|ᵖ = μ s`, since `|1_s|ᵖ = 1_s`. The indicator may take values in any
+seminormed group with `‖1‖ = 1`. -/
+theorem lintegral_enorm_rpow_indicator_one {α E : Type*} [MeasurableSpace α] (μ : Measure α)
+    [SeminormedAddCommGroup E] [One E] [NormOneClass E] {s : Set α} (hs : NullMeasurableSet s μ)
+    {p : ℝ} (hp : 0 < p) :
+    ∫⁻ x, ‖s.indicator (1 : α → E) x‖ₑ ^ p ∂μ = μ s := by
+  have : (fun x => ‖s.indicator (1 : α → E) x‖ₑ ^ p) = s.indicator 1 := by
+    ext x
+    by_cases hx : x ∈ s <;> simp [hx, ENNReal.zero_rpow_of_pos hp]
+  rw [this, lintegral_indicator_one₀ hs]
 
 end MeasureTheory
 

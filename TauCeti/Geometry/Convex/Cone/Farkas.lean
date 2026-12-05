@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Farkas certificates for finite systems of linear inequalities and equations
