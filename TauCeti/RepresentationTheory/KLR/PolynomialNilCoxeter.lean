@@ -91,11 +91,8 @@ abbrev polynomialNilCoxeterAlgebra : Subalgebra R
 def polynomialNilCoxeterTerm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     MvPolynomial (Fin n) R →ₗ[R] polynomialNilCoxeterAlgebra R I n := by
   classical
-  exact
-    { toFun := fun p => (Pi.single i p : (Fin n → I) → MvPolynomial (Fin n) R) •
-        (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w
-      map_add' := fun p q => by simp [Pi.single_add, add_smul]
-      map_smul' := fun r p => by simp [Pi.single_smul, smul_assoc] }
+  exact (LinearMap.single R (fun _ : Fin n → I => MvPolynomial (Fin n) R) i).smulRight
+    ((permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w)
 
 /-- A term is its coefficient family times the standard nilCoxeter element. -/
 theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Equiv.Perm (Fin n))
@@ -105,7 +102,7 @@ theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Eq
         (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w := by
   -- The definition chooses classical equality; Pi.single is independent of that choice.
   classical
-  simp only [polynomialNilCoxeterTerm, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [polynomialNilCoxeterTerm, LinearMap.smulRight_apply, LinearMap.single_apply]
   congr 1
   congr
   exact Subsingleton.elim _ _
