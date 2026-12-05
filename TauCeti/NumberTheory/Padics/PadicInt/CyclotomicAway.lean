@@ -69,8 +69,9 @@ theorem awayQuotientEquivCyclotomicField_algebraMap_mk_X :
       IsCyclotomicExtension.zeta p ℚ_[p] (CyclotomicField p ℚ_[p]) - 1 := by
   simp [awayQuotientEquivCyclotomicField]
 
-/-- The isomorphism sends the class of a polynomial `q` to `q(ζ_p - 1)`. Every class has this
-form, by Weierstrass division by `Φ_p(1 + X)`, so this determines the isomorphism. -/
+/-- The isomorphism sends the class of a polynomial `q` to `q(ζ_p - 1)`. By Weierstrass division
+by `Φ_p(1 + X)`, every element of the localization has the form `q(X) / X ^ n` for a polynomial
+`q`, so these images, together with the invertibility of `X`, determine the isomorphism. -/
 @[simp]
 theorem awayQuotientEquivCyclotomicField_algebraMap_mk_coe (q : ℤ_[p][X]) :
     awayQuotientEquivCyclotomicField p (algebraMap _ _ (Ideal.Quotient.mk

@@ -237,8 +237,9 @@ theorem awayQuotientEquivAdjoinRootCyclotomic_algebraMap_mk_X :
   simp [awayQuotientEquivAdjoinRootCyclotomic, awayToAdjoinRoot_algebraMap, quotEval_mk,
     evalRoot_X]
 
-/-- The isomorphism sends the class of a polynomial `q` to `q(ζ - 1)`. Every class has this form,
-by Weierstrass division by `Φ_p(1 + X)`, so this determines the isomorphism. -/
+/-- The isomorphism sends the class of a polynomial `q` to `q(ζ - 1)`. By Weierstrass division by
+`Φ_p(1 + X)`, every element of the localization has the form `q(X) / X ^ n` for a polynomial `q`,
+so these images, together with the invertibility of `X`, determine the isomorphism. -/
 @[simp]
 theorem awayQuotientEquivAdjoinRootCyclotomic_algebraMap_mk_coe (q : O[X]) :
     awayQuotientEquivAdjoinRootCyclotomic p K hpI (algebraMap _ _ (Ideal.Quotient.mk
