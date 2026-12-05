@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.DeltaRing.Free
 # The direct perfection of a `δ`-ring
 
 For a `δ`-ring `A` with Frobenius lift `φ`, the direct limit `colim_φ A` of
-`A → A → A → ⋯` along `φ` (`TauCeti.DeltaRing.colimPerfection`) is the iterate colimit
+`A → A → A → ⋯` along `φ` (`TauCeti.DeltaRing.ColimPerfection`) is the iterate colimit
 `RingHom.IterateColimit (frobenius p A)`, whose general API it uses. Write `mk n : A → colim_φ A`
 for the map from the `n`-th stage (`RingHom.IterateColimit.mk`), so that
 `mk (n + 1) (φ x) = mk n x`, and `of = mk 0`. Since `φ` commutes with `δ`
@@ -23,25 +23,25 @@ so `colim_φ A` is a `δ`-ring and each `mk n` is a `δ`-map. Its Frobenius lift
 By Remark 2.27 of Bhatt and Scholze, `colim_φ` is left adjoint to the inclusion of perfect
 `δ`-rings into `δ`-rings. This file proves the bijection on hom-sets of that adjunction: for a
 perfect `δ`-ring `P`, composing with `of` is a bijection from `δ`-maps `colim_φ A → P` to
-`δ`-maps `A → P` (`TauCeti.DeltaRing.colimPerfection.lift`). The inverse sends `g` to
+`δ`-maps `A → P` (`TauCeti.DeltaRing.ColimPerfection.lift`). The inverse sends `g` to
 `mk n x ↦ φ⁻ⁿ (g x)`. Naturality of this bijection in `A` and `P` is not stated here. The right
 adjoint `lim_φ` is `TauCeti.DeltaRing.limPerfection`.
 
 ## Main definitions
 
-* `TauCeti.DeltaRing.colimPerfection p A`: the direct perfection `colim_φ A`, with its
-  `δ`-structure `TauCeti.DeltaRing.colimPerfection.instDeltaRing`.
-* `TauCeti.DeltaRing.colimPerfection.lift`: the hom-set bijection of the adjunction.
-* `TauCeti.DeltaRing.colimPerfection.ofEquiv`: for perfect `A`, the canonical map is an
+* `TauCeti.DeltaRing.ColimPerfection p A`: the direct perfection `colim_φ A`, with its
+  `δ`-structure `TauCeti.DeltaRing.ColimPerfection.instDeltaRing`.
+* `TauCeti.DeltaRing.ColimPerfection.lift`: the hom-set bijection of the adjunction.
+* `TauCeti.DeltaRing.ColimPerfection.ofEquiv`: for perfect `A`, the canonical map is an
   isomorphism `A ≃+* colim_φ A`.
 
 ## Main results
 
-* `TauCeti.DeltaRing.colimPerfection.isDeltaMap_mk`: the stage maps are `δ`-maps.
-* `TauCeti.DeltaRing.colimPerfection.frobenius_eq_ringEquiv`: the Frobenius lift is the
+* `TauCeti.DeltaRing.ColimPerfection.isDeltaMap_mk`: the stage maps are `δ`-maps.
+* `TauCeti.DeltaRing.ColimPerfection.frobenius_eq_ringEquiv`: the Frobenius lift is the
   automorphism induced by `φ`.
-* `TauCeti.DeltaRing.colimPerfection.isPerfect`: `colim_φ A` is perfect.
-* `TauCeti.DeltaRing.colimPerfection.frobeniusEquiv_symm_mk`: the inverse of its Frobenius lift
+* `TauCeti.DeltaRing.ColimPerfection.isPerfect`: `colim_φ A` is perfect.
+* `TauCeti.DeltaRing.ColimPerfection.frobeniusEquiv_symm_mk`: the inverse of its Frobenius lift
   is the shift `mk n x ↦ mk (n + 1) x`.
 
 ## References
@@ -62,16 +62,16 @@ variable (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A] [DeltaRing p A]
 /-- The **direct perfection** `colim_φ A` of a `δ`-ring: the direct limit of
 `A → A → A → ⋯` along the Frobenius lift `φ`, the iterate colimit of `frobenius p A`. It is an
 abbreviation so that it inherits the ring structure and the API of `RingHom.IterateColimit`. -/
-abbrev colimPerfection : Type _ :=
+abbrev ColimPerfection : Type _ :=
   (frobenius p A).IterateColimit
 
-namespace colimPerfection
+namespace ColimPerfection
 
 variable {p A}
 
 /-- The stagewise `δ` on `colim_φ A`, `mk n x ↦ mk n (δ x)`; well defined since `φ` commutes
 with `δ`. -/
-noncomputable def deltaAux : colimPerfection p A → colimPerfection p A :=
+noncomputable def deltaAux : ColimPerfection p A → ColimPerfection p A :=
   DirectLimit.map (transition (frobenius p A)) (transition (frobenius p A)) (fun _ ↦ delta p)
     fun i j h x ↦ by
       rw [transition_apply, transition_apply]
@@ -79,14 +79,14 @@ noncomputable def deltaAux : colimPerfection p A → colimPerfection p A :=
         delta_frobenius _).eq x).symm
 
 /-- `deltaAux` is stagewise. -/
-theorem deltaAux_mk (n : ℕ) (x : A) :
+private theorem deltaAux_mk (n : ℕ) (x : A) :
     deltaAux (IterateColimit.mk (frobenius p A) n x) =
       IterateColimit.mk (frobenius p A) n (delta p x) := by
   rw [mk_def, mk_def, deltaAux, DirectLimit.map_def]
 
 variable (p A) in
 /-- The `δ`-structure on `colim_φ A`, applying `δ` in each stage. -/
-noncomputable instance instDeltaRing : DeltaRing p (colimPerfection p A) where
+noncomputable instance instDeltaRing : DeltaRing p (ColimPerfection p A) where
   delta := deltaAux
   delta_zero := by
     rw [← map_zero (IterateColimit.mk (frobenius p A) 0), deltaAux_mk, delta_zero, map_zero]
@@ -108,30 +108,47 @@ theorem delta_mk (n : ℕ) (x : A) :
       IterateColimit.mk (frobenius p A) n (delta p x) :=
   deltaAux_mk n x
 
+/-- `δ` on `colim_φ A` commutes with the canonical map. -/
+@[simp]
+theorem delta_of (x : A) : delta p (of (frobenius p A) x) = of (frobenius p A) (delta p x) := by
+  rw [← mk_zero, delta_mk]
+
 variable (p A) in
 /-- **The stage maps `A → colim_φ A` are `δ`-maps.** -/
 theorem isDeltaMap_mk (n : ℕ) : IsDeltaMap p (IterateColimit.mk (frobenius p A) n) :=
   ⟨fun x ↦ (delta_mk n x).symm⟩
 
+variable (p A) in
+/-- **The canonical map `A → colim_φ A` is a `δ`-map.** -/
+theorem isDeltaMap_of : IsDeltaMap p (of (frobenius p A)) :=
+  ⟨fun x ↦ (delta_of x).symm⟩
+
 /-- The Frobenius lift of `colim_φ A` is stagewise. -/
 @[simp]
 theorem frobenius_mk (n : ℕ) (x : A) :
-    frobenius p (colimPerfection p A) (IterateColimit.mk (frobenius p A) n x) =
+    frobenius p (ColimPerfection p A) (IterateColimit.mk (frobenius p A) n x) =
       IterateColimit.mk (frobenius p A) n (frobenius p A x) :=
   ((isDeltaMap_mk p A n).map_frobenius x).symm
+
+/-- The Frobenius lift of `colim_φ A` commutes with the canonical map. -/
+@[simp]
+theorem frobenius_of (x : A) :
+    frobenius p (ColimPerfection p A) (of (frobenius p A) x) =
+      of (frobenius p A) (frobenius p A x) :=
+  ((isDeltaMap_of p A).map_frobenius x).symm
 
 variable (p A) in
 /-- The Frobenius lift of `colim_φ A` is the automorphism `RingHom.IterateColimit.ringEquiv`
 induced by the Frobenius lift of `A`. -/
 theorem frobenius_eq_ringEquiv :
-    frobenius p (colimPerfection p A) = (ringEquiv (frobenius p A) : _ →+* _) := by
+    frobenius p (ColimPerfection p A) = (ringEquiv (frobenius p A) : _ →+* _) := by
   ext n x
   simp
 
 variable (p A) in
 /-- **`colim_φ A` is a perfect `δ`-ring**: its Frobenius lift is bijective, with inverse the
 shift `mk n x ↦ mk (n + 1) x`. -/
-theorem isPerfect : IsPerfect p (colimPerfection p A) := by
+theorem isPerfect : IsPerfect p (ColimPerfection p A) := by
   rw [isPerfect_iff, frobenius_eq_ringEquiv]
   exact (ringEquiv (frobenius p A)).bijective
 
@@ -142,6 +159,13 @@ theorem frobeniusEquiv_symm_mk (n : ℕ) (x : A) :
       IterateColimit.mk (frobenius p A) (n + 1) x := by
   rw [RingEquiv.symm_apply_eq, IsPerfect.frobeniusEquiv_apply, frobenius_eq_ringEquiv,
     RingEquiv.coe_toRingHom, ← ringEquiv_symm_mk, RingEquiv.apply_symm_apply]
+
+/-- The inverse of the Frobenius lift of `colim_φ A` sends `of x` to `mk 1 x`. -/
+@[simp]
+theorem frobeniusEquiv_symm_of (x : A) :
+    (isPerfect p A).frobeniusEquiv.symm (of (frobenius p A) x) =
+      IterateColimit.mk (frobenius p A) 1 x := by
+  rw [← mk_zero, frobeniusEquiv_symm_mk]
 
 section Lift
 
@@ -155,7 +179,7 @@ private theorem iterate_frobeniusEquiv_symm_iterate_frobenius (n : ℕ) (y : P) 
 /-- The ring homomorphism `mk n x ↦ φ⁻ⁿ (g x)` out of `colim_φ A`, for a `δ`-map `g : A → P` into
 a perfect `δ`-ring. -/
 private noncomputable def liftRingHom (g : A →+* P) (hg : IsDeltaMap p g) :
-    colimPerfection p A →+* P :=
+    ColimPerfection p A →+* P :=
   RingHom.IterateColimit.lift (frobenius p A)
     (fun n ↦ ((hP.frobeniusEquiv.symm : P →+* P) ^ n).comp g) fun n x ↦ by
       simp only [RingHom.comp_apply, RingHom.coe_pow, RingEquiv.coe_toRingHom,
@@ -165,8 +189,7 @@ private theorem liftRingHom_mk (g : A →+* P) (hg : IsDeltaMap p g) (n : ℕ) (
     liftRingHom hP g hg (IterateColimit.mk (frobenius p A) n x) =
       hP.frobeniusEquiv.symm^[n] (g x) := by
   refine (lift_mk _ _ n x).trans ?_
-  rw [RingHom.comp_apply, RingHom.coe_pow]
-  rfl
+  rw [RingHom.comp_apply, RingHom.coe_pow, RingEquiv.coe_toRingHom]
 
 private theorem isDeltaMap_liftRingHom (g : A →+* P) (hg : IsDeltaMap p g) :
     IsDeltaMap p (liftRingHom hP g hg) := ⟨fun z ↦ by
@@ -176,7 +199,7 @@ private theorem isDeltaMap_liftRingHom (g : A →+* P) (hg : IsDeltaMap p g) :
 
 /-- A `δ`-map `f : colim_φ A → P` into a perfect `δ`-ring is determined by its restriction to the
 zeroth stage: `f (mk n x) = φ⁻ⁿ (f (of x))`. -/
-private theorem apply_mk_eq {f : colimPerfection p A →+* P} (hf : IsDeltaMap p f) (n : ℕ)
+theorem apply_mk_eq {f : ColimPerfection p A →+* P} (hf : IsDeltaMap p f) (n : ℕ)
     (x : A) : f (IterateColimit.mk (frobenius p A) n x) =
       hP.frobeniusEquiv.symm^[n] (f (of (frobenius p A) x)) := by
   rw [of_eq_mk n x,
@@ -192,10 +215,10 @@ variable (p A) in
 Scholze, *Prisms and prismatic cohomology*, Remark 2.27). Naturality in `A` and `P` is not stated
 here. -/
 noncomputable def lift :
-    {g : A →+* P // IsDeltaMap p g} ≃ {f : colimPerfection p A →+* P // IsDeltaMap p f} where
+    {g : A →+* P // IsDeltaMap p g} ≃ {f : ColimPerfection p A →+* P // IsDeltaMap p f} where
   toFun g := ⟨liftRingHom hP g.val g.property, isDeltaMap_liftRingHom hP g.val g.property⟩
   invFun f := ⟨f.val.comp (of (frobenius p A)),
-    f.property.comp (mk_zero (frobenius p A) ▸ isDeltaMap_mk p A 0)⟩
+    f.property.comp (isDeltaMap_of p A)⟩
   left_inv g := Subtype.ext (RingHom.ext fun x ↦ by
     rw [RingHom.comp_apply, ← mk_zero, liftRingHom_mk, Function.iterate_zero_apply])
   right_inv f := Subtype.ext (hom_ext fun n ↦ RingHom.ext fun x ↦ by
@@ -218,7 +241,7 @@ theorem lift_apply_of (g : {g : A →+* P // IsDeltaMap p g}) (x : A) :
 /-- The `δ`-map `A → P` attached to `f : colim_φ A → P` is its restriction along the canonical
 map. -/
 @[simp]
-theorem lift_symm_apply (f : {f : colimPerfection p A →+* P // IsDeltaMap p f}) (x : A) :
+theorem lift_symm_apply (f : {f : ColimPerfection p A →+* P // IsDeltaMap p f}) (x : A) :
     ((lift p A hP).symm f).val x = f.val (of (frobenius p A) x) :=
   (rfl)
 
@@ -230,7 +253,7 @@ variable (hA : IsPerfect p A)
 
 /-- **For a perfect `δ`-ring `A`, the canonical map is an isomorphism `A ≃+* colim_φ A`**: the
 unit of the adjunction is an isomorphism on perfect `δ`-rings. -/
-noncomputable def ofEquiv : A ≃+* colimPerfection p A :=
+noncomputable def ofEquiv : A ≃+* ColimPerfection p A :=
   RingEquiv.ofBijective (of (frobenius p A)) (of_bijective_iff.2 hA.bijective)
 
 /-- `ofEquiv` is the canonical map. -/
@@ -245,8 +268,13 @@ theorem ofEquiv_symm_mk (n : ℕ) (x : A) :
   rw [RingEquiv.symm_apply_eq, ofEquiv_apply, of_eq_mk n,
     Function.RightInverse.iterate hA.frobenius_frobeniusEquiv_symm n x]
 
+/-- The inverse of `ofEquiv` is a left inverse of the canonical map. -/
+@[simp]
+theorem ofEquiv_symm_of (x : A) : (ofEquiv hA).symm (of (frobenius p A) x) = x := by
+  rw [RingEquiv.symm_apply_eq, ofEquiv_apply]
+
 end Perfect
 
-end colimPerfection
+end ColimPerfection
 
 end TauCeti.DeltaRing
