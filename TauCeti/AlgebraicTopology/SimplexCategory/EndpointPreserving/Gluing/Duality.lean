@@ -84,8 +84,8 @@ private theorem botPreserving_ordinalSum_conj_eqToHom_val {X Y : BotPreserving}
         (X := ((botPreservingToTopPreservingOp.obj Y).unop, cut.obj (op B)))
         (Y := ((botPreservingToTopPreservingOp.obj X).unop, cut.obj (op A)))
         ((botPreservingToTopPreservingOp.map f).unop, cut.map g.op)).hom.toOrderHom
-        (j.cast (by simp only [BotPreserving.len_ordinalSum_obj, EndpointGluing.topInterval_obj,
-          len_mk, len_botPreservingToTopPreservingOp_obj, cut_obj]))).val := by
+        (j.cast (by simp only [BotPreserving.len_ordinalSum_obj, EndpointGluing.len_topInterval_obj,
+          len_botPreservingToTopPreservingOp_obj, cut_obj]))).val := by
   -- Passing `j` to `topPreserving_conj_eqToHom_val` uses the definitional equality
   -- `(botPreservingToTopPreservingOp.obj Z).unop.obj.len = Z.obj.len`.
   refine (topPreserving_conj_eqToHom_val _ _ _ j).trans ?_

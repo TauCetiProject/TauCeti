@@ -219,25 +219,27 @@ lemma ordinalSumRight_map_toOrderHom_val_of_le {X Y : SimplexCategory}
       (f.toOrderHom ⟨i.val, by omega⟩).val := by
   cases A with
   | star =>
+    -- `ordinalSumRightObj X .star` is definitionally `X`, so `i` has type `Fin (X.len + 1)`.
     cases B with
     | star =>
       simp only [ordinalSumRight_map_star]
       exact congrArg (fun x ↦ (f.toOrderHom x).val) (Fin.ext rfl)
     | of B₀ =>
       let i₀ : Fin (X.len + 1) := ⟨i.val, by omega⟩
-      have hi₀ : (Fin.cast (congrArg (fun Z ↦ Z.len + 1) (ordinalSumRightObj_star X)).symm i₀ :
-          Fin ((ordinalSumRightObj X .star).len + 1)) = i := Fin.ext rfl
-      have h : ((ordinalSumRight.map (f ×ₘ g)).toOrderHom i₀).val =
-          ((f ≫ inl' Y B₀).toOrderHom i₀).val :=
-        congrArg (fun k ↦ (k.toOrderHom i₀).val) (ordinalSumRight_map_fromStar f g)
-      simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, inl'_eval,
-        Fin.val_cast, Fin.val_castAdd] at h
+      have h : ((f ≫ inl' Y B₀).toOrderHom i₀).val = (f.toOrderHom i₀).val := by
+        simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, inl'_eval,
+          Fin.val_cast, Fin.val_castAdd]
       exact (congrArg (fun x ↦ ((ordinalSumRight.map (f ×ₘ g)).toOrderHom x).val)
-        hi₀.symm).trans h
+        (Fin.ext rfl : (i : Fin (X.len + 1)) = i₀)).trans
+        ((congrArg (fun k ↦ (k.toOrderHom i₀).val)
+          (ordinalSumRight_map_fromStar f g)).trans h)
   | of A₀ =>
     cases B with
     | star => exact g.elim
     | of B₀ =>
+      -- `ordinalSumRightObj X (.of A₀)` is definitionally
+      -- `tensorObjOf X A₀ = ⦋X.len + A₀.len + 1⦌`, so `i` has type
+      -- `Fin (X.len + (A₀.len + 1) + 1)`.
       simp only [ordinalSumRight_map_of]
       have h := congrArg Fin.val (tensorHomOf_apply_castAdd f (WithInitial.down g)
         ⟨i.val, by omega⟩)
@@ -269,6 +271,9 @@ lemma ordinalSumRight_map_toOrderHom_val_of_lt {X Y : SimplexCategory}
     cases B with
     | star => exact g.elim
     | of B₀ =>
+      -- `ordinalSumRightObj X (.of A₀)` is definitionally
+      -- `tensorObjOf X A₀ = ⦋X.len + A₀.len + 1⦌`, so `i` has type
+      -- `Fin (X.len + (A₀.len + 1) + 1)`.
       simp only [card_of] at hilt
       simp only [ordinalSumRight_map_of]
       let i₁ : Fin (A₀.len + 1) := ⟨i.val - (X.len + 1), by omega⟩

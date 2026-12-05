@@ -48,26 +48,14 @@ theorem uncurry_precomposing_comp_topOrdinal_eq_topInterval :
     EndpointGluing.ordinalSum_op_comp_botPreservingToTopPreservingOp_leftOp_eq_topInterval]
   refine CategoryTheory.Functor.hext ?_ ?_
   · rintro ⟨p, r⟩
-    have hr : (botPreservingToTopPreservingOp.obj
-        (topPreservingOpToBotPreserving.obj (op (topOrdinal.obj r)))).unop =
-        topOrdinal.obj r :=
-      congrArg unop (Functor.congr_obj
-        topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp (op (topOrdinal.obj r)))
-    simp only [Functor.comp_obj, Functor.prod_obj, CategoryTheory.Prod.swap_obj,
-      Functor.rightOp_obj, Functor.id_obj, prodOpEquiv_inverse_obj,
-      prodOpEquiv_functor_obj, Functor.leftOp_obj, op_unop, hr]
+    simp
   · rintro ⟨p, r⟩ ⟨q, s⟩ ⟨α, β⟩
     have hβ : (botPreservingToTopPreservingOp.map
         (topPreservingOpToBotPreserving.map (topOrdinal.map β).op)).unop =
         topOrdinal.map β :=
       Quiver.Hom.op_inj (eq_of_heq (Functor.hcongr_hom
         topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp (topOrdinal.map β).op))
-    dsimp only [Functor.comp_map, Functor.prod_map, CategoryTheory.Prod.swap_map,
-      Functor.rightOp_map, Functor.id_map, prodOpEquiv_inverse_map,
-      prodOpEquiv_functor_map, Functor.leftOp_map, Quiver.Hom.unop_op, Quiver.Hom.op_unop]
-    dsimp only [Functor.comp_obj, Functor.prod_obj, CategoryTheory.Prod.swap_obj,
-      Functor.rightOp_obj, Functor.id_obj, prodOpEquiv_inverse_obj,
-      prodOpEquiv_functor_obj, Functor.leftOp_obj, unop_op, op_unop]
+    dsimp
     exact heq_of_eq (congrArg (fun k ↦ EndpointGluing.topInterval.map
       (X := (topOrdinal.obj r, cut.obj (minusOrdinal.obj p)))
       (Y := (topOrdinal.obj s, cut.obj (minusOrdinal.obj q)))
