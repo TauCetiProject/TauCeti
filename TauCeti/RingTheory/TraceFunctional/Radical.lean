@@ -108,7 +108,7 @@ def quotientTrace : A ⧸ τ.traceRadical hτ →ₗ[R] R :=
 @[simp]
 theorem quotientTrace_mk (x : A) :
     τ.quotientTrace hτ (Ideal.Quotient.mk (τ.traceRadical hτ) x) = τ x := by
-  simp only [quotientTrace, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [quotientTrace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← Ideal.Quotient.mk_eq_mk,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
 

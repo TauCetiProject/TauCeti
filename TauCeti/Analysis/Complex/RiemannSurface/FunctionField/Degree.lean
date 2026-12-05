@@ -21,7 +21,7 @@ import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 Let `X` be a compact connected Riemann surface and `β : X → OnePoint ℂ` a finite holomorphic map of
 degree `n`. Pulling back along `β` embeds the field `M(OnePoint ℂ) ≅ ℂ(t)` of rational functions
 into the field `M(X)` of meromorphic functions on `X`
-(`TauCeti.RiemannSurface.MeromorphicFunction.comapₐ`). This file proves the first half of the degree
+(`TauCeti.RiemannSurface.MeromorphicFunction.comap`). This file proves the first half of the degree
 theorem for this extension: **every meromorphic function `f` on `X` is a root of a monic polynomial
 of degree `n` over `ℂ(t)`**
 (`TauCeti.RiemannSurface.MeromorphicFunction.exists_monic_natDegree_eq_degree_eval₂_eq_zero`),
@@ -148,7 +148,7 @@ private theorem exists_mul_comap_pow_ne_infty {u : MeromorphicFunction (OnePoint
       rw [order_pos_iff, comap_apply, hβx, hu₀]
     refine Eventually.mono ?_ fun N (hN : 0 ≤ order x f +
         N • order x (comap β β.holomorphic β.nonconstant u)) ↦ by
-      rwa [← order_nonneg_iff, (order x).map_mul, comap_pow, (order x).map_pow]
+      rwa [← order_nonneg_iff, (order x).map_mul, map_pow, (order x).map_pow]
     revert hpos
     induction order x f using WithTop.recTopCoe with
     | top => exact fun _ ↦ .of_forall fun N ↦ by simp
@@ -246,7 +246,7 @@ private theorem eval₂_monicOfCoeff_fiber_eq_zero
     (hA : ∀ y, (∀ x ∈ β ⁻¹' {y}, f x ≠ ∞) → ∀ i : Fin (degree β),
       A i y = ↑((fiberPolynomial β f y).coeff i)) :
     (TauCeti.Polynomial.monicOfCoeff A).eval₂
-      (comapₐ β β.holomorphic β.nonconstant).toRingHom f = 0 := by
+      (comap β β.holomorphic β.nonconstant).toRingHom f = 0 := by
   let n := degree β
   -- Compare values at the points whose fibre carries no pole of `f`: all but finitely many.
   refine eq_of_forall_apply_eq (p := fun x ↦ ∀ x' ∈ β ⁻¹' {β x}, f x' ≠ ∞) (fun x₀ ↦ ?_)
@@ -259,11 +259,11 @@ private theorem eval₂_monicOfCoeff_fiber_eq_zero
   -- At such a point, the coefficients of the polynomial take the values of those of the fibre
   -- polynomial of `β x`.
   have hcoeff (i : ℕ) (hi : i ∈ Finset.range (n + 1)) :
-      (comapₐ β β.holomorphic β.nonconstant).toRingHom
+      (comap β β.holomorphic β.nonconstant).toRingHom
           ((TauCeti.Polynomial.monicOfCoeff A).coeff i) x =
         ↑((fiberPolynomial β f (β x)).coeff i) := by
     have hi' : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comapₐ_apply, comap_apply]
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comap_apply]
     rcases hi'.lt_or_eq with hin | rfl
     · have hAi := TauCeti.Polynomial.coeff_monicOfCoeff A ⟨i, hin⟩
       rw [Fin.val_mk] at hAi
@@ -293,7 +293,7 @@ sign, the elementary symmetric functions of the values of `f` along the fibres o
 Its coefficients have no poles over any fibre on which `f` has no poles. -/
 theorem exists_monic_natDegree_eq_degree_eval₂_eq_zero :
     ∃ p : (MeromorphicFunction (OnePoint ℂ))[X], p.Monic ∧ p.natDegree = degree β ∧
-      p.eval₂ (comapₐ β β.holomorphic β.nonconstant).toRingHom f = 0 ∧
+      p.eval₂ (comap β β.holomorphic β.nonconstant).toRingHom f = 0 ∧
       ∀ (i : ℕ) (y : OnePoint ℂ), (∀ x ∈ β ⁻¹' {y}, f x ≠ ∞) → p.coeff i y ≠ ∞ := by
   set n := degree β
   set A : Fin n → MeromorphicFunction (OnePoint ℂ) := fun i ↦
@@ -379,7 +379,7 @@ on `X` takes pairwise distinct finite values at the points of a set `s` lying in
 then every nonzero polynomial over `M(OnePoint ℂ)` which, pulled back along `β`, vanishes at `f`
 has degree at least the number of points of `s`. The fibre may be branched, and may lie over `∞`. -/
 theorem ncard_le_natDegree_of_eval₂_eq_zero {p : (MeromorphicFunction (OnePoint ℂ))[X]}
-    (hp : p ≠ 0) (hpf : p.eval₂ (comapₐ β β.holomorphic β.nonconstant).toRingHom f = 0)
+    (hp : p ≠ 0) (hpf : p.eval₂ (comap β β.holomorphic β.nonconstant).toRingHom f = 0)
     {y₀ : OnePoint ℂ} {s : Set X} (hs : s ⊆ β ⁻¹' {y₀}) (hf : ∀ x ∈ s, f x ≠ ∞)
     (hinj : s.InjOn f) : s.ncard ≤ p.natDegree := by
   classical
@@ -397,12 +397,12 @@ theorem ncard_le_natDegree_of_eval₂_eq_zero {p : (MeromorphicFunction (OnePoin
       ((le_natDegree_of_mem_supp i hi).trans (natDegree_C_mul_le _ _))
   -- Evaluating `q(f) = 0` at a point `x` of `s` shows that `f(x)` is a root of `r`.
   have hroot (x : X) (hx : x ∈ s) : r.eval (f.finitePart x) = 0 := by
-    have hqf : q.eval₂ (comapₐ β β.holomorphic β.nonconstant).toRingHom f = 0 := by
+    have hqf : q.eval₂ (comap β β.holomorphic β.nonconstant).toRingHom f = 0 := by
       rw [eval₂_mul, hpf, mul_zero]
     have hval := congrArg (· x) hqf
     simp only [coe_zero] at hval
     rw [eval₂_eq_sum, Polynomial.sum_def, sum_apply_of_eq_coe fun i _ ↦ mul_apply_of_eq_coe
-      (by rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comapₐ_apply, comap_apply, hs hx,
+      (by rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, comap_apply, hs hx,
         coe_finitePart (hq i)])
       (pow_apply_of_eq_coe (coe_finitePart (hf x hx)).symm i), coe_eq_coe] at hval
     simpa [r, eval_finsetSum] using hval
@@ -419,7 +419,7 @@ section RatFunc
 
 variable [Algebra (RatFunc ℂ) (MeromorphicFunction X)]
   (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-    ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
+    ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
 include h
 
 omit [CompactSpace X] [T2Space X] in
@@ -428,14 +428,14 @@ through `ℂ(t)`. -/
 theorem isScalarTower_ratFunc : IsScalarTower ℂ (RatFunc ℂ) (MeromorphicFunction X) :=
   .of_algebraMap_eq fun c ↦ by
     rw [h]
-    exact (((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).commutes c).symm
+    exact (((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).commutes c).symm
 
 /-- The polynomial equation of `f`, transported to `ℂ(t)` along `ratFuncEquiv`. -/
 private theorem exists_monic_natDegree_eq_degree_aeval_eq_zero :
     ∃ q : (RatFunc ℂ)[X], q.Monic ∧ q.natDegree = degree β ∧ aeval f q = 0 := by
   obtain ⟨p, hp, hdeg, hpf, -⟩ := exists_monic_natDegree_eq_degree_eval₂_eq_zero β f
   have hcomp : (algebraMap (RatFunc ℂ) (MeromorphicFunction X)).comp
-      ratFuncEquiv.symm.toRingEquiv.toRingHom = (comapₐ β β.holomorphic β.nonconstant).toRingHom :=
+      ratFuncEquiv.symm.toRingEquiv.toRingHom = (comap β β.holomorphic β.nonconstant).toRingHom :=
     RingHom.ext fun g ↦ by simp [h]
   refine ⟨p.map ratFuncEquiv.symm.toRingEquiv.toRingHom, hp.map _, ?_, ?_⟩
   · rw [natDegree_map_eq_of_injective (RingHom.injective _), hdeg]
@@ -464,7 +464,7 @@ of `β`, then its minimal polynomial over `ℂ(t)` has degree at least the numbe
 theorem ncard_le_natDegree_minpoly_ratFunc {y₀ : OnePoint ℂ} {s : Set X} (hs : s ⊆ β ⁻¹' {y₀})
     (hf : ∀ x ∈ s, f x ≠ ∞) (hinj : s.InjOn f) :
     s.ncard ≤ (minpoly (RatFunc ℂ) f).natDegree := by
-  have hcomp : (comapₐ β β.holomorphic β.nonconstant).toRingHom.comp
+  have hcomp : (comap β β.holomorphic β.nonconstant).toRingHom.comp
       ratFuncEquiv.toRingEquiv.toRingHom = algebraMap (RatFunc ℂ) (MeromorphicFunction X) :=
     RingHom.ext fun g ↦ by simp [h]
   have hle := ncard_le_natDegree_of_eval₂_eq_zero β f

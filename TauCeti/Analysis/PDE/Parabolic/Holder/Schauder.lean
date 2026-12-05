@@ -107,36 +107,6 @@ private local instance instHessianSpace :
     NormedSpace ℝ (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :=
   inferInstance
 
-/-! ### Freezing the coefficients at a point -/
-
-section Freezing
-
-variable {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-
-/-- Freezing the coefficients at `p`: the operator `∂ₜ - aⁱʲ(p) ∂ᵢ∂ⱼ` with the principal
-coefficients frozen at `p` and no lower-order terms is `P` plus the principal error
-`(a - a(p))·D²` plus the lower-order part of `P`. -/
-private theorem euclideanParabolicOperatorL_const_apply_eq (hα : α ≤ 1)
-    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁)
-    (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const (a i j p)) 0 0 w =
-      euclideanParabolicOperatorL hα a b c w +
-        spatialOperatorL hα (euclideanSecondOrderCoeff a -
-          HolderSpace.const (euclideanSecondOrderCoeff a p)) 0 0 w +
-        spatialOperatorL hα 0 (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) w := by
-  ext q
-  simp only [euclideanParabolicOperatorL_apply, HolderSpace.add_apply, spatialOperatorL_apply,
-    HolderSpace.sub_apply, HolderSpace.const_apply, HolderSpace.zero_apply, Pi.zero_apply,
-    _root_.sub_apply, _root_.zero_apply, euclideanSecondOrderCoeff_apply,
-    euclideanFirstOrderCoeff_apply, euclideanZerothOrderCoeff_apply, zero_mul,
-    Finset.sum_const_zero]
-  ring
-
-end Freezing
-
 /-! ### Localization by cutoffs -/
 
 section Cutoff
@@ -226,7 +196,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (hα₀
           (p : slab (E := EuclideanSpace ℝ ι) 0 T) {r : ℝ}, 0 ≤ r → r ≤ r₀ →
           (∀ q, r < dist q p → w q = 0) →
           ‖w‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c w‖ +
-            ‖w.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ + ‖valueL w‖) := by
+            ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ w‖ + ‖valueL w‖) := by
   obtain ⟨C₀, hC₀, hconst⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_const (ι := ι) hα₀ hα₁ (Lam := Lam) hlam
   -- The constant-coefficient estimate holds with the constant `Ct` on every horizon `T ≤ T₀`.
@@ -248,7 +218,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (hα₀
   -- The constant-coefficient estimate for the operator frozen at `p`.
   have h₀ := hconst (Matrix.of fun i j ↦ a i j p) (ha p) (ha' p) T hT w
   simp only [Matrix.of_apply] at h₀
-  rw [euclideanParabolicOperatorL_const_apply_eq hα₁.le a b c p w] at h₀
+  rw [euclideanParabolicOperatorL_const_apply_eq_add hα₁.le a b c p w] at h₀
   have hTC : C₀ * (1 + T) ≤ Ct := by
     rw [hCt]
     gcongr
@@ -296,13 +266,13 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (hα₀
     mul_le_mul_of_nonneg_right hq₁ (norm_nonneg w), mul_le_mul_of_nonneg_right hq₂ (norm_nonneg w),
     mul_nonneg (mul_nonneg hCt₀ (add_nonneg hCf (mul_nonneg hk₀ hKl₀)))
       (add_nonneg (norm_nonneg (euclideanParabolicOperatorL hα₁.le a b c w))
-        (norm_nonneg (w.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩))),
+        (norm_nonneg (spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ w))),
     mul_nonneg hCt₀ (norm_nonneg (valueL w))]
 
 /-- **The Schauder estimate with zero initial values.** Localizing the estimate for maps of small
 support by cutoffs centred at every point gives `‖u‖_{2+α,par} ≤ C (‖P u‖_{α,par} + ‖u‖_∞)` for
 every `u ∈ C_b^{2+α,1+α/2}` with `u(·, 0) = 0`. -/
-private theorem exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTrace_eq_zero
+private theorem exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTraceL_eq_zero
     (hα₀ : 0 < α) (hα₁ : α < 1) (hlam : 0 < lam) (K T₀ : ℝ≥0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T), T ≤ T₀ →
       ∀ (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -314,7 +284,7 @@ private theorem exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTrace_e
           (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2) →
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
-          u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 →
+          spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u = 0 →
           ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ + ‖valueL u‖) := by
   obtain ⟨r₀, hr₀, C₁, hC₁, hloc⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (ι := ι) hα₀ hα₁
@@ -356,7 +326,7 @@ private theorem exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTrace_e
     have hw := hloc T hT hTT₀ a b c ha ha' hak hbk hck
       ((ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα₁.le (χ p) u) p hr₀.le le_rfl
       fun q hq ↦ mul_apply_eq_zero hα₁.le (hχzero p q (by linarith))
-    rw [(ContinuousLinearMap.mul ℝ ℝ).spatialTrace_compParabolicC2Holder₂_eq_zero hα₁.le (χ p) hu,
+    rw [(ContinuousLinearMap.mul ℝ ℝ).spatialTraceL_compParabolicC2Holder₂_eq_zero hα₁.le (χ p) hu,
       norm_zero, add_zero] at hw
     exact norm_mul_le_of_norm_le hα₁.le _ hC₁ (hχmem p) (hχn p) hw hc
   -- Patch the local bounds and absorb.
@@ -397,9 +367,9 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add (hα₀ : 0 < α) (hα₁
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-            ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ + ‖valueL u‖) := by
+            ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ + ‖valueL u‖) := by
   obtain ⟨C₂, hC₂, hzero⟩ :=
-    exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTrace_eq_zero (ι := ι) hα₀ hα₁
+    exists_norm_le_euclideanParabolicOperatorL_add_of_spatialTraceL_eq_zero (ι := ι) hα₀ hα₁
       (Lam := Lam) hlam K T₀
   obtain ⟨Cs, hCs, hsol⟩ :=
     exists_solutionOperator_euclideanParabolicOperatorL_const_prod (ι := ι) hα₀ hα₁ (Lam := Lam)
@@ -412,18 +382,18 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add (hα₀ : 0 < α) (hα₁
   -- Subtract the solution `z` of the problem frozen at a point with the initial datum of `u`.
   obtain ⟨L, hL, hLiff⟩ := hsol (Matrix.of fun i j ↦ a i j (slabMk 0 ⟨0, left_mem_Icc.2 hT.le⟩))
     (ha _) (ha' _) T hT
-  obtain ⟨z, hzL⟩ : ∃ z, z = L (0, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩) := ⟨_, rfl⟩
-  have hz : z.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ :=
+  obtain ⟨z, hzL⟩ : ∃ z, z = L (0, spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u) := ⟨_, rfl⟩
+  have hz : spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ z = spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u :=
     ((hLiff _ _ z).2 hzL).2
-  have hzn : ‖z‖ ≤ Cs * (1 + T₀) * ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ := by
-    have h := L.le_opNorm (0, u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+  have hzn : ‖z‖ ≤ Cs * (1 + T₀) * ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ := by
+    have h := L.le_opNorm (0, spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
     rw [← hzL, Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _)] at h
     refine h.trans ?_
     refine mul_le_mul_of_nonneg_right (hL.trans ?_) (norm_nonneg _)
     gcongr
   -- The difference has zero initial values.
   have hv := hzero T hT hTT₀ a b c ha ha' hak hbk hck (u - z)
-    (by rw [spatialTrace_sub, hz, sub_self])
+    (by rw [map_sub, hz, sub_self])
   have hP : ‖euclideanParabolicOperatorL (ht := hT) hα₁.le a b c‖ ≤ N := by
     rw [euclideanParabolicOperatorL_def, hN]
     refine (norm_parabolicOperatorL_le hα₁.le).trans ?_
@@ -445,7 +415,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add (hα₀ : 0 < α) (hα₁
   have hk : 0 ≤ C₂ * (N + 1) + 1 := by positivity
   have hP₀ := norm_nonneg (euclideanParabolicOperatorL hα₁.le a b c u)
   have hV₀ := norm_nonneg (valueL u)
-  have hG₀ := norm_nonneg (u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩)
+  have hG₀ := norm_nonneg (spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u)
   nlinarith [mul_le_mul_of_nonneg_left (add_le_add hPv hVv) hC₂,
     mul_le_mul_of_nonneg_left hzn hk, mul_nonneg hC₂ hG₀,
     mul_nonneg (mul_nonneg hk (by positivity : (0 : ℝ) ≤ Cs * (1 + T₀))) hP₀,
@@ -507,19 +477,19 @@ theorem exists_norm_le_euclideanParabolicOperatorL (hα₀ : 0 < α) (hα₁ : �
         (∀ i j, ‖a i j‖ ≤ K) → (∀ i, ‖b i‖ ≤ K) → ‖c‖ ≤ K →
         ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
           ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-            ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+            ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   obtain ⟨C₃, hC₃, hest⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_add (ι := ι) hα₀ hα₁ (Lam := Lam) hlam K T₀
   obtain ⟨E₀, hE₀, hE⟩ : ∃ E₀ : ℝ, 0 ≤ E₀ ∧ E₀ = Real.exp (K * T₀) * (1 + T₀) :=
     ⟨_, by positivity, rfl⟩
   refine ⟨C₃ * (1 + E₀), by positivity, fun T hT hTT₀ a b c ha ha' hak hbk hck u ↦ ?_⟩
   set P := ‖euclideanParabolicOperatorL hα₁.le a b c u‖
-  set G := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
+  set G := ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖
   -- The comparison principle bounds the supremum of `u` by its initial values and `P u`.
   have hV : ‖valueL u‖ ≤ E₀ * (P + G) := hE ▸
     norm_valueL_le_euclideanParabolicOperatorL_add_of_abs_le hα₁.le hTT₀ (b := b)
       (fun q ξ ↦ (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (ha q ξ)) hck u
-      (fun x ↦ by simpa using CkHolderSpace.norm_apply_le (u.spatialTrace ⟨0, _⟩) x)
+      (fun x ↦ by simpa using CkHolderSpace.norm_apply_le (spatialTraceL ⟨0, _⟩ u) x)
   have h := hest T hT hTT₀ a b c ha ha' hak hbk hck u
   have : 0 ≤ P := norm_nonneg _
   have : 0 ≤ G := norm_nonneg _

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # Complex values of characters of finite fields and residue rings
@@ -48,13 +49,10 @@ integers of `ℂ`: the values of `AddChar.FiniteField.primitiveChar_to_Complex` 
 theorem exists_primitive_addChar_integralClosure :
     ∃ ψ : AddChar F (integralClosure ℤ ℂ), ψ.IsPrimitive := by
   let ψ₀ := AddChar.FiniteField.primitiveChar_to_Complex F
-  refine ⟨{ toFun t := ⟨ψ₀ t, IsIntegral.of_pow Nat.card_pos <| by
-              rw [← AddChar.map_nsmul_eq_pow, card_nsmul_eq_zero', AddChar.map_zero_eq_one]
-              exact isIntegral_one⟩
-            map_zero_eq_one' := Subtype.ext ψ₀.map_zero_eq_one
-            map_add_eq_mul' a b := Subtype.ext (ψ₀.map_add_eq_mul a b) }, fun a ha h => ?_⟩
+  refine ⟨ψ₀.toIntegralClosure, fun a ha h => ?_⟩
   exact AddChar.FiniteField.primitiveChar_to_Complex_isPrimitive F ha <|
-    DFunLike.ext _ _ fun t => congrArg Subtype.val (DFunLike.congr_fun h t)
+    DFunLike.ext _ _ fun t => by
+      simpa [AddChar.mulShift_apply, ψ₀] using congrArg Subtype.val (DFunLike.congr_fun h t)
 
 /-- A Legendre symbol `(θ/p) = ±1` is `e^{2πi · 2(1 - (θ/p))/8}`. -/
 theorem legendreSym_eq_expCircle {p : ℕ} [Fact p.Prime] {θ : ℤ} (hθ : (θ : ZMod p) ≠ 0) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.Data.Fin.Sum
@@ -12,6 +13,7 @@ public import TauCeti.Data.Finset.Inversions
 public import TauCeti.GroupTheory.Perm.Fin
 
 import TauCeti.Data.Fin.Basic
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Signs of permutations, inversions, and signed-sum reindexing
@@ -39,6 +41,8 @@ rotating index blocks.
 * `TauCeti.sign_eq_neg_one_pow_card_inversion`: the sign of a permutation `σ` of `Fin n` is
   `(-1)` to the number of its inversions `Finset.univ.inversions σ`.
 * `Fin.sign_revPerm`: reversing `Fin n` has sign `(-1) ^ n.choose 2`.
+* `TauCeti.prod_univ_inversions_shuffle`: the only inversions of a shuffle of two ordered blocks
+  are the pairs of a value of the first block and a smaller value of the second.
 * `TauCeti.sign_shuffle`: the sign of a shuffle permutation is a power of `-1`.
 * `TauCeti.sign_finSumFinEquivInterleave`: the perfect shuffle of `Fin (n + n)`, which interleaves
   its two halves, has sign `(-1) ^ n.choose 2`.
@@ -125,8 +129,8 @@ theorem inversions_univ_swap_castSucc_succ {n : ℕ} (i : Fin n) :
   simp only [inversions_univ, mem_filter, mem_univ, true_and, mem_singleton, Prod.mk.injEq]
   constructor
   · rintro ⟨hab, h⟩
-    rw [swap_apply_def, swap_apply_def] at h
-    split_ifs at h <;> grind [Fin.le_castSucc_iff]
+    by_contra hne
+    exact (Equiv.swap_apply_lt_swap_apply (Fin.castSucc_covBy_succ i) hab hne).not_gt h
   · rintro ⟨rfl, rfl⟩
     simp
 
@@ -265,6 +269,38 @@ open _root_.Finset
 
 variable {k : ℕ}
 
+/-- **The inversions of a shuffle.**  Let `e : Fin k ⊕ Fin m ≃ Fin n` be increasing on each
+summand, and view it as the permutation of `Fin n` listing first the images of `Fin k`, then those
+of `Fin m`.  A product over its inversions, with weights `w` on the permuted values, is the
+product of the weights `w (e (inl a)) (e (inr b))` over the pairs with `e (inr b) < e (inl a)`:
+these are the only pairs of values that the shuffle exchanges. -/
+@[to_additive /-- **The inversions of a shuffle.**  Let `e : Fin k ⊕ Fin m ≃ Fin n` be increasing
+on each summand, and view it as the permutation of `Fin n` listing first the images of `Fin k`,
+then those of `Fin m`.  A sum over its inversions, with weights `w` on the permuted values, is the
+sum of the weights `w (e (inl a)) (e (inr b))` over the pairs with `e (inr b) < e (inl a)`: these
+are the only pairs of values that the shuffle exchanges. -/]
+theorem prod_univ_inversions_shuffle {M : Type*} [CommMonoid M] {m : ℕ} (h : k + m = n)
+    (e : Fin k ⊕ Fin m ≃ Fin n) (hl : StrictMono (e ∘ Sum.inl)) (hr : StrictMono (e ∘ Sum.inr))
+    (w : Fin n → Fin n → M) :
+    ∏ p ∈ univ.inversions ((finSumFinEquiv.trans (finCongr h)).symm.trans e),
+        w (((finSumFinEquiv.trans (finCongr h)).symm.trans e) p.1)
+          (((finSumFinEquiv.trans (finCongr h)).symm.trans e) p.2) =
+      ∏ a, ∏ b, if e (.inr b) < e (.inl a) then w (e (.inl a)) (e (.inr b)) else 1 := by
+  have hl' (a b) : e (.inl a) < e (.inl b) ↔ a < b := hl.lt_iff_lt
+  have hr' (a b) : e (.inr a) < e (.inr b) ↔ a < b := hr.lt_iff_lt
+  have h₁ (a b : Fin k) : Fin.castAdd m a < Fin.castAdd m b ↔ a < b := Iff.rfl
+  have h₂ (a : Fin k) (b : Fin m) : Fin.castAdd m a < Fin.natAdd k b := by
+    simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]
+    omega
+  have h₃ {α : Type} [Preorder α] (a b : α) : ¬(a < b ∧ b < a) := fun h ↦ lt_asymm h.1 h.2
+  -- Reindex the double product over all pairs of positions along the block decomposition `E`:
+  -- only the pairs `(inl a, inr b)` can be inversions.
+  set E := finSumFinEquiv.trans (finCongr h)
+  rw [prod_univ_inversions (w := fun x y ↦ w ((E.symm.trans e) x) ((E.symm.trans e) y)),
+    ← E.prod_comp]
+  simp_rw [← E.prod_comp (fun _ ↦ ite _ _ _)]
+  simp [Fintype.prod_sum_type, E, hl', hr', h₁, h₂, (h₂ _ _).not_gt, h₃]
+
 /-- The sign of a shuffle permutation.  Let `e : Fin k ⊕ Fin m ≃ Fin n` be increasing on each
 summand, so that the images of `Sum.inl` form a `k`-element set `I` and the images of `Sum.inr`
 form its complement.  Then the sign of the shuffle, viewed as a permutation of `Fin n`, is
@@ -279,38 +315,16 @@ theorem sign_shuffle {m : ℕ} (h : k + m = n) (e : Fin k ⊕ Fin m ≃ Fin n)
     Equiv.Perm.sign ((finSumFinEquiv.trans (finCongr h)).symm.trans e) =
       (-1) ^ (∑ a, (e (.inl a) : ℕ) + ∑ a : Fin k, (a : ℕ)) := by
   have hl' (a b) : e (.inl a) < e (.inl b) ↔ a < b := hl.lt_iff_lt
-  have hr' (a b) : e (.inr a) < e (.inr b) ↔ a < b := hr.lt_iff_lt
-  have h₁ (a b : Fin k) : Fin.castAdd m a < Fin.castAdd m b ↔ a < b := Iff.rfl
-  have h₂ (a : Fin k) (b : Fin m) : Fin.castAdd m a < Fin.natAdd k b := by
-    simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]
-    omega
-  have h₃ {α : Type} [Preorder α] (a b : α) : ¬(a < b ∧ b < a) := fun h ↦ lt_asymm h.1 h.2
   -- The only inversions are pairs `(inl a, inr b)` with `e (inr b) < e (inl a)`.
   -- For each `a`, the number of such `b` is the position of `e (inl a)` minus `a`.
   have hcount (a : Fin k) : #{b | e (.inr b) < e (.inl a)} + a = (e (.inl a) : ℕ) := by
     rw [← Fin.card_Iio, ← Fin.card_Iio (e _), ← filter_gt_eq_Iio, ← filter_gt_eq_Iio]
     simp only [card_filter, ← e.sum_comp (fun _ ↦ ite _ _ _), Fintype.sum_sum_type, hl']
     ring
-  -- Mathlib's product formula for the sign, with the interval `Iio` written as a filter, so that
-  -- the double product can be reindexed along `E`.
-  have hsign (τ : Equiv.Perm (Fin n)) :
-      Equiv.Perm.sign τ = ∏ y, ∏ x, if x < y ∧ τ y < τ x then (-1 : ℤˣ) else 1 := by
-    rw [τ.sign_eq_prod_prod_Iio]
-    refine prod_congr rfl fun y _ ↦ ?_
-    rw [← filter_gt_eq_Iio, prod_filter]
-    refine prod_congr rfl fun x _ ↦ ?_
-    split_ifs <;> grind [EmbeddingLike.apply_eq_iff_eq]
-  set E := finSumFinEquiv.trans (finCongr h)
-  rw [hsign, ← E.prod_comp]
-  simp_rw [← E.prod_comp (fun _ ↦ ite _ _ _)]
-  have hprod :
-      (∏ x : Fin k ⊕ Fin m, ∏ i : Fin k ⊕ Fin m,
-          if E i < E x ∧ (E.symm.trans e) (E x) < (E.symm.trans e) (E i) then (-1 : ℤˣ) else 1) =
-        ∏ x : Fin m, ∏ y : Fin k,
-          if e (Sum.inr x) < e (Sum.inl y) then (-1 : ℤˣ) else 1 := by
-    simp [Fintype.prod_sum_type, E, hl', hr', h₁, h₂, (h₂ _ _).not_gt, h₃]
-  rw [hprod, prod_comm, ← sum_congr rfl fun a _ ↦ hcount a, sum_add_distrib, add_assoc,
-    ← two_mul, pow_add, pow_mul]
+  have hprod := prod_univ_inversions_shuffle h e hl hr fun _ _ ↦ (-1 : ℤˣ)
+  rw [prod_const] at hprod
+  rw [sign_eq_neg_one_pow_card_inversion, hprod, ← sum_congr rfl fun a _ ↦ hcount a,
+    sum_add_distrib, add_assoc, ← two_mul, pow_add, pow_mul]
   simp [prod_ite, prod_pow_eq_pow_sum]
 
 end

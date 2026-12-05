@@ -38,6 +38,8 @@ The results on the blowup along an ideal sheaf are in the namespace
 * `blowupLift_eq_id`: the lift of `Bl_I X ⟶ X` through itself is the identity.
 * `isIso_blowupToBase_iff`: `Bl_I X ⟶ X` is an isomorphism if and only if `V(I)` is an effective
   Cartier divisor on `X`.
+* `isIso_blowupToBase_of_isSplitEpi`: a section of the blowup morphism is its inverse.
+* `isSplitEpi_blowupToBase_iff`: the Cartier criterion for the blowup to admit a section.
 
 ## References
 
@@ -78,8 +80,10 @@ theorem comap_affineBlowupι_ofIdealTop_span_singleton {a : R} (S : Type u) [Com
 /-- **The blowup is its own lift.** The lift of the blowup morphism `Proj R[It] ⟶ Spec R` through
 itself, given by the universal property, is the identity. -/
 theorem projReesAlgebraLift_eq_id :
-    projReesAlgebraLift I _ (isEffectiveCartier_comap_toSpecZero_reesAlgebra I) = 𝟙 _ :=
-  (eq_projReesAlgebraLift _ (Category.id_comp _)).symm
+    projReesAlgebraLift I (Proj.toSpecCoeff (grade I))
+      (affineBlowupExceptionalIdeal_def I ▸ isEffectiveCartier_affineBlowupExceptionalIdeal I) =
+        𝟙 _ :=
+  (eq_projReesAlgebraLift _ ((Category.id_comp _).trans (toSpecCoeff_reesAlgebra I).symm)).symm
 
 /-- **Blowing up an effective Cartier divisor changes nothing.** The blowup
 `Proj R[It] ⟶ Spec R` is an isomorphism if and only if the centre `V(I)` is an effective Cartier
@@ -92,7 +96,8 @@ theorem isIso_toSpecZero_reesAlgebra_iff :
   constructor
   · intro _
     -- Pull the exceptional divisor back along the isomorphism `π⁻¹`.
-    have h := (isEffectiveCartier_comap_toSpecZero_reesAlgebra I).comap (inv π)
+    have h := (isEffectiveCartier_affineBlowupExceptionalIdeal I).comap (inv π)
+    rw [affineBlowupExceptionalIdeal_eq_comap_toSpecZero] at h
     rwa [← comap_comp, IsIso.inv_hom_id, comap_id] at h
   · intro hJ
     have hJ' : (J.comap (𝟙 _)).IsEffectiveCartier := by rwa [comap_id]
@@ -101,7 +106,8 @@ theorem isIso_toSpecZero_reesAlgebra_iff :
     refine projReesAlgebra_hom_ext ?_ ?_
     · rw [Category.assoc, projReesAlgebraLift_toSpecZero, Category.comp_id, Category.id_comp]
     · rw [Category.assoc, projReesAlgebraLift_toSpecZero, Category.comp_id]
-      exact isEffectiveCartier_comap_toSpecZero_reesAlgebra I
+      rw [← affineBlowupExceptionalIdeal_eq_comap_toSpecZero]
+      exact isEffectiveCartier_affineBlowupExceptionalIdeal I
 
 /-- **Blowing up a nonzerodivisor changes nothing.** If `a` is a nonzerodivisor of `R`, the blowup
 of `Spec R` along `V(a)` is an isomorphism. -/
@@ -128,21 +134,40 @@ theorem blowupLift_eq_id :
     I.blowupLift I.blowupToBase I.isEffectiveCartier_comap_blowupToBase = 𝟙 _ :=
   (I.eq_blowupLift _ (Category.id_comp _)).symm
 
+/-- A section of the blowup morphism is its inverse by uniqueness in the blowup universal
+property. -/
+theorem isIso_blowupToBase_of_isSplitEpi [IsSplitEpi I.blowupToBase] : IsIso I.blowupToBase := by
+  refine ⟨section_ I.blowupToBase, ?_, IsSplitEpi.id _⟩
+  symm
+  apply I.blowup_hom_ext
+  · simp only [Category.id_comp, Category.assoc, IsSplitEpi.id, Category.comp_id]
+  · simpa only [Category.id_comp] using I.isEffectiveCartier_comap_blowupToBase
+
+/-- The blowup projection of an effective Cartier divisor is an isomorphism. -/
+theorem IsEffectiveCartier.isIso_blowupToBase {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+    IsIso I.blowupToBase := by
+  have hI' : (I.comap (𝟙 X)).IsEffectiveCartier := by rwa [comap_id]
+  have : IsSplitEpi I.blowupToBase :=
+    IsSplitEpi.mk' ⟨I.blowupLift (𝟙 X) hI', I.blowupLift_blowupToBase _ hI'⟩
+  exact I.isIso_blowupToBase_of_isSplitEpi
+
 /-- **Blowing up an effective Cartier divisor changes nothing.** The blowup `Bl_I X ⟶ X` is an
 isomorphism if and only if the centre `V(I)` is an effective Cartier divisor on `X`. -/
+@[simp]
 theorem isIso_blowupToBase_iff : IsIso I.blowupToBase ↔ I.IsEffectiveCartier := by
   constructor
   · intro _
     -- Pull the exceptional divisor back along the isomorphism `(Bl_I X ⟶ X)⁻¹`.
     have h := I.isEffectiveCartier_comap_blowupToBase.comap (inv I.blowupToBase)
     rwa [← comap_comp, IsIso.inv_hom_id, comap_id] at h
-  · intro hI
-    have hI' : (I.comap (𝟙 X)).IsEffectiveCartier := by rwa [comap_id]
-    -- The lift of the identity of `X` is an inverse of the blowup morphism.
-    refine ⟨I.blowupLift (𝟙 X) hI', ?_, I.blowupLift_blowupToBase _ hI'⟩
-    refine I.blowup_hom_ext ?_ ?_
-    · rw [Category.assoc, blowupLift_blowupToBase, Category.comp_id, Category.id_comp]
-    · rw [Category.assoc, blowupLift_blowupToBase, Category.comp_id]
-      exact I.isEffectiveCartier_comap_blowupToBase
+  · exact IsEffectiveCartier.isIso_blowupToBase
+
+/-- A blowup morphism admits a section exactly when its centre is an effective Cartier divisor.
+See the Stacks Project, [Lemma 31.33.5 (0806)](https://stacks.math.columbia.edu/tag/0806),
+for the universal property of the blowup. -/
+@[simp]
+theorem isSplitEpi_blowupToBase_iff : IsSplitEpi I.blowupToBase ↔ I.IsEffectiveCartier := by
+  rw [← I.isIso_blowupToBase_iff]
+  exact ⟨fun _ ↦ I.isIso_blowupToBase_of_isSplitEpi, fun _ ↦ inferInstance⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

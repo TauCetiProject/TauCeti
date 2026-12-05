@@ -9,7 +9,7 @@ import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.Index.Coatom
 import TauCeti.GroupTheory.PGroup.Basic
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Step
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic

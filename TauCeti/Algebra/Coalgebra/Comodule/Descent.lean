@@ -48,7 +48,7 @@ theorem lTensor_map_comp_coassoc_of_factor (f : C →ₗc[R] D) (ρ : M →ₗ[R
       (TensorProduct.map f.toLinearMap f.toLinearMap).lTensor M ∘ₗ
         Coalgebra.comul.lTensor M ∘ₗ ρ := by
   ext m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hm : f.toLinearMap.lTensor M (ρ m) = coact (R := R) (C := D) m := by
     simpa only [LinearMap.comp_apply] using LinearMap.congr_fun hρ m
   rw [LinearMap.lTensor_def, ← LinearMap.assoc_rTensor_lTensor_comp f.toLinearMap f.toLinearMap ρ,

@@ -12,11 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Sobolev.Wkp.Chain
-import TauCeti.Analysis.Sobolev.Wkp.Extension
-import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
-import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Interior `W^{2,q}` regularity for continuous principal coefficients
@@ -74,11 +70,6 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   [FiniteDimensional ℝ E] [BorelSpace E] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   {Omega : Opens E}
 
-/-- The Leibniz remainder `∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` of the cutoff `ζ u` of `u ∈ W^{2,p}(Ω)`. -/
-private def cutoffRemainder (zeta : E → ℝ) (u : Wkp (volume : Measure E) Omega p 2) (x : E) :
-    E →L[ℝ] E :=
-  leibnizRemainder zeta (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x) (Wkp.value 2 u x) x
-
 omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- By continuity, a coefficient continuous on `Ω` stays within `ε` of its value at `x₀` on a
 closed ball `closedBall x₀ (2ρ) ⊆ Ω`. -/
@@ -97,45 +88,6 @@ private theorem exists_closedBall_subset_and_norm_sub_le {a : E → E →L[ℝ] 
   · exact mem_ball.2 ((hlt x hx).trans_le (min_le_left _ _))
   · rw [← dist_eq_norm]
     exact (hθa ((hlt x hx).trans_le (min_le_right _ _))).le
-
-/-- **The cutoff of `u`, extended by zero.** For a smooth `ζ` with compact support in a measurable
-`K ⊆ Ω`, some `w ∈ W^{2,p}(E)` has value `1_K ζ u` and weak Hessian `1_Ω (ζ D²u + T)`, where `T` is
-the Leibniz remainder; the remainder is measurable on `Ω`. -/
-private theorem exists_wkp_value_ae_eq_indicator_mul (hp_top : p ≠ ⊤) {K : Set E}
-    (hKΩ : K ⊆ Omega) {zeta : E → ℝ} (hzeta : ContDiff ℝ ∞ zeta) (hcpt : HasCompactSupport zeta)
-    (hts : tsupport zeta ⊆ K) (u : Wkp (volume : Measure E) Omega p 2) :
-    ∃ w : Wkp (volume : Measure E) ⊤ p 2,
-      (Wkp.value 2 w : E → ℝ) =ᵐ[volume] K.indicator (fun x ↦ zeta x * Wkp.value 2 u x) ∧
-      (Wkp.iteratedGradient 1 w : E → E →L[ℝ] E) =ᵐ[volume] (Omega : Set E).indicator (fun x ↦
-        zeta x • (Wkp.iteratedGradient 1 u x : E →L[ℝ] E) + cutoffRemainder zeta u x) ∧
-      AEStronglyMeasurable (cutoffRemainder zeta u) (volume.restrict (Omega : Set E)) := by
-  have hΩm := Omega.isOpen.measurableSet
-  have hz : ∀ x ∉ K, zeta x = 0 := fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts h)
-  obtain ⟨w0, hw0, hwv⟩ :=
-    Wkp.exists_mem_wkp0Submodule_value_ae_eq_mul hp_top hzeta hcpt (hts.trans hKΩ) 2 u
-  obtain ⟨W, rfl⟩ : ∃ W : Wkp0 (volume : Measure E) Omega p 2, (W : Wkp volume Omega p 2) = w0 :=
-    ⟨⟨w0, hw0⟩, rfl⟩
-  have hD0 := Wkp.iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv
-  have hv := coeFn_extendByZeroLpₗᵢ ℝ hΩm.nullMeasurableSet (SetLike.coe_subset_coe.mpr le_top)
-    (Wkp.value 2 (W : Wkp volume Omega p 2))
-  have hD := Wkp0.iteratedGradient_extendByZeroₗᵢ_ae_eq_indicator le_top 1 W
-  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hv hD
-  refine ⟨Wkp0.extendByZeroₗᵢ le_top 2 W, ?_, ?_, ?_⟩
-  · rw [Wkp0.value_extendByZeroₗᵢ]
-    filter_upwards [hv, (ae_restrict_iff' hΩm).1 hwv] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [indicator_of_mem hxΩ, h₂ hxΩ]
-      by_cases hxK : x ∈ K
-      · rw [indicator_of_mem hxK]
-      · rw [indicator_of_notMem hxK, hz x hxK, zero_mul]
-    · rw [indicator_of_notMem hxΩ, indicator_of_notMem fun h ↦ hxΩ (hKΩ h)]
-  · filter_upwards [hD, (ae_restrict_iff' hΩm).1 hD0] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, h₂ hxΩ, cutoffRemainder]
-    · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
-  · exact Wkp.aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hwv
 
 /-- **Interior `W^{2,q}` regularity for continuous principal coefficients** (Gilbarg–Trudinger,
 Lemma 9.16). Let `1 < p, q < ∞`, let `Ω ⊆ E` be open, and let `a` be a field of endomorphisms of
@@ -178,7 +130,7 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn
     (isCompact_closedBall x₀ ρ).exists_contDiff_cutoff isOpen_ball
       (closedBall_subset_ball (by linarith : ρ < 2 * ρ))
   have hzetaTop : MemLp zeta ∞ volume := hzeta.continuous.memLp_top_of_hasCompactSupport hcpt _
-  obtain ⟨w, hwv, hwD, hR⟩ := exists_wkp_value_ae_eq_indicator_mul hp_top hKΩ hzeta hcpt
+  obtain ⟨w, hwv, hwD, hR⟩ := Wkp.exists_value_ae_eq_indicator_mul hp_top hKΩ hzeta hcpt
     (hts.trans ball_subset_closedBall) u
   -- The whole-space integrability gain for `w = ζ u` and the coefficient `A + 1_K (a - A)`.
   obtain ⟨hb, hbδ⟩ := aestronglyMeasurable_add_indicator_sub_and_norm_sub_le (μ := volume) hKm
@@ -192,8 +144,9 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn
     (((memLp_indicator_iff_restrict hKm.nullMeasurableSet).2
       ((hzetaTop.restrict K).fun_mul (huq.mono_measure (Measure.restrict_mono hKΩ le_rfl)))).ae_eq
         hwv.symm)
-    ((inter_eq_right.2 hKΩ ▸ ae_traceCLM_add_indicator_sub_comp_eq_indicator
-      (hts.trans ball_subset_closedBall) (a x₀) ((ae_restrict_iff' Omega.isOpen.measurableSet).1
+    ((inter_eq_right.2 hKΩ ▸ ae_traceCLM_comp_eq_indicator_of_eqOn
+      (hts.trans ball_subset_closedBall) (fun x hx ↦ by rw [indicator_of_mem hx.2, add_sub_cancel])
+      ((ae_restrict_iff' Omega.isOpen.measurableSet).1
         (htr.mono fun x hx ↦ (traceCLM_apply _).trans hx)) hwD).mono
       fun x hx ↦ (traceCLM_apply _).symm.trans hx)
   -- On `B(x₀, ρ)`, where `ζ = 1`, the value of `w` is that of `u`.

@@ -12,7 +12,9 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.Perm.Basic
-import Mathlib.GroupTheory.Perm.Support
+import Mathlib.GroupTheory.Perm.Support.Finset.Card
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
 # Permutations preserving the fibers of a map
@@ -126,6 +128,17 @@ theorem fiberSubgroup_map_conj {f : α → ι} {g : α → κ} (e : Equiv.Perm �
     apply (h _ _).mpr
     simpa only [MulAut.conj_symm_apply, Equiv.Perm.coe_mul, Function.comp_apply,
       Equiv.Perm.coe_inv, Equiv.apply_symm_apply] using hσ (e a)
+
+/-- Pulling back the fiber subgroup of `f` along conjugation by `e` gives the subgroup
+preserving the fibers of `f ∘ e`. -/
+theorem fiberSubgroup_comap_conj (f : α → ι) (e : Equiv.Perm α) :
+    (fiberSubgroup f).comap (MulAut.conj e).toMonoidHom = fiberSubgroup (f ∘ e) := by
+  rw [Subgroup.comap_equiv_eq_map_symm']
+  have he : (MulAut.conj e).symm = MulAut.conj e⁻¹ := by
+    ext w
+    simp
+  rw [he]
+  exact fiberSubgroup_map_conj e⁻¹ (fun a b => by simp)
 
 /-- Composing with an injective map does not change the fibers of `f`, hence neither the
 permutations preserving them. -/
@@ -330,6 +343,45 @@ theorem fiberSubgroupMulEquivPiPerm_trans_piCongrRight_symm_apply (f : α → ι
     Equiv.permCongrHom_coe, Equiv.permCongr_apply, Equiv.symm_symm]
 
 end Transport
+
+section ProdCongr
+
+open Equiv
+
+variable {β : Type*}
+
+/-- A permutation of `α × β` that preserves the first coordinate acts on each fibre `{a} × β` by a
+permutation of `β`. -/
+theorem _root_.Equiv.Perm.exists_prodCongrRight_eq (w : Perm (α × β)) (hw : ∀ v, (w v).1 = v.1) :
+    ∃ τ : α → Perm β, Equiv.prodCongrRight τ = w := by
+  let e (a : α) : {v : α × β // v.1 = a} ≃ β :=
+    { toFun := fun v ↦ v.val.2
+      invFun := fun b ↦ ⟨(a, b), rfl⟩
+      left_inv := fun v ↦ Subtype.ext (Prod.ext v.property.symm rfl) }
+  let g : TauCeti.fiberSubgroup (Prod.fst : α × β → α) := ⟨w, TauCeti.mem_fiberSubgroup.mpr hw⟩
+  refine ⟨(TauCeti.fiberSubgroupMulEquivPiPerm Prod.fst).trans
+    (MulEquiv.piCongrRight fun a ↦ (e a).permCongrHom) g, Equiv.ext fun v ↦ ?_⟩
+  obtain ⟨a, b⟩ := v
+  rw [prodCongrRight_apply]
+  refine Prod.ext (hw (a, b)).symm ?_
+  simp [e, g]
+
+/-- A permutation of `α × β` that preserves the second coordinate acts on each fibre
+`α × {b}` by a permutation of `α`. -/
+theorem _root_.Equiv.Perm.exists_prodCongrLeft_eq (w : Perm (α × β)) (hw : ∀ v, (w v).2 = v.2) :
+    ∃ σ : β → Perm α, Equiv.prodCongrLeft σ = w := by
+  let u : Perm (β × α) := ((prodComm β α).trans w).trans (prodComm α β)
+  have hu (v : β × α) : (u v).1 = v.1 := by
+    simpa only [u, Equiv.trans_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap] using
+      hw (prodComm β α v)
+  obtain ⟨σ, hσ⟩ := u.exists_prodCongrRight_eq hu
+  have h := congrArg (fun e : Perm (β × α) ↦ e.trans (prodComm β α)) hσ
+  have h' : (prodComm β α).trans (prodCongrLeft σ) = (prodComm β α).trans w := by
+    simpa [u, prodCongrRight_trans_prodComm, Equiv.trans_assoc] using h
+  refine ⟨σ, Equiv.ext fun v ↦ ?_⟩
+  simpa using Equiv.congr_fun h' (prodComm α β v)
+
+end ProdCongr
 
 section Quotient
 

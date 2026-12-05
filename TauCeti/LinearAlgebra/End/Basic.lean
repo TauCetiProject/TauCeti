@@ -42,6 +42,11 @@ An endomorphism acting as a scalar `a` from a monoid acting on the module has `k
 as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 (`Module.End.pow_eq_one_of_apply_eq_smul`).
 
+Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add_apply`). For a
+`T`-invariant submodule `p`, once a power of `T` maps a vector into `p`, so do all higher powers
+(`Module.End.pow_apply_mem_of_le`), and if `T ^ k` fixes a vector modulo `p`, so does every
+`T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
+
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
 (`Module.End.pow_apply_of_comp_eq`).
 
@@ -185,6 +190,18 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
 
+/-- Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a`. -/
+theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (T : Module.End R M) (a b : ℕ) (x : M) : (T ^ (a + b)) x = (T ^ a) ((T ^ b) x) := by
+  rw [_root_.pow_add, mul_apply_eq_comp]
+
+/-- Once a power of `T` maps a vector into a `T`-invariant submodule, all higher powers do. -/
+theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {T : Module.End R M} {p : Submodule R M} (hp : p ≤ p.comap T) {x : M} {k j : ℕ}
+    (hx : (T ^ k) x ∈ p) (hkj : k ≤ j) : (T ^ j) x ∈ p := by
+  rw [← Nat.sub_add_cancel hkj, pow_add_apply]
+  exact p.le_comap_pow_of_le_comap hp (j - k) hx
+
 end Module.End
 
 namespace Submodule
@@ -214,6 +231,17 @@ analogue of `Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_add`. -
 theorem invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub :
     f.invtSubmodule ⊓ g.invtSubmodule ≤ (f - g).invtSubmodule :=
   fun p ⟨hfp, hgp⟩ _ hx ↦ p.sub_mem (hfp hx) (hgp hx)
+
+/-- If `T ^ k` fixes `x` modulo a `T`-invariant submodule `p`, then so does `T ^ (k * j)` for
+every `j`. -/
+theorem pow_mul_apply_sub_mem {T : End R V} {p : Submodule R V} (hp : p ≤ p.comap T) {x : V}
+    {k : ℕ} (hx : (T ^ k) x - x ∈ p) (j : ℕ) : (T ^ (k * j)) x - x ∈ p := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have h : (T ^ (k * j)) ((T ^ k) x - x) ∈ p := p.le_comap_pow_of_le_comap hp (k * j) hx
+    have := add_mem h ih
+    rwa [map_sub, ← pow_add_apply, sub_add_sub_cancel, ← mul_add_one] at this
 
 end Module.End
 

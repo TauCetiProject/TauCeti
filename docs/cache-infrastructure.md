@@ -15,11 +15,10 @@ override that location. Main publishes only after a non-exact restore: an exact 
 and already contains this pin's snapshot. Before publishing, main runs `lake exe cache clean` so
 the snapshot contains only files needed by the current pin; if pruning fails, it skips publication
 instead of saving an unpruned snapshot. PR and merge-group jobs in `pr-build.yml` may restore this
-trusted snapshot but never publish one. `pages.yml` and
-`pr-profile.yml` are intentionally outside this initial rollout: `ci.yml` is included as the sole
-publisher and `pr-build.yml` as the highest-volume consumer. `pr-profile.yml` has comparable
-per-PR fetch volume but remains outside as a rollout control. Both excluded workflows continue
-fetching into Mathlib's default cache directory.
+trusted snapshot but never publish one. `pr-profile.yml` is intentionally outside this initial
+rollout: `ci.yml` is included as the sole publisher and `pr-build.yml` as the highest-volume
+consumer. `pr-profile.yml` has comparable per-PR fetch volume but remains outside as a rollout
+control, and continues fetching into Mathlib's default cache directory.
 
 Keys have the shape
 `mathlib-ltar-v1-<os>-<arch>-<lean-toolchain hash>-<lake-manifest hash>`. An exact match reuses the
@@ -39,7 +38,7 @@ incompatible, bump `mathlib-ltar-v1` in both copies of `restore-mathlib-ltars/ac
 
 Downloads go to the cache tool's default read endpoint. The escape hatch is a repository
 variable. Every workflow that runs `lake exe cache get` (`ci.yml`, `pr-build.yml`,
-`pr-profile.yml`, `pages.yml`, and TauCetiTools' `nightly-verify.yml`, which
+`pr-profile.yml`, and TauCetiTools' `nightly-verify.yml`, which
 `nightly-verify-schedule.yml` calls) exports
 `MATHLIB_CACHE_DEBUG_USE_LEGACY` from `vars.MATHLIB_CACHE_DEBUG_USE_LEGACY`. An operator
 sets the variable to `1` to send reads back to the legacy storage endpoint, and clears it
@@ -149,6 +148,44 @@ remains a best-effort fallback for pushes made outside the queue: it skips when 
 already public, and no workflow or queue step may wait for it. A Mathlib or toolchain bump pushed
 directly can exceed the hosted runner's 6h limit and stay unpublished; staging then waits for that
 base, and the queue alerts, until the map is published, by hand if necessary.
+
+## Trusted channel
+
+A second, separate channel lives in its own bucket, `tauceti-trusted-cache`, served at
+`trusted-cache.taucetiproject.org`, with its own upload token. Only clean builds write it:
+TauCetiTools' `nightly-verify.yml` builds a commit from source with no cached TauCeti output
+restored, stages that build's own archives, and its `publish-trusted-cache` job uploads them
+through the same isolated publisher with `trusted: true`. Merge-group builds run unmerged PR code
+while producing their outputs, and main CI restores from the shared channel, so neither may write
+here; the publisher refuses the trusted channel for anything but a scheduled or manual run on
+`main`, and an unset trusted variable never falls back to the shared endpoints.
+
+The TauCeti commits Palomar accepts as pins are these two kinds. The channel holds an exact map
+for each one whose clean build ran and published; a tag without one (an older tag not yet
+backfilled, or one whose build failed) is still accepted, but builds from source:
+
+- `main-YYYY-MM-DD`: a nightly-verified, security-audited commit of `main`;
+  [toolchain-tags.md](toolchain-tags.md#which-commits-to-pin) gives the rules for when one is
+  tagged.
+- toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
+  [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
+  tagged commit, which the publisher checks against the tag itself. Tags made before this existed
+  are backfilled by hand: `gh workflow run nightly-verify-schedule.yml --ref main -f tag=v4.36.0`.
+
+A clean build takes about four hours on the nightly slot, and tag runs queue there behind the
+nightly. Find the newest snapshot with
+`git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`.
+
+| Purpose | Value |
+|---|---|
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT_PUBLIC` | `https://trusted-cache.taucetiproject.org/revisions` |
+| `LAKE_CACHE_TRUSTED_ARTIFACT_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/artifacts` |
+| `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/revisions` |
+| `LAKE_CACHE_TRUSTED_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>` of a token for that bucket only, passed only to `publish-trusted-cache` |
+
+The channel is dormant until those four variables and the secret are set, and no nightly run
+is a `main-YYYY-MM-DD` candidate while it is. The shared channel's key cannot write this bucket.
 
 ## Why the upload is its own job
 

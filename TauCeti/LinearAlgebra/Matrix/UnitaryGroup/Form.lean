@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # The unitary group of a sesquilinear form
@@ -47,6 +48,9 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 ## Main results
 
 * `Matrix.mem_unitaryGroupOf_iff`: membership is the equation `star g * A * g = A`.
+* `Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf`: `A * g⁻¹ = star g * A`.
+* `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
+  row `x` of `A * g` is that of `A`.
 * `Matrix.unitaryGroupOf_one`: `unitaryGroupOf 1` is the unitary subgroup of `GL n R`.
 * `Matrix.inv_mul_mul_mem_unitaryGroupOf`: conjugation by an invertible `x` pulling the form `A`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
@@ -55,6 +59,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
+* `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
+  `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
 Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
 it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
@@ -104,6 +110,32 @@ theorem mem_unitaryGroupOf_iff {g : GL n R} :
 theorem unitaryGroupOf.ext {g h : unitaryGroupOf A}
     (H : ((g : GL n R) : Matrix n n R) = ((h : GL n R) : Matrix n n R)) : g = h :=
   Subtype.ext <| Units.ext H
+
+/-- For an element `g` of `unitaryGroupOf A`, `A * g⁻¹ = star g * A`; no invertibility of `A` is
+needed. -/
+theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ unitaryGroupOf A) :
+    A * (↑g⁻¹ : Matrix n n R) = star (g : Matrix n n R) * A := by
+  calc A * (↑g⁻¹ : Matrix n n R) = star (g : Matrix n n R) * A * g * (↑g⁻¹ : Matrix n n R) := by
+        rw [mem_unitaryGroupOf_iff.mp hg]
+    _ = star (g : Matrix n n R) * A := by
+        rw [Matrix.mul_assoc _ (g : Matrix n n R), Units.mul_inv, Matrix.mul_one]
+
+/-- If an element `g` of `unitaryGroupOf A` fixes the basis vector `x`, then the row `x` of
+`A * g` is that of `A`. -/
+theorem mul_val_apply_eq_apply_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    {x : n} (hx : ∀ m, (g : Matrix n n R) m x = (1 : Matrix n n R) m x) (k : n) :
+    (A * (g : Matrix n n R)) x k = A x k := by
+  -- The row `x` of `star g` is that of `1`, and `star g * A * g = A`.
+  have hrow (m : n) : star (g : Matrix n n R) x m = (1 : Matrix n n R) x m := by
+    rw [star_apply, hx m]
+    rcases eq_or_ne m x with rfl | h
+    · simp
+    · simp [h, h.symm]
+  calc (A * (g : Matrix n n R)) x k = ((1 : Matrix n n R) * (A * (g : Matrix n n R))) x k := by
+        rw [Matrix.one_mul]
+    _ = (star (g : Matrix n n R) * (A * (g : Matrix n n R))) x k := by
+        simp only [Matrix.mul_apply, hrow]
+    _ = A x k := by rw [← Matrix.mul_assoc, mem_unitaryGroupOf_iff.1 hg]
 
 /-- An element `g` of `unitaryGroupOf A` satisfies `gᴴ (A g) = A`, the right-associated form of
 `star g * A * g = A`. -/
@@ -190,6 +222,31 @@ theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
     ← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 hg]
 
 end Semiring
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- If `S * K = 1` over a commutative star semiring, then `g ∈ unitaryGroupOf S` implies
+`star g⁻¹ ∈ unitaryGroupOf K` (i.e. `g⁻¹ * K * (g⁻¹)ᴴ = K`). -/
+theorem star_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
+    {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
+    star g⁻¹ ∈ unitaryGroupOf K := by
+  have hKS : K * S = 1 := mul_eq_one_comm.mp hSK
+  have h1 : star ((g⁻¹ : GL n R) : Matrix n n R) * S = S * g := by
+    have h := congrArg (star ((g⁻¹ : GL n R) : Matrix n n R) * ·) (mem_unitaryGroupOf_iff.mp hg)
+    simpa only [← Matrix.mul_assoc, ← star_mul, Units.mul_inv, star_one, Matrix.one_mul] using
+      h.symm
+  rw [mem_unitaryGroupOf_iff, Units.coe_star, star_star]
+  calc ((g⁻¹ : GL n R) : Matrix n n R) * K * star ((g⁻¹ : GL n R) : Matrix n n R)
+      = ((g⁻¹ : GL n R) : Matrix n n R) * K *
+          (star ((g⁻¹ : GL n R) : Matrix n n R) * S) * K := by
+        rw [Matrix.mul_assoc _ _ K, Matrix.mul_assoc _ S K, hSK, Matrix.mul_one]
+    _ = ((g⁻¹ : GL n R) : Matrix n n R) * (K * S) * g * K := by
+        rw [h1]; simp only [Matrix.mul_assoc]
+    _ = K := by rw [hKS, Matrix.mul_one, Units.inv_mul, Matrix.one_mul]
+
+end CommSemiring
 
 section CommRing
 

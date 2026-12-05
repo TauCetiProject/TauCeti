@@ -64,7 +64,8 @@ path-connected such base is associated to its monodromy representation
 of a local system `L` on `B`. Identifying `L_D` with `π^*L` and `L_{D ⊗ k_χ}` with `o(E) ⊗ L` would
 then turn this case into the Thom isomorphism `H_{q + r}(E, E₀; π^*L) ≅ H_q(B; o(E) ⊗ L)`. Those
 identifications, and the deck action on the Thom pair of the pull-back of `E` to the universal
-cover, are not carried out here.
+cover, are carried out in `TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover`
+(`TauCeti.VectorBundleOrientationCover.nonempty_twistedHomology_thomPair_iso_twistedHomology`).
 
 ## Main definitions and results
 
@@ -107,17 +108,11 @@ variable {B : Type u} [TopologicalSpace B] {F : Type u} [NormedAddCommGroup F] [
   {ι : Type} {X : Type u} [TopologicalSpace X] {f : C(X, B)}
   {s : C(X, VectorBundleOrientationCover F E ι)}
 
-/-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
-of `E` to the orientation cover, `-1` acting by the lift of the deck involution. -/
-local instance liftThomPairFstMulAction : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the total space of the Thom pair of the pull-back of `E` to the
-orientation cover is continuous (`thomPairFstMulAction_continuousConstSMul`). -/
-local instance liftThomPairFstContinuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
+-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
+-- of `E` to the orientation cover, `-1` acting by the lift of the deck involution, and its
+-- continuity.
+attribute [local instance] instMulActionUnitsIntThomPairFst
+  instContinuousConstSMulUnitsIntThomPairFst
 
 /-! ### The map of Thom pairs over a lift to the orientation cover -/
 

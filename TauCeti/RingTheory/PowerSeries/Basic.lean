@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Tactic.LinearCombination
 
@@ -42,6 +46,10 @@ coefficients `map f` acts on the constant coefficient.
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
+* `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
+  `R`-module.
+* `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
+  polynomial-to-power-series coercion.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
@@ -222,6 +230,21 @@ theorem coeff_neg_X_pow_mul (k n : ℕ) (f : R⟦X⟧) :
     ← map_one C, ← map_neg, ← map_pow, coeff_C_mul, coeff_X_pow_mul']
 
 end CoeffRing
+
+/-- Rewriting `algebraMap R[X] R⟦X⟧` as the canonical polynomial-to-power-series coercion. -/
+@[simp]
+theorem algebraMap_polynomial_powerSeries {R : Type*} [CommSemiring R] (p : Polynomial R) :
+    algebraMap (Polynomial R) R⟦X⟧ p = (p : R⟦X⟧) := by
+  simp [PowerSeries.algebraMap_apply']
+
+/-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
+`R`-module: the monomials `X ^ n` are linearly independent. This is the power-series analogue of
+`Polynomial.not_finite`. -/
+theorem not_finite {R : Type*} [CommRing R] [Nontrivial R] : ¬ Module.Finite R R⟦X⟧ := fun _ ↦
+  Module.Finite.not_linearIndependent_of_infinite _
+    ((Polynomial.basisMonomials R).linearIndependent.map'
+      (Polynomial.coeToPowerSeries.algHom R).toLinearMap
+      (LinearMap.ker_eq_bot.mpr (Polynomial.coe_injective R)))
 
 end PowerSeries
 
