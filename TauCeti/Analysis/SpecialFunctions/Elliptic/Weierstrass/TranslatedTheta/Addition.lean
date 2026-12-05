@@ -32,11 +32,14 @@ This file transfers the addition and duplication formulas of `σ` to the pair `(
   (`PeriodPair.smul_twistedTranslate_translatedTheta`) and `c₀⁴ c = 1`
   (`PeriodPair.twistedTranslate_reducedSigma_zero_pow_four_mul_eq_one`).
 
-So doubling acts on the pair `(θ (z)², σ (z)²)` by binary quartic forms: these are the
-homogenised duplication formulas, in the coordinate `x = c σ² / θ²`, of the elliptic curve
-`ℂ / Λ` with origin moved to the point of order two `t`. For a lattice scaled so that
-`℘'' (t) = 2`, `c = 1` and the forms are those of the curve `y² + a₁ x y = x³ + x` with
-`a₁² = 12 e`; at torsion points they drive the integrality of the values of `θ` and `σ`.
+So doubling `z ↦ 2 z` acts on the pair `(θ (z)², σ (z)²)` by binary quartic forms: these are the
+homogenised duplication formulas of `ℂ / Λ`, with its origin `0`, in the coordinate
+`X = θ² / σ² = ℘ - e`, whose pole is at `0`. For a lattice scaled so that `℘'' (t) = 2`, `c = 1`
+and `(X, ℘' / 2 - a₁ X / 2)` lies on the curve `y² + a₁ x y = x³ + x` with `a₁² = 12 e`. The
+coordinate `x = c / X = c σ² / θ² = ℘ (z + t) - e` is a different function, with its pole at `t`;
+`X ↦ c / X` is the translation by `t`, not a change of origin, so in `x` the forms describe
+`x (z) ↦ x (2 z)` rather than doubling for the origin `t`. At torsion points the forms drive the
+integrality of the values of `θ` and `σ`.
 
 The constant `c` is identified through a second point of order two `u`: evaluating the second
 identity at `u` gives `c = (e - ℘ (u)) (e - ℘ (u + t))`, which is `3 e² - g₂ / 4` because the
@@ -94,8 +97,8 @@ private theorem translatedTheta_add_self (ht : t ∉ L.lattice) (h2t : 2 * t ∈
         exp ((ZLattice.sigmaSignData L.lattice).form t t) * L.reducedSigma z /
           L.reducedSigma t) := by
   have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
-  rw [translatedTheta_def, show z + t + t = z + 2 * t by ring, L.reducedSigma_add_two_mul ht h2t,
-    map_add, exp_neg, exp_add]
+  rw [translatedTheta_def, add_assoc, ← two_mul, L.reducedSigma_add_two_mul ht h2t, map_add,
+    exp_neg, exp_add]
   field_simp
 
 /-- **`c₀ T_t θ = -σ`.** At a half-period `t ∉ Λ`, the twisted translate by `t` of the translated
@@ -126,7 +129,7 @@ theorem translatedTheta_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) {z
   have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
   have hadd := L.reducedSigma_add_mul_reducedSigma_sub hz ht
   have hshift := L.reducedSigma_add_two_mul ht h2t (z - t)
-  rw [show z - t + 2 * t = z + t by ring, map_sub, exp_sub,
+  rw [two_mul, sub_add_add_cancel, map_sub, exp_sub,
     div_mul_cancel₀ _ (exp_ne_zero _)] at hshift
   rw [translatedTheta_def, exp_neg]
   field_simp
@@ -203,8 +206,8 @@ private theorem translatedTheta_add_mul_translatedTheta_sub_of_notMem (ht : t �
   rw [L.reducedSigma_add_eq_mul_translatedTheta ht] at hadd
   have hθw := L.translatedTheta_sq ht h2t hw
   have hx := L.weierstrassP_add_sub_mul_translatedTheta_sq ht h2t hzt
-  rw [translatedTheta_def, translatedTheta_def, show z + w + t = z + t + w by ring,
-    show z - w + t = z + t - w by ring, map_add, map_sub, exp_neg, exp_neg, exp_add, exp_sub]
+  rw [translatedTheta_def, translatedTheta_def, add_right_comm, sub_add_eq_add_sub, map_add,
+    map_sub, exp_neg, exp_neg, exp_add, exp_sub]
   field_simp
   linear_combination 4 * hadd - 4 *
     exp ((ZLattice.sigmaSignData L.lattice).form t z) ^ 2 * L.reducedSigma t ^ 2 *
@@ -255,7 +258,9 @@ theorem reducedSigma_two_mul_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattic
   by_cases hz : z ∈ L.lattice
   · simp [L.reducedSigma_eq_zero_iff.mpr hz]
   have hθ := L.translatedTheta_sq ht h2t hz
-  rw [show L.translatedTheta t z ^ 4 = (L.translatedTheta t z ^ 2) ^ 2 by ring, hθ]
+  have hθ4 : L.translatedTheta t z ^ 4 = ((℘[L] z - ℘[L] t) * L.reducedSigma z ^ 2) ^ 2 := by
+    rw [← hθ, ← pow_mul]
+  rw [hθ4, hθ]
   linear_combination L.reducedSigma z ^ 8 * (L.derivWeierstrassP_sq z hz +
     L.weierstrassP_cubic_eq_zero ht h2t)
 
