@@ -46,7 +46,7 @@ of the lattice `ℤ` at `2z` (`ZLattice.hasSum_thetaSeries_span_one_qParam`).
 * `TauCeti.HalfIntegralForm.periodic_comp_ofComplex`: forms on `Γ ∋ T` have period `1`.
 * `TauCeti.HalfIntegralForm.coeff_natCast_eq_qExpansion_coeff`: for a period-one form, `a(n)`
   is the `n`-th coefficient of `qExpansion 1 f`.
-* `TauCeti.HalfIntegralForm.hasSum_coeff`: for `T ∈ Γ`, `f(z) = ∑_{n ≥ 0} a(n) qⁿ`.
+* `TauCeti.HalfIntegralForm.hasSum_coeff`: for a period-one form, `f(z) = ∑_{n ≥ 0} a(n) qⁿ`.
 * `TauCeti.HalfIntegralForm.coeff_eq_zero_of_neg`: for `T ∈ Γ`, `a(n) = 0` when `n < 0`.
 * `TauCeti.HalfIntegralForm.coeff_injective`: for `T ∈ Γ`, a form is determined by its
   coefficients.
@@ -187,12 +187,13 @@ theorem coeff_eq_zero_of_neg (f : HalfIntegralForm k Γ) (hT : ModularGroup.T �
   rw [coeff_eq_exp_mul_fourierCoeffOn, fourierCoeffOn_neg_eq_zero one_pos
     (f.periodic_comp_ofComplex hT) f.holo f.isBoundedAtImInfty one_pos m, mul_zero]
 
-/-- **The Fourier expansion** of a form on a group containing `T`:
+/-- **The Fourier expansion** of a period-one form:
 `f(z) = ∑_{n ≥ 0} a(n) qⁿ` with `q = e(z)` and `a(n)` the integral coefficients. -/
-theorem hasSum_coeff (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) (z : ℍ) :
+theorem hasSum_coeff (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) (z : ℍ) :
     HasSum (fun n : ℕ ↦ coeff f n * Function.Periodic.qParam 1 z ^ n) (f z) := by
-  simpa only [coeff_natCast_eq_qExpansion_coeff f (f.periodic_comp_ofComplex hT), smul_eq_mul] using
-    f.hasSum_qExpansion (f.periodic_comp_ofComplex hT) z
+  simpa only [coeff_natCast_eq_qExpansion_coeff f hfper, smul_eq_mul] using
+    f.hasSum_qExpansion hfper z
 
 /-- A period-one form tends to its constant coefficient at `i∞`. -/
 theorem tendsto_atImInfty (f : HalfIntegralForm k Γ)
@@ -218,7 +219,8 @@ theorem isZeroAtImInfty_iff_coeff_zero (f : HalfIntegralForm k Γ)
 agree. -/
 theorem ext_coeff {f g : HalfIntegralForm k Γ} (hT : ModularGroup.T ∈ Γ)
     (h : ∀ n : ℕ, coeff f n = coeff g n) : f = g :=
-  ext fun z ↦ (f.hasSum_coeff hT z).unique (by simpa only [h] using g.hasSum_coeff hT z)
+  ext fun z ↦ (f.hasSum_coeff (f.periodic_comp_ofComplex hT) z).unique
+    (by simpa only [h] using g.hasSum_coeff (g.periodic_comp_ofComplex hT) z)
 
 /-- **The Fourier coefficients determine a form** on a group containing `T`. -/
 theorem coeff_injective (hT : ModularGroup.T ∈ Γ) :

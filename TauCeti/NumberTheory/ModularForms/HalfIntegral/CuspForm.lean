@@ -54,7 +54,7 @@ over the horizontal line at height `1/n` then gives, when `T ∈ Γ`, the **triv
 * `TauCeti.HalfIntegralForm.IsCuspForm.exists_bound`: the decay
   `|f(z)| ≤ C Im(z)^{-(2k+1)/4}` on a finite-index group.
 * `TauCeti.HalfIntegralForm.IsCuspForm.coeff_isBigO`: the trivial bound
-  `a(n) = O(n^{(2k+1)/4})` on a finite-index group containing `T`.
+  `a(n) = O(n^{(2k+1)/4})` for a period-one form on a finite-index group.
 
 ## References
 
@@ -292,16 +292,14 @@ theorem IsCuspForm.mulTheta {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) :
 /-- The product of a half-integral weight cusp form and a half-integral weight modular form
 on `Γ` is an integral-weight cusp form on `Γ ∩ Γ₁(4)`. -/
 noncomputable def cuspMul (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
-    CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + l + 1) where
-  toSlashInvariantForm := (f.val.mul g).toSlashInvariantForm
-  holo' := (f.val.mul g).holo'
-  zero_at_cusps' := (ModularForm.isCuspForm_iff _).mp (f.property.mul_right g)
+    CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + l + 1) :=
+  (CuspForm.equivCuspFormSubmodule _ _).symm ⟨f.val.mul g, f.property.mul_right g⟩
 
 /-- Forgetting cuspidality recovers the modular-form product. -/
 @[simp]
 theorem modularForm_cuspMul (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
     (cuspMul f g : ModularForm _ _) = f.val.mul g :=
-  ModularForm.ext fun _ ↦ rfl
+  congrArg Subtype.val ((CuspForm.equivCuspFormSubmodule _ _).apply_symm_apply _)
 
 /-- The integral-weight cusp product evaluates to the pointwise product. -/
 @[simp]
@@ -313,78 +311,74 @@ theorem cuspMul_apply (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) (z : ℍ)
 /-- The cusp product is additive in the first factor. -/
 theorem add_cuspMul (f₁ f₂ : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
     cuspMul (f₁ + f₂) g = cuspMul f₁ g + cuspMul f₂ g := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_add, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    Submodule.coe_add, HalfIntegralForm.add_mul]
+  simp only [cuspMul, ← map_add]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.add_mul _ _ _
 
 /-- The cusp product is additive in the second factor. -/
 theorem cuspMul_add (f : cuspSpace k Γ) (g₁ g₂ : HalfIntegralForm l Γ) :
     cuspMul f (g₁ + g₂) = cuspMul f g₁ + cuspMul f g₂ := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_add, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    HalfIntegralForm.mul_add]
+  simp only [cuspMul, ← map_add]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.mul_add _ _ _
 
 /-- The cusp product commutes with complex scaling in the first factor. -/
 theorem smul_cuspMul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
     cuspMul (c • f) g = c • cuspMul f g := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_smul, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    Submodule.coe_smul, HalfIntegralForm.smul_mul]
+  simp only [cuspMul, ← map_smul]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.smul_mul _ _ _
 
 /-- The cusp product commutes with complex scaling in the second factor. -/
 theorem cuspMul_smul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
     cuspMul f (c • g) = c • cuspMul f g := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_smul, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    HalfIntegralForm.mul_smul]
+  simp only [cuspMul, ← map_smul]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.mul_smul _ _ _
 
 /-- The cusp product with zero on the left vanishes. -/
 @[simp]
 theorem zero_cuspMul (g : HalfIntegralForm l Γ) : cuspMul (0 : cuspSpace k Γ) g = 0 := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_zero, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    Submodule.coe_zero, HalfIntegralForm.zero_mul]
+  rw [cuspMul, ← map_zero (CuspForm.equivCuspFormSubmodule _ _).symm]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.zero_mul _
 
 /-- The cusp product with zero on the right vanishes. -/
 @[simp]
 theorem cuspMul_zero (f : cuspSpace k Γ) : cuspMul f (0 : HalfIntegralForm l Γ) = 0 := by
-  apply CuspForm.toModularFormₗ_injective
-  simp only [map_zero, CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMul,
-    HalfIntegralForm.mul_zero]
+  rw [cuspMul, ← map_zero (CuspForm.equivCuspFormSubmodule _ _).symm]
+  congr 1
+  apply Subtype.ext
+  exact HalfIntegralForm.mul_zero _
 
 /-- Multiplication by theta on cusp forms, with values in integral-weight cusp forms. -/
 noncomputable def cuspMulTheta :
-    cuspSpace k Γ →ₗ[ℂ] CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + 1) where
-  toFun f := CuspForm.mcast (by simp) (cuspMul f (thetaPow 0))
-  map_add' f g := by
-    ext z
-    simp only [add_cuspMul, CuspForm.mcast_apply, add_apply]
-  map_smul' c f := by
-    ext z
-    simp only [smul_cuspMul, CuspForm.mcast_apply, smul_apply, RingHom.id_apply]
+    cuspSpace k Γ →ₗ[ℂ] CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + 1) :=
+  (CuspForm.equivCuspFormSubmodule _ _).symm.toLinearMap ∘ₗ
+    mulTheta.restrict (q := ModularForm.cuspFormSubmodule _ _) fun _ hf ↦ hf.mulTheta
+
+/-- Forgetting cuspidality recovers the modular-form theta multiplication map. -/
+@[simp]
+theorem modularForm_cuspMulTheta (f : cuspSpace k Γ) :
+    (cuspMulTheta f : ModularForm _ _) = mulTheta f.val :=
+  congrArg Subtype.val ((CuspForm.equivCuspFormSubmodule _ _).apply_symm_apply _)
 
 /-- Multiplication by theta on cusp forms is pointwise multiplication. -/
 @[simp]
 theorem cuspMulTheta_apply (f : cuspSpace k Γ) (z : ℍ) :
     cuspMulTheta f z = f.val z * jacobiTheta (2 * (z : ℂ)) := by
-  simp only [cuspMulTheta, LinearMap.coe_mk, AddHom.coe_mk, CuspForm.mcast_apply, cuspMul_apply,
-    thetaPow_apply, mul_zero, zero_add, pow_one]
-
-/-- Forgetting cuspidality recovers the modular-form theta multiplication map. -/
-@[simp]
-theorem modularForm_cuspMulTheta (f : cuspSpace k Γ) :
-    (cuspMulTheta f : ModularForm _ _) = mulTheta f.val := by
-  ext z
-  rw [← CuspForm.toModularFormₗ_eq_coe, CuspForm.toModularFormₗ_apply,
-    cuspMulTheta_apply, mulTheta_apply]
+  rw [← CuspForm.toModularFormₗ_apply (cuspMulTheta f) z,
+    CuspForm.toModularFormₗ_eq_coe, modularForm_cuspMulTheta, mulTheta_apply]
 
 /-- Multiplication by theta is injective on cusp forms. -/
-theorem cuspMulTheta_injective : Function.Injective (cuspMulTheta (k := k) (Γ := Γ)) := by
-  intro f g h
-  apply Subtype.ext
-  apply mulTheta_injective
-  ext z
-  simpa only [mulTheta_apply, cuspMulTheta_apply] using congrFun (congrArg DFunLike.coe h) z
+theorem cuspMulTheta_injective : Function.Injective (cuspMulTheta (k := k) (Γ := Γ)) :=
+  (CuspForm.equivCuspFormSubmodule _ _).symm.injective.comp fun _ _ h ↦
+    Subtype.ext (mulTheta_injective (congrArg Subtype.val h))
 
 /-! ### Decay and the trivial coefficient bound -/
 
@@ -414,18 +408,18 @@ theorem IsCuspForm.exists_bound [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf
   exact Real.le_sqrt_of_sq_le hbd
 
 /-- **The trivial bound for the coefficients of a cusp form.** On a subgroup `Γ` of finite index
-in `SL(2, ℤ)` containing `T`, the Fourier coefficients of a cusp form of weight `k + 1/2` satisfy
+in `SL(2, ℤ)`, the Fourier coefficients of a period-one cusp form of weight `k + 1/2` satisfy
 `a(n) = O(n^{(2k+1)/4})`. -/
 theorem IsCuspForm.coeff_isBigO [Γ.FiniteIndex] {f : HalfIntegralForm k Γ} (hf : IsCuspForm f)
-    (hT : ModularGroup.T ∈ Γ) :
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) :
     (fun n : ℕ ↦ coeff f n) =O[atTop] fun n ↦ (n : ℝ) ^ ((2 * k + 1 : ℝ) / 4) := by
   obtain ⟨C, hC⟩ := hf.exists_bound
   have hF : (f : ℍ → ℂ) =O[comap UpperHalfPlane.im (𝓝 0)]
       fun z ↦ z.im ^ (-((2 * k + 1 : ℝ) / 4)) :=
     isBigO_of_le' (c := C) _ fun z ↦ (hC z).trans_eq <| by
       rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg z.im_pos.le, div_eq_mul_inv]
-  simpa only [coeff_natCast_eq_qExpansion_coeff f (f.periodic_comp_ofComplex hT)] using
-    UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_isBigO one_pos (f.periodic_comp_ofComplex hT)
+  simpa only [coeff_natCast_eq_qExpansion_coeff f hfper] using
+    UpperHalfPlane.qExpansion_coeff_isBigO_of_norm_isBigO one_pos hfper
       f.holo f.isBoundedAtImInfty hF
 
 end HalfIntegralForm
