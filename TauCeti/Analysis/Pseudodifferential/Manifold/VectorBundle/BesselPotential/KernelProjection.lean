@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Integr
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Transpose
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LpIntegralInner
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -99,25 +101,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {ι : Type*} [Fintype ι]
 
-namespace SquareChartPartition
-
-variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F) {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- On the element of `H^{s,p}(A)` representing the `L²` pairing with a smooth section `f`, the
-pairing with a smooth section `v` is `∫ ⟪f, v⟫ dμ`. -/
-theorem besselPotentialPairing_of_eq_integralInnerL [IsContMDiffRiemannianBundle
-      𝓘(ℝ, CoordinateSpace n) ∞ W F] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
-    [IsLocallyFiniteMeasure μ] {f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    {u : A.besselPotentialSpace s p}
-    (hu : A.besselPotentialToDistribution s p u = BundleTest.integralInnerL μ f)
-    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    A.besselPotentialPairing s p v u = ∫ x, ⟪f x, v x⟫ ∂μ := by
-  simp [hu, BundleTest.integralInnerL_apply]
-
-end SquareChartPartition
-
-/-! ### Elliptic operators -/
-
 variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
@@ -129,25 +112,6 @@ variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
   {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
-
-/-- **The transpose of an operator extends its formal adjoint.** If `Q` is a formal adjoint of `P`
-for `μ` and the fibre metrics, the transpose by `P` of the `L²` pairing with a smooth section `v`
-of `F` is the `L²` pairing with `Q v`. -/
-theorem BundleTest.sectionPseudodifferentialDualCLM_integralInnerL
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ)
-    (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    BundleTest.sectionPseudodifferentialDualCLM P hP (BundleTest.integralInnerL μ v) =
-      BundleTest.integralInnerL μ (Q v) := by
-  ext ψ
-  rw [BundleTest.sectionPseudodifferentialDualCLM_apply, BundleTest.integralInnerL_apply,
-    BundleTest.integralInnerL_apply]
-  simp_rw [BundleTest.sectionPseudodifferentialCLM_apply]
-  -- The section underlying the test `ψ` has compact support.
-  refine (integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)).trans
-    ((hPQ.integral_inner_eq (t := v) (.inl (ContMDiffSection.mem_compactlySupported.1
-      ((BundleTest.ofCompactlySupported _ V E).symm ψ).property))).trans
-    (integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)))
 
 namespace IsSectionClassicalElliptic
 
