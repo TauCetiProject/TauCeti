@@ -60,7 +60,8 @@ from `log_p` only through its value at `p`.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
-* `TauCeti.norm_pow_eq_norm_natCast_zpow_of_admissible` and `TauCeti.mul_eq_mul_of_admissible`:
+* `TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one` and
+  `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`:
   an admissible pair `(N, m)` of `x` has `‖x‖ ^ N = ‖p‖ ^ m`, so the ratio `m / N` depends only
   on `x`.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
@@ -264,7 +265,8 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ
 
 /-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)` of `x`, that is, one with
 `‖x ^ N p ^ (-m) - 1‖ < 1`. -/
-theorem norm_pow_eq_norm_natCast_zpow_of_admissible {x : K} {N : ℕ} {m : ℤ}
+theorem norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one
+    {x : K} {N : ℕ} {m : ℤ}
     (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : K)‖ ^ m := by
   have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   have hu : ‖x ^ N * (p : K) ^ (-m)‖ = 1 :=
@@ -275,7 +277,7 @@ theorem norm_pow_eq_norm_natCast_zpow_of_admissible {x : K} {N : ℕ} {m : ℤ}
 
 /-- Two admissible pairs `(N, m)` and `(N', m')` of the same element satisfy `m N' = m' N`, so the
 ratio `m / N` depends only on the element. -/
-theorem mul_eq_mul_of_admissible {x : K} {N N' : ℕ} {m m' : ℤ}
+theorem mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one {x : K} {N N' : ℕ} {m m' : ℤ}
     (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) (h' : ‖x ^ N' * (p : K) ^ (-m') - 1‖ < 1) :
     m * N' = m' * N := by
   have hp1 : ‖(p : K)‖ ≠ 1 := by
@@ -283,8 +285,9 @@ theorem mul_eq_mul_of_admissible {x : K} {N N' : ℕ} {m m' : ℤ}
     exact (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt)).ne
   refine zpow_right_injective₀ (norm_pos_iff.mpr natCast_p_ne_zero) hp1
     (?_ : ‖(p : K)‖ ^ (m * N') = ‖(p : K)‖ ^ (m' * N))
-  rw [zpow_mul, zpow_mul, ← norm_pow_eq_norm_natCast_zpow_of_admissible h,
-    ← norm_pow_eq_norm_natCast_zpow_of_admissible h',
+  rw [zpow_mul, zpow_mul,
+    ← norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one h,
+    ← norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one h',
     ← zpow_mul, ← zpow_mul, mul_comm]
 
 omit [Fact p.Prime] [NormedAlgebra ℚ_[p] K] in
@@ -298,7 +301,8 @@ private theorem mul_zpow_neg_pow (x : K) (m : ℤ) (k : ℕ) :
 theorem localIwasawaLog_one : localIwasawaLog p K 1 = 0 := by
   unfold localIwasawaLog
   split_ifs with h
-  · have hm := mul_eq_mul_of_admissible h.choose_spec.2.choose_spec
+  · have hm :=
+      mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one h.choose_spec.2.choose_spec
       (by simp : ‖(1 : K) ^ 1 * (p : K) ^ (-(0 : ℤ)) - 1‖ < 1)
     rw [Nat.cast_one, mul_one, zero_mul] at hm
     rw [hm, one_pow, neg_zero, zpow_zero, mul_one, log_one, mul_zero]
@@ -316,7 +320,7 @@ private theorem inv_natCast_mul_log_eq {x : K} {N N' : ℕ} {m m' : ℤ} (hN : 0
   -- Both principal units have the same power `x ^ (N N') p ^ (-m N')`.
   have hpow : (x ^ N * (p : K) ^ (-m)) ^ N' = (x ^ N' * (p : K) ^ (-m')) ^ N := by
     rw [mul_zpow_neg_pow, mul_zpow_neg_pow, ← pow_mul, ← pow_mul, mul_comm N N',
-      mul_eq_mul_of_admissible h h']
+      mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one h h']
   have hlog := congrArg log hpow
   rw [log_pow_of_norm_sub_one_lt_one h, log_pow_of_norm_sub_one_lt_one h'] at hlog
   have hN0 : (N : K) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'

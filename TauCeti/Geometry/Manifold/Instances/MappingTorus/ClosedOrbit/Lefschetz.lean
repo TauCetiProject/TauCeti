@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Surface
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Zeta
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # The univariate orbit zeta function of a mapping torus and the Lefschetz zeta function

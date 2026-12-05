@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.AnalyticSubst
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
