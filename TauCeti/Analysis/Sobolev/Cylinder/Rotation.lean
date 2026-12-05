@@ -124,9 +124,9 @@ theorem rotateLp_rotateLp (a b : ℝ) (x : Lp E p stripMeasure) :
   filter_upwards [coeFn_rotateLp a (rotateLp b x), coeFn_rotateLp (a + b) x,
     (measurePreserving_rotateStripMap a).quasiMeasurePreserving.ae_eq_comp
       (coeFn_rotateLp b x)] with z h₁ h₂ h₃
-  simp only [Function.comp_apply, rotateStripMap_apply] at h₃
-  rw [h₁, h₂, h₃, add_comm (Int.fract _), Int.fract_add_fract]
-  ring_nf
+  simp only [Function.comp_apply] at h₃
+  rw [← rotateStripMap_apply b, rotateStripMap_rotateStripMap] at h₃
+  rw [h₁, h₂, ← rotateStripMap_apply, h₃, rotateStripMap_apply]
 
 /-- Rotating by `0` is the identity. -/
 @[simp]
@@ -230,6 +230,11 @@ theorem rotate_toW1p (a : ℝ) (ξ : testSection V) :
 theorem rotate_rotate (a b : ℝ) (x : W1p V p) :
     rotate V p a (rotate V p b x) = rotate V p (a + b) x :=
   Subtype.ext <| by simp
+
+/-- Rotating by `0` on `W^{1,p}` is the identity. -/
+@[simp]
+theorem rotate_zero (x : W1p V p) : rotate V p 0 x = x :=
+  Subtype.ext (rotateLp_zero _)
 
 /-- The inverse of the rotation by `a` on `W^{1,p}` is the rotation by `-a`. -/
 @[simp]

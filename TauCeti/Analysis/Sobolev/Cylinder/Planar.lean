@@ -22,17 +22,14 @@ functional at a time. This file compares the two in the coordinate `z = s + i t`
 covers the circle once, cut at the angle `a` rather than at the seam `t = 0` of the fundamental
 domain, so every disc of radius at most `1/2` of the cylinder lies in one of them.
 
-* **Free boundary values.** A test section of the cylinder is a test section of the strip with
-  no boundary condition, so `W^{1,p}` of the cylinder is a closed subspace of the strip space
-  `TauCeti.StripSobolev.W1p ⊤ ⊤ p`, with the same norm
-  (`TauCeti.CylinderSobolev.W1p_le_stripW1p`, `TauCeti.CylinderSobolev.toStripW1p`).
 * **Readings across the seam.** For a functional `ℓ` on `V`, the reading
   `z ↦ ℓ (ξ (Re z, fract (Im z)))` of `x = (ξ, ξ_s, ξ_t)` on the band is an element
   `TauCeti.CylinderSobolev.bandW1pL a ℓ x` of `W^{1,p}` of the band, with weak gradient
   `ℓ ξ_s + i ℓ ξ_t` at `(Re z, fract (Im z))`
   (`TauCeti.CylinderSobolev.value_bandW1pL_ae`, `TauCeti.CylinderSobolev.gradient_bandW1pL_ae`).
   It is the planar reading of the strip (`TauCeti.StripSobolev.planarW1pL`) of the rotation of `x`
-  by `a` (`TauCeti.CylinderSobolev.rotate`), translated from the open strip `{0 < Im z < 1}` to
+  by `a` (`TauCeti.CylinderSobolev.rotate`), viewed in the strip space with free boundary values
+  (`TauCeti.CylinderSobolev.toStripW1p`), translated from the open strip `{0 < Im z < 1}` to
   the band. In particular the reading has no jump across the line `Im z = n`, `n ∈ ℤ`, where
   the band crosses the seam: it is weakly differentiable on the whole band.
 * **Norm equivalence, uniformly in the angle.** The reading has norm at most `3 ‖ℓ‖ ‖x‖`
@@ -45,8 +42,6 @@ domain, so every disc of radius at most `1/2` of the cylinder lies in one of the
 
 ## Main definitions
 
-* `TauCeti.CylinderSobolev.toStripW1p`: `W^{1,p}` of the cylinder inside the strip space with free
-  boundary values.
 * `TauCeti.CylinderSobolev.complexOpenBand a`: the band `{a < Im z < a + 1}` of `ℂ`.
 * `TauCeti.CylinderSobolev.bandW1pL a ℓ`: the reading of a cylinder section by `ℓ` on that band.
 
@@ -65,33 +60,10 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.CylinderSobolev
 
-open StripSobolev (stripMeasure jetClosure_mono complexOpenStrip
+open StripSobolev (stripMeasure complexOpenStrip
   measurePreserving_equivRealProdCLM_complexOpenStrip planarW1pL)
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-! ### The cylinder inside the strip -/
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-variable (V p) in
-/-- **`W^{1,p}` of the cylinder lies in `W^{1,p}` of the strip with free boundary values**: both
-are closures of jets in `Lᵖ(ℝ × [0, 1], V × V × V)`, of fewer test sections for the cylinder. -/
-theorem W1p_le_stripW1p : W1p V p ≤ StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p :=
-  jetClosure_mono testSection_le_strip
-
-variable (V p) in
-/-- The inclusion of `W^{1,p}` of the cylinder into `W^{1,p}` of the strip with free boundary
-values (`TauCeti.CylinderSobolev.W1p_le_stripW1p`), as a linear isometry. -/
-def toStripW1p : W1p V p →ₗᵢ[ℝ] StripSobolev.W1p (⊤ : Submodule ℝ V) ⊤ p where
-  toLinearMap := Submodule.inclusion (W1p_le_stripW1p V p)
-  norm_map' _ := rfl
-
-/-- The inclusion into the strip space does not change the `Lᵖ` jet. -/
-@[simp]
-theorem coe_toStripW1p (x : W1p V p) :
-    (toStripW1p V p x : Lp (V × V × V) p stripMeasure) = x :=
-  (rfl)
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-! ### Bands of height one -/
 
@@ -110,6 +82,11 @@ private def bandToStrip (a : ℝ) : ℂ ≃ᵃⁱ[ℝ] ℂ :=
   AffineIsometryEquiv.constVAdd ℝ ℂ (-(a * I))
 
 private theorem bandToStrip_apply (a : ℝ) (z : ℂ) : bandToStrip a z = -(a * I) + z :=
+  (rfl)
+
+/-- The linear part of the translation `z ↦ z - a i` is the identity, and so is its inverse. -/
+private theorem linearIsometryEquiv_symm_bandToStrip_apply (a : ℝ) (v : ℂ) :
+    (bandToStrip a).linearIsometryEquiv.symm v = v :=
   (rfl)
 
 private theorem coe_complexOpenBand_eq_preimage (a : ℝ) :
@@ -193,9 +170,8 @@ theorem gradient_bandW1pL_ae (a : ℝ) (ℓ : V →L[ℝ] ℝ) (x : W1p V p) :
       (StripSobolev.gradient_planarW1pL_ae ℓ (toStripW1p V p (rotate V p a x))),
     ae_rotate_equivRealProdCLM_bandToStrip a x] with z h₁ h₂ h₃
   simp only [Function.comp_apply] at h₂
-  rw [bandW1pL_apply, h₁, h₂, coe_toStripW1p, ← equivRealProdCLM_apply, h₃]
-  -- The linear part of a translation is the identity.
-  rfl
+  rw [bandW1pL_apply, h₁, h₂, coe_toStripW1p, ← equivRealProdCLM_apply, h₃,
+    linearIsometryEquiv_symm_bandToStrip_apply]
 
 /-- The reading on a band by `ℓ` is bounded by `3 ‖ℓ‖`, uniformly in the band. -/
 theorem norm_bandW1pL_apply_le (a : ℝ) (ℓ : V →L[ℝ] ℝ) (x : W1p V p) :
