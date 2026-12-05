@@ -282,9 +282,10 @@ private def integralModelToSquareRootModelAlgEquiv (D : ℤ) (hD : D % 4 = 0 ∨
   rw [lift_apply]
   ext <;> simp [integralModelToSquareRootModelAlgEquiv, Algebra.smul_def] <;> ring
 
-/-- **The order `ℤ[(D + √D)/2]` is the ring of integers exactly when `D` is fundamental.** The
-subalgebra `TauCeti.QuadraticOrder.toSubalgebra D` of the model `ℚ(√D)` is the integral closure
-of `ℤ` if and only if `D` is a fundamental discriminant. -/
+/-- **The order `ℤ[(D + √D)/2]` is the integral closure of `ℤ` exactly when `D` is fundamental.**
+For every `D ≡ 0, 1 mod 4`, square or not, the subalgebra
+`TauCeti.QuadraticOrder.toSubalgebra D hD` of `QuadraticAlgebra ℚ D 0` is the integral closure of
+`ℤ` in `QuadraticAlgebra ℚ D 0` if and only if `D` is a fundamental discriminant. -/
 theorem toSubalgebra_eq_integralClosure_iff (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     toSubalgebra D hD = integralClosure ℤ (QuadraticAlgebra ℚ (D : ℚ) 0) ↔
       Int.IsFundamentalDiscr D := by
