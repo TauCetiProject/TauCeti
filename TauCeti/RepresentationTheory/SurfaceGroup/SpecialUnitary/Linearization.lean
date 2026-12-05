@@ -47,18 +47,14 @@ The same holds on the real forms. `L` commutes with `M ↦ Mᴴ` and kills scala
 restricts to a real-linear map `𝔰𝔲(r)^{2g} → 𝔰𝔲(r)`
 (`TauCeti.commutatorProductLinearizationSpecialUnitary`), the linearized relation on the tangent
 space of `SU(r)^{2g}` at `x`, and this restriction is onto
-(`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`). Its kernel, the space of
-first-order deformations of `x` inside the relation set, therefore has real dimension
-`(2g - 1)(r² - 1)`
-(`TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`). This is the dimension of
-the space of first-order deformations (the Zariski tangent space) of the framed representation
-variety at a point with trivial trace-free infinitesimal stabilizer.
+(`TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`).
 
 At an arbitrary tuple the annihilator statement holds on the real forms too: an element `Y` of
 `𝔰𝔲(r)` is orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of
 the restricted map exactly when it commutes with every `Aⱼ` and `Bⱼ`
 (`TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`). The
-resulting dimension of the kernel at a tuple with nonzero centralizer is computed in
+resulting dimension of the kernel, `(2g - 1)(r² - 1)` at a point with trivial trace-free
+infinitesimal stabilizer, is computed in
 `TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.Deformation`.
 
 ## Main definitions
@@ -74,9 +70,8 @@ resulting dimension of the kernel at a tuple with nonzero centralizer is compute
   the image of `L_x` is the commutant of the entries of `x`.
 * `TauCeti.range_commutatorProductLinearization`: when the trace-free centralizer of `x` vanishes,
   the image of `L_x` is the space of trace-free matrices.
-* `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`,
-  `TauCeti.finrank_ker_commutatorProductLinearizationSpecialUnitary`: there, the linearized
-  relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`, with kernel of dimension `(2g - 1)(r² - 1)`.
+* `TauCeti.commutatorProductLinearizationSpecialUnitary_surjective`: there, the linearized
+  relation on `𝔰𝔲(r)^{2g}` is onto `𝔰𝔲(r)`.
 * `TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`: the
   orthogonal complement in `𝔰𝔲(r)` of the image of the linearized relation on `𝔰𝔲(r)^{2g}` is the
   trace-free commutant of the entries of `x`.
@@ -539,23 +534,6 @@ theorem commutatorProductLinearizationSpecialUnitary_surjective
   rw [commutatorProductLinearization_suPart, hv]
   exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
 
-/-- For `Y ∈ 𝔰𝔲(r)` and any matrix `N`, the invariant inner product of the skew-Hermitian part of
-`N` with `Y` is `-Re tr (Y N)`. -/
-private theorem reTraceForm_skewAdjointPart (Y : specialUnitaryLieAlgebra (Fin r))
-    (N : Matrix (Fin r) (Fin r) ℂ) :
-    reTraceForm ℂ (Fin r) (Fin r) (skewAdjointPart ℝ N : Matrix (Fin r) (Fin r) ℂ) Y =
-      -((Y : Matrix (Fin r) (Fin r) ℂ) * N).trace.re := by
-  have htr : (star N * (Y : Matrix (Fin r) (Fin r) ℂ)).trace =
-      -star (((Y : Matrix (Fin r) (Fin r) ℂ) * N).trace) := by
-    rw [← Matrix.trace_conjTranspose, conjTranspose_mul, conjTranspose_coe_specialUnitaryLieAlgebra,
-      Matrix.mul_neg, trace_neg, neg_neg, star_eq_conjTranspose]
-  rw [reTraceForm_apply, skewAdjointPart_apply_coe, conjTranspose_coe_specialUnitaryLieAlgebra,
-    Matrix.mul_neg, Matrix.smul_mul, Matrix.sub_mul, trace_neg, trace_smul, trace_sub, htr,
-    trace_mul_comm N]
-  simp only [map_neg, RCLike.re_to_complex, Complex.real_smul, Complex.re_ofReal_mul,
-    Complex.star_def, sub_neg_eq_add, Complex.add_re, Complex.conj_re, invOf_eq_inv]
-  ring
-
 /-- **The annihilator of the linearized relation on `𝔰𝔲(r)`.** An element `Y` of `𝔰𝔲(r)` is
 orthogonal, for the invariant inner product `⟪X, Y⟫ = Re tr(X Yᴴ)`, to every value of the
 linearized relation on `𝔰𝔲(r)^{2g}` exactly when it commutes with every entry of `x`. This is the
@@ -574,38 +552,15 @@ theorem forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_
         fun j ↦ (specialUnitaryPart (Fin r) (v j).1, specialUnitaryPart (Fin r) (v j).2)) Y =
         -((Y : Matrix (Fin r) (Fin r) ℂ) * commutatorProductLinearization x v).trace.re := by
     rw [LieSubalgebra.reTraceForm_apply, coe_commutatorProductLinearizationSpecialUnitary_apply,
-      commutatorProductLinearization_suPart, reTraceForm_skewAdjointPart]
+      commutatorProductLinearization_suPart, reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg
+        (conjTranspose_coe_specialUnitaryLieAlgebra Y), RCLike.re_to_complex]
   refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
   · -- Testing against `su v` and `su (i v)` kills the real and imaginary parts of `tr (Y L v)`.
     have hre := hsu v
     have him := hsu (Complex.I • v)
     rw [h, eq_comm, neg_eq_zero] at hre him
-    rw [map_smul, Matrix.mul_smul, trace_smul, smul_eq_mul, Complex.mul_re, Complex.I_re,
-      Complex.I_im, zero_mul, one_mul, zero_sub, neg_eq_zero] at him
-    exact Complex.ext hre him
-  · rw [LieSubalgebra.reTraceForm_apply, reTraceForm_apply,
-      conjTranspose_coe_specialUnitaryLieAlgebra, Matrix.mul_neg, trace_neg, trace_mul_comm,
-      coe_commutatorProductLinearizationSpecialUnitary_apply, h, neg_zero, map_zero]
-
-/-- **Dimension of the linearized relation set.** At a tuple `x` whose trace-free centralizer
-vanishes, for instance a point of the coprime twisted relation set
-(`TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), the kernel of the linearized relation
-on `𝔰𝔲(r)^{2g}` has real dimension `(2g - 1)(r² - 1)`. -/
-theorem finrank_ker_commutatorProductLinearizationSpecialUnitary
-    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
-    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
-      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
-    finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) =
-      (2 * g - 1) * (r * r - 1) := by
-  have h := LinearMap.finrank_range_add_finrank_ker (commutatorProductLinearizationSpecialUnitary x)
-  rw [LinearMap.range_eq_top.mpr (commutatorProductLinearizationSpecialUnitary_surjective hcent)]
-    at h
-  simp only [finrank_top, Module.finrank_pi_fintype, Module.finrank_prod,
-    finrank_specialUnitaryLieAlgebra, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
-    smul_eq_mul] at h
-  have h2 : g * (r * r - 1 + (r * r - 1)) = 2 * (g * (r * r - 1)) := by ring
-  rw [h2] at h
-  rw [Nat.sub_mul, one_mul, mul_assoc]
-  omega
+    exact Complex.ext hre (by simpa using him)
+  · simp [conjTranspose_coe_specialUnitaryLieAlgebra,
+      trace_mul_comm _ (Y : Matrix (Fin r) (Fin r) ℂ), h]
 
 end TauCeti

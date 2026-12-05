@@ -117,8 +117,7 @@ theorem posDef_reTraceForm : L.reTraceForm.toQuadraticMap.PosDef :=
 
 /-- `Re tr(X Yᴴ)` is nondegenerate on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
 theorem nondegenerate_reTraceForm : L.reTraceForm.Nondegenerate :=
-  L.isSymm_reTraceForm.isRefl.nondegenerate_iff_separatingLeft.mpr
-    (LinearMap.BilinForm.separatingLeft_of_anisotropic L.posDef_reTraceForm.anisotropic)
+  L.reTraceForm.nondegenerate_of_anisotropic L.posDef_reTraceForm.anisotropic
 
 /-- For `x` in `L` with `xᴴ` in `L`, the adjoint of `ad x` for `Re tr(X Yᴴ)` on `L` is `ad xᴴ`. -/
 theorem isAdjointPair_reTraceForm_ad (x : L) (hx : (x : Matrix n n 𝕜)ᴴ ∈ L) :
