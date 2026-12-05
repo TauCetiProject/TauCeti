@@ -9,7 +9,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
-import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -18,7 +20,8 @@ import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 An effective Cartier divisor is a regular immersion of codimension one.
 If an effective Cartier divisor on a locally Noetherian scheme has regular local rings,
 then the ambient local rings at points of the divisor are regular. No regularity is required
-away from the divisor. This supplies the local regularity condition needed to extend covers
+away from the divisor. A regular effective Cartier divisor has stalk order one everywhere
+on its support. This supplies the local regularity condition needed to extend covers
 across a regular divisor.
 
 On an affine chart with equation `a`, the divisor has coordinate ring `A/(a)`. Regularity of
@@ -91,5 +94,27 @@ theorem IsEffectiveCartier.isRegularLocalRing_stalk_of_mem_support
     (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors P haP
   exact .of_ringEquiv (IsLocalization.algEquiv P.primeCompl
     (Localization.AtPrime P) (X.presheaf.stalk x)).toRingEquiv
+
+/-- A regular effective Cartier divisor has order one at every point of its support. -/
+@[simp]
+theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCartier)
+    [TauCeti.AlgebraicGeometry.IsRegular I.subscheme] {x : X} (hx : x ∈ I.support) :
+    I.stalkOrder x = 1 := by
+  have := hI.isRegularLocalRing_stalk_of_mem_support
+    (fun _ ↦ inferInstance) hx
+  obtain ⟨z, rfl⟩ := (I.range_subschemeι ▸ hx : x ∈ Set.range I.subschemeι)
+  have : IsRegularLocalRing (X.presheaf.stalk (I.subschemeι z) ⧸
+      I.stalkIdeal (I.subschemeι z)) :=
+    .of_ringEquiv (I.stalkQuotientStalkIdealEquiv z).symm
+  obtain ⟨a, ha, heq⟩ := hI.exists_stalkIdeal_eq_span_singleton (I.subschemeι z)
+  have hne : I.stalkIdeal (I.subschemeι z) ≠ ⊥ := by
+    rw [heq, ne_eq, Ideal.span_singleton_eq_bot]
+    exact ha.isLeftRegular.ne_zero
+  obtain ⟨b, hb, hb₂⟩ :=
+    (I.stalkIdeal (I.subschemeι z)).exists_mem_notMem_maximalIdeal_sq_of_quotient hne
+  have hlt : I.stalkOrder (I.subschemeι z) < 2 :=
+    lt_of_not_ge fun h ↦ hb₂ (((I.natCast_le_stalkOrder_iff _ 2).mp h) hb)
+  have hle := (I.one_le_stalkOrder_iff _).mpr hx
+  exact le_antisymm (Order.le_of_lt_add_one hlt) hle
 
 end AlgebraicGeometry.Scheme.IdealSheafData
