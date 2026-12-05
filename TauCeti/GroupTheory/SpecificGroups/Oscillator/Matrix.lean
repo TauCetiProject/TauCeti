@@ -66,7 +66,7 @@ theorem toMatrix_def (g : Oscillator) : toMatrix g =
   (rfl)
 
 /-- **Matrix realization of the oscillator group**: `toMatrix` is multiplicative. -/
-theorem toMatrix_mul (g h : Oscillator) : toMatrix (g * h) = toMatrix g * toMatrix h := by
+@[simp] theorem toMatrix_mul (g h : Oscillator) : toMatrix (g * h) = toMatrix g * toMatrix h := by
   have hu : (Circle.exp (-g.angle) : ℂ) * conj (Circle.exp (-g.angle) : ℂ) = 1 := by
     rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]
   have hnorm (z : ℂ) : (normSq z : ℂ) = z * conj z := (mul_conj z).symm
@@ -111,5 +111,15 @@ theorem toMatrix_eq_one_iff (g : Oscillator) :
 /-- The matrix realization sends the identity oscillator to the identity matrix. -/
 @[simp] theorem toMatrix_one : toMatrix 1 = 1 :=
   (toMatrix_eq_one_iff 1).2 ⟨one_w, one_delta, 0, by simp⟩
+
+/-- The matrix realization of the oscillator group as a monoid homomorphism. -/
+noncomputable def toMatrixHom : Oscillator →* Matrix (Fin 3) (Fin 3) ℂ where
+  toFun := toMatrix
+  map_one' := toMatrix_one
+  map_mul' := toMatrix_mul
+
+/-- The underlying function of `toMatrixHom` is `toMatrix`. -/
+@[simp] theorem coe_toMatrixHom : ⇑toMatrixHom = toMatrix :=
+  (rfl)
 
 end TauCeti.Oscillator
