@@ -64,6 +64,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 * `Finset.sum_Ico_one_sub_one_const`: `∑ _k ∈ Ico 1 (n - 1), c = (n - 2) * c` for `2 ≤ n`.
 * `Finset.sum_Icc_eq_add_sum_range`: `(∑ i ∈ Icc (-(a : ℤ)) b, F i) + F 0` equals the sum of `F j`
   over `j ∈ range (b + 1)` plus the sum of `F (-(j : ℤ))` over `j ∈ range (a + 1)`.
+* `Finset.sum_Ico_neg_zero_eq_sum_range`: reindex the sum over `-a ≤ j < 0` by
+  `k < a`, with summand `F (-(k : ℤ) - 1)`.
 * `Finset.sum_Ioc_neg_zero_eq_sum_range`: the sum of `F j` over `-a < j ≤ 0` is the sum of
   `F (-(k : ℤ))` over `k < a`.
 * `Finset.sum_Ioc_zero_natCast_eq_sum_range`: the sum of `F j` over `0 < j ≤ b` is the sum of
@@ -216,6 +218,13 @@ theorem sum_Ioc_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ →
     omega
   · simp only [mem_Ioc] at hj
     rw [Int.toNat_of_nonneg (by omega), neg_neg]
+
+/-- Reindexing a negative integer interval: the sum of F j over -a ≤ j < 0 is the sum
+of F (-(k : ℤ) - 1) over k < a. -/
+theorem sum_Ico_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (a : ℕ) :
+    ∑ j ∈ Ico (-(a : ℤ)) 0, F j = ∑ k ∈ range a, F (-(k : ℤ) - 1) := by
+  rw [← sum_Ico_add_right_sub_eq (f := F) (-(a : ℤ)) 0 1,
+    Ico_add_one_add_one_eq_Ioc, sum_Ioc_neg_zero_eq_sum_range]
 
 /-- Reindexing a positive integer interval: the sum of `F j` over `0 < j ≤ b` is the sum of
 `F (k + 1)` over `k < b`. -/
