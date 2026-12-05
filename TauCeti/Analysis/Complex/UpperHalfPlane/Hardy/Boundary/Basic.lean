@@ -104,7 +104,7 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
   have htlim : Tendsto t atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
   let g (n : ℕ) (x : ℝ) := F (x + t n * I)
-  have hLp (n : ℕ) : MemLp (g n) p volume := hF.memLp_slice (ht n)
+  have hLp (n : ℕ) : MemLp (g n) p volume := hF.memLp_slice (zero_lt_one.trans hp).ne' (ht n)
   let u (n : ℕ) : Lp ℂ p (volume : Measure ℝ) := (hLp n).toLp _
   let C := (upperHalfPlaneHardyNorm p F).toReal
   have hu (n : ℕ) : u n ∈ closedBall 0 C := by
@@ -213,11 +213,12 @@ theorem toLp_slice_eq_convolutionLp [Fact (1 ≤ p)] (hF : MemUpperHalfPlaneHard
     (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p volume)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     {y : ℝ} (hy : 0 < y) :
-    (hF.memLp_slice hy).toLp _ = convolutionLp hp_top
+    (hF.memLp_slice (zero_lt_one.trans hp).ne' hy).toLp _ = convolutionLp hp_top
       (upperHalfPlanePoissonKernel ((y : ℂ) * I)) volume (hf.toLp f) := by
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)
-  refine Lp.ext ((hF.memLp_slice hy).coeFn_toLp.trans ((EventuallyEq.of_eq ?_).trans
-    (convolutionLp_ae_eq_convolution hp_top hk hf).symm))
+  refine Lp.ext ((hF.memLp_slice (zero_lt_one.trans hp).ne' hy).coeFn_toLp.trans
+    ((EventuallyEq.of_eq ?_).trans
+      (convolutionLp_ae_eq_convolution hp_top hk hf).symm))
   rw [← upperHalfPlanePoissonIntegralFun_add_mul_I_eq_convolution]
   funext x
   exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim
@@ -245,7 +246,8 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     rw [Module.finrank_self, pow_one, smul_eq_mul, smul_eq_mul, ← div_eq_inv_mul x y,
       upperHalfPlanePoissonKernel_div I hy.ne', inv_mul_cancel_left₀ hy.ne']
   rw [hk, ← hF.toLp_slice_eq_convolutionLp hp hp_top hLp hlim hy]
-  exact eLpNorm_congr_ae ((hF.memLp_slice hy).coeFn_toLp.sub hLp.coeFn_toLp)
+  exact eLpNorm_congr_ae
+    ((hF.memLp_slice (zero_lt_one.trans hp).ne' hy).coeFn_toLp.sub hLp.coeFn_toLp)
 
 end MemUpperHalfPlaneHardy
 
