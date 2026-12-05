@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
@@ -145,16 +146,6 @@ variable (p : ℕ) [Fact p.Prime] {W₀ k R B S : Type*} [CommRing W₀] [CommRi
   [Algebra (WittVector p R) R] [IsScalarTower W₀ (WittVector p R) R] [Algebra W₀ S]
   [Algebra (WittVector p R) S] [IsScalarTower W₀ (WittVector p R) S]
 
-private theorem compatibleSMul_of_surjective
-    (hW₀ : Function.Surjective (algebraMap W₀ k)) :
-    TensorProduct.CompatibleSMul W₀ k R B :=
-  ⟨fun a r b ↦ by obtain ⟨w, rfl⟩ := hW₀ a; rw [algebraMap_smul, algebraMap_smul, smul_tmul]⟩
-
-private theorem equivOfCompatibleSMul_tmul [TensorProduct.CompatibleSMul W₀ k R B]
-    (r : R) (b : B) :
-    TensorProduct.equivOfCompatibleSMul k W₀ (WittVector p R) R B (r ⊗ₜ[W₀] b) =
-      r ⊗ₜ[k] b := (rfl)
-
 variable [CharP R p] [PerfectRing R p] [CharP B p]
   (hW₀ : Function.Surjective (algebraMap W₀ k))
   (hR' : ∀ x : WittVector p R, algebraMap (WittVector p R) R x = x.coeff 0)
@@ -173,7 +164,8 @@ private theorem rTensor_algebraLinearMap_bijective :
 
 /-- Modulo `p`, `S ⊗[W₀] B ≃ₗ[S] S ⊗[W(R)] (R ⊗[k] B)`, sending `s ⊗ₜ b` to `s ⊗ₜ (1 ⊗ₜ b)`. -/
 def tensorModPEquiv : S ⊗[W₀] B ≃ₗ[S] S ⊗[WittVector p R] (R ⊗[k] B) :=
-  letI := compatibleSMul_of_surjective (R := R) (B := B) hW₀
+  letI : TensorProduct.CompatibleSMul W₀ k R B :=
+    TensorProduct.CompatibleSMul.of_algebraMap_surjective R B hW₀
   (TensorProduct.AlgebraTensorModule.cancelBaseChange W₀ (WittVector p R) S S B).symm ≪≫ₗ
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl S S)
       ((LinearEquiv.ofBijective _ (rTensor_algebraLinearMap_bijective p hR')) ≪≫ₗ
@@ -182,8 +174,9 @@ def tensorModPEquiv : S ⊗[W₀] B ≃ₗ[S] S ⊗[WittVector p R] (R ⊗[k] B)
 @[simp]
 theorem tensorModPEquiv_tmul (s : S) (b : B) :
     tensorModPEquiv p hW₀ hR' (s ⊗ₜ[W₀] b) = s ⊗ₜ[WittVector p R] (1 ⊗ₜ[k] b) := by
-  have := compatibleSMul_of_surjective (R := R) (B := B) hW₀
-  simp [tensorModPEquiv, equivOfCompatibleSMul_tmul]
+  have : TensorProduct.CompatibleSMul W₀ k R B :=
+    TensorProduct.CompatibleSMul.of_algebraMap_surjective R B hW₀
+  simp [tensorModPEquiv]
 
 @[simp]
 theorem tensorModPEquiv_symm_tmul (s : S) (r : R) (b : B) :
