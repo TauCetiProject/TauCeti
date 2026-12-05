@@ -16,8 +16,7 @@ truncate `X k` at levels `r k → ∞` with `TauCeti.Probability.centeredTruncat
 Hartman–Wintner law uses the levels `r k = η * √(k / log (log k))` for a fixed `η > 0`: it splits
 `X k - E[X k]` into the bounded part `Y k`, the centered truncation, which is bounded by
 `2 * r k` (`TauCeti.Probability.norm_centeredTruncation_le`), and a residual whose partial sums
-are `o(√(n * log (log n)))`
-(`TauCeti.Probability.ae_tendsto_sum_sub_integral_sub_centeredTruncation_div_sqrt_mul_log_log`).
+are almost surely `o(√(n * log (log n)))`.
 Let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second moments of the bounded parts; the
 `Y k` are centered, so when the `X k` are moreover independent, `B n` is the variance of the
 partial sum `∑ k < n, Y k`, through which Kolmogorov's exponential bounds and his law of the
