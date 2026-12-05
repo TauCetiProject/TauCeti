@@ -17,9 +17,11 @@ with trivial left radical on `𝔤`, and let `𝔤 = t + Σ F_i` be a root-plane
 image `t` of the Lie algebra of `T`, with roots `α_i` and `𝔪 = ⨆ i, F_i`. Let `G` act smoothly on
 a manifold `M` with a nondegenerate two-form `σ` and a coadjoint-equivariant moment map
 `μ : M → 𝔤*` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). For a set `U ⊆ M`, the torus `T`
-acts on the cross-section `Y = {x ∈ U | μ(x) ∈ 𝔪°}` when `U` is `T`-invariant, and for open `U`
-the cross-section is a Hamiltonian `T`-space as soon as it is regular
-(`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.TorusAction`). Fix `X ∈ t` at
+acts on the cross-section `Y = {x ∈ U | μ(x) ∈ 𝔪°}` when `U` is `T`-invariant. For open
+`T`-invariant `U`, if the cross-section is regular, `T` preserves `σ` and `T` has a Lie group
+structure with smooth inclusion into `G`, the cross-section carries Hamiltonian torus data
+(`TauCeti.IsRootPlaneDecomposition.hamiltonianTorusData_crossSection`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.TorusAction`). Fix `X ∈ t` at
 which no root vanishes, with open Weyl chamber `C°`, and let `μ₊` be the chamber map
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`). This file treats the part of `M` over `C°`.
 
@@ -28,8 +30,8 @@ which no root vanishes, with open Weyl chamber `C°`, and let `μ₊` be the cha
   (`TauCeti.IsRootPlaneDecomposition.exists_eq_and_forall_apply_ne_zero_of_chamberMap`, in
   `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`), so `Y` is regular
   (`forall_surjective_dualRestrict_comp_differential_of_chamberMap`, in the namespace
-  `TauCeti.IsRootPlaneDecomposition`), so a symplectic submanifold and, for `T`-invariant `U`, a
-  Hamiltonian `T`-space.
+  `TauCeti.IsRootPlaneDecomposition`), so a symplectic submanifold and, under the hypotheses
+  above, carries Hamiltonian torus data.
 * **The stabilizer comparison.** At every point `y` of `Y` with `μ₊(y) ∈ C°`, the stabilizer of
   `y` in `G` lies in `T` (`TauCeti.IsRootPlaneDecomposition.stabilizer_le_of_apply_eq`, in
   `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`). So it is the
@@ -47,7 +49,7 @@ convexity theorem for `T` on such cross-sections.
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
 * `forall_surjective_dualRestrict_comp_differential_of_chamberMap`: over the open chamber the
-  cross-section is regular, hence a symplectic submanifold and a Hamiltonian `T`-space.
+  cross-section is regular, hence a symplectic submanifold carrying Hamiltonian torus data.
 * `map_subtype_stabilizer_crossSection`: the stabilizer comparison.
 
 ## References
@@ -146,8 +148,9 @@ include hD hT hB hsep hF ht hX hσn hUc in
 surjective at every point of the cross-section `{x ∈ U | μ(x) ∈ 𝔪°}`, so that the cross-section
 is a symplectic submanifold
 (`isSymplecticSubmanifoldEmbedding_coe_crossSection_of_isRootPlaneDecomposition`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`) and, when `U` is `T`-invariant, a Hamiltonian
-`T`-space (`TauCeti.IsRootPlaneDecomposition.hamiltonianTorusData_crossSection`). This applies to
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`) and, when `U` is `T`-invariant, `T` preserves `σ`
+and `T` has a Lie group structure with smooth inclusion into `G`, carries Hamiltonian torus data
+(`TauCeti.IsRootPlaneDecomposition.hamiltonianTorusData_crossSection`). This applies to
 `U = μ₊⁻¹(C°)` itself, which is open
 (`TauCeti.IsRootPlaneDecomposition.isOpen_setOf_chamberMap_mem_openChamber`) and `G`-invariant. -/
 theorem forall_surjective_dualRestrict_comp_differential_of_chamberMap :

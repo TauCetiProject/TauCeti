@@ -25,8 +25,8 @@ set `U ⊆ M`, the cross-section `Y = {x ∈ U | μ(x) ∈ 𝔪°}` is an embedd
 the covector of a regular point of `t` there
 (`isSymplecticSubmanifoldEmbedding_coe_crossSection_of_isRootPlaneDecomposition`, in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`). This file shows that the torus `T` acts on it, and that `Y`
-is then a Hamiltonian `T`-space. This is the input for deducing Kirwan's convexity theorem for `G`
-from the convexity theorem for `T` on such cross-sections.
+then carries Hamiltonian torus data. This is the input for deducing Kirwan's convexity theorem for
+`G` from the convexity theorem for `T` on such cross-sections.
 
 * **The action.** Every covector vanishing on `𝔪` is fixed by `T`
   (`TauCeti.IsRootPlaneDecomposition.le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator`),
@@ -38,8 +38,11 @@ from the convexity theorem for `T` on such cross-sections.
 * **The Hamiltonian torus action.** If `T` preserves `σ`, the restriction `x ↦ μ(x) ∘ dι` of `μ`
   along the differential `dι` of the inclusion `ι : T → G` is a moment map of the action of `T`
   on `M`, invariant since `T` is commutative, and pulling back along the `T`-equivariant inclusion
-  of `Y` makes `Y` a Hamiltonian `T`-space, with form `σ|_Y` and moment map `y ↦ μ(y) ∘ dι`
-  (`TauCeti.IsRootPlaneDecomposition.hamiltonianTorusData_crossSection`).
+  of `Y` gives `Y` Hamiltonian torus data: an equivariant moment map `y ↦ μ(y) ∘ dι` for the
+  `T`-invariant form `σ|_Y` (`TauCeti.IsRootPlaneDecomposition.hamiltonianTorusData_crossSection`).
+  When `σ` is nondegenerate and `μ(y)` is the covector of a regular point of `t` at every point
+  of `Y`, the form `σ|_Y` is symplectic
+  (`isSymplecticSubmanifoldEmbedding_coe_crossSection_of_isRootPlaneDecomposition`).
 
 Over the open Weyl chamber of a maximal torus, the cross-section is regular and the stabilizers of
 the action of `T` are those of `G`; these results need the Weyl chamber and are in
@@ -55,7 +58,7 @@ the action of `T` are those of `G`; these results need the Weyl chamber and are 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
 * `contMDiffSMul_crossSection`: `T` acts smoothly on the cross-section.
-* `hamiltonianTorusData_crossSection`: the cross-section is a Hamiltonian `T`-space.
+* `hamiltonianTorusData_crossSection`: the cross-section carries Hamiltonian torus data.
 
 ## References
 
@@ -107,8 +110,9 @@ and `T` acts on it by `g • y = (g : G) • y`. -/
 def crossSectionMulAction (U : Set M) (hU : ∀ g ∈ T, ∀ x ∈ U, g • x ∈ U) :
     MulAction T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} where
   smul g y := ⟨(g : G) • (y : M), hU g g.property y y.property.1, by
-    rw [hμ, (le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator ht hD hB hsep hα
-      y.property.2 g.property : _ = _)]
+    rw [hμ, Representation.mem_stabilizer.mp
+      (le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator ht hD hB hsep hα
+        y.property.2 g.property)]
     exact y.property.2⟩
   one_smul y := Subtype.ext (one_smul G (y : M))
   mul_smul g h y := Subtype.ext (mul_smul (g : G) (h : G) (y : M))
@@ -125,7 +129,7 @@ theorem coe_smul_crossSection (g : T)
 
 end Action
 
-/-! ### The cross-section as a Hamiltonian torus space -/
+/-! ### Hamiltonian torus data on the cross-section -/
 
 section Hamiltonian
 
@@ -164,7 +168,7 @@ theorem contMDiffSMul_crossSection :
   (h.isSmoothEmbedding_coe_crossSection hreg hn).contMDiffSMul hTs fun _ _ ↦ rfl
 
 include hTs in
-/-- **The cross-section is a Hamiltonian torus space.** Let `T` preserve `σ`, and give `T` a Lie
+/-- **Hamiltonian torus data on the cross-section.** Let `T` preserve `σ`, and give `T` a Lie
 group structure whose inclusion `ι : T → G` is smooth. Then the cross-section
 `Y = {x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant open set `U`, with its submanifold structure, the
 restricted form `σ|_Y` and the action of `T`, carries Hamiltonian torus data with moment map
