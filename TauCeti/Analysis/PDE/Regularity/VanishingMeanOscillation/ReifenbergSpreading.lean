@@ -35,7 +35,7 @@ spread at every ball of a Reifenberg-flat domain on which `a` has small mean osc
   `x₀`, that `⨍_{B(x₀, R/2)} 1_Ω ‖a - A‖ ≤ δ λ` for a constant elliptic matrix `A`, and that `Ω`
   has exterior measure density `κ > 0` up to the scale `R`. If `dist x x₀ + r ≤ R / 16` and some
   `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then `|{f > N t} ∩ B(x, r)| < ε |B(x₀, R)|`.
-  Here `N > 1` depends only on `n`, `λ` and `Λ`, and `δ > 0` only on these, `κ` and `ε`.
+  Here `N > 1` depends only on `n`, `λ`, `Λ` and `κ`, and `δ > 0` only on these and `ε`.
 * **At every ball of a Reifenberg-flat domain**
   (`TauCeti.PDE.exists_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFlat`). Let `Ω` be
   `(δ, R₀)`-Reifenberg flat (`Set.IsReifenbergFlat`) and let `a` have mean oscillation at most `δ λ`
@@ -188,15 +188,15 @@ private theorem one_div_eight_pow_mul_measureReal_ball_le_of_isReifenbergFlat
     measureReal_nonneg) h'
 
 /-- **Spreading of the level sets of the gradient's maximal function near a flat boundary piece.**
-For `0 < λ`, `Λ` and an exterior density `κ > 0` there is `N > 1`, depending only on `n`, `λ` and
-`Λ`, such that for every `ε > 0` some `δ > 0` has the following property. Let `Ω ⊆ ℝ^{n+1}` be open,
-of finite measure, with `κ |B(z, ρ)| ≤ |B(z, ρ) \ Ω|` for `z ∉ Ω` and `0 < ρ ≤ r₀`. Let `a` be
+For `0 < λ`, `Λ` and an exterior density `κ > 0` there is `N > 1`, depending only on `n`, `λ`, `Λ`
+and `κ`, such that for every `ε > 0` some `δ > 0` has the following property. Let `Ω ⊆ ℝ^{n+1}` be
+open, of finite measure, with `κ |B(z, ρ)| ≤ |B(z, ρ) \ Ω|` for `z ∉ Ω` and `0 < ρ ≤ r₀`. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `G ∈ L²(Ω)`, and let
 `u ∈ H¹₀(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`. Let `R ≤ r₀`, let `ν` be a unit vector,
 and suppose that inside `B(x₀, R)` the set `Ω` is trapped between the hyperplanes
 `⟪z - x₀, ν⟫ = ±δ R`, and that a constant matrix `A`, uniformly elliptic on `Ω` with the same
-constants, has `⨍_{B(x₀, R/2)} 1_Ω ‖a - A‖ ≤ δ λ`. Let `f = M(‖1_Ω ∇u‖²)` and `g = M(‖1_Ω G‖²)`.
-If `dist x x₀ + r ≤ R / 16` and some `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
+constants, has `⨍_{B(x₀, R/2)} 1_Ω ‖a - A‖ ≤ δ λ`. Let `f = M(‖1_Ω ∇u‖²)` and `g = M(‖1_Ω G‖²)`. If
+`dist x x₀ + r ≤ R / 16` and some `y ∈ B(x, r)` has `f(y) ≤ t` and `g(y) ≤ δ λ² t`, then
 
 `|{f > N t} ∩ B(x, r)| < ε |B(x₀, R)|`. -/
 theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset {lam Lam κ : ℝ}
@@ -260,7 +260,7 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset {lam
     · rw [dist_eq_norm, add_sub_cancel_left, norm_smul, hν, Real.norm_of_nonneg (by positivity)]
       linarith
     · rw [mem_ofPred_eq, add_sub_cancel_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
-      nlinarith
+      nlinarith [hδ2]
   -- The comparison with a flat problem on `B(x₀, R/4)` above `H = {δ R < ⟪z - x₀, ν⟫}`.
   set H : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
     ⟨{z | δ * R < ⟪z - x₀, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
@@ -278,7 +278,7 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subset {lam
       rw [hH, inner_sub_left]
       constructor <;> intro h <;> linarith)
     hv0 hvA (((memLp_indicator_iff_restrict Omega.isOpen.measurableSet.nullMeasurableSet).2
-      (Lp.memLp _)).restrict _) (by linarith) hy hMu (by linarith) (hηt.trans_eq (by ring))
+      (Lp.memLp _)).restrict _) (by linarith) hy hMu hη1 (hηt.trans_eq (by ring))
   rw [Fintype.card_fin, ofReal_pow_mul_mul_volume_ball (x' := x₀) (by norm_num : (0 : ℝ) < 8),
     show 8 * (R / 4 / 2) = R by ring] at hle
   exact hle.trans_lt (ENNReal.mul_lt_mul_left hV0 measure_ball_lt_top.ne
