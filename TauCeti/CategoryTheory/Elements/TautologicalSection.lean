@@ -22,10 +22,12 @@ For a set-valued functor `X : C ⥤ Type w` with projection
 
 * `CategoryTheory.Functor.tautologicalSection` and `tautologicalSection_app_apply`:
   the tautological section on `X.Elements` and its evaluation formula.
-* `CategoryTheory.Functor.mem_preimage_tautologicalSection_iff` and
-  `CategoryTheory.Functor.preimageTautologicalIsoFiber`: for a subfunctor `U : Subfunctor X`,
-  characterization of its preimage along `tautologicalSection X` and identification with
-  `fiberFunctor X U.ι`.
+* `CategoryTheory.Functor.mem_preimage_tautologicalSection_iff`,
+  `CategoryTheory.Functor.preimageTautologicalIsoFiber`, and
+  `CategoryTheory.Functor.preimage_tautologicalSection_ι_comp`: for a subfunctor
+  `U : Subfunctor X`, characterization of its preimage along `tautologicalSection X`,
+  identification with `fiberFunctor X U.ι`, and the induced factorization of the preimage
+  inclusion composed with `tautologicalSection X`.
 
 ## References
 
@@ -102,6 +104,8 @@ noncomputable def preimageTautologicalIsoFiber (U : Subfunctor X) :
 
 /-- Action of `(preimageTautologicalIsoFiber X U).hom.app a` read through
 `fiberFunctor.objEquiv`. -/
+-- `show`, `@Set.Elem`, and `@Subtype.val` normalize the functor-composition domain/codomain and
+-- subfunctor/fiber subtypes for `simpNF`.
 @[simp]
 lemma objEquiv_preimageTautologicalIsoFiber_hom_app (U : Subfunctor X) (a : X.Elements)
     (h : @Set.Elem PUnit.{w + 1}
@@ -116,5 +120,22 @@ lemma objEquiv_preimageTautologicalIsoFiber_hom_app (U : Subfunctor X) (a : X.El
   simp only [preimageTautologicalIsoFiber, NatIso.ofComponents_hom_app, TypeCat.hom_ofHom,
     TypeCat.Fun.coe_mk]
   exact congrArg Subtype.val ((fiberFunctor.objEquiv X U.ι a).apply_symm_apply _)
+
+/-- The inclusion of the preimage of `U` along `tautologicalSection X`, followed by
+`tautologicalSection X`, factors through `preimageTautologicalIsoFiber X U` and
+`fiberFunctor.proj X U.ι`. -/
+lemma preimage_tautologicalSection_ι_comp (U : Subfunctor X) :
+    ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).ι ≫
+        tautologicalSection X =
+      (preimageTautologicalIsoFiber X U).hom ≫ fiberFunctor.proj X U.ι ≫
+        (Elements.π X).whiskerLeft U.ι := by
+  refine NatTrans.ext (funext fun a ↦ ?_)
+  ext ⟨p, hp⟩
+  simp only [NatTrans.comp_app, whiskerLeft_app, ConcreteCategory.comp_apply,
+    TypeCat.Fun.toFun_apply, Subfunctor.ι_app]
+  rw [tautologicalSection_app_apply, fiberFunctor.proj_app_apply]
+  simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+  exact (congrArg Subtype.val
+    (objEquiv_preimageTautologicalIsoFiber_hom_app X U a ⟨p, hp⟩)).symm
 
 end CategoryTheory.Functor

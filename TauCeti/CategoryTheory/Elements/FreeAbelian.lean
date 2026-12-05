@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Elements.Fiber
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 import Mathlib.Algebra.DirectSum.Finsupp
-import Mathlib.Algebra.FreeAbelianGroup.Finsupp
+import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -85,16 +85,6 @@ lemma tensorTautologicalSection_app_apply (N : C ⥤ AddCommGrpCat.{w}) (a : X.E
       n ⊗ₜ[ℤ] FreeAddCommGroup.of a.val := by
   rfl
 
-/-- The canonical `ℤ`-basis of `FreeAddCommGroup α`. -/
-private noncomputable def freeAddCommGroupBasis (α : Type w) :
-    Module.Basis α ℤ (FreeAddCommGroup α) :=
-  Module.Basis.ofRepr (FreeAddCommGroup.equivFinsupp α).toIntLinearEquiv
-
-@[simp]
-private lemma freeAddCommGroupBasis_apply {α : Type w} (x : α) :
-    freeAddCommGroupBasis α x = FreeAddCommGroup.of x := by
-  simp [freeAddCommGroupBasis, FreeAddCommGroup.equivFinsupp]
-
 open Classical in
 /-- Objectwise isomorphism `((elementsLeftKan X).obj (π ⋙ N)).obj c ≅ (N ⊗ ℤ[X]).obj c`,
 constructed from `finsuppLEquivDirectSum` and `TensorProduct.equivFinsuppOfBasisRight`. -/
@@ -104,7 +94,7 @@ private noncomputable def elementsLeftKanCompIsoObj (N : C ⥤ AddCommGrpCat.{w}
   let e : (DirectSum (X.obj c) fun _ : X.obj c ↦ N.obj c) ≃+
       TensorProduct ℤ (N.obj c) (FreeAddCommGroup (X.obj c)) :=
     ((finsuppLEquivDirectSum ℤ (N.obj c) (X.obj c)).symm.trans
-      (TensorProduct.equivFinsuppOfBasisRight (freeAddCommGroupBasis (X.obj c))).symm).toAddEquiv
+      (TensorProduct.equivFinsuppOfBasisRight (FreeAddCommGroup.basis (X.obj c))).symm).toAddEquiv
   elementsLeftKan.objIsoDirectSum X (Elements.π X ⋙ N) c ≪≫ e.toAddCommGrpIso
 
 open Classical in
@@ -124,14 +114,13 @@ private lemma ι_comp_elementsLeftKanCompIsoObj_hom (N : C ⥤ AddCommGrpCat.{w}
   rw [hι]
   have h1 : (finsuppLEquivDirectSum ℤ (N.obj c) (X.obj c)).symm
       (DirectSum.of (fun _ : X.obj c ↦ N.obj c) x n) = Finsupp.single x n := by
-    rw [LinearEquiv.symm_apply_eq, finsuppLEquivDirectSum_single]
-    rfl
-  have h2 : (TensorProduct.equivFinsuppOfBasisRight (freeAddCommGroupBasis (X.obj c))).symm
+    rw [LinearEquiv.symm_apply_eq, finsuppLEquivDirectSum_single, DirectSum.lof_eq_of]
+  have h2 : (TensorProduct.equivFinsuppOfBasisRight (FreeAddCommGroup.basis (X.obj c))).symm
       (Finsupp.single x n) = n ⊗ₜ[ℤ] FreeAddCommGroup.of x := by
     rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply, Finsupp.sum_single_index (by simp),
-      freeAddCommGroupBasis_apply]
+      FreeAddCommGroup.basis_apply]
   exact (congrArg (TensorProduct.equivFinsuppOfBasisRight
-    (freeAddCommGroupBasis (X.obj c))).symm h1).trans h2
+    (FreeAddCommGroup.basis (X.obj c))).symm h1).trans h2
 
 /-- Natural isomorphism `(elementsLeftKan X).obj (π ⋙ N) ≅ N ⊗ ℤ[X]` sending the summand at `x`
 to `n ⊗ₜ [x]`. -/
@@ -152,6 +141,69 @@ lemma ι_comp_elementsLeftKanCompIso_hom_app (N : C ⥤ AddCommGrpCat.{w}) (c : 
       (tensorTautologicalSection X N).app (X.elementsMk c x) :=
   ι_comp_elementsLeftKanCompIsoObj_hom X N c x
 
+/-- Inverse map for `elementsLeftKanFreeFiberIsoObj`: sends each generator `y : Y.obj c` to the
+generator `⟨y, rfl⟩` in the `f.app c y`-th summand of the direct sum. -/
+private noncomputable def elementsLeftKanFreeFiberIsoObjInv {Y : C ⥤ Type w} (f : Y ⟶ X) (c : C) :
+    (Y ⋙ AddCommGrpCat.free).obj c ⟶
+      ((elementsLeftKan X).obj (fiberFunctor X f ⋙ AddCommGrpCat.free)).obj c :=
+  (AddCommGrpCat.adj.homEquiv (Y.obj c) _).symm <| TypeCat.ofHom fun y ↦
+    (AddCommGrpCat.adj.homEquiv _ _
+      (elementsLeftKan.ι X (fiberFunctor X f ⋙ AddCommGrpCat.free) c (f.app c y)))
+      ((fiberFunctor.objEquiv X f (X.elementsMk c (f.app c y))).symm ⟨y, rfl⟩)
+
+/-- Summand round-trip for `elementsLeftKanFreeFiberIsoObj`: projecting a fiber generator to
+`Y.obj c` and re-inserting it via `elementsLeftKanFreeFiberIsoObjInv` is the identity. -/
+private lemma elementsLeftKanFreeFiberIsoObj_hom_inv_id {Y : C ⥤ Type w} (f : Y ⟶ X) (c : C) :
+    (elementsLeftKan.desc X fun x ↦
+      AddCommGrpCat.free.map ((fiberFunctor.proj X f).app (X.elementsMk c x))) ≫
+        elementsLeftKanFreeFiberIsoObjInv X f c = 𝟙 _ :=
+  elementsLeftKan.hom_ext X fun x ↦ by
+    simp only [elementsLeftKan.ι_comp_desc_assoc, Category.comp_id,
+      elementsLeftKanFreeFiberIsoObjInv]
+    apply (AddCommGrpCat.adj.homEquiv _ _).injective
+    rw [Adjunction.homEquiv_naturality_left]
+    dsimp only [Functor.comp_obj, Elements.π_obj]
+    rw [Equiv.apply_symm_apply]
+    ext y
+    obtain ⟨⟨y, hy⟩, rfl⟩ := (fiberFunctor.objEquiv X f (X.elementsMk c x)).symm.surjective y
+    simp only [ConcreteCategory.comp_apply, TypeCat.Fun.toFun_apply, TypeCat.hom_ofHom,
+      TypeCat.Fun.coe_mk]
+    rw [fiberFunctor.proj_app_apply, Equiv.apply_symm_apply]
+    let φ (z : X.obj c) (hz : f.app c y = z) :=
+      (AddCommGrpCat.adj.homEquiv _ _
+        (elementsLeftKan.ι X (fiberFunctor X f ⋙ AddCommGrpCat.free) c z))
+        ((fiberFunctor.objEquiv X f (X.elementsMk c z)).symm ⟨y, hz⟩)
+    exact Eq.rec (motive := fun z hz ↦ φ (f.app c y) rfl = φ z hz) rfl hy
+
+/-- Generator round-trip for `elementsLeftKanFreeFiberIsoObj`: inserting `y : Y.obj c` into the
+`f.app c y`-th summand and projecting back recovers `y`. -/
+private lemma elementsLeftKanFreeFiberIsoObj_inv_hom_id {Y : C ⥤ Type w} (f : Y ⟶ X) (c : C) :
+    elementsLeftKanFreeFiberIsoObjInv X f c ≫
+      (elementsLeftKan.desc X fun x ↦
+        AddCommGrpCat.free.map ((fiberFunctor.proj X f).app (X.elementsMk c x))) = 𝟙 _ := by
+  apply (AddCommGrpCat.adj.homEquiv _ _).injective
+  dsimp only [Functor.comp_obj, elementsLeftKanFreeFiberIsoObjInv]
+  rw [Adjunction.homEquiv_naturality_right, Equiv.apply_symm_apply, Adjunction.homEquiv_id]
+  ext y
+  let y₀ : (fiberFunctor X f).obj (X.elementsMk c (f.app c y)) :=
+    (fiberFunctor.objEquiv X f (X.elementsMk c (f.app c y))).symm ⟨y, rfl⟩
+  let g : (fiberFunctor X f).obj (X.elementsMk c (f.app c y)) ⟶ Y.obj c :=
+    (fiberFunctor.proj X f).app (X.elementsMk c (f.app c y))
+  have hι := ConcreteCategory.congr_hom
+    (elementsLeftKan.ι_comp_desc X (M := fiberFunctor X f ⋙ AddCommGrpCat.free)
+      (A := (Y ⋙ AddCommGrpCat.free).obj c)
+      (fun x ↦ AddCommGrpCat.free.map
+        ((fiberFunctor.proj X f).app (X.elementsMk c x) :
+          (fiberFunctor X f).obj (X.elementsMk c x) ⟶ Y.obj c))
+      (f.app c y))
+    (AddCommGrpCat.adj.unit.app ((fiberFunctor X f).obj (X.elementsMk c (f.app c y))) y₀)
+  have hnat := ConcreteCategory.congr_hom (AddCommGrpCat.adj.unit.naturality g) y₀
+  have hgy : g y₀ = y := by
+    simp only [g, y₀]
+    rw [fiberFunctor.proj_app_apply, Equiv.apply_symm_apply]
+  simp only [Functor.id_map, ConcreteCategory.comp_apply, Functor.comp_map, hgy] at hnat
+  exact hι.trans hnat.symm
+
 /-- Component isomorphism `((elementsLeftKan X).obj (fiberFunctor X f ⋙ free)).obj c ≅ ℤ[Y(c)]`
 for any morphism `f : Y ⟶ X` of set-valued functors. -/
 private noncomputable def elementsLeftKanFreeFiberIsoObj {Y : C ⥤ Type w} (f : Y ⟶ X) (c : C) :
@@ -159,52 +211,9 @@ private noncomputable def elementsLeftKanFreeFiberIsoObj {Y : C ⥤ Type w} (f :
       (Y ⋙ AddCommGrpCat.free).obj c where
   hom := elementsLeftKan.desc X fun x ↦
     AddCommGrpCat.free.map ((fiberFunctor.proj X f).app (X.elementsMk c x))
-  inv := (AddCommGrpCat.adj.homEquiv (Y.obj c) _).symm <| TypeCat.ofHom fun y ↦
-    (AddCommGrpCat.adj.homEquiv _ _
-      (elementsLeftKan.ι X (fiberFunctor X f ⋙ AddCommGrpCat.free) c (f.app c y)))
-      ((fiberFunctor.objEquiv X f (X.elementsMk c (f.app c y))).symm ⟨y, rfl⟩)
-  hom_inv_id := elementsLeftKan.hom_ext X fun x ↦ by
-    simp only [elementsLeftKan.ι_comp_desc_assoc, Category.comp_id]
-    apply (AddCommGrpCat.adj.homEquiv _ _).injective
-    rw [Adjunction.homEquiv_naturality_left, Equiv.apply_symm_apply]
-    ext y
-    obtain ⟨⟨y, hy⟩, rfl⟩ := (fiberFunctor.objEquiv X f (X.elementsMk c x)).symm.surjective y
-    simp only [ConcreteCategory.comp_apply, TypeCat.Fun.toFun_apply, TypeCat.hom_ofHom,
-      TypeCat.Fun.coe_mk]
-    rw [fiberFunctor.proj_app_apply, Equiv.apply_symm_apply]
-    have hEq : ∀ (z : X.obj c) (hz : f.app c y = z),
-        (AddCommGrpCat.adj.homEquiv _ _
-          (elementsLeftKan.ι X (fiberFunctor X f ⋙ AddCommGrpCat.free) c (f.app c y)))
-          ((fiberFunctor.objEquiv X f (X.elementsMk c (f.app c y))).symm ⟨y, rfl⟩) =
-        (AddCommGrpCat.adj.homEquiv _ _
-          (elementsLeftKan.ι X (fiberFunctor X f ⋙ AddCommGrpCat.free) c z))
-          ((fiberFunctor.objEquiv X f (X.elementsMk c z)).symm ⟨y, hz⟩) := by
-      rintro _ rfl
-      rfl
-    exact hEq x hy
-  inv_hom_id := by
-    apply (AddCommGrpCat.adj.homEquiv _ _).injective
-    dsimp only [Functor.comp_obj]
-    rw [Adjunction.homEquiv_naturality_right, Equiv.apply_symm_apply, Adjunction.homEquiv_id]
-    ext y
-    let y₀ : (fiberFunctor X f).obj (X.elementsMk c (f.app c y)) :=
-      (fiberFunctor.objEquiv X f (X.elementsMk c (f.app c y))).symm ⟨y, rfl⟩
-    let g : (fiberFunctor X f).obj (X.elementsMk c (f.app c y)) ⟶ Y.obj c :=
-      (fiberFunctor.proj X f).app (X.elementsMk c (f.app c y))
-    have hι := ConcreteCategory.congr_hom
-      (elementsLeftKan.ι_comp_desc X (M := fiberFunctor X f ⋙ AddCommGrpCat.free)
-        (A := (Y ⋙ AddCommGrpCat.free).obj c)
-        (fun x ↦ AddCommGrpCat.free.map
-          ((fiberFunctor.proj X f).app (X.elementsMk c x) :
-            (fiberFunctor X f).obj (X.elementsMk c x) ⟶ Y.obj c))
-        (f.app c y))
-      (AddCommGrpCat.adj.unit.app ((fiberFunctor X f).obj (X.elementsMk c (f.app c y))) y₀)
-    have hnat := ConcreteCategory.congr_hom (AddCommGrpCat.adj.unit.naturality g) y₀
-    have hgy : g y₀ = y := by
-      simp only [g, y₀]
-      rw [fiberFunctor.proj_app_apply, Equiv.apply_symm_apply]
-    simp only [Functor.id_map, ConcreteCategory.comp_apply, Functor.comp_map, hgy] at hnat
-    exact hι.trans hnat.symm
+  inv := elementsLeftKanFreeFiberIsoObjInv X f c
+  hom_inv_id := elementsLeftKanFreeFiberIsoObj_hom_inv_id X f c
+  inv_hom_id := elementsLeftKanFreeFiberIsoObj_inv_hom_id X f c
 
 /-- Natural isomorphism `(elementsLeftKan X).obj (fiberFunctor X f ⋙ ℤ[-]) ≅ ℤ[Y]` for any
 morphism `f : Y ⟶ X` of set-valued functors. -/
@@ -272,6 +281,7 @@ lemma ι_comp_elementsLeftKanFreeSubfunctorIso_hom_app (U : Subfunctor X) (c : C
     ι_comp_mapIso_isoWhiskerRight_elementsLeftKanFreeFiberIso_hom_app]
   congr 1
   ext h
+  simp only [TypeCat.hom_ofHom]
   exact objEquiv_preimageTautologicalIsoFiber_hom_app X U (X.elementsMk c x) h
 
 /-- Natural isomorphism `(elementsLeftKan X).obj ℤ[pt] ≅ ℤ[X]`. -/
@@ -291,6 +301,7 @@ lemma ι_comp_elementsLeftKanFreeConstIso_hom_app (c : C) (x : X.obj c) :
     ι_comp_mapIso_isoWhiskerRight_elementsLeftKanFreeFiberIso_hom_app]
   congr 1
   ext p
+  simp only [TypeCat.hom_ofHom]
   exact objEquiv_constPUnitIsoFiber_hom_app X (X.elementsMk c x) p
 
 /-- Compatibility of `elementsLeftKanFreeConstIso X` with the adjunction unit and
@@ -306,7 +317,34 @@ lemma unit_comp_whiskerLeft_elementsLeftKanFreeConstIso_hom :
     ι_comp_elementsLeftKanFreeConstIso_hom_app]
   congr 1
   ext p
+  simp only [TypeCat.hom_ofHom]
   exact (tautologicalSection_app_apply X a p).symm
+
+/-- Cokernel vanishing condition verifying that `relTautologicalSection X U` is well-defined. -/
+private lemma relTautologicalSection_condition (U : Subfunctor X) :
+    whiskerRight
+        ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).ι AddCommGrpCat.free ≫
+      whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫
+      (Functor.associator _ _ _).hom ≫
+      (Elements.π X).whiskerLeft (cokernel.π (whiskerRight U.ι AddCommGrpCat.free)) = 0 := by
+  have h0 :
+      whiskerRight ((Elements.π X).whiskerLeft U.ι) AddCommGrpCat.free ≫
+        (Functor.associator _ _ _).hom ≫
+        (Elements.π X).whiskerLeft (cokernel.π (whiskerRight U.ι AddCommGrpCat.free)) = 0 := by
+    refine NatTrans.ext (funext fun a ↦ ?_)
+    have hc := NatTrans.congr_app (cokernel.condition (whiskerRight U.ι AddCommGrpCat.free))
+      ((Elements.π X).obj a)
+    simpa only [NatTrans.comp_app, whiskerRight_app, associator_hom_app, whiskerLeft_app,
+      Category.id_comp, NatTrans.app_zero] using hc
+  have hfac' :
+      whiskerRight
+          ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).ι AddCommGrpCat.free ≫
+        whiskerRight (tautologicalSection X) AddCommGrpCat.free =
+      whiskerRight (preimageTautologicalIsoFiber X U).hom AddCommGrpCat.free ≫
+        whiskerRight (fiberFunctor.proj X U.ι) AddCommGrpCat.free ≫
+        whiskerRight ((Elements.π X).whiskerLeft U.ι) AddCommGrpCat.free := by
+    simp only [← whiskerRight_comp, preimage_tautologicalSection_ι_comp]
+  simp only [reassoc_of% hfac', h0, comp_zero]
 
 /-- The induced map of relative chains `ℤ[pt] / ℤ[U'] ⟶ π ⋙ (ℤ[X] / ℤ[U])` for a subfunctor
 `U : Subfunctor X`, where `U'` is the preimage of `U` along `tautologicalSection X`. -/
@@ -317,38 +355,8 @@ noncomputable def relTautologicalSection (U : Subfunctor X) :
   cokernel.desc _
     (whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫
       (Functor.associator _ _ _).hom ≫
-      (Elements.π X).whiskerLeft (cokernel.π (whiskerRight U.ι AddCommGrpCat.free))) <| by
-    have hfac :
-        ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).ι ≫
-            tautologicalSection X =
-          (preimageTautologicalIsoFiber X U).hom ≫ fiberFunctor.proj X U.ι ≫
-            (Elements.π X).whiskerLeft U.ι := by
-      refine NatTrans.ext (funext fun a ↦ ?_)
-      ext ⟨p, hp⟩
-      simp only [NatTrans.comp_app, whiskerLeft_app, ConcreteCategory.comp_apply,
-        TypeCat.Fun.toFun_apply, Subfunctor.ι_app]
-      rw [tautologicalSection_app_apply, fiberFunctor.proj_app_apply]
-      simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-      exact (congrArg Subtype.val
-        (objEquiv_preimageTautologicalIsoFiber_hom_app X U a ⟨p, hp⟩)).symm
-    have h0 :
-        whiskerRight ((Elements.π X).whiskerLeft U.ι) AddCommGrpCat.free ≫
-          (Functor.associator _ _ _).hom ≫
-          (Elements.π X).whiskerLeft (cokernel.π (whiskerRight U.ι AddCommGrpCat.free)) = 0 := by
-      refine NatTrans.ext (funext fun a ↦ ?_)
-      have hc := NatTrans.congr_app (cokernel.condition (whiskerRight U.ι AddCommGrpCat.free))
-        ((Elements.π X).obj a)
-      simpa only [NatTrans.comp_app, whiskerRight_app, associator_hom_app, whiskerLeft_app,
-        Category.id_comp, NatTrans.app_zero] using hc
-    have hfac' :
-        whiskerRight
-            ((U.whiskerLeft (Elements.π X)).preimage (tautologicalSection X)).ι AddCommGrpCat.free ≫
-          whiskerRight (tautologicalSection X) AddCommGrpCat.free =
-        whiskerRight (preimageTautologicalIsoFiber X U).hom AddCommGrpCat.free ≫
-          whiskerRight (fiberFunctor.proj X U.ι) AddCommGrpCat.free ≫
-          whiskerRight ((Elements.π X).whiskerLeft U.ι) AddCommGrpCat.free := by
-      simp only [← whiskerRight_comp, hfac]
-    simp only [reassoc_of% hfac', h0, comp_zero]
+      (Elements.π X).whiskerLeft (cokernel.π (whiskerRight U.ι AddCommGrpCat.free)))
+    (relTautologicalSection_condition X U)
 
 /-- Precomposing `relTautologicalSection X U` with the cokernel projection recovers the free
 tautological section composed with the target cokernel projection. -/

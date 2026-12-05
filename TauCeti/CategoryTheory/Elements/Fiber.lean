@@ -93,12 +93,16 @@ noncomputable def constPUnitIsoFiber :
       exact Subtype.ext f.map_val.symm
 
 /-- Action of `(constPUnitIsoFiber X).hom.app a` read through `fiberFunctor.objEquiv`. -/
+-- `show` and `@Subtype.val` normalize the functor-composition domain/codomain and fiber subtype
+-- for `simpNF`.
 @[simp]
 lemma objEquiv_constPUnitIsoFiber_hom_app (a : X.Elements) (p : PUnit.{w + 1}) :
     @Subtype.val (X.obj a.obj) (fun y ↦ y = a.val)
       (fiberFunctor.objEquiv X (𝟙 X) a
         ((show PUnit.{w + 1} ⟶ (fiberFunctor X (𝟙 X)).obj a from
           (constPUnitIsoFiber X).hom.app a) p)) = a.val := by
-  rfl
+  simp only [constPUnitIsoFiber, NatIso.ofComponents_hom_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk]
+  exact congrArg Subtype.val ((fiberFunctor.objEquiv X (𝟙 X) a).apply_symm_apply _)
 
 end CategoryTheory.Functor

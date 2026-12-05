@@ -98,7 +98,9 @@ theorem bijective_extComparison_relTautologicalSection
     simp only [L, eU, eX, U', NatTrans.comp_app, elementsLeftKan.ι_comp_map_app_assoc,
       ι_comp_elementsLeftKanFreeConstIso_hom_app,
       ι_comp_elementsLeftKanFreeSubfunctorIso_hom_app_assoc, whiskerRight_app, ← Functor.map_comp]
-    congr 1
+    refine congrArg AddCommGrpCat.free.map ?_
+    ext ⟨p, hp⟩
+    simp [Subfunctor.ι_app]
   let eQ : L.obj (cokernel (whiskerRight U'.ι AddCommGrpCat.free)) ≅
       cokernel (whiskerRight U.ι AddCommGrpCat.free) :=
     PreservesCokernel.iso L (whiskerRight U'.ι AddCommGrpCat.free) ≪≫
