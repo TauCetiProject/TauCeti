@@ -452,4 +452,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
   rw [pullbackSectionsLE_comp_hom, pullbackSectionsLE_congr,
     pullbackSectionsLE_comp b M U l V' hV' hO']
 
+/-- Around a commutative square `t ≫ r = l ≫ b`, the comparison `t^* r^* ≅ l^* b^*` sends the
+iterated pullback of a global section along `r` and `t` to its iterated pullback along `b` and
+`l`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSections
+    {X Y Z W : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b)
+    (M : Z.Modules) (s : Γ(M, ⊤)) :
+    ((pullbackCompIsoOfCommSq sq).hom.app M).app ⊤
+        (t.pullbackSections _ ⊤ (r.pullbackSections M ⊤ s)) =
+      l.pullbackSections _ ⊤ (b.pullbackSections M ⊤ s) := by
+  rw [← pullbackSectionsLE_top r, ← pullbackSectionsLE_top t, ← pullbackSectionsLE_top b,
+    ← pullbackSectionsLE_top l]
+  exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M ⊤ ⊤ r.preimage_top.ge ⊤
+    b.preimage_top.ge ⊤ t.preimage_top.ge l.preimage_top.ge s
+
 end AlgebraicGeometry.Scheme.Hom

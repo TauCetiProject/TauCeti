@@ -73,6 +73,10 @@ theorem mem_span_pullbackSections_of_flat (hφ : φ.hom.Flat) {M N : (Spec A).Mo
     exact (congrArg (· ∈ _) (map_add ((moduleSpecΓPullback φ).app M).hom _ _)).mpr
       (Submodule.add_mem _ hv hv')
   | tmul s k =>
+    -- The tensor factor `s` lives in `(ModuleCat.restrictScalars φ.hom).obj (ModuleCat.of B B)`,
+    -- whose carrier is `B` by definition. `show B from s` reads it as a scalar of `B`, so that `•`
+    -- below is the `B`-action on sections of the pullback; elaborated at its own type, `s` would
+    -- only act through the `A`-module structure.
     have h1 : (moduleSpecΓPullback φ).app M ((LinearMap.lTensor _
         (LinearMap.ker (moduleSpecΓFunctor.map f).hom).subtype) (s ⊗ₜ k)) =
         (show B from s) • (moduleSpecΓPullback φ).app M
