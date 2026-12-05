@@ -23,8 +23,9 @@ its exponent, so it makes that residue ring finite and therefore forces `Q ≠ �
 base. Iterating it `n` times replaces the exponent by its `n`-th power, which is what a Frobenius
 over an intermediate ring of residue degree `n` is required to satisfy. Multiplying a Frobenius
 by an element of the inertia subgroup, which acts trivially on `S ⧸ Q`, gives another Frobenius.
-At a prime whose residue ring is infinite, the inverse of a Frobenius is never one: otherwise
-every element of the domain `S ⧸ Q` would be a root of the nonzero polynomial `X ^ (q²) - X`.
+At a prime `Q` whose residue ring is infinite, the inverse of a Frobenius element is never itself
+a Frobenius element at `Q`: otherwise every element of the domain `S ⧸ Q` would be a root of the
+nonzero polynomial `X ^ (q²) - X`.
 
 For an ideal `p` of `R`, an element `σ` of the acting group cuts out the set of primes of `S` above
 `p` that admit `σ` as an arithmetic Frobenius. These sets need not be disjoint: at a ramified prime

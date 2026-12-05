@@ -18,10 +18,10 @@ Two arithmetic Frobenius lifts `σ, τ ∈ G_F` at `Q` differ by an element of t
 `hσ.mul_inv_mem_inertia hτ` since `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and
 `TauCeti.GaloisRep.inertiaGroup` are abbreviations of Mathlib's notions.
 
-The inverse of an arithmetic Frobenius lift is never one. This is the ring-level
-`IsArithFrobAt.not_inv`, applied to `O ⧸ Q`, which is algebraically closed, hence infinite
-(`TauCeti.GaloisRep.isAlgClosure_quotient`). So the arithmetic and geometric Frobenius
-conventions really differ.
+The inverse of an arithmetic Frobenius lift is never itself an arithmetic Frobenius lift at `Q`.
+This is the ring-level `IsArithFrobAt.not_inv`, applied to `O ⧸ Q`, which is algebraically
+closed, hence infinite (`TauCeti.GaloisRep.isAlgClosure_quotient`). So the arithmetic and
+geometric Frobenius conventions really differ.
 
 ## Main results
 
