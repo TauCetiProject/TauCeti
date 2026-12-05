@@ -48,6 +48,9 @@ Bernstein's notes onto `V^U`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps.
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
+* `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
+  drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
+  `ρ b v = v`.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
   (`LinearMap.IsSelfAdjoint`) for every `σ`-invariant sesquilinear form.
 * `Representation.IntertwiningMap.invariantsMap_surjective`: a surjective intertwining map out of
@@ -324,6 +327,26 @@ theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W
   exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mp h0
 
 end Compact
+
+/-- If `φ : V →ₗ[A] W'` is `C`-invariant, `t : G`, and every `c ∈ C` factors as `c = a * b` with
+`t * a * t⁻¹ ∈ C` and `ρ b v = v`, then the averaging projector `e_C` drops out of
+`φ (ρ t (e_C v))`. -/
+theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [AddCommMonoid W'] [Module A W']
+    (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G) [CompactSpace C]
+    (hC : TauCeti.HasUnitProOrder A C) (φ : V →ₗ[A] W')
+    (hφ : ∀ c ∈ C, ∀ w : V, φ (ρ c w) = φ w) {t : G} {v : V}
+    (ht : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ t * a * t⁻¹ ∈ C ∧ ρ b v = v) :
+    φ (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) = φ (ρ t v) := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (φ ∘ₗ ρ t) fun c ↦ ?_
+  obtain ⟨a, b, hcab, ha, hb⟩ := ht c.val c.property
+  have hmul : t * c.val = (t * a * t⁻¹) * t * b := by
+    rw [hcab, mul_assoc (t * a), inv_mul_cancel, mul_one, mul_assoc]
+  calc
+    (φ ∘ₗ ρ t) ((ρ.comp C.subtype) c v)
+        = φ (ρ (t * c.val) v) := by simp [map_mul]
+    _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
+    _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
 
 /-- For a finite group of order invertible in `A`, the averaging projector of a smooth
 representation is Mathlib's `Representation.averageMap`. The topology on the group need not be
