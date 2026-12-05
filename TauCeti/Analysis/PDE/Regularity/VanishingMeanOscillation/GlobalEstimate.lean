@@ -79,15 +79,6 @@ namespace PDE
 
 variable {n : ℕ}
 
-/-- The integral of `‖1_S F‖²` for `F ∈ L²(S)` is `‖F‖²_{L²(S)}`. -/
-private theorem lintegral_enorm_indicator_rpow_two {S : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hS : MeasurableSet S) (F : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2 (volume.restrict S)) :
-    ∫⁻ x, ‖S.indicator F x‖ₑ ^ (2 : ℝ) = eLpNorm F 2 (volume.restrict S) ^ 2 := by
-  simp_rw [eNorm_indicator_rpow S F (zero_lt_two' ℝ)]
-  rw [lintegral_indicator hS]
-  simp only [ENNReal.rpow_two]
-  exact (eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable F)).symm
-
 /-- **The covering step at the height `t₀`.** Let `f = M(‖1_Ω ∇u‖²)` and `g = M(‖1_Ω G‖²)`. If the
 level sets of `f` spread at every ball `B(x, r)` with `x ∈ Ω` and `80 r ≤ R₀`, relative to the
 level sets of `g / D`, on a `(δ, R₀)`-Reifenberg-flat `Ω` with `δ ≤ 1/2`, and
@@ -213,7 +204,7 @@ private theorem lintegral_enorm_indicator_gradient_rpow_two_rpow_mul_le
   have hI : ∫⁻ x, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
       (W1p.gradient (u : W1p volume Omega 2)) x‖ₑ ^ (2 : ℝ) ≤
         ENNReal.ofReal lam⁻¹ ^ (2 : ℝ) * ∫⁻ x in Omega, ‖G x‖ₑ ^ (2 : ℝ) := by
-    rw [lintegral_enorm_indicator_rpow_two hS]
+    rw [lintegral_enorm_indicator_rpow_two hS.nullMeasurableSet (Lp.aestronglyMeasurable _)]
     simp only [ENNReal.rpow_two]
     rw [← eLpNorm_two_sq_eq_lintegral hG.aestronglyMeasurable, ← mul_pow]
     gcongr
@@ -271,15 +262,14 @@ private theorem volume_setOf_mul_lt_maximalFunction_lt
   set I := ∫⁻ x, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
     (W1p.gradient (u : W1p volume Omega 2)) x‖ₑ ^ (2 : ℝ) with hIdef
   set V := volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) (R₀ / 80))
-  have hItop : I ≠ ⊤ := by
-    rw [hIdef, lintegral_enorm_indicator_rpow_two Omega.isOpen.measurableSet]
-    exact ENNReal.pow_ne_top (Lp.eLpNorm_ne_top _)
+  have hItop : I ≠ ⊤ :=
+    lintegral_enorm_indicator_rpow_two_ne_top Omega.isOpen.measurableSet.nullMeasurableSet
+      (Lp.memLp _)
   have hV0 : V ≠ 0 := (measure_ball_pos volume _ (div_pos hR₀ (by norm_num))).ne'
   have hVtop : V ≠ ⊤ := measure_ball_lt_top.ne
   have hNε : N * ENNReal.ofReal ε ≠ 0 :=
     mul_ne_zero (zero_lt_one.trans hN).ne' (ENNReal.ofReal_pos.2 hε).ne'
-  have hNεtop : N * ENNReal.ofReal ε ≠ ⊤ := ENNReal.mul_ne_top hNtop ENNReal.ofReal_ne_top
-  have h4 : (4 : ℝ≥0∞) ^ (n + 1) ≠ ⊤ := ENNReal.pow_ne_top ENNReal.ofNat_ne_top
+  have hNεtop : N * ENNReal.ofReal ε ≠ ⊤ := by finiteness
   -- The product `N ε V t₀` is `2 · 4ᵈ I`.
   have hprod : ENNReal.ofReal ε * V * (N * (2 * 4 ^ (n + 1) / (N * ENNReal.ofReal ε) * I / V)) =
       4 ^ (n + 1) * I + 4 ^ (n + 1) * I := by
@@ -296,11 +286,8 @@ private theorem volume_setOf_mul_lt_maximalFunction_lt
     exact mul_ne_zero (pow_ne_zero _ (by norm_num)) hI (add_eq_zero.1 hprod.symm).1
   refine (measure_lt_maximalFunction_le volume _).trans_lt ?_
   simp only [eNorm_eq_self, finrank_euclideanSpace_fin, ← hIdef]
-  rw [ENNReal.div_lt_iff (Or.inl ht₀) (Or.inl (ENNReal.mul_ne_top hNtop
-    (ENNReal.div_ne_top (ENNReal.mul_ne_top (ENNReal.div_ne_top
-      (ENNReal.mul_ne_top ENNReal.ofNat_ne_top h4) hNε) hItop) hV0))), hprod]
-  exact ENNReal.lt_add_right (ENNReal.mul_ne_top h4 hItop)
-    (mul_ne_zero (pow_ne_zero _ (by norm_num)) hI)
+  rw [ENNReal.div_lt_iff (Or.inl ht₀) (Or.inl (by finiteness)), hprod]
+  exact ENNReal.lt_add_right (by finiteness) (mul_ne_zero (pow_ne_zero _ (by norm_num)) hI)
 
 /-- **The height of the covering step, bounded by the datum.** With `I = ∫ ‖1_Ω ∇u‖²`,
 `V = |B(0, R₀/80)|` and `q ≥ 1`, the energy estimate gives
@@ -394,7 +381,7 @@ private theorem setLIntegral_enorm_gradient_rpow_le_mul_rpow_mul
           volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R₀)) ^ q *
         ∫⁻ x in Omega, ‖G x‖ₑ ^ (2 * q) := by
   set I := ∫⁻ x, ‖(Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
-    (W1p.gradient (u : W1p volume Omega 2)) x‖ₑ ^ (2 : ℝ) with hIdef
+    (W1p.gradient (u : W1p volume Omega 2)) x‖ₑ ^ (2 : ℝ)
   set Z := volume (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) /
     volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R₀)
   set V := volume (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) (R₀ / 80))
@@ -404,18 +391,17 @@ private theorem setLIntegral_enorm_gradient_rpow_le_mul_rpow_mul
   · rw [setLIntegral_enorm_gradient_rpow_eq_zero hI (by linarith)]
     exact zero_le
   -- The covering step at the height `t₀ = K I / V`, whose smallness hypothesis holds.
-  have hItop : I ≠ ⊤ := by
-    rw [hIdef, lintegral_enorm_indicator_rpow_two Omega.isOpen.measurableSet]
-    exact ENNReal.pow_ne_top (Lp.eLpNorm_ne_top _)
+  have hItop : I ≠ ⊤ :=
+    lintegral_enorm_indicator_rpow_two_ne_top Omega.isOpen.measurableSet.nullMeasurableSet
+      (Lp.memLp _)
   have hK0 : K ≠ 0 := (ENNReal.div_pos (mul_ne_zero two_ne_zero (pow_ne_zero _ (by norm_num)))
-    (ENNReal.mul_ne_top hNtop ENNReal.ofReal_ne_top)).ne'
-  have hKtop : K ≠ ⊤ := ENNReal.div_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
-    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))
-    (mul_ne_zero (zero_lt_one.trans hN).ne' (ENNReal.ofReal_pos.2 hε).ne')
+    (by finiteness)).ne'
+  have hNε : N * ENNReal.ofReal ε ≠ 0 :=
+    mul_ne_zero (zero_lt_one.trans hN).ne' (ENNReal.ofReal_pos.2 hε).ne'
+  have hKtop : K ≠ ⊤ := by finiteness
+  have hV0 : V ≠ 0 := (measure_ball_pos volume _ (div_pos hR₀ (by norm_num))).ne'
   have h1 := setLIntegral_enorm_gradient_rpow_le_of_isReifenbergFlat hG hN hq
-    (ENNReal.div_pos (mul_ne_zero hK0 hI) measure_ball_lt_top.ne).ne'
-    (ENNReal.div_ne_top (ENNReal.mul_ne_top hKtop hItop)
-      (measure_ball_pos volume _ (div_pos hR₀ (by norm_num))).ne')
+    (ENNReal.div_pos (mul_ne_zero hK0 hI) measure_ball_lt_top.ne).ne' (by finiteness)
     hD hD' hδ hδ2 (hθ ▸ hθ1) hflat (volume_setOf_mul_lt_maximalFunction_lt hN hNtop hε hR₀ hI)
     hspread
   rw [hθ] at h1
@@ -489,25 +475,20 @@ private theorem exists_setLIntegral_enorm_gradient_rpow_le_of_isReifenbergFlat {
   have hD : ENNReal.ofReal (min δ (1 / 2) * lam ^ 2) ≠ 0 :=
     (ENNReal.ofReal_pos.2 (mul_pos hδ' (pow_pos hlam 2))).ne'
   -- The constant is finite.
-  have hK₁ : N ^ (p.toReal / 2) * (1 - θ)⁻¹ ≠ ⊤ :=
-    ENNReal.mul_ne_top hNq (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hθ).ne')
-  refine ⟨min δ (1 / 2), hδ', (1 + N ^ (p.toReal / 2) * (1 - θ)⁻¹) *
+  set K := (1 + N ^ (p.toReal / 2) * (1 - θ)⁻¹) *
     ((2 * 4 ^ (n + 1) / (N * ENNReal.ofReal ε)) ^ (p.toReal / 2) *
       ENNReal.ofReal lam⁻¹ ^ p.toReal * ENNReal.ofReal (80 ^ (n + 1)) ^ (p.toReal / 2)) +
     N ^ (p.toReal / 2) * (1 - θ)⁻¹ * (θ * (1 - (N ^ (p.toReal / 2))⁻¹)⁻¹) *
       ((ENNReal.ofReal (min δ (1 / 2) * lam ^ 2))⁻¹ ^ (p.toReal / 2) *
-        maximalFunctionConst (n + 1) (p.toReal / 2)), ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top
-    (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, hK₁⟩) (ENNReal.mul_ne_top (ENNReal.mul_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg hq0.le (ENNReal.div_ne_top (ENNReal.mul_ne_top
-        ENNReal.ofNat_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))
-        (mul_ne_zero (zero_lt_one.trans hN).ne' (ENNReal.ofReal_pos.2 hε).ne')))
-      (ENNReal.rpow_ne_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top))
-      (ENNReal.rpow_ne_top_of_nonneg hq0.le ENNReal.ofReal_ne_top)),
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top hK₁ (ENNReal.mul_ne_top (ne_top_of_lt hθ)
-      (ENNReal.inv_ne_top.2 (tsub_pos_of_lt (ENNReal.inv_lt_one.2
-        (ENNReal.one_lt_rpow hN hq0))).ne')))
-      (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hq0.le (ENNReal.inv_ne_top.2 hD))
-        (maximalFunctionConst_ne_top _ _))⟩, ?_⟩
+        maximalFunctionConst (n + 1) (p.toReal / 2))
+  have hNε : N * ENNReal.ofReal ε ≠ 0 :=
+    mul_ne_zero (zero_lt_one.trans hN).ne' (ENNReal.ofReal_pos.2 hε).ne'
+  have hθ0 : 1 - θ ≠ 0 := (tsub_pos_of_lt hθ).ne'
+  have hNq0 : 1 - (N ^ (p.toReal / 2))⁻¹ ≠ 0 :=
+    (tsub_pos_of_lt (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hq0))).ne'
+  have hC := maximalFunctionConst_ne_top (n + 1) (p.toReal / 2)
+  have hK : K ≠ ⊤ := by finiteness
+  refine ⟨min δ (1 / 2), hδ', K, hK, ?_⟩
   intro Omega a G u R₀ hR₀ ha ham hfin hG hu hflat hosc
   -- The spreading at `δ' = min δ (1/2)`, from the one at `δ`.
   have h2q : 2 * (p.toReal / 2) = p.toReal := by ring
@@ -587,8 +568,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {lam Lam : ℝ}
       ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul]
     congr 3
     field_simp
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-    (ENNReal.rpow_lt_top_of_nonneg (by norm_num) hZ)) hG.eLpNorm_lt_top), hle⟩
+  have hGtop := hG.eLpNorm_ne_top
+  exact ⟨hle.trans_lt (by finiteness), hle⟩
 
 end PDE
 
