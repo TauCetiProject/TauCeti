@@ -114,15 +114,16 @@ theorem card_filter_ne_zero_eq_of_isometry_pi_oddCyclic (hθ : ∀ i, IsCoprime 
       exact (hdata a (Nat.pos_of_ne_zero ha)).1
   simpa only [Fintype.card_subtype] using Fintype.card_congr σ
 
+omit [Fact p.Prime] in
 /-- Isometric orthogonal sums of the pairings `b_{θ_i}^{(p)}(p^{k_i})` and `b_{η_j}^{(p)}(p^{l_j})`
-have the same order, so their exponents have the same sum. -/
-theorem sum_eq_of_isometry_pi_oddCyclic
+have the same order, so for `p > 1` their exponents have the same sum. -/
+theorem sum_eq_of_isometry_pi_oddCyclic (hp1 : 1 < p)
     (φ : Isometry (pi fun i ↦ oddCyclic (p ^ k i) hp.pow (θ i)).toFiniteBilinearModule
       (pi fun j ↦ oddCyclic (p ^ l j) hp.pow (η j)).toFiniteBilinearModule) :
     ∑ i, k i = ∑ j, l j := by
   have hc := Nat.card_congr φ.toAddEquiv.toEquiv
   simp only [Nat.card_pi, FiniteQuadraticModule.natCard_oddCyclic, prod_pow_eq_pow_sum] at hc
-  exact Nat.pow_right_injective (Fact.out : p.Prime).two_le hc
+  exact Nat.pow_right_injective hp1 hc
 
 /-- Isometric orthogonal sums of the pairings `b_{θ_i}^{(p)}(p^{k_i})` and `b_{η_j}^{(p)}(p^{l_j})`,
 with coefficients prime to `p`, have the same product of the Legendre symbols of the coefficients

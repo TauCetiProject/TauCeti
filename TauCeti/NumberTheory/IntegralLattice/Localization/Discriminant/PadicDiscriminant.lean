@@ -144,7 +144,7 @@ theorem squareClass_determinant_eq_padicDiscriminant {A : FiniteQuadraticModule.
     rw [hl, card_univ, Fintype.card_fin, ← hrankA, ← hrank] at h
     refine filter_true_of_mem (card_filter_eq_iff.mp ?_)
     rw [h, card_univ, Fintype.card_fin, finrank_baseChange]
-  have hsum := FiniteBilinearModule.sum_eq_of_isometry_pi_oddCyclic hodd φ
+  have hsum := FiniteBilinearModule.sum_eq_of_isometry_pi_oddCyclic hodd hpp.one_lt φ
   have hleg := FiniteBilinearModule.prod_legendreSym_eq_of_isometry_pi_oddCyclic hodd hθcop
     (fun j ↦ (hlη j).2) φ
   rw [hk, hl] at hleg
