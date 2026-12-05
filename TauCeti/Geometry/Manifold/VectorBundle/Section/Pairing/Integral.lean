@@ -20,8 +20,7 @@ and `E'` over a real manifold `M`, smooth on smooth sections (see
 `TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing`). This file records the measure theory of
 the functions `x ↦ β x (u x) (w x)`.
 
-* If `u` or `w` has compact closed support, so does `x ↦ β x (u x) (w x)`
-  (`TauCeti.hasCompactSupport_pairing_of_isCompact_tsupport`), and it is integrable for every
+* If `u` or `w` has compact closed support, then `x ↦ β x (u x) (w x)` is integrable for every
   measure finite on compact sets (`TauCeti.integrable_pairing_of_isCompact_tsupport`).
 * **The fundamental lemma for pairings.** If `β` is nondegenerate in its second argument, a smooth
   section `w` of `E'` with `∫ β u w dμ = 0` for every compactly supported smooth section `u` of `E`
@@ -51,18 +50,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
   [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)] [FiberBundle V' E']
 
-/-- The function `x ↦ β x (u x) (w x)` has compact support when `u` or `w` has compact closed
-support. -/
-theorem hasCompactSupport_pairing_of_isCompact_tsupport (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
-    {u : Cₛ^∞⟮I; V, E⟯} {w : Cₛ^∞⟮I; V', E'⟯}
-    (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
-    HasCompactSupport fun x ↦ β x (u x) (w x) := by
-  rcases h with h | h
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport u) fun x hx ↦ by
-      simp [u.eq_zero_of_notMem_tsupport hx]
-  · exact HasCompactSupport.intro' h (ContMDiffSection.isClosed_tsupport w) fun x hx ↦ by
-      simp [w.eq_zero_of_notMem_tsupport hx]
-
 /-- The function `x ↦ β x (u x) (w x)` is integrable when `u` or `w` has compact closed support,
 for every measure finite on compact sets. -/
 theorem integrable_pairing_of_isCompact_tsupport [MeasurableSpace M] [OpensMeasurableSpace M]
@@ -72,7 +59,7 @@ theorem integrable_pairing_of_isCompact_tsupport [MeasurableSpace M] [OpensMeasu
     {u : Cₛ^∞⟮I; V, E⟯} {w : Cₛ^∞⟮I; V', E'⟯} (h : IsCompact u.tsupport ∨ IsCompact w.tsupport) :
     Integrable (fun x ↦ β x (u x) (w x)) μ :=
   (hβ u w).continuous.integrable_of_hasCompactSupport
-    (hasCompactSupport_pairing_of_isCompact_tsupport β h)
+    (hasCompactSupport_pairing h)
 
 variable [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsLocallyFiniteMeasure μ]

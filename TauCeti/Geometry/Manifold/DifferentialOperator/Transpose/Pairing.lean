@@ -794,9 +794,7 @@ private theorem integral_pairing_transposeOp_of_isCompact (t : Cₛ^∞⟮𝓘(�
       ∫ x, βE x (u x) (transposeOp (hβE := hβE) (βF := βF) (hβF := hβF) hμ hP hβEp t x) ∂μ := by
   obtain ⟨N, r, e, -, hre⟩ := hu.exists_sum_pairing_smul_eq hβE fun x ↦ (hβEp x).bijective_left
   set c : Fin N → C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun k ↦ sectionPairing βE hβE (e k) u
-  have hc (k : Fin N) : HasCompactSupport (c k) := by
-    rw [show ⇑(c k) = fun x ↦ βE x (u x) (e k x) from funext (sectionPairing_apply _ _)]
-    exact hasCompactSupport_pairing_of_isCompact_tsupport βE (.inl hu)
+  have hc (k : Fin N) : HasCompactSupport (c k) := hasCompactSupport_sectionPairing (.inl hu)
   have hu_eq : u = ∑ k, c k • r k := ContMDiffSection.ext fun x ↦ by
     by_cases hx : x ∈ u.tsupport
     · simpa [c, ContMDiffSection.coe_sum, ContMDiffSection.smul_apply_of_normedAlgebra] using
