@@ -215,26 +215,7 @@ end Bundle
 section Character
 
 variable {H : Type w} [Group H] {μ : G × H →* G}
-  (hμ₁ : μ.comp (MonoidHom.inl G H) = MonoidHom.id G)
-  (hρμ : ρ.comp μ = ρ.comp (MonoidHom.fst G H)) (hker : ∀ g, ρ g = 1 → ∃ h, μ (1, h) = g)
-
-omit [TopologicalSpace G] in
-/-- `h ↦ μ (1, h)` is multiplicative. -/
-private theorem apply_one_mul (a b : H) : μ (1, a * b) = μ (1, a) * μ (1, b) := by
-  rw [← map_mul, Prod.one_mk_mul_one_mk]
-
-omit [TopologicalSpace G] in
-include hμ₁ in
-/-- `μ (g, h) = g * μ (1, h)`. -/
-private theorem apply_eq_mul (g : G) (h : H) : μ (g, h) = g * μ (1, h) := by
-  rw [← μ.apply_mk_one_mul_apply_one_mk, MonoidHom.apply_mk_one_of_comp_inl_eq_id hμ₁]
-
-omit [TopologicalSpace G] in
-include hρμ in
-/-- `μ (1, h)` lies in the kernel of `ρ`. -/
-private theorem map_apply_one (h : H) : ρ (μ (1, h)) = 1 := by
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_fst, map_one] using
-    DFunLike.congr_fun hρμ (1, h)
+  (hμ₁ : μ.comp (MonoidHom.inl G H) = MonoidHom.id G) (hker : ∀ g, ρ g = 1 → ∃ h, μ (1, h) = g)
 
 omit [TopologicalSpace G] in
 include hker in
@@ -253,7 +234,7 @@ private def sameFrameCharacter : sameFrameSubgroup ρ →* H where
     simp only [OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, inv_one, mul_one,
       Prod.mk_one_one, map_one]
   map_mul' k k' := hι.injective <| (exists_apply_one_eq hker (k * k')).choose_spec.trans <| by
-    rw [apply_one_mul, (exists_apply_one_eq hker k).choose_spec,
+    rw [μ.apply_one_mk_mul, (exists_apply_one_eq hker k).choose_spec,
       (exists_apply_one_eq hker k').choose_spec, Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul]
     calc ((k : G × G).1 * (k' : G × G).1)⁻¹ * ((k : G × G).2 * (k' : G × G).2)
         = (k' : G × G).1⁻¹ * ((k : G × G).1⁻¹ * (k : G × G).2) * (k' : G × G).2 := by group
@@ -330,7 +311,7 @@ private theorem twistMap_mk {x : X} (p : s.P x) (r : SameFrameFiber s t x) (h : 
   -- `simp only` leaves some occurrences of the choice unabbreviated, so the steps below fail.)
   change op (division G r'.val.fst p * μ (1, h')) • r'.val.snd = _
   rw [← hk, SameFrameFiber.val_smul, FiberProd.fst_smul, FiberProd.snd_smul, unop_op,
-    division_smul_left, smul_smul, ← op_mul, he, apply_one_mul, hc]
+    division_smul_left, smul_smul, ← op_mul, he, μ.apply_one_mk_mul, hc]
   congr 2
   -- `D (g⁻¹ g') M = g' (g⁻¹ D M)`, as `g⁻¹ g'` is central.
   simp only [unop_op]
@@ -359,9 +340,10 @@ private theorem twistMap_smul {x : X} (z : FiberProd s.P (differenceBundle s t h
     twistMap hμ₁ hker hι (op g • z) = op (μ g) • twistMap hμ₁ hker hι z := by
   obtain ⟨r, h, hz⟩ := Extend.exists_mk z.snd
   rw [← FiberProd.mk_fst_snd z, ← hz, ← Prod.mk.eta (p := g), FiberProd.op_smul_mk, Extend.smul_mk,
-    twistMap_mk, twistMap_mk, smul_smul, ← op_mul, division_smul_right, apply_eq_mul hμ₁ g.1]
+    twistMap_mk, twistMap_mk, smul_smul, ← op_mul, division_smul_right,
+    MonoidHom.apply_eq_mul_apply_one_mk_of_comp_inl_eq_id hμ₁ g.1]
   congr 2
-  rw [apply_one_mul]
+  rw [μ.apply_one_mk_mul]
   simp only [mul_assoc]
   rw [← mul_assoc g.1, (MonoidHom.commute_apply_one_mk_of_comp_inl_eq_id hμ₁ g.1 h).eq, mul_assoc]
 
@@ -374,7 +356,7 @@ private theorem frameAt_twistMap {x : X} (z : FiberProd s.P (differenceBundle s 
   rw [← FiberProd.mk_fst_snd z, ← hz, twistMap_mk, FiberProd.fst_mk]
   conv_rhs => rw [← smul_division (G := G) r.val.fst z.fst]
   refine (frameAt_smul_eq_frameAt_smul_iff s t r.property _ _).2 ?_
-  rw [map_mul, map_apply_one hρμ, mul_one]
+  rw [map_mul, MonoidHom.apply_apply_one_mk_eq_one_of_comp_eq_comp_fst hρμ, mul_one]
 
 include hμ in
 /-- The comparison map is continuous on total spaces. -/

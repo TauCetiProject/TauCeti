@@ -107,15 +107,6 @@ private theorem toFrame_op_inv_ofSpin_smul {s t : SpinCStructure F V n} {y : X} 
     ← OrthonormalFrameBundle.op_frameDivision_smul (s.frameAt p) (t.frameAt q), smul_smul,
     ← op_mul, Subgroup.coe_inv, hg, mul_inv_cancel, op_one, one_smul]
 
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContinuousFiberNorm F V] in
-/-- A continuous local section of a `Spinᶜ` structure has continuous frames. -/
-private theorem continuousOn_mk_frameAt {s : SpinCStructure F V n} {U : Set X} {r : ∀ y, s.P y}
-    (hr : ContinuousOn (fun y ↦ TotalSpace.mk' (spinCGroup (realCliffordForm n 0) hQ) y (r y)) U) :
-    ContinuousOn (fun y ↦
-      (⟨y, s.frameAt (r y)⟩ : OrthonormalFrameBundle ℝ F V (EuclideanSpace ℝ (Fin n)))) U :=
-  (s.continuous_toFrame.comp_continuousOn hr).congr fun y _ ↦ (s.toFrame_mk (r y)).symm
-
 /-- **`Spinᶜ` structures inducing the same orientation are locally equivalent**: near every point
 they have continuous local sections with the same frames. -/
 private theorem exists_continuousOn_toFrame_eq {s t : SpinCStructure F V n}
@@ -141,8 +132,8 @@ private theorem exists_continuousOn_toFrame_eq {s t : SpinCStructure F V n}
     ⟨OrthonormalFrameBundle.frameDivision (s.frameAt (p y)) (t.frameAt (q y)),
       frameDivision_mem_specialOrthogonalGroup h (p y) (q y)⟩
   have hu : ContinuousOn u U₀ := IsInducing.subtypeVal.continuousOn_iff.2
-    (OrthonormalFrameBundle.continuousOn_frameDivision (continuousOn_mk_frameAt hp)
-      (continuousOn_mk_frameAt hq))
+    (OrthonormalFrameBundle.continuousOn_frameDivision (s.continuousOn_mk_frameAt hp)
+      (t.continuousOn_mk_frameAt hq))
   -- A continuous local inverse `σ` of the covering `Spin(n) → SO(n)` near `u x₀`.
   have hπ :=
     (CliffordAlgebra.isCoveringMap_realCliffordSpinToEuclideanSpecialOrthogonal n).isLocalHomeomorph
