@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.Pi
 /-!
 # Normalisability for finite Gibbs point processes
 
-`TauCeti.lintegral_lt_top_of_isRuelleStable` uses the product bound from
+`TauCeti.lintegral_poissonConfigLaw_lt_top_of_isRuelleStable` uses the product bound from
 `Probability.IsRuelleStable` and the tuple expansion of `poissonConfigLaw` to establish finiteness
 of the lower integral. The bound on each sector is
 `TauCeti.lintegral_map_toConfig_le_of_product_bound`.
@@ -36,19 +36,8 @@ theorem lintegral_map_toConfig_le_of_product_bound {S : Type*} [MeasurableSpace 
       (a : ℝ≥0∞) * (∫⁻ y in W, (↑(max 1 (φ y)) : ℝ≥0∞) ∂μ) ^ n := by
   classical
   let ψ : S → ℝ≥0 := fun x => max 1 (φ x)
-  have hae : ∀ᵐ x ∂Measure.pi (fun _ : Fin n => μ.restrict W), ∀ i, x i ∈ W := by
-    refine Filter.eventually_all.2 fun i => ae_iff.2 ?_
-    let s (j : Fin n) : Set S := if j = i then Wᶜ else Set.univ
-    have hs : {x : Fin n → S | x i ∉ W} ⊆ Set.univ.pi s := by
-      intro x hx j _
-      by_cases hj : j = i
-      · simpa [s, hj] using hx
-      · simp [s, hj]
-    have hi : μ.restrict W (s i) = 0 := by
-      have hcompl : μ.restrict W Wᶜ = 0 := ae_iff.mp (ae_restrict_mem₀ hW)
-      simpa [s] using hcompl
-    exact le_antisymm ((measure_mono hs).trans ((Measure.pi_pi_le _ _).trans_eq
-      (Finset.prod_eq_zero (Finset.mem_univ i) hi))) bot_le
+  have hae : ∀ᵐ x ∂Measure.pi (fun _ : Fin n => μ.restrict W), ∀ i, x i ∈ W :=
+    Measure.ae_pi_of_ae fun _ => ae_restrict_mem₀ hW
   calc
     _ ≤ ∫⁻ x : Fin n → S, (h (toConfig x) : ℝ≥0∞) ∂Measure.pi (fun _ => μ.restrict W) :=
       lintegral_map_le (fun x => (h x : ℝ≥0∞)) (measurable_toConfig n).aemeasurable
@@ -86,7 +75,7 @@ theorem lintegral_map_toConfig_le_of_product_bound {S : Type*} [MeasurableSpace 
 law if its envelope has finite lower integral on the null-measurable window `W`.
 See Møller and Waagepetersen, *Statistical Inference and Simulation for Spatial Point Processes*,
 Section 6.1, after Definition 6.2. -/
-theorem lintegral_lt_top_of_isRuelleStable {S : Type*} [MeasurableSpace S]
+theorem lintegral_poissonConfigLaw_lt_top_of_isRuelleStable {S : Type*} [MeasurableSpace S]
     {μ : Measure S} {W : Set S} {φ : S → ℝ≥0} {h : Finset S → ℝ≥0}
     (hW : NullMeasurableSet W μ) (hφ : ∫⁻ x in W, (φ x : ℝ≥0∞) ∂μ < ∞)
     (hh : Probability.IsRuelleStable W φ h) :
@@ -110,10 +99,6 @@ theorem lintegral_lt_top_of_isRuelleStable {S : Type*} [MeasurableSpace S]
   rw [poissonConfigLaw_def, lintegral_sum_measure]
   simp only [lintegral_smul_measure, smul_eq_mul]
   let c : ℝ≥0∞ := (a * ENNReal.expNeg (μ W) : ℝ≥0)
-  have hs : Summable (fun n : ℕ => b.toNNReal ^ n / (n.factorial : ℝ≥0)) := by
-    apply NNReal.summable_coe.1
-    push_cast
-    exact (NormedSpace.expSeries_div_hasSum_exp (b.toNNReal : ℝ)).summable
   calc
     _ ≤ c * ∑' n : ℕ, b ^ n / n.factorial := by
       rw [← ENNReal.tsum_mul_left]
@@ -123,16 +108,7 @@ theorem lintegral_lt_top_of_isRuelleStable {S : Type*} [MeasurableSpace S]
           mul_le_mul_right (lintegral_map_toConfig_le_of_product_bound hW ha n) _
         _ = _ := by
           simp only [c, ENNReal.coe_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
-    _ < ∞ := by
-      refine ENNReal.mul_lt_top ENNReal.coe_lt_top ?_
-      rw [← ENNReal.coe_toNNReal hbfin]
-      have hcoe (n : ℕ) :
-          (↑(b.toNNReal ^ n / (n.factorial : ℝ≥0)) : ℝ≥0∞) =
-            (b.toNNReal : ℝ≥0∞) ^ n / n.factorial := by
-        rw [ENNReal.coe_div (Nat.cast_ne_zero.mpr n.factorial_ne_zero), ENNReal.coe_pow,
-          ENNReal.coe_natCast]
-      simpa only [ENNReal.coe_tsum hs, hcoe] using
-        ENNReal.coe_lt_top (r := ∑' n : ℕ, b.toNNReal ^ n / n.factorial)
+    _ < ∞ := ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.tsum_pow_div_factorial_lt_top hbfin)
 
 
 end TauCeti
