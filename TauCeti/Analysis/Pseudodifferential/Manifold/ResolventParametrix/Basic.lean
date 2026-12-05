@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.SeeleyParametrix
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
-import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!

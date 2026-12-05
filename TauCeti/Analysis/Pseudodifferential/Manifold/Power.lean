@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.Normed.Operator.Compact.Ehrling.Continuity
+import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum

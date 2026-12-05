@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
-public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix
+public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
-import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 
 /-!
 # Negative powers from Seeley's resolvent parametrix on a compact manifold
