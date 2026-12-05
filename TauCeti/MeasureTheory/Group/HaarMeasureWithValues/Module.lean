@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 /-!
 # The module of Haar measures with values in a ring
 
-Let `G` be a topological group and `A` a commutative ring. The `A`-valued Haar measures on `G`
+Let `G` be a topological group and `A` a semiring. The `A`-valued Haar measures on `G`
 (`TauCeti.HaarMeasureWithValues A G`) add and rescale volume by volume, so they form an `A`-module
 `Haar(G, A)` (`TauCeti.HaarMeasureWithValues.instModule`). When `G` has a compact open subgroup
 `U₀` of pro-order invertible in `A`, a Haar measure is determined by its volume of `U₀`, and every
@@ -162,7 +162,7 @@ private theorem rightTranslate_apply [AddCommMonoid A] (g : G) (μ : HaarMeasure
     (K : CompactOpens G) : rightTranslate g μ K = μ (op g • K) :=
   (rfl)
 
-variable [CommSemiring A]
+variable [Semiring A]
 
 variable (A G) in
 /-- **Right translation** of Haar measures, `(g • μ)(K) = μ(K g)`: a representation of `G` on the
@@ -186,7 +186,7 @@ end RightTranslation
 
 section Character
 
-variable [IsTopologicalGroup G] [CommSemiring A] {U₀ : OpenSubgroup G}
+variable [IsTopologicalGroup G] [Semiring A] {U₀ : OpenSubgroup G}
   (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
 
 /-- Right translation by `g` multiplies every Haar measure by the normalised volume of `U₀ g`. -/
@@ -207,9 +207,9 @@ noncomputable def rightTranslationCharacter : G →* Aˣ :=
       map_mul' g g' := by
         have key := congr($(rightTranslation_eq_normalized_smul hU₀ h (g * g')
           (normalized A U₀ hU₀ h)) (U₀.toCompactOpens hU₀))
-        rw [map_mul, mul_apply_eq_comp, rightTranslation_eq_normalized_smul hU₀ h g',
-          map_smul, rightTranslation_eq_normalized_smul hU₀ h g] at key
-        simpa [mul_comm] using key.symm }
+        rw [map_mul, mul_apply_eq_comp, rightTranslation_eq_normalized_smul hU₀ h g,
+          rightTranslation_eq_normalized_smul hU₀ h g'] at key
+        simpa using key.symm }
 
 @[simp]
 theorem coe_rightTranslationCharacter_apply (g : G) :
