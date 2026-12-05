@@ -78,6 +78,14 @@ theorem isMaximalOrder_iff_eq_integralClosure_of_etale {Λ : Subalgebra R E} :
     IsMaximalOrder F Λ ↔ Λ = integralClosure R E :=
   isMaximalOrder_iff_eq_integralClosure integralClosure_isOrder_of_etale
 
+variable (F) in
+include F in
+/-- The integral closure of an integrally closed noetherian domain `R` in an étale algebra over its
+fraction field `F` is a finitely generated `R`-submodule. -/
+theorem fg_integralClosure_of_etale : (Subalgebra.toSubmodule (integralClosure R E)).FG :=
+  (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E))).1
+    (integralClosure_isOrder_of_etale (F := F)).finite
+
 namespace IsOrder
 
 variable {Λ Γ : Subalgebra R E}
@@ -87,9 +95,8 @@ integral closure of `R`. -/
 theorem isOrder_iff_le_integralClosure (hΛ : IsOrder F Λ) (hle : Λ ≤ Γ) :
     IsOrder F Γ ↔ Γ ≤ integralClosure R E := by
   refine ⟨le_integralClosure, fun h => ?_⟩
-  have hfg := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E))).1
-    (integralClosure_isOrder_of_etale (F := F)).finite
-  have : Module.Finite R Γ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule Γ)).2 (hfg.of_le h)
+  have : Module.Finite R Γ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule Γ)).2
+    ((fg_integralClosure_of_etale F).of_le h)
   exact hΛ.of_le hle
 
 /-- **Overorders form an interval.** The orders containing an order `Λ` of an étale algebra are
@@ -126,12 +133,10 @@ finitely many orders: each overorder lies between `n 𝓞_E` and `𝓞_E`, where
 theorem finite_setOf_overorder (hΛ : IsOrder ℚ Λ) :
     {Γ : Subalgebra ℤ E | Λ ≤ Γ ∧ IsOrder ℚ Γ}.Finite := by
   rw [hΛ.setOf_overorder_eq_Icc]
-  have hN := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure ℤ E))).1
-    (integralClosure_isOrder_of_etale (F := ℚ)).finite
   have : Finite (ℤ ⧸ Ideal.span {(index Λ : ℤ)}) := Ring.HasFiniteQuotients.finiteQuotient
     (Ideal.span_singleton_eq_bot.not.2 (Int.natCast_ne_zero.2 hΛ.index_ne_zero))
-  have hfin := (Subalgebra.toSubmodule (integralClosure ℤ E)).finite_Icc_smul hN
-    (Ideal.span {(index Λ : ℤ)})
+  have hfin := (Subalgebra.toSubmodule (integralClosure ℤ E)).finite_Icc_smul
+    (fg_integralClosure_of_etale ℚ) (Ideal.span {(index Λ : ℤ)})
   refine (hfin.preimage Subalgebra.toSubmodule_injective.injOn).subset ?_
   refine fun Γ hΓ => ⟨Submodule.smul_le.2 fun r hr x hx => ?_, hΓ.2⟩
   obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
