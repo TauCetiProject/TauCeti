@@ -32,17 +32,18 @@ and in finite dimensions its inertia indices are the sums of those of the factor
 
 ## Main definitions and results
 
-* `TauCeti.Manifold.warpedProdBilinear`: the warped sum of two fields of tangent bilinear forms.
-* `TauCeti.Manifold.contMDiff_warpedProdBilinear`: the warped sum of `C^n` fields with a `C^n`
-  warping function is a `C^n` section.
-* `TauCeti.Manifold.toBilinForm_warpedProdBilinear`: at a point, the warped sum is the product
-  form `LinearMap.BilinForm.prod` of the first factor and the rescaled second factor.
-* `TauCeti.Manifold.nondegenerate_warpedProdBilinear`,
-  `TauCeti.Manifold.isInvertible_warpedProdBilinear`: nondegeneracy and invertibility are
-  inherited from the factors where `f` does not vanish.
-* `TauCeti.Manifold.sigPos_warpedProdBilinear`, `TauCeti.Manifold.sigNeg_warpedProdBilinear`:
-  where `f` does not vanish, the inertia indices of the warped sum are the sums of those of the
-  factors.
+* `TauCeti.Manifold.warpedProdTangentSpaceBilinear`: the warped sum of two fields of tangent
+  bilinear forms.
+* `TauCeti.Manifold.contMDiff_warpedProdTangentSpaceBilinear`: the warped sum of `C^n` fields with
+  a `C^n` warping function is a `C^n` section.
+* `TauCeti.Manifold.toBilinForm_warpedProdTangentSpaceBilinear`: at a point, the warped sum is the
+  product form `LinearMap.BilinForm.prod` of the first factor and the rescaled second factor.
+* `TauCeti.Manifold.nondegenerate_warpedProdTangentSpaceBilinear`,
+  `TauCeti.Manifold.isInvertible_warpedProdTangentSpaceBilinear`: nondegeneracy and invertibility
+  are inherited from the factors where `f` does not vanish.
+* `TauCeti.Manifold.sigPos_warpedProdTangentSpaceBilinear`,
+  `TauCeti.Manifold.sigNeg_warpedProdTangentSpaceBilinear`: where `f` does not vanish, the inertia
+  indices of the warped sum are the sums of those of the factors.
 
 ## References
 
@@ -71,7 +72,7 @@ variable
 field `b₂` on those of `N`, with warping function `f : M → ℝ`: the field of continuous bilinear
 forms on the tangent spaces of `M × N` pairing `(v₁, v₂)` and `(w₁, w₂)` at `(x, y)` as
 `b₁ x v₁ w₁ + f(x)² b₂ y v₂ w₂`. -/
-def warpedProdBilinear (b₁ : Π x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+def warpedProdTangentSpaceBilinear (b₁ : Π x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
     (f : M → ℝ) (b₂ : Π y : N, TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (p : M × N) :
     TangentSpace (I.prod J) p →L[ℝ] TangentSpace (I.prod J) p →L[ℝ] ℝ :=
   let e := tangentSpaceProdEquiv (I := I) (J := J) p
@@ -85,8 +86,8 @@ variable {b₁ : Π x : M, TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ]
 /-- The warped sum pairs tangent vectors factor by factor, with the second factor rescaled by the
 square of the warping function. -/
 @[simp]
-theorem warpedProdBilinear_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
-    warpedProdBilinear b₁ f b₂ p v w =
+theorem warpedProdTangentSpaceBilinear_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
+    warpedProdTangentSpaceBilinear b₁ f b₂ p v w =
       b₁ p.1 (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
         f p.1 ^ 2 * b₂ p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 :=
   (rfl)
@@ -94,14 +95,15 @@ theorem warpedProdBilinear_apply (p : M × N) (v w : TangentSpace (I.prod J) p) 
 /-- The warped sum of `C^n` fields of tangent bilinear forms with a `C^n` warping function is a
 `C^n` section of the bundle of tangent bilinear forms of `M × N`. No nonvanishing hypothesis on
 the warping function is needed. -/
-theorem contMDiff_warpedProdBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
+theorem contMDiff_warpedProdTangentSpaceBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : ℕ∞ω}
     (hb₁ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) x (b₁ x))
     (hf : ContMDiff I 𝓘(ℝ) n f)
     (hb₂ : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
       fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) y (b₂ y)) :
     ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, E × F →L[ℝ] E × F →L[ℝ] ℝ)) n
-      fun p ↦ TotalSpace.mk' (E × F →L[ℝ] E × F →L[ℝ] ℝ) p (warpedProdBilinear b₁ f b₂ p) :=
+      fun p ↦
+        TotalSpace.mk' (E × F →L[ℝ] E × F →L[ℝ] ℝ) p (warpedProdTangentSpaceBilinear b₁ f b₂ p) :=
   fun p₀ ↦ by
     rw [contMDiffAt_section_iff]
     have h₁ := hb₁ p₀.1
@@ -131,7 +133,7 @@ theorem contMDiff_warpedProdBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : 
       ContinuousLinearMap.coprodEquivL_apply_apply, Pi.smul_apply', smul_apply, smul_eq_mul]
     rw [inCoordinates_apply_eq₂ hq₁ hq₁ (by simp), inCoordinates_apply_eq₂ hq₂ hq₂ (by simp)]
     simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-      LinearMap.id_apply, warpedProdBilinear_apply]
+      LinearMap.id_apply, warpedProdTangentSpaceBilinear_apply]
     rw [← Trivialization.symmL_apply (R := ℝ) _ hq, ← Trivialization.symmL_apply (R := ℝ) _ hq,
       ← Trivialization.symmL_apply (R := ℝ) _ hq₁, ← Trivialization.symmL_apply (R := ℝ) _ hq₁,
       ← Trivialization.symmL_apply (R := ℝ) _ hq₂, ← Trivialization.symmL_apply (R := ℝ) _ hq₂]
@@ -144,8 +146,8 @@ theorem contMDiff_warpedProdBilinear [IsManifold I 1 M] [IsManifold J 1 N] {n : 
 /-- At a point, the warped sum is the product of the first form and the second form rescaled by
 the square of the warping function, read through the identification of the tangent space of
 `M × N` with the product of the tangent spaces. -/
-theorem toBilinForm_warpedProdBilinear (p : M × N) :
-    (warpedProdBilinear b₁ f b₂ p).toBilinForm =
+theorem toBilinForm_warpedProdTangentSpaceBilinear (p : M × N) :
+    (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm =
       LinearMap.BilinForm.congr (tangentSpaceProdEquiv (I := I) (J := J) p).symm.toLinearEquiv
         ((b₁ p.1).toBilinForm.prod (f p.1 ^ 2 • (b₂ p.2).toBilinForm)) := by
   ext v w
@@ -153,32 +155,33 @@ theorem toBilinForm_warpedProdBilinear (p : M × N) :
   simp
 
 /-- The warped sum of symmetric forms is symmetric. -/
-theorem isSymm_warpedProdBilinear {p : M × N} (h₁ : (b₁ p.1).toBilinForm.IsSymm)
-    (h₂ : (b₂ p.2).toBilinForm.IsSymm) : (warpedProdBilinear b₁ f b₂ p).toBilinForm.IsSymm :=
+theorem isSymm_warpedProdTangentSpaceBilinear {p : M × N} (h₁ : (b₁ p.1).toBilinForm.IsSymm)
+    (h₂ : (b₂ p.2).toBilinForm.IsSymm) :
+    (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm.IsSymm :=
   ⟨fun v w ↦ by simpa using congrArg₂ (· + f p.1 ^ 2 * ·) (h₁.eq _ _) (h₂.eq _ _)⟩
 
 /-- The warped sum of nondegenerate forms is nondegenerate where the warping function does not
 vanish. -/
-theorem nondegenerate_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0)
+theorem nondegenerate_warpedProdTangentSpaceBilinear {p : M × N} (hf : f p.1 ≠ 0)
     (h₁ : (b₁ p.1).toBilinForm.Nondegenerate) (h₂ : (b₂ p.2).toBilinForm.Nondegenerate) :
-    (warpedProdBilinear b₁ f b₂ p).toBilinForm.Nondegenerate := by
-  rw [toBilinForm_warpedProdBilinear, LinearMap.BilinForm.nondegenerate_congr_iff,
+    (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm.Nondegenerate := by
+  rw [toBilinForm_warpedProdTangentSpaceBilinear, LinearMap.BilinForm.nondegenerate_congr_iff,
     LinearMap.BilinForm.nondegenerate_prod_iff,
     TauCeti.BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero (pow_ne_zero 2 hf))]
   exact ⟨h₁, h₂⟩
 
 /-- The warped sum of forms which are invertible as maps into the continuous dual is invertible
 where the warping function does not vanish. -/
-theorem isInvertible_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0)
+theorem isInvertible_warpedProdTangentSpaceBilinear {p : M × N} (hf : f p.1 ≠ 0)
     (h₁ : (b₁ p.1).IsInvertible) (h₂ : (b₂ p.2).IsInvertible) :
-    (warpedProdBilinear b₁ f b₂ p).IsInvertible := by
+    (warpedProdTangentSpaceBilinear b₁ f b₂ p).IsInvertible := by
   let e := tangentSpaceProdEquiv (I := I) (J := J) p
   -- Unfolded, the warped sum is the product map of the two factors between equivalences.
   let c : ((TangentSpace I p.1 →L[ℝ] ℝ) × (TangentSpace J p.2 →L[ℝ] ℝ)) ≃L[ℝ]
       (TangentSpace I p.1 × TangentSpace J p.2 →L[ℝ] ℝ) := ContinuousLinearMap.coprodEquivL ℝ
   let a : (TangentSpace I p.1 × TangentSpace J p.2 →L[ℝ] ℝ) ≃L[ℝ]
       (TangentSpace (I.prod J) p →L[ℝ] ℝ) := e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  have h : warpedProdBilinear b₁ f b₂ p =
+  have h : warpedProdTangentSpaceBilinear b₁ f b₂ p =
       a.toContinuousLinearMap ∘L c.toContinuousLinearMap ∘L
         (b₁ p.1).prodMap (f p.1 ^ 2 • b₂ p.2) ∘L e.toContinuousLinearMap := by
     ext v w
@@ -190,8 +193,8 @@ theorem isInvertible_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0)
 
 /-- At a point, the quadratic form of the warped sum is equivalent to the product of the
 quadratic forms of the first form and of the rescaled second form. -/
-private theorem equivalent_toQuadraticMap_warpedProdBilinear (p : M × N) :
-    QuadraticMap.Equivalent (warpedProdBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap
+private theorem equivalent_toQuadraticMap_warpedProdTangentSpaceBilinear (p : M × N) :
+    QuadraticMap.Equivalent (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap
       ((b₁ p.1).toBilinForm.toQuadraticMap.prod
         (f p.1 ^ 2 • (b₂ p.2).toBilinForm.toQuadraticMap)) :=
   ⟨{ toLinearEquiv := (tangentSpaceProdEquiv (I := I) (J := J) p).toLinearEquiv
@@ -203,18 +206,18 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- Where the warping function does not vanish, the positive inertia index of the warped sum is the
 sum of those of the factors. -/
-theorem sigPos_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0) :
-    sigPos (warpedProdBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap =
+theorem sigPos_warpedProdTangentSpaceBilinear {p : M × N} (hf : f p.1 ≠ 0) :
+    sigPos (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap =
       sigPos (b₁ p.1).toBilinForm.toQuadraticMap + sigPos (b₂ p.2).toBilinForm.toQuadraticMap := by
-  rw [(equivalent_toQuadraticMap_warpedProdBilinear p).sigPos_eq, QuadraticForm.sigPos_prod,
-    QuadraticForm.sigPos_smul_of_pos _ (even_two.pow_pos hf)]
+  rw [(equivalent_toQuadraticMap_warpedProdTangentSpaceBilinear p).sigPos_eq,
+    QuadraticForm.sigPos_prod, QuadraticForm.sigPos_smul_of_pos _ (even_two.pow_pos hf)]
 
 /-- Where the warping function does not vanish, the negative inertia index of the warped sum is the
 sum of those of the factors. -/
-theorem sigNeg_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0) :
-    sigNeg (warpedProdBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap =
+theorem sigNeg_warpedProdTangentSpaceBilinear {p : M × N} (hf : f p.1 ≠ 0) :
+    sigNeg (warpedProdTangentSpaceBilinear b₁ f b₂ p).toBilinForm.toQuadraticMap =
       sigNeg (b₁ p.1).toBilinForm.toQuadraticMap + sigNeg (b₂ p.2).toBilinForm.toQuadraticMap := by
-  rw [(equivalent_toQuadraticMap_warpedProdBilinear p).sigNeg_eq, QuadraticForm.sigNeg_prod,
-    QuadraticForm.sigNeg_smul_of_pos _ (even_two.pow_pos hf)]
+  rw [(equivalent_toQuadraticMap_warpedProdTangentSpaceBilinear p).sigNeg_eq,
+    QuadraticForm.sigNeg_prod, QuadraticForm.sigNeg_smul_of_pos _ (even_two.pow_pos hf)]
 
 end TauCeti.Manifold

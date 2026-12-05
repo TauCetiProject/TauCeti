@@ -25,8 +25,8 @@ warping function `f = 1` gives the product metric, which
 standard models of rotationally symmetric metrics: the Euclidean metric away from the origin is
 `(0, ∞) ×_r S^(n-1)`, the round sphere minus two antipodal points is `(0, π) ×_(sin r) S^(n-1)`,
 and hyperbolic space minus a point is `(0, ∞) ×_(sinh r) S^(n-1)`. The inner product is the warped
-sum `TauCeti.Manifold.warpedProdBilinear` of the inner products of the factors, which also gives
-the warped products of nondegenerate metrics of any signature.
+sum `TauCeti.Manifold.warpedProdTangentSpaceBilinear` of the inner products of the factors, which
+also gives the warped products of nondegenerate metrics of any signature.
 
 The predicate `TauCeti.Manifold.IsWarpedProduct I J N f` says that the Riemannian metric installed
 on `M × N` is the warped product of the metrics installed on the factors. Geometric quantities of a
@@ -82,13 +82,13 @@ vectors `(v₁, v₂)` and `(w₁, w₂)` at `(x, y)` is `g₁ x v₁ w₁ + f(x
 def warpedProdTangentSpace (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace I x))
     (f : M → ℝ) (hf : ∀ x, f x ≠ 0) (g₂ : RiemannianMetric (fun y : N ↦ TangentSpace J y)) :
     RiemannianMetric (fun p : M × N ↦ TangentSpace (I.prod J) p) where
-  inner := TauCeti.Manifold.warpedProdBilinear g₁.inner f g₂.inner
+  inner := TauCeti.Manifold.warpedProdTangentSpaceBilinear g₁.inner f g₂.inner
   symm p v w := by
-    rw [TauCeti.Manifold.warpedProdBilinear_apply, TauCeti.Manifold.warpedProdBilinear_apply,
-      g₁.symm, g₂.symm]
+    rw [TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply,
+      TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply, g₁.symm, g₂.symm]
   pos p v hv := by
     set e := TauCeti.Manifold.tangentSpaceProdEquiv (I := I) (J := J) p
-    rw [TauCeti.Manifold.warpedProdBilinear_apply]
+    rw [TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply]
     have hev : e v ≠ 0 := e.toLinearEquiv.map_ne_zero_iff.mpr hv
     have hf₂ : 0 < f p.1 ^ 2 := pow_pos (abs_pos.mpr (hf p.1)) 2 |>.trans_eq (sq_abs _)
     rcases eq_or_ne (e v).1 0 with h₁ | h₁
@@ -105,7 +105,7 @@ def warpedProdTangentSpace (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace 
     have h₂ : ContinuousAt (fun v ↦ g₂.inner p.2 (e v).2 (e v).2) 0 :=
       (g₂.continuousAt p.2).comp_of_eq (continuous_snd.comp e.continuous).continuousAt
         (by simp)
-    simp only [TauCeti.Manifold.warpedProdBilinear_apply]
+    simp only [TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply]
     exact h₁.add (continuousAt_const.mul h₂)
   isVonNBounded p := by
     -- The unit ball is contained in the image of the product of the unit balls of `g₁` and `g₂`
@@ -117,7 +117,7 @@ def warpedProdTangentSpace (g₁ : RiemannianMetric (fun x : M ↦ TangentSpace 
       (e.symm.toContinuousLinearMap.comp
         ((ContinuousLinearMap.id ℝ _).prodMap (c⁻¹ • ContinuousLinearMap.id ℝ _)))).subset ?_
     intro v hv
-    rw [mem_ofPred_eq, TauCeti.Manifold.warpedProdBilinear_apply] at hv
+    rw [mem_ofPred_eq, TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply] at hv
     have hc2 : c * c = f p.1 ^ 2 := by rw [← sq, sq_abs]
     refine ⟨((e v).1, c • (e v).2), ⟨?_, ?_⟩, ?_⟩
     · exact lt_of_le_of_lt (le_add_of_nonneg_right
@@ -139,7 +139,7 @@ theorem warpedProdTangentSpace_inner (g₁ : RiemannianMetric (fun x : M ↦ Tan
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         f p.1 ^ 2 * g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
-  TauCeti.Manifold.warpedProdBilinear_apply p v w
+  TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply p v w
 
 end Bundle.RiemannianMetric
 
@@ -160,7 +160,8 @@ def warpedProdTangentSpace (g₁ : ContMDiffRiemannianMetric I n E (fun x : M �
     (g₂ : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) :
     ContMDiffRiemannianMetric (I.prod J) n (E × F) (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
   { g₁.toRiemannianMetric.warpedProdTangentSpace f hf₀ g₂.toRiemannianMetric with
-    contMDiff := TauCeti.Manifold.contMDiff_warpedProdBilinear g₁.contMDiff hf g₂.contMDiff }
+    contMDiff :=
+      TauCeti.Manifold.contMDiff_warpedProdTangentSpaceBilinear g₁.contMDiff hf g₂.contMDiff }
 
 /-- The warped product of `C^n` Riemannian metrics pairs tangent vectors factor by factor, with
 the second factor rescaled by the square of the warping function. -/
@@ -175,7 +176,7 @@ theorem warpedProdTangentSpace_inner
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
         f p.1 ^ 2 * g₂.inner p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
           (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 :=
-  TauCeti.Manifold.warpedProdBilinear_apply p v w
+  TauCeti.Manifold.warpedProdTangentSpaceBilinear_apply p v w
 
 /-- Forgetting smoothness after taking the warped product of two `C^n` Riemannian metrics gives
 the warped product of the underlying Riemannian metrics. -/
@@ -278,7 +279,7 @@ theorem isWarpedProduct_of_eq [RiemannianBundle (fun p : M × N ↦ TangentSpace
     IsWarpedProduct I J N f :=
   -- The inner product of a fibre is by definition the installed metric `RiemannianBundle.g`.
   ⟨fun p v w ↦ (congrArg (fun g : RiemannianMetric _ ↦ g.inner p v w) hg).trans
-    (warpedProdBilinear_apply p v w)⟩
+    (warpedProdTangentSpaceBilinear_apply p v w)⟩
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
   [RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p)]
@@ -290,12 +291,12 @@ theorem IsWarpedProduct.isContMDiffRiemannianBundle {n : ℕ∞ω} {f : M → �
     (h : IsWarpedProduct I J N f) (hf : ContMDiff I 𝓘(ℝ) n f) :
     IsContMDiffRiemannianBundle (I.prod J) n (E × F)
       (fun p : M × N ↦ TangentSpace (I.prod J) p) := by
-  refine ⟨_, contMDiff_warpedProdBilinear
+  refine ⟨_, contMDiff_warpedProdTangentSpaceBilinear
     (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := n) (F := E)
       (V := fun x : M ↦ TangentSpace I x)).contMDiff hf
     (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n) (F := F)
       (V := fun y : N ↦ TangentSpace J y)).contMDiff, fun p v w ↦ ?_⟩
-  rw [h.inner_eq, warpedProdBilinear_apply]
+  rw [h.inner_eq, warpedProdTangentSpaceBilinear_apply]
   simp only [ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
   -- The fiber inner products of the factors are by definition their installed metrics.
   rfl

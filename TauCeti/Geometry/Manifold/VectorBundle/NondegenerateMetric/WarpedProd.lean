@@ -31,19 +31,19 @@ warping function `1` it is `Bundle.ContMDiffRiemannianMetric.prodTangentSpace`.
 
 ## Main definitions
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.warpedProd`: the warped product of two
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.warpedProdTangentSpace`: the warped product of two
   nondegenerate metrics of class `C^k` with a nowhere vanishing warping function of class `C^k`.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.prod`: the orthogonal product of two
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.prodTangentSpace`: the orthogonal product of two
   nondegenerate metrics of class `C^k`.
 
 ## Main results
 
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.warpedProd` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.prod`: warped and orthogonal products
-  of strong metrics are strong.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_warpedProd` and
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_prod`: in finite dimensions the
-  signatures of the factors add.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.warpedProdTangentSpace` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.prodTangentSpace`: warped and orthogonal
+  products of strong metrics are strong.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_prodTangentSpace`: in finite dimensions
+  the signatures of the factors add.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_warpedProdTangentSpace` and
   `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_prodTangentSpace`: for Riemannian
   metrics these are the Riemannian warped and orthogonal products.
@@ -77,58 +77,63 @@ variable
 nowhere vanishing warping function `f : M → ℝ` of class `C^k`: the nondegenerate metric of class
 `C^k` on `M × N` pairing tangent vectors `(v₁, v₂)` and `(w₁, w₂)` at `(x, y)` as
 `g₁ x v₁ w₁ + f(x)² g₂ y v₂ w₂`. -/
-def warpedProd (g₁ : ContMDiffNondegenerateMetric (I := I) (M := M) k) (f : M → ℝ)
+def warpedProdTangentSpace (g₁ : ContMDiffNondegenerateMetric (I := I) (M := M) k) (f : M → ℝ)
     (hf : ContMDiff I 𝓘(ℝ) k f) (hf₀ : ∀ x, f x ≠ 0)
     (g₂ : ContMDiffNondegenerateMetric (I := J) (M := N) k) :
     ContMDiffNondegenerateMetric (I := I.prod J) (M := M × N) k where
   toContMDiffSection :=
-    ⟨warpedProdBilinear (fun x ↦ g₁ x) f (fun y ↦ g₂ y),
-      contMDiff_warpedProdBilinear g₁.contMDiff hf g₂.contMDiff⟩
-  symm p := isSymm_warpedProdBilinear (g₁.symm p.1) (g₂.symm p.2)
+    ⟨warpedProdTangentSpaceBilinear (fun x ↦ g₁ x) f (fun y ↦ g₂ y),
+      contMDiff_warpedProdTangentSpaceBilinear g₁.contMDiff hf g₂.contMDiff⟩
+  symm p := isSymm_warpedProdTangentSpaceBilinear (g₁.symm p.1) (g₂.symm p.2)
   nondegenerate p :=
-    nondegenerate_warpedProdBilinear (hf₀ p.1) (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
+    nondegenerate_warpedProdTangentSpaceBilinear (hf₀ p.1) (g₁.nondegenerate p.1)
+      (g₂.nondegenerate p.2)
 
 variable (g₁ : ContMDiffNondegenerateMetric (I := I) (M := M) k) {f : M → ℝ}
   (hf : ContMDiff I 𝓘(ℝ) k f) (hf₀ : ∀ x, f x ≠ 0)
   (g₂ : ContMDiffNondegenerateMetric (I := J) (M := N) k)
 
 /-- At each point, the warped product metric is the warped sum of the factor metrics. -/
-theorem warpedProd_apply_eq_warpedProdBilinear (p : M × N) :
-    g₁.warpedProd f hf hf₀ g₂ p = warpedProdBilinear (fun x ↦ g₁ x) f (fun y ↦ g₂ y) p :=
+theorem warpedProdTangentSpace_apply_eq_warpedProdTangentSpaceBilinear (p : M × N) :
+    g₁.warpedProdTangentSpace f hf hf₀ g₂ p =
+      warpedProdTangentSpaceBilinear (fun x ↦ g₁ x) f (fun y ↦ g₂ y) p :=
   (rfl)
 
 /-- The warped product metric pairs tangent vectors factor by factor, with the second factor
 rescaled by the square of the warping function. -/
 @[simp]
-theorem warpedProd_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
-    g₁.warpedProd f hf hf₀ g₂ p v w =
+theorem warpedProdTangentSpace_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
+    g₁.warpedProdTangentSpace f hf hf₀ g₂ p v w =
       g₁ p.1 (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
         f p.1 ^ 2 * g₂ p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 :=
-  warpedProdBilinear_apply p v w
+  warpedProdTangentSpaceBilinear_apply p v w
 
 /-- Taking a warped product commutes with lowering the regularity. -/
 @[simp]
-theorem ofLE_warpedProd {l : ℕ∞ω} (hlk : l ≤ k) :
-    (g₁.warpedProd f hf hf₀ g₂).ofLE hlk =
-      (g₁.ofLE hlk).warpedProd f (hf.of_le hlk) hf₀ (g₂.ofLE hlk) :=
+theorem ofLE_warpedProdTangentSpace {l : ℕ∞ω} (hlk : l ≤ k) :
+    (g₁.warpedProdTangentSpace f hf hf₀ g₂).ofLE hlk =
+      (g₁.ofLE hlk).warpedProdTangentSpace f (hf.of_le hlk) hf₀ (g₂.ofLE hlk) :=
   ext fun _ _ _ ↦ by simp
 
 variable {g₁ g₂} in
 /-- The warped product of strong metrics is strong. -/
-theorem IsStrong.warpedProd (h₁ : g₁.IsStrong) (h₂ : g₂.IsStrong) :
-    (g₁.warpedProd f hf hf₀ g₂).IsStrong :=
+theorem IsStrong.warpedProdTangentSpace (h₁ : g₁.IsStrong) (h₂ : g₂.IsStrong) :
+    (g₁.warpedProdTangentSpace f hf hf₀ g₂).IsStrong :=
   (isStrong_iff _).mpr fun p ↦ by
-    rw [warpedProd_apply_eq_warpedProdBilinear]
-    exact isInvertible_warpedProdBilinear (hf₀ p.1) (h₁.isInvertible p.1) (h₂.isInvertible p.2)
+    rw [warpedProdTangentSpace_apply_eq_warpedProdTangentSpaceBilinear]
+    exact isInvertible_warpedProdTangentSpaceBilinear (hf₀ p.1) (h₁.isInvertible p.1)
+      (h₂.isInvertible p.2)
 
 /-- In finite dimensions, the signature of a warped product at `(x, y)` is the sum of the
 signatures of the factors at `x` and at `y`. -/
 @[simp]
-theorem signature_warpedProd [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] (p : M × N) :
-    (g₁.warpedProd f hf hf₀ g₂).signature p = g₁.signature p.1 + g₂.signature p.2 := by
+theorem signature_warpedProdTangentSpace [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    (p : M × N) :
+    (g₁.warpedProdTangentSpace f hf hf₀ g₂).signature p = g₁.signature p.1 + g₂.signature p.2 := by
   simp only [Prod.ext_iff, signature_fst, signature_snd, Prod.fst_add, Prod.snd_add,
-    warpedProd_apply_eq_warpedProdBilinear]
-  exact ⟨sigPos_warpedProdBilinear (hf₀ p.1), sigNeg_warpedProdBilinear (hf₀ p.1)⟩
+    warpedProdTangentSpace_apply_eq_warpedProdTangentSpaceBilinear]
+  exact ⟨sigPos_warpedProdTangentSpaceBilinear (hf₀ p.1),
+    sigNeg_warpedProdTangentSpaceBilinear (hf₀ p.1)⟩
 
 /-! ### Orthogonal products -/
 
@@ -136,41 +141,43 @@ theorem signature_warpedProd [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 the nondegenerate metric of class `C^k` on `M × N` pairing tangent vectors `(v₁, v₂)` and
 `(w₁, w₂)` at `(x, y)` as `g₁ x v₁ w₁ + g₂ y v₂ w₂`. It is the warped product with warping
 function `1`. -/
-def prod (g₁ : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+def prodTangentSpace (g₁ : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (g₂ : ContMDiffNondegenerateMetric (I := J) (M := N) k) :
     ContMDiffNondegenerateMetric (I := I.prod J) (M := M × N) k :=
-  g₁.warpedProd (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) g₂
+  g₁.warpedProdTangentSpace (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) g₂
 
 /-- The orthogonal product is the warped product with warping function `1`. -/
-theorem prod_eq_warpedProd :
-    g₁.prod g₂ = g₁.warpedProd (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) g₂ :=
+theorem prodTangentSpace_eq_warpedProdTangentSpace :
+    g₁.prodTangentSpace g₂ =
+      g₁.warpedProdTangentSpace (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) g₂ :=
   (rfl)
 
 /-- The orthogonal product metric pairs tangent vectors factor by factor. -/
 @[simp]
-theorem prod_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
-    g₁.prod g₂ p v w =
+theorem prodTangentSpace_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
+    g₁.prodTangentSpace g₂ p v w =
       g₁ p.1 (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
         g₂ p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
-  rw [prod_eq_warpedProd, warpedProd_apply, one_pow, one_mul]
+  rw [prodTangentSpace_eq_warpedProdTangentSpace, warpedProdTangentSpace_apply, one_pow, one_mul]
 
 /-- Taking an orthogonal product commutes with lowering the regularity. -/
 @[simp]
-theorem ofLE_prod {l : ℕ∞ω} (hlk : l ≤ k) :
-    (g₁.prod g₂).ofLE hlk = (g₁.ofLE hlk).prod (g₂.ofLE hlk) :=
+theorem ofLE_prodTangentSpace {l : ℕ∞ω} (hlk : l ≤ k) :
+    (g₁.prodTangentSpace g₂).ofLE hlk = (g₁.ofLE hlk).prodTangentSpace (g₂.ofLE hlk) :=
   ext fun _ _ _ ↦ by simp
 
 variable {g₁ g₂} in
 /-- The orthogonal product of strong metrics is strong. -/
-theorem IsStrong.prod (h₁ : g₁.IsStrong) (h₂ : g₂.IsStrong) : (g₁.prod g₂).IsStrong :=
-  h₁.warpedProd contMDiff_const (fun _ ↦ one_ne_zero) h₂
+theorem IsStrong.prodTangentSpace (h₁ : g₁.IsStrong) (h₂ : g₂.IsStrong) :
+    (g₁.prodTangentSpace g₂).IsStrong :=
+  h₁.warpedProdTangentSpace contMDiff_const (fun _ ↦ one_ne_zero) h₂
 
 /-- In finite dimensions, the signature of an orthogonal product at `(x, y)` is the sum of the
 signatures of the factors at `x` and at `y`. -/
 @[simp]
-theorem signature_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] (p : M × N) :
-    (g₁.prod g₂).signature p = g₁.signature p.1 + g₂.signature p.2 :=
-  signature_warpedProd g₁ contMDiff_const (fun _ ↦ one_ne_zero) g₂ p
+theorem signature_prodTangentSpace [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] (p : M × N) :
+    (g₁.prodTangentSpace g₂).signature p = g₁.signature p.1 + g₂.signature p.2 :=
+  signature_warpedProdTangentSpace g₁ contMDiff_const (fun _ ↦ one_ne_zero) g₂ p
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
@@ -194,7 +201,7 @@ product of the nondegenerate metrics. -/
 theorem toNondegenerateMetric_warpedProdTangentSpace (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) n f)
     (hf₀ : ∀ x, f x ≠ 0) :
     (g₁.warpedProdTangentSpace f hf hf₀ g₂).toNondegenerateMetric =
-      g₁.toNondegenerateMetric.warpedProd f hf hf₀ g₂.toNondegenerateMetric :=
+      g₁.toNondegenerateMetric.warpedProdTangentSpace f hf hf₀ g₂.toNondegenerateMetric :=
   TauCeti.Manifold.ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by simp
 
 /-- The product of Riemannian metrics, viewed as a nondegenerate metric, is the orthogonal product
@@ -202,7 +209,7 @@ of the nondegenerate metrics. -/
 @[simp]
 theorem toNondegenerateMetric_prodTangentSpace :
     (g₁.prodTangentSpace g₂).toNondegenerateMetric =
-      g₁.toNondegenerateMetric.prod g₂.toNondegenerateMetric :=
+      g₁.toNondegenerateMetric.prodTangentSpace g₂.toNondegenerateMetric :=
   TauCeti.Manifold.ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by simp
 
 end Bundle.ContMDiffRiemannianMetric
