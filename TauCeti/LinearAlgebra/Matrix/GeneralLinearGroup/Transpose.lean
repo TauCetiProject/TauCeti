@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
+public import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.SimilarityClass
+
 /-!
 # Transposition on the general linear group
 
@@ -21,6 +24,11 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
 
 ## Main results
 
+* `Matrix.isConj_transpose`: a square matrix over a field is conjugate to its transpose, by
+  `TauCeti.SimilarityClass.ofEnd_dualMap`; `Matrix.GeneralLinearGroup.isConj_transpose` is the
+  same statement in the general linear group.
+* `Matrix.dotProductEquiv_transpose_mulVec`: dot-product duality turns multiplication by `Aᵀ`
+  into the dual map of multiplication by `A`.
 * `Matrix.GeneralLinearGroup.inv_congruence_congruence`: congruence by `g⁻¹` undoes congruence
   by `g`.
 * `Matrix.GeneralLinearGroup.congruence_injective`: congruence by `g` is injective.
@@ -31,6 +39,36 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
 -/
 
 public section
+
+namespace Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Dot-product duality turns multiplication by `Aᵀ` into the dual map of multiplication by
+`A`. -/
+theorem dotProductEquiv_transpose_mulVec {R : Type*} [CommSemiring R] (A : Matrix n n R)
+    (y : n → R) :
+    dotProductEquiv R n (Aᵀ *ᵥ y) = (mulVecLin A).dualMap (dotProductEquiv R n y) := by
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [dotProductEquiv_apply_apply, LinearMap.dualMap_apply, mulVecLin_apply]
+  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
+
+/-- Every square matrix over a field is conjugate to its transpose, by
+`TauCeti.SimilarityClass.ofEnd_dualMap`. -/
+theorem isConj_transpose {K : Type*} [Field K] (A : Matrix n n K) : IsConj A Aᵀ := by
+  obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.mp
+    (TauCeti.SimilarityClass.ofEnd_dualMap (mulVecLin A)).symm
+  have h : IsConj (toLinAlgEquiv' A) (toLinAlgEquiv' Aᵀ) :=
+    ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv (e.trans (dotProductEquiv K n).symm),
+      LinearMap.ext fun x ↦ (dotProductEquiv K n).injective <| by
+        rw [mul_apply_eq_comp, mul_apply_eq_comp, toLinAlgEquiv'_apply,
+          toLinAlgEquiv'_apply, dotProductEquiv_transpose_mulVec]
+        simpa only [LinearMap.GeneralLinearGroup.coe_ofLinearEquiv, LinearEquiv.coe_coe,
+          LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, mulVecLin_apply] using he x⟩
+  simpa only [MonoidHom.coe_ofClass, AlgEquiv.symm_apply_apply] using
+    (MonoidHom.ofClass (toLinAlgEquiv' (R := K) (n := n)).symm).map_isConj h
+
+end Matrix
 
 namespace Matrix.GeneralLinearGroup
 
@@ -105,5 +143,12 @@ theorem mul_mul_transpose_eq_iff_transpose_mul_mul_eq {B C : Matrix n n R} (hCB 
   have := key (transposeMulEquiv n g).unop (mul_eq_one_comm.mp hCB)
     (by rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose])
   rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose] at this
+
+/-- An invertible matrix over a field is conjugate to its transpose in the general linear group;
+see `Matrix.isConj_transpose` for arbitrary square matrices. -/
+theorem isConj_transpose {K : Type*} [Field K] (g : GL n K) :
+    IsConj g (transposeMulEquiv n g).unop := by
+  obtain ⟨c, hc⟩ := Matrix.isConj_transpose (g : Matrix n n K)
+  exact ⟨toUnits c, Units.ext <| by simpa [SemiconjBy] using hc⟩
 
 end Matrix.GeneralLinearGroup
