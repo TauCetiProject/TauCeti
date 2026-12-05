@@ -1013,8 +1013,8 @@ theorem rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
     (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
     (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
+    (h₀ : ∀ t ∈ Icc 0 1, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
+    (h₁ : ∀ t ∈ Icc 0 1, D₁ (1, t) = u (endChart Puncture.one (0, t))) :
     rectangleIntegral φ (rectangleTrans (loopwiseTrans D₀ D₁) (u ∘ pairOfPantsCoreChart))
         (0, 0) (1, 1) =
       rectangleIntegral φ D₀ (0, 0) (1, 1) + rectangleIntegral φ D₁ (0, 0) (1, 1) -
@@ -1022,7 +1022,7 @@ theorem rectangleIntegral_rectangleTrans_loopwiseTrans_comp_pairOfPantsCoreChart
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   rw [rectangleIntegral_rectangleTrans hφ (contMDiff_loopwiseTrans hD₀ hD₁ h₀₁ h₁₀)
     (contMDiff_comp_pairOfPantsCoreChart hu)
-    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t)) 0 1,
+    (loopwiseTrans_mk_one_eq_comp_pairOfPantsCoreChart h₀ h₁) 0 1,
     rectangleIntegral_loopwiseTrans hφ hD₀ hD₁ h₀₁ h₁₀ 0 1,
     rectangleIntegral_comp_pairOfPantsCoreChart hφ hu, ← sub_eq_add_neg]
 

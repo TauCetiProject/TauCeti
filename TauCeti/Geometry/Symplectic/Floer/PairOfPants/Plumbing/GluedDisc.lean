@@ -422,8 +422,8 @@ private theorem plumbedNeckCap_pieces (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × 
   have hL2 : (0 : ℝ) ≤ L / 2 := by linarith
   have hv := contMDiffOn_comp_outerClamp hq hL hu
   have hG := contMDiff_pairOfPantsGluedDisc hv hD₀ hD₁ h₀₁ h₁₀
-    (fun t ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
-    (fun t ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
   rw [pairOfPantsGluedDisc_comp_outerClamp hq hL] at hG
   have hA := contMDiff_comp_endAnnulusChart hv inf le_rfl hL2
   rw [comp_assoc, comp_outerClamp_comp_endAnnulusChart hq hL u] at hA
@@ -501,8 +501,8 @@ theorem rectangleIntegral_plumbedNeckCap [IsManifold I 1 M] {φ : RoughForm I M 
     comp_innerClamp_eventuallyEq hq hL u h.1 (h.2 q)
   -- The disc glued from `D₀` and `D₁` along `u ∘ ψ`.
   have hGD := rectangleIntegral_pairOfPantsGluedDisc hφ hv hD₀ hD₁ h₀₁ h₁₀
-    (fun t ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
-    (fun t ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₀ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
+    (fun t _ ↦ (h₁ t).trans (comp_outerClamp_endChart_zero hq hL u _ t).symm)
   rw [pairOfPantsGluedDisc_comp_outerClamp hq hL, hcore] at hGD
   -- That disc followed by `u ∘ ψ` along the neck annulus of the inserted pair of pants.
   have hGA := rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hv inf hG
@@ -577,7 +577,8 @@ theorem contMDiff_plumbedGluedDisc (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ 
   obtain ⟨hA, hB, hAB, hBA, hAe, hBe⟩ :=
     plumbedGluedDisc_pieces hq hrq hr hL hu hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁
   rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_innerClamp hq hL]
-  exact contMDiff_pairOfPantsGluedDisc (contMDiffOn_comp_innerClamp hq hL hu) hA hB hAB hBA hAe hBe
+  exact contMDiff_pairOfPantsGluedDisc (contMDiffOn_comp_innerClamp hq hL hu) hA hB hAB hBA
+    (fun t _ ↦ hAe t) (fun t _ ↦ hBe t)
 
 /-- **The area of the cap of the output.** Let `D` be a `C¹` map ending at the loop of `u` along the
 circle at height `0` of the other input `r` of the receiving pair of pants, sharing its seam with
@@ -612,7 +613,7 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
       comp_innerClamp_eventuallyEq hq hL u h.1 ((h.2 q).trans hL2)
   rw [plumbedGluedDisc_def, ← pairOfPantsGluedDisc_comp_innerClamp hq hL,
     rectangleIntegral_pairOfPantsGluedDisc hφ (contMDiffOn_comp_innerClamp hq hL hu) hA hB hAB hBA
-      hAe hBe, hcore]
+      (fun t _ ↦ hAe t) (fun t _ ↦ hBe t), hcore]
   split_ifs <;> abel
 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of
