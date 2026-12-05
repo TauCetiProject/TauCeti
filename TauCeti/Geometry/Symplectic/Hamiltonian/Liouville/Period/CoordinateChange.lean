@@ -42,7 +42,7 @@ describe all global action–angle coordinates of the fibration.
   with it gives a chart with actions changed by the corresponding integral affine map.
 
 Together
-(`IsLagrangianTorusFibration.exists_actionAngle_translateAngles_integralAffineDiffeomorph`): for
+(`IsLagrangianTorusFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`): for
 `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and a gauge `g : B → ℝ^ι`, smooth modulo `p ℤ^ι` and closed in the
 actions `a' = P a + b₀`, there are global action–angle coordinates `Φ'` with actions `a' ∘ π`
 which, at every point with `Φ x = κ(θ, a(π x))`, are `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`. With
@@ -57,7 +57,7 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFib
   `mpullback_translateAngles_symplecticForm_of_actionAngle`,
   `injective_translateAngles_of_actionAngle`: translating the angles of action–angle coordinates
   by a closed gauge gives action–angle coordinates.
-* `exists_actionAngle_translateAngles_integralAffineDiffeomorph`: every integral affine change
+* `exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`: every integral affine change
   together with a closed angle gauge turns global action–angle coordinates into global
   action–angle coordinates.
 
@@ -209,7 +209,7 @@ coordinates `Φ'` with period `p` and actions `a' ∘ π` such that, at every po
 that is, `(θ, I) ↦ (P⁻ᵀ θ + g, P I + b₀)` in action–angle coordinates. This is the converse of the
 uniqueness theorem
 `IsLagrangianTorusFibration.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle`. -/
-theorem exists_actionAngle_translateAngles_integralAffineDiffeomorph (hΦi : Injective Φ)
+theorem exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle (hΦi : Injective Φ)
     (P : GL ι ℤ) (b₀ : ι → ℝ) {g : B → ι → ℝ}
     (hg : ContMDiff J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ fun b i ↦ (g b i : AddCircle p))
     (hgs : ∀ b v w,
