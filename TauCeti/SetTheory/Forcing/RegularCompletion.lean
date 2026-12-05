@@ -274,6 +274,12 @@ theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
     fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
       (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
 
+/-- If the image of `p` meets `b`, some strengthening of `p` has its image below `b`. -/
+theorem exists_le_apply_le_of_inf_ne_bot (h : e p ⊓ b ≠ ⊥) : ∃ q ≤ p, e q ≤ b := by
+  obtain ⟨r, hr⟩ := e.exists_le h
+  obtain ⟨q, hqr, hqp⟩ := e.le_iff.1 (hr.trans inf_le_left) r le_rfl
+  exact ⟨q, hqp, (OrderHomClass.mono e hqr).trans (hr.trans inf_le_right)⟩
+
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=
   ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (OrderHomClass.mono e h).trans hp⟩, le_antisymm
