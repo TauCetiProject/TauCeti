@@ -104,6 +104,19 @@ theorem continuousOn_diracScatteringRho {T : ℝ} (hq : IntegrableOn q (Icc 0 T)
     (differentiable_diracScatteringA hq').continuous.continuousOn
     (fun _ hz ↦ diracScatteringA_ne_zero_of_im_nonneg hq hT hz)
 
+/-- On the real axis, `|a(T, x)|² (1 - |ρ(T, x)|²) = 1`: the form of
+`TauCeti.norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq` in terms of the reflection
+coefficient `ρ = b / a`. -/
+theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ}
+    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (x : ℝ) :
+    ‖diracScatteringA q T x‖ ^ 2 * (1 - ‖diracScatteringRho q T x‖ ^ 2) = 1 := by
+  have h := norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq hq hT x
+  have hn : ‖diracScatteringA q T x‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (diracScatteringA_ne_zero_of_im_nonneg hq hT (by simp))
+  simp only [diracScatteringRho_def, norm_div, div_pow]
+  field_simp
+  linarith
+
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=
   phase z s * diracScatteringMatrix q s z 0 1
