@@ -68,18 +68,6 @@ private theorem norm_reflectedRealPart_le {a T R M : ℝ} {f : ℂ → ℂ}
   rw [Complex.norm_conj]
   linarith
 
-private theorem pos_of_norm_le_on_sphere {g : ℂ → ℂ} {a : ℂ} {R M : ℝ} (hR : 0 < R)
-    (hg : AnalyticOnNhd ℂ g (closedBall a R)) (hga : g a ≠ 0)
-    (hbound : ∀ z ∈ sphere a R, ‖g z‖ ≤ M) : 0 < M := by
-  have hgcl : DiffContOnCl ℂ g (ball a R) := by
-    apply DifferentiableOn.diffContOnCl
-    rw [closure_ball a hR.ne']
-    exact hg.differentiableOn
-  exact (norm_pos_iff.mpr hga).trans_le
-    (Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hgcl
-      (by simpa only [frontier_ball a hR.ne'] using hbound)
-      (mem_of_mem_of_subset (mem_ball_self hR) subset_closure))
-
 /-- Backlund's argument bound on a horizontal segment. The input `θ` is any continuous
 argument on the segment. `M` is any upper bound for the boundary modulus. -/
 theorem abs_sub_continuousArgument_le_backlund {a b T R M : ℝ}
@@ -99,7 +87,12 @@ theorem abs_sub_continuousArgument_le_backlund {a b T R M : ℝ}
   have hga : g a ≠ 0 := by simpa [g, reflectedRealPart_ofReal] using hne
   have hgbound := fun z hz ↦ norm_reflectedRealPart_le (T := T) hM (z := z) hz
   have hRpos := hpos.trans hR
-  have hMpos := pos_of_norm_le_on_sphere hRpos hg hga hgbound
+  have hMpos : 0 < M := by
+    refine (norm_pos_iff.mpr hga).trans_le
+      (Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball
+        (hg.differentiableOn.diffContOnCl_ball subset_rfl)
+        (by rwa [frontier_ball (a : ℂ) hRpos.ne']) ?_)
+    exact subset_closure (mem_ball_self hRpos)
   let G (z : ℂ) := g z / (M : ℂ)
   have hG : AnalyticOnNhd ℂ G (closedBall (a : ℂ) R) := fun z hz ↦ (hg z hz).div_const
   have hGa : G a ≠ 0 := div_ne_zero hga (by exact_mod_cast hMpos.ne')

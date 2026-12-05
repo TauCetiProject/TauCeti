@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Set.Card
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Variation of a continuous real angle
@@ -27,28 +28,13 @@ open Set
 
 namespace TauCeti
 
-private theorem exists_cos_zero_of_pi_lt_sub {u v : ℝ} (h : Real.pi < v - u) :
-    ∃ w ∈ Ioo u v, Real.cos w = 0 := by
-  let n : ℤ := ⌊(u - Real.pi / 2) / Real.pi⌋ + 1
-  have hn : (↑n : ℝ) ≤ (u - Real.pi / 2) / Real.pi + 1 := by
-    dsimp [n]
-    push_cast
-    linarith [Int.floor_le ((u - Real.pi / 2) / Real.pi)]
-  have hlt : (u - Real.pi / 2) / Real.pi < (↑n : ℝ) := by
-    simp [n]
-  refine ⟨(n : ℝ) * Real.pi + Real.pi / 2, ⟨?_, ?_⟩, ?_⟩
-  · linarith [(div_lt_iff₀ Real.pi_pos).mp hlt]
-  · have hn' : (↑n : ℝ) - 1 ≤ (u - Real.pi / 2) / Real.pi := by linarith
-    linarith [(le_div_iff₀ Real.pi_pos).mp hn']
-  · rw [Real.cos_add_pi_div_two, Real.sin_int_mul_pi, neg_zero]
-
 private theorem abs_sub_le_pi_of_cos_ne_zero {θ : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hθ : ContinuousOn θ (Icc a b)) (hnz : ∀ t ∈ Ioo a b, Real.cos (θ t) ≠ 0) :
     |θ b - θ a| ≤ Real.pi := by
   by_contra! h
   have hminmax : Real.pi < max (θ a) (θ b) - min (θ a) (θ b) := by
     rwa [max_sub_min_eq_abs]
-  obtain ⟨w, hw, hzero⟩ := exists_cos_zero_of_pi_lt_sub hminmax
+  obtain ⟨w, hw, hzero⟩ := exists_cos_eq_zero_of_pi_lt_sub hminmax
   have hw' : w ∈ uIoo (θ a) (θ b) := hw
   obtain ⟨t, ht, htw⟩ := intermediate_value_uIcc (uIcc_of_le hab ▸ hθ) ⟨hw.1.le, hw.2.le⟩
   rw [uIcc_of_le hab] at ht
