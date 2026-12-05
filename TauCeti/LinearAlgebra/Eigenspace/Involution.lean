@@ -30,8 +30,12 @@ identity.
 * `Module.End.eigenProjOfInvolutive_apply_of_mem_neg`: it kills the `ν`-eigenspace for `μ ν = -1`.
 * `Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg`: the projections for `μ` and
   `-μ` add up to the identity.
-* `Module.End.hasEigenvalue_or_neg_of_involutive`: one of these eigenspaces is nonzero if
-  `Y` is nontrivial.
+* `Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`,
+  `Module.End.eigenspace_eq_bot_iff_eq_neg_smul_one`: the `μ`-eigenspace of `g` is trivial only if
+  `g = -μ • 1`, and, if `2` is a non-zero-divisor on `Y`, exactly then; for `μ = 1`, an involution
+  has no nonzero fixed vector exactly when it is `-1`.
+* `Module.End.hasEigenvalue_or_neg_of_involutive`: hence one of these eigenspaces is nonzero if
+  `Y` is nontrivial, with no hypothesis on `2`.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
@@ -90,19 +94,51 @@ theorem eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg (hg : Function.Invol
   rw [← neg_smul] at h
   exact LinearMap.congr_fun h y
 
+omit [Invertible (2 : k)] in
+/-- **An involution with a trivial eigenspace is a scalar**: if `μ * μ = 1` and the `μ`-eigenspace
+of an involution `g` is trivial, then `g = -μ • 1`, since each `y + μ g y` is a `μ`-eigenvector. No
+hypothesis on `2` is needed. -/
+theorem eq_neg_smul_one_of_eigenspace_eq_bot (hg : Function.Involutive g) {μ : k}
+    (hμ : μ * μ = 1) (h : g.eigenspace μ = ⊥) : g = -μ • 1 := by
+  refine LinearMap.ext fun y ↦ ?_
+  have hmem : y + μ • g y ∈ g.eigenspace μ := by
+    simp [hg y, smul_smul, hμ, add_comm]
+  rw [h, Submodule.mem_bot] at hmem
+  -- applying `μ •` to `y + μ g y = 0` gives `μ y + g y = 0`
+  have h' := congrArg (μ • ·) hmem
+  simp only [smul_add, smul_smul, hμ, one_smul, smul_zero] at h'
+  rw [LinearMap.smul_apply, one_apply_eq_self, neg_smul]
+  exact eq_neg_of_add_eq_zero_right h'
+
+omit [Invertible (2 : k)] in
+/-- **The eigenspaces of an involution that are trivial**: if `μ * μ = 1` and `2` is a
+non-zero-divisor on `Y`, the `μ`-eigenspace of an involution `g` is trivial exactly when
+`g = -μ • 1`. For `μ = 1`: an involution without nonzero fixed vectors is `-1`. A `μ`-eigenvector
+of `-μ • 1` is killed by `2 μ`, which is why `2` must not be a zero divisor. -/
+theorem eigenspace_eq_bot_iff_eq_neg_smul_one (hg : Function.Involutive g) {μ : k}
+    (hμ : μ * μ = 1) (h2 : IsSMulRegular Y (2 : k)) : g.eigenspace μ = ⊥ ↔ g = -μ • 1 := by
+  refine ⟨eq_neg_smul_one_of_eigenspace_eq_bot hg hμ, ?_⟩
+  rintro rfl
+  refine (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_
+  rw [mem_eigenspace_iff, LinearMap.smul_apply, one_apply_eq_self, neg_smul] at hy
+  -- `2 μ y = μ y - μ y = 0`, so `μ y = 0` and `y = μ (μ y) = 0`
+  have hμy : μ • y = 0 := h2 <| by
+    dsimp only
+    rw [smul_zero, two_smul]
+    exact eq_neg_iff_add_eq_zero.1 (neg_eq_iff_eq_neg.1 hy)
+  rw [← one_smul k y, ← hμ, mul_smul, hμy, smul_zero]
+
+omit [Invertible (2 : k)] in
 /-- On a nontrivial module, an involution has a nonzero eigenvector for one of the
-complementary eigenvalues `μ` and `-μ`. -/
+complementary eigenvalues `μ` and `-μ`: if the `μ`-eigenspace is trivial, the involution is
+`-μ • 1` (`Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`). No hypothesis on `2` is needed. -/
 theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involutive g)
     {μ : k} (hμ : μ * μ = 1) : g.HasEigenvalue μ ∨ g.HasEigenvalue (-μ) := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  have hg' : g = -μ • 1 :=
+    eq_neg_smul_one_of_eigenspace_eq_bot hg hμ (not_not.1 (mt hasEigenvalue_iff.2 h))
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
-  have hμ' := (neg_mul_neg μ μ).trans hμ
-  have hsum := eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hg hμ hμ' y
-  by_cases hp : (eigenProjOfInvolutive hg hμ y : Y) = 0
-  · right
-    rw [hp, zero_add] at hsum
-    exact hasEigenvalue_of_hasEigenvector
-      ⟨(eigenProjOfInvolutive hg hμ' y).property, hsum.trans_ne hy⟩
-  · exact Or.inl <| hasEigenvalue_of_hasEigenvector ⟨(eigenProjOfInvolutive hg hμ y).property, hp⟩
+  exact hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 (by simp [hg']), hy⟩
 
 /-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
 negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
