@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.CalibratedFrame
-public import TauCeti.Geometry.Manifold.Instances.Stiefel.OrientedGrassmannian
+public import TauCeti.Topology.Grassmannian.Oriented.InnerProductSpace
 import TauCeti.Geometry.Manifold.Instances.Stiefel.CalibratedFrame
 
 /-!
@@ -14,7 +14,8 @@ import TauCeti.Geometry.Manifold.Instances.Stiefel.CalibratedFrame
 
 Let `φ` be a real alternating `k`-form on a real inner product space `E`. Its value on a
 positively oriented orthonormal frame of an oriented `k`-plane does not depend on the frame, since
-two such frames have the same wedge (`TauCeti.OrientedGrassmannian.ofStiefel_eq_ofStiefel_iff`).
+two such frames have the same wedge
+(`TauCeti.OrientedGrassmannian.ofStiefel_eq_ofStiefel_iff_ιMulti_eq`).
 The **equality locus** of `φ` (`ContinuousAlternatingMap.equalityLocus`) is the set of oriented
 `k`-planes on which this value is one. For a form of comass at most one, one is the largest value
 of `φ` on orthonormal frames, and these are the oriented planes on which `φ` restricts to the volume
@@ -23,10 +24,11 @@ calibrated by a calibration whose value at a point is `φ`. Its positively orien
 frames are the frames calibrated by `φ`.
 
 The equality locus is closed in the oriented Grassmannian, and compact when `E` is
-finite-dimensional. A zero form has empty equality locus, a form of comass one in positive degree
-has a nonempty one, reversing the sign of the form reverses the orientations of its equality
-planes, and the unit decomposable form `⟪e₁ ∧ ⋯ ∧ e_k, ·⟫` of an orthonormal frame `e` has
-exactly one equality plane, the span of `e` with the orientation of `e`.
+finite-dimensional. A zero form has empty equality locus, and on a finite-dimensional space a form
+of comass one in positive degree has a nonempty one. In positive degree, reversing the sign of the
+form reverses the orientations of its equality planes. On a finite-dimensional space the unit
+decomposable form `⟪e₁ ∧ ⋯ ∧ e_k, ·⟫` of an orthonormal frame `e` has exactly one equality plane,
+the span of `e` with the orientation of `e`.
 
 ## Main definitions
 
@@ -40,8 +42,8 @@ exactly one equality plane, the span of `e` with the orientation of `e`.
 * `ContinuousAlternatingMap.isClosed_equalityLocus` and
   `ContinuousAlternatingMap.isCompact_equalityLocus`: the equality locus is closed, and compact in
   finite dimension.
-* `ContinuousAlternatingMap.equalityLocus_neg`: the equality planes of `-φ` are those of `φ` with
-  the reversed orientation.
+* `ContinuousAlternatingMap.equalityLocus_neg`: in positive degree the equality planes of `-φ` are
+  those of `φ` with the reversed orientation.
 * `ContinuousAlternatingMap.equalityLocus_alternatingFormEquiv_ιMulti`: the equality locus of a
   unit decomposable form is its oriented supporting plane.
 
@@ -140,6 +142,7 @@ theorem neg_mem_equalityLocus_neg [NeZero k] (hp : p ∈ φ.equalityLocus) :
   exact ⟨⟨_, update_neg_mem_stiefel v i⟩, hw.apply_eq_one, ofStiefel_update_neg v i⟩
 
 /-- The equality planes of `-φ` are those of `φ` with the reversed orientation. -/
+@[simp]
 theorem equalityLocus_neg [NeZero k] (φ : E [⋀^Fin k]→L[ℝ] ℝ) :
     (-φ).equalityLocus = -φ.equalityLocus := by
   ext p

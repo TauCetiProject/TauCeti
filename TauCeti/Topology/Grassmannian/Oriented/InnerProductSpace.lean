@@ -94,6 +94,7 @@ instance (p : OrientedGrassmannian E k) : FiniteDimensional ℝ p.plane :=
   Module.finite_of_rank_eq_nat p.rank_plane
 
 /-- The underlying plane of an oriented `k`-plane has dimension `k`. -/
+@[simp]
 theorem finrank_plane (p : OrientedGrassmannian E k) : finrank ℝ p.plane = k :=
   finrank_eq_of_rank_eq p.rank_plane
 
@@ -323,16 +324,8 @@ theorem ofStiefel_eq_ofStiefel_iff {v w : stiefel E k} :
   rw [ofStiefel_eq_ofStiefel_iff_ιMulti_eq,
     (mem_stiefel_iff.1 v.property).ιMulti_eq_ιMulti_iff (mem_stiefel_iff.1 w.property)]
 
-/-- Negating one vector of an orthonormal frame gives an orthonormal frame. -/
-theorem update_neg_mem_stiefel (v : stiefel E k) (i : Fin k) :
-    Function.update (v : Fin k → E) i (-(v : Fin k → E) i) ∈ stiefel E k := by
-  refine mem_stiefel_iff.2 ((mem_stiefel_iff.1 v.property).orthonormal_of_forall_eq_or_eq_neg
-    fun j ↦ ?_)
-  rcases eq_or_ne j i with rfl | hj
-  · exact .inr (Function.update_self ..)
-  · exact .inl (Function.update_of_ne hj ..)
-
 /-- Negating one vector of an orthonormal frame reverses the orientation of its span. -/
+@[simp]
 theorem ofStiefel_update_neg (v : stiefel E k) (i : Fin k) :
     ofStiefel ⟨_, update_neg_mem_stiefel v i⟩ = -ofStiefel v := by
   classical
