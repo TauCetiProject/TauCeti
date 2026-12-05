@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Laguerre.Measure
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 import Mathlib.Algebra.Group.ForwardDiff
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
 
 /-!
 # The orthogonality relation of the Laguerre polynomials
@@ -46,11 +47,14 @@ coefficient of `Xⁿ` is `(-1)ⁿ / n!`, this is the norm `Γ(n + α + 1) / n!`.
   to every polynomial of degree less than `n`.
 * `Polynomial.integral_laguerre_mul_laguerre_laguerreMeasure`: the orthogonality relation
   `∫ Lₘ^{(α)} Lₙ^{(α)} = if m = n then Γ(n + α + 1) / n! else 0`.
+* `Polynomial.integral_id_mul_laguerre_mul_laguerre_laguerreMeasure`: the first moment
+  `∫ x (Lₙ^{(α)})² = (2n + α + 1) Γ(n + α + 1) / n!`.
 
 ## References
 
 * DLMF, *NIST Digital Library of Mathematical Functions*, <https://dlmf.nist.gov>, 18.2.1 and
-  Table 18.3.1 (the weight and the norms `hₙ`), 18.5.12 (the explicit sum).
+  Table 18.3.1 (the weight and the norms `hₙ`), 18.5.12 (the explicit sum), 18.9.13 (the
+  contiguous relation in `α`).
 * G. Szegő, *Orthogonal Polynomials*, Ch. V, §5.1.
 -/
 
@@ -181,5 +185,44 @@ theorem integral_laguerre_mul_laguerre_laguerreMeasure (hα : -1 < α) (m n : �
   · simp_rw [mul_comm ((laguerre α m).eval _)]
     rw [ite_eq_right hmn.ne', integral_eval_mul_laguerre_laguerreMeasure_of_degree_lt hα
       ((degree_laguerre_le α n).trans_lt (by exact_mod_cast hmn))]
+
+/-- **The first moment of the square of a Laguerre polynomial.** For real `α > -1`,
+`∫ x Lₙ^{(α)}(x)² x ^ α e^{-x} dx = (2n + α + 1) Γ(n + α + 1) / n!` over `(0, ∞)`. It follows
+from the orthogonality relation for the parameter `α + 1` and the contiguous relation
+`Lₙ₊₁^{(α)} = Lₙ₊₁^{(α+1)} - Lₙ^{(α+1)}` (DLMF 18.9.13). -/
+theorem integral_id_mul_laguerre_mul_laguerre_laguerreMeasure (hα : -1 < α) (n : ℕ) :
+    ∫ x, x * ((laguerre α n).eval x * (laguerre α n).eval x) ∂laguerreMeasure α =
+      (2 * n + α + 1) * Gamma (n + α + 1) / n.factorial := by
+  have hα' : -1 < α + 1 := by linarith
+  have hsmul := integral_smul_laguerreMeasure (α := α)
+    fun x => (laguerre α n).eval x * (laguerre α n).eval x
+  simp only [smul_eq_mul] at hsmul
+  rw [hsmul]
+  have horth := integral_laguerre_mul_laguerre_laguerreMeasure hα'
+  rcases n with _ | n
+  · have h0 := horth 0 0
+    simp only [laguerre_zero, ite_true, Nat.cast_zero, zero_add, Nat.factorial_zero,
+      Nat.cast_one, div_one] at h0 ⊢
+    rw [h0, Gamma_add_one (by linarith)]
+    ring
+  have hI (p q : ℝ[X]) : Integrable (fun x => p.eval x * q.eval x) (laguerreMeasure (α + 1)) := by
+    simpa only [eval_mul] using integrable_eval_laguerreMeasure hα' (p * q)
+  simp only [laguerre_add_one_sub α n, eval_sub, sub_mul, mul_sub]
+  rw [integral_sub (by exact (hI _ _).sub (hI _ _)) (by exact (hI _ _).sub (hI _ _)),
+    integral_sub (hI _ _) (hI _ _), integral_sub (hI _ _) (hI _ _), horth, horth, horth, horth]
+  simp only [ite_true, n.succ_ne_self, n.succ_ne_self.symm, ite_false, sub_zero, zero_sub,
+    sub_neg_eq_add]
+  have hΓ : Gamma ((n + 1 : ℕ) + (α + 1) + 1) = (n + α + 2) * Gamma (n + (α + 1) + 1) := by
+    have hs : (n : ℝ) + (α + 1) + 1 ≠ 0 := by linarith [n.cast_nonneg (α := ℝ)]
+    have he : ((n + 1 : ℕ) : ℝ) + (α + 1) + 1 = n + (α + 1) + 1 + 1 := by push_cast; ring
+    rw [he, Gamma_add_one hs]
+    ring
+  rw [hΓ, Nat.factorial_succ]
+  push_cast
+  field_simp
+  -- `field_simp` leaves the two Gamma arguments in different but equal forms
+  have harg : (n : ℝ) + 1 + α + 1 = n + (α + 1) + 1 := by ring
+  rw [harg]
+  ring
 
 end Polynomial
