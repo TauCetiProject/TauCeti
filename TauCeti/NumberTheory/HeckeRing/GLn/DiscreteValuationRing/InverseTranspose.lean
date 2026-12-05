@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 public import TauCeti.RepresentationTheory.HeckeOperator
 
+import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 /-!
@@ -64,7 +65,7 @@ variable {K : Type*} [Field K] {n : ℕ}
 @[simp]
 theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
     GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) = (minusculeDiag π n j)⁻¹ := by
-  rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv]; rfl
+  rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
 
 variable {R : Type*} [CommRing R] [Algebra R K]
 
@@ -77,28 +78,21 @@ theorem minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (π : Kˣ) {
           (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
       g ∈ doubleCoset (minusculeDiag π n j)
         (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
-  have hmem (k : ℕ) (hk : k ≤ n) (x : GL (Fin n) K)
-      (hx : x ∈ doubleCoset (minusculeDiag π n k)
-        (integralGL R K (Fin n)) (integralGL R K (Fin n))) :
-      minusculeDiag π n n * GeneralLinearGroup.inverseTranspose x ∈
-        doubleCoset (minusculeDiag π n (n - k))
-          (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
-    obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hx
-    have hc := Subgroup.mem_center_iff.mp (minusculeDiag_self_mem_center π n)
-    have hmul : minusculeDiag π n n * GeneralLinearGroup.inverseTranspose
-          (k₁ * minusculeDiag π n k * k₂) = GeneralLinearGroup.inverseTranspose k₁ *
-          (minusculeDiag π n n * GeneralLinearGroup.inverseTranspose (minusculeDiag π n k)) *
-          GeneralLinearGroup.inverseTranspose k₂ := by
-      rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc, ← hc]; group
-    rw [hmul, inverseTranspose_minusculeDiag, minusculeDiag_self_mul_inv_eq π hk]
-    exact mem_doubleCoset.mpr ⟨_, mul_mem (inverseTranspose_mem_integralGL_iff.mpr hk₁)
-        (inv_mem (permutationGL_mem_integralGL Fin.revPerm)), _,
-      mul_mem (permutationGL_mem_integralGL Fin.revPerm)
-        (inverseTranspose_mem_integralGL_iff.mpr hk₂), by group⟩
-  refine ⟨fun h ↦ ?_, hmem j hj g⟩
-  simpa only [Nat.sub_sub_self hj, map_mul, inverseTranspose_minusculeDiag,
-    GeneralLinearGroup.inverseTranspose_inverseTranspose, ← mul_assoc, mul_inv_cancel,
-    one_mul] using hmem (n - j) (Nat.sub_le n j) _ h
+  have hc := Subgroup.mem_center_iff.mp (minusculeDiag_self_mem_center π n)
+  rw [← DoubleCoset.doubleCoset_eq_of_mem (minusculeDiag_self_mul_inv_mem_doubleCoset π hj),
+    ← inverseTranspose_minusculeDiag π n j]
+  have hcentral (x a : GL (Fin n) K) :
+      minusculeDiag π n n * x ∈ doubleCoset (minusculeDiag π n n * a)
+          (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
+        x ∈ doubleCoset a (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
+    simp only [mem_doubleCoset]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨k₁, hk₁, k₂, hk₂, h⟩
+      refine ⟨k₁, hk₁, k₂, hk₂, mul_left_cancel (a := minusculeDiag π n n) ?_⟩
+      simpa only [← mul_assoc, ← hc k₁] using h
+    · rintro ⟨k₁, hk₁, k₂, hk₂, rfl⟩
+      exact ⟨k₁, hk₁, k₂, hk₂, by simp only [← mul_assoc, hc k₁]⟩
+  rw [hcentral, inverseTranspose_mem_doubleCoset_integralGL_iff]
 
 end MatrixDuality
 
@@ -140,8 +134,8 @@ variable (R) in
 /-- `inverseTransposeCosetEquiv` is its own inverse. -/
 @[simp]
 theorem inverseTransposeCosetEquiv_symm (π : Kˣ) (n : ℕ) :
-    (inverseTransposeCosetEquiv R π n).symm = inverseTransposeCosetEquiv R π n := by
-  rfl
+    (inverseTransposeCosetEquiv R π n).symm = inverseTransposeCosetEquiv R π n :=
+  Function.Involutive.toPerm_symm _
 
 /-- Representative formula for `inverseTransposeCosetEquiv`: `(e q).out = η_n · θ(q.out) · k` for
 some `k ∈ integralGL R K (Fin n)`. -/
@@ -164,13 +158,8 @@ theorem out_inverseTransposeCosetEquiv_mem_doubleCoset_iff (π : Kˣ) {j : ℕ} 
       q.out ∈ doubleCoset (minusculeDiag π n j)
         (integralGL R K (Fin n)) (integralGL R K (Fin n)) := by
   obtain ⟨k, hk, hout⟩ := exists_out_inverseTransposeCosetEquiv (R := R) π q
-  rw [hout, ← minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (R := R) π hj]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.mp h
-    exact mem_doubleCoset.mpr ⟨a, ha, b * k⁻¹, mul_mem hb (inv_mem hk), by
-      rw [← mul_assoc, ← hab, mul_inv_cancel_right]⟩
-  · obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.mp h
-    exact mem_doubleCoset.mpr ⟨a, ha, b * k, mul_mem hb hk, by rw [← mul_assoc, ← hab]⟩
+  rw [hout, DoubleCoset.mul_mem_doubleCoset_iff_right hk,
+    minusculeDiag_self_mul_inverseTranspose_mem_doubleCoset_iff (R := R) π hj]
 
 /-- **Duality of minuscule Hecke operators on representations.** On any `GL_n(R)`-invariant vector
 `v`, `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹)` applied to `[K₀ η_{n - j} K₀]` for `ρ`. -/
