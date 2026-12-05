@@ -399,6 +399,25 @@ theorem hom_ext {f g : QuiverHeckeAlgebra P n →ₐ[k] B}
   | dot r => exact hy r
   | crossing r => exact hpsi r
 
+/-- Ring homomorphisms are determined by their values on scalars, sequence idempotents, dots and
+crossings. This applies to maps which are not linear over the coefficient ring, such as
+coefficient changes. -/
+theorem ringHom_ext {C : Type*} [Semiring C] {f g : QuiverHeckeAlgebra P n →+* C}
+    (hk : ∀ a, f (algebraMap k _ a) = g (algebraMap k _ a))
+    (he : ∀ i, f (e i) = g (e i)) (hy : ∀ r, f (y r) = g (y r))
+    (hpsi : ∀ r, f (psi r) = g (psi r)) : f = g := by
+  apply RingHom.ext
+  intro z
+  obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
+  induction a using FreeAlgebra.induction with
+  | grade0 a => simpa only [AlgHom.commutes] using hk a
+  | grade1 a => cases a with
+    | idempotent i => exact he i
+    | dot r => exact hy r
+    | crossing r => exact hpsi r
+  | mul a b ha hb => simpa only [map_mul] using congrArg₂ (· * ·) ha hb
+  | add a b ha hb => simpa only [map_add] using congrArg₂ (· + ·) ha hb
+
 /-- Any algebra map with the specified generator values is the universal representation. -/
 theorem lift_unique (h : Relations (P := P) E Y Ψ) (f : QuiverHeckeAlgebra P n →ₐ[k] B)
     (he : ∀ i, f (e i) = E i) (hy : ∀ r, f (y r) = Y r)
