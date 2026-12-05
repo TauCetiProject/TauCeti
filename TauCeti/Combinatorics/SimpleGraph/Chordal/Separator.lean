@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Separator
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+
 /-!
 # Dirac's separator theorem
 

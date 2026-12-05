@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-
 /-!
 # Chordal graphs
 
@@ -73,14 +71,6 @@ theorem IsChordal.induce (hG : G.IsChordal) (s : Set V) : (G.induce s).IsChordal
 /-- Chordality is invariant under graph isomorphism. -/
 theorem Iso.isChordal_iff (e : G ≃g H) : G.IsChordal ↔ H.IsChordal :=
   ⟨fun h ↦ h.of_isIndContained e.isIndContained', fun h ↦ h.of_isIndContained e.isIndContained⟩
-
-/-- Adjacency between the vertices of an induced cycle on `m + 4` vertices, by position. -/
-theorem adj_cycleGraph_embedding_iff {m : ℕ} (f : cycleGraph (m + 4) ↪g G) {i j : ℕ}
-    (hi : i < m + 4) (hj : j < m + 4) :
-    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
-      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j = m + 3) ∨ (j = 0 ∧ i = m + 3) := by
-  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val (by lia)]
-  lia
 
 /-- In a chordal graph, every chordless cycle has length three. -/
 theorem IsChordal.length_eq_three_of_isChordless (hG : G.IsChordal) {u : V} {p : G.Walk u u}
