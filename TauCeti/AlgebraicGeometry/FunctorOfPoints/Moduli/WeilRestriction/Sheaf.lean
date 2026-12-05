@@ -51,7 +51,7 @@ variable (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
 variable {A B} in
 /-- The base change of a principal localization `T → T[1/f]` is refined by the principal
 localization `B ⊗[A] T → (B ⊗[A] T)[1/(1 ⊗ f)]`. -/
-theorem exists_extendScalars_map_principalLocalizationMap_comp_eq (T : CommAlgCat.{u} A)
+private theorem exists_extendScalars_map_principalLocalizationMap_comp_eq (T : CommAlgCat.{u} A)
     (f : T) :
     ∃ v : (CommAlgCat.extendScalars.{u, u, u} A B).obj
         (CommAlgCat.of A (Localization.Away f)) ⟶
@@ -112,6 +112,7 @@ morphisms. -/
 
 /-- The underlying presheaf of the Weil restriction of a Zariski sheaf is the Weil restriction
 of its underlying presheaf. -/
+@[simp]
 lemma weilRestrictionSheafFunctor_obj_obj (F : Sheaf (zariskiTopology B) (Type u)) :
     ((weilRestrictionSheafFunctor A B).obj F).obj = weilRestriction A B F.obj :=
   (rfl)

@@ -68,6 +68,8 @@ lemma mem_weilRestrictionSubfunctor_obj_iff {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ 
 noncomputable def weilRestrictionUnitsBasePointsEquiv :
     (weilRestrictionSubfunctor A B (unitsSubfunctor B)).obj
         (op (op (CommAlgCat.of A A))) ≃ Bˣ where
+  -- a point of the Weil restriction of the affine line at `A` is, by `weilRestriction_obj` and
+  -- `CommAlgCat.extendScalars_obj`, an element of `B ⊗[A] A`
   toFun x := (((mem_unitsSubfunctor_iff _).1
     ((mem_weilRestrictionSubfunctor_obj_iff _ _).1 x.property)).map
       (Algebra.TensorProduct.rid A B B)).unit
@@ -97,9 +99,9 @@ lemma weilRestrictionUnitsBasePointsEquiv_symm_apply_coe (b : Bˣ) :
 section Closed
 
 variable {A B} in
-/-- For `B` projective over `A`, the Weil restriction of a closed subfunctor is closed. At a
-point `x ∈ F(B ⊗[A] T)` where `G` is `V(I)`, the proof takes the ideal of `T` given by
-`Ideal.exists_forall_tensorProduct_map_eq_zero_iff`, the content of `I`. -/
+/-- For `B` projective over `A`, the Weil restriction of a closed subfunctor is closed: where
+`G` is `V(I)` at a point of `F(B ⊗[A] T)`, the Weil restriction is `V(J)` for an ideal `J` of
+`T` as in `Ideal.exists_forall_tensorProduct_map_eq_zero_iff`. -/
 theorem IsClosedSubfunctor.weilRestrictionSubfunctor [Module.Projective A B]
     {F : (CommAlgCat.{u} B)ᵒᵖᵒᵖ ⥤ Type u} {G : Subfunctor F} (hG : IsClosedSubfunctor G) :
     IsClosedSubfunctor (weilRestrictionSubfunctor A B G) := by
@@ -109,8 +111,10 @@ theorem IsClosedSubfunctor.weilRestrictionSubfunctor [Module.Projective A B]
     (isClosedSubfunctor_iff G).1 hG ((CommAlgCat.extendScalars.{u, u, u} A B).obj T) x
   obtain ⟨J, hJ⟩ := Ideal.exists_forall_tensorProduct_map_eq_zero_iff (A := A) (B := B) I
   refine ⟨J, fun T' φ ↦ ?_⟩
-  rw [mem_weilRestrictionSubfunctor_obj_iff]
-  exact (hI _ ((CommAlgCat.extendScalars.{u, u, u} A B).map φ)).trans (hJ φ.hom)
+  have h := hI _ ((CommAlgCat.extendScalars.{u, u, u} A B).map φ)
+  rw [CommAlgCat.extendScalars_map_hom] at h
+  rw [mem_weilRestrictionSubfunctor_obj_iff, weilRestriction_map]
+  exact h.trans (hJ φ.hom)
 
 end Closed
 

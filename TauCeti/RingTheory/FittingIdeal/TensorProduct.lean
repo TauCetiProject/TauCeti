@@ -35,7 +35,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 /-- **Closed conditions descend along a projective algebra.** For `B` projective over `A` and an
 ideal `I` of `B ⊗[A] T`, there is an ideal `J` of `T` such that a map `φ : T → T'` of
-`A`-algebras kills `J` exactly when `B ⊗ φ` kills `I`. The proof takes for `J` the content of
+`A`-algebras kills `J` exactly when `B ⊗ φ` kills `I`; `J` can be taken to be the content of
 `I`. -/
 theorem exists_forall_tensorProduct_map_eq_zero_iff [Module.Projective A B] {T : Type*}
     [CommRing T] [Algebra A T] (I : Ideal (B ⊗[A] T)) :
