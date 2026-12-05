@@ -50,7 +50,8 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
   the coordinate expression of the `C^n` section `(z, x) ↦ X_{K(z)}(x)` of the tangent bundle.
   Here `z` ranges over any normed space, such as the domain `ℝ × ℝ` or a space of parameters times
-  it.
+  it. For the cylindrical datum `K_t dt` of a jointly `C^(n+1)` time-dependent Hamiltonian this is
+  `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_snd`.
 * Both readings take a parameter of any type. For a family over a further parameter `p`, the
   uncurried family read in the chart at `((p, z), y)` is the member at `p` read in the chart at
   `(z, y)` (`TauCeti.Floer.almostComplexInChartAt_uncurry`,
@@ -475,6 +476,18 @@ theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt (hω : ω.IsN
         (hK z hz x)).congr fun p hp ↦ ?_
   rw [hamiltonianVectorFieldInChartAt_apply]
   exact Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (hbase hp.2) _
+
+/-- For a nondegenerate two-form `ω` and a time-dependent Hamiltonian `K_t` which is jointly
+`C^(n+1)`, the Hamiltonian vector field of the cylindrical datum `K_t dt`, that is, of the family
+`(s, t) ↦ K_t` over the domain `ℝ × ℝ` of the Floer equation, read in the chart at `α` is `C^n` on
+`ℝ × ℝ × (extChartAt I α).target`. -/
+theorem IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_snd (hω : ω.IsNondegenerate)
+    {K : ℝ → M → ℝ} {n : ℕ∞} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) (n + 1) (Function.uncurry K))
+    (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ K z.2)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ (hK.comp
+    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
 
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field of the zero Hamiltonian, read in a chart, vanishes. -/

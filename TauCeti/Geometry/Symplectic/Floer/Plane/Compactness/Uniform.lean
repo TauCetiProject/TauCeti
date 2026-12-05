@@ -167,16 +167,6 @@ private theorem exists_halfCylinder_comp_realChart_positive_of_floer (hH : Perio
       (ha2.trans (le_max_right _ _)) ((hud k).mono fun z hz ↦ (hsub' hz).2)).trans
       (lintegral_mono_set fun z hz ↦ (hsub' hz).1)
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The Hamiltonian vector field of the cylindrical datum `H(t) dt`, read in the charts of `M`, is
-`C²` when `H` is `C³`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_snd (hω : ω.IsNondegenerate)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-    (hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The reversed Hamiltonian `-H(-t)`, whose perturbation of the positive plane is that of `H` for
 the negative plane (`TauCeti.Floer.PSSPlane.perturbation_negative`), is period-one and `C³` with
@@ -240,7 +230,7 @@ private theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive [FiniteDi
   -- Read through the end lift, the ends converge uniformly on every half-cylinder `s ≥ R'` with
   -- `R₀ < R'`; take `R'` strictly between `R₀` and `R`.
   have h := tendstoUniformlyOn_Ici_of_floer hω (hHs.of_le (by norm_num)) hH hJend
-    (contDiffOn_hamiltonianVectorFieldInChartAt_snd hω hHs) he he_inj hde hc hJc hiso
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) hHs) he he_inj hde hc hJc hiso
     (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE'
     (hloc.comp (realChart positive.cylindricalEndLift)
       (fun ζ hζ ↦ hV _ (exp_lt_norm_realChart_positive hζ.1))
@@ -376,7 +366,7 @@ private theorem eventually_eq_of_floer_positive [FiniteDimensional ℝ F] (hω :
     ((eventually_gt_atTop R₀).mono fun s hs ↦
       hloc'.tendstoUniformlyOn_slice_right isCompact_Icc fun t _ ↦ ⟨hs, mem_univ t⟩).frequently
   exact eventually_eq_of_floer_atTop hω (hHs.of_le (by norm_num)) hH hJend
-    (contDiffOn_hamiltonianVectorFieldInChartAt_snd hω hHs) he he_inj hde hc hJc hiso
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) hHs) he he_inj hde hc hJc hiso
     (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE' hconv hy
     (tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (v z)) hv) hy'
     fun k ↦ tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (u k z)) (huy k)

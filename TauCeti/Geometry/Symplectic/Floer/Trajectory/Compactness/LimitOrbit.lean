@@ -73,17 +73,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The Hamiltonian vector fields of a `C⁴` Hamiltonian `H_t dt`, read in the charts of `M`, are
-`C³`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_contMDiff_four
-    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 4 (uncurry H)) {n : ℕ∞}
-    (hn : ((n + 1 : ℕ∞) : WithTop ℕ∞) ≤ 4) (α : M) :
-    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (fun _ _ _ ↦ ((hH.of_le hn).comp
-    ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
-
 omit [CompactSpace M] in
 /-- By elliptic regularity a `C¹` Floer cylinder off the translates of `Z`, for a `C⁴` Hamiltonian
 and structures `C³` in the charts of `M`, is `C³` there. -/
@@ -100,8 +89,8 @@ private theorem contMDiffOn_three_of_floer_off_translates (hω : ω.IsNondegener
   ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_setOf_fract_snd_notMem Z)
     (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α)
-    (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_of_contMDiff_four hω hH (n := 3)
-      (by norm_num) α).mono (prod_mono (subset_univ _) subset_rfl)) hv hvfl
+    (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 3) hH α).mono
+      (prod_mono (subset_univ _) subset_rfl)) hv hvfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- A Floer cylinder with integrable energy density over the strip `ℝ × [0, 1)` has finite energy
@@ -158,7 +147,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_transla
     ha y (lt_abs.2 (Or.inr (lt_neg_of_lt_neg hy.1)))
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_of_cylindrical
     (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num))
-    (contDiffOn_hamiltonianVectorFieldInChartAt_of_contMDiff_four hω hH (n := 2) (by norm_num))
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) (hH.of_le (by norm_num)))
     he he_inj hde hc hJc hnd
     ((contMDiffOn_three_of_floer_off_translates hω hH hJ hv hvfl).mono hneg)
     (fun s _ t ↦ hvper s t) (fun y hy ↦ hvfl y (hneg hy))
@@ -197,7 +186,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_transla
     ha y (lt_abs.2 (Or.inl hy.1))
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical
     (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num))
-    (contDiffOn_hamiltonianVectorFieldInChartAt_of_contMDiff_four hω hH (n := 2) (by norm_num))
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) (hH.of_le (by norm_num)))
     he he_inj hde hc hJc hnd
     ((contMDiffOn_three_of_floer_off_translates hω hH hJ hv hvfl).mono hpos)
     (fun s _ t ↦ hvper s t) (fun y hy ↦ hvfl y (hpos hy))
