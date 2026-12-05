@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities.Pow
 import Mathlib.Analysis.Complex.Hadamard
@@ -27,6 +28,10 @@ from the parallelogram identity, superadditivity of `t ↦ t ^ (q / 2)` on `[0, 
 mean inequality `(s + t) ^ r ≤ 2 ^ (r - 1) * (s ^ r + t ^ r)`. Integrating it gives Clarkson's
 inequality for `Lᵖ` spaces, `2 ≤ p < ∞`, and with it their uniform convexity.
 
+For `0 ≤ q ≤ 2` the same two ingredients, with subadditivity and concavity of `t ↦ t ^ (q / 2)`
+in place of superadditivity and convexity, give the reverse bound
+`‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q)`.
+
 For complex scalars and Hölder conjugates `1 < p ≤ 2` and `q`, the second inequality
 `‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ p + ‖b‖ ^ p) ^ (q - 1)` feeds the scalar `Lᵖ` bound.
 Unlike Clarkson's original proof, this argument uses three-lines interpolation with
@@ -35,6 +40,8 @@ Unlike Clarkson's original proof, this argument uses three-lines interpolation w
 ## Main statements
 
 * `TauCeti.norm_add_rpow_add_norm_sub_rpow_le`: the pointwise Clarkson inequality for `2 ≤ q`.
+* `TauCeti.norm_add_rpow_add_norm_sub_rpow_le_two_mul`: the pointwise Clarkson inequality for
+  `q ≤ 2`.
 * `Complex.norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate`: the pointwise second
   Clarkson inequality for complex scalars.
 
@@ -74,6 +81,36 @@ theorem norm_add_rpow_add_norm_sub_rpow_le {q : ℝ} (hq : 2 ≤ q) (a b : E) :
     _ = 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q) := by
       rw [← mul_assoc, ← Real.rpow_add zero_lt_two, hsq a, hsq b]
       ring_nf
+
+/-- **The pointwise Clarkson inequality for `q ≤ 2`.** For `0 ≤ q ≤ 2` and vectors `a`, `b` of a
+normed group satisfying the parallelogram identity,
+`‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q)`. -/
+theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul {q : ℝ} (hq₀ : 0 ≤ q) (hq : q ≤ 2)
+    (a b : E) : ‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q) := by
+  have hs₀ : 0 ≤ q / 2 := by linarith
+  have hs₁ : q / 2 ≤ 1 := by linarith
+  have hsq (x : E) : ‖x‖ ^ q = (‖x‖ ^ 2) ^ (q / 2) := by
+    rw [← Real.rpow_natCast_mul (norm_nonneg x)]
+    norm_num [mul_div_cancel₀]
+  have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+    simpa only [sq] using InnerProductSpaceable.parallelogram_identity a b
+  -- Concavity of `t ↦ t ^ (q / 2)` at the midpoint of `‖a + b‖ ^ 2` and `‖a - b‖ ^ 2`.
+  have hmid : 1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2) ≤
+      (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by
+    have h := (Real.concaveOn_rpow hs₀ hs₁).2 (Set.mem_Ici.2 (sq_nonneg ‖a + b‖))
+      (Set.mem_Ici.2 (sq_nonneg ‖a - b‖)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    have hm : 1 / 2 * ‖a + b‖ ^ 2 + 1 / 2 * ‖a - b‖ ^ 2 = ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
+      linear_combination (1 / 2 : ℝ) * hpar
+    simpa only [smul_eq_mul, hm] using h
+  calc ‖a + b‖ ^ q + ‖a - b‖ ^ q
+      = 2 * (1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2)) := by
+        rw [hsq, hsq]; ring
+    _ ≤ 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by gcongr
+    _ ≤ 2 * ((‖a‖ ^ 2) ^ (q / 2) + (‖b‖ ^ 2) ^ (q / 2)) := by
+        gcongr
+        exact Real.rpow_add_le_add_rpow (sq_nonneg _) (sq_nonneg _) hs₀ hs₁
+    _ = 2 * (‖a‖ ^ q + ‖b‖ ^ q) := by rw [hsq a, hsq b]
 
 private theorem norm_hadamard_pairing_sq_le (a b c d : ℂ) :
     ‖(a + b) * c + (a - b) * d‖ ^ 2 ≤
