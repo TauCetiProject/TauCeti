@@ -30,7 +30,10 @@ tensorial. A tensorial form vanishes on every vertical tangent vector
 tensorial form is invariant under the action. Being horizontal as well, it is basic for the bundle
 projection `π` (`TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`), so it descends to `B`.
 Conversely, the pullback `π^* a` of every `𝔤`-valued form `a` on the base is tensorial
-(`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj`).
+(`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj`). For any structure group this holds
+for forms whose values are fixed by the adjoint action, such as forms with values in the Lie algebra
+of a central subgroup
+(`TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj_of_forall_adjoint`).
 
 The connection forms form an affine space over the tensorial one-forms; that is proved in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine`.
@@ -49,8 +52,10 @@ The connection forms form an affine space over the tensorial one-forms; that is 
 * `TauCeti.PrincipalBundle.isAdTensorialForm_one_iff`: the two laws for one-forms.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`: for a commutative structure group, a
   tensorial form is basic for the bundle projection.
+* `TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj_of_forall_adjoint`: the pullback of a
+  form on the base with `Ad`-invariant values is tensorial.
 * `TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj`: for a commutative structure group,
-  the pullback of a form on the base is tensorial.
+  the pullback of every form on the base is tensorial.
 
 ## References
 
@@ -229,6 +234,41 @@ theorem isAdTensorialForm_one_iff {η : SmoothForm (IB.prod IG) (ManifoldTotalSp
   · rw [show v = fun _ ↦ v 0 from funext fun i ↦ congrArg v (Subsingleton.elim i 0)]
     exact h₂ g x (v 0)
 
+/-! ### Forms pulled back from the base -/
+
+section Pullback
+
+variable [PrincipalBundle G P]
+
+/-- **Forms on the base with `Ad`-invariant values pull back to tensorial forms.** If a `𝔤`-valued
+form `a` on the base takes values fixed by the adjoint action of `G`, such as values in the Lie
+algebra of a central subgroup, then its pullback `π^* a` along the bundle projection is tensorial
+of type `Ad`. -/
+theorem isAdTensorialForm_mpullback_proj_of_forall_adjoint (a : SmoothForm IB B EG k)
+    (ha : ∀ (g : G) (x : B) (v : Fin k → TangentSpace IB x),
+      Lie.adjointContinuousLinearMap (I := IG) g (a.val x v) = a.val x v) :
+    IsAdTensorialForm
+      (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) where
+  apply_update_rightFundamentalVectorField x v i ξ := by
+    rw [SmoothForm.mpullback_apply]
+    -- The derivative of the projection kills the fundamental vector `ξ♯`.
+    have hv : (fun j ↦ mfderiv (IB.prod IG) IB (proj G P) x
+        (update v i (rightFundamentalVectorField (IB.prod IG) ξ x) j)) =
+          update (fun j ↦ mfderiv (IB.prod IG) IB (proj G P) x (v j)) i 0 := by
+      ext j : 1
+      rw [apply_update (fun _ ↦ mfderiv (IB.prod IG) IB (proj G P) x),
+        mfderiv_proj_rightFundamentalVectorField]
+    rw [hv, ContinuousAlternatingMap.map_update_zero]
+  apply_mfderiv_op_smul g x v := by
+    -- The projection is invariant under the action, so `R_g^* π^* a = π^* a`.
+    have h := SmoothForm.mpullback_mpullback (fun y : ManifoldTotalSpace G P ↦ op g • y)
+      (proj G P) (contMDiff_const_smul (op g)) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a
+    simp only [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_smul (op g))] at h
+    rw [← SmoothForm.mpullback_apply _ (contMDiff_const_smul (op g)), h, SmoothForm.mpullback_apply]
+    exact (ha _ _ _).symm
+
+end Pullback
+
 /-! ### Commutative structure groups -/
 
 section Commutative
@@ -261,26 +301,11 @@ pullback `π^* a` along the bundle projection of a `𝔤`-valued form `a` on the
 type `Ad`. -/
 theorem isAdTensorialForm_mpullback_proj (a : SmoothForm IB B EG k) :
     IsAdTensorialForm
-      (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) where
-  apply_update_rightFundamentalVectorField x v i ξ := by
-    rw [SmoothForm.mpullback_apply]
-    -- The derivative of the projection kills the fundamental vector `ξ♯`.
-    have hv : (fun j ↦ mfderiv (IB.prod IG) IB (proj G P) x
-        (update v i (rightFundamentalVectorField (IB.prod IG) ξ x) j)) =
-          update (fun j ↦ mfderiv (IB.prod IG) IB (proj G P) x (v j)) i 0 := by
-      ext j : 1
-      rw [apply_update (fun _ ↦ mfderiv (IB.prod IG) IB (proj G P) x),
-        mfderiv_proj_rightFundamentalVectorField]
-    rw [hv, ContinuousAlternatingMap.map_update_zero]
-  apply_mfderiv_op_smul g x v := by
-    -- The projection is invariant under the action, so `R_g^* π^* a = π^* a`.
-    have h := SmoothForm.mpullback_mpullback (fun y : ManifoldTotalSpace G P ↦ op g • y)
-      (proj G P) (contMDiff_const_smul (op g)) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a
-    simp only [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_smul (op g))] at h
-    rw [← SmoothForm.mpullback_apply _ (contMDiff_const_smul (op g)), h,
-      Lie.adjointContinuousLinearMap_eq_id]
+      (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) :=
+  isAdTensorialForm_mpullback_proj_of_forall_adjoint a fun g _ _ ↦ by
+    rw [Lie.adjointContinuousLinearMap_eq_id]
     -- The trivial adjoint action is read as the identity of the model space.
-    exact (ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := EG) _).symm
+    exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := EG) _
 
 end Commutative
 

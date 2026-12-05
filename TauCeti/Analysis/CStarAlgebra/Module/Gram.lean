@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Analysis.CStarAlgebra.Module.Defs
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Gram matrices in right Hilbert C⋆-modules

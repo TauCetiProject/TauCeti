@@ -577,6 +577,11 @@ lemma unitHomEquivTop_apply (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
     M.unitHomEquivTop f = f.val.app (op ⊤) (1 : X.ringCatSheaf.obj.obj (op ⊤)) :=
   (rfl)
 
+/-- `unitHomEquivTop` is Mathlib's `unitHomEquiv` followed by `sectionsEquivTop`. -/
+lemma unitHomEquivTop_eq_sectionsEquivTop (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
+    M.unitHomEquivTop f = M.sectionsEquivTop (M.unitHomEquiv f) :=
+  (rfl)
+
 /-- The zero morphism out of the structure sheaf corresponds to the zero global section. -/
 -- Keep the source in `X.Modules` so zero-morphism synthesis uses its abelian structure,
 -- rather than trying to infer it on the underlying sheaf-of-modules wrapper.
