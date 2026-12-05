@@ -108,7 +108,7 @@ theorem warpedProd_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
 
 /-- Taking a warped product commutes with lowering the regularity. -/
 @[simp]
-theorem warpedProd_ofLE {l : ℕ∞ω} (hlk : l ≤ k) :
+theorem ofLE_warpedProd {l : ℕ∞ω} (hlk : l ≤ k) :
     (g₁.warpedProd f hf hf₀ g₂).ofLE hlk =
       (g₁.ofLE hlk).warpedProd f (hf.of_le hlk) hf₀ (g₂.ofLE hlk) :=
   ext fun _ _ _ ↦ by simp
@@ -156,7 +156,7 @@ theorem prod_apply (p : M × N) (v w : TangentSpace (I.prod J) p) :
 
 /-- Taking an orthogonal product commutes with lowering the regularity. -/
 @[simp]
-theorem prod_ofLE {l : ℕ∞ω} (hlk : l ≤ k) :
+theorem ofLE_prod {l : ℕ∞ω} (hlk : l ≤ k) :
     (g₁.prod g₂).ofLE hlk = (g₁.ofLE hlk).prod (g₂.ofLE hlk) :=
   ext fun _ _ _ ↦ by simp
 
