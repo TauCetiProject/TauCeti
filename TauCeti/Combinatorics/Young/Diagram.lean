@@ -169,6 +169,12 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
 
+/-- The cells of a Young diagram, counted over any range of columns that contains all of them. -/
+theorem card_eq_sum_range_colLen (μ : YoungDiagram) {N : ℕ} (hN : μ.rowLen 0 ≤ N) :
+    μ.card = ∑ j ∈ Finset.range N, μ.colLen j := by
+  simpa only [card_transpose, colLen_transpose, rowLen_transpose] using
+    μ.transpose.card_eq_sum_range_rowLen (N := N) (by simpa only [colLen_transpose] using hN)
+
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes nothing, being
