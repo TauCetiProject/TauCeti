@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Data.Nat.Periodic.Basic
 import TauCeti.RingTheory.RootsOfUnity.NNRat
 
 /-!
@@ -51,11 +52,9 @@ compatible root systems of units with points of `periodicSequences` in the toric
 * `TauCeti.periodicSequences.exists_eq_eval`: a ring homomorphism `ψ` from `periodicSequences R S`
   into a semiring without zero divisors agrees on any finite family of periodic sequences with
   evaluation at a single index `k : ℕ` followed by the restriction of `ψ` to constants.
-* `TauCeti.periodicSequences.eventuallyEq_apply_of_periodic`,
-  `TauCeti.periodicSequences.limEval_apply_of_periodic`,
+* `TauCeti.periodicSequences.limEval_apply_of_periodic`,
   `TauCeti.periodicSequences.limEval_const`, `TauCeti.periodicSequences.limEval_comp_const`:
-  eventual stabilization of periodic sequences along eventually congruent indices and evaluation of
-  `limEval a ha` on `n !`-periodic sequences and on constant sequences.
+  evaluation of `limEval a ha` on `n !`-periodic sequences and on constant sequences.
 * `TauCeti.periodicSequences.existsUnique_ringHom`: the Kummer-torsor universal property for ring
   homomorphisms `periodicSequences R S →+* D`.
 * `TauCeti.periodicSequences.existsUnique_algHom`: the corresponding universal property for
@@ -116,13 +115,6 @@ theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
 
 end Eval
 
-/-- If `f : ℕ → α` is `d`-periodic and `a m ≡ a k [MOD d]` eventually, then `f (a m)` is
-eventually equal to `f (a k)`. -/
-theorem eventuallyEq_apply_of_periodic {α : Type*} {f : ℕ → α} {a : ℕ → ℕ} {d k : ℕ}
-    (ha : ∀ᶠ m in atTop, a m % d = a k % d) (hd : Function.Periodic f d) :
-    (fun _ ↦ f (a k)) =ᶠ[atTop] fun m ↦ f (a m) :=
-  ha.mono fun m hm ↦ by dsimp only; rw [← hd.map_mod_nat (a k), ← hd.map_mod_nat (a m), hm]
-
 section Limit
 
 variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
@@ -130,7 +122,7 @@ variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
 private theorem eventuallyEq_choose_apply {a : ℕ → ℕ}
     (ha : ∀ n : ℕ, ∀ᶠ m in atTop, a m % n ! = a n % n !) (y : periodicSequences R S) :
     (fun _ ↦ y.val (a (exists_periodic_factorial y).choose)) =ᶠ[atTop] fun m ↦ y.val (a m) :=
-  eventuallyEq_apply_of_periodic (ha _) (exists_periodic_factorial y).choose_spec
+  ((exists_periodic_factorial y).choose_spec.eventuallyEq_comp_of_eventually_mod (ha _)).symm
 
 /-- The limit evaluation `R`-algebra homomorphism `periodicSequences R S →ₐ[R] S` associated to a
 sequence of indices `a : ℕ → ℕ` such that, for every `n : ℕ`, `a m ≡ a n [MOD n !]` for all
@@ -156,7 +148,7 @@ theorem limEval_apply_of_periodic (a : ℕ → ℕ)
     {y : periodicSequences R S} {n : ℕ} (hn : Function.Periodic y.val n !) :
     limEval a ha y = y.val (a n) :=
   eventually_const.mp <|
-    (eventuallyEq_choose_apply ha y).trans (eventuallyEq_apply_of_periodic (ha n) hn).symm
+    (eventuallyEq_choose_apply ha y).trans (hn.eventuallyEq_comp_of_eventually_mod (ha n))
 
 @[simp]
 theorem limEval_const (a : ℕ → ℕ)
