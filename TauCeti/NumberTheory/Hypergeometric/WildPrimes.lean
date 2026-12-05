@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Hypergeometric.Dictionary
 public import TauCeti.NumberTheory.Hypergeometric.GammaVector
 public import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.GCDMonoid.Multiset
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.Nat.GCD.Prime
 import Mathlib.FieldTheory.Finite.Basic
 
@@ -22,9 +21,9 @@ sums. This file identifies the wild primes with the prime divisors of the common
 the prime divisors of indices where the gamma vector is nonzero, and the prime divisors of
 the additive orders of parameter classes.
 
-Cancellation in the gamma vector cannot remove a wild prime: a largest index divisible by
-that prime has gamma coefficient equal to its signed multiplicity. More generally, the same
-argument works for divisibility by any natural number.
+Cancellation in the gamma vector cannot remove a wild prime: by
+`exists_dvd_gamma_ne_zero_iff`, every divisor of an index divides an index where the gamma
+vector is nonzero.
 
 Outside the wild set, a prime is a unit modulo every index and modulo the common denominator.
 By Euler's theorem, the totient of the common denominator is then a positive extension degree
@@ -94,47 +93,6 @@ theorem wildPrimes_eq_primeFactors_denominator :
   by_cases hp : p.Prime
   · simp only [and_iff_right hp, ← D.isWild_iff_dvd_denominator hp, isWild_iff_mem]
   · simp [mem_wildPrimes, hp]
-
-/-- Every divisor of a cyclotomic index divides an index with nonzero gamma coefficient,
-and conversely. Thus cancellation in the gamma vector loses no divisibility information. -/
-theorem exists_dvd_gamma_ne_zero_iff (k : ℕ) :
-    (∃ n, D.gamma n ≠ 0 ∧ k ∣ n) ↔ ∃ n ∈ D.A + D.B, k ∣ n := by
-  constructor
-  · rintro ⟨n, hn, hkn⟩
-    obtain ⟨m, hm, hnm⟩ := D.mem_gammaSupport.1
-      (by_contra fun h ↦ hn (D.gamma_eq_zero_of_notMem h))
-    exact ⟨m, hm, hkn.trans hnm⟩
-  · rintro ⟨a, ha, hka⟩
-    let s := (D.A + D.B).toFinset.filter (k ∣ ·)
-    have hs : s.Nonempty := ⟨a, Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 ha, hka⟩⟩
-    obtain ⟨n, hn, hmax⟩ := s.exists_max_image id hs
-    obtain ⟨hnAB, hkn⟩ := Finset.mem_filter.1 hn
-    have hnAB' := Multiset.mem_toFinset.1 hnAB
-    have hnpos := D.pos n hnAB'
-    -- At a largest divisible index the Möbius sum contains only copies of that index.
-    have hside (t : Multiset ℕ) (ht : t ≤ D.A + D.B) :
-        ((t.filter (n ∣ ·)).map fun a ↦ ArithmeticFunction.moebius (a / n)).sum =
-          (t.count n : ℤ) := by
-      have hf : t.filter (n ∣ ·) = t.filter (· = n) := by
-        apply Multiset.filter_congr
-        intro m hm
-        refine ⟨fun hnm ↦ ?_, fun h ↦ h ▸ dvd_rfl⟩
-        have hmAB := Multiset.mem_of_le ht hm
-        exact Nat.le_antisymm
-          (hmax m (Finset.mem_filter.2 ⟨Multiset.mem_toFinset.2 hmAB, hkn.trans hnm⟩))
-          (Nat.le_of_dvd (D.pos m hmAB) hnm)
-      simp [hf, Multiset.filter_eq', Nat.div_self hnpos]
-    refine ⟨n, ?_, hkn⟩
-    rw [gamma_def, hside _ (Multiset.le_add_right _ _), hside _ (Multiset.le_add_left _ _)]
-    rcases Multiset.mem_add.1 hnAB' with hnA | hnB
-    · have hB := Multiset.count_eq_zero.2 (D.notMem_B_of_mem_A hnA)
-      have hA := Multiset.count_pos.2 hnA
-      simp only [hB, Nat.cast_zero, sub_zero, ne_eq, Nat.cast_eq_zero]
-      omega
-    · have hA := Multiset.count_eq_zero.2 (D.notMem_A_of_mem_B hnB)
-      have hB := Multiset.count_pos.2 hnB
-      simp only [hA, Nat.cast_zero, zero_sub, ne_eq, neg_eq_zero, Nat.cast_eq_zero]
-      omega
 
 /-- For a prime, wildness is divisibility of an index where the gamma vector is nonzero. -/
 theorem isWild_iff_exists_dvd_gamma_ne_zero (hp : p.Prime) :
