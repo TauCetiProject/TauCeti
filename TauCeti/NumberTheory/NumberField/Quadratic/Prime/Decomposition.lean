@@ -278,9 +278,9 @@ theorem isMaximal_span_natCast_halfGen_sub (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 
 root. -/
 theorem isMaximal_span_natCast_halfGen_sub_one_sub (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4) :
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
-      halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)}).IsMaximal :=
-  isMaximal_span_natCast_halfGen_sub hsf hd4 <| by
-    rwa [show (1 - r) ^ 2 - (1 - r) - (d - 1) / 4 = r ^ 2 - r - (d - 1) / 4 by ring]
+      halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)}).IsMaximal := by
+  have hroot : (1 - r) ^ 2 - (1 - r) - (d - 1) / 4 = r ^ 2 - r - (d - 1) / 4 := by ring
+  exact isMaximal_span_natCast_halfGen_sub hsf hd4 (hroot ▸ hr)
 
 /-- **The factorization of `p` for `d ≡ 1 (mod 4)`.** For a root `r` of `X² - X - (d - 1)/4`
 modulo a prime `p`, the ideal `p 𝓞 ℚ(√d)` is the product `(p, η - r) (p, η - (1 - r))` of two

@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
-public import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Norm.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 

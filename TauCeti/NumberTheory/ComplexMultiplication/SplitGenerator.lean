@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
-public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Algebra.Valued.NormedValued
@@ -140,7 +139,9 @@ theorem exists_mul_conj_eq_pow_of_valuation {d p : ℕ} [Fact d.Prime] [Fact p.P
       φₐ.toRingHom a using 2
     simpa [D] using (discr_eq_of_mod_four_eq_one hsf hD4).symm
   · rw [hstar]
-    rcases (show v p ≤ 1 by simpa using hle (x := p)).lt_or_eq with hvp | hvp
+    have hvp_le : v p ≤ 1 := by
+      simpa only [map_natCast] using hle (x := (p : 𝓞 K))
+    rcases hvp_le.lt_or_eq with hvp | hvp
     · exact hv𝔭 hvp _ hσa
     -- If `v p = 1`, then `v α * v (conj α) = 1` with both factors at most `1`.
     · refine le_antisymm hle ?_
