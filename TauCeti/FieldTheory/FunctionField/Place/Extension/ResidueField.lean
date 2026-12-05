@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
-public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 -- Proof-only: perfect closure detects inseparable constants at a rational place.
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
@@ -437,11 +436,13 @@ end ResidueConstants
 
 section Self
 
-variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
+variable {k k' F : Type*} [Field k] [Field k'] [Field F]
+variable [Algebra k k'] [Algebra k F] [Algebra k' F] [IsScalarTower k k' F]
 
-/-- **The identity extension has relative degree one**: `f(P ∣ P) = 1`. -/
+/-- **The identity extension has relative degree one**, even when the constant field changes:
+`f(P ∣ P|_F) = 1` for `P : Place k' F`. -/
 @[simp]
-theorem relativeDegree_self : relativeDegree k F P = 1 := by
+theorem relativeDegree_self (P : Place k' F) : relativeDegree k F P = 1 := by
   rw [relativeDegree_def, Algebra.finrank_eq_one_iff_bijective_algebraMap]
   refine ⟨(algebraMap (P.restrict k F).ResidueField P.ResidueField).injective, fun x ↦ ?_⟩
   obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective x

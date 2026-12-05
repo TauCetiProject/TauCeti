@@ -64,10 +64,11 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 ## Main results
 
 * `TauCeti.Place.ord_algebraMap_restrict`: the defining property `ord_{P'} = e · ord_P` on `F`,
-  `TauCeti.Place.ord_smul_of_restrict_eq` for `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`
-  for `c ≠ 0` in `F` and `z ≠ 0` in `F'`, and
-  `TauCeti.Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq` for the order
-  scaling at any contracting place without assuming `F' / F` integral.
+  `TauCeti.Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq` and
+  `TauCeti.Place.ord_smul_of_integers_comap_eq` for the order scaling and
+  `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z` (for `c ≠ 0` in `F` and `z ≠ 0` in `F'`)
+  at any contracting place without assuming `F' / F` integral or compatible constants, and
+  `TauCeti.Place.ord_smul_of_restrict_eq` for the restriction case.
 * `TauCeti.Place.ramificationIdx_eq_of_ringEquiv`: the ramification index is unchanged when the
   field below is replaced by an isomorphic copy with the same image in `F'`.
 * `TauCeti.Place.ramificationIdx_pos`: `0 < e(P' ∣ P)`.
@@ -390,15 +391,6 @@ theorem ord_algebraMap_restrict (f : F) :
     (Valuation.ord_normalization_mul_ordIndex (P'.valuation.comap (algebraMap F F')) f).symm
 
 variable {k F} in
-/-- The order of `c • z` at a place `Q'` of `F' / k'` over the place `Q` of `F / k`, for nonzero
-`c ∈ F` and nonzero `z ∈ F'`: `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`. -/
-theorem ord_smul_of_restrict_eq {Q : Place k F} {Q' : Place k' F'}
-    (hQ' : Q'.restrict k F = Q) {c : F} (hc : c ≠ 0) {z : F'} (hz : z ≠ 0) :
-    Q'.ord (c • z) = ramificationIdx F Q' * Q.ord c + Q'.ord z := by
-  rw [Algebra.smul_def, Q'.ord_mul ((map_ne_zero _).mpr hc) hz, ord_algebraMap_restrict k F Q' c,
-    hQ']
-
-variable {k F} in
 omit [Algebra k k'] [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
   [Algebra.IsIntegral F F'] in
 /-- A place `Q'` of `F' / k'` whose valuation ring contracts to that of a place `Q` of `F / k` has
@@ -429,6 +421,19 @@ theorem ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq
   rw [hQ₀, Q.ord_valuation, mul_comm, ← ramificationIdx_def, Valuation.ord_comap,
     Q'.ord_valuation] at hord
   exact hord.symm
+
+variable {k F} in
+omit [Algebra k k'] [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
+  [Algebra.IsIntegral F F'] in
+/-- The order of `c • z` at a place `Q'` of `F' / k'` whose valuation ring contracts to that of
+`Q` of `F / k`, for nonzero `c ∈ F` and nonzero `z ∈ F'`, with no integrality or constant-field
+compatibility assumption: `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`. -/
+theorem ord_smul_of_integers_comap_eq {Q : Place k F} {Q' : Place k' F'}
+    (hQ' : Q'.integers.comap (algebraMap F F') = Q.integers) {c : F} (hc : c ≠ 0)
+    {z : F'} (hz : z ≠ 0) :
+    Q'.ord (c • z) = ramificationIdx F Q' * Q.ord c + Q'.ord z := by
+  rw [Algebra.smul_def, Q'.ord_mul ((map_ne_zero _).mpr hc) hz,
+    (ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq hQ').2 c]
 
 /-- The order at `P'` of the term `c y ^ i` of a polynomial evaluated at `y`, for `c ≠ 0 ≠ y`:
 `e(P' ∣ P) · ord_P c + i · ord_{P'} y`. -/
@@ -462,6 +467,15 @@ theorem mem_integers_restrict_iff (f : F) :
   rw [mem_integers_iff_ord_nonneg, mem_integers_iff_ord_nonneg, ord_algebraMap_restrict k F P' f]
   exact ⟨fun h ↦ mul_nonneg (by positivity) h,
     fun h ↦ nonneg_of_mul_nonneg_right h (by exact_mod_cast ramificationIdx_pos F P')⟩
+
+variable {k F} in
+/-- The order of `c • z` at a place `Q'` of `F' / k'` over the place `Q` of `F / k`, for nonzero
+`c ∈ F` and nonzero `z ∈ F'`: `ord_{Q'} (c • z) = e(Q' ∣ Q) · ord_Q c + ord_{Q'} z`. -/
+theorem ord_smul_of_restrict_eq {Q : Place k F} {Q' : Place k' F'}
+    (hQ' : Q'.restrict k F = Q) {c : F} (hc : c ≠ 0) {z : F'} (hz : z ≠ 0) :
+    Q'.ord (c • z) = ramificationIdx F Q' * Q.ord c + Q'.ord z :=
+  ord_smul_of_integers_comap_eq
+    (by subst hQ'; ext x; exact (mem_integers_restrict_iff k F Q' x).symm) hc hz
 
 
 /-- **`P' ∣ P` by valuation rings** (Stichtenoth, Proposition 3.1.4): the place of `F / k` that

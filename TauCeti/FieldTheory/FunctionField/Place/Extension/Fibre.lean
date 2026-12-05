@@ -98,20 +98,12 @@ private theorem sum_block_ne_zero_and_ord_le (P' : Place k' F') {ι : Type*} [Fi
         algebraMap F F' ((b q : F)) * ((s q.1 : F') * t ^ (q.2 : ℕ))) ≤ ((l₀ : ℕ) : ℤ) := by
   classical
   have ht0 : t ≠ 0 := by rintro rfl; simp at ht
-  have hb₀ne : ((b (j₀, l₀) : F)) ≠ 0 := by
-    intro h
-    refine hb₀.ne_zero ?_
-    ext
-    simpa using h
   set A : Fin (ramificationIdx F P') → F' := fun l ↦
     ∑ j, algebraMap F F' ((b (j, l) : F)) * (s j : F') with hA
   have hAdvd : ∀ l, (ramificationIdx F P' : ℤ) ∣ P'.ord (A l) := fun l ↦
     ramificationIdx_dvd_ord_sum_of_linearIndependent_residue k F P' s hind _
-  have hA₀ne : A l₀ ≠ 0 :=
-    sum_ne_zero_of_linearIndependent_residue k F P' s hind (fun j ↦ ((b (j, l₀) : F)))
-      (i₁ := j₀) hb₀ne
-  have hA₀ord : P'.ord (A l₀) = 0 :=
-    ord_sum_eq_zero_of_isUnit k F P' s hind (fun j ↦ b (j, l₀)) (i₀ := j₀) hb₀
+  obtain ⟨hA₀ne, hA₀ord⟩ :=
+    sum_ne_zero_and_ord_eq_zero_of_isUnit k F P' s hind (fun j ↦ b (j, l₀)) (i₀ := j₀) hb₀
   set T : Fin (ramificationIdx F P') → F' := fun l ↦ A l * t ^ (l : ℕ) with hT
   have hTord : ∀ l, T l ≠ 0 →
       ∃ m : ℤ, P'.ord (T l) = (ramificationIdx F P' : ℤ) * m + (l : ℕ) := by
@@ -128,9 +120,15 @@ private theorem sum_block_ne_zero_and_ord_le (P' : Place k' F') {ι : Type*} [Fi
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hsum]
-  refine ⟨sum_ne_zero_of_ord_eq_mul_add_natCast P' T hTord hT₀, ?_⟩
-  calc P'.ord (∑ l, T l) ≤ P'.ord (T l₀) :=
-        ord_sum_le_of_ord_eq_mul_add_natCast P' T hTord hT₀
+  have hTord_v : ∀ l, P'.valuation (T l) ≠ 0 →
+      ∃ m : ℤ, Valuation.ord P'.valuation (T l) = (ramificationIdx F P' : ℤ) * m + (l : ℕ) :=
+    fun l hl ↦ by simpa only [ord_valuation] using hTord l (P'.valuation.ne_zero_iff.mp hl)
+  have hT₀_v : P'.valuation (T l₀) ≠ 0 := P'.valuation.ne_zero_iff.mpr hT₀
+  refine ⟨P'.valuation.ne_zero_iff.mp <|
+      Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P'.valuation T hTord_v hT₀_v, ?_⟩
+  calc P'.ord (∑ l, T l) ≤ P'.ord (T l₀) := by
+        simpa only [ord_valuation] using
+          Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P'.valuation T hTord_v hT₀_v
     _ = ((l₀ : ℕ) : ℤ) := by
         rw [hT, P'.ord_mul hA₀ne (pow_ne_zero _ ht0), P'.ord_pow, hA₀ord, ht, mul_one, zero_add]
 
