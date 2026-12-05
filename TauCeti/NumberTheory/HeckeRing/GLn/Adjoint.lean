@@ -118,7 +118,8 @@ theorem HeckeRing.GLn.heckeStar_indicator_doubleCoset {F : Type*} [Field F]
         (integralGL O F n)).indicator (1 : GL n F → ℂ) := by
   funext x
   rw [HeckeRing.GLn.heckeStar_apply]
-  exact congrFun (DoubleCoset.indicator_doubleCoset_star_inv (integralGL O F n) g) x
+  exact congrFun
+    (DoubleCoset.indicator_doubleCoset_star_inv (integralGL O F n) (integralGL O F n) g) x
 
 end GLnValuation
 
