@@ -137,12 +137,9 @@ variable [Fintype F] [DecidableEq F]
 but one. -/
 theorem card_support_toPerm_of_right_ne_one {g : AffineGroup F} (hg : g.right ≠ 1) :
     (MulAction.toPerm g : Equiv.Perm F).support.card = Fintype.card F - 1 := by
-  obtain ⟨c, hc, huniq⟩ := existsUnique_smul_eq_self hg
-  have hsupp : (MulAction.toPerm g : Equiv.Perm F).support = Finset.univ.erase c := by
-    ext x
-    simp only [mem_support, MulAction.toPerm_apply, Finset.mem_erase, Finset.mem_univ, and_true]
-    exact ⟨fun hx hxc => hx (by rw [hxc]; exact hc), fun hxc hx => hxc (huniq x hx)⟩
-  rw [hsupp, Finset.card_erase_of_mem (Finset.mem_univ c), Finset.card_univ]
+  have h := (card_support_add_one_eq_card_iff_existsUnique_fixedPoint
+    (MulAction.toPerm g : Equiv.Perm F)).mpr (existsUnique_smul_eq_self hg)
+  omega
 
 /-- **Cycle type of an affine map with nontrivial linear part.** If the linear part `a` of `g` is
 not `1`, then every cycle of `g` of length at least two has length `orderOf a`; there are
@@ -278,17 +275,22 @@ private def two₅ : (ZMod 5)ˣ := ⟨2, 3, by decide, by decide⟩
 private theorem orderOf_two₅ : orderOf two₅ = 4 :=
   orderOf_eq_iff (by norm_num) |>.mpr ⟨by decide, by decide⟩
 
+private theorem two₅_ne_one : two₅ ≠ 1 := by decide
+
 /-- The unit `4 = -1` of `ZMod 5`, its own inverse. -/
 private def four₅ : (ZMod 5)ˣ := ⟨4, 4, by decide, by decide⟩
 
 private theorem orderOf_four₅ : orderOf four₅ = 2 :=
   orderOf_eq_iff (by norm_num) |>.mpr ⟨by decide, by decide⟩
 
+private theorem four₅_ne_one : four₅ ≠ 1 := by decide
+
 /-- `x ↦ 2x + 1` on `𝔽₅` has full cycle type `(1, 4)`. -/
 example : (MulAction.toPerm (⟨Multiplicative.ofAdd 1, two₅⟩ : AffineGroup (ZMod 5)) :
     Equiv.Perm (ZMod 5)).fullCycleType = {1, 4} := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  refine (fullCycleType_toPerm_of_right_ne_one (show two₅ ≠ 1 by decide)).trans ?_
+  refine (fullCycleType_toPerm_of_right_ne_one (g := ⟨Multiplicative.ofAdd 1, two₅⟩)
+    two₅_ne_one).trans ?_
   rw [orderOf_two₅, ZMod.card]
   decide
 
@@ -296,7 +298,8 @@ example : (MulAction.toPerm (⟨Multiplicative.ofAdd 1, two₅⟩ : AffineGroup 
 example : (MulAction.toPerm (⟨Multiplicative.ofAdd 0, four₅⟩ : AffineGroup (ZMod 5)) :
     Equiv.Perm (ZMod 5)).fullCycleType = {1, 2, 2} := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  refine (fullCycleType_toPerm_of_right_ne_one (show four₅ ≠ 1 by decide)).trans ?_
+  refine (fullCycleType_toPerm_of_right_ne_one (g := ⟨Multiplicative.ofAdd 0, four₅⟩)
+    four₅_ne_one).trans ?_
   rw [orderOf_four₅, ZMod.card]
   decide
 
