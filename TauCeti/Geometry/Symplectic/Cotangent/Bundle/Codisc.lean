@@ -264,9 +264,11 @@ theorem proj_centeredCodiscMap (z : codiscBundle I M) :
   rw [coe_centeredCodiscMap_apply]
 
 /-- The centred codisc map is injective. -/
-theorem injective_centeredCodiscMap : Function.Injective (centeredCodiscMap hσ hc hσc) :=
-  fun _ _ h ↦ Subtype.ext <| (VectorBundle.affineHomeomorph c hc.ne' σ hσ).injective <|
-    congrArg Subtype.val h
+theorem injective_centeredCodiscMap : Function.Injective (centeredCodiscMap hσ hc hσc) := by
+  intro z w h
+  have h' := congrArg Subtype.val h
+  rw [coe_centeredCodiscMap, coe_centeredCodiscMap] at h'
+  exact Subtype.ext ((VectorBundle.affineHomeomorph c hc.ne' σ hσ).injective h')
 
 /-- The centred codisc map sends the zero section to the graph of `σ`. -/
 theorem coe_centeredCodiscMap_of_snd_eq_zero {z : codiscBundle I M} (hz : z.val.snd = 0) :
@@ -489,9 +491,12 @@ theorem image_range_centeredOpenCodiscMap :
 /-- The restriction of the centred codisc map to the interior of `D*M` is an open embedding. -/
 theorem isOpenEmbedding_centeredOpenCodiscMap :
     Topology.IsOpenEmbedding (centeredOpenCodiscMap hσ hc hσc) := by
-  have h := (VectorBundle.affineHomeomorph c hc.ne' σ hσ).isOpenEmbedding.comp
+  have hcomp : Subtype.val ∘ centeredOpenCodiscMap hσ hc hσc =
+      VectorBundle.affineHomeomorph c hc.ne' σ hσ ∘ Subtype.val :=
+    funext (coe_centeredOpenCodiscMap hσ hc hσc)
+  rw [← (openCodiscBundle I M).isOpenEmbedding'.of_comp_iff, hcomp]
+  exact (VectorBundle.affineHomeomorph c hc.ne' σ hσ).isOpenEmbedding.comp
     (openCodiscBundle I M).isOpenEmbedding'
-  exact ((openCodiscBundle I M).isOpenEmbedding'.of_comp_iff _).1 h
 
 /-- Followed by the inclusion of the interior into `D*M`, the restriction of the centred codisc map
 to the interior is the centred codisc map on the interior. -/
