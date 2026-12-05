@@ -43,6 +43,11 @@ namespace TauCeti
 def box {ι : Type*} (X : ι → NonemptyInterval ℝ) : Set (ι → ℝ) :=
   Set.univ.pi fun i ↦ (X i : Set ℝ)
 
+/-- A box is the product of its component intervals. -/
+theorem box_def {ι : Type*} (X : ι → NonemptyInterval ℝ) :
+    box X = Set.univ.pi fun i ↦ (X i : Set ℝ) := by
+  rw [box]
+
 @[simp]
 theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} :
     x ∈ box X ↔ ∀ i, x i ∈ X i := by
@@ -52,6 +57,12 @@ theorem mem_box {ι : Type*} {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} 
 theorem fst_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
     (fun i ↦ (X i).fst) ∈ box X :=
   mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr ⟨le_rfl, (X i).fst_le_snd⟩
+
+/-- The midpoint of a box lies in the box. -/
+theorem mid_mem_box {ι : Type*} (X : ι → NonemptyInterval ℝ) :
+    (fun i ↦ ((X i).fst + (X i).snd) / 2) ∈ box X :=
+  mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr
+    ⟨by linarith [(X i).fst_le_snd], by linarith [(X i).fst_le_snd]⟩
 
 /-- Containment of the component intervals gives containment of the boxes. -/
 theorem box_mono {ι : Type*} {X Y : ι → NonemptyInterval ℝ}
