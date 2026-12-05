@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
@@ -51,6 +52,9 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   with `Aᵖ` modulo the decomposables of degree `p`.
 * `TauCeti.Indecomposables.homogeneousMap`: the map `Qᵖ(A) → Qᵖ(B)` induced by a graded algebra
   map.
+* `TauCeti.Indecomposables.proj`: the class map `A⁺ → Q(A)` extended to `A` by zero on the
+  homogeneous components of degree `≤ 0`; it kills the decomposables
+  (`TauCeti.Indecomposables.proj_eq_zero`).
 
 ## Main results
 
@@ -545,6 +549,33 @@ components `Qᵖ(A)`. -/
 theorem isInternal_homogeneousSubmodule :
     DirectSum.IsInternal (homogeneousSubmodule 𝒜) :=
   funext (grading_piece 𝒜) ▸ (grading 𝒜).isInternal
+
+variable (𝒜) in
+/-- The class map `A⁺ → Q(A)`, extended to `A` by zero on the homogeneous components of degree
+`≤ 0`. -/
+noncomputable def proj : A →ₗ[R] Indecomposables 𝒜 :=
+  DirectSum.homogeneousExtend 𝒜 fun p => if hp : 0 < p then
+    mk 𝒜 ∘ₗ Submodule.inclusion fun _ => mem_positivePart_of_mem hp else 0
+
+/-- On an element of `Aᵖ` with `p > 0`, the extended class map is the class map. -/
+theorem proj_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
+    proj 𝒜 a = mk 𝒜 ⟨a, mem_positivePart_of_mem hp ha⟩ := by
+  simp [proj, DirectSum.homogeneousExtend_of_mem 𝒜 _ ha, hp, Submodule.inclusion_apply]
+
+/-- On `A⁺` the extended class map is the class map. -/
+@[simp]
+theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a := by
+  suffices h : positivePart 𝒜 ≤
+      (LinearMap.ker (proj 𝒜 ∘ₗ (positivePart 𝒜).subtype - mk 𝒜)).map (positivePart 𝒜).subtype by
+    obtain ⟨b, hb, hba⟩ := h a.property
+    obtain rfl : b = a := Subtype.ext hba
+    simpa [sub_eq_zero] using hb
+  exact positivePart_le_iff.2 fun p hp a ha =>
+    ⟨⟨a, mem_positivePart_of_mem hp ha⟩, by simp [proj_of_mem hp ha], rfl⟩
+
+/-- The extended class map kills the decomposables `A⁺ · A⁺`. -/
+theorem proj_eq_zero {a : A} (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) : proj 𝒜 a = 0 :=
+  (proj_coe ⟨a, positivePart_mul_positivePart_le ha⟩).trans (mk_eq_zero_iff.2 ha)
 
 end Indecomposables
 

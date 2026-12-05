@@ -24,8 +24,8 @@ homogeneous components and is natural in linear maps inducing maps on indecompos
 
 No flatness of `S` is needed, unlike for Mathlib's comparison `Ideal.tensorCotangentHom` of the
 cotangent spaces of an ideal of a commutative ring: `A⁺` is a direct summand of `A`, and the inverse
-equivalence is induced by the `R`-linear map `A → Q(A)` that is the class map on `A⁺` and kills the
-homogeneous components of degree `≤ 0`.
+equivalence is induced by the `R`-linear map `TauCeti.Indecomposables.proj : A → Q(A)` that is the
+class map on `A⁺` and kills the homogeneous components of degree `≤ 0`.
 
 For the rational cohomology algebra of a compact Lie group, of a compact dual symmetric space or of
 an arithmetic group, this identifies the real and complex degree-`p` indecomposables, on which
@@ -119,38 +119,6 @@ namespace Indecomposables
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
   [GradedAlgebra 𝒜]
 
-section Proj
-
-variable (𝒜) in
-/-- The class map `A⁺ → Q(A)`, extended to `A` by zero on the homogeneous components of degree
-`≤ 0`. -/
-private def proj : A →ₗ[R] Indecomposables 𝒜 :=
-  DirectSum.toModule R ℤ _ (fun p => if hp : 0 < p then
-      mk 𝒜 ∘ₗ Submodule.inclusion fun _ => mem_positivePart_of_mem hp else 0) ∘ₗ
-    (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap
-
-private theorem proj_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
-    proj 𝒜 a = mk 𝒜 ⟨a, mem_positivePart_of_mem hp ha⟩ := by
-  rw [proj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply,
-    DirectSum.decompose_of_mem 𝒜 ha, ← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
-  simp [hp, Submodule.inclusion_apply]
-
-/-- On `A⁺` the extended class map is the class map. -/
-private theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a := by
-  suffices h : positivePart 𝒜 ≤
-      (LinearMap.ker (proj 𝒜 ∘ₗ (positivePart 𝒜).subtype - mk 𝒜)).map (positivePart 𝒜).subtype by
-    obtain ⟨b, hb, hba⟩ := h a.property
-    obtain rfl : b = a := Subtype.ext hba
-    simpa [sub_eq_zero] using hb
-  exact positivePart_le_iff.2 fun p hp a ha =>
-    ⟨⟨a, mem_positivePart_of_mem hp ha⟩, by simp [proj_of_mem hp ha], rfl⟩
-
-private theorem proj_eq_zero {a : A} (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) :
-    proj 𝒜 a = 0 :=
-  (proj_coe ⟨a, positivePart_mul_positivePart_le ha⟩).trans (mk_eq_zero_iff.2 ha)
-
-end Proj
-
 variable (S : Type*) [CommRing S] [Algebra R S]
 
 /-- The `R`-linear map `Q(A) → Q(S ⊗[R] A)`, `[a] ↦ [1 ⊗ a]`. -/
@@ -210,8 +178,9 @@ private theorem tensorPositivePart_surjective :
 omit [GradedAlgebra 𝒜] in
 private theorem tensorPositivePart_tmul (s : S) (a : positivePart 𝒜) :
     tensorPositivePart S (s ⊗ₜ[R] a) =
-      ⟨s ⊗ₜ[R] (a : A), tmul_mem_positivePart_baseChange s a.property⟩ :=
-  (rfl)
+      ⟨s ⊗ₜ[R] (a : A), tmul_mem_positivePart_baseChange s a.property⟩ := by
+  ext
+  simp [tensorPositivePart, Submodule.coe_toBaseChange_tmul]
 
 /-- **The indecomposables commute with extension of scalars**: for a `ℤ`-graded `R`-algebra `A`
 and a commutative `R`-algebra `S`, the map `s ⊗ [a] ↦ [s ⊗ a]` is an `S`-linear equivalence
@@ -303,8 +272,8 @@ indecomposables. -/
 @[simp]
 theorem coe_homogeneousBaseChangeEquiv_tmul (p : ℤ) (s : S) (x : homogeneousSubmodule 𝒜 p) :
     (homogeneousBaseChangeEquiv S p (s ⊗ₜ[R] x) : Indecomposables fun p => (𝒜 p).baseChange S) =
-      baseChangeEquiv S (s ⊗ₜ[R] (x : Indecomposables 𝒜)) :=
-  (rfl)
+      baseChangeEquiv S (s ⊗ₜ[R] (x : Indecomposables 𝒜)) := by
+  simp [homogeneousBaseChangeEquiv, Submodule.coe_toBaseChange_tmul]
 
 end Indecomposables
 
