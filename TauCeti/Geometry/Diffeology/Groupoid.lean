@@ -49,12 +49,12 @@ arrow is retained as a label of this action, including arrows acting trivially o
 diffeology does not see this ineffective part of the isotropy.
 
 The same criterion applies to inductions `f : X → C` onto D-open sets of objects
-(`TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_comp`). Applied to the linear-ball
-charts of a proper étale groupoid (`TauCeti.exists_linear_ball_isotropy_chart`), it makes the
-isotropy action on a coarse chart linear: when the model space `E` carries an inner product, every
-object `x` has a coarse chart `B / Aut x` with `B` open in `E` and `Aut x` acting through a
-continuous representation `σ`, in which `σ g` is the identity exactly when the arrow `g` is
-ineffective
+(`TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`). Applied to the
+linear-ball charts of a proper étale groupoid (`TauCeti.exists_linear_ball_isotropy_chart`), it
+makes the isotropy action on a coarse chart linear: when the model space `E` carries an inner
+product, every object `x` has a coarse chart `B / Aut x` with `B` open in `E` and `Aut x` acting
+through a continuous representation `σ`, in which `σ g` is the identity exactly when the arrow `g`
+is ineffective
 (`TauCeti.Diffeology.exists_linear_isotropy_action_isInduction_of_proper_source_target`).
 Dividing out the ineffective kernel gives the effective local model: an induction with D-open image
 from `B / Γ`, where the linear group `Γ`, the image of `Aut x` in the general linear group of
@@ -80,9 +80,9 @@ dimension or separation assumption is needed.
 * `TauCeti.Diffeology.isOpen_range_of_mk_eq_isomorphismClassesMk`: their images are D-open.
 * `TauCeti.Diffeology.exists_isotropy_action_isInduction_of_proper_source_target`: finite
   quotient charts of the coarse diffeology of a smooth proper étale groupoid.
-* `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_comp`,
-  `TauCeti.Diffeology.isOpen_range_of_mk_eq_isomorphismClassesMk_comp`: the same pieces, from
-  inductions onto D-open sets of objects.
+* `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`,
+  `TauCeti.Diffeology.isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range`: the same
+  pieces, from inductions onto D-open sets of objects.
 * `TauCeti.Diffeology.exists_linear_isotropy_action_isInduction_of_proper_source_target`: coarse
   charts on which the full isotropy group acts linearly, all arrows retained.
 * `TauCeti.Diffeology.exists_linear_quotient_isInduction_of_proper_source_target`: coarse charts
@@ -201,7 +201,7 @@ D-open set of objects of a groupoid and `r` a relation on `X` relating any two p
 are joined by an arrow. Suppose every arrow into the image of `f` extends to a smooth local
 transport, as in `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk`. Then a map
 `X / r → C / ≅` sending the class of each `y` to the isomorphism class of `f y` is an induction. -/
-theorem isInduction_of_mk_eq_isomorphismClassesMk_comp {X : Type*} [DiffeologicalSpace X]
+theorem isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction {X : Type*} [DiffeologicalSpace X]
     {f : X → C} {r : Setoid X} {φ : Quotient r → Quotient (isIsomorphicSetoid C)}
     (hf : IsInduction f) (hU : IsOpen[_root_.Diffeology.dTopology] (range f))
     (htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → ∃ V : Set C,
@@ -225,11 +225,12 @@ theorem isInduction_of_mk_eq_isomorphismClassesMk_comp {X : Type*} [Diffeologica
   · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_symm_mk, hφ,
       hf.apply_toDSmoothEquivRange_symm]
 
-/-- Under the hypotheses of `TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_comp`,
-the image of `X / r` in the coarse space, the set of classes meeting the image of `f`, is open for
-the D-topology. Neither `f` nor `r` needs to satisfy any further condition. -/
-theorem isOpen_range_of_mk_eq_isomorphismClassesMk_comp {X : Type*} {f : X → C} {r : Setoid X}
-    {φ : Quotient r → Quotient (isIsomorphicSetoid C)}
+/-- Under the hypotheses of
+`TauCeti.Diffeology.isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction`, the image of
+`X / r` in the coarse space, the set of classes meeting the image of `f`, is open for the
+D-topology. Neither `f` nor `r` needs to satisfy any further condition. -/
+theorem isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range {X : Type*} {f : X → C}
+    {r : Setoid X} {φ : Quotient r → Quotient (isIsomorphicSetoid C)}
     (hU : IsOpen[_root_.Diffeology.dTopology] (range f))
     (htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → ∃ V : Set C,
       IsOpen[_root_.Diffeology.dTopology] V ∧ y ∈ V ∧ ∃ τ : C → C, τ y = u ∧
@@ -384,10 +385,10 @@ theorem exists_linear_isotropy_action_isInduction_of_proper_source_target
   have htr : ∀ ⦃y u : C⦄, (y ⟶ u) → u ∈ range f → _ :=
     fun _ _ a _ ↦ exists_transport hs ht.contMDiff a
   refine ⟨σ, B, inferInstance, z, φ, hz, hsmul, fun g ↦ ?_, congrArg _ hfz,
-    isInduction_of_mk_eq_isomorphismClassesMk_comp
+    isInduction_of_mk_eq_isomorphismClassesMk_of_isInduction
       (hfdiff.isInduction_of_injective hfopen.injective) hU htr (fun v w ↦ (hr v w).mpr)
       fun _ ↦ rfl,
-    isOpen_range_of_mk_eq_isomorphismClassesMk_comp hU htr fun _ ↦ rfl⟩
+    isOpen_range_of_mk_eq_isomorphismClassesMk_of_isOpen_range hU htr fun _ ↦ rfl⟩
   -- The arrows labelled `g` are parametrized by their sources near `z`, so the arrow `g` is
   -- ineffective exactly when its label fixes every point near `z`.
   let a (v : B) : Quiver.Total C :=
