@@ -937,9 +937,7 @@ theorem eLpNorm_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Comple
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   by_cases hf : AEStronglyMeasurable f μ
-  · rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
-      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
-      eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+  · exact hf.eLpNorm_smul_const x p
   · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
       (mt (aestronglyMeasurable_smul_const_iff hx).1 hf), ENNReal.top_mul (eNorm_ne_zero.2 hx)]
 
