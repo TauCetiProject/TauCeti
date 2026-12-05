@@ -59,6 +59,20 @@ theorem blockTriangular_apply (a : Module.End R V) (b : Module.End R W) (x : W �
     (p : V × W) : a.blockTriangular b x p = (a p.1 + x p.2, b p.2) := by
   simp [blockTriangular]
 
+/-- A block upper triangular endomorphism `blockTriangular a b x` equals the identity if and only
+if `a = 1`, `b = 1`, and `x = 0`. -/
+@[simp]
+theorem blockTriangular_eq_one_iff (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V) :
+    a.blockTriangular b x = 1 ↔ a = 1 ∧ b = 1 ∧ x = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hb, hx⟩ ↦ ?_⟩
+  · have h' := LinearMap.ext_iff.mp h
+    refine ⟨LinearMap.ext fun v ↦ ?_, LinearMap.ext fun w ↦ ?_, LinearMap.ext fun w ↦ ?_⟩
+    · simpa [blockTriangular_apply] using congrArg Prod.fst (h' (v, 0))
+    · simpa [blockTriangular_apply] using congrArg Prod.snd (h' (0, w))
+    · simpa [blockTriangular_apply] using congrArg Prod.fst (h' (0, w))
+  · subst ha hb hx
+    exact LinearMap.ext fun ⟨v, w⟩ ↦ by simp [blockTriangular_apply]
+
 end BlockTriangular
 
 end Module.End
