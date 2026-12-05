@@ -20,7 +20,7 @@ pointwise product `g f`. This file packages it as a continuous linear map
 `Distribution.smulLeftCLM` on `𝓓'^{n}(Ω, F)`, in the way Mathlib's `Distribution.lineDerivCLM`
 transposes differentiation of test functions.
 
-In a finite-dimensional space the multiplier only needs to be `C^n` on `Ω`
+The multiplier only needs to be `C^n` on `Ω`
 (`Distribution.smulLeftCLMOfContDiffOn`), the transpose of `TestFunction.smulLeftCLMOfContDiffOn`,
 so a distribution on `Ω` can be multiplied by any function smooth on `Ω`.
 

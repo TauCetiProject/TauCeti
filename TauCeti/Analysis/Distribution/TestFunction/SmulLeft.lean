@@ -338,9 +338,9 @@ variable {f g : E → ℝ}
 
 /-- **Multiplication by a function `C^n` on `Ω`**, `φ ↦ g φ`, as a continuous linear map on the
 `C^n` test functions on `Ω`. Nothing is required of `g` off `Ω`; when `g` is `C^n` on all of `E`
-this is `TestFunction.smulLeftCLM` (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`). On the
-tests supported in a compact `K ⊆ Ω` it is multiplication by a globally `C^n` function that agrees
-with `g` near `K`. -/
+this is `TestFunction.smulLeftCLM` (`TestFunction.smulLeftCLMOfContDiffOn_eq_smulLeftCLM`).
+It applies the field `x ↦ g x • ContinuousLinearMap.id ℝ F` pointwise via
+`TestFunction.applyFieldCLM`. -/
 noncomputable def smulLeftCLMOfContDiffOn (hg : ContDiffOn ℝ n g Ω) :
     𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(Ω, F) :=
   applyFieldCLM (fun x ↦ g x • ContinuousLinearMap.id ℝ F) (hg.smul contDiffOn_const)
