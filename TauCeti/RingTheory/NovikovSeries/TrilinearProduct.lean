@@ -66,6 +66,24 @@ product well defined. No basis enters the definition, so the product does not de
   `Ω_A(a, u, c) = 0` for `A ≠ 0`, then the constant series `u` is a right unit
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`), and likewise on the left
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`).
+* **Associativity.** Over a commutative exponent monoid both bracketings of three series are triple
+  convolutions with series of trilinear maps, so the product is associative as soon as it is
+  associative on constant series (`TauCeti.NovikovSeries.trilinearProduct_assoc_of_single`). The
+  coefficients of `(x ⋆ y) ⋆ z` and `x ⋆ (y ⋆ z)` for constant `x`, `y`, `z` are the sums of
+  `(x ⋆_B y) ⋆_A z` and `x ⋆_A (y ⋆_B z)` over the splittings `A + B = h`
+  (`TauCeti.NovikovSeries.coeff_trilinearProduct_trilinearProduct_single_zero`,
+  `TauCeti.NovikovSeries.coeff_trilinearProduct_single_zero_trilinearProduct`). Hence the product
+  is associative exactly when `∑_(A + B = h) Ω_A(x ⋆_B y, z, w) = ∑_(A + B = h) Ω_A(x, y ⋆_B z, w)`
+  for every `h` (`TauCeti.NovikovSeries.trilinearProduct_assoc_iff`); in a finite basis of `P`
+  with left dual basis `e^j` these are the WDVV equations, equating
+  `∑_(A + B = h) ∑_j Ω_B(a, b, e_j) Ω_A(e^j, c, d)` with
+  `∑_(A + B = h) ∑_j Ω_B(b, c, e_j) Ω_A(a, e^j, d)`
+  (`TauCeti.NovikovSeries.trilinearProduct_assoc_iff_sum`). For a superspace with even `p` and
+  `Ω_A` carrying the Koszul signs of `S₃`, associativity follows from the splitting identity
+  `∑_(A + B = h) Ω_A(a ⋆_B b, c, d) = (-1)^(l (j + k)) ∑_(A + B = h) Ω_A(a ⋆_B d, b, c)`
+  (`TauCeti.NovikovSeries.trilinearProduct_assoc`): the splitting axiom in the class `h` on
+  `\overline{M}_(0,4)`, integrated over the equal classes of the boundary divisors `D(12|34)` and
+  `D(14|23)`, at whose node the class `h` splits as `A + B`.
 
 ## Main definitions
 
@@ -88,6 +106,12 @@ product well defined. No basis enters the definition, so the product does not de
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_neg_one_pow_smul`: graded commutativity.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`,
   `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`: the unit.
+* `TauCeti.NovikovSeries.trilinearProduct_assoc_of_single`: associativity on constant series
+  gives associativity.
+* `TauCeti.NovikovSeries.trilinearProduct_assoc_iff`,
+  `TauCeti.NovikovSeries.trilinearProduct_assoc_iff_sum`: associativity is equivalent to the WDVV
+  equations.
+* `TauCeti.NovikovSeries.trilinearProduct_assoc`: associativity from the splitting identity.
 
 ## References
 
@@ -417,6 +441,233 @@ theorem trilinearProduct_apply_eq_self_left
   · rcases h₀ with h₀ | h₀ <;> simp [h₀]
 
 end Unit
+
+section ConstantTriple
+
+variable [AddZeroClass H] {N : H →+ ℝ} (Ω : NovikovSeries (M →ₗ[R] M →ₗ[R] P →ₗ[R] R) H N)
+  (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
+
+/-- **The coefficients of `(x ⋆ y) ⋆ z` on constant series.** The coefficient at `h` is the sum
+of `(x ⋆_B y) ⋆_A z` over the pairs `(A, B)` of support exponents of `Ω` with `A + B = h`. -/
+theorem coeff_trilinearProduct_trilinearProduct_single_zero (x y z : M) (h : H) :
+    (Ω.trilinearProduct p (Ω.trilinearProduct p (single 0 x) (single 0 y)) (single 0 z)).coeff h =
+      ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+        p.trilinearProduct (Ω.coeff q.1) (p.trilinearProduct (Ω.coeff q.2) x y) z := by
+  rw [coeff_trilinearProduct_single_zero_right,
+    sum_finite_setOf_add_eq_eq_of_support_subset Ω h (b' := Ω) (fun u hu hΩ => hu ?_)
+      fun q hq => ?_]
+  · simp_rw [coeff_trilinearProduct_single_zero_single_zero]
+  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero]
+    rfl
+  · rw [hq, map_zero, LinearMap.zero_apply]
+
+/-- **The coefficients of `x ⋆ (y ⋆ z)` on constant series.** The coefficient at `h` is the sum
+of `x ⋆_A (y ⋆_B z)` over the pairs `(A, B)` of support exponents of `Ω` with `A + B = h`. -/
+theorem coeff_trilinearProduct_single_zero_trilinearProduct (x y z : M) (h : H) :
+    (Ω.trilinearProduct p (single 0 x) (Ω.trilinearProduct p (single 0 y) (single 0 z))).coeff h =
+      ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+        p.trilinearProduct (Ω.coeff q.1) x (p.trilinearProduct (Ω.coeff q.2) y z) := by
+  rw [coeff_trilinearProduct_single_zero_left,
+    sum_finite_setOf_add_eq_eq_of_support_subset Ω h (b' := Ω) (fun u hu hΩ => hu ?_)
+      fun q hq => ?_]
+  · simp_rw [coeff_trilinearProduct_single_zero_single_zero]
+  · rw [coeff_trilinearProduct_single_zero_single_zero, hΩ, map_zero]
+    rfl
+  · rw [hq, map_zero]
+
+end ConstantTriple
+
+section Associativity
+
+variable [AddCommMonoid H] {N : H →+ ℝ} (Ω : NovikovSeries (M →ₗ[R] M →ₗ[R] P →ₗ[R] R) H N)
+  (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
+
+/-- The triple convolution of a Novikov series `L` of trilinear maps with three series: its
+coefficient at `h` is the sum of `L_g (a_u) (b_v) (c_w)` over `g + u + v + w = h`. -/
+private def tripleConvolution (L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N)
+    (a b c : NovikovSeries M H N) : NovikovSeries M H N :=
+  convolutionₗ LinearMap.id (convolutionₗ LinearMap.id (convolutionₗ LinearMap.id L a) b) c
+
+/-- On constant series the triple convolution reads off the coefficients of `L`. -/
+private theorem coeff_tripleConvolution_single_zero
+    (L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N) (x y z : M) (h : H) :
+    (tripleConvolution L (single 0 x) (single 0 y) (single 0 z)).coeff h = L.coeff h x y z := by
+  simp [tripleConvolution, convolutionₗ_apply, coeff_convolution_single_zero_right]
+
+/-- `(a ⋆ b) ⋆ c` is the triple convolution of the series of trilinear maps
+`x y z ↦ (x ⋆_B y) ⋆_A z`. -/
+private theorem exists_trilinearProduct_trilinearProduct_eq_tripleConvolution :
+    ∃ L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N, ∀ a b c,
+      Ω.trilinearProduct p (Ω.trilinearProduct p a b) c = tripleConvolution L a b c := by
+  set T := mapLinearEquiv p.trilinearProduct Ω
+  -- `β₁ f s = f ∘ s`, and `β₂ f g = (x ↦ f ∘ g x)`, so that `β₂ f g x y z = f (g x y) z`
+  let β₁ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
+    LinearMap.llcomp R M M (M →ₗ[R] M)
+  let β₂ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
+    LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ β₁
+  refine ⟨convolutionₗ β₂ T T, fun a b c => ?_⟩
+  rw [trilinearProduct_apply, trilinearProduct_apply, tripleConvolution,
+    ← convolutionₗ_assoc β₁ LinearMap.id LinearMap.id LinearMap.id (fun _ _ _ => rfl),
+    ← convolutionₗ_assoc β₂ LinearMap.id LinearMap.id β₁ (fun _ _ _ => rfl)]
+
+/-- `a ⋆ (b ⋆ c)` is the triple convolution of the series of trilinear maps
+`x y z ↦ x ⋆_A (y ⋆_B z)`. -/
+private theorem exists_trilinearProduct_trilinearProduct_eq_tripleConvolution' :
+    ∃ L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N, ∀ a b c,
+      Ω.trilinearProduct p a (Ω.trilinearProduct p b c) = tripleConvolution L a b c := by
+  set T := mapLinearEquiv p.trilinearProduct Ω
+  -- `κ u v = u ∘ v`, `γ u g = (y ↦ u ∘ g y)` and `δ g f = (x ↦ γ (f x) g)`, so that
+  -- `δ g f x y z = f x (g y z)`
+  let κ : (M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M) →ₗ[R] M →ₗ[R] M := LinearMap.llcomp R M M M
+  let γ : (M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
+    LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M) ∘ₗ κ
+  let δ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
+    LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ γ.flip
+  refine ⟨convolutionₗ δ T T, fun a b c => ?_⟩
+  rw [trilinearProduct_apply, trilinearProduct_apply, tripleConvolution,
+    ← convolutionₗ_assoc κ LinearMap.id LinearMap.id LinearMap.id (fun _ _ _ => rfl),
+    ← convolutionₗ_assoc γ LinearMap.id LinearMap.id κ (fun _ _ _ => rfl), ← convolutionₗ_flip γ,
+    ← convolutionₗ_assoc δ LinearMap.id LinearMap.id γ.flip (fun _ _ _ => rfl)]
+
+/-- **Associativity from constant series.** The product of Novikov series is associative as soon
+as it is associative on constant series. -/
+theorem trilinearProduct_assoc_of_single
+    (h : ∀ x y z : M, Ω.trilinearProduct p (Ω.trilinearProduct p (single 0 x) (single 0 y))
+      (single 0 z) = Ω.trilinearProduct p (single 0 x) (Ω.trilinearProduct p (single 0 y)
+        (single 0 z)))
+    (a b c : NovikovSeries M H N) :
+    Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
+      Ω.trilinearProduct p a (Ω.trilinearProduct p b c) := by
+  obtain ⟨L, hL⟩ := exists_trilinearProduct_trilinearProduct_eq_tripleConvolution Ω p
+  obtain ⟨L', hL'⟩ := exists_trilinearProduct_trilinearProduct_eq_tripleConvolution' Ω p
+  have hLL' : L = L' := by
+    ext g x y z
+    rw [← coeff_tripleConvolution_single_zero, ← coeff_tripleConvolution_single_zero, ← hL, ← hL',
+      h]
+  rw [hL, hL', hLL']
+
+/-- **Associativity of the product.** The product of Novikov series is associative exactly when,
+for every exponent `h`,
+
+`∑_(A + B = h) Ω_A(x ⋆_B y, z, w) = ∑_(A + B = h) Ω_A(x, y ⋆_B z, w)`
+
+for all `x`, `y`, `z` and `w`, the sums running over the pairs of support exponents of `Ω`. -/
+theorem trilinearProduct_assoc_iff :
+    (∀ a b c : NovikovSeries M H N, Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
+        Ω.trilinearProduct p a (Ω.trilinearProduct p b c)) ↔
+      ∀ h x y z w, ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) x y) z w =
+        ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 x (p.trilinearProduct (Ω.coeff q.2) y z) w := by
+  have key (x y z : M) (h : H) (w : P) :
+      p ((Ω.trilinearProduct p (Ω.trilinearProduct p (single 0 x) (single 0 y))
+          (single 0 z)).coeff h) w =
+        ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) x y) z w ∧
+      p ((Ω.trilinearProduct p (single 0 x)
+          (Ω.trilinearProduct p (single 0 y) (single 0 z))).coeff h) w =
+        ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 x (p.trilinearProduct (Ω.coeff q.2) y z) w := by
+    simp only [coeff_trilinearProduct_trilinearProduct_single_zero,
+      coeff_trilinearProduct_single_zero_trilinearProduct, map_sum, LinearMap.sum_apply,
+      LinearMap.apply_trilinearProduct, and_self]
+  refine ⟨fun hassoc h x y z w => ?_, fun hW => trilinearProduct_assoc_of_single Ω p ?_⟩
+  · rw [← (key x y z h w).1, ← (key x y z h w).2, hassoc]
+  · refine fun x y z => ext fun h => (LinearMap.IsPerfPair.bijective_left p).injective ?_
+    exact LinearMap.ext fun w => by rw [(key x y z h w).1, (key x y z h w).2, hW]
+
+/-- **Associativity in a basis: the WDVV equation.** For a finite basis `e` of `P` with left
+dual basis `e^j`, the product of Novikov series is associative exactly when, for every
+exponent `h`,
+
+`∑_(A + B = h) ∑_j Ω_B(a, b, e_j) Ω_A(e^j, c, d) = ∑_(A + B = h) ∑_j Ω_B(b, c, e_j) Ω_A(a, e^j, d)`
+
+for all `a`, `b`, `c` and `d`, the outer sums running over the pairs of support exponents of `Ω`.
+For the three-point Gromov–Witten forms these are the WDVV equations. -/
+theorem trilinearProduct_assoc_iff_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
+    (e : Module.Basis ι R P) :
+    (∀ a b c : NovikovSeries M H N, Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
+        Ω.trilinearProduct p a (Ω.trilinearProduct p b c)) ↔
+      ∀ h a b c d, ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          ∑ j, Ω.coeff q.2 a b (e j) * Ω.coeff q.1 (p.leftDualBasis e j) c d =
+        ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          ∑ j, Ω.coeff q.2 b c (e j) * Ω.coeff q.1 a (p.leftDualBasis e j) d := by
+  rw [trilinearProduct_assoc_iff]
+  simp only [p.trilinearProduct_apply_eq_sum e, map_sum, map_smul, LinearMap.sum_apply,
+    LinearMap.smul_apply, smul_eq_mul]
+
+end Associativity
+
+section SuperAssociativity
+
+variable [AddCommMonoid H] {N : H →+ ℝ} {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  (Ω : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] R) H N) (p : M →ₗ[R] M →ₗ[R] R) [p.IsPerfPair]
+  {𝒜 : ZMod 2 → Submodule R M} [DirectSum.Decomposition 𝒜]
+
+/-- **Associativity from the splitting identity.** Let `p` and every `Ω_A` be even, let the
+transposition of the first two arguments and the cyclic permutation of the arguments of every
+`Ω_A` cost their Koszul signs on homogeneous elements, and let, for every exponent `h`,
+
+`∑_(A + B = h) Ω_A(a ⋆_B b, c, d) = (-1)^(l (j + k)) ∑_(A + B = h) Ω_A(a ⋆_B d, b, c)`
+
+for homogeneous `a`, `b`, `c`, `d` of parities `i`, `j`, `k`, `l`, the sums running over the
+pairs of support exponents of `Ω`. Then the product of Novikov series is associative. For the
+three-point Gromov–Witten forms the identity is the splitting axiom in the class `h` on the moduli
+space `\overline{M}_(0,4)`, integrated over the equal classes of its boundary divisors `D(12|34)`
+and `D(14|23)`: the class `h` splits as `A + B` between the two components of the nodal curve. -/
+theorem trilinearProduct_assoc
+    (hp : ∀ i k, ∀ a ∈ 𝒜 i, ∀ c ∈ 𝒜 k, i + k ≠ 0 → p a c = 0)
+    (hΩ : ∀ A i j k, ∀ a ∈ 𝒜 i, ∀ b ∈ 𝒜 j, ∀ c ∈ 𝒜 k, i + j + k ≠ 0 → Ω.coeff A a b c = 0)
+    (hswap : ∀ A i j k, ∀ a ∈ 𝒜 i, ∀ b ∈ 𝒜 j, ∀ c ∈ 𝒜 k,
+      Ω.coeff A a b c = ((-1 : ℤˣ) ^ (i * j)) • Ω.coeff A b a c)
+    (hcyc : ∀ A i j k, ∀ a ∈ 𝒜 i, ∀ b ∈ 𝒜 j, ∀ c ∈ 𝒜 k,
+      Ω.coeff A a b c = ((-1 : ℤˣ) ^ (i * (j + k))) • Ω.coeff A b c a)
+    (hsplit : ∀ h i j k l, ∀ a ∈ 𝒜 i, ∀ b ∈ 𝒜 j, ∀ c ∈ 𝒜 k, ∀ d ∈ 𝒜 l,
+      ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) a b) c d =
+        ((-1 : ℤˣ) ^ (l * (j + k))) • ∑ q ∈ (finite_setOf_add_eq Ω Ω h).toFinset,
+          Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) a d) b c)
+    (a b c : NovikovSeries M H N) :
+    Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
+      Ω.trilinearProduct p a (Ω.trilinearProduct p b c) := by
+  refine (Ω.trilinearProduct_assoc_iff p).2 (fun h x y z w => ?_) a b c
+  set S := (finite_setOf_add_eq Ω Ω h).toFinset
+  have hsign : ∀ i j k l : ZMod 2, i * (j + k + l) + (i * (k + l) + j * i) = 0 := by decide
+  -- On homogeneous `a`, `b`, `c`, `d` of parities `i`, `j`, `k`, `l`, by the cyclic symmetry, the
+  -- splitting identity and graded commutativity,
+  -- `∑ Ω_A(a, b ⋆_B c, d) = ± ∑ Ω_A(b ⋆_B c, d, a) = ± ∑ Ω_A(b ⋆_B a, c, d)`
+  -- `= ± ∑ Ω_A(a ⋆_B b, c, d)`, and the three signs cancel.
+  have hmem {i j k l : ZMod 2} {a b c d : M} (ha : a ∈ 𝒜 i) (hb : b ∈ 𝒜 j) (hc : c ∈ 𝒜 k)
+      (hd : d ∈ 𝒜 l) :
+      ∑ q ∈ S, Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) a b) c d =
+        ∑ q ∈ S, Ω.coeff q.1 a (p.trilinearProduct (Ω.coeff q.2) b c) d := by
+    have hcyc' : ∑ q ∈ S, Ω.coeff q.1 a (p.trilinearProduct (Ω.coeff q.2) b c) d =
+        ((-1 : ℤˣ) ^ (i * (j + k + l))) •
+          ∑ q ∈ S, Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) b c) d a := by
+      rw [smul_sum]
+      exact sum_congr rfl fun q _ =>
+        hcyc q.1 i (j + k) l a ha _ (p.trilinearProduct_mem hp (hΩ q.2) rfl hb hc) d hd
+    have hswap' : ∑ q ∈ S, Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) b a) c d =
+        ((-1 : ℤˣ) ^ (j * i)) •
+          ∑ q ∈ S, Ω.coeff q.1 (p.trilinearProduct (Ω.coeff q.2) a b) c d := by
+      rw [smul_sum]
+      refine sum_congr rfl fun q _ => ?_
+      rw [p.trilinearProduct_apply_eq_neg_one_pow_smul (hswap q.2) hb ha, map_zsmul_unit,
+        LinearMap.smul_apply, LinearMap.smul_apply]
+    rw [hcyc', hsplit h j k l i b hb c hc d hd a ha, hswap']
+    simp only [smul_smul, ← uzpow_add, hsign, uzpow_zero, one_smul]
+  -- Both sides are bilinear in `(x, y)` and in `(z, w)`, so homogeneous elements suffice.
+  have hext : ∑ q ∈ S, (p.trilinearProduct (Ω.coeff q.2)).compr₂ (Ω.coeff q.1) =
+      ∑ q ∈ S, (LinearMap.llcomp R M M (M →ₗ[R] R) ∘ₗ Ω.coeff q.1).compl₂
+        (p.trilinearProduct (Ω.coeff q.2)) :=
+    DirectSum.decompose_lhom_ext₂ 𝒜 𝒜 fun i j a ha b hb =>
+      DirectSum.decompose_lhom_ext₂ 𝒜 𝒜 fun k l c hc d hd => by
+        simpa only [LinearMap.sum_apply, LinearMap.compr₂_apply, LinearMap.compl₂_apply,
+          LinearMap.comp_apply, LinearMap.llcomp_apply] using hmem ha hb hc hd
+  simpa only [LinearMap.sum_apply, LinearMap.compr₂_apply, LinearMap.compl₂_apply,
+    LinearMap.comp_apply, LinearMap.llcomp_apply] using congr($hext x y z w)
+
+end SuperAssociativity
 
 end NovikovSeries
 
