@@ -93,11 +93,8 @@ theorem analyticAt_symChartAt_of_isPseudoholomorphicAt
   -- on the open set of parameters sent into `V`, the curve is holomorphic
   refine analyticAt_symChartAt_of_mdifferentiableOn (hc.isOpen_inter_preimage hU hV)
     (fun t ⟨htU, htV⟩ => ?_) ⟨hw, hwV⟩
-  have h := hu t htU
-  rw [isPseudoholomorphicAt_iff_mfderiv] at h
-  simp only [hJ (u t) htV] at h
-  rw [← isPseudoholomorphicAt_iff_mfderiv, isPseudoholomorphicAt_ofComplexManifold_iff] at h
-  exact h.mdifferentiableWithinAt
+  exact (isPseudoholomorphicAt_ofComplexManifold_iff.1
+    ((hu t htU).congr_target (hJ _ htV))).mdifferentiableWithinAt
 
 variable {J : SmoothAlmostComplexStructure 𝓘(ℝ, Fin n → ℂ) (Sym α n)} {u : ℂ → Sym α n}
 
