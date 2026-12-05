@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.RepresentationTheory.T3.Bessel
 
@@ -156,6 +156,16 @@ theorem hasSum_besselJ_add_mul_besselJ (x : ℂ) (n : ℤ) :
   simp only [Function.comp_apply, Equiv.neg_apply, sub_neg_eq_add, Int.cast_neg, besselJ_neg_int]
   linear_combination (-(besselJ (n + k : ℤ) x * besselJ k x)) * hpow
 
+/-- For complex `w`, `R` and integer `n`, `(w / |w|)ⁿ Jₙ(R |w|) = e^{i n arg w} Jₙ(R |w|)`. At
+`w = 0` both sides are `1` for `n = 0` and `0` otherwise. -/
+theorem div_norm_zpow_mul_besselJ (w R : ℂ) (n : ℤ) :
+    (w / ‖w‖) ^ n * besselJ n (R * ‖w‖) = exp (n * w.arg * I) * besselJ n (R * ‖w‖) := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [besselJ_zero, Int.cast_ne_zero.mpr hn]
+  · rw [← exp_arg_mul_I hw, ← exp_intCast_mul, mul_assoc]
+
 /-- The addition theorem in polar form as a Fourier series (Vilenkin–Klimyk Vol. 1 §4.1.4 (1)):
 for real `r₁, r₂, t`, complex `R` and integer `n`, with `w = r₁ + r₂ e^{it}`,
 `(w / |w|)ⁿ Jₙ(R |w|) = ∑_j J_{n-j}(R r₁) J_j(R r₂) e^{ijt}`. At `w = 0` the left side is
@@ -168,16 +178,7 @@ theorem hasSum_besselJ_sub_mul_besselJ_mul_exp (R : ℂ) (n : ℤ) (r₁ r₂ t 
   have hw : ((‖w‖ : ℝ) : ℂ) * exp (w.arg * I) = r₁ + r₂ * exp (t * I) :=
     norm_mul_exp_arg_mul_I w
   have hsum := (Equiv.subLeft n).hasSum_iff.mpr (hasSum_besselJ_polar_addition R 0 n hw)
-  have hF : (w / ‖w‖) ^ n * besselJ n (R * ‖w‖) = exp (n * w.arg * I) * besselJ n (R * ‖w‖) := by
-    rcases eq_or_ne w 0 with hzero | hzero
-    · rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simp [hzero, besselJ_zero, Int.cast_ne_zero.mpr hn]
-    · have hratio : w / ‖w‖ = exp (w.arg * I) :=
-        (div_eq_iff (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hzero))).mpr
-          ((norm_mul_exp_arg_mul_I w).symm.trans (mul_comm _ _))
-      rw [hratio, ← exp_intCast_mul, mul_assoc]
-  rw [hF]
+  rw [div_norm_zpow_mul_besselJ]
   convert hsum using 1
   · funext j
     simp only [Function.comp_apply, Equiv.subLeft_apply, sub_zero, sub_sub_cancel]
@@ -198,9 +199,9 @@ theorem integral_besselJ_circleMean (R : ℂ) (m n : ℤ) (r₁ r₂ : ℝ) :
   let c (j : ℤ) : ℂ := besselJ (n - j : ℤ) (R * r₁) * besselJ j (R * r₂)
   let F (t : ℝ) : ℂ := ((r₁ + r₂ * exp (t * I)) / ‖(r₁ : ℂ) + r₂ * exp (t * I)‖) ^ n *
     besselJ n (R * ‖(r₁ : ℂ) + r₂ * exp (t * I)‖)
-  have hF : Function.Periodic F (2 * π) := fun t => by
-    simp only [F, ofReal_add, add_mul, exp_add, ofReal_mul, ofReal_ofNat, exp_two_pi_mul_I,
-      mul_one]
+  -- `F` is `fun w ↦ (w / ‖w‖) ^ n * Jₙ(R ‖w‖)` composed with `circleMap r₁ r₂`, by unfolding
+  have hF : Function.Periodic F (2 * π) :=
+    (periodic_circleMap r₁ r₂).comp fun w : ℂ => (w / ‖w‖) ^ n * besselJ n (R * ‖w‖)
   have hfourier (j : ℤ) (t : ℝ) :
       AddCircle.fourier j (t : AddCircle (2 * π)) = exp (j * t * I) := by
     rw [AddCircle.fourier_coe_apply]
@@ -223,36 +224,6 @@ theorem integral_besselJ_circleMean (R : ℂ) (m n : ℤ) (r₁ r₂ : ℝ) :
   refine intervalIntegral.integral_congr fun t _ => ?_
   simp only [F, neg_mul]
   ring
-
-/-- The law of cosines for the circle `w = r₁ + r₂ e^{it}`: for real `r₁, r₂, t`,
-`|r₁ + r₂ e^{it}|² = r₁² + r₂² + 2 r₁ r₂ cos t`. -/
-theorem sq_norm_ofReal_add_ofReal_mul_exp_mul_I (r₁ r₂ t : ℝ) :
-    ‖(r₁ : ℂ) + r₂ * exp (t * I)‖ ^ 2 = r₁ ^ 2 + r₂ ^ 2 + 2 * r₁ * r₂ * Real.cos t := by
-  rw [Complex.sq_norm, normSq_apply]
-  simp only [add_re, add_im, ofReal_re, ofReal_im, mul_re, mul_im, zero_mul, sub_zero, zero_add,
-    add_zero, exp_ofReal_mul_I_re, exp_ofReal_mul_I_im]
-  nlinarith [congrArg (fun x : ℝ => r₂ ^ 2 * x) (Real.sin_sq_add_cos_sq t)]
-
-/-- The radius of the circle `w = r₁ + r₂ e^{it}` has derivative `-r₁ r₂ sin t / |w|` in `t`
-wherever `w ≠ 0`, for real `r₁, r₂`. -/
-theorem hasDerivAt_norm_ofReal_add_ofReal_mul_exp_mul_I {r₁ r₂ t : ℝ}
-    (h : (r₁ : ℂ) + r₂ * exp (t * I) ≠ 0) :
-    HasDerivAt (fun t : ℝ => ‖(r₁ : ℂ) + r₂ * exp (t * I)‖)
-      (-(r₁ * r₂ * Real.sin t) / ‖(r₁ : ℂ) + r₂ * exp (t * I)‖) t := by
-  have hs : HasDerivAt (fun t => r₁ ^ 2 + r₂ ^ 2 + 2 * r₁ * r₂ * Real.cos t)
-      (-(2 * r₁ * r₂ * Real.sin t)) t := by
-    convert ((Real.hasDerivAt_cos t).const_mul (2 * r₁ * r₂)).const_add (r₁ ^ 2 + r₂ ^ 2) using 1
-    ring
-  have hsq (t : ℝ) : Real.sqrt (r₁ ^ 2 + r₂ ^ 2 + 2 * r₁ * r₂ * Real.cos t) =
-      ‖(r₁ : ℂ) + r₂ * exp (t * I)‖ := by
-    rw [← sq_norm_ofReal_add_ofReal_mul_exp_mul_I, Real.sqrt_sq (norm_nonneg _)]
-  have hne : r₁ ^ 2 + r₂ ^ 2 + 2 * r₁ * r₂ * Real.cos t ≠ 0 := by
-    rw [← sq_norm_ofReal_add_ofReal_mul_exp_mul_I]
-    exact pow_ne_zero _ (norm_ne_zero_iff.mpr h)
-  have hd := (Real.hasDerivAt_sqrt hne).comp t hs
-  simp only [Function.comp_def, hsq] at hd
-  convert hd using 1
-  field_simp
 
 /-- The circle-mean integrand `(w / |w|)ⁿ Jₙ(R |w|)`, `w = r₁ + r₂ e^{it}`, is continuous in `t`,
 as the sum of its absolutely convergent Fourier series. -/
@@ -282,28 +253,30 @@ private theorem circleMean_integrand_add_neg (R : ℂ) (m n : ℤ) (r₁ r₂ t 
       mul_neg]
   have hcos (x : ℝ) : (Real.cos x : ℂ) = (exp (x * I) + exp (-(x * I))) / 2 := by
     rw [ofReal_cos, cos, neg_mul]
-  rw [hconj, norm_conj, hcos]
-  rcases eq_or_ne w 0 with h0 | h0
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simp only [zpow_zero, Int.cast_zero, zero_mul, zero_sub, one_mul, ofReal_neg, neg_mul,
-        neg_neg, ofReal_mul, ofReal_intCast, mul_neg]
-      ring
-    · simp [h0, besselJ_zero, hn]
-  · have hu : w / ‖w‖ = exp (w.arg * I) :=
-      (div_eq_iff (ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr h0))).mpr
-        ((norm_mul_exp_arg_mul_I w).symm.trans (mul_comm _ _))
-    have hu' : conj w / ‖w‖ = exp (-(w.arg * I)) := by
-      rw [← conj_ofReal, ← map_div₀, hu, ← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg]
-    rw [hu, hu', ← exp_intCast_mul, ← exp_intCast_mul, ← exp_add, ← exp_add]
-    have e₁ : (n : ℂ) * (w.arg * I) + -(m * t * I) = ((n * w.arg - m * t : ℝ) : ℂ) * I := by
-      push_cast
-      ring
-    have e₂ : (n : ℂ) * -(w.arg * I) + -(m * ((-t : ℝ) : ℂ) * I) =
-        -(((n * w.arg - m * t : ℝ) : ℂ) * I) := by
-      push_cast
-      ring
-    rw [e₁, e₂]
-    ring
+  have harg : exp (n * (conj w).arg * I) = exp (-(n * w.arg * I)) := by
+    rw [arg_conj]
+    split_ifs with hπ
+    · rw [hπ, mul_assoc, ← mul_neg, exp_intCast_mul, exp_intCast_mul, exp_pi_mul_I,
+        exp_neg_pi_mul_I]
+    · rw [ofReal_neg]
+      ring_nf
+  have h₁ := div_norm_zpow_mul_besselJ w R n
+  have h₂ : (conj w / ‖w‖) ^ n * besselJ n (R * ‖w‖) =
+      exp (-(n * w.arg * I)) * besselJ n (R * ‖w‖) := by
+    rw [← harg, ← norm_conj w]
+    exact div_norm_zpow_mul_besselJ (conj w) R n
+  have e₁ : exp (((n * w.arg - m * t : ℝ) : ℂ) * I) =
+      exp (n * w.arg * I) * exp (-(m * t * I)) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  have e₂ : exp (-(((n * w.arg - m * t : ℝ) : ℂ) * I)) =
+      exp (-(n * w.arg * I)) * exp (-(m * ((-t : ℝ) : ℂ) * I)) := by
+    rw [← exp_add]
+    push_cast
+    ring_nf
+  rw [hconj, norm_conj, hcos, e₁, e₂]
+  linear_combination exp (-(m * t * I)) * h₁ + exp (-(m * ((-t : ℝ) : ℂ) * I)) * h₂
 
 /-- Folding the circle mean about the real axis: for real `r₁, r₂`, with `w(t) = r₁ + r₂ e^{it}`,
 the circle mean of `(w / |w|)ⁿ e^{-imt} Jₙ(R |w|)` is twice the integral over `(0, π)` of
@@ -318,9 +291,8 @@ private theorem integral_circleMean_eq_two_mul (R : ℂ) (m n : ℤ) (r₁ r₂ 
   set w : ℝ → ℂ := fun t => r₁ + r₂ * exp (t * I)
   set F : ℝ → ℂ := fun t => (w t / ‖w t‖) ^ n * exp (-(m * t * I)) * besselJ n (R * ‖w t‖)
   set G : ℝ → ℂ := fun t => (F t + F (-t)) / 2
-  have hwper : Function.Periodic w (2 * π) := fun t => by
-    simp only [w, ofReal_add, add_mul, exp_add, ofReal_mul, ofReal_ofNat, exp_two_pi_mul_I,
-      mul_one]
+  -- `w` is `circleMap r₁ r₂` by unfolding
+  have hwper : Function.Periodic w (2 * π) := periodic_circleMap r₁ r₂
   have hFper : Function.Periodic F (2 * π) := fun t => by
     simp only [F, hwper t, ofReal_add, mul_add, add_mul, neg_add, exp_add, ofReal_mul,
       ofReal_ofNat, ← mul_assoc]
@@ -359,7 +331,7 @@ private theorem arccos_and_sqrt_of_mem_Icc {r₁ r₂ t : ℝ} (h : 0 < r₁ * r
       Real.sqrt (4 * r₁ ^ 2 * r₂ ^ 2 - (‖(r₁ : ℂ) + r₂ * exp (t * I)‖ ^ 2 - r₁ ^ 2 - r₂ ^ 2) ^ 2) =
         2 * r₁ * r₂ * Real.sin t := by
   have hh : ‖(r₁ : ℂ) + r₂ * exp (t * I)‖ ^ 2 - r₁ ^ 2 - r₂ ^ 2 = 2 * r₁ * r₂ * Real.cos t := by
-    rw [sq_norm_ofReal_add_ofReal_mul_exp_mul_I]
+    rw [sq_norm_ofReal_add_mul_exp]
     ring
   have hs := Real.sin_nonneg_of_nonneg_of_le_pi ht.1 ht.2
   refine ⟨?_, ?_⟩
@@ -398,7 +370,7 @@ private theorem integral_Ioo_cos_mul_besselJ_eq (m n : ℤ) {r₁ r₂ : ℝ} (h
       zero_mul, zero_add, add_zero, zero_im] at him
     exact (mul_pos h₂ (Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2)).ne' him
   have hderiv (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) π) : HasDerivAt radius (speed t) t :=
-    hasDerivAt_norm_ofReal_add_ofReal_mul_exp_mul_I (hw t ht)
+    hasDerivAt_norm_ofReal_add_mul_exp (hw t ht)
   have hsign (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) π) : speed t ≤ 0 := by
     have hs := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (by positivity)) (norm_nonneg _)
