@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.SelfDual.Basic
+public import TauCeti.NumberTheory.ModularForms.SelfDual
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
@@ -25,7 +25,7 @@ Ramin Takloo-Bighash and Xiangmiao Yin derived the finite test from Sturm unique
 their all-coefficients criterion at the strict cusp width for arithmetic groups in
 [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
 The theorem `ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero` in
-`TauCeti.NumberTheory.ModularForms.SelfDual.Basic` gives the all-coefficients criterion at every
+`TauCeti.NumberTheory.ModularForms.SelfDual` gives the all-coefficients criterion at every
 positive strict period.
 -/
 
