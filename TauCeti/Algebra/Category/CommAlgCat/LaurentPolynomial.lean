@@ -15,9 +15,9 @@ import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 For a commutative ring `k`, the polynomials `R[X]` and the Laurent polynomials `R[T;T⁻¹]` over a
 commutative `k`-algebra `R` are commutative `k`-algebras, functorially in `R`: a `k`-algebra map
-`f : R → S` acts on coefficients. They are the affine line `𝔸¹_R` and the punctured affine line
-`𝔾ₘ` over `R`, as functors of the coefficient algebra; composing them with the functor of points of
-an affine group gives its polynomial loop groups.
+`f : R → S` acts on coefficients. They are the coordinate algebras of the affine line `𝔸¹_R` and
+the punctured affine line `𝔾ₘ` over `R`, as functors of the coefficient algebra; composing them
+with the functor of points of an affine group gives its polynomial loop groups.
 
 The coefficient inclusions
 

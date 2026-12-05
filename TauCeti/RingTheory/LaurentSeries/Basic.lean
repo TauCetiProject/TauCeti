@@ -167,7 +167,7 @@ theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
 exponents vanish. -/
-theorem mem_range_ofPowerSeries_iff {f : R⸨X⸩} :
+theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
     f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ ∀ n < 0, f.coeff n = 0 := by
   refine ⟨?_, fun hf ↦ ⟨PowerSeries.mk fun n ↦ f.coeff n, ?_⟩⟩
   · rintro ⟨g, rfl⟩ n hn

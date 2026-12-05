@@ -160,6 +160,15 @@ theorem mem_range_toLaurentSeries_iff (f : R⸨X⸩) :
     rw [coeff_toLaurentSeries]
     exact congrFun Finsupp.ofSupportFinite_coe n
 
+/-- A Laurent polynomial is a power series exactly when it is a polynomial: inside `R⸨X⸩`, the
+Laurent polynomials and the power series intersect in the polynomials. -/
+theorem toLaurentSeries_mem_range_ofPowerSeries_iff {p : R[T;T⁻¹]} :
+    toLaurentSeries p ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔
+      p ∈ Set.range Polynomial.toLaurent := by
+  rw [TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff, Set.mem_range,
+    TauCeti.exists_toLaurent_eq_iff]
+  simp only [coeff_toLaurentSeries]
+
 /-- The order of a nonzero Laurent polynomial viewed as a Laurent series is the least exponent in
 its support. -/
 theorem order_toLaurentSeries (p : R[T;T⁻¹]) (hp : p ≠ 0) :
@@ -217,15 +226,6 @@ instance isScalarTower_laurentSeries : IsScalarTower R R[T;T⁻¹] R⸨X⸩ :=
 instance isScalarTower_polynomial_laurentPolynomial :
     IsScalarTower (Polynomial R) R[T;T⁻¹] (LaurentSeries R) :=
   .of_algebraMap_eq fun p ↦ by simp
-
-/-- A Laurent polynomial is a power series exactly when it is a polynomial: inside `R⸨X⸩`, the
-Laurent polynomials and the power series intersect in the polynomials. -/
-theorem toLaurentSeries_mem_range_ofPowerSeries_iff {p : R[T;T⁻¹]} :
-    toLaurentSeries p ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔
-      p ∈ Set.range Polynomial.toLaurent := by
-  rw [TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff, Set.mem_range,
-    TauCeti.exists_toLaurent_eq_iff]
-  simp only [coeff_toLaurentSeries]
 
 section Algebra
 
