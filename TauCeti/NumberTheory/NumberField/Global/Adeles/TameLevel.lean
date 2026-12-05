@@ -9,8 +9,6 @@ public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.Hilbert90.TameLevel
-import Mathlib.NumberTheory.NumberField.Ideal.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
@@ -68,7 +66,7 @@ theorem exists_isTameAtLevel_integralAdeleEquiv {E E' : Type*}
   have : IsGalois E E' := TauCeti.isGalois_of_prime_finrank_of_exists_aut_ne_one E E' hp ⟨σ, hσ⟩
   let φ := integralAdeleEquiv E' E' σ.toRingEquiv
   let ι := algebraMap (𝓞 E') (integralAdeles (𝓞 E') E')
-  have hhom_pow (i : ℕ) (a : integralAdeles (𝓞 E') E') : (φ.toRingHom ^ i) a = (φ ^ i) a := by
+  have hhom_pow (i : ℕ) (a) : (φ.toRingHom ^ i) a = (φ ^ i) a := by
     rw [RingHom.coe_pow]
     exact (congr_fun (RingAut.coe_pow φ i) a).symm
   have hpow_one : φ.toRingHom ^ Module.finrank E E' = RingHom.id _ := RingHom.ext fun a ↦ by
@@ -77,26 +75,24 @@ theorem exists_isTameAtLevel_integralAdeleEquiv {E E' : Type*}
   have hbij := TauCeti.bijective_pow_of_prime_natCard hp (IsGalois.card_aut_eq_finrank E E') hσ
   obtain ⟨e, he_tr⟩ := he
   obtain ⟨x, hx⟩ : ∃ x : 𝓞 E', σ • x ≠ x := by
-    by_contra hall; push Not at hall
+    by_contra! hall
     refine hσ (AlgEquiv.ext fun y ↦ ?_)
     obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 E') y
     rw [map_div₀, AlgEquiv.one_apply]
     exact congrArg₂ (· / ·) (congrArg Subtype.val (hall a)) (congrArg Subtype.val (hall b))
   have hC_ne : (Ideal.span {σ • x - x}).absNorm ≠ 0 := by
     simpa [Ideal.absNorm_eq_zero_iff, sub_eq_zero] using hx
-  refine ⟨(Ideal.span {σ • x - x}).absNorm, hC_ne,
-    fun m hm h_red ↦ ⟨hm, ?_, hpow_one, hp.pos, ?_⟩⟩
+  refine ⟨_, hC_ne, fun m hm h_red ↦ ⟨hm, ?_, hpow_one, hp.pos, ?_⟩⟩
   · refine ⟨ι e, 0, ?_⟩
+    have htr : ∑ j : Fin (Module.finrank E E'), algebraMap (𝓞 E') E' ((σ ^ j.val) • e) = 1 := by
+      simpa [← trace_eq_sum_automorphisms, he_tr] using
+        hbij.sum_comp fun τ : E' ≃ₐ[E] E' ↦ τ (e : E')
     have h_sum : ∑ i ∈ Finset.range (Module.finrank E E'), (φ.toRingHom ^ i) (ι e) = 1 := by
       rw [Finset.sum_congr rfl fun i _ ↦ (hhom_pow i _).trans
           (integralAdeleEquiv_pow_algebraMap σ i e), ← map_sum ι, Finset.sum_range]
       refine Subtype.ext ?_
       rw [Subalgebra.coe_algebraMap, OneMemClass.coe_one,
-        IsScalarTower.algebraMap_apply (𝓞 E') E', map_sum (algebraMap (𝓞 E') E')]
-      have htr : ∑ j : Fin (Module.finrank E E'), algebraMap (𝓞 E') E' ((σ ^ j.val) • e) = 1 := by
-        simpa [← trace_eq_sum_automorphisms, he_tr] using
-          hbij.sum_comp fun τ : E' ≃ₐ[E] E' ↦ τ (e : E')
-      rw [htr, map_one]
+        IsScalarTower.algebraMap_apply (𝓞 E') E', map_sum (algebraMap (𝓞 E') E'), htr, map_one]
     rw [h_sum, sub_self, mul_zero]
   · rintro i ⟨hi_pos, hi_lt⟩ P _ hP
     have hi_ne : σ ^ i ≠ 1 := by
@@ -106,9 +102,8 @@ theorem exists_isTameAtLevel_integralAdeleEquiv {E E' : Type*}
         ← integralAdeleEquiv_pow_algebraMap, ← hhom_pow]
       exact hP (ι y)
     have h_inertia : ∀ g : E' ≃ₐ[E] E', g ∈ (P.comap ι).inertia (E' ≃ₐ[E] E') :=
-      (TauCeti.bijective_pow_of_prime_natCard hp
-        (IsGalois.card_aut_eq_finrank E E') hi_ne).surjective.forall.mpr fun j ↦
-          pow_mem hi_mem j.val
+      (TauCeti.bijective_pow_of_prime_natCard hp (IsGalois.card_aut_eq_finrank E E')
+        hi_ne).surjective.forall.mpr fun j ↦ pow_mem hi_mem j.val
     have hC_mem : ((Ideal.span {σ • x - x}).absNorm : 𝓞 E') ∈ P.comap ι :=
       (Ideal.span_singleton_le_iff_mem _).mpr (h_inertia σ x) (Ideal.absNorm_mem _)
     let u : HeightOneSpectrum (𝓞 E') :=

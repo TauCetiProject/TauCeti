@@ -276,14 +276,8 @@ theorem finiteAdeleEquiv_mem_integralAdeles_iff (e : K ≃+* L) {x : FiniteAdele
 
 /-- The ring equivalence on integral finite adeles induced by a field isomorphism `e : K ≃+* L`. -/
 noncomputable def integralAdeleEquiv (e : K ≃+* L) :
-    FiniteAdeleRing.integralAdeles (𝓞 K) K ≃+* FiniteAdeleRing.integralAdeles (𝓞 L) L where
-  toFun x := ⟨finiteAdeleEquiv K L e x.val, finiteAdeleEquiv_mem_integralAdeles e x.property⟩
-  invFun y := ⟨(finiteAdeleEquiv K L e).symm y.val, by
-    simpa [← finiteAdeleEquiv_symm] using finiteAdeleEquiv_mem_integralAdeles e.symm y.property⟩
-  left_inv x := Subtype.ext ((finiteAdeleEquiv K L e).symm_apply_apply x.val)
-  right_inv y := Subtype.ext ((finiteAdeleEquiv K L e).apply_symm_apply y.val)
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
-  map_add' _ _ := Subtype.ext (map_add _ _ _)
+    FiniteAdeleRing.integralAdeles (𝓞 K) K ≃+* FiniteAdeleRing.integralAdeles (𝓞 L) L :=
+  (finiteAdeleEquiv K L e).restrict _ _ fun _ ↦ (finiteAdeleEquiv_mem_integralAdeles_iff e).symm
 
 /-- The underlying finite adele of `integralAdeleEquiv K L e x` is `finiteAdeleEquiv K L e x`. -/
 @[simp]
@@ -295,8 +289,9 @@ theorem coe_integralAdeleEquiv (e : K ≃+* L) (x : FiniteAdeleRing.integralAdel
 isomorphism. -/
 @[simp]
 theorem integralAdeleEquiv_symm (e : K ≃+* L) :
-    (integralAdeleEquiv K L e).symm = integralAdeleEquiv L K e.symm :=
-  (rfl)
+    (integralAdeleEquiv K L e).symm = integralAdeleEquiv L K e.symm := by
+  ext x : 1
+  exact Subtype.ext (RingEquiv.congr_fun (finiteAdeleEquiv_symm K L e) x.val)
 
 /-- Transport of integral finite adeles along the identity field isomorphism is the identity. -/
 @[simp]
