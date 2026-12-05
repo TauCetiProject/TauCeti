@@ -262,21 +262,25 @@ section MapDeriv
 variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
   [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : HomogeneousSymbol X E V W m)
 
+/-- Function-level form of `HomogeneousSymbol.coefficient_map`, matching
+`ContinuousLinearMap.fderiv_comp_left`. -/
+private theorem coefficient_map_eq_comp : (a.map Φ).coefficient = Φ ∘ a.coefficient :=
+  funext (coefficient_map Φ a)
+
 /-- Spatial derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem spatialDeriv_map (v : X) : (a.map Φ).spatialDeriv v = (a.spatialDeriv v).map Φ :=
   ext_of_ne_zero fun x ξ hξ ↦ by
     rw [coefficient_spatialDeriv_eq_fderiv, coefficient_map, coefficient_spatialDeriv_eq_fderiv,
-      show (a.map Φ).coefficient = Φ ∘ a.coefficient from funext (coefficient_map Φ a),
-      Φ.fderiv_comp_left (a.differentiableAt_coefficient hξ), ContinuousLinearMap.comp_apply]
+      coefficient_map_eq_comp, Φ.fderiv_comp_left (a.differentiableAt_coefficient hξ),
+      ContinuousLinearMap.comp_apply]
 
 /-- Frequency derivatives commute with the image under a continuous linear map. -/
 @[simp]
 theorem frequencyDeriv_map (w : E) : (a.map Φ).frequencyDeriv w = (a.frequencyDeriv w).map Φ :=
   ext_of_ne_zero fun x ξ hξ ↦ by
     rw [coefficient_frequencyDeriv_eq_fderiv _ _ hξ, coefficient_map,
-      coefficient_frequencyDeriv_eq_fderiv _ _ hξ,
-      show (a.map Φ).coefficient = Φ ∘ a.coefficient from funext (coefficient_map Φ a),
+      coefficient_frequencyDeriv_eq_fderiv _ _ hξ, coefficient_map_eq_comp,
       Φ.fderiv_comp_left (a.differentiableAt_coefficient hξ), ContinuousLinearMap.comp_apply]
 
 end MapDeriv
