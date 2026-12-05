@@ -129,6 +129,13 @@ instance : DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) (DetFiber n h
 theorem smul_def (x : spinCGroup (realCliffordForm n 0) hQ) (w : DetFiber n hQ) :
     x • w = (det (realCliffordForm n 0) hQ x : ℂ) • w := (rfl)
 
+/-- The central circle acts on the model determinant fiber with weight two,
+`[1, z] • w = z² w`. -/
+@[simp]
+theorem ofCircle_smul (z : Circle) (w : DetFiber n hQ) :
+    ofCircle (realCliffordForm n 0) hQ z • w = ((z : ℂ) ^ 2) • w := by
+  rw [smul_def, ofCircle_apply, det_mk, Circle.coe_pow]
+
 /-- Under the identification with `ℂ`, `Spinᶜ(n)` acts by multiplication by its determinant
 character. -/
 @[simp]
