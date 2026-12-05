@@ -101,6 +101,9 @@ integrability hypotheses on `Ω`.
   `⟪G - c, ∇φ⟫_{L²(B)} = ∫_B ⟨G, ∇φ⟩`.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0`: an equation
   `a(u, v) = ∫_B ⟨G, ∇v⟩` tested against `H¹₀(B)` holds for test functions on `B`.
+* `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq`: an equation
+  `a(u, φ) = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` at a test function `φ`, in the integral form
+  `∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω f φ + ∫_Ω ⟨G, ∇φ⟩`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_top_eq_setIntegral`: if `v ∈ H¹(ℝⁿ)` solves `Δv = G`
   weakly, tested against compactly supported smooth functions, and `G = -F` on an open `Ω` with
   `F ∈ L²(Ω)`, then `v|_Ω` solves `-Δv = F` weakly on `Ω`, tested against `H¹₀(Ω)`.
@@ -699,6 +702,21 @@ theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0
   rw [hu ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
   refine integral_congr_ae ?_
   filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) (Omega := B) 2 φ] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
+
+/-- An equation `a(u, φ) = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for the drift- and mass-free energy form at a
+test function `φ` on `Ω`, written as integrals over `Ω` with the classical gradient `∇φ`:
+`∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω f φ + ∫_Ω ⟨G, ∇φ⟩`. -/
+theorem setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2} {φ : 𝓓(Omega, ℝ)}
+    (hu : energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in Omega, f x * φ x ∂mu) :
+    ∫ x in Omega, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) ∂mu =
+      (∫ x in Omega, f x * φ x ∂mu) + ∫ x in Omega, ⟪G x, ∇ φ x⟫_ℝ ∂mu := by
+  rw [add_comm, ← hu, energyFormH1_zero_zero_eq_setIntegral]
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
   rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- The `L²` pairing on `B` of a square-integrable `f` with a test function `φ` on `B` is
