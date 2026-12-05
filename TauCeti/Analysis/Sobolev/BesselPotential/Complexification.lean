@@ -17,6 +17,11 @@ complexification `x ↦ U x + i 0`, with values in the complex Hilbert space
 representative of an element `w` of `H^s(E, WithLp 2 (Complexification X))`, `s > dim E / 2`,
 that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexification of `U`:
 
+* `BesselPotentialSpace.eq_complexificationReCLM_comp_toZeroAtInfty`: `U` is the real part of
+  the continuous representative of `w`;
+* `BesselPotentialSpace.fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > 1 + dim E / 2`, the derivative of `U` is the real part of the derivative of that
+  representative;
 * `BesselPotentialSpace.contDiff_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is `Cᵏ` for
   `k < s - dim E / 2`;
 * `BesselPotentialSpace.coeFn_inclusionLp_ae_eq_complexificationOfReal`: the complexification of
@@ -42,17 +47,34 @@ variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [InnerProductSpace ℝ X]
   [CompleteSpace X] {s : ℝ} {w : H^{s}(E, WithLp 2 (Complexification X))} {U : E → X}
 
+/-- A real field whose complexification is the continuous representative of an element `w` of
+`Hˢ` is the real part of that representative. -/
+theorem eq_complexificationReCLM_comp_toZeroAtInfty (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
+    U = complexificationReCLM X ∘ toZeroAtInfty hs w := by
+  ext1 x
+  rw [Function.comp_apply, hw, complexificationReCLM_complexificationOfRealₗᵢ]
+
 /-- A real field whose complexification is the continuous representative of an element of `Hˢ`
 is `Cᵏ` for `k < s - dim E / 2`. -/
 theorem contDiff_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
     {k : ℕ} (hk : finrank ℝ E + 2 * k < 2 * s)
     (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) :
     ContDiff ℝ k U := by
-  have hU : U = complexificationReCLM X ∘ toZeroAtInfty hs w := by
-    ext1 x
-    rw [Function.comp_apply, hw, complexificationReCLM_complexificationOfRealₗᵢ]
-  rw [hU]
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty hs hw]
   exact_mod_cast (complexificationReCLM X).contDiff.comp (contDiff_toZeroAtInfty hk w)
+
+/-- For `s > 1 + dim E / 2`, the derivative of a real field whose complexification is the
+continuous representative of `w ∈ Hˢ` is the real part of the derivative of that
+representative. -/
+theorem fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) (x : E) :
+    fderiv ℝ U x = complexificationReCLM X ∘L fderiv ℝ (toZeroAtInfty (by linarith) w) x := by
+  have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith
+  rw [eq_complexificationReCLM_comp_toZeroAtInfty _ hw]
+  exact ((complexificationReCLM X).hasFDerivAt.comp x
+    ((contDiff_toZeroAtInfty hk w).differentiable one_ne_zero x).hasFDerivAt).fderiv
 
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` represents
 the `L²` function of `w`. -/
