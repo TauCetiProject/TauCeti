@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Endomorphism
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology
 
@@ -98,11 +98,12 @@ theorem continuous_cayleyParam_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i)
     (g := Function.uncurry TauCeti.cayleyParam) (O := {q | IsUnit (1 + q.2)})
     (Units.isOpen.preimage (continuous_const.add continuous_snd))
     (fun q hq ↦ (analyticAt_uncurry_cayleyParam (𝕜 := ℝ) hq).contDiffAt.contDiffWithinAt)
-    (fun L a b h ↦ by
-      simpa only [Set.mem_ofPred_eq, map_add, map_one] using h.map L.conjContinuousAlgEquiv)
-    (fun L a b ↦ map_cayleyParam L.conjContinuousAlgEquiv a b)
-    ((isEmbedding_toEndomorphism_frameTopology e U hU).continuous.comp hJ₀) hηc hη
-    fun p x ↦ cayleyParam_toEndomorphism_apply (hη p) x
+    ((isEmbedding_toEndomorphism_frameTopology e U hU).continuous.comp hJ₀) hηc
+    (fun p x L ↦ by
+      simpa only [Set.mem_ofPred_eq, map_add, map_one] using (hη p x).map L.conjContinuousAlgEquiv)
+    fun p x L ↦ by
+      rw [cayleyParam_toEndomorphism_apply (hη p) x, map_cayleyParam, Function.comp_apply,
+        Function.uncurry_apply_pair]
 
 /-- **The Cayley coordinate is continuous**, jointly in the two structures, for the `Cⁿ` topologies
 of a covering frame system: for continuous families `J₀ p` and `J p` of `Cⁿ` almost complex
@@ -120,10 +121,13 @@ theorem continuous_cayleyCoord_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i)
     (g := Function.uncurry TauCeti.cayleyCoord) (O := {q | IsUnit (q.1 + q.2)})
     (Units.isOpen.preimage (continuous_fst.add continuous_snd))
     (fun q hq ↦ (analyticAt_uncurry_cayleyCoord (𝕜 := ℝ) hq).contDiffAt.contDiffWithinAt)
-    (fun L a b h ↦ by
-      simpa only [Set.mem_ofPred_eq, map_add] using h.map L.conjContinuousAlgEquiv)
-    (fun L a b ↦ map_cayleyCoord L.conjContinuousAlgEquiv a b)
-    (hemb.comp hJ₀) (hemb.comp hJc) hJ fun p x ↦ cayleyCoord_apply (hJ p) x
+    (hemb.comp hJ₀) (hemb.comp hJc)
+    (fun p x L ↦ by
+      simpa only [Set.mem_ofPred_eq, Function.comp_apply, map_add] using
+        (hJ p x).map L.conjContinuousAlgEquiv)
+    fun p x L ↦ by
+      rw [cayleyCoord_apply (hJ p) x, map_cayleyCoord, Function.comp_apply, Function.comp_apply,
+        Function.uncurry_apply_pair]
 
 /-! ### The Cayley charts are homeomorphisms -/
 

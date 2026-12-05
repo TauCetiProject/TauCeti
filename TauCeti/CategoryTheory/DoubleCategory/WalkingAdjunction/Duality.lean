@@ -239,6 +239,14 @@ theorem dualCell_whiskerRight {a b c : WalkingAdjunction} {p q : a ⟶ b}
   induction α using Quot.ind with
   | _ α => exact Raw.mk_cast _ _ _
 
+/-- Cell reversal commutes with double whiskering up to boundary equality. -/
+theorem dualCell_whiskerLeft_whiskerRight_heq {a b c d : WalkingAdjunction}
+    (l : a ⟶ b) {u v : b ⟶ c} (α : u ⟶ v) (r : c ⟶ d) :
+    dualCell ((l ◁ α) ▷ r) ≍ (swapPath l ◁ dualCell α) ▷ swapPath r := by
+  rw [dualCell_whiskerRight, dualCell_whiskerLeft]
+  simp only [Bicategory.comp_whiskerRight, Bicategory.eqToHom_whiskerRight,
+    Category.assoc, eqToHom_trans, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eq_eq]
+
 private theorem Raw.cast_heq {a b : WalkingAdjunction} {p p' q q' : a ⟶ b}
     (hp : p = p') (hq : q = q') (α : Raw p q) : HEq (α.cast hp hq) α := by
   subst hp hq
@@ -305,6 +313,11 @@ def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤
   | Obj.plus, Obj.minus => (dualHom minus plus).leftOp
   | Obj.minus, Obj.plus => (dualHom plus minus).leftOp
   | Obj.minus, Obj.minus => (dualHom plus plus).leftOp
+
+/-- On negative endopaths, the inverse reversal is positive reversal with
+the opposite moved from the target to the source. -/
+theorem dualHomInverse_minus_minus :
+    dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
 
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]

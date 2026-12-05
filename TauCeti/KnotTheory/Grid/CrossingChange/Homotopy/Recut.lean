@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.CrossingChange.Homotopy.Disjoint
 public import TauCeti.KnotTheory.Grid.Differential.Square.Recut.Cancellation
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Recut pairing in the crossing change homotopy equation

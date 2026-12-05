@@ -36,7 +36,9 @@ The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 
 ## Main results
 
-* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1).
+* `Complex.hasSum_besselJ_generating`: the generating function (DLMF 10.12.1), and
+  `Complex.hasSum_besselJ_generating_fiber`, its Laurent coefficients as sums over the pairs of
+  indices of the product of two exponential series.
 * `Complex.summable_norm_besselJ_int`: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`.
 * `Complex.besselJ_int_eq_expLaurentCoeff`: `J_n(z)` is
   `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`.
@@ -96,6 +98,31 @@ private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
   field_simp
   ring
 
+/-- The terms of the product of the exponential series of `zt/2` and `−z/(2t)` whose indices
+differ by `m ∈ ℤ` sum to `tᵐ J_m(z)`: this is the `m`-th Laurent coefficient of the generating
+function `e^{z(t − t⁻¹)/2}`. -/
+theorem hasSum_besselJ_generating_fiber (z : ℂ) {t : ℂ} (ht : t ≠ 0) (m : ℤ) :
+    HasSum (fun p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {m}) =>
+      (z / 2 * t) ^ p.val.1 / p.val.1 ! * ((-(z / 2) * t⁻¹) ^ p.val.2 / p.val.2 !))
+      (t ^ m * besselJ m z) := by
+  rw [← (Int.subNatNatFiberEquiv m).hasSum_iff]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
+  · simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, add_zero, Int.cast_natCast, zpow_natCast]
+    exact hasSum_diagonal z ht n
+  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges the two
+    -- exponential series; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the
+    -- order.
+    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
+    have hx' : -(-z / 2) * t⁻¹⁻¹ = z / 2 * t := by rw [inv_inv]; ring
+    have hy' : -z / 2 * t⁻¹ = -(z / 2) * t⁻¹ := by ring
+    rw [hx', hy'] at h
+    rw [Int.cast_neg, besselJ_neg_comm]
+    simp only [Function.comp_def, Int.subNatNatFiberEquiv_apply, Int.toNat_natCast,
+      Int.toNat_neg_natCast, neg_neg, add_zero, Int.cast_natCast, zpow_neg, zpow_natCast,
+      ← inv_pow]
+    simpa only [mul_comm ((z / 2 * t) ^ _ / _)] using h
+
 /-- The generating function of the Bessel functions of integer order (DLMF 10.12.1): for every
 complex `z` and `t ≠ 0`, `∑_{m ∈ ℤ} tᵐ J_m(z) = e^{z(t − t⁻¹)/2}`, with absolute convergence. -/
 theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
@@ -110,23 +137,7 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
     |>.tsum_fiberwise fun p : ℕ × ℕ => (p.1 : ℤ) - p.2
   have hxy : x + y = z / 2 * (t - t⁻¹) := by ring
   rw [← exp_add, hxy] at hf
-  refine hf.congr_fun fun m => ?_
-  rw [← (Int.subNatNatFiberEquiv m).tsum_eq]
-  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, add_zero]
-    rw [(hasSum_diagonal z ht n).tsum_eq, Int.cast_natCast, zpow_natCast]
-  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges `x` and
-    -- `y`; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the order.
-    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
-    have hx' : -(-z / 2) * t⁻¹⁻¹ = x := by rw [inv_inv]; ring
-    have hy' : -z / 2 * t⁻¹ = y := by ring
-    rw [hx', hy'] at h
-    simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
-      add_zero]
-    simp_rw [mul_comm (x ^ _ / _)]
-    -- `J_{−n}(z) = J_n(−z)`, then normalize the powers and casts.
-    rw [h.tsum_eq, Int.cast_neg, besselJ_neg_comm]
-    simp only [inv_pow, zpow_neg, zpow_natCast, Int.cast_natCast]
+  exact hf.congr_fun fun m => (hasSum_besselJ_generating_fiber z ht m).tsum_eq.symm
 
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=

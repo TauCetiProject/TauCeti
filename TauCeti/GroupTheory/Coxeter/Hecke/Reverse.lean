@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
-public import TauCeti.GroupTheory.Coxeter.Hecke.Basic
+public import TauCeti.GroupTheory.Coxeter.Hecke.Basis
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import TauCeti.GroupTheory.Coxeter.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The reversal anti-involution of an Iwahori–Hecke algebra
@@ -168,5 +169,16 @@ theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem M W) (w : W) :
   rw [Tw_wordProd hω, ← cs.wordProd_reverse, Tw_wordProd hω.reverse, reverse_list_prod,
     List.map_map, List.map_reverse]
   simp only [Function.comp_def, reverse_T]
+
+/-- Reversal inverts the group element indexing each PBW coordinate. -/
+@[simp↓]
+theorem _root_.CoxeterSystem.basisTw_repr_reverse {W : Type*} [Group W] (cs : CoxeterSystem M W)
+    (x : M.HeckeAlgebra c) (w : W) :
+    (basisTw c cs).repr (reverse M c x) w = (basisTw c cs).repr x w⁻¹ := by
+  have h := Module.Basis.repr_map_eq_of_map_basis
+    ((basisTw c cs).reindex (Equiv.inv W)) (basisTw c cs) (reverse M c)
+    (fun v => by simp) x
+  simpa only [Module.Basis.repr_reindex_apply, Equiv.inv_symm, Equiv.inv_apply] using
+    DFunLike.congr_fun h w
 
 end CoxeterMatrix.HeckeAlgebra

@@ -16,7 +16,9 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Charpoly
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
@@ -84,16 +86,24 @@ on the range and kernel of `P` are put in projection form by
   `ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero`: exponential decay of
   `exp (t • T)` for complex and for real operators annihilated by a polynomial with roots in the
   open left half-plane.
+* `ContinuousLinearMap.exists_projection_exponential_bounds_of_aeval_mul_eq_zero`: the exponential
+  dichotomy along a factorization `pₛ * pᵤ` of an annihilating polynomial into factors with roots
+  in the left and in the right half-plane, with dichotomy projection onto `ker pₛ(A)` along
+  `ker pᵤ(A)`.
 * `ContinuousLinearMap.exists_projection_exponential_bounds_of_aeval_eq_zero`: the exponential
   dichotomy for an operator annihilated by a polynomial without roots on the imaginary axis, and
   `ContinuousLinearMap.exists_projection_exponential_bounds_of_charpoly` for the characteristic
   polynomial.
-* `Module.End.re_ne_zero_of_aeval_minpoly_eq_zero`: if no real pair `v, w`, not both zero,
-  rotates under `f`, then no complex root of the minimal polynomial of `f` is purely imaginary.
+* `Module.End.re_ne_zero_of_aeval_minpoly_eq_zero`,
+  `Module.End.re_ne_zero_of_aeval_charpoly_eq_zero`: if no real pair `v, w`, not both zero,
+  rotates under `f`, then no complex root of the minimal or of the characteristic polynomial of
+  `f` is purely imaginary.
 * `ContinuousLinearMap.exists_projection_exponential_bounds`: the exponential dichotomy under that
   real form of hyperbolicity, and
   `ContinuousLinearMap.HasLyapunovForm.exists_projection_exponential_bounds` for an operator with a
   Lyapunov form.
+* `ContinuousLinearMap.HasLyapunovForm.re_ne_zero_of_aeval_charpoly_eq_zero`: an operator with a
+  Lyapunov form has no purely imaginary eigenvalue.
 
 ## References
 
@@ -143,6 +153,16 @@ theorem re_ne_zero_of_aeval_minpoly_eq_zero {f : End ℝ E}
     · rw [map_smul, hffv]
       match_scalars
       field_simp
+
+/-- **No root of the characteristic polynomial of a hyperbolic operator is purely imaginary.** If
+there are no `ω` and `v, w`, not both zero, with `f v = -ω • w` and `f w = ω • v`, then every
+complex root of the characteristic polynomial of `f` has nonzero real part, since it is a root of
+the minimal polynomial (`Module.End.re_ne_zero_of_aeval_minpoly_eq_zero`). -/
+theorem re_ne_zero_of_aeval_charpoly_eq_zero {f : End ℝ E}
+    (hf : ∀ (ω : ℝ) (v w : E), f v = -ω • w → f w = ω • v → v = 0 ∧ w = 0) {z : ℂ}
+    (hz : aeval z f.charpoly = 0) : z.re ≠ 0 :=
+  re_ne_zero_of_aeval_minpoly_eq_zero hf
+    (LinearMap.aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero hz)
 
 end Module.End
 
@@ -290,48 +310,62 @@ private theorem exists_norm_exp_smul_apply_le_of_aeval_mul_eq_zero {A P : E →L
     _ ≤ ‖exp (t • B)‖ * ‖w‖ := le_opNorm _ _
     _ ≤ K * Real.exp (-α * t) * ‖w‖ := by gcongr; exact h t ht
 
-/-- **Exponential dichotomy for a hyperbolic operator.** Let `A` be an operator on a
-finite-dimensional real normed space, annihilated by a real polynomial `p` without complex roots
-on the imaginary axis. Then there are an idempotent `P` commuting with `A` and constants
-`K, α > 0` such that the flow of `A` contracts the range of `P` in forward time and the kernel of
-`P` in backward time:
+/-- **Exponential dichotomy along a stable–unstable factorization.** Let `A` be an operator on a
+finite-dimensional real normed space with `(pₛ * pᵤ)(A) = 0`, for real polynomials `pₛ` and `pᵤ`
+whose complex roots lie in the open left and in the open right half-plane. Then there are
+an idempotent `P` commuting with `A`, with range `ker pₛ(A)` and complementary range
+`ker pᵤ(A)`, and constants `K, α > 0` such that the flow of `A` contracts the range of `P` in
+forward time and the kernel of `P` in backward time:
 `‖exp (t • A) (P v)‖ ≤ K * exp (-α t) * ‖v‖` for `t ≥ 0` and
 `‖exp (t • A) (v - P v)‖ ≤ K * exp (α t) * ‖v‖` for `t ≤ 0`. -/
-theorem exists_projection_exponential_bounds_of_aeval_eq_zero (A : E →L[ℝ] E) {p : ℝ[X]}
-    (hp : aeval A p = 0) (hroots : ∀ z : ℂ, aeval z p = 0 → z.re ≠ 0) :
-    ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧ ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
+theorem exists_projection_exponential_bounds_of_aeval_mul_eq_zero (A : E →L[ℝ] E)
+    {ps pu : ℝ[X]} (hp : aeval A (ps * pu) = 0)
+    (hps : ∀ z : ℂ, aeval z ps = 0 → z.re < 0) (hpu : ∀ z : ℂ, aeval z pu = 0 → 0 < z.re) :
+    ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧
+      P.range = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) ps) ∧
+      (ContinuousLinearMap.id ℝ E - P).range = LinearMap.ker (aeval (A : E →ₗ[ℝ] E) pu) ∧
+      ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
       (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
       (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
-  obtain ⟨ps, pu, ⟨a, b, hab⟩, hmul, hps, hpu⟩ := p.exists_isCoprime_mul_eq_of_re_ne_zero hroots
+  -- The factors are coprime, as no complex root lies in both half-planes.
+  obtain ⟨a, b, hab⟩ := (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℝ ℂ ps pu).2 fun z ↦
+    or_iff_not_imp_left.2 fun hz hz' ↦ (hps z (not_not.1 hz)).not_gt (hpu z hz')
   -- The Bézout identity `a pₛ + b pᵤ = 1` gives the projection `P = (b pᵤ)(A)` onto `ker pₛ(A)`
   -- along `ker pᵤ(A)`, with complement `1 - P = (a pₛ)(A)`.
   set P : E →L[ℝ] E := aeval A (b * pu) with hPdef
   have hP1 : 1 - P = aeval A (a * ps) := by
     rw [hPdef, ← map_one (aeval (R := ℝ) A), ← hab, map_add, add_sub_cancel_right]
-  have hvanish (c : ℝ[X]) : aeval A (c * p) = 0 := by rw [map_mul, hp, mul_zero]
+  have hvanish (c : ℝ[X]) : aeval A (c * (ps * pu)) = 0 := by rw [map_mul, hp, mul_zero]
+  have hpL : aeval (A : E →ₗ[ℝ] E) (ps * pu) = 0 := by
+    rw [← toLinearMap_aeval, hp, toLinearMap_zero]
   have hP : IsIdempotentElem P := by
     have h0 : P * (1 - P) = 0 := by
-      rw [hP1, hPdef, ← map_mul, show b * pu * (a * ps) = a * b * p by rw [← hmul]; ring,
-        hvanish]
+      rw [hP1, hPdef, ← map_mul, show b * pu * (a * ps) = a * b * (ps * pu) by ring, hvanish]
     rw [mul_sub, mul_one, sub_eq_zero] at h0
     exact h0.symm
   have hAP : Commute A P := by simpa only [aeval_X] using (Commute.all X (b * pu)).map (aeval A)
   -- The forward bound on the range of `P`, where `pₛ(A)` vanishes.
   obtain ⟨K₁, α₁, hK₁, hα₁, h₁⟩ := exists_norm_exp_smul_apply_le_of_aeval_mul_eq_zero hP hAP
-    (p := ps) (by rw [hPdef, ← map_mul, show ps * (b * pu) = b * p by rw [← hmul]; ring,
+    (p := ps) (by rw [hPdef, ← map_mul, show ps * (b * pu) = b * (ps * pu) by ring,
       hvanish]) hps
   -- The backward bound on the kernel of `P` is the forward bound for `-A`, the projection
   -- `1 - P` and the polynomial `pᵤ(-X)`.
   obtain ⟨K₂, α₂, _, hα₂, h₂⟩ := exists_norm_exp_smul_apply_le_of_aeval_mul_eq_zero
     (A := -A) hP.one_sub ((Commute.one_right _).sub_right hAP).neg_left (p := pu.comp (-X))
     (by rw [aeval_comp, map_neg, aeval_X, neg_neg, hP1, ← map_mul,
-      show pu * (a * ps) = a * p by rw [← hmul]; ring, hvanish])
+      show pu * (a * ps) = a * (ps * pu) by ring, hvanish])
     fun z hz ↦ by
       rw [aeval_comp, map_neg, aeval_X] at hz
       simpa using hpu _ hz
-  refine ⟨P, hP, hAP, IsIdempotentElem.exists_projection_exponential_bounds hP (C := max K₁ K₂)
-    (lt_min hα₁ hα₂) (fun t ht w hw ↦ (h₁ t ht w hw).trans ?_)
+  refine ⟨P, hP, hAP, ?_, ?_, IsIdempotentElem.exists_projection_exponential_bounds hP
+    (C := max K₁ K₂) (lt_min hα₁ hα₂) (fun t ht w hw ↦ (h₁ t ht w hw).trans ?_)
     fun t ht w hw ↦ ?_⟩
+  · -- The range of `P` and of `1 - P` are computed from the Bézout identity.
+    rw [hPdef, toLinearMap_aeval]
+    exact Module.End.range_aeval_mul_eq_ker_aeval hab hpL
+  · rw [← one_def, hP1, toLinearMap_aeval]
+    exact Module.End.range_aeval_mul_eq_ker_aeval (by rw [add_comm]; exact hab)
+      (by rw [mul_comm]; exact hpL)
   · gcongr
     · exact le_max_left _ _
     · exact min_le_left _ _
@@ -347,6 +381,23 @@ theorem exists_projection_exponential_bounds_of_aeval_eq_zero (A : E →L[ℝ] E
       (Real.exp_le_exp.mpr (by nlinarith [min_le_right α₁ α₂])) (Real.exp_nonneg _)
       (by positivity)) (norm_nonneg _))
 
+/-- **Exponential dichotomy for a hyperbolic operator.** Let `A` be an operator on a
+finite-dimensional real normed space, annihilated by a real polynomial `p` without complex roots
+on the imaginary axis. Then there are an idempotent `P` commuting with `A` and constants
+`K, α > 0` such that the flow of `A` contracts the range of `P` in forward time and the kernel of
+`P` in backward time:
+`‖exp (t • A) (P v)‖ ≤ K * exp (-α t) * ‖v‖` for `t ≥ 0` and
+`‖exp (t • A) (v - P v)‖ ≤ K * exp (α t) * ‖v‖` for `t ≤ 0`. -/
+theorem exists_projection_exponential_bounds_of_aeval_eq_zero (A : E →L[ℝ] E) {p : ℝ[X]}
+    (hp : aeval A p = 0) (hroots : ∀ z : ℂ, aeval z p = 0 → z.re ≠ 0) :
+    ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧ ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
+      (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
+      (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
+  obtain ⟨ps, pu, -, hmul, hps, hpu⟩ := p.exists_isCoprime_mul_eq_of_re_ne_zero hroots
+  obtain ⟨P, hP, hAP, -, -, h⟩ :=
+    A.exists_projection_exponential_bounds_of_aeval_mul_eq_zero (hmul ▸ hp) hps hpu
+  exact ⟨P, hP, hAP, h⟩
+
 /-- **Exponential dichotomy for a hyperbolic operator**, in terms of the characteristic
 polynomial: if no complex root of the characteristic polynomial of `A` lies on the imaginary axis,
 the flow of `A` has an exponential dichotomy, as in
@@ -355,12 +406,8 @@ theorem exists_projection_exponential_bounds_of_charpoly (A : E →L[ℝ] E)
     (hA : ∀ z : ℂ, aeval z (A : E →ₗ[ℝ] E).charpoly = 0 → z.re ≠ 0) :
     ∃ P : E →L[ℝ] E, IsIdempotentElem P ∧ Commute A P ∧ ∃ K α : ℝ≥0, 0 < K ∧ 0 < α ∧
       (∀ t : ℝ, 0 ≤ t → ∀ v : E, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖) ∧
-      (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) := by
-  refine A.exists_projection_exponential_bounds_of_aeval_eq_zero ?_ hA
-  -- Cayley–Hamilton, transported from linear maps to continuous linear maps.
-  refine coe_injective ?_
-  rw [toLinearMap_aeval, toLinearMap_zero]
-  exact LinearMap.aeval_self_charpoly _
+      (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) :=
+  A.exists_projection_exponential_bounds_of_aeval_eq_zero A.aeval_self_charpoly hA
 
 /-- **Exponential dichotomy of a hyperbolic operator**, with hyperbolicity stated over `ℝ`: if
 there are no `ω` and `v, w`, not both zero, with `A v = -ω • w` and `A w = ω • v`, then the flow
@@ -396,5 +443,12 @@ theorem exists_projection_exponential_bounds (h : A.HasLyapunovForm) :
       (∀ t : ℝ, t ≤ 0 → ∀ v : E, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (α * t) * ‖v‖) :=
   A.exists_projection_exponential_bounds fun _ _ _ hv hw ↦
     h.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul hv hw
+
+/-- **An operator with a Lyapunov form has no purely imaginary eigenvalue.** Every complex root of
+the characteristic polynomial of an operator with a Lyapunov form has nonzero real part. -/
+theorem re_ne_zero_of_aeval_charpoly_eq_zero (h : A.HasLyapunovForm) {z : ℂ}
+    (hz : aeval z (A : E →ₗ[ℝ] E).charpoly = 0) : z.re ≠ 0 :=
+  Module.End.re_ne_zero_of_aeval_charpoly_eq_zero
+    (fun _ _ _ hv hw ↦ h.eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul hv hw) hz
 
 end ContinuousLinearMap.HasLyapunovForm

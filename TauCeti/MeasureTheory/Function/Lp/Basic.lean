@@ -55,6 +55,10 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   exponent.
 * `ContinuousLinearMap.compLpL_toSpanSingleton`: a scalar functional after rank-one
   reconstruction is scalar multiplication.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_smul_const`: the `Lᵖ` seminorm of `t ↦ f t • x` is
+  `eLpNorm f p μ * ‖x‖ₑ`.
+* `MeasureTheory.Lp.eLpNorm_toSpanSingleton_compLp`, `MeasureTheory.Lp.norm_toSpanSingleton_compLp`:
+  the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
@@ -310,6 +314,34 @@ theorem compLp_comp_toSpanSingleton (ℓ : F →L[𝕜] 𝕜) (v : F) (u : Lp �
     map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
 
 end ContinuousLinearMap
+
+namespace MeasureTheory
+
+variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {μ : Measure α}
+
+/-- The `Lᵖ` seminorm of `t ↦ f t • x`, for an almost everywhere strongly measurable scalar
+function `f` and a fixed vector `x`, is the `Lᵖ` seminorm of `f` times `‖x‖`. -/
+theorem AEStronglyMeasurable.eLpNorm_smul_const {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
+    (x : E) (p : ℝ≥0∞) : eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
+  rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
+      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
+    eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+
+/-- The `L^q` seminorm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`, is the `L^q`
+seminorm of `φ` times `‖x‖`, at every exponent `q`. -/
+theorem Lp.eLpNorm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) (q : ℝ≥0∞) :
+    eLpNorm ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) q μ = eLpNorm φ q μ * ‖x‖ₑ := by
+  rw [eLpNorm_congr_ae ((ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp φ)]
+  exact (Lp.aestronglyMeasurable φ).eLpNorm_smul_const x q
+
+/-- The `Lᵖ` norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`, is `‖φ‖ ‖x‖`. -/
+@[simp]
+theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) :
+    ‖(ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
+  simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
+
+end MeasureTheory
 
 noncomputable section
 

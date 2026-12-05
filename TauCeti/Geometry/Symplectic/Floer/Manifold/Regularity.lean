@@ -49,7 +49,9 @@ bootstrapping in the complex coordinate of the domain
   the Floer equation in a manifold without boundary, with data that are `C^ℓ` in every chart, is
   `C^ℓ`.
 * `TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`: a `C¹`
-  `J₀`-holomorphic map, for a smooth almost complex structure `J₀`, is smooth.
+  `J₀`-holomorphic map, for a smooth almost complex structure `J₀`, is smooth. Here a
+  `J₀`-holomorphic map is a solution of the Floer equation with zero perturbation, whose perturbed
+  derivative is the derivative (`TauCeti.SmoothTwoForm.perturbedMFDeriv_zero`).
 
 ## References
 
@@ -154,6 +156,16 @@ theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ω : SmoothTwoForm I
   -- A map into the chart source is `C^ℓ` exactly when its coordinate expression is.
   refine (contMDiffOn_iff_of_subset_source' (x := z₀) (y := α) (by simp) hsrc).2 ?_
   simpa [extChartAt_model_space_eq_id] using hvreg
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- For the zero perturbation the perturbed derivative `du - X_K` is the derivative `du`, so the
+Floer equation with zero perturbation and the structure `J₀` says that `u` is `J₀`-holomorphic. -/
+@[simp]
+theorem perturbedMFDeriv_zero (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M) (z : ℝ × ℝ) :
+    ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z = mfderiv 𝓘(ℝ, ℝ × ℝ) I u z :=
+  -- The zero vector fields drop out; the two sides then differ only in how the tangent spaces of
+  -- the domain and of `M` at `u z` are written.
+  ContinuousLinearMap.ext fun v ↦ by simp [perturbedMFDeriv_apply]; rfl
 
 /-- **Elliptic regularity of `J₀`-holomorphic maps in a manifold.** Let `J₀` be a smooth almost
 complex structure on a manifold `M` without boundary, and let `u : ℝ × ℝ → M` be of class `C¹`
