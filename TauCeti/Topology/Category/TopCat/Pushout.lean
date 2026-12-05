@@ -15,7 +15,7 @@ import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Topology.LocallyFinite
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
-import TauCeti.Topology.Maps.Proper.Basic
+public import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.SecondCountable
 
 /-!
