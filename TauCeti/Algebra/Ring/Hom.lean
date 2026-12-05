@@ -77,6 +77,9 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
+* `RingHom.comp_symm_eq_symm_comp`: if ring homomorphisms `f` and `g` intertwine ring
+  isomorphisms `σ` and `τ` (`g ∘ σ = τ ∘ f`), they also intertwine the inverses
+  (`f ∘ σ⁻¹ = τ⁻¹ ∘ g`).
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
@@ -347,6 +350,15 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     [NonAssocSemiring T] (g : S →+* T) (f : R →+* S) :
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
+
+/-- If ring homomorphisms `f` and `g` intertwine ring isomorphisms `σ` and `τ`, that is
+`g ∘ σ = τ ∘ f`, then they also intertwine the inverses: `f ∘ σ⁻¹ = τ⁻¹ ∘ g`. -/
+theorem comp_symm_eq_symm_comp {R R' S S' : Type*} [NonAssocSemiring R] [NonAssocSemiring R']
+    [NonAssocSemiring S] [NonAssocSemiring S'] {f : R →+* S} {g : R' →+* S'} {σ : R ≃+* R'}
+    {τ : S ≃+* S'} (h : g.comp (σ : R →+* R') = (τ : S →+* S').comp f) :
+    f.comp (σ.symm : R' →+* R) = (τ.symm : S' →+* S).comp g :=
+  RingHom.ext fun x ↦ τ.injective <| by
+    simpa using (RingHom.congr_fun h (σ.symm x)).symm
 
 /-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
 theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
