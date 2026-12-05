@@ -24,8 +24,8 @@ Ordering the colours gives factors `crossingFactor i j`, equal to `Q i j` when `
 and to one when `j < i`, with value zero on the diagonal. They are the coefficients of the
 distinct-colour crossings in the polynomial representation. The operators satisfy the
 dot–crossing and quadratic relations. For distinct colours and strand positions,
-regularity makes these operators injective. Since every finite colour set can be linearly
-ordered, factorizations of `Q` into crossing factors always exist there.
+regularity makes these operators injective. Since every colour type can be linearly ordered,
+every parameter family admits such a factorization of `Q` into crossing factors.
 
 ## References
 
@@ -205,12 +205,12 @@ theorem offDiagonalCrossing_injective {i j : I} (h : i ≠ j) {a b : σ} (hab : 
 
 end Ordered
 
-/-- Over a finite colour set, every parameter family admits crossing factors, for instance the
-ordered factors `crossingFactor` of some linear order on the colours. -/
-theorem exists_mul_rename_swap_eq_Q [Finite I] :
+/-- Every parameter family admits crossing factors, for instance the ordered factors
+`crossingFactor` of a well-ordering of the colours. -/
+theorem exists_mul_rename_swap_eq_Q :
     ∃ F : I → I → MvPolynomial (Fin 2) k,
       ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j := by
-  let o : LinearOrder I := LinearOrder.lift' (Finite.equivFin I) (Finite.equivFin I).injective
-  exact ⟨@crossingFactor _ _ _ _ P o, fun i j _ ↦ @crossingFactor_mul_rename_swap _ _ _ _ P o i j⟩
+  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
+  exact ⟨P.crossingFactor, fun i j _ ↦ P.crossingFactor_mul_rename_swap i j⟩
 
 end TauCeti.KLR.Parameters

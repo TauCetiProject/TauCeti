@@ -11,9 +11,6 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Relations
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
-import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.Tactic.FinCases
-
 /-!
 # The polynomial representation of the quiver Hecke algebra
 
@@ -26,13 +23,13 @@ operator when `iᵣ = iᵣ₊₁`, and by `F iᵣ iᵣ₊₁ (yᵣ₊₁, yᵣ) 
 
 Here `F` is any family of factors with `F i j (u, v) F j i (v, u) = Q i j (u, v)` for distinct
 colours, for instance the ordered factors `TauCeti.KLR.Parameters.crossingFactor` of a linear
-order on the colours; over a finite colour set such factors always exist. The representation
-is defined over every commutative coefficient ring, for parameters that need not be homogeneous.
+order on the colours; such factors always exist. The representation is defined over every
+commutative coefficient ring, for parameters that need not be homogeneous.
 
-The dot generators commute, so evaluation of polynomials at the dots gives an algebra map
-`QuiverHeckeAlgebra.polynomialMap`. Through the representation, `p ↦ polynomialMap p * e(i)` is
-injective for every colour sequence `i`: each polynomial ring `k[y]e(i)` embeds in the quiver
-Hecke algebra. In particular every sequence idempotent is nonzero over a nonzero ring.
+Under the representation, dot evaluation `QuiverHeckeAlgebra.polynomialMap` acts on every
+summand by multiplication. Consequently `p ↦ polynomialMap p * e(i)` is injective for every
+colour sequence `i`: each polynomial ring `k[y]e(i)` embeds in the quiver Hecke algebra. In
+particular every sequence idempotent is nonzero over a nonzero ring.
 
 ## References
 
@@ -40,7 +37,6 @@ Hecke algebra. In particular every sequence idempotent is nonzero over a nonzero
   representation).
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.3. The same-colour crossing here is minus their divided difference.
-* The dot evaluation follows `TauCeti.NilHeckeAlgebra.polynomialMap`.
 -/
 
 public section
@@ -83,6 +79,17 @@ private theorem lsmul_single (q : MvPolynomial (Fin n) k) [DecidableEq I] (i : F
     Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k) q (Pi.single i p) =
       Pi.single i (q * p) := by
   rw [Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul]
+
+/-- A colour sequence with equal colours at `a` and `b` is unchanged by exchanging them. -/
+private theorem comp_swap_eq_self {i : Fin n → I} {a b : Fin n} (h : i a = i b) :
+    i ∘ Equiv.swap a b = i :=
+  funext (Equiv.apply_swap_eq_self h)
+
+/-- A colour sequence with equal colours on the two crossed strands is unchanged by the
+crossing's transposition. -/
+private theorem comp_transposition_eq_self {i : Fin n → I} {r : Fin (n - 1)}
+    (h : i (strand r) = i (strandSucc r)) : i ∘ transposition r = i := by
+  rw [transposition_eq_swap, comp_swap_eq_self h]
 
 variable [DecidableEq I]
 
@@ -163,10 +170,7 @@ private theorem crossingOp_mul_dot_mul_idempotentOp [Finite I] (r : Fin (n - 1))
   simp only [mul_apply_eq_comp, LinearMap.add_apply, lsmul_single, crossingOp_single,
     polynomialCrossing_X_right_mul]
   by_cases h : i (strand r) = i (strandSucc r)
-  · have hi : i ∘ Equiv.swap (strand r) (strandSucc r) = i :=
-      funext (Equiv.apply_swap_eq_self h)
-    rw [transposition_eq_swap, hi]
-    simp [h, Pi.single_add]
+  · simp [h, comp_transposition_eq_self h, Pi.single_add]
   · simp [h]
 
 /-- Moving a crossing through the right dot, on the summand of `i`. -/
@@ -181,10 +185,7 @@ private theorem dot_mul_crossingOp_mul_idempotentOp [Finite I] (r : Fin (n - 1))
   simp only [mul_apply_eq_comp, LinearMap.add_apply, lsmul_single, crossingOp_single,
     polynomialCrossing_X_left_mul]
   by_cases h : i (strand r) = i (strandSucc r)
-  · have hi : i ∘ Equiv.swap (strand r) (strandSucc r) = i :=
-      funext (Equiv.apply_swap_eq_self h)
-    rw [transposition_eq_swap, hi]
-    simp [h, Pi.single_sub]
+  · simp [h, comp_transposition_eq_self h, Pi.single_sub]
   · simp [h]
 
 include hF in
@@ -255,9 +256,7 @@ private theorem crossingOp_braid_single {r s : Fin (n - 1)} (hrs : (r : ℕ) + 1
     Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
   rw [polynomialCrossing_braid hab hbc hac F P.Q hF]
   by_cases h₁ : i (strand r) = i (strandSucc s)
-  · have hi : i ∘ Equiv.swap (strandSucc s) (strand r) = i :=
-      funext (Equiv.apply_swap_eq_self h₁.symm)
-    rw [hi, ite_eq_left h₁]
+  · rw [comp_swap_eq_self h₁.symm, ite_eq_left h₁]
     by_cases h₂ : i (strand r) = i (strandSucc r)
     · rw [ite_eq_right fun h ↦ h.2 h₂, h₂, P.braidPolynomial_self, map_zero,
         zero_mul]
@@ -362,43 +361,6 @@ theorem polynomialRepresentation_psi_single (r : Fin (n - 1)) (i : Fin n → I)
         (polynomialCrossing F (i (strand r)) (i (strandSucc r)) (strand_ne_strandSucc r) p) := by
   rw [polynomialRepresentation, lift_psi, crossingOp_single]
 
-open scoped IsMulCommutative in
-/-- Evaluation of polynomials at the dot generators, which commute. -/
-def polynomialMap : MvPolynomial (Fin n) k →ₐ[k] QuiverHeckeAlgebra P n := by
-  let S := Algebra.adjoin k (Set.range (y (P := P) (n := n)))
-  haveI : IsMulCommutative S := Algebra.isMulCommutative_adjoin k <| by
-    rintro _ ⟨r, rfl⟩ _ ⟨s, rfl⟩ _
-    exact commute_y r s
-  exact S.val.comp (MvPolynomial.aeval fun r ↦
-    (⟨y r, Algebra.subset_adjoin (Set.mem_range_self r)⟩ : S))
-
-/-- Evaluation at dots sends each variable to the dot on its strand. -/
-@[simp]
-theorem polynomialMap_X (r : Fin n) : polynomialMap P n (X r) = y r := by
-  simp [polynomialMap]
-
-/-- The image of dot evaluation is the subalgebra generated by the dots. -/
-theorem range_polynomialMap :
-    (polynomialMap P n).range = Algebra.adjoin k (Set.range (y (P := P) (n := n))) := by
-  have hy : y (P := P) (n := n) = polynomialMap P n ∘ X := by
-    funext r
-    simp
-  rw [hy, Set.range_comp, Algebra.adjoin_image_eq_range _ MvPolynomial.adjoin_range_X]
-
-/-- Polynomials in the dots commute with the sequence idempotents. -/
-theorem commute_polynomialMap_e (p : MvPolynomial (Fin n) k) (i : Fin n → I) :
-    Commute (polynomialMap P n p) (e i) := by
-  induction p using MvPolynomial.induction_on with
-  | C a =>
-    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
-    exact Algebra.commute_algebraMap_left a _
-  | add p q hp hq =>
-    rw [map_add]
-    exact hp.add_left hq
-  | mul_X p r hp =>
-    rw [map_mul, polynomialMap_X]
-    exact hp.mul_left (commute_y_e r i)
-
 /-- Under the polynomial representation, a polynomial in the dots acts on every summand by
 multiplication. -/
 theorem polynomialRepresentation_comp_polynomialMap :
@@ -436,7 +398,8 @@ theorem polynomialMap_injective [Nonempty (Fin n → I)] :
 /-- Over a nonzero coefficient ring, every sequence idempotent is nonzero. -/
 theorem e_ne_zero [Nontrivial k] (i : Fin n → I) : e (P := P) i ≠ 0 := by
   intro h
-  exact one_ne_zero (polynomialMap_mul_e_injective P n i (a₁ := 1) (a₂ := 0) (by simp [h]))
+  exact one_ne_zero (polynomialMap_mul_e_injective P n i
+    (by simp [h] : polynomialMap P n 1 * e i = polynomialMap P n 0 * e i))
 
 /-- Over a nonzero coefficient ring, the quiver Hecke algebra is nonzero whenever there is a
 colour sequence of length `n`. -/
