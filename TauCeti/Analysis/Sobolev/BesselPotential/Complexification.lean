@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 
@@ -24,7 +25,12 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
 * `BesselPotentialSpace.eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`:
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
-  integrable.
+  integrable;
+* `BesselPotentialSpace.inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`: the
+  complex `L²` inner product of two elements representing real fields `U` and `V` is the real
+  `L²` inner product `∫ ⟪U, V⟫`;
+* `BesselPotentialSpace.exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > dim E / 2 + 1`, the derivative of `U` is bounded by a constant times the `Hˢ` norm.
 -/
 
 public section
@@ -32,7 +38,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module WithLp
-open scoped BesselPotentialSpace
+open scoped BesselPotentialSpace InnerProductSpace
 
 namespace BesselPotentialSpace
 
@@ -84,5 +90,46 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
     MemLp U 2 volume := by
   rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- The complex `L²` inner product of `w ∈ Hˢ` and `w' ∈ Hʳ`, whose continuous representatives
+are the complexifications of real fields `U` and `V`, is the real `L²` inner product
+`∫ ⟪U, V⟫` of the fields. -/
+theorem inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal {r : ℝ}
+    (hs : (finrank ℝ E : ℝ) < 2 * s) (hr : (finrank ℝ E : ℝ) < 2 * r)
+    {w' : H^{r}(E, WithLp 2 (Complexification X))} {V : E → X}
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x))
+    (hw' : ∀ x, toZeroAtInfty hr w' x = complexificationOfRealₗᵢ X (V x)) :
+    ⟪inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hs) w,
+      inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul hr) w'⟫_ℂ =
+      ((∫ x, ⟪U x, V x⟫_ℝ : ℝ) : ℂ) := by
+  rw [L2.inner_def, ← integral_complex_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw,
+    coeFn_inclusionLp_ae_eq_complexificationOfReal hr hw'] with x hx hx'
+  rw [hx, hx', inner_complexificationOfRealₗᵢ]
+
+/-- **The quantitative embedding of `Hˢ` into `C¹` for real fields.** For `s > dim E / 2 + 1`
+there is a constant `C` such that every real field `U` whose complexification is the continuous
+representative of `w ∈ Hˢ` has `‖DU(x)‖ ≤ C ‖w‖_{Hˢ}` at every point. -/
+theorem exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ {w : H^{s}(E, WithLp 2 (Complexification X))} {U : E → X},
+      (∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) →
+      ∀ x, ‖fderiv ℝ U x‖ ≤ C * ‖w‖ := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le
+    (F := WithLp 2 (Complexification X)) (k := 1) (by push_cast; linarith)
+  refine ⟨C, hC₀, fun {w U} hw x ↦ ?_⟩
+  have hU : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (by push_cast; linarith) hw
+  -- The derivative of the representative is that of `U` followed by the complexification.
+  have hd : HasFDerivAt (fun y ↦ complexificationOfRealₗᵢ X (U y))
+      ((complexificationOfRealₗᵢ X).toContinuousLinearMap.comp (fderiv ℝ U x)) x :=
+    (complexificationOfRealₗᵢ X).toContinuousLinearMap.hasFDerivAt.comp x
+      ((hU.differentiable one_ne_zero) x).hasFDerivAt
+  have hrep : ⇑(toZeroAtInfty (by linarith) w) = fun y ↦ complexificationOfRealₗᵢ X (U y) :=
+    funext hw
+  have h := hC w 1 le_rfl x
+  rwa [norm_iteratedFDeriv_one, hrep, hd.fderiv,
+    LinearIsometry.norm_toContinuousLinearMap_comp] at h
 
 end BesselPotentialSpace
