@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Derivation.DifferentialRing
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
 
 /-!
 # The logarithmic derivative of units
