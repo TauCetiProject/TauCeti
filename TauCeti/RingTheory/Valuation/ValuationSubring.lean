@@ -71,6 +71,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
   contains the base valuation subring contains its integral closure.
+* `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
+  valuation subring is at most `1` on the image of the integral closure of `ℤ`.
 * `Valuation.valuationSubring_ne_top_of_surjective`: for a surjective valuation from a field into
   a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial, the valuation ring is
   a proper subring.
@@ -362,6 +364,13 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
 contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
+/-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
+closure of `ℤ` in `L`: an element integral over `ℤ` lies in every valuation subring. -/
+theorem valuation_algebraMap_integralClosure_le_one (A : ValuationSubring L)
+    (b : integralClosure ℤ L) :
+    A.valuation (algebraMap (integralClosure ℤ L) L b) ≤ 1 :=
+  (A.valuation_le_one_iff _).mpr (A.mem_of_isIntegral_int b.property)
 
 end ValuationSubring
 
