@@ -99,4 +99,16 @@ theorem permSimplexTangent_trans (σ τ : Equiv.Perm ι) :
     ext k
     simp
 
+/-- A nonzero tangent vector of the simplex has a coordinate strictly below its maximal
+coordinate: its coordinates sum to zero, so they are not all equal. -/
+theorem simplexTangent.exists_val_lt_of_ne_zero {d : simplexTangent ι} (hd : d ≠ 0) {i : ι}
+    (hi : ∀ j, d.val j ≤ d.val i) : ∃ j, d.val j < d.val i := by
+  by_contra! h
+  have hc : ∀ k, d.val k = d.val i := fun k => le_antisymm (hi k) (h k)
+  have hsum := mem_simplexTangent.1 d.property
+  simp only [hc, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨i⟩).ne'
+  have hdi : d.val i = 0 := (mul_eq_zero.1 hsum).resolve_left hcard
+  exact hd (Subtype.ext (PiLp.ext fun k => by simp [hc k, hdi]))
+
 end TauCeti
