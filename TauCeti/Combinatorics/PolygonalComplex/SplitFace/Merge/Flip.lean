@@ -106,8 +106,9 @@ finiteness is needed. -/
     Nat.card_congr (C.splitFaceMergeFacesFaceEquiv h h₂)
   rw [eulerChar_def, eulerChar_def, hE, hF]
 
-/-- Flipping the common side of two faces does not change orientability. -/
-@[simp] theorem isOrientable_flipFaces_iff : (C.flipFaces h h₂).IsOrientable ↔ C.IsOrientable := by
+/-- Flipping the common side of two faces does not change orientability. This is not a `simp`
+lemma: `simp` already proves it from the lemmas for the three moves composing the flip. -/
+theorem isOrientable_flipFaces_iff : (C.flipFaces h h₂).IsOrientable ↔ C.IsOrientable := by
   rw [isOrientable_splitFace_iff, isOrientable_rotateFaces_iff, isOrientable_mergeFaces_iff]
 
 /-- Flipping the common side of two faces keeps the surface links. -/
