@@ -29,6 +29,9 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
 * `Matrix.compactPart_add`, `Matrix.compactPart_smul`,
   `Matrix.compactPart_compactPart`, `Matrix.compactPart_noncompactPart` and their
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
+* `Matrix.compactPart_diagonal_mul_mul_diagonal`, `Matrix.noncompactPart_diagonal_mul_mul_diagonal`:
+  conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part and negates the
+  noncompact part.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -138,6 +141,24 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
 @[simp] theorem noncompactPart_compactPart [Zero R] (ε : n → α) (A : Matrix n n R) :
     noncompactPart ε (compactPart ε A) = 0 := by
   ext i j; by_cases h : ε i = ε j <;> simp [h]
+
+/-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part. -/
+@[simp] theorem compactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n] [NonAssocRing R]
+    (ε : n → ℤˣ) (A : Matrix n n R) :
+    compactPart ε (diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))) =
+      compactPart ε A := by
+  ext i j
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+    rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
+
+/-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` negates the noncompact part. -/
+@[simp] theorem noncompactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n]
+    [NonAssocRing R] (ε : n → ℤˣ) (A : Matrix n n R) :
+    noncompactPart ε (diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))) =
+      -noncompactPart ε A := by
+  ext i j
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+    rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/

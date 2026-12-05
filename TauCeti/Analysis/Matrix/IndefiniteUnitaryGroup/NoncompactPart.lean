@@ -196,15 +196,8 @@ theorem frobenius_norm_noncompactPart_diagonal_mul_conjTranspose_mul_diagonal
     [StarAddMonoid K] [NormedStarGroup K] (ε : n → ℤˣ) (A : Matrix n n K) :
     ‖noncompactPart ε (diagonal (fun i ↦ (ε i : K)) * Aᴴ * diagonal (fun i ↦ (ε i : K)))‖ =
       ‖noncompactPart ε A‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Matrix.frobenius_norm_sq_eq_sum_norm_sq,
-    Matrix.frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hij : ε i = ε j
-  · simp [hij, eq_comm]
-  · simp only [noncompactPart_apply, hij, ne_eq, not_false_eq_true, ↓reduceIte,
-      Ne.symm hij, Matrix.mul_diagonal, Matrix.diagonal_mul, conjTranspose_apply]
-    rcases Int.units_eq_one_or (ε i) with hi | hi <;>
-      rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
+  rw [noncompactPart_diagonal_mul_mul_diagonal, norm_neg, ← conjTranspose_noncompactPart,
+    Matrix.frobenius_norm_conjTranspose]
 
 /-- For a matrix `A` preserving `J = diagonal (fun i ↦ (ε i : K))` (`Aᴴ * J * A = J`) with right
 inverse `B` (`A * B = 1`), the noncompact parts of `B` and `A` have the same Frobenius norm. -/
@@ -215,12 +208,7 @@ theorem frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
     (hAB : A * B = 1) :
     ‖noncompactPart ε B‖ = ‖noncompactPart ε A‖ := by
   let J : Matrix n n K := diagonal fun i ↦ (ε i : K)
-  have hJ : J * J = 1 := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      rcases Int.units_eq_one_or (ε i) with h | h <;> simp [J, h]
-    · simp [J, hij]
+  have hJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
   have hB : B = J * Aᴴ * J := by
     calc B = (J * J) * B := by rw [hJ, Matrix.one_mul]
       _ = J * (Aᴴ * J * A) * B := by rw [hA]
