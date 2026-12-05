@@ -31,9 +31,10 @@ says that the functions `c (x₀, y_t) - c (·, y_t)` stay below the maximum of
 affine.
 
 This file proves that the principle forces the weak Ma–Trudinger–Wang condition: for a cost of
-class `C⁴` on `U × V`, with `U` open in a Banach space and `V` a subset of a Banach space, twisted
-and nondegenerate on `U × V`, Loeper's maximum principle implies (A3w) at the interior points of
-`V`, where (A3w) is defined (`TauCeti.SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW`).
+class `C⁴` on `U × interior V`, with `U` open in a Banach space and `V` a subset of a Banach space,
+twisted on `V` and nondegenerate on `U × interior V`, Loeper's maximum principle implies (A3w) at
+the interior points of `V`, where (A3w) is defined
+(`TauCeti.SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW`).
 At `x ∈ U` and `y ∈ V` with momentum `p`, take a source direction `ξ` and a momentum direction `η`
 with `η ξ = 0`, and let `g s` be the second derivative of the cost in the direction `ξ` at the
 target point of momentum `p + s • η`, so that the tensor is `-g'' 0`. The principle along the
@@ -207,9 +208,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 `y` of `V`, the points `cExp c V x (p + s • η)` lie in the interior of `V` with momentum `p + s • η`
 for small `s`, and the second derivative of the cost in the source direction `ξ` is a `C²` function
 of `s`. -/
-private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
-    (hnd : ∀ x ∈ U, ∀ y ∈ V,
+    (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
       (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
     {x : E} {y : F} (hx : x ∈ U) (hy : y ∈ interior V) (ξ : E) (η : StrongDual ℝ E) :
     ∃ δ : ℝ, 0 < δ ∧ (∀ s : ℝ, |s| < δ →
@@ -220,9 +221,10 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
         c (x + t • ξ, cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) 0) 0 := by
   have hV := mem_interior_iff_mem_nhds.1 hy
   have hc' : ContDiffAt ℝ (3 + 1) c (x, y) :=
-    (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) hV)).of_le (by norm_num)
+    (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds hy))).of_le
+      (by norm_num)
   have htw' := eventually_of_mem (hU.mem_nhds hx) htw
-  have hnd' := hnd x hx y (interior_subset hy)
+  have hnd' := hnd x hx y hy
   have hT := contDiffAt_cExp (by norm_num) hc' hnd' htw' hV
   set p := -fderiv ℝ (fun x' ↦ c (x', y)) x
   have hl : ContDiff ℝ 2 fun s : ℝ ↦ (x, p + s • η) := by fun_prop
@@ -233,11 +235,11 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
   have hint := (hT.continuousAt.tendsto.comp hlt).eventually (isOpen_interior.mem_nhds
     (show cExp c V x p ∈ interior V by rwa [cExp_neg_fderiv (htw x hx) (interior_subset hy)]))
   obtain ⟨δ, hδ, hZ⟩ := Metric.eventually_nhds_iff.1 (hint.and (hlt.eventually
-    (eventually_cExp_mem_and_neg_fderiv_cExp (by norm_num) hc' hnd' htw' hV)))
+    (eventually_cExp_mem_and_neg_fderiv_cExp (hc'.of_le (by norm_num)) hnd' htw' hV)))
   have hZ' (s : ℝ) (hs : |s| < δ) := hZ (by rwa [Real.dist_eq, sub_zero])
   refine ⟨δ, hδ, fun s hs ↦ ⟨(hZ' s hs).1, (hZ' s hs).2.2⟩, ?_⟩
   have hcz (s : ℝ) (hs : |s| < δ) : ContDiffAt ℝ 4 c (x, cExp c V x (p + s • η)) :=
-    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (mem_interior_iff_mem_nhds.1 (hZ' s hs).1))
+    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds (hZ' s hs).1))
   have hZc : ContDiffAt ℝ 2 (fun s : ℝ ↦ (x, cExp c V x (p + s • η))) 0 :=
     contDiffAt_const.prodMk
       (hT0.comp (g := fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) 0 hl.contDiffAt)
@@ -255,7 +257,7 @@ omit [CompleteSpace E] [CompleteSpace F] in
 `Z (-τ)` to `Z τ` passes through `Z 0` at time `1 / 2`, so Loeper's principle at the source points
 `x + σ • ξ + σ ^ 2 • ν` compares, to second order in `σ`, the costs to `Z (-τ)`, `Z τ` and `Z 0`. -/
 private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen U)
-    (hc : ContDiffOn ℝ 2 c (U ×ˢ V)) (h : SatisfiesLoeperMaximumPrinciple c U V)
+    (hc : ContDiffOn ℝ 2 c (U ×ˢ interior V)) (h : SatisfiesLoeperMaximumPrinciple c U V)
     {x : E} (hx : x ∈ U) {p η : StrongDual ℝ E} {ξ : E} (hηξ : η ξ = 0) (ν : E) {τ : ℝ}
     (hτ : 0 ≤ τ) (hZ : ∀ s ∈ Icc (-τ) τ, cExp c V x (p + s • η) ∈ interior V ∧
       -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + s • η))) x = p + s • η) :
@@ -265,7 +267,7 @@ private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen 
   have hm : -τ ∈ Icc (-τ) τ ∧ τ ∈ Icc (-τ) τ ∧ (0 : ℝ) ∈ Icc (-τ) τ :=
     ⟨⟨le_rfl, by linarith⟩, ⟨by linarith, le_rfl⟩, ⟨by linarith, hτ⟩⟩
   have hcz (s : ℝ) (hs : s ∈ Icc (-τ) τ) : ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η)) :=
-    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (mem_interior_iff_mem_nhds.1 (hZ s hs).1))
+    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds (hZ s hs).1))
   have hcurve (s : ℝ) (hs : s ∈ Icc (-τ) τ) :
       ContDiffAt ℝ 2 (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 :=
     (show (x + (0 : ℝ) • ξ + (0 : ℝ) ^ 2 • ν, cExp c V x (p + s • η)) =
@@ -300,9 +302,10 @@ private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen 
 
 /-- **Loeper's maximum principle implies the weak Ma–Trudinger–Wang condition** (Loeper; De
 Philippis–Figalli survey, Theorem 4.6, (iii) ⇒ (iv)). Let `E` and `F` be Banach spaces, `U ⊆ E` an
-open set, `V ⊆ F`, and `c` a cost of class `C⁴` on `U × V`, twisted on `V` at every point of `U` and
-nondegenerate on `U × V`. If `c` satisfies Loeper's maximum principle on `U × V`, then it satisfies
-the weak Ma–Trudinger–Wang condition (A3w) there, which only involves the interior points of `V`.
+open set, `V ⊆ F`, and `c` a cost of class `C⁴` on `U × interior V`, twisted on `V` at every point
+of `U` and nondegenerate on `U × interior V`. If `c` satisfies Loeper's maximum principle on
+`U × V`, then it satisfies the weak Ma–Trudinger–Wang condition (A3w) there, which only involves
+the interior points of `V`.
 
 At `x ∈ U` and `y` in the interior of `V`, with momentum `p`, let `ξ` be a source direction and
 `η` a momentum direction with `η ξ = 0`, and let `g s` be the second derivative of
@@ -311,9 +314,9 @@ principle on the `c`-segments through `cExp c V x p`, at the source points
 `x + σ • ξ + σ ^ 2 • ν`, gives `min (G (-τ)) (G τ) ≤ G 0` for `G s = g s - 2 (p + s • η) ν`.
 Choosing `ν` with `2 η ν = g' 0` makes `G' 0 = 0`, so that `g'' 0 = G'' 0 ≤ 0`. -/
 theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
-    (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+    (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
-    (hnd : ∀ x ∈ U, ∀ y ∈ V,
+    (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
       (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
     (h : SatisfiesLoeperMaximumPrinciple c U V) : SatisfiesWeakMTW c U V := by
   rw [satisfiesWeakMTW_iff]
@@ -335,7 +338,7 @@ theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
       c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 = g s - (2 * p ν + s * deriv g 0) := by
     have hcz : ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η)) :=
       (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx)
-        (mem_interior_iff_mem_nhds.1 (hZ s hs).1))).of_le (by norm_num)
+        (isOpen_interior.mem_nhds (hZ s hs).1))).of_le (by norm_num)
     have e1 : g s = fderiv ℝ (fderiv ℝ c) (x, cExp c V x (p + s • η)) (ξ, 0) (ξ, 0) := by
       simpa [← Prod.zero_eq_mk] using (deriv_deriv_curve hcz ξ 0).2
     have e2 := congrArg (· ν) ((fderiv_slice_left (hcz.differentiableAt

@@ -336,18 +336,21 @@ theorem contDiffAt_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
   let ⟨_, hψ, hψc, _⟩ := exists_eventuallyEq_cExp hn hc hnd htw hV
   hψc.congr_of_eventuallyEq hψ
 
-/-- Under the hypotheses of `TauCeti.contDiffAt_cExp`, every pair `(x', p)` near
-`(x, -Dₓ c (x, y))` has a `c`-exponential in `V` whose momentum at `x'` is `p`. -/
-theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
-    (hc : ContDiffAt ℝ (n + 1) c (x, y))
+/-- For a `C²` cost twisted on `V` near `x` and nondegenerate at `(x, y)` with `y` in the interior
+of `V`, every pair `(x', p)` near `(x, -Dₓ c (x, y))` has a `c`-exponential in `V` whose momentum
+at `x'` is `p`. -/
+theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
+    (hc : ContDiffAt ℝ 2 c (x, y))
     (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
     (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V) (hV : V ∈ 𝓝 y) :
     ∀ᶠ z in 𝓝 (x, -fderiv ℝ (fun x' ↦ c (x', y)) x), cExp c V z.1 z.2 ∈ V ∧
       -fderiv ℝ (fun x' ↦ c (x', cExp c V z.1 z.2)) z.1 = z.2 := by
-  obtain ⟨ψ, hψ, -, hψf⟩ := exists_eventuallyEq_cExp hn hc hnd htw hV
+  have hc' : ContDiffAt ℝ ((1 : WithTop ℕ∞) + 1) c (x, y) := hc.of_le (by norm_num)
+  obtain ⟨ψ, hψ, -, hψf⟩ := exists_eventuallyEq_cExp one_ne_zero hc' hnd htw hV
   have hy : cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x) = y :=
     cExp_neg_fderiv htw.self_of_nhds (mem_of_mem_nhds hV)
-  have hmem := (contDiffAt_cExp hn hc hnd htw hV).continuousAt.eventually_mem (hy.symm ▸ hV)
+  have hmem := (contDiffAt_cExp one_ne_zero hc' hnd htw hV).continuousAt.eventually_mem
+    (hy.symm ▸ hV)
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzV
   exact ⟨hzV, by rw [hz]; exact hzf⟩
 

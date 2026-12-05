@@ -44,10 +44,11 @@ calculus is done with iterated directional derivatives of real functions on `E �
 The hypotheses are the survey's (C0)–(C3) on `U × V`: `ContDiffOn ℝ 4 c (U ×ˢ V)`, injectivity of
 `y ↦ Dₓ c (x, y)` and of `x ↦ D_y c (x, y)`, and invertibility of both mixed derivatives (two
 independent conditions in infinite dimensions). The `c*`-convexity of `U` keeps the `c*`-segments
-in `U`, where (A3w) is available, and cannot be dropped: on two disjoint balls `U₁, U₂`, the cost
-equal to `-⟪x, y⟫` on `U₁ × V` and to `-⟪x, y⟫ + g y` on `U₂ × V`, with `g` small in `C¹`,
-satisfies (A3w) and every other hypothesis, while a dip of `g` along a segment breaks the principle
-between the two balls.
+in `U`, where (A3w) is available, and cannot be dropped: in `ℝ²`, take two balls at positive
+distance `U₁ = ball 0 1`, `U₂ = ball (10 • e₁) 1`, and `V = ball 0 2`, with cost `-⟪x, y⟫` on
+`U₁ × V` and `-⟪x, y⟫ + y₂ ^ 2 / 10` on `U₂ × V`. Every other hypothesis and (A3w) hold, yet at
+`x₀ = 0`, `x = 10 • e₁`, along the `c`-segment from `-e₂` to `e₂`, `c (x, y_t) - c (x₀, y_t)` dips
+to `0` at `t = 1 / 2` below its endpoint value `1 / 10`.
 
 ## Main statements
 
@@ -212,7 +213,7 @@ section Directional
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {S : Set W} {h : W → ℝ} {z : W}
 
 /-- The directional derivative `z ↦ D h (z) u` of a real function `h` in the direction `u`. -/
-private noncomputable abbrev dd (u : W) (h : W → ℝ) : W → ℝ := fun z ↦ fderiv ℝ h z u
+private abbrev dd (u : W) (h : W → ℝ) : W → ℝ := fun z ↦ fderiv ℝ h z u
 
 /-- Directional derivatives of a `C^n` function on an open set are `C^m` for `m + 1 ≤ n`. -/
 private theorem contDiffOn_dd {m n : WithTop ℕ∞} (hS : IsOpen S) (hh : ContDiffOn ℝ n h S)
@@ -360,7 +361,7 @@ private theorem contDiffAt_cExp_of_contDiffOn (hU : IsOpen U) (hV : IsOpen V)
   have htw' : ∀ᶠ x' in 𝓝 x, InjOn (fun y ↦ fderiv ℝ (fun x'' ↦ c (x'', y)) x') V :=
     eventually_of_mem (hU.mem_nhds hx) htw
   exact ⟨contDiffAt_cExp (by norm_num) hc' (hnd x hx y hy) htw' (hV.mem_nhds hy),
-    eventually_cExp_mem_and_neg_fderiv_cExp (by norm_num) hc' (hnd x hx y hy) htw'
+    eventually_cExp_mem_and_neg_fderiv_cExp (hc'.of_le (by norm_num)) (hnd x hx y hy) htw'
       (hV.mem_nhds hy)⟩
 
 omit [CompleteSpace E] [CompleteSpace F] in
@@ -612,7 +613,7 @@ omit [CompleteSpace E] [CompleteSpace F] in
 target velocity `vy` and the source velocity `vx`: it involves the third and fourth derivatives of
 the cost at `(x', y)`, the first two derivatives of the joint `c`-exponential at the momentum of `y`
 at `x'`, and the momentum velocity `D²ₓᵧ c (x', y) vy`. -/
-private noncomputable def kmBound (c : E × F → ℝ) (V : Set F) (x' : E) (y vy : F) (vx : E) : ℝ :=
+private def kmBound (c : E × F → ℝ) (V : Set F) (x' : E) (y vy : F) (vx : E) : ℝ :=
   8 * (‖iteratedFDeriv ℝ 4 c (x', y)‖ * ‖fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
       (x', -fderiv ℝ (fun x'' ↦ c (x'', y)) x')‖ ^ 2 + ‖iteratedFDeriv ℝ 3 c (x', y)‖ *
       (‖fderiv ℝ (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
@@ -677,7 +678,7 @@ private theorem LoeperHyp.le_kmBound (H : LoeperHyp c U V) (hA3 : SatisfiesWeakM
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- The joint `c`-exponential `(x, p) ↦ cExp c V x p`. -/
-private noncomputable abbrev jexp (c : E × F → ℝ) (V : Set F) (w : E × StrongDual ℝ E) : F :=
+private abbrev jexp (c : E × F → ℝ) (V : Set F) (w : E × StrongDual ℝ E) : F :=
   cExp c V w.1 w.2
 
 /-- **The `c*`-segment.** For `y ∈ V` and `x₀, x ∈ U`, let `q₀` and `q₀ + Δq` be the momenta
@@ -953,7 +954,8 @@ theorem satisfiesLoeperMaximumPrinciple_iff_satisfiesWeakMTW (hU : IsOpen U) (hV
       (fderiv ℝ (fun x' ↦ fderiv ℝ (fun y' ↦ c (x', y')) y) x).IsInvertible)
     (hUV : IsCConvexSet (fun z ↦ c z.swap) V U) :
     SatisfiesLoeperMaximumPrinciple c U V ↔ SatisfiesWeakMTW c U V :=
-  ⟨fun h ↦ h.satisfiesWeakMTW hU hc htw hnd,
+  ⟨fun h ↦ h.satisfiesWeakMTW hU (hV.interior_eq.symm ▸ hc) htw
+      (fun x hx y hy ↦ hnd x hx y (interior_subset hy)),
     fun h ↦ h.satisfiesLoeperMaximumPrinciple hU hV hc htw htw' hnd hnd' hUV⟩
 
 /-- **Loeper's maximum principle along every `c`-segment** (De Philippis–Figalli survey, (4.12)).
