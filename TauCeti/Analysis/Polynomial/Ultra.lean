@@ -10,13 +10,10 @@ public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
-public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
-import Mathlib.RingTheory.Polynomial.GaussNorm
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -82,16 +79,6 @@ Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j
 `1 ≤ ‖1 - y ^ i * μ‖` for every `μ ∈ p.roots`
 (`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
 this covers every root of `p`.
-
-Over an ultrametric normed commutative ring with multiplicative norm and `‖1‖ = 1`,
-multiplicativity of the Gauss norm allows cancelling a monic factor from uniform coefficient bounds
-(`Polynomial.norm_coeff_le_of_mul_monic`).
-
-## Provenance
-
-`Polynomial.norm_coeff_le_of_mul_monic` is adapted and generalized from
-`New.norm_coeff_le_of_mul_monic` (`grh/src/Lib/GaloisRep/Main/AttachedRepresentations.lean`) in
-`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -448,23 +435,5 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
   obtain ⟨i, hi, hμ⟩ := Finset.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
     p.roots.toFinset fun j hj1 hjs ↦ hy j hj1 (hjs.trans hcard)
   exact ⟨i, hi.trans hcard, fun μ hroot ↦ hμ μ (Multiset.mem_toFinset.mpr hroot)⟩
-
-/-- Over an ultrametric multiplicatively normed commutative ring, a monic factor can be
-cancelled from coefficient bounds. -/
-theorem norm_coeff_le_of_mul_monic {K : Type*} [NormedCommRing K] [NormOneClass K] [NormMulClass K]
-    [IsUltrametricDist K] {p q : K[X]} {η : ℝ} (hq : q.Monic)
-    (h_le : ∀ i : ℕ, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) :
-    ‖p.coeff i‖ ≤ η := by
-  let v : AbsoluteValue K ℝ := IsAbsoluteValue.toAbsoluteValue (norm : K → ℝ)
-  have hq1 : (1 : ℝ) ≤ q.gaussNorm v 1 := by
-    simpa [v, hq.leadingCoeff] using q.le_gaussNorm v zero_le_one q.natDegree
-  calc ‖p.coeff i‖ ≤ p.gaussNorm v 1 := by simpa [v] using p.le_gaussNorm v zero_le_one i
-    _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
-      le_mul_of_one_le_right (p.gaussNorm_nonneg v zero_le_one) hq1
-    _ = (p * q).gaussNorm v 1 :=
-      (Polynomial.gaussNorm_mul IsUltrametricDist.isNonarchimedean_norm one_pos p q).symm
-    _ ≤ η := by
-      obtain ⟨k, hk⟩ := (p * q).exists_eq_gaussNorm v 1
-      simpa [v, hk] using h_le k
 
 end Polynomial

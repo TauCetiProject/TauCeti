@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 public import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import TauCeti.Analysis.Polynomial.Ultra
+import TauCeti.Analysis.Polynomial.Monic.Ultrametric
 import TauCeti.RepresentationTheory.Character.Charpoly
 
 /-!
@@ -173,7 +173,7 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
         LinearMap.ext fun x ↦ Subtype.ext (by simp [LinearMap.restrict_apply])
       simpa [Representation.character, h] using hσ_char g) y.frob
   simp only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply, Units.coeHom_apply] at hcp
-  refine Polynomial.norm_coeff_le_of_mul_monic (q := ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)))
+  refine Polynomial.Monic.norm_coeff_le_of_mul (q := ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)))
     (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
   rw [sub_mul, ← hcp]; exact hy j
 end ContinuousRep
