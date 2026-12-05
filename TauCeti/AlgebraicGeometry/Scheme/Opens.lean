@@ -72,6 +72,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
+* `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
+  `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
   `CategoryTheory.CommSq.app_comp_app_eq_app_comp_appLE`: the two paths around a commutative
   square induce equal inverse images and equal section maps.
@@ -662,6 +664,12 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
+
+/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
+lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
+    (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
+  simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
+    top_le_iff] using T.ι.preimage_mono h
 
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/

@@ -13,6 +13,7 @@ import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
