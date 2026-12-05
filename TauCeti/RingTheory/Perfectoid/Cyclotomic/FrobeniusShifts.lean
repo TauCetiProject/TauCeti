@@ -8,15 +8,28 @@ module
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
 
 import Mathlib.RingTheory.Ideal.Prime
+import TauCeti.Algebra.GroupWithZero.Divisibility.Iterate
 
 /-!
 # Frobenius-shift divisibility and coprimality for cyclotomic periods
 
-General divisibility and coprimality laws for iterates of monoid endomorphisms and multiplicative
-automorphisms (`TauCeti.dvd_iterate_of_dvd_apply`, `TauCeti.iterate_dvd_iterate_of_lt`,
-`TauCeti.not_iterate_dvd_of_dvd_iterate`, `TauCeti.not_iterate_dvd_iterate_of_ne`), specialized
-to Frobenius translates `φ^a E` of a generator `E` of Fontaine's kernel `ker θ` and `τ = φ⁻¹(μ)`
-in `W(A♭)`.
+Divisibility and coprimality laws for Frobenius translates `φ^a E` of a generator `E` of Fontaine's
+kernel `ker θ` and the shifted cyclotomic period `φ⁻¹(μ(ε))` in `W(A♭)`. These facts control
+`φ`-twisted ideals and prove pairwise coprimality of the translates `φ^a E` as needed in
+Breuil–Kisin module and crystalline de Rham comparison arguments.
+
+## Main results
+
+* `TauCeti.Perfectoid.teichmuller_mul_frobeniusEquiv_symm_mu_dvd_frobeniusEquiv_pow`:
+  `[ϖ] * φ⁻¹(μ(ε))` divides its `a`-th Frobenius translate in `W(S)`.
+* `TauCeti.Perfectoid.not_frobeniusEquiv_pow_dvd_natCast`: `φ^a E ∤ p` whenever `(p : A) ≠ 0`.
+* `TauCeti.Perfectoid.dvd_iterate_succ_frobeniusEquiv_symm_mu`: `E ∣ φ^[c + 1] (φ⁻¹(μ(ε)))`.
+* `TauCeti.Perfectoid.frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_frobeniusEquiv_symm_mu`:
+  `φ^a E ∣ φ^b (φ⁻¹(μ(ε)))` whenever `a < b`.
+* `TauCeti.Perfectoid.not_frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_of_ne`: distinct Frobenius
+  translates `φ^a E` and `φ^b E` do not divide each other over a domain `A`.
+* `TauCeti.Perfectoid.not_frobeniusEquiv_pow_dvd_teichmuller_mul_frobeniusEquiv_symm_mu`:
+  `φ^a E ∤ [ϖ] * φ⁻¹(μ(ε))` over a domain `A` when `ϖ♯ ≠ 0` and `(ε ^ (1 / p))♯ ≠ 1`.
 
 ## Provenance
 
@@ -28,72 +41,14 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 
 public section
 
-namespace TauCeti
-
-/-- If `x ∣ φ x` for a monoid endomorphism `φ`, then `x ∣ φ^[a] x` for every `a : ℕ`. -/
-theorem dvd_iterate_of_dvd_apply {R F : Type*} [CommMonoid R] [FunLike F R R] [MonoidHomClass F R R]
-    (φ : F) {x : R} (hx : x ∣ φ x) (a : ℕ) : x ∣ (φ^[a]) x := by
-  induction a with
-  | zero => exact dvd_rfl
-  | succ a ih => rw [Function.iterate_succ_apply']; exact hx.trans (map_dvd φ ih)
-
-/-- If `E` divides `φ^[c + 1] τ` for all `c : ℕ`, then `φ^[a] E ∣ φ^[b] τ` whenever `a < b`. -/
-theorem iterate_dvd_iterate_of_lt {R F : Type*} [CommMonoid R] [FunLike F R R]
-    [MonoidHomClass F R R] (φ : F) {E τ : R} (h : ∀ c : ℕ, E ∣ (φ^[c + 1]) τ)
-    {a b : ℕ} (hab : a < b) : (φ^[a]) E ∣ (φ^[b]) τ := by
-  obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_lt hab
-  clear hab
-  rw [add_assoc, Function.iterate_add_apply]
-  induction a with
-  | zero => exact h c
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']; exact map_dvd φ ih
-
-/-- If `φ` is a multiplicative automorphism, `E ∤ x`, and `x ∣ φ^[a] x`, then `φ^[a] E ∤ x`. -/
-theorem not_iterate_dvd_of_dvd_iterate {R F : Type*} [CommMonoid R] [EquivLike F R R]
-    [MulEquivClass F R R] (φ : F) {E x : R} (hEx : ¬E ∣ x) {a : ℕ} (hx : x ∣ (φ^[a]) x) :
-    ¬(φ^[a]) E ∣ x := by
-  intro hdvd
-  have h : (φ^[a]) E ∣ (φ^[a]) x := hdvd.trans hx
-  clear hdvd hx
-  induction a with
-  | zero => exact hEx h
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at h
-    exact ih ((map_dvd_iff (MulEquivClass.toMulEquiv φ)).mp h)
-
-/-- If `φ` is a multiplicative automorphism, `E` is prime, `E ∤ τ`, and `E ∣ φ^[c + 1] τ` for all
-`c : ℕ`, then `φ^[a] E ∤ φ^[b] E` whenever `a ≠ b`. -/
-theorem not_iterate_dvd_iterate_of_ne {R F : Type*} [CommMonoidWithZero R] [IsCancelMulZero R]
-    [EquivLike F R R] [MulEquivClass F R R] (φ : F) {E τ : R} (hE : Prime E) (hτ : ¬E ∣ τ)
-    (h : ∀ c : ℕ, E ∣ (φ^[c + 1]) τ) {a b : ℕ} (hab : a ≠ b) : ¬(φ^[a]) E ∣ (φ^[b]) E := by
-  intro hdvd
-  let e : R ≃* R := MulEquivClass.toMulEquiv φ
-  have hprime : ∀ n : ℕ, Prime ((φ^[n]) E) := fun n ↦ by
-    induction n with
-    | zero => exact hE
-    | succ n ih => rw [Function.iterate_succ_apply']; exact (MulEquiv.prime_iff e).mpr ih
-  have hnot : ∀ n : ℕ, ¬(φ^[n]) E ∣ (φ^[n]) τ := fun n ↦ by
-    induction n with
-    | zero => exact hτ
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      exact fun hd ↦ ih ((map_dvd_iff e).mp hd)
-  rcases hab.lt_or_gt with hlt | hgt
-  · exact hnot b (((hprime a).associated_of_dvd (hprime b) hdvd).dvd'.trans
-      (iterate_dvd_iterate_of_lt φ h hlt))
-  · exact hnot a (hdvd.trans (iterate_dvd_iterate_of_lt φ h hgt))
-
-end TauCeti
-
 namespace TauCeti.Perfectoid
 
 open _root_.WittVector
 
 /-- For any `ϖ, ε : S` in a perfect ring of characteristic `p`, `[ϖ] * φ⁻¹(μ(ε))` divides its
 `a`-th Frobenius translate in `W(S)`. -/
-theorem teichmuller_mul_symm_mu_dvd_frobeniusEquiv_pow {p : ℕ} [Fact p.Prime] {S : Type*}
-    [CommRing S] [CharP S p] [PerfectRing S p] (ϖ ε : S) (a : ℕ) :
+theorem teichmuller_mul_frobeniusEquiv_symm_mu_dvd_frobeniusEquiv_pow {p : ℕ} [Fact p.Prime]
+    {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (ϖ ε : S) (a : ℕ) :
     teichmuller p ϖ * (frobeniusEquiv p S).symm (mu p ε) ∣
       (frobeniusEquiv p S ^ a) (teichmuller p ϖ * (frobeniusEquiv p S).symm (mu p ε)) := by
   have hz : teichmuller p ϖ ∣ (frobeniusEquiv p S) (teichmuller p ϖ) := by
@@ -122,23 +77,28 @@ theorem not_frobeniusEquiv_pow_dvd_natCast {E : 𝕎 A♭}
     map_natCast]
   exact hp
 
+/-- If `ker θ = (E)` and `ε♯ = 1`, then `E ∣ φ^[c + 1] (φ⁻¹(μ(ε)))` for every `c : ℕ`. -/
+theorem dvd_iterate_succ_frobeniusEquiv_symm_mu {E : 𝕎 A♭}
+    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) {ε : A♭} (hε : ε.untilt = 1)
+    (c : ℕ) : E ∣ ((frobeniusEquiv p A♭)^[c + 1]) ((frobeniusEquiv p A♭).symm (mu p ε)) := by
+  rw [Function.iterate_succ_apply, RingEquiv.apply_symm_apply, ← Ideal.mem_span_singleton, ← hker,
+    RingHom.mem_ker]
+  exact PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε hε c
+
 /-- If `ker θ = (E)` and `ε♯ = 1`, then `φ^a E ∣ φ^b (φ⁻¹(μ(ε)))` whenever `a < b`. -/
-theorem frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_symm_mu {E : 𝕎 A♭}
+theorem frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_frobeniusEquiv_symm_mu {E : 𝕎 A♭}
     (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) {ε : A♭} (hε : ε.untilt = 1)
     {a b : ℕ} (hab : a < b) :
     (frobeniusEquiv p A♭ ^ a) E ∣
       (frobeniusEquiv p A♭ ^ b) ((frobeniusEquiv p A♭).symm (mu p ε)) := by
   rw [RingAut.coe_pow, RingAut.coe_pow]
-  refine TauCeti.iterate_dvd_iterate_of_lt (frobeniusEquiv p A♭) (fun c ↦ ?_) hab
-  rw [Function.iterate_succ_apply, RingEquiv.apply_symm_apply, ← Ideal.mem_span_singleton, ← hker,
-    RingHom.mem_ker]
-  exact PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε hε c
+  exact TauCeti.iterate_dvd_iterate_of_lt (frobeniusEquiv p A♭)
+    (dvd_iterate_succ_frobeniusEquiv_symm_mu hker hε) hab
 
-/-- Over a domain `A` with `W(A♭)` cancellative, if `ker θ = (E)`, `ε♯ = 1`, and
-`(ε ^ (1 / p))♯ ≠ 1`, then distinct Frobenius translates `φ^a E` and `φ^b E` do not divide each
-other. -/
-theorem not_frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_of_ne [IsDomain A] [IsCancelMulZero (𝕎 A♭)]
-    {E : 𝕎 A♭} (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) {ε : A♭}
+/-- Over a domain `A`, if `ker θ = (E)`, `ε♯ = 1`, and `(ε ^ (1 / p))♯ ≠ 1`, then distinct
+Frobenius translates `φ^a E` and `φ^b E` do not divide each other. -/
+theorem not_frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_of_ne [IsDomain A] {E : 𝕎 A♭}
+    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) {ε : A♭}
     (hε : ε.untilt = 1) (hζ : PreTilt.untilt ((_root_.frobeniusEquiv A♭ p).symm ε) ≠ 1)
     {a b : ℕ} (hab : a ≠ b) : ¬(frobeniusEquiv p A♭ ^ a) E ∣ (frobeniusEquiv p A♭ ^ b) E := by
   have hE_ne : E ≠ 0 := by
@@ -153,21 +113,19 @@ theorem not_frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_of_ne [IsDomain A] [IsCanc
     rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker]
     exact PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
   rw [RingAut.coe_pow, RingAut.coe_pow]
-  refine TauCeti.not_iterate_dvd_iterate_of_ne (frobeniusEquiv p A♭) hprime hnot (fun c ↦ ?_) hab
-  rw [Function.iterate_succ_apply, RingEquiv.apply_symm_apply, ← Ideal.mem_span_singleton, ← hker,
-    RingHom.mem_ker]
-  exact PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε hε c
+  exact TauCeti.not_iterate_dvd_iterate_of_ne (frobeniusEquiv p A♭) hprime hnot
+    (dvd_iterate_succ_frobeniusEquiv_symm_mu hker hε) hab
 
 /-- Over a domain `A`, if `ker θ = (E)`, `ϖ♯ ≠ 0`, and `(ε ^ (1 / p))♯ ≠ 1`, then no Frobenius
 translate `φ^a E` divides `[ϖ] * φ⁻¹(μ(ε))`. -/
-theorem not_frobeniusEquiv_pow_dvd_teichmuller_mul_symm_mu [IsDomain A] {E : 𝕎 A♭}
+theorem not_frobeniusEquiv_pow_dvd_teichmuller_mul_frobeniusEquiv_symm_mu [IsDomain A] {E : 𝕎 A♭}
     (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) {ϖ ε : A♭} (hϖ : ϖ.untilt ≠ 0)
     (hζ : PreTilt.untilt ((_root_.frobeniusEquiv A♭ p).symm ε) ≠ 1) (a : ℕ) :
     ¬(frobeniusEquiv p A♭ ^ a) E ∣ teichmuller p ϖ * (frobeniusEquiv p A♭).symm (mu p ε) := by
   have hndvd : ¬E ∣ teichmuller p ϖ * (frobeniusEquiv p A♭).symm (mu p ε) := by
     rw [← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_mul, fontaineTheta_teichmuller]
     exact mul_ne_zero hϖ (PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ)
-  have hdvd := teichmuller_mul_symm_mu_dvd_frobeniusEquiv_pow (p := p) ϖ ε a
+  have hdvd := teichmuller_mul_frobeniusEquiv_symm_mu_dvd_frobeniusEquiv_pow (p := p) ϖ ε a
   rw [RingAut.coe_pow] at hdvd ⊢
   exact TauCeti.not_iterate_dvd_of_dvd_iterate (frobeniusEquiv p A♭) hndvd hdvd
 
