@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
@@ -142,7 +143,7 @@ theorem periodComparison_surjective_of_normal_fixing (ρ : Representation F Γ V
       have hsmul (γ : Γ) (y : B ⊗[F] V) : γ • y = ρ.periodAction B γ y := by
         rw [MulAction.compHom_smul_def, Module.End.smul_def, ρ.periodRepresentation_apply]
       rw [← hsmul]
-      exact TauCeti.GaloisDescent.smul_eq_self_of_mem_sup_of_normal j
+      exact MulAction.smul_eq_self_of_mem_sup_of_normal j
         (fun g' hg' ↦ (hsmul g' x).trans (hI x hx g' hg'))
         (fun v hv ↦ let ⟨t, ht, hjt⟩ := hVx v hv
           ⟨t, (hsmul t x).trans ht, hjt⟩)
