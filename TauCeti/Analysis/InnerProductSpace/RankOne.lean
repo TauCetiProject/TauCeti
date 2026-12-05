@@ -228,20 +228,18 @@ theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
     have horth : ⟪⟪y, ξ⟫_𝕜 • x, ⟪x, ξ⟫_𝕜 • y⟫_𝕜 = 0 := by
       simp [inner_smul_left, inner_smul_right, h]
     have hsq : ‖(rankOne 𝕜 x y + rankOne 𝕜 y x) ξ‖ ^ 2 ≤ (‖x‖ * ‖y‖ * ‖ξ‖) ^ 2 := by
-      rw [add_apply, rankOne_apply, rankOne_apply, sq,
-        norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, norm_smul, norm_smul]
-      calc ‖⟪y, ξ⟫_𝕜‖ * ‖x‖ * (‖⟪y, ξ⟫_𝕜‖ * ‖x‖) + ‖⟪x, ξ⟫_𝕜‖ * ‖y‖ * (‖⟪x, ξ⟫_𝕜‖ * ‖y‖)
-          = ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2 := by ring
-        _ ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := hbessel
-        _ = (‖x‖ * ‖y‖ * ‖ξ‖) ^ 2 := by ring
+      simp only [add_apply, rankOne_apply]
+      rw [sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth]
+      simp only [norm_smul]
+      linear_combination hbessel
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
   · -- The operator sends `y` to `‖y‖² x`.
     rcases eq_or_ne y 0 with rfl | hy
     · simp
-    have hle := (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
-    rw [add_apply, rankOne_apply, rankOne_apply, h, zero_smul, add_zero,
-      inner_self_eq_norm_sq_to_K, norm_smul, norm_pow, RCLike.norm_ofReal, abs_norm] at hle
-    exact le_of_mul_le_mul_right (by convert hle using 1; ring) (norm_pos_iff.2 hy)
+    have hle : ‖y‖ ^ 2 * ‖x‖ ≤ ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ * ‖y‖ := by
+      simpa [h, inner_self_eq_norm_sq_to_K, norm_smul] using
+        (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
+    exact le_of_mul_le_mul_right (by linear_combination hle) (norm_pos_iff.2 hy)
 
 open scoped InnerProductSpace in
 /-- For `a ⊥ v`, the symmetrized rank-one operator divided by `‖v‖²`,

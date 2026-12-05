@@ -120,8 +120,7 @@ theorem exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFD
   refine ⟨C, ?_⟩
   filter_upwards [hC] with s hs ξ ξ'
   have hσ : 0 ≤ ‖γ s‖⁻¹ := inv_nonneg.2 (norm_nonneg _)
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hσ, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _)] at hs
+  simp only [norm_smul, Real.norm_of_nonneg hσ, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at hs
   calc ‖γ s‖⁻¹ * ‖starProjectionSpanSingletonFDeriv (γ s) (γ' s) ξ +
           (ℝ ∙ γ s).starProjection ξ'‖
       ≤ ‖γ s‖⁻¹ * (‖starProjectionSpanSingletonFDeriv (γ s) (γ' s)‖ * ‖ξ‖ +
