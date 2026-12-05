@@ -55,6 +55,13 @@ theorem isSymmetricChainDecomposition_booleanDecomposition (n : ℕ) :
   simpa only [Finset.sum_const, card_univ, Fintype.card_fin, Nat.nsmul_eq_mul, mul_one,
     booleanDecomposition] using h
 
+/-- A part of the Boolean decomposition has the same size as its binary-vector part. -/
+theorem _root_.Finset.card_part_booleanDecomposition {n : ℕ} (s : Finset (Fin n)) :
+    #((booleanDecomposition n).part s) =
+      #((deBruijnTengbergenKruyswijk n fun _ ↦ 1).part (finTwoOrderIso s)) := by
+  rw [booleanDecomposition, Finpartition.part_comap_copy_equiv, card_map]
+  simp only [OrderIso.coe_toEquiv]
+
 /-- The Boolean decomposition has one part for each subset in the middle level. -/
 theorem card_parts_booleanDecomposition (n : ℕ) :
     #(booleanDecomposition n).parts = n.choose (n / 2) := by

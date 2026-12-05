@@ -275,7 +275,7 @@ theorem virtualComplexTopι_app_globalTrace (B : Finset A) :
   -- On the top value the chain map induced by the cocone is its leg, the restricted trace.
   have h := congrArg (HomologicalComplex.extendMap · (ComplexShape.embeddingUpIntLE
     (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))))
-    (IntervalDiagram.topι_totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B))
+    (IntervalDiagram.vertexι_totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B) ⊤)
   simp only [HomologicalComplex.extendMap_comp] at h
   -- `πStupidTrunc` is natural, so the extended restricted trace is the trace read in `T_B`.
   have hN := HomologicalComplex.πStupidTrunc_naturality

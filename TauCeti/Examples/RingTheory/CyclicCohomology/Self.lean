@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+public import Mathlib.Algebra.Homology.Single
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 
 /-!
 # Normalized Hochschild chains of a ring over itself
@@ -13,7 +14,9 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 The normalized Hochschild complex of a commutative ring `k` over itself is `k` in degree zero
 and zero in positive degrees, since every tensor `a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` with `n ≥ 1` equals
 `a₁ (a₀ ⊗ 1 ⊗ a₂ ⊗ ⋯ ⊗ aₙ)`, which is degenerate.
-Hence `HH₀(k/k) ≅ k`, `HHₙ(k/k) = 0` for `n ≥ 1`, and `B(1) = 0`.
+Hence `HH₀(k/k) ≅ k`, `HHₙ(k/k) = 0` for `n ≥ 1`, and `B(1) = 0`. The normalized Hochschild
+mixed complex of `k` over itself is isomorphic, hence quasi-isomorphic, to `(k, 0, 0)`: `k` in
+degree zero with `b = B = 0`.
 -/
 
 public section
@@ -66,5 +69,56 @@ theorem homologyZeroIso_inv_apply (r : R) :
     ← HomologicalComplex.iCyclesIso_hom _ 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp)),
     Iso.inv_hom_id_apply]
   simp
+
+open ComplexShape in
+/-- The normalized Hochschild mixed complex of `R` over itself vanishes away from degree zero. -/
+lemma isZero_mixedComplex_X {i : ℤ} (hi : i ≠ 0) : IsZero ((mixedComplex R R).complex.X i) := by
+  rw [mixedComplex_complex]
+  rcases lt_or_ge i 0 with h | h
+  · exact (chainComplex R R).isZero_extend_embeddingDownNatDownInt_X h
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    exact (isZero_chainComplex_X_succ R m).of_iso
+      ((chainComplex R R).extendXIso _ (embeddingDownNatDownInt_f (m + 1)))
+
+/-- `(R, 0, 0)`: `R` in degree zero with `b = B = 0`, as a mixed complex. -/
+noncomputable abbrev unitMixedComplex : MixedComplex (ModuleCat R) :=
+  (MixedComplex.ofComplex _).obj
+    ((HomologicalComplex.single _ (ComplexShape.down ℤ) 0).obj (ModuleCat.of R R))
+
+/-- The degree-zero identification of the normalized Hochschild mixed complex of `R` over itself
+with `R`, through `zeroEquiv`. -/
+noncomputable def mixedComplexXZeroIso : (mixedComplex R R).complex.X 0 ≅ ModuleCat.of R R :=
+  eqToIso (congrArg (·.X 0) (mixedComplex_complex R R)) ≪≫
+    (chainComplex R R).extendXIso _ (i' := 0) (by simp) ≪≫ chainComplexXIso R R 0 ≪≫
+    (zeroEquiv R R).toModuleIso
+
+/-- The normalized Hochschild mixed complex of `R` over itself is isomorphic to `(R, 0, 0)`. -/
+noncomputable def mixedComplexIso : mixedComplex R R ≅ unitMixedComplex R :=
+  MixedComplex.isoMk
+    (HomologicalComplex.Hom.isoOfComponents
+      (fun i ↦ if h : i = 0 then
+          (mixedComplex R R).complex.XIsoOfEq h ≪≫ mixedComplexXZeroIso R ≪≫
+            (HomologicalComplex.singleObjXIsoOfEq _ 0 _ i h).symm
+        else (isZero_mixedComplex_X R h).iso (HomologicalComplex.isZero_single_obj_X _ _ _ _ h))
+      (fun i j hij ↦ by
+        by_cases h : i = 0
+        · have hj : j ≠ 0 := by rw [ComplexShape.down_Rel] at hij; omega
+          exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hj).eq_of_tgt _ _
+        · exact (isZero_mixedComplex_X R h).eq_of_src _ _))
+    (fun i j ↦ by
+      rw [MixedComplex.ofComplex_obj_B, comp_zero]
+      by_cases hij : i + 1 = j
+      · by_cases h : i = 0
+        · exact ((HomologicalComplex.isZero_single_obj_X _ _ _ j (by omega)).eq_of_tgt _ _).symm
+        · exact ((isZero_mixedComplex_X R h).eq_of_src _ _).symm
+      · rw [(mixedComplex R R).shape_B i j hij, zero_comp])
+
+/-- The normalized Hochschild mixed complex of `R` over itself is quasi-isomorphic to
+`(R, 0, 0)`. -/
+theorem quasiIso_mixedComplexIso :
+    MixedComplex.quasiIso (ModuleCat R) (mixedComplexIso R).hom := by
+  rw [MixedComplex.mem_quasiIso_iff, mixedComplexIso, MixedComplex.isoMk_hom_hom]
+  infer_instance
 
 end TauCeti.Examples.HochschildSelf
