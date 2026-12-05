@@ -8,10 +8,9 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Combinatorics.SimpleGraph.CycleGraph
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddCyclicShift
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 
 /-!
@@ -78,75 +77,32 @@ theorem IsBipartite.isTotallyUnimodular_incMatrix {R : Type*} [CommRing R]
   ext v e
   rcases hε₁ v with h | h <;> simp [h]
 
-open Fin.NatCast in
-/-- The identity plus the permutation matrix of the cyclic shift `j ↦ j + 1` of `Fin (n + 3)`
-has determinant outside `{0, 1, -1}` when `n + 3` is odd: it is nonsingular, and even. -/
-private theorem det_one_add_shift_notMem_range_signType_cast {n : ℕ} (hn : Odd (n + 3)) :
-    ((1 : Matrix (Fin (n + 3)) (Fin (n + 3)) ℤ) + of fun i j ↦ if i = j + 1 then 1 else 0).det ∉
-      Set.range SignType.cast := by
-  generalize hM : ((1 : Matrix (Fin (n + 3)) (Fin (n + 3)) ℤ) +
-    of fun i j ↦ if i = j + 1 then 1 else 0) = M
-  have hMapp (i j : Fin (n + 3)) :
-      M i j = (if i = j then 1 else 0) + if i = j + 1 then 1 else 0 := by
-    rw [← hM, Matrix.add_apply, Matrix.one_apply, Matrix.of_apply]
-  -- a vector in the kernel of `M` changes sign at each step around the odd cycle, so vanishes
-  have hdet : M.det ≠ 0 := by
-    intro h₀
-    obtain ⟨v, hv₀, hv⟩ := exists_mulVec_eq_zero_iff.2 h₀
-    have step (j : Fin (n + 3)) : v (j + 1) = -v j := by
-      have := congrFun hv (j + 1)
-      simp only [mulVec, dotProduct, hMapp, add_mul, ite_mul, one_mul, zero_mul, add_left_inj,
-        Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-        Pi.zero_apply] at this
-      linarith
-    have hpow (j : Fin (n + 3)) (t : ℕ) : v (j + (t : Fin (n + 3))) = (-1) ^ t * v j := by
-      induction t with
-      | zero => simp
-      | succ t ih => rw [Nat.cast_succ, ← add_assoc, step, ih, pow_succ]; ring
-    refine hv₀ (funext fun j ↦ ?_)
-    have := hpow j (n + 3)
-    rw [Fin.natCast_self, add_zero, hn.neg_one_pow] at this
-    simp only [Pi.zero_apply]
-    linarith
-  -- each column of `M` has two entries `1`, so `det M` vanishes modulo `2`
-  have heven : ((M.det : ℤ) : ZMod 2) = 0 := by
-    rw [← eq_intCast (Int.castRingHom (ZMod 2)), RingHom.map_det]
-    refine exists_vecMul_eq_zero_iff.1 ⟨1, one_ne_zero, funext fun j ↦ ?_⟩
-    have hcol : ∑ i, M i j = 2 := by
-      simp only [hMapp, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-      norm_num
-    simp only [vecMul, dotProduct, Pi.one_apply, one_mul, RingHom.mapMatrix_apply, map_apply,
-      ← map_sum, hcol, Pi.zero_apply]
-    decide
-  rintro ⟨s, hs⟩
-  cases s
-  · exact hdet hs.symm
-  · rw [← hs] at heven
-    simp at heven
-  · rw [← hs] at heven
-    simp at heven
-
 /-- **A graph is bipartite exactly when its incidence matrix is totally unimodular** (over `ℤ`).
 The coefficients matter: over `ZMod 3` every minor of the incidence matrix of a triangle lies in
 `{0, 1, -1}`. -/
 theorem isTotallyUnimodular_incMatrix_iff :
     (G.incMatrix ℤ).IsTotallyUnimodular ↔ G.IsBipartite := by
   refine ⟨fun hTU ↦ ?_, IsBipartite.isTotallyUnimodular_incMatrix⟩
-  rw [isBipartite_iff_forall_isCycle_even_length]
-  intro v p hp
-  by_contra hodd
-  obtain ⟨n, hn⟩ : ∃ n, p.length = n + 3 := ⟨p.length - 3, by have := hp.three_le_length; omega⟩
-  obtain ⟨φ⟩ := (cycleGraph_isContained_iff (by omega)).2 ⟨v, p, hp, hn⟩
+  by_contra hG
+  obtain ⟨n, hn, hn₂, ⟨φ⟩⟩ := exists_odd_cycleGraph_isContained_of_not_isBipartite hG
+  have : NeZero n := ⟨by omega⟩
   -- the submatrix on the vertices `φ i` and the edges `s(φ j, φ (j + 1))` of the odd cycle
   have hsub : (G.incMatrix ℤ).submatrix φ (fun j ↦ s(φ j, φ (j + 1))) =
-      1 + of fun i j ↦ if i = j + 1 then 1 else 0 := by
+      1 + circulant (Pi.single 1 1) := by
     ext i j
-    have hadj : G.Adj (φ j) (φ (j + 1)) := φ.toHom.map_adj (by simp [cycleGraph_adj])
-    rw [submatrix_apply, incMatrix_apply', Matrix.add_apply, Matrix.one_apply, Matrix.of_apply]
-    have hφ (a b : Fin (n + 3)) : φ a = φ b ↔ a = b := φ.injective.eq_iff
-    simp only [mk'_mem_incidenceSet_iff, hφ, hadj, true_and]
+    have hadj : G.Adj (φ j) (φ (j + 1)) := φ.toHom.map_adj (TauCeti.cycleGraph_adj_add_one hn₂ j)
+    rw [submatrix_apply, incMatrix_apply', Matrix.add_apply, Matrix.one_apply, circulant_apply,
+      Pi.single_apply]
+    have hφ (a b : Fin n) : φ a = φ b ↔ a = b := φ.injective.eq_iff
+    simp only [mk'_mem_incidenceSet_iff, hφ, hadj, true_and, sub_eq_iff_eq_add']
     by_cases h₁ : i = j <;> by_cases h₂ : i = j + 1 <;> simp_all
-  exact det_one_add_shift_notMem_range_signType_cast (hn ▸ Nat.not_even_iff_odd.1 hodd)
-    (hsub ▸ (isTotallyUnimodular_iff _).1 hTU _ _ _)
+  -- the determinant of this submatrix is nonzero and even, so it is not `0`, `1` or `-1`
+  obtain ⟨t, ht⟩ := (isTotallyUnimodular_iff _).1 hTU _ _ (fun j ↦ s(φ j, φ (j + 1)))
+  rw [hsub] at ht
+  have heven := even_det_one_add_circulant_single_one (m := n)
+  cases t
+  · exact det_one_add_circulant_single_one_ne_zero hn ht.symm
+  · simp [← ht] at heven
+  · simp [← ht] at heven
 
 end SimpleGraph
