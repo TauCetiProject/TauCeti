@@ -53,16 +53,14 @@ theorem contMDiffHolderAt_of_holderOnWith_chartIteratedFDeriv (f : C^k⟮I, M; �
     (hH : HolderOnWith C α (chartIteratedFDeriv f x k le_rfl)
       {z | (z : E) ∈ Metric.ball (extChartAt I x x) r}) :
     TauCeti.ContMDiffHolderAt I 𝓘(ℝ, F) k α f x := by
-  have hT : (extChartAt I x).target ⊆ range I := extChartAt_target_subset_range x
   refine TauCeti.contMDiffHolderAt_iff.2 ⟨f.contMDiff.continuous.continuousAt, r, hr, C,
     fun z hz ↦ ⟨hsub hz, by simp⟩, ?_, fun z hz w hw ↦ ?_⟩
   · rw [TauCeti.writtenInExtChartAt_modelWithCornersSelf]
     exact ((f.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn).mono hsub
-  rw [TauCeti.iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hz.2,
-    TauCeti.iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hw.2]
   have h := hH ⟨z, hsub hz⟩ hz.2 ⟨w, hsub hw⟩ hw.2
-  rw [chartIteratedFDeriv_self_target_apply, chartIteratedFDeriv_self_target_apply] at h
-  rwa [TauCeti.writtenInExtChartAt_modelWithCornersSelf]
+  rwa [chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open f x k le_rfl Metric.isOpen_ball hsub
+    hz.2, chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open f x k le_rfl Metric.isOpen_ball
+    hsub hw.2] at h
 
 end ContMDiffMap
 
@@ -83,11 +81,9 @@ theorem ContMDiffHolderAt.exists_memChartHolder_ball {f : C^k⟮I, M; 𝓘(ℝ, 
   have hT : (extChartAt I x).target ⊆ range I := extChartAt_target_subset_range x
   refine ⟨r, hr, hsub, .of_holderOnWith (C := C) fun z hz w hw ↦ ?_⟩
   have h := hH z ⟨hT z.property, hz⟩ w ⟨hT w.property, hw⟩
-  rw [iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hz,
-    iteratedFDerivWithin_inter_open_of_subset hT hsub Metric.isOpen_ball hw,
-    writtenInExtChartAt_modelWithCornersSelf] at h
-  rwa [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
-    ContMDiffMap.chartIteratedFDeriv_self_target_apply]
+  rwa [ContMDiffMap.chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open f x k le_rfl
+    Metric.isOpen_ball hsub hz, ContMDiffMap.chartIteratedFDeriv_eq_iteratedFDerivWithin_inter_open
+    f x k le_rfl Metric.isOpen_ball hsub hw]
 
 namespace CompactChartAtlas
 

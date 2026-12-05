@@ -43,9 +43,6 @@ uses admissible compact charts. Here the local chart test applies to maps betwee
 with corners.
 
 The pair of two `C^{k,α}` maps is `C^{k,α}` into the product (`TauCeti.ContMDiffHolderAt.prodMk`).
-At points of a relative chart ball, iterated derivatives within the ball are those within any
-subset of the model range containing the ball
-(`TauCeti.iteratedFDerivWithin_inter_open_of_subset`, stated for any open set in place of the ball).
 -/
 
 public section
@@ -144,17 +141,6 @@ theorem contMDiffHolder_of_iUnion_eq_univ {ι : Type*} {U : ι → Set M}
   intro x
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hU ▸ mem_univ x)
   exact hf i x hi
-
-/-- If `t ⊆ s` and `s` agrees with `t` on an open set `u`, then derivatives within `s ∩ u` at a
-point of `u` are derivatives within `t`. -/
-theorem iteratedFDerivWithin_inter_open_of_subset {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {f : E → F} {s t u : Set E} {x : E} (hts : t ⊆ s) (hst : s ∩ u ⊆ t) (hu : IsOpen u)
-    (hx : x ∈ u) (n : ℕ) :
-    iteratedFDerivWithin 𝕜 n f (s ∩ u) x = iteratedFDerivWithin 𝕜 n f t x := by
-  have h : s ∩ u = t ∩ u :=
-    Subset.antisymm (fun w hw ↦ ⟨hst hw, hw.2⟩) fun w hw ↦ ⟨hts hw.1, hw.2⟩
-  rw [h, iteratedFDerivWithin_inter_open hu hx]
 
 /-- Shrinking a relative chart ball keeps a Hölder bound for the top derivative: on the smaller
 ball, the derivative within it agrees with the derivative within a larger ball on which the map
