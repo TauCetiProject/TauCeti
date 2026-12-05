@@ -495,12 +495,9 @@ private lemma reverseHomotopy_hom_relativeCochainComplexι_mem (i j : ℕ)
     (c : (relativeCochainComplex R M A).X i) :
     ((reverseHomotopy R X M).hom i j).hom (((relativeCochainComplexι R M A).f i).hom c) ∈
       LinearMap.range ((relativeCochainComplexι R M A).f j).hom := by
-  have hc : ((restriction R M A).f i).hom (((relativeCochainComplexι R M A).f i).hom c) = 0 := by
-    rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
-      relativeCochainComplexι_comp_restriction]
-    simp
   rw [range_relativeCochainComplexι_f, LinearMap.mem_ker, ← ModuleCat.comp_apply,
-    reverseHomotopy_hom_comp_cochainComplexMap_f, ModuleCat.comp_apply, hc, map_zero]
+    reverseHomotopy_hom_comp_cochainComplexMap_f, ModuleCat.comp_apply,
+    restriction_f_relativeCochainComplexι_f_apply, map_zero]
 
 /-- The components of the homotopy from the order-reversing operator to the identity, restricted
 to relative cochains. -/

@@ -100,16 +100,6 @@ section Cochain
 
 variable {p q n : ℕ} (h : p + q = n)
 
-/-- The cup product of a cochain with a relative cochain is a relative cochain. -/
-private lemma cup_mem_range_relativeCochainComplexι (a : (cochainComplex R X Λ).X p)
-    (b : (relativeCochainComplex R Λ A).X q) :
-    cup R X Λ p q n h a (((relativeCochainComplexι R Λ A).f q).hom b) ∈
-      LinearMap.range ((relativeCochainComplexι R Λ A).f n).hom := by
-  have hb : ((restriction R Λ A).f q).hom (((relativeCochainComplexι R Λ A).f q).hom b) = 0 :=
-    LinearMap.mem_ker.1 (range_relativeCochainComplexι_f R Λ A q ▸ LinearMap.mem_range_self _ b)
-  rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]
-  simp [restriction, hb]
-
 variable (R Λ) (p q n) in
 /-- The **relative cup product** of Alexander–Spanier cochains
 `C^p(X; Λ) × C^q(X, A; Λ) → Cⁿ(X, A; Λ)`, for `p + q = n`: the cup product of a cochain of `X`
@@ -120,7 +110,7 @@ def relativeCup :
       (relativeCochainComplex R Λ A).X n :=
   LinearMap.codRestrict₂ ((cup R X Λ p q n h).compl₂ ((relativeCochainComplexι R Λ A).f q).hom)
     ((relativeCochainComplexι R Λ A).f n).hom (relativeCochainComplexι_f_injective R Λ A n)
-    (cup_mem_range_relativeCochainComplexι A h)
+    fun _ _ ↦ by rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]; simp
 
 /-- The relative cup product `a ⌣ b`, viewed as an absolute cochain, is the cup product of `a` with
 `b` viewed as an absolute cochain. -/
@@ -170,16 +160,6 @@ theorem relativeCochainComplexMap_f_relativeCup {Y : Type u} [TopologicalSpace Y
   apply relativeCochainComplexι_f_injective R Λ B n
   simp
 
-/-- A relative cochain cupped with a cochain is a relative cochain. -/
-private lemma cup_mem_range_relativeCochainComplexι' (b : (relativeCochainComplex R Λ A).X p)
-    (a : (cochainComplex R X Λ).X q) :
-    cup R X Λ p q n h (((relativeCochainComplexι R Λ A).f p).hom b) a ∈
-      LinearMap.range ((relativeCochainComplexι R Λ A).f n).hom := by
-  have hb : ((restriction R Λ A).f p).hom (((relativeCochainComplexι R Λ A).f p).hom b) = 0 :=
-    LinearMap.mem_ker.1 (range_relativeCochainComplexι_f R Λ A p ▸ LinearMap.mem_range_self _ b)
-  rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]
-  simp [restriction, hb]
-
 variable (R Λ) (p q n) in
 /-- The **relative cup product with the relative cochain on the left**
 `C^p(X, A; Λ) × C^q(X; Λ) → Cⁿ(X, A; Λ)`, for `p + q = n`: the cup product of a relative cochain
@@ -191,7 +171,7 @@ def relativeCupRight :
       (relativeCochainComplex R Λ A).X n :=
   LinearMap.codRestrict₂ ((cup R X Λ p q n h).comp ((relativeCochainComplexι R Λ A).f p).hom)
     ((relativeCochainComplexι R Λ A).f n).hom (relativeCochainComplexι_f_injective R Λ A n)
-    (cup_mem_range_relativeCochainComplexι' A h)
+    fun _ _ ↦ by rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]; simp
 
 /-- The relative cup product `b ⌣ a`, viewed as an absolute cochain, is the cup product of `b`
 viewed as an absolute cochain with `a`. -/
