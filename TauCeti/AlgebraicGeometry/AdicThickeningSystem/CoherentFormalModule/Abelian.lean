@@ -109,10 +109,9 @@ noncomputable instance [IsLocallyNoetherian X] :
   -- Under `X.isoSpec`, `I` corresponds to the ideal sheaf `K` on `Spec Γ(X, ⊤)`, which is cut out
   -- by an ideal of `Γ(X, ⊤)` since `Spec Γ(X, ⊤)` is affine.
   let K := I.comap X.isoSpec.inv
-  let e := (ΓSpecIso (CommRingCat.of Γ(X, ⊤))).commRingCatIsoToRingEquiv
-  let J : Ideal Γ(X, ⊤) := (equivOfIsAffine K).map e
+  let J : Ideal Γ(X, ⊤) := (exists_ofIdealTop_eq K).choose
   have hJ : ofIdealTop (J.map (ΓSpecIso (CommRingCat.of Γ(X, ⊤))).inv.hom) = K :=
-    (congrArg ofIdealTop (Ideal.map_of_equiv e)).trans (equivOfIsAffine.symm_apply_apply K)
+    (exists_ofIdealTop_eq K).choose_spec
   CoherentFormalModule.abelianOfIso <| mapIso X.isoSpec
     (by rw [hJ, ← comap_comp, Iso.hom_inv_id, comap_id]) ≪≫ specIso J
 
