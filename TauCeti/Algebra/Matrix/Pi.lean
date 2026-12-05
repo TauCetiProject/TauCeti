@@ -390,7 +390,8 @@ theorem piMatrixIntertwiner_def (f : F) (f' : F') (b : ∀ i, d i) (U : ι → M
 
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the right by `f' (E^i_{a, c})`. -/
 theorem piMatrixIntertwiner_mul_map_single
-    [NonUnitalRingHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    [MulHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
+    [ZeroHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
     (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
     piMatrixIntertwiner f f' b U * f' (Pi.single i (single a c 1)) =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
@@ -407,7 +408,8 @@ theorem piMatrixIntertwiner_mul_map_single
 
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the left by `f (E^i_{a, c})`. -/
 theorem map_single_mul_piMatrixIntertwiner
-    [NonUnitalRingHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [MulHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [ZeroHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
     (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
     f (Pi.single i (single a c 1)) * piMatrixIntertwiner f f' b U =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
@@ -424,7 +426,8 @@ theorem map_single_mul_piMatrixIntertwiner
 
 /-- The product of two opposite `piMatrixIntertwiner`s collapses to a blockwise sum. -/
 theorem piMatrixIntertwiner_mul_piMatrixIntertwiner
-    [NonUnitalRingHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [MulHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
+    [ZeroHomClass F (Π i, Matrix (d i) (d i) R) (Matrix N N R)]
     (f : F) (f' : F') (b : ∀ i, d i) (U' : ι → Matrix n N R) (U : ι → Matrix N n R) :
     piMatrixIntertwiner f' f b U' * piMatrixIntertwiner f f' b U =
       ∑ i, ∑ a : d i, f' (Pi.single i (single a (b i) 1)) *
