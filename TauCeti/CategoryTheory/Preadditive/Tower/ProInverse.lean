@@ -193,7 +193,7 @@ private lemma homotopy_comp_towerDifference_left :
   refine Pi.hom_ext _ _ fun n ↦ ?_
   simp only [homotopy, piβ', Category.assoc, towerDifference_π, Preadditive.comp_sub,
     Pi.lift_comp_π_assoc, Pi.lift_comp_π, Preadditive.sub_comp, Category.id_comp,
-    map_comp_towerSum_assoc α le_rfl, e.app_comp_β₂]
+    map_comp_towerSum_assoc α, e.app_comp_β₂]
   exact F.towerSum_sub_towerSum_comp (e.le_σ₂ n) (e.monotone_σ₂ (Nat.le_succ n)) (e.le_σ₂ (n + 1))
 
 /-- On the side of `G`: `h ≫ (1 - s) = 1 - β' ≫ α`. -/

@@ -237,13 +237,14 @@ variable {F} in
 /-- `towerSum` is natural in morphisms of towers. -/
 @[reassoc]
 lemma map_comp_towerSum {G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ G.obj (op n)]
-    (α : F ⟶ G) {n a b : ℕ} (hna : n ≤ a) :
+    (α : F ⟶ G) (n a b : ℕ) :
     Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerSum n a b =
       F.towerSum n a b ≫ α.app (op n) := by
   rw [towerSum, towerSum, Preadditive.comp_sum, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hnk : n ≤ k := hna.trans (Finset.mem_Ico.1 hk).1
-  simp [towerTransition_of_le _ hnk]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hnk : n ≤ k
+  · simp [towerTransition_of_le _ hnk]
+  · simp [towerTransition_of_lt _ (Nat.lt_of_not_le hnk)]
 
 end Sum
 
