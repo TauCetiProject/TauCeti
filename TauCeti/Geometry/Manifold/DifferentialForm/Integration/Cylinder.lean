@@ -437,6 +437,16 @@ theorem apply_rectangleTrans {N : Type*} (f : M → N) (u₁ u₂ : ℝ × ℝ �
   · rw [curveConcat_of_lt h, curveConcat_of_lt h, Function.comp_apply]
 
 omit [TopologicalSpace M] in
+/-- A map depending only on the second coordinate, concatenated with itself, is unchanged. -/
+@[simp]
+theorem rectangleTrans_comp_snd (g : ℝ → M) (z : ℝ × ℝ) :
+    rectangleTrans (g ∘ Prod.snd) (g ∘ Prod.snd) z = g z.2 := by
+  rw [rectangleTrans]
+  rcases le_or_gt z.1 2⁻¹ with h | h
+  · rw [curveConcat_of_le h, Function.comp_apply]
+  · rw [curveConcat_of_lt h, Function.comp_apply]
+
+omit [TopologicalSpace M] in
 /-- The concatenation of two maps with values in a set `A` has values in `A`. -/
 theorem rectangleTrans_mem {u₁ u₂ : ℝ × ℝ → M} {A : Set M} (h₁ : ∀ z, u₁ z ∈ A)
     (h₂ : ∀ z, u₂ z ∈ A) (z : ℝ × ℝ) : rectangleTrans u₁ u₂ z ∈ A := by
