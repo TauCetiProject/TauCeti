@@ -16,8 +16,9 @@ Extending a matrix `u` satisfying `uᴴ * u = 1` on a constant-sign coordinate b
 identity on the remaining coordinates gives a matrix `s` preserving the diagonal sign form
 `J = Matrix.diagonal (fun i ↦ (ε i : R))`, i.e. `sᴴ * J * s = J`. The common sign `c` on `σ(X)`
 may be either `1` or `-1`. When `R` is a commutative star ring (such as `ℂ`) or `u` is also
-invertible, `s` lies in the indefinite unitary group of `J`, allowing one to modify the `σ(X)`
-block of a `J`-unitary matrix by a compact factor without leaving that group.
+invertible, `s` lies in the indefinite unitary group of `J`. In the case `R = ℂ` with its usual
+conjugation and topology, `u` is then unitary, so this modifies the `σ(X)` block of a `J`-unitary
+matrix by a factor from the compact unitary group of `X` without leaving that group.
 
 Concretely, for any injective coordinate map `σ : X → n`, any diagonal sign form
 `J = Matrix.diagonal (fun i ↦ (ε i : R))` over a star ring `R` whose sign `ε (σ x) = c` is
