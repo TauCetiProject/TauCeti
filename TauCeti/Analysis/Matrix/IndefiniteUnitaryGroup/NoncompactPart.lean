@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
-import TauCeti.Algebra.Group.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -97,7 +97,7 @@ theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [F
   have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
   have h_rev : (Aᴴ)ᴴ * J * Aᴴ = J := by
     rw [conjTranspose_conjTranspose]
-    exact (TauCeti.mul_unit_mul_eq_iff_mul_inv_mul_eq ⟨J, J, hJJ, hJJ⟩).mp hA
+    exact (Units.mul_unit_mul_eq_iff_mul_inv_mul_eq ⟨J, J, hJJ, hJJ⟩).mp hA
   have h_gram : (compactPart ε A * (compactPart ε A)ᴴ) i i =
       (1 + noncompactPart ε A * (noncompactPart ε A)ᴴ) i i := by
     have hg :=

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Commute.Defs
-public import Mathlib.Algebra.Group.Units.Defs
 
 /-!
 # Basic identities in groups
@@ -36,8 +35,6 @@ public import Mathlib.Algebra.Group.Units.Defs
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
-* `TauCeti.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
-  `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 -/
 
 public section
@@ -159,22 +156,3 @@ theorem apply_right_of_conj {T : G → G} (hc : Commute g h)
   exact (commute_iff_eq _ _).2 hT.symm
 
 end Commute
-
-namespace TauCeti
-
-/-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
-for any unit `K : Mˣ`. -/
-theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
-    (K : Mˣ) {A B : M} : B * (K : M) * A = K ↔ A * (↑K⁻¹ : M) * B = ↑K⁻¹ := by
-  constructor <;> intro h
-  · have h1 : A * (↑K⁻¹ * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
-      rw [mul_assoc, mul_assoc, ← mul_assoc B, h, Units.inv_mul]
-    calc A * ↑K⁻¹ * B = A * (↑K⁻¹ * B * K) * ↑K⁻¹ := by
-          simp only [mul_assoc, Units.mul_inv, mul_one]
-      _ = ↑K⁻¹ := by rw [h1, one_mul]
-  · have h1 : B * (K * A * ↑K⁻¹) = 1 := _root_.mul_eq_one_comm.mp <| by
-      rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
-    calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
-      _ = K := by rw [h1, one_mul]
-
-end TauCeti
