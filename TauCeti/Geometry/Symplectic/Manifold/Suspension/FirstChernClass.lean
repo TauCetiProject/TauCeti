@@ -255,32 +255,6 @@ private theorem injective_verticalWedge (hG : finrank ℂ G = 2)
     ((linearIndependent_equiv (finCongr hG)).2 (linearIndependent_circleVector_verticalLift x hv₀))
     hv
 
-/-- A family of tangent vectors continuous in the tangent bundle is continuous in the total space of
-the complex tangent bundle. -/
-private theorem continuous_totalSpaceMk_fiberEquiv_symm {Z : Type*} [TopologicalSpace Z]
-    {g : Z → UnitAddCircle × SmoothMappingTorus φ}
-    {w : ∀ z, TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (g z)}
-    (hw : Continuous fun z ↦ (⟨g z, w z⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      (UnitAddCircle × SmoothMappingTorus φ))) :
-    Continuous fun z ↦ TotalSpace.mk' G (g z)
-      (((tangentComplexStructure hK hs ht).fiberEquiv (g z)).symm (w z)) := by
-  refine ((tangentComplexStructure hK hs ht).totalSpaceHomeomorph G).symm.continuous.comp hw
-    |>.congr fun z ↦ ?_
-  rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply]
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- A tangent vector `(a, b)` of `(ℝ / ℤ) × Y_φ`, as a point of the tangent bundle of the product,
-is the image of the pair of points `(⟨x.1, a⟩, ⟨x.2, b⟩)` of the tangent bundles of the factors. -/
-private theorem mk_tangentSpaceProdEquiv_symm (x : UnitAddCircle × SmoothMappingTorus φ)
-    (a : TangentSpace 𝓘(ℝ) x.1) (b : TangentSpace (𝓘(ℝ).prod I) x.2) :
-    (⟨x, (Manifold.tangentSpaceProdEquiv x).symm (a, b)⟩ :
-        TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ)) =
-      (equivTangentBundleProd 𝓘(ℝ) UnitAddCircle (𝓘(ℝ).prod I) (SmoothMappingTorus φ)).symm
-        (⟨x.1, a⟩, ⟨x.2, b⟩) := by
-  rw [Manifold.tangentSpaceProdEquiv_symm_apply]
-  -- Both sides are `⟨(x.1, x.2), (a, b)⟩` once `equivTangentBundleProd` is unfolded.
-  rfl
-
 /-- The vector field `∂_s` is continuous. -/
 private theorem continuous_circleVector :
     Continuous fun x : UnitAddCircle × SmoothMappingTorus φ ↦
@@ -289,13 +263,13 @@ private theorem continuous_circleVector :
       Continuous fun u : UnitAddCircle ↦ (⟨u, (1 : ℝ)⟩ : TangentBundle 𝓘(ℝ) UnitAddCircle) := by
     simpa only [AddCircle.timeVectorField_apply] using
       (AddCircle.contMDiff_timeVectorField 1 (n := 0)).continuous
-  refine continuous_totalSpaceMk_fiberEquiv_symm G (g := id) ?_
+  refine (tangentComplexStructure hK hs ht).continuous_totalSpaceMk_fiberEquiv_symm G (g := id) ?_
   refine ((contMDiff_equivTangentBundleProd_symm (n := ∞)).continuous.comp
     ((hc.comp continuous_fst).prodMk
       ((Bundle.contMDiff_zeroSection ℝ (TangentSpace (𝓘(ℝ).prod I) :
         SmoothMappingTorus φ → Type) (IB := 𝓘(ℝ).prod I) (n := 0)).continuous.comp
         continuous_snd))).congr fun x ↦ ?_
-  exact (mk_tangentSpaceProdEquiv_symm x _ _).symm
+  exact (Manifold.mk_tangentSpaceProdEquiv_symm x _ _).symm
 
 /-- The vertical lift is continuous on the total space of the pullback of the vertical bundle to
 `(ℝ / ℤ) × Y_φ`. -/
@@ -305,7 +279,8 @@ private theorem continuous_verticalLift :
           fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker) ↦
       TotalSpace.mk' G p.proj (((tangentComplexStructure hK hs ht).fiberEquiv p.proj).symm
         (verticalLift p.proj p.snd)) := by
-  refine continuous_totalSpaceMk_fiberEquiv_symm G (g := TotalSpace.proj) ?_
+  refine (tangentComplexStructure hK hs ht).continuous_totalSpaceMk_fiberEquiv_symm G
+    (g := TotalSpace.proj) ?_
   have hproj := Pullback.continuous_proj (Fin (finrank ℝ E) → ℝ)
     (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker)
     (⇑(ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ, SmoothMappingTorus φ)))
@@ -318,7 +293,7 @@ private theorem continuous_verticalLift :
     ((((Bundle.contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ) : UnitAddCircle → Type)
       (IB := 𝓘(ℝ)) (n := 0)).continuous.comp continuous_fst).comp hproj).prodMk hV)).congr
         fun p ↦ ?_
-  exact (mk_tangentSpaceProdEquiv_symm p.proj _ _).symm
+  exact (Manifold.mk_tangentSpaceProdEquiv_symm p.proj _ _).symm
 
 /-- The wedge `v ↦ ∂_s ∧ v` is continuous on total spaces. -/
 private theorem continuous_verticalWedge (hG : finrank ℂ G = 2) :
