@@ -145,7 +145,7 @@ noncomputable def cornerExtension :
 theorem cornerExtension_inl : (cornerExtension (R := R) (n := n)).inl = cornerHom := by
   refine MonoidHom.ext fun t ↦ ?_
   rw [cornerExtension, GroupExtension.ofMulEquivKer_inl]
-  rfl
+  simp [MonoidHom.ofInjective_apply, MulEquiv.subgroupCongr_apply]
 
 @[simp]
 theorem cornerExtension_rightHom :
@@ -401,37 +401,27 @@ section Naturality
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-omit [NeZero n] in
-/-- Base change along a ring homomorphism maps the centre into the centre. -/
-theorem center_le_comap_map (f : R →+* S) :
-    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) ≤
-      (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) S)).comap (map f) := by
-  rw [center_eq_superdiagonalSubgroup, center_eq_superdiagonalSubgroup]
-  exact superdiagonalSubgroup_le_comap_map f n
-
 /-- Base change carries the corner section to the corner section. -/
 theorem map_cornerSection (f : R →+* S)
     (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
-    map f (cornerSection q) =
-      cornerSection (QuotientGroup.map _ _ (map f) (center_le_comap_map f) q) := by
+    map f (cornerSection q) = cornerSection (centerQuotientMap f q) := by
   refine eq_cornerSection_iff.2 ⟨?_, ?_⟩
   · conv_rhs => rw [← mk_cornerSection q]
-    rw [QuotientGroup.map_mk]
+    rw [centerQuotientMap_mk]
   · rw [map_apply, cornerSection_apply_zero_last, map_zero]
 
 /-- **The factor set of the corner extension is natural in the ring**: a ring homomorphism
 `f : R → S` carries it to the pullback of the factor set over `S` along the induced map of the
-quotients by the centres. -/
+quotients by the centres (`TauCeti.UpperUnitriangularGroup.centerQuotientMap`). -/
 theorem toAdd_cornerFactorSet_map (f : R →+* S)
     (x y : upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
-    (cornerFactorSet (QuotientGroup.map _ _ (map f) (center_le_comap_map f) x,
-        QuotientGroup.map _ _ (map f) (center_le_comap_map f) y)).toAdd =
+    (cornerFactorSet (centerQuotientMap f x, centerQuotientMap f y)).toAdd =
       f (cornerFactorSet (x, y)).toAdd := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
   obtain ⟨v, rfl⟩ := QuotientGroup.mk_surjective y
-  simp only [QuotientGroup.map_mk, cornerFactorSet_mk, toAdd_ofAdd, map_sum, map_mul, map_apply]
+  simp only [centerQuotientMap_mk, cornerFactorSet_mk, toAdd_ofAdd, map_sum, map_mul, map_apply]
 
 end Naturality
 
