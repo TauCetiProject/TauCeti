@@ -20,6 +20,11 @@ of `M` read additively.
 
 * `MulDistribMulActionHom.toRepHom f`: the morphism of representations given by an equivariant
   homomorphism `f : M →*[G] N`.
+
+## Main results
+
+* `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
+  preserves identities and composition.
 -/
 
 public section
@@ -42,5 +47,14 @@ noncomputable def toRepHom : Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribM
 theorem toRepHom_hom_apply (x : Additive M) :
     (toRepHom f).hom x = Additive.ofMul (f x.toMul) :=
   (rfl)
+
+@[simp]
+theorem toRepHom_id : (MulDistribMulActionHom.id G : M →*[G] M).toRepHom = 𝟙 _ :=
+  Rep.hom_ext rfl
+
+@[simp]
+theorem toRepHom_comp {P : Type} [CommGroup P] [MulDistribMulAction G P] (g : N →*[G] P) :
+    (g.comp f).toRepHom = f.toRepHom ≫ g.toRepHom :=
+  Rep.hom_ext rfl
 
 end MulDistribMulActionHom

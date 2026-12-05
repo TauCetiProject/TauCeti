@@ -43,11 +43,8 @@ theorem IsProjectiveRep.cohomologyClass_eq_of_toPGL_eq {ρ ρ' : G → V ≃ₗ[
     rw [IsProjectiveRep.toPGL_apply, IsProjectiveRep.toPGL_apply] at hg
     obtain ⟨c, hc⟩ := ProjGenLinGroup.mk_eq_mk_iff.1 hg.symm
     refine ⟨c, b.toGL.injective ?_⟩
-    have hz : GeneralLinearGroup.scalar ι c ∈ Subgroup.center (GL ι k) := by
-      rw [GeneralLinearGroup.center_eq_range_scalar]
-      exact ⟨c, rfl⟩
     rw [← hc, ← LinearEquiv.mul_eq_trans, map_mul, Module.Basis.toGL_smulOfUnit]
-    exact Subgroup.mem_center_iff.1 hz _
+    exact (GeneralLinearGroup.scalar_commute (n := ι) c _).symm
   choose c hc using hc
   exact h.cohomologyClass_eq_of_eq_smul h' c hc
 
