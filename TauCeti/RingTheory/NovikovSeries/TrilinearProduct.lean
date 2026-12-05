@@ -494,27 +494,55 @@ private theorem coeff_tripleConvolution_single_zero
     (tripleConvolution L (single 0 x) (single 0 y) (single 0 z)).coeff h = L.coeff h x y z := by
   simp [tripleConvolution, convolutionₗ_apply, coeff_convolution_single_zero_right]
 
+/-- The series of trilinear maps `x y z ↦ (x ⋆_B y) ⋆_A z`: the convolution of `T = (⋆_A)_A`
+with itself along `(f, g) ↦ (x ↦ f ∘ g x)`. -/
+private def assocLeftSeries : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N :=
+  convolutionₗ (LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ
+    LinearMap.llcomp R M M (M →ₗ[R] M)) (mapLinearEquiv p.trilinearProduct Ω)
+    (mapLinearEquiv p.trilinearProduct Ω)
+
+/-- The series of trilinear maps `x y z ↦ x ⋆_A (y ⋆_B z)`: the convolution of `T = (⋆_A)_A`
+with itself along `(g, f) ↦ (x y ↦ f x ∘ g y)`. -/
+private def assocRightSeries : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N :=
+  convolutionₗ (LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ
+    (LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M) ∘ₗ LinearMap.llcomp R M M M).flip)
+    (mapLinearEquiv p.trilinearProduct Ω) (mapLinearEquiv p.trilinearProduct Ω)
+
 /-- `(a ⋆ b) ⋆ c` is the triple convolution of the series of trilinear maps
 `x y z ↦ (x ⋆_B y) ⋆_A z`. -/
-private theorem exists_trilinearProduct_trilinearProduct_eq_tripleConvolution :
-    ∃ L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N, ∀ a b c,
-      Ω.trilinearProduct p (Ω.trilinearProduct p a b) c = tripleConvolution L a b c := by
+private theorem trilinearProduct_trilinearProduct_eq_tripleConvolution
+    (a b c : NovikovSeries M H N) :
+    Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
+      tripleConvolution (assocLeftSeries Ω p) a b c := by
   set T := mapLinearEquiv p.trilinearProduct Ω
   -- `β₁ f s = f ∘ s`, and `β₂ f g = (x ↦ f ∘ g x)`, so that `β₂ f g x y z = f (g x y) z`
   let β₁ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
     LinearMap.llcomp R M M (M →ₗ[R] M)
   let β₂ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
     LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ β₁
-  refine ⟨convolutionₗ β₂ T T, fun a b c => ?_⟩
-  rw [trilinearProduct_apply, trilinearProduct_apply, tripleConvolution,
-    ← convolutionₗ_assoc β₁ LinearMap.id LinearMap.id LinearMap.id (fun _ _ _ => rfl),
-    ← convolutionₗ_assoc β₂ LinearMap.id LinearMap.id β₁ (fun _ _ _ => rfl)]
+  have hβ₁ (f : M →ₗ[R] M →ₗ[R] M) (s : M →ₗ[R] M) (x : M) : β₁ f s x = f (s x) := by
+    simp only [β₁, LinearMap.llcomp_apply]
+  have hβ₂ (f g : M →ₗ[R] M →ₗ[R] M) (x : M) : β₂ f g x = β₁ f (g x) := by
+    simp only [β₂, LinearMap.comp_apply, LinearMap.llcomp_apply']
+  calc Ω.trilinearProduct p (Ω.trilinearProduct p a b) c
+      = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id T
+          (convolutionₗ LinearMap.id (convolutionₗ LinearMap.id T a) b)) c := by
+        rw [trilinearProduct_apply, trilinearProduct_apply]
+    _ = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id
+          (convolutionₗ β₁ T (convolutionₗ LinearMap.id T a)) b) c := by
+        rw [convolutionₗ_assoc β₁ LinearMap.id LinearMap.id LinearMap.id hβ₁]
+    _ = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id
+          (convolutionₗ LinearMap.id (convolutionₗ β₂ T T) a) b) c := by
+        rw [convolutionₗ_assoc β₂ LinearMap.id LinearMap.id β₁ hβ₂]
+    _ = tripleConvolution (assocLeftSeries Ω p) a b c := by
+        rw [tripleConvolution, assocLeftSeries]
 
 /-- `a ⋆ (b ⋆ c)` is the triple convolution of the series of trilinear maps
 `x y z ↦ x ⋆_A (y ⋆_B z)`. -/
-private theorem exists_trilinearProduct_trilinearProduct_eq_tripleConvolution' :
-    ∃ L : NovikovSeries (M →ₗ[R] M →ₗ[R] M →ₗ[R] M) H N, ∀ a b c,
-      Ω.trilinearProduct p a (Ω.trilinearProduct p b c) = tripleConvolution L a b c := by
+private theorem trilinearProduct_trilinearProduct_eq_tripleConvolution'
+    (a b c : NovikovSeries M H N) :
+    Ω.trilinearProduct p a (Ω.trilinearProduct p b c) =
+      tripleConvolution (assocRightSeries Ω p) a b c := by
   set T := mapLinearEquiv p.trilinearProduct Ω
   -- `κ u v = u ∘ v`, `γ u g = (y ↦ u ∘ g y)` and `δ g f = (x ↦ γ (f x) g)`, so that
   -- `δ g f x y z = f x (g y z)`
@@ -523,11 +551,30 @@ private theorem exists_trilinearProduct_trilinearProduct_eq_tripleConvolution' :
     LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M) ∘ₗ κ
   let δ : (M →ₗ[R] M →ₗ[R] M) →ₗ[R] (M →ₗ[R] M →ₗ[R] M) →ₗ[R] M →ₗ[R] M →ₗ[R] M →ₗ[R] M :=
     LinearMap.llcomp R M (M →ₗ[R] M) (M →ₗ[R] M →ₗ[R] M) ∘ₗ γ.flip
-  refine ⟨convolutionₗ δ T T, fun a b c => ?_⟩
-  rw [trilinearProduct_apply, trilinearProduct_apply, tripleConvolution,
-    ← convolutionₗ_assoc κ LinearMap.id LinearMap.id LinearMap.id (fun _ _ _ => rfl),
-    ← convolutionₗ_assoc γ LinearMap.id LinearMap.id κ (fun _ _ _ => rfl), ← convolutionₗ_flip γ,
-    ← convolutionₗ_assoc δ LinearMap.id LinearMap.id γ.flip (fun _ _ _ => rfl)]
+  have hκ (u v : M →ₗ[R] M) (x : M) : κ u v x = u (v x) := by
+    simp only [κ, LinearMap.llcomp_apply]
+  have hγ (u : M →ₗ[R] M) (g : M →ₗ[R] M →ₗ[R] M) (y : M) : γ u g y = κ u (g y) := by
+    simp only [γ, LinearMap.comp_apply, LinearMap.llcomp_apply']
+  have hδ (g f : M →ₗ[R] M →ₗ[R] M) (x : M) : δ g f x = γ.flip g (f x) := by
+    simp only [δ, LinearMap.comp_apply, LinearMap.llcomp_apply']
+  calc Ω.trilinearProduct p a (Ω.trilinearProduct p b c)
+      = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id T a)
+          (convolutionₗ LinearMap.id (convolutionₗ LinearMap.id T b) c) := by
+        rw [trilinearProduct_apply, trilinearProduct_apply]
+    _ = convolutionₗ LinearMap.id
+          (convolutionₗ κ (convolutionₗ LinearMap.id T a) (convolutionₗ LinearMap.id T b)) c := by
+        rw [convolutionₗ_assoc κ LinearMap.id LinearMap.id LinearMap.id hκ]
+    _ = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id
+          (convolutionₗ γ (convolutionₗ LinearMap.id T a) T) b) c := by
+        rw [convolutionₗ_assoc γ LinearMap.id LinearMap.id κ hγ]
+    _ = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id
+          (convolutionₗ γ.flip T (convolutionₗ LinearMap.id T a)) b) c := by
+        rw [convolutionₗ_flip γ]
+    _ = convolutionₗ LinearMap.id (convolutionₗ LinearMap.id
+          (convolutionₗ LinearMap.id (convolutionₗ δ T T) a) b) c := by
+        rw [convolutionₗ_assoc δ LinearMap.id LinearMap.id γ.flip hδ]
+    _ = tripleConvolution (assocRightSeries Ω p) a b c := by
+        rw [tripleConvolution, assocRightSeries]
 
 /-- **Associativity from constant series.** The product of Novikov series is associative as soon
 as it is associative on constant series. -/
@@ -538,13 +585,13 @@ theorem trilinearProduct_assoc_of_single
     (a b c : NovikovSeries M H N) :
     Ω.trilinearProduct p (Ω.trilinearProduct p a b) c =
       Ω.trilinearProduct p a (Ω.trilinearProduct p b c) := by
-  obtain ⟨L, hL⟩ := exists_trilinearProduct_trilinearProduct_eq_tripleConvolution Ω p
-  obtain ⟨L', hL'⟩ := exists_trilinearProduct_trilinearProduct_eq_tripleConvolution' Ω p
-  have hLL' : L = L' := by
+  have hLR : assocLeftSeries Ω p = assocRightSeries Ω p := by
     ext g x y z
-    rw [← coeff_tripleConvolution_single_zero, ← coeff_tripleConvolution_single_zero, ← hL, ← hL',
-      h]
-  rw [hL, hL', hLL']
+    rw [← coeff_tripleConvolution_single_zero, ← coeff_tripleConvolution_single_zero,
+      ← trilinearProduct_trilinearProduct_eq_tripleConvolution,
+      ← trilinearProduct_trilinearProduct_eq_tripleConvolution', h]
+  rw [trilinearProduct_trilinearProduct_eq_tripleConvolution,
+    trilinearProduct_trilinearProduct_eq_tripleConvolution', hLR]
 
 /-- **Associativity of the product.** The product of Novikov series is associative exactly when,
 for every exponent `h`,
