@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Slice.WithLp
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 
 /-!
 # Quantization of coefficients that depend on one factor of a product
@@ -74,30 +76,6 @@ variable {E D : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [NormedSpace ℂ W]
 
-/-! ### Fubini on the Euclidean product -/
-
-/-- Fubini's theorem on `WithLp 2 (E × D)`, integrating in the second variable first. -/
-private theorem integral_eq_integral_integral_toLp
-    {f : WithLp 2 (E × D) → W} (hf : Integrable f) :
-    ∫ z, f z = ∫ x, ∫ y, f (toLp 2 (x, y)) := by
-  have hint : Integrable (fun q : E × D ↦ f (toLp 2 q)) (volume.prod volume) :=
-    (volume_preserving_toLp E D).integrable_comp_emb
-      (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding |>.mpr hf
-  rw [← (volume_preserving_toLp E D).integral_comp
-    (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding, Measure.volume_eq_prod,
-    integral_prod _ hint]
-
-/-- Fubini's theorem on `WithLp 2 (E × D)`, integrating in the first variable first. -/
-private theorem integral_eq_integral_integral_toLp_symm
-    {f : WithLp 2 (E × D) → W} (hf : Integrable f) :
-    ∫ z, f z = ∫ y, ∫ x, f (toLp 2 (x, y)) := by
-  have hint : Integrable (fun q : E × D ↦ f (toLp 2 q)) (volume.prod volume) :=
-    (volume_preserving_toLp E D).integrable_comp_emb
-      (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding |>.mpr hf
-  rw [← (volume_preserving_toLp E D).integral_comp
-    (MeasurableEquiv.toLp 2 (E × D)).measurableEmbedding, Measure.volume_eq_prod,
-    integral_prod_symm _ hint]
-
 /-! ### Coefficients of one factor -/
 
 omit [CompleteSpace V] in
@@ -108,14 +86,8 @@ private theorem norm_le_of_norm_le_norm {X G : Type*} [NormedAddCommGroup X]
     (hC : ∀ ξ, ‖a (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) {ξ : X} {ζ : G} (h : ‖ξ‖ ≤ ‖ζ‖) :
     ‖a (x, ξ)‖ ≤ C * (1 + ‖ζ‖ ^ 2) ^ (max m 0 / 2) := by
   have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC ξ)) (by positivity)
-  refine (hC ξ).trans (mul_le_mul_of_nonneg_left ?_ hC0)
-  calc (1 + ‖ξ‖ ^ 2) ^ (m / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ (max m 0 / 2) :=
-        Real.rpow_le_rpow_of_exponent_le (by nlinarith [sq_nonneg ‖ξ‖])
-          (by have := le_max_left m 0; linarith)
-    _ ≤ (1 + ‖ζ‖ ^ 2) ^ (max m 0 / 2) :=
-        Real.rpow_le_rpow (by positivity)
-          (by have := pow_le_pow_left₀ (norm_nonneg ξ) h 2; linarith)
-          (div_nonneg (le_max_right m 0) zero_le_two)
+  exact (hC ξ).trans (mul_le_mul_of_nonneg_left
+    (Real.one_add_sq_rpow_le_one_add_sq_rpow_max_of_abs_le (by simpa using h) m) hC0)
 
 /-- **A coefficient of the first factor acts in the first variable.** Let `a(x, ξ)` be a
 coefficient on `E × E` with `ξ ↦ a(x₁, ξ)` measurable and of polynomial growth at the point `x₁`.
@@ -147,7 +119,7 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL {a : E × E → V →L[ℂ] W}
       fstL_apply, prod_inner_apply, toLp_fst, ← toLp_smul, Prod.smul_mk, AddChar.map_add_eq_mul,
       Circle.smul_def, Circle.coe_mul, map_smul, smul_smul, ofLp_fst, ofLp_snd]
   rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def,
-    integral_eq_integral_integral_toLp hint]
+    hint.integral_eq_integral_integral_toLp]
   refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
   have hφ : Integrable fun η : D ↦ 𝐞 ⟪η, z.snd⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
     simpa [inner_neg_right] using
@@ -189,7 +161,7 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL {a : D × D → V →L[ℂ] W}
       sndL_apply, prod_inner_apply, toLp_snd, ← toLp_smul, Prod.smul_mk, AddChar.map_add_eq_mul,
       Circle.smul_def, Circle.coe_mul, map_smul, smul_smul, ofLp_fst, ofLp_snd, mul_comm]
   rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def,
-    integral_eq_integral_integral_toLp_symm hint]
+    hint.integral_eq_integral_integral_toLp_symm]
   refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
   have hφ : Integrable fun ξ : E ↦ 𝐞 ⟪ξ, z.fst⟫ • 𝓕 u (toLp 2 (ξ, η)) := by
     simpa [inner_neg_right] using
