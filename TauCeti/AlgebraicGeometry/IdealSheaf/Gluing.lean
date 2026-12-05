@@ -335,16 +335,12 @@ subscheme of the glued ideal sheaf exactly when, for each member `𝒰.X i` of t
 restriction `T ×_X 𝒰.X i ⟶ 𝒰.X i` factors through the closed subscheme of `J i`. -/
 theorem glueOfLocallyDirected_le_ker_iff {T : Scheme.{u}} (g : T ⟶ X) :
     glueOfLocallyDirected 𝒰 J hJ ≤ g.ker ↔ ∀ i, J i ≤ (pullback.snd g (𝒰.f i)).ker := by
-  -- an ideal sheaf lies in the kernel of a morphism exactly when its inverse image vanishes
-  have hbot {Y Z : Scheme.{u}} (I : Z.IdealSheafData) (f : Y ⟶ Z) :
-      I ≤ f.ker ↔ I.comap f = ⊥ := by
-    rw [← map_bot, le_map_iff_comap_le, le_bot_iff]
   -- the inverse image along `T ×_X 𝒰.X i ⟶ T` is the inverse image of `J i` along the projection
   -- to `𝒰.X i`
   have hcomap (i : 𝒰.I₀) : ((glueOfLocallyDirected 𝒰 J hJ).comap g).comap
       (pullback.fst g (𝒰.f i)) = (J i).comap (pullback.snd g (𝒰.f i)) := by
     rw [← comap_comp, pullback.condition, comap_comp, comap_glueOfLocallyDirected]
-  simp only [hbot]
+  simp only [le_ker_iff_comap_eq_bot]
   refine ⟨fun h i ↦ by rw [← hcomap, h, comap_bot], fun h ↦ ?_⟩
   refine ext_of_comap_openCover (𝒰.pullback₁ g) fun i ↦ ?_
   rw [comap_bot]

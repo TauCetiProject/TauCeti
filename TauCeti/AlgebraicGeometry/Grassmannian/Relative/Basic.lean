@@ -326,12 +326,6 @@ theorem grassmannian_hom_ext {Y : Scheme.{u}} {f g : grassmannian E k ⟶ Y}
     fun U ↦ by simp [grassmannianCocone_ι_app, h U]
   rwa [cancel_epi] at this
 
-/-- **The parts over the affine opens cover the relative Grassmannian.** Every point of the
-relative Grassmannian lies in the image of `G(k, Γ(E, U))` for some affine open `U` of `X`. -/
-theorem exists_mem_range_grassmannianι (x : grassmannian E k) :
-    ∃ U : X.affineOpens, x ∈ Set.range (grassmannianι E k U) :=
-  (grassmannianGluingData E k).cover.exists_eq x
-
 /-- **The relative Grassmannian over an affine open.** For an affine open `U` of `X`, the part of
 the relative Grassmannian over `U` is `G(k, Γ(E, U))`: the square formed by the inclusion of
 `U ≅ Spec Γ(X, U)` and the structure morphisms is a pullback square. -/
@@ -352,20 +346,6 @@ theorem iSup_opensRange_grassmannianι_eq_top :
     ⨆ U : X.affineOpens, (grassmannianι E k U).opensRange = ⊤ :=
   (grassmannianGluingData E k).cover.iSup_opensRange
 
-/-- **The parts over the affine opens are locally directed.** A point of the intersection of the
-parts of the relative Grassmannian over two affine opens `U` and `V` of `X` comes from its part
-over an affine open `W ≤ U, V`. -/
-theorem exists_grassmannianChartMap_lift_eq {U V : X.affineOpens}
-    (x : ↥(Limits.pullback (grassmannianι E k U) (grassmannianι E k V))) :
-    ∃ (W : X.affineOpens) (hWU : W ⟶ U) (hWV : W ⟶ V) (y : grassmannianChart E k W),
-      (pullback.lift (grassmannianChartMap E k (leOfHom hWU))
-        (grassmannianChartMap E k (leOfHom hWV)) (by simp) :
-          grassmannianChart E k W ⟶ Limits.pullback (grassmannianι E k U)
-            (grassmannianι E k V)) y = x :=
-  -- the parts over the affine opens form the open cover of the glued scheme by the members of the
-  -- gluing datum, which is locally directed along the comparison morphisms
-  (grassmannianGluingData E k).cover.exists_lift_trans_eq x
-
 /-- The open cover of the relative Grassmannian by the Grassmannians `G(k, Γ(E, U))` of the sections
 over the affine opens `U` of `X`, with members `grassmannianChart E k U`
 (`AlgebraicGeometry.Scheme.Modules.grassmannianOpenCover_X`), inclusions `grassmannianι E k U`
@@ -376,10 +356,10 @@ the relative Grassmannian, such as ideal sheaves, can be glued along it. -/
   I₀ := X.directedAffineCover.I₀
   X := grassmannianChart E k
   f := grassmannianι E k
-  mem₀ := by
-    rw [presieve₀_mem_precoverage_iff]
-    exact ⟨exists_mem_range_grassmannianι E k,
-      isOpenImmersion_grassmannianι E k⟩
+  -- `I₀`, `X` and `f` are spelled out so that they compute for consumers; the covering property
+  -- is that of Mathlib's cover of the glued scheme, read off the private gluing datum by a proof
+  -- term, which is elaborated privately
+  mem₀ := by exact (grassmannianGluingData E k).cover.mem₀
 
 instance : Category (grassmannianOpenCover E k).I₀ :=
   inferInstanceAs (Category X.directedAffineCover.I₀)
@@ -395,7 +375,8 @@ noncomputable instance : (grassmannianOpenCover E k).LocallyDirected where
   trans_id U := grassmannianChartMap_self E k U
   trans_comp h h' := (grassmannianChartMap_comp E k (leOfHom h) (leOfHom h')).symm
   w h := grassmannianChartMap_grassmannianι E k (leOfHom h)
-  directed := exists_grassmannianChartMap_lift_eq E k
+  -- local directedness is that of Mathlib's cover of the glued scheme
+  directed := by exact (grassmannianGluingData E k).cover.exists_lift_trans_eq
   property_trans h := isOpenImmersion_grassmannianChartMap E k (leOfHom h)
 
 /-- The member of `grassmannianOpenCover` at an affine open `U` is `G(k, Γ(E, U))`. -/
