@@ -82,6 +82,11 @@ theorem rescale_apply (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : �
     (v w : TangentSpace I x) : g.rescale f hf hf0 x v w = f x * g x v w :=
   (rfl)
 
+/-- The bilinear form of the rescaled metric `f • g` at `x` is `f x` times that of `g`. -/
+theorem rescale_apply_eq_smul (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
+    (x : M) : g.rescale f hf hf0 x = f x • g x :=
+  (rfl)
+
 /-- Rescaling by the constant function `1` does not change the metric. -/
 @[simp]
 theorem rescale_one : g.rescale (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) = g :=
@@ -157,9 +162,10 @@ theorem signature_rescale_of_neg {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f
 
 /-- Rescaling by a nowhere vanishing function keeps strongness: `f • g` is strong exactly when
 `g` is. -/
+@[simp]
 theorem isStrong_rescale_iff {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0) :
     (g.rescale f hf hf0).IsStrong ↔ g.IsStrong := by
-  rw [isStrong_iff, isStrong_iff]
+  simp only [isStrong_iff, rescale_apply_eq_smul]
   exact forall_congr' fun x ↦ ContinuousLinearMap.isInvertible_smul_iff (hf0 x)
 
 /-- The conformal change `e^{2u} g` of a nondegenerate metric `g` of class `C^k` by a function `u`
@@ -206,14 +212,16 @@ theorem ofLE_conformal {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) k u) {l : ℕ
 /-- A conformal change keeps the signature at every point. -/
 @[simp]
 theorem signature_conformal {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) k u) :
-    (g.conformal u hu).signature = g.signature :=
-  g.signature_rescale_of_pos _ fun _ ↦ Real.exp_pos _
+    (g.conformal u hu).signature = g.signature := by
+  rw [conformal_eq_rescale]
+  exact g.signature_rescale_of_pos _ fun _ ↦ Real.exp_pos _
 
 /-- A conformal change keeps strongness. -/
 @[simp]
 theorem isStrong_conformal_iff {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) k u) :
-    (g.conformal u hu).IsStrong ↔ g.IsStrong :=
-  g.isStrong_rescale_iff _ _
+    (g.conformal u hu).IsStrong ↔ g.IsStrong := by
+  rw [conformal_eq_rescale]
+  exact g.isStrong_rescale_iff _ _
 
 end ContMDiffNondegenerateMetric
 
