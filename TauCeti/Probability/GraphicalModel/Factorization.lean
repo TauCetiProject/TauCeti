@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Probability.GraphicalModel.UndirectedMarkov
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # Factorization of a law according to an undirected graph
@@ -174,20 +175,17 @@ constant is absorbed into the factor of the empty set, which is complete. -/
 theorem Factorizes.smul (h : G.Factorizes p) (c : ℝ≥0) : G.Factorizes (c • p) := by
   classical
   obtain ⟨ψ, hψ, h1, hp⟩ := factorizes_iff_exists_prod_univ.1 h
-  refine factorizes_iff_exists_prod_univ.2 ⟨Function.update ψ ∅ (c • ψ ∅), fun C => ?_,
-    fun C hC => ?_, fun x => ?_⟩
+  refine factorizes_iff_exists_prod_univ.2 ⟨Function.update ψ ∅ (ψ ∅ * fun _ => c),
+    fun C => ?_, fun C hC => ?_, fun x => ?_⟩
   · rcases eq_or_ne C ∅ with rfl | hC
     · rw [Function.update_self]
-      exact fun x y hxy => by simp only [Pi.smul_apply, hψ ∅ hxy]
+      exact fun x y hxy => by simp only [Pi.mul_apply, hψ ∅ hxy]
     · rw [Function.update_of_ne hC]
       exact hψ C
   · rw [Function.update_of_ne (by rintro rfl; simp at hC)]
     exact h1 C hC
-  · rw [Pi.smul_apply, hp, ← mul_prod_erase _ _ (mem_univ ∅),
-      ← mul_prod_erase _ _ (mem_univ ∅), Function.update_self, smul_eq_mul, Pi.smul_apply,
-      smul_eq_mul, mul_assoc]
-    congr 2
-    exact prod_congr rfl fun C hC => by rw [Function.update_of_ne (ne_of_mem_erase hC)]
+  · rw [← Finset.prod_apply x, prod_update_mul_of_mem (mem_univ ∅), Pi.mul_apply,
+      Finset.prod_apply, ← hp, Pi.smul_apply, smul_eq_mul, mul_comm]
 
 /-! ### Factorization implies the global Markov property -/
 
