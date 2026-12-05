@@ -88,6 +88,26 @@ section Semiring
 variable [Semiring k] [Semiring A] [Semiring E] [AddCommMonoid M] [Module k M] [Module A M]
   [Module E M] [SMul k A] [IsScalarTower k A M] [SMulCommClass E A M]
 
+/-- The zero `A`-submodule is finitely generated over `k`. -/
+private theorem fg_restrictScalars_bot : ((⊥ : Submodule A M).restrictScalars k).FG := by
+  rw [restrictScalars_bot]
+  exact fg_bot
+
+variable {k A M} in
+/-- Finite generation over `k` passes to the sup of two `A`-submodules. -/
+private theorem fg_restrictScalars_sup {N N' : Submodule A M} (hN : (N.restrictScalars k).FG)
+    (hN' : (N'.restrictScalars k).FG) : ((N ⊔ N').restrictScalars k).FG := by
+  rw [restrictScalars_sup]
+  exact hN.sup hN'
+
+variable {k A M} in
+/-- Finite generation over `k` passes to the image of an `A`-submodule under an `A`-linear map. -/
+private theorem fg_restrictScalars_map {M' : Type*} [AddCommMonoid M'] [Module k M'] [Module A M']
+    [IsScalarTower k A M'] {N : Submodule A M} (hN : (N.restrictScalars k).FG) (f : M →ₗ[A] M') :
+    ((N.map f).restrictScalars k).FG := by
+  rw [restrictScalars_map]
+  exact hN.map _
+
 /-- The *locally finite part* of `M`: the vectors lying in some `A`-submodule of `M` that is
 finitely generated over `k`. It is a submodule over every semiring `E` whose action commutes with
 that of `A`. -/
@@ -95,15 +115,11 @@ def locallyFinitePart : Submodule E M where
   carrier := {v | ∃ N : Submodule A M, (N.restrictScalars k).FG ∧ v ∈ N}
   add_mem' := by
     rintro v w ⟨N, hN, hv⟩ ⟨N', hN', hw⟩
-    refine ⟨N ⊔ N', ?_, add_mem (mem_sup_left hv) (mem_sup_right hw)⟩
-    rw [restrictScalars_sup]
-    exact hN.sup hN'
-  zero_mem' := ⟨⊥, by rw [restrictScalars_bot]; exact fg_bot, zero_mem _⟩
+    exact ⟨N ⊔ N', fg_restrictScalars_sup hN hN', add_mem (mem_sup_left hv) (mem_sup_right hw)⟩
+  zero_mem' := ⟨⊥, fg_restrictScalars_bot k A M, zero_mem _⟩
   smul_mem' c v := by
     rintro ⟨N, hN, hv⟩
-    refine ⟨N.map (DistribSMul.toLinearMap A M c), ?_, mem_map_of_mem hv⟩
-    rw [restrictScalars_map]
-    exact hN.map _
+    exact ⟨_, fg_restrictScalars_map hN (DistribSMul.toLinearMap A M c), mem_map_of_mem hv⟩
 
 variable {k A E M}
 
@@ -129,9 +145,7 @@ theorem map_mem_locallyFinitePart {E' M' : Type*} [Semiring E'] [AddCommMonoid M
     [Module A M'] [Module E' M'] [IsScalarTower k A M'] [SMulCommClass E' A M'] (f : M →ₗ[A] M')
     {v : M} (hv : v ∈ locallyFinitePart k A E M) : f v ∈ locallyFinitePart k A E' M' := by
   obtain ⟨N, hN, hv⟩ := hv
-  refine ⟨N.map f, ?_, mem_map_of_mem hv⟩
-  rw [restrictScalars_map]
-  exact hN.map _
+  exact ⟨N.map f, fg_restrictScalars_map hN f, mem_map_of_mem hv⟩
 
 /-- Finitely many locally finite vectors lie in a single `A`-submodule finitely generated
 over `k`. -/
@@ -139,13 +153,12 @@ theorem exists_fg_of_subset_locallyFinitePart {s : Set M} (hs : s.Finite)
     (h : s ⊆ locallyFinitePart k A E M) :
     ∃ N : Submodule A M, (N.restrictScalars k).FG ∧ s ⊆ N := by
   induction s, hs using Set.Finite.induction_on with
-  | empty => exact ⟨⊥, by rw [restrictScalars_bot]; exact fg_bot, Set.empty_subset _⟩
+  | empty => exact ⟨⊥, fg_restrictScalars_bot k A M, Set.empty_subset _⟩
   | @insert v s _ _ ih =>
     obtain ⟨N, hN, hv⟩ := h (Set.mem_insert v s)
     obtain ⟨N', hN', hs⟩ := ih ((Set.subset_insert v s).trans h)
-    refine ⟨N ⊔ N', ?_, Set.insert_subset (mem_sup_left hv) (hs.trans fun _ ↦ mem_sup_right)⟩
-    rw [restrictScalars_sup]
-    exact hN.sup hN'
+    exact ⟨N ⊔ N', fg_restrictScalars_sup hN hN',
+      Set.insert_subset (mem_sup_left hv) (hs.trans fun _ ↦ mem_sup_right)⟩
 
 end Semiring
 

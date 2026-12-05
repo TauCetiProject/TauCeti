@@ -38,9 +38,10 @@ theorem exists_inv_mul_notMem {N : Submodule ℤ_[p] ℚ_[p]} (hN : N.FG) (h1 : 
     isIntegral_of_smul_mem_submodule N (fun hbot ↦ by simp [hbot] at h1) hN _ fun x hx ↦ by
       simpa only [smul_eq_mul] using h x hx
   obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  have hle := y.norm_le_one
-  rw [PadicInt.norm_def, ← PadicInt.algebraMap_apply, hy, norm_inv, Padic.norm_p, inv_inv] at hle
-  exact absurd hle (not_le.mpr (by exact_mod_cast (Fact.out : p.Prime).one_lt))
+  have hle : ‖(p : ℚ_[p])⁻¹‖ ≤ 1 := by simpa [← hy] using y.norm_le_one
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  simp only [norm_inv, Padic.norm_p, inv_inv] at hle
+  linarith
 
 /-- For `ℚ_p` acting on itself, the only vector lying in a `ℚ_p`-stable finitely generated
 `ℤ_p`-submodule is `0`. -/
