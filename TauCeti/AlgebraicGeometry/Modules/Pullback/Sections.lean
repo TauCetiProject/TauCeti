@@ -268,6 +268,18 @@ lemma pullbackSectionsLE_comp_hom {W : Z.Opens} (hW : W ≤ f ⁻¹ᵁ V)
     (fun a : (pullback (f ≫ g)).obj M ⟶ (pullback (f ≫ g)).obj M ↦ a.app W
       (pullbackSectionsLE (f ≫ g) M U W _ s)) ((pullbackComp f g).app M).inv_hom_id
 
+/-- Pulling a morphism `φ` out of `g^* M` back along `f` and precomposing with the composition
+comparison sends a section pulled back along `f ≫ g` to the pullback along `f` of the value of
+`φ` on its pullback along `g`. -/
+lemma pullbackComp_inv_app_comp_map_app_pullbackSectionsLE {N : Y.Modules}
+    (φ : (pullback g).obj M ⟶ N) {W : Z.Opens} (hW : W ≤ f ⁻¹ᵁ V) (s : Γ(M, U)) :
+    ((pullbackComp f g).inv.app M ≫ (pullback f).map φ).app W
+      (pullbackSectionsLE (f ≫ g) M U W
+        (hW.trans (Set.preimage_mono (show (V : Set Y) ⊆ (g ⁻¹ᵁ U : Set Y) from hV))) s) =
+    pullbackSectionsLE f N V W hW (φ.app V (pullbackSectionsLE g M U V hV s)) := by
+  rw [Modules.Hom.comp_app, ConcreteCategory.comp_apply, pullbackSectionsLE_comp g M U f V hV hW,
+    pullbackSectionsLE_naturality]
+
 /-- Along an open immersion `j`, the comparison `N|_Z ≅ j^* N` sends the restriction of a section
 `s` of `N` over `j(U)` to the pullback of `s` restricted to `U`. -/
 theorem

@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
-public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.MorphismExt
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # The tautological quotient of polynomial projective space
@@ -20,7 +17,9 @@ recovers the given sections, and the isomorphism identifying the sections is uni
 
 The converse to the twisting-sheaf comparison adapts
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
-`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/CoordinateChange.lean`.
+`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/CoordinateChange.lean`. The uniqueness
+of the comparison generalizes `eq_pullbackTwistingSheafOneToProjectiveSpace_hom_iff` of
+`QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/TwistingSheaf.lean`.
 See [Stacks, Lemma 27.13.1](https://stacks.math.columbia.edu/tag/01NE).
 -/
 
@@ -29,78 +28,96 @@ public section
 open CategoryTheory AlgebraicGeometry
 open AlgebraicGeometry.Scheme.Modules
 
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
-
 universe u
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X : Scheme.{u}} {R I : Type u} [CommRing R]
+
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
+local notation "𝒯" => Proj.twistingSheaf 𝒜 1
+local notation "coord" => Proj.polynomialCoordinateSection (R := R) (I := I)
+
+/-- Pullback of the coordinate sections generates the pulled-back twisting sheaf, so a morphism
+out of it is determined by its values on those sections. -/
+theorem pullbackPolynomialTwistingSheaf_hom_ext (g : X ⟶ Proj 𝒜) {N : X.Modules}
+    (p q : (Scheme.Modules.pullback g).obj 𝒯 ⟶ N)
+    (h : ∀ i, p.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) =
+      q.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i))) :
+    p = q := by
+  refine TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top ?_ _ _ h
+  simp only [g.nonvanishingLocus_pullbackSectionsLE,
+    Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
+  exact g.iSup_preimage_eq_top (Proj.iSup_basicOpen_X_eq_top R I)
+
+end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable {X : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
   (s : I → Γ(L.obj, ⊤))
-
-attribute [local instance] MvPolynomial.gradedAlgebra
 
 local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
 local notation "𝒯" => Proj.twistingSheaf 𝒜 1
 local notation "D[" i "]" => Proj.basicOpen 𝒜 (MvPolynomial.X i)
 local notation "coord" => Proj.polynomialCoordinateSection (R := R) (I := I)
 
-/-- A morphism equipped with a twisting-sheaf comparison carrying the tautological coordinates
-to the given sections pulls the coordinate opens back to their nonvanishing loci. -/
+/-- A morphism equipped with a twisting-sheaf comparison carrying a tautological coordinate
+to a given section pulls the coordinate open back to its nonvanishing locus. -/
 theorem preimage_basicOpen_eq_nonvanishingLocus_of_pullback (g : X ⟶ Proj 𝒜)
-    (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj)
-    (hs : ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i)
-    (i : I) :
+    (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj) (i : I)
+    (hs : e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i) :
     g ⁻¹ᵁ D[i] = L.obj.nonvanishingLocus (s i) := by
-  rw [← hs i, nonvanishingLocus_hom_app, g.nonvanishingLocus_pullbackSectionsLE,
-    Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
+  rw [← hs, nonvanishingLocus_hom_app, g.nonvanishingLocus_pullbackSectionsLE,
+    Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq, top_inf_eq]
+
+/-- If a twisting-sheaf comparison carries the pulled-back coordinates to the given sections,
+those sections generate the line bundle. -/
+theorem iSup_nonvanishingLocus_eq_top_of_pullback (g : X ⟶ Proj 𝒜)
+    (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj)
+    (hs : ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i) :
+    ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤ := by
+  have h (i : I) := L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e i (hs i)
+  simpa only [h] using g.iSup_preimage_eq_top (Proj.iSup_basicOpen_X_eq_top R I)
 
 private theorem appLE_awayXRatio_eq_sectionRatio_of_pullback (g : X ⟶ Proj 𝒜)
-    (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj)
-    (hs : ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i)
-    (i j : I) :
+    (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj) (i j : I)
+    (hi : e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i)
+    (hj : e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ j)) = s j) :
     g.appLE D[i] (L.obj.nonvanishingLocus (s i))
-        (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e hs i).ge
+        (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e i hi).ge
         (Proj.awayToSection 𝒜 (MvPolynomial.X i) (TauCeti.MvPolynomial.awayXRatio i j)) =
       L.sectionRatio s i j := by
   let V := L.obj.nonvanishingLocus (s i)
-  have hV : V ≤ g ⁻¹ᵁ D[i] :=
-    (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e hs i).ge
-  have he (k : I) : e.hom.app V (g.pullbackSectionsLE 𝒯 D[i] V hV (coord D[i] k)) =
-      L.sectionOnNonvanishing s i k := by
+  have hV : V ≤ g ⁻¹ᵁ D[i] := (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e i hi).ge
+  have he (k : I)
+      (hk : e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ k)) = s k) :
+      e.hom.app V (g.pullbackSectionsLE 𝒯 D[i] V hV (coord D[i] k)) =
+        L.sectionOnNonvanishing s i k := by
     rw [← Proj.res_polynomialCoordinateSection (D[i]).leTop,
-      g.pullbackSectionsLE_map, L.sectionOnNonvanishing_def, ← hs k,
+      g.pullbackSectionsLE_map, L.sectionOnNonvanishing_def, ← hk,
       ← e.hom.naturality_apply, g.presheaf_map_pullbackSectionsLE]
   apply (L.eq_sectionRatio_iff s i j _).mpr
   have hr := congrArg (e.hom.app V ∘ g.pullbackSectionsLE 𝒯 D[i] V hV)
     (Proj.awayXRatio_smul_polynomialCoordinateSection (R := R) i j)
-  simpa only [Function.comp_apply, map_smulₛₗ, Hom.app_smul, he] using hr
+  simpa only [Function.comp_apply, map_smulₛₗ, Hom.app_smul, he i hi, he j hj] using hr
 
 /-- A map over the coefficient ring is the projective map of the given sections if a
 twisting-sheaf isomorphism sends the pulled-back coordinates to those sections. -/
-theorem eq_projectiveMap_of_pullback (c : R →+* Γ(X, ⊤))
-    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (g : X ⟶ Proj 𝒜)
+theorem eq_projectiveMap_of_pullback (c : R →+* Γ(X, ⊤)) (g : X ⟶ Proj 𝒜)
     (hg : g ≫ Proj.toSpecCoeff 𝒜 = X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c))
     (e : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj)
     (hs : ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i) :
-    g = L.projectiveMap s c hcover := by
-  refine g.eq_of_appLE_awayXRatio _ (hg.trans (L.projectiveMap_toSpecCoeff s c hcover).symm)
+    g = L.projectiveMap s c (L.iSup_nonvanishingLocus_eq_top_of_pullback s g e hs) := by
+  have hcover := L.iSup_nonvanishingLocus_eq_top_of_pullback s g e hs
+  refine g.ext_of_appLE_awayXRatio _ (hg.trans (L.projectiveMap_toSpecCoeff s c hcover).symm)
     (fun i ↦ L.obj.nonvanishingLocus (s i)) hcover
-    (fun i ↦ (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e hs i).ge)
+    (fun i ↦ (L.preimage_basicOpen_eq_nonvanishingLocus_of_pullback s g e i (hs i)).ge)
     (fun i ↦ (L.projectiveMap_preimage_basicOpen s c hcover i).ge) fun i j ↦ ?_
-  rw [L.appLE_awayXRatio_eq_sectionRatio_of_pullback s g e hs,
+  rw [L.appLE_awayXRatio_eq_sectionRatio_of_pullback s g e i j (hs i) (hs j),
     L.projectiveMap_appLE_awayXRatio]
-
-/-- Pullback of the coordinate sections generates the pulled-back twisting sheaf, so an
-isomorphism from it to a fixed line bundle is determined by its values on those sections. -/
-theorem pullbackPolynomialTwistingSheafIso_ext (g : X ⟶ Proj 𝒜)
-    (e e' : (Scheme.Modules.pullback g).obj 𝒯 ≅ L.obj)
-    (h : ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) =
-      e'.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i))) :
-    e = e' := by
-  apply Iso.ext
-  refine hom_ext_of_iSup_nonvanishingLocus_eq_top ?_ _ _ h
-  simp only [g.nonvanishingLocus_pullbackSectionsLE,
-    Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
-  exact g.iSup_preimage_eq_top (Proj.iSup_basicOpen_X_eq_top R I)
 
 /-- The projective map is the unique morphism over the coefficient ring admitting an
 isomorphism that sends its coordinate sections to the given generators. That isomorphism
@@ -113,46 +130,45 @@ theorem existsUnique_projectiveMap (c : R →+* Γ(X, ⊤))
           ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i := by
   let g := L.projectiveMap s c hcover
   let e := L.projectiveMapPullbackTwistingSheafIso s c hcover
-  have he (i : I) :
-      e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i := by
-    simpa only [CategoryTheory.Functor.map_apply_eq_self] using
-      L.projectiveMapPullbackTwistingSheafIso_hom_coordinate s c hcover ⊤
-        (V := ⊤) g.preimage_top.ge i
+  have he := L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover
   refine ⟨g, ⟨L.projectiveMap_toSpecCoeff s c hcover, e, he, ?_⟩, ?_⟩
   · intro e' he'
-    exact L.pullbackPolynomialTwistingSheafIso_ext g e' e fun i ↦ (he' i).trans (he i).symm
+    exact Iso.ext (g.pullbackPolynomialTwistingSheaf_hom_ext _ _ fun i ↦
+      (he' i).trans (he i).symm)
   · rintro g' ⟨hg', e', hs', -⟩
-    exact L.eq_projectiveMap_of_pullback s c hcover g' hg' e' hs'
+    exact L.eq_projectiveMap_of_pullback s c g' hg' e' hs'
+
+/-- Pulling back a generating family of sections gives a generating family of the pulled-back
+line bundle. -/
+theorem iSup_nonvanishingLocus_pullbackSectionsLE_eq_top
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {Y : Scheme.{u}} (f : Y ⟶ X) :
+    ⨆ i, ((InvertibleSheaf.pullback f).obj L).obj.nonvanishingLocus
+      (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i)) = ⊤ := by
+  change ⨆ i, ((Scheme.Modules.pullback f).obj L.obj).nonvanishingLocus _ = ⊤
+  simpa only [f.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] using
+    f.iSup_preimage_eq_top hcover
 
 /-- The projective map of the pulled-back sections is the composite of the original projective
-map with the morphism used for pullback. The sections still generate the pulled-back line bundle. -/
+map with the morphism used for pullback. -/
 theorem comp_projectiveMap (c : R →+* Γ(X, ⊤))
     (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {Y : Scheme.{u}} (f : Y ⟶ X) :
-    let M := (InvertibleSheaf.pullback f).obj L
-    let t (i : I) := f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i)
-    ∃ ht : ⨆ i, M.obj.nonvanishingLocus (t i) = ⊤,
-      f ≫ L.projectiveMap s c hcover = M.projectiveMap t (f.appTop.hom.comp c) ht := by
-  intro M t
+    f ≫ L.projectiveMap s c hcover =
+      ((InvertibleSheaf.pullback f).obj L).projectiveMap
+        (fun i ↦ f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i))
+        (f.appTop.hom.comp c) (L.iSup_nonvanishingLocus_pullbackSectionsLE_eq_top s hcover f) := by
+  let M := (InvertibleSheaf.pullback f).obj L
   let g := L.projectiveMap s c hcover
   let d := L.projectiveMapPullbackTwistingSheafIso s c hcover
   let e : (Scheme.Modules.pullback (f ≫ g)).obj 𝒯 ≅ (Scheme.Modules.pullback f).obj L.obj :=
     ((Scheme.Modules.pullbackComp f g).app 𝒯).symm ≪≫ (Scheme.Modules.pullback f).mapIso d
   have he (i : I) :
       e.hom.app ⊤ ((f ≫ g).pullbackSectionsLE 𝒯 ⊤ ⊤ (f ≫ g).preimage_top.ge (coord ⊤ i)) =
-        t i := by
-    simp only [e, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom,
-      Hom.comp_app, ConcreteCategory.comp_apply]
-    rw [Scheme.Hom.pullbackSectionsLE_comp g 𝒯 ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge,
-      Scheme.Hom.pullbackSectionsLE_naturality]
-    simp only [d, g, L.projectiveMapPullbackTwistingSheafIso_hom_coordinate,
-      Functor.map_apply_eq_self, t]
-  have ht : ⨆ i, M.obj.nonvanishingLocus (t i) = ⊤ := by
-    simpa only [M.preimage_basicOpen_eq_nonvanishingLocus_of_pullback t (f ≫ g) e he] using
-      (f ≫ g).iSup_preimage_eq_top (Proj.iSup_basicOpen_X_eq_top R I)
-  refine ⟨ht, M.eq_projectiveMap_of_pullback t _ ht (f ≫ g) ?_ e he⟩
+        f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i) := by
+    simp only [e, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom]
+    rw [Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE g 𝒯 ⊤ f ⊤
+      g.preimage_top.ge, L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top]
+  refine M.eq_projectiveMap_of_pullback _ _ (f ≫ g) ?_ e he
   rw [Category.assoc, L.projectiveMap_toSpecCoeff, Scheme.toSpecΓ_naturality_assoc,
-    ← Spec.map_comp]
-  exact congrArg (fun a : CommRingCat.of R ⟶ Γ(Y, ⊤) ↦ Y.toSpecΓ ≫ Spec.map a)
-    (CommRingCat.hom_ext rfl)
+    ← Spec.map_comp, ← CommRingCat.ofHom_hom f.appTop, ← CommRingCat.ofHom_comp]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

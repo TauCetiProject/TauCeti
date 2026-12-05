@@ -41,7 +41,8 @@ instance isInvertible_twistingSheaf_polynomial (n : ℤ) :
   isInvertible_twistingSheaf_of_iSup_eq_top MvPolynomial.X
     MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) n
 
-/-- The section of `𝒪(1)` on an open defined by the indicated homogeneous variable. -/
+/-- The section of `𝒪(1)` associated to the homogeneous variable `Xᵢ`, restricted to an
+arbitrary open `U`. -/
 noncomputable def polynomialCoordinateSection (U : (Proj 𝒜).Opens) (i : I) : Γ(𝒯, U) :=
   toTwistingSheaf 𝒜 (n := (1 : ℤ)) (j := 1) rfl U
     ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
@@ -59,16 +60,21 @@ theorem res_polynomialCoordinateSection {U V : (Proj 𝒜).Opens} (j : V ⟶ U) 
     (𝒯).presheaf.map j.op (polynomialCoordinateSection U i) = polynomialCoordinateSection V i :=
   res_toTwistingSheaf rfl j _
 
-/-- A homogeneous coordinate generates `𝒪(1)` precisely on its standard open. -/
+/-- A homogeneous coordinate generates `𝒪(1)` on an open precisely where that open meets the
+standard open of its variable. -/
 @[simp]
-theorem nonvanishingLocus_polynomialCoordinateSection (i : I) :
-    (𝒯).nonvanishingLocus (polynomialCoordinateSection ⊤ (R := R) i) = D[i] :=
-  twistingSheaf.nonvanishingLocus_toTwistingSheaf MvPolynomial.X
+theorem nonvanishingLocus_polynomialCoordinateSection (U : (Proj 𝒜).Opens) (i : I) :
+    (𝒯).nonvanishingLocus (polynomialCoordinateSection U i) = U ⊓ D[i] := by
+  rw [← res_polynomialCoordinateSection (homOfLE le_top) i,
+    Scheme.Modules.nonvanishingLocus_map]
+  congr 1
+  exact twistingSheaf.nonvanishingLocus_toTwistingSheaf MvPolynomial.X
     MvPolynomial.X_mem_homogeneousSubmodule (iSup_basicOpen_X_eq_top R I) 1
     ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩
 
 /-- The ratio `Xⱼ / Xᵢ` times the denominator coordinate is the numerator coordinate
 on the standard open of the denominator. -/
+@[simp]
 theorem awayXRatio_smul_polynomialCoordinateSection (i j : I) :
     awayToSection 𝒜 (MvPolynomial.X i) (TauCeti.MvPolynomial.awayXRatio i j) •
         polynomialCoordinateSection D[i] i = polynomialCoordinateSection D[i] j := by
