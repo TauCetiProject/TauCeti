@@ -211,20 +211,8 @@ theorem range_sub_one_symplecticTransvection (v : V) (hωv : v ≠ 0 → ω v �
       K ∙ v := by
   obtain rfl | hv := eq_or_ne v 0
   · simp [Module.End.one_eq_id]
-  obtain ⟨y, hy⟩ : ∃ y, ω v y ≠ 0 := by
-    by_contra! h
-    exact hωv hv (LinearMap.ext h)
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    rw [LinearMap.sub_apply, LinearEquiv.coe_coe, symplecticTransvection_apply,
-      one_apply_eq_self, add_sub_cancel_left]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
-  · rw [Submodule.span_singleton_le_iff_mem]
-    refine ⟨(r * ω v y)⁻¹ • y, ?_⟩
-    rw [LinearMap.sub_apply, LinearEquiv.coe_coe, symplecticTransvection_apply,
-      one_apply_eq_self, add_sub_cancel_left, map_smul, smul_eq_mul]
-    convert one_smul K v using 2
-    field_simp
+  rw [coe_symplecticTransvection,
+    LinearMap.transvection.range_sub_one (smul_ne_zero hr (hωv hv))]
 
 /-- An isometry `x ↦ x + f x • u` of a bilinear form with `ω u ≠ 0` has
 `f = r ω(u, ·)` for some scalar `r`. -/
