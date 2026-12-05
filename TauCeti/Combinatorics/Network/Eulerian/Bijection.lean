@@ -151,8 +151,9 @@ theorem outgoingArrows_eulerianCircuitEquivLastExitOrders_symm
     (hout : ∀ x, x ≠ s → ∃ y, Nonempty (Q x y)) (a : LastExitOrders Q s) (x : V) :
     ((eulerianCircuitEquivLastExitOrders hbal hout).symm a).val.outgoingArrows x =
       a.orders x := by
-  exact congrArg (fun b : LastExitOrders Q s ↦ b.orders x)
-    ((eulerianCircuitEquivLastExitOrders hbal hout).apply_symm_apply a)
+  simpa only [eulerianCircuitEquivLastExitOrders_apply_orders] using
+    congrArg (fun b : LastExitOrders Q s ↦ b.orders x)
+      ((eulerianCircuitEquivLastExitOrders hbal hout).apply_symm_apply a)
 
 /-- The last-exit bijection restricted to circuits beginning with the given arrow. Its
 only additional constraint on the orders is the first departure at the root. -/
@@ -182,8 +183,9 @@ theorem outgoingArrows_eulerianCircuitHeadEquivLastExitOrders_symm
     (a : {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩}) (x : V) :
     ((eulerianCircuitHeadEquivLastExitOrders hbal hout e).symm a).val.outgoingArrows x =
       a.val.orders x := by
-  exact congrArg (fun b : {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩} ↦
-    b.val.orders x) ((eulerianCircuitHeadEquivLastExitOrders hbal hout e).apply_symm_apply a)
+  simpa only [eulerianCircuitHeadEquivLastExitOrders_apply_orders] using
+    congrArg (fun b : {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩} ↦
+      b.val.orders x) ((eulerianCircuitHeadEquivLastExitOrders hbal hout e).apply_symm_apply a)
 
 end ArrowWalk
 
