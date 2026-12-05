@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.Topology.Algebra.Monoid.Defs
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfGL
 
 /-!
@@ -38,7 +39,7 @@ is preserved when the character is continuous.
 
 ## Main results
 
-* `MonoidHom.scalarTwist_one`, `MonoidHom.scalarTwist_scalarTwist`,
+* `MonoidHom.one_scalarTwist`, `MonoidHom.scalarTwist_scalarTwist`,
   `MonoidHom.inv_scalarTwist_scalarTwist`: the character group acts by twisting.
 * `MonoidHom.trace_scalarTwist_apply`, `MonoidHom.det_scalarTwist_apply`: the trace and the
   determinant of a twist.
@@ -91,7 +92,7 @@ theorem coe_scalarTwist_apply (g : G) :
 
 /-- Twisting by the trivial character does nothing. -/
 @[simp]
-theorem scalarTwist_one : (1 : G →* Rˣ).scalarTwist ρ = ρ := by
+theorem one_scalarTwist : (1 : G →* Rˣ).scalarTwist ρ = ρ := by
   ext g : 1
   simp
 
@@ -154,12 +155,13 @@ theorem projGenLinGroupMk_comp_scalarTwist :
   ext g : 1
   simp [Matrix.ProjGenLinGroup.mk_scalar]
 
-/-- On the associated linear representation, the twist acts at `g` by `η g` times the action
-of `ρ g`. -/
-theorem ofGL_scalarTwist_apply (g : G) :
-    Representation.ofGL (η.scalarTwist ρ) g = (η g : R) • Representation.ofGL ρ g := by
-  rw [Representation.ofGL_apply, Representation.ofGL_apply, coe_scalarTwist_apply,
-    LinearEquiv.map_smul]
+/-- The linear representation associated with the twist is the character twist of the linear
+representation associated with `ρ`. -/
+theorem ofGL_scalarTwist :
+    Representation.ofGL (η.scalarTwist ρ) = Representation.charTwist η (Representation.ofGL ρ) :=
+  MonoidHom.ext fun g => by
+    rw [Representation.charTwist_apply, Representation.ofGL_apply, Representation.ofGL_apply,
+      coe_scalarTwist_apply, LinearEquiv.map_smul]
 
 /-- The image of the twist lies in the set of products of scalar matrices from the image of the
 character with matrices from the image of the representation. -/
@@ -175,26 +177,22 @@ theorem finite_range_scalarTwist {η : G →* Rˣ} {ρ : G →* GL n R} (hη : (
     (hρ : (Set.range ρ).Finite) : (Set.range (η.scalarTwist ρ)).Finite :=
   (hη.image2 _ hρ).subset (range_scalarTwist_subset η ρ)
 
-/-- If a representation has entrywise continuous matrix coefficients and the character is
-continuous, then the twist has entrywise continuous matrix coefficients. -/
+/-- If a matrix coefficient of a representation is continuous and the character is continuous,
+then the same matrix coefficient of the twist is continuous. -/
 theorem continuous_scalarTwist_apply_apply [TopologicalSpace G] [TopologicalSpace R]
-    [ContinuousMul R] (hη : Continuous fun g => (η g : R))
-    (hρ : ∀ i j, Continuous fun g => (ρ g : Matrix n n R) i j) (i j : n) :
+    [ContinuousMul R] {i j : n} (hη : Continuous fun g => (η g : R))
+    (hρ : Continuous fun g => (ρ g : Matrix n n R) i j) :
     Continuous fun g => (η.scalarTwist ρ g : Matrix n n R) i j := by
   simp_rw [coe_scalarTwist_apply, Matrix.smul_apply, smul_eq_mul]
-  exact hη.mul (hρ i j)
+  exact hη.mul hρ
 
 /-- Twisting by `η⁻¹` undoes the twist by `η`. -/
 theorem inv_scalarTwist_scalarTwist : η⁻¹.scalarTwist (η.scalarTwist ρ) = ρ := by
-  ext g : 1
-  rw [scalarTwist_apply, scalarTwist_apply, ← mul_assoc, ← map_mul, inv_apply,
-    _root_.inv_mul_cancel, map_one, one_mul]
+  rw [scalarTwist_scalarTwist, _root_.inv_mul_cancel η, one_scalarTwist]
 
 /-- Twisting by `η` undoes the twist by `η⁻¹`. -/
 theorem scalarTwist_inv_scalarTwist : η.scalarTwist (η⁻¹.scalarTwist ρ) = ρ := by
-  ext g : 1
-  rw [scalarTwist_apply, scalarTwist_apply, ← mul_assoc, ← map_mul, inv_apply,
-    _root_.mul_inv_cancel, map_one, one_mul]
+  rw [scalarTwist_scalarTwist, _root_.mul_inv_cancel η, one_scalarTwist]
 
 /-- Twisting by a fixed character is injective on representations. -/
 theorem scalarTwist_injective : Function.Injective (η.scalarTwist (n := n)) :=
