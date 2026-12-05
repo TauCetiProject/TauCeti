@@ -41,8 +41,8 @@ of the coordinates.
 * `TauCeti.rank_comp_of_strictMono`, `TauCeti.rank_comp_equiv` — invariance under strictly
   increasing maps of entries in a linear order, and equivariance under relabelling in any
   preorder;
-* `TauCeti.rank_eq_card_lt_add_one` — for an entry that occurs only once in a tuple in a partial
-  order, `rank x i = #{j | x j < x i} + 1`;
+* `TauCeti.rank_eq_strictRank_add_one` — for an entry that occurs only once in a tuple in a
+  partial order, `rank x i = strictRank x i + 1`;
 * `TauCeti.rank_eq_sort_symm_add_one` — for an entry `x i` that occurs only once in a tuple
   `x : Fin n → α`, `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`;
 * `TauCeti.forall_rank_eq_iff_sort_eq_symm` — for distinct entries, the ranks are `σ + 1`
@@ -55,9 +55,9 @@ of the coordinates.
 * `TauCeti.measurable_rank`, `TauCeti.measurable_ranks`, `TauCeti.measurable_absRank`,
   `TauCeti.measurable_absRanks` — measurability of each rank and of the rank vector;
 * `TauCeti.strictRank_le_strictRank_iff`, `TauCeti.strictRank_lt_strictRank_iff`,
-  `TauCeti.strictRank_comp_equiv`, `TauCeti.rank_eq_strictRank_add_one`,
-  `TauCeti.strictRank_eq_sort_symm`, `TauCeti.measurable_strictRank` — the strict-rank
-  counterparts of the rank results;
+  `TauCeti.strictRank_eq_strictRank_iff`, `TauCeti.strictRank_comp_of_strictMono`,
+  `TauCeti.strictRank_comp_equiv`, `TauCeti.measurable_strictRank`,
+  `TauCeti.measurable_strictRanks` — the strict-rank counterparts of the rank results;
 * `TauCeti.le_card_strictRank_lt`, `TauCeti.card_strictRank_lt_of_injective` — at least `k`
   entries of a tuple with at least `k` entries have strict rank below `k`, and exactly `k` for
   distinct entries in a linear order.
@@ -72,135 +72,6 @@ public section
 open Finset Function
 
 namespace TauCeti
-
-section rank
-
-variable {ι α : Type*} [Fintype ι]
-
-section Preorder
-
-variable [Preorder α] [DecidableLE α]
-
-/-- The **rank** of the entry `x i` of a finite tuple: the number `#{j | x j ≤ x i}` of entries
-at most `x i`. For distinct entries in a linear order it is the one-based position of `x i` in the
-sorted tuple; tied entries all get the largest of their positions. -/
-def rank (x : ι → α) (i : ι) : ℕ :=
-  #{j | x j ≤ x i}
-
-theorem rank_def (x : ι → α) (i : ι) : rank x i = #{j | x j ≤ x i} := (rfl)
-
-/-- Every rank is positive, since `x i` is at most itself. -/
-@[simp]
-theorem rank_pos (x : ι → α) (i : ι) : 0 < rank x i :=
-  card_pos.2 ⟨i, by simp⟩
-
-/-- No rank exceeds the number of entries. -/
-@[simp]
-theorem rank_le_card (x : ι → α) (i : ι) : rank x i ≤ Fintype.card ι :=
-  card_filter_le _ _
-
-/-- If one entry is at most another, its rank is at most the rank of the other. -/
-theorem rank_le_rank_of_le {x : ι → α} {i j : ι} (h : x i ≤ x j) : rank x i ≤ rank x j :=
-  card_le_card (monotone_filter_right _ fun _ _ hk ↦ hk.trans h)
-
-/-- A strictly larger entry has a strictly larger rank. -/
-theorem rank_lt_rank_of_lt {x : ι → α} {i j : ι} (h : x i < x j) : rank x i < rank x j :=
-  card_lt_card <| (ssubset_iff_of_subset (monotone_filter_right _ fun _ _ hk ↦ hk.trans h.le)).2
-    ⟨j, by simp, by simpa using h.not_ge⟩
-
-/-- Ranks are equivariant under relabelling of the coordinates. -/
-@[simp]
-theorem rank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι) (k : κ) :
-    rank (x ∘ e) k = rank x (e k) := by
-  simp only [rank_def, comp_apply]
-  exact card_equiv e fun j ↦ by simp
-
-section Measurable
-
-variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
-  [SecondCountableTopology α]
-
-/-- Each rank is a measurable function of the tuple. -/
-@[fun_prop]
-theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
-  simp only [rank_def, card_filter]
-  -- The event `x j ≤ x i` is the preimage of the closed graph of `≤` under `(x j, x i)`.
-  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-    (OrderClosedTopology.isClosed_le'.measurableSet.preimage
-      ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
-
-/-- The rank vector is a measurable function of the tuple. -/
-@[fun_prop]
-theorem measurable_ranks : Measurable fun x : ι → α ↦ rank x :=
-  Measurable.of_eval measurable_rank
-
-end Measurable
-
-end Preorder
-
-section PartialOrder
-
-variable [PartialOrder α] [DecidableLE α]
-
-/-- The rank of an entry `x i` that occurs only once in the tuple is one more than the number of
-entries below `x i`. -/
-theorem rank_eq_card_lt_add_one [DecidableLT α] {x : ι → α} {i : ι}
-    (hi : ∀ j, x j = x i → j = i) : rank x i = #{j | x j < x i} + 1 := by
-  classical
-  have h : filter (fun j ↦ x j ≤ x i) univ = insert i (filter (fun j ↦ x j < x i) univ) := by
-    ext j
-    simp only [mem_filter, mem_univ, true_and, mem_insert, le_iff_lt_or_eq]
-    exact ⟨fun h ↦ h.elim Or.inr fun h ↦ Or.inl (hi j h),
-      fun h ↦ h.elim (fun h ↦ Or.inr (congrArg x h)) Or.inl⟩
-  rw [rank_def, h, card_insert_of_notMem (by simp)]
-
-end PartialOrder
-
-section LinearOrder
-
-variable [LinearOrder α]
-
-/-- Ranks order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem rank_le_rank_iff {x : ι → α} {i j : ι} : rank x i ≤ rank x j ↔ x i ≤ x j :=
-  ⟨fun h ↦ not_lt.1 fun hji ↦ h.not_gt (rank_lt_rank_of_lt hji), rank_le_rank_of_le⟩
-
-/-- Ranks strictly order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem rank_lt_rank_iff {x : ι → α} {i j : ι} : rank x i < rank x j ↔ x i < x j := by
-  simpa only [not_le] using rank_le_rank_iff.not
-
-/-- Two entries have the same rank exactly when they are equal. -/
-@[simp]
-theorem rank_eq_rank_iff {x : ι → α} {i j : ι} : rank x i = rank x j ↔ x i = x j := by
-  simp only [le_antisymm_iff, rank_le_rank_iff]
-
-/-- Ranks of entries in a linear order are invariant under a strictly increasing map applied to
-every entry. -/
-theorem rank_comp_of_strictMono {β : Type*} [Preorder β] [DecidableLE β] {f : α → β}
-    (hf : StrictMono f) (x : ι → α) : rank (f ∘ x) = rank x := by
-  ext i
-  simp only [rank_def, comp_apply, hf.le_iff_le]
-
-/-- For an entry `x i` that occurs only once in a tuple `x : Fin n → α`, for instance an entry of
-an injective tuple, the rank of `x i` is one more than its position in the sorted tuple:
-`rank x i = ((Tuple.sort x).symm i : ℕ) + 1`. -/
-theorem rank_eq_sort_symm_add_one {n : ℕ} (x : Fin n → α) (i : Fin n)
-    (hi : ∀ j, x j = x i → j = i) : rank x i = ((Tuple.sort x).symm i : ℕ) + 1 := by
-  rw [rank_eq_card_lt_add_one hi, Tuple.val_sort_symm_apply hi]
-
-/-- For distinct entries, the ranks are the permutation `σ` shifted by one exactly when the
-sorting permutation is `σ.symm`. -/
-theorem forall_rank_eq_iff_sort_eq_symm {n : ℕ} {x : Fin n → α} (hx : Injective x)
-    (σ : Equiv.Perm (Fin n)) :
-    (∀ i, rank x i = (σ i : ℕ) + 1) ↔ Tuple.sort x = σ.symm := by
-  simp only [fun i ↦ rank_eq_sort_symm_add_one x i fun _ h ↦ hx h, add_left_inj, Fin.val_inj]
-  rw [← Equiv.ext_iff, eq_comm]
-  exact ⟨fun h ↦ by rw [h, Equiv.symm_symm], fun h ↦ by rw [h, Equiv.symm_symm]⟩
-
-end LinearOrder
-
-end rank
 
 section strictRank
 
@@ -290,15 +161,14 @@ theorem measurable_card_strictRank_lt (k : ℕ) :
   exact Finset.measurable_sum _ fun i _ ↦ Measurable.ite (measurableSet_strictRank_lt i k)
     measurable_const measurable_const
 
+/-- The strict-rank vector is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_strictRanks : Measurable fun x : ι → α ↦ strictRank x :=
+  Measurable.of_eval measurable_strictRank
+
 end Measurable
 
 end Preorder
-
-/-- The rank of an entry `x i` that occurs only once in the tuple is one more than its strict
-rank. -/
-theorem rank_eq_strictRank_add_one [PartialOrder α] [DecidableLE α] [DecidableLT α] {x : ι → α}
-    {i : ι} (hi : ∀ j, x j = x i → j = i) : rank x i = strictRank x i + 1 :=
-  rank_eq_card_lt_add_one hi
 
 section LinearOrder
 
@@ -317,11 +187,18 @@ theorem strictRank_lt_strictRank_iff {x : ι → α} {i j : ι} :
     strictRank x i < strictRank x j ↔ x i < x j := by
   simpa only [not_le] using strictRank_le_strictRank_iff.not
 
-/-- For an entry `x i` that occurs only once in a tuple `x : Fin n → α`, the strict rank of `x i`
-is its position in the sorted tuple. -/
-theorem strictRank_eq_sort_symm {n : ℕ} {x : Fin n → α} {i : Fin n}
-    (hi : ∀ j, x j = x i → j = i) : strictRank x i = ((Tuple.sort x).symm i : ℕ) :=
-  (Tuple.val_sort_symm_apply hi).symm
+/-- Two entries have the same strict rank exactly when they are equal. -/
+@[simp]
+theorem strictRank_eq_strictRank_iff {x : ι → α} {i j : ι} :
+    strictRank x i = strictRank x j ↔ x i = x j := by
+  simp only [le_antisymm_iff, strictRank_le_strictRank_iff]
+
+/-- Strict ranks of entries in a linear order are invariant under a strictly increasing map
+applied to every entry. -/
+theorem strictRank_comp_of_strictMono {β : Type*} [Preorder β] [DecidableLT β] {f : α → β}
+    (hf : StrictMono f) (x : ι → α) : strictRank (f ∘ x) = strictRank x := by
+  ext i
+  simp only [strictRank_def, comp_apply, hf.lt_iff_lt]
 
 /-- For distinct coordinates exactly `k` coordinates have strict rank below `k`. -/
 theorem card_strictRank_lt_of_injective {m : ℕ} {v : Fin m → α} (hv : Injective v) {k : ℕ}
@@ -331,12 +208,141 @@ theorem card_strictRank_lt_of_injective {m : ℕ} {v : Fin m → α} (hv : Injec
   have e : ({i | strictRank v i < k} : Finset (Fin m)) =
       ({r | (r : ℕ) < k} : Finset (Fin m)).map (Tuple.sort v).toEmbedding := by
     ext i
-    simp [mem_map_equiv, strictRank_eq_sort_symm fun _ h ↦ hv h]
+    simp [mem_map_equiv, strictRank_def, ← Tuple.val_sort_symm_apply fun _ h ↦ hv h]
   rw [e, card_map, Fin.card_filter_val_lt, min_eq_right hk]
 
 end LinearOrder
 
 end strictRank
+
+section rank
+
+variable {ι α : Type*} [Fintype ι]
+
+section Preorder
+
+variable [Preorder α] [DecidableLE α]
+
+/-- The **rank** of the entry `x i` of a finite tuple: the number `#{j | x j ≤ x i}` of entries
+at most `x i`. For distinct entries in a linear order it is the one-based position of `x i` in the
+sorted tuple; tied entries all get the largest of their positions. -/
+def rank (x : ι → α) (i : ι) : ℕ :=
+  #{j | x j ≤ x i}
+
+theorem rank_def (x : ι → α) (i : ι) : rank x i = #{j | x j ≤ x i} := (rfl)
+
+/-- Every rank is positive, since `x i` is at most itself. -/
+@[simp]
+theorem rank_pos (x : ι → α) (i : ι) : 0 < rank x i :=
+  card_pos.2 ⟨i, by simp⟩
+
+/-- No rank exceeds the number of entries. -/
+@[simp]
+theorem rank_le_card (x : ι → α) (i : ι) : rank x i ≤ Fintype.card ι :=
+  card_filter_le _ _
+
+/-- If one entry is at most another, its rank is at most the rank of the other. -/
+theorem rank_le_rank_of_le {x : ι → α} {i j : ι} (h : x i ≤ x j) : rank x i ≤ rank x j :=
+  card_le_card (monotone_filter_right _ fun _ _ hk ↦ hk.trans h)
+
+/-- A strictly larger entry has a strictly larger rank. -/
+theorem rank_lt_rank_of_lt {x : ι → α} {i j : ι} (h : x i < x j) : rank x i < rank x j :=
+  card_lt_card <| (ssubset_iff_of_subset (monotone_filter_right _ fun _ _ hk ↦ hk.trans h.le)).2
+    ⟨j, by simp, by simpa using h.not_ge⟩
+
+/-- Ranks are equivariant under relabelling of the coordinates. -/
+@[simp]
+theorem rank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι) (k : κ) :
+    rank (x ∘ e) k = rank x (e k) := by
+  simp only [rank_def, comp_apply]
+  exact card_equiv e fun j ↦ by simp
+
+section Measurable
+
+variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
+  [SecondCountableTopology α]
+
+/-- Each rank is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := by
+  simp only [rank_def, card_filter]
+  -- The event `x j ≤ x i` is the preimage of the closed graph of `≤` under `(x j, x i)`.
+  exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
+    (OrderClosedTopology.isClosed_le'.measurableSet.preimage
+      ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
+
+/-- The rank vector is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_ranks : Measurable fun x : ι → α ↦ rank x :=
+  Measurable.of_eval measurable_rank
+
+end Measurable
+
+end Preorder
+
+section PartialOrder
+
+variable [PartialOrder α] [DecidableLE α]
+
+/-- The rank of an entry `x i` that occurs only once in the tuple is one more than its strict
+rank, the number `#{j | x j < x i}` of entries below `x i`. -/
+theorem rank_eq_strictRank_add_one [DecidableLT α] {x : ι → α} {i : ι}
+    (hi : ∀ j, x j = x i → j = i) : rank x i = strictRank x i + 1 := by
+  classical
+  have h : filter (fun j ↦ x j ≤ x i) univ = insert i (filter (fun j ↦ x j < x i) univ) := by
+    ext j
+    simp only [mem_filter, mem_univ, true_and, mem_insert, le_iff_lt_or_eq]
+    exact ⟨fun h ↦ h.elim Or.inr fun h ↦ Or.inl (hi j h),
+      fun h ↦ h.elim (fun h ↦ Or.inr (congrArg x h)) Or.inl⟩
+  rw [rank_def, strictRank_def, h, card_insert_of_notMem (by simp)]
+
+end PartialOrder
+
+section LinearOrder
+
+variable [LinearOrder α]
+
+/-- Ranks order the entries as the entries themselves are ordered. -/
+@[simp]
+theorem rank_le_rank_iff {x : ι → α} {i j : ι} : rank x i ≤ rank x j ↔ x i ≤ x j :=
+  ⟨fun h ↦ not_lt.1 fun hji ↦ h.not_gt (rank_lt_rank_of_lt hji), rank_le_rank_of_le⟩
+
+/-- Ranks strictly order the entries as the entries themselves are ordered. -/
+@[simp]
+theorem rank_lt_rank_iff {x : ι → α} {i j : ι} : rank x i < rank x j ↔ x i < x j := by
+  simpa only [not_le] using rank_le_rank_iff.not
+
+/-- Two entries have the same rank exactly when they are equal. -/
+@[simp]
+theorem rank_eq_rank_iff {x : ι → α} {i j : ι} : rank x i = rank x j ↔ x i = x j := by
+  simp only [le_antisymm_iff, rank_le_rank_iff]
+
+/-- Ranks of entries in a linear order are invariant under a strictly increasing map applied to
+every entry. -/
+theorem rank_comp_of_strictMono {β : Type*} [Preorder β] [DecidableLE β] {f : α → β}
+    (hf : StrictMono f) (x : ι → α) : rank (f ∘ x) = rank x := by
+  ext i
+  simp only [rank_def, comp_apply, hf.le_iff_le]
+
+/-- For an entry `x i` that occurs only once in a tuple `x : Fin n → α`, for instance an entry of
+an injective tuple, the rank of `x i` is one more than its position in the sorted tuple:
+`rank x i = ((Tuple.sort x).symm i : ℕ) + 1`. -/
+theorem rank_eq_sort_symm_add_one {n : ℕ} (x : Fin n → α) (i : Fin n)
+    (hi : ∀ j, x j = x i → j = i) : rank x i = ((Tuple.sort x).symm i : ℕ) + 1 := by
+  rw [rank_eq_strictRank_add_one hi, strictRank_def, Tuple.val_sort_symm_apply hi]
+
+/-- For distinct entries, the ranks are the permutation `σ` shifted by one exactly when the
+sorting permutation is `σ.symm`. -/
+theorem forall_rank_eq_iff_sort_eq_symm {n : ℕ} {x : Fin n → α} (hx : Injective x)
+    (σ : Equiv.Perm (Fin n)) :
+    (∀ i, rank x i = (σ i : ℕ) + 1) ↔ Tuple.sort x = σ.symm := by
+  simp only [fun i ↦ rank_eq_sort_symm_add_one x i fun _ h ↦ hx h, add_left_inj, Fin.val_inj]
+  rw [← Equiv.ext_iff, eq_comm]
+  exact ⟨fun h ↦ by rw [h, Equiv.symm_symm], fun h ↦ by rw [h, Equiv.symm_symm]⟩
+
+end LinearOrder
+
+end rank
 
 section absRank
 
