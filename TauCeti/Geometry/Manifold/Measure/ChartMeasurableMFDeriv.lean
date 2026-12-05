@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.Measure.Atlas
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -53,25 +53,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {u : M → N}
   {Du Du' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)}
-
-variable (I J) in
-/-- The set on which the coefficients of a family along `u` in the preferred charts at `x₀` and
-`y₀` are read: the points of the target of the chart at `x₀` that `u` maps into the source of the
-chart at `y₀`. -/
-noncomputable def chartPreimageDomain (x₀ : M) (y₀ : N) (u : M → N) : Set E :=
-  (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' (u ⁻¹' (extChartAt J y₀).source)
-
-/-- Membership in `TauCeti.chartPreimageDomain`. -/
-@[simp] theorem mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E} :
-    y ∈ chartPreimageDomain I J x₀ y₀ u ↔
-      y ∈ (extChartAt I x₀).target ∧ u ((extChartAt I x₀).symm y) ∈ (extChartAt J y₀).source :=
-  Iff.rfl
-
-/-- For a boundaryless source model and a continuous map `u`, the set on which the coefficients
-are read is open. -/
-theorem isOpen_chartPreimageDomain [I.Boundaryless] (hu : Continuous u) (x₀ : M) (y₀ : N) :
-    IsOpen (chartPreimageDomain I J x₀ y₀ u) :=
-  isOpen_extChartAt_target_inter_preimage (hu.isOpen_preimage _ (isOpen_extChartAt_source y₀)) x₀
 
 variable [MeasureSpace E]
 
@@ -126,7 +107,8 @@ theorem IsChartMeasurableMFDeriv.congr_ae (hDu : IsChartMeasurableMFDeriv I J u 
     (h : ∀ᶠ x in Manifold.ae I M, Du x = Du' x) : IsChartMeasurableMFDeriv I J u Du' :=
   fun x₀ y₀ ↦ by
   have hae := Manifold.ae_extend_of_ae h (IsManifold.chart_mem_maximalAtlas x₀) volume
-  refine (hDu x₀ y₀).congr (ae_restrict_of_ae_restrict_of_subset inter_subset_left ?_)
+  refine (hDu x₀ y₀).congr (ae_restrict_of_ae_restrict_of_subset
+    (fun y hy ↦ (mem_chartPreimageDomain.1 hy).1) ?_)
   refine (ae_restrict_iff' (measurableSet_extChartAt_target x₀)).2 ?_
   filter_upwards [hae] with y hy hyt
   have hy' : Du ((extChartAt I x₀).symm y) = Du' ((extChartAt I x₀).symm y) := hy hyt
@@ -145,7 +127,7 @@ theorem _root_.ContMDiff.isChartMeasurableMFDeriv_mfderiv [I.Boundaryless] [IsMa
     isOpen_chartPreimageDomain hu.continuous x₀ y₀
   -- The coordinate expression is `C¹` on the open set where the coefficients are read.
   have hC1 : ContDiffOn ℝ 1 (ψ ∘ u ∘ φ.symm) (chartPreimageDomain I J x₀ y₀ u) :=
-    (contMDiff_iff.1 hu).2 x₀ y₀
+    ((contMDiff_iff.1 hu).2 x₀ y₀).mono fun _ hy ↦ mem_chartPreimageDomain.1 hy
   -- Its derivative is the coefficient map, by the chain rule.
   have hcoeff : ∀ y ∈ chartPreimageDomain I J x₀ y₀ u, fderiv ℝ (ψ ∘ u ∘ φ.symm) y =
       chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u (fun x ↦ mfderiv I J u x) y := by
