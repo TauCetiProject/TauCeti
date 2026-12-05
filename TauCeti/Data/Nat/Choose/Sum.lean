@@ -54,6 +54,8 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
+* `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
+  `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
 
 ## References
 
@@ -86,6 +88,12 @@ theorem sum_range_succ_choose_nsmul {M : Type*} [AddCommMonoid M] (n : ℕ) (f :
 end Finset
 
 namespace Nat
+
+/-- **Gauss's sum in binomial form:** `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
+theorem sum_range_add_one_eq_choose_two (n : ℕ) :
+    ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
+  rw [choose_two_right, ← sum_range_id, sum_range_succ']
+  simp
 
 /-- **Upper-index Vandermonde convolution:**
 `∑_{i + j = n} C(a + i, a) * C(b + j, b) = C(a + b + 1 + n, a + b + 1)`.

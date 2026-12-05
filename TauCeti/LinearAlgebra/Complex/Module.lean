@@ -42,7 +42,8 @@ measured from a base point, commutes with affine combinations
 (`Complex.im_conj_mul_smul_add_smul_sub`).
 A real-bilinear map is unchanged by conjugating both arguments exactly when it vanishes at
 `(1, I)` and `(I, 1)` (`LinearMap.forall_apply_conj_apply_conj_eq_iff`).
-Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action.
+Multiplication by `I` and by `-I` are mutually inverse on any complex multiplication action,
+and multiplying twice by `I` is negation in a complex module (`Complex.I_smul_I_smul`).
 Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module
 (`Complex.toLinearMap_I_comp_toLinearMap_I`), so it negates a real scalar multiple it surrounds
 (`Complex.I_smul_smul_I_smul`).
@@ -171,6 +172,10 @@ theorem I_smul_neg_I_smul {X : Type*} [MulAction ℂ X] (x : X) : I • (-I • 
 /-- Multiplication by `I` undoes multiplication by `-I`. -/
 theorem neg_I_smul_I_smul {X : Type*} [MulAction ℂ X] (x : X) : -I • (I • x) = x := by
   rw [smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
+
+/-- Multiplying twice by `I` is negation. -/
+theorem I_smul_I_smul {X : Type*} [AddCommGroup X] [Module ℂ X] (x : X) : I • I • x = -x := by
+  rw [smul_smul, I_mul_I, neg_one_smul]
 
 /-- Multiplication by `I` squares to `-1` as a real-linear endomorphism of a complex module. -/
 theorem toLinearMap_I_comp_toLinearMap_I {W : Type*} [AddCommGroup W] [Module ℂ W] [Module ℝ W]

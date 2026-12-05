@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.MeasureTheory.Function.Campanato
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
-import TauCeti.Topology.Frontier
+import TauCeti.Analysis.Normed.Module.InfDist
 
 /-!
 # The measure density property of Lipschitz domains
@@ -162,32 +162,29 @@ theorem exists_ball_subset_inter_ball (hΩ : Ω.IsLipschitzDomain E)
   obtain ⟨ρ₀, hρ₀, hleb⟩ := lebesgue_number_lemma_of_metric hK
     (fun i ↦ (isOpen_normalCylinder (h i) (ρ i)).preimage (e i).continuous) hcov
   have hK : (0 : ℝ) ≤ K := K.property
-  -- The corkscrew condition at radii up to the Lebesgue number `ρ₀`, with `δ = 1 / (4 (1 + K))`.
-  have hsmall : ∀ x ∈ closure Ω, ∀ r : ℝ, 0 < r → r ≤ ρ₀ →
-      ∃ y, ball y (r / 4 / (1 + K)) ⊆ Ω ∩ ball x r := by
-    intro x hx r hr hrρ
-    by_cases hsub : ball x (r / 2) ⊆ Ω
-    · have hle : r / 4 / (1 + K) ≤ r / 2 := by
-        rw [div_le_iff₀ (by positivity)]
-        nlinarith
-      exact ⟨x, fun w hw ↦ ⟨hsub (ball_subset_ball hle hw),
-        ball_subset_ball (hle.trans (by linarith)) hw⟩⟩
-    -- Otherwise the half ball meets the frontier, at a point `z` lying in a single chart.
-    obtain ⟨w, hwΩ, hwx⟩ := Metric.mem_closure_iff.1 hx (r / 2) (by positivity)
-    obtain ⟨z, hzB, hzF⟩ := (convex_ball x (r / 2)).isPreconnected.inter_frontier_nonempty
-      ⟨w, by rwa [mem_ball, dist_comm], hwΩ⟩ (not_subset.1 hsub)
+  -- At a frontier point `z`, a single chart gives the corkscrew condition at radii up to `ρ₀`.
+  have hfr : ∀ z ∈ frontier Ω, ∀ s : ℝ, 0 < s → s ≤ ρ₀ →
+      ∃ y, ball y (1 / 2 / (1 + K) * s) ⊆ ball z s ∩ Ω := by
+    intro z hzF s hs hsρ₀
     obtain ⟨i, hi⟩ := hleb z hzF
-    have hball : ball (e i z) (2 * (r / 4)) ⊆ normalCylinder (h i) (ρ i) := by
+    have hball : ball (e i z) (2 * (s / 2)) ⊆ normalCylinder (h i) (ρ i) := by
       intro v hv
       have hv' : (e i).symm v ∈ ball z ρ₀ := by
         rw [mem_ball, ← (e i).dist_map, (e i).apply_symm_apply]
         exact (mem_ball.1 hv).trans_le (by linarith)
       simpa using hi hv'
     obtain ⟨y, hy⟩ := (hc i).exists_ball_subset_inter_ball (frontier_subset_closure hzF)
-      (by positivity) hball
-    refine ⟨y, hy.trans (inter_subset_inter_right _ (ball_subset_ball' ?_))⟩
-    rw [mem_ball] at hzB
-    linarith
+      (half_pos hs) hball
+    rw [show 2 * (s / 2) = s by ring, inter_comm] at hy
+    exact ⟨y, by rwa [show 1 / 2 / (1 + (K : ℝ)) * s = s / 2 / (1 + K) by ring]⟩
+  -- The corkscrew condition at radii up to `ρ₀`, with `δ = 1 / (4 (1 + K))`.
+  have hsmall : ∀ x ∈ closure Ω, ∀ r : ℝ, 0 < r → r ≤ ρ₀ →
+      ∃ y, ball y (r / 4 / (1 + K)) ⊆ Ω ∩ ball x r := by
+    intro x hx r hr hrρ
+    obtain ⟨y, hy⟩ := exists_ball_subset_inter_ball_of_mem_closure
+      (by rw [div_le_one (by positivity)]; linarith) hfr hx hr (by linarith)
+    rw [inter_comm] at hy
+    exact ⟨y, by rwa [show r / 4 / (1 + (K : ℝ)) = 1 / 2 / (1 + K) / 2 * r by ring]⟩
   -- Larger radii reduce to the radius `min r ρ₀`.
   refine ⟨1 / 4 / (1 + K) * min 1 (ρ₀ / R), by positivity, fun x hx r hr hrR ↦ ?_⟩
   obtain ⟨y, hy⟩ := hsmall x hx (min r ρ₀) (lt_min hr hρ₀) (min_le_right _ _)
