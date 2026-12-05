@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sequences
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.Sequences.Basic
@@ -30,6 +32,9 @@ soon as one of its subsequences does
 
 Weak convergence in an indexed product is equivalent to coordinatewise weak convergence
 (`TauCeti.tendsto_toWeakSpace_pi_apply` and `TauCeti.tendsto_toWeakSpace_pi_iff`).
+On a finite-dimensional space with separating dual, every algebraic linear functional is continuous
+(`TauCeti.range_coeLM_strongDual_eq_top`), so weak convergence agrees with convergence in the
+original topology (`TauCeti.tendsto_toWeakSpace_iff_of_finiteDimensional`).
 
 When the weak topology is Hausdorff, weak convergence implies convergence in the original topology
 for families that eventually stay in a compact set
@@ -220,6 +225,38 @@ theorem exists_ne_zero_forall_toWeakSpace_smul_mem_of_mem_nhds_zero
   refine ⟨x, hx0, fun c ↦ htU (hI _ fun f hf ↦ ?_)⟩
   have hfx : (f : E →L[𝕜] 𝕜) x = 0 := congr_fun (LinearMap.mem_ker.1 hx) ⟨f, hf⟩
   simp [hfx]
+
+/-- On a finite-dimensional space with separating dual, every algebraic linear functional is
+continuous. -/
+theorem range_coeLM_strongDual_eq_top [FiniteDimensional 𝕜 E] [SeparatingDual 𝕜 E] :
+    LinearMap.range (ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 E →ₗ[𝕜] Module.Dual 𝕜 E) =
+      ⊤ := by
+  let S : Subspace 𝕜 (Module.Dual 𝕜 E) :=
+    LinearMap.range (ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 E →ₗ[𝕜] Module.Dual 𝕜 E)
+  have hbot : S.dualCoannihilator = ⊥ :=
+    eq_bot_iff.2 fun v hv ↦ SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun g ↦
+      (Submodule.mem_dualCoannihilator v).1 hv g.toLinearMap ⟨g, rfl⟩
+  simpa [hbot] using (Subspace.dualCoannihilator_dualAnnihilator_eq (W := S)).symm
+
+/-- On a finite-dimensional space with separating dual, a family converges weakly in
+`WeakSpace 𝕜 F` if and only if it converges in the original topology. -/
+theorem tendsto_toWeakSpace_iff_of_finiteDimensional {α F : Type*}
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    [FiniteDimensional 𝕜 F] [SeparatingDual 𝕜 F] {l : Filter α} {u : α → F} {x : F} :
+    Tendsto (fun n ↦ toWeakSpace 𝕜 F (u n)) l (𝓝 (toWeakSpace 𝕜 F x)) ↔ Tendsto u l (𝓝 x) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (toWeakSpaceCLM 𝕜 F).continuous.tendsto x |>.comp h⟩
+  rw [tendsto_toWeakSpace_iff_forall_eval_tendsto] at h
+  let b := Module.finBasis 𝕜 F
+  have hcoord (i : Fin (Module.finrank 𝕜 F)) :
+      Tendsto (fun n ↦ b.coord i (u n)) l (𝓝 (b.coord i x)) := by
+    have hmem : b.coord i ∈
+        LinearMap.range (ContinuousLinearMap.coeLM 𝕜 : StrongDual 𝕜 F →ₗ[𝕜] Module.Dual 𝕜 F) :=
+      (range_coeLM_strongDual_eq_top (𝕜 := 𝕜) (E := F)).symm ▸ Submodule.mem_top
+    obtain ⟨φ, hφ⟩ := LinearMap.mem_range.1 hmem
+    simpa [← hφ] using h φ
+  have hsum : Tendsto (fun n ↦ ∑ i, b.coord i (u n) • b i) l (𝓝 (∑ i, b.coord i x • b i)) :=
+    tendsto_finsetSum Finset.univ fun i _ ↦ (hcoord i).smul_const (b i)
+  simpa only [Module.Basis.coord_apply, b.sum_repr] using hsum
 
 end Field
 
