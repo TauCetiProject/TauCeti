@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bounded
 public import TauCeti.Analysis.Contour.Cycle.Basic
+import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Contour.Cycle.Residue
+import TauCeti.Analysis.Normed.Field.Inversion
 
 /-!
 # The Cauchy kernel as a holomorphic map into bounded holomorphic functions
@@ -48,25 +50,23 @@ private theorem norm_inv_sub_le (hζ : ζ ∉ closure (U : Set ℂ)) (hz : z ∈
   rw [norm_inv, ← dist_eq_norm]
   exact inv_anti₀ ((infDist_pos_iff_notMem_closure ⟨z, hz⟩).1 hζ) (infDist_le_dist_of_mem hz)
 
-/-- Off the closure of `U`, the Cauchy kernel is holomorphic on `U`. -/
-private theorem differentiableOn_inv_sub (hζ : ζ ∉ closure (U : Set ℂ)) :
-    DifferentiableOn ℂ (fun z ↦ (ζ - z)⁻¹) U := fun _ hz ↦
-  ((differentiableAt_id.const_sub ζ).inv (sub_ne_zero.2 fun h ↦
-    hζ (h ▸ subset_closure hz))).differentiableWithinAt
-
 open scoped Classical in
 /-- The **Cauchy kernel** `z ↦ (ζ - z)⁻¹` as a bounded holomorphic function on the open set `U`,
 for a point `ζ` outside the closure of `U`. For `ζ` in the closure of `U` it is `0` by
 convention. -/
 def cauchyKernel (U : Opens ℂ) (ζ : ℂ) : boundedHolomorphicFunctions ℂ U :=
   if hζ : ζ ∈ closure (U : Set ℂ) then 0 else
-    of U (fun z ↦ (ζ - z)⁻¹) (differentiableOn_inv_sub hζ) (infDist ζ U)⁻¹
+    of U (fun z ↦ (ζ - z)⁻¹)
+      (analyticOnNhd_sub_inv_iff.2 fun h ↦ hζ (subset_closure h)).differentiableOn
+      (infDist ζ U)⁻¹
       fun _ hz ↦ norm_inv_sub_le hζ hz
 
+@[simp]
 theorem cauchyKernel_apply (hζ : ζ ∉ closure (U : Set ℂ)) (z : U) :
     (cauchyKernel U ζ : U →ᵇ ℂ) z = (ζ - z)⁻¹ := by
   simp [cauchyKernel, hζ]
 
+@[simp]
 theorem extend_cauchyKernel (hζ : ζ ∉ closure (U : Set ℂ)) (hz : z ∈ U) :
     extend (cauchyKernel U ζ) z = (ζ - z)⁻¹ := by
   rw [extend_apply _ ⟨z, hz⟩, cauchyKernel_apply hζ]
@@ -85,25 +85,8 @@ theorem norm_cauchyKernel_le (U : Opens ℂ) (ζ : ℂ) : ‖cauchyKernel U ζ�
     rw [cauchyKernel_apply hζ]
     exact norm_inv_sub_le hζ z.property
 
-/-- The second-order remainder of the Cauchy kernel: for `a = ζ - z` and `b = ζ₀ - z`,
-`a⁻¹ - b⁻¹ + (ζ - ζ₀) b⁻² = (ζ - ζ₀)² / (a b²)`, bounded by `‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖a‖`
-and `δ ≤ ‖b‖`. -/
-private theorem norm_inv_sub_sub_inv_sub_add_le {ζ ζ₀ z : ℂ} {r δ : ℝ} (hr : 0 < r) (hδ : 0 < δ)
-    (ha : r ≤ ‖ζ - z‖) (hb : δ ≤ ‖ζ₀ - z‖) :
-    ‖(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹‖ ≤
-      (r * δ ^ 2)⁻¹ * ‖ζ - ζ₀‖ ^ 2 := by
-  have ha₀ : ζ - z ≠ 0 := norm_pos_iff.1 (hr.trans_le ha)
-  have hb₀ : ζ₀ - z ≠ 0 := norm_pos_iff.1 (hδ.trans_le hb)
-  have key : (ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹ =
-      (ζ - ζ₀) ^ 2 * ((ζ - z) * (ζ₀ - z) ^ 2)⁻¹ := by
-    field_simp
-    ring
-  rw [key, norm_mul, norm_pow, norm_inv, norm_mul, norm_pow, mul_comm]
-  gcongr
-
 /-- **The Cauchy kernel is holomorphic in its pole.** As a map into `H^∞(U)`, `ζ ↦ (ζ - ·)⁻¹` is
-complex differentiable at every point outside the closure of `U`, with derivative
-`-(ζ - ·)⁻²`. -/
+complex differentiable at every point outside the closure of `U`. -/
 theorem differentiableAt_cauchyKernel {ζ₀ : ℂ} (hζ₀ : ζ₀ ∉ closure (U : Set ℂ)) :
     DifferentiableAt ℂ (cauchyKernel U) ζ₀ := by
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 isClosed_closure.isOpen_compl ζ₀ hζ₀

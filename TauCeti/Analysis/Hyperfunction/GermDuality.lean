@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Hyperfunction.CompactSupport
 public import TauCeti.Analysis.Complex.Germ.CauchyKernel
+import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Analysis.Contour.Cycle.HomologyCauchy
 import TauCeti.Analysis.Complex.SeparationOfSingularities
@@ -76,62 +77,66 @@ variable {K : Compacts ℂ}
 /-- A representative of a germ along `K`: a function `f` holomorphic on an open neighbourhood `U` of
 `K` with germ `g`, together with a cycle `Γ` in `U ∖ K`, null-homologous in `U` and winding once
 around every point of `K`. -/
-private def IsGermData (K : Compacts ℂ) (g : HolomorphicGermSpace (K : Set ℂ))
-    (p : Set ℂ × (ℂ → ℂ) × Cycle) : Prop :=
-  IsOpen p.1 ∧ (K : Set ℂ) ⊆ p.1 ∧ DifferentiableOn ℂ p.2.1 p.1 ∧
-    toGerm g = (p.2.1 : Germ (𝓝ˢ (K : Set ℂ)) ℂ) ∧ p.2.2.IsIn (p.1 \ K) ∧
-    p.2.2.IsNullHomologous p.1 ∧ ∀ z ∈ (K : Set ℂ), Cycle.windingNumber z p.2.2 = 1
+private structure GermData (K : Compacts ℂ) (g : HolomorphicGermSpace (K : Set ℂ)) where
+  /-- The open neighbourhood of `K` on which the representative is defined. -/
+  U : Set ℂ
+  /-- The representative function. -/
+  f : ℂ → ℂ
+  /-- The cycle around `K`. -/
+  Γ : Cycle
+  isOpen : IsOpen U
+  subset : (K : Set ℂ) ⊆ U
+  differentiableOn : DifferentiableOn ℂ f U
+  toGerm_eq : toGerm g = (f : Germ (𝓝ˢ (K : Set ℂ)) ℂ)
+  isIn : Γ.IsIn (U \ K)
+  isNullHomologous : Γ.IsNullHomologous U
+  windingNumber_eq : ∀ z ∈ (K : Set ℂ), Cycle.windingNumber z Γ = 1
 
-/-- Every representative of a germ on an open neighbourhood of `K` can be completed by a cycle. -/
-private theorem exists_isGermData_of {g : HolomorphicGermSpace (K : Set ℂ)} {U : Set ℂ}
-    (hU : IsOpen U) (hKU : (K : Set ℂ) ⊆ U) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
-    (hfg : toGerm g = f) : ∃ Γ : Cycle, IsGermData K g (U, f, Γ) := by
-  obtain ⟨Γ, hΓ, hΓU, hΓK⟩ := K.isCompact.exists_cycle_windingNumber_eq_one hU hKU
-  exact ⟨Γ, hU, hKU, hf, hfg, hΓ, hΓU, hΓK⟩
+/-- A representative of a germ on an open neighbourhood of `K`, completed by a cycle. -/
+private def GermData.ofOpen {g : HolomorphicGermSpace (K : Set ℂ)} {U : Set ℂ} (hU : IsOpen U)
+    (hKU : (K : Set ℂ) ⊆ U) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U) (hfg : toGerm g = f) :
+    GermData K g :=
+  have hΓ := K.isCompact.exists_cycle_windingNumber_eq_one hU hKU
+  { U := U, f := f, Γ := hΓ.choose, isOpen := hU, subset := hKU, differentiableOn := hf,
+    toGerm_eq := hfg, isIn := hΓ.choose_spec.1, isNullHomologous := hΓ.choose_spec.2.1,
+    windingNumber_eq := hΓ.choose_spec.2.2 }
 
-private theorem exists_isGermData (g : HolomorphicGermSpace (K : Set ℂ)) :
-    ∃ p, IsGermData K g p := by
+private theorem nonempty_germData (g : HolomorphicGermSpace (K : Set ℂ)) :
+    Nonempty (GermData K g) := by
   obtain ⟨U, f, hU, hKU, hf, hfg⟩ :=
     mem_holomorphicGerms_iff_exists_open.1 (equivHolomorphicGerms g).property
-  obtain ⟨Γ, hΓ⟩ := exists_isGermData_of hU hKU hf (by rw [← coe_equivHolomorphicGerms, hfg])
-  exact ⟨_, hΓ⟩
+  exact ⟨.ofOpen hU hKU hf (by rw [← coe_equivHolomorphicGerms, hfg])⟩
 
 /-- **Independence of the representative and of the cycle.** For `h` holomorphic off `K`, the
 contour integral `∮_Γ h f` is the same for all representatives `(U, f, Γ)` of a germ along `K`. -/
-private theorem integral_mul_eq_of_isGermData {h : ℂ → ℂ}
+private theorem integral_mul_eq_of_germData {h : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (K : Set ℂ)ᶜ) {g : HolomorphicGermSpace (K : Set ℂ)}
-    {p q : Set ℂ × (ℂ → ℂ) × Cycle} (hp : IsGermData K g p) (hq : IsGermData K g q) :
-    Cycle.integral (fun z ↦ h z * p.2.1 z) p.2.2 =
-      Cycle.integral (fun z ↦ h z * q.2.1 z) q.2.2 := by
-  obtain ⟨hU₁, hKU₁, hf₁, hfg₁, hΓ₁, hΓU₁, hΓK₁⟩ := hp
-  obtain ⟨hU₂, hKU₂, hf₂, hfg₂, hΓ₂, hΓU₂, hΓK₂⟩ := hq
-  obtain ⟨W, hW, hKW, hWf⟩ := mem_nhdsSet_iff_exists.1 (Germ.coe_eq.1 (hfg₁.symm.trans hfg₂))
+    (p q : GermData K g) :
+    Cycle.integral (fun z ↦ h z * p.f z) p.Γ = Cycle.integral (fun z ↦ h z * q.f z) q.Γ := by
+  obtain ⟨W, hW, hKW, hWf⟩ :=
+    mem_nhdsSet_iff_exists.1 (Germ.coe_eq.1 (p.toGerm_eq.symm.trans q.toGerm_eq))
   -- A common cycle in `U₁ ∩ U₂ ∩ W`, where the two representatives agree.
   obtain ⟨Γ, hΓ, hΓU, hΓK⟩ := K.isCompact.exists_cycle_windingNumber_eq_one
-    ((hU₁.inter hU₂).inter hW) (subset_inter (subset_inter hKU₁ hKU₂) hKW)
-  have step : ∀ {U : Set ℂ} {f : ℂ → ℂ} {Γ' : Cycle}, IsOpen U → DifferentiableOn ℂ f U →
-      p.1 ∩ q.1 ∩ W ⊆ U → Γ'.IsIn (U \ K) → Γ'.IsNullHomologous U →
-      (∀ z ∈ (K : Set ℂ), Cycle.windingNumber z Γ' = 1) →
-      Cycle.integral (fun z ↦ h z * f z) Γ' = Cycle.integral (fun z ↦ h z * f z) Γ :=
-    fun hU hf hsub hΓ' hΓ'U hΓ'K ↦ Cycle.integral_eq_of_windingNumber_eq hU K.isCompact.isClosed
-      ((hh.mono (sdiff_subset_compl _ _)).mul (hf.mono sdiff_subset)) hΓ'
-      (hΓ.mono (sdiff_subset_sdiff_left hsub)) hΓ'U (hΓU.mono hsub)
-      fun z hz ↦ (hΓ'K z hz).trans (hΓK z hz).symm
-  rw [step hU₁ hf₁ (inter_subset_left.trans inter_subset_left) hΓ₁ hΓU₁ hΓK₁,
-    step hU₂ hf₂ (inter_subset_left.trans inter_subset_right) hΓ₂ hΓU₂ hΓK₂]
+    ((p.isOpen.inter q.isOpen).inter hW) (subset_inter (subset_inter p.subset q.subset) hKW)
+  have step : ∀ r : GermData K g, p.U ∩ q.U ∩ W ⊆ r.U →
+      Cycle.integral (fun z ↦ h z * r.f z) r.Γ = Cycle.integral (fun z ↦ h z * r.f z) Γ :=
+    fun r hsub ↦ Cycle.integral_eq_of_windingNumber_eq r.isOpen K.isCompact.isClosed
+      ((hh.mono (sdiff_subset_compl _ _)).mul (r.differentiableOn.mono sdiff_subset)) r.isIn
+      (hΓ.mono (sdiff_subset_sdiff_left hsub)) r.isNullHomologous (hΓU.mono hsub)
+      fun z hz ↦ (r.windingNumber_eq z hz).trans (hΓK z hz).symm
+  rw [step p (inter_subset_left.trans inter_subset_left),
+    step q (inter_subset_left.trans inter_subset_right)]
   exact Cycle.integral_congr fun z hz ↦ by
     rw [hWf ((Cycle.isIn_iff.1 hΓ hz).1.2 : z ∈ W)]
 
 /-- The pairing of `h` with a germ along `K`, computed on a chosen representative. -/
 private def pairing (K : Compacts ℂ) (h : ℂ → ℂ) (g : HolomorphicGermSpace (K : Set ℂ)) : ℂ :=
-  Cycle.integral (fun z ↦ h z * (exists_isGermData g).choose.2.1 z)
-    (exists_isGermData g).choose.2.2
+  Cycle.integral (fun z ↦ h z * (nonempty_germData g).some.f z) (nonempty_germData g).some.Γ
 
 private theorem pairing_eq {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (K : Set ℂ)ᶜ)
-    {g : HolomorphicGermSpace (K : Set ℂ)} {p : Set ℂ × (ℂ → ℂ) × Cycle}
-    (hp : IsGermData K g p) :
-    pairing K h g = Cycle.integral (fun z ↦ h z * p.2.1 z) p.2.2 :=
-  integral_mul_eq_of_isGermData hh (exists_isGermData g).choose_spec hp
+    {g : HolomorphicGermSpace (K : Set ℂ)} (p : GermData K g) :
+    pairing K h g = Cycle.integral (fun z ↦ h z * p.f z) p.Γ :=
+  integral_mul_eq_of_germData hh _ p
 
 /-- Off `K` an element of `O₀(ℂ ∖ K)` is holomorphic. -/
 private theorem differentiableOn_compl (h : zeroAtInftyHolomorphicSections K) :
@@ -139,48 +144,49 @@ private theorem differentiableOn_compl (h : zeroAtInftyHolomorphicSections K) :
   (mem_zeroAtInftyHolomorphicSections_iff_differentiableOn.1 h.property).1
 
 /-- On the trace of a cycle off `K`, the product of `h` with a representative is continuous. -/
-private theorem continuousOn_mul_of_isGermData (h : zeroAtInftyHolomorphicSections K)
-    {g : HolomorphicGermSpace (K : Set ℂ)} {p : Set ℂ × (ℂ → ℂ) × Cycle}
-    (hp : IsGermData K g p) :
-    ContinuousOn (fun z ↦ (h : ℂ → ℂ) z * p.2.1 z) (Cycle.trace p.2.2) :=
-  have htr := Cycle.isIn_iff.1 hp.2.2.2.2.1
+private theorem continuousOn_mul_of_germData (h : zeroAtInftyHolomorphicSections K)
+    {g : HolomorphicGermSpace (K : Set ℂ)} (p : GermData K g) :
+    ContinuousOn (fun z ↦ (h : ℂ → ℂ) z * p.f z) (Cycle.trace p.Γ) :=
+  have htr := Cycle.isIn_iff.1 p.isIn
   ((differentiableOn_compl h).continuousOn.mono fun _ hz ↦ (htr hz).2).mul
-    (hp.2.2.1.continuousOn.mono fun _ hz ↦ (htr hz).1)
+    (p.differentiableOn.continuousOn.mono fun _ hz ↦ (htr hz).1)
 
 private theorem pairing_add (h : zeroAtInftyHolomorphicSections K)
     (g₁ g₂ : HolomorphicGermSpace (K : Set ℂ)) :
     pairing K h (g₁ + g₂) = pairing K h g₁ + pairing K h g₂ := by
-  obtain ⟨⟨U₁, f₁, Γ₁⟩, hU₁, hKU₁, hf₁, hfg₁, -⟩ := exists_isGermData g₁
-  obtain ⟨⟨U₂, f₂, Γ₂⟩, hU₂, hKU₂, hf₂, hfg₂, -⟩ := exists_isGermData g₂
-  dsimp only at hU₁ hKU₁ hf₁ hfg₁ hU₂ hKU₂ hf₂ hfg₂
-  obtain ⟨Γ, hΓ⟩ := exists_isGermData_of (g := g₁ + g₂) (hU₁.inter hU₂)
-    (subset_inter hKU₁ hKU₂) ((hf₁.mono inter_subset_left).add (hf₂.mono inter_subset_right))
-    (by rw [map_add, hfg₁, hfg₂, Germ.coe_add])
-  have hΓ₁ : IsGermData K g₁ (U₁ ∩ U₂, f₁, Γ) :=
-    ⟨hΓ.1, hΓ.2.1, hf₁.mono inter_subset_left, hfg₁, hΓ.2.2.2.2⟩
-  have hΓ₂ : IsGermData K g₂ (U₁ ∩ U₂, f₂, Γ) :=
-    ⟨hΓ.1, hΓ.2.1, hf₂.mono inter_subset_right, hfg₂, hΓ.2.2.2.2⟩
+  obtain ⟨p₁⟩ := nonempty_germData g₁
+  obtain ⟨p₂⟩ := nonempty_germData g₂
+  let p : GermData K (g₁ + g₂) := .ofOpen (p₁.isOpen.inter p₂.isOpen)
+    (subset_inter p₁.subset p₂.subset)
+    ((p₁.differentiableOn.mono inter_subset_left).add (p₂.differentiableOn.mono inter_subset_right))
+    (by rw [map_add, p₁.toGerm_eq, p₂.toGerm_eq, Germ.coe_add])
+  -- Both summands, represented on the common neighbourhood and cycle of `p`.
+  let q₁ : GermData K g₁ :=
+    { p with
+      f := p₁.f
+      differentiableOn := p₁.differentiableOn.mono inter_subset_left
+      toGerm_eq := p₁.toGerm_eq }
+  let q₂ : GermData K g₂ :=
+    { p with
+      f := p₂.f
+      differentiableOn := p₂.differentiableOn.mono inter_subset_right
+      toGerm_eq := p₂.toGerm_eq }
   have hh := differentiableOn_compl h
-  have c₁ : ContinuousOn (fun z ↦ (h : ℂ → ℂ) z * f₁ z) (Cycle.trace Γ) :=
-    continuousOn_mul_of_isGermData h hΓ₁
-  have c₂ : ContinuousOn (fun z ↦ (h : ℂ → ℂ) z * f₂ z) (Cycle.trace Γ) :=
-    continuousOn_mul_of_isGermData h hΓ₂
-  rw [pairing_eq hh hΓ, pairing_eq hh hΓ₁, pairing_eq hh hΓ₂]
-  dsimp only
-  rw [← Cycle.integral_add c₁ c₂]
-  simp only [Pi.add_apply, mul_add]
+  rw [pairing_eq hh p, pairing_eq hh q₁, pairing_eq hh q₂,
+    ← Cycle.integral_add (continuousOn_mul_of_germData h q₁) (continuousOn_mul_of_germData h q₂)]
+  exact Cycle.integral_congr fun z _ ↦ mul_add _ _ _
 
 private theorem pairing_smul (h : zeroAtInftyHolomorphicSections K) (c : ℂ)
     (g : HolomorphicGermSpace (K : Set ℂ)) : pairing K h (c • g) = c • pairing K h g := by
-  obtain ⟨⟨U, f, Γ⟩, hU, hKU, hf, hfg, hΓ⟩ := exists_isGermData g
-  dsimp only at hU hKU hf hfg hΓ
-  have hc : IsGermData K (c • g) (U, c • f, Γ) :=
-    ⟨hU, hKU, hf.const_smul c, by rw [map_smul, hfg, Germ.coe_smul], hΓ⟩
+  obtain ⟨p⟩ := nonempty_germData g
+  let q : GermData K (c • g) :=
+    { p with
+      f := c • p.f
+      differentiableOn := p.differentiableOn.const_smul c
+      toGerm_eq := by rw [map_smul, p.toGerm_eq, Germ.coe_smul] }
   have hh := differentiableOn_compl h
-  rw [pairing_eq hh hc, pairing_eq hh (p := (U, f, Γ)) ⟨hU, hKU, hf, hfg, hΓ⟩]
-  dsimp only
-  rw [← Cycle.integral_smul]
-  simp only [Pi.smul_apply, smul_eq_mul, mul_left_comm c]
+  rw [pairing_eq hh q, pairing_eq hh p, ← Cycle.integral_smul]
+  exact Cycle.integral_congr fun z _ ↦ mul_left_comm _ c _
 
 /-- The pairing with `h`, as a linear functional on `A[K]`. -/
 private def pairingₗ (h : zeroAtInftyHolomorphicSections K) :
@@ -205,11 +211,11 @@ private theorem continuous_pairingₗ (h : zeroAtInftyHolomorphicSections K) :
   refine AddMonoidHomClass.continuous_of_bound ((pairingₗ h).comp (ofBounded hKU).toLinearMap)
     ((∑ γ ∈ FreeAddCommGroup.support Γ, |(FreeAddCommGroup.coeff γ Γ : ℝ)| *
       ∫ t in Ι γ.a γ.b, ‖deriv γ t‖) * M) fun f ↦ ?_
-  have hp : IsGermData K (ofBounded hKU f) (U, BoundedHolomorphicFunctions.extend f, Γ) :=
-    ⟨U.isOpen, hKU, BoundedHolomorphicFunctions.differentiableOn_extend f, toGerm_ofBounded hKU f,
-      hΓ, hΓU, hΓK⟩
+  let p : GermData K (ofBounded hKU f) :=
+    ⟨U, BoundedHolomorphicFunctions.extend f, Γ, U.isOpen, hKU,
+      BoundedHolomorphicFunctions.differentiableOn_extend f, toGerm_ofBounded hKU f, hΓ, hΓU, hΓK⟩
   rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, mul_assoc, pairingₗ_apply,
-    pairing_eq (differentiableOn_compl h) hp]
+    pairing_eq (differentiableOn_compl h) p]
   refine Cycle.norm_integral_le_of_norm_le_const fun z hz ↦ ?_
   rw [norm_mul]
   exact mul_le_mul (hM z hz) (BoundedHolomorphicFunctions.norm_extend_apply_le f z) (norm_nonneg _)
@@ -218,17 +224,17 @@ private theorem continuous_pairingₗ (h : zeroAtInftyHolomorphicSections K) :
 private theorem pairing_add_left (h₁ h₂ : zeroAtInftyHolomorphicSections K)
     (g : HolomorphicGermSpace (K : Set ℂ)) :
     pairing K (↑(h₁ + h₂) : ℂ → ℂ) g = pairing K h₁ g + pairing K h₂ g := by
-  obtain ⟨p, hp⟩ := exists_isGermData g
-  rw [pairing_eq (differentiableOn_compl (h₁ + h₂)) hp, pairing_eq (differentiableOn_compl h₁) hp,
-    pairing_eq (differentiableOn_compl h₂) hp, ← Cycle.integral_add
-    (continuousOn_mul_of_isGermData h₁ hp) (continuousOn_mul_of_isGermData h₂ hp)]
+  obtain ⟨p⟩ := nonempty_germData g
+  rw [pairing_eq (differentiableOn_compl (h₁ + h₂)) p, pairing_eq (differentiableOn_compl h₁) p,
+    pairing_eq (differentiableOn_compl h₂) p, ← Cycle.integral_add
+    (continuousOn_mul_of_germData h₁ p) (continuousOn_mul_of_germData h₂ p)]
   simp only [Submodule.coe_add, Pi.add_apply, add_mul]
 
 private theorem pairing_smul_left (c : ℂ) (h : zeroAtInftyHolomorphicSections K)
     (g : HolomorphicGermSpace (K : Set ℂ)) :
     pairing K (↑(c • h) : ℂ → ℂ) g = c • pairing K h g := by
-  obtain ⟨p, hp⟩ := exists_isGermData g
-  rw [pairing_eq (differentiableOn_compl (c • h)) hp, pairing_eq (differentiableOn_compl h) hp,
+  obtain ⟨p⟩ := nonempty_germData g
+  rw [pairing_eq (differentiableOn_compl (c • h)) p, pairing_eq (differentiableOn_compl h) p,
     ← Cycle.integral_smul]
   simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
 
@@ -252,7 +258,7 @@ theorem zeroAtInftyToGermDual_apply (h : zeroAtInftyHolomorphicSections K)
     (hΓ : Γ.IsIn (U \ K)) (hΓU : Γ.IsNullHomologous U)
     (hΓK : ∀ z ∈ (K : Set ℂ), Cycle.windingNumber z Γ = 1) :
     zeroAtInftyToGermDual K h g = Cycle.integral (fun z ↦ (h : ℂ → ℂ) z * f z) Γ :=
-  pairing_eq (differentiableOn_compl h) (p := (U, f, Γ)) ⟨hU, hKU, hf, hfg, hΓ, hΓU, hΓK⟩
+  pairing_eq (differentiableOn_compl h) ⟨U, f, Γ, hU, hKU, hf, hfg, hΓ, hΓU, hΓK⟩
 
 /-- **Fantappiè inversion.** Pairing `h ∈ O₀(ℂ ∖ K)` with the germ of the Cauchy kernel
 `z ↦ (w - z)⁻¹` gives `2πi h(w)`. For `w ∈ K` both sides vanish. -/
@@ -267,8 +273,7 @@ theorem zeroAtInftyToGermDual_cauchyKernel (h : zeroAtInftyHolomorphicSections K
     K.isCompact.exists_cycle_windingNumber_eq_one isOpen_compl_singleton hKU
   have hwΓ : w ∉ Cycle.trace Γ := fun hwΓ ↦ (Cycle.isIn_iff.1 hΓ hwΓ).1 rfl
   rw [zeroAtInftyToGermDual_apply h isOpen_compl_singleton hKU (f := fun z ↦ (w - z)⁻¹)
-    (fun z hz ↦ ((differentiableAt_id.const_sub w).inv
-      (sub_ne_zero.2 fun hwz ↦ hz hwz.symm)).differentiableWithinAt)
+    (analyticOnNhd_sub_inv_iff.2 (by simp)).differentiableOn
     (toGerm_cauchyKernel hw) hΓ hΓU hΓK]
   have hneg : (fun z ↦ (h : ℂ → ℂ) z * (w - z)⁻¹) = fun z ↦ (-1 : ℂ) • ((h : ℂ → ℂ) z / (z - w)) :=
     funext fun z ↦ by rw [← neg_sub z w, inv_neg, div_eq_mul_inv]; simp
@@ -294,6 +299,12 @@ def fantappieTransform (K : Set ℂ) (T : StrongDual ℂ (HolomorphicGermSpace K
 theorem fantappieTransform_def (K : Set ℂ) (T : StrongDual ℂ (HolomorphicGermSpace K)) (w : ℂ) :
     fantappieTransform K T w = (2 * π * I)⁻¹ * T (cauchyKernel K w) :=
   (rfl)
+
+/-- The Fantappiè transform vanishes on `K`. -/
+@[simp]
+theorem fantappieTransform_of_mem {K : Set ℂ} (T : StrongDual ℂ (HolomorphicGermSpace K)) {w : ℂ}
+    (hw : w ∈ K) : fantappieTransform K T w = 0 := by
+  rw [fantappieTransform, cauchyKernel_of_mem hw, map_zero, mul_zero]
 
 /-- On a neighbourhood `U` of `K`, the Fantappiè transform is computed by the bounded Cauchy
 kernel on `U`. -/
@@ -365,8 +376,8 @@ theorem fantappieTransform_mem (K : Compacts ℂ)
     (T : StrongDual ℂ (HolomorphicGermSpace (K : Set ℂ))) :
     fantappieTransform K T ∈ zeroAtInftyHolomorphicSections K :=
   mem_zeroAtInftyHolomorphicSections_iff_differentiableOn.2
-    ⟨differentiableOn_fantappieTransform K.isCompact.isClosed T, fun w hw ↦ by
-      rw [fantappieTransform, cauchyKernel_of_mem hw, map_zero, mul_zero],
+    ⟨differentiableOn_fantappieTransform K.isCompact.isClosed T,
+      fun _ hw ↦ fantappieTransform_of_mem T hw,
       tendsto_fantappieTransform_cocompact K.isCompact.isBounded T⟩
 
 /-- An analytic functional applied to the germ of an `H^∞`-valued Cauchy integral is the contour
@@ -454,6 +465,17 @@ def quotientEquivGermDual {V : Opens ℂ} (hKV : (K : Set ℂ) ⊆ V) :
     (holomorphicSections (V ⊓ K.toCloseds.compl) ⧸ throughCompact K V) ≃ₗ[ℂ]
       StrongDual ℂ (HolomorphicGermSpace (K : Set ℂ)) :=
   (zeroAtInftyEquiv hKV).symm.trans (zeroAtInftyEquivGermDual K)
+
+/-- The singular part corresponding to an analytic functional `T` is the class of the restriction
+to `V ∖ K` of its Fantappiè transform. -/
+theorem quotientEquivGermDual_symm_apply {V : Opens ℂ} (hKV : (K : Set ℂ) ⊆ V)
+    (T : StrongDual ℂ (HolomorphicGermSpace (K : Set ℂ))) :
+    (quotientEquivGermDual hKV).symm T =
+      zeroAtInftyToQuotient K V ⟨fantappieTransform K T, fantappieTransform_mem K T⟩ := by
+  rw [quotientEquivGermDual, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    zeroAtInftyEquiv_apply]
+  congr 1
+  exact Subtype.ext (coe_zeroAtInftyEquivGermDual_symm_apply T)
 
 /-- The pairing of the class of `f ∈ O(V ∖ K)` with the germ of `φ`, holomorphic on an open
 neighbourhood `U` of `K`, is `∮_Γ f(z) φ(z) dz` for any cycle `Γ` in `(U ∩ V) ∖ K`,

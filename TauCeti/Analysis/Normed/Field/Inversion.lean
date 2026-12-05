@@ -29,7 +29,9 @@ into an open set.
 On a closed ball `closedBall c r` not containing `w`, the inversion `z ↦ (w - z)⁻¹` about `w` is
 bounded by `(‖w - c‖ - r)⁻¹`, so its `n`-th power is bounded by `((‖w - c‖ - r) ^ n)⁻¹`, and
 it stays within `r / ((‖w - c‖ - r) ‖w - c‖)` of its value at the centre. These are the kernel
-estimates that describe a Cauchy-type integral far from its data.
+estimates that describe a Cauchy-type integral far from its data. In a normed field, moving the
+pole changes the inversion to second order by a term quadratic in the displacement, which makes
+the Cauchy kernel differentiable in its pole.
 
 ## Main results
 
@@ -73,6 +75,9 @@ estimates that describe a Cauchy-type integral far from its data.
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
   `‖((w - z) ^ n)⁻¹‖ ≤ ((‖w - c‖ - r) ^ n)⁻¹` and
   `‖(w - z)⁻¹ - (w - c)⁻¹‖ ≤ r / ((‖w - c‖ - r) ‖w - c‖)`.
+* `TauCeti.norm_inv_sub_sub_inv_sub_add_le`: in a normed field, the second-order remainder
+  `(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) (ζ₀ - z)⁻²` of the inversion about a moving point is at most
+  `‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖ζ - z‖` and `δ ≤ ‖ζ₀ - z‖`.
 -/
 
 public section
@@ -237,6 +242,22 @@ theorem norm_inv_sub_sub_inv_sub_le_of_mem_closedBall {c w z : 𝕜} {r : ℝ}
         gcongr
         exact norm_inv_sub_le_of_mem_closedBall hz hw
     _ = r / ((‖w - c‖ - r) * ‖w - c‖) := by field_simp
+
+/-- **Second-order remainder of the inversion about a moving point.** In a normed field, for
+`a = ζ - z` and `b = ζ₀ - z`, `a⁻¹ - b⁻¹ + (ζ - ζ₀) b⁻² = (ζ - ζ₀)² / (a b²)`, so it is bounded by
+`‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖a‖` and `δ ≤ ‖b‖`. -/
+theorem norm_inv_sub_sub_inv_sub_add_le {𝕜 : Type*} [NormedField 𝕜] {ζ ζ₀ z : 𝕜} {r δ : ℝ}
+    (hr : 0 < r) (hδ : 0 < δ) (ha : r ≤ ‖ζ - z‖) (hb : δ ≤ ‖ζ₀ - z‖) :
+    ‖(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹‖ ≤
+      (r * δ ^ 2)⁻¹ * ‖ζ - ζ₀‖ ^ 2 := by
+  have ha₀ : ζ - z ≠ 0 := norm_pos_iff.1 (hr.trans_le ha)
+  have hb₀ : ζ₀ - z ≠ 0 := norm_pos_iff.1 (hδ.trans_le hb)
+  have key : (ζ - z)⁻¹ - (ζ₀ - z)⁻¹ - (ζ - ζ₀) * -((ζ₀ - z) ^ 2)⁻¹ =
+      (ζ - ζ₀) ^ 2 * ((ζ - z) * (ζ₀ - z) ^ 2)⁻¹ := by
+    field_simp
+    ring
+  rw [key, norm_mul, norm_pow, norm_inv, norm_mul, norm_pow, mul_comm]
+  gcongr
 
 section Completion
 

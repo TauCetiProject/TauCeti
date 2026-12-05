@@ -41,6 +41,7 @@ def cauchyKernel (K : Set ℂ) (w : ℂ) : HolomorphicGermSpace K :=
   if hw : w ∈ K then 0 else
     equivHolomorphicGerms.symm (ofFun (fun z ↦ (w - z)⁻¹) (analyticOnNhd_sub_inv_iff.2 hw))
 
+@[simp]
 theorem toGerm_cauchyKernel (hw : w ∉ K) :
     toGerm (cauchyKernel K w) = ((fun z ↦ (w - z)⁻¹ : ℂ → ℂ) : Germ (𝓝ˢ K) ℂ) := by
   simp [cauchyKernel, hw]
