@@ -68,7 +68,12 @@ end NonUnitalSubsemiringClass
 
 namespace RingHom
 
-/-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`. -/
+/-- If `ι u * ι p = 1` with `u ∈ S` and `ι p ^ m * b = ι w` with `w ∈ S`, then `b` lifts to `S`.
+
+Adapted and generalized from `New.Lift.Chart.IsChartOf.exists_mem_bicommutant_of_fixed` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` in `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem exists_mem_subsemiring_of_pow_mul_eq {A B : Type*} [Semiring A] [Semiring B]
     (ι : A →+* B) {S : Subsemiring A} {p u w : A} {b : B} {m : ℕ} (hu : u ∈ S) (hw : w ∈ S)
     (hup : ι u * ι p = 1) (hb : ι p ^ m * b = ι w) : ∃ s ∈ S, ι s = b :=

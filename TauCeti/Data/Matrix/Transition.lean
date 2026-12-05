@@ -34,16 +34,19 @@ public section
 namespace RingHom
 
 /-- If `M` is invertible with `R * M.map σ = M` and `R * N.map σ = N`, then `σ` fixes `M⁻¹ * N`. -/
-theorem map_matrix_inv_mul_eq_self_of_mul_map_eq {κ B : Type*} [Fintype κ] [DecidableEq κ]
-    [Semiring B] (σ : B →+* B) {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ κ B}
+theorem map_matrix_inv_mul_eq_self_of_mul_map_eq {κ μ B : Type*} [Fintype κ] [DecidableEq κ]
+    [Semiring B] (σ : B →+* B) {R : Matrix κ κ B} {M : (Matrix κ κ B)ˣ} {N : Matrix κ μ B}
     (hM : R * M.val.map σ = M.val) (hN : R * N.map σ = N) :
     (M⁻¹.val * N).map σ = M⁻¹.val * N := by
-  apply M.isUnit.mul_left_cancel
-  calc M.val * (M⁻¹.val * N).map σ
-      = R * (M.val.map σ * (M⁻¹.val * N).map σ) := by rw [← mul_assoc, hM]
-    _ = R * (M.val * (M⁻¹.val * N)).map σ := by rw [← Matrix.map_mul]
-    _ = N := by rw [← mul_assoc, M.mul_inv, one_mul, hN]
-    _ = M.val * (M⁻¹.val * N) := by rw [← mul_assoc, M.mul_inv, one_mul]
+  have h1 : M.val * (M⁻¹.val * N).map σ = N := by
+    calc M.val * (M⁻¹.val * N).map σ
+        = R * (M.val.map σ * (M⁻¹.val * N).map σ) := by rw [← Matrix.mul_assoc, hM]
+      _ = R * (M.val * (M⁻¹.val * N)).map σ := by rw [← Matrix.map_mul]
+      _ = N := by rw [← Matrix.mul_assoc, M.mul_inv, Matrix.one_mul, hN]
+  calc (M⁻¹.val * N).map σ
+      = M⁻¹.val * (M.val * (M⁻¹.val * N).map σ) := by
+        rw [← Matrix.mul_assoc, M.inv_mul, Matrix.one_mul]
+    _ = M⁻¹.val * N := by rw [h1]
 
 end RingHom
 
@@ -74,7 +77,8 @@ theorem exists_transition_matrix_of_mul_map_eq [Fintype κ] [DecidableEq κ] {G 
     simp [Matrix.map_mul, hXm, hX'm, mul_assoc]
 
 /-- If `φ` commutes with `σ` and fixes `R`, then `R * M.map σ = M` passes to `M.map φ`. -/
-theorem mul_map_map_eq_of_commute [Fintype κ] {φ σ : B →+* B} {R M : Matrix κ κ B}
+theorem mul_map_map_eq_of_commute [Fintype κ] {μ : Type*} {φ σ : B →+* B}
+    {R : Matrix κ κ B} {M : Matrix κ μ B}
     (hcomm : ∀ b, φ (σ b) = σ (φ b)) (hR : R.map φ = R) (hM : R * M.map σ = M) :
     R * (M.map φ).map σ = M.map φ := by
   have h := congrArg (Matrix.map · φ) hM
@@ -99,16 +103,17 @@ theorem mul_eq_pow_smul_one_of_map_eq_pow_smul [DecidableEq κ] {ι : A →+* B}
 
 /-- If `U` lifts `c ^ a • M` along injective `ι`, `gA` and `g` are compatible,
 `R_A.map ι * M.map g = M`, and `g (ι c) * ι r = ι c`, then `(r ^ a • R_A) * U.map gA = U`. -/
-theorem smul_mul_map_eq_of_map_eq_pow_smul {ι : A →+* B} (hι : Function.Injective ι)
-    {gA : A →+* A} {g : B →+* B} (hcomp : ∀ x, ι (gA x) = g (ι x))
-    {c r : A} (hcr : g (ι c) * ι r = ι c) {a : ℕ} {R_A U : Matrix κ κ A} {M : Matrix κ κ B}
-    (hU : U.map ι = ι c ^ a • M) (hM : R_A.map ι * M.map g = M) :
+theorem smul_mul_map_eq_of_map_eq_pow_smul {μ : Type*} {ι : A →+* B}
+    (hι : Function.Injective ι) {gA : A →+* A} {g : B →+* B} (hcomp : ∀ x, ι (gA x) = g (ι x))
+    {c r : A} (hcr : g (ι c) * ι r = ι c) {a : ℕ} {R_A : Matrix κ κ A} {U : Matrix κ μ A}
+    {M : Matrix κ μ B} (hU : U.map ι = ι c ^ a • M) (hM : R_A.map ι * M.map g = M) :
     (r ^ a • R_A) * U.map gA = U := by
   have hUg : (U.map gA).map ι = g (ι c) ^ a • M.map g := by
     ext i j; simpa [hcomp] using congrArg g (congrFun (congrFun hU i) j)
   have hR : (r ^ a • R_A).map ι = ι r ^ a • R_A.map ι := by ext i j; simp
   apply Matrix.map_injective hι; dsimp only
-  rw [Matrix.map_mul, hR, hUg, smul_mul_smul, ← mul_pow, mul_comm (ι r), hcr, hM, hU]
+  rw [Matrix.map_mul, hR, hUg, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← mul_pow,
+    mul_comm (ι r), hcr, hM, hU]
 
 /-- If `U` lifts `(e * τ) ^ a • M`, `φ(ι τ) = ι(e * τ * v)`, `φA e ∈ S` has inverse `w ∈ S`, and
 `X, X'` over `S` satisfy `X' * X = 1` and `X.map ι = M⁻¹ * φ(M)`, then the scaled transition
