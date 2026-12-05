@@ -211,9 +211,8 @@ theorem mk_eq_mk_iff {p q : ℂ × (Fin m → ℂ)} :
   rw [Quotient.eq]
   refine ⟨fun ⟨ω, h⟩ ↦ ⟨DivisorBundleLattice.toLattice ψ m ω, ?_⟩, fun ⟨ω, h₁, h₂⟩ ↦
     ⟨(DivisorBundleLattice.toLattice ψ m).symm ω, ?_⟩⟩
-  · subst h
-    exact ⟨rfl, fun _ ↦ rfl⟩
-  · exact Prod.ext h₁.symm (funext fun j ↦ (h₂ j).symm)
+  · simpa [Prod.ext_iff, funext_iff, eq_comm] using h
+  · simp [Prod.ext_iff, funext_iff, h₁, h₂]
 
 /-- The point `(z + ω, (ψ ω ^ (j + 1) c j)_j)` represents the same point of the divisor bundle as
 `(z, c)`. -/
