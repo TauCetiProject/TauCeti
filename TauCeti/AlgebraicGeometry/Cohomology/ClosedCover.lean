@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Filtration
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
 import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
@@ -87,8 +87,6 @@ private theorem eventually_subsingleton_cohomology_tensorPow_tensor_pushforward
       P' ⊗ TauCeti.tensorPow L'.obj n :=
     (Functor.Monoidal.μIso (Scheme.Modules.pullback i) P.obj (TauCeti.tensorPow L.obj n)).symm ≪≫
       whiskerLeftIso P' ((Scheme.Modules.pullback i).mapTensorPowIso L.obj n)
-  have : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X
-      (P.obj ⊗ TauCeti.tensorPow L.obj n) := (P ⊗ L.objTensorPow n).property
   have h' : Subsingleton (Cohomology (G ⊗ P' ⊗ TauCeti.tensorPow L'.obj n) q) :=
     (subsingleton_cohomology_congr (α_ G P' _) q).mp (h q hq)
   exact (subsingleton_cohomology_congr (β_ _ _) q).mpr
@@ -123,10 +121,6 @@ theorem eventually_subsingleton_cohomology_tensorPow_ideal_of_mul_prod_eq_bot
         (fun K hK ↦ hL K (List.mem_cons_of_mem _ hK)),
       f.eventually_subsingleton_cohomology_tensorPow_tensor_pushforward J.subschemeι G L P
         (hL J List.mem_cons_self)] with n h₁ h₃ q hq
-    -- `P ⊗ L^{⊗n}` is the underlying sheaf of a line bundle, hence finite locally free.
-    let F : _root_.SheafOfModules X.ringCatSheaf := (P ⊗ L.objTensorPow n).obj
-    have : (P.obj ⊗ TauCeti.tensorPow L.obj n).IsLocallyFree := inferInstanceAs F.IsLocallyFree
-    have : (P.obj ⊗ TauCeti.tensorPow L.obj n).IsFiniteType := inferInstanceAs F.IsFiniteType
     have hS := Scheme.Modules.shortExact_map_tensorLeft (P.obj ⊗ TauCeti.tensorPow L.obj n)
       (TauCeti.cokernelSequence_shortExact j)
     exact subsingleton_cohomology_X₂ hS q (h₁ q hq) ((subsingleton_cohomology_congr

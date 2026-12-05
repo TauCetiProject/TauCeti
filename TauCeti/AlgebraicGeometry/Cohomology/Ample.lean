@@ -18,11 +18,9 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Serre vanishing for ample line bundles, and a cohomological criterion for ampleness
@@ -115,30 +113,6 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
   exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F eTensor) q).mp
     (hm₀ m (by omega) q hq)
 
-/-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
-ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
-`V(I)` lies in the nonvanishing locus of a global section of `M`: a section of the restriction
-of `M` to the affine `V(I)` not vanishing there lifts to `X`. -/
-theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
-    (I : X.IdealSheafData) [IsAffine I.subscheme]
-    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) {x : X} (hx : x ∈ I.support) :
-    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z := by
-  obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
-  -- A section of the restriction of `M` to the affine `V(I)` not vanishing at `y` ...
-  obtain ⟨t, ht⟩ := isGloballyGenerated_iff.mp
-    ((pullback I.subschemeι).obj M).isGloballyGenerated_of_isAffine y
-  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M))] at ht
-  -- ... is the restriction of a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
-  obtain ⟨z, hz⟩ := I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-    ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ t)
-  refine ⟨z, ?_⟩
-  have hy : y ∈ ((Scheme.Modules.pullback I.subschemeι).obj M.obj).nonvanishingLocus
-      (I.subschemeι.pullbackSectionsLE M.obj ⊤ ⊤ I.subschemeι.preimage_top.ge z) := by
-    -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
-    exact hz ▸ ht
-  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE] at hy
-  exact hy.2
-
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
@@ -167,7 +141,9 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
   have : IsClosedImmersion (X.fromSpecResidueField x) :=
     isClosed_singleton_iff_isClosedImmersion.mp hx
   have : IsAffine I.subscheme := IsAffine.of_isIso (asIso (X.fromSpecResidueField x).toImage).inv
-  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one I hcoh
+  have hM : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) := by
+    simpa only [M, I, ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPow_obj] using hcoh
+  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one I hM
     (x := x) (by
       rw [← SetLike.mem_coe, Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
       exact Set.mem_singleton x)
@@ -175,8 +151,8 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
   -- `X_s ∩ X_z` containing `x`.
   let u := Scheme.Modules.tmulRight A.obj z s
   have hu : (A ⊗ M).obj.nonvanishingLocus u =
-      A.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus z :=
-    Scheme.Modules.nonvanishingLocus_tmulRight s z
+      A.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus z := by
+    simpa only [ObjectProperty.tensorObj_obj] using Scheme.Modules.nonvanishingLocus_tmulRight s z
   refine ⟨n, hn, A ⊗ M, ?_, u, hu ▸ ⟨hs, hz⟩, hu ▸ hU.inf_nonvanishingLocus le_top z⟩
   rw [mk_tensorObj, mk_tensorObj, ← inv_mk, mk_objTensorPow, mul_inv_cancel_left]
 

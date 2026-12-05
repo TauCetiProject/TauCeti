@@ -59,6 +59,9 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
 * The section formula `Scheme.IdealSheafData.pushforwardSubschemeMap_app` is adapted from
   [QPainleve's quotients of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Quotient.lean)
   (Apache-2.0).
+* The instance `Scheme.IdealSheafData.isFiniteType_sheaf` is adapted from
+  [QPainleve's finite-type ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/FiniteType.lean)
+  (Apache-2.0).
 -/
 
 public section
