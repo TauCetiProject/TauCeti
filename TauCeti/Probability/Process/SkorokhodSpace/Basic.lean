@@ -35,18 +35,16 @@ namespace Cadlag
 variable {E : Type*}
 
 /-- View a càdlàg path as a function on `ℝ≥0`. -/
-instance [TopologicalSpace E] : CoeFun (Cadlag E) (fun _ ↦ ℝ≥0 → E) :=
-  ⟨Cadlag.toFun⟩
+instance [TopologicalSpace E] : FunLike (Cadlag E) ℝ≥0 E where
+  coe := Cadlag.toFun
+  coe_injective x y h := by
+    cases x
+    cases y
+    congr
 
 /-- Two càdlàg paths are equal when they agree at every time. -/
-@[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y := by
-  cases x with
-  | mk x hx =>
-    cases y with
-    | mk y hy =>
-      congr
-      funext t
-      exact h t
+@[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y :=
+  DFunLike.ext x y h
 
 /-- The constant càdlàg path with value `e`. -/
 def const [TopologicalSpace E] (e : E) : Cadlag E :=
@@ -60,22 +58,45 @@ def const [TopologicalSpace E] (e : E) : Cadlag E :=
 noncomputable def jumpSize [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : ℝ :=
   dist (Function.leftLim x t) (x t)
 
-/-- Evaluate the jump size using `Function.leftLim` and the value of the path. -/
-@[simp low] theorem jumpSize_apply [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+/-- Express `jumpSize` as the distance between the left limit and the path value. -/
+theorem jumpSize_eq_dist [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
     x.jumpSize t = dist (Function.leftLim x t) (x t) := by
   rfl
 
-/-- The `jumpSize` of a constant càdlàg path is zero at every time. -/
-@[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) :
-    (const e).jumpSize t = 0 := by
-  rw [jumpSize_apply, const_apply]
+/-- The jump size of a càdlàg path is nonnegative. -/
+theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : 0 ≤ x.jumpSize t := by
+  rw [jumpSize_eq_dist]
+  exact dist_nonneg
+
+/-- A càdlàg path on the half-line has zero jump size at its initial time. -/
+@[simp] theorem jumpSize_zero [PseudoMetricSpace E] (x : Cadlag E) : x.jumpSize 0 = 0 := by
+  rw [jumpSize_eq_dist, leftLim_eq_of_isBot isBot_zero, dist_self]
+
+/-- A càdlàg path continuous from the left at `t` has zero jump size there. -/
+theorem jumpSize_eq_zero_of_continuousWithinAt [PseudoMetricSpace E] {x : Cadlag E} {t : ℝ≥0}
+    (hx : ContinuousWithinAt x (Set.Iic t) t) : x.jumpSize t = 0 := by
+  rw [jumpSize_eq_dist]
   rcases eq_or_neBot (𝓝[<] t) with ht | ht
-  · rw [leftLim_eq_of_eq_bot _ ht, const_apply, dist_self]
-  · have he : Tendsto (const e : ℝ≥0 → E) (𝓝[<] t) (𝓝 e) := by
-      exact tendsto_const_nhds.congr (fun s ↦ (const_apply e s).symm)
-    have hlim : Tendsto (const e : ℝ≥0 → E) (𝓝[<] t)
-        (𝓝 (Function.leftLim (const e) t)) := tendsto_leftLim_of_tendsto ⟨e, he⟩
-    exact Metric.inseparable_iff.mp (tendsto_nhds_unique_inseparable hlim he)
+  · rw [leftLim_eq_of_eq_bot _ ht, dist_self]
+  · have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) :=
+      hx.tendsto.mono_left (nhdsWithin_mono _ Set.Iio_subset_Iic_self)
+    exact Metric.inseparable_iff.mp
+      (tendsto_nhds_unique_inseparable (x.isCadlag.tendsto_nhdsLT_leftLim t) hleft)
+
+/-- A càdlàg path has zero jump size at `t` if and only if it is continuous there. -/
+@[simp low] theorem jumpSize_eq_zero_iff [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    x.jumpSize t = 0 ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ ?_, fun h ↦ jumpSize_eq_zero_of_continuousWithinAt h.continuousWithinAt⟩
+  have hnhds : 𝓝 (Function.leftLim x t) = 𝓝 (x t) :=
+    Metric.inseparable_iff.mpr ((x.jumpSize_eq_dist t).symm.trans h)
+  have hleft : Tendsto x (𝓝[<] t) (𝓝 (x t)) := by
+    rw [← hnhds]
+    exact x.isCadlag.tendsto_nhdsLT_leftLim t
+  exact continuousAt_iff_continuous_left'_right'.mpr ⟨hleft, x.isCadlag.isRightContinuous t⟩
+
+/-- The `jumpSize` of a constant càdlàg path is zero at every time. -/
+@[simp] theorem jumpSize_const [PseudoMetricSpace E] (e : E) (t : ℝ≥0) : (const e).jumpSize t = 0 :=
+  jumpSize_eq_zero_of_continuousWithinAt continuousWithinAt_const
 
 end Cadlag
 end TauCeti
