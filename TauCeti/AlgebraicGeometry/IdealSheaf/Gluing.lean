@@ -7,10 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
+public import Mathlib.AlgebraicGeometry.Cover.Directed
 
 /-!
 # Gluing ideal sheaves on open covers
@@ -18,6 +19,23 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 Compatible ideal sheaves on open subschemes glue by their local membership condition inside
 the fixed structure sheaf. The resulting submodule is quasi-coherent because this can be
 checked on the given open cover.
+
+On a locally directed open cover `𝒰`, for instance the cover of a scheme by its affine opens or
+the cover of a relative Grassmannian by its parts over the affine opens of the base, compatibility
+only has to be checked along the transition maps: a family of ideal sheaves `J i` on the members
+`𝒰.X i` with `(J j).comap (𝒰.trans h) = J i` for `h : i ⟶ j` glues to a unique ideal sheaf on
+`X` whose inverse image on each `𝒰.X i` is `J i`
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_glueOfLocallyDirected` and
+`AlgebraicGeometry.Scheme.IdealSheafData.eq_glueOfLocallyDirected_iff`). A morphism factors
+through the glued closed subscheme exactly when its restrictions over the members of `𝒰` factor
+through the closed subschemes of the `J i`
+(`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected_le_ker_iff`).
+
+This locally directed gluing is the ideal-sheaf analogue of Mathlib's
+`AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`, and follows it in reducing
+compatibility on the pairwise intersections `𝒰.X i ×_X 𝒰.X j` to the transition maps, by
+covering each intersection with Mathlib's
+`AlgebraicGeometry.Scheme.Cover.intersectionOfLocallyDirected`.
 -/
 
 public section
@@ -269,5 +287,71 @@ theorem existsUnique_comap_eq_of_isOpenImmersion {Z : ι → Scheme.{u}} (j : �
       Iso.hom_inv_id, comap_id] using h
   refine ⟨J, hJ', fun J' hJ' ↦ huniq J' fun i ↦ ?_⟩
   rw [← Scheme.Hom.isoOpensRange_inv_comp (j i), comap_comp, hJ']
+
+section LocallyDirected
+
+open Limits
+
+variable (𝒰 : X.OpenCover) [Category 𝒰.I₀] [𝒰.LocallyDirected]
+  (J : ∀ i, (𝒰.X i).IdealSheafData)
+  (hJ : ∀ {i j : 𝒰.I₀} (h : i ⟶ j), (J j).comap (𝒰.trans h) = J i)
+
+include hJ in
+/-- On a locally directed open cover, ideal sheaves compatible with the transition maps are
+compatible on every common probe: two morphisms into members of the cover that agree in `X` pull
+them back to the same ideal sheaf. -/
+theorem comap_eq_comap_of_locallyDirected {i j : 𝒰.I₀} {W : Scheme.{u}} (a : W ⟶ 𝒰.X i)
+    (b : W ⟶ 𝒰.X j) (hab : a ≫ 𝒰.f i = b ≫ 𝒰.f j) : (J i).comap a = (J j).comap b := by
+  -- the universal case is the intersection `𝒰.X i ×_X 𝒰.X j`, which is covered by the members
+  -- of `𝒰` below both `i` and `j`, on which both inverse images are the corresponding `J l`
+  have key : (J i).comap (pullback.fst (𝒰.f i) (𝒰.f j)) =
+      (J j).comap (pullback.snd (𝒰.f i) (𝒰.f j)) :=
+    ext_of_comap_openCover (𝒰.intersectionOfLocallyDirected i j) fun k ↦ by
+      rw [← comap_comp, ← comap_comp]
+      exact ((congrArg (J i).comap (pullback.lift_fst _ _ _)).trans (hJ k.2.1)).trans
+        ((congrArg (J j).comap (pullback.lift_snd _ _ _)).trans (hJ k.2.2)).symm
+  calc (J i).comap a = ((J i).comap (pullback.fst _ _)).comap (pullback.lift a b hab) := by
+        rw [← comap_comp, pullback.lift_fst]
+    _ = (J j).comap b := by rw [key, ← comap_comp, pullback.lift_snd]
+
+/-- The **ideal sheaf glued from a compatible family on a locally directed cover**: for a locally
+directed open cover `𝒰` of `X` and ideal sheaves `J i` on its members compatible with its
+transition maps, the ideal sheaf on `X` whose inverse image on each `𝒰.X i` is `J i`
+(`AlgebraicGeometry.Scheme.IdealSheafData.comap_glueOfLocallyDirected`). -/
+def glueOfLocallyDirected : X.IdealSheafData :=
+  (existsUnique_comap_eq_of_isOpenImmersion 𝒰.f 𝒰.iSup_opensRange J
+    fun _ _ _ a b hab ↦ comap_eq_comap_of_locallyDirected 𝒰 J hJ a b hab).exists.choose
+
+/-- The inverse image of the glued ideal sheaf on a member `𝒰.X i` of the cover is `J i`. -/
+@[simp]
+theorem comap_glueOfLocallyDirected (i : 𝒰.I₀) :
+    (glueOfLocallyDirected 𝒰 J hJ).comap (𝒰.f i) = J i :=
+  (existsUnique_comap_eq_of_isOpenImmersion 𝒰.f 𝒰.iSup_opensRange J
+    fun _ _ _ a b hab ↦ comap_eq_comap_of_locallyDirected 𝒰 J hJ a b hab).exists.choose_spec i
+
+/-- **Uniqueness of the glued ideal sheaf.** An ideal sheaf on `X` is the one glued from the
+`J i` exactly when its inverse image on each member `𝒰.X i` of the cover is `J i`. -/
+theorem eq_glueOfLocallyDirected_iff {I : X.IdealSheafData} :
+    I = glueOfLocallyDirected 𝒰 J hJ ↔ ∀ i, I.comap (𝒰.f i) = J i :=
+  ⟨fun h i ↦ h ▸ comap_glueOfLocallyDirected 𝒰 J hJ i, fun h ↦
+    ext_of_comap_openCover 𝒰 fun i ↦ (h i).trans (comap_glueOfLocallyDirected 𝒰 J hJ i).symm⟩
+
+/-- **The glued closed subscheme on points.** A morphism `g : T ⟶ X` factors through the closed
+subscheme of the glued ideal sheaf exactly when, for each member `𝒰.X i` of the cover, its
+restriction `T ×_X 𝒰.X i ⟶ 𝒰.X i` factors through the closed subscheme of `J i`. -/
+theorem glueOfLocallyDirected_le_ker_iff {T : Scheme.{u}} (g : T ⟶ X) :
+    glueOfLocallyDirected 𝒰 J hJ ≤ g.ker ↔ ∀ i, J i ≤ (pullback.snd g (𝒰.f i)).ker := by
+  -- the inverse image along `T ×_X 𝒰.X i ⟶ T` is the inverse image of `J i` along the projection
+  -- to `𝒰.X i`
+  have hcomap (i : 𝒰.I₀) : ((glueOfLocallyDirected 𝒰 J hJ).comap g).comap
+      (pullback.fst g (𝒰.f i)) = (J i).comap (pullback.snd g (𝒰.f i)) := by
+    rw [← comap_comp, pullback.condition, comap_comp, comap_glueOfLocallyDirected]
+  simp only [le_ker_iff_comap_eq_bot]
+  refine ⟨fun h i ↦ by rw [← hcomap, h, comap_bot], fun h ↦ ?_⟩
+  refine ext_of_comap_openCover (𝒰.pullback₁ g) fun i ↦ ?_
+  rw [comap_bot]
+  exact (hcomap i).trans (h i)
+
+end LocallyDirected
 
 end AlgebraicGeometry.Scheme.IdealSheafData

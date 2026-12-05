@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.KreinMilman
+public import TauCeti.Geometry.Toric.Delzant.Edge
 public import TauCeti.Geometry.Toric.Delzant.Face
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
@@ -353,35 +353,10 @@ theorem eq_or_lt_of_descendingFacets_subset
     {v w : (facetPolyhedron i u c).extremePoints ℝ}
     (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0)
     (h : (hΔ.descendingFacets hi x v : Set ι) ⊆ activeSet (facetPairing i u) c w) :
-    w = v ∨ (v : StrongDual ℝ V) x < (w : StrongDual ℝ V) x := by
-  classical
-  set b := (hΔ.isSmoothVertex v v.property).edgeBasis hi
-  have hvc : ∀ j : activeSet (facetPairing i u) c v, (v : StrongDual ℝ V) (i (u j)) = c j :=
-    fun j ↦ by simpa only [mem_activeSet, facetPairing_apply] using j.property
-  have hwΔ := mem_facetPolyhedron.1 (extremePoints_subset w.property)
-  -- The coordinates of `w - v` in the edge basis are `w (u j) - c j`.
-  have hrepr : ∀ j, b.repr ((w : StrongDual ℝ V) - v) j = (w : StrongDual ℝ V) (i (u j)) - c j :=
-    fun j ↦ by rw [IsSmoothVertex.edgeBasis_repr, sub_apply, hvc]
-  have hsum : ((w : StrongDual ℝ V) - v) x =
-      ∑ j : activeSet (facetPairing i u) c v, ((w : StrongDual ℝ V) (i (u j)) - c j) * b j x := by
-    conv_lhs => rw [← b.sum_repr ((w : StrongDual ℝ V) - v)]
-    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-      hrepr]
-  have hterm : ∀ j : activeSet (facetPairing i u) c v,
-      0 ≤ ((w : StrongDual ℝ V) (i (u j)) - c j) * b j x := fun j ↦ by
-    by_cases hj : (j : ι) ∈ hΔ.descendingFacets hi x v
-    · rw [show (w : StrongDual ℝ V) (i (u j)) = c j by simpa using h hj, sub_self, zero_mul]
-    · refine mul_nonneg (sub_nonneg.2 (hwΔ j)) (not_lt.1 fun hlt ↦ hj ?_)
-      exact mem_descendingFacets.2 ⟨j.property, hlt⟩
-  rcases (Finset.sum_nonneg fun j _ ↦ hterm j).lt_or_eq with hlt | heq
-  · right
-    rw [← hsum, sub_apply] at hlt
-    linarith
-  · left
-    have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm j).1 heq.symm
-    refine Subtype.ext (sub_eq_zero.1 (b.ext_elem fun j ↦ ?_))
-    rw [hrepr, map_zero, Finsupp.coe_zero, Pi.zero_apply]
-    exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hx j)
+    w = v ∨ (v : StrongDual ℝ V) x < (w : StrongDual ℝ V) x :=
+  ((hΔ.isSmoothVertex v v.property).eq_or_apply_lt_apply hi hx (extremePoints_subset w.property)
+    fun j hj ↦ h (Finset.mem_coe.2 (mem_descendingFacets.2 ⟨j.property, hj⟩))).imp_left
+    Subtype.ext
 
 variable (hΔ hi) in
 /-- The descending monomial of `v` restricts to zero at every other vertex no higher than `v`. -/
@@ -410,43 +385,9 @@ theorem exists_apply_lt_and_activeSet_diff_subset {v : (facetPolyhedron i u c).e
     ∃ w : (facetPolyhedron i u c).extremePoints ℝ,
       (w : StrongDual ℝ V) x < (v : StrongDual ℝ V) x ∧
         activeSet (facetPairing i u) c v \ {j} ⊆ activeSet (facetPairing i u) c w := by
-  classical
-  have := hi.finiteDimensional
   obtain ⟨hjv, hneg⟩ := mem_descendingFacets.1 hj
-  set hv := hΔ.isSmoothVertex v v.property
-  set e := hv.edgeBasis hi ⟨j, hjv⟩
-  have hvΔ : (v : StrongDual ℝ V) ∈ facetPolyhedron i u c := extremePoints_subset v.property
-  -- The points `v + t e` lie in the polytope for small `t > 0`.
-  have htend : Tendsto (fun t : ℝ ↦ (v : StrongDual ℝ V) + t • e) (𝓝[>] 0)
-      (𝓝 (v : StrongDual ℝ V)) := by
-    have hcont : Continuous fun t : ℝ ↦ (v : StrongDual ℝ V) + t • e := by fun_prop
-    simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
-  obtain ⟨t, htΔ, ht⟩ := ((htend.eventually (hv.eventually_mem_facetPolyhedron_iff hi hvΔ)).and
-    self_mem_nhdsWithin).exists
-  have he : ∀ l : activeSet (facetPairing i u) c v, e (i (u l)) = if (⟨j, hjv⟩ : activeSet
-      (facetPairing i u) c v) = l then 1 else 0 := hv.edgeBasis_apply hi ⟨j, hjv⟩
-  have hyΔ : (v : StrongDual ℝ V) + t • e ∈ facetPolyhedron i u c := by
-    refine htΔ.2 ((hv.mem_hull_range_edgeBasis_iff hi _).2 fun l hl ↦ ?_)
-    rw [add_sub_cancel_left, smul_apply, he ⟨l, hl⟩, smul_eq_mul]
-    split_ifs
-    exacts [by simpa using le_of_lt ht, by simp]
-  set s := activeSet (facetPairing i u) c v \ {j}
-  have hyF : (v : StrongDual ℝ V) + t • e ∈ facetFace i u c s := by
-    refine mem_facetFace.2 ⟨hyΔ, fun l hl ↦ ?_⟩
-    have hlj : (⟨j, hjv⟩ : activeSet (facetPairing i u) c v) ≠ ⟨l, hl.1⟩ :=
-      fun h ↦ hl.2 (congr_arg Subtype.val h).symm
-    simp only [add_apply, smul_apply, he ⟨l, hl.1⟩, hlj, ↓reduceIte, smul_zero, add_zero]
-    simpa using hl.1
-  have hFc : IsCompact (facetFace i u c s) :=
-    hΔ.isCompact.of_isClosed_subset (isClosed_facetFace s) (facetFace_subset_facetPolyhedron s)
-  obtain ⟨w, hwF, hwmin⟩ :=
-    hFc.exists_mem_extremePoints_isMinOn ⟨_, hyF⟩ (ContinuousLinearMap.apply ℝ ℝ x)
-  refine ⟨⟨w, (isExtreme_facetFace s).extremePoints_subset_extremePoints hwF⟩, ?_, fun l hl ↦ ?_⟩
-  · calc w x ≤ ((v : StrongDual ℝ V) + t • e) x := hwmin hyF
-      _ = (v : StrongDual ℝ V) x + t * e x := by simp
-      _ < (v : StrongDual ℝ V) x := by linarith [mul_neg_of_pos_of_neg ht hneg]
-  · rw [mem_activeSet, facetPairing_apply]
-    exact (mem_facetFace.1 (extremePoints_subset hwF)).2 l hl
+  exact ⟨hΔ.edgeEnd hi v ⟨j, hjv⟩, (hΔ.apply_edgeEnd_lt_iff hi).2 hneg,
+    hΔ.sdiff_singleton_subset_activeSet_edgeEnd hi (v := v) (j := ⟨j, hjv⟩)⟩
 
 variable (hΔ hi) in
 /-- **Divisibility by the descending monomial.** If a polynomial restricts to zero at every vertex
