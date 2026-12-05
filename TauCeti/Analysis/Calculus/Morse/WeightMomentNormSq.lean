@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
