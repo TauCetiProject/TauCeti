@@ -385,6 +385,19 @@ private lemma tendsto_neg_smul_nhdsWithin (he : ‖e‖ = 1) {ρ c : ℝ} (hρ :
   · filter_upwards [Ioo_mem_nhdsGT hρ] with s hs
     exact neg_smul_mem_lebesgueSpineDomain he hc hs.1 hs.2
 
+/-- **The complement of Lebesgue's spine domain is solid along the spine**: every inner point
+`t₀ e`, `0 < t₀ < 1`, of the segment has a neighbourhood outside
+`TauCeti.lebesgueSpineDomain e ρ c`, since off the segment the potential near `t₀ e` is at
+least `1 + c`. So the complement contains a neighbourhood of every inner point of the segment,
+not just the segment. -/
+theorem mem_interior_compl_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c t₀ : ℝ} (h0 : 0 < t₀)
+    (h1 : t₀ < 1) : t₀ • e ∈ interior (lebesgueSpineDomain e ρ c)ᶜ := by
+  rw [mem_interior_iff_mem_nhds]
+  filter_upwards [eventually_nhdsWithin_iff.1 (tendsto_atTop.1
+    (tendsto_lebesgueSpinePotential_atTop he h0 h1) (1 + c))] with x hx hxΩ
+  obtain ⟨-, hxs, hxlt⟩ := mem_lebesgueSpineDomain.1 hxΩ
+  exact (hx hxs).not_gt hxlt
+
 /-- Every point of the closure of the domain other than the origin lies off the segment, since
 the potential blows up at the other points of the segment in the closed ball of radius
 `ρ < 1`. -/
@@ -397,11 +410,9 @@ private lemma notMem_segment_of_mem_closure (he : ‖e‖ = 1) {ρ c : ℝ} (hρ
     mem_closedBall_zero_iff.1 (closure_ball_subset_closedBall
       (closure_mono inter_subset_left hx))
   rw [norm_smul, he, mul_one, Real.norm_eq_abs, abs_of_pos ht₀0] at hnorm
-  have hev := eventually_nhdsWithin_iff.1
-    (tendsto_atTop.1 (tendsto_lebesgueSpinePotential_atTop he ht₀0 (hnorm.trans_lt hρ1)) (1 + c))
-  obtain ⟨y, hyle, hyΩ⟩ := (hev.and_frequently (mem_closure_iff_frequently.1 hx)).exists
-  obtain ⟨-, hys, hylt⟩ := mem_lebesgueSpineDomain.1 hyΩ
-  exact (hyle hys).not_gt hylt
+  have h := mem_interior_compl_lebesgueSpineDomain (ρ := ρ) (c := c) he ht₀0 (hnorm.trans_lt hρ1)
+  rw [interior_compl] at h
+  exact h hx
 
 variable (e) in
 /-- The potential of the segment is smooth off the segment. -/
@@ -468,19 +479,6 @@ theorem norm_sub_inner_smul_le_of_notMem_lebesgueSpineDomain (he : ‖e‖ = 1) 
   have hexp := (Real.le_log_iff_exp_le (by positivity)).1 hlog
   rw [add_div, div_self hr.ne', one_div] at hexp
   exact (le_inv_comm₀ (sub_pos.2 (Real.one_lt_exp_iff.2 (by positivity))) hr).1 (by linarith)
-
-/-- **The complement of Lebesgue's spine domain is solid along the spine**: every inner point
-`t₀ e`, `0 < t₀ < 1`, of the segment has a neighbourhood outside
-`TauCeti.lebesgueSpineDomain e ρ c`, since off the segment the potential near `t₀ e` is at
-least `1 + c`. So the complement contains a neighbourhood of every inner point of the segment,
-not just the segment. -/
-theorem mem_interior_compl_lebesgueSpineDomain (he : ‖e‖ = 1) {ρ c t₀ : ℝ} (h0 : 0 < t₀)
-    (h1 : t₀ < 1) : t₀ • e ∈ interior (lebesgueSpineDomain e ρ c)ᶜ := by
-  rw [mem_interior_iff_mem_nhds]
-  filter_upwards [eventually_nhdsWithin_iff.1 (tendsto_atTop.1
-    (tendsto_lebesgueSpinePotential_atTop he h0 h1) (1 + c))] with x hx hxΩ
-  obtain ⟨-, hxs, hxlt⟩ := mem_lebesgueSpineDomain.1 hxΩ
-  exact (hx hxs).not_gt hxlt
 
 /-- At every boundary point of the domain inside the ball other than the origin, the potential
 equals `1 + c`. -/
