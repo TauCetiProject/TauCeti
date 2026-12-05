@@ -20,7 +20,7 @@ The map `T → B` is represented by an algebra tower `A → T → B`; an arbitra
 `f : T →ₐ[A] B` supplies this structure via `f.toAlgebra`. The module action on `M` must
 be the restricted action, expressed by `IsScalarTower T B M`.
 
-`pullbackLift` and `AlgHom.pullback_hom_ext` give the fibre-product universal property.
+`AlgHom.pullbackLift` and `AlgHom.pullback_hom_ext` give the fibre-product universal property.
 `splittingPullbackEquiv` identifies splittings of the pullback with lifts of `T → B`.
 Pullback respects morphisms of extensions, so its class depends only on the original class.
 The fibre-product ring is built on `AlgHom.pullback` and its universal property in
@@ -36,7 +36,7 @@ public section
 
 noncomputable section
 
-universe w u v t v' c
+universe w u v t v'
 
 namespace TauCeti.SquareZeroExtension
 
@@ -49,6 +49,7 @@ variable {A : Type u} {B : Type v} {M : Type t} [CommRing A] [CommRing B] [Algeb
   [Module T M] [IsScalarTower T B M]
 
 /-- The pullback of `E → B` along `T → B`, with its restricted kernel action. -/
+@[expose]
 def pullback : SquareZeroExtension.{max w v'} A T M where
   Ring := AlgHom.pullback E.π (IsScalarTower.toAlgHom A T B)
   π := AlgHom.pullbackSnd E.π (IsScalarTower.toAlgHom A T B)
@@ -98,55 +99,22 @@ theorem pullback_ext {x y : (E.pullback T).Ring}
     (h₂ : (E.pullback T).π x = (E.pullback T).π y) : x = y :=
   Subtype.ext (Prod.ext h₁ h₂)
 
-/-- The algebra map into the pullback determined by a commuting pair of algebra maps. -/
-def pullbackLift {C : Type c} [CommRing C] [Algebra A C]
-    (g : C →ₐ[A] E.Ring) (h : C →ₐ[A] T)
-    (comm : E.π.comp g = (IsScalarTower.toAlgHom A T B).comp h) :
-    C →ₐ[A] (E.pullback T).Ring :=
-  AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B) g h comm
-
-@[simp]
-theorem pullbackFst_comp_pullbackLift {C : Type c} [CommRing C] [Algebra A C]
-    (g : C →ₐ[A] E.Ring) (h : C →ₐ[A] T)
-    (comm : E.π.comp g = (IsScalarTower.toAlgHom A T B).comp h) :
-    (E.pullbackFst T).comp (E.pullbackLift T g h comm) = g :=
-  AlgHom.pullbackFst_comp_pullbackLift g h comm
-
-@[simp]
-theorem π_comp_pullbackLift {C : Type c} [CommRing C] [Algebra A C]
-    (g : C →ₐ[A] E.Ring) (h : C →ₐ[A] T)
-    (comm : E.π.comp g = (IsScalarTower.toAlgHom A T B).comp h) :
-    (E.pullback T).π.comp (E.pullbackLift T g h comm) = h :=
-  AlgHom.pullbackSnd_comp_pullbackLift g h comm
-
-@[simp]
-theorem pullbackFst_pullbackLift_apply {C : Type c} [CommRing C] [Algebra A C]
-    (g : C →ₐ[A] E.Ring) (h : C →ₐ[A] T)
-    (comm : E.π.comp g = (IsScalarTower.toAlgHom A T B).comp h) (x : C) :
-    E.pullbackFst T (E.pullbackLift T g h comm x) = g x :=
-  AlgHom.congr_fun (E.pullbackFst_comp_pullbackLift T g h comm) x
-
-@[simp]
-theorem π_pullbackLift_apply {C : Type c} [CommRing C] [Algebra A C]
-    (g : C →ₐ[A] E.Ring) (h : C →ₐ[A] T)
-    (comm : E.π.comp g = (IsScalarTower.toAlgHom A T B).comp h) (x : C) :
-    (E.pullback T).π (E.pullbackLift T g h comm x) = h x :=
-  AlgHom.congr_fun (E.π_comp_pullbackLift T g h comm) x
-
 /-- Splittings of the pullback are precisely lifts of `T → B` to the original extension ring. -/
 def splittingPullbackEquiv :
     (E.pullback T).Splitting ≃
       {g : T →ₐ[A] E.Ring // E.π.comp g = IsScalarTower.toAlgHom A T B} where
   toFun s := ⟨(E.pullbackFst T).comp s.toAlgHom, by ext x; simp⟩
   invFun g :=
-    { toAlgHom := E.pullbackLift T g.val (AlgHom.id A T) (by simpa using g.property)
-      π_toAlgHom x := by simp }
+    { toAlgHom := AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B)
+        g.val (AlgHom.id A T) (by simpa using g.property)
+      π_toAlgHom x := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) x }
   left_inv s := by
     apply Splitting.ext
     apply AlgHom.pullback_hom_ext
-    · exact E.pullbackFst_comp_pullbackLift T _ _ _
-    · exact (E.π_comp_pullbackLift T _ _ _).trans (AlgHom.ext fun x ↦ (s.π_toAlgHom x).symm)
-  right_inv g := Subtype.ext (by simp)
+    · exact AlgHom.pullbackFst_comp_pullbackLift ..
+    · exact (AlgHom.pullbackSnd_comp_pullbackLift ..).trans
+        (AlgHom.ext fun x ↦ (s.π_toAlgHom x).symm)
+  right_inv g := Subtype.ext (AlgHom.pullbackFst_comp_pullbackLift ..)
 
 @[simp]
 theorem splittingPullbackEquiv_apply (s : (E.pullback T).Splitting) :
@@ -157,7 +125,8 @@ theorem splittingPullbackEquiv_apply (s : (E.pullback T).Splitting) :
 theorem splittingPullbackEquiv_symm_apply
     (g : {g : T →ₐ[A] E.Ring // E.π.comp g = IsScalarTower.toAlgHom A T B}) :
     ((E.splittingPullbackEquiv T).symm g).toAlgHom =
-      E.pullbackLift T g.val (AlgHom.id A T) (by simpa using g.property) :=
+      AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B)
+        g.val (AlgHom.id A T) (by simpa using g.property) :=
   (rfl)
 
 variable {E}
@@ -170,52 +139,46 @@ def Splitting.pullback (s : E.Splitting) : (E.pullback T).Splitting :=
 @[simp]
 theorem Splitting.pullbackFst_comp_pullback_toAlgHom (s : E.Splitting) :
     (E.pullbackFst T).comp (s.pullback T).toAlgHom =
-      s.toAlgHom.comp (IsScalarTower.toAlgHom A T B) := by
-  simp [Splitting.pullback]
+      s.toAlgHom.comp (IsScalarTower.toAlgHom A T B) :=
+  AlgHom.pullbackFst_comp_pullbackLift ..
 
 @[simp]
 theorem Splitting.pullbackFst_pullback_toAlgHom_apply (s : E.Splitting) (x : T) :
-    E.pullbackFst T ((s.pullback T).toAlgHom x) = s.toAlgHom (algebraMap T B x) := by
-  simp [Splitting.pullback]
+    E.pullbackFst T ((s.pullback T).toAlgHom x) = s.toAlgHom (algebraMap T B x) :=
+  AlgHom.congr_fun (Splitting.pullbackFst_comp_pullback_toAlgHom T s) x
 
 variable {F : SquareZeroExtension.{w} A B M}
 
 /-- The morphism of pullbacks induced by a morphism of extensions. -/
 def pullbackMap (g : E ⟶ F) : E.pullback T ⟶ F.pullback T where
-  toAlgHom := F.pullbackLift T (g.toAlgHom.comp (E.pullbackFst T)) (E.pullback T).π
-    (by ext x; simp)
-  π_toAlgHom x := by simp
+  toAlgHom := AlgHom.pullbackLift F.π (IsScalarTower.toAlgHom A T B)
+    (g.toAlgHom.comp (E.pullbackFst T)) (E.pullback T).π (by ext x; simp)
+  π_toAlgHom x := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) x
   toAlgHom_ι m := by
-    apply F.pullback_ext T <;> simp [g.toAlgHom_ι]
+    apply F.pullback_ext T
+    · exact (AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackLift ..) _).trans (by simp)
+    · exact (AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) _).trans (by simp)
 
 @[simp]
 theorem pullbackFst_comp_pullbackMap (g : E ⟶ F) :
-    (F.pullbackFst T).comp (pullbackMap T g).toAlgHom = g.toAlgHom.comp (E.pullbackFst T) := by
-  simp [pullbackMap]
+    (F.pullbackFst T).comp (pullbackMap T g).toAlgHom = g.toAlgHom.comp (E.pullbackFst T) :=
+  AlgHom.pullbackFst_comp_pullbackLift ..
 
 @[simp]
 theorem pullbackFst_pullbackMap_apply (g : E ⟶ F) (x : (E.pullback T).Ring) :
-    F.pullbackFst T ((pullbackMap T g).toAlgHom x) = g.toAlgHom (E.pullbackFst T x) := by
-  simp [pullbackMap]
+    F.pullbackFst T ((pullbackMap T g).toAlgHom x) = g.toAlgHom (E.pullbackFst T x) :=
+  AlgHom.congr_fun (pullbackFst_comp_pullbackMap T g) x
 
 @[simp]
 theorem pullbackMap_id : pullbackMap T (𝟙 E) = 𝟙 (E.pullback T) := by
   apply Hom.toAlgHom_injective
-  apply AlgHom.pullback_hom_ext
-  · exact AlgHom.ext fun x ↦ pullbackFst_pullbackMap_apply T (𝟙 E) x
-  · exact AlgHom.ext fun x ↦ (pullbackMap T (𝟙 E)).π_toAlgHom x
+  ext x <;> simp
 
 @[simp]
 theorem pullbackMap_comp {G : SquareZeroExtension.{w} A B M} (g : E ⟶ F) (h : F ⟶ G) :
     pullbackMap T (g ≫ h) = pullbackMap T g ≫ pullbackMap T h := by
   apply Hom.toAlgHom_injective
-  apply AlgHom.pullback_hom_ext
-  · exact AlgHom.ext fun x ↦ (pullbackFst_pullbackMap_apply T (g ≫ h) x).trans <| by
-      rw [comp_toAlgHom, AlgHom.comp_apply, ← pullbackFst_pullbackMap_apply,
-        ← pullbackFst_pullbackMap_apply]
-      rfl
-  · exact AlgHom.ext fun x ↦ ((pullbackMap T (g ≫ h)).π_toAlgHom x).trans <|
-      ((pullbackMap T g).π_toAlgHom x).symm.trans ((pullbackMap T h).π_toAlgHom _).symm
+  ext x <;> simp
 
 end TauCeti.SquareZeroExtension
 
@@ -301,11 +264,16 @@ theorem pullback_pullback (U : Type v) [CommRing U] [Algebra A U] [Algebra U T]
     apply SquareZeroExtension.extensionClass_eq_extensionClass_iff.mpr
     let g := (E.pullback T).pullbackFst U
     exact ⟨{
-      toAlgHom := E.pullbackLift U ((E.pullbackFst T).comp g) ((E.pullback T).pullback U).π
+      toAlgHom := AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A U B)
+        ((E.pullbackFst T).comp g) ((E.pullback T).pullback U).π
         (by ext y; simp [g, ← IsScalarTower.algebraMap_apply U T B])
-      π_toAlgHom y := by simp
+      π_toAlgHom y := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) y
       toAlgHom_ι m := by
-        apply E.pullback_ext U <;> simp [g] }⟩
+        apply E.pullback_ext U
+        · exact (AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackLift ..) _).trans
+            (by simp [g])
+        · exact (AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) _).trans
+            (by simp) }⟩
 
 /-- Pullback preserves the split class. -/
 @[simp]

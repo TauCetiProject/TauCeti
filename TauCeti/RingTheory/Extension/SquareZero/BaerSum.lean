@@ -101,23 +101,19 @@ variable {E F} in
 private theorem π'_mk' (p : AlgHom.pullback E.π F.π) : π' E F (mk' E F p) = E.π p.val.1 :=
   Ideal.Quotient.liftₐ_apply _ _ _ _
 
-/-- The pair `(ι_E m, ι_F n)` of kernel elements, as an element of the fibre product. -/
-private def ιι (m n : M) : AlgHom.pullback E.π F.π :=
-  ⟨(E.ι m, F.ι n), by simp⟩
-
 /-- The kernel inclusion `m ↦ (ι_E m, 0)` on the quotient of the fibre product. -/
 private noncomputable def ι' : M →+ AlgHom.pullback E.π F.π ⧸ antidiagonal E F where
-  toFun m := mk' E F (ιι E F m 0)
-  map_zero' := by rw [← map_zero (mk' E F)]; congr 1; ext <;> simp [ιι]
-  map_add' m n := by rw [← map_add]; congr 1; ext <;> simp [ιι]
+  toFun m := mk' E F ((E.prod F).ι (m, 0))
+  map_zero' := by rw [← map_zero (mk' E F)]; congr 1; ext <;> simp
+  map_add' m n := by rw [← map_add]; congr 1; ext <;> simp
 
 variable {E F} in
-private theorem ι'_apply (m : M) : ι' E F m = mk' E F (ιι E F m 0) :=
+private theorem ι'_apply (m : M) : ι' E F m = mk' E F ((E.prod F).ι (m, 0)) :=
   rfl
 
 variable {E F} in
-private theorem mk'_ιι (m n : M) : mk' E F (ιι E F m n) = ι' E F (m + n) :=
-  mk'_eq_mk'_iff.2 ⟨-n, by simp [ιι]⟩
+private theorem mk'_prod_ι (m n : M) : mk' E F ((E.prod F).ι (m, n)) = ι' E F (m + n) :=
+  mk'_eq_mk'_iff.2 ⟨-n, by simp⟩
 
 /-- The Baer sum of two square-zero extensions of `B` by `M`: the fibre product `E ×_B F` modulo
 the antidiagonal kernel `{(ι_E m, -ι_F m)}`, with projection `(x, y) ↦ π_E x` and kernel
@@ -128,14 +124,15 @@ noncomputable def baerSum : SquareZeroExtension.{w} A B M where
   π_surjective b := by
     obtain ⟨x, rfl⟩ := E.π_surjective b
     obtain ⟨y, hy⟩ := F.π_surjective (E.π x)
-    exact ⟨mk' E F ⟨(x, y), AlgHom.mem_pullback_iff.2 hy.symm⟩, π'_mk' _⟩
+    exact ⟨mk' E F (prodMk E F x y hy.symm), by simp [π'_mk']⟩
   ι := ι' E F
   ι_injective := by
     rw [injective_iff_map_eq_zero]
     intro m hm
-    rw [← add_zero m, ← mk'_ιι, ← map_zero (mk' E F), mk'_eq_mk'_iff] at hm
+    rw [← add_zero m, ← mk'_prod_ι, ← map_zero (mk' E F), mk'_eq_mk'_iff] at hm
     obtain ⟨n, hn⟩ := hm
-    simp only [ιι, ZeroMemClass.coe_zero, sub_zero, Prod.mk.injEq] at hn
+    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, ZeroMemClass.coe_zero, sub_zero,
+      Prod.mk.injEq] at hn
     have hn' : F.ι n = 0 := by simpa using hn.2.symm
     rw [← E.ι_injective.eq_iff, hn.1, (F.ι_eq_zero_iff n).1 hn', map_zero]
   exact := by
@@ -146,16 +143,16 @@ noncomputable def baerSum : SquareZeroExtension.{w} A B M where
     · intro hx
       obtain ⟨m, rfl⟩ := (E.exact x).1 hx
       obtain ⟨n, rfl⟩ := (F.exact y).1 (by simpa [hx] using (AlgHom.mem_pullback_iff.1 hxy).symm)
-      exact ⟨m + n, (mk'_ιι m n).symm⟩
+      exact ⟨m + n, (mk'_prod_ι m n).symm⟩
     · rintro ⟨m, hm⟩
       have h := congrArg (π' E F) hm
       rw [ι'_apply, π'_mk', π'_mk'] at h
-      simpa [ιι] using h.symm
+      simpa using h.symm
   mul_ι q m := by
     obtain ⟨⟨⟨x, y⟩, hxy⟩, rfl⟩ := mk'_surjective E F q
     rw [π'_mk', ι'_apply, ι'_apply, ← map_mul]
     congr 1
-    ext <;> simp [ιι]
+    ext <;> simp
 
 /-- The projection from the fibre product `E ×_B F` onto the Baer sum. -/
 noncomputable def baerSumMk : AlgHom.pullback E.π F.π →ₐ[A] (baerSum E F).Ring :=
@@ -183,7 +180,7 @@ theorem π_baerSumMk (p : AlgHom.pullback E.π F.π) :
 @[simp]
 theorem baerSumMk_ι_ι (m n : M) :
     baerSumMk E F ⟨(E.ι m, F.ι n), by simp⟩ = (baerSum E F).ι (m + n) :=
-  mk'_ιι m n
+  mk'_prod_ι m n
 
 theorem ι_baerSum (m : M) : (baerSum E F).ι m = baerSumMk E F ⟨(E.ι m, 0), by simp⟩ := by
   simpa using (baerSumMk_ι_ι E F m 0).symm
@@ -240,19 +237,19 @@ variable {E E' F F' G : SquareZeroExtension.{w} A B M}
 
 /-- The Baer sum is functorial in morphisms of extensions. -/
 noncomputable def baerSumMap (e : E ⟶ E') (f : F ⟶ F') : baerSum E F ⟶ baerSum E' F' :=
-  baerSumLift ((baerSumMk E' F').comp (AlgHom.pullbackMap E.π F.π E'.π F'.π e.toAlgHom f.toAlgHom
-    (AlgHom.id A B) (AlgHom.ext fun _ ↦ by simp) (AlgHom.ext fun _ ↦ by simp)))
-    (fun p ↦ by simp) (fun m n ↦ by
+  baerSumLift ((baerSumMk E' F').comp (prodMap e f).toAlgHom)
+    (fun p ↦ by simp only [AlgHom.comp_apply, π_baerSumMk]; rw [coe_prodMap]; simp)
+    (fun m n ↦ by
       rw [AlgHom.comp_apply, ← baerSumMk_ι_ι]
-      exact congrArg (baerSumMk E' F') (Subtype.ext (by simp)))
+      exact congrArg (baerSumMk E' F') (Subtype.ext <| by rw [coe_prodMap]; simp))
 
 @[simp]
 theorem baerSumMap_toAlgHom_baerSumMk (e : E ⟶ E') (f : F ⟶ F') (p : AlgHom.pullback E.π F.π) :
     (baerSumMap e f).toAlgHom (baerSumMk E F p) =
-      baerSumMk E' F' ⟨(e.toAlgHom p.val.1, f.toAlgHom p.val.2),
-        AlgHom.mem_pullback_iff.2
-          (by simpa using AlgHom.pullback_comm_sq_apply E.π F.π p)⟩ := by
-  simp [baerSumMap]
+      baerSumMk E' F' (prodMk E' F' (e.toAlgHom p.val.1) (f.toAlgHom p.val.2)
+        (by simpa using AlgHom.pullback_comm_sq_apply E.π F.π p)) := by
+  rw [baerSumMap, baerSumLift_toAlgHom_baerSumMk, AlgHom.comp_apply]
+  exact congrArg (baerSumMk E' F') (Subtype.ext <| by rw [coe_prodMap, coe_prodMk])
 
 /-- The Baer sum is commutative: `(x, y) ↦ (y, x)` induces a morphism `E + F ⟶ F + E`. -/
 noncomputable def baerSumComm (E F : SquareZeroExtension.{w} A B M) : baerSum E F ⟶ baerSum F E :=
@@ -320,8 +317,9 @@ noncomputable def baerSumNegSplitting (E : SquareZeroExtension.{w} A B M) :
 @[simp]
 theorem baerSumNegSplitting_toAlgHom_π (E : SquareZeroExtension.{w} A B M) (x : E.Ring) :
     (baerSumNegSplitting E).toAlgHom (E.π x) =
-      baerSumMk E (neg E) ⟨(x, x), AlgHom.mem_pullback_iff.2 rfl⟩ := by
-  simp [baerSumNegSplitting]
+      baerSumMk E (neg E) (prodMk E (neg E) x x rfl) := by
+  simp only [baerSumNegSplitting, AlgHom.liftOfSurjective_apply, AlgHom.comp_apply]
+  exact congrArg (baerSumMk E (neg E)) (Subtype.ext (by simp))
 
 /-- The morphism `x ↦ (x, s (π x))` from an extension to its Baer sum with an extension split
 by `s`. -/
@@ -490,20 +488,25 @@ noncomputable def baerSumAssoc : baerSum (baerSum E F) G ⟶ baerSum E (baerSum 
 theorem baerSumAssoc_toAlgHom_baerSumMk (x : E.Ring) (y : F.Ring) (z : G.Ring)
     (hxy : E.π x = F.π y) (hyz : F.π y = G.π z) :
     (baerSumAssoc E F G).toAlgHom
-        (baerSumMk (baerSum E F) G ⟨(baerSumMk E F ⟨(x, y), AlgHom.mem_pullback_iff.2 hxy⟩, z),
-          by simpa using hxy.trans hyz⟩) =
+        (baerSumMk (baerSum E F) G (prodMk (baerSum E F) G
+          (baerSumMk E F (prodMk E F x y hxy)) z (by simpa using hxy.trans hyz))) =
       baerSumMk E (baerSum F G)
-        ⟨(x, baerSumMk F G ⟨(y, z), AlgHom.mem_pullback_iff.2 hyz⟩), by simpa using hxy⟩ := by
+        (prodMk E (baerSum F G) x (baerSumMk F G (prodMk F G y z hyz))
+          (by simpa using hxy)) := by
   rw [baerSumAssoc, baerSumLift_toAlgHom_baerSumMk]
   let q : triple E F G := ⟨(x, y, z), mem_triple.2 ⟨hxy, hxy.trans hyz⟩⟩
   have h := assocAux_tripleToLeft (E := E) (F := F) (G := G) q
-  have hq : tripleToLeft E F G q = ⟨(baerSumMk E F ⟨(x, y), AlgHom.mem_pullback_iff.2 hxy⟩, z),
-      by simpa using hxy.trans hyz⟩ := Subtype.ext (coe_tripleToLeft_apply q)
+  have hq : tripleToLeft E F G q = prodMk (baerSum E F) G
+      (baerSumMk E F (prodMk E F x y hxy)) z (by simpa using hxy.trans hyz) := by
+    apply Subtype.ext
+    rw [coe_tripleToLeft_apply, coe_prodMk]
+    exact Prod.ext (congrArg (baerSumMk E F) (Subtype.ext (by simp [q]))) rfl
   rw [hq] at h
   refine h.trans ?_
   simp only [tripleToRight, AlgHom.comp_apply, AlgHom.pullbackLift_apply, t₁_apply]
-  exact congrArg (baerSumMk E (baerSum F G)) <| Subtype.ext <|
-    Prod.ext rfl (congrArg (baerSumMk F G) (Subtype.ext (coe_tripleYZ_apply E F G q)))
+  refine congrArg (baerSumMk E (baerSum F G)) (Subtype.ext ?_)
+  rw [coe_prodMk]
+  exact Prod.ext rfl (congrArg (baerSumMk F G) (Subtype.ext (by simp [coe_tripleYZ_apply, q])))
 
 end Assoc
 
