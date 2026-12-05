@@ -105,11 +105,12 @@ section Curry
 
 /-- The bilinear map `(x, y) ↦ g (x ⊗ y)` of a continuous linear map out of `E ⊗_B F`. -/
 noncomputable def curry (g : InteriorTensorProduct E φ →L[ℂ] G) : E →ₗ[ℂ] F →ₗ[ℂ] G :=
-  (TensorProduct.mk ℂ E F).compr₂ (g.toLinearMap ∘ₗ ofTensor E φ)
+  TensorProduct.curry (g.toLinearMap ∘ₗ ofTensor E φ)
 
 @[simp] theorem curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G) (x : E) (y : F) :
     curry g x y = g (tmul E φ x y) := by
-  simp [curry]
+  rw [curry, TensorProduct.curry_apply, LinearMap.comp_apply, ofTensor_tmul]
+  rfl
 
 /-- `TensorProduct.lift (curry g)` is `g` on the algebraic tensor product. -/
 @[simp] theorem tensorProductLift_curry_apply (g : InteriorTensorProduct E φ →L[ℂ] G)
