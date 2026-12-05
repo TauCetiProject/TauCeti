@@ -77,16 +77,10 @@ private theorem frameDivision_mem_specialOrthogonalGroup {s t : SpinCStructure F
   have hst := h x
   rw [s.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o p,
     t.fiberOrientation_eq_map_frameAt det_toSpecialOrthogonal_pos o p'] at hst
-  have hA : (t.frameAt p').toLinearEquiv =
-      ((t.frameAt p').trans (s.frameAt p).symm).toLinearEquiv.trans
-        (s.frameAt p).toLinearEquiv := by
-    ext v
-    simp
-  rw [hA, Orientation.map_trans] at hst
-  have hmap := ((Orientation.map (Fin n) (s.frameAt p).toLinearEquiv).injective hst).symm
-  rw [Orientation.map_eq_iff_det_pos _ _ (by simp)] at hmap
+  have hdet := (Orientation.map_eq_map_iff_det_pos o (t.frameAt p').toLinearEquiv
+    (s.frameAt p).toLinearEquiv (by simp)).1 hst.symm
   rw [mem_specialOrthogonalGroup_iff_det_pos]
-  convert hmap using 3
+  convert hdet using 3
   ext v
   simp
 
