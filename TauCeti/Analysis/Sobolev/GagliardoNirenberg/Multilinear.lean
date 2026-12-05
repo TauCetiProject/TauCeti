@@ -42,7 +42,8 @@ inequality** (`TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`): for 
 
 For `r = 1` this is the Gagliardo–Nirenberg inequality `TauCeti.exists_eLpNorm_iteratedFDeriv_le`
 applied after a continuous linear map; the Moser estimate is its case `i = k`. For `k = 0` the
-Moser estimate is Hölder's inequality.
+Moser estimate is Hölder's inequality for `B`, with one argument in `Lᵖ` and the others in `L^∞`
+(`ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase`).
 
 ## The argument
 
@@ -72,6 +73,8 @@ when the `Fₗ` do; the induction is therefore carried out with targets in the u
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow`: the multilinear
   Gagliardo–Nirenberg inequality.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_multilinear_le`: the multilinear Moser product estimate.
+* `ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase`: Hölder's inequality for a
+  continuous multilinear map, with one argument in `Lᵖ` and the others in `L^∞`.
 
 ## References
 
@@ -86,6 +89,34 @@ open MeasureTheory
 open scoped ENNReal NNReal
 
 universe u v
+
+namespace ContinuousMultilinearMap
+
+variable {α 𝕜 ι : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+  [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ l, SeminormedAddCommGroup (F l)]
+  [∀ l, NormedSpace 𝕜 (F l)] {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- **Hölder's inequality for a continuous multilinear map**, with the argument `w l₀` in `Lᵖ`
+and the others in `L^∞`:
+`‖B (w₀, …, w_{r-1})‖_{L^p} ≤ ‖B‖ ‖w_{l₀}‖_{L^p} ∏_{l ≠ l₀} ‖w_l‖_{L^∞}`. -/
+theorem eLpNorm_apply_le_mul_prod_erase (B : ContinuousMultilinearMap 𝕜 F G)
+    {w : ∀ l, α → F l} (hw : AEStronglyMeasurable (fun x l ↦ w l x) μ) (p : ℝ≥0∞) (l₀ : ι) :
+    eLpNorm (fun x ↦ B fun l ↦ w l x) p μ ≤
+      ‖B‖ₑ * (eLpNorm (w l₀) p μ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) := by
+  have hae : ∀ᵐ x ∂μ, ∀ l, ‖w l x‖ₑ ≤ eLpNorm (w l) ∞ μ :=
+    ae_all_iff.2 fun l ↦ ae_le_eLpNormEssSup.mono fun _ hx ↦ hx.trans eLpNormEssSup_le_eLpNorm_top
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (B.cont.comp_aestronglyMeasurable hw)
+    (g := w l₀) (c := ‖B‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) ?_).trans_eq
+    (by ring)
+  filter_upwards [hae] with x hx
+  calc ‖B fun l ↦ w l x‖ₑ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, ‖w l x‖ₑ) := by
+        rw [Finset.mul_prod_erase _ (fun l ↦ ‖w l x‖ₑ) (Finset.mem_univ l₀)]
+        exact B.le_opENorm _
+    _ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) :=
+        mul_le_mul' le_rfl (mul_le_mul' le_rfl (Finset.prod_le_prod fun l _ ↦ hx l))
+    _ = _ := by ring
+
+end ContinuousMultilinearMap
 
 namespace TauCeti
 
@@ -257,9 +288,7 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow {p q : ℝ≥0∞} (hp
     rw [← ofReal_norm, ← ofReal_norm, hB₁_def, LinearIsometry.norm_compContinuousMultilinearMap]
   have hfun : (fun x ↦ B₁ fun l ↦ w l x) = e ∘ fun x ↦ B fun l ↦ w l x := by
     funext x
-    rw [hB₁_def, ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-      Function.comp_apply]
+    simp [hB₁_def]
   have hwk : ContDiff ℝ k fun x l ↦ w l x := contDiff_pi.2 hw
   have hik' : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hik
   have heq : eLpNorm (iteratedFDeriv ℝ i fun x ↦ B fun l ↦ w l x) q μ =
@@ -295,28 +324,10 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le {p : ℝ≥0∞} (hp : 2 �
     refine ⟨1, fun B w hw _ ↦ ?_⟩
     set l₀ : Fin r := ⟨0, Nat.pos_of_ne_zero hr⟩
     simp only [eLpNorm_iteratedFDeriv_zero, ENNReal.coe_one, one_mul]
-    have hae : ∀ᵐ x ∂μ, ∀ l, ‖w l x‖ₑ ≤ eLpNorm (w l) ∞ μ := by
-      refine ae_all_iff.2 fun l ↦ ?_
-      rw [eLpNorm_exponent_top (hw l).continuous.aestronglyMeasurable]
-      exact ae_le_eLpNormEssSup
-    refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
-      (B.cont.comp (continuous_pi fun l ↦ (hw l).continuous)).aestronglyMeasurable
-      (g := w l₀) (c := ‖B‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) ?_).trans ?_
-    · filter_upwards [hae] with x hx
-      have hB : ‖B fun l ↦ w l x‖ₑ ≤ ‖B‖ₑ * ∏ l, ‖w l x‖ₑ := by
-        simp only [← ofReal_norm]
-        rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ norm_nonneg _,
-          ← ENNReal.ofReal_mul (norm_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal (B.le_opNorm _)
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ l₀)] at hB
-      calc _ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) :=
-            hB.trans (mul_le_mul' le_rfl (mul_le_mul' le_rfl (Finset.prod_le_prod fun l _ ↦ hx l)))
-        _ = _ := by ring
-    · rw [mul_assoc]
-      exact mul_le_mul' le_rfl (by
-        rw [mul_comm]
-        exact Finset.single_le_sum (f := fun l ↦ eLpNorm (w l) p μ *
-          ∏ l' ∈ Finset.univ.erase l, eLpNorm (w l') ∞ μ) (fun _ _ ↦ zero_le) (Finset.mem_univ l₀))
+    exact (B.eLpNorm_apply_le_mul_prod_erase
+      (continuous_pi fun l ↦ (hw l).continuous).aestronglyMeasurable p l₀).trans
+      (mul_le_mul' le_rfl (Finset.single_le_sum (f := fun l ↦ eLpNorm (w l) p μ *
+        ∏ l' ∈ Finset.univ.erase l, eLpNorm (w l') ∞ μ) (fun _ _ ↦ zero_le) (Finset.mem_univ l₀)))
   obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow (μ := μ) (F := F) (G := G)
     hp hp' hk le_rfl rfl
   refine ⟨C, fun B w hw hc ↦ (hC B w hw hc).trans_eq ?_⟩

@@ -16,7 +16,8 @@ A continuous multilinear map `D` on `E × F` in `j + l` variables, evaluated on 
 of variables are estimated by a full Fréchet derivative.
 
 Evaluation at a fixed `m`, as a continuous linear map on continuous multilinear maps, has
-operator norm at most `∏ i, ‖m i‖`.
+operator norm at most `∏ i, ‖m i‖`. The operator-norm bound `‖f m‖ ≤ ‖f‖ * ∏ i, ‖m i‖` also holds
+for extended norms.
 
 Postcomposition with a continuous linear map `g` is Lipschitz on continuous multilinear maps,
 with constant `‖g‖`, and as a continuous linear map it has operator norm at most `‖g‖`.
@@ -30,6 +31,7 @@ to a continuous multilinear map with values in continuous linear maps, preserves
   `Fin.append (fun i ↦ (u i, 0)) (fun i ↦ (0, w i))`.
 * `ContinuousMultilinearMap.norm_apply_le_prod`: evaluation at `m`, as a continuous linear map on
   continuous multilinear maps, has operator norm at most `∏ i, ‖m i‖`.
+* `ContinuousMultilinearMap.le_opENorm`: `‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ`.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMap_sub_le`: the Lipschitz bound for
   postcomposition with a continuous linear map.
 * `ContinuousLinearMap.norm_compContinuousMultilinearMapL_le`: the operator-norm bound for
@@ -65,6 +67,12 @@ at most `∏ i, ‖m i‖`. -/
 theorem norm_apply_le_prod (m : ∀ i, E i) : ‖apply 𝕜 E G' m‖ ≤ ∏ i, ‖m i‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (Finset.prod_nonneg fun i _ ↦ norm_nonneg (m i))
     fun f ↦ (f.le_opNorm m).trans_eq (mul_comm _ _)
+
+/-- The operator-norm bound `‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ`, in extended nonnegative reals. -/
+theorem le_opENorm (f : ContinuousMultilinearMap 𝕜 E G') (m : ∀ i, E i) :
+    ‖f m‖ₑ ≤ ‖f‖ₑ * ∏ i, ‖m i‖ₑ := by
+  simp only [eNorm_eq_nnNorm]
+  exact mod_cast f.le_opNNNorm m
 
 end Apply
 
