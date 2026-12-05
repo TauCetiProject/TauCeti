@@ -731,21 +731,6 @@ private theorem detLineCongr_detLineCokerProdMap_prodCongr
       (fun a b ↦ by rw [he, LinearEquiv.eq_symm_apply]; simp) t,
     detLineCongr_prodCongr_detLineProdEquiv, LinearEquiv.symm_apply_apply]
 
-/-- `tensorTensorTensorComm` intertwines a scalar multiple of `map α β a ⊗ map γ δ d` with the
-corresponding image of `(r • a) ⊗ d`. -/
-private theorem tensorTensorTensorComm_smul_map_tmul_map {A B C D A' B' C' D' : Type*}
-    [AddCommGroup A] [Module K A] [AddCommGroup B] [Module K B] [AddCommGroup C] [Module K C]
-    [AddCommGroup D] [Module K D] [AddCommGroup A'] [Module K A'] [AddCommGroup B'] [Module K B']
-    [AddCommGroup C'] [Module K C'] [AddCommGroup D'] [Module K D'] (r : K) (a : A ⊗[K] B)
-    (d : C ⊗[K] D) (α : A →ₗ[K] A') (β : B →ₗ[K] B') (γ : C →ₗ[K] C') (δ : D →ₗ[K] D') :
-    tensorTensorTensorComm K A' B' C' D'
-        ((r • TensorProduct.map α β a) ⊗ₜ TensorProduct.map γ δ d) =
-      TensorProduct.map (TensorProduct.map α γ) (TensorProduct.map β δ)
-        (tensorTensorTensorComm K A B C D ((r • a) ⊗ₜ d)) := by
-  rw [← map_smul, ← TensorProduct.map_tmul, ← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply,
-    TensorProduct.tensorTensorTensorComm_comp_map, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
-
 /-- Naturality of `LinearMap.detLineProdMapEquiv` for isomorphisms `k` of the kernels and `c` of the
 cokernels of the direct sums induced by `e₁ × e₁'` and `e₂ × e₂'`. -/
 private theorem detLineProdMapEquiv_detLineCongrKerCoker
@@ -781,11 +766,11 @@ private theorem detLineProdMapEquiv_detLineCongrKerCoker
         (Submodule.Quotient.equiv _ _ e₂
           (f.map_range_eq_range_of_comp_eq e₁.surjective hf)).finrank_eq]
     -- Compare the kernel factors, the signs and the dual cokernel factors, then regroup.
-    exact (congrArg (tensorTensorTensorComm K _ _ _ _) (congrArg₂ (· ⊗ₜ ·) (congrArg₂ (· • ·) hs
-      (detLineKerProdMap_detLineCongr_prodCongr f g e₁ e₂ e₁' e₂' hf hg k hk β)) hD)).trans
-      ((tensorTensorTensorComm_smul_map_tmul_map _ _ _ _ _ _ _).trans
-        (congrArg₂ (fun F G ↦ TensorProduct.map F G _) (toLinearMap_detLineCongr f e₁ e₂ hf)
-          (toLinearMap_detLineCongr g e₁' e₂' hg)).symm)
+    rw [hs, detLineKerProdMap_detLineCongr_prodCongr f g e₁ e₂ e₁' e₂' hf hg k hk β, hD,
+      ← map_smul, ← TensorProduct.map_tmul, ← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply,
+      TensorProduct.tensorTensorTensorComm_comp_map, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, ← toLinearMap_detLineCongr f e₁ e₂ hf,
+      ← toLinearMap_detLineCongr g e₁' e₂' hg]
 
 /-- **Naturality of the direct sum isomorphism of determinant lines.** Commuting squares
 `(e₁, e₂)` from `f` to `f'` and `(e₁', e₂')` from `g` to `g'` give a commuting square
