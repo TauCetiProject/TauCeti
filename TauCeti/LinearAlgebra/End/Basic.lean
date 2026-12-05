@@ -57,7 +57,8 @@ Iterates of endomorphisms intertwined by a semilinear map are intertwined
 of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
 preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
 and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
-(`Module.End.restrict_pow_eq_zero_of_le_ker`).
+(`Module.End.restrict_pow_eq_zero_of_le_ker`). Every linear map intertwines multiplication by a
+central scalar (`LinearMap.comp_smulLeft`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -248,6 +249,14 @@ theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid
   exact hk v.property
 
 end Module.End
+
+/-- A linear map intertwines multiplication by a central scalar `c` on its source and target. -/
+theorem LinearMap.comp_smulLeft {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) {c : R} (hc : c ∈ Set.center R) :
+    f ∘ₗ (Module.End.smulLeft c hc : Module.End R M) =
+      (Module.End.smulLeft c hc : Module.End R N) ∘ₗ f := by
+  ext x
+  simp [Module.End.smulLeft_apply, map_smul]
 
 namespace Submodule
 
