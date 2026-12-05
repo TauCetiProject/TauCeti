@@ -11,11 +11,12 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
 # Real stable polynomials
@@ -144,23 +145,6 @@ theorem isRealStable_X (i : σ) : (X i : MvPolynomial σ ℝ).IsRealStable :=
 theorem IsRealStable.mul (hp : p.IsRealStable) (hq : q.IsRealStable) : (p * q).IsRealStable :=
   fun z hz ↦ by simpa only [map_mul] using mul_ne_zero (hp z hz) (hq z hz)
 
-/-- Let `L` be a derivation of real polynomials sending each variable `Xᵢ` to the constant `vᵢ`.
-Along the complex line `u ↦ z + u v`, the derivative of the restriction of `p` is the restriction
-of `L p`. -/
-private theorem derivative_aeval_line (z : σ → ℂ) (v : σ → ℝ)
-    (L : Derivation ℝ (MvPolynomial σ ℝ) (MvPolynomial σ ℝ)) (hL : ∀ i, L (X i) = C (v i))
-    (p : MvPolynomial σ ℝ) :
-    Polynomial.derivative (aeval (fun i ↦ Polynomial.C (z i) +
-        Polynomial.C (v i : ℂ) * Polynomial.X) p) =
-      aeval (fun i ↦ Polynomial.C (z i) + Polynomial.C (v i : ℂ) * Polynomial.X) (L p) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, Polynomial.derivative_mul, hp, Derivation.leibniz, hL]
-    simp [Polynomial.algebraMap_apply]
-    ring
-
 /-- Real stability is preserved by the operator `p ↦ p + α ∂p/∂zⱼ + β ∂p/∂zₖ` for `α, β ≥ 0`. -/
 theorem IsRealStable.add_pderiv (hp : p.IsRealStable) (j k : σ) {α β : ℝ} (hα : 0 ≤ α)
     (hβ : 0 ≤ β) :
@@ -181,20 +165,10 @@ theorem IsRealStable.add_pderiv (hp : p.IsRealStable) (j k : σ) {α β : ℝ} (
     rw [heval]
     refine hp _ fun i ↦ ?_
     simpa using add_pos_of_pos_of_nonneg (hz i) (mul_nonneg (hv i) hu)) (by simp)
-  rw [derivative_aeval_line z v _ hL, ← map_add, heval] at key
+  have hderiv := derivative_aeval_line z v _ hL p
+  simp only [Complex.coe_algebraMap] at hderiv
+  rw [hderiv, ← map_add, heval] at key
   simpa [add_assoc, smul_eq_C_mul] using key
-
-/-- A monic complex polynomial whose roots all lie in the closed lower half-plane has absolute
-value at least `(Im x)ⁿ` at every point `x` of the upper half-plane, `n` being its degree. -/
-private theorem pow_natDegree_le_norm_eval {Q : Polynomial ℂ} (hQ : Q.Monic)
-    (hroots : ∀ r ∈ Q.roots, r.im ≤ 0) {x : ℂ} (hx : 0 < x.im) :
-    x.im ^ Q.natDegree ≤ ‖Q.eval x‖ := by
-  have hspl := IsAlgClosed.splits Q
-  rw [hspl.eval_eq_prod_roots_of_monic hQ, Multiset.norm_prod_map, hspl.natDegree_eq_card_roots,
-    ← Multiset.prod_replicate, ← Multiset.map_const']
-  refine Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ hx.le) fun r hr ↦ ?_
-  calc x.im ≤ (x - r).im := by rw [sub_im]; linarith [hroots r hr]
-    _ ≤ ‖x - r‖ := im_le_norm _
 
 /-- Specialisation at real values: if `p` in the variables `x = X none` and `yₜ = X (some t)` is
 real stable and monic as a polynomial in `x`, then setting every `yₜ` to a real number `c t`
@@ -219,7 +193,7 @@ theorem IsRealStable.splits_map_eval {τ : Type*} {p : MvPolynomial (Option τ) 
       have hQ : (P.map φ).Monic := hmon.map φ
       have hev (y : ℂ) : aeval (w y ε) p = (P.map φ).eval y := optionEquivLeft_elim_aeval _ _ p
       rw [hev, ← hmon.natDegree_map φ]
-      refine pow_natDegree_le_norm_eval hQ (fun r hr ↦ ?_) hx
+      refine Polynomial.pow_natDegree_le_norm_eval_of_roots_im_nonpos hQ (fun r hr ↦ ?_) hx.le
       by_contra! h
       exact hp _ (hw r h) ((hev r).trans ((Polynomial.mem_roots hQ.ne_zero).1 hr))
     have hcont : Continuous fun ε : ℝ ↦ aeval (w x ε) p := by

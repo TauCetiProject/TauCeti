@@ -23,6 +23,8 @@ For a polynomial homogeneous of degree `m`, the restriction to the line through 
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
 the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
+The derivation form `derivative_aeval_line` also allows algebra-valued base points and an
+arbitrary variable type.
 -/
 
 public section
@@ -185,6 +187,25 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
     simp only [Function.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_add,
       Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_X, Pi.add_apply, Pi.smul_apply,
       smul_eq_mul]
+    ring
+
+/-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
+Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
+the restriction of `p` is the restriction of `L p`. No finiteness of the variable type is needed. -/
+theorem derivative_aeval_line {A : Type*} [CommSemiring A] [Algebra R A]
+    (z : σ → A) (v : σ → R)
+    (L : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) (hL : ∀ i, L (X i) = C (v i))
+    (p : MvPolynomial σ R) :
+    Polynomial.derivative (aeval (fun i ↦ Polynomial.C (z i) +
+        Polynomial.C (algebraMap R A (v i)) * Polynomial.X) p) =
+      aeval (fun i ↦ Polynomial.C (z i) +
+        Polynomial.C (algebraMap R A (v i)) * Polynomial.X) (L p) := by
+  induction p using MvPolynomial.induction_on with
+  | C a => simp
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p i hp =>
+    rw [map_mul, Polynomial.derivative_mul, hp, Derivation.leibniz, hL]
+    simp [Polynomial.algebraMap_apply]
     ring
 
 /-- The derivative of the restriction of `p` to the affine line through `x` in the direction `a`
