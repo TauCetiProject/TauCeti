@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -221,45 +221,7 @@ theorem weierstrassPointEquiv_symm_orderTwoFormPoint (h : L.IsNormalizedPointed 
     h.weierstrassPointEquiv.symm (orderTwoFormPoint a₁) = QuotientAddGroup.mk t := by
   rw [AddEquiv.symm_apply_eq, weierstrassPointEquiv_mk_self]
 
-end IsNormalizedPointed
-
 /-! ### Coordinates -/
-
-/-- The translated `x`-coordinate `x(z) = ℘(z + t) - ℘(t)` of a pointed lattice. -/
-noncomputable def translatedX (L : PeriodPair) (t z : ℂ) : ℂ :=
-  ℘[L] (z + t) - ℘[L] t
-
-/-- Entry formula for `PeriodPair.translatedX`. -/
-@[simp]
-theorem translatedX_apply (L : PeriodPair) (t z : ℂ) :
-    L.translatedX t z = ℘[L] (z + t) - ℘[L] t := by
-  rfl
-
-/-- The translated `y`-coordinate `y(z) = (℘'(z + t) - a₁ x(z)) / 2` of a pointed lattice. -/
-noncomputable def translatedY (L : PeriodPair) (t a₁ z : ℂ) : ℂ :=
-  (℘'[L] (z + t) - a₁ * L.translatedX t z) / 2
-
-/-- Entry formula for `PeriodPair.translatedY`. -/
-@[simp]
-theorem translatedY_apply (L : PeriodPair) (t a₁ z : ℂ) :
-    L.translatedY t a₁ z = (℘'[L] (z + t) - a₁ * L.translatedX t z) / 2 := by
-  rfl
-
-/-- For `z + t ∉ Λ`, `x = L.translatedX t` has derivative `2 y + a₁ x` at `z`. -/
-theorem hasDerivAt_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
-    HasDerivAt (L.translatedX t) (2 * L.translatedY t a₁ z + a₁ * L.translatedX t z) z := by
-  have hderiv : HasDerivAt (L.translatedX t) (℘'[L] (z + t)) z :=
-    L.hasDerivAt_weierstrassP_add_sub hzt
-  convert hderiv using 1
-  simp only [translatedY_apply]
-  ring
-
-/-- For `z + t ∉ Λ`, `x = L.translatedX t` satisfies `x' = 2 y + a₁ x`. -/
-theorem deriv_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
-    deriv (L.translatedX t) z = 2 * L.translatedY t a₁ z + a₁ * L.translatedX t z :=
-  (L.hasDerivAt_translatedX a₁ hzt).deriv
-
-namespace IsNormalizedPointed
 
 /-- For any `w ∉ Λ`, `℘'(w)² = (℘(w) - ℘(t)) (4 (℘(w) - ℘(t))² + a₁² (℘(w) - ℘(t)) + 4)`. -/
 theorem derivWeierstrassP_sq_eq (h : L.IsNormalizedPointed t a₁) {w : ℂ} (hw : w ∉ L.lattice) :
@@ -282,10 +244,9 @@ theorem equation_orderTwoForm (h : L.IsNormalizedPointed t a₁) {w : ℂ} (hw :
 theorem deriv_translatedX_sq (h : L.IsNormalizedPointed t a₁) {z : ℂ} (hzt : z + t ∉ L.lattice) :
     deriv (L.translatedX t) z ^ 2 =
       L.translatedX t z * (4 * L.translatedX t z ^ 2 + a₁ ^ 2 * L.translatedX t z + 4) := by
-  have hderiv : HasDerivAt (L.translatedX t) (℘'[L] (z + t)) z :=
-    L.hasDerivAt_weierstrassP_add_sub hzt
-  rw [hderiv.deriv, h.derivWeierstrassP_sq_eq hzt]
-  rfl
+  rw [L.deriv_translatedX a₁ hzt]
+  simp only [translatedY_apply, translatedX_apply]
+  linear_combination h.derivWeierstrassP_sq_eq hzt
 
 /-- For `z + t ∉ Λ`, `y = L.translatedY t a₁` has derivative `1 + 3 x² - a₁ y` at `z`. -/
 theorem hasDerivAt_translatedY (h : L.IsNormalizedPointed t a₁) {z : ℂ}
@@ -293,11 +254,11 @@ theorem hasDerivAt_translatedY (h : L.IsNormalizedPointed t a₁) {z : ℂ}
     HasDerivAt (L.translatedY t a₁)
       (1 + 3 * L.translatedX t z ^ 2 - a₁ * L.translatedY t a₁ z) z := by
   have h1 := (L.hasDerivAt_derivWeierstrassP hzt).comp_add_const z t
-  have h2 := L.hasDerivAt_weierstrassP_add_sub hzt
-  have hderiv : HasDerivAt (L.translatedY t a₁)
-      ((6 * ℘[L] (z + t) ^ 2 - L.g₂ / 2 - a₁ * ℘'[L] (z + t)) / 2) z :=
-    (h1.fun_sub (h2.const_mul a₁)).div_const 2
-  convert hderiv using 1
+  have h2 := L.hasDerivAt_translatedX a₁ hzt
+  have hfun : L.translatedY t a₁ = fun w ↦ (℘'[L] (w + t) - a₁ * L.translatedX t w) / 2 :=
+    funext (L.translatedY_apply t a₁)
+  rw [hfun]
+  convert (h1.fun_sub (h2.const_mul a₁)).div_const 2 using 1
   simp only [translatedY_apply, translatedX_apply]
   linear_combination h.g₂_eq / 4 + (℘[L] (z + t) - ℘[L] t) * h.a₁_sq / 2
 
