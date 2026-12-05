@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
+public import TauCeti.CategoryTheory.VonNeumannRegular
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.RingTheory.Semisimple.Regular
 
@@ -50,6 +51,8 @@ and its indecomposable summands, having local endomorphism rings, are simple.
 * `TauCeti.isFiniteSemisimpleCategory_abelianOfIsSemisimpleRingEnd`: Jannsen's criterion.
 * `TauCeti.isFiniteSemisimpleCategory_iff_isSemisimpleRing_end`: an abelian category is finite
   semisimple if and only if its endomorphism rings are semisimple.
+* `TauCeti.isVonNeumannRegularCategory_of_splitMonoCategory`: an abelian category in which
+  monomorphisms split is von Neumann regular, so its radical vanishes.
 
 ## References
 
@@ -194,10 +197,11 @@ section Abelian
 
 variable [Abelian C]
 
-/-- **In an abelian category where monomorphisms split, morphisms are von Neumann regular**:
-every `f : X ⟶ Y` has some `g` with `f ≫ g ≫ f = f`. -/
-theorem exists_comp_comp_eq_self_of_splitMonoCategory [SplitMonoCategory C] {X Y : C}
-    (f : X ⟶ Y) : ∃ g : Y ⟶ X, f ≫ g ≫ f = f := by
+/-- **An abelian category in which monomorphisms split is von Neumann regular**, for instance a
+finite semisimple category such as finite-dimensional vector spaces: every `f : X ⟶ Y` has some
+`g` with `f ≫ g ≫ f = f`. -/
+instance (priority := 100) isVonNeumannRegularCategory_of_splitMonoCategory [SplitMonoCategory C] :
+    IsVonNeumannRegularCategory C := ⟨fun X Y f ↦ by
   -- A retraction of the kernel of `f` gives a section `s` of its coimage, and a retraction of the
   -- image of `f` gives the rest.
   have := isSplitMono_of_mono (kernel.ι f)
@@ -209,7 +213,7 @@ theorem exists_comp_comp_eq_self_of_splitMonoCategory [SplitMonoCategory C] {X Y
     simpa using Abelian.coimage_image_factorisation_assoc f (retraction (Abelian.image.ι f))
   refine ⟨retraction (Abelian.image.ι f) ≫ inv (Abelian.coimageImageComparison f) ≫ s, ?_⟩
   rw [Category.assoc, Category.assoc, ← Category.assoc f (retraction _), ← hf]
-  simp [s, Preadditive.sub_comp]
+  simp [s, Preadditive.sub_comp]⟩
 
 /-- **An abelian category with semisimple endomorphism rings is finite semisimple.** -/
 theorem IsFiniteSemisimpleCategory.of_isSemisimpleRing_end [∀ X : C, IsSemisimpleRing (End X)] :
@@ -223,7 +227,7 @@ semisimple.** This applies in particular to a finite semisimple category
 theorem isSemisimpleRing_end_of_splitMonoCategory [SplitMonoCategory C] (X : C)
     [IsArtinianRing (End X)] : IsSemisimpleRing (End X) := by
   refine IsArtinianRing.isSemisimpleRing_of_forall_exists_mul_mul_eq_self fun a ↦ ?_
-  obtain ⟨g, hg⟩ := exists_comp_comp_eq_self_of_splitMonoCategory a.asHom
+  obtain ⟨g, hg⟩ := IsVonNeumannRegularCategory.exists_comp_comp_eq_self a.asHom
   exact ⟨End.of g, End.ext (by simpa using hg)⟩
 
 /-- **Endomorphism rings in a finite semisimple category are semisimple.** -/

@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!

@@ -42,6 +42,9 @@ prime `τ • Q` gives the other.
 
 ## Main results
 
+* `Ideal.orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt`: the order of arithmetic Frobenius
+  in the quotient by normal inertia is the residue degree.
+
 * `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: unramifiedness at `Q` is triviality of the
   inertia subgroup of `Q` in `Gal(L/K)`.
 * `Ideal.ramificationGroup_zero_eq_bot_iff_isUnramifiedAt` and
@@ -228,6 +231,26 @@ theorem orderOf_stabilizerHom_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)
   rw [stabilizerHom_eq_frobeniusAlgEquivOfAlgebraic Q hσ,
     FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic,
     Ideal.inertiaDeg_eq_of_isMaximal (Q.under (𝓞 K)) Q]
+
+/-- If inertia is normal in the ambient Galois group, the image of an arithmetic Frobenius in
+that group's quotient by inertia has order the residue degree.
+
+Adapted from the order formula in Axiom Math's `frobeniusQuotientOrder` in
+*DedekindZetaZeroFree*. -/
+theorem orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    [(Q.inertia (L ≃ₐ[K] L)).Normal] {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
+    orderOf (QuotientGroup.mk' (Q.inertia (L ≃ₐ[K] L)) σ) = Q.inertiaDeg (𝓞 K) := by
+  let _ : Q.IsMaximal := (inferInstance : Q.IsPrime).isMaximal hσ.ne_bot
+  let d : MulAction.stabilizer (L ≃ₐ[K] L) Q := ⟨σ, hσ.mem_stabilizer⟩
+  let f := Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)
+  calc
+    _ = orderOf (f d) := by
+      apply orderOf_eq_orderOf_iff.mpr
+      intro n
+      rw [← map_pow, ← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
+        ← MonoidHom.mem_ker, Ideal.Quotient.ker_stabilizerHom]
+      simpa only [SubgroupClass.coe_pow] using (Ideal.coe_mem_inertia (σ := d ^ n))
+    _ = _ := orderOf_stabilizerHom_eq_inertiaDeg_of_isArithFrobAt Q hσ
 
 section
 

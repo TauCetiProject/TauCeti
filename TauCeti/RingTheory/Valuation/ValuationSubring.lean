@@ -358,6 +358,11 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
     algebraMap (integralClosure O L) L b ∈ A :=
   (isIntegral_iff_forall_comap_le O).mp b.property A hA
 
+/-- An element integral over `ℤ` lies in every valuation subring, since a valuation subring
+contains `ℤ` and is integrally closed. -/
+theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
+  Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
 end ValuationSubring
 
 namespace Valuation
@@ -368,6 +373,13 @@ variable {K : Type*} [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero �
 theorem valuationSubring_ne_top_of_surjective [Nontrivial Γ₀ˣ] (v : Valuation K Γ₀)
     (hv : Function.Surjective v) : v.valuationSubring ≠ ⊤ :=
   fun h ↦ (valuationSubring_eq_top_iff v).mp h (isNontrivial_of_surjective hv)
+
+/-- The valuation subring of a valuation pulled back along a field homomorphism is the
+pullback of its valuation subring. -/
+@[simp]
+theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuation L Γ₀) :
+    (w.comap f).valuationSubring = w.valuationSubring.comap f :=
+  rfl
 
 /-- Two elements of the valuation subring of `v` have the same reduction in its residue field
 exactly when their difference has valuation `< 1`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Dynamics.Flow.Conjugacy
 -- Private: used only for the arithmetic progression tending to infinity.
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Dynamics.Flow.OmegaLimit
 
 /-!
 # Stable and unstable sets of a flow
@@ -188,27 +189,17 @@ theorem tendsto_atBot_iff_mem_unstableSet_of_eqOn {φ : _root_.Flow ℝ α} {γ 
 the flow. -/
 theorem fixed_of_mem_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ stableSet φ x) (t : ℝ) :
-    φ t x = x := by
-  rw [mem_stableSet] at hy
-  have hleft : Tendsto (fun u ↦ φ t (φ u y)) atTop (𝓝 (φ t x)) :=
-    (φ.continuous_toFun t).continuousAt.tendsto.comp hy
-  have hright : Tendsto (fun u ↦ φ t (φ u y)) atTop (𝓝 x) := by
-    simpa only [Function.comp_def, ← φ.map_add, add_comm, id_eq] using
-      hy.comp (tendsto_atTop_add_const_right atTop t tendsto_id)
-  exact tendsto_nhds_unique hleft hright
+    φ t x = x :=
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_stableSet.1 hy)
+    (tendsto_atTop_add_const_left _ t tendsto_id)).eq
 
 /-- If some trajectory converges to `x` in backward time, then `x` is fixed by every time map of
 the flow. -/
 theorem fixed_of_mem_unstableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ unstableSet φ x) (t : ℝ) :
-    φ t x = x := by
-  rw [mem_unstableSet] at hy
-  have hleft : Tendsto (fun u ↦ φ t (φ u y)) atBot (𝓝 (φ t x)) :=
-    (φ.continuous_toFun t).continuousAt.tendsto.comp hy
-  have hright : Tendsto (fun u ↦ φ t (φ u y)) atBot (𝓝 x) := by
-    simpa only [Function.comp_def, ← φ.map_add, add_comm, id_eq] using
-      hy.comp (tendsto_atBot_add_const_right atBot t tendsto_id)
-  exact tendsto_nhds_unique hleft hright
+    φ t x = x :=
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_unstableSet.1 hy)
+    (tendsto_atBot_add_const_left _ t tendsto_id)).eq
 
 /-- A point belongs to its stable set exactly when it is fixed by the flow. -/
 @[simp 1200]

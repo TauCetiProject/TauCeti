@@ -84,6 +84,13 @@ degree `p + q` of the graded piece of index `q + 1`
 noncomputable abbrev indexSpectralSequence :=
   CochainComplex.spectralSequence (m.indexFiltrationFunctor hM hm)
 
+/-- Below every generator index, the step of the index filtration vanishes. -/
+theorem isZero_indexFiltrationFunctor_obj {p : ℤ} (hp : ∀ x, p < ind x) :
+    IsZero ((m.indexFiltrationFunctor hM hm).obj p) := by
+  rw [CochainComplex.filtrationFunctor_obj, CochainComplex.filtrationEInt_coe,
+    m.indexSubobject_eq_bot hM hm hp]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-- The step `p` of `indexFiltrationFunctor` is the subcomplex `F_p`. -/
 noncomputable def indexFiltrationFunctorObjIso (p : ℤ) :
     (m.indexFiltrationFunctor hM hm).obj p ≅ m.indexCochainComplex hM hm p :=

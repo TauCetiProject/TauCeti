@@ -42,6 +42,8 @@ the corresponding constructions on the rings themselves.
 * `PreTilt.map p f : PreTilt A p →+* PreTilt B p`: the induced homomorphism of tilts.
 * `PreTilt.mapEquiv p e : PreTilt A p ≃+* PreTilt B p`: the induced isomorphism of tilts, for a
   ring isomorphism `e`.
+* `PreTilt.constOfIdempotent p he : PreTilt R p`: the constant-sequence lift of an idempotent
+  `e : R` to the tilt.
 * `PreTilt.mapAlgHom hS hS' h`: for an `R`-algebra homomorphism `h : S → S'`, its tilt
   `h♭` as an `R♭`-algebra homomorphism `S♭ → S'♭`.
 * `WittVector.mapTiltAlgHom hS hS' h`: for an `R`-algebra homomorphism `h : S → S'`, the
@@ -62,6 +64,8 @@ the corresponding constructions on the rings themselves.
   isomorphism `W(A♭) ≃+* W(B♭)` carrying `ker θ_A` onto `ker θ_B`.
 * `PreTilt.map_eq_map_iff`: if `θ_A` is surjective, ring homomorphisms `A → B` with the same tilt
   are equal.
+* `PreTilt.map_constOfIdempotent`, `PreTilt.map_constOfIdempotent_eq_zero_iff`: functoriality and
+  kernel characterization for constant idempotent lifts.
 
 ## References
 
@@ -391,3 +395,63 @@ theorem fontaineThetaAlgHom_apply
   (rfl)
 
 end WittVector
+
+namespace PreTilt
+
+section Idempotent
+
+variable {R : Type*} [CommRing R] (p : ℕ) [hp : Fact p.Prime] [Fact ¬IsUnit (p : R)]
+
+/-- The constant sequence `(e mod p, e mod p, …)` in `PreTilt R p` for an idempotent `e : R`. -/
+noncomputable def constOfIdempotent {e : R} (he : IsIdempotentElem e) : PreTilt R p :=
+  ⟨fun _ ↦ Ideal.Quotient.mk _ e, fun _ ↦ by rw [← map_pow, he.pow_eq hp.out.ne_zero]⟩
+
+@[simp]
+theorem coeff_constOfIdempotent {e : R} (he : IsIdempotentElem e) (n : ℕ) :
+    PreTilt.coeff n (constOfIdempotent p he) = Ideal.Quotient.mk _ e := by
+  rw [PreTilt.coeff_def]; rfl
+
+@[simp]
+theorem constOfIdempotent_zero :
+    constOfIdempotent p (IsIdempotentElem.zero (M₀ := R)) = 0 :=
+  PreTilt.ext fun n ↦ by simp
+
+@[simp]
+theorem constOfIdempotent_one :
+    constOfIdempotent p (IsIdempotentElem.one (M := R)) = 1 :=
+  PreTilt.ext fun n ↦ by simp
+
+@[simp]
+theorem constOfIdempotent_mul {e₁ e₂ : R} (h₁ : IsIdempotentElem e₁) (h₂ : IsIdempotentElem e₂) :
+    constOfIdempotent p (h₁.mul_of_commute (Commute.all e₁ e₂) h₂) =
+      constOfIdempotent p h₁ * constOfIdempotent p h₂ :=
+  PreTilt.ext fun n ↦ by simp
+
+/-- `constOfIdempotent p he` is an idempotent of `PreTilt R p`. -/
+theorem isIdempotentElem_constOfIdempotent {e : R} (he : IsIdempotentElem e) :
+    IsIdempotentElem (constOfIdempotent p he) :=
+  PreTilt.ext fun n ↦ by rw [map_mul, coeff_constOfIdempotent, ← map_mul, he.eq]
+
+section Map
+
+variable {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
+
+@[simp]
+theorem map_constOfIdempotent (f : R →+* S) {e : R} (he : IsIdempotentElem e) :
+    PreTilt.map p f (constOfIdempotent p he) = constOfIdempotent p (he.map f) :=
+  PreTilt.ext fun n ↦ by
+    rw [coeff_map, coeff_constOfIdempotent, coeff_constOfIdempotent, ModP.map_mk]
+
+/-- The tilt of `f : R →+* S` annihilates `constOfIdempotent p he` iff `f e ∈ (p)`. -/
+theorem map_constOfIdempotent_eq_zero_iff (f : R →+* S) {e : R} (he : IsIdempotentElem e) :
+    PreTilt.map p f (constOfIdempotent p he) = 0 ↔ f e ∈ Ideal.span {(p : S)} := by
+  refine ⟨fun h ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_, fun h ↦ PreTilt.ext fun n ↦ ?_⟩
+  · simpa [coeff_map, coeff_constOfIdempotent, ModP.map_mk] using congrArg (PreTilt.coeff 0) h
+  · rw [coeff_map, coeff_constOfIdempotent, ModP.map_mk, map_zero]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr h
+
+end Map
+
+end Idempotent
+
+end PreTilt

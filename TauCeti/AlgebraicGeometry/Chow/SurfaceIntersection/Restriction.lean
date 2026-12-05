@@ -76,6 +76,8 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_inv
     classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a⁻¹ =
       -LineBundleClass.intersectionNumber k I.subschemeι a := by
   have hdim₂ : topologicalKrullDim I.subscheme < (2 : ℕ) := hdim.trans_lt (by decide)
+  have : I.subscheme.IsProjectiveOver k :=
+    Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
   have hO := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hdim₂ 1
   have hL := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k hdim₂ a
   simp only [one_mul, LineBundleClass.pullback_one] at hO
