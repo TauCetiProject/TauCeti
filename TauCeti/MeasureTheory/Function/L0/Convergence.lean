@@ -13,7 +13,8 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 /-!
 # The bounded integral pseudometric and convergence in measure
 
-The pseudometric on `TauCeti.L0 E μ` induces exactly native convergence in measure. The two
+The pseudometric on `TauCeti.L0 E μ` induces exactly native convergence in measure, and its
+Cauchy families are exactly the families that are Cauchy in measure. The two
 quantitative estimates retain the total mass of an arbitrary finite measure; no probability
 normalization is imposed. Almost-everywhere sequential convergence implies convergence in `L0`,
 and every sequence converging in `L0` admits an almost-everywhere convergent subsequence. The
@@ -148,18 +149,19 @@ theorem dist_le_add_measureReal_gt [IsProbabilityMeasure μ] (f g : L0 E μ) {ε
     dist f g ≤ ε + μ.real {x | ε < dist (f x) (g x)} := by
   simpa using dist_le_mul_measureReal_univ_add_measureReal_gt f g hε
 
-/-- Convergence for the bounded integral pseudometric is exactly convergence in measure of
-the chosen representatives, for an arbitrary index filter. -/
-theorem tendsto_iff_tendstoInMeasure {ι : Type*} {l : Filter ι} {f : ι → L0 E μ}
-    {g : L0 E μ} :
-    Tendsto f l (𝓝 g) ↔ TendstoInMeasure μ (fun i ↦ (f i : Ω → E)) l g := by
-  rw [tendstoInMeasure_iff_measureReal_dist]
+/-- Two families of random variables approach each other in the bounded integral pseudometric
+exactly when the measures of the sets where their representatives are at least `ε` apart tend
+to zero, for every `ε > 0` and an arbitrary index filter. -/
+theorem tendsto_dist_iff_tendsto_measure {ι : Type*} {l : Filter ι} {f g : ι → L0 E μ} :
+    Tendsto (fun i ↦ dist (f i) (g i)) l (𝓝 0) ↔
+      ∀ ε, 0 < ε → Tendsto (fun i ↦ μ {x | ε ≤ dist (f i x) (g i x)}) l (𝓝 0) := by
   constructor
   · intro h ε hε
-    have hd := tendsto_iff_dist_tendsto_zero.mp h
-    apply squeeze_zero (fun i ↦ measureReal_nonneg)
-      (fun i ↦ measureReal_ge_le_mul_dist (f i) g hε)
-    simpa using hd.const_mul ((1 + ε) / ε)
+    have hbound : Tendsto (fun i ↦ ENNReal.ofReal (((1 + ε) / ε) * dist (f i) (g i))) l
+        (𝓝 0) := by
+      simpa using ENNReal.tendsto_ofReal (h.const_mul ((1 + ε) / ε))
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
+      (fun i ↦ zero_le) (fun i ↦ measure_ge_le_ofReal_mul_dist (f i) (g i) hε)
   · intro h
     apply Metric.tendsto_nhds.mpr
     intro δ hδ
@@ -169,16 +171,32 @@ theorem tendsto_iff_tendstoInMeasure {ι : Type*} {l : Filter ι} {f : ι → L0
       dsimp [ε]
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith
-    have hevent := (h ε hε).eventually (gt_mem_nhds (half_pos hδ))
-    filter_upwards [hevent] with i hi
-    have hb := dist_le_mul_measureReal_univ_add_measureReal_gt (f i) g hε.le
-    have hsub : μ.real {x | ε < dist (f i x) (g x)} ≤
-        μ.real {x | ε ≤ dist (f i x) (g x)} := by
-      exact measureReal_mono (by
-        intro x hx
-        simp only [mem_ofPred_eq] at hx ⊢
-        exact hx.le)
+    have hreal : Tendsto (fun i ↦ μ.real {x | ε ≤ dist (f i x) (g i x)}) l (𝓝 0) := by
+      simpa [measureReal_def, Function.comp_def] using
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (h ε hε)
+    filter_upwards [hreal.eventually (gt_mem_nhds (half_pos hδ))] with i hi
+    have hb := dist_le_mul_measureReal_univ_add_measureReal_ge (f i) (g i) hε.le
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg]
     linarith
+
+/-- Convergence for the bounded integral pseudometric is exactly convergence in measure of
+the chosen representatives, for an arbitrary index filter. -/
+theorem tendsto_iff_tendstoInMeasure {ι : Type*} {l : Filter ι} {f : ι → L0 E μ}
+    {g : L0 E μ} :
+    Tendsto f l (𝓝 g) ↔ TendstoInMeasure μ (fun i ↦ (f i : Ω → E)) l g := by
+  rw [tendsto_iff_dist_tendsto_zero, tendstoInMeasure_iff_dist]
+  exact tendsto_dist_iff_tendsto_measure (g := fun _ ↦ g)
+
+/-- A family of random variables is Cauchy for the bounded integral pseudometric exactly when it
+is Cauchy in measure: for every `ε > 0`, the measures of the sets where two members are at
+least `ε` apart tend to zero as both indices tend to infinity. -/
+theorem cauchySeq_iff_tendsto_measure {ι : Type*} [Nonempty ι] [SemilatticeSup ι]
+    {f : ι → L0 E μ} :
+    CauchySeq f ↔
+      ∀ ε, 0 < ε → Tendsto (fun n : ι × ι ↦ μ {x | ε ≤ dist (f n.1 x) (f n.2 x)}) atTop
+        (𝓝 0) := by
+  rw [cauchySeq_iff_tendsto_dist_atTop_0]
+  exact tendsto_dist_iff_tendsto_measure
 
 /-- Convergence to a constructed random variable is convergence in measure to its supplied
 representative. -/

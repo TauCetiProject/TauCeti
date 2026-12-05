@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom
 public import TauCeti.AlgebraicGeometry.Modules.Dual
@@ -19,8 +20,10 @@ import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 # Effective Cartier divisors from nonzero sections
 
 A nonzero functional on a line bundle on an integral scheme identifies that line bundle
-with an effective Cartier ideal. Applying this to evaluation at a nonzero section of `L`
-gives an effective Cartier divisor `D` with `𝒪_X(-D)` of class `L⁻¹`. This construction also
+with an effective Cartier ideal. Applying this to evaluation at a nonzero section `s` of `L`
+shows that the zero ideal sheaf of `s` is effective Cartier
+(`InvertibleSheaf.isEffectiveCartier_zeroIdealSheaf`): its zero divisor `D` has `𝒪_X(-D)` of
+class `L⁻¹` (`InvertibleSheaf.mk_toInvertibleSheaf_zeroIdealSheaf`). This construction also
 works on singular integral schemes; it does not require a Weil divisor theory or regular
 local rings. It supplies effective divisors for the degree and positivity theory of curves.
 
@@ -121,16 +124,10 @@ end TwistedToUnit
 
 variable [IsIntegral X]
 
-/-- A nonzero section of a line bundle on an integral scheme gives an effective Cartier
-ideal whose associated line-bundle class is the inverse of the original class. -/
-theorem exists_isEffectiveCartier_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
-    ∃ (I : X.IdealSheafData) (hI : I.IsEffectiveCartier),
-      LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
-  let _ : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) L.obj := L.property
-  -- Retype the scheme-module wrapper so that the site-level freeness instances apply.
-  let M : SheafOfModules X.ringCatSheaf := L.obj
-  have : L.obj.IsLocallyFree := inferInstanceAs M.IsLocallyFree
-  have : L.obj.IsFiniteType := inferInstanceAs M.IsFiniteType
+/-- On an integral scheme, evaluation at a nonzero section `s` embeds the dual line bundle in the
+structure sheaf, with image the zero ideal sheaf of `s`. -/
+private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    ∃ φ : (dual L).obj ⟶ 𝟙_ X.Modules, Mono φ ∧ φ.imageIdealSheaf = L.zeroIdealSheaf s := by
   let φ₀ := (Scheme.Modules.dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)
   have hφ₀ : φ₀ ≠ 0 := by
     intro hz
@@ -142,13 +139,42 @@ theorem exists_isEffectiveCartier_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0)
         (hrec.trans (L.obj.unitHomEquivTop.apply_symm_apply s)).symm
       _ = 0 := by
         simp only [hz, Scheme.Modules.dualHomUnitEquiv_zero, Scheme.Modules.unitHomEquivTop_zero]
+  have himage : φ₀.imageIdealSheaf = L.zeroIdealSheaf s := by
+    ext U : 2
+    rw [zeroIdealSheaf_ideal]
+    exact Scheme.Modules.Hom.imageIdealSheaf_ideal _ _
   -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
   let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  let φ : (dual L).obj ⟶ 𝟙_ X.Modules := e.hom ≫ φ₀
-  have hφ : φ ≠ 0 := fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
-  have := (dual L).mono_of_ne_zero_to_unit φ hφ
-  exact ⟨φ.imageIdealSheaf, (dual L).isEffectiveCartier_imageIdealSheaf φ,
-    ((dual L).mk_toInvertibleSheaf_imageIdealSheaf φ).trans (LineBundleClass.inv_mk L).symm⟩
+  have hφ : e.hom ≫ φ₀ ≠ 0 := fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
+  exact ⟨_, (dual L).mono_of_ne_zero_to_unit _ hφ,
+    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso φ₀ e).trans himage⟩
+
+/-- On an integral scheme, the zero scheme of a nonzero section of a line bundle is an effective
+Cartier divisor. -/
+theorem isEffectiveCartier_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    (L.zeroIdealSheaf s).IsEffectiveCartier := by
+  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
+  exact h ▸ (dual L).isEffectiveCartier_imageIdealSheaf φ
+
+/-- On an integral scheme, the ideal sheaf of the zero divisor `Z(s)` of a nonzero section `s` of
+`L` has the class of `L⁻¹`: that is, `𝒪_X(Z(s)) ≅ L`. -/
+theorem mk_toInvertibleSheaf_zeroIdealSheaf {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    LineBundleClass.mk (L.isEffectiveCartier_zeroIdealSheaf hs).toInvertibleSheaf =
+      (LineBundleClass.mk L)⁻¹ := by
+  obtain ⟨φ, _, h⟩ := L.exists_mono_imageIdealSheaf_eq_zeroIdealSheaf hs
+  -- The class of an effective Cartier divisor depends only on its ideal sheaf.
+  have key : ∀ (J : X.IdealSheafData) (hJ : J.IsEffectiveCartier), φ.imageIdealSheaf = J →
+      LineBundleClass.mk hJ.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ := by
+    rintro _ _ rfl
+    rw [mk_toInvertibleSheaf_imageIdealSheaf, LineBundleClass.inv_mk]
+  exact key _ _ h
+
+/-- A nonzero section of a line bundle on an integral scheme gives an effective Cartier
+ideal whose associated line-bundle class is the inverse of the original class. -/
+theorem exists_isEffectiveCartier_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
+    ∃ (I : X.IdealSheafData) (hI : I.IsEffectiveCartier),
+      LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹ :=
+  ⟨_, L.isEffectiveCartier_zeroIdealSheaf hs, L.mk_toInvertibleSheaf_zeroIdealSheaf hs⟩
 
 end
 
