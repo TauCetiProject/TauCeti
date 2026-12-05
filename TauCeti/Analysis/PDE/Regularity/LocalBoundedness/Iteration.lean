@@ -69,7 +69,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set TopologicalSpace
-open scoped ContDiff ENNReal Gradient NNReal Topology
+open scoped ContDiff Distributions ENNReal Gradient NNReal Topology
 
 namespace TauCeti
 
@@ -584,18 +584,13 @@ private theorem eq_mul_inv_mul_sq_rpow_neg_rpow_mul_rpow {α F b M S R Y₀ K E�
     Real.rpow_neg hR.le]
   field_simp
 
-/-- The degenerate `S = 0` case: if every `v ∈ W^{1,2}_0(Ω)` has `eLpNorm (W1p.value v) q = 0`
-for some `q ≠ 0`, then `(u - k)⁺` vanishes almost everywhere on every half ball `B(x₀, R/2)` with
-`B(x₀, R) ⊆ Ω`. -/
-private theorem ae_value_le_of_eLpNorm_le_zero {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hS : ∀ v ∈ w1p0Submodule mu Omega 2, eLpNorm (W1p.value v) q (mu.restrict Omega) ≤ 0)
-    {u : W1p mu Omega 2} {k : ℝ}
-    (hwLp : MemLp (fun x => max (W1p.value u x - k) 0) 2 (mu.restrict Omega))
-    {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
-    (hball : Metric.ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι))) :
-    ∀ᵐ x ∂mu.restrict (Metric.ball x₀ (R / 2)), W1p.value u x ≤ k := by
-  rcases le_or_gt R 0 with hR | hR
-  · simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
+/-- The degenerate `S = 0` case is impossible: if `B(x₀, R) ⊆ Ω` with `0 < R` and `q ≠ 0`, then
+no Sobolev inequality with constant `0` can hold on `W^{1,2}_0(Ω)`. -/
+private theorem not_forall_eLpNorm_le_zero {q : ℝ≥0∞} (hq : q ≠ 0)
+    {x₀ : EuclideanSpace ℝ ι} {R : ℝ} (hR : 0 < R)
+    (hball : Metric.ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)))
+    (hS : ∀ v ∈ w1p0Submodule mu Omega 2, eLpNorm (W1p.value v) q (mu.restrict Omega) ≤ 0) :
+    False := by
   obtain ⟨_, _, hc⟩ := exists_forall_contDiff_cutoff_closedBall (E := EuclideanSpace ℝ ι)
   obtain ⟨ψ, hψ, -, hψ1, hψts, -, -⟩ :=
     hc x₀ (by positivity : 0 ≤ R / 2) (by linarith : R / 2 < 3 * R / 4)
@@ -603,24 +598,26 @@ private theorem ae_value_le_of_eLpNorm_le_zero {q : ℝ≥0∞} (hq : q ≠ 0)
     hψts.trans ((Metric.closedBall_subset_ball (by linarith : 3 * R / 4 < R)).trans hball)
   have hcpt : HasCompactSupport ψ :=
     (isCompact_closedBall x₀ (3 * R / 4)).of_isClosed_subset (isClosed_tsupport ψ) hψts
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
-  set w := W1p.posPartAboveOfMemLp (by norm_num) k u hwLp
-  set z := W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) w
-  have hz : z ∈ w1p0Submodule mu Omega 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hψ hM
-      (fun x _ => hψM x) (fun x _ => hgradM x) hcpt hts w
-  have hz0 : W1p.value z =ᵐ[mu.restrict Omega] 0 :=
-    (eLpNorm_eq_zero_iff hq).1 (le_antisymm (hS z hz) zero_le)
+  let φ : 𝓓(Omega, ℝ) := ⟨ψ, hψ, hcpt, hts⟩
+  have hφ0 : W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ) =ᵐ[mu.restrict Omega] 0 :=
+    (eLpNorm_eq_zero_iff hq).1
+      (le_antisymm (hS _ (W1p.ofTestFunctionₗ_mem_w1p0Submodule φ)) zero_le)
   have hhalf : Metric.ball x₀ (R / 2) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) :=
     (Metric.ball_subset_ball (half_le_self hR.le)).trans hball
-  filter_upwards [ae_restrict_mem measurableSet_ball,
-    ae_restrict_of_ae_restrict_of_subset hhalf hz0,
-    ae_restrict_of_ae_restrict_of_subset hhalf
-      (W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgradM x) w),
-    ae_restrict_of_ae_restrict_of_subset hhalf
-      (W1p.value_posPartAboveOfMemLp_ae (by norm_num) k u hwLp)] with x hx hzx hzw hwx
-  rw [hzw, hwx, smul_eq_mul, hψ1 (Metric.ball_subset_closedBall hx), Pi.one_apply, one_mul] at hzx
-  exact sub_nonpos.1 ((le_max_left _ _).trans_eq hzx)
+  have h10 : ∀ᵐ _ ∂mu.restrict (Metric.ball x₀ (R / 2)), (1 : ℝ) = 0 := by
+    filter_upwards [ae_restrict_mem measurableSet_ball,
+      ae_restrict_of_ae_restrict_of_subset hhalf hφ0,
+      ae_restrict_of_ae_restrict_of_subset hhalf
+        (W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ)] with x hx h0 hval
+    rw [hval] at h0
+    change ψ x = 0 at h0
+    rwa [hψ1 (Metric.ball_subset_closedBall hx)] at h0
+  have hpos : mu (Metric.ball x₀ (R / 2)) ≠ 0 :=
+    (Metric.isOpen_ball.measure_pos mu ⟨x₀, Metric.mem_ball_self (by positivity)⟩).ne'
+  have : NeZero (mu.restrict (Metric.ball x₀ (R / 2))) :=
+    ⟨by simpa [Measure.restrict_eq_zero] using hpos⟩
+  obtain ⟨_, h⟩ := h10.exists
+  norm_num at h
 
 /-- **Local boundedness from the Caccioppoli and Sobolev inequalities.** Suppose that the
 truncations of `u` at every level `l ≥ k` satisfy the Caccioppoli inequality with a linear term,
@@ -651,6 +648,7 @@ theorem exists_ae_value_le_add_mul_rpow_mul_rpow_mul_rpow_mul_sqrt_setIntegral_o
     · have h2q : 2 < q.toReal := by simpa using (ENNReal.toReal_lt_toReal (by norm_num) hqt).2 hq
       rw [hα, sub_pos, div_lt_one (by linarith)]
       exact h2q
+  -- Enlarge the cutoff constant to `c + 1 ≥ 1`.
   have hc' : ∀ (x₀ : EuclideanSpace ℝ ι) {r R : ℝ}, 0 < r → r < R →
       ∃ ψ : EuclideanSpace ℝ ι → ℝ, ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧
         EqOn ψ 1 (Metric.closedBall x₀ r) ∧ tsupport ψ ⊆ Metric.closedBall x₀ R ∧
@@ -663,11 +661,12 @@ theorem exists_ae_value_le_add_mul_rpow_mul_rpow_mul_rpow_mul_sqrt_setIntegral_o
   refine ⟨√(F ^ α⁻¹ * b ^ (α ^ 2)⁻¹), Real.sqrt_pos.2 (by positivity), ?_⟩
   intro S Omega u k A B E x₀ R hA hB hE hS hcacc hwLp hball
   rcases le_or_gt R 0 with hR | hR
-  · simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
+  · -- Empty ball: `B(x₀, R/2)` is empty when `R ≤ 0`.
+    simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
   rcases eq_zero_or_pos S with rfl | hS0
-  · refine (ae_value_le_of_eLpNorm_le_zero (by positivity)
-      (fun v hv => by simpa using hS v hv) hwLp hball).mono fun x hx => ?_
-    simpa [Real.zero_rpow (inv_ne_zero hα0.ne')] using hx
+  · -- Degenerate Sobolev constant `S = 0`: impossible on a nonempty open set `Ω ⊇ B(x₀, R)`.
+    exact (not_forall_eLpNorm_le_zero (by positivity) hR hball fun v hv => by
+      simpa using hS v hv).elim
   set M : ℝ := 1 + A + (B + 2 * E) * R ^ 2
   set N : ℝ := 2 * (64 * (c + 1) ^ 2) * M * (S : ℝ) ^ 2
   have hN : 2 * (64 * (c + 1) ^ 2 * (1 + A) + (B + 2 * E) * R ^ 2) * (S : ℝ) ^ 2 ≤ N :=
@@ -675,7 +674,8 @@ theorem exists_ae_value_le_add_mul_rpow_mul_rpow_mul_rpow_mul_sqrt_setIntegral_o
   set Y₀ := ∫ x in Metric.ball x₀ R, max (W1p.value u x - k) 0 ^ 2 ∂mu
   have hY₀ : 0 ≤ Y₀ := integral_nonneg fun x => by positivity
   rcases hY₀.eq_or_lt with hzero | hpos
-  · refine (ae_restrict_of_ae_restrict_of_subset (Metric.ball_subset_ball (half_le_self hR.le))
+  · -- Zero energy: `(u - k)⁺` vanishes almost everywhere on the ball.
+    refine (ae_restrict_of_ae_restrict_of_subset (Metric.ball_subset_ball (half_le_self hR.le))
       (MeasureTheory.ae_le_of_setIntegral_max_sub_sq_eq_zero
         (IntegrableOn.mono_set hwLp.integrable_sq hball) hzero.symm)).mono fun x hx => by
       simpa [← hzero] using hx
@@ -683,6 +683,9 @@ theorem exists_ae_value_le_add_mul_rpow_mul_rpow_mul_rpow_mul_sqrt_setIntegral_o
     have hK : 0 < K := by positivity
     refine ae_value_le_of_setIntegral_le hq.le hS hwLp hA hB hE hcacc hc' hR hball hK hα hα0 hN
       (le_of_eq ?_)
+    -- `K` was chosen to make `Y₀` exactly the threshold. The `change` only folds the recursion
+    -- constant back into the `set` abbreviations `N` and `b`, which `set` does not do for new
+    -- goals.
     change Y₀ = ((N * 4 ^ α) * (R ^ 2)⁻¹ * (K ^ 2) ^ (-α)) ^ (-α⁻¹) * b ^ (-(α ^ 2)⁻¹)
     exact eq_mul_inv_mul_sq_rpow_neg_rpow_mul_rpow hα0 (by positivity) (by positivity)
       (by positivity) (NNReal.coe_pos.2 hS0) hR hY₀ (by simp only [N, F]; ring) rfl hK
