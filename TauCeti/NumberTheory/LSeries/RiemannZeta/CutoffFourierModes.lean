@@ -123,10 +123,6 @@ private theorem norm_cutoffK_inv : ‖cutoffK⁻¹‖ = 1 / (2 * Real.pi) := by
   rw [cutoffK, norm_inv, norm_mul, norm_mul]
   simp [one_div]
 
-private theorem rpow_one_sub (σ : ℝ) {x : ℝ} (hx : x ≠ 0) :
-    x ^ (1 - σ) = x ^ (-σ) * x := by
-  rw [sub_eq_neg_add, Real.rpow_add_one hx]
-
 private theorem hasDerivAt_cutoffAmplitude {σ ν d x : ℝ} (hx : x ≠ 0)
     (hD : ν * x - d ≠ 0) :
     HasDerivAt (fun y : ℝ ↦ y ^ (1 - σ) / (ν * y - d))
@@ -136,7 +132,7 @@ private theorem hasDerivAt_cutoffAmplitude {σ ν d x : ℝ} (hx : x ≠ 0)
   convert hp.div hD' hD using 1
   · rfl
   · simp only [id_eq, one_mul, mul_one]
-    rw [sub_right_comm, sub_self, zero_sub, rpow_one_sub σ hx]
+    rw [sub_right_comm, sub_self, zero_sub, sub_eq_neg_add (1 : ℝ) σ, Real.rpow_add_one hx]
     field_simp [hD]
     ring
 
@@ -177,7 +173,8 @@ private theorem cutoffAmplitude_mul_primitive (s : ℂ) (ν : ℝ) {x : ℝ}
     ((x ^ (1 - s.re) / (ν * x - s.im / (2 * Real.pi)) : ℝ) : ℂ) *
       (cutoffK⁻¹ * (Real.fourierChar (cutoffPhase ν (s.im / (2 * Real.pi)) x) : ℂ)) =
       cutoffBoundary s ν x := by
-  rw [cutoffBoundary, ← cutoffPhase_cpow s ν hx, Complex.real_smul, rpow_one_sub s.re hx.ne']
+  rw [cutoffBoundary, ← cutoffPhase_cpow s ν hx, Complex.real_smul,
+    sub_eq_neg_add (1 : ℝ) s.re, Real.rpow_add_one hx.ne']
   push_cast
   field_simp [cutoffK_ne, ofReal_ne_zero.mpr hx.ne']
 
@@ -189,7 +186,8 @@ private theorem cutoffAmplitude_mul_phaseDeriv (s : ℂ) (ν : ℝ) {x : ℝ}
         (x : ℂ) ^ (-s) * (Real.fourierChar (ν * x) : ℂ) := by
   dsimp only
   set d := s.im / (2 * Real.pi)
-  rw [← cutoffPhase_cpow s ν hx, Complex.real_smul, Complex.real_smul, rpow_one_sub s.re hx.ne']
+  rw [← cutoffPhase_cpow s ν hx, Complex.real_smul, Complex.real_smul,
+    sub_eq_neg_add (1 : ℝ) s.re, Real.rpow_add_one hx.ne']
   push_cast
   have hD' : ((ν : ℂ) * x - d) ≠ 0 := by exact_mod_cast hD
   -- Fold the shift d on the right so field_simp sees the same linear factor on both sides.
