@@ -39,9 +39,9 @@ for `α ≤ 0` the restriction is void and the hypothesis forces `0 ≤ F t v` f
 
 ## Main results
 
-* `TauCeti.forwardEuler_apply_nonneg`: under the forward Euler hypothesis, the field is
-  nonnegative in every vanishing component of a nonnegative state.
-* `TauCeti.forwardEuler_nonneg_of_nonpos`: for `α ≤ 0`, the field is nonnegative at every
+* `TauCeti.apply_nonneg_of_forwardEuler_of_eq_zero`: under the forward Euler hypothesis, the
+  field is nonnegative in every vanishing component of a nonnegative state.
+* `TauCeti.nonneg_of_forwardEuler_of_nonpos`: for `α ≤ 0`, the field is nonnegative at every
   nonnegative state.
 * `TauCeti.backwardEuler_nonneg`: unconditional positivity of backward Euler.
 * `TauCeti.shuOsher_explicit_nonneg`: positivity of explicit Shu–Osher forms.
@@ -52,9 +52,9 @@ for `α ≤ 0` the restriction is void and the hypothesis forces `0 ≤ F t v` f
 * W. Hundsdorfer and J. G. Verwer, *Numerical Solution of Time-Dependent Advection-Diffusion-
   Reaction Equations*, Springer, 2003: Section I.7.2, (7.14)–(7.15) and Lemma I.7.4, p. 123;
   Section II.4.2, (4.9)–(4.11) and Theorem II.4.6, pp. 189–190.
-* The explicit case is adapted from the user project `lean-NASC`
-  (https://github.com/bjbraams/lean-NASC), file `NASC/FiniteDifferences/Stability.lean`, theorem
-  `NASC.shuOsher_nonneg`.
+* The explicit case is adapted from the lean-NASC project
+  (<https://github.com/bjbraams/lean-NASC>), file `NASC/FiniteDifferences/Stability.lean`,
+  theorem `NASC.shuOsher_nonneg`.
 -/
 
 public section
@@ -67,7 +67,7 @@ variable {ι : Type*}
 
 /-- Under the forward Euler hypothesis, a nonnegative state `w` with a vanishing component `i`
 has `0 ≤ F t w i`: a forward Euler step from `w` keeps that component nonnegative. -/
-theorem forwardEuler_apply_nonneg (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
+theorem apply_nonneg_of_forwardEuler_of_eq_zero (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
     (hF : ∀ t v τ, 0 ≤ t → 0 ≤ v → 0 ≤ τ → α * τ ≤ 1 → 0 ≤ v + τ • F t v)
     {t : ℝ} (ht : 0 ≤ t) {w : ι → ℝ} (hw : 0 ≤ w) {i : ι} (hi : w i = 0) : 0 ≤ F t w i := by
   have hε : 0 < (|α| + 1)⁻¹ := by positivity
@@ -80,7 +80,7 @@ theorem forwardEuler_apply_nonneg (F : ℝ → (ι → ℝ) → ι → ℝ) {α 
 
 /-- Under the forward Euler hypothesis with `α ≤ 0`, the field is nonnegative at every
 nonnegative state: the steps `v + τ • F t v` stay nonnegative for every `τ ≥ 0`. -/
-theorem forwardEuler_nonneg_of_nonpos (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ} (hα : α ≤ 0)
+theorem nonneg_of_forwardEuler_of_nonpos (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ} (hα : α ≤ 0)
     (hF : ∀ t v τ, 0 ≤ t → 0 ≤ v → 0 ≤ τ → α * τ ≤ 1 → 0 ≤ v + τ • F t v)
     {t : ℝ} (ht : 0 ≤ t) {w : ι → ℝ} (hw : 0 ≤ w) : 0 ≤ F t w := by
   intro i
@@ -95,8 +95,8 @@ theorem forwardEuler_nonneg_of_nonpos (F : ℝ → (ι → ℝ) → ι → ℝ) 
   simp only [Pi.zero_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hcancel] at h
   linarith
 
-/-- Backward Euler from a state with positive components keeps every component positive. -/
-private theorem backwardEuler_pos [Finite ι] (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
+/-- Backward Euler from a state with positive components gives a nonnegative solution. -/
+private theorem backwardEuler_nonneg_of_pos [Finite ι] (F : ℝ → (ι → ℝ) → ι → ℝ) {α : ℝ}
     (hF : ∀ t v τ, 0 ≤ t → 0 ≤ v → 0 ≤ τ → α * τ ≤ 1 → 0 ≤ v + τ • F t v)
     (G : ℝ → ℝ → (ι → ℝ) → ι → ℝ)
     (hG : ∀ t τ v, 0 ≤ t → 0 ≤ τ → 0 ≤ v → G t τ v = v + τ • F t (G t τ v))
@@ -111,7 +111,7 @@ private theorem backwardEuler_pos [Finite ι] (F : ℝ → (ι → ℝ) → ι �
   have hpos (σ : ℝ) (hσ : 0 ≤ σ) (h0 : 0 ≤ G t σ v) (i : ι) : 0 < G t σ v i := by
     refine (h0 i).lt_of_ne' fun hi ↦ ?_
     have h := congrFun (hG t σ v ht hσ hv0) i
-    have hF0 := forwardEuler_apply_nonneg F hF ht h0 hi
+    have hF0 := apply_nonneg_of_forwardEuler_of_eq_zero F hF ht h0 hi
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h
     have hi' : G t σ v i = 0 := hi
     linarith [hv i, mul_nonneg hσ hF0]
@@ -154,7 +154,8 @@ theorem backwardEuler_nonneg [Finite ι] (F : ℝ → (ι → ℝ) → ι → �
       exact ⟨hτ, fun i ↦ add_nonneg (hv i) (le_of_lt hδ)⟩
   refine isClosed_Ici.mem_of_tendsto ((hGc t ht (τ, v) ⟨hτ, hv⟩).tendsto.comp hlim) ?_
   filter_upwards [self_mem_nhdsWithin] with δ hδ
-  exact backwardEuler_pos F hF G hG hGc ht hτ fun i ↦ add_pos_of_nonneg_of_pos (hv i) hδ
+  exact backwardEuler_nonneg_of_pos F hF G hG hGc ht hτ fun i ↦
+    add_pos_of_nonneg_of_pos (hv i) hδ
 
 /-- A Shu–Osher term `a • w + b • F t w` with `0 ≤ a`, `0 ≤ b` and `α * b ≤ a` is nonnegative at a
 nonnegative state `w`: it is `a` times a forward Euler step with step `b / a`, or, for `a = 0`,
@@ -167,7 +168,7 @@ private theorem smul_add_smul_forwardEuler_nonneg (F : ℝ → (ι → ℝ) → 
   · rcases hb.eq_or_lt with rfl | hb'
     · simp
     · have hα : α ≤ 0 := by nlinarith
-      simpa using smul_nonneg hb (forwardEuler_nonneg_of_nonpos F hα hF ht hw)
+      simpa using smul_nonneg hb (nonneg_of_forwardEuler_of_nonpos F hα hF ht hw)
   · have h := hF t w (b / a) ht hw (div_nonneg hb ha)
       (by rwa [mul_div_assoc', div_le_one ha'])
     have heq : a • w + b • F t w = a • (w + (b / a) • F t w) := by
