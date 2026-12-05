@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Block
+public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.RotationBlock
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -184,7 +184,8 @@ private theorem exists_orthonormal_rotation :
   set A := U.toLinearMap - LinearMap.adjoint U.toLinearMap
   set S := U.toLinearMap + LinearMap.adjoint U.toLinearMap
   have hA : ∀ x y, ⟪A x, y⟫_ℝ = -⟪x, A y⟫_ℝ := U.toLinearMap.inner_sub_adjoint_apply
-  have hS : ∀ x y, ⟪S x, y⟫_ℝ = ⟪x, S y⟫_ℝ := U.toLinearMap.isSymmetric_add_adjoint
+  have hS : ∀ x y, ⟪S x, y⟫_ℝ = ⟪x, S y⟫_ℝ :=
+    (LinearMap.isSymmetric_iff_isSelfAdjoint _).2 (IsSelfAdjoint.add_star_self U.toLinearMap)
   have hAS : ∀ x, A (S x) = S (A x) := sub_adjoint_apply_add_adjoint_apply U
   have hSA (x : E) : S x + A x = (2 : ℝ) • U.toLinearMap x := by
     simp only [S, A, LinearMap.add_apply, LinearMap.sub_apply]
