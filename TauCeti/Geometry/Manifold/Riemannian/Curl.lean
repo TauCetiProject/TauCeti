@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The curl of an oriented Riemannian three-manifold

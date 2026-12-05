@@ -437,8 +437,8 @@ theorem integralTopForm_inner_hodgeLaplacian_self_nonneg (o : Manifold.Orientati
   exact integralTopForm_inner_laplacian_self_nonneg o
     (integralTopForm_inner_mextDeriv_eq_inner_codifferential o) hkl hα
 
-/-- **Harmonic functions are locally constant**: on an oriented boundaryless Riemannian manifold, a
-compactly supported smooth function `f` satisfies `Δf = 0` exactly when `df = 0`. -/
+/-- **The kernel of the Hodge Laplacian on functions**: on an oriented boundaryless Riemannian
+manifold, a compactly supported smooth function `f` satisfies `Δf = 0` exactly when `df = 0`. -/
 theorem hodgeLaplacian_eq_zero_iff_mextDeriv_eq_zero (o : Manifold.Orientation I M (Fin m))
     (hl : 0 + l = m) {f : SmoothForm I M ℝ 0} (hf : f ∈ compactlySupportedForms I M 0) :
     hodgeLaplacian o hl f = 0 ↔ mextDerivₗ I 0 f = 0 := by
