@@ -172,8 +172,10 @@ private theorem pos_of_le_norm_sub_of_norm_sub_lt [I.Boundaryless] {φ c : M →
   set C := W ∩ G ⁻¹' ({v | r ≤ ‖v - G y‖} ∩ closedBall (G y) R)
   have hA : IsCompact ({v | r ≤ ‖v - G y‖} ∩ closedBall (G y) R) :=
     (isCompact_closedBall _ _).inter_left (isClosed_le continuous_const hn)
-  have hC : IsCompact C := hA.inter_preimage_of_continuousOn_inverse
-    (inter_subset_right.trans hball) hΦ hΦW hGΦ hΦG
+  have hAb : {v | r ≤ ‖v - G y‖} ∩ closedBall (G y) R ⊆ closedBall b ρ :=
+    inter_subset_right.trans hball
+  have hC : IsCompact C := hA.inter_preimage_of_continuousOn_inverse (hΦ.mono hAb)
+    (hΦW.mono_left hAb) (fun v hv ↦ hGΦ v (hAb hv)) fun x hx _ ↦ hΦG x hx
   -- Points of `W` strictly inside the annulus are interior points of `C`.
   have hint (x : M) (hx : x ∈ W) (hrx : r < ‖G x - G y‖) (hxR : ‖G x - G y‖ < R) :
       x ∈ interior C :=
