@@ -371,6 +371,25 @@ theorem eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f
   rw [LinearMap.range_zero] at h
   exact (Submodule.eq_bot_iff K).2 fun x hx ↦ h hx
 
+/-- An `R`-linear map into a derived `I`-complete module annihilates every `f`-divisible submodule
+(`f ∈ I`). -/
+theorem map_eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) : K.map ω = ⊥ := by
+  refine hM.eq_bot_of_le_pointwise_smul hf ?_
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x f K).mp (hK hx)
+  exact (Submodule.mem_smul_pointwise_iff_exists _ f _).mpr
+    ⟨ω y, ⟨y, hy, rfl⟩, (map_smul ω f y).symm⟩
+
+/-- Elementwise form of `TauCeti.IsDerivedComplete.map_eq_bot_of_le_pointwise_smul`: an `R`-linear
+map into a derived `I`-complete module vanishes on every element of an `f`-divisible submodule. -/
+theorem apply_eq_zero_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) {x : E} (hx : x ∈ K) : ω x = 0 :=
+  (Submodule.eq_bot_iff _).mp (hM.map_eq_bot_of_le_pointwise_smul hf ω hK) _
+    (Submodule.mem_map_of_mem hx)
+
 /-- **Derived Nakayama for a finitely generated ideal.** If `M` is derived `I`-complete
 and `I • M = M`, then `M` is zero (cf. Stacks, Tag 0G1U). -/
 theorem subsingleton_of_smul_top_eq_top (hM : IsDerivedComplete I M) (hI : I.FG)
