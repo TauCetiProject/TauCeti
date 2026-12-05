@@ -19,12 +19,13 @@ thresholding at level `σ λ`, for `σ ≥ 0`, has risk `E ‖η_{σλ}(Y) - θ�
 vectors `Θ_s` with at most `s` nonzero coordinates (Johnstone, *Gaussian Estimation: Sequence and
 Wavelet Models*, §8.2–8.5). Here `p = Fintype.card ι` is the dimension.
 
+The experiment `TauCeti.gaussianLocationKernel` is imported from
+`TauCeti.Probability.Distributions.Gaussian.Location`; the parameter sets `TauCeti.sparseVectors`
+are imported from `TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors`.
+
 ## Main definitions
 
-* `TauCeti.gaussianLocationKernel E σ`: the Gaussian location experiment `θ ↦ N(θ, σ² I)` on a
-  finite-dimensional real inner product space, the law of `θ + σ Z` for a standard Gaussian `Z`.
-* `TauCeti.softThresholdVec λ y`: coordinatewise soft thresholding of a Euclidean vector.
-* `TauCeti.sparseVectors ι s`: the vectors `Θ_s` with at most `s` nonzero coordinates.
+* `TauCeti.softThresholdVec l y`: coordinatewise soft thresholding of a Euclidean vector.
 
 ## Main results
 
@@ -57,6 +58,20 @@ def softThresholdVec (l : ℝ) (y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ 
 theorem softThresholdVec_apply (l : ℝ) (y : EuclideanSpace ℝ ι) (j : ι) :
     softThresholdVec l y j = softThreshold l (y j) := by
   simp only [softThresholdVec, PiLp.toLp_apply]
+
+/-- Coordinatewise soft thresholding is measurable at every threshold. -/
+@[fun_prop]
+theorem measurable_softThresholdVec (l : ℝ) :
+    Measurable (softThresholdVec (ι := ι) l) := by
+  exact (WithLp.measurable_toLp 2 _).comp
+    (measurable_pi_iff.2 fun j ↦ (measurable_softThreshold l).comp (by fun_prop))
+
+/-- Coordinatewise soft thresholding is continuous at nonnegative thresholds. -/
+@[fun_prop]
+theorem continuous_softThresholdVec {l : ℝ} (hl : 0 ≤ l) :
+    Continuous (softThresholdVec (ι := ι) l) := by
+  exact (PiLp.continuous_toLp 2 _).comp
+    (continuous_pi fun j ↦ (continuous_softThreshold hl).comp (PiLp.continuous_apply 2 _ j))
 
 variable [Fintype ι]
 

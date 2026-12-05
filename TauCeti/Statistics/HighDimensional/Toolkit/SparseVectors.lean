@@ -31,4 +31,20 @@ theorem mem_sparseVectors {s : ℕ} {θ : EuclideanSpace ℝ ι} :
     θ ∈ sparseVectors ι s ↔ hammingNorm (WithLp.ofLp θ) ≤ s :=
   Iff.rfl
 
+/-- The zero vector is sparse at every sparsity level. -/
+theorem zero_mem_sparseVectors (s : ℕ) : (0 : EuclideanSpace ℝ ι) ∈ sparseVectors ι s := by
+  simp
+
+/-- Increasing the sparsity level enlarges the set of sparse vectors. -/
+theorem sparseVectors_mono {s t : ℕ} (h : s ≤ t) : sparseVectors ι s ⊆ sparseVectors ι t := by
+  intro θ hθ
+  exact mem_sparseVectors.mpr ((mem_sparseVectors.mp hθ).trans h)
+
+/-- Every vector is sparse when the sparsity level is at least the dimension. -/
+theorem sparseVectors_eq_univ {s : ℕ} (h : Fintype.card ι ≤ s) :
+    sparseVectors ι s = Set.univ := by
+  apply Set.eq_univ_of_forall
+  intro θ
+  exact mem_sparseVectors.mpr (hammingNorm_le_card_fintype.trans h)
+
 end TauCeti
