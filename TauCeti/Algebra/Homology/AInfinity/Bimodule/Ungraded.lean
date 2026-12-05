@@ -29,8 +29,9 @@ ring of characteristic two these are the `A∞` relations of a bimodule: every K
 such as the bimodule `CFAA` of a three-manifold with two parametrized boundary components. The
 generic `A∞` bimodules of Tau Ceti (`TauCeti.AInfinityBimodule`) are `ℤ`-graded with operations of
 degree `1 - i - j`, which an ungraded differential cannot carry; this file is their ungraded
-analogue, whose relations agree with the `A∞` relations in characteristic two. No comparison map
-from `TauCeti.AInfinityBimodule` is constructed here.
+analogue, whose relations agree with the `A∞` relations in characteristic two. Over DG algebras in
+characteristic two, `TauCeti.AInfinityBimodule.toUngradedAInfinityBimodule` (in
+`TauCeti.Algebra.Homology.AInfinity.Bimodule.ForgetGrading`) forgets the grading of a bimodule.
 
 The terms of the relation that do not compose two operations are those of the relations of the
 one-sided modules: with the left inputs fixed, the operations form a family of multilinear maps
