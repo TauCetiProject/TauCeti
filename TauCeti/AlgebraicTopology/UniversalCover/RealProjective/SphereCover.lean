@@ -1,0 +1,202 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
+public import TauCeti.LinearAlgebra.Projectivization.Signs
+public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+
+/-!
+# The double cover of the real projectivization by the sphere
+
+The unit sphere double covers the projectivization, `Sⁿ → ℙ(ℝⁿ⁺¹)`, `v ↦ [v]`
+(`TauCeti.RealProjectiveSpace.sphereProjectivizationCover`): it is the antipodal quotient
+`TauCeti.RealProjectiveSpace.mk` followed by the identification
+`TauCeti.RealProjectiveSpace.homeomorphProjectivization`. Its fibre over a line is the pair of unit
+vectors spanning it, swapped by the antipode `TauCeti.RealProjectiveSpace.fiberNeg`, and
+monodromy commutes with the antipode (`TauCeti.RealProjectiveSpace.monodromy_fiberNeg`).
+
+Negating a coordinate of the unit vectors (`TauCeti.RealProjectiveSpace.sphereReflection`) lifts
+the reflection of the projectivization negating that homogeneous coordinate
+(`TauCeti.RealProjectiveSpace.sphereProjectivizationCover_sphereReflection`). It fixes the unit
+vectors on the other coordinate lines and negates those on its own.
+
+## Main definitions
+
+* `TauCeti.RealProjectiveSpace.sphereProjectivizationCover`: the double cover `Sⁿ → ℙ(ℝⁿ⁺¹)`.
+* `TauCeti.RealProjectiveSpace.fiberNeg`: the antipode of its fibres.
+* `TauCeti.RealProjectiveSpace.sphereReflection`: negating a coordinate of a unit vector.
+
+## Main results
+
+* `TauCeti.RealProjectiveSpace.isCoveringMap_sphereProjectivizationCover`: it is a covering map.
+* `TauCeti.RealProjectiveSpace.monodromy_fiberNeg`: its monodromy commutes with the antipode.
+* `TauCeti.RealProjectiveSpace.sphereReflection_eq_self_of_ne`,
+  `TauCeti.RealProjectiveSpace.sphereReflection_eq_neg`: the sphere reflection on the unit vectors
+  spanning a coordinate line.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §1.3 (the two-sheeted
+  cover `Sⁿ → ℝℙⁿ`).
+-/
+
+public section
+
+open Function Metric
+open scoped LinearAlgebra.Projectivization
+
+namespace TauCeti.RealProjectiveSpace
+
+variable (n : ℕ)
+
+/-- The double cover `Sⁿ → ℙ(ℝⁿ⁺¹)` of the projectivization by the unit sphere, sending a unit
+vector to its line: the antipodal quotient `TauCeti.RealProjectiveSpace.mk` followed by
+`TauCeti.RealProjectiveSpace.homeomorphProjectivization`. -/
+noncomputable def sphereProjectivizationCover :
+    TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) ⟶
+      TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)) :=
+  TopCat.ofHom ((homeomorphProjectivization n).toContinuousMap.comp ⟨mk n, continuous_mk n⟩)
+
+/-- The double cover is the antipodal quotient followed by the identification of the quotient
+with the projectivization. -/
+theorem coe_sphereProjectivizationCover :
+    ⇑(sphereProjectivizationCover n) = homeomorphProjectivization n ∘ mk n :=
+  (rfl)
+
+/-- The double cover sends a unit vector to the line of its coordinates. -/
+@[simp]
+theorem sphereProjectivizationCover_apply (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    sphereProjectivizationCover n v =
+      Projectivization.mk ℝ (WithLp.ofLp v.val) (by
+        simpa using (ne_zero_of_mem_unit_sphere v : (v : EuclideanSpace ℝ (Fin (n + 1))) ≠ 0)) :=
+  homeomorphProjectivization_mk n v
+
+/-- The sphere is a covering space of the projectivization. -/
+theorem isCoveringMap_sphereProjectivizationCover :
+    IsCoveringMap (sphereProjectivizationCover n) := by
+  rw [coe_sphereProjectivizationCover]
+  exact ((isQuotientCoveringMap_mk n).homeomorph_comp (homeomorphProjectivization n)).isCoveringMap
+
+/-- Antipodal unit vectors span the same line. -/
+@[simp]
+theorem sphereProjectivizationCover_neg (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    sphereProjectivizationCover n (-v) = sphereProjectivizationCover n v := by
+  rw [coe_sphereProjectivizationCover, comp_apply, comp_apply, mk_neg]
+
+variable {n}
+
+/-- The antipode `v ↦ -v` on the fibre of the double cover over a line. -/
+noncomputable def fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    sphereProjectivizationCover n ⁻¹' {x} :=
+  ⟨-e, (sphereProjectivizationCover_neg n e).trans e.property⟩
+
+@[simp]
+theorem coe_fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    (fiberNeg e : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) = -e :=
+  (rfl)
+
+@[simp]
+theorem fiberNeg_fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    fiberNeg (fiberNeg e) = e :=
+  Subtype.ext (neg_neg _)
+
+/-- **Monodromy of the double cover commutes with the antipode**: the lift of a path from `-v` is
+the negative of its lift from `v`. This is `IsCoveringMap.fiberMap_monodromy` for the antipode,
+a map of covering spaces. -/
+theorem monodromy_fiberNeg {x y : ℙ ℝ (Fin (n + 1) → ℝ)} (γ : Path.Homotopic.Quotient x y)
+    (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    (isCoveringMap_sphereProjectivizationCover n).monodromy γ (fiberNeg e) =
+      fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy γ e) := by
+  set hc := isCoveringMap_sphereProjectivizationCover n
+  have hf : sphereProjectivizationCover n ∘
+      (⟨Neg.neg, continuous_neg⟩ : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, _)) =
+      sphereProjectivizationCover n :=
+    funext (sphereProjectivizationCover_neg n)
+  have hfib (z : ℙ ℝ (Fin (n + 1) → ℝ)) (e' : sphereProjectivizationCover n ⁻¹' {z}) :
+      fiberMap _ hf z e' = fiberNeg e' :=
+    Subtype.ext (fiberMap_apply_coe _ hf z e')
+  rw [← hfib, ← hfib]
+  exact (hc.fiberMap_monodromy hc _ hf γ e).symm
+
+/-- Changing the signs of the coordinates of a unit vector gives a unit vector. -/
+private theorem toLp_signs_smul_mem_sphere (ε : Fin (n + 1) → ℤˣ)
+    (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    WithLp.toLp 2 (ε • WithLp.ofLp v.val) ∈ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 := by
+  have hu (u : ℤˣ) (r : ℝ) : ‖u • r‖ = ‖r‖ := by
+    rcases Int.units_eq_one_or u with h | h <;> simp [h]
+  have hv := norm_eq_of_mem_sphere v
+  rw [EuclideanSpace.norm_eq] at hv
+  rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
+  simpa [hu] using hv
+
+/-- Negating the `b`-th coordinate of a unit vector, the lift to the sphere of the reflection
+`[v] ↦ σ_b [v]` of the projectivization. -/
+noncomputable def sphereReflection (b : Fin (n + 1)) :
+    C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+    where
+  toFun v := ⟨WithLp.toLp 2 ((Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • WithLp.ofLp v.val),
+    toLp_signs_smul_mem_sphere _ v⟩
+  continuous_toFun := Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp
+    ((continuous_const_smul _).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal))) _
+
+@[simp]
+theorem ofLp_sphereReflection (b : Fin (n + 1))
+    (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    WithLp.ofLp (sphereReflection b v).val =
+      (Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • WithLp.ofLp v.val :=
+  (rfl)
+
+/-- The sphere reflection covers the reflection of the projectivization. -/
+theorem sphereProjectivizationCover_sphereReflection (b : Fin (n + 1))
+    (v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    sphereProjectivizationCover n (sphereReflection b v) =
+      (Pi.mulSingle b (-1) : Fin (n + 1) → ℤˣ) • sphereProjectivizationCover n v := by
+  rw [sphereProjectivizationCover_apply, sphereProjectivizationCover_apply,
+    Projectivization.smul_mk]
+  simp only [ofLp_sphereReflection]
+
+/-- A unit vector spanning a coordinate line is a multiple of the coordinate vector. -/
+private theorem exists_ofLp_eq_smul_single {a : Fin (n + 1)}
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1}
+    (hv : sphereProjectivizationCover n v =
+      Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)) :
+    ∃ t : ℝ, WithLp.ofLp v.val = t • (Pi.single a 1 : Fin (n + 1) → ℝ) := by
+  rw [sphereProjectivizationCover_apply, Projectivization.mk_eq_mk_iff] at hv
+  obtain ⟨t, ht⟩ := hv
+  exact ⟨t, ht.symm⟩
+
+/-- The reflection negating the `b`-th coordinate fixes the unit vectors spanning another
+coordinate line. -/
+theorem sphereReflection_eq_self_of_ne {a b : Fin (n + 1)} (hab : a ≠ b)
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1}
+    (hv : sphereProjectivizationCover n v =
+      Projectivization.mk ℝ (Pi.single a 1 : Fin (n + 1) → ℝ) (by simp)) :
+    sphereReflection b v = v := by
+  obtain ⟨t, ht⟩ := exists_ofLp_eq_smul_single hv
+  refine Subtype.ext (WithLp.ofLp_injective 2 ?_)
+  rw [ofLp_sphereReflection, ht]
+  funext i
+  rcases eq_or_ne i a with rfl | hia
+  · simp [hab]
+  · simp [hia]
+
+/-- The reflection negating the `b`-th coordinate negates the unit vectors spanning that
+coordinate line. -/
+theorem sphereReflection_eq_neg {b : Fin (n + 1)}
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1}
+    (hv : sphereProjectivizationCover n v =
+      Projectivization.mk ℝ (Pi.single b 1 : Fin (n + 1) → ℝ) (by simp)) :
+    sphereReflection b v = -v := by
+  obtain ⟨t, ht⟩ := exists_ofLp_eq_smul_single hv
+  refine Subtype.ext (WithLp.ofLp_injective 2 ?_)
+  rw [ofLp_sphereReflection, coe_neg_sphere, WithLp.ofLp_neg, ht]
+  funext i
+  rcases eq_or_ne i b with rfl | hib
+  · simp [Units.smul_def]
+  · simp [hib]
+
+end TauCeti.RealProjectiveSpace
