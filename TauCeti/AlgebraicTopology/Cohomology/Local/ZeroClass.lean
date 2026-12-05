@@ -181,7 +181,7 @@ theorem zeroClass_eq_of_homotopy {g₀ g₁ : C(B, ℂ)} {Z : Set B} (hZ₀ : �
 
 /-- **Rouché's principle for the zero class.** Let `Z` be closed, with an open neighbourhood `U`.
 If `‖g₀ b - g₁ b‖ < ‖g₁ b‖` at every point `b` of `U ∖ Z`, then `g₀` and `g₁` have the same zero
-class. Only the values of the two functions on `U` enter. -/
+class. The estimate is only needed on `U`. -/
 theorem zeroClass_eq_of_forall_mem_norm_sub_lt {g₀ g₁ : C(B, ℂ)} {Z U : Set B}
     (hZ₀ : ∀ b ∉ Z, g₀ b ≠ 0) (hZ₁ : ∀ b ∉ Z, g₁ b ≠ 0) (hU : IsOpen U) (hZ : IsClosed Z)
     (hZU : Z ⊆ U) (h : ∀ b ∈ U, b ∉ Z → ‖g₀ b - g₁ b‖ < ‖g₁ b‖) :

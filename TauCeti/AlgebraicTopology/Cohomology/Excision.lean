@@ -214,8 +214,7 @@ theorem singularCohomologyMap_eq_of_eqOn {U K : Set X} (hU : IsOpen U) (hK : IsC
 /-- **Maps of pairs homotopic near the excised set.** Let `K` be closed with open neighbourhood
 `U`, and let `g₀, g₁ : X → Y` carry `X ∖ K` into `T`. If their restrictions to `U` are homotopic
 through maps carrying `U ∖ K` into `T`, they induce the same map
-`Hⁿ(Y, T) ⟶ Hⁿ(X, X ∖ K)` on relative cohomology: restriction to `(U, U ∖ K)` is injective, and
-there the two maps of pairs are homotopic. -/
+`Hⁿ(Y, T) ⟶ Hⁿ(X, X ∖ K)` on relative cohomology. -/
 theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsOpen U)
     (hK : IsClosed K) (hKU : K ⊆ U) {Y : TopCat.{w}} {T : Set Y} {g₀ g₁ : X ⟶ Y}
     (h₀ : Set.MapsTo g₀ Kᶜ T) (h₁ : Set.MapsTo g₁ Kᶜ T)
@@ -224,6 +223,7 @@ theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsO
     (hF : ∀ (t : unitInterval) (x : U), (x : X) ∉ K → F (t, x) ∈ T) (n : ℕ) :
     TopPair.singularCohomologyMap (R := R) (k := k) (M := M) (ofSubsetMap g₀ h₀) n =
       TopPair.singularCohomologyMap (ofSubsetMap g₁ h₁) n := by
+  -- Restriction to `(U, U ∖ K)` is injective, and there the two maps of pairs are homotopic.
   have := isIso_singularCohomologyMap_excisionMap_of_isClosed_subset R k M hU hK hKU n
   rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
     ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]

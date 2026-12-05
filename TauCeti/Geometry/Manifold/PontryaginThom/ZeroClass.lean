@@ -75,8 +75,7 @@ line bundle with a section as a sum `Σ mₐ cₐ` over the components of the ze
 restricts, on a neighbourhood of its component, to the zero class of a local defining function
 `gₐ`. Given a framed tube around its component, this file identifies that zero class with the
 class pulled back by the collapse of the tube as soon as the derivative of `gₐ` along the fibres of
-the tube is the identity on its core. Supplying such tubes,
-and comparing the resulting sum with a first Chern class, is not done here.
+the tube is the identity on its core.
 
 ## Main results
 
