@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 import TauCeti.Data.Finset.NatAntidiagonal
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!

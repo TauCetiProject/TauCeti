@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Basic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale

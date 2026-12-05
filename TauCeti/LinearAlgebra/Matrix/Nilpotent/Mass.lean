@@ -169,7 +169,10 @@ theorem nilpotentMass_eq_qPochhammer :
   set q := Nat.card K
   have hq : (q : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   -- `|GLₙ(K)| = q ^ (n²) (q⁻¹; q⁻¹)ₙ`.
-  have hGL := natCast_natCard_GL_eq_pow_mul_qPochhammer hq n
+  have hGL : (Nat.card (GL (Fin n) K) : ℚ) =
+      (q : ℚ) ^ (n * n) * qPochhammer (q : ℚ)⁻¹ (q : ℚ)⁻¹ n := by
+    simpa only [Fintype.card_fin] using
+      Matrix.natCast_natCard_GL_eq_pow_mul_qPochhammer (ι := Fin n) (F := K) hq
   have hP : qPochhammer (q : ℚ)⁻¹ (q : ℚ)⁻¹ n ≠ 0 := by
     have : (Nat.card (GL (Fin n) K) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
     rw [hGL] at this

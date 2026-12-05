@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.Ring.Identities
+import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Eval.OneSided
+import TauCeti.Analysis.Polynomial.RealRoots.Quadratic
+import TauCeti.Topology.Algebra.Polynomial.Order
+
+/-!
+# Nonnegative real polynomials in one variable are sums of two squares
+
+A real polynomial `p` that is nonnegative on `ℝ` is a sum of two squares `a ^ 2 + b ^ 2` of real
+polynomials with `2 * natDegree a ≤ natDegree p` and `2 * natDegree b ≤ natDegree p`
+(`Polynomial.exists_eq_sq_add_sq_of_nonneg`). This is Hilbert's positive case of polynomials in
+one variable.
+
+## Main results
+
+* `Polynomial.exists_eq_sq_add_sq_of_nonneg`: a nonnegative real polynomial is a sum of two squares
+  of polynomials of at most half its degree.
+
+## References
+
+* B. Reznick, *Some concrete aspects of Hilbert's 17th problem*, in *Real algebraic geometry and
+  ordered structures*, Contemp. Math. 253 (2000), 251–272, §3a.
+-/
+
+public section
+
+open Set
+
+namespace Polynomial
+
+/-- **Nonnegative polynomials in one variable are sums of two squares.** A real polynomial `p`
+that is nonnegative on `ℝ` is `a ^ 2 + b ^ 2` for real polynomials `a` and `b` of at most half
+the degree of `p` (Reznick 2000, §3a). -/
+theorem exists_eq_sq_add_sq_of_nonneg {p : ℝ[X]} (hp : ∀ x : ℝ, 0 ≤ p.eval x) :
+    ∃ a b : ℝ[X], p = a ^ 2 + b ^ 2 ∧
+      2 * a.natDegree ≤ p.natDegree ∧ 2 * b.natDegree ≤ p.natDegree := by
+  suffices h : ∃ a b : ℝ[X], p = a ^ 2 + b ^ 2 by
+    obtain ⟨a, b, rfl⟩ := h
+    rw [natDegree_sq_add_sq]
+    exact ⟨a, b, rfl, Nat.mul_le_mul_left 2 (le_max_left _ _),
+      Nat.mul_le_mul_left 2 (le_max_right _ _)⟩
+  induction hn : p.natDegree using Nat.strong_induction_on generalizing p with
+  | _ n ih =>
+  rcases eq_or_ne p 0 with rfl | hp0
+  · exact ⟨0, 0, by simp⟩
+  by_cases hroot : ∃ r, p.IsRoot r
+  · -- At a real root `r`, `p = (X - C r) ^ 2 * s` with `s` nonnegative.
+    obtain ⟨r, hr⟩ := hroot
+    obtain ⟨s, rfl⟩ := sq_dvd_of_forall_eval_nonneg_of_isRoot hp hr
+    have hs0 : s ≠ 0 := right_ne_zero_of_mul hp0
+    have hpos : Dense {x | 0 < ((X - C r) ^ 2).eval x} :=
+      (dense_compl_singleton r).mono fun x hx ↦ by
+        have hxr : x - r ≠ 0 := sub_ne_zero.2 (mem_compl_singleton_iff.1 hx)
+        rw [mem_ofPred_eq, eval_pow, eval_sub, eval_X, eval_C]
+        positivity
+    have hlt : s.natDegree < n := by
+      rw [← hn, natDegree_mul (pow_ne_zero 2 (X_sub_C_ne_zero r)) hs0, natDegree_pow,
+        natDegree_X_sub_C]
+      omega
+    obtain ⟨a, b, rfl⟩ := ih _ hlt
+      (eval_nonneg_of_eval_mul_nonneg (fun x ↦ by simpa only [eval_mul] using hp x) hpos) rfl
+    exact ⟨(X - C r) * a, (X - C r) * b, by rw [mul_add, mul_pow, mul_pow]⟩
+  push Not at hroot
+  rcases Nat.eq_zero_or_pos n with h0 | hpos
+  · -- A nonnegative constant is the square of its square root.
+    have hc : 0 ≤ p.coeff 0 := by
+      rw [coeff_zero_eq_eval_zero]
+      exact hp 0
+    refine ⟨C √(p.coeff 0), 0, ?_⟩
+    rw [← C_pow, Real.sq_sqrt hc, zero_pow two_ne_zero, add_zero]
+    exact eq_C_of_natDegree_eq_zero (hn.trans h0)
+  -- Otherwise `p = ((X - C u) ^ 2 + C v ^ 2) * s` with `v ≠ 0`, and the quadratic factor is
+  -- positive everywhere.
+  obtain ⟨u, v, hv, s, rfl⟩ := exists_sq_add_C_sq_dvd_of_forall_not_isRoot hroot (hn ▸ hpos)
+  have hs0 : s ≠ 0 := right_ne_zero_of_mul hp0
+  have hqpos (x : ℝ) : 0 < ((X - C u) ^ 2 + C v ^ 2).eval x := by
+    simp only [eval_add, eval_pow, eval_sub, eval_X, eval_C]
+    positivity
+  have hq0 : (X - C u) ^ 2 + C v ^ 2 ≠ 0 := fun h ↦ (hqpos 0).ne' (by rw [h, eval_zero])
+  have hlt : s.natDegree < n := by
+    rw [← hn, natDegree_mul hq0 hs0, natDegree_add_eq_left_of_natDegree_lt] <;>
+      simp only [natDegree_pow, natDegree_X_sub_C, natDegree_C] <;> omega
+  have hsnn := eval_nonneg_of_eval_mul_nonneg (fun x ↦ by simpa only [eval_mul] using hp x)
+    (dense_univ.mono fun x _ ↦ mem_ofPred.2 (hqpos x))
+  obtain ⟨a, b, rfl⟩ := ih _ hlt hsnn rfl
+  exact ⟨_, _, sq_add_sq_mul_sq_add_sq⟩
+
+end Polynomial
