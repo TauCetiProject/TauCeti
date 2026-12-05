@@ -43,10 +43,16 @@ def unitIntervals : MeasurableSpace ℝ :=
 theorem unitIntervals_le : unitIntervals ≤ (inferInstance : MeasurableSpace ℝ) :=
   Int.measurable_floor.comap_le
 
+/-- The sets measurable for `unitIntervals` are exactly the preimages of sets of integers under
+`⌊·⌋`. -/
+theorem measurableSet_unitIntervals_iff {s : Set ℝ} :
+    MeasurableSet[unitIntervals] s ↔ ∃ T : Set ℤ, (Int.floor : ℝ → ℤ) ⁻¹' T = s := by
+  simp [MeasurableSpace.measurableSet_comap]
+
 /-- Every preimage of a set of integers under `⌊·⌋` is measurable for `unitIntervals`. -/
 theorem measurableSet_unitIntervals_preimage (T : Set ℤ) :
     MeasurableSet[unitIntervals] ((Int.floor : ℝ → ℤ) ⁻¹' T) :=
-  ⟨T, trivial, rfl⟩
+  measurableSet_unitIntervals_iff.2 ⟨T, rfl⟩
 
 /-- Lebesgue measure is σ-finite on the σ-algebra of the unit intervals. -/
 instance instSigmaFiniteTrimUnitIntervals : SigmaFinite (volume.trim unitIntervals_le) := by
@@ -82,16 +88,9 @@ theorem setIntegral_Ico_halfIndicator (k : ℤ) :
     have hfr : Int.fract x = x - k := by
       rw [Int.fract, Int.floor_eq_iff.2 ⟨hx.1, hx.2⟩]
     simp only [halfIndicator, indicator, mem_ofPred_eq, mem_Iio, hfr]
-    congr 1
-    exact propext ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+    grind
   have hset : Iio ((k : ℝ) + 1 / 2) ∩ Ico (k : ℝ) (k + 1) = Ico (k : ℝ) (k + 1 / 2) := by
-    ext x
-    simp only [mem_inter_iff, mem_Iio, mem_Ico]
-    constructor
-    · rintro ⟨h₁, h₂, -⟩
-      exact ⟨h₂, h₁⟩
-    · rintro ⟨h₁, h₂⟩
-      exact ⟨h₂, h₁, by linarith⟩
+    rw [inter_comm, Ico_inter_Iio, min_eq_right (by linarith)]
   rw [setIntegral_congr_fun measurableSet_Ico heq, integral_indicator measurableSet_Iio,
     Measure.restrict_restrict measurableSet_Iio, hset]
   simp only [Pi.one_apply, integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ,
@@ -106,7 +105,7 @@ theorem condExpLinftyCLM_halfIndicator :
   refine (ae_eq_condExpLinftyCLM_of_forall_setIntegral_eq ℝ _
     (fun s _ hs ↦ integrableOn_const hs.ne) (fun s hs hμs ↦ ?_)
     aestronglyMeasurable_const).symm
-  obtain ⟨T, -, rfl⟩ := hs
+  obtain ⟨T, rfl⟩ := measurableSet_unitIntervals_iff.1 hs
   have hfin : volume ((Int.floor : ℝ → ℤ) ⁻¹' T) ≠ ⊤ := hμs.ne
   rw [← biUnion_preimage_singleton, biUnion_eq_iUnion] at hfin ⊢
   simp_rw [Int.preimage_floor_singleton] at hfin ⊢
