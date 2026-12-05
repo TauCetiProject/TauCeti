@@ -286,7 +286,8 @@ theorem IsIotaPureOutside.tprod {r' : ℝ} (hσ : σ.IsIotaPureOutside ι I F q 
   let _ := ι.toAlgebra
   refine ⟨hσ.isUnramifiedOutside.tprod hτ.isUnramifiedOutside, fun v hv z hz ↦ ?_⟩
   rw [← RingHom.algebraMap_toAlgebra ι, ← aroots_def, tprod_apply,
-    LinearMap.aroots_charpoly_tensorProduct, Multiset.mem_map] at hz
+    LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
+    Multiset.mem_map] at hz
   obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hz
   rw [Multiset.mem_product] at hαβ
   have hα0 : α ≠ 0 := fun h ↦ LinearMap.zero_notMem_aroots_charpoly
@@ -324,12 +325,15 @@ theorem HasIntegralCharpolyOutside.prod {R W₁ W₂ : Type*} [CommRing R] [AddC
 
 /-- A tensor product of representations with integral characteristic polynomials outside `T` has
 integral characteristic polynomials outside `T`. -/
-theorem HasIntegralCharpolyOutside.tprod (hσ : σ.HasIntegralCharpolyOutside I F T)
-    (hτ : τ.HasIntegralCharpolyOutside I F T) : (σ.tprod τ).HasIntegralCharpolyOutside I F T :=
-  ⟨hσ.isUnramifiedOutside.tprod hτ.isUnramifiedOutside, fun v hv ↦ by
+theorem HasIntegralCharpolyOutside.tprod {R W₁ W₂ : Type*} [CommRing R] [AddCommGroup W₁]
+    [Module R W₁] [Module.Free R W₁] [Module.Finite R W₁] [AddCommGroup W₂] [Module R W₂]
+    [Module.Free R W₂] [Module.Finite R W₂] {σ₁ : Representation R G W₁}
+    {σ₂ : Representation R G W₂} (h₁ : σ₁.HasIntegralCharpolyOutside I F T)
+    (h₂ : σ₂.HasIntegralCharpolyOutside I F T) : (σ₁.tprod σ₂).HasIntegralCharpolyOutside I F T :=
+  ⟨h₁.isUnramifiedOutside.tprod h₂.isUnramifiedOutside, fun v hv ↦ by
     rw [tprod_apply]
-    exact LinearMap.charpoly_tensorProduct_mem_lifts (hσ.charpoly_mem_lifts v hv)
-      (hτ.charpoly_mem_lifts v hv)⟩
+    exact LinearMap.charpoly_tensorProduct_mem_lifts (h₁.charpoly_mem_lifts v hv)
+      (h₂.charpoly_mem_lifts v hv)⟩
 
 /-! ### Examples
 

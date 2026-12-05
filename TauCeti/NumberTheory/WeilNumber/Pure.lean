@@ -201,7 +201,8 @@ theorem IsPure.tensorProduct {W : Type*} [AddCommGroup W] [Module K W] [FiniteDi
     {G : End K W} (hF : IsPure q n F) (hG : IsPure q m G) :
     IsPure q (n + m) (TensorProduct.map F G) := by
   intro γ hγ
-  rw [LinearMap.aroots_charpoly_tensorProduct, Multiset.mem_map] at hγ
+  rw [LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
+    Multiset.mem_map] at hγ
   obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hγ
   rw [Multiset.mem_product] at hαβ
   exact (hF α hαβ.1).mul (hG β hαβ.2)

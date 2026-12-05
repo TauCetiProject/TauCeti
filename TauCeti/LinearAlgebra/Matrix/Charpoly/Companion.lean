@@ -110,6 +110,16 @@ theorem reindex_companion_eq {p q : R[X]} {d : ℕ}
   subst q
   rfl
 
+/-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
+homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
+degrees. -/
+theorem map_companion {S : Type*} [Ring S] [Nontrivial S] {p : R[X]} (hp : p.Monic)
+    (φ : R →+* S) :
+    p.companion.map φ = Matrix.reindex (finCongr (hp.natDegree_map φ))
+      (finCongr (hp.natDegree_map φ)) (p.map φ).companion := by
+  ext i j
+  simp [hp.natDegree_map, apply_ite φ]
+
 end Ring
 
 section CommRing

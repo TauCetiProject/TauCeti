@@ -92,13 +92,12 @@ theorem isUnit_iff_coeff_zero_charpoly_ne_zero {K V : Type*} [Field K] [AddCommG
     IsUnit f ↔ f.charpoly.coeff 0 ≠ 0 := by
   rw [isUnit_iff_isUnit_det, ← isUnit_coeff_zero_charpoly_iff, isUnit_iff_ne_zero]
 
-/-- The characteristic roots of an invertible endomorphism of a finite-dimensional vector space,
-in any domain over its field, are nonzero. -/
-theorem zero_notMem_aroots_charpoly {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {f : Module.End K V} (hf : IsUnit f) (S : Type*) [CommRing S]
-    [IsDomain S] [Algebra K S] : (0 : S) ∉ f.charpoly.aroots S := by
-  rw [mem_aroots', aeval_def, eval₂_at_zero, map_eq_zero_iff _ (algebraMap K S).injective]
-  exact fun h ↦ isUnit_iff_coeff_zero_charpoly_ne_zero.mp hf h.2
+/-- The characteristic roots of an invertible endomorphism of a finite free module, in any domain
+over its ring of scalars, are nonzero. -/
+theorem zero_notMem_aroots_charpoly (hf : IsUnit f) (S : Type*) [CommRing S] [IsDomain S]
+    [Algebra R S] : (0 : S) ∉ f.charpoly.aroots S := by
+  rw [mem_aroots', aeval_def, eval₂_at_zero]
+  exact fun h ↦ ((isUnit_coeff_zero_charpoly_iff.mpr (hf.map LinearMap.det)).map _).ne_zero h.2
 
 /-- **The characteristic roots of an inverse.** If `g * f = 1` for endomorphisms of a finite free
 module, then the characteristic roots of `g` in a field `S` are the inverses of those of `f`,

@@ -8,9 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 
-public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.Charpoly.Eigenline
 import TauCeti.LinearAlgebra.Charpoly.Triangular
@@ -147,11 +146,8 @@ characteristic polynomial, counted with multiplicity. -/
 theorem exists_basis_toMatrix_isUpperTriangular (T : E →ₗ[K] E) (hT : T.charpoly.Splits) :
     ∃ b : Basis (Fin (finrank K E)) K E, (toMatrix b b T).IsUpperTriangular ∧
       Multiset.map (fun j ↦ toMatrix b b T j j) Finset.univ.val = T.charpoly.roots := by
-  set s := T.charpoly.roots
-  have hn : s.toList.length = finrank K E := by
-    rw [Multiset.length_toList, ← hT.natDegree_eq_card_roots, charpoly_natDegree]
-  have hα : Multiset.map (fun j ↦ s.toList.get (Fin.cast hn.symm j)) Finset.univ.val = s := by
-    rw [Fin.univ_val_map, ← List.ofFn_congr hn s.toList.get, List.ofFn_get, Multiset.coe_toList]
+  obtain ⟨α, hα⟩ := T.charpoly.roots.exists_map_univ_eq (X := Fin (finrank K E))
+    (by rw [Fintype.card_fin, ← hT.natDegree_eq_card_roots, charpoly_natDegree])
   obtain ⟨b, hb⟩ := T.exists_basis_apply_sub_smul_mem_flag rfl hα.le
   refine ⟨b, b.linearMap_toMatrix_isUpperTriangular_of_sub_smul_mem_flag hb, ?_⟩
   simpa only [b.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag hb] using hα
