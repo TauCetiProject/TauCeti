@@ -150,13 +150,13 @@ theorem LinearIndependent.continuousLinearMap_pi_surjective {K M ι : Type*} [Fi
   exact ⟨u, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hu⟩
 
 /-- Conversely, the coordinate functionals `v ↦ L v s` of a surjective continuous linear map
-`L : M →L[R] S → R` are linearly independent: they are the images of the coordinate projections,
-which are linearly independent (`Module.Dual.linearIndependent_proj`), under the dual map of `L`,
-which is injective since `L` is surjective. -/
+`L : M →L[R] S → R` are linearly independent. -/
 theorem ContinuousLinearMap.linearIndependent_proj_comp_of_surjective {R M S : Type*}
     [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M]
     [TopologicalSpace M] {L : M →L[R] S → R} (hL : Function.Surjective L) :
     LinearIndependent R fun s : S ↦ (ContinuousLinearMap.proj s).comp L :=
+  -- They are the images of the linearly independent coordinate projections under the dual map
+  -- of `L`, which is injective since `L` is surjective.
   .of_comp (ContinuousLinearMap.coeLM R) <|
     (Module.Dual.linearIndependent_proj R S).map_injOn (L : M →ₗ[R] S → R).dualMap
       (LinearMap.dualMap_injective_of_surjective hL).injOn

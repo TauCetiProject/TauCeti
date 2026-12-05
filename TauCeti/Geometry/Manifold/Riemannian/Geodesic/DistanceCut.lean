@@ -244,9 +244,10 @@ theorem exists_cutoffs_forall_isRegularPoint_dist_sub_one [SecondCountableTopolo
 
 section Corners
 
-/-- At a tuple `q` whose saturated edges have regular lengths, the squared constraints
-`δᵢ² - d(qᵢ, qᵢ₋₁)²` active at `q` have linearly independent differentials: the differential of
-an active constraint is `-2 δᵢ` times the differential of the edge length. -/
+/-- Let `ρ` be a radius at which every tangent ball of `M` is a normal domain, and let the
+cut-offs `δᵢ` lie in `(0, ρ)` and be regular: every cyclic tuple is a regular point of the lengths
+of the edges it saturates. Then at any cyclic tuple `q`, the squared constraints
+`δᵢ² - d(qᵢ, qᵢ₋₁)²` active at `q` have linearly independent differentials. -/
 theorem linearIndependent_mvfderiv_sq_sub_sq (hρ : ∀ x : M, IsNormalDomain I M x (ball 0 ρ))
     {δ : Fin (n + 1) → ℝ} (hδ : ∀ i, 0 < δ i) (hδρ : ∀ i, δ i < ρ)
     (hreg : ∀ (S : Finset (Fin (n + 1))) (q : Fin (n + 1) → M),
