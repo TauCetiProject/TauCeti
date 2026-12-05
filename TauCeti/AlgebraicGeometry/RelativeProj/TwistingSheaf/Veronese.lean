@@ -154,34 +154,6 @@ def relativeProjVeroneseTwistingSheafChartIso (n : ℤ) (U : X.AffineZariskiSite
     (Scheme.Modules.pushforward (colimit.ι A.relativeProjGluingData.functor U)).mapIso
       (A.relativeProjVeroneseChartTwistingSheafIso d U.toOpens n)
 
-/-- The preimage of an open `W` of `Proj_X(A)` in the chart over `U` is its preimage along the
-inverse chart comparison followed by the chart of `Proj_X(A^{(d)})` and the Veronese isomorphism. -/
-theorem colimit_ι_preimage_eq_veroneseIso_inv_preimage (U : X.AffineZariskiSite)
-    (W : (colimit A.relativeProjGluingData.functor).Opens) :
-    colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W =
-      (Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv ⁻¹ᵁ
-        (Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
-          (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens) ⁻¹ᵁ
-            (colimit.ι (A.veronese d).relativeProjGluingData.functor U ⁻¹ᵁ
-              ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom ⁻¹ᵁ W))) := by
-  ext z
-  -- `erw` unfolds the chart and colimit carriers when evaluating scheme compositions.
-  have hchart : (A.relativeProjVeroneseIso d).hom
-      ((A.veronese d).relativeProjCover.f U
-        ((A.relativeProjVeroneseChartIso d U.toOpens).inv z)) = A.relativeProjCover.f U z := by
-    have h : (A.relativeProjVeroneseChartIso d U.toOpens).inv ≫
-        (A.veronese d).relativeProjCover.f U ≫ (A.relativeProjVeroneseIso d).hom =
-        A.relativeProjCover.f U := by
-      erw [A.relativeProjCover_f_relativeProjVeroneseIso_hom, Iso.inv_hom_id_assoc]
-    exact congrArg (fun f ↦ f z) h
-  have hinv : (A.relativeProjVeroneseChartIso d U.toOpens).inv z =
-      Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
-        (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens)
-        ((Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv z) := by
-    erw [A.relativeProjVeroneseChartIso_inv, Scheme.Hom.comp_apply]
-  rw [hinv] at hchart
-  exact (congrArg (· ∈ W) hchart.symm).to_iff
-
 /-- On sections over `W`, the chart component pulls a section of `𝒪(n)` on the chart of
 `Proj_X(A^{(d)})` back to `𝒪(d n)` on the chart of `Proj_X(A)`. -/
 theorem relativeProjVeroneseTwistingSheafChartIso_hom_app (n : ℤ) (U : X.AffineZariskiSite)
@@ -356,8 +328,10 @@ theorem relativeProjVeroneseTwistingSheafIso_hom (n : ℤ) :
         ((A.veronese d).relativeProjTwistingSheaf n) = 𝟙 _ := by
     apply Scheme.Modules.hom_ext
     intro W
-    simp only [Scheme.Modules.Hom.id_app]
-    exact ((A.veronese d).relativeProjTwistingSheaf n).presheaf.map_id _
+    exact (Scheme.Modules.pushforwardCongr_hom_app_app
+      (M := (A.veronese d).relativeProjTwistingSheaf n)
+      (f := (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom) rfl W).trans
+        (((A.veronese d).relativeProjTwistingSheaf n).presheaf.map_id _)
   dsimp only [relativeProjVeroneseTwistingSheafIso, relativeProjVeroneseIso]
   simp only [asIso_hom]
   exact (Category.id_comp _).symm.trans (congrArg (· ≫ _) hcongr.symm)
