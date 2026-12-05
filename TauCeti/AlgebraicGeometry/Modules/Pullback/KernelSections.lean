@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
@@ -71,33 +70,34 @@ theorem mem_span_pullbackSections_of_flat (hφ : φ.hom.Flat) {M N : (Spec A).Mo
     (LinearMap.exact_subtype_ker_map (moduleSpecΓFunctor.map f).hom)
   obtain ⟨v, rfl⟩ := (hex w).1 hw
   clear hy hw hex this
-  induction v using TensorProduct.inductionOn with
-  | add v v' hv hv' =>
-    rw [map_add]
-    exact (congrArg (· ∈ _) (map_add ((moduleSpecΓPullback φ).app M).hom _ _)).mpr
-      (Submodule.add_mem _ hv hv')
-  | tmul s k =>
-    -- The tensor factor `s` lives in `(ModuleCat.restrictScalars φ.hom).obj (ModuleCat.of B B)`,
-    -- whose carrier is `B` by definition. `show B from s` reads it as a scalar of `B`, so that `•`
-    -- below is the `B`-action on sections of the pullback; elaborated at its own type, `s` would
-    -- only act through the `A`-module structure.
-    have h1 : (moduleSpecΓPullback φ).app M ((LinearMap.lTensor _
-        (LinearMap.ker (moduleSpecΓFunctor.map f).hom).subtype) (s ⊗ₜ k)) =
-        (show B from s) • (moduleSpecΓPullback φ).app M
-          ((1 : B) ⊗ₜ[A, φ.hom] (k : moduleSpecΓFunctor.obj M)) := by
-      refine (congrArg ((moduleSpecΓPullback φ).app M).hom ?_).trans
-        (((moduleSpecΓPullback φ).app M).hom.map_smul (show B from s) _)
-      refine Eq.trans ?_ (ModuleCat.ExtendScalars.smul_tmul (f := φ.hom) (show B from s) 1
-        (k : moduleSpecΓFunctor.obj M)).symm
-      rw [LinearMap.lTensor_tmul, mul_one]
-      -- Both sides are `s ⊗ₜ k`; `⊗ₜ[A, φ.hom]` is notation for the same tensor product.
-      rfl
-    rw [h1]
-    apply Submodule.smul_mem
-    apply Submodule.subset_span
-    refine ⟨k, (Scheme.Hom.pullbackSections_apply _ _ _ _).trans ?_⟩
-    rw [moduleSpecΓPullback_app_one_tmul]
-    exact (moduleSpecΓFunctor_map_apply _ _).symm
+  -- Equip pullback sections with the restricted action to use the base-change range formula.
+  let := φ.hom.toAlgebra
+  let : Module A ((pullback (Spec.map φ) ⋙ moduleSpecΓFunctor).obj M) :=
+    Module.compHom _ φ.hom
+  let : IsScalarTower A B ((pullback (Spec.map φ) ⋙ moduleSpecΓFunctor).obj M) :=
+    IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  let l := (LinearMap.liftBaseChangeEquiv B).symm
+    (((moduleSpecΓPullback φ).app M).hom.comp
+      ((LinearMap.ker (moduleSpecΓFunctor.map f).hom).subtype.baseChange B))
+  have hl : ((moduleSpecΓPullback φ).app M).hom.comp
+      ((LinearMap.ker (moduleSpecΓFunctor.map f).hom).subtype.baseChange B) =
+      l.liftBaseChange B := ((LinearMap.liftBaseChangeEquiv B).apply_symm_apply _).symm
+  have hv : ((moduleSpecΓPullback φ).app M)
+      (LinearMap.lTensor _ (LinearMap.ker (moduleSpecΓFunctor.map f).hom).subtype v) ∈
+      LinearMap.range (l.liftBaseChange B) := by
+    rw [← hl]
+    -- The underlying linear map of the base-changed inclusion is `lTensor`.
+    exact ⟨v, rfl⟩
+  rw [LinearMap.range_liftBaseChange] at hv
+  refine (Submodule.span_mono ?_) hv
+  rintro z ⟨k, rfl⟩
+  refine ⟨k, ?_⟩
+  exact (Scheme.Hom.pullbackSections_apply _ _ _ _).trans
+    ((moduleSpecΓFunctor_map_apply _ _).symm.trans
+      ((moduleSpecΓPullback_app_one_tmul φ M k.val).symm.trans (by
+        -- The inverse scalar-extension equivalence evaluates at `1 ⊗ k`, and base change
+        -- of the kernel inclusion sends this to `1 ⊗ k.val` by definition.
+        rfl)))
 
 /-- **Kernels of global sections commute with a flat pullback identified with `Spec φ`.**
 This form of `mem_span_pullbackSections_of_flat` transports the pullback modules and their sections

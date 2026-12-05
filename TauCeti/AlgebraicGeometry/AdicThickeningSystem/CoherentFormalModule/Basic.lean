@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree

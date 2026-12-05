@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Abelian
-import Mathlib.Algebra.Category.FGModuleCat.Limits
 import TauCeti.Algebra.Category.ModuleCat.Tower.ArtinRees
 import TauCeti.AlgebraicGeometry.Modules.Pullback.KernelSections
 import TauCeti.RingTheory.RingHom.Quotient
