@@ -61,6 +61,8 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
 * `Matrix.compound_mul_higherAdjugate` and `Matrix.higherAdjugate_mul_compound`:
   `A.compound r * A.higherAdjugate r = A.det • 1` and
   `A.higherAdjugate r * A.compound r = A.det • 1`.
+* `Matrix.compound_eq_sign_smul_det_mul_compound_compl`: Jacobi's complementary-minor identity
+  for the compound matrices of a matrix and its inverse transpose.
 * `Matrix.higherAdjugate_zero`, `Matrix.higherAdjugate_one`, `Matrix.higherAdjugate_diagonal`,
   `Matrix.higherAdjugate_smul`, and `Matrix.higherAdjugate_mul_distrib`: zero, unit, diagonal,
   scalar, and multiplicative laws for `Matrix.higherAdjugate`.
@@ -577,6 +579,24 @@ theorem higherAdjugate_mul_compound (A : Matrix ι ι R) (r : ℕ) :
   apply transpose_injective
   rw [transpose_mul, compound_transpose, higherAdjugate_transpose, compound_mul_higherAdjugate,
     det_transpose, transpose_smul, transpose_one]
+
+/-- Jacobi's identity for compound matrices: a minor of `A` is the signed complementary
+minor of its inverse transpose `B`, multiplied by `det A`. -/
+theorem compound_eq_sign_smul_det_mul_compound_compl (A B : Matrix ι ι R)
+    (hAB : A * Bᵀ = 1) {k r : ℕ} (hk : k + r = Fintype.card ι)
+    (S T : Set.powersetCard ι r) :
+    A.compound r S T = (Set.powersetCard.sign S * Set.powersetCard.sign T) •
+      (A.det * B.compound k (compl hk S) (compl hk T)) := by
+  have hcomp : A.compound r * Bᵀ.compound r = 1 := by
+    rw [← compound_mul, hAB, compound_one]
+  have hadj : Bᵀ.higherAdjugate r = Bᵀ.det • A.compound r := calc
+    _ = (A.compound r * Bᵀ.compound r) * Bᵀ.higherAdjugate r := by rw [hcomp, one_mul]
+    _ = _ := by rw [Matrix.mul_assoc, compound_mul_higherAdjugate, Matrix.mul_smul, mul_one]
+  have hdet : A.det * Bᵀ.det = 1 := by simpa [det_mul] using congrArg det hAB
+  have h := congrArg (fun M ↦ (A.det • M) S T) hadj
+  simp only [Matrix.smul_apply, smul_eq_mul, ← mul_assoc, hdet, one_mul] at h
+  rw [← h, higherAdjugate_apply_of_add_eq _ hk, ← compound_transpose, transpose_apply,
+    mul_smul_comm, mul_comm (Set.powersetCard.sign T)]
 
 /-- For `r ≠ Fintype.card ι`, the `r`-th higher adjugate of the zero matrix is `0`. -/
 @[simp]
