@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Connected.LocallyConnected
-public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Topology.LocallyConstant.Algebra
 
 /-!
 # Averages over connected components
@@ -84,18 +84,17 @@ theorem _root_.IsLocallyConstant.apply_eq_zero_of_setIntegral_connectedComponent
 connected components are countably many, for instance on a compact locally connected space. -/
 theorem integral_eq_zero_of_forall_setIntegral_connectedComponent_eq_zero
     [Countable (ConnectedComponents X)] [OpensMeasurableSpace X] {f : X → E}
-    (hf : Integrable f μ) (h : ∀ x, ∫ y in connectedComponent x, f y ∂μ = 0) :
-    ∫ x, f x ∂μ = 0 := by
+    (h : ∀ x, ∫ y in connectedComponent x, f y ∂μ = 0) : ∫ x, f x ∂μ = 0 := by
+  by_cases hf : Integrable f μ; swap
+  · exact integral_undef hf
   have hU : (⋃ i : ConnectedComponents X, ConnectedComponents.mk ⁻¹' {i}) = univ := by
     rw [← preimage_iUnion, iUnion_of_singleton, preimage_univ]
   have hm (i : ConnectedComponents X) : MeasurableSet (ConnectedComponents.mk ⁻¹' {i}) := by
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe i
     rw [connectedComponents_preimage_singleton]
     exact isClosed_connectedComponent.measurableSet
-  have hd : Pairwise (Function.onFun Disjoint
-      fun i : ConnectedComponents X ↦ ConnectedComponents.mk ⁻¹' {i}) :=
-    fun i j hij ↦ (disjoint_singleton.2 hij).preimage _
-  rw [← setIntegral_univ, ← hU, integral_iUnion hm hd (hU ▸ hf.integrableOn)]
+  rw [← setIntegral_univ, ← hU,
+    integral_iUnion hm (pairwise_disjoint_fiber _) (hU ▸ hf.integrableOn)]
   refine (tsum_congr fun i ↦ ?_).trans tsum_zero
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe i
   rw [connectedComponents_preimage_singleton, h x]
@@ -110,21 +109,23 @@ theorem forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpa
     [Nontrivial E] :
     (∀ g : X → E, IsLocallyConstant g → ∫ x, g x ∂μ = 0 → g = 0) ↔ PreconnectedSpace X := by
   refine ⟨fun h ↦ preconnectedSpace_iff_clopen.2 fun U hU ↦ ?_, fun _ g hg hint ↦ ?_⟩
-  · classical
-    by_contra! ⟨⟨x, hx⟩, hUu⟩
+  · by_contra! ⟨⟨x, hx⟩, hUu⟩
     obtain ⟨y, hy⟩ := nonempty_compl.2 hUu
     obtain ⟨v, hv⟩ := exists_ne (0 : E)
-    set g : X → E := U.piecewise (fun _ ↦ μ.real Uᶜ • v) fun _ ↦ -(μ.real U • v) with hg_def
-    have hg : IsLocallyConstant g := (IsLocallyConstant.iff_exists_open g).2 fun z ↦ by
-      by_cases hz : z ∈ U
-      · exact ⟨U, hU.isOpen, hz, fun w hw ↦ by simp [g, hz, hw]⟩
-      · exact ⟨Uᶜ, hU.compl.isOpen, hz, fun w hw ↦ by simp [g, hz, show w ∉ U from hw]⟩
+    let g : LocallyConstant X E := (LocallyConstant.const X (μ.real Uᶜ • v)).indicator hU -
+      (LocallyConstant.const X (μ.real U • v)).indicator hU.compl
     have hint : ∫ z, g z ∂μ = 0 := by
-      rw [hg_def, integral_piecewise hU.isOpen.measurableSet (integrable_const _).integrableOn
-        (integrable_const _).integrableOn, setIntegral_const, setIntegral_const]
+      simp only [g, LocallyConstant.coe_sub, Pi.sub_apply, LocallyConstant.indicator_apply,
+        LocallyConstant.coe_const, ← Function.const_def]
+      rw [integral_sub ((integrable_const _).indicator hU.isOpen.measurableSet)
+        ((integrable_const _).indicator hU.compl.isOpen.measurableSet),
+        integral_indicator_const _ hU.isOpen.measurableSet,
+        integral_indicator_const _ hU.compl.isOpen.measurableSet]
       module
-    have hgx := congrFun (h g hg hint) x
-    simp only [g, Set.piecewise_eq_of_mem _ _ _ hx, Pi.zero_apply, smul_eq_zero] at hgx
+    have hgx := congrFun (h g g.isLocallyConstant hint) x
+    simp only [g, LocallyConstant.coe_sub, Pi.sub_apply, LocallyConstant.indicator_of_mem _ _ hx,
+      LocallyConstant.indicator_of_notMem _ _ (notMem_compl_iff.2 hx), LocallyConstant.coe_const,
+      Function.const_apply, sub_zero, Pi.zero_apply, smul_eq_zero] at hgx
     exact hgx.elim ((measureReal_ne_zero_iff).2 (hU.compl.isOpen.measure_ne_zero μ ⟨y, hy⟩)) hv
   · funext x
     rw [integral_congr_ae (.of_forall fun y ↦ hg.apply_eq_of_preconnectedSpace y x),

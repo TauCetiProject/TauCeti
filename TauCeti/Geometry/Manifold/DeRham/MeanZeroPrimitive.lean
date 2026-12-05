@@ -315,7 +315,6 @@ theorem integral_meanZeroPrimitive (α : exactForms I M 1) :
     ∫ y, meanZeroPrimitive I μ α y ∂μ = 0 :=
   have := I.locallyPathConnectedSpace_of_chartedSpace M
   integral_eq_zero_of_forall_setIntegral_connectedComponent_eq_zero
-    (meanZeroPrimitive I μ α).contMDiff.continuous.integrable_of_compactSpace
     (setIntegral_connectedComponent_meanZeroPrimitive α)
 
 /-- **The mean-zero primitive on a connected manifold.** On a preconnected manifold, a
