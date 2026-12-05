@@ -110,9 +110,9 @@ theorem ker_minkowskiForm : LinearMap.ker (minkowskiForm E) = ⊥ := by
   exact Prod.ext h1 h2
 
 /-- The Minkowski form is nondegenerate, in every dimension. -/
-theorem nondegenerate_minkowskiForm : (minkowskiForm E).Nondegenerate := by
-  have h := LinearMap.separatingLeft_iff_ker_eq_bot.2 (ker_minkowskiForm (E := E))
-  exact ⟨h, fun w hw ↦ h w fun v ↦ (isSymm_minkowskiForm.eq w v).trans (hw v)⟩
+theorem nondegenerate_minkowskiForm : (minkowskiForm E).Nondegenerate :=
+  (LinearMap.BilinForm.isSymm_iff.1 isSymm_minkowskiForm).isRefl.nondegenerate_iff_separatingLeft.2
+    (LinearMap.separatingLeft_iff_ker_eq_bot.2 ker_minkowskiForm)
 
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement

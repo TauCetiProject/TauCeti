@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
@@ -66,10 +67,7 @@ theorem toBilinForm_innerSL : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).toBili
 /-- A nonzero scalar multiple of the real inner product is nondegenerate. -/
 theorem nondegenerate_toBilinForm_smul_innerSL {c : ℝ} (hc : c ≠ 0) :
     (c • innerSL ℝ (E := E)).toBilinForm.Nondegenerate := by
-  have hform : (c • innerSL ℝ (E := E)).toBilinForm = c • innerₗ E := by
-    ext u v
-    simp [innerSL_apply_apply ℝ]
-  rw [hform]
+  rw [ContinuousLinearMap.toBilinForm_smul, toBilinForm_innerSL]
   exact (BilinForm.nondegenerate_smul_iff (IsRegular.of_ne_zero hc)).2 nondegenerate_inner
 
 /-- In finite dimension the real inner product is a perfect pairing: `v ↦ ⟪v, ·⟫` is a bijection

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+public import TauCeti.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -57,8 +58,8 @@ def euclidean (k : ℕ∞ω) : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) 
 /-- **Check.** A Euclidean metric has signature `(dim E, 0)`. -/
 theorem signature_euclidean [FiniteDimensional ℝ E] (k : ℕ∞ω) (x : E) :
     (euclidean E k).signature x = (Module.finrank ℝ E, 0) := by
-  rw [euclidean, signature_const, toBilinForm_innerSL,
-    QuadraticForm.sigPos_eq_finrank_of_posDef posDef_toQuadraticMap_innerₗ,
+  rw [euclidean, signature_const]
+  simp [QuadraticForm.sigPos_eq_finrank_of_posDef posDef_toQuadraticMap_innerₗ,
     QuadraticForm.sigNeg_eq_zero_of_posDef posDef_toQuadraticMap_innerₗ]
 
 /-- **Check.** The constant inner product on a real Hilbert space is a strong metric. -/
@@ -93,8 +94,8 @@ theorem minkowski_apply (k : ℕ∞ω) (p : ℝ × E) (u v : TangentSpace 𝓘(�
 `−ts + ⟪x, y⟫` on `ℝ × E` has signature `(dim E, 1)`. -/
 theorem signature_minkowski [FiniteDimensional ℝ E] (k : ℕ∞ω) (p : ℝ × E) :
     (minkowski E k).signature p = (Module.finrank ℝ E, 1) := by
-  rw [minkowski, signature_const, toBilinForm_lorentzForm, sigPos_minkowskiForm,
-    sigNeg_minkowskiForm]
+  rw [minkowski, signature_const]
+  simp [toBilinForm_lorentzForm]
 
 /-- **Check.** The metric `−ts + ⟪x, y⟫` on `ℝ × E` is Lorentzian. -/
 theorem isLorentzian_minkowski [FiniteDimensional ℝ E] (k : ℕ∞ω) :
@@ -103,38 +104,30 @@ theorem isLorentzian_minkowski [FiniteDimensional ℝ E] (k : ℕ∞ω) :
 
 end Lorentzian
 
-/-- The form `−dt²` on `ℝ` is the negated inner product of `ℝ`. -/
-private theorem toBilinForm_neg_innerSL :
-    (-innerSL ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).toBilinForm = -innerₗ ℝ := by
-  refine LinearMap.ext₂ fun s t ↦ ?_
-  simp [innerSL_apply_apply ℝ]
-
 /-- The metric `−dt² − dx² + dy²` on `ℝ × (ℝ × ℝ)`, of class `C^k`: the orthogonal product of
 `−dt²` with the Minkowski form `−dx² + dy²` on `ℝ × ℝ`. -/
 def indexTwo (k : ℕ∞ω) :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, ℝ × (ℝ × ℝ))) (M := ℝ × (ℝ × ℝ)) k :=
+  -- `innerSL ℝ` is semilinear over `starRingEnd ℝ`, so `simp` cannot match
+  -- `ContinuousLinearMap.toBilinForm_neg` on its negation; `rw` can.
   const ((-innerSL ℝ : ℝ →L[ℝ] ℝ →L[ℝ] ℝ).prodForm lorentzForm)
     (by
-      rw [ContinuousLinearMap.toBilinForm_prodForm, toBilinForm_neg_innerSL,
-        toBilinForm_lorentzForm]
-      exact LinearMap.BilinForm.isSymm_prod_iff.2
-        ⟨LinearMap.BilinForm.isSymm_neg.2 isSymm_innerₗ, isSymm_minkowskiForm⟩)
+      rw [ContinuousLinearMap.toBilinForm_prodForm, ContinuousLinearMap.toBilinForm_neg]
+      simp [LinearMap.BilinForm.isSymm_prod_iff, toBilinForm_lorentzForm, isSymm_innerₗ,
+        isSymm_minkowskiForm])
     (by
-      rw [ContinuousLinearMap.toBilinForm_prodForm, toBilinForm_neg_innerSL,
-        toBilinForm_lorentzForm]
-      exact LinearMap.BilinForm.nondegenerate_prod_iff.2
-        ⟨BilinForm.nondegenerate_neg_iff.2 nondegenerate_inner,
-          nondegenerate_minkowskiForm⟩)
+      rw [ContinuousLinearMap.toBilinForm_prodForm, ContinuousLinearMap.toBilinForm_neg]
+      simp [LinearMap.BilinForm.nondegenerate_prod_iff, toBilinForm_lorentzForm,
+        nondegenerate_inner, nondegenerate_minkowskiForm])
 
 /-- **Check.** `−dt² − dx² + dy²` has signature `(1, 2)`. -/
 theorem signature_indexTwo (k : ℕ∞ω) (p : ℝ × (ℝ × ℝ)) :
     (indexTwo k).signature p = (1, 2) := by
   rw [indexTwo, signature_const, ContinuousLinearMap.toBilinForm_prodForm,
-    toBilinForm_neg_innerSL, toBilinForm_lorentzForm, LinearMap.BilinForm.toQuadraticMap_prod,
-    LinearMap.BilinMap.toQuadraticMap_neg, QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod,
-    sigPos_neg, sigNeg_neg, sigPos_minkowskiForm, sigNeg_minkowskiForm,
+    ContinuousLinearMap.toBilinForm_neg]
+  simp [toBilinForm_lorentzForm,
     QuadraticForm.sigPos_eq_finrank_of_posDef posDef_toQuadraticMap_innerₗ,
-    QuadraticForm.sigNeg_eq_zero_of_posDef posDef_toQuadraticMap_innerₗ, Module.finrank_self]
+    QuadraticForm.sigNeg_eq_zero_of_posDef posDef_toQuadraticMap_innerₗ]
 
 /-- **Check.** `−dt² − dx² + dy²` is nondegenerate of index two, so it is not Lorentzian. -/
 theorem not_isLorentzian_indexTwo (k : ℕ∞ω) : ¬(indexTwo k).IsLorentzian := fun h ↦ by
@@ -145,19 +138,14 @@ theorem not_isLorentzian_indexTwo (k : ℕ∞ω) : ¬(indexTwo k).IsLorentzian :
 def splitProduct (k : ℕ∞ω) :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ))) (M := (ℝ × ℝ) × (ℝ × ℝ)) k :=
   const ((lorentzForm (E := ℝ)).prodForm lorentzForm)
-    (by
-      rw [ContinuousLinearMap.toBilinForm_prodForm, toBilinForm_lorentzForm]
-      exact LinearMap.BilinForm.isSymm_prod_iff.2 ⟨isSymm_minkowskiForm, isSymm_minkowskiForm⟩)
-    (by
-      rw [ContinuousLinearMap.toBilinForm_prodForm, toBilinForm_lorentzForm]
-      exact LinearMap.BilinForm.nondegenerate_prod_iff.2
-        ⟨nondegenerate_minkowskiForm, nondegenerate_minkowskiForm⟩)
+    (by simp [LinearMap.BilinForm.isSymm_prod_iff, toBilinForm_lorentzForm, isSymm_minkowskiForm])
+    (by simp [LinearMap.BilinForm.nondegenerate_prod_iff, toBilinForm_lorentzForm,
+      nondegenerate_minkowskiForm])
 
 /-- **Check.** The product of two copies of `−dt² + dx²` has signature `(2, 2)`. -/
 theorem signature_splitProduct (k : ℕ∞ω) (p : (ℝ × ℝ) × (ℝ × ℝ)) :
     (splitProduct k).signature p = (2, 2) := by
-  rw [splitProduct, signature_const, ContinuousLinearMap.toBilinForm_prodForm,
-    toBilinForm_lorentzForm, LinearMap.BilinForm.toQuadraticMap_prod, QuadraticForm.sigPos_prod,
-    QuadraticForm.sigNeg_prod, sigPos_minkowskiForm, sigNeg_minkowskiForm, Module.finrank_self]
+  rw [splitProduct, signature_const]
+  simp [toBilinForm_lorentzForm]
 
 end TauCeti.Examples.NondegenerateMetricSignature
