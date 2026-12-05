@@ -257,7 +257,7 @@ theorem exists_lookup_eq_none [Infinite ι] (p : FinitePartialFunction β) :
 end Lookup
 
 /-- A stronger condition decides every coordinate the weaker one decides. -/
-theorem keys_mono (h : q ≤ p) : p.keys ⊆ q.keys := fun i hi => by
+theorem keys_anti (h : q ≤ p) : p.keys ⊆ q.keys := fun i hi => by
   classical
   obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (mem_keys.1 hi)
   exact mem_keys.2 (by rw [le_def.1 h hb]; rfl)
