@@ -48,7 +48,7 @@ theorem natCard_sq_add_self_eq_one_add_apply_trace (hψ₀ : ψ₀ ≠ 1) (s : F
   have := charP_two_of_algebra_zmod_two F
   -- the relative Artin–Schreier map over `ZMod 2` is `t ↦ t ^ 2 - t = t ^ 2 + t`, and the sum
   -- over `ZMod 2 = {0, 1}` is `ψ₀ 0 + ψ₀ (Tr s)`
-  have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := rfl
+  have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
   simpa [CharTwo.sub_eq_add, ZMod.card, huniv] using
     natCard_pow_card_sub_eq_sum_addChar (E := F) hψ₀ s
 
