@@ -15,9 +15,10 @@ bijective. Then for every ideal `I` of `R`, the map `R ⧸ I → S ⧸ (I S + K)
 bijective (`Ideal.quotientMap_sup_bijective`): adding the equations of `I` on both sides keeps
 the quotients identified.
 
-This is how one identifies a quotient of a ring with a quotient of a larger ring presented by one
-extra variable and one extra equation, such as a localization `(R ⧸ I)[1/p] ≅ R[t] ⧸ (I, tp - 1)`,
-or its analytic counterpart on stalks of holomorphic functions.
+For example, if `p` is a unit of `R`, then `R → R[t] ⧸ (tp - 1)` is bijective, so
+`R ⧸ I ≅ R[t] ⧸ (I, tp - 1)`. The analytic counterpart of this example, on stalks of holomorphic
+functions at a point where `p` does not vanish, identifies the stalks of the affine analytic models
+of a basic open subset.
 -/
 
 public section
