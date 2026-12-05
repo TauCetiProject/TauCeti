@@ -107,15 +107,10 @@ private theorem compat_of_valuationSubring {Z : CommRingCat.{u} ⥤ Type v} {α 
             simp only [Functor.map_comp_apply]
       _ = Z.map (CommRingCat.ofHom (algebraMap P q.asIdeal.ResidueField) ≫ l) ξ := by rw [hH]
   · have h_eq (r : prodValuationRing α) : (g.hom r : L) = H.hom ((toFieldProd α).hom r) := by
-      have h := ConcreteCategory.congr_hom hg r
-      rw [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply] at h
-      exact h
+      simpa using ConcreteCategory.congr_hom hg r
     have h_l : H.hom (fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField t) =
         l.hom (algebraMap P q.asIdeal.ResidueField t) := by
-      have h := ConcreteCategory.congr_hom hH t
-      rw [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
-        CommRingCat.ofHom_apply, piAlgebraMap_apply] at h
-      exact h
+      simpa [piAlgebraMap_apply] using ConcreteCategory.congr_hom hH t
     have h_num : (toFieldProd α).hom (numerator α t) =
         (fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField t) *
           (toFieldProd α).hom (denominator α t) := by
@@ -150,24 +145,24 @@ private theorem mk_eq_projHom_comp_of_valuationSubring {Z : CommRingCat.{u} ⥤ 
     Quotient.mk (placeSpaceSetoid Z α z (CommRingCat.of U)) f₀ =
       Quotient.mk (placeSpaceSetoid Z α z (CommRingCat.of U))
         (projHom ⟨q, O, hO⟩ ≫ CommRingCat.ofHom (l.hom.restrict O U h_le)) := by
+  let j₀ : ResiduePlace α := ⟨q, O, hO⟩
   let f' : prodValuationRing α ⟶ CommRingCat.of U :=
-    projHom ⟨q, O, hO⟩ ≫ CommRingCat.ofHom (l.hom.restrict O U h_le)
+    projHom j₀ ≫ CommRingCat.ofHom (l.hom.restrict O U h_le)
+  let ev : CommRingCat.of (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) ⟶
+      CommRingCat.of q.asIdeal.ResidueField :=
+    CommRingCat.ofHom (Pi.evalRingHom
+      (fun j : ResiduePlace α ↦ j.prime.asIdeal.ResidueField) j₀)
   obtain ⟨h_pt₀, h_val₀⟩ := compat_of_valuationSubring hmap U hG.symm hl.symm
   obtain ⟨h_pt', h_val'⟩ := compat_of_valuationSubring hmap U (q := q) (l := l) (g := f')
-    (H := CommRingCat.ofHom (Pi.evalRingHom
-      (fun j : ResiduePlace α ↦ j.prime.asIdeal.ResidueField) ⟨q, O, hO⟩) ≫ l)
+    (H := ev ≫ l)
     (by
       ext r
-      rw [CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_comp,
-        CommRingCat.hom_ofHom, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom,
-        RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
-        ValuationSubring.subtype_apply, RingHom.coe_restrict_apply l.hom O U h_le,
-        Pi.evalRingHom_apply, Pi.evalRingHom_apply, toFieldProd_apply])
+      simp only [f', projHom, ev, j₀, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
+        RingHom.comp_apply, ValuationSubring.subtype_apply, Pi.evalRingHom_apply]
+      rw [RingHom.coe_restrict_apply l.hom O U h_le, toFieldProd_apply])
     (by
       ext t
-      rw [CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
-        CommRingCat.hom_ofHom, CommRingCat.hom_ofHom, RingHom.comp_apply, RingHom.comp_apply,
-        RingHom.comp_apply, piAlgebraMap_apply, Pi.evalRingHom_apply])
+      simp [ev, j₀, piAlgebraMap_apply])
   apply Quotient.sound
   refine (placeSpaceSetoid_r Z α z f₀ f').mpr ⟨hZ (h_pt₀.trans h_pt'.symm), fun t ↦ ?_⟩
   apply Subtype.ext
@@ -264,24 +259,18 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
         CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
           algebraMap P j.prime.asIdeal.ResidueField) ≫ G := by
       ext t
-      rw [CommRingCat.hom_comp, CommRingCat.hom_comp, CommRingCat.hom_ofHom, CommRingCat.hom_ofHom,
-        CommRingCat.hom_ofHom, RingHom.comp_apply, RingHom.comp_apply,
-        Ideal.ResidueField.lift_algebraMap q.asIdeal φP (fun _ h ↦ h) hq_unit t,
-        RingHom.comp_apply]
+      simp [l, φP, Ideal.ResidueField.lift_algebraMap]
     have h_finite (d : D) : algebraMap P q.asIdeal.ResidueField (α d) ∈ U.comap l.hom := by
       let r : prodValuationRing α := fun j ↦ ⟨algebraMap P j.prime.asIdeal.ResidueField (α d),
         j.base_mem d⟩
       have h1 : l.hom (algebraMap P q.asIdeal.ResidueField (α d)) =
           G.hom ((toFieldProd α).hom r) := by
-        have hl_d := ConcreteCategory.congr_hom hl (α d)
-        rw [CommRingCat.comp_apply, CommRingCat.comp_apply,
-          CommRingCat.ofHom_apply (algebraMap P q.asIdeal.ResidueField),
-          CommRingCat.ofHom_apply (RingHom.pi fun j : ResiduePlace α ↦
-            algebraMap P j.prime.asIdeal.ResidueField), piAlgebraMap_apply] at hl_d
+        have hl_d : l.hom (algebraMap P q.asIdeal.ResidueField (α d)) =
+            G.hom (fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField (α d)) := by
+          simpa [piAlgebraMap_apply] using ConcreteCategory.congr_hom hl (α d)
         exact hl_d.trans (congrArg G.hom (funext fun j ↦ (toFieldProd_apply α r j).symm))
       have h2 : G.hom ((toFieldProd α).hom r) = (f₀.hom r : L) := by
-        have h := ConcreteCategory.congr_hom hG r
-        rwa [CommRingCat.comp_apply, CommRingCat.comp_apply, CommRingCat.ofHom_apply] at h
+        simpa using ConcreteCategory.congr_hom hG r
       rw [ValuationSubring.mem_comap, h1, h2]; exact (f₀.hom r).property
     have : IsLocalHom ψ.hom := hψ_local
     have : IsLocalHom (l.hom.restrict (U.comap l.hom) U (fun _ h ↦ h)) :=
