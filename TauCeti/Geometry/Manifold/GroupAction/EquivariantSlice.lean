@@ -202,16 +202,11 @@ theorem exists_equivariant_slice_of_isCompact_stabilizer [FiniteDimensional ℝ 
     exists_equivariant_contMDiff_chart_of_isCompact_stabilizer (I' := I') I hx
   have h0 : (0 : E') ∈ e.target := hex ▸ e.map_source hxe
   have hsymm0 : e.symm 0 = x := by rw [← hex, e.left_inv hxe]
-  -- The inverse chart has derivative the identity at `0`, since `e ∘ e.symm` is the identity near
-  -- `0` and `e` has derivative the identity at `x`.
+  -- The inverse chart has derivative the identity at `0`, since `e` has derivative the identity
+  -- at `x`.
   have hsd : MDifferentiableAt 𝓘(ℝ, E') I' e.symm 0 :=
     (hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)
-  have hed : MDifferentiableAt I' 𝓘(ℝ, E') e (e.symm 0) := hsymm0 ▸ hderiv.mdifferentiableAt
-  have hL (w : E') : mfderiv 𝓘(ℝ, E') I' e.symm 0 w = w := by
-    have h₁ (u : E') : mfderiv I' 𝓘(ℝ, E') e (e.symm 0) u = u := by
-      rw [hsymm0, hderiv.mfderiv]
-      rfl
-    exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hsd w)
+  have hL := e.mfderiv_symm_apply_of_hasMFDerivAt_id hxe hex hsd hderiv
   -- The slice `σ v = e.symm v` on `V` has derivative the inclusion of `V` at `0`.
   set σ : V → M := fun v ↦ e.symm (v : E') with hσ
   have hσd : MDifferentiableAt 𝓘(ℝ, V) I' σ 0 :=

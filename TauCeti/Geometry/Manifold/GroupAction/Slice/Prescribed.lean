@@ -31,7 +31,7 @@ is such a group. It is `ι z = e⁻¹ (χ z • L z)`, where
 `e` is a Bochner chart at `p`, in which `K` acts linearly by `k ↦ dk_p`
 (`TauCeti.exists_equivariant_contMDiff_chart_of_compactSpace`), and `χ` is a smooth
 `K`-invariant cutoff equal to `1` near `0` that keeps `χ z • L z` inside a ball in the target of
-`e` (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem`). Unlike `e⁻¹ ∘ L`, this
+`e` (`TauCeti.exists_invariant_cutoff_smul_mem_ball`). Unlike `e⁻¹ ∘ L`, this
 map is defined on the whole of `Z`, as the slice theorem requires.
 
 **The tube.** The slice theorem
@@ -45,7 +45,8 @@ is prescribed by `L`: for the projection `q : G × Z → G ×_K Z`,
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`). This is the
 general formula `dΦ_{[1, z₀]} (dq (ξ, v)) = ξ_M(ι z₀) + dι_{z₀} v` for the descended action map of
 any smooth equivariant `ι`
-(`TauCeti.BalancedProduct.mfderiv_liftRightTranslation_mfderiv_quotientMk_one`).
+(`TauCeti.BalancedProduct.mfderiv_liftRightTranslation_mfderiv_quotientMk_one`, in
+`TauCeti.Geometry.Manifold.GroupAction.Slice.Theorem`).
 
 So a linear identification of `T_p M` with the tangent space of a model `G ×_K Z` at `[1, 0]`,
 which sends the orbit directions `ξ` to `ξ_M(p)` and the fibre directions by an equivariant `L`,
@@ -58,8 +59,6 @@ tensor at `p`.
 
 * `TauCeti.exists_equivariant_contMDiff_mfderiv_eq`: a smooth equivariant slice with prescribed
   differential `L` at a fixed point of a compact Lie group action.
-* `TauCeti.BalancedProduct.mfderiv_liftRightTranslation_mfderiv_quotientMk_one`: the
-  differential of the descended action map at `[1, z₀]`.
 * `TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`: the tube
   `G ×_K V ≅ G • ι(V)` of a proper action with prescribed differential at `[1, 0]`.
 
@@ -92,29 +91,6 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [CompleteS
   {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
   [DistribMulAction K EZ] [ContMDiffSMul IK 𝓘(ℝ, EZ) ∞ K EZ]
 
-omit [IK.Boundaryless] in
-variable (IK) in
-include IK in
-/-- A smooth `K`-invariant cutoff `χ` on `Z`, equal to `1` near `0`, which keeps `χ z • A z` in the
-ball of radius `r` for a continuous linear map `A` out of `Z`. -/
-private theorem exists_invariant_cutoff_smul_mem_ball {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] (A : EZ →L[ℝ] W) {r : ℝ} (hr : 0 < r) :
-    ∃ χ : EZ → ℝ, ContMDiff 𝓘(ℝ, EZ) 𝓘(ℝ) ∞ χ ∧ (∀ᶠ z in 𝓝 0, χ z = 1) ∧
-      (∀ (k : K) (z : EZ), χ (k • z) = χ z) ∧ ∀ z, χ z • A z ∈ ball (0 : W) r := by
-  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
-  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
-  -- An invariant cutoff, equal to `1` near `0`, supported where `A z` lies in `ball 0 r`.
-  obtain ⟨χ, hχ, hχ1, -, hχW, hχ01, hχK⟩ :=
-    (isCompact_singleton (x := (0 : EZ))).exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem
-      𝓘(ℝ, EZ) IK (G := K) (W := A ⁻¹' ball 0 r)
-      (A.continuous.isOpen_preimage _ isOpen_ball) (by simpa using hr) (by simp)
-  refine ⟨χ, hχ, by rwa [← nhdsSet_singleton], hχK, fun z ↦ ?_⟩
-  by_cases hz : χ z = 0
-  · simp [hz, hr]
-  have hz' : ‖A z‖ < r := mem_ball_zero_iff.1 (hχW (subset_tsupport _ hz))
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_nonneg (hχ01 z).1]
-  exact (mul_le_of_le_one_left (norm_nonneg _) (hχ01 z).2).trans_lt hz'
-
 variable (IK) in
 include IK in
 /-- **A smooth equivariant slice with prescribed differential.** Let a compact Lie group `K` act
@@ -128,6 +104,7 @@ theorem exists_equivariant_contMDiff_mfderiv_eq {p : M} (hp : ∀ k : K, k • p
     ∃ ι : EZ → M, ContMDiff 𝓘(ℝ, EZ) IM ∞ ι ∧ ι 0 = p ∧ mfderiv 𝓘(ℝ, EZ) IM ι 0 = L ∧
       ∀ (k : K) (z : EZ), ι (k • z) = k • ι z := by
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
+  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
   -- A Bochner chart `e` at `p`, in which `K` acts by `k ↦ dk_p`.
   obtain ⟨σ, e, -, hpe, hep, -, hes, hequiv, hσ, hderiv⟩ :=
     exists_equivariant_contMDiff_chart_of_compactSpace (I := IM) (n := ⊤) IK le_top hp
@@ -137,7 +114,7 @@ theorem exists_equivariant_contMDiff_mfderiv_eq {p : M} (hp : ∀ k : K, k • p
   -- `L` read as a map into the model space `EM` of `T_p M`, which carries the norm.
   set L' : EZ →L[ℝ] EM := L
   -- An invariant cutoff `χ`, equal to `1` near `0`, keeping `u z = χ z • L z` in `ball 0 r`.
-  obtain ⟨χ, hχ, hχ1, hχK, hu⟩ := exists_invariant_cutoff_smul_mem_ball IK (K := K) L' hr
+  obtain ⟨χ, hχ, hχ1, hχK, hu⟩ := exists_invariant_cutoff_smul_mem_ball IK (G := K) L' hr
   set u : EZ → EM := fun z ↦ χ z • L' z with hu_def
   have hu_smooth : ContMDiff 𝓘(ℝ, EZ) 𝓘(ℝ, EM) ∞ u :=
     contMDiff_iff_contDiff.2 ((contMDiff_iff_contDiff.1 hχ).smul L'.contDiff)
@@ -149,12 +126,7 @@ theorem exists_equivariant_contMDiff_mfderiv_eq {p : M} (hp : ∀ k : K, k • p
   -- The inverse chart has differential the identity at `0`.
   have hsd : MDifferentiableAt 𝓘(ℝ, EM) IM e.symm 0 :=
     (hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)
-  have hed : MDifferentiableAt IM 𝓘(ℝ, EM) e (e.symm 0) := hsymm0 ▸ hderiv.mdifferentiableAt
-  have hid (w : EM) : mfderiv 𝓘(ℝ, EM) IM e.symm 0 w = w := by
-    have h₁ (v : EM) : mfderiv IM 𝓘(ℝ, EM) e (e.symm 0) v = v := by
-      rw [hsymm0, hderiv.mfderiv]
-      rfl
-    exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hsd w)
+  have hid := e.mfderiv_symm_apply_of_hasMFDerivAt_id hpe hep hsd hderiv
   refine ⟨fun z ↦ e.symm (u z), hes.comp_contMDiff hu_smooth fun z ↦ hball (hu z),
     by simp [hu0, hsymm0], ?_, fun k z ↦ ?_⟩
   · -- The differential at `0` is `de⁻¹_0 ∘ L = L`.
@@ -194,43 +166,6 @@ namespace BalancedProduct
 
 variable [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
-  {EZ' HZ : Type*} [NormedAddCommGroup EZ'] [NormedSpace ℝ EZ'] [FiniteDimensional ℝ EZ']
-  [TopologicalSpace HZ] {IZ : ModelWithCorners ℝ EZ' HZ} [IZ.Boundaryless] {Z : Type*}
-  [MulAction K Z] [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z] [T2Space Z]
-  [ContMDiffSMul 𝓘(ℝ, F) IZ ∞ K Z]
-
-/-- **The differential of the descended action map at the identity coset.** For a smooth
-`K`-equivariant `ι : Z → M`, the map `[g, z] ↦ g • ι z` on `G ×_K Z` has differential at
-`[1, z₀]`
-
-`dq_{(1, z₀)} (ξ, v) ↦ ξ_M(ι z₀) + dι_{z₀} v`,
-
-where `q : G × Z → G ×_K Z` is the projection. -/
-theorem mfderiv_liftRightTranslation_mfderiv_quotientMk_one [CompleteSpace EM]
-    {ι : Z →ₑ[((↑) : K → G)] M} (hι : ContMDiff IZ IM ∞ ι) (z₀ : Z) (ξ : GroupLieAlgebra I G)
-    (v : TangentSpace IZ z₀) :
-    letI := rightTranslationChartedSpace K Z I IZ F
-    mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ')) IM (liftRightTranslation ι)
-        (mk K (K.toRightTranslation 1) z₀)
-        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ'))
-          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
-          (K.toRightTranslation 1, z₀) (ξ, v)) =
-      InfinitesimalAction.fundamental I G IM M ξ (ι z₀) + mfderiv IZ IM ι z₀ v := by
-  let _ := rightTranslationChartedSpace K Z I IZ F
-  have := isManifold_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
-  have hπ := isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
-    (F := F)
-  have hΦ := contMDiff_liftRightTranslation (I := I) (F := F) hι
-  set π := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z))
-  set p₀ : K.RightTranslation × Z := (K.toRightTranslation 1, z₀)
-  have hd := mfderiv_comp_apply p₀ (hΦ.mdifferentiableAt (by simp))
-    (hπ.contMDiff.mdifferentiableAt (by simp) : MDifferentiableAt _ _ π p₀) (ξ, v)
-  rw [liftRightTranslation_comp_quotientMk] at hd
-  rw [← hd, InfinitesimalAction.fundamental_apply]
-  -- `K.RightTranslation` is a type synonym of `G` with the same charts, and
-  -- `K.toRightTranslation` is `Equiv.refl G`, so the composite is `(g, z) ↦ g • ι z` on `G × Z`
-  -- up to definitional unfolding.
-  exact mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v
 
 /-- **The tube of a proper action with a prescribed linear slice.** Let `G` act properly on `M`,
 let `K` be the stabilizer of `p` with a Lie group structure of dimension `dim 𝔤_p`, as the
