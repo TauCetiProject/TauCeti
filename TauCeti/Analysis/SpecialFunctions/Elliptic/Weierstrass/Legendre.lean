@@ -263,4 +263,29 @@ theorem sigmaCorrection_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
   rw [quasiPeriod_eq_of_lattice_eq h l]
   simpa only [h] using L'.quasiPeriod_sub_sigmaCorrection_mul ⟨l, h ▸ l.property⟩
 
+/-- Rescaling the lattice by `c ∈ ℂˣ` scales the sigma correction by `c⁻²`. -/
+theorem sigmaCorrection_smul (c : ℂˣ) :
+    (c • L).sigmaCorrection = (c : ℂ)⁻¹ ^ 2 * L.sigmaCorrection := by
+  apply Eq.symm
+  refine ((c • L).eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
+  set l' := (L.latticeSMulEquiv c).symm l
+  have hl : l = L.latticeSMulEquiv c l' := ((L.latticeSMulEquiv c).apply_symm_apply l).symm
+  have hcov : ZLattice.covolume (c • L).lattice MeasureTheory.volume =
+      Complex.normSq (c : ℂ) * ZLattice.covolume L.lattice MeasureTheory.volume := by
+    rw [covolume_lattice, covolume_lattice, smul_ω₁, smul_ω₂, map_mul,
+      show conj (c : ℂ) * conj L.ω₁ * ((c : ℂ) * L.ω₂) =
+        (Complex.normSq (c : ℂ) : ℂ) * (conj L.ω₁ * L.ω₂) by
+          rw [← Complex.mul_conj]; ring,
+      Complex.im_ofReal_mul, abs_mul, abs_of_nonneg (Complex.normSq_nonneg _)]
+  have hcov_pos : (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hconj : conj (c : ℂ) ≠ 0 := (map_ne_zero (starRingEnd ℂ)).mpr hc
+  rw [hl, quasiPeriod_smul, coe_latticeSMulEquiv, map_mul, hcov]
+  have hL := L.quasiPeriod_sub_sigmaCorrection_mul l'
+  push_cast at hL ⊢
+  rw [← Complex.mul_conj]
+  field_simp [hc, hconj, hcov_pos] at hL ⊢
+  linear_combination hL
+
 end PeriodPair
