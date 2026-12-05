@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
+public import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 
 /-!
 # Chart derivatives of a function and of its differential
@@ -62,13 +63,11 @@ theorem norm_chartIteratedFDeriv_succ (f : C^n⟮I, M; 𝓘(ℝ, F), F⟯) (x : 
       ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) ∘
         fderivWithin ℝ g (extChartAt I x).target :=
     funext fun w ↦ (ContinuousAlternatingMap.ofSubsingletonLIE_apply _ _).symm
-  have hwritten : writtenInExtChartAt I 𝓘(ℝ, F) x f = g := by
-    simp only [g, writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp]
   rw [iteratedFDerivWithin_congr (fun w hw ↦ TauCeti.RoughForm.inChartAt_mextDeriv_ofFunction hw
       ((f.contMDiff.mdifferentiable (zero_lt_one.trans_le hn).ne') _)) z.property, hcomp,
     LinearIsometryEquiv.norm_iteratedFDerivWithin_comp_left _ _ hU z.property,
-    norm_iteratedFDerivWithin_fderivWithin hU z.property, ← hwritten]
-  exact congrArg norm (chartIteratedFDeriv_apply f x (m + 1) hm z)
+    norm_iteratedFDerivWithin_fderivWithin hU z.property]
+  exact congrArg norm ((chartIteratedFDeriv_apply f x (m + 1) hm z).trans <| by
+    rw [TauCeti.writtenInExtChartAt_modelWithCornersSelf])
 
 end ContMDiffMap
