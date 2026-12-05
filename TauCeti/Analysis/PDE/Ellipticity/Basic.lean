@@ -49,8 +49,7 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
-* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the
-  predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -84,8 +83,6 @@ constants are parameters, not hidden existential data.
   `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: for a uniformly elliptic coefficient field
   with Lipschitz bilinear forms, the reciprocal of the quadratic form `a(x)(w, w)` is
   `K ‖w‖² / (λ ‖w‖²)²`-Lipschitz and bounded by `(λ ‖w‖²)⁻¹`.
-* `TauCeti.PDE.exists_lipschitzWith_matrixBilinearForm_eqOn`: a coefficient field with
-  Lipschitz bilinear forms on a set agrees there with one that is Lipschitz on the whole space.
 * `TauCeti.PDE.matrixBilinearFormLinear`: the coefficient matrix-to-bilinear-form map as a
   continuous linear map.
 * `TauCeti.PDE.aestronglyMeasurable_norm_matrixBilinearForm_sub`: the deviation
@@ -97,6 +94,8 @@ constants are parameters, not hidden existential data.
   the coefficients `M` at `A` changes the contraction by at most `n ‖M - A‖ ‖H‖`.
 * `TauCeti.PDE.matrixBilinearForm_opNorm_le_of_upper_bound`: a pointwise bilinear upper
   bound controls the operator norm of the attached matrix bilinear form.
+* `TauCeti.PDE.opNorm_matrixBilinearForm_smul_one_le`: the bilinear form of `c • 1` has
+  operator norm at most any bound for `|c|`.
 * `TauCeti.PDE.norm_matrixBilinearForm_le_sum_abs`: the operator norm of the attached bilinear
   form is at most the sum of the absolute values of the entries.
 * `TauCeti.PDE.norm_matrixBilinearForm_eq_norm_toEuclideanCLM`: the operator norm of the attached
@@ -108,11 +107,11 @@ constants are parameters, not hidden existential data.
   the pairing of the matrix with the coordinates of two continuous linear functionals.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
-* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space which are elliptic with
-  given constants; `TauCeti.PDE.convex_ellipticCLMSet` and `TauCeti.PDE.isClosed_ellipticCLMSet`:
-  they form a closed convex set, with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, which
-  `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
-  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate to uniform ellipticity.
+* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
+  a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
+  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_matrixBilinearForm`: pointwise coercivity of
   the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.opNorm_matrixBilinearForm_le`: pointwise operator-norm
@@ -541,8 +540,7 @@ lemma toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq (A : Matrix n n ℝ)
 @[simp]
 lemma toQuadraticForm'_coefficientSymmetricPart (A : Matrix n n ℝ) (ξ : EuclideanSpace ℝ n) :
     (coefficientSymmetricPart A).toQuadraticForm' ξ = A.toQuadraticForm' ξ := by
-  rw [coefficientSymmetricPart_def, toQuadraticForm'_smul, toQuadraticForm'_add_transpose,
-    smul_smul, one_div_mul_cancel two_ne_zero, one_smul]
+  rw [toQuadraticForm'_apply, toQuadraticForm'_apply, dotProduct_coefficientSymmetricPart_mulVec]
 
 /-- A pointwise absorption estimate for matrix bilinear forms. If the quadratic form is
 bounded below at `g` by `λ ‖g‖²` and the bilinear form at `(q, g)` is bounded by
@@ -606,6 +604,13 @@ lemma norm_matrixBilinearForm_smul_one_le_of_abs_le {c Lam : ℝ} (hc : |c| ≤ 
     ‖matrixBilinearForm (c • (1 : Matrix n n ℝ)) η ξ‖ ≤ Lam * ‖η‖ * ‖ξ‖ :=
   norm_matrixBilinearForm_le_of_upper_bound (c • (1 : Matrix n n ℝ))
     (abs_dotProduct_smul_one_mulVec_le_of_abs_le hc) η ξ
+
+/-- The bilinear form of a scalar multiple of the identity has operator norm at most any upper
+bound for the absolute value of the scalar. -/
+lemma opNorm_matrixBilinearForm_smul_one_le {c Lam : ℝ} (hc : |c| ≤ Lam) :
+    ‖matrixBilinearForm (c • (1 : Matrix n n ℝ))‖ ≤ Lam :=
+  matrixBilinearForm_opNorm_le_of_upper_bound _ ((abs_nonneg c).trans hc)
+    (abs_dotProduct_smul_one_mulVec_le_of_abs_le hc)
 
 /-- Adding a nonnegative quadratic form preserves a lower quadratic bound. -/
 lemma lower_bound_toQuadraticForm'_add {A B : Matrix n n ℝ} {lam : ℝ}
@@ -698,6 +703,14 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
+theorem le_of_mem_ellipticCLMSet [Nonempty n] {lam Lam : ℝ}
+    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
+    lam ≤ Lam := by
+  obtain ⟨ξ, hξ⟩ := exists_norm_eq (EuclideanSpace ℝ n) zero_le_one
+  simpa [hξ] using (hM.1 ξ).trans ((le_abs_self _).trans (hM.2 ξ ξ))
 
 omit [DecidableEq n] in
 /-- The elliptic operators with constants `λ, Λ` form a convex set. -/
@@ -1382,25 +1395,6 @@ theorem norm_inv_matrixBilinearForm_self_le {X : Type*} [DecidableEq n] {a : X �
   rw [Real.norm_eq_abs, abs_inv, abs_of_pos (hm.trans_le hcm)]
   exact inv_anti₀ hm hcm
 
-/-- **A field that is Lipschitz on a set extends to a Lipschitz field on the whole space.** If
-`x ↦ a x` is Lipschitz on `S` in the operator norm of its bilinear forms, then `a` agrees on `S`
-with a field `abar` on the whole space whose bilinear forms are Lipschitz, with some constant
-`K'`. -/
-theorem exists_lipschitzWith_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSpace X]
-    {a : X → Matrix n n ℝ} {K : ℝ≥0} {S : Set X}
-    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
-    ∃ (abar : X → Matrix n n ℝ) (K' : ℝ≥0), EqOn abar a S ∧
-      LipschitzWith K' (fun x => matrixBilinearForm (abar x)) := by
-  classical
-  -- Extend the entries of `a` from `S` to Lipschitz functions on the whole space.
-  choose g hgL hgS using fun i j =>
-    (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j).extend_real
-  have habar : EqOn (fun x => Matrix.of fun i j => g i j x) a S := fun x hx =>
-    Matrix.ext fun i j => (hgS i j hx).symm
-  -- The bilinear forms of `ā` are Lipschitz, with the sum of the entrywise constants.
-  exact ⟨_, _, habar, lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
-    fun i j => g i j x) hgL⟩
-
 /-- The conormal component of a gradient, for a possibly variable coefficient field, is
 supported where the function is. -/
 theorem tsupport_matrixBilinearForm_gradient_subset {a : EuclideanSpace ℝ n → Matrix n n ℝ}
@@ -1454,8 +1448,7 @@ end TauCeti
 
 namespace Continuous
 
-variable {n : Type*} [Fintype n]
-variable {X : Type*} [TopologicalSpace X]
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
 
 /-- A continuous principal coefficient field gives a continuous field of principal bilinear
 forms. -/

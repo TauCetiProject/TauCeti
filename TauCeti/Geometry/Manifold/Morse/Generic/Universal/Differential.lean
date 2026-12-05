@@ -156,7 +156,7 @@ theorem sectionLinearization_universalDifferential_apply (hk : 2 ≤ k)
   have hlin : (fun φ : C^k⟮I, M; 𝓘(ℝ), ℝ⟯ ↦ (e ⟨x, universalDifferential I (x, φ)⟩).2) = L := by
     funext φ
     ext w
-    rw [universalDifferential_apply, CotangentBundle.trivializationAt_mk_snd,
+    rw [universalDifferential_apply, dual_trivializationAt_apply_snd,
       ContinuousLinearMap.comp_apply, Manifold.symmL_trivializationAt_self]
     exact (congrArg (· w) (ContMDiffMap.mvfderivCLM_apply _ x φ)).symm
   -- In the point direction the coordinates are those of `df`, whose derivative is the Hessian.

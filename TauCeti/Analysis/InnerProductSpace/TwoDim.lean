@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.Normed.Module.Alternating.Curry
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.InnerProductSpace.Orientation
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -32,17 +33,23 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
 expands in it (`Orientation.eq_inner_smul_add_inner_smul`), an operator is determined by its matrix
 entries in it (`Orientation.ext_inner_frame`), and the trace is the sum of its diagonal entries
-(`Orientation.trace_eq_inner_add_inner`). The quarter turn is trace-free
+(`Orientation.trace_eq_inner_add_inner`). Products of two values of the area form satisfy the
+Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
+(`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
 (`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
 `J A + A† J = (trace A) J`
-(`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`).
+(`Orientation.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation`). The
+skew-adjoint part of `A` is a multiple of `J`: `A - A† = -(trace (J A)) J`
+(`Orientation.sub_adjoint_eq_neg_trace_smul_rightAngleRotation`).
 
 On the complex plane, the continuous oriented volume form is normalized on the standard complex
 basis `(1, I)`. On a pair of vectors it is the area form `dx ∧ dy`, `(v, w) ↦ Im (conj v * w)`, and
 every real two-form on `ℂ` is a multiple of it
 (`ContinuousAlternatingMap.apply_eq_apply_one_I_mul_im`). So multiplying both vectors by `c`
 scales it by `|c|²` (`ContinuousAlternatingMap.apply_mul_mul`); in particular it is invariant under
-multiplication by `I` (`ContinuousAlternatingMap.apply_I_mul_I_mul`).
+multiplication by `I` (`ContinuousAlternatingMap.apply_I_mul_I_mul`). Contracting `(dx ∧ dy) c`
+with a vector `w` gives the one-form `(w.re dy - w.im dx) c`
+(`Complex.orientation_volumeFormL_smulRight_curryLeft`).
 
 An orthonormal basis `b` of a Euclidean plane identifies the plane with `ℂ` by
 `Complex.isometryOfOrthonormal b`, and the complex coordinate so defined carries the orientation of
@@ -179,6 +186,20 @@ theorem trace_rightAngleRotation :
     LinearMap.trace ℝ E ((J : E ≃L[ℝ] E) : E →ₗ[ℝ] E) = 0 := by
   simp [LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
 
+/-- **The Binet–Cauchy identity in an oriented plane**:
+`ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`, where `ω` is the area form. -/
+theorem areaForm_mul_areaForm (a b u v : E) :
+    o.areaForm a b * o.areaForm u v = ⟪a, u⟫_ℝ * ⟪b, v⟫_ℝ - ⟪a, v⟫_ℝ * ⟪b, u⟫_ℝ := by
+  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
+    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
+  have h (w : E) : ∃ s t : ℝ, w = s • e + t • J e := ⟨_, _, o.eq_inner_smul_add_inner_smul he w⟩
+  obtain ⟨a₁, a₂, rfl⟩ := h a
+  obtain ⟨b₁, b₂, rfl⟩ := h b
+  obtain ⟨u₁, u₂, rfl⟩ := h u
+  obtain ⟨v₁, v₂, rfl⟩ := h v
+  simp [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, he]
+  ring
+
 /-- In an oriented plane, `J A + A† J = (trace A) J` for every operator `A`. -/
 theorem rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
     (J : E →L[ℝ] E) ∘L A + ContinuousLinearMap.adjoint A ∘L (J : E →L[ℝ] E) =
@@ -195,6 +216,23 @@ theorem rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotatio
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   simp [ContinuousLinearMap.adjoint_inner_left, h₁, h₂, inner_add_left, inner_add_right,
     inner_smul_left, inner_smul_right, he, real_inner_comm e (J e)]
+
+/-- **The skew-adjoint part of an operator of an oriented plane is a multiple of the quarter
+turn**: `A - A† = -(trace (J A)) J`. In the frame `(e, J e)` the coefficient
+`-trace (J A) = ⟪J e, A e⟫ - ⟪e, A (J e)⟫` is the difference of the off-diagonal entries of `A`. -/
+theorem sub_adjoint_eq_neg_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
+    A - ContinuousLinearMap.adjoint A =
+      -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L A : E →L[ℝ] E) • (J : E →L[ℝ] E) := by
+  -- Apply the previous identity to `J A`, using `J J = -1` and `(J A)† J = A†`.
+  have h := o.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation
+    ((J : E →L[ℝ] E) ∘L A)
+  have hJJ : (J : E →L[ℝ] E) ∘L (J : E →L[ℝ] E) ∘L A = -A := by ext x; simp
+  have hadj : ContinuousLinearMap.adjoint ((J : E →L[ℝ] E) ∘L A) ∘L (J : E →L[ℝ] E) =
+      ContinuousLinearMap.adjoint A := by
+    refine ContinuousLinearMap.ext fun x ↦ ext_inner_left ℝ fun y ↦ ?_
+    simp [ContinuousLinearMap.adjoint_inner_right]
+  rw [hJJ, hadj, neg_add_eq_sub] at h
+  rw [neg_smul, ← h, neg_sub]
 
 end Frame
 
@@ -230,6 +268,21 @@ theorem orientation_volumeFormL_apply (v : Fin 2 → ℂ) :
   congr 1
   ext i
   fin_cases i <;> rfl
+
+/-- Contracting the area form `dx ∧ dy` of `ℂ`, scaled by `c`, with a vector `w` gives the
+one-form `(w.re dy - w.im dx) c`. -/
+theorem orientation_volumeFormL_smulRight_curryLeft {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) (w : ℂ) :
+    (Complex.orientation.volumeFormL.smulRight c).curryLeft w =
+      ContinuousAlternatingMap.ofSubsingleton ℝ ℂ F 0
+        ((w.re • imCLM - w.im • reCLM).smulRight c) := by
+  ext v
+  simp only [ContinuousAlternatingMap.curryLeft_apply_apply,
+    ContinuousAlternatingMap.smulRight_apply, Complex.orientation_volumeFormL_apply,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, ContinuousLinearMap.smulRight_apply,
+    Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, mul_im, conj_re, conj_im, neg_mul,
+    sub_apply, smul_apply, imCLM_apply, smul_eq_mul, reCLM_apply]
+  module
 
 end Complex
 

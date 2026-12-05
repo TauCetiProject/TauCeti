@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.NumberTheory.ArithmeticFunction.Inverse
 import TauCeti.NumberTheory.LSeries.Convolution
+import TauCeti.NumberTheory.LSeries.HalaszClass.CompletelyMultiplicative
 
 /-!
 # Logarithmic-derivative coefficients of an inverse `L`-series

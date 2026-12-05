@@ -104,7 +104,7 @@ theorem mextDerivₗ_sphereContactForm_eq_mpullback_hopfMap (hΩ : ∀ v w, Ω v
   rw [SmoothForm.eval₂_mpullback]
   simp only [SmoothBundleForm.eval₂_apply, mextDerivₗ_apply,
     SymplecticForm.mextDeriv_sphereContactForm_apply, Submodule.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, h, hΩ, smul_eq_mul]
+    _root_.smul_apply, h, hΩ, smul_eq_mul]
   ring
 
 /-! ### The magnetic term -/
@@ -168,7 +168,7 @@ theorem add_smul_sphereContactForm_apply_eq_zero_of_mfderiv_hopfMap_eq_zero
     rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
       SmoothForm.degreeOneEquiv_apply_apply_vec, smul_eq_mul]
   rw [hvt, map_smul, hp v₀ hv₀, hlin]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.coe_smul, smul_eq_mul,
+  simp only [SetLike.val_smul, Pi.smul_apply, FunLike.coe_smul, smul_eq_mul,
     SymplecticForm.sphereContactForm_apply_of_mvfderiv_eq_I_smul hΩ hv₀]
   ring
 

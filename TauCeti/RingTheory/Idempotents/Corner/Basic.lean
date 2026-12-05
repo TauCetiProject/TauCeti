@@ -585,7 +585,7 @@ orthogonal central idempotents `eᵢ` of an `R`-algebra `A` splits it as the pro
 `CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`, which is `R`-linear. -/
 def algEquivOfIsMulCentral (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, IsMulCentral (e i)) : A ≃ₐ[R] ∀ i, (he.idem i).Corner :=
-  AlgEquiv.ofRingEquiv (f := he.ringEquivOfIsMulCentral hc) fun r ↦ funext fun i ↦ by
+  AlgEquiv.ofCommutes (e := he.ringEquivOfIsMulCentral hc) fun r ↦ funext fun i ↦ by
     rw [ringEquivOfIsMulCentral_apply, IsIdempotentElem.compress_algebraMap,
       Pi.algebraMap_apply]
 
@@ -597,13 +597,13 @@ theorem toRingEquiv_algEquivOfIsMulCentral (he : CompleteOrthogonalIdempotents e
     (he.algEquivOfIsMulCentral (R := R) hc).toRingEquiv = he.ringEquivOfIsMulCentral hc :=
   RingEquiv.ext fun x ↦ by
     rw [AlgEquiv.coe_toRingEquiv (e := he.algEquivOfIsMulCentral (R := R) hc),
-      algEquivOfIsMulCentral, AlgEquiv.ofRingEquiv_apply]
+      algEquivOfIsMulCentral, AlgEquiv.ofCommutes_apply]
 
 /-- The component of `x` in the corner `eᵢ A eᵢ` is the compression `eᵢ x eᵢ`. -/
 theorem algEquivOfIsMulCentral_apply (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, IsMulCentral (e i)) (x : A) (i : ι) :
     he.algEquivOfIsMulCentral (R := R) hc x i = (he.idem i).compress x := by
-  rw [algEquivOfIsMulCentral, AlgEquiv.ofRingEquiv_apply, ringEquivOfIsMulCentral_apply]
+  rw [algEquivOfIsMulCentral, AlgEquiv.ofCommutes_apply, ringEquivOfIsMulCentral_apply]
 
 /-- The component of `x` in the corner `eᵢ A eᵢ` is `eᵢ x`, since `eᵢ` is central. -/
 @[simp]
@@ -616,8 +616,8 @@ theorem val_algEquivOfIsMulCentral_apply (he : CompleteOrthogonalIdempotents e)
 @[simp]
 theorem algEquivOfIsMulCentral_symm_apply (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, IsMulCentral (e i)) (y : ∀ i, (he.idem i).Corner) :
-    (he.algEquivOfIsMulCentral (R := R) hc).symm y = ∑ i, (y i).val := by
-  rw [algEquivOfIsMulCentral, AlgEquiv.ofRingEquiv_symm_apply, ringEquivOfIsMulCentral_symm_apply]
+    (he.algEquivOfIsMulCentral (R := R) hc).symm y = ∑ i, (y i).val :=
+  he.ringEquivOfIsMulCentral_symm_apply hc y
 
 /-- A complete orthogonal family of idempotents of the centre of an `R`-algebra `A` is a complete
 orthogonal family of idempotents of `A`. -/

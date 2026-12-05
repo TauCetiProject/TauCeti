@@ -71,7 +71,7 @@ unipotent elements `n(0, -j X)` when `2` is invertible
 
 The Siegel parabolic of a doubled space, the case of a frame without core in polarization
 coordinates, is treated in module form in
-`TauCeti.LinearAlgebra.SesquilinearForm.Doubling.SiegelParabolic`, and the stabilizer of an
+`TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Siegel.Parabolic`, and the stabilizer of an
 isotropic subspace of a symplectic form in a fixed basis in `TauCeti.IsotropicParabolic`.
 
 These are the algebraic laws of the parabolic subgroups of unitary groups used in the mixed models
@@ -189,19 +189,16 @@ end Copy
 /-! ### The remaining relations and the coordinates -/
 
 /-- `k` and `l` are dual. -/
-theorem gram_kl : D.kᴴ * A * D.l = 1 := by
-  rw [← conjTranspose_one, ← D.gram_lk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kl : D.kᴴ * A * D.l = 1 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_one_of_eq_one D.gram_lk
 
 /-- `k` is orthogonal to the core. -/
-theorem gram_kι : D.kᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιk]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_kι : D.kᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιk
 
 /-- `l` is orthogonal to the core. -/
-theorem gram_lι : D.lᴴ * A * D.ι = 0 := by
-  rw [← conjTranspose_zero, ← D.gram_ιl]
-  simp [Matrix.mul_assoc, D.isHermitian.eq]
+theorem gram_lι : D.lᴴ * A * D.ι = 0 :=
+  D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero D.gram_ιl
 
 include D in
 /-- The Gram matrix of the core is hermitian. -/

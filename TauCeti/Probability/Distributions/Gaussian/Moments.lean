@@ -34,11 +34,13 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
 ## Main results
 
 * `integral_abs_sub_pow_gaussianReal` evaluates every absolute centered moment.
+* `integral_abs_pow_three_gaussianReal` evaluates the third absolute moment of a centered law.
 * `integral_sub_pow_two_mul_gaussianReal` and `centralMoment_id_two_mul_gaussianReal` evaluate
   the even centered moments.
 * `integral_sub_pow_two_mul_add_one_gaussianReal` and
   `centralMoment_id_two_mul_add_one_gaussianReal` say that every odd centered moment vanishes.
-* `integral_sq_gaussianReal` evaluates the second raw moment.
+* `integral_sq_gaussianReal` evaluates the second raw moment, and
+  `lintegral_ofReal_sq_gaussianReal` gives it as a lower Lebesgue integral.
 * `setIntegral_sq_tail_gaussianReal_le` and `sqrt_setIntegral_sq_tail_gaussianReal_le` bound the
   quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
@@ -99,6 +101,18 @@ theorem integral_abs_gaussianReal (v : ℝ≥0) : ∫ x, |x| ∂gaussianReal 0 v
   rw [h, show ((1 : ℝ) + 1) / 2 = 1 by norm_num, Gamma_one, mul_one, ← sqrt_eq_rpow,
     sqrt_div' _ pi_pos.le]
 
+/-- The third absolute moment of a centered real Gaussian: `E|X|³ = 2 v √(2 * v / π)` for
+`X ∼ N(0, v)`. -/
+theorem integral_abs_pow_three_gaussianReal (v : ℝ≥0) :
+    ∫ x, |x| ^ 3 ∂gaussianReal 0 v = 2 * v * √(2 * v / π) := by
+  have h := integral_abs_sub_pow_gaussianReal 0 v 3
+  have hΓ : Gamma ((((3 : ℕ) : ℝ) + 1) / 2) = 1 := by norm_num
+  simp only [sub_zero] at h
+  -- `(2v)^(3/2) = √(2v)³ = 2v √(2v)`.
+  rw [h, hΓ, rpow_div_two_eq_sqrt _ (by positivity), rpow_natCast, pow_succ,
+    sq_sqrt (by positivity), sqrt_div' _ pi_pos.le]
+  ring
+
 /-- The integral of the `2n`th power about the mean of a real Gaussian distribution is
 `vⁿ (2n - 1)‼`. -/
 @[simp]
@@ -132,6 +146,15 @@ theorem integral_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
   rw [variance_id_gaussianReal] at h
   simp only [id_eq, Pi.pow_apply, integral_id_gaussianReal] at h
   linarith
+
+/-- The second moment of a real Gaussian distribution, as a lower Lebesgue integral, is its
+variance plus its squared mean. -/
+theorem lintegral_ofReal_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂gaussianReal m v = ENNReal.ofReal (v + m ^ 2) := by
+  have hint : Integrable (fun x : ℝ ↦ x ^ 2) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  rw [← integral_sq_gaussianReal,
+    ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x ↦ sq_nonneg x)]
 
 /-- The fourth centered moment of a real Gaussian distribution is three times its
 squared variance. -/

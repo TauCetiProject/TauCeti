@@ -128,10 +128,7 @@ theorem indexSpectralSequenceFirstPageXIso_def [DecidableEq ι] (pq : ℤ × ℤ
         biproduct.whiskerEquiv
           (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
             ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-          (Equiv.subtypeEquivRight fun C ↦ by
-            rw [mem_Ioc]
-            norm_cast
-            lia)
+          (Equiv.subtypeEquivRight fun C ↦ B.natCast_rank_mem_indexBand_iff C pq.2)
           fun _ ↦ Iso.refl _ :=
   (rfl)
 
@@ -198,6 +195,15 @@ noncomputable def indexSpectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ
         hboundary hpushforward (Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))).X n :=
   B.spectralSequenceFirstPageXIsoX _ _ hboundary hpushforward Int.cast_mono hB pq n hn
     (B.natCast_rank_eq_of_mem_indexBand pq.2)
+
+/-- The identification of the first page of the index spectral sequence of Bott data with zero
+boundary with the chains of the bands is that of the critical-value spectral sequence for a single
+value per band (`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX`). -/
+theorem indexSpectralSequenceFirstPageXIsoX_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
+    B.indexSpectralSequenceFirstPageXIsoX hboundary hpushforward hrank hB pq n hn =
+      B.spectralSequenceFirstPageXIsoX _ _ hboundary hpushforward Int.cast_mono hB pq n hn
+        (B.natCast_rank_eq_of_mem_indexBand pq.2) :=
+  (rfl)
 
 /-- **The first differential of the index spectral sequence of Bott data with zero boundary.**
 Under the identifications of the first page with the chains of the bands

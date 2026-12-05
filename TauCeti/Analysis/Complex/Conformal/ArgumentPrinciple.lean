@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Contour.Argument.Cycle
+public import TauCeti.Analysis.Contour.Argument.PowerSum
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
+import TauCeti.Analysis.Contour.Winding.Number.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # The argument principle in winding-number form
@@ -53,6 +58,14 @@ complex numbers, exactly as the underlying argument principle is.
   the origin.
 * `TauCeti.argumentPrinciple_windingNumber_of_analyticOnNhd` — the holomorphic case, with the orders
   read off by `analyticOrderNatAt`.
+* `TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset` — the circle case: along a
+  circle, a function analytic on the closed disc and zero-free on the circle winds around the
+  origin as often as it has zeros in the open disc, read off from
+  `TauCeti.Contour.sum_map_zeroMultiset_eq_circleIntegral`.
+* `TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt` — Rouché's
+  theorem along a circle for a curve that need not be holomorphic: if `F ∘ circleMap c ρ` is
+  absolutely continuous and `‖F - k‖ < ‖F‖` on the circle for `k` analytic on the closed disc, then
+  `F` winds around the origin as often as `k` has zeros in the open disc.
 
 ## References
 
@@ -125,6 +138,62 @@ theorem argumentPrinciple_windingNumber_of_analyticOnNhd (hU : IsOpen U) (hf : A
     Contour.argumentPrinciple_nullHomologous_of_analyticOnNhd hU hf hzeros hγ hγU hclosed hγoff
       hnull,
     inv_mul_cancel_left₀ two_pi_I_ne_zero]
+
+namespace Contour
+
+open Metric Function
+open scoped Real
+
+/-- **The winding number of a holomorphic function along a circle counts its zeros.** If `k` is
+analytic on the closed disc `|z - c| ≤ ρ` and does not vanish on its boundary circle, then the
+image of the circle, traversed once from the angle `-π`, winds around the origin as often as `k`
+has zeros in the open disc, counted with multiplicity. -/
+theorem windingNumber_comp_circleMap_eq_card_zeroMultiset {k : ℂ → ℂ} {c : ℂ} {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hk : AnalyticOnNhd ℂ k (closedBall c ρ))
+    (hsphere : ∀ z ∈ sphere c ρ, k z ≠ 0) :
+    windingNumber (k ∘ circleMap c ρ) (-π) π 0 =
+      Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
+  have hmem (θ : ℝ) : circleMap c ρ θ ∈ closedBall c ρ := circleMap_mem_closedBall c hρ θ
+  have hne (θ : ℝ) : (k ∘ circleMap c ρ) θ ≠ 0 := hsphere _ (circleMap_mem_sphere c hρ θ)
+  have hγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
+    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
+  have hper : Periodic (k ∘ circleMap c ρ) (2 * π) := fun θ ↦ by
+    simp only [comp_apply, periodic_circleMap c ρ θ]
+  -- Shift the parameter interval to `[0, 2π]`, where the integral is a circle integral.
+  have hshift := windingNumber_add_mul_eq_of_periodic hγ hper hne 1 (-π) 0
+  simp only [Int.cast_one, one_mul, zero_add] at hshift
+  rw [show -π + 2 * π = π by ring] at hshift
+  have hcirc : AbsolutelyContinuousOnInterval (circleMap c ρ) 0 (2 * π) :=
+    (IsPiecewiseC1On.of_contDiffOn
+      (contDiff_circleMap c ρ).contDiffOn).absolutelyContinuousOnInterval
+  rw [hshift, hcirc.windingNumber_comp_eq_integral_logDeriv (fun t _ ↦ hk _ (hmem t))
+    (fun t _ ↦ hne t)]
+  have h := sum_map_zeroMultiset_eq_circleIntegral hρ hk hsphere
+    (φ := fun _ ↦ (1 : ℂ)) analyticOnNhd_const
+  simp only [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, mul_one, one_mul] at h
+  rw [h, circleIntegral]
+
+/-- **Rouché's theorem along a circle, for a curve that need not be holomorphic.** Let `k` be
+analytic on the closed disc `|z - c| ≤ ρ`, and let `F` be any function whose restriction to the
+circle, `F ∘ circleMap c ρ`, is absolutely continuous on `[-π, π]`. If `‖F - k‖ < ‖F‖` on the
+circle, then the image of the circle under `F`, traversed once from the angle `-π`, winds around the
+origin as often as `k` has zeros in the open disc, counted with multiplicity. -/
+theorem windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt {F k : ℂ → ℂ} {c : ℂ}
+    {ρ : ℝ} (hρ : 0 ≤ ρ) (hF : AbsolutelyContinuousOnInterval (F ∘ circleMap c ρ) (-π) π)
+    (hk : AnalyticOnNhd ℂ k (closedBall c ρ)) (hlt : ∀ z ∈ sphere c ρ, ‖F z - k z‖ < ‖F z‖) :
+    windingNumber (F ∘ circleMap c ρ) (-π) π 0 =
+      Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
+  have hsph : ∀ θ, circleMap c ρ θ ∈ sphere c ρ := circleMap_mem_sphere c hρ
+  have hk₀ : ∀ z ∈ sphere c ρ, k z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
+  rw [← windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
+  have hkγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
+    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
+  refine (hF.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
+      hkγ.contDiffOn).absolutelyContinuousOnInterval
+    (congrArg F (circleMap_neg_pi c ρ)) (congrArg k (circleMap_neg_pi c ρ)) fun t _ ↦ ?_).symm
+  simpa [dist_eq_norm, norm_sub_rev] using hlt _ (hsph t)
+
+end Contour
 
 end TauCeti
 

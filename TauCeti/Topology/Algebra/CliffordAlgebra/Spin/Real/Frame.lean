@@ -68,8 +68,9 @@ def realCliffordSpinFrameProjection :
     spinGroup Q →ₜ* MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
       (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)) :=
   (realCliffordSpinToSpecialOrthogonalRange n).comp
-    ((b.isometryEquivRealCliffordFormZero hQ).spinGroupContinuousMulEquiv.trans
-      (realCliffordSpinContinuousMulEquivUnitsRange n) :
+    (ContinuousMonoidHom.ofClass
+      ((b.isometryEquivRealCliffordFormZero hQ).spinGroupContinuousMulEquiv.trans
+        (realCliffordSpinContinuousMulEquivUnitsRange n)) :
         spinGroup Q →ₜ* MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0)))
 
 /-- The frame projection applies the carrier projection to the unit-group carrier point of the

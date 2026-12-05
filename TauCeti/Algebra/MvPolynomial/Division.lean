@@ -32,6 +32,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 
 * `MvPolynomial.monomial_one_dvd_iff`, `MvPolynomial.X_pow_dvd_iff`, `MvPolynomial.X_dvd_iff`:
   divisibility by `monomial k 1`, `Xᵢ ^ n`, and `Xᵢ` in terms of the exponent support.
+* `MvPolynomial.prod_X_dvd_iff`: a product `∏ j ∈ t, Xⱼ` of variables divides `p` iff each `Xⱼ`
+  does.
 * `MvPolynomial.X_pow_dvd_X_pow_mul_iff`: for `i ≠ j`, `Xᵢ ^ k ∣ Xⱼ ^ l * p ↔ Xᵢ ^ k ∣ p`.
 * `MvPolynomial.not_X_dvd_of_constantCoeff_ne_zero`, `MvPolynomial.not_isUnit_X`,
   `MvPolynomial.exists_eq_monomial_mul_and_forall_not_X_dvd`: no variable `Xᵢ` is a unit over a
@@ -80,6 +82,22 @@ coordinate. -/
 theorem X_dvd_iff {i : σ} {p : MvPolynomial σ R} :
     X i ∣ p ↔ ∀ s ∈ p.support, s i ≠ 0 := by
   simpa [Nat.one_le_iff_ne_zero] using X_pow_dvd_iff (i := i) (n := 1) (p := p)
+
+/-- The product `∏ j ∈ t, Xⱼ` of the variables indexed by a finite set `t` divides `p` if and only
+if each of these variables divides `p`. -/
+theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
+    ∏ j ∈ t, X j ∣ p ↔ ∀ j ∈ t, X j ∣ p := by
+  classical
+  refine ⟨fun h j hj ↦ (Finset.dvd_prod_of_mem X hj).trans h, fun h ↦ ?_⟩
+  have hprod : (∏ j ∈ t, X j : MvPolynomial σ R) = monomial (∑ j ∈ t, Finsupp.single j 1) 1 := by
+    simp only [monomial_sum_one, X]
+  rw [hprod, monomial_one_dvd_iff]
+  intro d hd l
+  rw [Finsupp.finsetSum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+  split_ifs with hl
+  · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
+  · exact Nat.zero_le _
 
 /-- A polynomial with nonzero constant term is divisible by no variable `Xᵢ`. -/
 theorem not_X_dvd_of_constantCoeff_ne_zero {p : MvPolynomial σ R}

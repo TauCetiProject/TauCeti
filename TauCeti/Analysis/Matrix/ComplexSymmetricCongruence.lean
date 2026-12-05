@@ -210,16 +210,16 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
     exact mul_le_mul (le_max_right ..) hbi.le (norm_nonneg _)
       ((norm_nonneg _).trans (le_max_right ..))
   · intro x
-    have hbil : A.toBilin'.comp (R H).toLin' (R H).toLin' = H.toBilin' := by
+    have hbil : A.toBilin'.comp (R H).mulVecLin (R H).mulVecLin = H.toBilin' := by
       rw [Matrix.toBilin'_comp, hcon hH]
     rw [← hbil]
     -- Unfold `BilinForm.comp`; `L x` is `L₀ (R H *ᵥ x)` by definition of the composite.
-    change A.toBilin' ((R H).toLin' x) ((R H).toLin' x) = ∑ i, (L x i) ^ 2
+    change A.toBilin' ((R H).mulVecLin x) ((R H).mulVecLin x) = ∑ i, (L x i) ^ 2
     rw [hL₀]
     rfl
   · have hedet : LinearMap.det e.toLinearEquiv.toLinearMap = (R H).det := by
       rw [← LinearMap.det_toMatrix' e.toLinearEquiv.toLinearMap]
-      exact congrArg Matrix.det (LinearMap.toMatrix'_toLin' _)
+      exact congrArg Matrix.det (Matrix.toMatrix'_mulVecLin _)
     have hcomp :
         L.toLinearEquiv.toLinearMap.restrictScalars ℝ =
           (L₀.toLinearMap.restrictScalars ℝ).comp (e.toLinearEquiv.toLinearMap.restrictScalars ℝ) :=

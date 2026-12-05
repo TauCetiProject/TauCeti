@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -37,6 +38,10 @@ Hilbert-space values with Plancherel's theorem transfer to any finite-dimensiona
 * `BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord`: for a basis `(e_j)` of a
   finite-dimensional `F` with coordinate functionals `(c_j)`, every `u ∈ H^{s,p}(E, F)` is
   `∑ⱼ e_j (c_j u)`.
+* `BesselPotentialSpace.toDistr_postcomp_innerSL_complexificationOfRealₗᵢ`: the component along
+  `e` of the complexification of a real field `u` is the complexification of `⟪e, u⟫`; this
+  operator has norm at most `‖e‖`
+  (`BesselPotentialSpace.norm_postcomp_innerSL_complexificationOfRealₗᵢ_le`).
 * `TemperedDistribution.MemSobolev.postcomp`: applying `L` to the values of a tempered
   distribution in `H^{s,p}(E, F)` gives one in `H^{s,p}(E, G)`.
 * `TemperedDistribution.memSobolev_iff_forall_postcomp_coord`: for finite-dimensional `F`,
@@ -131,6 +136,40 @@ theorem sum_postcomp_toSpanSingleton_coord [FiniteDimensional ℂ F] {ι : Type*
     LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
   exact b.sum_repr _
 
+section Complexification
+
+open TauCeti
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
+
+/-- The component along `e` of the complexification of a real `L^q` field `u` is the
+complexification `x ↦ ⟪e, u x⟫` of the component of `u`. -/
+theorem toDistr_postcomp_innerSL_complexificationOfRealₗᵢ {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {w : H^{s, p}(E, WithLp 2 (Complexification X))} {u : Lp X q (volume : Measure E)}
+    (hw : w.toDistr =
+      ((WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp u : Lp _ q volume))
+    (e : X) :
+    (postcomp E s p (innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e)) w).toDistr =
+      ((Complex.ofRealCLM ∘L innerSL ℝ e).compLp u : Lp ℂ q volume) := by
+  ext ψ
+  rw [toDistr_postcomp_apply, hw, ← Lp.toTemperedDistribution_compLp_apply]
+  congr 2
+  refine Lp.ext ?_
+  filter_upwards [(innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e)).coeFn_compLp
+    ((WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp u),
+    (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp u,
+    (Complex.ofRealCLM ∘L innerSL ℝ e).coeFn_compLp u] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, innerSL_apply_apply]
+  exact WithLp.inner_complexificationOfRealₗᵢ e (u x)
+
+/-- Taking the component along `e` of a field with values in a complexification is an operator on
+`H^{s,p}` of norm at most `‖e‖`. -/
+theorem norm_postcomp_innerSL_complexificationOfRealₗᵢ_le (e : X) :
+    ‖postcomp E s p (innerSL ℂ (WithLp.complexificationOfRealₗᵢ X e))‖ ≤ ‖e‖ :=
+  (norm_postcomp_le _).trans_eq (by rw [innerSL_apply_norm, LinearIsometry.norm_map])
+
+end Complexification
+
 end BesselPotentialSpace
 
 /-- **Applying a continuous linear map to the values preserves `H^{s,p}`.** If the tempered
@@ -153,15 +192,7 @@ theorem TemperedDistribution.memSobolev_iff_forall_postcomp_coord [FiniteDimensi
         (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
   refine ⟨fun hf j ↦ hf.postcomp _, fun h ↦ ?_⟩
   have := FiniteDimensional.fintypeBasisIndex b
-  -- `f` is the sum of its coordinates times the basis vectors.
-  have hf : f = ∑ j, PointwiseConvergenceCLM.postcomp _
-      (ContinuousLinearMap.toSpanSingleton ℂ (b j))
-        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
-    ext φ
-    simp only [_root_.sum_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-      ContinuousLinearMap.toSpanSingleton_apply]
-    exact (b.sum_repr (f φ)).symm
-  rw [hf]
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b f]
   exact Finset.sum_induction _ (MemSobolev s p) (fun _ _ ↦ MemSobolev.add)
     (memSobolev_fun_zero E _ s p) fun j _ ↦ (h j).postcomp _
 

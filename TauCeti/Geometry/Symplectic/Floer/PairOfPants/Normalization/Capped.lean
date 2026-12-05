@@ -114,11 +114,6 @@ private theorem periodic_sub_const {H : Puncture → ℝ → M → ℝ} {c : Pun
     Periodic (fun t x ↦ H q t x - c q t) 1 := fun t ↦ funext fun x ↦
   congrArg₂ (· - ·) (congrFun (hH q t) x) (hc q t)
 
-/-- Periodic normalizations `c_q` give period-one target-independent Hamiltonians. -/
-private theorem periodic_const_target {c : Puncture → ℝ → ℝ} (hc : ∀ q, Periodic (c q) 1)
-    (q : Puncture) : Periodic (fun t (_ : M) ↦ c q t) 1 :=
-  fun t ↦ funext fun _ ↦ hc q t
-
 /-- End Hamiltonians are their normalization by `c` plus `c`. -/
 private theorem sub_const_add_const (H : Puncture → ℝ → M → ℝ) (c : Puncture → ℝ → ℝ) :
     (fun q t x ↦ H q t x - c q t + c q t) = H :=
@@ -134,11 +129,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : Puncture → ℝ → V → ℝ}
   {c : Puncture → ℝ → ℝ}
-
-/-- `C¹` normalizations `c_q` give `C¹` target-independent Hamiltonians. -/
-private theorem contDiff_uncurry_const_target (hcs : ∀ q, ContDiff ℝ 1 (c q)) (q : Puncture) :
-    ContDiff ℝ 1 (uncurry fun t (_ : V) ↦ c q t) :=
-  (hcs q).comp contDiff_fst
 
 variable [FiniteDimensional ℝ V]
 
@@ -220,8 +210,8 @@ theorem integrable_hamiltonianCurvature_cappedPerturbation_const (ω : Symplecti
   -- The components of the datum at the target point `0`, as functions of the domain point.
   have hk (v : ℂ) : ContDiff ℝ 1 fun z ↦ cappedPerturbation a L (fun q t (_ : V) ↦ c q t)
       (Complex.equivRealProdCLM.symm z) 0 v :=
-    (contDiff_cappedPerturbation_apply (periodic_const_target hc)
-      (contDiff_uncurry_const_target hcs) a L v).comp (contDiff_id.prodMk contDiff_const)
+    (contDiff_cappedPerturbation_apply (fun q ↦ (hc q).comp (Function.const _))
+      (fun q ↦ (hcs q).fst') a L v).comp (contDiff_id.prodMk contDiff_const)
   have hks (v : ℂ) (w : ℝ × ℝ) : HasCompactSupport fun z ↦ fderiv ℝ (fun z ↦ cappedPerturbation a L
       (fun q t (_ : V) ↦ c q t) (Complex.equivRealProdCLM.symm z) 0 v) z w :=
     (hasCompactSupport_cappedPerturbation_apply a L (fun _ ↦ (0 : V)) v).fderiv_apply ℝ w
@@ -255,8 +245,8 @@ theorem integral_hamiltonianCurvature_cappedPerturbation_const (ω : SymplecticF
       cappedPerturbation_const_target_fun c (0 : V), floerEnergyDensity_def, perturbedFDeriv_const]
     simp
   -- The energy identity for the constant map `0` leaves only the curvature.
-  have h := ω.setIntegral_floerEnergyDensity_cappedPerturbation
-    (periodic_const_target hc) (contDiff_uncurry_const_target hcs) a L isOpen_univ
+  have h := ω.setIntegral_floerEnergyDensity_cappedPerturbation (H := fun q t (_ : V) ↦ c q t)
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hcs q).fst') a L isOpen_univ
     (subset_univ _) contDiffOn_const MeasurableSet.univ (subset_univ _)
     (by rw [hE]; exact integrableOn_zero)
   rw [hE] at h
@@ -288,12 +278,6 @@ open Floer
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {c : Puncture → ℝ → ℝ}
-
-omit [IsManifold I ⊤ M] in
-/-- `C¹` normalizations `c_q` give `C¹` target-independent Hamiltonians on `M`. -/
-private theorem contMDiff_uncurry_const_target (hcs : ∀ q, ContDiff ℝ 1 (c q)) (q : Puncture) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ c q t) :=
-  (hcs q).contMDiff.comp contMDiff_fst
 
 omit [IsManifold I ⊤ M] in
 /-- A component of the capped perturbation is differentiable in the point of the plane chart. -/
@@ -392,8 +376,10 @@ theorem hamiltonianCurvature_cappedPerturbation_add_const (ω : SmoothTwoForm I 
             (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation a L (fun q t (_ : M) ↦ c q t)
             (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  have hc' := periodic_const_target (M := M) hc
-  have hcs' := contMDiff_uncurry_const_target (I := I) (M := M) hcs
+  have hc' : ∀ q, Periodic (fun t (_ : M) ↦ c q t) 1 :=
+    fun q ↦ (hc q).comp (Function.const M)
+  have hcs' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ c q t) :=
+    fun q ↦ (hcs q).contMDiff.comp contMDiff_fst
   rw [cappedPerturbation_add_const_fun H c x, cappedPerturbation_add_const_fun H c x,
     hamiltonianCurvature_add_const ω (differentiableAt_cappedPerturbation_domain hH hHs a L z x 1)
       (differentiableAt_cappedPerturbation_domain hH hHs a L z x Complex.I)
@@ -572,7 +558,7 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le_of_a
   have hGp := periodic_sub_const hH hc
   have hGs (q : Puncture) :
       ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t x ↦ H q t x - c q t) :=
-    (hHs q).sub (contMDiff_uncurry_const_target hcs q)
+    (hHs q).sub ((hcs q).contMDiff.comp contMDiff_fst)
   rw [← sub_const_add_const H c] at hE hR ⊢
   rw [floerEnergyDensity_cappedComparisonPerturbation_add_const] at hE ⊢
   rw [ω.integrable_hamiltonianCurvature_cappedComparisonPerturbation_add_const_iff hGp hGs hc hcs]
@@ -667,7 +653,7 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le_of_a
         2 * ∑ q, B q := by
   -- Write `H_q = (H_q - c_q) + c_q`; the datum built from `H_q - c_q` has the same energy density.
   have hGs (q : Puncture) : ContDiff ℝ 1 (uncurry fun t x ↦ H q t x - c q t) :=
-    (hHs q).sub (contDiff_uncurry_const_target hcs q)
+    (hHs q).sub (hcs q).fst'
   rw [← sub_const_add_const H c, floerEnergyDensity_cappedComparisonPerturbation_add_const] at hE ⊢
   exact ω.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le
     (periodic_sub_const hH hc) hGs hB hR₀ hu hE

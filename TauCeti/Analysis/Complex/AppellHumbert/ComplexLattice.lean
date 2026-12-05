@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -68,6 +69,9 @@ the theta functions, are the same in both conventions.
   the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
   `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
   `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
+* `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
+  `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
+  is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
 
 ## Provenance
 
@@ -148,12 +152,17 @@ private theorem im_hermitianForm_periods (L : PeriodPair) (a b c d : ℤ) :
     (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im = (a * d - b * c : ℤ) ∨
       (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
         (-(a * d - b * c) : ℤ) := by
-  rw [im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
-    TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add, ← mul_neg,
-    ← TauCeti.im_mul_conj_eq_neg_im_conj_mul, mul_div_assoc]
+  have h := TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add (ω₁ := L.ω₁) (ω₂ := L.ω₂) a b c d
+  push_cast at h
+  -- `E` scales by the determinant `a d - b c` under the change of basis.
+  have hscale : (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
+      (a * d - b * c : ℤ) * (hermitianForm L.lattice L.ω₁ L.ω₂).im := by
+    rw [im_hermitianForm, im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
+      TauCeti.im_mul_conj_eq_neg_im_conj_mul, h]
+    push_cast
+    ring
   rcases im_hermitianForm_basis_eq_one_or_eq_neg_one L.lattice L.latticeBasis with hk | hk <;>
-    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, im_hermitianForm] at hk <;>
-    rw [hk]
+    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one] at hk <;> rw [hscale, hk]
   · exact Or.inl (mul_one _)
   · exact Or.inr (by push_cast; ring)
 
@@ -379,5 +388,32 @@ theorem factor_sigmaSignData (l : Λ) (z : ℂ) :
     (sigmaSignData Λ).factor l z =
       sigmaSign Λ l * exp (π * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / covolume Λ) := by
   rw [sigmaSignData_def, factor_appellHumbertData]
+
+/-! ### Norms of twisted translates -/
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for a plane lattice
+Appell–Humbert datum: `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_appellHumbertData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(appellHumbertData Λ χ hχ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  have hform : (appellHumbertData Λ χ hχ).form u u =
+      ((π * ‖u‖ ^ 2 / covolume Λ : ℝ) : ℂ) := by
+    rw [form_appellHumbertData_apply, Complex.conj_mul', ← Complex.ofReal_pow]
+    push_cast
+    ring
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply, map_zero, zero_add, hform,
+    norm_mul, Complex.norm_exp]
+  congr 2
+  rw [neg_re, div_ofNat_re, ofReal_re]
+  ring
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for the datum `(H, ε)`:
+`‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(sigmaSignData Λ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  rw [sigmaSignData_def, norm_twistedTranslate_appellHumbertData_apply_zero]
 
 end ZLattice

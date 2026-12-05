@@ -216,7 +216,7 @@ private theorem exists_eLpNorm_iteratedFDeriv_le_of_ne_finrank {p : ℝ≥0} (hp
   have hpq : p ≤ i * p / j := by
     rw [le_div_iff₀ (by exact_mod_cast hj0), mul_comm (i : ℝ≥0)]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast hji) zero_le
-  rw [ENNReal.inv_natCast_mul_inv_div_eq_coe (by positivity) hj0.ne' hi]
+  rw [ENNReal.inv_natCast_mul_inv_div_eq_coe hj0.ne']
   rcases lt_or_ge (p : ℝ) (finrank ℝ E) with hlt | hge
   · refine exists_eLpNorm_iteratedFDeriv_le_add_sum_of_lt_finrank hp hlt (hji'.trans_le hik).le
       hpq ?_

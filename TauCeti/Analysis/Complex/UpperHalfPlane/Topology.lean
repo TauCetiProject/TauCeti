@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -54,6 +55,7 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 ## Main declarations
 
 * `TauCeti.add_mul_I_mem_upperHalfPlaneSet`: `x + y i ∈ ℂ₊` for `y > 0`.
+* `TauCeti.reProdIm_univ_Ioi_zero`: `ℂ₊ = univ ×ℂ Ioi 0`.
 * `Real.nhdsWithin_upperHalfPlaneSet_neBot`.
 * `Real.tendsto_im_nhdsWithin_upperHalfPlaneSet`,
   `Real.tendsto_re_nhdsWithin_upperHalfPlaneSet`: the coordinates along the half-plane at a
@@ -67,15 +69,19 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_mul_upperHalfPlaneSet`.
 * `TauCeti.mem_frontier_image_upperHalfPlaneSet_of_im_eq_zero`.
 * `TauCeti.notMem_image_upperHalfPlaneSet_of_im_eq_zero`.
-* `TauCeti.im_neg_inv_nonneg`.
+* `TauCeti.im_neg_inv_nonneg`, `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`: the map
+  `w ↦ -w⁻¹` preserves the closed upper half-plane and sends punctured half-discs about `0` to the
+  half-plane outside discs.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
-* `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`, `TauCeti.continuousOn_comp_neg_inv`.
+* `TauCeti.tendsto_neg_inv_cobounded`, `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`,
+  `TauCeti.continuousOn_comp_neg_inv`.
 * `TauCeti.continuousOn_update_comp_const_sub_inv`,
   `TauCeti.tendsto_update_comp_const_sub_inv_cobounded`,
   `TauCeti.insert_image_update_comp_const_sub_inv`,
   `TauCeti.injOn_update_comp_const_sub_inv`: moving infinity to a real point.
 * `TauCeti.continuousOn_update_div_sub_neg_inv`, `TauCeti.injOn_update_div_sub_neg_inv`: the
   reciprocal `b / (f (-w⁻¹) - c)`, extended by `0` at the origin.
+* `TauCeti.upperHalfPlaneOpens`: the upper half-plane as an open subset of `ℂ`.
 * `TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff`.
 * `TauCeti.UpperHalfPlane.closure_preimage_re`, `closure_setOfPred_lt_re`,
   `closure_setOfPred_re_lt`.
@@ -99,6 +105,12 @@ open Bornology Complex Filter Metric Set Topology UpperHalfPlane
 theorem TauCeti.add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
     (x : ℂ) + y * Complex.I ∈ upperHalfPlaneSet := by
   simpa using hy
+
+/-- The upper half-plane is the product `univ ×ℂ Ioi 0` of the real line and the positive
+half-line. -/
+theorem TauCeti.reProdIm_univ_Ioi_zero :
+    (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
+  ext; simp [upperHalfPlaneSet, mem_reProdIm]
 
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/
@@ -249,6 +261,15 @@ theorem im_neg_inv_pos {w : ℂ} : 0 < (-w⁻¹).im ↔ 0 < w.im := by
   · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
     rw [him, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
 
+/-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
+`{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/
+theorem mapsTo_neg_inv_inter_ball_diff_singleton (R : ℝ) :
+    MapsTo (fun w : ℂ ↦ -w⁻¹) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}))
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) := fun w hw ↦
+  ⟨im_neg_inv_nonneg.2 hw.1, by
+    simpa [mem_compl_iff, mem_closedBall_zero_iff, norm_neg] using
+      mapsTo_inv_ball_diff_singleton_compl_closedBall (𝕜 := ℂ) R hw.2⟩
+
 /-- For real `c`, the Möbius map `z ↦ c - z⁻¹`, which sends `0` to infinity and infinity to `c`, is
 a bijection of the open upper half-plane. -/
 theorem bijOn_const_sub_inv_upperHalfPlaneSet (c : ℝ) :
@@ -279,6 +300,17 @@ theorem tendsto_const_sub_inv_nhdsWithin_zero (c : ℝ) :
       (tendsto_inv₀_nhdsNE_zero.mono_left (nhdsWithin_mono _ fun _ hz => hz.2)),
     tendsto_principal.mpr (eventually_nhdsWithin_of_forall fun _ hz =>
       (im_const_sub_inv_nonneg c).mpr hz.1)⟩
+
+/-- `z ↦ -z⁻¹` carries the closed upper half-plane near infinity to the punctured closed upper
+half-plane near `0`. -/
+theorem tendsto_neg_inv_cobounded :
+    Tendsto (fun z : ℂ => -z⁻¹) (cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im})
+      (𝓝[{z : ℂ | 0 ≤ z.im} \ {0}] 0) := by
+  refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+  · simpa using (tendsto_inv₀_cobounded (α := ℂ)).neg.mono_left inf_le_left
+  · filter_upwards [(eventually_ne_cobounded 0).filter_mono inf_le_left,
+      mem_inf_of_right (mem_principal_self _)] with z hz0 hz
+    exact ⟨im_neg_inv_nonneg.mpr hz, by simpa using hz0⟩
 
 /-- `w ↦ -w⁻¹` carries the closed upper half-plane near `0` to the closed upper half-plane near
 infinity, so a limit of `f` at infinity in the closed upper half-plane is a limit of `w ↦ f (-w⁻¹)`
@@ -408,6 +440,20 @@ theorem injOn_update_div_sub_neg_inv {f : ℂ → ℂ} {r : ℝ} {c b : ℂ} (hb
   have h' := congrArg (·⁻¹) h
   simp only [inv_div, div_left_inj₀ hb, sub_left_inj] at h'
   simpa using hfi (im_neg_inv_nonneg.mpr hw₁.1.2) (im_neg_inv_nonneg.mpr hw₂.1.2) h'
+
+/-- The upper half-plane `{z | 0 < z.im}` as an open subset of `ℂ`. -/
+def upperHalfPlaneOpens : TopologicalSpace.Opens ℂ :=
+  ⟨upperHalfPlaneSet, isOpen_upperHalfPlaneSet⟩
+
+/-- The underlying set of `TauCeti.upperHalfPlaneOpens` is `UpperHalfPlane.upperHalfPlaneSet`. -/
+@[simp]
+theorem coe_upperHalfPlaneOpens : (upperHalfPlaneOpens : Set ℂ) = upperHalfPlaneSet :=
+  (rfl)
+
+/-- Membership in `TauCeti.upperHalfPlaneOpens` is positivity of the imaginary part. -/
+@[simp]
+theorem mem_upperHalfPlaneOpens {z : ℂ} : z ∈ upperHalfPlaneOpens ↔ 0 < z.im :=
+  Iff.rfl
 
 end TauCeti
 

@@ -63,7 +63,8 @@ then lie over a compact set `K'`. Take finitely many compactly supported section
 forming a Parseval frame of every fibre over `K'` (`IsCompact.exists_sum_inner_smul_apply_eq`), so
 that `y = ½ ∑ᵢ ⟪sᵢ(x), y⟫_ℂ sᵢ(x)` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`). Applying the
 complex-linear functional `ℓ ∘ t'ₓ`, the entry is a sum of smooth multiples of the operators
-`f ↦ ⟪s, Q (f σ)⟫_ℂ` for the compactly supported sections `s = sᵢ`.
+`f ↦ ⟪s, Q (f σ)⟫_ℂ` for the compactly supported sections `s = sᵢ`
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
 Each of these is a properly supported formal adjoint, for `μ`, of the scalar operator
 `g ↦ ⟪σ, P (g s)⟫_ℂ`: the Hermitian metrics are conjugate-linear in the first argument and
@@ -116,6 +117,9 @@ so it is a classical pseudodifferential operator of order `m` by the first part 
 * `TauCeti.isSectionClassicalEllipticAt_iff_of_isFormalAdjoint`,
   `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the formal adjoint is elliptic
   exactly where `P` is.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
+  `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`: the same on a compact
+  manifold for bundles with Hermitian metrics and a formal adjoint for them.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`: on a compact
   manifold of positive dimension, every classical pseudodifferential operator between bundles has a
   formal adjoint, which is a classical pseudodifferential operator of the same order.
@@ -164,46 +168,17 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E] in
 /-- Reading `P` along a section `s` of `E` and pairing the result with a compactly supported section
-`σ` of `F`, `f ↦ ⟪σ, P (f · s)⟫_ℂ`, gives a classical pseudodifferential operator of order `m`: over
-the support of `σ`, the pairing with `σ` is a sum of cut-off frame coefficients with smooth
-coefficients. -/
+`σ` of `F`, `f ↦ ⟪σ, P (f · s)⟫_ℂ`, gives a classical pseudodifferential operator of order `m`. -/
 theorem complexInnerSection_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hσ : IsCompact σ.tsupport) :
     complexInnerSection σ ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ ∈
-      classicalPseudodifferentialOperators m := by
-  set b := Module.finBasis ℂ W
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hsum⟩ :=
-    hσ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b
-  have heq : complexInnerSection σ ∘ₗ P ∘ₗ
-      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ s).restrictScalars
-        ℂ =
-      ∑ i, ∑ j, LinearMap.mulLeft ℂ (complexInnerSection σ
-        ((trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b j))) ∘ₗ
-          ((trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-            (b.coord j).toContinuousLinearMap ∘ₗ P ∘ₗ
-              (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) := by
-    refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.toSpanSingleton_apply, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-      Finset.sum_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-      complexInnerSection_apply]
-    by_cases hx : x ∈ σ.tsupport
-    · -- Over the support of `σ`, `P (f s)` is the sum of its cut-off frame expansion.
-      rw [← hsum (P (f • s)) x hx, ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, smul_eq_mul, mul_comm]
-    · simp only [extendRCLike_innerₗ_apply, σ.eq_zero_of_notMem_tsupport hx, inner_zero_left,
-        Complex.ofReal_zero, mul_zero, sub_zero, zero_mul, Finset.sum_const_zero]
-  rw [heq]
-  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
-    (cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators _ _ _ _
-      hP s) _
+      classicalPseudodifferentialOperators m :=
+  comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators_of_apply_eq hP s
+    (complexInnerSection_apply σ) hσ fun x hx ↦ LinearMap.ext fun v ↦ by
+      simp [Module.Dual.extendRCLike_apply, σ.eq_zero_of_notMem_tsupport hx]
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -223,12 +198,6 @@ private theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
         (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) u x) (v x) ∂μ =
       ∫ x, inner ℂ (u x) ((complexInnerSection s ∘ₗ Q ∘ₗ
         (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ) v x) ∂μ := by
-  have ha : IsCompact (u • s).tsupport := hs.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra u s).trans inter_subset_right)
-  have hb : IsCompact (v • σ).tsupport := hσ.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra v σ).trans inter_subset_right)
   -- Pointwise, the two integrands are the complex pairings of
   -- `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`.
   have h₁ (x : M) : inner ℂ (complexInnerSection σ (P (u • s)) x) (v x) =
@@ -242,7 +211,9 @@ private theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
       ContMDiffSection.smul_apply_of_normedAlgebra, extendRCLike_innerₗ_smul_left (hE x)]
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, h₁, h₂]
-  exact hPQ.integral_complexInnerSection_eq ha hb
+  exact hPQ.integral_complexInnerSection_eq
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_normedAlgebra u hs)
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_normedAlgebra v hσ)
 
 /-- Reading `Q` along a compactly supported section `σ` of `F` and pairing the result with a
 compactly supported section `s` of `E`, `f ↦ ⟪s, Q (f · σ)⟫_ℂ`, gives a classical
@@ -285,48 +256,27 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
-  refine mem_sectionClassicalPseudodifferentialOperators_iff.2
-    ⟨hQ, fun t _ ψ hψ w t' _ χ hχ ℓ ↦ ?_⟩
-  refine mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
-    ⟨hQ.sectionEntry t ψ hψ w t' χ hχ ℓ, fun K hK ↦ ?_⟩
-  -- On functions supported in `K`, the cut-off frame section `ψ t⁻¹ w` may be replaced by a
-  -- section `σ` with compact support. The outputs `Q (f σ)` are then supported in a compact set
-  -- `K'`, which has a finite Parseval frame `(s i)` of compactly supported sections
-  -- (`IsCompact.exists_sum_inner_smul_apply_eq`).
-  obtain ⟨σ, hσ, hfσ⟩ :=
-    hK.exists_isCompact_tsupport_forall_smul_eq ℂ (t.cutoffFrameSection ψ hψ w)
-  obtain ⟨K', hK', hQK', -⟩ := isSectionProperlySupported_iff.1 hQ K hK
+  refine mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum hQ
+    fun σ hσ K' hK' t' _ χ hχ ℓ ↦ ?_
+  -- The compact set `K'` has a finite Parseval frame `(s i)` of compactly supported sections
+  -- (`IsCompact.exists_sum_inner_smul_apply_eq`). Expanding `y` in it, `χ λ(y)` for `λ = ℓ ∘ t'ₓ`
+  -- is a sum of multiples of the pairings of `y` with the sections `s i`, each of which, read
+  -- along `σ`, is a pseudodifferential operator of order `m`.
   obtain ⟨N, s, hs, hpars⟩ := hK'.exists_sum_inner_smul_apply_eq
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  -- The entry of `Q` at `x` is `χ λ(y)` for `y = Q (f σ) x` and `λ = ℓ ∘ t'ₓ`. Expanding `y` in
-  -- the Parseval frame `(s i)`, it is a sum of multiples of the pairings of `y` with the sections
-  -- `s i`, each of which is a pseudodifferential operator of order `m`.
-  set coef : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun i ↦ (2⁻¹ : ℂ) • t'.cutoffFrameCoeff χ hχ ℓ (s i)
-  refine ⟨∑ i, LinearMap.mulLeft ℂ (coef i) ∘ₗ (complexInnerSection (s i) ∘ₗ Q ∘ₗ
-      (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ),
-    sum_mem fun i _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
-        (hs i) hσ) _,
-    fun f hf ↦ ContMDiffMap.ext fun x ↦ ?_⟩
-  simp only [sectionEntry_apply, hfσ f hf, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-    Finset.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
-    complexInnerSection_apply]
-  by_cases hy : Q (f • σ) x = 0
-  · simp [hy]
-  have hxK' : x ∈ K' := hQK' (f • σ)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f σ).trans
-      (inter_subset_left.trans hf))
-    (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hy)
-  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hxK') (Q (f • σ) x)
-  generalize Q (f • σ) x = y at h ⊢
-  replace h := congrArg (fun y ↦ ℓ (t'.continuousLinearMapAt ℂ x y)) h
+  refine ⟨N, fun i ↦ (2⁻¹ : ℂ) • t'.cutoffFrameCoeff χ hχ ℓ (s i),
+    fun i ↦ complexInnerSection (s i), fun i ↦
+      complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
+        (hs i) hσ,
+    fun i y x hy ↦ by simp [hy], fun y x hx ↦ ?_⟩
+  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hx) (y x)
+  simp only [complexInnerSection_apply, ContMDiffMap.complex_smul_apply,
+    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  generalize y x = z at h ⊢
+  replace h := congrArg (fun z ↦ ℓ (t'.continuousLinearMapAt ℂ x z)) h
   simp only [map_sum, map_smul, smul_eq_mul] at h
-  simp only [coef, ContMDiffMap.complex_smul_apply, Trivialization.cutoffFrameCoeff_apply,
-    Complex.real_smul]
-  calc (χ x : ℂ) * ℓ (t'.continuousLinearMapAt ℂ x y)
-      = 2⁻¹ * χ x * (2 * ℓ (t'.continuousLinearMapAt ℂ x y)) := by ring
+  calc (χ x : ℂ) * ℓ (t'.continuousLinearMapAt ℂ x z)
+      = 2⁻¹ * χ x * (2 * ℓ (t'.continuousLinearMapAt ℂ x z)) := by ring
     _ = _ := by
       rw [← h, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -336,9 +286,7 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E] in
 /-- The principal symbol at `ξ ∈ T*ₓM` of `f ↦ ⟪σ, P (f · s)⟫_ℂ`
 (`TauCeti.complexInnerSection_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators`)
-is `⟪σ(x), σ_m(P)(x, ξ) s(x)⟫_ℂ`: near `x` the pairing with `σ` is a combination of the frame
-coefficients of the preferred trivialization of `F` at `x`, whose principal symbols are read off
-from `σ_m(P)` by `TauCeti.classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton`. -/
+is `⟪σ(x), σ_m(P)(x, ξ) s(x)⟫_ℂ`. -/
 theorem classicalPrincipalSymbol_complexInnerSection_comp_comp_toSpanSingleton
     [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
@@ -347,45 +295,10 @@ theorem classicalPrincipalSymbol_complexInnerSection_comp_comp_toSpanSingleton
     classicalPrincipalSymbol m (complexInnerSection σ ∘ₗ P ∘ₗ
         (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) x ξ =
       Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (σ x))
-        (sectionClassicalPrincipalSymbol m P x ξ (s x)) := by
-  set t' := trivializationAt W F x
-  set b := Module.finBasis ℂ W
-  have hx : x ∈ t'.baseSet := FiberBundle.mem_baseSet_trivializationAt W F x
-  obtain ⟨ρ, hρ, hρx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (t'.open_baseSet.mem_nhds hx)
-  -- Near `x`, where `ρ = 1`, the pairing with `σ` is the combination of the frame coefficients
-  -- `ρ bⱼ*(t' ·)` with the smooth coefficients `gⱼ = ⟪σ, ρ t'⁻¹ bⱼ⟫_ℂ`.
-  set g : Fin (Module.finrank ℂ W) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun j ↦ complexInnerSection σ (t'.cutoffFrameSection ρ hρ (b j))
-  have hA (j : Fin (Module.finrank ℂ W)) :=
-    cutoffFrameCoeff_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators t' ρ hρ
-      (b.coord j).toContinuousLinearMap hP s
-  have hloc : ∀ᶠ y in 𝓝 x, ∀ f, (complexInnerSection σ ∘ₗ P ∘ₗ
-      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ s).restrictScalars
-        ℂ) f y =
-      (∑ j, LinearMap.mulLeft ℂ (g j) ∘ₗ t'.cutoffFrameCoeff ρ hρ (b.coord j).toContinuousLinearMap
-        ∘ₗ P ∘ₗ (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) f y := by
-    filter_upwards [hρx, t'.open_baseSet.mem_nhds hx] with y hρy hy f
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearMap.toSpanSingleton_apply, LinearMap.sum_apply, LinearMap.mulLeft_apply,
-      ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-      complexInnerSection_apply, g, Trivialization.cutoffFrameCoeff_apply,
-      Trivialization.cutoffFrameSection_apply, hρy, one_smul]
-    conv_lhs => rw [← t'.sum_repr_smul_symmL b hy (P (f • s) y)]
-    simp [t'.symmL_apply (R := ℂ) hy, mul_comm]
-  rw [classicalPrincipalSymbol_eq_of_eventually_apply_eq
-      (complexInnerSection_comp_comp_toSpanSingleton_mem_classicalPseudodifferentialOperators hP s
-        hσ)
-      (Submodule.sum_mem _ fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators (hA j) _)
-      hloc ξ,
-    classicalPrincipalSymbol_sum _
-      fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators (hA j) _]
-  conv_rhs => rw [← t'.sum_repr_smul_symmL b hx (sectionClassicalPrincipalSymbol m P x ξ (s x))]
-  simp only [map_sum, map_smul, smul_eq_mul]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [classicalPrincipalSymbol_mulLeft_comp (hA j),
-    classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton hP]
-  simp [g, hρx.self_of_nhds, t'.symmL_apply (R := ℂ) hx, mul_comm]
+        (sectionClassicalPrincipalSymbol m P x ξ (s x)) :=
+  classicalPrincipalSymbol_comp_comp_toSpanSingleton_of_apply_eq hP s
+    (complexInnerSection_apply σ) hσ (fun y hy ↦ LinearMap.ext fun v ↦ by
+      simp [Module.Dual.extendRCLike_apply, σ.eq_zero_of_notMem_tsupport hy]) x ξ
 
 /-- **The principal symbol of a formal adjoint is the adjoint of the principal symbol.** Under the
 hypotheses of `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`, if `Q`
@@ -657,5 +570,75 @@ theorem IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdj
     (.of_compactSpace Q) hPQ).2 hPe, hPQ⟩
 
 end Adjoint
+
+/-! ### Formal adjoints for Hermitian metrics on a compact manifold -/
+
+section Hermitian
+
+open scoped InnerProductSpace
+
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+  {G : M → Type*} [TopologicalSpace (TotalSpace V G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle V G] [VectorBundle ℝ V G] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace W G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℂ (G' x)] [FiberBundle W G'] [VectorBundle ℝ W G'] [VectorBundle ℂ W G']
+  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)] {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+
+/-- **Formal adjoints for Hermitian metrics.** Let `G` and `G'` be smooth complex vector bundles of
+finite rank over a compact manifold `M` modelled on `ℝⁿ`, whose fibres carry Hermitian inner
+products with smooth real parts `Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`), and let `μ` be a
+measure on `M`, finite on compact sets, with a smooth positive density. If
+`P : Γ(G) → Γ(G')` is a classical pseudodifferential operator of order `m` and
+`∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ` for all smooth sections `u` and `v`, then `Q` is a classical
+pseudodifferential operator of order `m`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    Q ∈ sectionClassicalPseudodifferentialOperators m := by
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').2 hPQ
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  -- Multiplication by `i` preserves the real parts of the Hermitian metrics.
+  exact mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+    (IsSectionProperlySupported.of_compactSpace Q) hPQ'
+
+/-- **The formal adjoint for Hermitian metrics of an elliptic operator is elliptic.** Under the
+hypotheses of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`, `Q` is
+elliptic exactly when `P` is. -/
+theorem isSectionClassicalElliptic_iff_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    IsSectionClassicalElliptic m Q ↔ IsSectionClassicalElliptic m P := by
+  have hPQ' := (LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hG hG').2 hPQ
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  exact isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+    (IsSectionProperlySupported.of_compactSpace Q) hPQ'
+
+end Hermitian
 
 end TauCeti
