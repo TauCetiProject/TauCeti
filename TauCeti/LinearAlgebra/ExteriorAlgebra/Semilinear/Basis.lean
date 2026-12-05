@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Action of semilinear exterior algebra maps on exterior bases
@@ -126,10 +127,7 @@ theorem semilinearMap_surjective_of_basis {κ : Type w₂} (f : M →ₛₗ[a] M
     (b' : Module.Basis κ R' M') (h : ∀ k, b' k ∈ Set.range f) (ha : Function.Surjective a) :
     Function.Surjective (semilinearMap f) := by
   have : RingHomSurjective a := ⟨ha⟩
-  exact semilinearMap_surjective f ha <| LinearMap.range_eq_top.mp <|
-    eq_top_iff.mpr <| b'.span_eq ▸ Submodule.span_le.mpr <| by
-      rintro _ ⟨k, rfl⟩
-      exact h k
+  exact semilinearMap_surjective f ha (f.surjective_of_span_range_eq_top b'.span_eq h)
 
 end BasisProperties
 
