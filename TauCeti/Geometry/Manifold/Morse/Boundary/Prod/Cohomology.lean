@@ -89,6 +89,8 @@ product of graded rings.
 * `TauCeti.signedMorseCochainCrossProduct_single`,
   `TauCeti.signedMorseCochainCrossProduct_single_of_ne`: the values of the cross product of
   cochains.
+* `TauCeti.signedMorseCochainExtension_signedMorseCochainCrossProduct`: the extension of a cross
+  product of cochains is the cross product of their extensions.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
@@ -207,6 +209,25 @@ theorem signedMorseCochainCrossProduct_single_of_ne {i j n : ℕ} (hn : i + j = 
       0 := by
   rw [signedMorseCochainCrossProduct_apply, signedMorseCochainRestriction_single, one_smul,
     morseCrossProduct_apply_single, signedMorseCochainExtension_single_of_ne _ _ hp, zero_mul]
+
+/-- **The extension of a cross product of cochains.** The extension of the cross product `a × b` of
+integral cochains of degrees `i` and `j` is the cross product of the extensions of `a` and `b`: the
+latter already vanishes at the critical points of index other than `i + j`
+(`TauCeti.morseCrossProduct_apply_single_eq_zero`). -/
+theorem signedMorseCochainExtension_signedMorseCochainCrossProduct [FiniteDimensional ℝ E]
+    [FiniteDimensional ℝ E'] (hf' : IsMorse 𝓘(ℝ, E) f) (hg' : IsMorse 𝓘(ℝ, E') g) {i j n : ℕ}
+    (hn : i + j = n)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R)
+    (b : ({q : criticalPoints 𝓘(ℝ, E') g // manifoldMorseIndex 𝓘(ℝ, E') g q = j} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension (f ∘ Prod.fst + g ∘ Prod.snd) R n
+        (signedMorseCochainCrossProduct f g hf hg R i j n hn a b) =
+      morseCrossProduct f g R hf hg (signedMorseCochainExtension f R i a)
+        (signedMorseCochainExtension g R j b) := by
+  rw [signedMorseCochainCrossProduct_apply]
+  exact signedMorseCochainExtension_signedMorseCochainRestriction n fun _ hP ↦
+    morseCrossProduct_apply_single_eq_zero hf' hg'
+      (fun _ hp ↦ signedMorseCochainExtension_single_of_ne _ a hp 1)
+      (fun _ hq ↦ signedMorseCochainExtension_single_of_ne _ b hq 1) (hn ▸ hP)
 
 end Cochain
 
