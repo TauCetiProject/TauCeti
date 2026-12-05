@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.ExternalTensor
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Volume
+public import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -35,6 +36,9 @@ of its values. Along `M` the connection `∇¹ ⊠ ∇²` differentiates only th
 Riemannian volume of `M × N`, which is the product of the volumes (`TauCeti.riemannianVolume_prod`),
 gives, for `u, u' ∈ H¹(V)` and `v, v' ∈ H¹(W)` with values `[u]` in `L²`,
 
+* `[u ⊗ v](x, y) = [u](x) ⊗ [v](y)`, that is, `[u ⊗ v]` is the pointwise tensor
+  `TauCeti.LpSection.prodTmul [u] [v]` of `L²` sections, transported along
+  `TauCeti.riemannianVolume_prod` (`CovariantDerivative.SobolevH1.toLp_externalTensor`);
 * `⟪[u ⊗ v], [u' ⊗ v']⟫_{L²} = ⟪[u], [u']⟫_{L²} ⟪[v], [v']⟫_{L²}`
   (`CovariantDerivative.SobolevH1.inner_toLp_externalTensor`);
 * `Q(u ⊗ v, u' ⊗ v') = Q(u, u') ⟪[v], [v']⟫_{L²} + ⟪[u], [u']⟫_{L²} Q(v, v')` for the energy forms
@@ -43,9 +47,12 @@ gives, for `u, u' ∈ H¹(V)` and `v, v' ∈ H¹(W)` with values `[u]` in `L²`,
   `= ⟪u, u'⟫_{H¹} ⟪[v], [v']⟫_{L²} + ⟪[u], [u']⟫_{L²} ⟪v, v'⟫_{H¹}`
   (`CovariantDerivative.SobolevH1.inner_externalTensor_add_inner_toLp`).
 
-The last identity says that on pure tensors the `H¹` norm of `V ⊠ W` is the norm of the
-intersection of the completed tensor products `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)`:
-`‖u ⊗ v‖²_{H¹} + ‖[u ⊗ v]‖²_{L²} = ‖u ⊗ [v]‖²_{H¹ ⊗̂ L²} + ‖[u] ⊗ v‖²_{L² ⊗̂ H¹}`. In particular
+The last identity says that on pure tensors the square of the norm of the intersection of the
+completed tensor products `H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)` is the `H¹` norm squared plus the
+`L²` norm squared:
+`‖u ⊗ [v]‖²_{H¹ ⊗̂ L²} + ‖[u] ⊗ v‖²_{L² ⊗̂ H¹} = ‖u ⊗ v‖²_{H¹} + ‖[u ⊗ v]‖²_{L²}`. Since
+`‖[w]‖_{L²} ≤ ‖w‖_{H¹}` (`CovariantDerivative.SobolevH1.norm_toLp_le`), the intersection norm and
+the `H¹` norm of `V ⊠ W` are equivalent on pure tensors, within a factor of `√2`. In particular
 `‖u ⊗ v‖_{H¹} ≤ ‖u‖_{H¹} ‖v‖_{H¹}` (`CovariantDerivative.SobolevH1.norm_externalTensor_le`). These
 identities are the bundle form of the comparison of `H¹` of a product with the common domain of the
 amplified operators `D_P ⊗ 1` and `1 ⊗ D_Q` of the two factors, as needed for the external product
@@ -91,33 +98,6 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDim
   [∀ y, FiniteDimensional ℝ (W y)]
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W] [VectorBundle ℝ G W]
   (cov₁ : CovariantDerivative I F V) (cov₂ : CovariantDerivative J G W)
-
-/-- **The pointwise energy of pure tensors.** For the external tensor product connection and the
-product metric, `⟪∇(s ⊗ t), ∇(s' ⊗ t')⟫ = ⟪∇s, ∇s'⟫ ⟪t, t'⟫ + ⟪s, s'⟫ ⟪∇t, ∇t'⟫`. -/
-theorem innerCovariantDerivative_externalTensor_tmul [ContMDiffVectorBundle 1 F V I]
-    [ContMDiffVectorBundle 1 G W J] {s s' : Π x : M, V x} {t t' : Π y : N, W y} {p : M × N}
-    (hs : MDiffAt (T% s) p.1) (hs' : MDiffAt (T% s') p.1) (ht : MDiffAt (T% t) p.2)
-    (ht' : MDiffAt (T% t') p.2) :
-    (cov₁.externalTensor cov₂).innerCovariantDerivative
-        (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q))
-        (fun q ↦ (s' q.1 ⊗ₜ[ℝ] t' q.2 : ExternalTensor ℝ V W q)) p =
-      cov₁.innerCovariantDerivative s s' p.1 * ⟪t p.2, t' p.2⟫_ℝ +
-        ⟪s p.1, s' p.1⟫_ℝ * cov₂.innerCovariantDerivative t t' p.2 := by
-  -- Orthonormal bases of the factors combine into an orthonormal basis of the product, whose
-  -- vectors lie in one factor each.
-  let b₁ := stdOrthonormalBasis ℝ (TangentSpace I p.1)
-  let b₂ := stdOrthonormalBasis ℝ (TangentSpace J p.2)
-  rw [innerCovariantDerivative_eq_sum _ _ _ p
-      ((b₁.prod b₂).map (tangentSpaceProdLinearIsometryEquiv p).symm), Fintype.sum_sum_type,
-    innerCovariantDerivative_eq_sum cov₁ s s' p.1 b₁,
-    innerCovariantDerivative_eq_sum cov₂ t t' p.2 b₂, Finset.sum_mul, Finset.mul_sum]
-  simp only [OrthonormalBasis.map_apply, tangentSpaceProdLinearIsometryEquiv_symm_apply,
-    OrthonormalBasis.prod_apply, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
-    LinearMap.inl_apply, LinearMap.inr_apply, tangentSpaceProdEquiv_symm_apply,
-    externalTensor_tmul_apply_mk_zero cov₁ cov₂ hs ht,
-    externalTensor_tmul_apply_mk_zero cov₁ cov₂ hs' ht',
-    externalTensor_tmul_apply_zero_mk cov₁ cov₂ hs ht,
-    externalTensor_tmul_apply_zero_mk cov₁ cov₂ hs' ht', ExternalTensor.inner_tmul]
 
 namespace SobolevH1
 
@@ -311,6 +291,51 @@ theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.Sobol
       ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ :=
   innerSL_toLp_externalTensor cov₁ cov₂ u u' v v'
 
+/-- **The value in `L²` of an external tensor product of `H¹` sections** is the pointwise tensor
+`(x, y) ↦ [u] x ⊗ [v] y` of the values of the factors (`TauCeti.LpSection.prodTmul`), transported
+from the product of the Riemannian volumes to the Riemannian volume of `M × N` along
+`TauCeti.riemannianVolume_prod`. -/
+theorem toLp_externalTensor (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) :
+    toLp _ (externalTensor cov₁ cov₂ u v) =
+      cast (congrArg (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ)
+        (riemannianVolume_prod (I := I) (J := J)).symm)
+        (LpSection.prodTmul (toLp cov₁ u) (toLp cov₂ v)) := by
+  -- The transport along an equality of measures is continuous and keeps representatives.
+  have hcont {μ₁ μ₂ : Measure (M × N)} (h : μ₁ = μ₂) :
+      Continuous (cast (congrArg
+        (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ) h)) := by
+    subst h
+    exact continuous_id
+  have hext {μ₁ : Measure (M × N)} (h : μ₁ = riemannianVolume (I.prod J) (M × N))
+      (f : LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2
+        (riemannianVolume (I.prod J) (M × N)))
+      (g : LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ₁)
+      (hfg : ∀ᵐ p ∂μ₁, f p = g p) :
+      f = cast (congrArg
+        (fun μ ↦ LpSection ℝ (ProjectiveTensor ℝ F G) (ExternalTensor ℝ V W) 2 μ) h) g := by
+    subst h
+    exact LpSection.ext _ _ hfg
+  simp only [← LpSection.prodTmulL_apply]
+  induction u using induction_on with
+  | hp => exact isClosed_eq (by fun_prop) ((hcont riemannianVolume_prod.symm).comp' (by fun_prop))
+  | h s =>
+  induction v using induction_on with
+  | hp => exact isClosed_eq (by fun_prop) ((hcont riemannianVolume_prod.symm).comp' (by fun_prop))
+  | h t =>
+    rw [externalTensor_ofSmooth_ofSmooth, LpSection.prodTmulL_apply]
+    refine hext riemannianVolume_prod.symm _ _ ?_
+    have h₁ : ∀ᵐ p ∂(riemannianVolume I M).prod (riemannianVolume J N),
+        toLp _ (ofSmooth (cov₁.externalTensor cov₂) (s.externalTensor t)) p =
+          s.externalTensor t p := by
+      rw [← riemannianVolume_prod]
+      exact toLp_ofSmooth_ae_eq _
+    filter_upwards [h₁, Measure.quasiMeasurePreserving_fst.ae (toLp_ofSmooth_ae_eq (cov := cov₁) s),
+      Measure.quasiMeasurePreserving_snd.ae (toLp_ofSmooth_ae_eq (cov := cov₂) t),
+      LpSection.coeFn_prodTmul (toLp cov₁ (ofSmooth cov₁ s)) (toLp cov₂ (ofSmooth cov₂ t))]
+      with p h₁ h₂ h₃ h₄
+    rw [h₁, h₄, ContMDiffSection.externalTensor_apply]
+    exact congrArg₂ (fun a b ↦ (a ⊗ₜ[ℝ] b : ExternalTensor ℝ V W p)) h₂.symm h₃.symm
+
 /-- `energyForm_externalTensor`, with the inner products written through `innerSL`. -/
 private theorem energyForm_externalTensor_innerSL (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
     energyForm (externalTensor cov₁ cov₂ u v) (externalTensor cov₁ cov₂ u' v') =
@@ -343,8 +368,9 @@ theorem energyForm_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.Sobol
 /-- **The `H¹` inner product of external tensor products of `H¹` sections**:
 `⟪u ⊗ v, u' ⊗ v'⟫_{H¹} + ⟪[u ⊗ v], [u' ⊗ v']⟫`
 `= ⟪u, u'⟫_{H¹} ⟪[v], [v']⟫ + ⟪[u], [u']⟫ ⟪v, v'⟫_{H¹}`.
-On pure tensors, the `H¹` norm of `V ⊠ W` is thus the norm of the intersection of
-`H¹(V) ⊗̂ L²(W)` and `L²(V) ⊗̂ H¹(W)`. -/
+On pure tensors, the squared norm of the intersection of `H¹(V) ⊗̂ L²(W)` and
+`L²(V) ⊗̂ H¹(W)` is thus `‖u ⊗ v‖²_{H¹} + ‖[u ⊗ v]‖²_{L²}`, which lies between `‖u ⊗ v‖²_{H¹}` and
+`2 ‖u ⊗ v‖²_{H¹}`. -/
 theorem inner_externalTensor_add_inner_toLp (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
     ⟪externalTensor cov₁ cov₂ u v, externalTensor cov₁ cov₂ u' v'⟫_ℝ +
         ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ (externalTensor cov₁ cov₂ u' v')⟫_ℝ =
