@@ -329,9 +329,10 @@ def indFrobenius (Φ' : V →ₛₗ[τ] V) :
     obtain ⟨j, rfl⟩ := (finRotate f).surjective i
     simp only [IndSpace.mk_apply, Equiv.symm_apply_apply, IndSpace.smul_apply, RingHom.coe_coe]
     split_ifs with h
-    · rw [Fin.coe_finRotate_eq_ite, ite_eq_left h, map_smulₛₗ, apply_eq_iterate_of_eq_pow hτ,
+    · have hfj : f - j = 1 := by omega
+      rw [Fin.coe_finRotate_eq_ite, ite_eq_left h, map_smulₛₗ, apply_eq_iterate_of_eq_pow hτ,
         RingHom.coe_coe, LeftInverse.iterate_iterate_of_ge (fun x => σ.apply_symm_apply x)
-          j.isLt.le, show f - j = 1 by omega, iterate_one, iterate_zero_apply]
+          j.isLt.le, hfj, iterate_one, iterate_zero_apply]
     · rw [Fin.coe_finRotate_of_add_one_lt (by omega), iterate_succ_apply, σ.symm_apply_apply]
 
 /-- The copy of index `i` of the induced Frobenius is the copy of the preceding index
@@ -499,14 +500,15 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
   have hle : f * k + f ≤ r * f := by
     rw [← Nat.mul_succ, Nat.mul_comm r f]; exact Nat.mul_le_mul_left f hk
   by_cases hj1 : (j : ℕ) + 1 = f
-  · have hcond : (j : ℕ) + f * k + 1 = r * f ↔ (k : ℕ) + 1 = r := by
-      rw [Nat.mul_comm r f, show (j : ℕ) + f * k + 1 = f * (k + 1) by rw [Nat.mul_succ]; omega]
+  · have hsucc : (j : ℕ) + f * k + 1 = f * (k + 1) := by rw [Nat.mul_succ]; omega
+    have hcond : (j : ℕ) + f * k + 1 = r * f ↔ (k : ℕ) + 1 = r := by
+      rw [Nat.mul_comm r f, hsucc]
       exact Nat.mul_left_cancel_iff (by omega)
     simp only [hj1, ↓reduceIte, iterate_zero_apply, standardBlockFrobenius_apply_finRotate, hcond]
     rw [← RingEquiv.coe_toRingHom ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
       ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
-  · simp only [hj1, ↓reduceIte, iterate_succ_apply', show (j : ℕ) + f * k + 1 ≠ r * f by omega,
-      one_mul]
+  · have hne : (j : ℕ) + f * k + 1 ≠ r * f := by omega
+    simp only [hj1, ↓reduceIte, iterate_succ_apply', hne, one_mul]
 
 end StandardBlock
 
@@ -544,8 +546,9 @@ private theorem toInd_frobenius {D : FiniteIsocrystal.{u} σ} {D' : FiniteIsocry
   split_ifs with h
   · have hg := g.hom_frobenius (D.frobeniusEquiv.symm^[j] x)
     rw [pull_obj_frobenius] at hg
+    have hfj : f - j = 1 := by omega
     rw [← hg, LeftInverse.iterate_iterate_of_ge (fun y => D.frobenius_frobeniusEquiv_symm y)
-      j.isLt.le, show f - j = 1 by omega, iterate_one, Fin.coe_finRotate_eq_ite, ite_eq_left h,
+      j.isLt.le, hfj, iterate_one, Fin.coe_finRotate_eq_ite, ite_eq_left h,
       iterate_zero_apply]
   · rw [Fin.coe_finRotate_of_add_one_lt (by omega), iterate_succ_apply,
       D.frobeniusEquiv_symm_frobenius]
