@@ -28,7 +28,7 @@ base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_ab
 Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
 (`TauCeti.abs_add_mul_le`). In a commutative ring, a symmetric `2 × 2` matrix with diagonal
 entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
-`(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.add_mul_sq_add_add_mul_sq_le`),
+`(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
 since it is its diagonal part plus `b` times the swap of the two coordinates. Everything else is
 stated for any linearly ordered ring, commutative or not.
 -/
@@ -121,7 +121,7 @@ theorem abs_add_mul_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing
 /-- **The norm of a symmetric `2 × 2` matrix.** If the diagonal entries `a`, `d` are bounded by `m`
 and the off-diagonal entry `b` by `M` in absolute value, the matrix has norm at most `m + M`: it is
 its diagonal part plus `b` times the swap of the two coordinates. -/
-theorem add_mul_sq_add_add_mul_sq_le {α : Type*} [CommRing α] [LinearOrder α]
+theorem mul_add_mul_sq_add_mul_add_mul_sq_le {α : Type*} [CommRing α] [LinearOrder α]
     [IsStrictOrderedRing α] {a b d m M : α} (ha : |a| ≤ m) (hb : |b| ≤ M) (hd : |d| ≤ m)
     (u v : α) : (a * u + b * v) ^ 2 + (b * u + d * v) ^ 2 ≤ (m + M) ^ 2 * (u ^ 2 + v ^ 2) := by
   have hm : 0 ≤ m := (abs_nonneg a).trans ha

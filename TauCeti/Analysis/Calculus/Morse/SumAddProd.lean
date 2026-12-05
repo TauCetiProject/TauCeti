@@ -10,9 +10,10 @@ public import TauCeti.Analysis.Calculus.Morse.Linearization
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Algebra.Order.Ring.Abs
-import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.QuadraticForm.Binary.Signature
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Functions `A(x) + B(y) + C(x) D(y)` on the Euclidean plane
@@ -47,7 +48,9 @@ gradient and their Morse indices reduce to one-variable calculus.
   index is the number of negative diagonal entries (Sylvester's count).
 * `TauCeti.morseIndex_sumAddProd_eq_zero`, `TauCeti.morseIndex_sumAddProd_eq_one` and
   `TauCeti.morseIndex_sumAddProd_eq_two`: the Morse index is `0` where the Hessian matrix is
-  positive definite, `1` where its determinant is negative, and `2` where it is negative definite.
+  positive semidefinite with `0 < a`, `1` where its determinant is negative, and `2` where it is
+  negative definite (Sylvester's criterion, `QuadraticForm.sigNeg_eq_one_of_discrim_pos` and its
+  siblings).
 -/
 
 public section
@@ -282,7 +285,7 @@ theorem lipschitzWith_gradient_sumAddProd (hA : ContDiff ℝ 2 A) (hB : ContDiff
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
       sq_abs, hessField_apply]
     simp
-  have hsum := add_mul_sq_add_add_mul_sq_le
+  have hsum := mul_add_mul_sq_add_mul_add_mul_sq_le
     ((ha (z 0) (z 1)).trans (le_max_left _ (Md : ℝ))) (hb (z 0) (z 1))
     ((hd (z 0) (z 1)).trans (le_max_right (Ma : ℝ) _)) (u 0) (u 1)
   rw [← Real.sq_sqrt (add_nonneg (sq_nonneg (u 0)) (sq_nonneg (u 1))), ← mul_pow] at hsum
@@ -365,21 +368,9 @@ theorem isNondegenerateCriticalPoint_sumAddProd_iff {z : EuclideanSpace ℝ (Fin
         (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
             (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
           (deriv C (z 0) * deriv D (z 1)) ^ 2 ≠ 0 := by
-  -- The Hessian bilinear form is `⟪hessField z v, w⟫`, so it is injective exactly when
-  -- `hessField z` is.
-  have key (v w : EuclideanSpace ℝ (Fin 2)) :
-      fderiv ℝ (fderiv ℝ (sumAddProd A B C D)) z v w = ⟪hessField A B C D z v, w⟫ := by
-    rw [← inner_hessianOperator_left, hessianOperator_sumAddProd hA hB hC hD]
-  rw [isNondegenerateCriticalPoint_iff_separatingLeft,
-    ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective, ← injective_hessField_iff,
-    injective_iff_map_eq_zero, injective_iff_map_eq_zero]
-  simp only [contDiffAt_sumAddProd hA hB hC hD, true_and]
-  refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ h v ?_, fun h v hv ↦ h v ?_⟩
-  · ext w
-    rw [key, hv, inner_zero_left, zero_apply]
-  · have := key v (hessField A B C D z v)
-    rw [hv, zero_apply, eq_comm] at this
-    exact inner_self_eq_zero.1 this
+  rw [isNondegenerateCriticalPoint_iff_gradient, hessianOperator_sumAddProd hA hB hC hD,
+    ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl, injective_hessField_iff]
+  simp [contDiffAt_sumAddProd hA hB hC hD, gradient]
 
 /-- **Nondegenerate critical points with diagonal Hessian.** A critical point at which the
 off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes and the diagonal entries
@@ -408,26 +399,39 @@ theorem morseIndex_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
     QuadraticForm.sigNeg_comp_of_surjective _ (LinearEquiv.surjective _),
     QuadraticForm.sigNeg_weightedSumSquares]
 
-private theorem ne_zero_or_ne_zero_of_ne_zero {u : EuclideanSpace ℝ (Fin 2)} (hu : u ≠ 0) :
-    u 0 ≠ 0 ∨ u 1 ≠ 0 := by
-  by_contra! h
-  exact hu (PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [h.1], by simp [h.2]⟩)
+/-- The Morse index of `A x + B y + C x * D y` is the negative index of its Hessian quadratic form
+read through the coordinates of the plane, the binary form
+`a u₀² + 2 b u₀ u₁ + d u₁²` with `a = A'' x + C'' x * D y`, `b = C' x * D' y` and
+`d = B'' y + C x * D'' y`. -/
+private theorem morseIndex_sumAddProd_eq_sigNeg {z : EuclideanSpace ℝ (Fin 2)} :
+    morseIndex (sumAddProd A B C D) z = sigNeg ((hessianQuadraticForm (sumAddProd A B C D) z).comp
+      (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).symm.toLinearMap) := by
+  rw [morseIndex_def, QuadraticForm.sigNeg_comp_of_surjective _ (LinearEquiv.surjective _)]
 
-/-- **The Morse index of `A x + B y + C x * D y` with positive definite Hessian.** At a point where
-the Hessian matrix has positive entry `a = A'' x + C'' x * D y` and positive determinant `a d - b²`,
-with `b = C' x * D' y` and `d = B'' y + C x * D'' y`, the Morse index is `0`. -/
+private theorem hessianQuadraticForm_sumAddProd_comp {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1)) (u : Fin 2 → ℝ) :
+    (hessianQuadraticForm (sumAddProd A B C D) z).comp
+        (WithLp.linearEquiv 2 ℝ (Fin 2 → ℝ)).symm.toLinearMap u =
+      (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) * u 0 ^ 2 +
+        2 * (deriv C (z 0) * deriv D (z 1)) * u 0 * u 1 +
+        (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) * u 1 ^ 2 := by
+  simp [hessianQuadraticForm_sumAddProd z hA hB hC hD]
+
+/-- **The Morse index of `A x + B y + C x * D y` with positive semidefinite Hessian.** At a point
+where the Hessian matrix has positive entry `a = A'' x + C'' x * D y` and non-negative determinant
+`a d - b²`, with `b = C' x * D' y` and `d = B'' y + C x * D'' y`, the Morse index is `0`. -/
 theorem morseIndex_sumAddProd_eq_zero {z : EuclideanSpace ℝ (Fin 2)}
     (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
     (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1))
     (ha : 0 < deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1))
-    (hdet : 0 < (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
+    (hdet : 0 ≤ (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
         (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
       (deriv C (z 0) * deriv D (z 1)) ^ 2) :
     morseIndex (sumAddProd A B C D) z = 0 := by
-  rw [morseIndex_def, ← QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero]
-  intro u
-  rw [hessianQuadraticForm_sumAddProd z hA hB hC hD]
-  exact nonneg_of_discrim_le_zero ha (by rw [discrim]; linarith) _ _
+  rw [morseIndex_sumAddProd_eq_sigNeg]
+  exact QuadraticForm.sigNeg_eq_zero_of_discrim_nonpos
+    (hessianQuadraticForm_sumAddProd_comp hA hB hC hD) ha (by rw [discrim]; linarith)
 
 /-- **The Morse index of `A x + B y + C x * D y` when the Hessian determinant is negative.** At a
 point where the determinant `a d - b²` of the Hessian matrix is negative, with
@@ -440,27 +444,9 @@ theorem morseIndex_sumAddProd_eq_one {z : EuclideanSpace ℝ (Fin 2)}
         (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
       (deriv C (z 0) * deriv D (z 1)) ^ 2 < 0) :
     morseIndex (sumAddProd A B C D) z = 1 := by
-  set a := deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)
-  set b := deriv C (z 0) * deriv D (z 1)
-  set d := deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)
-  set Q := hessianQuadraticForm (sumAddProd A B C D) z
-  have hQ (u v : ℝ) : Q !₂[u, v] = a * u ^ 2 + 2 * b * u * v + d * v ^ 2 := by
-    simp [Q, a, b, d, hessianQuadraticForm_sumAddProd z hA hB hC hD]
-  rw [morseIndex_def]
-  -- The form takes a negative value, so its negative index is at least `1`, and a positive value
-  -- `Q p`, so it is positive definite on the line through `p` and its negative index is at most
-  -- the codimension `1` of that line.
-  have hdisc : 0 < discrim a (2 * b) d := by rw [discrim]; linarith
-  obtain ⟨u, v, hneg⟩ := exists_neg_of_discrim_pos hdisc
-  obtain ⟨u', v', hpos⟩ := exists_neg_of_discrim_pos (by rwa [← discrim_neg] at hdisc)
-  rw [← hQ] at hneg
-  replace hpos : 0 < Q !₂[u', v'] := by rw [hQ]; linarith
-  refine le_antisymm ?_ (Nat.one_le_iff_ne_zero.2 fun h ↦
-    ((QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero Q).2 h _).not_gt hneg)
-  have hp : !₂[u', v'] ≠ 0 := fun h ↦ by simp [h] at hpos
-  have := QuadraticForm.sigNeg_le_sigNeg_restrict_add Q (ℝ ∙ !₂[u', v'])
-  rwa [QuadraticForm.sigNeg_eq_zero_of_posDef (QuadraticMap.posDef_restrict_span_singleton hpos),
-    finrank_span_singleton hp, finrank_euclideanSpace_fin] at this
+  rw [morseIndex_sumAddProd_eq_sigNeg]
+  exact QuadraticForm.sigNeg_eq_one_of_discrim_pos
+    (hessianQuadraticForm_sumAddProd_comp hA hB hC hD) (by rw [discrim]; linarith)
 
 /-- **The Morse index of `A x + B y + C x * D y` with negative definite Hessian.** At a point where
 the Hessian matrix has negative entry `a = A'' x + C'' x * D y` and positive determinant `a d - b²`,
@@ -473,14 +459,8 @@ theorem morseIndex_sumAddProd_eq_two {z : EuclideanSpace ℝ (Fin 2)}
         (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
       (deriv C (z 0) * deriv D (z 1)) ^ 2) :
     morseIndex (sumAddProd A B C D) z = 2 := by
-  -- The negated Hessian form is positive definite, so its positive index is the dimension `2`.
-  rw [morseIndex_def, ← sigPos_neg, QuadraticForm.sigPos_eq_finrank_of_posDef,
-    finrank_euclideanSpace_fin]
-  intro u hu
-  rw [neg_apply, hessianQuadraticForm_sumAddProd z hA hB hC hD]
-  have := pos_of_discrim_lt_zero (neg_pos.2 ha) (b := -(2 * (deriv C (z 0) * deriv D (z 1))))
-    (c := -(deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)))
-    (by rw [discrim]; linarith) (ne_zero_or_ne_zero_of_ne_zero hu)
-  linarith
+  rw [morseIndex_sumAddProd_eq_sigNeg]
+  exact QuadraticForm.sigNeg_eq_two_of_discrim_neg
+    (hessianQuadraticForm_sumAddProd_comp hA hB hC hD) ha (by rw [discrim]; linarith)
 
 end TauCeti
