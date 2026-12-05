@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.Subcanonical
-public import Mathlib.Condensed.Functors
 public import Mathlib.Condensed.Module
+public import TauCeti.Condensed.Functors
 
 /-!
 # Maps out of free condensed modules on compact Hausdorff spaces
@@ -34,13 +33,14 @@ variable {R : Type (u + 1)} [Ring R] {M : CondensedMod.{u} R}
 followed by the Yoneda lemma for sheaves. -/
 private noncomputable def freeModuleHomEquivAux (S : CompHaus.{u}) :
     ((free R).obj S.toCondensed ⟶ M) ≃ M.obj.obj (op S) :=
-  ((freeForgetAdjunction R).homEquiv _ _).trans (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
+  ((freeForgetAdjunction R).homEquiv _ _).trans (S.toCondensedHomEquiv _)
 
 private theorem freeModuleHomEquivAux_postcomp {N : CondensedMod.{u} R} (S : CompHaus.{u})
     (g : (free R).obj S.toCondensed ⟶ M) (f : M ⟶ N) :
     S.freeModuleHomEquivAux (g ≫ f) = f.hom.app _ (S.freeModuleHomEquivAux g) :=
-  congrArg (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
-    ((freeForgetAdjunction R).homEquiv_naturality_right g f)
+  (congrArg (S.toCondensedHomEquiv _)
+    ((freeForgetAdjunction R).homEquiv_naturality_right g f)).trans
+    (toCondensedHomEquiv_comp _ _)
 
 /-- Maps from the free condensed module on a compact Hausdorff space `S` correspond to sections
 over `S`. -/
@@ -59,7 +59,7 @@ noncomputable def freeModuleHomEquiv (S : CompHaus.{u}) :
 /-- The section corresponding to a map from the free condensed module is obtained from the
 free-forgetful adjunction followed by the Yoneda lemma for sheaves. -/
 theorem freeModuleHomEquiv_apply (S : CompHaus.{u}) (g : (free R).obj S.toCondensed ⟶ M) :
-    S.freeModuleHomEquiv g = (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
+    S.freeModuleHomEquiv g = (S.toCondensedHomEquiv _)
       ((freeForgetAdjunction R).homEquiv _ _ g) :=
   (rfl)
 
@@ -70,10 +70,9 @@ theorem freeModuleHomEquiv_comp {S T : CompHaus.{u}} (f : S ⟶ T)
     (g : (free R).obj T.toCondensed ⟶ M) :
     S.freeModuleHomEquiv ((free R).map (compHausToCondensed.map f) ≫ g) =
       M.obj.map f.op (T.freeModuleHomEquiv g) :=
-  -- `compHausToCondensed` is by definition the ulifted Yoneda sheaf functor on `CompHaus`.
-  (congrArg (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
+  (congrArg (S.toCondensedHomEquiv _)
     ((freeForgetAdjunction R).homEquiv_naturality_left (compHausToCondensed.map f) g)).trans
-    ((coherentTopology CompHaus).uliftYonedaEquiv_naturality _ _).symm
+    (toCondensedHomEquiv_naturality _ _)
 
 /-- Postcomposing with a morphism of condensed modules applies its component over `S` to the
 corresponding section. -/

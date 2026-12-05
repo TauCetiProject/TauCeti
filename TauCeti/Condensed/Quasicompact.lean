@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.Subcanonical
 public import TauCeti.CategoryTheory.Topos.Quasicompact
 public import TauCeti.Condensed.Colimits
+public import TauCeti.Condensed.Functors
 
 /-!
 # Quasicompact and quasiseparated condensed sets
@@ -64,35 +65,6 @@ open CategoryTheory Limits Opposite TauCeti.Topos
 
 namespace CondensedSet
 
-/-- Morphisms out of the condensed set of a compact Hausdorff space `S` are the sections over `S`.
-By definition `S.toCondensed` is the sheaf represented by `S`, so this is the Yoneda equivalence of
-the coherent site, restated with source `S.toCondensed`. -/
-private noncomputable abbrev toCondensedHomEquiv (S : CompHaus.{u}) (X : CondensedSet.{u}) :
-    (S.toCondensed ⟶ X) ≃ X.obj.obj (op S) :=
-  (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
-
-/-- `toCondensedHomEquiv` sends a composite `f ≫ g` to the image under `g` of the section given by
-`f`. -/
-private theorem toCondensedHomEquiv_comp {S : CompHaus.{u}} {X X' : CondensedSet.{u}}
-    (f : S.toCondensed ⟶ X) (g : X ⟶ X') :
-    toCondensedHomEquiv S X' (f ≫ g) = g.hom.app (op S) (toCondensedHomEquiv S X f) :=
-  GrothendieckTopology.uliftYonedaEquiv_comp _ f g
-
-/-- Precomposition by a map of compact Hausdorff spaces restricts the corresponding section. -/
-private theorem toCondensedHomEquiv_naturality {S S' : CompHaus.{u}} {X : CondensedSet.{u}}
-    (p : S.toCondensed ⟶ X) (φ : S' ⟶ S) :
-    toCondensedHomEquiv S' X (compHausToCondensed.map φ ≫ p) =
-      X.obj.map φ.op (toCondensedHomEquiv S X p) :=
-  -- `compHausToCondensed = yoneda ⋙ Condensed.ulift` is definitionally `uliftYoneda`,
-  -- on morphisms as well as objects, so the site-level naturality lemma applies here.
-  (GrothendieckTopology.uliftYonedaEquiv_naturality _ p φ).symm
-
-/-- By definition, the condensed set of a profinite set is that of its underlying compact Hausdorff
-space. -/
-private def profiniteToCondensedIso (S : Profinite.{u}) :
-    S.toCondensed ≅ (profiniteToCompHaus.obj S).toCondensed :=
-  Iso.refl _
-
 /-- A condensed set admitting an epimorphism from a compact Hausdorff space is quasicompact. -/
 private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : CompHaus.{u}}
     (p : S.toCondensed ⟶ X) [Epi p] : IsQuasicompact X := by
@@ -102,18 +74,18 @@ private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : Co
   -- After a surjective change of `S`, the section of `X` given by `p` lifts to `∐ Y`, and from
   -- there to the coproduct of finitely many `Y i`.
   obtain ⟨S', φ, hφ, z, hz⟩ := (epi_iff_locallySurjective_on_compHaus (Sigma.desc π)).1
-    inferInstance S (toCondensedHomEquiv S X p)
+    inferInstance S (CompHaus.toCondensedHomEquiv S X p)
   obtain ⟨t, w, rfl⟩ := exists_sigmaDesc_app_eq Y S' z
   refine ⟨t, (effectiveEpiFamily_iff_epi_sigmaDesc _ _).2 ?_⟩
   -- The epimorphism `S' ⟶ S ⟶ X` factors through the map out of `∐_{i ∈ t} Y i`.
   have key : compHausToCondensed.map φ ≫ p =
-      (toCondensedHomEquiv S' _).symm w ≫ Sigma.desc fun i : t ↦ π i := by
-    apply (toCondensedHomEquiv S' X).injective
-    refine (toCondensedHomEquiv_naturality p φ).trans (hz.symm.trans ?_)
+      (CompHaus.toCondensedHomEquiv S' _).symm w ≫ Sigma.desc fun i : t ↦ π i := by
+    apply (CompHaus.toCondensedHomEquiv S' X).injective
+    refine (CompHaus.toCondensedHomEquiv_naturality p φ).trans (hz.symm.trans ?_)
     have h : (Sigma.desc fun i : t ↦ Sigma.ι Y i) ≫ Sigma.desc π = Sigma.desc fun i : t ↦ π i := by
       ext
       simp
-    rw [toCondensedHomEquiv_comp, Equiv.apply_symm_apply, ← h]
+    rw [CompHaus.toCondensedHomEquiv_comp, Equiv.apply_symm_apply, ← h]
     simp
   have : Epi φ := (CompHaus.epi_iff_surjective φ).2 hφ
   exact epi_of_epi_fac key.symm
@@ -129,22 +101,23 @@ private theorem exists_epi_of_isQuasicompact {X : CondensedSet.{u}} (hX : IsQuas
   -- Its members are indexed by `Fin n`, and their coproduct is the compact Hausdorff space `∐ T`.
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin s
   let T : Fin n → CompHaus.{u} := fun k ↦ (e.symm k).val.fst
-  have : Epi (Sigma.desc fun k ↦ (toCondensedHomEquiv (T k) X).symm (e.symm k).val.snd) :=
-    (Sigma.epi_desc_reindex_iff e.symm _).2 hs'
+  have : Epi (Sigma.desc fun k ↦ (CompHaus.toCondensedHomEquiv (T k) X).symm (e.symm k).val.snd) :=
+    by simpa only [CompHaus.toCondensedHomEquiv_def] using!
+      (Sigma.epi_desc_reindex_iff e.symm _).2 hs'
   let g : (∐ T).toCondensed ⟶ X := (PreservesCoproduct.iso compHausToCondensed T).hom ≫
-    Sigma.desc fun k ↦ (toCondensedHomEquiv (T k) X).symm (e.symm k).val.snd
+    Sigma.desc fun k ↦ (CompHaus.toCondensedHomEquiv (T k) X).symm (e.symm k).val.snd
   have : Epi g := epi_comp _ _
   -- Finally `∐ T` is covered by an extremally disconnected, in particular profinite, space `P`.
   let P : Profinite.{u} := Stonean.toProfinite.obj (∐ T).presentation
   -- The compact Hausdorff space underlying `P` is by definition `(∐ T).presentation`.
   let q : profiniteToCompHaus.obj P ⟶ ∐ T := CompHaus.presentation.π (∐ T)
   have : Epi q := CompHaus.presentation.epi_π _
-  exact ⟨P, (profiniteToCondensedIso P).hom ≫ compHausToCondensed.map q ≫ g, inferInstance⟩
+  exact ⟨P, (Profinite.toCondensedIso P).hom ≫ compHausToCondensed.map q ≫ g, inferInstance⟩
 
 /-- A condensed set admitting an epimorphism from a profinite set is quasicompact. -/
 private theorem isQuasicompact_of_epi_profinite_toCondensed {X : CondensedSet.{u}}
     {S : Profinite.{u}} (p : S.toCondensed ⟶ X) [Epi p] : IsQuasicompact X :=
-  isQuasicompact_of_epi_toCondensed ((profiniteToCondensedIso S).inv ≫ p)
+  isQuasicompact_of_epi_toCondensed ((Profinite.toCondensedIso S).inv ≫ p)
 
 /-- A condensed set is quasicompact if and only if some profinite set maps epimorphically onto
 it. -/
