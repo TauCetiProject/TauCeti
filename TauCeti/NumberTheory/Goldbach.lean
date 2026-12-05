@@ -11,7 +11,6 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Nat.Find
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 
 /-!
 # Verified Goldbach ranges and their transfer along short intervals
@@ -36,10 +35,12 @@ pushed far beyond the binary one before Helfgott's proof of the ternary conjectu
 
 ## Main results
 
+* `TauCeti.evenGoldbachUpTo_iff`, `TauCeti.oddGoldbachUpTo_iff`: the defining statements, for
+  use outside this module.
 * `TauCeti.evenGoldbachUpTo_iff_forall_le_floor`, `TauCeti.oddGoldbachUpTo_iff_forall_le_floor`:
   each range is a decidable statement about the natural numbers up to `⌊H⌋₊`, so a fixed range is
   checked by a finite search.
-* `TauCeti.antitone_evenGoldbachUpTo`, `TauCeti.antitone_oddGoldbachUpTo`: both are antitone in
+* `TauCeti.evenGoldbachUpTo_antitone`, `TauCeti.oddGoldbachUpTo_antitone`: both are antitone in
   `H`.
 * `TauCeti.EvenGoldbachUpTo.oddGoldbachUpTo_add_three`: the even range up to `H` gives the odd
   range up to `H + 3`, by subtracting the prime `3`.
@@ -71,6 +72,19 @@ def OddGoldbachUpTo (H : ℝ) : Prop :=
   ∀ n : ℕ, Odd n → 7 ≤ n → (n : ℝ) ≤ H → ∃ p q r : ℕ, p.Prime ∧ q.Prime ∧ r.Prime ∧ n = p + q + r
 
 variable {H H' : ℝ}
+
+/-- Unfolds `EvenGoldbachUpTo H`: every even `n` with `4 ≤ n ≤ H` is a sum of two primes. -/
+theorem evenGoldbachUpTo_iff :
+    EvenGoldbachUpTo H ↔
+      ∀ n : ℕ, Even n → 4 ≤ n → (n : ℝ) ≤ H → ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ n = p + q :=
+  Iff.rfl
+
+/-- Unfolds `OddGoldbachUpTo H`: every odd `n` with `7 ≤ n ≤ H` is a sum of three primes. -/
+theorem oddGoldbachUpTo_iff :
+    OddGoldbachUpTo H ↔
+      ∀ n : ℕ, Odd n → 7 ≤ n → (n : ℝ) ≤ H →
+        ∃ p q r : ℕ, p.Prime ∧ q.Prime ∧ r.Prime ∧ n = p + q + r :=
+  Iff.rfl
 
 /-- The even Goldbach range up to `H` as a finite search over the natural numbers up to
 `⌊H⌋₊`: for each even `n` in `[4, ⌊H⌋₊]` some prime `p ≤ n` has `n - p` prime. The right-hand
@@ -107,21 +121,21 @@ theorem oddGoldbachUpTo_iff_forall_le_floor :
 
 /-- The even Goldbach range is antitone in its bound: a range verified up to `H'` is verified up
 to every `H ≤ H'`. -/
-theorem antitone_evenGoldbachUpTo : Antitone EvenGoldbachUpTo :=
+theorem evenGoldbachUpTo_antitone : Antitone EvenGoldbachUpTo :=
   fun _ _ hH h n hev h4 hn ↦ h n hev h4 (hn.trans hH)
 
 /-- The odd Goldbach range is antitone in its bound: a range verified up to `H'` is verified up
 to every `H ≤ H'`. -/
-theorem antitone_oddGoldbachUpTo : Antitone OddGoldbachUpTo :=
+theorem oddGoldbachUpTo_antitone : Antitone OddGoldbachUpTo :=
   fun _ _ hH h n hodd h7 hn ↦ h n hodd h7 (hn.trans hH)
 
 /-- An even Goldbach range verified up to `H'` is verified up to every `H ≤ H'`. -/
 theorem EvenGoldbachUpTo.mono (h : EvenGoldbachUpTo H') (hH : H ≤ H') : EvenGoldbachUpTo H :=
-  antitone_evenGoldbachUpTo hH h
+  evenGoldbachUpTo_antitone hH h
 
 /-- A ternary Goldbach range verified up to `H'` is verified up to every `H ≤ H'`. -/
 theorem OddGoldbachUpTo.mono (h : OddGoldbachUpTo H') (hH : H ≤ H') : OddGoldbachUpTo H :=
-  antitone_oddGoldbachUpTo hH h
+  oddGoldbachUpTo_antitone hH h
 
 /-- Below `4` the even Goldbach range is vacuous. -/
 theorem evenGoldbachUpTo_of_lt_four (hH : H < 4) : EvenGoldbachUpTo H := by
