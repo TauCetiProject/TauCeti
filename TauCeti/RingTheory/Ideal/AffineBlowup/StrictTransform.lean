@@ -81,8 +81,8 @@ theorem prime_algebraMap_affineBlowup [NoZeroDivisors I.AssociatedGraded]
   · have ha₀ : a ≠ 0 := fun h ↦ ha₂ (h ▸ zero_mem _)
     exact (map_ne_zero_iff _ (algebraMap_affineBlowup_injective haReg)).mpr ha₀
   · intro hu
-    have h := (pow_dvd_iff_of_affineBlowup_fraction (S := S) ha ha₂ haReg
-      (m := 1) (n := 0) (z := 1) (x := 1) (by simp)).mp (by simpa using (hu.dvd : e ∣ 1))
+    have h := (pow_dvd_algebraMap_affineBlowup_iff (S := S) ha ha₂ haReg 1 1).mp
+      (by simpa using (hu.dvd : e ∣ 1))
     have htop : I = ⊤ := eq_top_of_isUnit_mem I (by simpa using h) isUnit_one
     exact ha₂ (by simp [htop, pow_two])
   intro z w hzw
@@ -107,10 +107,8 @@ theorem exists_ker_away_quotient_eq_span_affineBlowup [NoZeroDivisors I.Associat
     ∃ g : B, algebraMap R B f = e ^ m * g ∧
       let q := Ideal.Quotient.mk (span {algebraMap R B f})
       RingHom.ker ((algebraMap _ (Localization.Away (q e))).comp q) = span {g} := by
-  have hdvd : e ^ m ∣ algebraMap R B f := by
-    simpa using (pow_dvd_iff_of_affineBlowup_fraction (S := S) ha ha₂ haReg
-      (m := m) (n := 0) (by simp : e ^ 0 * algebraMap R B f = algebraMap R B f)).mpr
-        (by simpa only [Nat.zero_add] using hf)
+  have hdvd : e ^ m ∣ algebraMap R B f :=
+    (pow_dvd_algebraMap_affineBlowup_iff (S := S) ha ha₂ haReg m f).mpr hf
   obtain ⟨g, hg⟩ := hdvd
   have hg' : ¬e ∣ g := by
     simpa using mt (pow_dvd_iff_of_affineBlowup_fraction ha ha₂ haReg
