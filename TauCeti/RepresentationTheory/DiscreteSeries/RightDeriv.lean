@@ -187,11 +187,12 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt (hJ : Jᴴ = J) (hJJ : J * J = 1)
     Matrix.mul_smul, h_real]
 
 /-- Right derivatives of smooth functions on `U(J)` are local and commute with
-continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`. -/
+continuous linear maps `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`. -/
 theorem rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq (hJ : Jᴴ = J) (hJJ : J * J = 1)
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
     {X : Matrix n n ℂ} {f : smoothUnitaryFunctions J V}
-    {f' : smoothUnitaryFunctions J ℂ} {g : Matrix.unitaryGroupOf J}
-    (L : V →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
+    {f' : smoothUnitaryFunctions J W} {g : Matrix.unitaryGroupOf J}
+    (L : V →L[ℂ] W) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
     (rightDeriv hJ hJJ X f').val =ᶠ[𝓝 g] L ∘ (rightDeriv hJ hJJ X f).val := by
   filter_upwards [h_germ.eventually_nhds] with y hy
   have h_real (Y : unitaryLieAlgebraOf J) :
