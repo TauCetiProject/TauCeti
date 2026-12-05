@@ -38,8 +38,6 @@ evaluation at `1`, and its kernel is the suspension.
   `C(unitInterval, A)` as the loops vanishing at `0` and `1`.
 * `TauCeti.CStarCone.map` and `TauCeti.CStarSuspension.map`: functoriality for
   `⋆`-homomorphisms, natural for `evalOne`, `toCone` and both `toUnitIntervalMap`s.
-* `TauCeti.CStarSuspension.unitization_ext`: elements of the unitization of the suspension are
-  determined by their evaluations at the points of `(0, 1)`.
 * `TauCeti.CStarSuspension.symmEquiv` and `TauCeti.CStarSuspension.equivReal`: the orientation
   reversal `t ↦ 1 - t` and the `⋆`-isomorphism `CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A)` through
   `t ↦ tan(π(t - 1/2))`.
@@ -524,17 +522,6 @@ theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
       (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toUnitIntervalMap :=
   NonUnitalStarAlgHom.ext fun f =>
     unitInterval_continuousMap_ext_of_eqOn_Ioo (by simp) (by simp) fun x => by simp
-
-/-- Two elements of the unitization of the suspension are equal when their evaluations at every
-`t ∈ (0, 1)` agree. -/
-theorem unitization_ext {x y : Unitization ℂ (CStarSuspension A)}
-    (h : ∀ t : Ioo (0 : ℝ) 1,
-      Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t) x =
-        Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t) y) :
-    x = y := by
-  refine Unitization.ext ?_ (ZeroAtInftyContinuousMap.ext fun t ↦ ?_)
-  · simpa using congrArg (fun a ↦ a.fst) (h ⟨1 / 2, by norm_num, by norm_num⟩)
-  · simpa using congrArg (fun a ↦ a.snd) (h t)
 
 /-- A loop vanishing at `0` and `1` vanishes at every endpoint. -/
 private theorem toUnitIntervalMap_apply_of_endpoint (f : CStarSuspension A) {t : I}

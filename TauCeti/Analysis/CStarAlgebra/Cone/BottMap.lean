@@ -252,7 +252,8 @@ theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (
         X.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t)) =
           Y.map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))) :
       X = Y :=
-    Matrix.ext fun i j ↦ CStarSuspension.unitization_ext fun t ↦ congr_fun₂ (h t) i j
+    have : Nonempty (Ioo (0 : ℝ) 1) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
+    Matrix.ext fun i j ↦ ZeroAtInftyContinuousMap.unitization_ext fun t ↦ congr_fun₂ (h t) i j
   have hstar (X : Matrix n n (Unitization ℂ (CStarSuspension A))) (t : Ioo (0 : ℝ) 1) :
       (star X).map (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))
         = star (X.map
