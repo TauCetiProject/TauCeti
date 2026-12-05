@@ -80,11 +80,6 @@ namespace TauCeti
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The scalar part `Unitization.starMap 0` sends `(r, a)` to `(r, 0)`. -/
-private theorem starMap_zero_apply (x : Unitization ℂ A) :
-    Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A) x = Unitization.inl x.fst := by
-  ext <;> simp
-
 /-- The pointwise loop `t ↦ f_x(t) f_{s(x)}(-t)`, where `f_y = TauCeti.bottLoop y` is the positive
 Bott loop and `s(x)` is the scalar part of `x`. -/
 private def loopAt (x : Matrix n n (Unitization ℂ A)) (t : ℝ) : Matrix n n (Unitization ℂ A) :=
@@ -101,7 +96,7 @@ private theorem continuous_loopAt :
   have hs : Continuous fun x : Matrix n n (Unitization ℂ A) ↦
       x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) :=
     continuous_id.matrix_map (by
-      simp only [funext (starMap_zero_apply (A := A))]
+      simp only [funext (Unitization.starMap_zero_apply (B := A))]
       fun_prop)
   simp only [loopAt, bottLoop_def]
   fun_prop
@@ -150,7 +145,7 @@ private theorem map_fst_loopAt {x : Matrix n n (Unitization ℂ A)}
     (hx : IsStarProjection x) (t : ℝ) : (loopAt x t).map (fun a ↦ a.fst) = 1 := by
   ext i j
   have h := congr_fun₂ (map_starMap_zero_loopAt hx t) i j
-  simp only [Matrix.map_apply, starMap_zero_apply, Matrix.one_apply] at h ⊢
+  simp only [Matrix.map_apply, Unitization.starMap_zero_apply, Matrix.one_apply] at h ⊢
   split_ifs at h ⊢ <;> simpa using congrArg (fun a : Unitization ℂ A ↦ a.fst) h
 
 private theorem continuous_loopEntryI (x : Matrix n n (Unitization ℂ A)) (i j : n) :
