@@ -291,13 +291,6 @@ private lemma toCyclic_map_τZPow_comp (j : ℤ) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
   -- and `CyclicCategory.mk m` on the right, equal by unfolding `CyclicCategory.mk`.
   rfl
 
-/-- `factorization` recovers `(k, φ)` from `τ_m ^ k ≫ φ`. -/
-private lemma factorization_τZModPow_comp (k : ZMod (m + 1)) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
-    factorization (τZModPow m k ≫ ofSimplex φ) = (k, φ) := by
-  have hk : ((k.val : ℤ) : ZMod (m + 1)) = k := by simp
-  rw [← hk, ← toCyclic_map_τZPow_comp, factorization_toCyclic_map,
-    ParacyclicCategory.rotationIndex_τZPow_comp, ParacyclicCategory.simplexPart_τZPow_comp]
-
 /-- **Unique factorisation in `Λ`.** `Λ([m], [n]) ≃ ℤ/(m + 1) × Δ([m], [n])`: every morphism is
 uniquely `τ_m ^ k ≫ φ` with `k : ℤ/(m + 1)` and `φ` a morphism of `Δ`. -/
 noncomputable def homEquiv (m n : ℕ) : (mk m ⟶ mk n) ≃ ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌) where
@@ -308,12 +301,23 @@ noncomputable def homEquiv (m n : ℕ) : (mk m ⟶ mk n) ≃ ZMod (m + 1) × (�
     rw [factorization_toCyclic_map]
     exact (toCyclic_map_τZPow_comp _ _).symm.trans
       (congrArg _ (ParacyclicCategory.τZPow_comp_ofSimplex_simplexPart f'))
-  right_inv p := factorization_τZModPow_comp p.1 p.2
+  right_inv := by
+    rintro ⟨k, φ⟩
+    change factorization (τZModPow m k ≫ ofSimplex φ) = (k, φ)
+    have hk : ((k.val : ℤ) : ZMod (m + 1)) = k := by simp
+    rw [← hk, ← toCyclic_map_τZPow_comp, factorization_toCyclic_map,
+      ParacyclicCategory.rotationIndex_τZPow_comp, ParacyclicCategory.simplexPart_τZPow_comp]
 
 @[simp]
 lemma homEquiv_symm_apply (p : ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌)) :
     (homEquiv m n).symm p = τZModPow m p.1 ≫ ofSimplex p.2 :=
   (rfl)
+
+/-- The factorisation of `τ_m ^ k ≫ φ` in `Λ` is `(k, φ)`. -/
+@[simp]
+lemma homEquiv_τZModPow_comp (k : ZMod (m + 1)) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
+    homEquiv m n (τZModPow m k ≫ ofSimplex φ) = (k, φ) :=
+  (homEquiv m n).apply_symm_apply (k, φ)
 
 /-- On the image of `f : [m] ⟶ [n]` of `Λ_∞`, the factorisation in `Λ` is that of `f`, with the
 rotation index reduced modulo `m + 1`. -/
