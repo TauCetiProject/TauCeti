@@ -33,6 +33,11 @@ noncomputable def polyFieldsTotalDegreeLE (σ R : Type*) [CommSemiring R] (k : �
     Submodule R (σ → MvPolynomial σ R) :=
   Submodule.pi Set.univ fun _ ↦ MvPolynomial.restrictTotalDegree σ R k
 
+theorem polyFieldsTotalDegreeLE_def (σ R : Type*) [CommSemiring R] (k : ℕ) :
+    polyFieldsTotalDegreeLE σ R k =
+      Submodule.pi Set.univ fun _ ↦ MvPolynomial.restrictTotalDegree σ R k :=
+  (rfl)
+
 variable {σ R : Type*} [CommSemiring R]
 
 /-- Membership in `polyFieldsTotalDegreeLE` is the total-degree bound in every component. -/
