@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.Pi
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
@@ -81,15 +82,9 @@ theorem hasLaw_sum_mul_gaussianReal {ι Ω : Type*} [MeasurableSpace Ω] {P : Me
     (hLaw : ∀ i ∈ s, HasLaw (X i) (gaussianReal (μ i) (v i)) P) (a : ι → ℝ) :
     HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
       (gaussianReal (∑ i ∈ s, a i * μ i) (∑ i ∈ s, v i * ‖a i‖₊ ^ 2)) P := by
-  have hpi : HasLaw (fun ω (i : s) ↦ X i ω) (Measure.pi fun i : s ↦ gaussianReal (μ i) (v i)) P :=
-    hInd.hasLaw_pi fun i ↦ hLaw i i.property
-  have h := (HasLaw.mk (by fun_prop)
-    (map_dotProduct_pi_gaussianReal (fun i : s ↦ a i) (fun i : s ↦ μ i)
-      (fun i : s ↦ v i))).fun_comp hpi
-  have hsum : (fun ω ↦ ∑ i : s, a i * X i ω) = fun ω ↦ ∑ i ∈ s, a i * X i ω := by
-    funext ω
-    exact Finset.sum_coe_sort s fun i ↦ a i * X i ω
-  simpa only [dotProduct, hsum, Finset.sum_coe_sort s fun i ↦ a i * μ i,
-    Finset.sum_coe_sort s fun i ↦ v i * ‖a i‖₊ ^ 2] using h
+  convert hInd.hasLaw_sum_mul hLaw a using 1
+  -- Write both parameters as sums over the subtype of `s`, as in the product law.
+  rw [← Finset.sum_coe_sort s, ← Finset.sum_coe_sort s]
+  exact (map_dotProduct_pi_gaussianReal (fun i : s ↦ a i) (fun i : s ↦ μ i) fun i : s ↦ v i).symm
 
 end ProbabilityTheory.iIndepFun

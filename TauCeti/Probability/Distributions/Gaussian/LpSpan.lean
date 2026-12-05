@@ -99,6 +99,17 @@ theorem eLpNorm_id_properComplexGaussianScalar {p : ℝ≥0∞} (hp₀ : p ≠ 0
   simp only [id]
   rw [integral_norm_rpow_properComplexGaussianScalar (by linarith)]
 
+/-- If `X` has the law of `μ` scaled by `c`, then the `Lᵖ` norm of `X` is `‖c‖ₑ` times the `Lᵖ`
+norm of `μ`. -/
+private theorem eLpNorm_eq_enorm_mul_of_hasLaw_map_mul {Ω 𝕜 : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : Ω → 𝕜}
+    {μ : Measure 𝕜} {c : 𝕜} (h : HasLaw X (μ.map (c * ·)) P) (p : ℝ≥0∞) :
+    eLpNorm X p P = ‖c‖ₑ * eLpNorm id p μ := by
+  rw [← Function.id_comp X, ← eLpNorm_map_measure aestronglyMeasurable_id h.aemeasurable,
+    h.map_eq, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop), Function.id_comp]
+  -- The scaling map `(c * ·)` is the function `c • id`.
+  exact eLpNorm_const_smul c id p μ
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
@@ -125,12 +136,7 @@ theorem eLpNorm_sum_mul_gaussianReal {X : ι → Ω → ℝ} {v : ℝ≥0}
     · ext
       simp [Real.sq_sqrt hsum, Finset.mul_sum, mul_comm]
   rw [hlaw] at h
-  have hsmul : (√(∑ i ∈ s, a i ^ 2) * ·) = √(∑ i ∈ s, a i ^ 2) • (id : ℝ → ℝ) := by
-    funext
-    simp
-  rw [← Function.id_comp (fun ω ↦ ∑ i ∈ s, a i * X i ω), ← eLpNorm_map_measure (by fun_prop)
-    h.aemeasurable, h.map_eq, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop),
-    Function.id_comp, hsmul, eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
+  rw [eLpNorm_eq_enorm_mul_of_hasLaw_map_mul h, Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- The `Lᵖ` norm, for every exponent, of a complex linear combination of independent standard
 proper complex Gaussians is `√(∑ i ∈ s, ‖a i‖ ^ 2)` times the `Lᵖ` norm of
@@ -140,14 +146,8 @@ theorem eLpNorm_sum_mul_properComplexGaussianScalar {X : ι → Ω → ℂ}
     (hLaw : ∀ i ∈ s, HasLaw (X i) properComplexGaussianScalar P) (a : ι → ℂ) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, a i * X i ω) p P =
       ENNReal.ofReal √(∑ i ∈ s, ‖a i‖ ^ 2) * eLpNorm id p properComplexGaussianScalar := by
-  have h := hInd.hasLaw_sum_mul_properComplexGaussianScalar hLaw a
-  set c : ℂ := ((√(∑ i ∈ s, ‖a i‖ ^ 2) : ℝ) : ℂ)
-  have hsmul : (c * ·) = c • (id : ℂ → ℂ) := by
-    funext
-    simp
-  rw [← Function.id_comp (fun ω ↦ ∑ i ∈ s, a i * X i ω), ← eLpNorm_map_measure (by fun_prop)
-    h.aemeasurable, h.map_eq, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop),
-    Function.id_comp, hsmul, eLpNorm_const_smul,
+  rw [eLpNorm_eq_enorm_mul_of_hasLaw_map_mul
+      (hInd.hasLaw_sum_mul_properComplexGaussianScalar hLaw a),
     ← eNorm_norm, Complex.norm_real, eNorm_norm, Real.eNorm_of_nonneg (Real.sqrt_nonneg _)]
 
 end ProbabilityTheory.iIndepFun
@@ -158,6 +158,15 @@ namespace TauCeti.Probability
 
 variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {p : ℝ≥0∞}
 
+/-- The norm of a finite combination of elements of `Lᵖ` is the `Lᵖ` norm of the pointwise
+combination of their representatives. -/
+private theorem norm_sum_smul_eq_toReal_eLpNorm {𝕜 : Type*} [NormedField 𝕜] (g : ι → Lp 𝕜 p P)
+    (s : Finset ι) (a : ι → 𝕜) :
+    ‖∑ i ∈ s, a i • g i‖ = (eLpNorm (fun ω ↦ ∑ i ∈ s, a i * g i ω) p P).toReal := by
+  rw [Lp.norm_def, eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
+    (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul _ _))]
+  simp only [Finset.sum_fn, Pi.smul_apply, smul_eq_mul]
+
 /-- In `Lᵖ`, a real linear combination of independent centered real Gaussians with a common
 variance `v` has norm `‖γ‖ₚ * √(∑ i ∈ s, a i ^ 2)`, where `‖γ‖ₚ` is the `Lᵖ` norm of
 `gaussianReal 0 v`. -/
@@ -165,10 +174,8 @@ theorem norm_sum_smul_gaussianReal {v : ℝ≥0} (g : ι → Lp ℝ p P)
     (hInd : iIndepFun (fun i ↦ (g i : Ω → ℝ)) P)
     (hLaw : ∀ i, HasLaw (g i) (gaussianReal 0 v) P) (s : Finset ι) (a : ι → ℝ) :
     ‖∑ i ∈ s, a i • g i‖ = (eLpNorm id p (gaussianReal 0 v)).toReal * √(∑ i ∈ s, a i ^ 2) := by
-  rw [Lp.norm_def, eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-    (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul _ _))]
-  simp only [Finset.sum_fn, Pi.smul_apply, smul_eq_mul]
-  rw [(hInd.restrict s).eLpNorm_sum_mul_gaussianReal (fun i _ ↦ hLaw i) a p, ENNReal.toReal_mul,
+  rw [norm_sum_smul_eq_toReal_eLpNorm,
+    (hInd.restrict s).eLpNorm_sum_mul_gaussianReal (fun i _ ↦ hLaw i) a p, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (Real.sqrt_nonneg _), mul_comm]
 
 /-- In `Lᵖ`, a complex linear combination of independent standard proper complex Gaussians has
@@ -179,10 +186,8 @@ theorem norm_sum_smul_properComplexGaussianScalar (g : ι → Lp ℂ p P)
     (hLaw : ∀ i, HasLaw (g i) properComplexGaussianScalar P) (s : Finset ι) (a : ι → ℂ) :
     ‖∑ i ∈ s, a i • g i‖ =
       (eLpNorm id p properComplexGaussianScalar).toReal * √(∑ i ∈ s, ‖a i‖ ^ 2) := by
-  rw [Lp.norm_def, eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-    (eventuallyEq_sum fun i _ ↦ Lp.coeFn_smul _ _))]
-  simp only [Finset.sum_fn, Pi.smul_apply, smul_eq_mul]
-  rw [(hInd.restrict s).eLpNorm_sum_mul_properComplexGaussianScalar (fun i _ ↦ hLaw i) a p,
+  rw [norm_sum_smul_eq_toReal_eLpNorm,
+    (hInd.restrict s).eLpNorm_sum_mul_properComplexGaussianScalar (fun i _ ↦ hLaw i) a p,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg _), mul_comm]
 
 /-- **The real Gaussian span is isometric to `ℓ²`.** Let `1 ≤ p < ∞` and let `g` be an
@@ -202,8 +207,11 @@ theorem exists_linearIsometry_lpTwo_gaussianReal [Fact (1 ≤ p)] [DecidableEq �
     have : 0 < Real.Gamma ((p.toReal + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
     have : (0 : ℝ) < v := by positivity
     positivity
-  simpa using exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by
-    simpa using norm_sum_smul_gaussianReal g hInd hLaw s a
+  -- Over `ℝ`, `‖a i‖ ^ 2 = a i ^ 2`, and `RCLike.ofReal` is the identity, so the unit-vector
+  -- clause of the general statement is the stated one.
+  exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℝ) g hc fun s a ↦ by
+    simp only [Real.norm_eq_abs, sq_abs]
+    exact norm_sum_smul_gaussianReal g hInd hLaw s a
 
 /-- **The complex Gaussian span is isometric to `ℓ²`.** Let `1 ≤ p < ∞` and let `g` be an
 independent family in `Lᵖ` of standard proper complex Gaussians, and let `c = ‖γ‖ₚ` be the `Lᵖ`
@@ -222,7 +230,8 @@ theorem exists_linearIsometry_lpTwo_properComplexGaussianScalar [Fact (1 ≤ p)]
     rw [eLpNorm_id_properComplexGaussianScalar hp₀ hp, ENNReal.toReal_ofReal (by positivity)]
     have : 0 < Real.Gamma (1 + p.toReal / 2) := Real.Gamma_pos_of_pos (by positivity)
     positivity
-  simpa using exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℂ) g hc
+  -- `RCLike.ofReal` on `ℂ` is the coercion `ℝ → ℂ`, so the general statement applies verbatim.
+  exact exists_linearIsometry_lpTwo_of_norm_sum_smul (𝕜 := ℂ) g hc
     (norm_sum_smul_properComplexGaussianScalar g hInd hLaw)
 
 end TauCeti.Probability

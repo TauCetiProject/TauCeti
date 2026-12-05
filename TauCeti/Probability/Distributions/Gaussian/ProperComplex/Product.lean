@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Independence.Pi
 
 /-!
 # Products of standard proper complex Gaussian laws
@@ -162,14 +163,8 @@ theorem hasLaw_sum_mul_properComplexGaussianScalar {ι Ω : Type*} [MeasurableSp
     (hLaw : ∀ i ∈ s, HasLaw (X i) properComplexGaussianScalar P) (a : ι → ℂ) :
     HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
       (properComplexGaussianScalar.map fun z ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2) : ℂ) * z) P := by
-  have hpi : HasLaw (fun ω (i : s) ↦ X i ω) (Measure.pi fun _ : s ↦ properComplexGaussianScalar)
-      P :=
-    hInd.hasLaw_pi fun i ↦ hLaw i i.property
-  have h := (HasLaw.mk (Continuous.aemeasurable (by fun_prop))
-    (map_sum_mul_pi_properComplexGaussianScalar (fun i : s ↦ a i))).fun_comp hpi
-  have hsum : (fun ω ↦ ∑ i : s, a i * X i ω) = fun ω ↦ ∑ i ∈ s, a i * X i ω := by
-    funext ω
-    exact Finset.sum_coe_sort s fun i ↦ a i * X i ω
-  simpa only [hsum, Finset.sum_coe_sort s fun i ↦ ‖a i‖ ^ 2] using h
+  convert hInd.hasLaw_sum_mul hLaw a using 1
+  rw [map_sum_mul_pi_properComplexGaussianScalar (fun i : s ↦ a i),
+    Finset.sum_coe_sort s fun i ↦ ‖a i‖ ^ 2]
 
 end ProbabilityTheory.iIndepFun

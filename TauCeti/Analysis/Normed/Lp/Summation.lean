@@ -46,8 +46,9 @@ in an `Lᵖ` space form such a family after normalization.
   normed quotient map (`NormedAddGroupHom.IsQuotient`) over any densely normed field `𝕜`.
 * `TauCeti.lpTwoSummation`, `LinearIsometry.eq_lpTwoSummation_iff` and
   `TauCeti.range_lpTwoSummation`: isometric summation on scalar `ℓ²`, its universal property and
-  its range; `TauCeti.exists_linearIsometry_lpTwo_of_norm_sum_smul` normalizes a family
-  whose finite combinations have norm `c * √(∑ i ∈ s, ‖a i‖ ^ 2)`.
+  its range, with `TauCeti.lpTwoSummation_inj` and `LinearIsometry.comp_lpTwoSummation`;
+  `TauCeti.exists_linearIsometry_lpTwo_of_norm_sum_smul` normalizes a family whose finite
+  combinations have norm `c * √(∑ i ∈ s, ‖a i‖ ^ 2)`.
 
 ## References
 
@@ -246,6 +247,30 @@ theorem _root_.LinearIsometry.eq_lpTwoSummation_iff [DecidableEq ι]
   refine ⟨fun h i ↦ by simp [h], fun h ↦ LinearIsometry.toContinuousLinearMap_injective ?_⟩
   exact ContinuousLinearMap.ext_lp_of_ne_top ENNReal.ofNat_ne_top fun i ↦ by simp [h i]
 
+/-- `TauCeti.lpTwoSummation` determines its family: two summation maps agree if and only if
+their families agree. -/
+theorem lpTwoSummation_inj {v w : ι → E}
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2))
+    (hw : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • w i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
+    lpTwoSummation 𝕜 v hv = lpTwoSummation 𝕜 w hw ↔ v = w := by
+  classical
+  rw [(lpTwoSummation 𝕜 v hv).eq_lpTwoSummation_iff, funext_iff]
+  simp
+
+/-- Postcomposing `TauCeti.lpTwoSummation 𝕜 v hv` with a linear isometry `T` into a complete
+normed space gives `TauCeti.lpTwoSummation 𝕜 (fun i ↦ T (v i)) _`; the hypothesis on finite
+combinations transports along `T` because `T` preserves norms. -/
+theorem _root_.LinearIsometry.comp_lpTwoSummation {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [CompleteSpace F] (T : E →ₗᵢ[𝕜] F) (v : ι → E)
+    (hv : ∀ (s : Finset ι) (a : ι → 𝕜), ‖∑ i ∈ s, a i • v i‖ = √(∑ i ∈ s, ‖a i‖ ^ 2)) :
+    T.comp (lpTwoSummation 𝕜 v hv) = lpTwoSummation 𝕜 (fun i ↦ T (v i)) fun s a ↦ by
+      rw [← hv s a, ← T.norm_map (∑ i ∈ s, a i • v i), map_sum]
+      simp only [map_smul] := by
+  classical
+  rw [(T.comp (lpTwoSummation 𝕜 v hv)).eq_lpTwoSummation_iff]
+  intro i
+  simp
+
 /-- Over a complete scalar field, the range of `lpTwoSummation 𝕜 v hv` is the closed linear span
 of `v`. -/
 theorem range_lpTwoSummation [CompleteSpace 𝕜] (v : ι → E)
@@ -259,10 +284,11 @@ theorem range_lpTwoSummation [CompleteSpace 𝕜] (v : ι → E)
     exact Submodule.subset_span (Set.mem_range_self i)
   · refine closure_minimal ?_ (lpTwoSummation 𝕜 v hv).isometry.isClosedEmbedding.isClosed_range
     intro x hx
-    obtain ⟨α, rfl⟩ : x ∈ LinearMap.range (lpTwoSummation 𝕜 v hv).toLinearMap := by
+    have hrange : x ∈ LinearMap.range (lpTwoSummation 𝕜 v hv).toLinearMap := by
       refine Submodule.span_le.2 ?_ hx
       rintro _ ⟨i, rfl⟩
-      exact ⟨lp.single 2 i 1, by simp⟩
+      exact LinearMap.mem_range.2 ⟨lp.single 2 i 1, by simp⟩
+    obtain ⟨α, rfl⟩ := LinearMap.mem_range.1 hrange
     exact ⟨α, rfl⟩
 
 end LpTwoSummation
