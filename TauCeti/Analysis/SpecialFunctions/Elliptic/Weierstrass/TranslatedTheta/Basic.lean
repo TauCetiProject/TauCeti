@@ -189,6 +189,21 @@ theorem exists_norm_twistedTranslate_translatedTheta_le_of_finite {S : Set (Subm
     Differentiable ℂ (L.translatedTheta t) :=
   AppellHumbertData.differentiable_of_mem_thetaSpace (L.translatedTheta_mem_thetaSpace t)
 
+/-- The derivative of the translated theta function at its zero `-t`: it is
+`exp (-form t (-t)) / σ (t)`, nonzero when `t ∉ Λ`. -/
+theorem hasDerivAt_translatedTheta_neg_self (t : ℂ) :
+    HasDerivAt (L.translatedTheta t)
+      (exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) / L.reducedSigma t) (-t) := by
+  have hexp : HasDerivAt (fun w ↦ exp (-((ZLattice.sigmaSignData L.lattice).form t w)))
+      (exp (-((ZLattice.sigmaSignData L.lattice).form t (-t))) *
+        deriv (fun w ↦ -((ZLattice.sigmaSignData L.lattice).form t w)) (-t)) (-t) :=
+    ((((ZLattice.sigmaSignData L.lattice).form t).differentiableAt.neg).hasDerivAt).cexp
+  have hσd : HasDerivAt (fun w ↦ L.reducedSigma (w + t)) 1 (-t) :=
+    (neg_add_cancel t ▸ L.hasDerivAt_reducedSigma_zero).comp_add_const (-t) t
+  convert (hexp.mul hσd).div_const (L.reducedSigma t) using 1
+  · exact funext fun w ↦ by rw [L.translatedTheta_def, Pi.mul_apply, mul_div_assoc]
+  · simp [neg_add_cancel]
+
 /-- Translation by a half-period gives an even theta function. -/
 theorem translatedTheta_even (h2t : 2 * t ∈ L.lattice) : (L.translatedTheta t).Even := by
   by_cases ht : t ∈ L.lattice
