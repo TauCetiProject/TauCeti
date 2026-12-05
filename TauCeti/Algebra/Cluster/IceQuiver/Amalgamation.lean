@@ -54,11 +54,7 @@ theorem amalgamateRow_apply (a : A) (k : K a) :
 /-- The mutable set is the union of the embedded mutable sets of the factors. -/
 theorem mem_range_amalgamateRow_iff (j : J) :
     j ∈ Set.range (amalgamateRow row e hd) ↔ ∃ a k, e a (row a k) = j := by
-  constructor
-  · rintro ⟨⟨a, k⟩, h⟩
-    exact ⟨a, k, h⟩
-  · rintro ⟨a, k, h⟩
-    exact ⟨⟨a, k⟩, h⟩
+  simp only [Set.mem_range, Sigma.exists, amalgamateRow_apply]
 
 variable (q : ∀ a, WeightedIceQuiver (row a))
 

@@ -25,7 +25,15 @@ variable {m n m' n' R : Type*} [Zero R]
 
 /-- Extend a matrix by zero along independent row and column embeddings. -/
 noncomputable def extendByZero : Matrix m' n' R :=
-  of fun i j ↦ Function.extend er (fun x ↦ Function.extend ec (M x) 0 j) 0 i
+  of (Function.extend er (fun x ↦ Function.extend ec (M x) 0) 0)
+
+/-- Extension by zero sends the zero matrix to the zero matrix. -/
+@[simp]
+theorem extendByZero_zero : (0 : Matrix m n R).extendByZero er ec = 0 := by
+  ext i j
+  change Function.extend er (fun _ ↦ Function.extend ec (fun _ ↦ (0 : R))
+    (fun _ ↦ 0)) (fun _ ↦ fun _ ↦ 0) i j = 0
+  simp only [Function.extend_const]
 
 /-- A row at an embedded index is the original row extended by zero. -/
 theorem extendByZero_apply_row (i : m) (j : n') :
@@ -42,7 +50,8 @@ theorem extendByZero_apply (i : m) (j : n) :
 @[simp]
 theorem extendByZero_apply_of_notMem_range_left {i : m'} (hi : i ∉ Set.range er) (j : n') :
     M.extendByZero er ec i j = 0 := by
-  rw [extendByZero, of_apply, Function.extend_apply' _ _ _ hi, Pi.zero_apply]
+  rw [extendByZero, of_apply, Function.extend_apply' _ _ _ hi]
+  simp only [Pi.zero_apply]
 
 /-- Columns outside the column embedding's image vanish. -/
 @[simp]
@@ -81,37 +90,42 @@ theorem extendByZero_refl :
 theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n' ↪ n'') :
     (M.extendByZero er ec).extendByZero er' ec' =
       M.extendByZero (er.trans er') (ec.trans ec') := by
+  have hz : Function.extend ec' (0 : n' → R) 0 = 0 := by
+    change Function.extend ec' (fun _ ↦ (0 : R)) (fun _ ↦ 0) = fun _ ↦ 0
+    exact Function.extend_const ec' 0
+  have hzComp : (fun v : n' → R ↦ Function.extend ec' v 0) ∘
+      (0 : m' → n' → R) = (0 : m' → n'' → R) := by
+    funext _
+    exact hz
+  have hr (x : m') :
+      Function.extend ec' (Function.extend er (fun a ↦ Function.extend ec (M a) 0) 0 x) 0 =
+        Function.extend er
+          (fun a ↦ Function.extend ec' (Function.extend ec (M a) 0) 0) 0 x := by
+    have h := Function.apply_extend (g := fun a ↦ Function.extend ec (M a) 0)
+      (fun v : n' → R ↦ Function.extend ec' v 0) er 0 x
+    rw [hzComp] at h
+    exact h
   ext i j
-  by_cases hi : i ∈ Set.range er'
+  change Function.extend er'
+    (fun x ↦ Function.extend ec' (Function.extend er
+      (fun a ↦ Function.extend ec (M a) 0) 0 x) 0) 0 i j = _
+  simp_rw [hr]
+  simp only [extendByZero, of_apply, Function.Embedding.coe_trans,
+    er.injective.extend_comp er'.injective, ec.injective.extend_comp ec'.injective,
+    Pi.zero_comp]
+
+/-- Extension by zero preserves addition without requiring associativity or commutativity. -/
+@[simp]
+theorem extendByZero_add {S : Type*} [AddZeroClass S] (M N : Matrix m n S) :
+    (M + N).extendByZero er ec = M.extendByZero er ec + N.extendByZero er ec := by
+  ext i j
+  by_cases hi : i ∈ Set.range er
   · obtain ⟨i, rfl⟩ := hi
-    by_cases hj : j ∈ Set.range ec'
+    by_cases hj : j ∈ Set.range ec
     · obtain ⟨j, rfl⟩ := hj
-      rw [extendByZero_apply]
-      by_cases hi : i ∈ Set.range er
-      · obtain ⟨i, rfl⟩ := hi
-        by_cases hj : j ∈ Set.range ec
-        · obtain ⟨j, rfl⟩ := hj
-          rw [extendByZero_apply]
-          simpa only [Function.Embedding.trans_apply] using
-            (extendByZero_apply M (er.trans er') (ec.trans ec') i j).symm
-        · have hc : ec' j ∉ Set.range (ec.trans ec') := by
-            simpa only [Set.mem_range, Function.Embedding.trans_apply, ec'.injective.eq_iff]
-              using hj
-          rw [M.extendByZero_apply_of_notMem_range_right er ec _ hj,
-            M.extendByZero_apply_of_notMem_range_right (er.trans er') (ec.trans ec') _ hc]
-      · have hc : er' i ∉ Set.range (er.trans er') := by
-          simpa only [Set.mem_range, Function.Embedding.trans_apply, er'.injective.eq_iff]
-            using hi
-        rw [M.extendByZero_apply_of_notMem_range_left er ec hi,
-          M.extendByZero_apply_of_notMem_range_left (er.trans er') (ec.trans ec') hc]
-    · have hc : j ∉ Set.range (ec.trans ec') := by
-        exact fun h ↦ hj (Set.range_comp_subset_range ec ec' h)
-      rw [(M.extendByZero er ec).extendByZero_apply_of_notMem_range_right er' ec' _ hj,
-        M.extendByZero_apply_of_notMem_range_right (er.trans er') (ec.trans ec') _ hc]
-  · have hc : i ∉ Set.range (er.trans er') := by
-      exact fun h ↦ hi (Set.range_comp_subset_range er er' h)
-    rw [(M.extendByZero er ec).extendByZero_apply_of_notMem_range_left er' ec' hi,
-      M.extendByZero_apply_of_notMem_range_left (er.trans er') (ec.trans ec') hc]
+      simp only [extendByZero_apply, Matrix.add_apply]
+    · simp [Matrix.add_apply, hj]
+  · simp [Matrix.add_apply, hi]
 
 /-- Extension by zero commutes with finite sums of matrices. -/
 @[simp]
