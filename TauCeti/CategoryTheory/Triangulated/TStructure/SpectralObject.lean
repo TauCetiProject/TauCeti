@@ -31,7 +31,8 @@ spectral sequence `E₂^{p,q} = Hᵖ(Hᵠ(X)) ⇒ H^{p+q}(X)` (see
 
 The spectral object is first quadrant in the sense of Mathlib's `IsFirstQuadrant`
 (`isFirstQuadrant_mapHomologicalFunctor_spectralObject`) as soon as `X` is `≥ 0` and `H` vanishes
-on the objects `≥ 1`: then `τ_{<b} X = 0` for `b ≤ 0`, and
+on the objects `≥ 1`: then `τ_{<b} X = 0` for `b ≤ 0`
+(`isZero_mapHomologicalFunctor_spectralObject_H_obj`), and
 `(H.shift n).obj (τ_{≥a} Y) ≅ H.obj ((τ_{≥a} Y)⟦n⟧)` vanishes for `n < a`
 (`isZero_shift_obj_of_isGE`, which more generally allows `H` vanishing on the objects `≥ b` and
 `n + b ≤ a`). The filtration of its abutment is then finite in each degree, with
@@ -52,7 +53,9 @@ quadrant by an instance.
   the spectral object of `X ≥ 0` under a homological functor vanishing on the objects `≥ 1` is
   first quadrant.
 * `CategoryTheory.Triangulated.TStructure.abutmentMapHomologicalFunctorSpectralObjectIso`: its
-  abutment is `(H.shift n).obj X`.
+  abutment is `(H.shift n).obj X`, through which the map `H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` is induced by
+  `τ_{<b} X ⟶ X`
+  (`mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIso_hom`).
 
 ## References
 
@@ -133,15 +136,21 @@ lemma mapHomologicalFunctorFunctor_map_spectralObjectFunctor_map_hom_app_mk₁_c
     Functor.congr_hom (t.eTruncGE_obj_coe a), Functor.congr_hom (t.eTruncLT_obj_coe b)]
   simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
 
+/-- For an object `X ≥ a`, the value `H^n(i ≤ j)` of the spectral object of the truncations of
+`X` under `H` vanishes when `j ≤ a`, since then `τ_{<j} X = 0`. -/
+lemma isZero_mapHomologicalFunctor_spectralObject_H_obj (X : C) {a : ℤ} [t.IsGE X a] (n : ℤ)
+    {i j : EInt} (hij : i ≤ j) (hj : j ≤ a) :
+    IsZero ((((t.spectralObject X).mapHomologicalFunctor H).H n).obj
+      (ComposableArrows.mk₁ (homOfLE hij))) := by
+  rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
+  exact (H.shift n).map_isZero ((t.eTruncGE.obj i).map_isZero (t.isZero_eTruncLT_obj_obj X a j hj))
+
 /-- The spectral object of the truncations of an object `X ≥ 0` under a homological functor
 vanishing on the objects `≥ 1` is first quadrant. -/
 lemma isFirstQuadrant_mapHomologicalFunctor_spectralObject
     (hH : ∀ Y : C, t.IsGE Y 1 → IsZero (H.obj Y)) (X : C) [t.IsGE X 0] :
     ((t.spectralObject X).mapHomologicalFunctor H).IsFirstQuadrant where
-  isZero₁ i j hij hj n := by
-    rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
-    exact (H.shift n).map_isZero
-      ((t.eTruncGE.obj i).map_isZero (t.isZero_eTruncLT_obj_obj X 0 j hj))
+  isZero₁ i j hij hj n := t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X n hij hj
   isZero₂ i j hij n hi := by
     rw [mapHomologicalFunctor_spectralObject_H_obj_mk₁]
     induction i using WithBotTop.rec with
@@ -187,5 +196,24 @@ lemma abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality {X X' : C}
     Functor.congr_hom t.eTruncGE_obj_bot, Functor.congr_hom t.eTruncLT_obj_top]
   simp only [Functor.id_map, eqToHom_refl, Category.comp_id, Category.id_comp]
   exact Category.comp_id _
+
+/-- Through the identification of the abutment with `(H.shift n).obj X`, the map
+`H^n(⊥ ≤ b) ⟶ H^n(⊥ ≤ ⊤)` of the spectral object of the truncations of `X` is the value of
+`H.shift n` on `τ_{<b} X ⟶ X`. -/
+@[reassoc]
+lemma mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIso_hom (X : C)
+    (n b : ℤ) :
+    (((t.spectralObject X).mapHomologicalFunctor H).H n).map
+        (ComposableArrows.twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ b))
+          (homOfLE (le_top : (b : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _)) ≫
+      (t.abutmentMapHomologicalFunctorSpectralObjectIso H X n).hom =
+    (H.shift n).map ((t.truncLTι b).app X) := by
+  dsimp only [abutmentMapHomologicalFunctorSpectralObjectIso, eqToIso.hom]
+  rw [eqToHom_refl, Category.comp_id]
+  -- The spectral object is by definition `H.shift n` applied to the functor `t.ω₁` of
+  -- truncations, evaluated at `X`.
+  change (H.shift n).map ((t.ω₁.map _).app X) = _
+  congr 1
+  simp [ω₁_map]
 
 end CategoryTheory.Triangulated.TStructure
