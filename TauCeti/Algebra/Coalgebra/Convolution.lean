@@ -132,7 +132,7 @@ noncomputable def evalConv (hm : IsGroupLikeElem R m) : WithConv (M →ₗ[R] C)
   map_add' _ _ := rfl
   commutes' c := by simp [Algebra.algebraMap_eq_smul_one, hm.counit_eq_one]
 
-@[simp]
+@[simp, grind =]
 theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C)) :
     hm.evalConv f = f.ofConv m :=
   (rfl)
