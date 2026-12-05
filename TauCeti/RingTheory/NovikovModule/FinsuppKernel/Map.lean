@@ -30,6 +30,8 @@ kernels gives a chain homotopy between their maps
 ## Main results
 
 * `TauCeti.NovikovModule.finsuppKernelMap_comp`: composition of maps is composition of kernels.
+* `TauCeti.NovikovModule.finsuppKernelMap_add`, `TauCeti.NovikovModule.finsuppKernelMap_zero`:
+  the map is additive in the kernel.
 * `TauCeti.NovikovModule.isHomogeneous_finsuppKernelMap`: a kernel of degree `c` gives a map of
   degree `c`.
 * `TauCeti.NovikovModule.finsuppKernelMap_sub_finsuppKernelMap`: a kernel homotopy between two
@@ -101,6 +103,13 @@ theorem finsuppKernelMap_add {m' : S₁ → S₀ → R} (hm' : ∀ p, (support (
       finsuppKernelMap m hm + finsuppKernelMap m' hm' := by
   refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
   simp [Finsupp.ofSupportFinite_coe, mul_add]
+
+/-- The zero kernel gives the zero map. -/
+@[simp]
+theorem finsuppKernelMap_zero (h : ∀ p, (support ((0 : S₁ → S₀ → R) p)).Finite) :
+    finsuppKernelMap (0 : S₁ → S₀ → R) h = 0 := by
+  refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
+  simp [Finsupp.ofSupportFinite_coe]
 
 /-- The identity kernel gives the identity map. -/
 @[simp]
