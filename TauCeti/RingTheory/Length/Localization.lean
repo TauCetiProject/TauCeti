@@ -13,6 +13,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.GroupWithZero.Indicator
+import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -47,6 +48,7 @@ The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocali
 
 * `Submonoid.length_localizedModule_under`: local lengths are unchanged
   after localizing the base ring and module.
+* `Module.length_le_of_isLocalizedModule`: localizing a module does not increase its length.
 * `Ideal.length_quotient_eq_finsum`: `length_A (B ⧸ J)` is the sum over the maximal ideals `q` of
   `C = B ⧸ J` of `length_{C_q} C_q · length_A κ(C_q)`.
 * `Ideal.length_localization_quotient`: `(B ⧸ J)_q` has the same length over itself as
@@ -73,6 +75,17 @@ theorem Module.length_localizedModule_of_le_isUnit {R : Type*} [CommRing R] (M :
     ⟨e.symm x, by simpa using (e.commutes (e.symm x)).symm⟩
   rw [← length_eq_of_surjective hsurj]
   exact (IsLocalizedModule.iso S (LinearMap.id : M →ₗ[R] M)).length_eq
+
+/-- **Localization does not increase length.** If `N` is a localization at `p` of an `R`-module
+`M`, then the length of `N` over the localized ring `S` is at most the length of `M` over `R`. -/
+theorem Module.length_le_of_isLocalizedModule {R : Type*} [CommRing R] (p : Submonoid R)
+    (S : Type*) [CommRing S] [Algebra R S] [IsLocalization p S] {M N : Type*} [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    (f : M →ₗ[R] N) [IsLocalizedModule p f] : length S N ≤ length R M := by
+  -- An `S`-submodule of `N` is the localization of its preimage in `M`, so strictly increasing
+  -- chains of `S`-submodules of `N` pull back to strictly increasing chains in `M`.
+  rw [← WithBot.coe_le_coe, coe_length, coe_length]
+  exact Order.krullDim_le_of_strictMono _ (Submodule.localized'gi S p f).strictMono_u
 
 /-- Restricting scalars along a surjective algebra map preserves the length of the localization
 of a module at a prime above its contraction. -/
