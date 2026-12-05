@@ -9,12 +9,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.RepresentationTheory.Smooth.Exponent
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 /-!
 # Transvection invariance and diagonal weights on permutation translates
 
-Let `K` be a field with valuation subring `A` (or a valued field with valuation subring `𝒪`), `m`
+Let `K` be a field with valuation subring `A`, `m`
 a finite linear order, and `I₁ ⊆ GL_m(K)` the image of `TauCeti.iwahoriOne m A`. For an `R`-linear
 representation `ρ` of `GL_m(K)` on `V`, this file proves transvection invariance and diagonal-weight
 compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diagonal-translated averages
@@ -29,12 +29,12 @@ compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diago
   and compact subgroup `C ≤ GL_m(K)` of invertible pro-order, `x_{ij}(c)` fixes
   `ρ (diagGL t) (e_C z)` whenever `x_{ij}((t i)⁻¹ * c * t j) ∈ C`.
 * `Representation.IsExponent.smul_map_permutationGL_inv_eq`: for an exponent `ℓ` at `I₁` with
-  character `ξ` and a vector `x` on which `𝒪.unitDiag (d ∘ ⇑σ⁻¹)` acts by `c`,
-  `ξ (𝒪.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`.
+  character `ξ` and a vector `x` on which `A.unitDiag (d ∘ ⇑σ⁻¹)` acts by `c`,
+  `ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`.
 * `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero` and
   `Representation.IsExponent.apply_unitDiag_mulSingle_eq_or_map_permutationGL_inv_eq_zero`:
-  assuming `[NoZeroSMulDivisors R W]`, either `ξ (𝒪.unitDiag d) = c` (respectively
-  `ξ (𝒪.unitDiag (Pi.mulSingle b ε)) = c`) or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`.
+  assuming `[NoZeroSMulDivisors R W]`, either `ξ (A.unitDiag d) = c` (respectively
+  `ξ (A.unitDiag (Pi.mulSingle b ε)) = c`) or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`.
 
 ## References
 
@@ -116,42 +116,36 @@ end SmoothAverage
 
 section DiagonalWeight
 
-variable {R K Γ₀ V W : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
-  [Valued K Γ₀] [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-  {m : Type*} [Fintype m] [LinearOrder m] {ρ : Representation R (GL m K) V} [IsSmooth ρ]
-  [CompactSpace ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-    (GeneralLinearGroup.map (algebraMap _ K)))]
-  {hI : HasUnitProOrder R ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-    (GeneralLinearGroup.map (algebraMap _ K)))}
-  {ξ : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m →* R} {ℓ : V →ₗ[R] W}
-  {x : V}
+variable {R K V W : Type*} [CommRing R] [Field K] {A : ValuationSubring K}
+  {m : Type*} [Fintype m] [LinearOrder m]
+  [TopologicalSpace (GL m K)] [SeparatelyContinuousMul (GL m K)]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  {ρ : Representation R (GL m K) V} [IsSmooth ρ]
+  [CompactSpace ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))]
+  {hI : HasUnitProOrder R ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))}
+  {ξ : A.valuation.dominantDiagSubmonoid m →* R} {ℓ : V →ₗ[R] W} {x : V}
 
-/-- If `𝒪.unitDiag (d ∘ ⇑σ⁻¹)` acts on `x` by `c`, then
-`ξ (𝒪.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`. -/
+/-- If `A.unitDiag (d ∘ ⇑σ⁻¹)` acts on `x` by `c`, then
+`ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`. -/
 theorem IsExponent.smul_map_permutationGL_inv_eq (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
-    {d : m → (Valued.v (R := K)).valuationSubringˣ} {σ : Equiv.Perm m} {c : R}
-    (hx : ρ ((Valued.v (R := K)).valuationSubring.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) x = c • x) :
-    ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) =
-      c • ℓ (ρ (permutationGL σ⁻¹) x) := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
-  refine hℓ.smul_map_apply_eq_of_conj_mem (t := 𝒪.unitDiag d) (g := permutationGL σ⁻¹)
-    (s := (𝒪.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun k hk ↦ by
+    {d : m → Aˣ} {σ : Equiv.Perm m} {c : R}
+    (hx : ρ (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) x = c • x) :
+    ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x) := by
+  refine hℓ.smul_map_apply_eq_of_conj_mem (t := A.unitDiag d) (g := permutationGL σ⁻¹)
+    (s := (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K)) (fun k hk ↦ by
       rw [ValuationSubring.unitDiag_coe]
-      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
+      exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := A)).mpr
         (fun _ _ ↦ by simp) k).mp hk) ?_ hx
   simpa [ValuationSubring.unitDiag_coe] using
-    diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap 𝒪 K) (d i))
+    diagGL_mul_permutationGL (k := K) σ⁻¹ (fun i ↦ Units.map (algebraMap A K) (d i))
 
-/-- Under `[NoZeroSMulDivisors R W]`, if `𝒪.unitDiag (d ∘ ⇑σ⁻¹)` acts on `x` by `c`, then
-either `ξ (𝒪.unitDiag d) = c` or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`. -/
+/-- Under `[NoZeroSMulDivisors R W]`, if `A.unitDiag (d ∘ ⇑σ⁻¹)` acts on `x` by `c`, then
+either `ξ (A.unitDiag d) = c` or `ℓ (ρ (permutationGL σ⁻¹) x) = 0`. -/
 theorem IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero [NoZeroSMulDivisors R W]
-    (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
-    {d : m → (Valued.v (R := K)).valuationSubringˣ} {σ : Equiv.Perm m} {c : R}
-    (hx : ρ ((Valued.v (R := K)).valuationSubring.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) x = c • x) :
-    ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) = c ∨
-      ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
-  have h : (ξ ((Valued.v (R := K)).valuationSubring.unitDiag d) - c) •
-      ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
+    (hℓ : ρ.IsExponent _ hI _ ξ ℓ) {d : m → Aˣ} {σ : Equiv.Perm m} {c : R}
+    (hx : ρ (A.unitDiag (d ∘ ⇑σ⁻¹) : GL m K) x = c • x) :
+    ξ (A.unitDiag d) = c ∨ ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
+  have h : (ξ (A.unitDiag d) - c) • ℓ (ρ (permutationGL σ⁻¹) x) = 0 := by
     rw [sub_smul, sub_eq_zero]
     exact hℓ.smul_map_permutationGL_inv_eq hx
   exact (eq_zero_or_eq_zero_of_smul_eq_zero h).imp_left sub_eq_zero.mp
@@ -160,11 +154,9 @@ theorem IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero [NoZeroSMu
 `Representation.IsExponent.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero`. -/
 theorem IsExponent.apply_unitDiag_mulSingle_eq_or_map_permutationGL_inv_eq_zero
     [NoZeroSMulDivisors R W] (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
-    {b : m} {ε : (Valued.v (R := K)).valuationSubringˣ} {σ : Equiv.Perm m} {c : R}
-    (hx : ρ ((Valued.v (R := K)).valuationSubring.unitDiag (Pi.mulSingle (σ b) ε) : GL m K) x =
-      c • x) :
-    ξ ((Valued.v (R := K)).valuationSubring.unitDiag (Pi.mulSingle b ε)) = c ∨
-      ℓ (ρ (permutationGL σ⁻¹) x) = 0 :=
+    {b : m} {ε : Aˣ} {σ : Equiv.Perm m} {c : R}
+    (hx : ρ (A.unitDiag (Pi.mulSingle (σ b) ε) : GL m K) x = c • x) :
+    ξ (A.unitDiag (Pi.mulSingle b ε)) = c ∨ ℓ (ρ (permutationGL σ⁻¹) x) = 0 :=
   hℓ.apply_unitDiag_eq_or_map_permutationGL_inv_eq_zero (d := Pi.mulSingle b ε) (σ := σ)
     (by simpa [Pi.mulSingle_comp_equiv] using hx)
 
