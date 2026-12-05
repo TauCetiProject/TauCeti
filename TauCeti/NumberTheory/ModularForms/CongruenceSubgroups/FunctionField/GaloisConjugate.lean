@@ -279,22 +279,6 @@ private theorem periodic_conjAux (σ : ℂ ≃+* ℂ) (hf : IsWeakForm (Gamma N)
     Function.Periodic (conjAux k σ hf ∘ ofComplex) ((12 * N : ℕ) : ℝ) :=
   conjAux_def σ hf ▸ periodic_eta_zpow.mul (periodic_finitePart_ofQuotient _)
 
-omit [NeZero N] in
-/-- The coefficient map `σ` fixes the expansion at period `12 N` of a power of the discriminant,
-whose `q`-expansion has integer coefficients. -/
-private theorem mapRingHom_expand_discriminant_zpow (σ : ℂ →+* ℂ) (d : ℕ+) :
-    HahnSeries.mapRingHom σ (LaurentSeries.expand ℂ d
-        ((qExpansion 1 CuspForm.discriminant : LaurentSeries ℂ) ^ k)) =
-      LaurentSeries.expand ℂ d ((qExpansion 1 CuspForm.discriminant : LaurentSeries ℂ) ^ k) := by
-  have hq : PowerSeries.map σ (qExpansion 1 CuspForm.discriminant) =
-      qExpansion 1 CuspForm.discriminant := by
-    ext n
-    obtain ⟨m, hm⟩ := ModularForm.exists_discriminant_qExpansion_coeff_eq_intCast n
-    rw [PowerSeries.coeff_map, CuspForm.coe_discriminant] at *
-    rw [hm, map_intCast]
-  rw [LaurentSeries.mapRingHom_expand, map_zpow₀, HahnSeries.mapRingHom_apply,
-    HahnSeries.map_ofPowerSeries, hq]
-
 /-- **The conjugate of the expansion of `η ^ (2 k)`.** Applying `σ` to the coefficients of the
 expansion of `η ^ (2 k)` at period `12 N` multiplies it by a constant: the twelfth power
 of that expansion is the expansion of `Δ ^ k`, which has integer coefficients, so the ratio is a
@@ -319,11 +303,13 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
     rw [← zpow_natCast, ← zpow_natCast _ 24, ← zpow_mul, ← zpow_mul]
     ring_nf
   -- `A ^ 12` is the expansion of `Δ ^ k`, which `σ` fixes
-  have hA12 : A ^ 12 = LaurentSeries.expand ℂ d ((qExpansion 1 Δ : LaurentSeries ℂ) ^ k) := by
+  have hA12 : A ^ 12 = TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k) := by
+    rw [← TauCeti.UpperHalfPlane.laurentQExpansion_pow meromorphicAt_cuspFunction_eta_zpow, hpow]
+  have hΔk : TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k) =
+      LaurentSeries.expand ℂ d ((qExpansion 1 Δ : LaurentSeries ℂ) ^ k) := by
     -- `laurentQExpansion_pnat_mul` expands from period `1` to period `d * 1`, so the period
     -- `12 N` is first written in that form
-    rw [← TauCeti.UpperHalfPlane.laurentQExpansion_pow meromorphicAt_cuspFunction_eta_zpow, hpow,
-      show ((12 * N : ℕ) : ℝ) = ((d : ℕ) : ℝ) * 1 by simp [d],
+    rw [show ((12 * N : ℕ) : ℝ) = ((d : ℕ) : ℝ) * 1 by simp [d],
       TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hΔper
         (UpperHalfPlane.meromorphicAt_cuspFunction_zpow hΔan.meromorphicAt k),
       TauCeti.UpperHalfPlane.laurentQExpansion_zpow hΔan.meromorphicAt,
@@ -335,14 +321,17 @@ private theorem exists_mapRingHom_laurentQExpansion_eta_zpow (σ : ℂ →+* ℂ
     exact one_ne_zero (ModularForm.discriminant_qExpansion_coeff_one.symm.trans h1)
   have hA0 : A ≠ 0 := by
     intro h
-    have := hA12
+    have := hA12.trans hΔk
     rw [h, zero_pow (by norm_num), eq_comm, map_eq_zero_iff _ (LaurentSeries.expand_injective d)]
       at this
     exact zpow_ne_zero k hq0 this
   -- so `σ(A) / A` is a twelfth root of unity in the field of Laurent series
   have hroot : (HahnSeries.mapRingHom σ A / A) ^ 12 = 1 := by
-    rw [div_pow, ← map_pow, hA12, mapRingHom_expand_discriminant_zpow, ← hA12,
-      div_self (pow_ne_zero _ hA0)]
+    have hfix : HahnSeries.mapRingHom σ
+        (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k)) =
+          TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (Δ ^ k) :=
+      ModularForm.mapRingHom_laurentQExpansion_discriminant_zpow σ k
+    rw [div_pow, ← map_pow, hA12, hfix, ← hA12, div_self (pow_ne_zero _ hA0)]
   have hprim : IsPrimitiveRoot (HahnSeries.C (Complex.exp (2 * π * Complex.I / (12 : ℕ))) :
       LaurentSeries ℂ) 12 :=
     (Complex.isPrimitiveRoot_exp 12 (by norm_num)).map_of_injective HahnSeries.C_injective
@@ -435,22 +424,14 @@ private theorem orderTop_laurentQExpansion_slash_nonneg [ModularFormClass F (Gam
   exact (UpperHalfPlane.analyticAt_cuspFunction_zero twelve_mul_pos hf.periodic_twelve_mul
     hf.mdifferentiable (ModularFormClass.bdd_at_infty_slash f γ)).meromorphicOrderAt_nonneg
 
-/-- For weak forms on `Γ(N)` bounded at `i∞`, conjugate Laurent expansions at period `N`
-are conjugate `q`-expansions at period `N`. -/
-private theorem qExpansion_eq_map_of_laurentQExpansion_eq (σ : ℂ →+* ℂ) {f₁ f₂ : ℍ → ℂ}
-    (hf₁ : IsWeakForm (Gamma N) k f₁) (hb₁ : IsBoundedAtImInfty f₁)
-    (hf₂ : IsWeakForm (Gamma N) k f₂) (hb₂ : IsBoundedAtImInfty f₂)
-    (h : TauCeti.UpperHalfPlane.laurentQExpansion N f₂ =
-      HahnSeries.mapRingHom σ (TauCeti.UpperHalfPlane.laurentQExpansion N f₁)) :
-    qExpansion N f₂ = PowerSeries.map σ (qExpansion N f₁) := by
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
-        hf₁.periodic_level hf₁.mdifferentiable hb₁),
-    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
-        hf₂.periodic_level hf₂.mdifferentiable hb₂)] at h
-  have hc := HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.1 h.symm
-  exact PowerSeries.ext fun n ↦ by rw [PowerSeries.coeff_map, hc n]
+/-- The cusp functions at period `N` of the translates of a modular form on `Γ(N)` are analytic at
+`0`. -/
+private theorem analyticAt_cuspFunction_slash [ModularFormClass F (Gamma N) k] (f : F)
+    (γ : SL(2, ℤ)) : AnalyticAt ℂ (cuspFunction N (⇑f ∣[k] γ)) 0 :=
+  UpperHalfPlane.analyticAt_cuspFunction_zero (Nat.cast_pos.2 (NeZero.pos N))
+    ((ModularFormClass.isWeakForm f).slash_of_normal γ).periodic_level
+    ((ModularFormClass.isWeakForm f).slash_of_normal γ).mdifferentiable
+    (ModularFormClass.bdd_at_infty_slash f γ)
 
 /-- **Conjugates of modular forms, with their translates.** The conjugate of a modular form of
 level `N` is a modular form, and the expansion of its translate by `γ` at period `12 N` is the
@@ -608,10 +589,8 @@ theorem exists_qExpansion_slash_eq_map (f : ModularForm (Gamma N) k) {σ : ℂ �
   obtain ⟨e, he, htwist⟩ := exists_twist_twelve_mul hd
   obtain ⟨g, hγ⟩ := exists_conj_modularForm f he
   refine ⟨g, fun γ γ' h ↦ ?_⟩
-  exact qExpansion_eq_map_of_laurentQExpansion_eq _
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ')
-    (ModularFormClass.bdd_at_infty_slash f γ')
-    ((ModularFormClass.isWeakForm g).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash g γ)
+  exact (TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom _
+    (analyticAt_cuspFunction_slash f γ') (analyticAt_cuspFunction_slash g γ)).2
     (laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul
       (ModularFormClass.isWeakForm f) (ModularFormClass.isWeakForm g) γ γ'
       (htwist γ γ' h) (hγ γ))
@@ -675,10 +654,8 @@ theorem exists_qExpansion_slash_eq_map (f : CuspForm (Gamma N) k) {σ : ℂ ≃+
   have hg : ⇑g = ⇑G := ModularForm.toSlashInvariantForm_coe G
   refine ⟨g, fun γ γ' h ↦ ?_⟩
   rw [hg]
-  exact qExpansion_eq_map_of_laurentQExpansion_eq _
-    ((ModularFormClass.isWeakForm f).slash_of_normal γ')
-    (ModularFormClass.bdd_at_infty_slash f γ')
-    ((ModularFormClass.isWeakForm G).slash_of_normal γ) (ModularFormClass.bdd_at_infty_slash G γ)
+  exact (TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom _
+    (analyticAt_cuspFunction_slash f γ') (analyticAt_cuspFunction_slash G γ)).2
     (laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul
       (ModularFormClass.isWeakForm f) (ModularFormClass.isWeakForm G) γ γ'
       (htwist γ γ' h) (hγ γ))

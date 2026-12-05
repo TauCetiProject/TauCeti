@@ -54,7 +54,9 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq`: its description through any admissible twisting
   exponent, `TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul` for any
   exponent making the twisted cusp function analytic, and
-  `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points.
+  `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
+  `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
+  coefficient maps of the two expansions.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
@@ -270,6 +272,17 @@ theorem laurentQExpansion_coeff_zero_of_analyticAt
   rw [laurentQExpansion_of_analyticAt hf]
   simpa [UpperHalfPlane.qExpansion_coeff] using
     HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ) (qExpansion h f) 0
+
+/-- **Coefficient maps of `q`-expansions.** When the cusp functions of `f` and `g` are analytic
+at `0`, applying a ring endomorphism `σ` of `ℂ` to the coefficients of the `q`-expansion of `f`
+gives that of `g` exactly when it does so for their Laurent `q`-expansions. -/
+theorem qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom (σ : ℂ →+* ℂ)
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (hg : AnalyticAt ℂ (cuspFunction h g) 0) :
+    qExpansion h g = PowerSeries.map σ (qExpansion h f) ↔
+      laurentQExpansion h g = HahnSeries.mapRingHom σ (laurentQExpansion h f) := by
+  rw [laurentQExpansion_of_analyticAt hf, laurentQExpansion_of_analyticAt hg,
+    HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
+    HahnSeries.ofPowerSeries_injective.eq_iff]
 
 /-- The coefficients of the Laurent `q`-expansion are those of the `q`-expansion of `𝕢 ^ k * f`,
 shifted down by `k`. -/
