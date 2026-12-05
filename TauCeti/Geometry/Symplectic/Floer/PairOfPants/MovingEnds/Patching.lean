@@ -538,8 +538,8 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
         (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
-      exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hθ hθc
-        hθU i 2
+      exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
+        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc hθU i 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 

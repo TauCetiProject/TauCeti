@@ -190,8 +190,8 @@ private theorem setIntegral_norm_sq_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
   · rcases o with _ | i
     · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf (J := J') (u := u)
         (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg hgc T).const_mul _
-    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hg hgc
-        hgU i T).const_mul _
+    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds (J := J') (u := u)
+        (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg hgc hgU i T).const_mul _
   · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, Φ, Option.elim]
     ring
 

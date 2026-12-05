@@ -328,22 +328,20 @@ private theorem integrableOn_sobolevDensity_comp_movingEndChart
     rw [hzero, funext sobolevDensity_zero]
     exact integrableOn_zero
 
-/-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere, a `C¹` covector field with compact
-support in the sphere has integrable `W^{1,2}` energy density in the chart of every end, read as the
-pulled-back form, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
+/-- Let `η` be a `C¹` covector field with compact support in the punctured sphere. If `u` is
+`C¹` on the support of `η` and `J` is `C¹` along `u` there, the pullback of `η` in every end
+chart has integrable `W^{1,2}` energy density over each half-cylinder `(b, ∞) × [0, 1]`. -/
 private theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
-      ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z ∈ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ContDiffAt ℝ 1 u z)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hJ : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 u z) (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (e : Option ι) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback (movingEndChart c a e) J u η))
       (Ioi b ×ˢ Icc 0 1) := by
   by_cases ha : ∀ i, e = some i → a i ≠ 0
   · obtain ⟨N, hN⟩ := exists_forall_movingEndCoord_le (a := a) hηc.isCompact hηU e
     refine integrableOn_sobolevDensity_of_eventuallyEq_zero
-      (continuous_sobolevDensity_covectorPullback (contDiff_movingEndChart e) hJ hu hη hηU)
+      (continuous_sobolevDensity_covectorPullback (contDiff_movingEndChart e) hJ hu hη Subset.rfl)
       (N := N) (fun ζ hζ ↦ ?_) b
     filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
     rw [Pi.zero_apply]
@@ -376,17 +374,14 @@ theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds
   simpa only [movingEndChart_some] using
     integrableOn_sobolevDensity_comp_movingEndChart (a := a) hξ hξc hξU (some i) b
 
-/-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
-the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
-energy density, read as the pulled-back form (`TauCeti.Floer.covectorPullback`) in the chart
-`ψ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i`, over every half-cylinder
-`(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
+/-- Let `η` be a `C¹` covector field with compact support away from the input centers `c i`.
+If `u` is `C¹` on the support of `η` and `J` is `C¹` along `u` there, the pulled-back form
+(`TauCeti.Floer.covectorPullback`) in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of input
+end `i` has integrable `W^{1,2}` energy density over each half-cylinder `(b, ∞) × [0, 1]`. -/
 theorem integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 1 u z)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {u : ℝ × ℝ → V} {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hJ : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 (Function.uncurry J) (z, u z))
+    (hu : ∀ z ∈ tsupport η, ContDiffAt ℝ 1 u z) (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηU : tsupport η ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (i : ι) (b : ℝ) :
     IntegrableOn (sobolevDensity (covectorPullback
       (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) J u η)) (Ioi b ×ˢ Icc 0 1) := by
