@@ -19,6 +19,8 @@ the `aᵢ` are positive, the bounds `c / aᵢ` grow geometrically and the last o
 
 ## Main results
 
+* `TauCeti.lacunary_castSucc`: the first `d` terms of a lacunary family `a₀, …, a_d` are
+  lacunary, and `a_d` is a virtual next term for them.
 * `TauCeti.sub_one_mul_norm_sum_le_of_lacunary`: the bound
   `(K - 1) ‖∑ᵢ tᵢ‖ ≤ c / b`; for `1 < K` it gives `‖∑ᵢ tᵢ‖ ≤ c / ((K - 1) b)`.
 -/
@@ -28,6 +30,16 @@ public section
 open Finset
 
 namespace TauCeti
+
+/-- The first `d` terms of a family `a₀, …, a_d` that is lacunary with ratio `K`, that is
+`K a_{i+1} ≤ aᵢ`, are lacunary with ratio `K`, and the last term is a virtual next term for them:
+`K a_d ≤ a_{d-1}`. -/
+theorem lacunary_castSucc {α : Type*} [Mul α] [LE α] {K : α} {d : ℕ} {a : Fin (d + 1) → α}
+    (hlac : ∀ i j : Fin (d + 1), (j : ℕ) = i + 1 → K * a j ≤ a i) :
+    (∀ i j : Fin d, (j : ℕ) = i + 1 → K * a j.castSucc ≤ a i.castSucc) ∧
+      ∀ i : Fin d, (i : ℕ) + 1 = d → K * a (Fin.last d) ≤ a i.castSucc :=
+  ⟨fun i j hij ↦ hlac _ _ (by rw [Fin.val_castSucc, Fin.val_castSucc, hij]),
+    fun i hi ↦ hlac _ _ (by rw [Fin.val_last, Fin.val_castSucc, hi])⟩
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
@@ -48,8 +60,7 @@ theorem sub_one_mul_norm_sum_le_of_lacunary {K c : ℝ} (hc : 0 ≤ c) {d : ℕ}
     have hb' : K * b ≤ a (Fin.last d) := hlast (Fin.last d) (by simp)
     have hal : 0 < a (Fin.last d) := (mul_pos (by linarith) hb).trans_le hb'
     have ih' := ih (fun i ↦ a i.castSucc) (a (Fin.last d)) (fun i ↦ t i.castSucc) hal
-      (fun i j hij ↦ hlac _ _ (by simpa using hij)) (fun i hi ↦ hlac _ _ (by simpa using hi.symm))
-      (fun i ↦ ht _)
+      (lacunary_castSucc hlac).1 (lacunary_castSucc hlac).2 fun i ↦ ht _
     rw [Fin.sum_univ_castSucc]
     calc (K - 1) * ‖∑ i : Fin d, t i.castSucc + t (Fin.last d)‖
         ≤ (K - 1) * ‖∑ i : Fin d, t i.castSucc‖ + (K - 1) * ‖t (Fin.last d)‖ := by

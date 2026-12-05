@@ -95,15 +95,23 @@ private theorem dualTerm_mul_self {K : ℝ} (hK : 0 < K) {w : ℂ} (hw : w ≠ 0
 private theorem norm_dualTerm_mul_self_le {K β : ℝ} (hK : 0 < K) {w : ℂ} (hw : w ≠ 0) {w' : ℂ}
     {n m : ℤ} (hn : |(n : ℝ)| ≤ β * K) (hm : |(m : ℝ)| ≤ β * (1 + K * |(w' / w).im|)) :
     ‖dualTerm K w w' n m * w‖ ≤ 2 * β / K := by
+  have hk : 0 < K * (1 + K * |(w' / w).im|) := by positivity
   rw [dualTerm_mul_self hK hw]
   refine (norm_add_le _ _).trans ?_
-  rw [norm_mul, norm_I, mul_one, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs,
-    Real.norm_eq_abs, abs_div, abs_div, abs_of_pos (by positivity : 0 < K ^ 2),
-    abs_of_pos (by positivity : 0 < K * (1 + K * |(w' / w).im|))]
+  simp only [norm_mul, norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_div,
+    abs_of_pos hk, abs_of_pos (by positivity : 0 < K ^ 2)]
   calc |(n : ℝ)| / K ^ 2 + |(m : ℝ)| / (K * (1 + K * |(w' / w).im|))
       ≤ β * K / K ^ 2 + β * (1 + K * |(w' / w).im|) / (K * (1 + K * |(w' / w).im|)) := by
         gcongr
     _ = 2 * β / K := by field_simp; ring
+
+/-- The term of a generator pair with coefficients `|n| ≤ β K` and `|m| ≤ β Kᵢ` has norm at most
+`2 β / (K ‖w‖)`. -/
+private theorem norm_dualTerm_le {K β : ℝ} (hK : 0 < K) {w : ℂ} (hw : w ≠ 0) {w' : ℂ}
+    {n m : ℤ} (hn : |(n : ℝ)| ≤ β * K) (hm : |(m : ℝ)| ≤ β * (1 + K * |(w' / w).im|)) :
+    ‖dualTerm K w w' n m‖ ≤ 2 * β / K / ‖w‖ := by
+  rw [le_div_iff₀ (norm_pos_iff.2 hw), ← norm_mul]
+  exact norm_dualTerm_mul_self_le hK hw hn hm
 
 /-- The leading term of a nonzero coefficient pair with `|m| ≤ Kᵢ / 50` has real part at least
 `49 / (50 K²)` against `w` (when `n ≠ 0`) or against `w'` (when `n = 0`). -/
@@ -123,9 +131,10 @@ private theorem le_abs_re_dualTerm_mul {K : ℝ} (hK : 0 < K) {W W' : ℂ} (hW :
       simp only [Int.cast_zero, zero_div, ofReal_zero, zero_add, mul_re, mul_im, ofReal_re,
         ofReal_im, I_re, I_im]
       ring
-    rw [htW', abs_neg, abs_mul, abs_div,
-      abs_of_pos (by positivity : 0 < K * (1 + K * |(W' / W).im|)), div_mul_eq_mul_div,
-      div_le_div_iff₀ (by positivity) (by positivity)]
+    have hk : 0 < K * (1 + K * |(W' / W).im|) := by positivity
+    rw [htW']
+    simp only [abs_neg, abs_mul, abs_div, abs_of_pos hk]
+    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hk]
     have hKy : 49 ≤ K * |(W' / W).im| := by nlinarith
     have key : 49 * (1 + K * |(W' / W).im|) ≤ 50 * |(M : ℝ)| * (K * |(W' / W).im|) := by
       nlinarith [mul_le_mul_of_nonneg_right hm1 (by positivity : 0 ≤ K * |(W' / W).im|)]
@@ -190,6 +199,7 @@ private theorem exists_le_abs_re_dualPoint_mul {K : ℝ} (hK : 2 ≤ K) :
     rcases hnm with h | h <;> exact h (Subsingleton.elim _ _)
   | d + 1, w, w', hlac, hw, hw', n, m, hn, hm, hnm => by
     have hK0 : 0 < K := by linarith
+    obtain ⟨hlac', hlast⟩ := lacunary_castSucc (a := fun i ↦ ‖w i‖) hlac
     set u₀ := dualPoint K (fun i : Fin d ↦ w i.castSucc) (fun i ↦ w' i.castSucc)
       (fun i ↦ n i.castSucc) (fun i ↦ m i.castSucc)
     have hsplit : dualPoint K w w' n m = u₀ + dualTerm K (w (Fin.last d)) (w' (Fin.last d))
@@ -202,7 +212,7 @@ private theorem exists_le_abs_re_dualPoint_mul {K : ℝ} (hK : 2 ≤ K) :
           (fun i : Fin d ↦ f i.castSucc) ≠ 0 := fun h' ↦
         h <| funext fun i ↦ Fin.lastCases hf (fun j ↦ congrFun h' j) i
       obtain ⟨j, hj⟩ := exists_le_abs_re_dualPoint_mul hK (w := fun i : Fin d ↦ w i.castSucc)
-        (w' := fun i ↦ w' i.castSucc) (fun i j hij ↦ hlac _ _ (by simpa using hij))
+        (w' := fun i ↦ w' i.castSucc) hlac'
         (fun _ ↦ hw _) (fun _ ↦ hw' _) (fun _ ↦ hn _) (fun _ ↦ hm _)
         (hnm.imp (hcast hnl) (hcast hml))
       exact ⟨j.castSucc, by simpa [hsplit, hnl, hml, dualTerm_zero_zero] using hj⟩
@@ -211,10 +221,7 @@ private theorem exists_le_abs_re_dualPoint_mul {K : ℝ} (hK : 2 ≤ K) :
       have hW : 0 < ‖w (Fin.last d)‖ := norm_pos_iff.2 (hw _)
       have htail : (K - 1) * ‖u₀‖ ≤ 2 * (1 / 50) / K / ‖w (Fin.last d)‖ :=
         sub_one_mul_norm_sum_le_of_lacunary (by positivity) (fun i : Fin d ↦ ‖w i.castSucc‖) _ _
-          hW (fun i j hij ↦ hlac _ _ (by simpa using hij))
-          (fun i hi ↦ hlac _ _ (by simpa using hi.symm)) fun i ↦ by
-            rw [le_div_iff₀ (norm_pos_iff.2 (hw _)), ← norm_mul]
-            exact norm_dualTerm_mul_self_le hK0 (hw _) (hn _) (hm _)
+          hW hlac' hlast fun i ↦ norm_dualTerm_le hK0 (hw _) (hn _) (hm _)
       have hu₀ : ‖u₀ * w (Fin.last d)‖ ≤ 2 / (25 * K ^ 2) := by
         rw [div_div, le_div_iff₀ (by positivity)] at htail
         rw [norm_mul, le_div_iff₀ (by positivity)]
@@ -233,8 +240,8 @@ private theorem prod_mul_le_card_box {K : ℝ} (hK : 0 ≤ K) {d : ℕ} (k : Fin
     linarith [Nat.lt_floor_add_one (x / 100), (Nat.cast_nonneg _ : (0 : ℝ) ≤ ⌊x / 100⌋₊)]
   have h10 : (10 : ℝ) ^ (4 * d) = ∏ _i : Fin d, (10 : ℝ) ^ 4 := by
     rw [prod_const, card_univ, Fintype.card_fin, pow_mul]
-  rw [card_product, Pi.card_Icc_neg_natCast, Pi.card_Icc_neg_natCast, Nat.cast_mul,
-    Nat.cast_prod, Nat.cast_prod, ← prod_mul_distrib, h10, ← prod_mul_distrib]
+  simp only [card_product, Pi.card_Icc_neg_natCast, Nat.cast_mul, Nat.cast_prod, h10,
+    ← prod_mul_distrib]
   refine prod_le_prod₀ (fun i _ ↦ mul_nonneg hK (hk i)) fun i _ ↦ ?_
   push_cast
   calc K * k i ≤ (100 * (2 * ⌊K / 100⌋₊ + 1)) * (100 * (2 * ⌊k i / 100⌋₊ + 1)) :=
@@ -264,13 +271,12 @@ private theorem norm_dualPoint_le {K r : ℝ} (hK : 2 ≤ K) (hr : 0 < r) {d : �
     ‖dualPoint K w w' n m‖ ≤ (10 * K * r)⁻¹ := by
   have hK0 : 0 < K := by linarith
   have hw0 (i : Fin d) : 0 < ‖w i‖ := hr.trans_le (hw i)
-  have h1 : (K - 1) * ‖dualPoint K w w' n m‖ ≤ 2 * (1 / 100) / K / (r / K) :=
-    sub_one_mul_norm_sum_le_of_lacunary (by positivity) (fun i ↦ ‖w i‖) (r / K) _
+  have h1 : (K - 1) * ‖dualPoint K w w' n m‖ ≤ 1 / (50 * r) :=
+    (sub_one_mul_norm_sum_le_of_lacunary (by positivity) (fun i ↦ ‖w i‖) (r / K) _
       (by positivity) hlac (fun i _ ↦ by rw [mul_div_cancel₀ _ hK0.ne']; exact hw i)
-      fun i ↦ by
-        rw [le_div_iff₀ (hw0 i), ← norm_mul]
-        exact norm_dualTerm_mul_self_le hK0 (norm_pos_iff.1 (hw0 i)) (hn i) (hm i)
-  rw [div_div_eq_mul_div, mul_div_assoc, div_mul_div_cancel₀ hK0.ne', le_div_iff₀ hr] at h1
+      fun i ↦ norm_dualTerm_le hK0 (norm_pos_iff.1 (hw0 i)) (hn i) (hm i)).trans_eq
+      (by field_simp; norm_num)
+  rw [le_div_iff₀ (by positivity)] at h1
   rw [← one_div, le_div_iff₀ (by positivity)]
   nlinarith [mul_nonneg (mul_nonneg (norm_nonneg (dualPoint K w w' n m)) hr.le)
     (by linarith : 0 ≤ K - 2)]
