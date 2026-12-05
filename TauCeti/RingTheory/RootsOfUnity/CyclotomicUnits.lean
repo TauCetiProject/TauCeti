@@ -62,17 +62,18 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
-* `RingHom.isUnit_sum_range_pow_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
+* `RingHom.isUnit_geom_sum_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
   along a local ring homomorphism.
 * `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`,
-  `RingHom.mul_apply_sub_one_dvd_apply_one_sub_one`: coprime and `ℚ≥0`-indexed cyclotomic
-  divisibility pulled back along a local ring homomorphism.
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one`: coprime and `ℚ≥0`-indexed
+  cyclotomic divisibility pulled back along a local ring homomorphism.
 
 ## Provenance
 
-* `RingHom.isUnit_sum_range_pow_of_isLocalHom`,
+* `RingHom.isUnit_geom_sum_of_isLocalHom`,
   `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`, and
-  `RingHom.mul_apply_sub_one_dvd_apply_one_sub_one` are adapted and generalized from `grh-lean`
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one` are adapted and generalized from
+  `grh-lean`
   (https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
   Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicComparison/Crystalline/ComparisonMap.lean`
@@ -237,7 +238,7 @@ variable {A R Q : Type*} [CommRing A] [IsDomain A] [Semiring Q]
 /-- If a local ring homomorphism `π : R →+* Q` satisfies `π x = q ζ` for a primitive `l`-th root
 of unity `ζ` (`1 < l`) in a domain `A` and `m` is coprime to `l`, then `∑ i < m, x ^ i` is a unit
 in `R`. -/
-theorem isUnit_sum_range_pow_of_isLocalHom [Semiring R] (π : R →+* Q) [IsLocalHom π]
+theorem isUnit_geom_sum_of_isLocalHom [Semiring R] (π : R →+* Q) [IsLocalHom π]
     (q : A →+* Q) {x : R} {ζ : A} {m l : ℕ} (hπx : π x = q ζ) (hζ : IsPrimitiveRoot ζ l)
     (hl : 1 < l) (hcop : m.Coprime l) :
     IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
@@ -252,13 +253,14 @@ theorem mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom [CommRing R] (π : R →+*
     (hl : 1 < l) (hcop : m.Coprime l) (hc : c ∣ ∑ i ∈ Finset.range l, x ^ i) :
     c * (x ^ m - 1) ∣ x ^ l - 1 :=
   TauCeti.mul_pow_sub_one_dvd_pow_sub_one hc
-    (π.isUnit_sum_range_pow_of_isLocalHom q hπx hζ hl hcop)
+    (π.isUnit_geom_sum_of_isLocalHom q hπx hζ hl hcop)
 
 /-- Rational-exponent cyclotomic divisibility: for `r : Multiplicative ℚ≥0 →* R` and a non-integer
 `a : ℚ≥0` (`1 < a.den`), if `π (r (1 / a.den)) = q ζ` for a primitive `a.den`-th root of unity `ζ`
 in a domain `A` and `c ∣ ∑ i < a.den, r (1 / a.den) ^ i`, then `c * (r a - 1) ∣ r 1 - 1`. -/
-theorem mul_apply_sub_one_dvd_apply_one_sub_one [CommRing R] (π : R →+* Q) [IsLocalHom π]
-    (q : A →+* Q) (r : Multiplicative ℚ≥0 →* R) {c : R} {ζ : A} {a : ℚ≥0} (ha : 1 < a.den)
+theorem mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one [CommRing R] (π : R →+* Q)
+    [IsLocalHom π] (q : A →+* Q) (r : Multiplicative ℚ≥0 →* R) {c : R} {ζ : A} {a : ℚ≥0}
+    (ha : 1 < a.den)
     (hπx : π (r (.ofAdd (a.den : ℚ≥0)⁻¹)) = q ζ) (hζ : IsPrimitiveRoot ζ a.den)
     (hc : c ∣ ∑ i ∈ Finset.range a.den, r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ i) :
     c * (r (.ofAdd a) - 1) ∣ r (.ofAdd 1) - 1 := by

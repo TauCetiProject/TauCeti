@@ -77,7 +77,7 @@ theorem mul_map_teichmuller_sub_one_dvd {Q : Type*} [Semiring Q]
     simpa only [hr, x, map_sum, map_pow] using hc.trans (map_dvd ι hξ_dvd)
   have hπx : π (r (.ofAdd (a.den : ℚ≥0)⁻¹)) = q (ε (.ofAdd (a.den : ℚ≥0)⁻¹)).untilt := by
     rw [hr, ← RingHom.comp_apply, hcomm, RingHom.comp_apply, WittVector.fontaineTheta_teichmuller]
-  exact π.mul_apply_sub_one_dvd_apply_one_sub_one q r ha hπx hζ hc_dvd
+  exact π.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one q r ha hπx hζ hc_dvd
 
 /-- Specialization of `RingHom.mul_map_teichmuller_sub_one_dvd` to
 `R → R ⧸ factorialDvdPowIdeal R` when `(p : R) ∈ Ring.jacobson R`: if `p ∣ ι ξ`, then
