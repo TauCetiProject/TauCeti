@@ -173,11 +173,8 @@ theorem isEmpty_of_finrank_lt {n : ℕ} {s : Set ℝ} (hn : finrank ℝ E < n) :
 critical points of `f` of index `i` with value in `s`. -/
 def negEquiv {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f) (hst : ∀ x, -x ∈ t ↔ x ∈ s)
     (hik : i + k = finrank ℝ E) : MorseGenerators E (-f) k t ≃ MorseGenerators E f i s :=
-  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦ and_congr (by
-    have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    simp only [Set.equivOfEq_apply]
-    omega) (hst _)
+  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦ and_congr
+    (hf.manifoldMorseIndex_neg_eq_iff (by simpa using p.property) (by omega)) (hst _)
 
 /-- `TauCeti.MorseGenerators.negEquiv` does not move the underlying point. -/
 @[simp]

@@ -44,7 +44,9 @@ Poincaré–Lefschetz duality for such pairs of sublevels.
   counts of trajectories of `-X`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryCoeff_neg`), where the sign is `1`,
   and for the integral counts with the dual orientation data on an oriented manifold
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_dual`). The sign
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_dual`). For any `C`
+  the transposes `C.dual hf` are themselves boundary coefficients of `-f`
+  (`TauCeti.MorseBoundaryCoeffs.dual`), so the duality holds for them unconditionally. The sign
   `(-1) ^ ((i + 1).choose 2)` changes by `(-1) ^ (i + 1)` from `i` to `i + 1`, which absorbs the
   sign of the transposition, so the coboundary of `f` is carried to the boundary of `-f`
   (`TauCeti.MorseBoundaryCoeffs.dualToNegChain_comp_dualMap_boundaryOn`).
@@ -71,6 +73,8 @@ duality for the whole Morse complex. Identifying them with Poincaré–Lefschetz
 In the namespace `TauCeti.MorseBoundaryCoeffs`:
 
 * `cochainComplexOn`: the Morse cochain complex of the critical points with value in `s`.
+* `dual`, `dual_coeff`: the boundary coefficients of `-f` dual to those of `f`, the transposes up
+  to the sign `(-1) ^ ind_f p`; they satisfy the transposition hypothesis of the duality.
 * `dualToNegChain`: a cochain of `f` with values in `s` read as a chain of `-f` with values in
   `t`; `bijective_dualToNegChain`: in complementary indices it is an isomorphism.
 * `dualToNegChain_comp_dualMap_boundaryOn`: it carries the coboundary of `f` to the boundary of
@@ -85,12 +89,16 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `signedMorseCohomologyOnEquivNegHomologyOn`,
   `signedMorseCohomologyOnEquivNegHomologyOn_homologyπ`: integral duality for the bands of a
   Morse–Smale pseudo-gradient on an oriented manifold, and its value on classes.
+* `signedMorseBoundaryCoeffs_dual`: the signed counts of trajectories of `-X`, for the dual
+  orientation data, are the dual coefficients.
 
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §3, Exercise 5 (the Morse complex of `-f` is the dual complex,
   and Poincaré duality) and §6.4 (the filtration by critical values).
+* M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
+  Chapter 4 (the Morse complex with integer coefficients and Poincaré duality).
 -/
 
 public section
@@ -163,6 +171,61 @@ theorem isZero_cochainComplexOn_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < 
   infer_instance
 
 end OrdConnected
+
+/-! ### The dual boundary coefficients -/
+
+/-- **The dual boundary coefficients.** For a Morse function `f`, the coefficient of `p` in the
+boundary of `q` for `-f` is `(-1) ^ ind_f p` times the coefficient of `q` in the boundary of `p`
+for `f`. These are boundary coefficients for `-f`: the index of `-f` drops by one from `q` to `p`
+exactly when the index of `f` drops by one from `p` to `q`, and the critical value of `-f` drops
+from `q` to `p`. The sign makes the boundary square to zero. They satisfy the transposition
+hypothesis of `TauCeti.MorseBoundaryCoeffs.cohomologyOnEquivNegHomologyOn` by `dual_coeff`, so the
+cochains of `f` with values in `s` are the chains of `-f` with values in `-s` for them. For the
+signed counts of trajectories of a pseudo-gradient these are the signed counts for the opposite
+pseudo-gradient and the dual orientation data
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeffs_dual`). -/
+def dual (hf : IsMorse 𝓘(ℝ, E) f) : MorseBoundaryCoeffs E (-f) R where
+  coeff q p := (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p *
+    C.coeff (Set.equivOfEq criticalPoints_neg p) (Set.equivOfEq criticalPoints_neg q)
+  finite_criticalPoints := by
+    rw [criticalPoints_neg]
+    exact C.finite_criticalPoints
+  morseIndex_eq_add_one_of_coeff_ne_zero {q p} hqp :=
+    (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      (by simpa using p.property)).manifoldMorseIndex_neg_eq_add_one_of_eq_add_one
+      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (by simpa using q.property))
+      (C.morseIndex_eq_add_one_of_coeff_ne_zero (right_ne_zero_of_mul hqp))
+  value_lt_of_coeff_ne_zero {q p} hqp := by
+    have h := C.value_lt_of_coeff_ne_zero (right_ne_zero_of_mul hqp)
+    simp only [Set.equivOfEq_apply] at h
+    simpa using h
+  finsum_coeff_mul_coeff q r := by
+    have := C.finite_criticalPoints.to_subtype
+    let _ := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
+    set e := Set.equivOfEq (criticalPoints_neg (I := 𝓘(ℝ, E)) (f := f))
+    -- A nonzero term has `ind_f r = ind_f p + 1`, so its signs multiply to `-1`.
+    have key (p : criticalPoints 𝓘(ℝ, E) (-f)) :
+        (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p * C.coeff (e p) (e q) *
+            ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f r * C.coeff (e r) (e p)) =
+          -(C.coeff (e r) (e p) * C.coeff (e p) (e q)) := by
+      by_cases h : C.coeff (e r) (e p) = 0
+      · simp [h]
+      · have hrp := C.morseIndex_eq_add_one_of_coeff_ne_zero h
+        simp only [e, Set.equivOfEq_apply] at hrp
+        rw [hrp, pow_succ]
+        linear_combination (-(C.coeff (e r) (e p) * C.coeff (e p) (e q))) *
+          neg_one_pow_mul_neg_one_pow (α := R) (manifoldMorseIndex 𝓘(ℝ, E) f p)
+    simp only [key, finsum_neg_distrib, neg_eq_zero]
+    rw [finsum_comp_equiv e (f := fun p ↦ C.coeff (e r) p * C.coeff p (e q))]
+    exact C.finsum_coeff_mul_coeff (e r) (e q)
+
+/-- The coefficient of `p` in the boundary of `q` for the dual coefficients is `(-1) ^ ind_f p`
+times the coefficient of `q` in the boundary of `p` for `f`. -/
+@[simp]
+theorem dual_coeff (hf : IsMorse 𝓘(ℝ, E) f) (q p : criticalPoints 𝓘(ℝ, E) (-f)) :
+    (C.dual hf).coeff q p = (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p *
+      C.coeff (Set.equivOfEq criticalPoints_neg p) (Set.equivOfEq criticalPoints_neg q) :=
+  (rfl)
 
 /-! ### Cochains of `f` as chains of `-f` -/
 
@@ -382,6 +445,18 @@ theorem IsMorseSmale.signedMorseBoundaryCoeffs_dual_coeff (q p : criticalPoints 
   rw [signedMorseBoundaryCoeffs_coeff, signedMorseBoundaryCoeffs_coeff,
     hMS.signedMorseBoundaryCoeff_dual 𝔬 hf oM]
   simp
+
+/-- **The signed counts of trajectories of `-X` are the dual coefficients.** On a manifold
+oriented by `oM`, the boundary coefficients of `-f` given by the signed counts of trajectories of
+the opposite pseudo-gradient `-X`, for the dual orientation data, are the coefficients dual to the
+signed counts of trajectories of `X` (`TauCeti.MorseBoundaryCoeffs.dual`). -/
+theorem IsMorseSmale.signedMorseBoundaryCoeffs_dual :
+    (hX.neg hf).signedMorseBoundaryCoeffs (𝔬.dual hX hf oM) hf.neg R
+        ((hMS.signedMorseBoundary_dual_comp_signedMorseBoundary_dual_eq_zero_iff 𝔬 hf oM).2
+          hsq) =
+      (hX.signedMorseBoundaryCoeffs 𝔬 hf R hsq).dual hf := by
+  ext q p
+  rw [hMS.signedMorseBoundaryCoeffs_dual_coeff hf 𝔬 oM hsq, MorseBoundaryCoeffs.dual_coeff]
 
 /-- **Integral duality for the bands of a Morse function.** For a Morse–Smale pseudo-gradient `X`
 adapted to a Morse function `f` on a compact manifold of dimension `n` oriented by `oM`, and `t`
