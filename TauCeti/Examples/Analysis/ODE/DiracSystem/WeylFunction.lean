@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
+import TauCeti.Analysis.ODE.DiracSystem.WeylFunction.Circle
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Examples.Analysis.ODE.DiracSystem.HermiteBiehler
@@ -35,12 +36,11 @@ computations of the Weyl function and the Weyl disc:
 * `diracWeylDisc_zero_potential_eq_closedBall`: for `t > 0` and `Im z > 0` the Weyl disc is the
   closed disc with centre `i coth(2t Im z)` and radius `1 / sinh(2t Im z)`;
 * `im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential_mulVec_I`: at `w = i = -E~/E`,
-  `Im z ∫₀ᵗ |Φ + iΘ|² = 1 - e^{-2t Im z} < 1 = Im i`, so `i` satisfies the defining inequality of
-  the disc strictly;
-* `dist_I_lt_inv_sinh`, `zero_lt_dist_I`: `i` lies at distance `coth(2t Im z) - 1 > 0` from the
-  centre, less than the radius, so it is an interior point and not the centre;
-* `diracWeylDisc_free_check`: the instance `t = 1.7`, `z = 0.6 + 0.25i` of the roadmap, where
-  `2t Im z = 0.85`.
+  `Im z ∫₀ᵗ |Φ + iΘ|² = 1 - e^{-2t Im z}` for every `t` and `z`, which is `< 1 = Im i` when
+  `t Im z > 0`, so `i` satisfies the defining inequality of the disc strictly;
+* an example at `t = 1.7`, `z = 0.6 + 0.25i`, where `2t Im z = 0.85`: the disc has centre
+  `i coth 0.85` and radius `1 / sinh 0.85`, and `i` is an interior point
+  (`TauCeti.neg_div_mem_interior_diracWeylDisc`) at distance `coth 0.85 - 1` from the centre.
 -/
 
 public section
@@ -50,6 +50,16 @@ open MeasureTheory Set Matrix Complex ComplexConjugate Filter Topology
 namespace TauCeti.Examples.DiracWeylFunction
 
 variable {t : ℝ} {z : ℂ}
+
+/-- `|e^{isz}| = e^{-s Im z}` for real `s`. -/
+private theorem norm_exp_I_mul_mul (s : ℝ) (z : ℂ) :
+    ‖exp (I * (s * z))‖ = Real.exp (-(s * z.im)) := by
+  rw [norm_exp]; simp
+
+/-- `|e^{-isz}| = e^{s Im z}` for real `s`. -/
+private theorem norm_exp_neg_I_mul_mul (s : ℝ) (z : ℂ) :
+    ‖exp (-I * (s * z))‖ = Real.exp (s * z.im) := by
+  rw [norm_exp]; simp
 
 /-- In the free case, `Φ + iΘ = (i e^{itz}, e^{itz})`. -/
 theorem diracFundamentalMatrix_zero_potential_mulVec_I (t : ℝ) (z : ℂ) :
@@ -109,11 +119,9 @@ theorem diracWeylDisc_zero_potential (ht : 0 ≤ t) (z : ℂ) :
       exp (-I * (t * z)) * (w - I) := by ring
   have h2 : I * exp (I * (t * z)) + w * exp (I * (t * z)) = exp (I * (t * z)) * (w + I) := by
     ring
-  have hn1 : ‖exp (-I * (t * z))‖ = Real.exp (t * z.im) := by rw [norm_exp]; simp
-  have hn2 : ‖exp (I * (t * z))‖ = Real.exp (-(t * z.im)) := by rw [norm_exp]; simp
   have he : Real.exp (t * z.im) * Real.exp (-2 * t * z.im) = Real.exp (-(t * z.im)) := by
     rw [← Real.exp_add]; ring_nf
-  rw [h1, h2, norm_mul, norm_mul, hn1, hn2,
+  rw [h1, h2, norm_mul, norm_mul, norm_exp_neg_I_mul_mul, norm_exp_I_mul_mul,
     ← mul_le_mul_iff_of_pos_left (Real.exp_pos (t * z.im)) (b := ‖w - I‖), ← mul_assoc, he]
 
 /-- In the free case, `∫₀ᵗ |Θ(s, z)|² ds = sinh(2t Im z) / (2 Im z)` for `Im z ≠ 0`. -/
@@ -169,9 +177,8 @@ theorem im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential_mulVec_I (
   have h (s : ℝ) : ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 0‖ ^ 2 +
       ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 1‖ ^ 2 = 2 * Real.exp (-2 * s * z.im) := by
     have he : ‖exp (I * (s * z))‖ ^ 2 = Real.exp (-2 * s * z.im) := by
-      rw [norm_exp, ← Real.exp_natCast_mul]
-      simp only [mul_re, I_re, ofReal_re, I_im, ofReal_im, zero_mul, one_mul, zero_sub, mul_im,
-        sub_zero, Nat.cast_ofNat]
+      rw [norm_exp_I_mul_mul, ← Real.exp_natCast_mul]
+      push_cast
       ring_nf
     rw [diracFundamentalMatrix_zero_potential_mulVec_I]
     simp only [cons_val_zero, cons_val_one, norm_mul, norm_I, one_mul, he]
@@ -200,8 +207,8 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
   simp only [diracHermiteBiehler_zero_potential, diracHermiteBiehlerDirichlet_zero_potential]
   set a := exp (-I * (t * z))
   set b := exp (-I * (t * conj z))
-  have ha : ‖a‖ = Real.exp (t * z.im) := by simp [a, norm_exp]
-  have hb : ‖b‖ = Real.exp (-(t * z.im)) := by simp [b, norm_exp]
+  have ha : ‖a‖ = Real.exp (t * z.im) := norm_exp_neg_I_mul_mul t z
+  have hb : ‖b‖ = Real.exp (-(t * z.im)) := by rw [norm_exp_neg_I_mul_mul, conj_im, mul_neg]
   have hca : conj a * (-I * a) = -I * (‖a‖ ^ 2 : ℝ) := by
     rw [mul_left_comm, Complex.conj_mul']
     push_cast
@@ -226,50 +233,33 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
   field_simp
   ring
 
-/-- For `x > 0`, the point `i` lies at distance less than `1 / sinh x` from `i coth x`. -/
-theorem dist_I_lt_inv_sinh {x : ℝ} (hx : 0 < x) :
-    dist I (I * (Real.cosh x / Real.sinh x)) < (Real.sinh x)⁻¹ := by
-  have hs : 0 < Real.sinh x := Real.sinh_pos_iff.2 hx
-  have hlt : Real.sinh x < Real.cosh x := Real.sinh_lt_cosh x
-  have hdist : dist I (I * (Real.cosh x / Real.sinh x)) = Real.cosh x / Real.sinh x - 1 := by
-    rw [dist_comm, dist_eq_norm, ← mul_sub_one, norm_mul, norm_I, one_mul,
-      show (Real.cosh x : ℂ) / Real.sinh x - 1 = ((Real.cosh x / Real.sinh x - 1 : ℝ) : ℂ)
-        by push_cast; ring, norm_real, Real.norm_of_nonneg]
-    rw [sub_nonneg, le_div_iff₀ hs, one_mul]
-    exact hlt.le
-  have hce : Real.cosh x - Real.sinh x = Real.exp (-x) := by
-    rw [Real.cosh_eq, Real.sinh_eq]; ring
-  rw [hdist, div_sub_one hs.ne', div_lt_iff₀ hs, inv_mul_cancel₀ hs.ne', hce]
-  exact Real.exp_lt_one_iff.2 (by linarith)
+/-- For `x > 0`, the point `i` lies at distance `coth x - 1` from `i coth x`. -/
+private theorem dist_I_I_mul_cosh_div_sinh {x : ℝ} (hx : 0 < x) :
+    dist I (I * (Real.cosh x / Real.sinh x)) = Real.cosh x / Real.sinh x - 1 := by
+  rw [dist_comm, dist_eq_norm, ← mul_sub_one, norm_mul, norm_I, one_mul, ← ofReal_div,
+    ← ofReal_one, ← ofReal_sub, norm_real,
+    Real.norm_of_nonneg (sub_pos.2 (Real.one_lt_cosh_div_sinh hx)).le]
 
-/-- For `x > 0`, `i` is not the centre `i coth x`: their distance `coth x - 1` is positive. -/
-theorem zero_lt_dist_I {x : ℝ} (hx : 0 < x) :
-    0 < dist I (I * (Real.cosh x / Real.sinh x)) := by
-  have hs : 0 < Real.sinh x := Real.sinh_pos_iff.2 hx
-  refine dist_pos.2 fun h ↦ (Real.sinh_lt_cosh x).ne ?_
-  have h' : (1 : ℂ) = ((Real.cosh x / Real.sinh x : ℝ) : ℂ) := by
-    have := congrArg (fun w ↦ w / I) h
-    simpa [I_ne_zero] using this
-  have h'' : Real.cosh x / Real.sinh x = 1 := by exact_mod_cast h'.symm
-  rw [div_eq_one_iff_eq hs.ne'] at h''
-  exact h''.symm
-
-/-- **The roadmap's free-case Check at `t = 1.7`, `z = 0.6 + 0.25i`**: `2t Im z = 0.85`, the Weyl
-disc is the closed disc with centre `i coth 0.85` and radius `1 / sinh 0.85`, the defining
-inequality at `w = -E~/E = i` reads `1 - e^{-0.85} < 1 = Im i`, and `i` is an interior point of
-the disc other than its centre. -/
-theorem diracWeylDisc_free_check :
+/-- The free Weyl disc at `t = 1.7`, `z = 0.6 + 0.25i`, where `2t Im z = 0.85`: it is the closed
+disc with centre `i coth 0.85` and radius `1 / sinh 0.85`, the defining inequality at
+`w = -E~/E = i` reads `1 - e^{-0.85} < 1 = Im i`, and `i` is an interior point of the disc at
+distance `coth 0.85 - 1` from the centre. -/
+example :
     diracWeylDisc 0 1.7 ⟨0.6, 0.25⟩ =
         Metric.closedBall (I * (Real.cosh 0.85 / Real.sinh 0.85)) (Real.sinh 0.85)⁻¹ ∧
       (⟨0.6, 0.25⟩ : ℂ).im * ∫ s in (0 : ℝ)..1.7,
         (‖(diracFundamentalMatrix 0 s ⟨0.6, 0.25⟩ *ᵥ ![I, 1]) 0‖ ^ 2 +
           ‖(diracFundamentalMatrix 0 s ⟨0.6, 0.25⟩ *ᵥ ![I, 1]) 1‖ ^ 2) = 1 - Real.exp (-0.85) ∧
       1 - Real.exp (-0.85) < I.im ∧
-      0 < dist I (I * (Real.cosh 0.85 / Real.sinh 0.85)) ∧
-      dist I (I * (Real.cosh 0.85 / Real.sinh 0.85)) < (Real.sinh 0.85)⁻¹ := by
+      dist I (I * (Real.cosh 0.85 / Real.sinh 0.85)) = Real.cosh 0.85 / Real.sinh 0.85 - 1 ∧
+      I ∈ interior (diracWeylDisc 0 1.7 ⟨0.6, 0.25⟩) := by
   have h2 : (2 : ℝ) * 1.7 * (⟨0.6, 0.25⟩ : ℂ).im = 0.85 := by norm_num
-  have hx : (0 : ℝ) < 0.85 := by norm_num
-  refine ⟨?_, ?_, ?_, zero_lt_dist_I hx, dist_I_lt_inv_sinh hx⟩
+  have hI : -diracHermiteBiehlerDirichlet 0 1.7 ⟨0.6, 0.25⟩ /
+      diracHermiteBiehler 0 1.7 ⟨0.6, 0.25⟩ = I := by
+    rw [diracHermiteBiehlerDirichlet_zero_potential, diracHermiteBiehler_zero_potential, neg_mul,
+      neg_neg, mul_div_cancel_right₀ _ (exp_ne_zero _)]
+  refine ⟨?_, ?_, ?_, dist_I_I_mul_cosh_div_sinh (by norm_num),
+    hI ▸ neg_div_mem_interior_diracWeylDisc integrableOn_zero (by norm_num) (by norm_num)⟩
   · rw [diracWeylDisc_zero_potential_eq_closedBall (by norm_num) (by norm_num), h2]
   · rw [im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential_mulVec_I, ← h2]
     ring_nf
