@@ -109,6 +109,7 @@ variable {P j}
 /-- **Product cobordisms have degree `0`.** If the relative group `A` is trivial, as for the
 product `Y × [0, 1]` of a rational homology sphere, whose Euler characteristic is `0`, then the
 degree with `χ = 0` vanishes. -/
+@[simp]
 theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) : P.cobordismDegree j c 0 = 0 := by
   have h0 : Module.finrank K A = 0 := Module.finrank_zero_of_subsingleton
   rw [cobordismDegree_def, relativeSquare_of_subsingleton,
@@ -204,7 +205,7 @@ theorem cobordismDegree_neg_mul_one (k : K) :
     (-(LinearMap.mul K K)).cobordismDegree LinearMap.id k 1 = (1 - k ^ 2) / 4 := by
   have hsq : (-(LinearMap.mul K K)).relativeSquare LinearMap.id k = -(k * k) := by
     simpa using relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := LinearMap.id)
-      (fun _ _ h ↦ h) k
+      (by simpa using Function.injective_id) k
   rw [cobordismDegree_of_negDef posDef_neg_toQuadraticMap_compl₂_neg_mul, hsq,
     Module.finrank_self]
   push_cast
@@ -219,7 +220,7 @@ theorem cobordismDegree_blowup [FiniteDimensional K A] (hP : (P.compl₂ j).IsSy
         (snd K B K)).cobordismDegree (j.prodMap LinearMap.id) (c, k) (χ + 1) =
       P.cobordismDegree j c χ + (1 - k ^ 2) / 4 := by
   rw [cobordismDegree_compl₁₂_fst_add_compl₁₂_snd (χ₁ := χ) (χ₂ := 1) hP
-    isSymm_compl₂_neg_mul hc (⟨k, rfl⟩ : k ∈ range (LinearMap.id : K →ₗ[K] K)),
+    isSymm_compl₂_neg_mul hc (⟨k, LinearMap.id_apply k⟩ : k ∈ range (LinearMap.id : K →ₗ[K] K)),
     cobordismDegree_neg_mul_one]
 
 end Blowup

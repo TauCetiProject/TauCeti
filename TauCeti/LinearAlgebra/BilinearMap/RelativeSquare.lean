@@ -114,6 +114,7 @@ theorem relativeSquare_zero : P.relativeSquare j 0 = 0 := by
   rw [relativeSquare, dite_eq_left (zero_mem _), map_zero]
 
 /-- If the relative group `A` is trivial, every relative square vanishes. -/
+@[simp]
 theorem relativeSquare_of_subsingleton [Subsingleton A] (c : B) : P.relativeSquare j c = 0 := by
   by_cases hc : c ∈ range j
   · obtain ⟨x, rfl⟩ := hc
@@ -162,6 +163,7 @@ theorem relativeSquare_of_injective (hj : Function.Injective j) (x : A) :
   rw [relativeSquare, dite_eq_left hc, hj (Classical.choose_spec (mem_range.1 hc))]
 
 /-- When `j` is an isomorphism, `c² = P (j⁻¹ c) c` for every `c`. -/
+@[simp]
 theorem relativeSquare_linearEquiv (e : A ≃ₗ[R] B) (c : B) :
     P.relativeSquare e.toLinearMap c = P (e.symm c) c := by
   simpa using relativeSquare_of_injective (P := P) e.injective (e.symm c)
