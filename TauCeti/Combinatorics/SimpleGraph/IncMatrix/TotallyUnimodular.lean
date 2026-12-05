@@ -91,10 +91,9 @@ theorem isTotallyUnimodular_incMatrix_iff :
       1 + circulant (Pi.single 1 1) := by
     ext i j
     have hadj : G.Adj (φ j) (φ (j + 1)) := φ.toHom.map_adj (TauCeti.cycleGraph_adj_add_one hn₂ j)
-    rw [submatrix_apply, incMatrix_apply', Matrix.add_apply, Matrix.one_apply, circulant_apply,
-      Pi.single_apply]
+    rw [submatrix_apply, incMatrix_apply', one_add_circulant_single_one_apply]
     have hφ (a b : Fin n) : φ a = φ b ↔ a = b := φ.injective.eq_iff
-    simp only [mk'_mem_incidenceSet_iff, hφ, hadj, true_and, sub_eq_iff_eq_add']
+    simp only [mk'_mem_incidenceSet_iff, hφ, hadj, true_and]
     by_cases h₁ : i = j <;> by_cases h₂ : i = j + 1 <;> simp_all
   -- the determinant of this submatrix is nonzero and even, so it is not `0`, `1` or `-1`
   obtain ⟨t, ht⟩ := (isTotallyUnimodular_iff _).1 hTU _ _ (fun j ↦ s(φ j, φ (j + 1)))

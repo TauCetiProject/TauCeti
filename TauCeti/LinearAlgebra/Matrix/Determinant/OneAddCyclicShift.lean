@@ -26,6 +26,7 @@ unimodular.
 
 ## Main results
 
+* `Matrix.one_add_circulant_single_one_apply`: the entries of the identity plus the cyclic shift.
 * `Matrix.even_det_one_add_circulant_single_one`: the determinant of the identity plus the cyclic
   shift is even.
 * `Matrix.det_one_add_circulant_single_one_ne_zero`: in odd size, the identity plus the cyclic
@@ -38,7 +39,9 @@ namespace Matrix
 
 variable {m : ℕ} [NeZero m]
 
-private theorem one_add_circulant_single_one_apply (i j : Fin m) :
+/-- The entries of the identity plus the cyclic shift: the entry in row `i` and column `j` counts
+how many of `i = j` and `i = j + 1` hold. -/
+theorem one_add_circulant_single_one_apply (i j : Fin m) :
     (1 + circulant (Pi.single 1 1) : Matrix (Fin m) (Fin m) ℤ) i j =
       (if i = j then 1 else 0) + if i = j + 1 then 1 else 0 := by
   simp only [Matrix.add_apply, Matrix.one_apply, circulant_apply, Pi.single_apply,
