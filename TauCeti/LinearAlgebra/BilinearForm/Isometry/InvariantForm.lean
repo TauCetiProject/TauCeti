@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Transvection.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import Mathlib.LinearAlgebra.Center
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
@@ -25,6 +26,9 @@ are spanned by the symplectic form; this span is a line when the representation 
 
 * `LinearMap.BilinForm.IsAlt.isIsometry_transvection`: the transvections
   `x ↦ x + (r * ω v x) • v` are isometries of an alternating form `ω`.
+* `LinearMap.BilinForm.exists_eq_smul_of_isIsometry_transvection`: conversely, over a field, a
+  transvection `x ↦ x + f x • u` preserving a bilinear form `ω` with `ω u ≠ 0` has
+  `f = r • ω u` for some scalar `r`.
 * `LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`: a bilinear form
   preserved by all of them is a scalar multiple of `ω`, when `ω` is left-separating.
 
@@ -49,6 +53,31 @@ theorem IsAlt.isIsometry_transvection {R M : Type*} [CommRing R] [AddCommGroup M
   simp only [LinearMap.transvection.apply, map_add, map_smul, LinearMap.add_apply,
     LinearMap.smul_apply, hω.self_eq_zero, smul_eq_mul, ← hxv]
   ring
+
+/-- **Isometric transvections are symplectic.** Over a field, if the transvection
+`x ↦ x + f x • u` preserves a bilinear form `ω` and `ω u ≠ 0`, then `f = r • ω u` for some
+scalar `r`. -/
+theorem exists_eq_smul_of_isIsometry_transvection {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] {ω : LinearMap.BilinForm K V} {f : Module.Dual K V} {u : V} (hωu : ω u ≠ 0)
+    (hg : IsIsometry ω (LinearMap.transvection f u)) : ∃ r : K, f = r • ω u := by
+  by_cases hf : f = 0
+  · exact ⟨0, by simp [hf]⟩
+  obtain ⟨z, hz⟩ : ∃ z, f z ≠ 0 := by
+    by_contra! h
+    exact hf (LinearMap.ext h)
+  -- Preservation on a vector fixed by the transvection gives `ker f ≤ ker (ω u)`.
+  have hker : LinearMap.ker f ≤ LinearMap.ker (ω u) := fun x hx => by
+    have h := isIsometry_iff.mp hg z x
+    simp only [LinearMap.transvection.apply, LinearMap.mem_ker.mp hx, zero_smul, add_zero,
+      map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at h
+    exact (mul_eq_zero.mp (add_eq_left.mp h)).resolve_left hz
+  -- Mathlib's kernel criterion: `ω u` lies in the span of `f`.
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp <| by
+    simpa using mem_span_of_iInf_ker_le_ker (ι := Unit) (L := fun _ => f) (by simpa using hker)
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hωu (by rw [← hc, zero_smul])
+  exact ⟨c⁻¹, by rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul]⟩
 
 /-- **Transvections determine a form up to a scalar.** Over a field, a bilinear form `B` preserved
 by every map `x ↦ x + ω v x • v` attached to a left-separating form `ω` is a scalar multiple of

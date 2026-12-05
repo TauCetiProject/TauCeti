@@ -50,7 +50,7 @@ the laws below written in a symplectic basis.
   `ω`, with its action `LinearMap.BilinForm.IsAlt.symplecticTransvection_apply`.
 * `LinearMap.BilinForm.IsAlt.symplecticTransvectionHom`: the one-parameter subgroup `r ↦ T_v^r`.
 * `LinearMap.BilinForm.IsAlt.mul_symplecticTransvection_mul_inv`: the conjugation law.
-* `LinearMap.BilinForm.IsAlt.sub_one_sq_symplecticTransvection`: unipotence.
+* `LinearMap.BilinForm.IsAlt.symplecticTransvection_sub_one_sq_eq_zero`: unipotence.
 * `LinearMap.BilinForm.IsAlt.fixedSubmodule_symplecticTransvection`,
   `LinearMap.BilinForm.IsAlt.range_sub_one_symplecticTransvection`: the fixed hyperplane and the
   displacement line.
@@ -171,7 +171,7 @@ theorem symplecticTransvection_mem_transvections (v : M) (r : R) :
   ⟨_, _, hω.smul_apply_self v r, rfl⟩
 
 /-- **Symplectic transvections are unipotent**: `(T_v^r - 1)² = 0`. -/
-theorem sub_one_sq_symplecticTransvection (v : M) (r : R) :
+theorem symplecticTransvection_sub_one_sq_eq_zero (v : M) (r : R) :
     (((hω.symplecticTransvection v r : M ≃ₗ[R] M) : Module.End R M) - 1) ^ 2 = 0 :=
   LinearEquiv.sub_one_sq_eq_zero_of_mem_transvections
     (hω.symplecticTransvection_mem_transvections v r)
@@ -214,31 +214,6 @@ theorem range_sub_one_symplecticTransvection (v : V) (hωv : v ≠ 0 → ω v �
   rw [coe_symplecticTransvection,
     LinearMap.transvection.range_sub_one (smul_ne_zero hr (hωv hv))]
 
-/-- An isometry `x ↦ x + f x • u` of a bilinear form with `ω u ≠ 0` has
-`f = r ω(u, ·)` for some scalar `r`. -/
-private theorem exists_eq_smul_of_transvection_mem_isometryGroup
-    {f : Dual K V} {u : V} (hωu : ω u ≠ 0) (hfu : f u = 0)
-    (hg : LinearEquiv.transvection hfu ∈ ω.isometryGroup) : ∃ r : K, f = r • ω u := by
-  by_cases hf : f = 0
-  · exact ⟨0, by simp [hf]⟩
-  obtain ⟨z, hz⟩ : ∃ z, f z ≠ 0 := by
-    by_contra! h
-    exact hf (LinearMap.ext h)
-  -- Preservation on a vector fixed by the transvection gives `ker f ≤ ker (ω u)`.
-  have hker : LinearMap.ker f ≤ LinearMap.ker (ω u) := fun x hx => by
-    have h := LinearMap.mem_isometryGroup_iff.mp hg z x
-    simp only [LinearEquiv.transvection.coe_apply, LinearMap.transvection.apply,
-      LinearMap.mem_ker.mp hx, zero_smul, add_zero, map_add, map_smul, LinearMap.add_apply,
-      LinearMap.smul_apply, smul_eq_mul] at h
-    exact (mul_eq_zero.mp (add_eq_left.mp h)).resolve_left hz
-  -- Mathlib's kernel criterion: `ω u` lies in the span of `f`.
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp <| by
-    simpa using mem_span_of_iInf_ker_le_ker (ι := Unit) (L := fun _ => f) (by simpa using hker)
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact hωu (by rw [← hc, zero_smul])
-  exact ⟨c⁻¹, by rw [← hc, smul_smul, inv_mul_cancel₀ hc0, one_smul]⟩
-
 /-- **Isometries with a fixed hyperplane are symplectic transvections.** Let `ω` be a
 left-separating alternating form. An isometry `g` of `ω` whose fixed space
 has codimension one is `T_v^r` for some `v ≠ 0` and `r ≠ 0`. -/
@@ -271,8 +246,8 @@ theorem exists_eq_symplecticTransvection (hsep : ω.SeparatingLeft) {g : ω.isom
     exact (mul_eq_zero.mp (add_eq_left.mp h)).resolve_left hfu
   have hgfu' : (g : V ≃ₗ[K] V) = LinearEquiv.transvection hfu :=
     LinearEquiv.toLinearMap_injective hgfu
-  obtain ⟨r, rfl⟩ := exists_eq_smul_of_transvection_mem_isometryGroup hωu hfu
-    (hgfu' ▸ g.property)
+  obtain ⟨r, rfl⟩ := LinearMap.BilinForm.exists_eq_smul_of_isIsometry_transvection hωu
+    (hgfu ▸ TauCeti.BilinForm.isIsometry_iff.mpr (LinearMap.mem_isometryGroup_iff.mp g.property))
   have hr : r ≠ 0 := by
     rintro rfl
     refine hne (LinearMap.fixedSubmodule_eq_top_iff.mpr ?_)
