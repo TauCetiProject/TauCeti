@@ -209,7 +209,8 @@ end FactorSet
 
 namespace GroupExtension
 
-variable {E : Type*} [Group E] [TopologicalSpace E] [IsTopologicalGroup G] [IsTopologicalGroup E]
+variable {E : Type*} [Group E] [TopologicalSpace E] [ContinuousMul G] [ContinuousMul E]
+  [ContinuousInv E]
   {S : _root_.GroupExtension M E G} (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
 
 /-- When the copy of `M` is embedded, the conjugation function
