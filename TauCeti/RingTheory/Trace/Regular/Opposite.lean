@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.Trace.Regular
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.LinearAlgebra.Basis.MulOpposite
@@ -15,7 +16,9 @@ import Mathlib.LinearAlgebra.Basis.MulOpposite
 The nondegenerate regular trace pairing identifies right multiplication with the transpose of
 left multiplication. Consequently the opposite algebra has the same regular trace form. This is
 the discriminant comparison used in the last paragraph of §3 of Masser and Wüstholz,
-*Factorization estimates for abelian varieties*.
+*Factorization estimates for abelian varieties*. For the same reason right multiplication by an
+element has its regular norm as determinant, which computes the index of a sublattice `O * a` in
+a lattice.
 -/
 
 public section
@@ -52,5 +55,20 @@ theorem regularTraceForm_op (hB : (regularTraceForm K A).Nondegenerate) (x y : A
   rw [regularTraceForm_apply, ← op_mul, trace_lmul_op hB,
     ← regularTraceForm_apply]
   exact (regularTraceForm_isSymm K A).eq y x
+
+/-- Right multiplication has the regular norm as determinant when the regular trace form is
+nondegenerate. -/
+theorem det_mulRight (hB : (regularTraceForm K A).Nondegenerate) (a : A) :
+    LinearMap.det (LinearMap.mulRight K a) = Algebra.norm K a := by
+  let e := (regularTraceForm K A).toDual hB
+  -- The regular trace pairs right multiplication with left multiplication by associativity.
+  have hc : e.conj (LinearMap.mulRight K a) = (lmul K A a).dualMap := by
+    ext f y
+    obtain ⟨x, rfl⟩ := e.surjective f
+    simp [e, BilinForm.toDual_def hB, LinearEquiv.conj_apply, mul_assoc]
+  -- `e.conj f` is `e ∘ₗ f ∘ₗ e.symm` by `LinearEquiv.conj_apply`, the form of `det_conj`.
+  calc LinearMap.det (LinearMap.mulRight K a)
+      = LinearMap.det (e.conj (LinearMap.mulRight K a)) := (LinearMap.det_conj _ e).symm
+    _ = Algebra.norm K a := by rw [hc, LinearMap.det_dualMap, Algebra.norm_apply]
 
 end Algebra
