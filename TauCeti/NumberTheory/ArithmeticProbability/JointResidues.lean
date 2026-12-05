@@ -58,11 +58,6 @@ namespace Probability
 
 variable {ι : Type*} [Fintype ι] {q : ι → ℕ} [∀ i, NeZero (q i)]
 
-omit [Fintype ι] in
-/-- A product of nonzero moduli is nonzero. -/
-private instance neZero_prod (s : Finset ι) : NeZero (∏ i ∈ s, q i) :=
-  ⟨prod_ne_zero_iff.2 fun i _ => NeZero.ne (q i)⟩
-
 /-- Under the uniform probability measure on `{1, …, N}`, the residue tuple `a` modulo pairwise
 coprime moduli `q i` has probability `(⌊N / Q⌋ + 1_{(c - 1).val < N % Q}) / N`, where
 `Q = ∏ i, q i` and `c` is the residue modulo `Q` with residue tuple `a`. -/
