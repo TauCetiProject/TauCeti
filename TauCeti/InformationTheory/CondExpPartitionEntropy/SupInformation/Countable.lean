@@ -68,10 +68,7 @@ theorem lintegral_iSup_condInformation_le_countablePartitionEntropy_add [IsProba
   have hU : (⋃ i, a ⁻¹' {i}) = univ := by
     ext x
     simp
-  have hd : Pairwise (Disjoint on fun i ↦ a ⁻¹' {i}) := fun i j hij ↦
-    Set.disjoint_left.2 fun x hx hy ↦ by
-      rw [mem_preimage, mem_singleton_iff] at hx hy
-      exact hij (hx.symm.trans hy)
+  have hd := pairwise_disjoint_fiber a
   -- on each atom, the tails are bounded by the atom mass and by the maximal inequality
   have hatom (i : ι) : ∫⁻ x in a ⁻¹' {i}, F x ∂μ ≤
       ENNReal.ofReal (negMulLog (μ.real (a ⁻¹' {i}))) + μ (a ⁻¹' {i}) * (1 + (1 - q)⁻¹) := by
