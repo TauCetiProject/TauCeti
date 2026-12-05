@@ -34,12 +34,10 @@ field extensions. Over a fixed base, use `AlgEquiv.isUnramifiedIn_iff` applied t
 * `RingEquiv.under_comap_mapRingEquiv_symm`: for a commuting square of field isomorphisms
   `(eK, eL)`, the image of an ideal of `𝓞 L` lies over the image of its contraction.
 
-* `RingEquiv.mapRingEquiv_symm_algAutCongr_smul` and `RingEquiv.isArithFrobAt_algAutCongr`: for a
-  commuting square of field isomorphisms `(eK, eL)`, restriction to rings of integers intertwines
-  the conjugation `RingEquiv.algAutCongr eK eL` of automorphisms, and this conjugation carries an
-  arithmetic Frobenius at a prime `Q` to one at the image of `Q`. These are the semilinear forms of
-  `AlgEquiv.mapAlgEquiv_symm_autCongr_smul` and `AlgEquiv.isArithFrobAt_autCongr`, which need the
-  base isomorphism to be the identity.
+* `RingEquiv.isArithFrobAt_algAutCongr`: for a commuting square of field isomorphisms `(eK, eL)`,
+  the conjugation `RingEquiv.algAutCongr eK eL` of automorphisms carries an arithmetic Frobenius at
+  a prime `Q` to one at the image of `Q`. Its special case with the identity as base isomorphism is
+  `AlgEquiv.isArithFrobAt_autCongr`.
 -/
 
 public section
@@ -71,19 +69,6 @@ theorem forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff
     ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
     IsScalarTower.algebraMap_apply (𝓞 K) K L]
   exact RingHom.congr_fun he _
-
-/-- **Restriction to rings of integers intertwines semilinear conjugation of automorphisms.** For a
-commuting square of field isomorphisms `(eK, eL)`, acting on `𝓞 L'` by the conjugate
-`RingEquiv.algAutCongr eK eL he σ` and pulling back along `eL` is acting on `𝓞 L` by `σ`. -/
-theorem mapRingEquiv_symm_algAutCongr_smul (eK : K ≃+* K') (eL : L ≃+* L')
-    (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) (σ : L ≃ₐ[K] L)
-    (x : 𝓞 L') :
-    (NumberField.RingOfIntegers.mapRingEquiv eL).symm (algAutCongr eK eL he σ • x) =
-      σ • (NumberField.RingOfIntegers.mapRingEquiv eL).symm x := by
-  apply NumberField.RingOfIntegers.ext
-  simp only [NumberField.RingOfIntegers.mapRingEquiv_symm_apply,
-    NumberField.RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
-    algAutCongr_apply, symm_apply_apply]
 
 /-- **The image of a prime lies over the image of the prime below it.** For a commuting square of
 field isomorphisms `(eK, eL)` from `L/K` to `L'/K'`, the ideal of `𝓞 L'` corresponding to an ideal

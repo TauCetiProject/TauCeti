@@ -20,11 +20,11 @@ Let `K` be a number field with Hilbert class field `H` inside `Kˢ`, and let `σ
 automorphism of `K`, acting covariantly on ideal classes by `σ [𝔞] = [σ 𝔞]`. The case of interest
 is `σ ∈ Gal(K/F)` for a finite Galois extension `K/F`, but no base field `F` is needed.
 
-* `σ` extends to a ring automorphism `τ` of `H` (`exists_ringEquiv_hilbertClassField_extends`).
-  Indeed every ring automorphism of `Kˢ` preserving `K` preserves `H`
-  (`apply_mem_hilbertClassField_iff`): it carries `H` onto an abelian extension of `K` that is
-  unramified at every finite and infinite place, which lies in `H` by maximality. For `K/F`
-  Galois this says that `H` is Galois over `F`.
+* `σ` extends to a ring automorphism `τ` of `H`
+  (`RingEquiv.exists_ringEquiv_hilbertClassField_extends`). Indeed every ring automorphism of `Kˢ`
+  preserving `K` preserves `H` (`RingEquiv.apply_mem_hilbertClassField_iff`): it carries `H`
+  onto an abelian extension of `K` that is unramified at every finite and infinite place, which
+  lies in `H` by maximality. For `K/F` Galois this says that `H` is Galois over `F`.
 * The Artin isomorphism `Cl(𝓞 K) ≃* Gal(H/K)` is equivariant
   (`hilbertClassArtinEquiv_conj`): for every lift `τ` of `σ` and every class `c`,
   `Art(σ c) = τ ∘ Art(c) ∘ τ⁻¹`, the conjugation `RingEquiv.algAutCongr σ τ`. The right side does
@@ -39,10 +39,10 @@ action and the action on ideal classes.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.apply_mem_hilbertClassField_iff`: a ring automorphism of `Kˢ`
-  restricting to an automorphism of `K` preserves the Hilbert class field.
-* `TauCeti.ClassFieldTheory.exists_ringEquiv_hilbertClassField_extends`: every ring automorphism
-  of `K` extends to the Hilbert class field.
+* `RingEquiv.apply_mem_hilbertClassField_iff`: a ring automorphism of `Kˢ` restricting to an
+  automorphism of `K` preserves the Hilbert class field.
+* `RingEquiv.exists_ringEquiv_hilbertClassField_extends`: every ring automorphism of `K` extends
+  to the Hilbert class field.
 * `TauCeti.ClassFieldTheory.hilbertClassArtinEquiv_conj`: the Artin isomorphism carries the
   action of `σ` on classes to conjugation by any lift of `σ`.
 
@@ -53,9 +53,9 @@ action and the action on ideal classes.
 
 public noncomputable section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain NumberField TauCeti.ClassFieldTheory
 
-namespace TauCeti.ClassFieldTheory
+namespace RingEquiv
 
 variable {K : Type} [Field K] [NumberField K]
 
@@ -75,11 +75,8 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
       algebraMap_mem' := fun c ↦
         ⟨algebraMap K _ (σ.symm c), H.algebraMap_mem _, by
           rw [RingHom.coe_coe, hρ, RingEquiv.apply_symm_apply]⟩ }
-  have hmem (y : H) : ρ y ∈ M := ⟨y, y.property, rfl⟩
-  let g : H ≃+* M := RingEquiv.ofBijective
-    (((ρ : SeparableClosure K →+* SeparableClosure K).comp (H.val : H →+* _)).codRestrict
-      M.toSubfield hmem)
-    ⟨RingHom.injective _, by rintro ⟨_, y, hy, rfl⟩; exact ⟨⟨y, hy⟩, rfl⟩⟩
+  let g : H ≃+* M := ρ.restrict H M fun y ↦
+    ⟨fun hy ↦ ⟨y, hy, rfl⟩, fun ⟨z, hz, hzy⟩ ↦ ρ.injective hzy ▸ hz⟩
   have hcomp : (algebraMap K M).comp (σ : K →+* K) = (g : H →+* M).comp (algebraMap K H) :=
     RingHom.ext fun c ↦ Subtype.ext (hρ c).symm
   have : NumberField M := .of_ringEquiv _ _ g
@@ -88,7 +85,7 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
     ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff σ g hcomp).1
         (isUnramifiedAt_hilbertClassField K),
       IsUnramifiedAtInfinitePlaces.of_equiv_equiv σ g hcomp⟩
-  exact hle ⟨⟨ρ x, hmem ⟨x, hx⟩⟩, rfl⟩
+  exact hle ⟨g ⟨x, hx⟩, rfl⟩
 
 /-- **The Hilbert class field is stable under automorphisms of `Kˢ` preserving `K`.** If a ring
 automorphism `ρ` of `Kˢ` restricts on `K` to a ring automorphism `σ` of `K`, then `ρ` maps the
@@ -117,15 +114,14 @@ theorem exists_ringEquiv_hilbertClassField_extends (σ : K ≃+* K) :
   let ρ := IsAlgClosure.equivOfEquiv (SeparableClosure K) (SeparableClosure K) σ
   have hρ (x : K) := IsAlgClosure.equivOfEquiv_algebraMap (SeparableClosure K)
     (SeparableClosure K) σ x
-  refine ⟨
-    { toFun y := ⟨ρ y, (apply_mem_hilbertClassField_iff ρ σ hρ).2 y.property⟩
-      invFun y := ⟨ρ.symm y, (apply_mem_hilbertClassField_iff ρ σ hρ).1 <| by
-        rw [RingEquiv.apply_symm_apply]; exact y.property⟩
-      left_inv y := Subtype.ext (ρ.symm_apply_apply (y : SeparableClosure K))
-      right_inv y := Subtype.ext (ρ.apply_symm_apply (y : SeparableClosure K))
-      map_mul' y z := Subtype.ext (map_mul ρ (y : SeparableClosure K) z)
-      map_add' y z := Subtype.ext (map_add ρ (y : SeparableClosure K) z) },
-    fun x ↦ Subtype.ext (hρ x)⟩
+  exact ⟨ρ.restrict (hilbertClassField K) (hilbertClassField K)
+    fun _ ↦ (apply_mem_hilbertClassField_iff ρ σ hρ).symm, fun x ↦ Subtype.ext (hρ x)⟩
+
+end RingEquiv
+
+namespace TauCeti.ClassFieldTheory
+
+variable {K : Type} [Field K] [NumberField K]
 
 variable {σ : K ≃+* K} {τ : hilbertClassField K ≃+* hilbertClassField K}
 
@@ -156,9 +152,9 @@ private theorem hilbertClassArtinEquiv_conj_classGroupMk
 /-- **Equivariance of the Artin isomorphism of the Hilbert class field** (Sharifi,
 Proposition 1.3.2). Let `σ` be a ring automorphism of `K`, acting on ideal classes by
 `σ [𝔞] = [σ 𝔞]`, and `τ` any ring automorphism of the Hilbert class field restricting to `σ`
-(one exists by `exists_ringEquiv_hilbertClassField_extends`). Then the Artin symbol of `σ c` is
-the conjugate `τ ∘ Art(c) ∘ τ⁻¹` of the Artin symbol of `c`, whose underlying ring automorphism is
-`τ.symm.trans (Art(c).trans τ)` (`RingEquiv.toRingEquiv_algAutCongr`). -/
+(one exists by `RingEquiv.exists_ringEquiv_hilbertClassField_extends`). Then the Artin symbol of
+`σ c` is the conjugate `τ ∘ Art(c) ∘ τ⁻¹` of the Artin symbol of `c`, whose underlying ring
+automorphism is `τ.symm.trans (Art(c).trans τ)` (`RingEquiv.toRingEquiv_algAutCongr`). -/
 theorem hilbertClassArtinEquiv_conj
     (hτ : ∀ x : K,
       τ (algebraMap K (hilbertClassField K) x) = algebraMap K (hilbertClassField K) (σ x))
