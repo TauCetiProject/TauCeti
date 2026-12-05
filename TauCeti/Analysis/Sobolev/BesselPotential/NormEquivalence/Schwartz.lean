@@ -164,14 +164,15 @@ theorem exists_lpNorm_iteratedFDeriv_le_norm_toBesselPotentialSpaceCLM (k : ℕ)
   -- Split `u = Re u + i Re (-i u)`.
   have hsplit : iteratedFDeriv ℝ i u =
       iteratedFDeriv ℝ i (R u) + I • iteratedFDeriv ℝ i (R (-I • u)) := by
-    conv_lhs => rw [eq_postcompCLM_re_add_I_smul u]
+    have h₁ : ContDiff ℝ i (R u) := ((R u).smooth ⊤).of_le (by exact_mod_cast le_top)
+    have h₂ : ContDiff ℝ i (R (-I • u)) := ((R (-I • u)).smooth ⊤).of_le (by exact_mod_cast le_top)
+    have h₃ : ContDiff ℝ i (I • ⇑(R (-I • u))) := h₂.const_smul I
+    have hu : u = R u + I • R (-I • u) := eq_postcompCLM_re_add_I_smul u
+    conv_lhs => rw [hu]
     funext x
-    rw [FunLike.coe_add, iteratedFDeriv_add_apply
-        (((R u).smooth ⊤).contDiffAt.of_le (by exact_mod_cast le_top))
-        (((I • R (-I • u)).smooth ⊤).contDiffAt.of_le (by exact_mod_cast le_top)),
-      FunLike.coe_smul, iteratedFDeriv_const_smul_apply
-        (((R (-I • u)).smooth ⊤).contDiffAt.of_le (by exact_mod_cast le_top)),
-      Pi.add_apply, Pi.smul_apply]
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+      iteratedFDeriv_add_apply h₁.contDiffAt h₃.contDiffAt,
+      iteratedFDeriv_const_smul_apply h₂.contDiffAt]
   have h₁ := hR u i hi
   have h₂ := hR (-I • u) i hi
   rw [map_smul (toBesselPotentialSpaceCLM (k : ℝ) p), norm_smul, norm_neg, norm_I, one_mul] at h₂

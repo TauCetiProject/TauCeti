@@ -128,14 +128,20 @@ theorem exists_norm_ofContMDiffSection_le_of_mem_sectionClassicalPseudodifferent
     Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ by
       rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM hkl]
       exact BesselPotentialSpace.norm_inclusion_apply_le hkl _
-  refine ((hC₁ (P u)).trans (mul_le_mul_of_nonneg_right (le_max_left C₁ 0)
-    (by positivity))).trans ?_
-  rw [mul_assoc (max C₁ 0)]
-  refine mul_le_mul_of_nonneg_left ?_ (le_max_right _ _)
-  refine ((hC₂ u).trans (mul_le_mul_of_nonneg_right (le_max_left C₂ 0) (by positivity))).trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hY.trans ((hC₃ u).trans
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (le_max_right _ _)
+  -- Chain `‖P u‖_{W^{l,p}} ≤ C₁ X ≤ C₁ C₂ Y ≤ C₁ C₂ Z ≤ C₁ C₂ C₃ ‖u‖_{W^{k,p}}` through the target
+  -- readings `X`, the source readings `Y` in `H^{l + m,p}` and `Z` in `H^{k,p}`, with the
+  -- constants made nonnegative.
+  have hchain {a X Y Z w : ℝ} (hX : 0 ≤ X) (hY₀ : 0 ≤ Y) (hw : 0 ≤ w) (h₁ : a ≤ C₁ * X)
+      (h₂ : X ≤ C₂ * Y) (h₃ : Y ≤ Z) (h₄ : Z ≤ C₃ * w) :
+      a ≤ max C₁ 0 * (max C₂ 0 * max C₃ 0) * w :=
+    calc a ≤ max C₁ 0 * X := h₁.trans (by gcongr; exact le_max_left _ _)
+      _ ≤ max C₁ 0 * (max C₂ 0 * Y) := by gcongr; exact h₂.trans (by gcongr; exact le_max_left _ _)
+      _ ≤ max C₁ 0 * (max C₂ 0 * Z) := by gcongr
+      _ ≤ max C₁ 0 * (max C₂ 0 * (max C₃ 0 * w)) := by
+          gcongr
+          exact h₄.trans (by gcongr; exact le_max_left _ _)
+      _ = max C₁ 0 * (max C₂ 0 * max C₃ 0) * w := by ring
+  exact hchain (by positivity) (by positivity) (norm_nonneg _) (hC₁ (P u)) (hC₂ u) hY (hC₃ u)
 
 variable (P) in
 /-- **The extension of a pseudodifferential operator to the `W^{k,p}` sections.** The continuous
