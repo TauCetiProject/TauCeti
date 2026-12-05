@@ -72,6 +72,22 @@ theorem polynomialCrossingWord_cons [DecidableEq I]
         (c (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r)))
         (strand_ne_strandSucc r) * polynomialCrossingWord F ω c := (rfl)
 
+/-- Concatenating crossing words composes their operators, transporting the source colours
+of the first word through the inverse permutation of the second. -/
+@[simp]
+theorem polynomialCrossingWord_append [DecidableEq I]
+    (F : I → I → MvPolynomial (Fin 2) k)
+    (ω₁ ω₂ : List (Fin (n - 1))) (c : Fin n → I) :
+    polynomialCrossingWord F (ω₁ ++ ω₂) c =
+      polynomialCrossingWord F ω₁ (c ∘ ⇑((permCoxeterSystem n).wordProd ω₂)⁻¹) *
+        polynomialCrossingWord F ω₂ c := by
+  induction ω₁ with
+  | nil => simp
+  | cons r ω₁ ih =>
+    simp only [List.cons_append, polynomialCrossingWord_cons, ih,
+      CoxeterSystem.wordProd_append, mul_inv_rev, Equiv.Perm.coe_mul,
+      Function.comp_apply, mul_assoc]
+
 private theorem crossing_expansion [LinearOrder I] {A : SymmetrizableDatum I}
     (P : Parameters A k) (i j : I) (r : Fin (n - 1)) :
     ∃ d a b : MvPolynomial (Fin n) k, IsRegular d ∧ IsRegular a ∧
