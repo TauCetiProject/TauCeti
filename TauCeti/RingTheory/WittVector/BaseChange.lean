@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.CharP.Frobenius.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
@@ -289,15 +290,8 @@ theorem surjective_and_exact_comp_tensorBaseChange {Y : Type*} [AddCommGroup Y]
       ((tensorModPEquiv p hfrobR hW₀ hR').injective (Subsingleton.elim _ _))
   · have : CharP (R ⊗[k] B) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
       rw [← map_natCast (algebraMap R (R ⊗[k] B)), CharP.cast_eq_zero, map_zero]
-    have hfrobRB : Function.Surjective (frobenius (R ⊗[k] B) p) := fun x ↦
-      x.inductionOn
-        (fun r b ↦ by
-          obtain ⟨r', hr'⟩ := hfrobR r
-          obtain ⟨b', hb'⟩ := hfrobB b
-          exact ⟨r' ⊗ₜ[k] b', by
-            rw [frobenius_def, Algebra.TensorProduct.tmul_pow, ← frobenius_def, ← frobenius_def,
-              hr', hb']⟩)
-        (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
+    have hfrobRB : Function.Surjective (frobenius (R ⊗[k] B) p) :=
+      TauCeti.frobenius_surjective_tensorProduct hfrobR hfrobB
     have hker (x : S ⊗[WittVector p R] WittVector p (R ⊗[k] B)) :
         q x = 0 ↔ ((constantCoeffLinearMap p hRB).lTensor S) x = 0 :=
       (hq_exact x).trans (lTensor_constantCoeff_exact (R := WittVector p R) p hRB hfrobRB S x).symm
