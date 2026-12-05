@@ -24,8 +24,8 @@ filtration, stopping `I` at a stopping time `σ` gives a continuous Itô integra
 `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess`), without path continuity of
 `W` or moment bounds. As a consequence, `stoppedProcess I σ` is indistinguishable from any Itô
 integral of `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`), and for
-stopping times `σ ≤ τ`, `stoppedProcess I τ - stoppedProcess I σ` is an Itô integral of
-`H · 1_{(σ, τ]}` (`TauCeti.Probability.IsItoIntegral.ite_Ioc`). Adjacent stochastic intervals
+stopping times `σ` and `τ`, `stoppedProcess I τ - stoppedProcess I (σ ⊓ τ)` is an Itô integral
+of `H · 1_{(σ, τ]}` (`TauCeti.Probability.IsItoIntegral.ite_Ioc`). Adjacent stochastic intervals
 `(σ, τ]` and `(τ, ρ]` concatenate to `(σ, ρ]` (`TauCeti.Probability.IsItoIntegral.ite_Ioc_add`).
 Under a finite measure, agreement of the stopped slices along measurable random times tending almost
 surely to `⊤` with Itô integrals of eventually-equal integrands suffices to identify the Itô
@@ -38,7 +38,10 @@ integral, without requiring monotonicity or the stopping-time property
   `TauCeti.Probability.IsItoIntegral.stoppedProcess_indist`: stopping a continuous Itô integral at a
   stopping time `σ` integrates `H · 1_{[0, σ]}`.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc`: restricting an integrand to `(σ, τ]` for stopping
-  times `σ ≤ τ` integrates to `stoppedProcess I τ - stoppedProcess I σ`.
+  times `σ` and `τ` integrates to `stoppedProcess I τ - stoppedProcess I (σ ⊓ τ)`.
+* `TauCeti.Probability.IsItoIntegral.stoppedProcess_indist_of_ae_eq`,
+  `TauCeti.Probability.IsItoIntegral.stoppedProcess_indist_of_ae_eq_of_le`: local congruence on
+  stochastic intervals `⟦0, σ⟧`.
 * `TauCeti.Probability.IsItoIntegral.ite_Ioc_add`: adjacent stochastic-interval concatenation for
   Itô integrals.
 * `TauCeti.Probability.IsItoIntegral.of_stoppedProcess`: stability of `IsItoIntegral` under
@@ -217,24 +220,59 @@ theorem stoppedProcess_indist (hW : IsFilteredPreBrownianReal ℱ W P)
     MeasureTheory.stoppedProcess I σ ≡ᵐ[P] J :=
   isItoIntegral_unique hW (hI.stoppedProcess hW hσ) hJ
 
+/-- **Local congruence of the Brownian Itô integral**: if two integrands agree
+`(timeMeasure t).prod P`-almost everywhere on `⟦0, σ⟧` for every finite horizon `t`, their Itô
+integrals are indistinguishable when stopped at `σ`, without assuming path continuity of `W`. -/
+theorem stoppedProcess_indist_of_ae_eq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hσ : IsStoppingTime ℱ σ) (hI : IsItoIntegral ℱ P W H I)
+    {K J : ℝ≥0 → Ω → ℝ} (hJ : IsItoIntegral ℱ P W K J)
+    (hHK : ∀ t : ℝ≥0,
+      Function.uncurry (fun s : ℝ≥0 ↦ fun ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0) =ᵐ[
+        (timeMeasure t).prod P]
+      Function.uncurry (fun s : ℝ≥0 ↦ fun ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then K s ω else 0)) :
+    MeasureTheory.stoppedProcess I σ ≡ᵐ[P] MeasureTheory.stoppedProcess J σ :=
+  (hI.stoppedProcess hW hσ).indist_of_ae_eq hW hHK (hJ.stoppedProcess hW hσ)
+
+/-- **Bounded local congruence of the Brownian Itô integral**: if `σ ≤ T` almost surely and two
+integrands agree `(timeMeasure T).prod P`-almost everywhere on `⟦0, σ⟧`, their Itô integrals are
+indistinguishable when stopped at `σ`, without assuming path continuity of `W`. -/
+theorem stoppedProcess_indist_of_ae_eq_of_le (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hσ : IsStoppingTime ℱ σ) {T : ℝ≥0} (hσT : ∀ᵐ ω ∂P, σ ω ≤ T)
+    (hI : IsItoIntegral ℱ P W H I) {K J : ℝ≥0 → Ω → ℝ} (hJ : IsItoIntegral ℱ P W K J)
+    (hHK :
+      Function.uncurry (fun s : ℝ≥0 ↦ fun ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0) =ᵐ[
+        (timeMeasure T).prod P]
+      Function.uncurry (fun s : ℝ≥0 ↦ fun ω ↦ if (s : WithTop ℝ≥0) ≤ σ ω then K s ω else 0)) :
+    MeasureTheory.stoppedProcess I σ ≡ᵐ[P] MeasureTheory.stoppedProcess J σ := by
+  have hEq := (hI.stoppedProcess hW hσ).ae_eqOn_Iic_of_ae_eq hW hHK (hJ.stoppedProcess hW hσ)
+  filter_upwards [hEq, hσT] with ω hω hT t
+  have hmin : min (t : WithTop ℝ≥0) (σ ω) = min ((min t T : ℝ≥0) : WithTop ℝ≥0) (σ ω) := by
+    rw [WithTop.coe_min, min_assoc, min_eq_right hT]
+  simpa only [MeasureTheory.stoppedProcess_apply, hmin] using hω (min_le_right t T)
+
 end
 
-/-- **Stochastic-interval restriction for the continuous Brownian Itô integral**: for stopping
-times `σ ≤ τ`, restricting `H` to `(σ, τ]` yields an Itô integral equal to
-`stoppedProcess I τ - stoppedProcess I σ`, without path continuity of `W` or moment bounds. -/
+/-- **Stochastic-interval restriction for the continuous Brownian Itô integral**: for arbitrary
+stopping times `σ` and `τ`, restricting `H` to `(σ, τ]` yields an Itô integral equal to
+`stoppedProcess I τ - stoppedProcess I (σ ⊓ τ)`, without requiring `σ ≤ τ`, path continuity of
+`W`, or moment bounds. -/
 theorem ite_Ioc (hW : IsFilteredPreBrownianReal ℱ W P)
     {σ τ : Ω → WithTop ℝ≥0} (hσ : IsStoppingTime ℱ σ) (hτ : IsStoppingTime ℱ τ)
-    (hστ : σ ≤ τ) (hI : IsItoIntegral ℱ P W H I) :
+    (hI : IsItoIntegral ℱ P W H I) :
     IsItoIntegral ℱ P W (fun t ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0)
-      (MeasureTheory.stoppedProcess I τ - MeasureTheory.stoppedProcess I σ) := by
-  have heq :
-      (fun (t : ℝ≥0) ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) =
-        (fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) -
-          fun (t : ℝ≥0) ω ↦ if (t : WithTop ℝ≥0) ≤ σ ω then H t ω else 0 := by
+      (MeasureTheory.stoppedProcess I τ - MeasureTheory.stoppedProcess I (σ ⊓ τ)) := by
+  have heq : (fun (t : ℝ≥0) ω ↦ if σ ω < t ∧ (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) =
+      fun (t : ℝ≥0) ω ↦ (if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) -
+        if (t : WithTop ℝ≥0) ≤ (σ ⊓ τ) ω then H t ω else 0 := by
     ext t ω
-    exact TauCeti.ite_Ioc_eq_sub_ite_le (hστ ω) (H t ω)
+    by_cases hσt : (t : WithTop ℝ≥0) ≤ σ ω
+    · simp only [Pi.inf_apply, hσt.not_gt, false_and, ↓reduceIte, le_min_iff, hσt, true_and,
+        sub_self]
+    · by_cases hτt : (t : WithTop ℝ≥0) ≤ τ ω <;>
+        simp only [Pi.inf_apply, not_le.mp hσt, hτt, and_self, ↓reduceIte, le_min_iff, hσt,
+          false_and, sub_zero, and_false]
   rw [heq]
-  exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW hσ)
+  exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW (hσ.min hτ))
 
 /-- **Adjacent stochastic-interval concatenation for Itô integrals.** For ordered random times
 `σ ≤ τ ≤ ρ`, summing Itô integrals of the restrictions `1_{(σ, τ]} H` and `1_{(τ, ρ]} H` yields
