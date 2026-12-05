@@ -76,8 +76,8 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
   `U = 𝒩₀ ⋯ 𝒩_{ϱ-1}`, with unique factors.
 * `TauCeti.mem_besselS_iff_exists_mul`: `S = U H`.
 * `TauCeti.mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent`: over a subring `𝒪` stable
-  under the involution over which the split form is unimodular, an element of `𝒩_a` whose image of
-  `e*_a` has entries in `𝒪` lies in `K_𝒪(1) = TauCeti.besselCongruenceSubgroup ϱ T 𝒪 1`.
+  under the involution such that the split form has entries in `𝒪`, an element of `𝒩_a` whose
+  image of `e*_a` has entries in `𝒪` lies in `K_𝒪(1) = TauCeti.besselCongruenceSubgroup ϱ T 𝒪 1`.
 
 ## References
 
@@ -515,12 +515,12 @@ section Integrality
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {𝒪 : Subring R}
 
-/-- Let `𝒪` be a subring stable under `star` over which the split form is unimodular (`J` and
-`J⁻¹` have entries in `𝒪`), and let `T` be hermitian. An element `ν` of `𝒩_a` whose image
-`ν e*_a` of `e*_a` has entries in `𝒪` lies in `K_𝒪(1)`. -/
+/-- Let `𝒪` be a subring stable under `star` such that the Gram matrix `J` of the split form has
+entries in `𝒪`, and let `T` be hermitian. An element `ν` of `𝒩_a` whose image `ν e*_a` of `e*_a`
+has entries in `𝒪` lies in `K_𝒪(1)`. -/
 theorem mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent (hT : T.IsHermitian)
-    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix)
-    (hJ𝒪' : (splitGram ϱ T)⁻¹ ∈ 𝒪.matrix) {a : Fin ϱ} {ν : unitaryGroupOf (splitGram ϱ T)}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) {a : Fin ϱ}
+    {ν : unitaryGroupOf (splitGram ϱ T)}
     (hν : ν ∈ floorUnipotent ϱ T a)
     (hy : ∀ i, (((ν : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
       Pi.single (.inr (.inr a)) 1) i ∈ 𝒪) :
@@ -559,14 +559,21 @@ theorem mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent (hT : T.IsHermiti
       ring
     rw [h']
     exact sub_mem (sub_mem (hy i) (h_single _ _)) (mul_mem (hy _) (h_single _ _))
-  refine mem_besselCongruenceSubgroup.2 (mem_subringCongruenceSubgroup_one_of_mem_unitaryGroupOf
-    h𝒪 hJ hJ𝒪 hJ𝒪' ν.property (Subring.mem_matrix.2 fun i k ↦ ?_))
-  rw [hνS, unitaryGroupOf.val_siegelTransvection, siegelTransvection_single_inl_apply]
-  have hvJ : (star v ᵥ* splitGram ϱ T) k ∈ 𝒪 :=
-    sum_mem fun m _ ↦ mul_mem (h𝒪 _ (hv𝒪 m)) (Subring.mem_matrix.1 hJ𝒪 m k)
-  exact sub_mem (add_mem (h_one _ _)
-    (mul_mem (h_one _ _) (add_mem (hv𝒪 i) (mul_mem (hy _) (h_one _ _)))))
-    (mul_mem hvJ (h_one _ _))
+  -- `S(e_a, w, c)` is integral for integral `w`, `c`; so are `ν` and `ν⁻¹ = S(e_a, -v, star c)`
+  have hS (w : BesselIndex ϱ κ → R) (hw : ∀ i, w i ∈ 𝒪) {c : R} (hc : c ∈ 𝒪) :
+      (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 (Pi.single (.inl a) 1) w c ∈
+        𝒪.matrix := by
+    refine Subring.mem_matrix.2 fun i k ↦ ?_
+    rw [siegelTransvection_single_inl_apply]
+    have hwJ : (star w ᵥ* splitGram ϱ T) k ∈ 𝒪 :=
+      sum_mem fun m _ ↦ mul_mem (h𝒪 _ (hw m)) (Subring.mem_matrix.1 hJ𝒪 m k)
+    exact sub_mem (add_mem (h_one _ _)
+      (mul_mem (h_one _ _) (add_mem (hw i) (mul_mem hc (h_one _ _))))) (mul_mem hwJ (h_one _ _))
+  refine mem_besselCongruenceSubgroup_one.2 ⟨?_, ?_⟩
+  · rw [hνS, unitaryGroupOf.val_siegelTransvection]
+    exact hS v hv𝒪 (hy _)
+  · rw [hνS, unitaryGroupOf.val_inv_siegelTransvection]
+    exact hS (-v) (fun i ↦ neg_mem (hv𝒪 i)) (h𝒪 _ (hy _))
 
 end Integrality
 

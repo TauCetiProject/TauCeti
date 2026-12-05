@@ -856,7 +856,9 @@ theorem frameMinor_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) (j : Fin (ϱ 
     (one_mem (floorFixingSubgroup ϱ T l)) j hjϱ (by omega)
   rw [inv_one, one_mul, mul_one, mul_one] at h
   rw [h]
-  exact Finset.prod_congr rfl fun a _ ↦ by simp [show (a : ℕ) < l by omega]
+  exact Finset.prod_congr rfl fun a _ ↦ by
+    have ha : (a : ℕ) < l := by omega
+    simp [ha]
 
 /-- **A Weyl element commutes with the fixer of its floors.** The Weyl element of the first `l`
 hyperbolic pairs commutes with every element of `H_l`. -/

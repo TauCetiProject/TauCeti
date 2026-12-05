@@ -24,10 +24,10 @@ proves that the big cell of the double cosets `U \ G_T / U` is cut out by the le
 * over a field, if `δ_j(γ) ≠ 0` for `j ≤ ϱ`, then `γ = u⁻¹ w_p σ u'` with `u, u' ∈ U` and
   `σ ∈ H_ϱ`;
 * the factors `p`, `σ`, `u` and `u'` of such a decomposition are unique;
-* integrally, if `𝒪` is a subring stable under the involution over which `J` is unimodular, `γ` lies
-  in `K_𝒪(1)` and `δ_1(γ), …, δ_j(γ)` are units of `𝒪` for some `j ≤ ϱ`, then `γ = u⁻¹ w_p σ u'`
-  with `u` and `u'` in `U ∩ K_𝒪(1)`, `σ ∈ H_j ∩ K_𝒪(1)`, `w_p` the Weyl element of the first `j`
-  pairs and `p_a`, `p_a⁻¹ ∈ 𝒪` for `a < j`;
+* integrally, if `𝒪` is a subring stable under the involution such that `J` has entries in `𝒪`,
+  `γ` lies in `K_𝒪(1)` and `δ_1(γ), …, δ_j(γ)` are units of `𝒪` for some `j ≤ ϱ`, then
+  `γ = u⁻¹ w_p σ u'` with `u` and `u'` in `U ∩ K_𝒪(1)`, `σ ∈ H_j ∩ K_𝒪(1)`, `w_p` the Weyl element
+  of the first `j` pairs and `p_a`, `p_a⁻¹ ∈ 𝒪` for `a < j`;
 * if `u⁻¹ w_p σ u' ∈ K_𝒪(1)` with `u, u' ∈ U`, `σ ∈ H_ϱ`, `w_p` the Weyl element of all `ϱ` pairs
   and every `p_a⁻¹ ∈ 𝒪`, then `u`, `σ` and `u'` lie in `K_𝒪(1)`.
 
@@ -67,12 +67,12 @@ section BigCell
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {𝒪 : Subring R}
 
-/-- Let `𝒪` be a subring stable under `star` over which the split form is unimodular, and let
+/-- Let `𝒪` be a subring stable under `star` such that the split form has entries in `𝒪`, and let
 `s, σ ∈ H_a ∩ K_𝒪(1)` send `e_a` to the same vector. Then `σ = s σ' ν'` with
 `σ' ∈ H_{a+1} ∩ K_𝒪(1)` and `ν' ∈ 𝒩_a ∩ K_𝒪(1)`. -/
 private theorem exists_eq_mul_mul_of_mulVec_single_inl_eq (hT : T.IsHermitian)
-    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix)
-    (hJ𝒪' : (splitGram ϱ T)⁻¹ ∈ 𝒪.matrix) {a : Fin ϱ} {s σ : unitaryGroupOf (splitGram ϱ T)}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) {a : Fin ϱ}
+    {s σ : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ floorFixingSubgroup ϱ T a) (hs𝒪 : s ∈ besselCongruenceSubgroup ϱ T 𝒪 1)
     (hσ : σ ∈ floorFixingSubgroup ϱ T a) (hσ𝒪 : σ ∈ besselCongruenceSubgroup ϱ T 𝒪 1)
     (h : ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
@@ -100,8 +100,8 @@ private theorem exists_eq_mul_mul_of_mulVec_single_inl_eq (hT : T.IsHermitian)
   have hν'inv : ν'⁻¹ = g⁻¹ * σ' := by rw [hgeq]; group
   have hσ'eq : σ' = g * ν'⁻¹ := by rw [hgeq]; group
   have hν'𝒪 : ν' ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
-    refine inv_mem_iff.1 (mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent hT h𝒪 hJ hJ𝒪
-      hJ𝒪' (inv_mem hν') fun i ↦ ?_)
+    refine inv_mem_iff.1 (mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent hT h𝒪 hJ𝒪
+      (inv_mem hν') fun i ↦ ?_)
     rw [hν'inv, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, hσ'e, mulVec_single_one,
       col_apply]
     exact Subring.mem_matrix.1 (mem_besselCongruenceSubgroup_one.1 (inv_mem hg𝒪)).1 i _
@@ -110,13 +110,13 @@ private theorem exists_eq_mul_mul_of_mulVec_single_inl_eq (hT : T.IsHermitian)
   refine ⟨σ', ⟨hσ', hσ'𝒪⟩, ν', ⟨hν', hν'𝒪⟩, ?_⟩
   rw [mul_assoc, ← hgeq, hg_def, mul_inv_cancel_left]
 
-/-- **One step of the elimination.** Let `𝒪` be a subring stable under `star` over which the split
-form is unimodular, and let `σ ∈ H_a ∩ K_𝒪(1)` have the pivot `σ_{e*_a, e_a} = p_a`, where `p_b`
-and `p_b⁻¹` lie in `𝒪` for `b ≤ a`. Then `w_p σ = ν w'_p σ' ν'`, where `w_p` and `w'_p` are the Weyl
-elements of the first `a` and `a + 1` pairs, `ν, ν' ∈ 𝒩_a ∩ K_𝒪(1)` and `σ' ∈ H_{a+1} ∩ K_𝒪(1)`. -/
+/-- **One step of the elimination.** Let `𝒪` be a subring stable under `star` such that the split
+form has entries in `𝒪`, and let `σ ∈ H_a ∩ K_𝒪(1)` have the pivot `σ_{e*_a, e_a} = p_a`, where
+`p_b` and `p_b⁻¹` lie in `𝒪` for `b ≤ a`. Then `w_p σ = ν w'_p σ' ν'`, where `w_p` and `w'_p` are
+the Weyl elements of the first `a` and `a + 1` pairs, `ν, ν' ∈ 𝒩_a ∩ K_𝒪(1)` and
+`σ' ∈ H_{a+1} ∩ K_𝒪(1)`. -/
 private theorem exists_splitWeylElement_mul_eq (hT : T.IsHermitian)
-    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix)
-    (hJ𝒪' : (splitGram ϱ T)⁻¹ ∈ 𝒪.matrix) {a : Fin ϱ} {p : Fin ϱ → Rˣ}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) {a : Fin ϱ} {p : Fin ϱ → Rˣ}
     (hp : ∀ b : Fin ϱ, (b : ℕ) ≤ a → (p b : R) ∈ 𝒪 ∧ (((p b)⁻¹ : Rˣ) : R) ∈ 𝒪)
     {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T a)
     (hσ𝒪 : σ ∈ besselCongruenceSubgroup ϱ T 𝒪 1)
@@ -132,7 +132,7 @@ private theorem exists_splitWeylElement_mul_eq (hT : T.IsHermitian)
   dsimp only at hνy
   have hνH := (mem_floorUnipotent.1 hν).1
   have hν𝒪 : ν ∈ besselCongruenceSubgroup ϱ T 𝒪 1 :=
-    mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent hT h𝒪 hJ hJ𝒪 hJ𝒪' hν fun i ↦ by
+    mem_besselCongruenceSubgroup_one_of_mem_floorUnipotent hT h𝒪 hJ𝒪 hν fun i ↦ by
       rw [hνy, Pi.smul_apply, mulVec_single_one, col_apply, smul_eq_mul]
       exact mul_mem (hp a le_rfl).2
         (Subring.mem_matrix.1 (mem_besselCongruenceSubgroup_one.1 hσ𝒪).1 i _)
@@ -149,7 +149,7 @@ private theorem exists_splitWeylElement_mul_eq (hT : T.IsHermitian)
     rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec,
       inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl, mulVec_smul, hνy,
       smul_smul, Units.mul_inv, one_smul]
-  obtain ⟨σ', hσ', ν', hν', hσeq⟩ := exists_eq_mul_mul_of_mulVec_single_inl_eq hT h𝒪 hJ hJ𝒪 hJ𝒪'
+  obtain ⟨σ', hσ', ν', hν', hσeq⟩ := exists_eq_mul_mul_of_mulVec_single_inl_eq hT h𝒪 hJ𝒪
     (mul_mem hνH (inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup p a))
     (mul_mem hν𝒪 hX𝒪) hσ hσ𝒪 hνX
   refine ⟨ν, ⟨hν, hν𝒪⟩, σ', hσ', ν', hν', ?_⟩
@@ -194,13 +194,12 @@ private theorem exists_units_eq_pivot {a : Fin ϱ} {p : Fin ϱ → Rˣ}
   exact mul_mem (prod_mem fun c _ ↦ hp _ (by simp)) hd
 
 /-- **The big cell, with integral factors.** Let `T` be hermitian, let `𝒪` be a subring stable
-under `star` over which the split form `J` is unimodular (`J` and `J⁻¹` have entries in `𝒪`), let
+under `star` such that the Gram matrix `J` of the split form has entries in `𝒪`, let
 `γ ∈ K_𝒪(1)`, and let the leading minors `δ_i(γ)`, `i ≤ j ≤ ϱ`, be units of `𝒪`. Then
 `γ = u⁻¹ w_p σ u'` with `u, u' ∈ U ∩ K_𝒪(1)`, `w_p` the Weyl element of the first `j` pairs,
 `p_a, p_a⁻¹ ∈ 𝒪` for `a < j`, and `σ ∈ H_j ∩ K_𝒪(1)`. -/
 theorem exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgroup
-    (hT : T.IsHermitian) (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T))
-    (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) (hJ𝒪' : (splitGram ϱ T)⁻¹ ∈ 𝒪.matrix)
+    (hT : T.IsHermitian) (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix)
     {γ : unitaryGroupOf (splitGram ϱ T)} (hγ : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1) {j : ℕ}
     (hj : j ≤ ϱ) (hδ : ∀ i : Fin (ϱ + 2), (i : ℕ) ≤ j → ∃ d ∈ 𝒪,
       frameMinor T ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
@@ -238,7 +237,7 @@ theorem exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgro
     have hw : splitWeylElement a p T = splitWeylElement a p' T :=
       splitWeylElement_congr fun b hb ↦ (hp'b b (fun h ↦ by simp [h] at hb)).symm
     obtain ⟨ν, ⟨hν, hν𝒪⟩, σ', ⟨hσ', hσ'𝒪⟩, ν', ⟨hν', hν'𝒪⟩, heq⟩ :=
-      exists_splitWeylElement_mul_eq hT h𝒪 hJ hJ𝒪 hJ𝒪' hp' hσ hσ𝒪 (by rw [hp'a, hxu])
+      exists_splitWeylElement_mul_eq hT h𝒪 hJ𝒪 hp' hσ hσ𝒪 (by rw [hp'a, hxu])
     have hνU := unipotentBelow_le_besselU _ (mem_floorUnipotent.1 hν).2
     have hν'U := unipotentBelow_le_besselU _ (mem_floorUnipotent.1 hν').2
     refine ⟨ν⁻¹ * u, Subgroup.mem_inf.2 ⟨mul_mem (inv_mem hνU) hu, mul_mem (inv_mem hν𝒪) hu𝒪⟩,
@@ -337,8 +336,8 @@ theorem eq_of_inv_mul_splitWeylElement_mul_mul_eq {p q : Fin ϱ → Rˣ}
 `u⁻¹ w_p σ u' ∈ K_𝒪(1)` with `u, u' ∈ U`, `σ ∈ H_ϱ`, `w_p` the Weyl element of all `ϱ` pairs and
 every `p_a⁻¹ ∈ 𝒪`, then `u`, `σ` and `u'` lie in `K_𝒪(1)`. -/
 theorem mem_besselCongruenceSubgroup_of_inv_mul_splitWeylElement_mul_mul_mem
-    (hT : T.IsHermitian) (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T))
-    (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix) (hJ𝒪' : (splitGram ϱ T)⁻¹ ∈ 𝒪.matrix) {p : Fin ϱ → Rˣ}
+    (hT : T.IsHermitian) (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ𝒪 : splitGram ϱ T ∈ 𝒪.matrix)
+    {p : Fin ϱ → Rˣ}
     (hp : ∀ a, (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪) {u u' σ : unitaryGroupOf (splitGram ϱ T)}
     (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T) (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ)
     (h : u⁻¹ * splitWeylElement ϱ p T * σ * u' ∈ besselCongruenceSubgroup ϱ T 𝒪 1) :
@@ -346,8 +345,8 @@ theorem mem_besselCongruenceSubgroup_of_inv_mul_splitWeylElement_mul_mul_mem
       u' ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
   -- for `i ≤ ϱ` the leading minors are the products `p₀ ⋯ p_{i-1}`, units of `𝒪`
   obtain ⟨v, hv, v', hv', q, -, τ, hτ, heq⟩ :=
-    exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgroup hT h𝒪 hJ hJ𝒪
-      hJ𝒪' h le_rfl fun i hi ↦ ⟨∏ a : Fin i, (((p (Fin.castLE hi a))⁻¹ : Rˣ) : R),
+    exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgroup hT h𝒪 hJ𝒪 h
+      le_rfl fun i hi ↦ ⟨∏ a : Fin i, (((p (Fin.castLE hi a))⁻¹ : Rˣ) : R),
         prod_mem fun a _ ↦ hp _, by
           rw [frameMinor_inv_mul_splitWeylElement_mul_mul p hu hu' hσ i hi (by omega),
             ← Finset.prod_mul_distrib]
@@ -365,11 +364,11 @@ section Field
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {K : Type*} [Field K] [StarRing K]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K}
 
-/-- **The big cell over a field.** Let `T` be hermitian over a field `K` with involution, with
-invertible split form. If the leading minors `δ_j(γ)`, `j ≤ ϱ`, of `γ ∈ G_T` are nonzero, then
-`γ = u⁻¹ w_p σ u'` with `u, u' ∈ U`, `w_p` the Weyl element of all `ϱ` pairs and `σ ∈ H_ϱ`. -/
+/-- **The big cell over a field.** Let `T` be hermitian over a field `K` with involution. If the
+leading minors `δ_j(γ)`, `j ≤ ϱ`, of `γ ∈ G_T` are nonzero, then `γ = u⁻¹ w_p σ u'` with
+`u, u' ∈ U`, `w_p` the Weyl element of all `ϱ` pairs and `σ ∈ H_ϱ`. -/
 theorem exists_eq_inv_mul_splitWeylElement_mul_mul (hT : T.IsHermitian)
-    (hJ : IsUnit (splitGram ϱ T)) {γ : unitaryGroupOf (splitGram ϱ T)}
+    {γ : unitaryGroupOf (splitGram ϱ T)}
     (hδ : ∀ i : Fin (ϱ + 2), (i : ℕ) ≤ ϱ →
       frameMinor T ((γ : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)
         i ≠ 0) :
@@ -379,7 +378,7 @@ theorem exists_eq_inv_mul_splitWeylElement_mul_mul (hT : T.IsHermitian)
     Subring.mem_matrix.2 fun _ _ ↦ Subring.mem_top _
   obtain ⟨u, hu, u', hu', p, -, σ, hσ, h⟩ :=
     exists_eq_inv_mul_splitWeylElement_mul_mul_of_mem_besselCongruenceSubgroup hT
-      (fun _ _ ↦ Subring.mem_top _) hJ (htop _) (htop _)
+      (fun _ _ ↦ Subring.mem_top _) (htop _)
       (mem_besselCongruenceSubgroup_one.2 ⟨htop _, htop _⟩) le_rfl
       fun i hi ↦ ⟨_, Subring.mem_top _, mul_inv_cancel₀ (hδ i hi)⟩
   exact ⟨u, (Subgroup.mem_inf.1 hu).1, u', (Subgroup.mem_inf.1 hu').1, p, σ,
