@@ -163,9 +163,7 @@ theorem sphereHeightSweep_injOn :
   -- The common point lies on a trajectory from the north to the south pole.
   have hw : (w : _ → _) ∈ hX.morseTrajectoryRecords v (-v)
       ((c ⁻¹' Ioo (sphereHeight v (-v)) (sphereHeight v v)).domRestrict c) :=
-    notMem_morseBrokenTrajectorySpaceBoundary.1 <| by
-      rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c]
-      exact notMem_empty _
+    notMem_morseBrokenTrajectorySpaceBoundary.1 <| by simp
   have hm := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords (isMorse_sphereHeight v) hd
     (by simp) (by simp) (ne_neg_of_mem_unit_sphere ℝ v) hw ha
   -- So the two trajectories agree on every level, and their records agree.
@@ -334,9 +332,7 @@ theorem span_homologyMap_sphereHeightCubeSweep_eq_top (k : Type)
                 hX.morseBrokenTrajectorySpace c v (-v)))ᶜ)) (1 + q)).hom
           ((GradedObject.Monoidal.ιTensorObj _ _ 1 q (1 + q) rfl ≫
             cubicalHomologyKunnethPair k _ _ (1 + q)).hom (cubeOneInteriorClass k ⊗ₜ μ)))) = ⊤ := by
-  have hcl : IsClosed (hX.morseBrokenTrajectorySpaceBoundary c v (-v)) := by
-    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c]
-    exact isClosed_empty
+  have hcl : IsClosed (hX.morseBrokenTrajectorySpaceBoundary c v (-v)) := by simp
   have hj₂ := hcl.isOpen_compl.isOpenEmbedding_subtypeVal
   have hg : IsOpenEmbedding fun r : unitIntervalInterior ×
       ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ ↦

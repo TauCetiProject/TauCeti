@@ -103,6 +103,7 @@ theorem morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty {x y : sphere (
 
 /-- The trajectory space of the height function from the north pole to the south pole has empty
 boundary. -/
+@[simp]
 theorem morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty :
     hX.morseBrokenTrajectorySpaceBoundary c v (-v) = ∅ :=
   hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c (by simp) (by simp)
