@@ -167,25 +167,6 @@ section FibreMap
 variable {αE : ∀ (g : G) (x : M), E x →ₗ[ℂ] E (ρ g x)}
   {αF : ∀ (g : G) (x : M), F x →ₗ[ℂ] F (ρ g x)}
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- An action on sections through fibre maps `α(g)_x : E_x → E_{g x}` covering `ρ` is semilinear
-over the action of `G` on functions. -/
-private theorem map_smul_of_forall_apply_eq (hαE : ∀ g s x, σE g s (ρ g x) = αE g x (s x)) (g : G)
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    σE g (f • s) = (ρ g).symm.compRightComplexAlgEquiv f • σE g s := by
-  ext y
-  obtain ⟨x, rfl⟩ : ∃ x, ρ g x = y := ⟨_, (ρ g).apply_symm_apply y⟩
-  simp [hαE]
-
-/-- The fibre maps through which a representation acts on sections are surjective: every vector
-of `E_{g x}` is the value at `g x` of a smooth section, the image under `σ_E(g)` of a section. -/
-private theorem surjective_of_forall_apply_eq (hαE : ∀ g s x, σE g s (ρ g x) = αE g x (s x))
-    (g : G) (x : M) : Function.Surjective (αE g x) := fun w ↦ by
-  obtain ⟨s, hs, -⟩ := ContMDiffSection.exists_apply_eq_isCompact_tsupport_subset
-    (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (n := ∞) (ρ g x) w Filter.univ_mem
-  exact ⟨σE g⁻¹ s x, by rw [← hαE, Representation.self_inv_apply, hs]⟩
-
 variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
 
 /-- **The principal symbol of a translate.** Let `G` act on `M` by diffeomorphisms `ρ g` and on the
@@ -202,7 +183,8 @@ theorem sectionClassicalPrincipalSymbol_linHom_apply_comp
       αF g x ∘ₗ sectionClassicalPrincipalSymbol m P x
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) x)) := by
   have hmem := linHom_apply_mem_sectionClassicalPseudodifferentialOperators_iff (P := P) (m := m)
-    (map_smul_of_forall_apply_eq hαE) (map_smul_of_forall_apply_eq hαF) g
+    (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
+    (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) g
   by_cases hP : P ∈ sectionClassicalPseudodifferentialOperators m
   · refine sectionClassicalPrincipalSymbol_comp_eq_comp_of_intertwining (ρ g) hP (hmem.2 hP)
       (hαE g) (hαF g) ?_ x ξ
@@ -236,11 +218,13 @@ theorem sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq
   have h (g : G) : sectionClassicalPrincipalSymbol m (Representation.linHom σE σF g P) y ξ =
       sectionClassicalPrincipalSymbol m P y ξ := by
     obtain ⟨x, rfl⟩ : ∃ x, ρ g x = y := ⟨_, (ρ g).apply_symm_apply y⟩
-    refine (LinearMap.cancel_right (surjective_of_forall_apply_eq hαE g x)).1 ?_
+    refine (LinearMap.cancel_right <| surjective_of_forall_apply_eq (ρ g)
+      (σE.apply_bijective g).surjective (hαE g) x).1 ?_
     rw [sectionClassicalPrincipalSymbol_linHom_apply_comp hαE hαF, hσ]
-  rw [sectionClassicalPrincipalSymbol_averageMap_linHom (map_smul_of_forall_apply_eq hαE)
-      (map_smul_of_forall_apply_eq hαF) hP, Finset.sum_congr rfl fun g _ ↦ h g, Finset.sum_const,
-    Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, invOf_mul_self, one_smul]
+  rw [sectionClassicalPrincipalSymbol_averageMap_linHom
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP, Finset.sum_congr rfl fun g _ ↦ h g]
+  simp [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
 
 /-- **Averaging changes an invariant principal symbol only in lower order.** If the principal
 symbol of a classical pseudodifferential operator `P` of order `m` is invariant under the actions
@@ -258,7 +242,8 @@ theorem averageMap_linHom_sub_self_mem_sectionClassicalPseudodifferentialOperato
       sectionClassicalPseudodifferentialOperators (m - 1) :=
   sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq
     (averageMap_linHom_mem_sectionClassicalPseudodifferentialOperators
-      (map_smul_of_forall_apply_eq hαE) (map_smul_of_forall_apply_eq hαF) hP) hP
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP) hP
     (sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq hαE hαF hP hσ)
 
 /-- **Averaging keeps the ellipticity of an invariant principal symbol.** If the principal symbol
@@ -309,7 +294,8 @@ theorem exists_isIntertwiningMap_sectionClassicalPrincipalSymbol_eq_iff [Finite 
   have hPs : sectionClassicalPrincipalSymbol m P = s := by simpa using congrArg Subtype.val hPs
   subst hPs
   refine ⟨_, averageMap_linHom_mem_sectionClassicalPseudodifferentialOperators
-      (map_smul_of_forall_apply_eq hαE) (map_smul_of_forall_apply_eq hαF) hP,
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαE g))
+      (fun g ↦ map_smul_of_forall_apply_eq (ρ g) (hαF g)) hP,
     (Representation.mem_linHom_invariants_iff_isIntertwining _).1 fun g ↦ ?_,
     funext fun y ↦ funext fun ξ ↦
       sectionClassicalPrincipalSymbol_averageMap_linHom_of_forall_comp_eq hαE hαF hP hsG y ξ⟩
