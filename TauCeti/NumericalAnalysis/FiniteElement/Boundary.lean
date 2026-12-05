@@ -12,7 +12,10 @@ import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Analysis.Sobolev.Trace.FlatBoundary
+import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.Basis
+import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
@@ -59,124 +62,24 @@ section Barycentric
 
 variable {d : ℕ}
 
+private theorem cellSpan (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
+    affineSpan ℝ (range K.points) = ⊤ :=
+  K.affineSpan_eq_top finrank_euclideanSpace_fin
+
 /-- The affine basis formed by the vertices of a `d`-simplex in `EuclideanSpace ℝ (Fin d)`. -/
 private abbrev cellBasis (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) :
     AffineBasis (Fin (d + 1)) ℝ (EuclideanSpace ℝ (Fin d)) :=
-  K.affineBasis (K.affineSpan_eq_top finrank_euclideanSpace_fin)
+  K.affineBasis (cellSpan K)
 
-private theorem mem_closedInterior_iff_forall_coord_nonneg
-    {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {x : EuclideanSpace ℝ (Fin d)} :
-    x ∈ K.closedInterior ↔ ∀ s, 0 ≤ (cellBasis K).coord s x := by
-  have hx := (cellBasis K).affineCombination_coord_eq_self x
-  have hsum := (cellBasis K).sum_coord_apply_eq_one x
-  have hcoe : ⇑(cellBasis K) = K.points := K.coe_affineBasis _
-  conv_lhs => rw [← hx, hcoe]
-  rw [K.affineCombination_mem_closedInterior_iff hsum]
-  refine ⟨fun h s => (h s).1, fun h s => ⟨h s, ?_⟩⟩
-  exact (Finset.single_le_sum (fun t _ => h t) (Finset.mem_univ s)).trans_eq hsum
+private theorem coord_cellBasis_points_self (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
+    (r : Fin (d + 1)) : (cellBasis K).coord r (K.points r) = 1 := by
+  rw [← K.coe_affineBasis (cellSpan K)]
+  exact (cellBasis K).coord_apply_eq r
 
-private theorem mem_interior_iff_forall_coord_pos [NeZero d]
-    {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {x : EuclideanSpace ℝ (Fin d)} :
-    x ∈ K.interior ↔ ∀ s, 0 < (cellBasis K).coord s x := by
-  have hx := (cellBasis K).affineCombination_coord_eq_self x
-  have hsum := (cellBasis K).sum_coord_apply_eq_one x
-  have hcoe : ⇑(cellBasis K) = K.points := K.coe_affineBasis _
-  conv_lhs => rw [← hx, hcoe]
-  rw [K.affineCombination_mem_interior_iff hsum]
-  refine ⟨fun h s => (h s).1, fun h s => ⟨h s, ?_⟩⟩
-  have : Nontrivial (Fin (d + 1)) := Fin.nontrivial_iff_two_le.2 (by have := NeZero.pos d; omega)
-  obtain ⟨t, hts⟩ := exists_ne s
-  have hle : (cellBasis K).coord s x + (cellBasis K).coord t x ≤ 1 := by
-    rw [← hsum, ← Finset.add_sum_erase _ _ (Finset.mem_univ s)]
-    exact add_le_add le_rfl
-      (Finset.single_le_sum (fun u _ => (h u).le) (Finset.mem_erase.2 ⟨hts, Finset.mem_univ t⟩))
-  linarith [h t]
-
-private theorem mem_closedInterior_faceOpposite_iff [NeZero d]
-    {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d} {r : Fin (d + 1)}
-    {x : EuclideanSpace ℝ (Fin d)} :
-    x ∈ (K.faceOpposite r).closedInterior ↔
-      (cellBasis K).coord r x = 0 ∧ ∀ s ≠ r, 0 ≤ (cellBasis K).coord s x := by
-  have hx := (cellBasis K).affineCombination_coord_eq_self x
-  have hsum := (cellBasis K).sum_coord_apply_eq_one x
-  have hcoe : ⇑(cellBasis K) = K.points := K.coe_affineBasis _
-  conv_lhs => rw [← hx, hcoe, Simplex.faceOpposite]
-  rw [K.affineCombination_mem_closedInterior_face_iff_mem_Icc _ hsum]
-  refine ⟨fun ⟨h1, h2⟩ => ⟨h2 r (by simp), fun s hs => (h1 s (by simp [hs])).1⟩, ?_⟩
-  rintro ⟨hr, hs⟩
-  refine ⟨fun s hs' => ⟨hs s (by simpa using hs'), ?_⟩, fun s hs' => ?_⟩
-  · have hnonneg : ∀ t, 0 ≤ (cellBasis K).coord t x := fun t =>
-      if ht : t = r then ht ▸ hr.ge else hs t ht
-    exact (Finset.single_le_sum (fun t _ => hnonneg t) (Finset.mem_univ s)).trans_eq hsum
-  · obtain rfl : s = r := by simpa using hs'
-    exact hr
-
-private theorem coord_faceOppositeCentroid_eq [NeZero d]
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (r s : Fin (d + 1)) :
-    (cellBasis K).coord s (K.faceOppositeCentroid r) = if s = r then 0 else (d : ℝ)⁻¹ := by
-  rw [K.faceOppositeCentroid_eq_affineCombination, ← K.coe_affineBasis (K.affineSpan_eq_top
-    finrank_euclideanSpace_fin)]
-  have hsum : ∑ _ ∈ ({r}ᶜ : Finset (Fin (d + 1))), (d : ℝ)⁻¹ = 1 := by
-    simp [Finset.card_compl, NeZero.ne d]
-  by_cases hs : s = r
-  · subst hs
-    simp only [↓reduceIte]
-    exact (cellBasis K).coord_apply_combination_of_notMem (by simp) hsum
-  · simp only [hs, ↓reduceIte]
-    exact (cellBasis K).coord_apply_combination_of_mem (by simp [hs]) hsum
-
-/-- A small ball around a point with positive coordinates away from `r` keeps those coordinates
-positive. -/
-private theorem exists_ball_coord_pos (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    (r : Fin (d + 1)) {y : EuclideanSpace ℝ (Fin d)} (hy : ∀ s ≠ r, 0 < (cellBasis K).coord s y) :
-    ∃ δ > 0, ∀ z ∈ ball y δ, ∀ s ≠ r, 0 < (cellBasis K).coord s z := by
-  have hcont (s : Fin (d + 1)) : Continuous ((cellBasis K).coord s) :=
-    continuous_barycentric_coord (cellBasis K) s
-  have hnhds : ∀ s ∈ ({r}ᶜ : Finset (Fin (d + 1))),
-      {z | 0 < (cellBasis K).coord s z} ∈ 𝓝 y := fun s hs =>
-    (isOpen_lt continuous_const (hcont s)).mem_nhds (hy s (by simpa using hs))
-  have hall : (⋂ s ∈ ({r}ᶜ : Finset (Fin (d + 1))), {z | 0 < (cellBasis K).coord s z}) ∈ 𝓝 y :=
-    (Filter.biInter_finset_mem {r}ᶜ).2 hnhds
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hall
-  exact ⟨δ, hδ, fun z hz s hs => by simpa using mem_iInter₂.1 (hball hz) s (by simp [hs])⟩
-
-/-- Moving from any closed-facet point slightly toward the facet centroid yields open-facet points
-converging to the original point. -/
-private theorem tendsto_openFacet_seq [NeZero d] (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    {r : Fin (d + 1)} {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (K.faceOpposite r).closedInterior) :
-    ∃ y : ℕ → EuclideanSpace ℝ (Fin d),
-      (∀ n, y n ∈ (K.faceOpposite r).closedInterior) ∧
-      (∀ n, (cellBasis K).coord r (y n) = 0) ∧
-      (∀ n s, s ≠ r → 0 < (cellBasis K).coord s (y n)) ∧
-      Tendsto y atTop (𝓝 x) := by
-  let y : ℕ → EuclideanSpace ℝ (Fin d) :=
-    fun n => AffineMap.lineMap x (K.faceOppositeCentroid r) ((1 : ℝ) / (n + 2))
-  obtain ⟨hxr, hx_nonneg⟩ := mem_closedInterior_faceOpposite_iff.1 hx
-  have hyr (n : ℕ) : (cellBasis K).coord r (y n) = 0 := by
-    rw [((cellBasis K).coord r).apply_lineMap, hxr, coord_faceOppositeCentroid_eq]
-    simp
-  have hypos (n : ℕ) (s : Fin (d + 1)) (hs : s ≠ r) : 0 < (cellBasis K).coord s (y n) := by
-    rw [((cellBasis K).coord s).apply_lineMap, coord_faceOppositeCentroid_eq]
-    simp only [hs, ↓reduceIte, AffineMap.lineMap_apply_ring']
-    have ht0 : (0 : ℝ) < 1 / (n + 2 : ℝ) := by positivity
-    have ht1 : (0 : ℝ) < 1 - 1 / (n + 2 : ℝ) := by
-      have : (1 : ℝ) / (n + 2 : ℝ) < 1 := (div_lt_one (by positivity)).2 (by linarith)
-      linarith
-    have hd : (0 : ℝ) < (d : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 (NeZero.pos d))
-    nlinarith [hx_nonneg s hs]
-  have hy_mem (n : ℕ) : y n ∈ (K.faceOpposite r).closedInterior :=
-    mem_closedInterior_faceOpposite_iff.2 ⟨hyr n, fun s hs => (hypos n s hs).le⟩
-  have htend : Tendsto y atTop (𝓝 x) := by
-    have hcont : Continuous fun t : ℝ => AffineMap.lineMap x (K.faceOppositeCentroid r) t := by
-      fun_prop
-    have h0 : AffineMap.lineMap x (K.faceOppositeCentroid r) (0 : ℝ) = x := by simp
-    have hinv : Tendsto (fun n : ℕ => (1 : ℝ) / (n + 2)) atTop (𝓝 0) := by
-      refine (tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)).congr
-        fun n => ?_
-      simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
-      ring
-    exact h0 ▸ (hcont.tendsto 0).comp hinv
-  exact ⟨y, hy_mem, hyr, hypos, htend⟩
+private theorem coord_cellBasis_points_of_ne (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
+    {r s : Fin (d + 1)} (h : r ≠ s) : (cellBasis K).coord r (K.points s) = 0 := by
+  rw [← K.coe_affineBasis (cellSpan K)]
+  exact (cellBasis K).coord_apply_ne h
 
 end Barycentric
 
@@ -229,26 +132,18 @@ theorem isBoundaryFacet_iff_forall_not_subset_closedInterior (i : Fin M.numCells
       ∀ j, j ≠ i → ¬ ((M.cell i).faceOpposite r).closedInterior ⊆ (M.cell j).closedInterior := by
   constructor
   · intro h j hij hsub
-    apply h j hij
-    rw [Simplex.range_faceOpposite_points]
-    rintro - ⟨s, hs, rfl⟩
-    have hmem : (M.cell i).points s ∈ (M.cell i).closedInterior ∩ (M.cell j).closedInterior :=
-      ⟨(M.cell i).point_mem_closedInterior s,
-        hsub ((M.cell i).point_mem_closedInterior_faceOpposite_iff.2 hs)⟩
-    rw [M.conforming i j] at hmem
-    have hspan := convexHull_subset_affineSpan _ hmem
-    have hsub' : range (M.cell i).points ∩ range (M.cell j).points =
-        (cellBasis (M.cell i)) '' {t | (M.cell i).points t ∈ range (M.cell j).points} := by
-      ext p
-      simp only [mem_inter_iff, mem_range, mem_image, mem_ofPred_eq, Simplex.coe_affineBasis]
-      exact ⟨fun ⟨⟨t, ht⟩, hp⟩ => ⟨t, ht ▸ hp, ht⟩, fun ⟨t, ht, hp⟩ => ⟨⟨t, hp⟩, hp ▸ ht⟩⟩
-    rw [hsub', SetLike.mem_coe, AffineBasis.mem_affineSpan_image_iff] at hspan
-    by_contra hnot
-    have hc := hspan s hnot
-    have h1 : (cellBasis (M.cell i)).coord s ((M.cell i).points s) = 1 := by
-      rw [← (M.cell i).coe_affineBasis ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
-      simpa using (cellBasis (M.cell i)).coord_apply s s
-    linarith
+    let c := (M.cell i).faceOppositeCentroid r
+    have hc_mem : c ∈ ((M.cell i).faceOpposite r).closedInterior :=
+      ((M.cell i).mem_closedInterior_faceOpposite_iff (cellSpan _) r).2
+        ⟨by simp [c], fun s _ => by
+          rw [Simplex.coord_faceOppositeCentroid_eq]
+          split_ifs <;> positivity⟩
+    have hc_cell : c ∈ (M.cell i).closedInterior :=
+      (M.cell i).closedInterior_faceOpposite_subset_closedInterior r hc_mem
+    have hc_pos : ∀ s ≠ r, 0 < (cellBasis (M.cell i)).coord s c := fun s hs => by
+      simp [c, hs, Nat.cast_pos.2 (NeZero.pos d)]
+    exact h j hij
+      (subset_range_points_of_mem_closedInterior_of_coord_pos M hc_cell (hsub hc_mem) hc_pos)
   · intro h j hij hsub
     apply h j hij
     rw [← ((M.cell i).faceOpposite r).convexHull_eq_closedInterior,
@@ -342,9 +237,7 @@ private theorem sharedFacet_opposite_coord_eq_zero {i j : Fin M.numCells} {r r' 
     intro h0
     have h1 : (cellBasis (M.cell i)).coord r ((M.cell i).points r) = 0 := by
       rw [hrel _, h0, zero_mul]
-    have h2 : (cellBasis (M.cell i)).coord r ((M.cell i).points r) = 1 := by
-      rw [← (M.cell i).coe_affineBasis ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
-      simpa using (cellBasis (M.cell i)).coord_apply r r
+    have h2 := coord_cellBasis_points_self (M.cell i) r
     linarith
   have hyj_r' : (cellBasis (M.cell j)).coord r' y = 0 := by
     have h := hrel y
@@ -371,8 +264,8 @@ private theorem sharedFacet_coord_pos {i j : Fin M.numCells} {r r' : Fin (d + 1)
       ← (M.cell j).convexHull_eq_closedInterior]
     exact convexHull_mono (heq ▸ image_subset_range _ _)
   have hyj_nonneg : ∀ t, 0 ≤ (cellBasis (M.cell j)).coord t y :=
-    mem_closedInterior_iff_forall_coord_nonneg.1 <| hsub_closed <|
-      mem_closedInterior_faceOpposite_iff.2 ⟨hyr, fun s hs => (hypos s hs).le⟩
+    ((M.cell j).mem_closedInterior_iff_forall_coord_nonneg _).1 <| hsub_closed <|
+      ((M.cell i).mem_closedInterior_faceOpposite_iff _ r).2 ⟨hyr, fun s hs => (hypos s hs).le⟩
   refine ⟨fun t ht => lt_of_le_of_ne (hyj_nonneg t) fun h0 => ?_, hyj_r', hc_ne⟩
   have hmem_span : y ∈ affineSpan ℝ ((cellBasis (M.cell j)) '' {t, r'}ᶜ) := by
     rw [AffineBasis.mem_affineSpan_image_iff]
@@ -409,7 +302,7 @@ private theorem sharedFacet_coord_opposite_neg {i j : Fin M.numCells} (hij : j �
     (hc_ne : (cellBasis (M.cell i)).coord r ((M.cell j).points r') ≠ 0) :
     (cellBasis (M.cell i)).coord r ((M.cell j).points r') < 0 := by
   refine lt_of_le_of_ne (le_of_not_gt fun hc_pos => ?_) hc_ne
-  obtain ⟨δ, hδ, hball⟩ := exists_ball_coord_pos (M.cell i) r hypos
+  obtain ⟨δ, hδ, hball⟩ := (M.cell i).exists_ball_coord_pos _ r hypos
   have hcont : Continuous fun t : ℝ => AffineMap.lineMap y ((M.cell j).points r') t := by fun_prop
   have h1 : {t : ℝ | AffineMap.lineMap y ((M.cell j).points r') t ∈ ball y δ} ∈ 𝓝[>] 0 :=
     nhdsWithin_le_nhds ((isOpen_ball.preimage hcont).mem_nhds (by simp [hδ]))
@@ -419,24 +312,22 @@ private theorem sharedFacet_coord_opposite_neg {i j : Fin M.numCells} (hij : j �
   have ht0' : 0 < t := ht0
   have ht_lt1' : t < 1 := ht_lt1
   let z := AffineMap.lineMap y ((M.cell j).points r') t
-  have hzi : z ∈ (M.cell i).interior := mem_interior_iff_forall_coord_pos.2 fun s => by
-    by_cases hsr : s = r
-    · subst hsr
-      rw [((cellBasis (M.cell i)).coord s).apply_lineMap, hyr, AffineMap.lineMap_apply_ring']
-      nlinarith
-    · exact hball z ht_ball s hsr
-  have hzj : z ∈ (M.cell j).interior := mem_interior_iff_forall_coord_pos.2 fun u => by
+  have hzi : z ∈ (M.cell i).interior :=
+    ((M.cell i).mem_interior_iff_forall_coord_pos _).2 fun s => by
+      by_cases hsr : s = r
+      · subst hsr
+        rw [((cellBasis (M.cell i)).coord s).apply_lineMap, hyr, AffineMap.lineMap_apply_ring']
+        nlinarith
+      · exact hball z ht_ball s hsr
+  have hzj : z ∈ (M.cell j).interior :=
+    ((M.cell j).mem_interior_iff_forall_coord_pos _).2 fun u => by
     rw [((cellBasis (M.cell j)).coord u).apply_lineMap]
     by_cases hur' : u = r'
     · subst hur'
-      have h1u : (cellBasis (M.cell j)).coord u ((M.cell j).points u) = 1 := by
-        rw [← (M.cell j).coe_affineBasis ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)]
-        simpa using (cellBasis (M.cell j)).coord_apply u u
+      have h1u := coord_cellBasis_points_self (M.cell j) u
       rw [hyj_r', h1u, AffineMap.lineMap_apply_ring']
       linarith
-    · have h0u : (cellBasis (M.cell j)).coord u ((M.cell j).points r') = 0 := by
-        rw [← (M.cell j).coe_affineBasis ((M.cell j).affineSpan_eq_top finrank_euclideanSpace_fin)]
-        simpa [hur'] using (cellBasis (M.cell j)).coord_apply u r'
+    · have h0u := coord_cellBasis_points_of_ne (M.cell j) hur'
       rw [h0u, AffineMap.lineMap_apply_ring']
       have := hyj_pos u hur'
       nlinarith
@@ -455,51 +346,24 @@ private theorem mem_interior_domain_of_not_isBoundaryFacet {i : Fin M.numCells} 
   have hrel := coord_eq_mul_coord_of_faceOpposite_eq M heq
   obtain ⟨hyj_pos, hyj_r', hc_ne⟩ := sharedFacet_coord_pos M heq hrel hyr hypos
   have hc_neg := sharedFacet_coord_opposite_neg M hij hyr hypos hyj_r' hyj_pos hc_ne
-  obtain ⟨δ₁, hδ₁, hball₁⟩ := exists_ball_coord_pos (M.cell i) r hypos
-  obtain ⟨δ₂, hδ₂, hball₂⟩ := exists_ball_coord_pos (M.cell j) r' hyj_pos
+  obtain ⟨δ₁, hδ₁, hball₁⟩ := (M.cell i).exists_ball_coord_pos _ r hypos
+  obtain ⟨δ₂, hδ₂, hball₂⟩ := (M.cell j).exists_ball_coord_pos _ r' hyj_pos
   refine mem_interior.2 ⟨ball y (min δ₁ δ₂), fun z hz => ?_, isOpen_ball,
     mem_ball_self (lt_min hδ₁ hδ₂)⟩
   have hz₁ : z ∈ ball y δ₁ := (ball_subset_ball (min_le_left _ _)) hz
   have hz₂ : z ∈ ball y δ₂ := (ball_subset_ball (min_le_right _ _)) hz
   rcases le_total 0 ((cellBasis (M.cell i)).coord r z) with hle | hge
   · refine M.closedInterior_subset_domain i
-      (mem_closedInterior_iff_forall_coord_nonneg.2 fun s => ?_)
+      (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg (cellSpan _)).2 fun s => ?_)
     exact if hs : s = r then hs ▸ hle else (hball₁ z hz₁ s hs).le
   · refine M.closedInterior_subset_domain j
-      (mem_closedInterior_iff_forall_coord_nonneg.2 fun t => ?_)
+      (((M.cell j).mem_closedInterior_iff_forall_coord_nonneg (cellSpan _)).2 fun t => ?_)
     by_cases ht : t = r'
     · subst ht
       have hprod : (cellBasis (M.cell i)).coord r ((M.cell j).points t) *
           (cellBasis (M.cell j)).coord t z ≤ 0 := hrel z ▸ hge
       exact nonneg_of_mul_nonpos_right hprod hc_neg
     · exact (hball₂ z hz₂ t ht).le
-
-omit [NeZero d] in
-/-- Represent the `r`-th barycentric coordinate around a facet point `y` as `z ↦ ⟪ν, z - y⟫`. -/
-private theorem exists_inward_normal_coord (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    {r : Fin (d + 1)} {y : EuclideanSpace ℝ (Fin d)} (hyr : (cellBasis K).coord r y = 0) :
-    ∃ ν : EuclideanSpace ℝ (Fin d), ν ≠ 0 ∧ ∀ z, (cellBasis K).coord r z = ⟪ν, z - y⟫_ℝ := by
-  let bi := cellBasis K
-  let L : StrongDual ℝ (EuclideanSpace ℝ (Fin d)) := (bi.coord r).linear.toContinuousLinearMap
-  let ν : EuclideanSpace ℝ (Fin d) := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm L
-  have hcoord_eq (z : EuclideanSpace ℝ (Fin d)) : bi.coord r z = ⟪ν, z - y⟫_ℝ := by
-    have hL : ⟪ν, z - y⟫_ℝ = L (z - y) := InnerProductSpace.toDual_symm_apply
-    have haff : (bi.coord r).linear (z - y) = bi.coord r z - bi.coord r y :=
-      (bi.coord r).linear_apply_vsub z y
-    rw [hyr, sub_zero] at haff
-    rw [hL]
-    exact haff.symm
-  have hν : ν ≠ 0 := by
-    intro h0
-    have h1 := hcoord_eq (K.points r)
-    rw [h0, inner_zero_left] at h1
-    have hpt : bi r = K.points r :=
-      congrFun (K.coe_affineBasis (K.affineSpan_eq_top finrank_euclideanSpace_fin)) r
-    have h2 : bi.coord r (K.points r) = 1 := by
-      rw [← hpt]
-      simp [bi.coord_apply r r]
-    linarith
-  exact ⟨ν, hν, hcoord_eq⟩
 
 /-- An open-facet point `y` on a boundary facet has a ball disjoint from all other closed cells. -/
 private theorem exists_ball_disjoint_other_cells {i : Fin M.numCells} {r : Fin (d + 1)}
@@ -533,29 +397,29 @@ private theorem exists_ball_flat_boundary_of_isBoundaryFacet {i : Fin M.numCells
       (ball y δ ∩ {z | 0 < ⟪ν, z - y⟫_ℝ} ⊆
         (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) ∧
       (ball y δ ∩ {z | ⟪ν, z - y⟫_ℝ < 0} ⊆ M.domainᶜ) := by
-  obtain ⟨ν, hν, hcoord_eq⟩ := exists_inward_normal_coord (M.cell i) hyr
+  obtain ⟨ν, hν, hcoord_eq⟩ := (M.cell i).exists_inward_normal_coord _ hyr
   have hyi : y ∈ (M.cell i).closedInterior :=
-    mem_closedInterior_iff_forall_coord_nonneg.2 fun s => if hs : s = r then hs ▸ hyr.ge
-      else (hypos s hs).le
+    ((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).2 fun s =>
+      if hs : s = r then hs ▸ hyr.ge else (hypos s hs).le
   obtain ⟨δ₁, hδ₁, hdisj⟩ := exists_ball_disjoint_other_cells M hbf hyi hypos
-  obtain ⟨δ₀, hδ₀, hball₀⟩ := exists_ball_coord_pos (M.cell i) r hypos
+  obtain ⟨δ₀, hδ₀, hball₀⟩ := (M.cell i).exists_ball_coord_pos _ r hypos
   refine ⟨ν, min δ₀ δ₁, hν, lt_min hδ₀ hδ₁, ?_, ?_, ?_⟩
   · rintro z ⟨hzB, hz0⟩
-    refine mem_closedInterior_iff_forall_coord_nonneg.2 fun s => ?_
+    refine ((M.cell i).mem_closedInterior_iff_forall_coord_nonneg (cellSpan _)).2 fun s => ?_
     exact if hs : s = r then hs ▸ (hcoord_eq z).symm ▸ hz0
       else (hball₀ z (ball_subset_ball (min_le_left _ _) hzB) s hs).le
   · rintro z ⟨hzB, hz0⟩
     refine M.interior_closedInterior_subset_domainOpens i ?_
     rw [(M.cell i).interior_closedInterior
       ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
-    exact mem_interior_iff_forall_coord_pos.2 fun s =>
+    exact ((M.cell i).mem_interior_iff_forall_coord_pos _).2 fun s =>
       if hs : s = r then hs ▸ (hcoord_eq z).symm ▸ hz0
       else hball₀ z (ball_subset_ball (min_le_left _ _) hzB) s hs
   · rintro z ⟨hzB, hz0⟩ hzD
     obtain ⟨j, hzj⟩ := M.mem_domain.1 hzD
     by_cases hji : j = i
     · subst hji
-      have hnonneg := mem_closedInterior_iff_forall_coord_nonneg.1 hzj r
+      have hnonneg := ((M.cell j).mem_closedInterior_iff_forall_coord_nonneg (cellSpan _)).1 hzj r
       have hz0' : ⟪ν, z - y⟫_ℝ < 0 := hz0
       rw [hcoord_eq z] at hnonneg
       linarith
@@ -570,15 +434,16 @@ theorem closedInterior_faceOpposite_subset_frontier_iff (i : Fin M.numCells) (r 
     by_contra hnot
     let c := (M.cell i).faceOppositeCentroid r
     have hc_mem : c ∈ ((M.cell i).faceOpposite r).closedInterior :=
-      mem_closedInterior_faceOpposite_iff.2 ⟨by simp [c, coord_faceOppositeCentroid_eq],
-        fun s hs => by simp [c, coord_faceOppositeCentroid_eq, hs]⟩
+      ((M.cell i).mem_closedInterior_faceOpposite_iff (cellSpan _) r).2
+        ⟨by simp [c], fun s _ => by
+          rw [Simplex.coord_faceOppositeCentroid_eq]
+          split_ifs <;> positivity⟩
     have hc_int : c ∈ interior M.domain :=
-      mem_interior_domain_of_not_isBoundaryFacet M hnot
-        (by simp [c, coord_faceOppositeCentroid_eq])
-        fun s hs => by simp [c, coord_faceOppositeCentroid_eq, hs, Nat.cast_pos.2 (NeZero.pos d)]
+      mem_interior_domain_of_not_isBoundaryFacet M hnot (by simp [c])
+        fun s hs => by simp [c, hs, Nat.cast_pos.2 (NeZero.pos d)]
     exact (hsub hc_mem).2 hc_int
   · intro hbf x hx
-    obtain ⟨y, -, hyr, hypos, htend⟩ := tendsto_openFacet_seq (M.cell i) hx
+    obtain ⟨y, -, hyr, hypos, htend⟩ := (M.cell i).exists_tendsto_openFacet _ hx
     have hy_front (n : ℕ) : y n ∈ frontier M.domain := by
       obtain ⟨ν, δ, hν, hδ, hcell, -, hcompl⟩ :=
         exists_ball_flat_boundary_of_isBoundaryFacet M hbf (hyr n) (hypos n)
@@ -604,24 +469,6 @@ theorem closedInterior_faceOpposite_subset_frontier_iff (i : Fin M.numCells) (r 
       exact hcompl ⟨hz_ballδ, hz_inner⟩ (interior_subset (hball hz_ballε))
     exact isClosed_frontier.mem_of_tendsto htend (Eventually.of_forall hy_front)
 
-private theorem finrank_direction_affineSpan_insert_lt (p : EuclideanSpace ℝ (Fin d))
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {S : Finset (Fin (d + 1))} (hS : S.card < d) :
-    Module.finrank ℝ
-        (affineSpan ℝ (insert p (K.points '' (S : Set (Fin (d + 1)))))).direction <
-      Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
-  rw [direction_affineSpan, finrank_euclideanSpace_fin]
-  rcases S.eq_empty_or_nonempty with rfl | hSne
-  · have hsing : insert p (K.points '' ((∅ : Finset (Fin (d + 1))) : Set (Fin (d + 1)))) =
-        ({p} : Set (EuclideanSpace ℝ (Fin d))) := by
-      simp
-    rw [hsing, vectorSpan_singleton, finrank_bot]
-    exact NeZero.pos d
-  · have hSpos : 0 < S.card := hSne.card_pos
-    have h1 := finrank_vectorSpan_insert_le_set ℝ (K.points '' (S : Set (Fin (d + 1)))) p
-    have h2 := finrank_vectorSpan_image_finset_le ℝ K.points S (n := S.card - 1) (by omega)
-    rw [Finset.coe_image] at h2
-    omega
-
 /-- The union of proper affine subspaces spanned by `p` and fewer than `d` vertices of any cell has
 zero Lebesgue volume. -/
 private theorem volume_codim2_bad_eq_zero (p : EuclideanSpace ℝ (Fin d)) :
@@ -633,10 +480,31 @@ private theorem volume_codim2_bad_eq_zero (p : EuclideanSpace ℝ (Fin d)) :
     (measure_biUnion_null_iff (Finset.finite_toSet _).countable).2 fun S hS => ?_
   have hSlt : S.card < d := (Finset.mem_filter.1 hS).2
   have hne : affineSpan ℝ (insert p ((M.cell j).points '' (S : Set (Fin (d + 1))))) ≠ ⊤ := by
-    intro htop
-    have hlt := finrank_direction_affineSpan_insert_lt p (M.cell j) hSlt
-    rw [htop, AffineSubspace.direction_top, finrank_top] at hlt
-    exact hlt.false
+    rcases S.eq_empty_or_nonempty with rfl | hSne
+    · intro htop
+      have hsing :
+          insert p ((M.cell j).points '' ((∅ : Finset (Fin (d + 1))) : Set (Fin (d + 1)))) =
+          ({p} : Set (EuclideanSpace ℝ (Fin d))) := by simp
+      rw [hsing] at htop
+      have h0 : Module.finrank ℝ (affineSpan ℝ ({p} : Set (EuclideanSpace ℝ (Fin d)))).direction =
+          Module.finrank ℝ (⊤ : AffineSubspace ℝ (EuclideanSpace ℝ (Fin d))).direction := by
+        simpa using congrArg (fun A : AffineSubspace ℝ (EuclideanSpace ℝ (Fin d)) =>
+          Module.finrank ℝ A.direction) htop
+      rw [direction_affineSpan, vectorSpan_singleton, finrank_bot,
+        AffineSubspace.direction_top, finrank_top, finrank_euclideanSpace_fin] at h0
+      exact NeZero.ne d h0.symm
+    · have hSpos : 0 < S.card := hSne.card_pos
+      let T : AffineSubspace ℝ (EuclideanSpace ℝ (Fin d)) :=
+        affineSpan ℝ ((M.cell j).points '' (S : Set (Fin (d + 1))))
+      have hfin : Module.finrank ℝ T.direction + 1 <
+          Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
+        have hle := finrank_vectorSpan_image_finset_le ℝ (M.cell j).points S
+          (n := S.card - 1) (by omega)
+        rw [Finset.coe_image] at hle
+        rw [direction_affineSpan, finrank_euclideanSpace_fin]
+        omega
+      simpa only [T, affineSpan_insert_affineSpan] using
+        T.affineSpan_insert_ne_top_of_finrank hfin p
   exact Measure.addHaar_affineSubspace volume _ hne
 
 /-- Inside `ball x r₀`, find an interior cell point `q` whose ray to an exterior point `p`
@@ -724,18 +592,6 @@ private theorem ray_exit_mem_and_not_mem_interior {i₀ : Fin M.numCells}
     exact ht'_gt.not_ge (le_csSup (bddAbove_Icc.mono inter_subset_left) ht'_mem)
   exact ⟨t, ht_lt1, hy_ball, ht_mem.2, hy_not_int⟩
 
-omit [NeZero d] in
-private theorem lineMap_inv_eq_of_ne_one {q p : EuclideanSpace ℝ (Fin d)} {t : ℝ}
-    (h1t : 1 - t ≠ 0) :
-    AffineMap.lineMap p (AffineMap.lineMap q p t) (1 - t)⁻¹ = q := by
-  apply smul_right_injective (EuclideanSpace ℝ (Fin d)) h1t
-  simp only [AffineMap.lineMap_apply_module, smul_add, smul_smul]
-  have hmul : (1 - t) * (1 - t)⁻¹ = 1 := mul_inv_cancel₀ h1t
-  have hmul2 : (1 - t) * (1 - (1 - t)⁻¹) = -t := by rw [mul_sub, mul_one, hmul]; ring
-  rw [hmul2, ← mul_assoc (1 - t) _ (1 - t), hmul, one_mul,
-    ← mul_assoc (1 - t) (1 - t)⁻¹ t, hmul, one_mul]
-  module
-
 /-- If `y = lineMap q p t` (`t < 1`) lies in `M.domain \ interior M.domain` and `q` avoids the
 codimension-2 subspaces spanned by `p` and cell faces, then `y` is an open-facet point of some
 cell. -/
@@ -752,9 +608,10 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
   let S : Finset (Fin (d + 1)) := Finset.univ.filter fun s => 0 < (cellBasis (M.cell i)).coord s y
   have hS_ne_top : S.card ≠ d + 1 := fun hcard => by
     have hS_univ : S = Finset.univ := Finset.eq_univ_of_card S (by simp [hcard])
-    have hy_int : y ∈ (M.cell i).interior := mem_interior_iff_forall_coord_pos.2 fun s => by
-      have hs_mem : s ∈ S := by rw [hS_univ]; exact Finset.mem_univ s
-      exact (Finset.mem_filter.1 hs_mem).2
+    have hy_int : y ∈ (M.cell i).interior :=
+      ((M.cell i).mem_interior_iff_forall_coord_pos _).2 fun s => by
+        have hs_mem : s ∈ S := by rw [hS_univ]; exact Finset.mem_univ s
+        exact (Finset.mem_filter.1 hs_mem).2
     exact hy_not_int <| M.coe_domainOpens ▸ M.interior_closedInterior_subset_domainOpens i <| by
       rw [(M.cell i).interior_closedInterior
         ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
@@ -762,19 +619,23 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
   have hS_ge_d : d ≤ S.card := by
     by_contra hlt
     push Not at hlt
-    let A := affineSpan ℝ (insert p ((M.cell i).points '' (S : Set (Fin (d + 1)))))
-    have hpA : p ∈ A := subset_affineSpan ℝ _ (mem_insert _ _)
-    have hy_span : y ∈ affineSpan ℝ ((cellBasis (M.cell i)) '' (S : Set (Fin (d + 1)))) := by
-      rw [AffineBasis.mem_affineSpan_image_iff]
-      intro s hs
-      have hle : ¬ 0 < (cellBasis (M.cell i)).coord s y := fun hp =>
-        hs (Finset.mem_filter.2 ⟨Finset.mem_univ s, hp⟩)
-      exact le_antisymm (not_lt.1 hle) (mem_closedInterior_iff_forall_coord_nonneg.1 hyi s)
-    have hyA : y ∈ A := affineSpan_mono ℝ (by simp) hy_span
-    have hqA := AffineMap.lineMap_mem (1 - t)⁻¹ hpA hyA
-    exact hq_not i S hlt <| by
-      rw [← lineMap_inv_eq_of_ne_one (q := q) (p := p) (sub_ne_zero.2 ht_lt1.ne')]
-      exact hqA
+    let T : AffineSubspace ℝ (EuclideanSpace ℝ (Fin d)) :=
+      affineSpan ℝ ((M.cell i).points '' (S : Set (Fin (d + 1))))
+    have hyT : y ∈ T := by
+      have hy_span : y ∈ affineSpan ℝ ((cellBasis (M.cell i)) '' (S : Set (Fin (d + 1)))) := by
+        rw [AffineBasis.mem_affineSpan_image_iff]
+        intro s hs
+        have hle : ¬ 0 < (cellBasis (M.cell i)).coord s y := fun hp =>
+          hs (Finset.mem_filter.2 ⟨Finset.mem_univ s, hp⟩)
+        exact le_antisymm (not_lt.1 hle)
+          (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).1 hyi s)
+      simpa only [T, Simplex.coe_affineBasis] using hy_span
+    have hq_not_mem : q ∉ affineSpan ℝ (insert p (T : Set (EuclideanSpace ℝ (Fin d)))) := by
+      simpa only [T, affineSpan_insert_affineSpan] using hq_not i S hlt
+    have hnot := T.lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero hq_not_mem
+      (sub_ne_zero.2 ht_lt1.ne')
+    rw [AffineMap.lineMap_apply_one_sub] at hnot
+    exact hnot hyT
   have hS_card : S.card = d := by
     have := Finset.card_le_univ S; simp only [Fintype.card_fin] at this; omega
   obtain ⟨r, hr⟩ := Finset.card_eq_one.1
@@ -783,7 +644,8 @@ private theorem ray_exit_has_exact_facet_support {q p : EuclideanSpace ℝ (Fin 
   · have hr_not : r ∉ S := by rw [← Finset.mem_compl, hr]; exact Finset.mem_singleton_self r
     have hle : ¬ 0 < (cellBasis (M.cell i)).coord r y := fun hp =>
       hr_not (Finset.mem_filter.2 ⟨Finset.mem_univ _, hp⟩)
-    exact le_antisymm (not_lt.1 hle) (mem_closedInterior_iff_forall_coord_nonneg.1 hyi r)
+    exact le_antisymm (not_lt.1 hle)
+      (((M.cell i).mem_closedInterior_iff_forall_coord_nonneg _).1 hyi r)
   · have hs_mem : s ∈ S := by rw [← Finset.notMem_compl, hr, Finset.mem_singleton]; exact hs
     exact (Finset.mem_filter.1 hs_mem).2
 
@@ -815,7 +677,7 @@ theorem exists_isBoundaryFacet_mem {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ 
   refine ⟨i, r, hbf, ?_⟩
   by_contra hnot
   have hy_mem : AffineMap.lineMap q p t ∈ ((M.cell i).faceOpposite r).closedInterior :=
-    mem_closedInterior_faceOpposite_iff.2 ⟨hyr, fun s hs => (hypos s hs).le⟩
+    ((M.cell i).mem_closedInterior_faceOpposite_iff _ r).2 ⟨hyr, fun s hs => (hypos s hs).le⟩
   have hle : r₀ ≤ δ (i, r) := Finset.inf'_le _ (Finset.mem_univ (i, r))
   exact Set.disjoint_left.1 (hδ_disj (i, r) hnot) (ball_subset_ball hle hy_ball) hy_mem
 
@@ -833,6 +695,39 @@ end BoundaryFacet
 
 section Converse
 
+/-- **Boundary-vanishing converse for globally extended Sobolev functions.** If `w ∈ W^{1,p}(⊤)`
+(`1 ≤ p ≤ ∞`) vanishes almost everywhere outside `M.domain` and agrees almost everywhere on
+`M.domainOpens` with a function `f` continuous on `M.domain`, then `f` vanishes everywhere on
+`frontier M.domain`. -/
+theorem eq_zero_of_mem_frontier_of_ae_eq_zero_compl {d : ℕ} (M : SimplicialMesh d)
+    {mu : Measure (EuclideanSpace ℝ (Fin d))} [mu.IsAddHaarMeasure]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {w : W1p mu ⊤ p}
+    (hwc : W1p.value w =ᵐ[mu.restrict M.domainᶜ] 0) {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ContinuousOn f M.domain) (hwf : W1p.value w =ᵐ[mu.restrict M.domainOpens] f)
+    {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ frontier M.domain) : f x = 0 := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · exfalso
+    rcases (M.domain : Set (EuclideanSpace ℝ (Fin 0))).eq_empty_or_nonempty with h0 | ⟨y, hy⟩
+    · simp [h0] at hx
+    · have huniv : M.domain = univ := Set.eq_univ_iff_forall.2 fun z => Subsingleton.elim z y ▸ hy
+      simp [huniv] at hx
+  · have : NeZero d := ⟨hd.ne'⟩
+    obtain ⟨i, r, hbf, hx_facet⟩ := M.exists_isBoundaryFacet_mem hx
+    obtain ⟨y, hy_mem, hyr, hypos, htend⟩ := (M.cell i).exists_tendsto_openFacet _ hx_facet
+    have hy_zero (n : ℕ) : f (y n) = 0 := by
+      obtain ⟨ν, δ, hν, hδ, hcell, hpos, hcompl⟩ :=
+        exists_ball_flat_boundary_of_isBoundaryFacet M hbf (hyr n) (hypos n)
+      exact W1p.eq_zero_of_ae_eq_zero_of_inner_lt hν hδ (subset_univ _)
+        (hf.mono (hcell.trans (M.closedInterior_subset_domain i)))
+        (ae_restrict_of_ae_restrict_of_subset hcompl hwc)
+        (ae_restrict_of_ae_restrict_of_subset hpos hwf)
+    have hcont_seq : Tendsto (fun n => f (y n)) atTop (𝓝 (f x)) := by
+      refine (hf x (M.isClosed_domain.closure_subset hx.1)).tendsto.comp ?_
+      refine tendsto_nhdsWithin_iff.2 ⟨htend, Eventually.of_forall fun n => ?_⟩
+      exact M.closedInterior_subset_domain i
+        ((M.cell i).closedInterior_faceOpposite_subset_closedInterior r (hy_mem n))
+    exact tendsto_nhds_unique hcont_seq (by simp [hy_zero])
+
 /-- **Boundary-vanishing converse on a simplicial mesh.** For any dimension `d`, any additive Haar
 measure `mu`, and any `1 ≤ p ≤ ∞`, if `u ∈ W^{1,p}_0(M.domainOpens)` agrees almost everywhere on
 `M.domainOpens` with a function `f` continuous on `M.domain`, then `f` vanishes at every point of
@@ -843,28 +738,18 @@ theorem eq_zero_of_mem_frontier_of_mem_w1p0Submodule {d : ℕ} (M : SimplicialMe
     (hu0 : u ∈ w1p0Submodule mu M.domainOpens p) {f : EuclideanSpace ℝ (Fin d) → ℝ}
     (hf : ContinuousOn f M.domain) (huf : W1p.value u =ᵐ[mu.restrict M.domainOpens] f)
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ frontier M.domain) : f x = 0 := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
-  · have : Subsingleton (EuclideanSpace ℝ (Fin 0)) := inferInstance
-    exfalso
-    rcases (M.domain : Set (EuclideanSpace ℝ (Fin 0))).eq_empty_or_nonempty with h0 | ⟨y, hy⟩
-    · simp [h0] at hx
-    · have huniv : M.domain = univ := Set.eq_univ_iff_forall.2 fun z => Subsingleton.elim z y ▸ hy
-      simp [huniv] at hx
-  · have : NeZero d := ⟨hd.ne'⟩
-    obtain ⟨i, r, hbf, hx_facet⟩ := M.exists_isBoundaryFacet_mem hx
-    obtain ⟨y, hy_mem, hyr, hypos, htend⟩ := tendsto_openFacet_seq (M.cell i) hx_facet
-    have hy_zero (n : ℕ) : f (y n) = 0 := by
-      obtain ⟨ν, δ, hν, hδ, hcell, hpos, hcompl⟩ :=
-        exists_ball_flat_boundary_of_isBoundaryFacet M hbf (hyr n) (hypos n)
-      refine W1p.eq_zero_of_mem_w1p0Submodule_of_inner_lt hu0 hν hδ
-        (fun z hz => fun hzO => hcompl hz (interior_subset (M.coe_domainOpens ▸ hzO))) hpos
-        (hf.mono (hcell.trans (M.closedInterior_subset_domain i))) huf
-    have hcont_seq : Tendsto (fun n => f (y n)) atTop (𝓝 (f x)) := by
-      refine (hf x (M.isClosed_domain.closure_subset hx.1)).tendsto.comp ?_
-      refine tendsto_nhdsWithin_iff.2 ⟨htend, Eventually.of_forall fun n => ?_⟩
-      exact M.closedInterior_subset_domain i
-        ((M.cell i).closedInterior_faceOpposite_subset_closedInterior r (hy_mem n))
-    exact tendsto_nhds_unique hcont_seq (by simp [hy_zero])
+  let w : W1p mu ⊤ p := (W1p0.extendByZeroL le_top ⟨u, hu0⟩ : W1p mu ⊤ p)
+  have hw_ae := W1p0.value_extendByZeroL_top_ae (⟨u, hu0⟩ : W1p0 mu M.domainOpens p)
+  have hwc : W1p.value w =ᵐ[mu.restrict M.domainᶜ] 0 := by
+    filter_upwards [ae_restrict_of_ae hw_ae,
+      ae_restrict_mem M.isClosed_domain.isOpen_compl.measurableSet] with z hz hzc
+    rw [hz, indicator_of_notMem fun hzO => hzc (interior_subset (M.coe_domainOpens ▸ hzO)),
+      Pi.zero_apply]
+  have hwf : W1p.value w =ᵐ[mu.restrict M.domainOpens] f := by
+    filter_upwards [ae_restrict_of_ae hw_ae, huf,
+      ae_restrict_mem M.domainOpens.isOpen.measurableSet] with z hz hzf hzO
+    rw [hz, indicator_of_mem hzO, hzf]
+  exact M.eq_zero_of_mem_frontier_of_ae_eq_zero_compl hwc hf hwf hx
 
 end Converse
 
