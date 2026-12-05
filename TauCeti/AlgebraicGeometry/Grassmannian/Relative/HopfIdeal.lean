@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.HopfIdeal
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 public import TauCeti.Algebra.Bialgebra.BaseChange
 
@@ -162,6 +163,7 @@ noncomputable def grassmannianHopfIdealLocus : (grassmannian E k).IdealSheafData
 /-- The inverse image of `grassmannianHopfIdealLocus` on the part `G(k, Γ(E, U))` of the relative
 Grassmannian over an affine open `U` is the closed subscheme of Hopf ideals of `G(k, H U)`,
 transported along the isomorphism `G(k, Γ(E, U)) ≅ G(k, H U)` induced by `e U`. -/
+@[simp]
 theorem comap_grassmannianι_grassmannianHopfIdealLocus (U : X.affineOpens) :
     (grassmannianHopfIdealLocus E k H e φ hφ).comap (grassmannianι E k U) =
       (schemeHopfIdealLocus Γ(X, U.val) (H U) k).comap

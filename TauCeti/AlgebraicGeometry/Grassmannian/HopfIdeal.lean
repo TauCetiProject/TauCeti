@@ -32,7 +32,7 @@ inclusion of `U`.
 
 The closed subscheme commutes with base change along `Spec R' ⟶ Spec R`,
 because the ideal `hopfIdealLocus` of a point of the Grassmannian of `R' ⊗[R] H` agrees with that of
-its image in the Grassmannian of `H` (`Module.Grassmannian.hopfIdealLocus_baseChangeEquiv`).
+its image in the Grassmannian of `H` (`IsBaseChange.hopfIdealLocus_grassmannianEquiv`).
 
 ## Main definitions
 
@@ -199,7 +199,10 @@ theorem comap_baseChangeHom_schemeHopfIdealLocus :
     (schemeHopfIdealLocus R H k).comap (baseChangeHom R R' H k) =
       schemeHopfIdealLocus R' (R' ⊗[R] H) k :=
   comap_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ hopfIdealLocus_baseChangeEquiv N
+    fun N ↦ by
+      rw [baseChangeEquiv_eq_grassmannianEquiv]
+      exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
+        (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
 
 variable (R R' H k) in
 /-- **Base change of the closed subscheme of Hopf ideals.** For a Hopf algebra `H`
@@ -215,7 +218,10 @@ theorem isPullback_baseChangeHom_schemeHopfIdealLocus :
       ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
       (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   isPullback_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ hopfIdealLocus_baseChangeEquiv N
+    fun N ↦ by
+      rw [baseChangeEquiv_eq_grassmannianEquiv]
+      exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
+        (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
 
 end BaseChange
 

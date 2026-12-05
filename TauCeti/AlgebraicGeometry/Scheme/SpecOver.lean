@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -45,6 +46,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   algebra structure over `R`.
 * `AlgebraicGeometry.Scheme.Hom.resₐ`: restriction of sections as an algebra homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.resₐ_toRingHom`: the underlying restriction ring homomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the induced algebras form a
+  scalar tower with restriction of functions.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
@@ -116,6 +119,20 @@ theorem resₐ_toRingHom {U V : X.Opens} (h : V ≤ U) :
     letI := sectionsAlgebra π V
     (π.resₐ h).toRingHom = (X.presheaf.map (homOfLE h).op).hom := by
   rfl
+
+/-- For opens `V ≤ U`, the `R`-algebra structures induced by `π` on `Γ(X, U)` and `Γ(X, V)` form
+a scalar tower with restriction of functions `Γ(X, U) → Γ(X, V)`. -/
+theorem isScalarTower_restrictionAlgebra {U V : X.Opens} (h : V ≤ U) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    letI := Scheme.restrictionAlgebra h
+    IsScalarTower R Γ(X, U) Γ(X, V) :=
+  letI := π.sectionsAlgebra U
+  letI := π.sectionsAlgebra V
+  letI := Scheme.restrictionAlgebra h
+  .of_algebraMap_eq fun r ↦ by
+    rw [Scheme.algebraMap_restrictionAlgebra, ← (π.resₐ h).commutes r]
+    exact RingHom.congr_fun (π.resₐ_toRingHom h) _
 
 end AlgebraicGeometry.Scheme.Hom
 

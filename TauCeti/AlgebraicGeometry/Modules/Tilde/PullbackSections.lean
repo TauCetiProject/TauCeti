@@ -41,8 +41,6 @@ statements below install them with `letI`, as for `AlgebraicGeometry.Scheme.Hom.
   `Γ(f^* M~, U)` is the base change of `M` along `R → Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.pullbackTildeSectionsEquiv_rTensor`: the identifications are
   compatible with restriction between affine opens.
-* `AlgebraicGeometry.Scheme.Hom.isScalarTower_restrictionAlgebra`: the `R`-algebra structures
-  induced by `f` are compatible with restriction of functions.
 -/
 
 public section
@@ -154,20 +152,6 @@ theorem pullbackTildeSectionsEquiv_tmul {U : X.Opens} (hU : IsAffineOpen U) (a :
   letI := f.pullbackTildeSectionsModule M U
   letI := f.isScalarTower_pullbackTildeSections M U
   IsBaseChange.equiv_tmul _ _ _
-
-/-- For opens `V ≤ U`, the `R`-algebra structures induced by `f` on `Γ(X, U)` and `Γ(X, V)` form
-a scalar tower with restriction of functions `Γ(X, U) → Γ(X, V)`. -/
-theorem isScalarTower_restrictionAlgebra {U V : X.Opens} (h : V ≤ U) :
-    letI := f.sectionsAlgebra U
-    letI := f.sectionsAlgebra V
-    letI := Scheme.restrictionAlgebra h
-    IsScalarTower R Γ(X, U) Γ(X, V) :=
-  letI := f.sectionsAlgebra U
-  letI := f.sectionsAlgebra V
-  letI := Scheme.restrictionAlgebra h
-  .of_algebraMap_eq fun r ↦ by
-    rw [Scheme.algebraMap_restrictionAlgebra, ← (f.resₐ h).commutes r]
-    exact RingHom.congr_fun (f.resₐ_toRingHom h) _
 
 /-- `pullbackTildeSectionsEquiv` commutes with restriction to a smaller affine open. -/
 theorem pullbackTildeSectionsEquiv_rTensor {U V : X.Opens} (hU : IsAffineOpen U)
