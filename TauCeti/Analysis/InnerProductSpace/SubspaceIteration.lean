@@ -119,6 +119,8 @@ theorem exists_projectionGap_map_pow_dominantSubspace_le {E : Type*}
   rcases subsingleton_or_nontrivial V with hV₀ | hV₀
   · have hB (k : ℕ) : (toContinuousLinearMap V (T.restrict hV)) ^ k = 0 := Subsingleton.elim _ _
     exact ⟨0, le_rfl, fun k ↦ by simpa only [hB, norm_zero, zero_mul, mul_zero] using hgap k⟩
+  -- Quantify over the invariance proof here and in `hlarge` below so that `rw` can
+  -- replace the subspace in both the proof binder and the type of the restriction.
   have hsmall μ : ∀ {hv : ∀ x ∈ T.subdominantSubspace α, T x ∈ T.subdominantSubspace α},
       HasEigenvalue (T.restrict hv) μ → ‖μ‖ < r * α := by
     rw [subdominantSubspace_eq_iSup]
