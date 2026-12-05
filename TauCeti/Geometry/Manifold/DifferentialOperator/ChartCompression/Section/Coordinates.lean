@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Se
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 
 /-!
@@ -71,8 +71,6 @@ the smooth functions.
   `m` with smooth matrix-valued coefficients in every chart and frames.
 * `OpenPartialHomeomorph.eq_of_forall_sum_apply_iteratedFDeriv_continuousLinearMapAt_eq`: the
   coefficients are unique.
-* `TauCeti.mem_differentialOperators_section_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero`:
-  operators depending only on jets in charts and frames are differential operators.
 * `Module.Basis.mem_differentialOperators_section_iff_forall_exists_contDiffOn_apply_eq_sum`: the
   differential operators of order at most `m` between bundles are exactly the operators which are
   coordinate expressions of order `m` with smooth matrix-valued coefficients in every chart and
@@ -127,50 +125,6 @@ theorem iteratedFDeriv_sectionCutoffPushforward {φ : 𝓓(⟨e.target, e.open_t
     (e.contDiffAt_continuousLinearMapAt_symm_apply tV (contMDiffOn_symm_of_mem_maximalAtlas he) s
       hy (hV (e.map_target hy)))
     (by exact_mod_cast le_top)
-
-omit [T2Space M] in
-include he in
-/-- **Sections in a power of the vanishing ideal have vanishing jets in charts and frames.** If
-`s ∈ I_x ^ (m + 1) Γ(V)`, then the frame coefficients `tV s ∘ e⁻¹` of `s`, read in a chart `e` of
-the maximal atlas and a frame `tV` around `x`, have vanishing derivatives of order at most `m` at
-`e x`. -/
-theorem iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top
-    {x : M} (hx : x ∈ e.source) (hxV : x ∈ tV.baseSet) {m : ℕ} {s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
-    (hs : s ∈ smoothVanishingIdeal 𝓘(ℝ, E) x ^ (m + 1) •
-      (⊤ : Submodule C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)) {k : ℕ} (hk : k ≤ m) :
-    iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) =
-      0 := by
-  have hy : e.symm (e x) ∈ tV.baseSet := by rwa [e.left_inv hx]
-  have hG (t : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) := e.contDiffAt_continuousLinearMapAt_symm_apply tV
-    (contMDiffOn_symm_of_mem_maximalAtlas he) t (e.map_source hx) hy
-  refine Submodule.smul_induction_on (p := fun s ↦ ∀ k ≤ m,
-    iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) = 0)
-    hs (fun f hf t _ k hk ↦ ?_) (fun a b ha hb k hk ↦ ?_) k hk
-  · -- The frame coefficients of `f • t` are those of `t` times the chart expression `g` of `f`,
-    -- which vanishes to order `m + 1` at `e x`.
-    set g : E → ℝ := (f : M → ℝ) ∘ e.symm
-    have hg : ContDiffAt ℝ ∞ g (e x) :=
-      ContMDiffAt.contDiffAt_comp_symm_of_mem_maximalAtlas f.contMDiff.contMDiffAt he hx
-    let L : ℝ →L[ℝ] F →L[ℝ] F := ContinuousLinearMap.lsmul ℝ ℝ
-    have hfun : (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((f • t) (e.symm y))) =
-        fun y ↦ (L ∘ g) y (tV.continuousLinearMapAt ℝ (e.symm y) (t (e.symm y))) := by
-      funext y
-      simp [L, g]
-    rw [hfun]
-    refine iteratedFDeriv_clm_apply_eq_zero_of_lt_add (L.contDiff.contDiffAt.comp _ hg) (hG t)
-      (m := m + 1) (n := 0) (fun i hi ↦ ?_) (fun i hi ↦ absurd hi (Nat.not_lt_zero i)) (by omega)
-      (by exact_mod_cast le_top)
-    rw [L.iteratedFDeriv_comp_left hg (by exact_mod_cast le_top),
-      e.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow he hx hf (by omega)]
-    ext
-    simp [ContinuousLinearMap.compContinuousMultilinearMap_coe]
-  · have hfun : (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((a + b) (e.symm y))) =
-        (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (a (e.symm y))) +
-          fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (b (e.symm y)) := by
-      funext y
-      simp
-    rw [hfun, iteratedFDeriv_add_apply ((hG a).of_le (by exact_mod_cast le_top))
-      ((hG b).of_le (by exact_mod_cast le_top)), ha k hk, hb k hk, add_zero]
 
 /-! ### Chart compressions of local operators -/
 
@@ -409,40 +363,6 @@ theorem eq_of_forall_sum_apply_iteratedFDeriv_continuousLinearMapAt_eq {x : M} (
   simpa only [mul_comm] using hf
 
 end OpenPartialHomeomorph
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, E)]
-
-/-- **Operators between bundles depending on jets in charts are differential operators.** If every
-point `x` lies in the source of a chart `e` of the maximal atlas and in the base set of a frame `tV`
-of `V` such that `(P s)(x) = 0` whenever the frame coefficients `tV s ∘ e⁻¹` of `s`, read in the
-chart, have vanishing derivatives of order at most `m` at `e x`, then `P : Γ(V) → Γ(W)` is a
-differential operator of order at most `m` in Grothendieck's sense. -/
-theorem mem_differentialOperators_section_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero
-    {P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯} {m : ℕ}
-    (h : ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M, x ∈ e.source ∧
-      ∃ (tV : Trivialization F (π F V)) (_ : MemTrivializationAtlas tV), x ∈ tV.baseSet ∧
-        ∀ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, (∀ k ≤ m, iteratedFDeriv ℝ k
-          (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) = 0) → P s x = 0) :
-    P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
-      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m := by
-  refine mem_differentialOperators_section_iff_forall_apply_eq_zero.2 fun x s hs ↦ ?_
-  obtain ⟨e, he, hx, tV, _, hxV, hP⟩ := h x
-  exact hP s fun k hk ↦
-    e.iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top he tV
-      hx hxV hs hk
-
-end TauCeti
 
 namespace Module.Basis
 

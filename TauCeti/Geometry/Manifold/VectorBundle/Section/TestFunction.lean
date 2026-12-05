@@ -12,6 +12,7 @@ import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
 
 /-!
 # Native test functions in bundle charts
@@ -310,21 +311,6 @@ private theorem chartCoeffFun_eq_zero {L₀ : Set E} (s : Cₛ^n⟮I; F, V⟯)
   by_cases hyt : y ∈ c.target
   · simp [chartCoeffFun, hyt, hs y hyt hy]
   · simp [chartCoeffFun, hyt]
-
-include hc_symm in
-/-- **Sections read in a chart and a frame are smooth.** The frame coefficients
-`y ↦ t (s (c⁻¹ y))` of a `C^n` section `s`, read through the inverse of a chart `c` with `C^n`
-inverse, are `C^n` at every point `y` of the chart target with `c⁻¹ y` in the base set of the
-frame `t`. -/
-theorem _root_.OpenPartialHomeomorph.contDiffAt_continuousLinearMapAt_symm_apply
-    (s : Cₛ^n⟮I; F, V⟯) {y : E} (hy : y ∈ c.target) (hys : c.symm y ∈ t.baseSet) :
-    ContDiffAt ℝ n (fun y ↦ t.continuousLinearMapAt ℝ (c.symm y) (s (c.symm y))) y := by
-  have hsy := ((t.contMDiffAt_section_iff hys).1 (s.contMDiff _)).comp y
-    (hc_symm.contMDiffAt (c.open_target.mem_nhds hy))
-  refine (contMDiffAt_iff_contDiffAt.1 hsy).congr_of_eventuallyEq ?_
-  filter_upwards [(c.continuousAt_symm hy).preimage_mem_nhds (t.open_baseSet.mem_nhds hys)]
-    with z hz
-  exact t.continuousLinearMapAt_apply_of_mem (R := ℝ) hz _
 
 include hc_symm hct in
 private theorem contDiff_chartCoeffFun {L₀ : Compacts E} (hL₀ : (L₀ : Set E) ⊆ c.target)
