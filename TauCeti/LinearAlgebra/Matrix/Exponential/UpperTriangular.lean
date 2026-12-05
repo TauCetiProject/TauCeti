@@ -92,7 +92,7 @@ theorem IsUpperTriangular.isUpperUnitriangular_exp {M : Matrix m m R}
       exact hdiag j
   refine (isUpperUnitriangular_def _).2 ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
   · rw [hs.exp_apply_of_le hji.le]
-    exact one_apply_ne (show i ≠ j from hji.ne')
+    exact one_apply_ne hji.ne'
   · rw [hs.exp_apply_of_le le_rfl, one_apply_eq]
 
 /-- The finite exponential of an upper-unitriangular matrix minus one is upper unitriangular. -/
