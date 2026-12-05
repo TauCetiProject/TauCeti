@@ -91,7 +91,7 @@ private theorem integral_min_intervalExit_eq_integral_sq (a b : ℝ) (T : ℝ≥
       (.of_forall fun ω ↦ by simp [hW0 ω]) hτ T, zero_add]
 
 private theorem integral_stoppedValue_intervalExit_eq_zero {a b : ℝ} (h0 : (0 : ℝ) ∈ Icc a b) :
-    ∫ ω, stoppedValue W Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0 ∂P = 0 := by
+    ∫ ω, stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0) ω ∂P = 0 := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let τ := (fun ω ↦ Function.hittingAfter (W · ω) (Ioo a b)ᶜ 0)
   have hτ : IsStoppingTime (Filtration.natural W hWm) τ :=
@@ -258,9 +258,12 @@ theorem measureReal_eval_hittingAfter_compl_Ioo_eq_right (hB : IsBrownianReal B 
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
   have h0 : (0 : ℝ) ∈ Icc (a - x) (b - x) := ⟨sub_nonpos.mpr hx.1, sub_nonneg.mpr hx.2⟩
-  have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-    rw [preimage_compl, preimage_const_add_Ioo]
-  let Z : Ω → ℝ := fun ω ↦ x + stoppedValue W Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0
+  have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+      Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+    ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+      rw [preimage_compl, preimage_const_add_Ioo]) ω
+  let Z : Ω → ℝ := fun ω ↦
+    x + stoppedValue W (fun ω ↦ Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0) ω
   have hZ_meas : Measurable Z := (measurable_const_add x).comp
     (stronglyMeasurable_stoppedValue_of_continuous hWm hWc
       (measurable_hittingAfter_of_isClosed (fun t ↦ (hWm t).measurable) hWc
@@ -303,7 +306,7 @@ theorem measureReal_eval_hittingAfter_compl_Ioo_eq_left (hB : IsBrownianReal B P
   have hτ : (fun ω ↦ Function.hittingAfter (fun t ↦ -x + (-B) t ω) (Ioo (-b) (-a))ᶜ 0) =
       (fun ω ↦ Function.hittingAfter (fun t ↦ x + B t ω) (Ioo a b)ᶜ 0) := by
     rw [hittingAfter_neg_const_add_neg, neg_preimage, compl_neg, neg_Ioo, neg_neg, neg_neg]
-  rw [hτ] at hneg
+  simp only [fun ω ↦ congrFun hτ ω] at hneg
   refine (congrArg P.real ?_).trans (hneg.trans (by ring))
   ext ω; simp only [mem_ofPred_eq, Pi.neg_apply]; constructor <;> intro <;> linarith
 
@@ -342,8 +345,10 @@ theorem integrable_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x a b : ℝ
   have := (hB.hasLaw_eval 0).isProbabilityMeasure
   by_cases hx : x ∈ Ioo a b
   · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-      rw [preimage_compl, preimage_const_add_Ioo]
+    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+        rw [preimage_compl, preimage_const_add_Ioo]) ω
     exact (integrable_intervalExit_of_mem_Icc hW hWm hWc hW0
         ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩).congr
       (((hWB.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono fun _ hω ↦ by
@@ -359,10 +364,12 @@ theorem integral_hittingAfter_compl_Ioo (hB : IsBrownianReal B P) (x : ℝ) {a b
       max 0 ((x - a) * (b - x)) := by
   by_cases hx : x ∈ Ioo a b
   · obtain ⟨W, hWm, hWc, hW0, hW, hWB⟩ := hB.exists_stronglyMeasurable_continuous_indist
-    have hτ_eq := (hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
-      rw [preimage_compl, preimage_const_add_Ioo]
+    have hτ_eq : ∀ ω, Function.hittingAfter (fun t ↦ x + W t ω) (Ioo a b)ᶜ 0 =
+        Function.hittingAfter (W · ω) (Ioo (a - x) (b - x))ᶜ 0 := fun ω ↦ congrFun
+      ((hittingAfter_comp W (x + ·) (Ioo a b)ᶜ 0).trans <| by
+        rw [preimage_compl, preimage_const_add_Ioo]) ω
     rw [integral_congr_ae (((hWB.symm.fun_comp (x + ·)).hittingAfter_ae_eq (Ioo a b)ᶜ 0).mono
-        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ)) (hω.trans (congrFun hτ_eq _))),
+        fun _ hω ↦ congrArg (fun q : WithTop ℝ≥0 ↦ (q.untopA : ℝ)) (hω.trans (hτ_eq _))),
       integral_intervalExit_eq_of_mem_Icc hW hWm hWc hW0
         ⟨sub_nonpos.mpr hx.1.le, sub_nonneg.mpr hx.2.le⟩,
       neg_sub, max_eq_right (mul_nonneg (sub_nonneg.mpr hx.1.le) (sub_nonneg.mpr hx.2.le))]

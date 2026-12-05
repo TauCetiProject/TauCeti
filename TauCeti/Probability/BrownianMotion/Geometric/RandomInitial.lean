@@ -130,7 +130,8 @@ theorem memLp_geometricBrownianMotion_random_initial
     exact (hξ.mono (ℱ.le 0) le_rfl).mul
       (measurable_exp.comp ((((hW.adapted t).mono (ℱ.le t) le_rfl).const_mul σ).const_add _))
   by_cases hp0 : p = 0
-  · simpa [hp0] using hm.aestronglyMeasurable
+  · have := (hW.hasLaw_eval 0).isProbabilityMeasure
+    exact hp0 ▸ memLp_zero_iff.2 ⟨hm.aestronglyMeasurable, measure_lt_top _ _⟩
   · apply (integrable_norm_rpow_iff hm.aestronglyMeasurable hp0 hp).mp
     simpa only [Real.norm_eq_abs] using
       hW.integrable_abs_rpow_geometricBrownianMotion_random_initial hξ

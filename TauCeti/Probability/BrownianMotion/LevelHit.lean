@@ -186,7 +186,8 @@ theorem measure_hittingAfter_singleton_le (hB : IsBrownianReal B P) {x a : ℝ} 
     have hτ : (fun ω ↦ Function.hittingAfter (fun s ↦ -x + (-B) s ω) {-a} 0) =
         (fun ω ↦ Function.hittingAfter (fun s ↦ x + B s ω) {a} 0) := by
       rw [hittingAfter_neg_const_add_neg, Set.neg_preimage, Set.neg_singleton, neg_neg]
-    rwa [hτ, neg_sub_neg, abs_sub_comm, ((hB.neg.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
+    simp only [fun ω ↦ congrFun hτ ω] at hneg
+    rwa [neg_sub_neg, abs_sub_comm, ((hB.neg.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
       measurableSet_Ici).trans ((hB.hasLaw_eval t).measure_eq (p := (|a - x| ≤ ·))
         measurableSet_Ici).symm] at hneg
 
@@ -236,7 +237,7 @@ theorem ae_hittingAfter_singleton_ne_top (hB : IsBrownianReal B P) (x a : ℝ) :
 theorem ae_hittingAfter_compl_ne_top (hB : IsBrownianReal B P) (x : ℝ) {A : Set ℝ} (hA : A ≠ univ) :
     ∀ᵐ ω ∂P, Function.hittingAfter (fun t ↦ x + B t ω) Aᶜ 0 ≠ ⊤ :=
   let ⟨y, hy⟩ := nonempty_compl.mpr hA
-  (hB.ae_hittingAfter_singleton_ne_top x y).mono fun ω hω ↦
+  (hB.ae_hittingAfter_singleton_ne_top x y).mono fun _ hω ↦
     ne_top_of_le_ne_top hω (Function.hittingAfter_set_antitone _ 0 (singleton_subset_iff.mpr hy))
 
 /-- When `x ≠ a`, the level-hitting time `(Function.hittingAfter (fun t ↦ x + B t ω) {a} 0).untopA`
