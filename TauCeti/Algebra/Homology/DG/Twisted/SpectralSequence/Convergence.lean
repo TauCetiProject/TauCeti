@@ -219,11 +219,23 @@ noncomputable def indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded (i : ι)
 
 /-- `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded` is the identification of the page of
 the index spectral sequence of `m i` from `E₂` on, followed by strong convergence. -/
+@[reassoc]
 theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded_hom (i : ι) (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
     (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).hom =
       (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
         ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).hom :=
+  (rfl)
+
+/-- The inverse of `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded` is the inverse of
+strong convergence, followed by that of the identification of the page of the index spectral
+sequence of `m i` from `E₂` on. -/
+@[reassoc]
+theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded_inv (i : ι) (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+    (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).inv =
+      ((S.m i).indexSpectralSequencePageXIsoGraded hM hℳ (ha i) r (by omega) pq hra hrb).inv ≫
+        (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).inv :=
   (rfl)
 
 /-- **Strong convergence is natural along a continuation system**: through the identification
@@ -267,10 +279,21 @@ noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded (r : ℤ
 /-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are the isomorphisms
 `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`. -/
 @[simp]
-theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_app (r : ℤ) (hr : 3 ≤ r)
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_hom_app (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
-    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).app i =
-      S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb :=
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).hom.app
+        i =
+      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).hom :=
+  (rfl)
+
+/-- The components of the inverse of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded` are
+the inverses of the isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded`. -/
+@[simp]
+theorem indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded_inv_app (r : ℤ) (hr : 3 ≤ r)
+    (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a) (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) (i : ι) :
+    (S.indexSpectralSequenceFunctorPageXNatIsoAbutmentGraded hM h𝒜 hℳ ha r hr pq hra hrb).inv.app
+        i =
+      (S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGraded hM h𝒜 hℳ ha i r hr pq hra hrb).inv :=
   (rfl)
 
 section Colimit
