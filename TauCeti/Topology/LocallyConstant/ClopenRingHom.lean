@@ -221,7 +221,7 @@ noncomputable def ringHomOfClopensMap {R : Type*} [Semiring R] (ι : R →+* A)
       ringHomOfClopensFun_eq htop hcompl ι f hs, ringHomOfClopensFun_eq htop hcompl ι g ht,
       fiberSum, fiberSum, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [map_mul, mul_assoc, ← mul_assoc (ι b), (hcomm b _).eq, mul_assoc (c _), ← mul_assoc]
+    rw [map_mul, (hcomm b _).mul_mul_mul_comm]
   map_zero' := by
     rw [ringHomOfClopensFun_eq htop hcompl ι 0 (s := {0}) (by simp),
       fiberSum, Finset.sum_singleton, map_zero, zero_mul]

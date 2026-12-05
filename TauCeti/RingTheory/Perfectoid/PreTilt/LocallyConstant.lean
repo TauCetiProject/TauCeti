@@ -10,25 +10,31 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.RingHom
 
+import Mathlib.FieldTheory.Finite.Basic
+
 /-!
 # Locally constant `𝔽_p`-valued functions into the tilt
 
 For a prime `p` and a commutative ring `A` in which `p` is not a unit, specialising
 `PrimeSpectrum.ofLocallyConstant` to `ZMod.castHom (dvd_refl p) (ModP A p)` yields a canonical
 Frobenius-fixed, natural, injective ring homomorphism `ModP.ofLocallyConstant A p` from locally
-constant `ZMod p`-valued functions on `Spec (ModP A p)` into `ModP A p`. Passing to constant
-sequences yields natural ring homomorphisms `PreTilt.ofLocallyConstantModP A p` and
+constant `ZMod p`-valued functions on `Spec (ModP A p)` into `ModP A p`. Since
+`LocallyConstant X (ZMod p)` is a perfect ring of characteristic `p`, lifting via
+`Perfection.lift` yields natural ring homomorphisms `PreTilt.ofLocallyConstantModP A p` and
 `PreTilt.ofLocallyConstant A p` into the tilt `PreTilt A p`.
 
 ## Main definitions and results
 
-* `ModP.ofLocallyConstant`, `ModP.ofLocallyConstant_apply`, `ModP.ofLocallyConstant_pow_prime`,
+* `LocallyConstant.instCharP`, `LocallyConstant.instPerfectRingZMod`: characteristic `p` (for
+  nonempty `X`) and perfection of `LocallyConstant X (ZMod p)`.
+* `ModP.ofLocallyConstant`, `ModP.ofLocallyConstant_eq`, `ModP.ofLocallyConstant_eq_sum_univ`,
+  `ModP.ofLocallyConstant_charFn`, `ModP.ofLocallyConstant_pow_prime`,
   `ModP.map_ofLocallyConstant`, `ModP.algebraMap_residueField_ofLocallyConstant`,
   `ModP.ofLocallyConstant_injective`: the canonical Frobenius-fixed, natural, injective ring
   homomorphism `LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p) →+* ModP A p`.
 * `PreTilt.ofLocallyConstantModP`, `PreTilt.coeff_ofLocallyConstantModP`,
   `PreTilt.ofLocallyConstantModP_pow_prime`, `PreTilt.map_ofLocallyConstantModP`,
-  `PreTilt.ofLocallyConstantModP_injective`: the constant-sequence lift to `PreTilt A p`.
+  `PreTilt.ofLocallyConstantModP_injective`: the lift via `Perfection.lift` to `PreTilt A p`.
 * `PreTilt.ofLocallyConstant`, `PreTilt.ofLocallyConstant_apply`,
   `PreTilt.coeff_ofLocallyConstant`, `PreTilt.ofLocallyConstant_pow_prime`,
   `PreTilt.map_ofLocallyConstant`: restriction along `Spec (A ⧸ p) → Spec A` composed with
@@ -45,6 +51,27 @@ public section
 
 open Ideal PrimeSpectrum
 
+namespace LocallyConstant
+
+/-- Locally constant functions on a nonempty space with values in a characteristic-`p` additive
+monoid with `1` have characteristic `p`. -/
+instance instCharP {X : Type*} [TopologicalSpace X] [Nonempty X] {R : Type*} [AddMonoidWithOne R]
+    (p : ℕ) [CharP R p] : CharP (LocallyConstant X R) p :=
+  ⟨fun n ↦ by
+    rw [← CharP.cast_eq_zero_iff R p n]
+    exact ⟨fun h ↦ DFunLike.congr_fun h (Classical.arbitrary X), fun h ↦ by ext _; exact h⟩⟩
+
+/-- For a prime `p`, the ring `LocallyConstant X (ZMod p)` is perfect: its `p`-th power Frobenius
+is the identity. -/
+instance instPerfectRingZMod {X : Type*} [TopologicalSpace X] (p : ℕ) [Fact p.Prime] :
+    PerfectRing (LocallyConstant X (ZMod p)) p where
+  bijective_frobenius := by
+    have h : (fun f : LocallyConstant X (ZMod p) ↦ f ^ p) = id := by
+      funext f; ext x; exact ZMod.pow_card (f x)
+    simpa only [h] using Function.bijective_id
+
+end LocallyConstant
+
 variable {A B : Type*} [CommRing A] [CommRing B]
 
 namespace ModP
@@ -58,13 +85,30 @@ noncomputable def ofLocallyConstant :
     LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p) →+* ModP A p :=
   PrimeSpectrum.ofLocallyConstant (ZMod.castHom (dvd_refl p) (ModP A p))
 
+/-- `ModP.ofLocallyConstant A p` is the specialization of `PrimeSpectrum.ofLocallyConstant` to
+`ZMod.castHom (dvd_refl p) (ModP A p)`. -/
+theorem ofLocallyConstant_eq :
+    ofLocallyConstant A p =
+      PrimeSpectrum.ofLocallyConstant (ZMod.castHom (dvd_refl p) (ModP A p)) :=
+  (rfl)
+
 variable {A p}
 
-theorem ofLocallyConstant_apply (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) :
+/-- `ModP.ofLocallyConstant A p f` equals `∑ a : ZMod p, (a : ModP A p) * eₐ`. -/
+theorem ofLocallyConstant_eq_sum_univ
+    (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) :
     ofLocallyConstant A p f =
       ∑ a : ZMod p, ZMod.castHom (dvd_refl p) (ModP A p) a *
         fiberIdempotent f.isLocallyConstant a :=
   PrimeSpectrum.ofLocallyConstant_eq_sum_univ _ f
+
+/-- `ModP.ofLocallyConstant A p` sends the characteristic function of a clopen set `U` to the
+corresponding idempotent in `ModP A p`. -/
+@[simp]
+theorem ofLocallyConstant_charFn (U : TopologicalSpace.Clopens (PrimeSpectrum (ModP A p))) :
+    ofLocallyConstant A p (LocallyConstant.charFn (ZMod p) U.isClopen) =
+      (isIdempotentElemEquivClopens.symm U).val :=
+  PrimeSpectrum.ofLocallyConstant_charFn _ U
 
 /-- Every element in the image of `ModP.ofLocallyConstant A p` is fixed by the `p`-th power
 Frobenius. -/
@@ -78,7 +122,7 @@ theorem map_ofLocallyConstant [Fact ¬IsUnit (p : B)] (φ : A →+* B)
     (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) :
     ModP.map p φ (ofLocallyConstant A p f) =
       ofLocallyConstant B p (f.comap ⟨comap (ModP.map p φ), continuous_comap _⟩) := by
-  rw [ofLocallyConstant, PrimeSpectrum.map_ofLocallyConstant, ofLocallyConstant,
+  rw [ofLocallyConstant_eq, PrimeSpectrum.map_ofLocallyConstant, ofLocallyConstant_eq,
     Subsingleton.elim ((ModP.map p φ).comp _) (ZMod.castHom (dvd_refl p) (ModP B p))]
 
 /-- Evaluating `ModP.ofLocallyConstant A p f` in the residue field at `q` recovers `f q`. -/
@@ -101,20 +145,13 @@ namespace PreTilt
 variable (A) (p : ℕ) [Fact p.Prime] [Fact ¬IsUnit (p : A)]
 
 /-- The canonical ring homomorphism from locally constant `ZMod p`-valued functions on
-`Spec (ModP A p)` into `PreTilt A p`, sending `f` to the constant sequence at
-`ModP.ofLocallyConstant A p f`. -/
+`Spec (ModP A p)` into `PreTilt A p`, obtained via `Perfection.lift` from
+`ModP.ofLocallyConstant A p`. -/
 noncomputable def ofLocallyConstantModP :
     LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p) →+* PreTilt A p :=
-  let val (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) : PreTilt A p :=
-    equivPerfection.symm ⟨fun _ ↦ ModP.ofLocallyConstant A p f,
-      fun _ ↦ ModP.ofLocallyConstant_pow_prime f⟩
-  have hval (f) (n : ℕ) : coeff n (val f) = ModP.ofLocallyConstant A p f :=
-    (coeff_equivPerfection_symm _ n).trans (Perfection.coeff_mk _ _ n)
-  { toFun := val
-    map_one' := ext fun n ↦ by rw [hval, map_one, map_one]
-    map_mul' f g := ext fun n ↦ by rw [hval, map_mul, map_mul, hval, hval]
-    map_zero' := ext fun n ↦ by rw [hval, map_zero, map_zero]
-    map_add' f g := ext fun n ↦ by rw [hval, map_add, map_add, hval, hval] }
+  (equivPerfection.symm.toRingHom).comp
+    (Perfection.lift p (LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) (ModP A p)
+      (ModP.ofLocallyConstant A p))
 
 variable {A p}
 
@@ -123,8 +160,14 @@ variable {A p}
 @[simp]
 theorem coeff_ofLocallyConstantModP (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p))
     (n : ℕ) :
-    coeff n (ofLocallyConstantModP A p f) = ModP.ofLocallyConstant A p f :=
-  (coeff_equivPerfection_symm _ n).trans (Perfection.coeff_mk _ _ n)
+    coeff n (ofLocallyConstantModP A p f) = ModP.ofLocallyConstant A p f := by
+  have hfix :
+      ((frobeniusEquiv (LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) p).symm :
+          _ →+* _) f = f :=
+    (frobeniusEquiv _ p).symm_apply_eq.mpr (by ext q; exact (ZMod.pow_card (f q)).symm)
+  rw [ofLocallyConstantModP, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, coeff_equivPerfection_symm]
+  exact congrArg (ModP.ofLocallyConstant A p) (Function.iterate_fixed hfix n)
 
 /-- Every element in the image of `PreTilt.ofLocallyConstantModP A p` is fixed by Frobenius. -/
 @[simp]
@@ -178,10 +221,12 @@ theorem map_ofLocallyConstant [Fact ¬IsUnit (p : B)] (φ : A →+* B)
     (f : LocallyConstant (PrimeSpectrum A) (ZMod p)) :
     PreTilt.map p φ (ofLocallyConstant A p f) =
       ofLocallyConstant B p (f.comap ⟨comap φ, continuous_comap φ⟩) := by
-  rw [ofLocallyConstant_apply, map_ofLocallyConstantModP, ofLocallyConstant_apply]
-  congr 1; ext q
-  simp only [LocallyConstant.coe_comap, ContinuousMap.coe_mk, Function.comp_apply]
-  congr 1; ext x
-  simp [comap_asIdeal, ModP.map_mk]
+  rw [ofLocallyConstant_apply, map_ofLocallyConstantModP, ofLocallyConstant_apply,
+    ← Function.comp_apply (f := LocallyConstant.comap _),
+    ← Function.comp_apply (f := LocallyConstant.comap _),
+    ← LocallyConstant.comap_comp, ← LocallyConstant.comap_comp]
+  congr 2
+  ext1
+  simp only [ContinuousMap.coe_comp, ContinuousMap.coe_mk, ← comap_comp, ModP.map_comp_mk]
 
 end PreTilt
