@@ -108,12 +108,15 @@ theorem exists_norm_toBesselPotentialSpaceCLM_le_sum_lpNorm_iteratedFDeriv_re_ad
   have hI : reCLM ∘ ⇑(-I • u) = imCLM ∘ u := by
     funext x
     simp
+  have hu : u = R u + I • R (-I • u) := by
+    conv_lhs => rw [← postcompCLM_re_add_I_smul_im u]
+    exact congrArg₂ (· + I • ·) (by ext x; simp [R]) (by ext x; simp [R])
   have h₁ := hR u
   have h₂ := hR (-I • u)
   rw [hI] at h₂
   calc ‖toBesselPotentialSpaceCLM k p u‖
       = ‖toBesselPotentialSpaceCLM k p (R u) + I • toBesselPotentialSpaceCLM k p (R (-I • u))‖ := by
-        conv_lhs => rw [eq_postcompCLM_re_add_I_smul u]
+        conv_lhs => rw [hu]
         rw [map_add, map_smul]
     _ ≤ ‖toBesselPotentialSpaceCLM k p (R u)‖ + ‖toBesselPotentialSpaceCLM k p (R (-I • u))‖ := by
         refine (norm_add_le _ _).trans (le_of_eq ?_)
@@ -167,7 +170,9 @@ theorem exists_lpNorm_iteratedFDeriv_le_norm_toBesselPotentialSpaceCLM (k : ℕ)
     have h₁ : ContDiff ℝ i (R u) := ((R u).smooth ⊤).of_le (by exact_mod_cast le_top)
     have h₂ : ContDiff ℝ i (R (-I • u)) := ((R (-I • u)).smooth ⊤).of_le (by exact_mod_cast le_top)
     have h₃ : ContDiff ℝ i (I • ⇑(R (-I • u))) := h₂.const_smul I
-    have hu : u = R u + I • R (-I • u) := eq_postcompCLM_re_add_I_smul u
+    have hu : u = R u + I • R (-I • u) := by
+      conv_lhs => rw [← postcompCLM_re_add_I_smul_im u]
+      exact congrArg₂ (· + I • ·) (by ext x; simp [R]) (by ext x; simp [R])
     conv_lhs => rw [hu]
     funext x
     simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,

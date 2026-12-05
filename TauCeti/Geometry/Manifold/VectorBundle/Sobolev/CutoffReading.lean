@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.SmoothMultiplication
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
 
 /-!
 # The `W^{k,p}` norm of smooth sections through cut-off chart readings
@@ -90,35 +91,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 namespace SobolevSection
 
-omit [FiniteDimensional ℂ V] in
-/-- Where the cutoff `ρ` equals `1`, the reading `ψ · (ρ ℓ(t s) ∘ e⁻¹)` of a section `s` in chart
-`i` of `A` is `ψ` times `ℓ` of the chart coordinates of `s`. -/
-private theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_apply (i : Fin A.n)
-    (ψ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
-    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ (A.triv i).baseSet)
-    (ℓ : V →L[ℂ] ℂ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {y : CoordinateSpace n}
-    (hy : ρ ((A.chart i).symm y) = 1) :
-    (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) ψ
-        ((A.triv i).cutoffFrameCoeff ρ hρ ℓ u) y = ψ y • ℓ (A.coord i u y) := by
-  have hb : (A.chart i).symm y ∈ (A.triv i).baseSet :=
-    hρ (subset_tsupport _ (by rw [Function.mem_support, hy]; exact one_ne_zero))
-  rw [OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply,
-    Bundle.Trivialization.cutoffFrameCoeff_apply, hy, one_smul,
-    Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hb, FiniteBundleAtlas.coord_def]
-
-omit [FiniteDimensional ℂ V] in
-/-- On the chart image, the reading `φ · (χ ℓ(t s) ∘ e⁻¹)` of a section `s` in chart `i` of `A`,
-for `φ = 1` on the chart image and `χ = 1` on the chart domain, is `ℓ` of the chart coordinates. -/
-private theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image {i : Fin A.n}
-    {φ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ)} (hφ : ∀ y ∈ A.image i, φ y = 1)
-    {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : tsupport χ ⊆ (A.triv i).baseSet}
-    (hχ1 : ∀ x ∈ A.dom i, χ x = 1) {ℓ : V →L[ℂ] ℂ} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    {y : CoordinateSpace n} (hy : y ∈ A.image i) :
-    (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) φ
-        ((A.triv i).cutoffFrameCoeff χ hχ ℓ u) y = ℓ (A.coord i u y) := by
-  rw [cutoffPushforwardSchwartz_cutoffFrameCoeff_apply A i φ hχ ℓ u (hχ1 _ (A.symm_mem_dom hy)),
-    hφ y hy, one_smul]
-
 omit [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E] in
 /-- **A cut-off scalar reading is bounded by the `W^{k,p}` norm.** For a cutoff `ψ` supported in
 the chart image `A.image i` and a real functional `λ` on the model fibre, the derivatives through
@@ -185,7 +157,7 @@ private theorem comp_cutoffPushforwardSchwartz_cutoffFrameCoeff (i : Fin A.n)
   funext y
   by_cases hy : ψ y = 0
   · simp [hy]
-  · rw [Function.comp_apply, cutoffPushforwardSchwartz_cutoffFrameCoeff_apply A i ψ hρ ℓ u
+  · rw [Function.comp_apply, A.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply i ψ hρ ℓ u
       (hρψ y (subset_tsupport _ hy)), map_smul, smul_eq_mul, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_restrictScalars']
 
@@ -287,10 +259,10 @@ theorem exists_norm_ofContMDiffSection_le_sum_norm_toBesselPotentialSpaceCLM (k 
         (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (Finset.mem_univ r))
     refine (SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum (G i) (L r) (fun y hy ↦ ?_) a).trans
       ?_
-    · simp only [G, cutoffPushforwardSchwartz_cutoffFrameCoeff_apply_of_mem_image A (hφ i)
-        (hχ1 i) hy, L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
-        ContinuousLinearMap.toSpanSingleton_apply, LinearMap.coe_toContinuousLinearMap',
-        Module.Basis.coord_apply]
+    · simp only [G, A.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply i (φ i) (hχ i) _ u
+        (hχ1 i _ (A.symm_mem_dom hy)), hφ i y hy, one_smul, L, ContinuousLinearMap.comp_apply,
+        ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+        LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
       conv_lhs => rw [← b.sum_repr (A.coord i u y)]
       rw [map_sum, Finsupp.finsetSum_apply]
     rw [Finset.mul_sum]

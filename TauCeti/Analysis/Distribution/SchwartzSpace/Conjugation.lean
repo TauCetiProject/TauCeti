@@ -37,8 +37,6 @@ Bessel-potential spaces `H^{s,p}`.
 * `SchwartzMap.conjPostcompCLM`: postcomposition with a continuous conjugate-linear map.
 * `SchwartzMap.conjCLM_eq_conjPostcompCLM`: complex conjugation `SchwartzMap.conjCLM` of scalar
   Schwartz functions is postcomposition with conjugation on `ℂ`.
-* `SchwartzMap.eq_postcompCLM_re_add_I_smul`: a complex Schwartz function `u` is
-  `Re u + i Re (-i u)`, both real parts read as complex Schwartz functions.
 * `SchwartzMap.fourier_conjPostcompCLM_apply`, `SchwartzMap.fourierInv_conjPostcompCLM_apply`:
   `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f` and `𝓕⁻ (L ∘ f) = L ∘ 𝓕 f`.
 * `SchwartzMap.conjCLM_fourier`, `SchwartzMap.conjCLM_fourierInv`: `conj (𝓕 φ) = 𝓕⁻ (conj φ)` and
@@ -95,14 +93,6 @@ theorem conjPostcompCLM_conjPostcompCLM {H : Type*} [NormedAddCommGroup H] [Norm
     conjPostcompCLM L' (conjPostcompCLM L f) = postcompCLM (L'.comp L) f := by
   ext x
   simp
-
-open Complex in
-/-- A complex Schwartz function is the sum of its real part and `i` times the real part of `-i u`,
-both read as complex Schwartz functions. -/
-theorem eq_postcompCLM_re_add_I_smul (u : 𝓢(E, ℂ)) :
-    u = postcompCLM (ofRealCLM ∘L reCLM) u + I • postcompCLM (ofRealCLM ∘L reCLM) (-I • u) := by
-  ext x
-  apply Complex.ext <;> simp
 
 end NormedSpace
 
