@@ -116,8 +116,7 @@ the height of `x`. -/
 theorem absNorm_finitePart_ofTuple (x : ι → K) (hx : x ≠ 0) :
     (absNorm ((ofTuple x hx).finitePart : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
       ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
-  rw [finitePart_ofTuple, Units.val_inv_eq_inv_val, Units.val_mk0, map_inv₀, Rat.cast_inv,
-    inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)]
+  simp [inv_eq_of_mul_eq_one_right (absNorm_spanFinset_mul_finprod_finitePlace_eq_one hx)]
 
 omit [Fintype ι] in
 private theorem finprod_finitePlace_iSup_ne_zero [Finite ι] {x : ι → K} (hx : x ≠ 0) :
@@ -136,7 +135,7 @@ theorem ofTuple_smul (x : ι → K) (hx : x ≠ 0) (c : Kˣ) :
     ofTuple ((c : K) • x) (smul_ne_zero c.ne_zero hx) =
       ofTuple x hx - principal K (Additive.ofMul c) := by
   ext1
-  · rw [finitePart_ofTuple, finitePart_sub, finitePart_ofTuple, finitePart_principal, toMul_ofMul,
+  · simp only [finitePart_ofTuple, finitePart_sub, finitePart_principal, toMul_ofMul,
       div_eq_mul_inv, ← mul_inv, inv_inj]
     ext1
     simp [spanFinset_smul, mul_comm]
