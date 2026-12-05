@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 public import TauCeti.NumberTheory.LSeries.ComplexHurwitzSeries
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 
 /-!
 # Values of digamma and polygamma at integers and half-integers

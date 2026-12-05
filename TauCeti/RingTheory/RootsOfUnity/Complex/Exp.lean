@@ -18,6 +18,8 @@ numbers strictly less than `h`.
 ## Main results
 
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
+* `TauCeti.exp_neg_two_pi_I_mul_sub_div`: complementary phases agree by periodicity.
+* `TauCeti.exp_two_pi_I_div_pow_mul_sub`: a root power at a complementary residue.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
@@ -36,6 +38,32 @@ namespace TauCeti
 theorem exp_two_pi_I_div_pow (d : ℂ) (e : ℕ) :
     exp (2 * π * I / d) ^ e = exp (2 * π * I * (e / d)) := by
   rw [← Complex.exp_natCast_mul, mul_div_left_comm]
+
+/-- Complementary rational phases differ by an integral multiple of `2πi`. -/
+theorem exp_neg_two_pi_I_mul_sub_div (q k : ℕ) (p : ℂ) :
+    exp (-(2 * π * I * k * ((q : ℂ) - p) / q)) = exp (2 * π * I * k * p / q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hq0 : (q : ℂ) ≠ 0 := by exact_mod_cast hq
+  calc _ = exp (2 * π * I * k * p / q + ((-k : ℤ) : ℂ) * (2 * π * I)) := by
+          congr 1
+          push_cast
+          field_simp
+          ring
+    _ = _ := Complex.exp_periodic.int_mul (-k) _
+
+/-- A power indexed by the complementary residue has the negative rational phase. -/
+theorem exp_two_pi_I_div_pow_mul_sub (q k p : ℕ) (hpq : p ≤ q) :
+    exp (2 * π * I / q) ^ (k * (q - p)) = exp (-(2 * π * I * k * p / q)) := by
+  rw [exp_two_pi_I_div_pow]
+  have h := exp_neg_two_pi_I_mul_sub_div q k p
+  rw [Complex.exp_neg] at h
+  apply inv_injective
+  calc _ = (exp (2 * π * I * k * ((q : ℂ) - p) / q))⁻¹ := by
+          congr 2
+          push_cast [Nat.cast_sub hpq]
+          ring
+    _ = _ := by rw [h, Complex.exp_neg, inv_inv]
 
 /-- The complex numbers `exp(2πi / m)` are compatible along the power maps: for `n ∣ m` with
 `m ≠ 0`, `exp(2πi / m) ^ (m / n) = exp(2πi / n)`. -/

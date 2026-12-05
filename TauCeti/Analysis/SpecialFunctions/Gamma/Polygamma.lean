@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
-import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
+import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 
 /-!
 # The polygamma functions

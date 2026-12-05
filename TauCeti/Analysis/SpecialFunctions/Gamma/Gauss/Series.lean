@@ -23,6 +23,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 The paired reciprocal series `∑' n, (1 / (n + 1) - 1 / (s + n))` converges absolutely at
 every complex point, and outside the nonpositive integers it equals `digamma s + γ`.
+`Complex.hasSum_gaussSeries` packages the value and convergence together.
 Pairing is essential: the two reciprocal series do not converge separately.
 
 The proof first identifies the sum on the positive real axis using the digamma recurrence
@@ -295,6 +296,13 @@ theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
       ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
   simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
 
+/-- Gauss' paired reciprocal series sums to `ψ(s) + γ` away from the poles. -/
+theorem hasSum_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
+      (digamma s + Real.eulerMascheroniConstant) := by
+  rw [digamma_eq_gaussSeries hs, neg_add_cancel_comm]
+  exact (summable_gaussSeries s).hasSum
+
 private theorem hasDerivAt_gaussTerm {s : ℂ} {n : ℕ} (hsn : s + n ≠ 0) :
     HasDerivAt (fun w ↦ gaussTerm w n) (1 / (s + n) ^ 2) s := by
   have h := (((hasDerivAt_id s).add_const (n : ℂ)).inv hsn).const_sub (1 / ((n : ℂ) + 1))
@@ -447,9 +455,8 @@ theorem digamma_add_eulerMascheroniConstant_eq_integral {s : ℂ} (hs : 0 < s.re
   have hint := integrableOn_inv_sub_cpow_neg_div_sub_one hs
   -- the partial sums of Gauss' series converge to `ψ(s) + γ`
   have hsum : Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)))
-      atTop (𝓝 (digamma s + Real.eulerMascheroniConstant)) := by
-    rw [digamma_eq_gaussSeries (ne_neg_natCast_of_re_pos hs), neg_add_cancel_comm]
-    exact (summable_gaussSeries s).hasSum.tendsto_sum_nat
+      atTop (𝓝 (digamma s + Real.eulerMascheroniConstant)) :=
+    (hasSum_gaussSeries (ne_neg_natCast_of_re_pos hs)).tendsto_sum_nat
   -- the `N`-th partial sum is the integral of `(1 - x⁻¹ ^ N) h`
   have hpart (N : ℕ) : ∫ x in Ioi (1 : ℝ), (1 - (x : ℂ)⁻¹ ^ N) * h x =
       ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by

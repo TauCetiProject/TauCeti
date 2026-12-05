@@ -159,9 +159,10 @@ theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
 theorem re_log_one_sub_exp_ofReal_mul_I_eq_inv_two_mul_log (θ : ℝ) :
     (Complex.log (1 - Complex.exp (θ * Complex.I))).re = 2⁻¹ * log (2 - 2 * cos θ) := by
   have h : 2 - 2 * cos θ = (2 * sin (θ / 2)) ^ 2 := by
-    have h2 := cos_two_mul (θ / 2)
+    have h2 := cos_two_mul_eq_one_sub (θ / 2)
     rw [mul_div_cancel₀ θ two_ne_zero] at h2
-    linear_combination -2 * h2 - 4 * sin_sq_add_cos_sq (θ / 2)
+    rw [h2]
+    ring
   rw [re_log_one_sub_exp_ofReal_mul_I, h, log_pow]
   push_cast
   ring
