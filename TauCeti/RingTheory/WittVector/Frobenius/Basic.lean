@@ -248,11 +248,9 @@ end
 `WittVector.frobenius : W(A) →+* W(A)` is surjective. -/
 theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
     (hfrob : Function.Surjective (_root_.frobenius A p)) :
-    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := fun x ↦
-  ⟨WittVector.mk p fun n ↦ (hfrob (x.coeff n)).choose,
-    WittVector.ext fun n ↦ by
-      rw [coeff_frobenius_charP]
-      exact (hfrob (x.coeff n)).choose_spec⟩
+    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := by
+  rw [_root_.WittVector.frobenius_eq_map_frobenius]
+  exact _root_.WittVector.map_surjective _ hfrob
 
 /-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
 zeroth coordinate `0` if and only if `p ∣ x`. -/
