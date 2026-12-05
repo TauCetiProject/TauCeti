@@ -52,27 +52,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- An alternating map on the empty tuple vanishes exactly when its value vanishes. -/
-private theorem alternatingMap_fin_zero_apply_eq_zero_iff {V : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] (α : V [⋀^Fin 0]→L[ℝ] ℝ) : α 0 = 0 ↔ α = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]; rfl⟩
-  ext v
-  rw [Subsingleton.elim v 0, h]
-  rfl
-
 namespace TestForm
 
 /-- The **function of a test zero-form** `s`: the value of its zero-form
 `TauCeti.TestForm.formEquiv s` on the empty tuple of tangent vectors. It is a smooth function with
 compact support (`TauCeti.TestForm.hasCompactSupport_toFunction`). -/
 def toFunction (s : TestForm I M 0) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ formEquiv s x 0, by
-    have h : IsSmoothForm I ∞ (⇑(formEquiv s) : RoughForm I M ℝ 0) :=
-      (isSmoothForm_def ∞ _).2 (formEquiv s).contMDiff
-    rw [RoughForm.eq_ofFunction (⇑(formEquiv s) : RoughForm I M ℝ 0)] at h
-    exact isSmoothForm_ofFunction_iff.1 h⟩
+  ⟨fun x ↦ formEquiv s x 0,
+    SmoothForm.contMDiff_apply_zero
+      ⟨_, ((isSmoothForm_def ∞ _).2 (formEquiv s).contMDiff).mem_smoothBundleForms⟩⟩
 
-@[simp]
 theorem toFunction_apply (s : TestForm I M 0) (x : M) : toFunction s x = formEquiv s x 0 :=
   (rfl)
 
@@ -82,16 +71,20 @@ theorem formEquiv_apply_apply_eq_toFunction (s : TestForm I M 0) (x : M)
   rw [toFunction_apply, Subsingleton.elim v 0]
 
 /-- The function of a test zero-form vanishes exactly where the test form does. -/
+@[simp]
 theorem toFunction_apply_eq_zero_iff {s : TestForm I M 0} {x : M} :
-    toFunction s x = 0 ↔ s x = 0 := by
-  rw [toFunction_apply, alternatingMap_fin_zero_apply_eq_zero_iff, formEquiv_apply_eq_zero_iff]
+    toFunction s x = 0 ↔ s x = 0 :=
+  -- The inverse of `constOfIsEmptyLIE` evaluates on the empty tuple
+  -- (`ContinuousAlternatingMap.constOfIsEmptyLIE_symm_apply`).
+  (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E ℝ (Fin 0)).symm.map_eq_zero_iff.trans
+    formEquiv_apply_eq_zero_iff
 
 /-- The function of a test zero-form has compact support. -/
 theorem hasCompactSupport_toFunction (s : TestForm I M 0) : HasCompactSupport (toFunction s) := by
   have h : Function.support (toFunction s) = {x | formEquiv s x ≠ 0} := by
     ext x
-    simp only [Function.mem_support, mem_ofPred_eq, toFunction_apply, ne_eq,
-      alternatingMap_fin_zero_apply_eq_zero_iff]
+    simp only [Function.mem_support, mem_ofPred_eq, ne_eq, toFunction_apply_eq_zero_iff,
+      formEquiv_apply_eq_zero_iff]
   rw [HasCompactSupport, tsupport, h]
   exact (formEquiv s).isCompact_tsupport
 
@@ -136,16 +129,14 @@ theorem ofFunction_inj {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupport �
 theorem toFunction_add (s t : TestForm I M 0) :
     toFunction (s + t) = toFunction s + toFunction t := by
   ext x
-  change formEquiv (s + t) x 0 = formEquiv s x 0 + formEquiv t x 0
-  rw [formEquiv.map_add, BundleTest.add_apply]
-  rfl
+  rw [ContMDiffMap.coe_add, Pi.add_apply, toFunction_apply, toFunction_apply, toFunction_apply,
+    formEquiv.map_add, BundleTest.add_apply, add_apply]
 
 @[simp]
 theorem toFunction_smul (c : ℝ) (s : TestForm I M 0) : toFunction (c • s) = c • toFunction s := by
   ext x
-  change formEquiv (c • s) x 0 = c • formEquiv s x 0
-  rw [formEquiv.map_smul, BundleTest.smul_apply]
-  rfl
+  rw [ContMDiffMap.coe_smul, Pi.smul_apply, toFunction_apply, toFunction_apply,
+    formEquiv.map_smul, BundleTest.smul_apply, smul_apply]
 
 @[simp]
 theorem toFunction_zero : toFunction (0 : TestForm I M 0) = 0 := by
