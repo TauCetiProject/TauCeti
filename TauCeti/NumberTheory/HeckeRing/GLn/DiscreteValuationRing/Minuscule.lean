@@ -55,6 +55,8 @@ is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
+* `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: scaling the inverse
+  of an element of `K η_j K` by `ϖ` yields an integral matrix.
 * `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
   uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
@@ -247,6 +249,30 @@ theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
   congr 1
   funext i
   split_ifs <;> simp [hπ]
+
+/-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
+produces a matrix with entries in `R`. -/
+theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMap R K ϖ = π)
+    {n j : ℕ} {x : GL (Fin n) K}
+    (hxD : x ∈ DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+      (integralGL R K (Fin n))) :
+    ∃ B : Matrix (Fin n) (Fin n) R, B.map (algebraMap R K) = ϖ • x⁻¹.val := by
+  obtain ⟨u, hu, v, hv, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hxD
+  obtain ⟨U, rfl⟩ := hu
+  obtain ⟨V, rfl⟩ := hv
+  refine ⟨V⁻¹.val * minusculeDiagLiftCompl ϖ n j * U⁻¹.val, ?_⟩
+  have hD' : (minusculeDiag π n j).val *
+      (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
+      ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
+    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
+      minusculeDiagLift_mul_minusculeDiagLiftCompl,
+      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
+      Matrix.map_one _ (map_zero _) (map_one _)]
+  have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
+      ϖ • (minusculeDiag π n j)⁻¹.val := by
+    simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
+  simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
 
 end IntegralLift
 

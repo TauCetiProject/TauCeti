@@ -32,8 +32,6 @@ equivalently whose inverse `g⁻¹` has integral entries in its first `m` column
   `HeckeRing.GLn.partialMinusculeCosets_zero_right`,
   `HeckeRing.GLn.partialMinusculeCosets_eq_empty_of_le`: boundary cases `m = 0`, `j = 0`, and
   `0 < n ≤ m` with `0 < j`.
-* `HeckeRing.GLn.exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag`: multiplying the inverse
-  of an element of `K₀ η_j K₀` by `ϖ` yields an integral matrix.
 * `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_right`: right `GL_n(R)`-invariance.
 * `HeckeRing.GLn.mul_mem_partialMinusculeCosets_iff_left`: left invariance under the two-block
   parahoric subgroup `TauCeti.parahoricSubgroup (fun i ↦ OrderDual.toDual (if (i : ℕ) < m then 0
@@ -44,7 +42,7 @@ equivalently whose inverse `g⁻¹` has integral entries in its first `m` column
 * Adapted from `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean` (`New.partialCosets`,
   `New.mul_mem_partialCosets_iff`, `New.partialHecke_top_eq_zero`) in grh-lean
   (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
-  any commutative ring (for the definition, inverse integrality, and right invariance) and any
+  any commutative ring (for the definition and right invariance) and any
   discrete valuation ring and field extension (for emptiness and left two-block parahoric
   invariance).
 -/
@@ -114,31 +112,6 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
         Subring.mul_mem (algebraMap R K).range
           ⟨U⁻¹.val i k, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩ (hxcols k c hc)⟩
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
-
-/-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
-produces a matrix with entries in `R`. -/
-theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag {R : Type*} [CommRing R]
-    {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π)
-    {n j : ℕ} {x : GL (Fin n) K}
-    (hxD : x ∈ doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
-      (integralGL R K (Fin n))) :
-    ∃ B : Matrix (Fin n) (Fin n) R, B.map (algebraMap R K) = ϖ • x⁻¹.val := by
-  obtain ⟨u, hu, v, hv, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hxD
-  obtain ⟨U, rfl⟩ := hu
-  obtain ⟨V, rfl⟩ := hv
-  refine ⟨V⁻¹.val * minusculeDiagLiftCompl ϖ n j * U⁻¹.val, ?_⟩
-  have hD' : (minusculeDiag π n j).val *
-      (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
-      ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
-      minusculeDiagLift_mul_minusculeDiagLiftCompl,
-      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
-      ϖ • (minusculeDiag π n j)⁻¹.val := by
-    simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
-  simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
 
 section DiscreteValuationRing
 
