@@ -37,7 +37,8 @@ linearly isometric to its scalars.
 A linear endomorphism of a finite-dimensional normed space that is bounded below by `c > 0` is
 injective, hence invertible, and its inverse is bounded by `c⁻¹`. Over any complete nontrivially
 normed field, the determinant of an endomorphism of a space of dimension `n` is bounded by the
-`n`-th power of its operator norm.
+`n`-th power of its operator norm; applied to a left inverse `g` of `f`, this bounds `‖det f‖`
+below by `(‖g‖ ^ n)⁻¹`, and likewise for the Jacobians of locally inverse differentiable maps.
 
 Rescaled coordinates send any compact subset of a finite-dimensional real normed space into an
 arbitrarily small ball of `Fin n → ℝ`.
@@ -76,6 +77,12 @@ vectors span those subspaces.
   into a given ball around the origin.
 * `ContinuousLinearMap.norm_det_le_opNorm_pow`: over a complete nontrivially normed field,
   `‖det f‖ ≤ ‖f‖ ^ n` in dimension `n`.
+* `ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id`,
+  `ContinuousLinearMap.inv_pow_le_abs_det_of_comp_eq_id`: if `g ∘L f = id` and `‖g‖ ≤ L`, then
+  `(L ^ n)⁻¹ ≤ ‖det f‖`.
+* `DifferentiableAt.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id`,
+  `DifferentiableAt.inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id`: the corresponding Jacobian
+  lower bound for maps satisfying `g ∘ f =ᶠ[𝓝 x] id`.
 -/
 
 public section
@@ -392,7 +399,80 @@ theorem norm_det_le_opNorm_pow (f : E →L[𝕜] E) : ‖f.det‖ ≤ ‖f‖ ^ 
   rw [div_pow, lt_div_iff₀ (by positivity)] at hk'
   exact (hk'.trans_le (hpow k)).false
 
+/-- If `g ∘L f = id`, then `1 ≤ ‖g‖ ^ finrank 𝕜 E * ‖det f‖`. No finite-dimensionality hypothesis
+is needed: in infinite dimension `finrank 𝕜 E = 0` and `det f = 1`. -/
+theorem one_le_opNorm_pow_mul_norm_det_of_comp_eq_id {f g : E →L[𝕜] E}
+    (h : g.comp f = ContinuousLinearMap.id 𝕜 E) :
+    1 ≤ ‖g‖ ^ Module.finrank 𝕜 E * ‖f.det‖ := by
+  by_cases hfd : FiniteDimensional 𝕜 E
+  · have hdet : g.det * f.det = 1 := by
+      rw [det, det, ← LinearMap.det_comp]
+      exact (congrArg det h).trans LinearMap.det_id
+    calc (1 : ℝ) = ‖(1 : 𝕜)‖ := norm_one.symm
+      _ = ‖g.det‖ * ‖f.det‖ := by rw [← hdet, norm_mul]
+      _ ≤ ‖g‖ ^ Module.finrank 𝕜 E * ‖f.det‖ :=
+        mul_le_mul_of_nonneg_right g.norm_det_le_opNorm_pow (norm_nonneg _)
+  · rw [Module.finrank_of_not_finite hfd, pow_zero, one_mul, det,
+      LinearMap.det_eq_one_of_not_module_finite hfd, norm_one]
+
+/-- If `g ∘L f = id` and `‖g‖ ≤ L`, then `(L ^ finrank 𝕜 E)⁻¹ ≤ ‖det f‖`. -/
+theorem inv_pow_le_norm_det_of_comp_eq_id {f g : E →L[𝕜] E}
+    (h : g.comp f = ContinuousLinearMap.id 𝕜 E) {L : ℝ} (hL : ‖g‖ ≤ L) :
+    (L ^ Module.finrank 𝕜 E)⁻¹ ≤ ‖f.det‖ := by
+  have hL0 : 0 ≤ L := (norm_nonneg g).trans hL
+  have h1 : 1 ≤ L ^ Module.finrank 𝕜 E * ‖f.det‖ :=
+    (one_le_opNorm_pow_mul_norm_det_of_comp_eq_id h).trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg g) hL _) (norm_nonneg _))
+  have hpos : 0 < L ^ Module.finrank 𝕜 E := by
+    rcases (pow_nonneg hL0 (Module.finrank 𝕜 E)).eq_or_lt with hp | hp
+    · exfalso; linarith [hp ▸ h1]
+    · exact hp
+  exact (inv_le_iff_one_le_mul₀' hpos).2 h1
+
+/-- If `g ∘L f = id` on a real normed space, then `1 ≤ ‖g‖ ^ finrank ℝ E * |det f|`. -/
+theorem one_le_opNorm_pow_mul_abs_det_of_comp_eq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F →L[ℝ] F}
+    (h : g.comp f = ContinuousLinearMap.id ℝ F) :
+    1 ≤ ‖g‖ ^ Module.finrank ℝ F * |f.det| := by
+  simpa only [Real.norm_eq_abs] using one_le_opNorm_pow_mul_norm_det_of_comp_eq_id h
+
+/-- If `g ∘L f = id` on a real normed space and `‖g‖ ≤ L`, then `(L ^ finrank ℝ F)⁻¹ ≤ |det f|`. -/
+theorem inv_pow_le_abs_det_of_comp_eq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F →L[ℝ] F}
+    (h : g.comp f = ContinuousLinearMap.id ℝ F) {L : ℝ} (hL : ‖g‖ ≤ L) :
+    (L ^ Module.finrank ℝ F)⁻¹ ≤ |f.det| := by
+  simpa only [Real.norm_eq_abs] using inv_pow_le_norm_det_of_comp_eq_id h hL
+
 end ContinuousLinearMap
+
+namespace DifferentiableAt
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- If `g ∘ f =ᶠ[𝓝 x] id` for maps differentiable at `x` and `f x`, and
+`‖fderiv 𝕜 g (f x)‖ ≤ L`, then `(L ^ finrank 𝕜 E)⁻¹ ≤ ‖det (fderiv 𝕜 f x)‖`. -/
+theorem inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id {f g : E → E} {x : E} {L : ℝ}
+    (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g (f x))
+    (hgf : g ∘ f =ᶠ[nhds x] id) (hL : ‖fderiv 𝕜 g (f x)‖ ≤ L) :
+    (L ^ Module.finrank 𝕜 E)⁻¹ ≤ ‖(fderiv 𝕜 f x).det‖ := by
+  refine ContinuousLinearMap.inv_pow_le_norm_det_of_comp_eq_id ?_ hL
+  calc (fderiv 𝕜 g (f x)).comp (fderiv 𝕜 f x)
+      = fderiv 𝕜 (g ∘ f) x := (hg.hasFDerivAt.comp x hf.hasFDerivAt).fderiv.symm
+    _ = fderiv 𝕜 (fun y ↦ y) x := hgf.fderiv_eq
+    _ = ContinuousLinearMap.id 𝕜 E := fderiv_fun_id
+
+/-- If `g ∘ f =ᶠ[𝓝 x] id` for real-differentiable maps at `x` and `f x`, and
+`‖fderiv ℝ g (f x)‖ ≤ L`, then `(L ^ finrank ℝ F)⁻¹ ≤ |det (fderiv ℝ f x)|`. -/
+theorem inv_pow_le_abs_det_fderiv_of_comp_eventuallyEq_id {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : F → F} {x : F} {L : ℝ}
+    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g (f x))
+    (hgf : g ∘ f =ᶠ[nhds x] id) (hL : ‖fderiv ℝ g (f x)‖ ≤ L) :
+    (L ^ Module.finrank ℝ F)⁻¹ ≤ |(fderiv ℝ f x).det| := by
+  simpa only [Real.norm_eq_abs] using
+    hf.inv_pow_le_norm_det_fderiv_of_comp_eventuallyEq_id hg hgf hL
+
+end DifferentiableAt
 
 namespace LinearMap
 
