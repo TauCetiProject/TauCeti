@@ -164,17 +164,6 @@ lemma eqToHom_comp_apply {A : CommAlgCat.{u} R} {x y : F.obj (op (op A))} (h : x
   subst h
   rfl
 
-omit [CommRing R] in
-lemma eqToHom_hom_eqToHom_hom {A : Type u} [CommRing A] {M N P : ModuleCat.{u} A} (h : M = N)
-    (h' : N = P) (m : M) : (eqToHom h').hom ((eqToHom h).hom m) = (eqToHom (h.trans h')).hom m := by
-  subst h h'
-  rfl
-
-lemma comp_toRestrictMon_apply {A B : CommAlgCat.{u} R} (φ : A ⟶ B) {M : Mon (ModuleCat.{u} A)}
-    (s : M ⟶ Mon.trivial (ModuleCat.{u} A)) (m : M.X) :
-    (s ≫ toRestrictMon φ).hom.hom m = φ (s.hom.hom m) :=
-  toRestrictMon_hom_apply φ _
-
 variable (𝒜)
 
 /-- The map of points of the relative spectrum along `φ : A ⟶ B`, by base change. -/
@@ -183,10 +172,11 @@ noncomputable def map {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (p : Pt 𝒜 A) : 
 
 lemma map_id {A : CommAlgCat.{u} R} (p : Pt 𝒜 A) : map 𝒜 (𝟙 A) p = p := by
   obtain ⟨x, s⟩ := p
-  refine Pt.mk_eq_mk (x := F.map (𝟙 A).op.op x) (by simp)
-    ((eq_liftEquiv_iff 𝒜 (𝟙 A) x _ _).2 fun m ↦ ?_).symm
-  erw [comp_toRestrictMon_apply, eqToHom_comp_apply (by simp), baseChangeSemilinearMap_id,
-    eqToHom_hom_eqToHom_hom, eqToHom_refl]
+  have h : F.map (𝟙 A).op.op x = x := by simp
+  refine Pt.mk_eq_mk h ((eq_liftEquiv_iff 𝒜 (𝟙 A) x _ _).2 fun m ↦ ?_).symm
+  erw [toRestrictMon_hom_apply, eqToHom_comp_apply h, baseChangeSemilinearMap_id,
+    ← ModuleCat.comp_apply (eqToHom (congrArg 𝒜.X.obj h.symm)) (eqToHom (congrArg 𝒜.X.obj h)),
+    eqToHom_trans, eqToHom_refl]
   rfl
 
 /-- The base change along `ψ` of the point given by an algebra map `s : 𝒜_x → B` over `φ` is the
@@ -196,27 +186,24 @@ lemma map_mk {A B C : CommAlgCat.{u} R} (x : F.obj (op (op A))) {φ : A ⟶ B} {
     (s' : monAt 𝒜 x ⟶ restrictMon χ) (hs : ∀ m, s'.hom.hom m = ψ (s.hom.hom m)) :
     map 𝒜 ψ ⟨F.map φ.op.op x, liftEquiv 𝒜 φ x s⟩ = ⟨F.map χ.op.op x, liftEquiv 𝒜 χ x s'⟩ := by
   subst hχ
-  refine (Pt.mk_eq_mk (x := F.map (φ ≫ ψ).op.op x) (by simp)
-    ((eq_liftEquiv_iff 𝒜 (φ ≫ ψ) x _ _).2 fun m ↦ ?_).symm).symm
-  erw [eqToHom_comp_apply (by simp), baseChangeSemilinearMap_comp, eqToHom_hom_eqToHom_hom,
-    eqToHom_refl]
-  erw [liftEquiv_apply, comp_toRestrictMon_apply, liftEquiv_apply]
+  have h : F.map (φ ≫ ψ).op.op x = F.map ψ.op.op (F.map φ.op.op x) := by simp
+  refine (Pt.mk_eq_mk h ((eq_liftEquiv_iff 𝒜 (φ ≫ ψ) x _ _).2 fun m ↦ ?_).symm).symm
+  erw [eqToHom_comp_apply h, baseChangeSemilinearMap_comp,
+    ← ModuleCat.comp_apply (eqToHom (congrArg 𝒜.X.obj h.symm)) (eqToHom (congrArg 𝒜.X.obj h)),
+    eqToHom_trans, eqToHom_refl]
+  erw [liftEquiv_apply, toRestrictMon_hom_apply, liftEquiv_apply]
   exact (hs m).symm
 
 lemma map_comp {A B C : CommAlgCat.{u} R} (φ : A ⟶ B) (ψ : B ⟶ C) (p : Pt 𝒜 A) :
     map 𝒜 (φ ≫ ψ) p = map 𝒜 ψ (map 𝒜 φ p) :=
-  (map_mk 𝒜 p.1 rfl _ _ fun m ↦ by
-    rw [comp_toRestrictMon_apply, comp_toRestrictMon_apply]; rfl).symm
+  (map_mk 𝒜 p.1 rfl _ _ fun _ ↦
+    (toRestrictMon_hom_apply _ _).trans (congrArg ψ (toRestrictMon_hom_apply _ _)).symm).symm
 
 section Algebra
 
 open MonObj
 
 variable {A B : CommAlgCat.{u} R}
-
-/-- The unit of `restrictMon φ` is `φ`. -/
-lemma restrictMon_one_apply (φ : A ⟶ B) (a : A) : η[(restrictMon φ).X] a = φ a :=
-  ModuleCat.restrictScalars_η (φ.hom : A →+* B) a
 
 /-- The multiplication of `restrictMon φ` is that of `B`. -/
 lemma restrictMon_mul_apply (φ : A ⟶ B) (b b' : B) :
@@ -230,7 +217,8 @@ lemma restrictMon_mul_apply (φ : A ⟶ B) (b b' : B) :
 /-- A monoid morphism `M ⟶ restrictMon φ` sends the unit `η a` to `φ a`. -/
 lemma hom_one_apply {M : Mon (ModuleCat.{u} A)} (φ : A ⟶ B) (s : M ⟶ restrictMon φ) (a : A) :
     s.hom.hom (η[M.X] a) = φ a :=
-  (congrArg (fun g ↦ g.hom a) (IsMonHom.one_hom s.hom)).trans (restrictMon_one_apply φ a)
+  (congrArg (fun g ↦ g.hom a) (IsMonHom.one_hom s.hom)).trans
+    (ModuleCat.restrictScalars_η (φ.hom : A →+* B) a)
 
 /-- A monoid morphism `M ⟶ restrictMon φ` is multiplicative. -/
 lemma hom_mul_apply {M : Mon (ModuleCat.{u} A)} (φ : A ⟶ B) (s : M ⟶ restrictMon φ)
@@ -294,7 +282,7 @@ noncomputable def ofAlgHom (h : algebraAt 𝒜 x ⟶ B) :
   isMonHom_hom :=
     { one_hom := by
         ext
-        exact (restrictMon_one_apply (algebraAtι 𝒜 x ≫ h) 1).symm
+        exact (ModuleCat.restrictScalars_η ((algebraAtι 𝒜 x ≫ h).hom : A →+* B) 1).symm
       mul_hom := by
         refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
         exact (h.hom.map_mul a b).trans (restrictMon_mul_apply _ _ _).symm }
