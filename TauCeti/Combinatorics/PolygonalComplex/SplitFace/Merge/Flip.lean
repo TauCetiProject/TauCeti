@@ -126,10 +126,9 @@ variable (S : SurfaceModel.{u, v, w}) {g₁ g₂ : S.Face} (h : S.IsMergeable g�
 /-- The surface model obtained by flipping the common side of two mergeable faces of a surface
 model. It is reducible, so that its underlying complex is seen to be
 `S.toPolygonalComplex.flipFaces h h₂`. -/
-abbrev flipFaces : SurfaceModel.{u, v, w} where
-  toPolygonalComplex := S.toPolygonalComplex.flipFaces h h₂
-  connected := (S.connected.deleteEdge h.nonempty_path_tgt_src).addEdge _ _
-  hasSurfaceLink v := (S.hasSurfaceLink v).flipFaces h h₂
+abbrev flipFaces : SurfaceModel.{u, v, w} :=
+  ((S.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFace none
+    ⟨S.sides g₁ - 1, PolygonalComplex.sides_sub_one_lt_mergeFacesSides h₂⟩
 
 /-- Flipping the common side of two faces of a surface model does not change its Euler
 characteristic. -/
