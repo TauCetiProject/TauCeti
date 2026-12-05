@@ -34,7 +34,9 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
 In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
 (`Set.HasC11GraphBoundary`), the Laplacian is onto `Lᵖ(Ω)` from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
 (in the `TauCeti` namespace,
-`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
+`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`),
+and injective there
+(`TauCeti.eq_zero_of_trace_iteratedGradient_ae_eq_zero_of_hasC11GraphBoundary`).
 
 ## The argument
 
@@ -64,7 +66,8 @@ In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph bou
   (`Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`) are those above, and transporting the
   solution back along `g` keeps the trace of the Hessian
   (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_preimage` at
-  `c = 0`).
+  `c = 0`). Transporting a solution of `Δu = 0` forward along `g` gives one on the copy, which
+  vanishes by uniqueness there.
 
 ## References
 
@@ -416,6 +419,64 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_
       (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
       (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) f'
   exact ⟨u', hu'0, hu'.mono fun y hy => by simpa using hy⟩
+
+/-- **Uniqueness for the Laplacian in `W^{2,p}`.** On a bounded open set `Ω ⊆ ℝ^{n+1}` with
+`C^{1,1}` graph boundary, for `1 < p < ∞` the only `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with
+`Δu = tr D²u = 0` almost everywhere on `Ω` is `u = 0`. This is the uniqueness in
+`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq` for
+`A = I`, `b = 0`, `c = 0`, read on an isometric copy of `Ω` in `ℝ × ℝⁿ`. -/
+theorem eq_zero_of_trace_iteratedGradient_ae_eq_zero_of_hasC11GraphBoundary
+    {n : ℕ} (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC11GraphBoundary)
+    {u : Wkp volume Omega p 2} (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
+    (hu : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1))) (iteratedGradient 1 u x) = 0) :
+    u = 0 := by
+  set g : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) :=
+    (prodEuclideanIsometry (by rw [finrank_euclideanSpace_fin])).symm
+  set Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) :=
+    ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
+  have hUW : (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) = g.symm ⁻¹' Omega := rfl
+  have hΩ' : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
+    have h := g.lipschitzWith.isBounded_image hΩ
+    rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
+  have he := g.symm.measurePreserving
+  have hr : MeasurePreserving g.symm (volume.restrict (Ω' : Set _)) (volume.restrict Omega) :=
+    hUW ▸ he.restrict_preimage Omega.isOpen.measurableSet
+  -- The transport `u' = u ∘ g⁻¹` to `Ω'` is a solution of the homogeneous problem there.
+  set u' := compLinearIsometryEquiv he hUW 2 u
+  have hu'0 := firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule he hUW hu0
+  obtain ⟨w, -, hw⟩ :=
+    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
+      hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)
+        (fun x hx => by
+          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
+            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
+          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
+      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
+      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) 0
+  -- Both `u'` and `0` solve it, so `u' = 0`, and hence `u = 0`.
+  have h0 : firstOrder 1 (0 : Wkp volume Ω' p 2) ∈ w1p0Submodule volume Ω' p := by
+    rw [← firstOrderL_apply, map_zero]
+    exact zero_mem _
+  have hD0 : ⇑(iteratedGradient 1 (0 : Wkp volume Ω' p 2)) =ᵐ[volume.restrict (Ω' : Set _)] 0 := by
+    rw [← iteratedGradientL_apply, map_zero]
+    exact Lp.coeFn_zero _ _ _
+  have hz :=
+    Lp.coeFn_zero ℝ p (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))))
+  have hu' : u' = 0 := by
+    refine (hw u' ⟨hu'0, ?_⟩).trans (hw 0 ⟨h0, ?_⟩).symm
+    · filter_upwards [trace_iteratedGradient_sub_mul_compLinearIsometryEquiv_ae he hUW 0 u,
+        hr.quasiMeasurePreserving.ae hu, hz] with y h₁ h₂ h₃
+      rw [h₃]
+      simpa [h₂] using h₁
+    · filter_upwards [hD0, hz] with y h₁ h₂
+      rw [h₂]
+      simp [h₁]
+  simpa [u'] using hu'
 
 end TauCeti
 
