@@ -97,6 +97,87 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothTwoForm
 
+/-! ### The complex-linear part of a tame linear map -/
+
+section Fibrewise
+
+variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
+  {β : LinearMap.BilinForm ℝ W} {J : V →ₗ[ℝ] V} {K : W →ₗ[ℝ] W} {L : V →ₗ[ℝ] W}
+  (hJ : ∀ v, v ≠ 0 → 0 < β (L v) (L (J v)))
+
+include hJ in
+/-- A linear map `L` pulling a form `β` back to a form tamed by `J` is injective. -/
+private theorem injective_of_tames : Function.Injective L := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  by_contra hv₀
+  have hpos := hJ v hv₀
+  rw [hv, map_zero, LinearMap.zero_apply] at hpos
+  exact lt_irrefl _ hpos
+
+variable (hβ : β.IsAlt) (hK : ∀ w, w ≠ 0 → 0 < β w (K w))
+
+include hJ hβ hK in
+/-- If `L` pulls the alternating form `β` back to a form tamed by `J`, and `K` is tamed by `β`,
+then the complex-linear part `v ↦ (L v - K (L (J v))) / 2` of `L` is injective: if
+`L v = K (L (J v))`, then `β(L v, L (J v)) = -β(L (J v), K (L (J v))) ≤ 0`. -/
+private theorem injective_complexLinearPart_of_tames :
+    Function.Injective (complexLinearPart J K L) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  rw [complexLinearPart_apply, smul_eq_zero, sub_eq_zero] at hv
+  have hv' := hv.resolve_left (by norm_num)
+  by_contra hv₀
+  have hpos := hJ v hv₀
+  rw [hv'] at hpos
+  by_cases hb : L (J v) = 0
+  · rw [hb, map_zero] at hpos
+    exact lt_irrefl _ hpos
+  · linarith [hK _ hb, LinearMap.IsAlt.neg hβ (L (J v)) (K (L (J v)))]
+
+include hJ hβ hK in
+/-- If moreover `L` is surjective between finite-dimensional spaces, the complex-linear part of
+`L` is bijective, since `L` is then an isomorphism and the two spaces have the same dimension. -/
+private theorem bijective_complexLinearPart_of_tames [FiniteDimensional ℝ V]
+    [FiniteDimensional ℝ W] (hL : Function.Surjective L) :
+    Function.Bijective (complexLinearPart J K L) := by
+  have hdim := (LinearEquiv.ofBijective L ⟨injective_of_tames hJ, hL⟩).finrank_eq
+  have hinj := injective_complexLinearPart_of_tames hJ hβ hK
+  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
+
+end Fibrewise
+
+section Continuity
+
+variable {B : Type*} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {V : B → Type*} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
+  [∀ b, TopologicalSpace (V b)] [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousSMul ℝ (V b)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+  {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
+  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+
+/-- The complex-linear part `v ↦ (a v - K (a (J v))) / 2` of a fibrewise linear map `a` over
+`f : B → B'`, from the complex structure `J` to `K`, is continuous on total spaces when `a` is. -/
+private theorem continuous_complexLinearPart_totalSpace (J : Bundle.ContinuousComplexStructure F V)
+    (K : Bundle.ContinuousComplexStructure F' W) {f : B → B'} (a : ∀ b, V b →ₗ[ℝ] W (f b))
+    (ha : Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj) (a q.proj q.snd)) :
+    Continuous fun q : TotalSpace F V ↦ TotalSpace.mk' F' (f q.proj)
+      (complexLinearPart (J q.proj : V q.proj →ₗ[ℝ] V q.proj)
+        (K (f q.proj) : W (f q.proj) →ₗ[ℝ] W (f q.proj)) (a q.proj) q.snd) := by
+  have hJc := (continuous_hom_bundle_iff fun b ↦ J b).1 J.continuous
+  have hKc := (continuous_hom_bundle_iff fun b ↦ K b).1 K.continuous
+  have hA : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((2⁻¹ : ℝ) • a q.proj q.snd) :=
+    continuous_const.smul_totalSpace ha
+  have hB : Continuous fun q : TotalSpace F V ↦
+      TotalSpace.mk' F' (f q.proj) ((-2⁻¹ : ℝ) • K (f q.proj) (a q.proj (J q.proj q.snd))) :=
+    continuous_const.smul_totalSpace (hKc.comp (ha.comp hJc))
+  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
+  rw [complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
+  rfl
+
+end Continuity
+
 /-! ### The complex-linear part of a symplectic identification -/
 
 section Comparison
@@ -128,11 +209,6 @@ private def complexDiff (y : N) : TangentSpace I' y →ₗ[ℝ] D (f y) :=
   complexLinearPart (K y : TangentSpace I' y →ₗ[ℝ] TangentSpace I' y)
     (J (f y) : D (f y) →ₗ[ℝ] D (f y)) (diffInto hrange y)
 
-private theorem complexDiff_apply (y : N) (v : TangentSpace I' y) :
-    complexDiff hrange J K y v =
-      (2⁻¹ : ℝ) • (diffInto hrange y v - J (f y) (diffInto hrange y (K y v))) :=
-  complexLinearPart_apply _ _ _ v
-
 /-- The complex-linear part of the differential intertwines `K` and `J`. -/
 private theorem complexDiff_apply_apply (y : N) (v : TangentSpace I' y) :
     complexDiff hrange J K y (K y v) = J (f y) (complexDiff hrange J K y v) :=
@@ -144,48 +220,25 @@ variable {σ : SmoothTwoForm I M} {σ' : SmoothTwoForm I' N}
   (hK : ∀ y (v : TangentSpace I' y), v ≠ 0 → 0 < σ'.eval₂ y v (K y v))
   (hJ : ∀ x (v : D x), v ≠ 0 → 0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x))
 
-include hσf hK in
-/-- The differential of `f` is injective, since `σ'(v, K v) = σ(df v, df (K v))`. -/
-private theorem injective_diffInto (y : N) : Function.Injective (diffInto hrange y) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  by_contra hv₀
-  have hpos := hK y v hv₀
-  rw [← hσf, ← coe_diffInto hrange, hv, Submodule.coe_zero,
-    SmoothBundleForm.eval₂_zero_left] at hpos
-  exact lt_irrefl _ hpos
-
-include hσf hK hJ in
-/-- The complex-linear part of the differential is injective: if `df v = J (df (K v))`, then
-`σ'(v, K v) = -σ(df (K v), J (df (K v))) ≤ 0`. -/
-private theorem injective_complexDiff (y : N) : Function.Injective (complexDiff hrange J K y) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  rw [complexDiff_apply, smul_eq_zero, sub_eq_zero] at hv
-  have hv' := hv.resolve_left (by norm_num)
-  by_contra hv₀
-  have hpos := hK y v hv₀
-  rw [← hσf, ← coe_diffInto hrange, ← coe_diffInto hrange, hv', SmoothBundleForm.eval₂_swap] at hpos
-  set b := diffInto hrange y (K y v)
-  by_cases hb : b = 0
-  · rw [hb, map_zero, Submodule.coe_zero, SmoothBundleForm.eval₂_zero_left, neg_zero] at hpos
-    exact lt_irrefl _ hpos
-  · linarith [hJ (f y) b hb]
-
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 
 include hσf hK hJ in
-/-- The complex-linear part of the differential is bijective: it is injective, and `df` identifies
-the tangent space `T_y N` with the fibre `D (f y)`, so the two have the same dimension. -/
+/-- The complex-linear part of the differential is bijective: `df` pulls `σ` on `D` back to `σ'`,
+tamed by `K`, while `J` is tamed by `σ`, and `df` maps `T_y N` onto `D (f y)`. -/
 private theorem bijective_complexDiff (y : N) : Function.Bijective (complexDiff hrange J K y) := by
   have : FiniteDimensional ℝ (TangentSpace I' y) := inferInstanceAs (FiniteDimensional ℝ E')
-  have hsurj : Function.Surjective (diffInto hrange y) := fun w ↦ by
-    obtain ⟨v, hv⟩ : (w : TangentSpace I (f y)) ∈ (mfderiv I' I f y).range := by
+  have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
+  refine bijective_complexLinearPart_of_tames (β := (σ.bilinFormAt (f y)).restrict (D (f y)))
+    (fun v hv ↦ ?_) (fun v ↦ SmoothForm.isAlt_bilinFormAt σ (f y) (v : TangentSpace I (f y)))
+    (fun w hw ↦ ?_) fun w ↦ ?_
+  · change 0 < σ.bilinFormAt (f y) (mfderiv I' I f y v) (mfderiv I' I f y (K y v))
+    rw [SmoothForm.bilinFormAt_apply, hσf]
+    exact hK y v hv
+  · simpa using hJ (f y) w hw
+  · obtain ⟨v, hv⟩ : (w : TangentSpace I (f y)) ∈ (mfderiv I' I f y).range := by
       rw [hrange y]
       exact w.property
     exact ⟨v, Subtype.ext hv⟩
-  have hdim := (LinearEquiv.ofBijective (diffInto hrange y)
-    ⟨injective_diffInto hrange K hσf hK y, hsurj⟩).finrank_eq
-  have hinj := injective_complexDiff hrange J K hσf hK hJ y
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
 
 /-- The complex-linear part of the differential, as a real linear isomorphism. -/
 private def complexDiffEquiv (y : N) : TangentSpace I' y ≃L[ℝ] D (f y) :=
@@ -215,20 +268,7 @@ private theorem continuous_complexDiff (hf : ContMDiff I' I 1 f) :
         TotalSpace (Fin k → ℝ) fun x ↦ D x) :=
     (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous_iff.2
       (hf.continuous_tangentMap le_rfl)
-  have hKc := (continuous_hom_bundle_iff fun y ↦ K y).1 K.continuous
-  have hJc := (continuous_hom_bundle_iff fun x ↦ J x).1 J.continuous
-  have h₂ := hJc.comp (h₁.comp hKc)
-  have hA : Continuous fun q : TangentBundle I' N ↦
-      (TotalSpace.mk' (Fin k → ℝ) (f q.proj) ((2⁻¹ : ℝ) • diffInto hrange q.proj q.snd) :
-        TotalSpace (Fin k → ℝ) fun x ↦ D x) :=
-    continuous_const.smul_totalSpace h₁
-  have hB : Continuous fun q : TangentBundle I' N ↦
-      (TotalSpace.mk' (Fin k → ℝ) (f q.proj)
-        ((-2⁻¹ : ℝ) • J (f q.proj) (diffInto hrange q.proj (K q.proj q.snd))) :
-        TotalSpace (Fin k → ℝ) fun x ↦ D x) :=
-    continuous_const.smul_totalSpace h₂
-  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
-  rw [complexDiff_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
+  exact continuous_complexLinearPart_totalSpace K J (diffInto hrange) h₁
 
 end Comparison
 
@@ -262,10 +302,6 @@ private def complexDiffFrom (x : M) : D x →ₗ[ℝ] TangentSpace I' (g x) :=
   complexLinearPart (J x : D x →ₗ[ℝ] D x)
     (K (g x) : TangentSpace I' (g x) →ₗ[ℝ] TangentSpace I' (g x)) (diffFrom I' x)
 
-private theorem complexDiffFrom_apply (x : M) (v : D x) :
-    complexDiffFrom J K x v = (2⁻¹ : ℝ) • (diffFrom I' x v - K (g x) (diffFrom I' x (J x v))) :=
-  complexLinearPart_apply _ _ _ v
-
 /-- The complex-linear part of the differential intertwines `J` and `K`. -/
 private theorem complexDiffFrom_apply_apply (x : M) (v : D x) :
     complexDiffFrom J K x (J x v) = K (g x) (complexDiffFrom J K x v) :=
@@ -278,52 +314,25 @@ variable {σ : SmoothTwoForm I M} {σ' : SmoothTwoForm I' N}
   (hJ : ∀ x (v : D x), v ≠ 0 → 0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x))
   (hK : ∀ y (v : TangentSpace I' y), v ≠ 0 → 0 < σ'.eval₂ y v (K y v))
 
-include hσg hJ in
-/-- The differential of `g` is injective on `D`, since `σ(v, J v) = σ'(dg v, dg (J v))`. -/
-private theorem injective_diffFrom (x : M) :
-    Function.Injective (diffFrom I' (g := g) (D := D) x) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  by_contra hv₀
-  have hpos := hJ x v hv₀
-  rw [← hσg x _ v.property _ (J x v).property, ← diffFrom_apply, hv,
-    SmoothBundleForm.eval₂_zero_left] at hpos
-  exact lt_irrefl _ hpos
-
-include hσg hJ hK in
-/-- The complex-linear part of the differential is injective: if `dg v = K (dg (J v))`, then
-`σ(v, J v) = σ'(K (dg (J v)), dg (J v)) ≤ 0`. -/
-private theorem injective_complexDiffFrom (x : M) :
-    Function.Injective (complexDiffFrom (g := g) J K x) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
-  rw [complexDiffFrom_apply, smul_eq_zero, sub_eq_zero] at hv
-  have hv' := hv.resolve_left (by norm_num)
-  by_contra hv₀
-  have hpos := hJ x v hv₀
-  rw [← hσg x _ v.property _ (J x v).property, ← diffFrom_apply, ← diffFrom_apply, hv',
-    SmoothBundleForm.eval₂_swap] at hpos
-  set b := diffFrom I' (g := g) x (J x v)
-  by_cases hb : b = 0
-  · rw [hb, map_zero, SmoothBundleForm.eval₂_zero_left, neg_zero] at hpos
-    exact lt_irrefl _ hpos
-  · linarith [hK (g x) b hb]
-
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   (hsurj : ∀ x (w : TangentSpace I' (g x)), ∃ v ∈ D x, mfderiv I I' g x v = w)
 
 include hσg hJ hK hsurj in
-/-- The complex-linear part of the differential is bijective: it is injective, and `dg` identifies
-the fibre `D x` with the tangent space `T_(g x) N`, so the two have the same dimension. -/
+/-- The complex-linear part of the differential is bijective: `dg` pulls `σ'` back to `σ` on `D`,
+tamed by `J`, while `K` is tamed by `σ'`, and `dg` maps `D x` onto `T_(g x) N`. -/
 private theorem bijective_complexDiffFrom (x : M) :
     Function.Bijective (complexDiffFrom (g := g) J K x) := by
   have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
   have : FiniteDimensional ℝ (TangentSpace I' (g x)) := inferInstanceAs (FiniteDimensional ℝ E')
-  have hsurj' : Function.Surjective (diffFrom I' (g := g) (D := D) x) := fun w ↦ by
-    obtain ⟨v, hv, hvw⟩ := hsurj x w
+  refine bijective_complexLinearPart_of_tames (β := σ'.bilinFormAt (g x)) (fun v hv ↦ ?_)
+    (SmoothForm.isAlt_bilinFormAt σ' (g x)) (fun w hw ↦ ?_) fun w ↦ ?_
+  · change 0 < σ'.bilinFormAt (g x) (mfderiv I I' g x v)
+      (mfderiv I I' g x (J x v : TangentSpace I x))
+    rw [SmoothForm.bilinFormAt_apply, hσg x _ v.property _ (J x v).property]
+    exact hJ x v hv
+  · simpa using hK (g x) w hw
+  · obtain ⟨v, hv, hvw⟩ := hsurj x w
     exact ⟨⟨v, hv⟩, hvw⟩
-  have hdim := (LinearEquiv.ofBijective (diffFrom I' x)
-    ⟨injective_diffFrom J hσg hJ x, hsurj'⟩).finrank_eq
-  have hinj := injective_complexDiffFrom J K hσg hJ hK x
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩
 
 /-- The complex-linear part of the differential on `D`, as a real linear isomorphism. -/
 private def complexDiffFromEquiv (x : M) : D x ≃L[ℝ] TangentSpace I' (g x) :=
@@ -346,24 +355,11 @@ omit [FiniteDimensional ℝ E] in
 /-- The complex-linear part of the differential on `D` is continuous on total spaces. -/
 private theorem continuous_complexDiffFrom (hg : ContMDiff I I' 1 g) :
     Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
-      (TotalSpace.mk' E' (g q.proj) (complexDiffFrom J K q.proj q.snd) : TangentBundle I' N) := by
+      (TotalSpace.mk' E' (g q.proj) (complexDiffFrom J K q.proj q.snd) : TangentBundle I' N) :=
   -- The differential of `g`, on the subspace topology of the total space of `D`.
-  have h₁ : Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
-      (TotalSpace.mk' E' (g q.proj) (diffFrom I' q.proj q.snd) : TangentBundle I' N) :=
-    (hg.continuous_tangentMap le_rfl).comp
-      (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous
-  have hJc := (continuous_hom_bundle_iff fun x ↦ J x).1 J.continuous
-  have hKc := (continuous_hom_bundle_iff fun y ↦ K y).1 K.continuous
-  have h₂ := hKc.comp (h₁.comp hJc)
-  have hA : Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
-      (TotalSpace.mk' E' (g q.proj) ((2⁻¹ : ℝ) • diffFrom I' q.proj q.snd) : TangentBundle I' N) :=
-    continuous_const.smul_totalSpace h₁
-  have hB : Continuous fun q : TotalSpace (Fin k → ℝ) (fun x ↦ D x) ↦
-      (TotalSpace.mk' E' (g q.proj)
-        ((-2⁻¹ : ℝ) • K (g q.proj) (diffFrom I' q.proj (J q.proj q.snd))) : TangentBundle I' N) :=
-    continuous_const.smul_totalSpace h₂
-  refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
-  rw [complexDiffFrom_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
+  continuous_complexLinearPart_totalSpace J K (diffFrom I')
+    ((hg.continuous_tangentMap le_rfl).comp
+      (isEmbedding_totalSpace_subbundle E (Fin k → ℝ) D).continuous)
 
 end DistributionComparison
 

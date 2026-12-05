@@ -67,12 +67,6 @@ namespace TauCeti.SmoothMappingTorus
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Every point is a fixed point of the identity of `M`, read as the seam of the mapping torus of
-the identity. -/
-theorem isFixedPt_refl_symm (x : M) :
-    Function.IsFixedPt (Diffeomorph.refl I M ∞).toHomeomorph.symm x :=
-  Function.isFixedPt_id x
-
 variable [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
 
 /-- The differential of the projection `[t, x] ↦ x` inverts the differential of each fibre
@@ -153,8 +147,8 @@ theorem chernTransgression_refl_ofMul_mk {J : SmoothAlmostComplexStructure I M} 
     (fun s ↦ (freeLoopTorusCube_top _ s).trans (freeLoopTorusCube_bottom _ s).symm)]
   congr 1
   ext z
-  rw [ContinuousMap.comp_apply, freeLoopTorusCube_apply, hu, ContinuousMap.coe_mk,
-    GenLoop.coe_map, ContinuousMap.comp_apply, seamedPathLoop_unitToCircle]
+  simp only [ContinuousMap.comp_apply, freeLoopTorusCube_apply, hu, ContinuousMap.coe_mk,
+    GenLoop.coe_map, seamedPathLoop_unitToCircle]
   exact liftOfInvariant_mk _ (fun _ ↦ rfl) _ _
 
 /-- **The Chern transgression of a sphere.** For the identity of `M`, the Chern transgression of

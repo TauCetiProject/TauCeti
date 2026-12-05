@@ -21,8 +21,8 @@ sphere, the based sphere `TauCeti.riemannSphereSquare` of degree one with the co
 
 In the Floer theory of the identity of `S²` the index of a reference cylinder changes under
 recapping by `A` by the spectral flow `ψ(A) = 2 ψ_c(A) = 4`, the index shift of a cap change by a
-sphere in capped Floer theory. The computation here is the Chern half: a definition taking the
-spectral flow to be `ψ_c` itself would give the odd value `2`.
+sphere in capped Floer theory. The computation here is the Chern part `ψ_c(A) = 2`; the index
+shift `2 ψ_c(A) = 4` is not formalised here.
 
 ## References
 
@@ -41,14 +41,6 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti.Examples.RiemannSphereTransgression
 
-/-- The identity of the Riemann sphere preserves its Fubini–Study form. -/
-theorem mpullback_refl_fubiniStudyForm :
-    SmoothForm.mpullback (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞)
-      (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).contMDiff OnePoint.fubiniStudyForm =
-        OnePoint.fubiniStudyForm :=
-  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
-  LinearMap.congr_fun SmoothForm.mpullback_id OnePoint.fubiniStudyForm
-
 /-- **The Chern transgression of the identity of `S²` on the class of `S²` is `2`.** For the
 identity of the Riemann sphere with its Fubini–Study form, the loop of free loops
 `t ↦ (s ↦ p (s, t))` traced by the standard sphere `p` at `∞` has Chern transgression
@@ -56,7 +48,7 @@ identity of the Riemann sphere with its Fubini–Study form, the loop of free lo
 theorem chernTransgression_sphereLoop_riemannSphereSquare (G : Type*) [NormedAddCommGroup G]
     [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin (finrank ℝ ℂ) → ℝ) = 2 * finrank ℂ G)] :
-    SmoothMappingTorus.chernTransgression mpullback_refl_fubiniStudyForm
+    SmoothMappingTorus.chernTransgression (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
         OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G
         (SeamedPath.const OnePoint.infty (SmoothMappingTorus.isFixedPt_refl_symm _))
         (Additive.ofMul
