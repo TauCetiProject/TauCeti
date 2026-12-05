@@ -343,6 +343,13 @@ lemma toAbutmentOfFirstQuadrant_cokernel_π :
     V.toAbutmentOfFirstQuadrant hE hn ≫ cokernel.π ((H n).stepι (op n)) = 0 := by
   simp [toAbutmentOfFirstQuadrant_def]
 
+/-- A differential of the page `2` arriving at `(n, 0)`, followed by `toAbutmentOfFirstQuadrant`,
+is zero. -/
+@[reassoc (attr := simp)]
+lemma d_toAbutmentOfFirstQuadrant (pq : ℤ × ℤ) :
+    (E.page 2 le_rfl).d pq (n, 0) ≫ V.toAbutmentOfFirstQuadrant hE hn = 0 := by
+  simp [toAbutmentOfFirstQuadrant_def]
+
 /-- The image of `toAbutmentOfFirstQuadrant` is `F^n H^n`: the sequence
 `E_2^{n,0} ⟶ H^n ⟶ H^n / F^n H^n` is exact. -/
 theorem exact_toAbutmentOfFirstQuadrant :
@@ -401,6 +408,13 @@ lemma stepι_fromAbutmentOfFirstQuadrant :
     (H n).stepι (op 1) ≫ V.fromAbutmentOfFirstQuadrant hE hn = 0 := by
   simp [fromAbutmentOfFirstQuadrant_def]
 
+/-- `fromAbutmentOfFirstQuadrant`, followed by a differential of the page `2` leaving `(0, n)`, is
+zero. -/
+@[reassoc (attr := simp)]
+lemma fromAbutmentOfFirstQuadrant_d (pq : ℤ × ℤ) :
+    V.fromAbutmentOfFirstQuadrant hE hn ≫ (E.page 2 le_rfl).d (0, n) pq = 0 := by
+  simp [fromAbutmentOfFirstQuadrant_def]
+
 /-- The kernel of `fromAbutmentOfFirstQuadrant` is `F^1 H^n`: the sequence
 `F^1 H^n ⟶ H^n ⟶ E_2^{0,n}` is exact. -/
 theorem exact_fromAbutmentOfFirstQuadrant :
@@ -412,6 +426,14 @@ theorem exact_fromAbutmentOfFirstQuadrant :
       E.limitPageToPageX (0, n) (fun r hr ↦ E.page_dTo_eq_zero_of_firstQuadrant hE n r hr))
     (Category.id_comp _).symm (V.fromAbutmentOfFirstQuadrant_def hE hn) _
     (ShortComplex.cokernelSequence_exact _)
+
+/-- In a positive degree `n`, `toAbutmentOfFirstQuadrant` followed by `fromAbutmentOfFirstQuadrant`
+is zero: the image `F^n H^n` of the first lies in the kernel `F^1 H^n` of the second. -/
+@[reassoc (attr := simp)]
+lemma toAbutmentOfFirstQuadrant_fromAbutmentOfFirstQuadrant (hn₁ : 1 ≤ n) :
+    V.toAbutmentOfFirstQuadrant hE hn ≫ V.fromAbutmentOfFirstQuadrant hE hn = 0 := by
+  rw [toAbutmentOfFirstQuadrant_def, ← (H n).stepMap_stepι (homOfLE hn₁).op]
+  simp only [Category.assoc, stepι_fromAbutmentOfFirstQuadrant, comp_zero]
 
 end Edges
 

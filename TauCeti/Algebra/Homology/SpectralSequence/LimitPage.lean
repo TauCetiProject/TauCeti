@@ -407,6 +407,26 @@ instance epi_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr
     rw [arrow_pageXToLimitPage]; infer_instance
   exact epi_of_epi (E.limitPagePresentation pq).Z.arrow _
 
+/-- A differential of the first page arriving at `pq`, followed by `pageXToLimitPage`, is zero. -/
+@[reassoc (attr := simp)]
+theorem d_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (pq₀ : κ) :
+    (E.page r₀).d pq₀ pq ≫ E.pageXToLimitPage pq h = 0 := by
+  have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
+  have hB : imageSubobject ((E.page r₀).dTo pq) ≤ (E.limitPagePresentation pq).B := by
+    rw [limitPagePresentation_B, ← SubquotientPresentation.preimage_refl
+      (imageSubobject ((E.page r₀).dTo pq)), ← E.pagePresentation_self pq,
+      ← boundariesSubobject_add_one]
+    exact E.boundariesSubobject_le_infiniteBoundaries pq _
+  rw [← IsIso.inv_hom_id_assoc (E.limitPagePresentation pq).Z.arrow (E.pageXToLimitPage pq h),
+    arrow_pageXToLimitPage, ← Category.assoc, ← SubquotientPresentation.factors_B_iff,
+    Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  by_cases hr : (c r₀).Rel pq₀ pq
+  · rw [← Iso.inv_hom_id_assoc ((E.page r₀).xPrevIso hr) ((E.page r₀).d pq₀ pq),
+      ← HomologicalComplex.dTo_eq]
+    exact Subobject.factors_of_le _ hB (imageSubobject_factors_comp_self _ _)
+  · rw [(E.page r₀).shape _ _ hr]
+    exact Subobject.factors_zero
+
 /-- **The edge map from the limit page.** If no differential enters `pq` on any page,
 `B_∞(pq) = 0`, and `E_∞(pq) = Z_∞(pq) ↪ E_{r₀}(pq)` is the inclusion (a monomorphism,
 `mono_limitPageToPageX`): the morphism induced by `𝟙` from `limitPagePresentation` to the identity
@@ -448,6 +468,21 @@ instance mono_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r h
     simp
   rw [he]
   infer_instance
+
+/-- `limitPageToPageX`, followed by a differential of the first page leaving `pq`, is zero. -/
+@[reassoc (attr := simp)]
+theorem limitPageToPageX_d (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (pq' : κ) :
+    E.limitPageToPageX pq h ≫ (E.page r₀).d pq pq' = 0 := by
+  have hZ : (E.limitPagePresentation pq).Z ≤ kernelSubobject ((E.page r₀).dFrom pq) := by
+    rw [limitPagePresentation_Z, ← SubquotientPresentation.preimage_refl
+      (kernelSubobject ((E.page r₀).dFrom pq)), ← E.pagePresentation_self pq,
+      ← cyclesSubobject_add_one]
+    exact E.infiniteCycles_le_cyclesSubobject pq _
+  rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX_assoc, comp_zero]
+  by_cases hr : (c r₀).Rel pq pq'
+  · rw [← HomologicalComplex.dFrom_comp_xNextIso _ hr, ← Subobject.ofLE_arrow hZ,
+      Category.assoc, kernelSubobject_arrow_comp_assoc, zero_comp, comp_zero]
+  · rw [(E.page r₀).shape _ _ hr, comp_zero]
 
 /-- If `E` stabilises at `pq` from the first page, `pageXToLimitPage` is the inverse of
 `limitPageIsoPageX` on the first page. -/
