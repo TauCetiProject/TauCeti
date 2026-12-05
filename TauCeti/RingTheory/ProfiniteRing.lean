@@ -16,6 +16,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.Algebra.Ring.Divisibility
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 
 /-!
@@ -125,11 +126,6 @@ theorem eq_of_forall_dvd_sub [IsProfiniteRing R] {a b : R}
     (h : ∀ M : ℕ, M ≠ 0 → (M : R) ∣ a - b) : a = b :=
   sub_eq_zero.mp (eq_zero_of_forall_dvd h)
 
-/-- Two elements of `R` have the same residue modulo the principal ideal `(a)` iff `a ∣ x - y`. -/
-theorem mk_span_singleton_eq_iff_dvd {a x y : R} :
-    Ideal.Quotient.mk (Ideal.span {a}) x = Ideal.Quotient.mk (Ideal.span {a}) y ↔ a ∣ x - y :=
-  Ideal.Quotient.eq.trans Ideal.mem_span_singleton
-
 /-- Existence of ultralimits along a non-principal ultrafilter on `ℕ` implies `R ⧸ M R` is
 finite for every nonzero `M : ℕ`. -/
 theorem finite_quotient_of_forall_exists_ultralim
@@ -145,7 +141,7 @@ theorem finite_quotient_of_forall_exists_ultralim
   have hmem : {N : ℕ | f N = Ideal.Quotient.mk _ L} ∈ (u : Filter ℕ) :=
     (hL M hM).mono fun N hN ↦ by
       rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective (f N)]
-      exact mk_span_singleton_eq_iff_dvd.mpr hN
+      exact Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mpr hN
   have hcofin : {N : ℕ | f N = Ideal.Quotient.mk _ L}ᶜ ∈ (u : Filter ℕ) :=
     hu (mem_cofinite.mpr (by simpa using hsub))
   exact Filter.empty_notMem (u : Filter ℕ) (by simpa using Filter.inter_mem hmem hcofin)
