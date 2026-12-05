@@ -60,11 +60,8 @@ noncomputable def integerValuationSubring (p : ℕ) [Fact p.Prime] :
 most `1`. -/
 @[simp]
 theorem mem_integerValuationSubring {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
-    x ∈ integerValuationSubring p ↔ ‖x‖ ≤ 1 := by
-  -- unfold the definition: `integerValuationSubring p` is `Valued.v.valuationSubring`
-  change x ∈ Valued.v.valuationSubring ↔ ‖x‖ ≤ 1
-  rw [Valuation.mem_valuationSubring_iff, PadicAlgCl.valuation_def, ← NNReal.coe_le_coe,
-    coe_nnNorm, NNReal.coe_one]
+    x ∈ integerValuationSubring p ↔ ‖x‖ ≤ 1 :=
+  Valued.integer.mem_iff
 
 /-- An element of `PadicAlgCl p` is a nonunit of its ring of integers exactly when its norm
 is less than `1`. -/
@@ -173,7 +170,7 @@ inducing `v` extends to a continuous ring homomorphism `K_v →+* PadicAlgCl p`,
 of `K_v` maps into `integerValuationSubring p` exactly when it is an integer of `K_v`. This
 is the extension supplied by `RingHom.adicCompletionExtension`, transported along
 `σ.padicPrime p = v`. -/
-theorem exists_adicCompletionExtension_padicAlgCl (σ : K →+* PadicAlgCl p)
+theorem exists_continuous_ringHom_adicCompletion_padicAlgCl (σ : K →+* PadicAlgCl p)
     (hσ : σ.padicPrime p = v) :
     ∃ e : v.adicCompletion K →+* PadicAlgCl p, Continuous e ∧
       (∀ x : K, e (algebraMap K (v.adicCompletion K) x) = σ x) ∧
@@ -263,9 +260,8 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
       (b : integralClosure (𝓞 K) (AlgebraicClosure K)),
       B.valuation (algebraMap (integralClosure (𝓞 K) (AlgebraicClosure K))
         (AlgebraicClosure K) b) ≤ 1 :=
-    fun B b ↦ B.valuation_algebraMap_integralClosure_le_one
-      (⟨(b : AlgebraicClosure K), isIntegral_trans _ b.property⟩ :
-        integralClosure ℤ (AlgebraicClosure K))
+    fun B b ↦ (B.valuation_le_one_iff _).mpr
+      (TauCeti.GaloisRep.algebraMap_mem_valuationSubring K B b)
   have hQQ' : (((PadicAlgCl.integerValuationSubring p).comap e₀.toRingHom).valuation.centerIdeal
         (integralClosure (𝓞 K) (AlgebraicClosure K)) (hle _)).under (𝓞 K)
       = (A.valuation.centerIdeal (integralClosure (𝓞 K) (AlgebraicClosure K))
