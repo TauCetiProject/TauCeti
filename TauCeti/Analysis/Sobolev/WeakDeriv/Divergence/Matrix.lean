@@ -40,6 +40,8 @@ differentiable fields that the weak theory of matrix fields uses.
   has weak derivative `Dψ`, with matrices paired by the Hilbert–Schmidt inner product. So `div G`
   represents the functional `ψ ↦ -∫ ⟪G, Dψ⟫_HS`, which is how a matrix field enters the weak
   formulation of the Stokes system.
+  Against a test field `φ` it reads `∫ ⟪Dψ, Dφ⟫_HS = -∫ ⟪ψ, ∑ᵢ ∂ᵢ∂ᵢφ⟫`
+  (`HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp`).
 -/
 
 public section
@@ -193,5 +195,34 @@ theorem HasWeakFDerivOn.integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_f
   simp only [hH, hterm] at key
   simp_rw [key, sum_inner]
   rw [integral_finsetSum _ fun i _ ↦ hint i]
+
+open scoped Distributions LineDeriv in
+/-- **Integration by parts against a test field.** Let `ψ : E → F` have weak derivative `Dψ` on an
+open set `Ω`. Then, for every test field `φ` on `Ω` and every orthonormal basis `eᵢ` of `E`,
+
+`∫ ⟪Dψ, Dφ⟫_HS = -∫ ⟪ψ, ∑ᵢ ∂ᵢ∂ᵢφ⟫`,
+
+where `⟪·, ·⟫_HS` is the Hilbert–Schmidt inner product: the weak form of the vector Laplacian. -/
+theorem HasWeakFDerivOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp
+    {Ω : Opens E} {ψ : E → F} {D : E → E →L[ℝ] F} (hψ : HasWeakFDerivOn μ Ω ψ D) (φ : 𝓓(Ω, F))
+    (b : OrthonormalBasis ι ℝ E) :
+    ∫ x, (D x).hilbertSchmidtInner (fderiv ℝ (φ : E → F) x) ∂μ =
+      -∫ x, ⟪ψ x, (∑ i, ∂_{b i} (∂_{b i} φ)) x⟫_ℝ ∂μ := by
+  have hD : ContDiff ℝ 1 (fderiv ℝ (φ : E → F)) := φ.contDiff.fderiv_right (m := 1) (by simp)
+  simp_rw [hilbertSchmidtInner_comm (D _)]
+  rw [hψ.integral_hilbertSchmidtInner_eq_neg_integral_inner_sum_fderiv hD
+    (φ.hasCompactSupport.fderiv ℝ) ((tsupport_fderiv_subset ℝ).trans φ.tsupport_subset) b]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  -- The divergence of `Dφ` is the vector Laplacian `∑ᵢ ∂ᵢ∂ᵢφ`.
+  dsimp only
+  rw [real_inner_comm]
+  congr 1
+  simp only [_root_.sum_apply, TestFunction.lineDerivOp_apply_eq_fderiv,
+    TestFunction.coe_lineDerivOp_eq_fderiv]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [fderiv_clm_apply (hD.differentiable one_ne_zero x) (differentiableAt_const _),
+    fderiv_fun_const]
+  simp
 
 end TauCeti

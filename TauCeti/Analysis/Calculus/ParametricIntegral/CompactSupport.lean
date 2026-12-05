@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Parametric integrals with a fixed compact support
@@ -370,13 +371,9 @@ theorem hasDerivAt_integral_inner_of_locallyIntegrable {Φ : ℝ × Y → F} (h�
   -- Pairing `κ` with the slices of a continuous compactly supported function is integrable.
   have hint {g : ℝ × Y → F} (hg : Continuous g) (hgc : HasCompactSupport g) (t : ℝ) :
       Integrable (fun y ↦ ⟪κ y, g (t, y)⟫) ν := by
-    have hK : IsCompact (Prod.snd '' tsupport g) := hgc.isCompact.image continuous_snd
-    refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := Prod.snd '' tsupport g) ?_
-      fun y hy ↦ by
-        rw [image_eq_zero_of_notMem_tsupport (x := (t, y)) fun h ↦ hy ⟨_, h, rfl⟩, inner_zero_right]
-    simpa only [Function.comp_apply, innerSL_apply_apply] using
-      IntegrableOn.clm_apply_continuousOn ((innerSL ℝ).integrable_comp
-        (hκ.integrableOn_isCompact hK)) (hg.comp (Continuous.prodMk_right t)).continuousOn hK
+    simpa only [real_inner_comm, Function.comp_apply] using
+      (hκ.locallyIntegrableOn univ).integrable_inner_left_of_hasCompactSupport (𝕜 := ℝ)
+        (hg.comp (Continuous.prodMk_right t)).continuousOn (hgc.comp_prodMk_right t) (subset_univ _)
   obtain ⟨C, hC⟩ := hΦ'.bounded_above_of_compact_support hΦc'
   set K := Prod.snd '' tsupport Φ'
   have hK : IsCompact K := hΦc'.isCompact.image continuous_snd

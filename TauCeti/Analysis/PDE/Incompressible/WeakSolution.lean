@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Holder
@@ -72,8 +73,10 @@ solutions.
 
 * `TauCeti.IsNavierStokesWeakSolution`: weak solutions in the energy class.
 * `TauCeti.IsLerayHopfSolution`: weak solutions satisfying the energy inequality.
-* `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, the time
-  derivative in the weak formulation is integrable on `(a, b)`.
+* `TauCeti.integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv`: in the energy
+  class, the three terms of the weak formulation are integrable in time, and
+  `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, so is the time
+  derivative in the weak formulation.
 * `TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`: for
   `f ∈ L¹(a, b; L²)`, a weak solution has a representative `w`, weakly continuous on `[a, b]` with
   values in `L²_σ(E)`, with `w a = u₀`.
@@ -175,42 +178,42 @@ structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
 variable {ν a b : ℝ} {f : ℝ → Lp E 2 μ} {u₀ : (solenoidalLp E 2 μ).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 μ}
 
-/-! ### The terms of the weak formulation as continuous functions of the solution -/
+/-! ### The terms of the weak formulation are integrable in time -/
 
-section Pairings
-
-variable (φ : 𝓓((⊤ : Opens E), E))
-
-omit [FiniteDimensional ℝ E] in
-/-- The convective term `∫ ⟪v, (v·∇)φ⟫` is the quadratic form `⟪v, M v⟫` of the bounded operator
-`M v = (v·∇)φ` on `L²(E; E)`, the pointwise application of the class of `Dφ` in `L^∞`. -/
-theorem _root_.TestFunction.integral_inner_fderiv_apply_eq_inner_holderL (v : Lp E 2 μ) :
-    ∫ x, ⟪v x, fderiv ℝ (φ : E → E) x (v x)⟫_ℝ ∂μ =
-      ⟪v, (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-        (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(ContinuousLinearMap.id ℝ (E →L[ℝ] E)).coeFn_holder (r := 2)
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v,
-    TestFunction.coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
-  rw [holderL_apply_apply, h₁, id_apply, h₂]
-
-/-- The viscous term `∫ ⟪∇w, ∇φ⟫` is a continuous linear functional of `w ∈ H¹_σ(E)`. -/
-private theorem integral_hilbertSchmidtInner_eq (w : SolenoidalW1p E 2 μ) :
-    ∫ x, (weakFDerivL E 2 μ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ =
-      (hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2 (weakFDerivL E 2 μ w)
-        (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) := by
-  rw [lpPairing_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (k := ⊤) le_top φ] with x hx
-  simp [hx]
-
-end Pairings
+open scoped LineDeriv in
+/-- **The terms of the weak formulation are integrable in time.** Let `ρ` be a finite measure,
+`u` a path in `H¹_σ(E)` that is essentially bounded in `L²(E; E)` and `f ∈ L¹(ρ; L²)`. Then for
+every test field `φ` the three terms `∫ ⟪f, φ⟫`, `∫ ⟪∇u, ∇φ⟫` and `∫ ⟪u, (u·∇)φ⟫` of the weak
+formulation are `ρ`-integrable. -/
+theorem integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv {α : Type*}
+    [MeasurableSpace α] {ρ : Measure α} [IsFiniteMeasure ρ] {f : α → Lp E 2 μ}
+    {u : α → SolenoidalW1p E 2 μ} (hu : MemLp (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) ∞ ρ)
+    (hf : Integrable f ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) ρ ∧
+      Integrable (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
+        (fderiv ℝ (φ : E → E) x) ∂μ) ρ ∧
+      Integrable (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
+        fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) ρ := by
+  set b := stdOrthonormalBasis ℝ E
+  -- Green's formula moves the derivative of `u` onto `φ`, so `u ∈ L^∞(ρ; L²)` suffices.
+  have hG (w : SolenoidalW1p E 2 μ) :=
+    (hasWeakFDerivOn w).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_sum_lineDerivOp
+      φ b
+  refine ⟨?_, ?_, ?_⟩
+  · simp_rw [← TestFunction.inner_ambientToLp]
+    exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
+  · simp_rw [hG, ← TestFunction.inner_ambientToLp]
+    exact (((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ
+      (∑ i, ∂_{b i} (∂_{b i} φ)))).integrable_comp (hu.integrable le_top)).neg
+  · set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
+      (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
+    exact ((innerSL ℝ).memLp_of_bilin ∞ hu (M.comp_memLp' hu)).integrable le_top
 
 namespace IsNavierStokesWeakSolution
 
 /-- A weak solution is essentially bounded in `L²(E; E)`. -/
-theorem exists_ae_norm_le (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
+private theorem exists_ae_norm_le (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
     ∃ C, ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 μ (u t)‖ ≤ C :=
   ⟨_, (ae_le_lpNorm_exponent_top h.memLp_top).mono fun t ht ↦ by
     rwa [← Submodule.norm_coe]⟩
@@ -223,23 +226,8 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
         ν * ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ +
         ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
           fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
-  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-  have h₁ : IntegrableOn (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [← TestFunction.inner_ambientToLp]
-    exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
-  have h₂ : IntegrableOn (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
-      (fderiv ℝ (φ : E → E) x) ∂μ) (Ioo a b) := by
-    simp_rw [integral_hilbertSchmidtInner_eq]
-    exact ((((hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2).flip
-      (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))).comp
-        (weakFDerivL E 2 μ)).integrable_comp (h.memLp.integrable one_le_two)
-  have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
-      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
-    exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
+  obtain ⟨h₁, h₂, h₃⟩ :=
+    integrable_integral_inner_and_hilbertSchmidtInner_and_inner_fderiv h.memLp_top hf φ
   exact (h₁.sub (h₂.const_mul ν)).add h₃
 
 /-- **A weak solution is weakly continuous in time.** If `f ∈ L¹(a, b; L²)`, then a weak solution

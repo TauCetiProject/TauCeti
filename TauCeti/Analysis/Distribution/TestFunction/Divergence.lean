@@ -157,8 +157,7 @@ theorem divergenceCLM_apply_eq_sum_inner {H : Type*} [NormedAddCommGroup H]
     divergenceCLM φ x = ∑ i, ⟪b i, ∂_{b i} φ x⟫_ℝ := by
   rw [divergenceCLM_apply, LinearMap.trace_eq_sum_inner _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lineDerivOp_apply_eq_fderiv]
-  rfl
+  rw [lineDerivOp_apply_eq_fderiv, ContinuousLinearMap.coe_coe]
 
 end TestFunction
 
