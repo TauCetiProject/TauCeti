@@ -71,6 +71,14 @@ theorem kroneckerPi_apply {R : Type*} [CommMonoid R] (A : ∀ s : S, Matrix (a s
     kroneckerPi A β α = ∏ s : S, A s (β s) (α s) := by
   rw [kroneckerPi, Matrix.of_apply]
 
+/-- Scaling each factor of a Kronecker product scales the product by the product of the
+individual scalars. -/
+theorem kroneckerPi_smul {M R : Type*} [CommMonoid M] [CommMonoid R] [MulAction M R]
+    [IsScalarTower M R R] (c : S → M) (A : ∀ s, Matrix (a s) (b s) R) :
+    kroneckerPi (fun s ↦ c s • A s) = (∏ s, c s) • kroneckerPi A := by
+  ext i j
+  simp only [kroneckerPi_apply, Matrix.smul_apply, Finset.prod_smul]
+
 /-- The Kronecker product of a finite family of matrix products is the product of their Kronecker
 products. -/
 theorem kroneckerPi_mul {R : Type*} [CommSemiring R] [DecidableEq S]
