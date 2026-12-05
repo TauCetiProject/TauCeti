@@ -51,7 +51,7 @@ time. For the product connection the maximal lift is constant.
   `TauCeti.exists_lipschitzOnWith_graphLiftField`: the horizontal-lift equation along a `C¹` path
   satisfies the hypotheses of the theory of maximal solutions on its domain
   `TauCeti.graphLiftDomain`.
-* `TauCeti.hasDerivAt_odeMaximalSolution_graphLiftField`: the maximal solution of the
+* `TauCeti.hasDerivAt_prodMk_odeMaximalSolution_graphLiftField`: the maximal solution of the
   horizontal-lift equation is a horizontal lift; by `TauCeti.eqOn_odeMaximalSolution` it extends
   every horizontal lift through the same initial point.
 * `TauCeti.mem_odeMaximalInterval_graphLiftField_of_isCompact_of_mapsTo_Ico` and
@@ -190,19 +190,12 @@ theorem graphLiftDomain_eq_inter_preimage :
   simp
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
-/-- Along a path continuous on a set `T` of times, the map `(t, y) ↦ (γ t, y)` is continuous on
-`T × F`. -/
-private theorem continuousOn_graphLiftDomain_map (hγ : ContinuousOn γ T) :
-    ContinuousOn (fun p : ℝ × F ↦ (γ p.1, p.2)) (T ×ˢ univ) :=
-  (hγ.comp continuousOn_fst fun _ (hp : _ ∈ T ×ˢ univ) ↦ hp.1).prodMk continuousOn_snd
-
-omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Along a path continuous on an open set of times, the domain of the horizontal-lift equation
 over an open set is open. -/
 theorem isOpen_graphLiftDomain (hU : IsOpen U) (hγ : ContinuousOn γ T) (hT : IsOpen T) :
     IsOpen (graphLiftDomain U γ T) := by
   rw [graphLiftDomain_eq_inter_preimage]
-  exact (continuousOn_graphLiftDomain_map hγ).isOpen_inter_preimage (hT.prod isOpen_univ) hU
+  exact (hγ.prodMap continuousOn_id).isOpen_inter_preimage (hT.prod isOpen_univ) hU
 
 /-- **Horizontal curves over a path.** For a path `γ` differentiable at `t`, the curve
 `s ↦ (γ s, y s)` has at `t` the velocity `(γ' t, A (γ t, y t) (γ' t))`, the horizontal lift of
@@ -218,7 +211,7 @@ open set of times and fibre coordinates over `U`. -/
 theorem continuousOn_graphLiftField (hA : ContinuousOn A U) (hγ : ContDiffOn ℝ 1 γ T)
     (hT : IsOpen T) : ContinuousOn (graphLiftField A γ) (graphLiftDomain U γ T) := by
   have hpt : ContinuousOn (fun p : ℝ × F ↦ (γ p.1, p.2)) (graphLiftDomain U γ T) :=
-    (continuousOn_graphLiftDomain_map hγ.continuousOn).mono fun _ hp ↦ ⟨hp.1, trivial⟩
+    (hγ.continuousOn.prodMap continuousOn_id).mono fun _ hp ↦ ⟨hp.1, mem_univ _⟩
   exact (hA.comp hpt fun _ hp ↦ hp.2).clm_apply
     ((hγ.continuousOn_deriv_of_isOpen hT le_rfl).comp continuousOn_fst fun _ hp ↦ hp.1)
 
@@ -241,8 +234,7 @@ theorem exists_lipschitzOnWith_graphLiftField (hU : IsOpen U) (hA : LocallyLipsc
     filter_upwards [hdγ.norm.eventually (gt_mem_nhds (lt_add_one ‖deriv γ p.1‖))] with r hr
     simpa [M] using hr.le
   have hpt : ContinuousAt (fun q : ℝ × F ↦ (γ q.1, q.2)) p :=
-    ((hγ.continuousOn.continuousAt (hT.mem_nhds hp.1)).comp continuousAt_fst).prodMk
-      continuousAt_snd
+    (hγ.continuousOn.continuousAt (hT.mem_nhds hp.1)).prodMap continuousAt_id
   refine ⟨K * M, {q | (γ q.1, q.2) ∈ s₀ ∧ ‖deriv γ q.1‖ ≤ M},
     inter_mem (hpt.preimage_mem_nhds hs₀) (continuousAt_fst.preimage_mem_nhds hM), fun r ↦ ?_⟩
   refine LipschitzOnWith.of_dist_le_mul fun y₁ hy₁ y₂ hy₂ ↦ ?_
@@ -261,15 +253,15 @@ a `C¹` path `γ` on an open set `T` of times, along the maximal solution `y` of
 equation through `y₀` at time `t₀` the curve `s ↦ (γ s, y s)` has velocity
 `(γ' t, A (γ t, y t) (γ' t))`, the horizontal lift of `γ' t`, at every time `t` of the maximal
 interval. -/
-theorem hasDerivAt_odeMaximalSolution_graphLiftField (hU : IsOpen U) (hA : LocallyLipschitzOn U A)
-    (hγ : ContDiffOn ℝ 1 γ T) (hT : IsOpen T)
+theorem hasDerivAt_prodMk_odeMaximalSolution_graphLiftField (hU : IsOpen U)
+    (hA : LocallyLipschitzOn U A) (hγ : ContDiffOn ℝ 1 γ T) (hT : IsOpen T)
     (ht : t ∈ odeMaximalInterval (graphLiftField A γ) (graphLiftDomain U γ T) t₀ y₀) :
     HasDerivAt (fun s ↦ (γ s,
         odeMaximalSolution (graphLiftField A γ) (graphLiftDomain U γ T) t₀ y₀ s))
       (deriv γ t, A (γ t, odeMaximalSolution (graphLiftField A γ)
         (graphLiftDomain U γ T) t₀ y₀ t) (deriv γ t)) t :=
   (hasDerivAt_graphLiftField_iff ((hγ.differentiableOn one_ne_zero).differentiableAt
-    (hT.mem_nhds (mem_of_mem_odeMaximalInterval ht).1))).1
+    (hT.mem_nhds (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval ht).1))).1
     (hasDerivAt_odeMaximalSolution (fun _ hp ↦ exists_lipschitzOnWith_graphLiftField hU hA hγ hT hp)
       ht)
 
@@ -298,7 +290,7 @@ theorem isCompact_graphLiftDomain (hT : IsCompact T) (hγ : ContinuousOn γ T) {
   refine (hT.prod (hK.image continuous_snd)).of_isClosed_subset ?_
     fun p hp ↦ ⟨hp.1, (γ p.1, p.2), hp.2, rfl⟩
   rw [graphLiftDomain_eq_inter_preimage]
-  exact (continuousOn_graphLiftDomain_map hγ).preimage_isClosed_of_isClosed
+  exact (hγ.prodMap continuousOn_id).preimage_isClosed_of_isClosed
     (hT.isClosed.prod isClosed_univ) hK.isClosed
 
 variable [CompleteSpace F]

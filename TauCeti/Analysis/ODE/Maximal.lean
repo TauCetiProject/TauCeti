@@ -60,8 +60,9 @@ set `U ⊆ ℝ × E` of times and states.
 * `TauCeti.eqOn_odeMaximalSolution`: every solution in `U` through `(t₀, x₀)` on an open interval
   around `t₀` is a restriction of the maximal solution, whose interval contains its own
   (`TauCeti.Ioo_subset_odeMaximalInterval`).
-* `TauCeti.hasDerivAt_odeMaximalSolution` and `TauCeti.mem_of_mem_odeMaximalInterval`: the
-  maximal solution is a solution in `U` on its interval.
+* `TauCeti.hasDerivAt_odeMaximalSolution` and
+  `TauCeti.prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval`: the maximal solution is a
+  solution in `U` on its interval.
 * `TauCeti.neg_odeMaximalInterval` and `TauCeti.odeMaximalSolution_neg`: time reversal maps the
   maximal interval and solution to those of the time-reversed equation in the reflected set.
 * `TauCeti.not_mapClusterPt_nhdsLT_odeMaximalSolution` and
@@ -247,7 +248,8 @@ theorem odeMaximalSolution_self : odeMaximalSolution V U t₀ x₀ t₀ = x₀ :
   · exact odeMaximalSolution_of_notMem h
 
 /-- On the maximal interval of existence, the graph of the maximal solution lies in `U`. -/
-theorem mem_of_mem_odeMaximalInterval (h : t ∈ odeMaximalInterval V U t₀ x₀) :
+theorem prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval
+    (h : t ∈ odeMaximalInterval V U t₀ x₀) :
     (t, odeMaximalSolution V U t₀ x₀ t) ∈ U := by
   obtain ⟨z, _, _, hz, _, _, ht, heq⟩ := exists_odeMaximalSolution_eq h
   exact heq ▸ (hz t ht).2
@@ -279,7 +281,7 @@ private theorem exists_gt_mem_odeMaximalInterval (hU : IsOpen U) {c : ℝ} {δ :
     refine fun t ht ↦ ⟨hδ t ⟨ht.1, ht.2.trans_le (min_le_left _ _)⟩, ?_⟩
     rcases lt_or_ge t b with htb | htb
     · rw [hδeq ⟨ht.1, htb⟩]
-      exact mem_of_mem_odeMaximalInterval (hsub ⟨ht.1, htb⟩)
+      exact prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hsub ⟨ht.1, htb⟩)
     · refine hεU t ?_
       rw [Metric.mem_ball, Real.dist_eq, abs_lt]
       constructor <;> linarith [ht.2.trans_le (min_le_right c (b + ε))]
