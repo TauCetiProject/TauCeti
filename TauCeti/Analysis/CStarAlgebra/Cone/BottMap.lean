@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
-public import TauCeti.Algebra.Algebra.Unitization
 public import TauCeti.Analysis.Normed.Algebra.Exponential.BottLoop
 import TauCeti.Analysis.CStarAlgebra.Projection.Perturbation
 import TauCeti.Topology.Algebra.Star.Unitary
@@ -31,7 +30,7 @@ The loop `f_e f_p⋆` over `(SA)⁺` is the **Bott loop** `Matrix.suspensionBott
 `1 + x` whose components `x` in `SA` are `t ↦ (f_e(t) f_p(t)⋆ - 1)` read in `A`. Its value at
 `t ∈ (0, 1)` is `f_e(t) f_p(-t) = f_e(t) f_p(t)⋆` (`IsStarProjection.suspensionBottLoop_map_eval`),
 where `f_e = TauCeti.bottLoop e` is the positive Bott loop of `e` in the algebra `Mₙ(A⁺)` and
-`p` is the image of `e` under the scalar part `Unitization.scalarStarAlgHom`. It is unitary
+`p` is the image of `e` under the scalar part `Unitization.starMap 0`. It is unitary
 (`IsStarProjection.suspensionBottLoop_mem_unitary`), depends continuously on `e`
 (`Matrix.continuous_suspensionBottLoop`), is compatible with block sums, relabelling and star
 homomorphisms, and is the identity for scalar projections
@@ -81,10 +80,15 @@ namespace TauCeti
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- The scalar part `Unitization.starMap 0` sends `(r, a)` to `(r, 0)`. -/
+private theorem starMap_zero_apply (x : Unitization ℂ A) :
+    Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A) x = Unitization.inl x.fst := by
+  ext <;> simp
+
 /-- The pointwise loop `t ↦ f_x(t) f_{s(x)}(-t)`, where `f_y = TauCeti.bottLoop y` is the positive
 Bott loop and `s(x)` is the scalar part of `x`. -/
 private def loopAt (x : Matrix n n (Unitization ℂ A)) (t : ℝ) : Matrix n n (Unitization ℂ A) :=
-  bottLoop x t * bottLoop (x.map (Unitization.scalarStarAlgHom ℂ A)) (-t)
+  bottLoop x t * bottLoop (x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A))) (-t)
 
 private theorem loopAt_zero (x : Matrix n n (Unitization ℂ A)) : loopAt x 0 = 1 := by
   rw [loopAt, neg_zero, bottLoop_zero, bottLoop_zero, one_mul]
@@ -95,9 +99,9 @@ private theorem loopAt_one (x : Matrix n n (Unitization ℂ A)) : loopAt x 1 = 1
 private theorem continuous_loopAt :
     Continuous fun p : Matrix n n (Unitization ℂ A) × ℝ ↦ loopAt p.1 p.2 := by
   have hs : Continuous fun x : Matrix n n (Unitization ℂ A) ↦
-      x.map (Unitization.scalarStarAlgHom ℂ A) :=
+      x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) :=
     continuous_id.matrix_map (by
-      simp only [funext (Unitization.scalarStarAlgHom_apply (R := ℂ) (A := A))]
+      simp only [funext (starMap_zero_apply (A := A))]
       fun_prop)
   simp only [loopAt, bottLoop_def]
   fun_prop
@@ -115,36 +119,38 @@ private theorem loopAt_snd_eq_zero {x : Matrix n n (Unitization ℂ A)} {t : ℝ
 /-- A unital star homomorphism commuting with the scalar parts commutes with the loop. -/
 private theorem loopAt_map {B : Type*} [NonUnitalCStarAlgebra B]
     (ψ : Unitization ℂ A →⋆ₐ[ℂ] Unitization ℂ B)
-    (hψ : ∀ a, ψ (Unitization.scalarStarAlgHom ℂ A a) = Unitization.scalarStarAlgHom ℂ B (ψ a))
+    (hψ : ∀ a, ψ (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A) a) =
+      Unitization.starMap (0 : B →⋆ₙₐ[ℂ] B) (ψ a))
     (x : Matrix n n (Unitization ℂ A)) (t : ℝ) : (loopAt x t).map ψ = loopAt (x.map ψ) t := by
   have hm (M : Matrix n n (Unitization ℂ A)) :
       M.map ψ = (ψ : Unitization ℂ A →ₐ[ℂ] Unitization ℂ B).mapMatrix M :=
     (AlgHom.mapMatrix_apply _ M).symm
-  have hs : (x.map (Unitization.scalarStarAlgHom ℂ A)).map ψ =
-      (x.map ψ).map (Unitization.scalarStarAlgHom ℂ B) := by
+  have hs : (x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A))).map ψ =
+      (x.map ψ).map (Unitization.starMap (0 : B →⋆ₙₐ[ℂ] B)) := by
     simp only [Matrix.map_map, Function.comp_def, hψ]
   rw [loopAt, loopAt, bottLoop_def, bottLoop_def, bottLoop_def, bottLoop_def, ← hs, hm, hm, hm]
   simp only [map_mul, map_add, map_sub, map_smul, map_one]
 
-private theorem loopAt_eq_one_of_map_scalarStarAlgHom {x : Matrix n n (Unitization ℂ A)}
-    (hx : IsIdempotentElem x) (hxs : x.map (Unitization.scalarStarAlgHom ℂ A) = x) (t : ℝ) :
+private theorem loopAt_eq_one_of_map_starMap_zero {x : Matrix n n (Unitization ℂ A)}
+    (hx : IsIdempotentElem x) (hxs : x.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) = x)
+    (t : ℝ) :
     loopAt x t = 1 := by
   rw [loopAt, hxs, bottLoop_mul_bottLoop_neg hx]
 
-private theorem map_scalarStarAlgHom_loopAt {x : Matrix n n (Unitization ℂ A)}
+private theorem map_starMap_zero_loopAt {x : Matrix n n (Unitization ℂ A)}
     (hx : IsStarProjection x) (t : ℝ) :
-    (loopAt x t).map (Unitization.scalarStarAlgHom ℂ A) = 1 := by
-  rw [loopAt_map (Unitization.scalarStarAlgHom ℂ A) (fun _ ↦ rfl)]
-  refine loopAt_eq_one_of_map_scalarStarAlgHom
-    (hx.matrix_map (Unitization.scalarStarAlgHom ℂ A)).isIdempotentElem ?_ t
+    (loopAt x t).map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) = 1 := by
+  rw [loopAt_map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) (fun _ ↦ rfl)]
+  refine loopAt_eq_one_of_map_starMap_zero
+    (hx.matrix_map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A))).isIdempotentElem ?_ t
   rw [Matrix.map_map]
   exact congrArg _ (funext fun a ↦ by simp)
 
 private theorem map_fst_loopAt {x : Matrix n n (Unitization ℂ A)}
     (hx : IsStarProjection x) (t : ℝ) : (loopAt x t).map (fun a ↦ a.fst) = 1 := by
   ext i j
-  have h := congr_fun₂ (map_scalarStarAlgHom_loopAt hx t) i j
-  simp only [Matrix.map_apply, Unitization.scalarStarAlgHom_apply, Matrix.one_apply] at h ⊢
+  have h := congr_fun₂ (map_starMap_zero_loopAt hx t) i j
+  simp only [Matrix.map_apply, starMap_zero_apply, Matrix.one_apply] at h ⊢
   split_ifs at h ⊢ <;> simpa using congrArg (fun a : Unitization ℂ A ↦ a.fst) h
 
 private theorem continuous_loopEntryI (x : Matrix n n (Unitization ℂ A)) (i j : n) :
@@ -239,7 +245,7 @@ theorem _root_.IsStarProjection.suspensionBottLoop_map_eval {e : Matrix n n (Uni
     (he : IsStarProjection e) (t : Ioo (0 : ℝ) 1) :
     e.suspensionBottLoop.map
         (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t)) =
-      bottLoop e t * bottLoop (e.map (Unitization.scalarStarAlgHom ℂ A)) (-t) := by
+      bottLoop e t * bottLoop (e.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A))) (-t) := by
   rw [suspensionBottLoop_map_eval', Matrix.one_add_map_inr_map_snd (map_fst_loopAt he t), loopAt]
 
 /-- **The Bott loop of a projection is unitary.** -/
@@ -258,8 +264,9 @@ theorem _root_.IsStarProjection.suspensionBottLoop_mem_unitary {e : Matrix n n (
           (Unitization.starMap (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A t))) := by
     simp only [star_eq_conjTranspose]
     exact conjTranspose_map _ fun a ↦ map_star _ a
-  have hu (t : ℝ) : bottLoop e t * bottLoop (e.map (Unitization.scalarStarAlgHom ℂ A)) (-t) ∈
-      unitary (Matrix n n (Unitization ℂ A)) :=
+  have hu (t : ℝ) :
+      bottLoop e t * bottLoop (e.map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A))) (-t) ∈
+        unitary (Matrix n n (Unitization ℂ A)) :=
     mul_mem (he.bottLoop_mem_unitary t) ((he.matrix_map _).bottLoop_mem_unitary (-t))
   rw [Unitary.mem_iff]
   constructor <;> refine hext fun t ↦ ?_ <;>
@@ -331,13 +338,14 @@ theorem _root_.IsStarProjection.suspensionBottLoop_map_algebraMap {q : Matrix n 
     (q.map (algebraMap ℂ (Unitization ℂ A))).suspensionBottLoop = 1 := by
   have hq' : IsStarProjection (q.map (algebraMap ℂ (Unitization ℂ A))) :=
     hq.matrix_map (StarAlgHom.ofId ℂ (Unitization ℂ A))
-  have hs : (q.map (algebraMap ℂ (Unitization ℂ A))).map (Unitization.scalarStarAlgHom ℂ A) =
-      q.map (algebraMap ℂ (Unitization ℂ A)) := by
+  have hs :
+      (q.map (algebraMap ℂ (Unitization ℂ A))).map (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)) =
+        q.map (algebraMap ℂ (Unitization ℂ A)) := by
     ext i j : 1
     simp [Matrix.map_apply, Unitization.algebraMap_eq_inl]
   ext i j : 1
   rw [suspensionBottLoop_apply, loopEntry_eq_zero fun t ↦
-    loopAt_snd_eq_zero (loopAt_eq_one_of_map_scalarStarAlgHom hq'.isIdempotentElem hs t) i j]
+    loopAt_snd_eq_zero (loopAt_eq_one_of_map_starMap_zero hq'.isIdempotentElem hs t) i j]
   simp
 
 /-- The Bott loop of the zero matrix is the identity. -/

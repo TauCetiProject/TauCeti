@@ -62,8 +62,6 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.fstHom_comp_mapScalars`, `Unitization.mapScalars_map`: change of scalars lies over
   `algebraMap R S` on the augmentations and commutes with `Unitization.map`.
 * `Unitization.fstStarAlgHom`: the augmentation `(r, a) ↦ r` as a star algebra homomorphism.
-* `Unitization.scalarStarAlgHom`: the scalar part `(r, a) ↦ (r, 0)` as a unital star algebra
-  endomorphism.
 * `Unitization.fstAlgEquivOfSubsingleton`, `Unitization.fstStarAlgEquivOfSubsingleton`: when `A`
   is a subsingleton, the augmentation `Unitization.fstHom` upgrades to an algebra (or `⋆`-algebra)
   equivalence onto `R`.
@@ -394,25 +392,6 @@ theorem fstStarAlgHom_apply (x : Unitization R A) : fstStarAlgHom R A x = x.fst 
   (rfl)
 
 end Augmentation
-
-section ScalarPart
-
-variable (R A : Type*) [CommSemiring R] [StarRing R] [NonUnitalSemiring A] [StarRing A]
-  [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A]
-
-/-- The scalar part `(r, a) ↦ (r, 0)` of the unitization, the augmentation followed by the
-inclusion of scalars, as a unital star algebra endomorphism. -/
-def scalarStarAlgHom : Unitization R A →⋆ₐ[R] Unitization R A :=
-  (StarAlgHom.ofId R (Unitization R A)).comp (fstStarAlgHom R A)
-
-variable {R A}
-
-/-- The scalar part sends `(r, a)` to `(r, 0)`. -/
-@[simp]
-theorem scalarStarAlgHom_apply (x : Unitization R A) : scalarStarAlgHom R A x = inl x.fst := by
-  simp [scalarStarAlgHom, algebraMap_eq_inl]
-
-end ScalarPart
 
 section Subsingleton
 
