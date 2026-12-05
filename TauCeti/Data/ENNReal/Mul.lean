@@ -33,10 +33,13 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
 * `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
   `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
-  `ENNReal.le_mul_add_mul_of_le`, `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
+  `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
   `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
+* `ENNReal.le_mul_add_mul_of_le`: combines a chain of `ℝ≥0∞` bounds `X ≤ L Y`,
+  `Y ≤ C₀ (g' + W w')`, `g' ≤ L g`, `W ≤ c V`, and `w' ≤ L w` (with `1 ≤ c`) into
+  `X ≤ L² C₀ c (g + V w)`.
 * `ENNReal.le_ofReal_mul_add_ofReal_mul_of_toReal_le`: a real linear bound between finite
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite

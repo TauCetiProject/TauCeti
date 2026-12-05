@@ -36,7 +36,10 @@ chain rule `∇(u ∘ Φ) = DΦᵀ (∇u ∘ Φ)` almost everywhere, which for `
 
 (`TauCeti.W1p.gradient_compShearAlongEquivL_ae`). With `E = ℝⁿ`, `ν` a standard basis vector and
 `γ` a Lipschitz function of the other `n - 1` coordinates, this is the shear that moves one
-coordinate by a Lipschitz function of the others.
+coordinate by a Lipschitz function of the others. Separately, when `γ` is differentiable with
+`‖Dγ‖ ≤ K`, any `v ∈ W^{1,p}(U')` whose gradient is `DΦ* (∇u ∘ Φ)` a.e. on `U'` satisfies the
+`L^q` gradient transfer `∇v ∈ L^q(t)` and `‖∇v‖_{L^q(t)} ≤ (1 + K) ‖∇u‖_{L^q(S)}` on every
+`t ⊆ U' ∩ Φ⁻¹(S)` (`TauCeti.W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong`).
 
 On the product `ℝ × E`, graph flattening `Φ (t, y) = (t - γ y, y)` (`TauCeti.graphFlattening`) is
 the shear along the normal direction `(1, 0)` by `-γ (·).snd`
@@ -68,8 +71,10 @@ adjoint is `g ↦ g + ⟪ν, g⟫ ∇γ`. For graph flattening the height `-γ (
 
 * `TauCeti.W1p.compShearAlongEquivL`: precomposition with a Lipschitz shear, with
   `TauCeti.W1p.value_compShearAlongEquivL_ae`, `TauCeti.W1p.gradient_compShearAlongEquivL_ae`,
-  `TauCeti.W1p.norm_compShearAlongEquivL_le`, `TauCeti.W1p.compShearAlongEquivL_symm`, and
-  `TauCeti.W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong`.
+  `TauCeti.W1p.norm_compShearAlongEquivL_le` and `TauCeti.W1p.compShearAlongEquivL_symm`.
+* `TauCeti.W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong`: for a differentiable shear with
+  `‖Dγ‖ ≤ K`, transfers `∇u ∈ L^q(S)` to `∇v ∈ L^q(t)` with factor `1 + K` for any `v` whose
+  gradient is `DΦ* (∇u ∘ Φ)` a.e. on `U'`.
 * `TauCeti.W1p.compGraphFlatteningEquivL`: precomposition with graph flattening, with
   `TauCeti.W1p.value_compGraphFlatteningEquivL_ae`,
   `TauCeti.W1p.gradient_compGraphFlatteningEquivL_ae`,
