@@ -47,7 +47,8 @@ The proof follows Tao and Vu. Let `H` be the progression with the dimensions of 
 and its translates of `S` are disjoint, so `#W #S ≤ #(H + S)`
 (`Finset.exists_isCover_card_mul_card_le_card_add`). The pigeonhole principle for differences
 (`Metric.IsCover.card_le_card_filter_norm_le_mul_card`, then
-`Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall` inside the span of the generators)
+`Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall_of_subset_submodule` for the span of
+the generators)
 gives `#Q ≤ 12 ^ r 17 ^ d #W #(Q ∩ B(0, 1))`. Tao and Vu take a `1`-net of `Q / 2` and refine it
 to a `2`-net; covering `Q / 4` directly avoids the refinement. A greedy choice gives
 `J ⊆ [-k, k]` with `2 k + 1 ≤ #J (#L + 1)` such that the differences of distinct elements of `J`
@@ -78,36 +79,29 @@ private theorem card_filter_sub_le_mul_card_filter [NormedSpace ℝ E] (v : ι �
     (#{x ∈ symmetricGAP v (fun i ↦ N i / 4) - symmetricGAP v (fun i ↦ N i / 4) |
         ‖x‖ ≤ 2 * ((2 : ℝ≥0) : ℝ)} : ℝ) ≤
       17 ^ finrank ℝ (Submodule.span ℝ (Set.range v)) * #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1} := by
-  classical
   set V := Submodule.span ℝ (Set.range v)
   have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range v)
   set H := symmetricGAP v fun i ↦ N i / 4
   set D := {x ∈ H - H | ‖x‖ ≤ 2 * ((2 : ℝ≥0) : ℝ)}
-  have hsub : H - H - (H - H) ⊆ symmetricGAP v N := by
+  have hsub : D - D ⊆ symmetricGAP v N := by
+    refine (sub_subset_sub (filter_subset _ _) (filter_subset _ _)).trans ?_
     rw [symmetricGAP_sub, symmetricGAP_sub]
     exact symmetricGAP_mono v fun i ↦ by simp only [Pi.add_apply]; omega
-  have hDV : ∀ x ∈ D, x ∈ V := fun x hx ↦ by
-    have hx' := (mem_filter.1 hx).1
+  have hDV : (D : Set E) ⊆ V := fun x hx ↦ by
+    have hx' := (mem_filter.1 (mem_coe.1 hx)).1
     rw [symmetricGAP_sub] at hx'
     obtain ⟨n, -, rfl⟩ := mem_symmetricGAP.1 hx'
     exact Submodule.sum_mem _ fun i _ ↦ zsmul_mem (Submodule.subset_span (Set.mem_range_self i)) _
-  have h := card_le_mul_card_filter_norm_le_of_subset_closedBall (E := V)
-    (A := D.subtype (· ∈ V)) (x := 0) (R := 2 * 2) (r := 2⁻¹) (by norm_num) fun x hx ↦ by
-      simpa using (mem_filter.1 (mem_subtype.1 (mem_coe.1 hx))).2
-  rw [card_subtype, filter_true_of_mem hDV] at h
-  have hDD : #{y ∈ D.subtype (· ∈ V) - D.subtype (· ∈ V) | ‖y‖ ≤ 2 * ((2⁻¹ : ℝ≥0) : ℝ)} ≤
-      #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1} := by
-    refine card_le_card_of_injOn Subtype.val (fun y hy ↦ ?_) Subtype.val_injective.injOn
-    obtain ⟨hy, hy1⟩ := mem_filter.1 (mem_coe.1 hy)
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_sub.1 hy
-    refine mem_coe.2 (mem_filter.2 ⟨?_, ?_⟩)
-    · rw [Submodule.coe_sub]
-      exact hsub (sub_mem_sub (mem_filter.1 (mem_subtype.1 ha)).1
-        (mem_filter.1 (mem_subtype.1 hb)).1)
-    · exact (Submodule.norm_coe (a - b)).trans_le (hy1.trans_eq (by norm_num))
-  refine h.trans ?_
-  gcongr
-  norm_num
+  have hD : (D : Set E) ⊆ closedBall 0 (2 * 2 : ℝ≥0) := fun x hx ↦ by
+    rw [mem_closedBall_zero_iff]
+    exact (mem_filter.1 (mem_coe.1 hx)).2.trans_eq (by norm_num)
+  have h := card_le_mul_card_filter_norm_le_of_subset_closedBall_of_subset_submodule
+    (r := 2⁻¹) (by norm_num) hD hDV V.zero_mem
+  have h17 : 1 + 2 * ((2 * 2 : ℝ≥0) : ℝ) / ((2⁻¹ : ℝ≥0) : ℝ) = 17 := by norm_num
+  have h1 : 2 * ((2⁻¹ : ℝ≥0) : ℝ) = 1 := by norm_num
+  rw [h17, h1] at h
+  exact h.trans (mul_le_mul_of_nonneg_left
+    (mod_cast card_le_card (filter_subset_filter _ hsub)) (by positivity))
 
 /-- If every element of `S` has norm at most `1`, then
 `#Q #S ≤ 12 ^ r 17 ^ d #(H + S) #(Q ∩ B(0, 1))`, where `H` is the progression with the dimensions
@@ -121,7 +115,7 @@ private theorem card_symmetricGAP_mul_card_le [NormedSpace ℝ E] (v : ι → E)
         #{x ∈ symmetricGAP v N | ‖x‖ ≤ 1} := by
   set H := symmetricGAP v fun i ↦ N i / 4
   obtain ⟨W, -, hW, -, hWS⟩ := H.exists_isCover_card_mul_card_le_card_add (ρ := 1) (S := S)
-    fun x hx ↦ by simpa using hS x hx
+    fun x hx ↦ (hS x hx).trans_eq NNReal.coe_one.symm
   rw [mul_one] at hW
   calc (#(symmetricGAP v N) * #S : ℝ) ≤ 12 ^ Fintype.card ι * #H * #S := by
         gcongr
@@ -203,8 +197,9 @@ seminormed space, let `d` be the dimension of the span of its generators, let
 `Q' = Q + {-k z, …, k z}`, and suppose that the dispersion `#Q' / #(Q' ∩ B(0, 1))` of `Q'` is at
 most `l` times the dispersion `#Q / #(Q ∩ B(0, 1))` of `Q`. Then the set `L` of integers `j` with
 `|j| ≤ 2 k` and `‖j z - q‖ ≤ 2` for some `q ∈ Q` satisfies
-`2 k + 1 ≤ 2 · 24 ^ r · 17 ^ d · l · (#L + 1)`. Tao and Vu count the integers `j` with `j z` near
-the progression `2 Q` with doubled dimensions, a set containing `L`. -/
+`2 k + 1 ≤ 2 · 24 ^ r · 17 ^ d · l · (#L + 1)`. Tao and Vu count the integers `j` with `|j| ≤ 2 k`
+and `j z` within distance `2` of the progression `2 Q` with doubled dimensions. Since `Q ⊆ 2 Q`,
+their set of integers contains `L`, so this lower bound on `#L` implies theirs. -/
 theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [NormedSpace ℝ E]
     (v : ι → E) (N : ι → ℕ) (z : E) (k : ℕ) {l : ℝ}
     (hl : (#(symmetricGAP v N + symmetricGAP (fun _ : Unit ↦ z) fun _ ↦ k) : ℝ) /
@@ -247,6 +242,7 @@ theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [
   have hl0 : 0 ≤ l :=
     nonneg_of_mul_nonneg_left ((div_nonneg (Nat.cast_nonneg _) hS.le).trans hl) (div_pos hQ0 hB)
   rw [← mul_div_assoc, div_le_div_iff₀ hS hB] at hl
+  have h24 : (24 : ℝ) = 2 * 12 := by norm_num
   have hJ' : (#J : ℝ) ≤ 2 * 24 ^ Fintype.card ι * 17 ^ d * l := by
     refine le_of_mul_le_mul_right ?_ (mul_pos hHS hB)
     calc (#J : ℝ) * (#(H + S) * #B) = #J * #(H + S) * #B := by ring
@@ -256,7 +252,7 @@ theorem two_mul_add_one_le_mul_card_filter_add_one_of_symmetricGAP_card_div_le [
       _ ≤ 2 ^ (Fintype.card ι + 1) * (l * (12 ^ Fintype.card ι * 17 ^ d * #(H + S) * #B)) := by
         gcongr
       _ = 2 * 24 ^ Fintype.card ι * 17 ^ d * l * (#(H + S) * #B) := by
-        rw [show (24 : ℝ) = 2 * 12 by norm_num, mul_pow, pow_succ]
+        rw [h24, mul_pow, pow_succ]
         ring
   calc (2 * k + 1 : ℝ) ≤ #J * (#L + 1) := by
         exact_mod_cast (Int.card_Icc_neg_natCast_natCast k).symm.trans_le hJcard

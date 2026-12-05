@@ -41,8 +41,8 @@ drives the polynomial lower bound for the least singular value of a random matri
 
 * `TauCeti.mem_symmetricGAP`: membership in terms of coefficient vectors.
 * `TauCeti.neg_mem_symmetricGAP`: the progression is symmetric.
-* `TauCeti.symmetricGAP_unique`: a progression with a single generator `z` and dimension `k` is
-  the set of multiples `j • z` with `|j| ≤ k`.
+* `TauCeti.symmetricGAP_subsingleton`: a progression with a single generator `z` and dimension `k`
+  is the set of multiples `j • z` with `|j| ≤ k`.
 * `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add`: the sumset of two
   progressions with the same generators is the progression with the summed dimensions.
 * `TauCeti.neg_symmetricGAP` and `TauCeti.symmetricGAP_sub`: the progression is invariant under
@@ -136,18 +136,18 @@ theorem zsmul_mem_symmetricGAP (v : ι → G) {N : ι → ℕ} {i : ι} {k : ℤ
     · simp [Pi.single_eq_of_ne hj]
   · rw [Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj], Pi.single_eq_same]
 
-/-- A symmetric progression with a single generator `z` and dimension `k` is the set of multiples
-`j • z` with `|j| ≤ k`. -/
-theorem symmetricGAP_unique {κ : Type*} [Fintype κ] [DecidableEq κ] [Unique κ] (u : κ → G)
-    (M : κ → ℕ) :
-    symmetricGAP u M = (Icc (-(M default : ℤ)) (M default)).image fun j ↦ j • u default := by
+/-- A symmetric progression with a single generator `z = u i` and dimension `k = M i`, indexed by a
+subsingleton type containing `i`, is the set of multiples `j • z` with `|j| ≤ k`. -/
+theorem symmetricGAP_subsingleton {κ : Type*} [Fintype κ] [DecidableEq κ] [Subsingleton κ]
+    (u : κ → G) (M : κ → ℕ) (i : κ) :
+    symmetricGAP u M = (Icc (-(M i : ℤ)) (M i)).image fun j ↦ j • u i := by
   ext x
-  simp only [mem_symmetricGAP, mem_image, mem_Icc, Fintype.sum_unique, ← abs_le]
+  simp only [mem_symmetricGAP, mem_image, mem_Icc, Fintype.sum_subsingleton _ i, ← abs_le]
   constructor
   · rintro ⟨n, hn, rfl⟩
-    exact ⟨n default, hn default, rfl⟩
+    exact ⟨n i, hn i, rfl⟩
   · rintro ⟨j, hj, rfl⟩
-    exact ⟨fun _ ↦ j, fun i ↦ by rwa [Unique.eq_default i], rfl⟩
+    exact ⟨fun _ ↦ j, fun i' ↦ by rwa [Subsingleton.elim i' i], rfl⟩
 
 /-- A symmetric progression is invariant under negation. -/
 @[simp]
@@ -202,7 +202,6 @@ open scoped Pointwise in
 /-- Placing two families of generators side by side, over the disjoint union of their index
 types, gives the sumset of the two progressions. In particular, adjoining a new generator `z`
 with dimension `k` to a progression `Q` gives `Q + {-k z, …, k z}`. -/
-@[simp]
 theorem symmetricGAP_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ] (v : ι → G) (u : κ → G)
     (N : ι → ℕ) (M : κ → ℕ) :
     symmetricGAP (Sum.elim v u) (Sum.elim N M) = symmetricGAP v N + symmetricGAP u M := by
