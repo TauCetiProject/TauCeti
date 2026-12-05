@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 public import TauCeti.AlgebraicGeometry.VectorBundle.EulerCharacteristic
-import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import Mathlib.CategoryTheory.Monoidal.Preadditive
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
@@ -86,16 +85,13 @@ private theorem subsingleton_cohomology_succ_tensor_cokernel (n : ℕ) :
       (cokernel (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) : X.Modules))
         (n + 1)) := by
   have := f.subsingleton_cohomology_succ_cokernel_unitToPushforwardObjUnit hX n
-  let H := cohomologyFunctor X (n + 1)
-  let Q : X.Modules := cokernel (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom)
-  -- `H.obj Q` is `Hⁿ⁺¹(X, Q)` as an abelian group, both `cohomologyFunctor` and `Cohomology`
-  -- being abbreviations for `CategoryTheory.Sheaf.H` of the underlying abelian sheaf.
-  have hQ : IsZero (H.obj Q) := @AddCommGrpCat.isZero_of_subsingleton (H.obj Q) this
-  -- The biproduct of the zero groups `Hⁿ⁺¹(X, Q)` is zero.
-  have hsum : IsZero (⨁ fun _ : Fin r ↦ H.obj Q) :=
-    (IsZero.iff_id_eq_zero _).mpr (biproduct.hom_ext _ _ fun _ ↦ hQ.eq_of_tgt _ _)
-  exact (AddCommGrpCat.subsingleton_of_isZero
-    (hsum.of_iso (H.mapIso (tensorCokernelIsoBiproduct E hX f) ≪≫ H.mapBiproduct _)))
+  -- Any base ring will do for `cohomologyBiproductLinearEquiv`; take the global sections of `X`.
+  let : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  have hsum : Subsingleton (Cohomology (⨁ fun _ : Fin r ↦
+      (cokernel (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) : X.Modules))
+        (n + 1)) :=
+    (cohomologyBiproductLinearEquiv Γ(X, ⊤) _ (n + 1)).injective.subsingleton
+  exact (subsingleton_cohomology_congr (tensorCokernelIsoBiproduct E hX f).symm (n + 1)).mp hsum
 
 variable [IsSchemeTheoreticallyDominant f]
 
