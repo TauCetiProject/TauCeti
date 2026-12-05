@@ -11,7 +11,6 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 
 /-!
 # The Euler–Maclaurin summation formula
@@ -40,8 +39,6 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
   also viewed in `ℂ`, hence `O(1)` along every filter.
 * `TauCeti.exists_norm_bernoulliFun_fract_le`: every periodic Bernoulli function `Bₖ({x})` is
   bounded.
-* `TauCeti.tendsto_sum_Icc_sin_div_bernoulliFun_one_fract`: the ordered sine sums converge
-  to `-B₁({x})` off the integers.
 * `IntervalIntegrable.bernoulliFun_fract_smul`: the remainder integrands
   `Bₖ({x}) g(x)` are interval integrable whenever `g` is.
 * `TauCeti.sum_Icc_eq_eulerMaclaurin_of_hasDerivAt`: the formula of any order `k ≥ 1`, for a
@@ -118,35 +115,6 @@ theorem isBigO_bernoulliFun_one_fract (l : Filter ℝ) :
     (fun x ↦ bernoulliFun 1 (Int.fract x)) =O[l] fun _ ↦ (1 : ℝ) :=
   Asymptotics.IsBigO.of_bound (1 / 2) (Filter.Eventually.of_forall fun x ↦ by
     simpa only [Real.norm_eq_abs, norm_one, mul_one] using abs_bernoulliFun_one_fract_le x)
-
-open scoped Topology in
-/-- Away from integer arguments, the ordered partial sums of `sin(2πnx)/(nπ)` converge to
-the negative of the first periodic Bernoulli function. -/
-theorem tendsto_sum_Icc_sin_div_bernoulliFun_one_fract {x : ℝ}
-    (hx : x ∉ Set.range (Int.cast : ℤ → ℝ)) :
-    Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.Icc 1 N,
-      Real.sin (n * (2 * Real.pi * x)) / (n * Real.pi))
-      Filter.atTop (𝓝 (-bernoulliFun 1 (Int.fract x))) := by
-  have hf : 0 < Int.fract x :=
-    (Int.fract_nonneg x).lt_of_ne (Int.fract_ne_zero_iff.mpr hx).symm
-  have hθ : 2 * Real.pi * Int.fract x ∈ Set.Ioo 0 (2 * Real.pi) :=
-    ⟨by positivity, mul_lt_of_lt_one_right (by positivity) (Int.fract_lt_one x)⟩
-  have hsin (n : ℕ) : Real.sin ((n : ℝ) * (2 * Real.pi * x)) =
-      Real.sin (n * (2 * Real.pi * Int.fract x)) := by
-    conv_lhs => rw [← Int.fract_add_floor x]
-    have hphase : (n : ℝ) * (2 * Real.pi * (Int.fract x + ↑⌊x⌋)) =
-        n * (2 * Real.pi * Int.fract x) + (↑((n : ℤ) * ⌊x⌋) : ℝ) * (2 * Real.pi) := by
-      push_cast
-      ring
-    rw [hphase, Real.sin_add_int_mul_two_pi]
-  have h := (Real.tendsto_sum_Icc_sin_mul_div hθ).div_const Real.pi
-  have hlimit : (Real.pi - 2 * Real.pi * Int.fract x) / 2 / Real.pi =
-      -bernoulliFun 1 (Int.fract x) := by
-    rw [bernoulliFun_one]
-    field_simp [Real.pi_ne_zero]
-    ring
-  refine (h.congr fun N ↦ ?_).trans_eq (congrArg nhds hlimit)
-  simp only [Finset.sum_div, div_div, hsin]
 
 /-- One integration by parts against a shifted Bernoulli polynomial on `[t, t + 1]`. -/
 private theorem integral_bernoulliFun_sub_smul {u u' : ℝ → E} {t : ℝ} (k : ℕ)
