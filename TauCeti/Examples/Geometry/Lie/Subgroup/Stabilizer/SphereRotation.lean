@@ -106,16 +106,11 @@ theorem coe_smul (θ : 𝕋) (x : sphere (0 : ℝ³) 1) :
   rw [smul_def, TauCeti.SphereRotation.coe_smul, AddChar.toMonoidHom_apply,
     AddCircle.toCircle_addChar, AddChar.coe_mk]
 
-/-- The rotation `(θ, x) ↦ θ • x` of the sphere is jointly smooth. -/
-local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (sphere (0 : ℝ³) 1) where
-  contMDiff_smul := by
-    have hθ : ContMDiff 𝓘(ℝ) (𝓡 1) ∞ fun θ : 𝕋 ↦ AddCircle.toCircle_addChar.toMonoidHom θ :=
-      (AddCircle.contMDiff_toCircle _ _).comp Multiplicative.contMDiff_toAdd
-    have hsmul : ContMDiff ((𝓡 1).prod (𝓡 2)) (𝓡 2) ∞
-        fun p : Circle × sphere (0 : ℝ³) 1 ↦ p.1 • p.2 :=
-      contMDiff_smul
-    simp_rw [smul_def]
-    exact hsmul.comp ((hθ.comp contMDiff_fst).prodMk contMDiff_snd)
+/-- The rotation `(θ, x) ↦ θ • x` of the sphere is jointly smooth: it is the smooth rotation
+action of `Circle` pulled back along the smooth homomorphism `θ ↦ e^{iθ}`. -/
+local instance circleContMDiffSMul : ContMDiffSMul 𝓘(ℝ) (𝓡 2) ∞ 𝕋 (sphere (0 : ℝ³) 1) :=
+  MulAction.contMDiffSMul_compHom (f := AddCircle.toCircle_addChar.toMonoidHom)
+    ((AddCircle.contMDiff_toCircle _ _).comp Multiplicative.contMDiff_toAdd)
 
 /-! ### The poles -/
 

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
@@ -299,11 +300,11 @@ theorem isMomentMap_momentMap :
   refine ⟨?_, SmoothTwoForm.IsNondegenerate.isHamiltonianVectorField_hamiltonianVectorField
     isSymplectic_sphereAreaForm.isNondegenerate _⟩
   have hlin : (fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![s, 0, 0]) =
-      (innerSL ℝ (toLp 2 ![s, 0, 0]) : ℝ³ →L[ℝ] ℝ) ∘ ι := by
+      fun y : S² ↦ inner ℝ (toLp 2 ![s, 0, 0]) (y : ℝ³) := by
     funext y
     simp [EuclideanSpace.inner_eq_star_dotProduct]
   rw [hlin]
-  exact (innerSL ℝ (toLp 2 ![s, 0, 0])).contDiff.contMDiff.comp contMDiff_coe_sphere
+  exact (contMDiff_inner_coe_sphere _).of_le le_top
 
 /-- **The rotating sphere is a Hamiltonian circle space**: the rotations of `S²` about the first
 axis preserve the area form, and the height `μ(x)(ξ) = x₀ Im (ι_* ξ)` is an invariant moment map
