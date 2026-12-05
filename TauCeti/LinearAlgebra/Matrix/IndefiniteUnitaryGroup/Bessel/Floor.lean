@@ -65,11 +65,23 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
 * `TauCeti.disjoint_floorFixingSubgroup_unipotentBelow`: `H_l ∩ 𝒩_{<l}` is trivial;
   `TauCeti.prod_ofFn_mem_unipotentBelow`: a product `x₀ ⋯ x_{j-1}` with `x_l ∈ 𝒩_l` lies in
   `𝒩_{<j}`; `TauCeti.mem_floorFixingSubgroup_succ`: an element of `Q_{l+1} ∩ H_l` that fixes `e*_l`
-  lies in `H_{l+1}`.
+  lies in `H_{l+1}`; `TauCeti.mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup`: an
+  element of `H_a` that fixes `e_a` lies in `Q_{a+1}`;
+  `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an element of `U` fixing every `e*_b` is
+  `1`.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
-  of `w_p`, and `w_p` commutes with `H_l`; `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`.
+  of `w_p`, and `w_p` commutes with `H_l`; `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`;
+  `TauCeti.splitWeylElement_congr`: `w_p` depends only on the `p_a` with `a < l`;
+  `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup`,
+  `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
+  Weyl elements of the first `a` and `a + 1` pairs fixes the floors below `a` and sends `e_a` to
+  `p_a e*_a`.
+* `TauCeti.frameMinor_inv_mul_splitWeylElement_mul_mul`: for `u, u' ∈ U`, `σ ∈ H_l` and
+  `j ≤ min(l + 1, ϱ)`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the
+  pivot `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends
+  `e_c` to `p_c e*_c` for `c < l`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -79,10 +91,15 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   at `e_a`, so that
   `TauCeti.mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floorFixingSubgroup`:
   the image of `e*_a` vanishes on the floors below `a`, is isotropic and pairs with `e_a` to `1`;
+  `TauCeti.smul_mulVec_single_inl_mem_of_mem_floorFixingSubgroup`: the same holds for
+  `x⁻¹ s e_a` when `s ∈ H_a` has the unit pivot `x = s_{e*_a, e_a}`;
   `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
+* `TauCeti.mem_besselCongruenceSubgroup_one`: `K_𝒪(1)` is the group of isometries that, with
+  their inverses, have entries in `𝒪`; `TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`:
+  `w_p ∈ K_𝒪(1)` when the `p_a` are units of a subring `𝒪` stable under the involution.
 * `TauCeti.mul_inv_mem_besselCongruenceSubgroup`: if `u h y` and `u' h' y` lie in `K_𝒪(g)` with
   `u, u' ∈ U` and `h, h' ∈ H`, then `h' h⁻¹ ∈ K_𝒪(g)`.
 * `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq`: given one `h₀ ∈ H` with
@@ -105,7 +122,12 @@ Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean` (declarat
 `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` (declarations
 `New.Floors.FloorGroups.prod_ofFn_mem_unipotentBelow`,
 `New.Floors.FloorGroups.inv_mul_mem_floorGroup_succ`,
-`New.Floors.FloorGroups.besselS_le_normalizer_besselU0`).
+`New.Floors.FloorGroups.besselS_le_normalizer_besselU0`). The leading minors of `w_p σ`, the
+dependence of `w_p` on its parameters and the integrality of `w_p` follow the file
+`src/Lib/DiscreteSeries/Bruhat/BigCell.lean` (declarations `New.Filling.coe_weylElem_mul`,
+`New.Filling.frameGram_weylElem_mul`, `New.Filling.leadingMinor_weylElem_mul`,
+`New.Filling.weylElem_congr`, `New.Filling.weylOn_mem_intGL`), as does the triviality of an
+element of `U` fixing every `e*_b`, which is used there.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -374,6 +396,46 @@ theorem mem_floorFixingSubgroup_succ {l : ℕ} {s : unitaryGroupOf (splitGram ϱ
     exact key ((splitLevel_middle _).trans_le (by omega)) (splitLevel_middle _).le
   · exact hfix b (by simpa using hj) i
 
+/-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
+theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
+    {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ floorFixingSubgroup ϱ T a)
+    (hga : ∀ i, ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+      (.inl a) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a)) :
+    g ∈ partialUnitriangularSubgroup ϱ T (a + 1) := by
+  have ha := a.isLt
+  refine mem_partialUnitriangularSubgroup.2 fun i j _ hj ↦ ?_
+  rcases hj with ⟨hjf, hjl⟩ | hj
+  · rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 hjf) with hjf | hjf
+    · exact (mem_floorFixingSubgroup ϱ T).1 hg i j hjf
+    -- The column `j` has floor `a` and level at most `a`, so it is `e_a`.
+    · rcases j with c | (m | ⟨⟩) | c
+      · obtain rfl : c = a := Fin.ext (by simpa using hjf)
+        exact hga i
+      · simp at hjf; omega
+      · simp at hjf; omega
+      · have hc := c.isLt
+        simp at hjf hjl; omega
+  · omega
+
+/-- An element of `U` that fixes every `e*_b` is `1`: by the isometry property its rows at the
+`e_b` are those of `1`, so it fixes the `e_b` too and lies in `H_ϱ ∩ 𝒩_{<ϱ}`. -/
+theorem eq_one_of_mem_besselU_of_forall_apply_eStar {y : unitaryGroupOf (splitGram ϱ T)}
+    (hy : y ∈ besselU ϱ T)
+    (h : ∀ (b : Fin ϱ) (i : BesselIndex ϱ κ),
+      ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+        (.inr (.inr b)) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr b))) :
+    y = 1 := by
+  refine Subgroup.disjoint_def.1 (disjoint_floorFixingSubgroup_unipotentBelow ϱ)
+    ((mem_floorFixingSubgroup ϱ T).2 fun i k hk ↦ ?_) ((unipotentBelow_eq_besselU le_rfl).ge hy)
+  rcases k with b | (m | ⟨⟩) | b
+  · by_cases hi : (b : ℕ) ≤ splitLevel i
+    · exact (mem_besselU_iff_forall_le ϱ T).1 hy i _ (by simpa using hi)
+    · obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hi) b.is_lt.le
+      exact apply_inl_row_of_forall_apply_eStar (h c) _
+  · simp at hk
+  · simp at hk
+  · exact h b i
+
 end Subgroups
 
 end TauCeti
@@ -591,7 +653,28 @@ theorem star_splitWeylMatrix :
     simp [Matrix.star_apply, diagonal_apply, Matrix.one_apply, eq_comm, apply_ite star] <;>
     split_ifs <;> simp_all
 
+/-- The Weyl matrix of the first `l` pairs depends only on the parameters `p_a` with `a < l`. -/
+theorem splitWeylMatrix_congr {q : Fin ϱ → Rˣ} (h : ∀ a : Fin ϱ, (a : ℕ) < l → p a = q a) :
+    splitWeylMatrix (μ := μ) ϱ l p = splitWeylMatrix ϱ l q := by
+  ext (a | i | a) (b | j | b) <;> simp only [splitWeylMatrix_inl_inl, splitWeylMatrix_inl_middle,
+    splitWeylMatrix_inl_eStar, splitWeylMatrix_middle_inl, splitWeylMatrix_middle_middle,
+    splitWeylMatrix_middle_eStar, splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle,
+    splitWeylMatrix_eStar_eStar, diagonal_apply] <;> split_ifs <;> simp_all
+
 variable [Fintype μ]
+
+/-- For a subring `𝒪` stable under `star`, the Weyl matrix of the first `l` pairs has entries in
+`𝒪` when `p_a` and `p_a⁻¹` lie in `𝒪` for `a < l`. -/
+theorem splitWeylMatrix_mem_matrix {𝒪 : Subring R} (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪)
+    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪) :
+    splitWeylMatrix (μ := μ) ϱ l p ∈ 𝒪.matrix := by
+  refine Subring.mem_matrix.2 fun i j ↦ ?_
+  rcases i with a | i | a <;> rcases j with b | j | b <;>
+    simp only [splitWeylMatrix_inl_inl, splitWeylMatrix_inl_middle,
+    splitWeylMatrix_inl_eStar, splitWeylMatrix_middle_inl, splitWeylMatrix_middle_middle,
+    splitWeylMatrix_middle_eStar, splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle,
+    splitWeylMatrix_eStar_eStar, diagonal_apply, Matrix.one_apply] <;>
+    (try split_ifs) <;> simp_all [Units.coe_star_inv]
 
 /-- Left multiplication by the Weyl matrix, in the row `e_a`. -/
 theorem splitWeylMatrix_mul_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (a : Fin ϱ)
@@ -699,6 +782,69 @@ section WeylFloor
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
+/-- The entry `(e_a, e_b)` of `J w_p σ`, for `σ ∈ H_l` and `a, b ≤ l` with `a, b < ϱ`: the leading
+block of order `min(l + 1, ϱ)` of the frame Gram matrix of `w_p σ` is diagonal, with the entries
+`p_a` for `a < l` and, when `l < ϱ`, the pivot `σ_{e*_l, e_l}` at `l`. -/
+theorem splitGram_mul_splitWeylElement_mul_apply_inl_inl {l : ℕ} (p : Fin ϱ → Rˣ)
+    {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T l) {a b : Fin ϱ}
+    (ha : (a : ℕ) ≤ l) (hb : (b : ℕ) ≤ l) :
+    (splitGram ϱ T * ((splitWeylElement l p T * σ : unitaryGroupOf (splitGram ϱ T)) :
+        GL (BesselIndex ϱ κ) R)) (.inl a) (.inl b) =
+      if a = b then
+        if (a : ℕ) < l then (p a : R) else
+          ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+            (.inr (.inr a)) (.inl a)
+      else 0 := by
+  rw [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, splitGram_mul_apply_inl,
+    splitWeylMatrix_mul_apply_eStar]
+  split_ifs with hal hab hab
+  · rw [apply_inl_row_of_mem_floorFixingSubgroup hσ hal, hab, Matrix.one_apply_eq, mul_one]
+  · rw [apply_inl_row_of_mem_floorFixingSubgroup hσ hal,
+      Matrix.one_apply_ne (by simpa using hab), mul_zero]
+  · rw [hab]
+  · -- `a = l`, so `b < l` and `σ` fixes `e_b`
+    have hbl : (b : ℕ) < l := by
+      have : (a : ℕ) ≠ b := fun h ↦ hab (Fin.ext h)
+      omega
+    rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ _ (by simpa using hbl),
+      Matrix.one_apply_ne (by simp)]
+
+/-- **The leading minors of `u⁻¹ w_p σ u'`.** For `u, u' ∈ U`, `σ ∈ H_l` and `j ≤ min(l + 1, ϱ)`,
+the leading minor `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a` for `a < min(j, l)`, times the
+pivot `σ_{e*_l, e_l}` when `j = l + 1`. -/
+theorem frameMinor_inv_mul_splitWeylElement_mul_mul {l : ℕ} (p : Fin ϱ → Rˣ)
+    {u u' σ : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T)
+    (hσ : σ ∈ floorFixingSubgroup ϱ T l) (j : Fin (ϱ + 2)) (hjϱ : (j : ℕ) ≤ ϱ)
+    (hj : (j : ℕ) ≤ l + 1) :
+    frameMinor T (((u⁻¹ * splitWeylElement l p T * σ * u' : unitaryGroupOf (splitGram ϱ T)) :
+        GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) j =
+      ∏ a : Fin j, if (a : ℕ) < l then (p (Fin.castLE hjϱ a) : R) else
+        ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+          (.inr (.inr (Fin.castLE hjϱ a))) (.inl (Fin.castLE hjϱ a)) := by
+  have h_coe : (((u⁻¹ * splitWeylElement l p T * σ * u' : unitaryGroupOf (splitGram ϱ T)) :
+      GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      (((u⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+      (((splitWeylElement l p T * σ : unitaryGroupOf (splitGram ϱ T)) :
+        GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
+      ((u' : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+    simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
+  -- The first `j` frame vectors are `e_a`, and the block of `J w_p σ` on them is diagonal.
+  rw [h_coe, frameMinor_inv_mul_mul_of_mem_besselU hu hu', frameMinor_def, ← det_diagonal]
+  congr 1
+  ext a b
+  have ha := a.isLt
+  have hb := b.isLt
+  rw [submatrix_apply, frameGram_apply,
+    besselFrame_eq_inl (b := Fin.castLE j.is_le a) (by simp; omega),
+    besselFrame_eq_inl (b := Fin.castLE j.is_le b) (by simp; omega),
+    splitGram_mul_splitWeylElement_mul_apply_inl_inl p hσ (by simp; omega) (by simp; omega),
+    diagonal_apply]
+  have hcast (c : Fin j) : (⟨(Fin.castLE j.is_le c : ℕ), by simp; omega⟩ : Fin ϱ) =
+      Fin.castLE hjϱ c := Fin.ext (by simp)
+  rw [hcast a, hcast b]
+  simp only [(Fin.castLE_injective hjϱ).eq_iff, Fin.val_castLE]
+
 /-- **The leading minors of a Weyl element.** For `j ≤ ϱ` and `j ≤ l`, the leading minor of order
 `j` of the frame Gram matrix of the Weyl element `w_p` of the first `l` pairs is `p₀ ⋯ p_{j-1}`. -/
 theorem frameMinor_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) (j : Fin (ϱ + 2))
@@ -706,21 +852,13 @@ theorem frameMinor_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) (j : Fin (ϱ 
     frameMinor T ((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) j =
       ∏ a : Fin j, (p (Fin.castLE hjϱ a) : R) := by
-  -- The first `j` frame vectors are `e_a`, which `w_p` sends to `p_a e*_a`: the block is diagonal.
-  have h_block : (frameGram T ((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix (Fin.castLE j.is_le)
-        (Fin.castLE j.is_le) = diagonal fun a : Fin j ↦ (p (Fin.castLE hjϱ a) : R) := by
-    ext a b
-    have ha := a.isLt
-    have hb := b.isLt
-    have hal : (a : ℕ) < l := by omega
-    have hcast : Fin.castLE hjϱ a = ⟨a, by omega⟩ := Fin.ext (Fin.val_castLE _ _)
-    rw [submatrix_apply, frameGram_apply, coe_splitWeylElement,
-      besselFrame_eq_inl (b := Fin.castLE j.is_le a) (by simp; omega),
-      besselFrame_eq_inl (b := Fin.castLE j.is_le b) (by simp; omega)]
-    simp [splitGram_mul_apply_inl, splitWeylMatrix_eStar_inl, diagonal_apply, Fin.ext_iff,
-      Fin.val_castLE, hal, hcast]
-  rw [frameMinor_def, h_block, det_diagonal]
+  have h := frameMinor_inv_mul_splitWeylElement_mul_mul (T := T) p (one_mem _) (one_mem _)
+    (one_mem (floorFixingSubgroup ϱ T l)) j hjϱ (by omega)
+  rw [inv_one, one_mul, mul_one, mul_one] at h
+  rw [h]
+  exact Finset.prod_congr rfl fun a _ ↦ by
+    have ha : (a : ℕ) < l := by omega
+    simp [ha]
 
 /-- **A Weyl element commutes with the fixer of its floors.** The Weyl element of the first `l`
 hyperbolic pairs commutes with every element of `H_l`. -/
@@ -751,6 +889,82 @@ theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGrou
   refine Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement]
   exact Matrix.mul_comm_of_forall_apply_eq_one_apply h_supp
+
+/-- The column `e_c` of `w_p σ`, for `σ ∈ H_l` and `c < l`, is `p_c e*_c`. -/
+theorem splitWeylElement_mul_apply_inl {l : ℕ} (p : Fin ϱ → Rˣ)
+    {σ : unitaryGroupOf (splitGram ϱ T)} (hσ : σ ∈ floorFixingSubgroup ϱ T l)
+    (k : BesselIndex ϱ κ) {c : Fin ϱ} (hc : (c : ℕ) < l) :
+    (((splitWeylElement l p T * σ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (.inl c) =
+      if k = .inr (.inr c) then (p c : R) else 0 := by
+  have hfix := (mem_floorFixingSubgroup ϱ T).1 hσ
+  rw [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, Matrix.mul_apply,
+    Finset.sum_eq_single (.inl c) (fun m _ hm ↦ by
+      rw [hfix _ _ (by simpa using hc), Matrix.one_apply_ne hm, mul_zero]) (by simp),
+    hfix _ _ (by simpa using hc), Matrix.one_apply_eq, mul_one]
+  rcases k with d | m | d
+  · obtain rfl | hdc := eq_or_ne d c
+    · simp [hc]
+    · simp [hdc]
+  · simp
+  · obtain rfl | hdc := eq_or_ne d c
+    · simp [hc]
+    · simp [hdc]
+
+/-- The quotient `w_p⁻¹ w'_p` of the Weyl elements of the first `a` and `a + 1` pairs fixes the
+basis vectors of floor below `a`. -/
+theorem inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup (p : Fin ϱ → Rˣ)
+    (a : Fin ϱ) :
+    (splitWeylElement a p T)⁻¹ * splitWeylElement (a + 1) p T ∈ floorFixingSubgroup ϱ T a := by
+  refine (mem_floorFixingSubgroup ϱ T).2 fun i k hk ↦ ?_
+  rw [Subgroup.coe_mul, Units.val_mul, splitWeylElement_inv, coe_splitWeylElement,
+    coe_splitWeylElement]
+  rcases k with c | (m | ⟨⟩) | c
+  · have hc : c < a := Fin.lt_def.2 (by simpa using hk)
+    rw [mul_splitWeylMatrix_apply_inl]
+    rcases i with d | m | d
+    · obtain rfl | hdc := eq_or_ne d c
+      · simp [hc, lt_asymm hc]
+      · simp [hdc]
+    · simp
+    · obtain rfl | hdc := eq_or_ne d c
+      · simp [hc, hc.le]
+      · simp [hdc]
+  · simp at hk; omega
+  · simp at hk; omega
+  · have hc : c < a := Fin.lt_def.2 (by simpa using hk)
+    have key : star (p c : R) * star (((p c)⁻¹ : Rˣ) : R) = 1 := by
+      simpa using Units.mul_inv (star (p c))
+    rw [mul_splitWeylMatrix_apply_eStar]
+    rcases i with d | m | d
+    · obtain rfl | hdc := eq_or_ne d c
+      · simp [hc, hc.le]
+      · simp [hdc]
+    · simp
+    · obtain rfl | hdc := eq_or_ne d c
+      · simp [hc.le, key, not_le.2 hc]
+      · simp [hdc]
+
+/-- The quotient `w_p⁻¹ w'_p` of the Weyl elements of the first `a` and `a + 1` pairs sends `e_a`
+to `p_a e*_a`. -/
+theorem inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl (p : Fin ϱ → Rˣ)
+    (a : Fin ϱ) :
+    ((((splitWeylElement a p T)⁻¹ * splitWeylElement (a + 1) p T :
+        unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (.inl a) 1 =
+      (p a : R) • Pi.single (.inr (.inr a)) 1 := by
+  ext i
+  rw [mulVec_single_one, col_apply, Subgroup.coe_mul, Units.val_mul, splitWeylElement_inv,
+    coe_splitWeylElement, coe_splitWeylElement, mul_splitWeylMatrix_apply_inl,
+    splitWeylMatrix_apply_eStar_of_not_lt _ _ (lt_irrefl _)]
+  rcases i with d | m | d <;> simp [Matrix.one_apply, Pi.single_apply]
+
+/-- The Weyl element of the first `l` pairs depends only on the parameters `p_a` with `a < l`. -/
+theorem splitWeylElement_congr {l : ℕ} {p q : Fin ϱ → Rˣ}
+    (h : ∀ a : Fin ϱ, (a : ℕ) < l → p a = q a) :
+    splitWeylElement l p T = splitWeylElement l q T :=
+  Subtype.ext <| Units.ext <| by
+    simpa only [coe_splitWeylElement] using splitWeylMatrix_congr l p h
 
 end WeylFloor
 
@@ -925,6 +1139,33 @@ theorem mulVec_single_eStar_mem_of_mem_partialUnitriangularSubgroup_of_mem_floor
         (by simp) (by simp),
       one_apply_eq]
 
+/-- For an element `s` of `H_a` whose pivot `s_{e*_a, e_a}` is a unit `x`, the vector `x⁻¹ s e_a`
+vanishes on the floors below `a`, is isotropic, and pairs with `e_a` to `1`. -/
+theorem smul_mulVec_single_inl_mem_of_mem_floorFixingSubgroup {s : unitaryGroupOf (splitGram ϱ T)}
+    (hH : s ∈ floorFixingSubgroup ϱ T a) {x : Rˣ}
+    (hx : ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+      (.inr (.inr a)) (.inl a) = x) :
+    ((x⁻¹ : Rˣ) : R) • (((s : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (.inl a) 1) ∈
+      {y | (∀ j, besselFloor j < a → y j = 0) ∧ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧
+        star (Pi.single (.inl a) 1 : BesselIndex ϱ κ → R) ⬝ᵥ splitGram ϱ T *ᵥ y = 1} := by
+  refine ⟨fun j hj ↦ ?_, ?_, ?_⟩
+  · rw [Pi.smul_apply, mulVec_single_one, col_apply]
+    rcases j with c | (m | ⟨⟩) | c
+    · have hc : (c : ℕ) < a := by simpa using hj
+      rw [apply_inl_row_of_mem_floorFixingSubgroup hH hc,
+        Matrix.one_apply_ne (by simp [Fin.ext_iff]; omega), smul_zero]
+    · simp at hj; omega
+    · simp at hj; omega
+    · rw [apply_eStar_of_mem_floorFixingSubgroup hH (by simpa using hj),
+        Matrix.one_apply_ne (by simp), smul_zero]
+  · rw [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul,
+      (mem_unitaryGroupOf_iff_forall_dotProduct.1 s.property),
+      star_single_inl_dotProduct_splitGram_mulVec]
+    simp
+  · rw [star_single_inl_dotProduct_splitGram_mulVec, Pi.smul_apply, mulVec_single_one, col_apply,
+      hx, smul_eq_mul, Units.inv_mul]
+
 /-- If `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a` send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`. -/
 theorem inv_mul_mem_floorFixingSubgroup_succ {s ν : unitaryGroupOf (splitGram ϱ T)}
     (hQ : s ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : s ∈ floorFixingSubgroup ϱ T a)
@@ -1031,6 +1272,28 @@ theorem mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     γ ∈ besselCongruenceSubgroup ϱ T 𝒪 g ↔
       (γ : GL (BesselIndex ϱ κ) R) ∈ subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g :=
   Subgroup.mem_subgroupOf
+
+/-- `K_𝒪(1) = G_T ∩ GL(𝒪)`: an isometry lies in `K_𝒪(1)` exactly when it and its inverse have
+entries in `𝒪`. -/
+theorem mem_besselCongruenceSubgroup_one {𝒪 : Subring R} {γ : unitaryGroupOf (splitGram ϱ T)} :
+    γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 ↔
+      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈ 𝒪.matrix ∧
+      (((γ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈ 𝒪.matrix := by
+  rw [mem_besselCongruenceSubgroup, mem_subringCongruenceSubgroup, Subgroup.coe_inv, inv_one,
+    Units.val_one, one_smul]
+  exact ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, sub_mem h.1 (one_mem _)⟩⟩
+
+/-- For a subring `𝒪` stable under `star`, the Weyl element of the first `l` pairs lies in
+`K_𝒪(1)` when `p_a` and `p_a⁻¹` lie in `𝒪` for `a < l`. -/
+theorem splitWeylElement_mem_besselCongruenceSubgroup_one {𝒪 : Subring R}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {l : ℕ} {p : Fin ϱ → Rˣ}
+    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪) :
+    splitWeylElement l p T ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
+  rw [mem_besselCongruenceSubgroup_one, splitWeylElement_inv, coe_splitWeylElement,
+    coe_splitWeylElement]
+  refine ⟨splitWeylMatrix_mem_matrix l p h𝒪 hp, splitWeylMatrix_mem_matrix l _ h𝒪 fun a ha ↦ ?_⟩
+  simpa [Units.coe_star_inv] using And.intro (h𝒪 _ (hp a ha).1) (h𝒪 _ (hp a ha).2)
 
 /-- For `u ∈ U` and `h ∈ H`, every entry of `h` is the entry at the same place of `u h` or of
 `1`. -/
