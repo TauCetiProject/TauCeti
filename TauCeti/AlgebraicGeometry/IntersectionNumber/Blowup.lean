@@ -173,7 +173,8 @@ theorem intersectionNumber_blowupLift_ker_blowupMap_eq_sub (hC : topologicalKrul
 /-- Blowing up a closed point of a regular proper effective Cartier curve decreases its
 self-intersection by the residue degree of that point. The lifted curve is isomorphic to the
 strict transform, whose ideal is the kernel of the morphism of blowups. -/
-theorem intersectionNumber_blowupLift_self {D : X.IdealSheafData} (hD : D.IsEffectiveCartier)
+theorem intersectionNumber_blowupLift_ker_blowupMap_self_eq_sub
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier)
     [D.subscheme.Over (Spec (.of k))] [IrreducibleSpace D.subscheme] [IsRegular D.subscheme]
     [IsProper (D.subscheme ↘ Spec (.of k))] (hC : topologicalKrullDim D.subscheme = 1)
     (q : D.subscheme) (hq : IsClosed ({D.subschemeι q} : Set X)) :
