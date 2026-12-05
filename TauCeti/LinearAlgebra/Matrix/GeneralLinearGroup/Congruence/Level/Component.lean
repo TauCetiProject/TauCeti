@@ -12,7 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
 -- Non-public: a group element stabilizes a submodule when it and its inverse carry it into itself.
 import TauCeti.Algebra.Module.Submodule.Pointwise
--- Non-public: fractional ideals as additive subgroups, and membership rules for their products.
+-- Non-public: fractional ideals as additive subgroups, membership rules for their products, and
+-- the integrality of `2 × 2` determinants with entries in `A`, `𝔞⁻¹` and `𝔞`.
 import TauCeti.RingTheory.FractionalIdeal.Basic
 import TauCeti.RingTheory.FractionalIdeal.Inverse
 
@@ -55,8 +56,6 @@ of `𝔞`.
   element of `Γ₀(𝔫, 𝔞)` fixes `A ⊕ 𝔞` and `A ⊕ 𝔞𝔫`, for every fractional ideal `𝔞`.
 * `TauCeti.Gamma0Component.stabilizer_lattice_inf_stabilizer_lattice`: for invertible `𝔞`,
   `Γ₀(𝔫, 𝔞)` is the stabilizer of the pair of column submodules `(A ⊕ 𝔞, A ⊕ 𝔞𝔫)`.
-* `Matrix.det_fin_two_mem_one_of_mem_inv`: a `2 × 2` matrix `(a b; c d)` with `a, d ∈ A`,
-  `b ∈ 𝔞⁻¹` and `c ∈ 𝔞` has integral determinant.
 
 ## References
 
@@ -161,15 +160,6 @@ end CommRing
 end Gamma0Component
 
 variable [Field K] [Algebra A K] [IsDomain A] [IsFractionRing A K]
-
-/-- A `2 × 2` matrix `(a b; c d)` with `a, d ∈ A`, `b ∈ 𝔞⁻¹` and `c ∈ 𝔞` has integral
-determinant `ad - bc`, for any fractional ideal `𝔞`. -/
-theorem _root_.Matrix.det_fin_two_mem_one_of_mem_inv (M : Matrix (Fin 2) (Fin 2) K)
-    {𝔞 : FractionalIdeal A⁰ K} (h00 : M 0 0 ∈ (1 : FractionalIdeal A⁰ K))
-    (h11 : M 1 1 ∈ (1 : FractionalIdeal A⁰ K)) (h01 : M 0 1 ∈ 𝔞⁻¹) (h10 : M 1 0 ∈ 𝔞) :
-    M.det ∈ (1 : FractionalIdeal A⁰ K) := by
-  rw [Matrix.det_fin_two]
-  exact sub_mem (mul_mem_of_mem_one_left h00 h11) (mul_mem_one_of_mem_inv h01 h10)
 
 variable (𝔫 : Ideal A) (𝔞 : FractionalIdeal A⁰ K)
 
