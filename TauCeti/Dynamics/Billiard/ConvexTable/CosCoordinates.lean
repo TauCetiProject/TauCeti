@@ -70,8 +70,8 @@ theorem billiardLiftCos_apply {n : WithTop ℕ∞} (hn : n + 1 ≤ k) (p : ℝ �
       ((T.billiardLift (p.1, Real.arccos p.2)).1,
         Real.cos (T.billiardLift (p.1, Real.arccos p.2)).2) := by
   rw [billiardLiftCos, openStripFiberConj_apply,
-    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, coe_billiardLiftPartialDiffeomorph]
-  rfl
+    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, coe_billiardLiftPartialDiffeomorph,
+    Real.cosPartialHomeomorph_symm_apply, Real.cosPartialHomeomorph_apply]
 
 /-- In the coordinates `(s, v)` the inverse of the billiard lift is, by time reversal,
 `(s₁, v₁) ↦ (s − ℓ, −cos δ)` with `(s, δ) = F(s₁, arccos(−v₁))`. -/
@@ -80,13 +80,15 @@ theorem billiardLiftCos_symm_apply {n : WithTop ℕ∞} (hn : n + 1 ≤ k) (p : 
     (T.billiardLiftCos hn).symm p =
       ((T.billiardLift (p.1, Real.arccos (-p.2))).1 - ℓ,
         -Real.cos (T.billiardLift (p.1, Real.arccos (-p.2))).2) := by
+  -- The inverse of the open partial homeomorphism underlying a `PartialDiffeomorph` is, by
+  -- definition, the inverse of its partial equivalence, which
+  -- `billiardLiftPartialDiffeomorph_symm_apply` computes.
   have h (q : ℝ × ℝ) :
       (T.billiardLiftPartialDiffeomorph hn).toOpenPartialHomeomorph.symm q = T.billiardLiftInv q :=
     T.billiardLiftPartialDiffeomorph_symm_apply hn q
-  rw [billiardLiftCos, openStripFiberConj_symm, openStripFiberConj_apply, h, billiardLiftInv_def]
-  simp only [Real.cosPartialHomeomorph, OpenPartialHomeomorph.coe_mk_symm,
-    PartialEquiv.coe_symm_mk, OpenPartialHomeomorph.coe_mk, Real.cos_pi_sub,
-    ← Real.arccos_neg]
+  rw [billiardLiftCos, openStripFiberConj_symm, openStripFiberConj_apply, h, billiardLiftInv_def,
+    Real.cosPartialHomeomorph_symm_apply, Real.cosPartialHomeomorph_apply]
+  simp only [Real.cos_pi_sub, ← Real.arccos_neg]
 
 /-- In the coordinates `(s, v)` the billiard lift is defined on the open strip `ℝ × (−1, 1)`. -/
 @[simp]
