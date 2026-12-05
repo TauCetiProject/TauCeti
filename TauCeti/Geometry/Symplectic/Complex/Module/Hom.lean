@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.Transport
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 
+import TauCeti.LinearAlgebra.Complex.Finrank
+
 /-!
 # Complex-linear maps and transported complex structures
 
@@ -44,6 +46,8 @@ real-linear equivalences from scalar-restricted complex modules.
   `ℂ`-linear for the induced complex structures.
 * `TauCeti.IsComplexLinearMap.toComplexLinearMap`: a complex-linear real map packaged as a genuine
   `ℂ`-linear map `V →ₗ[ℂ] W`.
+* `TauCeti.IsComplexLinearMap.even_finrank_quotient_range`: the cokernel of a complex-linear real
+  map has even real dimension.
 * `TauCeti.IsComplexLinearMap.toComplexContinuousLinearMap`: a continuous complex-linear real map
   packaged as a continuous `ℂ`-linear map `V →L[ℂ] W`.
 * `TauCeti.isComplexLinearMap_restrictScalars`: restricting a `ℂ`-linear map to the real scalars
@@ -160,6 +164,22 @@ theorem IsComplexLinearMap.restrictScalars_toComplexLinearMap {J : AlmostComplex
   let := J.complexModule_isScalarTower
   let := J'.complexModule_isScalarTower
   exact LinearMap.ext fun _ => rfl
+
+/-- The cokernel of a real map intertwining almost complex structures has even real dimension:
+it is a complex vector space for the structure induced by `J'`. -/
+theorem IsComplexLinearMap.even_finrank_quotient_range {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
+    Even (Module.finrank ℝ (W ⧸ LinearMap.range F)) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- This closes the goal by definitional unfolding: `hF.toComplexLinearMap.restrictScalars ℝ` is
+  -- `F` by definition (`restrictScalars_toComplexLinearMap` is proved pointwise by `rfl`), and the
+  -- real module structure on `W` restricted from `J'.complexModule` is by definition the original
+  -- one. Rewriting with `restrictScalars_toComplexLinearMap` instead fails, because its statement
+  -- carries the restricted `Module ℝ W` instance.
+  exact hF.toComplexLinearMap.even_finrank_quotient_range_restrictScalars
 
 /-- Forgetting a `ℂ`-linear map down to the real scalars and repackaging recovers the original
 `ℂ`-linear map. -/
