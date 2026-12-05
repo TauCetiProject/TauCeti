@@ -29,9 +29,8 @@ of `f`, where `[f]_{p,λ}` is the `p`-th root of `TauCeti.MeasureTheory.campanat
 the first bound carries information. In the namespace `TauCeti.MeasureTheory`:
 
 * `exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow`: there is
-  a constant `C`, depending only on `μ`, `c`, `ρ`, `p` and `α`, such that every `f ∈ Lᵖ(Ω)`
-  with `[f]_{p,λ} < ∞` agrees almost everywhere on `Ω` with some `g ∈ C^{0,α}(closure Ω)` with
-  `‖g‖ ≤ C (‖f‖_{Lᵖ(Ω)} + [f]_{p,λ})`;
+  a constant `C` such that every `f ∈ Lᵖ(Ω)` with `[f]_{p,λ} < ∞` agrees almost everywhere on
+  `Ω` with some `g ∈ C^{0,α}(closure Ω)` with `‖g‖ ≤ C (‖f‖_{Lᵖ(Ω)} + [f]_{p,λ})`;
 * `eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm`: conversely, for every null-measurable
   set `Ω` and every `p > 0`, a function agreeing almost everywhere on `Ω` with a bounded `α`-Hölder
   function `g` on a set containing `Ω` satisfies
@@ -187,7 +186,7 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormP
   calc ‖g‖ₑ = ENNReal.ofReal ‖g‖ := (ofReal_norm g).symm
     _ ≤ ENNReal.ofReal ((C₁ + C₂) * (L + (Mp : ℝ) ^ p⁻¹)) := ENNReal.ofReal_le_ofReal hreal
     _ = _ := by rw [ENNReal.ofReal_mul (add_nonneg hC₁ hC₂), ENNReal.ofReal_add hL0 hm0, ← hL,
-      ← hcamp]; rfl
+      ← hcamp, ENNReal.ofNNReal_toNNReal]
 
 /-- **Campanato's characterization with norms, from the Hölder space to the Campanato space.** Let
 `p > 0` and let `Ω ⊆ s` be a null-measurable set. If `f` agrees almost everywhere on `Ω` with an
