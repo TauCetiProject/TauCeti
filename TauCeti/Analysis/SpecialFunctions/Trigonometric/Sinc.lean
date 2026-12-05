@@ -25,7 +25,8 @@ square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one
 zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
 the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
 while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
-`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`).
+`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), and
+at the nonzero integers `sinc (π m) = 0` (`Real.sinc_pi_mul_intCast`).
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -179,10 +180,17 @@ theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
   have h2m : 2 * (m : ℝ) + 1 ≠ 0 := by
     have : 2 * m + 1 ≠ 0 := by omega
     exact_mod_cast this
-  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero fun h ↦ h2m (by linarith)),
-    show π * (1 / 2 + m) = π / 2 + m * π by ring, sin_add_int_mul_pi, Real.sin_pi_div_two,
-    show π / 2 + m * π = π / 2 * (2 * m + 1) by ring]
+  have hsin : sin (π / 2 * (2 * m + 1)) = (-1) ^ m := by
+    rw [show π / 2 * (2 * m + 1) = π / 2 + m * π by ring, sin_add_int_mul_pi, sin_pi_div_two,
+      mul_one]
+  rw [show π * (1 / 2 + m) = π / 2 * (2 * m + 1) by ring,
+    sinc_of_ne_zero (mul_ne_zero (by positivity) h2m), hsin]
   simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
+
+/-- `sinc` vanishes at the nonzero integer multiples of `π`. -/
+theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
+  rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
+    sin_int_mul_pi, zero_div]
 
 end Real
 

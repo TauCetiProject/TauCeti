@@ -57,7 +57,7 @@ open scoped Real
 namespace Real
 
 /-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
-theorem integral_exp_two_mul_mul_I (θ : ℝ) :
+theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
     ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
   rcases eq_or_ne θ 0 with rfl | hθ
   · simp
@@ -69,10 +69,10 @@ theorem integral_exp_two_mul_mul_I (θ : ℝ) :
     ring
   simp_rw [hsplit]
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_sub
-      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ,
-    mul_zero, zero_sub, mul_one, show 2 * θ - θ = θ by ring, integral_exp_mul_I_eq_sinc,
-    Complex.real_smul]
+      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ]
   have hθ' : (θ : ℂ) ≠ 0 := by exact_mod_cast hθ
+  simp only [mul_zero, zero_sub, mul_one, two_mul, add_sub_cancel_right,
+    integral_exp_mul_I_eq_sinc, Complex.real_smul]
   push_cast
   field_simp
 
@@ -83,7 +83,7 @@ theorem fourierCoeffOn_exp (t : ℝ) (m : ℤ) :
       Complex.exp (π * (t - m) * I) * sinc (π * (t - m)) := by
   rw [AddCircle.fourierCoeffOn_eq_integral,
     show (π : ℂ) * (t - m) = ((π * (t - m) : ℝ) : ℂ) by push_cast; ring,
-    ← integral_exp_two_mul_mul_I]
+    ← integral_exp_two_mul_mul_I_eq_exp_mul_sinc]
   simp only [sub_zero, div_one, one_smul, AddCircle.fourier_coe_apply, smul_eq_mul,
     ← Complex.exp_add]
   congr 1
@@ -116,10 +116,15 @@ theorem summable_abs_sinc_pi_mul_add_intCast_rpow {r : ℝ} (hr : 1 < r) (t : �
   have key (m : ℤ) (hm : (m : ℝ) + t ≠ 0) :
       ‖|sinc (π * (t + m))| ^ r‖ ≤ 1 / |(m : ℝ) + t| ^ r := by
     have hx : 0 < |(m : ℝ) + t| := abs_pos.mpr hm
-    have hsinc : |sinc (π * (t + m))| ≤ 1 / |(m : ℝ) + t| := by
-      rw [add_comm t, sinc_of_ne_zero (mul_ne_zero pi_ne_zero hm), abs_div, abs_mul,
-        abs_of_pos pi_pos, div_le_div_iff₀ (by positivity) hx]
-      nlinarith [abs_sin_le_one (π * (m + t)), two_le_pi]
+    have hy : π * (t + m) ≠ 0 := mul_ne_zero pi_ne_zero (by rwa [add_comm])
+    have hsinc : |sinc (π * (t + m))| ≤ 1 / |(m : ℝ) + t| := calc
+      |sinc (π * (t + m))| = |sin (π * (t + m))| / |π * (t + m)| := by
+        rw [sinc_of_ne_zero hy, abs_div]
+      _ ≤ 1 / |π * (t + m)| := by gcongr; exact abs_sin_le_one _
+      _ ≤ 1 / |(m : ℝ) + t| := by
+        refine one_div_le_one_div_of_le hx ?_
+        rw [abs_mul, abs_of_pos pi_pos, add_comm t]
+        exact le_mul_of_one_le_left (abs_nonneg _) (by linarith [two_le_pi])
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← one_rpow r, ← div_rpow zero_le_one hx.le]
     exact rpow_le_rpow (abs_nonneg _) hsinc (by linarith)
   refine Summable.of_norm_bounded_eventually ((summable_one_div_int_add_rpow t r).mpr hr) ?_
@@ -190,8 +195,7 @@ vanishes, since `sinc` is zero at the nonzero multiples of `π`. -/
 theorem sincPeriodicSum_zero_right {r : ℝ} (hr : r ≠ 0) : sincPeriodicSum r 0 = 1 := by
   rw [sincPeriodicSum_def, tsum_eq_single 0 fun m hm ↦ ?_]
   · simp
-  · rw [zero_add, sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm,
-      Real.sin_int_mul_pi, zero_div, abs_zero, zero_rpow hr]
+  · simp [sinc_pi_mul_intCast hm, zero_rpow hr]
 
 /-- For `r > 1`, `(2 / π) ^ r ≤ H_r(t)`: the term of the integer nearest to `-t` is at least
 `(2 / π) ^ r` by Jordan's inequality. -/
