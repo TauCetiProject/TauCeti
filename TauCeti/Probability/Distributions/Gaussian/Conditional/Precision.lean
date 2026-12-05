@@ -17,6 +17,7 @@ import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Independence.Pi
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Conditioning a Gaussian vector through its precision matrix
@@ -145,23 +146,6 @@ theorem hasLaw_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (
       (multivariateGaussian 0 (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹) (gaussianLaw μ Q⁻¹) := by
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
   let T : Matrix A ι ℝ := QA⁻¹ * Q.submatrix ((↑) : A → ι) id
-  have hdet : IsUnit Q.det := (Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit
-  have hcov : T * Q⁻¹ * T.transpose = QA⁻¹ := by
-    have h₂ : (Q.submatrix ((↑) : A → ι) id).transpose = Q.submatrix id ((↑) : A → ι) := by
-      rw [Matrix.transpose_submatrix, hQ.isHermitian.isSymm]
-    have h₃ :
-        (1 : Matrix ι ι ℝ).submatrix ((↑) : A → ι) id * Q.submatrix id ((↑) : A → ι) = QA := by
-      ext a b
-      simp [QA, Matrix.mul_apply, Matrix.one_apply]
-    rw [Matrix.transpose_mul, h₂, Matrix.transpose_nonsing_inv,
-      (hQ.submatrix Subtype.val_injective).isHermitian.isSymm]
-    calc T * Q⁻¹ * (Q.submatrix id ((↑) : A → ι) * QA⁻¹)
-        = QA⁻¹ * (Q.submatrix ((↑) : A → ι) id * Q⁻¹) * Q.submatrix id ((↑) : A → ι) * QA⁻¹ := by
-          simp only [T, Matrix.mul_assoc]
-      _ = QA⁻¹ := by
-          rw [Matrix.submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc QA⁻¹, h₃,
-            Matrix.nonsing_inv_mul _ (hQ.isUnit_det_submatrix Subtype.val_injective),
-            Matrix.one_mul]
   have hR : precisionResidual μ Q A =
       (fun y ↦ T.toEuclideanLin y + 0) ∘ fun x ↦ WithLp.toLp 2 (x - μ) := by
     funext x
@@ -169,7 +153,9 @@ theorem hasLaw_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (
   refine ⟨by fun_prop, ?_⟩
   rw [hR, ← Measure.map_map (by fun_prop) (by fun_prop),
     (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹).map_eq,
-    map_affine_multivariateGaussian 0 hQ.inv.posSemidef T 0, hcov, map_zero, add_zero]
+    map_affine_multivariateGaussian 0 hQ.inv.posSemidef T 0,
+    Matrix.inv_submatrix_mul_mul_inv_mul_transpose hQ.isHermitian.isSymm
+      ((Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit) _, map_zero, add_zero]
 
 /-- **Independence of the precision residual.** For `x ~ N(μ, Q⁻¹)` and a block `A`, the
 precision residual `Q_{AA}⁻¹ (Q (x - μ))_A` is independent of the coordinates outside `A`. If `Q`
@@ -184,16 +170,10 @@ theorem indepFun_precisionResidual_gaussianLaw (μ : ι → ℝ) (A : Finset ι)
   let QA := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
   let T : Matrix A ι ℝ := QA⁻¹ * Q.submatrix ((↑) : A → ι) id
   let D : Matrix ↥(univ \ A) ι ℝ := (1 : Matrix ι ι ℝ).submatrix (↑) id
-  have hdet : IsUnit Q.det := (Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit
-  have hcross : T * Q⁻¹ * D.transpose = 0 := by
-    have h₂ : (1 : Matrix ι ι ℝ).submatrix ((↑) : A → ι) id * D.transpose = 0 := by
-      ext a j
-      have hne : (a : ι) ≠ j := fun h ↦ (mem_sdiff.1 j.property).2 (h ▸ a.property)
-      simp [D, Matrix.mul_apply, Matrix.one_apply, hne]
-    rw [Matrix.mul_assoc QA⁻¹, Matrix.submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc, h₂,
-      Matrix.mul_zero]
   have hi := (indepFun_matrix_of_hasLaw_multivariateGaussian_iff hQ.inv.posSemidef
-    (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹) T D).2 hcross
+    (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹) T D).2
+    (Matrix.inv_submatrix_mul_mul_inv_mul_transpose_submatrix_eq_zero
+      Q _ _ (fun a j h ↦ (mem_sdiff.1 j.property).2 (h ▸ a.property)))
   have hY : (fun y : EuclideanSpace ℝ ↥(univ \ A) ↦ fun j : ↥(univ \ A) ↦ y j + μ j) ∘
       (fun x ↦ D.toEuclideanLin (WithLp.toLp 2 (x - μ))) =
         (univ \ A).restrict (π := fun _ ↦ ℝ) := by
@@ -410,39 +390,13 @@ the other coordinates if and only if `Q_{ij} = 0`. For `i = j` both sides are fa
 theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i j : ι) :
     (fun x : ι → ℝ ↦ x i) ⟂ᵢ[(univ \ {i, j}).restrict, Finset.measurable_restrict _;
       gaussianLaw μ Q⁻¹] (fun x : ι → ℝ ↦ x j) ↔ Q i j = 0 := by
-  by_cases hij : i = j
-  · subst hij
-    rw [show ({i, i} : Finset ι) = {i} from insert_eq_of_mem (mem_singleton_self i),
-      condIndepFun_gaussianLaw_restrict_coord_iff μ hQ {i} ⟨i, mem_singleton_self i⟩
-        ⟨i, mem_singleton_self i⟩, Matrix.inv_submatrix_apply_of_subsingleton, inv_eq_zero]
   let A : Finset ι := {i, j}
   let a : A := ⟨i, by simp [A]⟩
   let b : A := ⟨j, by simp [A]⟩
-  let B := Q.submatrix ((↑) : A → ι) ((↑) : A → ι)
-  have hB : B.PosDef := hQ.submatrix Subtype.val_injective
-  have hab : a ≠ b := fun h ↦ hij (congrArg Subtype.val h)
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
-  -- The off-diagonal entry of the inverse of the `2 × 2` block vanishes exactly with `Q i j`.
-  have hrow : B a a * B⁻¹ a b + B a b * B⁻¹ b b = 0 := by
-    have h1 := congrFun (congrFun (Matrix.mul_nonsing_inv B
-      ((Matrix.isUnit_iff_isUnit_det B).mp hB.isUnit)) a) b
-    rw [Matrix.mul_apply, Finset.sum_eq_add a b hab (fun c _ hc ↦ ?_) (by simp) (by simp),
-      Matrix.one_apply_ne hab] at h1
-    · exact h1
-    · exfalso
-      rcases mem_insert.1 c.property with h | h
-      · exact hc.1 (Subtype.ext h)
-      · exact hc.2 (Subtype.ext (mem_singleton.1 h))
-  have haa : 0 < B a a := hB.diag_pos
-  have hbb : 0 < B⁻¹ b b := hB.inv.diag_pos
-  -- Fold the block: the goal's `Q i j` is `B a b` by definition of `Matrix.submatrix`.
-  change B⁻¹ a b = 0 ↔ B a b = 0
-  constructor
-  · intro h0
-    rw [h0, mul_zero, zero_add] at hrow
-    exact (mul_eq_zero.1 hrow).resolve_right hbb.ne'
-  · intro h0
-    rw [h0, zero_mul, add_zero] at hrow
-    exact (mul_eq_zero.1 hrow).resolve_left haa.ne'
+  exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b fun c ↦ by
+    rcases mem_insert.1 c.property with h | h
+    · exact Or.inl (Subtype.ext h)
+    · exact Or.inr (Subtype.ext (mem_singleton.1 h))
 
 end TauCeti.Probability
