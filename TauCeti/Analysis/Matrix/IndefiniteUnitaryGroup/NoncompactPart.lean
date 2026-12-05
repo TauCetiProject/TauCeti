@@ -21,12 +21,12 @@ gives
 `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`, which governs the localization of
 discrete-series matrix coefficients near the maximal compact subgroup.
 
-For such `A`, the distance from `A` to the identity is likewise controlled by the noncompact part:
-row by row, `2 * re ((A - 1) i i)` is expressed through the noncompact entries of row `i` and the
-entries of row `i` of `A - 1`, and summing gives
+For such `A`, the distance from `A` to the identity is related to both the noncompact part and
+the real trace correction: row by row, `2 * re ((A - 1) i i)` is expressed through the noncompact
+entries of row `i` and the entries of row `i` of `A - 1`, and summing gives
 `‖A - 1‖ ^ 2 = 2 * ‖noncompactPart ε A‖ ^ 2 - 2 * re (trace (A - 1))`. Weighting the rows yields
 a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A - 1)))` by
-`2 * C * ‖noncompactPart ε A‖ ^ 2`: this is the localization of `A` near the compact subgroup.
+`2 * C * ‖noncompactPart ε A‖ ^ 2`, combining the weighted distance to `1` and real trace term.
 
 ## Main results
 
@@ -111,10 +111,8 @@ theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [F
   have h_shift (j : n) :
       ‖(A - 1) i j‖ ^ 2 = ‖A i j‖ ^ 2 + if i = j then 1 - 2 * RCLike.re (A i i) else 0 := by
     rcases eq_or_ne i j with rfl | hij
-    · have hsq (z : 𝕜) : ‖z‖ ^ 2 = RCLike.re (z * starRingEnd 𝕜 z) := by
-        rw [RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-      simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, hsq, sub_mul, mul_sub,
-        map_sub, map_one, mul_one, one_mul, RCLike.one_re, RCLike.conj_re]
+    · simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, ← RCLike.normSq_eq_def',
+        RCLike.normSq_sub, map_one, mul_one]
       ring
     · simp [hij]
   simp only [Finset.sum_sub_distrib, ← Finset.mul_sum] at h_signed

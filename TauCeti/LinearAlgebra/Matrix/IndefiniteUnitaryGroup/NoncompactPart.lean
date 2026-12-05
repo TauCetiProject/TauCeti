@@ -195,10 +195,10 @@ theorem diagonal_units_coe_mul_self [Fintype n] [DecidableEq n] [Ring R] (ε : n
   ext i
   rw [← Int.cast_mul, Int.isUnit_mul_self (ε i).isUnit, Int.cast_one]
 
-/-- Over a commutative star-ring, if `A` preserves the sign form
+/-- Over a commutative ring with a `Star` operation, if `A` preserves the sign form
 `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`), then also `A * J * Aᴴ = J`. -/
 theorem mul_diagonal_mul_conjTranspose_eq_of_conjTranspose_mul_diagonal_mul_eq
-    [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] (ε : n → ℤˣ) {A : Matrix n n R}
+    [Fintype n] [DecidableEq n] [CommRing R] [Star R] (ε : n → ℤˣ) {A : Matrix n n R}
     (hA : Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = diagonal (fun i ↦ (ε i : R))) :
     A * diagonal (fun i ↦ (ε i : R)) * Aᴴ = diagonal (fun i ↦ (ε i : R)) := by
   have hJJ := diagonal_units_coe_mul_self (R := R) ε
