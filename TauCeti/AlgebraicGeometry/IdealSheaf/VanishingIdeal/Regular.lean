@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Localization.AtPrime.RegularParameters
 
 /-!
@@ -55,12 +56,11 @@ theorem isLocallyRegular_vanishingIdeal_closure_singleton [IsLocallyNoetherian X
     (X.presheaf.stalk y) hdim
   have := hU.isLocalization_basicOpen r
   obtain ⟨rs, hlen, hspan, hrs⟩ := hparams Γ(X, X.basicOpen r)
-  have hmap : (X.presheaf.map (homOfLE (X.basicOpen_le r)).op).hom =
-      algebraMap Γ(X, U) Γ(X, X.basicOpen r) := rfl
   have hV : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).ideal
       (X.affineBasicOpen (U := ⟨U, hU⟩) r) = Ideal.ofList rs := by
     rw [hspan, ← (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).map_ideal_basicOpen ⟨U, hU⟩ r,
-      vanishingIdeal_closure_singleton_ideal y ⟨U, hU⟩ hpU, hmap]
+      vanishingIdeal_closure_singleton_ideal y ⟨U, hU⟩ hpU,
+      ← Scheme.algebraMap_section_basicOpen]
   have hpV : y ∈ X.basicOpen r := (X.mem_basicOpen r y hpU).mpr
     ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk y) P r).mpr hr)
   have hprime : (Ideal.ofList rs).IsPrime := by

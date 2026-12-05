@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Regular.Localization
 import TauCeti.RingTheory.Regular.RegularSequence
 
@@ -188,7 +189,8 @@ theorem IsLocallyRegular.exists_span_pair_eq_ideal [IsLocallyNoetherian Y] {I : 
     _ fun f hf ↦ hP f (hspan ▸ Ideal.subset_span (by simpa using hf))
   have := hU.isLocalization_basicOpen r
   let f := algebraMap Γ(Y, U) Γ(Y, Y.basicOpen r)
-  have hmap : (Y.presheaf.map (homOfLE (Y.basicOpen_le r)).op).hom = f := rfl
+  have hmap : (Y.presheaf.map (homOfLE (Y.basicOpen_le r)).op).hom = f :=
+    (Scheme.algebraMap_section_basicOpen r).symm
   have hspan' : Ideal.span {f a, f b} = I.ideal (Y.affineBasicOpen r) := by
     rw [← Set.image_pair, ← Ideal.map_span, hspan, ← hmap, I.map_ideal_basicOpen U r]
   have hab : IsWeaklyRegular Γ(Y, Y.basicOpen r) [f a, f b] :=

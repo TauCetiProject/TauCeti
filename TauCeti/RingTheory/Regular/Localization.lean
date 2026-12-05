@@ -23,6 +23,9 @@ localization `M⁻¹R` is weakly regular in every localization inverting a suita
 
 ## Main results
 
+* `RingTheory.Sequence.isWeaklyRegular_map_iff_forall_map_colon_le`: the image of a sequence is
+  weakly regular in a localization exactly when the colon inclusions expressing weak regularity
+  hold after extending the ideals.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_mem_of_isLocalization`: a sequence weakly regular in
   a localization `M⁻¹R` of a Noetherian ring stays weakly regular in every localization inverting
   a suitable element of `M`.
@@ -47,7 +50,7 @@ variable {R : Type*} [CommRing R]
 
 /-- In a localization, the image of a sequence is weakly regular exactly when the colon
 inclusions expressing weak regularity in `R` hold after extending the ideals. -/
-private theorem isWeaklyRegular_map_iff_forall_map_colon_le (M : Submonoid R) (S : Type*)
+theorem isWeaklyRegular_map_iff_forall_map_colon_le (M : Submonoid R) (S : Type*)
     [CommRing S] [Algebra R S] [IsLocalization M S] (rs : List R) :
     IsWeaklyRegular S (rs.map (algebraMap R S)) ↔ ∀ (i : ℕ) (hi : i < rs.length),
       ((ofList (rs.take i)).colon (span {rs[i]} : Ideal R)).map (algebraMap R S) ≤

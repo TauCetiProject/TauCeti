@@ -187,7 +187,7 @@ instance isFiniteType_cokernel_cotangentMap (R : Type u) [CommRing R] {X Y : Sch
   refine Scheme.Modules.isFiniteType_of_forall_exists_finite_sections _ fun x ↦ ?_
   obtain ⟨V, hV, hfxV, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (f x))
-  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (show x ∈ f ⁻¹ᵁ V from hfxV)
+  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (f.mem_preimage.mpr hfxV)
   let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V U hUV).hom.toAlgebra
   have : Algebra.FiniteType Γ(Y, V) Γ(X, U) :=
     HasRingHomProperty.appLE @LocallyOfFiniteType f ‹_› ⟨V, hV⟩ ⟨U, hU⟩ hUV
