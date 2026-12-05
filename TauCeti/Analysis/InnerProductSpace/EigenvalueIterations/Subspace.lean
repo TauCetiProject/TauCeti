@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
-public import TauCeti.LinearAlgebra.Eigenspace.Dominant
+public import TauCeti.Analysis.Normed.Operator.DominantSubspace
+import Mathlib.Algebra.Module.Projective
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 
 /-!
 # Subspace iteration
 
-`Module.End.exists_projectionGap_map_pow_le` bounds the projection gap by the product of
-restriction power norms. For the `Module.End.dominantSubspace` splitting,
-`Module.End.gelfandRadius_inv_restrict_dominantSubspace_le` bounds the inverse Gelfand radius.
-Together with `norm_pow_le_mul_pow_of_gelfandRadius_lt`, these yield the geometric gap bound
-`Module.End.exists_projectionGap_map_pow_dominantSubspace_le`.
--/
+`Module.End.exists_projectionGap_map_pow_le` bounds the projection gap by a constant independent
+of the iteration count times the product of restriction power norms.
+`Module.End.gelfandRadius_inv_restrict_dominantSubspace_le` and
+`norm_pow_le_mul_pow_of_gelfandRadius_lt` then give the geometric gap bound
+`Module.End.exists_projectionGap_map_pow_dominantSubspace_le`.-/
 
 open scoped ENNReal
 
@@ -27,97 +26,70 @@ public section
 
 namespace Module.End
 
-/-- For invariant subspaces `U` and `V` with invertible restriction to `U`, the projection
-gap of the iterates of a complement `W` to `V` is bounded by the product of the power
-norms on `V` and of the inverse on `U`, provided `dim W ≤ dim U`. -/
+/-- For invariant subspaces `U` and `V` with invertible restriction to `U`, suppose
+`U ≤ W ⊔ V` and `dim W ≤ dim U`. The projection gap of the iterates of `W` to `U`
+is bounded by a constant independent of the iteration count times the product of the
+power norms of the restriction to `V` and the inverse restriction to `U`. -/
 theorem exists_projectionGap_map_pow_le {𝕜 F : Type*} [RCLike 𝕜]
     [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
     (T : Module.End 𝕜 F) {U V W : Submodule 𝕜 F}
     (hU : ∀ x ∈ U, T x ∈ U) (hV : ∀ x ∈ V, T x ∈ V)
     (A : (End 𝕜 U)ˣ) (hA : (A : End 𝕜 U) = T.restrict hU)
-    (hWV : IsCompl W V) (hdim : Module.finrank 𝕜 W ≤ Module.finrank 𝕜 U) :
+    (hUVW : U ≤ W ⊔ V) (hdim : Module.finrank 𝕜 W ≤ Module.finrank 𝕜 U) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ k : ℕ, (W.map (T ^ k)).projectionGap U ≤
       D * (‖(toContinuousLinearMap V (T.restrict hV)) ^ k‖ *
         ‖(toContinuousLinearMap U (↑A⁻¹ : End 𝕜 U)) ^ k‖) := by
-  let X : U →L[𝕜] V := ((V.projectionOnto W hWV.symm).comp U.subtype).toContinuousLinearMap
+  let add : W × V →ₗ[𝕜] F := W.subtype.coprod V.subtype
+  have hrange : LinearMap.range add = W ⊔ V := by
+    simp only [add, LinearMap.range_coprod, Submodule.range_subtype]
+  obtain ⟨decomp, hdecomp⟩ := Module.projective_lifting_property add.rangeRestrict
+    (Submodule.inclusion (hrange ▸ hUVW)) add.surjective_rangeRestrict
+  let X : U →L[𝕜] V := ((LinearMap.snd 𝕜 W V).comp decomp).toContinuousLinearMap
   let B := toContinuousLinearMap V (T.restrict hV)
   let Ainv := toContinuousLinearMap U (↑A⁻¹ : End 𝕜 U)
   refine ⟨‖X‖, norm_nonneg X, fun k => ?_⟩
   let S := W.map (T ^ k)
   have hdim' : Module.finrank 𝕜 S ≤ Module.finrank 𝕜 U :=
     (Submodule.finrank_map_le _ _).trans hdim
-  -- Use the local names for the iterated subspace and restricted maps in the gap estimate.
-  change S.projectionGap U ≤ ‖X‖ * (‖B ^ k‖ * ‖Ainv ^ k‖)
   rw [Submodule.projectionGap_eq_max, max_eq_right
     (Submodule.directedProjectionGap_le_directedProjectionGap_of_finrank_le U S hdim')]
   refine (Submodule.directedProjectionGap_le_iff U S (by positivity)).2 fun u hu => ?_
   let y : U := (Ainv ^ k) ⟨u, hu⟩
-  let w := W.projectionOnto V hWV (y : F)
-  have hw : (w : F) = (y : F) - (X y : F) :=
-    eq_sub_of_add_eq (Submodule.projection_add_projection_eq_self hWV (y : F))
+  let w := (decomp y).1
+  have hsum : (w : F) + (X y : F) = (y : F) :=
+    congrArg Subtype.val (LinearMap.congr_fun hdecomp y)
+  have hw : (w : F) = (y : F) - (X y : F) := eq_sub_of_add_eq hsum
   have hy : (T ^ k) (y : F) = u := by
     have hc : (T.restrict hU ^ k) y = ⟨u, hu⟩ := by
       rw [← hA]
       have hy' : y = ((↑A⁻¹ : End 𝕜 U) ^ k) ⟨u, hu⟩ := by
-        dsimp only [y, Ainv]
-        rw [← map_pow]
-        rfl
-      -- Combine the restricted powers in the group of units before applying to the vector.
-      rw [hy', ← mul_apply_eq_comp, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val,
-        ← Units.val_mul, inv_pow, mul_inv_cancel]
-      rfl
+        exact DFunLike.congr_fun (map_pow (toContinuousLinearMap U) (↑A⁻¹ : End 𝕜 U) k).symm _
+      rw [hy']
+      have hcancel : A ^ k * A⁻¹ ^ k = 1 := pow_mul_pow_eq_one k (mul_inv_cancel A)
+      simpa only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_one,
+        mul_apply_eq_comp, one_apply_eq_self]
+        using congrArg (fun B : (End 𝕜 U)ˣ => (B : End 𝕜 U) ⟨u, hu⟩) hcancel
     rw [pow_restrict k hU] at hc
     exact congrArg Subtype.val hc
   have hxy : (T ^ k) (X y : F) = ((B ^ k) (X y) : F) := by
-    dsimp only [B]
-    rw [← map_pow, pow_restrict k hV]
-    rfl
+    calc
+      _ = ((T.restrict hV ^ k) (X y) : F) := by
+        rw [pow_restrict k hV, LinearMap.coe_restrict_apply]
+      _ = _ := congrArg (fun M : V →L[𝕜] V => (M (X y) : F))
+        (map_pow (toContinuousLinearMap V) (T.restrict hV) k)
   have hTw : (T ^ k) (w : F) = u - ((B ^ k) (X y) : F) := by rw [hw, map_sub, hy, hxy]
   have hmem : (T ^ k) (w : F) ∈ S := Submodule.mem_map_of_mem w.property
   calc
     _ = Metric.infDist u S := by
       rw [Submodule.starProjection_orthogonal_val, ← dist_eq_norm, S.dist_starProjection_eq_infDist]
     _ ≤ dist u ((T ^ k) (w : F)) := Metric.infDist_le_dist_of_mem hmem
-    _ = ‖(B ^ k) (X y)‖ := by rw [dist_eq_norm, hTw, sub_sub_cancel]; rfl
+    _ = ‖(B ^ k) (X y)‖ := by rw [dist_eq_norm, hTw, sub_sub_cancel, Submodule.norm_coe]
     _ ≤ ‖B ^ k‖ * (‖X‖ * (‖Ainv ^ k‖ * ‖u‖)) :=
       (ContinuousLinearMap.le_opNorm _ _).trans <| by
         gcongr
         exact (ContinuousLinearMap.le_opNorm _ _).trans <|
           mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
     _ = _ := by ring
-
-/-- A positive threshold `α` bounds the Gelfand radius of the inverse of the restriction
-to the dominant subspace by `α⁻¹`. -/
-theorem gelfandRadius_inv_restrict_dominantSubspace_le {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-    (T : Module.End ℂ E) {α : ℝ}
-    (hα : 0 < α) (A : (End ℂ (T.dominantSubspace α))ˣ)
-    (hA : (A : End ℂ (T.dominantSubspace α)) =
-      T.restrict fun _ hx ↦ mapsTo_dominantSubspace_of_comm (Commute.refl T) α hx) :
-    gelfandRadius (toContinuousLinearMap (T.dominantSubspace α)
-      (↑A⁻¹ : End ℂ (T.dominantSubspace α))) ≤ α⁻¹ := by
-  let U := T.dominantSubspace α
-  let e := toContinuousLinearMap (𝕜 := ℂ) U
-  apply (ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ α⁻¹)).mp
-  have hs : ENNReal.ofReal (gelfandRadius (e (↑A⁻¹ : End ℂ U))) =
-      spectralRadius ℂ (e (↑A⁻¹ : End ℂ U)) :=
-    (spectrum.spectralRadius_eq_gelfandRadius _).symm
-  rw [hs, spectralRadius_eq_of_unital]
-  refine iSup₂_le fun μ hμ => ?_
-  have hm : μ ∈ spectrum ℂ (↑A⁻¹ : End ℂ U) := by
-    rwa [AlgEquiv.spectrum_eq] at hμ
-  have he : HasEigenvalue (T.restrict fun _ hx ↦ mapsTo_dominantSubspace_of_comm
-      (Commute.refl T) α hx) μ⁻¹ := by
-    rw [← hA, hasEigenvalue_iff_mem_spectrum]
-    exact spectrum.inv₀_mem hm
-  have hbound : ∀ (hU : ∀ x ∈ T.dominantSubspace α, T x ∈ T.dominantSubspace α),
-      HasEigenvalue (T.restrict hU) μ⁻¹ → α ≤ ‖μ⁻¹‖ := by
-    rw [dominantSubspace_eq_iSup]
-    exact fun _ hμ' => (hμ'.of_restrict_biSup_maxGenEigenspace (s := {z | α ≤ ‖z‖})).2
-  have hb : α ≤ ‖μ⁻¹‖ := hbound _ he
-  rw [← ofReal_norm]
-  apply ENNReal.ofReal_le_ofReal
-  simpa only [norm_inv, inv_inv] using (inv_anti₀ hα hb)
 
 /-- Subspace iteration from a subspace `W` of the dominant dimension, disjoint from the
 subdominant subspace, has projection gap bounded by `C * r ^ k` whenever the subdominant
@@ -143,7 +115,8 @@ theorem exists_projectionGap_map_pow_dominantSubspace_le {E : Type*}
   obtain ⟨A, hA⟩ := T.isUnit_restrict_dominantSubspace hα
   let B := toContinuousLinearMap V (T.restrict hV)
   let Ainv := toContinuousLinearMap U (↑A⁻¹ : End ℂ U)
-  obtain ⟨D, hD, hgap⟩ := T.exists_projectionGap_map_pow_le hU hV A hA hWV hdim.le
+  obtain ⟨D, hD, hgap⟩ :=
+    T.exists_projectionGap_map_pow_le hU hV A hA (hWV.sup_eq_top.symm ▸ le_top) hdim.le
   rcases subsingleton_or_nontrivial V with hV₀ | hV₀
   · have hB (k : ℕ) : B ^ k = 0 := Subsingleton.elim _ _
     refine ⟨0, le_rfl, fun k => ?_⟩
@@ -154,11 +127,11 @@ theorem exists_projectionGap_map_pow_dominantSubspace_le {E : Type*}
     have he : HasEigenvalue (T.restrict hV) μ := by
       rwa [hasEigenvalue_iff_mem_spectrum,
         ← AlgEquiv.spectrum_eq (toContinuousLinearMap (𝕜 := ℂ) V)]
-    have hbound : ∀ (hV : ∀ x ∈ T.subdominantSubspace α, T x ∈ T.subdominantSubspace α),
+    have hmem : ∀ {hV : ∀ x ∈ T.subdominantSubspace α, T x ∈ T.subdominantSubspace α},
         HasEigenvalue (T.restrict hV) μ → T.HasEigenvalue μ ∧ ‖μ‖ < α := by
       rw [subdominantSubspace_eq_iSup]
-      exact fun _ hμ' => hμ'.of_restrict_biSup_maxGenEigenspace (s := {z | ‖z‖ < α})
-    obtain ⟨hμT, hμα⟩ := hbound hV he
+      exact HasEigenvalue.of_restrict_biSup_maxGenEigenspace (f := T) (s := {z | ‖z‖ < α})
+    obtain ⟨hμT, hμα⟩ := hmem he
     rw [spectrum.spectralRadius_eq_gelfandRadius, ← ofReal_norm] at hnorm
     have heq : ‖μ‖ = gelfandRadius B :=
       (ENNReal.ofReal_eq_ofReal_iff (norm_nonneg _) (gelfandRadius_nonneg _)).mp hnorm
