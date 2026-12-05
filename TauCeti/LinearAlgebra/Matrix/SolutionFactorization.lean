@@ -32,8 +32,9 @@ period scalar, and `Q : Matrix d d A` spans solutions of a matrix equation `U *�
   `U *ᵥ y = f e • f ∘ x` over a base semiring `S`, transports `C.map f * U.map φB = U * F` along
   `U * Z = f e • Q.map f` to `Q * M.map iSA = r • (C * Q.map φA)`.
 * `RingHom.exists_map_eq_mul_of_dvd_mulVec_of_spanning`: given an arbitrary scalar `e : B` and `Q`
-  spanning `sB`-solutions of `U *ᵥ y = e • f ∘ x` over `S`, proves `p`-saturation of `S`-solutions
-  when `Q.mulVec` is injective and `f (iSA p)` is invertible in the subsemiring containing `Z`.
+  spanning `sB`-solutions of `U *ᵥ y = e • f ∘ x` over `S`, proves that `s` becomes `p`-divisible
+  after applying `iSA` (i.e. `iSA (s i) = iSA (p * s' i)`) when `Q.mulVec` is injective and
+  `f (iSA p)` is invertible in the subsemiring containing `Z`.
 * `RingHom.eq_smul_mul_map_of_map_eq_self`: when `f` is injective, `f e` is left-regular,
   `U * Z = f e • Q.map f`, `Z.map φB = Z`, `C.map f * U.map φB = U`, and `φA e = e * r`, then
   `Q = r • (C * Q.map φA)`.
