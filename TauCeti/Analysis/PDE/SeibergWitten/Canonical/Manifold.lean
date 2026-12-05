@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.OrthonormalBasis
@@ -171,27 +172,15 @@ section Frame
 variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S] {JS : S →L[ℝ] S}
   (κ : S ≃ₗᵢ[ℝ] W) (hκJ : ∀ s, κ (JS s) = Complex.I • κ s)
 
-/-- A real linear isometry into a complex inner product space carries real inner products to the
-real parts of the Hermitian ones. -/
-private theorem re_inner_map_map (p q : S) : RCLike.re ⟪κ p, κ q⟫_ℂ = ⟪p, q⟫ := by
-  rw [re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
-    real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two, ← map_add,
-    κ.norm_map, κ.norm_map, κ.norm_map]
-
-include hκJ in
-/-- An endomorphism read as multiplication by `i` through an isometry is skew-adjoint. -/
-private theorem inner_apply_eq_neg_inner_apply (p q : S) : ⟪JS p, q⟫ = -⟪p, JS q⟫ := by
-  rw [← re_inner_map_map κ, ← re_inner_map_map κ, hκJ, hκJ, inner_smul_left, inner_smul_right]
-  simp
-
 include hκJ in
 /-- A vector orthogonal to `p` and to `JS p` is Hermitian orthogonal to `p` in the model. -/
 private theorem inner_map_map_eq_zero {p q : S} (h₁ : ⟪q, p⟫ = 0) (h₂ : ⟪q, JS p⟫ = 0) :
     ⟪κ p, κ q⟫_ℂ = 0 := by
-  have hr := re_inner_map_map κ p q
-  have hi := re_inner_map_map κ (JS p) q
-  rw [real_inner_comm, h₁] at hr
-  rw [real_inner_comm, h₂, hκJ, inner_smul_left] at hi
+  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
+  have hr := κ.inner_map_map p q
+  have hi := κ.inner_map_map (JS p) q
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₁] at hr
+  rw [real_inner_eq_re_inner ℂ, real_inner_comm, h₂, hκJ, inner_smul_left] at hi
   apply Complex.ext
   · simpa using hr
   · simpa using hi
@@ -408,7 +397,7 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
   -- `∇'_w u` is orthogonal to `u` and to `J_V u`, so `ψ w` is Hermitian orthogonal to `u₀`.
   have hψu₀ (v : U) : ⟪u₀, ψ v⟫_ℂ = 0 := inner_map_map_eq_zero κ hκJ
     (CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero J u hcov
-      (inner_apply_eq_neg_inner_apply κ hκJ) hu hu₁ _)
+      (inner_apply_eq_neg_inner_apply_of_isometry κ hκJ) hu hu₁ _)
     (cov.inner_unitSectionConnection_apply_self_apply_eq_zero J u hJux _)
   have hmodel := sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq hQ hkl h₀ h₂ he hρ hW hu₀
     (by rw [κ.norm_map, hux]) hJu₀ hθJ hΘ hdΘ hψ hψu₀
