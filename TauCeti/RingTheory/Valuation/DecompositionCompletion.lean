@@ -17,12 +17,13 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Places of the algebraic closure induced by embeddings into `ℚ̄_p`
+# Places of the algebraic closure induced by embeddings into `PadicAlgCl p`
 
-The ring of integers `PadicAlgCl.intQpBar p` of the algebraic closure `ℚ̄_p` of `ℚ_[p]`, and the
-places of an algebraic closure `Ω` of a number field `K` that arise from it: every
+The ring of integers `PadicAlgCl.intQpBar p` of the algebraic closure `PadicAlgCl p`
+of `ℚ_[p]`, and the places of an algebraic closure `Ω` of a number field `K` that
+arise from it: every
 place of `Ω` above a finite place `v` of `K` is the pullback of `intQpBar p` along an
-embedding `Ω →+* ℚ̄_p` whose restriction to `K` induces `v`, where `p` is the rational
+embedding `Ω →+* PadicAlgCl p` whose restriction to `K` induces `v`, where `p` is the rational
 prime below `v`. The embedding is
 produced in two steps: an embedding of `K` inducing `v` is built from the normal closure
 of `K` in `Ω`, whose Galois group permutes transitively the primes above `p`; it then
@@ -36,8 +37,8 @@ place clauses of `New.IsPlaceOver.exists_isCompletionEmb` in grh-lean at commit
 (`grh/src/Lib/ClassField/Places/DecompositionCompletion.lean`), Apache 2.0,
 Copyright 2026 Anthropic, PBC. The proofs here are new.
 
-Not in this file: the action of the decomposition group of such a place on `ℚ̄_p`
-(the identification of the decomposition group with a Galois group of `ℚ̄_p`), and the
+Not in this file: the action of the decomposition group of such a place on `PadicAlgCl p`
+(the identification of the decomposition group with a Galois group of `PadicAlgCl p`), and the
 local field datum (uniformisers, normalised valuations, Frobenius elements) attached
 to a place of `Ω`.
 -/
@@ -49,12 +50,12 @@ open scoped Pointwise
 
 namespace PadicAlgCl
 
-/-- The ring of integers of `ℚ̄_p`, as a valuation subring: the elements of norm at
+/-- The ring of integers of `PadicAlgCl p`, as a valuation subring: the elements of norm at
 most `1` for the `p`-adic valuation. -/
 noncomputable abbrev intQpBar (p : ℕ) [Fact p.Prime] : ValuationSubring (PadicAlgCl p) :=
   Valued.v.valuationSubring
 
-/-- An element of `ℚ̄_p` lies in its ring of integers exactly when its norm is at
+/-- An element of `PadicAlgCl p` lies in its ring of integers exactly when its norm is at
 most `1`. This is not a `@[simp]` lemma: `simp` already normalises membership in
 `intQpBar p` to `‖x‖₊ ≤ 1` through `Valuation.mem_valuationSubring_iff`, so the
 simp normal form would reject the membership left-hand side (simpNF). -/
@@ -66,7 +67,7 @@ theorem mem_intQpBar {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
   rw [Valuation.mem_valuationSubring_iff, PadicAlgCl.valuation_def, ← NNReal.coe_le_coe]
   exact Iff.rfl
 
-/-- An element of `ℚ̄_p` is a nonunit of its ring of integers exactly when its norm is
+/-- An element of `PadicAlgCl p` is a nonunit of its ring of integers exactly when its norm is
 less than `1`. -/
 @[simp]
 theorem mem_intQpBar_nonunits {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
@@ -104,10 +105,10 @@ variable {K : Type*} [Field K] [NumberField K] (p : ℕ) [Fact p.Prime]
 namespace RingHom
 
 omit [NumberField K] in
-/-- **Transitivity step for embeddings into `ℚ̄_p`.** Let `N` be a finite Galois
+/-- **Transitivity step for embeddings into `PadicAlgCl p`.** Let `N` be a finite Galois
 extension of `ℚ` with `K` embedded in it. Any prime of `𝓞 N` above a prime `v` of `K`
 above `p` is the Galois conjugate of the prime induced by any embedding of `N` into
-`ℚ̄_p`: the Galois group permutes the primes above `p` transitively. -/
+`PadicAlgCl p`: the Galois group permutes the primes above `p` transitively. -/
 theorem exists_algEquiv_smul_padicPrime_asIdeal_eq {N : Type*} [Field N] [Algebra ℚ N]
     [Algebra K N] [NumberField N] [IsGalois ℚ N] (ι₀ : N →ₐ[ℚ] PadicAlgCl p)
     {P₁ : Ideal (𝓞 N)} [P₁.IsPrime] (hP₁ : P₁.LiesOver v.asIdeal)
@@ -131,9 +132,9 @@ theorem exists_algEquiv_smul_padicPrime_asIdeal_eq {N : Type*} [Field N] [Algebr
   exact Ideal.exists_smul_eq_of_isGaloisGroup (Ideal.span {(p : ℤ)})
     (ι₀.toRingHom.padicPrime p).asIdeal P₁ (N ≃ₐ[ℚ] N)
 
-/-- **An embedding of `K` into `ℚ̄_p` inducing a given place above `p`.** For every
+/-- **An embedding of `K` into `PadicAlgCl p` inducing a given place above `p`.** For every
 finite place `v` of a number field `K` lying above the rational prime `p`, there is a
-ring homomorphism `σ : K →+* ℚ̄_p` whose induced prime (`RingHom.padicPrime`) is `v`. -/
+ring homomorphism `σ : K →+* PadicAlgCl p` whose induced prime (`RingHom.padicPrime`) is `v`. -/
 theorem exists_ringHom_padicPrime_eq (hv : (p : 𝓞 K) ∈ v.asIdeal) :
     ∃ σ : K →+* PadicAlgCl p, σ.padicPrime p = v := by
   -- The embedding is the restriction to `K` of an embedding of the normal closure
@@ -174,8 +175,8 @@ theorem exists_ringHom_padicPrime_eq (hv : (p : 𝓞 K) ∈ v.asIdeal) :
   -- the transported integer is the image of `x`, and `P₁` contracts to `v`
   rw [← hxN, ← Ideal.mem_under, hP₁over.over]
 
-/-- **Extension of an embedding to the completion.** The embedding `σ : K →+* ℚ̄_p`
-inducing `v` extends to a continuous ring homomorphism `K_v →+* ℚ̄_p`, and an element
+/-- **Extension of an embedding to the completion.** The embedding `σ : K →+* PadicAlgCl p`
+inducing `v` extends to a continuous ring homomorphism `K_v →+* PadicAlgCl p`, and an element
 of `K_v` maps into `intQpBar p` exactly when it is an integer of `K_v`. This is the
 extension supplied by `RingHom.adicCompletionExtension`, transported along
 `σ.padicPrime p = v`. -/
@@ -220,7 +221,7 @@ theorem valuation_comap_intQpBar_natCast_lt_one
   exact PadicAlgCl.norm_p_lt_one p
 
 /-- **The pullback of `intQpBar p` along an embedding is a place above the induced
-prime.** If the restriction of `e : Ω →+* ℚ̄_p` to `K` induces the prime `v`, then the
+prime.** If the restriction of `e : Ω →+* PadicAlgCl p` to `K` induces the prime `v`, then the
 pullback of `intQpBar p` along `e` lies over `v`. -/
 theorem liesOver_comap_intQpBar (e : AlgebraicClosure K →+* PadicAlgCl p)
     (h : (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v) :
@@ -255,7 +256,7 @@ theorem LiesOver.centerIdeal_integralClosure_under
 
 /-- **Every place above `v` is a pullback of `intQpBar p`.** For every place `A` of
 the algebraic closure of `K` above a finite place `v` above `p`, there is an embedding
-`e : Ω →+* ℚ̄_p` with `A` equal to the pullback of `intQpBar p` along `e`. -/
+`e : Ω →+* PadicAlgCl p` with `A` equal to the pullback of `intQpBar p` along `e`. -/
 theorem LiesOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
     (h : A.LiesOver v) :
     ∃ e : AlgebraicClosure K →+* PadicAlgCl p, (PadicAlgCl.intQpBar p).comap e = A := by
