@@ -18,26 +18,23 @@ Bordering a `(d + 1) × d` matrix `B` on the left by a zero column gives the van
 `d + 1` rows of `B` have dot product `1` with `f` (such as Jouanolou witnesses for a unimodular
 tuple `f`), the alternating sum of the `d × d` maximal minors of `B` vanishes, giving the cocycle
 condition for Grothendieck symbols. Transposing yields the dual column dot-product identities, and
-right-multiplication by a `d × d` matrix `M` scales each maximal minor by `M.det` while transporting
-witnesses along `f = M *ᵥ g`.
+right-multiplication by a `d × d` matrix `M` scales each maximal minor by `M.det`.
 
 ## Main results
 
-* `TauCeti.Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove`: weighted
+* `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove`: weighted
   cofactor-minor identity along column `i`.
-* `TauCeti.Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one`,
-  `TauCeti.Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_last_of_dotProduct_eq_one`: unit
-  dot-product forms (general column `i` and last column `Fin.last d`).
-* `TauCeti.Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id`: vanishing of
+* `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one`: unit
+  dot-product form along column `i`.
+* `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id`: vanishing of
   the dot-product-weighted alternating sum of `d × d` maximal minors of a `(d + 1) × d` matrix.
-* `TauCeti.Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`:
+* `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`:
   vanishing of the alternating sum of maximal minors when every row has dot product `1` with `f`.
-* `TauCeti.Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove`,
-  `TauCeti.Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove`,
-  `TauCeti.Matrix.sum_neg_one_pow_mul_det_submatrix_id_succAbove_eq_zero_of_vecMul_eq_one`:
+* `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove`,
+  `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove`,
+  `Matrix.sum_neg_one_pow_mul_det_submatrix_id_succAbove_eq_zero_of_vecMul_eq_one`:
   column-dual identities via transposition.
-* `TauCeti.Matrix.det_submatrix_succAbove_id_mul` and
-  `TauCeti.Matrix.dotProduct_mul_row_eq_one`: scaling of maximal minors and witness transport.
+* `Matrix.det_submatrix_succAbove_id_mul`: scaling of maximal minors under right multiplication.
 
 ## Provenance
 
@@ -51,9 +48,7 @@ product weights, rectangular maximal-minor cocycle identities, and their transpo
 
 public section
 
-namespace TauCeti.Matrix
-
-open _root_.Matrix
+namespace Matrix
 
 variable {R : Type*} [CommRing R] {d : ℕ}
 
@@ -78,25 +73,14 @@ of `A` omitting row `j` and column `i` equals `f i * A.det`. -/
 theorem sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one
     (A : Matrix (Fin (d + 1)) (Fin (d + 1)) R) (f : Fin (d + 1) → R) (i : Fin (d + 1))
     (h : ∀ j : Fin (d + 1), A j ⬝ᵥ f = 1) :
-    ∑ j : Fin (d + 1), (-1 : R) ^ (j.val + i.val) *
-        (A.submatrix j.succAbove i.succAbove).det =
+    ∑ j : Fin (d + 1), (-1 : R) ^ (j.val + i.val) * (A.submatrix j.succAbove i.succAbove).det =
       f i * A.det := by
   simpa only [h, mul_one] using
     sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove A f i
 
-/-- Specialization of `sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one` to the
-last column `i = Fin.last d`. -/
-theorem sum_neg_one_pow_mul_det_submatrix_succAbove_last_of_dotProduct_eq_one
-    (A : Matrix (Fin (d + 1)) (Fin (d + 1)) R) (f : Fin (d + 1) → R)
-    (h : ∀ j : Fin (d + 1), A j ⬝ᵥ f = 1) :
-    ∑ j : Fin (d + 1), (-1 : R) ^ (j.val + d) * (A.submatrix j.succAbove Fin.castSucc).det =
-      f (Fin.last d) * A.det := by
-  simpa only [Fin.val_last, Fin.succAbove_last] using
-    sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one A f (Fin.last d) h
-
-/-- **Dot-product-weighted maximal-minor cocycle identity.** For any `(d + 1) × d` matrix `B` and
-vector `f : Fin d → R`, the alternating sum of the `d × d` maximal minors of `B` weighted by
-`B j ⬝ᵥ f` is zero. -/
+/-- **Maximal-minor cocycle identity.** For any `(d + 1) × d` matrix `B` and vector `f : Fin d → R`,
+the alternating sum of the `d × d` maximal minors of `B` weighted by the row dot products
+`B j ⬝ᵥ f` vanishes. -/
 theorem sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id
     (B : Matrix (Fin (d + 1)) (Fin d) R) (f : Fin d → R) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (B j ⬝ᵥ f) *
@@ -164,17 +148,7 @@ theorem det_submatrix_succAbove_id_mul (B : Matrix (Fin (d + 1)) (Fin d) R)
     (M : Matrix (Fin d) (Fin d) R) (j : Fin (d + 1)) :
     ((B * M).submatrix j.succAbove id).det = (B.submatrix j.succAbove id).det * M.det := by
   have hsub : (B * M).submatrix j.succAbove id = B.submatrix j.succAbove id * M := by
-    ext r c; simp [Matrix.mul_apply]
+    simpa only [submatrix_id_id] using (submatrix_mul B M j.succAbove id id Function.bijective_id)
   rw [hsub, det_mul]
 
-/-- Transport of unit-dot-product witnesses along a linear change of coordinates `f = M *ᵥ g`: if
-every row of `B` has dot product `1` with `f`, then every row of `B * M` has dot product `1` with
-`g`. -/
-theorem dotProduct_mul_row_eq_one {m : Type*} (B : Matrix m (Fin d) R)
-    (M : Matrix (Fin d) (Fin d) R) {f g : Fin d → R} (hM : f = M *ᵥ g)
-    (h : ∀ j, B j ⬝ᵥ f = 1) (j : m) :
-    (B * M) j ⬝ᵥ g = 1 := by
-  have h' : ((B * M) *ᵥ g) j = (B *ᵥ f) j := by rw [← mulVec_mulVec, hM]
-  exact h'.trans (h j)
-
-end TauCeti.Matrix
+end Matrix
