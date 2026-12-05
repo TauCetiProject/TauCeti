@@ -42,7 +42,7 @@ open TauCeti.SimplexCategory
 
 /-- Every negative-to-positive path acts on bottom-preserving ordinals by
 gluing its fixed top ordinal, on both objects and maps. -/
-theorem ordinalInterpretation_map_top_eq_gluing (r : minus ⟶ plus) :
+theorem ordinalInterpretation_map_eq_gluing (r : minus ⟶ plus) :
     (ordinalInterpretation.map r).toFunctor =
       ((Functor.const BotPreserving).obj (topOrdinal.obj r)).prod' (𝟭 _) ⋙
         EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion := by
@@ -56,7 +56,7 @@ theorem ordinalInterpretation_map_top_eq_gluing (r : minus ⟶ plus) :
 /-- Concatenating the two mixed paths glues their ordinals, reversing the
 diagrammatic order of factors. -/
 @[simp]
-theorem plusOrdinal_obj_mixed_comp (p : plus ⟶ minus) (r : minus ⟶ plus) :
+theorem plusOrdinal_obj_comp_mixed (p : plus ⟶ minus) (r : minus ⟶ plus) :
     plusOrdinal.obj (p ≫ r) = AugmentedSimplexCategory.inclusion.obj
       (EndpointGluing.functor.obj (topOrdinal.obj r, botOrdinal.obj p)) := by
   have h : plusOrdinal.obj (p ≫ r) =
@@ -64,7 +64,7 @@ theorem plusOrdinal_obj_mixed_comp (p : plus ⟶ minus) (r : minus ⟶ plus) :
     rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
     -- Cat evaluation needs the concrete categories behind the named endpoints.
     erw [Cat.Hom.comp_obj, botOrdinal_obj]
-  rw [h, ordinalInterpretation_map_top_eq_gluing]
+  rw [h, ordinalInterpretation_map_eq_gluing]
   simp only [Functor.comp_obj, Functor.prod'_obj, Functor.const_obj_obj, Functor.id_obj]
 
 /-- Right whiskering fixes the top-preserving factor of endpoint gluing and
@@ -72,17 +72,17 @@ applies the bottom-preserving ordinal map to the other factor. -/
 theorem plusOrdinal_map_whiskerRight_mixed {p q : plus ⟶ minus}
     (α : p ⟶ q) (r : minus ⟶ plus) :
     plusOrdinal.map (α ▷ r) =
-      eqToHom (plusOrdinal_obj_mixed_comp p r) ≫
+      eqToHom (plusOrdinal_obj_comp_mixed p r) ≫
         AugmentedSimplexCategory.inclusion.map
           (EndpointGluing.functor.map (𝟙 (topOrdinal.obj r), botOrdinal.map α)) ≫
-            eqToHom (plusOrdinal_obj_mixed_comp q r).symm := by
+            eqToHom (plusOrdinal_obj_comp_mixed q r).symm := by
   apply eq_of_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [plusOrdinal_map]
   exact ordinalInterpretation.map₂_whiskerRight_app_heq α r
     (((Functor.const BotPreserving).obj (topOrdinal.obj r)).prod' (𝟭 _) ⋙
       EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion)
-    (ordinalInterpretation_map_top_eq_gluing r) .star
+    (ordinalInterpretation_map_eq_gluing r) .star
 
 /-- The ordinal interpretations intertwine postcomposition by any
 negative-to-positive path with endpoint gluing by its top ordinal. -/
@@ -91,7 +91,7 @@ theorem postcomp_comp_plusOrdinal_mixed (r : minus ⟶ plus) :
       botOrdinal ⋙
         ((Functor.const BotPreserving).obj (topOrdinal.obj r)).prod' (𝟭 _) ⋙
           EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion := by
-  refine CategoryTheory.Functor.ext (fun p ↦ plusOrdinal_obj_mixed_comp p r) ?_
+  refine CategoryTheory.Functor.ext (fun p ↦ plusOrdinal_obj_comp_mixed p r) ?_
   intro p q α
   exact plusOrdinal_map_whiskerRight_mixed α r
 
