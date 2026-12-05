@@ -804,4 +804,22 @@ theorem hom_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRig
   -- The identities are those of objects that agree only up to unfolding.
   exact (Category.comp_id _).symm.trans (h.trans (Category.id_comp _))
 
+/-- The inverse form of `CategoryTheory.Iso.hom_app_rightDual`: a monoidal natural isomorphism `e`
+from the identity to the fourth right dual functor satisfies `e_{Xᘁ}⁻¹ = (e_X)ᘁ`. -/
+theorem inv_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C)
+    [NatTrans.IsMonoidal e.hom] (X : C) : e.inv.app Xᘁ = (e.hom.app X)ᘁ :=
+  Iso.inv_ext (f := e.app Xᘁ) ((congrArg (· ≫ (e.hom.app X)ᘁ) (hom_app_rightDual e X)).trans
+    (comp_rightAdjointMate.symm.trans
+      ((congrArg _ (e.hom_inv_id_app X)).trans rightAdjointMate_id)))
+
+/-- A monoidal natural isomorphism `e` from the identity to the fourth right dual functor satisfies
+`e_{Xᘁᘁ} = (e_X)ᘁᘁ`, by applying `CategoryTheory.Iso.hom_app_rightDual` and its inverse form
+`CategoryTheory.Iso.inv_app_rightDual` once each. -/
+theorem hom_app_doubleRightDualFunctor_obj
+    (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) [NatTrans.IsMonoidal e.hom]
+    (X : C) :
+    e.hom.app ((doubleRightDualFunctor C).obj X) =
+      (doubleRightDualFunctor C).map (e.hom.app X) :=
+  (hom_app_rightDual e Xᘁ).trans (by rw [inv_app_rightDual]; rfl)
+
 end CategoryTheory.Iso
