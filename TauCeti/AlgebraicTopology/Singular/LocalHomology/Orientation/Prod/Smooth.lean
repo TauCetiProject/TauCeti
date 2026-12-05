@@ -221,8 +221,9 @@ theorem intFundamentalClass_toHomologicalOrientation_orientation_prod (hE' : fin
           ((o'.toHomologicalOrientation hE').intFundamentalClass hE') := by
   rw [Manifold.Orientation.intFundamentalClass_toHomologicalOrientation_prod (by simp) hE' h,
     intFundamentalClass_toHomologicalOrientation_orientation, map_neg]
-  -- The cross product is bilinear: `(-a) × b = -(a × b)`. `erw`: the bilinear map is applied
-  -- through the coercion of `ModuleCat` morphisms, which unfolds to `LinearMap.neg_apply`.
+  -- The cross product is bilinear: `(-a) × b = -(a × b)`. `erw`: the fundamental class of `Y` has
+  -- type `((singularHomologyFunctor _ (n + 1)).obj _).obj Y`, which is the homology of the
+  -- singular chains of `Y` taken by the cross product only after unfolding.
   erw [LinearMap.neg_apply]
   have hk : (-1 : ℤ) ^ ((0 + 1) * (n + 1)) = -(-1) ^ n := by
     rw [zero_add, one_mul, pow_succ, mul_neg_one]

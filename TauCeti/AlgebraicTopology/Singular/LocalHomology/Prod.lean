@@ -856,8 +856,8 @@ followed by the map of local homology induced by `f × g` is the local cross pro
 @[reassoc]
 theorem localHomologyCross_comp_localHomologyMap {M' N' : Type} [TopologicalSpace M']
     [TopologicalSpace N'] (f : C(M, M')) (g : C(N, N')) {S : Set M}
-    {T : Set N} {S' : Set M'} {T' : Set N'} (hf : f ⁻¹' S' ⊆ S) (hg : g ⁻¹' T' ⊆ T)
-    (hfg : f.prodMap g ⁻¹' (S' ×ˢ T') ⊆ S ×ˢ T) (m n : ℕ) :
+    {T : Set N} {S' : Set M'} {T' : Set N'} (hf : f ⁻¹' S' ⊆ S) (hg : g ⁻¹' T' ⊆ T) (m n : ℕ)
+    (hfg : f.prodMap g ⁻¹' (S' ×ˢ T') ⊆ S ×ˢ T := fun _ hp ↦ ⟨hf hp.1, hg hp.2⟩) :
     localHomologyCross S T m n ≫
         localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n) =
       (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf m ⊗ₘ
@@ -909,21 +909,15 @@ theorem localHomologyRestriction_localHomologyCross_localHomologyMap_tmul {M' N'
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n)
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
           (m + n) (localHomologyCross {x} {y} m n (a ⊗ₜ b))) := by
-  have hJ : f.prodMap g ⁻¹' (S' ×ˢ T') ⊆ {x} ×ˢ {y} := fun p hp ↦ ⟨hf hp.1, hg hp.2⟩
   have hnat := ConcreteCategory.congr_hom
-    (localHomologyCross_comp_localHomologyMap f g hf hg hJ m n) (a ⊗ₜ b)
+    (localHomologyCross_comp_localHomologyMap f g hf hg m n) (a ⊗ₜ b)
   simp only [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul] at hnat
   -- Restricting after `f × g` is mapping along `f × g` after restricting.
-  have hc : localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_prod_singleton (a := x) (b := y)).ge (m + n) ≫
-        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg (m + n) =
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hJ (m + n) ≫
-        localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hP (m + n) := by
-    rw [localHomologyRestriction_comp_localHomologyMap,
-      localHomologyMap_comp_localHomologyRestriction]
   rw [← hnat]
-  simpa only [ConcreteCategory.comp_apply] using
-    (ConcreteCategory.congr_hom hc (localHomologyCross {x} {y} m n (a ⊗ₜ b))).symm
+  exact ConcreteCategory.congr_hom
+    ((localHomologyMap_comp_localHomologyRestriction _ _ hP _ _).trans
+      (localHomologyRestriction_comp_localHomologyMap _ _ _ hfg _).symm)
+    (localHomologyCross {x} {y} m n (a ⊗ₜ b))
 
 /-- **The local cross product of the images of absolute classes.** For `S ⊆ M`, `T ⊆ N` and
 classes `a ∈ Hₘ(M; ℤ)` and `b ∈ Hₙ(N; ℤ)`, the local cross product of the images of `a` in
