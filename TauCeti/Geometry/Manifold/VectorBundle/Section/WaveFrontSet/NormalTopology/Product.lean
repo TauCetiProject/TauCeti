@@ -135,25 +135,51 @@ private def productRightₗ (v : ScalarWaveFrontSpace Γ₂) :
     exact product_smul_left a _)
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
-/-- The reading of `u v` in the preferred chart at `α` is the Euclidean product of the reading of
-`u` with the reading of `v` divided by the constant `c_E` of
-`TauCeti.BundleDistribution.chartReading_product`. -/
+/-- The partial product in the chart target at `α`: `w ↦ (· (c_E⁻¹ • w))`, the Euclidean product
+with `w` divided by the constant `c_E` of `TauCeti.BundleDistribution.chartReading_product`, with
+values in the reading of `Γ₁ + Γ₂`. -/
+private def chartProductRight (α : M)
+    (w : TauCeti.WaveFrontSpace
+      ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ (chartCone I Γ₂ α)) :
+    TauCeti.WaveFrontSpace
+        ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩
+        (chartCone I Γ₁ α) →L[ℂ]
+      TauCeti.WaveFrontSpace
+        ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩
+        (chartCone I (productCone Γ₁ Γ₂) α) :=
+  TauCeti.WaveFrontSpace.inclusionCLM (chartCone_productCone α).superset ∘L
+    TauCeti.WaveFrontSpace.productRightCLM (isOpen_diff_chartCone hΓ₁ α)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
+      (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
+      (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
+      (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)
+      (((MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
+        MeasureTheory.volume : ℝ) : ℂ)⁻¹ • w)
+
+omit [T2Space M] in
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- The partial product in the chart target is hypocontinuous, by the Euclidean
+`TauCeti.WaveFrontSpace.continuous_productRightCLM`. -/
+private theorem continuous_chartProductRight (α : M) :
+    Continuous (chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α) :=
+  (ContinuousLinearMap.postcomp _ _).continuous.comp
+    ((TauCeti.WaveFrontSpace.continuous_productRightCLM _ _ _ _ _ _ _).comp
+      (continuous_const_smul _))
+
+include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
+/-- The reading of `u v` in the preferred chart at `α` is the partial product in the chart target
+with the reading of `v`, applied to the reading of `u`. -/
 private theorem chartReadingCLM_productRightₗ (v : ScalarWaveFrontSpace Γ₂) (α : M)
     (u : ScalarWaveFrontSpace Γ₁) :
     chartReadingCLM α (productRightₗ hopp v u) =
-      TauCeti.WaveFrontSpace.inclusionCLM (chartCone_productCone α).superset
-        (TauCeti.WaveFrontSpace.productRightCLM (isOpen_diff_chartCone hΓ₁ α)
-          (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-          (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
-          (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-          (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-          (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)
-          (((MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-            MeasureTheory.volume : ℝ) : ℂ)⁻¹ • chartReadingCLM α v) (chartReadingCLM α u)) := by
+      chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α (chartReadingCLM α v)
+        (chartReadingCLM α u) := by
   refine TauCeti.WaveFrontSpace.ext ?_
-  simp only [productRightₗ, LinearMap.coe_mk, AddHom.coe_mk,
-    WaveFrontSpace.toDistribution_inclusionCLM, WaveFrontSpace.toDistribution_productRightCLM,
-    toDistribution_chartReadingCLM, map_smul, toBundleDistribution_mk, chartReading_product]
+  simp only [chartProductRight, ContinuousLinearMap.comp_apply, productRightₗ, LinearMap.coe_mk,
+    AddHom.coe_mk, WaveFrontSpace.toDistribution_inclusionCLM,
+    WaveFrontSpace.toDistribution_productRightCLM, toDistribution_chartReadingCLM, map_smul,
+    toBundleDistribution_mk, chartReading_product]
   rw [Distribution.product_smul_right (noOppositeCovectorsOn_chartReading
     (noOppositeCovectors_toBundleDistribution hopp u v) α)]
   ext
@@ -170,16 +196,8 @@ either `0` or a covector of `Γ₂` at `x`. -/
 def productRightCLM (v : ScalarWaveFrontSpace Γ₂) :
     ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (productCone Γ₁ Γ₂) :=
   ⟨productRightₗ hopp v, continuous_iff.2 fun α ↦
-    ((TauCeti.WaveFrontSpace.inclusionCLM (chartCone_productCone α).superset ∘L
-      TauCeti.WaveFrontSpace.productRightCLM (isOpen_diff_chartCone hΓ₁ α)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
-        (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-        (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-        (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)
-        (((MeasureTheory.Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-          MeasureTheory.volume : ℝ) : ℂ)⁻¹ • chartReadingCLM α v)).restrictScalars ℝ ∘L
-          chartReadingCLM α).continuous.congr
+    ((chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α
+      (chartReadingCLM α v)).restrictScalars ℝ ∘L chartReadingCLM α).continuous.congr
       fun u ↦ (chartReadingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v α u).symm⟩
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp in
@@ -237,17 +255,8 @@ theorem continuous_productRightCLM :
   -- precomposed with the reading of `u`; the Euclidean partial product is hypocontinuous.
   refine ((ContinuousLinearMap.precomp _ (chartReadingCLM α)).continuous.comp
     ((ContinuousLinearMap.continuous_restrictScalars ℝ).comp
-      ((ContinuousLinearMap.postcomp _ (TauCeti.WaveFrontSpace.inclusionCLM
-        (chartCone_productCone α).superset)).continuous.comp
-        ((TauCeti.WaveFrontSpace.continuous_productRightCLM (isOpen_diff_chartCone hΓ₁ α)
-          (fun _ hp _ ht ↦ smul_mem_chartCone hcone₁ hp ht)
-          (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₁0 hp) (isOpen_diff_chartCone hΓ₂ α)
-          (fun _ hp _ ht ↦ smul_mem_chartCone hcone₂ hp ht)
-          (fun _ hp ↦ ne_zero_of_mem_chartCone hΓ₂0 hp)
-          (fun _ _ _ hξ ↦ chartCone_neg_notMem_chartCone hopp α hξ)).comp
-          ((chartReadingCLM α).continuous.const_smul (((MeasureTheory.Measure.addHaarScalarFactor
-            (Module.finBasis ℝ E).addHaar MeasureTheory.volume : ℝ) : ℂ)⁻¹)))))).congr
-    fun v ↦ ?_
+      ((continuous_chartProductRight hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp α).comp
+        (chartReadingCLM α).continuous))).congr fun v ↦ ?_
   ext1 u
   simp only [ContinuousLinearMap.comp_apply, productRightCLM, ContinuousLinearMap.coe_mk']
   exact (chartReadingCLM_productRightₗ hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v α u).symm

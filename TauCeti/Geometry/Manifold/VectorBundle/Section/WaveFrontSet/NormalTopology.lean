@@ -329,14 +329,16 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → ScalarWaveFron
 instance : IsTopologicalAddGroup (ScalarWaveFrontSpace Γ) :=
   isTopologicalAddGroup_induced (LinearMap.pi fun α : M ↦ chartReadingₗ (Γ := Γ) α)
 
-instance : ContinuousConstSMul ℝ (ScalarWaveFrontSpace Γ) where
-  continuous_const_smul c := continuous_iff.2 fun α ↦
-    ((chartReadingCLM α).continuous.const_smul c).congr fun u ↦ (map_smul _ c u).symm
+instance : ContinuousSMul ℝ (ScalarWaveFrontSpace Γ) :=
+  continuousSMul_induced (LinearMap.pi fun α : M ↦ chartReadingₗ (Γ := Γ) α)
 
 /-- The readings in all the preferred charts together induce the normal topology of `𝓓'_Γ(M)`. -/
 theorem isInducing_chartReadingCLM :
     Topology.IsInducing fun (u : ScalarWaveFrontSpace Γ) α ↦ chartReadingCLM α u :=
-  ⟨rfl⟩
+  -- The normal topology is by definition induced by `LinearMap.pi chartReadingₗ`, whose
+  -- coercion is `u ↦ (chartReadingₗ α u)_α`, and `chartReadingCLM α` is `chartReadingₗ α` with
+  -- its continuity proof, so both functions agree definitionally.
+  .induced (LinearMap.pi fun α : M ↦ chartReadingₗ (Γ := Γ) α)
 
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M)`**, for the topology of
 uniform convergence on bounded sets, is continuity of their compositions with the readings in all
