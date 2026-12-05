@@ -22,8 +22,8 @@ the inverse square root of the first argument reduces exchange to the scalar exp
 ## Main results
 
 * `TauCeti.wgm_star_left_conjugate`: equivariance under invertible congruence.
-* `TauCeti.wgm_exchange`: exchanging the arguments complements the weight.
-* `TauCeti.wgm_ringInverse`: the inverse of the mean is the mean of the inverses.
+* `TauCeti.wgm_symm`: exchanging the arguments complements the weight.
+* `TauCeti.wgm_ringInverse_ringInverse`: the mean of the inverses is the inverse of the mean.
 
 ## References
 
@@ -48,45 +48,23 @@ variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [StarOrderedRing A]
 real power. -/
 theorem wgm_eq_sqrt_mul_rpow_mul_sqrt (t : ℝ) {a b : A} (hb : 0 ≤ b) :
     wgm t a b = sqrt a * ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) ^ t * sqrt a := by
-  have hc : 0 ≤ (sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ := by
-    simpa only [conjSqrt_apply, sqrt_ringInverse] using conjSqrt_nonneg a⁻¹ʳ hb
-  rw [wgm_def, opMean_eq_sqrt_mul_mul, rpow_eq_cfc_real hc]
-
-private theorem wgm_of_not_isUnit {a : A} (ha : ¬ IsUnit a) (hp : 0 ≤ a)
-    (b : A) (t : ℝ) : wgm t a b = (0 : ℝ) ^ t • a := by
-  have hzero : conjSqrt (0 : A) b = 0 := by
-    simp only [conjSqrt_apply, sqrt_zero, zero_mul]
-  rw [wgm_def, opMean_def, inverse_non_unit _ ha, hzero, cfc_apply_zero, conjSqrt_algebraMap hp]
-
-private theorem exists_unitary_mul_sqrt_conjugate {a x : A} (hx : IsUnit x)
-    (ha : IsStrictlyPositive a) :
-    ∃ u : unitary A, (u : A) * sqrt (star x * a * x) = sqrt a * x := by
-  let S := sqrt a
-  have hS : IsUnit S := ha.sqrt.isUnit
-  have hSa : S * S = a := sqrt_mul_sqrt_self _ ha.nonneg
-  have hSs : star S = S := ha.sqrt.isSelfAdjoint.star_eq
-  let y : Aˣ := (hS.mul hx).unit
-  have hy : (y : A) = S * x := (hS.mul hx).unit_spec
-  have hy' : star (y : A) * (y : A) = star x * a * x := by
-    rw [hy, star_mul, hSs, mul_assoc (star x) S, ← mul_assoc S, hSa, mul_assoc]
-  refine ⟨y.polarUnitary, ?_⟩
-  rw [← hy', ← hy]
-  exact y.polarUnitary_mul_sqrt_star_mul
+  rw [wgm_def, opMean_def, ← rpow_eq_cfc_real (conjSqrt_nonneg a⁻¹ʳ hb),
+    conjSqrt_apply (c := a), conjSqrt_apply (c := a⁻¹ʳ), sqrt_ringInverse]
 
 /-- An invertible congruence commutes with the weighted geometric mean. The statement also
 covers singular first arguments and the junk values of the functional calculus. -/
 theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
     wgm t (star x * a * x) (star x * b * x) = star x * wgm t a b * x := by
-  set S := sqrt a
-  set T := sqrt (star x * a * x)
+  set S := sqrt a with hS_def
+  set T := sqrt (star x * a * x) with hT_def
   by_cases ha : IsStrictlyPositive a
   · have hS : IsUnit S := ha.sqrt.isUnit
     have hc := hx.isStrictlyPositive_star_left_conjugate_iff.2 ha
     have hT : IsUnit T := hc.sqrt.isUnit
     have hSs : star S = S := (sqrt_nonneg _).isSelfAdjoint.star_eq
     have hTs : star T = T := (sqrt_nonneg _).isSelfAdjoint.star_eq
-    obtain ⟨u, hpolar⟩ := exists_unitary_mul_sqrt_conjugate hx ha
-    change (u : A) * T = S * x at hpolar
+    obtain ⟨u, hpolar⟩ := hx.exists_unitary_mul_sqrt_star_left_conjugate ha
+    rw [← hS_def, ← hT_def] at hpolar
     have hxu : x * T⁻¹ʳ = S⁻¹ʳ * (u : A) := by
       rw [← inverse_mul_cancel_left S x hS, mul_assoc S⁻¹ʳ, ← hpolar,
         mul_inverse_cancel_right _ _ hT]
@@ -99,15 +77,12 @@ theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
         _ = _ := by simp only [hxu, hxuStar, mul_assoc]
     have hpolarStar : T * star (u : A) = star x * S := by
       simpa only [star_mul, hSs, hTs] using congrArg star hpolar
-    simp only [wgm_def, opMean_eq_sqrt_mul_mul]
-    change T * cfc _ (T⁻¹ʳ * (star x * b * x) * T⁻¹ʳ) * T =
-      star x * (S * cfc _ (S⁻¹ʳ * b * S⁻¹ʳ) * S) * x
+    simp only [wgm_def, opMean_eq_sqrt_mul_mul, ← hS_def, ← hT_def, hwhite]
     let e := Unitary.conjStarAlgAut ℝ A (star u)
-    rw [hwhite, ← Unitary.conjStarAlgAut_star_apply (S := ℝ) u]
-    have he : Continuous e := by
-      change Continuous (fun z : A => Unitary.conjStarAlgAut ℝ A (star u) z)
-      simp_rw [Unitary.conjStarAlgAut_star_apply]
-      exact (continuous_mul_const _).comp (continuous_const_mul _)
+    rw [← Unitary.conjStarAlgAut_star_apply (S := ℝ) u]
+    have he : Continuous (fun z : A => e z) := by
+      simpa only [e, Unitary.conjStarAlgAut_star_apply, Function.comp_def] using
+        (continuous_mul_const (u : A)).comp (continuous_const_mul (star (u : A)))
     rw [cfc_eq_cfc_transfer (p := IsSelfAdjoint) (q := IsSelfAdjoint) e he
       (fun _ => (e.injective.isSelfAdjoint_apply_iff e).symm) (fun r : ℝ => r ^ t) (e _),
       e.symm_apply_apply]
@@ -127,14 +102,14 @@ theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
       rw [wgm_of_not_nonneg _ hc₀, wgm_of_not_nonneg _ ha₀, mul_zero, zero_mul]
 
 /-- Exchanging two strictly positive arguments complements the weight. -/
-theorem wgm_exchange (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
+theorem wgm_symm (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
     (hb : IsStrictlyPositive b) : wgm t a b = wgm (1 - t) b a := by
   let S := (sqrt a)⁻¹ʳ
   have hS : IsUnit S := ha.sqrt.isUnit.ringInverse
   have hs : star S = S := ha.sqrt.ringInverse.isSelfAdjoint.star_eq
   have hSa : star S * a * S = 1 := by
     simpa only [hs, S, conjSqrt_apply, sqrt_ringInverse] using conjSqrt_ringInverse_self a ha
-  let c := star S * b * S
+  set c := star S * b * S with hc_def
   have hc : IsStrictlyPositive c := hS.isStrictlyPositive_star_left_conjugate_iff.2 hb
   have hmodel : wgm t 1 c = wgm (1 - t) c 1 := by
     rw [one_wgm, ← rpow_eq_cfc_real hc.nonneg,
@@ -145,45 +120,43 @@ theorem wgm_exchange (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
     ring
   have h1 := wgm_star_left_conjugate t hS a b
   have h2 := wgm_star_left_conjugate (1 - t) hS b a
-  rw [hSa] at h1 h2
-  change wgm t 1 c = _ at h1
-  change wgm (1 - t) c 1 = _ at h2
+  rw [hSa, ← hc_def] at h1 h2
   rw [hmodel, h2] at h1
   exact (hS.star.mul_right_inj.mp (hS.mul_left_inj.mp h1)).symm
 
-/-- The totalized inverse of the weighted geometric mean equals the mean of the inverses.
+/-- The weighted geometric mean of the totalized inverses equals the inverse of the mean.
 The second argument can be singular. -/
-theorem wgm_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
-    (wgm t a b)⁻¹ʳ = wgm t a⁻¹ʳ b⁻¹ʳ := by
+theorem wgm_ringInverse_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
+    wgm t a⁻¹ʳ b⁻¹ʳ = (wgm t a b)⁻¹ʳ := by
+  symm
   by_cases ha : IsStrictlyPositive a
   · by_cases hbu : IsUnit b
     · have hbp : IsStrictlyPositive b := ⟨hb, hbu⟩
-      let c := conjSqrt a⁻¹ʳ b
+      set c := conjSqrt a⁻¹ʳ b with hc_def
       have hC : IsStrictlyPositive c :=
         (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hbp
       have hc : c⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
-        simpa only [c, inverse_inverse ha.isUnit] using ringInverse_conjSqrt a⁻¹ʳ b ha.ringInverse
+        simpa only [← hc_def, inverse_inverse ha.isUnit] using
+          ringInverse_conjSqrt a⁻¹ʳ b ha.ringInverse
       have hpow : (c⁻¹ʳ) ^ t = (c ^ t)⁻¹ʳ := by
         rw [inverse_rpow c t hC]
         obtain ⟨v, hv⟩ := hC.isUnit
         rw [← hv, Ring.inverse_invertible, invOf_units]
         exact (rpow_neg v t (hv ▸ hC.nonneg)).symm
-      simp only [wgm_def, opMean_def, ringInverse_conjSqrt _ _ ha, inverse_inverse ha.isUnit]
-      change conjSqrt a⁻¹ʳ (cfc _ c)⁻¹ʳ = conjSqrt a⁻¹ʳ (cfc _ (conjSqrt a b⁻¹ʳ))
+      simp only [wgm_def, opMean_def, ringInverse_conjSqrt _ _ ha, inverse_inverse ha.isUnit,
+        ← hc_def]
       rw [← hc, ← rpow_eq_cfc_real hC.nonneg, ← rpow_eq_cfc_real hC.ringInverse.nonneg, hpow]
     rw [inverse_non_unit _ hbu]
     by_cases ht : t = 0
     · subst t
       rw [wgm_zero ha.nonneg hb.isSelfAdjoint,
         wgm_zero ha.ringInverse.nonneg (show IsSelfAdjoint (0 : A) by simp)]
-    rw [wgm_zero_right ht, wgm_eq_sqrt_mul_rpow_mul_sqrt t hb]
+    rw [wgm_zero_right ht, wgm_def, opMean_def,
+      ← rpow_eq_cfc_real (conjSqrt_nonneg a⁻¹ʳ hb), conjSqrt_apply (c := a)]
     apply inverse_non_unit
     have hu := ha.sqrt.isUnit
-    have hc : ¬ IsUnit ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) := by
-      rwa [hu.ringInverse.mul_right_iff, hu.ringInverse.mul_left_iff]
-    have hcn : 0 ≤ (sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ := by
-      simpa only [conjSqrt_apply, sqrt_ringInverse] using conjSqrt_nonneg a⁻¹ʳ hb
-    rwa [hu.mul_right_iff, hu.mul_left_iff, isUnit_rpow_iff _ t ht hcn]
+    rwa [hu.mul_right_iff, hu.mul_left_iff, isUnit_rpow_iff _ t ht (conjSqrt_nonneg a⁻¹ʳ hb),
+      conjSqrt_apply, sqrt_ringInverse, hu.ringInverse.mul_right_iff, hu.ringInverse.mul_left_iff]
   · by_cases hau : IsUnit a
     · have hna : ¬ 0 ≤ a := fun h => ha ⟨h, hau⟩
       have hnai : ¬ 0 ≤ a⁻¹ʳ := mt (ringInverse_nonneg_iff_nonneg_of_isUnit hau).1 hna
