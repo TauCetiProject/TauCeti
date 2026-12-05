@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Places
 import TauCeti.Analysis.Distribution.SchwartzSpace.LinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.TensorDensity
 import TauCeti.Topology.Algebra.Module.Span
@@ -27,7 +27,10 @@ here, a linear map `T` is continuous exactly when `φ ↦ T (φ ⊗ g)` is conti
 each test function `g` on `𝔸_f^ι`. A linear map with this property is determined by its values on
 the tensors `φ ⊗ g` with `φ` a product over the infinite places and `g = ∏ᵢ gᵢ` a product in the
 coordinates (`adelePiSchwartzBruhat_linearMap_ext`). This is the density of the finite
-combinations of these tensors in that topology.
+combinations of these tensors in that topology. It is enough to know `T` on the tensors over all the
+places `φ ⊗ ∏ᶠ v, f_v`, with `f_v` the indicator of a compact open box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in
+`K_v^ι` (`adelePiSchwartzBruhat_linearMap_ext_finprod`), since these span `S(𝔸_K^ι)`
+(`adelePiSchwartzBruhat_eq_span_finprod`).
 
 ## Main declarations
 
@@ -40,6 +43,8 @@ combinations of these tensors in that topology.
 * `TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_linearMap_ext`: a linear map on `S(𝔸_K^ι)`
   which is continuous in the archimedean factor at each finite level is determined by its values
   on these products.
+* `TauCeti.GlobalNumberFields.adelePiSchwartzBruhat_linearMap_ext_finprod`: such a linear map is
+  determined by its values on the tensors `⊗_v f_v` over all the places.
 
 ## References
 
@@ -180,5 +185,34 @@ theorem adelePiSchwartzBruhat_linearMap_ext {G : Type*} [AddCommMonoid G] [Modul
         c • ⟨F, hF⟩ :=
       Subtype.ext (Submodule.coe_smul c (⟨F, hF⟩ : adelePiSchwartzBruhat K ι)).symm
     rw [hsmul, map_smul, map_smul, h']
+
+
+open scoped Classical in
+open IsDedekindDomain.FiniteAdeleRing in
+/-- **Uniqueness on tensors over the places.** Let `T₁` and `T₂` be linear maps on `S(𝔸_K^ι)`
+with values in a Hausdorff space, such that for all finite ideles `tᵢ` and finite adeles `yᵢ`,
+`φ ↦ Tⱼ (φ ⊗ ∏ᶠ v, f_v)` is continuous on the Schwartz space of `K_∞^ι`, where `f_v` is the
+indicator of the box `∏ᵢ (yᵢ,v + tᵢ,v O_v)` in `K_v^ι`. If `T₁` and `T₂` agree on these tensors
+whenever `φ` is a product `mixedPiPlaceProd f g` over the infinite places, then `T₁ = T₂`. -/
+theorem adelePiSchwartzBruhat_linearMap_ext_finprod {G : Type*} [AddCommMonoid G] [Module ℂ G]
+    [TopologicalSpace G] [T2Space G] {T₁ T₂ : adelePiSchwartzBruhat K ι →ₗ[ℂ] G}
+    (hT₁ : ∀ (t : ι → (𝔸f)ˣ) (y : ι → 𝔸f), Continuous fun φ : 𝓢(ι → mixedSpace K, ℂ) ↦
+      T₁ ⟨_, adelePiTensor_finprod_mem_adelePiSchwartzBruhat φ t y⟩)
+    (hT₂ : ∀ (t : ι → (𝔸f)ˣ) (y : ι → 𝔸f), Continuous fun φ : 𝓢(ι → mixedSpace K, ℂ) ↦
+      T₂ ⟨_, adelePiTensor_finprod_mem_adelePiSchwartzBruhat φ t y⟩)
+    (h : ∀ (f : {w : InfinitePlace K // IsReal w} → 𝓢(ι → ℝ, ℂ))
+      (g : {w : InfinitePlace K // IsComplex w} → 𝓢(ι → ℂ, ℂ)) (t : ι → (𝔸f)ˣ) (y : ι → 𝔸f),
+        T₁ ⟨_, adelePiTensor_finprod_mem_adelePiSchwartzBruhat (mixedPiPlaceProd f g) t y⟩ =
+          T₂ ⟨_, adelePiTensor_finprod_mem_adelePiSchwartzBruhat (mixedPiPlaceProd f g) t y⟩) :
+    T₁ = T₂ := by
+  refine LinearMap.ext_on (s := (↑) ⁻¹' {F | ∃ (φ : 𝓢(ι → mixedSpace K, ℂ)) (t : ι → (𝔸f)ˣ)
+    (y : ι → 𝔸f), F = adelePiTensor K φ fun b ↦ ∏ᶠ v,
+      ((univ : Set ι).pi fun i ↦ localCoset (t i) (y i) v).indicator 1 fun i ↦ b i v}) ?_ ?_
+  · rw [adelePiSchwartzBruhat_eq_span_finprod K ι]
+    exact Submodule.span_span_coe_preimage
+  · rintro ⟨_, -⟩ ⟨φ, t, y, rfl⟩
+    exact adelePiSchwartzBruhat_linearMap_tensor_eq
+      (fun φ ↦ adelePiTensor_finprod_mem_adelePiSchwartzBruhat φ t y)
+      (hT₁ t y) (hT₂ t y) (fun f g ↦ h f g t y) φ
 
 end TauCeti.GlobalNumberFields
