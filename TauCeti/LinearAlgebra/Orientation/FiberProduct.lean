@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 public import TauCeti.LinearAlgebra.Orientation.Transverse
+public import TauCeti.LinearAlgebra.Prod.FiberProduct
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Ray

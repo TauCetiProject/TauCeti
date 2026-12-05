@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Algebra.Group.Pi.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
@@ -50,6 +51,8 @@ others — is the diagonal matrix that zeroes the corresponding coordinates.
   `s : n → ℤˣ` is a unit over any ring.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
+* `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
+  `v i` is nonzero.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -246,6 +249,14 @@ theorem prod_pow_mul_apply_mul {ι R : Type*} [Fintype ι] [CommMonoid R]
     rw [mul_right_comm, mul_pow]
   simp_rw [hterm]
   rw [Finset.prod_mul_distrib, ← Finset.univ_product_univ, Finset.prod_product_mul_pow]
+
+/-- Over a field, the inverse of a diagonal matrix with nonzero diagonal entries is the diagonal
+matrix of their inverses. Mathlib's `Matrix.inv_diagonal` states it through `Ring.inverse`. -/
+theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field K] {v : n → K}
+    (hv : ∀ i, v i ≠ 0) : (diagonal v)⁻¹ = diagonal v⁻¹ :=
+  inv_eq_left_inv <| by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
 
 end Matrix
 

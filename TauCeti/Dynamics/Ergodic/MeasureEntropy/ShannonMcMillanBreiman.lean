@@ -60,6 +60,8 @@ does not affect the statement.
 * `TauCeti.tendsto_eLpNorm_neg_log_measureReal_div_sub_informationRate`,
   `TauCeti.tendsto_eLpNorm_neg_log_measureReal_div_sub_partitionEntropyRate`: the convergence
   also holds in `L¹`.
+* `TauCeti.ae_eventually_measure_iteratedPartitionLabel_le_exp`: for ergodic `T`, almost every
+  atom of `Pⁿ` eventually has measure at most `exp (-(h_μ(T, P) - γ) n)`.
 
 ## References
 
@@ -171,11 +173,12 @@ theorem ae_tendsto_neg_log_measureReal_div_informationRate [Finite ι] [Measurab
   have hsup : (⨆ n, ℱ n) = ⨆ n, futureMeasurableSpace T a n := iSup_congr hℱ
   have hg (n : ℕ) : AEStronglyMeasurable (fun x ↦ (condInformation μ (ℱ n) a x).toReal) μ :=
     (measurable_condInformation (ℱ.le n) ha').ennreal_toReal.aestronglyMeasurable
+  have hS := (lintegral_iSup_condInformation_lt_top ha' ℱ (μ := μ)).ne
   have hgG (n : ℕ) : ∀ᵐ x ∂μ, ‖(condInformation μ (ℱ n) a x).toReal‖ ≤
       (⨆ n, condInformation μ (ℱ n) a x).toReal :=
-    (ae_norm_toReal_condInformation_le_iSup ℱ ha').mono fun _ hx ↦ hx n
+    (ae_norm_toReal_condInformation_le_iSup ℱ ha' hS).mono fun _ hx ↦ hx n
   filter_upwards [hT.ae_tendsto_inv_smul_sum_comp_iterate_condExp hg
-      (integrable_toReal_iSup_condInformation ℱ ha') hgG
+      (integrable_toReal_iSup_condInformation ℱ ha' hS) hgG
       (ae_tendsto_toReal_condInformation_iSup ℱ ha'),
     ae_neg_log_measureReal_div_eq_inv_smul_sum hT ha] with x hx hid
   rw [hsup] at hx
@@ -247,6 +250,29 @@ theorem tendsto_eLpNorm_neg_log_measureReal_div_sub_partitionEntropyRate [Finite
     ha).congr fun n ↦ eLpNorm_congr_ae ?_
   filter_upwards [informationRate_ae_eq_partitionEntropyRate hT ha] with x hx
   rw [hx]
+
+/-- For an ergodic measure-preserving map `T` of a probability space, a measurable label `a` with
+finitely many values and `γ > 0`, the atom of `Pⁿ` containing almost every `x` has measure at most
+`exp (-(h_μ(T, P) - γ) n)` for all large `n`. -/
+theorem ae_eventually_measure_iteratedPartitionLabel_le_exp [Finite ι]
+    [MeasurableSingletonClass ι] [IsProbabilityMeasure μ] (hT : Ergodic T μ) (ha : Measurable a)
+    {γ : ℝ} (hγ : 0 < γ) :
+    ∀ᵐ x ∂μ, ∀ᶠ n : ℕ in atTop,
+      μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤
+        ENNReal.ofReal (Real.exp (-((partitionEntropyRate μ T a).toReal - γ) * n)) := by
+  filter_upwards [ae_tendsto_neg_log_measureReal_div_partitionEntropyRate hT ha] with x hx
+  filter_upwards [(tendsto_order.1 hx).1 _ (sub_lt_self _ hγ), eventually_gt_atTop 0] with n hn hn0
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
+  rw [← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ?_
+  set r := μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x})
+  have hr0 : 0 ≤ r := measureReal_nonneg
+  rcases hr0.eq_or_lt with hr | hr
+  · rw [← hr]
+    exact (Real.exp_pos _).le
+  rw [lt_div_iff₀ hn'] at hn
+  rw [← Real.exp_log hr]
+  exact Real.exp_le_exp.2 (by linarith)
 
 end SMB
 

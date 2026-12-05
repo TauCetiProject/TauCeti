@@ -28,6 +28,8 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.restrictCLM_smulLeftCLM`, `Distribution.restrictCLM_smulLeftCLMOfContDiffOn`,
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
+* `Distribution.restrictCLM_cutoffCLM_of_eqOn_one`: the distribution `φ ↦ T (g φ)` agrees with
+  `T` on an open set where `g = 1`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
@@ -101,6 +103,23 @@ theorem restrictCLM_smulLeftCLMOfContDiffOn [FiniteDimensional ℝ E] {g : E →
       smulLeftCLMOfContDiffOn (hg.mono h) (restrictCLM T) := by
   ext φ
   simp [h]
+
+/-- If `g` is one on an open set `V ≤ Ω'`, the distribution `φ ↦ T (g φ)` on `Ω'`
+(`Distribution.cutoffCLM`) restricts to `V` as `T` does. For a test function `g` on `Ω` and
+`Ω' = ⊤`: the extension by zero of `g T` agrees with `T` on every open set where `g = 1`. -/
+theorem restrictCLM_cutoffCLM_of_eqOn_one {V : Opens E} {g : E → ℝ} (hg : ContDiff ℝ n g)
+    (hgΩ : tsupport g ∩ Ω' ⊆ Ω) (hgV : EqOn g 1 V) (hVΩ' : V ≤ Ω') (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (cutoffCLM hg hgΩ T) : 𝓓'^{n}(V, F)) = restrictCLM T := by
+  -- `V` lies in the support of `g`, hence in `Ω`.
+  have hVΩ : V ≤ Ω := fun x hx ↦
+    hgΩ ⟨subset_tsupport g (by simp [hgV hx]), hVΩ' hx⟩
+  ext φ
+  simp only [restrictCLM_apply, cutoffCLM_apply]
+  congr 1
+  ext x
+  by_cases hx : x ∈ V
+  · simp [hVΩ, hVΩ', hgV hx]
+  · simp [hVΩ, hVΩ', image_eq_zero_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)]
 
 /-- Restriction commutes with applying a continuous linear map to the values. -/
 @[simp]

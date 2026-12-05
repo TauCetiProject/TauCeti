@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.ODE.Gronwall.Integrable
-import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.Convective.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
@@ -38,7 +37,8 @@ that is weakly continuous in time with values in `L²_σ(E)` and takes the initi
 it the energy inequality of a Leray–Hopf solution holds at every time, and the initial value is
 attained strongly in `L²`. For `ν ≥ 0` the energy inequality also yields the a priori bound
 `‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂` and the bound `(‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` on the dissipation
-`2ν ∫ₐᵗ ‖∇u‖₂²`, through Ou-Iang's inequality `TauCeti.sq_add_le_add_integral_sq_of_sq_add_le`.
+`2ν ∫ₐᵗ ‖∇u‖₂²`, through Ou-Iang's inequality, in the form
+`TauCeti.norm_sq_add_two_mul_integral_le_sq_of_forall_le`.
 
 A weak solution (`TauCeti.IsNavierStokesWeakSolution`) is a `u ∈ L²(a, b; H¹_σ(E))` that is
 essentially bounded in time with values in `L²(E; E)`, such that, for every smooth compactly
@@ -499,24 +499,9 @@ theorem norm_sq_add_two_mul_integral_le_sq (h : IsLerayHopfSolution ν f u₀ a 
     {t : ℝ} (ht : t ∈ Icc a b) :
     ‖w t‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
       (‖u₀‖ + ∫ s in a..t, ‖f s‖) ^ 2 := by
-  -- Integrability on `(a, t]` follows from integrability on `(a, b)`.
-  have hIoc {g : ℝ → ℝ} (hg : IntegrableOn g (Ioo a b)) : IntervalIntegrable g volume a t :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1).2
-      (((integrableOn_Ioc_iff_integrableOn_Ioo eNorm_ne_top).2 hg).mono_set
-        (Ioc_subset_Ioc_right ht.2))
-  have hwu' : (fun s ↦ toLpL E 2 μ (u s)) =ᵐ[volume.restrict (Ioc a t)] w := by
-    refine ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) ?_
-    rwa [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-  -- The force term is bounded by `‖f‖ ‖w‖`, so Ou-Iang's inequality applies to `‖w‖`.
-  refine sq_add_le_add_integral_sq_of_sq_add_le (φ := fun s ↦ ‖w s‖)
-    (ψ := fun s ↦ 2 * ν * ∫ r in a..s, gradientForm μ (u r) (u r)) ht.1 (norm_nonneg _)
-    (fun s hs ↦ mul_nonneg (mul_nonneg zero_le_two hν)
-      (intervalIntegral.integral_nonneg hs.1 fun r _ ↦ gradientForm_self_nonneg (u r)))
-    (hIoc hf.norm) (.of_forall fun _ ↦ norm_nonneg _) (hIoc (h.integrableOn_inner hf)) ?_
-    (fun s hs ↦ h.norm_sq_add_two_mul_integral_le hf hw hwu hwa (Icc_subset_Icc_right ht.2 hs))
-  filter_upwards [hwu'] with r hr
-  rw [hr, ← Submodule.norm_coe]
-  exact real_inner_le_norm _ _
+  subst hwa
+  exact norm_sq_add_two_mul_integral_le_sq_of_forall_le hν hf (h.integrableOn_inner hf) hwu ht
+    fun s hs ↦ h.norm_sq_add_two_mul_integral_le hf hw hwu rfl (Icc_subset_Icc_right ht.2 hs)
 
 /-- **The a priori bound.** If `ν ≥ 0` and `f ∈ L¹(a, b; L²)`, then a Leray–Hopf solution satisfies
 `‖u(t)‖₂ ≤ ‖u₀‖₂ + ∫ₐᵗ ‖f‖₂` for almost every `t ∈ (a, b)`. -/
@@ -525,15 +510,12 @@ theorem ae_norm_le_add_integral (h : IsLerayHopfSolution ν f u₀ a b u) (hν :
     ∀ᵐ t ∂volume.restrict (Ioo a b), ‖toLpL E 2 μ (u t)‖ ≤ ‖u₀‖ + ∫ s in a..t, ‖f s‖ := by
   obtain ⟨w, hwc, hwu, hwa⟩ :=
     h.toIsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner hf
+  subst hwa
   filter_upwards [hwu, ae_restrict_mem measurableSet_Ioo] with t hwt ht
-  have hE := h.norm_sq_add_two_mul_integral_le_sq hν hf hwc hwu hwa (Ioo_subset_Icc_self ht)
-  have hD : 0 ≤ 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) := mul_nonneg
-    (mul_nonneg zero_le_two hν)
-    (intervalIntegral.integral_nonneg ht.1.le fun r _ ↦ gradientForm_self_nonneg (u r))
-  have hF : 0 ≤ ∫ s in a..t, ‖f s‖ :=
-    intervalIntegral.integral_nonneg ht.1.le fun _ _ ↦ norm_nonneg _
   rw [hwt]
-  exact (abs_le_of_sq_le_sq' (by linarith) (add_nonneg (norm_nonneg _) hF)).2
+  exact norm_le_add_integral_of_forall_le hν hf (h.integrableOn_inner hf) hwu
+    (Ioo_subset_Icc_self ht) fun s hs ↦ h.norm_sq_add_two_mul_integral_le hf hwc hwu rfl
+      (Icc_subset_Icc_right (Ioo_subset_Icc_self ht).2 hs)
 
 /-- **The a priori bound on the dissipation.** If `ν ≥ 0` and `f ∈ L¹(a, b; L²)`, then a Leray–Hopf
 solution satisfies `2ν ∫ₐᵗ ‖∇u‖² ≤ (‖u₀‖₂ + ∫ₐᵗ ‖f‖₂)²` for every `t ∈ [a, b]`, where `‖∇u‖²` is
