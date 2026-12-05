@@ -87,7 +87,10 @@ rule `∂bar_a (h α) = α ∂bar_(a - a') h + h ∂bar_(a') α` for a second co
 (`covariantDBar_mul`), so the quotient of two holomorphic sections is holomorphic for the
 difference of their connections where the denominator does not vanish
 (`covariantDBar_sub_eq_zero_of_mul`), and everywhere if the zeros of the denominator have dense
-complement (`covariantDBar_sub_eq_zero_of_dense`).
+complement (`covariantDBar_sub_eq_zero_of_dense`). The failure of `∇_a α` to intertwine `J` with
+`i` is `∇_a α ∘ J - i ∇_a α = -2 i ∂bar_a α` (`covariantDeriv_comp_sub_I_smul_eq`), so for a
+real-linear map `L` near `J`, `‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`
+(`norm_covariantDeriv_comp_sub_I_smul_le`).
 
 On a pair of vectors the cutoff current is an explicit combination of the curvature and of the
 covariant derivative: with `s = |α|²` and `χ'` the derivative of `χ`,
@@ -818,6 +821,35 @@ theorem covariantDBar_eq_zero_iff (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E
     linear_combination (-2 * I) * hv + covariantDeriv b α x (J v) * I_sq
   · simp only [covariantDBar_apply, h v, zero_apply]
     linear_combination covariantDeriv b α x v * I_sq / 2
+
+/-- For an almost complex structure `J`, the failure `∇_a α ∘ J - i ∇_a α` of `∇_a α` to intertwine
+`J` with `i` is `-2 i ∂bar_a α`. -/
+theorem covariantDeriv_comp_sub_I_smul_eq (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E) :
+    (covariantDeriv b α x).comp (LinearMap.toContinuousLinearMap J.toLinearMap) -
+        I • covariantDeriv b α x = (-2 * I) • covariantDBar J b α x := by
+  ext v
+  simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', _root_.smul_apply, smul_eq_mul, covariantDBar_apply]
+  linear_combination covariantDeriv b α x (J v) * I_sq
+
+/-- **The defect of `∇_a α` for a structure near `J`.** For a continuous real-linear map `L` and an
+almost complex structure `J`,
+
+`‖∇_a α ∘ L - i ∇_a α‖ ≤ 2 ‖∂bar_a α‖ + ‖∇_a α‖ ‖L - J‖`. -/
+theorem norm_covariantDeriv_comp_sub_I_smul_le (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ) (x : E)
+    (L : E →L[ℝ] E) :
+    ‖(covariantDeriv b α x).comp L - I • covariantDeriv b α x‖ ≤
+      2 * ‖covariantDBar J b α x‖ +
+        ‖covariantDeriv b α x‖ * ‖L - LinearMap.toContinuousLinearMap J.toLinearMap‖ := by
+  set Jc := LinearMap.toContinuousLinearMap J.toLinearMap
+  have h : (covariantDeriv b α x).comp L - I • covariantDeriv b α x =
+      ((covariantDeriv b α x).comp Jc - I • covariantDeriv b α x) +
+        (covariantDeriv b α x).comp (L - Jc) := by
+    rw [ContinuousLinearMap.comp_sub]
+    abel
+  rw [h, covariantDeriv_comp_sub_I_smul_eq]
+  refine (norm_add_le _ _).trans (add_le_add ?_ (ContinuousLinearMap.opNorm_comp_le _ _))
+  rw [norm_smul, norm_mul, norm_neg, Complex.norm_two, norm_I, mul_one]
 
 /-- **Naturality of `∂bar_a α`.** If the derivative of `f` at `y` intertwines a structure `J'` on
 `F` with `J`, then `∂bar_a α` of the pulled-back pair `(f^* b, α ∘ f)` at `y` is `∂bar_a α` of

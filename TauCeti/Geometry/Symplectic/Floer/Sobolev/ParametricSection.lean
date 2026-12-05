@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.Equicontinuity
@@ -197,7 +198,7 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
       (sSlotL X x),
     quasilinearSection_apply_ae (A := fun _ _ ↦ 0)
       (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (b := 0) (B := 0) (C := 0) (K := 0) he
-      continuous_const (continuous_neg.comp hXc) hw
+      (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn hw
       aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
       (fun _ ↦ LipschitzWith.const' _) (fun z ↦ (hXL z).neg) x,
     sSlotL_apply_ae x] with z h₁ h₂ h₃ h₄ h₅ h₆
@@ -224,7 +225,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
   have hq := hasStrictFDerivAt_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) he
-    continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
+    (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn
+    continuousOn_const (continuous_neg.comp hX'c).continuousOn hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -259,7 +261,8 @@ theorem hasStrictFDerivAt_floerVariationTerm
       (sSlotL X h),
     quasilinearLinearization_apply_ae (A := fun _ _ ↦ 0) (A' := fun _ _ ↦ 0)
       (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) (e := e)
-      continuous_const continuous_const (continuous_neg.comp hX'c) hw aestronglyMeasurable_const
+      (.of_forall mem_univ) continuousOn_const continuousOn_const
+      (continuous_neg.comp hX'c).continuousOn hw aestronglyMeasurable_const
       (fun _ ↦ by simp)
       (fun _ _ ↦ by simp) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
       (fun z y ↦ by simpa using hX'L z y) x₀ h,
@@ -311,9 +314,10 @@ theorem contDiff_two_floerVariationTerm
   have hq := contDiff_two_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (A'' := fun _ _ ↦ 0) (G'' := fun z y ↦ -X'' z y) (b := 0)
-    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he continuous_const
-    (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) continuous_const
-    (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
+    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he (.of_forall mem_univ)
+    continuousOn_const (continuous_neg.comp hXc).continuousOn continuousOn_const
+    (continuous_neg.comp hX'c).continuousOn continuousOn_const
+    (continuous_neg.comp hX''c).continuousOn hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -479,18 +483,8 @@ theorem hasStrictFDerivAt_parametricFloerSection {x₀ : X} {l₀ : ι → ℝ}
       ((S' + ∑ i, l₀ i • T i).coprod
         (Fintype.linearCombination ℝ
           fun i ↦ ω.floerVariationTerm e (δK i) w x₀).toContinuousLinearMap) (x₀, l₀) := by
-  have hfst : HasStrictFDerivAt (Prod.fst : X × (ι → ℝ) → X)
-      (ContinuousLinearMap.fst ℝ X (ι → ℝ)) (x₀, l₀) := hasStrictFDerivAt_fst
-  have hl (i : ι) : HasStrictFDerivAt (fun y : X × (ι → ℝ) ↦ y.2 i)
-      ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))) (x₀, l₀) :=
-    ((ContinuousLinearMap.proj i).comp (ContinuousLinearMap.snd ℝ X (ι → ℝ))).hasStrictFDerivAt
-  have h := (hS.comp (x₀, l₀) hfst).add
-    (HasStrictFDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-      (hl i).fun_smul ((hN i).comp (x₀, l₀) hfst))
   rw [parametricFloerSection_def]
-  convert h using 1
-  refine ContinuousLinearMap.ext fun ⟨h, m⟩ ↦ ?_
-  simp [Fintype.linearCombination_apply, Finset.sum_add_distrib, add_assoc]
+  exact hS.add_sum_smul_snd l₀ hN
 
 /-- **The derivative of the parametric Floer section at the parameter `0`.** If the Floer section
 is strictly differentiable at `x₀` with derivative `S'` and each variation term `Nᵢ` is strictly
@@ -516,9 +510,7 @@ theorem contDiff_parametricFloerSection {n : WithTop ℕ∞}
     (hN : ∀ i, ContDiff ℝ n (ω.floerVariationTerm e (δK i) w)) :
     ContDiff ℝ n (ω.parametricFloerSection e J Ks Kt δK w) := by
   rw [parametricFloerSection_def]
-  exact (hS.comp contDiff_fst).add (ContDiff.sum fun i _ ↦
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
-      (ContinuousLinearMap.snd ℝ X (ι → ℝ))).contDiff.fun_smul ((hN i).comp contDiff_fst))
+  exact hS.add_sum_smul_snd hN
 
 end Parametric
 

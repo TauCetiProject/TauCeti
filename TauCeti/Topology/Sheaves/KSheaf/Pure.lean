@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
+public import TauCeti.Topology.Sheaves.KSheaf.Pullback
 public import TauCeti.Topology.Sheaves.KSheaf.ToPresheaf
 public import TauCeti.Topology.Sets.Compacts
 
@@ -54,6 +55,20 @@ For a pure `F`, the first fact, applied near a point from its local lower bound 
 Pardon's Lemma A.2.12 (`TopCat.KPresheaf.IsHomotopyKSheaf.isKSheaf_homology`) applies in degree
 `0`.
 
+Purity can be checked on the two pieces of a decomposition `X = U ∪ Z` into a locally closed set
+`U` (for instance an open one) and a closed set `Z`: this is how a homotopy K-sheaf on a one-point
+compactification `Z ∪ {∞}` is shown to be pure from its purity on `Z` and at `∞`. Pardon's
+Lemma A.5.5 (`TopCat.KPresheaf.IsHomotopyKSheaf.isPure_of_isPure_pullback`) says that a homotopy
+K-sheaf whose restrictions to `U` and to `Z` are pure is pure. The stalks are those of the
+restrictions. For the local lower bound, the restrictions have no cohomology in negative degrees
+by Lemma A.5.3, so the cohomology of `F(K)` vanishes in negative degrees on the compact sets `K`
+inside `Z` and those disjoint from `Z`, and then on every compact set
+(`TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint`): a class on `K`
+vanishes near `K ∩ Z`, say on `K ∩ M` for a compact neighbourhood `M` of `K ∩ Z`, and on the part
+of `K` outside the interior of `M`, which misses `Z`, so it vanishes by the Mayer–Vietoris axiom.
+Conversely, pullback along an injective map, in particular restriction to `U` or to `Z`, preserves
+purity (`TopCat.KPresheaf.IsPure.pullback`).
+
 The stalkwise argument chases elements through filtered colimits, so it is stated for modules over
 a ring rather than in an arbitrary abelian category: in a general Grothendieck abelian category an
 object mapping to zero in a filtered colimit need not already map to zero at some stage.
@@ -70,12 +85,17 @@ object mapping to zero in a filtered colimit need not already map to zero at som
   zero stalks is zero.
 * `TopCat.KPresheaf.IsPure.exactAt_of_neg`, `TopCat.KPresheaf.IsPure.isKSheaf_homology_zero`:
   Pardon's Lemma A.5.3.
+* `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint`: vanishing of
+  cohomology on the compact sets inside a closed set `Z` and on those disjoint from `Z` implies
+  vanishing on all compact sets.
+* `TopCat.KPresheaf.IsHomotopyKSheaf.isPure_of_isPure_pullback`: Pardon's Lemma A.5.5.
+* `TopCat.KPresheaf.IsPure.pullback`: pullback along an injective map preserves purity.
 
 ## References
 
 * J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
-  pseudo-holomorphic curves*, Geom. Topol. 20 (2016), Appendix A.5, Definition A.5.1 and
-  Lemma A.5.3.
+  pseudo-holomorphic curves*, Geom. Topol. 20 (2016), Appendix A.5, Definition A.5.1,
+  Lemma A.5.3 and Lemma A.5.5.
 -/
 
 public section
@@ -154,6 +174,21 @@ private theorem eq_zero_of_forall_map_inf_eq_zero (G : KPresheaf (ModuleCat.{w} 
 
 variable [WeaklyLocallyCompactSpace X]
 
+/-- If `G(K')` is the colimit of `G` over the compact neighbourhoods of `K'` and is subsingleton,
+then a class on a compact neighbourhood `L` of `K'` vanishes on a smaller compact neighbourhood
+of `K'`. -/
+private theorem exists_le_map_eq_zero {G : KPresheaf (ModuleCat.{w} R) X} {K' L : Compacts X}
+    (hc : IsColimit (G.coconeOfCompacts K')) (hz : Subsingleton (G.obj (op K')))
+    (hL : L ∈ K'.compactNhds) (y : G.obj (op L)) :
+    ∃ M ∈ K'.compactNhds, ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
+  obtain ⟨⟨M, hM⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ hc
+    (i := op ⟨L, hL⟩) (j := op ⟨L, hL⟩) y 0 (hz.elim _ _)
+  -- The diagram of `coconeOfCompacts K'` sends `f` to the restriction from `L` to `M`, so `hfg`
+  -- says that `y` restricts to zero on `M`.
+  refine ⟨M, hM, leOfHom f.unop, ?_⟩
+  rw [mono_coe_functor_op_comp_map] at hfg
+  simpa using hfg
+
 /-- A K-presheaf of modules vanishes on the compact subsets of `W` if it vanishes at `∅`, its
 values are colimits over compact neighbourhoods, its stalks at the points of `W` vanish, and
 restrictions to two compact sets form a pullback square on their union inside `W`. -/
@@ -163,10 +198,7 @@ private theorem isZero_obj_of_forall_isZero_singleton_aux (G : KPresheaf (Module
     (hcolim : ∀ K : Compacts X, Nonempty (IsColimit (G.coconeOfCompacts K)))
     (hstalk : ∀ x ∈ W, IsZero (G.obj (op {x}))) (K : Compacts X) (hKW : (K : Set X) ⊆ W) :
     IsZero (G.obj (op K)) := by
-  suffices h : ∀ x : G.obj (op K), x = 0 by
-    have : Subsingleton (G.obj (op K)) := ⟨fun x y ↦ (h x).trans (h y).symm⟩
-    exact ModuleCat.isZero_of_subsingleton _
-  intro x
+  refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
   -- `x` is the restriction of a class `y` on a compact neighbourhood `L` of `K`
   obtain ⟨hc⟩ := hcolim K
   obtain ⟨⟨L, hL⟩, y, rfl⟩ := Concrete.isColimit_exists_rep _ hc x
@@ -175,20 +207,12 @@ private theorem isZero_obj_of_forall_isZero_singleton_aux (G : KPresheaf (Module
   have hloc : ∀ p ∈ K, ∃ M : Compacts X, (M : Set X) ∈ 𝓝 p ∧
       ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
     intro p hp
-    obtain ⟨hcp⟩ := hcolim {p}
     have hLp : L ∈ ({p} : Compacts X).compactNhds := by
       intro q
       rw [(Compacts.mem_singleton _ _).1 q.property]
       exact hL ⟨p, hp⟩
-    obtain ⟨⟨M, hMp⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ hcp
-      (i := op ⟨L, hLp⟩) (j := op ⟨L, hLp⟩) y 0
-      ((ModuleCat.subsingleton_of_isZero (hstalk p (hKW hp))).elim _ _)
-    -- The diagram of `coconeOfCompacts {p}` sends `f` to the restriction from `L` to `M`, so
-    -- `hfg` says that `y` restricts to zero on `M`.
-    have hML : M ≤ L := leOfHom f.unop
-    have hy : (G.map (opHomOfLE hML)).hom y = 0 := by
-      rw [mono_coe_functor_op_comp_map] at hfg
-      simpa using hfg
+    obtain ⟨M, hMp, hML, hy⟩ := exists_le_map_eq_zero (hcolim {p}).some
+      (ModuleCat.subsingleton_of_isZero (hstalk p (hKW hp))) hLp y
     exact ⟨M, hMp ⟨p, (Compacts.mem_singleton _ _).2 rfl⟩, hML, hy⟩
   choose! M hM hML hMy using hloc
   obtain ⟨t, ht, hKt⟩ := K.isCompact.elim_nhds_subcover (fun p ↦ M p) hM
@@ -256,6 +280,121 @@ theorem IsPure.isKSheaf_homology_zero {F : KPresheaf (CochainComplex (ModuleCat.
   IsHomotopyKSheaf.isKSheaf_homology F hF.toIsHomotopyKSheaf (neg_add_cancel 1) fun K ↦
     hF.exactAt_of_neg K (by omega)
 
+/-- In a homotopy K-sheaf of complexes of modules on a locally compact Hausdorff space, let `Z` be
+a closed set. If the cohomology of `F(K)` vanishes in degrees `≤ n` for every compact `K` inside
+`Z` and for every compact `K` disjoint from `Z`, then it vanishes in degrees `≤ n` for every
+compact `K`. -/
+theorem IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf) {Z : Set X}
+    (hZ : IsClosed Z) {n : ℤ}
+    (h : ∀ K : Compacts X, (K : Set X) ⊆ Z ∨ Disjoint (K : Set X) Z → ∀ i ≤ n,
+      (F.obj (op K)).ExactAt i)
+    (K : Compacts X) {i : ℤ} (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
+  let G : KPresheaf (ModuleCat.{w} R) X := F ⋙ homologyFunctor _ (ComplexShape.up ℤ) i
+  have hcolim (K : Compacts X) : Nonempty (IsColimit (G.coconeOfCompacts K)) :=
+    let ⟨_, hc, _⟩ := hF.exists_isColimit_quasiIso_desc K
+    F.nonempty_isColimit_coconeOfCompacts_homology K hc i
+  have hsub (K : Compacts X) (hK : (K : Set X) ⊆ Z ∨ Disjoint (K : Set X) Z) :
+      Subsingleton (G.obj (op K)) :=
+    ModuleCat.subsingleton_of_isZero ((exactAt_iff_isZero_homology _ _).1 (h K hK i hi))
+  rw [exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  -- `x` is the restriction of a class `y` on a compact neighbourhood `L` of `K`
+  obtain ⟨⟨L, hL⟩, y, rfl⟩ := Concrete.isColimit_exists_rep _ (hcolim K).some x
+  rw [coconeOfCompacts_ι_app]
+  -- `L` is also a compact neighbourhood of the compact part `K ∩ Z` of `K` in `Z`, where the
+  -- cohomology vanishes, so `y` vanishes on a smaller compact neighbourhood `M` of `K ∩ Z`
+  let KZ : Compacts X := ⟨K ∩ Z, K.isCompact.inter_right hZ⟩
+  obtain ⟨M, hM, hML, hy⟩ := exists_le_map_eq_zero (hcolim KZ).some
+    (hsub KZ (Or.inl Set.inter_subset_right)) (fun p ↦ hL ⟨p.val, p.property.1⟩) y
+  -- `K` is the union of `K ∩ M` and of the part `B` of `K` outside the interior of `M`, which is
+  -- disjoint from `Z`
+  let B : Compacts X := ⟨K \ interior M, K.isCompact.diff isOpen_interior⟩
+  have hB : Disjoint (B : Set X) Z := Set.disjoint_left.2 fun p hp hpZ ↦
+    hp.2 (mem_interior_iff_mem_nhds.2 (hM ⟨p, hp.1, hpZ⟩))
+  have sq : Lattice.BicartSq ((K ⊓ M) ⊓ B) (K ⊓ M) B K := by
+    refine ⟨Compacts.ext <| Set.Subset.antisymm ?_ fun p hp ↦ ?_, rfl⟩
+    · rw [Compacts.coe_sup, Compacts.coe_inf]
+      exact Set.union_subset Set.inter_subset_left Set.sdiff_subset
+    · rw [Compacts.coe_sup, Compacts.coe_inf]
+      by_cases hpM : p ∈ interior M
+      · exact Or.inl ⟨hp, interior_subset hpM⟩
+      · exact Or.inr ⟨hp, hpM⟩
+  have hKB : Disjoint ((((K ⊓ M) ⊓ B : Compacts X)) : Set X) Z :=
+    hB.mono_left (by rw [Compacts.coe_inf]; exact Set.inter_subset_right)
+  -- a class vanishing on both pieces vanishes, since the cohomology of `(K ∩ M) ∩ B` vanishes in
+  -- degree `i - 1`
+  have := hF.quasiIso_mayerVietorisDesc sq
+  refine Types.ext_of_isPullback ((CategoryTheory.forget _).map_isPullback
+    (F.isPullback_homologyMap sq (sub_add_cancel i 1) (h _ (Or.inr hKB) (i - 1) (by omega))))
+    (y₁ := 0) ?_ ((hsub B (Or.inr hB)).elim _ _)
+  -- restricting from `L` to `K ∩ M` factors through `M`; the goal writes the restriction from
+  -- `K` to `K ∩ M` as `homologyMap (F.map _) i`, which is `G.map _` by definition of `G`
+  -- (`HomologicalComplex.homologyFunctor_map`)
+  have hKL : K ≤ L := Compacts.subset_of_mem_compactNhds hL
+  suffices (G.map (opHomOfLE sq.le₂₄)).hom ((G.map (opHomOfLE hKL)).hom y) = 0 by
+    exact this.trans (by simp)
+  rw [map_opHomOfLE_comp_map_opHomOfLE_apply, ← map_opHomOfLE_comp_map_opHomOfLE_apply G hML
+    inf_le_right, hy, map_zero]
+
+omit [WeaklyLocallyCompactSpace X] in
+/-- **Pardon, Lemma A.5.5.** Let `F` be a homotopy K-sheaf of complexes of modules on a locally
+compact Hausdorff space `X`, and let `X = U ∪ Z` with `U` locally closed (for instance open) and
+`Z` closed. If the restrictions of `F` to `U` and to `Z`, its pullbacks along the inclusions, are
+pure, then `F` is pure. -/
+theorem IsHomotopyKSheaf.isPure_of_isPure_pullback [LocallyCompactSpace X]
+    {F : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X} (hF : F.IsHomotopyKSheaf)
+    {U Z : Set X} (hU : IsLocallyClosed U) (hZ : IsClosed Z) (hUZ : U ∪ Z = Set.univ)
+    (hFU : ((KPresheaf.pullback
+      (ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : of U ⟶ X)).obj F).IsPure)
+    (hFZ : ((KPresheaf.pullback
+      (ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : of Z ⟶ X)).obj F).IsPure) :
+    F.IsPure := by
+  have : LocallyCompactSpace U := IsInducing.subtypeVal.locallyCompactSpace (by simpa using hU)
+  have : LocallyCompactSpace Z := hZ.locallyCompactSpace
+  -- the values of `F` on the compact subsets of a subspace `S` are those of its pullback to `S`
+  have hres {S : Set X} (K : Compacts X) (hK : (K : Set X) ⊆ S) :
+      ∃ K' : Compacts (of S), Compacts.map (ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+        of S ⟶ X) (ContinuousMap.continuous _) K' = K :=
+    ⟨IsInducing.subtypeVal.preimageCompacts K.isCompact (by simpa using hK),
+      Compacts.ext (by simpa [Compacts.coe_map] using hK)⟩
+  refine ⟨hF, fun x i hi ↦ ?_, fun x ↦ ⟨Set.univ, Filter.univ_mem, -1, fun K _ i hi ↦ ?_⟩⟩
+  · -- the stalk of `F` at a point of `U` or of `Z` is that of the restriction there
+    obtain hx | hx := (Set.eq_univ_iff_forall.1 hUZ x)
+    · simpa using hFU.exactAt_singleton ⟨x, hx⟩ hi
+    · simpa using hFZ.exactAt_singleton ⟨x, hx⟩ hi
+  · -- by Lemma A.5.3 the restrictions have no cohomology in negative degrees
+    refine hF.exactAt_of_forall_subset_or_disjoint hZ (fun K hK i hi ↦ ?_) K hi
+    obtain hK | hK := hK
+    · obtain ⟨K', rfl⟩ := hres K hK
+      simpa only [pullback_obj_obj, unop_op] using hFZ.exactAt_of_neg K' (by omega)
+    · obtain ⟨K', rfl⟩ := hres K fun p hp ↦
+        ((Set.eq_univ_iff_forall.1 hUZ p).resolve_right (Set.disjoint_left.1 hK hp))
+      simpa only [pullback_obj_obj, unop_op] using hFU.exactAt_of_neg K' (by omega)
+
 end Module
+
+section Pullback
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasFilteredColimitsOfSize.{w, w} C]
+  [AB5OfSize.{w, w} C] {Y : TopCat.{w}} [T2Space Y] [WeaklyLocallyCompactSpace Y]
+
+/-- **Pullback along an injective map preserves purity.** If `X` is locally compact, `Y` is
+Hausdorff and weakly locally compact, and `F` is a pure homotopy K-sheaf of cochain complexes on
+`Y`, then its pullback `K ↦ F(f(K))` along an injective continuous map `f : X ⟶ Y` is pure. In
+particular the restriction of a pure homotopy K-sheaf to an open or a closed subspace is pure. -/
+theorem IsPure.pullback [LocallyCompactSpace X] {f : X ⟶ Y} (hf : Function.Injective f)
+    {F : KPresheaf (CochainComplex C ℤ) Y} (hF : F.IsPure) :
+    ((KPresheaf.pullback f).obj F).IsPure where
+  toIsHomotopyKSheaf := hF.toIsHomotopyKSheaf.pullback hf
+  exactAt_singleton x i hi := by
+    simpa [Compacts.map_singleton] using hF.exactAt_singleton (f x) hi
+  exists_mem_nhds_exactAt x := by
+    obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds_exactAt (f x)
+    exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK i hi ↦ by
+      simpa only [pullback_obj_obj, unop_op] using
+        hN _ (by simpa [Compacts.coe_map] using hK) i hi⟩
+
+end Pullback
 
 end TopCat.KPresheaf

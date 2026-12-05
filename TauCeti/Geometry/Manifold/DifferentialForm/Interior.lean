@@ -320,7 +320,7 @@ theorem RoughForm.interior_swap [IsTopologicalAddGroup F]
   bundleInterior_swap X Y ω
 
 /-- Within-set pullback of a fixed-coefficient interior product, for fields related at a point. -/
-theorem mpullbackWithin_interior_at {E' H' M' : Type*}
+theorem mpullbackWithin_interior_at [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (s : Set M) (X : (x : M) → TangentSpace I x)
@@ -334,7 +334,7 @@ theorem mpullbackWithin_interior_at {E' H' M' : Type*}
     congrArg (fun η ↦ η v) (bundleMpullbackWithin_interior_at f s X Y ω hXY)
 
 /-- Pullback of a fixed-coefficient interior product, for fields related at a point. -/
-theorem mpullback_interior_at {E' H' M' : Type*}
+theorem mpullback_interior_at [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (X : (x : M) → TangentSpace I x)
@@ -347,7 +347,7 @@ theorem mpullback_interior_at {E' H' M' : Type*}
     congrArg (fun η ↦ η v) (bundleMpullback_interior_at f X Y ω hXY)
 
 /-- Within-set pullback of a fixed-coefficient interior product, for related fields. -/
-theorem mpullbackWithin_interior {E' H' M' : Type*}
+theorem mpullbackWithin_interior [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (s : Set M) (X : (x : M) → TangentSpace I x)
@@ -357,7 +357,7 @@ theorem mpullbackWithin_interior {E' H' M' : Type*}
   funext fun x ↦ mpullbackWithin_interior_at f s X Y ω (hXY x)
 
 /-- Pullback of a fixed-coefficient interior product, for related fields. -/
-theorem mpullback_interior {E' H' M' : Type*}
+theorem mpullback_interior [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (X : (x : M) → TangentSpace I x)

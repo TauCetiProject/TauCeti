@@ -26,6 +26,8 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `Polynomial.roots_X_pow_add_one_mul_X_add_one`: root multisets of `∑ k < n + 1, X ^ k`,
   `X ^ n + 1`, and `(X ^ (n - 1) + 1) * (X + 1)` over any integral domain with a primitive root of
   unity.
+* `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
+  `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
 -/
 
 public section
@@ -104,5 +106,20 @@ theorem roots_X_pow_add_one_mul_X_add_one {K : Type*} [CommRing K] [IsDomain K] 
   rw [roots_mul (mul_ne_zero hp1 hp2), roots_X_pow_add_one hζ, hx1, List.map_append,
     List.map_map, List.map_singleton]
   rfl
+
+/-- For `p ≠ 1` and a domain in which `p` is nonzero, a primitive `p ^ k`-th root of unity is a
+root of `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`. -/
+theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p : ℕ)
+    [NeZero (p : R)] {ζ : R} {k : ℕ} (hp : p ≠ 1) (hζ : IsPrimitiveRoot ζ (p ^ k))
+    (s : Finset ℕ) : (∏ j ∈ s, cyclotomic (p ^ j) R).IsRoot ζ ↔ k ∈ s := by
+  have hp₂ : 2 ≤ p := by
+    have : p ≠ 0 := fun h ↦ NeZero.ne (p : R) (by simp [h])
+    omega
+  have h (j : ℕ) : (cyclotomic (p ^ j) R).IsRoot ζ ↔ IsPrimitiveRoot ζ (p ^ j) :=
+    have : NeZero ((p ^ j : ℕ) : R) := ⟨by simpa using pow_ne_zero j (NeZero.ne (p : R))⟩
+    isRoot_cyclotomic_iff
+  simp_rw [isRoot_prod, h]
+  refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
+  rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
 
 end Polynomial

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.MonomialFinsupp
+public import TauCeti.Algebra.Module.GradedModule.Monomial.Finsupp
 public import TauCeti.LowDimTopology.Plumbing.Differential
 
 /-!

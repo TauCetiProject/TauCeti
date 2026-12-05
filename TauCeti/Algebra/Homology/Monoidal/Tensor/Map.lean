@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Basic
+public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
+public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.Algebra.Homology.Additive
@@ -19,6 +20,7 @@ An additive strong monoidal functor that preserves the coproducts indexed by the
 antidiagonals of `ℤ × ℤ` commutes with tensor products of unbounded cochain complexes.
 The comparison uses the functor's tensor comparison on each homogeneous summand.
 It preserves the Koszul signs in Mathlib's tensor differential.
+Together with the comparison of the unit complexes it is compatible with the unitors.
 
 The construction uses `Functor.Monoidal.μIso`, the coproduct comparison
 `Limits.PreservesCoproduct.iso`, and the summand differential formula
@@ -51,10 +53,7 @@ attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphi
 
 -- These instances bridge the graded tensor and explicit antidiagonal presentations
 -- for this comparison and its summand computation rule.
-private instance hasCoproductCochainTensor (K L : CochainComplex C ℤ) (n : ℤ) :
-    HasCoproduct (fun pq : {pq : ℤ × ℤ // pq.1 + pq.2 = n} ↦
-      K.X pq.val.1 ⊗ L.X pq.val.2) :=
-  (inferInstance : GradedObject.HasTensor K.X L.X) n
+attribute [local instance] HomologicalComplex.hasCoproduct_diagonal
 
 private instance hasCoproductMapCochainTensor (K L : CochainComplex C ℤ) (n : ℤ) :
     HasCoproduct (fun pq : {pq : ℤ × ℤ // pq.1 + pq.2 = n} ↦
@@ -207,6 +206,117 @@ lemma mapCochainTensorNatIso_hom_app (K L : CochainComplex C ℤ) :
 lemma mapCochainTensorNatIso_inv_app (K L : CochainComplex C ℤ) :
     F.mapCochainTensorNatIso.inv.app (K, L) = (F.mapCochainTensorIso K L).inv :=
   (rfl)
+
+/-- The unit complex is the image of the unit complex under the degreewise functor of a
+monoidal functor. In degree `0` this is the unit comparison of the functor. -/
+def mapCochainUnitIso :
+    𝟙_ (CochainComplex D ℤ) ≅ (F.mapHomologicalComplex (.up ℤ)).obj (𝟙_ (CochainComplex C ℤ)) :=
+  (single D (.up ℤ) 0).mapIso (Monoidal.εIso F) ≪≫
+    (singleMapHomologicalComplex F (.up ℤ) 0).symm.app (𝟙_ C)
+
+omit [∀ n : ℤ, PreservesColimitsOfShape
+  (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F] in
+/-- The comparison of unit complexes is the unit comparison of `F`, placed in degree `0`,
+followed by the comparison of single complexes. -/
+lemma mapCochainUnitIso_hom :
+    F.mapCochainUnitIso.hom = (single D (.up ℤ) 0).map (LaxMonoidal.ε F) ≫
+      (singleMapHomologicalComplex F (.up ℤ) 0).inv.app (𝟙_ C) :=
+  (rfl)
+
+omit [∀ n : ℤ, PreservesColimitsOfShape
+  (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F] in
+/-- The inverse comparison of unit complexes is the comparison of single complexes, followed by
+the inverse unit comparison of `F`, placed in degree `0`. -/
+lemma mapCochainUnitIso_inv :
+    F.mapCochainUnitIso.inv = (singleMapHomologicalComplex F (.up ℤ) 0).hom.app (𝟙_ C) ≫
+      (single D (.up ℤ) 0).map (OplaxMonoidal.η F) :=
+  (rfl)
+
+omit [∀ n : ℤ, PreservesColimitsOfShape
+  (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F] in
+/-- The component of the comparison of unit complexes in degree `0`. -/
+@[simp]
+lemma mapCochainUnitIso_hom_f_zero :
+    F.mapCochainUnitIso.hom.f 0 = (singleObjXSelf (.up ℤ) 0 (𝟙_ D)).hom ≫
+      LaxMonoidal.ε F ≫ F.map (singleObjXSelf (.up ℤ) 0 (𝟙_ C)).inv := by
+  simp [mapCochainUnitIso_hom, single_map_f_self]
+
+/-- The cochain tensor comparison is compatible with the left unitors. -/
+@[reassoc]
+lemma mapCochainTensorIso_left_unitality (K : CochainComplex C ℤ) :
+    F.mapCochainUnitIso.hom ▷ (F.mapHomologicalComplex (.up ℤ)).obj K ≫
+        (F.mapCochainTensorIso (𝟙_ _) K).hom ≫ (F.mapHomologicalComplex (.up ℤ)).map (λ_ K).hom =
+      (λ_ ((F.mapHomologicalComplex (.up ℤ)).obj K)).hom := by
+  -- Compare the inverse unitors, whose components factor through one summand.
+  have h : (λ_ ((F.mapHomologicalComplex (.up ℤ)).obj K)).inv ≫ F.mapCochainUnitIso.hom ▷ _ ≫
+      (F.mapCochainTensorIso (𝟙_ _) K).hom = (F.mapHomologicalComplex (.up ℤ)).map (λ_ K).inv := by
+    ext n
+    simp only [comp_f, leftUnitor_inv_f, Category.assoc, mapHomologicalComplex_map_f,
+      mapCochainTensorIso_hom_f, ι_whiskerRight_assoc, ι_mapCochainTensorXIso_hom,
+      mapCochainUnitIso_hom_f_zero, F.map_comp]
+    simp only [comp_whiskerRight, mapHomologicalComplex_obj_X, Category.assoc,
+      inv_hom_whiskerRight_assoc]
+    -- `(𝟙_ _).X 0` is by definition the term of degree `0` of a single complex.
+    exact (congr((λ_ _).inv ≫ LaxMonoidal.ε F ▷ _ ≫ $(LaxMonoidal.μ_natural_left_assoc F
+      (singleObjXSelf (.up ℤ) 0 (𝟙_ C)).inv (K.X n) _))).trans
+      (LaxMonoidal.left_unitality_inv_assoc F _ _)
+  rw [← cancel_epi (λ_ _).inv, reassoc_of% h, ← Functor.map_comp, Iso.inv_hom_id,
+    Functor.map_id, Iso.inv_hom_id]
+
+/-- The cochain tensor comparison is compatible with the right unitors. -/
+@[reassoc]
+lemma mapCochainTensorIso_right_unitality (K : CochainComplex C ℤ) :
+    (F.mapHomologicalComplex (.up ℤ)).obj K ◁ F.mapCochainUnitIso.hom ≫
+        (F.mapCochainTensorIso K (𝟙_ _)).hom ≫ (F.mapHomologicalComplex (.up ℤ)).map (ρ_ K).hom =
+      (ρ_ ((F.mapHomologicalComplex (.up ℤ)).obj K)).hom := by
+  -- Compare the inverse unitors, whose components factor through one summand.
+  have h : (ρ_ ((F.mapHomologicalComplex (.up ℤ)).obj K)).inv ≫ _ ◁ F.mapCochainUnitIso.hom ≫
+      (F.mapCochainTensorIso K (𝟙_ _)).hom = (F.mapHomologicalComplex (.up ℤ)).map (ρ_ K).inv := by
+    ext n
+    simp only [comp_f, rightUnitor_inv_f, Category.assoc, mapHomologicalComplex_map_f,
+      mapCochainTensorIso_hom_f, ι_whiskerLeft_assoc, ι_mapCochainTensorXIso_hom,
+      mapCochainUnitIso_hom_f_zero, F.map_comp]
+    simp only [MonoidalCategory.whiskerLeft_comp, mapHomologicalComplex_obj_X, Category.assoc,
+      whiskerLeft_inv_hom_assoc]
+    -- `(𝟙_ _).X 0` is by definition the term of degree `0` of a single complex.
+    exact (congr((ρ_ _).inv ≫ _ ◁ LaxMonoidal.ε F ≫ $(LaxMonoidal.μ_natural_right_assoc F
+      (K.X n) (singleObjXSelf (.up ℤ) 0 (𝟙_ C)).inv _))).trans
+      (LaxMonoidal.right_unitality_inv_assoc F _ _)
+  rw [← cancel_epi (ρ_ _).inv, reassoc_of% h, ← Functor.map_comp, Iso.inv_hom_id,
+    Functor.map_id, Iso.inv_hom_id]
+
+section Curried
+
+variable [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ C, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject ℤ D, GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+
+/-- The tensor comparison as an isomorphism between curried bifunctors, formed with the
+monoidal categories of unbounded cochain complexes. -/
+def mapCochainTensorCurriedIso :
+    (((whiskeringLeft₂ (CochainComplex D ℤ)).obj (F.mapHomologicalComplex (.up ℤ))).obj
+      (F.mapHomologicalComplex (.up ℤ))).obj (curriedTensor (CochainComplex D ℤ)) ≅
+    curriedTensor (CochainComplex C ℤ) ⋙
+      (whiskeringRight _ _ _).obj (F.mapHomologicalComplex (.up ℤ)) :=
+  NatIso.ofComponents
+    (fun K ↦ NatIso.ofComponents (F.mapCochainTensorIso K) fun g ↦ by
+      simpa using F.mapCochainTensorIso_hom_naturality (𝟙 K) g)
+    fun f ↦ by
+      ext L : 2
+      simpa using F.mapCochainTensorIso_hom_naturality f (𝟙 L)
+
+/-- The components of the forward curried comparison. -/
+@[simp]
+lemma mapCochainTensorCurriedIso_hom_app_app (K L : CochainComplex C ℤ) :
+    (F.mapCochainTensorCurriedIso.hom.app K).app L = (F.mapCochainTensorIso K L).hom :=
+  (rfl)
+
+/-- The components of the inverse curried comparison. -/
+@[simp]
+lemma mapCochainTensorCurriedIso_inv_app_app (K L : CochainComplex C ℤ) :
+    (F.mapCochainTensorCurriedIso.inv.app K).app L = (F.mapCochainTensorIso K L).inv :=
+  (rfl)
+
+end Curried
 
 end
 

@@ -10,6 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteCompo
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
+
 /-!
 # Splitting characters of a CM field
 
@@ -49,6 +52,11 @@ trivial on `E^×`, the product `∏_w Φ_w(u) / |Φ_w(u)|` is `1` for every unit
   unramified, its component at a finite place `v` being trivial on `𝓞_v^×`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.infiniteComponent_apply`: the component
   of `υ` at an infinite place `w` is `z ↦ Φ_w(z) / |z|`.
+* `IsSplitting.infiniteComponent_mul_normPow_neg_half`: the component of `υ |·|⁻¹/²` at `w` is
+  `z ↦ 1 / conj (Φ_w(z))`.
+* `IsSplitting.mul_normPow_neg_half_apply_ofFiniteIdele_unitEmbedding`: on the finite part of a
+  diagonal idele, `υ |·|⁻¹/²` evaluates to the product of the conjugate CM embeddings of the
+  generator.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.prod_embedding_div_norm_eq_one`: the
   product of the phases `Φ_w(u) / |Φ_w(u)|` of a global unit `u` is `1`.
 
@@ -62,6 +70,8 @@ trivial on `E^×`, the product `∏_w Φ_w(u) / |Φ_w(u)|` is `1` for every unit
 
 The definition follows `New.SplittingChar` in `src/Lib/Weil/Construction/WeilData.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The normalization and exponent convention follow `New.WeilData.chiFinAlgebraic` in
+`grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of the same repository (`72fead1`).
 -/
 
 public section
@@ -135,6 +145,37 @@ theorem infiniteComponent_apply (hυ : υ.IsSplitting Φ) (w : InfinitePlace E)
   -- the idele concentrated at `w` has components `1` away from `w`
   rw [Finset.prod_eq_single w (fun w' _ hw' ↦ by simp [hw']) (by simp)]
   simp
+
+open NumberField.InfinitePlace in
+open scoped ComplexConjugate in
+/-- Dividing a splitting character by the square root of the idele norm gives the inverse
+conjugate of the CM-type coordinate at each infinite place. -/
+theorem infiniteComponent_mul_normPow_neg_half (hυ : υ.IsSplitting Φ)
+    (w : InfinitePlace E) (u : w.Completionˣ) :
+    ((υ * normPow E (-(2⁻¹ : ℂ))).infiniteComponent w u : ℂ) =
+      (conj (Φ.completionEmbedding w u))⁻¹ := by
+  have hw : w.IsComplex := IsTotallyComplex.isComplex w
+  rw [infiniteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul,
+    hυ.infiniteComponent_apply, coe_infiniteComponent_normPow_apply,
+    completionNormalizedAbsValue_of_isComplex _ hw, Complex.ofReal_pow,
+    ofReal_pow_cpow (norm_nonneg _)]
+  norm_num only [Nat.cast_ofNat, mul_neg, mul_inv_cancel₀ (by norm_num : (2 : ℂ) ≠ 0),
+    Complex.cpow_neg_one]
+  rw [← Φ.norm_completionEmbedding w (u : w.Completion), ← div_eq_mul_inv, div_div, ← sq,
+    ← Complex.mul_conj']
+  exact div_mul_cancel_left₀ ((map_ne_zero _).mpr u.ne_zero) _
+
+/-- The normalized splitting character on a principal finite idele is the product of the CM
+embeddings evaluated at the conjugate of its generator. -/
+theorem mul_normPow_neg_half_apply_ofFiniteIdele_unitEmbedding
+    (hυ : υ.IsSplitting Φ) (x : Eˣ) :
+    ((υ * normPow E (-(2⁻¹ : ℂ)))
+      (IdeleGroup.ofFiniteIdele (𝓞 E) E (FiniteAdeleRing.unitEmbedding (𝓞 E) E x)) : ℂ) =
+      ∏ w : InfinitePlace E, Φ.embedding w (complexConj E (x : E)) := by
+  rw [apply_ofFiniteIdele_unitEmbedding, Units.val_inv_eq_inv_val, Units.coe_prod]
+  simp only [← Finset.prod_inv_distrib, hυ.infiniteComponent_mul_normPow_neg_half, inv_inv,
+    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    CMType.completionEmbedding_algebraMap, complexEmbedding_complexConj]
 
 /-- **The phases of a global unit multiply to one.** For a unit `u` of `𝓞_E`, the principal idele
 of `u` has finite part in `Ô^×` and trivial class, so `∏_w Φ_w(u) / |Φ_w(u)| = 1`. -/

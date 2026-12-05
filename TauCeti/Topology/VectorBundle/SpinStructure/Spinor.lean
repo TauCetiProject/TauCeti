@@ -469,6 +469,13 @@ instance instSMulCommClass :
   -- Both actions are multiplications in `ℂ`.
   smul_comm x c w := mul_left_comm (spinCGroup.det _ hQn x : ℂ) c (toComplex w)
 
+/-- The determinant character commutes with real scalars, so the determinant line is a real
+vector bundle. -/
+instance instSMulCommClassReal :
+    SMulCommClass (spinCGroup (realCliffordForm n 0) hQn) ℝ (DeterminantModel n) where
+  smul_comm x c w := by
+    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
+
 instance instContinuousSMul :
     ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) :=
   ⟨(continuous_subtypeVal.comp ((spinCGroup.continuous_det _ hQn).comp continuous_fst)).mul

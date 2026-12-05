@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Weil data of a CM field
@@ -62,6 +63,10 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.im_embedding_j`: `Im Φ_w(j) = |j|_w`, so it is positive.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
+* `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
+  `TauCeti.WeilData.isIntegral_trace_mul_star_of_mem_weil_lattice`: if `j` generates the
+  extended base inverse different, the Weil lattice times its conjugate is the relative inverse
+  different, so its Hermitian trace pairing is integral over `ℤ`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
 * `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
   the pairing `ψ₀(y* z)`.
@@ -89,6 +94,8 @@ The data and the scalars built from them follow `New.WeilData`, `New.WeilData.tr
 `New.vacuumFn` and `New.stdLattice.semichar` in `src/Lib/Weil/Construction/WeilData.lean` and
 `src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The relative trace pairing follows `New.Parameters.sum_mul_conj_mem_quadInt` in
+`grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`).
 -/
 
 public section
@@ -213,6 +220,39 @@ theorem toFractionalIdeal_scaleIdele :
   refine Units.ext ?_
   rw [scaleIdele, map_mul, toFractionalIdeal_unitEmbedding, Units.val_mul, coe_toPrincipalIdeal,
     Units.val_mk0, Units.val_mk0, W.spanSingleton_mul_toFractionalIdeal]
+
+section RelativeTrace
+
+variable {K : Type*} [Field K] [NumberField K] [Algebra K E]
+
+/-- If the imaginary scalar generates the extension of the base field's absolute inverse different,
+the product of the Weil lattice with its conjugate is the relative inverse different. -/
+theorem toFractionalIdeal_mul_star_eq_dual
+    (hbase : (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)).extendedHom E (𝓞 E) =
+      FractionalIdeal.spanSingleton (𝓞 E)⁰ W.j) :
+    (toFractionalIdeal (W.α * star W.α) : FractionalIdeal (𝓞 E)⁰ E) =
+      FractionalIdeal.dual (𝓞 K) K 1 := by
+  have h := W.spanSingleton_mul_toFractionalIdeal
+  rw [FractionalIdeal.dual_eq_dual_mul_dual ℤ ℚ K (𝓞 K) (𝓞 E) E, hbase,
+    mul_comm (FractionalIdeal.dual (𝓞 K) K _)] at h
+  exact mul_left_cancel₀ (by simpa using W.j_ne_zero) h
+
+/-- The relative trace of `x * star y`, for `x` and `y` in the Weil lattice `E ∩ α Ô`,
+is a base integer when the imaginary scalar generates the extended absolute inverse different
+of the base. -/
+theorem isIntegral_trace_mul_star_of_mem_weil_lattice
+    (hbase : (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)).extendedHom E (𝓞 E) =
+      FractionalIdeal.spanSingleton (𝓞 E)⁰ W.j)
+    {x y : E} (hx : x ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E))
+    (hy : y ∈ (toFractionalIdeal W.α : FractionalIdeal (𝓞 E)⁰ E)) :
+    IsIntegral ℤ (Algebra.trace K E (x * star y)) := by
+  let : FiniteDimensional K E := FiniteDimensional.right ℚ K E
+  have hxy := FractionalIdeal.mul_mem_mul hx (star_mem_toFractionalIdeal_iff.2 hy)
+  rw [← Units.val_mul, ← map_mul, W.toFractionalIdeal_mul_star_eq_dual hbase] at hxy
+  obtain ⟨a, ha⟩ := FractionalIdeal.trace_mem_range_of_mem_dual_one hxy
+  exact ha ▸ a.isIntegral_coe
+
+end RelativeTrace
 
 /-- The character `ψ₀(z) = ψ_f(t z)` of the finite adeles, where `t = j α (conj α)`. -/
 def selfDualAddChar : AddChar (FiniteAdeleRing (𝓞 E) E) Circle :=
