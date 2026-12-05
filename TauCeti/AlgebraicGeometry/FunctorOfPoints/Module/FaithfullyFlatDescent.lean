@@ -18,7 +18,8 @@ Let `φ : A ⟶ B` be a faithfully flat map of commutative `R`-algebras, that is
 `Spec B ⟶ Spec A` of the affine test category `(CommAlgCat R)ᵒᵖ`. Descent data for the module
 pseudofunctor along it are `B`-modules `N` with an isomorphism between the two pullbacks of `N` to
 `B ⊗_A B` satisfying the cocycle condition. Pullback of `A`-modules to such descent data is an
-equivalence of categories (`TauCeti.CommAlgCat.isEquivalence_toDescentData_of_faithfullyFlat`).
+equivalence of categories
+(`TauCeti.CommAlgCat.moduleAdjFamily_comp_forget₁_isEquivalence_toDescentData_of_faithfullyFlat`).
 
 The proof composes three existing results. Mathlib's comonadicity of extension of scalars along
 faithfully flat ring maps (`ModuleCat.comonadicExtendScalars`, by Beck's theorem) identifies
@@ -30,8 +31,9 @@ data along a single map with these coalgebras.
 
 ## Main declarations
 
-* `TauCeti.CommAlgCat.isEquivalence_toDescentData_of_faithfullyFlat`: effective descent of modules
-  along a faithfully flat map, for `(moduleAdjFamily R).comp Adj.forget₁`.
+* `TauCeti.CommAlgCat.moduleAdjFamily_comp_forget₁_isEquivalence_toDescentData_of_faithfullyFlat`:
+  effective descent of modules along a faithfully flat map, for
+  `(moduleAdjFamily R).comp Adj.forget₁`.
 * `TauCeti.CommAlgCat.moduleAdjFamilyForgetStrongTrans`: the strong transformation with identity
   components from `(moduleAdjFamily R).comp Adj.forget₁` to `moduleFamily R`.
 * `TauCeti.CommAlgCat.moduleFamily_isEquivalence_toDescentData_of_faithfullyFlat`: the same
@@ -51,21 +53,12 @@ variable {R : Type u} [CommRing R]
 /-- Faithfully flat descent of modules: along a faithfully flat map of commutative algebras
 `φ : A ⟶ B`, the functor from `A`-modules to descent data for `moduleAdjFamily R` along the
 single-map cover `φ.op : op B ⟶ op A` is an equivalence. -/
-theorem isEquivalence_toDescentData_of_faithfullyFlat (J : Type*) [Unique J]
-    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : φ.hom.toRingHom.FaithfullyFlat) :
+theorem moduleAdjFamily_comp_forget₁_isEquivalence_toDescentData_of_faithfullyFlat (J : Type*)
+    [Unique J] {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : φ.hom.toRingHom.FaithfullyFlat) :
     (((moduleAdjFamily R).comp Adj.forget₁).toDescentData (fun _ : J ↦ φ.op)).IsEquivalence := by
   rw [Pseudofunctor.isEquivalence_toDescentData_iff_isEquivalence_comonadComparison
     (moduleAdjFamily R) moduleAdjFamily_hasPullbackBaseChange J φ.op]
-  -- Beck's comonadicity theorem for `extendScalars ⊣ restrictScalars`, as in Mathlib's
-  -- `ModuleCat.comonadicExtendScalars`, stated for this adjunction.
-  have := preservesFiniteLimits_extendScalars_of_flat hφ.flat
-  have := reflectsIsomorphisms_extendScalars_of_faithfullyFlat hφ
-  have : Comonad.HasEqualizerOfIsCosplitPair (extendScalars.{u, u, u} φ.hom.toRingHom) :=
-    ⟨inferInstance⟩
-  have : Comonad.PreservesLimitOfIsCosplitPair (extendScalars.{u, u, u} φ.hom.toRingHom) :=
-    ⟨inferInstance⟩
-  exact (Comonad.comonadicOfHasPreservesFSplitEqualizersOfReflectsIsomorphisms
-    (extendRestrictScalarsAdj φ.hom.toRingHom)).eqv
+  exact (comonadicExtendScalars hφ).eqv
 
 /-- The strong transformation from `(moduleAdjFamily R).comp Adj.forget₁` to `moduleFamily R` with
 identity components and identity naturality isomorphisms: the two pseudofunctors have the same
@@ -95,8 +88,15 @@ noncomputable def moduleAdjFamilyForgetStrongTrans :
     simp only [Category.id_comp, Category.comp_id, CategoryTheory.Functor.map_id]
     exact (Category.comp_id _).symm
 
-/-- The components of `moduleAdjFamilyForgetStrongTrans` are identity functors. -/
-lemma isEquivalence_moduleAdjFamilyForgetStrongTrans_app
+/-- The components of `moduleAdjFamilyForgetStrongTrans` are identities. -/
+@[simp]
+lemma moduleAdjFamilyForgetStrongTrans_app (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+    moduleAdjFamilyForgetStrongTrans.app S = 𝟙 _ :=
+  (rfl)
+
+/-- Each component of `moduleAdjFamilyForgetStrongTrans` is an equivalence of categories, being
+the identity functor on `ModuleCat`. -/
+instance isEquivalence_moduleAdjFamilyForgetStrongTrans_app
     (S : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
     (moduleAdjFamilyForgetStrongTrans.app S).toFunctor.IsEquivalence :=
   inferInstanceAs (𝟭 (ModuleCat.{u} S.as.unop.unop)).IsEquivalence
@@ -109,7 +109,7 @@ theorem moduleFamily_isEquivalence_toDescentData_of_faithfullyFlat (J : Type*) [
     ((moduleFamily R).toDescentData (fun _ : J ↦ φ.op)).IsEquivalence := by
   have h := Pseudofunctor.isEquivalence_toDescentData_iff_of_isEquivalence
     moduleAdjFamilyForgetStrongTrans (fun _ : J ↦ φ.op)
-    (fun _ ↦ isEquivalence_moduleAdjFamilyForgetStrongTrans_app _)
-  exact h.1 (isEquivalence_toDescentData_of_faithfullyFlat J φ hφ)
+    (fun _ ↦ inferInstance)
+  exact h.1 (moduleAdjFamily_comp_forget₁_isEquivalence_toDescentData_of_faithfullyFlat J φ hφ)
 
 end TauCeti.CommAlgCat
