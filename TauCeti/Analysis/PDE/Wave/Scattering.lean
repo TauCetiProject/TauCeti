@@ -160,39 +160,6 @@ section General
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-! ### Free waves -/
-
-/-- **`cos(tD) f` is differentiable in `L²` for `f ∈ \dot H^1`**: if `|f|_{\dot H^1}` is finite,
-then `t ↦ cos(tD) f` is differentiable in `L²`. Together with
-`TauCeti.hasDerivAt_waveSinPropagator_apply`, the free wave `cos(tD) f + D⁻¹ sin(tD) g` is then
-differentiable in `L²` for every `g ∈ L²`. -/
-theorem differentiable_waveCosPropagator_apply {f : Lp F 2 (volume : Measure E)}
-    (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) :
-    Differentiable ℝ fun t ↦ waveCosPropagator F t f := fun t ↦ by
-  obtain ⟨h, hh⟩ := Lp.exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul hf
-  exact (hasDerivAt_waveCosPropagator_apply_of_fourier hh t).differentiableAt
-
-/-- **The velocity of a free wave on the Fourier side.** If `|f|_{\dot H^1}` is finite and `v` is
-the `L²` derivative at time `t` of the free wave `u(t) = cos(tD) f + D⁻¹ sin(tD) g`, then
-`𝓕 v = -2π ‖ξ‖ sin(2π t ‖ξ‖) 𝓕 f + cos(2π t ‖ξ‖) 𝓕 g`. -/
-theorem coeFn_fourier_of_hasDerivAt_waveCosPropagator_add_waveSinPropagator
-    {f g v : Lp F 2 (volume : Measure E)} (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) {t : ℝ}
-    (hv : HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s g) v t) :
-    𝓕 v =ᵐ[volume] fun ξ ↦
-      (-(sqrtNegLaplacianSymbol ξ * Real.sin (t * sqrtNegLaplacianSymbol ξ))) • 𝓕 f ξ +
-        waveCosSymbol t ξ • 𝓕 g ξ := by
-  obtain ⟨h, hh⟩ := Lp.exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul hf
-  have hsin := memLp_neg_sin_mul_sqrtNegLaplacianSymbol (E := E) t
-  rw [hv.unique ((hasDerivAt_waveCosPropagator_apply_of_fourier hh t).add
-    (hasDerivAt_waveSinPropagator_apply g t)), FourierTransform.fourier_add]
-  filter_upwards [Lp.coeFn_add (𝓕 (Lp.fourierMultiplierCLM F (hsin.toLp _) h))
-      (𝓕 (waveCosPropagator F t g)),
-    Lp.coeFn_fourier_fourierMultiplierCLM_toLp h hsin, hh,
-    coeFn_fourier_waveCosPropagator t g] with ξ hadd hmul hhξ hcos
-  rw [hadd, Pi.add_apply, hmul, hhξ, hcos, smul_smul, ← Complex.coe_smul]
-  push_cast
-  module
-
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The phase identity `exp(iθ) (cos θ - i sin θ) = 1`. -/
 private theorem phaseSymbol_mul_cos_sub_I_mul_sin (t : ℝ) (ξ : E) :

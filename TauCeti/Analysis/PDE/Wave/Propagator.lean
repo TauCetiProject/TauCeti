@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.HalfWave
+public import TauCeti.Analysis.Sobolev.Homogeneous
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -46,7 +47,11 @@ The time derivatives are computed at every frequency and passed to `L²` by domi
   `-ω²` is the symbol of `Δ`;
 * `∂ₜ (cos(tD) f) = -sin(tD) D f` when `D f` lies in `L²`
   (`TauCeti.hasDerivAt_waveCosPropagator_apply_of_fourier`), since `∂ₜ cos(tω) = -ω sin(tω)` and
-  `t ↦ cos(tω)` is `ω`-Lipschitz.
+  `t ↦ cos(tω)` is `ω`-Lipschitz. Hence `t ↦ cos(tD) f` is differentiable in `L²` whenever
+  `|f|_{\dot H^1}` is finite (`TauCeti.differentiable_waveCosPropagator_apply`), and then the
+  velocity of the free wave `cos(tD) f + D⁻¹ sin(tD) g` has Fourier transform
+  `-2π ‖ξ‖ sin(2π t ‖ξ‖) 𝓕 f + cos(2π t ‖ξ‖) 𝓕 g`
+  (`TauCeti.coeFn_fourier_of_hasDerivAt_waveCosPropagator_add_waveSinPropagator`).
 
 Both operators commute with `Δ` (`TauCeti.laplacian_waveCosPropagator_apply`,
 `TauCeti.laplacian_waveSinPropagator_apply`). These are the facts from which
@@ -89,6 +94,9 @@ identity and Duhamel's formula.
   (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists.
 * `TauCeti.hasDerivAt_waveSinPropagator_apply`, `TauCeti.hasDerivAt_waveCosPropagator_apply`,
   `TauCeti.hasDerivAt_waveCosPropagator_apply_of_fourier`: the time derivatives.
+* `TauCeti.differentiable_waveCosPropagator_apply`,
+  `TauCeti.coeFn_fourier_of_hasDerivAt_waveCosPropagator_add_waveSinPropagator`: free waves with
+  position in `\dot H^1` are differentiable in `L²`, with their velocity on the Fourier side.
 
 ## References
 
@@ -609,6 +617,37 @@ theorem hasDerivAt_waveCosPropagator_apply_of_fourier {f h : Lp F 2 (volume : Me
       one_mul]
     exact (Real.abs_cos_sub_cos_le _ _).trans_eq (by
       rw [← sub_mul, abs_mul, abs_of_nonneg (sqrtNegLaplacianSymbol_nonneg ξ), mul_comm])
+
+/-- **`cos(tD) f` is differentiable in `L²` for `f ∈ \dot H^1`**: if `|f|_{\dot H^1}` is finite,
+then `t ↦ cos(tD) f` is differentiable in `L²`. Together with
+`TauCeti.hasDerivAt_waveSinPropagator_apply`, the free wave `cos(tD) f + D⁻¹ sin(tD) g` is then
+differentiable in `L²` for every `g ∈ L²`. -/
+theorem differentiable_waveCosPropagator_apply {f : Lp F 2 (volume : Measure E)}
+    (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) :
+    Differentiable ℝ fun t ↦ waveCosPropagator F t f := fun t ↦ by
+  obtain ⟨h, hh⟩ := Lp.exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul hf
+  exact (hasDerivAt_waveCosPropagator_apply_of_fourier hh t).differentiableAt
+
+/-- **The velocity of a free wave on the Fourier side.** If `|f|_{\dot H^1}` is finite and `v` is
+the `L²` derivative at time `t` of the free wave `u(t) = cos(tD) f + D⁻¹ sin(tD) g`, then
+`𝓕 v = -2π ‖ξ‖ sin(2π t ‖ξ‖) 𝓕 f + cos(2π t ‖ξ‖) 𝓕 g`. -/
+theorem coeFn_fourier_of_hasDerivAt_waveCosPropagator_add_waveSinPropagator
+    {f g v : Lp F 2 (volume : Measure E)} (hf : Lp.eHomogeneousSobolevNorm f 1 ≠ ∞) {t : ℝ}
+    (hv : HasDerivAt (fun s ↦ waveCosPropagator F s f + waveSinPropagator F s g) v t) :
+    𝓕 v =ᵐ[volume] fun ξ ↦
+      (-(sqrtNegLaplacianSymbol ξ * Real.sin (t * sqrtNegLaplacianSymbol ξ))) • 𝓕 f ξ +
+        waveCosSymbol t ξ • 𝓕 g ξ := by
+  obtain ⟨h, hh⟩ := Lp.exists_fourier_ae_eq_sqrtNegLaplacianSymbol_smul hf
+  have hsin := memLp_neg_sin_mul_sqrtNegLaplacianSymbol (E := E) t
+  rw [hv.unique ((hasDerivAt_waveCosPropagator_apply_of_fourier hh t).add
+    (hasDerivAt_waveSinPropagator_apply g t)), FourierTransform.fourier_add]
+  filter_upwards [Lp.coeFn_add (𝓕 (Lp.fourierMultiplierCLM F (hsin.toLp _) h))
+      (𝓕 (waveCosPropagator F t g)),
+    Lp.coeFn_fourier_fourierMultiplierCLM_toLp h hsin, hh,
+    coeFn_fourier_waveCosPropagator t g] with ξ hadd hmul hhξ hcos
+  rw [hadd, Pi.add_apply, hmul, hhξ, hcos, smul_smul, ← Complex.coe_smul]
+  push_cast
+  module
 
 /-- `cos(tD)` commutes with `Δ`: if `Δ f = h` with `h ∈ L²`, then `Δ (cos(tD) f) = cos(tD) h`. -/
 theorem laplacian_waveCosPropagator_apply {f h : Lp F 2 (volume : Measure E)}
