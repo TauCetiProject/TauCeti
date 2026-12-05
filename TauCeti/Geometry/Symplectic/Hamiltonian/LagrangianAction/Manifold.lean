@@ -325,48 +325,6 @@ private theorem lagrangianAction_eq_add_add_of_eqOn [IsManifold I 1 M] {c γ : �
   rw [intervalIntegral.integral_congr hleft, intervalIntegral.integral_congr hmid,
     intervalIntegral.integral_congr hright]
 
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- If `ℓ` is jointly `C²` at `(t, q t, q' t)` for every `t` in a compact set `K` along which `q`
-is `C¹`, then for a `C¹` profile `φ`, a direction `e` and `s` near `0`, the action density
-`t ↦ ℓ(t, Q t, Q' t)` of the displaced curve `Q = q + (s φ) • e` is continuous on `K`. -/
-private theorem eventually_continuousOn_lagrangian_add_smul {ℓ : ℝ → E × E → ℝ} {q : ℝ → E}
-    {K : Set ℝ} (hK : IsCompact K) (hq : ∀ t ∈ K, ContDiffAt ℝ 1 q t)
-    (hℓ : ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry ℓ) (t, (q t, deriv q t))) {φ : ℝ → ℝ}
-    (hφ : ContDiff ℝ 1 φ) (e : E) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ContinuousOn
-      (fun t ↦ ℓ t (q t + (s * φ t) • e, deriv (fun r ↦ q r + (s * φ r) • e) t)) K := by
-  -- For `s` near `0`, `ℓ` is `C²` at the displaced velocities along `K`, by compactness.
-  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry ℓ)
-      (t, (q t + (s * φ t) • e, deriv q t + (s * deriv φ t) • e)) :=
-    hK.eventually_forall_of_forall_eventually fun t ht ↦ by
-      have hd : ContinuousAt (deriv q) t := by
-        simpa only [fderiv_apply_one_eq_deriv] using
-          ((hq t ht).continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
-      have hcont : ContinuousAt (fun z : ℝ × ℝ ↦ (z.2, (q z.2 + (z.1 * φ z.2) • e,
-          deriv q z.2 + (z.1 * deriv φ z.2) • e))) (0, t) :=
-        continuousAt_snd.prodMk ((((hq t ht).continuousAt.comp continuousAt_snd).add
-          ((continuousAt_fst.mul (hφ.continuous.continuousAt.comp continuousAt_snd)).smul
-            continuousAt_const)).prodMk
-          ((ContinuousAt.comp (x := ((0 : ℝ), t)) hd continuousAt_snd).add
-          ((continuousAt_fst.mul ((hφ.continuous_deriv le_rfl).continuousAt.comp
-            continuousAt_snd)).smul continuousAt_const)))
-      exact hcont.eventually (p := fun p ↦ ContDiffAt ℝ 2 (uncurry ℓ) p)
-        (by simpa using (hℓ t ht).eventually (by simp))
-  filter_upwards [hev] with s hs t ht
-  set Q : ℝ → E := fun r ↦ q r + (s * φ r) • e
-  have hQs : ContDiffAt ℝ 1 Q t :=
-    (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
-  have hdQ : ContinuousAt (deriv Q) t := by
-    simpa only [fderiv_apply_one_eq_deriv] using
-      (hQs.continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
-  have hQd : deriv Q t = deriv q t + (s * deriv φ t) • e :=
-    (((hq t ht).differentiableAt one_ne_zero).hasDerivAt.add
-      (((hφ.differentiable one_ne_zero t).hasDerivAt.const_mul s).smul_const e)).deriv
-  have hℓt := (hs t ht).continuousAt
-  rw [← hQd] at hℓt
-  exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t) hℓt
-    (continuousAt_id.prodMk (hQs.continuousAt.prodMk hdQ))).continuousWithinAt
-
 /-- **The action of a chart variation.** Let `a ≤ b`, let `γ` be `C¹` on `[a, b]` and let the
 closed ball of radius `δ > 0` about `t₀` lie in `(a, b)`, with `γ` in the source of the extended
 chart `ψ` at `w₀.proj` along it, and let `L` be jointly `C²` at the velocity of `γ` along `[a, b]`.

@@ -87,6 +87,8 @@ regularity of the curve as a field, follows the Riemannian first variation of en
   endpoint boundary term.
 * `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace`: the first
   variation formula for a variation with fixed endpoints in the model space `E`.
+* `TauCeti.eventually_continuousOn_lagrangian_add_smul`: continuity of the action density along
+  the displaced curves `q + s φ e` for `s` near `0`.
 * `TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero`: the Euler–Lagrange equations from the
   vanishing of the tested first variations.
 * `TauCeti.isActionStationary_iff_eulerLagrange`: Hamilton's principle of stationary action.
@@ -379,6 +381,47 @@ theorem hasDerivAt_lagrangianAction_add_smul {q : ℝ → E} (hq : ∀ t ∈ uIc
     simpa [hQ] using ((((hasDerivAt_id' (0 : ℝ)).mul_const (ψ t)).smul_const e).const_add
       (q t)).deriv
   simp only [hη, map_smul]
+
+/-- If `L` is jointly `C²` at `(t, q t, q' t)` for every `t` in a compact set `K` along which `q`
+is `C¹`, then for a `C¹` profile `φ`, a direction `e` and `s` near `0`, the action density
+`t ↦ L(t, Q t, Q' t)` of the displaced curve `Q = q + (s φ) • e` is continuous on `K`. -/
+theorem eventually_continuousOn_lagrangian_add_smul {q : ℝ → E} {K : Set ℝ} (hK : IsCompact K)
+    (hq : ∀ t ∈ K, ContDiffAt ℝ 1 q t)
+    (hL : ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry L) (t, (q t, deriv q t))) {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ 1 φ) (e : E) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ContinuousOn
+      (fun t ↦ L t (q t + (s * φ t) • e, deriv (fun r ↦ q r + (s * φ r) • e) t)) K := by
+  -- For `s` near `0`, `L` is `C²` at the displaced velocities along `K`, by compactness.
+  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry L)
+      (t, (q t + (s * φ t) • e, deriv q t + (s * deriv φ t) • e)) :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦ by
+      have hd : ContinuousAt (deriv q) t := by
+        simpa only [fderiv_apply_one_eq_deriv] using
+          ((hq t ht).continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+      have hcont : ContinuousAt (fun z : ℝ × ℝ ↦ (z.2, (q z.2 + (z.1 * φ z.2) • e,
+          deriv q z.2 + (z.1 * deriv φ z.2) • e))) (0, t) :=
+        continuousAt_snd.prodMk ((((hq t ht).continuousAt.comp continuousAt_snd).add
+          ((continuousAt_fst.mul (hφ.continuous.continuousAt.comp continuousAt_snd)).smul
+            continuousAt_const)).prodMk
+          ((ContinuousAt.comp (x := ((0 : ℝ), t)) hd continuousAt_snd).add
+          ((continuousAt_fst.mul ((hφ.continuous_deriv le_rfl).continuousAt.comp
+            continuousAt_snd)).smul continuousAt_const)))
+      exact hcont.eventually (p := fun p ↦ ContDiffAt ℝ 2 (uncurry L) p)
+        (by simpa using (hL t ht).eventually (by simp))
+  filter_upwards [hev] with s hs t ht
+  set Q : ℝ → E := fun r ↦ q r + (s * φ r) • e
+  have hQs : ContDiffAt ℝ 1 Q t :=
+    (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
+  have hdQ : ContinuousAt (deriv Q) t := by
+    simpa only [fderiv_apply_one_eq_deriv] using
+      (hQs.continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+  have hQd : deriv Q t = deriv q t + (s * deriv φ t) • e :=
+    (((hq t ht).differentiableAt one_ne_zero).hasDerivAt.add
+      (((hφ.differentiable one_ne_zero t).hasDerivAt.const_mul s).smul_const e)).deriv
+  have hLt := (hs t ht).continuousAt
+  rw [← hQd] at hLt
+  exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t) hLt
+    (continuousAt_id.prodMk (hQs.continuousAt.prodMk hdQ))).continuousWithinAt
 
 /-! ### Hamilton's principle of stationary action -/
 
