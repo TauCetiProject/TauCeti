@@ -78,7 +78,7 @@ noncomputable section
 
 open Finsupp
 
-universe uB uH uH' uR uP
+universe uB uH uH' uR uP uQ
 
 namespace TauCeti
 
@@ -180,14 +180,14 @@ theorem changePhantom_comparison {H' : Type uH'} (M : BrownModel B b H' R P ind)
   (rfl)
 
 /-- **Brown models are unique up to homotopy.** Two Brown models `M` and `M'` of the chains on the
-based path space, with generators in the same universe, are homologous: there are continuation
+based path space, with generators in any two universes, are homologous: there are continuation
 cocycles in both directions whose composites are homotopic to the identities, so the twisted
 complexes of `M` and `M'` with coefficients in every DG right module are homotopy equivalent
 (`TauCeti.RowFiniteHomologous.homotopyEquiv`). The continuation cocycle `ν` from `M` to `M'` is
 compatible with the comparisons: a homotopy `k`, of degree `-1` and given on the generators, joins
 the comparison of `M` to the comparison of `M'` composed with `ν`. This applies to the models of
 two CW structures on the same space, or of two choices of paths to the cells. -/
-theorem exists_rowFiniteHomologous_homotopy {Q : Type uP} {indQ : Q → ℤ}
+theorem exists_rowFiniteHomologous_homotopy {Q : Type uQ} {indQ : Q → ℤ}
     (M : BrownModel B b H R P ind) (M' : BrownModel B b H R Q indQ) :
     ∃ (E : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle M'.cocycle)
       (k : P → cubicalChainModule (MoorePathFrom B b) H R),

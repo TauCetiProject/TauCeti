@@ -423,7 +423,7 @@ private theorem nonempty_rowFiniteParametrizedCocycle_refl_comp
 
 end Continuation
 
-variable {Q : Type uP} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
+variable {Q : Type uQ} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d Q indQ}
 
 /-- **Semi-free resolutions are unique up to homotopy.** Let `ε : K_{mP} → N` and
 `ε' : K_{mQ} → N` be chain maps from two semi-free row-finite twisted modules, with well-founded

@@ -38,7 +38,7 @@ else follows:
 
 The lifting theorems of `TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Lifting` apply to this
 resolution: it is K-projective, and it is homologous to every other semi-free resolution of `N`
-whose generators live in the same universe (`TauCeti.exists_rowFiniteHomologous_homotopy`). So
+(`TauCeti.exists_rowFiniteHomologous_homotopy`). So
 for a DG right module `M`, the twisted complex `M ⊗_A K_m`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplex`), the model of the derived tensor
 product `M ⊗^L_A N`, exists for every `N` and does not depend, up to homotopy equivalence, on the
