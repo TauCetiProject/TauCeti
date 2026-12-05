@@ -201,15 +201,23 @@ theorem strictRank_comp_of_strictMono {β : Type*} [Preorder β] [DecidableLT β
   simp only [strictRank_def, comp_apply, hf.lt_iff_lt]
 
 /-- For distinct coordinates exactly `k` coordinates have strict rank below `k`. -/
-theorem card_strictRank_lt_of_injective {m : ℕ} {v : Fin m → α} (hv : Injective v) {k : ℕ}
-    (hk : k ≤ m) : #{i | strictRank v i < k} = k := by
+theorem card_strictRank_lt_of_injective {x : ι → α} (hx : Injective x) {k : ℕ}
+    (hk : k ≤ Fintype.card ι) : #{i | strictRank x i < k} = k := by
+  classical
+  let e := (Fintype.equivFin ι).symm
+  let v := x ∘ e
+  have hv : Injective v := hx.comp e.injective
+  have hcard : #{i | strictRank v i < k} = #{i | strictRank x i < k} :=
+    card_equiv e fun i ↦ by simp [v]
+  rw [← hcard]
   -- The coordinates of strict rank below `k` are the images of the first `k` positions under
   -- the sorting permutation.
-  have e : ({i | strictRank v i < k} : Finset (Fin m)) =
-      ({r | (r : ℕ) < k} : Finset (Fin m)).map (Tuple.sort v).toEmbedding := by
+  have hsort : ({i | strictRank v i < k} : Finset (Fin (Fintype.card ι))) =
+      ({r | (r : ℕ) < k} : Finset (Fin (Fintype.card ι))).map
+        (Tuple.sort v).toEmbedding := by
     ext i
     simp [mem_map_equiv, strictRank_def, ← Tuple.val_sort_symm_apply fun _ h ↦ hv h]
-  rw [e, card_map, Fin.card_filter_val_lt, min_eq_right hk]
+  rw [hsort, card_map, Fin.card_filter_val_lt, min_eq_right hk]
 
 end LinearOrder
 

@@ -186,7 +186,8 @@ theorem measureReal_le_conformalThreshold_eq_div (μ : Measure Ω) [IsProbabilit
     natCast_add_one_mul_measureReal_le_conformalThreshold μ S hS hex k]
   calc _ = ∫ _ω, (k : ℝ) ∂μ := integral_congr_ae (hinj.mono fun ω hω ↦ by
           dsimp only
-          exact_mod_cast card_strictRank_lt_of_injective hω hk)
+          exact_mod_cast card_strictRank_lt_of_injective hω
+            (hk.trans_eq (Fintype.card_fin _).symm))
     _ = k := by simp
 
 /-- **Split conformal prediction.** For an exchangeable family of measurable scores
