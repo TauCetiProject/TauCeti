@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.OfMulAction
 
@@ -40,6 +41,9 @@ Nothing here mentions cohomology: the cohomological consequences live in
 
 * `Rep.augmentationSES_shortExact`, `Rep.augmentationSES_res_shortExact`: the augmentation
   sequence is short exact, also after restriction along a monoid homomorphism.
+* `Representation.augmentationToTrivial`, `Representation.ker_augmentationToTrivial`: the
+  augmentation `k[G] → k` as a surjection of `k[G]`-modules onto the trivial module, with kernel
+  the augmentation ideal.
 * `TauCeti.AugmentationIdeal.exact_augmentationι_augmentation`: the augmentation sequence is
   exact on underlying elements.
 * `TauCeti.AugmentationIdeal.singleSub`, `TauCeti.AugmentationIdeal.ι_singleSub`:
@@ -250,6 +254,42 @@ end CommRing
 end Monoid
 
 end Rep
+
+namespace Representation
+
+variable {k G : Type*} [CommSemiring k] [Monoid G]
+
+section Augmentation
+
+variable (k G)
+
+/-- The augmentation `k[G] → k` as a map of `k[G]`-modules onto the module of the trivial
+representation on `k`, `x ↦ x • 1`. -/
+def augmentationToTrivial : MonoidAlgebra k G →ₗ[MonoidAlgebra k G] (trivial k G k).asModule :=
+  LinearMap.toSpanSingleton _ _ ((trivial k G k).asModuleEquiv.symm 1)
+
+/-- `Representation.augmentationToTrivial` is the augmentation on the underlying space `k`. -/
+theorem asModuleEquiv_augmentationToTrivial (x : MonoidAlgebra k G) :
+    (trivial k G k).asModuleEquiv (augmentationToTrivial k G x) =
+      MonoidAlgebra.augmentation k G x := by
+  simp [augmentationToTrivial, trivial_asModule_smul]
+
+/-- The augmentation onto the trivial module is surjective. -/
+theorem augmentationToTrivial_surjective : Function.Surjective (augmentationToTrivial k G) :=
+  fun v ↦ ⟨MonoidAlgebra.single 1 ((trivial k G k).asModuleEquiv v),
+    (trivial k G k).asModuleEquiv.injective (by simp [asModuleEquiv_augmentationToTrivial])⟩
+
+/-- The kernel of the augmentation onto the trivial module is the augmentation ideal, the kernel
+of the ring homomorphism `MonoidAlgebra.augmentation`. -/
+theorem ker_augmentationToTrivial :
+    LinearMap.ker (augmentationToTrivial k G) = RingHom.ker (MonoidAlgebra.augmentation k G) := by
+  ext x
+  rw [LinearMap.mem_ker, RingHom.mem_ker, ← (trivial k G k).asModuleEquiv.map_eq_zero_iff,
+    asModuleEquiv_augmentationToTrivial]
+
+end Augmentation
+
+end Representation
 
 namespace TauCeti.AugmentationIdeal
 

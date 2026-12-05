@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Velocity.Basic
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.ParametricPrimitive
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -135,14 +136,12 @@ theorem HasHamiltonian.isHamiltonianVectorField_velocity {F : M × unitInterval 
     rwa [(Φ.timeSlice t).apply_symm_apply] at h
   have h₁ : mvfderiv J ((fun x ↦ F (x, t)) ∘ (Φ.timeSlice t).symm) y w =
       mvfderiv J (fun x ↦ F (x, t)) x v :=
-    DFunLike.congr_fun ((Φ.timeSlice t).symm.mvfderiv_comp_diffeomorph (by simp) _ y) w
+    DFunLike.congr_fun (((Φ.timeSlice t).symm.isLocalDiffeomorph y).mvfderiv_comp (by simp) _) w
   -- The defining identity of `F` at `(x, t)`, through the velocity field.
   have h₂ : SmoothBundleForm.eval₂ σ (Φ (t, x)) (Φ.velocity t (Φ (t, x)))
       (mfderiv J J (Φ.timeSlice t) x v) = mvfderiv J (fun x ↦ F (x, t)) x v :=
     (mpullback_cylinderMap_apply_eq_eval₂_velocity (x, t) v).symm.trans
-      ((hF.mpullback_cylinderMap_apply (x, t) v).trans
-        ((hF.contMDiff.mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
-          (v := (v, 0)) rfl))
+      (hF.mvfderiv_slice_apply x t v).symm
   rw [h₁, ← h₂, hy]
   exact congrArg (SmoothBundleForm.eval₂ σ y (Φ.velocity t y)) hw.symm
 
@@ -171,7 +170,8 @@ private theorem mvfderiv_comp_timeSlice_eq_interior_mpullback_cylinderMap {t : u
     {H : M → ℝ} (hX : σ.IsHamiltonianVectorField H (Φ.velocity t)) (x : M) (v : E) :
     mvfderiv J (H ∘ Φ.timeSlice t) x v =
       timeContraction σ Φ (x, t) ![(v, (0 : EuclideanSpace ℝ (Fin 1)))] := by
-  refine (DFunLike.congr_fun ((Φ.timeSlice t).mvfderiv_comp_diffeomorph (by simp) H x) v).trans ?_
+  refine (DFunLike.congr_fun (((Φ.timeSlice t).isLocalDiffeomorph x).mvfderiv_comp (by simp) H)
+    v).trans ?_
   refine (SmoothTwoForm.isHamiltonianVectorField_iff.1 hX _ _).symm.trans ?_
   have h := mpullback_cylinderMap_apply_eq_eval₂_velocity (σ := σ) (Φ := Φ) (x, t) v
   rw [← timeSlice_apply] at h

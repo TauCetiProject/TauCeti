@@ -21,16 +21,18 @@ on the lifts of `a` (`g • (x, e) = (g • x, e')`, where `e'` precomposes `e` 
 labelled `g⁻¹`), simply transitively (`Lift.bijective_smul_prod`), compatibly with restriction
 along a single map (`Lift.pullback_smul`), and every object of `[X/G]` has lifts locally
 (`exists_covering_nonempty_lift`). These are the ingredients of the statement that `π` is a
-`G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action). Packaging the lifts as
-a sheaf torsor, which needs the functoriality of `Lift.pullback` for composites, is not done
-here.
+`G`-torsor (Stacks, Lemma 78.22.2 (04M9) for the groupoid of the action). The functoriality of
+`Lift.pullback` and the presheaf of lifts are in `Lift/Presheaf.lean`, and its sheaf property is
+in `Lift/Sheaf.lean` (`isSheaf_liftPresheaf`, `liftSheaf`); packaging the lifts as a torsor under
+the sheaf of points of `G` is not done here.
 
 ## Main definitions and results
 
 * `ModObj.actionQuotient.Lift`: the lifts of an object of `[X/G]` along `π`.
 * `ModObj.actionQuotient.Lift.label`, `Lift.label_eq_iff`: the section of `G` taking one lift
   to another.
-* `ModObj.actionQuotient.Lift.instMulAction`: the action of the sections of `G` on lifts.
+* `ModObj.actionQuotient.Lift.instMulAction`: the action of the sections of `G` on lifts, which
+  is free (`IsCancelSMul`).
 * `ModObj.actionQuotient.Lift.bijective_smul_prod`, `Lift.equivOfLift`: the action is simply
   transitive, so a lift identifies the sections of `G` with all lifts.
 * `ModObj.actionQuotient.Lift.pullback`, `Lift.pullback_smul`: restriction of lifts is
@@ -80,6 +82,14 @@ theorem ext {l l' : Lift J a} (h : l.x = l'.x)
   rw [eqToHom_refl, Category.id_comp] at he
   rw [Iso.ext he]
 
+/-- Equal lifts have the same isomorphism, compared at a common point `y` of their maps. -/
+theorem iso_hom_congr {l l' : Lift J a} (hl : l = l') {y : T ⟶ X} (hy : y = l.x)
+    (hy' : y = l'.x) :
+    eqToHom (congrArg (point J (G := G)) hy) ≫ l.iso.hom =
+      eqToHom (congrArg (point J (G := G)) hy') ≫ l'.iso.hom := by
+  subst hl
+  rfl
+
 /-- The section of `G` taking a lift `l` to a lift `l'`: the label of `l.iso ≪≫ l'.iso.symm`. -/
 def label (l l' : Lift J a) : T ⟶ G :=
   (homEquiv J l.x l'.x (l.iso.hom ≫ l'.iso.inv)).val
@@ -124,6 +134,11 @@ theorem label_smul (g : T ⟶ G) (l : Lift J a) : label l (g • l) = g := by
   have : l.iso.hom ≫ (g • l).iso.inv = (smulIso J g l.x).hom := by simp
   rw [label, this]
   exact homEquiv_smulIso_hom J g l.x
+
+/-- The action of the sections of `G` on lifts is free. -/
+instance : IsCancelSMul (T ⟶ G) (Lift J a) :=
+  isCancelSMul_iff_eq_one_of_smul_eq.2 fun g l h ↦ by
+    rw [← label_smul g l, h, ← label_smul 1 l, _root_.one_smul]
 
 @[simp]
 theorem label_smul_self (l l' : Lift J a) : label l l' • l = l' := by

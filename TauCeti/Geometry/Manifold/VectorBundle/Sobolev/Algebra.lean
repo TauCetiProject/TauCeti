@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Surjective
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The algebra property of Sobolev spaces of sections
@@ -34,6 +38,33 @@ two statements are the pointwise product rules
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_finrank_lt_two_mul` and
 `TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`. They do not depend on the
 partitions: the three bundles may carry different ones.
+
+On a compact manifold the multiplication is moreover continuous in the `H^s` norms, in the form in
+which coefficients act on sections: for `n < 2 s`, applying sections of the hom bundle
+`Hom(V₁, V₂)` to sections of `V₁` pointwise is a continuous bilinear map
+`H^s(Hom(V₁, V₂)) × H^s(V₁) → H^s(V₂)` between the Hilbert spaces of square chart partitions
+(`TauCeti.SquareChartPartition.sobolevHomMulOfFinrankLtTwoMulL`), so that
+`‖α ξ‖_{H^s} ≤ C ‖α‖_{H^s} ‖ξ‖_{H^s}`. It is characterized by its distributional sections
+(`TauCeti.SquareChartPartition.toDistribution_sobolevHomMulOfFinrankLtTwoMulL`).
+
+No norm estimate beyond the membership statement is needed: continuity in each variable follows
+from the closed graph theorem. As `s ≥ 0`, the `H^s` spaces embed continuously and injectively in
+the square-integrable sections `W^{0,2}` of a finite bundle atlas whose charts serve all three
+bundles (`TauCeti.SobolevSection.toBesselPotentialSpaceEquiv`), and the product is the closed
+graph construction `TauCeti.SectionChartData.bilinOfAeEqOfInjective` for these embeddings, which
+uses that the chart data of a limit of products are the products of the chart data of the limits,
+almost everywhere (`TauCeti.SectionChartData.chartValueL_ae_eq_of_tendsto`). A section
+representing the product is recovered from its distributional section
+(`TauCeti.SobolevSection.represents_of_toBundleDistribution_eq`), which needs the product of two
+square-integrable sections to be locally integrable (Hölder's inequality).
+
+## Main declarations
+
+* `TauCeti.SquareChartPartition.memSobolev_ofSection_bilin_of_finrank_lt_two_mul` and
+  `TauCeti.SquareChartPartition.memBesselPotential_ofSection_bilin`: the algebra properties.
+* `TauCeti.SquareChartPartition.sobolevHomMulOfFinrankLtTwoMulL`: continuous multiplication of
+  `H^s` sections for `n < 2 s`, with
+  `TauCeti.SquareChartPartition.toDistribution_sobolevHomMulOfFinrankLtTwoMulL`.
 
 ## References
 
@@ -113,5 +144,218 @@ theorem memBesselPotential_ofSection_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ�
   rw [A'.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top] at hvA
   rw [A₂.memBesselPotential_iff_forall_isLocallyMemSobolevAt hp' ENNReal.coe_ne_top]
   exact fun x ↦ isLocallyMemSobolevAt_ofSection_bilin hp hkp Q hu hv (huA x) (hvA x)
+
+end TauCeti.SquareChartPartition
+
+/-! ### Continuous multiplication -/
+
+open Filter MeasureTheory
+open scoped Topology
+
+namespace TauCeti.SquareChartPartition
+
+open BundleDistribution FiniteBundleAtlas SobolevSection
+
+section SquareIntegrable
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {κ : Type*} [Fintype κ]
+  (P : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ) fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (A : FiniteBundleAtlas E M F V) {s : ℝ} (hs : 0 ≤ s)
+
+/-- The inclusion of `H^s(V)`, `s ≥ 0`, in the square-integrable sections `W^{0,2}(V)` of a finite
+bundle atlas, preserving the distributional section. -/
+private def sobolevToL2 : P.sobolevSpace s →L[ℝ] SobolevSection A volume 2 0 :=
+  ((toBesselPotentialSpaceEquiv (A := A) (k := 0) P ENNReal.one_lt_two ENNReal.ofNat_ne_top).symm :
+      P.besselPotentialSpace ((0 : ℕ) : ℝ) 2 →L[ℝ] SobolevSection A volume 2 0) ∘L
+    ((P.besselPotentialSpaceTwoEquivSobolevSpace ((0 : ℕ) : ℝ)).symm :
+      P.sobolevSpace ((0 : ℕ) : ℝ) →L[ℝ] P.besselPotentialSpace ((0 : ℕ) : ℝ) 2) ∘L
+    P.inclusion (by simpa using hs)
+
+private theorem toBundleDistribution_sobolevToL2 (u : P.sobolevSpace s) :
+    toBundleDistribution A volume 2 0 (sobolevToL2 P A hs u) = P.toDistribution s u := by
+  simp [sobolevToL2, toBundleDistribution_toBesselPotentialSpaceEquiv_symm,
+    besselPotentialToDistribution_besselPotentialSpaceTwoEquivSobolevSpace_symm,
+    toDistribution_inclusion]
+
+private theorem sobolevToL2_injective : Function.Injective (sobolevToL2 P A hs) := fun u v huv ↦
+  P.toDistribution_injective s (by
+    rw [← toBundleDistribution_sobolevToL2 P A hs, huv, toBundleDistribution_sobolevToL2])
+
+end SquareIntegrable
+
+section HomMul
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+  {V₁ : M → Type*} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, AddCommGroup (V₁ x)]
+  [∀ x, Module ℝ (V₁ x)] [∀ x, TopologicalSpace (V₁ x)] [FiberBundle F₁ V₁]
+  [VectorBundle ℝ F₁ V₁] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
+  {V₂ : M → Type*} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, AddCommGroup (V₂ x)]
+  [∀ x, Module ℝ (V₂ x)] [∀ x, TopologicalSpace (V₂ x)] [FiberBundle F₂ V₂]
+  [VectorBundle ℝ F₂ V₂] [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)]
+  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)]
+  {κ₁ κ₂ κ₃ : Type*} [Fintype κ₁] [Fintype κ₂] [Fintype κ₃]
+  (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, E) ((F₁ →L[ℝ] F₂) →L[ℝ] ℝ)
+    fun x ↦ (V₁ x →L[ℝ] V₂ x) →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (P₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (F₁ →L[ℝ] ℝ)
+    fun x ↦ V₁ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  (P₃ : SquareChartPartition κ₃ 𝓘(ℝ, E) (F₂ →L[ℝ] ℝ)
+    fun x ↦ V₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  {s : ℝ}
+
+section Atlas
+
+variable (A : FiniteBundleAtlas E M F₁ V₁)
+  (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
+
+variable {A h}
+
+omit [T2Space M] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
+  [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
+/-- The pointwise application of a square-integrable hom section to a square-integrable section is
+locally integrable. -/
+private theorem locallyIntegrableSection_apply {α₀ : SobolevSection (A.hom (𝕜 := ℝ) h) volume 2 0}
+    {ξ₀ : SobolevSection A volume 2 0} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
+    (hφ : α₀.Represents φ) (hσ : ξ₀.Represents σ) :
+    LocallyIntegrableSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) := by
+  refine (locallyIntegrableSection_iff_of_iUnion_eq_univ 𝓘(ℝ, E) F₂ (A.ofBaseSet h).center
+    (A.ofBaseSet h).dom (A.ofBaseSet h).isOpen_dom (A.ofBaseSet h).dom_subset_firstJetBaseSet
+    (A.ofBaseSet h).iUnion_dom volume).2 fun i ↦ ?_
+  rw [(A.ofBaseSet h).localRep_center, (A.ofBaseSet h).image_extChartAt_center]
+  -- Hölder's inequality: the application of an `L²` hom section to an `L²` section is `L¹`.
+  have hmem := (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)).memLp_of_bilin (p := 2) (q := 2) 1
+    ((Lp.memLp ((A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀)).mono_measure
+      (Measure.restrict_mono (image_ofBaseSet_subset_image_hom A h i) le_rfl))
+    ((Lp.memLp (A.sectionChartData.chartValueL volume 2 0 i ξ₀)).mono_measure
+      (Measure.restrict_mono (image_ofBaseSet_subset A h i) le_rfl))
+  have hint : IntegrableOn
+      (fun t ↦ (A.hom (𝕜 := ℝ) h).sectionChartData.chartValueL volume 2 0 i α₀ t
+        (A.sectionChartData.chartValueL volume 2 0 i ξ₀ t)) ((A.ofBaseSet h).image i) volume :=
+    memLp_one_iff_integrable.1 hmem
+  exact hint.locallyIntegrableOn.congr ((EventuallyEq.of_eq
+    (funext (chartProduct_hom A h α₀ ξ₀ i)).symm).trans (chartProduct_hom_ae_eq_coord hφ hσ i))
+
+variable (A h)
+
+/-- The identity of the hom bundle, as the smooth fibrewise bilinear map `(φ, v) ↦ φ v`. -/
+private def homApply : Cₛ^∞⟮𝓘(ℝ, E); (F₁ →L[ℝ] F₂) →L[ℝ] F₁ →L[ℝ] F₂,
+    fun x ↦ (V₁ x →L[ℝ] V₂ x) →L[ℝ] V₁ x →L[ℝ] V₂ x⟯ :=
+  ⟨fun x ↦ ContinuousLinearMap.id ℝ (V₁ x →L[ℝ] V₂ x), contMDiff_id_endomorphism⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [T2Space M] [FiniteDimensional ℝ F₁] [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)]
+  [FiniteDimensional ℝ F₂] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
+private theorem homApply_apply (x : M) (φ : V₁ x →L[ℝ] V₂ x) (v : V₁ x) :
+    homApply (E := E) (F₁ := F₁) (V₁ := V₁) (F₂ := F₂) (V₂ := V₂) x φ v = φ v :=
+  rfl
+
+/-- Products exist: for `α ∈ H^s(Hom(V₁, V₂))` and `ξ ∈ H^s(V₁)` with `n < 2 s`, some element of
+`H^s(V₂)` has, as a square-integrable section, chart data the pointwise application of those of
+`α` to those of `ξ`. -/
+private theorem exists_homProduct (hs : finrank ℝ E < 2 * s) (α : P₁.sobolevSpace s)
+    (ξ : P₂.sobolevSpace s) :
+    ∃ z : P₃.sobolevSpace s, ∀ i, (A.ofBaseSet h).sectionChartData.chartValueL volume 2 0 i
+      (sobolevToL2 P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs) z)
+      =ᵐ[volume.restrict ((A.ofBaseSet h).sectionChartData.image i)]
+        (A.ofBaseSet h).sectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).sectionChartData
+          A.sectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
+          (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) (nonneg_of_finrank_lt_two_mul hs) α)
+          (sobolevToL2 P₂ A (nonneg_of_finrank_lt_two_mul hs) ξ) i := by
+  have := A.compactSpace
+  have hs0 := nonneg_of_finrank_lt_two_mul hs
+  set α₀ := sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) hs0 α
+  set ξ₀ := sobolevToL2 P₂ A hs0 ξ
+  have hφ := α₀.represents_representative
+  have hσ := ξ₀.represents_representative
+  have hφl := SobolevSection.locallyIntegrableSection hφ
+  have hσl := SobolevSection.locallyIntegrableSection hσ
+  -- The representatives have the distributional sections of `α` and `ξ`, which are `H^s`.
+  have hα : P₁.MemSobolev s (ofSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) α₀.representative) := by
+    rw [← toBundleDistribution_eq_ofSection hφ, toBundleDistribution_sobolevToL2]
+    exact P₁.memSobolev_toDistribution s α
+  have hξ : P₂.MemSobolev s (ofSection 𝓘(ℝ, E) F₁ ξ₀.representative) := by
+    rw [← toBundleDistribution_eq_ofSection hσ, toBundleDistribution_sobolevToL2]
+    exact P₂.memSobolev_toDistribution s ξ
+  have hmem := memSobolev_ofSection_bilin_of_finrank_lt_two_mul P₃ (homApply (V₁ := V₁) (V₂ := V₂))
+    hs hφl hσl hα hξ
+  have hw : (sobolevToL2 P₃ (A.ofBaseSet h) hs0 (P₃.ofMemSobolev s hmem)).Represents
+      fun x ↦ α₀.representative x (ξ₀.representative x) :=
+    represents_of_toBundleDistribution_eq (locallyIntegrableSection_apply hφ hσ) (by
+      simp only [toBundleDistribution_sobolevToL2, toDistribution_ofMemSobolev, homApply_apply])
+  exact ⟨P₃.ofMemSobolev s hmem, fun i ↦ (hw i).trans (chartProduct_hom_ae_eq_coord hφ hσ i).symm⟩
+
+variable (hs : finrank ℝ E < 2 * s)
+
+/-- The product as a continuous bilinear map: the closed graph construction
+`TauCeti.SectionChartData.bilinOfAeEqOfInjective` for the embeddings of the `H^s` spaces in the
+square-integrable sections. -/
+private def homMulL : P₁.sobolevSpace s →L[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s :=
+  SectionChartData.bilinOfAeEqOfInjective (image_ofBaseSet_subset_image_hom A h)
+    (image_ofBaseSet_subset A h)
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) (nonneg_of_finrank_lt_two_mul hs))
+    (exists_homProduct P₁ P₂ P₃ A h hs)
+
+/-- The distributional section of the product is that of the pointwise product of any locally
+integrable representatives. -/
+private theorem toDistribution_homMulL [SigmaCompactSpace M] {α : P₁.sobolevSpace s}
+    {ξ : P₂.sobolevSpace s} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {σ : ∀ x, V₁ x}
+    (hφ : LocallyIntegrableSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
+    (hσ : LocallyIntegrableSection 𝓘(ℝ, E) F₁ σ)
+    (hα : P₁.toDistribution s α = ofSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
+    (hξ : P₂.toDistribution s ξ = ofSection 𝓘(ℝ, E) F₁ σ) :
+    P₃.toDistribution s (homMulL P₁ P₂ P₃ A h hs α ξ) =
+      ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) := by
+  have hs0 := nonneg_of_finrank_lt_two_mul hs
+  have hφ' : (sobolevToL2 P₁ (A.hom (𝕜 := ℝ) h) hs0 α).Represents φ :=
+    represents_of_toBundleDistribution_eq hφ (by rw [toBundleDistribution_sobolevToL2, hα])
+  have hσ' : (sobolevToL2 P₂ A hs0 ξ).Represents σ :=
+    represents_of_toBundleDistribution_eq hσ (by rw [toBundleDistribution_sobolevToL2, hξ])
+  have hprod := SectionChartData.chartValueL_bilinOfAeEqOfInjective_ae
+    (image_ofBaseSet_subset_image_hom A h) (image_ofBaseSet_subset A h)
+    (sobolevToL2_injective P₃ (A.ofBaseSet h) hs0) (exists_homProduct P₁ P₂ P₃ A h hs) α ξ
+  rw [← toBundleDistribution_sobolevToL2 P₃ (A.ofBaseSet h) hs0, homMulL,
+    toBundleDistribution_eq_ofSection fun i ↦
+      (hprod i).trans (chartProduct_hom_ae_eq_coord hφ' hσ' i)]
+
+end Atlas
+
+variable [CompactSpace M]
+
+/-- **Continuous multiplication of `H^s` sections above half the dimension.** On a compact
+manifold of dimension `n`, let `n < 2 s`. Applying sections of the hom bundle `Hom(V₁, V₂)` to
+sections of `V₁` pointwise is a continuous bilinear map `H^s(Hom(V₁, V₂)) × H^s(V₁) → H^s(V₂)`,
+for any square chart partitions `P₁`, `P₂`, `P₃` of the three dual-density bundles defining the
+Sobolev spaces. It is characterized by its distributional sections
+(`TauCeti.SquareChartPartition.toDistribution_sobolevHomMulOfFinrankLtTwoMulL`): the product of
+elements given by locally integrable sections `φ` and `σ` is given by `x ↦ φ x (σ x)`. -/
+def sobolevHomMulOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * s) :
+    P₁.sobolevSpace s →L[ℝ] P₂.sobolevSpace s →L[ℝ] P₃.sobolevSpace s :=
+  homMulL P₁ P₂ P₃ (exists_closure_dom_subset_baseSet F₂ V₂).choose
+    (exists_closure_dom_subset_baseSet F₂ V₂).choose_spec hs
+
+/-- The product `TauCeti.SquareChartPartition.sobolevHomMulOfFinrankLtTwoMulL` of elements of
+`H^s(Hom(V₁, V₂))` and `H^s(V₁)` whose distributional sections are those of locally integrable
+sections `φ` and `σ` has the distributional section of `x ↦ φ x (σ x)`. -/
+theorem toDistribution_sobolevHomMulOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * s)
+    {α : P₁.sobolevSpace s} {ξ : P₂.sobolevSpace s} {φ : ∀ x, V₁ x →L[ℝ] V₂ x}
+    {σ : ∀ x, V₁ x} (hφ : LocallyIntegrableSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
+    (hσ : LocallyIntegrableSection 𝓘(ℝ, E) F₁ σ)
+    (hα : P₁.toDistribution s α = ofSection 𝓘(ℝ, E) (F₁ →L[ℝ] F₂) φ)
+    (hξ : P₂.toDistribution s ξ = ofSection 𝓘(ℝ, E) F₁ σ) :
+    P₃.toDistribution s (P₁.sobolevHomMulOfFinrankLtTwoMulL P₂ P₃ hs α ξ) =
+      ofSection 𝓘(ℝ, E) F₂ fun x ↦ φ x (σ x) :=
+  toDistribution_homMulL P₁ P₂ P₃ _ _ hs hφ hσ hα hξ
+
+end HomMul
 
 end TauCeti.SquareChartPartition

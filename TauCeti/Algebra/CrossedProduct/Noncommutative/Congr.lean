@@ -86,13 +86,13 @@ variable (hact : ∀ g a, e (c.action g a) = d.action g (e a))
   (hfactor : ∀ g h, Units.map e.toMonoidHom (c.factor g h) = d.factor g h)
 
 private noncomputable def congrHom : Algebra c →ₐ[k] Algebra d :=
-  lift ((inc d).comp e.toAlgHom) (basis d)
-    (fun g a ↦ by simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, basis_mul_inc, hact])
-    (fun g h ↦ by
+  lift ⟨((inc d).comp e.toAlgHom, basis d),
+    fun g a ↦ by simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, basis_mul_inc, hact],
+    fun g h ↦ by
       have hf : e (c.factor g h : D) = (d.factor g h : E) :=
         congrArg Units.val (hfactor g h)
-      simp only [basis_mul_basis, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hf])
-    (basis_one)
+      simp only [basis_mul_basis, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hf],
+    basis_one⟩
 
 private theorem coe_congrHom : ⇑(congrHom c d e hact hfactor) = congrLinearEquiv c d e := by
   funext a

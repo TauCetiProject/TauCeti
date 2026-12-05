@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
@@ -23,6 +24,8 @@ The file also records how a scale separation `log Y * (log m + log Y) ≤ log U`
 
 ## Main declarations
 
+* `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
+  positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
   logarithm is eventually at most `x`.
 * `TauCeti.Real.tendsto_div_log_pow_atTop` — `x / log x ^ n → +∞` as `x → +∞` for every `n : ℕ`.
@@ -42,6 +45,29 @@ public section
 open Asymptotics Filter Topology
 
 namespace TauCeti.Real
+
+/-- Every positive real power dominates the logarithm at infinity. -/
+theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ x ^ r / Real.log x) atTop atTop := by
+  have hsmall : Tendsto (fun x : ℝ ↦ Real.log x / x ^ r) atTop (𝓝 0) :=
+    (isLittleO_log_rpow_atTop hr).tendsto_div_nhds_zero
+  have hpos : Tendsto (fun x : ℝ ↦ Real.log x / x ^ r) atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hsmall <| by
+      filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+      exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (zero_lt_one.trans hx) r)
+  exact hpos.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
+
+/-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
+theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ (c * |x| ^ r) / Real.log |x|)
+      (Filter.comap (fun x : ℝ ↦ |x|) atTop) atTop := by
+  have h := (tendsto_rpow_div_log_atTop hr).comp
+    (Filter.tendsto_comap (f := fun x : ℝ ↦ |x|))
+  have h' := h.const_mul_atTop hc
+  convert h' using 1
+  funext x
+  simp only [Function.comp_apply]
+  ring
 
 /-- For any real constants `C` and `c` and any natural exponent `n`,
 `C * (c * log x) ^ n` is eventually at most `x` as `x → +∞`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Lipschitz
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # The Floer section over finitely many Hamiltonian variations
@@ -59,6 +60,14 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
   finitely many Hamiltonian variations achieve this, by
   `exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top` in the
   namespace `TauCeti.SymplecticForm`.
+* **The derivative at other points.** Wherever the parametric section is differentiable, its
+  derivative at `(x, c)` in the increment is that of the Floer section of the perturbed data
+  (`TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inl`), and in the weights it is
+  `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)` (`TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inr`).
+  So the universal operator at `(x, c)` is onto exactly when these directions span `Lᵖ` together
+  with the range of the first
+  (`TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`). At `x = 0` the
+  directions are the `dᵢ`, since every Floer section vanishes at the reference map.
 * **Local parametric transversality.**
   If moreover `D_w` is Fredholm, and `S_0` and every `Sᵢ` are `Cⁿ` with `n > max (index D_w, 0)`,
   there are a neighbourhood `U` of `(0, 0)` and a nowhere dense set `N` of weights such that, for
@@ -116,6 +125,11 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
   local parametric transversality for index at most `0`.
 * `TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inl`: the derivative of the
   parametric section in the increment is that of the perturbed Floer section.
+* `TauCeti.SymplecticForm.fderiv_perturbedFloerSection_comp_inr`: its derivative in the weights
+  is `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`.
+* `TauCeti.SymplecticForm.surjective_fderiv_perturbedFloerSection_iff`: the universal operator at
+  `(x, c)` is onto exactly when the range of the derivative of the perturbed Floer section and the
+  directions `Sᵢ(x) - S(x) + dᵢ` span `Lᵖ`.
 * `mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
   `TauCeti.SymplecticForm`: the weights at which every zero in a set `U` is regular form a residual
   set, for Floer sections of class `Cⁿ` and index below `n` at the zeros in `U`.
@@ -354,6 +368,70 @@ theorem fderiv_perturbedFloerSection_comp_inl {x : X} {c : ι → ℝ}
       fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x := by
   rw [← fderiv_slice_left h]
   simp only [perturbedFloerSection_apply, fderiv_add_const]
+
+/-- **The derivative in the weights.** Under the hypotheses of
+`TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`, wherever the parametric Floer section
+is differentiable at `(x, c)`, its derivative in the weights is `k ↦ ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`,
+where `S` and `Sᵢ` are the Floer sections around `w` of `(J, K_s, K_t)` and of
+`(J, K_s + δKᵢ, K_t)`: the section is affine in the weights. The direction `Sᵢ(x) - S(x) + dᵢ`
+does not depend on `c`. -/
+theorem fderiv_perturbedFloerSection_comp_inr
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGsL : ∀ i z,
+      LipschitzWith (Ls i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) {x : X}
+    {c : ι → ℝ} (h : DifferentiableAt ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) :
+    (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)).comp
+        (ContinuousLinearMap.inr ℝ X (ι → ℝ)) =
+      (Fintype.linearCombination ℝ fun i ↦
+        ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+          ω.floerSection e J Ks Kt w x + d i).toContinuousLinearMap := by
+  rw [← fderiv_slice_right h]
+  have hslice : (fun c' ↦ ω.perturbedFloerSection e J Ks Kt δK w d (x, c')) = fun c' ↦
+      ω.floerSection e J Ks Kt w x + (Fintype.linearCombination ℝ fun i ↦
+        ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+          ω.floerSection e J Ks Kt w x + d i).toContinuousLinearMap c' := by
+    funext c'
+    rw [perturbedFloerSection_eq_add_sum he hJc hGc hGsc hw hwB hJC hJL hGL hGsL hKs hδK]
+    simp [Fintype.linearCombination_apply]
+  rw [hslice, fderiv_const_add, ContinuousLinearMap.fderiv]
+
+/-- **When the universal operator is onto.** Under the hypotheses of
+`TauCeti.SymplecticForm.perturbedFloerSection_eq_add_sum`, wherever the parametric Floer section
+is differentiable at `(x, c)`, its derivative there, the universal linearized operator
+`(h, k) ↦ D_x h + ∑ kᵢ (Sᵢ(x) - S(x) + dᵢ)`, is onto exactly when the range of the derivative
+`D_x` at `x` of the Floer section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` and the
+directions `Sᵢ(x) - S(x) + dᵢ` together span `Lᵖ`. -/
+theorem surjective_fderiv_perturbedFloerSection_iff
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGsc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0} {Ls : ι → ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGsL : ∀ i z,
+      LipschitzWith (Ls i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z)) {x : X}
+    {c : ι → ℝ} (h : DifferentiableAt ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) :
+    Surjective (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)) ↔
+      LinearMap.range (fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w)
+          x : X →ₗ[ℝ] Lp V p μ) ⊔
+        Submodule.span ℝ (Set.range fun i ↦
+          ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x -
+            ω.floerSection e J Ks Kt w x + d i) = ⊤ := by
+  -- `D (h, k) = D (h, 0) + D (0, k)`, so its range is spanned by its two restrictions.
+  rw [← ContinuousLinearMap.coprod_comp_inl_inr
+      (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)),
+    ContinuousLinearMap.surjective_coprod_iff, fderiv_perturbedFloerSection_comp_inl h,
+    fderiv_perturbedFloerSection_comp_inr he hJc hGc hGsc hw hwB hJC hJL hGL hGsL hKs hδK h,
+    LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]
 
 /-! ### Residual sets of regular weights -/
 

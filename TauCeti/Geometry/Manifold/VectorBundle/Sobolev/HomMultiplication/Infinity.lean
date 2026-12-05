@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.HomMultiplication.Basic
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
+import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 
 /-!

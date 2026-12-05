@@ -30,7 +30,6 @@ The datum need not be irreducible, and the coroots need not span `Y`.
   positive root that is not simple is a sum of two positive roots on which they agree.
 * `RootPairing.ChevalleyConstants.ext_of_isExtraspecialPair`: two tables that agree on the
   extraspecial pairs are equal.
-* `RootPairing.ChevalleyConstants.twist_eq_twist_iff`: equality of two sign twists of a table.
 * `RootPairing.ChevalleyConstants.existsUnique_eq_twist`: two tables differ by a unique sign twist
   with prescribed values on the simple roots.
 * `RootPairing.ChevalleyLieAlgebra.exists_eq_twist_iff_exists_lieEquiv`: sign twists are the same as
@@ -195,24 +194,6 @@ end Ext
 section Twist
 
 variable (c c' : P.ChevalleyConstants)
-
-/-- **Equality of two sign twists.** The twists of a table by `s` and `s'` are equal exactly when
-`s * s'` is multiplicative on each root that is a sum of two roots. -/
-theorem twist_eq_twist_iff {s s' : ι → ℤˣ} (hs : ∀ i, s (P.reflectionPerm i i) = s i)
-    (hs' : ∀ i, s' (P.reflectionPerm i i) = s' i) :
-    c.twist s hs = c.twist s' hs' ↔ ∀ i j k, P.root k = P.root i + P.root j →
-      (s * s') k = (s * s') i * (s * s') j := by
-  have key (i j k : ι) (hk : P.root k = P.root i + P.root j) :
-      (c.twist s hs).structConst i j = (c.twist s' hs').structConst i j ↔
-        (s * s') k = (s * s') i * (s * s') j := by
-    rw [twist_structConst_of_root_eq_add c s hs hk, twist_structConst_of_root_eq_add c s' hs' hk,
-      mul_left_inj' (c.structConst_ne_zero hk), Units.val_inj]
-    simp only [Pi.mul_apply]
-    generalize s i = a, s j = b, s k = d, s' i = a', s' j = b', s' k = d'
-    revert a b d a' b' d'
-    decide
-  exact ⟨fun h i j k hk ↦ (key i j k hk).mp (by rw [h]),
-    fun h ↦ ext_of_mem_range fun i j ⟨k, hk⟩ ↦ (key i j k hk).mpr (h i j k hk)⟩
 
 omit [Finite ι] in
 /-- Signs on the simple roots extend along a chosen decomposition `(L k, R k)` of each other

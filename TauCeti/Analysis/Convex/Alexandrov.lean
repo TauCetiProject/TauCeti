@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 public import TauCeti.Analysis.Convex.Differentiability
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Algebra.BigOperators.Field
@@ -30,6 +30,9 @@ with a positive (symmetric, positive semidefinite) operator `A`, the Alexandrov 
 `x`; it is the only symmetric operator giving such an expansion. The stronger statement proved
 here is that the subdifferential `∂f` itself is differentiable at `x` with derivative `A`: every
 subgradient `y'` of `f` at a point `x'` near `x` satisfies `y' = ∇F x + A (x' - x) + o(‖x' - x‖)`.
+Such expansions are stated as `Asymptotics.IsLittleO` along the filter
+`TauCeti.subdifferentialNhds (innerₗ E) f x` of pairs `(x', y')` with `y' ∈ ∂f(x')` and `x'`
+near `x`.
 
 The proof goes through the resolvent of the subdifferential. If `y₁ ∈ ∂f(x₁)` and `y₂ ∈ ∂f(x₂)`,
 then `‖x₁ - x₂‖ ≤ ‖(x₁ + y₁) - (x₂ + y₂)‖`, by monotonicity of `∂f`; so `x + y ↦ x` is a
@@ -55,22 +58,22 @@ second-order terms differ by a quadratic form that is `o(‖x' - x‖ ^ 2)`, hen
   `x ↦ (1 - t) • x + t • y`, `y ∈ ∂f(x)`, expands distances by at least the factor `1 - t`;
 * `TauCeti.norm_sub_le_norm_add_sub_add_of_mem_subdifferential` — the resolvent of the
   subdifferential is nonexpansive;
-* `TauCeti.isLittleO_of_forall_mem_subdifferential_norm_sub_le` — a first-order expansion of the
+* `TauCeti.isLittleO_of_isLittleO_subdifferentialNhds` — a first-order expansion of the
   subdifferential at `x` gives a second-order Taylor expansion of `F` at `x`;
-* `TauCeti.hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le` — the centre `y` of a
+* `TauCeti.hasGradientAt_toReal_of_isLittleO_subdifferentialNhds` — the centre `y` of a
   first-order expansion of the subdifferential at `x` is the gradient of `F` at `x`;
-* `TauCeti.subdifferential_eq_singleton_gradient_of_forall_mem_subdifferential_norm_sub_le` — the
+* `TauCeti.subdifferential_eq_singleton_gradient_of_isLittleO_subdifferentialNhds` — the
   subdifferential at such a point `x` is the single gradient `∇F x`;
-* `TauCeti.hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le` — the
+* `TauCeti.hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds` — the
   derivative of the subdifferential at `x` is the derivative of `∇F` at `x` within any set of
   points where `∇F` is a subgradient;
-* `TauCeti.isPositive_of_forall_mem_subdifferential_norm_sub_le` — the derivative of the
+* `TauCeti.isPositive_of_isLittleO_subdifferentialNhds` — the derivative of the
   subdifferential is a positive operator;
-* `TauCeti.eq_of_forall_mem_subdifferential_norm_sub_le` — the derivative of the subdifferential
+* `TauCeti.eq_of_isLittleO_subdifferentialNhds` — the derivative of the subdifferential
   is unique;
-* `TauCeti.apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le` — the derivative of the
+* `TauCeti.apply_sub_eq_zero_of_isLittleO_subdifferentialNhds` — the derivative of the
   subdifferential vanishes along a segment on which a subgradient is shared;
-* `TauCeti.ae_existsUnique_isPositive_forall_mem_subdifferential_norm_sub_le` — **Alexandrov's
+* `TauCeti.ae_existsUnique_isPositive_isLittleO_subdifferentialNhds` — **Alexandrov's
   theorem** for the subdifferential: it is differentiable, with a unique and positive derivative,
   almost everywhere on the effective domain;
 * `TauCeti.ae_existsUnique_isPositive_isLittleO` — **Alexandrov's theorem**: `F` has a
@@ -172,10 +175,10 @@ follow the expansion `y' = y + A (x' - x) + o(‖x' - x‖)` uniformly over the 
 `x'`. Then the real representative of `f` has the second-order Taylor expansion
 `F x' = F x + ⟪y, x' - x⟫ + ⟪A (x' - x), x' - x⟫ / 2 + o(‖x' - x‖ ^ 2)`. No convexity is
 needed. -/
-theorem isLittleO_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A : E →L[ℝ] E}
+theorem isLittleO_of_isLittleO_subdifferentialNhds {x y : E} {A : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) :
     (fun x' => (f x').toReal - (f x).toReal - ⟪y, x' - x⟫_ℝ - ⟪A (x' - x), x' - x⟫_ℝ / 2)
       =o[𝓝 x] fun x' => ‖x' - x‖ ^ 2 := by
   -- Split the segment from `x` to `x' = x + h` into `n` steps of length `a = 1 / n`. Across
@@ -185,9 +188,11 @@ theorem isLittleO_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A : E →
   -- of at most `(‖A‖ / (2 * n) + c / 2) * ‖h‖ ^ 2`.
   refine IsLittleO.of_bound fun c hc => ?_
   set F : E → ℝ := fun x' => (f x').toReal
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 (hne.and (hexp (c / 2) (by positivity)))
-  choose Y hY using fun z => (show ∃ w, dist z x < r → w ∈ subdifferential (innerₗ E) f z from
-    if h : dist z x < r then ⟨_, fun _ => (hball h).1.some_mem⟩ else ⟨0, fun h' => absurd h' h⟩)
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 (hne.and
+    (isLittleO_subdifferentialNhds_iff.1 hexp (c / 2) (by positivity)))
+  have : (𝓟 (ball x r)).NeBot := principal_neBot_iff.2 ⟨x, mem_ball_self hr⟩
+  obtain ⟨Y, hY⟩ := (eventually_principal.2 fun z (hz : z ∈ ball x r) => (hball hz).1).choice
+  replace hY := eventually_principal.1 hY
   rw [Metric.eventually_nhds_iff]
   refine ⟨r, hr, fun x' hx' => ?_⟩
   set h := x' - x
@@ -240,13 +245,13 @@ theorem isLittleO_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A : E →
 has subgradients at every point near `x`, and that these follow the expansion
 `y' = y + A (x' - x) + o(‖x' - x‖)` uniformly over the subdifferential at `x'`. Then the real
 representative of `f` has gradient `y` at `x`. No convexity is needed. -/
-theorem hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le [CompleteSpace E]
+theorem hasGradientAt_toReal_of_isLittleO_subdifferentialNhds [CompleteSpace E]
     {x y : E} {A : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) :
     HasGradientAt (fun x' => (f x').toReal) y x := by
-  have hT := isLittleO_of_forall_mem_subdifferential_norm_sub_le hne hexp
+  have hT := isLittleO_of_isLittleO_subdifferentialNhds hne hexp
   -- Both `‖x' - x‖ ^ 2` and the quadratic term of the second-order expansion are `o(x' - x)`.
   have hsq : (fun x' => ‖x' - x‖ ^ 2) =o[𝓝 x] fun x' => x' - x :=
     (isLittleO_norm_pow_id (E' := E) one_lt_two).comp_tendsto
@@ -267,40 +272,39 @@ theorem hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le [Complete
 `y' = y + A (x' - x) + o(‖x' - x‖)` uniformly over the subdifferential at `x'`. Then the
 subdifferential of `f` at `x` is the single gradient of the real representative of `f` at `x`. No
 convexity is needed. -/
-theorem subdifferential_eq_singleton_gradient_of_forall_mem_subdifferential_norm_sub_le
+theorem subdifferential_eq_singleton_gradient_of_isLittleO_subdifferentialNhds
     [CompleteSpace E] {x y : E} {A : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) :
     subdifferential (innerₗ E) f x = {gradient (fun x' => (f x').toReal) x} := by
-  rw [(hasGradientAt_toReal_of_forall_mem_subdifferential_norm_sub_le hne hexp).gradient]
+  rw [(hasGradientAt_toReal_of_isLittleO_subdifferentialNhds hne hexp).gradient]
   refine eq_singleton_iff_nonempty_unique_mem.2 ⟨hne.self_of_nhds, fun y' hy' => ?_⟩
-  simpa [sub_eq_zero] using (hexp 1 one_pos).self_of_nhds y' hy'
+  simpa [sub_eq_zero] using (isLittleO_subdifferentialNhds_iff.1 hexp 1 one_pos).self_of_nhds y' hy'
 
 /-- **The derivative of the gradient within a set of subgradients.** Let `t` be a set at each point
 of which the gradient of the real representative `F` of `f : E → EReal` is a subgradient of `f`.
 If the subdifferential of `f` has the expansion `y' = ∇F x + A (x' - x) + o(‖x' - x‖)` at `x`,
 then the gradient `∇F` has derivative `A` within `t` at `x`. No convexity is needed. -/
-theorem hasFDerivWithinAt_gradient_toReal_of_forall_mem_subdifferential_norm_sub_le
+theorem hasFDerivWithinAt_gradient_toReal_of_isLittleO_subdifferentialNhds
     [CompleteSpace E] {t : Set E} {x : E} {A : E →L[ℝ] E}
     (ht : ∀ x' ∈ t, gradient (fun x' => (f x').toReal) x' ∈ subdifferential (innerₗ E) f x')
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - gradient (fun x' => (f x').toReal) x - A (x' - x)‖ ≤ ε * ‖x' - x‖) :
-    HasFDerivWithinAt (gradient fun x' => (f x').toReal) A t x := by
-  refine HasFDerivWithinAt.of_isLittleO (IsLittleO.of_bound fun ε hε => ?_)
-  filter_upwards [nhdsWithin_le_nhds (hexp ε hε), self_mem_nhdsWithin] with x' hx' hx't
-  exact hx' _ (ht x' hx't)
+    (hexp : (fun p : E × E => p.2 - gradient (fun x' => (f x').toReal) x - A (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x) :
+    HasFDerivWithinAt (gradient fun x' => (f x').toReal) A t x :=
+  HasFDerivWithinAt.of_isLittleO <| hexp.comp_tendsto <| tendsto_subdifferentialNhds (u := id)
+    (tendsto_id.mono_left nhdsWithin_le_nhds) (eventually_mem_nhdsWithin.mono ht)
 
-/-- The comparison behind `isPositive_of_forall_mem_subdifferential_norm_sub_le`: under its
+/-- The comparison behind `isPositive_of_isLittleO_subdifferentialNhds`: under its
 hypotheses, `⟪A b, a⟫ - ⟪A a, b⟫ + ⟪A b, b⟫ ≥ 0` for all `a` and `b`. The second-order expansion
 of `F = toReal ∘ f` about `x`, compared with the subgradient inequality at `x + t • a` in the
 direction `t • b`, gives this inequality up to an error of order `ε * t ^ 2`. -/
 private theorem inner_sub_inner_add_inner_nonneg {x y : E} {A : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖) (a b : E) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) (a b : E) :
     0 ≤ ⟪A b, a⟫_ℝ - ⟪A a, b⟫_ℝ + ⟪A b, b⟫_ℝ := by
-  have hT := isLittleO_of_forall_mem_subdifferential_norm_sub_le hne hexp
+  have hT := isLittleO_of_isLittleO_subdifferentialNhds hne hexp
   set M := ‖a + b‖ ^ 2 + ‖a‖ ^ 2 + ‖a‖ * ‖b‖
   refine le_of_forall_pos_le_add fun ε hε => ?_
   set ε' := ε / (2 * M + 1)
@@ -308,7 +312,8 @@ private theorem inner_sub_inner_add_inner_nonneg {x y : E} {A : E →L[ℝ] E}
   have hlim : ∀ v : E, Tendsto (fun t : ℝ => x + t • v) (𝓝[>] 0) (𝓝 x) := fun v =>
     ((continuous_const.add (continuous_id.smul continuous_const)).tendsto' 0 x
       (by simp)).mono_left nhdsWithin_le_nhds
-  have hev := (hlim a).eventually (hne.and ((hexp ε' hε').and (hT.def hε')))
+  have hev := (hlim a).eventually (hne.and
+    ((isLittleO_subdifferentialNhds_iff.1 hexp ε' hε').and (hT.def hε')))
   have hev' := (hlim (a + b)).eventually (hne.and (hT.def hε'))
   obtain ⟨t, ⟨⟨⟨yh, hyh⟩, hexpa, hTa⟩, ⟨yab, hyab⟩, hTab⟩, ht⟩ :=
     ((hev.and hev').and self_mem_nhdsWithin).exists
@@ -316,6 +321,7 @@ private theorem inner_sub_inner_add_inner_nonneg {x y : E} {A : E →L[ℝ] E}
   simp only [add_sub_cancel_left, Real.norm_eq_abs, norm_pow, norm_smul,
     abs_of_pos ht, map_smul, inner_smul_left, inner_smul_right, RCLike.conj_to_real] at hTa hTab
   have he := hexpa yh hyh
+  dsimp only at he
   rw [add_sub_cancel_left, map_smul] at he
   have hsub := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hyh
     (ne_top_of_mem_subdifferential _ hyab)
@@ -350,10 +356,10 @@ private theorem inner_sub_inner_add_inner_nonneg {x y : E} {A : E →L[ℝ] E}
 /-- **The derivative of the subdifferential is positive.** If the subgradients of `f : E → EReal`
 near `x` follow the expansion `y' = y + A (x' - x) + o(‖x' - x‖)`, and exist at every point near
 `x`, then `A` is a positive operator: symmetric with `⟪A v, v⟫ ≥ 0`. -/
-theorem isPositive_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A : E →L[ℝ] E}
+theorem isPositive_of_isLittleO_subdifferentialNhds {x y : E} {A : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) :
     A.IsPositive := by
   -- With `Q a b = ⟪A b, a⟫ - ⟪A a, b⟫ + ⟪A b, b⟫ ≥ 0`, `Q 0 b ≥ 0` is positivity, and
   -- `Q a (s • b) ≥ 0` for small `s > 0` forces `⟪A b, a⟫ ≥ ⟪A a, b⟫`, hence symmetry.
@@ -379,24 +385,23 @@ theorem isPositive_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A : E �
 /-- **The derivative of the subdifferential is unique.** If `f : E → EReal` has subgradients at
 every point near `x`, and these follow both expansions `y' = y + A (x' - x) + o(‖x' - x‖)` and
 `y' = y + B (x' - x) + o(‖x' - x‖)`, then `A = B`. -/
-theorem eq_of_forall_mem_subdifferential_norm_sub_le {x y : E} {A B : E →L[ℝ] E}
+theorem eq_of_isLittleO_subdifferentialNhds {x y : E} {A B : E →L[ℝ] E}
     (hne : ∀ᶠ x' in 𝓝 x, (subdifferential (innerₗ E) f x').Nonempty)
-    (hA : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x)‖ ≤ ε * ‖x' - x‖)
-    (hB : ∀ ε > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - B (x' - x)‖ ≤ ε * ‖x' - x‖) :
+    (hA : (fun p : E × E => p.2 - y - A (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x)
+    (hB : (fun p : E × E => p.2 - y - B (p.1 - x)) =o[subdifferentialNhds (innerₗ E) f x]
+      fun p => p.1 - x) :
     A = B := by
-  -- The map `x' ↦ (A - B) (x' - x)` has derivative `A - B` at `x`, and also derivative `0`, since
-  -- comparing the two expansions at a subgradient near `x` makes it `o(‖x' - x‖)`.
-  have h₀ : HasFDerivAt (fun x' => (A - B) (x' - x)) (0 : E →L[ℝ] E) x := by
-    refine HasFDerivAt.of_isLittleO (IsLittleO.of_bound fun c hc => ?_)
-    filter_upwards [hne, hA (c / 2) (half_pos hc), hB (c / 2) (half_pos hc)]
-      with x' ⟨y', hy'⟩ hA' hB'
-    have h : (A - B) (x' - x) = (y' - y - B (x' - x)) - (y' - y - A (x' - x)) := by
-      rw [_root_.sub_apply]
-      abel
-    rw [sub_self, map_zero, sub_zero, _root_.zero_apply, sub_zero, h]
-    linarith [norm_sub_le (y' - y - B (x' - x)) (y' - y - A (x' - x)), hA' y' hy', hB' y' hy']
+  -- The map `x' ↦ (A - B) (x' - x)` has derivative `A - B` at `x`, and also derivative `0`:
+  -- along a selection `Y` of subgradients near `x`, the difference of the two expansions is
+  -- `(A - B) (x' - x) = o(‖x' - x‖)`.
+  obtain ⟨Y, hY⟩ := hne.choice
+  have h₀ : HasFDerivAt (fun x' => (A - B) (x' - x)) (0 : E →L[ℝ] E) x :=
+    HasFDerivAt.of_isLittleO <| ((hB.sub hA).comp_tendsto
+      (tendsto_subdifferentialNhds (u := id) tendsto_id hY)).congr_left fun x' => by
+        simp only [Function.comp_apply, id, _root_.sub_apply, sub_self, map_zero,
+          _root_.zero_apply, sub_zero]
+        abel
   have h₁ : HasFDerivAt (fun x' => (A - B) (x' - x)) (A - B) x := by
     have h := (A - B).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)
     rwa [ContinuousLinearMap.comp_id] at h
@@ -408,11 +413,11 @@ subgradients of `f` near `x₁` follow the expansion `y' = y + A (x' - x₁) + o
 `A (x₂ - x₁) = 0`. So when `x₁ ≠ x₂` the operator `A` is singular: a point at which the
 derivative of the subdifferential is invertible shares none of its subgradients with another
 point. -/
-theorem apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le
+theorem apply_sub_eq_zero_of_isLittleO_subdifferentialNhds
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x₁ x₂ y : E} {A : E →L[ℝ] E}
     (h₁ : y ∈ subdifferential (innerₗ E) f x₁) (h₂ : y ∈ subdifferential (innerₗ E) f x₂)
-    (hexp : ∀ ε > 0, ∀ᶠ x' in 𝓝 x₁, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - A (x' - x₁)‖ ≤ ε * ‖x' - x₁‖) :
+    (hexp : (fun p : E × E => p.2 - y - A (p.1 - x₁)) =o[subdifferentialNhds (innerₗ E) f x₁]
+      fun p => p.1 - x₁) :
     A (x₂ - x₁) = 0 := by
   set v := x₂ - x₁
   -- `y` is a subgradient at every point `x₁ + t • v` of the segment, so the expansion at a small
@@ -422,7 +427,7 @@ theorem apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le
     have hp : Tendsto (fun t : ℝ => x₁ + t • v) (𝓝[>] 0) (𝓝 x₁) := by
       have : Continuous fun t : ℝ => x₁ + t • v := by fun_prop
       simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, ht, ht0, ht1⟩ := ((hp.eventually (hexp ε hε)).and
+    obtain ⟨t, ht, ht0, ht1⟩ := ((hp.eventually (isLittleO_subdifferentialNhds_iff.1 hexp ε hε)).and
       (Ioc_mem_nhdsGT (zero_lt_one : (0 : ℝ) < 1))).exists
     have hy := (convex_setOf_mem_subdifferential (innerₗ E) hf y).add_smul_sub_mem h₁ h₂
       ⟨ht0.le, ht1⟩
@@ -437,70 +442,36 @@ theorem apply_sub_eq_zero_of_forall_mem_subdifferential_norm_sub_le
 
 /-- The expansion of the subdifferential at `x` obtained by inverting that of the resolvent. Let
 `g` agree with the resolvent, `g (x' + y') = x'` whenever `y' ∈ ∂f(x')`, let `y ∈ ∂f(x)`, and let
-`g` have the invertible derivative `L` at `x + y`. If the subgradients at points near `x` are close
-to `y`, they follow the expansion `y' = y + (L⁻¹ - 1) (x' - x) + o(‖x' - x‖)`. -/
-private theorem eventually_forall_mem_subdifferential_norm_sub_le_of_hasFDerivAt
+`g` have the invertible derivative `L` at `x + y`. If the subgradients at points near `x` tend to
+`y`, they follow the expansion `y' = y + (L⁻¹ - 1) (x' - x) + o(‖x' - x‖)`. -/
+private theorem isLittleO_subdifferentialNhds_of_hasFDerivAt
     {g : E → E} {L : E ≃L[ℝ] E} {x y : E} (hy : y ∈ subdifferential (innerₗ E) f x)
     (hg : HasFDerivAt g (L : E →L[ℝ] E) (x + y))
     (hgx : ∀ x' y', y' ∈ subdifferential (innerₗ E) f x' → g (x' + y') = x')
-    (hcont : ∀ δ > 0, ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y‖ ≤ δ)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ x' in 𝓝 x, ∀ y' ∈ subdifferential (innerₗ E) f x',
-      ‖y' - y - ((L.symm : E →L[ℝ] E) - 1) (x' - x)‖ ≤ ε * ‖x' - x‖ := by
-  -- With `z' = x' + y'`, `w = z' - (x + y)` and `e = (x' - x) - L w`, the expansion of `g` at
-  -- `x + y` gives `‖e‖ ≤ η ‖w‖`. Then `L⁻¹ (x' - x) = w + L⁻¹ e`, so `‖w‖ ≤ 2 M ‖x' - x‖` with
-  -- `M = ‖L⁻¹‖`, and the error in the expansion of `y' = z' - x'` is `-L⁻¹ e`.
-  set M := ‖(L.symm : E →L[ℝ] E)‖
-  set η := min (1 / (2 * (M + 1))) (ε / (2 * (M + 1) ^ 2))
-  have hη : 0 < η := by positivity
-  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 (hg.isLittleO.def hη)
-  filter_upwards [ball_mem_nhds x (half_pos hρ), hcont (ρ / 2) (half_pos hρ)] with x' hx' hy'
-  intro y' hy'm
-  set w := x' + y' - (x + y)
-  have hw : w = (x' - x) + (y' - y) := by simp only [w]; abel
-  have hz : dist (x' + y') (x + y) < ρ := by
-    rw [dist_eq_norm, ← add_halves ρ]
-    exact (norm_add_le _ _).trans_lt (add_lt_add_of_lt_of_le (mem_ball_iff_norm.1 hx')
-      (hy' y' hy'm)) |>.trans_eq' (by rw [← hw])
-  have hb := hball hz
-  rw [hgx x' y' hy'm, hgx x y hy] at hb
-  set e := x' - x - L w
-  have he : ‖e‖ ≤ η * ‖w‖ := hb
-  have hLe : L.symm (x' - x) = w + L.symm e := by
-    simp only [e, map_sub, ContinuousLinearEquiv.symm_apply_apply]
+    (hcont : Tendsto Prod.snd (subdifferentialNhds (innerₗ E) f x) (𝓝 y)) :
+    (fun p : E × E => p.2 - y - ((L.symm : E →L[ℝ] E) - 1) (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
+  -- With `w = (x' + y') - (x + y)` and `e = (x' - x) - L w`, the expansion of `g` at `x + y`
+  -- gives `e = o(w)`. Then `L⁻¹ (x' - x) = w + L⁻¹ e`, so `w = O(x' - x)`, and the error in the
+  -- expansion of `y' = (x' + y') - x'` is `-L⁻¹ e`.
+  set l := subdifferentialNhds (innerₗ E) f x
+  set w : E × E → E := fun p => p.1 + p.2 - (x + y)
+  have he : (fun p : E × E => L.symm (p.1 - x - L (w p))) =o[l] w := by
+    refine (L.symm : E →L[ℝ] E).isBigO_comp _ _ |>.trans_isLittleO <|
+      (hg.isLittleO.comp_tendsto (tendsto_fst_subdifferentialNhds.add hcont)).congr' ?_
+        EventuallyEq.rfl
+    filter_upwards [eventually_mem_subdifferentialNhds] with p hp
+    simp only [Function.comp_apply, hgx _ _ hp, hgx _ _ hy, ContinuousLinearEquiv.coe_coe, w]
+  have hw : w =O[l] fun p => p.1 - x := by
+    refine (he.right_isBigO_add.congr_right fun p => ?_).trans
+      ((L.symm : E →L[ℝ] E).isBigO_comp _ _)
+    simp only [map_sub, ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.coe_coe]
     abel
-  have hMe : ‖L.symm e‖ ≤ M * (η * ‖w‖) :=
-    ((L.symm : E →L[ℝ] E).le_opNorm e).trans (mul_le_mul_of_nonneg_left he (norm_nonneg _))
-  have hMη : M * η ≤ 1 / 2 := by
-    calc M * η ≤ M * (1 / (2 * (M + 1))) := mul_le_mul_of_nonneg_left (min_le_left _ _)
-          (norm_nonneg _)
-      _ ≤ 1 / 2 := by
-        rw [mul_one_div, div_le_div_iff₀ (by positivity) two_pos]
-        nlinarith [norm_nonneg (L.symm : E →L[ℝ] E)]
-  have hwle : ‖w‖ ≤ 2 * M * ‖x' - x‖ := by
-    have h₁ : ‖w‖ ≤ M * ‖x' - x‖ + M * (η * ‖w‖) := by
-      calc ‖w‖ = ‖L.symm (x' - x) - L.symm e‖ := by rw [hLe, add_sub_cancel_right]
-        _ ≤ ‖L.symm (x' - x)‖ + ‖L.symm e‖ := norm_sub_le _ _
-        _ ≤ M * ‖x' - x‖ + M * (η * ‖w‖) :=
-          add_le_add ((L.symm : E →L[ℝ] E).le_opNorm _) hMe
-    nlinarith [norm_nonneg w]
-  have hkey : y' - y - ((L.symm : E →L[ℝ] E) - 1) (x' - x) = -L.symm e := by
-    simp only [FunLike.coe_sub, Pi.sub_apply, ContinuousLinearEquiv.coe_coe, hLe,
-      ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id', id_eq, hw]
-    abel
-  rw [hkey, norm_neg]
-  calc ‖L.symm e‖ ≤ M * (η * ‖w‖) := hMe
-    _ ≤ M * (η * (2 * M * ‖x' - x‖)) := by gcongr
-    _ = 2 * M ^ 2 * η * ‖x' - x‖ := by ring
-    _ ≤ ε * ‖x' - x‖ := by
-      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-      calc 2 * M ^ 2 * η ≤ 2 * (M + 1) ^ 2 * (ε / (2 * (M + 1) ^ 2)) := by
-            gcongr
-            · nlinarith [norm_nonneg (L.symm : E →L[ℝ] E)]
-            · exact min_le_right _ _
-        _ = ε := by
-          have : M + 1 ≠ 0 := by positivity
-          field_simp
+  refine (he.trans_isBigO hw).neg_left.congr_left fun p => ?_
+  simp only [map_sub, ContinuousLinearEquiv.symm_apply_apply, _root_.sub_apply,
+    ContinuousLinearEquiv.coe_coe, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id', id_eq,
+    w]
+  abel
 
 end InnerProduct
 
@@ -515,12 +486,12 @@ epigraph, never `⊥`) on a finite-dimensional real inner product space with an 
 differentiable with a positive derivative `A`: every subgradient `y'` of `f` at a point `x'` near
 `x` satisfies `y' = ∇F x + A (x' - x) + o(‖x' - x‖)`, where `F x = (f x).toReal`. The operator `A`
 is the only positive operator with this expansion; uniqueness among all operators is
-`eq_of_forall_mem_subdifferential_norm_sub_le`. -/
-theorem ae_existsUnique_isPositive_forall_mem_subdifferential_norm_sub_le
+`eq_of_isLittleO_subdifferentialNhds`. -/
+theorem ae_existsUnique_isPositive_isLittleO_subdifferentialNhds
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) :
-    ∀ᵐ x ∂μ, f x ≠ ⊤ → ∃! A : E →L[ℝ] E, A.IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x',
-        ‖y' - gradient (fun x' => (f x').toReal) x - A (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+    ∀ᵐ x ∂μ, f x ≠ ⊤ → ∃! A : E →L[ℝ] E, A.IsPositive ∧
+      (fun p : E × E => p.2 - gradient (fun x' => (f x').toReal) x - A (p.1 - x))
+        =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
   -- The resolvent `R : x + y ↦ x` (for `y ∈ ∂f(x)`) is `1`-Lipschitz on its domain; extend it to
   -- a Lipschitz map `g` on `E`.
   have hR : ∀ z, ∃ x, (∃ x', z - x' ∈ subdifferential (innerₗ E) f x') →
@@ -570,13 +541,11 @@ theorem ae_existsUnique_isPositive_forall_mem_subdifferential_norm_sub_le
   have hL : HasFDerivAt g (L : E →L[ℝ] E) (x + y) := by
     rw [ContinuousLinearEquiv.coe_ofBijective]
     exact hdz.hasFDerivAt
-  have hexp := fun ε (hε : 0 < ε) =>
-    eventually_forall_mem_subdifferential_norm_sub_le_of_hasFDerivAt hy hL hgx
-      (fun δ hδ => eventually_forall_mem_subdifferential_norm_sub_le hdom hdiff.hasGradientAt hδ)
-      hε
+  have hexp := isLittleO_subdifferentialNhds_of_hasFDerivAt hy hL hgx
+    (tendsto_snd_subdifferentialNhds hdom hdiff.hasGradientAt)
   have hne := eventually_nonempty_subdifferential hf hbot hdom
-  exact ⟨_, ⟨isPositive_of_forall_mem_subdifferential_norm_sub_le hne hexp, hexp⟩,
-    fun B hB => eq_of_forall_mem_subdifferential_norm_sub_le hne hB.2 hexp⟩
+  exact ⟨_, ⟨isPositive_of_isLittleO_subdifferentialNhds hne hexp, hexp⟩,
+    fun B hB => eq_of_isLittleO_subdifferentialNhds hne hB.2 hexp⟩
 
 /-- **Alexandrov's theorem.** Let `f : E → EReal` be convex (convex real epigraph, never `⊥`) on a
 finite-dimensional real inner product space with an additive Haar measure `μ`, and let
@@ -591,10 +560,10 @@ theorem ae_existsUnique_isPositive_isLittleO
           ⟪gradient (fun x' => (f x').toReal) x, x' - x⟫_ℝ - ⟪A (x' - x), x' - x⟫_ℝ / 2)
         =o[𝓝 x] fun x' => ‖x' - x‖ ^ 2 := by
   filter_upwards
-    [ae_existsUnique_isPositive_forall_mem_subdifferential_norm_sub_le (μ := μ) hf hbot,
+    [ae_existsUnique_isPositive_isLittleO_subdifferentialNhds (μ := μ) hf hbot,
     ae_eventually_ne_top_and_differentiableAt_toReal (μ := μ) hf hbot] with x h₁ h₂ hfx
   obtain ⟨A, ⟨hA, hexp⟩, -⟩ := h₁ hfx
-  have hT := isLittleO_of_forall_mem_subdifferential_norm_sub_le
+  have hT := isLittleO_of_isLittleO_subdifferentialNhds
     (eventually_nonempty_subdifferential hf hbot (h₂ hfx).1) hexp
   exact ⟨A, ⟨hA, hT⟩, fun B hB => eq_of_isSymmetric_of_isLittleO hB.1.isSymmetric
     hA.isSymmetric hB.2 hT⟩

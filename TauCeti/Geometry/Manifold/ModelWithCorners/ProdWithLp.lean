@@ -39,6 +39,8 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
   smooth for the Euclidean product model.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWithLp_symm`: covectors read in a product
   chart.
+* `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
+  Euclidean product model.
 -/
 
 public section
@@ -179,3 +181,26 @@ theorem toDual_symm_comp_mfderiv_prodWithLp_symm [CompleteSpace E] [CompleteSpac
   exact key _ _
 
 end OpenPartialHomeomorph
+
+namespace TauCeti
+
+variable {𝕜 E H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (M : Type*) [TopologicalSpace M]
+  [ChartedSpace H M]
+
+/-- The **diagonal** `x ↦ (x, x)` of `M`, as a smooth map into `M × M` with the Euclidean product
+model `I.prodWithLp I`: the diagonal embedding `TauCeti.SmoothEmbedding.diagonal`, whose model is
+`I.prod I`, followed by the identity of `M × M` from the model `I.prod I` to `I.prodWithLp I`. The
+pullback of scalar distributions along it is defined on the readings in the preferred charts of
+`I.prodWithLp I`, whose model space is an inner product space when `E` is. -/
+def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
+  ⟨fun x ↦ (x, x), ((prodContinuousLinearEquiv 2 𝕜 E E).symm.toTransContinuousLinearEquiv
+    (I.prod I) (M × M) (n := ∞)).contMDiff.comp (contMDiff_id.prodMk contMDiff_id)⟩
+
+variable {I M}
+
+@[simp]
+theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
+  (rfl)
+
+end TauCeti

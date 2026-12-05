@@ -29,6 +29,9 @@ again for every real `x`.
 
 Eventually along a filter on which `x` is positive, the power `x ^ q` is `exp (q * log x)`. This is
 the form in which power weights `x ^ q` are compared with exponential tilting weights.
+In particular the two-ended power weight is a hyperbolic cosine of the logarithm:
+`x ^ p + x ^ (-p) = 2 cosh (p log x)` for `0 < x`, that is, `e^{py} + e^{-py} = 2 cosh (p y)` at
+`x = e^y`.
 
 The square root of a natural power of a nonnegative real is the real power with half the exponent:
 `√(x ^ n) = x ^ (n / 2)`. This is the form in which a determinant `det (c • G) = c ^ n det G` of
@@ -96,6 +99,8 @@ for `t ≤ 0`.
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
 
+On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
 
@@ -135,6 +140,8 @@ with the corresponding integral of `q`-th powers.
   `(1 - x) (1 - x²)^(-1/2) = √(1 - x) / √(1 + x)` for every real `x`.
 * `Real.rpow_eventuallyEq_exp_mul_log`: `x ^ q = exp (q * log x)` eventually along a filter on
   which `x` is eventually positive.
+* `Real.rpow_add_rpow_neg_eq_two_mul_cosh` and `Real.exp_rpow_add_exp_rpow_neg`:
+  `x ^ p + x ^ (-p) = 2 cosh (p log x)` for `0 < x`, and `exp y ^ p + exp y ^ (-p) = 2 cosh (p y)`.
 * `Real.sqrt_pow_eq_rpow`: `√(x ^ n) = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.pow_sqrt_eq_rpow`: `√x ^ n = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.sq_rpow_div_two`: `(x ^ 2) ^ (s / 2) = x ^ s` for `0 ≤ x`.
@@ -179,6 +186,7 @@ with the corresponding integral of `q`-th powers.
   real power at both ends of the real line.
 * `Real.rpow_le_exp_neg_mul`: `A ^ c ≤ e^{-c t}` when `0 ≤ A ≤ e^{-t}` and `0 ≤ c`.
 * `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for `0 ≤ t` and `s ≠ 0`.
+* `Real.rpow_one_sub_eq_inv_rpow_sub_one`: `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`.
 * `Real.mul_rpow_of_nonneg_left`: `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a` and every real `t`.
 * `Real.mul_rpow_mul_mul_rpow_of_add_eq_one`: `(t x) ^ a (t y) ^ b = t x ^ a y ^ b` for `0 ≤ t`
   and `a + b = 1`, for all real `x`, `y`, `a` and `b`.
@@ -219,6 +227,8 @@ with the corresponding integral of `q`-th powers.
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
+* `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
+  by `1`.
 -/
 
 public section
@@ -289,6 +299,17 @@ theorem one_sub_mul_one_sub_sq_rpow_neg_one_div_two (x : ℝ) :
 theorem rpow_eventuallyEq_exp_mul_log {l : Filter ℝ} (hpos : ∀ᶠ x in l, 0 < x) (q : ℝ) :
     (fun x => x ^ q) =ᶠ[l] fun x => exp (q * log x) :=
   hpos.mono fun _ hx => (rpow_def_of_pos hx q).trans (congrArg exp (mul_comm _ _))
+
+/-- For `0 < x`, the two-ended power weight `x ^ p + x ^ (-p)` is `2 * cosh (p * log x)`. -/
+theorem rpow_add_rpow_neg_eq_two_mul_cosh {x : ℝ} (hx : 0 < x) (p : ℝ) :
+    x ^ p + x ^ (-p) = 2 * cosh (p * log x) := by
+  rw [rpow_def_of_pos hx, rpow_def_of_pos hx, cosh_eq]
+  ring_nf
+
+/-- The two-ended power weight at `exp y`: `exp y ^ p + exp y ^ (-p) = 2 * cosh (p * y)`. -/
+theorem exp_rpow_add_exp_rpow_neg (p y : ℝ) :
+    exp y ^ p + exp y ^ (-p) = 2 * cosh (p * y) := by
+  rw [rpow_add_rpow_neg_eq_two_mul_cosh (exp_pos y), log_exp]
 
 /-- The square root of a natural power of a nonnegative real is the real power with half the
 exponent: `√(x ^ n) = x ^ (n / 2)`. -/
@@ -560,6 +581,12 @@ theorem rpow_le_exp_neg_mul {A t c : ℝ} (hA : 0 ≤ A) (hAt : A ≤ exp (-t)) 
 theorem rpow_eq_rpow_sub_one_mul {t s : ℝ} (ht : 0 ≤ t) (hs : s ≠ 0) :
     t ^ s = t ^ (s - 1) * t := by
   rw [← rpow_add_one' ht (by rwa [sub_add_cancel]), sub_add_cancel]
+
+/-- A real power with exponent `1 - s` is the inverse of the power with exponent `s - 1`:
+`t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`. -/
+theorem rpow_one_sub_eq_inv_rpow_sub_one {t : ℝ} (ht : 0 ≤ t) (s : ℝ) :
+    t ^ (1 - s) = (t ^ (s - 1))⁻¹ := by
+  rw [← rpow_neg ht, neg_sub]
 
 /-- Real powers distribute over a product whose first factor is nonnegative, with no condition on
 the second factor: for `t < 0` both sides carry the same factor `cos (z π)`. -/
@@ -881,5 +908,11 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
     (hg.comp_continuousOn ((continuousOn_const.mul
       (ContinuousOn.rpow_const continuousOn_id fun _ ht ↦ Or.inl (Set.mem_Ioi.mp ht).ne')).add
       continuousOn_const))
+
+/-- The truncated cusp `min (‖x‖ ^ a) 1` has absolute value at most `1`. -/
+theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a : ℝ) (x : E) :
+    |min (‖x‖ ^ a) 1| ≤ 1 := by
+  rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
+  exact min_le_right _ _
 
 end TauCeti

@@ -73,7 +73,10 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   (`MeasureTheory.MemLp.fderiv_apply_of_jet`). The jet of a product `z ↦ B (ξ z) (η z)` under a
   continuous bilinear map `B` is given by the Leibniz rule `TauCeti.StripSobolev.jetBilin`
   (`TauCeti.StripSobolev.jet_bilin`), and is bounded by `‖B‖` times the value of each factor
-  times the jet of the other (`TauCeti.StripSobolev.norm_jet_bilin_le`).
+  times the jet of the other (`TauCeti.StripSobolev.norm_jet_bilin_le`). The jet of a
+  composition `f ∘ ξ` is given by the chain rule `TauCeti.StripSobolev.jetComp`
+  (`TauCeti.StripSobolev.jet_comp`), whose change between two jets is bounded through the
+  derivative of `f` (`TauCeti.StripSobolev.norm_jetComp_sub_jetComp_le`).
 * The **restricted value** `TauCeti.StripSobolev.restrictValue p T` takes an `Lᵖ` jet on the
   strip to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
   Rellich's theorem on the cylinder and on the strip.
@@ -95,7 +98,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   closure of the `Lᵖ` jets. For `1 ≤ p < ∞` it is the Sobolev space `W^{1,p}` shared by the strip
   and the cylinder; for `p = ∞` it is only the closure of the jets of `S`, not `W^{1,∞}`. The jets
   of the elements of `S` are dense in it (`TauCeti.StripSobolev.toJetClosure`,
-  `TauCeti.StripSobolev.denseRange_toJetClosure`). When `S` is translation invariant
+  `TauCeti.StripSobolev.denseRange_toJetClosure`). A bound on the values of the elements of `S` by
+  the `Lᵖ` norms of their jets passes to the values of the elements of the closure
+  (`TauCeti.StripSobolev.ae_norm_fst_le_of_mem_jetClosure`). When `S` is translation invariant
   (`TauCeti.StripSobolev.IsTranslationInvariant`), translation is a linear isometric equivalence
   of `jetClosure p S` (`TauCeti.StripSobolev.translate`).
 -/
@@ -105,7 +110,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology
-open scoped ENNReal BoundedContinuousFunction
+open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace TauCeti.StripSobolev
 
@@ -324,6 +329,70 @@ theorem norm_jet_bilin_le {ξ : ℝ × ℝ → V} {η : ℝ × ℝ → V'} {z : 
   simpa only [jet_apply] using norm_jetBilin_le B (jet ξ z) (jet η z)
 
 end Bilin
+
+section Comp
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- The **chain rule on jets**: the jet of `f ∘ ξ` in terms of the jet `a = (ξ, ξ_s, ξ_t)`, that
+is, `(f ξ, Df(ξ) ξ_s, Df(ξ) ξ_t)` (`TauCeti.StripSobolev.jet_comp`). -/
+def jetComp (f : V → W) (a : V × V × V) : W × W × W :=
+  (f a.1, fderiv ℝ f a.1 a.2.1, fderiv ℝ f a.1 a.2.2)
+
+theorem jetComp_def (f : V → W) (a : V × V × V) :
+    jetComp f a = (f a.1, fderiv ℝ f a.1 a.2.1, fderiv ℝ f a.1 a.2.2) :=
+  (rfl)
+
+/-- The chain rule on jets is continuous for a `C¹` map. -/
+theorem continuous_jetComp {f : V → W} (hf : ContDiff ℝ 1 f) : Continuous (jetComp f) := by
+  have h := (hf.continuous_fderiv one_ne_zero).comp (continuous_fst (X := V) (Y := V × V))
+  rw [show jetComp f = _ from funext (jetComp_def f)]
+  exact (hf.continuous.comp continuous_fst).prodMk
+    ((h.clm_apply (continuous_fst.comp continuous_snd)).prodMk
+      (h.clm_apply (continuous_snd.comp continuous_snd)))
+
+/-- The chain rule on jets sends the zero jet to zero when `f 0 = 0`. -/
+@[simp]
+theorem jetComp_zero {f : V → W} (hf0 : f 0 = 0) : jetComp f 0 = 0 := by
+  simp [jetComp_def, hf0]
+
+/-- **The chain rule.** The jet of `f ∘ ξ`, for `ξ` differentiable at `z` and `f` differentiable at
+`ξ z`, is `TauCeti.StripSobolev.jetComp f` of the jet of `ξ`. -/
+theorem jet_comp {f : V → W} {ξ : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f (ξ z))
+    (hξ : DifferentiableAt ℝ ξ z) : jet (f ∘ ξ) z = jetComp f (jet ξ z) := by
+  simp [jet_apply, jetComp_def, fderiv_comp z hf hξ]
+
+/-- **The pointwise difference estimate for the chain rule.** If `‖Df(a₁)‖ ≤ L` and
+`‖f a₁ - f b₁‖ ≤ L ‖a₁ - b₁‖` for the values `a₁`, `b₁` of two jets `a` and `b`, then the chain
+rule changes by at most `L ‖a - b‖ + ‖Df(a₁) - Df(b₁)‖ ‖b‖`: each derivative term is the derivative
+at `a₁` of the difference of the derivatives of the jets, plus the difference of the derivatives
+of `f` applied to a derivative of `b`. -/
+theorem norm_jetComp_sub_jetComp_le {f : V → W} {a b : V × V × V} {L : ℝ}
+    (hL : ‖fderiv ℝ f a.1‖ ≤ L) (hfL : ‖f a.1 - f b.1‖ ≤ L * ‖a.1 - b.1‖) :
+    ‖jetComp f a - jetComp f b‖ ≤
+      L * ‖a - b‖ + ‖fderiv ℝ f a.1 - fderiv ℝ f b.1‖ * ‖b‖ := by
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans hL
+  have hD : 0 ≤ ‖fderiv ℝ f a.1 - fderiv ℝ f b.1‖ * ‖b‖ := by positivity
+  have hterm {x y : V} (hxy : ‖x - y‖ ≤ ‖a - b‖) (hy : ‖y‖ ≤ ‖b‖) :
+      ‖fderiv ℝ f a.1 x - fderiv ℝ f b.1 y‖ ≤
+        L * ‖a - b‖ + ‖fderiv ℝ f a.1 - fderiv ℝ f b.1‖ * ‖b‖ :=
+    calc ‖fderiv ℝ f a.1 x - fderiv ℝ f b.1 y‖
+        = ‖fderiv ℝ f a.1 (x - y) + (fderiv ℝ f a.1 - fderiv ℝ f b.1) y‖ := by
+          rw [map_sub, sub_apply, sub_add_sub_cancel]
+      _ ≤ ‖fderiv ℝ f a.1‖ * ‖x - y‖ + ‖fderiv ℝ f a.1 - fderiv ℝ f b.1‖ * ‖y‖ :=
+          (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.le_opNorm _ _)
+            (ContinuousLinearMap.le_opNorm _ _))
+      _ ≤ _ := add_le_add (mul_le_mul hL hxy (norm_nonneg _) hL0) (by gcongr)
+  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨?_, ?_⟩⟩
+  · calc ‖f a.1 - f b.1‖ ≤ L * ‖a.1 - b.1‖ := hfL
+      _ ≤ L * ‖a - b‖ := by gcongr; exact norm_fst_le (a - b)
+      _ ≤ _ := le_add_of_nonneg_right hD
+  · exact hterm ((norm_fst_le (a - b).2).trans (norm_snd_le (a - b)))
+      ((norm_fst_le b.2).trans (norm_snd_le b))
+  · exact hterm ((norm_snd_le (a - b).2).trans (norm_snd_le (a - b)))
+      ((norm_snd_le b.2).trans (norm_snd_le b))
+
+end Comp
 
 /-- The jet of a section vanishing for `|s| ≥ R` vanishes for `|s| > R`. -/
 theorem jet_eq_zero_of_lt_abs {R : ℝ} (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) {z : ℝ × ℝ}
@@ -932,6 +1001,25 @@ theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
     (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) :=
   ae_comp_eq_of_denseRange (denseRange_toJetClosure p S) continuous_subtypeVal hT continuous_fst
     h x
+
+/-- **Bounds on the values pass to the closure.** If the elements of `S` are bounded almost
+everywhere on the strip by `C` times the `Lᵖ` norms of their jets, then the value, the first
+component, of every element of `jetClosure p S` is bounded almost everywhere by `C` times its
+norm. -/
+theorem ae_norm_fst_le_of_mem_jetClosure {C : ℝ≥0}
+    (hC : ∀ ξ : S, ∀ᵐ z ∂stripMeasure, ‖(ξ : ℝ × ℝ → V) z‖ ≤ C * ‖toJetClosure p S ξ‖)
+    (x : jetClosure p S) :
+    ∀ᵐ z ∂stripMeasure, ‖((x : Lp (V × V × V) p stripMeasure) z).1‖ ≤ C * ‖x‖ := by
+  obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
+  -- The jets converge in `Lᵖ`, so a subsequence converges almost everywhere.
+  obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
+    ((continuous_subtypeVal.tendsto x).comp hξ)).exists_seq_tendsto_ae
+  filter_upwards [hns, ae_all_iff.2 fun n ↦ hC (ξ (ns n)),
+    ae_all_iff.2 fun n ↦ coeFn_jetLp p (ξ (ns n))] with z hz hzC hzj
+  refine le_of_tendsto_of_tendsto' (((continuous_norm.comp continuous_fst).tendsto _).comp hz)
+    (((continuous_norm.tendsto x).comp (hξ.comp hmono.tendsto_atTop)).const_mul (C : ℝ))
+    fun n ↦ ?_
+  simpa [coe_toJetClosure, hzj n, jet_apply] using hzC n
 
 end JetLp
 

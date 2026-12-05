@@ -38,6 +38,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
   linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
   requires no differentiability hypothesis.
+* `ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply`: the derivative of a continuous linear
+  map `L` composed with a model with corners is `L`.
 * `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
   derivative of the `n`-th iterate of a continuous linear map `A` is `A ^ n` at every point.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
@@ -89,6 +91,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `Filter.EventuallyEq.mvfderiv_eq`: `mvfderiv` depends only on the germ of the function.
 * `TauCeti.mvfderiv_apply_of_eventuallyEq_extChartAt`: a map with the germ of the extended chart
   at `x` has the identity as derivative at `x`.
+* `TauCeti.mvfderiv_modelWithCorners_apply`: the derivative of a model with corners is the
+  identity.
 * `TauCeti.mvfderiv_eq_fderivWithin_extChartAt_target`: the derivative at `x` of a map
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
@@ -201,6 +205,12 @@ theorem mvfderiv_apply_of_eventuallyEq_extChartAt {f : M → E} {x : M}
   -- Both tangent identifications are the identity of `E` across type synonyms.
   rfl
 
+/-- The derivative of a model with corners `I`, as a map from its model space into `E`, is the
+identity at every point, including the points of the boundary of its range. -/
+theorem mvfderiv_modelWithCorners_apply (x : H) (v : TangentSpace I x) : mvfderiv I I x v = v :=
+  -- On the model space, the preferred extended chart is the model embedding itself.
+  mvfderiv_apply_of_eventuallyEq_extChartAt (.of_eq (extChartAt_self_eq (I := I)).symm) v
+
 /-- The derivative at `x` of a vector-valued map differentiable at `x` is the derivative within the
 extended chart target of its coordinate expression. -/
 theorem mvfderiv_eq_fderivWithin_extChartAt_target {f : M → F} {x : M}
@@ -262,6 +272,13 @@ theorem _root_.ContinuousLinearMap.mvfderiv_comp_apply (L : F →L[𝕜] F') {g 
     (hg : MDiffAt g x) (v : TangentSpace I x) :
     mvfderiv I (L ∘ g) x v = L (mvfderiv I g x v) := by
   rw [mvfderiv_comp_apply_of_differentiableAt L.differentiableAt hg, ContinuousLinearMap.fderiv]
+
+/-- The derivative of a continuous linear map `L` composed with a model with corners `I` is `L` at
+every point, including the points of the boundary of the range of `I`. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp_modelWithCorners_apply (L : E →L[𝕜] F) (x : H)
+    (v : TangentSpace I x) : mvfderiv I (L ∘ I) x v = L v := by
+  rw [L.mvfderiv_comp_apply (I.contMDiff.mdifferentiableAt (n := 1) one_ne_zero) v,
+    mvfderiv_modelWithCorners_apply]
 
 /-- Postcomposing by a continuous linear equivalence commutes with the vector-valued
 manifold derivative, evaluated on a tangent vector. Both derivatives are zero when `g` is

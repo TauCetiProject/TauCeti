@@ -42,7 +42,9 @@ Compactness of `K` then needs finitely many charts (`IsCompact.induction_on`).
 
 For a jointly continuous family of structures
 (`TauCeti.ContMDiffAlmostComplexStructureFamily`), continuity in the charts is automatic
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_family`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_family`), and
+so it is for a single smooth almost complex structure (in the namespace `TauCeti.SmoothTwoForm`,
+`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt`).
 Conversely, when `d e` is injective at `x`, uniform tameness through `e` at `x` implies tameness
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tames_of_mul_norm_sq_le`).
 
@@ -178,6 +180,23 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_family {n :
       refine (J.contDiffOn_inChart (0, α)).continuousOn.mono fun p hp ↦ ?_
       simpa only [extChartAt_prod, PartialEquiv.prod_target, extChartAt_model_space_eq_id,
         PartialEquiv.refl_target, mem_prod, mem_univ, true_and] using hp.2) hJt he
+
+/-- **Uniform tameness of a smooth structure on a compact set.** For a smooth almost complex
+structure `J₀` on `M`, tamed by the nondegenerate form `ω` at the points of a compact set `K ⊆ M`,
+and a `C¹` map `e : M → F`, there is a constant `c > 0` with `c ‖d e v‖² ≤ ω(v, J₀ v)` for
+`x ∈ K`. -/
+theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M) {K : Set M}
+    (hK : IsCompact K)
+    (hJ₀ : ∀ x ∈ K, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ x ∈ K, ∀ v : TangentSpace I x,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v) := by
+  obtain ⟨c, hc, h⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le (D := ({0} : Set ℝ))
+    (J := fun _ ↦ J₀.almostComplexStructureAt) isCompact_singleton hK
+    (fun α _ ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α (n := 0)).continuousOn.mono
+      (prod_mono (subset_univ _) subset_rfl)) (fun _ _ x hx ↦ hJ₀ x hx) he
+  exact ⟨c, hc, fun x hx v ↦ h 0 rfl x hx v⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- Conversely, a structure `J` on `T_x M` with `c ‖d e v‖² ≤ ω(v, J v)` for some `c > 0`, where

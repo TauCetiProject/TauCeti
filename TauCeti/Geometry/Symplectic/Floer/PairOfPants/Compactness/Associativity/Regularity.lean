@@ -78,9 +78,11 @@ one compact circle of the end, so the end theorems for spheres with moving input
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds`) apply.
 
 The bubbles at the points of `Z` are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The Floer
-cylinders that break off along the ends between the solutions and the limit, the convergence of the
-end loops of the limit along the whole end, and the long-neck ends `L → ∞` are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`, and the
+convergence of the end loops of the limit along the whole end, for nondegenerate end orbits, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.LimitOrbit`. The Floer
+cylinders that break off along the ends between the solutions and the limit and the long-neck ends
+`L → ∞` are not treated here.
 
 ## Main results
 

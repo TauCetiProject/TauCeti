@@ -229,6 +229,23 @@ theorem tubePairMap_comp_pontryaginThomCollapsePairMap (h : IsFramedTube f τ) :
     ContinuousMap.coe_mk, coe_pontryaginThomCollapseMap]
   exact pontryaginThomCollapse_apply h.isOpenEmbedding.injective _ _
 
+/-- **Pulling back by the collapse commutes with forgetting the subspace**: reading the pull-back
+`c^* u ∈ Hⁿ(M, M ∖ f(S))` of `u ∈ Hⁿ(V⁺, V⁺ ∖ 0)` in absolute cohomology gives the pull-back
+along `c : M → V⁺` of the absolute class of `u`. -/
+theorem singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap
+    (h : IsFramedTube f τ) {C : Type*} [Category C] [Abelian C] [HasCoproducts.{w} C] {R N : C}
+    {k : Type*} [Ring k] [Linear k C] {n : ℕ}
+    (u : (onePointThomPair V).singularCohomology R k N n) :
+    (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ).singularCohomologyπ R k N n
+        (TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap n u) =
+      TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u) := by
+  have hπ := ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_naturality (R := R) (k := k)
+    (M := N) h.pontryaginThomCollapsePairMap n) u
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    h.pontryaginThomCollapsePairMap_fst] at hπ
+  exact hπ.symm
+
 section Kronecker
 
 variable {C : Type*} [Category C] [Abelian C] [HasCoproducts.{w} C] {R N : C} (k : Type*) [Ring k]
@@ -403,12 +420,9 @@ theorem singularCap_pontryaginThomCollapse (h : IsFramedTube f τ)
           (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) •
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x := by
-  have h₁ := ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_naturality (R := R) (k := k)
-    (M := 𝟙_ (ModuleCat.{w} k)) h.pontryaginThomCollapsePairMap (p + 1)) u
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    h.pontryaginThomCollapsePairMap_fst] at h₁
   refine (congrArg (fun a ↦ (TopCat.of M).singularCap k (𝟙 (R ⊗ L)) (λ_ L).hom (p + 1) q
-    (p + q + 1) (by omega) a z) h₁).trans ?_
+    (p + q + 1) (by omega) a z)
+    (h.singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap u).symm).trans ?_
   refine (ConcreteCategory.congr_hom (TopPair.singularCap_singularCohomologyπ
     (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ) k (𝟙 (R ⊗ L)) (λ_ L).hom (p + 1) q
     (p + q + 1) (by omega)

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Nat.Log
 public import Mathlib.NumberTheory.Padics.PadicVal.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -31,6 +33,19 @@ The logarithmic form of the bound, `padicValNat p n * log p ≤ log n` (so in pa
 `padicValNat p n ≤ log n / log 2`), bounds the exponents of an
 integer composed of finitely many primes by its logarithm, as needed for gaps between such
 integers and for exponential Diophantine equations.
+
+Refining `multiplicity_le_nat_log`, for `m ≤ H` the multiplicity `multiplicity p m` is at most
+the number of `i < Nat.log p H` with `p ^ (i + 1) ∣ m`
+(`TauCeti.multiplicity_le_card_filter_pow_dvd`); summing over `m` turns this into Legendre-type
+bounds.
+
+## Provenance
+
+`TauCeti.multiplicity_le_card_filter_pow_dvd` isolates a step of the argument for
+`New.Lift.sum_padicValInt_Icc_le` in `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `grh/src/New/Congruences/Lifting/SidePoints.lean`,
+generalized to arbitrary `p : ℕ`.
 -/
 
 public section
@@ -116,5 +131,17 @@ theorem padicValNat_le_log_div_log_two (p n : ℕ) :
   refine le_trans ?_ (padicValNat_mul_log_le_log p n)
   gcongr
   exact_mod_cast hp
+
+open Finset in
+/-- For any `p : ℕ` and natural number `m ≤ H`, `multiplicity p m` is at most the number of
+`i < p.log H` such that `p ^ (i + 1) ∣ m`. -/
+theorem multiplicity_le_card_filter_pow_dvd {p H m : ℕ} (hm : m ≤ H) :
+    multiplicity p m ≤ #{i ∈ Finset.range (p.log H) | p ^ (i + 1) ∣ m} := by
+  have h_log : multiplicity p m ≤ p.log H :=
+    (multiplicity_le_nat_log m).trans (Nat.log_mono_right hm)
+  refine (Finset.card_range _).ge.trans
+    (Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨?_, ?_⟩)
+  · exact Finset.mem_range.2 ((Finset.mem_range.1 hi).trans_le h_log)
+  · exact pow_dvd_of_le_multiplicity (Finset.mem_range.1 hi)
 
 end TauCeti

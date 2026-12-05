@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 
 /-!
 # Siegel function estimates for the class number one problem
@@ -140,7 +142,7 @@ private theorem norm_siegelFunction_zero_half_le {τ : ℂ} (hτ : 0 < τ.im) :
       Real.exp (2 * ‖cexp (2 * π * I * τ)‖ / (1 - ‖cexp (2 * π * I * τ)‖)) := by
   refine (norm_siegelFunction_le_of_apply_zero_eq_zero (by simp) hτ).trans_eq ?_
   simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul]
+    Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal]
   rw [show π * (1 / 2 : ℝ) = π / 2 by ring, Real.sin_pi_div_two, mul_one, abs_two]
   ring
 
@@ -153,7 +155,7 @@ theorem norm_siegelFunction_zero_half_lt_one {τ : ℂ} (hτ : √31 / 2 ≤ τ.
   have hA : 0 < ‖cexp (2 * π * I * τ)‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
   have h₀ := norm_siegelFunction_zero_half_le hτ₀
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √31)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hq hA h₀ hAt
   refine h₀.trans_lt (lt_of_le_of_lt ?_ (level_two_bound_lt_one hA hAt))
   have h₁ : A ^ (1 / 12 : ℝ) ≤ A ^ (1 / 24 : ℝ) :=
@@ -176,7 +178,7 @@ theorem norm_siegelFunction_zero_half_mul_lt_one {τ : ℂ} (hτ : √31 / 2 ≤
     rw [hr, bernoulliFun_two]
     norm_num
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √31)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hA h₀ h₁ hAt
   refine lt_of_le_of_lt ?_ (level_two_bound_lt_one hA hAt)
   have hpow : A ^ (1 / 12 : ℝ) * A ^ (-(1 / 24) : ℝ) = A ^ (1 / 24 : ℝ) := by
@@ -213,14 +215,14 @@ theorem norm_siegelFunction_zero_third_mul_mul_lt_one {τ : ℂ} (hτ : √51 / 
       Real.exp (2 * ‖cexp (2 * π * I * τ)‖ / (1 - ‖cexp (2 * π * I * τ)‖)) := by
     refine (norm_siegelFunction_le_of_apply_zero_eq_zero (by simp) hτ₀).trans_eq ?_
     simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul]
+    Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal]
     rw [show π * (1 / 3 : ℝ) = π / 3 by ring, Real.sin_pi_div_three,
       show 2 * (√3 / 2) = √3 by ring, abs_of_nonneg (Real.sqrt_nonneg 3)]
     ring
   have h₁ := norm_siegelFunction_le_of_third hr hτ₀
   have h₂ := norm_siegelFunction_le_of_third hr' hτ₀
   have hAt : ‖cexp (2 * π * I * τ)‖ ≤ Real.exp (-(π * √51)) :=
-    (UpperHalfPlane.norm_exp_two_pi_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff.mpr hτ).trans_eq (by ring_nf)
   generalize ‖cexp (2 * π * I * τ)‖ = A at hA h₀ h₁ h₂ hAt
   refine lt_of_le_of_lt ?_ (level_three_bound_lt_one hA hAt)
   have hpow : A ^ (1 / 12 : ℝ) * A ^ (-(1 / 36) : ℝ) * A ^ (-(1 / 36) : ℝ) =

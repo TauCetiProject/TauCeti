@@ -132,6 +132,18 @@ def x : SymbolAlgebra n ζ a b :=
 def y : SymbolAlgebra n ζ a b :=
   mkAlgHom n ζ a b (FreeAlgebra.ι R 1)
 
+/-- Transport along an equality of parameter triples preserves the generator `x`. -/
+theorem cast_x {i j : R × R × R} (h : i = j) :
+    AlgEquiv.cast (R := R) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h x = x := by
+  cases h
+  rfl
+
+/-- Transport along an equality of parameter triples preserves the generator `y`. -/
+theorem cast_y {i j : R × R × R} (h : i = j) :
+    AlgEquiv.cast (R := R) (A := fun p => SymbolAlgebra n p.1 p.2.1 p.2.2) h y = y := by
+  cases h
+  rfl
+
 variable (n ζ a b) in
 /-- The quotient map from the free algebra, as a function of the generators `x` and `y`. -/
 private theorem mkAlgHom_ι (i : Fin 2) :

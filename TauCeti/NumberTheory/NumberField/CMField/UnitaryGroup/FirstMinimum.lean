@@ -77,6 +77,16 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
         (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
   (rfl)
 
+/-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
+def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
+  WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
+
+/-- A single coordinate of `V.archCoordsAt w y`. -/
+@[simp]
+theorem archCoordsAt_apply (w : InfinitePlace E) (y : ι → E) (i : ι) :
+    V.archCoordsAt w y i = V.archCoords y (i, w) :=
+  (rfl)
+
 /-- The zero vector has zero archimedean coordinates. -/
 @[simp]
 theorem archCoords_zero : V.archCoords 0 = 0 := by
@@ -103,6 +113,26 @@ theorem archCoords_add (y z : ι → E) : V.archCoords (y + z) = V.archCoords y 
 theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := by
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
+
+/-- The zero vector has zero local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_zero (w : InfinitePlace E) : V.archCoordsAt w 0 = 0 := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- The local archimedean coordinates at an infinite place `w` are additive. -/
+@[simp]
+theorem archCoordsAt_add (w : InfinitePlace E) (y z : ι → E) :
+    V.archCoordsAt w (y + z) = V.archCoordsAt w y + V.archCoordsAt w z := by
+  ext i
+  simp [archCoordsAt_apply]
+
+/-- Negating a vector negates its local archimedean coordinates. -/
+@[simp]
+theorem archCoordsAt_neg (w : InfinitePlace E) (y : ι → E) :
+    V.archCoordsAt w (-y) = -V.archCoordsAt w y := by
+  ext i
+  simp [archCoordsAt_apply]
 
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
@@ -165,6 +195,15 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
       (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
+
+/-- The local Euclidean norm at a single infinite place is bounded by the total length. -/
+theorem norm_archCoordsAt_le_vectorLength (w : InfinitePlace E) (y : ι → E) :
+    ‖V.archCoordsAt w y‖ ≤ V.vectorLength y := by
+  have hsq : ‖V.archCoordsAt w y‖ ^ 2 ≤ V.vectorLength y ^ 2 := by
+    rw [vectorLength_def, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type_right]
+    exact Finset.single_le_sum (f := fun v : InfinitePlace E ↦ ∑ i : ι, ‖V.archCoords y (i, v)‖ ^ 2)
+      (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.mem_univ w)
+  exact le_of_sq_le_sq hsq (V.vectorLength_nonneg y)
 
 /-- A rational lattice has only finitely many vectors of length at most a given bound. -/
 theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
@@ -405,6 +444,12 @@ private theorem vectorLength_le_entryNormSum_mul (h : adelicUnitaryGroup E s) (y
 /-- Scaling a vector by a natural number scales its archimedean coordinates. -/
 theorem archCoords_nsmul (N : ℕ) (y : ι → E) : V.archCoords (N • y) = N • V.archCoords y :=
   map_nsmul (AddMonoidHom.mk' V.archCoords V.archCoords_add) N y
+
+-- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
+/-- Scaling a vector by a natural number scales its local archimedean coordinates. -/
+theorem archCoordsAt_nsmul (w : InfinitePlace E) (N : ℕ) (y : ι → E) :
+    V.archCoordsAt w (N • y) = N • V.archCoordsAt w y :=
+  map_nsmul (AddMonoidHom.mk' (V.archCoordsAt w) (V.archCoordsAt_add w)) N y
 
 -- Not `@[simp]`, for the same reason as `archCoords_nsmul`.
 /-- Scaling a vector by a natural number scales its length. -/

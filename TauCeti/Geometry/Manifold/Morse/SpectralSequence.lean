@@ -84,8 +84,14 @@ In the homological indexing this is the sum of the dimensions of the objects `E^
 the bands `p` of the filtration, by
 `finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X_sublevel`.
 This needs no hypothesis on `f`, since the homology of a compact manifold is finite-dimensional
-(`TauCeti.finite_singularHomology_of_compactSpace`). For a Morse or Morse–Bott function cut into
-critical bands, the first page records the relative homology across the critical levels.
+(`TauCeti.finite_singularHomology_of_compactSpace`). With coefficients in a module `V` over any
+ring, `ℤ` included, the convergence identifies the objects themselves: in the homological indexing,
+from the page `q₁ - q₀` on, every object `E^r_{p,q}` is the quotient
+`F_p Hₙ(M; V) / F_{p-1} Hₙ(M; V)` of the images in `Hₙ(M; V)` of the homologies of `{f ≤ a p}` and
+`{f ≤ a (p - 1)}`, where `n = p + q`
+(`TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient_sublevel`). For a
+Morse or Morse–Bott function cut into critical bands, the first page records the relative homology
+across the critical levels.
 
 If moreover no two critical points have indices differing by one, every differential of every page
 vanishes (`TauCeti.IsMorse.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_ne_add_one`): a
@@ -128,6 +134,9 @@ which records only the dimensions.
   page in that total degree.
 * The same in the homological indexing, summing `E^r_{p, n - p}` over the bands `p`:
   `finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X_sublevel`
+* `TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient_sublevel`: over
+  any ring, from the page `q₁ - q₀` on, the objects are the graded pieces of the homology of `M`
+  for the filtration by the images of the homologies of the sublevels.
 * `TauCeti.IsMorse.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_ne_add_one`:
   degeneration when no two critical points have adjacent indices.
 * `TauCeti.IsMorse.nonempty_cokernel_abutmentFiltrationMap_iso_sigma_of_forall_ne_add_one`: the
@@ -619,6 +628,36 @@ theorem
   exact ((sublevel_mono f).comp ha)
     |>.finrank_singularHomology_eq_sum_finrank_filteredSpaceHomologicalSpectralSequence_page_X V
       (eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx) (eq_univ_of_forall hq₁) n hr hrq
+
+omit [T2Space M] in
+/-- **A finite sublevel filtration converges to the homology over any ring.** Let `f : M → ℝ` be a
+function and `a : ℤ → ℝ` monotone with `a q₀ < f ≤ a q₁`, so that the filtration
+`p ↦ {f ≤ a p}` is `∅` at `q₀` and `M` at `q₁`. On a compact manifold, every continuous function
+with finitely many critical values has such a critical-band cut
+(`TauCeti.exists_isCriticalBandCut_of_finite_image_criticalPoints`). Let `V` be a module over a
+ring `K`, for instance `ℤ`. On every page `r ≥ 1` with `q₁ - q₀ ≤ r` of the homological spectral
+sequence of this filtration with coefficients in `V`, every object `E^r_{p,q}` is
+`F_p Hₙ(M; V) / F_{p-1} Hₙ(M; V)`, where `n = p + q` and `F_p Hₙ(M; V)` is the image of the map
+`Hₙ({f ≤ a p}; V) ⟶ Hₙ(M; V)` induced by the inclusion; the quotient is taken inside
+`F_p Hₙ(M; V)`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient_sublevel
+    {K : Type u} [Ring K] (V : ModuleCat.{u} K) (ha : Monotone a) {q₀ q₁ : ℤ}
+    (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁) {r : ℤ} (hr : 1 ≤ r) (hrq : q₁ - q₀ ≤ r)
+    (p q : ℤ) (n : ℕ) (hn : p + q = n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of M) V
+        ((sublevel_mono f).comp ha)).page r).X (p, q) ≅
+      ModuleCat.of K (LinearMap.range (SSet.homologyMap
+          (TopCat.toSSet.map (TopPair.ofSubset (X := TopCat.of M) {x | f x ≤ a p}).map) V n).hom ⧸
+        (LinearMap.range (SSet.homologyMap
+            (TopCat.toSSet.map (TopPair.ofSubset (X := TopCat.of M) {x | f x ≤ a (p - 1)}).map)
+            V n).hom).comap
+          (LinearMap.range (SSet.homologyMap
+            (TopCat.toSSet.map (TopPair.ofSubset (X := TopCat.of M) {x | f x ≤ a p}).map)
+            V n).hom).subtype)) :=
+  -- The filtration is `M` from `max q₀ q₁` on, also when `q₁ < q₀` and `M` is empty.
+  nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient V
+    ((sublevel_mono f).comp ha) (eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx)
+    (eq_univ_of_forall fun x ↦ (hq₁ x).trans (ha (le_max_right q₀ q₁))) hr (by lia) p q n hn
 
 /-! ### Degeneration in the lacunary case -/
 

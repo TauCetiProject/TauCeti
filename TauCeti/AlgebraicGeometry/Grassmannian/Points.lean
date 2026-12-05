@@ -58,6 +58,8 @@ Consequently, a map on points natural in the algebra is induced by a morphism of
 * `Module.Grassmannian.toSchemeHom_map`: naturality of `toSchemeHom` in the algebra.
 * `Module.Grassmannian.map_sectionsPoint`: the points classified by the restrictions of a
   morphism to nested affine opens are related by restriction of functions.
+* `Module.Grassmannian.toSchemeHom_sectionsPoint_comp`: the points classified by the restrictions
+  of `g ≫ f` are those of `f` pulled back along `g`.
 * `Module.Grassmannian.toSchemeHom_injective` and `Module.Grassmannian.exists_toSchemeHom_eq`:
   every morphism over `Spec R` classifies a unique point.
 * `Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff`: a field-valued point lies in
@@ -529,6 +531,20 @@ theorem map_sectionsPoint {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOp
   rw [toSchemeHom_map, ← AlgHom.toRingHom_eq_coe, Scheme.Hom.resₐ_toRingHom,
     CommRingCat.ofHom_hom, toSchemeHom_sectionsPoint, toSchemeHom_sectionsPoint]
   exact hU.map_fromSpec_assoc hV (homOfLE h).op f
+
+/-- **Naturality of the classified points.** For a morphism `g : Z ⟶ X` and affine opens `U` of
+`X` and `V ≤ g⁻¹ U` of `Z`, the restriction of `g ≫ f` to `V` is the restriction of `f` to `U`
+precomposed with `Spec Γ(Z, V) ⟶ Spec Γ(X, U)`. -/
+theorem toSchemeHom_sectionsPoint_comp {Z : Scheme.{u}} (g : Z ⟶ X) {U : X.Opens}
+    (hU : IsAffineOpen U) {V : Z.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    letI := (g ≫ π).sectionsAlgebra V
+    letI := π.sectionsAlgebra U
+    toSchemeHom (sectionsPoint (g ≫ f) (by rw [Category.assoc, hf]) hV) =
+      Spec.map (g.appLE U V hVU) ≫ toSchemeHom (sectionsPoint f hf hU) := by
+  let := (g ≫ π).sectionsAlgebra V
+  let := π.sectionsAlgebra U
+  rw [toSchemeHom_sectionsPoint, toSchemeHom_sectionsPoint,
+    IsAffineOpen.SpecMap_appLE_fromSpec_assoc g hU hV hVU]
 
 end SectionsPoint
 

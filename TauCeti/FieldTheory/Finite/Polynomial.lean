@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.FieldTheory.SplittingField.Construction
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
 public import TauCeti.Algebra.Polynomial.Expand
-import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.Algebra.Order.BigOperators.Ring.Multiset
+import Mathlib.FieldTheory.Finite.Extension
 
 /-!
 # Hasse derivatives of `q`-th powers, and evaluation, over a finite field
@@ -23,12 +27,17 @@ derivative of order `k < q` commutes with multiplication by a `q`-th power
 (`Polynomial.hasseDeriv_mul_pow_natCard`).
 
 The polynomial `X ^ q ^ n - X` is separable for `n ≠ 0` over any commutative ring with `q`
-elements (`Polynomial.separable_X_pow_card_pow_sub_X`).
+elements (`Polynomial.separable_X_pow_card_pow_sub_X`). Over a finite field its splitting field
+has degree `n` (`TauCeti.finrank_splittingField_X_pow_card_pow_sub_X`).
 
 Over a finite field with `q` elements, `(X - a) ^ q = X ^ q - a` (`Polynomial.X_sub_C_pow_natCard`),
 so `(X - a) ^ q` divides `A(X, X ^ q) - A(X, a)` for `A ∈ K[X][Y]`
 (`Polynomial.X_sub_C_pow_natCard_dvd_eval_sub_eval`). In particular `f ^ q ≡ f(a)` modulo
 `(X - a) ^ q` for `f ∈ K[X]` (`Polynomial.X_sub_C_pow_natCard_dvd_pow_natCard_sub_C_eval`).
+
+For any polynomial `c ∈ K[X]` over a finite field `K`, the real product
+`∏_{P ∈ normalizedFactors c} (|K| ^ deg P - 1)` is strictly positive
+(`Polynomial.prod_map_pow_natDegree_sub_one_pos`).
 -/
 
 public section
@@ -123,4 +132,34 @@ theorem X_sub_C_pow_natCard_dvd_pow_natCard_sub_C_eval (a : K) (f : K[X]) :
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact one_dvd _
 
+open scoped Classical in
+/-- Over a finite field `K` with `q = Nat.card K` elements, the real product
+`∏_{P ∈ normalizedFactors c} (q ^ deg P - 1)` over the normalized irreducible factors of any
+polynomial `c ∈ K[X]` is strictly positive. -/
+theorem prod_map_pow_natDegree_sub_one_pos [Finite K] (c : K[X]) :
+    0 < ((UniqueFactorizationMonoid.normalizedFactors c).map fun P ↦
+      (Nat.card K : ℝ) ^ P.natDegree - 1).prod := by
+  have hq : (1 : ℝ) < Nat.card K := Nat.one_lt_cast.mpr Finite.one_lt_card
+  refine Multiset.prod_pos fun z hz ↦ ?_
+  rcases Multiset.mem_map.mp hz with ⟨P, hP, rfl⟩
+  exact sub_pos.mpr (one_lt_pow₀ hq
+    (UniqueFactorizationMonoid.irreducible_of_normalized_factor P hP).natDegree_pos.ne')
+
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-- For a finite field with `q` elements and `n ≠ 0`, the splitting field of `X ^ q ^ n - X`
+has degree `n` over the base field. -/
+theorem finrank_splittingField_X_pow_card_pow_sub_X {K : Type*} [Field K] [Finite K]
+    {n : ℕ} (hn : n ≠ 0) :
+    Module.finrank K (X ^ Nat.card K ^ n - X : K[X]).SplittingField = n := by
+  have : NeZero n := ⟨hn⟩
+  have : Fact (ringChar K).Prime := ⟨CharP.prime_ringChar K⟩
+  let e := IsSplittingField.algEquiv (FiniteField.Extension K (ringChar K) n)
+    (X ^ Nat.card K ^ n - X : K[X])
+  exact e.symm.toLinearEquiv.finrank_eq.trans (FiniteField.finrank_extension K (ringChar K) n)
+
+end TauCeti

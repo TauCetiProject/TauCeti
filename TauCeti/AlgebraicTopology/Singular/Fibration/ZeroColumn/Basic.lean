@@ -51,6 +51,16 @@ contractible, so the inclusion `∂Pⱼ ⟶ Pⱼ` is onto in homology. By the ex
 the image of the connecting map is the kernel of `Hq(∂Pⱼ) ⟶ Hq(Pⱼ)`, and since the two fibre
 inclusions into `Pⱼ` differ by the transport `τⱼ`, that kernel is `{(a, -τⱼ a)}`.
 
+The same argument computes the first differential itself, not only its image. The connecting map
+of `(Pⱼ, ∂Pⱼ)` is injective, since `Hq+1(∂Pⱼ) ⟶ Hq+1(Pⱼ)` is onto
+(`TauCeti.TopCat.mono_cellDiskPullbackPair_singularHomologyδ`), so it identifies
+`Hq+1(Pⱼ, ∂Pⱼ)` with `{(a, -τⱼ a)}`, that is with the fibre homology over `χⱼ(-1)`
+(`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`). Through this identification the first
+differential sends `a` to `a - τⱼ a`
+(`TauCeti.TopCat.singularHomologyMap_cellDiskPullbackPairMap_comp_singularHomologyδ`). This is
+the input for the comparison of the first differential out of the `1`-cells with the cellular
+differential in `TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.LocalCoefficients`.
+
 ## Main definitions and results
 
 * `TauCeti.TopCat.isColimitCofanFiberHomologyToPreimageSkeletonZero`: `E¹_{0,q}` is the direct sum
@@ -60,6 +70,15 @@ inclusions into `Pⱼ` differ by the transport `τⱼ`, that kernel is `{(a, -τ
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCokernel`: `E²_{0,q}` is its cokernel.
 * `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCokernel_hom`: under this
   identification, the projection of the first page to the second is the quotient map.
+* `TauCeti.TopCat.mono_cellDiskPullbackPair_singularHomologyδ`: the connecting map
+  `Hq+1(Pⱼ, ∂Pⱼ) ⟶ Hq(∂Pⱼ)` of the pair over a `1`-cell `j` is injective.
+* `TauCeti.TopCat.cellDiskPullbackPairOneCellIso`: `Hq+1(Pⱼ, ∂Pⱼ) ≅ Hq(p⁻¹(χⱼ(-1)))` for a
+  `1`-cell `j`, through the connecting map.
+* `TauCeti.TopCat.cellDiskPullbackPairOneCellIso_inv_comp_cellDiskPullbackPair_singularHomologyδ`:
+  through it, the connecting map of `(Pⱼ, ∂Pⱼ)` is `a ↦ a - τⱼ a`, read in `∂Pⱼ` through the fibre
+  inclusions `TauCeti.TopCat.cellBoundaryFiberι` at the two end points.
+* `TauCeti.TopCat.singularHomologyMap_cellDiskPullbackPairMap_comp_singularHomologyδ`: through
+  it, the first differential on the summand of `j` is `a ↦ a - τⱼ a`.
 
 ## References
 
@@ -252,48 +271,39 @@ section CellBoundary
 
 /-! ### The pullback of `p` along a `1`-cell over the two end points -/
 
-/-- The point `(c)` of the closed unit ball of `ℝ¹`, lifted to the universe `u`. -/
-private def ballPoint (c : ℝ) (hc : |c| ≤ 1) : closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1 :=
-  ⟨ULift.up fun _ ↦ c, by
-    rw [mem_closedBall_zero_iff, ULift.norm_up, pi_norm_const, Real.norm_eq_abs]
-    exact hc⟩
-
-private lemma ballPoint_down (c : ℝ) (hc : |c| ≤ 1) :
-    ((ballPoint.{u} c hc : ULift.{u} (Fin 1 → ℝ))).down = fun _ ↦ c :=
-  (rfl)
-
-omit [T2Space B] in
-private lemma cellULiftMap_ballPoint (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
-    cellULiftMap C 1 j (ballPoint c hc) = map 1 j (fun _ ↦ c) :=
-  cellULiftMap_apply 1 j _
-
 variable (p) in
 /-- The inclusion of the fibre of `p` over the end point `χⱼ(c)`, `c = ±1`, of a `1`-cell `j` into
 the part `∂Pⱼ` of the pullback `Pⱼ` of `p` along the characteristic map over the boundary. -/
-private def cellBoundaryFiberι (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
+def cellBoundaryFiberι (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
     p.fiber (map 1 j fun _ ↦ c) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
-  _root_.TopCat.ofHom ⟨fun e ↦ ⟨⟨(ballPoint c hc.le, e.val),
-      (cellULiftMap_ballPoint j c hc.le).trans (p.apply_coe_fiber _ e).symm⟩, by
+  _root_.TopCat.ofHom ⟨fun e ↦ ⟨⟨(closedBallOnePoint c hc.le, e.val),
+      (cellULiftMap_closedBallOnePoint j c hc.le).trans (p.apply_coe_fiber _ e).symm⟩, by
         rw [mem_cellDiskPullbackPair_snd_iff 1 j, mem_sphere_zero_iff_norm, ← ULift.norm_down,
-          ballPoint_down, pi_norm_const, Real.norm_eq_abs, hc]⟩,
+          closedBallOnePoint_down, pi_norm_const, Real.norm_eq_abs, hc]⟩,
     by fun_prop⟩
 
 omit [T2Space B] in
-/-- The point of the ball under `cellBoundaryFiberι p j c hc` is `ballPoint c`. -/
-private lemma cellBoundaryFiberι_apply_ball (j : cell C 1) (c : ℝ) (hc : |c| = 1)
+/-- The point of the ball under `cellBoundaryFiberι p j c hc` is `closedBallOnePoint c`. -/
+lemma cellBoundaryFiberι_apply_ball (j : cell C 1) (c : ℝ) (hc : |c| = 1)
     (e : p.fiber (map 1 j fun _ ↦ c)) :
-    (cellBoundaryFiberι p j c hc e).val.val.1 = ballPoint c hc.le :=
-  rfl
+    (cellBoundaryFiberι p j c hc e).val.val.1 = closedBallOnePoint c hc.le :=
+  (rfl)
 
 omit [T2Space B] in
-private lemma cellBoundaryFiberι_comp_map (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
+/-- Followed by the map `∂Pⱼ ⟶ Pⱼ`, `cellBoundaryFiberι` is the inclusion of the fibre over
+`χⱼ(c)` into the pullback `Pⱼ` at the point `c` of the ball. -/
+@[reassoc]
+lemma cellBoundaryFiberι_comp_map (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
     cellBoundaryFiberι p j c hc ≫ (cellDiskPullbackPair p C 1 j).map =
-      p.pullbackFiberι (cellULiftMap C 1 j) (cellULiftMap_ballPoint j c hc.le) := by
+      p.pullbackFiberι (cellULiftMap C 1 j) (cellULiftMap_closedBallOnePoint j c hc.le) := by
   ext e : 2
   exact Subtype.ext (TopCat.Hom.coe_pullbackFiberι_apply p (cellULiftMap C 1 j)
-    (cellULiftMap_ballPoint j c hc.le) e).symm
+    (cellULiftMap_closedBallOnePoint j c hc.le) e).symm
 
-private lemma cellBoundaryFiberι_comp_snd (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
+/-- Followed by the map `∂Pⱼ ⟶ p⁻¹(X⁰)`, `cellBoundaryFiberι` is the inclusion of the fibre over
+the end point `χⱼ(c)` into the preimage of the `0`-skeleton. -/
+@[reassoc]
+lemma cellBoundaryFiberι_comp_snd (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
     cellBoundaryFiberι p j c hc ≫ TopPair.Hom.snd (cellDiskPullbackPairMap p C 1 j) =
       fiberToPreimageSkeletonZero p C (map_mem_skeletonLT_one C j hc) := by
   ext e : 2
@@ -309,24 +319,22 @@ ball of `ℝ¹`, along the characteristic map, from `-1` to `1`. -/
 private lemma fiberHomologyTransport_cellPath (q : ℕ) (j : cell C 1) :
     fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j) =
       pullbackFiberTransport hp (ModuleCat.of R R) q (cellULiftMap C 1 j)
-        (cellULiftMap_ballPoint j (-1) (by norm_num))
-        (cellULiftMap_ballPoint j 1 (by norm_num)) := by
+        (cellULiftMap_closedBallOnePoint j (-1) (by norm_num))
+        (cellULiftMap_closedBallOnePoint j 1 (by norm_num)) := by
   rw [fiberHomologyTransport_eq_pullbackFiberTransport]
   -- The interval `I` maps to the ball by `t ↦ 2t - 1`, over `B`.
   let φ : _root_.TopCat.I.{u} ⟶ _root_.TopCat.of (closedBall (0 : ULift.{u} (Fin 1 → ℝ)) 1) :=
-    _root_.TopCat.ofHom ⟨fun t ↦ ballPoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
-      (unitInterval.abs_two_mul_sub_one_le_one _), by
-      unfold ballPoint
-      fun_prop⟩
+    _root_.TopCat.ofHom ⟨fun t ↦ closedBallOnePoint (2 * (_root_.TopCat.I.homeomorph t : ℝ) - 1)
+      (unitInterval.abs_two_mul_sub_one_le_one _), by fun_prop⟩
   refine pullbackFiberTransport_comp_left hp _ q _ _ φ ?_ (k₀ := 0) (k₁ := 1) ?_ ?_ _ _ _ _
   · ext t
     simp only [ConcreteCategory.comp_apply]
     rw [TopCat.pathEquiv_symm_hom_apply, cellPath_apply]
-    exact cellULiftMap_ballPoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
-  · refine Subtype.ext (congrArg ULift.up (funext fun _ ↦ ?_))
-    simp
-  · refine Subtype.ext (congrArg ULift.up (funext fun _ ↦ ?_))
-    norm_num
+    exact cellULiftMap_closedBallOnePoint j _ (unitInterval.abs_two_mul_sub_one_le_one _)
+  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
+    simp [φ]
+  · refine Subtype.ext (ULift.ext (funext fun _ ↦ ?_))
+    norm_num [φ]
 
 /-! ### The two ends of the boundary of a `1`-cell -/
 
@@ -356,17 +364,17 @@ private lemma mem_cellBoundaryOpens (j : cell C 1) (c : ℝ)
   Iff.rfl
 
 omit [T2Space B] in
-private lemma ballPoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c : ℝ} (hc : |c| = 1)
+private lemma closedBallOnePoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c : ℝ} (hc : |c| = 1)
     {x : (cellDiskPullbackPair p C 1 j).snd} (hx : x ∈ cellBoundaryOpens p j c) :
-    x.val.val.1 = ballPoint c hc.le := by
+    x.val.val.1 = closedBallOnePoint c hc.le := by
   -- Both `c` and the coordinate of `x` are `±1`, with positive product.
   have h : (x.val.val.1 : ULift.{u} (Fin 1 → ℝ)).down 0 = c := by
     have hx' := (mem_cellBoundaryOpens j c x).1 hx
     rcases abs_eq zero_le_one |>.1 hc with rfl | rfl <;>
       rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h <;> rw [h] at hx' ⊢ <;>
       linarith
-  refine Subtype.ext (congrArg ULift.up (funext fun i ↦ ?_))
-  rw [Subsingleton.elim i 0]
+  refine Subtype.ext (ULift.ext (funext fun i ↦ ?_))
+  rw [closedBallOnePoint_down, Subsingleton.elim i 0]
   exact h
 
 variable (p) in
@@ -375,21 +383,75 @@ private def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) 
     p.fiber (map 1 j fun _ ↦ c) ≃ₜ cellBoundaryOpens p j c where
   toFun e := ⟨cellBoundaryFiberι p j c hc e, by
     -- The point of the ball under `cellBoundaryFiberι` is `c`.
-    rw [mem_cellBoundaryOpens, cellBoundaryFiberι_apply_ball, ballPoint_down]
+    rw [mem_cellBoundaryOpens, cellBoundaryFiberι_apply_ball, closedBallOnePoint_down]
     nlinarith [abs_mul_abs_self c, hc]⟩
   invFun x := ⟨x.val.val.val.2, by
     have h := x.val.val.property
-    rw [ballPoint_eq_of_mem_cellBoundaryOpens j hc x.property, cellULiftMap_ballPoint] at h
+    rw [closedBallOnePoint_eq_of_mem_cellBoundaryOpens j hc x.property,
+      cellULiftMap_closedBallOnePoint] at h
     exact h.symm⟩
   left_inv _ := rfl
   right_inv x := Subtype.ext <| Subtype.ext <| Subtype.ext <|
-    Prod.ext (ballPoint_eq_of_mem_cellBoundaryOpens j hc x.property).symm rfl
+    Prod.ext (closedBallOnePoint_eq_of_mem_cellBoundaryOpens j hc x.property).symm rfl
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+/-- The end point of the closed unit ball of `ℝ¹` indexed by a boolean: `true` gives the initial
+end `-1` of the path of a `1`-cell and `false` its final end `1`. -/
+private def cellEnd (i : ULift.{u} Bool) : ℝ := bif i.down then -1 else 1
+
+private lemma abs_cellEnd (i : ULift.{u} Bool) : |cellEnd i| = 1 := by
+  rcases i with ⟨_ | _⟩ <;> norm_num [cellEnd]
+
+omit [T2Space B] in
+/-- **The homology of the boundary of a `1`-cell is the direct sum of the homology of its two end
+fibres.** The boundary `∂Pⱼ` is the disjoint union of the fibres over `χⱼ(-1)` and `χⱼ(1)`. -/
+private def isColimitCellBoundaryCofan (q : ℕ) (j : cell C 1) :
+    IsColimit (Cofan.mk (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (cellDiskPullbackPair p C 1 j).snd)
+      fun i : ULift.{u} Bool ↦ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (cellBoundaryFiberι p j (cellEnd i) (abs_cellEnd i))) :=
+  let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
+  let s : ULift.{u} Bool → TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
+    fun i ↦ cellBoundaryOpens p j (cellEnd i)
+  have hs : Pairwise (Function.onFun Disjoint s) := by
+    rintro ⟨_ | _⟩ ⟨_ | _⟩ h
+    all_goals first
+      | exact absurd rfl h
+      | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
+          simp only [s, SetLike.mem_coe, mem_cellBoundaryOpens, cellEnd, Bool.cond_true,
+            Bool.cond_false] at hx hx'
+          linarith
+  -- The two ends cover the boundary, so the inclusion of their union is a homeomorphism.
+  have hcov (x : (cellDiskPullbackPair p C 1 j).snd) : x ∈ ⨆ i, s i := by
+    rw [TopologicalSpace.Opens.mem_iSup]
+    rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
+    · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+    · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+  let val : _root_.TopCat.of ↥(⨆ i, s i) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
+    _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+  haveI : IsIso val := (_root_.TopCat.isIso_iff_isHomeomorph _).2
+    (isHomeomorph_iff_isEmbedding_surjective.2
+      ⟨IsEmbedding.subtypeVal, fun x ↦ ⟨⟨x, hcov x⟩, rfl⟩⟩)
+  -- Read through the fibre over each end point, the leg of the cofan of the two open ends is the
+  -- fibre inclusion into `∂Pⱼ`.
+  ((IsColimit.precomposeHomEquiv (Discrete.natIso fun i ↦ H.mapIso (_root_.TopCat.isoOfHomeo
+      (cellBoundaryOpensHomeomorph p j (cellEnd i.as) (abs_cellEnd i.as)))) _).symm
+    (isColimitCofanSingularHomologyOpens s (ModuleCat.{u} R) (ModuleCat.of R R) q hs)).ofIsoColimit
+    (Cofan.ext (H.mapIso (asIso val)) fun i ↦ by
+      have hleg : (_root_.TopCat.isoOfHomeo (cellBoundaryOpensHomeomorph p j (cellEnd i)
+          (abs_cellEnd i))).hom ≫ _root_.TopCat.ofHom ⟨TopologicalSpace.Opens.inclusion
+            (le_iSup s i), continuous_inclusion _⟩ ≫ val =
+          cellBoundaryFiberι p j (cellEnd i) (abs_cellEnd i) :=
+        rfl
+      have hmap := congrArg H.map hleg
+      rw [H.map_comp, H.map_comp] at hmap
+      -- The legs of both cofans are these composites up to unfolding `Cofan.mk` and `H`.
+      exact (Category.assoc _ _ _).trans hmap)
+
 omit [T2Space B] in
 /-- **Morphisms out of the homology of the boundary of a `1`-cell are determined on the two end
-fibres.** The boundary `∂Pⱼ` is the disjoint union of the fibres over `χⱼ(-1)` and `χⱼ(1)`. -/
+fibres.** -/
 private lemma cellBoundary_hom_ext (q : ℕ) (j : cell C 1) {Z : ModuleCat.{u} R}
     {f f' : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
       (ModuleCat.of R R)).obj (cellDiskPullbackPair p C 1 j).snd ⟶ Z}
@@ -401,50 +463,72 @@ private lemma cellBoundary_hom_ext (q : ℕ) (j : cell C 1) {Z : ModuleCat.{u} R
         (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) ≫ f =
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) ≫ f') :
-    f = f' := by
-  let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
-  let c : ULift.{u} Bool → ℝ := fun i ↦ bif i.down then -1 else 1
-  have hc (i : ULift.{u} Bool) : |c i| = 1 := by
-    rcases i with ⟨_ | _⟩ <;> norm_num [c]
-  let s : ULift.{u} Bool → TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
-    fun i ↦ cellBoundaryOpens p j (c i)
-  have hs : Pairwise (Function.onFun Disjoint s) := by
-    rintro ⟨_ | _⟩ ⟨_ | _⟩ h
-    all_goals first
-      | exact absurd rfl h
-      | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
-          simp only [s, SetLike.mem_coe, mem_cellBoundaryOpens, c, Bool.cond_true,
-            Bool.cond_false] at hx hx'
-          linarith
-  -- The two ends cover the boundary, so the inclusion of their union is a homeomorphism.
-  have hcov (x : (cellDiskPullbackPair p C 1 j).snd) : x ∈ ⨆ i, s i := by
-    rw [TopologicalSpace.Opens.mem_iSup]
-    rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
-    · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [c, h])⟩
-    · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [c, h])⟩
-  let val : _root_.TopCat.of ↥(⨆ i, s i) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
-    _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-  have : IsIso val := (_root_.TopCat.isIso_iff_isHomeomorph _).2
-    (isHomeomorph_iff_isEmbedding_surjective.2
-      ⟨IsEmbedding.subtypeVal, fun x ↦ ⟨⟨x, hcov x⟩, rfl⟩⟩)
-  rw [← cancel_epi (H.map val)]
-  refine (isColimitCofanSingularHomologyOpens s (ModuleCat.{u} R) (ModuleCat.of R R) q
-    hs).hom_ext fun ⟨i⟩ ↦ ?_
-  -- On the part over each end point, read through the fibre over that end point, the leg is the
-  -- fibre inclusion into `∂Pⱼ`.
-  let e := cellBoundaryOpensHomeomorph p j (c i) (hc i)
-  have hleg : (_root_.TopCat.isoOfHomeo e).hom ≫ _root_.TopCat.ofHom
-      ⟨TopologicalSpace.Opens.inclusion (le_iSup s i), continuous_inclusion _⟩ ≫ val =
-      cellBoundaryFiberι p j (c i) (hc i) :=
-    rfl
-  refine (cancel_epi (H.map (_root_.TopCat.isoOfHomeo e).hom)).1 ?_
-  have hmap := congrArg H.map hleg
-  rw [Functor.map_comp, Functor.map_comp] at hmap
-  -- The leg of the cofan and `hmap` agree up to unfolding the cofan and the objects `s i`.
-  refine ((reassoc_of% hmap) f).trans (Eq.trans ?_ ((reassoc_of% hmap) f').symm)
-  rcases i with _ | _
-  · exact hpos
-  · exact hneg
+    f = f' :=
+  -- The legs of the cofan at `true` and `false` are the fibre inclusions at `-1` and `1`.
+  (isColimitCellBoundaryCofan R q j).hom_ext fun ⟨⟨i⟩⟩ ↦ by
+    cases i
+    · exact hpos
+    · exact hneg
+
+variable (p) in
+/-- **The homology of the boundary of a `1`-cell as a biproduct.** The cofan of the homology of the
+two end fibres (`isColimitCellBoundaryCofan`) read as a bicone
+(`CategoryTheory.Limits.Bicone.ofColimitCocone`). Its projections are `cellBoundaryProjNeg` and
+`cellBoundaryProjPos`. -/
+private abbrev cellBoundaryBicone (q : ℕ) (j : cell C 1) :=
+  Bicone.ofColimitCocone (isColimitCellBoundaryCofan (p := p) R q j)
+
+variable (p) in
+/-- The projection of `Hq(∂Pⱼ)` onto the homology of the fibre over the end point `χⱼ(-1)` of a
+`1`-cell `j`, vanishing on the fibre over `χⱼ(1)`: the projection at `true` of
+`cellBoundaryBicone`, with the end point written out. -/
+private def cellBoundaryProjNeg (q : ℕ) (j : cell C 1) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (cellDiskPullbackPair p C 1 j).snd ⟶
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1)) :=
+  (cellBoundaryBicone p R q j).π ⟨true⟩
+
+variable (p) in
+/-- The projection of `Hq(∂Pⱼ)` onto the homology of the fibre over the end point `χⱼ(1)` of a
+`1`-cell `j`, vanishing on the fibre over `χⱼ(-1)`: the projection at `false` of
+`cellBoundaryBicone`, with the end point written out. -/
+private def cellBoundaryProjPos (q : ℕ) (j : cell C 1) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (cellDiskPullbackPair p C 1 j).snd ⟶
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ 1)) :=
+  (cellBoundaryBicone p R q j).π ⟨false⟩
+
+omit [T2Space B] in
+private lemma map_cellBoundaryFiberι_neg_one_comp_cellBoundaryProjNeg (q : ℕ) (j : cell C 1) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (cellBoundaryFiberι p j (-1) (by norm_num)) ≫
+      cellBoundaryProjNeg p R q j = 𝟙 _ :=
+  bicone_ι_π_self (cellBoundaryBicone p R q j) ⟨true⟩
+
+omit [T2Space B] in
+private lemma map_cellBoundaryFiberι_one_comp_cellBoundaryProjNeg (q : ℕ) (j : cell C 1) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) ≫
+      cellBoundaryProjNeg p R q j = 0 :=
+  bicone_ι_π_ne (cellBoundaryBicone p R q j) (j := ⟨false⟩) (j' := ⟨true⟩)
+    fun h ↦ Bool.false_ne_true (congrArg ULift.down h)
+
+omit [T2Space B] in
+/-- The two projections of `Hq(∂Pⱼ)` followed by the two fibre inclusions add up to the
+identity. -/
+private lemma cellBoundaryProjNeg_comp_add (q : ℕ) (j : cell C 1) :
+    cellBoundaryProjNeg p R q j ≫ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
+        q).obj (ModuleCat.of R R)).map (cellBoundaryFiberι p j (-1) (by norm_num)) +
+      cellBoundaryProjPos p R q j ≫ ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
+        q).obj (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) = 𝟙 _ := by
+  have h := IsBilimit.total (biconeIsBilimitOfColimitCoconeOfIsColimit
+    (isColimitCellBoundaryCofan (p := p) R q j))
+  rw [← Equiv.ulift.symm.sum_comp, Fintype.sum_bool] at h
+  -- The legs of the bicone at `true` and `false` are the fibre inclusions at `-1` and `1` up to
+  -- unfolding `cellEnd`.
+  exact h
 
 end CellBoundary
 
@@ -465,11 +549,13 @@ omit [T2Space B] in
 transport along its path. -/
 private lemma map_pullbackFiberι_neg (q : ℕ) (j : cell C 1) :
     ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
-        (p.pullbackFiberι (cellULiftMap C 1 j) (cellULiftMap_ballPoint j (-1) (by norm_num))) =
+        (p.pullbackFiberι (cellULiftMap C 1 j)
+          (cellULiftMap_closedBallOnePoint j (-1) (by norm_num))) =
       fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j) ≫
         ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
           (ModuleCat.of R R)).map
-            (p.pullbackFiberι (cellULiftMap C 1 j) (cellULiftMap_ballPoint j 1 (by norm_num))) := by
+            (p.pullbackFiberι (cellULiftMap C 1 j)
+              (cellULiftMap_closedBallOnePoint j 1 (by norm_num))) := by
   rw [fiberHomologyTransport_cellPath, pullbackFiberTransport_comp_map_pullbackFiberι]
 
 omit [T2Space B] in
@@ -522,7 +608,7 @@ private def cellBoundaryIncl (q : ℕ) (j : cell C 1) :
 skeletal filtration is the connecting map of the pair `(Pⱼ, ∂Pⱼ)`, followed by the projection of
 `∂Pⱼ` to `p⁻¹(X⁰)`. -/
 @[reassoc]
-private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_δ (q : ℕ) (j : cell C 1) :
+private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_skeletonδ (q : ℕ) (j : cell C 1) :
     (cellDiskPullbackPair p C 1 j).singularHomologyMap (cellDiskPullbackPairMap p C 1 j)
         (ModuleCat.of R R) (q + 1) ≫ skeletonδ p C R q =
       cellBoundaryδ p R q j ≫ cellBoundaryProj p R q j := by
@@ -580,13 +666,171 @@ private lemma map_cellBoundaryFiberι_neg_one_comp_cellBoundaryIncl (q : ℕ) (j
     cellBoundaryFiberι_comp_map]
   exact map_pullbackFiberι_neg R hp q j
 
+omit [T2Space B] in
+include hp in
+/-- The inclusion of the boundary of the pullback over a `1`-cell is onto in homology: the fibre
+inclusion at the end point `1` already is. -/
+private lemma epi_cellBoundaryIncl (q : ℕ) (j : cell C 1) : Epi (cellBoundaryIncl p R q j) :=
+  epi_of_epi_fac (f := (pullbackFiberιIso R hp q j).inv ≫
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)))
+    (by rw [Category.assoc, map_cellBoundaryFiberι_one_comp_cellBoundaryIncl R hp, Iso.inv_hom_id])
+
+omit [T2Space B] in
+include hp in
+/-- **The connecting map of the pair over a `1`-cell is injective.** For a Serre fibration `p` and
+a `1`-cell `j` of `C`, the connecting map `Hq+1(Pⱼ, ∂Pⱼ) ⟶ Hq(∂Pⱼ)` of the pullback pair is a
+monomorphism, since `Hq+1(∂Pⱼ) ⟶ Hq+1(Pⱼ)` is onto. -/
+theorem mono_cellDiskPullbackPair_singularHomologyδ (q : ℕ) (j : cell C 1) :
+    Mono ((cellDiskPullbackPair p C 1 j).singularHomologyδ (ModuleCat.of R R) (q + 1) q) := by
+  have := epi_cellBoundaryIncl R hp (q + 1) j
+  refine ((cellDiskPullbackPair p C 1 j).singularHomology_exact_relative (ModuleCat.of R R)
+    (q + 1) q).mono_g ?_
+  exact (cancel_epi (cellBoundaryIncl p R (q + 1) j)).1 (((cellDiskPullbackPair p C 1 j
+    ).homologyMap_comp_singularHomologyπ _ _).trans comp_zero.symm)
+
+variable (p) in
+/-- The class `a - τⱼ a` in the homology of the boundary `∂Pⱼ` of the pullback over a `1`-cell `j`,
+of a class `a` over the end point `χⱼ(-1)` and its transport `τⱼ a` over the end point `χⱼ(1)`. -/
+private def cellBoundaryTransportDifference (q : ℕ) (j : cell C 1) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1)) ⟶
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (cellDiskPullbackPair p C 1 j).snd :=
+  ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+      (ModuleCat.of R R)).map (cellBoundaryFiberι p j (-1) (by norm_num)) -
+    fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j) ≫
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num))
+
+omit [T2Space B] in
+/-- The class `a - τⱼ a` vanishes in the homology of the pullback `Pⱼ`. -/
+@[reassoc (attr := simp)]
+private lemma cellBoundaryTransportDifference_comp_cellBoundaryIncl (q : ℕ) (j : cell C 1) :
+    cellBoundaryTransportDifference p R hp q j ≫ cellBoundaryIncl p R q j = 0 := by
+  rw [cellBoundaryTransportDifference, Preadditive.sub_comp, Category.assoc,
+    map_cellBoundaryFiberι_neg_one_comp_cellBoundaryIncl R hp, sub_self]
+
+omit [T2Space B] in
+/-- A class of `Hq(∂Pⱼ)` which vanishes in `Hq(Pⱼ)`, here the image of the connecting map, is
+determined by its part over the end point `χⱼ(-1)`: it is `a - τⱼ a` for that part `a`. -/
+private lemma cellBoundaryδ_comp_cellBoundaryProjNeg_comp_transportDifference (q : ℕ)
+    (j : cell C 1) :
+    cellBoundaryδ p R q j ≫ cellBoundaryProjNeg p R q j ≫
+      cellBoundaryTransportDifference p R hp q j = cellBoundaryδ p R q j := by
+  -- The part over the end point `1` is minus the transport of the part over `-1`, since the
+  -- class vanishes in `Hq(Pⱼ)` and the fibre inclusion at `1` is an isomorphism onto `Hq(Pⱼ)`.
+  have hpos : cellBoundaryδ p R q j ≫ cellBoundaryProjPos p R q j =
+      -(cellBoundaryδ p R q j ≫ cellBoundaryProjNeg p R q j ≫
+        fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j)) := by
+    rw [eq_neg_iff_add_eq_zero, ← cancel_mono (pullbackFiberιIso R hp q j).hom, zero_comp,
+      Preadditive.add_comp, ← map_cellBoundaryFiberι_one_comp_cellBoundaryIncl R hp]
+    have h := cellBoundaryδ p R q j ≫= (cellBoundaryProjNeg_comp_add R q j =≫
+      cellBoundaryIncl p R q j)
+    rw [Category.id_comp, cellBoundaryδ_comp_cellBoundaryIncl, Preadditive.add_comp,
+      Preadditive.comp_add, Category.assoc, Category.assoc,
+      map_cellBoundaryFiberι_neg_one_comp_cellBoundaryIncl R hp] at h
+    simpa only [Category.assoc] using (add_comm _ _).trans h
+  calc cellBoundaryδ p R q j ≫ cellBoundaryProjNeg p R q j ≫
+        cellBoundaryTransportDifference p R hp q j
+      = cellBoundaryδ p R q j ≫ cellBoundaryProjNeg p R q j ≫
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+            (ModuleCat.of R R)).map (cellBoundaryFiberι p j (-1) (by norm_num)) +
+        (cellBoundaryδ p R q j ≫ cellBoundaryProjPos p R q j) ≫
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+            (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) := by
+        rw [hpos, cellBoundaryTransportDifference]
+        simp only [sub_eq_add_neg, Preadditive.comp_add, Preadditive.comp_neg,
+          Preadditive.neg_comp, Category.assoc]
+    _ = cellBoundaryδ p R q j := by
+        rw [Category.assoc, ← Preadditive.comp_add, cellBoundaryProjNeg_comp_add,
+          Category.comp_id]
+
+variable (p) in
+/-- **The pair over a `1`-cell is the fibre over its initial end point, through the connecting
+map.** For a Serre fibration `p` and a `1`-cell `j` of `C`, with pullback `(Pⱼ, ∂Pⱼ)` of `p` along
+the characteristic map, the connecting map `Hq+1(Pⱼ, ∂Pⱼ) ⟶ Hq(∂Pⱼ)` followed by the projection
+onto the homology of the fibre over the end point `χⱼ(-1)` is an isomorphism
+`Hq+1(Pⱼ, ∂Pⱼ) ≅ Hq(p⁻¹(χⱼ(-1)); R)`. Its inverse sends a class `a` to the class whose boundary is
+`a - τⱼ a`, where `τⱼ a` is its transport to the other end point `χⱼ(1)`, read in `∂Pⱼ`
+(`TauCeti.TopCat.cellDiskPullbackPairOneCellIso_inv_comp_cellDiskPullbackPair_singularHomologyδ`);
+read in the `0`-skeleton this is
+`TauCeti.TopCat.singularHomologyMap_cellDiskPullbackPairMap_comp_singularHomologyδ`. -/
+def cellDiskPullbackPairOneCellIso (q : ℕ) (j : cell C 1) :
+    (cellDiskPullbackPair p C 1 j).singularHomology (ModuleCat.of R R) (q + 1) ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+        (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1)) :=
+  haveI : Mono (cellBoundaryδ p R q j) := mono_cellDiskPullbackPair_singularHomologyδ R hp q j
+  { hom := cellBoundaryδ p R q j ≫ cellBoundaryProjNeg p R q j
+    inv := (exact_cellBoundaryδ R q j).lift (cellBoundaryTransportDifference p R hp q j)
+      (cellBoundaryTransportDifference_comp_cellBoundaryIncl R hp q j)
+    hom_inv_id := by
+      rw [← cancel_mono (cellBoundaryδ p R q j), Category.assoc, Category.assoc,
+        ShortComplex.Exact.lift_f, Category.id_comp,
+        cellBoundaryδ_comp_cellBoundaryProjNeg_comp_transportDifference]
+    inv_hom_id := by
+      rw [← Category.assoc, ShortComplex.Exact.lift_f, cellBoundaryTransportDifference,
+        Preadditive.sub_comp, map_cellBoundaryFiberι_neg_one_comp_cellBoundaryProjNeg,
+        Category.assoc, map_cellBoundaryFiberι_one_comp_cellBoundaryProjNeg, comp_zero,
+        sub_zero] }
+
+omit [T2Space B] in
+/-- **The connecting map of the pair over a `1`-cell is the transport difference.** Read through
+`Hq+1(Pⱼ, ∂Pⱼ) ≅ Hq(p⁻¹(χⱼ(-1)); R)`, the connecting map `Hq+1(Pⱼ, ∂Pⱼ) ⟶ Hq(∂Pⱼ)` of the pair over
+the `1`-cell `j` sends a class `a` over the end point `χⱼ(-1)` to `a - τⱼ a`: the class `a`, read
+in `∂Pⱼ` through the fibre inclusion at `χⱼ(-1)`, minus its transport `τⱼ a` along the path of `j`,
+read in `∂Pⱼ` through the fibre inclusion at `χⱼ(1)`. Since this connecting map is injective
+(`TauCeti.TopCat.mono_cellDiskPullbackPair_singularHomologyδ`), the equation determines
+`TauCeti.TopCat.cellDiskPullbackPairOneCellIso`. -/
+@[reassoc]
+theorem cellDiskPullbackPairOneCellIso_inv_comp_cellDiskPullbackPair_singularHomologyδ (q : ℕ)
+    (j : cell C 1) :
+    (cellDiskPullbackPairOneCellIso p R hp q j).inv ≫
+        (cellDiskPullbackPair p C 1 j).singularHomologyδ (ModuleCat.of R R) (q + 1) q =
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+          (ModuleCat.of R R)).map (cellBoundaryFiberι p j (-1) (by norm_num)) -
+        fiberHomologyTransport hp (ModuleCat.of R R) q (cellPath C j) ≫
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+            (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)) :=
+  haveI : Mono (cellBoundaryδ p R q j) := mono_cellDiskPullbackPair_singularHomologyδ R hp q j
+  (exact_cellBoundaryδ R q j).lift_f _ _
+
+/-- **The first differential on the summand of a `1`-cell is the transport difference.** On the
+summand `Hq+1(Pⱼ, ∂Pⱼ)` of the `1`-cell `j`, the connecting map
+`Hq+1(p⁻¹(X¹), p⁻¹(X⁰)) ⟶ Hq(p⁻¹(X⁰), p⁻¹(X⁻¹))` of the triple of the first stages of the skeletal
+filtration is the identification `Hq+1(Pⱼ, ∂Pⱼ) ≅ Hq(p⁻¹(χⱼ(-1)); R)` followed by `a ↦ a - τⱼ a`,
+where `τⱼ` is the transport of fibre homology along the path of `j`
+(`TauCeti.TopCat.oneCellTransportDifference`). -/
+@[reassoc]
+theorem singularHomologyMap_cellDiskPullbackPairMap_comp_singularHomologyδ (q : ℕ) (j : cell C 1) :
+    (cellDiskPullbackPair p C 1 j).singularHomologyMap (cellDiskPullbackPairMap p C 1 j)
+          (ModuleCat.of R R) (q + 1) ≫
+        (preimageSkeletonTriple p C 0).singularHomologyδ (ModuleCat.of R R) (q + 1) q =
+      (cellDiskPullbackPairOneCellIso p R hp q j).hom ≫
+        Sigma.ι (fun j : cell C 1 ↦
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
+            (ModuleCat.of R R)).obj (p.fiber (map 1 j fun _ ↦ -1))) j ≫
+        oneCellTransportDifference C R hp q := by
+  refine (Iso.inv_comp_eq _).1 ?_
+  -- The connecting map of the triple is `skeletonδ` by definition, so the first step is applied
+  -- as a term.
+  refine ((cellDiskPullbackPairOneCellIso p R hp q j).inv ≫=
+    singularHomologyMap_cellDiskPullbackPairMap_comp_skeletonδ R q j).trans ?_
+  -- `cellBoundaryδ` is the connecting map of the pair with its target written as `Hq(∂Pⱼ)`.
+  have h : (cellDiskPullbackPairOneCellIso p R hp q j).inv ≫ cellBoundaryδ p R q j =
+      cellBoundaryTransportDifference p R hp q j :=
+    cellDiskPullbackPairOneCellIso_inv_comp_cellDiskPullbackPair_singularHomologyδ R hp q j
+  rw [reassoc_of% h, cellBoundaryTransportDifference, Preadditive.sub_comp, Category.assoc,
+    map_cellBoundaryFiberι_comp_cellBoundaryProj, map_cellBoundaryFiberι_comp_cellBoundaryProj,
+    ι_oneCellTransportDifference]
+
 /-- **The first differential out of the `1`-cells lands in the transport relations.** -/
 private lemma δ_comp_cokernel_π (q : ℕ) :
     skeletonδ p C R q ≫ cokernel.π (oneCellTransportDifference C R hp q) = 0 := by
   refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).hom_ext
     fun ⟨j⟩ ↦ ?_
   simp only [Cofan.mk_ι_app, comp_zero]
-  rw [singularHomologyMap_cellDiskPullbackPairMap_comp_δ_assoc]
+  rw [singularHomologyMap_cellDiskPullbackPairMap_comp_skeletonδ_assoc]
   -- The projection of `∂Pⱼ` to the cokernel factors through the homology of `Pⱼ`.
   have hfac : cellBoundaryProj p R q j ≫ cokernel.π (oneCellTransportDifference C R hp q) =
       cellBoundaryIncl p R q j ≫ (pullbackFiberιIso R hp q j).inv ≫
@@ -614,13 +858,8 @@ private lemma oneCellTransportDifference_comp_cokernel_π (q : ℕ) :
   have hzero := (cellDiskPullbackPair p C 1 j).singularHomologyMap
     (cellDiskPullbackPairMap p C 1 j) (ModuleCat.of R R) (q + 1) ≫=
       cokernel.condition (skeletonδ p C R q)
-  rw [comp_zero, singularHomologyMap_cellDiskPullbackPairMap_comp_δ_assoc] at hzero
-  have : Epi (cellBoundaryIncl p R q j) :=
-    epi_of_epi_fac (f := (pullbackFiberιIso R hp q j).inv ≫
-      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
-        (ModuleCat.of R R)).map (cellBoundaryFiberι p j 1 (by norm_num)))
-      (by rw [Category.assoc, map_cellBoundaryFiberι_one_comp_cellBoundaryIncl R hp,
-        Iso.inv_hom_id])
+  rw [comp_zero, singularHomologyMap_cellDiskPullbackPairMap_comp_skeletonδ_assoc] at hzero
+  have := epi_cellBoundaryIncl R hp q j
   obtain ⟨χ, hχ⟩ :=
     CokernelCofork.IsColimit.desc' (exact_cellBoundaryδ (p := p) R q j).gIsCokernel _ hzero
   rw [← map_cellBoundaryFiberι_comp_cellBoundaryProj_assoc R q j (-1) (by norm_num),

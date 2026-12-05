@@ -63,6 +63,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
 * `ContMDiffSection.eq_zero_of_integral_complexInnerSection_self_eq_zero`: a compactly supported
   section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` vanishes, for a measure positive on nonempty open sets.
+* `ContMDiffSection.forall_integral_complexInnerSection_eq_zero_iff`: for Hermitian fibres,
+  orthogonality to a complex space of sections for the complex and for the real pairing agree.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
   section in a Parseval frame.
 -/
@@ -270,6 +272,37 @@ theorem eq_zero_of_integral_complexInnerSection_self_eq_zero [MeasurableSpace M]
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n)
   exact eq_zero_of_integral_inner_self_eq_zero (μ := μ) hs
     (by rw [← re_integral_complexInnerSection (.inl hs), h, Complex.zero_re])
+
+/-- When multiplication by `i` preserves the inner products of the fibres, the complex pairing
+`⟪s, r⟫_ℂ` (`ContMDiffSection.complexInnerSection`) is conjugate-linear in `s`:
+`⟪c s, r⟫_ℂ = conj c ⟪s, r⟫_ℂ`. -/
+theorem complexInnerSection_smul_left
+    (hV : ∀ x (v w : V x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫) (c : ℂ)
+    (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
+    complexInnerSection (c • s) r x = starRingEnd ℂ c * complexInnerSection s r x := by
+  rw [complexInnerSection_apply, complexInnerSection_apply, coe_smul_of_normedAlgebra,
+    Pi.smul_apply, TauCeti.extendRCLike_innerₗ_smul_left (hV x)]
+
+/-- **Real and Hermitian orthogonality to a complex space of sections.** When multiplication by `i`
+preserves the inner products of the fibres, a compactly supported section `r` satisfies
+`∫ ⟪s, r⟫_ℂ dμ = 0` for every `s` in a complex space `K` of sections exactly when it satisfies
+`∫ ⟪s x, r x⟫ dμ = 0` for every `s ∈ K`. -/
+theorem forall_integral_complexInnerSection_eq_zero_iff [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hV : ∀ x (v w : V x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (K : Submodule ℂ Cₛ^n⟮I; F, V⟯) {r : Cₛ^n⟮I; F, V⟯} (hr : IsCompact r.tsupport) :
+    (∀ s ∈ K, ∫ x, complexInnerSection s r x ∂μ = 0) ↔ ∀ s ∈ K, ∫ x, ⟪s x, r x⟫ ∂μ = 0 := by
+  refine ⟨fun h s hs ↦ by rw [← re_integral_complexInnerSection (.inr hr), h s hs, Complex.zero_re],
+    fun h s hs ↦ ?_⟩
+  -- The complex pairing with `i s` is `-i` times the complex pairing with `s`.
+  have hI : ∫ x, complexInnerSection (Complex.I • s) r x ∂μ =
+      -Complex.I * ∫ x, complexInnerSection s r x ∂μ := by
+    simp only [complexInnerSection_smul_left hV, Complex.conj_I, integral_const_mul]
+  have him := re_integral_complexInnerSection (μ := μ) (s := Complex.I • s) (.inr hr)
+  rw [hI, h _ (K.smul_mem _ hs)] at him
+  refine Complex.ext ?_ ?_
+  · rw [re_integral_complexInnerSection (.inr hr), h s hs, Complex.zero_re]
+  · simpa using him
 
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
