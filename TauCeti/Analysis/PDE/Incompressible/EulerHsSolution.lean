@@ -94,7 +94,7 @@ open BesselPotentialSpace (contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
   exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
   inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
-  memLp_two_of_toZeroAtInfty_eq_complexificationOfReal)
+  memLp_two_of_toZeroAtInfty_eq_complexificationOfReal toZeroAtInfty_sub_eq_complexificationOfReal)
 
 namespace TauCeti
 
@@ -276,9 +276,8 @@ private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) /
   have hDW (x : E) : fderiv ℝ W x = fderiv ℝ U₁ x - fderiv ℝ U₂ x :=
     fderiv_sub (hU₁.differentiable one_ne_zero x) (hU₂.differentiable one_ne_zero x)
   have hwW (x : E) : BesselPotentialSpace.toZeroAtInfty hs₀ (w₁ - w₂) x =
-      complexificationOfRealₗᵢ E (W x) := by
-    rw [map_sub, sub_apply, hw₁, hw₂, ← map_sub]
-    rfl
+      complexificationOfRealₗᵢ E (W x) :=
+    toZeroAtInfty_sub_eq_complexificationOfReal hs₀ hw₁ hw₂ x
   have hW2 : MemLp W 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hwW
   have hW1 : ContDiff ℝ 1 W := hU₁.sub hU₂
   have hsolW : IsSolenoidalOn volume ⊤ W := hW1.contDiffOn.isSolenoidalOn_iff.2
@@ -303,8 +302,8 @@ private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) /
   -- Assemble the three terms.
   set Φ : E → E := fun x ↦ -(fderiv ℝ U₁ x (U₁ x) + ∇ q₁ x) - -(fderiv ℝ U₂ x (U₂ x) + ∇ q₂ x)
   have hwΦ (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w₁' - w₂') x =
-      complexificationOfRealₗᵢ E (Φ x) := by
-    rw [map_sub, sub_apply, hw₁', hw₂', ← map_sub]
+      complexificationOfRealₗᵢ E (Φ x) :=
+    toZeroAtInfty_sub_eq_complexificationOfReal _ hw₁' hw₂' x
   have hΦ (x : E) : ⟪W x, Φ x⟫_ℝ = -⟪W x, ∇ q₁ x - ∇ q₂ x⟫_ℝ - ⟪W x, fderiv ℝ W x (U₁ x)⟫_ℝ -
       ⟪W x, fderiv ℝ U₂ x (W x)⟫_ℝ := by
     rw [← inner_neg_right, ← inner_sub_right, ← inner_sub_right]
@@ -438,9 +437,8 @@ theorem continuousOn_lpNorm_fderiv (h : IsEulerHsSolution hs a b u p) :
   have hdist {t t' : ℝ} (ht : t ∈ Icc a b) (ht' : t' ∈ Icc a b) :
       lpNorm (fderiv ℝ (u t) - fderiv ℝ (u t')) ∞ volume ≤ C * ‖w t - w t'‖ := by
     have hrep (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w t - w t') x =
-        complexificationOfRealₗᵢ E ((u t - u t') x) := by
-      rw [map_sub, sub_apply, hu t ht, hu t' ht', ← map_sub]
-      rfl
+        complexificationOfRealₗᵢ E ((u t - u t') x) :=
+      toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht') x
     refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
     · rw [Pi.sub_apply, ← fderiv_sub (hd ht x) (hd ht' x)]
       exact hC hrep x
@@ -477,9 +475,8 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
   set K : ℝ → ℝ := fun τ ↦ lpNorm (fderiv ℝ (v τ)) ∞ volume
   have hrep (τ : ℝ) (hτ : τ ∈ Icc a t) (x : E) :
       BesselPotentialSpace.toZeroAtInfty hs₀ (w₁ τ - w₂ τ) x =
-        complexificationOfRealₗᵢ E ((u τ - v τ) x) := by
-    rw [map_sub, sub_apply, hu₁ τ hτ, hv₂ τ hτ, ← map_sub]
-    rfl
+        complexificationOfRealₗᵢ E ((u τ - v τ) x) :=
+    toZeroAtInfty_sub_eq_complexificationOfReal hs₀ (hu₁ τ hτ) (hv₂ τ hτ) x
   -- The difference `g = w₁ - w₂` in `L²` has derivative `g' = w₁' - w₂'`.
   set g : ℝ → Lp (WithLp 2 (Complexification E)) 2 volume := fun τ ↦
     BesselPotentialSpace.inclusionLp (h₀.trans (sub_le_self s zero_le_one)) (w₁ τ - w₂ τ)

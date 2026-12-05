@@ -26,6 +26,8 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
   the `L²` norm of `U` is that of `w`;
 * `BesselPotentialSpace.memLp_two_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is square
   integrable;
+* `BesselPotentialSpace.toZeroAtInfty_sub_eq_complexificationOfReal`: the difference of two
+  elements representing real fields `U` and `V` represents `U - V`;
 * `BesselPotentialSpace.inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal`: the
   complex `L²` inner product of two elements representing real fields `U` and `V` is the real
   `L²` inner product `∫ ⟪U, V⟫`;
@@ -90,6 +92,15 @@ theorem memLp_two_of_toZeroAtInfty_eq_complexificationOfReal (hs : (finrank ℝ 
     MemLp U 2 volume := by
   rw [memLp_iff, eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs hw]
   exact eNorm_lt_top
+
+/-- If the continuous representatives of `w, w' ∈ Hˢ` are the complexifications of real fields
+`U` and `V`, then that of `w - w'` is the complexification of `U - V`. -/
+theorem toZeroAtInfty_sub_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {w' : H^{s}(E, WithLp 2 (Complexification X))} {V : E → X}
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x))
+    (hw' : ∀ x, toZeroAtInfty hs w' x = complexificationOfRealₗᵢ X (V x)) (x : E) :
+    toZeroAtInfty hs (w - w') x = complexificationOfRealₗᵢ X ((U - V) x) := by
+  rw [map_sub, sub_apply, hw, hw', Pi.sub_apply, map_sub]
 
 /-- The complex `L²` inner product of `w ∈ Hˢ` and `w' ∈ Hʳ`, whose continuous representatives
 are the complexifications of real fields `U` and `V`, is the real `L²` inner product
