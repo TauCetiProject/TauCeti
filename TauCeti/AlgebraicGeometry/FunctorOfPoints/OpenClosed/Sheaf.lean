@@ -55,7 +55,7 @@ theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOp
   have hItop : I = ⊤ :=
     Ideal.eq_top_of_map_algebraMap_away_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
     rw [← principalLocalizationMap_hom_toRingHom, Ideal.map_coe]
-    exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k))
+    exact (hI _ _).1 ((G.sieveOfSection_apply x _ _).mp (hx k))
   have := (hI A (𝟙 A)).2 (by rw [hItop, Ideal.map_top])
   simpa using this
 
@@ -68,7 +68,7 @@ theorem IsClosedSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F}
   have := (hI A (𝟙 A)).2 fun a ha ↦
     IsLocalization.Away.eq_zero_of_span_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
     rw [← principalLocalizationMap_hom_apply]
-    exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k)) a ha
+    exact (hI _ _).1 ((G.sieveOfSection_apply x _ _).mp (hx k)) a ha
   simpa using this
 
 /-- An open subfunctor of a Zariski sheaf is a Zariski sheaf. -/
@@ -103,7 +103,7 @@ theorem isOpenSubfunctor_sheafify_iSup {ι : Type*} {U : ι → Subfunctor F}
   have hmem {C : CommAlgCat.{u} R} (ψ : B ⟶ C) :
       (⨆ i, U i).sieveOfSection (F.map φ.op.op x) ψ.op ↔
         ∃ i, F.map ψ.op.op (F.map φ.op.op x) ∈ (U i).obj (op (op C)) := by
-    rw [Subfunctor.mem_sieveOfSection_iff, Subfunctor.iSup_obj, Set.mem_iUnion]
+    rw [Subfunctor.sieveOfSection_apply, Subfunctor.iSup_obj, Set.mem_iUnion]
   have hloc {C : CommAlgCat.{u} R} (ψ : B ⟶ C) (J : Ideal A) :
       Ideal.map (φ ≫ ψ).hom J = Ideal.map ψ.hom (Ideal.map φ.hom J) := by
     rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
