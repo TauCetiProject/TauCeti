@@ -45,7 +45,7 @@ product `truncationCutoff (n + c) * e` is integrable
 
 ## Main definitions
 
-* `TauCeti.Floer.endCutoff`: the single-end factor used in both plumbing and truncation.
+* `TauCeti.Floer.truncationCutoffFactor`: the single-end factor used in plumbing and truncation.
 * `TauCeti.Floer.truncationCutoff`: the smooth cutoff `χ_T` truncating the pair of pants at height
   `T` on each end.
 
@@ -83,13 +83,13 @@ namespace TauCeti.Floer
 
 /-- The cutoff `1 - β(±s_r - R)` along the end `r`, in real coordinates: it is `1` where the signed
 longitudinal coordinate `±s_r` is at most `R` and `0` where it is at least `R + 1`. -/
-@[expose] noncomputable def endCutoff (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
+@[expose] noncomputable def truncationCutoffFactor (r : Puncture) (R : ℝ) (z : ℝ × ℝ) : ℝ :=
   1 - smoothTransition ((positiveEndCoord r z).1 - R)
 
 /-- The single-end cutoff is smooth away from the center of the end. -/
-theorem contDiffAt_endCutoff {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
+theorem contDiffAt_truncationCutoffFactor {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ r.endCenter) {n : ℕ∞} :
-    ContDiffAt ℝ n (endCutoff r R) z :=
+    ContDiffAt ℝ n (truncationCutoffFactor r R) z :=
   contDiffAt_const.sub (smoothTransition.contDiffAt.comp z
     ((contDiffAt_fst_positiveEndCoord r hz).sub contDiffAt_const))
 
@@ -97,11 +97,11 @@ theorem contDiffAt_endCutoff {r : Puncture} {R : ℝ} {z : ℝ × ℝ}
 ends of `1 - β(±s_q - T)`, and `0` at the punctures `0` and `1`. -/
 noncomputable def truncationCutoff (T : ℝ) (z : ℝ × ℝ) : ℝ :=
   if Complex.equivRealProdCLM.symm z = 0 ∨ Complex.equivRealProdCLM.symm z = 1 then 0
-  else ∏ q, endCutoff q T z
+  else ∏ q, truncationCutoffFactor q T z
 
 /-- On the punctured sphere the truncation cutoff is the product of the three end cutoffs. -/
 theorem truncationCutoff_eq_prod {T : ℝ} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
-    truncationCutoff T z = ∏ q, endCutoff q T z :=
+    truncationCutoff T z = ∏ q, truncationCutoffFactor q T z :=
   ite_eq_right (not_or.2 (mem_thricePuncturedSphereReal_iff.1 hz))
 
 /-- The cutoff vanishes at the puncture at the origin. -/
@@ -118,7 +118,7 @@ theorem truncationCutoff_eq_one_of_forall_le {T : ℝ} {z : ℝ × ℝ}
     truncationCutoff T z = 1 := by
   rw [truncationCutoff_eq_prod hz]
   exact Finset.prod_eq_one fun q _ ↦ by
-    rw [endCutoff, smoothTransition.zero_of_nonpos (sub_nonpos.2 (hT q)), sub_zero]
+    rw [truncationCutoffFactor, smoothTransition.zero_of_nonpos (sub_nonpos.2 (hT q)), sub_zero]
 
 /-- The cutoff at height `T` vanishes off the compact truncation `S_{T + 1}`. -/
 theorem truncationCutoff_eq_zero_of_notMem {T : ℝ} {z : ℝ × ℝ}
@@ -132,7 +132,7 @@ theorem truncationCutoff_eq_zero_of_notMem {T : ℝ} {z : ℝ × ℝ}
       exact hz (mem_preimage_truncation_iff.2
         ⟨mem_thricePuncturedSphereReal_iff.2 (not_or.1 h), h'⟩)
     refine Finset.prod_eq_zero (Finset.mem_univ q) ?_
-    rw [endCutoff, smoothTransition.one_of_one_le (by linarith), sub_self]
+    rw [truncationCutoffFactor, smoothTransition.one_of_one_le (by linarith), sub_self]
 
 /-- The cutoff vanishes near the punctures `0` and `1`. -/
 private theorem truncationCutoff_eventuallyEq_zero (T : ℝ) {z : ℝ × ℝ}
@@ -152,7 +152,7 @@ theorem hasCompactSupport_truncationCutoff (T : ℝ) : HasCompactSupport (trunca
 private theorem truncationCutoff_eventuallyEq_prod (T : ℝ) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) :
     truncationCutoff T =ᶠ[𝓝 z]
-      fun z' ↦ ∏ q, endCutoff q T z' := by
+      fun z' ↦ ∏ q, truncationCutoffFactor q T z' := by
   filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz] with z' hz'
   exact truncationCutoff_eq_prod hz'
 
@@ -164,7 +164,7 @@ theorem contDiff_truncationCutoff (T : ℝ) {n : ℕ∞} : ContDiff ℝ n (trunc
   · have hz' := not_or.1 hz
     refine ContDiffAt.congr_of_eventuallyEq ?_
       (truncationCutoff_eventuallyEq_prod T (mem_thricePuncturedSphereReal_iff.2 hz'))
-    exact contDiffAt_prod fun q _ ↦ contDiffAt_endCutoff (ne_endCenter hz' q)
+    exact contDiffAt_prod fun q _ ↦ contDiffAt_truncationCutoffFactor (ne_endCenter hz' q)
 
 /-- The support of the cutoff stays away from the punctures. -/
 theorem mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff {T : ℝ} {z : ℝ × ℝ}
@@ -194,9 +194,9 @@ theorem truncationCutoff_endChart {T : ℝ} (hT : 0 ≤ T) {q : Puncture} {ζ : 
     (hζ : 0 ≤ q.endSign * ζ.1) :
     truncationCutoff T (endChart q ζ) = 1 - smoothTransition (q.endSign * ζ.1 - T) := by
   rw [truncationCutoff_eq_prod (endChart_mem_thricePuncturedSphereReal hζ), Finset.prod_eq_single q]
-  · rw [endCutoff, fst_positiveEndCoord_endChart]
+  · rw [truncationCutoffFactor, fst_positiveEndCoord_endChart]
   · intro r _ hr
-    rw [endCutoff, smoothTransition.zero_of_nonpos
+    rw [truncationCutoffFactor, smoothTransition.zero_of_nonpos
       (sub_nonpos.2 ((fst_positiveEndCoord_endChart_nonpos_of_ne hr hζ).trans hT)), sub_zero]
   · simp
 
