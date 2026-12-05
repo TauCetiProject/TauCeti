@@ -27,7 +27,7 @@ Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring 
   has determinant of valuation `1`.
 * `ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff`: entrywise maximal-ideal
   criterion for `M - 1` via `A.valuation`.
-* `TauCeti.mem_map_ker_residue_iff`: valuation criterion for membership in the
+* `ValuationSubring.mem_map_ker_residue_iff`: valuation criterion for membership in the
   principal congruence subgroup `ker (GL_m(A) → GL_m(k))` inside `GL_m(K)`.
 -/
 
@@ -76,15 +76,12 @@ theorem matrix_sub_one_apply_mem_maximalIdeal_iff {m : Type*} [DecidableEq m]
   rw [A.valuation_lt_one_iff]
   simp [Matrix.one_apply, apply_ite Subtype.val]
 
-end ValuationSubring
-
-namespace TauCeti
-
 /-- **Valuation criterion for the principal congruence subgroup `ker (GL_m(A) → GL_m(k))`.**
 An invertible matrix `g : GL m K` lies in the image of `ker (GL_m(A) → GL_m(k))` if and only if
-every entry differs from `1` by an element of valuation strictly less than `1`. -/
-theorem mem_map_ker_residue_iff {K : Type*} [Field K] (A : ValuationSubring K)
-    {m : Type*} [Fintype m] [DecidableEq m] {g : GL m K} :
+every entry of `g - 1` has valuation strictly less than `1` (equivalently, `g` is entrywise
+congruent to the identity matrix `1` modulo valuation `< 1`: diagonal entries in `1 + 𝔪`,
+off-diagonal entries in `𝔪`). -/
+theorem mem_map_ker_residue_iff {m : Type*} [Fintype m] [DecidableEq m] {g : GL m K} :
     g ∈ ((GeneralLinearGroup.map (n := m) (IsLocalRing.residue A)).ker.map
         (GeneralLinearGroup.map (algebraMap A K))) ↔
       ∀ i j : m, A.valuation ((g : Matrix m m K) i j - (1 : Matrix m m K) i j) < 1 := by
@@ -118,4 +115,4 @@ theorem mem_map_ker_residue_iff {K : Type*} [Field K] (A : ValuationSubring K)
     · ext i j
       simp [GeneralLinearGroup.map_apply, hM]
 
-end TauCeti
+end ValuationSubring

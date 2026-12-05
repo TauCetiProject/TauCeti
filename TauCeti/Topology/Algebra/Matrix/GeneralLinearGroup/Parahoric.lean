@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
