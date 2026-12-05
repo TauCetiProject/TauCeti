@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Length
-public import TauCeti.AlgebraicGeometry.Scheme.Stalk
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Residue degrees of scheme morphisms
@@ -31,7 +31,7 @@ supply the residue-field weights used in degree and pushforward constructions. T
 `toNat_length_residueField_eq_residueDegree` expresses the same degree as the natural-number
 truncation of the length of `κ(x)` over the local ring of its image; it also applies to a point
 over a specified equal image `y`, using `stalkAlgebraOfApplyEq` from
-`TauCeti.AlgebraicGeometry.Scheme.Stalk`, whose algebra map is local by
+`TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic`, whose algebra map is local by
 `isLocalHom_algebraMap_stalkAlgebraOfApplyEq`.
 
 The construction follows the residue-degree convention for pushforward of cycles in the

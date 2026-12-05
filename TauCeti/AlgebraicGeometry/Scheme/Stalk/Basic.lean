@@ -71,6 +71,7 @@ noncomputable def stalkAlgebraOfApplyEq (f : X ⟶ Y) {x : X} {y : Y} (h : f x =
 
 /-- The algebra map of `stalkAlgebraOfApplyEq` is the specialization map of stalks followed by
 the stalk map of `f`. -/
+@[simp]
 theorem algebraMap_stalkAlgebraOfApplyEq (f : X ⟶ Y) {x : X} {y : Y} (h : f x = y) :
     letI := f.stalkAlgebraOfApplyEq h
     algebraMap (Y.presheaf.stalk y) (X.presheaf.stalk x) =
@@ -93,7 +94,6 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_germ (f : X ⟶ Y)
 
 /-- Over the image point itself, the algebra map of `stalkAlgebraOfApplyEq` is the stalk map
 of `f`. -/
-@[simp]
 theorem algebraMap_stalkAlgebraOfApplyEq_rfl (f : X ⟶ Y) (x : X) :
     letI := f.stalkAlgebraOfApplyEq (rfl : f x = f x)
     algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) = (f.stalkMap x).hom := by
