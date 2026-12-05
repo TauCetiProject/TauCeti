@@ -131,6 +131,8 @@ These bounds control the growth of hypergeometric coefficients.
   `n! ≤ C σⁿ ‖(s)ₙ‖` for every `σ > 1`, away from the nonpositive integers.
 * `Complex.tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow`:
   `n! n^(s - 1) / Γ(s + n) → 1` for every complex `s`, including the poles.
+* `Complex.exists_norm_inv_Gamma_add_natCast_mul_factorial_le`:
+  `‖1 / Γ(s + n)‖ n! ≤ C σⁿ` for every complex `s` and every `σ > 1`.
 * `Complex.isEquivalent_factorial_div_ascPochhammer_eval_succ`:
   `n! / (s)ₙ₊₁ ~ Γ(s) n^(-s)` for `s ∉ {0, -1, -2, …}`.
 
@@ -822,6 +824,18 @@ theorem tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow (y : ℂ) :
   refine hind (⌈|y.re|⌉₊ + 1) y (ne_neg_natCast_of_re_pos ?_)
   simp only [add_re, natCast_re, Nat.cast_add, Nat.cast_one, one_re]
   linarith [Nat.le_ceil |y.re|, neg_abs_le y.re]
+
+/-- For every complex `s` and every `σ > 1`, `‖1 / Γ(s + n)‖ n! ≤ C σⁿ`, including when `s` is
+a pole of `Γ`. -/
+theorem exists_norm_inv_Gamma_add_natCast_mul_factorial_le (s : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖(Gamma (s + n))⁻¹‖ * n ! ≤ C * σ ^ n := by
+  obtain ⟨C, hC⟩ := exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow
+    (u := fun n => (Gamma (s + n))⁻¹ * n !) (w := 1 - s)
+    ((tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow s).congr fun n => by
+      rw [show (1 : ℂ) - s = -(s - 1) by ring, cpow_neg, div_inv_eq_mul, mul_assoc]) hσ
+  have hC' (n : ℕ) : ‖(Gamma (s + n))⁻¹‖ * n ! ≤ C * σ ^ n := by
+    simpa only [norm_mul, norm_natCast] using hC n
+  exact ⟨C, (inv_nonneg.2 (norm_nonneg (Gamma s))).trans (by simpa using hC' 0), hC'⟩
 
 /-- **Euler's limit formula as an asymptotic equivalence.** For `s ∉ {0, -1, -2, …}`,
 `n! / (s)_{n+1} ~ Γ(s) n^{-s}` as `n → ∞`. -/
