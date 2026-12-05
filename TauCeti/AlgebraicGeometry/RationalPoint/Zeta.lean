@@ -76,16 +76,6 @@ theorem pointCountZetaSeries_eq_map_of_hasProd {e : ℕ → ℤ} {F : ℤ⟦X⟧
   rw [pointCountZetaSeries_def]
   simpa only [Int.cast_natCast] using subst_exp_eq_map_of_hasProd hprod hcount
 
-/-- The divisor-sum formula realizes the point-count zeta series as the rationalization of a
-convergent integral Euler product. -/
-theorem exists_hasProd_expand_invOneSubPow_zpow_and_pointCountZetaSeries_eq_map {e : ℕ → ℤ}
-    (hcount : ∀ n : ℕ, n ≠ 0 → ∑ d ∈ n.divisors, (d : ℤ) * e d = (a.pointCount n : ℤ)) :
-    ∃ F : ℤ⟦X⟧,
-      HasProd (fun r : ℕ+ ↦ expand r r.ne_zero ↑(invOneSubPow ℤ 1 ^ e r)) F ∧
-      a.pointCountZetaSeries = map (Int.castRingHom ℚ) F := by
-  obtain ⟨F, hF⟩ := multipliable_expand_invOneSubPow_zpow e
-  exact ⟨F, hF, a.pointCountZetaSeries_eq_map_of_hasProd hF hcount⟩
-
 /-- The `n`-th coefficient of the point-count zeta series agrees with the rationalized
 partial Euler product through degree `n`, given the divisor-sum formula for point counts. -/
 theorem coeff_pointCountZetaSeries_eq_coeff_map_prod {e : ℕ → ℤ}
