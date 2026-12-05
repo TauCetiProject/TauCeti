@@ -74,6 +74,14 @@ private lemma primeDivisibilitySum_apply_eq_sum_ite {n : ℕ} (hn : n ≠ 0) :
   rw [primeDivisibilitySum_apply _ _ hn, sum_filter]
   simp
 
+/-- At a positive input the weighted divisibility sum minus the model mean is a weighted sum of
+centered divisibility indicators. -/
+private lemma primeDivisibilitySum_sub_sum_eq_sum_centered {n : ℕ} (hn : n ≠ 0) :
+    primeDivisibilitySum P a n - ∑ p ∈ P, a p / p =
+      ∑ p ∈ P, a p * ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) := by
+  rw [primeDivisibilitySum_apply_eq_sum_ite _ _ hn, ← sum_sub_distrib]
+  exact sum_congr rfl fun p _ => by ring
+
 /-- The mean of the weighted divisibility sum `S = primeDivisibilitySum P a` under the uniform
 probability measure on `{1, …, N}` is `∑ p ∈ P, a p ⌊N / p⌋ / N`. -/
 theorem integral_primeDivisibilitySum_empiricalMeasure_add_one :
@@ -125,11 +133,8 @@ private lemma integral_primeDivisibilitySum_sub_sq_empiricalMeasure_add_one_eq_s
       ∑ p ∈ P, ∑ q ∈ P, a p * a q *
         ∫ n, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) * ((if q ∣ n then 1 else 0) - (q : ℝ)⁻¹)
           ∂(empiricalMeasure (· + 1) m : Measure ℕ) := by
-  have h (n : ℕ) (hn : n ≠ 0) : primeDivisibilitySum P a n - ∑ p ∈ P, a p / p =
-      ∑ p ∈ P, a p * ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) := by
-    rw [primeDivisibilitySum_apply_eq_sum_ite _ _ hn, ← sum_sub_distrib]
-    exact sum_congr rfl fun p _ => by ring
-  simp_rw [integral_empiricalMeasure_add_one, smul_eq_mul, h _ (Nat.succ_ne_zero _), sq,
+  simp_rw [integral_empiricalMeasure_add_one, smul_eq_mul,
+    primeDivisibilitySum_sub_sum_eq_sum_centered _ _ (Nat.succ_ne_zero _), sq,
     sum_mul_sum, mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun p _ => ?_
@@ -200,11 +205,7 @@ private lemma integral_primeDivisibilitySum_sub_pow_empiricalMeasure_add_one_eq_
   have h (n : ℕ) (hn : n ≠ 0) : (primeDivisibilitySum P a n - ∑ p ∈ P, a p / p) ^ k =
       ∑ t ∈ Fintype.piFinset fun _ : Fin k => P, (∏ j, a (t j)) *
         ∏ p ∈ univ.image t, ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) ^ #{j | t j = p} := by
-    have hS : primeDivisibilitySum P a n - ∑ p ∈ P, a p / p =
-        ∑ p ∈ P, a p * ((if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) := by
-      rw [primeDivisibilitySum_apply_eq_sum_ite _ _ hn, ← sum_sub_distrib]
-      exact sum_congr rfl fun p _ => by ring
-    rw [hS, sum_pow']
+    rw [primeDivisibilitySum_sub_sum_eq_sum_centered _ _ hn, sum_pow']
     refine sum_congr rfl fun t _ => ?_
     rw [prod_mul_distrib, prod_comp (fun p => (if p ∣ n then 1 else 0) - (p : ℝ)⁻¹) t]
   simp_rw [integral_empiricalMeasure_add_one, smul_eq_mul, h _ (Nat.succ_ne_zero _), mul_sum]
