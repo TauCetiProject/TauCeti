@@ -19,10 +19,16 @@ import TauCeti.RingTheory.CompositionSeries.Additivity
 Let `k` be an algebraically closed field of characteristic `p`, `G` a finite group, and `τ` an
 identification of the prime-to-`p` roots of unity of `k` with those of a field `L` of
 characteristic zero. The **projective character** of a projective `k[G]`-module is its Brauer
-character: for the projective cover `P_φ` of a simple module `S_φ` this is the function `Φ_φ` of
-Webb's §9.5 and §10.2, since the ordinary character of a lift of `P_φ` to a `p`-modular system
-agrees with the Brauer character of `P_φ` on the `p`-regular elements
-(`Representation.brauerCharacter_baseChange_eq_character`) and vanishes off them.
+character: for the projective cover `P_φ` of a simple module `S_φ` this is the function `Φ_φ`
+of Webb's §9.5 and §10.2 — under the admissibility condition of
+`ModularCharactersAndBlocks` §2.1, that the order of every `p`-regular element divides `m`.
+Under that condition the ordinary character of a lift of `P_φ` to a `p`-modular system agrees
+with the Brauer character of `P_φ` on the `p`-regular elements
+(`Representation.brauerCharacter_baseChange_eq_character`) and both vanish off them
+(`TauCeti.projectiveCharacter_eq_sum_rootsOfUnity` records the no-truncation content of the
+condition). For inadmissible `m` the same formula still defines a function, but eigenvalues
+outside the `m`-th roots of unity are truncated by the lift along `τ`, and the identification
+with ordinary characters of lifts can fail.
 
 The main result is the expansion of a Brauer character in the irreducible Brauer characters by
 Jordan–Hölder multiplicities: for every finite-dimensional representation `ρ`,
@@ -38,7 +44,7 @@ Cartan entries `∑_χ d_{χφ} d_{χψ} = (Dᵀ D)_{ψφ}`.
 
 ## Main definitions
 
-* `TauCeti.projectiveCharacter`: the projective character `Φ` of an indecomposable projective
+* `TauCeti.projectiveCharacter`: the projective character `Φ` of a finite projective
   `k[G]`-module, as a function `G → L`.
 
 ## Main results
@@ -102,6 +108,13 @@ def quotientMkIntertwiningMap : Representation.IntertwiningMap ρ σ.quotient :=
   LinearMap.intertwiningMap_of_isIntertwiningMap ρ σ.quotient (Submodule.mkQ σ.toSubmodule)
     (fun g v ↦ (Subrepresentation.quotient_apply_mk σ g v).symm)
 
+omit [FiniteDimensional k V] in
+/-- The quotient intertwining map sends an element to its class in the quotient. -/
+@[simp]
+theorem quotientMkIntertwiningMap_apply (v : V) :
+    σ.quotientMkIntertwiningMap v = Submodule.Quotient.mk v := by
+  simp [quotientMkIntertwiningMap, LinearMap.toIntertwiningMap, Submodule.mkQ]
+
 end Subrepresentation
 
 namespace Representation
@@ -129,6 +142,8 @@ theorem Subrepresentation.jordanHolderMultiplicity_eq_add_toRepresentation_quoti
   have hker : LinearMap.ker (Representation.IntertwiningMap.equivLinearMapAsModule ρ
       σ.quotient σ.quotientMkIntertwiningMap) = σ.asSubmodule := by
     ext x
+    -- The transported quotient projection sends `x` to its class in `V ⧸ σ.toSubmodule`,
+    -- by the definition of the intertwining-map transport; restate the goal in that form.
     change (Submodule.Quotient.mk (x : V) : V ⧸ σ.toSubmodule) = 0 ↔ x ∈ σ.asSubmodule
     exact Submodule.Quotient.mk_eq_zero σ.toSubmodule
   have hsurj : Function.Surjective (Representation.IntertwiningMap.equivLinearMapAsModule ρ
@@ -172,6 +187,8 @@ theorem Subrepresentation.toSubmodule_lt_top
   · intro _
     exact Submodule.mem_top
   · intro _
+    -- Membership in `σ.asSubmodule` is, by its definition, membership of `z` in
+    -- `σ.toSubmodule`; restate the goal in that form.
     change (z : V) ∈ σ.toSubmodule
     rw [htop']
     trivial
@@ -185,6 +202,8 @@ theorem Subrepresentation.brauerCharacter_eq_toRepresentation_add_quotient
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (g : G) :
     ρ.brauerCharacter p τ g =
       σ.toRepresentation.brauerCharacter p τ g + σ.quotient.brauerCharacter p τ g := by
+  -- The subrepresentation of `ρ` on `σ.toSubmodule` is `σ.toRepresentation`, and the
+  -- quotient of `ρ` by it is `σ.quotient`, by the definitions of the two constructions.
   have h1 : ρ.subrepresentation σ.toSubmodule (fun g' _ hw ↦
       σ.apply_mem_toSubmodule g' hw) = σ.toRepresentation := rfl
   have h2 : ρ.quotient σ.toSubmodule (fun g' _ hw ↦
@@ -316,6 +335,8 @@ private theorem compositionSeries_penultimate
     (hbot : RelSeries.head s = ⊥) (htop : RelSeries.last s = ⊤)
     (hlen : s.length ≠ 0) (hlen1 : s.length ≠ 1) :
     ∃ U : Submodule (MonoidAlgebra k G) ρ.asModule, ⊥ < U ∧ U < ⊤ := by
+  -- The two index comparisons below are the strict-monotonicity inputs at the endpoints
+  -- of the series: `0 < length - 1` and `length - 1 < length` as elements of `Fin (length + 1)`.
   refine ⟨s ⟨s.length - 1, by omega⟩, ?_, ?_⟩
   · have hlt := s.strictMono (show (0 : Fin (s.length + 1)) <
         ⟨s.length - 1, by omega⟩ from by
@@ -350,6 +371,8 @@ private theorem brauerCharacter_eq_sum_of_compositionSeries (n : ℕ) (g : G)
   have hlen1 := compositionSeries_length_ne_one_of_not_isSimpleModule hsimple s hbot htop
   obtain ⟨U, hbotlt, hUlt⟩ := compositionSeries_penultimate s hbot htop hlen hlen1
   set σ' : Subrepresentation ρ := Subrepresentation.ofSubmodule' U
+  -- The submodule carried by `ofSubmodule' U` is `U` itself: the two membership
+  -- predicates agree by the definition of `asSubmodule`.
   have hasSub : σ'.asSubmodule = U := Submodule.ext fun x ↦ Iff.rfl
   have hchar : ρ.brauerCharacter p τ g =
       σ'.toRepresentation.brauerCharacter p τ g +
@@ -459,7 +482,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP 
   [∀ i, IsScalarTower k (MonoidAlgebra k G) ↥(S i).obj]
   [∀ i, FiniteDimensional k ↥(P i).obj] [∀ i, FiniteDimensional k ↥(S i).obj]
 
-/-- The representation of `G` on an indecomposable projective `k[G]`-module, through the
+/-- The representation of `G` on a finite projective `k[G]`-module, through the
 identification of `k[G]`-modules with representations. -/
 noncomputable def projectiveRep (i : I) : _root_.Representation k G ↥(P i).obj :=
   _root_.Representation.ofModule' ↥(P i).obj
@@ -468,13 +491,23 @@ noncomputable def projectiveRep (i : I) : _root_.Representation k G ↥(P i).obj
 noncomputable def simpleRep (i : I) : _root_.Representation k G ↥(S i).obj :=
   _root_.Representation.ofModule' ↥(S i).obj
 
-/-- **The projective character `Φ`.** The projective character of the indecomposable projective
-`k[G]`-module `P i` is its Brauer character: the function `G → L` recording the eigenvalue data
-of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of unity.
-It is the restriction to the `p`-regular elements of the ordinary character of any lift of
-`P i` to a `p`-modular system. -/
+/-- **The projective character `Φ`.** The projective character of the finite projective
+`k[G]`-module `P i` is its Brauer character: the function `G → L` recording the eigenvalue
+data of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of
+unity. For the projective cover of a simple module this is the function `Φ_φ` of Webb's §9.5
+and §10.2: under the admissibility condition of §2.1 (the order of every `p`-regular element
+divides `m`) it is the restriction to the `p`-regular elements of the ordinary character of
+any lift of `P i` to a `p`-modular system; for inadmissible `m` the eigenvalues outside the
+`m`-th roots of unity are truncated by the lift along `τ`. -/
 noncomputable def projectiveCharacter (i : I) : G → L :=
   (projectiveRep P i).brauerCharacter p τ
+
+omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
+  [IsArtinianRing (MonoidAlgebra k G)] in
+/-- The projective character is the Brauer character of the projective module. -/
+theorem projectiveCharacter_def (i : I) :
+    projectiveCharacter (p := p) τ P i = (projectiveRep P i).brauerCharacter p τ := by
+  simp [projectiveCharacter]
 
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
   [IsArtinianRing (MonoidAlgebra k G)] in
@@ -491,11 +524,30 @@ theorem projectiveCharacter_one (i : I) :
     projectiveCharacter (p := p) τ P i 1 = (Module.finrank k ↥(P i).obj : L) :=
   _root_.Representation.brauerCharacter_one p τ _
 
+omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
+  [IsArtinianRing (MonoidAlgebra k G)] in
+/-- **Values are sums of roots of unity.** Under the admissibility condition of §2.1 — the
+order of every `p`-regular element divides `m` — and when `k` contains a primitive `m`-th
+root of unity, the value of a projective character at a `p`-regular element is a sum of
+`m`-th roots of unity of `L`, one for each dimension of the projective module: no eigenvalue
+of a `p`-regular element is truncated by the lift along `τ`. It is under this condition that
+the projective character agrees with the ordinary character of a lift of the projective
+module to a `p`-modular system, through
+`Representation.brauerCharacter_baseChange_eq_character`. -/
+theorem projectiveCharacter_eq_sum_rootsOfUnity [HasEnoughRootsOfUnity k m]
+    (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) (i : I) {g : G}
+    (hg : p.Coprime (orderOf g)) :
+    ∃ ζ : Fin (Module.finrank k ↥(P i).obj) → rootsOfUnity m L,
+      projectiveCharacter (p := p) τ P i g = ∑ j, ((ζ j : Lˣ) : L) :=
+  _root_.Representation.exists_brauerCharacter_eq_sum p τ _ hg (hdvd g hg)
+
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
 /-- **Expansion of a projective character in the irreducible Brauer characters.** The projective
 character of the projective cover `P j` is the sum over the simple modules `S i` of the Cartan
 matrix entry `C i j`, times the irreducible Brauer character of `S i`. This is the `p`-regular
-shadow of the identity `Φ j = ∑ χ, d χ j • χ` over a `p`-modular system: expanding each ordinary
+shadow of the identity `Φ j = ∑ χ, d χ j • χ` over a `p`-modular system (under the
+admissibility condition of §2.1, as in `TauCeti.projectiveCharacter_eq_sum_rootsOfUnity`):
+expanding each ordinary
 character `χ` on the `p`-regular elements in the irreducible Brauer characters turns the
 decomposition numbers `d χ j` into the Cartan entries `∑ χ, d χ i • d χ j = (Dᵀ D) i j`. -/
 theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
@@ -535,6 +587,8 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul [Finite G]
         (TauCeti.Representation.ofModule'AsModuleEquiv ↥(S i).obj))
   have key := _root_.Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity
     p τ hpair hcomp g (ρ := projectiveRep P j) (σ := simpleRep S)
+  -- Unfold `projectiveCharacter` (by `projectiveCharacter_def`) to the Brauer character
+  -- of `projectiveRep P j`, the form in which the expansion applies.
   change (projectiveRep P j).brauerCharacter p τ g = _
   rw [key]
   apply Finset.sum_congr rfl
