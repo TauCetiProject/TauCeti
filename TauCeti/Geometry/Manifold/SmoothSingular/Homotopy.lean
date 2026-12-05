@@ -366,8 +366,8 @@ theorem smoothSingularChainHomotopyOfRealProd_hom {C : Type*} [Category C] [Prea
 theorem smoothSingularChainHomotopyOfRealProd_comp_hom {C : Type*} [Category C] [Preadditive C]
     [HasCoproducts.{u} C] {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
     [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {P : Type u} [TopologicalSpace P]
-    [ChartedSpace H'' P] {φ : N → P} (hφ : ContMDiff J K ∞ φ)
-    (hF : ContMDiff (𝓘(ℝ).prod I) J ∞ F) (h₀ : ∀ x, F (0, x) = f x)
+    [ChartedSpace H'' P] {φ : N → P} (hF : ContMDiff (𝓘(ℝ).prod I) J ∞ F)
+    (hφ : ContMDiff J K ∞ φ) (h₀ : ∀ x, F (0, x) = f x)
     (h₁ : ∀ x, F (1, x) = g x) (R : C) (p q : ℕ) :
     ((hφ.comp hF).smoothSingularChainHomotopyOfRealProd (f := φ ∘ f) (g := φ ∘ g)
         (fun x ↦ congrArg φ (h₀ x)) (fun x ↦ congrArg φ (h₁ x)) R).hom p q =

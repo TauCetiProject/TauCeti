@@ -120,7 +120,7 @@ private theorem integrationCochain_mpullback_prodMk_zero_hom_id {n : ℕ}
     (R := R) (hc₀.comp contMDiff_id) (f := (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ∘
       fun x ↦ ((0 : ℝ), x)) (g := (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ∘ fun x ↦ ((1 : ℝ), x))
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) α
-  rw [ContMDiff.smoothSingularChainHomotopyOfRealProd_comp_hom hc₀ contMDiff_id
+  rw [ContMDiff.smoothSingularChainHomotopyOfRealProd_comp_hom contMDiff_id hc₀
     (f := fun x ↦ ((0 : ℝ), x)) (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl)] at hzero
   rw [← integrationCochain_chainComplexMap_apply hc₀ α]
   exact congrArg (fun u ↦ u.hom c) hzero
@@ -134,8 +134,7 @@ private theorem homotopyOperator_mpullback_mpullback_prodMk_zero {k : ℕ}
         (mpullback (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) α)) = 0 := by
   have hj : MDifferentiable (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I)
       fun p : M × Icc (0 : ℝ) 1 ↦ ((p.2 : ℝ), p.1) :=
-    ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst).mdifferentiable
-      (n := 1) one_ne_zero
+    contMDiff_subtypeVal_snd_prodMk_fst.mdifferentiable (n := 1) one_ne_zero
   have hc₀ : MDifferentiable (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) fun p : ℝ × M ↦ ((0 : ℝ), p.2) :=
     (contMDiff_const.prodMk contMDiff_snd).mdifferentiable (n := 1) one_ne_zero
   rw [← mpullback_comp hj hc₀]
@@ -230,7 +229,7 @@ private theorem integrationCochain_hom_id_iCycles {n : ℕ}
   obtain ⟨β, hβ, hdβ⟩ := exists_eq_mextDeriv_add_mpullback_prodMk_zero hψ hdψ
   have hj : ContMDiff (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I) 2
       fun p : M × Icc (0 : ℝ) 1 ↦ ((p.2 : ℝ), p.1) :=
-    (contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst
+    contMDiff_subtypeVal_snd_prodMk_fst
   have hc₀ψ : IsSmoothForm (𝓘(ℝ).prod I) 0 (mpullback (𝓘(ℝ).prod I) (𝓘(ℝ).prod I)
       (fun p : ℝ × M ↦ ((0 : ℝ), p.2)) ψ) :=
     (hψ.of_le (by simp)).mpullback (contMDiff_const.prodMk contMDiff_snd)
@@ -272,13 +271,16 @@ theorem integrationCochain_smoothSingularChainHomotopyOfRealProd_hom_iCycles [Is
   have hF₂ : ContMDiff (𝓘(ℝ).prod I) J 2 F := hF.of_le (by simp)
   have hj : MDifferentiable (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I)
       fun p : M × Icc (0 : ℝ) 1 ↦ ((p.2 : ℝ), p.1) :=
-    ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst).mdifferentiable
-      (n := ∞) (by simp)
+    contMDiff_subtypeVal_snd_prodMk_fst.mdifferentiable (n := ∞) (by simp)
   -- The prism under `F` is the image under `F` of the prism under the identity of `ℝ × M`.
-  have key := ContMDiff.smoothSingularChainHomotopyOfRealProd_comp_hom hF
-    (contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M))
+  have key := ContMDiff.smoothSingularChainHomotopyOfRealProd_comp_hom
+    (contMDiff_id : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) ∞ (id : ℝ × M → ℝ × M)) hF
     (f := fun x ↦ ((0 : ℝ), x)) (g := fun x ↦ ((1 : ℝ), x)) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (ModuleCat.of R R) n (n + 1)
+  -- `key` is stated for the homotopy `F ∘ id` with endpoints `F ∘ fun x ↦ (0, x)` and
+  -- `F ∘ fun x ↦ (1, x)`, which unfold by definition of composition to `F`, `fun x ↦ F (0, x)` and
+  -- `fun x ↦ F (1, x)`; the smoothness and endpoint proofs agree by proof irrelevance. So `show`
+  -- restates `key` with the left-hand side of the goal, by definitional unfolding.
   rw [show (hF.smoothSingularChainHomotopyOfRealProd h₀ h₁ (ModuleCat.of R R)).hom n (n + 1) = _
     from key, ModuleCat.hom_comp, LinearMap.comp_apply, integrationCochain_chainComplexMap_apply,
     integrationCochain_hom_id_iCycles (hφ.mpullback hF₂)

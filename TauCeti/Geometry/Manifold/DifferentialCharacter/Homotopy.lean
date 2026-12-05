@@ -69,7 +69,7 @@ theorem pullback_sub_pullback {f g : M → N} (hf : ContMDiff I J ∞ f) (hg : C
     (h₁ : ∀ x, F (1, x) = g x) (χ : differentialCharacters J N k) :
     pullback hg χ - pullback hf χ = ofForm (homotopyOperatorₗ
       (SmoothForm.mpullback (fun p : M × Icc (0 : ℝ) 1 ↦ F ((p.2 : ℝ), p.1))
-        (hF.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst))
+        (hF.comp contMDiff_subtypeVal_snd_prodMk_fst)
         (curvature χ))) := by
   ext z
   -- On the cycle `z`, `f z - g z` is the boundary of the prism of `z` under `F`, over which the
