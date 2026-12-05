@@ -46,7 +46,9 @@ conventions for `hausdorffDist` and for the real supremum of an unbounded family
 A `K`-Lipschitz map with `K ≠ 0` multiplies the extended distance from a point to a set, and the
 Hausdorff extended distance between two sets, by at most `K`
 (`LipschitzWith.infEDist_image_le`, `LipschitzWith.hausdorffEDist_image_le`). This is what makes
-the union-of-images operator of an iterated function system a contraction.
+the union-of-images operator of an iterated function system a contraction. Between pseudometric
+spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
+`infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
 
 A continuous map from a nonempty compact space into a pseudometric space has a nearest point to
 every point: some value of the map minimises the distance to it
@@ -238,6 +240,20 @@ theorem hausdorffEDist_image_le (hf : LipschitzWith K f) (hK : K ≠ 0) (s t : S
   · rw [hausdorffEDist_comm]
     exact (hf.infEDist_image_le hK x s).trans
       (mul_le_mul_right (infEDist_le_hausdorffEDist_of_mem hx) _)
+
+end LipschitzWith
+
+namespace LipschitzWith
+
+open Metric
+
+/-- A `K`-Lipschitz map sending a nonempty set `s` into `t` multiplies the distance to the set by
+at most `K`: `infDist (f x) t ≤ K * infDist x s`. Nonemptiness of `s` is needed, since
+`infDist x ∅ = 0`. -/
+theorem infDist_le_mul_infDist_of_mapsTo {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) {s : Set X} {t : Set Y}
+    (hst : MapsTo f s t) (hs : s.Nonempty) (x : X) : infDist (f x) t ≤ K * infDist x s :=
+  le_mul_infDist hs fun _ hy ↦ (infDist_le_dist_of_mem (hst hy)).trans (hf.dist_le_mul _ _)
 
 end LipschitzWith
 
