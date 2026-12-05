@@ -822,6 +822,19 @@ theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
     beta_reduce
     rw [hJ])
 
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so the `(0,1)`-part of an `F`-valued one-form is its complex antilinear part
+`ContinuousLinearMap.complexAntilinearPartL`, at every point. -/
+theorem SmoothAlmostComplexStructure.zeroOnePart_ofComplexManifold {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] {x : M}
+    (η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Bundle.Trivial M F x) :
+    (ofComplexManifold ℂ M).zeroOnePart η =
+      ContinuousLinearMap.complexAntilinearPartL (E := ℂ) (F := F) η := by
+  ext v
+  rw [zeroOnePart_apply, ofComplexManifold_apply_tangentSpace]
+  exact (ContinuousLinearMap.complexAntilinearPartL_apply_apply (E := ℂ) (F := F) η v).symm
+
 namespace SmoothAlmostComplexStructure.IsZeroOneForm
 
 omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
