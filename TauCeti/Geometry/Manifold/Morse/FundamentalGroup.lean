@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.FundamentalGroup.RelCWComplex
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Exhaustion
 public import TauCeti.Geometry.Manifold.Morse.RelCWComplex
 
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
