@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.SchurTest
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -340,28 +341,26 @@ theorem exists_eLpNorm_setIntegral_mul_le_of_abs_le {K : E → ℝ} (hK : Locall
       eLpNorm (fun x ↦ ∫ y in s, G x y * g y ∂μ) 1 (μ.restrict s) ≤
         M * eLpNorm g 1 (μ.restrict s) := by
   obtain ⟨R, hR⟩ := hsb.subset_closedBall 0
-  refine ⟨(∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s,
-    (ENNReal.add_lt_top.2 ⟨(hK.integrableOn_isCompact (isCompact_closedBall _ _)).2,
+  set B := (∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s
+  refine ⟨B, (ENNReal.add_lt_top.2 ⟨(hK.integrableOn_isCompact (isCompact_closedBall _ _)).2,
       ENNReal.mul_lt_top eNorm_lt_top hsb.measure_lt_top⟩).ne, fun g hg ↦ ?_⟩
-  have hGg : AEStronglyMeasurable (Function.uncurry fun x y ↦ G x y * g y)
-      ((μ.restrict s).prod (μ.restrict s)) :=
-    hGm.mul hg.comp_snd
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hsb.measure_lt_top.ne
   have hint : AEStronglyMeasurable (fun x ↦ ∫ y in s, G x y * g y ∂μ) (μ.restrict s) :=
-    hGg.integral_prod_right'
-  rw [eLpNorm_one_eq_lintegral_eNorm hint, eLpNorm_one_eq_lintegral_eNorm hg]
-  calc ∫⁻ x in s, ‖∫ y in s, G x y * g y ∂μ‖ₑ ∂μ
-      ≤ ∫⁻ x in s, ∫⁻ y in s, ‖G x y * g y‖ₑ ∂μ ∂μ :=
-        lintegral_mono fun x ↦ eNorm_integral_le_lintegral_eNorm _
-    _ = ∫⁻ y in s, (∫⁻ x in s, ‖G x y‖ₑ ∂μ) * ‖g y‖ₑ ∂μ := by
-        rw [lintegral_lintegral_swap hGg.eNorm]
-        refine lintegral_congr fun y ↦ ?_
-        simp_rw [eNorm_mul]
-        exact lintegral_mul_const' _ _ eNorm_ne_top
-    _ ≤ _ := by
-        rw [← lintegral_const_mul'' _ hg.aemeasurable.eNorm]
-        refine setLIntegral_mono' hs fun y hy ↦ ?_
-        gcongr
-        exact setLIntegral_enorm_le_of_abs_le hs hR hG hy
+    (hGm.mul hg.comp_snd).integral_prod_right'
+  have hB : ∀ᵐ y ∂μ.restrict s, ∫⁻ x in s, ‖G x y‖ₑ ∂μ ≤ B := by
+    filter_upwards [ae_restrict_mem hs] with y hy
+    exact setLIntegral_enorm_le_of_abs_le hs hR hG hy
+  calc eLpNorm (fun x ↦ ∫ y in s, G x y * g y ∂μ) 1 (μ.restrict s)
+      ≤ eLpNorm (fun x ↦ ∫⁻ y in s, ‖G x y‖ₑ * ‖g y‖ₑ ∂μ) 1 (μ.restrict s) :=
+        eLpNorm_mono_eNorm hint fun x ↦ by
+          rw [eNorm_eq_self]
+          simpa only [eNorm_mul] using eNorm_integral_le_lintegral_eNorm (fun y ↦ G x y * g y)
+    _ ≤ ⊤ ^ (1 - (1 : ENNReal).toReal⁻¹) * B ^ (1 : ENNReal).toReal⁻¹ *
+          eLpNorm (fun y ↦ ‖g y‖ₑ) 1 (μ.restrict s) :=
+        TauCeti.eLpNorm_lintegral_mul_le (k := fun x y ↦ ‖G x y‖ₑ) hGm.eNorm
+          hg.aemeasurable.eNorm le_rfl (ae_of_all _ fun _ ↦ le_top) hB
+    _ = B * eLpNorm g 1 (μ.restrict s) := by
+        simp [eLpNorm_eNorm _ hg]
 
 end LocallyIntegrable
 
