@@ -130,7 +130,7 @@ private theorem isSmoothForm_wedge_angleForm {ψ z₀ z₁ : M → ℝ} (hψ : C
     rfl
   · have : IsManifold I (1 + 1) M := inferInstanceAs (IsManifold I 2 M)
     have hdz (j : M → ℝ) (hj : ContMDiffAt I 𝓘(ℝ) 2 j y) :=
-      (contMDiffAt_mextDeriv_ofFunction (n := 1) hj).of_le zero_le_one
+      (hj.contMDiffAt_mextDeriv_ofFunction (n := 1)).of_le zero_le_one
     rw [RoughForm.wedge_def]
     exact ((IsSmoothForm.continuous_mextDeriv (isSmoothForm_ofFunction_iff.2 hψ)).contMDiff
       y).wedgeWith_form _ (((hz₀.of_le (by norm_num)).smul_section (hdz z₁ hz₁)).sub_section
@@ -280,12 +280,12 @@ private theorem lt_of_forall_mem_closedBall_eq_one {U : Set (EuclideanSpace ℝ 
     (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
     (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) : r < b := by
   have hlt {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ U) (h : ψ (g x) = 1) : ‖x‖ < b := by
-    obtain ⟨y, hy, hyx⟩ := hψb (subset_tsupport _ (show ψ (g x) ≠ 0 by simp [h]))
+    obtain ⟨y, hy, hyx⟩ := hψb (subset_tsupport _ (Function.mem_support.2 (h.trans_ne one_ne_zero)))
     rw [← hginj (hbU (ball_subset_closedBall hy)) hx hyx]
     simpa using hy
   have hb : 0 < b := by
     obtain ⟨y, hy, -⟩ := hψb (subset_tsupport _
-      (show ψ (g 0) ≠ 0 by simp [hψr 0 (mem_closedBall_self hr.le)]))
+      (Function.mem_support.2 ((hψr 0 (mem_closedBall_self hr.le)).trans_ne one_ne_zero)))
     exact (norm_nonneg y).trans_lt (by simpa using hy)
   -- Otherwise the point `b ∈ ℝ²` of norm `b` would lie in `closedBall 0 r`, where `ψ ∘ g = 1`.
   by_contra hbr
