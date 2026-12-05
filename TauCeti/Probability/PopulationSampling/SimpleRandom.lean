@@ -10,6 +10,8 @@ public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.PopulationSampling.Finite
+import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
 import TauCeti.Probability.PopulationSampling.Reindex
@@ -51,23 +53,32 @@ namespace TauCeti.Probability
 def sampleImage {ι α : Type*} [Finite ι] (x : ι → α) : Finset α :=
   (Set.finite_range x).toFinset
 
+/-- The sample image, viewed as a set, is the range of the sample. -/
+@[simp, norm_cast] theorem coe_sampleImage {ι α : Type*} [Finite ι] (x : ι → α) :
+    (sampleImage x : Set α) = Set.range x :=
+  (Set.finite_range x).coe_toFinset
+
 /-- Membership in the sample image means that some draw takes that value. -/
-@[simp] theorem sampleImage_mem_iff {ι α : Type*} [Finite ι] {x : ι → α} {a : α} :
+@[simp] theorem mem_sampleImage {ι α : Type*} [Finite ι] {x : ι → α} {a : α} :
     a ∈ sampleImage x ↔ ∃ i, x i = a := by
   simp [sampleImage, Set.mem_range]
 
+/-- On a fintype, the sample image is the finset image of all draw indices. -/
+theorem sampleImage_eq_image {ι α : Type*} [Fintype ι] [DecidableEq α] (x : ι → α) :
+    sampleImage x = univ.image x :=
+  Set.Finite.toFinset_range x (Set.finite_range x)
+
 /-- An injective sample has as many values as draws. -/
-theorem sampleImage_card_of_injective {ι α : Type*} [Fintype ι] {x : ι → α}
+theorem card_sampleImage_of_injective {ι α : Type*} [Fintype ι] {x : ι → α}
     (hx : Function.Injective x) : (sampleImage x).card = Fintype.card ι := by
   classical
-  have he : sampleImage x = univ.image x := by ext; simp
-  rw [he, card_image_of_injective univ hx, card_univ]
+  rw [sampleImage_eq_image, card_image_of_injective univ hx, card_univ]
 
 /-- Taking the image set commutes with applying an embedding to every draw. -/
 theorem sampleImage_comp_embedding {ι α β : Type*} [Finite ι] (f : α ↪ β) (x : ι → α) :
     sampleImage (f ∘ x) = (sampleImage x).map f := by
   ext b
-  simp only [Function.comp_apply, sampleImage_mem_iff, mem_map]
+  simp only [Function.comp_apply, mem_sampleImage, mem_map]
   constructor
   · rintro ⟨i, rfl⟩
     exact ⟨x i, ⟨i, rfl⟩, rfl⟩
@@ -84,7 +95,7 @@ private theorem surjOn_sampleImage_injective {ι κ : Type*} [Fintype ι] :
   let e : ι ≃ t := Fintype.equivOfCardEq hc
   refine ⟨fun i ↦ (e i : κ), Subtype.val_injective.comp e.injective, ?_⟩
   ext k
-  rw [sampleImage_mem_iff]
+  rw [mem_sampleImage]
   exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hk ↦ ⟨e.symm ⟨k, hk⟩, by simp⟩⟩
 
 /-- Forgetting the order of samples from the identity population gives the simple random
@@ -105,10 +116,11 @@ theorem map_sampleImage_sampleWithoutReplacement_dirac_id {ι κ : Type*} [Finty
       let : MeasurableSingletonClass (Equiv.Perm κ) := ⟨fun _ ↦ trivial⟩
       rw [← map_readPopulation_comp_uniformOn_perm id e,
         Measure.map_map (measurable_of_countable _) (measurable_of_countable _)]
-      change ((uniformOn Set.univ : Measure (Equiv.Perm κ)).map
-        (fun σ ↦ sampleImage ((σ.toEmbedding : κ → κ) ∘ e))) = _
-      simp_rw [sampleImage_comp_embedding]
-      rw [(sampleImage e).map_uniformOn_perm, sampleImage_card_of_injective e.injective]
+      have hmap : sampleImage ∘ (fun (σ : Equiv.Perm κ) i ↦ id (σ (e i))) =
+          fun σ ↦ (sampleImage e).map σ.toEmbedding := by
+        funext σ
+        exact sampleImage_comp_embedding σ.toEmbedding e
+      rw [hmap, (sampleImage e).map_uniformOn_perm, card_sampleImage_of_injective e.injective]
     · have hs : Set.powersetCard κ (Fintype.card ι) = ∅ := by
         refine Set.eq_empty_iff_forall_notMem.2 fun t ht ↦ hn ?_
         exact (Set.powersetCard.mem_iff.mp ht).symm.trans_le t.card_le_univ
@@ -126,14 +138,13 @@ theorem map_sampleImage_sampleWithoutReplacement_dirac_id {ι κ : Type*} [Finty
       have ht : Set.powersetCard κ (Fintype.card ι) = {∅} := by
         ext t
         simp [Set.powersetCard.mem_iff]
-      have hmass : ((uniformOn (Set.univ : Set (ι → κ))).prod
-          (Measure.dirac (id : κ → κ))) Set.univ = 1 := by
-        rw [← Set.univ_prod_univ, Measure.prod_prod, measure_univ, measure_univ, one_mul]
-      rw [sampleWithoutReplacement_def, samplePopulation_def, hsel, hconst, Measure.map_const,
-        hmass, one_smul,
-        Measure.map_dirac, hx, ht, ← Finset.coe_singleton,
-        Finset.uniformOn_coe_finset_eq_uniformOfFinset]
-      simp [Measure.uniformOfFinset]
+      have hsample : sampleWithoutReplacement (ι := ι) (Measure.dirac (id : κ → κ)) =
+          Measure.dirac x := by
+        rw [sampleWithoutReplacement_def, samplePopulation_def, hsel, hconst]
+        simp
+      rw [hsample, Measure.map_dirac, hx, ht]
+      ext A _
+      simp [uniformOn_singleton, Measure.dirac_apply, Set.indicator_apply]
     · have : NeZero (Fintype.card ι) := ⟨h⟩
       have ht : (Set.powersetCard κ (Fintype.card ι)).Infinite :=
         Set.infinite_coe_iff.mp inferInstance
@@ -163,20 +174,14 @@ private theorem normalized_card_filter_powersetCard_subset {s t : Finset α}
   simpa only [ENNReal.toReal_div, ENNReal.toReal_natCast] using congrArg ENNReal.toReal hprob
 
 open Classical in
-private theorem normalized_card_filter_mem {s : Finset α} {i : α}
-    (hi : i ∈ s) {n : ℕ} (hn : n ≤ s.card) :
-    (#((s.powersetCard n).filter (i ∈ ·)) : ℝ) / s.card.choose n = (n : ℝ) / s.card := by
-  simpa only [singleton_subset_iff, card_singleton, Nat.choose_one_right] using
-    (normalized_card_filter_powersetCard_subset (t := {i}) (singleton_subset_iff.mpr hi) hn)
-
-open Classical in
 private theorem normalized_card_filter_mem_mem {s : Finset α} {i j : α}
     (hi : i ∈ s) (hj : j ∈ s) {n : ℕ} (hn : n ≤ s.card) :
     (#((s.powersetCard n).filter (fun t ↦ i ∈ t ∧ j ∈ t)) : ℝ) / s.card.choose n =
       if i = j then (n : ℝ) / s.card else (n.choose 2 : ℝ) / s.card.choose 2 := by
   by_cases hij : i = j
   · subst j
-    simpa using normalized_card_filter_mem hi hn
+    simpa using
+      (normalized_card_filter_powersetCard_subset (t := {i}) (singleton_subset_iff.mpr hi) hn)
   · have hpair : ({i, j} : Finset α) ⊆ s := insert_subset hi (singleton_subset_iff.mpr hj)
     simpa [hij, insert_subset_iff] using normalized_card_filter_powersetCard_subset hpair hn
 
@@ -209,15 +214,6 @@ private theorem sum_mul_sum_with_diagonal (s : Finset α) (w z : α → ℝ) (p 
   rw [← sum_mul, hdiag]
   ring
 
-private theorem sum_sub_expect_eq_zero (s : Finset α) (w : α → ℝ) :
-    (∑ i ∈ s, (w i - 𝔼 j ∈ s, w j)) = 0 := by
-  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, Finset.expect_eq_sum_div_card]
-  by_cases hs : s = ∅
-  · simp [hs]
-  · have hs₀ : (s.card : ℝ) ≠ 0 := by
-      exact_mod_cast card_ne_zero.mpr (ne_empty_iff_nonempty.mp hs)
-    rw [mul_comm, div_mul_cancel₀ _ hs₀, sub_self]
-
 private theorem expect_sub_expect_eq_sum_centered_div
     {s t : Finset α} (w : α → ℝ) {n : ℕ} (ht : t.card = n) (h0 : 0 < n) :
     (𝔼 i ∈ t, w i) - (𝔼 i ∈ s, w i) =
@@ -225,14 +221,6 @@ private theorem expect_sub_expect_eq_sum_centered_div
   have hnr : (n : ℝ) ≠ 0 := by exact_mod_cast h0.ne'
   rw [Finset.expect_eq_sum_div_card t, sum_sub_distrib, sum_const, nsmul_eq_mul,
     ht, sub_div, mul_comm (n : ℝ), mul_div_cancel_right₀ _ hnr]
-
-private theorem choose_two_div_choose_two {n N : ℕ} :
-    (n.choose 2 : ℝ) / N.choose 2 =
-      (n : ℝ) * ((n - 1 : ℕ) : ℝ) / ((N : ℝ) * ((N - 1 : ℕ) : ℝ)) := by
-  have hid (m : ℕ) : (m.choose 2 : ℝ) * 2 = (m : ℝ) * ((m - 1 : ℕ) : ℝ) := by
-    exact_mod_cast (show m.choose 2 * 2 = m * (m - 1) by
-      rw [Nat.choose_two_right, Nat.div_mul_cancel m.even_mul_pred_self.two_dvd])
-  rw [← hid n, ← hid N, mul_div_mul_right _ _ (by norm_num)]
 
 private theorem finite_population_correction {n N : ℕ} (hn : n ≤ N)
     (h1 : n = 1 → N ≠ 1) :
@@ -250,8 +238,8 @@ private theorem finite_population_correction {n N : ℕ} (hn : n ≤ N)
       exact h1 (by omega) hN₁
     have hN₂ : (2 : ℝ) ≤ N := by exact_mod_cast hN
     linarith
-  rw [choose_two_div_choose_two, Nat.cast_sub hn, Nat.cast_sub (by omega : 1 ≤ n),
-    Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one]
+  rw [Nat.cast_choose_two, Nat.cast_choose_two, div_div_div_cancel_right₀ two_ne_zero,
+    Nat.cast_sub hn, Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one]
   field_simp [hnr, hNr, hNr₁]
   ring
 
@@ -259,24 +247,34 @@ section Moments
 
 variable [MeasurableSpace (Finset α)] [MeasurableSingletonClass (Finset α)]
 
+private theorem integral_uniformOn_powersetCard_eq_div (s : Finset α) (n : ℕ)
+    {f g : Finset α → ℝ} {c : ℝ} (h : ∀ t ∈ s.powersetCard n, f t = g t / c) :
+    (∫ t, f t ∂uniformOn (s.powersetCard n : Set (Finset α))) =
+      (∫ t, g t ∂uniformOn (s.powersetCard n : Set (Finset α))) / c := by
+  rw [← integral_div]
+  exact integral_congr_ae (ae_cond_of_forall_mem (s.powersetCard n).measurableSet h)
+
 /-- The expected sum of the values in an attainable sample is the size of the sample times
 the population mean. Zero draws and the empty population are included. -/
 theorem integral_sum_uniformOn_powersetCard (s : Finset α) (w : α → ℝ)
     {n : ℕ} (hn : n ≤ s.card) :
     (∫ t, (∑ i ∈ t, w i) ∂uniformOn (s.powersetCard n : Set (Finset α))) =
       n * (𝔼 i ∈ s, w i) := by
-  classical
-  rw [Finset.integral_uniformOn_finset, card_powersetCard, smul_eq_mul,
-    Finset.expect_eq_sum_div_card]
-  have hre : (∑ t ∈ s.powersetCard n, ∑ i ∈ t, w i) =
-      ∑ i ∈ s, ∑ t ∈ s.powersetCard n, if i ∈ t then w i else 0 := by
-    rw [sum_comm]
-    refine sum_congr rfl fun t ht ↦ ?_
-    rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.mpr (mem_powersetCard.mp ht).1]
-  rw [hre, mul_sum, ← mul_div_assoc, mul_div_right_comm, mul_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [← sum_filter, sum_const, nsmul_eq_mul, ← mul_assoc, ← div_eq_inv_mul,
-    normalized_card_filter_mem hi hn]
+  rcases Nat.eq_zero_or_pos n with rfl | h0
+  · simp [Finset.integral_uniformOn_finset, -Finset.coe_singleton]
+  have hs : 0 < s.card := h0.trans_le hn
+  have hchoose : s.card * (s.card - 1).choose (n - 1) = s.card.choose n * n := by
+    simpa only [Nat.sub_add_cancel hs, Nat.sub_add_cancel h0] using
+      Nat.add_one_mul_choose_eq (s.card - 1) (n - 1)
+  have hratio : ((s.card - 1).choose (n - 1) : ℝ) / s.card.choose n = (n : ℝ) / s.card := by
+    have hc : (s.card.choose n : ℝ) ≠ 0 := by exact_mod_cast Nat.choose_ne_zero hn
+    have hs' : (s.card : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
+    apply (div_eq_div_iff hc hs').2
+    rw [mul_comm _ (s.card : ℝ), mul_comm (n : ℝ)]
+    exact_mod_cast hchoose
+  rw [Finset.integral_uniformOn_finset, card_powersetCard, sum_powersetCard_sum h0, smul_eq_mul,
+    nsmul_eq_mul, ← mul_assoc, ← div_eq_inv_mul, hratio, Finset.expect_eq_sum_div_card]
+  ring
 
 /-- Under simple random sampling with a positive attainable size, the sample mean is
 unbiased for the population mean. -/
@@ -287,12 +285,8 @@ theorem integral_expect_uniformOn_powersetCard (s : Finset α) (w : α → ℝ)
   have hnr : (n : ℝ) ≠ 0 := by exact_mod_cast h0.ne'
   calc
     _ = (∫ t, (∑ i ∈ t, w i) ∂uniformOn (s.powersetCard n : Set (Finset α))) / n := by
-      rw [Finset.integral_uniformOn_finset, Finset.integral_uniformOn_finset]
-      simp only [smul_eq_mul, mul_div_assoc]
-      congr 1
-      rw [Finset.sum_div]
-      exact sum_congr rfl fun t ht ↦ by
-        rw [Finset.expect_eq_sum_div_card, (mem_powersetCard.mp ht).2]
+      refine integral_uniformOn_powersetCard_eq_div s n fun t ht ↦ ?_
+      rw [Finset.expect_eq_sum_div_card, (mem_powersetCard.mp ht).2]
     _ = _ := by
       rw [integral_sum_uniformOn_powersetCard s w hn, mul_comm, mul_div_cancel_right₀ _ hnr]
 
@@ -332,12 +326,11 @@ theorem covariance_expect_uniformOn_powersetCard (s : Finset α) (w z : α → �
         ((∑ i ∈ s, (w i - 𝔼 j ∈ s, w j) * (z i - 𝔼 j ∈ s, z j)) / ((s.card - 1 : ℕ) : ℝ)) := by
   classical
   rcases Nat.eq_zero_or_pos n with rfl | h0
-  · simp only [powersetCard_zero, covariance, Finset.integral_uniformOn_finset, card_singleton,
-      Nat.cast_one, inv_one, one_smul, sum_singleton, sub_self, zero_mul, Nat.cast_zero, div_zero]
+  · simp [covariance, Finset.integral_uniformOn_finset, -Finset.coe_singleton]
   rcases lt_trichotomy n s.card with hlt | he | hgt
   · let w' i := w i - 𝔼 j ∈ s, w j
     let z' i := z i - 𝔼 j ∈ s, z j
-    let μ := uniformOn (s.powersetCard n : Set (Finset α))
+    set μ := uniformOn (s.powersetCard n : Set (Finset α)) with hμ
     have hew : μ[fun t ↦ 𝔼 i ∈ t, w i] = 𝔼 i ∈ s, w i :=
       integral_expect_uniformOn_powersetCard s w h0 hlt.le
     have hez : μ[fun t ↦ 𝔼 i ∈ t, z i] = 𝔼 i ∈ s, z i :=
@@ -346,26 +339,21 @@ theorem covariance_expect_uniformOn_powersetCard (s : Finset α) (w z : α → �
     have he :
         (∫ t, ((𝔼 i ∈ t, w i) - (𝔼 i ∈ s, w i)) * ((𝔼 i ∈ t, z i) - (𝔼 i ∈ s, z i)) ∂μ) =
           (∫ t, (∑ i ∈ t, w' i) * (∑ i ∈ t, z' i) ∂μ) / ((n : ℝ) * n) := by
-      dsimp only [μ]
-      rw [Finset.integral_uniformOn_finset, Finset.integral_uniformOn_finset]
-      simp only [smul_eq_mul, mul_div_assoc]
-      congr 1
-      rw [sum_div]
-      refine sum_congr rfl fun t ht ↦ ?_
+      rw [hμ]
+      refine integral_uniformOn_powersetCard_eq_div s n fun t ht ↦ ?_
       have hcard := (mem_powersetCard.mp ht).2
       rw [expect_sub_expect_eq_sum_centered_div w hcard h0,
         expect_sub_expect_eq_sum_centered_div z hcard h0, div_mul_div_comm]
-    rw [he]
-    change ((∫ t, (∑ i ∈ t, w' i) * (∑ i ∈ t, z' i)
-      ∂uniformOn (s.powersetCard n : Set (Finset α))) / ((n : ℝ) * n)) = _
-    rw [integral_mul_sums_uniformOn_powersetCard s w' z' hlt.le]
-    have hx : ∑ i ∈ s, w' i = 0 := sum_sub_expect_eq_zero s w
+    rw [he, hμ, integral_mul_sums_uniformOn_powersetCard s w' z' hlt.le]
+    have hx : ∑ i ∈ s, w' i = 0 := by
+      rw [← sum_coe_sort s w']
+      simpa only [w', Fintype.balance_apply, Fintype.expect_eq_sum_div_card,
+        Finset.expect_eq_sum_div_card, card_univ, Fintype.card_coe, sum_coe_sort] using
+        Fintype.sum_balance (fun i : s ↦ w i)
     rw [hx, mul_zero, zero_mul, zero_add, mul_div_right_comm,
       finite_population_correction hlt.le (by omega), div_mul_eq_mul_div, mul_div_assoc]
   · subst n
-    simp only [powersetCard_self, covariance, Finset.integral_uniformOn_finset, card_singleton,
-      Nat.cast_one, inv_one, one_smul, sum_singleton, sub_self, zero_mul, Nat.sub_self,
-      Nat.cast_zero, zero_div]
+    simp [covariance, Finset.integral_uniformOn_finset, -Finset.coe_singleton]
   · have hs := powersetCard_eq_empty.mpr hgt
     simp [hs, Nat.sub_eq_zero_of_le hgt.le]
 
