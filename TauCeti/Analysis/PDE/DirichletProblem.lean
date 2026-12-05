@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.Poincare
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
@@ -23,8 +25,9 @@ For a divergence-form operator
 
 whose energy form is coercive on `H¹₀(Ω)`, the homogeneous Dirichlet problem `L u = f` in `Ω`,
 `u = 0` on `∂Ω`, has a unique weak solution. This file assembles that theorem out of pieces
-that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` and its lower
-bounds from `TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, and the variational form of
+that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` from
+`TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, its lower bounds from
+`TauCeti/Analysis/PDE/EnergyForm/Garding.lean`, and the variational form of
 Lax--Milgram `IsCoercive.existsUnique_forall_eq` from
 `TauCeti/Analysis/InnerProductSpace/LaxMilgram.lean`.
 
