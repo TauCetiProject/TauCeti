@@ -24,8 +24,8 @@ the trivial `G`-action, following Feng, Galatius and Venkatesh:
 The first is the subcategory `MorphismProperty.Over` of `Over M` cut out by the morphism property
 `TauCeti.trivialKernelSurjections`, so an object `E` has middle term `E.left` and projection
 `E.hom`. Morphisms in both categories are `G`-equivariant maps over `M`, and in `C_k(G, H; M)` they
-must in addition carry one chosen section to the other. They may induce an arbitrary `k`-linear
-map on kernels.
+must in addition carry one chosen section to the other. They need not induce the identity on
+kernels; `SectionedExtension.homEquiv` below describes exactly which kernel maps arise.
 
 The section of an object `(V, π, s)` of `C_k(G, H; M)` measures the failure of `V` to split
 `G`-equivariantly by the function `α(g, m) = g • s m - s (g • m)` (`SectionedExtension.cocycle`).
@@ -330,8 +330,8 @@ lemma ρ_prodEquiv_of_mem {h : G} (hh : h ∈ H) (x : M.V × ker E.toTrivialKern
 end Cocycle
 
 /-- A morphism of extensions with chosen sections over `H`: a morphism of the underlying
-extensions carrying one chosen section to the other. It may induce any `k`-linear map on
-kernels. -/
+extensions carrying one chosen section to the other. The induced map on kernels need not be the
+identity; it must carry the cocycle of `E` to that of `E'` (see `homEquiv`). -/
 @[ext]
 structure Hom (E E' : SectionedExtension k H M) where
   /-- The underlying morphism of extensions, forgetting the sections. -/
