@@ -242,14 +242,15 @@ private lemma homOfAffinePointsOverPoint_comp
   let _ : Algebra R B := φ.hom.toAlgebra
   let _ : Algebra R C := (χ.hom.comp φ.hom).toAlgebra
   let χ' : B →ₐ[R] C := { χ.hom with commutes' := fun _ ↦ rfl }
+  -- `χ'` has underlying ring map `χ`
+  have hχ : CommRingCat.ofHom (χ' : B →+* C) = χ := CommRingCat.ofHom_hom χ
   have ha : a ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
     rw [← hφ, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  have hb : (Spec.map χ ≫ a) ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R C)) := by
-    rw [Category.assoc, ha, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
-      RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
-      CommRingCat.ofHom_hom]
-  rw [homOfAffinePointsOverPoint_eq p F _ hb, homOfAffinePointsOverPoint_eq p F _ ha]
-  -- `χ'` has underlying ring map `χ`, by structure eta
+  have hb : (Spec.map (CommRingCat.ofHom (χ' : B →+* C)) ≫ a) ≫ p =
+      Spec.map (CommRingCat.ofHom (algebraMap R C)) := by
+    simp only [hχ, Category.assoc, ha, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
+      CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
+  rw [← hχ, homOfAffinePointsOverPoint_eq p F _ hb, homOfAffinePointsOverPoint_eq p F _ ha]
   exact hF B C χ' a ha hb
 
 /-- **A morphism out of a scheme over `Spec R` from its points over `R`-algebras.** A map `F`
