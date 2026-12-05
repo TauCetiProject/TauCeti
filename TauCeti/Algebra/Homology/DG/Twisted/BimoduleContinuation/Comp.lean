@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.Basic
 public import TauCeti.Algebra.Homology.DG.Twisted.Functor
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Transpose
 
 /-!
 # Composing continuation cocycles through bimodules
@@ -174,20 +175,6 @@ section Def
 attribute [local instance 100] leftModule rightModule leftIsScalarTower rightIsScalarTower
   outerSMulCommClass
 
-/-- Two double sums of terms `a w ⊗ m w z • b z` in `N₁ ⊗_ℬ N₂`, one indexed with `w` and `z`
-swapped, cancel when their signs are opposite. This is how the actions of a twisting cocycle `mQ`
-on the right of `N₁` and on the left of `N₂` cancel when continuation and parametrized cocycles
-through `N₁` and `N₂` compose. -/
-theorem _root_.TauCeti.DGBimoduleCat.sum_sum_tmul_smul_add_sum_sum_tmul_smul_eq_zero
-    (a : Q → N₁) (b : Q → N₂) (m : Q → Q → B) (ε ε' : Q → Q → ℤˣ)
-    (hε : ∀ w z, ε w z = -ε' w z) :
-    ∑ z, ∑ w, ε w z • (tmul R B (a w) (m w z • b z) : DGBimoduleCat.tensorObj N₁ N₂) +
-      ∑ z, ∑ w, ε' z w • (tmul R B (a z) (m z w • b w) : DGBimoduleCat.tensorObj N₁ N₂) = 0 := by
-  rw [Finset.sum_comm (f := fun z w ↦ ε' z w • _), ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun z _ ↦ ?_
-  rw [← Finset.sum_add_distrib]
-  exact Finset.sum_eq_zero fun w _ ↦ by rw [hε, Units.neg_smul, neg_add_cancel]
-
 /-- The continuation equation of the matrix `Σ_z ν₁ x z ⊗ ν₂ z y`. The two sums in which `mQ`
 acts, on the right of `ν₁` and on the left of `ν₂`, cancel across the balanced tensor product. -/
 private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N₁)
@@ -228,9 +215,10 @@ private theorem continuation_comp (ν₁ : BimoduleContinuationCocycle mP mQ N�
   -- The two sums in which `mQ` acts cancel, since `(-1) ^ (ind x - indQ w - 1)` and
   -- `(-1) ^ (indQ w - ind x)` are opposite.
   linear_combination (norm := abel)
-    DGBimoduleCat.sum_sum_tmul_smul_add_sum_sum_tmul_smul_eq_zero (ν₁.ν x) (ν₂.ν · y) mQ.m
+    Finset.sum_sum_units_smul_add_sum_sum_units_smul_eq_zero Finset.univ Finset.univ
+      (fun w z ↦ (tmul R B (ν₁.ν x w) (mQ.m w z • ν₂.ν z y) : DGBimoduleCat.tensorObj N₁ N₂))
       (fun w _ ↦ (ind x - indQ w - 1).negOnePow) (fun z _ ↦ (indQ z - ind x).negOnePow)
-      fun w _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - indQ w - 1, by ring⟩
+      fun w _ _ _ ↦ Int.negOnePow_eq_neg_of_odd_sub ⟨ind x - indQ w - 1, by ring⟩
 
 /-- **The composite of two continuation cocycles through bimodules**: from continuation cocycles
 `ν₁` from `mP` to `mQ` through `N₁` and `ν₂` from `mQ` to `mS` through `N₂`, the continuation
