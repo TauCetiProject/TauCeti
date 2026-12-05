@@ -231,18 +231,6 @@ namespace AlgebraicGeometry.Scheme
 
 local notation "J[" p "]" => Scheme.Hom.ker (Scheme.fromSpecResidueField _ p)
 
-private theorem one_lt_coheight_of_ringKrullDim_stalk_eq_two {X : Scheme.{u}} {p : X}
-    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) : 1 < coheight p := by
-  rw [ringKrullDim_stalk_eq_coheight] at hdim
-  rw [WithBot.coe_injective hdim]
-  norm_num
-
-private theorem isRegular_blowup_ker_fromSpecResidueField {X : Scheme.{u}} [IsRegular X] {p : X}
-    (hp : IsClosed ({p} : Set X)) (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
-    IsRegular J[p].blowup := by
-  rw [Hom.ker_eq_vanishingIdeal_closure_range, range_fromSpecResidueField]
-  exact IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hp hdim
-
 variable (X : Scheme.{u}) [IsIntegral X] [IsNoetherian X] [IsRegular X] {p : X}
 
 /-- The Picard group after blowing up a regular integral scheme at a closed point of local
@@ -252,7 +240,7 @@ def picardPointBlowupEquiv (hp : IsClosed ({p} : Set X))
     Additive (LineBundleClass X) × ℤ ≃+ Additive (LineBundleClass J[p].blowup) :=
   have := isRegular_blowup_ker_fromSpecResidueField hp hdim
   J[p].picardBlowupEquiv (support_ker_fromSpecResidueField_of_isClosed hp)
-    (one_lt_coheight_of_ringKrullDim_stalk_eq_two hdim)
+    (by rw [TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq hdim]; norm_num)
     (IdealSheafData.isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim)
 
 /-- The coordinates of the point-blowup equivalence use pullback in the first factor and the
@@ -277,7 +265,7 @@ theorem picardPointBlowupEquiv_symm_snd_eq_neg_intersectionNumber (hp : IsClosed
   have := isRegular_blowup_ker_fromSpecResidueField hp hdim
   IdealSheafData.picardBlowupEquiv_symm_snd_eq_neg_intersectionNumber _
     (support_ker_fromSpecResidueField_of_isClosed hp)
-    (one_lt_coheight_of_ringKrullDim_stalk_eq_two hdim)
+    (by rw [TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq hdim]; norm_num)
     (IdealSheafData.isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim)
     e he a
 

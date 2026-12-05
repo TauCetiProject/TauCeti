@@ -210,12 +210,3 @@ theorem finrank_cohomology_zero_trivial_comap_blowupToBase_eq_residueDegree
     projectiveLine.finrank_cohomology_zero_trivial, mul_one, hdeg]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
-
-namespace AlgebraicGeometry.Scheme
-
-/-- The ideal of a closed point is supported exactly at that point. -/
-theorem support_ker_fromSpecResidueField_of_isClosed {X : Scheme.{u}} {x : X}
-    (hx : IsClosed ({x} : Set X)) : ((X.fromSpecResidueField x).ker.support : Set X) = {x} := by
-  rw [Hom.support_ker, range_fromSpecResidueField, hx.closure_eq]
-
-end AlgebraicGeometry.Scheme

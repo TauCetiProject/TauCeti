@@ -126,8 +126,9 @@ theorem isProjectiveOver_blowup_of_isAffine [IsAffine X]
   exact Scheme.IsProjectiveOver.of_isClosedImmersion _ e.inv
 
 /-- **The blowup of a projective scheme along a proper blowup morphism is projective.**
-In particular, this applies when the ideal sheaf is of finite type or the base scheme is
-locally Noetherian. -/
+In particular, this applies when the ideal sheaf is of finite type (the blowup morphism is then
+projective by `isProjective_blowupToBase`, hence proper) or the base scheme is locally Noetherian
+(`isProper_blowupToBase_of_isLocallyNoetherian`). -/
 theorem isProjectiveOver_blowup (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
     [X.IsProjectiveOver R] [I.blowup.Over (Spec (.of R))] [I.blowupToBase.IsOver (Spec (.of R))]
     [IsProper I.blowupToBase] : I.blowup.IsProjectiveOver R :=
