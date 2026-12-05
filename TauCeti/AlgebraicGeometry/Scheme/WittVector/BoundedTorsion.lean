@@ -42,11 +42,6 @@ affine opens by
 `AlgebraicGeometry.Scheme.IdealSheafData.mem_sections_of_forall_affineOpens` and
 `AlgebraicGeometry.Scheme.IdealSheafData.map_mem_ideal`.
 
-## Main definitions
-
-* `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafInclusion`: for `I ≤ J`, the
-  monomorphism `WI ⟶ WJ` of Witt ideal sheaves over `WO_X`.
-
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.isKilledBy_cokernel_wittIdealSheafInclusion_iff`: a
@@ -85,40 +80,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable (p : ℕ) [hp : Fact p.Prime] {X : Scheme.{u}}
-
-/-- The inclusion `WI ⟶ WJ` of Witt ideal sheaves for ideal sheaves `I ≤ J`: both are subsheaves
-of `WO_X`, and a Witt vector with coordinates vanishing on `V(I)` vanishes on `V(J) ⊆ V(I)`. -/
-def wittIdealSheafInclusion {I J : X.IdealSheafData} (h : I ≤ J) :
-    I.wittIdealSheaf p ⟶ J.wittIdealSheaf p :=
-  (KernelFork.IsLimit.lift' (J.isLimitWittIdealSheafKernelFork p) (I.wittIdealSheafι p) <|
-    (J.comp_wittVectorSheafRestrict_eq_zero_iff p _).2 fun U y hy ↦
-      (J.mem_range_wittIdealSheafι_app_iff p U y).2 <| WittVector.ideal_mono
-        (fun _ ha ↦ RingHom.mem_ker.2 <| (J.mem_sections_iff).1 <|
-          sections_mono h U <| (I.mem_sections_iff).2 <| RingHom.mem_ker.1 ha)
-        ((I.mem_range_wittIdealSheafι_app_iff p U y).1 hy)).val
-
-@[reassoc (attr := simp)]
-theorem wittIdealSheafInclusion_wittIdealSheafι {I J : X.IdealSheafData} (h : I ≤ J) :
-    wittIdealSheafInclusion p h ≫ J.wittIdealSheafι p = I.wittIdealSheafι p :=
-  (KernelFork.IsLimit.lift' _ _ _).property
-
-instance {I J : X.IdealSheafData} (h : I ≤ J) : Mono (wittIdealSheafInclusion p h) :=
-  mono_of_mono_fac (wittIdealSheafInclusion_wittIdealSheafι p h)
-
-/-- The inclusion `WI ⟶ WI` is the identity. -/
-@[simp]
-theorem wittIdealSheafInclusion_refl (I : X.IdealSheafData) :
-    wittIdealSheafInclusion p (le_refl I) = 𝟙 _ := by
-  rw [← cancel_mono (I.wittIdealSheafι p), wittIdealSheafInclusion_wittIdealSheafι,
-    Category.id_comp]
-
-/-- The inclusions `WI ⟶ WJ ⟶ WK` compose to the inclusion `WI ⟶ WK`. -/
-@[reassoc (attr := simp)]
-theorem wittIdealSheafInclusion_comp {I J K : X.IdealSheafData} (h₁ : I ≤ J) (h₂ : J ≤ K) :
-    wittIdealSheafInclusion p h₁ ≫ wittIdealSheafInclusion p h₂ =
-      wittIdealSheafInclusion p (h₁.trans h₂) := by
-  rw [← cancel_mono (K.wittIdealSheafι p), Category.assoc]
-  simp only [wittIdealSheafInclusion_wittIdealSheafι]
 
 /-- A natural number `e` kills `WJ / WI` exactly when `e • (WJ ⟶ WO_X)` factors through `WI`,
 that is, when it vanishes after restriction to `V(I)`. -/
