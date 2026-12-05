@@ -151,32 +151,33 @@ theorem existsUnique_mixedSolution_of_infSup_ker [CompleteSpace V]
     fun Φ ↦ by
       obtain ⟨q, rfl⟩ := hQ Φ
       have h1 : ‖inclusionInDoubleDual 𝕜 Q q‖ = ‖q‖ := (inclusionInDoubleDualLi 𝕜).norm_map q
-      have h2 : (inclusionInDoubleDual 𝕜 Q q).comp B = B.flip q :=
-        ContinuousLinearMap.ext fun _ ↦ rfl
+      have h2 : (inclusionInDoubleDual 𝕜 Q q).comp B = B.flip q := by ext; simp
       rw [h1, h2]
       exact (le_inv_mul_iff₀ hβ).2 (hB q)
   obtain ⟨w, hw⟩ := hBs g
   -- Solve `a(z, ·) = f - a(w, ·)` on `ker B` by the Banach–Nečas–Babuška theorem.
-  let A₀ : B.ker →L[𝕜] StrongDual 𝕜 B.ker :=
-    (precomp 𝕜 B.ker.subtypeL).comp (A.comp B.ker.subtypeL)
-  obtain ⟨z, hz⟩ := ((A₀.bijective_iff_infSup hK).2 ⟨⟨α, hα, hA⟩, hA'⟩).2
-    ((f - A w).comp B.ker.subtypeL)
-  have hz' (x : V) (hx : x ∈ B.ker) : A z x = f x - A w x := congr($hz ⟨x, hx⟩)
+  let A₀ : B.ker →L[𝕜] StrongDual 𝕜 B.ker := A.bilinearComp B.ker.subtypeL B.ker.subtypeL
+  have hA₀ (v : B.ker) : A₀ v = (A v).comp B.ker.subtypeL := by ext; simp [A₀]
+  obtain ⟨z, hz⟩ := ((A₀.bijective_iff_infSup hK).2
+    ⟨⟨α, hα, fun v ↦ by simpa only [hA₀] using hA v⟩,
+      fun w hw ↦ hA' w fun v ↦ by simpa [A₀] using hw v⟩).2 ((f - A w).comp B.ker.subtypeL)
+  have hz' (x : V) (hx : x ∈ B.ker) : A z x = f x - A w x := by
+    simpa [A₀] using congr($hz ⟨x, hx⟩)
   -- The functional `f - a(w + z, ·)` vanishes on `ker B`, so it is `b(·, p)`.
   obtain ⟨p, hp⟩ := exists_flip_eq_of_surjective hQ hBs (ℓ := f - A (w + z)) fun x hx ↦ by
     simp [hz' x hx]
   have hz0 : B z = 0 := z.property
-  refine ⟨(w + z, p), ⟨by rw [hp]; abel, by simp [hw, hz0]⟩, fun up hup ↦ ?_⟩
+  have hsol : IsMixedSolution A B f g (w + z) p := ⟨by rw [hp]; abel, by simp [hw, hz0]⟩
+  refine ⟨(w + z, p), hsol, fun up hup ↦ ?_⟩
   -- Uniqueness: the kernel inf-sup condition makes `a` injective on `ker B`.
   have hAi : Injective A₀ := LinearMap.ker_eq_bot.1
-    (ker_eq_bot_of_forall_mul_norm_le hα hA)
+    (ker_eq_bot_of_forall_mul_norm_le hα fun v ↦ by simpa only [hA₀] using hA v)
   have hAk : ∀ u ∈ B.ker, (∀ v ∈ B.ker, A u v = 0) → u = 0 := fun u hu hAu ↦ by
-    have h0 : A₀ ⟨u, hu⟩ = 0 := ContinuousLinearMap.ext fun v ↦ hAu v v.property
+    have h0 : A₀ ⟨u, hu⟩ = 0 := ContinuousLinearMap.ext fun v ↦ by simpa [A₀] using hAu v v.property
     exact congr_arg Subtype.val (hAi (h0.trans A₀.map_zero.symm))
   have hBi : Injective B.flip := LinearMap.ker_eq_bot.1
     (ker_eq_bot_of_forall_mul_norm_le hβ hB)
-  obtain ⟨h1, h2⟩ := IsMixedSolution.unique hAk hBi hup
-    ⟨by rw [hp]; abel, by simp [hw, hz0]⟩
+  obtain ⟨h1, h2⟩ := IsMixedSolution.unique hAk hBi hup hsol
   exact Prod.ext h1 h2
 
 /-- **The Babuška–Brezzi theorem.** For reflexive spaces `V` and `Q`, the saddle-point problem has
@@ -212,11 +213,13 @@ theorem existsUnique_mixedSolution_of_infSup {V Q : Type*} [NormedAddCommGroup V
   -- The restriction of `a` to the Banach space `ker B` is coercive, so `ker B` is reflexive and
   -- `a` satisfies both kernel conditions there.
   have : CompleteSpace B.ker := B.isClosed_ker.completeSpace_coe
-  let A₀ : B.ker →L[ℝ] StrongDual ℝ B.ker :=
-    (precomp ℝ B.ker.subtypeL).comp (A.comp B.ker.subtypeL)
-  have hA₀ (v : B.ker) : α * ‖v‖ ^ 2 ≤ A₀ v v := hA v v.property
-  obtain ⟨h1, h2⟩ := A₀.infSup_of_coercive hα hA₀
+  let A₀ : B.ker →L[ℝ] StrongDual ℝ B.ker := A.bilinearComp B.ker.subtypeL B.ker.subtypeL
+  have hA₀ (v : B.ker) : A₀ v = (A v).comp B.ker.subtypeL := by ext; simp [A₀]
+  have hA₀c (v : B.ker) : α * ‖v‖ ^ 2 ≤ A₀ v v := by simpa [A₀] using hA v v.property
+  obtain ⟨h1, h2⟩ := A₀.infSup_of_coercive hα hA₀c
   exact existsUnique_mixedSolution_of_infSup_ker
-    (A₀.surjective_inclusionInDoubleDual_of_coercive hα hA₀) hQ hα hβ h1 h2 hB f g
+    (A₀.surjective_inclusionInDoubleDual_of_coercive hα hA₀c) hQ hα hβ
+    (fun v ↦ by simpa only [hA₀] using h1 v) (fun w hw ↦ h2 w fun v ↦ by simpa [A₀] using hw v)
+    hB f g
 
 end TauCeti

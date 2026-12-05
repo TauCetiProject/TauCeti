@@ -54,7 +54,7 @@ theorem and Hahn–Banach.
   PDEs*, Springer, 2021: Theorem 25.9 (the Banach–Nečas–Babuška theorem and the a priori bound)
   and Lemma 25.2 (the Lax–Milgram lemma).
 
-The Dirichlet principle and the reflexivity of a space with a coercive form are adapted from
+The reflexivity of a space with a coercive form is adapted from
 `NASC/Galerkin/VariationalAndMixed.lean` of the project https://github.com/bjbraams/lean-NASC.
 -/
 
@@ -141,17 +141,19 @@ theorem surjective_inclusionInDoubleDual_of_coercive [CompleteSpace V]
   have hC (x y : V) : C x y = (B x y + B y x) / 2 := by
     simp only [C, smul_apply, add_apply, flip_apply, smul_eq_mul]
     ring
+  have hCs (x y : V) : C x y = C y x := by simp only [hC]; ring
   have hCc (v : V) : α * ‖v‖ ^ 2 ≤ C v v := by simpa only [hC, add_self_div_two] using hB v
   have hsur : Surjective C := fun f ↦ by
-    obtain ⟨u, hu⟩ := C.exists_isMinOn_quadraticEnergy_univ_of_coercive hα hCc f
+    obtain ⟨u, hu⟩ := C.exists_isMinOn_quadraticEnergy_univ_of_coercive hα
+      (fun v ↦ by simpa only [RCLike.re_to_real] using hCc v) f
     exact ⟨u, (C.isMinOn_quadraticEnergy_iff f
-      (fun x y ↦ by simp only [hC, star_trivial]; rw [add_comm])
+      (fun x y ↦ by simpa only [star_trivial] using hCs x y)
       (fun v ↦ (mul_nonneg hα.le (sq_nonneg _)).trans (hCc v))).1 hu⟩
   intro Φ
   obtain ⟨x, hx⟩ := hsur (Φ.comp C)
   refine ⟨x, ContinuousLinearMap.ext fun l ↦ ?_⟩
   obtain ⟨y, rfl⟩ := hsur l
-  rw [dual_def, hC y x, add_comm, ← hC, hx, comp_apply]
+  simpa only [dual_def, hCs y x, comp_apply] using congr($hx y)
 
 /-- **The Lax–Milgram lemma.** On a real Banach space `V`, a bounded coercive form
 `α ‖v‖ ^ 2 ≤ B v v` with `α > 0` is a bijection `V → V⋆`: for every `ℓ ∈ V⋆` there is exactly

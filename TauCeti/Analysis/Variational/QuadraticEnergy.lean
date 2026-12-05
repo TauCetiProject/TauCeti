@@ -71,7 +71,10 @@ develops the algebraic, differential, variational, and direct-method properties 
   `ContinuousLinearMap.mul_norm_sub_le_norm_sub_of_coercive`), uniqueness, and—on reflexive normed
   spaces—direct-method existence and uniqueness of constrained minimizers and weak solutions
   (`ContinuousLinearMap.existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex`,
-  `ContinuousLinearMap.existsUnique_vadd_forall_apply_eq_of_isClosed_of_coercive`).
+  `ContinuousLinearMap.existsUnique_vadd_forall_apply_eq_of_isClosed_of_coercive`). On a complete
+  space, a bounded coercive (not necessarily symmetric) form makes the quadratic energy attain its
+  global minimum without reflexivity
+  (`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`).
 * **Dirichlet's principle with a lifting.** For a symmetric real form `B` on `H`, nonnegative on the
   image of `S : V →L[ℝ] H`, `w₀` minimizes `B(g + S w, g + S w) / 2 - ℓ w` exactly when
   `B(g + S w₀, S v) = ℓ v` for every `v` (`ContinuousLinearMap.isMinOn_iff_forall_apply_eq`).
@@ -81,7 +84,8 @@ develops the algebraic, differential, variational, and direct-method properties 
   `IsCoercive.solutionOfInner` (and with `IsCoercive.formSolutionMap` in
   `TauCeti.Analysis.InnerProductSpace.Variational.Spectrum`).
 
-The real Banach-space Dirichlet principle below is adapted from
+The Dirichlet principle on a complete space
+(`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`) is adapted from
 `NASC/Galerkin/VariationalAndMixed.lean` of https://github.com/bjbraams/lean-NASC.
 
 ## References
@@ -758,6 +762,49 @@ theorem hasBoundedSublevelsOn_quadraticEnergy_vadd (a : V →L⋆[𝕜] V →L[�
   a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc fun _ hx _ hy ↦
     hcoer _ (TauCeti.sub_mem_of_mem_vadd_set hy hx)
 
+/-- **The Dirichlet principle on a complete space.** In a complete seminormed space over `𝕜`,
+if `∀ w, c * ‖w‖² ≤ re (a w w)` (`c > 0`), then `a.quadraticEnergy ℓ` attains its global minimum
+on `V`. Neither reflexivity of `V` nor symmetry of `a` is required. -/
+theorem exists_isMinOn_quadraticEnergy_univ_of_coercive [CompleteSpace V]
+    (a : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
+    (hcoer : ∀ w, c * ‖w‖ ^ 2 ≤ re (a w w)) (ℓ : StrongDual 𝕜 V) :
+    ∃ u, IsMinOn (a.quadraticEnergy ℓ) univ u := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  have : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
+  let φ := a.quadraticEnergy ℓ
+  have hbdd : BddBelow (Set.range φ) := by
+    refine ⟨-(‖ℓ‖ ^ 2 / c), ?_⟩
+    rintro _ ⟨x, rfl⟩
+    have hℓ : re (ℓ x) ≤ ‖ℓ‖ * ‖x‖ := (re_le_norm _).trans (ℓ.le_opNorm x)
+    simp only [φ, quadraticEnergy_apply]
+    rw [← neg_div, div_le_iff₀ hc]
+    nlinarith only [mul_le_mul_of_nonneg_left (hcoer x) hc.le,
+      mul_le_mul_of_nonneg_left hℓ hc.le, sq_nonneg (c * ‖x‖ - ‖ℓ‖)]
+  let m := sInf (Set.range φ)
+  have hle (x : V) : m ≤ φ x := csInf_le hbdd (Set.mem_range_self x)
+  -- The midpoint identity bounds the distance between two near-minimizers.
+  have hgap (x y : V) : c / 2 * ‖x - y‖ ^ 2 ≤ φ x + φ y - 2 * m := by
+    linarith only [a.quadraticEnergy_combo_add_mul_sub ℓ (t₁ := 1 / 2) (t₂ := 1 / 2)
+      (by norm_num) x y, hle ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y), hcoer (x - y)]
+  obtain ⟨s, -, hs, hsR⟩ := exists_seq_tendsto_sInf (Set.range_nonempty φ) hbdd
+  choose x hx using hsR
+  have hxlim : Tendsto (φ ∘ x) atTop (𝓝 m) := hs.congr fun i ↦ (hx i).symm
+  have hcau : CauchySeq x := by
+    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
+    obtain ⟨N, hN⟩ := eventually_atTop.1
+      (hxlim.eventually_lt_const (lt_add_of_pos_right m (by positivity : 0 < c * ε ^ 2 / 4)))
+    refine ⟨N, fun i hi j hj ↦ ?_⟩
+    rw [dist_eq_norm]
+    by_contra! hij
+    have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le hij 2)
+      (by positivity : 0 ≤ c / 2)
+    have hi' : φ (x i) < m + c * ε ^ 2 / 4 := hN i hi
+    have hj' : φ (x j) < m + c * ε ^ 2 / 4 := hN j hj
+    linarith only [hgap (x i) (x j), hpow, hi', hj']
+  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcau
+  have he := tendsto_nhds_unique (((a.continuous_quadraticEnergy ℓ).tendsto y).comp hy) hxlim
+  exact ⟨y, fun x _ ↦ he.trans_le (hle x)⟩
+
 end Coercive
 
 section Lifting
@@ -962,56 +1009,6 @@ theorem existsUnique_forall_apply_eq_of_coercive
     (by simp) hc (fun w _ ↦ hcoer w) 0 ℓ
 
 end Normed
-
-section RealBanach
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
-
-/-- **The Dirichlet principle.** On a real Banach space, for a bounded form with
-`α ‖v‖ ^ 2 ≤ B v v` and `α > 0` and for `f ∈ V⋆`, the quadratic energy attains its minimum.
-No symmetry of `B` is required. -/
-theorem exists_isMinOn_quadraticEnergy_univ_of_coercive (B : V →L[ℝ] StrongDual ℝ V)
-    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v)
-    (f : StrongDual ℝ V) : ∃ u, IsMinOn (B.quadraticEnergy f) univ u := by
-  let φ := B.quadraticEnergy f
-  have hφ : Continuous φ := B.continuous_quadraticEnergy f
-  have hbdd : BddBelow (Set.range φ) := by
-    refine ⟨-(‖f‖ ^ 2 / α), ?_⟩
-    rintro _ ⟨x, rfl⟩
-    have hf : f x ≤ ‖f‖ * ‖x‖ := (le_abs_self _).trans (f.le_opNorm x)
-    simp only [φ, quadraticEnergy_apply, RCLike.re_to_real]
-    rw [← neg_div, div_le_iff₀ hα]
-    nlinarith only [mul_le_mul_of_nonneg_left (hB x) hα.le,
-      mul_le_mul_of_nonneg_left hf hα.le, sq_nonneg (α * ‖x‖ - ‖f‖)]
-  let m := sInf (Set.range φ)
-  have hle (x : V) : m ≤ φ x := csInf_le hbdd (Set.mem_range_self x)
-  -- The midpoint identity bounds the distance between two near-minimizers.
-  have hgap (x y : V) : α / 2 * ‖x - y‖ ^ 2 ≤ φ x + φ y - 2 * m := by
-    have hmid : φ ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) +
-        (1 / 2) * (1 / 2) * B (x - y) (x - y) = (1 / 2) * φ x + (1 / 2) * φ y := by
-      simpa only [RCLike.re_to_real] using B.quadraticEnergy_combo_add_mul_sub f
-        (t₁ := 1 / 2) (t₂ := 1 / 2) (by norm_num) x y
-    linarith only [hmid, hle ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y), hB (x - y)]
-  obtain ⟨s, -, hs, hsR⟩ := exists_seq_tendsto_sInf (Set.range_nonempty φ) hbdd
-  choose x hx using hsR
-  have hxlim : Filter.Tendsto (φ ∘ x) Filter.atTop (nhds m) := hs.congr fun i ↦ (hx i).symm
-  have hcau : CauchySeq x := by
-    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-      (hxlim.eventually_lt_const (lt_add_of_pos_right m (by positivity : 0 < α * ε ^ 2 / 4)))
-    refine ⟨N, fun i hi j hj ↦ ?_⟩
-    rw [dist_eq_norm]
-    by_contra! hij
-    have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le hij 2)
-      (by positivity : 0 ≤ α / 2)
-    have hi' : φ (x i) < m + α * ε ^ 2 / 4 := hN i hi
-    have hj' : φ (x j) < m + α * ε ^ 2 / 4 := hN j hj
-    linarith only [hgap (x i) (x j), hpow, hi', hj']
-  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcau
-  have he := tendsto_nhds_unique ((hφ.tendsto y).comp hy) hxlim
-  exact ⟨y, fun x _ ↦ he.trans_le (hle x)⟩
-
-end RealBanach
 
 /-! ### Hilbert-space Lax--Milgram identifications -/
 
