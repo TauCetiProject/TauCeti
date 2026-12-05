@@ -43,11 +43,14 @@ open holomorphicStructureSheaf
 variable {s : ℝ} {A : Type} [NormedAddCommGroup A] [NormedSpace ℂ A]
   {t : A} {p : ℂ × A → CircleSobolev s ℂ × CircleSobolev s ℂ}
 
+private theorem analyticAt_mul_prod :
+    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ (w.1.1 * w.1.2, w.2)) (0, t) :=
+  ((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
+    analyticAt_snd
+
 private theorem analyticAt_neckData_mul (hp : AnalyticAt ℂ p (0, t)) :
-    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2)) (0, t) := by
-  exact hp.comp_of_eq
-    (((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
-      analyticAt_snd) (by simp)
+    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2)) (0, t) :=
+  hp.comp_of_eq analyticAt_mul_prod (by simp)
 
 variable [CompleteSpace A]
 
@@ -89,6 +92,29 @@ theorem toFilterGerm_neckEvaluationStalkEquiv (hp : AnalyticAt ℂ p (0, t))
     toFilterGerm_ringEquivCast _ hg, Germ.coe_compTendsto,
     coe_neckEvaluationChart]
 
+/-- On function germs, the inverse stalk automorphism is composition with the inverse ambient
+neck chart. -/
+theorem toFilterGerm_neckEvaluationStalkEquiv_symm (hp : AnalyticAt ℂ p (0, t))
+    {g : (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A)
+      ((ℂ × ℂ) × A)).presheaf.stalk (0, t)} {G : (ℂ × ℂ) × A → ℂ}
+    (hg : toFilterGerm 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A) (0, t) (𝓝 (0, t)) le_rfl g = G) :
+    toFilterGerm 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A) (0, t) (𝓝 (0, t)) le_rfl
+      ((neckEvaluationStalkEquiv hp).symm g) =
+        (G ∘ (neckEvaluationChart (t := t)
+          (p := fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2))
+          (by exact analyticAt_neckData_mul hp)).symm :
+          (ℂ × ℂ) × A → ℂ) := by
+  unfold neckEvaluationStalkEquiv
+  rw [RingEquiv.symm_trans_apply]
+  -- Mathlib has no rewrite lemma for the inverse of RingEquiv.cast; its definition is
+  -- the cast along the reverse equality, so expose that transport before using the germ API.
+  change toFilterGerm _ _ _ _ _
+    (RingEquiv.cast (R := fun z : (ℂ × ℂ) × A ↦
+      (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A)).presheaf.stalk z)
+      (by simp) _) = _
+  apply toFilterGerm_ringEquivCast
+  rw [toFilterGerm_stalkPullbackEquiv_symm, hg, Germ.coe_compTendsto]
+
 /-- Ambient neck pullback fixes every germ pulled back from the additional parameter. -/
 theorem neckEvaluationStalkEquiv_eq_of_base (hp : AnalyticAt ℂ p (0, t))
     {g : (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A)
@@ -112,14 +138,13 @@ variable (hp : AnalyticAt ℂ p (0, t)) {σ : A → ℂ}
 
 include hσ hσ0 hg hh in
 /-- Neck pullback carries the target node ideal onto the source node ideal, including its
-multiplicity. No regularity or nonzero derivative of the smoothing function is required. -/
+multiplicity. The smoothing function need only be holomorphic and vanish at the central
+parameter; no nonzero derivative or other nondegeneracy is required. -/
 theorem map_span_neckEvaluationStalkEquiv :
     (Ideal.span {h}).map (neckEvaluationStalkEquiv hp).toRingHom = Ideal.span {g} := by
   obtain ⟨u, hu, hu0, hfactor⟩ := exists_analyticAt_neckSmoothingMap_sub_mul hp hσ hσ0
   let m : (ℂ × ℂ) × A → ℂ × A := fun w ↦ (w.1.1 * w.1.2, w.2)
-  have hm : AnalyticAt ℂ m (0, t) :=
-    ((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
-      analyticAt_snd
+  have hm : AnalyticAt ℂ m (0, t) := analyticAt_mul_prod
   have hm0 : m (0, t) = (0, t) := by simp [m]
   obtain ⟨k, hk⟩ := exists_toFilterGerm_eq_of_analyticAt
     (hu.comp_of_eq hm hm0)
@@ -154,9 +179,8 @@ theorem neckEvaluationQuotientEquiv_mk
     (k : (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A)
       ((ℂ × ℂ) × A)).presheaf.stalk (0, t)) :
     neckEvaluationQuotientEquiv hp hσ hσ0 hg hh (Ideal.Quotient.mk _ k) =
-      Ideal.Quotient.mk (Ideal.span {g}) (neckEvaluationStalkEquiv hp k) := by
-  unfold neckEvaluationQuotientEquiv
-  rfl
+      Ideal.Quotient.mk (Ideal.span {g}) (neckEvaluationStalkEquiv hp k) :=
+  Ideal.quotientEquiv_mk _ _ _ _ k
 
 /-- The inverse quotient map is induced by inverse ambient pullback. -/
 @[simp]
@@ -164,8 +188,7 @@ theorem neckEvaluationQuotientEquiv_symm_mk
     (k : (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A)
       ((ℂ × ℂ) × A)).presheaf.stalk (0, t)) :
     (neckEvaluationQuotientEquiv hp hσ hσ0 hg hh).symm (Ideal.Quotient.mk _ k) =
-      Ideal.Quotient.mk (Ideal.span {h}) ((neckEvaluationStalkEquiv hp).symm k) := by
-  unfold neckEvaluationQuotientEquiv
-  rfl
+      Ideal.Quotient.mk (Ideal.span {h}) ((neckEvaluationStalkEquiv hp).symm k) :=
+  Ideal.quotientEquiv_symm_mk _ _ _ _ k
 
 end TauCeti.CircleSobolev
