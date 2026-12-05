@@ -288,8 +288,8 @@ private theorem contactBilin_apply_of_ge (h : IsLiouvilleCompletion ω α W)
   have hαZ : α.val x ![Z x] = 0 := by
     rw [← hZ, RoughForm.interior_apply, ← SmoothBundleForm.eval₂_apply,
       SmoothBundleForm.eval₂_self]
-  have hdX : mvfderiv I r x X = 0 := by
-    rw [← h.isNondegenerate.eval₂_hamiltonianVectorField, SmoothBundleForm.eval₂_self]
+  have hdX : mvfderiv I r x X = 0 :=
+    (h.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField r).mvfderiv_apply_self x
   have hαX : α.val x ![X] = -r x := h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hxW
   -- The projection kills both `Z` and `X_r`.
   have hPZ : contactProjection ω α W Z R R' x (Z x) = 0 := by
