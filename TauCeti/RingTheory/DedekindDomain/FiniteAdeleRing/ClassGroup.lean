@@ -33,6 +33,7 @@ the everywhere-integral units together with the principal finite ideles.
   the local integers at every place, that is, the unit group of the integral finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralUnits`: the finite ideles whose components are local
   units away from a prescribed set of places.
+* `Subgroup.levelUnits`: the base-ring units whose principal finite ideles lie in a given subgroup.
 * `IsDedekindDomain.FiniteAdeleRing.toClassGroup`: the induced homomorphism to `ClassGroup R`.
 
 ## Main results
@@ -70,6 +71,10 @@ the everywhere-integral units together with the principal finite ideles.
   ideles that are local units outside `T` are those of the `T`-units `T.unit K`.
 * `IsDedekindDomain.FiniteAdeleRing.comap_unitEmbedding_sIntegralUnits`: the subgroup form of the
   previous result: the principal `S`-integral finite ideles are those of the `S`-units.
+* `IsDedekindDomain.FiniteAdeleRing.comap_unitEmbedding_integralUnits`: the generators of
+  everywhere-integral principal finite ideles are exactly the images of the base-ring units.
+* `Subgroup.map_levelUnits_eq_comap_unitEmbedding`: at a level contained in the
+  everywhere-integral units, the level units map onto the generators of its principal finite ideles.
 * `IsDedekindDomain.FiniteAdeleRing.eq_one_of_pos_of_mem_integralUnits`: the special case
   `ℚ_{>0} ∩ Ô^× = {1}` for `ℤ` and `ℚ`.
 * `IsDedekindDomain.FiniteAdeleRing.map_toClassGroup_sIntegralUnits` and
@@ -743,7 +748,7 @@ theorem _root_.Subgroup.levelUnits_def (U : Subgroup (FiniteAdeleRing R K)ˣ) :
 
 /-- A base-ring unit lies at level `U` exactly when its principal finite idele lies in `U`. -/
 @[simp]
-theorem mem_levelUnits {U : Subgroup (FiniteAdeleRing R K)ˣ} {u : Rˣ} :
+theorem _root_.Subgroup.mem_levelUnits (U : Subgroup (FiniteAdeleRing R K)ˣ) {u : Rˣ} :
     u ∈ U.levelUnits ↔ unitEmbedding R K (Units.map (algebraMap R K) u) ∈ U :=
   Iff.rfl
 
@@ -751,12 +756,13 @@ variable (R K) in
 /-- At the full level of everywhere-integral finite ideles, every base-ring unit lies at that
 level. -/
 @[simp]
-theorem levelUnits_integralUnits : (integralUnits R K).levelUnits = ⊤ :=
-  eq_top_iff.2 fun u _ ↦ mem_levelUnits.mpr (unitEmbedding_map_algebraMap_mem_integralUnits u)
+theorem _root_.Subgroup.levelUnits_integralUnits : (integralUnits R K).levelUnits = ⊤ :=
+  eq_top_iff.2 fun u _ ↦
+    (integralUnits R K).mem_levelUnits.mpr (unitEmbedding_map_algebraMap_mem_integralUnits u)
 
 /-- If `U` is contained in the everywhere-integral finite ideles, then the elements of `Kˣ`
 whose principal finite ideles lie in `U` are exactly the images of the units at level `U`. -/
-theorem map_levelUnits_eq_comap_unitEmbedding {U : Subgroup (FiniteAdeleRing R K)ˣ}
+theorem _root_.Subgroup.map_levelUnits_eq_comap_unitEmbedding (U : Subgroup (FiniteAdeleRing R K)ˣ)
     (hU : U ≤ integralUnits R K) :
     U.levelUnits.map (Units.map (algebraMap R K)) = U.comap (unitEmbedding R K) := by
   rw [U.levelUnits_def, ← Subgroup.comap_comap]

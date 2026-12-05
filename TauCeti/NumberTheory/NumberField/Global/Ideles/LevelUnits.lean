@@ -12,24 +12,17 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 /-!
 # The units of a number field at a level of the finite ideles
 
-Let `K` be a number field with ring of integers `𝓞 K`, and let `U` be a subgroup of the finite
-ideles `𝔸_{K,f}ˣ`, a *level* when it is compact and open. The **units at level `U`** are the units
-of `𝓞 K` whose principal finite idele lies in `U`, `Γ_U = 𝓞_Kˣ ∩ U`
-(`U.levelUnits`). They are the arithmetic subgroup of `GL₁` cut out by `U`, the
-congruence units when `U` is a principal congruence level.
+Let `K` be a number field with ring of integers `𝓞 K`, and let `U` be an open subgroup of the
+finite ideles `𝔸_{K,f}ˣ`. This file shows that the weighted logarithms of the units at level `U`
+form a full lattice of rank `r₁ + r₂ − 1` in the hyperplane of vectors on the infinite places
+with coordinate sum zero.
 
-When `U` is contained in the everywhere-integral units `Ôˣ`, as every compact subgroup is
-(`TauCeti.le_integralUnits_of_isCompact`), an element of `Kˣ` whose principal finite idele lies
-in `U` is a unit at every finite place, hence a unit of `𝓞 K`; so `Γ_U` is all of `Kˣ ∩ U`
-(`TauCeti.map_levelUnits_eq_comap_unitEmbedding`). When `U` is open, `Γ_U` has finite index in
-`𝓞_Kˣ`: the units of `𝓞 K` land in the compact group `Ôˣ`, in which `U ∩ Ôˣ` is open and hence of
-finite index (`TauCeti.finiteIndex_levelUnits`).
-
-Consequently, by Dirichlet's unit theorem, the weighted logarithms of the units at an open level
-form a full lattice of rank `r₁ + r₂ − 1` in the hyperplane of vectors on the infinite places with
-coordinate sum zero (`TauCeti.isZLattice_unitLogLattice_levelUnits`,
-`TauCeti.finrank_unitLogLattice_levelUnits`). The connected archimedean quotient for `GL₁` divides
-the logarithmic space by the lattice of logarithms of the totally positive units at the level.
+`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup` defines `Subgroup.levelUnits`,
+the units of `𝓞 K` whose principal finite ideles lie in `U`. It identifies these units with
+`Kˣ ∩ U` when `U` is contained in the everywhere-integral ideles
+(`Subgroup.map_levelUnits_eq_comap_unitEmbedding`). The finite-index theorem
+`Subgroup.finiteIndex_levelUnits` is in
+`TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology`.
 
 ## Main results
 
@@ -57,7 +50,7 @@ hyperplane of vectors on the infinite places with coordinate sum zero. -/
 theorem isZLattice_unitLogLattice_levelUnits {U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
     (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     IsZLattice ℝ U.levelUnits.unitLogLattice :=
-  have := finiteIndex_levelUnits hU
+  have := U.finiteIndex_levelUnits hU
   inferInstance
 
 /-- **Units at an open level form a lattice of rank `r₁ + r₂ − 1`.** If `U` is an open subgroup of
@@ -66,7 +59,7 @@ the finite ideles, then the logarithmic lattice of the units at level `U` has ra
 theorem finrank_unitLogLattice_levelUnits {U : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
     (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
     finrank ℤ U.levelUnits.unitLogLattice = Units.rank K :=
-  have := finiteIndex_levelUnits hU
+  have := U.finiteIndex_levelUnits hU
   U.levelUnits.finrank_unitLogLattice
 
 end TauCeti

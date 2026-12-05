@@ -20,10 +20,8 @@ places with coordinate sum zero, and by Dirichlet's unit theorem they form a ful
 a positive power of every unit lies in `Γ`, so the logarithms of `Γ` span the same real subspace
 as those of all units.
 
-Finite-index subgroups of this kind are the congruence units and, more generally, the units of
-`𝓞 K` lying in an open subgroup of the finite ideles, together with their totally positive
-subgroups. The logarithms of the totally positive units at the level give the lattice used to
-form the connected archimedean quotient for `GL₁`.
+Examples include congruence units and, more generally, units of `𝓞 K` whose principal finite
+ideles lie in an open subgroup, as well as the totally positive subgroups of these units.
 
 ## Main results
 
