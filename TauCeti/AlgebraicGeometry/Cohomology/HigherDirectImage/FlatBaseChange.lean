@@ -241,9 +241,9 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
       rw [IsBaseChange.equiv_tmul, LinearMap.map_smul, LinearEquiv.map_smul,
         LinearEquiv.baseChange_tmul, cohomologyOnBaseChange_tmul, cohomologyResLETransport_smul,
         sectionsLinearEquivCohomologyPreimage_apply]
-      exact congrArg (a • ·)
+      exact congrArg (a • ·) ((congrArg κ (φ.appₗ_apply V _)).trans
         (sectionsLinearEquivCohomologyPreimage_higherDirectImageBaseChange_app_app q M H.w hU hV hVU
-          hle c)
+          hle c))
   have hb : Function.Bijective (κ ∘ φV ∘ hψ₀.equiv) := by
     rw [show κ ∘ φV ∘ hψ₀.equiv =
       cohomologyResLETransport g' M q hle ∘ cohomologyOnBaseChange H₀ _ q ⊤ ∘
