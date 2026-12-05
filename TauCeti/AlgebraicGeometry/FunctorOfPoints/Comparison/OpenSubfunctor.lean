@@ -174,7 +174,7 @@ variable (X) in
 `U` of `X`. -/
 def openPoints (U : X.left.Opens) : Subfunctor ((pointsFunctor R).obj X) where
   obj _ := {x | Set.range x.left ⊆ U}
-  map φ x hx := (range_comp_left_subset ((algSpec (CommRingCat.of R)).map φ.unop) x).trans hx
+  map φ x hx := (range_comp_subset ((algSpec (CommRingCat.of R)).map φ.unop).left x.left).trans hx
 
 @[simp]
 theorem mem_openPoints_iff (U : X.left.Opens) {A : CommAlgCat.{u} R}
@@ -458,7 +458,7 @@ theorem isOpenImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))} (
         exact (isIso_iff_bijective (e.hom.app A)).1 inferInstance |>.1 (Subtype.val_injective h)
       · have hz : z ≫ openOverι X U ∈ G.obj A := by
           rw [← openPoints_opens hG]
-          exact (range_comp_left_subset z _).trans (Scheme.Opens.range_ι U).le
+          exact (range_comp_subset z.left _).trans (Scheme.Opens.range_ι U).le
         refine ⟨e.inv.app A ⟨z ≫ openOverι X U, hz⟩, (cancel_mono (openOverι X U)).1 ?_⟩
         rw [pointsLiftToOpen_app_comp]
         -- Fold `_ ≫ f` back to `(pointsFunctor R).map f`, as in the injectivity half.

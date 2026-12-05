@@ -84,18 +84,18 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-/-- The range of a composite of morphisms over `S` lies in the range of the second morphism. -/
-theorem range_comp_left_subset {S : Scheme.{u}} {T Y X : Over S} (g : T ⟶ Y) (x : Y ⟶ X) :
-    Set.range (g ≫ x).left ⊆ Set.range x.left := by
-  rw [Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-  exact Set.image_subset_range _ _
+/-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
+theorem range_comp_subset {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
+    Set.range (g ≫ x) ⊆ Set.range x := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp]
+  exact Set.range_comp_subset_range _ _
 
 /-- Morphisms over `S` into the source of an open immersion `f : Y ⟶ X` are the morphisms into `X`
 landing in its image. -/
 noncomputable def overHomEquivOfIsOpenImmersion
     {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] :
     (T ⟶ Y) ≃ { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left } where
-  toFun y := ⟨y ≫ f, range_comp_left_subset y f⟩
+  toFun y := ⟨y ≫ f, range_comp_subset y.left f.left⟩
   invFun x := Over.homMk (IsOpenImmersion.lift f.left x.val.left x.property) (by
     rw [← Over.w f, IsOpenImmersion.lift_fac_assoc]
     exact Over.w x.val)
