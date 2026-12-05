@@ -89,11 +89,12 @@ the determinant hits `±1` and `SO(Q)` has index two in `O(Q)`.
 
 ## Implementation notes
 
-The reflections need to divide by `Q v` and so are stated for a `QuadraticForm R M`, that is, for
-`N = R`. The `ReflectionField` section divides by `Q v` over a field; its second coefficient
-spelling also assumes `2 ≠ 0`. The Cartan--Dieudonné dichotomy and `reflectionTransport` assume a
-field, a nonzero common quadratic value, and `2 ≠ 0`. The determinant range and index-two results
-assume a nondegenerate form on a nonzero finite-dimensional space over a field in which `2 ≠ 0`.
+The reflections divide by `Q v`, so they are stated for a quadratic form `Q : QuadraticForm R M`
+(valued in `R`) rather than a general `QuadraticMap R M N`. The `ReflectionField` section divides
+by `Q v` over a field; its second coefficient spelling also assumes `2 ≠ 0`. The Cartan--Dieudonné
+dichotomy and `reflectionTransport` assume a field, a nonzero common quadratic value, and `2 ≠ 0`.
+The determinant range and index-two results assume a nondegenerate form on a nonzero
+finite-dimensional space over a field in which `2 ≠ 0`.
 
 ## References
 
@@ -653,10 +654,7 @@ not two, on a nonzero finite-dimensional space. On the zero space the two groups
 (`specialOrthogonalWithin_eq_top`). -/
 theorem index_specialOrthogonalWithin [Nontrivial V] (hQ : Q.Nondegenerate) :
     (specialOrthogonalWithin Q).index = 2 := by
-  have hker : specialOrthogonalWithin Q = (orthogonalDet Q).ker := by
-    ext g
-    simp
-  rw [hker, Subgroup.index_ker, range_orthogonalDet hQ,
+  rw [specialOrthogonalWithin_eq_ker, Subgroup.index_ker, range_orthogonalDet hQ,
     card_rootsOfUnity_two_eq_two_iff.2 (NeZero.ne 2)]
 
 end DetField

@@ -499,6 +499,10 @@ noncomputable def specialOrthogonalWithin (Q : QuadraticMap R M N) :
 theorem mem_specialOrthogonalWithin_iff {g : TauCeti.QuadraticMap.orthogonalGroup Q} :
     g ∈ specialOrthogonalWithin Q ↔ LinearEquiv.det (g : M ≃ₗ[R] M) = 1 := Iff.rfl
 
+/-- `specialOrthogonalWithin Q` is the kernel of the determinant homomorphism `orthogonalDet Q`. -/
+theorem specialOrthogonalWithin_eq_ker :
+    specialOrthogonalWithin Q = (orthogonalDet Q).ker := (rfl)
+
 /-- `specialOrthogonalWithin Q` is the special orthogonal group pulled back to `O(Q)`. -/
 theorem specialOrthogonalWithin_eq_subgroupOf :
     specialOrthogonalWithin Q =
