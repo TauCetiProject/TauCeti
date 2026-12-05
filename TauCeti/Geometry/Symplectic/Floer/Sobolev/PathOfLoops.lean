@@ -52,6 +52,8 @@ index `CZ(Ψ_c₊) - CZ(Ψ_c₋)` for the propagators `Ψ_c` of `ζ' = (S_t - c 
 
 ## Main results
 
+* `CylinderSobolev.sliceLpEquiv_comp_jetOperator_comp_subtypeL`: slicing conjugates the
+  realization on `W^{1,2}(ℝ × S¹, F)` to the trajectory operator.
 * `CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator`,
   `CylinderSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`:
   the two realizations are Fredholm together, with the same index.
@@ -88,9 +90,13 @@ local instance instCompleteSpacePathOfLoops : CompleteSpace F :=
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {M : ℝ × ℝ → F × F × F →L[ℝ] F}
 
-/-- The intertwining `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv` of the two realizations
-(`TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`). -/
-private theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
+/-- **Slicing conjugates the cylinder operator to the trajectory operator.** For a continuous
+bounded path `S` of loops, the realization `D` of `∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)`
+and the trajectory operator `T : u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators
+`A(s) = i (d/dt - S(s))` satisfy `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv`: the pointwise
+intertwining `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq` as an
+identity of bounded operators. -/
+theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
     (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
