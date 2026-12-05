@@ -49,6 +49,8 @@ simplicial set on these edges.
 * `SSet.coslice.constEdgeIso x y`: for a strict Segal `C`, this fibre is the discrete simplicial
   set on the edges from `y` to `x`.
 * `SSet.coslice.opSliceIso p`: the identification of `C_{p/}` with `(Cᵒᵖ_{/pᵒᵖ})ᵒᵖ`.
+* `SSet.coslice.edge c k`: for a cocone `c` under `p` and a vertex `k` of `K`, the edge from `p k`
+  to the cone point of `c`.
 
 ## Main results
 
@@ -785,5 +787,38 @@ lemma constEdgeIso_inv_app_zero [L.IsStrictSegal]
   simp
 
 end coslice
+
+section edge
+
+variable {K L C : SSet.{u}} {p : K ⟶ C}
+
+namespace coslice
+
+/-- The edge from `p k` to the cone point of a cocone `c` under a diagram `p : K ⟶ C`, for a vertex
+`k` of `K`. -/
+noncomputable def edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    C.Edge (p.app _ k) ((π p).app _ c) :=
+  join.coneEdgeEquiv _ _ ⟨join.map (const k) (𝟙 _) ≫ (objEquiv c).val, by
+    rw [join.inl_map_assoc, (objEquiv c).property, const_comp], by
+    rw [join.inr_map_assoc, Category.id_comp, π_app]
+    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)⟩
+
+@[simp]
+lemma edge_edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
+      join.map (const k) (𝟙 _) ≫ (objEquiv c).val) := by
+  rw [edge, join.coneEdgeEquiv_apply_edge]
+
+/-- The edges of a restricted cocone are edges of the cocone: restricting a cocone `c` along
+`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
+lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
+    (c : (coslice p) _⦋0⦌) (l : L _⦋0⦌) :
+    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
+  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
+    const_comp, Category.id_comp, Category.assoc, Category.assoc]
+
+end coslice
+
+end edge
 
 end SSet
