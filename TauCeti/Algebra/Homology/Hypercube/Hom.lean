@@ -372,6 +372,11 @@ theorem total_ofTotal : (ofTotal k hk hFG).total = k :=
 
 end OfTotal
 
+@[simp]
+theorem ofTotal_total [DecidableEq ι] (K : Homotopy F G) :
+    ofTotal K.total (fun S T h ↦ by simp [K.arrow_eq_zero h]) K.total_sub_total = K :=
+  total_injective (total_ofTotal _ _ _)
+
 /-- The zero homotopy from a map to itself. -/
 def refl (F : Hom H H') : Homotopy F F where
   arrow _ _ := 0
