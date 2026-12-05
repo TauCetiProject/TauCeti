@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Finite
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Global
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.LimitOrbit
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.PairOfPantsDatum
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
@@ -51,8 +51,10 @@ periodic orbit of the inner Hamiltonian `G_q` at each end `q`. Both are in the n
   where the pair-of-pants structure is the end structure `J₁ q t`. A finite-energy Floer solution
   of such data off finitely many points breaks off a periodic orbit at each end (the theorem
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants` in the namespace
-  `TauCeti.SmoothTwoForm.Compatible`): there are an orbit `y_q` of `G_q` and heights
-  `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to `y_q`. This is the theorem
+  `TauCeti.SmoothTwoForm.Compatible`, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.PairOfPantsDatum`): there are an orbit `y_q`
+  of `G_q` and heights `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to `y_q`.
+  This is the theorem
 `exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_pantsContinuation_pairOfPants`.
 
 These are periodic orbits of `G_q` that the end loops of `v` approach along some sequence of
@@ -374,7 +376,7 @@ theorem
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL hu hfl hx harea htop
   exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
-    exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants h₀ J₁ hJ₁ hJ₁p hJ₁s
-      hG (fun q ↦ (hGs q).of_le (by norm_num)) he he_inj hde hJc hvC1 hvfl hvint⟩
+    fun q ↦ exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants h₀ J₁ hJ₁
+      hJ₁p hJ₁s q (hG q) ((hGs q).of_le (by norm_num)) he he_inj hde hJc hvC1 hvfl hvint⟩
 
 end TauCeti.SmoothTwoForm.Compatible
