@@ -33,9 +33,11 @@ rescaling of the nondegenerate metric.
 
 ## Main results
 
-* `rescale_one`, `rescale_rescale`, `rescale_inv_rescale`: the action laws of rescaling.
+* `rescale_one`, `rescale_rescale`, `rescale_inv_rescale`, `rescale_rescale_inv`: the action laws
+  of rescaling.
 * `conformal_zero`, `conformal_conformal`: the action laws of the conformal change.
 * `ofLE_rescale`, `ofLE_conformal`: compatibility with lowering the regularity.
+* `signature_rescale_apply_of_pos`, `signature_rescale_apply_of_neg`: signatures at a point.
 * `signature_rescale_of_pos`, `signature_rescale_of_neg`, `signature_conformal`: signatures.
 * `isStrong_rescale_iff`, `isStrong_conformal_iff`: strongness.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_rescale`: compatibility with the
@@ -69,10 +71,10 @@ def rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x �
   nondegenerate x := by
     have key : ∀ v : TangentSpace I x, (∀ w, f x * g x v w = 0) → v = 0 := fun v hv ↦
       (g.nondegenerate x).1 v fun w ↦ by
-        simpa [ContinuousLinearMap.toBilinForm, hf0 x] using hv w
+        simpa [hf0 x] using hv w
     refine ⟨fun v hv ↦ key v fun w ↦ ?_, fun w hw ↦ key w fun v ↦ ?_⟩
-    · simpa [ContinuousLinearMap.toBilinForm] using hv w
-    · simpa [ContinuousLinearMap.toBilinForm, g.apply_comm x w v] using hw v
+    · simpa using hv w
+    · simpa [g.apply_comm x w v] using hw v
 
 /-- The rescaled metric `f • g` is `f x` times `g` in the tangent space at `x`. -/
 @[simp]
@@ -99,6 +101,12 @@ theorem rescale_inv_rescale {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf
       (fun x ↦ inv_ne_zero (hf0 x)) = g :=
   ext fun x v w ↦ by simp [inv_mul_cancel₀ (hf0 x)]
 
+/-- Rescaling `f⁻¹ • g` by `f` gives back `g`. -/
+theorem rescale_rescale_inv {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0) :
+    (g.rescale (fun x ↦ (f x)⁻¹) (hf.inv₀ hf0) (fun x ↦ inv_ne_zero (hf0 x))).rescale f hf
+      hf0 = g :=
+  ext fun x v w ↦ by simp [mul_inv_cancel₀ (hf0 x)]
+
 /-- Rescaling commutes with lowering the regularity. -/
 theorem ofLE_rescale {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0) {l : ℕ∞ω}
     (hlk : l ≤ k) :
@@ -111,31 +119,44 @@ theorem toQuadraticMap_rescale {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) 
     (g.rescale f hf hf0 x).toBilinForm.toQuadraticMap =
       f x • (g x).toBilinForm.toQuadraticMap := by
   ext v
-  simp [ContinuousLinearMap.toBilinForm]
+  simp
+
+/-- Rescaling keeps the signature at a point where the factor is positive. -/
+theorem signature_rescale_apply_of_pos {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, f x ≠ 0) {x : M} (hx : 0 < f x) :
+    (g.rescale f hf hf0).signature x = g.signature x :=
+  Prod.ext
+    (by rw [signature_fst, signature_fst, toQuadraticMap_rescale,
+      QuadraticForm.sigPos_smul_of_pos _ hx])
+    (by rw [signature_snd, signature_snd, toQuadraticMap_rescale,
+      QuadraticForm.sigNeg_smul_of_pos _ hx])
+
+/-- Rescaling exchanges the positive and negative inertia indices at a point where the factor
+is negative. -/
+theorem signature_rescale_apply_of_neg {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
+    (hf0 : ∀ x, f x ≠ 0) {x : M} (hx : f x < 0) :
+    (g.rescale f hf hf0).signature x = (g.signature x).swap :=
+  Prod.ext
+    (by rw [signature_fst, Prod.fst_swap, signature_snd, toQuadraticMap_rescale,
+      QuadraticForm.sigPos_smul_of_neg _ hx])
+    (by rw [signature_snd, Prod.snd_swap, signature_fst, toQuadraticMap_rescale,
+      QuadraticForm.sigNeg_smul_of_neg _ hx])
 
 /-- Rescaling by a positive function keeps the signature at every point. -/
 theorem signature_rescale_of_pos {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
     (hf_pos : ∀ x, 0 < f x) :
     (g.rescale f hf fun x ↦ (hf_pos x).ne').signature = g.signature :=
-  funext fun x ↦ Prod.ext
-    (by rw [signature_fst, signature_fst, toQuadraticMap_rescale,
-      QuadraticForm.sigPos_smul_of_pos _ (hf_pos x)])
-    (by rw [signature_snd, signature_snd, toQuadraticMap_rescale,
-      QuadraticForm.sigNeg_smul_of_pos _ (hf_pos x)])
+  funext fun x ↦ g.signature_rescale_apply_of_pos hf _ (hf_pos x)
 
 /-- Rescaling by a negative function exchanges the positive and negative inertia indices at
 every point. -/
 theorem signature_rescale_of_neg {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
     (hf_neg : ∀ x, f x < 0) :
     (g.rescale f hf fun x ↦ (hf_neg x).ne).signature = fun x ↦ (g.signature x).swap :=
-  funext fun x ↦ Prod.ext
-    (by rw [signature_fst, Prod.fst_swap, signature_snd, toQuadraticMap_rescale,
-      QuadraticForm.sigPos_smul_of_neg _ (hf_neg x)])
-    (by rw [signature_snd, Prod.snd_swap, signature_fst, toQuadraticMap_rescale,
-      QuadraticForm.sigNeg_smul_of_neg _ (hf_neg x)])
+  funext fun x ↦ g.signature_rescale_apply_of_neg hf _ (hf_neg x)
 
-/-- Rescaling by a nowhere vanishing function keeps strongness: the flat map of `f • g` at `x`
-is invertible exactly when that of `g` is. -/
+/-- Rescaling by a nowhere vanishing function keeps strongness: `f • g` is strong exactly when
+`g` is. -/
 theorem isStrong_rescale_iff {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0) :
     (g.rescale f hf hf0).IsStrong ↔ g.IsStrong := by
   rw [isStrong_iff, isStrong_iff]
