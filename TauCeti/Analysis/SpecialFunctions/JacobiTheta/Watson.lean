@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
+import TauCeti.Data.Int.Equiv
 
 /-!
 # Watson's identities between `τ` and `2τ`
@@ -51,25 +52,6 @@ open scoped Real
 
 namespace TauCeti
 
-/-- The parity splitting `(ℤ × ℤ) ⊕ (ℤ × ℤ) ≃ ℤ × ℤ`, sending `(j, k)` on the left to
-`(j + k, j − k)` and on the right to `(j + k + 1, j − k)`. -/
-private def parityEquivProd : (ℤ × ℤ) ⊕ (ℤ × ℤ) ≃ ℤ × ℤ where
-  toFun := Sum.elim (fun p => (p.1 + p.2, p.1 - p.2)) (fun p => (p.1 + p.2 + 1, p.1 - p.2))
-  invFun p := if (p.1 + p.2) % 2 = 0 then Sum.inl ((p.1 + p.2) / 2, (p.1 - p.2) / 2)
-    else Sum.inr ((p.1 + p.2 - 1) / 2, (p.1 - p.2 - 1) / 2)
-  left_inv := by
-    rintro (⟨j, k⟩ | ⟨j, k⟩) <;> dsimp only [Sum.elim_inl, Sum.elim_inr] <;> split_ifs
-    · simp only [Sum.inl.injEq, Prod.mk.injEq]; omega
-    · omega
-    · omega
-    · simp only [Sum.inr.injEq, Prod.mk.injEq]; omega
-  right_inv := by
-    rintro ⟨m, n⟩
-    dsimp only
-    split_ifs
-    · simp only [Sum.elim_inl, Prod.mk.injEq]; omega
-    · simp only [Sum.elim_inr, Prod.mk.injEq]; omega
-
 /-- **Watson's product formula** for Mathlib's two-variable theta function `ϑ = jacobiTheta₂`:
 `ϑ(u|τ) ϑ(v|τ) = ϑ(u + v|2τ) ϑ(u − v|2τ) + e^{iπτ + 2πiu} ϑ(u + v + τ|2τ) ϑ(u − v + τ|2τ)`.
 For `τ.im ≤ 0` both sides are `0`. -/
@@ -89,8 +71,8 @@ theorem jacobiTheta₂_mul_jacobiTheta₂ (u v τ : ℂ) :
   have hB := (hasSum_jacobiTheta₂_term_mul (u := u + v + τ) (v := u - v + τ) h2τ).mul_left
     (cexp (π * I * τ + 2 * π * I * u))
   refine hP.unique (HasSum.sum (hA.congr_fun fun p => ?_) (hB.congr_fun fun p => ?_)) <;>
-  · simp only [Function.comp_apply, parityEquivProd, Equiv.coe_fn_mk, Sum.elim_inl,
-      Sum.elim_inr, jacobiTheta₂_term, ← exp_add]
+  · simp only [Function.comp_apply, parityEquivProd_inl, parityEquivProd_inr,
+      jacobiTheta₂_term, ← exp_add]
     congr 1
     push_cast
     ring
