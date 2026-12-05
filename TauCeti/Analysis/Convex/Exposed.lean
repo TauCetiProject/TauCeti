@@ -24,7 +24,7 @@ A nonempty exposed subset of a set containing the origin, which does not itself 
 origin, is the level set of an exposing functional at a positive level
 (`IsExposed.eq_setOf_apply_eq_of_zero_notMem`); this is how the faces of a polytope containing the
 origin are tested away from it. An endpoint of a segment is exposed once a continuous functional
-separates the two endpoints (`isExposed_segment_singleton_right`).
+separates the two endpoints (`TauCeti.isExposed_segment_singleton_right`).
 
 Adapted from `Mei/Analysis/Convex/Exposed.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -107,33 +107,6 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
 
 end PositiveLevel
 
-section Segment
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-
-/-- An endpoint `y` of a segment `[x, y]` is an exposed point of it as soon as some continuous
-linear functional separates `x` from `y`. -/
-theorem _root_.isExposed_segment_singleton_right {x y : E} (l : StrongDual ℝ E) (h : l x ≠ l y) :
-    IsExposed ℝ (segment ℝ x y) {y} := by
-  have hpos : 0 < (l y - l x) ^ 2 := by positivity [sub_ne_zero.2 h.symm]
-  rintro -
-  refine ⟨(l y - l x) • l, Set.Subset.antisymm ?_ ?_⟩
-  · rintro _ rfl
-    refine ⟨right_mem_segment ℝ x _, ?_⟩
-    rintro _ ⟨a, b, ha, hb, hab, rfl⟩
-    obtain rfl : b = 1 - a := by linarith
-    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul, smul_eq_mul]
-    nlinarith [mul_nonneg ha hpos.le]
-  · rintro _ ⟨⟨a, b, ha, hb, hab, rfl⟩, hmax⟩
-    obtain rfl : b = 1 - a := by linarith
-    have hy := hmax y (right_mem_segment ℝ x y)
-    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul,
-      smul_eq_mul] at hy
-    obtain rfl : a = 0 := by nlinarith [mul_nonneg ha hpos.le]
-    simp
-
-end Segment
-
 section Intersections
 
 variable {R V : Type*} [TopologicalSpace R] [Ring R] [PartialOrder R] [IsOrderedRing R]
@@ -208,3 +181,35 @@ theorem image_continuousAffineEquiv (hF : IsExposed ℝ P F) (e : V ≃ᴬ[ℝ] 
 end ContinuousAffineEquiv
 
 end IsExposed
+
+namespace TauCeti
+
+section Segment
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+  [ContinuousMul 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+
+/-- An endpoint `y` of a segment `[x, y]` is an exposed point of it as soon as some continuous
+linear functional separates `x` from `y`. -/
+theorem isExposed_segment_singleton_right {x y : E} (l : StrongDual 𝕜 E) (h : l x ≠ l y) :
+    IsExposed 𝕜 (segment 𝕜 x y) {y} := by
+  have hpos : 0 < (l y - l x) ^ 2 := by positivity [sub_ne_zero.2 h.symm]
+  rintro -
+  refine ⟨(l y - l x) • l, Set.Subset.antisymm ?_ ?_⟩
+  · rintro _ rfl
+    refine ⟨right_mem_segment 𝕜 x _, ?_⟩
+    rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+    obtain rfl : b = 1 - a := by linarith
+    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul, smul_eq_mul]
+    nlinarith [mul_nonneg ha hpos.le]
+  · rintro _ ⟨⟨a, b, ha, hb, hab, rfl⟩, hmax⟩
+    obtain rfl : b = 1 - a := by linarith
+    have hy := hmax y (right_mem_segment 𝕜 x y)
+    simp only [FunLike.coe_smul, Pi.smul_apply, map_add, map_smul,
+      smul_eq_mul] at hy
+    obtain rfl : a = 0 := by nlinarith [mul_nonneg ha hpos.le]
+    simp
+
+end Segment
+
+end TauCeti

@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
 public import TauCeti.Algebra.MvPolynomial.Laurent.NewtonPolytope
 public import TauCeti.Analysis.Convex.Exposed
-import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 
 /-!
-# Face polynomials, Newton nondegeneracy and convenience of a Laurent polynomial
+# Face polynomials and Newton nondegeneracy of a Laurent polynomial
 
 Let `φ = ∑ a_m x^m` be a Laurent polynomial in the variables `K` with Newton polytope
 `Δ(φ) = conv({0} ∪ supp φ)` (`TauCeti.LaurentRing.newtonPolytope`). For a subset `σ` of `K → ℝ`,
@@ -39,15 +38,10 @@ real algebra a common zero of the `θⱼ φ_σ` is a zero of `φ_σ`, so that no
 Yu's formulation, which also asks `φ_σ` to vanish
 (`TauCeti.LaurentRing.isNewtonNondegenerate_iff_not_exists_aeval_facePolynomial_eq_zero`).
 
-`φ` is **convenient** (`TauCeti.LaurentRing.IsConvenient`) if the origin is an interior point of
-`Δ(φ)`. Then the cone over `Δ(φ)` is the whole space, and for finitely many variables `Δ(φ)` is full
-dimensional.
-
 ## Main definitions
 
 * `TauCeti.LaurentRing.facePolynomial φ σ`: the part of `φ` supported on exponents in `σ`.
 * `TauCeti.LaurentRing.IsNewtonNondegenerate φ`: Newton nondegeneracy.
-* `TauCeti.LaurentRing.IsConvenient φ`: the origin is an interior point of `Δ(φ)`.
 
 ## Main results
 
@@ -56,20 +50,16 @@ dimensional.
 * `TauCeti.LaurentRing.isNewtonNondegenerate_single_iff`: a monomial `r x^m` with `r ≠ 0` is
   nondegenerate exactly when `m = 0` or some `m_j r` is nonzero; so `x_i` is nondegenerate
   (`TauCeti.LaurentRing.isNewtonNondegenerate_X`), while `x^p` is degenerate in characteristic `p`.
-* `TauCeti.LaurentRing.isNewtonNondegenerate_sum_X_add_inv` and
-  `TauCeti.LaurentRing.isConvenient_sum_X_add_inv`: `∑ᵢ (x_i + x_i⁻¹)` is nondegenerate and
-  convenient.
+* `TauCeti.LaurentRing.isNewtonNondegenerate_sum_X_add_inv`: `∑ᵢ (x_i + x_i⁻¹)` is
+  nondegenerate.
 * `TauCeti.LaurentRing.not_isNewtonNondegenerate_X_add_X_sq`: over a nontrivial ring,
   `(x + y)²` is degenerate, its edge from `(2, 0)` to `(0, 2)` having the Euler derivatives
   `2x(x + y)` and `2y(x + y)`.
-* `TauCeti.LaurentRing.IsConvenient.hull_newtonPolytope_eq_top` and
-  `TauCeti.LaurentRing.IsConvenient.affineSpan_newtonPolytope_eq_top`: a convenient Laurent
-  polynomial has the whole space as Newton cone and a full-dimensional Newton polytope.
 
 ## References
 
 * A. G. Kouchnirenko, *Polyèdres de Newton et nombres de Milnor*, Invent. Math. 32 (1976), §1,
-  Définition 1.19, for nondegeneracy and convenience.
+  Définition 1.19, for nondegeneracy.
 * A. Adolphson and S. Sperber, *On twisted de Rham cohomology*, Nagoya Math. J. 146 (1997), §2,
   for nondegeneracy with respect to the Newton polytope at the origin.
 * J.-D. Yu, *Irregular Hodge filtration on twisted de Rham cohomology*, Manuscripta Math. 144
@@ -354,18 +344,6 @@ theorem isNewtonNondegenerate_X (i : K) : IsNewtonNondegenerate (X i : LaurentRi
   rw [X_def, isNewtonNondegenerate_single_iff one_ne_zero]
   exact Or.inr ⟨i, by simp⟩
 
-/-- Every exponent of `∑ᵢ (x_i + x_i⁻¹)` is a unit vector `±eⱼ`. -/
-private theorem exists_eq_of_mem_support_sum_X_add_inv [Fintype K] {m : K →₀ ℤ}
-    (hm : m ∈ (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K))).coeff.support) :
-    ∃ j, m = Finsupp.single j 1 ∨ m = -Finsupp.single j 1 := by
-  classical
-  by_contra! h
-  refine Finsupp.mem_support_iff.1 hm ?_
-  simp only [coeff_sum, coeff_add, X_def, val_inv_unitX, coeff_single, Finset.sum_apply',
-    Finsupp.add_apply]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  simp [(h i).1.symm, (h i).2.symm]
-
 /-- The Euler derivative `θⱼ` of `∑ᵢ (x_i + x_i⁻¹)` is `x_j - x_j⁻¹`. -/
 private theorem eulerDerivation_sum_X_add_inv [Fintype K] (j : K) :
     eulerDerivation j (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K))) =
@@ -387,7 +365,11 @@ theorem isNewtonNondegenerate_sum_X_add_inv [Fintype K] :
   intro σ hσ hne h0 ⟨z, hz⟩
   obtain ⟨m, hm, hmσ⟩ := exists_mem_support_latticePoint_mem_of_isExposed hσ hne h0
   have : Nontrivial R := nontrivial_of_ne (φ.coeff m) 0 (Finsupp.mem_support_iff.1 hm)
-  obtain ⟨j, hj⟩ := exists_eq_of_mem_support_sum_X_add_inv hm
+  obtain ⟨j, hj⟩ : ∃ j, m = Finsupp.single j 1 ∨ m = -Finsupp.single j 1 := by
+    rw [hφ, coeff_support_sum_X_add_inv] at hm
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and] at hm
+    obtain ⟨j, rfl⟩ | ⟨j, rfl⟩ := hm
+    exacts [⟨j, .inl rfl⟩, ⟨j, .inr rfl⟩]
   obtain ⟨l, c, hc, -, rfl⟩ :=
     hσ.eq_setOf_apply_eq_of_zero_notMem hne (zero_mem_newtonPolytope φ) h0
   -- the vertex `m = ±eⱼ` lies on the face, at level `c > 0`, so its opposite does not
@@ -463,43 +445,5 @@ theorem not_isNewtonNondegenerate_X_add_X_sq [Nontrivial R] :
   simp
 
 end Nondegenerate
-
-/-! ### Convenience -/
-
-section Convenient
-
-variable [Semiring R] {φ : LaurentRing R K}
-
-/-- A Laurent polynomial is **convenient** if the origin is an interior point of its Newton
-polytope `Δ(φ)`. -/
-def IsConvenient (φ : LaurentRing R K) : Prop :=
-  (0 : K → ℝ) ∈ interior (newtonPolytope φ)
-
-theorem isConvenient_iff : IsConvenient φ ↔ (0 : K → ℝ) ∈ interior (newtonPolytope φ) :=
-  Iff.rfl
-
-/-- The cone over the Newton polytope of a convenient Laurent polynomial is the whole space, so
-every exponent has a finite Newton height. -/
-theorem IsConvenient.hull_newtonPolytope_eq_top (h : IsConvenient φ) :
-    ConvexCone.hull ℝ (newtonPolytope φ) = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ (ConvexCone.mem_hull_of_convex (convex_newtonPolytope φ)).2
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 h)).gauge_set_nonempty
-
-/-- The Newton polytope of a convenient Laurent polynomial in finitely many variables is full
-dimensional. -/
-theorem IsConvenient.affineSpan_newtonPolytope_eq_top [Finite K] (h : IsConvenient φ) :
-    affineSpan ℝ (newtonPolytope φ) = ⊤ := by
-  have := Fintype.ofFinite K
-  rw [isConvenient_iff, newtonPolytope_def] at h
-  rw [newtonPolytope_def, affineSpan_convexHull]
-  exact affineSpan_eq_top_of_nonempty_interior ⟨0, h⟩
-
-/-- `∑ᵢ (x_i + x_i⁻¹)` is convenient: its Newton polytope is the cross-polytope. -/
-theorem isConvenient_sum_X_add_inv [Fintype K] [Nontrivial R] :
-    IsConvenient (∑ i, (X i + (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K))) := by
-  rw [isConvenient_iff, newtonPolytope_sum_X_add_inv]
-  exact zero_mem_interior_l1Ball K
-
-end Convenient
 
 end TauCeti.LaurentRing
