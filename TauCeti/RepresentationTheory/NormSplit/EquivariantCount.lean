@@ -370,7 +370,8 @@ private def torsionEquiv :
     (torsion_le_ker_toIntLinearMap f.property.2), fun g x ↦ by
       induction x using Submodule.Quotient.induction_on with
       | H a =>
-        rw [Representation.quotientTorsion_mk, Representation.ofDistribMulAction_apply_apply]
+        rw [Representation.quotientTorsion_mk, Representation.ofDistribMulAction_apply_apply,
+          Submodule.liftQ_apply, Submodule.liftQ_apply, AddMonoidHom.coe_toIntLinearMap]
         exact f.property.1 g a⟩
   invFun f := ⟨(f.val ∘ₗ (Submodule.torsion ℤ A).mkQ).toAddMonoidHom,
     fun g a ↦ by
