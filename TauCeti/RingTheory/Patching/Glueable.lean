@@ -43,8 +43,6 @@ torsion, for instance every module on which `f` acts injectively or every module
 
 * `TauCeti.isGlueable_iff_injective_patchingDiagonal`: `M` is glueable if and only if the diagonal
   `M → (R' ⊗[R] M) × (R_f ⊗[R] M)` is injective.
-* `TauCeti.ExactSquare.surjOn_torsion'`: over an exact square `R → R'`, `R_f → R'_f`, every
-  `f`-power torsion element of `R' ⊗[R] M` comes from an `f`-power torsion element of `M`.
 * `TauCeti.GlueingPair.isGlueable_iff_bijOn`: for a glueing pair, `M` is glueable if and only if
   `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Lemma 15.92.10).
 * `TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`: over an exact square with one side
