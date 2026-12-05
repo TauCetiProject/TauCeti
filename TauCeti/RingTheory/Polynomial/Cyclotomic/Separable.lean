@@ -34,8 +34,9 @@ The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(
 `Φ_1 = X - 1`.
 
 A root of `Φ_n` is carried to a root of `Φ_n` by any ring homomorphism
-(`Polynomial.IsRoot.map_cyclotomic`). If moreover `R` is nontrivial, a root of `Φ_n` is already a
-primitive `n`th root of unity in `R` itself (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
+(`Polynomial.IsRoot.map_cyclotomic`). If moreover `R` is nontrivial and `n` is a unit in `R`, a
+root of `Φ_n` is already a primitive `n`th root of unity in `R` itself
+(`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
 
 Finally, `R[X]/(Φ_n)` is finite and free over `R`, of rank `φ(n)` when `R` is nontrivial
 (`Polynomial.finrank_adjoinRoot_cyclotomic`), and it is étale over `R` when `n` is a unit
