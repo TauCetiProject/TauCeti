@@ -361,6 +361,14 @@ theorem variance_zero : variance (0 : Lp F 2 (volume : Measure E)) = 0 := by
   rw [hx]
   simp
 
+/-- `V(-f) = V(f)`. -/
+@[simp]
+theorem variance_neg (f : Lp F 2 (volume : Measure E)) : variance (-f) = variance f := by
+  rw [variance_def, variance_def]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Lp.coeFn_neg f] with x hx
+  rw [hx, Pi.neg_apply, eNorm_neg]
+
 variable [InnerProductSpace ℂ F] [CompleteSpace F]
 
 /-- **The variance on the Fourier side.** The variance of `f` is the kinetic energy of its inverse
