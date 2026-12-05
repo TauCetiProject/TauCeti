@@ -288,8 +288,8 @@ theorem isAlgebraicallyStable_of_eventually_anStabilityFunction_le
       convert this using 1
       simp only [dotProduct, mulVec, Finset.mul_sum, star_trivial]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Complex.inner_mul_mul_of_norm_eq_one Complex.norm_I, Complex.inner, Complex.conj_ofReal,
-        ← Complex.ofReal_mul, Complex.ofReal_re]
+      rw [Complex.inner_mul_mul_of_norm_eq_one Complex.norm_I]
+      simp [Complex.inner]
       ring
 
 /-- **AN-stability implies algebraic stability for pairwise distinct nodes** (Burrage and
