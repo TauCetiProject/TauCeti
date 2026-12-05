@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 
