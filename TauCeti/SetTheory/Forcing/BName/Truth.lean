@@ -140,11 +140,11 @@ theorem truth_all (φ : Language.set.BoundedFormula α (n + 1)) :
 @[simp]
 theorem truth_not (φ : Language.set.BoundedFormula α n) :
     truth D φ.not v xs = (truth D φ v xs)ᶜ := by
-  rw [BoundedFormula.not, truth_imp, truth_bot, himp_bot]
+  simp [BoundedFormula.not]
 
 @[simp]
 theorem truth_top : truth D (⊤ : Language.set.BoundedFormula α n) v xs = ⊤ := by
-  rw [top_def, truth_not, truth_bot, compl_bot]
+  simp [top_def]
 
 /-! ### Syntactic operations on formulas -/
 
@@ -222,12 +222,12 @@ theorem truth_liftAt {n' m : ℕ} (φ : Language.set.BoundedFormula α n) (v : �
       Function.comp_id]
   | imp _ _ ih₁ ih₂ => simp only [mapTermRel, truth_imp, ih₁ _ hmn, ih₂ _ hmn]
   | @all k _ ih =>
-    have h : k + 1 + n' = k + n' + 1 := by rw [add_assoc, add_comm 1 n', ← add_assoc]
+    have h : k + 1 + n' = k + n' + 1 := by omega
     simp only [mapTermRel, truth_all, truth_castLE_of_eq h, ih _ (hmn.trans k.le_succ)]
     refine iInf_congr fun d ↦ congrArg _ (funext (Fin.lastCases ?_ fun i ↦ ?_))
     · simp only [Function.comp_apply, Fin.val_last, Fin.snoc_last]
       refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_last _ _)
-      split_ifs <;> dsimp; lia
+      split_ifs <;> simp; omega
     · simp only [Function.comp_apply, Fin.snoc_castSucc]
       refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_castSucc _ _ _)
       simp only [Fin.val_castSucc, Fin.val_cast]
@@ -319,25 +319,23 @@ variable [CompleteBooleanAlgebra B] {D} {v : α → D} {xs : Fin n → D}
 @[simp]
 theorem truth_inf (φ ψ : Language.set.BoundedFormula α n) :
     truth D (φ ⊓ ψ) v xs = truth D φ v xs ⊓ truth D ψ v xs := by
-  rw [inf_def, truth_not, truth_imp, truth_not, himp_eq,
-    compl_sup, compl_compl, compl_compl, inf_comm]
+  simp [inf_def, himp_eq, inf_comm]
 
 @[simp]
 theorem truth_sup (φ ψ : Language.set.BoundedFormula α n) :
     truth D (φ ⊔ ψ) v xs = truth D φ v xs ⊔ truth D ψ v xs := by
-  rw [sup_def, truth_imp, truth_not, himp_eq, compl_compl, sup_comm]
+  simp [sup_def, himp_eq, sup_comm]
 
 @[simp]
 theorem truth_iff (φ ψ : Language.set.BoundedFormula α n) :
     truth D (φ.iff ψ) v xs = bihimp (truth D φ v xs) (truth D ψ v xs) := by
-  rw [BoundedFormula.iff, truth_inf, truth_imp, truth_imp, bihimp, inf_comm]
+  simp [BoundedFormula.iff, bihimp, inf_comm]
 
 /-- The existential quantifier is interpreted by the supremum over the domain `D`. -/
 @[simp]
 theorem truth_ex (φ : Language.set.BoundedFormula α (n + 1)) :
     truth D φ.ex v xs = ⨆ d : D, truth D φ v (Fin.snoc xs d) := by
-  rw [BoundedFormula.ex, truth_not, truth_all, compl_iInf]
-  simp only [truth_not, compl_compl]
+  simp [BoundedFormula.ex, compl_iInf]
 
 end CompleteBooleanAlgebra
 
