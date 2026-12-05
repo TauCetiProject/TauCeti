@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Twist
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -58,8 +59,7 @@ theorem labelChar_X_sub_C (T : MulChar K ℂ) (a : k) (χ : MulChar k ℂ)
     (hχ : ∀ x : k,
       χ x = T.thetaChar (Nat.card k - 1) (algebraMap k K a) (algebraMap k K x)) :
     labelChar T (X - C a) = rankPart 1 χ.detChar := by
-  rw [labelChar_eq_greenTau T (irreducible_X_sub_C a) (monic_X_sub_C a),
-    T.greenTau_X_sub_C a χ hχ]
+  rw [labelChar_eq_greenTau T (irreducible_X_sub_C a), T.greenTau_X_sub_C a χ hχ]
 
 /-- On `GL_n(k)`, Green's class function `Ξ_{X - a}` evaluates to `χ (det g)` when `|n| = 1`
 and `0` otherwise, where `χ : MulChar k ℂ` agrees with
@@ -93,7 +93,7 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
     {c : k[X]} (hc0 : c.coeff 0 ≠ 0) (hcK : (c.map (algebraMap k K)).Splits) :
     labelChar T (c.scaleRoots (a : k)) = χ.detTwist (labelChar T c) := by
   classical
-  have hc : c ≠ 0 := fun h ↦ hc0 (by simp [h])
+  have hc : c ≠ 0 := ne_zero_of_coeff_ne_zero hc0
   obtain ⟨u, hu⟩ := prod_normalizedFactors hc
   have hunit : ∀ v : k[X], IsUnit v → labelChar T v = 1 := fun v hv ↦ by
     obtain ⟨r, hr, rfl⟩ := Polynomial.isUnit_iff.mp hv
@@ -101,13 +101,8 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
   have hfactor : ∀ P ∈ normalizedFactors c,
       labelChar T (P.scaleRoots (a : k)) = χ.detTwist (labelChar T P) := fun P hP ↦ by
     have hP_irred : Irreducible P := irreducible_of_normalized_factor P hP
-    have hP_monic : P.Monic :=
-      (normalize_eq_self_iff_monic hP_irred.ne_zero).mp (normalize_normalized_factor P hP)
     have hP_dvd : P ∣ c := dvd_of_mem_normalizedFactors hP
-    have hP0 : P.coeff 0 ≠ 0 := by
-      obtain ⟨Q, rfl⟩ := hP_dvd
-      intro h0
-      exact hc0 (by simp [h0])
+    have hP0 : P.coeff 0 ≠ 0 := coeff_zero_ne_zero_of_dvd hP_dvd hc0
     have hP_splits : (P.map (algebraMap k K)).Splits :=
       hcK.of_dvd (Polynomial.map_ne_zero hc) (Polynomial.map_dvd _ hP_dvd)
     have hP_deg : (P.map (algebraMap k K)).degree ≠ 0 := by
@@ -115,9 +110,8 @@ theorem labelChar_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
       exact Polynomial.degree_ne_of_natDegree_ne hP_irred.natDegree_pos.ne'
     obtain ⟨x, hx⟩ := hP_splits.exists_eval_eq_zero hP_deg
     have hPK : ∃ x : K, aeval x P = 0 := ⟨x, by rwa [aeval_def, ← eval_map]⟩
-    rw [labelChar_eq_greenTau T (hP_irred.scaleRoots a.isUnit)
-        ((monic_scaleRoots_iff _).mpr hP_monic),
-      labelChar_eq_greenTau T hP_irred hP_monic,
+    rw [labelChar_eq_greenTau T (hP_irred.scaleRoots a.isUnit),
+      labelChar_eq_greenTau T hP_irred,
       T.greenTau_scaleRoots a χ hχ hP_irred hP0 hPK]
   rw [← hu, ← scaleRootsMulEquiv_apply, map_mul, map_mul, map_mul,
     hunit _ (u.isUnit.map (scaleRootsMulEquiv a)), hunit _ u.isUnit, mul_one, mul_one,

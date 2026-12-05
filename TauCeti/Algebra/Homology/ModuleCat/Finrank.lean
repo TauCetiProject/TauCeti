@@ -25,7 +25,9 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 In a homological complex of vector spaces, a homology group has dimension at most that of the
 finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality, even for complexes of modules over any ring, when the differentials into and out of
-that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). In general,
+that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`); over a
+division ring, equality holds exactly when they vanish
+(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). In general,
 the dimension of a finite-dimensional term is the sum of the dimensions of the boundaries, of the
 homology and of the image of the outgoing differential
 (`HomologicalComplex.finrank_X_eq_finrank_range_add_finrank_homology_add`).
@@ -38,7 +40,10 @@ Bases of two terms of a complex joined by a bijective differential have the same
 Let `C` be a homological complex of vector spaces over a field `F`. If `C.X j` is
 finite-dimensional, `C` is exact in degree `j` exactly when the dimensions of the images of the
 incoming and outgoing differentials add up to the dimension of `C.X j`
-(`HomologicalComplex.exactAt_iff_finrank_add_finrank`). The boundaries of a based complex vanish
+(`HomologicalComplex.exactAt_iff_finrank_add_finrank`). So two such complexes whose terms in
+degree `j` have the same dimension, and whose images of the differentials at `j` have the same
+total dimension, are exact in degree `j` together
+(`HomologicalComplex.exactAt_iff_of_finrank_range_add_eq`). The boundaries of a based complex vanish
 in a degree where its basis is empty (`HomologicalComplex.finrank_range_d_eq_zero`), so for a
 bounded based complex the signs `(-1) ^ (dim Bⱼ · f j)` have finite multiplicative support
 (`HomologicalComplex.hasFiniteMulSupport_neg_one_pow_finrank_mul`).
@@ -100,6 +105,20 @@ theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [Divisio
     (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective hl)
   omega
 
+/-- In a homological complex of vector spaces, the homology in degree `i` has the dimension of the
+finite-dimensional term `C.X i` exactly when the differentials into and out of degree `i`
+vanish. -/
+theorem finrank_homology_eq_finrank_X_iff {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) (i : ι)
+    [Module.Finite k (C.X i)] :
+    finrank k (C.homology i) = finrank k (C.X i) ↔ C.dTo i = 0 ∧ C.dFrom i = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ C.finrank_homology_eq_finrank_X_of_d_eq_zero i h.1 h.2⟩
+  have hX := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := i)
+  have h₁ : LinearMap.range (C.d (c.prev i) i).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  have h₂ : LinearMap.range (C.d i (c.next i)).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  exact ⟨ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₁),
+    ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₂)⟩
+
 /-- For a bounded based homological complex of modules over a nontrivial ring, only finitely many
 homology bases are nonempty: homology vanishes in every degree where the complex vanishes. -/
 theorem finite_homology_of_finite {R : Type*} [Ring R] [Nontrivial R] {ι : Type*}
@@ -136,6 +155,17 @@ theorem exactAt_iff_finrank_add_finrank (C : HomologicalComplex (ModuleCat F) s)
   have := Submodule.finrank_mono h
   have := Submodule.finrank_mono hle
   omega
+
+/-- Two complexes of vector spaces whose terms in degree `j` are finite-dimensional of the same
+dimension, and whose images of the incoming and outgoing differentials at `j` have the same total
+dimension, are exact in degree `j` together. -/
+theorem exactAt_iff_of_finrank_range_add_eq {C D : HomologicalComplex (ModuleCat F) s} {i j k : ι}
+    (hi : s.prev j = i) (hk : s.next j = k) [Module.Finite F (C.X j)] [Module.Finite F (D.X j)]
+    (hX : finrank F (D.X j) = finrank F (C.X j))
+    (hd : finrank F (LinearMap.range (D.d i j).hom) + finrank F (LinearMap.range (D.d j k).hom) =
+      finrank F (LinearMap.range (C.d i j).hom) + finrank F (LinearMap.range (C.d j k).hom)) :
+    D.ExactAt j ↔ C.ExactAt j := by
+  rw [exactAt_iff_finrank_add_finrank D hi hk, exactAt_iff_finrank_add_finrank C hi hk, hd, hX]
 
 /-- The boundaries vanish in a degree where the based complex vanishes. -/
 theorem finrank_range_d_eq_zero (C : ChainComplex (ModuleCat F) ℤ) {n : ℤ → ℕ}

@@ -44,8 +44,6 @@ hypotheses only because Mathlib's `Point.map` does.
   share a value of Mathlib's `Point.xRep`.
 * `WeierstrassCurve.Affine.Point.xCoord_map` and
   `WeierstrassCurve.Affine.Point.yCoord_map`: the accessors commute with `Point.map`.
-* `WeierstrassCurve.Affine.Point.map_map_algEquiv`: acting by two field automorphisms is acting
-  by their product.
 * `WeierstrassCurve.Affine.Point.map_eq_self_iff`: a field endomorphism fixes a point exactly
   when it fixes both coordinates.
 * `WeierstrassCurve.Affine.Point.exists_map_eq_iff`: a point descends along a field embedding
@@ -168,13 +166,6 @@ theorem xCoord_map (f : F →ₐ[S] K) (P : (W⁄F).toAffine.Point) :
 theorem yCoord_map (f : F →ₐ[S] K) (P : (W⁄F).toAffine.Point) :
     yCoord (Point.map f P) = f (yCoord P) := by
   cases P <;> simp [← Point.zero_def, Point.map_some]
-
-/-- **Acting by `σ` and then by `τ` on a point is acting by `τ * σ`**, for automorphisms of the
-field: the action of `F ≃ₐ[S] F` on points composes as the group law of automorphisms. -/
-theorem map_map_algEquiv (τ σ : F ≃ₐ[S] F) (P : (W⁄F).toAffine.Point) :
-    Point.map τ.toAlgHom (Point.map σ.toAlgHom P) = Point.map (τ * σ).toAlgHom P := by
-  rw [Point.map_map]
-  exact congrArg (Point.map · P) (AlgHom.ext fun x ↦ (AlgEquiv.mul_apply τ σ x).symm)
 
 /-- **An endomorphism of the field fixes a point exactly when it fixes both coordinates.** The
 point at infinity also satisfies the criterion, since its coordinate accessors are zero. -/

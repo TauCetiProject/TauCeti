@@ -40,6 +40,8 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
+  converge pointwise to the identity.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
   `HilbertBasis.isIdempotentElem_projection`, `HilbertBasis.isSymmetric_projection`,
   `HilbertBasis.projection_compl`: it is an orthogonal projection, and these projections form a
@@ -65,7 +67,7 @@ public section
 noncomputable section
 
 open RCLike
-open scoped InnerProductSpace lp ENNReal
+open scoped InnerProductSpace lp ENNReal Topology
 
 namespace HilbertBasis
 
@@ -119,6 +121,14 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+/-- Along finite sets of indices that eventually contain every finite set, the coordinate
+projections converge pointwise to the identity. -/
+theorem tendsto_projection_apply {α : Type*} {l : Filter α} {K : α → Finset ι}
+    (hK : Filter.Tendsto K l Filter.atTop) (x : E) :
+    Filter.Tendsto (fun a ↦ b.projection (K a) x) l (𝓝 x) := by
+  simp only [b.projection_eq_sum, ← b.repr_apply_apply]
+  exact (b.hasSum_repr x).comp hK
 
 /-- Two coordinate projections in the same basis multiply to the projection onto the
 intersection. -/

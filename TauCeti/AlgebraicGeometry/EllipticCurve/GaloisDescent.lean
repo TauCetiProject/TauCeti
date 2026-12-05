@@ -34,9 +34,8 @@ describes curves, changes of variables and points:
 `WeierstrassCurve.mem_range_baseChange_iff_fixed`,
 `WeierstrassCurve.VariableChange.mem_range_baseChange_iff_fixed` and
 `WeierstrassCurve.Affine.Point.mem_range_baseChange_iff_fixed` say that such data over `L` is the
-base change of data over `K` exactly when every automorphism of `L/K` fixes it. The point
-criterion allows a curve over any base ring `R` below `K`. Both quadratic results are derived from
-these general criteria.
+base change of data over `K` exactly when every automorphism of `L/K` fixes it. The quadratic
+results for changes of variables and for points are derived from these general criteria.
 
 These are the descent steps for quadratic twists: the twist point isomorphism and the
 classification of twists both descend `L`-data fixed by the Galois action to `K`-data.
@@ -109,21 +108,18 @@ end VariableChange
 
 namespace Affine.Point
 
-variable {R : Type*} [CommRing R] [Algebra R K] [Algebra R L] [IsScalarTower R K L]
-  [DecidableEq K] [DecidableEq L] {W : WeierstrassCurve R}
+variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} [Algebra R K] [Algebra R L]
+  [IsScalarTower R K L] [DecidableEq K] [DecidableEq L]
 
-/-- **Galois descent for points.** For a Galois extension `L/K`, possibly infinite, a point of
-`W(L)` is the base change of a point of `W(K)` exactly when every `K`-automorphism of `L` fixes
-it: the coordinates of a fixed point are fixed, so they lie in `K`. -/
+/-- **Galois descent for points.** For a Galois extension `L/K`, possibly infinite, a point of `W`
+over `L` is the base change of a point over `K` exactly when every `K`-automorphism of `L` fixes
+it. -/
 theorem mem_range_baseChange_iff_fixed (P : (W⁄L).toAffine.Point) :
-    P ∈ Set.range (Affine.Point.baseChange (W' := W) K L) ↔
-      ∀ σ : L ≃ₐ[K] L, Affine.Point.map σ.toAlgHom P = P := by
-  -- `Point.baseChange` maps along `Algebra.ofId K L`; rewrite it to `algebraMap K L`.
-  have mem (x : L) : x ∈ Set.range (Algebra.ofId K L) ↔ ∀ σ : L ≃ₐ[K] L, σ x = x := by
-    simpa only [Set.mem_range, Algebra.ofId_apply] using
-      InfiniteGalois.mem_range_algebraMap_iff_fixed x
-  simp only [Set.mem_range, exists_map_eq_iff, map_eq_self_iff, mem, forall_and,
-    AlgEquiv.coe_toAlgHom]
+    P ∈ Set.range (baseChange (W' := W) K L) ↔ ∀ σ : Gal(L/K), map σ.toAlgHom P = P := by
+  have h (x : L) : x ∈ Set.range (Algebra.ofId K L) ↔ ∀ σ : Gal(L/K), σ x = x := by
+    simpa using InfiniteGalois.mem_range_algebraMap_iff_fixed x
+  simp only [Set.mem_range, exists_map_eq_iff, h, map_eq_self_iff, forall_and,
+    AlgEquiv.toAlgHom_apply]
 
 end Affine.Point
 
@@ -160,7 +156,7 @@ theorem exists_baseChange_eq_of_map_eq [DecidableEq K] [DecidableEq L]
   have := isGalois_of_algEquiv_ne_one K L hσ
   refine Set.mem_range.mp ((mem_range_baseChange_iff_fixed R).2 fun τ ↦ ?_)
   rcases algEquiv_eq_one_or_eq K L hσ τ with rfl | rfl
-  · exact (Affine.Point.map_eq_self_iff _ R).2 (by simp)
+  · simp [Affine.Point.map_eq_self_iff, AlgEquiv.toAlgHom_apply]
   · exact hR
 
 end Affine.Point
