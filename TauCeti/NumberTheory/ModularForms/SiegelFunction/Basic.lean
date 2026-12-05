@@ -539,13 +539,9 @@ theorem siegelFunction_half_half_pow_four {τ : ℂ} (hτ : 0 < τ.im) :
 theorem siegelFunction_pow_four_mul_mul (τ : ℍ) :
     siegelFunction ![0, 1 / 2] τ ^ 4 * siegelFunction ![1 / 2, 0] τ ^ 4 *
       siegelFunction ![1 / 2, 1 / 2] τ ^ 4 = -16 := by
-  have h₈ : cexp (2 * π * I / 8) ^ 4 = -1 := by
-    rw [← Complex.exp_natCast_mul, ← exp_pi_mul_I]
-    congr 1
-    push_cast
-    ring
+  -- Normalize the exponent to the quarter-turn form used by the shared power lemma.
   rw [← mul_pow, ← mul_pow, siegelFunction_zero_half_mul_half_zero_mul_half_half τ.im_pos,
-    mul_pow, h₈]
+    mul_pow, show 2 * π * I / 8 = π * I / 4 by ring, exp_pi_mul_I_div_four_pow_four]
   norm_num
 
 /-- `g₀(τ + 1) = e^{π i / 6} g₀(τ)` for `g₀ = g_{(0, 1/2)}`. -/
