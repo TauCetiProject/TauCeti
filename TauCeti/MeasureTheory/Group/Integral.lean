@@ -40,7 +40,8 @@ invariance.
 
 For a left-invariant `s`-finite measure `ν` on a group and integrable `A`, `B`, the substitution
 `v = u t` in `∫∫ A(u) B(v) dν(u) dν(v)` gives `(∫ A dν) (∫ B dν) = ∫_t ∫_u A(u) B(u t) dν(u) dν(t)`;
-this is the first step of Tate's proof of the local functional equation.
+this is the first step of Tate's proof of the local functional equation. The autocorrelation
+`t ↦ ∫ g, x g * conj (x (t * g))` of a function against a left-invariant measure is hermitian.
 
 For a translation-invariant measure, the row and column integrals of a convolution kernel
 `k (ξ - ζ)` with integrable `k ≥ 0` all equal `∫ k`; these are the bounds that Schur's test asks
@@ -77,6 +78,8 @@ need to be measurable.
   translates of an integrable function under a measure-preserving action.
 * `TauCeti.integral_mul_integral_eq_integral_integral_mul`: the product of two integrals against
   a left-invariant measure as an iterated correlation integral.
+* `TauCeti.integral_mul_conj_inv_mul`: the autocorrelation `t ↦ ∫ g, x g * conj (x (t * g))` is
+  hermitian for a left-invariant measure.
 * `TauCeti.lintegral_ofReal_sub_left_eq_ofReal_integral`,
   `TauCeti.lintegral_ofReal_sub_right_eq_ofReal_integral`: the row and column integrals of a
   convolution kernel.
@@ -263,6 +266,16 @@ theorem integral_mul_integral_eq_integral_integral_mul {G : Type*} [Group G] [Me
   have hint : Integrable (fun z : G × G ↦ A z.1 * B z.2) (ν.prod ν) := hA.mul_prod hB
   rw [← integral_prod_mul, ← hmp.integral_comp he]
   exact integral_prod_symm _ ((hmp.integrable_comp_emb he).2 hint)
+
+open scoped ComplexConjugate in
+/-- **The autocorrelation is hermitian.** For a left-invariant measure on a group, the
+autocorrelation `K t = ∫ g, x g * conj (x (t * g))` of any function `x` satisfies
+`K t⁻¹ = conj (K t)`: substitute `g ↦ t * g`. No integrability is needed. -/
+theorem integral_mul_conj_inv_mul {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+    {μ : Measure G} [μ.IsMulLeftInvariant] {L : Type*} [RCLike L] (x : G → L) (t : G) :
+    ∫ g, x g * conj (x (t⁻¹ * g)) ∂μ = conj (∫ g, x g * conj (x (t * g)) ∂μ) := by
+  rw [← integral_conj, ← integral_mul_left_eq_self (fun g => x g * conj (x (t⁻¹ * g))) t]
+  simp [mul_comm]
 
 end Correlation
 
