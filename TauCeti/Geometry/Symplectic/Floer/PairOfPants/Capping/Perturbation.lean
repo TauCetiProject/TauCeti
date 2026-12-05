@@ -30,7 +30,8 @@ cylindrical end at `∞` of the thrice-punctured sphere `ℂ ∖ {0, 1}`, with e
 pants. Its perturbation is `TauCeti.Floer.negativePlanePerturbation H`, which is
 `β(-s - 1) H(t) dt` in the end coordinates `(s, t)` and vanishes off the part `-s > 1` of the end.
 It is the pair-of-pants perturbation whose two input Hamiltonians are zero
-(`TauCeti.Floer.pairOfPantsPerturbation_single_inf`), and this identification transfers the
+(`TauCeti.Floer.pairOfPantsPerturbation_single_inf`).
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping` uses this identification to transfer the
 curvature estimates and the energy identity of the pair of pants to the plane.
 
 The capping family at the input `q` is the plumbed perturbation
@@ -184,6 +185,14 @@ theorem negativePlanePerturbation_eq_zero_of_norm_le {w : ℂ} (hw : ‖w‖ ≤
     (x : M) : negativePlanePerturbation H w x = 0 := by
   rw [negativePlanePerturbation_def, smoothTransition_neg_endCoord_inf_eq_zero_of_norm_le hw,
     zero_mul, zero_smul]
+
+/-- Near a point of the open pole disc `‖w‖ < 2 exp (2π)`, the negative plane perturbation
+vanishes. -/
+theorem eventually_negativePlanePerturbation_eq_zero {w : ℂ}
+    (hw : ‖w‖ < 2 * Real.exp (2 * π)) :
+    ∀ᶠ w' in 𝓝 w, negativePlanePerturbation H w' = fun _ ↦ 0 := by
+  filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hw)] with w' hw'
+  exact funext (negativePlanePerturbation_eq_zero_of_norm_le hw'.le)
 
 /-- **The perturbation on the end.** The pullback of the negative plane perturbation along the end
 lift `φ` is the continuation datum `β(-s - 1) H(t) dt`: it sends a tangent vector `v` of the
@@ -522,15 +531,6 @@ section VectorSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {Hb : Puncture → ℝ → V → ℝ}
 
-/-- The change to real coordinates `(L, (a, b), x) ↦ (L, a + b i, x)` from `ℝ × ((ℝ × ℝ) × V)` to
-`ℝ × (ℂ × V)` is `C^n` from the self-model to the product of the self-models of `ℝ`, `ℂ` and
-`V`. -/
-theorem contMDiff_prodMap_equivRealProdCLM_symm {n : WithTop ℕ∞} :
-    ContMDiff 𝓘(ℝ, ℝ × ((ℝ × ℝ) × V)) (𝓘(ℝ, ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
-      (Prod.map (id : ℝ → ℝ) (Prod.map Complex.equivRealProdCLM.symm (id : V → V))) :=
-  contDiff_fst.contMDiff.prodMk ((Complex.equivRealProdCLM.symm.contDiff.comp
-    (contDiff_fst.comp contDiff_snd)).contMDiff.prodMk (contDiff_snd.comp contDiff_snd).contMDiff)
-
 /-- **The capped datum is smooth along the capping family**, for a vector space target, in real
 coordinates. For period-one Hamiltonians `Hb` of class `C^n` on `ℝ × V`, every component of the
 perturbation obtained by plumbing the negative plane with Hamiltonian `Hb q` into the input end
@@ -546,7 +546,7 @@ theorem contDiffAt_uncurry_plumbedPerturbation_single_inf_family {n : ℕ∞} (h
       p.1 (Complex.equivRealProdCLM.symm p.2.1) p.2.2 v) (L, y, x) :=
   ((contMDiffAt_plumbedPerturbation_single_inf_family hq hHb
     (fun r => contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hL hw x).comp
-      (L, y, x) contMDiff_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.clm_apply
+      (L, y, x) contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm.contMDiffAt).contDiffAt.clm_apply
     contDiffAt_const
 
 /-- **The capped datum is smooth**, for a vector space target, in real coordinates. For period-one
@@ -615,3 +615,23 @@ theorem contMDiffAt_plumbedPerturbation_single_zero {n : ℕ∞} (hHa : ∀ r, P
       hHas ((hHas inf).uncurry_piSingle_apply zero) (by simp) hL ⟨⟨hw.1, hw₁⟩, hw.2⟩ x
 
 end TauCeti.Floer
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : ℝ → V → ℝ}
+
+/-- For a period-one Hamiltonian of class `C^n`, the components of the negative plane perturbation
+in real coordinates are `C^n` jointly in the domain point and the target point, on the whole
+plane. -/
+theorem contDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 1)
+    (hHs : ContDiff ℝ n (uncurry H)) (v : ℂ) :
+    ContDiff ℝ n
+      (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v) := by
+  have h := contMDiff_prod_modelWithCornersSelf_iff.1 (contMDiff_negativePlanePerturbation hH
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff))
+  exact (h.contDiff.comp ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
+    contDiff_snd)).clm_apply contDiff_const
+
+end TauCeti.SymplecticForm

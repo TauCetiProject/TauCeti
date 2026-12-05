@@ -89,14 +89,6 @@ private theorem abs_single_le (p : Puncture) {B : ℝ} (hB : ∀ t x, |H t x| �
   · simpa using hB t x
   · simp [Pi.single_eq_of_ne hr]
 
-/-- Near a point of the open pole disc `‖w‖ < 2 exp (2π)`, the negative plane perturbation
-vanishes. -/
-private theorem eventually_negativePlanePerturbation_eq_zero {w : ℂ}
-    (hw : ‖w‖ < 2 * Real.exp (2 * π)) :
-    ∀ᶠ w' in 𝓝 w, negativePlanePerturbation H w' = fun _ ↦ 0 := by
-  filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hw)] with w' hw'
-  exact funext (negativePlanePerturbation_eq_zero_of_norm_le hw'.le)
-
 end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm
@@ -593,25 +585,6 @@ theorem lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le (ω : 
         z (u z)‖ₑ ≤ ENNReal.ofReal B := by
   simpa using ω.constSmooth.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le hH
     (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hB u
-
-omit [FiniteDimensional ℝ V] in
-/-- For a period-one Hamiltonian of class `C^n`, the components of the negative plane perturbation
-in real coordinates are `C^n` jointly in the domain point and the target point, on the whole
-plane. -/
-theorem contDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 1)
-    (hHs : ContDiff ℝ n (uncurry H)) (v : ℂ) :
-    ContDiff ℝ n
-      (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v) := by
-  have hHs' : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, V)) 𝓘(ℝ, ℝ) n (uncurry H) := by
-    have h := hHs.contMDiff
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at h
-    exact h
-  have h : ContMDiff 𝓘(ℝ, ℂ × V) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × V => negativePlanePerturbation H p.1 p.2) := by
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-    exact contMDiff_negativePlanePerturbation hH hHs'
-  exact (h.contDiff.comp ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
-    contDiff_snd)).clm_apply contDiff_const
 
 /-- **The energy identity on discs of the negative plane.** Let `K` be the negative plane
 perturbation of a period-one `C¹` Hamiltonian `H`, with components `K_s(z) = K(z)(1)` and
