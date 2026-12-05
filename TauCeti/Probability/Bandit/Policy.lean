@@ -196,14 +196,6 @@ theorem lintegral_envLaw_succ (n : ℕ) {f : ((_ : Iic n) → ι × ℝ) → ι 
         lintegral_map hf.lintegral_kernel_prod_right' (measurable_frestrictLe n)
     _ = _ := by simp_rw [hstep]
 
-/-- Given the history through round `n`, the arm and reward of round `n + 1` have the conditional
-law `envStep ρ π n`. -/
-theorem condDistrib_envLaw_succ [StandardBorelSpace ι] [Nonempty ι] (n : ℕ) :
-    condDistrib (fun ω ↦ ω (n + 1)) (frestrictLe n) (envLaw ρ π)
-      =ᵐ[(envLaw ρ π).map (frestrictLe n)] envStep ρ π n :=
-  condDistrib_ae_eq_of_measure_eq_compProd_of_measurable (by fun_prop) (by fun_prop)
-    (envLaw_map_history_succ ρ π n)
-
 /-- Given the history through round `n`, the arm of round `n + 1` has the conditional law
 `π.next n`. -/
 theorem condDistrib_arm_succ [StandardBorelSpace ι] [Nonempty ι] (n : ℕ) :
