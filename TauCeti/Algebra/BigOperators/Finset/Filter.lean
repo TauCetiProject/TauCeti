@@ -44,8 +44,6 @@ level `m ≥ 1`.
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
 * `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
   the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
-* `Finset.sum_card_filter_eq_card_of_existsUnique`: if every element of `t` is related to exactly
-  one element of `s`, the sets of elements of `t` related to the elements of `s` partition `t`.
 -/
 
 public section
@@ -187,16 +185,5 @@ theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α
   rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
       ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
       filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
-
-/-- If every element `b ∈ t` is related by `r a b` to exactly one `a ∈ s`, then the sets
-`{b ∈ t | r a b}`, `a ∈ s`, partition `t`, so their sizes add up to `#t`. -/
-theorem sum_card_filter_eq_card_of_existsUnique {α β : Type*} {s : Finset α} {t : Finset β}
-    {r : α → β → Prop} [∀ a b, Decidable (r a b)] (h : ∀ b ∈ t, ∃! a, a ∈ s ∧ r a b) :
-    ∑ a ∈ s, #{b ∈ t | r a b} = #t := by
-  calc ∑ a ∈ s, #{b ∈ t | r a b} = ∑ b ∈ t, #{a ∈ s | r a b} :=
-        sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow r
-    _ = ∑ _b ∈ t, 1 := sum_congr rfl fun b hb ↦ card_eq_one_iff_existsUnique.2 <| by
-        simpa only [mem_filter] using h b hb
-    _ = #t := (card_eq_sum_ones t).symm
 
 end Finset

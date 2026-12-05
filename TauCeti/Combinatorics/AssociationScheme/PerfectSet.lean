@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 
-import TauCeti.Algebra.BigOperators.Finset.Filter
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Perfect sets in an association scheme
@@ -67,8 +67,13 @@ theorem IsPerfectSet.card_mul_sum_valency [Fintype X] {rel : X → X → Fin (d 
   have hsphere (y : X) : (#{x | rel y x ∈ I} : ℝ) = ∑ i ∈ I, valency rel i := by
     rw [← sum_card_fiberwise_eq_card_filter, Nat.cast_sum]
     exact sum_congr rfl fun i _ ↦ (h.valency_eq_card i y).symm
-  rw [← card_univ, ← sum_card_filter_eq_card_of_existsUnique (s := Y) (t := univ)
-      (r := fun y x ↦ rel y x ∈ I) fun x _ ↦ hY x, Nat.cast_sum,
-    sum_congr rfl fun y _ ↦ hsphere y, sum_const, nsmul_eq_mul]
+  obtain ⟨y₀⟩ := h.nonempty
+  have hcount := card_mul_eq_card_mul (s := Y) (t := univ) (fun y x ↦ rel y x ∈ I)
+    (m := #{x | rel y₀ x ∈ I})
+    (fun y _ ↦ Nat.cast_inj.mp ((hsphere y).trans (hsphere y₀).symm))
+    fun x _ ↦ card_eq_one_iff_existsUnique.2 (by
+      simpa only [mem_bipartiteBelow] using hY x)
+  simpa only [Nat.cast_mul, Nat.cast_one, hsphere, card_univ, mul_one] using
+    congrArg (Nat.cast : ℕ → ℝ) hcount
 
 end TauCeti

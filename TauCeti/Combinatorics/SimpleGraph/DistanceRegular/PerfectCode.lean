@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic
 
-import TauCeti.Algebra.BigOperators.Finset.Filter
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Perfect codes in graphs
@@ -71,8 +71,8 @@ theorem IsDistanceRegular.card_mul_sum_sphereCount [Fintype V] [DecidableRel G.A
     simp_rw [hdist]
     rw [← sum_card_fiberwise_eq_card_filter]
     exact sum_congr rfl fun i _ ↦ hG.card_dist_eq_sphereCount c i
-  rw [← card_univ, ← sum_card_filter_eq_card_of_existsUnique (s := C) (t := univ)
-      (r := fun c x ↦ G.edist c x ≤ e) fun x _ ↦ hC x,
-    sum_congr rfl fun c _ ↦ hball c, sum_const, smul_eq_mul]
+  simpa using card_mul_eq_card_mul (s := C) (t := univ) (fun c x ↦ G.edist c x ≤ e)
+    (fun c _ ↦ hball c) fun x _ ↦ card_eq_one_iff_existsUnique.2 (by
+      simpa only [mem_bipartiteBelow] using hC x)
 
 end SimpleGraph
