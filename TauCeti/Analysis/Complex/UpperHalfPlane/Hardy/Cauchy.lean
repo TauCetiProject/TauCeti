@@ -158,8 +158,7 @@ theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
   have hconst (t : ℝ) (ht : 0 ≤ t) : K w = K (w - t * I) := by
     refine hlow.is_const_of_deriv_eq_zero (convex_halfSpace_im_lt (r := 0)).isPreconnected
       (hK.mono hsub) hd hw ?_
-    change (w - t * I).im < 0
-    rw [him]
+    rw [Set.mem_ofPred_eq, him]
     linarith
   -- The bound `|K(w - ti)| ≤ √(π / (|Im w| + t)) ‖f‖₂` tends to zero.
   have hbound (t : ℝ) (ht : 0 ≤ t) :
