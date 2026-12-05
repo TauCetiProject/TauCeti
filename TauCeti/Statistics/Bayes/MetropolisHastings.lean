@@ -6,6 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import TauCeti.Probability.Kernel.Matrix.Invariance
+public import TauCeti.Probability.Kernel.MetropolisHastings
 import TauCeti.Basic.ENNReal.Real
 
 /-!
@@ -40,6 +41,9 @@ Invariance of the weight measure then follows from Mathlib's `Kernel.IsReversibl
 * `TauCeti.isMarkovKernel_metropolisHastingsKernel`: the kernel is Markov.
 * `TauCeti.isReversible_metropolisHastingsKernel`: the kernel is reversible for the weight
   measure.
+* `TauCeti.metropolisHastingsKernel_eq_metropolisHastings`: identification with the general
+  `ProbabilityTheory.Kernel.metropolisHastings` construction for counting measure and positive
+  weights.
 
 The definitions and the matrix computations are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), files `CKSD/Bayes/Basic.lean` and
@@ -124,6 +128,19 @@ theorem mul_mul_metropolisAcceptance_nonpos {π : ι → ℝ} {q : Matrix ι ι 
   · rw [metropolisAcceptance_of_mul_ne_zero h.ne', mul_min_of_nonneg _ _ h.le, mul_one,
       mul_div_cancel₀ _ h.ne']
     exact (min_le_right _ _).trans (mul_nonpos_of_nonpos_of_nonneg hy.le hyx)
+
+private theorem ofReal_mul_densityMetropolisAcceptance {π : ι → ℝ} {q : Matrix ι ι ℝ} {x y : ι}
+    (hx : 0 < π x) (hy : 0 ≤ π y) (hxy : 0 ≤ q x y) :
+    ENNReal.ofReal (q x y) * densityMetropolisAcceptance
+        (fun z ↦ ENNReal.ofReal (π z)) (fun a b ↦ ENNReal.ofReal (q a b)) x y =
+      ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
+  rcases hxy.eq_or_lt with hq0 | hq0
+  · simp [← hq0]
+  have hden_pos : 0 < π x * q x y := mul_pos hx hq0
+  rw [densityMetropolisAcceptance_def, ← ENNReal.ofReal_mul hy,
+    ← ENNReal.ofReal_mul hx.le, ← ENNReal.ofReal_div_of_pos hden_pos, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_min, ← metropolisAcceptance_of_mul_ne_zero hden_pos.ne',
+    ← ENNReal.ofReal_mul hxy]
 
 variable [Fintype ι] [DecidableEq ι]
 
@@ -294,5 +311,51 @@ theorem isReversible_metropolisHastingsKernel {π : ι → ℝ} {q : Matrix ι �
   simp only [Matrix.diagonal_mul, toMatrix_metropolisHastingsKernel_apply, hw,
     ENNReal.toNNReal_ofReal]
   exact toNNReal_mul_toNNReal_metropolisHastingsMatrix_comm hq b a
+
+/-- Under positive weights `π` and a nonnegative proposal matrix `q` whose rows sum to at most
+`1`, `metropolisHastingsKernel π q` agrees with `ProbabilityTheory.Kernel.metropolisHastings` for
+the densities `fun x ↦ ENNReal.ofReal (π x)` and `fun x y ↦ ENNReal.ofReal (q x y)` against
+counting measure. -/
+theorem metropolisHastingsKernel_eq_metropolisHastings {π : ι → ℝ} {q : Matrix ι ι ℝ}
+    {Q : ProbabilityTheory.Kernel ι ι} [ProbabilityTheory.IsSFiniteKernel Q]
+    (hπ : ∀ x, 0 < π x) (hq : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
+    (hQ : ∀ x, Q x = Measure.count.withDensity fun y ↦ ENNReal.ofReal (q x y)) :
+    metropolisHastingsKernel π q =
+      Q.metropolisHastings
+        (densityMetropolisAcceptance
+          (fun x ↦ ENNReal.ofReal (π x)) (fun x y ↦ ENNReal.ofReal (q x y))) := by
+  let a : ι → ι → ℝ≥0∞ := densityMetropolisAcceptance
+    (fun x ↦ ENNReal.ofReal (π x)) (fun x y ↦ ENNReal.ofReal (q x y))
+  have ha_meas : Measurable (Function.uncurry a) := measurable_of_countable _
+  have hlint_set (x : ι) {s : Set ι} (hs : MeasurableSet s) :
+      ∫⁻ y in s, a x y ∂Q x =
+        ∫⁻ y in s, ENNReal.ofReal (q x y * metropolisAcceptance π q x y) ∂Measure.count := by
+    rw [hQ x, setLIntegral_withDensity_eq_lintegral_mul₀ (measurable_of_countable _).aemeasurable
+      (measurable_of_countable _).aemeasurable hs]
+    exact setLIntegral_congr_fun hs fun y _ ↦
+      ofReal_mul_densityMetropolisAcceptance (hπ x) (hπ y).le (hq x y)
+  have hlint_sing (x y : ι) :
+      ∫⁻ z in {y}, a x z ∂Q x = ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
+    simpa [Measure.restrict_singleton] using hlint_set x (measurableSet_singleton y)
+  have hlint_univ (x : ι) :
+      ∫⁻ y, a x y ∂Q x = ∑ y, ENNReal.ofReal (q x y * metropolisAcceptance π q x y) := by
+    simpa [lintegral_count, tsum_fintype] using hlint_set x MeasurableSet.univ
+  refine ProbabilityTheory.Kernel.ext fun x ↦ Measure.ext_of_singleton fun y ↦ ?_
+  have hterm_nonneg (z : ι) : 0 ≤ q x z * metropolisAcceptance π q x z :=
+    mul_nonneg (hq x z) (metropolisAcceptance_nonneg (hπ x).le (hπ z).le (hq x z) (hq z x))
+  have hsum_le : ∑ z, q x z * metropolisAcceptance π q x z ≤ 1 :=
+    (Finset.sum_le_sum fun z _ ↦
+      mul_le_of_le_one_right (hq x z) (metropolisAcceptance_le_one π q x z)).trans (hq₁ x)
+  have hsum_nonneg : 0 ≤ ∑ z, q x z * metropolisAcceptance π q x z :=
+    Finset.sum_nonneg fun z _ ↦ hterm_nonneg z
+  rw [metropolisHastingsKernel_apply_singleton,
+    ProbabilityTheory.Kernel.metropolisHastings_apply_of_measurable Q ha_meas x
+      (measurableSet_singleton y),
+    hlint_sing, hlint_univ, metropolisHastingsMatrix_apply]
+  by_cases hxy : x = y
+  · subst hxy
+    simp [ENNReal.ofReal_add (hterm_nonneg x) (sub_nonneg.mpr hsum_le),
+      ENNReal.ofReal_sub _ hsum_nonneg, ENNReal.ofReal_sum_of_nonneg fun z _ ↦ hterm_nonneg z]
+  · simp [hxy]
 
 end TauCeti

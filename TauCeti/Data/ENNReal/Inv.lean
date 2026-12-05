@@ -74,6 +74,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.mul_min_one_div_eq_min`: `a * min 1 (b / a) = min a b` for finite `a`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -384,6 +385,13 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- For finite `a`, multiplying `a` by `min 1 (b / a)` yields `min a b`. -/
+theorem mul_min_one_div_eq_min {a b : ℝ≥0∞} (ha : a ≠ ∞) :
+    a * min 1 (b / a) = min a b := by
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp
+  · rw [mul_min, mul_one, ENNReal.mul_div_cancel ha0 ha]
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of
