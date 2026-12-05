@@ -87,19 +87,16 @@ private theorem exists_eq_evenToOddPart_add (hΓinv : Function.Involutive Γ)
     ∃ z, ∃ k' : ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) (-1)),
       (evenToOddPart hΓ z : E) + k' = y := by
   have hΓy : Γ y = -(y : E) := by simpa using mem_eigenspace_iff.1 y.property
-  have hΓΓ (v : E) : Γ (Γ v) = v := hΓinv v
   let x' : D.domain := (2 : 𝕜)⁻¹ • (x + ⟨Γ x, apply_mem_domain_of_anticommute hΓ x.property⟩)
   have hx' : (x' : E) ∈ eigenspace (Γ : End 𝕜 E) 1 := by
-    rw [mem_eigenspace_iff, one_smul]
-    simp [x', hΓΓ, add_comm]
+    have := (ContinuousLinearMap.equivEigenspaceProd Γ hΓinv x).1.property
+    rwa [ContinuousLinearMap.coe_equivEigenspaceProd_fst] at this
   let k' : E := (2 : 𝕜)⁻¹ • (k - Γ k)
   have hk' : k' ∈ D.ker ⊓ eigenspace (Γ : End 𝕜 E) (-1) := by
     refine Submodule.mem_inf.2
       ⟨D.ker.smul_mem _ (D.ker.sub_mem hk (apply_mem_ker_of_anticommute hΓ hk)), ?_⟩
-    rw [mem_eigenspace_iff]
-    simp only [k', ContinuousLinearMap.coe_coe, ContinuousLinearMap.map_smul,
-      ContinuousLinearMap.map_sub, hΓΓ]
-    module
+    have := (ContinuousLinearMap.equivEigenspaceProd Γ hΓinv k).2.property
+    rwa [ContinuousLinearMap.coe_equivEigenspaceProd_snd] at this
   refine ⟨⟨D.toGraphSpace x', toGraphSpace_mem_eigenspace_one hΓ x' hx'⟩, ⟨k', hk'⟩, ?_⟩
   rw [coe_evenToOddPart_apply, graphSnd_toGraphSpace]
   -- `D x⁺ + k⁻ = ½ ((D x + k) - Γ (D x + k)) = ½ (y - Γ y) = y`.
