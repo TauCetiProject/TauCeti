@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The sign-refined torsion of a based two-periodic complex
@@ -423,13 +425,8 @@ theorem componentwiseSignRefinedParityTorsion_reindex (σ : ∀ i, Equiv.Perm (F
     C.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).reindex (σ i)) f =
       C.componentwiseSignRefinedParityTorsion c f *
         (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : Q) := by
-  rw [componentwiseSignRefinedParityTorsion_eq_mul_det (c := c)]
-  congr 1
-  simp only [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Basis.det_self,
-    Equiv.Perm.sign_symm]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 0)) with h₀ | h₀ <;>
-    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with h₁ | h₁ <;>
-    simp [h₀, h₁]
+  rw [componentwiseSignRefinedParityTorsion_eq_mul_det (c := c), Basis.det_reindex_self,
+    Basis.reindex_det_self, map_intCast, map_intCast, Units.val_mul, Int.cast_mul]
 
 /-- Enumerating bases `b i` of a two-periodic complex by bijections `σ i` instead of `σ' i`
 multiplies the componentwise sign-refined torsion by the product of the signs of the permutations
@@ -440,11 +437,11 @@ theorem componentwiseSignRefinedParityTorsion_reindex_eq_reindex_mul_sign {κ : 
       C.componentwiseSignRefinedParityTorsion (fun i ↦ (b i).reindex (σ' i)) f *
         (((Equiv.Perm.sign ((σ' 0).symm.trans (σ 0)) *
           Equiv.Perm.sign ((σ' 1).symm.trans (σ 1)) : ℤˣ) : ℤ) : Q) := by
-  have h : (fun i ↦ (b i).reindex (σ i)) =
-      fun i ↦ ((b i).reindex (σ' i)).reindex ((σ' i).symm.trans (σ i)) :=
-    funext fun i ↦ Basis.eq_of_apply_eq fun l ↦ by simp
-  rw [h]
-  exact componentwiseSignRefinedParityTorsion_reindex fun i ↦ (σ' i).symm.trans (σ i)
+  have h := componentwiseSignRefinedParityTorsion_reindex (c := fun i ↦ (b i).reindex (σ' i))
+    (f := f) fun i ↦ (σ' i).symm.trans (σ i)
+  simp only [Basis.reindex_reindex, ← Equiv.trans_assoc, Equiv.self_trans_symm,
+    Equiv.refl_trans] at h
+  exact h
 
 /-- **Invariance of the componentwise sign-refined torsion under isomorphisms of based
 complexes.** Transporting the bases `c i` of a two-periodic complex `C` along an isomorphism
@@ -454,12 +451,7 @@ theorem componentwiseSignRefinedParityTorsion_map
     D.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) f =
       C.componentwiseSignRefinedParityTorsion c f := by
   rw [componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (c := c) (RingHom.id A)
-    (fun i j ↦ ?_) f, RingHom.comp_id]
-  -- In the transported bases the differentials of `D` have the matrices of those of `C`.
-  ext k l
-  have h := (Hom.isoApp e i).hom_inv_id_apply (c i l)
-  simp only [Hom.isoApp_hom, Hom.isoApp_inv] at h
-  simp [LinearMap.toMatrix_apply, Basis.map_repr, ← Hom.comm_apply, h]
+    (fun i j ↦ by rw [toMatrix_map_isoApp_d, RingHom.coe_id, Matrix.map_id]) f, RingHom.comp_id]
 
 /-- The sign-refined torsion is invariant under isomorphisms of based two-periodic complexes:
 transporting the bases `c i` of `C` along an isomorphism `e : C ≅ D` gives bases of `D` for which
