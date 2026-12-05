@@ -383,20 +383,16 @@ def negativeModeBasis :
   Module.Basis.mk (linearIndependent_negativeMode Φ hΦ hΦs b)
     (span_negativeMode_eq_top Φ hΦ hΦs b).ge
 
-private theorem negativeModeBasis_apply_aux (p : ι ×ₗ ℕ) :
-    negativeModeBasis Φ hΦ hΦs b p = negativeMode Φ hΦ hΦs b p :=
-  Module.Basis.mk_apply _ _ p
-
-private theorem negativeMode_def (p : ι ×ₗ ℕ) :
-    negativeMode Φ hΦ hΦs b p =
-      negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega) (b (ofLex p).1) := rfl
-
 /-- The basis vector at label i and mode number n is the actual negative mode of b i. -/
 @[simp]
 theorem negativeModeBasis_apply (p : ι ×ₗ ℕ) :
     negativeModeBasis Φ hΦ hΦs b p =
       negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega) (b (ofLex p).1) := by
-  rw [negativeModeBasis_apply_aux, negativeMode_def]
+  calc
+    negativeModeBasis Φ hΦ hΦs b p = negativeMode Φ hΦ hΦs b p :=
+      Module.Basis.mk_apply _ _ p
+    _ = negativeSingle Φ hΦ hΦs (m := -((ofLex p).2 : ℤ) - 1) (by omega)
+        (b (ofLex p).1) := rfl
 
 end NegativeBasis
 
