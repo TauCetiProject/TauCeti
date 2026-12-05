@@ -85,10 +85,10 @@ theorem detLiftObstruction_eq_zero_iff :
 
 /-- **Naturality of `o_D` under pullback.** For `f : G' →* G`, the obstruction `o_D(q ∘ f)` is the
 image of `o_D(q)` under the map `H²(G, μ_D) → H²(G', μ_D)` induced by `f` and the identity of
-`μ_D` (`TauCeti.FactorSet.comapRepHom`). -/
+`μ_D` (`TauCeti.Rep.resOfMulDistribMulActionHom`). -/
 theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
     detLiftObstruction ι D (q.comp f) =
-      groupCohomology.map f (FactorSet.comapRepHom f fun _ _ => rfl) 2
+      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
         (detLiftObstruction ι D q) :=
   (detSubgroupExtension ι D).liftObstruction_comp q f (range_detSubgroupExtension_inl_le_center ι D)
 

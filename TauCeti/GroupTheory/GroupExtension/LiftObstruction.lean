@@ -130,10 +130,10 @@ theorem factorSet_pullbackSectionComap (σ : (S.pullback q).Section) (hσ : σ 1
 /-- **Naturality of the lifting obstruction under pullback**: the obstruction to lifting
 `q.comp f` through `S` is the image of the obstruction to lifting `q` under the map
 `H²(G, M) → H²(G', M)` induced by `f` and the identity of `M`
-(`TauCeti.FactorSet.comapRepHom`). -/
+(`TauCeti.Rep.resOfMulDistribMulActionHom`). -/
 theorem liftObstruction_comp :
     S.liftObstruction hS (q.comp f) =
-      groupCohomology.map f (FactorSet.comapRepHom f fun _ _ => rfl) 2
+      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
         (S.liftObstruction hS q) := by
   set σ := normalizeSection (S.pullback q).surjInvRightHom
   have hσ : σ 1 = 1 := normalizeSection_one _
