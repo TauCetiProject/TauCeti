@@ -15,11 +15,11 @@ public import TauCeti.LowDimTopology.Plumbing.NegativeDefinite
 Némethi's lattice homology takes as its standing hypothesis a **negative-definite** plumbing
 graph: the intersection form of the plumbed four-manifold must be negative definite on the whole
 lattice. Checking this directly means diagonalizing (or completing the square on) the intersection
-matrix. This file supplies a general, purely combinatorial sufficient condition that avoids that
+matrix. This file supplies general, purely combinatorial sufficient conditions that avoid that
 work.
 
-The condition is **strict diagonal dominance** of the negated intersection matrix `-A`: for every
-sphere `i`, the framing is more negative than the number of neighbours,
+The first condition is **strict diagonal dominance** of the negated intersection matrix `-A`: for
+every sphere `i`, the framing is more negative than the number of neighbours,
 
 `degree i < - weight i`.
 
@@ -36,6 +36,16 @@ negative-definiteness. This gives `a2Plumbing_isNegativeDefinite` directly (each
 `A₂` plumbing has degree `1` and framing `-2`), and, more usefully, certifies
 negative-definiteness of every plumbing whose framings are sufficiently negative — the generic
 Seifert-fibred examples — without any per-graph square completion.
+
+The second condition is **weak diagonal dominance on a connected graph**: if the graph is
+preconnected, `weight i + degree i ≤ 0` holds at every sphere, and the inequality is strict at one
+sphere, the plumbing is again negative definite. The reason is an exact splitting of the
+self-pairing: it is the dominance sum `∑ i, (weight i + degree i) · (x i)²` minus the Laplacian
+form of the underlying graph. Both pieces have the right sign, so a vector with nonnegative
+self-pairing makes both vanish. The Laplacian form vanishes only on vectors that are constant
+across the connected graph, and the vanishing summand at the strict sphere forces that constant
+to be zero. This covers chains of spheres of framing at most `-2`, such as Hirzebruch–Jung
+strings, where strict dominance fails at every interior sphere of framing `-2`.
 
 ## Main results
 
