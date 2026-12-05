@@ -127,7 +127,7 @@ namespace LinearIsometryEquiv
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
 
-/-- **The cotangent lift of an isometry rotates position and momentum together.** Read the
+/-- **The cotangent lift of an isometry applies it to both position and momentum.** Read the
 cotangent bundles of finite-dimensional inner product spaces in the coordinates `(x, y)`, with the
 covector `p = ⟪y, ·⟫` at `x` (`TauCeti.CotangentBundle.modelSpaceDiffeomorph` followed by the
 inverse of `TauCeti.cotangentInnerEquiv`). Then the cotangent lift of a linear isometry
