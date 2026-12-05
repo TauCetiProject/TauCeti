@@ -67,8 +67,8 @@ theorem valuation_det_map_eq_one {m : Type*} [Fintype m] [DecidableEq m] (k : GL
   rw [hmap]
   exact A.valuation_unit (GeneralLinearGroup.det k)
 
-/-- An entry `(M - 1) i j` of a matrix over a valuation subring `A` lies in the maximal ideal
-iff its difference from `(1 : Matrix m m K) i j` has valuation strictly less than `1`. -/
+/-- `(M - 1) i j` lies in `IsLocalRing.maximalIdeal A` iff
+`(M i j : K) - (1 : Matrix m m K) i j` has `A.valuation` strictly less than `1`. -/
 theorem matrix_sub_one_apply_mem_maximalIdeal_iff {m : Type*} [DecidableEq m]
     (M : Matrix m m A) (i j : m) :
     (M - 1) i j ∈ IsLocalRing.maximalIdeal A ↔
