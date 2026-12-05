@@ -45,8 +45,9 @@ namespace TauCeti
 variable {F R : Type*} [Field F] [Fintype F] [CommRing R]
 
 private theorem salie_four_ne_zero {K : Type*} [Field K] (hF : ringChar K ≠ 2) : (4 : K) ≠ 0 := by
-  simpa only [show (4 : K) = 2 * 2 by norm_num] using
-    mul_ne_zero (Ring.two_ne_zero hF) (Ring.two_ne_zero hF)
+  have hfour : (4 : K) = 2 * 2 := by norm_num
+  rw [hfour]
+  exact mul_ne_zero (Ring.two_ne_zero hF) (Ring.two_ne_zero hF)
 
 /-- Complete the square in the Fourier coefficient of the square-root condition. -/
 private theorem salie_complete_square (hF : ringChar F ≠ 2) (ψ : AddChar F R)
@@ -269,8 +270,9 @@ theorem norm_kloostermanSum_quadraticChar_le (hF : ringChar F ≠ 2) (ψ : AddCh
   have hcard : s.card ≤ 2 := by
     rcases s.eq_empty_or_nonempty with h | ⟨y, hy⟩
     · simp [h]
-    have hroots := salie_filter_sq_eq_pair (mem_filter.mp hy).2
-    rw [show s = {y, -y} from hroots]
+    have hroots : s = {y, -y} := by
+      simpa only [s] using salie_filter_sq_eq_pair (mem_filter.mp hy).2
+    rw [hroots]
     exact card_le_two
   calc
     ‖∑ y ∈ s, ψ y‖ ≤ ∑ y ∈ s, ‖ψ y‖ := norm_sum_le _ _
