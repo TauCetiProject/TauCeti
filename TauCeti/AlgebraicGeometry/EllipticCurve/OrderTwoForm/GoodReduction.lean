@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
+import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.RingTheory.Valuation.Integers
+
+/-!
+# Non-archimedean good reduction of the quartic doubling forms
+
+Over a field `K` equipped with a valuation `v` (and in particular over any ultrametric normed
+field `K`), if `c⁴ - 64` is a unit (`v (c⁴ - 64) = 1`), then `c` is automatically integral and the
+quartic doubling forms `WeierstrassCurve.orderTwoFormDoubling c` raise the maximum valuation (or
+norm) of a pair to the fourth power (`WeierstrassCurve.max_valuation_orderTwoFormDoubling`,
+`WeierstrassCurve.norm_orderTwoFormDoubling`).
+
+## Provenance
+
+Adapted and generalized from `New.norm_doublingForms` in `grh-lean`
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+file `grh/src/Lib/CM/Integrality/Doubling.lean`), generalized from `ℂ_[p]` to arbitrary valuations
+`Valuation K Γ₀` and arbitrary ultrametric normed fields.
+
+## References
+
+* J. Silverman, *The Arithmetic of Dynamical Systems*, GTM 241, Springer, 2007, Chapters 2 and 6.
+-/
+
+public section
+
+open IsLocalRing
+
+namespace WeierstrassCurve
+
+section Valuation
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+private theorem max_valuation_orderTwoFormDoubling_eq_one {c : K} (hdisc : v (c ^ 4 - 64) = 1)
+    {w : K × K} (hw : max (v w.1) (v w.2) = 1) :
+    max (v (orderTwoFormDoubling c w).1) (v (orderTwoFormDoubling c w).2) = 1 := by
+  lift c to v.integer using
+    v.map_le_one_of_map_pow_sub_le_one four_ne_zero hdisc.le (ofNat_mem v.integer 64)
+  have hres : residue v.integer c ^ 4 - 64 ≠ 0 := by
+    have hval : v ((c ^ 4 - 64 : v.integer) : K) = 1 := by exact_mod_cast hdisc
+    simpa only [map_sub, map_pow, map_ofNat] using
+      mt (Valuation.integer.residue_eq_zero_iff_valuation_lt_one v).mp hval.not_lt
+  let u : v.integer × v.integer :=
+    (⟨w.1, (le_max_left _ _).trans hw.le⟩, ⟨w.2, (le_max_right _ _).trans hw.le⟩)
+  have hw_eq : w = Prod.map v.integer.subtype v.integer.subtype u := rfl
+  replace hw : max (v (u.1 : K)) (v (u.2 : K)) = 1 := hw
+  rw [Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero] at hw
+  rw [hw_eq, ← Subring.subtype_apply c, ← map_orderTwoFormDoubling]
+  simp only [Prod.map_fst, Prod.map_snd, Subring.subtype_apply]
+  rw [Valuation.integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero, map_orderTwoFormDoubling]
+  exact mt (eq_zero_of_orderTwoFormDoubling_eq_zero hres) hw
+
+/-- If `c⁴ - 64` is a unit for a valuation `v`, then `orderTwoFormDoubling c` raises the maximum
+valuation of a pair to the fourth power. -/
+theorem max_valuation_orderTwoFormDoubling {c : K} (hdisc : v (c ^ 4 - 64) = 1) (w : K × K) :
+    max (v (orderTwoFormDoubling c w).1) (v (orderTwoFormDoubling c w).2) =
+      max (v w.1) (v w.2) ^ 4 := by
+  obtain ⟨a, ha⟩ : ∃ a : K, max (v w.1) (v w.2) = v a :=
+    (max_choice (v w.1) (v w.2)).elim (fun h ↦ ⟨w.1, h⟩) (fun h ↦ ⟨w.2, h⟩)
+  obtain rfl | ha_ne := eq_or_ne a 0
+  · have h0 : w = 0 := by
+      rw [map_zero] at ha
+      ext
+      · exact v.zero_iff.mp (le_antisymm ((le_max_left _ _).trans ha.le) zero_le)
+      · exact v.zero_iff.mp (le_antisymm ((le_max_right _ _).trans ha.le) zero_le)
+    simp [h0]
+  · have hva : v a ≠ 0 := mt v.zero_iff.mp ha_ne
+    have hunit : max (v (a⁻¹ • w).1) (v (a⁻¹ • w).2) = 1 := by
+      simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, map_mul, map_inv₀,
+        ← mul_max, ha, inv_mul_cancel₀ hva]
+    have hsmul : orderTwoFormDoubling c w = a ^ 4 • orderTwoFormDoubling c (a⁻¹ • w) := by
+      rw [← orderTwoFormDoubling_smul, smul_inv_smul₀ ha_ne]
+    rw [hsmul]
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, map_mul, map_pow,
+      ← mul_max, max_valuation_orderTwoFormDoubling_eq_one v hdisc hunit, mul_one, ha]
+
+end Valuation
+
+section NormedField
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- Over an ultrametric normed field, if `c⁴ - 64` is a unit (`‖c⁴ - 64‖ = 1`), then
+`orderTwoFormDoubling c` raises the maximum norm of a pair to the fourth power. -/
+theorem norm_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K × K) :
+    ‖orderTwoFormDoubling c w‖ = ‖w‖ ^ 4 := by
+  have h := max_valuation_orderTwoFormDoubling (NormedField.valuation (K := K))
+    (NNReal.coe_inj.mp (by simpa only [NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one]
+      using hdisc)) w
+  simpa only [NormedField.valuation_apply, ← Prod.nnNorm_def, NNReal.coe_pow, coe_nnNorm]
+    using congrArg NNReal.toReal h
+
+end NormedField
+
+end WeierstrassCurve
