@@ -1008,7 +1008,9 @@ theorem isCoherentCompactApprox_cyclicDistanceCutCocone (hpos : 0 < δ 0 0)
   -- broken geodesics are short enough to slide their vertices into `𝓛ᵐM`.
   let δ'' := repeatFirstCutoff (N + 1) (δ j)
   have hδ'' := repeatFirstCutoff_lt (N + 1) (hlt j)
-  have hδ''δ := repeatFirstCutoff_le hδ j (N + 1)
+  have hδ''δ : ∀ i : Fin (j + (N + 1) + 0 + 1), δ'' ⟨i - 0, by omega⟩ ≤ δ (j + (N + 1)) i :=
+    fun i ↦ (repeatFirstCutoff_apply _ _ _).trans_le
+      (cutoff_sub_le_of_forall_le_succ hδ j (N + 1) i)
   have hm := sum_repeatFirstCutoff_le_mul_cutoff hδ (n := j) N.succ_pos
   let ρ : C(K, cyclicDistanceCut (X := M) δ'') :=
     (cyclicDistanceCutRepeatFirstIterate (N + 1) (le_repeatFirstCutoff (N + 1) (δ j))).comp

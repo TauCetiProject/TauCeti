@@ -113,7 +113,9 @@ private theorem exists_homotopies_basedCyclicDistanceCutBrokenGeodesic (hpos : 0
   -- whose broken geodesics are short enough to slide their vertices into `𝓛ᵐ_x M`.
   let δ'' := repeatFirstCutoff (N + 1) (δ j)
   have hδ'' := repeatFirstCutoff_lt (N + 1) (hlt j)
-  have hδ''δ := repeatFirstCutoff_le hδ j (N + 1)
+  have hδ''δ : ∀ i : Fin (j + (N + 1) + 0 + 1), δ'' ⟨i - 0, by omega⟩ ≤ δ (j + (N + 1)) i :=
+    fun i ↦ (repeatFirstCutoff_apply _ _ _).trans_le
+      (cutoff_sub_le_of_forall_le_succ hδ j (N + 1) i)
   have hm := sum_repeatFirstCutoff_le_mul_cutoff hδ (n := j) N.succ_pos
   let ρ : C(K, basedCyclicDistanceCut (X := M) δ'' x) :=
     (basedCyclicDistanceCutRepeatFirstIterate (N + 1) (le_repeatFirstCutoff (N + 1) (δ j)) x).comp
