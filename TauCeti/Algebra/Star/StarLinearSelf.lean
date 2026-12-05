@@ -86,8 +86,7 @@ theorem equivSelf_apply (f : E →ₗ⋆[E] E) : equivSelf E f = f 1 := by
 
 /-- A conjugate-linear self-map is multiplication of the conjugate by its value at `1`. -/
 theorem apply_eq_mul_star (f : E →ₗ⋆[E] E) (x : E) : f x = f 1 * star x := by
-  conv_lhs => rw [← mul_one x, ← smul_eq_mul, LinearMap.map_smulₛₗ, starRingEnd_apply,
-    smul_eq_mul, mul_comm]
+  simpa [mul_comm, starRingEnd_apply] using f.map_smulₛₗ x 1
 
 @[simp]
 theorem equivSelf_symm_apply (a x : E) : (equivSelf E).symm a x = a * star x := by
@@ -95,13 +94,13 @@ theorem equivSelf_symm_apply (a x : E) : (equivSelf E).symm a x = a * star x := 
 
 /-- **The composite of two conjugate-linear self-maps** is the linear map of multiplication by
 `f(1) · conj (g(1))`, the value of the Hermitian form `⟨f, g⟩`. In particular `f_a ∘ f_a` is
-multiplication by `a · conj a` (`TauCeti.StarLinearSelf.symm_comp_symm`). -/
+multiplication by `a · conj a` (`TauCeti.StarLinearSelf.equivSelf_symm_comp_equivSelf_symm`). -/
 theorem comp_eq_smul_id (f g : E →ₗ⋆[E] E) :
     (f.comp g : E →ₗ[E] E) = (f 1 * star (g 1)) • LinearMap.id :=
   LinearMap.ext_ring <| by simp [apply_eq_mul_star f (g 1)]
 
 /-- The composite of `x ↦ a · conj x` and `x ↦ b · conj x` is multiplication by `a · conj b`. -/
-theorem symm_comp_symm (a b : E) :
+theorem equivSelf_symm_comp_equivSelf_symm (a b : E) :
     (((equivSelf E).symm a).comp ((equivSelf E).symm b) : E →ₗ[E] E) =
       (a * star b) • LinearMap.id := by
   rw [comp_eq_smul_id, ← equivSelf_apply, ← equivSelf_apply (E := E) ((equivSelf E).symm b),
@@ -183,6 +182,21 @@ def congr (e : E ≃⋆+* E') : (E →ₗ⋆[E] E) ≃ₗ[ℚ] (E' →ₗ⋆[E']
 @[simp]
 theorem congr_apply_one (e : E ≃⋆+* E') (f : E →ₗ⋆[E] E) : congr e f 1 = e (f 1) := by
   simp [congr]
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : congr (StarRingEquiv.refl : E ≃⋆+* E) = LinearEquiv.refl ℚ _ :=
+  LinearEquiv.ext fun f ↦ LinearMap.ext_ring (by simp)
+
+/-- Transport along a composite of star ring isomorphisms is the composite of the transports. -/
+theorem congr_trans {E'' : Type*} [CommRing E''] [StarRing E''] [Algebra ℚ E'']
+    (e : E ≃⋆+* E') (e' : E' ≃⋆+* E'') : congr (e.trans e') = (congr e).trans (congr e') :=
+  LinearEquiv.ext fun f ↦ LinearMap.ext_ring (by simp)
+
+/-- The inverse of transport along `e` is transport along `e⁻¹`. -/
+@[simp]
+theorem congr_symm (e : E ≃⋆+* E') : (congr e).symm = congr e.symm :=
+  LinearEquiv.ext fun f ↦ (congr e).symm_apply_eq.mpr <| LinearMap.ext_ring (by simp)
 
 theorem congr_apply (e : E ≃⋆+* E') (f : E →ₗ⋆[E] E) (x : E') :
     congr e f x = e (f (e.symm x)) := by

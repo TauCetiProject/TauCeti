@@ -43,6 +43,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   `A` is generated as an `R`-algebra by a finite set of elements integral over `B` via `f`.
 * `IsIntegral.natCast_pow_mul_pow`: if `b x` is integral over `R` for a natural number
   `b`, then so is `b ^ n x ^ j` for `j ≤ n`.
+* `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
+  integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
@@ -263,6 +265,15 @@ theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Alge
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hj
   rw [pow_add, mul_assoc, ← (Nat.cast_commute b x).mul_pow, ← Nat.cast_pow, ← nsmul_eq_mul]
   exact (hbx.pow j).smul _
+
+/-- In a commutative star algebra over a ring with trivial star, the conjugate of an integral
+element is integral, since `star` is then an algebra endomorphism. -/
+theorem IsIntegral.star {R A : Type*} [CommRing R] [StarRing R] [TrivialStar R] [CommRing A]
+    [StarRing A] [Algebra R A] [StarModule R A] {x : A} (hx : IsIntegral R x) :
+    IsIntegral R (star x) :=
+  hx.map ({ starRingEnd A with
+    commutes' := fun r ↦ by rw [RingHom.toFun_eq_coe, starRingEnd_apply, ← algebraMap_star_comm,
+      star_trivial] } : A →ₐ[R] A)
 
 /-- Every finite-order element of a ring is integral over `ℤ`: it is a root of the monic
 polynomial `X ^ orderOf x - 1`. -/

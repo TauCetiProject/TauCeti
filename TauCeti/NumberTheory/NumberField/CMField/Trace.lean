@@ -7,9 +7,10 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.Analysis.Complex.Basic
-import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.NumberTheory.NumberField.CMField.Basic
+import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # The trace of `x · conj x` in a CM field
@@ -25,7 +26,6 @@ a positive definite rational form. Since `x · conj x` lies in `K⁺` and `[K : 
 ## Main results
 
 * `NumberField.IsCMField.trace_mul_star_pos`: `0 < Tr_{K/ℚ}(x · conj x)` for `x ≠ 0`.
-* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x ∈ K⁺`.
 * `NumberField.IsCMField.trace_algebraMap_maximalRealSubfield`: `Tr_{K/ℚ}(y) = 2 Tr_{K⁺/ℚ}(y)`
   for `y ∈ K⁺`.
 * `NumberField.IsCMField.exists_intCast_trace_mul_star` and
@@ -40,21 +40,6 @@ namespace NumberField.IsCMField
 variable {K : Type*} [Field K]
 
 local notation3 "K⁺" => maximalRealSubfield K
-
-section IsIntegral
-
-variable [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
-
-/-- `x · conj x` lies in the maximal real subfield. -/
-theorem mul_star_mem_maximalRealSubfield (x : K) : x * star x ∈ K⁺ := by
-  rw [← complexConj_eq_self_iff, ← star_eq_complexConj, star_mul, star_star, mul_comm]
-
-/-- The conjugate of an algebraic integer of a CM field is an algebraic integer. -/
-theorem _root_.IsIntegral.star {x : K} (hx : IsIntegral ℤ x) : IsIntegral ℤ (star x) := by
-  rw [star_eq_complexConj]
-  exact hx.map ((complexConj K).toAlgHom.restrictScalars ℤ)
-
-end IsIntegral
 
 variable [NumberField K] [IsCMField K]
 
@@ -96,10 +81,8 @@ theorem trace_mul_star_eq_two_mul_trace_maximalRealSubfield (x : K) :
 /-- For algebraic integers `x` and `y` of a CM field, `Tr_{K/ℚ}(x · conj y)` is a rational
 integer. -/
 theorem exists_intCast_trace_mul_star {x y : K} (hx : IsIntegral ℤ x) (hy : IsIntegral ℤ y) :
-    ∃ n : ℤ, Algebra.trace ℚ K (x * star y) = n := by
-  obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp
-    (Algebra.isIntegral_trace (L := ℚ) (hx.mul hy.star))
-  exact ⟨n, by rw [← hn, eq_intCast]⟩
+    ∃ n : ℤ, Algebra.trace ℚ K (x * star y) = n :=
+  ⟨_, (Algebra.coe_trace_int ⟨_, hx.mul hy.star⟩).symm⟩
 
 /-- For an algebraic integer `x` of a CM field, `Tr_{K⁺/ℚ}(x · conj x)` is a rational integer. -/
 theorem exists_intCast_trace_maximalRealSubfield_mul_star {x : K} (hx : IsIntegral ℤ x) :
@@ -108,7 +91,6 @@ theorem exists_intCast_trace_maximalRealSubfield_mul_star {x : K} (hx : IsIntegr
     isIntegral_algebraMap_iff.mp <| by
       rw [Algebra.algebraMap_ofSubsemiring_apply]
       exact hx.mul hx.star
-  obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := ℚ) hy)
-  exact ⟨n, by rw [← hn, eq_intCast]⟩
+  exact ⟨_, (Algebra.coe_trace_int ⟨_, hy⟩).symm⟩
 
 end NumberField.IsCMField

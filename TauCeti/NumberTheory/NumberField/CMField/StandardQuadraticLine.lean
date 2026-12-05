@@ -47,7 +47,7 @@ and is preserved by isomorphisms of CM fields.
 * `TauCeti.StarLinearSelf.exists_intCast_traceForm` and
   `TauCeti.StarLinearSelf.exists_intCast_normForm`: `[·, ·]₀` and `Q₀` are integral on the
   integral lattice.
-* `TauCeti.StarLinearSelf.zero_lt_baseChange_tmulConj` and
+* `TauCeti.StarLinearSelf.baseChange_tmulConj_pos` and
   `TauCeti.StarLinearSelf.ofReal_hodgeNormSq`: `[z, conj z]₀` is a positive real number for `z ≠ 0`,
   equal to `‖z‖²`.
 * `TauCeti.StarLinearSelf.hodgeNormSq_pos`, `TauCeti.StarLinearSelf.hodgeNormSq_smul` and
@@ -104,14 +104,10 @@ algebraic integer, that is `f(1) ∈ 𝓞 K`. -/
 def integralLattice : Submodule ℤ (K →ₗ⋆[K] K) :=
   (integralClosure ℤ K).toSubmodule.comap ((equivSelf K).toLinearMap.restrictScalars ℤ)
 
+@[simp]
 theorem mem_integralLattice_iff {f : K →ₗ⋆[K] K} :
     f ∈ integralLattice K ↔ IsIntegral ℤ (f 1) := by
   simp [integralLattice, mem_integralClosure_iff]
-
-@[simp]
-theorem equivSelf_symm_mem_integralLattice_iff {a : K} :
-    (equivSelf K).symm a ∈ integralLattice K ↔ IsIntegral ℤ a := by
-  simp [mem_integralLattice_iff]
 
 /-- The trace form takes integer values on the integral lattice. -/
 theorem exists_intCast_traceForm {f g : K →ₗ⋆[K] K} (hf : f ∈ integralLattice K)
@@ -137,7 +133,7 @@ def hodgeNormSq (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))) : ℝ :=
   ‖BilinForm.baseChange ℂ (BilinForm.baseChange ℝ (traceForm K)) z (tmulConj _ z)‖
 
 /-- **`[z, conj z]₀` is a positive real number** for every nonzero `z` in the complexification. -/
-theorem zero_lt_baseChange_tmulConj {z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))} (hz : z ≠ 0) :
+theorem baseChange_tmulConj_pos {z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))} (hz : z ≠ 0) :
     0 < BilinForm.baseChange ℂ (BilinForm.baseChange ℝ (traceForm K)) z (tmulConj _ z) := by
   have hsymm : (BilinForm.baseChange ℝ (traceForm K)).IsSymm :=
     BilinForm.isSymm_iff.mpr (BilinForm.IsSymm.baseChange ℝ
@@ -155,12 +151,12 @@ theorem ofReal_hodgeNormSq (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))) 
       BilinForm.baseChange ℂ (BilinForm.baseChange ℝ (traceForm K)) z (tmulConj _ z) := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [hodgeNormSq]
-  · exact (Complex.eq_coe_norm_of_nonneg (zero_lt_baseChange_tmulConj hz).le).symm
+  · exact (Complex.eq_coe_norm_of_nonneg (baseChange_tmulConj_pos hz).le).symm
 
 /-- **The squared Hodge norm is positive** on every nonzero vector. -/
 theorem hodgeNormSq_pos {z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))} (hz : z ≠ 0) :
     0 < hodgeNormSq K z :=
-  norm_pos_iff.mpr (zero_lt_baseChange_tmulConj hz).ne'
+  norm_pos_iff.mpr (baseChange_tmulConj_pos hz).ne'
 
 @[simp]
 theorem hodgeNormSq_zero : hodgeNormSq K 0 = 0 := by
