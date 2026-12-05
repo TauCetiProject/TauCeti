@@ -393,12 +393,13 @@ theorem comap_waldschmidtPointMap_span_single (b : Fin (n + 1) → R) :
     exact ⟨-b 0, by rw [← Pi.single_smul, smul_eq_mul, mul_one]⟩
 
 open scoped Pointwise in
-/-- **Injectivity of the grid point map.** Over a field of characteristic zero, the grid point
-map `s ↦ s · y` is injective on a set `A` of indices if `β₀ ≠ 0`, or if no nonzero difference of
-two elements of `A` lies on the line `K c` through the coefficient vector
-`c = (β₁, …, β_{m-1}, -1)`: two indices with the same grid point differ by a multiple `a c`, whose
-grid point is `-a β₀ e₀`. -/
-theorem injOn_waldschmidtPoint {K : Type*} [Field K] [CharZero K] {b : Fin (n + 1) → K}
+/-- **Injectivity of the grid point map.** Over a commutative ring of characteristic zero without
+zero divisors, such as a field of characteristic zero, the grid point map `s ↦ s · y` is injective
+on a set `A` of indices if `β₀ ≠ 0`, or if no nonzero difference of two elements of `A` lies on
+the line `K c` through the coefficient vector `c = (β₁, …, β_{m-1}, -1)`: two indices with the
+same grid point differ by a multiple `a c`, whose grid point is `-a β₀ e₀`. -/
+theorem injOn_waldschmidtPoint {K : Type*} [CommRing K] [NoZeroDivisors K] [CharZero K]
+    {b : Fin (n + 1) → K}
     {A : Set (Fin (n + 1) → ℤ)}
     (hb : b 0 ≠ 0 ∨ ∀ v ∈ A - A,
       (fun i ↦ (v i : K)) ∈ K ∙ Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) → v = 0) :

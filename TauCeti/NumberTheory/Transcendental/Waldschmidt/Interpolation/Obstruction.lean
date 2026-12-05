@@ -67,6 +67,31 @@ open scoped Pointwise
 
 namespace TauCeti
 
+/-- For `U₁ ≤ U₂`, the classes of the grid points modulo `U₂` are the images of their classes
+modulo `U₁` under the induced map `K^m / U₁ → K^m / U₂`. -/
+private theorem image_mkQ_waldschmidtPoint_eq_image_factor {n : ℕ} {R : Type*} [CommRing R]
+    (b : Fin (n + 1) → R) (A : Set (Fin (n + 1) → ℤ)) {U₁ U₂ : Submodule R (Fin (n + 1) → R)}
+    (h : U₁ ≤ U₂) :
+    (fun s ↦ U₂.mkQ (waldschmidtPoint b s)) '' A =
+      Submodule.factor h '' ((fun s ↦ U₁.mkQ (waldschmidtPoint b s)) '' A) := by
+  rw [image_image]
+  simp only [Submodule.factor_mk]
+
+/-- Under the hypothesis on `β₀` and `(S - S)[2]` of the rank argument, the classes of the grid
+points of `S - S` modulo the zero subspace `U = 0` are pairwise distinct. -/
+private theorem injOn_mkQ_waldschmidtPoint {n : ℕ} {R : Type*} [CommRing R] [NoZeroDivisors R]
+    [CharZero R] {b : Fin (n + 1) → R} {S : Set (Fin (n + 1) → ℤ)}
+    (hb : b 0 ≠ 0 ∨ ∀ v ∈ 2 • (S - S),
+      (fun i ↦ (v i : R)) ∈ R ∙ Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) → v = 0)
+    {U : Submodule R (Fin (n + 1) → R)} (hU : U = ⊥) :
+    InjOn (fun s ↦ U.mkQ (waldschmidtPoint b s)) (S - S) := by
+  -- The differences of `S - S` form `(S - S) - (S - S) = (S - S) + (S - S) = 2 • (S - S)`.
+  have h2 : (S - S) - (S - S) = 2 • (S - S) := by
+    rw [sub_eq_add_neg (S - S), neg_sub, two_nsmul]
+  intro s hs t ht hst
+  exact injOn_waldschmidtPoint (h2 ▸ hb) hs ht
+    (by simpa [hU, Submodule.Quotient.eq, sub_eq_zero] using hst)
+
 variable {n : ℕ} {K : Type*} [Field K]
 
 /-- The residual count in the form `(d + 1) T₀^d ≤ (d' + 1) T₀^(d') #π_{W'}(Σ₀ · y)`, for every
@@ -128,10 +153,8 @@ private theorem mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPo
     exact h.trans_lt (lt_mul_of_one_lt_left hX (by omega))
   rcases (finrank K U).eq_zero_or_pos with h0 | h0
   · -- `U = 0`: the classes are single points, and `(S₀ + 1) #A > (d + 1) T₀^d (2T₁)`.
-    have hinj : InjOn (fun s ↦ U.mkQ (waldschmidtPoint b s)) A := fun s hs t ht hst ↦
-      injOn_waldschmidtPoint (A := S - S)
-        (by rwa [sub_eq_add_neg (S - S), neg_sub, ← two_nsmul]) hs.1 ht.1
-        (by simpa [Submodule.finrank_eq_zero.mp h0, Submodule.Quotient.eq, sub_eq_zero] using hst)
+    have hinj : InjOn (fun s ↦ U.mkQ (waldschmidtPoint b s)) A :=
+      (injOn_mkQ_waldschmidtPoint hb (Submodule.finrank_eq_zero.mp h0)).mono inter_subset_left
     rw [hinj.ncard_image, h0, pow_zero, mul_one, zero_add, one_mul]
     exact (Nat.le_mul_of_pos_right _ (by omega)).trans_lt
       (mul_pow_mul_lt_mul_ncard_sub_inter (S := S) (x := 2 * T₁) (V := V)
@@ -146,11 +169,7 @@ private theorem mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPo
     rw [Submodule.finrank_sup_span_singleton he] at h
     have hle : ((fun s ↦ (U ⊔ K ∙ Pi.single 0 1).mkQ (waldschmidtPoint b s)) '' A).ncard ≤
         ((fun s ↦ U.mkQ (waldschmidtPoint b s)) '' A).ncard := by
-      have : (fun s ↦ (U ⊔ K ∙ Pi.single 0 1).mkQ (waldschmidtPoint b s)) '' A =
-          Submodule.factor le_sup_left '' ((fun s ↦ U.mkQ (waldschmidtPoint b s)) '' A) := by
-        rw [image_image]
-        simp only [Submodule.factor_mk]
-      rw [this]
+      rw [image_mkQ_waldschmidtPoint_eq_image_factor b A le_sup_left]
       exact ncard_image_le (hAfin.image _)
     refine h.trans_lt ?_
     calc (finrank K U + 1 + 1) * T₀ ^ (finrank K U + 1) *
@@ -199,11 +218,8 @@ theorem mul_pow_lt_add_one_mul_mul_pow_mul_ncard_image_mkQ_waldschmidtPoint [Cha
     exact Submodule.mem_sup_left (Submodule.mem_map_of_mem hs.2)
   have hN : ((fun s ↦ U.mkQ (waldschmidtPoint b s)) '' A).ncard =
       ((fun s ↦ (U ⊓ W).mkQ (waldschmidtPoint b s)) '' A).ncard := by
-    have : (fun s ↦ U.mkQ (waldschmidtPoint b s)) '' A =
-        Submodule.factor inf_le_left '' ((fun s ↦ (U ⊓ W).mkQ (waldschmidtPoint b s)) '' A) := by
-      rw [image_image]
-      simp only [Submodule.factor_mk]
-    rw [this, InjOn.ncard_image]
+    rw [image_mkQ_waldschmidtPoint_eq_image_factor b A (inf_le_left : U ⊓ W ≤ U),
+      InjOn.ncard_image]
     rintro _ ⟨s, hs, rfl⟩ _ ⟨t, ht, rfl⟩ hst
     beta_reduce at hst ⊢
     rw [Submodule.factor_mk, Submodule.factor_mk, Submodule.mkQ_apply, Submodule.mkQ_apply,
@@ -252,11 +268,9 @@ theorem mul_pow_mul_lt_add_one_mul_ncard_image_mul_pow [CharZero K] (b : Fin (n 
     omega
   rcases (finrank K U).eq_zero_or_pos with hU | hU
   · -- For `U = 0` the classes are single points, as the grid point map is injective on `A`.
-    have hU' : U = ⊥ := Submodule.finrank_eq_zero.mp hU
     have hinj : InjOn g A := fun s hs t ht hst ↦
-      injOn_waldschmidtPoint (A := S - S)
-        (by rwa [sub_eq_add_neg (S - S), neg_sub, ← two_nsmul]) hs.1 ht.1
-        (by simpa [g, hU', Submodule.Quotient.eq, sub_eq_zero] using congrArg Prod.fst hst)
+      injOn_mkQ_waldschmidtPoint hb (Submodule.finrank_eq_zero.mp hU) hs.1 ht.1
+        (congrArg Prod.fst hst)
     rwa [hinj.ncard_image, hU, pow_zero, mul_one]
   · -- Otherwise each class meets `A` in at most `T₀` points.
     have hR : ∀ s ∈ A, ∀ t ∈ A, ∀ i, |s i - t i| ≤ ((T₀ - 1 : ℕ) : ℤ) := by

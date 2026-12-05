@@ -29,16 +29,17 @@ By rank-nullity, a `ℤ`-linear map `φ` out of `ℤ^m` whose image has rank at 
 kernel of rank at most one. For `φ s = ∏ α_j ^ s_j` into the multiplicative group of a field,
 viewed additively, the rank of the image is the multiplicative rank of `α₁, …, α_m`. So when the
 `α_j` generate a group of rank at least `m - 1`, at most `2R + 1` exponent vectors in the box
-`‖s‖∞ ≤ R` satisfy `∏ α_j ^ s_j = 1`. This is the count by which the multiplicative rank enters
-the subgroup obstruction of Waldschmidt's rank argument (Proposition 9.16).
+`‖s‖∞ ≤ R` satisfy `∏ α_j ^ s_j = 1`.
 
 Two points of a set `S ⊆ ℤ^m` with the same image under `s ↦ ∏ α_j ^ s_j` differ by a vector of
 the kernel, a multiple `k h` of a single vector `h`. So if the differences of `S` lie in the box
 `‖s‖∞ ≤ R`, the points of a fibre of this map on `S`, and more generally of any map `g` whose
 fibres on `S` lie in its fibres, have distinct coordinates within `R` of each other in a direction
 where `h` does not vanish. Each fibre therefore has at most `R + 1` points, and
-`#S ≤ (R + 1) · #g(S)`. Comparing differences rather than points saves a factor `2` over the box
-count `2R + 1`, which the subgroup obstruction with trivial torus part needs.
+`#S ≤ (R + 1) · #g(S)`. This is the count by which the multiplicative rank enters the subgroup
+obstruction of Waldschmidt's rank argument (Proposition 9.16): comparing differences rather than
+points saves a factor `2` over the box count `2R + 1`, which the obstruction with trivial torus
+part needs.
 
 ## Main results
 
@@ -159,8 +160,8 @@ theorem ncard_le_ncard_image_mul_add_one (φ : (Fin m → ℤ) →ₗ[ℤ] M)
     _ ≤ ((g '' S) ×ˢ Ico 0 ((R : ℤ) + 1)).ncard :=
         ncard_le_ncard himage ((hS.image g).prod (finite_Ico _ _))
     _ = (g '' S).ncard * (R + 1) := by
-        rw [ncard_prod, ← Finset.coe_Ico, ncard_coe_finset, Int.card_Ico]
-        congr 1
+        rw [ncard_prod, ← Finset.coe_Ico, ncard_coe_finset, Int.card_Ico, sub_zero,
+          Int.toNat_natCast_add_one]
 
 end LinearMap
 
