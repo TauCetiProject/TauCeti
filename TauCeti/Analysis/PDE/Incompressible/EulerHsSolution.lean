@@ -234,9 +234,8 @@ private theorem memLp_gradient_and_integral_inner_gradient_eq_zero
 /-- **The energy identity for a difference at one time.** Let `w₁, w₂ ∈ Hˢ`, `s > d / 2 + 1`,
 represent divergence-free real fields `U₁, U₂`, and let `w₁', w₂' ∈ H^{s-1}` represent
 `-((Uᵢ·∇)Uᵢ + ∇qᵢ)` for differentiable `qᵢ`. Then, with `W = U₁ - U₂`, the `L²` inner product of
-`w₁ - w₂` and `w₁' - w₂'` is `-∫ ⟪W, (W·∇)U₂⟫`, and its real part is at most
-`‖∇U₂‖_∞ ‖w₁ - w₂‖²`. -/
-private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
+`w₁ - w₂` and `w₁' - w₂'` is `-∫ ⟪W, (W·∇)U₂⟫`. -/
+private theorem inner_inclusionLp_sub_eq (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
     {w₁ w₂ : H^{s}(E, WithLp 2 (Complexification E))}
     {w₁' w₂' : H^{s - 1}(E, WithLp 2 (Complexification E))} {U₁ U₂ : E → E} {q₁ q₂ : E → ℝ}
     (hw₁ : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w₁ x =
@@ -254,17 +253,9 @@ private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) /
         (by linarith)) (w₁ - w₂),
       BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
         (by linarith)) (w₁' - w₂')⟫_ℂ =
-      ((-∫ x, ⟪U₁ x - U₂ x, fderiv ℝ U₂ x (U₁ x - U₂ x)⟫_ℝ : ℝ) : ℂ) ∧
-    (⟪BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
-        (by linarith)) (w₁ - w₂),
-      BesselPotentialSpace.inclusionLp (p := 2) (nonneg_of_finrank_lt_two_mul (E := E)
-        (by linarith)) (w₁' - w₂')⟫_ℂ).re ≤
-      lpNorm (fderiv ℝ U₂) ∞ volume * ‖BesselPotentialSpace.inclusionLp (p := 2)
-        (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (w₁ - w₂)‖ ^ 2 := by
-  -- Write `(U₁·∇)U₁ - (U₂·∇)U₂ = (U₁·∇)W + (W·∇)U₂`. The transport term `⟪W, (U₁·∇)W⟫`
-  -- integrates to zero because `U₁` is bounded and divergence-free, and the pressure term because
-  -- `∇(q₁ - q₂)` is a square integrable gradient and `W` is divergence-free. The remaining term
-  -- `-∫ ⟪W, (W·∇)U₂⟫` is then bounded pointwise, using the same integrability facts.
+      ((-∫ x, ⟪U₁ x - U₂ x, fderiv ℝ U₂ x (U₁ x - U₂ x)⟫_ℝ : ℝ) : ℂ) := by
+  -- `(U₁·∇)U₁ - (U₂·∇)U₂ = (U₁·∇)W + (W·∇)U₂`; `⟪W, (U₁·∇)W⟫` integrates to zero as `U₁` is
+  -- bounded and divergence-free, and so does `⟪W, ∇(q₁ - q₂)⟫` as `W` is divergence-free.
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have hU₁ : ContDiff ℝ 1 U₁ :=
     contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw₁
@@ -283,23 +274,15 @@ private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) /
   have hsolW : IsSolenoidalOn volume ⊤ W := hW1.contDiffOn.isSolenoidalOn_iff.2
     fun x _ ↦ by rw [hDW, ContinuousLinearMap.toLinearMap_sub, map_sub, hdiv₁, hdiv₂, sub_zero]
   obtain ⟨hB₁, htrans⟩ := memLp_and_integral_inner_fderiv_apply_eq_zero hs hw₁ hwW hsol₁ hsolW
-  -- `∇U₂` is bounded, so `(W·∇)U₂` is square integrable.
-  obtain ⟨C, -, hC⟩ :=
-    exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E) (s := s)
-      (by linarith)
-  have hB₂ : MemLp (fun x ↦ fderiv ℝ U₂ x (W x)) 2 volume := hW2.of_le_mul
-    ((hU₂.continuous_fderiv one_ne_zero).clm_apply hW1.continuous).aestronglyMeasurable
-    <| .of_forall fun x ↦ ((fderiv ℝ U₂ x).le_opNorm (W x)).trans <| by gcongr; exact hC hw₂ x
   have hi {f : E → E} (hf : MemLp f 2 volume) : Integrable (fun x ↦ ⟪W x, f x⟫_ℝ) volume :=
     (memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hW2 hf)).congr
       (.of_forall fun x ↦ innerSL_apply_apply (𝕜 := ℝ) (W x) (f x))
-  -- The pressure gradients are orthogonal to `W`.
   obtain ⟨hG₁, hp₁⟩ := memLp_gradient_and_integral_inner_gradient_eq_zero hs hw₁ hw₁' hsol₁ hq₁
   obtain ⟨hG₂, hp₂⟩ := memLp_gradient_and_integral_inner_gradient_eq_zero hs hw₂ hw₂' hsol₂ hq₂
   have hpres : ∫ x, ⟪W x, ∇ q₁ x - ∇ q₂ x⟫_ℝ = 0 := by
     simp_rw [inner_sub_right]
     rw [integral_sub (hi hG₁) (hi hG₂), hp₁ hsolW hW2, hp₂ hsolW hW2, sub_zero]
-  -- Assemble the three terms.
+  -- Assemble the three terms. The last one is integrable as the difference of integrable ones.
   set Φ : E → E := fun x ↦ -(fderiv ℝ U₁ x (U₁ x) + ∇ q₁ x) - -(fderiv ℝ U₂ x (U₂ x) + ∇ q₂ x)
   have hwΦ (x : E) : BesselPotentialSpace.toZeroAtInfty (by linarith) (w₁' - w₂') x =
       complexificationOfRealₗᵢ E (Φ x) :=
@@ -313,24 +296,32 @@ private theorem inner_inclusionLp_sub_eq_and_re_le (hs : (finrank ℝ E : ℝ) /
   have hf₂ : Integrable (fun x ↦ -⟪W x, ∇ q₁ x - ∇ q₂ x⟫_ℝ) volume := (hi (hG₁.sub hG₂)).neg
   have hf₁ : Integrable (fun x ↦ -⟪W x, ∇ q₁ x - ∇ q₂ x⟫_ℝ - ⟪W x, fderiv ℝ W x (U₁ x)⟫_ℝ)
       volume := hf₂.sub (hi hB₁)
+  have hf₃ : Integrable (fun x ↦ ⟪W x, fderiv ℝ U₂ x (W x)⟫_ℝ) volume :=
+    (hf₁.sub (hi (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal _ hwΦ))).congr
+      (.of_forall fun x ↦ by simp only [Pi.sub_apply, hΦ]; ring)
   rw [inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by linarith) hwW hwΦ,
-    integral_congr_ae (.of_forall hΦ), integral_sub hf₁ (hi hB₂), integral_sub hf₂ (hi hB₁),
-    integral_neg, hpres, htrans, neg_zero, sub_zero, zero_sub]
-  refine ⟨rfl, ?_⟩
-  -- Both sides are integrals over `E`: `-∫ ⟪W, (W·∇)U₂⟫ ≤ ‖∇U₂‖_∞ ∫ ‖W‖²`.
-  have hD := ae_le_lpNorm_exponent_top (memLp_top_of_bound (μ := volume)
-    (hU₂.continuous_fderiv one_ne_zero).aestronglyMeasurable _ (.of_forall (hC hw₂)))
-  rw [Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
-    inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hs₀ hwW hwW,
-    RCLike.re_to_complex, Complex.ofReal_re, ← integral_neg, ← integral_const_mul]
-  refine integral_mono_ae (hi hB₂).neg ((hi hW2).const_mul _) ?_
-  filter_upwards [hD] with x hx
-  rw [real_inner_self_eq_norm_sq]
-  calc -⟪W x, fderiv ℝ U₂ x (W x)⟫_ℝ ≤ ‖W x‖ * (lpNorm (fderiv ℝ U₂) ∞ volume * ‖W x‖) :=
+    integral_congr_ae (.of_forall hΦ), integral_sub hf₁ hf₃, integral_sub hf₂ (hi hB₁),
+    integral_neg, hpres, htrans]
+  simp only [neg_zero, sub_zero, zero_sub]
+  rfl
+
+/-- If `W` is square integrable and `∇U` is bounded, then
+`-∫ ⟪W, (W·∇)U⟫ ≤ ‖∇U‖_∞ ∫ ‖W‖²`. -/
+private theorem neg_integral_inner_fderiv_apply_le {U W : E → E} (hW : MemLp W 2 volume)
+    (hU : MemLp (fderiv ℝ U) ∞ volume) :
+    -∫ x, ⟪W x, fderiv ℝ U x (W x)⟫_ℝ ≤ lpNorm (fderiv ℝ U) ∞ volume * ∫ x, ‖W x‖ ^ 2 := by
+  have hB : MemLp (fun x ↦ fderiv ℝ U x (W x)) 2 volume :=
+    (ContinuousLinearMap.apply ℝ E).memLp_of_bilin 2 hW hU
+  rw [← integral_neg, ← integral_const_mul]
+  refine integral_mono_ae ((memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hW hB)).congr
+      (.of_forall fun x ↦ innerSL_apply_apply (𝕜 := ℝ) (W x) _)).neg
+    ((hW.integrable_norm_pow two_ne_zero).const_mul _) ?_
+  filter_upwards [ae_le_lpNorm_exponent_top hU] with x hx
+  calc -⟪W x, fderiv ℝ U x (W x)⟫_ℝ ≤ ‖W x‖ * (lpNorm (fderiv ℝ U) ∞ volume * ‖W x‖) :=
       (neg_le_abs _).trans <| (abs_real_inner_le_norm _ _).trans <| by
         gcongr
-        exact ((fderiv ℝ U₂ x).le_opNorm _).trans (by gcongr)
-    _ = lpNorm (fderiv ℝ U₂) ∞ volume * ‖W x‖ ^ 2 := by ring
+        exact ((fderiv ℝ U x).le_opNorm _).trans (by gcongr)
+    _ = lpNorm (fderiv ℝ U) ∞ volume * ‖W x‖ ^ 2 := by ring
 
 namespace IsEulerHsSolution
 
@@ -397,10 +388,13 @@ theorem eLpNorm_eq (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc 
   have hφ (τ : ℝ) (hτ : τ ∈ Icc a b) :
       HasDerivWithinAt (fun τ ↦ ⟪g τ, g τ⟫_ℂ) 0 (Icc a b) τ := by
     have h0 : ⟪g τ, BesselPotentialSpace.inclusionLp h₀ (w' τ)⟫_ℂ = 0 := by
-      simpa using (inner_inclusionLp_sub_eq_and_re_le hs (w₂ := 0) (w₂' := 0) (U₂ := fun _ ↦ 0)
-        (q₂ := fun _ ↦ 0) (hu τ hτ) (fun x ↦ by simp) (heq τ hτ) (fun x ↦ by simp)
-        (h.trace_fderiv_eq_zero τ hτ) (fun x ↦ by simp) (h.differentiable τ hτ)
-        (differentiable_const 0)).1
+      -- Compare `u τ` with the zero solution: `(W·∇)0 = 0`.
+      simpa only [sub_zero, fderiv_const_apply, zero_apply,
+        inner_zero_right, integral_zero, neg_zero, Complex.ofReal_zero] using
+        inner_inclusionLp_sub_eq hs (w₂ := 0) (w₂' := 0) (U₂ := fun _ ↦ 0) (q₂ := fun _ ↦ 0)
+          (hu τ hτ) (fun x ↦ by simp) (heq τ hτ) (fun x ↦ by simp)
+          (h.trace_fderiv_eq_zero τ hτ) (fun x ↦ by simp) (h.differentiable τ hτ)
+          (differentiable_const 0)
     simpa [h0, inner_eq_zero_symm.1 h0] using (hg τ hτ).inner ℂ (hg τ hτ)
   have hconst := constant_of_has_deriv_right_zero (fun τ hτ ↦ (hφ τ hτ).continuousWithinAt)
     (fun τ hτ ↦ (hφ τ (Ico_subset_Icc_self hτ)).mono_of_mem_nhdsWithin
@@ -442,8 +436,7 @@ theorem continuousOn_lpNorm_fderiv (h : IsEulerHsSolution hs a b u p) :
     refine (lpNorm_mono_real (memLp_top_const (C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
     · rw [Pi.sub_apply, ← fderiv_sub (hd ht x) (hd ht' x)]
       exact hC hrep x
-    · rw [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), ENNReal.toReal_top, inv_zero,
-        Real.rpow_zero, mul_one, Real.norm_of_nonneg (mul_nonneg hC₀ (norm_nonneg _))]
+    · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
   intro t ht
   rw [ContinuousWithinAt, tendsto_iff_norm_sub_tendsto_zero]
   refine squeeze_zero' (g := fun t' ↦ C * ‖w t' - w t‖) (.of_forall fun _ ↦ norm_nonneg _)
@@ -497,11 +490,13 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
       ring
   have hle (τ : ℝ) (hτ : τ ∈ Icc a t) :
       2 * (⟪g τ, g' τ⟫_ℂ).re ≤ 2 * K τ * ‖g τ‖ ^ 2 := by
-    have := (inner_inclusionLp_sub_eq_and_re_le hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
+    rw [inner_inclusionLp_sub_eq hs (hu₁ τ hτ) (hv₂ τ hτ) (heq₁ τ hτ) (heq₂ τ hτ)
       (hu.trace_fderiv_eq_zero τ hτ) (hv.trace_fderiv_eq_zero τ hτ) (hu.differentiable τ hτ)
-      (hv.differentiable τ hτ)).2
-    simp only [g, g', K] at this ⊢
-    linarith
+      (hv.differentiable τ hτ), Complex.ofReal_re, ← inner_self_eq_norm_sq (𝕜 := ℂ),
+      inner_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hs₀ (hrep τ hτ) (hrep τ hτ)]
+    simp only [RCLike.re_to_complex, Complex.ofReal_re, Pi.sub_apply, real_inner_self_eq_norm_sq]
+    linarith [neg_integral_inner_fderiv_apply_le (W := fun x ↦ u τ x - v τ x)
+      ((hu.memLp_two hτ).sub (hv.memLp_two hτ)) (hv.memLp_top_fderiv hτ)]
   -- Grönwall's inequality: `‖g t‖² ≤ ‖g a‖² exp (2 ∫ₐᵗ ‖∇v‖_∞)`.
   have hK : ContinuousOn (fun τ ↦ 2 * K τ) (Icc a t) :=
     continuousOn_const.mul hv.continuousOn_lpNorm_fderiv
@@ -514,7 +509,8 @@ theorem eLpNorm_sub_le {v : ℝ → E → E} {q : ℝ → E → ℝ} (hu : IsEul
     ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
   refine ENNReal.ofReal_le_ofReal <|
     (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rwa [mul_pow, sq (Real.exp _), ← Real.exp_add, ← two_mul, ← intervalIntegral.integral_const_mul]
+  simpa only [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, intervalIntegral.integral_const_mul]
+    using hgron
 
 /-- **Uniqueness of `Hˢ` solutions.** Two `Hˢ` solutions of the Euler equations on `[a, b]` with
 the same velocity at time `a` have the same velocity at every time of `[a, b]`. -/
