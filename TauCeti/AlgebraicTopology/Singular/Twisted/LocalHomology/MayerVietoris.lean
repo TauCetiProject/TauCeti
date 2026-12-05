@@ -155,18 +155,6 @@ theorem isZero_twistedHomology_ofSubset_compl_union {S T : Set X} (hS : IsClosed
   · exact (isZero_twistedHomology_ofInclusion_iff_of_eq_univ L _ rfl rfl k).2 hSk
   · exact (isZero_twistedHomology_ofInclusion_iff_of_eq_univ L _ rfl rfl k).2 hTk
 
-/-- The identification of `L` restricted to `A₁` with its restriction to `A₂ ⊇ A₁`, further
-restricted to `A₁`, is the identification along the equality of the two pullbacks. -/
-private lemma pullbackCompIso_hom_app_subtypeVal_eq_eqToHom {A₁ A₂ : Set X} (hA : A₁ ⊆ A₂) :
-    (pullbackCompIso (R := R) (TopCat.ofHom (ContinuousMap.inclusion hA)).hom
-      (TopCat.ofHom (ContinuousMap.subtypeVal A₂)).hom).hom.app L =
-        eqToHom (pullback_obj_comp _ _ L) := by
-  ext x : 2
-  rw [pullbackCompIso_hom_app_app, eqToHom_app]
-  -- The two ends of `eqToHom` are fibres of `L` at the same point only up to unfolding the
-  -- pullbacks, so `eqToHom_refl` applies by unification rather than by rewriting.
-  exact (eqToHom_refl _ rfl).symm
-
 /-- **Restriction of local homology read on pairs of subsets.** For `S ⊆ T` and subsets
 `A₁ ⊆ A₂` of `X` containing `X ∖ T` and `X ∖ S`, the map `Hₖ(A₁, A₁ ∖ T; L) ⟶ Hₖ(A₂, A₂ ∖ S; L)`
 of the inclusion of pairs of subsets, followed by the map to `Hₖ(X, X ∖ S; L)`, is the map to
@@ -197,7 +185,7 @@ private lemma subsetPairTwistedHomologyMap_comp_twistedHomologyMap {A₁ A₂ S 
     subsetPairTwistedHomologyMap, subsetPairTwistedChainComplexMap_def]
   refine (congrArg (· ≫ _) (HomologicalComplex.homologyMap_comp _ _ _)).trans ?_
   refine (Category.assoc _ _ _).trans ?_
-  rw [pullbackCompIso_hom_app_subtypeVal_eq_eqToHom]
+  rw [pullbackCompIso_hom_app_eq_eqToHom]
   exact key
 
 /-- `subsetPairTwistedHomologyMap_comp_twistedHomologyMap` for the excision isomorphisms of
@@ -323,16 +311,13 @@ private lemma exists_pairTwistedMayerVietorisToBiprod_eq {S T : Set X} (hS : IsC
   have hδ' : pairTwistedMayerVietorisToBiprod.{u, v, w} L hCA hDB k δ =
       (biprod.inl : HS ⟶ HS ⊞ HT) a - (biprod.inr : HT ⟶ HS ⊞ HT) b := hδ
   -- Read off the two components of the first Mayer–Vietoris map, the second with a sign.
-  refine ⟨δ, ?_, neg_injective ?_⟩
-  · rw [← pairTwistedMayerVietorisToBiprod_fst.{u, v, w} L hCA hDB, ConcreteCategory.comp_apply,
-      hδ', map_sub, ← ConcreteCategory.comp_apply biprod.inl,
-      ← ConcreteCategory.comp_apply biprod.inr, biprod.inl_fst, biprod.inr_fst]
-    simp
-  · rw [← LinearMap.neg_apply, ← ModuleCat.hom_neg, ← pairTwistedMayerVietorisToBiprod_snd.{u, v, w}
-      L hCA hDB, ConcreteCategory.comp_apply, hδ', map_sub,
-      ← ConcreteCategory.comp_apply biprod.inl, ← ConcreteCategory.comp_apply biprod.inr,
-      biprod.inl_snd, biprod.inr_snd]
-    simp
+  refine ⟨δ, ?_, ?_⟩
+  · have h := congr((biprod.fst : HS ⊞ HT ⟶ HS) $hδ')
+    rw [← ConcreteCategory.comp_apply, pairTwistedMayerVietorisToBiprod_fst] at h
+    simpa using h
+  · have h := congr((biprod.snd : HS ⊞ HT ⟶ HT) $hδ')
+    rw [← ConcreteCategory.comp_apply, pairTwistedMayerVietorisToBiprod_snd] at h
+    simpa using h
 
 /-- **Local homology classes on two closed sets glue, with local coefficients.** Let `S` and `T`
 be closed. Classes of `Hₖ(X, X ∖ S; L)` and `Hₖ(X, X ∖ T; L)` with the same restriction to

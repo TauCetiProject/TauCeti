@@ -30,10 +30,11 @@ Lemma 3.27(a) with coefficients in `L`:
 For constant module coefficients these are
 `TauCeti.eq_zero_of_forall_localHomologyRestriction_eq_zero` and
 `TauCeti.existsUnique_localHomologyRestriction_eq_of_isCompact`. With coefficients in the
-orientation local system of a manifold that need not be orientable, they construct the twisted
-fundamental class from its local images and characterize it by them. As for the vanishing above
-the dimension (`TauCeti.LocalCoefficientSystem.isZero_twistedHomology_ofSubset_compl_of_isCompact`),
-the coefficient modules lie in the universe of `M`.
+orientation local system of a manifold that need not be orientable, they reduce the
+construction of the twisted fundamental class to giving its local images, and characterize it by
+them. As for the vanishing above the dimension
+(`TauCeti.LocalCoefficientSystem.isZero_twistedHomology_ofSubset_compl_of_isCompact`), the
+coefficient modules lie in the universe of `M`.
 
 ## The proofs
 
@@ -120,16 +121,21 @@ private lemma eq_zero_of_subset_chartBall (hn : finrank ℝ E = n) (φ : OpenPar
   -- The image of `α` in local homology with coefficients in `N` restricts to zero at every point.
   have key : Φ.hom α = 0 := eq_zero_of_forall_localHomologyRestriction_eq_zero N hn hB _
     fun y hy ↦ by
+      have hy' := singleton_subset_iff.2 hy
       have hc := twistedHomologyComplRestriction_comp_twistedHomologyComplIsoOfRestrictIso_hom
-        (φ.isOpen_chartBall x ε) hBc (singleton_subset_iff.2 hy) e n
+        (φ.isOpen_chartBall x ε) hBc hy' e n
       have hcon := twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom
-        (X := TopCat.of M) N (singleton_subset_iff.2 hy) n
-      have hfac := (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) hc).trans <|
-        (Category.assoc _ _ _).trans <| congrArg (_ ≫ ·) hcon
-      have h := congrArg (fun f ↦ f α) hfac
-      simp only [ConcreteCategory.comp_apply, hα y hy, map_zero] at h
-      rw [localHomologyRestriction_def]
-      exact h.symm
+        (X := TopCat.of M) N hy' n
+      -- `Φ` commutes with the restrictions to `y`.
+      let Φy := TopPair.twistedHomologyComplIsoOfRestrictIso (φ.isOpen_chartBall x ε)
+          ((closure_mono hy').trans hBc) e n ≪≫
+        (TopPair.ofSubset ({y}ᶜ : Set (TopCat.of M))).twistedHomologyConstantIso N n
+      have hcomm : Φ.hom ≫ TopPair.singularHomologyMap
+          (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (compl_subset_compl.2 hy')) N n =
+          L.twistedHomologyComplRestriction hy' n ≫ Φy.hom :=
+        (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hcon).symm.trans ((reassoc_of% hc) _).symm
+      rw [localHomologyRestriction_def, ← ConcreteCategory.comp_apply, hcomm,
+        ConcreteCategory.comp_apply, hα y hy, map_zero]
   simpa using congrArg Φ.inv key
 
 end SameUniverse
@@ -225,25 +231,17 @@ theorem exists_twistedHomologyComplRestriction_eq_of_isCompact (hn : finrank ℝ
       ∀ x (hx : x ∈ A), L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n γ =
         α x := by
   have := ChartedSpace.locallyCompactSpace E M
-  -- Induct over `A`: the part of `A` in `t` lies in a compact `K ⊆ A` along which the family glues.
-  obtain ⟨K, _, hAK, hKA, hglue⟩ : ∃ K, IsCompact K ∧ A ∩ A ⊆ K ∧ K ⊆ A ∧ Glues L α K := by
-    refine hA.induction_on (p := fun t ↦ ∃ K, IsCompact K ∧ t ∩ A ⊆ K ∧ K ⊆ A ∧ Glues L α K)
-      ⟨∅, isCompact_empty, by simp, empty_subset _, 0, fun x hx ↦ hx.elim⟩
-      (fun s t hst ⟨K, hKc, htK, hKA, hK⟩ ↦
-        ⟨K, hKc, (inter_subset_inter_left _ hst).trans htK, hKA, hK⟩)
-      (fun s t ⟨K, hKc, hsK, hKA, hK⟩ ⟨K', hK'c, htK', hK'A, hK'⟩ ↦
-        ⟨K ∪ K', hKc.union hK'c, union_inter_distrib_right s t A ▸ union_subset_union hsK htK',
-          union_subset hKA hK'A, hK.union L hn hKc hK'c hK'⟩) fun x hx ↦ ?_
-    obtain ⟨U, hU, β, hβ⟩ := hα x hx
-    obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-    obtain ⟨K, hK, hKV, hKc⟩ := local_compact_nhds hV
-    have hAK : A ∩ K ⊆ U := fun y hy ↦ hVU ⟨hKV hy.2, hy.1⟩
-    refine ⟨K, mem_nhdsWithin_of_mem_nhds hK, A ∩ K, hA.inter_right hKc.isClosed,
-      fun y hy ↦ ⟨hy.2, hy.1⟩, inter_subset_left, L.twistedHomologyComplRestriction hAK n β,
-      fun y hy ↦ ?_⟩
-    rw [twistedHomologyComplRestriction_comp_apply]
-    exact hβ y (hAK hy) hy.1
-  rwa [subset_antisymm hKA (inter_self A ▸ hAK)] at hglue
+  refine hA.induction_on_isCompact (P := Glues L α) ⟨0, fun x hx ↦ hx.elim⟩
+    (fun S T hS hT ↦ Glues.union L hn hS hT) fun x hx ↦ ?_
+  -- Near `x`, the family consists of the restrictions of a single class `β`.
+  obtain ⟨U, hU, β, hβ⟩ := hα x hx
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  obtain ⟨K, hK, hKV, hKc⟩ := local_compact_nhds hV
+  have hAK : A ∩ K ⊆ U := fun y hy ↦ hVU ⟨hKV hy.2, hy.1⟩
+  refine ⟨A ∩ K, inter_mem_nhdsWithin A hK, inter_subset_left, hA.inter_right hKc.isClosed,
+    L.twistedHomologyComplRestriction hAK n β, fun y hy ↦ ?_⟩
+  rw [twistedHomologyComplRestriction_comp_apply]
+  exact hβ y (hAK hy) hy.1
 
 /-- **Twisted local homology classes of a compact set are glued from local data.** Let `M` be a
 Hausdorff space modelled on a real normed space of finite dimension `n`, `L` a local coefficient
