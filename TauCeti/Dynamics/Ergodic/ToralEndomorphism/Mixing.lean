@@ -78,7 +78,7 @@ theorem mFourier_iterate_toralEndomorphism (A : Matrix ι ι ℤ) (n : ι → �
 
 /-- The Koopman operator of the `k`-th iterate of a measure-preserving toral endomorphism sends
 the monomial `mFourierLp 2 n` to `mFourierLp 2 ((Aᵀ *ᵥ ·)^[k] n)`. -/
-theorem compMeasurePreserving_iterate_mFourierLp
+theorem compMeasurePreserving_iterate_toralEndomorphism_mFourierLp
     (hT : MeasurePreserving (toralEndomorphism A) (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle)
       (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle)) (n : ι → ℤ) (k : ℕ) :
     Lp.compMeasurePreserving _ (hT.iterate k) (mFourierLp 2 n) =
@@ -95,7 +95,7 @@ of the Haar probabilities on the circle factors and every nonzero frequency has 
 under `n ↦ Aᵀ *ᵥ n`, then `⟪f, mFourier m ∘ T^[k]⟫ → ⟪f, 1⟫ ⟪1, mFourier m⟫` for `f ∈ L²`: for
 `m ≠ 0` the left side is the coefficient of `f` along the monomials at the frequencies
 `(Aᵀ *ᵥ ·)^[k] m`, which leave every finite set. -/
-theorem tendsto_inner_compMeasurePreserving_iterate_mFourierLp
+theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism_mFourierLp
     (hT : MeasurePreserving (toralEndomorphism A) (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle)
       (Measure.pi fun _ : ι ↦ AddCircle.haarAddCircle))
     (horb : ∀ n : ι → ℤ, n ≠ 0 → (range fun k : ℕ ↦ (Aᵀ *ᵥ ·)^[k] n).Infinite)
@@ -103,7 +103,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_mFourierLp
     Tendsto (fun k : ℕ ↦ ⟪f, Lp.compMeasurePreserving _ (hT.iterate k) (mFourierLp 2 m)⟫_ℂ)
       atTop (𝓝 (⟪f, mFourierLp 2 0⟫_ℂ * ⟪mFourierLp 2 0, mFourierLp 2 m⟫_ℂ)) := by
   classical
-  simp only [compMeasurePreserving_iterate_mFourierLp hT]
+  simp only [compMeasurePreserving_iterate_toralEndomorphism_mFourierLp hT]
   have hon := orthonormal_iff_ite.1 (orthonormal_mFourier (d := ι))
   by_cases hm : m = 0
   · subst hm
@@ -160,7 +160,7 @@ theorem tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism
     induction hg using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨m, rfl⟩ := hx
-      exact tendsto_inner_compMeasurePreserving_iterate_mFourierLp hT horb f m
+      exact tendsto_inner_compMeasurePreserving_iterate_toralEndomorphism_mFourierLp hT horb f m
     | zero => simp [Φ, φ]
     | add x y _ _ hx hy =>
       simpa [Φ, φ, inner_add_right, mul_add] using hx.add hy
