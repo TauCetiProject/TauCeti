@@ -264,6 +264,7 @@ theorem isHomogeneous_coneChartHomogenize (i : ι) (P : MvPolynomial ι k) :
 
 /-- Evaluating `coneChartHomogenize i P` at any tuple `w` with `w i = 1` agrees with
 evaluating `P` at `w`. -/
+@[simp]
 theorem aeval_coneChartHomogenize_of_eq_one {w : ι → A} {i : ι} (hw : w i = 1)
     (P : MvPolynomial ι k) :
     aeval w (coneChartHomogenize i P) = aeval w P := by
