@@ -130,30 +130,15 @@ private theorem manifoldMorseIndex_eq_two_mul_ncard
   have h := (hD.map e hBB').manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card
     hB' (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i)) rfl μ
     (e.toLinearEquiv.submoduleMap _ X) v
-  simp only [hpt, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.submoduleMap_apply, LieEquiv.coe_toLinearEquiv] at h
-  rw [h, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
-  simp only [mul_comm]
+  simp only [hpt, IsRootPlaneDecomposition.comp_submoduleMap_symm_apply] at h
+  refine h.trans ?_
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+  simp_rw [mul_comm (α _ X)]
 
 variable [CompactSpace G] [ConnectedSpace G] (hT : IsMaximalTorus T) (hBs : B.IsSymm)
   (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant (LeftInvariantDerivation I G))
   (hD : IsRootPlaneDecomposition B (lieSubalgebraOfSubgroup (I := I) T).toSubmodule α V J)
   (hV : ∀ i, V i ≠ ⊥) (hα : ∀ i, α i ≠ 0)
-
-/-- For `v ∈ W` and `μ` dominant, the minimal representative `w` of the coset of `v` in
-`W / W_μ`, read in the Weyl group of the coroots, moves `μ` to `v μ`. -/
-private theorem minimalCosetRep_smul (b : (hD.rootPairing hBs hBp hB hV hα).Base)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (v : T.normalizerQuotient) :
-    (weylCoxeterSystem _ b.flip).minimalCosetRep
-        ((hD.rootPairing hBs hBp hB hV hα).flip.wallIndices b.flip μ)
-        (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v) • μ =
-      T.weylAdjointRepresentation (I := I) v μ := by
-  set φ := hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v
-  -- `w = φ u` with `u` in the wall parabolic subgroup, which fixes `μ`.
-  have hu := (hD.rootPairing hBs hBp hB hV hα).flip.parabolic_wallIndices_le_stabilizer b.flip μ
-    ((weylCoxeterSystem _ b.flip).inv_mul_minimalCosetRep_mem _ φ)
-  rw [← mul_inv_cancel_left φ ((weylCoxeterSystem _ b.flip).minimalCosetRep _ φ), mul_smul,
-    MulAction.mem_stabilizer_iff.mp hu, IsMaximalTorus.flipWeylGroupMulEquiv_smul]
 
 /-- **The Morse index of a regular height in the dominant chamber is `dim O_μ - 2 ℓ(w)`.** Let
 `T` be a maximal torus of a compact connected Lie group, `𝔤 = 𝔱 ⊕ E₁ ⊕ ⋯ ⊕ E_r` a decomposition
@@ -203,17 +188,16 @@ theorem IsMaximalTorus.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_add
       (lieInvariant_of_isInvariantForm_adjointRepresentation hB') hsep
       (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i))
       (e.toLinearEquiv.submoduleMap _ μ)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.submoduleMap_apply, LieEquiv.coe_toLinearEquiv]
-    at hdim
+  simp only [IsRootPlaneDecomposition.comp_submoduleMap_symm_apply] at hdim
+  rw [← Set.toFinset_ofPred, ← Set.ncard_eq_toFinset_card'] at hdim
   -- The root-pairing length formula, at the minimal coset representative.
   have hlen := hD.ncard_setOf_mul_pos_add_length_of_mem_openDominantChamber hBs hBp hB hV hα b hμ
     ((weylCoxeterSystem _ b.flip).isMinimalCosetRep_minimalCosetRep _
       (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) hX
-  rw [minimalCosetRep_smul hT] at hlen
+  rw [minimalCosetRep_wallIndices_smul, IsMaximalTorus.flipWeylGroupMulEquiv_smul] at hlen
   rw [manifoldMorseIndex_eq_two_mul_ncard hD hB' hBB' hF]
   refine Eq.trans ?_ hdim.symm
-  rw [← Set.toFinset_ofPred, ← Set.ncard_eq_toFinset_card', ← hlen]
+  rw [← hlen]
   ring
 
 /-- **The Morse index of a regular height in the antidominant chamber is `2 ℓ(w)`.** Let `T` be a
@@ -250,7 +234,7 @@ theorem IsMaximalTorus.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_
   have hlen := hD.ncard_setOf_mul_pos_of_neg_mem_openDominantChamber hBs hBp hB hV hα b hμ
     ((weylCoxeterSystem _ b.flip).isMinimalCosetRep_minimalCosetRep _
       (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) hX
-  rw [minimalCosetRep_smul hT] at hlen
+  rw [minimalCosetRep_wallIndices_smul, IsMaximalTorus.flipWeylGroupMulEquiv_smul] at hlen
   rw [manifoldMorseIndex_eq_two_mul_ncard hD hB' hBB' hF, hlen]
 
 end TauCeti.Lie
