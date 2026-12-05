@@ -110,9 +110,14 @@ private theorem saalschutzSum_succ (a b c q : R) (n : ℕ) :
   have hextend : (∑ k ∈ range (n + 1), saalschutzTerm a b c q n k) =
       ∑ k ∈ range (n + 2), saalschutzTerm a b c q n k := by
     rw [sum_range_succ _ (n + 1), hzero, add_zero]
-  rw [hextend, mul_sum, ← sub_eq_zero, ← sum_sub_distrib,
-    sum_congr rfl (fun k _ ↦ saalschutzTerm_step a b c q n k), sum_range_sub]
-  simp [saalschutzBoundary, hzero]
+  rw [hextend, ← sub_eq_zero]
+  calc
+    _ = ∑ k ∈ range (n + 2),
+        (saalschutzBoundary a b c q n (k + 1) - saalschutzBoundary a b c q n k) := by
+      simp only [mul_sum, ← sum_sub_distrib, saalschutzTerm_step]
+    _ = 0 := by
+      rw [sum_range_sub]
+      simp [saalschutzBoundary, hzero]
 
 /-- The terminating q-Pfaff–Saalschütz identity with all denominators cleared. It holds in
 any commutative ring, including at a zero base and at roots of unity. -/
@@ -121,8 +126,7 @@ theorem sum_gaussianBinomial_mul_qPochhammer_saalschutz (a b c q : R) (n : ℕ) 
       gaussianBinomial q n k * qPochhammer a q k * qPochhammer b q k *
         c ^ k * qPochhammer c q (n - k) * qPochhammer (a * b * c * q ^ k) q (n - k) =
       qPochhammer (a * c) q n * qPochhammer (b * c) q n := by
-  -- Fold the displayed summand to use the telescoping recurrence.
-  change (∑ k ∈ range (n + 1), saalschutzTerm a b c q n k) = _
+  simp only [← saalschutzTerm.eq_def]
   induction n with
   | zero => simp [saalschutzTerm]
   | succ n ih =>

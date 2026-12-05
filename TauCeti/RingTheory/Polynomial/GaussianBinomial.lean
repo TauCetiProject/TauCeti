@@ -238,6 +238,14 @@ theorem gaussianBinomial_mul_qPochhammer_mul_qPochhammer (t : R) {n k : ℕ} (h 
     qPochhammer_self, add_comm k m, prod_range_add, mul_comm,
     prod_range_add_sub_eq (fun j ↦ 1 - t ^ j)]
 
+/-- When `(t;t)_k` and `(t;t)_(n-k)` are units, dividing `(t;t)_n` by their product gives
+the Gaussian binomial `[n k]_t`. -/
+theorem qPochhammer_self_mul_inv_eq_gaussianBinomial (t : R) {n k : ℕ} (h : k ≤ n)
+    {u v : Rˣ} (hu : (u : R) = qPochhammer t t k) (hv : (v : R) = qPochhammer t t (n - k)) :
+    qPochhammer t t n * ↑((u * v)⁻¹) = gaussianBinomial t n k := by
+  simpa only [Units.mul_inv_eq_iff_eq_mul, Units.val_mul, hu, hv, mul_assoc] using
+    (gaussianBinomial_mul_qPochhammer_mul_qPochhammer t h).symm
+
 /-- The subspace-counting form of the product formula
 `[n k]_t ∏_{i<k} (t^k - t^i) = ∏_{i<k} (t^n - t^i)`; for `k > n` both sides vanish. At the
 cardinality `t = q` of a finite field the products count the linearly independent `k`-tuples in

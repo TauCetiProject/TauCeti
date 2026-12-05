@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Bailey
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.QPochhammer.Saalschutz
 
 /-!
@@ -160,22 +160,6 @@ theorem baileyStepBeta_zero {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     baileyStepBeta u v β 0 = β 0 := by
   simp [baileyStepBeta_apply]
 
-private theorem baileyBase_mul_inv (q : R) (base : ℕ → Rˣ)
-    (hbase : ∀ i, (base i : R) = qPochhammer q q i) {m j : ℕ} (hj : j ≤ m) :
-    (base m : R) * ↑((base j * base (m - j))⁻¹) = gaussianBinomial q m j := by
-  simp only [Units.mul_inv_eq_iff_eq_mul, Units.val_mul, hbase]
-  linear_combination -(gaussianBinomial_mul_qPochhammer_mul_qPochhammer q hj)
-
-private theorem baileyShifted_mul_inv (x q : R) (shifted : ℕ → Rˣ)
-    (hshifted : ∀ i, (shifted i : R) = qPochhammer x q i) (s : ℕ)
-    {m j : ℕ} (hj : j ≤ m) :
-    (shifted (s + m) : R) * ↑((shifted (s + j))⁻¹) =
-      qPochhammer (x * q ^ s * q ^ j) q (m - j) := by
-  have hsplit : s + m = (s + j) + (m - j) := by omega
-  simp only [Units.mul_inv_eq_iff_eq_mul, hshifted]
-  rw [hsplit, qPochhammer_add x q (s + j) (m - j), pow_add q s j]
-  rw [← mul_assoc, mul_comm]
-
 private theorem baileyStepDenom_mul_inv {a q : R} {ρ₁ ρ₂ : Rˣ}
     (v : BaileyStepUnits a q ρ₁ ρ₂) (r m : ℕ) :
     (v.denom (r + m) : R) * ↑((v.denom r)⁻¹) =
@@ -216,8 +200,9 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
       refine sum_congr rfl fun j hj ↦ ?_
       have hj' : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
       simp only [baileyStepWeight, qPochhammer_add _ q r j, pow_add _ r j]
-      have hShift := baileyShifted_mul_inv (a * q) q u.shifted u.coe_shifted (r + r) hj'
-      rw [← ht] at hShift
+      have hShift := qPochhammer_add_mul_inv (a * q) q (r + r + j) (m - j) _ (u.coe_shifted _)
+      have hlength : r + r + j + (m - j) = r + r + m := by omega
+      rw [hlength, pow_add q (r + r) j, ← mul_assoc, ← ht] at hShift
       calc
         _ = ((v.denom (r + m) : R) * ↑((v.denom (r + m))⁻¹)) *
             ((u.base m : R) * ↑((u.base j * u.base (m - j))⁻¹)) *
@@ -226,7 +211,8 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
           simp only [mul_inv_rev, Units.val_mul, W, baileyStepWeight, t]
           ring
         _ = _ := by
-          rw [Units.mul_inv, one_mul, baileyBase_mul_inv q u.base u.coe_base hj', hShift]
+          simp only [Units.mul_inv, one_mul, u.coe_base m, u.coe_shifted (r + r + m), hShift,
+            qPochhammer_self_mul_inv_eq_gaussianBinomial q hj' (u.coe_base j) (u.coe_base (m - j))]
           ring
     _ = W * (qPochhammer (A * t) q m * qPochhammer (B * t) q m) := by
       rw [← mul_sum, sum_gaussianBinomial_mul_qPochhammer_saalschutz]
