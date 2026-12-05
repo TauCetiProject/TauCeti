@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.IsLimit
+import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -51,6 +53,7 @@ noncommutative ring are allowed.
   morphism of towers, with their identity, composition, zero and addition laws.
 * `TauCeti.ModuleTower.limEquivOfIso`, `TauCeti.ModuleTower.limOneEquivOfIso`: the linear
   equivalences on `lim` and `lim¹` induced by an isomorphism of towers.
+* `TauCeti.ModuleTower.limRestrictScalarsIso`: `lim` commutes with `ModuleCat.restrictScalars`.
 * `TauCeti.ModuleTower.limMap_inj`: a morphism out of a tower with surjective transitions is
   determined by the map it induces on `lim`.
 * `TauCeti.ModuleTower.limMap_injective`, `TauCeti.ModuleTower.limOneMap_surjective`: levelwise
@@ -617,6 +620,47 @@ theorem smulTower_transition (f : R) (n : ℕ) :
   rfl
 
 end SMulTower
+
+section RestrictScalars
+
+universe u₁ u₂
+
+/-- Restriction of scalars along a ring homomorphism `φ : R →+* S` commutes with taking the limit
+of a tower of `S`-modules. -/
+def limRestrictScalarsIso {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (φ : R →+* S)
+    (F : ModuleTower.{v} S) :
+    (ModuleCat.restrictScalars φ).obj (ModuleCat.of S F.lim) ≅
+      ModuleCat.of R (ModuleTower.lim (F ⋙ ModuleCat.restrictScalars φ)) :=
+  Limits.IsLimit.conePointUniqueUpToIso
+    (Limits.isLimitOfPreserves (ModuleCat.restrictScalars φ) F.isLimitLimCone)
+    (isLimitLimCone (F ⋙ ModuleCat.restrictScalars φ))
+
+/-- The forward map of `limRestrictScalarsIso` preserves limit projections. -/
+@[simp]
+theorem limπ_limRestrictScalarsIso_hom {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
+    (φ : R →+* S) (F : ModuleTower.{v} S) (n : ℕ) (x : F.lim) :
+    dsimp% only [CategoryTheory.Functor.comp_obj]
+      (limπ (F ⋙ ModuleCat.restrictScalars φ) n ((limRestrictScalarsIso φ F).hom x)) =
+      F.limπ n x :=
+  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (Limits.IsLimit.conePointUniqueUpToIso_hom_comp
+      (Limits.isLimitOfPreserves (ModuleCat.restrictScalars φ) F.isLimitLimCone)
+      (isLimitLimCone (F ⋙ ModuleCat.restrictScalars φ)) (op n))) x
+
+/-- The inverse map of `limRestrictScalarsIso` preserves limit projections. -/
+@[simp]
+theorem limπ_limRestrictScalarsIso_inv {R : Type u₁} {S : Type u₂} [Ring R] [Ring S]
+    (φ : R →+* S) (F : ModuleTower.{v} S) (n : ℕ)
+    (x : ModuleTower.lim (F ⋙ ModuleCat.restrictScalars φ)) :
+    dsimp% only [CategoryTheory.Functor.comp_obj]
+      (F.limπ n ((limRestrictScalarsIso φ F).inv x)) =
+      limπ (F ⋙ ModuleCat.restrictScalars φ) n x :=
+  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (Limits.IsLimit.conePointUniqueUpToIso_inv_comp
+      (Limits.isLimitOfPreserves (ModuleCat.restrictScalars φ) F.isLimitLimCone)
+      (isLimitLimCone (F ⋙ ModuleCat.restrictScalars φ)) (op n))) x
+
+end RestrictScalars
 
 end ModuleTower
 

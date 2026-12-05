@@ -297,6 +297,16 @@ theorem comp_app {𝔛 𝔜 𝔚 : AdicThickeningSystem.{u}} (f : 𝔛 ⟶ 𝔜)
     (f ≫ g).app n = f.app n ≫ g.app n :=
   (rfl)
 
+@[reassoc (attr := simp)]
+theorem hom_inv_id_app {𝔛 𝔜 : AdicThickeningSystem.{u}} (e : 𝔛 ≅ 𝔜) (n : ℕ) :
+    e.hom.app n ≫ e.inv.app n = 𝟙 (𝔛.X n) := by
+  rw [← comp_app, e.hom_inv_id, id_app]
+
+@[reassoc (attr := simp)]
+theorem inv_hom_id_app {𝔛 𝔜 : AdicThickeningSystem.{u}} (e : 𝔛 ≅ 𝔜) (n : ℕ) :
+    e.inv.app n ≫ e.hom.app n = 𝟙 (𝔜.X n) := by
+  rw [← comp_app, e.inv_hom_id, id_app]
+
 @[reassoc]
 theorem Hom.transition_app {𝔛 𝔜 : AdicThickeningSystem.{u}} (f : 𝔛 ⟶ 𝔜)
     {m n : ℕ} (h : m ≤ n) :
@@ -345,8 +355,8 @@ theorem isoMk_inv_app {𝔛 𝔜 : AdicThickeningSystem.{u}} (e : ∀ n, 𝔛.X 
 def appIso {𝔛 𝔜 : AdicThickeningSystem.{u}} (e : 𝔛 ≅ 𝔜) (n : ℕ) : 𝔛.X n ≅ 𝔜.X n where
   hom := e.hom.app n
   inv := e.inv.app n
-  hom_inv_id := by rw [← comp_app, e.hom_inv_id, id_app]
-  inv_hom_id := by rw [← comp_app, e.inv_hom_id, id_app]
+  hom_inv_id := hom_inv_id_app e n
+  inv_hom_id := inv_hom_id_app e n
 
 @[simp]
 theorem appIso_hom {𝔛 𝔜 : AdicThickeningSystem.{u}} (e : 𝔛 ≅ 𝔜) (n : ℕ) :

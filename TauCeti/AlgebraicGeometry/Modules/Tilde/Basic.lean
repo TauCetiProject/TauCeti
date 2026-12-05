@@ -68,7 +68,7 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
   on the global sections coming from `M`;
 * `AlgebraicGeometry.Scheme.Modules.moduleSpecΓFunctor_map_bijective`: morphisms of
-  quasi-coherent modules on `Spec R` are the `R`-linear maps of their global sections.
+  quasi-coherent modules on `Spec R` are the `R`-linear maps of their global sections;
 * `AlgebraicGeometry.isBaseChange_tildeToTop`: the `R`-linear map `M → Γ(M~, ⊤)` exhibits
   `Γ(M~, ⊤)` as the base change of `M` along `R → Γ(Spec R, ⊤)`.
 
