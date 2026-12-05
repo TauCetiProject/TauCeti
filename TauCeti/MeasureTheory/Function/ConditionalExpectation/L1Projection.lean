@@ -45,6 +45,9 @@ with the `L²` projection (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`).
 * `TauCeti.setIntegral_condExpL1Proj` and `TauCeti.aestronglyMeasurable_condExpL1Proj`: it preserves
   integrals over `m`-measurable sets of finite measure and takes values in `m`-measurable classes.
 * `TauCeti.condExpL1Proj_eq_iff`: these two properties characterize it.
+* `TauCeti.ae_nonneg_of_forall_subset_setIntegral_nonneg` and
+  `TauCeti.ae_le_of_forall_subset_setIntegral_le`: positivity and comparison of real functions from
+  their set integrals over the `m`-measurable subsets of the pieces of a countable cover.
 * `TauCeti.condExpL1Proj_of_aestronglyMeasurable`, `TauCeti.condExpL1Proj_condExpL1Proj` and
   `TauCeti.range_condExpL1Proj`: it is a projection onto the `m`-measurable classes.
 * `TauCeti.condExpL1Proj_nonneg`, `TauCeti.condExpL1Proj_mono` and `TauCeti.abs_condExpL1Proj_le`:
@@ -169,6 +172,39 @@ theorem ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable (hm : m �
   rw [← setIntegral_trim hm hfm.stronglyMeasurable_mk hs,
     ← setIntegral_congr_ae (hm s hs) (hfm.ae_eq_mk.mono fun x hx _ => hx)]
   exact hf_nonneg s hs hμs
+
+/-- **Positivity from set integrals on a cover.** Let `g` be a real function that is almost
+everywhere equal to a strongly `m`-measurable function and integrable on each set of a countable
+`m`-measurable cover `A` of the space. If `∫_s g ≥ 0` for every `m`-measurable subset `s` of a set
+of the cover, then `g ≥ 0` almost everywhere. The trimmed measure `μ.trim hm` need not be
+σ-finite. -/
+theorem ae_nonneg_of_forall_subset_setIntegral_nonneg (hm : m ≤ m0) {g : α → ℝ}
+    (hgm : AEStronglyMeasurable[m] g μ) {A : ℕ → Set α} (hA : ∀ n, MeasurableSet[m] (A n))
+    (hAU : ⋃ n, A n = univ) (hgA : ∀ n, IntegrableOn g (A n) μ)
+    (hg : ∀ n s, MeasurableSet[m] s → s ⊆ A n → 0 ≤ ∫ x in s, g x ∂μ) : 0 ≤ᵐ[μ] g := by
+  rw [← Measure.restrict_univ (μ := μ), ← hAU, EventuallyLE, ae_restrict_iUnion_iff]
+  -- On `A n`, apply the criterion for integrable functions to the restriction of `μ` to `A n`.
+  refine fun n ↦ ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm (hgA n)
+    hgm.restrict fun s hs _ ↦ ?_
+  rw [Measure.restrict_restrict (hm _ hs)]
+  exact hg n _ (hs.inter (hA n)) inter_subset_right
+
+/-- **Comparison from set integrals on a cover.** Let `g` and `k` be real functions that are almost
+everywhere equal to strongly `m`-measurable functions and integrable on each set of a countable
+`m`-measurable cover `A` of the space. If `∫_s g ≤ ∫_s k` for every `m`-measurable subset `s` of a
+set of the cover, then `g ≤ k` almost everywhere. The trimmed measure `μ.trim hm` need not be
+σ-finite. -/
+theorem ae_le_of_forall_subset_setIntegral_le (hm : m ≤ m0) {g k : α → ℝ}
+    (hgm : AEStronglyMeasurable[m] g μ) (hkm : AEStronglyMeasurable[m] k μ) {A : ℕ → Set α}
+    (hA : ∀ n, MeasurableSet[m] (A n)) (hAU : ⋃ n, A n = univ)
+    (hgA : ∀ n, IntegrableOn g (A n) μ) (hkA : ∀ n, IntegrableOn k (A n) μ)
+    (hgk : ∀ n s, MeasurableSet[m] s → s ⊆ A n → ∫ x in s, g x ∂μ ≤ ∫ x in s, k x ∂μ) :
+    g ≤ᵐ[μ] k := by
+  rw [← eventually_sub_nonneg]
+  refine ae_nonneg_of_forall_subset_setIntegral_nonneg hm (hkm.sub hgm) hA hAU
+    (fun n ↦ (hkA n).sub (hgA n)) fun n s hs hsA ↦ ?_
+  rw [Pi.sub_def, integral_sub ((hkA n).mono_set hsA) ((hgA n).mono_set hsA), sub_nonneg]
+  exact hgk n s hs hsA
 
 end Uniqueness
 
