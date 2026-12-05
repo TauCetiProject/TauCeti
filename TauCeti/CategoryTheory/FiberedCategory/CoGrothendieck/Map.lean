@@ -60,36 +60,37 @@ lemma eq_ι_map_comp_cartesianLift {a b : ∫ᶜ F} (φ : a ⟶ b) :
       Cat.Hom.inv_hom_id_toNatTrans_app]
     erw [eqToHom_trans, eqToHom_refl, Category.comp_id]
 
-/-- A morphism of `∫ᶜ F` whose fibre component is an isomorphism is strongly cartesian. -/
-lemma isStronglyCartesian_of_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ.fiber] :
-    IsStronglyCartesian (forget F) φ.base φ := by
+/-- A morphism `φ` of `∫ᶜ F` is strongly cartesian over `φ.base` iff `ι` of its fibre component is
+strongly cartesian over the identity, since `φ` is that morphism followed by the canonical
+cartesian lift (`eq_ι_map_comp_cartesianLift`). -/
+lemma isStronglyCartesian_iff_ι_map_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) :
+    IsStronglyCartesian (forget F) φ.base φ ↔
+      IsStronglyCartesian (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) := by
   have h₁ : IsStronglyCartesian (forget F) φ.base (cartesianLift b.fiber φ.base : _ ⟶ b) :=
     isStronglyCartesian_homCartesianLift b.fiber φ.base
   have h₂ : IsHomLift (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) :=
     IsHomLift.map (forget F) ((ι F a.base).map φ.fiber)
-  have h₃ : IsStronglyCartesian (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) :=
-    IsStronglyCartesian.of_isIso (forget F) (𝟙 a.base) _
-  have h : IsStronglyCartesian (forget F) (𝟙 a.base ≫ φ.base)
-      ((ι F a.base).map φ.fiber ≫ cartesianLift b.fiber φ.base) :=
-    -- Instances passed explicitly: the codomain of `cartesianLift` is `b` only up to eta, which
-    -- instance search does not see.
-    @IsStronglyCartesian.comp _ _ _ _ (forget F) _ _ _ _ _ _ _ _ _ _ h₃ h₁
-  rw [Category.id_comp, ← eq_ι_map_comp_cartesianLift] at h
-  exact h
+  refine ⟨fun hφ ↦ ?_, fun h₃ ↦ ?_⟩
+  · have h₃ : IsStronglyCartesian (forget F) (𝟙 a.base ≫ φ.base)
+        ((ι F a.base).map φ.fiber ≫ cartesianLift b.fiber φ.base) := by
+      rwa [Category.id_comp, ← eq_ι_map_comp_cartesianLift]
+    -- Instances are passed explicitly: the codomain of `cartesianLift` is `b` only up to eta,
+    -- which instance search does not see.
+    exact @IsStronglyCartesian.of_comp _ _ _ _ (forget F) _ _ _ _ _ _ _ _ _ _ h₁ h₃ h₂
+  · have h := @IsStronglyCartesian.comp _ _ _ _ (forget F) _ _ _ _ _ _ _ _ _ _ h₃ h₁
+    rwa [Category.id_comp, ← eq_ι_map_comp_cartesianLift] at h
+
+/-- A morphism of `∫ᶜ F` whose fibre component is an isomorphism is strongly cartesian. -/
+lemma isStronglyCartesian_of_isIso_fiber {a b : ∫ᶜ F} (φ : a ⟶ b) [IsIso φ.fiber] :
+    IsStronglyCartesian (forget F) φ.base φ :=
+  have : IsHomLift (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) :=
+    IsHomLift.map (forget F) ((ι F a.base).map φ.fiber)
+  (isStronglyCartesian_iff_ι_map_fiber φ).2 (IsStronglyCartesian.of_isIso (forget F) (𝟙 a.base) _)
 
 /-- The fibre component of a strongly cartesian morphism of `∫ᶜ F` is an isomorphism. -/
 lemma isIso_fiber_of_isStronglyCartesian {a b : ∫ᶜ F} (φ : a ⟶ b)
     [IsStronglyCartesian (forget F) φ.base φ] : IsIso φ.fiber := by
-  have h₁ : IsStronglyCartesian (forget F) φ.base (cartesianLift b.fiber φ.base : _ ⟶ b) :=
-    isStronglyCartesian_homCartesianLift b.fiber φ.base
-  have h₂ : IsHomLift (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) :=
-    IsHomLift.map (forget F) ((ι F a.base).map φ.fiber)
-  have h₃ : IsStronglyCartesian (forget F) (𝟙 a.base ≫ φ.base)
-      ((ι F a.base).map φ.fiber ≫ cartesianLift b.fiber φ.base) := by
-    rwa [Category.id_comp, ← eq_ι_map_comp_cartesianLift]
-  have h₄ : IsStronglyCartesian (forget F) (𝟙 a.base) ((ι F a.base).map φ.fiber) :=
-    -- Instances passed explicitly, as in `isStronglyCartesian_of_isIso_fiber`.
-    @IsStronglyCartesian.of_comp _ _ _ _ (forget F) _ _ _ _ _ _ _ _ _ _ h₁ h₃ h₂
+  have := (isStronglyCartesian_iff_ι_map_fiber φ).1 inferInstance
   have : IsIso ((ι F a.base).map φ.fiber) := IsStronglyCartesian.isIso_of_base_isIso (forget F)
     (𝟙 a.base) _
   -- `ι F S` is `Fiber.inducedFunctor (comp_const F S) ⋙ fiberInclusion` by definition
@@ -125,6 +126,15 @@ noncomputable def basedMap (α : F ⟶ G) : basedCategory F ⥤ᵇ basedCategory
 @[simp]
 lemma basedMap_toFunctor (α : F ⟶ G) : (basedMap α).toFunctor = map α := (rfl)
 
+/-- `CoGrothendieck.map α` sends the canonical cartesian lift of `f` at `x` to a morphism whose
+fibre component is the naturality isomorphism of `α` at `f`. Not `@[simp]`: `simp` proves it from
+Mathlib's `map_map_fiber`. -/
+lemma map_map_cartesianLift_fiber (α : F ⟶ G) {R S : 𝒮} (x : F.obj ⟨op S⟩) (f : R ⟶ S) :
+    ((map α).map (cartesianLift x f)).fiber = (α.naturality f.op.toLoc).hom.toNatTrans.app x := by
+  rw [map_map_fiber]
+  -- The fibre component of `cartesianLift` is `𝟙 _`, and `(α.app _).toFunctor` preserves it.
+  erw [Functor.map_id, Category.id_comp]
+
 /-- `CoGrothendieck.map α` sends strongly cartesian morphisms to strongly cartesian morphisms. -/
 lemma isStronglyCartesian_map_map (α : F ⟶ G) {a b : ∫ᶜ F} (φ : a ⟶ b)
     [IsStronglyCartesian (forget F) φ.base φ] :
@@ -141,7 +151,7 @@ lemma isStronglyCartesian_map_map (α : F ⟶ G) {a b : ∫ᶜ F} (φ : a ⟶ b)
 
 /-- `CoGrothendieck.map α` is a cartesian functor. -/
 instance (α : F ⟶ G) : (basedMap α).IsCartesian where
-  isCartesian_map {R S a b} f φ _ := by
+  isCartesian_map {R S a b} f φ hφc := by
     obtain rfl := IsHomLift.domain_eq (forget F) f φ
     obtain rfl := IsHomLift.codomain_eq (forget F) f φ
     have hφ : f = φ.base := by
@@ -149,9 +159,11 @@ instance (α : F ⟶ G) : (basedMap α).IsCartesian where
       simp only [eqToHom_refl, Category.id_comp, forget_map] at h
       exact h.trans (Category.comp_id _)
     subst hφ
-    have h₁ : (forget F).IsCartesian φ.base φ := ‹_›
-    have h₂ : IsStronglyCartesian (forget F) φ.base φ := inferInstance
-    have h₃ := isStronglyCartesian_map_map α φ
+    -- `forget F` is fibred, so the cartesian morphism `φ` is strongly cartesian (Mathlib's
+    -- `isStronglyCartesian_of_isCartesian`); the binder is stated for `(basedCategory F).p`, which
+    -- is `forget F` by definition, so it is first restated for `forget F`.
+    have : (forget F).IsCartesian φ.base φ := hφc
+    have := isStronglyCartesian_map_map α φ
     exact inferInstanceAs ((forget G).IsCartesian φ.base ((map α).map φ))
 
 section
@@ -228,12 +240,11 @@ noncomputable def toPseudofunctorStrongTransCompIso :
       BasedFunctor.fiberFunctorPullbackIso_inv_app_fac, BasedFunctor.mapCleavageHom_eq,
       BasedFunctor.fiberInclusion_map_fiberFunctor_map, ← Functor.map_comp,
       toFiberPullbackIso_hom_app_fac]
-    have h : ((map α).map (toFiberLift F f.as.unop b)).fiber =
-        (α.naturality f).hom.toNatTrans.app b := by
-      rw [map_map_fiber]
-      erw [Functor.map_id, Category.id_comp]
-      rfl
-    erw [eq_ι_map_comp_cartesianLift ((map α).map (toFiberLift F f.as.unop b)), h]
+    erw [eq_ι_map_comp_cartesianLift ((map α).map (toFiberLift F f.as.unop b)),
+      map_map_cartesianLift_fiber]
+    -- Both sides are now `ι` of the naturality component followed by the canonical cartesian
+    -- lift; they differ only in writing `toFiber G _` for `ι G _` and `toFiberLift` for
+    -- `cartesianLift`.
     rfl
 
 /-- The components of `toPseudofunctorStrongTransCompIso` are `toFiberCompFiberFunctorIso`. -/
