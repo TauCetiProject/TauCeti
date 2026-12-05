@@ -7,16 +7,17 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.RingTheory.PolynomialLaw.Determinant
 
 /-!
 # The characteristic polynomial of a scalar multiple
 
 Scaling a matrix or an endomorphism by `c` scales the roots of its characteristic polynomial by
 `c`: `χ(c • M) = χ(M).scaleRoots c` for every scalar `c : R`. Integrally, substituting `c X` for
-`X` in `χ(c M)` gives `cⁿ χ(M)`, since `c X - c M = c (X - M)`. Applying this identity over `R[T]`
-at `T`, cancelling the non-zero-divisor `T^i` on each coefficient, and evaluating at `T = c` yields
-`χ(c M) = χ(M).scaleRoots c` without requiring `c` to be a unit; when `c` is a unit it also yields
-`χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
+`X` in `χ(c M)` gives `cⁿ χ(M)`, since `c X - c M = c (X - M)`; for the general scalar-multiple
+identity without requiring `c` to be a unit, we deduce the coefficient formula directly from the
+determinant-law lemma `TauCeti.Determinant.coeff_charpoly_smul`, and when `c` is a unit the
+integral identity also yields `χ(c M) = cⁿ χ(M)(c⁻¹ X)`.
 
 ## Main results
 
@@ -53,44 +54,11 @@ theorem charpoly_smul_comp_C_mul_X (M : Matrix n n R) (c : R) :
 theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
     (c • M).charpoly = M.charpoly.scaleRoots c := by
   nontriviality R
-  let M' : Matrix n n R[X] := M.map C
-  have hpoly : ((X : R[X]) • M').charpoly = M'.charpoly.scaleRoots (X : R[X]) := by
-    have hcomp := charpoly_smul_comp_C_mul_X M' (X : R[X])
-    ext i : 2
-    rw [Polynomial.coeff_scaleRoots, Matrix.charpoly_natDegree_eq_dim]
-    by_cases hi : i ≤ Fintype.card n
-    · have hci := congrArg (fun p ↦ p.coeff i) hcomp
-      rw [Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_C_mul] at hci
-      have hreg : IsRegular ((X : R[X]) ^ i) := (Polynomial.monic_X.pow i).isRegular
-      apply hreg.right
-      dsimp only
-      rw [hci, mul_assoc, ← pow_add, Nat.sub_add_cancel hi, mul_comm]
-    · have hlt : Fintype.card n < i := Nat.lt_of_not_ge hi
-      have h1 : ((X : R[X]) • M').charpoly.coeff i = 0 :=
-        Polynomial.coeff_eq_zero_of_natDegree_lt
-          (by rw [Matrix.charpoly_natDegree_eq_dim]; exact hlt)
-      have h2 : M'.charpoly.coeff i = 0 :=
-        Polynomial.coeff_eq_zero_of_natDegree_lt
-          (by rw [Matrix.charpoly_natDegree_eq_dim]; exact hlt)
-      simp [h1, h2]
-  have hmap := congrArg (Polynomial.map (evalRingHom c)) hpoly
-  have hlhs : (((X : R[X]) • M').charpoly).map (evalRingHom c) = (c • M).charpoly := by
-    rw [← Matrix.charpoly_map]
-    congr 1
-    ext i j
-    simp [M']
-    ring
-  have hrhs : (M'.charpoly.scaleRoots (X : R[X])).map (evalRingHom c) =
-      M.charpoly.scaleRoots c := by
-    have hM' : M'.charpoly.map (evalRingHom c) = M.charpoly := by
-      rw [← Matrix.charpoly_map]
-      congr 1
-      ext i j
-      simp [M']
-    rw [Polynomial.map_scaleRoots _ _ _ (by simp [(Matrix.charpoly_monic _).leadingCoeff]),
-      hM', coe_evalRingHom, eval_X]
-  rw [hlhs, hrhs] at hmap
-  exact hmap
+  ext j
+  have h := TauCeti.Determinant.coeff_charpoly_smul
+    (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
+  simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
+  rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
 
 end Matrix
 
