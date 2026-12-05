@@ -22,7 +22,9 @@ puts a layer with zero successor in `LieAlgebra.center`.
 `TauCeti.LieFiltration.lowerCentral` packages `LieModule.lowerCentralSeries` as a
 filtration with full layers in degrees zero and one, using `TauCeti.lie_lowerCentralSeries_le`.
 `TauCeti.LieFiltration.lowerCentral_layer_le` shows it is termwise least among
-filtrations with a full degree-one layer.
+filtrations with a full degree-one layer, so that a filtration with a full degree-one layer and
+`F.layer (s + 1) = ⊥` makes the Lie algebra nilpotent of class at most `s`
+(`TauCeti.LieFiltration.lowerCentralSeries_eq_bot_of_layer_eq_bot`).
 -/
 
 public section
@@ -104,6 +106,12 @@ def layerLieIdeal {I : Type*} [Preorder I] [AddZeroClass I]
     x ∈ F.layerLieIdeal h0 i ↔ x ∈ F.layer i := by
   rw [← LieSubmodule.mem_toSubmodule, layerLieIdeal_toSubmodule]
 
+/-- A natural-number filtration whose degree-one layer is the whole algebra also has a full
+degree-zero layer, so `layerLieIdeal` applies to it. -/
+theorem layer_zero_eq_top_of_layer_one_eq_top (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤) :
+    F.layer 0 = ⊤ :=
+  top_le_iff.mp (h1 ▸ F.antitone (Nat.zero_le 1))
+
 /-- When the degree-one term is the whole algebra, the Lie bracket `⁅x, y⁆` with any `x`
 sends each layer into its successor. -/
 theorem lie_mem_succ (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤)
@@ -130,6 +138,22 @@ theorem lowerCentral_layer_le (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤)
       apply F.lie_mem_succ h1 x
       apply ih
       rwa [lowerCentral_layer_eq_toSubmodule, Nat.succ_sub_one, LieSubmodule.mem_toSubmodule]
+
+/-- A filtration with a full degree-one layer and `F.layer (s + 1) = ⊥` forces the
+Lie algebra to have nilpotency class at most `s`: the `s`-th term of the (zero-based)
+lower central series vanishes. -/
+theorem lowerCentralSeries_eq_bot_of_layer_eq_bot (F : LieFiltration ℕ R L)
+    (h1 : F.layer 1 = ⊤) {s : ℕ} (hs : F.layer (s + 1) = ⊥) :
+    LieModule.lowerCentralSeries R L L s = ⊥ := by
+  have h := F.lowerCentral_layer_le h1 (s + 1)
+  rw [lowerCentral_layer_eq_toSubmodule, Nat.add_sub_cancel, hs, le_bot_iff] at h
+  exact (LieSubmodule.toSubmodule_eq_bot _).mp h
+
+/-- A filtration with a full degree-one layer and a vanishing layer makes the Lie algebra
+nilpotent. -/
+theorem isNilpotent_of_layer_eq_bot (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤) {s : ℕ}
+    (hs : F.layer (s + 1) = ⊥) : LieRing.IsNilpotent L :=
+  (LieModule.isNilpotent_iff R L L).mpr ⟨s, F.lowerCentralSeries_eq_bot_of_layer_eq_bot h1 hs⟩
 
 /-- When the degree-one layer is the whole algebra and `F.layer (s + 1) = ⊥`,
 the layer `F.layer s` lies in `LieAlgebra.center`. -/
