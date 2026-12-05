@@ -67,7 +67,11 @@ one when the value changes), that two words with a subsingleton index type are a
 most one, and that two words at distance
 at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
 second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
-path of single-coordinate changes.
+path of single-coordinate changes. Changing coordinate `i` of `y` to `b` trades the contribution
+of `i` to the distance from `x` (`TauCeti.hammingDist_update_right_add`), the words at distance `1`
+are the single-coordinate changes (`TauCeti.hammingDist_eq_one_iff`), and permuting the coordinates
+together with a bijection of the letters at each coordinate preserves the Hamming distance
+(`Equiv.hammingDist_piCongr`).
 -/
 
 public section
@@ -488,6 +492,32 @@ theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : �
     have := hammingDist_update_add_one hi
     exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
 
+/-- Changing coordinate `i` of `y` to `b` replaces the contribution of `i` to the Hamming distance
+from `x`, `1` if `x i ≠ y i`, by `1` if `x i ≠ b`. -/
+theorem hammingDist_update_right_add (x y : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update y i b) + (if x i = y i then 0 else 1) =
+      hammingDist x y + (if x i = b then 0 else 1) := by
+  have h (u : ∀ i, β i) : hammingDist x u =
+      ∑ j ∈ Finset.univ.erase i, (if x j = u j then 0 else 1) + (if x i = u i then 0 else 1) := by
+    rw [hammingDist, Finset.card_filter, Finset.sum_erase_add _ _ (Finset.mem_univ i)]
+    exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp_all
+  rw [h, h y, Function.update_self, Finset.sum_congr rfl fun j hj ↦ by
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]]
+  ring
+
+/-- Two words are at Hamming distance `1` exactly when they differ at a single coordinate `i`, so
+that the second is the first with coordinate `i` changed. -/
+theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
+    hammingDist x y = 1 ↔ ∃ i, x i ≠ y i ∧ y = Function.update x i (y i) := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi, hy⟩ ↦ hy ▸ hammingDist_update_eq_one x i hi⟩
+  obtain ⟨i, hi⟩ := Finset.card_eq_one.1 h
+  have hmem (j : ι) : x j ≠ y j ↔ j = i := by simpa using Finset.ext_iff.1 hi j
+  refine ⟨i, (hmem i).2 rfl, funext fun j ↦ ?_⟩
+  rcases eq_or_ne j i with rfl | hj
+  · simp
+  · rw [Function.update_of_ne hj]
+    exact (not_not.1 fun hne ↦ hj ((hmem j).1 hne)).symm
+
 end Update
 
 end TauCeti
@@ -507,6 +537,15 @@ theorem hammingNorm_comp [Zero α] (e : κ ≃ ι) (x : ι → α) :
     hammingNorm (x ∘ e) = hammingNorm x := by
   simp only [hammingNorm, Function.comp_apply]
   exact Finset.card_equiv e (by simp)
+
+/-- Permuting the coordinates along `σ` and the letters at each coordinate along bijections `τ k`
+preserves the Hamming distance. -/
+theorem hammingDist_piCongr {W : κ → Type*} {Z : ι → Type*} [∀ k, DecidableEq (W k)]
+    [∀ i, DecidableEq (Z i)] (σ : κ ≃ ι) (τ : ∀ k, W k ≃ Z (σ k)) (x y : ∀ k, W k) :
+    hammingDist (σ.piCongr τ x) (σ.piCongr τ y) = hammingDist x y := by
+  simp only [hammingDist]
+  refine (Finset.card_equiv σ fun k ↦ ?_).symm
+  simp [Equiv.piCongr_apply_apply]
 
 section Relabelling
 

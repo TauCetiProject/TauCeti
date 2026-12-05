@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import Mathlib.InformationTheory.Hamming
@@ -32,6 +33,11 @@ alphabet `Q`, two words being adjacent when they differ in exactly one coordinat
 * `SimpleGraph.hammingGraph_isRegularOfDegree`: `H(d, q)` is regular of degree `d (q - 1)`.
 * `SimpleGraph.hammingGraph_connected`: `H(d, q)` is connected for a nonempty alphabet.
 * `SimpleGraph.hammingGraph_dist`: the graph distance of `H(d, q)` is the Hamming distance.
+* `SimpleGraph.hammingGraph_diam`: `H(d, q)` has diameter `d` for `q ≥ 2`.
+* `SimpleGraph.card_hammingGraph_adj_hammingDist_eq_add_one`,
+  `SimpleGraph.card_hammingGraph_adj_hammingDist_eq_sub_one`: for words `x`, `y` at Hamming
+  distance `i`, `y` has `(d - i)(q - 1)` neighbours at distance `i + 1` from `x` and `i` neighbours
+  at distance `i - 1`.
 * `SimpleGraph.nonempty_iso_hammingGraph_succ`: `H(d + 1, q) ≅ H(d, q) □ K_q`.
 * `SimpleGraph.hypercube_isBipartite`: the hypercube is bipartite.
 
@@ -42,7 +48,9 @@ alphabet `Q`, two words being adjacent when they differ in exactly one coordinat
 The definitions, statements and proofs are adapted from lean-ASGT,
 <https://github.com/bjbraams/lean-ASGT>, files `ASGT/GraphSpectra/Basic.lean` (`hammingGraph`,
 `hypercube`) and `ASGT/GraphSpectra/Families.lean` (`hammingGraph_isRegularOfDegree`,
-`hammingGraphSuccIso`, `hammingGraph_connected`, `hammingGraph_dist`, `hypercube_isBipartite`).
+`hammingGraphSuccIso`, `hammingGraph_connected`, `hammingGraph_dist`, `hypercube_isBipartite`);
+`hammingGraph_diam` is adapted from B. Braams, `lean-ASGT`, file
+`ASGT/AssociationSchemesAndDistanceRegularGraphs/DistanceRegular.lean` (`diam_hammingGraph`).
 -/
 
 public section
@@ -156,6 +164,102 @@ theorem hammingGraph_edist (x y : Fin d → Q) :
 theorem hammingGraph_dist (x y : Fin d → Q) :
     (hammingGraph d Q).dist x y = hammingDist x y := by
   rw [SimpleGraph.dist, hammingGraph_edist, ENat.toNat_natCast]
+
+/-- **`H(d, q)` has diameter `d`** for an alphabet with at least two letters: two words that
+differ everywhere are at distance `d`. -/
+theorem hammingGraph_diam [Nontrivial Q] : (hammingGraph d Q).diam = d := by
+  have hD : (hammingGraph d Q).ediam ≤ (d : ℕ∞) := ediam_le_iff.2 fun x y ↦ by
+    rw [hammingGraph_edist]
+    exact_mod_cast hammingDist_le_card_fintype.trans_eq (Fintype.card_fin d)
+  refine le_antisymm (ENat.toNat_le_toNat hD (ENat.natCast_ne_top d)) ?_
+  obtain ⟨a, b, hab⟩ := exists_pair_ne Q
+  have h := (hammingGraph d Q).dist_le_diam (ne_top_of_le_ne_top (ENat.natCast_ne_top d) hD)
+    (u := fun _ ↦ a) (v := fun _ ↦ b)
+  rw [hammingGraph_dist] at h
+  simpa [hammingDist, hab] using h
+
+section Count
+
+variable [Fintype Q]
+
+/-- **Neighbours one step farther.** If `x` and `y` are at Hamming distance `i`, then `y` has
+`(d - i)(q - 1)` neighbours at Hamming distance `i + 1` from `x`: they change one of the `d - i`
+coordinates where `x` and `y` agree to one of the `q - 1` other letters. -/
+theorem card_hammingGraph_adj_hammingDist_eq_add_one (x y : Fin d → Q) :
+    #{z | (hammingGraph d Q).Adj y z ∧ hammingDist x z = hammingDist x y + 1} =
+      (d - hammingDist x y) * (Fintype.card Q - 1) := by
+  have hagree := TauCeti.card_filter_eq_add_hammingDist x y
+  have hcard : Fintype.card (Σ j : {j : Fin d // x j = y j}, {c : Q // c ≠ y j}) =
+      (d - hammingDist x y) * (Fintype.card Q - 1) := by
+    have hq (j : {j : Fin d // x j = y j}) : Fintype.card {c : Q // c ≠ y j} =
+        Fintype.card Q - 1 := by
+      rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
+    rw [Fintype.card_sigma]
+    simp only [hq, sum_const, card_univ, smul_eq_mul, Fintype.card_subtype]
+    simp only [Fintype.card_fin] at hagree
+    rw [show #{j | x j = y j} = d - hammingDist x y by omega]
+  rw [← hcard, ← card_univ]
+  symm
+  refine card_bij (fun p _ ↦ Function.update y p.1 p.2) (fun ⟨⟨j, hj⟩, c, hc⟩ _ ↦ ?_)
+    (fun ⟨⟨j, hj⟩, c, hc⟩ _ ⟨⟨k, hk⟩, e, he⟩ _ h ↦ ?_) (fun z hz ↦ ?_)
+  · have h := TauCeti.hammingDist_update_right_add x y j c
+    simp only [hj, Ne.symm hc, ↓reduceIte, add_zero] at h
+    simpa [hammingGraph_adj, TauCeti.hammingDist_update_eq_one y j hc.symm] using h
+  · obtain rfl : j = k := by
+      by_contra hjk
+      have hj' := congrFun h j
+      rw [Function.update_self, Function.update_of_ne hjk] at hj'
+      exact hc hj'
+    obtain rfl : c = e := by simpa using congrFun h j
+    rfl
+  · simp only [mem_filter, mem_univ, true_and, hammingGraph_adj] at hz
+    obtain ⟨j, hj, hzj⟩ := TauCeti.hammingDist_eq_one_iff.1 hz.1
+    have h := TauCeti.hammingDist_update_right_add x y j (z j)
+    rw [← hzj, hz.2] at h
+    have hxj : x j = y j := by
+      by_contra hne
+      split_ifs at h <;> omega
+    exact ⟨⟨⟨j, hxj⟩, z j, Ne.symm hj⟩, mem_univ _, hzj.symm⟩
+
+/-- **Neighbours one step closer.** If `x` and `y` are at Hamming distance `i`, then `y` has `i`
+neighbours at Hamming distance `i - 1` from `x`: they copy into `y` one of the `i` coordinates of
+`x` where the two words differ. For `i = 0` there are none. -/
+theorem card_hammingGraph_adj_hammingDist_eq_sub_one (x y : Fin d → Q) :
+    #{z | (hammingGraph d Q).Adj y z ∧ hammingDist x z = hammingDist x y - 1} =
+      hammingDist x y := by
+  have hcard : Fintype.card {j : Fin d // x j ≠ y j} = hammingDist x y := by
+    rw [Fintype.card_subtype, hammingDist]
+  conv_rhs => rw [← hcard, ← card_univ]
+  symm
+  refine card_bij (fun j _ ↦ Function.update y j (x j)) (fun ⟨j, hj⟩ _ ↦ ?_)
+    (fun ⟨j, hj⟩ _ ⟨k, hk⟩ _ h ↦ ?_) (fun z hz ↦ ?_)
+  · have h := TauCeti.hammingDist_update_add_one (Ne.symm hj)
+    rw [hammingDist_comm, ← hammingDist_comm x] at h
+    simp only [mem_filter, mem_univ, true_and, hammingGraph_adj,
+      TauCeti.hammingDist_update_eq_one y j (Ne.symm hj)]
+    omega
+  · obtain rfl : j = k := by
+      by_contra hjk
+      have hj' := congrFun h j
+      rw [Function.update_self, Function.update_of_ne hjk] at hj'
+      exact hj hj'
+    rfl
+  · simp only [mem_filter, mem_univ, true_and, hammingGraph_adj] at hz
+    obtain ⟨j, hj, hzj⟩ := TauCeti.hammingDist_eq_one_iff.1 hz.1
+    have h := TauCeti.hammingDist_update_right_add x y j (z j)
+    rw [← hzj, hz.2] at h
+    have hxj : x j ≠ y j := by
+      intro hxy
+      simp only [hxy, hj, ↓reduceIte] at h
+      omega
+    have hpos : 0 < hammingDist x y := hammingDist_pos.2 fun hxy ↦ hxj (congrFun hxy j)
+    have hzx : x j = z j := by
+      by_contra hne
+      simp only [hxj, hne, ↓reduceIte] at h
+      omega
+    exact ⟨⟨j, hxj⟩, mem_univ _, by rw [hzx, ← hzj]⟩
+
+end Count
 
 /-- **The hypercube is bipartite**: colour a word by the parity of its number of letters `true`. -/
 theorem hypercube_isBipartite (d : ℕ) : (hypercube d).IsBipartite := by
