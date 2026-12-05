@@ -638,11 +638,7 @@ rescaling the canonical section by the function the coboundary comes from. -/
 theorem nonempty_groupExtensionEquiv (h : IsMulCoboundary₂ fun p : G × G => α p / β p) :
     Nonempty (α.groupExtension.Equiv β.groupExtension) := by
   obtain ⟨x, hx⟩ := h
-  refine ⟨rescaleEquiv α β x fun g h => ?_⟩
-  have key := hx g h
-  rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul] at key
-  rw [← key]
-  ac_rfl
+  exact ⟨rescaleEquiv α β x fun g h => (smul_div_mul_eq_div_iff α β).1 (hx g h)⟩
 
 end
 

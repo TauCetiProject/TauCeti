@@ -37,6 +37,12 @@ map from continuous cohomology sends the continuous class of a continuous factor
 continuous class (`TauCeti.FactorSet.H2ToLCH2_contCohomologyClass`). Over a connected group the
 second condition is automatic (`TauCeti.FactorSet.isLocallyContinuous_iff_of_preconnected`).
 
+For an extension of topological groups `1 → M → E → G → 1` with `M` embedded, the factor set of a
+normalized section continuous at every point of a neighbourhood of `1` is locally continuous
+(`TauCeti.GroupExtension.isLocallyContinuous_factorSet`), by the pointwise statements
+`TauCeti.GroupExtension.continuousAt_factorSet` and
+`TauCeti.GroupExtension.continuousAt_factorSet_conj`.
+
 ## Main definitions
 
 * `TauCeti.FactorSet.IsLocallyContinuous`: local continuity of a factor set.
@@ -200,5 +206,59 @@ theorem exists_locContCohomologyClass_eq (c : LCH2 G (Additive M)) :
   exact neg_mem hb
 
 end FactorSet
+
+namespace GroupExtension
+
+variable {E : Type*} [Group E] [TopologicalSpace E] [IsTopologicalGroup G] [IsTopologicalGroup E]
+  {S : _root_.GroupExtension M E G} (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction)
+
+/-- When the copy of `M` is embedded, the factor set of a section is continuous at `(g, h)` as soon
+as the section is continuous at `g`, at `h` and at `g * h`. -/
+theorem continuousAt_factorSet (hinl : IsInducing S.inl) {p : G × G} (h₁ : ContinuousAt σ p.1)
+    (h₂ : ContinuousAt σ p.2) (h₃ : ContinuousAt σ (p.1 * p.2)) :
+    ContinuousAt (factorSet σ hσ hact) p := by
+  have e : ⇑S.inl ∘ ⇑(factorSet σ hσ hact) = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
+    funext fun p => inl_factorSet σ hσ hact p.1 p.2
+  rw [hinl.continuousAt_iff, e]
+  exact ((h₁.comp continuousAt_fst).mul (h₂.comp continuousAt_snd)).mul
+    (h₃.comp (f := fun p : G × G => p.1 * p.2) continuous_mul.continuousAt).inv
+
+/-- When the copy of `M` is embedded, the conjugation function
+`k ↦ α (g, k) / α (g * k * g⁻¹, g)` of the factor set `α` of a section is continuous at `k` as soon
+as the section is continuous at `k` and at `g * k * g⁻¹`. -/
+theorem continuousAt_factorSet_conj (hinl : IsInducing S.inl) (g : G) {k : G}
+    (h₁ : ContinuousAt σ k) (h₂ : ContinuousAt σ (g * k * g⁻¹)) :
+    ContinuousAt (fun k => factorSet σ hσ hact (g, k) / factorSet σ hσ hact (g * k * g⁻¹, g))
+      k := by
+  have e : ⇑S.inl ∘ (fun k => factorSet σ hσ hact (g, k) / factorSet σ hσ hact (g * k * g⁻¹, g)) =
+      fun k => σ g * σ k * (σ g)⁻¹ * (σ (g * k * g⁻¹))⁻¹ := by
+    funext k
+    simp only [Function.comp_apply, map_div, inl_factorSet,
+      inv_mul_cancel_right]
+    simp only [div_eq_mul_inv]
+    group
+  rw [hinl.continuousAt_iff, e]
+  exact ((continuousAt_const.mul h₁).mul continuousAt_const).mul
+    (h₂.comp (f := fun k => g * k * g⁻¹) (IsTopologicalGroup.continuous_conj g).continuousAt).inv
+
+/-- **The factor set of a section continuous near the identity is locally continuous.** If the copy
+of `M` is embedded and `σ` is a normalized section, continuous at every point of a neighbourhood of
+`1`, inducing the given action of `G` on `M`, then the factor set of `σ` is locally continuous. -/
+theorem isLocallyContinuous_factorSet (hinl : IsInducing S.inl)
+    (hσc : ∀ᶠ g in 𝓝 1, ContinuousAt σ g) : (factorSet σ hσ hact).IsLocallyContinuous := by
+  rw [FactorSet.isLocallyContinuous_iff]
+  constructor
+  · have hmul : Tendsto (fun p : G × G => p.1 * p.2) (𝓝 1) (𝓝 1) := by
+      simpa using continuous_mul.tendsto (1 : G × G)
+    filter_upwards [(continuous_fst.tendsto (1 : G × G)).eventually hσc,
+      (continuous_snd.tendsto (1 : G × G)).eventually hσc, hmul.eventually hσc] with p h₁ h₂ h₃
+    exact continuousAt_factorSet σ hσ hact hinl h₁ h₂ h₃
+  · intro g
+    have hconj : Tendsto (fun k : G => g * k * g⁻¹) (𝓝 1) (𝓝 1) := by
+      simpa using (IsTopologicalGroup.continuous_conj g).tendsto 1
+    filter_upwards [hσc, hconj.eventually hσc] with k h₁ h₂
+    exact continuousAt_factorSet_conj σ hσ hact hinl g h₁ h₂
+
+end GroupExtension
 
 end TauCeti
