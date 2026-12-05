@@ -11,8 +11,8 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.LocallyConstant.CharP
 
 /-!
 # Ring homomorphisms from locally constant functions on a prime spectrum
@@ -34,7 +34,9 @@ division ring (`PrimeSpectrum.ofLocallyConstant_injective`), and is fixed by Fro
 * `PrimeSpectrum.ofLocallyConstant`: the canonical ring homomorphism
   `LocallyConstant (PrimeSpectrum R) k →+* R` induced by `ι : k →+* R`.
 * `PrimeSpectrum.ofLocallyConstant_apply`, `PrimeSpectrum.ofLocallyConstant_eq_sum_univ`,
-  `PrimeSpectrum.ofLocallyConstant_charFn`: explicit sum and characteristic-function formulas.
+  `PrimeSpectrum.ofLocallyConstant_const`, `PrimeSpectrum.ofLocallyConstant_comp_constRingHom`,
+  `PrimeSpectrum.ofLocallyConstant_charFn`: explicit sum, constant, and characteristic-function
+  formulas.
 * `PrimeSpectrum.map_ofLocallyConstant`: naturality under ring homomorphisms `R →+* S`.
 * `PrimeSpectrum.algebraMap_residueField_ofLocallyConstant`: evaluation in the residue field at
   `q : PrimeSpectrum R` recovers `ι (f q)`.
@@ -75,6 +77,19 @@ theorem ofLocallyConstant_eq_sum_univ [Fintype k] (ι : k →+* R)
     (f : LocallyConstant (PrimeSpectrum R) k) :
     ofLocallyConstant ι f = ∑ a : k, ι a * fiberIdempotent f.isLocallyConstant a :=
   ofLocallyConstant_apply ι f (s := Finset.univ) (by simp)
+
+/-- `PrimeSpectrum.ofLocallyConstant ι` sends a constant function `const _ a` to `ι a`. -/
+@[simp]
+theorem ofLocallyConstant_const (ι : k →+* R) (a : k) :
+    ofLocallyConstant ι (LocallyConstant.const _ a) = ι a :=
+  LocallyConstant.ringHomOfClopensMap_const _ _ _ _ _ a
+
+/-- Precomposing `PrimeSpectrum.ofLocallyConstant ι` with `LocallyConstant.constRingHom` recovers
+`ι`. -/
+@[simp]
+theorem ofLocallyConstant_comp_constRingHom (ι : k →+* R) :
+    (ofLocallyConstant ι).comp LocallyConstant.constRingHom = ι :=
+  RingHom.ext (ofLocallyConstant_const ι)
 
 /-- `PrimeSpectrum.ofLocallyConstant ι` sends the characteristic function of a clopen set `U` to
 the corresponding idempotent in `R`. -/
@@ -125,9 +140,6 @@ functions is fixed by the `p`-th power Frobenius when `p` is prime. -/
 theorem ofLocallyConstant_pow_prime {p : ℕ} [Fact p.Prime] (ι : ZMod p →+* R)
     (f : LocallyConstant (PrimeSpectrum R) (ZMod p)) :
     ofLocallyConstant ι f ^ p = ofLocallyConstant ι f := by
-  rw [← map_pow]
-  congr 1
-  ext q
-  exact ZMod.pow_card (f q)
+  rw [← map_pow, LocallyConstant.pow_prime_eq_self]
 
 end PrimeSpectrum

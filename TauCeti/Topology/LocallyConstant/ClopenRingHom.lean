@@ -42,13 +42,15 @@ namely `f ↦ ∑ r, ι r * c (f⁻¹{r})`. Specialising to `ι = Int.castRingHo
 
 * `LocallyConstant.sum_zsmul_charFn_fiberClopens`: a locally constant integer function is the sum
   of its values times the characteristic functions of its fibres.
-* `LocallyConstant.addMonoidHom_ext_charFn`, `LocallyConstant.ringHom_ext_charFn`: on a compact
-  space, homomorphisms out of `LocallyConstant X ℤ` agreeing on characteristic functions of clopen
-  sets are equal.
-* `LocallyConstant.ringHomOfClopensMap_apply`, `LocallyConstant.ringHomOfClopensMap_charFn`,
-  `LocallyConstant.ringHomOfClopens_apply`, `LocallyConstant.ringHomOfClopens_charFn`: the
-  induced ring homomorphisms send `f` to `∑ r, ι r * c (f⁻¹{r})` (respectively `∑ n • c (f⁻¹{n})`),
-  and `χ_U` to `c U`.
+* `LocallyConstant.addMonoidHom_ext_charFn`, `LocallyConstant.ringHom_ext_charFn`,
+  `LocallyConstant.ringHom_ext_const_charFn`: on a compact space, homomorphisms out of
+  `LocallyConstant X ℤ` (respectively `LocallyConstant X R`) agreeing on characteristic functions
+  of clopen sets (and on constants) are equal.
+* `LocallyConstant.ringHomOfClopensMap_apply`, `LocallyConstant.ringHomOfClopensMap_const`,
+  `LocallyConstant.ringHomOfClopensMap_charFn`, `LocallyConstant.ringHomOfClopens_apply`,
+  `LocallyConstant.ringHomOfClopens_charFn`: the induced ring homomorphisms send `f` to
+  `∑ r, ι r * c (f⁻¹{r})` (respectively `∑ n • c (f⁻¹{n})`), `const X r` to `ι r`, and `χ_U` to
+  `c U`.
 -/
 
 public section
@@ -87,6 +89,27 @@ theorem ringHom_ext_charFn [CompactSpace X] {A : Type*} [NonAssocRing A]
     {φ ψ : LocallyConstant X ℤ →+* A}
     (h : ∀ U : Clopens X, φ (charFn ℤ U.isClopen) = ψ (charFn ℤ U.isClopen)) : φ = ψ :=
   RingHom.toAddMonoidHom_injective (addMonoidHom_ext_charFn h)
+
+/-- On a compact space, ring homomorphisms out of `LocallyConstant X R` are determined by their
+values on constant functions and on the characteristic functions of clopen sets. -/
+theorem ringHom_ext_const_charFn [CompactSpace X] {R A : Type*} [Semiring R] [NonAssocSemiring A]
+    {φ ψ : LocallyConstant X R →+* A}
+    (hconst : ∀ r : R, φ (const X r) = ψ (const X r))
+    (hchar : ∀ U : Clopens X, φ (charFn R U.isClopen) = ψ (charFn R U.isClopen)) : φ = ψ := by
+  classical
+  ext f
+  have hf : ∑ r ∈ f.range_finite.toFinset,
+      const X r * charFn R (f.fiberClopens r).isClopen = f := by
+    have hsum := (f.eq_sum_charFn_of_partition f.range_finite.toFinset f.fiberClopens id
+      (f.pairwise_disjoint_fiberClopens.set_pairwise _)
+      (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ by simp)
+      fun _ _ _ hx ↦ mem_fiberClopens.mp hx).symm
+    refine (Finset.sum_congr rfl fun r _ ↦ ?_).trans hsum
+    ext x
+    simp
+  rw [← hf, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [map_mul, map_mul, hconst, hchar]
 
 section RingHomOfClopens
 
@@ -246,6 +269,17 @@ theorem ringHomOfClopensMap_apply {R : Type*} [Semiring R] (ι : R →+* A)
     (hs : Set.range f ⊆ s) :
     ringHomOfClopensMap htop hinf hcompl ι hcomm f = ∑ r ∈ s, ι r * c (f.fiberClopens r) :=
   ringHomOfClopensFun_eq htop hcompl ι f hs
+
+/-- `LocallyConstant.ringHomOfClopensMap` sends a constant function `const X r` to `ι r`. -/
+@[simp]
+theorem ringHomOfClopensMap_const {R : Type*} [Semiring R] (ι : R →+* A)
+    (hcomm : ∀ r U, Commute (ι r) (c U)) (r : R) :
+    ringHomOfClopensMap htop hinf hcompl ι hcomm (const X r) = ι r := by
+  rw [ringHomOfClopensMap_apply htop hinf hcompl ι hcomm _ (s := {r}) (by simp),
+    Finset.sum_singleton]
+  have hfib : (const X r).fiberClopens r = ⊤ :=
+    eq_top_iff.mpr fun _ _ ↦ mem_fiberClopens.mpr rfl
+  rw [hfib, htop, mul_one]
 
 /-- `LocallyConstant.ringHomOfClopensMap` sends the characteristic function of a clopen set `U` to
 `c U`. -/
