@@ -105,6 +105,8 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
+(`Complex.abs_im_div_le_one_of_norm_le`).
 
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
@@ -454,6 +456,10 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
     (z / w).im = (z * conj w).im / normSq w := by
   simp only [div_im, mul_im, conj_re, conj_im, mul_neg]
   ring
+
+/-- A point no longer than `w` satisfies `|Im (z / w)| ≤ 1`, since `|Im (z / w)| ≤ ‖z / w‖`. -/
+theorem abs_im_div_le_one_of_norm_le {z w : ℂ} (h : ‖z‖ ≤ ‖w‖) : |(z / w).im| ≤ 1 :=
+  (abs_im_le_norm _).trans (by rw [norm_div]; exact div_le_one_of_le₀ h (norm_nonneg _))
 
 /-- The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
 @[simp]

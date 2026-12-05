@@ -122,6 +122,11 @@ lemma cellULiftMap_zero_apply (k : cell C 0) (x : closedBall (0 : ULift.{u} (Fin
   rw [cellULiftMap_apply]
   exact congrArg (map 0 k) (Subsingleton.elim _ _)
 
+/-- The characteristic map of a `1`-cell `j` sends `closedBallOnePoint c hc` to `χⱼ(c)`. -/
+lemma cellULiftMap_closedBallOnePoint (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
+    cellULiftMap C 1 j (closedBallOnePoint c hc) = map 1 j (fun _ ↦ c) := by
+  rw [cellULiftMap_apply, closedBallOnePoint_down]
+
 variable (p C) in
 /-- The pair `(Pⱼ, ∂Pⱼ)`: the pullback `Pⱼ` of `p` along the characteristic map of the `n`-cell
 `j`, relative to its part `∂Pⱼ` over the boundary sphere of the disk. -/
