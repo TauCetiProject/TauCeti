@@ -80,7 +80,8 @@ theorem exists_apply_eq_of_mem_essentialSubmodule_right (R : E →L[𝕜] A →L
     simpa [Lop] using hx
   obtain ⟨a, y, ha, hy, hdist, hfac⟩ :=
     exists_apply_eq_of_mem_essentialSubmodule Lop hLop' (l := l.map MulOpposite.op)
-      (Filter.eventually_map.2 hC) (TauCeti.tendsto_mul_right_map_op hl) hx' hε
+      (Filter.eventually_map.2 hC) (fun a ↦ TauCeti.tendsto_mul_right_map_op_iff.2 (hl a.unop))
+      hx' hε
   refine ⟨a.unop, y, by rw [MulOpposite.norm_unop]; exact ha, ?_, hdist,
     by simpa only [Lop, compUnop_apply, flip_apply] using hfac⟩
   have hset : Set.range (fun b : Aᵐᵒᵖ ↦ Lop b x) = Set.range fun b : A ↦ R x b := by
@@ -124,8 +125,7 @@ theorem exists_apply_apply_eq_of_mem_essentialBimoduleSubmodule (L : A →L[𝕜
   have hyS : y ∈ essentialBimoduleSubmodule L R.flip := by
     refine (isClosed_essentialBimoduleSubmodule L R.flip).closure_subset_iff.2 ?_ hy
     rintro _ ⟨c, rfl⟩
-    exact apply_right_mem_essentialBimoduleSubmodule (L := L) (R := R.flip)
-      (fun a b z ↦ (hR z a b).symm) hLR' c hx
+    exact apply_right_mem_essentialBimoduleSubmodule hLR' c hx
   have hyL : y ∈ L.essentialSubmodule := essentialBimoduleSubmodule_le_left L R.flip hyS
   obtain ⟨a, z, ha, -, -, hLaz⟩ :=
     exists_apply_eq_of_mem_essentialSubmodule L hL hC hl.tendsto_mul_right hyL one_pos

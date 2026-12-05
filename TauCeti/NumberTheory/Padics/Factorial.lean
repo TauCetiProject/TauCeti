@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Digits.Lemmas
 import TauCeti.Data.Nat.Factorial.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Factorials in p-adic fields

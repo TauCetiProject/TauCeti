@@ -28,7 +28,9 @@ read forms and vector fields on a product, such as the coordinate time forms of 
 the factors. The smoothness of the coordinate insertions is `TauCeti.contMDiff_update`.
 
 A map into the product has derivative the product of the derivatives of its components
-(`TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`). Appending a differentiable component to a
+(`TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`), and so a product map `Pi.map f` has derivative
+the product of the derivatives of its factors (`TauCeti.hasMFDerivAt_piMap`,
+`TauCeti.mfderiv_piMap`). Appending a differentiable component to a
 differentiable family of maps into normed spaces with `Fin.snoc` gives a differentiable family
 (`MDifferentiableAt.finSnoc`).
 
@@ -39,6 +41,9 @@ differentiable family of maps into normed spaces with `Fin.snoc` gives a differe
 * `TauCeti.hasMFDerivAt_update`, `TauCeti.mfderiv_update`: the derivative of a coordinate
   insertion.
 * `TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`: the derivative of a map into a product.
+* `TauCeti.hasMFDerivAt_piMap`, `TauCeti.mfderiv_piMap`: the derivative of a product map.
+* `TauCeti.injective_mfderiv_piMap`: a product map whose factors have injective derivatives at a
+  point has injective derivative there.
 * `MDifferentiableAt.finSnoc`: appending a differentiable component with `Fin.snoc`.
 
 ## References
@@ -141,6 +146,41 @@ theorem mfderiv_pi {f : N → ∀ i, M i} {y : N}
   (hasMFDerivAt_pi fun i ↦ (hf i).hasMFDerivAt).mfderiv
 
 end Pi
+
+/-- A product map `Pi.map f` of finite products of manifolds has derivative the product of the
+derivatives of its factors, each applied to the corresponding component. -/
+theorem hasMFDerivAt_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    {f' : ∀ i, TangentSpace (I i) (x i) →L[𝕜] E' i}
+    (hf : ∀ i, HasMFDerivAt (I i) (I' i) (f i) (x i) (f' i)) :
+    HasMFDerivAt (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x
+      (ContinuousLinearMap.piMap f') :=
+  hasMFDerivAt_pi fun i ↦ (hf i).comp x (hasMFDerivAt_apply i x)
+
+/-- The derivative of a product map `Pi.map f` of finite products of manifolds is the product of
+the derivatives of its factors, each applied to the corresponding component. -/
+theorem mfderiv_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    (hf : ∀ i, MDifferentiableAt (I i) (I' i) (f i) (x i)) :
+    mfderiv (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x =
+      ContinuousLinearMap.piMap fun i ↦ mfderiv (I i) (I' i) (f i) (x i) :=
+  (hasMFDerivAt_piMap fun i ↦ (hf i).hasMFDerivAt).mfderiv
+
+/-- A product map `Pi.map f` of finite products of manifolds whose factors have injective
+derivatives has injective derivative. -/
+theorem injective_mfderiv_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    (hf : ∀ i, MDifferentiableAt (I i) (I' i) (f i) (x i))
+    (hinj : ∀ i, Function.Injective (mfderiv (I i) (I' i) (f i) (x i))) :
+    Function.Injective (mfderiv (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x) := by
+  rw [mfderiv_piMap hf]
+  exact Function.Injective.piMap hinj
 
 /-- The reindexing `x ↦ (j ↦ x (σ j))` of a finite product of manifolds along `σ : ι' → ι` has
 derivative the same reindexing `Pi.compRightL` of the product of the model spaces. -/

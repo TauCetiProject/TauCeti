@@ -39,6 +39,7 @@ The connection forms form an affine space over the tensorial one-forms; that is 
 
 * `TauCeti.PrincipalBundle.IsAdTensorialForm η`: the `𝔤`-valued form `η` on the total space is
   horizontal and `Ad`-equivariant.
+* `TauCeti.PrincipalBundle.adTensorialForms G P IB IG k`: the vector space of tensorial `k`-forms.
 
 ## Main results
 
@@ -67,14 +68,14 @@ open TauCeti.ManifoldTotalSpace (proj proj_smul)
 
 namespace TauCeti.PrincipalBundle
 
-variable {B G : Type*}
+variable {B G : Type*} {P : B → Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] {k : ℕ}
 
@@ -192,6 +193,21 @@ theorem apply_eq_zero_of_mfderiv_proj_eq_zero [PrincipalBundle G P] (hη : IsAdT
   simpa only [hξ, update_eq_self] using hη.apply_update_rightFundamentalVectorField x v j ξ
 
 end IsAdTensorialForm
+
+variable (G P IB IG k) in
+/-- The real vector space `Ω^k(B; ad P)` of the tensorial `k`-forms of type `Ad`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm`), as a subspace of the `𝔤`-valued `k`-forms on the
+total space. -/
+def adTensorialForms : Submodule ℝ (SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) where
+  carrier := {η | IsAdTensorialForm η}
+  add_mem' := IsAdTensorialForm.add
+  zero_mem' := IsAdTensorialForm.zero
+  smul_mem' c _ hη := hη.smul c
+
+@[simp]
+theorem mem_adTensorialForms {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k} :
+    η ∈ adTensorialForms G P IB IG k ↔ IsAdTensorialForm η :=
+  Iff.rfl
 
 /-- A one-form is tensorial of type `Ad` exactly when it vanishes on fundamental vectors and is
 equivariant, `η_{x · g}(d(R_g)_x v) = Ad(g⁻¹) (η_x v)`. -/

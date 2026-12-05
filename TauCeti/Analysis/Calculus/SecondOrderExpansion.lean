@@ -26,6 +26,10 @@ derivative is Lipschitz at `x`, i.e. `D²f(x') - D²f(x) = O(‖x' - x‖)`. The
 `Df(x') - Df(x) - D²f(x) (x' - x) = O(‖x' - x‖ ^ 2)`, so the estimate is two applications of the
 mean value inequality.
 
+If `f` is only differentiable near `x` and its derivative is differentiable at `x`, the same
+argument, with the derivative of the remainder now `o(‖x' - x‖)`, gives the expansion with
+remainder `o(‖x' - x‖ ^ 2)`.
+
 Let `u` be a real function on a real inner product space `E`. A second-order Taylor expansion of
 `u` at `x` is an expansion
 
@@ -40,6 +44,9 @@ convex function.
 
 ## Main statements
 
+* `TauCeti.isLittleO_sub_taylor_two_of_hasFDerivAt` — the second-order Taylor expansion, with
+  Peano remainder, of a map that is differentiable near the point and whose derivative is
+  differentiable at the point.
 * `TauCeti.isBigO_sub_taylor_two_of_hasFDerivAt` — the second-order Taylor expansion, with cubic
   remainder, of a twice differentiable map whose second derivative is Lipschitz at the point.
 * `ContDiffAt.isBigO_sub_taylor_two` — the second-order Taylor expansion of a `C³` map, with
@@ -59,6 +66,45 @@ section Existence
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- For a symmetric bilinear `S`, the second-order Taylor remainder
+`x' ↦ f x' - f x - f' x (x' - x) - ½ S (x' - x) (x' - x)` has derivative
+`f' y - f' x - S (y - x)` at every point `y` where `f` has derivative `f' y`. -/
+private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ] F}
+    {S : E →L[ℝ] E →L[ℝ] F} {x y : E} (hS : ∀ v w, S v w = S w v)
+    (hy : HasFDerivAt f (f' y) y) :
+    HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))
+      (f' y - f' x - S (y - x)) y := by
+  have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
+    refine (((S.hasFDerivAt_apply_self (y - x)).comp y
+      ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
+        (ContinuousLinearMap.ext fun v ↦ ?_)
+    simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hS v (y - x)]
+    module
+  exact (((hy.sub_const (f x)).sub
+    ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
+      (by ext v; simp)
+
+/-- **The second-order Taylor expansion with Peano remainder.** If `f` has derivative `f'` near
+`x` and `f'` has derivative `f''` at `x`, then
+`f x' = f x + f' x (x' - x) + ½ f'' (x' - x) (x' - x) + o(‖x' - x‖ ^ 2)`. -/
+theorem isLittleO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L[ℝ] F}
+    {f'' : E →L[ℝ] E →L[ℝ] F} {x : E} (hf : ∀ᶠ y in 𝓝 x, HasFDerivAt f (f' y) y)
+    (hf' : HasFDerivAt f' f'' x) :
+    (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • f'' (x' - x) (x' - x))
+      =o[𝓝 x] fun x' ↦ ‖x' - x‖ ^ 2 := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 hf
+  have hsymm : ∀ v w, f'' v w = f'' w v := second_derivative_symmetric_of_eventually hf hf'
+  -- The derivative of the remainder is `f' y - f' x - f'' (y - x) = o(‖y - x‖)`.
+  have hh : (fun y ↦ f' y - f' x - f'' (y - x)) =o[𝓝[Metric.ball x r] x]
+      fun y ↦ ‖y - x‖ ^ 1 := by
+    rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)]
+    simpa using hf'.isLittleO.norm_right
+  have h := (convex_ball x r).isLittleO_pow_succ (Metric.mem_ball_self hr)
+    (fun y hy ↦ (hasFDerivAt_sub_taylor_two hsymm (hball y hy)).hasFDerivWithinAt) hh
+  rw [Metric.isOpen_ball.nhdsWithin_eq (Metric.mem_ball_self hr)] at h
+  simpa using h
 
 /-- **The second-order Taylor expansion with cubic remainder.** If `f` has derivative `f'` and
 `f'` has derivative `f''` near `x`, and `f''` is Lipschitz at `x` in the sense that
@@ -87,18 +133,8 @@ theorem isBigO_sub_taylor_two_of_hasFDerivAt {f : E → F} {f' : E → E →L[�
     simpa using (isBigO_refl (fun y : E ↦ y - x) (𝓝 x)).norm_right
   -- The remainder vanishes at `x` and has derivative `h`.
   let g : E → F := fun y ↦ f y - f x - f' x (y - x) - (2⁻¹ : ℝ) • S (y - x) (y - x)
-  have hg' : ∀ᶠ y in 𝓝 x, HasFDerivAt g (h y) y := by
-    filter_upwards [hf] with y hy
-    have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
-      refine (((S.hasFDerivAt_apply_self (y - x)).comp y
-        ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-          (ContinuousLinearMap.ext fun v ↦ ?_)
-      simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
-        ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hsymm v (y - x)]
-      module
-    exact (((hy.sub_const (f x)).sub
-      ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
-        (by ext v; simp [h])
+  have hg' : ∀ᶠ y in 𝓝 x, HasFDerivAt g (h y) y :=
+    hf.mono fun y hy ↦ hasFDerivAt_sub_taylor_two hsymm hy
   have hg : g =O[𝓝 x] fun y ↦ ‖y - x‖ ^ ((1 : ℝ) + 1 + 1) := by
     refine isBigO_norm_rpow_add_one_of_fderiv_of_apply_eq_zero (by norm_num)
       (hg'.mono fun y hy ↦ hy.differentiableAt) ?_ (by simp [g])

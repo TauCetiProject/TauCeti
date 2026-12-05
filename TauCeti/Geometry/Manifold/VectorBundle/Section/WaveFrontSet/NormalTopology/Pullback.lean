@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Continuity of the pullback of scalar distributions in the normal topology
@@ -107,8 +106,11 @@ theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
   rw [← hxq] at hη hq2 hfz
   rw [(scalarDensityChart I α).left_inv hx] at hfz
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  exact mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
-    Prod.ext hxq ((adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz ξ).symm.trans hq2)⟩
+  rw [readCovector_def] at hq2
+  refine mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
+    Prod.ext hxq ?_⟩
+  rw [readCovector_def]
+  exact (adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz ξ).symm.trans hq2
 
 section Pullback
 
@@ -165,8 +167,8 @@ theorem exists_restrictCLM_chartReading_pullback (α : X) {z : E}
   have hκ : ContDiffOn ℝ ∞ (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) W :=
     f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
       (contMDiffOn_baseSetChart _ (f x))
-  have hσsurj : ∀ w ∈ B, Surjective (fderiv ℝ σ w) := fun w hw ↦
-    (σ.isInvertible_fderiv_of_contDiffOn hσ.1 hσ.2 (by simp) (hBσ hw)).surjective
+  have hσsurj : ∀ w ∈ B, Surjective (fderiv ℝ σ w) :=
+    surjective_fderiv_scalarDensityChart_symm_trans x α hBσ
   have hgκ : EqOn (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I α).symm)
       ((scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) ∘ σ) B :=
     fun w hw ↦ by simp only [comp_apply, hsymm w hw]

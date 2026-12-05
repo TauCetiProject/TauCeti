@@ -409,7 +409,6 @@ coefficients in `ZMod 2` this applies to every compact manifold. -/
 theorem IsFundamentalClass.livesOverFundamentalClass_id [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} Λ)}
     (hμ : IsFundamentalClass μ) (b : M) : LivesOverFundamentalClass N id b μ := by
-  have : T1Space M := ChartedSpace.t1Space V M
   rw [livesOverFundamentalClass_iff, fiberLocalization_id_apply]
   exact hμ.singularHomologyToLocalHomology_ne_zero hn b
 

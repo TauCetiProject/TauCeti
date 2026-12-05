@@ -95,6 +95,10 @@ an adic topology hypothesis.
 * `MvPowerSeries.eval₂_sub_constantCoeff_mem` : the value and the image of the constant term
   differ by an element of `I`.
 * `MvPowerSeries.eval₂_zero` : evaluation sends `0` to `0`, with no hypothesis.
+* `MvPowerSeries.eval₂_eq_of_tendsto` : the value is the limit, when there is one, of the
+  evaluations of polynomials tending to the series coefficientwise.
+* `MvPowerSeries.eval₂_C_X` : evaluating at the variables through `MvPowerSeries.C` is the
+  identity, for any Hausdorff uniform coefficient ring.
 * `MvPowerSeries.isTopologicallyNilpotent_eval₂_iff` : the value is topologically nilpotent
   exactly when the image of the constant term is.
 * `MvPowerSeries.eval₂_surjective` : evaluation at finitely many generators of `I` is surjective
@@ -136,6 +140,47 @@ open scoped WithPiTopology
 theorem eval₂_zero {σ R S : Type*} [CommRing R] [UniformSpace R] [CommRing S] [UniformSpace S]
     (φ : R →+* S) (a : σ → S) : eval₂ φ a (0 : MvPowerSeries σ R) = 0 := by
   simpa using eval₂_coe φ a 0
+
+/-- The evaluation of a multivariate power series `f` is the limit, when there is one, of the
+evaluations of polynomials tending to `f` coefficientwise. -/
+theorem eval₂_eq_of_tendsto {σ R S : Type*} [CommRing R] [UniformSpace R] [CommRing S]
+    [UniformSpace S] [T2Space S] {φ : R →+* S} {a : σ → S} {f : MvPowerSeries σ R} {s : S}
+    (h : Filter.Tendsto (MvPolynomial.eval₂ φ a)
+      (Filter.comap MvPolynomial.toMvPowerSeries (nhds f)) (nhds s)) :
+    eval₂ φ a f = s := by
+  by_cases hf : ∃ p : MvPolynomial σ R, (p : MvPowerSeries σ R) = f
+  · -- At a polynomial `p`, the filter is above `pure p`, so the limit is the value at `p`.
+    obtain ⟨p, rfl⟩ := hf
+    rw [eval₂_coe]
+    refine tendsto_nhds_unique (tendsto_pure_nhds _ p) (h.mono_left ?_)
+    exact Filter.map_le_iff_le_comap.1 ((Filter.map_pure _ _).trans_le (pure_le_nhds _))
+  · -- Otherwise `eval₂` is the extension by density from polynomials. The uniformity on
+    -- polynomials behind that extension is a private Mathlib instance, induced from power series;
+    -- instance search cannot find it, so the same uniformity is provided locally.
+    rw [eval₂, dite_eq_right hf]
+    let : UniformSpace (MvPolynomial σ R) := .comap MvPolynomial.toMvPowerSeries inferInstance
+    exact MvPolynomial.toMvPowerSeries_isDenseInducing.extend_eq_of_tendsto h
+
+/-- For a Hausdorff uniform ring `R`, evaluating a multivariate power series `f` at the variables
+through `MvPowerSeries.C`, with `MvPowerSeries σ R` carrying the coefficientwise topology, recovers
+`f`. The ring `R` need not be complete or a topological ring. -/
+@[simp]
+theorem eval₂_C_X {σ R : Type*} [CommRing R] [UniformSpace R] [T2Space R]
+    (f : MvPowerSeries σ R) : eval₂ C X f = f := by
+  -- On polynomials, evaluation at the variables through `C` is the inclusion.
+  have hcoe : MvPolynomial.eval₂ (C : R →+* MvPowerSeries σ R) X =
+      MvPolynomial.toMvPowerSeries := by
+    funext p
+    have := MvPolynomial.hom_eval₂ p MvPolynomial.C
+      (MvPolynomial.coeToMvPowerSeries.ringHom (σ := σ) (R := R)) MvPolynomial.X
+    rw [MvPolynomial.eval₂_eta, MvPolynomial.coeToMvPowerSeries.ringHom_apply] at this
+    rw [this]
+    congr 1
+    · ext r : 1
+      exact (MvPolynomial.coe_C r).symm
+    · ext s : 1
+      exact (MvPolynomial.coe_X s).symm
+  exact eval₂_eq_of_tendsto (hcoe ▸ Filter.tendsto_comap)
 
 section Eval
 

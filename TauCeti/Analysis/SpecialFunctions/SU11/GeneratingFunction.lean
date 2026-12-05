@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement
+public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Decay
