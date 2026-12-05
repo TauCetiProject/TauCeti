@@ -33,6 +33,7 @@ the nonreciprocal algebraic integers.
 ## Main results
 
 * `TauCeti.minpoly.inv`: `minpoly K x⁻¹ = C (P(0))⁻¹ * P*` for `x ≠ 0`, where `P = minpoly K x`.
+* `TauCeti.minpoly.nextCoeff_inv`: the second coefficient of `minpoly K x⁻¹` is `P'(0) / P(0)`.
 * `IsConjRoot.inv`: inversion preserves conjugacy over a field.
 * `TauCeti.isConjRoot_inv_iff_reverse_minpoly_eq_or_eq_neg`: over an integrally closed domain
   `R` with fraction field `K`, an integral `x ≠ 0` is conjugate over `K` to `x⁻¹` exactly when
@@ -77,6 +78,24 @@ theorem inv {K L : Type*} [Field K] [Field L] [Algebra K L] {x : L} (hx : x ≠ 
     (_root_.minpoly.dvd K _ (by rw [map_mul, hroot, mul_zero])) ?_).symm
   rw [natDegree_C_mul (inv_ne_zero h0), reverse_natDegree,
     natTrailingDegree_eq_zero.mpr (.inr h0), Nat.sub_zero, natDegree_inv]
+
+/-- The second coefficient of the minimal polynomial of `x⁻¹` is `P'(0) / P(0)`, where
+`P = minpoly K x`: the roots of `minpoly K x⁻¹` are the inverses of the roots of `P`, whose sum is
+`-P'(0) / P(0)`. When `x = 0` or `x` is not algebraic, both sides vanish. -/
+theorem nextCoeff_inv {K L : Type*} [Field K] [Field L] [Algebra K L] (x : L) :
+    (minpoly K x⁻¹).nextCoeff = (minpoly K x).coeff 1 / (minpoly K x).coeff 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [_root_.minpoly.zero, nextCoeff]
+  by_cases hint : IsIntegral K x
+  swap
+  · have hint' : ¬IsIntegral K x⁻¹ := fun h ↦ hint (by simpa using h.inv)
+    simp [_root_.minpoly.eq_zero hint, _root_.minpoly.eq_zero hint', nextCoeff]
+  have h0 := _root_.minpoly.coeff_zero_ne_zero hint hx
+  have hdeg := _root_.minpoly.natDegree_pos hint
+  have hrev : (minpoly K x).reverse.natDegree = (minpoly K x).natDegree := by
+    rw [reverse_natDegree, natTrailingDegree_eq_zero.mpr (.inr h0), Nat.sub_zero]
+  rw [inv hx, nextCoeff_C_mul, nextCoeff_of_natDegree_pos (by omega), hrev, coeff_reverse,
+    revAt_le (by omega), Nat.sub_sub_self (by omega), div_eq_inv_mul]
 
 /-- If `2 ≠ 0` in the domain `R`, the minimal polynomial `P` of an integral element of a domain
 satisfies `P* = -P` only for `P = X - 1`. Over `ZMod 2` the reciprocal minimal polynomial

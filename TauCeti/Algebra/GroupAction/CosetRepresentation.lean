@@ -149,6 +149,20 @@ theorem rightCosetPerm_mul (H : Subgroup G) (g₁ g₂ : G) :
     H.rightCosetPerm (g₂ * g₁) = H.rightCosetPerm g₁ * H.rightCosetPerm g₂ :=
   Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ by simp [mul_assoc]
 
+/-- Right multiplication by a power gives the corresponding power of the coset permutation. -/
+@[simp] theorem rightCosetPerm_pow (H : Subgroup G) (g : G) (n : ℕ) :
+    H.rightCosetPerm (g ^ n) = H.rightCosetPerm g ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', rightCosetPerm_mul, ih, pow_succ]
+
+/-- The action on a right coset can be calculated using its chosen representative. -/
+theorem rightCosetPerm_out (H : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel H)) :
+    H.rightCosetPerm g q = Quotient.mk'' (q.out * g) :=
+  (congrArg (H.rightCosetPerm g) (Quotient.out_eq' q).symm).trans
+    (H.rightCosetPerm_mk g q.out)
+
 /-- Right multiplication by `g⁻¹` induces the inverse permutation on right cosets. -/
 @[simp] theorem rightCosetPerm_inv (H : Subgroup G) (g : G) :
     H.rightCosetPerm g⁻¹ = (H.rightCosetPerm g)⁻¹ :=

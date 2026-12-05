@@ -229,19 +229,13 @@ vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `
 theorem relNorm_apply_eq_relIndex_nsmul_relNorm_apply {H' : Subgroup G} [Fintype (G ⧸ H')]
     (hle : H' ≤ H) {x : V} (hx : ∀ h : H, ρ h x = x) :
     relNorm ρ H' x = H'.relIndex H • relNorm ρ H x := by
-  have : H'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have : H.FiniteIndex := Subgroup.finiteIndex_of_le hle
   -- Let `G` act on `V` through `ρ`, so that `g • y` is `ρ g y` by definition.
   let _ : MulAction G V := MulAction.compHom V ρ
   have hsmul (g : G) (y : V) : g • y = ρ g y := rfl
   have key := Subgroup.sum_out_smul_eq_relIndex_nsmul hle (m := x) fun h hh ↦
     (hsmul h x).trans (hx ⟨h, hh⟩)
   simp only [hsmul] at key
-  -- `key` sums over the instances `Subgroup.fintypeQuotientOfFiniteIndex`; any two `Fintype`
-  -- instances on a type are equal, so replace the given ones by them.
-  have e' : ‹Fintype (G ⧸ H')› = Subgroup.fintypeQuotientOfFiniteIndex := Subsingleton.elim _ _
-  have e : ‹Fintype (G ⧸ H)› = Subgroup.fintypeQuotientOfFiniteIndex := Subsingleton.elim _ _
-  rw [relNorm_apply, relNorm_apply, e', e, key]
+  rw [relNorm_apply, relNorm_apply, key]
 
 /-- **The normalized relative norm does not depend on the subgroup.** For subgroups `H' ≤ H` with
 `[G : H']` invertible and an `H`-fixed vector `x`, dividing the relative norm by the index gives

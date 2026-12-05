@@ -225,6 +225,11 @@ theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperat
   rw [fourierMultiplierCLM_fourierMultiplierCLM_apply hg hw,
     fourierMultiplierCLM_fourierMultiplierCLM_apply hw hg, mul_comm]
 
+/-- Directional derivatives commute with the Bessel potentials: `∂_m J^s f = J^s ∂_m f`. -/
+theorem lineDerivOp_besselPotential (s : ℝ) (m : E) (f : 𝓢'(E, F)) :
+    ∂_{m} (besselPotential E F s f) = besselPotential E F s (∂_{m} f) :=
+  lineDerivOp_fourierMultiplierCLM (by fun_prop) m f
+
 variable [CompleteSpace F]
 
 /-- A finite sum of tempered distributions in `H^{s,p}` lies in `H^{s,p}`. -/

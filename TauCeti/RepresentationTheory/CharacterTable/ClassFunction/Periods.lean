@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!

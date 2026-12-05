@@ -26,6 +26,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 
 ## Main results
 
+* `TauCeti.lipschitzWith_iff_of_dist_eq_mul`: the least Lipschitz constant of a distance-scaling map
+  on a nontrivial metric space is its scaling factor.
+
 * `TauCeti.lipschitzWith_max_sub_const_zero`: the shifted positive part is `1`-Lipschitz.
 * `TauCeti.exists_lipschitzWith_one_plateau`: a `1`-Lipschitz plateau of height `t ≤ 1` about
   a point, vanishing off a ball.
@@ -48,6 +51,18 @@ public section
 open scoped NNReal
 
 namespace TauCeti
+
+/-- A map that scales all distances by `r` has `r` as its least Lipschitz constant, provided
+its domain is nontrivial. -/
+theorem lipschitzWith_iff_of_dist_eq_mul {α β : Type*} [MetricSpace α] [Nontrivial α]
+    [PseudoMetricSpace β] {f : α → β} {r K : ℝ≥0}
+    (h : ∀ x y, dist (f x) (f y) = (r : ℝ) * dist x y) :
+    LipschitzWith K f ↔ r ≤ K := by
+  simp only [lipschitzWith_iff_dist_le_mul, h]
+  refine ⟨?_, fun hK x y ↦ mul_le_mul_of_nonneg_right (by exact_mod_cast hK) dist_nonneg⟩
+  intro hK
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne α
+  exact_mod_cast le_of_mul_le_mul_right (hK x y) (dist_pos.mpr hxy)
 
 /-- The shifted positive part `t ↦ max (t - k) 0` is `1`-Lipschitz on the real line. -/
 theorem lipschitzWith_max_sub_const_zero (k : ℝ) :

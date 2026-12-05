@@ -915,8 +915,7 @@ theorem W1p.posPart_eq_self_of_ae_nonneg (hp : p ≠ ∞) {u : W1p mu Omega p}
 theorem W1p.posPart_zero (hp : p ≠ ∞) :
     W1p.posPart hp (0 : W1p mu Omega p) = 0 := by
   refine W1p.posPart_eq_self_of_ae_nonneg hp ?_
-  rw [W1p.value_zero]
-  exact (Lp.coeFn_zero ℝ p (mu.restrict Omega)).mono fun _ h => by rw [h, Pi.zero_apply]
+  exact W1p.value_zero_ae.mono fun _ h => by rw [h, Pi.zero_apply]
 
 /-- Taking `W1p.posPart` is idempotent. -/
 @[simp]

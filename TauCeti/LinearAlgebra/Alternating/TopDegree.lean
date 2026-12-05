@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Top-degree alternating forms and hyperplanes
@@ -36,6 +37,10 @@ right size is a basis, on which a nonzero form does not vanish. In dimension two
 `ω (u, w) = 0` for a nonzero `u` exactly when `w` is a multiple of `u`
 (`AlternatingMap.map_eq_zero_iff_exists_smul_eq`).
 
+An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
+basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff`.
+
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
 `2 n + 1` is determined by `(dα)ⁿ` on the hyperplane `ker α`.
@@ -46,6 +51,31 @@ public section
 open Module
 
 namespace AlternatingMap
+
+section Module
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N]
+
+/-- **A top-degree alternating map vanishing on a basis vanishes.** This is Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_eq_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_apply]⟩
+  cases nonempty_fintype ι
+  classical
+  -- `f` is its value on `e` times the determinant of `e`.
+  rw [eq_basis_det_smulRight e f, h]
+  ext v
+  rw [smulRight_apply, smul_zero, zero_apply]
+
+/-- **A nonzero top-degree alternating map does not vanish on a basis.** This is Mathlib's
+`AlternatingMap.map_basis_ne_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_ne_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e ≠ 0 ↔ f ≠ 0 :=
+  not_congr (f.map_basis_eq_zero_iff' e)
+
+end Module
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {n : ℕ}
 

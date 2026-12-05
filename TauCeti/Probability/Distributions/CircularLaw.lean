@@ -31,6 +31,7 @@ The circular law is the uniform probability measure on the open unit disc of `�
   restricted to the disc.
 * `TauCeti.Probability.isProbabilityMeasure_circularLaw`: total mass one.
 * `TauCeti.Probability.ae_mem_ball_circularLaw`: the law is carried by the open unit disc.
+* `TauCeti.Probability.integrable_posLog_norm_circularLaw`: `log⁺ ‖w‖` is integrable.
 * `TauCeti.Probability.map_rotation_circularLaw`: invariance under rotations.
 * `TauCeti.Probability.integral_norm_pow_circularLaw`: `∫ ‖z‖ ^ n = 2 / (n + 2)`.
 * `TauCeti.Probability.integral_pow_circularLaw`: `∫ z ^ k = 0` for `k ≠ 0`.
@@ -75,6 +76,14 @@ instance isProbabilityMeasure_circularLaw : IsProbabilityMeasure circularLaw :=
 /-- The circular law is carried by the open unit disc. -/
 theorem ae_mem_ball_circularLaw : ∀ᵐ z ∂circularLaw, z ∈ ball (0 : ℂ) 1 :=
   ae_mem_ball_uniformBallMeasure one_pos
+
+/-- The positive part of `log ‖w‖` vanishes almost everywhere for the circular law, so it is
+integrable. This is the growth condition at infinity in the potential continuity theorem. -/
+theorem integrable_posLog_norm_circularLaw :
+    Integrable (fun w : ℂ ↦ Real.posLog ‖w‖) circularLaw := by
+  refine (integrable_zero ℂ ℝ circularLaw).congr (ae_mem_ball_circularLaw.mono fun w hw ↦ ?_)
+  rw [mem_ball_zero_iff] at hw
+  exact ((Real.posLog_eq_zero_iff _).2 (by rw [abs_norm]; exact hw.le)).symm
 
 /-- The circular law is invariant under rotations of the plane. -/
 theorem map_rotation_circularLaw (u : Circle) :

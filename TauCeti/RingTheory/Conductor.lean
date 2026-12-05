@@ -241,7 +241,7 @@ theorem conductor_eq_map_of_flat :
   let e := Algebra.IsPushout.equiv A A' B B'
   have hmap : (LinearMap.range ((Algebra.linearMap A B).baseChange A')).map
       e.toLinearMap = (1 : Submodule A' B') := by
-    simp [← LinearMap.baseChange_range, ← Submodule.one_eq_range,
+    simp [LinearMap.range_baseChange, ← Submodule.one_eq_range,
       Submodule.one_eq_span, Submodule.baseChange_span, Submodule.map_span,
       Algebra.IsPushout.equiv_tmul, e]
   let q := Submodule.Quotient.equiv _ _ e.toLinearEquiv hmap

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Antipode
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Commutation
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Ring.Subring.MulOpposite
@@ -80,6 +80,36 @@ theorem exists_mem_closure_kostantCartanGenerators_mul_dividedPower_eq
       obtain ⟨b', hb', heb⟩ := hb
       exact ⟨a' * b', mul_mem ha' hb', by
         rw [mul_assoc, heb, ← mul_assoc, hea, mul_assoc]⟩
+
+/-- A root divided power passes to the right of a toral subring element when the root
+has integral weight for every toral generator. The new toral factor remains integral. -/
+theorem exists_mem_closure_kostantCartanGenerators_dividedPower_mul_eq
+    (h : κ → L) (x : L) (w : κ → ℤ) (hw : ∀ j, ⁅h j, x⁆ = w j • x)
+    (n : ℕ) {t : U} (ht : t ∈ Subring.closure (kostantCartanGenerators h)) :
+    ∃ t' ∈ Subring.closure (kostantCartanGenerators h), Associative.dividedPower n
+      (_root_.UniversalEnvelopingAlgebra.ι ℚ x) * t = t' * Associative.dividedPower n
+        (_root_.UniversalEnvelopingAlgebra.ι ℚ x) := by
+  have hform : kostantForm (fun i : Empty => i.elim) h =
+      Subring.closure (kostantCartanGenerators h) := by
+    have hroot : kostantRootGenerators (fun i : Empty => (i.elim : L)) = ∅ := by
+      ext u
+      simp
+    rw [kostantForm_def, hroot, Set.empty_union]
+  have hstable {a : U} (ha : a ∈ Subring.closure (kostantCartanGenerators h)) :
+      _root_.UniversalEnvelopingAlgebra.antipode ℚ a ∈
+        Subring.closure (kostantCartanGenerators h) := by
+    rw [← hform] at ha ⊢
+    exact antipode_mem_kostantForm _ h ha
+  obtain ⟨t', ht', heq⟩ :=
+    exists_mem_closure_kostantCartanGenerators_mul_dividedPower_eq
+      (fun _ : Unit => -x) h (fun j _ => w j)
+      (fun j _ => by simp [hw j]) () n (hstable ht)
+  refine ⟨_root_.UniversalEnvelopingAlgebra.antipode ℚ t', hstable ht', ?_⟩
+  simpa only [_root_.UniversalEnvelopingAlgebra.antipode_mul_antidistrib,
+    _root_.UniversalEnvelopingAlgebra.antipode_dividedPower,
+    _root_.UniversalEnvelopingAlgebra.antipode_ι, map_neg, neg_neg,
+    _root_.UniversalEnvelopingAlgebra.antipode_antipode] using
+    congrArg (_root_.UniversalEnvelopingAlgebra.antipode ℚ) heq
 
 /-- **Integral root–Cartan collection.** If every root vector has integral weight under every
 Cartan vector, the Kostant form is exactly the integer span of products from its root and Cartan

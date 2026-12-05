@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.ValuationRing
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Diagonalizing an integral lattice at an odd prime

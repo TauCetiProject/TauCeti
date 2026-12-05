@@ -27,6 +27,10 @@ It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelS
 `kernelSubobject S'.g` (`CategoryTheory.ShortComplex.exists_kernelSubobject_le`) and
 `imageSubobject S.f` into `imageSubobject S'.f`
 (`CategoryTheory.ShortComplex.exists_imageSubobject_le`).
+
+Finally, `CategoryTheory.ShortComplex.transportX₂` replaces the middle term of a short complex
+along an isomorphism `e : S.X₂ ≅ X`, and `CategoryTheory.ShortComplex.transportX₂Iso` is the
+isomorphism from `S` to the result, along which exactness and splittings are transported.
 -/
 
 public section
@@ -83,5 +87,26 @@ lemma exists_imageSubobject_le {C : Type*} [Category* C] [HasZeroMorphisms C] [H
   Subobject.exists_le_of_comm φ.τ₂
     (imageSubobjectMap (Arrow.homMk (f := Arrow.mk S.f) (g := Arrow.mk S'.f) φ.τ₁ φ.τ₂ φ.comm₁₂))
     (imageSubobjectMap_arrow _)
+
+section TransportX₂
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] (S : ShortComplex C) {X : C}
+
+/-- The short complex `S.X₁ ⟶ X ⟶ S.X₃` obtained from `S` by replacing its middle term along an
+isomorphism `e : S.X₂ ≅ X`: its maps are `S.f ≫ e.hom` and `e.inv ≫ S.g`. -/
+@[expose, simps]
+def transportX₂ (e : S.X₂ ≅ X) : ShortComplex C :=
+  mk (S.f ≫ e.hom) (e.inv ≫ S.g) (by simp)
+
+/-- A short complex is isomorphic to the one obtained by replacing its middle term along an
+isomorphism `e`, through the identity on the outer terms and `e` on the middle term. Exactness and
+splittings move along it, by `CategoryTheory.ShortComplex.shortExact_of_iso` and
+`CategoryTheory.ShortComplex.Splitting.ofIso`. -/
+@[expose, simps!]
+def transportX₂Iso (e : S.X₂ ≅ X) : S ≅ S.transportX₂ e :=
+  isoMk (Iso.refl _) e (Iso.refl _) (Category.id_comp _)
+    ((e.hom_inv_id_assoc _).trans (Category.comp_id _).symm)
+
+end TransportX₂
 
 end CategoryTheory.ShortComplex

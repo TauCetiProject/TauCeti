@@ -305,7 +305,7 @@ private theorem iteratedFDeriv_contractInl_comp {r : WithTop ℕ∞}
 /-- The derivatives of the cylinder homotopy operator of a compactly supported `C^r` form are
 bounded by those of the form: if `‖Dⁱ ω (x, t)‖ ≤ B` for `t ∈ [0, 1]` and `i ≤ r`, then
 `‖Dⁱ (h ω) x‖ ≤ B`, for the sup norm on `E × ℝ`. -/
-theorem norm_iteratedFDeriv_cylinderHomotopy_le [CompleteSpace F] {r : WithTop ℕ∞}
+theorem norm_iteratedFDeriv_cylinderHomotopy_le {r : WithTop ℕ∞}
     {ω : E × ℝ → (E × ℝ) [⋀^Fin (n + 1)]→L[ℝ] F} (hω : ContDiff ℝ r ω)
     (hc : HasCompactSupport ω) {i : ℕ} (hi : i ≤ r) {x : E} {B : ℝ}
     (hB : ∀ t ∈ Icc (0 : ℝ) 1, ‖iteratedFDeriv ℝ i ω (x, t)‖ ≤ B) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Connected.Clopen
 public import TauCeti.Topology.LocallyConstant.ConnectedComponents
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ConnectedComponents
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.Topology.Connected.Basic
@@ -42,6 +44,13 @@ On a preconnected `Ω` of finite measure the kernel consists of the constants, a
 as soon as `Ω` is not preconnected: a splitting into two disjoint nonempty open pieces gives a
 nonzero function, constant on each piece, of mean zero.
 
+With zero boundary values no condition on `Ω` is needed: for `p < ∞` in dimension at least one,
+the only `u ∈ W^{1,p}_0(Ω)` with vanishing weak gradient is `0`, on every open set `Ω`
+(`TauCeti.W1p0.eq_zero_of_gradient_eq_zero`). Its extension by zero to the whole space has
+vanishing gradient, so it is almost everywhere constant on the connected whole space, and the only
+constant in `Lᵖ` of a space of infinite measure is `0`
+(`TauCeti.W1p.eq_zero_of_gradient_eq_zero`).
+
 ## Main declarations
 
 * `TauCeti.W1p.ofIsLocallyConstant`: the Sobolev function of an `Lᵖ` function that is locally
@@ -61,6 +70,8 @@ nonzero function, constant on each piece, of mean zero.
 * `TauCeti.W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero`: on an open set of
   finite measure that is not preconnected, some nonzero Sobolev function with vanishing weak
   gradient has mean zero.
+* `TauCeti.W1p0.eq_zero_of_gradient_eq_zero`: on any open set, an element of `W^{1,p}_0(Ω)` with
+  vanishing weak gradient is zero, for `p < ∞`.
 -/
 
 public section
@@ -337,5 +348,28 @@ theorem W1p.finrank_ker_gradientL_of_isLipschitzDomain [MeasurableSpace E] [Fini
   have := isFiniteMeasure_restrict.2 (hb.measure_lt_top (μ := mu)).ne
   have := hΩ.finite_connectedComponents_of_isBounded hb
   exact W1p.finrank_ker_gradientL
+
+
+section ZeroBoundaryValues
+
+variable [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E}
+  [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **An element of `W^{1,p}_0(Ω)` with vanishing weak gradient is zero.** This holds for
+`p < ∞`, in dimension at least one, on any open set `Ω`, with no finiteness or regularity
+assumption on `Ω` and no Poincaré inequality: the extension by zero to the whole space has
+vanishing gradient, so it is zero by `TauCeti.W1p.eq_zero_of_gradient_eq_zero`. In dimension zero
+the conclusion fails: the space is a point, every function has vanishing gradient, and the
+constant `1` lies in `W^{1,p}_0`. -/
+theorem W1p0.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p0 mu Omega p}
+    (hu : W1p.gradient (u : W1p mu Omega p) = 0) : u = 0 := by
+  -- The extension by zero to the whole space has vanishing gradient, hence vanishes.
+  have hU : (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) = 0 :=
+    W1p.eq_zero_of_gradient_eq_zero hp (by rw [W1p0.gradient_extendByZeroL, hu, map_zero])
+  -- Restricting the extension back to `Ω` recovers `u`.
+  ext1
+  rw [← W1p0.restrictL_extendByZeroL le_top u, hU, map_zero, ZeroMemClass.coe_zero]
+
+end ZeroBoundaryValues
 
 end TauCeti

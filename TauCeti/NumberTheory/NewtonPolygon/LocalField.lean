@@ -22,6 +22,8 @@ K).normalizedRealAddVal x).untop₀)` on `Kˣ`. Specialising the analytic Newton
 
 ## Main results
 
+* `Polynomial.exists_rat_untop₀_newtonPolygon_normalizedRealAddVal`: the heights of a Newton
+  polygon for `(valuation K).normalizedRealAddVal` are rational.
 * `Polynomial.forall_mem_newtonSlopes_normalizedRealAddVal_eq_of_irreducible`,
   `Polynomial.existsUnique_isPureSlopeFactorization_normalizedRealAddVal`, and
   `Polynomial.splits_of_nodup_newtonSlopes_normalizedRealAddVal`: purity of irreducibles, unique
@@ -63,6 +65,15 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
 namespace Polynomial
+
+/-- Every height of the Newton polygon of `f : K[X]` for `(valuation K).normalizedRealAddVal` is
+rational, where `WithTop.untop₀` reads an infinite height as `0`. -/
+theorem exists_rat_untop₀_newtonPolygon_normalizedRealAddVal (f : K[X]) (i : ℕ) :
+    ∃ q : ℚ, (f.newtonPolygon (valuation K).normalizedRealAddVal i).untop₀ = q :=
+  exists_rat_untop₀_newtonPolygon (fun _ hx ↦
+    let ⟨m, hm⟩ := (valuation K).exists_int_normalizedRealAddVal
+      ((valuation K).normalizedRealAddVal_eq_top_iff.not.mp hx)
+    ⟨m, by rw [hm, Rat.cast_intCast]⟩) i
 
 /-- **Irreducible polynomials over a nonarchimedean local field are pure.** Every finite slope of an
 irreducible `f : K[X]` for `(valuation K).normalizedRealAddVal` equals `(v(lc f) - v(f 0)) / deg f`.

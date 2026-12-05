@@ -59,11 +59,7 @@ private theorem cyclicDifference_quotient_smul (s : G)
     QuotientGroup.mk' (cyclicDifference p V s).range (q • a) =
       QuotientGroup.mk' (cyclicDifference p V s).range a := by
   let D := (cyclicDifference p V s).range
-  let : MulAction.QuotientAction (G ⧸ V) D :=
-    { inv_mul_mem := fun q x y h => by
-        obtain ⟨b, hb⟩ := h
-        refine ⟨q • b, ?_⟩
-        rw [cyclicDifference_smul p V s hs, hb, smul_mul', smul_inv'] }
+  let := MonoidHom.quotientAction_range (cyclicDifference p V s) (cyclicDifference_smul p V s hs)
   have hfixed : (s : G ⧸ V) • (a : abelianizationProP p G V ⧸ D) = a := by
     rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
     have hmem : cyclicDifference p V s a ∈ D := ⟨a, rfl⟩

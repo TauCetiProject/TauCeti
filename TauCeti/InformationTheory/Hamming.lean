@@ -9,8 +9,9 @@ public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -35,9 +36,10 @@ Two words that agree on a finite set `s` of coordinates are at distance at most
 `Fintype.card ι - #s` (`TauCeti.hammingDist_le_card_sub_card_of_restrict_eq`).
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
-union split as sums over the two coordinate types. Weight also splits over a retained coordinate
-set and its complement. These identities let constructions assembled from independent coordinate
-blocks reduce their Hamming data to the data of the blocks.
+union split as sums over the two coordinate types, and that on `Fin (n + 1)` they split off the
+first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
+over a retained coordinate set and its complement. These identities let constructions assembled
+from independent coordinate blocks reduce their Hamming data to the data of the blocks.
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
 coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
@@ -312,6 +314,23 @@ theorem hammingNorm_sumElim {A : Type*} [Fintype ι] [Fintype κ] [DecidableEq A
     (x : ι → A) (y : κ → A) :
     hammingNorm (Sum.elim x y) = hammingNorm x + hammingNorm y :=
   hammingNorm_sumRec (β := fun _ ↦ A) x y
+
+/-- The Hamming distance between two words on `Fin (n + 1)` is the distance between their tails,
+plus one if their first letters differ. -/
+theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, DecidableEq (X i)]
+    (a b : X 0) (x y : ∀ i : Fin n, X i.succ) :
+    hammingDist (Fin.cons a x : ∀ i, X i) (Fin.cons b y) =
+      hammingDist x y + if a = b then 0 else 1 := by
+  simp only [hammingDist, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = b <;> simp [h, add_comm]
+
+/-- The Hamming weight of a word on `Fin (n + 1)` is the weight of its tail, plus one if its first
+letter is nonzero. -/
+theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i)]
+    [∀ i, DecidableEq (X i)] (a : X 0) (x : ∀ i : Fin n, X i.succ) :
+    hammingNorm (Fin.cons a x : ∀ i, X i) = hammingNorm x + if a = 0 then 0 else 1 := by
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = 0 <;> simp [h, add_comm]
 
 /-- Hamming weight splits over a retained coordinate set and its complement. -/
 theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fintype ι]

@@ -68,10 +68,8 @@ image of `e.functor.obj N` under the map induced by the inclusion `N ⟶ M`. -/
 @[simp]
 theorem submoduleOrderIso_apply (M : ModuleCat.{v} A) (N : Submodule A M) :
     e.submoduleOrderIso M N = LinearMap.range (e.functor.map (ModuleCat.ofHom N.subtype)).hom := by
-  have hRange : ∀ S : Subobject (e.functor.obj M),
-      ModuleCat.subobjectModule (e.functor.obj M) S = LinearMap.range S.arrow.hom := fun _ ↦ rfl
   rw [submoduleOrderIso, OrderIso.trans_apply, OrderIso.trans_apply,
-    ModuleCat.subobjectModule_symm_apply, subobjectOrderIso_mk, hRange,
+    ModuleCat.subobjectModule_symm_apply, subobjectOrderIso_mk, ModuleCat.subobjectModule_apply,
     ← Subobject.underlyingIso_hom_comp_eq_mk, ModuleCat.hom_comp,
     LinearMap.range_comp_of_range_eq_top _ (ModuleCat.range_eq_top_of_epi _)]
 

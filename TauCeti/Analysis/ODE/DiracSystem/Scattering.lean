@@ -427,6 +427,16 @@ theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
   diracScatteringMatrix_congr_ae (ae_of_all _ fun _ hu ↦ indicator_of_mem
     (Ioc_subset_Icc_self (uIoc_of_le ht ▸ hu)) q) z
 
+/-- **Truncation.** `a(t, ·)` of `q` at time `t ≥ 0` is that of the truncation `1_{[0, t]} q`. -/
+theorem diracScatteringA_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracScatteringA ((Icc 0 t).indicator q) t z = diracScatteringA q t z := by
+  rw [diracScatteringA_def, diracScatteringA_def, diracScatteringMatrix_indicator ht]
+
+/-- **Truncation.** `b(t, ·)` of `q` at time `t ≥ 0` is that of the truncation `1_{[0, t]} q`. -/
+theorem diracScatteringB_indicator (ht : 0 ≤ t) (z : ℂ) :
+    diracScatteringB ((Icc 0 t).indicator q) t z = diracScatteringB q t z := by
+  rw [diracScatteringB_def, diracScatteringB_def, diracScatteringMatrix_indicator ht]
+
 /-- The reflection formulas for the top row, for a potential integrable on `[0, t]` with
 `t ≥ 0`. -/
 private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)

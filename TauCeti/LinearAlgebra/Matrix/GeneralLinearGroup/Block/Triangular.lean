@@ -41,6 +41,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   subgroup for any ideal `I`.
 * `TauCeti.parahoricSubgroup_le_of_lt_imp_lt`: monotonicity of `parahoricSubgroup` under
   refinements of the labelling.
+* `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
+  upper triangular subgroup.
+* `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 
@@ -179,6 +182,17 @@ theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearO
 theorem leviSubgroup_le_parahoricSubgroup [LinearOrder α] (I : Ideal R) :
     leviSubgroup τ R ≤ parahoricSubgroup τ I := fun _ hg ↦
   (mem_parahoricSubgroup τ I).2 fun i j hij ↦ hg i j hij.ne ▸ I.zero_mem
+
+variable {τ} in
+/-- The Levi subgroup `leviSubgroup τ R` is contained in `blockTriangularGroup R τ`. -/
+theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
+    leviSubgroup τ R ≤ blockTriangularGroup R τ :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+/-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
+theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
+    diagGL t ∈ leviSubgroup τ R :=
+  (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]

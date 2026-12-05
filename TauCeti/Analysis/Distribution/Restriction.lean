@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SmulLeft
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Restriction of distributions to open subsets
@@ -114,12 +115,7 @@ as `T` with the extension of `ψ` by zero. -/
 @[simp]
 theorem complexPairing_restrictCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', ℂ)) :
     (restrictCLM T).complexPairing ψ = T.complexPairing (TestFunction.monoCLM ℝ ψ) := by
-  have hpart (L : ℂ →L[ℝ] ℝ) :
-      TestFunction.postcompCLM (𝕜 := ℝ) L (TestFunction.monoCLM ℝ ψ : 𝓓^{n}(Ω, ℂ)) =
-        TestFunction.monoCLM ℝ (TestFunction.postcompCLM (𝕜 := ℝ) L ψ) := by
-    ext x
-    by_cases h : Ω' ≤ Ω <;> simp [h]
-  simp [complexPairing_apply, hpart]
+  simp [complexPairing_apply, TestFunction.postcompCLM_monoCLM]
 
 /-- A distribution restricts to zero on an open neighbourhood `Ω' ≤ Ω` of each point of `Ω`
 outside its support. -/

@@ -121,10 +121,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
       (∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ε ∩ Ω, ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u n) y) →
@@ -172,7 +168,7 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants
       (fun z hz x _ ↦ hLtT z hz x) (fun z _ ↦
         ⟨_, (h₀.cappedAlmostComplex J hJ 1 T
           (equivRealProdCLM.symm z)).almostComplexStructureAt_apply⟩)
-  refine ⟨κ, hκ, fun z₀ Ω R u v δ m r hΩ hΩD hz₀ hδ hr hR2 hRT hu hfl hint hconc hv hm ↦ ?_⟩
+  refine ⟨κ, hκ, fun z₀ Ω R u v δ m r hΩ hΩD hz₀ hδ hr hR2 hRT hu hfl hconc hv hm ↦ ?_⟩
   -- On `S_T` the solutions solve the Floer equation of the pair-of-pants data, whose energy
   -- densities are those of the comparison data there.
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hconv, hw, -, hhol, hκw, hwle⟩ :=
@@ -181,9 +177,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pants
         ((hu n).contMDiffOn.of_le (by simp))
         (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono hΩD subset_rfl))
         (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono hΩD subset_rfl)))
-      (fun n ↦ (hint n).integrableOn.congr_fun (fun y hy ↦
-        ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (hR2 n) (hRT n)
-          (hD₀T (hΩD hy)) _) hΩ.measurableSet)
       (fun n y hy ↦ ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation
         h₀ (hR2 n) (hRT n) (hD₀T (hΩD hy)) (hfl n y))
       hconc hv hm
@@ -228,10 +221,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cap
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
       (∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ε ∩ Ω, ω.floerEnergyDensity
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
@@ -283,7 +272,7 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cap
       (fun z hz x _ ↦ hLt z hz x) (fun z _ ↦
         ⟨_, (h₀.cappedAlmostComplex J hJ 1 0
           (equivRealProdCLM.symm z)).almostComplexStructureAt_apply⟩)
-  refine ⟨κ, hκ, fun z₀ Ω R u v δ m r hΩ hΩD hΩq hz₀ hδ hr hR2 hu hfl hint hconc hv hm ↦ ?_⟩
+  refine ⟨κ, hκ, fun z₀ Ω R u v δ m r hΩ hΩD hΩq hz₀ hδ hr hR2 hu hfl hconc hv hm ↦ ?_⟩
   have hHs1 (p : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H p)) :=
     (hHs p).of_le (by norm_num)
   have hu' (n : ℕ) := (hu n).comp (q.contDiff_realChart_endShift (R n - 1)).contMDiff
@@ -295,8 +284,6 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cap
         ((hu' n).contMDiffOn.of_le (by simp))
         (fun α ↦ (hX 1 α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
         (fun α ↦ (hX Complex.I α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)))
-      (fun n ↦ (integrableOn_floerEnergyDensity_image_endShift_iff ω hH hHs1 (hR2 n)
-        hΩ.measurableSet hΩq fun w _ ↦ (hu n).mdifferentiable (by simp) _).1 (hint n).integrableOn)
       (fun n y hy ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift h₀ (hJp q) hH
         hHs1 (hR2 n) (hΩq y hy) ((hu n).mdifferentiable (by simp) _) (hfl n _))
       hconc hv hm
@@ -310,7 +297,7 @@ the three PSS planes, there are a threshold `δ > 0`, quanta `κ z > 0` for the 
 quanta `κ'_q z > 0` for the cap of the PSS plane at each end `q` with the following property. Let
 `uₖ` be smooth maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the
 Floer equation of the comparison family at parameters `Rₖ ≥ 2` with `T < Rₖ + 1`, with integrable
-energy density and curvature term, and symplectic area `∫ uₖ^* ω ≤ A`, and let `Ω ⊆ D₀` and
+symplectic area density and area `∫ uₖ^* ω ≤ A`, and let `Ω ⊆ D₀` and
 `Ω'_q ⊆ D_q` be open windows as in that theorem. Then there are a subsequence `φ`, finite sets
 `Z ⊆ Ω` and `Z'_q ⊆ Ω'_q` of bubbling points, limits `v` and `v'_q` and masses `m` and `m'_q` for
 which all the conclusions of that theorem hold, and moreover:
@@ -365,14 +352,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cappedComparison_l
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -484,9 +466,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cappedComparison_l
   choose κ' hκ' hbub' using fun q ↦ exists_pos_forall_exists_rescale_lintegral_eval₂_le_cap hω h₀
     hJ hJp hJs hH hHs q he he_inj hc (hJc q) (hLs q) (hLt q)
   refine ⟨δ, hδ, κ, κ', hκ, hκ',
-    fun Ω Ω' R u A hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea ↦ ?_⟩
+    fun Ω Ω' R u A hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea ↦ ?_⟩
   obtain ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hcap,
-    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hint hcurv harea
+    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hΩ'q hR2 hRT hu hfl hA harea
   refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hcap,
     hsum, fun z hz ↦ ?_, fun q z hz ↦ ?_⟩
   -- Small punctured discs about a bubbling point avoid the other bubbling points of its piece, so
@@ -494,13 +476,13 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_cappedComparison_l
   · obtain ⟨r, hr, -, hrZ⟩ :=
       exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZ hz)
     exact hbub hΩ hΩD (hZ hz) hδ hr (fun k ↦ hR2 (φ k)) (fun k ↦ (hRT (φ k)).le)
-      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) (hconc z hz)
+      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (hconc z hz)
       (hvint.mono_set hrZ) (hm z hz)
   · obtain ⟨hZ', hconc', -, -, -, -, -, hvint', -, hm'⟩ := hcap q
     obtain ⟨r, hr, -, hrZ⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff
       (hΩ' q) (Z' q).finite_toSet (hZ' hz)
     exact hbub' q (hΩ' q) (hΩ'D q) (hΩ'q q) (hZ' hz) hδ hr (fun k ↦ hR2 (φ k))
-      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) (hconc' z hz)
+      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (hconc' z hz)
       (hvint'.mono_set hrZ) (hm' z hz)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

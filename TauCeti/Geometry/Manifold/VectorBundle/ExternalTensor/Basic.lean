@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 /-!
 # External tensor products of vector bundles
@@ -22,11 +23,14 @@ modelled on the projective tensor product of the model fibres, and a `C^n` vecto
 
 For sections `s` of `V` and `t` of `W`, the section `(x, y) ↦ s x ⊗ t y` of `V ⊠ W`
 (`ContMDiffSection.externalTensor`, and `TauCeti.ExternalTensor.contMDiff_totalSpace_tmul` for
-its total-space form) is `C^n` when `s` and `t` are, and it is supported in the product of their
-supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
+its total-space form) is `C^n` when `s` and `t` are, and differentiable at `(x, y)` when `s` is at
+`x` and `t` at `y` (`TauCeti.ExternalTensor.mdifferentiableAt_totalSpace_tmul`), and it is
+supported in the product of their supports (`ContMDiffSection.tsupport_externalTensor_subset`).
+Its regularity is
 read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
-transition maps of `V` and `W`.
+transition maps of `V` and `W`. Likewise the local frame of that trivialization consists of the
+pure tensors of the local frames of `V` and `W` (`Bundle.Trivialization.localFrame_externalTensor`).
 
 External tensor products are the coefficient bundles of distributional kernels: an operator from
 sections of `W` to distributional sections of a bundle over `M` has a kernel on `M × N` whose
@@ -251,6 +255,22 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
   -- definition, so both sides are the same pure tensor.
   rfl
 
+variable (t t') in
+/-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
+frame of `V ⊠ W` induced by `t.externalTensor 𝕜 t'` and the basis `bᵢ ⊗ b'ⱼ` of the model fibre
+consists of the pure tensors `tᵢ ⊠ t'ⱼ` of the local frames of `t` and `t'`. -/
+theorem localFrame_externalTensor {ι κ : Type*} (b : Module.Basis ι 𝕜 F)
+    (b' : Module.Basis κ 𝕜 G) {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet) (k : ι × κ) :
+    (t.externalTensor 𝕜 t').localFrame (ProjectiveTensor.basis b b') k p =
+      (t.localFrame b k.1 p.1 ⊗ₜ[𝕜] t'.localFrame b' k.2 p.2 : ExternalTensor 𝕜 V W p) := by
+  have hp' : p ∈ (t.externalTensor 𝕜 t').baseSet := by
+    rwa [baseSet_externalTensor]
+  rw [localFrame_apply_of_mem_baseSet _ _ hp', localFrame_apply_of_mem_baseSet _ _ hp.1,
+    localFrame_apply_of_mem_baseSet _ _ hp.2]
+  simp only [basisAt, Module.Basis.map_apply, linearEquivAt_symm_apply,
+    ProjectiveTensor.basis_apply]
+  exact externalTensor_symm_apply_tmul hp _ _
+
 end Bundle.Trivialization
 
 namespace TauCeti.ExternalTensor
@@ -360,5 +380,21 @@ theorem _root_.TauCeti.ExternalTensor.contMDiff_totalSpace_tmul {s : Π x : M, V
       (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
         (s q.1 ⊗ₜ[𝕜] t q.2)) := by
   simpa using (externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
+
+/-- For a section `s` of `V` differentiable at `p.1` and a section `t` of `W` differentiable at
+`p.2`, the section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is differentiable at `p`. -/
+theorem _root_.TauCeti.ExternalTensor.mdifferentiableAt_totalSpace_tmul {s : Π x : M, V x}
+    {t : Π y : N, W y} {p : M × N} (hs : MDiffAt (T% s) p.1) (ht : MDiffAt (T% t) p.2) :
+    MDifferentiableAt (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
+        (s q.1 ⊗ₜ[𝕜] t q.2)) p :=
+  -- The factors `q ↦ s q.1` and `q ↦ t q.2` are sections of the pullbacks of `V` and `W` along
+  -- the projections, whose tensor product is `V ⊠ W`.
+  MDifferentiableAt.tmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
+    (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
+    (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.fst
+      (hs.comp p mdifferentiableAt_fst))
+    (Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt ContinuousMap.snd
+      (ht.comp p mdifferentiableAt_snd))
 
 end ContMDiffSection

@@ -45,6 +45,8 @@ power.
   for a basis indexed by `Fin n`.
 * `Module.Basis.exteriorPowerTopEquiv_map` gives the scalar coordinate formula for every
   endomorphism in this identification.
+* `Module.Basis.isUnit_apply_ιMulti`: every trivialisation of the degree-`n` exterior power
+  sends the exterior product of a basis indexed by `Fin n` to a unit.
 * `LinearMap.map_exteriorPower_finrank_eq_det_smul` gives the action in degree `Module.finrank`
   as its determinant, and `LinearMap.ιMulti_comp_eq_det_smul` the same on exterior products in the
   exterior algebra.
@@ -53,12 +55,20 @@ power.
 * `exteriorPower.ιMulti_sum_smul` and `AlternatingMap.map_sum_smul`: replacing a family of `n`
   vectors by its combinations with the rows of a square matrix `A` multiplies its exterior
   product, and the value of every alternating map on it, by `det A`.
+* `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
+  columns of a matrix in terms of `k × k` minors, via the standard exterior-power basis.
 
 ## References
 
 The results use Mathlib's exterior-power basis from `Mathlib.LinearAlgebra.ExteriorPower.Basis`,
 by Sophie Morel and Daniel Morrison, and the determinant of a family against a basis from
 `Mathlib.LinearAlgebra.Determinant`.
+
+`AlternatingMap.map_col_eq_sum_det_submatrix` ports and generalizes
+`New.alternatingMap_eq_sum_minors` from `src/Lib/General/LinearAlgebra/MinorProducts.lean` of the
+shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+(Apache 2.0), to arbitrary `R`-module codomains.
 -/
 
 public section
@@ -217,6 +227,15 @@ lemma _root_.Module.Basis.exists_smul_ιMulti_eq (b : Module.Basis (Fin n) R M) 
   ⟨b.exteriorPowerTopEquiv x, by
     rw [← Module.Basis.exteriorPowerTopEquiv_symm_apply, LinearEquiv.symm_apply_apply]⟩
 
+/-- Every trivialisation of the degree-`n` exterior power sends the exterior product of a basis
+indexed by `Fin n` to a unit. This is the `ιMulti` form of Mathlib's
+`exteriorPower.isUnit_apply_topVector`, for any degree `n` carrying a basis. -/
+lemma _root_.Module.Basis.isUnit_apply_ιMulti (b : Module.Basis (Fin n) R M)
+    (d : ⋀[R]^n M ≃ₗ[R] R) : IsUnit (d (ιMulti R n ⇑b)) := by
+  obtain ⟨r, hr⟩ := b.exists_smul_ιMulti_eq (d.symm 1)
+  refine .of_mul_eq_one_right r ?_
+  rw [← smul_eq_mul, ← map_smul, hr, LinearEquiv.apply_symm_apply]
+
 /-- For a basis indexed by `Fin n`, the trace of the induced endomorphism on the degree-`n`
 exterior power is the determinant. -/
 theorem _root_.Module.Basis.trace_map_exteriorPower_top
@@ -302,6 +321,40 @@ theorem map_sum_smul (f : M [⋀^Fin n]→ₗ[R] N) (A : Matrix (Fin n) (Fin n) 
     f (fun j ↦ ∑ i, A j i • v i) = A.det • f v := by
   rw [← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, exteriorPower.ιMulti_sum_smul,
     map_smul, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
+
+end AlternatingMap
+
+namespace AlternatingMap
+
+/-- Expanding an alternating `k`-form `f` on the columns of `X : Matrix I (Fin k) R` expresses
+`f (fun a ↦ X.col a)` as the sum over all `k`-element subsets `S` of `I` (enumerated in increasing
+order) of the `k × k` minor of `X` on `S` acting on `f` evaluated at the corresponding standard
+basis vectors. -/
+theorem map_col_eq_sum_det_submatrix {I : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype I] [LinearOrder I] {k : ℕ}
+    (f : (I → R) [⋀^Fin k]→ₗ[R] M) (X : Matrix I (Fin k) R) :
+    f (fun a ↦ X.col a) = ∑ S : Set.powersetCard I k,
+      (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det •
+        f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let φ : ⋀[R]^k (I → R) →ₗ[R] M := exteriorPower.alternatingMapLinearEquiv f
+  let v : ⋀[R]^k (I → R) := exteriorPower.ιMulti R k fun a ↦ X.col a
+  let B : Module.Basis (Set.powersetCard I k) R (⋀[R]^k (I → R)) :=
+    (Pi.basisFun R I).exteriorPower k
+  have hcoord (S : Set.powersetCard I k) :
+      B.repr v S = (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det := by
+    rw [exteriorPower.basis_repr_apply, exteriorPower.ιMultiDual_apply_ιMulti,
+      ← Matrix.det_transpose (X.submatrix _ _)]
+    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp
+  have hval (S : Set.powersetCard I k) :
+      φ (B S) = f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
+    simp [φ, B, exteriorPower.ιMulti_family, Function.comp_def]
+  calc
+    f (fun a ↦ X.col a) = φ v := (exteriorPower.alternatingMapLinearEquiv_apply_ιMulti f _).symm
+    _ = φ (∑ S, B.repr v S • B S) := by rw [B.sum_repr]
+    _ = ∑ S, B.repr v S • φ (B S) := by simp only [map_sum, map_smul]
+    _ = _ := Finset.sum_congr rfl fun S _ ↦ by rw [hcoord S, hval S]
 
 end AlternatingMap
 

@@ -25,8 +25,8 @@ one-sided versions), and it determines each factor given the other (`Orientation
 empty basis: the product is the other factor carried into `E × F`
 (`Orientation.reindex_prod_of_left_eq_zero`, `Orientation.reindex_prod_of_right_eq_zero`).
 
-Lower triangular shears preserve every orientation of a finite-dimensional product over an
-ordered field (`Orientation.map_skewProd_refl`).
+Lower and upper triangular shears preserve every orientation of a finite-dimensional product over
+an ordered field (`Orientation.map_skewProd_refl`, `Orientation.map_shear`).
 
 Exchanging factors of dimensions `m` and `n` multiplies a product orientation by `(-1) ^ (m * n)`
 (`Orientation.map_prodComm_prod`): the exchange moves each of the `m` basis vectors of the first
@@ -513,6 +513,16 @@ theorem map_skewProd_refl {K V W : Type*} [Field K] [LinearOrder K] [IsStrictOrd
   (Orientation.map_eq_iff_det_pos _ _ h).2 (by
     rw [← LinearEquiv.coe_det, LinearEquiv.det_skewProd]
     simp)
+
+/-- An upper triangular shear `(v, w) ↦ (v + f w, w)` preserves every orientation of the product,
+including empty factors. -/
+theorem map_shear {K V W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    [AddCommGroup W] [Module K W] [FiniteDimensional K W] {ι : Type*} [Fintype ι]
+    (f : W →ₗ[K] V) (o : Orientation K (V × W) ι)
+    (h : Fintype.card ι = finrank K (V × W)) :
+    Orientation.map ι f.shear o = o :=
+  (Orientation.map_eq_iff_det_pos _ _ h).2 (by rw [LinearMap.det_coe_shear]; exact one_pos)
 
 end Field
 

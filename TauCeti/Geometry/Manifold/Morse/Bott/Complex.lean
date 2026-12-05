@@ -102,7 +102,10 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
-  (`TauCeti.BottChainData.differential_ofBoundary_apply`).
+  (`TauCeti.BottChainData.differential_ofBoundary_apply`). More generally the Bott differential is
+  the internal boundary on a component into which every pushforward vanishes, and the boundary
+  itself when moreover its negative-normal rank is even
+  (`TauCeti.BottChainData.differential_apply_of_forall_pushforward_eq_zero_of_even`).
 * `TauCeti.BottChainData.ofDifferential`: the Bott data of a square-zero endomorphism of
   `∏_C M C` of the shape of a Bott differential, whose Bott differential it is
   (`TauCeti.BottChainData.differential_ofDifferential`).
@@ -765,6 +768,11 @@ theorem reorient_pushforward (C D : ι) :
     (B.reorient ε).pushforward C D = (ε C * ε D) • B.pushforward C D :=
   (rfl)
 
+/-- A reoriented pushforward vanishes exactly when the original one does. -/
+theorem reorient_pushforward_eq_zero_iff (C D : ι) :
+    (B.reorient ε).pushforward C D = 0 ↔ B.pushforward C D = 0 := by
+  rw [reorient_pushforward, smul_eq_zero_iff_eq]
+
 /-- The signed correspondences of the reoriented data are multiplied by `ε C ε D`. -/
 @[simp]
 theorem correspondence_reorient (C D : ι) :
@@ -809,6 +817,17 @@ theorem reorient_pushforward_mem
   rw [reorient_pushforward, LinearMap.smul_apply, reorient_rank]
   exact (S D _).smul_of_tower_mem _ (hpushforward C D j x hx)
 
+/-- Multiplying the chain on each component `C` by the sign `ε C` maps every total-degree piece
+onto itself. -/
+theorem map_totalDegree_piCongrRight (k : ℤ) :
+    (B.totalDegree S k).map
+        (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C) :
+          (∀ C, M C) →ₗ[R] ∀ C, M C) =
+      B.totalDegree S k := by
+  ext x
+  rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap]
+  simp [mem_totalDegree_iff, Submodule.smul_mem_iff']
+
 variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
   (hpushforward : ∀ C D j, ∀ x ∈ S C j,
     B.pushforward C D x ∈ S D (j + bottDegreeShift B.rank C D))
@@ -822,10 +841,7 @@ noncomputable def chainComplexReorientIso :
         (reorient_pushforward_mem ε hpushforward) :=
   B.chainComplexIsoOfLinearEquiv (B.reorient ε) hboundary hpushforward _ _
     (LinearEquiv.piCongrRight fun C ↦ DistribMulAction.toLinearEquiv R (M C) (ε C))
-    (fun k ↦ by
-      ext x
-      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, totalDegree_reorient]
-      simp [mem_totalDegree_iff, Submodule.smul_mem_iff'])
+    (fun k ↦ by rw [totalDegree_reorient, map_totalDegree_piCongrRight])
     (fun x ↦ funext fun D ↦ B.differential_reorient_apply ε x D)
 
 /-- The orientation-change isomorphism negates the chains on the components with `ε C = -1`. -/
@@ -1036,6 +1052,22 @@ theorem differential_ofBoundary_apply (rank dim : ι → ℕ) (boundary : ∀ C,
     (ofBoundary rank dim boundary hboundary).differential x D =
       (rank D : ℤ).negOnePow • boundary D (x D) := by
   simp
+
+/-- If every pushforward into `D` vanishes, the `D`-component of the Bott differential is the
+internal boundary `(-1)^λ_D ∂` of `D`. -/
+theorem differential_apply_of_forall_pushforward_eq_zero {D : ι}
+    (h : ∀ C, B.pushforward C D = 0) (x : ∀ C, M C) :
+    B.differential x D = (B.rank D : ℤ).negOnePow • B.boundary D (x D) := by
+  simp [correspondence_apply, h]
+
+/-- If every pushforward into `D` vanishes and the negative-normal rank of `D` is even, the
+`D`-component of the Bott differential is the boundary `∂` of `D`: the internal sign `(-1)^λ_D` is
+`1`. -/
+theorem differential_apply_of_forall_pushforward_eq_zero_of_even {D : ι}
+    (h : ∀ C, B.pushforward C D = 0) (heven : Even (B.rank D)) (x : ∀ C, M C) :
+    B.differential x D = B.boundary D (x D) := by
+  rw [B.differential_apply_of_forall_pushforward_eq_zero h,
+    Int.negOnePow_even _ (by exact_mod_cast heven), one_smul]
 
 end BottChainData
 

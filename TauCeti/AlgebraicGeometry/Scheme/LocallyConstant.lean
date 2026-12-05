@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Limits
-public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 
 /-!
 # Affine covers from locally constant labels

@@ -394,6 +394,11 @@ theorem grayPartialDiffeomorph_apply (s t : ℝ) (x : M) :
     grayPartialDiffeomorph hc s t x = timeDependentFlowOf α.grayVectorField s t x :=
   timeDependentFlowPartialDiffeomorph_apply _ _ s t x
 
+/-- As a function, Gray's partial isotopy is the time-dependent flow of the Gray vector field. -/
+theorem coe_grayPartialDiffeomorph (s t : ℝ) :
+    ⇑(grayPartialDiffeomorph hc s t) = timeDependentFlowOf α.grayVectorField s t :=
+  funext (grayPartialDiffeomorph_apply hc s t)
+
 /-- The inverse of Gray's partial isotopy from `s` to `t` is the time-dependent flow of the Gray
 vector field from `t` to `s`. -/
 @[simp]
@@ -443,9 +448,7 @@ theorem mpullback_grayPartialDiffeomorph_apply {s t : ℝ} {x : M}
     (contMDiff_grayRate hc).continuous.continuousOn (α.contMDiff.of_le (by simp))
     (fun t _ ↦ mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_grayVectorField (hc t))
     (Set.mem_univ s) (Set.mem_univ t) ((mem_grayPartialDiffeomorph_source_iff hc).1 hx)
-  have hφ (u : ℝ) : ⇑(grayPartialDiffeomorph hc s u) = timeDependentFlowOf α.grayVectorField s u :=
-    funext (grayPartialDiffeomorph_apply hc s u)
-  simpa only [coe_mpullback, hφ] using h
+  simpa only [coe_mpullback, coe_grayPartialDiffeomorph] using h
 
 omit hc in
 /-- **Gray's stability theorem on an interval of times, along a trajectory.** Let `α_t` be a smooth

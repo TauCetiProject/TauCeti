@@ -61,6 +61,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   paths of broken trajectories to those of their images.
 * `morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`:
   the homeomorphism of trajectory spaces keeps the boundary.
+* `morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff`: so does
+  the inverse of the homeomorphism of trajectory spaces between critical points.
 * `morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceConcat`,
   `morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_morseBrokenTrajectorySpaceComp`:
   the homeomorphisms of trajectory spaces commute with the concatenation of broken trajectories
@@ -304,6 +306,25 @@ theorem morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_app
     (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w =
       (hX.morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph hX' hσX c x y).symm w :=
   (rfl)
+
+-- The name shortens `morseBrokenTrajectorySpaceBoundary` to `boundary` to fit the line length.
+/-- **The inverse homeomorphism of trajectory spaces between critical points keeps the
+boundaries**: the preimage under `σ` of a broken trajectory of `X'` is unbroken exactly when the
+trajectory is. -/
+theorem morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+    {x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ)}
+    (w : hX'.morseBrokenTrajectorySpace c (criticalPointsEquivOfComp rfl x)
+      (criticalPointsEquivOfComp rfl y)) :
+    (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y).symm w ∈
+        hX.morseBrokenTrajectorySpaceBoundary c x y ↔
+      w ∈ hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
+        (criticalPointsEquivOfComp rfl y) := by
+  conv_rhs => rw [← Homeomorph.apply_symm_apply
+    (hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y) w,
+    morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_apply]
+  exact
+    (morseBrokenTrajectorySpaceHomeomorphOfDiffeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+      hX hX' hσX _).symm
 
 /-- **The homeomorphism of trajectory spaces commutes with the composition maps**: for critical
 points `x`, `z`, `y` of `f' ∘ σ`, the image under `σ` of a composite through `z` is the composite

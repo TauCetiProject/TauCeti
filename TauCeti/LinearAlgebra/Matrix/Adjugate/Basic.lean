@@ -37,8 +37,9 @@ inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ 
 (`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
-Cramer's rule expresses the determinant of `A` with one row or one column replaced through the
-adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
+Cramer's rule expresses the determinant of `A` with one row replaced by `x` as the dot product of
+the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`).
+Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
 `A` in the direction `B`, read row by row or column by column.
@@ -50,6 +51,29 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 `0`, column `j` of the adjugate is constant
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
+
+Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
+every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
+
+When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
+`Q.det` divides every entry of `Q.adjugate * X`
+(`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), equivalently if and only if every left
+relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
+(`Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd`).
+
+## Provenance
+
+- `RingHom.map_det_eq_zero_of_map_mulVec_eq_zero` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`, generalized to arbitrary non-zero-divisor
+  coordinates.
+- `Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul` and
+  `Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd` are adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
 -/
 
 public section
@@ -166,6 +190,14 @@ theorem mul_mul_transpose_eq_of_mul_eq_smul_one {ι κ : Type*} [Fintype ι] [De
         rw [h₂, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_assoc,
           ← Matrix.transpose_mul, hP'P, Matrix.transpose_one, Matrix.mul_one]
 
+/-- Replacing row `k` of a square matrix `A` with `x` has determinant equal to the dot product of
+the `k`-th column of `A.adjugate` with `x`. -/
+theorem det_updateRow_eq_dotProduct_adjugate {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (k : n) (x : n → R) :
+    (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
+  rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
+    mulVec_transpose, vecMul, dotProduct_comm]
+
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the
 direction `B`. -/
@@ -226,6 +258,48 @@ theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintyp
       congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
   rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
 
+/-- Over a commutative ring `R`, if `Q.det` is a non-zero-divisor, then `Q * L = X` for some
+`L : Matrix d n R` if and only if `Q.det` divides every entry of `Q.adjugate * X`. -/
+theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ i j
+    rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
+      smul_eq_mul]
+    exact dvd_mul_right _ _
+  · choose L hL using h
+    have hadj : Q.adjugate * X = Q.det • of L :=
+      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
+    have hmul : Q.det • (Q * of L) = Q.det • X := by
+      rw [← Matrix.mul_smul, ← hadj, ← Matrix.mul_assoc, mul_adjugate, Matrix.smul_mul,
+        Matrix.one_mul]
+    refine ⟨of L, Matrix.ext fun i j ↦ ?_⟩
+    have hij : Q.det * (Q * of L) i j = Q.det * X i j := by
+      simpa only [Matrix.smul_apply, smul_eq_mul] using
+        congrArg (fun M : Matrix d n R ↦ M i j) hmul
+    exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
+
+/-- If `Q.det` is a non-zero-divisor, then `Q * L = X` for some `L : Matrix d n R` if and only if
+every left relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ fun k ↦ X k j`. -/
+theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔
+      ∀ (l g : d → R), l ᵥ* Q = Q.det • g → ∀ j : n, Q.det ∣ l ⬝ᵥ fun k ↦ X k j := by
+  refine ⟨?_, fun hdvd ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ l g hlg j
+    refine ⟨g ⬝ᵥ fun k ↦ L k j, ?_⟩
+    calc l ⬝ᵥ (fun k ↦ (Q * L) k j)
+        = l ⬝ᵥ (Q *ᵥ fun k ↦ L k j) :=
+          congrArg (l ⬝ᵥ ·) (Matrix.col_mul_eq_mulVec_col (M := Q) (N := L) (i := j))
+      _ = (l ᵥ* Q) ⬝ᵥ fun k ↦ L k j := Matrix.dotProduct_mulVec l Q (fun k ↦ L k j)
+      _ = (Q.det • g) ⬝ᵥ fun k ↦ L k j := by rw [hlg]
+      _ = Q.det * (g ⬝ᵥ fun k ↦ L k j) := by rw [smul_dotProduct, smul_eq_mul]
+  · exact (exists_mul_eq_iff_forall_det_dvd_adjugate_mul hQ).mpr fun i j ↦
+      hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
+        (funext fun k ↦ by
+          rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
+
 end Matrix
 
 namespace Matrix
@@ -254,3 +328,19 @@ theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
    map_mul_eq_smul_one f⟩
 
 end Matrix
+
+namespace RingHom
+
+open scoped Matrix
+
+/-- If a ring homomorphism `ψ : S →+* T` kills every entry of `M *ᵥ s` and maps some coordinate
+`s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`. -/
+theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [CommRing T]
+    [Fintype d] [DecidableEq d] (ψ : S →+* T) {M : Matrix d d S} {s : d → S}
+    (hMs : ∀ k : d, ψ ((M *ᵥ s) k) = 0) {ν : d} (hν : ψ (s ν) ∈ nonZeroDivisors T) :
+    ψ M.det = 0 := by
+  have hmul : M.map ψ *ᵥ (ψ ∘ s) = 0 :=
+    funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
+  exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
+
+end RingHom

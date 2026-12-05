@@ -119,6 +119,34 @@ theorem hom_ofHom {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologica
 `@[simp]`: `ConcreteCategory.ofHom_hom` already proves it. -/
 theorem ofHom_hom (f : X ⟶ Y) : ofHom (S := X.pair) (T := Y.pair) f.hom = f := (rfl)
 
+/-- Converting a composite of morphisms of Huber pairs gives the composite categorical morphism. -/
+@[simp]
+theorem ofHom_comp {A B C : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+    [IsHuberRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+    [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+    {S : Pair A} {T : Pair B} {U : Pair C} (f : Pair.Hom S T) (g : Pair.Hom T U) :
+    ofHom (g.comp f) = ofHom f ≫ ofHom g :=
+  (rfl)
+
+/-- `ofHom` is injective. -/
+@[simp]
+theorem ofHom_inj {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+    [IsHuberRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+    {S : Pair A} {T : Pair B} {f g : Pair.Hom S T} : ofHom f = ofHom g ↔ f = g :=
+  ⟨congrArg Hom.hom, congrArg ofHom⟩
+
+/-- A square of converted morphisms of Huber pairs commutes exactly when the square of morphisms
+of Huber pairs does. -/
+theorem ofHom_comp_eq_ofHom_comp_iff {A B C E : Type u}
+    [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+    [CommRing C] [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C]
+    [CommRing E] [TopologicalSpace E] [IsTopologicalRing E] [IsHuberRing E]
+    {S : Pair A} {T : Pair B} {U : Pair C} {W : Pair E} {f : Pair.Hom S T} {g : Pair.Hom S U}
+    {i : Pair.Hom T W} {j : Pair.Hom U W} :
+    ofHom f ≫ ofHom i = ofHom g ≫ ofHom j ↔ i.comp f = j.comp g := by
+  rw [← ofHom_comp, ← ofHom_comp, ofHom_inj]
+
 /-- Categorical morphisms are equal if their underlying ring homomorphisms agree. -/
 @[ext]
 theorem hom_ext {f g : X ⟶ Y} (h : f.hom.toRingHom = g.hom.toRingHom) : f = g :=

@@ -136,7 +136,7 @@ theorem normalizedIndicator_mul_eq_iff (f : HeckeAlgebra μ) :
           compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hy)]
       · rw [Set.indicator_of_notMem hy, zero_mul,
           compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hy)]
-    rw [hSlice, HaarMeasureWithValues.integral_compactOpenIndicator, smul_eq_mul]
+    rw [hSlice, CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul]
     exact (congrArg (· * _) h.unit_spec.symm).trans (Units.mul_inv_cancel_left h.unit _)
 
 /-- Right multiplication by the normalized indicator fixes precisely the right invariant
@@ -190,7 +190,7 @@ theorem mul_normalizedIndicator_eq_iff (f : HeckeAlgebra μ) :
           hValue, mul_comm]
       · rw [Set.indicator_of_notMem (s := (U : Set G)) (mt hInv.mp hy'), mul_zero,
           compactOpenIndicator_of_notMem (mt hy.mp hy')]
-    rw [hSlice, HaarMeasureWithValues.integral_compactOpenIndicator, μ.apply_smul, smul_eq_mul]
+    rw [hSlice, CompactOpensAddContent.integral_compactOpenIndicator, μ.apply_smul, smul_eq_mul]
     exact (congrArg (· * _) h.unit_spec.symm).trans (Units.mul_inv_cancel_left h.unit _)
 
 /-- For `W ≤ U`, the normalized indicators satisfy `e_U * e_W = e_U`. -/

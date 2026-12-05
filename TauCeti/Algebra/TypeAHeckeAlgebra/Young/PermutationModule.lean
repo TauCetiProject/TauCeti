@@ -394,6 +394,22 @@ theorem youngPermutationModuleEquiv_Tw_smul (μ : YoungDiagram) (σ : Equiv.Perm
         RowStandardTableau.tabloidEquiv_apply]
   exact LinearMap.congr_fun heq v
 
+/-- The permutation-module equivalence at parameter one intertwines the whole Hecke algebra
+with its canonical group-algebra specialization. -/
+theorem youngPermutationModuleEquiv_smul (μ : YoungDiagram)
+    (a : TypeAHeckeAlgebra R (1 : Rˣ) μ.card)
+    (v : youngPermutationModule (R := R) (1 : Rˣ) (shapePartition μ)) :
+    youngPermutationModuleEquiv μ (a • v) =
+      (TauCeti.permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
+        (groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm a)
+        (youngPermutationModuleEquiv μ v) := by
+  classical
+  conv_lhs => rw [← (basisTw (1 : Rˣ) (permCoxeterSystem μ.card)).sum_repr a]
+  conv_rhs => rw [← (basisTw (1 : Rˣ) (permCoxeterSystem μ.card)).sum_repr a]
+  simp only [Finset.sum_smul, smul_assoc, map_sum, map_smul, coe_basisTw,
+    youngPermutationModuleEquiv_Tw_smul (R := R) μ, groupAlgebraEquiv_Tw,
+    Representation.asAlgebraHom_single_one, LinearMap.sum_apply, LinearMap.smul_apply]
+
 end CommRing
 
 end TauCeti.TypeAHeckeAlgebra

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Range
+import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 
 /-!
 # The homological spectral sequence of a filtered space
@@ -36,6 +38,24 @@ Its differentials are `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}`, and
   identified with the homology of `Y` by `TauCeti.chainFiltrationAbutmentIso`, and the pieces of
   its filtration with these images by
   `TauCeti.range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom`.
+* **Convergence to the homology of the space.** With coefficients in a module `M` over a ring, if
+  `X a = ∅` and `X b = Y`, then on every page `r ≥ 1` with `p - r ≤ a` and `b ≤ p + r - 1`, the
+  object `E^r_{p,q}` is the quotient `F_p H_{p+q}(Y; M) / F_{p-1} H_{p+q}(Y; M)` of the images in
+  `H_{p+q}(Y; M)` of the homologies of `X p` and `X (p - 1)`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite`, described by
+  `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom`). This extends to
+  every position `(p, q)` on every page `r ≥ 1` with `b - a ≤ r`
+  (`TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient`): outside
+  `a < p ≤ b` both sides vanish.
+* **Naturality.** A continuous map `g : Y ⟶ Y'` carrying each `X p` into a member `X' p` of a
+  filtration of `Y'` induces a morphism of homological spectral sequences
+  (`TauCeti.filteredSpaceHomologicalSpectralSequenceMap`), functorial in `g`. On `E¹_{p,q}` it is
+  the map `Hₙ(X p, X (p - 1)) ⟶ Hₙ(X' p, X' (p - 1))` induced by `g`, where `n = p + q`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality`), so if these maps
+  are isomorphisms, the morphism of spectral sequences is an isomorphism
+  (`TauCeti.isIso_filteredSpaceHomologicalSpectralSequenceMap`). A homeomorphism matching the two
+  filtrations induces an isomorphism of homological spectral sequences
+  (`TauCeti.filteredSpaceHomologicalSpectralSequenceIso`).
 
 For the sublevels `X p = {f ≤ a p}` of a function, cut at the levels `a p`, the first page holds
 the relative homology of the bands `(M_{a p}, M_{a (p - 1)})`, indexed by the position `p` of the
@@ -169,5 +189,238 @@ def filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite {a b : ℤ} (
       cokernel ((filteredSpaceSpectralObject R hX).abutmentFiltrationMap (p - 1) (-(p + q))) :=
   CochainComplex.homologicalFiltrationSpectralSequencePageXIsoGradedOfFinite _ _
     (singularChainFiltration_eq_bot R ha) (chainFiltration_eq_top _ hb) r hr p q hra hrb
+
+
+section ImageFiltration
+
+variable {k : Type w} [Ring k]
+
+/-- **The homological spectral sequence of a finite filtration of a space converges to the
+homology of the space.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with
+`p - r ≤ a` and `b ≤ p + r - 1`, the object `E^r_{p,q}` is `F_p Hₙ(Y; M) / F_{p-1} Hₙ(Y; M)`,
+where `n = p + q` and `F_p Hₙ(Y; M)` is the image of the map `Hₙ(X p; M) ⟶ Hₙ(Y; M)` induced by the
+inclusion; the quotient is taken inside `F_p Hₙ(Y; M)`. This is
+`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`, with the graded piece of
+the abutment written inside the homology of `Y`. -/
+def filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite (M : ModuleCat.{w} k)
+    (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r)
+    (p q : ℤ) (hra : p - r ≤ a) (hrb : b ≤ p + r - 1) (n : ℕ) (hn : p + q = n) :
+    ((filteredSpaceHomologicalSpectralSequence M hX).page r).X (p, q) ≅
+      ModuleCat.of k (LinearMap.range
+          (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom ⧸
+        (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X (p - 1))).map) M n).hom).comap
+          (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom).subtype) :=
+  filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite M hX ha hb r hr p q hra hrb ≪≫
+    eqToIso (by rw [hn]) ≪≫
+    ModuleCat.cokernelIsoQuotientOfInjective _
+      ((filteredSpaceSpectralObject M hX).abutmentFiltrationι (p - 1 + 1) (-n) ≫
+        (chainFiltrationAbutmentIso ((singularChainComplexFunctor _).obj M) hX n).hom)
+      ((ModuleCat.mono_iff_injective _).1 inferInstance)
+      (by rw [range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom,
+        sub_add_cancel])
+      (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
+        range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])
+
+/-- The isomorphism `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite` is
+the composite of `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`, the
+identification of the total degree `p + q` with `n`, and `ModuleCat.cokernelIsoQuotientOfInjective`,
+which sends the class of an element of the abutment to the class of its image in `Hₙ(Y; M)`
+(`ModuleCat.cokernel_π_cokernelIsoQuotientOfInjective_hom`). Its body is not exposed, so other
+modules need this lemma. -/
+lemma filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom (M : ModuleCat.{w} k)
+    (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r)
+    (p q : ℤ) (hra : p - r ≤ a) (hrb : b ≤ p + r - 1) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite M hX ha hb r hr p q hra hrb n
+        hn).hom =
+      (filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite M hX ha hb r hr p q hra
+          hrb).hom ≫ eqToHom (by rw [hn]) ≫
+        (ModuleCat.cokernelIsoQuotientOfInjective
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationMap (p - 1) (-n))
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationι (p - 1 + 1) (-n) ≫
+            (chainFiltrationAbutmentIso ((singularChainComplexFunctor _).obj M) hX n).hom)
+          ((ModuleCat.mono_iff_injective _).1 inferInstance)
+          (by rw [range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom,
+            sub_add_cancel])
+          (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
+            range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])).hom := by
+  simp only [filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite, Iso.trans_hom]
+  -- `simp` leaves the inner composite of `eqToIso` with the quotient isomorphism folded; its `hom`
+  -- is the composite of the `hom`s by definition.
+  rfl
+
+/-- **Finite convergence of the homological spectral sequence of a filtered space, on one page for
+all positions.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with
+`b - a ≤ r`, every object `E^r_{p,q}` is `F_p Hₙ(Y; M) / F_{p-1} Hₙ(Y; M)`, where `n = p + q` and
+`F_p Hₙ(Y; M)` is the image of the map `Hₙ(X p; M) ⟶ Hₙ(Y; M)` induced by the inclusion; the
+quotient is taken inside `F_p Hₙ(Y; M)`. Outside `a < p ≤ b` both sides vanish, since then
+`X (p - 1) = X p`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient
+    (M : ModuleCat.{w} k) (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ)
+    {r : ℤ} (hr : 1 ≤ r) (hrab : b - a ≤ r) (p q : ℤ) (n : ℕ) (hn : p + q = n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence M hX).page r).X (p, q) ≅
+      ModuleCat.of k (LinearMap.range
+          (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom ⧸
+        (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X (p - 1))).map) M n).hom).comap
+          (LinearMap.range (SSet.homologyMap
+            (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom).subtype)) := by
+  by_cases hp : a < p ∧ p ≤ b
+  · exact ⟨filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite M hX ha hb r hr p q
+      (by lia) (by lia) n hn⟩
+  -- Otherwise `X (p - 1)` and `X p` are both empty or both all of `Y`, and both sides vanish.
+  have hX' : X (p - 1) = X p := by
+    rcases not_and_or.1 hp with hp | hp
+    · rw [Set.subset_empty_iff.1 ((hX (by lia : p - 1 ≤ a)).trans ha.subset),
+        Set.subset_empty_iff.1 ((hX (not_lt.1 hp)).trans ha.subset)]
+    · rw [Set.univ_subset_iff.1 (hb.symm.subset.trans (hX (by lia : b ≤ p - 1))),
+        Set.univ_subset_iff.1 (hb.symm.subset.trans (hX (by lia : b ≤ p)))]
+  refine ⟨IsZero.iso ?_ ?_⟩
+  · refine (filteredSpaceHomologicalSpectralSequence M hX).isZero_page_X_of_le le_rfl ?_ r hr
+    refine IsZero.of_iso ?_
+      (filteredSpaceHomologicalSpectralSequenceFirstPageXIso M hX p q (p - 1) p rfl rfl n hn)
+    exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ (subset_refl (X p)) rfl hX' n).2
+      (TopPair.isZero_singularHomology_ofInclusion_self _ (X p) n)
+  · rw [hX', Submodule.comap_subtype_self]
+    exact ModuleCat.isZero_of_subsingleton _
+
+end ImageFiltration
+
+section Naturality
+
+variable {Y' Y'' : TopCat.{w}} {X' : ℤ → Set Y'} (hX' : Monotone X') {X'' : ℤ → Set Y''}
+  (hX'' : Monotone X'') (g : Y ⟶ Y') (hg : ∀ q, Set.MapsTo g (X q) (X' q))
+
+include g hg in
+/-- **The morphism of homological spectral sequences induced by a map of filtered spaces.** A
+continuous map `g : Y ⟶ Y'` carrying each `X p` into `X' p` induces a morphism from the homological
+spectral sequence of the filtration of `Y` by the `X p` to that of the filtration of `Y'` by the
+`X' p`. On the first page it is the map induced by `g` on the relative singular homology of the
+steps (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality`). -/
+def filteredSpaceHomologicalSpectralSequenceMap :
+    filteredSpaceHomologicalSpectralSequence R hX ⟶
+      filteredSpaceHomologicalSpectralSequence R hX' :=
+  CochainComplex.homologicalFiltrationSpectralSequenceMap _ _ _
+    (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g hg)
+
+include g hg in
+/-- `TauCeti.filteredSpaceHomologicalSpectralSequenceMap` is the morphism of homological spectral
+sequences of the chain map induced by `g` on singular chains. -/
+lemma filteredSpaceHomologicalSpectralSequenceMap_def :
+    filteredSpaceHomologicalSpectralSequenceMap R hX hX' g hg =
+      CochainComplex.homologicalFiltrationSpectralSequenceMap _ _ _
+        (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g hg) :=
+  (rfl)
+
+/-- The identity of a filtered space induces the identity of its homological spectral sequence. -/
+@[simp]
+lemma filteredSpaceHomologicalSpectralSequenceMap_id
+    (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
+    filteredSpaceHomologicalSpectralSequenceMap R hX hX (𝟙 Y) h = 𝟙 _ := by
+  refine (CochainComplex.homologicalFiltrationSpectralSequenceMap_congr (f' := 𝟙 _) ?_ _).trans
+    (CochainComplex.homologicalFiltrationSpectralSequenceMap_id _)
+  simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.comp_id,
+    HomologicalComplex.extendMap_id]
+
+/-- A composite of maps of filtered spaces induces the composite of the morphisms of homological
+spectral sequences. -/
+@[reassoc]
+lemma filteredSpaceHomologicalSpectralSequenceMap_comp (g' : Y' ⟶ Y'')
+    (hg' : ∀ q, Set.MapsTo g' (X' q) (X'' q)) (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) :
+    filteredSpaceHomologicalSpectralSequenceMap R hX hX'' (g ≫ g') hgg' =
+      filteredSpaceHomologicalSpectralSequenceMap R hX hX' g hg ≫
+        filteredSpaceHomologicalSpectralSequenceMap R hX' hX'' g' hg' := by
+  refine (CochainComplex.homologicalFiltrationSpectralSequenceMap_congr ?_ _).trans
+    (CochainComplex.homologicalFiltrationSpectralSequenceMap_comp _ _
+      (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g hg)
+      (factors_chainFiltration (𝟙 ((singularChainComplexFunctor A).obj R)) g' hg') _)
+  simp only [CategoryTheory.Functor.map_comp, NatTrans.id_app, Category.comp_id,
+    HomologicalComplex.extendMap_comp]
+
+/-- **The morphism of homological spectral sequences of a map of filtered spaces on the first
+page.** Let `g : Y ⟶ Y'` carry each `X p` into `X' p`. Under the identifications of the first pages
+with relative singular homology (`TauCeti.filteredSpaceHomologicalSpectralSequenceFirstPageXIso`),
+the morphism of homological spectral sequences induced by `g` is, at `(p, q)`, the map
+`Hₙ(X p, X (p - 1)) ⟶ Hₙ(X' p, X' (p - 1))` induced by `g`, where `n = p + q`. -/
+@[reassoc]
+theorem filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality (p q a b : ℤ)
+    (ha : a = p - 1) (hb : b = p) (n : ℕ) (hn : p + q = n) :
+    ((filteredSpaceHomologicalSpectralSequenceMap R hX hX' g hg).hom 1 le_rfl).f (p, q) ≫
+        (filteredSpaceHomologicalSpectralSequenceFirstPageXIso R hX' p q a b ha hb n hn).hom =
+      (filteredSpaceHomologicalSpectralSequenceFirstPageXIso R hX p q a b ha hb n hn).hom ≫
+        TopPair.singularHomologyMap (filteredSpaceStepMap hX hX' g hg (by lia)) R n := by
+  rw [filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom,
+    filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom,
+    filteredSpaceHomologicalSpectralSequenceMap_def,
+    CochainComplex.homologicalFiltrationSpectralSequencePageXIso_hom_naturality_assoc,
+    Category.assoc]
+  -- The morphism of spectral sequences on the right is `TauCeti.filteredSpaceSpectralSequenceMap`,
+  -- whose first page is the map of pairs.
+  have h := filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality R hX hX' g hg
+    (1 - 2 * p - q, p - 1) a b ha (by dsimp; lia) _ rfl n (by dsimp; lia)
+  rw [filteredSpaceSpectralSequenceMap_def, chainFiltrationMap_def] at h
+  exact congrArg (_ ≫ ·) h
+
+/-- **The comparison theorem for maps of filtered spaces, in homological indexing.** If a map
+`g : Y ⟶ Y'` carrying each `X p` into `X' p` induces isomorphisms
+`Hₙ(X p, X (p - 1)) ≅ Hₙ(X' p, X' (p - 1))` for every `p` and `n`, then the induced morphism of
+homological spectral sequences is an isomorphism of spectral sequences, so in particular an
+isomorphism on every object of every page `r ≥ 1`. -/
+theorem isIso_filteredSpaceHomologicalSpectralSequenceMap
+    (h : ∀ (p : ℤ) (n : ℕ), IsIso (TopPair.singularHomologyMap
+      (filteredSpaceStepMap hX hX' g hg (by lia : p - 1 ≤ p)) R n)) :
+    IsIso (filteredSpaceHomologicalSpectralSequenceMap R hX hX' g hg) := by
+  refine SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun ⟨p, q⟩ ↦ ?_
+  rcases lt_or_ge (p + q) 0 with hneg | hnn
+  · exact (isZero_filteredSpaceHomologicalSpectralSequence_page_one_X R hX p q hneg).isIso
+      (isZero_filteredSpaceHomologicalSpectralSequence_page_one_X R hX' p q hneg) _
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hnn
+  have e := filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality R hX hX' g hg p q
+    (p - 1) p rfl rfl n hn
+  rw [← Iso.eq_comp_inv] at e
+  have := h p n
+  rw [e]
+  infer_instance
+
+/-- **A homeomorphism of filtered spaces induces an isomorphism of homological spectral
+sequences.** If an isomorphism `e : Y ≅ Y'` in `TopCat` carries each `X p` into `X' p` and its
+inverse carries each `X' p` into `X p`, the morphisms of homological spectral sequences induced by
+`e` and by its inverse are inverse to each other. -/
+def filteredSpaceHomologicalSpectralSequenceIso (e : Y ≅ Y')
+    (he : ∀ q, Set.MapsTo e.hom (X q) (X' q)) (he' : ∀ q, Set.MapsTo e.inv (X' q) (X q)) :
+    filteredSpaceHomologicalSpectralSequence R hX ≅
+      filteredSpaceHomologicalSpectralSequence R hX' where
+  hom := filteredSpaceHomologicalSpectralSequenceMap R hX hX' e.hom he
+  inv := filteredSpaceHomologicalSpectralSequenceMap R hX' hX e.inv he'
+  hom_inv_id := by
+    rw [← filteredSpaceHomologicalSpectralSequenceMap_comp R hX hX' hX _ he _ he'
+      fun q ↦ (he' q).comp (he q)]
+    -- The composite `e.hom ≫ e.inv` is the identity, up to the proof that it preserves `X`.
+    simp only [Iso.hom_inv_id, filteredSpaceHomologicalSpectralSequenceMap_id]
+  inv_hom_id := by
+    rw [← filteredSpaceHomologicalSpectralSequenceMap_comp R hX' hX hX' _ he' _ he
+      fun q ↦ (he q).comp (he' q)]
+    simp only [Iso.inv_hom_id, filteredSpaceHomologicalSpectralSequenceMap_id]
+
+/-- The isomorphism of homological spectral sequences of a homeomorphism of filtered spaces is the
+morphism induced by the homeomorphism. -/
+@[simp]
+lemma filteredSpaceHomologicalSpectralSequenceIso_hom (e : Y ≅ Y')
+    (he : ∀ q, Set.MapsTo e.hom (X q) (X' q)) (he' : ∀ q, Set.MapsTo e.inv (X' q) (X q)) :
+    (filteredSpaceHomologicalSpectralSequenceIso R hX hX' e he he').hom =
+      filteredSpaceHomologicalSpectralSequenceMap R hX hX' e.hom he :=
+  (rfl)
+
+/-- The inverse of the isomorphism of homological spectral sequences of a homeomorphism of filtered
+spaces is the morphism induced by the inverse homeomorphism. -/
+@[simp]
+lemma filteredSpaceHomologicalSpectralSequenceIso_inv (e : Y ≅ Y')
+    (he : ∀ q, Set.MapsTo e.hom (X q) (X' q)) (he' : ∀ q, Set.MapsTo e.inv (X' q) (X q)) :
+    (filteredSpaceHomologicalSpectralSequenceIso R hX hX' e he he').inv =
+      filteredSpaceHomologicalSpectralSequenceMap R hX' hX e.inv he' :=
+  (rfl)
+
+end Naturality
 
 end TauCeti

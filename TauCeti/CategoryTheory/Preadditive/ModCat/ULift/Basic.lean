@@ -14,7 +14,9 @@ import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 # Universe lifting for modules over a preadditive category
 
 The universe lift of a module applies Mathlib's additive group universe lift at every object.
-Its essential image consists of the modules whose values fit in the smaller universe
+The values of a lifted module are identified with the original values by
+`TauCeti.ModCat.uliftFunctorObjEquiv`, which intertwines the two actions.
+The essential image of the lift consists of the modules whose values fit in the smaller universe
 and is closed under quotients. Restricting a lifted representable along `AsSmall.down`
 gives the corresponding representable over `AsSmall`.
 Mathlib's `Functor.essImage.liftFunctor` assembles these small values into a module, and
@@ -43,6 +45,40 @@ def uliftFunctor : ModCat.{w} C ⥤ ModCat.{max t w} C :=
 @[simp]
 theorem uliftFunctor_obj_obj (F : ModCat.{w} C) :
     (uliftFunctor.{w, v, u, t}.obj F).obj = F.obj ⋙ AddCommGrpCat.uliftFunctor.{t, w} := (rfl)
+
+/-- The value of the lifted module at an object is the universe lift of the original value. -/
+noncomputable def uliftFunctorObjEquiv (F : ModCat.{w} C) (X : Cᵒᵖ) :
+    F.obj.obj X ≃+ (uliftFunctor.{w, v, u, t}.obj F).obj.obj X :=
+  AddEquiv.ulift.symm
+
+/-- The lifted module acts on lifted elements by the lift of the original action. -/
+@[simp]
+theorem uliftFunctor_obj_map_uliftFunctorObjEquiv (F : ModCat.{w} C) {X Y : Cᵒᵖ} (f : X ⟶ Y)
+    (x : F.obj.obj X) :
+    (uliftFunctor.{w, v, u, t}.obj F).obj.map f (uliftFunctorObjEquiv F X x) =
+      uliftFunctorObjEquiv F Y (F.obj.map f x) := (rfl)
+
+/-- Lowering an element after the lifted action is the original action on the lowered element. -/
+@[simp]
+theorem uliftFunctorObjEquiv_symm_map (F : ModCat.{w} C) {X Y : Cᵒᵖ} (f : X ⟶ Y)
+    (x : (uliftFunctor.{w, v, u, t}.obj F).obj.obj X) :
+    (uliftFunctorObjEquiv F Y).symm ((uliftFunctor.{w, v, u, t}.obj F).obj.map f x) =
+      F.obj.map f ((uliftFunctorObjEquiv F X).symm x) := (rfl)
+
+/-- A lifted morphism acts on lifted elements by the lift of the original morphism. -/
+@[simp]
+theorem uliftFunctor_map_hom_app_uliftFunctorObjEquiv {F G : ModCat.{w} C} (p : F ⟶ G)
+    (X : Cᵒᵖ) (x : F.obj.obj X) :
+    (uliftFunctor.{w, v, u, t}.map p).hom.app X (uliftFunctorObjEquiv F X x) =
+      uliftFunctorObjEquiv G X (p.hom.app X x) := (rfl)
+
+/-- Lowering an element after a lifted morphism is the original morphism on the lowered
+element. -/
+@[simp]
+theorem uliftFunctorObjEquiv_symm_uliftFunctor_map_hom_app {F G : ModCat.{w} C} (p : F ⟶ G)
+    (X : Cᵒᵖ) (x : (uliftFunctor.{w, v, u, t}.obj F).obj.obj X) :
+    (uliftFunctorObjEquiv G X).symm ((uliftFunctor.{w, v, u, t}.map p).hom.app X x) =
+      p.hom.app X ((uliftFunctorObjEquiv F X).symm x) := (rfl)
 
 instance : (uliftFunctor.{w, v, u, t} (C := C)).Additive := by
   unfold uliftFunctor

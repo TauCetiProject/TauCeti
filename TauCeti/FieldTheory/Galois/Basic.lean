@@ -14,8 +14,12 @@ public import Mathlib.GroupTheory.OrderOfElement
 This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
 * `IsGalois.tower_bot_of_normal`: in a tower `K ⊆ L ⊆ M` with `M / K` Galois and `L / K` normal,
   `L / K` is Galois.
+* `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`: an automorphism `τ` of a finite extension
+  `L / K` is a power of `g` if and only if it is `g ^ p` for some `p < [L : K]`, since
+  `orderOf g ≤ #Aut(L/K) ≤ [L : K]`.
 * Material for a quadratic extension `L / K`: it has at most two automorphisms, so the identity and
-  any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution. A
+  any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution
+  (registered as the instance `Algebra.IsQuadraticExtension.ringHomInvPair`). A
   nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field. Only
   the existence of a nontrivial automorphism (equivalently, `Gal(L/K)` having exactly two elements)
   assumes separability. `Algebra.IsQuadraticExtension.quadraticCharacter` records the resulting
@@ -39,7 +43,8 @@ Adapted from the FLT project (`ImperialCollegeLondon/FLT`,
 `FLT/Mathlib/FieldTheory/Galois/Basic.lean` at `bc2fe8ff7396`, FLT PR #1088,
 Apache 2.0). That file's own header reads `Authors: Kevin Buzzard, Claude`; following this
 repository's convention for adapted material, the upstream authorship is credited here rather
-than in the copyright header. Only the results consumed downstream are adapted here.
+than in the copyright header. Only the results consumed downstream are adapted here;
+`AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow` is not part of the adapted material.
 -/
 
 public section
@@ -54,6 +59,27 @@ theorem IsGalois.tower_bot_of_normal (K L M : Type*) [Field K] [Field L] [Field 
   ⟨⟩
 
 end Tower
+
+section Powers
+
+namespace AlgEquiv
+
+open Module
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
+
+/-- An automorphism `τ` of a finite extension `L / K` is a power of `g` if and only if it is
+`g ^ p` for some `p` below the degree. -/
+theorem mem_zpowers_iff_exists_lt_finrank_eq_pow {g τ : L ≃ₐ[K] L} :
+    τ ∈ Subgroup.zpowers g ↔ ∃ p < finrank K L, τ = g ^ p := by
+  classical
+  refine ⟨fun h ↦ ?_, fun ⟨p, _, hp⟩ ↦ hp ▸ Subgroup.npow_mem_zpowers g p⟩
+  obtain ⟨p, hp, hpτ⟩ := Finset.mem_image.1 (mem_zpowers_iff_mem_range_orderOf.1 h)
+  exact ⟨p, (Finset.mem_range.1 hp).trans_le (orderOf_le_card_univ.trans card_le), hpτ.symm⟩
+
+end AlgEquiv
+
+end Powers
 
 section Quadratic
 
@@ -83,6 +109,14 @@ theorem algEquiv_mul_self (σ : L ≃ₐ[K] L) : σ * σ = 1 := by
   rcases eq_or_ne σ 1 with rfl | hσ
   · exact one_mul 1
   · exact (algEquiv_eq_one_or_eq K L hσ (σ * σ)).resolve_right (by simpa using hσ)
+
+/-- An automorphism of a quadratic extension is its own inverse as a ring homomorphism, by
+`algEquiv_mul_self`. This lets `σ`-sesquilinear constructions requiring
+`RingHomInvPair σ σ` apply to any `σ : Gal(L/K)`. -/
+instance ringHomInvPair (σ : L ≃ₐ[K] L) : RingHomInvPair (σ : L →+* L) (σ : L →+* L) :=
+  have h (x : L) : σ (σ x) = x := by
+    rw [← AlgEquiv.mul_apply, algEquiv_mul_self, AlgEquiv.one_apply]
+  ⟨RingHom.ext h, RingHom.ext h⟩
 
 /-- The nontrivial automorphism of a quadratic extension has order `2`. -/
 theorem orderOf_algEquiv_eq_two {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : orderOf σ = 2 :=

@@ -214,7 +214,6 @@ that `(π / sin πb) F(0, b, w) = 1` for `b ∉ ℤ`; this is `U(0, b, z) = 1` (
 theorem kummerUBracket_zero_left (b w : ℂ) : kummerUBracket 0 b w = sin (π * b) / π := by
   have hM : regularizedHGFun {0} {b} (exp w) = (Gamma b)⁻¹ := by
     simp [regularizedHGFun_of_zero_mem]
-  simp [kummerUBracket_def, hM, neg_add_eq_sub, div_eq_mul_inv, ← mul_inv,
-    Gamma_mul_Gamma_one_sub]
+  simp [kummerUBracket_def, hM, neg_add_eq_sub, div_eq_mul_inv, inv_Gamma_mul_inv_Gamma_one_sub]
 
 end Complex

@@ -110,8 +110,8 @@ theorem eval_refl (φ : A →⋆ₙₐ[𝕜] B) (t : I) : (refl φ).eval t = φ 
 
 /-- Reverse a homotopy using `unitInterval.symmHomeomorph` (`t ↦ 1 - t`). -/
 def symm (H : Homotopy φ₀ φ₁) : Homotopy φ₁ φ₀ where
-  toHom := (ContinuousMap.compNonUnitalStarAlgHom' 𝕜 B
-    unitInterval.symmHomeomorph.toContinuousMap).comp H.toHom
+  toHom := (unitInterval.symmHomeomorph.compNonUnitalStarAlgEquiv' 𝕜 B).toNonUnitalStarAlgHom.comp
+    H.toHom
   toHom_apply_zero a := by simp
   toHom_apply_one a := by simp
 
@@ -340,14 +340,14 @@ theorem Homotopy.apply_eq_zero_iff_of_isIdempotentElem {𝕜 A B : Type*} [Monoi
   -- The norm of the path of idempotents `t ↦ H'.eval t e` never takes the value `2⁻¹`,
   -- but it is continuous and runs from `0` to a value at least `1`.
   have hone : 1 ≤ ‖H'.toHom e 1‖ := by
-    simpa only [Homotopy.toHom_apply_one] using (he.map ψ₁).one_le_norm h1
+    simpa only [Homotopy.toHom_apply_one] using (he.map ψ₁).one_le_norm_iff.2 h1
   obtain ⟨t, ht : ‖H'.toHom e t‖ = 2⁻¹⟩ : (2⁻¹ : ℝ) ∈ Set.range fun t : I => ‖H'.toHom e t‖ :=
     intermediate_value_univ (0 : I) (1 : I) (H'.toHom e).continuous.norm
       ⟨by simp [h0], (by norm_num : (2⁻¹ : ℝ) ≤ 1).trans hone⟩
   have hne : H'.eval t e ≠ 0 := by
     rw [Homotopy.eval_apply, ← norm_ne_zero_iff, ht]
     norm_num
-  have hle := (he.map (H'.eval t)).one_le_norm hne
+  have hle := (he.map (H'.eval t)).one_le_norm_iff.2 hne
   rw [Homotopy.eval_apply, ht] at hle
   norm_num at hle
 

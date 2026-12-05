@@ -164,8 +164,9 @@ theorem contMDiff_scalarDualDensityEquiv (hμ : ∀ x, μ x ≠ 0) :
   exact (h.mono fun x (hx : x ∈ (𝒯₁ a).baseSet ∩ (𝒯 a).baseSet) ↦
     baseSet_trivializationAt_scalarDualDensity_subset a hx.2).smul contMDiffOn_const
 
--- The inverse, stated through `toLinearEquiv` as `BundleTest.mapCLE` expects it.
-private theorem contMDiff_scalarDualDensityEquiv_symm (hμ : ∀ x, μ x ≠ 0) :
+/-- The inverse fibre isomorphism `L ↦ L(1) / μ_x` is smooth on total spaces. It is stated through
+`toLinearEquiv`, the form `BundleTest.mapCLE` expects. -/
+theorem contMDiff_scalarDualDensityEquiv_symm (hμ : ∀ x, μ x ≠ 0) :
     ContMDiff (I.prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, ℝ)) ∞
       (fun p : TotalSpace (ℝ →L[ℝ] ℝ) (fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) ↦
         TotalSpace.mk' ℝ (E := Trivial M ℝ) p.proj

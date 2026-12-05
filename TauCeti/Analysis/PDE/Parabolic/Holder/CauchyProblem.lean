@@ -162,12 +162,11 @@ private theorem exists_norm_le_lineMap (hα₀ : 0 < α) (hα₁ : α < 1) {lam 
     (by
       push_cast
       exact hball (by simpa using K.property.trans hK) (hck.trans hK)) u
-  rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk,
-    spatialTraceL_apply]
+  rw [lineMap_prod_spatialTraceL, ContinuousLinearMap.prod_apply, Prod.norm_mk]
   set P := ‖euclideanParabolicOperatorL hα₁.le
     (AffineMap.lineMap (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) a s)
     (AffineMap.lineMap 0 b s) (AffineMap.lineMap 0 c s) u‖
-  set G := ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖
+  set G := ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖
   refine h.trans ?_
   rw [mul_assoc, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (by linarith [le_max_left P G, le_max_right P G]) hC₀

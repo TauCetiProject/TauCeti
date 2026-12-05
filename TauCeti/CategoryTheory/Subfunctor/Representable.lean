@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
 
 /-!
@@ -84,6 +85,26 @@ theorem unop_yoneda_obj_op_map {B C : Dᵒᵖᵒᵖ} (i : B ⟶ C)
     ((yoneda.obj (Opposite.op A)).map i φ).unop = φ.unop ≫ i.unop.unop := by
   simp only [yoneda_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, unop_comp]
 
+/-- On `yoneda.obj (op A)` over `Dᵒᵖ`, restricting the point `φ.op` along `ψ.op.op` gives
+`(φ ≫ ψ).op`. -/
+theorem yoneda_obj_op_map_op_op {B C : D} (φ : A ⟶ B) (ψ : B ⟶ C) :
+    (yoneda.obj (Opposite.op A)).map ψ.op.op φ.op = (φ ≫ ψ).op := by
+  simp [yoneda_obj_map]
+
+/-- Restricting the point `φ.op` of `yoneda.obj (op A)` along `v.op.op` gives `(φ ≫ v).op`. -/
+theorem yoneda_obj_map_op_op {B C : D} (φ : A ⟶ B) (v : B ⟶ C) :
+    (yoneda.obj (Opposite.op A)).map v.op.op φ.op = (φ ≫ v).op :=
+  Quiver.Hom.unop_inj (unop_yoneda_obj_op_map _ _)
+
+/-- An arrow `v.op` lies in the sieve of the point `φ.op` of `yoneda.obj (op A)` with respect to a
+subfunctor `G` exactly when `φ ≫ v` lies in `G`. -/
+theorem mem_sieveOfSection_op_iff (G : Subfunctor (yoneda.obj (Opposite.op A))) {B C : D}
+    (φ : A ⟶ B) (v : B ⟶ C) :
+    G.sieveOfSection (U := Opposite.op (Opposite.op B)) φ.op v.op ↔
+      (φ ≫ v).op ∈ G.obj (Opposite.op (Opposite.op C)) := by
+  rw [← yoneda_obj_map_op_op]
+  exact Iff.rfl
+
 /-- A point `φ : A' ⟶ B` lies in the preimage of `G` along `yoneda.map ψ.op` exactly when
 `ψ ≫ φ` lies in `G`. -/
 theorem op_mem_preimage_yoneda_map_op_iff {A' : D} (ψ : A ⟶ A')
@@ -107,5 +128,52 @@ theorem homEquiv_comp_val (e : G.toFunctor.RepresentableBy Y) {X X' : C}
     (f : X ⟶ X') (g : X' ⟶ Y) :
     (e.homEquiv (f ≫ g)).val = F.map f.op (e.homEquiv g).val := by
   simpa only [Subfunctor.toFunctor_map_val] using congrArg Subtype.val (e.homEquiv_comp f g)
+
+section Yoneda
+
+variable {D : Type u} [Category.{v} D] {A : D} {G : Subfunctor (yoneda.obj (Opposite.op A))}
+  {Y : Dᵒᵖ} (e : G.toFunctor.RepresentableBy Y)
+
+/-- The universal point `A ⟶ Y.unop` of a representation of a subfunctor of `yoneda.obj (op A)`.
+-/
+def universalPoint : A ⟶ Y.unop := (e.homEquiv (𝟙 Y)).val.unop
+
+/-- The universal point is the element of the subfunctor classified by `𝟙 Y`. -/
+theorem op_universalPoint : e.universalPoint.op = (e.homEquiv (𝟙 Y)).val := (rfl)
+
+/-- A representation of a subfunctor of `yoneda.obj (op A)` sends `v.op` to the point
+`universalPoint e ≫ v`. -/
+theorem homEquiv_op_val {B : D} (v : Y.unop ⟶ B) :
+    (e.homEquiv v.op).val = (e.universalPoint ≫ v).op := by
+  rw [← Category.comp_id v.op, homEquiv_comp_val, ← op_universalPoint]
+  exact Subfunctor.yoneda_obj_map_op_op e.universalPoint v
+
+/-- Morphisms out of the representing object are determined by their composite with the universal
+point. -/
+theorem ext_of_universalPoint_comp {B : D} {v w : Y.unop ⟶ B}
+    (h : e.universalPoint ≫ v = e.universalPoint ≫ w) : v = w :=
+  Quiver.Hom.op_inj <| e.homEquiv.injective <| Subtype.ext <| by
+    rw [homEquiv_op_val, homEquiv_op_val, h]
+
+/-- Every point of the subfunctor factors through the universal point. -/
+theorem exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B)
+    (hφ : φ.op ∈ G.obj (Opposite.op (Opposite.op B))) :
+    ∃ v : Y.unop ⟶ B, e.universalPoint ≫ v = φ :=
+  ⟨(e.homEquiv.symm ⟨φ.op, hφ⟩).unop, Quiver.Hom.op_inj (by
+    rw [← homEquiv_op_val]
+    exact congrArg Subtype.val (e.homEquiv.apply_symm_apply _))⟩
+
+/-- Every composite with the universal point is a point of the subfunctor. -/
+theorem universalPoint_comp_mem {B : D} (v : Y.unop ⟶ B) :
+    (e.universalPoint ≫ v).op ∈ G.obj (Opposite.op (Opposite.op B)) := by
+  rw [← homEquiv_op_val]
+  exact (e.homEquiv v.op).property
+
+/-- The points of the subfunctor are exactly the composites with the universal point. -/
+theorem op_mem_iff_exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B) :
+    φ.op ∈ G.obj (Opposite.op (Opposite.op B)) ↔ ∃ v : Y.unop ⟶ B, e.universalPoint ≫ v = φ :=
+  ⟨e.exists_universalPoint_comp_eq φ, fun ⟨v, hv⟩ ↦ hv ▸ e.universalPoint_comp_mem v⟩
+
+end Yoneda
 
 end CategoryTheory.Functor.RepresentableBy

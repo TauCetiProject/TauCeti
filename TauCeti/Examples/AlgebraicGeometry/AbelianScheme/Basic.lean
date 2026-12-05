@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 
 /-!
 # Tests for abelian schemes

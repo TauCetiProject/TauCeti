@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 import Mathlib.Order.Atoms
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Conjugate subgroups
@@ -37,8 +38,9 @@ that multiplicity.
   `[N_G(H) : H]` gives `[G : H]`.
 * `TauCeti.sum_subgroups_eq_sum_conjugacy`: group a conjugation-invariant sum by subgroup
   conjugacy classes.
-* `Subgroup.exists_map_conj_comap_eq_iff`: the preimages of two subgroups under a group
-  isomorphism are conjugate exactly when the subgroups are.
+* `Subgroup.exists_map_conj_comap_eq_iff_of_surjective`, `Subgroup.exists_map_conj_comap_eq_iff`:
+  the preimages of two subgroups under a surjective group homomorphism, in particular under a
+  group isomorphism, are conjugate exactly when the subgroups are.
 * `Subgroup.exists_map_conj_mem_of_forall_covBy`: descent through maximal subgroups. In a finite
   group, let `P` be a property of subgroups that is inherited by larger subgroups and by
   conjugates. If a family of subgroups contains `⊤` and contains a conjugate of every maximal
@@ -101,26 +103,8 @@ theorem sum_subgroups_eq_sum_conjugacy {G M : Type*} [Group G] [Fintype G]
     ∑ H : Subgroup G, f H =
       ∑ ω : MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G),
         (Subgroup.normalizer (ω.out : Set G)).index • f ω.out := by
-  classical
-  rw [← Fintype.sum_fiberwise
-    (Quotient.mk'' : Subgroup G → MulAction.orbitRel.Quotient (ConjAct G) (Subgroup G))]
-  apply Finset.sum_congr rfl
-  intro ω _
-  have hvalue (H : Subgroup G) (hH : Quotient.mk'' H = ω) : f H = f ω.out := by
-    have hmem : H ∈ MulAction.orbit (ConjAct G) ω.out := by
-      rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq']
-      exact MulAction.orbitRel.Quotient.mem_orbit.mpr hH
-    obtain ⟨g, rfl⟩ := mem_orbit_conjAct_iff.mp hmem
-    exact hf g ω.out
-  have hcard : Nat.card {H : Subgroup G // Quotient.mk'' H = ω} =
-      (Subgroup.normalizer (ω.out : Set G)).index := by
-    rw [Subgroup.index_normalizer_eq_ncard_orbit, ← Nat.card_coe_set_eq]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun H ↦ by
-      rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq']
-      exact MulAction.orbitRel.Quotient.mem_orbit.symm)
-  rw [Finset.sum_congr rfl
-    (fun (H : {H : Subgroup G // Quotient.mk'' H = ω}) _ ↦ hvalue H.val H.property),
-    Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, hcard]
+  rw [MulAction.sum_eq_sum_natCard_orbit_nsmul f fun g H ↦ hf (ConjAct.ofConjAct g) H]
+  simp_rw [Subgroup.index_normalizer_eq_ncard_orbit, Nat.card_coe_set_eq]
 
 end TauCeti
 
@@ -209,21 +193,25 @@ namespace Subgroup
 
 variable {G Γ : Type*} [Group G] [Group Γ]
 
+/-- **Conjugacy of subgroups is pulled back along surjective homomorphisms.** For a surjective
+homomorphism `f : G →* Γ`, the preimages of two subgroups of `Γ` are conjugate in `G` exactly when
+the subgroups themselves are conjugate in `Γ`. -/
+theorem exists_map_conj_comap_eq_iff_of_surjective {f : G →* Γ} (hf : Function.Surjective f)
+    (H K : Subgroup Γ) :
+    (∃ σ : G, (H.comap f).map (MulAut.conj σ : G →* G) = K.comap f) ↔
+      ∃ τ : Γ, H.map (MulAut.conj τ : Γ →* Γ) = K := by
+  refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨f σ, comap_injective hf ((comap_map_conj H f σ).trans hσ)⟩,
+    fun ⟨τ, hτ⟩ ↦ ?_⟩
+  obtain ⟨σ, rfl⟩ := hf τ
+  exact ⟨σ, (comap_map_conj H f σ).symm.trans (congrArg (comap f) hτ)⟩
+
 /-- **Conjugacy of subgroups is pulled back along group isomorphisms.** For an isomorphism
 `e : G ≃* Γ`, the preimages of two subgroups of `Γ` are conjugate in `G` exactly when the
 subgroups themselves are conjugate in `Γ`. -/
 theorem exists_map_conj_comap_eq_iff (e : G ≃* Γ) (H K : Subgroup Γ) :
     (∃ σ : G, (H.comap (e : G →* Γ)).map (MulAut.conj σ : G →* G) = K.comap (e : G →* Γ)) ↔
-      ∃ τ : Γ, H.map (MulAut.conj τ : Γ →* Γ) = K := by
-  have key (σ : G) : (H.comap (e : G →* Γ)).map (MulAut.conj σ : G →* G) =
-      (H.map (MulAut.conj (e σ) : Γ →* Γ)).comap (e : G →* Γ) := by
-    -- The commuting square of conjugation with `e.symm`, conjugating by `e.symm (e σ) = σ`.
-    rw [comap_equiv_eq_map_symm, comap_equiv_eq_map_symm]
-    simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply] using
-      (map_map_conj H (e.symm : Γ →* G) (e σ)).symm
-  have hinj : Function.Injective (comap (e : G →* Γ)) := comap_injective e.surjective
-  refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨e σ, hinj (by rwa [← key])⟩, fun ⟨τ, hτ⟩ ↦ ⟨e.symm τ, ?_⟩⟩
-  rw [key, MulEquiv.apply_symm_apply, hτ]
+      ∃ τ : Γ, H.map (MulAut.conj τ : Γ →* Γ) = K :=
+  exists_map_conj_comap_eq_iff_of_surjective (f := (e : G →* Γ)) e.surjective H K
 
 /-- **Descent through maximal subgroups.** Let `P` be a property of subgroups of a finite group
 `G` that passes to larger subgroups and to conjugates, and let `𝓡` be a family of subgroups

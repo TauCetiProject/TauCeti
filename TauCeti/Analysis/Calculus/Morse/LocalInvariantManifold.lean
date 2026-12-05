@@ -201,8 +201,7 @@ the stable projection, and a radius `r` on which the nonlinear remainder of the 
 negative-gradient field is Lipschitz with a constant `epsilon` small enough both for the
 Lyapunov--Perron machinery and to make the resulting graph constant at most `C`. Given the
 hypothesis `hf` that `f` is `C^(n+1)` at `x`, on the open ball of that radius the remainder is
-uniformly `C^n`, which is what makes the resulting graph maps `C^n`, and the Lyapunov--Perron
-bound `K / (1 - 2 K (2 epsilon) / alpha)` on solutions in terms of their parameter is nonnegative.
+uniformly `C^n`, which is what makes the resulting graph maps `C^n`.
 
 This is the setup shared by the `_of_contDiffAt` graph theorems,
 `IsNondegenerateCriticalPoint.exists_localStableSet_eq_lipschitzGraph_of_contDiffAt` and
@@ -220,11 +219,9 @@ private theorem exists_lyapunovPerronData (h : IsNondegenerateCriticalPoint f x)
       LipschitzOnWith epsilon (fun z ↦ negativeGradientRemainder f x (x + z)) (closedBall 0 r) ∧
       2 * K * (epsilon * 2) < alpha ∧
       2 * K * (epsilon * 2) / alpha * (K / (1 - 2 * K * (epsilon * 2) / alpha)) ≤ C ∧
-      UniformContDiffOn ℝ n (fun z ↦ negativeGradientRemainder f x (x + z)) (ball (0 : E) r) ∧
-      0 ≤ (K : ℝ) / (1 - 2 * K * ((epsilon : ℝ) * 2) / alpha) := by
+      UniformContDiffOn ℝ n (fun z ↦ negativeGradientRemainder f x (x + z)) (ball (0 : E) r) := by
   obtain ⟨K, alpha, hK, halpha, hs, hu⟩ := h.exists_stableProjection_exponential_bounds
   have hK' : (0 : ℝ) < K := by exact_mod_cast hK
-  have halpha' : (0 : ℝ) < alpha := by exact_mod_cast halpha
   have hC' : (0 : ℝ) < C := by exact_mod_cast hC
   let epsilon : ℝ≥0 := alpha * C / (8 * K * (K + C))
   have hepsilon : 0 < epsilon := by
@@ -250,7 +247,7 @@ private theorem exists_lyapunovPerronData (h : IsNondegenerateCriticalPoint f x)
   have hrem' := hrem.mono (closedBall_subset_closedBall (min_le_left r₁ r₂))
   refine ⟨K, alpha, epsilon, r, hr, hs, hu, ?_, hsmall, ?_,
     (hr₂U.mono (ball_subset_closedBall.trans
-      (closedBall_subset_closedBall (min_le_right r₁ r₂)))), ?_⟩
+      (closedBall_subset_closedBall (min_le_right r₁ r₂))))⟩
   · intro z hz w hw
     have hz' : x + z ∈ closedBall x r := by
       simpa only [mem_closedBall, ← dist_add_left x z 0, add_zero] using hz
@@ -272,8 +269,6 @@ private theorem exists_lyapunovPerronData (h : IsNondegenerateCriticalPoint f x)
     rw [heq]
     apply (div_le_iff₀ (by positivity : (0 : ℝ) < 2 * K + C)).2
     nlinarith
-  · have hsmall' : (2 : ℝ) * K * ((epsilon : ℝ) * 2) < alpha := by exact_mod_cast hsmall
-    exact div_nonneg K.coe_nonneg (sub_nonneg.2 ((div_le_one halpha').2 hsmall'.le))
 
 /-- **Confined trajectories at a Morse critical point form a `C^n` Lipschitz graph.** For every
 positive Lipschitz constant `C`, there are positive radii `r` and `rho` such that the initial
@@ -302,7 +297,7 @@ theorem exists_localStableSet_eq_lipschitzGraph_of_contDiffAt
       (∀ y : ℝ → E,
         IsIntegralCurveOn y (fun _ w ↦ (-∇ f) (x + w)) (Ici 0) →
         MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) := by
-  obtain ⟨K, alpha, epsilon, r, hr, hs, hu, hN, hsmall, hC₀, hNn, hbound⟩ :=
+  obtain ⟨K, alpha, epsilon, r, hr, hs, hu, hN, hsmall, hC₀, hNn⟩ :=
     h.exists_lyapunovPerronData hf C hC
   have hN0 := h.negativeGradientRemainder_centered_zero
   have hN' := h.hasFDerivAt_negativeGradientRemainder_centered
@@ -310,8 +305,8 @@ theorem exists_localStableSet_eq_lipschitzGraph_of_contDiffAt
   set N : E → E := fun z ↦ negativeGradientRemainder f x (x + z)
   -- Choose `rho` so that the Lyapunov--Perron solutions with parameters in `closedBall 0 rho`
   -- stay strictly inside the ball of confinement, where the cutoff is invisible.
-  obtain ⟨rho, hrho, hrho_lt⟩ :=
-    exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((epsilon : ℝ) * 2) / alpha))
+  obtain ⟨rho, hrho, hrho_lt, hball⟩ :=
+    exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
   have hset :=
     ContinuousLinearMap.setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image
       (A := -hessianOperator f x) (P := h.stableProjection) (N := N)
@@ -320,9 +315,6 @@ theorem exists_localStableSet_eq_lipschitzGraph_of_contDiffAt
       h.commute_neg_hessianOperator_stableProjection hrho_lt.le
   let g : E → E := ContinuousLinearMap.localStableGraphMap
     (-hessianOperator f x) h.stableProjection N r hs hu hr.le hN hsmall
-  have hball : ∀ v ∈ closedBall (0 : E) rho,
-      (K : ℝ) / (1 - 2 * K * ((epsilon : ℝ) * 2) / alpha) * ‖v‖ < r := fun v hv ↦
-    (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hv) hbound).trans_lt hrho_lt
   refine ⟨r, hr, rho, hrho, g, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hg : LipschitzWith
         (2 * K * (epsilon * 2) / alpha * (K / (1 - 2 * K * (epsilon * 2) / alpha))) g :=
@@ -410,14 +402,14 @@ theorem exists_localUnstableSet_eq_lipschitzGraph_of_contDiffAt
       (∀ y : ℝ → E,
         IsIntegralCurveOn y (fun _ w ↦ (-∇ f) (x + w)) (Iic 0) →
         MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (nhds 0)) := by
-  obtain ⟨K, alpha, epsilon, r, hr, hs, hu, hN, hsmall, hC₀, hNn, hbound⟩ :=
+  obtain ⟨K, alpha, epsilon, r, hr, hs, hu, hN, hsmall, hC₀, hNn⟩ :=
     h.exists_lyapunovPerronData hf C hC
   have hN0 := h.negativeGradientRemainder_centered_zero
   have hN' := h.hasFDerivAt_negativeGradientRemainder_centered
   have hfield_time := neg_gradient_centered_time_eq (f := f) (x := x)
   set N : E → E := fun z ↦ negativeGradientRemainder f x (x + z)
-  obtain ⟨rho, hrho, hrho_lt⟩ :=
-    exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((epsilon : ℝ) * 2) / alpha))
+  obtain ⟨rho, hrho, hrho_lt, hball⟩ :=
+    exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
   have hset :=
     ContinuousLinearMap.setOf_exists_isIntegralCurveOn_Iic_mapsTo_closedBall_eq_image
       (A := -hessianOperator f x) (P := h.stableProjection) (N := N)
@@ -426,9 +418,6 @@ theorem exists_localUnstableSet_eq_lipschitzGraph_of_contDiffAt
       hrho_lt.le
   let g : E → E := ContinuousLinearMap.localUnstableGraphMap
     (-hessianOperator f x) h.stableProjection N r hs hu hr.le hN hsmall
-  have hball : ∀ v ∈ closedBall (0 : E) rho,
-      (K : ℝ) / (1 - 2 * K * ((epsilon : ℝ) * 2) / alpha) * ‖v‖ < r := fun v hv ↦
-    (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hv) hbound).trans_lt hrho_lt
   refine ⟨r, hr, rho, hrho, g, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hg : LipschitzWith
         (2 * K * (epsilon * 2) / alpha * (K / (1 - 2 * K * (epsilon * 2) / alpha))) g :=

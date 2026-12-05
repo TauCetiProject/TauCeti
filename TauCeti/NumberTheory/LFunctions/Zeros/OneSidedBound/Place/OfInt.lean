@@ -66,6 +66,11 @@ theorem isUnit_intCast_q₁_iff (s : ℕ) (a : ℤ) :
     P.placeOfInt s (a ^ k) = P.placeOfInt s a ^ k := by
   simp [placeOfInt_def]
 
+/-- For an odd exponent, the label of minus a power is the power of the negative label. -/
+@[simp] theorem placeOfInt_neg_pow (s : ℕ) (a : ℤ) {k : ℕ} (hk : Odd k) :
+    P.placeOfInt s (-(a ^ k)) = P.placeOfInt s (-a) ^ k := by
+  rw [← P.placeOfInt_pow, hk.neg_pow]
+
 /-- On integers invertible at the base, reduction to any divisor of `q₁` gives the residue. -/
 @[simp] theorem val_unitsMap_placeOfInt_of_isUnit {s m : ℕ} (hm : m ∣ P.q₁ s) {a : ℤ}
     (ha : IsUnit (a : ZMod P.q₀)) : (ZMod.unitsMap hm (P.placeOfInt s a) : ZMod m) = a := by

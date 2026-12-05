@@ -27,10 +27,16 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 
 ## Main results
 
+* `MeasureTheory.Measure.integral_indicator_Iic_one_eq_cdf` identifies the integral of a
+  half-line indicator with the cdf of a real probability measure;
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
 * `MeasureTheory.Measure.memLp_cdf_comp` proves `Lᵖ` membership of a cdf composed with an
   a.e. measurable function on a finite measure space;
 * `MeasureTheory.Measure.cdf_map` computes the cdf of an almost-everywhere measurable pushforward;
+* `MeasureTheory.Measure.measurable_of_measurable_cdf` shows that a family of real probability
+  laws is measurable as soon as its cdf at each point is measurable in the parameter;
+* `MeasureTheory.Measure.integrable_cdf_of_aemeasurable` shows that the cdf at a point of an
+  a.e. measurable family of real probability laws is integrable in the parameter;
 * `ProbabilityTheory.cdf_zero` computes the cdf of the zero measure, and
   `ProbabilityTheory.continuousOn_cdf_zero` shows that it is continuous away from zero;
 * `MeasureTheory.Measure.nonempty_setOf_le_cdf` and `MeasureTheory.Measure.nonempty_setOf_lt_cdf`
@@ -173,6 +179,11 @@ end ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
+/-- The integral of the indicator of `(-∞, x]` under a real probability law is its cdf at `x`. -/
+theorem integral_indicator_Iic_one_eq_cdf (μ : Measure ℝ) [IsProbabilityMeasure μ] (x : ℝ) :
+    ∫ y, (Iic x).indicator (1 : ℝ → ℝ) y ∂μ = cdf μ x := by
+  rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]
+
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
 theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
@@ -182,6 +193,29 @@ theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
     1 (ae_of_all _ fun x => ?_)
   rw [Function.comp_apply, Real.norm_of_nonneg (cdf_nonneg _ _)]
   exact cdf_le_one _ _
+
+/-- A family of real probability laws is measurable, for the Giry measurable structure on
+`Measure ℝ`, as soon as its cdf at each point depends measurably on the parameter: the closed
+rays `Iic x` form a π-system generating the Borel σ-algebra. -/
+theorem measurable_of_measurable_cdf {α : Type*} [MeasurableSpace α] (K : α → Measure ℝ)
+    [∀ a, IsProbabilityMeasure (K a)] (h : ∀ x, Measurable fun a ↦ cdf (K a) x) :
+    Measurable K :=
+  .measure_of_isPiSystem_of_isProbabilityMeasure (borel_eq_generateFrom_Iic ℝ) isPiSystem_Iic <| by
+    simp_rw [forall_mem_range, ← ofReal_cdf]
+    exact fun x ↦ (h x).ennreal_ofReal
+
+/-- The cdf at a point of an a.e. measurable family of real probability laws is integrable in
+the parameter against a finite measure, since it takes values in `[0, 1]`. -/
+theorem integrable_cdf_of_aemeasurable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {K : α → Measure ℝ} (hK : AEMeasurable K μ)
+    (hKprob : ∀ᵐ a ∂μ, IsProbabilityMeasure (K a)) (x : ℝ) :
+    Integrable (fun a ↦ cdf (K a) x) μ := by
+  refine Integrable.of_bound (C := 1) ?_ (ae_of_all _ fun a ↦ ?_)
+  · refine ((measurable_coe (measurableSet_Iic (a := x))).ennreal_toReal.comp_aemeasurable
+      hK).aestronglyMeasurable.congr ?_
+    filter_upwards [hKprob] with a ha
+    simp [cdf_eq_real, measureReal_def]
+  · simp [abs_of_nonneg (cdf_nonneg _ _), cdf_le_one]
 
 /-- The cdf of an almost-everywhere measurable pushforward is the real mass of the preimage of the
 corresponding closed ray. -/

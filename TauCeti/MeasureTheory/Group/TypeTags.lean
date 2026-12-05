@@ -15,8 +15,8 @@ public import Mathlib.Dynamics.Ergodic.Action.Basic
 the algebraic and topological structure of `α` along that renaming, but not the measurable
 structure, so an additive group carrying a Haar measure is not usable as a *multiplicative* group
 with a Haar measure. This file supplies the missing transport: the measurable space, the Borel
-property, the three measure-theoretic size conditions, and left invariance, from which the
-`IsHaarMeasure` instance follows.
+property, measurability of multiplication, measure-theoretic size conditions, and left invariance.
+These transports give the `IsHaarMeasure` instance.
 
 Everything here is definitional — `Multiplicative α` and `α` are the same type, with the same
 topology and the same σ-algebra — so each instance is the corresponding instance on `α`, and
@@ -74,6 +74,20 @@ instance instMeasurableSpaceMultiplicative [m : MeasurableSpace α] :
 σ-algebra of `α`. -/
 instance instBorelSpaceMultiplicative [TopologicalSpace α] [MeasurableSpace α] [h : BorelSpace α] :
     BorelSpace (Multiplicative α) := h
+
+/-- Measurable additive translations on `α` give measurable multiplicative translations on
+`Multiplicative α`. -/
+instance [Add α] [MeasurableSpace α] [MeasurableAdd α] : MeasurableMul (Multiplicative α) :=
+  ⟨measurable_const_add (M := α), measurable_add_const (M := α)⟩
+
+/-- Jointly measurable addition on `α` gives jointly measurable multiplication on
+`Multiplicative α`. -/
+instance [Add α] [MeasurableSpace α] [MeasurableAdd₂ α] : MeasurableMul₂ (Multiplicative α) :=
+  ⟨measurable_add (M := α)⟩
+
+/-- An s-finite measure on `α` remains s-finite on `Multiplicative α`. -/
+instance [MeasurableSpace α] (μ : Measure α) [h : SFinite μ] :
+    SFinite (α := Multiplicative α) μ := h
 
 /-- A probability measure on `α` is a probability measure on `Multiplicative α`. -/
 instance instIsProbabilityMeasureMultiplicative [MeasurableSpace α] (μ : Measure α)

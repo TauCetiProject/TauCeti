@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.Order.SupClosed
 
 /-!
@@ -541,7 +542,8 @@ theorem bijective_dualityMap_of_disjoint {U V : Opens M} (hUV : U ⊔ V = ⊤) (
   have hFh : IsIso Fh := TopCat.isIso_biprodDesc_singularHomologyFunctor_map_of_disjoint
     (X := TopCat.of M) L U.isOpen V.isOpen (by rw [← Opens.coe_sup, hUV, Opens.coe_top])
     (Opens.coe_disjoint.2 hd) q
-  have := (ConcreteCategory.isIso_iff_bijective _).2 (ModuleCat.bijective_biprod_map _ _ hU hV)
+  have := (ConcreteCategory.isIso_iff_bijective _).2
+    ((Concrete.biprod_map_bijective_iff _ _).2 ⟨hU, hV⟩)
   -- The duality maps commute with them, by naturality along the inclusions.
   have hsq : Fc ≫ o.dualityMap hn L p q h =
       biprod.map ((o.comap U.isOpenEmbedding').dualityMap hn L p q h)

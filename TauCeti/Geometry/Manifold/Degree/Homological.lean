@@ -87,6 +87,8 @@ disc.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
   between compact manifolds, with preconnected target, `f_*[M]` is the signed count of preimages
   of a regular value times `[N]`.
+* `Diffeomorph.mapFundamentalClass_toHomologicalOrientation`: an orientation-preserving
+  diffeomorphism of compact manifolds carries `[M]` to `[N]`.
 * `TauCeti.Manifold.Orientation.exists_singularHomologyMap_eq_degreeAtRegularValue_smul`: for a
   `C¹` map between compact connected boundaryless manifolds with any models, `f_* μ` is `±` the
   signed count of preimages of a regular value times `ν`, for any integral fundamental classes `μ`
@@ -318,6 +320,27 @@ theorem mapFundamentalClass_eq_degreeAtRegularValue_smul [CompactSpace M] [Compa
       degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hF).fundamentalClass hF := by
   rw [HomologicalOrientation.mapFundamentalClass_eq_degree_smul _ _ hE hF,
     degree_toHomologicalOrientation hE hF o o' f.continuous.isProperMap hy]
+
+/-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A `C^k`
+diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `N` preconnected, preserving
+the orientations `o` and `o'` at every point, carries the fundamental class of `M` to that of
+`N`. -/
+theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace N] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
+    (o.toHomologicalOrientation hE).mapFundamentalClass hE Φ.toHomeomorph.toContinuousMap =
+      (o'.toHomologicalOrientation hF).fundamentalClass hF := by
+  rcases isEmpty_or_nonempty N with hN | ⟨⟨y⟩⟩
+  · -- Over an empty manifold every class satisfies the local characterization vacuously.
+    exact HomologicalOrientation.eq_fundamentalClass _ _ fun y ↦ isEmptyElim y
+  -- Every value is regular, with the single preimage `Φ.symm y`, where `Φ` preserves orientation.
+  have hfib : ⇑Φ ⁻¹' {y} = {Φ.symm y} :=
+    (Φ.toEquiv.image_symm_eq_preimage {y}).symm.trans Set.image_singleton
+  have hdeg : degreeAtRegularValue o o' Φ y = 1 := by
+    rw [degreeAtRegularValue_eq_ncard fun x _ ↦ hΦ x, hfib, Set.ncard_singleton, Nat.cast_one]
+  refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
+    (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
+  rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
 
 end General
 

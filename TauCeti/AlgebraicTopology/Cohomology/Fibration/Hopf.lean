@@ -35,12 +35,18 @@ indexing:
 * the differential `d₂ : E₂^{0,1} ⟶ E₂^{2,0}`, from the fibre generator `x` to the base
   generator `y`, is an isomorphism
   (`TauCeti.TopCat.isIso_hopfSerreCohomologySpectralSequence_page_two_d`), since its kernel and
-  cokernel are graded pieces of `H¹(S³; M)` and `H²(S³; M)`, which vanish.
+  cokernel are graded pieces of `H¹(S³; M)` and `H²(S³; M)`, which vanish;
+* so the last page `E₃ = E_∞` is the cohomology of `S³`: it vanishes outside the positions
+  `(0, 0)` and `(2, 1)` (`TauCeti.TopCat.isZero_hopfSerreCohomologySpectralSequence_page_three_X`),
+  where it is `H⁰(S³; M)` and `H³(S³; M)`
+  (`TauCeti.TopCat.hopfSerreCohomologySpectralSequenceLastPageXIsoZero`,
+  `TauCeti.TopCat.hopfSerreCohomologySpectralSequenceLastPageXIsoTop`).
 
 This is the cohomological form of the homological computation
-`TauCeti.TopCat.isIso_hopfSerreSpectralSequence_page_three_d`, with the differential reversed. That
-the product `xy ∈ E₂^{2,1}` survives to generate `H³(S³)` needs the multiplicative structure of the
-spectral sequence, which is not treated here.
+`TauCeti.TopCat.isIso_hopfSerreSpectralSequence_page_three_d`, with the differential reversed. The
+object `E₂^{2,1}` survives to `E_∞^{2,1} ≅ H³(S³; M)`; that it is spanned by the product `xy` of
+the two generators needs the multiplicative structure of the spectral sequence, which is not
+treated here.
 
 ## References
 
@@ -208,6 +214,71 @@ lemma hopfSerreCohomologySpectralSequenceSecondPageXIsoTopCellOne_hom
         ModuleCat.ofHom ((ContinuousMap.HomotopyEquiv.refl _).singularCohomologySphereEquiv R M
           (n := 0) Complex.finrank_real_complex).toLinearMap :=
   (rfl)
+
+/-! ### The last page -/
+
+/-- **The last page of the cohomological Serre spectral sequence of the Hopf fibration has two
+nonzero objects.** On the page `3`, the classical `E₃ = E_∞`, the object at `(s, t)` vanishes
+unless `(s, t)` is `(0, 0)` or `(2, 1)`. The rows `t ≥ 2` vanish because the circle has no
+cohomology above degree `1`, and the positions `(0, 1)` and `(2, 0)` are killed by the
+transgression (`TauCeti.TopCat.isIso_hopfSerreCohomologySpectralSequence_page_two_d`). -/
+theorem isZero_hopfSerreCohomologySpectralSequence_page_three_X (s t : ℤ)
+    (h₀ : (s, t) ≠ (0, 0)) (h₁ : (s, t) ≠ (2, 1)) :
+    IsZero (((hopfSerreCohomologySpectralSequence R M).page 3).X (s, t)) := by
+  let _ := sphereRelCWComplex (rfl : Fintype.card (Fin 3) = 2 + 1)
+  let S := hopfSerreCohomologySpectralSequence R M
+  simp only [ne_eq, Prod.mk.injEq, not_and] at h₀ h₁
+  -- Below the row `0` the first page vanishes.
+  by_cases ht : t < 0
+  · exact S.isZero_page_X_of_le le_rfl (isZero_serreCohomologySpectralSequence_page_one_X
+      hopfSphere2Hom_mem_serreFibrations R R M _ s t ht) 3 (by norm_num)
+  -- Outside the columns `0` and `2`, and in the rows `t ≥ 2`, the second page vanishes.
+  by_cases hs : s ≠ 0 ∧ s ≠ 2
+  · exact S.isZero_page_X_of_le (by norm_num)
+      (isZero_hopfSerreCohomologySpectralSequence_page_two_X R M s t hs.1 hs.2) 3 (by norm_num)
+  by_cases ht₂ : 2 ≤ t
+  · exact S.isZero_page_X_of_le (by norm_num)
+      (isZero_hopfSerreCohomologySpectralSequence_page_two_X_of_two_le R M s t ht₂) 3
+        (by norm_num)
+  -- The two remaining positions `(0, 1)` and `(2, 0)` have total degree `1` and `2`, where `S³`
+  -- has no cohomology.
+  obtain ⟨m, hm, hm₀, hm₃⟩ : ∃ m : ℕ, s + t = m ∧ m ≠ 0 ∧ m ≠ 3 := by
+    rcases (by lia : s = 0 ∨ s = 2) with rfl | rfl
+    · exact ⟨1, by lia, by lia, by lia⟩
+    · exact ⟨2, by lia, by lia, by lia⟩
+  exact isZero_sphereSerreCohomologySpectralSequence_page_X_of_isZero (ι := Fin 3) (n := 2) rfl
+    hopfSphere2Hom R R M s t hm
+    ((ContinuousMap.HomotopyEquiv.refl _).isZero_singularCohomology_of_sphere_of_ne R M
+      (finrank_real_euclideanSpace_complex 1) hm₀ hm₃)
+
+/-- **The corner `E_∞^{0,0}` of the cohomological Serre spectral sequence of the Hopf fibration**
+is `H⁰(S³; M)`: on the page `3`, the last one, the object at `(0, 0)` is the cohomology of the
+total space in degree `0`. -/
+def hopfSerreCohomologySpectralSequenceLastPageXIsoZero :
+    ((hopfSerreCohomologySpectralSequence R M).page 3).X (0, 0) ≅
+      (_root_.TopCat.of (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)).singularCohomology
+        (ModuleCat.of R R) R M 0 :=
+  sphereSerreCohomologySpectralSequencePageXIsoCohomologyZero (ι := Fin 3) (n := 2) rfl R R M
+    hopfSphere2Hom_mem_serreFibrations 0 0 rfl rfl
+
+/-- **The corner `E_∞^{2,1}` of the cohomological Serre spectral sequence of the Hopf fibration**
+is `H³(S³; M)`: on the page `3`, the last one, the object at `(2, 1)`, the position of the product
+of the fibre generator and the base generator, is the cohomology of the total space in degree `3`,
+since the fibre over the pole, a circle, has no cohomology in degree `3`. Together with
+`TauCeti.TopCat.hopfSerreCohomologySpectralSequenceLastPageXIsoZero` and
+`TauCeti.TopCat.isZero_hopfSerreCohomologySpectralSequence_page_three_X`, the last page is the
+cohomology of `S³`. -/
+def hopfSerreCohomologySpectralSequenceLastPageXIsoTop :
+    ((hopfSerreCohomologySpectralSequence R M).page 3).X (2, 1) ≅
+      (_root_.TopCat.of (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)).singularCohomology
+        (ModuleCat.of R R) R M 3 :=
+  sphereSerreCohomologySpectralSequencePageXIsoCohomologyTop (ι := Fin 3) (n := 2) rfl
+    hopfSphere2Hom R R M (by norm_num) (m := 3) (by
+      obtain ⟨v, hv⟩ :=
+        hopfSphere2_surjective (spherePolePoint (rfl : Fintype.card (Fin 3) = 2 + 1))
+      exact (hopfSphere2FiberHomeomorph v hv).symm.toHomotopyEquiv
+        |>.isZero_singularCohomology_of_sphere_of_ne R M Complex.finrank_real_complex
+          (by norm_num) (by norm_num)) 2 1 rfl (by norm_num)
 
 end TopCat
 

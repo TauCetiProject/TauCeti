@@ -318,6 +318,12 @@ theorem finrank_ker_prod_add_finrank_range_domRestrict [FiniteDimensional 𝕜 D
   rw [(kerProdEquiv D L).finrank_eq] at h
   omega
 
+/-- The kernel of the extended operator is finite dimensional when the kernel of `D` is: it
+embeds in `ker D` by `ContinuousLinearMap.kerProdToKer`. -/
+theorem finiteDimensional_ker_prod [FiniteDimensional 𝕜 D.ker] :
+    FiniteDimensional 𝕜 (D.prod L).ker :=
+  Module.Finite.of_injective (kerProdToKer D L) (kerProdToKer_injective D L)
+
 /-- The cokernel of the extended operator is finite dimensional when the cokernel of `D` and the
 constraint space are. -/
 theorem finiteDimensional_quotient_range_prod [FiniteDimensional 𝕜 (F ⧸ D.range)]

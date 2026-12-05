@@ -12,9 +12,11 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Codisc
 public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
+public import TauCeti.Topology.VectorBundle.SphereBundle.Collar
 public import TauCeti.Topology.VectorBundle.Thom.Homology
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The Thom isomorphism of the unit codisc bundle
@@ -85,12 +87,15 @@ isomorphisms of the vector bundle `T*M`:
 
 * `TauCeti.CotangentBundle.codiscPair`: the pair `(D*M, S*M)`.
 * `TauCeti.CotangentBundle.codiscPairMap`: its inclusion into the Thom pair of `T*M`.
+* `TauCeti.CotangentBundle.codiscBundleProjHomotopyEquiv`: the projection `D*M ≃ₕ M`, with
+  homotopy inverse the zero section.
 * `TauCeti.CotangentBundle.codiscPairSingularHomologyIso`: `Hₘ(D*M, S*M; K) ≅ Hₚ(M; K)` from a
   Thom class of `T*M`.
 
 ## Main results
 
 * `TauCeti.CotangentBundle.isFiberGauge_norm_snd`: the norm of covectors is a fibre gauge.
+* `TauCeti.CotangentBundle.isCollared_inclusion_cosphereBundle`: `S*M` is collared in `D*M`.
 * `TauCeti.CotangentBundle.isIso_singularHomologyMap_codiscPairMap`: `(D*M, S*M)` and the Thom pair
   of `T*M` have the same relative homology.
 * `TauCeti.CotangentBundle.isIso_twistedHomologyMap_codiscPairMap`: the same with local
@@ -179,6 +184,38 @@ are `D*M` and `S*M`. -/
 theorem isFiberGauge_norm_snd : IsFiberGauge fun z : CotangentBundle I M ↦ ‖z.snd‖ :=
   isFiberGauge_norm (F := E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
     continuous_norm_snd
+
+/-- **The cosphere bundle is collared in the codisc bundle**, by shrinking along the rays,
+`(z, t) ↦ (1 - t / 2) • z` (`TauCeti.IsFiberGauge.gaugeSphereCollar`). -/
+theorem isCollared_inclusion_cosphereBundle :
+    IsCollared (Set.inclusion (cosphereBundle_subset_codiscBundle (I := I) (M := M))) :=
+  (isFiberGauge_norm_snd (I := I) (M := M)).isCollared_inclusion_of_eq (by ext; simp)
+    (by ext; simp) _
+
+variable (I M) in
+/-- **The unit codisc bundle is homotopy equivalent to the base** through the projection, with
+homotopy inverse the zero section (`TauCeti.gaugeDiscBundleProjHomotopyEquiv` for the fibre gauge
+`z ↦ ‖z.2‖`). -/
+def codiscBundleProjHomotopyEquiv : ContinuousMap.HomotopyEquiv (codiscBundle I M) M :=
+  (Homeomorph.setCongr (by ext; simp)).toHomotopyEquiv.trans
+    (gaugeDiscBundleProjHomotopyEquiv (isFiberGauge_norm_snd (I := I) (M := M)))
+
+@[simp]
+theorem codiscBundleProjHomotopyEquiv_apply (z : codiscBundle I M) :
+    codiscBundleProjHomotopyEquiv I M z = z.val.proj := by
+  simp only [codiscBundleProjHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.setCongr_apply,
+    gaugeDiscBundleProjHomotopyEquiv_apply]
+
+/-- The homotopy inverse of `D*M ≃ₕ M` is the zero section. -/
+@[simp]
+theorem coe_codiscBundleProjHomotopyEquiv_symm_apply (b : M) :
+    ((codiscBundleProjHomotopyEquiv I M).symm b : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) b := by
+  rw [codiscBundleProjHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+    ← Homeomorph.symm_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.setCongr_symm_apply,
+    coe_gaugeDiscBundleProjHomotopyEquiv_symm_apply]
 
 /-- The inclusion of `(D*M, S*M)` into the Thom pair is the inclusion of the disc-sphere pair of the
 norm of covectors, once the two pairs are identified. -/

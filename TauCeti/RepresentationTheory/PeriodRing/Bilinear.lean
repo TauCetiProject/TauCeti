@@ -133,16 +133,11 @@ theorem periodComparison_surjective_of_bilinear {ρ₁ : Representation F G V₁
     obtain ⟨x₂, hx₂⟩ := h₂ ((1 : B) ⊗ₜ v₂)
     simpa only [hx₁, hx₂, ΦB, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
       LinearMap.baseChangeHom_apply, one_smul, LinearMap.baseChange_tmul] using hrange x₁ x₂
-  have hone (v₃ : V₃) : (1 : B) ⊗ₜ[F] v₃ ∈ LinearMap.range (ρ₃.periodComparison B E) := by
-    obtain ⟨t, rfl⟩ := hsurj v₃
-    induction t using TensorProduct.inductionOn with
-    | add _ _ ha hb => simpa only [map_add, tmul_add] using add_mem ha hb
-    | tmul v₁ v₂ => simpa only [TensorProduct.lift.tmul] using hpure v₁ v₂
-  exact fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-      z ∈ LinearMap.range (ρ₃.periodComparison B E)) z
-    (fun b v₃ ↦ by
-      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (hone v₃))
-    (fun _ _ ha hb ↦ add_mem ha hb)
+  refine ρ₃.periodComparison_surjective_of_one_tmul_mem_range fun v₃ ↦ ?_
+  obtain ⟨t, rfl⟩ := hsurj v₃
+  induction t using TensorProduct.inductionOn with
+  | add _ _ ha hb => simpa only [map_add, tmul_add] using add_mem ha hb
+  | tmul v₁ v₂ => simpa only [TensorProduct.lift.tmul] using hpure v₁ v₂
 
 /-- Tensor products preserve surjectivity of `periodComparison B E`. -/
 theorem periodComparison_surjective_tprod {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}

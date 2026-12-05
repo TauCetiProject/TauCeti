@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Examples.AffineRay
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.ClassGroup
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.GradedCone
 
 /-!
@@ -23,6 +24,9 @@ monomial sections of `O(d)`; they are empty exactly when the degree `a₊ + a₋
 Likewise the graded cone of that divisor consists of the pairs `(u, j)` with
 `-j a₊ ≤ u 1 ≤ j a₋`; for `D₋` it is the cone `0 ≤ u 1 ≤ j`, whose degree-`j` points are the
 weights of the sections of `O(j)`.
+
+Two invariant divisors have the same class exactly when they have the same degree `a₊ + a₋`, so the
+class group of the fan is `ℤ`, of rank `2 - 1 = 1`.
 
 ## References
 
@@ -307,5 +311,37 @@ theorem mk_mem_gradedDivisorCone_projectiveLineFan_of_eq {R : Type*} [CommRing R
     (u, j) ∈ projectiveLineFan.gradedDivisorCone R a ↔ 0 ≤ u 1 ∧ u 1 ≤ j := by
   rw [mk_mem_gradedDivisorCone_projectiveLineFan, hpos, hneg]
   simp
+
+/-- On the projective line two invariant divisors have the same class exactly when they have the
+same degree `a₊ + a₋`. -/
+theorem divisorClass_projectiveLineFan_eq_iff {a b : projectiveLineFan.Ray → ℤ} :
+    projectiveLineFan.divisorClass a = projectiveLineFan.divisorClass b ↔
+      a projectiveLinePositiveRay + a projectiveLineNegativeRay =
+        b projectiveLinePositiveRay + b projectiveLineNegativeRay := by
+  rw [Fan.divisorClass_eq_divisorClass_iff]
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
+  · simp only [hu, Pi.add_apply, Fan.characterDivisor_apply,
+      primitiveGenerator_projectiveLinePositiveRay, primitiveGenerator_projectiveLineNegativeRay,
+      map_neg]
+    omega
+  · refine ⟨(a projectiveLinePositiveRay - b projectiveLinePositiveRay) •
+      Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ ℤ) 0, funext fun rho ↦ ?_⟩
+    rcases projectiveLineFan_ray_eq_or rho with rfl | rfl
+    · simp
+    · simp only [Pi.add_apply, Fan.characterDivisor_apply,
+        primitiveGenerator_projectiveLineNegativeRay, map_neg, AddMonoidHom.smul_apply,
+        Pi.evalAddMonoidHom_apply, Pi.one_apply, smul_eq_mul, mul_one]
+      omega
+
+/-- The class group of the projective-line fan has rank one. -/
+theorem finrank_classGroup_projectiveLineFan :
+    Module.finrank ℤ projectiveLineFan.ClassGroup = 1 := by
+  have hcard : Nat.card projectiveLineFan.Ray = 2 :=
+    Nat.card_eq_two_iff.2 ⟨projectiveLinePositiveRay, projectiveLineNegativeRay,
+      projectiveLinePositiveRay_ne_negativeRay,
+      Set.eq_univ_of_forall fun rho ↦ by simpa using projectiveLineFan_ray_eq_or rho⟩
+  have h := isComplete_projectiveLineFan.finrank_classGroup_add_finrank
+  rw [hcard, Module.finrank_fin_fun] at h
+  omega
 
 end TauCeti.Toric

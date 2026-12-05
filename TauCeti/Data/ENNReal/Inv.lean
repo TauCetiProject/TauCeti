@@ -42,6 +42,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
   exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
 * `ENNReal.inv_lt_inv_add_inv_of_le`: `b⁻¹ < c⁻¹ + a⁻¹` for `0 < a ≤ b` and finite `c`.
+* `ENNReal.natCast_div_toReal_mem_Icc`: for `n ≤ p`, the exponent `n / p.toReal`, such as `d / p`
+  for the dimension `d`, lies in `[0, 1]`.
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
@@ -59,6 +61,15 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
+* `ENNReal.inv_four_div_natCast`, `ENNReal.inv_eight_div_natCast`: the reciprocals of the
+  exponents `4 / d` and `8 / d` are `d / 4` and `(d / 4) / 2`.
+* `ENNReal.inv_two_add_four_div_natCast`: the reciprocal of the exponent `2 + 4 / d` is
+  `(d / (d + 2)) / 2`.
+* `ENNReal.one_lt_one_add_two_div_natCast`, `ENNReal.one_add_two_div_natCast_ne_top`: the exponent
+  `1 + 2 / d` lies in `(1, ∞)` for `d ≠ 0`.
+* `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
+* `TauCeti.fact_one_le_two_add_four_div_natCast`, `TauCeti.fact_one_le_one_add_two_div_natCast`:
+  `1 ≤ 2 + 4 / d` and `1 ≤ 1 + 2 / d`, recorded as `Fact`s for use with `Lp` spaces.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
@@ -186,6 +197,14 @@ theorem toReal_inv_sub_toReal_inv_lt_one {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq :
   subst hp_eq
   simp only [toReal_one, inv_one] at h1
   linarith
+
+/-- For `n ≤ p` in `ℝ≥0∞`, the exponent `n / p.toReal` lies in `[0, 1]` (with `∞.toReal = 0`). -/
+theorem natCast_div_toReal_mem_Icc {n : ℕ} {p : ℝ≥0∞} (hnp : (n : ℝ≥0∞) ≤ p) :
+    (n / p.toReal : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨by positivity, ?_⟩
+  rcases eq_or_ne p ∞ with rfl | hpt
+  · simp
+  · exact div_le_one_of_le₀ (by simpa using toReal_mono hpt hnp) toReal_nonneg
 
 /-- For `p ≠ 0` in `ℝ≥0∞` and natural numbers `n` and `k`, `(n : ℝ≥0∞) < k * p` holds if and only
 if `(n : ℝ) * p.toReal⁻¹ < k` (with `∞.toReal⁻¹ = 0`). -/
@@ -317,6 +336,40 @@ theorem inv_four_add_inv_four : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
   rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
   norm_num
 
+/-- The reciprocal of the exponent `4 / d` is `d / 4`, written with `ENNReal.ofReal` so that it
+can serve as an interpolation parameter. -/
+theorem inv_four_div_natCast (n : ℕ) : (4 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / 4) := by
+  rw [ENNReal.inv_div (by simp) (by simp), ENNReal.ofReal_div_of_pos four_pos]
+  simp
+
+/-- The reciprocal of the exponent `8 / d` is `(d / 4) / 2`: the interpolation parameter `d / 4`
+times the reciprocal of `2`. -/
+theorem inv_eight_div_natCast (n : ℕ) : (8 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / 4) * 2⁻¹ := by
+  rw [ENNReal.inv_div (by simp) (by simp), ENNReal.ofReal_div_of_pos four_pos]
+  simp [div_eq_mul_inv, mul_assoc, ← ENNReal.mul_inv]
+  norm_num
+
+/-- The reciprocal of the exponent `2 + 4 / d`, `d ≠ 0`, is `(d / (d + 2)) / 2`: the interpolation
+parameter `d / (d + 2)` times the reciprocal of `2`. -/
+theorem inv_two_add_four_div_natCast {n : ℕ} (hn : n ≠ 0) :
+    (2 + 4 / n : ℝ≥0∞)⁻¹ = ENNReal.ofReal (n / (n + 2)) * 2⁻¹ := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_ofNat 4,
+    ← ENNReal.ofReal_div_of_pos hn', ← ENNReal.ofReal_add zero_le_two (by positivity),
+    ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_inv_of_pos two_pos,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  field_simp
+  ring
+
+/-- The exponent `1 + 2 / d` is greater than `1`. -/
+theorem one_lt_one_add_two_div_natCast (n : ℕ) : 1 < 1 + 2 / (n : ℝ≥0∞) :=
+  ENNReal.lt_add_right one_ne_top (ENNReal.div_pos two_ne_zero (natCast_ne_top n)).ne'
+
+/-- The exponent `1 + 2 / d` is finite for `d ≠ 0`. -/
+theorem one_add_two_div_natCast_ne_top {n : ℕ} (hn : n ≠ 0) : 1 + 2 / (n : ℝ≥0∞) ≠ ∞ :=
+  add_ne_top.2 ⟨one_ne_top, div_ne_top ofNat_ne_top (Nat.cast_ne_zero.2 hn)⟩
+
 /-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
 `(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/
 theorem inv_mul_inv_mul_cancel {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) (p : ℝ≥0∞) :
@@ -346,3 +399,19 @@ theorem exists_pow_lt_le_pow_succ {N t : ℝ≥0∞} (hN : 1 < N) (ht : 1 < t) (
   exact ⟨n, by simpa using hlt, by simpa [← zpow_natCast] using hle⟩
 
 end ENNReal
+
+namespace TauCeti
+
+/-- `(1 : ℝ≥0∞) ≤ 4`, recorded as a `Fact` for use with `Lp` spaces. Compare Mathlib's
+`fact_one_le_two_ennreal`. -/
+instance fact_one_le_four_ennreal : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+
+/-- `1 ≤ 2 + 4 / d`, recorded as a `Fact` for use with `Lp` spaces. -/
+instance fact_one_le_two_add_four_div_natCast (n : ℕ) : Fact (1 ≤ 2 + 4 / (n : ℝ≥0∞)) :=
+  ⟨le_add_right one_le_two⟩
+
+/-- `1 ≤ 1 + 2 / d`, recorded as a `Fact` for use with `Lp` spaces. -/
+instance fact_one_le_one_add_two_div_natCast (n : ℕ) : Fact (1 ≤ 1 + 2 / (n : ℝ≥0∞)) :=
+  ⟨le_self_add⟩
+
+end TauCeti

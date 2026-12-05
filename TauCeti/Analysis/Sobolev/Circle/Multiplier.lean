@@ -316,7 +316,8 @@ theorem summable_weight_mul_norm_fourierCoeff {f : AddCircle T → ℂ} {k : ℕ
         _ = 2 ^ k * (|(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖) := by ring
         _ ≤ 2 ^ k * max C₀ C := by gcongr; exact (hC n).trans (le_max_right _ _)
   refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (weight_nonneg _ _) (norm_nonneg _))
-    (fun n ↦ ?_) ((summable_weight (r := r - k) (by linarith)).mul_left (2 ^ k * max C₀ C))
+    (fun n ↦ ?_)
+    (((summable_weight_iff (r := r - k)).2 (by linarith)).mul_left (2 ^ k * max C₀ C))
   have hw : weight r n = weight (r - k) n * (1 + |(n : ℝ)|) ^ k := by
     rw [← Real.rpow_natCast, ← weight_def, ← weight_add, sub_add_cancel]
   rw [hw, mul_assoc, mul_comm]

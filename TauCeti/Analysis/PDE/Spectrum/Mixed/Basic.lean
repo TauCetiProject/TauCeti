@@ -19,12 +19,13 @@ eigenvalue** is a `κ` for which
 
 `a(u, v) = κ ∫_Ω u v` for every `v ∈ H¹_Γ(Ω)`
 
-has a nonzero solution `u ∈ H¹_Γ(Ω)`: the Dirichlet condition on `Γ`, the natural (conormal)
-condition on the rest of the boundary. When the energy form is coercive on `H¹_Γ(Ω)` itself, with
-no shift, this file defines the **first mixed eigenvalue** `λ₁` as the reciprocal of the norm of
-the solution operator `S` of the mixed problem (`TauCeti.PDE.firstMixedEigenvalue`), as
-`TauCeti.PDE.firstDirichletEigenvalue` does for `Γ = ∂Ω`, with which it agrees there
-(`TauCeti.PDE.firstMixedEigenvalue_frontier`). For a symmetric energy form:
+has a nonzero solution `u ∈ H¹_Γ(Ω)` (`TauCeti.PDE.IsMixedEigenvalue`): the Dirichlet condition
+on `Γ`, the natural (conormal) condition on the rest of the boundary. When the energy form is
+coercive on `H¹_Γ(Ω)` itself, with no shift, this file defines the **first mixed eigenvalue** `λ₁`
+as the reciprocal of the norm of the solution operator `S` of the mixed problem
+(`TauCeti.PDE.firstMixedEigenvalue`), as `TauCeti.PDE.firstDirichletEigenvalue` does for
+`Γ = ∂Ω`, with which it agrees there (`TauCeti.PDE.firstMixedEigenvalue_frontier`). For a
+symmetric energy form:
 
 * `λ₁ ‖u‖²_{L²} ≤ a(u, u)` on `H¹_Γ(Ω)`, and `λ₁` is the largest constant with this property
   (`TauCeti.PDE.isGreatest_firstMixedEigenvalue`);
@@ -54,8 +55,8 @@ of this holds on a bounded `Ω`: the constants have zero energy, and `0` is a mi
 
 * `TauCeti.PDE.firstMixedEigenvalue`: the first mixed eigenvalue `‖S‖⁻¹`.
 * `TauCeti.PDE.firstMixedEigenvalue_pos`, `TauCeti.PDE.firstMixedEigenvalue_le`,
-  `TauCeti.PDE.exists_ne_zero_forall_energyFormH1_eq_firstMixedEigenvalue_mul`: it is positive,
-  at most every mixed eigenvalue, and under the Rellich property a mixed eigenvalue.
+  `TauCeti.PDE.isMixedEigenvalue_firstMixedEigenvalue`: it is positive, at most every mixed
+  eigenvalue, and under the Rellich property a mixed eigenvalue.
 * `TauCeti.PDE.firstMixedEigenvalue_mul_norm_value_sq_le`,
   `TauCeti.PDE.isGreatest_firstMixedEigenvalue` and
   `TauCeti.PDE.isLeast_rayleighQuotient_firstMixedEigenvalue`: the Rayleigh principle.
@@ -139,12 +140,10 @@ theorem firstMixedEigenvalue_pos
 `a(u, v) = κ ∫_Ω u v` for some nonzero `u ∈ H¹_Γ(Ω)` and every `v ∈ H¹_Γ(Ω)`, then `λ₁ ≤ κ`. -/
 theorem firstMixedEigenvalue_le
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
-    (hB : IsCoercive (mixedForm hcoeff Γ 0)) {kappa : ℝ} {u : W1pVanishingOn mu Omega 2 Γ}
-    (hu : u ≠ 0)
-    (heq : ∀ v : W1pVanishingOn mu Omega 2 Γ,
-      energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-        kappa * ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ) :
+    (hB : IsCoercive (mixedForm hcoeff Γ 0)) {kappa : ℝ}
+    (hkappa : IsMixedEigenvalue mu Omega Γ a b c kappa) :
     firstMixedEigenvalue hcoeff Γ hB ≤ kappa := by
+  obtain ⟨u, hu, heq⟩ := (isMixedEigenvalue_iff kappa).1 hkappa
   rw [firstMixedEigenvalue_def, mixedSolutionOperator_def]
   exact hB.inv_norm_formSolutionOperator_le W1pVanishingOn.valueL hu fun v ↦ by
     rw [mixedForm_zero_apply, heq v, W1pVanishingOn.valueL_apply,
@@ -153,7 +152,7 @@ theorem firstMixedEigenvalue_le
 /-- **The first mixed eigenvalue is a mixed eigenvalue** on a nonempty domain with the Rellich
 property, for a symmetric energy form: `a(u, v) = λ₁ ∫_Ω u v` for some nonzero `u ∈ H¹_Γ(Ω)` and
 every `v ∈ H¹_Γ(Ω)`. -/
-theorem exists_ne_zero_forall_energyFormH1_eq_firstMixedEigenvalue_mul
+theorem isMixedEigenvalue_firstMixedEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hB : IsCoercive (mixedForm hcoeff Γ 0)) (hΓ : Disjoint Γ Omega)
     (hsymm : ∀ u v : W1pVanishingOn mu Omega 2 Γ,
@@ -161,11 +160,8 @@ theorem exists_ne_zero_forall_energyFormH1_eq_firstMixedEigenvalue_mul
         energyFormH1 a b c (v : W1p mu Omega 2) (u : W1p mu Omega 2))
     (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    ∃ u : W1pVanishingOn mu Omega 2 Γ, u ≠ 0 ∧
-      ∀ v : W1pVanishingOn mu Omega 2 Γ,
-        energyFormH1 a b c (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
-          firstMixedEigenvalue hcoeff Γ hB *
-            ⟪W1p.value (u : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ := by
+    IsMixedEigenvalue mu Omega Γ a b c (firstMixedEigenvalue hcoeff Γ hB) := by
+  rw [isMixedEigenvalue_iff]
   obtain ⟨u, hu, heq⟩ := hB.exists_ne_zero_forall_apply_eq_inv_norm_smul_inner
     (W1pVanishingOn.isCompactOperator_valueL hK) (mixedForm_zero_comm hcoeff hsymm)
     (W1pVanishingOn.valueL_ne_zero hΓ hOmega)
@@ -276,11 +272,10 @@ theorem isLeast_spectrum_mixedOperator_firstMixedEigenvalue
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
     IsLeast (mixedOperator hcoeff Γ).spectrum (firstMixedEigenvalue hcoeff Γ hB) := by
   obtain ⟨theta, htheta, hgarding⟩ := exists_garding_of_isCoercive_mixedForm_zero hcoeff hB
-  refine ⟨(mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK).2
-    (exists_ne_zero_forall_energyFormH1_eq_firstMixedEigenvalue_mul hcoeff hB hΓ hsymm hK hOmega),
-    fun kappa hkappa ↦ ?_⟩
-  obtain ⟨u, hu, heq⟩ := (mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK).1 hkappa
-  exact firstMixedEigenvalue_le hcoeff hB hu heq
+  exact ⟨(mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK).2
+    (isMixedEigenvalue_firstMixedEigenvalue hcoeff hB hΓ hsymm hK hOmega),
+    fun kappa hkappa ↦ firstMixedEigenvalue_le hcoeff hB
+      ((mem_spectrum_mixedOperator_iff hcoeff hΓ htheta hgarding hK).1 hkappa)⟩
 
 /-- **At the whole frontier the first mixed eigenvalue is the first Dirichlet eigenvalue**: the
 mixed realization at `Γ = ∂Ω` is the Dirichlet realization, so the two solution operators, minus

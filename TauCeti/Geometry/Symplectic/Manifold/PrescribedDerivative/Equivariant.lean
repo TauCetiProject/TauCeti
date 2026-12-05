@@ -41,8 +41,9 @@ action because `Ψ` and `Θ` do.
 Combined with an equivariant realization of a bundle isomorphism along `f(Q)` as the differential
 of a partial diffeomorphism
 (`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq`), this gives equivariant
-symplectic neighbourhood germs along submanifolds of fixed points, the local models of
-Hamiltonian group actions near their fixed components.
+symplectic neighbourhood germs along compact invariant submanifolds, such as compact orbits or
+submanifolds of fixed points, the local models of Hamiltonian group actions near their orbits and
+fixed components.
 
 ## Main results
 
