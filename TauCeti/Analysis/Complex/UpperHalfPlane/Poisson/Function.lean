@@ -50,6 +50,9 @@ times the density of the Poisson measure:
   `P[h]` is taken componentwise.
 * `TauCeti.upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDensity`: for a
   nonnegative `h`, `P[h]` is the Poisson integral of the measure `h dx`.
+* `TauCeti.upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj`: for
+  `h ∈ L²(ℝ)`, `P[h](z) = (1 / (2πi)) (∫ h(x) / (x - z) dx - ∫ h(x) / (x - conj z) dx)` off the
+  real axis.
 * `TauCeti.upperHalfPlaneSchwarzIntegralFun`,
   `TauCeti.upperHalfPlaneSchwarzIntegralFunNormalized`: the Schwarz integrals `S[h]` and `S⁰[h]`
   of a complex function.
@@ -215,6 +218,27 @@ theorem upperHalfPlanePoissonIntegralFun_eq_upperHalfPlanePoissonIntegral_withDe
   funext x
   rw [NNReal.smul_def, smul_eq_mul, Complex.real_smul]
   push_cast
+  ring
+
+/-- For `f ∈ L²(ℝ)` and `w` off the real axis, `x ↦ f(x) / (x - w)` is integrable. -/
+theorem integrable_div_ofReal_sub_of_memLp {f : ℝ → ℂ} {w : ℂ} (hw : w.im ≠ 0)
+    (hf : MemLp f 2 volume) : Integrable fun x : ℝ ↦ f x / ((x : ℂ) - w) :=
+  (memLp_one_iff_integrable.1 ((memLp_inv_ofReal_sub hw).mul (r := 1) hf)).congr
+    (.of_forall fun _ ↦ (div_eq_inv_mul _ _).symm)
+
+/-- For `f ∈ L²(ℝ)`, the Poisson integral is a difference of Cauchy integrals:
+`P[f](z) = (1 / (2πi)) (∫ f(x) / (x - z) dx - ∫ f(x) / (x - conj z) dx)` off the real axis. -/
+theorem upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj
+    {f : ℝ → ℂ} {z : ℂ} (hf : MemLp f 2 volume) (hz : z.im ≠ 0) :
+    upperHalfPlanePoissonIntegralFun f z = (2 * π * I)⁻¹ *
+      ((∫ x : ℝ, f x / ((x : ℂ) - z)) - ∫ x : ℝ, f x / ((x : ℂ) - conj z)) := by
+  have hz' : (conj z).im ≠ 0 := by simpa using hz
+  rw [upperHalfPlanePoissonIntegralFun_def,
+    ← integral_sub (integrable_div_ofReal_sub_of_memLp hz hf)
+      (integrable_div_ofReal_sub_of_memLp hz' hf), ← integral_const_mul]
+  congr 1
+  ext x
+  rw [Complex.real_smul, ofReal_upperHalfPlanePoissonKernel]
   ring
 
 /-! ### Schwarz integrals of a function -/
