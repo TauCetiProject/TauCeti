@@ -29,6 +29,8 @@ In a commutative monoid with zero:
 
 * `Finset.prod_primes_dvd_of_pairwise_not_dvd`: the product of a finite family of primes, each
   dividing `n` and none dividing another, divides `n`.
+* `Finset.dvd_of_dvd_prod_erase_mul_of_prime`: in such a family, `f i` cancels the product of the
+  other members from a divisibility `f i ∣ (∏ j ∈ s.erase i, f j) * y`.
 * `TauCeti.dvd_prime_pow_mul_iff`: `q ∣ p ^ n * a` if and only if `q` is associated to `p ^ i * b`
   for some `i ≤ n` and `b ∣ a`.
 * `TauCeti.dvd_finsetProd_pow_iff_of_prime`: `q ∣ ∏ i ∈ s, p i ^ m i` for left-regular primes
@@ -62,6 +64,14 @@ theorem prod_primes_dvd_of_pairwise_not_dvd {s : Finset ι} {f : ι → M} {n : 
       hndvd (mem_insert_self a s) (mem_insert_of_mem hi) fun hai ↦ ha (hai ▸ hi)
     obtain ⟨v, rfl⟩ := (hpa.dvd_or_dvd (hdvd a (mem_insert_self a s))).resolve_left hnot
     exact ⟨v, by ac_rfl⟩
+
+/-- In a finite family of primes none of which divides another, a member `f i` dividing
+`(∏ j ∈ s.erase i, f j) * y` divides `y`. -/
+theorem dvd_of_dvd_prod_erase_mul_of_prime [DecidableEq ι] {s : Finset ι} {f : ι → M}
+    (hprime : ∀ i ∈ s, Prime (f i)) (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j)
+    {i : ι} (hi : i ∈ s) {y : M} (h : f i ∣ (∏ j ∈ s.erase i, f j) * y) : f i ∣ y :=
+  ((hprime i hi).dvd_or_dvd h).resolve_left <| (hprime i hi).not_dvd_finsetProd fun _ hj ↦
+    hndvd hi (mem_of_mem_erase hj) (ne_of_mem_erase hj).symm
 
 end Finset
 
