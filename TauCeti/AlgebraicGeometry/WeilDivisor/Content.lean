@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.RingTheory.Int.Basic
-import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Span.Primitive
 
 /-!
 # The content and primitive part of a Weil divisor
@@ -31,8 +31,8 @@ content one, but its central component has coefficient two.
 * `WeilDivisor.content D`: the nonnegative gcd of the coefficients, zero exactly for `D = 0`
   (`WeilDivisor.content_eq_zero_iff`).
 * `WeilDivisor.primPart D`: the coefficients divided by the content, so that
-  `D.content • D.primPart = D` (`WeilDivisor.content_smul_primPart`). A nonzero divisor has a
-  primitive part of content one (`WeilDivisor.content_primPart`) and the same support.
+  `D.content • D.primPart = D` (`WeilDivisor.content_smul_primPart`). The primitive part has the
+  same support as `D` and has content one when `D` is nonzero (`WeilDivisor.content_primPart`).
 * `WeilDivisor.primPart_zsmul`: positive multiples have the same primitive part.
 * `WeilDivisor.exists_eq_zsmul_primPart`: a divisor whose coefficients are proportional to those of
   a nonzero divisor `D` is an integer multiple of `D.primPart`.
@@ -122,9 +122,11 @@ theorem content_smul_primPart (D : WeilDivisor X) : D.content • D.primPart = D
 theorem primPart_zero : (0 : WeilDivisor X).primPart = 0 :=
   Finsupp.ext fun x ↦ by simp
 
-/-- A nonzero Weil divisor and its primitive part have the same support. -/
+/-- A Weil divisor and its primitive part have the same support. -/
 @[simp]
-theorem support_primPart {D : WeilDivisor X} (hD : D ≠ 0) : D.primPart.support = D.support := by
+theorem support_primPart (D : WeilDivisor X) : D.primPart.support = D.support := by
+  rcases eq_or_ne D 0 with rfl | hD
+  · rw [primPart_zero]
   conv_rhs => rw [← content_smul_primPart D]
   exact (Finsupp.support_smul_eq (content_pos hD).ne').symm
 
@@ -132,7 +134,7 @@ theorem support_primPart {D : WeilDivisor X} (hD : D ≠ 0) : D.primPart.support
 @[simp]
 theorem content_primPart {D : WeilDivisor X} (hD : D ≠ 0) : D.primPart.content = 1 := by
   obtain ⟨x, hx⟩ := Finsupp.support_nonempty_iff.mpr hD
-  rw [content_def, support_primPart hD]
+  rw [content_def, support_primPart]
   exact Finset.gcd_div_eq_one hx (Finsupp.mem_support_iff.mp hx)
 
 /-- The primitive part of an effective Weil divisor is effective. -/
@@ -152,25 +154,23 @@ integer multiple of the primitive part of `D`. -/
 theorem exists_eq_zsmul_primPart {D E : WeilDivisor X} (hD : D ≠ 0)
     (h : ∀ x y, D y * E x = D x * E y) : ∃ t : ℤ, E = t • D.primPart := by
   classical
-  set P := D.primPart
-  have hc := (content_pos hD).ne'
-  -- The proportionality passes to the primitive part, by cancelling the content.
-  have hP (x y : X) : P y * E x = P x * E y := by
-    have hD' (z : X) : D z = D.content * P z := by
-      rw [← smul_eq_mul, ← Finsupp.smul_apply, content_smul_primPart]
-    refine mul_left_cancel₀ hc ?_
-    have := h x y
-    rw [hD' x, hD' y] at this
-    linear_combination this
-  -- Bézout: `1 = Σ P x * g x` over the support, and `t = Σ E x * g x` is the multiplier.
-  obtain ⟨g, hg⟩ := Finset.gcd_eq_sum_mul P.support P
-  rw [← content_def, content_primPart hD] at hg
-  refine ⟨∑ x ∈ P.support, E x * g x, Finsupp.ext fun y ↦ ?_⟩
-  rw [Finsupp.smul_apply, smul_eq_mul, Finset.sum_mul]
-  calc E y = E y * ∑ x ∈ P.support, P x * g x := by rw [← hg, mul_one]
-    _ = ∑ x ∈ P.support, E x * g x * P y := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun x _ ↦ by linear_combination g x * hP y x
+  obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr hD
+  have hg : Finset.univ.gcd (fun x : D.support ↦ D x) = D.content := by
+    rw [content_def, Finset.univ_eq_attach]
+    exact (Finset.gcd_image (f := D) (g := Subtype.val) _).symm.trans
+      (by rw [Finset.attach_image_val])
+  have hspan := (forall_mul_eq_iff_mem_span_div_gcd (fun x : D.support ↦ D x)
+    ⟨⟨x₀, hx₀⟩, Finsupp.mem_support_iff.mp hx₀⟩ (fun x ↦ E x)).mp fun x y ↦ h x y
+  rw [hg] at hspan
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hspan
+  refine ⟨t, Finsupp.ext fun x ↦ ?_⟩
+  by_cases hx : x ∈ D.support
+  · simpa only [Pi.smul_apply, Finsupp.smul_apply, primPart_apply] using
+      (congrFun ht ⟨x, hx⟩).symm
+  · have hxD := Finsupp.notMem_support_iff.mp hx
+    have hxE : E x = 0 := (mul_eq_zero.mp (by simpa [hxD] using h x x₀)).resolve_left
+      (Finsupp.mem_support_iff.mp hx₀)
+    simp [Finsupp.smul_apply, hxD, hxE]
 
 end
 

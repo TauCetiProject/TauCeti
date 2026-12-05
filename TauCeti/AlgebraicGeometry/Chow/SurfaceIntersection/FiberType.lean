@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Nef
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Content
-import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
-import TauCeti.Topology.Connected.Basic
 
 /-!
 # Divisors of fiber type and of canonical type on a surface
@@ -36,9 +34,7 @@ The multiplicity of a divisor of fiber type is the gcd `m` of its coefficients, 
   semidefinite and its kernel consists of the integer multiples of `D_ind`: this is Zariski's lemma
   for the fiber `D`;
 * a divisor whose components have a negative definite intersection matrix, such as the
-  exceptional divisor of a resolution, is not of fiber type;
-* connectedness of the support can be read off the intersection matrix of the components: two
-  distinct components meet exactly when they have positive intersection number.
+  exceptional divisor of a resolution, is not of fiber type.
 
 ## References
 
@@ -60,6 +56,8 @@ open scoped Matrix
 universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
+
+open Scheme.CartierDivisor (toMul_weilToLineBundleClassHom_zsmul)
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
   [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
@@ -86,61 +84,6 @@ structure IsCanonicalType [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   classIntersectionNumber_canonicalBundle_eq_zero : ∀ η ∈ D.support,
     classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
       (LineBundleClass.mk (X.canonicalBundle k 2)) = 0
-
-/-- The class of an integer multiple of a Weil divisor is the corresponding power of its class. -/
-private lemma toMul_weilToLineBundleClassHom_zsmul (n : ℤ) (D : SchemeWeilDivisor X) :
-    (Scheme.CartierDivisor.weilToLineBundleClassHom X (n • D)).toMul =
-      (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ^ n := by
-  rw [map_zsmul, toMul_zsmul]
-
-/-- The class of a Weil divisor `E` whose components are among those of `D` is the integer
-combination `Σᵢ E(Cᵢ) [Cᵢ]` over the components `Cᵢ` of `D`. -/
-private lemma weilToLineBundleClassHom_eq_sum_of_support_subset {D E : SchemeWeilDivisor X}
-    (hE : E.support ⊆ D.support) :
-    Scheme.CartierDivisor.weilToLineBundleClassHom X E =
-      ∑ η : D.support, E η • Additive.ofMul (LineBundleClass.primeDivisorClass η.val) := by
-  let f := fun η ↦ E η • Additive.ofMul (LineBundleClass.primeDivisorClass η)
-  rw [LineBundleClass.weilToLineBundleClassHom_eq_sum, Finset.sum_coe_sort E.support f,
-    Finset.sum_coe_sort D.support f]
-  exact Finset.sum_subset hE fun η _ hη ↦ by simp [f, Finsupp.notMem_support_iff.mp hη]
-
-/-- **Connected supports.** On an integral projective scheme of dimension at most two over `k`
-with factorial local rings, the union of the components `Cᵢ` of a Weil divisor `D` is connected
-exactly when `D ≠ 0` and any two components are joined by a chain of components in which
-consecutive ones are distinct with positive intersection number, that is in which consecutive
-components meet. -/
-theorem isConnected_iUnion_closure_iff (hdim : topologicalKrullDim X ≤ 2)
-    {D : SchemeWeilDivisor X} :
-    _root_.IsConnected (⋃ η : D.support, closure {((η : CodimensionOnePoint X) : X)}) ↔
-      D ≠ 0 ∧ ∀ i j : D.support, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧
-        0 < primeIntersectionMatrix k (Subtype.val : D.support → CodimensionOnePoint X) i j)
-          i j := by
-  let s : D.support → Set X := fun η ↦ closure {((η : CodimensionOnePoint X) : X)}
-  -- Distinct components meet exactly when their intersection number is positive.
-  have hpos {i j : D.support} (hij : i ≠ j) :
-      0 < primeIntersectionMatrix k (Subtype.val : D.support → CodimensionOnePoint X) i j ↔
-        (s i ∩ s j).Nonempty := by
-    rw [primeIntersectionMatrix_apply]
-    exact classIntersectionNumber_primeDivisorClass_pos_iff k hdim (Subtype.val_injective.ne hij)
-  have hne (i : D.support) : (s i).Nonempty := ⟨_, subset_closure rfl⟩
-  constructor
-  · rintro hconn
-    refine ⟨fun hD ↦ ?_, fun i j ↦ ?_⟩
-    · obtain ⟨x, hx⟩ := hconn.nonempty
-      obtain ⟨⟨η, hη⟩, -⟩ := Set.mem_iUnion.mp hx
-      simp [hD] at hη
-    · have h := (IsPreconnected.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite s)
-        hconn.isPreconnected (fun _ ↦ isClosed_closure) i j (hne i) (hne j)).to_reflTransGen
-      induction h with
-      | refl => exact .refl
-      | @tail a b _ hab ih =>
-        by_cases h : a = b
-        · exact h ▸ ih
-        · exact ih.tail ⟨h, (hpos h).mpr hab⟩
-  · rintro ⟨hD, hchain⟩
-    have : Nonempty D.support := (Finsupp.support_nonempty_iff.mpr hD).to_subtype
-    refine IsConnected.iUnion_of_reflTransGen (fun _ ↦ isConnected_singleton.closure)
-      fun i j ↦ (hchain i j).lift id fun a b hab ↦ (hpos hab.1).mp hab.2
 
 namespace IsFiberType
 
@@ -192,10 +135,10 @@ primitive part, is of fiber type. -/
 theorem primPart (hdim : topologicalKrullDim X ≤ 2) : IsFiberType k D.primPart where
   nonneg := WeilDivisor.primPart_nonneg hD.nonneg
   isConnected := by
-    rw [WeilDivisor.support_primPart hD.ne_zero]
+    rw [WeilDivisor.support_primPart]
     exact hD.isConnected
   classIntersectionNumber_eq_zero η hη := by
-    rw [WeilDivisor.support_primPart hD.ne_zero] at hη
+    rw [WeilDivisor.support_primPart] at hη
     have h := hD.classIntersectionNumber_eq_zero η hη
     rw [← WeilDivisor.content_smul_primPart D, toMul_weilToLineBundleClassHom_zsmul,
       classIntersectionNumber_zpow_right k hdim] at h
@@ -221,10 +164,13 @@ theorem classIntersectionNumber_self_eq_zero_iff (hdim : topologicalKrullDim X �
     classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul
         (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul = 0 ↔
       ∃ t : ℤ, E = t • D.primPart := by
-  rw [← classIntersectionForm_apply k hdim, weilToLineBundleClassHom_eq_sum_of_support_subset hE,
+  have hconn : _root_.IsPreconnected (⋃ η ∈ D.support, closure {(η : X)}) := by
+    simpa only [Set.iUnion_subtype] using hD.isConnected.isPreconnected
+  rw [← classIntersectionForm_apply k hdim,
+    LineBundleClass.weilToLineBundleClassHom_eq_sum_of_support_subset hE,
     classIntersectionForm_sum_self_eq_zero_iff k hdim hD.nonneg
       (hD.mem_orthogonal_boundaryLattice hdim)
-      ((isConnected_iUnion_closure_iff k hdim).mp hD.isConnected).2]
+      ((isPreconnected_biUnion_closure_iff_reflTransGen k hdim).mp hconn)]
   constructor
   · -- Off the support of `D` both coefficients vanish, so the proportionality holds everywhere.
     intro h
@@ -306,7 +252,7 @@ theorem primPart : IsCanonicalType k D.primPart where
     (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k)) (n := 2)).le
   classIntersectionNumber_canonicalBundle_eq_zero η hη :=
     hD.classIntersectionNumber_canonicalBundle_eq_zero η
-      (by rwa [WeilDivisor.support_primPart hD.ne_zero] at hη)
+      (by rwa [WeilDivisor.support_primPart] at hη)
 
 end IsCanonicalType
 
