@@ -104,11 +104,11 @@ theorem integral_poincareKernel_map_eq {ι : Type*} [Fintype ι] [DecidableEq ι
   have hf_intg : Integrable f μ :=
     integrable_finsetSum _ fun z _ ↦ (hg_intg.comp_add_right _).const_mul _
   have hΦ_meas : Measurable Φ := measurable_from_quotient.2 <| by
-    have hker : (Φ ∘ Quotient.mk'') = fun x : V ↦ ∑' l : L, (h.appellHumbertData.semichar l : ℂ)⁻¹ *
-        exp (B (F (star c) x) (F c x - F (star c) x + l) - B l (F c x) - B l l / 2) :=
-      funext fun x ↦ (hΦ x).trans (h.poincareKernel_eq_tsum _ _)
+    have hker : Φ ∘ Quotient.mk'' = fun x : V ↦ h.poincareKernel (F (star c) x) (F c x) :=
+      funext hΦ
     rw [hker]
-    refine Measurable.tsum fun l ↦ Continuous.measurable (by fun_prop)
+    simp_rw [h.poincareKernel_eq_tsum]
+    exact Measurable.tsum fun l ↦ Continuous.measurable (by fun_prop)
   have hweil := h𝓕.integral_eq_inv_measureReal_smul_integral_of_hasSum
     (NeZero.ne μ) ν hf_intg hΦ_meas.aestronglyMeasurable fun x ↦ by
       rw [hΦ x]
