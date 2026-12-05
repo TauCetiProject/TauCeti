@@ -42,9 +42,11 @@ The Hoffman–Singleton graph is given by Robertson's construction [BH, §9.1.7 
 
 ## Implementation notes
 
-The strong regularity of each graph is checked by evaluating its degrees and its counts of common
-neighbours over all pairs of vertices; on the `50` vertices of the Hoffman–Singleton graph this
-evaluation runs in the kernel (`decide +kernel`). The `DecidableRel` instance of
+The degrees of `C₅` and of the Petersen graph come from Mathlib's `cycleGraph_degree_three_le`
+and from `TauCeti.isRegularOfDegree_kneserGraph`. The remaining conditions, and all of them for the
+Hoffman–Singleton graph, are checked by evaluating degrees and counts of common neighbours over
+all pairs of vertices; on the `50` vertices of the Hoffman–Singleton graph this evaluation runs in
+the kernel (`decide +kernel`). The `DecidableRel` instance of
 `hoffmanSingletonGraph` is built from the adjacency lemma `hoffmanSingletonGraph_adj`, so the
 definition itself does not need to be exposed.
 
@@ -123,14 +125,14 @@ theorem hoffmanSingletonGraph_adj_true_false {j m i k : ZMod 5} :
 /-- **The pentagon** `C₅` is strongly regular with parameters `(5, 2, 0, 1)`. -/
 theorem cycleGraph_five_isSRGWith : (cycleGraph 5).IsSRGWith 5 2 0 1 where
   card := Fintype.card_fin 5
-  regular v := by revert v; decide
+  regular _ := cycleGraph_degree_three_le
   of_adj := by decide
   of_not_adj := by unfold Pairwise; decide
 
 /-- **The Petersen graph** is strongly regular with parameters `(10, 3, 0, 1)`. -/
 theorem petersenGraph_isSRGWith : petersenGraph.IsSRGWith 10 3 0 1 where
   card := by decide
-  regular v := by revert v; decide
+  regular := by simpa using isRegularOfDegree_kneserGraph (α := Fin 5) two_pos
   of_adj := by decide
   of_not_adj := by unfold Pairwise; decide
 
