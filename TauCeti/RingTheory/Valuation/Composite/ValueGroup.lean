@@ -68,7 +68,7 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
   obtain ⟨x, hx⟩ := S.valuation_surjective γ
-  have hx0 : x ≠ 0 := fun h0 ↦ γ.ne_zero (by rw [← hx, h0, map_zero])
+  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
   refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
   simp [hx]
 
@@ -104,13 +104,11 @@ private theorem div_mem_comapResidue {a b : A} (hb : residue A b ≠ 0)
 private theorem valuation_eq_of_residue_eq {a b : A} (hb : residue A b ≠ 0)
     (h : residue A a = residue A b) :
     (A.comapResidue U).valuation a = (A.comapResidue U).valuation b := by
-  have hb0 : (b : K) ≠ 0 := fun h0 ↦ hb (by simp [show b = 0 from Subtype.ext h0])
-  have ha0 : (a : K) ≠ 0 := fun h0 ↦ hb (by simp [← h, show a = 0 from Subtype.ext h0])
   have h₁ := (A.comapResidue U).valuation_le_one ⟨_, div_mem_comapResidue U hb h⟩
   have h₂ := (A.comapResidue U).valuation_le_one ⟨_, div_mem_comapResidue U (h ▸ hb) h.symm⟩
   simp only [map_div₀] at h₁ h₂
-  have hva : (A.comapResidue U).valuation a ≠ 0 := by simpa using ha0
-  have hvb : (A.comapResidue U).valuation b ≠ 0 := by simpa using hb0
+  have hva : (A.comapResidue U).valuation a ≠ 0 := by simpa using ne_zero_of_map (h ▸ hb)
+  have hvb : (A.comapResidue U).valuation b ≠ 0 := by simpa using ne_zero_of_map hb
   exact le_antisymm ((div_le_one₀ (pos_iff_ne_zero.mpr hvb)).mp h₁)
     ((div_le_one₀ (pos_iff_ne_zero.mpr hva)).mp h₂)
 
@@ -234,7 +232,7 @@ theorem mem_convexKerMapOfLE_comapResidue_iff {γ : (A.comapResidue U).ValueGrou
   · rintro ⟨δ, hδ⟩
     rw [← hδ]
     obtain ⟨y, hy⟩ := U.valuation_surjective δ
-    have hy0 : y ≠ 0 := fun h0 ↦ δ.ne_zero (by rw [← hy, h0, map_zero])
+    have hy0 : y ≠ 0 := (Valuation.ne_zero_iff _).mp (hy ▸ δ.ne_zero)
     obtain ⟨a, rfl⟩ := residue_surjective y
     have hau : IsUnit a := (residue_ne_zero_iff_isUnit a).mp hy0
     rw [← hy, valueGroupToComapResidue_valuation, comapResidueValuation_residue U hy0,

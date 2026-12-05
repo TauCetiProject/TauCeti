@@ -58,10 +58,7 @@ theorem residueComapResidue_surjective : Function.Surjective (residueComapResidu
 /-- An element of the composite whose residue in `κ(A)` is a unit of `U` is a unit of the
 composite, so `isUnit_map_iff` characterizes the units of the composite through their residues. -/
 instance : IsLocalHom (residueComapResidue U) :=
-  ⟨fun c ↦ by
-    simpa [← coe_residueComapResidue_apply, coe_mem_nonunits_iff, mem_maximalIdeal,
-      _root_.mem_nonunits_iff] using
-      (coe_mem_nonunits_comapResidue_iff (U := U) (a := ⟨c, comapResidue_le c.property⟩)).not.mpr⟩
+  .of_surjective _ (residueComapResidue_surjective U)
 
 /-- The residue field of the composite `A.comapResidue U` is the residue field of `U`. -/
 noncomputable def residueFieldComapResidueEquiv :
