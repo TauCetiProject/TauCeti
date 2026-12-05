@@ -182,7 +182,11 @@ private theorem finsum_coeff_single_natCast (n : ℕ) :
       coeff_single_of_ne (by exact_mod_cast q.property.1.ne) _
   -- The fixed points `y` of `φ^[n]` are the pairs `(n, y)` contributing to the coefficient of `n`.
   refine (finsum_congr fun q ↦ ?_).trans
-    ((Function.finsum_ite_fst_eq_finsum_fixedPoints_iterate hn ?s).trans ?_)
+    ((Function.finsum_ite_fst_eq_finsum_fixedPoints_iterate hn (fun q ↦
+      (single (q.val.1 : ℤ) (algebraMap ℚ K
+        ((SignType.sign (LinearMap.det (LinearMap.id -
+          fixedPointDerivative I (⇑φ)^[q.val.1] ⟨q.val.2, q.property.2.eq⟩)) : ℤ) / q.val.1)) :
+        NovikovSeries K ℤ (Int.castAddHom ℝ)).coeff n)).trans ?_)
   · -- The coefficient of `n` vanishes off the pairs of period `n`.
     split_ifs with hqn
     · rfl
