@@ -41,7 +41,8 @@ bound `B_d(n, p)` tends to `0` as `n → ∞`.
 
 * `SimpleGraph.binomialRandom_setOf_isExtensionWitness` — a candidate is a witness with
   probability `p ^ |s| * (1 - p) ^ |t|`;
-* `SimpleGraph.iIndepSet_setOf_isExtensionWitness` — the witness events are independent;
+* `SimpleGraph.iIndepSet_setOf_isExtensionWitness_binomialRandom` — the witness events are
+  independent;
 * `SimpleGraph.binomialRandom_setOf_forall_not_isExtensionWitness` — the no-witness probability
   `(1 - q) ^ |C|`;
 * `SimpleGraph.binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le` — `G(V, p)` fails the
@@ -154,7 +155,7 @@ variable [Countable V]
 request are mutually independent: the witness event of a vertex outside the request reads the pairs
 joining it to the request, which are disjoint for distinct such vertices, and the witness event of a
 vertex of the request is empty. -/
-theorem iIndepSet_setOf_isExtensionWitness (s t : Finset V) :
+theorem iIndepSet_setOf_isExtensionWitness_binomialRandom (s t : Finset V) :
     iIndepSet (fun z => {G : SimpleGraph V | G.IsExtensionWitness s t z}) G(V, p) := by
   -- The block of `z` is the set of pairs joining `z` to the request, or empty if `z` lies in it.
   let B : V → Set (Sym2 V) := fun z => {e | z ∉ s ∧ z ∉ t ∧ ∃ u, (u ∈ s ∨ u ∈ t) ∧ e = s(z, u)}
@@ -176,17 +177,18 @@ theorem iIndepSet_setOf_isExtensionWitness (s t : Finset V) :
     exact @MeasurableSet.empty _ (blockSigma _ (B z))
   · push Not at hz
     refine measurableSet_setOf_isExtensionWitness_of fun u hu => ?_
+    have hmem : s(z, u) ∈ B z := ⟨hz.1, hz.2, u, hu, rfl⟩
     simp only [← mem_edgeSet]
     exact (@measurableSet_setOfPred _ (blockSigma _ (B z)) _).2
       (measurable_blockSigma_of_mem (Z := fun (e : Sym2 V) (G : SimpleGraph V) => e ∈ G.edgeSet)
-        (show s(z, u) ∈ B z from ⟨hz.1, hz.2, u, hu, rfl⟩))
+        (S := B z) (i := s(z, u)) hmem)
 
 /-- The probability that no vertex of `C` witnesses a request is the product of the probabilities
 that each fails to, by independence of the witness events. -/
 private theorem binomialRandom_setOf_forall_not_isExtensionWitness_eq_prod (s t C : Finset V) :
     G(V, p) {G | ∀ z ∈ C, ¬ G.IsExtensionWitness s t z} =
       ∏ z ∈ C, G(V, p) {G | G.IsExtensionWitness s t z}ᶜ := by
-  have h := (iIndepSet_iff_iIndep _ _).1 (iIndepSet_setOf_isExtensionWitness p s t)
+  have h := (iIndepSet_iff_iIndep _ _).1 (iIndepSet_setOf_isExtensionWitness_binomialRandom p s t)
   rw [← h.meas_biInter fun z _ =>
     (MeasurableSpace.measurableSet_generateFrom (Set.mem_singleton _)).compl]
   congr 1
@@ -245,12 +247,13 @@ theorem binomialRandom_real_setOf_forall_not_isExtensionWitness {s t C : Finset 
     (hst : Disjoint s t) (hCs : Disjoint C s) (hCt : Disjoint C t) :
     G(V, p).real {G | ∀ z ∈ C, ¬ G.IsExtensionWitness s t z} =
       (1 - (p : ℝ) ^ #s * (1 - p : ℝ) ^ #t) ^ #C := by
-  rw [measureReal_def, binomialRandom_setOf_forall_not_isExtensionWitness_eq_prod,
-    ENNReal.toReal_prod, ← Finset.prod_const]
-  refine Finset.prod_congr rfl fun z hz => ?_
-  rw [← measureReal_def, probReal_compl_eq_one_sub (measurableSet_setOf_isExtensionWitness s t z),
-    binomialRandom_real_setOf_isExtensionWitness p hst (Finset.disjoint_left.1 hCs hz)
-      (Finset.disjoint_left.1 hCt hz)]
+  have hle : (toNNReal p : ℝ≥0∞) ^ #s * (toNNReal (σ p) : ℝ≥0∞) ^ #t ≤ 1 :=
+    mul_le_one' (pow_le_one' (ENNReal.coe_le_one_iff.2
+        (le_self_add.trans_eq (toNNReal_add_toNNReal_symm p))) _)
+      (pow_le_one' (ENNReal.coe_le_one_iff.2
+        (le_add_self.trans_eq (toNNReal_add_toNNReal_symm p))) _)
+  simp [measureReal_def, binomialRandom_setOf_forall_not_isExtensionWitness p hst hCs hCt,
+    ENNReal.toReal_sub_of_le hle ENNReal.one_ne_top]
 
 end Countable
 
@@ -320,9 +323,9 @@ theorem binomialRandom_real_setOf_not_hasExtensionPropertyUpTo_le [Fintype V] (d
         rw [TauCeti.extensionError_def]
         refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun r _ => ?_
         -- Each `k`-set `u` has `C(k, r)` subsets `s` of size `r`, and there are `C(n, k)` sets `u`.
-        rw [Finset.sum_congr rfl fun u hu => by
-          rw [Finset.sum_const, Finset.card_powersetCard, (Finset.mem_powersetCard.1 hu).2],
-          Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, nsmul_eq_mul, nsmul_eq_mul,
-          mul_assoc]
+        calc _ = ∑ _u ∈ Finset.powersetCard k (Finset.univ : Finset V),
+              (k.choose r : ℝ) * (1 - (p : ℝ) ^ r * (1 - p : ℝ) ^ (k - r)) ^ (Fintype.card V - k) :=
+              Finset.sum_congr rfl fun u hu => by simp [(Finset.mem_powersetCard.1 hu).2]
+          _ = _ := by simp [mul_assoc]
 
 end SimpleGraph
