@@ -180,8 +180,9 @@ theorem isInvertible_warpedProdBilinear {p : M × N} (hf : f p.1 ≠ 0)
       (TangentSpace (I.prod J) p →L[ℝ] ℝ) := e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
   have h : warpedProdBilinear b₁ f b₂ p =
       a.toContinuousLinearMap ∘L c.toContinuousLinearMap ∘L
-        (b₁ p.1).prodMap (f p.1 ^ 2 • b₂ p.2) ∘L e.toContinuousLinearMap :=
-    (rfl)
+        (b₁ p.1).prodMap (f p.1 ^ 2 • b₂ p.2) ∘L e.toContinuousLinearMap := by
+    ext v w
+    simp [a, c, e, -tangentSpaceProdEquiv_apply]
   rw [h, ContinuousLinearMap.isInvertible_equiv_comp, ContinuousLinearMap.isInvertible_equiv_comp,
     ContinuousLinearMap.isInvertible_comp_equiv, ContinuousLinearMap.isInvertible_prodMap_iff,
     ContinuousLinearMap.isInvertible_smul_iff (pow_ne_zero 2 hf)]
