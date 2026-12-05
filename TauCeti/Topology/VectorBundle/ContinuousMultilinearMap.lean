@@ -128,6 +128,20 @@ theorem inCoordinates_eq_of_mem_baseSet₂ {x₀ x : B₁} {y₀ y : B₂}
   ext
   simp [inCoordinates, *]
 
+/-- Changing the trivialization of the target bundle from the one at `y₁` to the one at `y₀`
+postcomposes `ContinuousMultilinearMap.inCoordinates` with the coordinate change between them. -/
+theorem coordChangeL_comp_inCoordinates {x₀ x : B₁} {y₀ y₁ y : B₂}
+    (ϕ : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E₁ x) (E₂ y))
+    (hy₁ : y ∈ (trivializationAt F₂ E₂ y₁).baseSet)
+    (hy₀ : y ∈ (trivializationAt F₂ E₂ y₀).baseSet) :
+    ((trivializationAt F₂ E₂ y₁).coordChangeL 𝕜 (trivializationAt F₂ E₂ y₀) y :
+        F₂ →L[𝕜] F₂).compContinuousMultilinearMap (inCoordinates F₁ F₂ x₀ x y₁ y ϕ) =
+      inCoordinates F₁ F₂ x₀ x y₀ y ϕ := by
+  rw [inCoordinates_eq_of_mem_baseSet₂ F₁ F₂ hy₁, inCoordinates_eq_of_mem_baseSet₂ F₁ F₂ hy₀,
+    ← Trivialization.comp_continuousLinearEquivAt_eq_coord_change _ _ ⟨hy₁, hy₀⟩]
+  ext
+  simp [Trivialization.symm_apply_apply_mk _ hy₁]
+
 end ContinuousMultilinearMap
 
 open ContinuousMultilinearMap (inCoordinates)
