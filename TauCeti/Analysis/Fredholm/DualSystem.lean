@@ -98,42 +98,42 @@ section General
 variable {R M N : Type*}
 
 /-- If `1 - A` is surjective, then `1 - B` is injective, for `B` adjoint to `A` and a pairing
-that separates the points of the space of `B`. No compactness is needed. -/
-theorem SeparatingRight.injective_one_sub_of_surjective_one_sub [CommRing R] [TopologicalSpace M]
-    [AddCommGroup M] [IsTopologicalAddGroup M] [Module R M] [TopologicalSpace N] [AddCommGroup N]
-    [IsTopologicalAddGroup N] [Module R N] {P : M →ₗ[R] N →ₗ[R] R} {A : M →L[R] M}
-    {B : N →L[R] N} (hP : P.SeparatingRight) (hAB : ∀ x y, P (A x) y = P x (B y))
-    (hA : Function.Surjective (1 - A : M →L[R] M)) : Function.Injective (1 - B : N →L[R] N) := by
+that separates the points of the space of `B`. No topology or compactness is needed. -/
+theorem SeparatingRight.injective_one_sub_of_surjective_one_sub [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : M →ₗ[R] N →ₗ[R] R} {A : M →ₗ[R] M} {B : N →ₗ[R] N} (hP : P.SeparatingRight)
+    (hAB : ∀ x y, P (A x) y = P x (B y))
+    (hA : Function.Surjective (1 - A : M →ₗ[R] M)) : Function.Injective (1 - B : N →ₗ[R] N) := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ hP y fun x ↦ ?_
   obtain ⟨φ, rfl⟩ := hA x
-  have hBy : B y = y := ContinuousLinearMap.mem_ker_one_sub_iff.mp hy
+  have hBy : B y = y := (sub_eq_zero.mp hy).symm
   simpa using pairing_sub_apply_eq_zero hAB φ hBy
 
 end General
 
 /-- **The nullspace of `1 - B` is finite dimensional** for `B` adjoint to a compact `A` with
-respect to a pairing that separates the points of `Y`; `B` need not be compact. The pairing
-embeds the nullspace of `1 - B` into the annihilator of the range of `1 - A`, which is the dual of
-the finite-dimensional quotient by that range. -/
+respect to a pairing that separates the points of `Y`; `Y` needs no topology and `B` is algebraic.
+The pairing embeds the nullspace of `1 - B` into the annihilator of the range of `1 - A`, which is
+the dual of the finite-dimensional quotient by that range. -/
 theorem SeparatingRight.finiteDimensional_ker_one_sub_of_adjoint {𝕜 X Y : Type*}
     [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup Y] [TopologicalSpace Y]
-    [IsTopologicalAddGroup Y] [Module 𝕜 Y] {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X}
-    {B : Y →L[𝕜] Y} (hP : P.SeparatingRight) (hA : IsCompactOperator A)
+    [CompleteSpace 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup Y]
+    [Module 𝕜 Y] {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X}
+    {B : Y →ₗ[𝕜] Y} (hP : P.SeparatingRight) (hA : IsCompactOperator A)
     (hAB : ∀ x y, P (A x) y = P x (B y)) :
-    FiniteDimensional 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) := by
+    FiniteDimensional 𝕜 (LinearMap.ker (1 - B)) := by
   set Q := LinearMap.range ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)
   have : FiniteDimensional 𝕜 (X ⧸ Q) := hA.finiteDimensional_quotient_range_one_sub
-  let g : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y) →ₗ[𝕜] Dual 𝕜 X :=
-    P.flip ∘ₗ (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)).subtype
+  let g : LinearMap.ker (1 - B) →ₗ[𝕜] Dual 𝕜 X :=
+    P.flip ∘ₗ (LinearMap.ker (1 - B)).subtype
   -- `g v` is the functional `x ↦ P x v`, by the definitions of `flip`, `comp` and `subtype`.
   have hg v x : g v x = P x v := rfl
-  let f : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y) →ₗ[𝕜] Q.dualAnnihilator :=
+  let f : LinearMap.ker (1 - B) →ₗ[𝕜] Q.dualAnnihilator :=
     g.codRestrict Q.dualAnnihilator fun v ↦ by
       rw [Submodule.mem_dualAnnihilator]
       rintro _ ⟨x, rfl⟩
       rw [hg, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self]
-      exact pairing_sub_apply_eq_zero hAB x (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
+      exact pairing_sub_apply_eq_zero hAB x (sub_eq_zero.mp v.property).symm
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun v hv ↦
     -- `(f v : Dual 𝕜 X) x` is `g v x = P x v` by the definition of `codRestrict`.
     Subtype.ext <| hP _ fun x ↦
@@ -145,10 +145,9 @@ theorem SeparatingRight.finiteDimensional_ker_one_sub_of_adjoint {𝕜 X Y : Typ
 section OneSided
 
 variable {𝕜 X Y : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup Y] [TopologicalSpace Y]
-  [IsTopologicalAddGroup Y] [Module 𝕜 Y]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup Y] [Module 𝕜 Y]
 
-variable {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
+variable {P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜} {A : X →L[𝕜] X} {B : Y →ₗ[𝕜] Y}
 
 /-- **Pairing the finite-rank modification against the fixed points of `B`.** Let `A` be compact,
 `B` adjoint to `A` for a pairing that separates the points of `Y`, and `ι` an injective linear map
@@ -160,16 +159,16 @@ theorem SeparatingRight.exists_sub_add_eq_of_injective (hP : P.SeparatingRight)
     (hA : IsCompactOperator A)
     (hAB : ∀ x y, P (A x) y = P x (B y))
     {ι : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜]
-      Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))} (hι : Function.Injective ι) :
-    ∃ ρ : Dual 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) →ₗ[𝕜] X,
-      (∀ ℓ (v : LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)), P (ρ ℓ) v = ℓ v) ∧
+      Dual 𝕜 (LinearMap.ker (1 - B))} (hι : Function.Injective ι) :
+    ∃ ρ : Dual 𝕜 (LinearMap.ker (1 - B)) →ₗ[𝕜] X,
+      (∀ ℓ (v : LinearMap.ker (1 - B)), P (ρ ℓ) v = ℓ v) ∧
       ∀ b : X, ∃ (x : X) (φ : LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)),
         x - A x + ρ (ι φ) = b ∧ ∀ v, ι φ v = P b v := by
   have := hP.finiteDimensional_ker_one_sub_of_adjoint hA hAB
-  obtain ⟨ρ, hρ⟩ := hP.exists_linearMap_apply_eq (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y))
-  let β := P.compl₂ (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)).subtype
+  obtain ⟨ρ, hρ⟩ := hP.exists_linearMap_apply_eq (LinearMap.ker (1 - B))
+  let β := P.compl₂ (LinearMap.ker (1 - B)).subtype
   have hβ (x : X) : β (x - A x) = 0 := LinearMap.ext fun v ↦
-    pairing_sub_apply_eq_zero hAB x (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
+    pairing_sub_apply_eq_zero hAB x (sub_eq_zero.mp v.property).symm
   have hβρ ℓ : β (ρ ℓ) = ℓ := LinearMap.ext (hρ ℓ)
   refine ⟨ρ, hρ, fun b ↦ ?_⟩
   obtain ⟨x, φ, hx⟩ := hA.exists_sub_add_eq β hβ ρ hβρ ι hι b
@@ -181,9 +180,9 @@ theorem SeparatingRight.exists_sub_add_eq_of_injective (hP : P.SeparatingRight)
 to `A`, and a pairing that separates the points of `Y`. -/
 theorem SeparatingRight.finrank_ker_one_sub_le (hP : P.SeparatingRight) (hA : IsCompactOperator A)
     (hAB : ∀ x y, P (A x) y = P x (B y)) :
-    finrank 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) ≤
+    finrank 𝕜 (LinearMap.ker (1 - B)) ≤
       finrank 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) := by
-  set V := LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)
+  set V := LinearMap.ker (1 - B)
   set N := LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)
   have : FiniteDimensional 𝕜 V := hP.finiteDimensional_ker_one_sub_of_adjoint hA hAB
   have : FiniteDimensional 𝕜 N := hA.finiteDimensional_ker_one_sub
@@ -218,8 +217,8 @@ theorem finrank_ker_one_sub_eq (P : X →ₗ[𝕜] Y →ₗ[𝕜] 𝕜) (hP : P.
       finrank 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
         finrank 𝕜 (LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)) := by
   refine ⟨hA.finiteDimensional_ker_one_sub, hB.finiteDimensional_ker_one_sub,
-    le_antisymm ?_ (hP.2.finrank_ker_one_sub_le hA hAB)⟩
-  exact SeparatingRight.finrank_ker_one_sub_le (P := P.flip)
+    le_antisymm ?_ (hP.2.finrank_ker_one_sub_le (B := (B : Y →ₗ[𝕜] Y)) hA hAB)⟩
+  exact SeparatingRight.finrank_ker_one_sub_le (P := P.flip) (B := (A : X →ₗ[𝕜] X))
     (LinearMap.flip_separatingRight.mpr hP.1) hB fun y x ↦ (hAB x y).symm
 
 /-- **Fredholm's second theorem**, one half: for compact operators `A` and `B` adjoint in a
@@ -229,7 +228,7 @@ theorem Nondegenerate.exists_sub_eq_iff_pairing (hP : P.Nondegenerate) (hA : IsC
     (hB : IsCompactOperator B) (hAB : ∀ x y, P (A x) y = P x (B y)) (f : X) :
     (∃ φ, φ - A φ = f) ↔ ∀ ψ, B ψ = ψ → P f ψ = 0 := by
   refine ⟨fun ⟨φ, hφ⟩ ψ hψ ↦ hφ ▸ pairing_sub_apply_eq_zero hAB φ hψ, fun hf ↦ ?_⟩
-  set V := LinearMap.ker ((1 - B : Y →L[𝕜] Y) : Y →ₗ[𝕜] Y)
+  set V := LinearMap.ker (1 - (B : Y →ₗ[𝕜] Y))
   have : FiniteDimensional 𝕜 V := hB.finiteDimensional_ker_one_sub
   have : FiniteDimensional 𝕜 (LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
     hA.finiteDimensional_ker_one_sub
@@ -237,11 +236,11 @@ theorem Nondegenerate.exists_sub_eq_iff_pairing (hP : P.Nondegenerate) (hA : IsC
       (M := LinearMap.ker ((1 - A : X →L[𝕜] X) : X →ₗ[𝕜] X)) (M' := Dual 𝕜 V)).mp <| by
     rw [Subspace.dual_finrank_eq]
     exact ((finrank_ker_one_sub_eq P hP hA hB hAB).2.2).le
-  obtain ⟨ρ, -, h⟩ := hP.2.exists_sub_add_eq_of_injective hA hAB hι
+  obtain ⟨ρ, -, h⟩ := hP.2.exists_sub_add_eq_of_injective (B := (B : Y →ₗ[𝕜] Y)) hA hAB hι
   obtain ⟨x, φ, hx, hφ⟩ := h f
   have hφ0 : φ = 0 := hι <| LinearMap.ext fun v ↦ by
     rw [hφ, map_zero, LinearMap.zero_apply]
-    exact hf v (ContinuousLinearMap.mem_ker_one_sub_iff.mp v.property)
+    exact hf v (sub_eq_zero.mp v.property).symm
   refine ⟨x, ?_⟩
   simpa only [hφ0, map_zero, add_zero] using hx
 
@@ -266,9 +265,11 @@ theorem tfae_injective_surjective_one_sub (P : X →ₗ[𝕜] Y →ₗ[𝕜] �
     List.TFAE [Function.Injective (1 - A : X →L[𝕜] X), Function.Surjective (1 - A : X →L[𝕜] X),
       Function.Injective (1 - B : Y →L[𝕜] Y), Function.Surjective (1 - B : Y →L[𝕜] Y)] := by
   tfae_have 1 → 2 := hA.surjective_one_sub_of_injective
-  tfae_have 2 → 3 := hP.2.injective_one_sub_of_surjective_one_sub hAB
+  tfae_have 2 → 3 := hP.2.injective_one_sub_of_surjective_one_sub
+    (A := (A : X →ₗ[𝕜] X)) (B := (B : Y →ₗ[𝕜] Y)) hAB
   tfae_have 3 → 4 := hB.surjective_one_sub_of_injective
   tfae_have 4 → 1 := SeparatingRight.injective_one_sub_of_surjective_one_sub (P := P.flip)
+    (A := (B : Y →ₗ[𝕜] Y)) (B := (A : X →ₗ[𝕜] X))
     (LinearMap.flip_separatingRight.mpr hP.1) fun y x ↦ (hAB x y).symm
   tfae_finish
 
