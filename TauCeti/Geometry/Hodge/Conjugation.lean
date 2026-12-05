@@ -43,6 +43,7 @@ models.
 * `TauCeti.Hodge.Conjugation.tensorProduct_toEquiv_tmul`: its action on pure tensors.
 * `TauCeti.Hodge.Conjugation.internalHom`: conjugation on the space of complex-linear maps,
   acting by conjugating the input and output.
+* `TauCeti.Hodge.Conjugation.pi`: the product of a family of conjugations, acting coordinatewise.
 * `TauCeti.Hodge.Conjugation.conjFiltration`: the conjugate of a complex filtration.
 * `TauCeti.Hodge.concreteLatticeConj`: conjugation on the tensor model `ℂ ⊗[ℤ] V`.
 * `TauCeti.Hodge.latticeConj`: conjugation on an abstract complex base-change model.
@@ -293,6 +294,30 @@ theorem internalHom_toEquiv_eq_self_iff (ω₁ : Conjugation W₁) (ω₂ : Conj
   · rw [internalHom_toEquiv_apply_apply, h, apply_apply]
 
 end InternalHom
+
+section Pi
+
+variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module ℂ (W i)]
+
+/-- The product of a family of conjugations, acting coordinatewise on the product of the complex
+vector spaces. -/
+def pi (ω : ∀ i, Conjugation (W i)) : Conjugation (∀ i, W i) where
+  toEquiv :=
+    { toFun x i := (ω i).toEquiv (x i)
+      invFun x i := (ω i).toEquiv (x i)
+      map_add' x y := funext fun i ↦ map_add (ω i).toEquiv (x i) (y i)
+      map_smul' c x := funext fun i ↦ map_smulₛₗ (ω i).toEquiv c (x i)
+      left_inv x := funext fun i ↦ (ω i).apply_apply (x i)
+      right_inv x := funext fun i ↦ (ω i).apply_apply (x i) }
+  involutive x := funext fun i ↦ (ω i).apply_apply (x i)
+
+/-- The product conjugation acts coordinatewise. -/
+@[simp]
+theorem pi_toEquiv_apply (ω : ∀ i, Conjugation (W i)) (x : ∀ i, W i) (i : ι) :
+    (pi ω).toEquiv x i = (ω i).toEquiv (x i) :=
+  (rfl)
+
+end Pi
 
 /-- Mapping a complex subspace twice by a conjugation returns the original subspace. -/
 @[simp]
