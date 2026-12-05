@@ -75,7 +75,8 @@ theorem apply_eq_of_mem_inertiaGroup (hp : Ideal.absNorm v.asIdeal ≠ 2)
   obtain ⟨x, hx⟩ := exists_coe_eq hι
   have key : (σ • x - x) * x = ((2 ^ 1 : ℕ) : integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) := by
     apply Subtype.ext
-    simp [coe_smul_integralClosure, hx, hneg, -Nat.cast_ofNat]
+    simp only [MulMemClass.coe_mul, AddSubgroupClass.coe_sub, coe_smul_integralClosure, hx, hneg,
+      pow_one, SubringClass.coe_natCast]
     linear_combination (-2 : AlgebraicClosure ℚ) * hι
   exact natCast_two_pow_notMem hQv hp 1 (key ▸ Q.mul_mem_right x (Ideal.mem_inertia.mp hσ x))
 
