@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Isometry
 import Mathlib.Algebra.Group.Action.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Euclidean.Four
+import TauCeti.Analysis.PDE.Vortex.Zeros
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -47,7 +48,10 @@ A gauge carries `x` to `y` exactly when its logarithmic derivative is the differ
 connection forms and it carries the section of `x` to that of `y`
 (`TauCeti.Vortex.gaugeTransform_eq_iff`). Since `du = i u Im (u⁻¹ du)`, a differentiable gauge is
 one order smoother than its logarithmic derivative
-(`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`).
+(`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`). Two fields satisfying the holomorphicity
+rows `∂bar_a α = 0` whose sections differ by a real factor `g` have connection difference
+determined by `g`: where `g > 0` it is `i ⋆d log g`
+(`TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`).
 
 ## References
 
@@ -826,6 +830,58 @@ theorem gaugeForm_eq_connectionDifferenceCLM {u : ℂ → Circle}
   rw [connectionDifferenceCLM_apply]
   exact (gaugeTransform_eq_iff.1 h z).1
 
+/-- Component form of `smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`. -/
+private theorem mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {g : ℂ → ℝ} {z : ℂ}
+    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z)
+    (hg : DifferentiableAt ℝ g z)
+    (hx : equation x z 1 = 0 ∧ equation x z 2 = 0) (hy : equation y z 1 = 0 ∧ equation y z 2 = 0)
+    (hα : sectionValue x =ᶠ[𝓝 z] fun w ↦ (g w : ℂ) * sectionValue y w)
+    (hy₀ : sectionValue y z ≠ 0) :
+    g z * (x z 0 - y z 0) = -fderiv ℝ g z I ∧ g z * (x z 1 - y z 1) = fderiv ℝ g z 1 := by
+  have hg' : DifferentiableAt ℝ (fun w ↦ (g w : ℂ)) z := ofRealCLM.differentiableAt.comp z hg
+  have hD := congrArg (fun L ↦ L 1) hα.conjWirtingerDeriv_eq
+  rw [conjWirtingerDeriv_fun_mul hg' (differentiableAt_sectionValue hyp hyq), add_apply,
+    smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
+    conjWirtingerDeriv_apply_one_section_eq_mul hxp hxq hx.1 hx.2,
+    conjWirtingerDeriv_apply_one_section_eq_mul hyp hyq hy.1 hy.2,
+    conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv hg, hg.lineDeriv_eq_fderiv,
+    hg.lineDeriv_eq_fderiv, hα.eq_of_nhds, smul_eq_mul, mul_one] at hD
+  -- Dividing by `α_y(z) ≠ 0` leaves `g (c_x - c_y) = \bar∂ g`, with `c = (b₂ - i b₁) / 2`.
+  have hc : ((x z 1 : ℂ) - I * x z 0) / 2 * g z =
+      g z * (((y z 1 : ℂ) - I * y z 0) / 2) +
+        (2 : ℂ)⁻¹ * ((fderiv ℝ g z 1 : ℂ) + I * (fderiv ℝ g z I : ℂ)) :=
+    mul_right_cancel₀ hy₀ (by linear_combination hD)
+  have hre := congrArg Complex.re hc
+  have him := congrArg Complex.im hc
+  simp at hre him
+  constructor <;> linarith
+
+/-- **The connections of two holomorphic fields whose sections differ by a real factor.** Let `x`
+and `y` satisfy the holomorphicity rows `∂bar_a α = 0` of the vortex equation at `z`, with
+`α_x = g α_y` near `z` for a real function `g` differentiable at `z`, and `α_y(z) ≠ 0`. Then their
+connection difference `(b₁ - b₁') ds + (b₂ - b₂') dt` satisfies
+
+`g (z) ((b₁ - b₁') ds + (b₂ - b₂') dt) = ∂₁g (z) dt - ∂₂g (z) ds`.
+
+Where `g > 0` this is `a_x - a_y = i ⋆d log g`: two holomorphic structures with the same phase
+differ in their connections only through the modulus ratio. -/
+theorem smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {g : ℂ → ℝ} {z : ℂ}
+    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z)
+    (hg : DifferentiableAt ℝ g z)
+    (hx : equation x z 1 = 0 ∧ equation x z 2 = 0) (hy : equation y z 1 = 0 ∧ equation y z 2 = 0)
+    (hα : sectionValue x =ᶠ[𝓝 z] fun w ↦ (g w : ℂ) * sectionValue y w)
+    (hy₀ : sectionValue y z ≠ 0) :
+    g z • connectionDifferenceCLM (x z, y z) =
+      fderiv ℝ g z 1 • imCLM - fderiv ℝ g z I • reCLM := by
+  obtain ⟨h₀, h₁⟩ := mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul hxp hxq hyp hyq hg hx hy hα hy₀
+  ext v
+  simp [connectionDifferenceCLM_apply]
+  linear_combination v.re * h₀ + v.im * h₁
+
 /-- Covariant derivatives transform by multiplication by the circle-valued gauge. -/
 theorem covariantDerivative_gaugeTransform {u : ℂ → Circle} {z : ℂ}
     (hu : DifferentiableAt ℝ (fun w ↦ (u w : ℂ)) z)
@@ -1006,16 +1062,6 @@ theorem exists_framedGaugeGroup_mul_eq_norm {g : ℂ → ℂ}
     div_eq_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hgz))]
   ring
 
-/-- A circle-valued map `u` with `u h = |h|` for a nowhere-vanishing `h : ℂ → ℂ` is `|h| / h`, so it
-is as regular as `h`. -/
-theorem contDiff_coe_of_mul_eq_norm {n : WithTop ℕ∞} {h : ℂ → ℂ} {u : ℂ → Circle}
-    (hh : ContDiff ℝ n h) (hh₀ : ∀ z, h z ≠ 0) (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) :
-    ContDiff ℝ n fun z ↦ (u z : ℂ) := by
-  have : (fun z ↦ (u z : ℂ)) = fun z ↦ (‖h z‖ : ℂ) * (h z)⁻¹ :=
-    funext fun z ↦ by rw [← hu z, mul_inv_cancel_right₀ (hh₀ z)]
-  rw [this]
-  exact (ofRealCLM.contDiff.comp (hh.norm ℝ hh₀)).mul (hh.inv hh₀)
-
 /-- **A framed gauge making a nowhere-vanishing function positive.** If `g : ℂ → ℂ` is smooth,
 nowhere zero and tends to one at infinity, then the gauge `exp (-i arg g) = |g| / g`, which
 satisfies `exp (-i arg g) g = |g|` everywhere (`Circle.exp_neg_arg_mul_self`), is a smooth framed
@@ -1024,7 +1070,7 @@ theorem exp_neg_arg_mem_framedGaugeGroup {g : ℂ → ℂ} (hg : ContDiff ℝ �
     (hgt : Tendsto g (cocompact ℂ) (𝓝 1)) :
     (fun z ↦ Circle.exp (-arg (g z))) ∈ framedGaugeGroup := by
   refine (mem_framedGaugeGroup _).2
-    ⟨contDiff_coe_of_mul_eq_norm hg hg₀ fun z ↦ Circle.exp_neg_arg_mul_self (g z), ?_⟩
+    ⟨Circle.contDiff_coe_of_mul_eq_norm hg hg₀ fun z ↦ Circle.exp_neg_arg_mul_self (g z), ?_⟩
   have harg : Tendsto (fun z ↦ -arg (g z)) (cocompact ℂ) (𝓝 0) := by
     simpa only [arg_one, neg_zero, Function.comp_def] using
       ((continuousAt_arg one_mem_slitPlane).tendsto.comp hgt).neg

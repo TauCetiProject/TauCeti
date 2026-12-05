@@ -18,6 +18,8 @@ public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Linear
@@ -98,6 +100,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   group of `N`-th roots of unity.
 * `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
   differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
+  nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
   `unitary ℂ` and the topological group isomorphism `Circle ≃ₜ* unitary ℂ`.
 * `Circle.continuous_toUnits`: the inclusion `Circle →* ℂˣ` is continuous.
@@ -370,6 +374,17 @@ theorem contDiffAt_coe_inv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     ContDiffAt ℝ n (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) z := by
   simpa only [Pi.inv_apply, coe_inv_eq_conj, Function.comp_def, Complex.conjCLE_apply] using
     Complex.conjCLE.contDiff.contDiffAt.comp z hu
+
+/-- A circle-valued map `u` with `u h = |h|` for a nowhere-vanishing `h : E → ℂ` is `|h| / h`, so it
+is as regular as `h`. -/
+theorem contDiff_coe_of_mul_eq_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {h : E → ℂ} {u : E → Circle} (hh : ContDiff ℝ n h) (hh₀ : ∀ z, h z ≠ 0)
+    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) :
+    ContDiff ℝ n fun z ↦ (u z : ℂ) := by
+  have : (fun z ↦ (u z : ℂ)) = fun z ↦ (‖h z‖ : ℂ) * (h z)⁻¹ :=
+    funext fun z ↦ by rw [← hu z, mul_inv_cancel_right₀ (hh₀ z)]
+  rw [this]
+  exact (Complex.ofRealCLM.contDiff.comp (hh.norm ℝ hh₀)).mul (hh.inv hh₀)
 
 /-- The map `t ↦ exp (i t)` from the real line to the circle, as a continuous homomorphism
 from `Multiplicative ℝ`. -/
