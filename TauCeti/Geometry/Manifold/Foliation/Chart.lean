@@ -35,8 +35,9 @@ through every point do have a ball, centred at the image of the point, as target
 
 * `TauCeti.Foliation.IsFoliationChart F φ`: the partial diffeomorphism `φ : M → P × Q` is a
   foliation chart of `F`.
-* `PartialDiffeomorph.plaque φ v`: the plaque of `φ` at the transverse coordinate `v`, the points
-  of the source of `φ` whose second coordinate is `v`.
+* `PartialEquiv.plaque φ v`: the plaque of `φ : α → β × γ` at the transverse coordinate `v`, the
+  points of the source of `φ` whose second coordinate is `v`; for a partial diffeomorphism `φ`
+  it is written `φ.plaque v`.
 
 ## Main results
 
@@ -69,34 +70,30 @@ open Set Module
 open TauCeti.Manifold
 open scoped Manifold ContDiff
 
-namespace PartialDiffeomorph
+namespace PartialEquiv
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup Q]
-  [NormedSpace ℝ Q] {m : ℕ∞ω}
+variable {α β γ : Type*}
 
-/-- The plaque of `φ : M → P × Q` at the transverse coordinate `v`: the points of the source of
+/-- The plaque of `φ : α → β × γ` at the transverse coordinate `v`: the points of the source of
 `φ` whose second coordinate is `v`. For a foliation chart these are the slices `φ⁻¹(A × {v})`, see
 `plaque_eq_of_target_eq_prod`. -/
-def plaque (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (v : Q) : Set M :=
+def plaque (φ : PartialEquiv α (β × γ)) (v : γ) : Set α :=
   {y | y ∈ φ.source ∧ (φ y).2 = v}
 
 /-- A point lies in the plaque of `φ` at `v` when it lies in the source of `φ` and its second
 coordinate is `v`. -/
 @[simp]
-theorem mem_plaque {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} {v : Q} {y : M} :
+theorem mem_plaque {φ : PartialEquiv α (β × γ)} {v : γ} {y : α} :
     y ∈ φ.plaque v ↔ y ∈ φ.source ∧ (φ y).2 = v :=
   Iff.rfl
 
-variable {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+variable {φ : PartialEquiv α (β × γ)}
 
 /-- Plaques lie in the source of the chart. -/
-theorem plaque_subset_source (v : Q) : φ.plaque v ⊆ φ.source := fun _ hy ↦ hy.1
+theorem plaque_subset_source (v : γ) : φ.plaque v ⊆ φ.source := fun _ hy ↦ hy.1
 
 /-- A point of the source of `φ` lies in the plaque at its own second coordinate. -/
-theorem mem_plaque_snd {y : M} (hy : y ∈ φ.source) : y ∈ φ.plaque (φ y).2 := ⟨hy, rfl⟩
+theorem mem_plaque_snd {y : α} (hy : y ∈ φ.source) : y ∈ φ.plaque (φ y).2 := ⟨hy, rfl⟩
 
 open Function in
 /-- Plaques at different transverse coordinates are disjoint. -/
@@ -109,21 +106,18 @@ theorem iUnion_plaque : ⋃ v, φ.plaque v = φ.source :=
     mem_iUnion.2 ⟨_, mem_plaque_snd hy⟩
 
 /-- When the target of `φ` is a product `A ×ˢ B`, the plaque at `v` is the slice `φ⁻¹(A × {v})`. -/
-theorem plaque_eq_of_target_eq_prod {A : Set P} {B : Set Q} (h : φ.target = A ×ˢ B) (v : Q) :
+theorem plaque_eq_of_target_eq_prod {A : Set β} {B : Set γ} (h : φ.target = A ×ˢ B) (v : γ) :
     φ.plaque v = φ.source ∩ φ ⁻¹' (A ×ˢ {v}) := by
   ext y
   refine ⟨fun hy ↦ ⟨hy.1, (h ▸ φ.map_source hy.1 : φ y ∈ A ×ˢ B).1, hy.2⟩, fun hy ↦ ⟨hy.1, hy.2.2⟩⟩
 
 /-- The image of the plaque of `φ` at `v` is the part of the target with second coordinate `v`. -/
-theorem image_plaque (v : Q) : φ '' φ.plaque v = φ.target ∩ Prod.snd ⁻¹' {v} := by
-  ext w
-  refine ⟨?_, fun ⟨hw, hv⟩ ↦ ⟨φ.symm w, ⟨φ.map_target hw, ?_⟩, φ.right_inv hw⟩⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨φ.map_source hy.1, hy.2⟩
-  · -- `φ.right_inv` is stated for the coercion of `φ.toPartialEquiv`, which is that of `φ`.
-    exact (congrArg Prod.snd (φ.right_inv hw)).trans hv
+theorem image_plaque (v : γ) : φ '' φ.plaque v = φ.target ∩ Prod.snd ⁻¹' {v} := by
+  rw [← φ.image_source_eq_target]
+  -- `φ.plaque v` is `φ.source ∩ φ ⁻¹' (Prod.snd ⁻¹' {v})` by definition.
+  exact image_inter_preimage φ φ.source (Prod.snd ⁻¹' {v})
 
-end PartialDiffeomorph
+end PartialEquiv
 
 namespace TauCeti
 
@@ -138,7 +132,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The partial diffeomorphism `φ : M → P × Q` is a foliation chart of the foliation `F`: its target
 is a product `A ×ˢ B` with `A` convex, and at every point of its source its differential carries
 the tangent space of `F` onto the horizontal subspace `P × {0}`. The plaques of `φ` are the sets of
-points of its source with a given second coordinate, see `PartialDiffeomorph.plaque`. -/
+points of its source with a given second coordinate, see `PartialEquiv.plaque`. -/
 structure IsFoliationChart (F : Foliation I n M k)
     (φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) : Prop where
   /-- The target of the chart is a product of a convex horizontal factor with a transverse
