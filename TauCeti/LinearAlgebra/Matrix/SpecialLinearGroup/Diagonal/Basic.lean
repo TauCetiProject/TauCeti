@@ -17,7 +17,7 @@ commutative ring also defines a determinant-one diagonal matrix by placing the u
 inverse in two distinct diagonal positions. This generalizes Mathlib's field-valued
 `Matrix.SpecialLinearGroup.diag2n` construction. The coordinate-separation predicate records
 whether determinant-one diagonal matrices can distinguish every pair of coordinate lines;
-a unit whose square is not one supplies such separation. Conjugation `g ↦ diag(1, d)⁻¹ g diag(1, d)`
+a unit whose square is not one supplies such separation. Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹`
 by the invertible, not necessarily determinant-one, diagonal matrix `diag(1, d)` is an
 endomorphism of `SL₂`.
 
