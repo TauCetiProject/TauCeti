@@ -12,6 +12,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Logic.Equiv.Sigma
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -50,6 +51,8 @@ space `G ⧸ H`, where all stabilizers are conjugate to `H`, the right side is
 * `TauCeti.sum_stabilizer_smul`: for a conjugation-invariant `f`, the sum of `f` over a stabilizer
   depends only on the orbit.
 * `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
+* `TauCeti.card_mul_card_filter_smul_mem`: for a transitive action, the elements carrying a point
+  into a set `t` number `|G| · |t| / |X|`, by the same double count.
 
 ## Implementation notes
 
@@ -172,6 +175,36 @@ theorem sum_stabilizer_smul {f : G → M} (hf : ∀ g h : G, f (h * g * h⁻¹) 
     simp [stabilizerEquivStabilizer_apply, hf]).symm
 
 end Twisted
+
+section Transitive
+
+open Finset
+open scoped Pointwise
+
+variable {X} [Fintype G] [Fintype X] [DecidableEq X]
+
+/-- **Double counting for a transitive action.** For a transitive action of a finite group `G` on
+a finite type `X`, a finite set `t ⊆ X` and a point `x`, `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+Counting the pairs `(g, y)` with `g • y ∈ t` by `g` gives `|G| · |t|`, and by `y` gives `|X|`
+times the count for `x`, which is the same for every `y`: right multiplication by an element
+carrying `x` to `y` matches the two sets of elements. -/
+theorem card_mul_card_filter_smul_mem [IsPretransitive G X] (t : Finset X) (x : X) :
+    Fintype.card X * #{g : G | g • x ∈ t} = Fintype.card G * #t := by
+  have hconst (y : X) : #{g : G | g • y ∈ t} = #{g : G | g • x ∈ t} := by
+    obtain ⟨h, rfl⟩ := exists_smul_eq G x y
+    exact card_bij' (fun g _ => g * h) (fun g _ => g * h⁻¹) (by simp [mul_smul])
+      (by simp [mul_smul]) (by simp) (by simp)
+  calc Fintype.card X * #{g : G | g • x ∈ t}
+      = ∑ y : X, #{g : G | g • y ∈ t} := by simp [hconst]
+    _ = ∑ g : G, #{y : X | g • y ∈ t} := by simp only [card_filter]; exact sum_comm
+    _ = ∑ _g : G, #t := sum_congr rfl fun g _ => by
+          rw [← card_smul_finset g⁻¹ t]
+          congr 1
+          ext y
+          simp [mem_inv_smul_finset_iff]
+    _ = Fintype.card G * #t := by simp
+
+end Transitive
 
 end TauCeti
 
