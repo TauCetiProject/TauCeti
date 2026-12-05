@@ -218,14 +218,14 @@ theorem norm_matrixBilinearForm_pullbackPrincipal_sub_le (hν : ‖ν‖ ≤ 1)
     _ = δ * ((1 + K) ^ 2 + 2 * M * (1 + K)) := by ring
 
 /-- **The frozen flattened coefficient.** Let `Φ = shearAlong γ ν` (with `‖ν‖ ≤ 1`) carry
-`H = Φ⁻¹(Ω)` onto `Ω`, with inverse `Ψ = shearAlong (-γ) ν`, and `a' = pullbackPrincipal Φ a` for
+`H ⊆ Φ⁻¹(Ω)` into `Ω`, with inverse `Ψ = shearAlong (-γ) ν`, and `a' = pullbackPrincipal Φ a` for
 `a` measurable on `Ω` with `‖a‖ ≤ Lam`. If `‖Dγ‖ ≤ K` and `Dγ` is within `ε` of `Dγ(x₀)` on a
 measurable `s`, some `b` equal to `a'` on `Φ⁻¹(s)` is measurable and bounded by
 `(1 + K)ⁿ⁺¹ (1 + K)² Lam` on `H`, within `(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of the transform
 at `Ψ x₀` of each `A` with `‖A‖ ≤ M`. -/
 theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ ≤ 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Opens E} (hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : H ⊆ shearAlong γ ν ⁻¹' Ω)
     (hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω))
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a (volume.restrict Ω))
@@ -267,7 +267,7 @@ theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ ≤ 1)
       (hcont.comp_aestronglyMeasurable (ha.comp_measurePreserving hmpH)).restrict,
     fun y hy => ?_, fun {A M} hA y => ?_⟩
   · -- The bound: `‖b y‖ ≤ (1 + K)² ‖a (Φ y)‖`, with `Φ y ∈ Ω`.
-    have hyΩ : shearAlong γ ν y ∈ Ω := (Set.ext_iff.1 hpre y).2 hy
+    have hyΩ : shearAlong γ ν y ∈ Ω := hpre hy
     have hL : 0 ≤ Lam :=
       (norm_nonneg (matrixBilinearForm (a (shearAlong γ ν y)))).trans (hbd _ hyΩ)
     obtain ⟨w, hw, -⟩ := hbform y
@@ -289,7 +289,7 @@ theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ ≤ 1)
 
 open Metric in
 /-- **Small mean oscillation after flattening.** Let the shear `Φ = shearAlong γ ν`, with
-`‖ν‖ ≤ 1` and `‖Dγ‖ ≤ K`, carry `H = Φ⁻¹(Ω)` onto `Ω`, and let `B(c, r) ∩ H` have at least half
+`‖ν‖ ≤ 1` and `‖Dγ‖ ≤ K`, carry `H ⊆ Φ⁻¹(Ω)` into `Ω`, and let `B(c, r) ∩ H` have at least half
 the measure of `B(c, r)`. If `A` is uniformly elliptic with constants `λ, Λ` and `a` has mean
 deviation at most `δ` from `A` on `B(Φ c, (1 + K) r) ∩ Ω`, and `b` is within
 `(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A` with `‖A‖ ≤ M` transformed at `z₀`,
@@ -298,7 +298,7 @@ the transform of `A` at `z₀`, which is uniformly elliptic with constants `λ /
 `(1 + K)^(n+3) Λ`. -/
 theorem uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong (hν : ‖ν‖ ≤ 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : shearAlong γ ν ⁻¹' Ω = H)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : H ⊆ shearAlong γ ν ⁻¹' Ω)
     (hΩ : MeasurableSet Ω) {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a (volume.restrict Ω)) {lam Lam : ℝ}
     (hbd : ∀ x ∈ Ω, ‖matrixBilinearForm (a x)‖ ≤ Lam) {z₀ : E} {ε δ : ℝ}
@@ -337,7 +337,7 @@ theorem uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong (h
             (add_le_add (hbd x hx.2) hAM)))
   have hLip : LipschitzWith K γ :=
     lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK
-  have hset := setAverage_le_of_le_mul_comp_shearAlong_add hν hLip hγν hpre.ge hr hhalf
+  have hset := setAverage_le_of_le_mul_comp_shearAlong_add hν hLip hγν hpre hr hhalf
     (f := fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
     (g := fun y => ‖matrixBilinearForm (b y) -
       matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖)

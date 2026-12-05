@@ -37,8 +37,9 @@ This is what makes precomposition with the shear that flattens the region above 
 isometry of the Lebesgue spaces. Pointwise bounds between a function on one side of the shear and
 the composite of another with the shear therefore transfer to `L^q` norms on sets and their
 preimages (`TauCeti.eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le`,
-`TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`), and similarly for scalar
-integrals and averages over ball intersections
+`TauCeti.memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong`, and
+`TauCeti.memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong` for fields transformed by `DΦ*`), and
+similarly for scalar integrals and averages over ball intersections
 (`TauCeti.integrableOn_comp_shearAlong_and_setIntegral_le`,
 `TauCeti.setAverage_le_of_le_mul_comp_shearAlong_add`). For a Lipschitz `γ` the
 shear and its inverse are Lipschitz (`TauCeti.lipschitzWith_shearAlong`), so precomposition with
@@ -152,6 +153,39 @@ theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
       (mul_le_mul_right (hmp.eLpNorm_comp_restrict_le_of_mapsTo hS htS f q) _)⟩
 
 end Lp
+
+/-- **Fields in `Lᵖ` under the adjoint derivative of a shear.** If `h = DΦ* (g ∘ Φ)` almost
+everywhere for the shear `Φ = shearAlong γ ν` with `‖ν‖ ≤ 1`, `γ` differentiable and invariant
+along `ν` with `‖Dγ‖ ≤ K`, and `g ∈ Lᵖ(μ)`, then `h ∈ Lᵖ(μ)` and
+`‖g‖_{Lᵖ(μ)} ≤ (1 + K) ‖h‖_{Lᵖ(μ)}`, since `Φ` preserves every additive Haar measure. -/
+theorem memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {γ : E → ℝ} {ν : E} {K : ℝ≥0} (hν : ‖ν‖ ≤ 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {g h : E → E} {p : ℝ≥0∞}
+    (hgh : ∀ᵐ y ∂μ, h y = (fderiv ℝ (shearAlong γ ν) y).adjoint (g (shearAlong γ ν y)))
+    (hg : MemLp g p μ) :
+    MemLp h p μ ∧ eLpNorm g p μ ≤ ENNReal.ofReal (1 + K) * eLpNorm h p μ := by
+  have hh : AEStronglyMeasurable h μ :=
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((ContinuousLinearMap.adjoint.continuous.measurable.comp
+        (measurable_fderiv ℝ (shearAlong γ ν))).aestronglyMeasurable.prodMk
+        (hg.aestronglyMeasurable.comp_measurePreserving
+          (measurePreserving_shearAlong μ hγ.continuous.measurable hγν)))).congr
+      (hgh.mono fun _ hy => hy.symm)
+  have h₁ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable
+    hγν MeasurableSet.univ (subset_univ _) (hg.restrict univ) (hh.restrict (s := univ))
+    (ae_restrict_of_ae (hgh.mono fun y hy => by
+      rw [hy]
+      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _))
+  have h₂ := eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le (g := h) hγ.continuous.measurable
+    hγν MeasurableSet.univ (subset_univ _) (hg.aestronglyMeasurable.restrict (s := univ))
+    (ae_restrict_of_ae (hgh.mono fun y hy => by
+      rw [hy]
+      exact norm_le_mul_norm_adjoint_fderiv_shearAlong_apply hν (hγ y)
+        (fderiv_apply_eq_zero_of_forall_periodic_smul (fun t z => hγν z t) y) (hK y) _)) p
+  rw [Measure.restrict_univ] at h₁ h₂
+  exact ⟨h₁.1, h₂⟩
 
 section Integral
 

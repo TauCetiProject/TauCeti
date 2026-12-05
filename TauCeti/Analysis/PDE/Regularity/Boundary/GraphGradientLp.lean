@@ -273,7 +273,7 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
   -- The flattened coefficient, with the derivative of the chart frozen at `x₀` off `Φ⁻¹(s)`,
   -- has small mean oscillation on the half-balls.
   obtain ⟨b, hbeq, hbm, hbbd, hbA⟩ := exists_eqOn_pullbackPrincipal_and_norm_sub_le hν.le hγd hγν hK
-    hpre hmpH ha hbd hs (div_pos hδ₀ hD).le hγs
+    hpre.symm.le hmpH ha hbd hs (div_pos hδ₀ hD).le hγs
   have hbosc (c : E) (r : ℝ) (hc : (0 : ℝ) ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) :
       ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
         UniformlyEllipticOn (ball c r) (fun _ => A') (1 * lam / (1 + K) ^ 2)
@@ -284,7 +284,7 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
     obtain ⟨A, hA, havgA⟩ := hosc (shearAlong γ ν c) ((1 + K) * r)
       (by linarith [real_inner_shearAlong_sub hν hγν c]) (by positivity)
     obtain ⟨hA', havg⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong
-      hν.le hγd hγν hK (H := (H : Set E)) hpre Ω.isOpen.measurableSet ha hbd hbA hr
+      hν.le hγd hγν hK (H := (H : Set E)) hpre.symm.le Ω.isOpen.measurableSet ha hbd hbA hr
       (volume.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
         (fun h => by simp [h] at hν) hc) hA havgA
     refine ⟨_, hA', havg.trans_eq ?_⟩
