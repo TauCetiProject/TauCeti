@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Homology
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 
 /-!
 # The cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` with a top cell not adjacent to the sphere
@@ -69,19 +70,16 @@ theorem projective_singularHomology_sphereMappingCone (j : ℕ) :
       (TopCat.of (sphereMappingCone f))) := by
   by_cases h0 : j = 0
   · subst h0
-    exact ModuleCat.projective_of_free
-      ((Module.Basis.singleton Unit R).map
-        (sphereMappingConeSingularHomologyZeroLinearEquiv h R hk.le f).symm)
+    exact ModuleCat.projective_of_linearEquiv
+      (sphereMappingConeSingularHomologyZeroLinearEquiv h R hk.le f)
   by_cases h1 : j = n + 1
   · subst h1
-    exact ModuleCat.projective_of_free
-      ((Module.Basis.singleton Unit R).map
-        (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f).symm)
+    exact ModuleCat.projective_of_linearEquiv
+      (sphereMappingConeSingularHomologySphereLinearEquiv h R hk f)
   by_cases h2 : j = k + 1
   · subst h2
-    exact ModuleCat.projective_of_free
-      ((Module.Basis.singleton Unit R).map
-        (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f).symm)
+    exact ModuleCat.projective_of_linearEquiv
+      (sphereMappingConeSingularHomologyTopCellLinearEquiv h R hk f)
   exact (isZero_sphereMappingCone_singularHomology_of_ne h R hk.le f h0 h1 h2).projective
 
 /-- **The cohomology of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` in the dimension of its sphere.** For `n + 1 < k` and every
