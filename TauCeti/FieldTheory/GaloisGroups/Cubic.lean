@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.GaloisGroups.Label
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
@@ -25,7 +26,8 @@ The two classical examples over `ℚ` are computed in full. The cubic `X³ - 3X 
 `81 = 9²`, so its Galois group is cyclic of order three; the cubic `X³ - 2` has discriminant
 `-108`, which is not a square in `ℚ` since it is negative, so its Galois group is `S₃`, of order
 six. Irreducibility over `ℚ` is checked by the integral root theorem and a reduction modulo a small
-prime.
+prime. In a field of characteristic zero, the cube roots of `2` are then the products of one of
+them with the cube roots of unity, and `X³ - 2` is the minimal polynomial over `ℚ` of each.
 
 ## Main results
 
@@ -43,6 +45,8 @@ prime.
   order `3`.
 * `TauCeti.hasGaloisLabel_X_pow_three_sub_two`: `X³ - 2` over `ℚ` has label `3T2`, and
   `TauCeti.natCard_gal_X_pow_three_sub_two`: its Galois group has order `6`.
+* `TauCeti.exists_eq_pow_mul_of_pow_three_eq_two`, `TauCeti.minpoly_eq_X_pow_three_sub_two`:
+  the cube roots of `2` differ by cube roots of unity, and each has minimal polynomial `X³ - 2`.
 
 ## References
 
@@ -157,6 +161,38 @@ theorem irreducible_X_pow_three_sub_two : Irreducible (X ^ 3 - 2 : ℚ[X]) := by
       revert y
       decide
   simpa using this
+
+/-! ### Cube roots of `2` -/
+
+section CubeRootsOfTwo
+
+variable {K : Type*} [Field K]
+
+/-- A cube root of `2` in a field of characteristic zero is nonzero. -/
+theorem ne_zero_of_pow_three_eq_two [CharZero K] {β : K} (hβ : β ^ 3 = 2) : β ≠ 0 := by
+  rintro rfl
+  norm_num at hβ
+
+/-- Multiplying a cube root of `2` by a power of a cube root of unity gives a cube root of `2`. -/
+theorem pow_mul_pow_three_eq_two {ζ β : K} (hζ : ζ ^ 3 = 1) (hβ : β ^ 3 = 2) (i : ℕ) :
+    (ζ ^ i * β) ^ 3 = 2 := by
+  rw [mul_pow, pow_right_comm, hζ, one_pow, one_mul, hβ]
+
+/-- In a field of characteristic zero, every cube root of `2` is `ζ ^ i * β₀` for a fixed cube
+root `β₀`, a primitive cube root of unity `ζ` and some `i < 3`. -/
+theorem exists_eq_pow_mul_of_pow_three_eq_two [CharZero K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
+    {β β₀ : K} (hβ : β ^ 3 = 2) (hβ₀ : β₀ ^ 3 = 2) : ∃ i < 3, β = ζ ^ i * β₀ := by
+  obtain ⟨i, hi, h⟩ := hζ.eq_pow_of_pow_eq_one (ξ := β / β₀)
+    (by rw [div_pow, hβ, hβ₀, div_self two_ne_zero])
+  exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ (ne_zero_of_pow_three_eq_two hβ₀)]⟩
+
+/-- `X³ - 2` is the minimal polynomial over `ℚ` of each of its roots. -/
+theorem minpoly_eq_X_pow_three_sub_two [Algebra ℚ K] {β : K} (hβ : β ^ 3 = 2) :
+    minpoly ℚ β = X ^ 3 - 2 :=
+  (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
+    (by rw [map_sub, map_pow, aeval_X, hβ, map_ofNat, sub_self]) (by monicity!)).symm
+
+end CubeRootsOfTwo
 
 /-! The two discriminants agree with `Cubic.discr`, computed from its closed formula
 `b²c² - 4ac³ - 4b³d - 27a²d² + 18abcd`, as `Cubic.toPoly_discr` predicts. -/

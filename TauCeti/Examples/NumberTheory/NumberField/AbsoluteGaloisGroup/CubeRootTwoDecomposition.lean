@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import Mathlib.FieldTheory.SplittingField.IsSplittingField
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 
@@ -31,8 +32,6 @@ The argument is elementary:
 * an arithmetic Frobenius at `Q` lies in `D_Q` and sends `ζ` to `ζ ^ 5 = ζ²`;
 * so the image of `D_Q` in `Gal(L/ℚ)` is `{1, Frob}`, of order two, and it does not contain the
   conjugate of `Frob` by an automorphism sending `α` to `ζ α`.
-
-This is the second Check of `ArithmeticGaloisRepresentations` §2.1.
 
 ## Main results
 
@@ -71,12 +70,14 @@ instance instNormalSplittingField : Normal ℚ splittingField :=
 
 variable {v : HeightOneSpectrum (𝓞 ℚ)} {Q : Ideal O}
 
-/-- An element of `ℚ^alg` with a power in `ℕ` is integral over `𝓞 ℚ`. -/
-private theorem isIntegral_of_pow_eq {x : AlgebraicClosure ℚ} {n a : ℕ} (hn : 0 < n)
-    (h : x ^ n = a) : IsIntegral (𝓞 ℚ) x :=
-  IsIntegral.of_pow hn <| by
-    rw [h, ← map_natCast (algebraMap (𝓞 ℚ) (AlgebraicClosure ℚ))]
+/-- An element `x` of `ℚ^alg` with `x ^ n = m ∈ ℕ` for some `0 < n` lifts to `O`. -/
+private theorem exists_coe_eq_of_pow_eq {x : AlgebraicClosure ℚ} {n m : ℕ} (hn : 0 < n)
+    (h : x ^ n = m) : ∃ y : O, (y : AlgebraicClosure ℚ) = x ∧ y ^ n = m := by
+  refine ⟨⟨x, IsIntegral.of_pow hn ?_⟩, rfl, Subtype.ext ?_⟩
+  · rw [h, ← map_natCast (algebraMap (𝓞 ℚ) (AlgebraicClosure ℚ))]
     exact isIntegral_algebraMap
+  · rw [SubmonoidClass.coe_pow]
+    simpa using h
 
 /-- Above `5`, a natural number lies in `Q` exactly when `5` divides it. -/
 private theorem natCast_mem_iff (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
@@ -91,35 +92,22 @@ private theorem coe_pow_three {α : O} (hα : α ^ 3 = 2) : (α : AlgebraicClosu
   rw [SubmonoidClass.coe_pow] at this
   exact this
 
-/-- A primitive cube root of unity `z` satisfies `z² + z + 1 = 0`. -/
-private theorem sq_add_add_one_eq_zero {R : Type*} [CommRing R] [IsDomain R] {z : R}
-    (hz : z ^ 3 = 1) (hz1 : z ≠ 1) : z ^ 2 + z + 1 = 0 := by
-  have : (z - 1) * (z ^ 2 + z + 1) = 0 := by linear_combination hz
-  exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr hz1)
-
 /-- **At most one cube root of `2` is `≡ 3 mod Q`.** Two distinct ones `α`, `ω α` would give
 `(α - ω α) (α - ω² α) α = 6 ∈ Q`, while `5 ∤ 6`. -/
 private theorem eq_of_sub_three_mem (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) {α α' : O} (hα : α ^ 3 = 2) (hα' : α' ^ 3 = 2)
     (h : α - 3 ∈ Q) (h' : α' - 3 ∈ Q) : α = α' := by
-  have hα0 : (α : AlgebraicClosure ℚ) ≠ 0 := fun h0 ↦ by
-    have := coe_pow_three hα
-    rw [h0] at this
-    norm_num at this
-  set ω : AlgebraicClosure ℚ := α' / α
-  have hω3 : ω ^ 3 = (1 : ℕ) := by
+  have hα0 := ne_zero_of_pow_three_eq_two (coe_pow_three hα)
+  have hω3 : ((α' : AlgebraicClosure ℚ) / α) ^ 3 = (1 : ℕ) := by
     rw [Nat.cast_one, div_pow, coe_pow_three hα', coe_pow_three hα, div_self two_ne_zero]
-  let w : O := ⟨ω, isIntegral_of_pow_eq three_pos hω3⟩
-  have hw3 : w ^ 3 = 1 := Subtype.ext (by
-    have : ω ^ 3 = 1 := by exact_mod_cast hω3
-    rw [SubmonoidClass.coe_pow, OneMemClass.coe_one]
-    exact this)
+  obtain ⟨w, hw, hw3⟩ := exists_coe_eq_of_pow_eq three_pos hω3
+  rw [Nat.cast_one] at hw3
   have hα'w : α' = w * α := Subtype.ext (by
-    rw [MulMemClass.coe_mul]
+    rw [MulMemClass.coe_mul, hw]
     exact (div_mul_cancel₀ _ hα0).symm)
   by_contra hne
   have hw1 : w ≠ 1 := fun hw ↦ hne (by rw [hα'w, hw, one_mul])
-  have hq := sq_add_add_one_eq_zero hw3 hw1
+  have hq := sq_add_add_one_eq_zero_of_pow_three_eq_one hw3 hw1
   have h6 : (α - α') * ((α - w * α') * α) = ((6 : ℕ) : O) := by
     rw [hα'w]
     push_cast
@@ -135,18 +123,13 @@ private theorem exists_sub_three_mem [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.a
     (hp : Ideal.absNorm v.asIdeal = 5) : ∃ α : O, α ^ 3 = 2 ∧ α - 3 ∈ Q := by
   obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (2 : AlgebraicClosure ℚ) three_pos
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure ℚ) 3
-  have hβ' : β ^ 3 = (2 : ℕ) := by exact_mod_cast hβ
-  have hζ' : ζ ^ 3 = (1 : ℕ) := by exact_mod_cast hζ.pow_eq_one
-  let b : O := ⟨β, isIntegral_of_pow_eq three_pos hβ'⟩
-  let z : O := ⟨ζ, isIntegral_of_pow_eq three_pos hζ'⟩
-  have hb : b ^ 3 = 2 := Subtype.ext (by
-    rw [SubmonoidClass.coe_pow]
-    exact hβ)
-  have hz3 : z ^ 3 = 1 := Subtype.ext (by
-    rw [SubmonoidClass.coe_pow]
-    exact hζ.pow_eq_one)
+  obtain ⟨b, -, hb⟩ := exists_coe_eq_of_pow_eq three_pos (n := 3) (m := 2) (by exact_mod_cast hβ)
+  obtain ⟨z, rfl, hz3⟩ := exists_coe_eq_of_pow_eq three_pos (n := 3) (m := 1)
+    (by exact_mod_cast hζ.pow_eq_one)
+  rw [Nat.cast_ofNat] at hb
+  rw [Nat.cast_one] at hz3
   have hz1 : z ≠ 1 := fun h ↦ hζ.ne_one (by norm_num) (congrArg Subtype.val h)
-  have hs := sq_add_add_one_eq_zero hz3 hz1
+  have hs := sq_add_add_one_eq_zero_of_pow_three_eq_one hz3 hz1
   have h25 : (3 - b) * ((3 - z * b) * (3 - z ^ 2 * b)) = ((25 : ℕ) : O) := by
     push_cast
     linear_combination (3 * b ^ 2 - 9 * b) * hs + (3 * b ^ 2 - 2) * hz3 - z ^ 3 * hb
@@ -177,11 +160,9 @@ private theorem apply_eq_sq_of_isArithFrobAtIntegralPrime (hQv : Q.under (𝓞 �
     (hp : Ideal.absNorm v.asIdeal = 5) {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
     {σ : Field.absoluteGaloisGroup ℚ} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     DFunLike.coe (F := Γ) σ ζ = ζ ^ 2 := by
-  have hζ' : ζ ^ 3 = (1 : ℕ) := by exact_mod_cast hζ.pow_eq_one
-  let z : O := ⟨ζ, isIntegral_of_pow_eq three_pos hζ'⟩
-  have hz : z ^ 3 = 1 := Subtype.ext (by
-    rw [SubmonoidClass.coe_pow]
-    exact hζ.pow_eq_one)
+  obtain ⟨z, hzζ, hz⟩ := exists_coe_eq_of_pow_eq three_pos (n := 3) (m := 1)
+    (by exact_mod_cast hζ.pow_eq_one)
+  rw [Nat.cast_one] at hz
   have h3 : ((3 : ℕ) : O) ∉ Q := by
     rw [natCast_mem_iff hQv hp]
     norm_num
@@ -190,18 +171,7 @@ private theorem apply_eq_sq_of_isArithFrobAtIntegralPrime (hQv : Q.under (𝓞 �
   rw [hQv, ← Ideal.absNorm_eq_natCard, hp] at hσz
   have : ζ ^ 5 = ζ ^ 2 := by
     rw [show 5 = 3 + 2 by rfl, pow_add, hζ.pow_eq_one, one_mul]
-  simpa [z, this] using hσz
-
-/-- Every root of `X³ - 2` in `ℚ^alg` is `ζ ^ i * a` for a fixed root `a` and a primitive cube root
-of unity `ζ`. -/
-private theorem exists_eq_pow_mul {ζ a x : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
-    (ha : a ^ 3 = 2) (hx : x ^ 3 = 2) : ∃ i < 3, x = ζ ^ i * a := by
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    norm_num at ha
-  obtain ⟨i, hi, h⟩ := hζ.eq_pow_of_pow_eq_one (ξ := x / a)
-    (by rw [div_pow, hx, ha, div_self two_ne_zero])
-  exact ⟨i, hi, by rw [h, div_mul_cancel₀ _ ha0]⟩
+  simpa [hzζ, this] using hσz
 
 /-- The roots of `X³ - 2` in `ℚ^alg` are its cube roots of `2`. -/
 private theorem mem_rootSet_iff {x : AlgebraicClosure ℚ} :
@@ -223,12 +193,11 @@ private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : Is
   have hle : splittingField ≤ IntermediateField.fixedField (Subgroup.zpowers τ) := by
     rw [IntermediateField.adjoin_le_iff]
     intro y hy
-    obtain ⟨i, -, rfl⟩ := exists_eq_pow_mul hζ ha (mem_rootSet_iff.mp hy)
+    obtain ⟨i, -, rfl⟩ := exists_eq_pow_mul_of_pow_three_eq_two hζ (mem_rootSet_iff.mp hy) ha
     rintro ⟨ρ, hρ⟩
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hρ
     have hs : τ ∈ MulAction.stabilizer Γ (ζ ^ i * a) := by
-      change τ (ζ ^ i * a) = ζ ^ i * a
-      rw [map_mul, map_pow, hτa, hτζ]
+      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def, map_mul, map_pow, hτa, hτζ]
     exact (MulAction.stabilizer Γ (ζ ^ i * a)).zpow_mem hs n
   exact hle hx ⟨τ, Subgroup.mem_zpowers _⟩
 
@@ -246,9 +215,8 @@ private theorem exists_data [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
   refine ⟨α, ζ, σ₀, coe_pow_three hα, hζ,
     IsArithFrobAt.mem_stabilizer hσ₀, apply_eq_sq_of_isArithFrobAtIntegralPrime hQv hp hζ hσ₀,
-    fun σ hσ ↦ ?_⟩
-  have := congrArg Subtype.val (smul_eq_of_mem_decompositionGroup hQv hp hα hα3 hσ)
-  rwa [coe_smul_integralClosure] at this
+    fun σ hσ ↦ (smul_integralClosure_eq_iff σ α).mp
+      (smul_eq_of_mem_decompositionGroup hQv hp hα hα3 hσ)⟩
 
 /-- `ζ ^ 2 ≠ ζ` for a primitive cube root of unity `ζ`. -/
 private theorem sq_ne_self {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3) : ζ ^ 2 ≠ ζ := by
@@ -263,12 +231,10 @@ private theorem sq_ne_self {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ
 `X³ - 2`. -/
 private theorem mem_splittingField {ζ a : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
     (ha : a ^ 3 = 2) : ζ ∈ splittingField := by
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    norm_num at ha
+  have ha0 := ne_zero_of_pow_three_eq_two ha
   have hroot (x : AlgebraicClosure ℚ) (hx : x ^ 3 = 2) : x ∈ splittingField :=
     IntermediateField.subset_adjoin _ _ (mem_rootSet_iff.mpr hx)
-  have hζa : (ζ * a) ^ 3 = 2 := by rw [mul_pow, hζ.pow_eq_one, one_mul, ha]
+  have hζa : (ζ * a) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ.pow_eq_one ha 1
   simpa [mul_div_cancel_right₀ _ ha0] using
     div_mem (hroot _ hζa) (hroot _ ha)
 
@@ -325,26 +291,20 @@ theorem natCard_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v
   · exact .inl rfl
   · exact .inr rfl
 
-/-- **The image of `D_Q` in `Gal(ℚ(∛2, ζ₃)/ℚ)` is not normal** for a prime `Q` of `O` above `5`:
-conjugating by an automorphism `γ` with `γ a = ζ a` moves it, so the decomposition group depends on
-the prime `Q` and not only on the place `5`. -/
+/-- **The image of `D_Q` in `Gal(ℚ(∛2, ζ₃)/ℚ)` is not normal** for a prime `Q` of `O` above `5`,
+so the decomposition group depends on the prime `Q` and not only on the place `5`. -/
 theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) :
     ¬ ((decompositionGroup ℚ Q).map (AlgEquiv.restrictNormalHom splittingField)).Normal := by
   intro hN
   obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hσ₀a, hne, hH⟩ := map_decompositionGroup_eq hQv hp
   let τ₀ : Γ := σ₀
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    norm_num at ha
-  have hζa : (ζ * a) ^ 3 = 2 := by rw [mul_pow, hζ.pow_eq_one, one_mul, ha]
+  have ha0 := ne_zero_of_pow_three_eq_two ha
+  have hζa : (ζ * a) ^ 3 = 2 := by simpa using pow_mul_pow_three_eq_two hζ.pow_eq_one ha 1
   -- an automorphism `γ` with `γ a = ζ a`: both are roots of the irreducible `X³ - 2`
-  have hmin (x : AlgebraicClosure ℚ) (hx : x ^ 3 = 2) : minpoly ℚ x = X ^ 3 - 2 :=
-    (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
-      (by rw [map_sub, map_pow, aeval_X, hx, map_ofNat, sub_self]) (by monicity!)).symm
   obtain ⟨γ, hγ⟩ : ∃ γ : Γ, γ a = ζ * a :=
     (Normal.minpoly_eq_iff_mem_orbit (AlgebraicClosure ℚ)).mp
-      ((hmin _ hζa).trans (hmin _ ha).symm)
+      ((minpoly_eq_X_pow_three_sub_two hζa).trans (minpoly_eq_X_pow_three_sub_two ha).symm)
   set r : Γ →* (splittingField ≃ₐ[ℚ] splittingField) := AlgEquiv.restrictNormalHom splittingField
   have hconj : r (γ * τ₀ * γ⁻¹) ∈ (decompositionGroup ℚ Q).map r := by
     rw [map_mul, map_mul, map_inv]
