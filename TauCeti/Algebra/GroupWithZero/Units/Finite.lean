@@ -27,6 +27,8 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
 * `TauCeti.orderOf_units_dvd_card_sub_one`: the order of a unit of a finite group with zero
   divides `Fintype.card G₀ - 1`.
+* `TauCeti.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
+  `(Fintype.card G₀ - 1) / orderOf u` is positive.
 -/
 
 public section
@@ -54,5 +56,12 @@ theorem orderOf_units_dvd_card_sub_one {G₀ : Type*} [GroupWithZero G₀] [Fint
   classical
   rw [← Fintype.card_units]
   exact orderOf_dvd_card
+
+/-- In a finite group with zero `G₀`, for instance a finite division ring, the order of a
+unit is at most the number `Fintype.card G₀ - 1` of units, so their quotient is positive. -/
+theorem one_le_card_sub_one_div_orderOf {G₀ : Type*} [GroupWithZero G₀] [Fintype G₀] (u : G₀ˣ) :
+    1 ≤ (Fintype.card G₀ - 1) / orderOf u :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.sub_pos_of_lt Fintype.one_lt_card)
+    (orderOf_units_dvd_card_sub_one u)) (orderOf_pos u)
 
 end TauCeti

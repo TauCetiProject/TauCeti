@@ -205,8 +205,8 @@ theorem orderOf_right_eq_of_fullCycleType_eq {g g' : AffineGroup F} (hg : g.righ
     Multiset.cons_inj_right] at h
   have hmem : orderOf g.right ∈
       Multiset.replicate ((Fintype.card F - 1) / orderOf g.right) (orderOf g.right) :=
-    Multiset.mem_replicate.mpr ⟨(Nat.div_pos (Nat.le_of_dvd (Nat.sub_pos_of_lt
-      Fintype.one_lt_card) (orderOf_units_dvd_card_sub_one g.right)) (orderOf_pos _)).ne', rfl⟩
+    Multiset.mem_replicate.mpr
+      ⟨Nat.one_le_iff_ne_zero.mp (one_le_card_sub_one_div_orderOf g.right), rfl⟩
   rw [h] at hmem
   exact Multiset.eq_of_mem_replicate hmem
 
@@ -241,8 +241,7 @@ private theorem fullCycleType_toPerm_eq_fullCycleTypeOfCard (hp : (Fintype.card 
         fullCycleTypeOfCard, hq1, ↓reduceIte]
   · -- An element whose linear part has order `r ≥ 2` has `1 + m` cycles, `1 ≤ m < q - 1`.
     have hdvd := orderOf_units_dvd_card_sub_one g.right
-    have h1 : 1 ≤ (Fintype.card F - 1) / orderOf g.right :=
-      Nat.div_pos (Nat.le_of_dvd (by omega) hdvd) (orderOf_pos _)
+    have h1 := one_le_card_sub_one_div_orderOf g.right
     have h2 : 2 ≤ orderOf g.right := by
       have := orderOf_pos g.right
       have : orderOf g.right ≠ 1 := by rwa [Ne, orderOf_eq_one_iff]
@@ -291,7 +290,7 @@ example : (MulAction.toPerm (⟨Multiplicative.ofAdd 1, two₅⟩ : AffineGroup 
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   refine (fullCycleType_toPerm_of_right_ne_one (show two₅ ≠ 1 by decide)).trans ?_
   rw [orderOf_two₅, ZMod.card]
-  rfl
+  decide
 
 /-- `x ↦ 4x` on `𝔽₅` has full cycle type `(1, 2, 2)`. -/
 example : (MulAction.toPerm (⟨Multiplicative.ofAdd 0, four₅⟩ : AffineGroup (ZMod 5)) :
@@ -299,7 +298,7 @@ example : (MulAction.toPerm (⟨Multiplicative.ofAdd 0, four₅⟩ : AffineGroup
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
   refine (fullCycleType_toPerm_of_right_ne_one (show four₅ ≠ 1 by decide)).trans ?_
   rw [orderOf_four₅, ZMod.card]
-  rfl
+  decide
 
 /-- `x ↦ x + 1` on `𝔽₅` is a `5`-cycle. -/
 example : (MulAction.toPerm (⟨Multiplicative.ofAdd 1, 1⟩ : AffineGroup (ZMod 5)) :
