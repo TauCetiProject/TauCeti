@@ -22,7 +22,6 @@ Breuil–Kisin module and crystalline de Rham comparison arguments.
 
 * `TauCeti.Perfectoid.teichmuller_mul_frobeniusEquiv_symm_mu_dvd_frobeniusEquiv_pow`:
   `[ϖ] * φ⁻¹(μ(ε))` divides its `a`-th Frobenius translate in `W(S)`.
-* `TauCeti.Perfectoid.not_frobeniusEquiv_pow_dvd_natCast`: `φ^a E ∤ p` whenever `(p : A) ≠ 0`.
 * `TauCeti.Perfectoid.dvd_iterate_succ_frobeniusEquiv_symm_mu`: `E ∣ φ^[c + 1] (φ⁻¹(μ(ε)))`.
 * `TauCeti.Perfectoid.frobeniusEquiv_pow_dvd_frobeniusEquiv_pow_frobeniusEquiv_symm_mu`:
   `φ^a E ∣ φ^b (φ⁻¹(μ(ε)))` whenever `a < b`.
@@ -35,7 +34,7 @@ Breuil–Kisin module and crystalline de Rham comparison arguments.
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/PadicHodge/Kisin/KummerChartDeRham.lean` (`not_frobE_dvd_p`, `frobE_dvd_phi_pow_tau`,
+`src/Lib/PadicHodge/Kisin/KummerChartDeRham.lean` (`frobE_dvd_phi_pow_tau`,
 `not_frobE_dvd_frobE_of_ne`, `zTau_dvd_phi_pow_smul`, `not_frobE_dvd_zTau`).
 -/
 
@@ -68,14 +67,6 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 
 local notation "A♭" => PreTilt A p
 local notation "𝕎" => _root_.WittVector p
-
-/-- If `ker θ = (E)` and `(p : A) ≠ 0`, then no Frobenius translate `φ^a E` divides `p`. -/
-theorem not_frobeniusEquiv_pow_dvd_natCast {E : 𝕎 A♭}
-    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {E}) (hp : (p : A) ≠ 0) (a : ℕ) :
-    ¬(frobeniusEquiv p A♭ ^ a) E ∣ (p : 𝕎 A♭) := by
-  rw [TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero hker a,
-    map_natCast]
-  exact hp
 
 /-- If `ker θ = (E)` and `ε♯ = 1`, then `E ∣ φ^[c + 1] (φ⁻¹(μ(ε)))` for every `c : ℕ`. -/
 theorem dvd_iterate_succ_frobeniusEquiv_symm_mu {E : 𝕎 A♭}

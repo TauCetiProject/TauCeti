@@ -54,6 +54,7 @@ theorem iterate_dvd_iterate_of_lt {R F : Type*} [CommMonoid R] [FunLike F R R]
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']; exact map_dvd φ ih
 
 /-- Iterates of a multiplicative automorphism preserve and reflect divisibility. -/
+@[simp]
 theorem iterate_dvd_iterate_iff {R F : Type*} [CommMonoid R] [EquivLike F R R]
     [MulEquivClass F R R] (φ : F) (n : ℕ) {x y : R} : (φ^[n]) x ∣ (φ^[n]) y ↔ x ∣ y := by
   induction n with
