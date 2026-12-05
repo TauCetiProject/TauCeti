@@ -72,19 +72,12 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
   have hφ := a.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one ha
   -- The constants `k` are integrally closed in `k(X)`: they are the global functions, which are
   -- integrally closed in `k(X)` on the regular, hence normal, curve.
-  have hk : IsIntegrallyClosedIn k X.functionField := by
-    have hΓ := X.isIntegrallyClosedIn_functionField ⊤ fun x _ ↦ inferInstance
-    have hmap : algebraMap k X.functionField =
-        (algebraMap Γ(X, ⊤) X.functionField).comp (baseRingToGlobalSections k X) :=
-      RingHom.ext (X.baseRingToFunctionField_apply k)
-    refine isIntegrallyClosedIn_iff.mpr ⟨(algebraMap k _).injective, fun {f} hf ↦ ?_⟩
-    have hf' : ((algebraMap Γ(X, ⊤) X.functionField).comp
-        (baseRingToGlobalSections k X)).IsIntegralElem f := by
-      rw [← hmap]
-      exact hf
-    obtain ⟨g, rfl⟩ := hΓ.algebraMap_eq_of_integral (RingHom.IsIntegralElem.of_comp hf')
-    obtain ⟨c, rfl⟩ := hφ.surjective g
-    exact ⟨c, RingHom.congr_fun hmap c⟩
+  have hk : IsIntegrallyClosedIn k X.functionField :=
+    (X.isIntegrallyClosedIn_functionField ⊤ fun x _ ↦ inferInstance).of_ringEquiv
+      (RingEquiv.ofBijective (baseRingToGlobalSections k X) hφ).symm
+      (RingEquiv.refl X.functionField) fun g ↦
+        (congrArg _ ((RingEquiv.ofBijective _ hφ).apply_symm_apply g)).symm.trans
+          (X.baseRingToFunctionField_apply k _).symm
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   rw [LineBundleClass.eulerDegree_mk] at ha
   have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)

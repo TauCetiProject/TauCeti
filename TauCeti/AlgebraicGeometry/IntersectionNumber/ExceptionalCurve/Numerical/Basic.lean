@@ -88,6 +88,8 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfInterse
   let κ : Type u := Γ(E, ⊤)
   have hfield : IsField κ := isField_of_universallyClosed k (E ↘ Spec (.of k))
   let : Field κ := hfield.toField
+  -- The affinization `E ⟶ Spec κ`, written as `𝟙 E ≫ E.toSpecΓ` so that
+  -- `Scheme.Hom.baseRingToGlobalSections_eq_appTop` applies with `f := 𝟙 E`.
   let : E.Over (Spec (.of κ)) := ⟨𝟙 E ≫ E.toSpecΓ⟩
   have hconst : Function.Bijective (baseRingToGlobalSections κ E) := by
     have h (r : κ) : baseRingToGlobalSections κ E r = r := by
@@ -95,7 +97,9 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfInterse
         CommRingCat.id_apply]
     rw [funext h]
     exact Function.bijective_id
-  -- The structure morphism over `k` factors through the affinization `E ⟶ Spec κ`.
+  -- The structure morphism over `k` factors through the affinization `E ⟶ Spec κ`. The local
+  -- `Over` instance unfolds to `𝟙 E ≫ E.toSpecΓ` by definition; exposing `E.toSpecΓ` lets
+  -- `Scheme.toSpecΓ_naturality` rewrite the composite.
   let φ := (Scheme.ΓSpecIso (.of k)).inv ≫ (E ↘ Spec (.of k)).appTop
   have hfac : (E ↘ Spec (.of κ)) ≫ Spec.map φ = E ↘ Spec (.of k) := by
     rw [show (E ↘ Spec (.of κ)) = E.toSpecΓ from Category.id_comp _, Spec.map_comp,
