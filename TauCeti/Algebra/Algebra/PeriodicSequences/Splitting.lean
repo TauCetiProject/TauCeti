@@ -10,22 +10,23 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
 import Mathlib.Algebra.BigOperators.Intervals
-import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
 # Splitting and tensor exactness for periodic sequences
 
 For a commutative semiring `R` and an `R`-algebra `S`, evaluating a periodic sequence at `0`
-(`TauCeti.periodicSequences.evalZero`) is an `R`-linear retraction of `const R S`. When `R` is a
-commutative ring and `S` is a ring with torsion underlying additive group (`IsAddTorsion S`) — in
-particular whenever `(p : S) = 0` for a positive integer `p` — the partial-sum operator
-`f ↦ (k ↦ ∑ i ∈ Finset.range k, f i)` preserves periodicity and defines an `R`-linear section
-`TauCeti.periodicSequences.partialSums` of `σ - 1`, where `σ = shift R S`.
+(`TauCeti.periodicSequences.evalZero`) is an `R`-linear retraction of `const R S`. When `S` has
+torsion underlying additive monoid (`IsAddTorsion S`) — in particular whenever `(p : S) = 0` for a
+positive integer `p` — the partial-sum operator `f ↦ (k ↦ ∑ i ∈ Finset.range k, f i)` preserves
+periodicity and defines an `R`-linear endomorphism `TauCeti.periodicSequences.partialSums` of
+`periodicSequences R S`.
 
-Together, `evalZero` and `partialSums` split the short exact sequence
-`0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`. Because it is split
-`R`-linearly, it remains short exact after tensoring on the right with any `R`-module `M` (with no
-flatness assumption on `M`), giving the Koszul exactness of `const ⊗ M` and `shift ⊗ M`.
+When `R` is a commutative ring and `S` is a ring with `IsAddTorsion S`, `evalZero` and
+`partialSums` split the short exact sequence
+`0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`, where `σ = shift R S`.
+Because it is split `R`-linearly, it remains short exact after tensoring on the right with any
+`R`-module `M` (with no flatness assumption on `M`), giving the Koszul exactness of `const ⊗ M` and
+`shift ⊗ M`.
 
 ## Main definitions
 
@@ -77,6 +78,7 @@ def evalZero : periodicSequences R S →ₗ[R] S where
 @[simp]
 theorem evalZero_apply (f : periodicSequences R S) : evalZero R S f = f.val 0 := by rfl
 
+/-- Evaluating a constant sequence at `0` recovers the constant (`evalZero ∘ const = id`). -/
 @[simp]
 theorem evalZero_comp_const :
     (evalZero R S).comp (const R S).toLinearMap = LinearMap.id := by
@@ -91,22 +93,14 @@ theorem rTensor_const_injective (M : Type*) [AddCommMonoid M] [Module R M] :
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, evalZero_comp_const, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
-end Semiring
-
-section Torsion
-
-variable (R S : Type*) [CommRing R] [Ring S] [Algebra R S]
-
-/-- For an `R`-algebra `S` with torsion underlying additive group, the partial-sum operator
+/-- For an `R`-algebra `S` with torsion underlying additive monoid, the partial-sum operator
 `f ↦ (k ↦ ∑ i ∈ range k, f i)` preserves periodicity and defines an `R`-linear endomorphism of
 `periodicSequences R S`. -/
 def partialSums (hS : IsAddTorsion S) : periodicSequences R S →ₗ[R] periodicSequences R S where
-  toFun f := ⟨fun k ↦ ∑ i ∈ range k, f.val i, by
-    obtain ⟨n, hn, hf⟩ := mem_periodicSequences_iff.mp f.property
-    let d := addOrderOf (∑ i ∈ range n, f.val i)
-    refine mem_periodicSequences_iff.mpr ⟨d * n, Nat.mul_pos (hS _).addOrderOf_pos hn, fun k ↦ ?_⟩
-    simp only [add_comm k, sum_range_mul_add_of_periodic hf d k, d, addOrderOf_nsmul_eq_zero,
-      zero_add]⟩
+  toFun f := ⟨fun k ↦ ∑ i ∈ range k, f.val i,
+    mem_periodicSequences_iff.mpr <| mem_periodicSequencesAddSubmonoid_iff.mp <|
+      periodicSequencesAddSubmonoid.partialSum_mem hS <|
+        mem_periodicSequencesAddSubmonoid_iff.mpr <| mem_periodicSequences_iff.mp f.property⟩
   map_add' _ _ := Subtype.ext <| funext fun _ ↦ by
     simp only [Subalgebra.coe_add, Pi.add_apply, sum_add_distrib]
   map_smul' r _ := Subtype.ext <| funext fun _ ↦ by
@@ -116,18 +110,27 @@ def partialSums (hS : IsAddTorsion S) : periodicSequences R S →ₗ[R] periodic
 theorem partialSums_apply_val (hS : IsAddTorsion S) (f : periodicSequences R S) (k : ℕ) :
     (partialSums R S hS f).val k = ∑ i ∈ range k, f.val i := by rfl
 
+end Semiring
+
+section Torsion
+
+variable (R S : Type*) [CommRing R] [Ring S] [Algebra R S]
+
+/-- Constant sequences lie in the kernel of `σ - 1`, i.e. `(σ - 1) ∘ const = 0`. -/
 @[simp]
 theorem shift_sub_id_comp_const :
     ((shift R S).toLinearMap - LinearMap.id).comp (const R S).toLinearMap = 0 := by
   ext c k
   simp
 
+/-- The partial-sum operator is a right inverse of `σ - 1`, i.e. `(σ - 1) ∘ partialSums = id`. -/
 @[simp]
 theorem shift_sub_id_comp_partialSums (hS : IsAddTorsion S) :
     ((shift R S).toLinearMap - LinearMap.id).comp (partialSums R S hS) = LinearMap.id := by
   ext f k
   simp [sum_range_succ]
 
+/-- The `R`-linear splitting identity `const ∘ evalZero + partialSums ∘ (σ - 1) = id`. -/
 theorem const_comp_evalZero_add_partialSums_comp_shift_sub_id (hS : IsAddTorsion S) :
     (const R S).toLinearMap.comp (evalZero R S) +
       (partialSums R S hS).comp ((shift R S).toLinearMap - LinearMap.id) = LinearMap.id := by
@@ -159,12 +162,10 @@ theorem rTensor_exact_const_shift_sub_id (hS : IsAddTorsion S) :
   constructor
   · intro hx
     refine ⟨(evalZero R S).rTensor M x, ?_⟩
-    have hsplit := congrArg (fun φ ↦ φ.rTensor M x)
-      (const_comp_evalZero_add_partialSums_comp_shift_sub_id R S hS)
-    rw [LinearMap.rTensor_add, LinearMap.add_apply, LinearMap.rTensor_comp, LinearMap.rTensor_comp,
-      LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.rTensor_id, LinearMap.id_apply, hx,
-      map_zero, add_zero] at hsplit
-    exact hsplit
+    simpa [LinearMap.rTensor_comp, -LinearMap.rTensor_sub, hx] using
+      LinearMap.congr_fun
+        (congrArg (LinearMap.rTensor M)
+          (const_comp_evalZero_add_partialSums_comp_shift_sub_id R S hS)) x
   · rintro ⟨y, rfl⟩
     rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, shift_sub_id_comp_const,
       LinearMap.rTensor_zero, LinearMap.zero_apply]
@@ -178,7 +179,8 @@ theorem rTensor_shift_eq_self_iff (hS : IsAddTorsion S)
   have hsub : (((shift R S).toLinearMap - LinearMap.id).rTensor M) x =
       (shift R S).toLinearMap.rTensor M x - x := by
     rw [LinearMap.rTensor_sub, LinearMap.rTensor_id]
-    rfl
+    simpa [LinearMap.id_apply] using
+      LinearMap.sub_apply ((shift R S).toLinearMap.rTensor M) LinearMap.id x
   rw [← sub_eq_zero, ← hsub]
   exact rTensor_exact_const_shift_sub_id R S M hS x
 
