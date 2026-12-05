@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.PNat.Basic
 public import TauCeti.RingTheory.ProfiniteRing
 
@@ -21,17 +20,15 @@ and show independence of the non-principal ultrafilter on `ℕ`.
 ## Main definitions and results
 
 * `natQuotientLimit`, `mem_natQuotientLimit`, `toNatQuotientLimit`, `toNatQuotientLimit_apply`,
-  `equivNatQuotientLimit`: the inverse limit of `R ⧸ M R` over `M : ℕ+` and the canonical map.
-* `finite_quotient_of_forall_exists_ultralim`,
-  `bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim`,
+  `equivNatQuotientLimit`, `equivNatQuotientLimit_apply`, `mk_equivNatQuotientLimit_symm`: the
+  inverse limit of `R ⧸ M R` over `M : ℕ+` and the canonical map.
+* `bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim`,
   `forall_existsUnique_ultralim_of_finite_quotient_and_bijective`,
   `forall_existsUnique_ultralim_iff_finite_quotient_and_bijective`: characterization of unique
   `u`-ultralimits modulo nonzero integers for any non-principal ultrafilter `u` on `ℕ`.
 * `isProfiniteRing_iff_finite_quotient_and_bijective`, `isProfiniteRing_iff_forall_ultrafilter`,
   `isProfiniteRing_iff_exists_ultrafilter`: inverse-limit characterization and ultrafilter
   independence of `IsProfiniteRing R`.
-* `not_isProfiniteRing_of_infinite_of_charP`: infinite rings of nonzero characteristic `p`
-  (such as `𝔽_p⟦t⟧`) are not `ℤ`-adically profinite.
 
 ## Provenance
 
@@ -69,13 +66,9 @@ theorem mem_natQuotientLimit {c : ∀ M : ℕ+, R ⧸ Ideal.span {(M.val : R)}} 
   rfl
 
 /-- The canonical ring homomorphism from `R` to `natQuotientLimit R`. -/
-def toNatQuotientLimit : R →+* natQuotientLimit R where
-  toFun r := ⟨fun M ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)}) r,
-    fun _ _ _ ↦ Ideal.Quotient.factor_mk _ r⟩
-  map_one' := Subtype.ext (funext fun _ ↦ map_one _)
-  map_mul' _ _ := Subtype.ext (funext fun _ ↦ map_mul _ _ _)
-  map_zero' := Subtype.ext (funext fun _ ↦ map_zero _)
-  map_add' _ _ := Subtype.ext (funext fun _ ↦ map_add _ _ _)
+def toNatQuotientLimit : R →+* natQuotientLimit R :=
+  (RingHom.pi fun M : ℕ+ ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)})).codRestrict
+    (natQuotientLimit R) fun r _ _ _ ↦ Ideal.Quotient.factor_mk _ r
 
 /-- The `M`-th component of `toNatQuotientLimit R r` is the residue class of `r` modulo `M R`. -/
 @[simp]
@@ -84,26 +77,6 @@ theorem toNatQuotientLimit_apply (r : R) (M : ℕ+) :
   rfl
 
 variable {R}
-
-/-- Existence of ultralimits along a non-principal ultrafilter on `ℕ` implies `R ⧸ M R` is
-finite for every `M : ℕ+`. -/
-theorem finite_quotient_of_forall_exists_ultralim
-    {u : Ultrafilter ℕ} (hu : (u : Filter ℕ) ≤ cofinite)
-    (h : ∀ x : ℕ → R, ∃ L : R, ∀ M : ℕ, M ≠ 0 → ∀ᶠ N in (u : Filter ℕ), (M : R) ∣ x N - L)
-    (M : ℕ+) : Finite (R ⧸ Ideal.span {(M.val : R)}) := by
-  by_contra hinf
-  rw [not_finite_iff_infinite] at hinf
-  let f := Infinite.natEmbedding (R ⧸ Ideal.span {(M.val : R)})
-  obtain ⟨L, hL⟩ := h fun N ↦ Function.surjInv Ideal.Quotient.mk_surjective (f N)
-  have hsub : {N : ℕ | f N = Ideal.Quotient.mk _ L}.Finite :=
-    Set.Subsingleton.finite fun _ h₁ _ h₂ ↦ f.injective (h₁.trans h₂.symm)
-  have hmem : {N : ℕ | f N = Ideal.Quotient.mk _ L} ∈ (u : Filter ℕ) :=
-    (hL M.val M.ne_zero).mono fun N hN ↦ by
-      rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective (f N)]
-      exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hN)
-  have hcofin : {N : ℕ | f N = Ideal.Quotient.mk _ L}ᶜ ∈ (u : Filter ℕ) :=
-    hu (mem_cofinite.mpr (by simpa using hsub))
-  exact Filter.empty_notMem (u : Filter ℕ) (by simpa using Filter.inter_mem hmem hcofin)
 
 /-- Unique ultralimits along a non-principal ultrafilter on `ℕ` imply `toNatQuotientLimit R`
 is bijective. -/
@@ -165,7 +138,7 @@ theorem forall_existsUnique_ultralim_iff_finite_quotient_and_bijective
     (∀ x : ℕ → R, ∃! L : R, ∀ M : ℕ, M ≠ 0 → ∀ᶠ N in (u : Filter ℕ), (M : R) ∣ x N - L) ↔
       (∀ M : ℕ+, Finite (R ⧸ Ideal.span {(M.val : R)})) ∧
         Function.Bijective (toNatQuotientLimit R) :=
-  ⟨fun h ↦ ⟨finite_quotient_of_forall_exists_ultralim hu fun x ↦ (h x).exists,
+  ⟨fun h ↦ ⟨fun M ↦ finite_quotient_of_forall_exists_ultralim hu (fun x ↦ (h x).exists) M.ne_zero,
       bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim hu h⟩,
     fun ⟨hfin, hbij⟩ ↦ forall_existsUnique_ultralim_of_finite_quotient_and_bijective hfin hbij u⟩
 
@@ -206,17 +179,19 @@ noncomputable def equivNatQuotientLimit [IsProfiniteRing R] : R ≃+* natQuotien
   RingEquiv.ofBijective (toNatQuotientLimit R)
     (isProfiniteRing_iff_finite_quotient_and_bijective.mp ‹_›).right
 
-/-- An infinite commutative ring of nonzero characteristic `p` (such as `𝔽_p⟦t⟧`) is not
-`ℤ`-adically profinite, since `R ⧸ p R` is infinite. -/
-theorem not_isProfiniteRing_of_infinite_of_charP [Infinite R] (p : ℕ) [NeZero p] [CharP R p] :
-    ¬ IsProfiniteRing R := by
-  intro h
-  have : Finite (R ⧸ Ideal.span {(p : R)}) := finite_quotient (NeZero.ne p)
-  have hinj : Function.Injective (Ideal.Quotient.mk (Ideal.span {(p : R)})) := fun a b hab ↦ by
-    have hmem : a - b ∈ Ideal.span {(p : R)} := Ideal.Quotient.eq.mp hab
-    rw [CharP.cast_eq_zero R p, Ideal.span_singleton_zero, Ideal.mem_bot] at hmem
-    exact sub_eq_zero.mp hmem
-  have := Finite.of_injective _ hinj
-  exact not_finite R
+/-- Applying `equivNatQuotientLimit R` agrees with `toNatQuotientLimit R`. -/
+@[simp]
+theorem equivNatQuotientLimit_apply [IsProfiniteRing R] (r : R) :
+    equivNatQuotientLimit R r = toNatQuotientLimit R r := by
+  rfl
+
+/-- The residue modulo `M R` of `(equivNatQuotientLimit R).symm c` is the `M`-th component
+`c.val M`. -/
+@[simp]
+theorem mk_equivNatQuotientLimit_symm [IsProfiniteRing R] (c : natQuotientLimit R) (M : ℕ+) :
+    Ideal.Quotient.mk (Ideal.span {(M.val : R)}) ((equivNatQuotientLimit R).symm c) =
+      c.val M := by
+  have h := congrFun (congrArg Subtype.val ((equivNatQuotientLimit R).apply_symm_apply c)) M
+  simpa only [equivNatQuotientLimit_apply, toNatQuotientLimit_apply] using h
 
 end TauCeti.IsProfiniteRing
