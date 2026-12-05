@@ -192,7 +192,7 @@ theorem norm_coprod_translate_cutoffL_le {M N : ℝ × ℝ → V × V × V →L[
         (translate p S (-a) (cutoffL p hβ hβ1 hβ'1 ξ), σ)) =
       jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))
         (cutoffL p hβ hβ1 hβ'1 ξ : Lp (V × V × V) p stripMeasure) - -translateLp a (ι σ) := by
-    simp [translateLp_jetOperator hM, translateLp_translateLp]
+    simp [translateLp_jetOperator (M := M), translateLp_translateLp]
   rw [key]
   exact norm_jetOperator_cutoffL_sub_le hG hN hβ hβ1 hβ'1 hB hd hε hMN hζ
 
@@ -218,7 +218,7 @@ theorem norm_jetOperator_cutoffL_translate_add_le {M N : ℝ × ℝ → V × V �
       (translate p S a ξ : Lp (V × V × V) p stripMeasure) = -translateLp a (ι σ) := by
     have h : jetOperator p stripMeasure M (ξ : Lp (V × V × V) p stripMeasure) = -ι σ :=
       eq_neg_of_add_eq_zero_left (by simpa using hξ)
-    rw [coe_translate, ← translateLp_jetOperator hM, h, map_neg]
+    rw [coe_translate, ← translateLp_jetOperator (M := M), h, map_neg]
   have hζ : ∀ᵐ z ∂stripMeasure, (-translateLp a (ι σ)) z = β z.1 • jetOperator p stripMeasure
       (fun z ↦ M (z + (a, 0))) (translate p S a ξ : Lp (V × V × V) p stripMeasure)
         z := by

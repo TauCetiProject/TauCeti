@@ -161,11 +161,7 @@ theorem memLpLoc_extend_target_inter_of_mem_maximalAtlas
       (u ∘ (e'.extend I).symm) := by
   have hΩ := e'.isOpen_extend_target_inter_preimage (I := I) e.open_source
   -- The chart change `e ∘ e'⁻¹` is `C¹` with invertible derivative on this open set.
-  have hΦ : ContDiffOn ℝ 1 (e.extend I ∘ (e'.extend I).symm)
-      ((e'.extend I).target ∩ (e'.extend I).symm ⁻¹' e.source) := by
-    have := I.contDiffOn_extendCoordChange he' he
-    rwa [I.extendCoordChange_source_eq_target_inter_preimage, ModelWithCorners.extendCoordChange,
-      PartialEquiv.coe_trans] at this
+  have hΦ := I.contDiffOn_extend_comp_extend_symm he' he
   refine (hu.comp_contDiffOn_diffeo hΩ hΦ (fun y hy ↦ ?_) subset_rfl fun y hy ↦ ?_).congr
     fun y hy ↦ ?_
   · exact I.det_fderiv_extendCoordChange_ne_zero one_ne_zero he' he (hΩ.interior_eq.symm ▸ hy)

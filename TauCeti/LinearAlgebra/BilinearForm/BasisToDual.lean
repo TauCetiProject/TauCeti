@@ -13,7 +13,8 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 
 A basis `b` of a module `M` over a commutative semiring defines the bilinear form `b.toDual`, in
 which the basis vectors are orthonormal. This file records that this form is symmetric and
-nondegenerate, and that for a finite basis it is the dot product of coordinates.
+nondegenerate, that for a finite basis it is the dot product of coordinates, and that
+matching bases up to reindexing transports their forms.
 
 ## Main results
 
@@ -51,5 +52,14 @@ theorem toDual_apply_eq_sum [Fintype ι] (x y : M) :
     b.toDual x y = ∑ i, b.repr x i * b.repr y i := by
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_smul, toDual_apply_left, smul_eq_mul, mul_comm]
+
+/-- A linear equivalence matching two bases up to reindexing transports their orthonormal
+bilinear forms. -/
+theorem toDual_comp_of_basis {N κ : Type*} [AddCommMonoid N] [Module R N] [DecidableEq κ]
+    (b' : Basis κ R N) (e : M ≃ₗ[R] N) (σ : ι ≃ κ) (h : ∀ i, e (b i) = b' (σ i)) :
+    LinearMap.BilinForm.comp b'.toDual e.toLinearMap e.toLinearMap = b.toDual := by
+  refine LinearMap.BilinForm.ext_basis b fun i j => ?_
+  simp only [LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap, h, toDual_apply,
+    Equiv.apply_eq_iff_eq]
 
 end Module.Basis

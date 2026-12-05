@@ -62,6 +62,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   convolution is biadditive.
 * `TauCeti.NovikovSeries.convolution_assoc`: convolution is associative along biadditive
   maps satisfying `B (B₁ x y) z = B' x (B₂ y z)`.
+* `TauCeti.NovikovSeries.convolution_flip`: over a commutative exponent monoid, convolution
+  along `B.flip` is convolution along `B` with the two series exchanged.
 * `TauCeti.NovikovSeries.support_mul_subset`: the support of a product lies in the sum of the
   supports.
 * `TauCeti.NovikovSeries.convolution_single_single`, `TauCeti.NovikovSeries.single_mul_single`
@@ -365,6 +367,31 @@ theorem convolution_assoc (B₁ : V₁ →+ V₂ →+ W) (B : W →+ V₃ →+ U
 
 end ConvolutionAssoc
 
+section ConvolutionFlip
+
+variable [AddCommMonoid H] {N : H →+ ℝ} {U V W : Type*} [AddZeroClass V] [AddZeroClass W]
+  [AddCommMonoid U]
+
+/-- **Convolution along the flipped map.** Over a commutative exponent monoid, convolving `w` and
+`v` along `B.flip` is convolving `v` and `w` along `B`. For the multiplication of a commutative
+semiring this is the commutativity of the product of Novikov series. -/
+theorem convolution_flip (B : V →+ W →+ U) (v : NovikovSeries V H N) (w : NovikovSeries W H N) :
+    convolution B.flip w v = convolution B v w := by
+  classical
+  ext h
+  set F := (finite_setOf_add_eq v w h).toFinset
+  have hF (p : H × H) : p ∈ F ↔ p.1 + p.2 = h ∧ v.coeff p.1 ≠ 0 ∧ w.coeff p.2 ≠ 0 :=
+    Set.Finite.mem_toFinset _
+  rw [coeff_convolution B v w, coeff_convolution_eq_sum (s := F.image Prod.swap) (fun p hp => ?_)
+    fun u u' huu' hu hu' => mem_image.2 ⟨(u', u), (hF _).2 ⟨by rw [add_comm, huu'], hu', hu⟩, rfl⟩,
+    sum_image Prod.swap_injective.injOn]
+  · exact sum_congr rfl fun p _ => AddMonoidHom.flip_apply _ _ _
+  · obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
+    rw [Prod.fst_swap, Prod.snd_swap, add_comm]
+    exact ((hF q).1 hq).1
+
+end ConvolutionFlip
+
 section Mul
 
 variable [AddZeroClass H] {N : H →+ ℝ} [NonUnitalNonAssocSemiring R]
@@ -562,20 +589,10 @@ variable [AddCommMonoid H] {N : H →+ ℝ}
 instance instNonUnitalCommSemiring [NonUnitalCommSemiring R] :
     NonUnitalCommSemiring (NovikovSeries R H N) where
   mul_comm a b := by
-    classical
-    ext h
-    set F := (finite_setOf_add_eq a b h).toFinset
-    have hF (p : H × H) : p ∈ F ↔ p.1 + p.2 = h ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0 :=
-      Set.Finite.mem_toFinset _
-    have hs : ∀ p ∈ F.image Prod.swap, p.1 + p.2 = h := by
-      intro p hp
-      obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
-      rw [Prod.fst_swap, Prod.snd_swap, add_comm]
-      exact ((hF q).1 hq).1
-    have hba : ∀ v u, v + u = h → b.coeff v ≠ 0 → a.coeff u ≠ 0 → (v, u) ∈ F.image Prod.swap :=
-      fun v u hvu hv hu => mem_image.2 ⟨(u, v), (hF _).2 ⟨by rw [add_comm, hvu], hu, hv⟩, rfl⟩
-    rw [coeff_mul a b, coeff_mul_eq_sum hs hba, sum_image Prod.swap_injective.injOn]
-    exact sum_congr rfl fun p _ => mul_comm _ _
+    rw [mul_eq_convolution, mul_eq_convolution, ← convolution_flip]
+    congr 1
+    ext x y
+    exact mul_comm y x
 
 instance instCommSemiring [CommSemiring R] :
     CommSemiring (NovikovSeries R H N) where
