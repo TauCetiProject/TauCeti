@@ -20,6 +20,8 @@ import Mathlib.Tactic.Ring
 At a positive argument, the real hyperbolic cotangent is strictly smaller than the reciprocal
 plus one third of the argument (`Real.cosh_div_sinh_lt_inv_add_div_three`). Two derivative
 comparisons, each starting at zero, give the strict inequality. The radius sign is essential.
+At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
+(`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series.
 
 This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear bounds
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
@@ -87,6 +89,13 @@ theorem cosh_div_sinh_lt_inv_add_div_three {x : ℝ} (hx : 0 < x) :
     ring
   rw [hfactor]
   exact sub_pos.mp (linear_sinh_sub_mul_cosh_pos hx)
+
+/-- `x + x ^ 3 / 6 ≤ sinh x` for `x ≥ 0`: the first two terms of the power series of
+`Real.sinh` bound it from below. -/
+theorem add_pow_three_div_six_le_sinh {x : ℝ} (hx : 0 ≤ x) : x + x ^ 3 / 6 ≤ sinh x := by
+  have h := sum_le_hasSum (Finset.range 2) (fun n _ ↦ by positivity) (hasSum_sinh x)
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  exact h
 
 end Real
 
