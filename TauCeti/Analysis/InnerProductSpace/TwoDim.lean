@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.InnerProductSpace.Orientation
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
@@ -31,10 +32,11 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 `ω(a, b) ≠ 0`.
 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
-expands in it (`Orientation.eq_inner_smul_add_inner_smul`), an operator is determined by its matrix
-entries in it (`Orientation.ext_inner_frame`), and the trace is the sum of its diagonal entries
-(`Orientation.trace_eq_inner_add_inner`). Products of two values of the area form satisfy the
-Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
+expands in it (`Orientation.eq_inner_smul_add_inner_smul`, the quarter-turn case of the expansion
+in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`), an operator is
+determined by its matrix entries in it (`Orientation.ext_inner_frame`), and the trace is the sum
+of its diagonal entries (`Orientation.trace_eq_inner_add_inner`). Products of two values of the
+area form satisfy the Binet–Cauchy identity `ω(a, b) ω(u, v) = ⟪a, u⟫ ⟪b, v⟫ - ⟪a, v⟫ ⟪b, u⟫`
 (`Orientation.areaForm_mul_areaForm`). The quarter turn is trace-free
 (`Orientation.trace_rightAngleRotation`), and every operator `A` satisfies
 `J A + A† J = (trace A) J`
@@ -73,6 +75,23 @@ public section
 open ComplexConjugate
 
 noncomputable section
+
+namespace Orthonormal
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- In a real inner product plane, an orthonormal pair `(e, e')` is an orthonormal basis: every
+vector is `⟪e, v⟫ e + ⟪e', v⟫ e'`. -/
+theorem eq_inner_smul_add_inner_smul {e e' : E} (h : Orthonormal ℝ ![e, e'])
+    (hE : Module.finrank ℝ E = 2) (v : E) : v = inner ℝ e v • e + inner ℝ e' v • e' := by
+  let b := (basisOfOrthonormalOfCardEqFinrank h (by simp [hE])).toOrthonormalBasis
+    (by simpa using h)
+  have hv := b.sum_repr' v
+  simp only [b, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank,
+    Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hv
+  exact hv.symm
+
+end Orthonormal
 
 namespace Orientation
 
@@ -174,11 +193,9 @@ theorem ext_inner_frame {e : E} (he : e ≠ 0) {X Y : E →ₗ[ℝ] E}
 /-- Every vector of an oriented plane expands in the positively oriented orthonormal frame
 `(e, J e)`: `v = ⟪e, v⟫ e + ⟪J e, v⟫ J e`. -/
 theorem eq_inner_smul_add_inner_smul {e : E} (he : ‖e‖ = 1) (v : E) :
-    v = ⟪e, v⟫_ℝ • e + ⟪J e, v⟫_ℝ • J e := by
-  have he0 : e ≠ 0 := by rintro rfl; simp at he
-  refine InnerProductSpace.ext_inner_left_basis (o.basisRightAngleRotation e he0) fun i ↦ ?_
-  fin_cases i <;>
-    simp [inner_add_right, inner_smul_right, he, real_inner_comm e]
+    v = ⟪e, v⟫_ℝ • e + ⟪J e, v⟫_ℝ • J e :=
+  (TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id o.inner_rightAngleRotation_swap'
+    o.rightAngleRotation_rightAngleRotation he).eq_inner_smul_add_inner_smul Fact.out v
 
 /-- The quarter turn of an oriented plane is trace-free. -/
 @[simp]
