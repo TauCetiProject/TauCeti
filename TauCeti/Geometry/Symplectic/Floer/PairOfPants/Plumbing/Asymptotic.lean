@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -179,17 +179,17 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
     fun n ↦ Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L (n + L / 2)
   have hL0 : 0 < L := by linarith
   have hTP (n : ℕ) : T n ⊆ P := fun z hz ↦ plumbedTruncation_subset hq hL0 _ hz
-  refine integrableOn_of_setIntegral_le_of_nonneg (l := atTop) (C := (∫ z in P,
+  have hTm (n : ℕ) : MeasurableSet (T n) := measurableSet_preimage_plumbedTruncation q L _
+  refine And.left (integrableOn_and_setIntegral_le_of_tendsto (l := atTop) (F := fun _ ↦ _)
+    (D := (∫ z in P,
       |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) +
       (∑ r ∈ Finset.univ.erase inf, Ba r + ∑ r ∈ Finset.univ.erase q, Bb r) +
-      (∑ r, Ba r + ∑ r, Bb r)) (isOpen_plumbedSphere q L).measurableSet
-    (fun n ↦ measurableSet_preimage_plumbedTruncation q L _) hTP (fun z hz ↦ ?_) he
-    (fun n ↦ ?_) (Eventually.of_forall fun n ↦ ?_)
-  · -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
-    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_plumbedTruncation hq hL0).superset hz)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
-    exact preimage_mono (plumbedTruncation_mono q L (by linarith)) hR
+      (∑ r, Ba r + ∑ r, Bb r)) (.of_forall hTm) (.of_forall fun n ↦ ?_)
+    (.of_forall fun n ↦ ae_restrict_of_forall_mem (hTm n) fun z hz ↦ he z (hTP n hz))
+    (Eventually.of_forall fun n ↦ ?_).frequently
+    (ae_restrict_of_forall_mem (isOpen_plumbedSphere q L).measurableSet fun z hz ↦
+      ⟨?_, tendsto_const_nhds⟩))
   · -- On each compact truncation the energy density is integrable.
     exact hω.integrableOn_floerEnergyDensity (isOpen_plumbedSphere q L) hu
       (contMDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL 1)
@@ -204,12 +204,18 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
     rw [sub_sub, sub_le_iff_le_add] at h
     refine h.trans ((add_le_add le_rfl (add_le_add ?_ (add_le_add
       (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans
-        (intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBa r t _))
+        ((intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBa r t _).trans_eq
+          (by simp)))
       (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans ?_)))).trans_eq (add_comm _ _))
     · exact (le_abs_self _).trans (abs_integral_le_integral_abs.trans (setIntegral_mono_set
         hA.abs (ae_of_all _ fun _ ↦ abs_nonneg _) (Eventually.of_forall (hTP n))))
     · rw [abs_mul, abs_endSign, one_mul]
-      exact intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBb r t _
+      exact (intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBb r t _).trans_eq
+        (by simp)
+  · -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
+    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_plumbedTruncation hq hL0).superset hz)
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
+    exact preimage_mono (plumbedTruncation_mono q L (by linarith)) hR
 
 /-- **The energy identity on the plumbed four-punctured sphere, for a manifold target.** Plumb the
 output end of a pair of pants with bounded period-one `C¹` Hamiltonians `Ha` into the input end

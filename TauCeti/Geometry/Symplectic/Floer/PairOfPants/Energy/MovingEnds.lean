@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Separation.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -1220,16 +1220,16 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
     fun n ↦ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (n + 1)
   have hPo : IsOpen P := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   have hTP (n : ℕ) : T n ⊆ P := fun z hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
-  refine integrableOn_of_setIntegral_le_of_nonneg (l := atTop) (C := (∫ z in P,
+  have hTm (n : ℕ) : MeasurableSet (T n) :=
+    (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet
+  refine And.left (integrableOn_and_setIntegral_le_of_tendsto (l := atTop) (F := fun _ ↦ _)
+    (D := (∫ z in P,
       |(SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) + (∑ i, B i + Bout) +
-      (∑ i, B i + Bout)) hPo.measurableSet
-    (fun n ↦ (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet) hTP
-    (fun z hz ↦ ?_) he (fun n ↦ ?_) (Eventually.of_forall fun n ↦ ?_)
-  · -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
-    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_puncturedSphereTruncation ha).superset hz)
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
-    exact preimage_mono (puncturedSphereTruncation_mono (by linarith)) hR
+      (∑ i, B i + Bout)) (.of_forall hTm) (.of_forall fun n ↦ ?_)
+    (.of_forall fun n ↦ ae_restrict_of_forall_mem (hTm n) fun z hz ↦ he z (hTP n hz))
+    (Eventually.of_forall fun n ↦ ?_).frequently
+    (ae_restrict_of_forall_mem hPo.measurableSet fun z hz ↦ ⟨?_, tendsto_const_nhds⟩))
   · exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
       hHouts ha hsep hout hPo (hTP n) hu
   · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
@@ -1247,8 +1247,15 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
       rw [abs_mul, abs_of_nonneg (smoothTransition.nonneg _)]
       refine (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans
         ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
-          (Finset.sum_le_sum fun i _ ↦ intervalIntegral.abs_integral_zero_one_le
-            fun t _ ↦ hB i t _)) (intervalIntegral.abs_integral_zero_one_le fun t _ ↦ hBout t _)))
+          (Finset.sum_le_sum fun i _ ↦
+            (intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hB i t _).trans_eq
+              (by simp)))
+          ((intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBout t _).trans_eq
+            (by simp))))
+  · -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
+    obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_puncturedSphereTruncation ha).superset hz)
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
+    exact preimage_mono (puncturedSphereTruncation_mono (by linarith)) hR
 
 /-- **The topological energy of a solution on the whole sphere with moving input ends is bounded
 below, for a manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the

@@ -40,8 +40,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.norm_sub_sub_integral_le`: the defect `a₂ - a₁ - ∫ g` from an integral
   equation changes by at most the changes of the endpoint values plus `δ |t₂ - t₁|` when the
   integrand changes by at most `δ`.
-* `TauCeti.intervalIntegral.abs_integral_zero_one_le`: a real function bounded by `C` in absolute
-  value on `(0, 1]` has integral over `0..1` bounded by `C` in absolute value.
+* `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
+  absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
@@ -288,12 +288,13 @@ theorem norm_sub_sub_integral_le {E : Type*} [NormedAddCommGroup E] [NormedSpace
     norm_sub_le ((b₂ - b₁ - ∫ t in t₁..t₂, g' t) + (a₂ - b₂)) (a₁ - b₁),
     norm_add_le (b₂ - b₁ - ∫ t in t₁..t₂, g' t) (a₂ - b₂)]
 
-/-- A real function bounded by `C` in absolute value on `(0, 1]` has integral over `0..1` bounded
-by `C` in absolute value. -/
-theorem abs_integral_zero_one_le {f : ℝ → ℝ} {C : ℝ} (hf : ∀ t ∈ Ioc (0 : ℝ) 1, |f t| ≤ C) :
-    |∫ t in (0 : ℝ)..1, f t| ≤ C := by
-  simpa using _root_.intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1)
-    fun t ht ↦ (Real.norm_eq_abs (f t)).trans_le (hf t (by simpa using ht))
+/-- A real function bounded by `C` in absolute value on `uIoc a b` has integral over `a..b`
+bounded by `C * |b - a|` in absolute value. -/
+theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
+    (hf : ∀ t ∈ uIoc a b, |f t| ≤ C) : |∫ t in a..b, f t| ≤ C * |b - a| := by
+  simpa only [Real.norm_eq_abs] using
+    _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
+      (Real.norm_eq_abs (f t)).trans_le (hf t ht)
 
 /-- For an even function `f : ℂ → ℂ`, the integral `∫ t in a..b, z f(tz)` is odd in `z`:
 `∫ t in a..b, (−z) f(t(−z)) = −∫ t in a..b, z f(tz)`. -/
