@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.Algebra.Homology.DG.Ungraded
 public import TauCeti.Algebra.Matrix.Grading
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Tensor products of algebras graded by groups with distinguished elements
@@ -65,6 +66,8 @@ trivially.
 
 * `TauCeti.tensorGradedPart_eq_of_mul_inv_mem_zpowers`: the parts are constant on the classes of
   `G_A ×_λ G_B`.
+* `MultilinearMap.map_mem_of_mem_tensorGradedPart`: a multilinear map on inputs of given degrees is
+  controlled by its values on pure tensors of homogeneous elements.
 * `TauCeti.mul_mem_tensorGradedPart`: the grading is multiplicative.
 * `TauCeti.ungradedTensorDifferential_mem_tensorGradedPart`: `d_A ⊗ 1 + 1 ⊗ d_B` has degree
   `(l_A, 1)`.
@@ -332,3 +335,32 @@ theorem basis_repr_mem_of_mem_lTensorGradedPart {X : Type*} {bM : Module.Basis X
 end LTensorBasis
 
 end TauCeti
+
+open TauCeti
+
+/-- **Multilinear expressions in inputs of given degrees in `A ⊗ B`.** A multilinear map `f`
+sends inputs `x i` of degrees `g i` for `TauCeti.tensorGradedPart Ag Bg l_A l_B` into a submodule
+`p` as soon as it sends there every family of pure tensors `a i ⊗ b i` with
+`a i ∈ Ag (l_A ^ m i * (g i).1)` and `b i ∈ Bg (l_B ^ (-m i) * (g i).2)`. -/
+theorem MultilinearMap.map_mem_of_mem_tensorGradedPart {R A B N : Type*} [CommSemiring R]
+    [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B] [AddCommMonoid N] [Module R N]
+    {GA GB : Type*} [Group GA] [Group GB] {Ag : GA → Submodule R A} {Bg : GB → Submodule R B}
+    {lA : GA} {lB : GB} {ι : Type*} [Finite ι]
+    (f : MultilinearMap (RingHom.id R) (fun _ : ι ↦ A ⊗[R] B) N) {p : Submodule R N}
+    {g : ι → GA × GB}
+    (h : ∀ (m : ι → ℤ) (a : ι → A) (b : ι → B), (∀ i, a i ∈ Ag (lA ^ m i * (g i).1)) →
+      (∀ i, b i ∈ Bg (lB ^ (-m i) * (g i).2)) → f (fun i ↦ a i ⊗ₜ[R] b i) ∈ p)
+    {x : ι → A ⊗[R] B} (hx : ∀ i, x i ∈ tensorGradedPart Ag Bg lA lB (g i)) : f x ∈ p := by
+  -- The parts of `A ⊗ B` are spanned by pure tensors of homogeneous elements; by multilinearity it
+  -- suffices to treat inputs which are such pure tensors.
+  let D (i : ι) : Set (A ⊗[R] B) := {y | ∃ (m : ℤ) (a : A) (b : B),
+    a ∈ Ag (lA ^ m * (g i).1) ∧ b ∈ Bg (lB ^ (-m) * (g i).2) ∧ a ⊗ₜ[R] b = y}
+  have hspan (i : ι) : x i ∈ Submodule.span R (D i) :=
+    (tensorGradedPart_le_iff (p := Submodule.span R (D i))).2
+      (fun m a ha b hb ↦ Submodule.subset_span ⟨m, a, b, ha, hb, rfl⟩) (hx i)
+  refine Submodule.span_le.mpr ?_ (f.map_mem_span_image_pi D hspan)
+  rintro _ ⟨y, hy, rfl⟩
+  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_ofPred_eq] at hy
+  choose m a b ha hb hy using hy
+  obtain rfl : y = fun i ↦ a i ⊗ₜ[R] b i := funext fun i ↦ (hy i).symm
+  exact h m a b ha hb

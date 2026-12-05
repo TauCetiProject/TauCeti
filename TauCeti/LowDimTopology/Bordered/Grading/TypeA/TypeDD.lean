@@ -10,7 +10,6 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.TypeDD
 public import TauCeti.RingTheory.TensorProduct.Grading
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.GradedMonoid
-import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Gradings of box tensor products of type `A` modules with type `DD` structures
@@ -120,18 +119,9 @@ theorem UngradedAInfinityRightModule.IsGraded.lTensor [CharP R 2]
   rw [Submodule.mem_comap]
   -- The parts of `A ⊗ B` are spanned by pure tensors of homogeneous elements; by multilinearity it
   -- suffices to treat inputs which are such pure tensors.
-  let D (i : Fin n) : Set (A ⊗[R] B) := {y | ∃ (m : ℤ) (a' : A) (b' : B),
-    a' ∈ Ag (lA ^ m * (g i).1) ∧ b' ∈ Bg (lB ^ (-m) * (g i).2) ∧ a' ⊗ₜ[R] b' = y}
-  have hspan (i : Fin n) : a i ∈ Submodule.span R (D i) :=
-    (tensorGradedPart_le_iff (p := Submodule.span R (D i))).2
-      (fun m a' ha' b' hb' ↦ Submodule.subset_span ⟨m, a', b', ha', hb', rfl⟩) (ha i)
-  refine Submodule.span_le.mpr ?_ (((LinearMap.applyₗ (b₀ ⊗ₜ[R] m₀)).compMultilinearMap
-    ((Mm.lTensor hB).act n)).map_mem_span_image_pi D hspan)
-  rintro _ ⟨y, hy, rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_ofPred_eq] at hy
-  choose e a' b' ha' hb' hy using hy
-  obtain rfl : y = fun i ↦ a' i ⊗ₜ[R] b' i := funext fun i ↦ (hy i).symm
-  rw [SetLike.mem_coe, LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply,
+  refine ((LinearMap.applyₗ (b₀ ⊗ₜ[R] m₀)).compMultilinearMap
+    ((Mm.lTensor hB).act n)).map_mem_of_mem_tensorGradedPart (fun e a' b' ha' hb' ↦ ?_) ha
+  rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply,
     lTensor_act_tmul_tmul]
   refine add_mem ?_ ?_
   · -- The degrees of the factors multiply to the allowed degree up to the power
