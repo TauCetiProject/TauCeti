@@ -166,8 +166,13 @@ theorem weber_ode_comp_exp_pi_mul_I_div_four
   have hc : exp (π * I / 4) ^ 2 = I := by
     rw [← exp_natCast_mul, show ((2 : ℕ) : ℂ) * (π * I / 4) = π / 2 * I by push_cast; ring,
       exp_pi_div_two_mul_I]
-  rw [weber_ode_comp_mul_left hode _ z, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hc]
-  linear_combination (z ^ 2 / 4 - a) * f (exp (π * I / 4) * z) * I_sq
+  have h4 : exp (π * I / 4) ^ 4 = -1 := by
+    calc
+      exp (π * I / 4) ^ 4 = (exp (π * I / 4) ^ 2) ^ 2 := by ring
+      _ = -1 := by rw [hc, I_sq]
+  rw [weber_ode_comp_mul_left hode _ z, h4, hc]
+  ring_nf
+  simp
 
 /-- **Weber's equation and its oscillatory form**: if `f` solves Weber's equation (DLMF 12.2.2)
 with parameter `i a`, then `z ↦ f(e^{−i π/4} z)` solves `w'' = (a − z²/4) w`, the equation
@@ -179,7 +184,12 @@ theorem weber_ode_comp_exp_neg_pi_mul_I_div_four
   have hc : exp (-(π * I / 4)) ^ 2 = -I := by
     rw [← exp_natCast_mul, show ((2 : ℕ) : ℂ) * -(π * I / 4) = -(π / 2 * I) by push_cast; ring,
       exp_neg, exp_pi_div_two_mul_I, inv_I]
-  rw [weber_ode_comp_mul_left hode _ z, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hc]
-  linear_combination (z ^ 2 / 4 - a) * f (exp (-(π * I / 4)) * z) * I_sq
+  have h4 : exp (-(π * I / 4)) ^ 4 = -1 := by
+    calc
+      exp (-(π * I / 4)) ^ 4 = (exp (-(π * I / 4)) ^ 2) ^ 2 := by ring
+      _ = -1 := by rw [hc, neg_sq, I_sq]
+  rw [weber_ode_comp_mul_left hode _ z, h4, hc]
+  ring_nf
+  simp
 
 end TauCeti
