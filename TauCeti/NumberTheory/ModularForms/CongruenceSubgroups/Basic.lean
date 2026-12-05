@@ -20,6 +20,7 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
@@ -765,17 +766,18 @@ theorem dvd_two_sub_trace_of_conj_mem_Gamma1 {γ g : SL(2, ℤ)} (h : γ * g * �
     (N : ℤ) ∣ 2 - (g : Matrix (Fin 2) (Fin 2) ℤ).trace := by
   simpa only [Matrix.SpecialLinearGroup.trace_mul_mul_inv] using dvd_two_sub_trace_of_mem_Gamma1 h
 
-/-- **The trace of an element of `Γ(N)` is congruent to `2` modulo `N²`.** Writing
-`γ = 1 + N A` with `A` integral, `det γ = 1` says `N tr A + N² det A = 0`, so
-`tr γ = 2 + N tr A = 2 - N² det A`. -/
+/-- The trace of an element of `Γ(N)` is congruent to `2` modulo `N²`. -/
 theorem sq_dvd_two_sub_trace_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
     (N : ℤ) ^ 2 ∣ 2 - (γ : Matrix (Fin 2) (Fin 2) ℤ).trace := by
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩, ⟨d, hd⟩⟩ := mem_Gamma_iff_dvd.mp hγ
-  have hdet := γ.det_coe
-  rw [Matrix.det_fin_two] at hdet
-  refine ⟨a * d - b * c, ?_⟩
-  rw [Matrix.trace_fin_two]
-  linear_combination (γ 1 1 - 1) * ha - γ 1 0 * hb - (N : ℤ) * b * hc + (N : ℤ) * a * hd - hdet
+  let A : Matrix (Fin 2) (Fin 2) ℤ := !![a, b; c, d]
+  have hA : (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 + (N : ℤ) • A := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [A] <;> omega
+  have hdet : (1 + (N : ℤ) • A).det = 1 := hA ▸ γ.det_coe
+  refine ⟨A.det, ?_⟩
+  rw [hA, Matrix.trace_one_add_fin_two_of_det_eq_one hdet, sub_sub_cancel,
+    Matrix.det_smul, Fintype.card_fin]
 
 /-- **A trace other than `2` in `Γ(N)` is at least `N² - 2` in absolute value.** The trace is
 `2 - k N²` for an integer `k` (`sq_dvd_two_sub_trace_of_mem_Gamma`), and `k ≠ 0` unless the trace
