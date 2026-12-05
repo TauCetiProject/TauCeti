@@ -33,8 +33,8 @@ Hodge pairs along submonoid and principal localizations.
 ## Main definitions and results
 
 * `TauCeti.CommAlgCat.HodgePair`: the category of pairs `(A, A^ι)` over `k`, with morphisms
-  `TauCeti.CommAlgCat.HodgePair.Hom`, projection lemmas (`id_alg`, `id_mod`, `comp_alg`,
-  `comp_mod_apply`), and extensionality (`hom_ext`).
+  `TauCeti.CommAlgCat.HodgePair.Hom`, projection lemmas (`id_alg`, `id_mod`, `id_mod_apply`,
+  `comp_alg`, `comp_mod_apply`), and extensionality (`hom_ext`).
 * `TauCeti.CommAlgCat.HodgePair.withIndex`: the functor `A ↦ (A, A^ι)` from `CommAlgCat k` to
   `HodgePair k`, with characterizing lemmas (`withIndex_obj_baseAlg`, `withIndex_obj_Index`,
   `withIndex_map_alg`, `withIndex_map_mod_apply`, `withIndex_map_mod_single`).
@@ -93,14 +93,16 @@ structure Hom (X Y : HodgePair k) where
   /-- The `alg`-semilinear map on free modules. -/
   mod : (X.Index → X.baseAlg) →ₛₗ[(alg.hom : X.baseAlg →+* Y.baseAlg)] (Y.Index → Y.baseAlg)
 
+/-- The algebra components of composable Hodge-pair morphisms satisfy `RingHomCompTriple`. -/
+instance instRingHomCompTripleComp {X Y Z : HodgePair k} (f : Hom X Y) (g : Hom Y Z) :
+    RingHomCompTriple (f.alg.hom : X.baseAlg →+* Y.baseAlg)
+      (g.alg.hom : Y.baseAlg →+* Z.baseAlg)
+      ((f.alg ≫ g.alg).hom : X.baseAlg →+* Z.baseAlg) := ⟨rfl⟩
+
 instance : Category (HodgePair k) where
   Hom := Hom
   id _ := ⟨𝟙 _, LinearMap.id⟩
-  comp {X Y Z} f g :=
-    letI : RingHomCompTriple (f.alg.hom : X.baseAlg →+* Y.baseAlg)
-        (g.alg.hom : Y.baseAlg →+* Z.baseAlg)
-        ((f.alg ≫ g.alg).hom : X.baseAlg →+* Z.baseAlg) := ⟨rfl⟩
-    ⟨f.alg ≫ g.alg, g.mod ∘ₛₗ f.mod⟩
+  comp f g := ⟨f.alg ≫ g.alg, g.mod ∘ₛₗ f.mod⟩
 
 /-- The algebra component of the identity morphism is the identity. -/
 @[simp]
@@ -109,6 +111,10 @@ theorem id_alg (X : HodgePair k) : (𝟙 X : X ⟶ X).alg = 𝟙 X.baseAlg := rf
 /-- The semilinear component of the identity morphism is the identity. -/
 @[simp]
 theorem id_mod (X : HodgePair k) : (𝟙 X : X ⟶ X).mod = LinearMap.id := rfl
+
+/-- The semilinear component of the identity morphism acts as the identity. -/
+theorem id_mod_apply (X : HodgePair k) (x : X.Index → X.baseAlg) :
+    (𝟙 X : X ⟶ X).mod x = x := rfl
 
 /-- The algebra component of a composition is the composition of algebra components. -/
 @[simp]
@@ -182,20 +188,14 @@ theorem withIndex_map_mod_single {ι : Type u} [Fintype ι] [LinearOrder ι]
     { toFun x := inl (f.alg x.fst) + inr (f.mod x.snd)
       map_one' := by apply TrivSqZeroExt.ext <;> simp
       map_mul' x y := by
-        apply TrivSqZeroExt.ext
-        · simp
-        · simp only [snd_add, snd_inl, snd_inr, zero_add, snd_mul, op_smul_eq_smul,
-            fst_add, fst_inl, fst_inr, add_zero, map_add, LinearMap.map_smulₛₗ, RingHom.coe_coe]
+        apply TrivSqZeroExt.ext <;> simp [op_smul_eq_smul]
       map_zero' := by apply TrivSqZeroExt.ext <;> simp
       map_add' x y := by apply TrivSqZeroExt.ext <;> simp
       commutes' r := by apply TrivSqZeroExt.ext <;> simp [Algebra.algebraMap_eq_smul_one] }
-  map_id _ := _root_.CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
+  map_id X := _root_.CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
     apply TrivSqZeroExt.ext
     · simp
-    · simp only [id_alg, _root_.CommAlgCat.hom_id, AlgHom.coe_id, id_eq, AlgHom.id_toRingHom,
-        id_mod, ConcreteCategory.hom_ofHom, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
-        OneHom.coe_mk, snd_add, snd_inl, snd_inr, zero_add]
-      exact LinearMap.id_apply (snd x)
+    · simpa using id_mod_apply X (snd x)
   map_comp f g := _root_.CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
     apply TrivSqZeroExt.ext
     · simp
@@ -224,10 +224,8 @@ theorem sqZeroExt_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
   map_id _ := by
     ext x
     exact DFunLike.congr_fun ExteriorAlgebra.semilinearMap_id x
-  map_comp {X Y Z} f g := by
-    let : RingHomCompTriple (f.alg.hom : X.baseAlg →+* Y.baseAlg)
-        (g.alg.hom : Y.baseAlg →+* Z.baseAlg)
-        ((f.alg ≫ g.alg).hom : X.baseAlg →+* Z.baseAlg) := ⟨rfl⟩
+  map_comp f g := by
+    have := instRingHomCompTripleComp f g
     ext x
     exact ExteriorAlgebra.semilinearMap_comp_apply g.mod f.mod x
 

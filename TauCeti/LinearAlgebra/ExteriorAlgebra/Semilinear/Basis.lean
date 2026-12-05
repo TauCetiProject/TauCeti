@@ -64,19 +64,15 @@ theorem repr_semilinearMap_apply {ι : Type*} [LinearOrder ι]
     (f : M →ₛₗ[a] M') (b : Module.Basis ι R M) (b' : Module.Basis ι R' M')
     (h_basis : ∀ i : ι, f (b i) = b' i) (x : ExteriorAlgebra R M) (s : Finset ι) :
     b'.ExteriorAlgebra.repr (semilinearMap f x) s = a (b.ExteriorAlgebra.repr x s) := by
-  let F : ExteriorAlgebra R M →ₛₗ[a] ExteriorAlgebra R' M' :=
-    { toFun := semilinearMap f
-      map_add' := map_add (semilinearMap f)
-      map_smul' := semilinearMap_smul f }
-  have hF : F = b.ExteriorAlgebra.semilinearMap a b'.ExteriorAlgebra :=
+  have hF : semilinearMapLinear f = b.ExteriorAlgebra.semilinearMap a b'.ExteriorAlgebra :=
     b.ExteriorAlgebra.ext fun t ↦ by
       have h_form : semilinearMap f (b.ExteriorAlgebra t) = b'.ExteriorAlgebra t :=
         (semilinearMap_basis f b b' (RelEmbedding.refl _) h_basis t).trans
           (congrArg _ Finset.map_refl)
+      rw [semilinearMapLinear_apply]
       exact h_form.trans (Module.Basis.semilinearMap_apply_self a b.ExteriorAlgebra
         b'.ExteriorAlgebra t).symm
-  exact (congrFun (congrArg DFunLike.coe (congrArg b'.ExteriorAlgebra.repr
-    (DFunLike.congr_fun hF x))) s).trans
-    (Module.Basis.repr_semilinearMap_apply a b.ExteriorAlgebra b'.ExteriorAlgebra x s)
+  rw [← semilinearMapLinear_apply f x, hF,
+    Module.Basis.repr_semilinearMap_apply a b.ExteriorAlgebra b'.ExteriorAlgebra x s]
 
 end ExteriorAlgebra
