@@ -290,8 +290,8 @@ theorem X_mul_mahlerDerivation_cyclotomicSeries (a : ℕ) :
     X * mahlerDerivation R (cyclotomicSeries a : R⟦X⟧) =
       (a : R⟦X⟧) * (1 + X) ^ a - (1 + X) * cyclotomicSeries a := by
   have h := congrArg (mahlerDerivation R) (X_mul_cyclotomicSeries (R := R) a)
-  rw [Derivation.leibniz, map_sub, mahlerDerivation_one_add_X_pow, Derivation.map_one_eq_zero,
-    mahlerDerivation_X, smul_eq_mul, smul_eq_mul, nsmul_eq_mul] at h
+  simp only [Derivation.leibniz, map_sub, mahlerDerivation_one_add_X_pow, mahlerDerivation_X,
+    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul] at h
   linear_combination h
 
 /-- The cleared logarithmic derivative of the cyclotomic unit series:
@@ -344,9 +344,10 @@ theorem mahlerLogDeriv_eq_neg_add_mahlerLogDeriv_cyclotomicSeriesUnit {a : ℕ}
     (ha : IsUnit (a : R)) {v : R⟦X⟧ˣ}
     (hv : (v : R⟦X⟧) = -binomialSeries R (-(a : ℤ)) * cyclotomicSeries a) :
     mahlerLogDeriv v = -a + mahlerLogDeriv (cyclotomicSeriesUnit a ha) := by
-  rw [mahlerLogDeriv_eq_iff, hv, ← coe_cyclotomicSeriesUnit a ha, neg_mul, map_neg,
-    Derivation.leibniz, mahlerDerivation_binomialSeries, ← mahlerLogDeriv_mul_coe]
-  simp only [smul_eq_mul, Algebra.smul_def, map_neg, map_natCast]
+  rw [mahlerLogDeriv_eq_iff, hv, ← coe_cyclotomicSeriesUnit a ha]
+  simp only [neg_mul, map_neg, Derivation.leibniz, mahlerDerivation_binomialSeries, smul_eq_mul,
+    Algebra.smul_def, map_natCast]
+  rw [← mahlerLogDeriv_mul_coe]
   ring
 
 /-- If `F` solves the cleared smoothing equation `X f_a F = f_a - a` for the parameter `a`, then
@@ -376,10 +377,9 @@ theorem mahlerLogDeriv_eq_neg_one_sub_smoothingSeries {a : ℕ} (ha : IsUnit (a 
 example : coeff 1 (mahlerLogDeriv (cyclotomicSeriesUnit 3 (by norm_num) : ℚ⟦X⟧ˣ)) = 2 / 3 := by
   have h0 := two_mul_constantCoeff_smoothingSeries (R := ℚ) 3 (by norm_num)
   have h := congrArg (coeff 2) (smoothingSeries_spec (R := ℚ) 3 (by norm_num))
-  rw [mul_assoc, coeff_succ_X_mul, coeff_mul, Finset.Nat.sum_antidiagonal_succ,
-    Finset.Nat.antidiagonal_zero, Finset.sum_singleton] at h
-  rw [mahlerLogDeriv_cyclotomicSeriesUnit, ← map_natCast C, map_sub, map_sub, coeff_C, coeff_one]
-  norm_num [coeff_zero_eq_constantCoeff_apply] at h h0 ⊢
+  rw [mul_assoc, coeff_succ_X_mul] at h
+  rw [mahlerLogDeriv_cyclotomicSeriesUnit, ← map_natCast C]
+  norm_num [coeff_mul, Finset.Nat.antidiagonal_succ, coeff_zero_eq_constantCoeff_apply] at h h0 ⊢
   linarith
 
 -- At `a = 1` the negative-parameter unit is `-(1 + X)⁻¹`, whose logarithmic derivative is `-1`.
