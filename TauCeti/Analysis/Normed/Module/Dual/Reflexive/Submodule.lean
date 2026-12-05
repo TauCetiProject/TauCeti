@@ -104,7 +104,6 @@ theorem surjective_inclusionInDoubleDual_of_antilipschitz (T : E →L[𝕜] F) {
   -- `T` is an isomorphism onto its range, a closed and hence reflexive subspace of `F`.
   have hclo : IsClosed (Set.range T) := hT.isClosed_range T.uniformContinuous
   rw [(T.equivRange hT.injective hclo).surjective_inclusionInDoubleDual_iff]
-  -- The carrier of `LinearMap.range T` is `Set.range T` by definition (`LinearMap.range_coe`).
-  exact Submodule.surjective_inclusionInDoubleDual _ hclo hF
+  exact Submodule.surjective_inclusionInDoubleDual _ (by rwa [LinearMap.coe_range]) hF
 
 end ContinuousLinearMap
