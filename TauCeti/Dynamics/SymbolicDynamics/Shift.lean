@@ -101,7 +101,9 @@ noncomputable def wordEquivPeriodicPair :
     s.1.succ_pos, isPeriodicPt_shift_one_iff.2 fun m ↦ by simp⟩
   invFun q := ⟨q.val.1 - 1, fun i ↦ q.val.2 i⟩
   left_inv := fun ⟨n, w⟩ ↦
-    Sigma.ext rfl (heq_of_eq (funext fun i ↦ congrArg w (Fin.ext (Nat.mod_eq_of_lt i.isLt))))
+    have h : n + 1 - 1 + 1 = n + 1 := congrArg (· + 1) (Nat.add_sub_cancel n 1)
+    Sigma.ext (Nat.add_sub_cancel n 1) <| (Fin.heq_fun_iff h).2 fun i ↦
+      congrArg w (Fin.ext (Nat.mod_eq_of_lt (i.isLt.trans_eq h)))
   right_inv := fun ⟨⟨m, y⟩, hm, hy⟩ ↦ by
     obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
     exact Subtype.ext (Prod.ext rfl (funext (isPeriodicPt_shift_one_iff.1 hy).map_mod_nat))
