@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.RingTheory.MvPolynomial.HomogenizeEquiv
 public import TauCeti.RingTheory.NoetherNormalization.Cone
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -13,16 +14,18 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 # Affine charts and specialization on the homogeneous cone of a tuple
 
 For a commutative `k`-algebra `A` and a tuple `g : ι → A` with a unit entry `g i`, scaling by
-`(g i)⁻¹` normalizes the `i`-th coordinate to `1`, defining `TauCeti.coneChartEval k g hg` and the
-*affine chart coordinate ring*
+`(g i)⁻¹` normalizes the `i`-th coordinate to `1`, defining `MvPolynomial.coneChartEval k g hg`
+and the *affine chart coordinate ring*
 `TauCeti.ConeAffineChart k g hg := MvPolynomial ι k ⧸ RingHom.ker (coneChartEval k g hg)`.
 
-The chart specializes uniquely (`ConeAffineChart.specialize`, `specialize_unique`) to every tuple
-`w : ι → B` on the homogeneous cone `TauCeti.LiesOnCone k g` with `w i` a unit, and specializing to
-`g` itself is an injective `k`-algebra embedding into `A` (`specialize_self_injective`). Lifting via
-`TauCeti.coneChartHomogenize` represents every chart element up to a unit on all specializations
-(`associated_aeval_coneChartHomogenize_out`), spreading basic open nonvanishing conditions out to
-homogeneous unit conditions on the cone (`exists_homogeneous_isUnit_specialize`).
+The universal coordinates `ConeAffineChart.coord g hg` satisfy `coord g hg i = 1`
+(`coord_self`) and lie on the cone of `g` (`liesOnCone_coord`). The chart specializes uniquely
+(`ConeAffineChart.specialize`, `specialize_unique`) to every tuple `w : ι → B` on the homogeneous
+cone `TauCeti.LiesOnCone k g` with `w i` a unit, and specializing to `g` itself is an injective
+`k`-algebra embedding into `A` (`specialize_self_injective`). Lifting via
+`MvPolynomial.coneChartHomogenize` represents every chart element up to a unit on all
+specializations (`associated_aeval_coneChartHomogenize_out`), spreading basic open nonvanishing
+conditions out to homogeneous unit conditions on the cone (`exists_homogeneous_isUnit_specialize`).
 
 ## References
 
@@ -45,63 +48,49 @@ open MvPolynomial
 
 namespace TauCeti
 
-section Semiring
-variable (k : Type*) {ι A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
-
-/-- The `k`-algebra evaluation at `(g i)⁻¹ • g` on the affine chart `X i = 1`. -/
-noncomputable def coneChartEval (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
-    MvPolynomial ι k →ₐ[k] A :=
-  aeval ((↑(hg.unit⁻¹) : A) • g)
-
-variable {k}
-
-@[simp]
-theorem coneChartEval_X (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
-    coneChartEval k g hg (X l) = (↑(hg.unit⁻¹) : A) * g l := by simp [coneChartEval]
-
-/-- Homogenizing `P` with respect to `X i` in degree `P.totalDegree`. -/
-noncomputable def coneChartHomogenize (i : ι) (P : MvPolynomial ι k) : MvPolynomial ι k :=
-  ∑ n ∈ Finset.range (P.totalDegree + 1), X i ^ (P.totalDegree - n) * homogeneousComponent n P
-
-/-- `coneChartHomogenize i P` is homogeneous of degree `P.totalDegree`. -/
-theorem isHomogeneous_coneChartHomogenize (i : ι) (P : MvPolynomial ι k) :
-    (coneChartHomogenize i P).IsHomogeneous P.totalDegree := by
-  refine IsHomogeneous.sum _ _ _ fun n hn ↦ ?_
-  have hle : n ≤ P.totalDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hn)
-  simpa [Nat.sub_add_cancel hle] using
-    ((isHomogeneous_X k i).pow (P.totalDegree - n)).mul (homogeneousComponent_isHomogeneous n P)
-
-/-- Evaluating `coneChartHomogenize i P` at `w` (with `w i` a unit) is associated to evaluating `P`
-at `(w i)⁻¹ • w`. -/
-theorem associated_aeval_coneChartHomogenize {w : ι → A} {i : ι} (hwi : IsUnit (w i))
-    (P : MvPolynomial ι k) :
-    Associated (aeval w (coneChartHomogenize i P)) (coneChartEval k w hwi P) := by
-  have h_eval : coneChartEval k w hwi (coneChartHomogenize i P) = coneChartEval k w hwi P := by
-    conv_rhs => rw [← MvPolynomial.sum_homogeneousComponent P]
-    rw [coneChartHomogenize, map_sum, map_sum]
-    exact Finset.sum_congr rfl fun n _ ↦ by simp [map_mul, map_pow]
-  refine ⟨hwi.unit⁻¹ ^ P.totalDegree, ?_⟩
-  rw [← h_eval, coneChartEval, (isHomogeneous_coneChartHomogenize i P).aeval_smul_of_algebra,
-    smul_eq_mul, mul_comm, Units.val_pow_eq_pow_val]
-
-end Semiring
-
-section Ring
-variable (k : Type*) {ι A : Type*} [CommRing k] [CommRing A] [Algebra k A]
+variable (k : Type*) {ι A : Type*} [CommRing k] [CommSemiring A] [Algebra k A]
 
 /-- The coordinate ring of the standard affine chart `X i = 1` of the homogeneous cone of `g`. -/
 abbrev ConeAffineChart (g : ι → A) {i : ι} (hg : IsUnit (g i)) : Type _ :=
   MvPolynomial ι k ⧸ RingHom.ker (coneChartEval k g hg)
 
 variable {k}
+
 namespace ConeAffineChart
 
 /-- The `l`-th coordinate generator `⟦X l⟧` of `ConeAffineChart k g hg`. -/
 noncomputable def coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) (l : ι) :
     ConeAffineChart k g hg := Ideal.Quotient.mk _ (X l)
 
+/-- The distinguished coordinate `coord g hg i` equals `1`. -/
+@[simp]
+theorem coord_self (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
+    coord (k := k) g hg i = 1 := by
+  rw [coord, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq, RingHom.mem_ker]
+  have h1 : coneChartEval k g hg (X i) = 1 := by simp [hg.val_inv_mul]
+  calc
+    coneChartEval k g hg (X i - 1)
+        = coneChartEval k g hg (X i + algebraMap k (MvPolynomial ι k) (-1)) := by
+          rw [sub_eq_add_neg, map_neg, map_one]
+    _ = 1 + algebraMap k A (-1) := by rw [map_add, h1, AlgHom.commutes]
+    _ = algebraMap k A (1 + (-1)) := by rw [map_add, map_one]
+    _ = 0 := by simp
+
+/-- The universal coordinate tuple `coord g hg` lies on the homogeneous cone of `g`. -/
+theorem liesOnCone_coord (g : ι → A) {i : ι} (hg : IsUnit (g i)) :
+    LiesOnCone k g (coord (k := k) g hg) :=
+  liesOnCone_iff.mpr fun P n hP hPg ↦ by
+  have haeval : aeval (coord (k := k) g hg) P = Ideal.Quotient.mk _ P := by
+    simpa [coord] using (AlgHom.congr_fun
+      (MvPolynomial.algHom_ext fun l ↦ by simp [coord]) P :
+      aeval (coord (k := k) g hg) P = Ideal.Quotient.mkₐ k _ P)
+  have hce : coneChartEval k g hg = aeval ((↑(hg.unit⁻¹) : A) • g) :=
+    MvPolynomial.algHom_ext fun l ↦ by simp
+  rw [haeval, Ideal.Quotient.eq_zero_iff_mem, RingHom.mem_ker, hce,
+    hP.aeval_smul_of_algebra, hPg, smul_zero]
+
 section Specialize
-variable {B : Type*} [CommRing B] [Algebra k B] {g : ι → A} {i : ι} (hg : IsUnit (g i))
+variable {B : Type*} [CommSemiring B] [Algebra k B] {g : ι → A} {i : ι} (hg : IsUnit (g i))
   {w : ι → B} (hw : LiesOnCone k g w) (hwi : IsUnit (w i))
 
 /-- Specialization of `ConeAffineChart k g hg` to `w : ι → B` on the cone of `g` with `w i` a unit,
@@ -150,9 +139,21 @@ end Specialize
 
 /-- Specializing `ConeAffineChart k g hg` to `g` itself is an injective `k`-algebra map into `A`. -/
 theorem specialize_self_injective {g : ι → A} {i : ι} (hg : IsUnit (g i)) :
-    Function.Injective (specialize (k := k) hg (liesOnCone_refl g) hg) :=
-  (injective_iff_map_eq_zero _).mpr fun d hd ↦
-    Quotient.inductionOn d (fun _ hP ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hP) hd
+    Function.Injective (specialize (k := k) hg (liesOnCone_refl g) hg) := by
+  intro d₁ d₂ hP
+  obtain ⟨P₁, rfl⟩ := Ideal.Quotient.mk_surjective d₁
+  obtain ⟨P₂, rfl⟩ := Ideal.Quotient.mk_surjective d₂
+  rw [specialize_mk, specialize_mk] at hP
+  refine Ideal.Quotient.eq.mpr (RingHom.mem_ker.mpr ?_)
+  calc
+    coneChartEval k g hg (P₁ - P₂)
+        = coneChartEval k g hg (P₁ + algebraMap k (MvPolynomial ι k) (-1) * P₂) := by
+          rw [sub_eq_add_neg, map_neg, map_one, neg_one_mul]
+    _ = coneChartEval k g hg P₁ + algebraMap k A (-1) * coneChartEval k g hg P₂ := by
+          rw [map_add, map_mul, AlgHom.commutes]
+    _ = (1 + algebraMap k A (-1)) * coneChartEval k g hg P₂ := by rw [hP, add_mul, one_mul]
+    _ = algebraMap k A (1 + (-1)) * coneChartEval k g hg P₂ := by rw [map_add, map_one]
+    _ = 0 := by simp
 
 /-- **Spreading out basic open loci on a cone.** For nonzero `b : ConeAffineChart k g hg`,
 `P = coneChartHomogenize i b.out * X i` is homogeneous, does not vanish at `g`, and for every `w`
@@ -161,7 +162,7 @@ units. -/
 theorem exists_homogeneous_isUnit_specialize {g : ι → A} {i : ι} (hg : IsUnit (g i))
     {b : ConeAffineChart k g hg} (hb : b ≠ 0) :
     ∃ (P : MvPolynomial ι k) (n : ℕ), P.IsHomogeneous n ∧ aeval g P ≠ 0 ∧
-      ∀ {C : Type*} [CommRing C] [Algebra k C] {w : ι → C} (hw : LiesOnCone k g w),
+      ∀ {C : Type*} [CommSemiring C] [Algebra k C] {w : ι → C} (hw : LiesOnCone k g w),
         IsUnit (aeval w P) → ∃ hwi : IsUnit (w i), IsUnit (specialize hg hw hwi b) := by
   refine ⟨coneChartHomogenize i b.out * X i, b.out.totalDegree + 1,
     (isHomogeneous_coneChartHomogenize i b.out).mul (isHomogeneous_X k i), ?_, fun hw hP ↦ ?_⟩
@@ -175,5 +176,5 @@ theorem exists_homogeneous_isUnit_specialize {g : ι → A} {i : ι} (hg : IsUni
       (associated_aeval_coneChartHomogenize_out hg hw hP.right b).isUnit_iff.mp hP.left⟩
 
 end ConeAffineChart
-end Ring
+
 end TauCeti
