@@ -522,8 +522,7 @@ private theorem lt_one_of_closedBall_inter_subset {c : ℂ} (hc : c.im = 0) (hr 
     (hsub : closedBall c r ∩ {z | 0 ≤ z.im} ⊆ im ⁻¹' Ico 0 1) : r < 1 := by
   have hmem : c + r * I ∈ closedBall c r ∩ {z | 0 ≤ z.im} := by
     refine ⟨?_, ?_⟩
-    · rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, norm_I, mul_one,
-        norm_real, Real.norm_of_nonneg hr.le]
+    · simp [dist_eq_norm, abs_of_pos hr]
     · simp [hc, hr.le]
   simpa [hc] using (hsub hmem).2
 
