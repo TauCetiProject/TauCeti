@@ -63,8 +63,11 @@ the frozen structure is tamed by `ω` at every point of `M`, and it is uniformly
 to an injective differentiable map `e` on all of `M`. When moreover `ω` is closed and `M`
 Hausdorff, the symplectic area of the class in `π₂(M)` of the sphere extending a bubble is the
 area of the bubble (in the namespace `TauCeti.SmoothTwoForm`,
-`IsNondegenerate.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc`, in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere`). So every bubbling point carries a
+`IsNondegenerate.exists_ofReal_sphereIntegral_eq_lintegral_eval₂`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere`); for a frozen structure equal to a
+smooth one, the class area thus inherits the bounds on the area of the bubble
+(`IsNondegenerate.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq`, in the
+same file). So every bubbling point carries a
 pseudoholomorphic sphere for the frozen structure whose class has area between the quantum
 `κ(p₀, z)` and the mass `m z`
 (`exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_recentered`, in the
