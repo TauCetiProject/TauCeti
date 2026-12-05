@@ -9,10 +9,7 @@ public import TauCeti.Analysis.NeuralNetwork.ReLU.Basic
 public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.MinMax
-import Mathlib.Data.Matrix.Block
-import Mathlib.Data.Matrix.ColumnRowPartitioned
-import Mathlib.Logic.Equiv.Fin.Basic
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Geometry.Neuromanifold.MLP.Composition
 
 /-!
@@ -118,7 +115,13 @@ theorem reluNetRealizes_cons_iff {d : Fin (L + 1) → ℕ} (hL : L ≠ 0)
     subst hout
     obtain ⟨θ₀, θ', rfl⟩ : ∃ θ₀ θ', θ = Fin.cons θ₀ θ' :=
       ⟨θ 0, Fin.tail θ, (Fin.cons_self_tail θ).symm⟩
-    exact ⟨θ₀.1, θ₀.2, (reluSpec d).realize θ', ⟨rfl, rfl, θ', fun _ => rfl⟩, fun x =>
+    have hout : d (Fin.last L) = (Fin.cons n d : Fin (L + 2) → ℕ) (Fin.last (L + 1)) := by
+      rw [← Fin.succ_last, Fin.cons_succ]
+    -- `θ'` has the parameter type of `reluSpec d` only by unfolding `reluSpec`, as in
+    -- `realize_reluSpec_cons`, so the realization equation is closed by `rfl`: both sides apply
+    -- `(reluSpec d).realize θ'` to `x`, since `Fin.cast` between equal widths is the identity by
+    -- structure eta.
+    exact ⟨θ₀.1, θ₀.2, (reluSpec d).realize θ', ⟨rfl, hout, θ', fun _ => rfl⟩, fun x =>
       (hθ x).symm.trans (realize_reluSpec_cons hL θ₀ θ' x)⟩
   · rintro ⟨W, b, g', ⟨hin, hout, θ, hθ⟩, hg⟩
     subst hout
@@ -196,32 +199,25 @@ theorem ReLUNetRealizes.comp {L₁ M k : ℕ} {d₁ : Fin (L₁ + 1) → ℕ} {d
 
 /-! ### Affine maps and depth padding -/
 
-/-- The `(m₁ + m₂) × n` matrix with the rows of `W₁` above those of `W₂`. -/
-private def stackRows {m₁ m₂ : ℕ} (W₁ : Matrix (Fin m₁) (Fin n) ℝ)
-    (W₂ : Matrix (Fin m₂) (Fin n) ℝ) : Matrix (Fin (m₁ + m₂)) (Fin n) ℝ :=
-  (fromRows W₁ W₂).submatrix finSumFinEquiv.symm (Equiv.refl _)
-
-private theorem stackRows_mulVec {m₁ m₂ : ℕ} (W₁ : Matrix (Fin m₁) (Fin n) ℝ)
-    (W₂ : Matrix (Fin m₂) (Fin n) ℝ) (x : Fin n → ℝ) :
-    stackRows W₁ W₂ *ᵥ x = Fin.append (W₁ *ᵥ x) (W₂ *ᵥ x) := by
-  rw [stackRows, submatrix_mulVec_equiv, fromRows_mulVec, Fin.sumElim_comp_finSumFinEquiv_symm]
-  simp
-
 /-- The `(m + m) × m` matrix with the identity above its negative. -/
 private def plusMinus (m : ℕ) : Matrix (Fin (m + m)) (Fin m) ℝ :=
-  stackRows (1 : Matrix (Fin m) (Fin m) ℝ) (-1)
+  reindex finSumFinEquiv (Equiv.refl _) (fromRows 1 (-1))
+
+/-- The transpose of `plusMinus m` subtracts the last `m` entries of a vector from the first. -/
+private theorem transpose_plusMinus_mulVec (v : Fin (m + m) → ℝ) :
+    (plusMinus m)ᵀ *ᵥ v = v ∘ Fin.castAdd m - v ∘ Fin.natAdd m := by
+  rw [plusMinus, transpose_reindex, transpose_fromRows, reindex_fromCols_mulVec, transpose_one,
+    transpose_neg, transpose_one, one_mulVec, neg_mulVec, one_mulVec, sub_eq_add_neg]
 
 /-- With `E = plusMinus m`, `Eᵀ σ(E y) = σ(y) - σ(-y) = y`. -/
 private theorem transpose_plusMinus_mulVec_relu (y : Fin m → ℝ) :
     (plusMinus m)ᵀ *ᵥ (fun i => max 0 ((plusMinus m *ᵥ y) i)) = y := by
-  rw [plusMinus, stackRows_mulVec, stackRows, transpose_submatrix, transpose_fromRows,
-    submatrix_mulVec_equiv, fromCols_mulVec]
+  rw [transpose_plusMinus_mulVec, plusMinus, reindex_fromRows_mulVec]
   funext j
-  simp only [Function.comp_apply, Equiv.symm_symm, finSumFinEquiv_apply_left,
-    finSumFinEquiv_apply_right, Fin.append_left, Fin.append_right, transpose_one,
-    transpose_neg, one_mulVec, neg_mulVec, Pi.add_apply, Pi.neg_apply]
-  rw [← sub_eq_add_neg, max_comm 0, max_comm 0]
-  exact max_zero_sub_max_neg_zero_eq_self _
+  simp only [Pi.sub_apply, Function.comp_apply, Fin.append_left, Fin.append_right, one_mulVec,
+    neg_mulVec, Pi.neg_apply]
+  rw [max_comm 0, max_comm 0]
+  exact max_zero_sub_max_neg_zero_eq_self (y j)
 
 /-- An affine map `x ↦ W x + b` from `ℝⁿ` to `ℝᵐ` is realized at every depth `L + 1`, with all
 hidden widths `m + m` (Arora, Basu, Mianjy and Mukherjee, Lemma D.4, for depth `2`). Each hidden
@@ -279,20 +275,6 @@ section Parallel
 
 variable {n₁ n₂ m₁ m₂ : ℕ}
 
-/-- The block-diagonal matrix with blocks `W₁` and `W₂`, indexed by `Fin (m₁ + m₂)` and
-`Fin (n₁ + n₂)`. -/
-private def blockMatrix (W₁ : Matrix (Fin m₁) (Fin n₁) ℝ) (W₂ : Matrix (Fin m₂) (Fin n₂) ℝ) :
-    Matrix (Fin (m₁ + m₂)) (Fin (n₁ + n₂)) ℝ :=
-  (fromBlocks W₁ 0 0 W₂).submatrix finSumFinEquiv.symm finSumFinEquiv.symm
-
-private theorem blockMatrix_mulVec (W₁ : Matrix (Fin m₁) (Fin n₁) ℝ)
-    (W₂ : Matrix (Fin m₂) (Fin n₂) ℝ) (x : Fin (n₁ + n₂) → ℝ) :
-    blockMatrix W₁ W₂ *ᵥ x =
-      Fin.append (W₁ *ᵥ (x ∘ Fin.castAdd n₂)) (W₂ *ᵥ (x ∘ Fin.natAdd n₁)) := by
-  rw [blockMatrix, submatrix_mulVec_equiv, fromBlocks_mulVec,
-    Fin.sumElim_comp_finSumFinEquiv_symm]
-  simp [Function.comp_def]
-
 /-- Parallel networks (Arora, Basu, Mianjy and Mukherjee, Lemma D.2): networks of the same depth
 `L` realizing `g₁ : ℝ^n₁ → ℝ^m₁` and `g₂ : ℝ^n₂ → ℝ^m₂` give a network of depth `L` and widths
 `d₁ + d₂` realizing `g₁ × g₂` on `ℝ^(n₁ + n₂)`, with block-diagonal weights. -/
@@ -312,8 +294,9 @@ theorem ReLUNetRealizes.parallel {d₁ d₂ : Fin (L + 1) → ℕ} {g₁ : (Fin 
     · obtain ⟨hin₁, hout₁, W₁, b₁, hg₁⟩ := reluNetRealizes_depth_one_iff.1 h₁
       obtain ⟨hin₂, hout₂, W₂, b₂, hg₂⟩ := reluNetRealizes_depth_one_iff.1 h₂
       refine reluNetRealizes_depth_one_iff.2 ⟨congrArg₂ (· + ·) hin₁ hin₂,
-        congrArg₂ (· + ·) hout₁ hout₂, blockMatrix W₁ W₂, Fin.append b₁ b₂, fun x => ?_⟩
-      rw [blockMatrix_mulVec]
+        congrArg₂ (· + ·) hout₁ hout₂, reindex finSumFinEquiv finSumFinEquiv
+          (fromBlocks W₁ 0 0 W₂), Fin.append b₁ b₂, fun x => ?_⟩
+      rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
       funext i
       refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp [hg₁, hg₂]
     · -- Peel the first ReLU layer off both networks and run the rest in parallel.
@@ -323,16 +306,20 @@ theorem ReLUNetRealizes.parallel {d₁ d₂ : Fin (L + 1) → ℕ} {g₁ : (Fin 
       rw [h₂.eq_cons_tail] at h₂
       obtain ⟨W₁, b₁, g₁', h₁', hg₁⟩ := (reluNetRealizes_cons_iff (by omega)).1 h₁
       obtain ⟨W₂, b₂, g₂', h₂', hg₂⟩ := (reluNetRealizes_cons_iff (by omega)).1 h₂
-      have key := (ih h₁' h₂').comp_relu_affine (n := n₁ + n₂) (by omega)
-        (blockMatrix W₁ W₂) (Fin.append b₁ b₂)
+      -- The block-diagonal matrix with blocks `W₁` and `W₂`.
+      obtain ⟨B, hB⟩ : ∃ B : Matrix _ (Fin (n₁ + n₂)) ℝ, ∀ x, B *ᵥ x =
+          Fin.append (W₁ *ᵥ (x ∘ Fin.castAdd n₂)) (W₂ *ᵥ (x ∘ Fin.natAdd n₁)) :=
+        ⟨reindex finSumFinEquiv finSumFinEquiv (fromBlocks W₁ 0 0 W₂), fun x => by
+          rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]⟩
+      have key := (ih h₁' h₂').comp_relu_affine (n := n₁ + n₂) (by omega) B (Fin.append b₁ b₂)
       have hfun : (fun x => Fin.append (g₁ (x ∘ Fin.castAdd n₂)) (g₂ (x ∘ Fin.natAdd n₁))) =
           fun x : Fin (n₁ + n₂) → ℝ => Fin.append
-            (g₁' ((fun i => max 0 ((blockMatrix W₁ W₂ *ᵥ x) i + Fin.append b₁ b₂ i)) ∘
+            (g₁' ((fun i => max 0 ((B *ᵥ x) i + Fin.append b₁ b₂ i)) ∘
               Fin.castAdd _))
-            (g₂' ((fun i => max 0 ((blockMatrix W₁ W₂ *ᵥ x) i + Fin.append b₁ b₂ i)) ∘
+            (g₂' ((fun i => max 0 ((B *ᵥ x) i + Fin.append b₁ b₂ i)) ∘
               Fin.natAdd _)) := by
         funext x
-        simp only [hg₁, hg₂, blockMatrix_mulVec]
+        simp only [hg₁, hg₂, hB]
         congr 2 <;> funext i <;> simp
       rw [hfun]
       refine key.congr_widths rfl fun i => ?_
@@ -346,10 +333,10 @@ theorem ReLUNetRealizes.append {d₁ d₂ : Fin (L + 1) → ℕ} {g₁ : (Fin n 
     (hL : L ≠ 0) :
     ReLUNetRealizes (Fin.cons n (Fin.tail (d₁ + d₂)) : Fin (L + 1) → ℕ)
       fun x => Fin.append (g₁ x) (g₂ x) := by
-  convert (h₁.parallel h₂).comp_affine hL (stackRows (1 : Matrix (Fin n) (Fin n) ℝ) 1) 0
-    using 1
+  convert (h₁.parallel h₂).comp_affine hL
+    (reindex finSumFinEquiv (Equiv.refl _) (fromRows (1 : Matrix (Fin n) (Fin n) ℝ) 1)) 0 using 1
   funext x
-  simp only [stackRows_mulVec, one_mulVec, add_zero, Function.comp_def, Fin.append_left,
+  simp only [reindex_fromRows_mulVec, one_mulVec, add_zero, Function.comp_def, Fin.append_left,
     Fin.append_right]
 
 end Parallel

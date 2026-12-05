@@ -96,7 +96,7 @@ theorem reluNetComputes_iff_reluNetRealizes {d : Fin (L + 1) → ℕ} {f : (Fin 
     refine ⟨hin, hout, θ, fun x => funext fun j => ?_⟩
     have hj : (j : ℕ) < d (Fin.last L) := j.isLt
     rw [hout] at hj
-    obtain rfl : j = Fin.cast hout.symm 0 := Fin.ext (by simp; omega)
+    obtain rfl : j = Fin.cast hout.symm 0 := Fin.ext (by rw [Fin.val_cast, Fin.val_zero]; omega)
     exact hθ x
   · rintro ⟨hin, hout, θ, hθ⟩
     exact ⟨hin, hout, θ, fun x => congrFun (hθ x) _⟩
