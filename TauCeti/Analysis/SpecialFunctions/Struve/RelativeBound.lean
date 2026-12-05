@@ -74,10 +74,9 @@ private theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun {ν : ℂ}
     simpa using hasSum_regularizedHGFun (a := {1}) (b := {3 / 2, ν + 3 / 2}) (by simp) x
   refine (h.mul_left _).congr_fun fun k => ?_
   rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul h32,
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul hν, mul_inv, mul_inv, div_eq_mul_inv, mul_inv]
-  linear_combination (-(x ^ k * ((ascPochhammer ℂ k).eval (3 / 2))⁻¹ *
-    ((ascPochhammer ℂ k).eval (ν + 3 / 2))⁻¹)) * (Gamma (ν + 3 / 2) * (Gamma (ν + 3 / 2))⁻¹ *
-    mul_inv_cancel₀ (Gamma_ne_zero h32) + mul_inv_cancel₀ (Gamma_ne_zero hν))
+    Gamma_add_natCast_eq_ascPochhammer_eval_mul hν]
+  generalize ν + 3 / 2 = b at hν ⊢
+  field_simp [Gamma_ne_zero h32, Gamma_ne_zero hν]
 
 /-- Each term of the normalized Struve series after the first is at most the corresponding term
 `(2/3) (|x|/d)ⁿ⁺¹ / (n + 1)!` of the exponential majorant, if `0 < d ≤ |ν + 3/2 + k|` for all
@@ -173,9 +172,10 @@ theorem struveH_relative_bound {ν z : ℂ} (hz : z ≠ 0) {d : ℝ} (hd : 0 < d
     rw [norm_neg, norm_pow, norm_div, RCLike.norm_two]
     ring
   refine ⟨_, ?_, hn ▸ norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt hx hd hdν⟩
-  rw [struveH_def, hΓ, add_sub_cancel, mul_inv]
-  linear_combination -((z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2)) *
-    (mul_inv_cancel₀ hπ + (Real.sqrt π : ℂ) * (Real.sqrt π : ℂ)⁻¹ * mul_inv_cancel₀ hν)
+  rw [struveH_def, hΓ]
+  generalize ν + 3 / 2 = b at hν ⊢
+  field_simp
+  ring
 
 /-- `(z e^{mπi}/2)^s = e^{s mπi} (z/2)^s` when the principal phase of `z e^{mπi}` is `ph z + mπ`. -/
 private theorem mul_exp_div_two_cpow {z : ℂ} {m : ℤ}
