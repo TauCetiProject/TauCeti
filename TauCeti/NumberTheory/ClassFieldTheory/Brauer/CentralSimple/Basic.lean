@@ -32,6 +32,12 @@ classes of quaternion algebras.
 * `TauCeti.ClassFieldTheory.brauerGroupEquivBr F`: the identification
   `Additive (BrauerGroup F) ≃+ Br F`.
 
+## Main results
+
+* `TauCeti.ClassFieldTheory.brauerGroupEquivBr_crossedProductClass`: the class of the crossed
+  product of a cocycle of a finite Galois extension inside `Fˢ` goes to the class of its inflation
+  to `G_F`.
+
 ## References
 
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §4.4.
@@ -60,5 +66,17 @@ def brauerGroupEquivBr : Additive (BrauerGroup.{u, u} F) ≃+ Br F :=
 theorem brauerGroupEquivBr_apply (x : Additive (BrauerGroup.{u, u} F)) :
     brauerGroupEquivBr F x = unitsRepH2Equiv F (brauerExplicitH2Equiv F x) :=
   (rfl)
+
+variable {F} in
+/-- **A crossed product goes to the inflated class of its cocycle.** For a finite Galois extension
+`L ⊆ Fˢ` and a `2`-cocycle `z` of `Gal(L/F)` with values in `Lˣ`, `brauerGroupEquivBr` sends the
+Brauer class of the crossed product of `z` to the class in `Br F` of the inflation of `z` to
+`G_F`. -/
+@[simp]
+theorem brauerGroupEquivBr_crossedProductClass (L : IntermediateField F (SeparableClosure F))
+    [FiniteDimensional F L] [IsGalois F L] (z : TwoCocycle F L) :
+    brauerGroupEquivBr F (Additive.ofMul (BrauerGroup.crossedProductClass z)) =
+      unitsRepH2Equiv F (z.inflateH2 L) := by
+  rw [brauerGroupEquivBr_apply, brauerExplicitH2Equiv_crossedProductClass]
 
 end TauCeti.ClassFieldTheory

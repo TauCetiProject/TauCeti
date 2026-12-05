@@ -57,6 +57,9 @@ Central simplicity of the crossed product of a finite Galois extension of fields
   `(x · u_σ) · (y · u_τ) = (x · σ(y) · c(σ, τ)) · u_{στ}`.
 * `TauCeti.CrossedProduct.basis_mul_inc`: `u_σ · x = σ(x) · u_σ`.
 * `TauCeti.CrossedProduct.basis_mul_basis`: `u_σ · u_τ = c(σ, τ) · u_{στ}`.
+* `TauCeti.CrossedProduct.basis_pow_of_lt`, `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: if
+  `c(gⁱ, gʲ)` is `b ∈ Kˣ` for `i + j ≥ d` and `1` otherwise, for `i, j < d`, then
+  `u_g ^ k = u_{g ^ k}` for `k < d`, and `u_g ^ d = b` when `1 < d` and `g ^ d = 1`.
 * `TauCeti.CrossedProduct.algHom_ext`: a `K`-algebra
   homomorphism out of the crossed product is determined by its values on `L` and on the `u_σ`.
 * `TauCeti.CrossedProduct.finrank_eq_finrank_mul_card`: for `L` free over `K`, the
@@ -491,6 +494,50 @@ theorem repr_mul_inc (a : CrossedProduct c) (x : L) (σ : L ≃ₐ[K] L) :
     · subst h
       ring
     · simp [h]
+
+section Carry
+
+/-! ### Cocycles with carry values
+
+A cocycle `c` has the carry values of `b ∈ Kˣ` at `g` below `d` if `c(gⁱ, gʲ)` is `b` when
+`i + j ≥ d` and `1` otherwise, for `0 ≤ i, j < d`. For `g` of order `d`, the carry cocycle of a
+cyclic group is of this form. -/
+
+variable {g : L ≃ₐ[K] L} {d : ℕ} {b : Kˣ}
+  (hc : ∀ i j, i < d → j < d → c.toFun (g ^ i) (g ^ j) =
+    if d ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1)
+include hc
+
+/-- A cocycle with the carry values of `b` at `g` below `d > 0` is normalized: `c(1, 1) = 1`, its
+value at `(g ^ 0, g ^ 0)`. -/
+theorem _root_.TauCeti.TwoCocycle.toFun_one_one_eq_one_of_carry (hd : 0 < d) :
+    c.toFun 1 1 = 1 := by
+  simpa [hd.ne'] using hc 0 0 hd hd
+
+/-- For a cocycle with the carry values of `b` at `g` below `d`, the powers of `u_g` below `d` are
+the basis elements `u_{g ^ k}`. -/
+theorem basis_pow_of_lt {k : ℕ} (hk : k < d) : basis c g ^ k = basis c (g ^ k) := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, basis_one, c.toFun_one_one_eq_one_of_carry hc hk, Units.val_one,
+      map_one]
+  | succ k ih =>
+    have h := hc k 1 (by omega) (by omega)
+    rw [pow_one, ite_eq_right (by omega)] at h
+    rw [pow_succ, ih (by omega), basis_mul_basis, h, Units.val_one, map_one, one_mul, pow_succ]
+
+/-- For a cocycle with the carry values of `b` at `g` below `d > 1`, where `g ^ d = 1`, the
+`d`-th power of `u_g` is `b`. -/
+theorem basis_pow_eq_algebraMap (hd : 1 < d) (hgd : g ^ d = 1) :
+    basis c g ^ d = algebraMap K (CrossedProduct c) b := by
+  obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
+  have h := hc k 1 (by omega) (by omega)
+  rw [pow_one, ite_eq_left le_rfl] at h
+  rw [pow_succ, basis_pow_of_lt hc (Nat.lt_succ_self k), basis_mul_basis, h, ← pow_succ, hgd,
+    basis_one, c.toFun_one_one_eq_one_of_carry hc (by omega), Units.val_one, map_one, mul_one,
+    Units.coe_map, MonoidHom.coe_ofClass, AlgHom.commutes]
+
+end Carry
 
 section Lift
 
