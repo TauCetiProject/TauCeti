@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Embedding
 public import TauCeti.Analysis.Sobolev.Wkp.Extension
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
 import TauCeti.Analysis.Sobolev.Wkp.Density
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
@@ -191,12 +192,8 @@ theorem Wkp.exists_eLpNorm_value_le_mul_enorm_iteratedGradient_of_mem_wkp0Submod
         (continuous_id.prodMk hΦ)
   refine wkp0Submodule_subset_of_isClosed (m + 1) hclosed (fun φ ↦ ?_) hu
   -- For a test function this is the classical inequality on all of `E`.
-  have hφc : Continuous (φ : E → ℝ) := φ.contDiff.continuous
-  have h0 : eLpNorm (iteratedFDeriv ℝ 0 (φ : E → ℝ)) q μ = eLpNorm (φ : E → ℝ) q μ :=
-    eLpNorm_congr_norm_ae ((φ.contDiff.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable)
-      hφc.aestronglyMeasurable (.of_forall fun _ ↦ norm_iteratedFDeriv_zero)
   have hφ := hC φ (φ.contDiff.of_le (by simp)) φ.hasCompactSupport
-  rw [h0, zero_add] at hφ
+  rw [eLpNorm_iteratedFDeriv_zero, zero_add] at hφ
   rw [mem_ofPred_eq, eLpNorm_congr_ae (Wkp.value_ofTestFunctionₗ_ae (m + 1) φ),
     Wkp.enorm_iteratedGradient_ofTestFunctionₗ]
   exact (eLpNorm_restrict_le _ _ _ _).trans hφ
