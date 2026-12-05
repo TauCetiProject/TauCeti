@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The spectral decomposition of a reversible transition matrix

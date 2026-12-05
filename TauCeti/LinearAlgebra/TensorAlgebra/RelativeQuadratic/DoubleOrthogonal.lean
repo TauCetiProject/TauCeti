@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 import TauCeti.LinearAlgebra.Exact
 

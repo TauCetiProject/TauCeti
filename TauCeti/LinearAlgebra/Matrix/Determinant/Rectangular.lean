@@ -25,6 +25,8 @@ maps into the column index type.
 
 * `Matrix.det_mul_eq_sum_prod_mul_det_submatrix`: the expansion of `det (A * B)` for a
   rectangular middle factor, as a sum over maps into the middle index type.
+* `Matrix.det_submatrix_eq_zero_of_apply_eq`: a submatrix with a repeated row index has
+  determinant zero.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
@@ -64,6 +66,13 @@ theorem det_mul_eq_sum_prod_mul_det_submatrix [Fintype ι] [DecidableEq ι] [Fin
     simp only [Matrix.submatrix_apply, id_eq]
   simp only [smul_eq_mul, det, hsub, RingHom.id_apply]
 
+/-- A submatrix with a repeated row index has determinant zero: if `f i = f j` for `i ≠ j`, rows
+`i` and `j` of `A.submatrix f g` agree. -/
+theorem det_submatrix_eq_zero_of_apply_eq {n : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix m n R) {f : ι → m} (g : ι → n) {i j : ι} (hij : i ≠ j) (hf : f i = f j) :
+    (A.submatrix f g).det = 0 :=
+  det_zero_of_row_eq hij (by ext k; simp [hf])
+
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
 theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
@@ -73,8 +82,7 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
   apply Finset.sum_eq_zero
   intro f _
   obtain ⟨a, b, hab, hf⟩ := Fintype.exists_ne_map_eq_of_card_lt f h
-  rw [det_zero_of_row_eq hab (by funext j; simp only [Matrix.submatrix_apply, id_eq, hf]),
-    mul_zero]
+  rw [det_submatrix_eq_zero_of_apply_eq N id hab hf, mul_zero]
 
 /-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
 and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is

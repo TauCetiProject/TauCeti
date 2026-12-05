@@ -247,7 +247,8 @@ theorem RawCap.area_transportAlong_id_of_forall_apply_eq_endDisc (pl : PSSPlane)
       PSSPlane.endDisc_def, Complex.ofReal_one, one_mul, ← map_smul, Complex.real_smul]
   rw [hcone, rectangleIntegral_comp_prodMap_one_sub (hφ.of_le (by simp))
     (hu.comp (pl.contDiff_endDisc R).contMDiff |>.of_le (by simp)),
-    rectangleIntegral_comp_endDisc (hφ.of_le (by simp)) (hu.of_le (by simp))]
+    rectangleIntegral_comp_endDisc (hφ.of_le (by simp)) isOpen_univ
+      (hu.of_le (by simp)).contMDiffOn R (Set.subset_univ _)]
 
 end Area
 

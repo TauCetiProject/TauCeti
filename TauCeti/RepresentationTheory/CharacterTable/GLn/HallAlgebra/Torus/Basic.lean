@@ -311,10 +311,9 @@ private theorem greenCuspidal_mul_moebius_ofEnd_lsmul_of_adjoin_eq_top
     Nat.card_congr ((linearEquivEquivCommuteGenerator V hz).symm.trans
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv F V).symm.trans
         (Matrix.GeneralLinearGroup.toLin' (finBasis F V)).symm).toEquiv)
-  rw [greenCuspidal_ofEnd_lsmul hz, moebius_ofEnd_lsmul hz, h_card, natCard_GL_fin,
-    Module.natCard_eq_pow_finrank (K := F) (V := V), hn,
-    Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos), Nat.cast_mul, Nat.cast_prod,
-    Finset.prod_congr rfl fun i _ ↦ Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos)]
+  rw [greenCuspidal_ofEnd_lsmul hz, moebius_ofEnd_lsmul hz, h_card, natCast_natCard_GL,
+    Fintype.card_fin, Module.natCard_eq_pow_finrank (K := F) (V := V), hn,
+    Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos)]
   push_cast
   rw [← neg_derivative_nodal_mul_eval_zero]
   ring

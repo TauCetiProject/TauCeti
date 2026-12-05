@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
+import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Power
 import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
@@ -40,6 +43,10 @@ distributions are compared to prove weak convergence to it.
   outside the open disc.
 * `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt`: the potential
   inside the disc.
+* `TauCeti.Probability.laplacian_logarithmicPotential_uniformBallMeasure_of_norm_sub_lt` and
+  `TauCeti.Probability.harmonicAt_logarithmicPotential_uniformBallMeasure_of_lt_norm_sub`: inside
+  the disc the Laplacian of the potential is `2 / r ^ 2`, which is `2π` times the density
+  `(π r ^ 2)⁻¹` of the law, and off the closed disc the potential is harmonic.
 
 ## Implementation notes
 
@@ -157,5 +164,50 @@ theorem logarithmicPotential_uniformBallMeasure_of_norm_sub_lt (c : ℂ) {r : �
     intervalIntegral.integral_mul_const, integral_id, TauCeti.integral_mul_log]
   field_simp
   ring
+
+open Filter InnerProductSpace Topology Laplacian in
+/-- **The Laplacian of the potential of the uniform law on a disc, inside the disc.** For a point
+`z` at distance less than `r` from the center `c`, the Laplacian of the potential at `z` is
+`2 / r ^ 2`, which is `2π` times the density `(π r ^ 2)⁻¹` of the law. -/
+theorem laplacian_logarithmicPotential_uniformBallMeasure_of_norm_sub_lt (c : ℂ) {r : ℝ} {z : ℂ}
+    (hz : ‖z - c‖ < r) :
+    Δ (uniformBallMeasure c r).logarithmicPotential z = 2 / r ^ 2 := by
+  have hr : 0 < r := (norm_nonneg _).trans_lt hz
+  have hU : (uniformBallMeasure c r).logarithmicPotential =ᶠ[𝓝 z]
+      (2 * r ^ 2)⁻¹ • (fun w : ℂ ↦ ‖w - c‖ ^ 2) + fun _ ↦ log r - 2⁻¹ := by
+    filter_upwards [(isOpen_lt (continuous_sub_right c).norm continuous_const).mem_nhds hz]
+      with w hw
+    rw [logarithmicPotential_uniformBallMeasure_of_norm_sub_lt c hw, Pi.add_apply,
+      Pi.smul_apply, smul_eq_mul]
+    ring
+  have hsq : ContDiffAt ℝ 2 (fun w : ℂ ↦ ‖w - c‖ ^ 2) z :=
+    ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffAt
+  have hf : ContDiffAt ℝ 2 ((2 * r ^ 2)⁻¹ • fun w : ℂ ↦ ‖w - c‖ ^ 2) z :=
+    hsq.const_smul (2 * r ^ 2)⁻¹
+  have hΔ : Δ (fun w : ℂ ↦ ‖w - c‖ ^ 2) z = 4 := by
+    simp only [sub_eq_add_neg, laplacian_comp_add_right (fun w : ℂ ↦ ‖w‖ ^ 2),
+      laplacian_norm_sq, Complex.finrank_real_complex]
+    norm_num
+  rw [(laplacian_congr_nhds hU).eq_of_nhds, hf.laplacian_add contDiffAt_const,
+    laplacian_smul _ hsq, laplacian_const, hΔ, Pi.zero_apply, add_zero, smul_eq_mul]
+  field_simp
+  norm_num
+
+open Filter InnerProductSpace Topology in
+/-- **The potential of the uniform law on a disc is harmonic off the closed disc**, where it is
+`log ‖z - c‖`. For a negative radius the law is zero and so is its potential. -/
+theorem harmonicAt_logarithmicPotential_uniformBallMeasure_of_lt_norm_sub (c : ℂ) {r : ℝ}
+    {z : ℂ} (hz : r < ‖z - c‖) :
+    HarmonicAt (uniformBallMeasure c r).logarithmicPotential z := by
+  rcases lt_or_ge r 0 with hr | hr
+  · rw [uniformBallMeasure_of_neg hr]
+    exact (harmonicAt_congr_nhds (.of_forall fun w ↦ by
+      simp [Measure.logarithmicPotential_def])).1 (harmonicAt_const (0 : ℝ))
+  have hU : (fun w : ℂ ↦ log ‖w - c‖) =ᶠ[𝓝 z] (uniformBallMeasure c r).logarithmicPotential := by
+    filter_upwards [(isOpen_lt continuous_const (continuous_sub_right c).norm).mem_nhds hz]
+      with w hw
+    rw [logarithmicPotential_uniformBallMeasure_of_le_norm_sub c hr hw.le]
+  exact (harmonicAt_congr_nhds hU).1 ((analyticAt_id.sub analyticAt_const).harmonicAt_log_norm
+    (norm_pos_iff.mp (hr.trans_lt hz)))
 
 end TauCeti.Probability

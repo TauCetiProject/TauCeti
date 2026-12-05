@@ -31,10 +31,10 @@ Mathlib defines `Module.length R M` as the Krull dimension of the lattice of sub
 proves that it is additive in short exact sequences. This file adds the facts about it that a
 length-counting argument needs but Mathlib does not yet have: monotonicity in the submodule
 quotiented by, additivity along a filtration, the length of an image, the fact that finitely
-generated submodules already see the whole length, the ascent of finite length along a scalar
-tower, the length of `R ⧸ 𝔪` for a maximal ideal `𝔪`, the finite length of a quotient of a
-noetherian ring by an ideal whose radical is maximal, and the infinite length of a ring of positive
-Krull dimension over itself.
+generated submodules already see the whole length, the ascent of finite length and the growth of
+length along a scalar tower, the length of `R ⧸ 𝔪` for a maximal ideal `𝔪`, the finite length of a
+quotient of a noetherian ring by an ideal whose radical is maximal, and the infinite length of a
+ring of positive Krull dimension over itself.
 
 The finite-generation reduction is the load-bearing one. `Module.length` is a supremum over
 strictly increasing chains, and any *finite* chain — in particular any one witnessing a finite
@@ -405,6 +405,14 @@ theorem isFiniteLength_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp h
   exact isFiniteLength_iff_isNoetherian_isArtinian.mpr
     ⟨isNoetherian_of_tower R inferInstance, isArtinian_of_tower R inferInstance⟩
+
+/-- **Length grows along a scalar tower.** An `A`-module on which `R` acts compatibly has at least
+as large a length over `R` as over `A`. -/
+theorem length_le_length_of_tower (R : Type*) [Ring R] [SMul R A] [Module R M]
+    [IsScalarTower R A M] : Module.length A M ≤ Module.length R M := by
+  -- The `A`-submodules of `M` are among its `R`-submodules.
+  rw [← WithBot.coe_le_coe, Module.coe_length, Module.coe_length]
+  exact Order.krullDim_le_of_strictMono _ (Submodule.restrictScalarsEmbedding R A M).strictMono
 
 /-- **Four-term additivity.** In an exact sequence `0 → N₁ → N₂ → N₃ → N₄ → 0` the terms in odd
 and in even positions have the same total length. -/

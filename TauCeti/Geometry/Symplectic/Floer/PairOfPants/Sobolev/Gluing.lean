@@ -660,7 +660,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing (q : P
   have hMB' := hMB.mono fun z hz ↦ hz.trans (hB' ▸ le_max_left B 0)
   have hβ (s : ℝ) : |deriv (fun s ↦ neckCutoff (2 / R) (s - R)) s| ≤ 1 :=
     (abs_deriv_slowCutoff_le hR0 hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR0]; linarith)
-  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hN hQ₂ (-(2 * R))
+  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hQ₂ (-(2 * R))
   -- Once `R ≥ T`, the translated stabilizer vanishes below `R`.
   have hι₂' (σ : S₂) : ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → translateLp (-(2 * R)) (ι₂ σ) ζ = 0 :=
     (ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-(2 * R)) σ).mono fun _ h hζ ↦ h (by linarith)

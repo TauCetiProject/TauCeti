@@ -29,8 +29,8 @@ homology by morphisms into and out of `A ⊞ B` can be read off from their compo
   `HomologicalComplex.epi_biprod_desc_homologyMap_iff`: the map `Hᵢ(X) ⟶ Hᵢ(A) ⊞ Hᵢ(B)` induced
   by `(f₁, f₂)` is mono, and the map `Hᵢ(A) ⊞ Hᵢ(B) ⟶ Hᵢ(Z)` induced by `g₁ + g₂` is epi, exactly
   when the map induced on `Hᵢ(A ⊞ B)` is.
-* `HomologicalComplex.quasiIso_biprod_map`: a biproduct of quasi-isomorphisms is a
-  quasi-isomorphism.
+* `HomologicalComplex.quasiIso_biprod_map`, `HomologicalComplex.quasiIso_biprod_map_iff`:
+  `biprod.map g₁ g₂` is a quasi-isomorphism if and only if `g₁` and `g₂` both are.
 * `HomologicalComplex.quasiIso_of_isColimit_cofan`: a map of finite coproducts which restricts to
   quasi-isomorphisms on the summands is a quasi-isomorphism.
 -/
@@ -141,6 +141,20 @@ instance quasiIso_biprod_map {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') 
   have : IsIso (biprod.map (homologyMap g₁ i) (homologyMap g₂ i)) :=
     (biprod.mapIso (asIso (homologyMap g₁ i)) (asIso (homologyMap g₂ i))).isIso_hom
   infer_instance
+
+/-- A map of biproducts `biprod.map g₁ g₂` is a quasi-isomorphism if and only if `g₁` and `g₂`
+both are: each of them is a retract of it. -/
+lemma quasiIso_biprod_map_iff {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') (g₂ : B ⟶ B') :
+    QuasiIso (biprod.map g₁ g₂) ↔ QuasiIso g₁ ∧ QuasiIso g₂ :=
+  ⟨fun _ ↦ ⟨quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
+      { i := Arrow.homMk biprod.inl biprod.inl (biprod.inl_map _ _)
+        r := Arrow.homMk biprod.fst biprod.fst (biprod.map_fst _ _).symm
+        retract := Arrow.hom_ext _ _ biprod.inl_fst biprod.inl_fst },
+    quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
+      { i := Arrow.homMk biprod.inr biprod.inr (biprod.inr_map _ _)
+        r := Arrow.homMk biprod.snd biprod.snd (biprod.map_snd _ _).symm
+        retract := Arrow.hom_ext _ _ biprod.inr_snd biprod.inr_snd }⟩,
+    fun ⟨_, _⟩ ↦ inferInstance⟩
 
 end
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.RotateCrossing
+public import TauCeti.Logic.Equiv.BitFlip
 
 /-!
 # Switching a crossing of a PD-code
@@ -18,17 +19,15 @@ keeps the slot numbering and flips `overPair i` alone, performing an actual cros
 
 Changing a crossing preserves the underlying `4`-valent graph, its faces, planarity, and the
 component traversal. At the switched crossing the `A`- and `B`-smoothings exchange roles, so
-flipping the state bit at `i` (`TauCeti.PDCode.flipStateEquiv i`) matches the smoothed diagrams and
+flipping the state bit at `i` (`TauCeti.bitFlip i`) matches the smoothed diagrams and
 their circle counts bijectively. On an oriented code (`TauCeti.OrientedPDCode.changeCrossing`),
 switching crossing `i` negates `crossingSign i`, leaves all other crossing signs unchanged, shifts
 `negativeCrossingCount` by `±1`, and therefore preserves the parity of
-`#{j | s j = false} + negativeCrossingCount` along `flipStateEquiv i`.
+`#{j | s j = false} + negativeCrossingCount` along `bitFlip i`.
 
 ## Main definitions
 
 * `TauCeti.PDCode.changeCrossing`: switch the over- and under-strands at one crossing of a PD-code.
-* `TauCeti.PDCode.flipStateEquiv`: the involution on states flipping the smoothing choice at one
-  crossing.
 * `TauCeti.OrientedPDCode.changeCrossing`: switch one crossing of an oriented PD-code, keeping
   every arc and crossing-free circle orientation.
 
@@ -37,13 +36,13 @@ switching crossing `i` negates `crossingSign i`, leaves all other crossing signs
 * `TauCeti.PDCode.toPermutationTriple_changeCrossing`,
   `TauCeti.PDCode.isPlanar_changeCrossing`, and `TauCeti.PDCode.componentCount_changeCrossing`:
   switching a crossing preserves the underlying graph, planarity, and the number of components.
-* `TauCeti.PDCode.statePerm_changeCrossing_flipStateEquiv` and
-  `TauCeti.PDCode.stateLoopCount_changeCrossing_flipStateEquiv`: flipping the state bit at `i`
+* `TauCeti.PDCode.statePerm_changeCrossing_bitFlip` and
+  `TauCeti.PDCode.stateLoopCount_changeCrossing_bitFlip`: flipping the state bit at `i`
   identifies the smoothed diagrams before and after switching crossing `i`.
 * `TauCeti.OrientedPDCode.crossingSign_changeCrossing_self` and
   `TauCeti.OrientedPDCode.crossingSign_changeCrossing_of_ne`: switching crossing `i` negates its
   sign and preserves every other crossing sign.
-* `OrientedPDCode.card_false_flipStateEquiv_add_negativeCrossingCount_changeCrossing_mod_two`:
+* `OrientedPDCode.card_false_bitFlip_add_negativeCrossingCount_changeCrossing_mod_two`:
   flipping the state bit at `i` preserves the parity of `#{j | s j = false} + n₋` across a
   crossing change.
 
@@ -70,61 +69,6 @@ def changeCrossing (D : PDCode n) (i : Fin n) : PDCode n where
   edgePair := D.edgePair
   crossinglessComponentCount := D.crossinglessComponentCount
   overPair := Function.update D.overPair i (!D.overPair i)
-
-/-- The involution on states that flips the `A`/`B` choice at crossing `i` and leaves all other
-crossings unchanged. Across `TauCeti.PDCode.changeCrossing D i` it matches each state with the
-state producing the same smoothed diagram. -/
-def flipStateEquiv (i : Fin n) : Perm (Fin n → Bool) :=
-  Function.Involutive.toPerm (fun s ↦ Function.update s i (!s i)) fun s ↦ by
-    funext j
-    by_cases hj : j = i
-    · subst hj
-      simp
-    · simp [hj]
-
-/-- Applying `flipStateEquiv i` updates the state at `i` by negation. -/
-theorem flipStateEquiv_apply (i : Fin n) (s : Fin n → Bool) :
-    flipStateEquiv i s = Function.update s i (!s i) :=
-  congrFun (Function.Involutive.coe_toPerm _) s
-
-/-- At crossing `i`, `flipStateEquiv i` negates the state bit. -/
-@[simp] theorem flipStateEquiv_apply_self (i : Fin n) (s : Fin n → Bool) :
-    flipStateEquiv i s i = !s i := by
-  simp [flipStateEquiv_apply]
-
-/-- Away from crossing `i`, `flipStateEquiv i` leaves the state bit unchanged. -/
-@[simp] theorem flipStateEquiv_apply_of_ne (i : Fin n) (s : Fin n → Bool) {j : Fin n}
-    (hj : j ≠ i) : flipStateEquiv i s j = s j := by
-  simp [flipStateEquiv_apply, hj]
-
-/-- `flipStateEquiv i` is its own inverse. -/
-@[simp] theorem flipStateEquiv_symm (i : Fin n) :
-    (flipStateEquiv i).symm = flipStateEquiv i :=
-  Function.Involutive.toPerm_symm _
-
-/-- Flipping the state at `i` twice returns the original state. -/
-@[simp] theorem flipStateEquiv_flipStateEquiv (i : Fin n) (s : Fin n → Bool) :
-    flipStateEquiv i (flipStateEquiv i s) = s := by
-  simpa [flipStateEquiv_symm] using (flipStateEquiv i).symm_apply_apply s
-
-/-- Flipping a state at `i` increases the count of `false` entries by one when `s i = true`. -/
-theorem card_false_flipStateEquiv_of_true (i : Fin n) {s : Fin n → Bool} (hs : s i = true) :
-    #{j | flipStateEquiv i s j = false} = #{j | s j = false} + 1 := by
-  have hmem : i ∉ filter (fun j ↦ s j = false) univ := by simp [hs]
-  have hset : filter (fun j ↦ flipStateEquiv i s j = false) univ =
-      insert i (filter (fun j ↦ s j = false) univ) := by
-    ext j
-    by_cases hj : j = i
-    · subst hj
-      simp [hs]
-    · simp [hj]
-  rw [hset, card_insert_of_notMem hmem]
-
-/-- Flipping a state at `i` decreases the count of `false` entries by one when `s i = false`. -/
-theorem card_false_flipStateEquiv_add_one_of_false (i : Fin n) {s : Fin n → Bool}
-    (hs : s i = false) :
-    #{j | flipStateEquiv i s j = false} + 1 = #{j | s j = false} := by
-  simpa using (card_false_flipStateEquiv_of_true i (s := flipStateEquiv i s) (by simp [hs])).symm
 
 section ChangeCrossing
 
@@ -281,10 +225,10 @@ half-edges; only which of the two local smoothings at `i` is the `A`-smoothing f
     (D.changeCrossing i).smoothingTurn b = D.smoothingTurn b := by
   simp [smoothingTurn_def]
 
-/-- On `D.changeCrossing i`, a state `s` selects the same local smoothings as `flipStateEquiv i s`
+/-- On `D.changeCrossing i`, a state `s` selects the same local smoothings as `bitFlip i s`
 on `D`. -/
 @[simp] theorem smoothingChoice_changeCrossing (s : Fin n → Bool) :
-    (D.changeCrossing i).smoothingChoice s = D.smoothingChoice (flipStateEquiv i s) := by
+    (D.changeCrossing i).smoothingChoice s = D.smoothingChoice (bitFlip i s) := by
   funext j
   by_cases hj : j = i
   · subst hj
@@ -293,30 +237,30 @@ on `D`. -/
 
 /-- Flipping the state bit at `i` matches the local smoothings of `D.changeCrossing i` with those
 of `D`. -/
-theorem smoothingChoice_changeCrossing_flipStateEquiv (s : Fin n → Bool) :
-    (D.changeCrossing i).smoothingChoice (flipStateEquiv i s) = D.smoothingChoice s := by
+theorem smoothingChoice_changeCrossing_bitFlip (s : Fin n → Bool) :
+    (D.changeCrossing i).smoothingChoice (bitFlip i s) = D.smoothingChoice s := by
   simp
 
 /-- On `D.changeCrossing i`, a state `s` traverses the same smoothed circles as
-`flipStateEquiv i s` on `D`. -/
+`bitFlip i s` on `D`. -/
 @[simp] theorem statePerm_changeCrossing (s : Fin n → Bool) :
-    (D.changeCrossing i).statePerm s = D.statePerm (flipStateEquiv i s) := by
+    (D.changeCrossing i).statePerm s = D.statePerm (bitFlip i s) := by
   simp [statePerm_def]
 
 /-- Flipping the state bit at `i` preserves the smoothed traversal across a crossing change. -/
-theorem statePerm_changeCrossing_flipStateEquiv (s : Fin n → Bool) :
-    (D.changeCrossing i).statePerm (flipStateEquiv i s) = D.statePerm s := by
+theorem statePerm_changeCrossing_bitFlip (s : Fin n → Bool) :
+    (D.changeCrossing i).statePerm (bitFlip i s) = D.statePerm s := by
   simp
 
 /-- On `D.changeCrossing i`, a state `s` produces the same number of circles as
-`flipStateEquiv i s` on `D`. -/
+`bitFlip i s` on `D`. -/
 @[simp] theorem stateLoopCount_changeCrossing (s : Fin n → Bool) :
-    (D.changeCrossing i).stateLoopCount s = D.stateLoopCount (flipStateEquiv i s) := by
+    (D.changeCrossing i).stateLoopCount s = D.stateLoopCount (bitFlip i s) := by
   simp [stateLoopCount_def]
 
 /-- Flipping the state bit at `i` preserves the circle count across a crossing change. -/
-theorem stateLoopCount_changeCrossing_flipStateEquiv (s : Fin n → Bool) :
-    (D.changeCrossing i).stateLoopCount (flipStateEquiv i s) = D.stateLoopCount s := by
+theorem stateLoopCount_changeCrossing_bitFlip (s : Fin n → Bool) :
+    (D.changeCrossing i).stateLoopCount (bitFlip i s) = D.stateLoopCount s := by
   simp
 
 end ChangeCrossing
@@ -463,22 +407,22 @@ theorem positiveCrossingCount_changeCrossing_of_eq_neg_one (hi : D.crossingSign 
 
 /-- **Across a crossing change, flipping the state bit at `i` preserves the parity of
 `#{j | s j = false} + n₋`.** -/
-theorem card_false_flipStateEquiv_add_negativeCrossingCount_changeCrossing_mod_two
+theorem card_false_bitFlip_add_negativeCrossingCount_changeCrossing_mod_two
     (s : Fin n → Bool) :
-    (#{j | PDCode.flipStateEquiv i s j = false} + (D.changeCrossing i).negativeCrossingCount) % 2 =
+    (#{j | bitFlip i s j = false} + (D.changeCrossing i).negativeCrossingCount) % 2 =
       (#{j | s j = false} + D.negativeCrossingCount) % 2 := by
   rcases D.crossingSign_eq_one_or_neg_one i with hi | hi
   · have hn := D.negativeCrossingCount_changeCrossing_of_eq_one i hi
     rcases hsi : s i with _ | _
-    · have hs := PDCode.card_false_flipStateEquiv_add_one_of_false i hsi
+    · have hs := card_false_bitFlip_add_one_of_false i hsi
       omega
-    · have hs := PDCode.card_false_flipStateEquiv_of_true i hsi
+    · have hs := card_false_bitFlip_of_true i hsi
       omega
   · have hn := D.negativeCrossingCount_changeCrossing_add_one_of_eq_neg_one i hi
     rcases hsi : s i with _ | _
-    · have hs := PDCode.card_false_flipStateEquiv_add_one_of_false i hsi
+    · have hs := card_false_bitFlip_add_one_of_false i hsi
       omega
-    · have hs := PDCode.card_false_flipStateEquiv_of_true i hsi
+    · have hs := card_false_bitFlip_of_true i hsi
       omega
 
 end ChangeCrossing

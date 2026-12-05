@@ -98,6 +98,8 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
   vectors of degree `n` form a fintype, enumerated by `Finset.finsuppAntidiag`.
 * `Finsupp.ncard_setOf_degree_eq`: in `d` variables there are `d.multichoose n` exponent vectors
   of degree `n`.
+* `Finsupp.ncard_setOf_support_subset_degree_eq`: there are `T.ncard.multichoose n` exponent
+  vectors of degree `n` supported in a finite set `T`.
 * `Finsupp.card_degree_le_eq_choose`: there are `(m + d choose d)` exponent vectors of degree at
   most `m` in `d` variables.
 * `Finsupp.weight_vecCons_one`, `Finsupp.injOn_weight_vecCons_one`: the weight `![1, B]` sends
@@ -417,15 +419,24 @@ instance fintypeDegreeEq {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :
   Fintype.ofFinset (p := {s : σ →₀ ℕ | s.degree = n}) ((Finset.univ : Finset σ).finsuppAntidiag n)
     fun s ↦ by simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
 
+/-- There are `T.ncard.multichoose n` exponent vectors of degree `n` supported in a finite set `T`
+of variables. -/
+theorem ncard_setOf_support_subset_degree_eq {σ : Type*} (T : Set σ) [Finite T] (n : ℕ) :
+    {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n}.ncard = T.ncard.multichoose n := by
+  classical
+  have h : {s : σ →₀ ℕ | ↑s.support ⊆ T ∧ s.degree = n} =
+      (T.toFinite.toFinset.finsuppAntidiag n : Set (σ →₀ ℕ)) := by
+    ext s
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_finsuppAntidiag', degree_apply,
+      Finsupp.sum, ← Finset.coe_subset, Set.Finite.coe_toFinset, and_comm]
+  rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose,
+    Set.ncard_eq_toFinset_card T T.toFinite]
+
 /-- In `d = card σ` variables there are `d.multichoose n` exponent vectors of degree `n`. -/
 theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
     {s : σ →₀ ℕ | s.degree = n}.ncard = (Fintype.card σ).multichoose n := by
-  classical
-  have h : {s : σ →₀ ℕ | s.degree = n} =
-      ((Finset.univ : Finset σ).finsuppAntidiag n : Set (σ →₀ ℕ)) := by
-    ext s
-    simp [Finset.mem_finsuppAntidiag, degree_eq_sum]
-  rw [h, Set.ncard_coe_finset, Finset.card_finsuppAntidiag_nat_eq_multichoose, Finset.card_univ]
+  simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using
+    ncard_setOf_support_subset_degree_eq (Set.univ : Set σ) n
 
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/

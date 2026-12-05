@@ -99,6 +99,9 @@ linear approximation error by the difference of the Hessians.
   its specialisation to `k = 0`, stated for a function bounded in norm.
 * `HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt`: the second-order Taylor bound
   for a Hölder second derivative.
+* `ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`: its consequence that the symmetric
+  second difference `f (x + h) + f (x - h) - 2 f x` differs from `D²f(x)(h, h)` by at most
+  `2 H ‖h‖^(2 + α)`, by adding the bounds at `±h`, whose first-order terms cancel.
 * `HolderOnWith.norm_le_of_hasFDerivWithinAt_of_closedBall_subset` and
   `HolderOnWith.norm_le_of_hasFDerivWithinAt_of_closedBall_two_mul_subset`: the local
   interpolation inequalities for the first and second derivatives on a ball.
@@ -578,6 +581,39 @@ theorem norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_le {f : E → F} {k :
   have h := (holderWith_one.2 hlip).norm_iteratedFDeriv_succ_le_of_norm_le
     (hf.differentiable_iteratedFDeriv (by norm_cast; omega)) hM₀ hε x
   simpa [Real.coe_toNNReal _ hM₂0] using h
+
+/-- **Second-order Taylor bound for a Hölder second derivative.** If `f` is `C²` and its second
+derivative is `α`-Hölder with constant `H` on the closed ball of radius `‖h‖` about `x`, then the
+symmetric second difference `f (x + h) + f (x - h) - 2 f x` differs from `D²f(x)(h, h)` by at most
+`2 H ‖h‖^(2 + α)`. -/
+theorem norm_add_sub_two_smul_sub_iteratedFDeriv_two_le {f : E → F} {H α : ℝ≥0} {x h : E}
+    (hf : ContDiff ℝ 2 f)
+    (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 f) (Metric.closedBall x ‖h‖)) :
+    ‖f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h]‖ ≤
+      2 * H * ‖h‖ ^ (2 + (α : ℝ)) := by
+  have hd₁ : Differentiable ℝ f := hf.differentiable (by norm_num)
+  have hd₂ : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)
+  -- The second-order Taylor bound at `x` along `w = ±h`.
+  have hT (w : E) (hw : ‖w‖ ≤ ‖h‖) := HolderOnWith.norm_image_sub_sub_sub_le_of_hasFDerivWithinAt
+    ((TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two f).2 hH)
+    (fun y _ ↦ (hd₁ y).hasFDerivAt.hasFDerivWithinAt)
+    (fun y _ ↦ (hd₂ y).hasFDerivAt.hasFDerivWithinAt)
+    ((convex_closedBall x ‖h‖).segment_subset (Metric.mem_closedBall_self (norm_nonneg h))
+      (by simpa using hw))
+  have h₁ := hT h le_rfl
+  have h₂ := hT (-h) (norm_neg h).le
+  rw [norm_neg] at h₂
+  -- Adding the two expansions, the first-order terms cancel and the second-order terms add up.
+  have heq : f (x + h) + f (x - h) - (2 : ℝ) • f x - iteratedFDeriv ℝ 2 f x ![h, h] =
+      (f (x + h) - f x - fderiv ℝ f x h - (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x h h) +
+        (f (x + -h) - f x - fderiv ℝ f x (-h) -
+          (2 : ℝ)⁻¹ • fderiv ℝ (fderiv ℝ f) x (-h) (-h)) := by
+    simp only [iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, map_neg,
+      neg_apply, neg_neg, ← sub_eq_add_neg]
+    module
+  rw [heq, two_mul, add_mul]
+  exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
 
 end ContDiff
 
