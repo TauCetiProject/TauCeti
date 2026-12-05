@@ -83,7 +83,11 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; in a commutative group,
+translations by the classes of the elements of `K` preserve its fibres
+(`Subgroup.quotientMapOfLE_coe_mul`) and act transitively on them
+(`Subgroup.exists_coe_mul_eq_of_quotientMapOfLE_eq`), which are pairs when `[K : H] = 2`
+(`Subgroup.eq_or_eq_mul_of_quotientMapOfLE_eq`);
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -245,6 +249,46 @@ coset of `H`. -/
 theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
+
+/-- **Translations by `K` act transitively on the fibres of `G / H → G / K`.** In a commutative
+group, for `H ≤ K`, two cosets of `H` with the same image in `G / K` differ by the class of an
+element of `K`. -/
+@[to_additive /-- **Translations by `K` act transitively on the fibres of `G / H → G / K`.** In an
+additive commutative group, for `H ≤ K`, two cosets of `H` with the same image in `G / K` differ by
+the class of an element of `K`. -/]
+theorem exists_coe_mul_eq_of_quotientMapOfLE_eq {G : Type*} [CommGroup G] {H K : Subgroup G}
+    (hHK : H ≤ K) {x x' : G ⧸ H} (hx : quotientMapOfLE hHK x = quotientMapOfLE hHK x') :
+    ∃ k : K, ((k : G) : G ⧸ H) * x = x' := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective x'
+  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk, QuotientGroup.eq] at hx
+  exact ⟨⟨g⁻¹ * g', hx⟩, by rw [← QuotientGroup.mk_mul]; exact congrArg _ (by simp)⟩
+
+/-- **Translations by `K` preserve the fibres of `G / H → G / K`**: in a commutative group, for
+`H ≤ K`, translating a coset of `H` by the class of an element of `K` does not change its image. -/
+@[to_additive (attr := simp) /-- **Translations by `K` preserve the fibres of `G / H → G / K`**:
+in an additive commutative group, for `H ≤ K`, translating a coset of `H` by the class of an
+element of `K` does not change its image. -/]
+theorem quotientMapOfLE_coe_mul {G : Type*} [CommGroup G] {H K : Subgroup G} (hHK : H ≤ K)
+    (k : K) (x : G ⧸ H) :
+    quotientMapOfLE hHK (((k : G) : G ⧸ H) * x) = quotientMapOfLE hHK x := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  rw [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk,
+    QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (k : G)).2 k.property, one_mul]
+
+/-- **The fibres of an index-two tower.** In a commutative group, if `H ≤ K` and every element of
+`K` lies in `H` or in `g₀ H`, the fibres of `G / H → G / K` are the pairs `{x, g₀ x}`. -/
+@[to_additive /-- **The fibres of an index-two tower.** In an additive commutative group, if
+`H ≤ K` and every element of `K` lies in `H` or in `g₀ + H`, the fibres of `G / H → G / K` are the
+pairs `{x, g₀ + x}`. -/]
+theorem eq_or_eq_mul_of_quotientMapOfLE_eq {G : Type*} [CommGroup G] {H K : Subgroup G}
+    (hHK : H ≤ K) {g₀ : G} (hg₀ : ∀ g ∈ K, g ∈ H ∨ g / g₀ ∈ H) {x x' : G ⧸ H}
+    (hx : quotientMapOfLE hHK x = quotientMapOfLE hHK x') :
+    x' = x ∨ x' = (g₀ : G ⧸ H) * x := by
+  obtain ⟨k, rfl⟩ := exists_coe_mul_eq_of_quotientMapOfLE_eq hHK hx
+  rcases hg₀ k k.property with hk | hk
+  · exact Or.inl (by rw [(QuotientGroup.eq_one_iff (k : G)).2 hk, one_mul])
+  · exact Or.inr (by rw [QuotientGroup.eq_iff_div_mem.2 hk])
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/
