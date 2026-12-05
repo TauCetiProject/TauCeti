@@ -66,10 +66,10 @@ solutions on a closed symplectic four-manifold, read in a chart, this is the sit
 `E` whose area `⟨c₁(E) ∪ [ω], [X]⟩` vanishes, such as a torsion label: the mass of `Θ` exceeds its
 area, which is `2π` times that pairing, by at most `O(r^(-1/2))`
 (`TauCeti.SeibergWitten.integral_norm_le_integral_inner_kahlerForm_add_div`). If moreover the
-limit zero charges are positive on nonconstant pseudoholomorphic discs meeting `Z`, then no such
-disc with compact preimage of `Z` meets `Z`
-(`TauCeti.SeibergWitten.forall_notMem_of_tendsto_setIntegral_norm`). Concluding that `Z` is empty
-further needs such a disc through every point of `Z`, which is not proved here.
+limit zero charges are positive on nonconstant pseudoholomorphic discs meeting `Z`, the hypothesis
+of `TauCeti.PositiveCohomologyAssignment.ofIsZeroChargeLimit`, then no such disc with compact
+preimage of `Z` meets `Z`. Concluding that `Z` is empty further needs such a disc through every
+point of `Z`, which is not proved here.
 
 ## Main results
 
@@ -81,8 +81,6 @@ further needs such a disc through every point of `Z`, which is not proved here.
 * `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_zero`,
   `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`: the limit zero
   charges of cutoff currents tending to `0`, or losing their mass on compact sets, vanish.
-* `TauCeti.SeibergWitten.forall_notMem_of_tendsto_setIntegral_norm`: under positivity, the support
-  of such a limit meets no nonconstant pseudoholomorphic disc with compact preimage of it.
 
 ## References
 
@@ -95,7 +93,7 @@ public section
 noncomputable section
 
 open Complex Filter Set MeasureTheory Metric
-open scoped Topology Real ContDiff Complex.UnitDisc Manifold
+open scoped Topology Real ContDiff Complex.UnitDisc
 open TauCeti.Complex.UnitDisc
 
 namespace TauCeti.SeibergWitten
@@ -266,30 +264,6 @@ theorem limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm [FiniteDimensional �
   simp only [smul_apply, ContinuousAlternatingMap.apply_apply, smul_eq_mul]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
     rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
-
-/-- **The support of a limit losing its mass meets no pseudoholomorphic disc.** Under the
-hypotheses of `TauCeti.SeibergWitten.limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm`, let `J`
-be an almost complex structure on `E` for which the limit zero charges are positive on nonconstant
-`J`-holomorphic discs meeting `Z`, the positivity under which they form a positive cohomology
-assignment (`TauCeti.PositiveCohomologyAssignment.ofIsZeroChargeLimit`). Then every nonconstant
-`J`-holomorphic disc `σ` with `σ⁻¹(Z)` compact misses `Z`. -/
-theorem forall_notMem_of_tendsto_setIntegral_norm [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [l.NeBot]
-    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {J : SmoothAlmostComplexStructure 𝓘(ℝ, E) E}
-    (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
-    (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hvac : ∀ y ∉ Z, ∃ U ∈ 𝓝 y, ∀ᶠ k in l, ∀ x ∈ U, χ (normSq (α k x)) = 1)
-    (hmass : ∀ K : Set E, IsCompact K →
-      Tendsto (fun k ↦ ∫ y in K, ‖cutoffCurrent χ (b k) (α k) y‖ ∂μ) l (𝓝 0))
-    (hpos : ∀ (σ : C(𝔻, E)), IsCompact (σ ⁻¹' Z) → ∀ u : ℂ → E, (∀ z : 𝔻, u z = σ z) →
-      IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-        (ball 0 1) → (∃ z w, σ z ≠ σ w) → (∃ z, σ z ∈ Z) → 0 < limitZeroCharge l α Z σ)
-    {σ : C(𝔻, E)} (hσ : IsCompact (σ ⁻¹' Z)) (u : ℂ → E) (hu : ∀ z : 𝔻, u z = σ z)
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1))
-    (hnc : ∃ z w, σ z ≠ σ w) (z : 𝔻) : σ z ∉ Z := fun hz ↦
-  (hpos σ hσ u hu hhol hnc ⟨z, hz⟩).ne'
-    (limitZeroCharge_eq_zero_of_tendsto_setIntegral_norm hα hb hχ hχ₀ hvac hmass σ)
 
 /-- **The framed charges of large-parameter fields have a limit supported on the limit of the zero
 sets.** Let `(bₖ, αₖ)` be abelian Higgs pairs along a nontrivial filter `l` whose cutoff currents
