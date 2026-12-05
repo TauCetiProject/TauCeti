@@ -223,48 +223,57 @@ theorem moduleFree_mapRingHom_monoidAlgebra [Module.Free k K] :
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
   Module.Free.of_basis (Module.Free.chooseBasis k K).mapRingHomMonoidAlgebra
 
+/-- The coefficientwise `k`-linear map underlying `coeffSplit`: an element
+of `K[G]` is sent to the finitely supported family whose `c`-component is
+the sum, over the group elements `g`, of the `c`-component of `s` applied
+to the `g`-coefficient, placed at `g` in `k[G]`. -/
+private noncomputable def coeffSplitFun (s : K →ₗ[k] (K →₀ k)) :
+    MonoidAlgebra K G →ₗ[k] (K →₀ MonoidAlgebra k G) :=
+  ((Finsupp.lsum k) fun g ↦ (Finsupp.mapRange.linearMap
+      (MonoidAlgebra.lsingle (R := k) (S := k) g)).comp s).comp
+    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+
+/-- The coefficientwise map `coeffSplitFun s` sends the monomial
+`single g c` to the image of `s c` under `single g` on coefficients. This
+is the one place where the value of the splitting on a monomial is
+computed. -/
+private theorem coeffSplitFun_single (s : K →ₗ[k] (K →₀ k)) (g : G) (c : K) :
+    coeffSplitFun s (MonoidAlgebra.single g c)
+      = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := by
+  simp [coeffSplitFun, Finsupp.mapRange.linearMap_apply,
+    MonoidAlgebra.coeff_single]
+
 /-- The coefficientwise splitting of `K[G]` over `k[G]` obtained from a
-`k`-linear splitting `s` of `K` over `k`: an element of `K[G]` is sent to
-the finitely supported family whose `c`-component is the sum, over the
-group elements `g`, of the `c`-component of `s` applied to the
-`g`-coefficient, placed at `g` in `k[G]`. Its `k[G]`-linearity is the
+`k`-linear splitting `s` of `K` over `k`: the `k`-linear map
+`coeffSplitFun s` with its `k[G]`-linearity. The `k[G]`-linearity is the
 coefficient computation for a product of two monomials, proved here once
 rather than inside the projectivity theorem. -/
 private noncomputable def coeffSplit (s : K →ₗ[k] (K →₀ k)) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-    MonoidAlgebra K G →ₗ[MonoidAlgebra k G] (K →₀ MonoidAlgebra k G) := by
+    MonoidAlgebra K G →ₗ[MonoidAlgebra k G] (K →₀ MonoidAlgebra k G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  let ℓ : G → k →ₗ[k] MonoidAlgebra k G :=
-    fun g ↦ MonoidAlgebra.lsingle (R := k) (S := k) g
-  let i₀ : MonoidAlgebra K G →ₗ[k] (K →₀ MonoidAlgebra k G) :=
-    ((Finsupp.lsum k) fun g ↦ (Finsupp.mapRange.linearMap (ℓ g)).comp s).comp
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
-  have hi₀ : ∀ (g : G) (c : K), i₀ (MonoidAlgebra.single g c)
-      = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := by
-    intro g c
-    simp [i₀, ℓ, Finsupp.mapRange.linearMap_apply, MonoidAlgebra.coeff_single]
-  exact
-    { toFun := fun x ↦ i₀ x, map_add' := fun x y ↦ map_add i₀ x y,
-      map_smul' := by
-        intro a x
-        induction a using MonoidAlgebra.induction_linear with
+  { toFun := fun x ↦ coeffSplitFun s x
+    map_add' := fun x y ↦ map_add (coeffSplitFun s) x y
+    map_smul' := by
+      intro a x
+      induction a using MonoidAlgebra.induction_linear with
+      | zero => simp
+      | add a₁ a₂ ha₁ ha₂ => simp [add_smul, map_add, ha₁, ha₂]
+      | single g₁ a₁ =>
+        induction x using MonoidAlgebra.induction_linear with
         | zero => simp
-        | add a₁ a₂ ha₁ ha₂ => simp [add_smul, map_add, ha₁, ha₂]
-        | single g₁ a₁ =>
-          induction x using MonoidAlgebra.induction_linear with
-          | zero => simp
-          | add x₁ x₂ hx₁ hx₂ => simp [map_add, smul_add, hx₁, hx₂]
-          | single g₂ c =>
-            have hsmul : (MonoidAlgebra.single g₁ a₁ : MonoidAlgebra k G) •
-                (MonoidAlgebra.single g₂ c : MonoidAlgebra K G)
-                = MonoidAlgebra.single (g₁ * g₂) (algebraMap k K a₁ * c) := by
-              rw [RingHom.toModule_smul]; simp [MonoidAlgebra.single_mul_single]
-            have hsc : s (algebraMap k K a₁ * c) = a₁ • s c := by
-              rw [← Algebra.smul_def]; exact map_smul s a₁ c
-            rw [hsmul, hi₀, hi₀, hsc]
-            ext c'
-            simp [Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul,
-              MonoidAlgebra.single_mul_single, MonoidAlgebra.lsingle_apply] }
+        | add x₁ x₂ hx₁ hx₂ => simp [map_add, smul_add, hx₁, hx₂]
+        | single g₂ c =>
+          have hsmul : (MonoidAlgebra.single g₁ a₁ : MonoidAlgebra k G) •
+              (MonoidAlgebra.single g₂ c : MonoidAlgebra K G)
+              = MonoidAlgebra.single (g₁ * g₂) (algebraMap k K a₁ * c) := by
+            rw [RingHom.toModule_smul]; simp [MonoidAlgebra.single_mul_single]
+          have hsc : s (algebraMap k K a₁ * c) = a₁ • s c := by
+            rw [← Algebra.smul_def]; exact map_smul s a₁ c
+          rw [hsmul, coeffSplitFun_single, coeffSplitFun_single, hsc]
+          ext c'
+          simp [Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul,
+            MonoidAlgebra.single_mul_single, MonoidAlgebra.lsingle_apply] }
 
 /-- The coefficientwise splitting `coeffSplit s` sends the monomial
 `single g c` to the image of `s c` under `single g` on coefficients. -/
@@ -272,14 +281,9 @@ private noncomputable def coeffSplit (s : K →ₗ[k] (K →₀ k)) :
 private theorem coeffSplit_single (s : K →ₗ[k] (K →₀ k)) (g : G) (c : K) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     coeffSplit s (MonoidAlgebra.single g c)
-      = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := by
-  let := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  have hfun : ∀ x : MonoidAlgebra K G, coeffSplit s x
-      = (((Finsupp.lsum k) fun g ↦ (Finsupp.mapRange.linearMap
-          (MonoidAlgebra.lsingle (R := k) (S := k) g)).comp s).comp
-        (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) x := fun x ↦ rfl
-  rw [hfun]
-  simp [Finsupp.mapRange.linearMap_apply, MonoidAlgebra.coeff_single]
+      = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) :=
+  letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+  coeffSplitFun_single s g c
 
 /-- **Projectivity of a monoid algebra under a coefficient extension.** If
 `K` is projective over `k`, then `K[G]` is projective over `k[G]` for the
