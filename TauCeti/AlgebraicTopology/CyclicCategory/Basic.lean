@@ -321,8 +321,7 @@ instance (n : ℕ) : IsIso (τ n) :=
 /-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
 @[simp]
 lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
-  rw [IsIso.inv_eq_of_hom_inv_id (g := τZPow n (-1))
-    (by rw [← τZPow_one, ← τZPow_add, add_neg_cancel, τZPow_zero]), τZPow_apply, sub_neg_eq_add]
+  simp only [← τZPow_one, inv_τZPow, τZPow_apply, sub_neg_eq_add]
 
 /-- **`τ_n ∘ d_0 = d_n`.** The cyclic operator turns the first coface map into the last one. -/
 lemma δ_zero_comp_τ (n : ℕ) :

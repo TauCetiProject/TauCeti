@@ -150,17 +150,10 @@ lemma ofSimplex_eq (φ : ⦋m⦌ ⟶ ⦋n⦌) : ofSimplex φ = fromSimplex.map �
 lemma ofSimplex_id (m : ℕ) : ofSimplex (𝟙 ⦋m⦌) = 𝟙 (mk m) :=
   fromSimplex.map_id _
 
+@[simp]
 lemma ofSimplex_comp {l : ℕ} (φ : ⦋l⦌ ⟶ ⦋m⦌) (ψ : ⦋m⦌ ⟶ ⦋n⦌) :
     ofSimplex (φ ≫ ψ) = ofSimplex φ ≫ ofSimplex ψ :=
   fromSimplex.map_comp _ _
-
-/-- The image in `Λ_∞` of `φ : [m] ⟶ [n]` in `Δ` sends `r + q (m + 1)` to `φ r + q (n + 1)`. -/
-lemma ofSimplex_apply_add_mul (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) (q : ℤ) :
-    ofSimplex φ ((r : ℤ) + q * ((m : ℤ) + 1)) =
-      ((φ.toOrderHom r : ℕ) : ℤ) + q * ((n : ℤ) + 1) := by
-  rw [map_add_mul (ofSimplex φ) (r : ℤ) q]
-  congr 1
-  exact fromSimplex_map_apply φ r
 
 @[simp]
 lemma ofSimplex_apply (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) :
@@ -189,7 +182,9 @@ lemma rotationIndex_τZPow_comp (j : ℤ) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
     rotationIndex (τZPow m j ≫ ofSimplex φ) = j := by
   rw [rotationIndex_eq_iff, comp_apply, comp_apply, τZPow_apply, τZPow_apply, sub_self,
     show j - 1 - j = ((Fin.last m : ℕ) : ℤ) + (-1) * ((m : ℤ) + 1) by rw [Fin.val_last]; ring,
-    ofSimplex_apply_add_mul]
+    map_add_mul, ofSimplex_apply]
+  -- `map_add_mul` states the period as `(mk n).len + 1`; reduce it to `n + 1`.
+  dsimp only
   have := ofSimplex_apply φ 0
   simp only [Fin.val_zero, Nat.cast_zero] at this
   rw [this]
@@ -255,6 +250,7 @@ lemma ofSimplex_eq (φ : ⦋m⦌ ⟶ ⦋n⦌) : ofSimplex φ = fromSimplex.map �
 lemma ofSimplex_id (m : ℕ) : ofSimplex (𝟙 ⦋m⦌) = 𝟙 (mk m) :=
   fromSimplex.map_id _
 
+@[simp]
 lemma ofSimplex_comp {l : ℕ} (φ : ⦋l⦌ ⟶ ⦋m⦌) (ψ : ⦋m⦌ ⟶ ⦋n⦌) :
     ofSimplex (φ ≫ ψ) = ofSimplex φ ≫ ofSimplex ψ :=
   fromSimplex.map_comp _ _
@@ -384,9 +380,8 @@ lemma homEquiv_toCyclic_map (f : ParacyclicCategory.mk m ⟶ ParacyclicCategory.
 
 /-- **Every morphism of `Λ` is uniquely a cyclic automorphism followed by a morphism of `Δ`.** -/
 lemma existsUnique_factorization (f : mk m ⟶ mk n) :
-    ∃! p : ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌), τZModPow m p.1 ≫ ofSimplex p.2 = f := by
-  refine ⟨homEquiv m n f, (homEquiv m n).symm_apply_apply f, fun p hp ↦ ?_⟩
-  rw [← hp, ← homEquiv_symm_apply, Equiv.apply_symm_apply]
+    ∃! p : ZMod (m + 1) × (⦋m⦌ ⟶ ⦋n⦌), τZModPow m p.1 ≫ ofSimplex p.2 = f :=
+  (homEquiv m n).symm.bijective.existsUnique f
 
 end CyclicCategory
 
