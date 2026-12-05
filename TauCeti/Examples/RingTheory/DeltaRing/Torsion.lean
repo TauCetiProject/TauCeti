@@ -56,12 +56,8 @@ theorem isReduced_groupAlgebra : IsReduced (MonoidAlgebra ℤ_[p] (Cp p)) :=
 abbrev x : MonoidAlgebra ℤ_[p] (Cp p) := MonoidAlgebra.single (Multiplicative.ofAdd 1) 1
 
 theorem x_ne_one : x p ≠ 1 := by
-  intro h
-  have := congrArg (·.coeff (Multiplicative.ofAdd 1)) h
-  have h1 : Multiplicative.ofAdd (1 : ZMod p) ≠ 1 := by
-    rw [Ne, ofAdd_eq_one]
-    exact one_ne_zero
-  simp [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, h1] at this
+  rw [Ne, MonoidAlgebra.one_def, MonoidAlgebra.single_left_inj one_ne_zero, ofAdd_eq_one]
+  exact one_ne_zero
 
 /-- `φ(x) = x ^ p = 1` in `ℤ_p[C_p]`. -/
 theorem frobenius_x : @frobenius p _ _ _ (deltaRingGroupAlgebra p) (x p) = 1 := by
