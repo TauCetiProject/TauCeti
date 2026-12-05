@@ -111,8 +111,7 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   and right continuity of the upper quantile;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
-  `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form at interior
-  levels;
+  `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
 * `MeasureTheory.Measure.measurable_upperQuantile_probabilityMeasure` — joint measurability of
   the upper quantile in a probability law and an interior level, with
   `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` its parameterized-family form;
@@ -944,15 +943,15 @@ theorem measurable_upperQuantile_probabilityMeasure :
     (hleft.comp measurable_fst)
 
 /-- Quantiles of a measurable family of probability measures are jointly measurable in the
-family parameter and an interior level. -/
+family parameter and the level. -/
 @[fun_prop]
 theorem measurable_quantile_cdf_family {α : Type*} [MeasurableSpace α]
     (μ : α → Measure ℝ) (hμ : Measurable μ) (hprob : ∀ a, IsProbabilityMeasure (μ a)) :
-    Measurable fun q : α × Ioo (0 : ℝ) 1 ↦ (μ q.1).quantile q.2 := by
+    Measurable fun q : α × ℝ ↦ (μ q.1).quantile q.2 := by
   let P : α → ProbabilityMeasure ℝ := fun a ↦ ⟨μ a, hprob a⟩
   have hP : Measurable P := hμ.subtype_mk
   exact measurable_uncurry_quantile_probabilityMeasure.comp
-    ((hP.comp measurable_fst).prodMk (measurable_subtypeVal.comp measurable_snd))
+    ((hP.comp measurable_fst).prodMk measurable_snd)
 
 /-- Upper quantiles of a measurable family of probability measures are jointly measurable in the
 family parameter and an interior level. -/
