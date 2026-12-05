@@ -240,6 +240,13 @@ private theorem eventually_map_expCoord_eq_neg (J : AlmostComplexStructure V)
   rw [map_smul, ← smul_neg] at h
   exact smul_right_injective _ two_ne_zero h
 
+/-- Right multiplication by `J` twice is multiplication by `-1`, so `-(X J J) = X`. -/
+private theorem neg_mul_toContinuousLinearMap_mul_self (J : AlmostComplexStructure V)
+    (X : V →L[ℝ] V) :
+    -(X * LinearMap.toContinuousLinearMap J.toLinearMap *
+      LinearMap.toContinuousLinearMap J.toLinearMap) = X := by
+  rw [mul_assoc, J.toContinuousLinearMap_mul_self, mul_neg_one, neg_neg]
+
 /-- **The exponential coordinate anticommutes with `J`** near `J`: conjugation by `J` sends
 `-J' J` to its inverse, hence its logarithm to its negative. -/
 theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
@@ -259,7 +266,8 @@ theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
   -- `exp (c X) = J exp X J⁻¹ = -J J' = exp (-X)`, so `c A = -A` for `A = expCoord J'`.
   have hexp : exp (c X) = exp (-X) := by
     have h := (hc_semi X).exp_right.eq
-    calc exp (c X) = exp (c X) * j * -j := by rw [mul_assoc, mul_neg, hjj, neg_neg, mul_one]
+    calc exp (c X) = exp (c X) * j * -j := by
+          rw [mul_neg, J.neg_mul_toContinuousLinearMap_mul_self]
       _ = -(j * -(j' * j) * j) := by rw [← h, h₃]; noncomm_ring
       _ = j * j' * (j * j) := by noncomm_ring
       _ = exp (-X) := by rw [h₄, hjj]; noncomm_ring
@@ -268,17 +276,10 @@ theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
   -- So `J A = J A J (-J) = A (-J)`, which is the anticommutation of `A` with `J`.
   have hanti : A * j + j * A = 0 := by
     calc A * j + j * A = A * j + j * A * j * -j := by
-          rw [mul_assoc (j * A), mul_neg, hjj, neg_neg, mul_one]
+          rw [mul_neg, J.neg_mul_toContinuousLinearMap_mul_self]
       _ = 0 := by rw [hcA, mul_neg, add_neg_cancel]
   rw [mem_tangentSpace]
   exact congrArg ContinuousLinearMap.toLinearMap hanti
-
-/-- Right multiplication by `J` twice is multiplication by `-1`, so `-(X J J) = X`. -/
-private theorem neg_mul_toContinuousLinearMap_mul_self (J : AlmostComplexStructure V)
-    (X : V →L[ℝ] V) :
-    -(X * LinearMap.toContinuousLinearMap J.toLinearMap *
-      LinearMap.toContinuousLinearMap J.toLinearMap) = X := by
-  rw [mul_assoc, J.toContinuousLinearMap_mul_self, mul_neg_one, neg_neg]
 
 /-- **The exponential coordinate inverts the chart near `J`**: `exp(A) J exp(-A) = J'` for
 `A = ½ log(-J' J)`. -/
