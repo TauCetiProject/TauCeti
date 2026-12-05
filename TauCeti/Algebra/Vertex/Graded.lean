@@ -82,7 +82,7 @@ theorem HasWeight.nthProduct {R V : Type*}
   rw [ncoeff_nthProduct_apply_eq_sum n A B m v (K := max P Q)
     (fun i hi ↦ hP i (by omega)) (fun i hi ↦ hQ i (by omega))]
   apply Submodule.sum_mem
-  intro i hi
+  intro i _
   apply zsmul_mem
   apply zsmul_mem
   apply Submodule.sub_mem
