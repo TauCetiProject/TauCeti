@@ -204,6 +204,13 @@ private theorem dualCell_mk {a b : WalkingAdjunction} {p q : a ⟶ b} (α : Raw 
 theorem dualCell_id {a b : WalkingAdjunction} (p : a ⟶ b) :
     dualCell (𝟙 p) = 𝟙 (swapPath p) := (rfl)
 
+/-- Reversing an equality transport gives the reversed transport on swapped paths. -/
+@[simp]
+theorem dualCell_eqToHom {a b : WalkingAdjunction} {p q : a ⟶ b} (h : p = q) :
+    dualCell (eqToHom h) = eqToHom (congrArg swapPath h.symm) := by
+  subst h
+  exact dualCell_id p
+
 @[simp]
 theorem dualCell_comp {a b : WalkingAdjunction} {p q r : a ⟶ b}
     (α : p ⟶ q) (β : q ⟶ r) : dualCell (α ≫ β) = dualCell β ≫ dualCell α := by
@@ -298,6 +305,22 @@ theorem dualHom_map {a b : WalkingAdjunction} {p q : a ⟶ b} (α : p ⟶ q) :
   dsimp only [dualHom]
   erw [eqToHom_refl]
   simp
+
+/-- Cell reversal intertwines postcomposition with opposite postcomposition by the
+exchanged path. -/
+theorem postcomp_comp_dualHom {a b c : WalkingAdjunction} (r : b ⟶ c) :
+    postcomp a r ⋙ dualHom a c = dualHom a b ⋙ (postcomp (swap a) (swapPath r)).op := by
+  refine CategoryTheory.Functor.ext (fun p ↦ congrArg Opposite.op (swapPath_comp p r)) ?_
+  intro p q α
+  apply Quiver.Hom.unop_inj
+  simp only [Functor.comp_map, Functor.op_map, unop_comp, eqToHom_unop]
+  -- Unfold `dualHom` and `postcomp` to reduce both sides to `dualCell` and right whiskering.
+  dsimp only [dualHom, postcomp]
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, Quiver.Hom.unop_op, dualCell_whiskerRight]
+  apply eq_of_heq
+  simp only [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- Match the opposite `eqToHom` boundary across the swapped endpoint wrapper.
+  erw [eqToHom_unop, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
 /-- The inverse hom functor, using the same exchange a second time. -/
 def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤ (a ⟶ b)

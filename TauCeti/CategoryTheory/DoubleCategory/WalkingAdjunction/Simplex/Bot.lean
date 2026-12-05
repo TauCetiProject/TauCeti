@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Kleisli
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Monad.Kleisli
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.BotOrdinal
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction.Kleisli
 
 /-!
@@ -16,7 +17,9 @@ Composing the Kleisli presentation of bottom-preserving simplex maps, the
 lifted monad comparison for positive simplex realization, and the Kleisli
 presentation of the mixed hom-category yields a strict isomorphism of categories
 `botSimplexIso : IsoCat BotPreserving (plus ⟶ minus)`. Its forward functor
-`botSimplex` sends `[n]` to `(fg)ⁿf`, and in particular `[0]` to `f`.
+`botSimplex` sends `[n]` to `(fg)ⁿf`, and in particular `[0]` to `f`, while
+its strict inverse coincides with the concrete finite-ordinal interpretation
+`botOrdinal`.
 
 Precomposing `botSimplex` with freely adjoining a bottom vertex agrees with
 positive simplex realization followed by postcomposition with `f`; postcomposing
@@ -70,6 +73,7 @@ theorem botSimplex_obj_adjoinBot (X : AugmentedSimplexCategory) :
   rw [botKleisliIso_inverse_obj_adjoinBot, plusSimplexKleisliIso_functor]
   -- Reduce the Kleisli objects through the exposed realization and comparison formulas.
   erw [mixedKleisliIso_functor, Adjunction.kleisliComparison_obj, plusSimplexKleisli_obj_of]
+  -- `Kleisli.of_mk` and `(adjunction.postcomp plus).L` reduce `postcomp plus f` definitionally.
   rfl
 
 /-- The ordinal `[n]` realizes to `(fg)ⁿf`. -/
@@ -137,55 +141,10 @@ theorem botSimplex_map_adjoinBot {X Y : AugmentedSimplexCategory} (α : X ⟶ Y)
   apply eq_of_heq
   refine HEq.trans (heq_of_eq (Functor.congr_hom adjoinBot_comp_botSimplex α)) ?_
   simp only [Functor.comp_map, postcomp_map]
+  -- Strip the boundary `eqToHom` transports across `Bicategory.postcomp_obj`.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  rfl
-
-private theorem plusSimplexKleisli_comp_fromKleisli :
-    plusSimplexKleisli ⋙ Kleisli.Adjunction.fromKleisli (adjunction.postcomp plus).toMonad =
-      Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex := by
-  refine CategoryTheory.Functor.ext (fun X ↦ (plusSimplex_obj_adjoinBot X.of).symm) ?_
-  intro X Y α
-  dsimp only [Functor.comp_map, Kleisli.Adjunction.fromKleisli_map]
-  apply eq_of_heq
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  have hp (Z : AugmentedSimplexCategory) :
-      plusSimplex.obj (adjoinBotAdjunction.toMonad.obj Z) = (plusSimplex.obj Z ≫ f) ≫ g :=
-    plusSimplex_obj_adjoinBot Z
-  have h1 : (adjunction.postcomp plus).toMonad.map (plusSimplexKleisli.map α).of ≫
-      (adjunction.postcomp plus).toMonad.μ.app (plusSimplexKleisli.obj Y).of =
-      (plusSimplex.map α.of ▷ f) ▷ g ≫
-        eqToHom (congrArg (fun p : plus ⟶ plus ↦ (p ≫ f) ≫ g) (hp Y.of)) ≫
-        (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) := by
-    have hof : (plusSimplexKleisli.map α).of = plusSimplex.map α.of ≫ eqToHom (hp Y.of) :=
-      plusSimplexKleisli_map_of α
-    rw [hof]
-    -- Unfold `toMonad.map` to right whiskering by `f` then `g` to factor out `eqToHom`.
-    change ((plusSimplex.map α.of ≫ eqToHom (hp Y.of)) ▷ f) ▷ g ≫
-      (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) = _
-    rw [comp_whiskerRight, comp_whiskerRight]
-    -- Match `(eqToHom _ ▷ f) ▷ g` with `postcomp` maps before applying `eqToHom_map`.
-    change (plusSimplex.map α.of ▷ f ▷ g ≫
-      (postcomp plus g).map ((postcomp plus f).map (eqToHom (hp Y.of)))) ≫ _ = _
-    erw [eqToHom_map, eqToHom_map]
-    exact Category.assoc _ _ _
-  have h2l : plusSimplex.map (adjoinBotAdjunction.toMonad.map α.of) =
-      eqToHom (hp X.of) ≫
-        (plusSimplex.map α.of ▷ f) ▷ g ≫
-        eqToHom (hp (adjoinBotAdjunction.toMonad.obj Y.of)).symm :=
-    plusSimplex_map_adjoinBot α.of
-  have h2r : plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app Y.of) =
-      eqToHom ((hp (adjoinBotAdjunction.toMonad.obj Y.of)).trans
-        (congrArg (fun p : plus ⟶ plus ↦ (p ≫ f) ≫ g) (hp Y.of))) ≫
-      (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) ≫
-      eqToHom (hp Y.of).symm :=
-    plusSimplex_map_adjoinBotAdjunction_toMonad_μ_app Y.of
-  rw [h1, CategoryTheory.Functor.map_comp, h2l, h2r]
-  simp only [Category.assoc, eqToHom_trans_assoc]
-  erw [heq_eqToHom_comp_iff]
-  conv_rhs => erw [← Category.assoc, ← Category.assoc]
-  erw [heq_comp_eqToHom_iff]
-  exact heq_of_eq (Category.assoc _ _ _).symm
+  exact HEq.rfl
 
 /-- Appending the generating right adjoint after mixed realization agrees with
 forgetting bottom preservation and then realizing, as an equality of functors. -/
@@ -211,7 +170,7 @@ theorem botSimplex_comp_postcomp_g :
 
 /-- Whiskering a realized mixed cell on the right by `g` realizes the underlying
 augmented simplex map, with explicit boundary transports. -/
-theorem botSimplex_map_whiskerRight_g {X Y : BotPreserving} (α : X ⟶ Y) :
+theorem whiskerRight_botSimplex_map_g {X Y : BotPreserving} (α : X ⟶ Y) :
     botSimplex.map α ▷ g =
       eqToHom (Functor.congr_obj botSimplex_comp_postcomp_g X) ≫
         plusSimplex.map (forgetBot.map α) ≫
@@ -219,6 +178,7 @@ theorem botSimplex_map_whiskerRight_g {X Y : BotPreserving} (α : X ⟶ Y) :
   apply eq_of_heq
   refine HEq.trans (heq_of_eq (Functor.congr_hom botSimplex_comp_postcomp_g α)) ?_
   simp only [Functor.comp_map]
+  -- Strip the boundary `eqToHom` transports across `Bicategory.postcomp_obj`.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
 
@@ -247,10 +207,11 @@ theorem botSimplex_map_adjoinBot_obj {X Y : AugmentedSimplexCategory}
   erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [plusSimplexKleisliIso_functor, mixedKleisliIso_functor_map, hobj]
-  rfl
+  -- `Bicategory.Adjunction.homEquiv₂` and `eqToHom` target endpoints agree definitionally.
+  exact HEq.rfl
 
-/-- The initial coface `BotPreserving.δ 0 : [0] ⟶ [1]` realizes to `unit ▷ f`. -/
-theorem botSimplex_map_δ_zero :
+/-- At `[0]`, the initial coface `BotPreserving.δ 0 : [0] ⟶ [1]` realizes to `unit ▷ f`. -/
+theorem botSimplex_map_δ_zero_zero :
     botSimplex.map (BotPreserving.δ (0 : Fin 1)) =
       eqToHom (by rw [botSimplex_obj_zero]; exact (Strict.id_comp f).symm) ≫
         (unit ▷ f) ≫ eqToHom (by rw [botSimplex_obj_mk, Quiver.Path.loopPow_one]) := by
@@ -267,19 +228,21 @@ theorem botSimplex_map_δ_zero :
   refine (heq_of_eq h).trans ?_
   rw [plusSimplex_map_unit]
   have hunit : (ρ_ (𝟙 plus)).inv ≫ (𝟙 plus) ◁ unit ≫ (α_ (𝟙 plus) f g).inv = unit := by
+    apply eq_of_heq
     simp only [id_whiskerLeft, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, Category.assoc]
-    exact (Category.id_comp _).trans ((Category.id_comp _).trans
-      ((congrArg (unit ≫ ·) (Category.id_comp (𝟙 (f ≫ g)))).trans
-        (Category.comp_id unit)))
+    -- `𝟙 plus ≫ (f ≫ g)` unfolds to `f ≫ g`, stripping the `eqToHom` boundary transports.
+    repeat erw [eqToHom_comp_heq_iff]
+    erw [eqToHom_trans, comp_eqToHom_heq_iff]
   rw [hunit]
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- `unit ▷ f` has endpoints `𝟙 plus ≫ f` and `(f ≫ g) ≫ f`, matching `botSimplex_obj_zero`/`mk`.
   rfl
 
-/-- Successor cofaces `BotPreserving.δ i` on `[n + 1]` realize to right
+/-- Non-initial cofaces `BotPreserving.δ i` on `[n + 1]` realize to right
 whiskering of positive simplex cofaces by `f`. -/
-theorem botSimplex_map_δ_succ {n : ℕ} (i : Fin (n + 2)) :
+theorem botSimplex_map_δ {n : ℕ} (i : Fin (n + 2)) :
     botSimplex.map (BotPreserving.δ (n := n + 1) i) =
       eqToHom (botSimplex_obj_adjoinBot (.of ⦋n⦌)) ≫
         plusSimplex.map (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌) (_root_.SimplexCategory.δ i) ▷ f ≫
@@ -318,13 +281,11 @@ theorem botSimplex_map_σ_zero (n : ℕ) :
     adjoinBotAdjunction.counit.app (BotPreserving.mk n) ≫ eqToHom hY.symm
   have htr : adjoinBotAdjunction.homEquiv X (adjoinBot.obj (ofCard n)) α =
       eqToHom (congrArg forgetBot.obj hY.symm) := by
-    dsimp only [α]
-    rw [adjoinBotAdjunction.homEquiv_naturality_right]
+    dsimp only [α]; rw [adjoinBotAdjunction.homEquiv_naturality_right]
     erw [adjoinBotAdjunction.homEquiv_unit, adjoinBotAdjunction.right_triangle_components,
       Category.id_comp, eqToHom_map]
   have hpx : plusSimplex.obj X = ((f ≫ g).loopPow n ≫ f) ≫ g := by
-    dsimp only [X]
-    rw [forgetBot_obj, plusSimplex_obj_of]
+    dsimp only [X]; rw [forgetBot_obj, plusSimplex_obj_of]
     erw [Quiver.Path.loopPow_succ]
     exact (Quiver.Path.comp_assoc ((f ≫ g).loopPow n) f g).symm
   have hpy : plusSimplex.obj (ofCard n) ≫ f = (f ≫ g).loopPow n ≫ f :=
@@ -332,8 +293,8 @@ theorem botSimplex_map_σ_zero (n : ℕ) :
   have hcomp : eqToHom (congrArg plusSimplex.obj (congrArg forgetBot.obj hY.symm)) ≫
       eqToHom (plusSimplex_obj_adjoinBot (ofCard n)) =
       eqToHom hpx ≫ (postcomp plus g).map (eqToHom hpy.symm) := by
-    erw [eqToHom_map, eqToHom_trans, eqToHom_trans]
-    rfl
+    -- Unfold `postcomp` on `eqToHom` and merge transports; both sides agree by proof irrelevance.
+    erw [eqToHom_map, eqToHom_trans, eqToHom_trans]; rfl
   have hsymm : (adjunction.homEquiv₂).symm
       (eqToHom hpx ≫ (postcomp plus g).map (eqToHom hpy.symm)) =
       eqToHom (congrArg (· ≫ f) hpx) ≫
@@ -345,15 +306,14 @@ theorem botSimplex_map_σ_zero (n : ℕ) :
       (𝟙 _) (eqToHom hpy.symm)
     rw [Category.id_comp, CategoryTheory.Adjunction.homEquiv_symm_id] at hr
     simp only [Bicategory.Adjunction.postcomp_homEquiv] at hn hr
-    erw [hn, hr, eqToHom_map]
-    rfl
+    -- Unfold `Bicategory.postcomp_obj` across the boundary `eqToHom` transports.
+    erw [hn, hr, eqToHom_map]; exact rfl
   have hbm : botSimplex.map (BotPreserving.σ (0 : Fin (n + 1))) =
       botSimplex.map α ≫ eqToHom (congrArg botSimplex.obj hY) := by
-    dsimp only [α]
-    rw [adjoinBotAdjunction_counit_app_mk]
+    dsimp only [α]; rw [adjoinBotAdjunction_counit_app_mk]
+    -- Unfold `adjoinBot.obj (ofCard n)` to `BotPreserving.mk n` before cancelling `eqToHom`.
     erw [CategoryTheory.Functor.map_comp, eqToHom_map, Category.assoc,
-      eqToHom_trans, eqToHom_refl, Category.comp_id]
-    rfl
+      eqToHom_trans, eqToHom_refl, Category.comp_id]; exact rfl
   rw [hbm, botSimplex_map_adjoinBot_obj, htr, eqToHom_map, hcomp]
   erw [hsymm]
   apply eq_of_heq
@@ -397,97 +357,56 @@ theorem botSimplex_map_δ_zero_comp_σ_zero :
   rw [h0]
   exact CategoryTheory.Functor.map_id botSimplex _
 
-/-- The inverse sends a mixed path of length `2 * n + 1` to `[n]`. -/
-theorem botSimplexIso_inverse_obj (p : plus ⟶ minus) :
-    botSimplexIso.inverse.obj p = BotPreserving.mk (p.length / 2) := by
-  obtain ⟨X, rfl⟩ := botSimplex_obj_bijective.surjective p
-  rw [length_botSimplex_obj]
-  have hdiv : (2 * X.obj.len + 1) / 2 = X.obj.len := by omega
-  rw [hdiv]
-  exact botSimplexIso.objEquiv.left_inv X
-
-/-- The inverse sends `(fg)ⁿf` to `[n]`. -/
+/-- Interpreting a realized bottom-preserving simplex map recovers that map, as an
+equality of functors. -/
 @[simp]
-theorem botSimplexIso_inverse_obj_loopPow_comp_f (n : ℕ) :
-    botSimplexIso.inverse.obj ((f ≫ g).loopPow n ≫ f) = BotPreserving.mk n := by
-  rw [← botSimplex_obj_mk n]
-  exact botSimplexIso.objEquiv.left_inv (BotPreserving.mk n)
+theorem botSimplex_comp_botOrdinal :
+    botSimplex ⋙ botOrdinal = 𝟭 BotPreserving := by
+  have hfg : postcomp plus g ⋙ plusOrdinal = botOrdinal ⋙ forgetBot :=
+    CategoryTheory.Functor.ext plusOrdinal_obj_comp_g
+      (fun _ _ α ↦ plusOrdinal_map_whiskerRight_g α)
+  have hcomp : (botSimplex ⋙ botOrdinal) ⋙ forgetBot = forgetBot := by
+    calc
+      (botSimplex ⋙ botOrdinal) ⋙ forgetBot
+        = botSimplex ⋙ (botOrdinal ⋙ forgetBot) := Functor.assoc _ _ _
+      _ = (botSimplex ⋙ postcomp plus g) ⋙ plusOrdinal := by
+            rw [← hfg, ← Functor.assoc]
+      _ = forgetBot ⋙ (plusSimplex ⋙ plusOrdinal) := by
+            rw [botSimplex_comp_postcomp_g, Functor.assoc]
+      _ = forgetBot := by
+            rw [plusSimplex_comp_plusOrdinal, Functor.comp_id]
+  have hobj (X : BotPreserving) : (botSimplex ⋙ botOrdinal).obj X = X := by
+    obtain ⟨⟨n⟩⟩ := X
+    dsimp only [Functor.comp_obj]
+    rw [botSimplex_obj_mk, botOrdinal_obj_loopPow_comp_f]
+  refine CategoryTheory.Functor.ext hobj ?_
+  intro X Y α
+  apply forgetBot.map_injective
+  have h := Functor.congr_hom hcomp α
+  simp only [Functor.comp_map, Functor.map_comp, eqToHom_map] at h ⊢
+  exact h
 
-/-- The inverse sends the generating left adjoint `f` to `[0]`. -/
+/-- The strict inverse of bottom-preserving realization is the concrete ordinal
+interpretation `botOrdinal`. -/
 @[simp]
-theorem botSimplexIso_inverse_obj_f :
-    botSimplexIso.inverse.obj f = BotPreserving.mk 0 := by
-  rw [← botSimplex_obj_zero]
-  exact botSimplexIso.objEquiv.left_inv (BotPreserving.mk 0)
-
-/-- Appending `f` corresponds on objects to freely adjoining a bottom vertex to
-the positive ordinal interpretation. -/
-theorem botSimplexIso_inverse_obj_comp_f (p : plus ⟶ plus) :
-    botSimplexIso.inverse.obj (p ≫ f) = adjoinBot.obj (plusOrdinal.obj p) := by
-  apply botSimplex_obj_bijective.injective
-  have h1 : botSimplex.obj (botSimplexIso.inverse.obj (p ≫ f)) = p ≫ f :=
-    Functor.congr_obj botSimplexIso.counit_eq (p ≫ f)
-  rw [h1, botSimplex_obj_adjoinBot, plusSimplex_obj_plusOrdinal_obj]
-
-/-- Postcomposition with `f` followed by the inverse realization agrees with
-positive ordinal interpretation followed by freely adjoining a bottom vertex. -/
-theorem postcomp_f_comp_botSimplexIso_inverse :
-    postcomp plus f ⋙ botSimplexIso.inverse = plusOrdinal ⋙ adjoinBot := by
-  apply plusSimplexIso.functor_comp_injective
-  rw [plusSimplexIso_functor, ← Functor.assoc, ← adjoinBot_comp_botSimplex,
-    Functor.assoc, ← botSimplexIso_functor, ← botSimplexIso.unit_eq,
-    Functor.comp_id, ← Functor.assoc, plusSimplex_comp_plusOrdinal, Functor.id_comp]
-
-/-- The inverse realization followed by forgetting bottom preservation agrees
-with postcomposition by `g` followed by positive ordinal interpretation. -/
-theorem botSimplexIso_inverse_comp_forgetBot :
-    botSimplexIso.inverse ⋙ forgetBot = postcomp plus g ⋙ plusOrdinal := by
+theorem botSimplexIso_inverse_eq_botOrdinal :
+    botSimplexIso.inverse = botOrdinal := by
   apply botSimplexIso.functor_comp_injective
-  rw [← Functor.assoc, ← botSimplexIso.unit_eq, Functor.id_comp]
-  apply plusSimplexIso.comp_functor_injective
-  rw [plusSimplexIso_functor, Functor.assoc, Functor.assoc (postcomp plus g),
-    plusOrdinal_comp_plusSimplex, Functor.comp_id, botSimplexIso_functor]
-  exact botSimplex_comp_postcomp_g.symm
+  rw [← botSimplexIso.unit_eq]
+  exact botSimplex_comp_botOrdinal.symm
 
-/-- The inverse realization sends `unit ▷ f` to `BotPreserving.δ 0`. -/
-theorem botSimplexIso_inverse_map_unit_whiskerRight :
-    botSimplexIso.inverse.map (unit ▷ f) =
-      eqToHom (by rw [Strict.id_comp, botSimplexIso_inverse_obj_f]) ≫
-        BotPreserving.δ (0 : Fin 1) ≫
-        eqToHom (by
-          erw [← Quiver.Path.loopPow_one (f ≫ g)]
-          exact (botSimplexIso_inverse_obj_loopPow_comp_f 1).symm) := by
-  apply botSimplex.map_injective
-  simp only [CategoryTheory.Functor.map_comp, eqToHom_map]
-  have hc := Functor.congr_hom botSimplexIso.counit_eq (unit ▷ f)
-  simp only [CategoryTheory.Functor.id_map, CategoryTheory.Functor.comp_map] at hc
-  -- Identify `botSimplexIso.functor` with `botSimplex` in the counit naturality equation.
-  change botSimplex.map (botSimplexIso.inverse.map (unit ▷ f)) = _ at hc
-  rw [hc, botSimplex_map_δ_zero]
-  apply eq_of_heq
-  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+/-- Realization after concrete ordinal interpretation fixes every mixed path and
+cell from `plus` to `minus`, as an equality of functors. -/
+@[simp]
+theorem botOrdinal_comp_botSimplex :
+    botOrdinal ⋙ botSimplex = 𝟭 (plus ⟶ minus) := by
+  rw [← botSimplexIso_inverse_eq_botOrdinal, ← botSimplexIso_functor]
+  exact botSimplexIso.counit_eq
 
-/-- The inverse realization sends `f ◁ counit` to `BotPreserving.σ 0`. -/
-theorem botSimplexIso_inverse_map_whiskerLeft_counit :
-    botSimplexIso.inverse.map (f ◁ counit) =
-      eqToHom (by
-        have h1 : f ≫ (g ≫ f) = (f ≫ g).loopPow 1 ≫ f := by
-          erw [Quiver.Path.loopPow_one, Strict.assoc]
-        rw [h1, botSimplexIso_inverse_obj_loopPow_comp_f]) ≫
-        BotPreserving.σ (0 : Fin 1) ≫
-        eqToHom (by rw [Strict.comp_id, botSimplexIso_inverse_obj_f]) := by
-  apply botSimplex.map_injective
-  simp only [CategoryTheory.Functor.map_comp, eqToHom_map]
-  have hc := Functor.congr_hom botSimplexIso.counit_eq (f ◁ counit)
-  simp only [CategoryTheory.Functor.id_map, CategoryTheory.Functor.comp_map] at hc
-  -- Identify `botSimplexIso.functor` with `botSimplex` in the counit naturality equation.
-  change botSimplex.map (botSimplexIso.inverse.map (f ◁ counit)) = _ at hc
-  rw [hc, botSimplex_map_σ_zero_zero]
-  apply eq_of_heq
-  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+/-- Concrete bottom-preserving ordinal interpretation is an isomorphism of
+categories, so it is full and faithful as well as bijective on mixed paths. -/
+instance : botOrdinal.IsIso := by
+  rw [← botSimplexIso_inverse_eq_botOrdinal]
+  exact botSimplexIso.symm.isIso_functor
 
 end TauCeti.WalkingAdjunction

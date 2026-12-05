@@ -20,7 +20,7 @@ ordinal maps and mixed walking-adjunction cells.
 
 The forward functor realizes the underlying augmented simplex map and transports
 its target to the appended pair. Its inverse recovers the augmented ordinal of
-old vertices. The free Kleisli functors commute with realization strictly.
+old vertices. The free and forgetful Kleisli functors commute with realization strictly.
 
 Reuse Mathlib's Kleisli construction by Wojciech Nawrocki and Bhavik Mehta and
 Fernando Chu's strict category isomorphism API, together with the general
@@ -91,5 +91,51 @@ theorem toKleisli_comp_plusSimplexKleisli :
       plusSimplex ⋙ Kleisli.Adjunction.toKleisli (adjunction.postcomp plus).toMonad :=
   plusSimplex.toKleisli_comp_mapKleisli _ _ plusSimplexMonadComparison.hom
     plusSimplexMonadComparison_unit plusSimplexMonadComparison_mul
+
+/-- Realizing Kleisli arrows commutes strictly with the forgetful Kleisli functors. -/
+theorem plusSimplexKleisli_comp_fromKleisli :
+    plusSimplexKleisli ⋙ Kleisli.Adjunction.fromKleisli (adjunction.postcomp plus).toMonad =
+      Kleisli.Adjunction.fromKleisli adjoinBotAdjunction.toMonad ⋙ plusSimplex := by
+  refine CategoryTheory.Functor.ext (fun X ↦ (plusSimplex_obj_adjoinBot X.of).symm) ?_
+  intro X Y α
+  dsimp only [Functor.comp_map, Kleisli.Adjunction.fromKleisli_map]
+  have hL : (adjunction.postcomp plus).toMonad.map (plusSimplexKleisli.map α).of ≫
+      (adjunction.postcomp plus).toMonad.μ.app (plusSimplexKleisli.obj Y).of =
+      plusSimplexMonadComparison.inv.app X.of ≫
+        plusSimplex.map (adjoinBotAdjunction.toMonad.map α.of ≫
+          adjoinBotAdjunction.toMonad.μ.app Y.of) ≫
+        plusSimplexMonadComparison.hom.app Y.of := by
+    have hof : (plusSimplexKleisli.map α).of =
+        plusSimplex.map α.of ≫ plusSimplexMonadComparison.hom.app Y.of := by
+      rw [plusSimplexKleisli_map_of, plusSimplexMonadComparison_hom_app]
+      -- `adjoinBotAdjunction.toMonad.obj` unfolds to `(adjoinBot ⋙ forgetBot).obj`.
+      rfl
+    -- Expose `plusSimplexKleisli.obj` as `plusSimplex.obj` on both source and target.
+    erw [hof, Functor.map_comp, Category.assoc]
+    have hμ : (adjunction.postcomp plus).toMonad.map (plusSimplexMonadComparison.hom.app Y.of) ≫
+        (adjunction.postcomp plus).toMonad.μ.app (plusSimplex.obj Y.of) =
+        plusSimplexMonadComparison.inv.app (adjoinBotAdjunction.toMonad.obj Y.of) ≫
+          plusSimplex.map (adjoinBotAdjunction.toMonad.μ.app Y.of) ≫
+          plusSimplexMonadComparison.hom.app Y.of := by
+      have hm := congrArg
+        (plusSimplexMonadComparison.inv.app (adjoinBotAdjunction.toMonad.obj Y.of) ≫ ·)
+        (plusSimplexMonadComparison_mul Y.of)
+      simp only [Iso.inv_hom_id_app_assoc] at hm
+      exact hm.symm
+    -- Match `plusSimplexKleisli.obj Y` with `plusSimplex.obj Y.of` in `hμ`.
+    erw [hμ]
+    have hnat := plusSimplexMonadComparison.inv.naturality α.of
+    dsimp only [Functor.comp_map] at hnat
+    -- Align the `toMonad.toFunctor` wrapper on `plusSimplexMonadComparison.inv` with `hnat`.
+    erw [reassoc_of% hnat]
+    simp only [Functor.map_comp, Category.assoc]
+    -- `plusSimplexKleisli.obj` and `plusSimplex.obj` agree definitionally in the boundary types.
+    rfl
+  apply eq_of_heq
+  rw [hL]
+  -- Expand the comparison components to `eqToHom` and strip all boundary transports.
+  erw [plusSimplexMonadComparison_inv_app, plusSimplexMonadComparison_hom_app,
+    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
 
 end TauCeti.WalkingAdjunction
