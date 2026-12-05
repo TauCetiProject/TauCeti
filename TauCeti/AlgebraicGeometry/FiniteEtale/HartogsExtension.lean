@@ -49,10 +49,10 @@ A regular local ring of dimension at least two is pure
 (`TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing`) and has depth equal to its dimension, so
 both hypotheses hold when every local ring `𝒪_{X,x}` with `x ∉ U` is regular of dimension at least
 two, and restriction is then an equivalence
-(`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_ι_of_isRegularLocalRing`). For `X` regular,
-this hypothesis holds when `X ∖ U` has codimension at least two, as the dimension of `𝒪_{X,x}` is
-the codimension of the closure of `x`; in that case the equivalence is SGA 1, Exposé X,
-Corollaire 3.3.
+(`FiniteEtaleScheme.isEquivalence_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim`).
+For `X` regular, this hypothesis holds when `X ∖ U` has codimension at least two, as the dimension
+of `𝒪_{X,x}` is the codimension of the closure of `x`; in that case the equivalence is SGA 1,
+Exposé X, Corollaire 3.3.
 
 ## Main results
 
@@ -64,9 +64,10 @@ Corollaire 3.3.
   finite étale schemes from a locally Noetherian `X` to `U` is essentially surjective.
 * `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_ι_of_purityHolds_of_two_le_depth`: it is an
   equivalence.
-* `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_isRegularLocalRing` and
-  `TauCeti.FiniteEtaleScheme.isEquivalence_pullback_ι_of_isRegularLocalRing`: the same when the
-  local rings of `X` at the points outside `U` are regular of dimension at least two.
+* `FiniteEtaleScheme.essSurj_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim` and
+  `FiniteEtaleScheme.isEquivalence_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim`:
+  the same when the local rings of `X` at the points outside `U` are regular of dimension at least
+  two.
 
 ## References
 
@@ -266,8 +267,9 @@ theorem isEquivalence_pullback_ι_of_purityHolds_of_two_le_depth {X : Scheme.{u}
 locally Noetherian scheme and `U` an open subscheme such that, at every point `x ∉ U`, the local
 ring `𝒪_{X,x}` is a regular local ring of dimension at least two. Then restriction of finite étale
 schemes from `X` to `U` is an equivalence of categories. -/
-theorem isEquivalence_pullback_ι_of_isRegularLocalRing {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (U : X.Opens) (hreg : ∀ x : X, x ∉ U → IsRegularLocalRing (X.presheaf.stalk x))
+theorem isEquivalence_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim {X : Scheme.{u}}
+    [IsLocallyNoetherian X] (U : X.Opens)
+    (hreg : ∀ x : X, x ∉ U → IsRegularLocalRing (X.presheaf.stalk x))
     (hdim : ∀ x : X, x ∉ U → 2 ≤ ringKrullDim (X.presheaf.stalk x)) :
     (pullback U.ι).IsEquivalence := by
   refine isEquivalence_pullback_ι_of_purityHolds_of_two_le_depth U
@@ -283,11 +285,12 @@ theorem isEquivalence_pullback_ι_of_isRegularLocalRing {X : Scheme.{u}} [IsLoca
 at least two.** Let `X` be a locally Noetherian scheme and `U` an open subscheme such that, at
 every point `x ∉ U`, the local ring `𝒪_{X,x}` is a regular local ring of dimension at least two.
 Then every finite étale cover of `U` is the restriction of a finite étale cover of `X`. -/
-theorem essSurj_pullback_ι_of_isRegularLocalRing {X : Scheme.{u}} [IsLocallyNoetherian X]
-    (U : X.Opens) (hreg : ∀ x : X, x ∉ U → IsRegularLocalRing (X.presheaf.stalk x))
+theorem essSurj_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim {X : Scheme.{u}}
+    [IsLocallyNoetherian X] (U : X.Opens)
+    (hreg : ∀ x : X, x ∉ U → IsRegularLocalRing (X.presheaf.stalk x))
     (hdim : ∀ x : X, x ∉ U → 2 ≤ ringKrullDim (X.presheaf.stalk x)) :
     (pullback U.ι).EssSurj :=
-  have := isEquivalence_pullback_ι_of_isRegularLocalRing U hreg hdim
+  have := isEquivalence_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrullDim U hreg hdim
   inferInstance
 
 end TauCeti.FiniteEtaleScheme
