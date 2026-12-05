@@ -16,7 +16,9 @@ Mathlib's `IsClosedImmersion.lift` factors a scheme morphism through a closed im
 when the defining ideal vanishes on the source. The factor remains over the same base.
 When the morphism is itself a closed immersion, so is the lift
 (`AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift`).
-This file packages that lift in `Over S`, for use with structure maps of group schemes.
+This file packages that lift in `Over S`, for use with structure maps of group schemes, and as
+the bijection `TauCeti.AlgebraicGeometry.overHomEquivOfIsClosedImmersion` between morphisms into the
+source of a closed immersion and morphisms into its target whose kernel contains its kernel.
 Sections over a base with at most one point are also closed immersions.
 
 A closed immersion also preserves the height of every point for the specialization order
@@ -170,6 +172,34 @@ theorem isClosedImmersion_ι_of_pairwiseDisjoint_iSup_eq_top {X : Scheme} {J : T
   (U j).isClosedImmersion_ι_iff.mpr
     (TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top
       U hcover hdisj j).isClosed
+
+/-- Morphisms over `S` into the source of a closed immersion `f : Y ⟶ X` are the morphisms into
+`X` whose kernel contains that of `f`: the inverse is `TauCeti.closedImmersionOverLift`. -/
+noncomputable def overHomEquivOfIsClosedImmersion
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsClosedImmersion f.left] :
+    (T ⟶ Y) ≃ { x : T ⟶ X // f.left.ker ≤ x.left.ker } where
+  toFun y := ⟨y ≫ f, Scheme.Hom.le_ker_comp y.left f.left⟩
+  invFun x := closedImmersionOverLift f x.val x.property
+  left_inv y := by
+    ext1
+    rw [← cancel_mono f.left, closedImmersionOverLift_left]
+    exact IsClosedImmersion.lift_fac _ _ _
+  right_inv x := Subtype.ext (closedImmersionOverLift_comp _ _ _)
+
+/-- The bijection `overHomEquivOfIsClosedImmersion f` is composition with `f`. -/
+@[simp]
+theorem overHomEquivOfIsClosedImmersion_apply_coe
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsClosedImmersion f.left] (y : T ⟶ Y) :
+    (overHomEquivOfIsClosedImmersion f y).val = y ≫ f :=
+  (rfl)
+
+/-- The inverse of `overHomEquivOfIsClosedImmersion f` is a lift through `f`. -/
+@[reassoc (attr := simp)]
+theorem overHomEquivOfIsClosedImmersion_symm_comp
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsClosedImmersion f.left]
+    (x : { x : T ⟶ X // f.left.ker ≤ x.left.ker }) :
+    (overHomEquivOfIsClosedImmersion f).symm x ≫ f = x.val :=
+  congrArg Subtype.val ((overHomEquivOfIsClosedImmersion f).apply_symm_apply x)
 
 end AlgebraicGeometry
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ClosedIdeal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
 /-!
@@ -66,7 +66,7 @@ universe u
 
 namespace TauCeti.CommAlgCat
 
-open _root_.CommAlgCat TauCeti.FunctorOfPoints Scheme
+open _root_.CommAlgCat TauCeti.FunctorOfPoints TauCeti.AlgebraicGeometry Scheme
 
 variable {R : Type u} [CommRing R] {X : Over (Spec (CommRingCat.of R))}
 
@@ -203,13 +203,13 @@ theorem exists_closedSubfunctor_of_isClosedImmersion {Y : Over (Spec (CommRingCa
     ∃ G : Subfunctor ((pointsFunctor R).obj X), IsClosedSubfunctor G ∧
       ∃ e : (pointsFunctor R).obj Y ≅ G.toFunctor, (pointsFunctor R).map f = e.hom ≫ G.ι :=
   ⟨closedPoints X f.left.ker, isClosedSubfunctor_closedPoints _,
-    NatIso.ofComponents (fun A ↦ Equiv.toIso (Scheme.overHomEquivOfIsClosedImmersion f))
+    NatIso.ofComponents (fun A ↦ Equiv.toIso (overHomEquivOfIsClosedImmersion f))
       fun φ ↦ by
         ext y
-        exact Subtype.ext <| (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f _).trans <|
+        exact Subtype.ext <| (overHomEquivOfIsClosedImmersion_apply_coe f _).trans <|
           (Category.assoc ((algSpec (CommRingCat.of R)).map φ.unop) y f).trans <|
-            congrArg _ (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f y).symm,
-    by ext A y; exact (Scheme.overHomEquivOfIsClosedImmersion_apply_coe f y).symm⟩
+            congrArg _ (overHomEquivOfIsClosedImmersion_apply_coe f y).symm,
+    by ext A y; exact (overHomEquivOfIsClosedImmersion_apply_coe f y).symm⟩
 
 variable (X) in
 /-- **Ideal sheaves are closed subfunctors.** The ideal sheaves `I` of an LRS-scheme `X` over
@@ -254,27 +254,27 @@ noncomputable def pointsLiftToClosed {Y : Over (Spec (CommRingCat.of R))} (f : Y
     (h : ∀ (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (y : ((pointsFunctor R).obj Y).obj A),
       I ≤ (y ≫ f).left.ker) :
     (pointsFunctor R).obj Y ⟶ (pointsFunctor R).obj (Over.mk (I.subschemeι ≫ X.hom)) where
-  app A := TypeCat.ofHom fun y ↦ (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
+  app A := TypeCat.ofHom fun y ↦ (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
     ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩
   naturality A B g := by
     ext y
     refine (cancel_mono (closedOverι X I)).1 ?_
     -- Unfold both sides to composites in `Over (Spec R)`: the values of the points functor are
     -- hom types only up to unfolding, so `pointsFunctor_obj_map_apply` does not rewrite here.
-    change (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
+    change (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
         ⟨((algSpec (CommRingCat.of R)).map g.unop ≫ y) ≫ f, _⟩ ≫ closedOverι X I =
       ((algSpec (CommRingCat.of R)).map g.unop ≫
-        (Scheme.overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
+        (overHomEquivOfIsClosedImmersion (closedOverι X I)).symm
           ⟨y ≫ f, I.ker_subschemeι.le.trans (h A y)⟩) ≫ closedOverι X I
-    rw [Scheme.overHomEquivOfIsClosedImmersion_symm_comp, Category.assoc,
-      Scheme.overHomEquivOfIsClosedImmersion_symm_comp]
+    rw [overHomEquivOfIsClosedImmersion_symm_comp, Category.assoc,
+      overHomEquivOfIsClosedImmersion_symm_comp]
     exact Category.assoc _ _ _
 
 theorem pointsLiftToClosed_app_comp {Y : Over (Spec (CommRingCat.of R))} (f : Y ⟶ X)
     (I : X.left.IdealSheafData) (h) (A : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (y : ((pointsFunctor R).obj Y).obj A) :
     (pointsLiftToClosed f I h).app A y ≫ closedOverι X I = y ≫ f :=
-  Scheme.overHomEquivOfIsClosedImmersion_symm_comp _ _
+  overHomEquivOfIsClosedImmersion_symm_comp _ _
 
 /-- If the points of `f : Y ⟶ X` factor bijectively through the closed subscheme of `I`, then `f`
 is a closed immersion: by full faithfulness of the points functor, `Y` is isomorphic to that
