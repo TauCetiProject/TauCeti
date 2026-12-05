@@ -37,6 +37,11 @@ matrices, and that composition multiplies multiplicity matrices.
   (`NonUnitalStarAlgHom.approximatelyUnitarilyEquivalent_iff_multiplicityMatrix_eq`).
 * **Functoriality**: composition of `⋆`-homomorphisms multiplies their multiplicity matrices
   (`NonUnitalStarAlgHom.multiplicityMatrix_comp`, `StarAlgHom.multiplicityMatrix_comp`).
+* **Unital maps and specified block models**:
+  `StarAlgHom.multiplicityMatrix_comp_cstarMatrixPiBlockHom`
+  computes composition with a block model, and
+  `StarAlgHom.exists_unitary_conj_iff_multiplicityMatrix_eq_cstarMatrixPiBlockHom`
+  tests conjugacy to it.
 * **Single-block corollaries**: a unital `⋆`-homomorphism
   `CStarMatrix n n ℂ →⋆ₐ[ℂ] CStarMatrix m m ℂ` exists if and only if
   `Fintype.card n ∣ Fintype.card m` (`TauCeti.nonempty_starAlgHom_cstarMatrix_iff`), and any two
@@ -618,6 +623,38 @@ theorem multiplicityMatrix_comp [Fintype κ] [∀ i, Fintype (n i)] [∀ i, Deci
     (ψ.comp φ).toNonUnitalStarAlgHom.multiplicityMatrix =
       ψ.toNonUnitalStarAlgHom.multiplicityMatrix * φ.toNonUnitalStarAlgHom.multiplicityMatrix := by
   rw [toNonUnitalStarAlgHom_comp, NonUnitalStarAlgHom.multiplicityMatrix_comp]
+
+/-- The multiplicity matrix of `ψ` composed with `TauCeti.cstarMatrixPiBlockHom H f` is the
+multiplicity matrix of `ψ` times `H`, provided `H` vanishes on empty source blocks. -/
+theorem multiplicityMatrix_comp_cstarMatrixPiBlockHom [Fintype ι] [Fintype κ]
+    [∀ i, Fintype (n i)] [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
+    [∀ k, Fintype (l k)] [∀ k, DecidableEq (l k)]
+    (ψ : (∀ j, CStarMatrix (m j) (m j) ℂ) →⋆ₐ[ℂ] (∀ k, CStarMatrix (l k) (l k) ℂ))
+    {H : Matrix κ ι ℕ} (f : ∀ j, (Σ i, n i × Fin (H j i)) ↪ m j)
+    (hEmpty : ∀ j i, IsEmpty (n i) → H j i = 0) :
+    (ψ.toNonUnitalStarAlgHom.comp (TauCeti.cstarMatrixPiBlockHom H f)).multiplicityMatrix =
+      ψ.toNonUnitalStarAlgHom.multiplicityMatrix * H := by
+  have hBlock : (TauCeti.cstarMatrixPiBlockHom H f).multiplicityMatrix = H :=
+    TauCeti.multiplicityMatrix_cstarMatrixPiBlockHom_of_forall_isEmpty_eq_zero H f hEmpty
+  rw [NonUnitalStarAlgHom.multiplicityMatrix_comp, hBlock]
+
+/-- A unital `⋆`-homomorphism is unitarily conjugate to `TauCeti.cstarMatrixPiBlockHom H f`
+exactly when its multiplicity matrix is `H`, provided `H` vanishes on empty source blocks.
+No surjectivity assumption on `f` is needed. -/
+theorem exists_unitary_conj_iff_multiplicityMatrix_eq_cstarMatrixPiBlockHom [Fintype ι]
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)]
+    (φ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₐ[ℂ] (∀ j, CStarMatrix (m j) (m j) ℂ))
+    {H : Matrix κ ι ℕ} (f : ∀ j, (Σ i, n i × Fin (H j i)) ↪ m j)
+    (hEmpty : ∀ j i, IsEmpty (n i) → H j i = 0) :
+    (∃ u : unitary (∀ j, CStarMatrix (m j) (m j) ℂ), ∀ x,
+        (u : ∀ j, CStarMatrix (m j) (m j) ℂ) * φ x *
+          star (u : ∀ j, CStarMatrix (m j) (m j) ℂ) = TauCeti.cstarMatrixPiBlockHom H f x) ↔
+      φ.toNonUnitalStarAlgHom.multiplicityMatrix = H := by
+  have hBlock : (TauCeti.cstarMatrixPiBlockHom H f).multiplicityMatrix = H :=
+    TauCeti.multiplicityMatrix_cstarMatrixPiBlockHom_of_forall_isEmpty_eq_zero H f hEmpty
+  simp_rw [← StarAlgHom.coe_toNonUnitalStarAlgHom]
+  rw [NonUnitalStarAlgHom.exists_unitary_conj_iff_multiplicityMatrix_eq, hBlock]
 
 end StarAlgHom
 
