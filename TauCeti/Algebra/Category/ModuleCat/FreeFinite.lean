@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 
@@ -27,6 +30,8 @@ these are the lattices `ℤⁿ`.
 ## Main results
 
 * `TauCeti.isFreeModule_iff`, `TauCeti.isFreeFiniteModule_iff`: membership.
+* The finitely generated free modules are closed under finite products, so their full subcategory
+  has finite biproducts.
 -/
 
 public section
@@ -70,6 +75,22 @@ instance : (isFreeModule.{v} R).IsClosedUnderIsomorphisms where
 instance : (isFreeFiniteModule.{v} R).IsClosedUnderIsomorphisms := by
   unfold isFreeFiniteModule
   infer_instance
+
+instance : (isFreeFiniteModule.{v} R).ContainsZero where
+  exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
+    isFreeFiniteModule_iff.mpr ⟨inferInstance, inferInstance⟩⟩
+
+instance : (isFreeFiniteModule.{v} R).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN ↦ by
+    obtain ⟨_, _⟩ := isFreeFiniteModule_iff.mp hM
+    obtain ⟨_, _⟩ := isFreeFiniteModule_iff.mp hN
+    let e := (ModuleCat.biprodIsoProd M N).toLinearEquiv.symm
+    exact isFreeFiniteModule_iff.mpr ⟨Module.Free.of_equiv e, Module.Finite.equiv e⟩
+
+/-- **Finitely generated free modules are closed under finite products**, so their full
+subcategory has finite biproducts. -/
+instance : (isFreeFiniteModule.{v} R).IsClosedUnderFiniteProducts :=
+  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 /-- Finite free modules contain the tensor unit and are closed under tensor products. -/
 instance (S : Type u) [CommRing S] : (isFreeFiniteModule S).IsMonoidal where
