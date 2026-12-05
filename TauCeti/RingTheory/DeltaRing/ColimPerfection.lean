@@ -33,6 +33,8 @@ adjoint `lim_φ` is `TauCeti.DeltaRing.limPerfection`.
   `δ`-structure `TauCeti.DeltaRing.colimPerfection.instDeltaRing`.
 * `TauCeti.DeltaRing.colimPerfection.of p A n`: the map `A →+* colim_φ A` from the `n`-th stage.
 * `TauCeti.DeltaRing.colimPerfection.lift`: the hom-set bijection of the adjunction.
+* `TauCeti.DeltaRing.colimPerfection.ofZeroEquiv`: for perfect `A`, the zeroth stage map is an
+  isomorphism `A ≃+* colim_φ A`.
 
 ## Main results
 
@@ -261,6 +263,44 @@ theorem lift_symm_apply (f : {f : colimPerfection p A →+* P // IsDeltaMap p f}
   (rfl)
 
 end Lift
+
+section Perfect
+
+variable (hA : IsPerfect p A)
+
+/-- For a perfect `δ`-ring `A`, the `δ`-map `colim_φ A → A` extending the identity. -/
+private noncomputable def retraction : colimPerfection p A →+* A :=
+  (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).val
+
+private theorem retraction_of_zero (x : A) : retraction hA (of p A 0 x) = x :=
+  lift_apply_of_zero hA _ x
+
+private theorem of_zero_retraction (z : colimPerfection p A) :
+    of p A 0 (retraction hA z) = z := by
+  have h := (lift p A (isPerfect p A)).symm.injective (a₁ := ⟨(of p A 0).comp (retraction hA),
+    (isDeltaMap_of p A 0).comp (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).property⟩)
+    (a₂ := ⟨RingHom.id _, isDeltaMap_id p _⟩) (Subtype.ext (RingHom.ext fun x ↦ by
+      simp only [lift_symm_apply, RingHom.comp_apply, retraction_of_zero, RingHom.id_apply]))
+  exact RingHom.congr_fun (congrArg Subtype.val h) z
+
+/-- **For a perfect `δ`-ring `A`, the zeroth stage map is an isomorphism `A ≃+* colim_φ A`**: the
+unit of the adjunction is an isomorphism on perfect `δ`-rings. -/
+noncomputable def ofZeroEquiv : A ≃+* colimPerfection p A :=
+  RingEquiv.ofRingHom (of p A 0) (retraction hA)
+    (RingHom.ext (of_zero_retraction hA)) (RingHom.ext (retraction_of_zero hA))
+
+/-- `ofZeroEquiv` is the zeroth stage map. -/
+@[simp]
+theorem ofZeroEquiv_apply (x : A) : ofZeroEquiv hA x = of p A 0 x :=
+  (rfl)
+
+/-- The inverse of `ofZeroEquiv` sends `of n x` to `φ⁻ⁿ x`. -/
+@[simp]
+theorem ofZeroEquiv_symm_of (n : ℕ) (x : A) :
+    (ofZeroEquiv hA).symm (of p A n x) = hA.frobeniusEquiv.symm^[n] x :=
+  lift_apply_of hA _ n x
+
+end Perfect
 
 end colimPerfection
 
