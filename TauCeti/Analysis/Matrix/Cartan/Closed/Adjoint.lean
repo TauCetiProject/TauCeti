@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Symplectic.Cartan.AdMatrix
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 public import TauCeti.Analysis.Matrix.Polar.GLSymplectic
@@ -268,7 +269,7 @@ theorem coe_adjointMatrix_expOfMemSp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ) (hX : 
   let : NormedAlgebra ℝ (Matrix (l ⊕ l) (l ⊕ l) ℝ) := Matrix.linftyOpNormedAlgebra
   have : CompleteSpace (Matrix (l ⊕ l) (l ⊕ l) ℝ) := Matrix.linftyOpCompleteSpace
   -- `A` is `ad X` in the coordinates `e` of `cartanBasis`
-  set e := (cartanBasis l).equivFun with he
+  set e := (cartanBasis l).equivFun
   set A : (Fin (finrank ℝ (sp l ℝ)) → ℝ) →L[ℝ] (Fin (finrank ℝ (sp l ℝ)) → ℝ) :=
     LinearMap.toContinuousLinearMap (adMatrix l ⟨X, hX⟩).mulVecLin
   -- reading coordinates as matrices intertwines `A` with the commutator `Y ↦ X Y - Y X`, so it
@@ -300,9 +301,20 @@ theorem coe_adjointMatrix_expOfMemSp (X : Matrix (l ⊕ l) (l ⊕ l) ℝ) (hX : 
     hexp, coe_adjointMatrix]
   apply e.symm.injective
   apply Subtype.ext
-  rw [key, he, Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr, ← Basis.equivFun_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.coe_toLinearMap, coe_adjointAction_apply,
-    coe_expOfMemSp, Matrix.coe_units_inv, coe_expOfMemSp, Matrix.exp_neg]
+  rw [key]
+  simp [e, LinearMap.toMatrix_mulVec_repr, coe_adjointAction_apply, coe_expOfMemSp,
+    Matrix.exp_neg]
+
+open LieAlgebra.Symplectic (adMatrix) in
+open NormedSpace in
+/-- `Ad(exp (t X)) = exp (t ad X)` as matrices, for `X` in the symplectic Lie algebra. -/
+theorem coe_adjointMatrix_expOfMemSp_smul {X : Matrix (l ⊕ l) (l ⊕ l) ℝ} (hX : X ∈ sp l ℝ)
+    (t : ℝ) :
+    (adjointMatrix l (expOfMemSp (t • X) ((sp l ℝ).toSubmodule.smul_mem t hX)) :
+      Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ) =
+      exp (t • adMatrix l ⟨X, hX⟩) := by
+  rw [← map_smul]
+  exact coe_adjointMatrix_expOfMemSp (t • X) _
 
 end TauCeti.GLSymplectic
 
@@ -502,10 +514,7 @@ theorem adMatrix_mem_hermitianLieSubmodule {X : Matrix (l ⊕ l) (l ⊕ l) ℝ} 
   refine (Subgroup.mem_hermitianLieSubmodule_iff (symplecticAdjoint l).isClosed).2
     ⟨isHermitian_adMatrix hXh, fun t ↦ ⟨adjointMatrix l (expOfMemSp (t • X)
       ((sp l ℝ).toSubmodule.smul_mem t hX)), ⟨_, rfl⟩, ?_⟩⟩
-  have h : (⟨t • X, (sp l ℝ).toSubmodule.smul_mem t hX⟩ : sp l ℝ) = t • ⟨X, hX⟩ := rfl
-  rw [coe_adjointMatrix_expOfMemSp, h, map_smul]
-  -- both sides are `exp (t • adMatrix X)`, up to the size of the model
-  rfl
+  exact coe_adjointMatrix_expOfMemSp_smul hX t
 
 /-- **The lifted exponential of `ad X` is `exp X`**: for a symmetric `X` in the symplectic Lie
 algebra, the lift `exp~` of the exponential of `𝔭_H` along `Ad` in the adjoint model sends the
@@ -528,12 +537,9 @@ theorem coverExp_symplecticAdjoint_adMatrix {X : Matrix (l ⊕ l) (l ⊕ l) ℝ}
   · simpa using congrFun h 1
   · funext t
     refine Subtype.ext (Units.ext ?_)
-    rw [Function.comp_apply, Function.comp_apply, val_map_coverExp, coe_π_symplecticAdjoint_apply,
-      coe_adjointMatrix_expOfMemSp]
-    have h : (⟨t • X, (sp l ℝ).toSubmodule.smul_mem t hX⟩ : sp l ℝ) = t • ⟨X, hX⟩ := rfl
-    rw [h, map_smul]
-    -- both sides are `exp (t • adMatrix X)`, up to the size of the model
-    rfl
+    rw [Function.comp_apply, Function.comp_apply, val_map_coverExp, coe_π_symplecticAdjoint_apply]
+    -- the size `(symplecticAdjoint l).N` of the model is `finrank ℝ (sp l ℝ)` by definition
+    exact (coe_adjointMatrix_expOfMemSp_smul hX t).symm
 
 /-- **The symmetric coordinate of the adjoint model is `ad` of the direct one**: in the Cartan
 decomposition `K × 𝔭_H ≃ₜ Sp(2n, ℝ)` of `TauCeti.FiniteCartanMatrixModel.symplecticAdjoint`, the
@@ -558,9 +564,8 @@ theorem coe_symplecticAdjoint_cartanHomeomorph_symm_apply_snd (A : GLSymplectic 
     coe_symplecticAdjoint_cartanHomeomorph_symm_apply_fst]
   have hA : GLSymplectic.cartanHomeomorph l p = A := by rw [hp, Homeomorph.apply_symm_apply]
   refine Subtype.ext (Units.ext ?_)
-  rw [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_inclusion, coe_polarUnitary, coe_expOfMemSp,
-    ← realify_cartanHomeomorph_symm_apply_fst, ← hp]
-  nth_rw 1 [← hA]
-  exact GLSymplectic.val_cartanHomeomorph_apply p
+  simp only [Subgroup.coe_mul, Units.val_mul, Subgroup.coe_inclusion, coe_polarUnitary,
+    coe_expOfMemSp, ← realify_cartanHomeomorph_symm_apply_fst, ← hp]
+  exact hA ▸ GLSymplectic.val_cartanHomeomorph_apply p
 
 end TauCeti.FiniteCartanMatrixModel
