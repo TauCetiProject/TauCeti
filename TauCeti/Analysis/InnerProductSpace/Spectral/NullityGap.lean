@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import Mathlib.Topology.Compactness.Compact
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Isolated
 
 /-!
@@ -61,18 +62,11 @@ then work for all trajectories with ends in such a set at once.
 public section
 
 open Filter Module Module.End Topology
-open scoped Finset
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E]
 
 namespace LinearMap.IsSymmetric
-
-/-- The number of vanishing sorted eigenvalues of a symmetric operator is its nullity. -/
-private theorem card_filter_eigenvalues_eq_zero {A : E →ₗ[𝕜] E} (hA : A.IsSymmetric) {n : ℕ}
-    (hn : finrank 𝕜 E = n) : #{i | hA.eigenvalues hn i = 0} = finrank 𝕜 (ker A) := by
-  rw [← eigenspace_zero, ← hA.card_filter_eigenvalues_eq hn 0]
-  simp
 
 variable {T S : E →L[𝕜] E}
 
@@ -136,13 +130,6 @@ theorem sub_norm_sub_le_norm_of_hasEigenvalue (hT : (T : E →ₗ[𝕜] E).IsSym
 
 end LinearMap.IsSymmetric
 
-/-- Every endomorphism of a finite-dimensional space has a positive gap below the norms of its
-nonzero eigenvalues. -/
-private theorem exists_pos_forall_le_norm_of_hasEigenvalue (A : E →ₗ[𝕜] E) :
-    ∃ g > 0, ∀ μ : 𝕜, HasEigenvalue A μ → μ ≠ 0 → g ≤ ‖μ‖ := by
-  obtain ⟨g, hg, h⟩ := Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue A 0
-  exact ⟨g, hg, fun μ hμ hμ0 ↦ not_lt.1 fun hlt ↦ h μ hμ0 (by simpa using hlt) hμ⟩
-
 variable {X : Type*} [TopologicalSpace X] {T : X → E →L[𝕜] E} {s : Set X} {x : X}
 
 namespace ContinuousWithinAt
@@ -158,7 +145,7 @@ theorem exists_pos_eventually_le_norm_of_hasEigenvalue (hT : ContinuousWithinAt 
         finrank 𝕜 (LinearMap.ker (T y : E →ₗ[𝕜] E))) :
     ∃ δ > 0, ∀ᶠ y in 𝓝[s] x,
       ∀ μ : 𝕜, HasEigenvalue (T y : E →ₗ[𝕜] E) μ → μ ≠ 0 → δ ≤ ‖μ‖ := by
-  obtain ⟨g, hg, hgap⟩ := exists_pos_forall_le_norm_of_hasEigenvalue (T x : E →ₗ[𝕜] E)
+  obtain ⟨g, hg, hgap⟩ := Module.End.exists_pos_forall_le_norm_of_hasEigenvalue (T x : E →ₗ[𝕜] E)
   refine ⟨g / 2, half_pos hg, ?_⟩
   filter_upwards [hT (Metric.ball_mem_nhds (T x) (half_pos hg)), hker, self_mem_nhdsWithin]
     with y hy hky hys μ hμ hμ0
@@ -181,7 +168,7 @@ theorem exists_pos_eventually_le_norm_of_hasEigenvalue_iff_eventually_finrank_ke
           finrank 𝕜 (LinearMap.ker (T x : E →ₗ[𝕜] E)) := by
   refine ⟨fun ⟨δ, hδ, hgap⟩ ↦ ?_, fun hker ↦
     hT.exists_pos_eventually_le_norm_of_hasEigenvalue hsym hx (hker.mono fun _ h ↦ h.ge)⟩
-  obtain ⟨g, hg, hgapx⟩ := exists_pos_forall_le_norm_of_hasEigenvalue (T x : E →ₗ[𝕜] E)
+  obtain ⟨g, hg, hgapx⟩ := Module.End.exists_pos_forall_le_norm_of_hasEigenvalue (T x : E →ₗ[𝕜] E)
   filter_upwards [hT (Metric.ball_mem_nhds (T x) (lt_min hδ hg)), hgap, self_mem_nhdsWithin]
     with y hy hgapy hys
   rw [Set.mem_preimage, mem_ball_iff_norm, lt_min_iff] at hy
