@@ -216,12 +216,11 @@ private theorem exists_flow_eq_of_mem_morseBrokenTrajectorySet {hX : IsAdaptedPs
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁)
     {x : criticalPoints 𝓘(ℝ, E) f × M × M} (hx : x ∈ hX.morseBrokenTrajectorySet p r) :
     (∃ t, f (hX.flow t x.2.1) = c₁) ∧ ∃ t, f (hX.flow t x.2.2) = c₂ := by
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-  have h₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hpq) hz₁.1
-  have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hqr) hz₂.1
+  have h₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1
+  have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1
   have hq := hgap x.1 x.1.property ⟨h₂.1.trans h₂.2, h₁.1.trans h₁.2⟩
   exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₁.1 hq.2 h₁p).exists,
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₂.1 hr₂ hq.1).exists⟩
@@ -232,9 +231,6 @@ private theorem exists_flow_eq_of_mem_morseBrokenTrajectorySet {hX : IsAdaptedPs
 theorem injOn_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ, E) f) (c₁ c₂ : ℝ) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f × M × M ↦
       (hX.levelPoint c₁ x.2.1, hX.levelPoint c₂ x.2.2)) (hX.morseBrokenTrajectorySet p r) := by
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   rintro ⟨q, z₁, z₂⟩ hx ⟨q', z₁', z₂'⟩ hx' heq
   obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
   obtain ⟨-, -, hz₁', hz₂'⟩ := mem_morseBrokenTrajectorySet'.1 hx'
@@ -247,8 +243,10 @@ theorem injOn_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ
     rw [heq.1]
     exact (hX.flow.apply_mem_stableSet_iff _).2 hz₁'.1.2
   exact Prod.ext rfl (Prod.ext
-    (hX.eq_of_flow_eq_of_value_eq (hne hpq) hz₁.1 heq.1 (hz₁.2.trans hz₁'.2.symm))
-    (hX.eq_of_flow_eq_of_value_eq (hne hqr) hz₂.1 heq.2 (hz₂.2.trans hz₂'.2.symm)))
+    (hX.eq_of_flow_eq_of_value_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1 heq.1
+      (hz₁.2.trans hz₁'.2.symm))
+    (hX.eq_of_flow_eq_of_value_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1 heq.2
+      (hz₂.2.trans hz₂'.2.symm)))
 
 /-- **The broken trajectory pairs are the broken trajectories recorded on two levels.** Let the
 levels `f r < c₂ < c₁ < f p` separate every critical value strictly between `f r` and `f p` from
@@ -260,16 +258,14 @@ theorem image_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ
     (fun x : criticalPoints 𝓘(ℝ, E) f × M × M ↦
         (hX.levelPoint c₁ x.2.1, hX.levelPoint c₂ x.2.2)) '' hX.morseBrokenTrajectorySet p r =
       hX.morseBrokenTrajectoryPairs p r c₁ c₂ := by
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   refine subset_antisymm ?_ fun w hw ↦ ?_
   · rintro _ ⟨x, hx, rfl⟩
     obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
     obtain ⟨⟨t₁, ht₁⟩, ⟨t₂, ht₂⟩⟩ := exists_flow_eq_of_mem_morseBrokenTrajectorySet hr₂ h₁p hgap hx
     refine ⟨x.1, mem_criticalPoints_iff_mfderiv_eq_zero.1 x.1.property, hpq, hqr, ?_⟩
     dsimp only
-    rw [hX.levelPoint_eq (hne hpq) hz₁.1 ht₁, hX.levelPoint_eq (hne hqr) hz₂.1 ht₂]
+    rw [hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1 ht₁,
+      hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1 ht₂]
     exact ⟨hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1, ht₁,
       hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1, ht₂⟩
   · obtain ⟨x, hx, t₁, t₂, ht₁, ht₂⟩ :=
@@ -278,11 +274,15 @@ theorem image_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ
     -- The level points of the two components are the given pair: moving `w.1` and `w.2` along
     -- their orbits does not move their level points, which are themselves.
     refine ⟨x, hx, Prod.ext ?_ ?_⟩ <;> dsimp only
-    · rw [← ht₁, hX.levelPoint_flow (hne hpq) hy ⟨0, by rwa [Flow.map_zero_apply]⟩,
-        hX.levelPoint_eq (hne hpq) hy (t := 0) (by rwa [Flow.map_zero_apply]),
+    · rw [← ht₁, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hpq) hy
+          ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hy (t := 0)
+          (by rwa [Flow.map_zero_apply]),
         Flow.map_zero_apply]
-    · rw [← ht₂, hX.levelPoint_flow (hne hqr) hz ⟨0, by rwa [Flow.map_zero_apply]⟩,
-        hX.levelPoint_eq (hne hqr) hz (t := 0) (by rwa [Flow.map_zero_apply]),
+    · rw [← ht₂, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hqr) hz
+          ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz (t := 0)
+          (by rwa [Flow.map_zero_apply]),
         Flow.map_zero_apply]
 
 /-- **The broken trajectory pairs count the broken trajectories.** Recording a broken index-two
@@ -429,13 +429,11 @@ theorem morseBoundary_comp_morseBoundary_eq_zero_iff_even_ncard_morseBrokenTraje
     exact hX.ncard_morseBrokenTrajectoryPairs p r hr₂ h₁p hgap ▸
       h0 p r c₁ c₂ hr₂ h₂₁ h₁p hgap
   -- Without a drop in value there are no broken trajectories.
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   have hempty : hX.morseBrokenTrajectorySet p r = ∅ := eq_empty_of_forall_notMem fun x hx ↦ by
     obtain ⟨hpq, hqr, hy, hz⟩ := (hX.mem_morseBrokenTrajectorySet).1 hx
-    exact hrp ((hX.value_lt_of_mem_morseTrajectorySlice (hne hqr) hz).trans
-      (hX.value_lt_of_mem_morseTrajectorySlice (hne hpq) hy))
+    exact hrp
+      ((hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hqr) hz).trans
+        (hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hpq) hy))
   rw [hempty, ncard_empty]
   exact Even.zero
 

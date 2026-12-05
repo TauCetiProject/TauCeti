@@ -41,10 +41,9 @@ consumes an orientation.
 * **Functions increasing along the same tangent vector order `S` alike.** If two functions `g` and
   `g'` have positive derivatives along the same vector `F_p v` tangent to `S` at `z`, then near
   `z` a point of `S` lies above `z` for `g` exactly when it does for `g'`: read `S` in a chart
-  flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`,
-  `IsAdaptedPseudoGradient.IsMorseSmale.eventually_lt_iff_lt_of_mvfderiv_pos`). With signs, `ε κ`
-  orders `S` as `g'` does whenever `κ` orders it as a function `G` with `ε G` increasing along that
-  vector (`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`,
+  flattening it onto a line (`TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`). With
+  signs, `ε κ` orders `S` as `g'` does whenever `κ` orders it as a function `G` with `ε G`
+  increasing along that vector (`TauCeti.IsSliceChart.eventually_mul_lt_iff_and_of_mvfderiv_pos`,
   `IsAdaptedPseudoGradient.IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`).
 * **Orienting coordinates.** At each point `x` of `S`, a linear form read in a chart flattening
   `S` near `x`, with its sign chosen to increase along the orientation at `x`, is a local
@@ -72,8 +71,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `eventually_trajectorySpaceOrientation_eq_iff_mvfderiv_pos`: near a point where the derivative
   of `g` is positive along the orientation, the positive vectors of the space of trajectories are
   those on which the derivative of `g` is positive.
-* `IsMorseSmale.eventually_lt_iff_lt_of_mvfderiv_pos`,
-  `IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`: functions increasing along the same
+* `IsMorseSmale.eventually_mul_lt_iff_and_of_mvfderiv_pos`: functions increasing along the same
   tangent vector order a one-dimensional level slice alike near its base point.
 * `IsMorseSmale.exists_isOrientingCoordinates`: the orientations of the one-dimensional spaces of
   trajectories orient their level slices by local coordinates, increasing along the orientation.
@@ -189,27 +187,6 @@ private theorem exists_isSliceChart_level (hMS : hX.IsMorseSmale) (hf : IsMorse 
   obtain ⟨hvT, hvf⟩ := (mem_ker_trajectoryComparison_iff hφp hφq hMS hf hz v).1 hv
   rw [hspan, ← hX.span_mtangentConeAt_unstableSet_inter_stableSet hX hf hz htr]
   exact (Submodule.mem_inf (M := E)).2 ⟨hvT, (LinearMap.mem_ker (M := E)).2 hvf⟩
-
-/-- **Functions increasing along the same tangent vector order the space of trajectories alike.**
-Let `z` be a point of a level slice `S = W^u(p) ∩ W^s(q) ∩ {f = c}`, with `ind p = 1 + (1 + ind q)`,
-and `v` a vector of the kernel of the comparison map at `z`, so that the unstable frame carries it
-to a vector tangent to `S`. If two functions `g` and `g'`, differentiable at `z`, have positive
-derivatives along it, then near `z` a point of `S` lies above `z` for `g` exactly when it lies
-above `z` for `g'`. -/
-theorem eventually_lt_iff_lt_of_mvfderiv_pos (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    (hk : manifoldMorseIndex 𝓘(ℝ, E) f p = 1 + (1 + manifoldMorseIndex 𝓘(ℝ, E) f q)) {c : ℝ}
-    {z : M} (hz : z ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c})
-    {g g' : M → ℝ} (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z)
-    (hg' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g' z) {v : {i // φp.weight i < 0} → ℝ}
-    (hv : v ∈ LinearMap.ker (hX.trajectoryComparison φp φq z).toLinearMap)
-    (hgv : 0 < mvfderiv 𝓘(ℝ, E) g z (hX.unstableFrame φp z v))
-    (hg'v : 0 < mvfderiv 𝓘(ℝ, E) g' z (hX.unstableFrame φp z v)) :
-    ∀ᶠ w in 𝓝[hX.flow.unstableSet p ∩ hX.flow.stableSet q ∩ {x | f x = c}] z,
-      (g z < g w ↔ g' z < g' w) := by
-  obtain ⟨q', hzq', hq', hs, hL, hker⟩ := exists_isSliceChart_level hφp hφq hMS hf hk hz.1
-  rw [← hz.2]
-  exact hs.eventually_lt_iff_lt_of_mvfderiv_pos (by simp) hq' hL hzq' ⟨hz.1, rfl⟩ hg hg'
-    (hker v hv) hgv hg'v
 
 /-- **Signed orders along the space of trajectories.** Let `z` be a point of a one-dimensional
 level slice `S = W^u(p) ∩ W^s(q) ∩ {f = c}` and `v` a vector of the kernel of the comparison map at

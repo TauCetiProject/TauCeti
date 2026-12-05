@@ -109,7 +109,7 @@ private theorem mem_morseTrajectoryPairs_iff {w : M × M}
   · exact hwP
   -- A broken pair has its first point on the stable manifold of an intermediate critical point.
   obtain ⟨q, -, -, hqr, hy, -, -, -⟩ := hX.mem_morseBrokenTrajectoryPairs.1 hwB
-  exact absurd hw₁.1.2 ((Flow.disjoint_stableSet fun hqr' ↦ by rw [hqr'] at hqr; omega)
+  exact absurd hw₁.1.2 ((Flow.disjoint_stableSet (ne_of_manifoldMorseIndex_eq_add_one hqr))
     |>.notMem_of_mem_left hy.2)
 
 /-- The unbroken pairs are recorded injectively by their first points. -/
@@ -157,7 +157,7 @@ private theorem exists_leavingCoordinate {G : M → M → ℝ}
             G v.1 y < G v.1 v.1) := by
   obtain ⟨hpq, hqr, hz₁, hz₂⟩ := hX.mem_morseBrokenTrajectorySet.1 hc
   rw [mem_morseTrajectorySlice] at hz₁ hz₂
-  have hqr' : (c.1 : M) ≠ r := fun h' ↦ by rw [h'] at hqr; omega
+  have hqr' : (c.1 : M) ≠ r := ne_of_manifoldMorseIndex_eq_add_one hqr
   have hφq := 𝔬.coord_mfderiv_chart c.1
   -- The broken pair `x`, with its components on trajectories through `c.1`.
   have hx₁ : x.1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet c.1 := by
@@ -486,12 +486,9 @@ theorem ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectoryS
   · simp [h0]
   -- A broken trajectory forces `ind p = ind r + 2` and `f r < f p`.
   obtain ⟨hpq, hqr, hz₁, hz₂⟩ := hX.mem_morseBrokenTrajectorySet.1 hx
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   have hlt : f r < f p :=
-    (hX.value_lt_of_mem_morseTrajectorySlice (hne hqr) hz₂).trans
-      (hX.value_lt_of_mem_morseTrajectorySlice (hne hpq) hz₁)
+    (hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂).trans
+      (hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁)
   obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hlt
   exact
     ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one_of_levels

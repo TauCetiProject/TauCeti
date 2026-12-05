@@ -96,10 +96,14 @@ theorem mvfderiv_apply_negativeCoord_toChart_flow {a : ℝ} {y : M}
   have hL : (fun y ↦ ℓ (φq.negativeCoord (φq.toChart (hX.flow a y)))) =
       L ∘ (φq.toChart ∘ hX.flow a) := rfl
   have hG := (hX.contMDiffAt_toChart_comp_flow (φ := φq) hy).mdifferentiableAt (by simp)
-  rw [hL, mvfderiv_comp_apply y L.mdifferentiableAt hG, mvfderiv_eq_fderiv, L.fderiv,
-    ContinuousLinearMap.comp_apply, mvfderiv_apply_eq_mfderiv_apply,
-    LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+  rw [hL, mvfderiv_comp_apply y L.mdifferentiableAt hG]
+  simp only [mvfderiv_eq_fderiv, L.fderiv, ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearEquiv.coe_coe,
     NormedSpace.fromTangentSpace_apply]
+  -- The argument lies in `TangentSpace 𝓘(ℝ, E) _`, which is `E` only by definition, so `simp`
+  -- does not apply `Function.comp_apply` to it.
+  simp only [L, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp]
+  exact Function.comp_apply
 
 variable (hφp : ∀ y ∈ φp.toChart.source,
     φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
@@ -175,8 +179,8 @@ theorem eventually_exists_basis_orientation_eq_and_mul_mvfderiv_pos :
               hX.trajectorySign φq φr oq or hqr x.2 : ℤ) : ℝ) *
             mvfderiv 𝓘(ℝ, E) (fun y ↦ ℓ (φq.negativeCoord (φq.toChart (hX.flow a y)))) w.1
               (hX.unstableFrame φp w.1 (e 0)) := by
-  have hpq' : p ≠ q := by rintro rfl; omega
-  have hqr' : q ≠ r := by rintro rfl; omega
+  have hpq' : p ≠ q := ne_of_manifoldMorseIndex_eq_add_one hpq
+  have hqr' : q ≠ r := ne_of_manifoldMorseIndex_eq_add_one hqr
   set l := 𝓝[hX.morseTrajectoryPairs p r c₁ c₂] x
   set ε : ℝ := ((hX.trajectorySign φp φq op oq hpq x.1 *
     hX.trajectorySign φq φr oq or hqr x.2 : ℤ) : ℝ) with hε_def
