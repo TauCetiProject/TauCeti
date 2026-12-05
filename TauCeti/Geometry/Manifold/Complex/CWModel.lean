@@ -191,12 +191,12 @@ theorem exists_cwComplex_homotopyEquiv_of_isManifoldStrictlyPlurisubharmonicAt
         ↥{x ∈ criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f x = m})) ∧
       ∀ m, finrank ℂ E < m → IsEmpty (cell (univ : Set X) m) := by
   rcases isEmpty_or_nonempty M with hM | _
-  · obtain ⟨X, instTop, instT2, instCW, h, hcell⟩ := hf.exists_cwComplex_homotopyEquiv hp hbdd
+  · obtain ⟨X, instTop, instT2, instCW, h, hcell, -⟩ := hf.exists_cwComplex_homotopyEquiv hp hbdd
     have hempty (m : ℕ) : IsEmpty (cell (univ : Set X) m) :=
-      (hcell m).some.isEmpty_congr.2 ⟨fun x ↦ hM.elim x.val⟩
+      (hcell m).isEmpty_congr.2 ⟨fun x ↦ hM.elim x.val⟩
     exact ⟨X, instTop, instT2, instCW,
       RelCWComplex.finiteDimensional_of_isEmpty_cell_gt _ (d := 0) fun m _ ↦ hempty m,
-      h, hcell, fun m _ ↦ hempty m⟩
+      ⟨h.symm⟩, fun m ↦ ⟨hcell m⟩, fun m _ ↦ hempty m⟩
   · have := hp.finiteDimensional_of_manifold 𝓘(ℂ, E)
     simpa only [add_zero] using
       hf.exists_cwComplex_homotopyEquiv_of_isManifoldStronglyPseudoconvexAt (q := 0) hp hbdd
