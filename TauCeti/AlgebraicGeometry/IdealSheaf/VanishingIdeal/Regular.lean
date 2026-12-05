@@ -44,9 +44,9 @@ theorem isLocallyRegular_vanishingIdeal_closure_singleton [IsLocallyNoetherian X
     (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).IsLocallyRegular d := by
   rw [isLocallyRegular_iff]
   intro y hy
-  have hy' : y ∈ closure ({p} : Set X) := hy
-  rw [hp.closure_eq, Set.mem_singleton_iff] at hy'
-  subst hy'
+  rw [← SetLike.mem_coe, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk,
+    hp.closure_eq, Set.mem_singleton_iff] at hy
+  subst hy
   obtain ⟨U, hU, hpU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
   let P := (hU.primeIdealOf ⟨y, hpU⟩).asIdeal
   let := X.presheaf.algebra_section_stalk ⟨y, hpU⟩
