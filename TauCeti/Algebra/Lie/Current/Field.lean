@@ -141,6 +141,20 @@ theorem exists_forall_ncoeff_currentField_apply_eq_zero (m : M) :
     ∃ N : ℤ, ∀ x : L, ∀ n, N ≤ n → ((currentField σ hσ x)[[n]]) m = 0 := by
   simpa using exists_forall_apply_single_tmul_eq_zero σ hσ m
 
+/-- For a smooth action, annihilation by every nonnegative mode implies annihilation
+by every formal current of nonnegative order, using a finite truncation. -/
+theorem apply_eq_zero_of_forall_ncoeff_currentField_apply_eq_zero (v : M)
+    (hv : ∀ (x : L) (n : ℤ), 0 ≤ n → ((currentField σ hσ x)[[n]]) v = 0)
+    {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L 0) : σ u v = 0 := by
+  obtain ⟨N, hN⟩ := isSmooth_iff.1 hσ v
+  have htail := hN _ (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at htail
+  rw [htail]
+  exact apply_apply_eq_zero_of_ofLoop_mem_orderSubmodule
+    (ρ := σ ∘ₗ (ofLoop R L).toLinearMap) (N := 0)
+    (fun n hn x ↦ by simpa [ncoeff_currentField] using hv x n hn)
+    (ofLoop_trunc_mem_orderSubmodule R L N hu)
+
 end Field
 
 section Commutator
@@ -204,6 +218,15 @@ theorem isSmooth_envelopingAction_iff :
       smoothModules (orderLeftIdeal Φ hΦ hΦs a) (ModuleCat.of UK M) := by
   rw [isSmooth_iff, smoothModules_orderLeftIdeal_iff]
   simp only [envelopingAction_apply]
+
+/-- A module smooth for the natural-number cutoffs of the high-current ideals has a smooth
+current action. The natural cutoffs are cofinal among the integer cutoffs. -/
+theorem isSmooth_envelopingAction_of_smoothModules_natCast
+    (hM : smoothModules (fun N : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a N) (ModuleCat.of UK M)) :
+    IsSmooth (envelopingAction (M := M) Φ hΦ hΦs a) := by
+  apply (isSmooth_envelopingAction_iff Φ hΦ hΦs a).2
+  rw [← smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a]
+  exact hM
 
 /-- On a module over `U(ĝ) / (ι K - a)` which is smooth for the left ideals `I_N`, any two current
 fields are mutually local of order `2`. -/

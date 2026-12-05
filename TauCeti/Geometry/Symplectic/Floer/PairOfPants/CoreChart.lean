@@ -751,6 +751,14 @@ theorem pairOfPantsCoreChart_mk_zero (t : ℝ) :
   loopwiseTrans_congr (fun _ hr ↦ coreLobe_quarter_mk_zero hr)
     (fun _ hr ↦ coreLobe_three_quarters_mk_zero hr)
 
+/-- The end circles of the two input ends at height `0` start at `1/2`, where they touch. -/
+theorem endChart_mk_zero_zero {q : Puncture} (hq : q ≠ .inf) :
+    endChart q (0, 0) = (1 / 2, 0) := by
+  cases q
+  · simp [endChart_mk, Complex.equivRealProdCLM_apply]
+  · norm_num [endChart_mk, Complex.equivRealProdCLM_apply]
+  · exact absurd rfl hq
+
 /-- For `s ≤ 0` the core chart is constant in `s`: it runs through its input loop. -/
 theorem pairOfPantsCoreChart_mk_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
     pairOfPantsCoreChart (s, t) = pairOfPantsCoreChart (0, t) := by

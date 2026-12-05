@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
@@ -367,7 +368,7 @@ and let the pushforward through `e` of the Hamiltonian vector field of the `dt` 
 `H'_q = positiveEndHamiltonian H q` be at most `L`. There is a threshold `δ > 0` with the following
 property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
 solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the
-comparison family, with `Rₖ ≥ 2`, integrable energy density and curvature term, and symplectic
+comparison family, with `Rₖ ≥ 2`, integrable symplectic area density and
 area `∫ u^* ω ≤ A`. Read them on the end `q` through the positive end chart translated by
 `Rₖ + 3`, `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))`. Let `Ω ⊆ D` be an open subset of a band
 `ℝ × [t₀, t₀ + 1)`, with `s + Rₖ - 1 ≥ -2` at every point `(s, t)` of `Ω` for every `k`. Then
@@ -404,14 +405,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -440,7 +436,7 @@ theorem
       (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
       (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
         contMDiff_snd)) hHq hHqs hD he he_inj hc hJc hLt
-  refine ⟨δ, hδ, fun Ω t₀ R u A hΩ hΩD hΩb hR2 hΩR hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω t₀ R u A hΩ hΩD hΩb hR2 hΩR hu hfl hA harea ↦ ?_⟩
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
   have hud (k : ℕ) (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) z :=
@@ -458,7 +454,7 @@ theorem
     exact hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs1 hB
       (by linarith [hR2 k]) ((hu k).of_le (by norm_num))
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
-      (hfl k) (hint k) (hcurv k) (harea k) _
+      (hfl k) (hA k) (harea k) _
   -- The energy density of the translated map is continuous, so integrable on the compact `D`.
   have hint0 (k : ℕ) : IntegrableOn (ω.floerEnergyDensity
       (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
@@ -584,8 +580,8 @@ period-one `C³` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatibl
 on `ℝ × M`, and an injective `C¹` map `e : M → F` into a normed space. There is a threshold
 `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the
 three-pole sphere into `M` solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the
-structures `J_{Rₖ}(z, u)` of the comparison family, with `2 ≤ Rₖ → ∞`, integrable energy density
-and curvature term, and symplectic area `∫ u^* ω ≤ A`. Read them on the end `q` through the
+structures `J_{Rₖ}(z, u)` of the comparison family, with `2 ≤ Rₖ → ∞`, integrable symplectic area
+density and area `∫ u^* ω ≤ A`. Read them on the end `q` through the
 positive end chart translated by `Rₖ + 3`, `wₖ(z) = uₖ(φ'_q(z + (Rₖ + 3, 0)))`. Then there are a
 subsequence `φ`, a finite set `Z` in the strip `ℝ × [0, 1)` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)`
 and a map `v` of period one in `t`, continuous off the translates `Z + (0, n)` of `Z`, such that
@@ -621,14 +617,9 @@ theorem
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -658,11 +649,14 @@ theorem
       (hJs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk
         contMDiff_snd)) (periodic_positiveEndHamiltonian (hH q))
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) he he_inj
-  refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun R u A hR hR2 hu hfl hA harea ↦ ?_⟩
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
   have hud (k : ℕ) (z : ℝ × ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u k) z :=
     ((hu k).mdifferentiable (by norm_num)) z
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs1
+    (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   -- The translated maps solve the plane equation on the half-cylinders `s ≥ -1 - Rₖ`.
   have hσ (k : ℕ) (z : ℝ × ℝ) (hz : -1 - R k ≤ z.1) : -2 ≤ z.1 + (R k - 1) := by linarith
   -- The half-strips `[-1 - Rₖ, ∞) × [0, 1)` carry the energy of the solutions over their images.
@@ -693,6 +687,6 @@ theorem
   exact hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs1 hB
     (by linarith [hR2 k]) ((hu k).of_le (by norm_num))
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
-    (hfl k) (hint k) (hcurv k) (harea k) _
+    (hfl k) (hA k) (harea k) _
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -42,6 +42,8 @@ local systems on `𝓛Q` are pulled back to coefficients for the symplectic homo
 * `TauCeti.MooreLoopSpace.toFreeLoop`: a based Moore loop as a free loop.
 * `TauCeti.MooreLoopSpace.codRestrictFreeLoop`: a continuous family of free loops based at `x`,
   as a continuous family of based loops.
+* `TauCeti.MooreLoopSpace.codRestrictFreeLoopHomotopy`: a homotopy of free loops through loops
+  based at `x`, as a homotopy of based loops.
 * `TauCeti.MooreFreeLoopSpace.toMooreLoop`: a free Moore loop as a based Moore loop at its base
   point.
 * `TauCeti.MooreFreeLoopSpace.contractibleLoops X`: the contractible free loops `𝓛₀X`, with
@@ -289,6 +291,24 @@ theorem toFreeLoop_codRestrictFreeLoop_apply (f : C(Y, MooreFreeLoopSpace X))
     (codRestrictFreeLoop f hf y).toFreeLoop = f y :=
   MooreFreeLoopSpace.ext (toMoorePath_codRestrictFreeLoop_apply f hf y)
 
+/-- **A homotopy of free loops through loops based at `x` as a homotopy of based loops.** A
+homotopy between families of free loops based at `x`, all of whose loops are based at `x`, as a
+homotopy between their corestrictions to the Moore loops at `x`. -/
+def codRestrictFreeLoopHomotopy {f g : C(Y, MooreFreeLoopSpace X)}
+    {hf : ∀ y, (f y).basepoint = x} {hg : ∀ y, (g y).basepoint = x} (H : f.Homotopy g)
+    (hH : ∀ p, (H p).basepoint = x) :
+    (codRestrictFreeLoop f hf).Homotopy (codRestrictFreeLoop g hg) where
+  toContinuousMap := codRestrictFreeLoop H.toContinuousMap hH
+  map_zero_left y := ext (congrArg MooreFreeLoopSpace.toMoorePath (H.apply_zero y))
+  map_one_left y := ext (congrArg MooreFreeLoopSpace.toMoorePath (H.apply_one y))
+
+@[simp]
+theorem toFreeLoop_codRestrictFreeLoopHomotopy_apply {f g : C(Y, MooreFreeLoopSpace X)}
+    {hf : ∀ y, (f y).basepoint = x} {hg : ∀ y, (g y).basepoint = x} (H : f.Homotopy g)
+    (hH : ∀ p, (H p).basepoint = x) (p : unitInterval × Y) :
+    (codRestrictFreeLoopHomotopy (hf := hf) (hg := hg) H hH p).toFreeLoop = H p :=
+  toFreeLoop_codRestrictFreeLoop_apply H.toContinuousMap hH p
+
 /-- **Homotopies of free loops through loops based at `x` are homotopies of based loops.** If two
 families of free loops based at `x` are homotopic through free loops based at `x`, their
 corestrictions to the Moore loops at `x` are homotopic. -/
@@ -296,9 +316,7 @@ theorem homotopic_codRestrictFreeLoop {f g : C(Y, MooreFreeLoopSpace X)}
     {hf : ∀ y, (f y).basepoint = x} {hg : ∀ y, (g y).basepoint = x} (H : f.Homotopy g)
     (hH : ∀ p, (H p).basepoint = x) :
     (codRestrictFreeLoop f hf).Homotopic (codRestrictFreeLoop g hg) :=
-  ⟨{ toContinuousMap := codRestrictFreeLoop H.toContinuousMap hH
-     map_zero_left := fun y ↦ ext (congrArg MooreFreeLoopSpace.toMoorePath (H.apply_zero y))
-     map_one_left := fun y ↦ ext (congrArg MooreFreeLoopSpace.toMoorePath (H.apply_one y)) }⟩
+  ⟨codRestrictFreeLoopHomotopy H hH⟩
 
 end MooreLoopSpace
 

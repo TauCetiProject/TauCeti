@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Amplitude.Comp
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 
 /-!
 # Classical amplitudes and their left symbols

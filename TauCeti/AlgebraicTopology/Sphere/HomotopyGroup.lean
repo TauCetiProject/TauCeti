@@ -19,7 +19,7 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # Homotopy groups of spheres up to their dimension

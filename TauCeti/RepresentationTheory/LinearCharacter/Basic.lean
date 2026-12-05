@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # One-dimensional representations from linear characters
@@ -231,7 +232,7 @@ theorem IsIrreducible.nonempty_equiv_ofLinearCharacter_iff [Field k] [Monoid G] 
     (LinearMap.toSpanSingleton k V v).intertwiningMap_of_isIntertwiningMap _ _ fun g c ↦ by
       simpa [h, mul_smul] using smul_comm (χ g : k) c v
   have hf : f ≠ 0 := fun h0 ↦ hv (by simpa [f] using DFunLike.congr_fun h0 1)
-  exact ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+  exact (IsIrreducible.nonempty_equiv_of_ne_zero f hf).map (·.symm)
 
 /-- **The lines of two linear characters are equivalent exactly when the characters agree.** An
 equivalence of lines is multiplication by its value `f 1` at `1`, which is a unit, so
@@ -341,8 +342,8 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     ∃ χ : G →* kˣ, W.character = fun g => (χ g : k) := by
   have hW := FDRep.isIrreducible_of_simple W
   have : Nontrivial W := hW.nontrivial
-  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v => by
-    rw [← mul_apply_eq_comp, (hcomm g h).eq, mul_apply_eq_comp]
+  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v =>
+    (hcomm g h).apply_apply v
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
   have hev : ∀ g, ∃ a : k, W.ρ g v = a • v := fun g => ⟨c g, hc g v⟩

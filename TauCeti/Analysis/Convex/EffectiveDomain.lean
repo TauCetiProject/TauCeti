@@ -24,6 +24,8 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
   chords, and a value `⊥` propagates towards a point where the function is below a real;
+* `Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph` — a value `⊥` propagates along
+  segments towards points of the effective domain;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
 * `TauCeti.convexOn_toReal` — the real representative is convex on the effective domain;
 * `TauCeti.convex_epigraph_coe_mul_iff` — scaling by a positive real preserves convexity of the
@@ -83,6 +85,16 @@ theorem _root_.Convex.apply_add_smul_eq_bot_of_convex_epigraph {V : Type*} [AddC
     (c := (y - 1 - (1 - s / t) * r) / (s / t))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   rw [mul_div_cancel₀ _ ht.ne']
   linarith
+
+/-- A function with convex real epigraph that is `⊥` at `x₁` and not `⊤` at `x₂` is `⊥` at every
+convex combination `a • x₁ + b • x₂` with `0 < a`. -/
+theorem _root_.Convex.apply_smul_add_smul_eq_bot_of_convex_epigraph {V : Type*}
+    [AddCommGroup V] [Module ℝ V] {f : V → EReal}
+    (hf : Convex ℝ {p : V × ℝ | f p.1 ≤ p.2}) {x₁ x₂ : V} (h₁ : f x₁ = ⊥) (h₂ : f x₂ ≠ ⊤)
+    {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hab : a + b = 1) : f (a • x₁ + b • x₂) = ⊥ := by
+  have h := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x₂) (d := x₁ - x₂) (t := 1) (s := a)
+    (EReal.le_coe_toReal h₂) (by simpa using h₁) ha (by linarith)
+  rwa [show x₂ + a • (x₁ - x₂) = a • x₁ + b • x₂ by rw [← sub_eq_of_eq_add' hab.symm]; module] at h
 
 /-- The effective domain `{x | f x ≠ ⊤}` of a function with convex real epigraph is convex: it is
 closed under convex combinations. -/
