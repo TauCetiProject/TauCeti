@@ -96,9 +96,8 @@ and the fact that they are chain maps.
   `TauCeti.HeegaardRegionSystem.mapRange_linearMap_comp` and
   `TauCeti.HeegaardRegionSystem.mkQ_comp`: the (semi)linear maps of the sequences are chain maps,
   for any coefficients and matrix; for the mod-two flavors,
-  `TauCeti.HeegaardRegionSystem.reduceU_comp_minusDifferential`,
-  `TauCeti.HeegaardRegionSystem.hatToPlus_comp_hatDifferential` and
-  `TauCeti.HeegaardRegionSystem.plusXSMul_comp_plusDifferential`.
+  `TauCeti.HeegaardRegionSystem.reduceU_comp_minusDifferential` and
+  `TauCeti.HeegaardRegionSystem.hatToPlus_comp_hatDifferential`.
 * `TauCeti.HeegaardRegionSystem.isShortExactDifferential_mapRange_toLaurent_mkQ`,
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_X_smul_mapRange_constantCoeff` and
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_hatToPlus_X_smul`: the three short exact
@@ -575,15 +574,6 @@ theorem plusDifferential_comp_self_eq_zero
     H.plusDifferential χ ∘ₗ H.plusDifferential χ = 0 :=
   comp_self_eq_zero_of_apply_mk infinityDifferential_mapRange_toLaurent plusDifferential_mk h
 
-/-- If the minus differential squares to zero, so does the plus differential viewed as a
-`ZMod 2`-linear map. -/
-theorem restrictScalars_plusDifferential_comp_self_eq_zero
-    (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
-    (H.plusDifferential χ).restrictScalars (ZMod 2) ∘ₗ
-        (H.plusDifferential χ).restrictScalars (ZMod 2) = 0 :=
-  restrictScalars_comp_self_eq_zero_of_apply_mk infinityDifferential_mapRange_toLaurent
-    plusDifferential_mk h
-
 /-- If the minus differential squares to zero and the counts are finite, the hat differential
 squares to zero: it is the reduction of the minus differential modulo `U`. -/
 theorem hatDifferential_comp_self_eq_zero (hfin : ∀ x y, (H.minusDomains χ x y).Finite)
@@ -619,12 +609,6 @@ of semilinear maps. -/
 theorem reduceU_comp_minusDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
     H.reduceU ∘ₛₗ H.minusDifferential χ = H.hatDifferential χ ∘ₛₗ H.reduceU :=
   reduceU_comp (mapRange_constantCoeff_minusDifferential hfin)
-
-/-- Multiplication by `U` on `CF⁺` is a chain map, as a semilinear map from `CF⁺` over `ZMod 2`. -/
-theorem plusXSMul_comp_plusDifferential :
-    H.plusXSMul ∘ₛₗ (H.plusDifferential χ).restrictScalars (ZMod 2) =
-      H.plusDifferential χ ∘ₛₗ H.plusXSMul :=
-  plusXSMul_comp _
 
 end Intertwining
 

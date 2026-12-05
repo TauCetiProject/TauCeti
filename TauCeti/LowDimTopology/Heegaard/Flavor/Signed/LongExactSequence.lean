@@ -84,6 +84,12 @@ the reduction of the signed minus differential modulo `U`.
   `TauCeti.HeegaardRegionSystem.exact_signedInfinityToPlus_signedPlusToMinus` and
   `TauCeti.HeegaardRegionSystem.exact_signedPlusToMinus_signedMinusToInfinity`: the exact triangle
   of `HF⁻`, `HF^∞` and `HF⁺`.
+* `TauCeti.HeegaardRegionSystem.isLocalizedModule_signedMinusToInfinity`,
+  `TauCeti.HeegaardRegionSystem.X_smul_signedInfinityHomology_bijective`,
+  `TauCeti.HeegaardRegionSystem.exists_X_pow_smul_eq_signedMinusToInfinity` and
+  `TauCeti.HeegaardRegionSystem.signedMinusToInfinity_eq_zero_iff`: `HF^∞` is the localization of
+  `HF⁻` at the powers of `U`, so `U` is bijective on `HF^∞`, every class of `HF^∞` is a class of
+  `HF⁻` divided by a power of `U`, and the kernel of `HF⁻ → HF^∞` is the `U`-power torsion.
 * `TauCeti.HeegaardRegionSystem.signedMinusToHat_surjective_iff`: `HF⁻ → HF̂` is onto exactly when
   `HF⁻` has no `U`-torsion.
 * `subsingleton_signedHatHomology_iff_bijective_X_smul_signedMinusHomology` and
@@ -188,12 +194,37 @@ theorem signedInfinityToPlus_mk
           z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
 
+/-- `HF⁻ → HF^∞` is the map induced on integral homology by the inclusion `CF⁻ → CF^∞`, in the form
+consumed by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mapRange_eq_signedMinusToInfinity :
+    LinearMap.homologyMap _ h (restrictScalars_signedInfinityDifferential_comp_self_eq_zero h)
+      (H.mapRange_linearMap_comp_signedMinusDifferential ε χ) = H.signedMinusToInfinity h :=
+  (rfl)
+
+/-- `HF^∞ → HF⁺` is the map induced on integral homology by the quotient map `CF^∞ → CF⁺`, in the
+form consumed by the generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_mkQ_eq_signedInfinityToPlus :
+    LinearMap.homologyMap (H.minusLattice ℤ).mkQ _ (signedPlusDifferential_comp_self_eq_zero h)
+      (H.mkQ_comp_signedInfinityDifferential ε χ) = H.signedInfinityToPlus h :=
+  (rfl)
+
 /-- **`HF^∞` is the localization of `HF⁻` at the powers of `U`**, over `ℤ`: the inclusion of `CF⁻`
 into `CF^∞` is the localization of `CF⁻` at the powers of `U = X`, and homology commutes with
 localization. -/
 theorem isLocalizedModule_signedMinusToInfinity :
     IsLocalizedModule (Submonoid.powers (X : ℤ[X])) (H.signedMinusToInfinity h) :=
   isLocalizedModule_homologyMap_mapRange signedInfinityDifferential_mapRange_toLaurent h
+
+/-- **`U` acts bijectively on the integral `HF^∞`.** -/
+theorem X_smul_signedInfinityHomology_bijective :
+    Function.Bijective fun b : H.signedInfinityHomology ε χ h => (X : ℤ[X]) • b :=
+  X_smul_homology_restrictScalars_bijective signedInfinityDifferential_mapRange_toLaurent h
+
+/-- Every class of the integral `HF^∞` becomes the image of a class of the integral `HF⁻` after
+multiplication by a power of `U`. -/
+theorem exists_X_pow_smul_eq_signedMinusToInfinity (b : H.signedInfinityHomology ε χ h) :
+    ∃ (k : ℕ) (a : H.signedMinusHomology ε χ h), (X : ℤ[X]) ^ k • b = H.signedMinusToInfinity h a :=
+  exists_X_pow_smul_eq_homologyMap_mapRange signedInfinityDifferential_mapRange_toLaurent h b
 
 /-- **The kernel of `HF⁻ → HF^∞` is the `U`-power torsion of the integral `HF⁻`.** -/
 theorem signedMinusToInfinity_eq_zero_iff (a : H.signedMinusHomology ε χ h) :

@@ -37,7 +37,9 @@ induced by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF�
   multiplication by a power of `U`, and the kernel of `HF⁻ → HF^∞` is the `U`-power torsion of
   `HF⁻` (`TauCeti.HeegaardRegionSystem.minusToInfinity_eq_zero_iff`). This localization holds for
   any coefficients and any matrix intertwined by the inclusion
-  (`TauCeti.HeegaardRegionSystem.isLocalizedModule_homologyMap_mapRange` and
+  (`TauCeti.HeegaardRegionSystem.isLocalizedModule_homologyMap_mapRange`,
+  `TauCeti.HeegaardRegionSystem.X_smul_homology_restrictScalars_bijective`,
+  `TauCeti.HeegaardRegionSystem.exists_X_pow_smul_eq_homologyMap_mapRange` and
   `TauCeti.HeegaardRegionSystem.homologyMap_mapRange_eq_zero_iff`); the mod-two statements, and the
   integral ones of `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`, are
   instances.
@@ -159,6 +161,29 @@ theorem homologyMap_mapRange_eq_zero_iff (a : dm.homology h) :
       ∃ k : ℕ, (X : R[X]) ^ k • a = 0 := by
   have := isLocalizedModule_homologyMap_mapRange hdi h
   exact IsLocalizedModule.Away.eq_zero_iff _
+
+/-- **`U` acts bijectively on the homology of `CF^∞`.** -/
+theorem X_smul_homology_restrictScalars_bijective :
+    Function.Bijective fun b : (di.restrictScalars R[X]).homology
+        (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h) => (X : R[X]) • b :=
+  (Module.End.isUnit_iff _).mp <|
+    (isLocalizedModule_homologyMap_mapRange hdi h).map_units ⟨X, Submonoid.mem_powers X⟩
+
+/-- Every class of the homology of `CF^∞` becomes the image of a class of the homology of `CF⁻`
+after multiplication by a power of `U`. -/
+theorem exists_X_pow_smul_eq_homologyMap_mapRange
+    (b : (di.restrictScalars R[X]).homology
+      (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)) :
+    ∃ (k : ℕ) (a : dm.homology h), (X : R[X]) ^ k • b =
+      LinearMap.homologyMap _ h
+        (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)
+        (mapRange_linearMap_comp hdi) a := by
+  have := isLocalizedModule_homologyMap_mapRange hdi h
+  obtain ⟨⟨a, ⟨_, k, rfl⟩⟩, ha⟩ := IsLocalizedModule.surj (Submonoid.powers X)
+    (LinearMap.homologyMap _ h
+      (restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent hdi h)
+      (mapRange_linearMap_comp hdi)) b
+  exact ⟨k, a, ha⟩
 
 end Generic
 
@@ -282,17 +307,13 @@ theorem isLocalizedModule_minusToInfinity :
 /-- **`U` acts bijectively on `HF^∞`.** -/
 theorem X_smul_infinityHomology_bijective :
     Function.Bijective fun b : H.infinityHomology χ h => (X : (ZMod 2)[X]) • b :=
-  (Module.End.isUnit_iff _).mp <|
-    (isLocalizedModule_minusToInfinity h).map_units ⟨X, Submonoid.mem_powers X⟩
+  X_smul_homology_restrictScalars_bijective infinityDifferential_mapRange_toLaurent h
 
 /-- Every class of `HF^∞` becomes the image of a class of `HF⁻` after multiplication by a power of
 `U`. -/
 theorem exists_X_pow_smul_eq_minusToInfinity (b : H.infinityHomology χ h) :
-    ∃ (k : ℕ) (a : H.minusHomology χ h), (X : (ZMod 2)[X]) ^ k • b = H.minusToInfinity h a := by
-  have := isLocalizedModule_minusToInfinity h
-  obtain ⟨⟨a, ⟨_, k, rfl⟩⟩, ha⟩ := IsLocalizedModule.surj (Submonoid.powers X)
-    (H.minusToInfinity h) b
-  exact ⟨k, a, ha⟩
+    ∃ (k : ℕ) (a : H.minusHomology χ h), (X : (ZMod 2)[X]) ^ k • b = H.minusToInfinity h a :=
+  exists_X_pow_smul_eq_homologyMap_mapRange infinityDifferential_mapRange_toLaurent h b
 
 /-- **The kernel of `HF⁻ → HF^∞` is the `U`-power torsion of `HF⁻`.** -/
 theorem minusToInfinity_eq_zero_iff (a : H.minusHomology χ h) :
