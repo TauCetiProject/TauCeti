@@ -7,10 +7,6 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 
-import Mathlib.Algebra.Algebra.Bilinear
-import Mathlib.Algebra.Algebra.Tower
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
