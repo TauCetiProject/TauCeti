@@ -244,20 +244,6 @@ variable {ψ : ∀ x, V₂ x →ₗ[ℝ] V₁ x}
     (fun p : TotalSpace F₂ V₂ ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace F₁ V₁)))
   (hϕψ : ∀ x v, ϕ x (ψ x v) = v)
 
-include hϕψ in
-/-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
-`ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
-theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
-    (T : BundleTest I F₂ V₂ →L_c[ℝ] ℝ) :
-    localOperatorDualCLM (ContMDiffSection.mapLinearMap ψ hψ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ψ hψ)
-      (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
-        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) = T := by
-  ext s
-  simp only [localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM]
-  exact congrArg T (BundleTest.ext fun x ↦ by simp [hϕψ])
-
-
 include hψ hϕψ in
 /-- **Bundle maps with a smooth right inverse preserve local regularity.** If the smooth bundle
 map `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
