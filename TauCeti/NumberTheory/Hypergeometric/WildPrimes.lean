@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.Hypergeometric.Dictionary
 public import TauCeti.NumberTheory.Hypergeometric.GammaVector
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.GCDMonoid.Multiset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Nat.GCD.Prime
-import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Wild primes of cyclotomic data
@@ -26,8 +27,8 @@ that prime has gamma coefficient equal to its signed multiplicity. More generall
 argument works for divisibility by any natural number.
 
 Outside the wild set, a prime is a unit modulo every index and modulo the common denominator.
-Its order in the latter unit group supplies a positive extension degree for which every
-parameter is killed by the field cardinality minus one.
+By Euler's theorem, the totient of the common denominator is then a positive extension degree
+for which every parameter is killed by the field cardinality minus one.
 
 ## References
 
@@ -78,12 +79,7 @@ theorem wildPrimes_default : (default : CyclotomicData).wildPrimes = ∅ := by
 
 /-- For a prime, wildness is divisibility of the lcm of the cyclotomic indices. -/
 theorem isWild_iff_dvd_lcm (hp : p.Prime) : D.IsWild p ↔ p ∣ (D.A + D.B).lcm := by
-  rw [isWild_iff, and_iff_right hp]
-  have h (s : Multiset ℕ) : p ∣ s.lcm ↔ ∃ n ∈ s, p ∣ n := by
-    induction s using Multiset.induction_on with
-    | empty => simp [hp.not_dvd_one]
-    | cons n s ih => simp [hp.prime.dvd_lcm, ih]
-  exact (h _).symm
+  rw [isWild_iff, and_iff_right hp, hp.prime.dvd_multiset_lcm_iff]
 
 /-- For a prime, wildness is divisibility of the common parameter denominator. -/
 theorem isWild_iff_dvd_denominator (hp : p.Prime) :
@@ -176,18 +172,10 @@ theorem not_isWild_iff_coprime_denominator (hp : p.Prime) :
   rw [isWild_iff_dvd_denominator _ hp, hp.coprime_iff_not_dvd]
 
 /-- Every non-wild prime has a positive power congruent to one modulo the common denominator.
-The order of its residue in the unit group is one possible exponent. -/
+By Euler's theorem, the totient of the denominator is one possible exponent. -/
 theorem exists_pos_denominator_dvd_pow_sub_one (hp : p.Prime) (hw : ¬ D.IsWild p) :
-    ∃ f : ℕ, 0 < f ∧ D.toParameters.denominator ∣ p ^ f - 1 := by
-  have : NeZero D.toParameters.denominator := ⟨D.toParameters.denominator_pos.ne'⟩
-  let u := ZMod.unitOfCoprime p ((D.not_isWild_iff_coprime_denominator hp).1 hw)
-  refine ⟨orderOf u, orderOf_pos u, ?_⟩
-  have hu := congrArg (fun v : (ZMod D.toParameters.denominator)ˣ ↦
-    (v : ZMod D.toParameters.denominator)) (pow_orderOf_eq_one u)
-  have hmod : p ^ orderOf u ≡ 1 [MOD D.toParameters.denominator] := by
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).1
-    simpa only [u, Units.val_pow_eq_pow_val, ZMod.coe_unitOfCoprime, Units.val_one,
-      Nat.cast_pow, Nat.cast_one] using hu
-  exact hmod.symm.dvd'
+    ∃ f : ℕ, 0 < f ∧ D.toParameters.denominator ∣ p ^ f - 1 :=
+  ⟨D.toParameters.denominator.totient, Nat.totient_pos.2 D.toParameters.denominator_pos,
+    (Nat.ModEq.pow_totient ((D.not_isWild_iff_coprime_denominator hp).1 hw)).symm.dvd'⟩
 
 end TauCeti.Hypergeometric.CyclotomicData
