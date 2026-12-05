@@ -698,6 +698,26 @@ lemma joinVertex_map_comp_joinVertexIso_inv (f : k ⟶ k') :
       (joinVertexIso k).inv ≫ map (stdSimplex.map f) (𝟙 Δ[0]) := by
   rw [Iso.comp_inv_eq, Category.assoc, map_comp_joinVertexIso_hom, Iso.inv_hom_id_assoc]
 
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face opposite to the last vertex is `Δ[n]`. -/
+@[reassoc]
+lemma δ_last_comp_stdSimplexIso_inv (n : ℕ) :
+    stdSimplex.δ (Fin.last (n + 1)) ≫ (stdSimplexIso.{u} n 0).inv = inl Δ[n] Δ[0] := by
+  have h := joinVertexInl_comp_joinVertexIso_inv.{u} ⦋n⦌
+  rw [SimplexCategory.joinVertexInl_mk] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face of `Δ[n + 2]` opposite to a vertex `i` other than the
+last one is the join of the face of `Δ[n + 1]` opposite to `i` with the last vertex. -/
+@[reassoc]
+lemma δ_castSucc_comp_stdSimplexIso_inv {n : ℕ} (i : Fin (n + 2)) :
+    stdSimplex.δ i.castSucc ≫ (stdSimplexIso.{u} (n + 1) 0).inv =
+      (stdSimplexIso n 0).inv ≫ map (stdSimplex.δ i) (𝟙 Δ[0]) := by
+  have h := joinVertex_map_comp_joinVertexIso_inv.{u} (SimplexCategory.δ i)
+  rw [SimplexCategory.joinVertex_map_δ] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
+
 end joinVertex
 
 section horn

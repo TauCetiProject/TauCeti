@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
@@ -26,6 +28,8 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
 
 * `SSet.square.coneIso`: the isomorphism `Δ[0] ⋆ Λ[2, 2] ≅ Δ[1] ⊗ Δ[1]`.
 * `SSet.square.coconeIso`: the isomorphism `Λ[2, 0] ⋆ Δ[0] ≅ Δ[1] ⊗ Δ[1]`.
+* `SSet.square.spanIso`, `SSet.square.cospanIso`: the isomorphisms `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]` and
+  `∂Δ[1] ⋆ Δ[0] ≅ Λ[2, 2]`.
 
 ## Main results
 
@@ -37,6 +41,11 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   `SSet.square.ι_one_comp_inl_comp_coconeIso_hom`: the cone point is the vertex `(1, 1)`, and the
   edges of the span from `0` to `1` and to `2` are the edges of the square from `(0, 0)` to
   `(1, 0)` and to `(0, 1)`.
+* `SSet.square.map_spanIso_hom_comp_coconeIso_hom`: the two descriptions of the square, as the
+  cocone `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` and as the cone `Δ[0] ⋆ (∂Δ[1] ⋆ Δ[0])`, correspond under the
+  associator of the join.
+* `SSet.square.inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom`: under these descriptions, `∂Δ[1]`
+  consists of the vertices `(1, 0)` and `(0, 1)`.
 
 ## Implementation notes
 
@@ -488,6 +497,199 @@ lemma ι_one_comp_inl_comp_coconeIso_hom :
   rw [yonedaEquiv_lift_comp_toStdSimplex_apply, stdSimplex.yonedaEquiv_comp_apply]
   refine (join.yonedaEquiv_inl_comp_stdSimplexIso_hom (n := 2) (m := 0) _).trans ?_
   fin_cases t <;> rfl
+
+/-! ### The square as a cocone under a cone on two points
+
+The span `Λ[2, 0]` is the cone `Δ[0] ⋆ ∂Δ[1]` on its two outer vertices, and the cospan `Λ[2, 2]` is
+the cocone `∂Δ[1] ⋆ Δ[0]` under them. The square is therefore the double join
+`(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]`, read as a cocone under a span, and `Δ[0] ⋆ (∂Δ[1] ⋆ Δ[0])`, read as a cone
+over a cospan; the associator of the join compares the two readings. -/
+
+/-- The cone `Δ[0] ⋆ ∂Δ[1]` is glued from its two legs along the cone point. -/
+private lemma isPushout_map_id_ι :
+    IsPushout (join.map (𝟙 Δ[0]) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι)
+      (join.map (𝟙 Δ[0]) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι)
+      (join.map (𝟙 Δ[0]) (boundary.ι (n := 0) 1)) (join.map (𝟙 Δ[0]) (boundary.ι 0)) :=
+  join.isPushout_map_id_left _ boundary.isPushout_ι_one_ι_zero
+
+/-- The span `Λ[2, 0]` is glued from its two edges along the vertex `0`, where the edges are written
+as joins of points. -/
+private lemma isPushout_stdSimplexIso_hom_comp_ι :
+    IsPushout (join.map (𝟙 Δ[0]) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι)
+      (join.map (𝟙 Δ[0]) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι)
+      ((join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₁) ((join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₂) := by
+  have := join.isIso_inl (K := (Δ[0] : SSet.{u})) (Subcomplex.not_nonempty_bot (X := Δ[0]))
+  have h : stdSimplex.δ 1 ≫ (join.stdSimplexIso.{u} 0 0).inv =
+      join.inl _ _ ≫ join.map (𝟙 Δ[0]) (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι := by
+    rw [join.δ_one_comp_stdSimplexIso_inv, join.inl_map, Category.id_comp]
+  exact horn₂₀.isPushout.of_iso (asIso (join.inl _ _)) (join.stdSimplexIso 0 0).symm
+    (join.stdSimplexIso 0 0).symm (Iso.refl _) h h (by simp) (by simp)
+
+/-- **The span is a cone on two points**: `Λ[2, 0]` is the cone `Δ[0] ⋆ ∂Δ[1]`, with cone point the
+vertex `0`. -/
+noncomputable def spanIso : join Δ[0] (∂Δ[1] : SSet.{u}) ≅ Λ[2, 0] :=
+  isPushout_map_id_ι.isoIsPushout _ _ isPushout_stdSimplexIso_hom_comp_ι
+
+/-- **The cospan is a cocone under two points**: `Λ[2, 2]` is the cocone `∂Δ[1] ⋆ Δ[0]`, with cone
+point the vertex `2`. -/
+noncomputable def cospanIso : join (∂Δ[1] : SSet.{u}) Δ[0] ≅ Λ[2, 2] :=
+  asIso (Subcomplex.toRange (join.map ∂Δ[1].ι (𝟙 Δ[0]))) ≪≫
+    Subcomplex.isoOfPreimageEq (join.stdSimplexIso 1 0) (join.preimage_range_map_boundary_ι_id 1)
+
+/-- Read in `Δ[2]`, the isomorphism `SSet.square.cospanIso` is `SSet.join.stdSimplexIso`. -/
+@[reassoc]
+lemma cospanIso_hom_ι : cospanIso.{u}.hom ≫ Λ[2, 2].ι =
+    join.map ∂Δ[1].ι (𝟙 Δ[0]) ≫ (join.stdSimplexIso 1 0).hom := by
+  rw [cospanIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  -- The horn `Λ[2, 2]` is `Λ[1 + 0 + 1, Fin.last _]` only up to definitional unfolding.
+  exact (congrArg _ (Subcomplex.isoOfPreimageEq_hom_ι _ _)).trans
+    (Subcomplex.toRange_ι_assoc _ _)
+
+/-- The leg of the span through the vertex of `∂Δ[1]` opposite to `i` is the edge of `Λ[2, 0]`
+opposite to `i + 1`. -/
+@[reassoc]
+lemma stdSimplexIso_inv_comp_map_ι_comp_spanIso_hom (i : Fin 2) :
+    (join.stdSimplexIso 0 0).inv ≫ join.map (𝟙 Δ[0]) (boundary.ι i) ≫ spanIso.{u}.hom =
+      horn.ι 0 i.succ i.succ_ne_zero := by
+  rw [Iso.inv_comp_eq, spanIso]
+  fin_cases i
+  · exact isPushout_map_id_ι.inr_isoIsPushout_hom _ _ _
+  · exact isPushout_map_id_ι.inl_isoIsPushout_hom _ _ _
+
+/-- Read in `Δ[2]`, the isomorphism `SSet.square.spanIso` is `SSet.join.stdSimplexIso`. -/
+@[reassoc]
+lemma spanIso_hom_ι : spanIso.{u}.hom ≫ Λ[2, 0].ι =
+    join.map (𝟙 Δ[0]) ∂Δ[1].ι ≫ (join.stdSimplexIso 0 1).hom := by
+  have h : (join.coneIso.{u} 1).hom = (join.stdSimplexIso 0 1).hom := by
+    rw [join.coneIso_hom_eq, eqToHom_refl, Category.comp_id]
+  have key (i : Fin 2) : join.map (𝟙 Δ[0]) (boundary.ι i) ≫ spanIso.{u}.hom ≫ Λ[2, 0].ι =
+      join.map (𝟙 Δ[0]) (boundary.ι i) ≫ join.map (𝟙 Δ[0]) ∂Δ[1].ι ≫
+        (join.stdSimplexIso 0 1).hom := by
+    rw [← cancel_epi (join.stdSimplexIso 0 0).inv,
+      stdSimplexIso_inv_comp_map_ι_comp_spanIso_hom_assoc, horn.ι_ι, ← join.map_comp_assoc,
+      Category.id_comp, boundary.ι_ι, ← h, ← join.coneIso_zero,
+      ← join.δ_succ_comp_coneIso_inv_assoc, Iso.inv_hom_id, Category.comp_id]
+  exact isPushout_map_id_ι.hom_ext (key 1) (key 0)
+
+/-- The leg of the cospan through the vertex of `∂Δ[1]` opposite to `i` is the edge of `Λ[2, 2]`
+opposite to `i`. -/
+@[reassoc]
+lemma stdSimplexIso_inv_comp_map_ι_comp_cospanIso_hom (i : Fin 2) :
+    (join.stdSimplexIso 0 0).inv ≫ join.map (boundary.ι i) (𝟙 Δ[0]) ≫ cospanIso.{u}.hom =
+      horn.ι 2 i.castSucc i.castSucc_ne_last := by
+  rw [← cancel_mono Λ[2, 2].ι, horn.ι_ι, Category.assoc, Category.assoc, cospanIso_hom_ι,
+    ← join.map_comp_assoc, Category.id_comp, boundary.ι_ι,
+    ← join.δ_castSucc_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id, Category.comp_id]
+
+private lemma val_inl_comp_stdSimplexIso_hom {n m : ℕ} (t : Fin (n + 1)) :
+    (yonedaEquiv (join.inl (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) = t :=
+  congrArg Fin.val (join.yonedaEquiv_inl_comp_stdSimplexIso_hom t)
+
+private lemma val_inr_comp_stdSimplexIso_hom {n m : ℕ} (t : Fin (m + 1)) :
+    (yonedaEquiv (join.inr (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
+      n + 1 + t :=
+  congrArg Fin.val (join.yonedaEquiv_inr_comp_stdSimplexIso_hom t)
+
+private lemma val_comp_inl_comp_stdSimplexIso_hom {d n m : ℕ} (F : Δ[d] ⟶ (Δ[n] : SSet.{u}))
+    (t : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ join.inl (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
+      yonedaEquiv F t := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_inl_comp_stdSimplexIso_hom]
+
+private lemma val_comp_inr_comp_stdSimplexIso_hom {d n m : ℕ} (F : Δ[d] ⟶ (Δ[m] : SSet.{u}))
+    (t : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ join.inr (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
+      n + 1 + yonedaEquiv F t := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_inr_comp_stdSimplexIso_hom]
+
+private lemma inl_comp_inl_comp_stdSimplexIso_hom :
+    join.inl Δ[0] Δ[1] ≫ (join.stdSimplexIso 0 1).hom ≫ join.inl Δ[2] Δ[0] ≫
+      (join.stdSimplexIso.{u} 2 0).hom = join.inl Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
+  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+    (join.inl Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) t
+  have h₂ := val_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
+  have h₃ := val_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 2) t
+  rw [Category.assoc] at h₁
+  exact h₁.trans (h₂.trans h₃.symm)
+
+private lemma inr_comp_inl_comp_stdSimplexIso_hom :
+    join.inr Δ[0] Δ[1] ≫ (join.stdSimplexIso 0 1).hom ≫ join.inl Δ[2] Δ[0] ≫
+      (join.stdSimplexIso.{u} 2 0).hom = join.inl Δ[1] Δ[0] ≫ (join.stdSimplexIso 1 0).hom ≫
+        join.inr Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
+  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+    (join.inr Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) t
+  have h₂ := val_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
+  have h₃ := val_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
+    (join.inl Δ[1] Δ[0] ≫ (join.stdSimplexIso.{u} 1 0).hom) t
+  have h₄ := val_inl_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
+  rw [Category.assoc] at h₁ h₃
+  exact h₁.trans (h₂.trans ((h₃.trans (congrArg (0 + 1 + ·) h₄)).symm))
+
+private lemma inr_comp_stdSimplexIso_hom :
+    join.inr Δ[2] Δ[0] ≫ (join.stdSimplexIso.{u} 2 0).hom =
+      join.inr Δ[1] Δ[0] ≫ (join.stdSimplexIso 1 0).hom ≫
+        join.inr Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
+  have h₁ := val_inr_comp_stdSimplexIso_hom.{u} (n := 2) (m := 0) t
+  have h₃ := val_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
+    (join.inr Δ[1] Δ[0] ≫ (join.stdSimplexIso.{u} 1 0).hom) t
+  have h₄ := val_inr_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
+  rw [Category.assoc] at h₃
+  exact h₁.trans ((h₃.trans (congrArg (0 + 1 + ·) h₄)).trans (by omega)).symm
+
+/-- The two readings of the square, as the cocone `(Δ[0] ⋆ ∂Δ[1]) ⋆ Δ[0]` under a span and as the
+cone `Δ[0] ⋆ (∂Δ[1] ⋆ Δ[0])` over a cospan, correspond under the associator of the join. -/
+@[reassoc]
+lemma map_spanIso_hom_comp_coconeIso_hom :
+    join.map spanIso.hom (𝟙 _) ≫ coconeIso.{u}.hom =
+      (join.associator Δ[0] ∂Δ[1] Δ[0]).hom ≫ join.map (𝟙 _) cospanIso.hom ≫ coneIso.hom := by
+  rw [← cancel_mono toStdSimplex]
+  simp only [Category.assoc, coconeIso_hom_comp_toStdSimplex, coneIso_hom_comp_toStdSimplex,
+    coconeMap, coneMap, ← join.map_comp_assoc, spanIso_hom_ι, cospanIso_hom_ι]
+  -- Both sides extend to the double join `(Δ[0] ⋆ Δ[1]) ⋆ Δ[0]`, where they agree on vertices.
+  have key : join.map (join.stdSimplexIso.{u} 0 1).hom (𝟙 _) ≫ (join.stdSimplexIso 2 0).hom =
+      (join.associator Δ[0] Δ[1] Δ[0]).hom ≫ join.map (𝟙 _) (join.stdSimplexIso 1 0).hom ≫
+        (join.stdSimplexIso 0 2).hom := by
+    refine join.hom_ext_stdSimplex (join.hom_ext_stdSimplex ?_ ?_) ?_
+    · simpa only [join.inl_map_assoc, join.inl_inl_associator_hom_assoc, Category.id_comp] using
+        inl_comp_inl_comp_stdSimplexIso_hom
+    · simpa only [join.inl_map_assoc, join.inr_inl_associator_hom_assoc, join.inr_map_assoc] using
+        inr_comp_inl_comp_stdSimplexIso_hom
+    · simpa only [join.inr_map_assoc, join.inr_associator_hom_assoc, Category.id_comp] using
+        inr_comp_stdSimplexIso_hom
+  have key' := join.map (join.map (𝟙 Δ[0]) ∂Δ[1].ι) (𝟙 Δ[0]) ≫= key
+  rw [join.map_associator_hom_assoc, ← join.map_comp_assoc, ← join.map_comp_assoc] at key'
+  exact key'
+
+/-- The base `∂Δ[1]` of the cone `Δ[0] ⋆ ∂Δ[1] ≅ Λ[2, 0]` consists of the corners `(1, 0)` and
+`(0, 1)` of the square. -/
+@[reassoc]
+lemma inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom :
+    join.inr _ _ ≫ spanIso.hom ≫ join.inl _ _ ≫ coconeIso.{u}.hom =
+      boundary.descOne
+        (yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ 0) (stdSimplex.δ 1)))
+        (yonedaEquiv (CartesianMonoidalCategory.lift (stdSimplex.δ 1) (stdSimplex.δ 0))) := by
+  refine boundary.hom_ext fun j ↦ ?_
+  rw [← cancel_mono toStdSimplex]
+  simp only [Category.assoc, coconeIso_hom_comp_toStdSimplex, inl_comp_coconeMap,
+    spanIso_hom_ι_assoc, join.inr_map_assoc, boundary.ι_ι_assoc, boundary.ι_descOne_assoc]
+  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+    (stdSimplex.δ j ≫ join.inr Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) 0
+  have h₂ := val_comp_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) (stdSimplex.δ j) 0
+  simp only [Category.assoc] at h₁
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
+  obtain rfl : t = 0 := Fin.fin_one_eq_zero t
+  refine h₁.trans (h₂.trans ?_)
+  fin_cases j
+  · simp only [Fin.zero_eta, Matrix.cons_val_zero, ← yonedaEquiv_symm_zero, Equiv.symm_apply_apply]
+    rw [yonedaEquiv_lift_comp_toStdSimplex_apply, val_vertexMap]
+    rfl
+  · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, ← yonedaEquiv_symm_zero,
+      Equiv.symm_apply_apply]
+    rw [yonedaEquiv_lift_comp_toStdSimplex_apply, val_vertexMap]
+    rfl
 
 end square
 

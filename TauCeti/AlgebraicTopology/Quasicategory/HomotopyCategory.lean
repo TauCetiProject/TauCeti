@@ -26,7 +26,9 @@ The comparison also describes the generators-and-relations homotopy category of 
 directly: every morphism between two vertices is the class of an edge
 (`SSet.HomotopyCategory.homMk_surjective`), two edges have the same class exactly when a
 `2`-simplex exhibits one as a composite of the identity and the other
-(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), and two vertices are isomorphic exactly when an
+(`SSet.HomotopyCategory.homMk_eq_homMk_iff`), the class of an edge is the composite of the classes
+of two others exactly when a `2`-simplex exhibits it as their composite
+(`SSet.HomotopyCategory.homMk_comp_homMk_eq_iff`), and two vertices are isomorphic exactly when an
 equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
 quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
 target is joined by an equivalence to a vertex of the image
@@ -208,6 +210,18 @@ lemma homMk_eq_homMk_iff (e e' : X.Edge x y) :
         (Truncated.HomotopyCategory₂.homMk_eq_iff_homotopicR.2 ⟨h.toTruncated⟩)).trans
         (toHomotopyCategory_map_homMk_toTruncated e'))
 
+/-- In a quasicategory, the class of an edge `g` is the composite of the classes of `e` and `f`
+exactly when a `2`-simplex exhibits `g` as a composite of `e` and `f`. -/
+lemma homMk_comp_homMk_eq_iff {z : X _⦋0⦌} (e : X.Edge x y) (f : X.Edge y z) (g : X.Edge x z) :
+    homMk e ≫ homMk f = homMk g ↔ Nonempty (Edge.CompStruct e f g) := by
+  refine ⟨fun h ↦ ?_, fun ⟨h⟩ ↦ homMk_comp_homMk h⟩
+  obtain ⟨h⟩ := Truncated.Edge.CompStruct.nonempty_iff.2
+    ((Truncated.HomotopyCategory₂.toHomotopyCategory ((truncation 2).obj X)).map_injective
+      ((Functor.map_comp _ _ _).trans ((congrArg₂ _ (toHomotopyCategory_map_homMk_toTruncated e)
+        (toHomotopyCategory_map_homMk_toTruncated f)).trans
+          (h.trans (toHomotopyCategory_map_homMk_toTruncated g).symm))))
+  exact ⟨.ofTruncated h⟩
+
 /-- In a quasicategory, two vertices are isomorphic in the homotopy category exactly when an
 equivalence joins them. -/
 lemma nonempty_iso_mk_iff : Nonempty (mk x ≅ mk y) ↔ ∃ e : X.Edge x y, e.IsEquivalence := by
@@ -220,6 +234,13 @@ lemma nonempty_iso_mk_iff : Nonempty (mk x ≅ mk y) ↔ ∃ e : X.Edge x y, e.I
 end SSet.HomotopyCategory
 
 namespace SSet
+
+/-- In a quasicategory, any two consecutive edges have a composite. -/
+lemma Edge.exists_compStruct {X : SSet.{u}} [Quasicategory X] {x y z : X _⦋0⦌} (e : X.Edge x y)
+    (f : X.Edge y z) : ∃ g : X.Edge x z, Nonempty (Edge.CompStruct e f g) := by
+  obtain ⟨g, hg⟩ := HomotopyCategory.homMk_surjective
+    (HomotopyCategory.homMk e ≫ HomotopyCategory.homMk f)
+  exact ⟨g, (HomotopyCategory.homMk_comp_homMk_eq_iff _ _ _).1 hg.symm⟩
 
 /-- A map `f : X ⟶ Y` to a quasicategory is essentially surjective on homotopy categories exactly
 when every vertex of `Y` is joined by an equivalence to a vertex in the image of `f`. -/
