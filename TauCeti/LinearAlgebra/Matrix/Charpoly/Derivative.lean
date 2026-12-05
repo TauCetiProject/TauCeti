@@ -9,16 +9,14 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.RingTheory.Derivation.Determinant
 
 /-!
 # The derivative of a characteristic polynomial
 
-For a square matrix `A` whose entries are polynomials over a commutative ring, differentiating the
-Leibniz expansion of `det A` term by term gives Jacobi's formula
-`(det A)' = trace (adj A * A')`, where `A'` differentiates every entry (`Matrix.derivative_det`).
-
-Applied to the characteristic matrix `X • 1 - M` of a square matrix `M`, whose entrywise derivative
-is the identity, this gives `χ_M' = trace (adj (X • 1 - M))`
+Jacobi's formula `D (det A) = trace (adj A * D A)` for a derivation `D` (`Derivation.leibniz_det`),
+applied to the polynomial derivative and the characteristic matrix `X • 1 - M` of a square
+matrix `M`, whose entrywise derivative is the identity, gives `χ_M' = trace (adj (X • 1 - M))`
 (`Matrix.derivative_charpoly_eq_trace_adjugate`). The diagonal entries of the adjugate are the
 principal minors of order `n - 1`, so `χ_M'` is the sum over `v` of the characteristic polynomials
 of the principal submatrices of `M` obtained by deleting the row and the column of `v`:
@@ -26,7 +24,6 @@ of the principal submatrices of `M` obtained by deleting the row and the column 
 
 ## Main results
 
-* `Matrix.derivative_det`: Jacobi's formula `(det A)' = trace (adj A * A')` over a polynomial ring.
 * `Matrix.derivative_charpoly_eq_trace_adjugate`: `χ_M' = trace (adj (X • 1 - M))`.
 * `Matrix.derivative_charpoly`: `χ_M' = ∑_v χ_{M[V∖v]}`.
 
@@ -37,7 +34,8 @@ of the principal submatrices of `M` obtained by deleting the row and the column 
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
   result 2d, p. 11.
 
-The Leibniz-differentiation step in the proof of `Matrix.derivative_det` is adapted from
+The statement of `Matrix.derivative_charpoly` and its original Tau Ceti proof, which differentiated
+the Leibniz expansion of the determinant directly, are adapted from
 `ASGT.Matrix.derivative_charpoly` in `ASGT/GraphPolynomials/Characteristic.lean` of the project
 `lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 -/
@@ -49,21 +47,6 @@ open Polynomial Finset
 namespace Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- **Jacobi's formula over a polynomial ring.** The derivative of the determinant of a square
-matrix `A` of polynomials is `trace (adj A * A')`, where `A'` differentiates every entry of `A`. -/
-theorem derivative_det (A : Matrix n n R[X]) :
-    derivative A.det = (adjugate A * A.map derivative).trace := by
-  rw [← sum_det_updateCol_eq_trace_adjugate_mul, det_apply', map_sum]
-  simp_rw [det_apply' (updateCol A _ _), sum_comm (γ := n), ← mul_sum]
-  refine sum_congr rfl fun σ _ ↦ ?_
-  rw [derivative_intCast_mul, derivative_prod_finset]
-  congr 1
-  refine sum_congr rfl fun j _ ↦ ?_
-  -- In the `j`-th term only the factor from column `j` is differentiated.
-  rw [← prod_erase_mul _ _ (mem_univ j), updateCol_self, map_apply]
-  congr 1
-  exact prod_congr rfl fun i hi ↦ by rw [updateCol_ne (ne_of_mem_erase hi)]
 
 /-- The entrywise derivative of the characteristic matrix is the identity matrix. -/
 @[simp]
@@ -77,7 +60,9 @@ theorem map_derivative_charmatrix (M : Matrix n n R) : M.charmatrix.map derivati
 characteristic matrix `X • 1 - M`. -/
 theorem derivative_charpoly_eq_trace_adjugate (M : Matrix n n R) :
     derivative M.charpoly = M.charmatrix.adjugate.trace := by
-  rw [charpoly, derivative_det, map_derivative_charmatrix, Matrix.mul_one]
+  have h : ⇑(derivative' : Derivation R R[X] R[X]) = derivative := rfl
+  rw [charpoly, ← derivative'_apply, Derivation.leibniz_det, h, map_derivative_charmatrix,
+    Matrix.mul_one]
 
 /-- **The derivative of a characteristic polynomial.** For a square matrix `M` over a commutative
 ring, `χ_M'` is the sum over the indices `v` of the characteristic polynomials of the principal
