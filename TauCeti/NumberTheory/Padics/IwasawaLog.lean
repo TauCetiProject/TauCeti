@@ -60,6 +60,9 @@ from `log_p` only through its value at `p`.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
+* `TauCeti.norm_pow_eq_norm_natCast_zpow_of_admissible` and `TauCeti.mul_eq_mul_of_admissible`:
+  an admissible pair `(N, m)` of `x` has `‖x‖ ^ N = ‖p‖ ^ m`, so the ratio `m / N` depends only
+  on `x`.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
@@ -259,8 +262,9 @@ section Construction
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
 
-/-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)`. -/
-private theorem norm_pow_eq_of_admissible {x : K} {N : ℕ} {m : ℤ}
+/-- The norm relation `‖x‖ ^ N = ‖p‖ ^ m` of an admissible pair `(N, m)` of `x`, that is, one with
+`‖x ^ N p ^ (-m) - 1‖ < 1`. -/
+theorem norm_pow_eq_norm_natCast_zpow_of_admissible {x : K} {N : ℕ} {m : ℤ}
     (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) : ‖x‖ ^ (N : ℤ) = ‖(p : K)‖ ^ m := by
   have : IsUltrametricDist K := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   have hu : ‖x ^ N * (p : K) ^ (-m)‖ = 1 :=
@@ -269,8 +273,9 @@ private theorem norm_pow_eq_of_admissible {x : K} {N : ℕ} {m : ℤ}
     mul_inv_eq_one₀ (zpow_ne_zero _ (norm_ne_zero_iff.mpr natCast_p_ne_zero))] at hu
   rw [zpow_natCast, hu]
 
-/-- Two admissible pairs `(N, m)` and `(N', m')` of the same element satisfy `m N' = m' N`. -/
-private theorem mul_eq_mul_of_admissible {x : K} {N N' : ℕ} {m m' : ℤ}
+/-- Two admissible pairs `(N, m)` and `(N', m')` of the same element satisfy `m N' = m' N`, so the
+ratio `m / N` depends only on the element. -/
+theorem mul_eq_mul_of_admissible {x : K} {N N' : ℕ} {m m' : ℤ}
     (h : ‖x ^ N * (p : K) ^ (-m) - 1‖ < 1) (h' : ‖x ^ N' * (p : K) ^ (-m') - 1‖ < 1) :
     m * N' = m' * N := by
   have hp1 : ‖(p : K)‖ ≠ 1 := by
@@ -278,7 +283,8 @@ private theorem mul_eq_mul_of_admissible {x : K} {N N' : ℕ} {m m' : ℤ}
     exact (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt)).ne
   refine zpow_right_injective₀ (norm_pos_iff.mpr natCast_p_ne_zero) hp1
     (?_ : ‖(p : K)‖ ^ (m * N') = ‖(p : K)‖ ^ (m' * N))
-  rw [zpow_mul, zpow_mul, ← norm_pow_eq_of_admissible h, ← norm_pow_eq_of_admissible h',
+  rw [zpow_mul, zpow_mul, ← norm_pow_eq_norm_natCast_zpow_of_admissible h,
+    ← norm_pow_eq_norm_natCast_zpow_of_admissible h',
     ← zpow_mul, ← zpow_mul, mul_comm]
 
 omit [Fact p.Prime] [NormedAlgebra ℚ_[p] K] in
