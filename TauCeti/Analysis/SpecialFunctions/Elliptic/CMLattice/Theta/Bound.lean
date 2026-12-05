@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Finite
 
 /-!
@@ -17,7 +17,7 @@ The translated theta function `PeriodPair.translatedTheta L t` of a period pair 
 Using its invariance under changes of period basis and lattice translates of `t` and its
 uniform bound over the torsion points of finitely many lattices
 (`PeriodPair.exists_norm_twistedTranslate_translatedTheta_le_of_finite`, in
-`Weierstrass/TranslatedTheta.lean`), this file shows that at a CM point it depends only on the
+`Weierstrass/TranslatedTheta/Basic.lean`), this file shows that at a CM point it depends only on the
 lattice, and proves a uniform archimedean bound over all normalised CM lattices for a fixed
 discriminant `-d` with `d ≡ 7 mod 8`.
 
