@@ -54,7 +54,7 @@ indecomposability of the left ideal it generates.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
 * `Prod.isPrimitiveIdempotent_one_zero` and `Prod.isPrimitiveIdempotent_zero_one`: `(1, 0)` and
-  `(0, 1)` are primitive in `R × S` when the corresponding factor is a domain.
+  `(0, 1)` are primitive in `R × S` when `1` is primitive in the corresponding factor.
 
 ## Implementation notes
 
@@ -422,20 +422,21 @@ theorem isIdempotentElem_zero_one [Semiring R] [Semiring S] :
     IsIdempotentElem ((0, 1) : R × S) := by
   simp [IsIdempotentElem]
 
-/-- `(1, 0)` is a primitive idempotent of `R × S` when `R` is a domain: the only idempotents
-below it are `0` and itself, since `R` has only the idempotents `0` and `1`. -/
-theorem isPrimitiveIdempotent_one_zero [Ring R] [IsDomain R] [Ring S] :
-    IsPrimitiveIdempotent ((1, 0) : R × S) :=
-  isPrimitiveIdempotent_of_eq_zero_or_eq isIdempotentElem_one_zero (by simp [Prod.ext_iff])
-    fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
+/-- `(1, 0)` is a primitive idempotent of `R × S` when `1` is primitive in `R`: an idempotent
+below `(1, 0)` is `(f, 0)` with `f` an idempotent of `R`. -/
+theorem isPrimitiveIdempotent_one_zero [Ring R] [Semiring S]
+    (h : IsPrimitiveIdempotent (1 : R)) : IsPrimitiveIdempotent ((1, 0) : R × S) :=
+  isPrimitiveIdempotent_of_eq_zero_or_eq isIdempotentElem_one_zero
+    (fun h0 ↦ h.ne_zero congr(Prod.fst $h0)) fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
       obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
-      rcases IsIdempotentElem.iff_eq_zero_or_one.1 (Prod.ext_iff.1 hx.eq).1 with rfl | rfl <;>
-        simp
+      have hx₁ : IsIdempotentElem x₁ := (Prod.ext_iff.1 hx.eq).1
+      rcases h.eq_zero_or_eq hx₁ (one_mul x₁) (mul_one x₁) with rfl | rfl <;> simp
 
-/-- `(0, 1)` is a primitive idempotent of `R × S` when `S` is a domain, by swapping the factors. -/
-theorem isPrimitiveIdempotent_zero_one [Ring R] [Ring S] [IsDomain S] :
-    IsPrimitiveIdempotent ((0, 1) : R × S) := by
-  simpa using (isPrimitiveIdempotent_one_zero (R := S) (S := R)).map
+/-- `(0, 1)` is a primitive idempotent of `R × S` when `1` is primitive in `S`, by swapping the
+factors. -/
+theorem isPrimitiveIdempotent_zero_one [Semiring R] [Ring S]
+    (h : IsPrimitiveIdempotent (1 : S)) : IsPrimitiveIdempotent ((0, 1) : R × S) := by
+  simpa using (isPrimitiveIdempotent_one_zero (S := R) h).map
     (RingEquiv.prodComm (R := S) (S := R))
 
 end Prod

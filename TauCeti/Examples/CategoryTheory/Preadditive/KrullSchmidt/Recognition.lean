@@ -115,8 +115,10 @@ example : ∃ hf : CompleteOrthogonalIdempotents (![End.of ((1, 0) : k × k),
       by rw [hφ, hφ, ← map_add, ← map_one φ]; congr 1; ext <;> simp⟩
   refine ⟨hf, fun i ↦ ?_⟩
   fin_cases i
-  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_one_zero).map φ).isLocalRing_corner
-  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_zero_one).map φ).isLocalRing_corner
+  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_one_zero isPrimitiveIdempotent_one).map
+      φ).isLocalRing_corner
+  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_zero_one isPrimitiveIdempotent_one).map
+      φ).isLocalRing_corner
 
 /-- **The idempotent `(1, 0)` does not split in the one-object category on `k × k`**: a splitting
 `i ≫ p = 𝟙`, `p ≫ i = (1, 0)` would make `(1, 0)` invertible, since `k × k` is commutative. So
