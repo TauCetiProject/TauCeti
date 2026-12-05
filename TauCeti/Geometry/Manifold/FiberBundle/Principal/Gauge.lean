@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
+import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
 # The gauge group of a principal bundle
@@ -69,13 +70,18 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
 **Stabilizers.** A constant gauge function `c` in the centre of `G` fixes every connection form,
 `Φ_c^* A = A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`):
-`Ad(c⁻¹)` is the identity and `c^* θ = 0`. For a commutative group, `Φ_u^* A = A + u^* θ`, and
+`Ad(c⁻¹)` is the identity and `c^* θ = 0`. More generally, a locally constant gauge function `u`
+takes its values in the centralizer `C_G(G⁰)` of the identity component
+(`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`), on
+which the adjoint action is trivial, so it fixes every connection form
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`). For
+a commutative group, `Φ_u^* A = A + u^* θ`, and
 `u^* θ` vanishes exactly when `u` is locally constant
 (`TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`), so the gauge functions fixing a connection
 are the locally constant ones
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff`). Such a gauge function
-is constant along the fibres
-(`TauCeti.PrincipalBundle.apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative`), so over a
+has central values, so it is constant along the fibres
+(`TauCeti.PrincipalBundle.apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative`), and over a
 preconnected base it is constant
 (`TauCeti.PrincipalBundle.exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant`). Hence the
 stabilizer of every connection is the group of constant gauge functions, a copy of `G`
@@ -112,6 +118,9 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   pullback of tensorial forms is a right action of the gauge group.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`:
   constant central gauge functions fix every connection form.
+* `TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant` and
+  `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`:
+  locally constant gauge functions take values in `C_G(G⁰)` and fix every connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
   a commutative group over a preconnected base, the stabilizer of a connection form is the group of
   constant gauge functions.
@@ -677,19 +686,23 @@ variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
   [ContMDiffFiberBundle ∞ G P IB IG]
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- **A locally constant gauge function of a commutative group over a preconnected base is
-constant.** It is constant along the fibres, so it is the pullback of a function on the base,
-which is locally constant because the projection is a quotient map. -/
-theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [IsMulCommutative G]
-    [PreconnectedSpace B] {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
-    (hlc : IsLocallyConstant u) : ∃ c : G, u = fun _ ↦ c := by
+/-- **A locally constant gauge function with central values over a preconnected base is
+constant.** Central values make it constant along the fibres, `u(x · g) = g⁻¹ u(x) g = u(x)`, so
+it is the pullback of a function on the base, which is locally constant because the projection is
+a quotient map. For a commutative group every gauge function has central values. -/
+theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [PreconnectedSpace B]
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
+    (hZ : ∀ x, u x ∈ Subgroup.center G) : ∃ c : G, u = fun _ ↦ c := by
   -- Two points of a fibre differ by the right action, which does not change `u`.
   have hfib : ∀ x y : TotalSpace G P, x.proj = y.proj →
       u (ManifoldTotalSpace.homeomorph G P x) = u (ManifoldTotalSpace.homeomorph G P y) := by
     rintro ⟨b, p⟩ ⟨b', q⟩ (rfl : b = b')
     rw [← smul_division (G := G) p q]
-    exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu _ _).symm.trans
-      (congrArg u (ManifoldTotalSpace.smul_homeomorph _ _))
+    refine Eq.trans ?_ (congrArg u
+      (ManifoldTotalSpace.smul_homeomorph (op (division G p q)) (⟨b, p⟩ : TotalSpace G P)))
+    rw [apply_op_smul_of_mem_gaugeGroup hu, mul_assoc,
+      ← Subgroup.mem_center_iff.mp (hZ (ManifoldTotalSpace.homeomorph G P ⟨b, p⟩)),
+      inv_mul_cancel_left]
   obtain ⟨h, ⟨-, hh⟩, -⟩ :=
     ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq (contMDiff_of_mem_gaugeGroup hu) hfib
   -- The descended function is locally constant, since `π` is a quotient map.
@@ -703,6 +716,25 @@ theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [IsMulCommutative
   obtain ⟨y, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
   rw [← hh y, hc]
   rfl
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **A locally constant gauge function takes values in the centralizer of the identity
+component.** Along the fibre through `x`, the map `g ↦ u(x · g) = g⁻¹ u(x) g` is locally constant,
+hence constant on the identity component `G⁰`, so `u(x)` commutes with `G⁰`. This centralizer is
+the kernel of the adjoint action
+(`TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one`). -/
+theorem apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (hlc : IsLocallyConstant u)
+    (x : ManifoldTotalSpace G P) : u x ∈ Subgroup.centralizer (connectedComponent (1 : G)) := by
+  refine Subgroup.mem_centralizer_iff.mpr fun g hg ↦ ?_
+  have hcont : Continuous fun g : G ↦ op g • x :=
+    ((contMDiff_op_smul (IB := IB) (IG := IG) (n := ∞)).comp
+      (contMDiff_const.prodMk contMDiff_id)).continuous
+  have h := (hlc.comp_continuous hcont).apply_eq_of_isPreconnected
+    isPreconnected_connectedComponent hg mem_connectedComponent
+  simp only [comp_apply, op_one, one_smul, apply_op_smul_of_mem_gaugeGroup hu] at h
+  calc g * u x = g * (g⁻¹ * u x * g) := by rw [h]
+    _ = u x * g := by group
 
 namespace IsConnectionForm
 
@@ -724,6 +756,27 @@ theorem mpullback_gaugeMap_const_eq_self_of_mem_center (hA : IsConnectionForm A)
   simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
     h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
 
+/-- **Locally constant gauge functions fix every connection form.** In
+`Φ_u^* A = Ad(u⁻¹) A + u^* θ`, the adjoint action of `u(x)⁻¹` is trivial because `u(x)` centralizes
+the identity component of `G`
+(`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`), and
+`u^* θ = 0`. No commutativity of `G` is needed. -/
+theorem mpullback_gaugeMap_eq_self_of_isLocallyConstant [FiniteDimensional ℝ EG]
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (hlc : IsLocallyConstant u) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A =
+      A := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply (contMDiff_of_mem_gaugeGroup hu) x v
+  rw [(mpullback_leftMaurerCartanForm_eq_zero_iff (contMDiff_of_mem_gaugeGroup hu)).2 hlc,
+    (Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one _).2
+      (inv_mem (apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant hu hlc x))] at h
+  -- `Ad(u(x)⁻¹)` is the identity of `GroupLieAlgebra IG G`, whose elements are those of the fibre
+  -- `EG` only by definition, so `id_apply` is stated there.
+  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
+    h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
+
 /-- **The gauge functions fixing a connection, for a commutative group**: `Φ_u^* A = A` exactly
 when `u` is locally constant, since `Φ_u^* A = A + u^* θ`. -/
 theorem mpullback_gaugeMap_eq_self_iff [IsMulCommutative G] (hA : IsConnectionForm A)
@@ -740,7 +793,8 @@ theorem mpullback_gaugeMap_eq_self_iff_exists_eq_const [IsMulCommutative G] [Pre
     SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A = A ↔
       ∃ c : G, u = fun _ ↦ c := by
   rw [hA.mpullback_gaugeMap_eq_self_iff (contMDiff_of_mem_gaugeGroup hu)]
-  refine ⟨exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant hu, ?_⟩
+  refine ⟨fun hlc ↦ exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant hu hlc
+    fun x ↦ Subgroup.mem_center_iff.mpr fun g ↦ mul_comm' g (u x), ?_⟩
   rintro ⟨c, rfl⟩
   exact IsLocallyConstant.const c
 
