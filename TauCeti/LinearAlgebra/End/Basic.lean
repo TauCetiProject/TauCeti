@@ -10,9 +10,14 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Algebra.Equiv
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Basic facts about module endomorphisms
@@ -34,6 +39,10 @@ A finite nontrivial module has more than one endomorphism (`Module.End.one_lt_na
 
 Of two endomorphisms conjugate by a linear equivalence, one squares to `κ • 1` exactly when the
 other does (`Module.End.mul_self_eq_smul_one_iff_of_forall_apply_eq`).
+
+In a torsion-free module over a linearly ordered commutative ring, two vectors `v`, `w`, not both
+zero, that an endomorphism `B` rotates as `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0` are
+linearly independent (`TauCeti.linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul`).
 
 Scalar restriction of endomorphisms is packaged as a ring homomorphism, with identity, product,
 power and nilpotence compatibility (`Module.End.restrictScalarsRingHom`).
@@ -87,6 +96,29 @@ theorem injective_one_sub_of_pow_eq_smul_one {A M : Type*} [CommRing A] [IsDomai
     rw [sub_smul, one_smul]
     simpa [h] using hn
   exact (smul_eq_zero.mp hmv).resolve_left (sub_ne_zero.mpr hm.symm)
+
+/-- **Rotation pairs are linearly independent.** Over a commutative domain `K` in which a sum of
+two squares vanishes only when both terms do, if an endomorphism `B` of a torsion-free `K`-module
+satisfies `B v = -ω • w` and `B w = ω • v` with `ω ≠ 0`, and `v`, `w` are not both zero, then `v`
+and `w` are linearly independent. -/
+theorem linearIndependent_pair_of_apply_eq_neg_smul_of_apply_eq_smul {K E : Type*} [CommRing K]
+    [IsDomain K] [AddCommGroup E] [Module K E] [Module.IsTorsionFree K E]
+    (hsq : ∀ a b : K, a ^ 2 + b ^ 2 = 0 → a = 0 ∧ b = 0)
+    {B : E →ₗ[K] E} {ω : K} {v w : E} (hv : B v = -ω • w)
+    (hw : B w = ω • v) (hω : ω ≠ 0) (hvw : ¬ (v = 0 ∧ w = 0)) : LinearIndependent K ![v, w] := by
+  refine LinearIndependent.pair_iff.2 fun a b hab ↦ ?_
+  -- Applying `B` to `a • v + b • w = 0` gives `ω • (b • v - a • w) = 0`, and `ω` cancels.
+  have h1 : ω • (b • v - a • w) = 0 := by
+    have hB := congrArg B hab
+    simp only [map_add, map_smul, hv, hw, map_zero] at hB
+    linear_combination (norm := module) hB
+  have h2 : b • v - a • w = 0 := (smul_eq_zero_iff_right hω).mp h1
+  -- Hence `(a ^ 2 + b ^ 2) • v = 0` and `(a ^ 2 + b ^ 2) • w = 0`, which forces `a = b = 0`.
+  have hv0 : (a ^ 2 + b ^ 2) • v = 0 := by linear_combination (norm := module) a • hab + b • h2
+  have hw0 : (a ^ 2 + b ^ 2) • w = 0 := by linear_combination (norm := module) b • hab - a • h2
+  by_contra hne
+  have hab2 : a ^ 2 + b ^ 2 ≠ 0 := fun h ↦ hne (hsq a b h)
+  exact hvw ⟨(smul_eq_zero_iff_right hab2).mp hv0, (smul_eq_zero_iff_right hab2).mp hw0⟩
 
 end TauCeti
 
