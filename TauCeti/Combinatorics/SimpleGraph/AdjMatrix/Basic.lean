@@ -56,6 +56,8 @@ spectra under adding edges rest on this decomposition.
   `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+* `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
+  inner dimension.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -193,6 +195,14 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     {d : ℕ} (hd : G.IsRegularOfDegree d) :
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
+
+/-- The product of two all-ones matrices is the all-ones matrix scaled by the inner dimension:
+`J J = n J`. -/
+theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSemiring R] :
+    Matrix.of (fun (_ : l) (_ : m) ↦ (1 : R)) * Matrix.of (fun (_ : m) (_ : n) ↦ (1 : R)) =
+      (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext
+  simp [Matrix.mul_apply]
 
 /-! ### Small minors -/
 

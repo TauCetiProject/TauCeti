@@ -117,8 +117,17 @@ theorem srgClass_eq_two_iff : G.srgClass x y = 2 ↔ x ≠ y ∧ ¬G.Adj x y := 
   split_ifs with h h' <;> simp_all
 
 /-- Every vertex is in class `0` with itself. -/
+@[simp]
 theorem srgClass_self (x : V) : G.srgClass x x = 0 :=
   srgClass_eq_zero_iff.2 rfl
+
+/-- An edge is in class `1`. -/
+theorem srgClass_of_adj (h : G.Adj x y) : G.srgClass x y = 1 :=
+  srgClass_eq_one_iff.2 h
+
+/-- A pair of distinct nonadjacent vertices is in class `2`. -/
+theorem srgClass_of_ne_of_not_adj (hne : x ≠ y) (h : ¬G.Adj x y) : G.srgClass x y = 2 :=
+  srgClass_eq_two_iff.2 ⟨hne, h⟩
 
 /-- The classes are symmetric. -/
 theorem srgClass_comm (x y : V) : G.srgClass x y = G.srgClass y x := by
@@ -144,6 +153,19 @@ theorem adjMat_srgClass_two : adjMat G.srgClass 2 = Gᶜ.adjMatrix ℝ := by
 
 /-! ### The Bose–Mesner algebra -/
 
+/-- The identity lies in the Bose–Mesner algebra of the classes of a graph. -/
+theorem one_mem_bmAlgebra_srgClass : (1 : Matrix V V ℝ) ∈ bmAlgebra G.srgClass := by
+  simpa using adjMat_mem_bmAlgebra G.srgClass 0
+
+/-- The adjacency matrix lies in the Bose–Mesner algebra of the classes of a graph. -/
+theorem adjMatrix_mem_bmAlgebra_srgClass : G.adjMatrix ℝ ∈ bmAlgebra G.srgClass := by
+  simpa using adjMat_mem_bmAlgebra G.srgClass 1
+
+/-- The all-ones matrix lies in the Bose–Mesner algebra of the classes of a graph. -/
+theorem of_one_mem_bmAlgebra_srgClass :
+    (of fun _ _ ↦ (1 : ℝ) : Matrix V V ℝ) ∈ bmAlgebra G.srgClass :=
+  matrixOf_mem_bmAlgebra G.srgClass fun _ ↦ 1
+
 /-- The Bose–Mesner algebra of the classes of a graph is the real span of the identity, the
 adjacency matrix and the all-ones matrix. -/
 theorem bmAlgebra_srgClass :
@@ -166,10 +188,8 @@ theorem bmAlgebra_srgClass :
     · simpa using hA
     · exact h2 ▸ sub_mem (sub_mem hJ h1) hA
   · simp only [S, Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe]
-    refine ⟨?_, ?_, ?_⟩
-    · simpa using adjMat_mem_bmAlgebra G.srgClass 0
-    · simpa using adjMat_mem_bmAlgebra G.srgClass 1
-    · exact matrixOf_mem_bmAlgebra G.srgClass fun _ ↦ 1
+    exact ⟨one_mem_bmAlgebra_srgClass, adjMatrix_mem_bmAlgebra_srgClass,
+      of_one_mem_bmAlgebra_srgClass⟩
 
 variable [Fintype V] {n k ℓ μ : ℕ}
 
@@ -178,12 +198,9 @@ and `J` (`SimpleGraph.bmAlgebra_srgClass`), is closed under multiplication. -/
 theorem IsSRGWith.mul_mem_bmAlgebra_srgClass (h : G.IsSRGWith n k ℓ μ) {M N : Matrix V V ℝ}
     (hM : M ∈ bmAlgebra G.srgClass) (hN : N ∈ bmAlgebra G.srgClass) :
     M * N ∈ bmAlgebra G.srgClass := by
-  have h1 : (1 : Matrix V V ℝ) ∈ bmAlgebra G.srgClass := by
-    simpa using adjMat_mem_bmAlgebra G.srgClass 0
-  have hA : G.adjMatrix ℝ ∈ bmAlgebra G.srgClass := by
-    simpa using adjMat_mem_bmAlgebra G.srgClass 1
-  have hJ : (of fun _ _ ↦ 1 : Matrix V V ℝ) ∈ bmAlgebra G.srgClass :=
-    matrixOf_mem_bmAlgebra G.srgClass fun _ ↦ 1
+  have h1 := one_mem_bmAlgebra_srgClass (G := G)
+  have hA := adjMatrix_mem_bmAlgebra_srgClass (G := G)
+  have hJ := of_one_mem_bmAlgebra_srgClass (G := G)
   -- It suffices to check the products of two of the generators `I`, `A`, `J`.
   rw [bmAlgebra_srgClass] at hM hN
   have hmul := Submodule.mul_mem_mul hM hN
@@ -205,11 +222,7 @@ theorem IsSRGWith.mul_mem_bmAlgebra_srgClass (h : G.IsSRGWith n k ℓ μ) {M N :
   · simpa using hJ
   · rw [h.regular.of_one_mul_adjMatrix]
     exact Submodule.smul_mem _ _ hJ
-  · have hJJ : (of fun _ _ ↦ (1 : ℝ)) * (of fun _ _ ↦ (1 : ℝ) : Matrix V V ℝ) =
-        (Fintype.card V : ℝ) • of fun _ _ ↦ (1 : ℝ) := by
-      ext v w
-      simp [Matrix.mul_apply]
-    rw [hJJ]
+  · rw [of_one_mul_of_one]
     exact Submodule.smul_mem _ _ hJ
 
 /-! ### Strongly regular graphs and schemes with two classes -/
@@ -226,8 +239,8 @@ theorem IsSRGWith.isAssocScheme_srgClass (h : G.IsSRGWith n k ℓ μ) (htop : G 
     obtain ⟨c, d, hcd, hncd⟩ := ne_top_iff_exists_not_adj.1 htop
     fin_cases i
     · exact ⟨a, a, srgClass_self a⟩
-    · exact ⟨a, b, srgClass_eq_one_iff.2 hab⟩
-    · exact ⟨c, d, srgClass_eq_two_iff.2 ⟨hcd, hncd⟩⟩
+    · exact ⟨a, b, srgClass_of_adj hab⟩
+    · exact ⟨c, d, srgClass_of_ne_of_not_adj hcd hncd⟩
   card_eq i j x y x' y' hxy := by
     -- The entries of `A_i A_j` are constant on the classes, and they count the `z` in question.
     have hmem := h.mul_mem_bmAlgebra_srgClass (adjMat_mem_bmAlgebra G.srgClass i)
@@ -274,7 +287,7 @@ theorem IsSRGWith.intersectionNumber_srgClass_one_one (h : G.IsSRGWith n k ℓ �
   · have := hS.adjMat_mul_adjMat_apply 1 1 a a
     rw [adjMat_srgClass_one, adjMatrix_mul_self_apply_self, srgClass_self, h.regular a] at this
     simpa using this.symm
-  · simpa [srgClass_eq_one_iff.2 hab, h.of_adj a b hab] using key a b
-  · simpa [srgClass_eq_two_iff.2 ⟨hcd, hncd⟩, h.of_not_adj hcd hncd] using key c d
+  · simpa [srgClass_of_adj hab, h.of_adj a b hab] using key a b
+  · simpa [srgClass_of_ne_of_not_adj hcd hncd, h.of_not_adj hcd hncd] using key c d
 
 end SimpleGraph
