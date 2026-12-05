@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.Ext.Total
 # Yoneda powers in total Ext groups
 
 Using the graded Yoneda `Ring` structure on `TotalExt.{w} X X` induced by
-`CategoryTheory.Abelian.TotalExt.gRing` in `TauCeti.Algebra.Homology.Ext.Total`, this file proves
+`CategoryTheory.Abelian.Ext.gRing` in `TauCeti.Algebra.Homology.Ext.Total`, this file proves
 intertwining, weighted-commutation, exact-functor compatibility, and homogeneous-composition
 formulas for Yoneda powers `x ^ n`.
 
@@ -59,7 +59,8 @@ namespace TotalExt
 /-- The `n`-th Yoneda power of `mk₀ f.asHom` for `f : End X` is `mk₀ (f ^ n).asHom`. -/
 theorem mk₀_pow {X : C} (f : End X) (n : ℕ) :
     (mk₀ f.asHom : TotalExt.{w} X X) ^ n = mk₀ (f ^ n).asHom := by
-  simpa [mk₀RingHom_apply, ← MulOpposite.op_pow] using (map_pow (mk₀RingHom X) (.op f) n).symm
+  simpa [mk₀RingHom_apply, ← MulOpposite.op_pow] using
+    (_root_.map_pow (mk₀RingHom X) (.op f) n).symm
 
 /-- **Intertwining of Yoneda powers.** If `comp x u = comp u y` across possibly distinct objects
 `X, Y`, then `comp (x ^ n) u = comp u (y ^ n)` for every `n`. For `X = Y`, this reduces to
@@ -127,12 +128,10 @@ theorem comp_map_comp_pow_eq {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt
     {β : TotalExt.{w'} (G.obj Y) Y'} (hα : comp x' α = comp α (map G x))
     (hπ : comp α (comp (map G π) β) = π') (n : ℕ) :
     comp α (comp (map G (comp (x ^ n) π)) β) = comp (x' ^ n) π' := by
-  have hpow : map G (x ^ n) = map G x ^ n := by
-    simpa only [mapRingHom_apply] using map_pow (mapRingHom G X) x n
   calc comp α (comp (map G (comp (x ^ n) π)) β)
       = comp α (comp (comp (map G (x ^ n)) (map G π)) β) := by rw [map_comp]
     _ = comp (comp α (map G x ^ n)) (comp (map G π) β) := by
-        rw [hpow]
+        rw [map_pow]
         simp only [comp_assoc]
     _ = comp (comp (x' ^ n) α) (comp (map G π) β) := by rw [← pow_comp_eq_comp_pow hα n]
     _ = comp (x' ^ n) (comp α (comp (map G π) β)) := by simp only [comp_assoc]

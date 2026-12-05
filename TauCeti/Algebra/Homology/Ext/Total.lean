@@ -22,7 +22,7 @@ diagram order: `comp x y` is `x` followed by `y`. It is associative and unital, 
 become products with classes of degree zero and degrees need no tracking.
 
 On endomorphism groups `TotalExt X X`, the Yoneda product gives `fun n : ℕ ↦ Ext X X n` a graded
-ring structure (`CategoryTheory.Abelian.TotalExt.gRing`), inducing the `Ring` structure on
+ring structure (`CategoryTheory.Abelian.Ext.gRing`), inducing the `Ring` structure on
 `TotalExt X X` via `DirectSum.ring`, with degree-zero ring homomorphism
 `CategoryTheory.Abelian.TotalExt.mk₀RingHom`.
 
@@ -130,6 +130,12 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+end TotalExt
+
+namespace Ext
+
+variable {X Y Z : C}
+
 /-- `GradedMonoid.mk` of a Yoneda composite `a.comp b hc` is independent of the chosen target
 degree equality `hc : i + j = c`. -/
 theorem gradedMonoid_mk_comp_eq {i j c c' : ℕ} (a : Ext.{w} X Y i) (b : Ext.{w} Y Z j)
@@ -156,19 +162,19 @@ noncomputable instance gRing : DirectSum.GRing (fun n : ℕ ↦ Ext.{w} X X n) :
       exact (gradedMonoid_mk_comp_eq (a.comp b rfl) c rfl (add_assoc i j k)).trans
         (congrArg (GradedMonoid.mk _) (Ext.comp_assoc a b c rfl rfl (add_assoc i j k))))
 
-/-- The graded multiplication of `TotalExt.gRing` is Yoneda composition `Ext.comp`. -/
+/-- The graded multiplication of `Ext.gRing` is Yoneda composition `Ext.comp`. -/
 @[simp]
 theorem gRing_gMul {i j : ℕ} (a : Ext.{w} X X i) (b : Ext.{w} X X j) :
     GradedMonoid.GMul.mul (A := fun n : ℕ ↦ Ext.{w} X X n) a b = a.comp b rfl :=
   (TauCeti.DirectSum.gRingOfMul_gMul a b).trans (Ext.bilinearComp_apply_apply ..)
 
-/-- The graded multiplicative identity of `TotalExt.gRing` is `Ext.mk₀ (𝟙 X)`. -/
+/-- The graded multiplicative identity of `Ext.gRing` is `Ext.mk₀ (𝟙 X)`. -/
 @[simp]
 theorem gRing_gOne :
     GradedMonoid.GOne.one (A := fun n : ℕ ↦ Ext.{w} X X n) = Ext.mk₀ (𝟙 X) :=
   TauCeti.DirectSum.gRingOfMul_gOne
 
-/-- The zeroth graded power in `TotalExt.gRing` is `Ext.mk₀ (𝟙 X)` (as graded monoid elements,
+/-- The zeroth graded power in `Ext.gRing` is `Ext.mk₀ (𝟙 X)` (as graded monoid elements,
 accounting for `0 • i = 0`). -/
 theorem gRing_gnpow_zero {i : ℕ} (a : Ext.{w} X X i) :
     GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) (0 • i)
@@ -177,7 +183,7 @@ theorem gRing_gnpow_zero {i : ℕ} (a : Ext.{w} X X i) :
   (GradedMonoid.GMonoid.gnpow_zero' (GradedMonoid.mk (A := fun n : ℕ ↦ Ext.{w} X X n) i a)).trans
     (congrArg (GradedMonoid.mk 0) gRing_gOne)
 
-/-- The `(n + 1)`-st graded power in `TotalExt.gRing` is Yoneda composition of the `n`-th graded
+/-- The `(n + 1)`-st graded power in `Ext.gRing` is Yoneda composition of the `n`-th graded
 power with `a`. -/
 @[simp]
 theorem gRing_gnpow_succ (n : ℕ) {i : ℕ} (a : Ext.{w} X X i) :
@@ -196,6 +202,12 @@ theorem gRing_gnpow_succ (n : ℕ) {i : ℕ} (a : Ext.{w} X X i) :
     exact gradedMonoid_mk_comp_eq _ a rfl (succ_nsmul i n).symm
   exact eq_of_heq (Sigma.ext_iff.mp h).right
 
+end Ext
+
+namespace TotalExt
+
+variable {X Y Z T : C}
+
 /-- Multiplication in `TotalExt.{w} X X` is Yoneda composition `TotalExt.comp`. -/
 theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
   induction x using DirectSum.induction_on with
@@ -206,11 +218,11 @@ theorem mul_eq_comp (x y : TotalExt.{w} X X) : x * y = comp x y := by
     | zero => simp
     | add y y' hy hy' => simp [mul_add, hy, hy']
     | of b y =>
-      rw [DirectSum.of_mul_of, gRing_gMul, comp_of_of x y rfl]
+      rw [DirectSum.of_mul_of, Ext.gRing_gMul, comp_of_of x y rfl]
 
 /-- The multiplicative identity in `TotalExt.{w} X X` is `mk₀ (𝟙 X)`. -/
 theorem one_eq_mk₀_id : (1 : TotalExt.{w} X X) = mk₀ (𝟙 X) := by
-  rw [DirectSum.one_def, gRing_gOne]
+  rw [DirectSum.one_def, Ext.gRing_gOne]
 
 /-- The degree-zero inclusion `(End X)ᵐᵒᵖ →+* TotalExt.{w} X X` sending `op f` to `mk₀ f.asHom`.
 The opposite ring appears because `TotalExt.comp` composes in diagram order whereas multiplication
@@ -271,6 +283,21 @@ noncomputable def mapRingHom (X : C) :
 
 @[simp]
 theorem mapRingHom_apply (x : TotalExt.{w} X X) : mapRingHom G X x = map G x := by rfl
+
+/-- An exact functor preserves the multiplicative identity in `TotalExt.{w} X X`. -/
+@[simp]
+theorem map_one : map G (1 : TotalExt.{w} X X) = 1 :=
+  _root_.map_one (mapRingHom G X)
+
+/-- An exact functor preserves multiplication in `TotalExt.{w} X X`. -/
+@[simp]
+theorem map_mul (x y : TotalExt.{w} X X) : map G (x * y) = map G x * map G y :=
+  _root_.map_mul (mapRingHom G X) x y
+
+/-- An exact functor preserves Yoneda powers in `TotalExt.{w} X X`. -/
+@[simp]
+theorem map_pow (x : TotalExt.{w} X X) (n : ℕ) : map G (x ^ n) = map G x ^ n :=
+  _root_.map_pow (mapRingHom G X) x n
 
 /-- The identity functor acts trivially on total Ext groups. Not a `simp` lemma, unlike
 Mathlib's `Ext.id_mapExactFunctor`: `TotalExt.map` is a bundled additive map, so `simp` first
