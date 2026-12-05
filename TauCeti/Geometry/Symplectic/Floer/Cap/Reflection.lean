@@ -63,6 +63,8 @@ raw cap of the reflected smooth cap (`TauCeti.Floer.RawCap.reflect_eq_vadd_homot
 
 * `TauCeti.Floer.RawCap.reflect_vadd`, `TauCeti.Floer.SphericalCapClass.reflect_vadd`: reflection
   reverses the glued sphere and the recapping class.
+* `TauCeti.Floer.RawCap.reflect_comp`, `TauCeti.Floer.SphericalCapClass.reflect_glue`: reflection
+  is natural for gluing a homotopy of loops.
 * `TauCeti.Floer.RawCap.reflect_bijective`, `TauCeti.Floer.SphericalCapClass.reflect_bijective`:
   reflection is a bijection.
 * `TauCeti.Floer.RawCap.reflect_reflect`, `TauCeti.Floer.SphericalCapClass.reflect_reflect`:
@@ -148,6 +150,19 @@ theorem reflect_vadd (a : Additive (π_ 2 X x)) (D : RawCap γ) :
   -- Casting a path keeps its values and commutes with concatenation, and so does `Path.map`.
   exact congrArg _ (Path.ext (by rw [Path.cast_coe, Path.map_trans, ← Path.cast_trans,
     Path.cast_coe]))
+
+/-- Reflection is natural for gluing a homotopy of loops `u` to a raw cap: the reflected glued cap
+is the reflected raw cap glued to `u` with every loop reversed. -/
+@[simp]
+theorem reflect_comp {γ₁ γ₂ : Ω X x} (u : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩)
+    (D : RawCap γ₂) :
+    reflect (u ≫ D) = u.map ⟨Path.symm, Path.continuous_symm⟩ ≫ reflect D := by
+  obtain ⟨P, rfl⟩ := Path.Homotopic.Quotient.mk_surjective D
+  obtain ⟨Q, rfl⟩ := Path.Homotopic.Quotient.mk_surjective u
+  rw [FundamentalGroupoid.comp_eq, FundamentalGroupoid.comp_eq, ← Path.Homotopic.Quotient.mk_trans,
+    reflect_mk, reflect_mk, ← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_trans]
+  -- Casting a path keeps its values and commutes with concatenation, and so does `Path.map`.
+  exact congrArg _ (Path.ext (by rw [Path.cast_coe, Path.map_trans]; rfl))
 
 /-- **Reflection negates the sphere by which two raw caps differ.** -/
 @[simp]
@@ -330,6 +345,15 @@ def reflect : SphericalCapClass ω c γ → SphericalCapClass ω c γ.symm :=
 @[simp]
 theorem reflect_mk (D : RawCap γ) : reflect (mk ω c D) = mk ω c D.reflect := by
   rw [mk_def, mk_def, reflect, Quotient.map'_mk'']
+
+/-- Reflection is natural for gluing a homotopy of loops `u` to a cap class: the reflected glued
+cap class is the reflected cap class glued to `u` with every loop reversed. -/
+@[simp]
+theorem reflect_glue {γ₁ γ₂ : Ω X x} (u : (⟨γ₁⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₂⟩)
+    (q : SphericalCapClass ω c γ₂) :
+    reflect (glue u q) = glue (u.map ⟨Path.symm, Path.continuous_symm⟩) (reflect q) := by
+  induction q using induction_on with
+  | h D => rw [glue_mk, reflect_mk, reflect_mk, glue_mk, RawCap.reflect_comp]
 
 /-- **Reflection negates the class by which two cap classes differ.** -/
 @[simp]
