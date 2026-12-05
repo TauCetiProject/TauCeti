@@ -62,9 +62,10 @@ theorem isMildSolutionOn_realOperator_sub_of_isMildSolution [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} {v : X} {u : ℝ → X} (hu : IsMildSolution S.generator v u)
     (b : ℝ → ℝ) {a c : ℝ} (ha : 0 ≤ a) :
     IsMildSolutionOn (fun t s ↦ S.realOperator (t - s)) b 0 u a c := by
-  refine isMildSolutionOn_iff.2 fun s t has hst _ ↦ ?_
+  refine isMildSolutionOn_iff.2 ⟨inferInstance, fun s t has hst _ ↦ ?_⟩
   have hs : 0 ≤ s := ha.trans has
   simp only [Pi.zero_apply, map_zero, smul_zero, intervalIntegral.integral_zero, add_zero]
+  refine ⟨intervalIntegrable_const, ?_⟩
   rw [hu.eq_realOperator (hs.trans hst), hu.eq_realOperator hs,
     ← S.realOperator_add_apply _ _ (sub_nonneg.2 hst) hs, sub_add_cancel]
 

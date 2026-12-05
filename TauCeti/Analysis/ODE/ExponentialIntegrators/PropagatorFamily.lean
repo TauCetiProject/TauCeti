@@ -127,8 +127,15 @@ theorem isMildSolutionOn_propagator {b : ℝ → ℝ} {F : ℝ → E → E} {x :
     (hP : IntegrableOn P (Icc a c)) (hf : IntegrableOn (fun r ↦ b r • F r (x r)) (Icc a c))
     (hx : ∀ r ∈ Icc a c, HasDerivWithinAt x (P r (x r) + b r • F r (x r)) (Icc a c) r) :
     IsMildSolutionOn (propagator P) b F x a c := by
-  refine isMildSolutionOn_iff.2 fun s t has hst htc ↦ ?_
+  refine isMildSolutionOn_iff.2 ⟨inferInstance, fun s t has hst htc ↦ ?_⟩
   have hs : s ∈ Icc a c := ⟨has, hst.trans htc⟩
+  have ht : t ∈ Icc a c := ⟨has.trans hst, htc⟩
+  have hsmul (r : ℝ) : b r • propagator P t r (F r (x r)) = propagator P t r (b r • F r (x r)) :=
+    (map_smul _ _ _).symm
+  refine ⟨?_, ?_⟩
+  · simp only [hsmul]
+    exact ((hf.continuousOn_clm_apply (continuousOn_propagator_right hP ht)
+      isCompact_Icc).mono_set (uIcc_subset_Icc hs ht)).intervalIntegrable
   have hxc : ContinuousOn x (Icc a c) := fun r hr ↦ (hx r hr).continuousWithinAt
   have hint : IntegrableOn (fun u ↦ P u (x u) + b u • F u (x u)) (Icc a c) :=
     (hP.clm_apply_continuousOn hxc isCompact_Icc).add hf
@@ -141,9 +148,8 @@ theorem isMildSolutionOn_propagator {b : ℝ → ℝ} {F : ℝ → E → E} {x :
     have hu' : u ∈ Ioo a c := Ioo_subset_Ioo (le_min hs.1 hr.1) (max_le hs.2 hr.2) hu
     exact ((hx u (Ioo_subset_Icc_self hu')).hasDerivAt
       (Icc_mem_nhds hu'.1 hu'.2)).hasDerivWithinAt
-  rw [eq_propagator_apply_add_integral hP hf hs ⟨has.trans hst, htc⟩ hxc heq]
-  congr 1
-  exact integral_congr fun r _ ↦ map_smul _ _ _
+  rw [eq_propagator_apply_add_integral hP hf hs ht hxc heq]
+  simp only [hsmul]
 
 /-! ### Constant linear parts -/
 

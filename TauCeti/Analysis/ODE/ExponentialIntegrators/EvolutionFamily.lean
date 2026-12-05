@@ -20,8 +20,9 @@ This file defines
   `s ≤ r ≤ t`, and `(t, s) ↦ U t s v` is continuous on `{s ≤ t}` for every `v`;
 * `TauCeti.ExponentialIntegrators.HasGrowthBound U M ω`: `‖U t s‖ ≤ M exp (ω (t - s))` for
   `s ≤ t`;
-* `TauCeti.ExponentialIntegrators.IsMildSolutionOn U b F x a c`: the variation-of-constants
-  identity `x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))` for `a ≤ s ≤ t ≤ c`.
+* `TauCeti.ExponentialIntegrators.IsMildSolutionOn U b F x a c`: on a complete space `E`, the
+  variation-of-constants identity `x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))` for
+  `a ≤ s ≤ t ≤ c`, with an interval integrable integrand.
 
 These notions cover bounded time-dependent linear parts and strongly continuous semigroups alike,
 and they are the setting of the error analysis of exponential integrators, whose constants
@@ -31,8 +32,9 @@ The main analytic result here is
 `TauCeti.ExponentialIntegrators.IsEvolutionFamily.continuousOn_apply`: under a growth bound, the
 integrand `r ↦ U t r (g r)` of a variation-of-constants formula is continuous on `[s, t]` for
 every `g` continuous there, although `U` is only strongly continuous. The trivial family
-`U t s = 1` is an evolution family, and for it, with `b = 1`, a mild solution is a solution of the
-integral equation `x t = x s + ∫ r in s..t, F r (x r)`
+`U t s = 1` is an evolution family, and for it, with `b = 1`, a mild solution on a Banach space is
+a solution of the integral equation `x t = x s + ∫ r in s..t, F r (x r)` with an interval
+integrable integrand
 (`TauCeti.ExponentialIntegrators.isMildSolutionOn_one_iff`).
 
 ## References
@@ -68,11 +70,18 @@ def HasGrowthBound (U : ℝ → ℝ → E →L[ℝ] E) (M ω : ℝ) : Prop :=
   ∀ s t, s ≤ t → ‖U t s‖ ≤ M * Real.exp (ω * (t - s))
 
 /-- `x` is a mild solution on `[a, c]` of the semilinear equation with evolution family `U`,
-scalar weight `b` and nonlinearity `F`: for `a ≤ s ≤ t ≤ c`,
-`x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))`. -/
+scalar weight `b` and nonlinearity `F`: for `a ≤ s ≤ t ≤ c`, the integrand
+`r ↦ b r • U t r (F r (x r))` is interval integrable on `[s, t]` and
+`x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))`.
+
+The predicate requires `E` to be complete and the integrand to be integrable, so the integral is
+never the default zero value assigned by Bochner integration to non-integrable functions or on
+incomplete spaces. -/
 def IsMildSolutionOn (U : ℝ → ℝ → E →L[ℝ] E) (b : ℝ → ℝ) (F : ℝ → E → E) (x : ℝ → E)
     (a c : ℝ) : Prop :=
-  ∀ s t, a ≤ s → s ≤ t → t ≤ c → x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))
+  CompleteSpace E ∧ ∀ s t, a ≤ s → s ≤ t → t ≤ c →
+    IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t ∧
+      x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r))
 
 variable {U V : ℝ → ℝ → E →L[ℝ] E} {M ω : ℝ}
 
@@ -83,8 +92,9 @@ theorem hasGrowthBound_iff :
 
 /-- The defining property of a mild solution. -/
 theorem isMildSolutionOn_iff {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ} :
-    IsMildSolutionOn U b F x a c ↔ ∀ s t, a ≤ s → s ≤ t → t ≤ c →
-      x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
+    IsMildSolutionOn U b F x a c ↔ CompleteSpace E ∧ ∀ s t, a ≤ s → s ≤ t → t ≤ c →
+      IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t ∧
+        x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
   Iff.rfl
 
 namespace IsEvolutionFamily
@@ -197,25 +207,37 @@ namespace IsMildSolutionOn
 
 variable {b : ℝ → ℝ} {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ}
 
+/-- A mild solution lives in a complete space. -/
+theorem completeSpace (hx : IsMildSolutionOn U b F x a c) : CompleteSpace E :=
+  hx.1
+
+/-- The variation-of-constants integrand of a mild solution is interval integrable. -/
+theorem intervalIntegrable (hx : IsMildSolutionOn U b F x a c) {s t : ℝ} (has : a ≤ s)
+    (hst : s ≤ t) (htc : t ≤ c) :
+    IntervalIntegrable (fun r ↦ b r • U t r (F r (x r))) volume s t :=
+  (hx.2 s t has hst htc).1
+
 /-- The variation-of-constants identity of a mild solution. -/
 theorem eq_add_integral (hx : IsMildSolutionOn U b F x a c) {s t : ℝ} (has : a ≤ s)
     (hst : s ≤ t) (htc : t ≤ c) :
     x t = U t s (x s) + ∫ r in s..t, b r • U t r (F r (x r)) :=
-  hx s t has hst htc
+  (hx.2 s t has hst htc).2
 
 /-- A mild solution on `[a, c]` is a mild solution on every subinterval. -/
 theorem mono {a' c' : ℝ} (hx : IsMildSolutionOn U b F x a c) (ha : a ≤ a') (hc : c' ≤ c) :
-    IsMildSolutionOn U b F x a' c' := fun s t has hst htc ↦
-  hx s t (ha.trans has) hst (htc.trans hc)
+    IsMildSolutionOn U b F x a' c' :=
+  ⟨hx.1, fun s t has hst htc ↦ hx.2 s t (ha.trans has) hst (htc.trans hc)⟩
 
 /-- Mild solutions depend only on the values of the family on `{(t, s) | s ≤ t}`. -/
 theorem congr (hx : IsMildSolutionOn U b F x a c) (h : ∀ s t, s ≤ t → V t s = U t s) :
-    IsMildSolutionOn V b F x a c := fun s t has hst htc ↦ by
-  rw [hx s t has hst htc, h s t hst]
-  congr 1
-  refine intervalIntegral.integral_congr fun r hr ↦ ?_
-  rw [uIcc_of_le hst] at hr
-  rw [h r t hr.2]
+    IsMildSolutionOn V b F x a c := by
+  refine ⟨hx.1, fun s t has hst htc ↦ ?_⟩
+  have hint : EqOn (fun r ↦ b r • V t r (F r (x r))) (fun r ↦ b r • U t r (F r (x r)))
+      (uIcc s t) := fun r hr ↦ by
+    rw [uIcc_of_le hst] at hr
+    simp only [h r t hr.2]
+  refine ⟨(hx.intervalIntegrable has hst htc).congr (hint.symm.mono uIoc_subset_uIcc), ?_⟩
+  rw [hx.eq_add_integral has hst htc, h s t hst, intervalIntegral.integral_congr hint]
 
 end IsMildSolutionOn
 
@@ -232,11 +254,15 @@ theorem hasGrowthBound_one : HasGrowthBound (fun _ _ ↦ (1 : E →L[ℝ] E)) 1 
   rw [zero_mul, Real.exp_zero, mul_one, ContinuousLinearMap.one_def]
   exact ContinuousLinearMap.norm_id_le
 
-/-- For the family `U t s = 1` and the weight `b = 1`, a mild solution is a solution of the
-integral equation `x t = x s + ∫ r in s..t, F r (x r)`. -/
-theorem isMildSolutionOn_one_iff {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ} :
+/-- On a Banach space, for the family `U t s = 1` and the weight `b = 1`, a mild solution is a
+solution of the integral equation `x t = x s + ∫ r in s..t, F r (x r)` with an interval integrable
+integrand. -/
+theorem isMildSolutionOn_one_iff [CompleteSpace E] {F : ℝ → E → E} {x : ℝ → E} {a c : ℝ} :
     IsMildSolutionOn (fun _ _ ↦ (1 : E →L[ℝ] E)) (fun _ ↦ 1) F x a c ↔
-      ∀ s t, a ≤ s → s ≤ t → t ≤ c → x t = x s + ∫ r in s..t, F r (x r) := by
+      ∀ s t, a ≤ s → s ≤ t → t ≤ c →
+        IntervalIntegrable (fun r ↦ F r (x r)) volume s t ∧
+          x t = x s + ∫ r in s..t, F r (x r) := by
   simp only [isMildSolutionOn_iff, one_apply_eq_self, one_smul]
+  exact and_iff_right ‹_›
 
 end TauCeti.ExponentialIntegrators
