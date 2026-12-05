@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Distribution.Annihilator
 import TauCeti.Geometry.Manifold.Distribution.Complement
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Projection.Interpolation
 
 /-!
 # Contact structures which agree to first order along a set
@@ -44,8 +45,9 @@ linear interpolation of forms is replaced by an interpolation of hyperplanes.
 * **The interpolation.** Choose a smooth line field `ℓ` complementary to `ξ₀`
   (`TauCeti.IsContMDiffDistribution.exists_isCompl`, which uses a Riemannian metric; this is why
   `M` is assumed Hausdorff and σ-compact). At each point `x`, the linear map which fixes `ξ₀ x` and
-  multiplies `ℓ x` by `s` carries `ξ₁ x` to a subspace `ξ_s x`. Then `ξ_1 = ξ₁`, `ξ_0 = ξ₀` wherever
-  `ℓ` is transverse to `ξ₁`, and `ξ_s x = ξ₀ x` for every `s` at the points `x` of `K`.
+  multiplies `ℓ x` by `s` (`Submodule.interpolationMap`) carries `ξ₁ x` to a subspace `ξ_s x`. Then
+  `ξ_1 = ξ₁`, `ξ_0 = ξ₀` wherever `ℓ` is transverse to `ξ₁`, and `ξ_s x = ξ₀ x` for every `s` at the
+  points `x` of `K`.
 * **Local defining forms.** If `α₀` and `α₁` define `ξ₀` and `ξ₁` near `x`, and `R` spans `ℓ` near
   `x` with `α₁(R) ≠ 0`, then `ξ_s` is the kernel of `(1 - s) α₁(R) α₀ + s α₀(R) α₁` near `x`. At a
   point of `K` the forms `α₁(R) α₀` and `α₀(R) α₁` have the same value and, since the Levi form of
@@ -82,107 +84,6 @@ open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
-/-! ### Linear algebra of the interpolation -/
-
-section LinearAlgebra
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] {p q : Submodule ℝ V}
-
-/-- For complementary subspaces `p` and `q`, the linear map `v ↦ v - (1 - s) π v`, where `π` is
-the projection onto `q` along `p`. It fixes `p` and multiplies `q` by `s`. -/
-private def interpolationMap (hpq : IsCompl p q) (s : ℝ) : V →ₗ[ℝ] V :=
-  LinearMap.id - (1 - s) • q.projection p hpq.symm
-
-private theorem interpolationMap_apply (hpq : IsCompl p q) (s : ℝ) (v : V) :
-    interpolationMap hpq s v = v - (1 - s) • q.projection p hpq.symm v :=
-  rfl
-
-private theorem interpolationMap_apply_of_mem (hpq : IsCompl p q) (s : ℝ) {v : V} (hv : v ∈ p) :
-    interpolationMap hpq s v = v := by
-  rw [interpolationMap_apply, q.projection_apply_right hpq.symm ⟨v, hv⟩, smul_zero, sub_zero]
-
-/-- The interpolation map fixes `p`, so it maps `p` onto itself. -/
-private theorem map_interpolationMap_self (hpq : IsCompl p q) (s : ℝ) :
-    p.map (interpolationMap hpq s) = p := by
-  ext v
-  refine ⟨?_, fun hv ↦ ⟨v, hv, interpolationMap_apply_of_mem hpq s hv⟩⟩
-  rintro ⟨w, hw, rfl⟩
-  rwa [interpolationMap_apply_of_mem hpq s hw]
-
-/-- At `s = 1` the interpolation map is the identity. -/
-private theorem interpolationMap_one (hpq : IsCompl p q) :
-    interpolationMap hpq 1 = LinearMap.id := by
-  simp [interpolationMap]
-
-/-- A nonzero vector of a complement `q` of `p` does not lie in `p`. -/
-private theorem notMem_of_isCompl (hpq : IsCompl p q) {r : V} (hrq : r ∈ q) (hr : r ≠ 0) :
-    r ∉ p :=
-  fun hrp ↦ hr ((Submodule.disjoint_def.1 hpq.disjoint) r hrp hrq)
-
-/-- For `V = p ⊕ ℝ r`, the projection onto `ℝ r` along `p` sends `w` to `c r` for some `c`, and a
-linear form with kernel `p` takes the value `c f₀(r)` at `w`. -/
-private theorem exists_projection_eq_smul (hpq : IsCompl p q) {f₀ : V →ₗ[ℝ] ℝ}
-    (hf₀ : LinearMap.ker f₀ = p) {r : V} (hq : q = ℝ ∙ r) (w : V) :
-    ∃ c : ℝ, q.projection p hpq.symm w = c • r ∧ f₀ w = c * f₀ r := by
-  have hmem : q.projection p hpq.symm w ∈ ℝ ∙ r := by
-    rw [← hq]
-    exact q.projection_apply_mem hpq.symm w
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hmem
-  have hp : w - q.projection p hpq.symm w ∈ LinearMap.ker f₀ :=
-    hf₀ ▸ q.sub_projection_mem hpq.symm w
-  rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at hp
-  exact ⟨c, hc.symm, by rw [hp, ← hc, map_smul, smul_eq_mul]⟩
-
-/-- **The kernel of the interpolated covector.** Let `V = p ⊕ ℝ r`, let `f₀` be a linear form with
-kernel `p` and let `f₁` be a linear form with `f₁ r ≠ 0`. Then the image of `ker f₁` under the
-interpolation map at `s` is the kernel of `(1 - s) f₁(r) f₀ + s f₀(r) f₁`. For `s = 0` it is `p`,
-and for `s = 1` it is `ker f₁`. -/
-private theorem mem_map_interpolationMap_iff (hpq : IsCompl p q) {f₀ f₁ : V →ₗ[ℝ] ℝ}
-    (hf₀ : LinearMap.ker f₀ = p) {r : V} (hq : q = ℝ ∙ r) (hr₁ : f₁ r ≠ 0) (s : ℝ) {v : V} :
-    v ∈ (LinearMap.ker f₁).map (interpolationMap hpq s) ↔
-      (1 - s) * (f₁ r * f₀ v) + s * (f₀ r * f₁ v) = 0 := by
-  -- Write `P` for the projection `q.projection p hpq.symm` onto `q` along `p`.
-  have hrq : r ∈ q := hq ▸ Submodule.mem_span_singleton_self r
-  have hPr : q.projection p hpq.symm r = r := q.projection_apply_left hpq.symm ⟨r, hrq⟩
-  have hP := exists_projection_eq_smul hpq hf₀ hq
-  have hr₀ : f₀ r ≠ 0 := fun h ↦ notMem_of_isCompl hpq hrq (fun hr ↦ hr₁ (by rw [hr, map_zero]))
-    (hf₀ ▸ LinearMap.mem_ker.2 h)
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    obtain ⟨c, hcw, hfw⟩ := hP w
-    rw [SetLike.mem_coe, LinearMap.mem_ker] at hw
-    simp only [interpolationMap_apply, hcw, map_sub, map_smul, smul_eq_mul, hw, hfw]
-    ring
-  · intro h
-    obtain ⟨c, hcv, hfv⟩ := hP v
-    rw [hfv] at h
-    rcases eq_or_ne s 0 with rfl | hs
-    · -- At `s = 0`, `v ∈ p`, and it is the image of `v - (f₁ v / f₁ r) r ∈ ker f₁`.
-      have hc : c = 0 := by
-        have h' : f₁ r * f₀ r * c = 0 := by linear_combination h
-        simpa [hr₁, hr₀] using h'
-      refine ⟨v - (f₁ v / f₁ r) • r, ?_, ?_⟩
-      · simp only [SetLike.mem_coe, LinearMap.mem_ker, map_sub, map_smul, smul_eq_mul,
-          div_mul_cancel₀ _ hr₁, sub_self]
-      · rw [interpolationMap_apply, map_sub, map_smul, hcv, hc, hPr]
-        module
-    · -- For `s ≠ 0` the interpolation map is invertible: `v` is the image of
-      -- `v + ((1 - s) / s) P v`.
-      have h' : f₀ r * (s * f₁ v + (1 - s) * (c * f₁ r)) = 0 := by linear_combination h
-      have h'' : s * f₁ v + (1 - s) * (c * f₁ r) = 0 := (mul_eq_zero.1 h').resolve_left hr₀
-      refine ⟨v + ((1 - s) / s) • q.projection p hpq.symm v, ?_, ?_⟩
-      · simp only [SetLike.mem_coe, LinearMap.mem_ker, map_add, map_smul, hcv, smul_eq_mul]
-        field_simp
-        linear_combination h''
-      · have key : (1 - s) / s * c - (1 - s) * (c + (1 - s) / s * c) = 0 := by
-          field_simp
-          ring
-        rw [interpolationMap_apply, map_add, map_smul, hcv, map_smul, hPr]
-        calc _ = v + ((1 - s) / s * c - (1 - s) * (c + (1 - s) / s * c)) • r := by module
-          _ = v := by rw [key, zero_smul, add_zero]
-
-end LinearAlgebra
-
 /-! ### The interpolated hyperplane field -/
 
 section Manifold
@@ -196,19 +97,19 @@ variable (ξ₁) in
 `ξ₀`: at `x`, the image of `ξ₁ x` under the map which fixes `ξ₀ x` and multiplies `ℓ x` by `s`. -/
 private def interpolation (hc : ∀ x, IsCompl (ξ₀ x) (ℓ x)) (s : ℝ) (x : M) :
     Submodule ℝ (TangentSpace I x) :=
-  (ξ₁ x).map (interpolationMap (hc x) s)
+  (ξ₁ x).map ((ξ₀ x).interpolationMap (ℓ x) (hc x) s)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- At `s = 1` the interpolation is `ξ₁`. -/
 private theorem interpolation_one (hc : ∀ x, IsCompl (ξ₀ x) (ℓ x)) (x : M) :
     interpolation ξ₁ hc 1 x = ξ₁ x := by
-  rw [interpolation, interpolationMap_one, Submodule.map_id]
+  rw [interpolation, Submodule.interpolationMap_one, Submodule.map_id]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- Where `ξ₁` and `ξ₀` agree, every interpolation agrees with them. -/
 private theorem interpolation_of_eq (hc : ∀ x, IsCompl (ξ₀ x) (ℓ x)) {x : M}
     (hx : ξ₁ x = ξ₀ x) (s : ℝ) : interpolation ξ₁ hc s x = ξ₀ x := by
-  rw [interpolation, hx, map_interpolationMap_self]
+  rw [interpolation, hx, Submodule.map_interpolationMap_left]
 
 /-- **Defining forms of hyperplane fields with the same first-order data at a point.** Let `α₀`
 and `α₁` be local defining forms of smooth hyperplane fields `ξ₀` and `ξ₁` near `x`, where the
@@ -262,9 +163,10 @@ private theorem mem_interpolation_iff (hc : ∀ x, IsCompl (ξ₀ x) (ℓ x)) {y
     v ∈ interpolation ξ₁ hc s y ↔
       (1 - s) * (α₁ y ![r] * α₀ y ![v]) + s * (α₀ y ![r] * α₁ y ![v]) = 0 := by
   rw [interpolation, ← h₁, RoughForm.ker_eq_ker_eval,
-    mem_map_interpolationMap_iff (hc y) ((RoughForm.ker_eq_ker_eval _ _).symm.trans h₀) hr
+    Submodule.map_ker_interpolationMap (hc y) ((RoughForm.ker_eq_ker_eval _ _).symm.trans h₀) hr
       (by rwa [RoughForm.eval_apply])]
-  simp only [RoughForm.eval_apply]
+  simp only [LinearMap.mem_ker, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    RoughForm.eval_apply, mul_assoc]
 
 /-- **The interpolation between rescaled local defining forms is contact near `x`.** Let the
 hyperplanes and the Levi forms of the smooth hyperplane fields `ξ₀` and `ξ₁` agree at `x`, where
@@ -350,7 +252,8 @@ private theorem exists_isOpen_isContactFormAt_kerDistribution_eq
   obtain ⟨C, hC, hxC, R, hR, hRℓ⟩ := hℓ.exists_span_singleton_eq x
   -- `R x` is a nonzero vector of `ℓ x`, so it lies outside `ξ₀ x = ξ₁ x`.
   have hRx {S : Submodule ℝ (TangentSpace I x)} (hS : S = ξ₀ x) : R x ∉ S := hS ▸
-    notMem_of_isCompl (hc x) ((hRℓ x hxC).1 ▸ Submodule.mem_span_singleton_self _) (hRℓ x hxC).2
+    Submodule.notMem_of_disjoint_of_mem_right (hc x).disjoint
+      ((hRℓ x hxC).1 ▸ Submodule.mem_span_singleton_self _) (hRℓ x hxC).2
   -- The functions `α₀(R)` and `α₁(R)` are smooth on `C`, and agree near `x` with smooth functions
   -- `a` and `b` on `M`.
   have hf : ContMDiffOn I 𝓘(ℝ) ∞ (fun y ↦ α₀.val y ![R y]) C := fun y hy ↦
