@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # The energy identity of a two-form split along a unit vector field
