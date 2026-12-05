@@ -10,16 +10,12 @@ public import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
-# Unital retractions and extended-coordinate approximation for `I`-adic topological bases
+# Extended-coordinate approximation for `I`-adic topological bases
 
-This file develops `S`-linear retractions of the algebra map and extended-coordinate
-approximation for an `I`-adic topological basis `c : TauCeti.AdicBasis ι I A` of an `S`-algebra
-`A`.
+This file develops extended-coordinate approximation, submodule membership, and uniqueness for an
+`I`-adic topological basis `c : TauCeti.AdicBasis ι I A` of an `S`-algebra `A` mapped into an
+enlargement `B`.
 
-* `TauCeti.AdicBasis.coord_one`, `TauCeti.AdicBasis.coord_algebraMap`,
-  `TauCeti.AdicBasis.coord_algebraMap_ne`, `TauCeti.AdicBasis.algebraMap_injective`,
-  `TauCeti.exists_adicBasis_b_eq_one`: unital `I`-adic topological bases (`c.b i₀ = 1`) and the
-  resulting `S`-linear retraction `c.coord i₀` of `algebraMap S A`.
 * `TauCeti.AdicBasis.eventually_sub_sum_extendedCoord_mem`,
   `TauCeti.AdicBasis.mem_of_extendedCoord_mem`,
   `TauCeti.AdicBasis.eq_zero_of_forall_extendedCoord_eq_zero`,
@@ -30,11 +26,10 @@ approximation for an `I`-adic topological basis `c : TauCeti.AdicBasis ι I A` o
 ## Provenance
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
-`src/Lib/PadicHodge/Kisin/Charts.lean` (`New.Lift.Chart.exists_adicBasis_coord_eq_self`,
-`New.Lift.Chart.coord₀_coe`) and `src/Lib/PadicHodge/Kisin/Bicommutant.lean`
-(`New.Lift.Chart.eventually_approx_sum_extendedCoord`), generalized from `c.S`, `A_inf`, `A_max`,
-and `B⁺` to arbitrary algebras, `A`-submodules, and scalars acting regularly on `B`.
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicHodge/Kisin/Bicommutant.lean` (`New.Lift.Chart.eventually_approx_sum_extendedCoord`),
+generalized from `c.S`, `A_inf`, `A_max`, and `B⁺` to arbitrary algebras, `A`-submodules, and
+scalars acting regularly on `B`.
 -/
 
 public section
@@ -42,34 +37,6 @@ public section
 open Ideal Submodule
 
 namespace TauCeti.AdicBasis
-
-section Algebra
-
-variable {ι S A : Type*} [CommRing S] [Ring A] [Algebra S A] {I : Ideal S} (c : AdicBasis ι I A)
-
-/-- If `c.b i₀ = 1`, then `c.coord i₀` evaluates to `1` at `1 : A`. -/
-@[simp]
-theorem coord_one {i₀ : ι} (hi₀ : c.b i₀ = 1) : c.coord i₀ 1 = 1 :=
-  hi₀ ▸ c.coord_b_self i₀
-
-/-- If `c.b i₀ = 1`, then `c.coord i₀` is an `S`-linear left inverse of `algebraMap S A`. -/
-@[simp]
-theorem coord_algebraMap {i₀ : ι} (hi₀ : c.b i₀ = 1) (s : S) :
-    c.coord i₀ (algebraMap S A s) = s := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, c.coord_one hi₀, smul_eq_mul, mul_one]
-
-/-- If `c.b i₀ = 1`, then every coordinate `c.coord i` with `i ≠ i₀` vanishes on
-`algebraMap S A`. -/
-theorem coord_algebraMap_ne {i₀ i : ι} (hi₀ : c.b i₀ = 1) (hi : i ≠ i₀) (s : S) :
-    c.coord i (algebraMap S A s) = 0 := by
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, ← hi₀, c.coord_b_ne hi, smul_zero]
-
-/-- If `1` occurs among the basis vectors of an `I`-adic topological basis of `A` over `S`, then
-`algebraMap S A` is injective. -/
-theorem algebraMap_injective {i₀ : ι} (hi₀ : c.b i₀ = 1) : Function.Injective (algebraMap S A) :=
-  Function.LeftInverse.injective (c.coord_algebraMap hi₀)
-
-end Algebra
 
 section ExtendedCoord
 
@@ -162,22 +129,3 @@ theorem eq_of_forall_extendedCoord_eq [IsHausdorff (Ideal.span {r}) M] {x y : B}
 end ExtendedCoord
 
 end TauCeti.AdicBasis
-
-namespace TauCeti
-
-/-- Under the hypotheses of `TauCeti.exists_adicBasis`, if `A` is an `S`-algebra with
-`(1 : A) ∉ I • (⊤ : Submodule S A)`, then `A` admits an `I`-adic topological basis containing `1`
-as one of its basis vectors (whose coordinate functional is an `S`-linear retraction of
-`algebraMap S A`). -/
-theorem exists_adicBasis_b_eq_one {S : Type*} {A : Type v} [CommRing S] [Ring A] [Algebra S A]
-    {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal] [IsAdicComplete I S]
-    (hp : p = 0 ∨ IsSMulRegular A p) (hz : IsSMulRegular (QuotSMulTop p A) z)
-    (h1 : (1 : A) ∉ I • (⊤ : Submodule S A)) :
-    ∃ (ι : Type v) (c : AdicBasis ι I A) (i₀ : ι), c.b i₀ = 1 := by
-  let : Field (S ⧸ I) := Ideal.Quotient.field I
-  obtain ⟨ι, c, hrange⟩ := exists_adicBasis hI hp hz {1} <| by
-    rw [linearIndepOn_singleton_iff]
-    exact fun hzero ↦ h1 ((Submodule.Quotient.mk_eq_zero _).mp hzero)
-  exact ⟨ι, c, hrange (Set.mem_singleton (1 : A))⟩
-
-end TauCeti
