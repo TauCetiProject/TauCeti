@@ -168,10 +168,116 @@ theorem rep_neg (x : AddCircle (1 : ℚ)) : rep (-x) = 1 - rep0 x := by
   refine rep_eq_iff.2 ⟨⟨by linarith [rep0_lt_one x], by linarith [rep0_nonneg x]⟩, ?_⟩
   rw [AddCircle.coe_sub, AddCircle.coe_period, coe_rep0, zero_sub]
 
+/-- Away from `0`, negation reflects `rep`: `rep (-x) = 1 - rep x`. -/
+theorem rep_neg_of_ne_zero (hx : x ≠ 0) : rep (-x) = 1 - rep x := by
+  rw [rep_neg, rep_eq_rep0 hx]
+
 /-- Negation reflects the representatives: `rep0 (-x) = 1 - rep x`. -/
 theorem rep0_neg (x : AddCircle (1 : ℚ)) : rep0 (-x) = 1 - rep x := by
   refine rep0_eq_iff.2 ⟨⟨by linarith [rep_le_one x], by linarith [rep_pos x]⟩, ?_⟩
   rw [AddCircle.coe_sub, AddCircle.coe_period, coe_rep, zero_sub]
+
+/-- The number of classes with representative at most that of `a` is the number with smaller
+representative plus the multiplicity of `a`. -/
+theorem card_filter_rep_le (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
+    (s.filter fun c ↦ rep c ≤ rep a).card = (s.filter fun c ↦ rep c < rep a).card + s.count a := by
+  have h (c : AddCircle (1 : ℚ)) : ¬(rep c < rep a ∧ a = c) := fun ⟨h, hc⟩ ↦ (hc ▸ h).false
+  rw [Multiset.count_eq_card_filter_eq, ← Multiset.card_add, Multiset.filter_add_filter]
+  simp [le_iff_lt_or_eq, rep_inj, eq_comm, h]
+
+/-- The classes `x ≠ 0` with `rep a ≤ rep x` (counted through `rep (-x) ≤ 1 - rep a`),
+the classes with `rep x < rep a`, and the copies of `0` partition `s`. -/
+theorem card_filter_map_neg_rep_le_add_card_filter_rep_lt_add_count_zero
+    (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
+    ((s.map Neg.neg).filter fun y ↦ rep y ≤ 1 - rep a).card +
+        (s.filter fun x ↦ rep x < rep a).card + s.count 0 = s.card := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    rw [Multiset.map_cons, Multiset.filter_cons, Multiset.filter_cons, Multiset.count_cons,
+      Multiset.card_cons]
+    by_cases hx : x = 0
+    · subst hx
+      have h1 : ¬rep (-(0 : AddCircle (1 : ℚ))) ≤ 1 - rep a := by
+        simpa [neg_zero, rep_zero] using rep_pos a
+      have h2 : ¬rep (0 : AddCircle (1 : ℚ)) < rep a := by
+        simpa [rep_zero] using rep_le_one a
+      simp only [h1, ↓reduceIte, h2, Multiset.zero_add]
+      omega
+    · rw [rep_neg_of_ne_zero hx, ite_eq_right (Ne.symm hx)]
+      simp only [Multiset.card_add]
+      -- Since `1 - rep x ≤ 1 - rep a ↔ rep a ≤ rep x`, the `(h₁, h₂)` and `(¬h₁, ¬h₂)`
+      -- branches are vacuous.
+      split_ifs with h₁ h₂
+      · linarith
+      · simp only [Multiset.card_singleton, Multiset.card_zero]; omega
+      · simp only [Multiset.card_singleton, Multiset.card_zero]; omega
+      · linarith
+
+/-- Partitioning a multiset in `ℚ/ℤ` into representatives below `1/2`, strictly between `1/2`
+and `1`, and the `2`-torsion classes `0` and `1/2`. -/
+theorem card_eq_card_lt_half_add_gt_half_add_count (s : Multiset (AddCircle (1 : ℚ))) :
+    s.card = (s.filter fun x ↦ rep x < 1 / 2).card +
+      (s.filter fun x ↦ 1 / 2 < rep x ∧ rep x < 1).card +
+      s.count 0 + s.count ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    have hxmem := rep_mem_Ioc x
+    have hx0 : (0 = x) ↔ rep x = 1 := by rw [eq_comm, ← rep_eq_one_iff]
+    have hxh : (((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = x) ↔ rep x = 1 / 2 := by
+      rw [eq_comm, ← rep_inj, rep_coe_of_mem (by norm_num)]
+    simp only [Multiset.card_cons, Multiset.filter_cons, Multiset.count_cons, hx0, hxh]
+    rcases lt_trichotomy (rep x) (1 / 2) with hlt | heq | hgt
+    · have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.1]
+      have h3 : rep x ≠ 1 := ne_of_lt (by linarith)
+      have h4 : rep x ≠ 1 / 2 := ne_of_lt hlt
+      simp only [hlt, ↓reduceIte, h2, h3, h4, Multiset.zero_add, Multiset.card_add,
+        Multiset.card_singleton]
+      omega
+    · have h1 : ¬rep x < 1 / 2 := not_lt_of_ge heq.ge
+      have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.1]
+      have h3 : rep x ≠ 1 := ne_of_lt (by linarith)
+      simp only [h1, ↓reduceIte, h2, h3, eq_true heq, Multiset.zero_add]
+      omega
+    · rcases lt_or_eq_of_le hxmem.2 with hlt1 | heq1
+      · have h1 : ¬rep x < 1 / 2 := not_lt_of_gt hgt
+        have h3 : rep x ≠ 1 := ne_of_lt hlt1
+        have h4 : rep x ≠ 1 / 2 := ne_of_gt hgt
+        simp only [h1, ↓reduceIte, hgt, hlt1, and_self, h3, h4, Multiset.zero_add,
+          Multiset.card_add, Multiset.card_singleton]
+        omega
+      · have h1 : ¬rep x < 1 / 2 := not_lt_of_gt hgt
+        have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.2]
+        have h4 : rep x ≠ 1 / 2 := ne_of_gt hgt
+        simp only [h1, ↓reduceIte, h2, eq_true heq1, h4, Multiset.zero_add]
+        omega
+
+/-- Partitioning a negation-stable multiset in `ℚ/ℤ` around `1/2` pairs elements outside
+`{0, 1/2}` with their negatives, so `s.card ≡ s.count 0 + s.count (1/2) (mod 2)`. -/
+theorem card_eq_two_mul_add_count_zero_add_half {s : Multiset (AddCircle (1 : ℚ))}
+    (hs : s.map Neg.neg = s) :
+    s.card = 2 * (s.filter fun x ↦ rep x < 1 / 2).card +
+      s.count 0 + s.count ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
+  classical
+  have hmap : (s.map Neg.neg).filter (fun y ↦ rep y < 1 / 2) =
+      (s.filter fun x ↦ 1 / 2 < rep x ∧ rep x < 1).map Neg.neg := by
+    rw [Multiset.filter_map]
+    congr 1
+    refine Multiset.filter_congr fun x _ ↦ ?_
+    simp only [Function.comp_apply]
+    by_cases hx : x = 0
+    · subst hx
+      simp only [neg_zero, rep_zero]
+      norm_num
+    · rw [rep_neg_of_ne_zero hx]
+      have hx1 : rep x < 1 := (rep_le_one x).lt_of_ne (mt rep_eq_one_iff.mp hx)
+      exact ⟨fun h ↦ ⟨by linarith, hx1⟩, fun h ↦ by linarith⟩
+  have hupper := congrArg Multiset.card hmap
+  rw [hs, Multiset.card_map, eq_comm] at hupper
+  have hpart := card_eq_card_lt_half_add_gt_half_add_count s
+  rw [hupper] at hpart
+  linarith
 
 /-- The representative of a sum is the sum of the representatives, reduced by `1` when it
 exceeds `1`. -/
@@ -217,6 +323,13 @@ theorem degree_eq_zero_iff : P.degree = 0 ↔ P.α = 0 ∧ P.β = 0 := by
 
 theorem notMem_β_of_mem_α {a : AddCircle (1 : ℚ)} (ha : a ∈ P.α) : a ∉ P.β :=
   Multiset.disjoint_left.1 P.disjoint ha
+
+/-- Every class has multiplicity `0` in at least one of `α` and `β`. -/
+theorem count_α_eq_zero_or_count_β_eq_zero (a : AddCircle (1 : ℚ)) :
+    P.α.count a = 0 ∨ P.β.count a = 0 := by
+  by_cases ha : a ∈ P.α
+  · exact .inr (Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α ha))
+  · exact .inl (Multiset.count_eq_zero.mpr ha)
 
 /-- A class of `α` has in `α + β` its multiplicity in `α`. -/
 theorem count_add_of_mem_α {a : AddCircle (1 : ℚ)} (ha : a ∈ P.α) :
