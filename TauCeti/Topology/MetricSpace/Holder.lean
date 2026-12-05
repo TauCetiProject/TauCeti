@@ -53,7 +53,8 @@ Littlewood–Paley series.
 Postcomposition with an isometry keeps the constant and the exponent, and postcomposition with a
 `K`-Lipschitz map keeps the exponent and multiplies the constant by `K`; precomposition with a
 `K`-Lipschitz map keeps the exponent `r` and multiplies the constant by `K ^ r`. A function bounded
-by `M` is Hölder of exponent zero with constant `2 M`.
+by `M` is Hölder of exponent zero with constant `2 M`. A function that is Hölder on the closure of a
+bounded set is bounded there by its bound on the frontier plus its constant times `(diam s) ^ r`.
 
 Finally, on a metric space the infimum defining Mathlib's extended Hölder seminorm `eHolderNorm r f`
 is attained, so the seminorm is the best constant in the Hölder inequality. Equivalently, it is the
@@ -383,6 +384,24 @@ theorem HolderOnWith.dist_le_mul_rpow_of_mem_ball {X Y : Type*} [PseudoMetricSpa
     dist (f x) (f x₀) ≤ C * ρ ^ (r : ℝ) :=
   hf.dist_le_of_le hx (Metric.mem_ball_self (dist_nonneg.trans_lt (Metric.mem_ball.1 hx)))
     (Metric.mem_ball.1 hx).le
+
+/-- A function that is Hölder continuous with constant `C` and exponent `r` on the closure of a
+bounded set `s` with nonempty frontier, and bounded in norm by `K` on the frontier, is bounded by
+`K + C (diam s) ^ r` on the closure: every point of the closure is within `diam s` of a frontier
+point. -/
+theorem HolderOnWith.norm_le_add_mul_diam_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {C r : ℝ≥0} {f : X → Y} {s : Set X} {K : ℝ}
+    (hf : HolderOnWith C r f (closure s)) (hs : Bornology.IsBounded s)
+    (hne : (frontier s).Nonempty) (hK : ∀ z ∈ frontier s, ‖f z‖ ≤ K) {x : X}
+    (hx : x ∈ closure s) : ‖f x‖ ≤ K + C * Metric.diam s ^ (r : ℝ) := by
+  obtain ⟨z, hz⟩ := hne
+  have hzc := frontier_subset_closure hz
+  have hxz : dist x z ^ (r : ℝ) ≤ Metric.diam s ^ (r : ℝ) :=
+    Real.rpow_le_rpow dist_nonneg ((Metric.dist_le_diam_of_mem hs.closure hx hzc).trans_eq
+      (Metric.diam_closure s)) r.coe_nonneg
+  have hfxz := hf.dist_le hx hzc
+  rw [dist_eq_norm] at hfxz
+  nlinarith [norm_le_norm_add_norm_sub' (f x) (f z), hK z hz, C.coe_nonneg]
 
 /-- A bounded Lipschitz map is Hölder for every exponent at most one, without a bounded-domain
 assumption. The scale-one estimate uses the Lipschitz constant plus twice the value bound. -/
