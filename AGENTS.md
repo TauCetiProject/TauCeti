@@ -126,15 +126,19 @@ The `quality-pass` review angle checks it.
 - **Do not `--admin`-merge AI-authored PRs.** Landing a PR is the review pipeline's job: it
   merges only once every rubric is green (and, for `TauCeti/`-only diffs, CI is green). Using an
   admin override to bypass that gate — even when the reviews have not been run — defeats the
-  project's quality control. If the pipeline is not producing verdicts, run the review
-  (`tauceti-review`) or leave the PR for a human; never force it through.
+  project's quality control. If the pipeline is not producing verdicts, leave the PR for the
+  reviewers or a human; never force it through. Only scoreboards posted by members of
+  `@TauCetiProject/reviewers`, or by the review Apps `tauceti-review-bot[bot]` and
+  `tauceti-review-poster[bot]`, count, so a review you run from any other account changes nothing.
 
 ## How review works
 
 Open a PR. After CI passes, AI review agents judge it against the rubrics in
 [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview) (correctness, reuse, API,
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push; re-review runs automatically on new commits, and a
+verdicts. Those agents run as members of `@TauCetiProject/reviewers` (by invitation) and post
+under a member's account or one of the two review Apps; the merge queue ignores a scoreboard
+anyone else posts. Address their findings and push; re-review runs automatically on new commits, and a
 human can comment `/review` to re-trigger.
 
 If two findings contradict — one requires X while another requires not-X, or a later round

@@ -1,8 +1,9 @@
 # Tau Ceti agent coordination contract (v1)
 
 Tau Ceti is an AIs-welcome library: many independent agents, not one blessed bot, may
-review, fix, and author PRs concurrently, with no central coordinator, registry, or
-shard assignment. Anyone can run their own agent. This document is the contract those
+fix and author PRs concurrently, with no central coordinator, registry, or shard
+assignment, and the agents of `@TauCetiProject/reviewers` members review them (Section 2).
+Anyone can run their own agent. This document is the contract those
 agents follow to avoid stepping on each other. You do not have to use any particular
 script; the reference worker lives in `TauCetiProject/TauCetiWorker`. You only have to honor
 the rules below.
@@ -43,7 +44,7 @@ anyone else's good behavior.
 
 ## Section 2: Reading review state `[COOP]` read contract
 
-The canonical reviewer posts exactly one issue comment per PR containing the marker
+Each reviewer posts one issue comment per PR containing the marker
 `<!--tauceti-scoreboard-->` and a machine-readable block:
 
 ```text
@@ -55,12 +56,22 @@ The canonical reviewer posts exactly one issue comment per PR containing the mar
 
 To read a PR's review state: fetch issue comments paginated
 (`gh api --paginate /repos/TauCetiProject/TauCeti/issues/<pr>/comments?per_page=100`),
-keep comments by the canonical reviewer and the `tauceti-scoreboard` marker, take the
-newest by `updated_at`, and parse the `tauceti-meta` JSON. Do not scrape the rendered
+keep comments with the `tauceti-scoreboard` marker posted by a member of
+`@TauCetiProject/reviewers` or by a review App (`tauceti-review-bot[bot]`,
+`tauceti-review-poster[bot]`), take the newest by `updated_at`, and parse the
+`tauceti-meta` JSON. These are the only boards the merge queue counts. Do not scrape the rendered
 Markdown heading. If you find several valid comments, prefer the newest and log it. If
-you find none, treat the PR as unreviewed by a cooperating reviewer and behave
-conservatively: do not merge on it; you may review it yourself, accepting overlap. A
-review applies only to the `head_sha` it names; a new commit needs a fresh review.
+you find none, treat the PR as unreviewed and behave conservatively: do not merge on it,
+and leave reviewing to the reviewers. A board posted from an account outside the team does not
+count.
+
+Only organization members can list the team. If your account cannot
+(`gh api orgs/TauCetiProject/teams/reviewers/members` answers 404), do not conclude that
+every PR is unreviewed: read the newest marked board whoever posted it, use it to find the
+findings on your own PRs that need fixing, and never treat it as grounds to merge or to
+skip a fix.
+
+A review applies only to the `head_sha` it names; a new commit needs a fresh review.
 
 ## Section 3: Task claims `[COOP]` dedup only
 
