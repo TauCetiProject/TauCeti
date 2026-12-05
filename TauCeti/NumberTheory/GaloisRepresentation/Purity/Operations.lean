@@ -28,7 +28,8 @@ inverting them.
   `T` and `σ` and `τ` are pure of weight `w` outside `T`. Unramifiedness of the middle term is a
   genuine hypothesis in the converse: purity only constrains the characteristic polynomial of
   Frobenius, which does not see the extension class, and an extension of unramified
-  representations can be ramified. The same holds for `ι`-purity of a real weight.
+  representations can be ramified. The same holds for `ι`-purity of a real weight. One-sidedly,
+  purity and unramifiedness pass along injective and surjective intertwiners.
 * **Direct sums.** A direct sum is pure of weight `w` exactly when both summands are.
 * **Duals.** The contragredient of a representation pure of weight `w` is pure of weight `-w`,
   since geometric Frobenius acts on the dual with the inverse eigenvalues.
@@ -46,6 +47,12 @@ this example.
 * `Representation.isPureOutside_iff_of_exact`,
   `Representation.isPureOutside_iff_subrepresentation_quotient`: purity along a short exact
   sequence, and on an invariant submodule and its quotient.
+* `Representation.IsPureOutside.of_injective`, `Representation.IsPureOutside.of_surjective`, and
+  the `Representation.IsIotaPureOutside` and `Representation.IsUnramifiedOutside` versions: purity
+  and unramifiedness pass along injective and surjective intertwiners, such as to
+  subrepresentations and quotients.
+* `Representation.IsIotaPureOutside.of_charpoly_dvd`: `ι`-purity passes to an unramified
+  representation whose Frobenius characteristic polynomials divide those of an `ι`-pure one.
 * `Representation.isPureOutside_prod_iff`: purity of a direct sum.
 * `Representation.isPureOutside_dual_iff`: the dual of a representation of weight `w` has weight
   `-w`.
@@ -209,21 +216,28 @@ section IsIotaPureOutside
 
 variable {ι : E →+* ℂ} {r : ℝ}
 
+/-- A representation unramified outside `T` whose Frobenius characteristic polynomials divide
+those of a representation `ι`-pure of weight `r` outside `T` is `ι`-pure of weight `r` outside
+`T`. -/
+theorem IsIotaPureOutside.of_charpoly_dvd (h : ρ.IsIotaPureOutside ι I F q T r)
+    (hσ : σ.IsUnramifiedOutside I T) (hd : ∀ v, (σ (F v)).charpoly ∣ (ρ (F v)).charpoly) :
+    σ.IsIotaPureOutside ι I F q T r :=
+  ⟨hσ, fun v hv z hz ↦ h.norm_eq v hv z <| Multiset.mem_of_le
+    (roots.le_of_dvd ((ρ (F v)).charpoly_monic.map ι).ne_zero <| map_dvd ι (hd v)) hz⟩
+
 /-- A representation mapping injectively into one `ι`-pure of weight `r` outside `T`, such as a
 subrepresentation, is `ι`-pure of weight `r` outside `T`. -/
 theorem IsIotaPureOutside.of_injective (h : ρ.IsIotaPureOutside ι I F q T r)
     (i : IntertwiningMap σ ρ) (hi : Function.Injective i) : σ.IsIotaPureOutside ι I F q T r :=
-  ⟨h.isUnramifiedOutside.of_injective i hi, fun v hv z hz ↦ h.norm_eq v hv z <|
-    Multiset.mem_of_le (roots.le_of_dvd ((ρ (F v)).charpoly_monic.map ι).ne_zero <| map_dvd ι <|
-      LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ _ hi (i.isIntertwining' (F v))) hz⟩
+  h.of_charpoly_dvd (h.isUnramifiedOutside.of_injective i hi) fun v ↦
+    LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ _ hi (i.isIntertwining' (F v))
 
 /-- A representation onto which one `ι`-pure of weight `r` outside `T` maps surjectively, such as
 a quotient, is `ι`-pure of weight `r` outside `T`. -/
 theorem IsIotaPureOutside.of_surjective (h : ρ.IsIotaPureOutside ι I F q T r)
     (π : IntertwiningMap ρ τ) (hπ : Function.Surjective π) : τ.IsIotaPureOutside ι I F q T r :=
-  ⟨h.isUnramifiedOutside.of_surjective π hπ, fun v hv z hz ↦ h.norm_eq v hv z <|
-    Multiset.mem_of_le (roots.le_of_dvd ((ρ (F v)).charpoly_monic.map ι).ne_zero <| map_dvd ι <|
-      LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp _ _ _ hπ (π.isIntertwining' (F v))) hz⟩
+  h.of_charpoly_dvd (h.isUnramifiedOutside.of_surjective π hπ) fun v ↦
+    LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp _ _ _ hπ (π.isIntertwining' (F v))
 
 /-- If the Frobenius characteristic polynomials of `ρ` are the products of those of `σ` and `τ`,
 and `σ` and `τ` are unramified wherever `ρ` is, then `ρ` is `ι`-pure exactly when it is
