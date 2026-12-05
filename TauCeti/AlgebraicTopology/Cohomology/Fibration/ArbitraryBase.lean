@@ -387,9 +387,9 @@ lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_comp {E'' : _root_.TopCa
 /-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
 pages with the pages of the spectral sequences of the spectral objects, the morphism of
 cohomological Serre spectral sequences over an arbitrary base induced by a map over `B` is, on page
-`r` at `(p, q)`, the morphism of spectral sequences of
+`r` at `(s, t)`, the morphism of spectral sequences of
 `TauCeti.TopCat.arbitraryBaseSerreCohomologySpectralObjectMapOver` on page `r + 1` at
-`(2p + q + 1, -p - 1)`. -/
+`(2s + t + 1, -s - 1)`. -/
 @[reassoc]
 lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_hom_f_comp_pageXIso_hom
     (hf : f ≫ p' = p) (r r' : ℤ) (hr : 1 ≤ r) (hr' : r + 1 = r') (s t a b : ℤ)
@@ -411,7 +411,7 @@ abutment.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`. Und
 identifications `TauCeti.TopCat.arbitraryBaseSerreCohomologyAbutmentIso` of the abutments in
 degree `n` with `Hⁿ(E'; M)` and `Hⁿ(E; M)`, the morphism of spectral objects induced by `f` is the
 map `Hⁿ(f)`. This is the cohomological counterpart of
-`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`, and is proved in the same way. -/
+`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`. -/
 @[reassoc]
 theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality (hp : serreFibrations p)
     (hp' : serreFibrations p') (hf : f ≫ p' = p) (n : ℕ) :

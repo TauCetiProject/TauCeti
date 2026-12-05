@@ -1005,7 +1005,7 @@ lemma filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom (r r' :
 `TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with `Hⁿ(Y')` and
 `Hⁿ(Y)`, the morphism of spectral objects induced by `g` is the map `Hⁿ(g)` in singular
 cohomology. This is the cohomological counterpart of
-`TauCeti.chainFiltrationAbutmentIso_hom_naturality`, and is proved in the same way. -/
+`TauCeti.chainFiltrationAbutmentIso_hom_naturality`. -/
 @[reassoc]
 theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
     ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
