@@ -398,7 +398,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
   · cases e with
     | none =>
       rw [movingEndChart_none]
-      exact integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hθ hθc hθU 2
+      exact integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ hθc hθU i 2

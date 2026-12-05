@@ -404,7 +404,7 @@ private theorem lintegral_ends_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     rw [ENNReal.ofReal_mul (p := (4 * Fintype.card ι + 1) * (20 * π ^ 2)) (by positivity)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le
-      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hξ hξc hξU T)
+      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hξ hξc T)
       fun ζ ↦ sobolevDensity_nonneg _ ζ
 
 /-- **The weighted energy, from the energy of the semi-Fredholm estimate.** Let the discs

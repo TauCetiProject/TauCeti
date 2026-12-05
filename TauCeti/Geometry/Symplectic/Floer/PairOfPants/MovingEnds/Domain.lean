@@ -382,15 +382,15 @@ theorem integrableOn_sobolevDensity_comp_realChart_of_movingEnds
   simpa only [movingEndChart_some] using
     integrableOn_sobolevDensity_comp_movingEndChart (a := a) hξ hξc hξU (some i) b
 
-/-- A `C¹` section with compact support in the sphere with moving input ends, the plane minus the
-centers `c i`, has integrable `W^{1,2}` energy density in the positive end chart `φ'_∞` of the
-output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far out on the end. -/
+/-- A `C¹` section with compact support has integrable `W^{1,2}` energy density in the positive
+end chart `φ'_∞` of the output end, over every half-cylinder `(b, ∞) × [0, 1]`: it vanishes far
+out on the end. -/
 theorem integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds
-    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξU : tsupport ξ ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
+    {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (b : ℝ) :
     IntegrableOn (sobolevDensity (ξ ∘ positiveEndChart inf)) (Ioi b ×ˢ Icc 0 1) := by
   simpa only [movingEndChart_none] using
-    integrableOn_sobolevDensity_comp_movingEndChart (a := fun _ ↦ 1) hξ hξc hξU none b
+    integrableOn_sobolevDensity_comp_movingEndChart (ι := Empty) (c := Empty.elim) (a := Empty.elim)
+      hξ hξc (fun _ _ i ↦ i.elim) none b
 
 /-- If `J` is `C¹` along `u` and `u` is `C¹` on the sphere with moving input ends, the plane minus
 the centers `c i`, a `C¹` covector field with compact support there has integrable `W^{1,2}`
