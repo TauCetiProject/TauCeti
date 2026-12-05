@@ -172,6 +172,7 @@ theorem closedOrbitHomologyClass_eq_nsmul {e k : ℕ} (hx : Function.IsPeriodicP
 /-- The projection of the mapping torus to the base circle `ℝ / ℤ` sends the integral class of
 the closed orbit through a point of period `d` to `d` times the circuit class of `ℝ / ℤ`: the
 projection of the closed orbit is the `d`-fold cover `AddCircle d → ℝ / ℤ`. -/
+@[simp]
 theorem singularHomologyMap_proj_closedOrbitHomologyClass (hx : Function.IsPeriodicPt φ d x) :
     ContinuousMap.singularHomologyMap ℤ 1 ⟨proj φ, continuous_proj φ⟩
       (closedOrbitHomologyClass hx) = (d : ℤ) • AddCircle.fundamentalClass 1 := by
