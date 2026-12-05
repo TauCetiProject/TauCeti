@@ -159,13 +159,8 @@ character idempotent is `0`. -/
 theorem isIdempotentElem_charIdempotent (χ : H →* Oˣ) :
     IsIdempotentElem (charIdempotent χ) := by
   classical
-  by_cases hH : IsUnit (Nat.card H : O)
-  swap
-  · rw [charIdempotent, Ring.inverse_non_unit _ hH, zero_smul]
-    exact .zero
-  rw [IsIdempotentElem, charIdempotent, smul_mul_smul_comm, subgroupCharSum_mul_self]
-  simp only [Subgroup.card_top, ← Nat.cast_smul_eq_nsmul O, smul_smul, mul_assoc,
-    Ring.inverse_mul_cancel _ hH, mul_one]
+  rw [charIdempotent_eq_smul_subgroupCharSum, ← Subgroup.card_top]
+  exact isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum _ _
 
 omit [Group H] [Fintype H] in
 /-- The embedded character idempotent `e_χ ∈ O[G]` of `χ : H →* Oˣ` is idempotent. -/
