@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
 module
 
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
@@ -5,10 +10,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.RamificationInertia.Galois
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
 public import TauCeti.NumberTheory.Padics.Complex.Basic
-public import TauCeti.RingTheory.Valuation.PlaceOver
 public import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -216,19 +221,20 @@ theorem valuation_comap_intQpBar_natCast_lt_one
 /-- **The pullback of `intQpBar p` along an embedding is a place above the induced
 prime.** If the restriction of `e : Ω →+* ℚ̄_p` to `K` induces the prime `v`, then the
 pullback of `intQpBar p` along `e` lies over `v`. -/
-theorem isPlaceOver_comap_intQpBar (e : AlgebraicClosure K →+* PadicAlgCl p)
+theorem liesOver_comap_intQpBar (e : AlgebraicClosure K →+* PadicAlgCl p)
     (h : (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v) :
-    ((PadicAlgCl.intQpBar p).comap e).IsPlaceOver v := by
-  rw [isPlaceOver_def]
-  intro x
-  rw [mem_nonunits_comap, PadicAlgCl.mem_intQpBar_nonunits, ← RingHom.comp_apply,
+    ((PadicAlgCl.intQpBar p).comap e).LiesOver v := by
+  refine (ValuationSubring.liesOver_iff _).mpr fun x ↦ ?_
+  rw [mem_nonunits_comap, PadicAlgCl.mem_intQpBar_nonunits,
+    IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K) x,
+    ← RingOfIntegers.coe_eq_algebraMap, ← RingHom.comp_apply,
     ← RingHom.mem_padicPrime_iff (p := p), h]
 
 omit [NumberField K] in
 /-- The centre of a place `A` above `v`, on the integral closure of `𝓞 K` in the
 algebraic closure, lies over `v`: its contraction to `𝓞 K` is `v`. -/
-theorem IsPlaceOver.centerIdeal_integralClosure_under
-    (h : A.IsPlaceOver v)
+theorem LiesOver.centerIdeal_integralClosure_under
+    (h : A.LiesOver v)
     (hA : ∀ b : integralClosure (𝓞 K) (AlgebraicClosure K),
       A.valuation (algebraMap (integralClosure (𝓞 K) (AlgebraicClosure K))
         (AlgebraicClosure K) b) ≤ 1) :
@@ -242,13 +248,15 @@ theorem IsPlaceOver.centerIdeal_integralClosure_under
       (AlgebraicClosure K),
     IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K),
     ← RingOfIntegers.coe_eq_algebraMap, ← ValuationSubring.mem_nonunits_iff]
-  exact (ValuationSubring.isPlaceOver_def (A := A)).mp h b
+  have hb := (ValuationSubring.liesOver_iff A).mp h b
+  rwa [IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K) b,
+    ← RingOfIntegers.coe_eq_algebraMap] at hb
 
 /-- **Every place above `v` is a pullback of `intQpBar p`.** For every place `A` of
 the algebraic closure of `K` above a finite place `v` above `p`, there is an embedding
 `e : Ω →+* ℚ̄_p` with `A` equal to the pullback of `intQpBar p` along `e`. -/
-theorem IsPlaceOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
-    (h : A.IsPlaceOver v) :
+theorem LiesOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
+    (h : A.LiesOver v) :
     ∃ e : AlgebraicClosure K →+* PadicAlgCl p, (PadicAlgCl.intQpBar p).comap e = A := by
   -- Take an embedding inducing `v`, extend it to `Ω`, and move the pullback place
   -- onto `A` by the transitivity of the Galois action on the places above `v`.
@@ -264,8 +272,8 @@ theorem IsPlaceOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
     change e₀ (algebraMap K (AlgebraicClosure K) x) = σ x
     rw [AlgHom.commutes]
     exact DFunLike.congr_fun (RingHom.algebraMap_toAlgebra σ) x
-  have hB : ((PadicAlgCl.intQpBar p).comap e₀.toRingHom).IsPlaceOver v :=
-    isPlaceOver_comap_intQpBar p e₀.toRingHom (by rw [hcomp]; exact hσ)
+  have hB : ((PadicAlgCl.intQpBar p).comap e₀.toRingHom).LiesOver v :=
+    liesOver_comap_intQpBar p e₀.toRingHom (by rw [hcomp]; exact hσ)
   -- both places are centred at primes of the integral closure over `v`
   have hle : ∀ (B : ValuationSubring (AlgebraicClosure K))
       (b : integralClosure (𝓞 K) (AlgebraicClosure K)),
@@ -277,7 +285,7 @@ theorem IsPlaceOver.exists_comap_intQpBar_eq (hv : (p : 𝓞 K) ∈ v.asIdeal)
         (AlgebraicClosure K) b) := b.property
     have hz : IsIntegral ℤ (algebraMap (integralClosure (𝓞 K) (AlgebraicClosure K))
         (AlgebraicClosure K) b) := isIntegral_trans _ hb
-    exact Subring.isIntegrallyClosed_iff.mp inferInstance hz.tower_top
+    exact B.mem_of_isIntegral_int hz
   have hQQ' : (((PadicAlgCl.intQpBar p).comap e₀.toRingHom).valuation.centerIdeal
         (integralClosure (𝓞 K) (AlgebraicClosure K)) (hle _)).under (𝓞 K)
       = (A.valuation.centerIdeal (integralClosure (𝓞 K) (AlgebraicClosure K))
