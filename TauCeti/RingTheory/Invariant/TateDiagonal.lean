@@ -448,14 +448,19 @@ variable {A κ : Type*} [CommRing A] [CommRing κ] {σ : A ≃+* A} {p : ℕ}
 
 /-- The Tate diagonal is invariant under `σ`: the norm of `σ a` is the norm of `a`. -/
 @[simp]
-theorem tateDiagonal_comp_self [Fact p.Prime] (hσ : σ ^ p = 1) :
-    (σ.tateDiagonal hσ).comp (σ : A →+* A) = σ.tateDiagonal hσ := by
-  refine RingHom.ext fun a ↦ ?_
-  rw [RingHom.comp_apply, tateDiagonal_apply, tateDiagonal_apply]
+theorem tateDiagonal_apply_self [Fact p.Prime] (hσ : σ ^ p = 1) (a : A) :
+    σ.tateDiagonal hσ (σ a) = σ.tateDiagonal hσ a := by
+  rw [tateDiagonal_apply, tateDiagonal_apply]
   congr 2
   have h := (σ : A →+* A).map_cyclicNorm (σ := σ) (τ := σ) (p := p) (fun _ ↦ rfl) a
   rw [RingHom.coe_coe] at h
-  rw [RingHom.coe_coe, ← h, apply_cyclicNorm hσ]
+  rw [← h, apply_cyclicNorm hσ]
+
+/-- The Tate diagonal is invariant under `σ`, as an equation of ring homomorphisms. -/
+@[simp]
+theorem tateDiagonal_comp_self [Fact p.Prime] (hσ : σ ^ p = 1) :
+    (σ.tateDiagonal hσ).comp (σ : A →+* A) = σ.tateDiagonal hσ :=
+  RingHom.ext (tateDiagonal_apply_self hσ)
 
 /-! ### Extension of a Tate character -/
 
@@ -599,10 +604,7 @@ noncomputable def tateQuotientRingHomEquiv (hσ : σ ^ p = 1) :
     obtain ⟨a, ha⟩ := mem_transferIdeal_iff.1 hb
     simp [← ha, RingHom.map_cyclicTransfer_of_map_apply_eq ψ.property]
   invFun χ := ⟨((frobeniusEquiv κ p).symm : κ →+* κ).comp (χ.comp (σ.tateDiagonal hσ)),
-    fun a ↦ by
-      have h := DFunLike.congr_fun (tateDiagonal_comp_self hσ) a
-      rw [RingHom.comp_apply, RingHom.coe_coe] at h
-      simp [h]⟩
+    fun a ↦ by simp⟩
   left_inv ψ := Subtype.ext <| RingHom.ext fun a ↦ by
     simp [tateDiagonal_apply, RingHom.map_cyclicNorm_of_map_apply_eq ψ.property, ← frobenius_def]
   right_inv χ := Ideal.Quotient.ringHom_ext <| RingHom.ext fun b ↦ by
