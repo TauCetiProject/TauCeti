@@ -177,9 +177,7 @@ converge to `1` only strongly, never in norm. -/
 theorem norm_one_sub_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
     ‖1 - b.finiteProjection n‖ = 1 := by
   rw [finiteProjection_eq_projection, ← projection_compl]
-  refine le_antisymm (b.norm_projection_le _) ?_
-  have h := (b.projection (Set.Iio (n + 1))ᶜ).le_opNorm (b (n + 1))
-  rwa [projection_apply_self, Set.indicator_of_mem (by simp), b.orthonormal.1, mul_one] at h
+  exact b.norm_projection ⟨n + 1, by simp⟩
 
 /-- The partial Hilbert expansions converge to the original vector. -/
 theorem tendsto_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (x : H) :
