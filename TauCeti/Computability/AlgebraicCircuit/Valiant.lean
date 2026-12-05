@@ -37,7 +37,7 @@ a sum of substitutions into one polynomial, unrelated to Mathlib's `Finset.subse
   indices and variable counts.
 * `TauCeti.VP_subset_VNP`: every family in `VP R` is in `VNP R`.
 * `TauCeti.mem_VNP_of_subsetSum`: `VNP` is closed under subset sums, by
-  `TauCeti.subsetSum_subsetSum`.
+  `MvPolynomial.subsetSum_subsetSum`.
 
 ## References
 
@@ -93,7 +93,8 @@ theorem subsetSum_one : subsetSum (1 : MvPolynomial (Fin (m + r)) R) = 2 ^ r := 
 
 /-- Two successive subset sums over the last `r` and then the last `t` variables
 equal one subset sum over the last `t + r` variables. -/
-theorem subsetSum_subsetSum {t : ℕ} (p : MvPolynomial (Fin ((m + t) + r)) R) :
+theorem _root_.MvPolynomial.subsetSum_subsetSum {t : ℕ}
+    (p : MvPolynomial (Fin ((m + t) + r)) R) :
     subsetSum (subsetSum p : MvPolynomial (Fin (m + t)) R) =
       subsetSum (rename (finCongr (Nat.add_assoc m t r)) p) := by
   let e : Finset (Fin t) × Finset (Fin r) ≃ Finset (Fin (t + r)) :=
@@ -192,7 +193,8 @@ theorem mem_VNP_of_subsetSum {f g : PolyFamily R} {t : ℕ → ℕ} (hg : g ∈ 
       subsetSum (rename (finCongr hk) (subsetSum (rename (finCongr hℓ) p))) =
         subsetSum (rename (finCongr hcount) p) := by
     subst hk hℓ
-    simp only [finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply, subsetSum_subsetSum]
+    simp only [finCongr_refl, Equiv.coe_refl, rename_id, AlgHom.id_apply,
+      MvPolynomial.subsetSum_subsetSum]
   have hcount : w.nvars n = f.nvars n + (t n + r) := by
     have hvars_n := hvars n
     omega
