@@ -18,11 +18,11 @@ meeting time
 ```
 
 is the first entrance of the pair process `(X, Y)` into the diagonal of `α × α`, that is
-`MeasureTheory.hittingAfter (fun n ω ↦ (X n ω, Y n ω)) (Set.diagonal α) 0`. More generally, for a
+`fun ω ↦ Function.hittingAfter (fun n ↦ (X n ω, Y n ω)) (Set.diagonal α) 0`. More generally, for a
 process `u` with values in `α × α` the meeting time of its two coordinates is
-`hittingAfter u (Set.diagonal α) 0`; on a path space `ℕ → α × α` it is the entrance time of the
-coordinate process `fun n ω ↦ ω n`. Meeting times are the switching times of coupling
-constructions, which follow one process until the two meet and the other one from then on.
+`fun ω ↦ Function.hittingAfter (u · ω) (Set.diagonal α) 0`; on a path space `ℕ → α × α` it is the
+entrance time of the coordinate process `fun n ω ↦ ω n`. Meeting times are the switching times of
+coupling constructions, which follow one process until the two meet and the other one from then on.
 
 This file translates the meeting time in discrete time into the elementary events of meeting by a
 given time, and shows that it is a stopping time.
@@ -58,27 +58,28 @@ variable {Ω α : Type*} {u : ℕ → Ω → α × α} {ω : Ω} {n : ℕ}
 /-- The meeting time of the two coordinates of `u` is at most `n` exactly when they agree at some
 time `k ≤ n`. -/
 theorem hittingAfter_diagonal_le_iff :
-    hittingAfter u (diagonal α) 0 ω ≤ n ↔ ∃ k ≤ n, (u k ω).1 = (u k ω).2 := by
-  rw [Nat.cast_withTop, hittingAfter_le_iff]
+    Function.hittingAfter (u · ω) (diagonal α) 0 ≤ n ↔ ∃ k ≤ n, (u k ω).1 = (u k ω).2 := by
+  rw [Nat.cast_withTop, Function.hittingAfter_le_iff]
   simp [mem_diagonal_iff]
 
 /-- The meeting time of the two coordinates of `u` is larger than `n` exactly when they differ at
 every time `k ≤ n`. -/
 theorem lt_hittingAfter_diagonal_iff :
-    (n : WithTop ℕ) < hittingAfter u (diagonal α) 0 ω ↔ ∀ k ≤ n, (u k ω).1 ≠ (u k ω).2 := by
+    (n : WithTop ℕ) < Function.hittingAfter (u · ω) (diagonal α) 0 ↔
+      ∀ k ≤ n, (u k ω).1 ≠ (u k ω).2 := by
   rw [← not_le, hittingAfter_diagonal_le_iff]
   simp
 
 /-- The meeting time of the two coordinates of `u` is finite exactly when they agree at some
 time. -/
 theorem hittingAfter_diagonal_ne_top_iff :
-    hittingAfter u (diagonal α) 0 ω ≠ ⊤ ↔ ∃ k, (u k ω).1 = (u k ω).2 := by
-  simp [hittingAfter_eq_top_iff, mem_diagonal_iff]
+    Function.hittingAfter (u · ω) (diagonal α) 0 ≠ ⊤ ↔ ∃ k, (u k ω).1 = (u k ω).2 := by
+  simp [Function.hittingAfter_eq_top_iff, mem_diagonal_iff]
 
 /-- **The first meeting time.** The two coordinates of `u` first meet at time `n` exactly when they
 agree at time `n` and differ at every earlier time. -/
 theorem hittingAfter_diagonal_eq_coe_iff :
-    hittingAfter u (diagonal α) 0 ω = n ↔
+    Function.hittingAfter (u · ω) (diagonal α) 0 = n ↔
       (u n ω).1 = (u n ω).2 ∧ ∀ k < n, (u k ω).1 ≠ (u k ω).2 := by
   constructor
   · intro h
@@ -90,7 +91,7 @@ theorem hittingAfter_diagonal_eq_coe_iff :
     · exact ⟨hkm, hne⟩
   · rintro ⟨hn, hne⟩
     refine le_antisymm (hittingAfter_diagonal_le_iff.2 ⟨n, le_rfl, hn⟩) (not_lt.1 fun h => ?_)
-    obtain ⟨k, hk, hkm⟩ := hittingAfter_lt_iff.1 (Nat.cast_withTop n ▸ h)
+    obtain ⟨k, hk, hkm⟩ := Function.hittingAfter_lt_iff.1 (Nat.cast_withTop n ▸ h)
     exact hne k hk.2 (mem_diagonal_iff.1 hkm)
 
 end DiscreteTime
@@ -103,7 +104,8 @@ variable {Ω ι α : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT
 first time at least `i` at which `X` and `Y` agree is a stopping time of `F`. In particular the
 first meeting time of two processes is a stopping time of their joint natural filtration. -/
 theorem Adapted.isStoppingTime_hittingAfter_diagonal (hX : Adapted F X) (hY : Adapted F Y)
-    (i : ι) : IsStoppingTime F (hittingAfter (fun n ω => (X n ω, Y n ω)) (diagonal α) i) :=
+    (i : ι) : IsStoppingTime F
+      (fun ω ↦ Function.hittingAfter (fun n ↦ (X n ω, Y n ω)) (diagonal α) i) :=
   Adapted.isStoppingTime_hittingAfter (fun n => (hX n).prodMk (hY n)) measurableSet_diagonal
 
 end MeasureTheory
