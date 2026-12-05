@@ -37,6 +37,10 @@ the projective/simple coordinates used to express the Cartan map as a matrix.
   Jordan--Hölder multiplicity.
 * `TauCeti.jordanHolderCoordinate_eq_zero_of_not_isSimpleModule`: the coordinate of a module
   that is not simple vanishes.
+* `TauCeti.jordanHolderMultiplicity_eq_add_of_shortExact`: additivity of the multiplicity
+  in a short exact sequence of finitely generated modules.
+* `TauCeti.prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact`: multiplicativity of
+  `M ↦ ∏ i, c i ^ [M : S i]` in short exact sequences of finitely generated modules.
 * `TauCeti.linearIndependent_exactK0OfFamily`: pairwise nonisomorphic simple classes are
   linearly independent.
 * `TauCeti.span_range_exactK0OfFamily_eq_top`: an exhaustive family of simple classes spans.
@@ -71,6 +75,58 @@ variable {R : Type u} [Ring R] [IsArtinianRing R]
 section Coordinate
 
 variable (R) (S : Type w) [AddCommGroup S] [Module R S]
+
+/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
+finite limits: it is definitionally the forgetful functor
+`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
+`ModuleCat.isFG R` — and the instance is transported along that definitional equality.
+These instances are shared by every consumer of the inclusion, in place of a local
+transport at each use site. -/
+instance : PreservesFiniteLimits (ModuleCat.isFG.{u} R).ι :=
+  (show (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) from
+    rfl).symm ▸
+    (inferInstance :
+      PreservesFiniteLimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
+
+/-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
+finite colimits: it is definitionally the forgetful functor
+`forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
+`ModuleCat.isFG R` — and the instance is transported along that definitional equality. -/
+instance : PreservesFiniteColimits (ModuleCat.isFG.{u} R).ι :=
+  (show (ModuleCat.isFG.{u} R).ι = forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R) from
+    rfl).symm ▸
+    (inferInstance :
+      PreservesFiniteColimits (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)))
+
+/-- **Additivity of the Jordan–Hölder multiplicity in a short exact sequence** of finitely
+generated modules over an Artinian ring: `[X₂ : T] = [X₁ : T] + [X₃ : T]`. This is the
+`FGModuleCat` form of `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`: the inclusion of
+the finitely generated modules into all modules preserves and reflects short exactness, so
+the statement is the type-level additivity applied to the image complex. -/
+theorem jordanHolderMultiplicity_eq_add_of_shortExact
+    {C : ShortComplex (FGModuleCat.{u} R)} (hC : C.ShortExact) (T : FGModuleCat.{u} R) :
+    jordanHolderMultiplicity R C.X₂ T =
+      jordanHolderMultiplicity R C.X₁ T + jordanHolderMultiplicity R C.X₃ T := by
+  have hC' : (C.map (ModuleCat.isFG R).ι).ShortExact :=
+    (ShortExact.shortExact_map_iff (ModuleCat.isFG R).ι).mpr hC
+  have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hC'.exact
+  exact jordanHolderMultiplicity_eq_add_of_exact (C.map (ModuleCat.isFG R).ι).f.hom
+    (C.map (ModuleCat.isFG R).ι).g.hom hC'.moduleCat_injective_f
+    hC'.moduleCat_surjective_g hexact
+
+/-- **Multiplicativity of a product of powers of multiplicities.** For constants `c i` in a
+commutative monoid, the function `M ↦ ∏ i, c i ^ [M : S i]` is multiplicative in short
+exact sequences of finitely generated modules over an Artinian ring: its value on the
+middle term is the product of its values on the two ends. -/
+theorem prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact {β : Type w} [CommMonoid β]
+    {I : Type v} [Fintype I] (c : I → β) (S' : I → FGModuleCat.{u} R)
+    {T : ShortComplex (FGModuleCat.{u} R)} (hT : T.ShortExact) :
+    (∏ i, c i ^ jordanHolderMultiplicity R T.X₂ (S' i)) =
+      (∏ i, c i ^ jordanHolderMultiplicity R T.X₁ (S' i)) *
+        ∏ i, c i ^ jordanHolderMultiplicity R T.X₃ (S' i) := by
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ by
+    rw [← pow_add, jordanHolderMultiplicity_eq_add_of_shortExact (R := R) hT]
 
 private noncomputable def jordanHolderInvariant :
     ExactK0.AdditiveInvariant (finiteModulesExactStructure R) ℤ where
