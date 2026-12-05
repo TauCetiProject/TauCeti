@@ -50,8 +50,8 @@ others — is the diagonal matrix that zeroes the corresponding coordinates.
 * `TauCeti.isUnit_diagonal_snoc_one_iff`: `diagonal (1, …, 1, x)` is a unit exactly when `x` is.
 * `TauCeti.isUnit_diagonal_intCast_units`: the diagonal matrix `diag(s)` of a sign vector
   `s : n → ℤˣ` is a unit over any ring.
-* `TauCeti.diagonal_units_coe_mul_self`: the diagonal sign matrix `J = diagonal (fun i ↦ (ε i : R))`
-  satisfies `J * J = 1`.
+* `TauCeti.diagonal_intCast_units_mul_self`: the diagonal sign matrix
+  `J = diagonal (fun i ↦ (ε i : R))` satisfies `J * J = 1`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
 * `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
@@ -144,7 +144,7 @@ theorem isUnit_diagonal_intCast_units {R : Type*} [Ring R] (s : n → ℤˣ) :
   isUnit_diagonal_iff.2 (Pi.isUnit_iff.2 fun i ↦ (s i).isUnit.map (Int.castRingHom R))
 
 /-- The sign matrix `J = diagonal (fun i ↦ (ε i : R))` for `ε : n → ℤˣ` satisfies `J * J = 1`. -/
-theorem diagonal_units_coe_mul_self {R : Type*} [Ring R] (ε : n → ℤˣ) :
+theorem diagonal_intCast_units_mul_self {R : Type*} [Ring R] (ε : n → ℤˣ) :
     diagonal (fun i ↦ (ε i : R)) * diagonal (fun i ↦ (ε i : R)) = 1 := by
   rw [diagonal_mul_diagonal, ← diagonal_one]
   congr 1

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -33,8 +32,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `noncompactPart` counterparts: additivity, idempotence and complementarity.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
-* `Matrix.mul_diagonal_mul_conjTranspose_eq_of_conjTranspose_mul_diagonal_mul_eq`: over a
-  commutative ring with a `Star` operation, `Aᴴ * J * A = J` implies `A * J * Aᴴ = J`.
+* `Matrix.mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq`: over a commutative ring with a
+  `Star` operation, if `K * K = 1` and `Aᴴ * K * A = K`, then `A * K * Aᴴ = K`.
 
 ## References
 
@@ -186,21 +185,15 @@ theorem conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_
         (Int.units_ne_iff_eq_neg.1 hkj))) hij
     simp only [Matrix.add_apply, Matrix.one_apply, hne, ↓reduceIte, zero_add, hL, hR]
 
-/-- Over a commutative ring with a `Star` operation, if `A` preserves the sign form
-`J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`), then also `A * J * Aᴴ = J`. -/
-theorem mul_diagonal_mul_conjTranspose_eq_of_conjTranspose_mul_diagonal_mul_eq
-    [Fintype n] [DecidableEq n] [CommRing R] [Star R] (ε : n → ℤˣ) {A : Matrix n n R}
-    (hA : Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = diagonal (fun i ↦ (ε i : R))) :
-    A * diagonal (fun i ↦ (ε i : R)) * Aᴴ = diagonal (fun i ↦ (ε i : R)) := by
-  have hJJ := TauCeti.diagonal_units_coe_mul_self (R := R) ε
-  -- `J * Aᴴ * J` is a left inverse of `A`, hence also a right inverse.
-  have h : A * (diagonal (fun i ↦ (ε i : R)) * Aᴴ * diagonal (fun i ↦ (ε i : R))) = 1 :=
-    mul_eq_one_comm.mp <| by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, hJJ]
-  calc A * diagonal (fun i ↦ (ε i : R)) * Aᴴ
-      = A * (diagonal (fun i ↦ (ε i : R)) * Aᴴ * diagonal (fun i ↦ (ε i : R))) *
-          diagonal (fun i ↦ (ε i : R)) := by
-        simp only [Matrix.mul_assoc, hJJ, Matrix.mul_one]
-    _ = diagonal (fun i ↦ (ε i : R)) := by rw [h, Matrix.one_mul]
+/-- Over a commutative ring with a `Star` operation, if `K` is an involution (`K * K = 1`) and
+`Aᴴ * K * A = K`, then also `A * K * Aᴴ = K`. -/
+theorem mul_mul_conjTranspose_eq_of_conjTranspose_mul_mul_eq
+    [Fintype n] [DecidableEq n] [CommRing R] [Star R] {K A : Matrix n n R}
+    (hK : K * K = 1) (hA : Aᴴ * K * A = K) : A * K * Aᴴ = K := by
+  -- `K * Aᴴ * K` is a left inverse of `A`, hence also a right inverse.
+  have h : A * (K * Aᴴ * K) = 1 := mul_eq_one_comm.mp <| by
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, hK]
+  calc A * K * Aᴴ = A * (K * Aᴴ * K) * K := by simp only [Matrix.mul_assoc, hK, Matrix.mul_one]
+    _ = K := by rw [h, Matrix.one_mul]
 
 end Matrix
