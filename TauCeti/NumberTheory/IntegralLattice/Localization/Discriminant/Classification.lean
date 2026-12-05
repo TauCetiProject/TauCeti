@@ -8,10 +8,7 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Unimodular
 import Mathlib.NumberTheory.LegendreSymbol.Basic
-import TauCeti.Data.Fintype.Fiber
-import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Bilinear
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Diagonal
 import TauCeti.NumberTheory.Padics.PadicInt.Basic

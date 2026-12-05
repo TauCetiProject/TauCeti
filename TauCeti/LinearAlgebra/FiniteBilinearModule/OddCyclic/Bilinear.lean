@@ -40,8 +40,8 @@ Legendre symbols of the coefficients of their nontrivial summands.
 * `TauCeti.FiniteBilinearModule.card_filter_ne_zero_eq_of_isometry_pi_oddCyclic`,
   `TauCeti.FiniteBilinearModule.sum_eq_of_isometry_pi_oddCyclic` and
   `TauCeti.FiniteBilinearModule.prod_legendreSym_eq_of_isometry_pi_oddCyclic`: the number of
-  nontrivial summands, the total exponent and the product of all the Legendre symbols are
-  invariants.
+  nontrivial summands, the total exponent and, for coefficients prime to `p`, the product of the
+  Legendre symbols of the coefficients of the nontrivial summands are invariants.
 
 ## References
 
