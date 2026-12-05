@@ -184,6 +184,7 @@ def freeHomotopy (hu : IsSmoothBasedCap I γ u) :
   prop' s := by
     simpa using (hu.apply_add_one (1 - s, 0)).symm
 
+@[simp]
 theorem freeHomotopy_apply (hu : IsSmoothBasedCap I γ u) (q : unitInterval × unitInterval) :
     hu.freeHomotopy q = u (1 - q.1, q.2) :=
   (rfl)
@@ -195,10 +196,10 @@ is the raw cap of `u`. -/
 theorem transportAlong_freeHomotopy (hu : IsSmoothBasedCap I γ u) :
     RawCap.transportAlong hu.freeHomotopy (𝟙 _) = hu.homotopyClass := by
   have hseam (s : unitInterval) : hu.freeHomotopy (s, 0) = x := by
-    simpa [freeHomotopy_apply] using hu.apply_seam (unitInterval.symm s)
+    simpa using hu.apply_seam (unitInterval.symm s)
   have hpath : hu.freeHomotopy.loopPath hseam = hu.comp_prodMap_one_sub.toPath :=
     Path.ext <| funext fun s ↦ Path.ext <| funext fun t ↦ by
-      simp [freeHomotopy_apply, IsSmoothBasedHomotopy.toPath_apply]
+      simp [IsSmoothBasedHomotopy.toPath_apply]
   rw [RawCap.transportAlong_of_forall_eq _ hseam, hpath, Category.comp_id,
     ← IsSmoothBasedHomotopy.homotopyClass_def,
     IsSmoothBasedHomotopy.homotopyClass_comp_prodMap_one_sub, IsIso.inv_inv]

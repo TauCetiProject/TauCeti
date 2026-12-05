@@ -432,7 +432,7 @@ for `s ≥ 3/4`, is a smooth based cap of `γ`
 theorem comp_prodMap_collaredSmoothTransition (hu : IsSmoothBasedCap I γ u) :
     IsSmoothBasedCap I γ (u ∘ Prod.map collaredSmoothTransition id) where
   contMDiff := hu.contMDiff.comp
-    ((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff
+    (contDiff_prodMap_collaredSmoothTransition_comp contDiff_id le_rfl).contMDiff
   apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
   apply_zero t := by
     simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using

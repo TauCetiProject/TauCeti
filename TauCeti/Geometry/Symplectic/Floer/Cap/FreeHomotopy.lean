@@ -156,16 +156,16 @@ private theorem contMDiff_discMap (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ f)
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ (discMap u f) := by
   intro z
   rcases lt_or_ge z.1 (5 / 8) with hz | hz
-  · have hev : discMap u f =ᶠ[𝓝 z] u ∘ Prod.map (fun s ↦ collaredSmoothTransition (1 - 2 * s)) id :=
+  · have hev : discMap u f =ᶠ[𝓝 z] u ∘ Prod.map (collaredSmoothTransition ∘ fun s ↦ 1 - 2 * s) id :=
       (isOpen_lt continuous_fst continuous_const).eventually_mem hz |>.mono
         fun w hw ↦ discMap_of_lt hu hfp hγ₀ hw
-    exact (hu.contMDiff.comp (((contDiff_collaredSmoothTransition le_rfl).comp
-      (by fun_prop)).prodMap contDiff_id).contMDiff z).congr_of_eventuallyEq hev
-  · have hev : discMap u f =ᶠ[𝓝 z] f ∘ Prod.map (fun s ↦ collaredSmoothTransition (2 * s - 1)) id :=
+    exact (hu.contMDiff.comp (contDiff_prodMap_collaredSmoothTransition_comp (by fun_prop)
+      le_rfl).contMDiff z).congr_of_eventuallyEq hev
+  · have hev : discMap u f =ᶠ[𝓝 z] f ∘ Prod.map (collaredSmoothTransition ∘ fun s ↦ 2 * s - 1) id :=
       (isOpen_lt continuous_const continuous_fst).eventually_mem
         (by linarith : (3 / 8 : ℝ) < z.1) |>.mono fun w hw ↦ discMap_of_gt hu hfp hγ₀ hw
-    exact (hf.comp (((contDiff_collaredSmoothTransition le_rfl).comp
-      (by fun_prop)).prodMap contDiff_id).contMDiff z).congr_of_eventuallyEq hev
+    exact (hf.comp (contDiff_prodMap_collaredSmoothTransition_comp (by fun_prop)
+      le_rfl).contMDiff z).congr_of_eventuallyEq hev
 
 omit hγ₀ hu hfp
 
@@ -255,6 +255,8 @@ private theorem rectangleIntegral_planeMap_cone (hφ₀ : IsSmoothForm I 0 φ)
   have huc₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ Prod.map collaredSmoothTransition id) :=
     hu.comp_prodMap_collaredSmoothTransition.contMDiff.of_le (by simp)
   have hf1 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f := hf.of_le (by simp)
+  have hfc₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (f ∘ Prod.map collaredSmoothTransition id) :=
+    hf1.comp (contDiff_prodMap_collaredSmoothTransition_comp contDiff_id (by simp)).contMDiff
   have hκ₀ : collaredSmoothTransition 0 = 0 :=
     collaredSmoothTransition_eq_zero_of_le (by norm_num)
   have hκ₁ : collaredSmoothTransition 1 = 1 :=
@@ -279,14 +281,17 @@ private theorem rectangleIntegral_planeMap_cone (hφ₀ : IsSmoothForm I 0 φ)
         simp only [uIcc_of_le (by norm_num : (1 / 2 : ℝ) ≤ 1), mem_prod, mem_Icc] at hz
         exact discMap_of_gt hu hfp hγ₀ (by linarith [hz.1.1]),
     rectangleIntegral_comp_prodMap_of_contDiff hφ₀ huc₁ (by fun_prop),
-    rectangleIntegral_comp_prodMap_of_contDiff hφ₀
-      (hf1.comp (((contDiff_collaredSmoothTransition le_rfl).prodMap contDiff_id).contMDiff.of_le
-        (by simp))) (by fun_prop),
+    rectangleIntegral_comp_prodMap_of_contDiff hφ₀ hfc₁ (by fun_prop),
     rectangleIntegral_comp_prodMap_of_contDiff hφ₀ hf1
       (contDiff_collaredSmoothTransition (by simp))]
-  norm_num [hκ₀, hκ₁]
-  rw [rectangleIntegral_symm_fst φ (u ∘ Prod.map collaredSmoothTransition id) 0 0 1 1]
-  abel
+  -- Evaluating the corners, with `κ 0 = 0` and `κ 1 = 1`, leaves the cylinder over the unit square
+  -- and the collared cap integrated backwards in `s`, from `(1, 0)` to `(0, 1)`.
+  calc _ = -(rectangleIntegral φ (u ∘ Prod.map collaredSmoothTransition id) (1, 0) (0, 1) +
+          rectangleIntegral φ f (0, 0) (1, 1)) := by
+        norm_num [hκ₀, hκ₁]
+    _ = _ := by
+        rw [rectangleIntegral_symm_fst φ (u ∘ Prod.map collaredSmoothTransition id) 0 0 1 1]
+        abel
 
 include hu hfp in
 /-- **The area of the lift of the collared cap.** Lifting the raw cap of the collared cap `u`
