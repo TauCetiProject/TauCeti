@@ -179,6 +179,15 @@ private lemma weilToLineBundleClassHom_sub_ofPoint (D : SchemeWeilDivisor X)
       weilToLineBundleClassHom X D - Additive.ofMul (LineBundleClass.primeDivisorClass η) := by
   rw [map_sub, LineBundleClass.weilToLineBundleClassHom_ofPoint]
 
+/-- Subtracting a component of an effective Weil divisor leaves an effective class. -/
+private lemma weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effectiveClasses
+    {D : SchemeWeilDivisor X} (hD : 0 ≤ D) {η : CodimensionOnePoint X}
+    (hη : 0 < WeilDivisor.coeff D η) :
+    weilToLineBundleClassHom X D - Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈
+      X.effectiveClasses := by
+  rw [← weilToLineBundleClassHom_sub_ofPoint]
+  exact weilToLineBundleClassHom_mem_effectiveClasses (sub_ofPoint_nonneg hD hη)
+
 /-- **An effective divisor meeting a prime divisor negatively contains it.** On an integral
 projective surface over `k` with factorial local rings, if an effective Weil divisor `D` meets the
 prime divisor `C = closure {η}` negatively, then `C` is a component of `D`: distinct prime
@@ -200,9 +209,8 @@ theorem sub_ofMul_primeDivisorClass_mem_effectiveClasses (hX : topologicalKrullD
     (h : classIntersectionNumber k X (LineBundleClass.primeDivisorClass η) a.toMul < 0) :
     a - Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈ X.effectiveClasses := by
   obtain ⟨D, hD, rfl⟩ := mem_effectiveClasses_iff_exists_weilDivisor.mp ha
-  rw [← weilToLineBundleClassHom_sub_ofPoint]
-  exact weilToLineBundleClassHom_mem_effectiveClasses
-    (sub_ofPoint_nonneg hD (coeff_pos_of_classIntersectionNumber_neg k hX hD h))
+  exact weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effectiveClasses hD
+    (coeff_pos_of_classIntersectionNumber_neg k hX hD h)
 
 /-- **Components of nonpositive degree.** On an integral projective surface over `k` with
 factorial local rings, a nonzero effective class `a` with `b · a ≤ 0` has a prime component `C`
@@ -223,10 +231,8 @@ theorem exists_sub_ofMul_primeDivisorClass_mem_effectiveClasses_of_nonpos
     refine h.not_gt (Finset.sum_pos (fun η hη ↦ mul_pos ?_ (hpos η hη)) ?_)
     · exact WeilDivisor.coeff_pos_of_mem_support hD hη
     · exact Finsupp.support_nonempty_iff.mpr fun hD₀ ↦ ha₀ (hD₀ ▸ map_zero _)
-  refine ⟨η, ?_, hle⟩
-  rw [← weilToLineBundleClassHom_sub_ofPoint]
-  exact weilToLineBundleClassHom_mem_effectiveClasses
-    (sub_ofPoint_nonneg hD (WeilDivisor.coeff_pos_of_mem_support hD hη))
+  exact ⟨η, weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effectiveClasses hD
+    (WeilDivisor.coeff_pos_of_mem_support hD hη), hle⟩
 
 /-- **Components of negative degree.** On an integral projective surface over `k` with factorial
 local rings, an effective class `a` with `b · a < 0` has a prime component `C` with `b · C < 0`:
@@ -245,10 +251,8 @@ theorem exists_sub_ofMul_primeDivisorClass_mem_effectiveClasses_of_neg
     by_contra! hnonneg
     rw [classIntersectionNumber_weilToLineBundleClassHom_right k hX.le, Finsupp.sum] at h
     exact h.not_ge (Finset.sum_nonneg fun η hη ↦ mul_nonneg (hD η) (hnonneg η hη))
-  refine ⟨η, ?_, hlt⟩
-  rw [← weilToLineBundleClassHom_sub_ofPoint]
-  exact weilToLineBundleClassHom_mem_effectiveClasses
-    (sub_ofPoint_nonneg hD (WeilDivisor.coeff_pos_of_mem_support hD hη))
+  exact ⟨η, weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effectiveClasses hD
+    (WeilDivisor.coeff_pos_of_mem_support hD hη), hlt⟩
 
 end Components
 
@@ -299,17 +303,20 @@ theorem exists_ofMul_primeDivisorClass_eq_of_addIrreducible (hX : topologicalKru
   let b : X.effectiveClasses :=
     ⟨Additive.ofMul (LineBundleClass.primeDivisorClass η),
       ofMul_primeDivisorClass_mem_effectiveClasses η⟩
-  let c : X.effectiveClasses := ⟨weilToLineBundleClassHom X (D - WeilDivisor.ofPoint η),
-    weilToLineBundleClassHom_mem_effectiveClasses (sub_ofPoint_nonneg hD hη)⟩
+  let c : X.effectiveClasses :=
+    ⟨weilToLineBundleClassHom X D - Additive.ofMul (LineBundleClass.primeDivisorClass η),
+      weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effectiveClasses hD hη⟩
   have habc : a = b + c := Subtype.ext (by
-    simp only [b, c, AddSubmonoid.coe_add, weilToLineBundleClassHom_sub_ofPoint, hDa]
+    simp only [b, c, AddSubmonoid.coe_add, hDa]
     abel)
   rcases ha.isAddUnit_or_isAddUnit habc with hb | hc
   · -- The class of a prime divisor is nonzero.
     have hb₀ := congrArg Subtype.val ((isAddUnit_effectiveClasses_iff k hX b).mp hb)
     have h := (weilToLineBundleClassHom_eq_zero_iff_of_nonneg k hX
       (WeilDivisor.ofPoint_nonneg η)).mp (by simpa [b] using hb₀)
-    simpa using congrArg Finsupp.support h
+    have hsingle : Finsupp.single η (1 : ℤ) = 0 := by
+      rwa [WeilDivisor.single_eq_zsmul_ofPoint, one_zsmul]
+    exact (Finsupp.single_ne_zero.mpr one_ne_zero hsingle).elim
   · rw [(isAddUnit_effectiveClasses_iff k hX c).mp hc, add_zero] at habc
     exact ⟨η, by simp only [habc, b]⟩
 
@@ -334,12 +341,6 @@ theorem addIrreducible_ofMul_primeDivisorClass (hX : topologicalKrullDim X = 2)
         rw [map_add, hDb, hEc, ← AddSubmonoid.coe_add, ← habc])
     have hη' : WeilDivisor.coeff D η + WeilDivisor.coeff E η = 1 := by
       rw [← WeilDivisor.coeff_add, hsum, WeilDivisor.coeff_ofPoint_self]
-    have hzero (F : SchemeWeilDivisor X) (hF : 0 ≤ F) (hFle : F ≤ WeilDivisor.ofPoint η)
-        (hFη : WeilDivisor.coeff F η = 0) : F = 0 := by
-      refine le_antisymm (WeilDivisor.le_iff.mpr fun η' ↦ ?_) hF
-      rcases eq_or_ne η' η with rfl | hne
-      · rw [hFη, WeilDivisor.coeff_zero]
-      · simpa [WeilDivisor.coeff_ofPoint_of_ne hne] using WeilDivisor.coeff_le_coeff hFle η'
     have hunit (F : SchemeWeilDivisor X) (x : X.effectiveClasses)
         (hFx : weilToLineBundleClassHom X F = x) (hF₀ : F = 0) : IsAddUnit x :=
       (isAddUnit_effectiveClasses_iff k hX x).mpr
@@ -347,8 +348,10 @@ theorem addIrreducible_ofMul_primeDivisorClass (hX : topologicalKrullDim X = 2)
     have hDη := WeilDivisor.coeff_nonneg hD η
     have hEη := WeilDivisor.coeff_nonneg hE η
     rcases (show WeilDivisor.coeff D η = 0 ∨ WeilDivisor.coeff E η = 0 by omega) with h | h
-    · exact Or.inl (hunit D b hDb (hzero D hD (hsum ▸ le_add_of_nonneg_right hE) h))
-    · exact Or.inr (hunit E c hEc (hzero E hE (hsum ▸ le_add_of_nonneg_left hD) h))
+    · exact Or.inl (hunit D b hDb (WeilDivisor.eq_zero_of_le_ofPoint_of_coeff_eq_zero hD
+        (hsum ▸ le_add_of_nonneg_right hE) h))
+    · exact Or.inr (hunit E c hEc (WeilDivisor.eq_zero_of_le_ofPoint_of_coeff_eq_zero hE
+        (hsum ▸ le_add_of_nonneg_left hD) h))
 
 /-- **Negative curves are the irreducible effective classes of negative square.** On an integral
 projective surface over `k` with factorial local rings, an effective class `a` with `a · a < 0`
