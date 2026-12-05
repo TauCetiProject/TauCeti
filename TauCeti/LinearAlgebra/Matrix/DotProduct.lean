@@ -78,6 +78,8 @@ invertible matrix is multiplication by an invertible matrix, hence surjective.
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.surjective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
   invertible matrix is surjective.
+* `Matrix.sum_mulVec_dotProduct`: `(∑ⱼ Aⱼ wⱼ) ⬝ᵥ u = ∑ⱼ wⱼ ⬝ᵥ Aⱼᵀ u` for a family of rectangular
+  matrices `Aⱼ`.
 -/
 
 public section
@@ -435,3 +437,11 @@ theorem Matrix.surjective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] 
     simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
       congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
   intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- Pairing a sum `∑ⱼ Aⱼ wⱼ` of images under a family of rectangular matrices `Aⱼ` with a vector
+`u` gives the sum of the pairings `wⱼ ⬝ᵥ Aⱼᵀ u`. -/
+theorem Matrix.sum_mulVec_dotProduct {ι n R : Type*} [Fintype ι] [Fintype n] {m : ι → Type*}
+    [∀ j, Fintype (m j)] [CommSemiring R] (A : ∀ j, Matrix n (m j) R) (w : ∀ j, m j → R)
+    (u : n → R) : (∑ j, A j *ᵥ w j) ⬝ᵥ u = ∑ j, w j ⬝ᵥ ((A j)ᵀ *ᵥ u) := by
+  rw [sum_dotProduct]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_comm, dotProduct_transpose_mulVec]
