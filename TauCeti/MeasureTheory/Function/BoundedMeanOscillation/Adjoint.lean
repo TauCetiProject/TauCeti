@@ -59,19 +59,19 @@ theorem bmoSeminorm_adjoint (f : X → V →L[𝕜] W) :
   exact LinearIsometry.bmoSeminorm_comp _
 
 /-- Taking adjoints does not change whether an operator field has bounded mean oscillation: the
-adjoint is a real linear isometric equivalence. -/
+adjoint is a real linear isometry. -/
 @[simp]
 theorem memBMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemBMO (fun x => adjoint (f x)) μ ↔ MemBMO f μ := by
   rw [← comp_eq_adjoint]
-  exact LinearIsometryEquiv.memBMO_comp_iff _
+  exact LinearIsometry.memBMO_comp_iff _
 
 /-- Taking adjoints does not change whether an operator field has vanishing mean oscillation: the
-adjoint is a real linear isometric equivalence. -/
+adjoint is a real linear isometry. -/
 @[simp]
 theorem memVMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemVMO (fun x => adjoint (f x)) μ ↔ MemVMO f μ := by
   rw [← comp_eq_adjoint]
-  exact LinearIsometryEquiv.memVMO_comp_iff _
+  exact LinearIsometry.memVMO_comp_iff _
 
 end ContinuousLinearMap
