@@ -47,11 +47,20 @@ Over a commutative ring without zero divisors, the tensor product of a nontrivia
 a nontrivial torsion-free module is nontrivial
 (`TauCeti.nontrivial_tensorProduct_of_flat_left_of_isTorsionFree`).
 
+For an `S`-submodule `p : Submodule S A` of an `S`-algebra `A` and an `S`-module `M` annihilated
+by `t : S`, the inclusion `p → A` vanishes after tensoring with `M` when `algebraMap S A t`
+divides every element of `p` (`Submodule.rTensor_subtype_eq_zero_of_dvd`).
+
 ## References
 
 * J.-P. Serre, *Groupes d'homotopie et classes de groupes abéliens*, Ann. of Math. 58 (1953).
 * O. Gabber, L. Ramero, *Almost ring theory*, Lecture Notes in Math. 1800, Springer (2003),
   Remark 2.1.4(i).
+* [ShortProof]: `grh-lean`,
+  https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207,
+  file `src/Lib/PadicComparison/Descent/AlmostDescent.lean`
+  (`New.Variety.rTensor_ideal_subtype_eq_zero`); Apache 2.0, Copyright 2026 Anthropic, PBC.
+  Source of `Submodule.rTensor_subtype_eq_zero_of_dvd`.
 -/
 
 public section
@@ -274,3 +283,27 @@ theorem nontrivial_tensorProduct_of_flat_left_of_isTorsionFree
     (LinearMap.toSpanSingleton R M _) (smul_left_injective R hm₀)
 
 end TauCeti
+
+namespace Submodule
+
+section RTensorVanishing
+
+variable {S A M : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+  [AddCommMonoid M] [Module S M]
+
+/-- If `t : S` annihilates `M` and `algebraMap S A t` divides every element of an `S`-submodule
+`p : Submodule S A`, then the inclusion `p → A` vanishes after tensoring with `M` over `S`. -/
+theorem rTensor_subtype_eq_zero_of_dvd {t : S} (p : Submodule S A)
+    (htM : ∀ z : M, t • z = 0) (hp : ∀ y ∈ p, algebraMap S A t ∣ y) :
+    p.subtype.rTensor M = 0 := by
+  refine TensorProduct.ext' fun ⟨y, hy⟩ z ↦ ?_
+  obtain ⟨y', hy'⟩ := hp y hy
+  simp only [LinearMap.rTensor_tmul, Submodule.coe_subtype, LinearMap.zero_apply]
+  calc
+    y ⊗ₜ[S] z = (t • y') ⊗ₜ[S] z := by rw [hy', Algebra.smul_def]
+    _ = y' ⊗ₜ[S] (t • z) := TensorProduct.smul_tmul t y' z
+    _ = 0 := by rw [htM z, TensorProduct.tmul_zero]
+
+end RTensorVanishing
+
+end Submodule

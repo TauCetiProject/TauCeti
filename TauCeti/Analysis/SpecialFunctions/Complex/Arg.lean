@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # The argument of a quotient, and rotations onto the nonpositive real axis

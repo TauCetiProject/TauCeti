@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.Polynomial.Cubic.Basic
 
 /-!
 # Davenport–Heilbronn sets for local cubic maximality
+
+The lemma `TauCeti.Cubic.mem_davenportHeilbronnSet_iff_of_map_eq` shows that membership is
+determined modulo `p²`.
 
 Using the twisted action from `TauCeti.Algebra.Polynomial.Cubic.BinaryForm`, we define
 `TauCeti.Cubic.davenportHeilbronnSet`, describe membership by coefficient divisibility, and prove
@@ -51,6 +55,31 @@ theorem mem_davenportHeilbronnSet_iff {p : ℕ} {P : Cubic ℤ} :
       (¬ ((p : ℤ) ∣ P.a ∧ (p : ℤ) ∣ P.b ∧ (p : ℤ) ∣ P.c ∧ (p : ℤ) ∣ P.d)) ∧
       ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b) :=
   (P.map_intCast_zmod_eq_zero_iff p).not.and Iff.rfl
+
+/-- Two integral binary cubics with the same reduction modulo `p²` have equivalent membership
+in `davenportHeilbronnSet p`. No primality assumption on `p` is needed.
+This is not a simp lemma: neither form is a canonical representative of the reduction. -/
+theorem mem_davenportHeilbronnSet_iff_of_map_eq {p : ℕ} {P Q : Cubic ℤ}
+    (h : P.map (Int.castRingHom (ZMod (p ^ 2))) = Q.map (Int.castRingHom (ZMod (p ^ 2)))) :
+    P ∈ davenportHeilbronnSet p ↔ Q ∈ davenportHeilbronnSet p := by
+  have hp : p ∣ p ^ 2 := dvd_pow_self p (by decide)
+  have reduce {F G : Cubic ℤ}
+      (hFG : F.map (Int.castRingHom (ZMod (p ^ 2))) = G.map (Int.castRingHom (ZMod (p ^ 2)))) :
+      F.map (Int.castRingHom (ZMod p)) = G.map (Int.castRingHom (ZMod p)) := by
+    simpa only [Cubic.map_map, RingHom.eq_intCast'] using
+      congrArg (Cubic.map (ZMod.castHom hp (ZMod p))) hFG
+  refine (iff_of_eq (congrArg (· ≠ 0) (reduce h))).and (forall_congr' fun g ↦ ?_)
+  have hg : (g • P).map (Int.castRingHom (ZMod (p ^ 2))) =
+      (g • Q).map (Int.castRingHom (ZMod (p ^ 2))) := by
+    rw [← Cubic.smul_map, ← Cubic.smul_map, h]
+  have ha : ((g • P).a : ZMod (p ^ 2)) = (g • Q).a := by
+    simpa only [Cubic.map_a, Int.coe_castRingHom] using congrArg Cubic.a hg
+  have hb : ((g • P).b : ZMod p) = (g • Q).b := by
+    simpa only [Cubic.map_b, Int.coe_castRingHom] using congrArg Cubic.b (reduce hg)
+  have ha_dvd (a : ℤ) : (p : ℤ) ^ 2 ∣ a ↔ (a : ZMod (p ^ 2)) = 0 := by
+    rw [← Int.natCast_pow]
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd a (p ^ 2)).symm
+  simp only [ha_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd, ha, hb]
 
 /-- An integral matrix translate belongs to the Davenport–Heilbronn set at `p` exactly when
 the original form does. -/

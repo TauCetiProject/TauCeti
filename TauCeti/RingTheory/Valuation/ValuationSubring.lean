@@ -104,6 +104,11 @@ namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
 
+/-- Pulling a valuation subring back along the identity does not change it. -/
+@[simp]
+theorem comap_id (A : ValuationSubring K) : A.comap (RingHom.id K) = A :=
+  ext _ _ fun _ ↦ mem_comap
+
 /-- An element lies in the nonunits of a pulled-back valuation subring exactly when its image
 lies in the nonunits of the original one. -/
 @[simp]
@@ -197,7 +202,7 @@ theorem comap_eq_of_map_maximalIdeal_le {S : Type*} [CommRing S]
 /-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
 elements of `A` on the right: if `y ∈ A.nonunits` and `s ∈ A` then
 `y * s ∈ A.nonunits`. -/
-theorem mem_nonunits_mul (A : ValuationSubring K) {y s : K} (hy : y ∈ A.nonunits)
+theorem mul_mem_nonunits_right (A : ValuationSubring K) {y s : K} (hy : y ∈ A.nonunits)
     (hs : s ∈ A) : y * s ∈ A.nonunits := by
   rw [mem_nonunits_iff_exists_mem_maximalIdeal] at hy ⊢
   obtain ⟨hyA, hy⟩ := hy
@@ -206,10 +211,10 @@ theorem mem_nonunits_mul (A : ValuationSubring K) {y s : K} (hy : y ∈ A.nonuni
 /-- The maximal ideal `A.nonunits` of a valuation subring absorbs multiplication by
 elements of `A` on the left: if `s ∈ A` and `y ∈ A.nonunits` then
 `s * y ∈ A.nonunits`. -/
-theorem mem_nonunits_mul_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
+theorem mul_mem_nonunits_left (A : ValuationSubring K) {y s : K} (hs : s ∈ A)
     (hy : y ∈ A.nonunits) : s * y ∈ A.nonunits := by
   rw [mul_comm]
-  exact A.mem_nonunits_mul hy hs
+  exact A.mul_mem_nonunits_right hy hs
 
 section Pointwise
 

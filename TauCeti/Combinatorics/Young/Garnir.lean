@@ -122,6 +122,36 @@ theorem card_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ} (hc : (i + 1, j) �
     card_rowGarnirLower t hc]
   omega
 
+/-- The row Garnir belt of the row-reading tableau is the interval between its two cells
+in column `j`. -/
+theorem mem_rowGarnirBelt_rowSuperstandard_iff {μ : YoungDiagram} {i j : ℕ}
+    (hc : (i + 1, j) ∈ μ) (k : Fin μ.card) :
+    k ∈ (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j ↔
+      μ.readingIndex (i, j) ≤ (k : ℕ) ∧ (k : ℕ) ≤ μ.readingIndex (i + 1, j) := by
+  obtain ⟨⟨⟨r, c⟩, hrc⟩, rfl⟩ :=
+    (StandardYoungTableau.rowSuperstandard μ).toTableau.surjective k
+  simp only [mem_rowGarnirBelt, rowIndex_apply, colIndex_apply]
+  simp only [StandardYoungTableau.toTableau_apply,
+    StandardYoungTableau.rowSuperstandard_apply_val]
+  have hj := YoungDiagram.mem_iff_lt_rowLen.mp
+    (μ.up_left_mem (Nat.le_succ i) le_rfl hc)
+  have hcol := YoungDiagram.mem_iff_lt_rowLen.mp hrc
+  rcases lt_trichotomy r i with hri | rfl | hri
+  · have hlt := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt
+      (d := (i, j)) hrc hri
+    omega
+  · simp only [YoungDiagram.readingIndex_def, Finset.sum_range_succ]
+    simp only [true_and]
+    omega
+  · by_cases hr : r = i + 1
+    · subst r
+      simp only [YoungDiagram.readingIndex_def, Finset.sum_range_succ]
+      simp only [true_and]
+      omega
+    · have hlt := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt
+        (d := (r, c)) hc (by omega)
+      omega
+
 private theorem rowGarnirBelt_map_perm (t : YoungTableau μ) {i j : ℕ}
     {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k) :
     (t.rowGarnirBelt i j).map σ.toEmbedding = t.rowGarnirBelt i j :=

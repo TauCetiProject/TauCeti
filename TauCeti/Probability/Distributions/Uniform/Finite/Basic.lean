@@ -51,6 +51,10 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   probability measure.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
+* `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_pi_singleton` and
+  `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le`: under independent
+  fair coins, prescribed values at `n` coins have probability `2⁻¹ ^ n`, and `n` coins all agree
+  with probability at most `2 * 2⁻¹ ^ n`.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
   samples from `Fin 2` differ with probability `1 / 2`.
 -/
@@ -267,6 +271,44 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
   simp only [Measure.pi_singleton, uniformOn_univ, Measure.count_singleton, Fintype.card_pi,
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
+
+section FairCoins
+
+open scoped Finset
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` show the
+prescribed values `b i` with probability `2⁻¹ ^ #s`. -/
+theorem measureReal_pi_uniformOn_univ_bool_pi_singleton (s : Finset ι) (b : ι → Bool) :
+    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
+      ((s : Set ι).pi fun i ↦ {b i}) = (2⁻¹ : ℝ) ^ #s := by
+  simp only [measureReal_def, Measure.pi_pi_finset, uniformOn_univ]
+  simp
+
+/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` all
+agree with probability at most `2 * 2⁻¹ ^ #s`. -/
+theorem measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le (s : Finset ι) :
+    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
+      {ω | ∀ u v : s, ω u = ω v} ≤ 2 * (2⁻¹ : ℝ) ^ #s := by
+  -- The coins at the points of `s` all agree exactly when they all show `true` or all `false`.
+  have hsub : {ω : ι → Bool | ∀ u v : s, ω u = ω v} ⊆
+      ((s : Set ι).pi fun _ ↦ {true}) ∪ (s : Set ι).pi fun _ ↦ {false} := by
+    intro ω hω
+    rw [Set.mem_ofPred_eq] at hω
+    simp only [Set.mem_union, Set.mem_pi, Finset.mem_coe, Set.mem_singleton_iff]
+    by_cases ht : ∀ u ∈ s, ω u = true
+    · exact .inl ht
+    · push Not at ht
+      obtain ⟨u, hu, hut⟩ := ht
+      exact .inr fun v hv ↦ by simpa [hut] using hω ⟨v, hv⟩ ⟨u, hu⟩
+  calc _ ≤ _ := (measureReal_mono hsub).trans (measureReal_union_le _ _)
+    _ = 2 * (2⁻¹ : ℝ) ^ #s := by
+      rw [measureReal_pi_uniformOn_univ_bool_pi_singleton,
+        measureReal_pi_uniformOn_univ_bool_pi_singleton]
+      ring
+
+end FairCoins
 
 /-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
 under the group. -/
