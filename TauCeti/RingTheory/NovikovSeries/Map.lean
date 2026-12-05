@@ -91,6 +91,10 @@ coefficients in `V` with families of scalar Novikov series (`TauCeti.NovikovSeri
 * `TauCeti.NovikovSeries.comap_comap` and `TauCeti.NovikovSeries.comap_map_of_injective`: the
   composition law of restriction, and restriction of a pushforward along an injective
   homomorphism.
+* `TauCeti.NovikovSeries.map_comap_of_support_subset`: a series supported in the range of an
+  injective homomorphism is the pushforward of its restriction.
+* `TauCeti.NovikovSeries.map_mapLinearEquiv`: coefficientwise linear equivalences commute with
+  pushforward of exponents.
 * `TauCeti.NovikovSeries.comap_single_of_injective` and
   `TauCeti.NovikovSeries.comap_single_of_notMem_range`: restriction of monomials.
 
@@ -528,6 +532,20 @@ theorem comap_map_of_injective [AddCommMonoid S] (ρ : R →+ S) (hinj : Injecti
   ext h
   rw [coeff_comap, coeff_map_of_injective _ _ _ hinj, coeff_map_id_right]
 
+/-- **A series supported in the range of an injective homomorphism is the pushforward of its
+restriction.** If the exponents of nonzero coefficient of `b` lie in the range of an injective
+`φ`, then pushing the restriction of `b` along `φ` forward gives back `b`. -/
+theorem map_comap_of_support_subset {M : Type*} [AddCommMonoid M] (hinj : Injective φ)
+    {b : NovikovSeries M H' N'} (hb : b.support ⊆ range φ) :
+    map (AddMonoidHom.id M) φ hφ (comap φ hφ hker b) = b := by
+  ext h'
+  by_cases hh' : h' ∈ range φ
+  · obtain ⟨h, rfl⟩ := hh'
+    rw [coeff_map_of_injective _ _ _ hinj, AddMonoidHom.id_apply, coeff_comap]
+  · rw [coeff_map_eq_zero_of_notMem_range _ _ _ _ hh', eq_comm]
+    by_contra hb'
+    exact hh' (hb (mem_support.2 hb'))
+
 end Restriction
 
 section Composition
@@ -584,6 +602,16 @@ theorem coeff_mapLinearEquiv_eq_zero_iff (e : V ≃ₗ[R] W) (v : NovikovSeries 
 theorem coeff_mapLinearEquiv_symm (e : V ≃ₗ[R] W) (w : NovikovSeries W H N) (h : H) :
     ((mapLinearEquiv e).symm w).coeff h = e.symm (w.coeff h) := by
   simp [mapLinearEquiv]
+
+/-- **Coefficientwise linear equivalences commute with pushforward of exponents.** Applying `e` to
+the coefficients of a series and then pushing it forward along `φ` is pushing it forward and then
+applying `e`. -/
+theorem map_mapLinearEquiv {H' : Type*} [AddZeroClass H'] {N' : H' →+ ℝ} (e : V ≃ₗ[R] W)
+    (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (v : NovikovSeries V H N) :
+    map (AddMonoidHom.id W) φ hφ (mapLinearEquiv e v) =
+      mapLinearEquiv e (map (AddMonoidHom.id V) φ hφ v) := by
+  simp only [mapLinearEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, map_map,
+    AddMonoidHom.id_comp, AddMonoidHom.comp_id]
 
 variable {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 

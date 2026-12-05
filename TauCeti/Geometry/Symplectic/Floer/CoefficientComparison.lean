@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PeriodGroup
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
+public import TauCeti.RingTheory.NovikovSeries.TrilinearProduct
 
 /-!
 # Comparing quantum and Floer coefficients
@@ -43,6 +44,13 @@ cochain grading `C^k = CF_(n-k)` the monomial `e^γ v` has degree `deg v - 2 c�
 degree `2 c₁(γ)` of `e^γ` enters `n - μ` with the opposite sign. So `q^A v ↦ e^(-q A) v`
 preserves the total degree (`TauCeti.Floer.map_neg_mem_gradeByCoeff`), whereas `q^A v ↦ e^(q A) v`
 would change it by `-4 c₁(A)` (`TauCeti.Floer.single_mem_gradeByCoeff_add_iff`).
+
+This pushforward also carries the small quantum product, the product of a Novikov series of
+three-point forms through the Poincaré pairing (`TauCeti.NovikovSeries.trilinearProduct`), to the
+product over the Floer Novikov ring of the compared series of forms
+(`TauCeti.Floer.map_neg_trilinearProduct`), so the quantum ring with its coefficients changed by
+`q^A ↦ e^(-q A)` is again the product of a Novikov series of forms, now over the Floer Novikov
+ring.
 
 For a class `A` of positive area the comparison sends the quantum geometric series
 `∑ₖ r q^(k A)` to the Floer geometric series `∑ₖ r e^(-k q A)`
@@ -238,6 +246,29 @@ theorem coefficientComparison_mem_periodFiltration {C : ℝ} {a : NovikovSeries 
     (N' := -Ω) _ zero_le_one (period_rescale_neg hω) ha
 
 end Ring
+
+section QuantumProduct
+
+variable [CommSemiring R] (q : S →+ Γ) (hω : ∀ A, Ω (q A) = ω A) {M P V W : Type*}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module R W]
+
+/-- **The comparison carries the quantum product to Floer coefficients.** Let
+`Θ = ∑_A q^A Θ_A` be a Novikov series of trilinear forms on the classes `S`, such as the
+three-point Gromov–Witten forms, whose product through a perfect pairing `p` is the small quantum
+product (`TauCeti.NovikovSeries.trilinearProduct`). Under `q^A v ↦ e^(-q A) v` the quantum product
+of two series goes to the product, over the Floer Novikov ring of `Γ`, of their images for the
+compared series of forms `∑_A e^(-q A) Θ_A`. Its coefficient at `e^γ` sums the forms of all
+classes `A` with `q A = -γ`; no single form is assumed to descend to `Γ`. -/
+theorem map_neg_trilinearProduct (Θ : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) S ω)
+    (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair] (a : NovikovSeries V S ω) (b : NovikovSeries W S ω) :
+    map (AddMonoidHom.id M) (-q) ⟨1, one_pos, period_rescale_neg hω⟩ (Θ.trilinearProduct p a b) =
+      (map (AddMonoidHom.id _) (-q) ⟨1, one_pos, period_rescale_neg hω⟩ Θ).trilinearProduct p
+        (map (AddMonoidHom.id V) (-q) ⟨1, one_pos, period_rescale_neg hω⟩ a)
+        (map (AddMonoidHom.id W) (-q) ⟨1, one_pos, period_rescale_neg hω⟩ b) :=
+  map_trilinearProduct p Θ (-q) _ a b
+
+end QuantumProduct
 
 end Comparison
 
