@@ -28,7 +28,10 @@ A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a 
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
 seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
-(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`).
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
+`C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
+(`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
+part of `g` that `w` does not see.
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
@@ -113,6 +116,29 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     [TopologicalSpace ε] [Zero ε] [ENorm ε] {μ : Measure α} {f : α → ε} {s : Set α}
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
+
+/-- If `w` vanishes outside a measurable set `C` and is `ε`-close to `g` on `C`, then the `Lᵖ`
+error `‖w - g‖_p` is at most the norm `ε μ(C)^{1/p}` of the uniform error on `C` plus the `Lᵖ`
+seminorm of `g` outside `C`. -/
+theorem eLpNorm_sub_le_of_forall_mem {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {w g : α → E} {C : Set α} (hC : MeasurableSet C)
+    (hw : AEStronglyMeasurable w μ) (hg : AEStronglyMeasurable g μ) (hp : 1 ≤ p) {ε : NNReal}
+    (hclose : ∀ x ∈ C, ‖w x - g x‖ ≤ ε) (hoff : ∀ x ∉ C, w x = 0) :
+    eLpNorm (w - g) p μ ≤ ε * μ C ^ (1 / p.toReal) + eLpNorm (Cᶜ.indicator g) p μ := by
+  have hdec : w - g = C.indicator (w - g) - Cᶜ.indicator g := by
+    ext x
+    by_cases hx : x ∈ C
+    · simp [hx]
+    · simp [hx, hoff x hx]
+  have hunif :
+      eLpNorm (C.indicator (w - g)) p μ ≤ eLpNorm (C.indicator fun _ ↦ (ε : ℝ)) p μ := by
+    refine eLpNorm_mono_eNorm ((hw.sub hg).indicator hC) fun x ↦ ?_
+    by_cases hx : x ∈ C
+    · simpa [hx, ← NNReal.coe_le_coe] using hclose x hx
+    · simp [hx]
+  rw [hdec]
+  refine (eLpNorm_sub_le hp).trans (add_le_add_left (hunif.trans ?_) _)
+  simpa using eLpNorm_indicator_const_le (ε : ℝ) p hC.nullMeasurableSet
 
 /-- **Exhaustion.** If the restrictions of `f` to measurable sets `A k` have `Lᵖ` seminorm at
 most `M`, and almost every point where `f` does not vanish lies in `A k` for all large `k`, then
