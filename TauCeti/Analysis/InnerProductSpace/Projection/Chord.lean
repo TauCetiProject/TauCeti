@@ -42,7 +42,8 @@ theorem dist_le_dist_orthogonalProjectionOnto_add_dist (x y : E) :
 
 /-- A normal chord bound with constant `θ < 1` makes horizontal projection antilipschitz,
 with inverse Lipschitz constant `(1 - θ)⁻¹`. No finite-dimensionality is required. -/
-theorem antilipschitzWith_orthogonalProjectionOnto_of_normalChord_le_mul_dist {A : Set E} {θ : ℝ}
+theorem antilipschitzWith_domRestrict_orthogonalProjectionOnto_of_normalChord_le_mul_dist
+    {A : Set E} {θ : ℝ}
     (hθ : θ < 1)
     (h : ∀ x ∈ A, ∀ y ∈ A, ‖Sᗮ.starProjection (x - y)‖ ≤ θ * dist x y) :
     AntilipschitzWith (Real.toNNReal (1 - θ))⁻¹ (A.domRestrict S.orthogonalProjectionOnto) := by
