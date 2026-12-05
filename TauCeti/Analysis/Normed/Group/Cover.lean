@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.Cover
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Combinatorics.Additive.ImageCard
 
 /-!
@@ -21,11 +23,16 @@ import TauCeti.Combinatorics.Additive.ImageCard
 * `Metric.IsCover.card_le_card_filter_norm_le_mul_card`: the pigeonhole principle for differences.
   If a finite set `A` is covered by a finite set `C` at radius `r`, then `#A` is at most `#C` times
   the number of differences `x - y` with `x, y ∈ A` and `‖x - y‖ ≤ 2 r`.
+* `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall`: its finite-dimensional form.
+  A finite set `A` in a closed ball of radius `R` of a real space of dimension `d` has at most
+  `(1 + 2 R / r) ^ d` times as many elements as `A - A` has elements of norm at most `2 r`. In the
+  plane this bounds the points of a progression in a disc of radius `l R₀` by `O(l²)` times its
+  short differences, the last step of Tao and Vu's bound on weak elements (Lemma 9.1).
 
 ## References
 
 * T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
-  261–307, https://arxiv.org/abs/0708.2895, Lemma 6.4.
+  261–307, https://arxiv.org/abs/0708.2895, Lemmas 6.4 and 9.1.
 -/
 
 public section
@@ -56,3 +63,16 @@ theorem Metric.IsCover.card_le_card_filter_norm_le_mul_card {E : Type*} [Seminor
     _ = ‖x - f x‖ + ‖y - f y‖ := by rw [hxy, norm_sub_rev (f y) y]
     _ ≤ r + r := add_le_add (hf x hx) (hf y hy)
     _ = 2 * r := (two_mul _).symm
+
+/-- **Pigeonhole principle for differences in finite dimension.** A finite set `A` in a closed ball
+of radius `R` of a finite-dimensional real seminormed space has at most `(1 + 2 R / r) ^ dim E`
+times as many elements as there are elements of `A - A` of norm at most `2 r`, for `r > 0`. -/
+theorem Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [DecidableEq E]
+    {A : Finset E} {x : E} {R r : ℝ≥0} (hr : r ≠ 0) (hA : (A : Set E) ⊆ closedBall x R) :
+    (#A : ℝ) ≤ (1 + 2 * R / r) ^ Module.finrank ℝ E * #{z ∈ A - A | ‖z‖ ≤ 2 * r} := by
+  obtain ⟨N, -, hN, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall hr hA
+  calc (#A : ℝ) ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * #N :=
+        mod_cast hN.card_le_card_filter_norm_le_mul_card
+    _ ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * (1 + 2 * R / r) ^ Module.finrank ℝ E := by gcongr
+    _ = _ := mul_comm _ _
