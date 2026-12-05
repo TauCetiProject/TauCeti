@@ -427,6 +427,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- In a finite basis, the system matrix of the reversal is `σ⁻¹(A)⁻¹`, where `A` is the system
 matrix of the original module. -/
+@[simp]
 theorem systemMatrix_reverse (M : FrobeniusModuleCat (σ : R →+* R)) (b : Basis ι R M.carrier) :
     ((reverse σ).obj M).systemMatrix b =
       (GeneralLinearGroup.map (σ.symm : R →+* R) (M.systemMatrix b))⁻¹ := by
