@@ -18,11 +18,8 @@ import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Divergence
 import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
 import TauCeti.Analysis.Distribution.TestFunction.Inner
-import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
@@ -141,6 +138,26 @@ structure IsEulerHsSolution (hs : (finrank ℝ E : ℝ) / 2 + 1 < s) (a b : ℝ)
 
 /-! ### The velocity and the pressure gradient at one time -/
 
+/-- A field `U` represented by `w ∈ Hˢ`, `s > d / 2`, is bounded by the sup norm of `w`. -/
+private theorem norm_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s) {w : H^{s}(E, WithLp 2 (Complexification E))} {U : E → E}
+    (hw : ∀ x, BesselPotentialSpace.toZeroAtInfty hs w x = complexificationOfRealₗᵢ E (U x))
+    (x : E) : ‖U x‖ ≤ ‖BesselPotentialSpace.toZeroAtInfty hs w‖ := by
+  simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm
+    (BesselPotentialSpace.toZeroAtInfty hs w) x
+
+/-- A field `U` represented by `w ∈ Hˢ`, `s > d / 2 + 1`, whose derivative is trace free is `C¹`
+and divergence-free. -/
+private theorem contDiff_and_isSolenoidalOn (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
+    {w : H^{s}(E, WithLp 2 (Complexification E))} {U : E → E}
+    (hw : ∀ x, BesselPotentialSpace.toZeroAtInfty (by linarith) w x =
+      complexificationOfRealₗᵢ E (U x))
+    (hdiv : ∀ x, LinearMap.trace ℝ E (fderiv ℝ U x) = 0) :
+    ContDiff ℝ 1 U ∧ IsSolenoidalOn volume ⊤ U := by
+  have hU1 : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (by push_cast; linarith) hw
+  exact ⟨hU1, hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x⟩
+
 /-- **The gradient at one time.** If a divergence-free `C¹` field `U` is represented by
 `w ∈ Hˢ`, `s > d / 2 + 1`, then `∇U` is square integrable, by the Beale–Kato–Majda estimate. -/
 private theorem memLp_two_fderiv (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
@@ -178,9 +195,7 @@ private theorem memLp_and_integral_inner_fderiv_apply_self_eq_zero
   -- `U` is bounded and square integrable, and so is its derivative.
   have hU2 : MemLp U 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw
   set M := ‖BesselPotentialSpace.toZeroAtInfty hs₀ w‖
-  have hUM (x : E) : ‖U x‖ ≤ M := by
-    simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm
-      (BesselPotentialSpace.toZeroAtInfty hs₀ w) x
+  have hUM := norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw
   have hD2 := memLp_two_fderiv hs hw hU1 hsol
   refine ⟨hD2.of_le_mul ((hU1.continuous_fderiv one_ne_zero).clm_apply
       hU1.continuous).aestronglyMeasurable <| .of_forall fun x ↦
@@ -239,10 +254,8 @@ private theorem inner_inclusionLp_eq_zero (hs : (finrank ℝ E : ℝ) / 2 + 1 < 
         (by linarith)) w'⟫_ℂ = 0 := by
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have hs₁ : (finrank ℝ E : ℝ) < 2 * (s - 1) := by linarith
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw
+  obtain ⟨hU1, hsol⟩ := contDiff_and_isSolenoidalOn hs hw hdiv
   have hU2 : MemLp U 2 volume := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw
-  have hsol : IsSolenoidalOn volume ⊤ U := hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
   set A : E → E := fun x ↦ fderiv ℝ U x (U x)
   obtain ⟨hA2, hconv⟩ := memLp_and_integral_inner_fderiv_apply_self_eq_zero hs hw hU1 hsol
   obtain ⟨hq1, hG2⟩ := contDiff_and_memLp_gradient hs hw hw' hU1 hsol hq
@@ -288,32 +301,12 @@ private theorem hasWeakFDerivOn_pressureOperator_rankOne (hs : (finrank ℝ E : 
         innerSL ℝ ((lerayProjectionLp ENNReal.one_lt_two ENNReal.ofNat_ne_top (hA2.toLp _) -
           hA2.toLp _) x) := by
   have hs₀ : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (by push_cast; linarith) hw
-  have hD2 := memLp_two_fderiv hs hw hU1 (hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x)
+  obtain ⟨hU1, hsol⟩ := contDiff_and_isSolenoidalOn hs hw hdiv
+  have hD2 := memLp_two_fderiv hs hw hU1 hsol
   set M := ‖BesselPotentialSpace.toZeroAtInfty hs₀ w‖
-  have hUM (x : E) : ‖U x‖ ≤ M := by
-    simpa [hw] using ZeroAtInftyContinuousMap.norm_coe_le_norm
-      (BesselPotentialSpace.toZeroAtInfty hs₀ w) x
+  have hUM := norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs₀ hw
   set b := stdOrthonormalBasis ℝ E
-  -- `D(U ⊗ U) v = U ⊗ DU v + DU v ⊗ U`, and the divergence of `U ⊗ U` is `(U·∇)U`.
-  have hFd (x v : E) : fderiv ℝ (fun y ↦ rankOne ℝ (U y) (U y)) x v =
-      rankOne ℝ (U x) (fderiv ℝ U x v) + rankOne ℝ (fderiv ℝ U x v) (U x) := by
-    rw [((rankOne ℝ : E →L[ℝ] E →L[ℝ] E →L[ℝ] E).hasFDerivAt_of_bilinear
-      (hU1.differentiable one_ne_zero x).hasFDerivAt
-      (hU1.differentiable one_ne_zero x).hasFDerivAt).fderiv]
-    simp
-  have hdivF (x : E) :
-      ∑ k, fderiv ℝ (fun y ↦ rankOne ℝ (U y) (U y)) x (b k) (b k) = fderiv ℝ U x (U x) := by
-    have htr : ∑ k, ⟪fderiv ℝ U x (b k), b k⟫_ℝ = 0 := by
-      rw [← hdiv x, LinearMap.trace_eq_sum_inner _ b]
-      exact Finset.sum_congr rfl fun k _ ↦ real_inner_comm _ _
-    calc ∑ k, fderiv ℝ (fun y ↦ rankOne ℝ (U y) (U y)) x (b k) (b k)
-        = (∑ k, ⟪fderiv ℝ U x (b k), b k⟫_ℝ) • U x +
-            fderiv ℝ U x (∑ k, ⟪b k, U x⟫_ℝ • b k) := by
-          simp only [hFd, add_apply, rankOne_apply, Finset.sum_add_distrib, Finset.sum_smul,
-            map_sum, map_smul, real_inner_comm (U x)]
-      _ = fderiv ℝ U x (U x) := by rw [htr, zero_smul, zero_add, b.sum_repr']
+  have hU (x : E) : DifferentiableAt ℝ U x := hU1.differentiable one_ne_zero x
   -- The derivatives of `U ⊗ U` along the basis are square integrable, as `U` is bounded.
   have hF1 : ContDiff ℝ 1 fun x ↦ rankOne ℝ (U x) (U x) :=
     (rankOne ℝ : E →L[ℝ] E →L[ℝ] E →L[ℝ] E).isBoundedBilinearMap.contDiff.comp
@@ -325,7 +318,7 @@ private theorem hasWeakFDerivOn_pressureOperator_rankOne (hs : (finrank ℝ E : 
       (.of_forall fun x ↦ ?_)
     have hb : ‖fderiv ℝ U x (b k)‖ ≤ ‖fderiv ℝ U x‖ := by
       simpa [b.norm_eq_one k] using (fderiv ℝ U x).le_opNorm (b k)
-    rw [hFd]
+    rw [(hU x).fderiv_rankOne_apply (hU x)]
     refine (norm_add_le _ _).trans ?_
     rw [norm_rankOne, norm_rankOne]
     nlinarith [hUM x, norm_nonneg (U x), norm_nonneg (fderiv ℝ U x (b k))]
@@ -335,8 +328,7 @@ private theorem hasWeakFDerivOn_pressureOperator_rankOne (hs : (finrank ℝ E : 
       |>.hasWeakLineDerivOn (b k)).congr_ae (ae_restrict_of_ae hF.coeFn_toLp.symm)).congr_ae_deriv
         (ae_restrict_of_ae (hFk k).coeFn_toLp.symm)) ?_
   filter_upwards [hA2.coeFn_toLp, ae_all_iff.2 fun k ↦ (hFk k).coeFn_toLp] with x h₁ h₂
-  simp only [h₁, h₂]
-  exact (hdivF x).symm
+  simp only [h₁, h₂, (hU x).sum_fderiv_rankOne_self_apply b, hdiv x, zero_smul, add_zero]
 
 /-- **The pressure gradient at one time, from the Leray projection.** In the setting of
 `inner_inclusionLp_eq_zero`, if moreover `-((U·∇)U + ∇q)` is divergence-free, then
@@ -388,9 +380,7 @@ private theorem exists_ae_eq_pressureOperator_add_of_isSolenoidalOn
     (hF : MemLp (fun x ↦ rankOne ℝ (U x) (U x)) 2 volume) :
     ∃ c : ℝ, ∀ᵐ x, q x =
       pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top (hF.toLp _) x + c := by
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (by push_cast; linarith) hw
-  have hsol : IsSolenoidalOn volume ⊤ U := hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
+  obtain ⟨hU1, hsol⟩ := contDiff_and_isSolenoidalOn hs hw hdiv
   obtain ⟨hA2, -⟩ := memLp_and_integral_inner_fderiv_apply_self_eq_zero hs hw hU1 hsol
   obtain ⟨hq1, -⟩ := contDiff_and_memLp_gradient hs hw hw' hU1 hsol hq
   -- `Π(U ⊗ U)` and `q` have the same weak gradient `∇q`, so their difference is constant.
@@ -418,9 +408,7 @@ private theorem integral_laplacian_mul_eq_of_isSolenoidalOn (hs : (finrank ℝ E
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     ∫ x, Δ (φ : E → ℝ) x * q x =
       -∫ x, (φ : E → ℝ) x * LinearMap.trace ℝ E (fderiv ℝ U x * fderiv ℝ U x : E →L[ℝ] E) := by
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) (by push_cast; linarith) hw
-  have hsol : IsSolenoidalOn volume ⊤ U := hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
+  obtain ⟨hU1, hsol⟩ := contDiff_and_isSolenoidalOn hs hw hdiv
   obtain ⟨hA2, -⟩ := memLp_and_integral_inner_fderiv_apply_self_eq_zero hs hw hU1 hsol
   obtain ⟨hq1, hG2⟩ := contDiff_and_memLp_gradient hs hw hw' hU1 hsol hq
   have hW2 : MemLp (fun x ↦ -(fderiv ℝ U x (U x) + ∇ q x)) 2 volume := (hA2.add hG2).neg
@@ -528,8 +516,7 @@ theorem eLpNorm_eq (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t ∈ Icc 
 /-! ### The pressure -/
 
 /-- **The time derivative is divergence-free.** If `a < b`, then at every time `t ∈ [a, b]` the
-field `∂ₜu = -((u·∇)u + ∇p)` is solenoidal (`TauCeti.IsEulerHsSolution.hasDerivWithinAt`): in
-`L²` it is the derivative of a path of divergence-free fields. -/
+field `∂ₜu = -((u·∇)u + ∇p)` is solenoidal (`TauCeti.IsEulerHsSolution.hasDerivWithinAt`). -/
 theorem isSolenoidalOn_neg_fderiv_apply_add_gradient (h : IsEulerHsSolution hs a b u p)
     (hab : a < b) {t : ℝ} (ht : t ∈ Icc a b) :
     IsSolenoidalOn volume ⊤ fun x ↦ -(fderiv ℝ (u t) x (u t x) + ∇ (p t) x) := by
@@ -588,18 +575,13 @@ theorem memLp_two_rankOne (h : IsEulerHsSolution hs a b u p) {t : ℝ} (ht : t �
       hc).aestronglyMeasurable (.of_forall fun x ↦ ?_)
   rw [norm_rankOne]
   gcongr
-  simpa [hu t ht] using ZeroAtInftyContinuousMap.norm_coe_le_norm
-    (BesselPotentialSpace.toZeroAtInfty hs₀ (w t)) x
+  exact norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs₀ (hu t ht) x
 
 /-- **The pressure of an `Hˢ` solution is `Π(u ⊗ u)`, up to a constant.** If `a < b`, then at
 every time `t ∈ [a, b]` the pressure `p t` agrees almost everywhere with `Π(u ⊗ u) + c` for a
 constant `c`, where `Π = ∑ⱼₖ RⱼRₖ` is the pressure operator on any `L^q`, `1 < q < ∞`, that
-contains `u ⊗ u`.
-
-Applying the Leray projection to the momentum equation `∂ₜu + div (u ⊗ u) + ∇p = 0` removes the
-gradient `∇p` and keeps the divergence-free `∂ₜu`, so `∇p = ℙ div (u ⊗ u) - div (u ⊗ u)`, which is
-`∇Π(u ⊗ u)` (`TauCeti.hasWeakFDerivOn_pressureOperator`). The hypothesis `a < b` is needed: on a
-single instant the time derivative is not determined by `u`. -/
+contains `u ⊗ u`. The hypothesis `a < b` is needed: on a single instant the time derivative is
+not determined by `u`. -/
 theorem exists_ae_eq_pressureOperator_add (h : IsEulerHsSolution hs a b u p) (hab : a < b)
     {t : ℝ} (ht : t ∈ Icc a b) {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq₁ : 1 < q) (hq : q ≠ ∞)
     {F : Lp (E →L[ℝ] E) q volume} (hF : F =ᵐ[volume] fun x ↦ rankOne ℝ (u t x) (u t x)) :
@@ -620,9 +602,10 @@ constant from the pressure at each time gives a pressure `p'` for which `(u, p')
 pressure operator `Π` on any `L^q`, `1 < q < ∞`, that contains `u ⊗ u`. -/
 theorem exists_isEulerHsSolution_ae_eq_pressureOperator (h : IsEulerHsSolution hs a b u p)
     (hab : a < b) :
-    ∃ p' : ℝ → E → ℝ, IsEulerHsSolution hs a b u p' ∧ ∀ t ∈ Icc a b, ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)]
-      (hq₁ : 1 < q) (hq : q ≠ ∞) (F : Lp (E →L[ℝ] E) q volume),
-        F =ᵐ[volume] (fun x ↦ rankOne ℝ (u t x) (u t x)) →
+    ∃ p' : ℝ → E → ℝ, IsEulerHsSolution hs a b u p' ∧
+      (∀ t ∈ Icc a b, ∃ c : ℝ, ∀ x, p' t x = p t x - c) ∧
+      ∀ t ∈ Icc a b, ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq₁ : 1 < q) (hq : q ≠ ∞)
+        (F : Lp (E →L[ℝ] E) q volume), F =ᵐ[volume] (fun x ↦ rankOne ℝ (u t x) (u t x)) →
           p' t =ᵐ[volume] pressureOperator hq₁ hq F := by
   have hc (t : ℝ) (ht : t ∈ Icc a b) := h.exists_ae_eq_pressureOperator_add hab ht
     ENNReal.one_lt_two ENNReal.ofNat_ne_top (h.memLp_two_rankOne ht).coeFn_toLp
@@ -631,7 +614,8 @@ theorem exists_isEulerHsSolution_ae_eq_pressureOperator (h : IsEulerHsSolution h
     simp [gradient, fderiv_sub_const]
   obtain ⟨hd, hdiv, hp⟩ := h
   refine ⟨fun t x ↦ p t x - c t, ⟨by simpa only [hgrad] using hd, hdiv,
-    fun t ht ↦ (hp t ht).sub_const _⟩, fun t ht q _ hq₁ hq F hF ↦ ?_⟩
+    fun t ht ↦ (hp t ht).sub_const _⟩, fun t _ ↦ ⟨c t, fun _ ↦ rfl⟩,
+    fun t ht q _ hq₁ hq F hF ↦ ?_⟩
   filter_upwards [hc t ht, pressureOperator_ae_eq ENNReal.one_lt_two ENNReal.ofNat_ne_top hq₁ hq
     ((MemLp.coeFn_toLp _).trans hF.symm)] with x h₁ h₂
   rw [← h₂, h₁, add_sub_cancel_right]
