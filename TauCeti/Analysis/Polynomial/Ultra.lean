@@ -17,6 +17,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RootBound
 import TauCeti.RingTheory.PowerSeries.GaussNorm
 
@@ -427,29 +428,11 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
     [SeminormedCommRing E] [IsDomain E] [IsUltrametricDist E]
     (p : E[X]) {y : E} (hy : ∀ j, 1 ≤ j → j ≤ p.natDegree → 1 ≤ ‖y ^ j - 1‖) :
     ∃ i ≤ p.natDegree, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖ := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · exact ⟨0, Nat.zero_le _, by simp⟩
-  by_contra! h_all
-  choose μ hroot hlt using fun i : Fin (p.natDegree + 1) ↦ h_all i.val (Nat.lt_succ_iff.1 i.isLt)
-  have hne : Function.Injective μ := by
-    refine Function.Injective.of_lt_imp_ne fun i j hij hEq ↦ ?_
-    have hstep : 1 ≤ ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ :=
-      hy ((j : ℕ) - (i : ℕ)) (Nat.sub_pos_of_lt hij) (by omega)
-    have hdiff_sub : (y ^ ((j : ℕ) - (i : ℕ)) - 1) -
-        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)) =
-        (1 - y ^ (i : ℕ) * μ i) * (y ^ ((j : ℕ) - (i : ℕ)) - 1) := by
-      rw [← hEq, ← pow_sub_mul_pow y (Nat.le_of_lt hij)]
-      ring
-    have hsmall : ‖(y ^ ((j : ℕ) - (i : ℕ)) - 1) -
-        ((1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j))‖ <
-        ‖y ^ ((j : ℕ) - (i : ℕ)) - 1‖ := by
-      rw [hdiff_sub]
-      exact (norm_mul_le _ _).trans_lt (mul_lt_of_lt_one_left (zero_lt_one.trans_le hstep) (hlt i))
-    have hlt_diff : ‖(1 - y ^ (i : ℕ) * μ i) - (1 - y ^ (j : ℕ) * μ j)‖ < 1 :=
-      (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt (hlt i) (hlt j))
-    rw [← IsUltrametricDist.norm_eq_of_norm_sub_lt_left hsmall] at hlt_diff
-    exact hlt_diff.not_ge hstep
-  exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p hne
-    (fun i ↦ isRoot_of_mem_roots (hroot i)) (by simp)
+  classical
+  have hcard : p.roots.toFinset.card ≤ p.natDegree :=
+    (Multiset.toFinset_card_le p.roots).trans p.card_roots'
+  obtain ⟨i, hi, hμ⟩ := TauCeti.exists_le_card_forall_mem_one_le_norm_one_sub_pow_mul
+    p.roots.toFinset fun j hj1 hjs ↦ hy j hj1 (hjs.trans hcard)
+  exact ⟨i, hi.trans hcard, fun μ hroot ↦ hμ μ (Multiset.mem_toFinset.mpr hroot)⟩
 
 end Polynomial
