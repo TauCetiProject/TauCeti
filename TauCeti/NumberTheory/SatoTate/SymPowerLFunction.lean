@@ -70,10 +70,9 @@ private noncomputable def symPowerSatake (m : ℕ) (p : Nat.Primes) (j : Fin (m 
 
 private lemma norm_symPowerSatake_le (m : ℕ) (p : Nat.Primes) (j : Fin (m + 1)) :
     ‖E.symPowerSatake m p j‖ ≤ 1 := by
-  by_cases hp : E.HasGoodReductionAt p
-  · simp [symPowerSatake, Set.indicator_of_mem (show p ∈ {p | E.HasGoodReductionAt p} from hp),
-      Complex.norm_exp]
-  · simp [symPowerSatake, Set.indicator_of_notMem (show p ∉ {p | E.HasGoodReductionAt p} from hp)]
+  by_cases hp : p ∈ {p | E.HasGoodReductionAt p}
+  · simp [symPowerSatake, Set.indicator_of_mem hp, Complex.norm_exp]
+  · simp [symPowerSatake, Set.indicator_of_notMem hp]
 
 private lemma inv_prod_one_sub_symPowerSatake (m : ℕ) (s : ℂ) (p : Nat.Primes) :
     (∏ j, (1 - E.symPowerSatake m p j * (p : ℂ) ^ (-s)))⁻¹ =
@@ -105,8 +104,7 @@ private lemma sum_primesLE_sum_symPowerSatake (m x : ℕ) :
     fun p hpQ hp ↦ ?_).symm.trans
     (sum_congr rfl fun p hp ↦ ?_)
   · rw [hchar, Set.indicator_of_notMem]
-    exact fun hgood ↦ hp ((E.mem_goodReductionPrimes).mpr
-      ⟨Nat.le_of_mem_primesLE (mem_subtype.mp hpQ), hgood⟩)
+    exact mt (E.mem_goodReductionPrimes_iff_of_mem_primesLE hpQ).mpr hp
   · rw [hchar, Set.indicator_of_mem ((E.mem_goodReductionPrimes).mp hp).2]
 
 variable [E.IsElliptic]

@@ -127,6 +127,12 @@ theorem goodReductionPrimes_subset (x : ℕ) :
     E.goodReductionPrimes x ⊆ (Nat.primesLE x).subtype Nat.Prime := fun p hp ↦
   Finset.mem_subtype.mpr (Nat.mem_primesLE.mpr ⟨(E.mem_goodReductionPrimes.mp hp).1, p.prop⟩)
 
+/-- A prime up to `x` is a good prime up to `x` exactly when `E` has good reduction there. -/
+theorem mem_goodReductionPrimes_iff_of_mem_primesLE {x : ℕ} {p : Nat.Primes}
+    (hp : p ∈ (Nat.primesLE x).subtype Nat.Prime) :
+    p ∈ E.goodReductionPrimes x ↔ E.HasGoodReductionAt p := by
+  rw [mem_goodReductionPrimes, and_iff_right (Nat.le_of_mem_primesLE (Finset.mem_subtype.mp hp))]
+
 /-- There are at most `π(x)` good primes up to `x`. -/
 theorem card_goodReductionPrimes_le_primeCounting (x : ℕ) :
     (E.goodReductionPrimes x).card ≤ Nat.primeCounting x :=

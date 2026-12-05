@@ -71,8 +71,8 @@ theorem exists_primeCounting_le_card_goodReductionPrimes_add :
   have hbad : Q \ E.goodReductionPrimes x ⊆ E.finite_not_hasGoodReductionAt.toFinset :=
     fun p hp ↦ by
       obtain ⟨hpQ, hpg⟩ := Finset.mem_sdiff.mp hp
-      exact (Set.Finite.mem_toFinset _).mpr fun hgood ↦
-        hpg ((E.mem_goodReductionPrimes).mpr ⟨Nat.le_of_mem_primesLE (mem_subtype.mp hpQ), hgood⟩)
+      exact (Set.Finite.mem_toFinset _).mpr
+        (mt (E.mem_goodReductionPrimes_iff_of_mem_primesLE hpQ).mpr hpg)
   calc Nat.primeCounting x = #Q := (Nat.card_primesLE_subtype x).symm
     _ ≤ #(Q \ E.goodReductionPrimes x) + #(E.goodReductionPrimes x) := card_le_card_sdiff_add_card
     _ ≤ #E.finite_not_hasGoodReductionAt.toFinset + #(E.goodReductionPrimes x) :=
