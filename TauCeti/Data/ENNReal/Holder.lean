@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.Real.ConjExponents
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -22,7 +23,7 @@ conjugate to `p ≥ 2` is at most `2` and the exponent conjugate to `p < 2` is g
 exponent `p > 2` satisfies `1/p + 1/p < 1`. In `ℝ≥0`, the only exponent conjugate to `2` is `2`.
 The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹` of the intermediate derivatives in a
 Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the exponents `p` and
-`2p / (p - 2)` form a Hölder triple with `2`.
+`2p / (p - 2)` form a Hölder triple with `2`, and for `2 / q + θ = 1` so do `q` and `2 / θ`.
 
 ## Main declarations
 
@@ -39,6 +40,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`. For `p > 2`, the 
 * `ENNReal.HolderTriple.two_mul_div_sub_two`: for `p > 2`, the triple `(p, 2p / (p - 2), 2)`;
   `NNReal.coe_two_mul_div_sub_two` and `NNReal.inv_coe_two_mul_div_sub_two` give the real value
   of `2p / (p - 2)` and of its reciprocal `1 / 2 - 1 / p`.
+* `ENNReal.HolderTriple.of_two_div_add_eq_one`: for `q ≠ 0`, `0 ≤ θ` and `2 / q + θ = 1`, the
+  triple `(q, 2 / θ, 2)`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -182,6 +185,17 @@ theorem two_mul_div_sub_two {p : ℝ≥0} (hp : 2 < p) :
   refine ⟨?_, by linarith, div_pos (by linarith) (by linarith)⟩
   field_simp
   ring
+
+/-- For `q ≠ 0` and `0 ≤ θ` with `2 / q + θ = 1`, the exponents `q` and `2 / θ` form a Hölder
+triple with `2`: their reciprocals add up to `1 / q + θ / 2 = 1 / 2`. For `θ = 0` the second
+exponent is `2 / 0 = ∞`. -/
+theorem of_two_div_add_eq_one {q : ℝ≥0} {θ : ℝ} (hq : q ≠ 0) (hθ : 0 ≤ θ)
+    (h : 2 / (q : ℝ) + θ = 1) : HolderTriple q (2 / ENNReal.ofReal θ) 2 := by
+  have h' : (q : ℝ)⁻¹ + θ / 2 = 2⁻¹ := by linear_combination h / 2
+  constructor
+  rw [ENNReal.inv_div (.inr ofNat_ne_top) (.inr two_ne_zero),
+    ← ENNReal.toReal_eq_toReal_iff' (by simp [hq]) (by simp)]
+  simpa [ENNReal.toReal_add, hq, hθ] using h'
 
 end ENNReal.HolderTriple
 
