@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Weight-zero tame characters of norm-one ideles
@@ -23,6 +24,9 @@ the residue character is understood to be trivial.
 For a CM field and its maximal real subfield, a twist uses a set disjoint from its conjugate
 and with norm prime to the level. It is an `m`-fold twist if every power with exponent from `1`
 through `m`, at the *same* modulus, is nontrivial at each place of the modulus.
+Such a permitted modulus can be adjoined to level places disjoint from their conjugates,
+preserving disjointness from conjugation. This is the union convention of `New.Data.levelPlaces`
+in `grh/src/New/UpperBound/Objects/Rows.lean` of lsernau/grh-lean (`72fead1`).
 
 The conventions are those of `New.Data.TameChar` and `New.Data.MFoldTwist` in
 `grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`).
@@ -188,6 +192,59 @@ theorem isTwistModulus_iff (M : ℕ) :
       Disjoint (Q : Set (HeightOneSpectrum (𝓞 L)))
         (IsCMField.complexConj L • (Q : Set (HeightOneSpectrum (𝓞 L)))) ∧
         Nat.Coprime (∏ w ∈ Q, w.asIdeal.absNorm) M := (Iff.rfl)
+
+namespace IsTwistModulus
+
+variable {M : ℕ}
+
+/-- Adding the twist places to a set of level places disjoint from its complex conjugate
+preserves disjointness from complex conjugation. -/
+theorem disjoint_union_complexConj (hQ : IsTwistModulus Q M)
+    {S : Set (HeightOneSpectrum (𝓞 L))} (hS : ∀ w ∈ S, (M : 𝓞 L) ∈ w.asIdeal)
+    (hSconj : Disjoint S (IsCMField.complexConj L • S)) :
+    Disjoint (S ∪ Q) (IsCMField.complexConj L • (S ∪ Q)) := by
+  have hsub (σ : L ≃ₐ[maximalRealSubfield L] L) :
+      σ • S ⊆ {w | (M : 𝓞 L) ∈ w.asIdeal} := by
+    refine Set.smul_set_subset_iff.mpr fun w hw ↦ ?_
+    rw [Set.mem_ofPred_eq, HeightOneSpectrum.asIdeal_smul,
+      Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← MulSemiringAction.toRingHom_apply,
+      map_natCast]
+    exact hS w hw
+  obtain ⟨hQconj, hQnorm⟩ := (isTwistModulus_iff M).mp hQ
+  have hsep := Q.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm hQnorm
+  have hQS := hsep.mono_right (hsub (IsCMField.complexConj L))
+  have hSQ : Disjoint S (IsCMField.complexConj L • (Q : Set _)) :=
+    Set.disjoint_smul_set_right.mpr (hsep.mono_right (hsub (IsCMField.complexConj L)⁻¹)).symm
+  rw [Set.smul_set_union]
+  exact Set.disjoint_union_left.mpr
+    ⟨Set.disjoint_union_right.mpr ⟨hSconj, hSQ⟩, Set.disjoint_union_right.mpr ⟨hQS, hQconj⟩⟩
+
+/-- For a squarefree level ideal whose generator is divisible by `z` times its conjugate,
+the primes containing `z` can be combined with the twist places without introducing any
+conjugate pair or conjugation-fixed prime. -/
+theorem disjoint_union_complexConj_of_mul_dvd_natCast (hQ : IsTwistModulus Q M) (z : 𝓞 L)
+    (hz : z * (IsCMField.complexConj L • z) ∣ (M : 𝓞 L))
+    (hM : Squarefree (Ideal.span {(M : 𝓞 L)})) :
+    Disjoint ({w : HeightOneSpectrum (𝓞 L) | z ∈ w.asIdeal} ∪ (Q : Set _))
+      (IsCMField.complexConj L •
+        ({w : HeightOneSpectrum (𝓞 L) | z ∈ w.asIdeal} ∪ (Q : Set _))) := by
+  refine hQ.disjoint_union_complexConj (fun w hw ↦ ?_) ?_
+  · obtain ⟨a, ha⟩ := hz
+    rw [ha]
+    exact w.asIdeal.mul_mem_right _ (w.asIdeal.mul_mem_right _ hw)
+  have hsf : Squarefree (Ideal.span {z} * Ideal.span {IsCMField.complexConj L • z}) := by
+    rw [Ideal.span_singleton_mul_span_singleton]
+    exact hM.squarefree_of_dvd (Ideal.span_singleton_dvd_span_singleton_iff_dvd.mpr hz)
+  refine Set.disjoint_left.mpr fun w hw hconj ↦ ?_
+  obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
+  have hmap : IsCMField.complexConj L • z ∈ (IsCMField.complexConj L • v).asIdeal := by
+    rw [HeightOneSpectrum.asIdeal_smul]
+    exact Ideal.smul_mem_pointwise_smul _ _ _ hv
+  exact (HeightOneSpectrum.irreducible _).not_isUnit
+    (IsRelPrime.of_squarefree_mul hsf (Ideal.dvd_span_singleton.mpr hw)
+      (Ideal.dvd_span_singleton.mpr hmap))
+
+end IsTwistModulus
 
 /-- The empty modulus is permitted at every level. -/
 @[simp] theorem isTwistModulus_empty (M : ℕ) :
