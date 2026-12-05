@@ -169,6 +169,13 @@ lemma twistedChainComplexConstantIso_hom_naturality {M N : ModuleCat.{max v w} R
         (twistedChainComplexConstantIso X N).hom =
       (twistedChainComplexConstantIso X M).hom ≫
         ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{max v w} R)).map φ).app X := by
+  -- `((AlgebraicTopology.singularChainComplexFunctor _).obj M).obj X` and
+  -- `((AlgebraicTopology.singularChainComplexFunctor _).map φ).app X` agree with
+  -- `(AlgebraicTopology.alternatingFaceMapComplex _).obj (TopCat.toSSet.obj X ⋙ sigmaConst.obj M)`
+  -- and its whiskered map only at default transparency, and `twistedChainComplexConstantIso`
+  -- unfolds to the composite through `twistedChainComplexIsoAlternatingFaceMapComplex` on that
+  -- codomain. Rewriting with `rw`/`simp` cannot bridge that codomain mismatch, so `change`
+  -- exposes the alternating-face presentation once before the `calc` chain.
   change twistedChainComplexCoefficientMap ((constantFunctor X).map φ) ≫
       ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor X).obj N)).hom ≫
         (AlgebraicTopology.alternatingFaceMapComplex _).map
@@ -280,6 +287,11 @@ lemma twistedChainComplexConstantIso_hom_space_naturality :
         (twistedChainComplexConstantIso X M).hom ≫
           ((AlgebraicTopology.singularChainComplexFunctor
             (ModuleCat.{max v w} R)).obj M).map f := by
+  -- As in `twistedChainComplexConstantIso_hom_naturality`, the singular chain complex functor on
+  -- objects and on `f` agrees with `AlgebraicTopology.alternatingFaceMapComplex` applied to
+  -- `TopCat.toSSet` whiskered with `sigmaConst` only at default transparency, so `rw`/`simp`
+  -- cannot rewrite `(twistedChainComplexConstantIso _ M).hom` across the codomain mismatch;
+  -- `change` switches the whole equality to the alternating-face presentation once before `calc`.
   change twistedChainComplexMap f ((constantFunctor Y).obj M) ≫
       ((twistedChainComplexIsoAlternatingFaceMapComplex ((constantFunctor Y).obj M)).hom ≫
         (AlgebraicTopology.alternatingFaceMapComplex _).map
