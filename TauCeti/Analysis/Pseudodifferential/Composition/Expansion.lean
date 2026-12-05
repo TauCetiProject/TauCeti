@@ -27,8 +27,9 @@ expansion
 `a # b ∼ ∑_α (1 / α!) ∂_ξ^α a · D_x^α b`, with `D_x = -i ∂_x`,
 
 meaning that after removing the terms with `|α| < N` the remainder is a symbol of order
-`m' + m - N`. The formal terms are defined in `TauCeti.Analysis.Pseudodifferential.Composition.SharpTerm`.
-This file constructs the remainder and proves its order estimate.
+`m' + m - N`. The terms are defined in
+`TauCeti.Analysis.Pseudodifferential.Composition.SharpTerm`. This file constructs the remainder
+and proves its order estimate.
 
 ## Main results
 
