@@ -80,12 +80,6 @@ variable {s p r : ℝ}
 
 /-! ### The elementary integrals in the height variable -/
 
-/-- The coefficient `Γ(s + 1) Γ(p - s) / Γ(p)` is positive for `0 < s < p`. -/
-private theorem gamma_mul_gamma_div_gamma_pos (hs : 0 < s) (hsp : s < p) :
-    0 < Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p :=
-  div_pos (mul_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
-    (Real.Gamma_pos_of_pos (hs.trans hsp))
-
 /-- **The height integral of the part above the truncation.** For `0 < s < p` and every
 `y ∈ [0, ∞]`,
 
@@ -96,7 +90,7 @@ theorem lintegral_ofReal_mul_tsub_rpow (hs : 0 < s) (hsp : s < p) (y : ℝ≥0�
     ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (p * t ^ (p - s - 1)) * (y - ENNReal.ofReal t) ^ s =
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p) * y ^ p := by
   have hp : 0 < p := hs.trans hsp
-  have hC := gamma_mul_gamma_div_gamma_pos hs hsp
+  have hC := gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp
   induction y using ENNReal.cases_top_zero_ofReal with
   | top =>
     have htop : ∀ t ∈ Ioi (0 : ℝ),
@@ -301,7 +295,7 @@ theorem lintegral_ofReal_mul_lintegral_tsub_rpow (hs : 0 < s) (hsp : s < p)
       ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p) *
         ∫⁻ x, g x ^ p ∂μ := by
   have hp : 0 < p := hs.trans hsp
-  have hC := gamma_mul_gamma_div_gamma_pos hs hsp
+  have hC := gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp
   rw [← lintegral_lintegral_comp_eq_mul_lintegral_rpow
     (K := fun t y => ENNReal.ofReal (p * t ^ (p - s - 1)) * (y - ENNReal.ofReal t) ^ s)
     (by fun_prop) (fun t a b hab => by dsimp only; gcongr) (fun t => by

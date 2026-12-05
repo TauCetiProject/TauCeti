@@ -66,6 +66,8 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
   splits the integral as a difference;
 * `TauCeti.mul_beta_sub_add_one`, `TauCeti.mul_beta_sub` — the coefficient identities
   `p Β(p - s, s + 1) = Γ(s + 1) Γ(p - s) / Γ(p) = s Β(s, p - s)`;
+* `TauCeti.gamma_add_one_mul_gamma_sub_div_gamma_pos` — positivity of that coefficient for
+  `0 < s < p`;
 * `TauCeti.intervalIntegrable_one_sub_rpow_rpow` and `TauCeti.integral_one_sub_rpow_rpow` — the
   power-substituted form `∫ t in 0..1, (1 - t ^ p) ^ (b - 1) = Β(p⁻¹, b) / p` of the beta
   integral, obtained by substituting `u = t ^ p`;
@@ -1206,6 +1208,12 @@ theorem mul_beta_sub {s : ℝ} (p : ℝ) (hs : s ≠ 0) :
     s * beta s (p - s) = Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p := by
   rw [beta, add_sub_cancel, Real.Gamma_add_one hs]
   ring
+
+/-- For `0 < s < p`, the coefficient `Γ(s + 1) Γ(p - s) / Γ(p)` is positive. -/
+theorem gamma_add_one_mul_gamma_sub_div_gamma_pos {s p : ℝ} (hs : 0 < s) (hsp : s < p) :
+    0 < Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p :=
+  div_pos (mul_pos (Real.Gamma_pos_of_pos (by linarith)) (Real.Gamma_pos_of_pos (by linarith)))
+    (Real.Gamma_pos_of_pos (hs.trans hsp))
 
 end TauCeti
 
