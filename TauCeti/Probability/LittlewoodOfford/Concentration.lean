@@ -79,8 +79,9 @@ steps of finite second moment at a large level costs little. For steps almost su
 * `TauCeti.Probability.concentrationProb_sumElim_sigma_le_prod_rpow`: Hölder's inequality
   `P_μ(v w_1 ⋯ w_m) ≤ ∏ᵢ P_μ(v w_i^m)^{1/m}`, and its pigeonhole form
   `TauCeti.Probability.exists_concentrationProb_sumElim_sigma_le`.
-* `TauCeti.Probability.smallBallProb_le_iff` and `TauCeti.Probability.concentrationProb_nonneg`:
-  the supremum defining `p_{r,x}(v)`, and `0 ≤ P_μ(v)`.
+* `TauCeti.Probability.smallBallProb_le_iff`, `TauCeti.Probability.smallBallProb_eq_zero_of_neg`
+  and `TauCeti.Probability.concentrationProb_nonneg`: the supremum defining `p_{r,x}(v)`,
+  `p_{r,x}(v) = 0` for `r < 0` and every step law `ν`, and `0 ≤ P_μ(v)`.
 * `TauCeti.Probability.smallBallProb_le_one` and `TauCeti.Probability.concentrationProb_le_one`:
   for a probability measure `ν`, `p_{r,x}(v) ≤ 1`, and `P_μ(v) ≤ 1` when `μ ≤ 2`.
 * `TauCeti.Probability.weightedSumLaw_zero`, `TauCeti.Probability.smallBallProb_zero` and
@@ -239,6 +240,13 @@ theorem smallBallProb_le_iff {ν : Measure ℂ} {v : ι → ℂ} {r : ℝ} {c : 
 /-- The small ball probability is monotone in the radius. -/
 theorem smallBallProb_mono (ν : Measure ℂ) (v : ι → ℂ) : Monotone (smallBallProb ν v) :=
   fun _ _ hrs ↦ iSup_mono fun _ ↦ measure_mono (closedBall_subset_closedBall hrs)
+
+/-- At a negative radius every closed ball is empty, so the small ball probability is `0` for
+every step law `ν` and all weights `v`. -/
+@[simp]
+theorem smallBallProb_eq_zero_of_neg (ν : Measure ℂ) (v : ι → ℂ) {r : ℝ} (hr : r < 0) :
+    smallBallProb ν v r = 0 := by
+  simp [smallBallProb_def, closedBall_eq_empty.2 hr]
 
 /-- The small ball probability of a walk with steps of a probability law is at most `1`. -/
 theorem smallBallProb_le_one (ν : Measure ℂ) [IsProbabilityMeasure ν] (v : ι → ℂ) (r : ℝ) :

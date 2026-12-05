@@ -34,8 +34,9 @@ on a fixed lattice whose concentration probability is large.
 ## Main results
 
 * `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le`: for
-  steps bounded by `T` and `T ∑ᵢ ‖c vᵢ - Vᵢ‖ ≤ δ`,
-  `p_{r,x}(v) ≤ exp(π (‖c‖ r + δ)²) P_1(V)`.
+  steps whose law `ν` is a probability measure and which are almost surely bounded by `T`, every
+  scalar `c ∈ ℂ` (including `c = 0`) and `T ∑ᵢ ‖c vᵢ - Vᵢ‖ ≤ δ`,
+  `p_{r,x}(v) ≤ exp(π (‖c‖ r + δ)²) P_1(V)` at every radius `r`.
 * `TauCeti.Probability.exists_smallBallProb_le_ofReal_exp_mul_concentrationProb_cond_add`: for
   any probability measure `ν` and `h > 0`, some Gaussian lattice vector `V ∈ h (ℤ + ℤ i)ⁿ` lies
   within `h` of `(2 β)⁻¹ v` in every coordinate and satisfies
@@ -58,12 +59,10 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **Rescaling and moving the weights.** Let the steps be almost surely bounded by `T` and let
-`V` be a weight vector with `T ∑ᵢ ‖c vᵢ - Vᵢ‖ ≤ δ`. Then `p_{r,x}(v) ≤ exp(π (‖c‖ r + δ)²) P_1(V)`:
-scaling the weights by `c ≠ 0` turns radius `r` into radius `‖c‖ r`, moving them to `V` costs `δ`
-in the radius, and the concentration probability bounds the small ball probability. For `c = 0`
-the walk with weights `V` stays in the closed ball of radius `δ` about `0`, and the bound holds
-because its right side is at least `1`. -/
+/-- **Rescaling and moving the weights.** Let the steps have a law `ν` that is a probability
+measure, let them be almost surely bounded by `T`, let `c ∈ ℂ` be any scalar (including `c = 0`)
+and let `V` be a weight vector with `T ∑ᵢ ‖c vᵢ - Vᵢ‖ ≤ δ`. Then at every radius `r`,
+`p_{r,x}(v) ≤ exp(π (‖c‖ r + δ)²) P_1(V)`. -/
 theorem smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le (ν : Measure ℂ)
     [IsProbabilityMeasure ν] {T : ℝ} (hν : ∀ᵐ x ∂ν, ‖x‖ ≤ T) (c : ℂ) {v V : ι → ℂ} {δ : ℝ}
     (hvV : T * ∑ i, ‖c * v i - V i‖ ≤ δ) (r : ℝ) :
@@ -76,6 +75,7 @@ theorem smallBallProb_le_ofReal_exp_mul_concentrationProb_of_sum_norm_sub_le (ν
       _ ≤ smallBallProb ν V (0 + δ) :=
           smallBallProb_le_smallBallProb_add ν hν (by simpa using hvV) 0
       _ ≤ _ := by simpa using smallBallProb_le_ofReal_exp_mul ν V δ
+  -- Scaling by `c ≠ 0` turns radius `r` into `‖c‖ r`, and moving the weights to `V` costs `δ`.
   rw [← smallBallProb_smul ν hc v r]
   exact (smallBallProb_le_smallBallProb_add ν hν hvV _).trans
     (smallBallProb_le_ofReal_exp_mul ν V _)
