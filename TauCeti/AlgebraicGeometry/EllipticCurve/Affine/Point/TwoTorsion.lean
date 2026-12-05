@@ -417,6 +417,11 @@ private theorem twoTorsionToRoots_injective [W.IsElliptic] :
   · exact Subtype.ext (hP.trans hQ.symm)
   · exact Subtype.ext (eq_of_xCoord_eq_of_mem_torsionBy_two P.property hP hQ h)
 
+/-- `E(F)[2]` is finite: it injects into the roots of the two-division cubic, with `0` added. -/
+private theorem finite_torsionBy_two [W.IsElliptic] :
+    Finite (AddSubgroup.torsionBy W.toAffine.Point 2) :=
+  Finite.of_injective _ W.twoTorsionToRoots_injective
+
 /-- Away from characteristic `2`, every root of the two-division cubic is the `x`-coordinate of a
 point of order two, so the map to the roots is surjective. -/
 private theorem twoTorsionToRoots_surjective [NeZero (2 : F)] [W.IsElliptic] :
@@ -460,7 +465,7 @@ theorem natCard_torsionBy_two_eq_one_or_two_or_four [W.IsElliptic] :
     Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) = 1 ∨
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) = 2 ∨
       Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) = 4 := by
-  have := Finite.of_injective _ W.twoTorsionToRoots_injective
+  have := W.finite_torsionBy_two
   have hle := W.natCard_torsionBy_two_le_four
   have hpos : 0 < Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) := Nat.card_pos
   have h3 : Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) ≠ 3 := by
@@ -502,7 +507,7 @@ theorem rationalTwo_iff_torsionBy_two_ne_bot :
 /-- **A rational point of order two exists exactly when `E(F)[2]` has at least two elements.** -/
 theorem rationalTwo_iff_one_lt_natCard [W.IsElliptic] :
     W.RationalTwo ↔ 1 < Nat.card (AddSubgroup.torsionBy W.toAffine.Point 2) := by
-  have := Finite.of_injective _ W.twoTorsionToRoots_injective
+  have := W.finite_torsionBy_two
   rw [rationalTwo_iff_torsionBy_two_ne_bot, Finite.one_lt_card_iff_nontrivial,
     AddSubgroup.nontrivial_iff_ne_bot]
 
@@ -522,7 +527,7 @@ theorem fullRationalTwo_iff_card_roots_toFinset [W.IsElliptic] :
   rw [fullRationalTwo_def]
   by_cases h2 : (2 : F) = 0
   · have ha : W.twoTorsionPolynomial.a = 0 := by
-      rw [twoTorsionPolynomial, show (4 : F) = 2 * 2 by norm_num, h2, zero_mul]
+      rw [twoTorsionPolynomial_a, show (4 : F) = 2 * 2 by norm_num, h2, zero_mul]
     have hroots : #W.twoTorsionPolynomial.roots.toFinset ≤ 2 :=
       (Multiset.toFinset_card_le _).trans
         ((card_roots' _).trans (Cubic.natDegree_of_a_eq_zero ha))
@@ -537,9 +542,7 @@ away from characteristic `2`: the cubic `4x³ + b₂x² + 2b₄x + b₆` is then
 factors over `F`. -/
 theorem fullRationalTwo_iff_splits [NeZero (2 : F)] [W.IsElliptic] :
     W.FullRationalTwo ↔ W.twoTorsionPolynomial.toPoly.Splits := by
-  have ha : W.twoTorsionPolynomial.a ≠ 0 := by
-    rw [twoTorsionPolynomial, show (4 : F) = 2 ^ 2 by norm_num]
-    exact pow_ne_zero 2 (NeZero.ne 2)
+  have ha := W.twoTorsionPolynomial_a_ne_zero
   have hdeg := Cubic.natDegree_of_a_ne_zero ha
   rw [fullRationalTwo_iff_card_roots_toFinset, splits_iff_card_roots, hdeg, Cubic.roots]
   refine ⟨fun h ↦ le_antisymm (hdeg ▸ card_roots' _) (h ▸ Multiset.toFinset_card_le _),
@@ -602,7 +605,7 @@ theorem exists_root_of_torsionBy_two_shortCurve_ne_bot
   have hx := Affine.Point.isRoot_twoTorsionPolynomial_of_add_self hxy hP
   rw [Polynomial.IsRoot.def, eval_toPoly_twoTorsionPolynomial_shortCurve] at hx
   have h4 : (4 : F) ≠ 0 := by
-    simpa [show (4 : F) = 2 * 2 by norm_num] using NeZero.ne (2 : F)
+    simpa using (shortCurve A B).twoTorsionPolynomial_a_ne_zero
   exact (mul_eq_zero.mp hx).resolve_left h4
 
 /-- **The curve `y² = x³ + Ax + B` has a point of order two exactly when `x³ + Ax + B` has a
@@ -612,7 +615,7 @@ theorem torsionBy_two_shortCurve_ne_bot_iff [(shortCurve A B).IsElliptic] :
     AddSubgroup.torsionBy (shortCurve A B).toAffine.Point 2 ≠ ⊥ ↔
       ∃ x : F, x ^ 3 + A * x + B = 0 := by
   have h4 : (4 : F) ≠ 0 := by
-    simpa [show (4 : F) = 2 * 2 by norm_num] using NeZero.ne (2 : F)
+    simpa using (shortCurve A B).twoTorsionPolynomial_a_ne_zero
   rw [← rationalTwo_iff_torsionBy_two_ne_bot, rationalTwo_iff_exists_isRoot]
   simp [eval_toPoly_twoTorsionPolynomial_shortCurve, h4]
 
