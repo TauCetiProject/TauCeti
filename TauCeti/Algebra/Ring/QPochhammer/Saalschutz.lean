@@ -11,7 +11,7 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The terminating q-Pfaff–Saalschütz identity
 
-`TauCeti.sum_gaussianBinomial_mul_qPochhammer_eq` gives the denominator-free identity
+`TauCeti.sum_gaussianBinomial_mul_qPochhammer_saalschutz` gives the denominator-free identity
 with native Gaussian binomials and finite q-Pochhammer products over any commutative ring.
 It evaluates the inner sum in `TauCeti.mem_baileyPair_baileyStepAlpha_baileyStepBeta`.
 
@@ -36,6 +36,10 @@ private noncomputable def saalschutzTerm (a b c q : R) (n k : ℕ) : R :=
   gaussianBinomial q n k * qPochhammer a q k * qPochhammer b q k *
     c ^ k * qPochhammer c q (n - k) * qPochhammer (a * b * c * q ^ k) q (n - k)
 
+private theorem saalschutzTerm_eq_zero_of_lt (a b c q : R) {n k : ℕ} (h : n < k) :
+    saalschutzTerm a b c q n k = 0 := by
+  simp only [saalschutzTerm, gaussianBinomial_eq_zero_of_lt q h, zero_mul]
+
 private noncomputable def saalschutzBoundary (a b c q : R) (n : ℕ) : ℕ → R
   | 0 => 0
   | k + 1 =>
@@ -53,9 +57,10 @@ private theorem saalschutzTerm_last (a b c q : R) (n : ℕ) :
     saalschutzTerm a b c q (n + 1) (n + 1) -
         (1 - a * c * q ^ n) * (1 - b * c * q ^ n) * saalschutzTerm a b c q n (n + 1) =
       saalschutzBoundary a b c q n (n + 2) - saalschutzBoundary a b c q n (n + 1) := by
-  simp only [saalschutzTerm, saalschutzBoundary, gaussianBinomial_self,
-    gaussianBinomial_eq_zero_of_lt q (Nat.lt_succ_self n), Nat.sub_self, qPochhammer_zero,
-    zero_mul, mul_zero, sub_zero, pow_zero, mul_one, one_mul, qPochhammer_succ, pow_succ]
+  simp only [saalschutzBoundary, saalschutzTerm_eq_zero_of_lt a b c q (Nat.lt_succ_self n),
+    mul_zero, sub_zero]
+  simp only [saalschutzTerm, gaussianBinomial_self, Nat.sub_self, qPochhammer_zero, pow_zero,
+    mul_one, one_mul, qPochhammer_succ, pow_succ]
   ring
 
 private theorem saalschutzTerm_inner (a b c q : R) (k m : ℕ) :
@@ -93,15 +98,15 @@ private theorem saalschutzTerm_step (a b c q : R) (n k : ℕ) :
       simpa only [hm, Nat.succ_eq_add_one] using saalschutzTerm_inner a b c q k m
     · exact saalschutzTerm_last a b c q k
     · have h' : n + 1 < k + 1 := Nat.succ_lt_succ h
-      simp [saalschutzBoundary, saalschutzTerm, h, h', gaussianBinomial_eq_zero_of_lt q (by omega :
-        n < k + 1)]
+      simp only [saalschutzBoundary, saalschutzTerm_eq_zero_of_lt a b c q h,
+        saalschutzTerm_eq_zero_of_lt a b c q h',
+        saalschutzTerm_eq_zero_of_lt a b c q (h.trans (Nat.lt_succ_self k)), mul_zero, sub_zero]
 
 private theorem saalschutzSum_succ (a b c q : R) (n : ℕ) :
     ∑ k ∈ range (n + 2), saalschutzTerm a b c q (n + 1) k =
       (1 - a * c * q ^ n) * (1 - b * c * q ^ n) *
         ∑ k ∈ range (n + 1), saalschutzTerm a b c q n k := by
-  have hzero : saalschutzTerm a b c q n (n + 1) = 0 := by
-    simp [saalschutzTerm]
+  have hzero := saalschutzTerm_eq_zero_of_lt a b c q (Nat.lt_succ_self n)
   have hextend : (∑ k ∈ range (n + 1), saalschutzTerm a b c q n k) =
       ∑ k ∈ range (n + 2), saalschutzTerm a b c q n k := by
     rw [sum_range_succ _ (n + 1), hzero, add_zero]
@@ -111,7 +116,7 @@ private theorem saalschutzSum_succ (a b c q : R) (n : ℕ) :
 
 /-- The terminating q-Pfaff–Saalschütz identity with all denominators cleared. It holds in
 any commutative ring, including at a zero base and at roots of unity. -/
-theorem sum_gaussianBinomial_mul_qPochhammer_eq (a b c q : R) (n : ℕ) :
+theorem sum_gaussianBinomial_mul_qPochhammer_saalschutz (a b c q : R) (n : ℕ) :
     ∑ k ∈ range (n + 1),
       gaussianBinomial q n k * qPochhammer a q k * qPochhammer b q k *
         c ^ k * qPochhammer c q (n - k) * qPochhammer (a * b * c * q ^ k) q (n - k) =

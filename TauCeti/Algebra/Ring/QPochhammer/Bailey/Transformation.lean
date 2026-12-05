@@ -113,17 +113,18 @@ theorem denom_zero (v : BaileyStepUnits a q ρ₁ ρ₂) : v.denom 0 = 1 :=
 
 end BaileyStepUnits
 
+private def baileyStepWeight (a q : R) (ρ₁ ρ₂ : Rˣ) (j : ℕ) : R :=
+  qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j * baileyStepRatio a q ρ₁ ρ₂ ^ j
+
 /-- The first sequence of the finite Bailey transformation. -/
 def baileyStepAlpha {a q : R} {ρ₁ ρ₂ : Rˣ} (v : BaileyStepUnits a q ρ₁ ρ₂)
     (α : ℕ → R) (n : ℕ) : R :=
-  α n * (qPochhammer (ρ₁ : R) q n * qPochhammer (ρ₂ : R) q n *
-    baileyStepRatio a q ρ₁ ρ₂ ^ n) * ↑((v.denom n)⁻¹)
+  α n * baileyStepWeight a q ρ₁ ρ₂ n * ↑((v.denom n)⁻¹)
 
 /-- The second sequence of the finite Bailey transformation. -/
 def baileyStepBeta {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (β : ℕ → R) (n : ℕ) : R :=
-  ∑ j ∈ range (n + 1), β j * (qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j *
-    baileyStepRatio a q ρ₁ ρ₂ ^ j) *
+  ∑ j ∈ range (n + 1), β j * baileyStepWeight a q ρ₁ ρ₂ j *
     qPochhammer (baileyStepRatio a q ρ₁ ρ₂) q (n - j) *
     ↑((v.denom n * u.base (n - j))⁻¹)
 
@@ -162,7 +163,7 @@ theorem baileyStepBeta_zero {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
 private theorem baileyBase_mul_inv (q : R) (base : ℕ → Rˣ)
     (hbase : ∀ i, (base i : R) = qPochhammer q q i) {m j : ℕ} (hj : j ≤ m) :
     (base m : R) * ↑((base j * base (m - j))⁻¹) = gaussianBinomial q m j := by
-  rw [Units.mul_inv_eq_iff_eq_mul, hbase, Units.val_mul, hbase, hbase]
+  simp only [Units.mul_inv_eq_iff_eq_mul, Units.val_mul, hbase]
   linear_combination -(gaussianBinomial_mul_qPochhammer_mul_qPochhammer q hj)
 
 private theorem baileyShifted_mul_inv (x q : R) (shifted : ℕ → Rˣ)
@@ -170,8 +171,9 @@ private theorem baileyShifted_mul_inv (x q : R) (shifted : ℕ → Rˣ)
     {m j : ℕ} (hj : j ≤ m) :
     (shifted (s + m) : R) * ↑((shifted (s + j))⁻¹) =
       qPochhammer (x * q ^ s * q ^ j) q (m - j) := by
-  rw [Units.mul_inv_eq_iff_eq_mul, hshifted, hshifted]
-  rw [show s + m = (s + j) + (m - j) by omega, qPochhammer_add, pow_add]
+  have hsplit : s + m = (s + j) + (m - j) := by omega
+  simp only [Units.mul_inv_eq_iff_eq_mul, hshifted]
+  rw [hsplit, qPochhammer_add x q (s + j) (m - j), pow_add q s j]
   rw [← mul_assoc, mul_comm]
 
 private theorem baileyStepDenom_mul_inv {a q : R} {ρ₁ ρ₂ : Rˣ}
@@ -179,12 +181,8 @@ private theorem baileyStepDenom_mul_inv {a q : R} {ρ₁ ρ₂ : Rˣ}
     (v.denom (r + m) : R) * ↑((v.denom r)⁻¹) =
       qPochhammer ((a * q * ↑(ρ₁⁻¹)) * q ^ r) q m *
         qPochhammer ((a * q * ↑(ρ₂⁻¹)) * q ^ r) q m := by
-  rw [Units.mul_inv_eq_iff_eq_mul, v.coe_denom, v.coe_denom,
-    qPochhammer_add _ q r m, qPochhammer_add _ q r m]
+  simp only [Units.mul_inv_eq_iff_eq_mul, v.coe_denom, qPochhammer_add _ q r m]
   ring
-
-private def baileyStepWeight (a q : R) (ρ₁ ρ₂ : Rˣ) (j : ℕ) : R :=
-  qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j * baileyStepRatio a q ρ₁ ρ₂ ^ j
 
 private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (r m : ℕ) :
@@ -217,7 +215,7 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
           qPochhammer t q (m - j) * qPochhammer (A * B * t * q ^ j) q (m - j)) := by
       refine sum_congr rfl fun j hj ↦ ?_
       have hj' : j ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hj)
-      rw [baileyStepWeight, qPochhammer_add _ q r j, qPochhammer_add _ q r j, pow_add]
+      simp only [baileyStepWeight, qPochhammer_add _ q r j, pow_add _ r j]
       have hShift := baileyShifted_mul_inv (a * q) q u.shifted u.coe_shifted (r + r) hj'
       rw [← ht] at hShift
       calc
@@ -231,7 +229,7 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
           rw [Units.mul_inv, one_mul, baileyBase_mul_inv q u.base u.coe_base hj', hShift]
           ring
     _ = W * (qPochhammer (A * t) q m * qPochhammer (B * t) q m) := by
-      rw [← mul_sum, sum_gaussianBinomial_mul_qPochhammer_eq]
+      rw [← mul_sum, sum_gaussianBinomial_mul_qPochhammer_saalschutz]
     _ = _ := by
       rw [← hD]
       symm
@@ -254,24 +252,25 @@ theorem mem_baileyPair_baileyStepAlpha_baileyStepBeta {a q : R} {ρ₁ ρ₂ : R
     ↑((v.denom n * u.base (n - (r + j)))⁻¹) * ↑((u.base j * u.shifted (r + r + j))⁻¹))
   calc
     _ = ∑ j ∈ range (n + 1), ∑ r ∈ range (j + 1), f r (j - r) := by
-      rw [baileyStepBeta_apply]
+      rw [baileyStepBeta.eq_def]
       refine sum_congr rfl fun j _ ↦ ?_
-      rw [h j, sum_mul, sum_mul, sum_mul]
+      simp only [h j, sum_mul]
       refine sum_congr rfl fun r hr ↦ ?_
       have hr' : r ≤ j := Nat.lt_succ_iff.mp (mem_range.mp hr)
+      have hshiftedIndex : r + r + (j - r) = j + r := by omega
       dsimp only [f]
-      rw [Nat.add_sub_cancel' hr', show r + r + (j - r) = j + r by omega]
-      rw [← baileyStepWeight]
+      rw [Nat.add_sub_cancel' hr', hshiftedIndex]
       ring
     _ = ∑ r ∈ range (n + 1), ∑ j ∈ range (n + 1 - r), f r j := sum_range_diag_flip _ _
     _ = _ := by
       refine sum_congr rfl fun r hr ↦ ?_
       have hr' : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hr'
+      have hlength : r + m + 1 - r = m + 1 := by omega
+      have hshiftedIndex : r + m + r = r + r + m := by omega
       dsimp only [f]
-      simp only [show r + m + 1 - r = m + 1 by omega, Nat.add_sub_add_left,
-        show r + m + r = r + r + m by omega, show r + m - r = m by omega]
-      rw [← mul_sum, baileyStep_inner, baileyStepAlpha_apply, ← baileyStepWeight]
+      simp only [hlength, Nat.add_sub_add_left, hshiftedIndex, Nat.add_sub_cancel_left]
+      rw [← mul_sum, baileyStep_inner, baileyStepAlpha.eq_def]
       ring
 
 /-- The finite Bailey step as a linear endomorphism of the native Bailey-pair module.
