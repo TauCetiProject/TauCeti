@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
 public import TauCeti.Analysis.Sobolev.Circle.VectorLp
 public import TauCeti.Analysis.Sobolev.Strip.SliceAverage
 public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
@@ -29,7 +30,9 @@ coefficient of the image of `f` at `s` is the `n`-th Fourier coefficient
 (`TauCeti.CylinderSobolev.ae_coeff_sliceLpₗᵢ`). In particular its zero coefficient is the slice
 average of `f` (`TauCeti.CylinderSobolev.ae_coeff_zero_sliceLpₗᵢ`). Conversely, the section
 attached to a path `g` takes at almost every `(s, t)` the value at `t` of the loop in `L²(S¹, F)`
-with coefficients `g s` (`TauCeti.CylinderSobolev.ae_ae_sliceLpₗᵢ_symm_apply`).
+with coefficients `g s` (`TauCeti.CylinderSobolev.ae_ae_sliceLpₗᵢ_symm_apply`). The slices of a
+section represented by a continuous map `g` of period one in `t` are the classes of its continuous
+loops `t ↦ g (s, t)` (`TauCeti.CylinderSobolev.ae_sliceLpₗᵢ_eq_ofContinuousMap`).
 
 The equivalence is the composite of three identifications.
 
@@ -143,5 +146,46 @@ theorem ae_coeff_zero_sliceLpₗᵢ (f : Lp F 2 stripMeasure) :
   filter_upwards [ae_coeff_sliceLpₗᵢ f] with s hs
   rw [hs 0, sliceAverage_apply]
   simp
+
+/-! ### Slices of continuous sections -/
+
+/-- The slice `t ↦ g (s, t)` of a map of period one in `t` is periodic. -/
+private theorem periodic_slice {X : Type*} {g : ℝ × ℝ → X} (hp : ∀ s t, g (s, t + 1) = g (s, t))
+    (s : ℝ) : Function.Periodic (fun t ↦ g (s, t)) 1 :=
+  hp s
+
+/-- The loop `t ↦ g (s, t)` of a continuous map `g` of period one in `t`. -/
+def sliceLoop {X : Type*} [TopologicalSpace X] {g : ℝ × ℝ → X} (hg : Continuous g)
+    (hp : ∀ s t, g (s, t + 1) = g (s, t)) (s : ℝ) : C(AddCircle (1 : ℝ), X) :=
+  ⟨(periodic_slice hp s).lift,
+    continuous_coinduced_dom.2 (hg.comp (continuous_const.prodMk continuous_id))⟩
+
+/-- The loop `t ↦ g (s, t)` takes the value `g (s, t)` at the class of `t`. -/
+@[simp]
+theorem sliceLoop_coe {X : Type*} [TopologicalSpace X] {g : ℝ × ℝ → X} (hg : Continuous g)
+    (hp : ∀ s t, g (s, t + 1) = g (s, t)) (s t : ℝ) :
+    sliceLoop hg hp s (t : AddCircle (1 : ℝ)) = g (s, t) :=
+  (periodic_slice hp s).lift_coe t
+
+/-- **Slices of a continuous section.** Let `F` be finite-dimensional. If `f ∈ L²(ℝ × S¹, F)` is
+represented by a continuous map `g` of period one in `t`, then for almost every `s` the slice of
+`f` at `s` is the class in `H⁰(S¹, F)` of the continuous loop `t ↦ g (s, t)`
+(`TauCeti.CylinderSobolev.sliceLoop`). -/
+theorem ae_sliceLpₗᵢ_eq_ofContinuousMap [FiniteDimensional ℂ F] {f : Lp F 2 stripMeasure}
+    {g : ℝ × ℝ → F}
+    (hfg : f =ᵐ[stripMeasure] g) (hg : Continuous g) (hp : ∀ s t, g (s, t + 1) = g (s, t)) :
+    ∀ᵐ s, sliceLpₗᵢ f s = CircleSobolev.ofContinuousMap 1 (sliceLoop hg hp s) := by
+  have hprod : ∀ᵐ z ∂(volume.prod (volume.restrict (Icc (0 : ℝ) 1))), f z = g z := by
+    rw [← stripMeasure_eq_prod]
+    exact hfg
+  filter_upwards [ae_coeff_sliceLpₗᵢ f, Measure.ae_ae_of_ae_prod hprod] with s hs hsg
+  refine CircleSobolev.ext (funext fun n ↦ ?_)
+  rw [hs n, CircleSobolev.coeff_ofContinuousMap, AddCircle.fourierCoeff_eq_intervalIntegral _ n 0,
+    zero_add, div_one, one_smul]
+  refine intervalIntegral.integral_congr_ae ?_
+  rw [ae_restrict_iff' measurableSet_Icc] at hsg
+  filter_upwards [hsg] with t ht htI
+  rw [uIoc_of_le zero_le_one] at htI
+  rw [ht (Ioc_subset_Icc_self htI), sliceLoop_coe]
 
 end TauCeti.CylinderSobolev

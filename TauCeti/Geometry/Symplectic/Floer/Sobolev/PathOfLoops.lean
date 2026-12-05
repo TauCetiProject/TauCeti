@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing
-public import TauCeti.Analysis.Sobolev.Cylinder.Slice.LoopMultiplication
+public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Slice
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
-import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
-# Cylinder operators as trajectory operators on paths of loops
+# Index of cylinder operators on `W^{1,2}` through paths of loops
 
 Let `F` be a finite-dimensional complex inner product space and `S : ℝ → C(S¹, F →L[ℝ] F)` a
 continuous bounded path of loops of real-linear maps. The linear Cauchy–Riemann operator
@@ -33,15 +30,10 @@ trajectory operator `u ↦ (ι ∘ u)' + A(s) u` of the asymptotic operators
 (`TauCeti.WeakDerivStep.familyDomainTrajectoryOperator`, with `ι` the inclusion of `H¹(S¹, F)` in
 `H⁰(S¹, F)`); this is the form in which its index is a spectral flow.
 
-This file proves that slicing a section into the path of its slices intertwines the two
-realizations (`TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`). The
-slices of the `s`- and `t`-derivatives are the derivatives of the path of slices
-(`TauCeti.CylinderSobolev.ae_weakFDeriv_sliceH1L_apply_one`,
-`TauCeti.CylinderSobolev.ae_derivative_prev_sliceH1L`), and the slices of `S(s, t) ξ` are the
-loops `S(s)` applied to the slices of `ξ` (`TauCeti.CylinderSobolev.ae_sliceLpₗᵢ_eq_mulLoopL2`).
-Slicing is an isomorphism of Banach spaces on the domains
-(`TauCeti.CylinderSobolev.sliceH1Equiv`) and on the targets
-(`TauCeti.CylinderSobolev.sliceLpₗᵢ`), so the two realizations are Fredholm together
+Slicing a section into the path of its slices intertwines the two realizations
+(`TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`), and it is an
+isomorphism of Banach spaces on the domains (`TauCeti.CylinderSobolev.sliceH1Equiv`) and on the
+targets (`TauCeti.CylinderSobolev.sliceLpEquiv`). So the two realizations are Fredholm together
 (`CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator`)
 and have the same index
 (`CylinderSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`).
@@ -60,8 +52,6 @@ index `CZ(Ψ_c₊) - CZ(Ψ_c₋)` for the propagators `Ψ_c` of `ζ' = (S_t - c 
 
 ## Main results
 
-* `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`: the trajectory operator
-  of the path of slices of `x` is the path of slices of `D x`.
 * `CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator`,
   `CylinderSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`:
   the two realizations are Fredholm together, with the same index.
@@ -98,100 +88,14 @@ local instance instCompleteSpacePathOfLoops : CompleteSpace F :=
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {M : ℝ × ℝ → F × F × F →L[ℝ] F}
 
-omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The coefficient field of `∂s + A ∂t + C(z)` on jets is essentially bounded on the cylinder for
-a continuous bounded `C`. -/
-private theorem memLp_firstOrderJetCoeff {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (A : V →L[ℝ] V) {C : ℝ × ℝ → V →L[ℝ] V} (hC : Continuous C) {K : ℝ} (hK : ∀ z, ‖C z‖ ≤ K) :
-    MemLp (fun z ↦ firstOrderJetCoeff A (C z)) ∞ stripMeasure :=
-  memLp_top_of_bound (continuous_iff_continuousAt.2 fun _ ↦
-    continuousAt_firstOrderJetCoeff continuousAt_const hC.continuousAt).aestronglyMeasurable
-    (1 + ‖A‖ + K) (ae_of_all _ fun z ↦ (norm_firstOrderJetCoeff_le _ _).trans (by
-      gcongr
-      exact hK z))
-
-omit [FiniteDimensional ℂ F] in
-/-- The coefficient field of `∂s + i (∂t - S(s, t))` on jets is essentially bounded on the
-cylinder for a continuous bounded path `S`. -/
-private theorem memLp_of_ae_apply_eq (hS : Continuous S) (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
-    (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1)) :
-    MemLp M ∞ stripMeasure := by
-  obtain ⟨K, hK⟩ := hSb
-  have hSc : Continuous fun z : ℝ × ℝ ↦ S z.1 z.2 := AddCircle.continuous_uncurry_apply_coe hS
-  have hC : Continuous fun z : ℝ × ℝ ↦
-      -((Complex.I • ContinuousLinearMap.id ℝ F).comp (S z.1 z.2)) :=
-    (continuous_const.clm_comp hSc).neg
-  have hbound := memLp_firstOrderJetCoeff (Complex.I • ContinuousLinearMap.id ℝ F) hC
-    (K := ‖Complex.I • ContinuousLinearMap.id ℝ F‖ * K) fun z ↦ by
-      rw [norm_neg]
-      exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul_of_nonneg_left (hK _ _) (norm_nonneg _))
-  refine hbound.ae_eq (hM.mono fun z hz ↦ ContinuousLinearMap.ext fun v ↦ ?_)
-  rw [firstOrderJetCoeff_apply, hz]
-  simp only [neg_apply, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
-    sub_eq_add_neg, smul_add, smul_neg, add_assoc]
-
-/-- **Slicing intertwines the cylinder operator with the trajectory operator.** Let `S` be a
-continuous bounded path of loops of real-linear maps of `F`, let `M` be the coefficient field on
-jets of `D = ∂s + i (∂t - S(s, t))`, and let `AL` be the `L∞` class of the asymptotic operators
-`A(s) = i (d/dt - S(s))`. For `x ∈ W^{1,2}(ℝ × S¹, F)`, the trajectory operator
-`u ↦ (ι ∘ u)' + A(s) u` of the path of slices of `x` is the path of slices of `D x`. -/
-theorem familyDomainTrajectoryOperator_sliceH1L_ae_eq (hS : Continuous S)
-    (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
-    (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
-    {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
-    (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) (x : H1 F) :
-    WeakDerivStep.familyDomainTrajectoryOperator
-        ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL (sliceH1L F x)
-      =ᵐ[μ₀] sliceLpₗᵢ (jetOperator 2 stripMeasure M x) := by
-  -- The zeroth-order part `S(s, t) ξ` of `D x`, as a section in `L²`.
-  obtain ⟨g, hgdef⟩ : ∃ g : Lp F 2 stripMeasure, g = (-Complex.I) •
-      (derivSL 2 x + Complex.I • derivTL 2 x - jetOperator 2 stripMeasure M x) := ⟨_, rfl⟩
-  have hg : g =ᵐ[stripMeasure] fun z ↦ S z.1 z.2 (valueL 2 x z) := by
-    rw [hgdef]
-    filter_upwards [Lp.coeFn_smul (-Complex.I)
-        (derivSL 2 x + Complex.I • derivTL 2 x - jetOperator 2 stripMeasure M x),
-      Lp.coeFn_sub (derivSL 2 x + Complex.I • derivTL 2 x) (jetOperator 2 stripMeasure M x),
-      Lp.coeFn_add (derivSL 2 x) (Complex.I • derivTL 2 x), Lp.coeFn_smul Complex.I (derivTL 2 x),
-      coeFn_jetOperator (memLp_of_ae_apply_eq hS hSb hM) (x : Lp (F × F × F) 2 stripMeasure),
-      hM, coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x] with z h₁ h₂ h₃ h₄ hD hMz hv hs ht
-    rw [h₁, Pi.smul_apply, h₂, Pi.sub_apply, h₃, Pi.add_apply, h₄, Pi.smul_apply, hD, hMz, hv,
-      hs, ht, add_sub_add_left_eq_sub, ← smul_sub, sub_sub_cancel, smul_smul, neg_mul,
-      Complex.I_mul_I, neg_neg, one_smul]
-  have hDg : jetOperator 2 stripMeasure M x =
-      derivSL 2 x + Complex.I • derivTL 2 x - Complex.I • g := by
-    rw [hgdef, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul, sub_sub_cancel]
-  rw [hDg, map_sub, map_add, LinearIsometryEquiv.map_smul, LinearIsometryEquiv.map_smul]
-  filter_upwards [WeakDerivStep.familyDomainTrajectoryOperator_apply_ae _ AL (sliceH1L F x), hAL,
-    ae_restrict_of_ae (ae_weakFDeriv_sliceH1L_apply_one x),
-    ae_restrict_of_ae (ae_derivative_prev_sliceH1L x),
-    ae_restrict_of_ae (ae_inclusion_prev_sliceH1L x),
-    ae_restrict_of_ae (ae_sliceLpₗᵢ_eq_mulLoopL2 hS hSb hg),
-    ae_restrict_of_ae (Lp.coeFn_sub (sliceLpₗᵢ (derivSL 2 x) + Complex.I • sliceLpₗᵢ (derivTL 2 x))
-      (Complex.I • sliceLpₗᵢ g)),
-    ae_restrict_of_ae (Lp.coeFn_add (sliceLpₗᵢ (derivSL 2 x))
-      (Complex.I • sliceLpₗᵢ (derivTL 2 x))),
-    ae_restrict_of_ae (Lp.coeFn_smul Complex.I (sliceLpₗᵢ (derivTL 2 x))),
-    ae_restrict_of_ae (Lp.coeFn_smul Complex.I (sliceLpₗᵢ g))]
-    with s hT hA hw hd hi hm k₁ k₂ k₃ k₄
-  rw [hT, hA, hw, k₁, Pi.sub_apply, k₂, Pi.add_apply, k₃, k₄, Pi.smul_apply, Pi.smul_apply,
-    smul_apply, CircleSobolev.loopOperator_apply, hd, smul_sub,
-    ← CircleSobolev.mulLoopL2_inclusion, hi, hm, add_sub_assoc]
-
-/-- Slicing, as an isomorphism `L²(ℝ × S¹, F) ≃ L²(ℝ, H⁰(S¹, F))` onto the target of the
-trajectory operators. -/
-private def sliceLpEquiv : Lp F 2 stripMeasure ≃L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀ :=
-  ((sliceLpₗᵢ.trans (castLpₗᵢ (𝕜 := ℂ)
-    (Measure.restrict_coe_opens_top (volume : Measure ℝ)).symm)).toContinuousLinearEquiv
-    ).restrictScalars' ℝ
-
-/-- The intertwining `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv` of the two realizations. -/
+/-- The intertwining `sliceLpEquiv ∘ D = T ∘ sliceH1Equiv` of the two realizations
+(`TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`). -/
 private theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
     (hSb : ∃ K, ∀ s t, ‖S s t‖ ≤ K)
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + Complex.I • (v.2.2 - S z.1 z.2 v.1))
     {AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀}
     (hAL : AL =ᵐ[μ₀] fun s ↦ Complex.I • CircleSobolev.loopOperator 1 (S s)) :
-    ((sliceLpEquiv (F := F)) : Lp F 2 stripMeasure →L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀).comp
+    ((sliceLpEquiv F) : Lp F 2 stripMeasure →L[ℝ] Lp (CircleSobolev 0 F) 2 μ₀).comp
         ((jetOperator 2 stripMeasure M).comp (H1 F).subtypeL) =
       (WeakDerivStep.familyDomainTrajectoryOperator
         ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).comp
@@ -199,7 +103,8 @@ private theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hS : Continuous S)
   rw [coe_sliceH1Equiv]
   refine ContinuousLinearMap.ext fun x ↦ Lp.ext ?_
   filter_upwards [familyDomainTrajectoryOperator_sliceH1L_ae_eq hS hSb hM hAL x] with s hs
-  simp [sliceLpEquiv, hs]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, coeFn_sliceLpEquiv,
+    Submodule.subtypeL_apply, hs]
 
 /-- **The cylinder operator and the trajectory operator are Fredholm together.** For a continuous
 bounded path `S` of loops, the realization of `∂s + i (∂t - S(s, t))` on `W^{1,2}(ℝ × S¹, F)` is
@@ -213,7 +118,7 @@ theorem isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
     ((jetOperator 2 stripMeasure M).comp (H1 F).subtypeL).IsFredholm ↔
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
         ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).IsFredholm :=
-  ContinuousLinearMap.isFredholm_iff_of_comp_eq (sliceH1Equiv F) (sliceLpEquiv (F := F))
+  ContinuousLinearMap.isFredholm_iff_of_comp_eq (sliceH1Equiv F) (sliceLpEquiv F)
     (sliceLpEquiv_comp_jetOperator_comp_subtypeL hS hSb hM hAL)
 
 /-- **The cylinder operator and the trajectory operator have the same index.** For a continuous
@@ -228,7 +133,7 @@ theorem index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
     ((jetOperator 2 stripMeasure M).comp (H1 F).subtypeL).index =
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2)
         ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) AL).index := by
-  rw [← ContinuousLinearMap.index_equiv_comp _ (sliceLpEquiv (F := F)),
+  rw [← ContinuousLinearMap.index_equiv_comp _ (sliceLpEquiv F),
     sliceLpEquiv_comp_jetOperator_comp_subtypeL hS hSb hM hAL,
     ContinuousLinearMap.index_comp_equiv]
 

@@ -30,10 +30,9 @@ with a trajectory operator `u ↦ (ι ∘ u)' + A(s) u` on paths of loops; the f
 
 Both sides are bounded real-linear in the section, so it suffices to compare them on the dense
 classes of test sections (`TauCeti.CylinderSobolev.dense_testSectionLp`). The slices of a
-continuous section of period one in `t` are the classes of continuous loops, since the Fourier
-coefficients of the slices (`TauCeti.CylinderSobolev.ae_coeff_sliceLpₗᵢ`) are those of the loops,
-and on classes of continuous loops `mulLoopL2` is pointwise multiplication
-(`TauCeti.CircleSobolev.mulLoopL2_ofContinuousMap`).
+continuous section of period one in `t` are the classes of continuous loops
+(`TauCeti.CylinderSobolev.ae_sliceLpₗᵢ_eq_ofContinuousMap`), and on classes of continuous loops
+`mulLoopL2` is pointwise multiplication (`TauCeti.CircleSobolev.mulLoopL2_ofContinuousMap`).
 
 ## Main results
 
@@ -53,49 +52,16 @@ noncomputable section
 
 open MeasureTheory Set Filter
 open ContinuousMap (applyContinuousLinearMap applyContinuousLinearMap_apply)
-open TauCeti.StripSobolev (stripMeasure stripMeasure_eq_prod)
+open TauCeti.StripSobolev (stripMeasure)
 open scoped ENNReal
 
 namespace TauCeti.CylinderSobolev
 
-variable {F : Type*} [NormedAddCommGroup F]
-
-/-- The loop `t ↦ g (s, t)` of a continuous map `g` of period one in `t`. -/
-private def sliceLoop {g : ℝ × ℝ → F} (hg : Continuous g) (hp : ∀ s t, g (s, t + 1) = g (s, t))
-    (s : ℝ) : C(AddCircle (1 : ℝ), F) :=
-  ⟨(show Function.Periodic (fun t ↦ g (s, t)) 1 from hp s).lift,
-    continuous_coinduced_dom.2 (hg.comp (continuous_const.prodMk continuous_id))⟩
-
-/-- The loop `t ↦ g (s, t)` takes the value `g (s, t)` at the class of `t`. -/
-private theorem sliceLoop_coe {g : ℝ × ℝ → F} (hg : Continuous g)
-    (hp : ∀ s t, g (s, t + 1) = g (s, t)) (s t : ℝ) :
-    sliceLoop hg hp s (t : AddCircle (1 : ℝ)) = g (s, t) :=
-  (show Function.Periodic (fun t ↦ g (s, t)) 1 from hp s).lift_coe t
-
-variable [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- A finite-dimensional complex space is complete, as slicing needs. -/
 local instance instCompleteSpaceSliceLoopMultiplication : CompleteSpace F :=
   FiniteDimensional.completeSpace ℂ F
-
-/-- **Slices of a continuous section.** If `f ∈ L²(ℝ × S¹, F)` is represented by a continuous map
-`g` of period one in `t`, then for almost every `s` the slice of `f` at `s` is the class in
-`H⁰(S¹, F)` of the continuous loop `t ↦ g (s, t)`. -/
-private theorem ae_sliceLpₗᵢ_eq_ofContinuousMap {f : Lp F 2 stripMeasure} {g : ℝ × ℝ → F}
-    (hfg : f =ᵐ[stripMeasure] g) (hg : Continuous g) (hp : ∀ s t, g (s, t + 1) = g (s, t)) :
-    ∀ᵐ s, sliceLpₗᵢ f s = CircleSobolev.ofContinuousMap 1 (sliceLoop hg hp s) := by
-  have hprod : ∀ᵐ z ∂(volume.prod (volume.restrict (Icc (0 : ℝ) 1))), f z = g z := by
-    rw [← stripMeasure_eq_prod]
-    exact hfg
-  filter_upwards [ae_coeff_sliceLpₗᵢ f, Measure.ae_ae_of_ae_prod hprod] with s hs hsg
-  refine CircleSobolev.ext (funext fun n ↦ ?_)
-  rw [hs n, CircleSobolev.coeff_ofContinuousMap, AddCircle.fourierCoeff_eq_intervalIntegral _ n 0,
-    zero_add, div_one, one_smul]
-  refine intervalIntegral.integral_congr_ae ?_
-  rw [ae_restrict_iff' measurableSet_Icc] at hsg
-  filter_upwards [hsg] with t ht htI
-  rw [uIoc_of_le zero_le_one] at htI
-  rw [ht (Ioc_subset_Icc_self htI), sliceLoop_coe]
 
 /-- **Slicing commutes with multiplication by a path of loops.** Let `S` be a continuous bounded
 path of loops of real-linear maps of `F`, and let `g ∈ L²(ℝ × S¹, F)` be the product
@@ -142,8 +108,9 @@ theorem ae_sliceLpₗᵢ_eq_mulLoopL2 {S : ℝ → C(AddCircle (1 : ℝ), F →L
     congr 1
     ext x
     induction x using QuotientAddGroup.induction_on with | H t => ?_
-    simpa [applyContinuousLinearMap_apply] using
-      (sliceLoop_coe hgc hgp s t).trans (by rw [← sliceLoop_coe hξc hξp s t])
+    have hst : sliceLoop hgc hgp s t = S s t (sliceLoop hξc hξp s t) := by
+      rw [sliceLoop_coe, sliceLoop_coe]
+    simp [applyContinuousLinearMap_apply, hst]
   have hgf : g = Mc f := Lp.ext (hg.trans (hMc f).symm)
   filter_upwards [Lp.operatorMultiplication_ae (hm.toLp _) (sliceLpₗᵢ f), hm.coeFn_toLp]
     with s h₁ h₂
