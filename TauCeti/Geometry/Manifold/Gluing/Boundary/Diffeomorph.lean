@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 
 /-!
