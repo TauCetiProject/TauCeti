@@ -119,6 +119,24 @@ theorem smul_twistedTranslate_translatedTheta (ht : t ∉ L.lattice) (h2t : 2 * 
     ← two_mul]
   simpa using h
 
+/-- At a half-period `t ∉ Λ`, `‖(T_u σ) (z)‖ = ‖(T_t σ) (0)‖ * ‖(T_(u + t) θ) (z)‖` for all
+`u, z : ℂ`. -/
+theorem norm_twistedTranslate_reducedSigma (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice)
+    (u z : ℂ) :
+    ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma z‖ =
+      ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0‖ *
+        ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate (u + t) (L.translatedTheta t) z‖ := by
+  have h := congrArg ((ZLattice.sigmaSignData L.lattice).twistedTranslate u)
+    (L.smul_twistedTranslate_translatedTheta ht h2t)
+  rw [map_neg, map_smul, AppellHumbertData.twistedTranslate_twistedTranslate] at h
+  have hexp : ‖exp (-(↑Real.pi * I *
+      ↑((ZLattice.sigmaSignData L.lattice).riemannForm u t)))‖ = 1 := by
+    rw [show -(↑Real.pi * I * ↑((ZLattice.sigmaSignData L.lattice).riemannForm u t)) =
+      ↑(-(Real.pi * (ZLattice.sigmaSignData L.lattice).riemannForm u t)) * I by push_cast; ring]
+    exact Complex.norm_exp_ofReal_mul_I _
+  have hz := congrArg (fun f ↦ ‖f z‖) h.symm
+  simpa only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul, norm_neg, norm_mul, hexp, one_mul] using hz
+
 /-! ### The squares of `θ` and `σ` -/
 
 /-- **`θ² = (℘ - ℘ (t)) σ²`.** At a half-period `t ∉ Λ`, `θ (z)² = (℘ (z) - ℘ (t)) σ (z)²` for
@@ -191,6 +209,16 @@ theorem weierstrassP_add_sub_mul_translatedTheta_sq (ht : t ∉ L.lattice) (h2t 
   apply mul_left_cancel₀ (pow_ne_zero 4 hσ)
   linear_combination L.weierstrassP_add_sub_mul_translatedTheta_sq_mul ht h2t hzt +
     L.reducedSigma z ^ 2 * L.exp_form_self_sq ht h2t
+
+/-- At a half-period `t ∉ Λ`, `(℘ (z + t) - ℘ (t)) (℘ (z) - ℘ (t)) = 3 ℘ (t)² - g₂ / 4` away
+from `Λ ∪ (t + Λ)`. -/
+theorem weierstrassP_add_sub_mul_weierstrassP_sub (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice)
+    {z : ℂ} (hz : z ∉ L.lattice) (hzt : z + t ∉ L.lattice) :
+    (℘[L] (z + t) - ℘[L] t) * (℘[L] z - ℘[L] t) = 3 * ℘[L] t ^ 2 - L.g₂ / 4 := by
+  have hθ := L.translatedTheta_sq ht h2t hz
+  have hx := L.weierstrassP_add_sub_mul_translatedTheta_sq ht h2t hzt
+  refine mul_right_cancel₀ (pow_ne_zero 2 (mt L.reducedSigma_eq_zero_iff.mp hz)) ?_
+  linear_combination -(℘[L] (z + t) - ℘[L] t) * hθ + hx
 
 /-! ### Addition and duplication -/
 
