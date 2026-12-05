@@ -91,10 +91,9 @@ theorem legP_ofReal (n : ℕ) (x : ℝ) :
       ((((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) := by
   have hmap : (shiftedLegendre n).map (Int.castRingHom ℂ) =
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).map ofRealHom := by
-    rw [Polynomial.map_map]
-    congr 1
-  rw [hmap, eval_map, ← ofReal_one, ← ofReal_sub, ← ofReal_ofNat, ← ofReal_div,
-    ← ofRealHom_eq_coe, eval₂_at_apply, ofRealHom_eq_coe]
+    rw [Polynomial.map_map, RingHom.ext_int (ofRealHom.comp (Int.castRingHom ℝ))]
+  rw [hmap, eval_map, ← ofRealHom_eq_coe (eval _ _), ← eval₂_at_apply]
+  simp
 
 /-- Bonnet's recurrence for the Legendre polynomials at `z`:
 `(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/

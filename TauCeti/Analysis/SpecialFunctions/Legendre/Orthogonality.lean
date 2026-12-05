@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneratingFunction
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
@@ -32,8 +33,8 @@ which gives `(2n + 5) ∫ Pₙ₊₂² = (2n + 3) ∫ Pₙ₊₁²`.
 
 ## Main results
 
-* `Polynomial.integral_eval_mul_shiftedLegendre_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real
-  polynomial `q` of degree `< n`.
+* `Polynomial.integral_eval_mul_legP_eq_zero`: `∫₋₁¹ q(x) Pₙ(x) dx = 0` for every real polynomial
+  `q` of degree `< n`.
 * `Real.integral_legP_mul_legP_of_ne`, `Real.integral_legP_mul_self`: orthogonality and the norms
   `∫₋₁¹ Pₙ(x)² dx = 2/(2n + 1)`, for real values.
 * `Real.integral_legP_mul_legP`: the orthogonality relation with the norms, for real values.
@@ -77,14 +78,14 @@ private theorem eval_shiftedLegendre_eq_iterate_derivative (n : ℕ) (x : ℝ) :
 
 /-- **Orthogonality to lower degrees.** The Legendre polynomial `Pₙ` is orthogonal on `[-1, 1]` to
 every real polynomial of degree `< n`. -/
-theorem integral_eval_mul_shiftedLegendre_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.natDegree < n) :
+theorem integral_eval_mul_legP_eq_zero {n : ℕ} {q : ℝ[X]} (hq : q.degree < n) :
     ∫ x in (-1 : ℝ)..1,
       q.eval x * ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 0 := by
   simp_rw [eval_shiftedLegendre_eq_iterate_derivative, mul_left_comm (q.eval _), integral_const_mul]
   rw [integral_eval_mul_eval_iterate_derivative q _
-    (fun j hj => isRoot_iterate_derivative_X_sq_sub_one_pow hj (by norm_num))
-    (fun j hj => isRoot_iterate_derivative_X_sq_sub_one_pow hj (by norm_num)),
-    iterate_derivative_eq_zero hq]
+    (fun j hj => isRoot_iterate_derivative_pow hj (by simp))
+    (fun j hj => isRoot_iterate_derivative_pow hj (by simp)),
+    iterate_derivative_eq_zero_of_degree_lt hq]
   simp
 
 end Polynomial
@@ -104,16 +105,24 @@ theorem integral_legP_mul_legP_of_ne {l n : ℕ} (hln : l ≠ n) :
     have h1 : (C (2⁻¹ : ℝ) * (1 - X)).natDegree = 1 := by compute_degree!
     rw [natDegree_comp, natDegree_map_eq_of_injective (RingHom.injective_int _),
       natDegree_shiftedLegendre, h1, mul_one]
-  simpa [div_eq_inv_mul] using integral_eval_mul_shiftedLegendre_eq_zero (hdeg.trans_lt h)
+  have h0 := integral_eval_mul_legP_eq_zero
+    (degree_le_natDegree.trans_lt (by exact_mod_cast hdeg.trans_lt h))
+  -- the composite polynomial evaluates to `Pₗ(x)`
+  have hcomp (x : ℝ) : (((shiftedLegendre l).map (Int.castRingHom ℝ)).comp
+      (C 2⁻¹ * (1 - X))).eval x =
+        ((shiftedLegendre l).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) := by
+    rw [eval_comp, eval_mul, eval_C, eval_sub, eval_one, eval_X, div_eq_inv_mul]
+  simpa only [hcomp] using h0
 
 /-- Bonnet's recurrence integrated against `Pⱼ` on `[-1, 1]`. -/
-private theorem integral_legP_succ_succ_mul (i j : ℕ) :
-    let P : ℕ → ℝ → ℝ := fun k x => ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)
+private theorem integral_legP_succ_succ_mul (P : ℕ → ℝ → ℝ)
+    (hP : ∀ k x, P k x = ((shiftedLegendre k).map (Int.castRingHom ℝ)).eval ((1 - x) / 2))
+    (i j : ℕ) :
     ((i : ℝ) + 2) * ∫ x in (-1 : ℝ)..1, P (i + 2) x * P j x =
       (2 * i + 3) * (∫ x in (-1 : ℝ)..1, x * P (i + 1) x * P j x) -
         ((i : ℝ) + 1) * ∫ x in (-1 : ℝ)..1, P i x * P j x := by
-  intro P
-  have hcont (k : ℕ) : Continuous (P k) := (Polynomial.continuous _).comp (by fun_prop)
+  have hcont (k : ℕ) : Continuous (P k) :=
+    (continuous_congr (hP k)).2 ((Polynomial.continuous _).comp (by fun_prop))
   rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
     ← integral_sub (by exact (((continuous_id.mul (hcont (i + 1))).mul (hcont j)).const_mul _
       |>.intervalIntegrable _ _)) (by exact (((hcont i).mul (hcont j)).const_mul _
@@ -124,6 +133,7 @@ private theorem integral_legP_succ_succ_mul (i j : ℕ) :
   simp only [Complex.legP_ofReal] at h
   have h' : ((i : ℝ) + 2) * P (i + 2) x =
       (2 * i + 3) * x * P (i + 1) x - ((i : ℝ) + 1) * P i x := by
+    rw [hP, hP, hP]
     exact_mod_cast h
   linear_combination P j x * h'
 
@@ -132,6 +142,10 @@ theorem integral_legP_mul_self (n : ℕ) :
     ∫ x in (-1 : ℝ)..1, ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) *
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) = 2 / (2 * (n : ℝ) + 1) := by
   set P : ℕ → ℝ → ℝ := fun i x => ((shiftedLegendre i).map (Int.castRingHom ℝ)).eval ((1 - x) / 2)
+    with hP
+  -- orthogonality, restated with the abbreviation `P`
+  have hne {l m : ℕ} (hlm : l ≠ m) : ∫ x in (-1 : ℝ)..1, P l x * P m x = 0 :=
+    integral_legP_mul_legP_of_ne hlm
   suffices h : ∀ i : ℕ, (2 * (i : ℝ) + 1) * ∫ x in (-1 : ℝ)..1, P i x * P i x = 2 by
     rw [eq_div_iff (by positivity), mul_comm]
     exact h n
@@ -146,11 +160,10 @@ theorem integral_legP_mul_self (n : ℕ) :
     simp_rw [hP1, integral_pow]
     norm_num
   | more i _ hi =>
-    have h₁ := integral_legP_succ_succ_mul i (i + 2)
-    have h₂ := integral_legP_succ_succ_mul (i + 1) (i + 1)
-    simp only at h₁ h₂
-    rw [integral_legP_mul_legP_of_ne (by omega : i ≠ i + 2)] at h₁
-    rw [integral_legP_mul_legP_of_ne (by omega : i + 1 + 2 ≠ i + 1)] at h₂
+    have h₁ := integral_legP_succ_succ_mul P (fun _ _ => by rw [hP]) i (i + 2)
+    have h₂ := integral_legP_succ_succ_mul P (fun _ _ => by rw [hP]) (i + 1) (i + 1)
+    rw [hne (by omega : i ≠ i + 2)] at h₁
+    rw [hne (by omega : i + 1 + 2 ≠ i + 1)] at h₂
     have hsym : ∫ x in (-1 : ℝ)..1, x * P (i + 1 + 1) x * P (i + 1) x =
         ∫ x in (-1 : ℝ)..1, x * P (i + 1) x * P (i + 2) x :=
       integral_congr fun x _ => by ring
@@ -185,6 +198,6 @@ theorem integral_legP_mul_legP (l n : ℕ) :
       ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
       if l = n then 2 / (2 * (n : ℂ) + 1) else 0 := by
   simp_rw [legP_ofReal, ← ofReal_mul, integral_ofReal, Real.integral_legP_mul_legP]
-  split_ifs <;> push_cast <;> rfl
+  split_ifs <;> simp
 
 end Complex
