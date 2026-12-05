@@ -13,7 +13,7 @@ import TauCeti.Analysis.PDE.Incompressible.WeakCompactness
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval.Primitive
 import TauCeti.MeasureTheory.Function.Lp.Integral.Semicontinuity
-import TauCeti.MeasureTheory.Function.Lp.RestrictionTightness
+import TauCeti.MeasureTheory.Function.Lp.Tightness
 import TauCeti.MeasureTheory.Function.Lp.WeakConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.Restrict
