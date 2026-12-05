@@ -138,16 +138,6 @@ theorem ker_commutatorProductCoboundary_eq_bot
 
 /-! ### The composite of the coboundary and the linearized relation -/
 
-/-- Conjugating `v⁻¹ Y v` by `u` is conjugating `Y` by `u v⁻¹`. -/
-private theorem mul_star_mul_mul_mul_star (u v : specialUnitaryGroup (Fin r) ℂ)
-    (Y : Matrix (Fin r) (Fin r) ℂ) :
-    (u : Matrix (Fin r) (Fin r) ℂ) * (star (v : Matrix (Fin r) (Fin r) ℂ) * Y * v) *
-        star (u : Matrix (Fin r) (Fin r) ℂ) =
-      ((u * v⁻¹ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * Y *
-        star ((u * v⁻¹ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := by
-  simp only [← Matrix.star_eq_inv, Submonoid.coe_mul, specialUnitaryGroup.coe_star,
-    star_mul, star_star, Matrix.mul_assoc]
-
 /-- The `j`-th summand of `L (δ Y)` telescopes: with `p = pⱼ`, `A = Aⱼ`, `B = Bⱼ`, it is
 `p Y p⁻¹ - pⱼ₊₁ Y pⱼ₊₁⁻¹` for `pⱼ₊₁ = p [A, B]`. -/
 private theorem summand_coboundary (p A B : specialUnitaryGroup (Fin r) ℂ)
@@ -167,10 +157,18 @@ private theorem summand_coboundary (p A B : specialUnitaryGroup (Fin r) ℂ)
       (p : Matrix (Fin r) (Fin r) ℂ) * Y * star (p : Matrix (Fin r) (Fin r) ℂ) -
         ((p * ⁅A, B⁆ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * Y *
           star ((p * ⁅A, B⁆ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := by
-  simp only [Matrix.mul_sub, Matrix.sub_mul, mul_star_mul_mul_mul_star]
-  rw [show p * A * A⁻¹ = p by group, show p * A * B * A⁻¹ = p * ⁅A, B⁆ * B by
-      rw [commutatorElement_def]; group, show p * A * B * B⁻¹ = p * A by group,
-    show p * ⁅A, B⁆ * B * B⁻¹ = p * ⁅A, B⁆ by group]
+  -- Conjugating `a⁻¹ Y a` by `c` is conjugating `Y` by `c a⁻¹`, as unitary conjugations compose.
+  have hconj (c a : specialUnitaryGroup (Fin r) ℂ) :
+      (c : Matrix (Fin r) (Fin r) ℂ) * (star (a : Matrix (Fin r) (Fin r) ℂ) * Y * a) *
+          star (c : Matrix (Fin r) (Fin r) ℂ) =
+        ((c * a⁻¹ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * Y *
+          star ((c * a⁻¹ : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) := by
+    simp [Matrix.mul_assoc, ← Matrix.star_eq_inv]
+  -- In `SU(r)`, `p A B A⁻¹ = p ⁅A, B⁆ B`; the other products `c a⁻¹` cancel by `simp`.
+  have hcomm : p * A * B * A⁻¹ = p * ⁅A, B⁆ * B := by
+    rw [commutatorElement_def]
+    group
+  simp only [Matrix.mul_sub, Matrix.sub_mul, hconj, mul_inv_cancel_right, hcomm]
   abel
 
 /-- **The linearized relation of an infinitesimal conjugation.** For every tuple `x` with
