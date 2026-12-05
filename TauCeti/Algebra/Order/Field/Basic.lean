@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -142,6 +142,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ a + k * b ≤ c`.
 * `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
   `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
@@ -325,6 +326,21 @@ theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
   rcases le_total y 1 with h | h
   · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
   · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
+
+/-- The sum of an element and its inverse is strictly increasing on `Set.Ici 1`. -/
+theorem strictMonoOn_add_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α] :
+    StrictMonoOn (fun x : α => x + x⁻¹) (Set.Ici 1) := by
+  intro a ha b hb hab
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hb₀ : 0 < b := zero_lt_one.trans_le hb
+  have hp : 1 < a * b := by
+    calc
+      1 < b := lt_of_le_of_lt ha hab
+      _ ≤ a * b := le_mul_of_one_le_left hb₀.le ha
+  have hdiff : b + b⁻¹ - (a + a⁻¹) = (b - a) * (a * b - 1) / (a * b) := by
+    field
+  exact sub_pos.mp (hdiff ▸ div_pos (mul_pos (sub_pos.mpr hab) (sub_pos.mpr hp))
+    (mul_pos ha₀ hb₀))
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]

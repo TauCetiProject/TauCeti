@@ -15,6 +15,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -649,7 +650,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE
   let ⟨U, hU, hUΩ, hT⟩ := h
   ⟨U, hU, hUΩ, fun ψ hψ ↦ by
     rw [cutoffTempered_mapCLM_conjCLE]
-    exact hP _ (hT _ ((tsupport_comp_subset (map_zero conjCLE) ψ).trans hψ))⟩
+    exact hP _ (hT _ ((tsupport_postcompCLM_subset _ ψ).trans hψ))⟩
 
 end LocalProperty
 

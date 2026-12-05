@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Topology.Homotopy.AddCircle
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 import TauCeti.Geometry.Manifold.Immersion.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Translation

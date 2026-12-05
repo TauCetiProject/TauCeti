@@ -120,54 +120,32 @@ variable (r) in
 /-- The functional `λ` on `𝔞 = ℝH` with `λ(H) = 1`, the coordinate along `H`; it is a restricted
 root when `r` is nonempty. -/
 noncomputable def rankOneSuRestrictedRoot : Dual ℝ (rankOneSuCartan r) :=
-  (LinearEquiv.coord ℝ _ (rankOneSuElement r) rankOneSuElement_ne_zero).toLinearMap ∘ₗ
-    (LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span).toLinearMap
-
-/-- `λ` is the coordinate along `H`. -/
-theorem rankOneSuRestrictedRoot_eq_coord :
-    rankOneSuRestrictedRoot r =
-      (LinearEquiv.coord ℝ _ (rankOneSuElement r) rankOneSuElement_ne_zero).toLinearMap ∘ₗ
-        (LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span).toLinearMap :=
-  (rfl)
-
-/-- `H` as an element of `ℝ ∙ H` is `H` as an element of `𝔞`, transported along
-`rankOneSuCartan_eq_span`. -/
-private theorem ofEq_rankOneSuCartanElement :
-    LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span (rankOneSuCartanElement (r := r)) =
-      ⟨rankOneSuElement r, mem_span_singleton_self _⟩ :=
-  Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
+  (LinearEquiv.coord ℝ _ (rankOneSuElement r) rankOneSuElement_ne_zero).toLinearMap
 
 /-- `λ(H) = 1`. -/
 @[simp]
 theorem rankOneSuRestrictedRoot_rankOneSuCartanElement :
-    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 := by
-  rw [rankOneSuRestrictedRoot_eq_coord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, ofEq_rankOneSuCartanElement, LinearEquiv.coord_self]
+    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 :=
+  -- `rankOneSuCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
+  LinearEquiv.coord_self _ _ _ _
 
 /-- Every element of `𝔞` is `λ(x) H`. -/
 theorem eq_rankOneSuRestrictedRoot_smul (x : rankOneSuCartan r) :
-    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement := by
-  refine Subtype.ext ?_
-  rw [SetLike.val_smul, coe_rankOneSuCartanElement, rankOneSuRestrictedRoot_eq_coord,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coord_apply_smul, LinearEquiv.coe_ofEq_apply]
-
-/-- `𝔞` is spanned by `H`. -/
-theorem span_rankOneSuCartanElement :
-    span ℝ {(rankOneSuCartanElement : rankOneSuCartan r)} = ⊤ :=
-  eq_top_iff'.2 fun x ↦ mem_span_singleton.2 ⟨_, (eq_rankOneSuRestrictedRoot_smul x).symm⟩
+    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement :=
+  -- `rankOneSuCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
+  Subtype.ext (LinearEquiv.coord_apply_smul _ _ _ rankOneSuElement_ne_zero x).symm
 
 /-- A functional on `𝔞` is `μ(H) λ`. -/
 theorem eq_apply_smul_rankOneSuRestrictedRoot (μ : Dual ℝ (rankOneSuCartan r)) :
     μ = μ rankOneSuCartanElement • rankOneSuRestrictedRoot r :=
-  Dual.eq_apply_smul_of_apply_eq_one span_rankOneSuCartanElement
-    rankOneSuRestrictedRoot_rankOneSuCartanElement μ
+  -- `rankOneSuCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
+  Dual.eq_apply_smul_coord rankOneSuElement_ne_zero μ
 
 /-- A functional on `𝔞` is `c λ` exactly when `μ(H) = c`. -/
 theorem eq_smul_rankOneSuRestrictedRoot_iff (μ : Dual ℝ (rankOneSuCartan r)) (c : ℝ) :
     μ = c • rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = c :=
-  Dual.eq_smul_iff_of_apply_eq_one span_rankOneSuCartanElement
-    rankOneSuRestrictedRoot_rankOneSuCartanElement μ c
+  -- `rankOneSuCartan r` unfolds to `ℝ ∙ H`, the domain of `LinearEquiv.coord`.
+  Dual.eq_smul_coord_iff rankOneSuElement_ne_zero μ c
 
 /-- Membership in `𝔤_μ` is the single eigenvector equation `[H, X] = μ(H) X`. -/
 theorem mem_restrictedRootSpace_rankOneSuCartan_iff {μ : Dual ℝ (rankOneSuCartan r)}

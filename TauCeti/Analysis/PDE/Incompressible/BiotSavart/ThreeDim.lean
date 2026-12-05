@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Law
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The Biot–Savart law in three dimensions
@@ -53,10 +53,8 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 /-- In three dimensions the divergence kernel is `x / (4π ‖x‖³)`. -/
 theorem divergenceKernel_euclideanSpace_three (x : ℝ³) :
     divergenceKernel volume x = (4 * Real.pi * ‖x‖ ^ 3)⁻¹ • x := by
-  have hball : volume.real (ball (0 : ℝ³) 1) = Real.pi * 4 / 3 := by
-    rw [measureReal_def, EuclideanSpace.volume_ball_fin_three]
-    simp [ENNReal.toReal_ofReal (by positivity : 0 ≤ Real.pi * 4 / 3)]
-  rw [divergenceKernel_apply, hball, finrank_euclideanSpace_fin, smul_smul,
+  rw [divergenceKernel_apply, EuclideanSpace.volume_real_ball_fin_three 0 zero_le_one, one_pow,
+    one_mul, finrank_euclideanSpace_fin, smul_smul,
     Real.rpow_neg (norm_nonneg x), Real.rpow_natCast, ← mul_inv]
   congr 2
   push_cast
@@ -76,17 +74,13 @@ theorem HasWeakFDerivOn.ae_eq_integral_euclideanCrossProduct {u ω : ℝ³ → �
       euclideanCrossProduct (ω x) v) :
     u =ᵐ[volume] fun x ↦ (4 * Real.pi)⁻¹ •
       ∫ y, (‖x - y‖ ^ 3)⁻¹ • euclideanCrossProduct (ω y) (x - y) := by
-  -- The cross product as a continuous linear map into the operators.
-  let T : ℝ³ →L[ℝ] ℝ³ →L[ℝ] ℝ³ := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ euclideanCrossProduct)
-  have hT (w v : ℝ³) : T w v = euclideanCrossProduct w v := by
-    simp only [T, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap]
-  have hae : (fun x ↦ T (ω x)) =ᵐ[volume] fun x ↦ U x - ContinuousLinearMap.adjoint (U x) := by
+  have hae : (fun x ↦ euclideanCrossProductCLM (ω x)) =ᵐ[volume]
+      fun x ↦ U x - ContinuousLinearMap.adjoint (U x) := by
     filter_upwards [hUω] with x hx
     ext1 v
-    rw [hx v, hT]
-  have h := hU.ae_eq_convolution_divergenceKernel hu hp hp' hup ((T.integrable_comp hω).congr hae)
+    rw [hx v, euclideanCrossProductCLM_apply]
+  have h := hU.ae_eq_convolution_divergenceKernel hu hp hp' hup
+    ((euclideanCrossProductCLM.integrable_comp hω).congr hae)
   refine h.trans (ae_of_all _ fun x ↦ ?_)
   dsimp only
   rw [convolution_def, ← integral_smul]

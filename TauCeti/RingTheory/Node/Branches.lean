@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Node.Conductor
 public import Mathlib.Algebra.Category.Ring.Constructions
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The two branches above the origin of a split node
@@ -60,6 +61,11 @@ variable [IsDomain R] in
 /-- The ideal of the origin of the split node over a domain is prime. -/
 instance isPrime_ker_origin : (RingHom.ker (origin R).toRingHom).IsPrime :=
   RingHom.ker_isPrime _
+
+variable (k : Type*) [Field k] in
+/-- The ideal of the origin of the split node over a field is maximal. -/
+instance isMaximal_ker_origin : (RingHom.ker (origin k).toRingHom).IsMaximal :=
+  AlgHom.ker_isMaximal (origin k)
 
 /-- Pulling the branch algebra back to the origin gives the two independent branch values. -/
 theorem isPushout_branchValues :

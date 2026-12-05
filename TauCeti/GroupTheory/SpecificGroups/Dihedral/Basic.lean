@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.Solvable.DerivedLength
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Basic
 import TauCeti.Data.ZMod.Torsion
 
 /-!
@@ -223,13 +224,6 @@ section Recognition
 
 variable {G : Type*} [Group G] {n : ℕ} {s t : G}
 
-/-- Either of the two involutions inverts their product by conjugation. -/
-private lemma conj_mul_eq_inv {M : Type*} [DivisionMonoid M] {s t : M} (hs : s * s = 1)
-    (ht : t * t = 1) :
-    s * (s * t) * s⁻¹ = (s * t)⁻¹ := by
-  simp only [mul_inv_rev, inv_eq_of_mul_eq_one_right ht, inv_eq_of_mul_eq_one_right hs,
-    ← mul_assoc, hs, one_mul]
-
 /-- The underlying function of `TauCeti.dihedralHom`. -/
 private def dihedralFun (s c : G) : DihedralGroup n → G
   | .r i => c ^ (ZMod.cast i : ℤ)
@@ -265,13 +259,11 @@ private def dihedralGroupHom (hs : s * s = 1) (ht : t * t = 1) (hn : (s * t) ^ n
     have hneg (i : ZMod n) :
         (s * t) ^ (ZMod.cast (-i) : ℤ) = ((s * t) ^ (ZMod.cast i : ℤ))⁻¹ := by
       simpa only [← ofAdd_neg, hf] using f.map_inv (Multiplicative.ofAdd i)
-    have hsi : s⁻¹ = s := inv_eq_of_mul_eq_one_right hs
     have hmove (i : ZMod n) :
         (s * t) ^ (ZMod.cast i : ℤ) * s = s * (s * t) ^ (ZMod.cast (-i) : ℤ) := by
-      have hkey : s * (s * t) ^ (ZMod.cast i : ℤ) * s⁻¹ =
-          ((s * t) ^ (ZMod.cast i : ℤ))⁻¹ := by
-        rw [← conj_zpow, conj_mul_eq_inv hs ht, inv_zpow]
-      rw [hneg, ← hkey, hsi, ← mul_assoc, ← mul_assoc, hs, one_mul]
+      rw [hneg, ← zpow_neg]
+      simpa only [neg_neg] using
+        (semiconjBy_mul_zpow_neg_of_mul_self_eq_one hs ht (-(ZMod.cast i : ℤ))).eq.symm
     rintro (i | i) (j | j)
     · rw [DihedralGroup.r_mul_r, dihedralFun_r, dihedralFun_r, dihedralFun_r, hadd]
     · rw [DihedralGroup.r_mul_sr, dihedralFun_sr, dihedralFun_r, dihedralFun_sr, ← mul_assoc,
@@ -311,12 +303,12 @@ private theorem dihedralGroupHom_injective (hs : s * s = 1) (ht : t * t = 1) (hs
       have hz : Commute ((s * t) ^ (-(ZMod.cast i : ℤ))) (s * t) :=
         (Commute.refl (s * t)).zpow_left _
       rwa [← hzpow] at hz
-    have hinv : (s * t)⁻¹ = s * t := by
-      rw [← conj_mul_eq_inv hs ht, hcomm.eq, mul_inv_cancel_right]
     have hsq : (s * t) ^ (2 : ℤ) = 1 := by
-      rw [zpow_two]
-      nth_rewrite 1 [← hinv]
-      exact inv_mul_cancel _
+      have hfix : (s * t)⁻¹ * s * (s * t) = s := by
+        rw [hcomm.inv_right.symm.eq, mul_assoc, inv_mul_cancel, mul_one]
+      have h := mul_zpow_conj_of_mul_self_eq_one hs ht 1
+      rw [zpow_neg_one, zpow_one, mul_one, hfix] at h
+      exact mul_eq_left.mp h.symm
     rcases Int.even_or_odd (-(ZMod.cast i : ℤ)) with ⟨m, hm⟩ | ⟨m, hm⟩
     · exact hs1 (by rw [hzpow, hm, ← two_mul, zpow_mul, hsq, one_zpow])
     · refine ht1 (mul_left_cancel (a := s) ?_)

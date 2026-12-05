@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Completion
 
@@ -12,13 +13,16 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Completion
 # The free profinite group on a type
 
 The **free profinite group** on a type `X` is the profinite completion of the discrete free
-group on `X`. This file constructs it together with the data that pins it down: the canonical
-map `freeProfiniteGroup.of` from `X`, the universal property that a map from `X` to a profinite
-group extends uniquely to a continuous homomorphism, and the resulting functoriality in `X`.
+group on `X`. The construction is the free profinite group functor
+`freeProfiniteGroup.functor : Type u ⥤ ProfiniteGrp`, the free group functor followed by
+profinite completion, and its universal property is the adjunction
+`freeProfiniteGroup.adj : functor ⊣ forget ProfiniteGrp`, composed from Mathlib's
+free-forgetful adjunction for groups and the profinite completion adjunction.
 
-The universal property is stated for an unbundled profinite target, so that it applies without
-first packaging the target as an object of `ProfiniteGrp`; the target must nevertheless live in
-the same universe as `X`, because the completion of a group in `Type u` is again in `Type u`.
+The hom-set equivalence of the adjunction is also read for an unbundled profinite target as the
+equivalence `freeProfiniteGroup.lift`, so that it applies without first packaging the target as
+an object of `ProfiniteGrp`; the target must nevertheless live in the same universe as `X`,
+because the completion of a group in `Type u` is again in `Type u`.
 Uniqueness is separated into `freeProfiniteGroup.hom_ext`, whose target need only be a Hausdorff
 topological space carrying a group structure, with no `IsTopologicalGroup` instance required:
 two continuous homomorphisms that agree on the generators agree on the dense subgroup the
@@ -29,14 +33,18 @@ generators generate.
 * `freeProfiniteGroup X`: the free profinite group on `X`, as an object of `ProfiniteGrp`.
 * `freeProfiniteGroup.of`: the canonical map from `X` to the free profinite group.
 * `freeProfiniteGroup.fromFreeGroup`: the canonical homomorphism from the discrete free group.
-* `freeProfiniteGroup.lift`: the continuous homomorphism extending a map on generators.
-* `freeProfiniteGroup.map`: the continuous homomorphism induced by a map of generating types.
+* `freeProfiniteGroup.functor`: the free profinite group functor `Type u ⥤ ProfiniteGrp`.
+* `freeProfiniteGroup.adj`: the free profinite group functor is left adjoint to the forgetful
+  functor.
+* `freeProfiniteGroup.lift`: the hom-set equivalence of `adj` for an unbundled profinite target,
+  extending a map on generators to a continuous homomorphism.
+* `freeProfiniteGroup.map`: `functor.map` for a map of generating types, as an unbundled
+  continuous homomorphism.
 
 ## Main results
 
 * `freeProfiniteGroup.dense_closure_range_of`: the generators generate topologically.
 * `freeProfiniteGroup.hom_ext`: continuous homomorphisms agreeing on the generators are equal.
-* `freeProfiniteGroup.existsUnique_lift`: the universal property.
 * `freeProfiniteGroup.map_surjective`: a surjection of generating types induces a surjection.
 * `freeProfiniteGroup.existsUnique_continuousMulEquiv`: the free profinite group is unique up to
   a unique topological isomorphism matching the generators.
@@ -55,8 +63,8 @@ open CategoryTheory
 universe u v
 
 /-- The **free profinite group** on a type `X`: the profinite completion of the discrete free
-group on `X`. What pins this construction down is its universal property,
-`freeProfiniteGroup.existsUnique_lift`. -/
+group on `X`. What pins this construction down is its universal property, the adjunction
+`freeProfiniteGroup.adj`. -/
 noncomputable abbrev freeProfiniteGroup (X : Type u) : ProfiniteGrp.{u} :=
   ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of (FreeGroup X))
 
@@ -114,32 +122,55 @@ theorem hom_ext {φ ψ : freeProfiniteGroup X →ₜ* Q} (h : ∀ x : X, φ (of 
 
 end HomExt
 
+/-- The **free profinite group functor**: the free group functor followed by profinite
+completion. Its value at `X` is `freeProfiniteGroup X`. -/
+@[expose] noncomputable def functor : Type u ⥤ ProfiniteGrp.{u} :=
+  GrpCat.free ⋙ ProfiniteGrp.profiniteCompletion
+
+/-- The free profinite group functor sends `X` to `freeProfiniteGroup X`. -/
+@[simp]
+theorem functor_obj (X : Type u) : functor.obj X = freeProfiniteGroup X :=
+  rfl
+
+/-- **The universal property of the free profinite group.** The free profinite group functor is
+left adjoint to the forgetful functor: it is the free-forgetful adjunction for groups composed
+with the profinite completion adjunction. -/
+@[expose] noncomputable def adj : functor.{u} ⊣ forget ProfiniteGrp.{u} :=
+  GrpCat.adj.comp ProfiniteGrp.ProfiniteCompletion.adjunction
+
+/-- The unit of the adjunction is the inclusion of the generators. -/
+theorem adj_unit_app_apply (X : Type u) (x : X) : adj.unit.app X x = of x :=
+  (rfl)
+
 section Lift
 
 variable {P : Type u} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [CompactSpace P]
   [TotallyDisconnectedSpace P]
 
-/-- The continuous homomorphism to a profinite group `P` extending a map `X → P` on the
-generators. -/
-noncomputable def lift (f : X → P) : freeProfiniteGroup X →ₜ* P :=
-  (ProfiniteCompletion.continuousMonoidHomEquiv (FreeGroup X) P).symm (FreeGroup.lift f)
+/-- The hom-set equivalence of `adj` for an unbundled profinite group `P`: a map `X → P` on the
+generators extends to a unique continuous homomorphism `freeProfiniteGroup X →ₜ* P`, and the
+inverse restricts a continuous homomorphism to the generators. -/
+noncomputable def lift : (X → P) ≃ (freeProfiniteGroup X →ₜ* P) :=
+  TypeCat.homEquiv.symm.trans <|
+    (adj.homEquiv X (ProfiniteGrp.of P)).symm.trans (ConcreteCategory.homEquiv (C := ProfiniteGrp))
+
+/-- `lift f` is the underlying continuous homomorphism of the inverse hom-set equivalence of
+`adj` applied to `f`. -/
+theorem lift_apply (f : X → P) :
+    lift f = ((adj.homEquiv X (ProfiniteGrp.of P)).symm (TypeCat.ofHom f)).hom :=
+  (rfl)
+
+/-- The inverse of `lift` restricts a continuous homomorphism to the generators. -/
+@[simp]
+theorem lift_symm_apply (φ : freeProfiniteGroup X →ₜ* P) : lift.symm φ = ⇑φ ∘ of :=
+  (rfl)
 
 /-- The lift of `f` agrees with `f` on each canonical generator. -/
 @[simp]
 theorem lift_of (f : X → P) (x : X) : lift f (of x) = f x := by
-  rw [← fromFreeGroup_of, lift, coe_fromFreeGroup,
-    ProfiniteCompletion.continuousMonoidHomEquiv_symm_apply_etaFn, FreeGroup.lift_apply_of]
-
-/-- A continuous homomorphism restricting to `f` on the generators is the lift of `f`. -/
-theorem lift_unique (f : X → P) (φ : freeProfiniteGroup X →ₜ* P)
-    (hφ : ∀ x : X, φ (of x) = f x) : φ = lift f :=
-  hom_ext fun x => by rw [hφ, lift_of]
-
-/-- **The universal property of the free profinite group.** A map from `X` to a profinite group
-extends uniquely to a continuous homomorphism from `freeProfiniteGroup X`. -/
-theorem existsUnique_lift (f : X → P) :
-    ∃! φ : freeProfiniteGroup X →ₜ* P, ∀ x : X, φ (of x) = f x :=
-  ⟨lift f, lift_of f, fun φ hφ => lift_unique f φ hφ⟩
+  have h := lift.symm_apply_apply f
+  rw [lift_symm_apply] at h
+  exact congrFun h x
 
 /-- The lift is natural in the target. -/
 @[simp]
@@ -162,28 +193,43 @@ end Lift
 
 section Map
 
-/-- The continuous homomorphism induced by a map of generating types. -/
+/-- The continuous homomorphism induced by a map of generating types: the free profinite group
+functor applied to `u`, read as an unbundled continuous homomorphism. -/
 noncomputable def map (u : X → Y) : freeProfiniteGroup X →ₜ* freeProfiniteGroup Y :=
-  lift (of ∘ u)
+  (functor.map (TypeCat.ofHom u)).hom
+
+/-- `map u` is the free profinite group functor applied to `u`, as an unbundled continuous
+homomorphism. -/
+theorem map_def (u : X → Y) : map u = (functor.map (TypeCat.ofHom u)).hom :=
+  (rfl)
 
 /-- `map u` carries the generator at `x` to the generator at `u x`. -/
 @[simp]
-theorem map_of (u : X → Y) (x : X) : map u (of x) = of (u x) :=
-  lift_of _ x
+theorem map_of (u : X → Y) (x : X) : map u (of x) = of (u x) := by
+  have h := congrArg (fun h : X ⟶ _ => h x) (adj.unit.naturality (TypeCat.ofHom u))
+  rw [map_def, ← adj_unit_app_apply, ← adj_unit_app_apply]
+  exact h.symm
 
-/-- `map` sends the identity to the identity. -/
+/-- `map` sends the identity to the identity: `Functor.map_id` for `functor`. -/
 @[simp]
-theorem map_id : map (id : X → X) = ContinuousMonoidHom.id (freeProfiniteGroup X) :=
+theorem map_id : map (id : X → X) = ContinuousMonoidHom.id (freeProfiniteGroup X) := by
+  rw [map_def]
+  exact congrArg ProfiniteGrp.Hom.hom (functor.map_id X)
+
+/-- `map` is functorial in the generating type: `Functor.map_comp` for `functor`. -/
+@[simp]
+theorem map_comp (u : X → Y) (v : Y → Z) : map (v ∘ u) = (map v).comp (map u) := by
+  rw [map_def, map_def, map_def]
+  exact congrArg ProfiniteGrp.Hom.hom (functor.map_comp (TypeCat.ofHom u) (TypeCat.ofHom v))
+
+/-- `map u` is the lift of the generators composed with `u`. -/
+theorem map_eq_lift (u : X → Y) : map u = lift (of ∘ u) :=
   hom_ext fun x => by simp
-
-/-- `map` is functorial in the generating type. -/
-@[simp]
-theorem map_comp (u : X → Y) (v : Y → Z) : map (v ∘ u) = (map v).comp (map u) :=
-  (hom_ext fun x => by simp).symm
 
 /-- A surjection of generating types induces a surjection of free profinite groups. -/
 theorem map_surjective {u : X → Y} (hu : Function.Surjective u) :
     Function.Surjective (map u) := by
+  rw [map_eq_lift]
   refine lift_surjective ?_
   rw [hu.range_comp (of : Y → freeProfiniteGroup Y)]
   exact dense_closure_range_of Y

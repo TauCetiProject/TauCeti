@@ -16,7 +16,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Algebra.Order.Group.Pointwise.Interval
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.Family
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.SelfAdjoint
-import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ConleyZehnder
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
@@ -41,8 +40,10 @@ index of a Floer cylinder between nondegenerate orbits is computed from. Let
 `Ψ_μ = TauCeti.dysonSeriesLeft (S μ)` be the propagator of `ζ' = S μ t ζ`, a path of linear
 symplectic maps from the identity, with return map `Ψ_μ(1)`.
 
-This file proves Robbin and Salamon's identification of the spectral flow of these operators with
-the Conley–Zehnder index of their propagators.
+This file proves Robbin and Salamon's regular-crossing formula for these operators, and identifies
+their spectral flow with the Conley–Zehnder index of the path of return maps, for `C¹` families
+whose crossings are regular. The difference `CZ(Ψ_b) - CZ(Ψ_a)` of the propagators, for every
+continuous family, is in `TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath`.
 
 * **Crossings are fixed vectors of the return maps.** The kernel of `A_μ` is the space of periodic
   solutions of `ζ' = S μ t ζ`, identified with the fixed vectors of `Ψ_μ(1)` by evaluation at `0`
@@ -65,18 +66,20 @@ the Conley–Zehnder index of their propagators.
   regular-crossing formula on a common domain
   (`TauCeti.domainSpectralFlow_eq_finsum_sigPos_sub_sigNeg_domainCrossingForm`) together with the
   comparison of crossing forms.
-* **Spectral flow is a Conley–Zehnder difference.** By the crossing form formula for the
+* **Spectral flow is the index of the return maps.** By the crossing form formula for the
   Conley–Zehnder index (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_add_finsum`)
   the same sum is the Conley–Zehnder index of the path of return maps `s ↦ Ψ_{a + s (b - a)}(1)`
-  (`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex`), and the square of
-  propagators `(s, t) ↦ Ψ_{a + s (b - a)}(t)` makes that the difference `CZ(Ψ_b) - CZ(Ψ_a)`
-  (`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub`).
+  (`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex`). For every
+  continuous family of loops, without any regularity of the crossings, the spectral flow is the
+  difference `CZ(Ψ_b) - CZ(Ψ_a)`
+  (`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub`, in
+  `TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath`).
 
 For the weight shifts `S μ = S - μ J₀`, whose asymptotic operators are `A - μ ι`, the crossing
 forms of the return maps are positive definite
 (`TauCeti.Floer.posDef_crossingForm_dysonSeriesLeft_sub_smul`), so every crossing is regular and
-both sides count the eigenvalues of `A` crossed. The formula here is the general statement for a
-`C¹` path of loops with regular crossings.
+both sides count the eigenvalues of `A` crossed. The formula here applies to every `C¹` path of
+loops with regular crossings.
 
 ## Main results
 
@@ -86,8 +89,6 @@ both sides count the eigenvalues of `A` crossed. The formula here is the general
 * `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_finsum`: the regular-crossing formula.
 * `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex`: the spectral flow is
   the Conley–Zehnder index of the path of return maps.
-* `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub`: the spectral
-  flow is the difference of the Conley–Zehnder indices of the propagators at the ends.
 
 ## References
 
@@ -331,50 +332,5 @@ theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex
     rcases hs.2.eq_or_lt with rfl | hs₁
     · exact absurd (by simpa using hE) hb
     exact hreg _ ((bijOn_add_mul_sub_Ioo hab).mapsTo ⟨hs₀, hs₁⟩) hE
-
-/-- **The spectral flow of the asymptotic operators is a Conley–Zehnder difference.** Under the
-hypotheses of `TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_eq_finsum`, let `Ψ₀` and `Ψ₁`
-be the propagators of `ζ' = S a t ζ` and `ζ' = S b t ζ` on `[0, 1]`, paths of linear symplectic
-maps from the identity. Then the spectral flow of the asymptotic operators
-`A_μ = J₀ (d/dt - S μ)` from `a` to `b` is `CZ(Ψ₁) - CZ(Ψ₀)`. -/
-theorem domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex_sub
-    {S S' : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {a b : ℝ}
-    (hS : ∀ μ ∈ Icc a b, ∀ t v w, (⟪S μ t v, w⟫_ℂ).im + (⟪v, S μ t w⟫_ℂ).im = 0)
-    (hd : ∀ μ, HasDerivAt S (S' μ) μ) (hS' : Continuous S') (hab : a ≤ b)
-    (ha : ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S a r) 1 : F →L[ℝ] F) :
-      F →ₗ[ℝ] F) 1)
-    (hb : ¬ End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S b r) 1 : F →L[ℝ] F) :
-      F →ₗ[ℝ] F) 1)
-    (hreg : ∀ μ ∈ Ioo a b,
-      End.HasEigenvalue ((dysonSeriesLeft (fun r : ℝ ↦ S μ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 →
-        ((imInnerSymplecticForm F).crossingForm
-          ((dysonSeriesLeft (fun r : ℝ ↦ S μ r) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F)
-          ((deriv (fun ν ↦ dysonSeriesLeft (fun r : ℝ ↦ S ν r) 1) μ : F →L[ℝ] F) :
-            F →ₗ[ℝ] F)).Nondegenerate)
-    {B₀ B₁ : F →L[ℝ] F} (Ψ₀ : Path 1 B₀) (Ψ₁ : Path 1 B₁)
-    (hΨ₀ : ∀ t u v, imInnerSymplecticForm F (Ψ₀ t u) (Ψ₀ t v) = imInnerSymplecticForm F u v)
-    (hΨ₁ : ∀ t u v, imInnerSymplecticForm F (Ψ₁ t u) (Ψ₁ t v) = imInnerSymplecticForm F u v)
-    (h₀ : ∀ t : unitInterval, Ψ₀ t = dysonSeriesLeft (fun r : ℝ ↦ S a r) t)
-    (h₁ : ∀ t : unitInterval, Ψ₁ t = dysonSeriesLeft (fun r : ℝ ↦ S b r) t) :
-    (domainSpectralFlow ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)
-        (fun μ ↦ I • CircleSobolev.loopOperator 1 (S μ)) a b : ℝ) =
-      (imInnerSymplecticForm F).conleyZehnderIndex Ψ₁ hΨ₁ -
-        (imInnerSymplecticForm F).conleyZehnderIndex Ψ₀ hΨ₀ := by
-  rcases hab.eq_or_lt with rfl | hab
-  · -- Over a single parameter there is no spectral flow, and the two paths agree.
-    rw [domainSpectralFlow_I_smul_loopOperator_eq_finsum hS hd hS' le_rfl ha hb hreg,
-      Ioo_self, finsum_mem_empty, (imInnerSymplecticForm F).conleyZehnderIndex_congr Ψ₀ Ψ₁ hΨ₀
-        fun t ↦ by rw [h₀, h₁]]
-    simp
-  -- The square of propagators along the segment of parameters from `a` to `b`.
-  obtain ⟨R, hR, hRf, h⟩ := exists_conleyZehnderIndex_sub_conleyZehnderIndex_eq
-    (ω := imInnerSymplecticForm F) (p := fun ν r ↦ S ν r)
-    (AddCircle.continuous_uncurry_apply_coe
-      (ContinuousMap.continuous_of_forall_hasDerivAt hd)) hab.le
-    (fun ε hε r u w ↦ by simpa only [imInnerSymplecticForm_apply] using hS ε hε r u w)
-    Ψ₀ Ψ₁ hΨ₀ hΨ₁ h₀ h₁
-  rw [h]
-  exact domainSpectralFlow_I_smul_loopOperator_eq_conleyZehnderIndex hS hd hS' hab ha hb hreg R hR
-    hRf
 
 end TauCeti.Floer

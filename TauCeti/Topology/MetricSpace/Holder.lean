@@ -66,7 +66,7 @@ particular by an isometric star), and satisfies the Leibniz estimate
 `[f g]_r ≤ ‖f‖_∞ [g]_r + ‖g‖_∞ [f]_r` for products of bounded maps into a seminormed ring.
 
 By subadditivity of `t ↦ t ^ α`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
-`α ≤ 1`.
+`α ≤ 1`, and so is its truncation `x ↦ min (‖x‖ ^ α) 1`.
 
 For an `α`-Hölder `f` and a `β`-Hölder `g` between pseudo-extended metric spaces, the
 `α β`-Hölder seminorm of `f ∘ g` is at most the seminorm of `f` times the `α`-th power of the
@@ -92,7 +92,9 @@ every compact subset of an open subset of a locally compact space is continuous 
   distance less than `δ > 0`, with values within distance `D` of each other, is `γ`-Hölder for
   `γ ≤ β`, with constant `K δ^(β - γ) + D δ^(-γ)`.
 * `LipschitzOnWith.holderOnWith_of_norm_le`: a bounded `L`-Lipschitz function with norm bound
-  `M` is Hölder of any exponent at most one with constant `L + 2 M`.
+  `M` is Hölder of any exponent at most one with constant `L + 2 M`;
+  `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
+  a seminormed group, with real constants and the Lipschitz bound stated with norms.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -170,8 +172,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `TauCeti.eHolderNorm_mul_le`: the Leibniz estimate for the Hölder seminorm of a product.
 * `TauCeti.holderWith_norm_rpow`: the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1` for
   `α ≤ 1`.
-* `TauCeti.holderWith_min_norm_rpow_smul`: so is the cusp truncated at height `1` and taken along
-  a unit vector.
+* `TauCeti.holderWith_min_norm_rpow_one`: so is the truncated cusp `x ↦ min (‖x‖ ^ α) 1`.
+* `TauCeti.holderWith_min_norm_rpow_smul`: so is the truncated cusp taken along a unit vector.
 -/
 
 public section
@@ -398,6 +400,22 @@ theorem LipschitzOnWith.holderOnWith_of_norm_le {X F : Type*}
   simpa using HolderOnWith.of_le_of_dist_le (K := L) (β := 1)
     (fun x hx y hy _ => by simpa using h.dist_le_mul x hx y hy) hdiam hα
     (by norm_num : (0 : ℝ≥0) < 1)
+
+namespace TauCeti
+
+/-- A function on a subset of a seminormed group, bounded by `M` and with
+`‖φ z - φ w‖ ≤ L ‖z - w‖`, is Hölder for every exponent at most one with constant `L + 2 M`. -/
+theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGroup V]
+    [SeminormedAddCommGroup E] {s : Set V} {φ : s → E} {L M : ℝ} {α : ℝ≥0} (hα : α ≤ 1)
+    (hM : ∀ z, ‖φ z‖ ≤ M) (hL : ∀ z w, ‖φ z - φ w‖ ≤ L * ‖(z : V) - w‖) :
+    HolderWith (L.toNNReal + 2 * M.toNNReal) α φ := by
+  have hLip : LipschitzWith L.toNNReal φ := LipschitzWith.of_dist_le_mul fun z w ↦ by
+    rw [dist_eq_norm, Subtype.dist_eq, dist_eq_norm]
+    exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
+  exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
+    (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+end TauCeti
 
 /-- A function locally Lipschitz on `s` is `α`-Hölder on each compact subset of `s`, for every
 `α ≤ 1`. -/
@@ -1083,13 +1101,18 @@ theorem holderWith_norm_rpow {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥
     rw [abs_sub_comm] at hxy
     exact (le_abs_self _).trans hxy
 
+/-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddCommGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
+  simpa [Function.comp_def] using
+    (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
+
 /-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
 `α`-Hölder with constant `1`. -/
 theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddCommGroup E]
     [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
     HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
-  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα)
-  rw [NNReal.one_rpow, mul_one, one_mul] at h
+  have h := holderWith_min_norm_rpow_one (E := E) hα
   have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
   have h' := holderOnWith_univ.1 ((holderOnWith_univ.2 h).smul_const v)
   rwa [hv', mul_one] at h'

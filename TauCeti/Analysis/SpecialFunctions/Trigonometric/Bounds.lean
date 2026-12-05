@@ -24,6 +24,8 @@ positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` f
 `[0, π / 2]`. Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
+Every open interval of length greater than `π` contains a zero of cosine
+(`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
 
@@ -48,7 +50,9 @@ which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤
 This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
 (`Complex.norm_cot_le_two_div_abs_sin_re`). The squared norm of the complex cosine is
 `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
-`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`).
+`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
+`‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
+(`Complex.sq_norm_cos_add_sq_norm_sin`).
 -/
 
 public section
@@ -104,6 +108,14 @@ theorem cos_pos_of_mem_uIoo {a b θ : ℝ}
     (ha : |a| ≤ π / 2) (hb : |b| ≤ π / 2) (hθ : θ ∈ Set.uIoo a b) :
     0 < cos θ :=
   cos_pos_of_mem_Ioo (Set.uIoo_subset_Ioo (abs_le.mp ha) (abs_le.mp hb) hθ)
+
+/-- Every open interval of length greater than `π` contains a zero of cosine. -/
+theorem exists_cos_eq_zero_of_pi_lt_sub {u v : ℝ} (h : π < v - u) :
+    ∃ w ∈ Set.Ioo u v, cos w = 0 := by
+  obtain ⟨n, hn, _⟩ := existsUnique_add_zsmul_mem_Ioc pi_pos (π / 2) u
+  rw [zsmul_eq_mul] at hn
+  refine ⟨π / 2 + n * π, ⟨hn.1, hn.2.trans_lt (by linarith)⟩, ?_⟩
+  rw [add_comm, cos_add_pi_div_two, sin_int_mul_pi, neg_zero]
 
 /-- The sine is nonpositive on `[π, 2π]`. -/
 theorem sin_nonpos_of_pi_le_of_le_two_pi {x : ℝ} (hpx : π ≤ x) (hxp : x ≤ 2 * π) : sin x ≤ 0 := by
@@ -332,6 +344,15 @@ theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh 
   simp only [sub_re, mul_re, sub_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
     ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
   nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
+
+/-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
+theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
+    ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
+  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
+  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
+    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
 
 /-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
 theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by

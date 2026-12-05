@@ -33,6 +33,8 @@ square root of `b`, and studies subgroups `G` of `ℂ ≃ₗᵢ[ℝ] ℂ` throug
   (`conjReflection_mul_conjReflection`, `conjReflection_mul_rotation`,
   `rotation_mul_conjReflection`), and a reflection is never a rotation
   (`conjReflection_ne_rotation`).
+* `LinearIsometryEquiv.apply_circle_eq_self_iff`: an isometry fixes a unit vector `u` exactly
+  when it is the identity or the reflection `conjReflection (u ^ 2)` in the line through `u`.
 * `TauCeti.Complex.mem_iff_of_conjReflection_mem`: if `G` contains the reflection
   `conjReflection c`, its elements are the rotations by the rotation subgroup and the reflections
   `conjReflection (a c)` for `a` in the rotation subgroup.
@@ -141,6 +143,21 @@ theorem conjReflection_inv (b : Circle) : (conjReflection b)⁻¹ = conjReflecti
 @[simp]
 theorem conjReflection_symm (b : Circle) : (conjReflection b).symm = conjReflection b :=
   conjReflection_inv b
+
+/-- **The isometries fixing a unit vector.** A real linear isometry of `ℂ` fixes the unit vector
+`u` exactly when it is the identity or the reflection `conjReflection (u ^ 2)` in the line
+through `u`. -/
+theorem _root_.LinearIsometryEquiv.apply_circle_eq_self_iff (f : ℂ ≃ₗᵢ[ℝ] ℂ) (u : Circle) :
+    f u = u ↔ f = 1 ∨ f = conjReflection (u ^ 2) := by
+  rcases exists_eq_rotation_or_eq_conjReflection f with ⟨a, rfl⟩ | ⟨b, rfl⟩
+  · have hu : (u : ℂ) ≠ 0 := Circle.coe_ne_zero u
+    rw [rotation_apply, ← map_one rotation, rotation_injective.eq_iff, mul_left_eq_self₀,
+      or_iff_left hu, ← Circle.coe_one, Circle.coe_inj]
+    simp
+  · rw [conjReflection_apply, conjReflection_inj, ← map_one rotation]
+    simp only [conjReflection_ne_rotation, false_or, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul,
+      Circle.coe_inj]
+    rw [mul_inv_eq_iff_eq_mul, sq]
 
 /-! ### The rotation subgroup -/
 

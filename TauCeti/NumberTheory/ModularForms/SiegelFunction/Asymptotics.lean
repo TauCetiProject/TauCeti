@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 
 /-!
 # Leading terms of Siegel functions at infinity
@@ -23,8 +24,9 @@ This is the growth calculation underlying the orders of Siegel modular units at 
 it does not assert that an arbitrary real-indexed Siegel function has an integral Laurent
 expansion in `q`. In the same way every integral power `g_r^m` with `r ∉ ℤ²` is
 `O(|q|^(m B₂({r₁})/2))` at `i∞`, where `{r₁}` is the fractional part of `r₁`
-(`TauCeti.ModularForm.isBigO_siegelFunction_zpow`); this bounds products of Siegel functions at
-the cusps, so that they extend to meromorphic functions on modular curves.
+(`TauCeti.ModularForm.isBigO_siegelFunction_zpow`), since replacing `r₁` by `{r₁}` does not
+change `‖g_r‖` (`TauCeti.ModularForm.norm_siegelFunction_fract`); this bounds products of Siegel
+functions at the cusps, so that they extend to meromorphic functions on modular curves.
 
 ## References
 
@@ -102,7 +104,7 @@ theorem tendsto_norm_siegelFunction_div_rpow {r : Fin 2 → ℝ}
   simp only [apply_ite norm, norm_one] at h
   convert h using 1
   funext τ
-  rw [UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul, div_eq_mul_inv,
+  rw [Complex.norm_exp_two_pi_mul_I_mul, ← Real.exp_mul, div_eq_mul_inv,
     ← Real.exp_neg, Complex.norm_exp]
   congr 2
   simp only [neg_re, mul_re, mul_im, Complex.I_re, Complex.I_im, ofReal_re, ofReal_im,
@@ -139,7 +141,7 @@ theorem tendsto_log_norm_siegelFunction_div_log_norm_q {r : Fin 2 → ℝ}
   have him : Tendsto (fun τ : ℍ ↦ τ.im) atImInfty atTop := tendsto_comap
   have hden : Tendsto (fun τ : ℍ ↦ Real.log ‖cexp (2 * π * I * (τ : ℂ))‖)
       atImInfty atBot := by
-    simpa [UpperHalfPlane.norm_exp_two_pi_I_mul, Real.log_exp, coe_im, neg_mul] using
+    simpa [Complex.norm_exp_two_pi_mul_I_mul, Real.log_exp, coe_im, neg_mul] using
       him.const_mul_atTop_of_neg (neg_neg_of_pos (by positivity : 0 < 2 * π))
   have hlim := hlog.div_atBot hden
   have h := hlim.add_const (bernoulliFun 2 (r 0) / 2)
@@ -161,7 +163,7 @@ private theorem eq_fract_add_floor (r : Fin 2 → ℝ) :
   ext i; fin_cases i <;> simp [Int.fract_add_floor]
 
 /-- Moving `r₁` into `[0, 1)` by an integral translation does not change `‖g_r‖`. -/
-private theorem norm_siegelFunction_fract (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
+theorem norm_siegelFunction_fract (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
     ‖siegelFunction r τ‖ = ‖siegelFunction ![Int.fract (r 0), r 1] τ‖ := by
   conv_lhs => rw [eq_fract_add_floor r, siegelFunction_add_intCast _ _ hτ]
   simp [Complex.norm_exp]
@@ -189,7 +191,7 @@ theorem isBigO_siegelFunction_zpow {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → �
   have hA : 0 < ‖cexp (2 * π * I * (τ : ℂ))‖ := norm_pos_iff.mpr (Complex.exp_ne_zero _)
   have hpow : (‖cexp (2 * π * I * (τ : ℂ))‖ ^ (bernoulliFun 2 (r' 0) / 2)) ^ m =
       Real.exp (-(π * m * bernoulliFun 2 (Int.fract (r 0))) * τ.im) := by
-    rw [← Real.rpow_intCast, ← Real.rpow_mul hA.le, UpperHalfPlane.norm_exp_two_pi_I_mul,
+    rw [← Real.rpow_intCast, ← Real.rpow_mul hA.le, Complex.norm_exp_two_pi_mul_I_mul,
       ← Real.exp_mul]
     simp only [r', Matrix.cons_val_zero, coe_im]
     ring_nf

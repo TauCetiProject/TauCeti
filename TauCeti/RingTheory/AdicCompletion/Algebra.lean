@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.RingTheory.Jacobson.Ideal
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Ideal.Maps
@@ -47,6 +48,10 @@ exponential characteristic of `R`.
   topology.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
+* `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
+  homomorphism whenever `I ≤ Ring.jacobson R`.
+* `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
+  canonical map `R → R̂` is surjective if and only if `R` is `I`-adically precomplete.
 
 ## References
 
@@ -114,6 +119,21 @@ theorem algebraMap_mem_map_pow_iff (n : ℕ) {x : R} :
     intro y hy
     simp [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem, hy]
   simpa [algebraMap_apply, Ideal.Quotient.eq_zero_iff_mem] using hker h
+
+/-- Every projection of an element of an extended ideal has a representative in the
+original ideal. No finite generation of the completion ideal is needed. -/
+theorem exists_mem_mk_eq_evalₐ {K : Ideal R} {x : AdicCompletion I R}
+    (hx : x ∈ K.map (algebraMap R (AdicCompletion I R))) (e : ℕ) :
+    ∃ a ∈ K, Ideal.Quotient.mk (I ^ e) a = evalₐ I e x := by
+  apply (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk (I ^ e))
+    Ideal.Quotient.mk_surjective).mp
+  have h := Ideal.mem_map_of_mem (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e) hx
+  have heq : (evalₐ I e : AdicCompletion I R →+* R ⧸ I ^ e).comp
+      (algebraMap R (AdicCompletion I R)) =
+      Ideal.Quotient.mk (I ^ e) := by
+    ext a
+    simp [Ideal.Quotient.algebraMap_eq]
+  simpa only [Ideal.map_map, heq, AlgHom.coe_toRingHom] using h
 
 /-- For a finitely generated ideal `I`, every element of the adic completion is congruent modulo
 the extension of `I ^ n` to the image of an element of `R`. -/
@@ -204,5 +224,27 @@ ring, since the ring embeds into it. -/
 instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
     ExpChar (AdicCompletion I R) p :=
   expChar_of_injective_algebraMap (of_injective I R) p
+
+/-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
+homomorphism. -/
+theorem isLocalHom_algebraMap_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
+    IsLocalHom (algebraMap R (AdicCompletion I R)) := by
+  have : IsLocalHom (Ideal.Quotient.mk I) := isLocalHom_of_le_jacobson hI
+  refine ⟨fun x hx ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) x ?_⟩
+  rw [← evalOneₐ_comp_algebraMap_eq_mk]
+  exact hx.map (evalOneₐ I).toRingHom
+
+/-- The canonical ring homomorphism `algebraMap R (AdicCompletion I R)` is surjective if and only
+if `R` is `I`-adically precomplete. -/
+theorem algebraMap_surjective_iff (I : Ideal R) :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) ↔ IsPrecomplete I R := by
+  simpa only [Function.Surjective, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    using of_surjective_iff (I := I) (M := R)
+
+/-- For an `I`-adically precomplete commutative ring `R`, the canonical ring homomorphism
+`algebraMap R (AdicCompletion I R)` is surjective. -/
+theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) :=
+  (algebraMap_surjective_iff I).mpr ‹_›
 
 end AdicCompletion

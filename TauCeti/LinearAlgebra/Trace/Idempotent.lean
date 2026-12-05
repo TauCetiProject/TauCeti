@@ -9,16 +9,20 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.LocalRing.Defs
+public import Mathlib.RingTheory.PicardGroup
 
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.PID
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.LocalRing.Module
+import Mathlib.RingTheory.LocalProperties.Invertible
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.End.OrderTwoThree
+import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # The trace of an endomorphism whose square is a multiple of itself
@@ -42,8 +46,10 @@ and the kernel of an idempotent endomorphism of a finite free module are direct 
 free, so its trace is the rank of its range. This is what computes a trace modulo a power of a
 maximal ideal.
 
-On a plane over a field, an idempotent of trace one has a line as its range and a line as its
-kernel, so it is the projection `diag(1, 0)` in a basis adapted to the two.
+On a rank-two module over a commutative ring with trivial Picard group (in particular over any
+field, local ring, semilocal ring, principal ideal domain, or unique factorization domain), an
+idempotent of trace one has invertible range and kernel, hence free of rank one, so it is the
+projection `diag(1, 0)` in a basis adapted to the two.
 
 ## Main statements
 
@@ -58,22 +64,32 @@ kernel, so it is the projection `diag(1, 0)` in a basis adapted to the two.
   first statement, and the general case follows over the field of fractions.
 * `LinearMap.trace_eq_finrank_range_of_isIdempotentElem`: over a local ring, the trace of
   an idempotent endomorphism of a finite free module is the rank of its range.
-* `LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`: an endomorphism of
-  a plane is an idempotent of trace one if and only if it is the projection `diag(1, 0)` in some
-  basis.
+* `LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`: over a commutative
+  ring with trivial Picard group, an endomorphism of a rank-two module is an idempotent of trace
+  one if and only if it is the projection `diag(1, 0)` in some basis.
 * `Matrix.IsIdempotentElem.trace_eq_rank`: over a local ring, the trace of an idempotent matrix
   is its rank.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
-* `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ`,
-  `2 rank ker (1 + σ) = rank M - tr σ`, applying the above to `f = 1 + σ`, whose square is `2 f`.
+* `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
+  free module, `2 rank ker (1 + σ) = rank M - tr σ` in `R`, applying the above to `f = 1 + σ`,
+  whose square is `2 f`.
+* `TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one`: the companion
+  `2 rank ker (1 - σ) = rank M + tr σ` in `R`, for the involution `-σ`.
+* `TauCeti.LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one`: if
+  `2 ≠ 0` in `R` and `M` is finite free, then `tr σ = rank ker (1 - σ) - rank ker (1 + σ)` in `R`,
+  from the splitting `TauCeti.End.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one` of the
+  rank of `M` between the two eigenspaces.
 * `TauCeti.LinearMap.three_mul_finrank_ker_one_add_add_sq_of_pow_three_eq_one`: for `υ ^ 3 = 1`,
   `3 rank ker (1 + υ + υ²) = 2 rank M - tr υ - tr υ²`, applying it to `f = 1 + υ + υ²`, whose square
   is `3 f`.
 
-These two dimension formulas hold over any domain `R` and need no hypothesis on the characteristic:
-when `2`, respectively `3`, vanishes in `R`, the essentially idempotent `f` is nilpotent and both
-sides are zero.
+The three formulas of the form `n rank ker f = …` hold in any domain `R` and need no hypothesis on
+the characteristic: when `2`, respectively `3`, vanishes in `R`, the essentially idempotent `f` is
+nilpotent and both sides are zero. They are identities between ranks cast into `R`: in
+characteristic `p` they determine the rank of the kernel modulo `p` when `p` does not divide the
+coefficient `n`, and say nothing about it when `p` divides `n`. The trace formula for an involution
+needs `2 ≠ 0`.
 -/
 
 public section
@@ -174,8 +190,8 @@ theorem LinearMap.trace_eq_mul_finrank_range {f : M →ₗ[R] M} {a : R} (hf : f
   rw [← _root_.LinearMap.trace_baseChange, trace_eq_mul_finrank_range_of_isPrincipalIdealRing hg,
     hrank, map_mul, map_natCast]
 
-/-- **The trace of an involution determines its `-1`-eigenspace**: if `σ ^ 2 = 1`, then
-`2 rank ker (1 + σ) = rank M - tr σ` in `R`. -/
+/-- **The trace of an involution and the rank of its `-1`-eigenspace**: if `σ ^ 2 = 1`, then
+`2 rank ker (1 + σ) = rank M - tr σ` in `R`, an identity between ranks cast into `R`. -/
 theorem LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one {σ : End R M} (hσ : σ ^ 2 = 1) :
     2 * (finrank R (_root_.LinearMap.ker (1 + σ)) : R) =
       finrank R M - _root_.LinearMap.trace R M σ := by
@@ -189,6 +205,27 @@ theorem LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one {σ : End R M} (hσ :
   have hnull := congrArg (Nat.cast : ℕ → R) (1 + σ).finrank_range_add_finrank_ker
   push_cast at hnull
   linear_combination 2 * hnull + htr
+
+/-- **The trace of an involution and the rank of its `1`-eigenspace**: if `σ ^ 2 = 1`, then
+`2 rank ker (1 - σ) = rank M + tr σ` in `R`, an identity between ranks cast into `R`. This is
+`TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one` for the involution `-σ`. -/
+theorem LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one {σ : End R M} (hσ : σ ^ 2 = 1) :
+    2 * (finrank R (_root_.LinearMap.ker (1 - σ)) : R) =
+      finrank R M + _root_.LinearMap.trace R M σ := by
+  have h := two_mul_finrank_ker_one_add_of_sq_eq_one (σ := -σ) (by rw [neg_sq, hσ])
+  rwa [← sub_eq_add_neg, map_neg, sub_neg_eq_add] at h
+
+/-- **The trace of an involution is the difference of its eigenspace dimensions**: if `σ ^ 2 = 1`
+and `2 ≠ 0` in the domain `R`, then `tr σ = rank ker (1 - σ) - rank ker (1 + σ)` in `R`, for the
+finite free module `M`. In characteristic `2` this fails for `σ = 1` on `R`, whose trace is `1`. -/
+theorem LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one
+    {σ : End R M} (hσ : σ ^ 2 = 1) (h2 : (2 : R) ≠ 0) :
+    _root_.LinearMap.trace R M σ =
+      finrank R (_root_.LinearMap.ker (1 - σ)) - finrank R (_root_.LinearMap.ker (1 + σ)) := by
+  have hsum := congrArg (Nat.cast : ℕ → R)
+    (End.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one hσ h2 (rank_lt_aleph0 R M))
+  push_cast at hsum
+  linear_combination two_mul_finrank_ker_one_add_of_sq_eq_one hσ - hsum
 
 /-- **The traces of an order-three map determine the kernel of `1 + υ + υ²`**: if `υ ^ 3 = 1`,
 then `3 rank ker (1 + υ + υ²) = 2 rank M - tr υ - tr υ²` in `R`. -/
@@ -213,6 +250,8 @@ namespace LinearMap
 
 open Module
 
+section LocalRing
+
 variable {A N : Type*} [CommRing A] [IsLocalRing A] [AddCommGroup N] [Module A N]
   [Module.Free A N] [Module.Finite A N]
 
@@ -222,65 +261,110 @@ projective, hence free over the local ring `A`, so Mathlib's `LinearMap.IsProj.t
 theorem trace_eq_finrank_range_of_isIdempotentElem {f : Module.End A N}
     (hf : IsIdempotentElem f) :
     LinearMap.trace A N f = (finrank A (LinearMap.range f) : A) := by
-  have hfx (x : N) : f (f x) = f x := by rw [← mul_apply_eq_comp, hf.eq]
-  have : Module.Projective A (LinearMap.range f) :=
-    .of_split (LinearMap.range f).subtype f.rangeRestrict
-      (LinearMap.ext fun ⟨_, y, rfl⟩ ↦ Subtype.ext (by simp [hfx]))
-  let g : N →ₗ[A] LinearMap.ker f :=
-    (1 - f).codRestrict (LinearMap.ker f) fun x ↦ by simp [hfx]
-  have hg : Function.Surjective g := fun ⟨x, hx⟩ ↦
-    ⟨x, Subtype.ext (by simp [g, LinearMap.mem_ker.mp hx])⟩
-  have : Module.Projective A (LinearMap.ker f) :=
-    .of_split (LinearMap.ker f).subtype g
-      (LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext (by simp [g, LinearMap.mem_ker.mp hx]))
-  have : Module.Finite A (LinearMap.ker f) := .of_surjective g hg
-  have := Module.free_of_flat_of_isLocalRing (R := A) (P := LinearMap.range f)
-  have := Module.free_of_flat_of_isLocalRing (R := A) (P := LinearMap.ker f)
+  have hcompl := (LinearMap.IsIdempotentElem.isProj_range f hf).isCompl
+  have ⟨_, _⟩ := (LinearMap.range f).finite_free_of_isCompl hcompl
+  have ⟨_, _⟩ := (LinearMap.ker f).finite_free_of_isCompl hcompl.symm
   exact (LinearMap.IsIdempotentElem.isProj_range f hf).trace
 
-/-- **An idempotent of trace one on a plane** is the projection `diag(1, 0)` in some basis: its
-range and the range of `1 - P` are lines, and a nonzero vector of each gives the basis. Conversely,
-the projection `diag(1, 0)` is an idempotent of trace one. -/
-theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {K V : Type*} [Field K]
-    [AddCommGroup V] [Module K V] (hV : finrank K V = 2) {P : Module.End K V} :
-    IsIdempotentElem P ∧ LinearMap.trace K V P = 1 ↔
-      ∃ b : Basis (Fin 2) K V, LinearMap.toMatrix b b P = !![1, 0; 0, 0] := by
-  have := Module.finite_of_finrank_eq_succ hV
+end LocalRing
+
+open scoped TensorProduct in
+/-- On a finite free rank-two module over a nontrivial commutative ring, the range of an idempotent
+of trace one is an invertible module: after localizing at any maximal ideal the rank of the range
+is at most `2` and casts to `1`, so it is free of rank one. -/
+private theorem invertible_range_of_isIdempotentElem_of_trace_eq_one {R M : Type*} [CommRing R]
+    [Nontrivial R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    (hM : finrank R M = 2) {P : Module.End R M} (hP : IsIdempotentElem P)
+    (htr : LinearMap.trace R M P = 1) :
+    Module.Invertible R (LinearMap.range P) := by
+  refine Module.Invertible.of_isLocalized_maximal
+    (fun m _ ↦ Localization.AtPrime m)
+    (fun m _ ↦ Localization.AtPrime m ⊗[R] LinearMap.range P)
+    (fun m _ ↦ TensorProduct.mk R (Localization.AtPrime m) (LinearMap.range P) 1) fun m _ ↦ ?_
+  let Rₘ := Localization.AtPrime m
+  let Pₘ : Module.End Rₘ (Rₘ ⊗[R] M) := P.baseChange Rₘ
+  have : Module.Flat R Rₘ := IsLocalization.flat Rₘ m.primeCompl
+  have hPₘ : IsIdempotentElem Pₘ := by
+    rw [IsIdempotentElem, ← LinearMap.baseChange_mul, hP.eq]
+  have htrₘ : (finrank Rₘ (LinearMap.range Pₘ) : Rₘ) = 1 := by
+    rw [← trace_eq_finrank_range_of_isIdempotentElem hPₘ, LinearMap.trace_baseChange, htr,
+      map_one]
+  have hcompl := (LinearMap.IsIdempotentElem.isProj_range Pₘ hPₘ).isCompl
+  have ⟨_, _⟩ := (LinearMap.range Pₘ).finite_free_of_isCompl hcompl
+  have ⟨_, _⟩ := (LinearMap.ker Pₘ).finite_free_of_isCompl hcompl.symm
+  have hsum : finrank Rₘ (LinearMap.range Pₘ) + finrank Rₘ (LinearMap.ker Pₘ) = 2 := by
+    rw [← Module.finrank_prod,
+      ((LinearMap.range Pₘ).prodEquivOfIsCompl (LinearMap.ker Pₘ) hcompl).finrank_eq,
+      Module.finrank_baseChange, hM]
+  have hr : finrank Rₘ (LinearMap.range Pₘ) = 1 := by
+    match h : finrank Rₘ (LinearMap.range Pₘ) with
+    | 0 => simp [h] at htrₘ
+    | 1 => rfl
+    | 2 =>
+      have h2 : (2 : Rₘ) = 1 := by simpa [h] using htrₘ
+      exact absurd (show (1 : Rₘ) = 0 by linear_combination h2) one_ne_zero
+    | n + 3 => omega
+  have e : Rₘ ⊗[R] LinearMap.range P ≃ₗ[Rₘ] Rₘ :=
+    (Submodule.toBaseChange.toLinearEquiv Rₘ (LinearMap.range P)).trans <|
+      (LinearEquiv.ofEq _ _ (LinearMap.range_baseChange (A := Rₘ) P).symm).trans <|
+        LinearEquiv.ofFinrankEq (LinearMap.range Pₘ) Rₘ
+          (hr.trans (Module.finrank_self Rₘ).symm)
+  exact (inferInstance : Module.Invertible Rₘ Rₘ).congr e.symm
+
+/-- **An idempotent of trace one on a plane** is the projection `diag(1, 0)` in some basis, over
+any commutative ring with trivial Picard group (in particular any field, local ring, semilocal
+ring, principal ideal domain, or unique factorization domain): its range and kernel are invertible
+modules, hence free of rank one, and a generator of each gives the basis. Conversely, the
+projection `diag(1, 0)` is an idempotent of trace one. -/
+theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {R M : Type*} [CommRing R]
+    [Subsingleton (CommRing.Pic R)] [AddCommGroup M] [Module R M]
+    (hM : finrank R M = 2) {P : Module.End R M} :
+    IsIdempotentElem P ∧ LinearMap.trace R M P = 1 ↔
+      ∃ b : Basis (Fin 2) R M, LinearMap.toMatrix b b P = !![1, 0; 0, 0] := by
   refine ⟨fun ⟨hP, htr⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ⟨?_, ?_⟩⟩
-  · have htr' : LinearMap.trace K V (1 - P) = 1 := by
-      rw [map_sub, LinearMap.trace_one, hV, htr]; norm_num
-    obtain ⟨v, hv⟩ : ∃ v, P v ≠ 0 := by
-      by_contra! h
-      rw [show P = 0 from LinearMap.ext fun x => by simpa using h x, map_zero] at htr
+  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
+      simp [finrank_subsingleton] at hM
+    obtain ⟨s, ⟨b₀⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
+      by_contra H
+      rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply] at htr
       exact zero_ne_one htr
-    obtain ⟨w, hw⟩ : ∃ w, (1 - P) w ≠ 0 := by
-      by_contra! h
-      rw [show 1 - P = 0 from LinearMap.ext fun x => by simpa using h x, map_zero] at htr'
-      exact zero_ne_one htr'
-    have hPP (x : V) : P (P x) = P x := LinearMap.congr_fun hP.eq x
-    have hPv : P (P v) = P v := hPP v
-    have hPw : P ((1 - P) w) = 0 := by simp [hPP]
-    have hli : LinearIndependent K ![P v, (1 - P) w] := by
-      rw [LinearIndependent.pair_iff]
-      intro s t hst
-      have hs : s = 0 := by
-        have := congrArg P hst
-        rw [map_add, map_smul, map_smul, hPv, hPw, smul_zero, add_zero, map_zero] at this
-        exact (smul_eq_zero.mp this).resolve_right hv
-      subst hs
-      rw [zero_smul, zero_add] at hst
-      exact ⟨rfl, (smul_eq_zero.mp hst).resolve_right hw⟩
-    let b := basisOfLinearIndependentOfCardEqFinrank hli (by rw [hV, Fintype.card_fin])
-    have hb₀ : P (b 0) = b 0 := by simpa [b] using hPv
-    have hb₁ : P (b 1) = 0 := by simpa [b] using hPw
+    have : Module.Free R M := .of_basis b₀
+    have : Module.Finite R M := .of_basis b₀
+    have htr' : LinearMap.trace R M (1 - P) = 1 := by
+      rw [map_sub, LinearMap.trace_one, hM, htr]
+      push_cast
+      ring
+    have : Module.Invertible R (LinearMap.range P) :=
+      invertible_range_of_isIdempotentElem_of_trace_eq_one hM hP htr
+    have : Module.Invertible R (LinearMap.ker P) :=
+      LinearMap.IsIdempotentElem.ker_eq_range_one_sub hP ▸
+        invertible_range_of_isIdempotentElem_of_trace_eq_one hM hP.one_sub htr'
+    obtain ⟨e₁⟩ := Module.Invertible.free_iff_linearEquiv.mp
+      (inferInstance : Module.Free R (LinearMap.range P))
+    obtain ⟨e₂⟩ := Module.Invertible.free_iff_linearEquiv.mp
+      (inferInstance : Module.Free R (LinearMap.ker P))
+    have hproj := LinearMap.IsIdempotentElem.isProj_range P hP
+    let e : M ≃ₗ[R] (Fin 2 → R) :=
+      ((LinearMap.range P).prodEquivOfIsCompl (LinearMap.ker P) hproj.isCompl).symm.trans
+        ((e₁.prodCongr e₂).trans (LinearEquiv.finTwoArrow R R).symm)
+    let b : Basis (Fin 2) R M := Basis.ofEquivFun e
+    have hb₀ : P (b 0) = b 0 := by
+      have : b 0 = (e₁.symm 1 : M) := by simp [b, e]
+      rw [this]
+      exact hproj.map_id _ (e₁.symm 1).property
+    have hb₁ : P (b 1) = 0 := by
+      have : b 1 = (e₂.symm 1 : M) := by simp [b, e]
+      rw [this]
+      exact LinearMap.mem_ker.mp (e₂.symm 1).property
     refine ⟨b, ?_⟩
     ext i j
     fin_cases i <;> fin_cases j <;> simp [LinearMap.toMatrix_apply, hb₀, hb₁]
-  · rw [IsIdempotentElem, ← (LinearMap.toMatrix b b).injective.eq_iff, LinearMap.toMatrix_mul, hb,
-      Matrix.mul_fin_two]
-    norm_num
-  · rw [LinearMap.trace_eq_matrix_trace K b, hb, Matrix.trace_fin_two]
-    norm_num
+  · rw [IsIdempotentElem, ← (LinearMap.toMatrix b b).injective.eq_iff, LinearMap.toMatrix_mul,
+      hb, Matrix.mul_fin_two]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  · rw [LinearMap.trace_eq_matrix_trace R b, hb, Matrix.trace_fin_two]
+    simp
 
 end LinearMap
 

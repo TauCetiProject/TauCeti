@@ -96,8 +96,7 @@ private theorem chartVolumeDensity_eq (α x : UpperHalfSpace E) :
       (height x ^ (Module.finrank ℝ E + 1))⁻¹ * √(Matrix.gram ℝ (Module.finBasis ℝ P)).det := by
   have h : ((height x ^ 2)⁻¹) ^ Module.finrank ℝ P =
       ((height x ^ (Module.finrank ℝ E + 1))⁻¹) ^ 2 := by
-    rw [(WithLp.linearEquiv 2 ℝ (E × ℝ)).finrank_eq, Module.finrank_prod, Module.finrank_self,
-      ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
+    rw [finrank_model E, ← inv_pow, ← inv_pow, ← pow_mul, ← pow_mul, mul_comm]
   have := (height_pos x).le
   rw [chartVolumeDensity_def, chartGramMatrix_eq, Matrix.det_smul, Fintype.card_fin, h,
     Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]

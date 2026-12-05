@@ -64,11 +64,9 @@ theorem IsCurveOver.coheight_le_one [X.IsCurveOver k] (x : X) : Order.coheight x
 variable (k X) in
 /-- A curve over a field has at least two points. -/
 theorem IsCurveOver.nontrivial [X.IsCurveOver k] : Nontrivial X := by
-  by_contra h
-  have : Subsingleton X := not_nontrivial_iff_subsingleton.mp h
-  have hX := topologicalKrullDim_zero_of_discreteTopology X
-  rw [IsCurveOver.topologicalKrullDim_eq_one k] at hX
-  exact absurd hX (by decide)
+  apply TauCeti.nontrivial_of_topologicalKrullDim_pos
+  rw [IsCurveOver.topologicalKrullDim_eq_one k]
+  decide
 
 variable (k X) in
 /-- A curve over a field is not affine. -/

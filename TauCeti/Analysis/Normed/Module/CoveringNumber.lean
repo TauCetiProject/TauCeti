@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Covering.PackingNumber
 
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
+import TauCeti.Analysis.Normed.Group.Cover
 
 /-!
 # Volumetric bounds on covering and packing numbers
@@ -54,6 +55,11 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
+* `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall`: the pigeonhole principle for
+  differences in finite dimension. A finite set `A` in a closed ball of radius `R` has at most
+  `(1 + 2 R / r) ^ n` times as many elements as `A - A` has elements of norm at most `2 r`. In the
+  plane this bounds the points of a progression in a disc of radius `l R₀` by `O(l²)` times its
+  short differences, the last step of Tao and Vu's bound on weak elements (Lemma 9.1).
 * `TauCeti.pow_finrank_le_card_mul_pow_of_isCover_closedBall` and
   `TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall`: volumetric lower bounds
   `r ^ n ≤ N.card * ε ^ n` and `(r / ε) ^ n ≤ externalCoveringNumber ε (closedBall x r)` on covers
@@ -68,6 +74,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 ## References
 
 * R. Vershynin, *High-Dimensional Probability*, §4.2, Proposition 4.2.12 and Corollary 4.2.13.
+* T. Tao and V. Vu, *Random matrices: the circular law*, Commun. Contemp. Math. 10 (2008),
+  261–307, https://arxiv.org/abs/0708.2895, Lemma 9.1.
 * The volume argument follows Mathlib's `Besicovitch.card_le_of_separated`, which treats
   `1`-separated subsets of the ball of radius `2`.
 * `TauCeti.encard_le_of_le_dist_of_subset_closedBall` is adapted from `New.encard_le_of_separated`
@@ -282,14 +290,8 @@ theorem exists_finset_isCover_of_subset_closedBall (hε : ε ≠ 0) (hA : A ⊆ 
     ENat.toENNReal_ne_top.1 <| ne_top_of_le_ne_top
       (ENNReal.pow_ne_top (by simp [ENNReal.div_eq_top_iff, ENNReal.mul_eq_top, hε]))
       (packingNumber_le_of_subset_closedBall hA)
-  have hNf : (maximalSeparatedSet ε A).Finite := by
-    rw [← Set.encard_ne_top_iff, encard_maximalSeparatedSet hA_top]
-    exact hA_top
-  refine ⟨hNf.toFinset, by simpa using maximalSeparatedSet_subset, by
-    simpa using isCover_maximalSeparatedSet hA_top, ?_⟩
-  exact card_le_of_isSeparated_of_subset_closedBall hε
-    (by simpa using isSeparated_maximalSeparatedSet)
-    (by simpa using maximalSeparatedSet_subset.trans hA)
+  obtain ⟨N, hNA, hN, hsep, -⟩ := exists_finset_isCover_isSeparated_card_eq_packingNumber hA_top
+  exact ⟨N, hNA, hN, card_le_of_isSeparated_of_subset_closedBall hε hsep (hNA.trans hA)⟩
 
 /-- The unit sphere of a finite-dimensional real seminormed space `E` has an `η`-net, for `η > 0`,
 consisting of at most `(1 + 2 / η) ^ dim E` points of the sphere. -/
@@ -360,6 +362,20 @@ theorem div_pow_finrank_le_externalCoveringNumber_closedBall (x : E) (r ε : ℝ
 end Normed
 
 end TauCeti
+
+open scoped Finset Pointwise in
+/-- **Pigeonhole principle for differences in finite dimension.** A finite set `A` in a closed ball
+of radius `R` of a finite-dimensional real seminormed space has at most `(1 + 2 R / r) ^ dim E`
+times as many elements as there are elements of `A - A` of norm at most `2 r`, for `r > 0`. -/
+theorem Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [DecidableEq E]
+    {A : Finset E} {x : E} {R r : ℝ≥0} (hr : r ≠ 0) (hA : (A : Set E) ⊆ closedBall x R) :
+    (#A : ℝ) ≤ (1 + 2 * R / r) ^ finrank ℝ E * #{z ∈ A - A | ‖z‖ ≤ 2 * r} := by
+  obtain ⟨N, -, hN, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall hr hA
+  calc (#A : ℝ) ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * #N :=
+        mod_cast hN.card_le_card_filter_norm_le_mul_card
+    _ ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * (1 + 2 * R / r) ^ finrank ℝ E := by gcongr
+    _ = _ := mul_comm _ _
 
 namespace Seminorm
 

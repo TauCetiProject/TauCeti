@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
+import TauCeti.Geometry.Manifold.Immersion.Basic
+
 /-!
 # Hamiltonian dynamics on the Marsden–Weinstein–Meyer reduced space
 

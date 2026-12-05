@@ -12,6 +12,7 @@ public import TauCeti.Topology.Instances.ENNReal
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
@@ -46,10 +47,15 @@ for a `C¹` function, and needs no integrability of the function itself.
   isometric equivalence of `Lᵖ`.
 * `MeasureTheory.Measure.coeFn_translateLp`, `MeasureTheory.MemLp.coeFn_translateLp_toLp`:
   translation is almost everywhere precomposition by addition.
+* `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
+  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
+  `[0, ∞)`.
 * `ContinuousLinearMap.compLpL_translateLp`: translation commutes with postcomposition by a
   continuous linear map.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
   `MeasureTheory.Measure.translateLp_add`: translation is an action of the additive group.
+* `MeasureTheory.Measure.integral_translateLp`: change of variables in a pairing with a translated
+  `Lᵖ` class.
 * `MeasureTheory.Measure.continuous_translateLp`: strong continuity of `translateLp` for `p < ∞`.
 * `TauCeti.integrable_smul_translateLp`: for `p < ∞`, the translates of an `Lᵖ` function weighted
   by an integrable kernel form a Bochner-integrable `Lᵖ`-valued function.
@@ -219,6 +225,19 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
     rfl
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
 
+/-- **Change of variables for a translated `Lᵖ` class**: pairing the translate of `f` by `h` with
+a weight `g` is pairing `f` with the weight translated by `-h`,
+`∫ g x (f (x + h)) = ∫ g (x - h) (f x)`. -/
+theorem integral_translateLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : E → F → G) (h : E) (f : Lp F p mu) :
+    ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, g (x - h) (f x) ∂mu := by
+  calc ∫ x, g x (translateLp mu p h f x) ∂mu = ∫ x, (fun y ↦ g (y - h) (f y)) (x + h) ∂mu := by
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_translateLp (mu := mu) h f] with x hx
+        simp [hx]
+    _ = ∫ x, g (x - h) (f x) ∂mu :=
+        integral_add_right_eq_self (μ := mu) (fun y ↦ g (y - h) (f y)) h
+
 end LpTranslation
 
 end Measure
@@ -260,6 +279,23 @@ theorem _root_.Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo {Omega V : 
       (measurableEmbedding_addRight h) Omega).quasiMeasurePreserving.ae_eq_comp hfg)
 
 end
+
+/-- If `f` is in `Lᵖ` on `[0, ∞)` and `t₀ ≥ 0`, then so is its translate
+`u ↦ f(u - t₀) 1_{u ≥ t₀}`. -/
+theorem restrict_Ici_indicator_comp_sub {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
+    {f : ℝ → F} (hf : MemLp f p (volume.restrict (Ici 0))) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
+    MemLp ((Ici t₀).indicator fun u ↦ f (u - t₀)) p (volume.restrict (Ici 0)) := by
+  have hmp : MeasurePreserving (fun u : ℝ ↦ u - t₀) (volume.restrict (Ici t₀))
+      (volume.restrict (Ici 0)) := by
+    have h := (measurePreserving_sub_right (volume : Measure ℝ) t₀).restrict_preimage
+      (measurableSet_Ici (a := (0 : ℝ)))
+    have hpre : (fun u : ℝ ↦ u - t₀) ⁻¹' Ici 0 = Ici t₀ := by
+      ext u
+      simp
+    rwa [hpre] at h
+  rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
+    Measure.restrict_restrict measurableSet_Ici, Ici_inter_Ici, max_eq_left ht₀]
+  exact hf.comp_measurePreserving hmp
 
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}

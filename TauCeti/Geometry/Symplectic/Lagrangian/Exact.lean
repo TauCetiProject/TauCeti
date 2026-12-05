@@ -208,7 +208,7 @@ theorem isExactLagrangianMap_add_mextDeriv_iff (hf : ContMDiff J I ∞ f)
   -- `f^*θ' = f^*θ + d(g ∘ f)`.
   have hpull : mpullback J I f θ'.val =
       mpullback J I f θ.val + mextDeriv (RoughForm.ofFunction J (g ∘ f)) := by
-    rw [hθ', mpullback_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
+    rw [hθ', map_add, mpullback_mextDeriv_ofFunction (hf.mdifferentiable (by simp))
       (hg.mdifferentiable (by simp))]
   -- The primitive `h + g ∘ f` is smooth exactly when `h` is.
   have hsmooth : ContMDiff J 𝓘(ℝ) ∞ (h + g ∘ f) ↔ ContMDiff J 𝓘(ℝ) ∞ h :=

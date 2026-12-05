@@ -73,7 +73,8 @@ private theorem exists_w1p_value_eq_logLogInterior :
     ∃ w : W1p (volume : Measure ℂ) ⊤ 2,
       ∀ᵐ z ∂volume, z ∈ closedBall (0 : ℂ) 1 → W1p.value w z = logLogInterior z := by
   obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn (p := 2)
-    (Omega := ⟨ball (0 : ℂ) 2, isOpen_ball⟩) (memLp_logLogInterior (by norm_num))
+    (Omega := ⟨ball (0 : ℂ) 2, isOpen_ball⟩)
+    (memLp_logLogInterior (by norm_num) ENNReal.ofNat_ne_top)
     (memLp_fderiv_logLogInterior (by norm_num))
     (hasWeakFDerivOn_logLogInterior.mono fun z hz ↦ ball_subset_ball (by norm_num) hz)
   obtain ⟨w, hw, -⟩ := W1p.exists_top_value_gradient_ae_eq_on_of_isCompact (by norm_num) v

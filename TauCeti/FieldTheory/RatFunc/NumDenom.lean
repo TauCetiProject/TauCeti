@@ -24,9 +24,11 @@ public section
 open Polynomial
 open scoped nonZeroDivisors
 
-namespace RatFunc
+namespace TauCeti.RatFunc
 
-variable {F K : Type*} [Field F] [Field K]
+open _root_.RatFunc
+
+variable {K : Type*} [Field K]
 
 /-- For relatively prime `p` and monic `q`, the normalized numerator and denominator of a rational
 function are `p` and `q` exactly when it equals `p / q`. -/
@@ -40,6 +42,14 @@ theorem num_eq_and_denom_eq_iff_eq_div {z : RatFunc K} {p q : K[X]}
     associated_of_dvd_dvd ((denom_dvd hq.ne_zero).2 ⟨p, hz⟩)
       (hpq.symm.dvd_of_dvd_mul_left (hcross ▸ dvd_mul_left q z.num))
   exact ⟨mul_right_cancel₀ hq.ne_zero (hdenom ▸ hcross), hdenom⟩
+
+end TauCeti.RatFunc
+
+namespace RatFunc
+
+open TauCeti.RatFunc
+
+variable {F K : Type*} [Field F] [Field K]
 
 /-- Subtracting the constant `c` from `z = P / Q` gives `(P - c Q) / Q`. -/
 private theorem sub_C_eq_div (z : RatFunc K) (c : K) :
@@ -64,12 +74,6 @@ denominator. -/
 theorem denom_sub_C (z : RatFunc K) (c : K) : (z - RatFunc.C c).denom = z.denom :=
   ((num_eq_and_denom_eq_iff_eq_div (IsCoprime.sub_mul_right_left_iff.2 z.isCoprime_num_denom)
     (monic_denom z)).2 (sub_C_eq_div z c)).2
-
-/-- For `z = P / Q` in lowest terms, `P - c Q` vanishes only when `z` is the constant `c`. -/
-theorem num_sub_C_mul_denom_ne_zero {z : RatFunc K} {c : K} (h : z ≠ RatFunc.C c) :
-    z.num - Polynomial.C c * z.denom ≠ 0 := by
-  rw [← num_sub_C]
-  exact num_ne_zero (sub_ne_zero.2 h)
 
 /-- Embedding the coefficient field commutes with taking the normalized numerator. -/
 @[simp]
@@ -96,5 +100,19 @@ theorem eval_id_eq_div (t : K) (z : RatFunc K) :
   rw [eval, eval₂_id, eval₂_id]
 
 end RatFunc
+
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- For `z = P / Q` in lowest terms, `P - c Q` vanishes only when `z` is the constant `c`. -/
+theorem num_sub_C_mul_denom_ne_zero {z : RatFunc K} {c : K} (h : z ≠ RatFunc.C c) :
+    z.num - Polynomial.C c * z.denom ≠ 0 := by
+  rw [← num_sub_C]
+  exact num_ne_zero (sub_ne_zero.2 h)
+
+end TauCeti.RatFunc
 
 end

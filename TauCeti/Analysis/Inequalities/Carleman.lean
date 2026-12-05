@@ -10,8 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.SpecialFunctions.Exp.OneAddInvPow
+import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 /-!
 # Carleman's inequality
@@ -26,8 +28,7 @@ with no summability hypothesis, and the same bound holds for every finite sectio
 
 `∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1)) < e ∑ₙ aₙ`
 
-for every nonzero `a` with `∑ₙ aₙ < ∞`. This file does not prove that the constant `e` is best
-possible.
+for every nonzero `a` with `∑ₙ aₙ < ∞`. The constant `e` is best possible.
 
 ## Main results
 
@@ -37,6 +38,8 @@ possible.
   `∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1)) ≤ ∑ₙ (1 + 1 / (n + 1)) ^ (n + 1) aₙ`.
 * `TauCeti.carleman_lt`: Carleman's inequality `∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1)) < e ∑ₙ aₙ` for
   nonzero `a` with `∑ₙ aₙ < ∞`.
+* `TauCeti.carleman_sharp`: for every `c < e` some `a` with `∑ₙ aₙ < ∞` has
+  `c ∑ₙ aₙ < ∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1))`.
 
 ## Proof route
 
@@ -49,18 +52,29 @@ summation, the coefficient of `c k a k` is `∑_{k ≤ n < N} 1 / ((n + 1)(n + 2
 `Finset.sum_Ico_inv_add_one_mul_add_two`. The strict inequality uses
 `(1 + 1 / n) ^ n < e` (`Real.one_add_inv_pow_lt_exp`).
 
+For the best constant, take `aₙ = 1 / (n + 1)` for `n < N` and `aₙ = 0` beyond. Then
+`∑ₙ aₙ = H_N`, the harmonic sum, and the `n`th geometric mean is `((n + 1)!) ^ (-1 / (n + 1))`.
+The logarithmic factorial bound (`Real.log_factorial_le`) gives
+`log (n + 1)! ≤ (n + 1) log (n + 1) - (n + 1) + log (n + 1) / 2 + 1`, so for `0 < d < e`
+the geometric mean is at least
+`d / (n + 1)` for all `n ≥ M`. The geometric means then sum to at least `d (H_N - H_M)`, which
+exceeds `c H_N` for large `N` since `H_N → ∞` (`Real.tendsto_sum_range_one_div_nat_succ_atTop`).
+The test sequence is that of `carleman_constant_le` in lean-CKMA
+(https://github.com/bjbraams/lean-CKMA), which uses the full Stirling asymptotics; here the
+one-sided factorial bound suffices.
+
 ## References
 
 * G. H. Hardy, J. E. Littlewood and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
-  Theorem 334, p. 249, proof pp. 249–250.
+  Theorem 334, p. 249, proof pp. 249–250; the best constant, p. 250.
 * D. J. H. Garling, *Inequalities: A Journey into Linear Analysis*, Cambridge University Press,
-  2007, Theorem 3.2.1 and its proof, p. 22.
+  2007, Theorem 3.2.1 and its proof, p. 22, and Exercise 3.7, p. 23.
 -/
 
 public section
 
 open Finset
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -217,5 +231,71 @@ theorem carleman_lt {a : ℕ → ℝ≥0∞} (ha : ∑' n, a n ≠ ⊤) (ha0 : a
     _ < ∑' n, ENNReal.ofReal (Real.exp 1) * a n :=
         ENNReal.tsum_lt_tsum (ne_top_of_le_ne_top hfin (tsum_le_tsum hle)) hle hlt
     _ = ENNReal.ofReal (Real.exp 1) * ∑' n, a n := ENNReal.tsum_mul_left
+
+/-- If `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`, then the geometric mean
+`((n + 1)!)⁻¹ ^ (1 / (n + 1))` of `1, 1 / 2, …, 1 / (n + 1)` is at least `d / (n + 1)`. -/
+private theorem mul_inv_le_inv_factorial_succ_rpow {d : ℝ} {n : ℕ}
+    (h : ((n + 1)! : ℝ) * d ^ (n + 1) ≤ ((n : ℝ) + 1) ^ (n + 1)) :
+    d * ((n : ℝ) + 1)⁻¹ ≤ ((n + 1)! : ℝ)⁻¹ ^ ((n : ℝ) + 1)⁻¹ := by
+  rcases le_or_gt d 0 with hd | hd
+  · exact (mul_nonpos_of_nonpos_of_nonneg hd (by positivity)).trans (by positivity)
+  have hn1 : ((n + 1 : ℕ) : ℝ)⁻¹ = ((n : ℝ) + 1)⁻¹ := by push_cast; rfl
+  have hroot : d * ((n : ℝ) + 1)⁻¹ = ((d * ((n : ℝ) + 1)⁻¹) ^ (n + 1)) ^ ((n : ℝ) + 1)⁻¹ := by
+    rw [← hn1, Real.pow_rpow_inv_natCast (by positivity) n.succ_ne_zero]
+  rw [hroot]
+  refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
+  rw [mul_pow, inv_pow]
+  apply (mul_le_mul_iff_left₀ (by positivity : (0 : ℝ) < (n + 1)!)).mp
+  field_simp
+  nlinarith only [h]
+
+/-- **The constant `e` in Carleman's inequality is best possible.** For every `c < e` there is
+`a : ℕ → ℝ≥0∞` with `∑ₙ aₙ < ∞` and `c ∑ₙ aₙ < ∑ₙ (a₀ ⋯ aₙ) ^ (1 / (n + 1))`; one may take
+`aₙ = 1 / (n + 1)` for `n < N` and `aₙ = 0` beyond, for `N` large. -/
+theorem carleman_sharp {c : ℝ≥0∞} (hc : c < ENNReal.ofReal (Real.exp 1)) :
+    ∃ a : ℕ → ℝ≥0∞, ∑' n, a n ≠ ⊤ ∧
+      c * ∑' n, a n < ∑' n : ℕ, (∏ k ∈ range (n + 1), a k) ^ ((n : ℝ) + 1)⁻¹ := by
+  obtain ⟨d, hcd, hde⟩ := exists_between (ENNReal.toReal_lt_of_lt_ofReal hc)
+  have hd : 0 < d := ENNReal.toReal_nonneg.trans_lt hcd
+  obtain ⟨M, hM⟩ := Filter.eventually_atTop.1 (eventually_factorial_succ_mul_pow_le hd hde)
+  -- The partial sums `H N` of the harmonic series tend to infinity.
+  set H : ℕ → ℝ := fun N ↦ ∑ n ∈ range N, ((n : ℝ) + 1)⁻¹ with hH
+  have hHlim : Filter.Tendsto H Filter.atTop Filter.atTop := by
+    simpa [hH, one_div] using Real.tendsto_sum_range_one_div_nat_succ_atTop
+  obtain ⟨N, hN, hMN⟩ := (((hHlim.const_mul_atTop (sub_pos.2 hcd)).eventually_gt_atTop
+    (d * H M)).and (Filter.eventually_ge_atTop M)).exists
+  set f : ℕ → ℝ := fun n ↦ if n < N then ((n : ℝ) + 1)⁻¹ else 0 with hf
+  have hf0 (n : ℕ) : 0 ≤ f n := by positivity
+  have hsum : ∑' n, ENNReal.ofReal (f n) = ENNReal.ofReal (H N) := by
+    rw [tsum_eq_sum (s := range N) fun n hn ↦ by simp [hf, show ¬n < N by simpa using hn],
+      ← ENNReal.ofReal_sum_of_nonneg fun n _ ↦ hf0 n]
+    exact congrArg _ (sum_congr rfl fun n hn ↦ by simp [hf, mem_range.1 hn])
+  -- For `M ≤ n < N`, the geometric mean `((n + 1)!)⁻¹ ^ (1 / (n + 1))` is at least `d / (n + 1)`.
+  have hG (n : ℕ) (hn : n ∈ Ico M N) : ENNReal.ofReal (d * ((n : ℝ) + 1)⁻¹) ≤
+      (∏ k ∈ range (n + 1), ENNReal.ofReal (f k)) ^ ((n : ℝ) + 1)⁻¹ := by
+    obtain ⟨hMn, hnN⟩ := mem_Ico.1 hn
+    have hprod : ∏ k ∈ range (n + 1), f k = ((n + 1)! : ℝ)⁻¹ := by
+      rw [← prod_range_add_one_eq_factorial, Nat.cast_prod, ← prod_inv_distrib]
+      exact prod_congr rfl fun k hk ↦ by
+        simp [hf, show k < N by have := mem_range.1 hk; omega]
+    rw [← ENNReal.ofReal_prod_of_nonneg fun k _ ↦ hf0 k, hprod,
+      ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (mul_inv_le_inv_factorial_succ_rpow (hM n hMn))
+  refine ⟨fun n ↦ ENNReal.ofReal (f n), by simp [hsum], ?_⟩
+  have hIco : ∑ n ∈ Ico M N, d * ((n : ℝ) + 1)⁻¹ = d * (H N - H M) := by
+    rw [← mul_sum, hH]
+    dsimp only
+    rw [← sum_range_add_sum_Ico _ hMN, add_sub_cancel_left]
+  have hlt : c.toReal * H N < d * (H N - H M) := by nlinarith
+  calc c * ∑' n, ENNReal.ofReal (f n)
+      = ENNReal.ofReal (c.toReal * H N) := by
+        rw [hsum, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc.ne_top]
+    _ < ENNReal.ofReal (d * (H N - H M)) :=
+        (ENNReal.ofReal_lt_ofReal_iff ((by positivity : 0 ≤ c.toReal * H N).trans_lt hlt)).2 hlt
+    _ = ∑ n ∈ Ico M N, ENNReal.ofReal (d * ((n : ℝ) + 1)⁻¹) := by
+        rw [← hIco, ENNReal.ofReal_sum_of_nonneg fun n _ ↦ by positivity]
+    _ ≤ ∑ n ∈ Ico M N, (∏ k ∈ range (n + 1), ENNReal.ofReal (f k)) ^ ((n : ℝ) + 1)⁻¹ :=
+        sum_le_sum hG
+    _ ≤ _ := sum_le_tsum _
 
 end TauCeti

@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The category of finite isocrystals
@@ -137,6 +138,30 @@ theorem frobeniusEquiv_symm_frobenius (D : FiniteIsocrystal.{u} σ) (x : D) :
     D.frobeniusEquiv.symm (D.frobenius x) = x :=
   D.frobeniusEquiv.symm_apply_apply x
 
+/-- `k + 1` iterates of the Frobenius after one inverse Frobenius are `k` iterates:
+`Φ^(k+1) (Φ⁻¹ x) = Φ^k x`. -/
+theorem frobenius_iterate_succ_frobeniusEquiv_symm (D : FiniteIsocrystal.{u} σ) (k : ℕ) (x : D) :
+    D.frobenius^[k + 1] (D.frobeniusEquiv.symm x) = D.frobenius^[k] x := by
+  rw [Function.iterate_succ_apply, frobenius_frobeniusEquiv_symm]
+
+/-- `k` iterates of the Frobenius undo `k` iterates of the inverse Frobenius:
+`Φ^k (Φ⁻¹^k x) = x`. -/
+@[simp]
+theorem frobenius_iterate_frobeniusEquiv_symm_iterate (D : FiniteIsocrystal.{u} σ) (k : ℕ)
+    (x : D) : D.frobenius^[k] (D.frobeniusEquiv.symm^[k] x) = x :=
+  Function.RightInverse.iterate D.frobenius_frobeniusEquiv_symm k x
+
+/-- The `n`-th iterate of the Frobenius is `σ ^ n`-semilinear. -/
+theorem frobenius_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L) (x : D) :
+    D.frobenius^[n] (a • x) = σ^[n] a • D.frobenius^[n] x := by
+  simpa using TauCeti.iterate_map_smulₛₗ D.frobenius n a x
+
+/-- The `n`-th iterate of the inverse Frobenius is `σ⁻ⁿ`-semilinear. -/
+theorem frobeniusEquiv_symm_iterate_smul (D : FiniteIsocrystal.{u} σ) (n : ℕ) (a : L)
+    (x : D) :
+    D.frobeniusEquiv.symm^[n] (a • x) = σ.symm^[n] a • D.frobeniusEquiv.symm^[n] x := by
+  simpa using TauCeti.iterate_map_smulₛₗ D.frobeniusEquiv.symm n a x
+
 /-- The Frobenius commutes with scalars from `E`, since `σ` fixes them. -/
 theorem frobenius_algebraMap_smul (D : FiniteIsocrystal.{u} σ) (c : E) (x : D) :
     D.frobenius (algebraMap E L c • x) = algebraMap E L c • D.frobenius x := by
@@ -202,6 +227,19 @@ theorem hom_id (D : FiniteIsocrystal.{u} σ) : (𝟙 D : D ⟶ D).hom = LinearMa
 
 @[simp]
 theorem hom_comp (f : D ⟶ D') (g : D' ⟶ D'') : (f ≫ g).hom = g.hom.comp f.hom := (rfl)
+
+/-- Morphisms of finite isocrystals intertwine the iterates of the Frobenii. -/
+@[simp]
+theorem Hom.hom_frobenius_iterate (f : D ⟶ D') (k : ℕ) (x : D) :
+    f.hom (D.frobenius^[k] x) = D'.frobenius^[k] (f.hom x) :=
+  Function.Semiconj.iterate_right f.hom_frobenius k x
+
+/-- Morphisms of finite isocrystals also intertwine the inverse Frobenii. -/
+@[simp]
+theorem hom_frobeniusEquiv_symm (f : D ⟶ D') (x : D) :
+    f.hom (D.frobeniusEquiv.symm x) = D'.frobeniusEquiv.symm (f.hom x) :=
+  D'.frobenius_injective (by rw [← f.hom_frobenius, frobenius_frobeniusEquiv_symm,
+    frobenius_frobeniusEquiv_symm])
 
 /-- The forgetful functor to `L`-vector spaces. -/
 instance : HasForget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L) where

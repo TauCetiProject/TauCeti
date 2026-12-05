@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.Algebra.Ring.Involution
 public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -31,7 +32,9 @@ of `GL₂(K)`.
 
 For a quadratic extension `L/K` with a nontrivial automorphism `σ` (which then makes `L/K`
 Galois) the trace and norm are the two elementary symmetric functions of the pair `{x, σx}`:
-`tr x = x + σx` and `N x = x · σx` (`algebraMap_trace_eq_add`, `algebraMap_norm_eq_mul`). For a
+`tr x = x + σx` and `N x = x · σx` (`algebraMap_trace_eq_add`, `algebraMap_norm_eq_mul`), so the
+norm-one units `{c ∈ Lˣ | σ c * c = 1}` are the kernel of the norm `Lˣ → Kˣ`
+(`TauCeti.normOneSubgroup_eq_ker`). For a
 separable quadratic extension, which has such a `σ`, these give the discriminant
 characterisation of the generators:
 
@@ -428,6 +431,21 @@ theorem algebraMap_norm_eq_mul {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) (x : L) :
   have := isGalois_of_algEquiv_ne_one K L hσ
   rw [Algebra.norm_eq_prod_automorphisms, univ_eq_pair K L hσ, Finset.prod_pair (Ne.symm hσ)]
   simp
+
+end Algebra.IsQuadraticExtension
+
+variable {K L} in
+/-- For a quadratic extension `L/K` with nontrivial automorphism `σ`, the norm-one units are the
+kernel of the norm `Lˣ → Kˣ`. -/
+theorem TauCeti.normOneSubgroup_eq_ker {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) :
+    TauCeti.normOneSubgroup (σ : L →+* L) = (TauCeti.Algebra.normUnits K : Lˣ →* Kˣ).ker := by
+  ext c
+  simp only [TauCeti.mem_normOneSubgroup, MonoidHom.mem_ker, Units.ext_iff,
+    TauCeti.Algebra.coe_normUnits]
+  rw [← (algebraMap K L).injective.eq_iff]
+  simp [Algebra.IsQuadraticExtension.algebraMap_norm_eq_mul K L hσ, mul_comm]
+
+namespace Algebra.IsQuadraticExtension
 
 variable [Algebra.IsSeparable K L]
 

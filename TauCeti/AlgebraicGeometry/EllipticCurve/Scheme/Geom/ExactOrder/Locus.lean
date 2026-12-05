@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Sub
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.IdealSheaf.WeilRestriction
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
@@ -134,9 +135,11 @@ theorem subgroupLocus_le_ker_iff (hg : IsPullback g E'.structureMap E.structureM
     Over.mk_hom]
   refine and_congr ?_ (and_congr ?_ ?_)
   · rw [← le_map_iff_comap_le, map_ker]
-  · rw [weilRestriction_le_ker_iff_of_isPullback _ (hD.flip.pullback_map hD.flip),
+  · rw [weilRestriction_le_ker_iff_of_isPullback (Scheme.Hom.projective_app _) _
+      (hD.flip.pullback_map hD.flip),
       ← le_map_iff_comap_le, map_ker]
-  · rw [weilRestriction_le_ker_iff_of_isPullback _ hD.flip,
+  · rw [weilRestriction_le_ker_iff_of_isPullback (Scheme.Hom.projective_app _) _
+      hD.flip,
       ← le_map_iff_comap_le, map_ker]
 
 end SubgroupLocus

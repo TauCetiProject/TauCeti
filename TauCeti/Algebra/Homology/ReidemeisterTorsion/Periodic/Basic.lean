@@ -46,7 +46,10 @@ The normalization is that of the `ℤ`-graded torsion
 and the zero complex has torsion `1` (`HomologicalComplex.parityTorsion_eq_one`). A complex
 that is not acyclic has torsion `0`, and the torsion of an acyclic complex is nonzero
 (`HomologicalComplex.parityTorsion_eq_zero_iff`). In particular the torsion is `0` when the even and
-odd bases have different sizes (`HomologicalComplex.parityTorsion_eq_zero_of_ne`).
+odd bases have different sizes (`HomologicalComplex.parityTorsion_eq_zero_of_ne`). Acyclicity
+only depends on dimensions: two based complexes with bases of the same lengths, whose boundaries
+`B₀` and `B₁` have the same total dimension, are acyclic together
+(`HomologicalComplex.acyclic_iff_of_finrank_range_add_eq`).
 
 Replacing the bases `c i` by `c' i` multiplies the torsion by `[c'₀ / c₀] · [c'₁ / c₁]⁻¹`, where
 `[c'ᵢ / cᵢ]` is the determinant of `c' i` with respect to `c i`
@@ -105,6 +108,8 @@ torsion of a closed manifold.
   not acyclic.
 * `HomologicalComplex.parityTorsion_eq_zero_of_ne`: the torsion vanishes when the even and odd
   bases have different sizes.
+* `HomologicalComplex.acyclic_iff_of_finrank_range_add_eq`: two based complexes with bases of the
+  same lengths, whose boundaries have the same total dimension, are acyclic together.
 * `HomologicalComplex.parityTorsion_eq_mul_det`: the change of the torsion under a change of the
   bases.
 * `HomologicalComplex.parityTorsion_reindex`, `HomologicalComplex.parityTorsion_unitsSMul`: the
@@ -228,6 +233,31 @@ theorem parityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) : C.parityTorsion c = 0 :=
       finrank_X_zero_eq_finrank_X_one_of_acyclic hC
 
 end Torsion
+
+section Acyclic
+
+variable {D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))}
+
+/-- Two based two-periodic complexes, with bases of the same lengths, whose boundaries in the two
+degrees have the same total dimension are acyclic together. -/
+theorem acyclic_iff_of_finrank_range_add_eq (c : ∀ i, Basis (Fin (n i)) F (C.X i))
+    (e : ∀ i, Basis (Fin (n i)) F (D.X i))
+    (hd : finrank F (LinearMap.range (D.d 1 0).hom) + finrank F (LinearMap.range (D.d 0 1).hom) =
+      finrank F (LinearMap.range (C.d 1 0).hom) + finrank F (LinearMap.range (C.d 0 1).hom)) :
+    D.Acyclic ↔ C.Acyclic := by
+  have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
+  have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
+  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
+    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
+  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
+    exactAt_iff_of_finrank_range_add_eq prev_zmod_two_zero next_zmod_two_zero (hX 0) hd
+  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
+    exactAt_iff_of_finrank_range_add_eq prev_zmod_two_one next_zmod_two_one (hX 1) (by omega)
+  refine forall_congr' fun j ↦ ?_
+  fin_cases j
+  exacts [h₀, h₁]
+
+end Acyclic
 
 section BasisChange
 

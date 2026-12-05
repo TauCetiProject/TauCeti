@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.FractionalPower
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ComplexInterpolation
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ComplexInterpolation.Basic
 
 /-!
 # Sobolev domains of the powers of an elliptic operator on a vector bundle
@@ -165,6 +165,8 @@ the isomorphism is the one for `r + k m` conjugated by the isomorphisms
   isomorphism `H^r(M; E) ≃ H^{r + s m}(M; E)`.
 * `existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow` in the
   same namespace: this isomorphism is unique, and its inverse extends `A^s`.
+* `TauCeti.IsSectionClassicalElliptic.exists_norm_negPow_toLp_le`: for `r + s m ≥ 0`, `A^{-s}` is
+  bounded from `H^r(M; E)` into `L²(E, μ)` on smooth sections, for instance from `H^{-s m}(M; E)`.
 * `TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`: for
   `s ≥ k m` and a strictly positive realization `A`, the inverse of this isomorphism is `A^{-k}`,
   read in `L²(E, μ)`.
@@ -1274,6 +1276,36 @@ theorem existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp
   obtain ⟨v, hv⟩ := hPe.exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hpos hker
     hP s u
   exact (hL' u v hv).trans (hL u v hv).symm
+
+/-- **`A^{-s}` is bounded from `H^r(M; E)` into `L²(E, μ)`, for `r ≥ -s m`.** On a compact
+manifold, let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order
+`m > 0` whose realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly
+positive. For real `s ≥ 0` and every real `r` with `r + s m ≥ 0`, there is `C` such that
+`‖A^{-s} u‖ ≤ C ‖u‖_{H^r}` for every smooth section `u`, the norm of `A^{-s} u` taken in
+`L²(E, μ)`. For `r = -s m` this bounds the `L²` norm of `A^{-s} u` by the norm of `u` in the
+Sobolev space `H^{-s m}(M; E)` of negative order. -/
+theorem exists_norm_negPow_toLp_le
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (s : ℝ≥0) {r : ℝ} (hr : 0 ≤ r + s * m) :
+    ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+          hm.le).negPow hA h s (ContMDiffSection.toLp 2 μ u)‖ ≤
+        C * ‖toSectionChartSobolevSpace he ψ t ρ hρ b r u‖ := by
+  -- `A^{-s} u` is the image in `L²(E, μ)` of the extension `H^r(M; E) ≃ H^{r + s m}(M; E)` of
+  -- `A^{-s}` at `u`.
+  obtain ⟨L, hL⟩ := hPe.exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow
+    hm hA h hpos hker hP s r
+  set T := sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hr ∘L
+    (L : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
+      sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m))
+  refine ⟨‖T‖, fun u ↦ ?_⟩
+  obtain ⟨v, hv⟩ := hPe.exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hpos hker
+    hP s u
+  have hTu : T (toSectionChartSobolevSpace he ψ t ρ hρ b r u) = ContMDiffSection.toLp 2 μ v := by
+    simp only [T, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hL u v hv,
+      sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  rw [← hv, ← hTu]
+  exact T.le_opNorm _
 
 end IsSectionClassicalElliptic
 

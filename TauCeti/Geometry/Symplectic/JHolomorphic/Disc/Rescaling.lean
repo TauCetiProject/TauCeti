@@ -679,7 +679,7 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
   -- One rescaling makes all `Q_p` admissible and `4 η'`-small in `C¹`, with `C (4 η') ≤ κ`; their
   -- discs, rescaled back, solve the equations of the `J p`, and are `O(‖p - p'‖)` apart in `C¹`.
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨η, hη, C, hC, V, hdisc, hV0, hlip⟩ :=
+  obtain ⟨η, hη, C, hC, V, hdisc, hV0, hlip, -⟩ :=
     exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le (F := F)
   obtain ⟨a, ha, haκ⟩ := exists_pos_mul_lt hκ (4 * C)
   set η' := min η a
@@ -852,7 +852,7 @@ private theorem exists_rescaled_beltrami_discs [FiniteDimensional ℂ F] {P : Ty
   -- coefficients are admissible for the Beltrami discs `V` and within `4 η'` of `0` in `C¹`, with
   -- `C (4 η') ≤ κ`.
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨η, hη, C, hC, V, hdisc, hV0, hlip⟩ :=
+  obtain ⟨η, hη, C, hC, V, hdisc, hV0, hlip, -⟩ :=
     exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le (F := F)
   set η' := min η (κ / (4 * (C + 1)))
   have hη' : 0 < η' := lt_min hη (by positivity)

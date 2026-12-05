@@ -60,7 +60,8 @@ is a cycle.
   checked on the generators in the support of a vector.
 * `RowFiniteTwistingCocycle`: homogeneous finite rows with the Maurer–Cartan equation, its zero
   cocycle, restriction along an injection (`RowFiniteTwistingCocycle.ofComapDomain` and
-  `RowFiniteTwistingCocycle.rowFiniteTwistedDifferential_mapDomain_ofComapDomain`), one-sided
+  `RowFiniteTwistingCocycle.rowFiniteTwistedDifferential_mapDomain_ofComapDomain`), relabelling
+  along an equivalence of generators (`RowFiniteTwistingCocycle.reindex`), one-sided
   index properties (`RowFiniteTwistingCocycle.wellFounded_mem_support`,
   `RowFiniteTwistingCocycle.d_m_eq_zero_of_eq_add_one`,
   `RowFiniteTwistingCocycle.sum_subtype_m_mul_m_of_eq_add_two`,
@@ -913,6 +914,17 @@ theorem mem_indexRowSupport_iff (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q :
     {y : {y : P // ind y = q}} : y ∈ m.indexRowSupport q x ↔ m.m x y ≠ 0 := by
   simp [indexRowSupport]
 
+/-- An entry outside the row support of a generator vanishes. -/
+theorem m_eq_zero_of_notMem_indexRowSupport (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ}
+    {x : P} {y : {y : P // ind y = q}} (hy : y ∉ m.indexRowSupport q x) : m.m x y = 0 :=
+  not_not.1 (m.mem_indexRowSupport_iff.not.1 hy)
+
+/-- The row support of a generator is contained in any finite set outside which its row
+vanishes. -/
+theorem indexRowSupport_subset (m : RowFiniteTwistingCocycle 𝒜 d P ind) {q : ℤ} {x : P}
+    {T : Finset {y : P // ind y = q}} (hT : ∀ y ∉ T, m.m x y = 0) : m.indexRowSupport q x ⊆ T :=
+  fun y hy ↦ Classical.byContradiction fun hyT ↦ m.mem_indexRowSupport_iff.1 hy (hT y hyT)
+
 end Basic
 
 section Differential
@@ -992,6 +1004,44 @@ theorem differential_row (m : RowFiniteTwistingCocycle 𝒜 d P ind) (x : P) :
     rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) m.m (m.m x) = 0 :=
   (mapRange_eq_sum_iff_rowFiniteTwistedDifferential_eq_zero m.m (m.mem_graded x)).mp
     (m.twisting x)
+
+/-- **Relabelling a cocycle along an equivalence of generators.** For `e : P ≃ P'` and indices
+`ind'` on `P'` with `ind' (e x) = ind x`, the row of `e x` is the row of `x` relabelled along `e`.
+With `e = Equiv.ulift.symm` this moves the generators to a higher universe. -/
+noncomputable def reindex (m : RowFiniteTwistingCocycle 𝒜 d P ind) {P' : Type uP'}
+    {ind' : P' → ℤ} (e : P ≃ P') (hind : ∀ x, ind' (e x) = ind x) :
+    RowFiniteTwistingCocycle 𝒜 d P' ind' :=
+  ofComapDomain m.m e.symm e.symm.injective (fun _ z _ ↦ ⟨e z, e.symm_apply_apply z⟩)
+    (fun y y' ↦ by
+      have hy : ∀ y, ind' y = ind (e.symm y) := fun y ↦ by rw [← hind, e.apply_symm_apply]
+      rw [hy, hy]
+      exact m.mem_graded _ _)
+    (fun y ↦ m.differential_row (e.symm y))
+
+section Reindex
+
+variable (m : RowFiniteTwistingCocycle 𝒜 d P ind) {P' : Type uP'} {ind' : P' → ℤ} (e : P ≃ P')
+  (hind : ∀ x, ind' (e x) = ind x)
+
+/-- The coefficients of a relabelled row are those of the original row. -/
+@[simp]
+theorem reindex_m_apply (y y' : P') :
+    (m.reindex e hind).m y y' = m.m (e.symm y) (e.symm y') :=
+  ofComapDomain_m_apply _ _
+
+/-- The row of `e x` in the relabelled cocycle is the row of `x` relabelled along `e`. -/
+theorem reindex_m_apply_equiv (x : P) :
+    (m.reindex e hind).m (e x) = Finsupp.mapDomain e (m.m x) := by
+  ext y
+  obtain ⟨y, rfl⟩ := e.surjective y
+  simp [Finsupp.mapDomain_apply_of_injective e.injective]
+
+/-- Relabelling a row of the relabelled cocycle back along `e.symm` recovers the original row. -/
+theorem mapDomain_symm_reindex_m (y : P') :
+    Finsupp.mapDomain e.symm ((m.reindex e hind).m y) = m.m (e.symm y) :=
+  mapDomain_ofComapDomain_m y
+
+end Reindex
 
 end Differential
 
