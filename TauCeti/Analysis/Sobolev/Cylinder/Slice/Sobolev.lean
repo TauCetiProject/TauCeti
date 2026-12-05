@@ -264,7 +264,6 @@ theorem coeFn_sliceLpEquiv (f : Lp F 2 stripMeasure) (s : ℝ) :
     coeFn_castLpₗᵢ]
 
 /-- `TauCeti.CylinderSobolev.sliceLpEquiv` preserves norms. -/
-@[simp]
 theorem norm_sliceLpEquiv (f : Lp F 2 stripMeasure) : ‖sliceLpEquiv F f‖ = ‖f‖ := by
   rw [sliceLpEquiv, ContinuousLinearEquiv.coe_restrictScalars',
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
