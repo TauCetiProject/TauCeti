@@ -61,6 +61,7 @@ most `1`. -/
 @[simp]
 theorem mem_integerValuationSubring {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
     x ∈ integerValuationSubring p ↔ ‖x‖ ≤ 1 := by
+  -- unfold the definition: `integerValuationSubring p` is `Valued.v.valuationSubring`
   change x ∈ Valued.v.valuationSubring ↔ ‖x‖ ≤ 1
   rw [Valuation.mem_valuationSubring_iff, PadicAlgCl.valuation_def, ← NNReal.coe_le_coe,
     coe_nnNorm, NNReal.coe_one]
@@ -70,6 +71,7 @@ is less than `1`. -/
 @[simp]
 theorem mem_nonunits_integerValuationSubring {p : ℕ} [Fact p.Prime] {x : PadicAlgCl p} :
     x ∈ (integerValuationSubring p).nonunits ↔ ‖x‖ < 1 := by
+  -- unfold the definition, as in `mem_integerValuationSubring`
   change x ∈ (Valued.v.valuationSubring).nonunits ↔ ‖x‖ < 1
   rw [ValuationSubring.mem_nonunits_iff,
     ← (Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one,
@@ -261,8 +263,9 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
       (b : integralClosure (𝓞 K) (AlgebraicClosure K)),
       B.valuation (algebraMap (integralClosure (𝓞 K) (AlgebraicClosure K))
         (AlgebraicClosure K) b) ≤ 1 :=
-    fun B b ↦ (B.valuation_le_one_iff _).mpr
-      (TauCeti.GaloisRep.algebraMap_mem_valuationSubring K B b)
+    fun B b ↦ B.valuation_algebraMap_integralClosure_le_one
+      (⟨(b : AlgebraicClosure K), isIntegral_trans _ b.property⟩ :
+        integralClosure ℤ (AlgebraicClosure K))
   have hQQ' : (((PadicAlgCl.integerValuationSubring p).comap e₀.toRingHom).valuation.centerIdeal
         (integralClosure (𝓞 K) (AlgebraicClosure K)) (hle _)).under (𝓞 K)
       = (A.valuation.centerIdeal (integralClosure (𝓞 K) (AlgebraicClosure K))
@@ -271,10 +274,14 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
   obtain ⟨τ, hτ⟩ := TauCeti.GaloisRep.exists_smul_eq_of_isCenteredAt
     (isCenteredAt_centerIdeal _ (hle _))
     (isCenteredAt_centerIdeal _ (hle _)) hQQ'
-  refine ⟨e₀.toRingHom.comp (τ⁻¹).toRingHom, ?_⟩
-  -- the translate of a valuation subring is its pullback along the inverse action
+  -- the embedding is `e₀` precomposed with the inverse action of `τ`, as a ring
+  -- homomorphism; the translate of a valuation subring is its pullback along that
+  -- action (`ValuationSubring.pointwise_smul_eq_comap`), and pullbacks compose
+  -- (`ValuationSubring.comap_comap`)
+  refine ⟨e₀.toRingHom.comp
+    (MulSemiringAction.toRingHom (AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K)
+      (AlgebraicClosure K) τ⁻¹), ?_⟩
   rw [hτ, ValuationSubring.pointwise_smul_eq_comap, ValuationSubring.comap_comap]
-  congr 1
 
 end ValuationSubring
 
