@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 
 /-!
-# The Jacobson radical of a one-dimensional Noetherian ring
+# The Jacobson radical of a Noetherian ring whose nonzero primes are maximal
 
 In a Noetherian ring in which every nonzero prime ideal is maximal (`Ring.DimensionLEOne`), a
 nonzero element lies in only finitely many maximal ideals: each of them is a minimal prime over the
@@ -21,16 +21,17 @@ then zero, which is how a congruence modulo every maximal ideal becomes an equal
 
 ## Main results
 
-* `TauCeti.Ring.jacobson_eq_bot_of_infinite_setOf_isMaximal`: a Noetherian ring of dimension at
-  most one with infinitely many maximal ideals has zero Jacobson radical.
+* `TauCeti.Ring.jacobson_eq_bot_of_infinite_setOf_isMaximal`: a Noetherian ring in which every
+  nonzero prime ideal is maximal, with infinitely many maximal ideals, has zero Jacobson radical.
 -/
 
 public section
 
 namespace TauCeti.Ring
 
-/-- **A Noetherian ring of dimension at most one with infinitely many maximal ideals has zero
-Jacobson radical.** A nonzero element lies in only finitely many maximal ideals, the minimal primes
+/-- **A Noetherian ring in which every nonzero prime ideal is maximal, with infinitely many maximal
+ideals, has zero Jacobson radical.** Krull dimension at most one would not suffice for rings that
+are not domains. A nonzero element lies in only finitely many maximal ideals, the minimal primes
 over the principal ideal it generates. -/
 theorem jacobson_eq_bot_of_infinite_setOf_isMaximal {A : Type*} [CommRing A] [IsNoetherianRing A]
     [_root_.Ring.DimensionLEOne A] (h : {m : Ideal A | m.IsMaximal}.Infinite) :
