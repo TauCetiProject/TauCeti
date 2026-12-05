@@ -471,9 +471,8 @@ theorem boundaryLattice_inf_orthogonal_eq_span (hdim : topologicalKrullDim X ≤
     rcases isEmpty_or_nonempty Y.support with _ | ⟨⟨η₀⟩⟩
     · simp [Subsingleton.elim c 0]
     rw [sum_mem_orthogonal_boundaryLattice_iff k hdim hY₀ hY hconn]
-    simpa only [WeilDivisor.primPart_apply, WeilDivisor.univ_gcd_support_eq_content] using
-      forall_mul_eq_iff_mem_span_div_gcd (fun η : Y.support ↦ Y η)
-        ⟨η₀, Finsupp.mem_support_iff.mp η₀.property⟩ c
+    exact WeilDivisor.forall_mul_eq_iff_mem_span_primPart
+      (Finsupp.support_nonempty_iff.mp ⟨η₀.val, η₀.property⟩) c
   refine le_antisymm (fun x ⟨hx₁, hx₂⟩ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     ⟨mem_boundaryLattice_iff.mpr ⟨_, rfl⟩, (hspan _).mpr (Submodule.mem_span_singleton_self _)⟩)
   obtain ⟨c, rfl⟩ := mem_boundaryLattice_iff.mp hx₁

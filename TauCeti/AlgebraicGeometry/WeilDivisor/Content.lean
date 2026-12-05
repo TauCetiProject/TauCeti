@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 public import Mathlib.Algebra.GCDMonoid.Finset
-public import Mathlib.Algebra.GCDMonoid.Nat
-import Mathlib.RingTheory.Int.Basic
 import TauCeti.LinearAlgebra.Span.Primitive
 
 /-!
@@ -84,6 +82,18 @@ theorem dvd_content_iff {D : WeilDivisor X} {n : ℤ} : n ∣ D.content ↔ ∀ 
 theorem content_dvd (D : WeilDivisor X) (x : X) : D.content ∣ D x :=
   dvd_content_iff.mp dvd_rfl x
 
+/-- The natural gcd of the absolute values of the coefficients of a Weil divisor, indexed by the
+support subtype, is its content. -/
+theorem natCast_univ_gcd_natAbs_support_eq_content (D : WeilDivisor X) :
+    ((Finset.univ.gcd fun x : D.support ↦ (D x).natAbs : ℕ) : ℤ) = D.content := by
+  refine Int.dvd_antisymm (Int.natCast_nonneg _) (content_nonneg D)
+    (dvd_content_iff.mpr fun x ↦ ?_) (Int.dvd_natCast.mpr (Finset.dvd_gcd fun x _ ↦
+      Int.natAbs_dvd_natAbs.mpr (content_dvd D x)))
+  by_cases hx : x ∈ D.support
+  · exact Int.natCast_dvd.mpr (Finset.gcd_dvd (f := fun x : D.support ↦ (D x).natAbs)
+      (Finset.mem_univ ⟨x, hx⟩))
+  · simp [Finsupp.notMem_support_iff.mp hx]
+
 /-- The content of a Weil divisor vanishes exactly for the zero divisor. -/
 @[simp]
 theorem content_eq_zero_iff {D : WeilDivisor X} : D.content = 0 ↔ D = 0 := by
@@ -102,6 +112,7 @@ theorem content_pos {D : WeilDivisor X} (hD : D ≠ 0) : 0 < D.content :=
   (content_nonneg D).lt_of_ne' (mt content_eq_zero_iff.mp hD)
 
 /-- The content of an integer multiple `n • D` is `|n|` times the content of `D`. -/
+@[simp]
 theorem content_zsmul (n : ℤ) (D : WeilDivisor X) : (n • D).content = |n| * D.content := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
@@ -130,6 +141,11 @@ theorem content_smul_primPart (D : WeilDivisor X) : D.content • D.primPart = D
 theorem primPart_zero : (0 : WeilDivisor X).primPart = 0 :=
   Finsupp.ext fun x ↦ by simp
 
+/-- The primitive part of a Weil divisor with content one is the divisor itself. -/
+theorem primPart_eq_self_of_content_eq_one {D : WeilDivisor X} (hD : D.content = 1) :
+    D.primPart = D :=
+  Finsupp.ext fun x ↦ by simp [hD]
+
 /-- A Weil divisor and its primitive part have the same support. -/
 @[simp]
 theorem support_primPart (D : WeilDivisor X) : D.primPart.support = D.support := by
@@ -137,6 +153,11 @@ theorem support_primPart (D : WeilDivisor X) : D.primPart.support = D.support :=
   · rw [primPart_zero]
   conv_rhs => rw [← content_smul_primPart D]
   exact (Finsupp.support_smul_eq (content_pos hD).ne').symm
+
+/-- The primitive part of a Weil divisor vanishes exactly for the zero divisor. -/
+@[simp]
+theorem primPart_eq_zero_iff {D : WeilDivisor X} : D.primPart = 0 ↔ D = 0 := by
+  rw [← Finsupp.support_eq_empty, support_primPart, Finsupp.support_eq_empty]
 
 /-- The primitive part of a nonzero Weil divisor has content one. -/
 @[simp]
@@ -156,17 +177,38 @@ theorem primPart_zsmul {n : ℤ} (hn : 0 < n) (D : WeilDivisor X) : (n • D).pr
     simp only [primPart_apply, Finsupp.smul_apply, smul_eq_mul, content_zsmul, abs_of_pos hn]
     exact Int.mul_ediv_mul_of_pos _ _ hn
 
+/-- **Uniqueness of the content and the primitive part.** A Weil divisor `D` is a positive multiple
+`m • E` of a divisor `E` with content one exactly when `m` is the content of `D` and `E` is its
+primitive part. -/
+theorem eq_zsmul_iff_eq_content_and_eq_primPart {D E : WeilDivisor X} {m : ℤ} (hm : 0 < m)
+    (hE : E.content = 1) : D = m • E ↔ m = D.content ∧ E = D.primPart := by
+  refine ⟨?_, fun ⟨hmD, hED⟩ ↦ by rw [hmD, hED, content_smul_primPart]⟩
+  rintro rfl
+  rw [content_zsmul, abs_of_pos hm, hE, mul_one, primPart_zsmul hm,
+    primPart_eq_self_of_content_eq_one hE]
+  exact ⟨rfl, rfl⟩
+
+/-- **Vectors proportional to a nonzero divisor.** A vector `c` on the support of a nonzero
+divisor `D` is proportional to the coefficients of `D`, that is `D y * c x = D x * c y` for all
+`x` and `y`, exactly when it is an integer multiple of the restriction of the primitive part
+of `D`. -/
+theorem forall_mul_eq_iff_mem_span_primPart {D : WeilDivisor X} (hD : D ≠ 0)
+    (c : D.support → ℤ) :
+    (∀ x y : D.support, D y * c x = D x * c y) ↔
+      c ∈ ℤ ∙ fun x : D.support ↦ D.primPart x := by
+  obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr hD
+  simpa only [primPart_apply, univ_gcd_support_eq_content] using
+    forall_mul_eq_iff_mem_span_div_gcd (fun x : D.support ↦ D x)
+      ⟨⟨x₀, hx₀⟩, Finsupp.mem_support_iff.mp hx₀⟩ c
+
 /-- **Divisors proportional to a nonzero divisor.** If the coefficients of `E` are proportional to
 those of a nonzero divisor `D`, that is `D y * E x = D x * E y` for all `x` and `y`, then `E` is an
 integer multiple of the primitive part of `D`. -/
 theorem exists_eq_zsmul_primPart {D E : WeilDivisor X} (hD : D ≠ 0)
     (h : ∀ x y, D y * E x = D x * E y) : ∃ t : ℤ, E = t • D.primPart := by
-  classical
   obtain ⟨x₀, hx₀⟩ := Finsupp.support_nonempty_iff.mpr hD
-  have hspan := (forall_mul_eq_iff_mem_span_div_gcd (fun x : D.support ↦ D x)
-    ⟨⟨x₀, hx₀⟩, Finsupp.mem_support_iff.mp hx₀⟩ (fun x ↦ E x)).mp fun x y ↦ h x y
-  rw [univ_gcd_support_eq_content] at hspan
-  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hspan
+  obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp
+    ((forall_mul_eq_iff_mem_span_primPart hD fun x ↦ E x).mp fun x y ↦ h x y)
   refine ⟨t, Finsupp.ext fun x ↦ ?_⟩
   by_cases hx : x ∈ D.support
   · simpa only [Pi.smul_apply, Finsupp.smul_apply, primPart_apply] using
