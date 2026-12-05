@@ -19,6 +19,15 @@ that divisibility, and it is what recovers the group-theoretic hypothesis from a
 that some other construction supplied. The additive form is the same statement, through
 `AddMonoid.exponent_additive`.
 
+In the other direction, `Additive.zmodModule` is `AddCommGroup.zmodModule` for the additive copy
+of a commutative group written multiplicatively: it builds the module structure from the
+hypothesis `x ^ n = 1`.
+
+## Main definitions
+
+* `Additive.zmodModule`: the `ZMod n`-module structure on the additive copy of a commutative group
+  in which `x ^ n = 1` for all `x`.
+
 ## Main results
 
 * `TauCeti.exponent_dvd_of_module_zmod`: a commutative monoid whose additive copy is a
@@ -26,6 +35,14 @@ that some other construction supplied. The additive form is the same statement, 
 -/
 
 public section
+
+/-- The `ZMod n`-module structure on the additive copy `Additive G` of a commutative group `G` in
+which `x ^ n = 1` for all `x`. It is `AddCommGroup.zmodModule` for `Additive G`; for `n = 0` there
+is no condition, and it is the structure of `ℤ`-module.
+See note [reducible non-instances]. -/
+abbrev Additive.zmodModule {n : ℕ} {G : Type*} [CommGroup G] (h : ∀ x : G, x ^ n = 1) :
+    Module (ZMod n) (Additive G) :=
+  AddCommGroup.zmodModule fun x ↦ by rw [← ofMul_toMul x, ← ofMul_pow, h, ofMul_one]
 
 namespace TauCeti
 

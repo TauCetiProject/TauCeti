@@ -54,6 +54,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.mem_normalCore_iff`, `AddSubgroup.mem_normalCore_iff`: an element lies in the normal
+  core of `H` if and only if all its conjugates lie in `H`.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
@@ -403,6 +405,15 @@ theorem _root_.Subgroup.map_inf_comap {N : Type*} [Group N]
   apply SetLike.coe_injective
   simp only [Subgroup.coe_map, Subgroup.coe_inf, Subgroup.coe_comap]
   exact Set.image_inter_preimage f H K
+
+/-- An element lies in the normal core of a subgroup `H` if and only if all its conjugates lie in
+`H`. -/
+@[to_additive /-- An element lies in the normal core of an additive subgroup `H` if and only if all
+its conjugates lie in `H`. -/]
+theorem _root_.Subgroup.mem_normalCore_iff {H : Subgroup G} {g : G} :
+    g ∈ H.normalCore ↔ ∀ k : G, k * g * k⁻¹ ∈ H :=
+  -- This is the definition of the carrier of `Subgroup.normalCore`.
+  Iff.rfl
 
 /-- The normal core of `f⁻¹(B)` is the preimage of the normal core of `B` as soon as every element
 of the target is `f x * b` with `b` in the normalizer of `B`. -/
