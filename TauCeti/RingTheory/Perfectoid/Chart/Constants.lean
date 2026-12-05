@@ -51,7 +51,8 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
   evaluation formula, and its injectivity when `A♭` is a domain, `f ≠ 0`, and `(p : A)` is not
   nilpotent.
 * `TauCeti.Perfectoid.Chart.exists_thetaConst_lift`, `thetaConstLift`,
-  `thetaConstLift_comp_apply`, `thetaConstLift_comp`, `thetaConstLift_injective`: existence of the
+  `thetaConstLift_comp_apply`, `thetaConstLift_comp`, `eq_thetaConstLift`,
+  `thetaConstLift_injective`: existence of the
   range witness when `A♭` is a domain, `f ≠ 0`, `K` is algebraically closed, `L` is a domain, and
   `ι` and `j ∘ θ|_Λ` agree on `ℤ_p` via `ψ : ℤ_[p] →+* K`; the resulting lift `thetaConstLift`
   across `ι : K →+* L`; and its injectivity when `A♭` is a domain, `f ≠ 0`, and
@@ -163,6 +164,13 @@ theorem thetaConstLift_comp_apply (c : 𝕎 𝔽_[A, p, f]) :
 @[simp]
 theorem thetaConstLift_comp : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
   (j.comp (thetaConst p A f)).codRestrictOfInjective_comp ι ι.injective h
+
+/-- Uniqueness of `thetaConstLift`: any ring homomorphism `φ : W(𝔽_[A, p, f]) →+* K` satisfying
+`ι.comp φ = j.comp (thetaConst p A f)` equals `thetaConstLift ι j h`. -/
+theorem eq_thetaConstLift (φ : 𝕎 𝔽_[A, p, f] →+* K)
+    (hφ : ι.comp φ = j.comp (thetaConst p A f)) :
+    φ = thetaConstLift ι j h :=
+  RingHom.eq_codRestrictOfInjective _ ι ι.injective h φ hφ
 
 /-- The lifted map `thetaConstLift : W(𝔽_[A, p, f]) →+* K` is injective when `A♭` is a domain,
 `f ≠ 0`, and `(p : K)` is not nilpotent. -/
