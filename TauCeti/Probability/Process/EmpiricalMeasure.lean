@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Function.L1Space.SigmaFinite
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
@@ -419,11 +420,13 @@ theorem exp_card_mul_integral_empiricalMeasureOfFintype {x : κ → α} {f : α 
 
 /-- If `exp ∘ f` is integrable, the exponential of `card κ` times the empirical average of `f` is
 integrable for the product measure `μ ^ κ`. -/
-theorem integrable_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α} [SigmaFinite μ]
+theorem integrable_exp_card_mul_integral_empiricalMeasureOfFintype {μ : Measure α}
     {f : α → ℝ} (hf : StronglyMeasurable f) (hexp : Integrable (fun y ↦ Real.exp (f y)) μ) :
     Integrable (fun x : κ → α ↦
       Real.exp (Fintype.card κ * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)))
       (Measure.pi fun _ ↦ μ) := by
+  have : SigmaFinite μ :=
+    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
   simp_rw [exp_card_mul_integral_empiricalMeasureOfFintype hf]
   exact .fintype_prod fun _ ↦ hexp
 
@@ -445,15 +448,8 @@ theorem measure_pi_le_integral_empiricalMeasureOfFintype_le (μ : Measure α) {f
     (hL : ∫ y, Real.exp (f y) ∂μ ≤ Real.exp L) (b : ℝ) :
     Measure.pi (fun _ : κ ↦ μ) {x | b ≤ ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α)} ≤
       ENNReal.ofReal (Real.exp (Fintype.card κ * (L - b))) := by
-  -- `μ` is σ-finite: the sets `{exp f ≥ (k + 1)⁻¹}` have finite measure and cover `α`.
-  have : SigmaFinite μ := by
-    refine Measure.sigmaFinite_of_countable (S := Set.range fun k : ℕ ↦
-      {y | 1 / ((k : ℝ) + 1) ≤ ‖Real.exp (f y)‖}) (Set.countable_range _) ?_ ?_
-    · rintro _ ⟨k, rfl⟩
-      exact hexp.measure_norm_ge_lt_top Nat.one_div_pos_of_nat
-    · refine Set.sUnion_eq_univ_iff.2 fun y ↦ ?_
-      obtain ⟨k, hk⟩ := exists_nat_one_div_lt (Real.exp_pos (f y))
-      exact ⟨_, ⟨k, rfl⟩, by simpa [abs_of_pos (Real.exp_pos _)] using hk.le⟩
+  have : SigmaFinite μ :=
+    hexp.sigmaFinite_of_ae_ne_zero (.of_forall fun y ↦ (Real.exp_pos (f y)).ne')
   set P := Measure.pi fun _ : κ ↦ μ
   set N : ℝ := (Fintype.card κ : ℝ)
   set g : (κ → α) → ℝ := fun x ↦

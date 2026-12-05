@@ -226,10 +226,11 @@ private theorem empiricalLaw_lt_measure_le (μ : Measure E) [IsProbabilityMeasur
   calc s = d * (s / d) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_right h.le hsd.le
 
-/-- The inverse speed `(n + 1)⁻¹`, computed in `ℝ≥0`, has real value `(n + 1)⁻¹`. -/
-private theorem coe_inv_natCast_add_one (n : ℕ) :
-    ((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) = ((n : ℝ) + 1)⁻¹ := by
-  simp only [NNReal.coe_inv, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
+/-- Dividing by the inverse speed `(n + 1)⁻¹` is multiplying by `n + 1`. -/
+private theorem div_coe_inv_natCast_add_one (x : ℝ) (n : ℕ) :
+    x / ((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) = ((n : ℝ) + 1) * x := by
+  push_cast
+  rw [div_inv_eq_mul, mul_comm]
 
 /-- The inverse speed `(n + 1)⁻¹` tends to `0`. -/
 private theorem tendsto_natCast_add_one_inv :
@@ -310,8 +311,7 @@ theorem isExponentiallyTight_empiricalLaw_of_isTightMeasureSet (μ : Measure E)
   have hle (n : ℕ) : empiricalLaw μ n Kᶜ ≤
       2 * (ENNReal.ofReal (Real.exp (-a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0))) * 1) := by
     have hexp : -(((n : ℝ) + 1) * a) = -a / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) := by
-      rw [coe_inv_natCast_add_one, div_inv_eq_mul]
-      ring
+      rw [div_coe_inv_natCast_add_one, mul_neg]
     rw [mul_one, ← hexp]
     exact hKn n
   calc limsup (fun n : ℕ ↦ (((((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) : ℝ) : EReal) *
@@ -369,7 +369,8 @@ private theorem neg_div_le_coe_mul_log_empiricalLaw (μ : Measure E) [IsProbabil
     rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.cast_succ]
   rw [Real.exp_neg, Real.exp_log hp, sub_mul, inv_mul_cancel₀ hp.ne', one_mul] at hreal
   rw [ENNReal.log_pos_real hp0 (measure_ne_top _ _), ← measureReal_def, ← EReal.coe_mul,
-    EReal.coe_le_coe_iff, div_le_iff₀ hq, coe_inv_natCast_add_one]
+    EReal.coe_le_coe_iff, div_le_iff₀ hq]
+  push_cast
   have hlog : -((n + 1) * (klDiv (ν : Measure E) μ).toReal + 1) ≤
       Q.real U * Real.log (P.real U) := by
     nlinarith
@@ -435,14 +436,14 @@ private theorem lintegral_exp_integral_empiricalLaw (μ : Measure E) [IsFiniteMe
   have hsum (x : Fin (n + 1) → E) : (∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E)) /
       (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0) =
         Fintype.card (Fin (n + 1)) * ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure E) := by
-    rw [coe_inv_natCast_add_one, div_inv_eq_mul, mul_comm, Fintype.card_fin, Nat.cast_succ]
+    rw [div_coe_inv_natCast_add_one, Fintype.card_fin, Nat.cast_succ]
   rw [empiricalLaw_def, lintegral_map hm measurable_empiricalMeasureOfFintype]
   simp_rw [hsum]
   -- The real identity `(∫ exp f dμ) ^ (n + 1) = exp (log (∫ exp f dμ) / ε)`.
   have hpow : (∫ x, Real.exp (f x) ∂μ) ^ Fintype.card (Fin (n + 1)) =
       Real.exp (Real.log (∫ x, Real.exp (f x) ∂μ) / (((n : ℝ≥0) + 1)⁻¹ : ℝ≥0)) := by
-    rw [coe_inv_natCast_add_one, div_inv_eq_mul, Fintype.card_fin, ← Real.rpow_natCast,
-      Real.rpow_def_of_pos (integral_exp_pos hexp), Nat.cast_succ]
+    rw [div_coe_inv_natCast_add_one, Fintype.card_fin, ← Real.rpow_natCast,
+      Real.rpow_def_of_pos (integral_exp_pos hexp), Nat.cast_succ, mul_comm]
   rw [← ofReal_integral_eq_lintegral_ofReal
     (integrable_exp_card_mul_integral_empiricalMeasureOfFintype hf hexp)
     (ae_of_all _ fun x ↦ (Real.exp_pos _).le),
