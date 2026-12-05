@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
 
 /-!
 # Principal congruence levels form a basis of neighbourhoods of `1` in `GL_n(𝔸_f)`
@@ -88,12 +89,11 @@ theorem hasBasis_nhds_one_map_ker_integralGL_natCast [CharZero R] [Ring.HasFinit
       ((Matrix.GeneralLinearGroup.map (n := ι)
         (Ideal.Quotient.mk (completedIdeal K (Ideal.span {(M : R)})))).ker.map
           (integralGL K ι) : Set (GL ι 𝔸ᶠ[R, K])) := by
-  refine (hasBasis_nhds_one_map_ker_integralGL K ι).to_hasBasis (fun N hN ↦ ?_) fun M hM ↦ ?_
-  · -- A nonzero ideal `N` contains its absolute norm `[R : N]`, a positive integer.
-    refine ⟨Ideal.absNorm N, Ideal.absNorm_eq_zero_iff.not.mpr hN, Subgroup.map_mono ?_⟩
-    exact Matrix.GeneralLinearGroup.ker_map_quotientMk_mono
-      (completedIdeal_mono K ((Ideal.span_singleton_le_iff_mem N).mpr (Ideal.absNorm_mem N)))
-  · exact ⟨Ideal.span {(M : R)}, by simpa using hM, le_rfl⟩
+  have h := (GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk ι
+    (by simpa only [← completedIdeal_span_natCast (R := R) (K := K)] using
+      hasBasis_nhds_zero_span_natCast (R := R) (K := K))).map (integralGL K ι)
+  rw [(isOpenEmbedding_integralGL K ι).map_nhds_eq, map_one] at h
+  simpa only [Subgroup.coe_map] using h
 
 /-- **The principal levels `K(N)` form a basis of neighbourhoods of `1` in `GL_n(𝔸_f)`**, as `N`
 runs over the nonzero ideals of `R`. -/
