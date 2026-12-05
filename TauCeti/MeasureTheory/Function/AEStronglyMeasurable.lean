@@ -36,6 +36,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
   inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
   `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
+- `MeasureTheory.AEStronglyMeasurable.indicator'`: extending an `AEStronglyMeasurable[m]`
+  function by zero outside an `m`-measurable set, for an arbitrary measurable space `m`.
 - `MeasureTheory.aestronglyMeasurable_of_forall_restrict`: on a σ-finite measure space, a function
   that is a.e. strongly measurable on every measurable set of finite measure is a.e. strongly
   measurable.
@@ -230,6 +232,17 @@ theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : Measura
     · exact hm.tendsto_approx t
   · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
     simp [← ht, hi]
+
+/-- Extending an `AEStronglyMeasurable[m]` function by zero outside an `m`-measurable set gives
+an `AEStronglyMeasurable[m]` function, for an arbitrary measurable space `m` on `α`, unrelated to
+the measure's ambient σ-algebra `m₀`. Mathlib's `AEStronglyMeasurable.indicator` covers only the
+`m = m₀` case. -/
+theorem AEStronglyMeasurable.indicator' {α γ : Type*} {m m₀ : MeasurableSpace α}
+    {μ : Measure[m₀] α} [TopologicalSpace γ] [Zero γ] {f : α → γ}
+    (hf : AEStronglyMeasurable[m] f μ) {s : Set α} (hs : MeasurableSet[m] s) :
+    AEStronglyMeasurable[m] (s.indicator f) μ :=
+  ⟨s.indicator (hf.mk f), hf.stronglyMeasurable_mk.indicator hs,
+    hf.ae_eq_mk.mono fun x hx ↦ by simp only [Set.indicator, hx]⟩
 
 open scoped ENNReal in
 /-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
