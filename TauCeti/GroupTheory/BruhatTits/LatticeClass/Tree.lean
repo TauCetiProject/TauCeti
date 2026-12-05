@@ -101,7 +101,7 @@ private theorem reachable_mk_of_le (n : ℕ) {L M : fullLattices O K V}
       have hM𝔪 : (M : Submodule O V) ≤ π • (L : Submodule O V) :=
         (le_sup_left.trans h𝔪L'.ge).trans_eq (h𝔪 _)
       rw [← mk_smul π⁻¹ M]
-      refine ih ?_ ?_
+      refine ih ?_ ?_ <;> rw [SubMulAction.val_smul]
       · exact Submodule.le_pointwise_smul_iff.1 hM𝔪
       · have : π • (maximalIdeal O ^ n • (L : Submodule O V)) ≤ M := by
           rwa [← h𝔪, ← Submodule.mul_smul, ← pow_succ']
@@ -134,6 +134,7 @@ theorem graph_connected [FiniteDimensional K V] : (graph O K V).Connected := by
     ((π ^ n • M : fullLattices O K V) : Submodule O V)
     (Submodule.IsLattice.fg K (L : Submodule O V))
   rw [← mk_smul (π ^ n) M]
+  rw [← SubMulAction.val_smul] at hn
   exact reachable_mk_of_le k hn hk
 
 end Connected
@@ -175,7 +176,7 @@ private theorem exists_lt_of_isChain_edges (hV : Module.finrank K V ≤ 2)
       obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
       refine fun h => hu ?_
       rw [← hL, ← hL'', ← mk_smul π L]
-      exact congrArg mk (Subtype.ext ((h𝔪 _).symm.trans h))
+      exact congrArg mk (Subtype.ext (by rw [SubMulAction.val_smul, ← h𝔪]; exact h))
     obtain ⟨e, f, hef⟩ := Submodule.IsFullLattice.exists_span_pair_eq K (L' : Submodule O V) hV
     exact (le_inf hM hML'').trans (IsLocalRing.inf_le_maximalIdeal_smul hef
       (smul_mono_right _ hL'L.le) h𝔪L h₁.le h₂ hne)
