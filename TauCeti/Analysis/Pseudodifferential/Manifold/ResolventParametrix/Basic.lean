@@ -73,9 +73,12 @@ Seeley's parametrix of `P' - z` then gives the same identities, in one chart
 manifold (`TauCeti.exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add`), on
 every open set `Λ` of spectral parameters in a half plane `Re z ≤ r₀`, for some `r₀ > 0` depending
 on `D`. Such a `Λ` can be a neighbourhood of the closed negative real axis, so `B t` is defined and
-the remainder gains `N` orders uniformly in all `t ≥ 0`, `t = 0` included. Using these in the
-resolvent integral still needs `B t` and the remainder `R t` to be extended from smooth functions
-to bounded operators on `L²(M)`, with measurable dependence on `t`.
+the remainder gains `N` orders uniformly in all `t ≥ 0`, `t = 0` included. The extension of
+`B t` and of the remainder `R t` to bounded operators on the Sobolev scale, and the resulting
+description of `A^{-σ}` by Balakrishnan's integral, are
+`TauCeti.exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add` and
+`TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`
+(`ResolventParametrix/NegativePower.lean`).
 
 ## Main results
 
