@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 
 /-!
 # First-order operators on `Lᵖ` jets
@@ -55,10 +56,10 @@ and `‖C‖` (`TauCeti.norm_le_norm_firstOrderJetCoeff_left`,
 `‖A - A'‖ + ‖C - C'‖` when `A` and `C` are replaced by `A'` and `C'`
 (`TauCeti.norm_firstOrderJetCoeff_sub_le`; for `A = A'`,
 `TauCeti.norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le`), and which depends continuously on
-`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded continuous
-coefficients along an almost everywhere strongly measurable map, the field
-`(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
-(`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
+`A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). Composed with bounded coefficients,
+continuous on a set carrying almost all of the measure, along an almost everywhere strongly
+measurable map, the field `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for
+essentially bounded `b` (`TauCeti.memLp_top_firstOrderJetCoeff_flip_add`).
 
 The Sobolev spaces on the cylinder (with the strip measure) and on conformally weighted domains
 of the plane (with Lebesgue measure restricted to the domain) both realize first-order operators
@@ -492,14 +493,16 @@ theorem continuousAt_firstOrderJetCoeff {X : Type*} [TopologicalSpace X] {A C : 
     ContinuousAt (fun x ↦ firstOrderJetCoeff (A x) (C x)) x :=
   (continuousAt_const.add (hA.clm_comp continuousAt_const)).add (hC.clm_comp continuousAt_const)
 
-/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `J` be bounded
-and continuous, and `J'`, `G'` bounded and continuous, along an almost everywhere strongly
-measurable map `u`. For an essentially bounded, almost everywhere strongly measurable `b`, the
-coefficient field `z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
-theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)}
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
-    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : Continuous (Function.uncurry J))
-    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+/-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry
+almost all of `μ`, let `J` be bounded, and `J'`, `G'` bounded, all three continuous in `(z, y)` on
+`U × V`, along an almost everywhere strongly measurable map `u`. For an essentially bounded, almost
+everywhere strongly measurable `b`, the coefficient field
+`z ↦ (J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞`. -/
+theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
+    (hU : ∀ᵐ z ∂μ, z ∈ U) {J : ℝ × ℝ → V → V →L[ℝ] V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJc : ContinuousOn (Function.uncurry J) (U ×ˢ Set.univ))
+    (hJ'c : ContinuousOn (Function.uncurry J') (U ×ˢ Set.univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ Set.univ))
     {u b : ℝ × ℝ → V} (hu : AEStronglyMeasurable u μ)
     (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
     (hJC : ∀ z y, ‖J z y‖ ≤ C) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
@@ -512,13 +515,15 @@ theorem memLp_top_firstOrderJetCoeff_flip_add {μ : Measure (ℝ × ℝ)}
         continuous_fst.continuousAt
         ((((ContinuousLinearMap.flipₗᵢ ℝ V V V).continuous.comp continuous_snd.fst.fst).clm_apply
           continuous_snd.fst.snd).add continuous_snd.snd).continuousAt
-    have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V) (hΦc : Continuous (Function.uncurry Φ)) :
+    have hUu : ∀ᵐ z ∂μ, (z, u z) ∈ U ×ˢ Set.univ := hU.mono fun _ hz ↦ ⟨hz, Set.mem_univ _⟩
+    have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V)
+        (hΦc : ContinuousOn (Function.uncurry Φ) (U ×ˢ Set.univ)) :
         AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
-      hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
+      hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu
     -- Elaborate the composite before matching it with the goal: unifying the goal with an
     -- unknown composition `?g ∘ ?f` times out.
     exact (hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
-      ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)).prodMk hb
+      ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu) hUu).prodMk hb
         |>.prodMk (hy G' hG'c))) :)
   · filter_upwards [hbB] with z hz
     refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
