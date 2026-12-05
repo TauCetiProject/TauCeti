@@ -16,6 +16,7 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
 import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -77,6 +78,8 @@ module has a maximal proper subobject.
   finitely generated module is coatomic.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
+* `TauCeti.ModCat.Submodule.simple_cokernel_ι_of_isCoatom`: the quotient by a maximal submodule
+  is simple.
 
 ## References
 
@@ -528,6 +531,25 @@ theorem isAtomic_of_forall_exists_simple
   rw [orderIsoSubobject_symm_apply, ← le_mk_ι_iff]
   exact Subobject.mk_le_mk_of_comm S.arrow rfl
 
+/-- The quotient of `F` by a submodule `N` is zero exactly when `N` is all of `F`. -/
+@[simp]
+theorem isZero_cokernel_ι_iff {N : Submodule F} : IsZero (cokernel N.ι) ↔ N = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · rw [← N.range_ι, range_eq_top_iff]
+    exact Preadditive.epi_of_isZero_cokernel N.ι h
+  · have : Epi N.ι := (range_eq_top_iff _).1 (by rw [N.range_ι, hN])
+    exact isZero_cokernel_of_epi N.ι
+
+/-- A map into `F` whose range lies in a submodule `N` vanishes in the quotient of `F` by `N`. -/
+theorem comp_cokernel_π_eq_zero_of_range_le {A : ModCat.{w} C} {N : Submodule F} {f : A ⟶ F}
+    (h : range f ≤ N) : f ≫ cokernel.π N.ι = 0 := by
+  rw [← N.lift_ι f h, Category.assoc, cokernel.condition, comp_zero]
+
+/-- **The quotient by a maximal submodule is simple.** -/
+theorem simple_cokernel_ι_of_isCoatom {N : Submodule F} (hN : IsCoatom N) :
+    Simple (cokernel N.ι) :=
+  simple_cokernel_of_isCoatom N.ι ((OrderIso.isCoatom_iff (orderIsoSubobject F) N).2 hN)
+
 /-- For a colimiting cofan, the range of a map from its vertex is the supremum of the ranges of
 its composites with the injections. -/
 theorem range_cofan {ι : Type*} {B : ι → ModCat.{w} C} {c : Cofan B}
@@ -841,13 +863,18 @@ theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.ob
   rw [← (range_eq_top_iff q).2 this]
   exact isCompactElement_range_sigma_preadditiveYoneda q
 
+/-- The whole module is compact in the submodule lattice of a finitely generated module. -/
+theorem isCompactElement_top_of_isFinitelyGeneratedFunctor
+    (hM : IsFinitelyGeneratedFunctor M.obj) : IsCompactElement (⊤ : Submodule M) := by
+  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
+  exact isCompactElement_top p
+
 /-- **The submodule lattice of a finitely generated module is coatomic**: `⊤` is compact
 (`Submodule.isCompactElement_top`), so Zorn's lemma applies through
 `CompleteLattice.coatomic_of_top_compact`. -/
 theorem isCoatomic_of_isFinitelyGeneratedFunctor (hM : IsFinitelyGeneratedFunctor M.obj) :
-    IsCoatomic (Submodule M) := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  exact CompleteLattice.coatomic_of_top_compact (isCompactElement_top p)
+    IsCoatomic (Submodule M) :=
+  CompleteLattice.coatomic_of_top_compact (isCompactElement_top_of_isFinitelyGeneratedFunctor hM)
 
 end Submodule
 
