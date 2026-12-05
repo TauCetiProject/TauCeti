@@ -335,6 +335,17 @@ lemma arbitraryBaseSerreCohomologySpectralSequenceMapOver_comp {E'' : _root_.Top
     ← _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq (sigmaCWApproximationMap B) hf hf']
   rw [filteredSpaceCohomologySpectralSequenceMap_comp]
 
+/-- The map `ΓB ×_B E ⟶ ΓB ×_B E'` induced by a map over `B` carries the preimage of each skeleton
+of `ΓB` in `ΓB ×_B E` into its preimage in `ΓB ×_B E'`, since it commutes with the projections to
+`ΓB`. -/
+lemma mapsTo_preimageSkeleton_pullbackMapOfCompEq (hf : f ≫ p' = p) (q : ℤ) :
+    MapsTo (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
+      (preimageSkeleton univ (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p) q)
+      (preimageSkeleton univ (_root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') q) :=
+  mapsTo_preimageSkeleton (f' := _root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') _
+    (fun x ↦ ConcreteCategory.congr_hom
+      (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x) q
+
 /-- **The morphism of spectral objects of the cohomological Serre spectral sequences over an
 arbitrary base induced by a map over `B`**: the morphism of spectral objects of the filtrations of
 `ΓB ×_B E'` and `ΓB ×_B E` by the preimages of the skeleta of `ΓB`, induced by pulling back
@@ -348,10 +359,30 @@ abbrev arbitraryBaseSerreCohomologySpectralObjectMapOver (hf : f ≫ p' = p) :
       p.arbitraryBaseSerreCohomologySpectralObject R k M :=
   filteredSpaceCohomologySpectralObjectMap (ModuleCat.of R R) k M
     (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
-    (mapsTo_preimageSkeleton (f' := _root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') _
-      fun x ↦ ConcreteCategory.congr_hom
-        (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x)
+    (mapsTo_preimageSkeleton_pullbackMapOfCompEq hf)
     (monotone_preimageSkeleton _) (monotone_preimageSkeleton _)
+
+/-- The identity of `E` induces the identity of the spectral object of the cohomological Serre
+spectral sequence over an arbitrary base. -/
+@[simp]
+lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_id :
+    arbitraryBaseSerreCohomologySpectralObjectMapOver R k M (f := 𝟙 E) (Category.id_comp p) =
+      𝟙 _ := by
+  simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    _root_.TopCat.pullbackMapOfCompEq_id, filteredSpaceCohomologySpectralObjectMap_id]
+
+/-- Composites of maps over `B` induce composites of morphisms of spectral objects of the
+cohomological Serre spectral sequences over an arbitrary base, in the opposite order. -/
+@[reassoc]
+lemma arbitraryBaseSerreCohomologySpectralObjectMapOver_comp {E'' : _root_.TopCat.{u}}
+    {p'' : E'' ⟶ B} {f' : E' ⟶ E''} (hf : f ≫ p' = p) (hf' : f' ≫ p'' = p') :
+    arbitraryBaseSerreCohomologySpectralObjectMapOver R k M (f := f ≫ f')
+        (by rw [Category.assoc, hf', hf]) =
+      arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf' ≫
+        arbitraryBaseSerreCohomologySpectralObjectMapOver R k M hf := by
+  simp only [arbitraryBaseSerreCohomologySpectralObjectMapOver,
+    ← _root_.TopCat.pullbackMapOfCompEq_comp_pullbackMapOfCompEq (sigmaCWApproximationMap B) hf hf']
+  rw [filteredSpaceCohomologySpectralObjectMap_comp]
 
 /-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
 pages with the pages of the spectral sequences of the spectral objects, the morphism of
@@ -393,9 +424,7 @@ theorem arbitraryBaseSerreCohomologyAbutmentIso_hom_naturality (hp : serreFibrat
   -- pullbacks.
   have e := filteredSpaceCohomologyAbutmentIso_hom_naturality (ModuleCat.of R R) k M
     (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
-    (mapsTo_preimageSkeleton (f' := _root_.TopCat.pullbackFst (sigmaCWApproximationMap B) p') _
-      fun x ↦ ConcreteCategory.congr_hom
-        (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x)
+    (mapsTo_preimageSkeleton_pullbackMapOfCompEq hf)
     (monotone_preimageSkeleton (C := univ) _) (monotone_preimageSkeleton (C := univ) _) n
   -- Each abutment isomorphism is the abutment isomorphism of the filtration of the pullback,
   -- followed by the inverse of the map induced by the projection of the pullback to the total

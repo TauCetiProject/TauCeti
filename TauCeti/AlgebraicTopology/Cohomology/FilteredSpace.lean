@@ -953,6 +953,35 @@ abbrev filteredSpaceCohomologySpectralObjectMap :
     (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
     fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1))
 
+/-- The identity of a filtered space induces the identity of the spectral object of its
+cohomology. -/
+@[simp]
+lemma filteredSpaceCohomologySpectralObjectMap_id
+    (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
+    filteredSpaceCohomologySpectralObjectMap R k M (𝟙 Y) h hX hX = 𝟙 _ := by
+  -- The pullback along the identity is the identity of the cochains.
+  rw [filteredSpaceCohomologySpectralObjectMap, CochainComplex.filtrationFunctorMap_congr
+    (f' := 𝟙 _) (by rw [TopCat.singularCochainComplexMap_id, extendMap_id]),
+    CochainComplex.filtrationFunctorMap_id, CochainComplex.spectralObjectMap_id]
+
+/-- A composite of maps of filtered spaces induces the composite of the morphisms of spectral
+objects of their cohomology, in the opposite order. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralObjectMap_comp (g' : Y' ⟶ Y'')
+    (hg' : ∀ q, Set.MapsTo g' (X' q) (X'' q)) (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) :
+    filteredSpaceCohomologySpectralObjectMap R k M (g ≫ g') hgg' hX hX'' =
+      filteredSpaceCohomologySpectralObjectMap R k M g' hg' hX' hX'' ≫
+        filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX' := by
+  -- Pulling back along `g ≫ g'` is pulling back along `g'` and then along `g`.
+  rw [filteredSpaceCohomologySpectralObjectMap, CochainComplex.filtrationFunctorMap_congr
+    (f' := extendMap (TopCat.singularCochainComplexMap g') ComplexShape.embeddingUpNat ≫
+      extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
+    (by rw [TopCat.singularCochainComplexMap_comp, extendMap_comp]),
+    CochainComplex.filtrationFunctorMap_comp _ _
+      (fun t ↦ factors_singularCochainFiltration R k M g' hg' (-t - 1))
+      (fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1)),
+    CochainComplex.spectralObjectMap_comp]
+
 /-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
 pages with the pages of the spectral sequences of the spectral objects, the morphism
 `TauCeti.filteredSpaceCohomologySpectralSequenceMap` is, on page `r` at `(p, q)`, the morphism of
@@ -982,14 +1011,8 @@ theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
     ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
         (filteredSpaceCohomologyAbutmentIso R k M hX n).hom =
-      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n := by
-  rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
-  -- The homology objects of the extended complexes carry `HasHomology` instances that `rw` does
-  -- not identify, so the square is assembled as a term.
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
-    (CochainComplex.spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom
-      _ _ _)).trans <| (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·)
-      (extendHomologyIso_hom_naturality _ _ _)).trans (Category.assoc _ _ _).symm
+      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n :=
+  CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end Naturality
 
