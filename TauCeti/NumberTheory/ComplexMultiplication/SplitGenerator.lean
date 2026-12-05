@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
-public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ComplexEmbedding
-import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Norm.Basic
-import TauCeti.NumberTheory.NumberField.Quadratic.Norm
+import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Ideal
 import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
 
 /-!
@@ -22,17 +20,18 @@ import TauCeti.NumberTheory.NumberField.Quadratic.Prime.Decomposition
 
 For a prime `d ≡ 3 (mod 4)` and a prime `p` splitting in `K = ℚ(√-d)` (`legendreSym d p = 1`),
 constructs `α ∈ TauCeti.QuadraticOrder.complexOrder (-d)` with `α * conj α = p ^ h` (`h ≠ 0`)
-and `v (conj α) = 1` for any valuation `v : Valuation ℂ Γ₀` with `v p < 1`
-(`TauCeti.ComplexMultiplication.exists_mul_conj_eq_pow_of_valuation`), plus the ultrametric
-`ℚ_[p]`-algebra corollary (`TauCeti.ComplexMultiplication.exists_mul_conj_eq_pow`).
+and `v (conj α) = 1` for a given valuation `v : Valuation ℂ Γ₀`
+(`TauCeti.ComplexMultiplication.exists_mul_conj_eq_pow_of_valuation`), plus the corollary
+`‖ι (conj α)‖ = 1` for a ring homomorphism `ι` from `ℂ` to an ultrametric normed field such as
+`ℂ_[p]` (`TauCeti.ComplexMultiplication.exists_mul_conj_eq_pow`).
 
 ## Provenance
 
 Adapted and generalized from `New.QuadField.star_ne_of_chiK_eq_one` and
 `New.exists_mul_conj_eq_pow` in `grh/src/Lib/CM/FormalGroup/PrimeNotation.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized to any prime `d ≡ 3 (mod 4)` with `legendreSym d p = 1` and any valuation
-`Valuation ℂ Γ₀`.
+generalized to any prime `d ≡ 3 (mod 4)` with `legendreSym d p = 1`, any valuation
+`Valuation ℂ Γ₀` and any ultrametric normed field in place of `ℂ_[p]`.
 -/
 
 public section
@@ -40,30 +39,6 @@ public section
 open NumberField Polynomial QuadraticAlgebra
 
 namespace TauCeti.ComplexMultiplication
-
-private theorem map_conj_span_halfGen {D r : ℤ} {p : ℕ} [Fact (¬ IsSquare D)] (hD4 : D % 4 = 1) :
-    let hmin := minpoly_integralSqrt_omega (d := D)
-    let hgen := adjoin_integralSqrt_omega (d := D)
-    (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)), halfGen hmin hD4 - r}).map
-      (ringOfIntegersQuadraticConj hmin hgen) =
-      Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (D : ℚ) 0)), halfGen hmin hD4 - (1 - r : ℤ)} := by
-  intro hmin hgen
-  have hη : ringOfIntegersQuadraticConj hmin hgen (halfGen hmin hD4) = 1 - halfGen hmin hD4 := by
-    apply RingOfIntegers.ext
-    have h2 := congrArg (quadraticConj hmin hgen) (coe_halfGen hmin hD4)
-    simp only [map_div₀, map_add, map_one, map_ofNat, quadraticConj_gen] at h2
-    rw [coe_ringOfIntegersQuadraticConj, h2,
-      show ((1 - halfGen hmin hD4 : 𝓞 _) : QuadraticAlgebra ℚ (D : ℚ) 0) =
-        1 - (halfGen hmin hD4 : QuadraticAlgebra ℚ (D : ℚ) 0) from map_sub (algebraMap _ _) 1 _,
-      coe_halfGen]; ring
-  rw [Ideal.map_span, Set.image_pair, map_natCast, map_sub, map_intCast, hη]
-  refine le_antisymm (Ideal.span_le.mpr ?_) (Ideal.span_le.mpr ?_) <;> rintro _ (rfl | rfl)
-  · exact Ideal.subset_span (Or.inl rfl)
-  · rw [show (1 : _) - halfGen hmin hD4 - r = -(halfGen hmin hD4 - (1 - r : ℤ)) by
-      push_cast; ring]; exact neg_mem (Ideal.subset_span (Or.inr rfl))
-  · exact Ideal.subset_span (Or.inl rfl)
-  · rw [show halfGen hmin hD4 - (1 - r : ℤ) = -(1 - halfGen hmin hD4 - r) by push_cast; ring]
-    exact neg_mem (Ideal.subset_span (Or.inr rfl))
 
 private theorem exists_pow_span_of_split {d p : ℕ} {D : ℤ} [Fact d.Prime] [Fact p.Prime]
     [Fact (¬ IsSquare D)] (hD : D = -(d : ℤ)) (hd : d % 4 = 3) (hp : legendreSym d p = 1)
@@ -93,36 +68,31 @@ private theorem exists_pow_span_of_split {d p : ℕ} {D : ℤ} [Fact d.Prime] [F
       have hsq : Ideal.absNorm 𝔭 = p ^ 2 := by
         rw [hsp, Ideal.absNorm_span_natCast, RingOfIntegers.rank, finrank_rat_eq_two hmin hgen]
       have := hp_p.one_lt; nlinarith
-  let 𝔭' : Ideal (𝓞 K) := Ideal.span {(p : 𝓞 K), halfGen hmin hD4 - (1 - r : ℤ)}
+  let 𝔭' : Ideal (𝓞 K) :=
+    Ideal.span {(p : 𝓞 K), halfGen minpoly_integralSqrt_omega hD4 - (1 - r : ℤ)}
   have h𝔭_ne : 𝔭 ≠ 𝔭' := by
     dsimp only [𝔭']
     rw [h𝔭_eq, ne_eq, span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff hsf hD4 hr,
       discr_eq_of_mod_four_eq_one hsf hD4, hD, dvd_neg, Int.natCast_dvd_natCast,
       Nat.prime_dvd_prime_iff_eq hp_p hd_p]
     rintro rfl; have h0 := (legendreSym.eq_zero_iff p p).mpr (by simp); simp [h0] at hp
-  have hne0 : 𝔭 ≠ 0 := fun h0 ↦ hp_p.ne_zero (by simpa [h0] using h𝔭_norm.symm)
-  let c : ClassGroup (𝓞 K) := ClassGroup.mk0 ⟨𝔭, mem_nonZeroDivisors_of_ne_zero hne0⟩
-  obtain ⟨a, ha⟩ : ∃ a : 𝓞 K, 𝔭 ^ orderOf c = Ideal.span {a} := by
-    have h1 : ClassGroup.mk0 (⟨𝔭, mem_nonZeroDivisors_of_ne_zero hne0⟩ ^ orderOf c) = 1 := by
-      rw [map_pow]; exact pow_orderOf_eq_one c
-    obtain ⟨a, ha⟩ := (Submodule.isPrincipal_iff _).mp ((ClassGroup.mk0_eq_one_iff _).mp h1)
-    exact ⟨a, by simpa [SubmonoidClass.mk_pow, Ideal.submodule_span_eq] using ha⟩
-  refine ⟨orderOf c, a, (orderOf_pos c).ne', ha, h𝔭_norm, fun hmem ↦ ?_⟩
-  have hle' : 𝔭' ^ orderOf c ≤ 𝔭 := by
+  obtain ⟨a, ha⟩ := (ClassGroup.isPrincipal_pow_card 𝔭).principal
+  rw [Ideal.submodule_span_eq] at ha
+  refine ⟨Nat.card (ClassGroup (𝓞 K)), a, Nat.card_pos.ne', ha, h𝔭_norm, fun hmem ↦ ?_⟩
+  have hle' : 𝔭' ^ Nat.card (ClassGroup (𝓞 K)) ≤ 𝔭 := by
     dsimp only [𝔭']
-    rw [← map_conj_span_halfGen hD4, ← h𝔭_eq, ← Ideal.map_pow, ha, Ideal.map_span,
-      Set.image_singleton]
+    rw [← map_ringOfIntegersQuadraticConj_span_natCast_halfGen_sub hD4, ← h𝔭_eq, ← Ideal.map_pow,
+      ha, Ideal.map_span, Set.image_singleton]
     exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hmem)
-  exact h𝔭_ne (((isMaximal_span_natCast_halfGen_sub hsf hD4 (r := 1 - r) (by
-    have : (1 - r) ^ 2 - (1 - r) - (D - 1) / 4 = r ^ 2 - r - (D - 1) / 4 := by ring
-    rwa [this])).eq_of_le h𝔭.ne_top (h𝔭.le_of_pow_le hle')).symm)
+  exact h𝔭_ne ((isMaximal_span_natCast_halfGen_sub_one_sub hsf hD4 hr).eq_of_le h𝔭.ne_top
+    (h𝔭.le_of_pow_le hle')).symm
 
 /-- At a split prime `p` (`legendreSym d p = 1`) for a prime `d ≡ 3 (mod 4)` and any valuation
-`v : Valuation ℂ Γ₀` with `v p < 1`, there exist `h ≠ 0` and `α` in the embedded maximal order
+`v : Valuation ℂ Γ₀`, there exist `h ≠ 0` and `α` in the embedded maximal order
 `complexOrder (-d)` such that `α * conj α = p ^ h` and `v (conj α) = 1`. -/
 theorem exists_mul_conj_eq_pow_of_valuation {d p : ℕ} [Fact d.Prime] [Fact p.Prime]
     (hd : d % 4 = 3) (hp : legendreSym d p = 1) {Γ₀ : Type*}
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation ℂ Γ₀) (hvp : v p < 1) :
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation ℂ Γ₀) :
     ∃ (h : ℕ) (α : ℂ), h ≠ 0 ∧
       α ∈ TauCeti.QuadraticOrder.complexOrder (-d)
         (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) (Or.inr (by omega)) ∧
@@ -137,62 +107,60 @@ theorem exists_mul_conj_eq_pow_of_valuation {d p : ℕ} [Fact d.Prime] [Fact p.P
   let φO : 𝓞 K →+* v.valuationSubring := (φₐ.toRingHom.comp (algebraMap (𝓞 K) K)).codRestrict _
     fun x ↦ (Valuation.valuationSubring.integers v).isIntegral_iff_v_le_one.mp
       ((IsIntegral.map φₐ.toRingHom.toIntAlgHom x.property).tower_top)
-  let 𝔭 : Ideal (𝓞 K) := (IsLocalRing.maximalIdeal v.valuationSubring).comap φO
-  have : 𝔭.IsPrime := Ideal.IsPrime.comap φO
-  have h𝔭_mem {x : 𝓞 K} : x ∈ 𝔭 ↔ v (φₐ x) < 1 := v.mem_maximalIdeal_iff
-  obtain ⟨h, a, hh, ha, h𝔭_norm, hσa⟩ :=
-    exists_pow_span_of_split (D := D) rfl hd hp 𝔭 (h𝔭_mem.mpr (by
-      change v (φₐ ((p : 𝓞 K) : K)) < 1; simpa using hvp))
+  have hle {x : 𝓞 K} : v (φₐ x) ≤ 1 := (φO x).property
+  have h𝔭_mem {x : 𝓞 K} : x ∈ (IsLocalRing.maximalIdeal v.valuationSubring).comap φO ↔
+      v (φₐ x) < 1 := v.mem_maximalIdeal_iff
+  have hp_top : Ideal.span {(p : 𝓞 K)} ≠ ⊤ := fun htop ↦ by
+    have h1 := congrArg Ideal.absNorm htop
+    rw [Ideal.absNorm_span_natCast, Ideal.absNorm_top, RingOfIntegers.rank,
+      finrank_rat_eq_two hmin hgen] at h1
+    have := (Fact.out : p.Prime).one_lt; nlinarith
+  -- If `v p < 1`, take the prime of `𝓞 K` below `v`; otherwise any prime above `p` will do.
+  obtain ⟨𝔭, _, hp𝔭, hv𝔭⟩ : ∃ 𝔭 : Ideal (𝓞 K), 𝔭.IsPrime ∧ (p : 𝓞 K) ∈ 𝔭 ∧
+      (v p < 1 → ∀ x ∉ 𝔭, v (φₐ x) = 1) := by
+    by_cases hvp : v p < 1
+    · exact ⟨_, Ideal.IsPrime.comap φO, h𝔭_mem.mpr (by simpa using hvp),
+        fun _ x hx ↦ le_antisymm hle (not_lt.mp (mt h𝔭_mem.mpr hx))⟩
+    · obtain ⟨M, hM, hpM⟩ := Ideal.exists_le_maximal _ hp_top
+      exact ⟨M, hM.isPrime, hpM (Ideal.mem_span_singleton_self _), fun h ↦ absurd h hvp⟩
+  obtain ⟨h, a, hh, ha, h𝔭_norm, hσa⟩ := exists_pow_span_of_split (D := D) rfl hd hp 𝔭 hp𝔭
   let σ := ringOfIntegersQuadraticConj hmin hgen
   have hstar : (starRingEnd ℂ) (φₐ a) = φₐ (σ a) := by
     have hconj := (ComplexEmbedding.isConj_quadraticConj_iff φₐ.toRingHom hmin hgen).mpr (by omega)
     dsimp only [σ]; rw [coe_ringOfIntegersQuadraticConj]; exact RingHom.congr_fun hconj (a : K)
-  refine ⟨h, φₐ a, hh, ?_, ?_,
-    le_antisymm (hstar ▸ (φO (σ a)).property) (not_lt.mp (hstar ▸ mt h𝔭_mem.mpr hσa))⟩
+  have hnorm : φₐ a * (starRingEnd ℂ) (φₐ a) = (p : ℂ) ^ h := by
+    rw [hstar, ← map_mul, RingOfIntegers.coe_eq_algebraMap a,
+      RingOfIntegers.coe_eq_algebraMap (σ a), ← map_mul,
+      ← natCast_absNorm_span_singleton_eq_mul_ringOfIntegersQuadraticConj hmin hgen (by omega),
+      ← ha, map_pow, h𝔭_norm]
+    simp
+  refine ⟨h, φₐ a, hh, ?_, hnorm, ?_⟩
   · have hD0 : NumberField.discr K ≤ 0 := by rw [discr_eq_of_mod_four_eq_one hsf hD4]; omega
-    have hmem := TauCeti.QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder
-      (finrank_rat_eq_two hmin hgen) hD0 1 φₐ.toRingHom
-    have ha_mem : φₐ a ∈ (TauCeti.GlobalNumberFields.intAddMulOrder K 1).toSubalgebra.map
-        φₐ.toRingHom.toIntAlgHom := ⟨(a : K), by
-      simp only [GlobalNumberFields.NumberFieldOrder.intAddMulOrder_one,
-        GlobalNumberFields.maximalNumberFieldOrder_toSubalgebra, Subalgebra.coe_toSubsemiring,
-        SetLike.mem_coe]
-      exact a.isIntegral_coe, rfl⟩
-    rw [hmem] at ha_mem; convert ha_mem using 2
+    convert TauCeti.QuadraticOrder.apply_coe_mem_complexOrder (finrank_rat_eq_two hmin hgen) hD0
+      φₐ.toRingHom a using 2
     simpa [D] using (discr_eq_of_mod_four_eq_one hsf hD4).symm
-  · rw [hstar, ← map_mul, ← map_mul, ← algebraMap_norm_eq_mul_ringOfIntegersQuadraticConj hmin hgen,
-      φₐ.commutes, eq_ratCast]
-    have h0 : (0 : ℤ) ≤ Algebra.norm ℤ a := by
-      have hnn : 0 ≤ Algebra.norm ℚ (a : K) := by
-        rcases eq_or_ne (a : K) 0 with h0 | ha0
-        · rw [h0, Algebra.norm_zero]
-        · exact (norm_pos_of_radicand_neg hmin hgen (by omega) ha0).le
-      exact_mod_cast (Algebra.coe_norm_int a) ▸ hnn
-    have habs : (Algebra.norm ℚ (a : K) : ℂ) = ((Ideal.span {a}).absNorm : ℂ) := by
-      rw [Ideal.absNorm_span_singleton, ← Algebra.coe_norm_int a]
-      simpa only [Rat.cast_intCast, Int.cast_natCast] using
-        congrArg (Int.cast : ℤ → ℂ) (Int.natAbs_of_nonneg h0).symm
-    rw [habs, ← ha, map_pow, h𝔭_norm, Nat.cast_pow]
+  · rw [hstar]
+    rcases (show v p ≤ 1 by simpa using hle (x := p)).lt_or_eq with hvp | hvp
+    · exact hv𝔭 hvp _ hσa
+    -- If `v p = 1`, then `v α * v (conj α) = 1` with both factors at most `1`.
+    · refine le_antisymm hle ?_
+      calc 1 = v (φₐ a) * v (φₐ (σ a)) := by rw [← map_mul, ← hstar, hnorm, map_pow, hvp, one_pow]
+        _ ≤ 1 * v (φₐ (σ a)) := mul_le_mul_left hle _
+        _ = v (φₐ (σ a)) := one_mul _
 
 /-- At a split prime `p` (`legendreSym d p = 1`) for a prime `d ≡ 3 (mod 4)` and any ring
-homomorphism `ι : ℂ →+* K` into an ultrametric normed `ℚ_[p]`-algebra `K` (such as `ℂ_[p]`),
-there exist `h ≠ 0` and `α` in the embedded maximal order `complexOrder (-d)` such that
-`α * conj α = p ^ h` and `‖ι (conj α)‖ = 1`. -/
+homomorphism `ι : ℂ →+* K` into an ultrametric normed field `K` (such as `ℂ_[p]`), there exist
+`h ≠ 0` and `α` in the embedded maximal order `complexOrder (-d)` such that `α * conj α = p ^ h`
+and `‖ι (conj α)‖ = 1`. -/
 theorem exists_mul_conj_eq_pow {d p : ℕ} [Fact d.Prime] [Fact p.Prime]
     (hd : d % 4 = 3) (hp : legendreSym d p = 1) {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [NormedAlgebra ℚ_[p] K] (ι : ℂ →+* K) :
+    [IsUltrametricDist K] (ι : ℂ →+* K) :
     ∃ (h : ℕ) (α : ℂ), h ≠ 0 ∧
       α ∈ TauCeti.QuadraticOrder.complexOrder (-d)
         (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) (Or.inr (by omega)) ∧
       α * (starRingEnd ℂ) α = (p : ℂ) ^ h ∧ ‖ι ((starRingEnd ℂ) α)‖ = 1 := by
-  have hvp : (NormedField.valuation (K := K)).comap ι p < 1 := by
-    have hp_lt : ‖(p : K)‖ < 1 := by
-      rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap', Padic.norm_p]
-      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt)
-    simpa only [Valuation.comap_apply, map_natCast, NormedField.valuation_apply,
-      ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one] using hp_lt
   obtain ⟨h, α, hh, hα, hmul, hunit⟩ :=
-    exists_mul_conj_eq_pow_of_valuation hd hp ((NormedField.valuation (K := K)).comap ι) hvp
+    exists_mul_conj_eq_pow_of_valuation hd hp ((NormedField.valuation (K := K)).comap ι)
   exact ⟨h, α, hh, hα, hmul, by
     simpa only [Valuation.comap_apply, NormedField.valuation_apply, coe_nnNorm, NNReal.coe_one]
       using congrArg NNReal.toReal hunit⟩
