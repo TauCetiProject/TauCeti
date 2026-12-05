@@ -43,14 +43,14 @@ continuity of the energy `∫_{B_r(x) ∩ s} g` of a ball in its radius and cent
 * **Soft rescaling**
   (`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball`). Let
   `0 < a < m` and suppose that the energy of the limit on the punctured ball `B_δ(z) \ {z}` is
-  less than `a`. Choose for each `n` the first radius `ε n` at which a ball of `B_δ(z)` centred in
-  `closedBall z δ` carries energy `a`, and such a centre `c n`. Then `ε n → 0` and `c n → z`;
-  eventually every ball of radius `ε n` centred in `closedBall z δ` carries energy at most `a` in
-  `B_δ(z)`, the ball `B_{ε n}(c n)` carries exactly `a`, and the energy of `B_δ(z) \ B_{ε n}(c n)`
-  tends to `m - a` plus the energy of the limit on the punctured ball. The scales tend to zero
-  because the small balls about `z` eventually carry energy close to `m > a`; the centres tend to
-  `z` because a ball away from `z` eventually carries little more than the energy of the limit
-  there, which is less than `a`.
+  less than `a`. Then there are scales `ε n → 0` and centres `c n → z` such that eventually every
+  ball of radius `ε n` centred in `closedBall z δ` carries energy at most `a` in `B_δ(z)`, the ball
+  `B_{ε n}(c n)` carries exactly `a`, and the energy of `B_δ(z) \ B_{ε n}(c n)` tends to `m - a`
+  plus the energy of the limit on the punctured ball. The proof takes for `ε n` the first radius
+  at which a ball of `B_δ(z)` centred in `closedBall z δ` carries energy `a`, and for `c n` such a
+  centre. The scales tend to zero because the small balls about `z` eventually carry energy close
+  to `m > a`; the centres tend to `z` because a ball away from `z` eventually carries little more
+  than the energy of the limit there, which is less than `a`.
 
 ## References
 
