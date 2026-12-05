@@ -171,8 +171,7 @@ private theorem exists_zpow_eq (hV : 2 ≤ Module.finrank k V) (a : LineBundleCl
   have hc : primeDivisorClass η = mk ⟨twistingSheaf 𝒮 1, inferInstance⟩ := by
     rw [primeDivisorClass_def, mk_toInvertibleSheaf_congr _ hI
       I.vanishingIdeal_closure_subschemeι_genericPoint,
-      mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i),
-      lineBundleClass_twistingSheaf_eq_zpow k V (-1), zpow_neg_one, inv_inv]
+      inv_mk_toInvertibleSheaf_hyperplaneIdeal (b.ne_zero i)]
   have := subsingleton_lineBundleClass_basicOpen b i
   have h : pullback (basicOpen 𝒮 (ιₖ (b i))).ι a = 1 := Subsingleton.elim _ _
   rw [pullback_eq_one_iff_mem_closure_of_isOpenImmersion, hset, hc,

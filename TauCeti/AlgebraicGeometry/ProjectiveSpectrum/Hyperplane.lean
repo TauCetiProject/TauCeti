@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.Hom
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.SumExtend
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
@@ -44,7 +45,9 @@ an effective Cartier divisor on `V₊(w)`.
 * `TauCeti.SymmetricAlgebra.coe_support_hyperplaneIdeal`: its support is the complement of `D₊(v)`.
 * `TauCeti.SymmetricAlgebra.isEffectiveCartier_hyperplaneIdeal`: for `v ≠ 0` it is an effective
   Cartier divisor, and `TauCeti.SymmetricAlgebra.mk_toInvertibleSheaf_hyperplaneIdeal` identifies
-  its class in the Picard group with the class of `𝒪(-1)`.
+  its class in the Picard group with the class of `𝒪(-1)`; equivalently
+  (`TauCeti.SymmetricAlgebra.inv_mk_toInvertibleSheaf_hyperplaneIdeal`) the inverse class is
+  `[𝒪(1)]`.
 * `TauCeti.SymmetricAlgebra.isReduced_subscheme_hyperplaneIdeal` and
   `TauCeti.SymmetricAlgebra.isIntegral_subscheme_hyperplaneIdeal`: the hyperplane of a nonzero `v`
   is reduced, and integral when `v` does not span `V`.
@@ -225,6 +228,14 @@ theorem mk_toInvertibleSheaf_hyperplaneIdeal {v : V} (hv : v ≠ 0) :
       LineBundleClass.mk ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ :=
   have := mono_linearFormMul (k := k) hv
   InvertibleSheaf.mk_toInvertibleSheaf_imageIdealSheaf ⟨twistingSheaf 𝒮 (-1), inferInstance⟩ _
+
+/-- The inverse of the class in the Picard group of the ideal sheaf of the hyperplane of a nonzero
+linear form is the class `[𝒪(1)]` of the hyperplane divisor. -/
+theorem inv_mk_toInvertibleSheaf_hyperplaneIdeal {v : V} (hv : v ≠ 0) :
+    (LineBundleClass.mk (isEffectiveCartier_hyperplaneIdeal k hv).toInvertibleSheaf)⁻¹ =
+      LineBundleClass.mk ⟨twistingSheaf 𝒮 1, inferInstance⟩ := by
+  rw [mk_toInvertibleSheaf_hyperplaneIdeal hv, lineBundleClass_twistingSheaf_eq_zpow k V (-1),
+    zpow_neg_one, inv_inv]
 
 section Basis
 

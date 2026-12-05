@@ -7,12 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersection
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectivePlane
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 
 /-!
 # Intersection numbers under finite flat morphisms, and finite maps to the plane
@@ -158,16 +158,12 @@ theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.fin
   have hw : w ≠ 0 := hb.ne_zero 1
   have hI := isEffectiveCartier_hyperplaneIdeal k hv
   have hJ := isEffectiveCartier_hyperplaneIdeal k hw
-  have hh (v : V) (hv : v ≠ 0) :
-      (LineBundleClass.mk (isEffectiveCartier_hyperplaneIdeal k hv).toInvertibleSheaf)⁻¹ =
-        LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ := by
-    rw [mk_toInvertibleSheaf_hyperplaneIdeal hv, lineBundleClass_twistingSheaf_eq_zpow k V,
-      zpow_neg, zpow_one, inv_inv]
   have hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV
   have h := classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of_flat k f hI hJ
     (hJ.topologicalKrullDim_subscheme_le (d := 1) hdim)
     (isEffectiveCartier_comap_subschemeι_hyperplaneIdeal k hb) hd
-  rw [hh _ hv, hh _ hw, classIntersectionNumber_twistingSheaf_one_self hV, mul_one] at h
+  rw [inv_mk_toInvertibleSheaf_hyperplaneIdeal hv, inv_mk_toInvertibleSheaf_hyperplaneIdeal hw,
+    classIntersectionNumber_twistingSheaf_one_self hV, mul_one] at h
   exact h
 
 /-- **Finite flat maps to the plane of degree one.** A finite flat morphism over `k` from a
