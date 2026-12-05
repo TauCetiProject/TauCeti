@@ -71,6 +71,18 @@ theorem isSpread_iff {B : Θ → V →ₗ[K] W} {η : ℝ} :
 theorem IsSpread.mono {B : Θ → V →ₗ[K] W} {η η' : ℝ} (hB : IsSpread B η) (h : η ≤ η') :
     IsSpread B η' := fun F ↦ (hB F).imp fun _ hs ↦ hs.trans (by gcongr)
 
+/-- Changing coordinates in the source preserves the spreading error. -/
+theorem IsSpread.comp_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']
+    {B : Θ → V →ₗ[K] W} {η : ℝ} (hB : IsSpread B η) (e : V' ≃ₗ[K] V) :
+    IsSpread (fun s ↦ (B s).comp e.toLinearMap) η := by
+  intro F
+  obtain ⟨s, hs⟩ := hB F
+  refine ⟨s, ?_⟩
+  have hdim : finrank K ((F.comap (B s)).comap e.toLinearMap) =
+      finrank K (F.comap (B s)) := by
+    rw [Submodule.comap_equiv_eq_map_symm, e.symm.finrank_map_eq]
+  simpa only [Submodule.comap_comp, hdim, e.finrank_eq] using hs
+
 variable {B : Θ → V →ₗ[K] W} {ε : ℝ}
 
 /-- One step of the greedy choice. If the maps `B s` spread with error `3ε/2` and `F` misses more
