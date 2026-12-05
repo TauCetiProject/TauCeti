@@ -212,6 +212,22 @@ private theorem norm_snd_affineHomeomorph_le (z : CotangentBundle I M) :
         norm_add_le (E := TangentSpace I z.proj →L[ℝ] ℝ) _ _
     _ = c * ‖z.snd‖ + ‖σ z.proj‖ := by rw [norm_smul_snd c z, Real.norm_of_nonneg hc.le]
 
+/-- The covector `c • z + σ` lies at distance `c * ‖z‖` from `σ`. -/
+private theorem norm_snd_affineHomeomorph_sub (z : CotangentBundle I M) :
+    ‖(VectorBundle.affineHomeomorph c hc.ne' σ hσ z).snd -
+        σ (VectorBundle.affineHomeomorph c hc.ne' σ hσ z).proj‖ = c * ‖z.snd‖ := by
+  rw [VectorBundle.affineHomeomorph_apply]
+  dsimp only
+  rw [add_sub_cancel_right, norm_smul_snd c z, Real.norm_of_nonneg hc.le]
+
+/-- The preimage `c⁻¹ • (z - σ)` of a covector `z` has norm `c⁻¹ * ‖z - σ‖`. -/
+private theorem norm_snd_affineHomeomorph_symm (z : CotangentBundle I M) :
+    ‖((VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z).snd‖ = c⁻¹ * ‖z.snd - σ z.proj‖ := by
+  rw [VectorBundle.affineHomeomorph_symm_apply]
+  dsimp only
+  rw [norm_smul_snd c⁻¹ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj (z.snd - σ z.proj)), norm_inv,
+    Real.norm_of_nonneg hc.le]
+
 include hσc in
 private theorem mapsTo_codiscBundle :
     MapsTo (VectorBundle.affineHomeomorph c hc.ne' σ hσ) (codiscBundle I M)
@@ -260,17 +276,12 @@ theorem image_range_centeredCodiscMap :
   simp only [mem_image, mem_range, mem_ofPred_eq]
   constructor
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
-    rw [coe_centeredCodiscMap_apply]
-    dsimp only
-    rw [add_sub_cancel_right, norm_smul_snd c w.val, Real.norm_of_nonneg hc.le]
-    exact mul_le_of_le_one_right hc.le (mem_codiscBundle.1 w.property)
+    exact (norm_snd_affineHomeomorph_sub hσ hc w.val).trans_le
+      (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 w.property))
   · intro hz
     -- The preimage is `c⁻¹ • (z - σ)`, of norm `c⁻¹ * ‖z - σ‖ ≤ 1`.
     refine ⟨_, ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩, rfl⟩, ?_⟩
-    · rw [mem_codiscBundle, VectorBundle.affineHomeomorph_symm_apply]
-      dsimp only
-      rw [norm_smul_snd c⁻¹ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj (z.snd - σ z.proj)), norm_inv,
-        Real.norm_of_nonneg hc.le]
+    · rw [mem_codiscBundle, norm_snd_affineHomeomorph_symm hσ hc]
       exact inv_mul_le_one_of_le₀ hz hc.le
     · exact (VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z
 
@@ -278,14 +289,13 @@ theorem image_range_centeredCodiscMap :
 everywhere: if `c < ‖σ x‖` for every `x`, no covector `c • z + σ` with `z ∈ D*M` vanishes. -/
 theorem snd_centeredCodiscMap_ne_zero (hσc' : ∀ x, c < ‖σ x‖) (z : codiscBundle I M) :
     (centeredCodiscMap hσ hc hσc z : CotangentBundle I M).snd ≠ 0 := by
-  rw [coe_centeredCodiscMap_apply]
   intro h
-  have h' : σ z.val.proj = -(c • (z.val.snd : TangentSpace I z.val.proj →L[ℝ] ℝ)) :=
-    eq_neg_of_add_eq_zero_right h
   have hle : ‖σ z.val.proj‖ ≤ c := by
-    rw [h', norm_neg (E := TangentSpace I z.val.proj →L[ℝ] ℝ), norm_smul_snd c z.val,
-      Real.norm_of_nonneg hc.le]
-    exact mul_le_of_le_one_right hc.le (mem_codiscBundle.1 z.property)
+    have hz := norm_snd_affineHomeomorph_sub hσ hc z.val
+    rw [show (VectorBundle.affineHomeomorph c hc.ne' σ hσ z.val).snd = 0 from h, zero_sub,
+      VectorBundle.affineHomeomorph_apply] at hz
+    exact ((norm_neg (E := TangentSpace I z.val.proj →L[ℝ] ℝ) _).symm.trans hz).trans_le
+      (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 z.property))
   exact (hle.trans_lt (hσc' z.val.proj)).false
 
 end Centered
@@ -433,18 +443,13 @@ theorem mem_range_centeredOpenCodiscMap {z : openCodiscBundle I M} :
     z ∈ range (centeredOpenCodiscMap hσ hc hσc) ↔ ‖z.val.snd - σ z.val.proj‖ < c := by
   constructor
   · rintro ⟨w, rfl⟩
-    rw [coe_centeredOpenCodiscMap_apply]
-    dsimp only
-    rw [add_sub_cancel_right, norm_smul_snd c w.val, Real.norm_of_nonneg hc.le]
-    exact mul_lt_of_lt_one_right hc (mem_openCodiscBundle.1 w.property)
+    exact (norm_snd_affineHomeomorph_sub hσ hc w.val).trans_lt
+      (mul_lt_of_lt_one_right hc (mem_openCodiscBundle.1 w.property))
   · intro hz
     -- The preimage is `c⁻¹ • (z - σ)`, of norm `c⁻¹ * ‖z - σ‖ < 1`.
     refine ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩,
       Subtype.ext ((VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z.val)⟩
-    rw [mem_openCodiscBundle, VectorBundle.affineHomeomorph_symm_apply]
-    dsimp only
-    rw [norm_smul_snd c⁻¹ (TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (z.val.snd - σ z.val.proj)),
-      norm_inv, Real.norm_of_nonneg hc.le]
+    rw [mem_openCodiscBundle, norm_snd_affineHomeomorph_symm hσ hc]
     exact (inv_mul_lt_one₀ hc).2 hz
 
 /-- **The image of the restriction of the centred codisc map to the interior** is the open codisc
