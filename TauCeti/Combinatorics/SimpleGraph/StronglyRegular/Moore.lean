@@ -31,6 +31,7 @@ The Hoffman–Singleton graph is given by Robertson's construction [BH, §9.1.7 
 
 ## Main results
 
+* `TauCeti.hoffmanSingletonGraph_adj`: adjacency in the Hoffman–Singleton graph.
 * `TauCeti.hoffmanSingletonGraph_adj_false_false`, `TauCeti.hoffmanSingletonGraph_adj_true_true`,
   `TauCeti.hoffmanSingletonGraph_adj_false_true`, `TauCeti.hoffmanSingletonGraph_adj_true_false`:
   adjacency in the Hoffman–Singleton graph, by the kinds of the two vertices.
@@ -43,9 +44,9 @@ The Hoffman–Singleton graph is given by Robertson's construction [BH, §9.1.7 
 
 The strong regularity of each graph is checked by evaluating its degrees and its counts of common
 neighbours over all pairs of vertices; on the `50` vertices of the Hoffman–Singleton graph this
-evaluation runs in the kernel (`decide +kernel`). The definition `hoffmanSingletonGraph` is
-exposed because the exported body of its `DecidableRel` instance, which reuses Mathlib's
-instance for `SimpleGraph.fromRel`, must unfold it.
+evaluation runs in the kernel (`decide +kernel`). The `DecidableRel` instance of
+`hoffmanSingletonGraph` is built from the adjacency lemma `hoffmanSingletonGraph_adj`, so the
+definition itself does not need to be exposed.
 
 ## References
 
@@ -65,15 +66,27 @@ open SimpleGraph
 with `(false, i, j) ∼ (false, i, j + 1)`, five pentagrams `(true, i, ·)` with
 `(true, i, j) ∼ (true, i, j + 2)`, and `(false, i, k) ∼ (true, j, i j + k)`, all indices in
 `ZMod 5`. -/
-@[expose] def hoffmanSingletonGraph : SimpleGraph (Bool × ZMod 5 × ZMod 5) :=
+def hoffmanSingletonGraph : SimpleGraph (Bool × ZMod 5 × ZMod 5) :=
   SimpleGraph.fromRel fun x y ↦
     (x.1 = false ∧ y.1 = false ∧ x.2.1 = y.2.1 ∧ y.2.2 = x.2.2 + 1) ∨
     (x.1 = true ∧ y.1 = true ∧ x.2.1 = y.2.1 ∧ y.2.2 = x.2.2 + 2) ∨
     (x.1 = false ∧ y.1 = true ∧ y.2.2 = x.2.1 * y.2.1 + x.2.2)
 
+/-- Adjacency in the Hoffman–Singleton graph: two distinct vertices are adjacent when one of them
+is related to the other by one of the three cases of Robertson's construction. -/
+theorem hoffmanSingletonGraph_adj {x y : Bool × ZMod 5 × ZMod 5} :
+    hoffmanSingletonGraph.Adj x y ↔ x ≠ y ∧
+      (((x.1 = false ∧ y.1 = false ∧ x.2.1 = y.2.1 ∧ y.2.2 = x.2.2 + 1) ∨
+        (x.1 = true ∧ y.1 = true ∧ x.2.1 = y.2.1 ∧ y.2.2 = x.2.2 + 2) ∨
+        (x.1 = false ∧ y.1 = true ∧ y.2.2 = x.2.1 * y.2.1 + x.2.2)) ∨
+      ((y.1 = false ∧ x.1 = false ∧ y.2.1 = x.2.1 ∧ x.2.2 = y.2.2 + 1) ∨
+        (y.1 = true ∧ x.1 = true ∧ y.2.1 = x.2.1 ∧ x.2.2 = y.2.2 + 2) ∨
+        (y.1 = false ∧ x.1 = true ∧ x.2.2 = y.2.1 * x.2.1 + y.2.2))) :=
+  fromRel_adj ..
+
 /-- Adjacency in the Hoffman–Singleton graph is decidable. -/
 instance : DecidableRel hoffmanSingletonGraph.Adj :=
-  inferInstanceAs (DecidableRel (SimpleGraph.fromRel _).Adj)
+  fun _ _ ↦ decidable_of_iff _ hoffmanSingletonGraph_adj.symm
 
 /-- Two vertices of the pentagons are adjacent when they are consecutive in the same pentagon. -/
 @[simp]
