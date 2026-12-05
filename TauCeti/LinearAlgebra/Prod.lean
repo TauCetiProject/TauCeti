@@ -738,10 +738,10 @@ variable {f} in
 /-- When `f` is injective, the kernel of `f.prodMap g` is the kernel of `g`, through the second
 component, with inverse `x ↦ (0, x)`. -/
 def kerProdMapEquivOfInjective (hf : Function.Injective f) : ker (f.prodMap g) ≃ₗ[R] ker g :=
-  .ofLinearMap (snd R _ _ ∘ₗ (kerProdMapEquiv f g).toLinearMap)
-    ((kerProdMapEquiv f g).symm.toLinearMap ∘ₗ inr R _ _) (by ext; simp)
-    (LinearMap.ext fun x ↦ Subtype.ext (Prod.ext (hf ((map_zero f).trans
-      (congrArg Prod.fst (mem_ker.1 x.property)).symm)) rfl))
+  letI : Unique (ker f) :=
+    { default := 0
+      uniq := fun x ↦ Subtype.ext (hf ((mem_ker.1 x.property).trans (map_zero f).symm)) }
+  (kerProdMapEquiv f g).trans LinearEquiv.uniqueProd
 
 variable {f} in
 @[simp]

@@ -54,7 +54,7 @@ In particular the kernel of `M` is that of `S`, through `x ↦ x₂`
 (`ContinuousLinearEquiv.kerCoprodProdCoprodEquiv`), and the cokernel of `M` is that of `S`, through
 `[y] ↦ [y₂ - C A⁻¹ y₁]` (`ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv`). The determinant lines
 of `M` and `S` are compared through these in
-`TauCeti.Analysis.Fredholm.DeterminantLine.SchurComplement`.
+`TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine`.
 
 Two Schur complements differ by an explicit expression in the differences of their blocks
 (`ContinuousLinearEquiv.schurComplement_sub_schurComplement`), with the difference of the inverses

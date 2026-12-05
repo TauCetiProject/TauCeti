@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Naturality
 public import TauCeti.Analysis.Fredholm.SchurComplement
 public import TauCeti.Analysis.Normed.Operator.SchurComplement
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine
 import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
@@ -16,17 +17,13 @@ import TauCeti.Analysis.Normed.Module.ContinuousInverse
 # Determinant lines of block operators and of their Schur complements
 
 Let `M = (A B; C D) : E₁ × E₂ → F₁ × F₂` be a block operator whose upper left block
-`A : E₁ ≃L F₁` is invertible, with Schur complement `S = D - C A⁻¹ B`. The kernel of `M` is the
-kernel of `S`, through `x ↦ x₂` (`ContinuousLinearEquiv.kerCoprodProdCoprodEquiv`), and the
-cokernel of `M` is the cokernel of `S`, through `[y] ↦ [y₂ - C A⁻¹ y₁]`
-(`ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv`). These induce the isomorphism of determinant
-lines
+`A : E₁ ≃L F₁` is invertible, with Schur complement `S = D - C A⁻¹ B`. The identifications of the
+kernel and cokernel of `M` with those of `S` induce the isomorphism of determinant lines
 
 `det M = det (ker M) ⊗ (det (coker M))^* ≃ det (ker S) ⊗ (det (coker S))^* = det S`
 
-(`ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv`). When `S`, hence `M`, is bijective, it
-respects the trivializations given by bijectivity
-(`ContinuousLinearEquiv.detLineEquivOfBijective_detLineCoprodProdCoprodEquiv`).
+(`ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv`, in
+`TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine`).
 
 This is how the orientations of an operator with an invertible *fast* block are compared with the
 orientations of its *slow* Schur complement, as in the reduction of the linearized
@@ -49,13 +46,8 @@ Since `A` is bijective, that direct sum drops `A` without a sign
 (`LinearMap.detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul`), and the composite
 of the identifications of kernels and cokernels so obtained is the one defining the isomorphism.
 
-## Main definitions and results
+## Main results
 
-* `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv`: `det M ≃ det S`, with its value
-  `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_tmul`.
-* `ContinuousLinearEquiv.detLineEquivOfBijective_detLineCoprodProdCoprodEquiv`,
-  `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_detLineEquivOfBijective_symm_one`: for
-  bijective `S` the isomorphism respects the trivializations given by bijectivity.
 * `TauCeti.IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm`: the isomorphism carries
   continuous orientations of the Schur complements to continuous orientations of the block
   operators.
@@ -74,76 +66,6 @@ public section
 
 open Module TensorProduct ContinuousLinearMap
 
-namespace ContinuousLinearEquiv
-
-section Algebraic
-
-variable {R E₁ E₂ F₁ F₂ : Type*} [CommRing R]
-  [TopologicalSpace E₁] [AddCommGroup E₁] [Module R E₁]
-  [TopologicalSpace E₂] [AddCommGroup E₂] [Module R E₂]
-  [TopologicalSpace F₁] [AddCommGroup F₁] [Module R F₁] [ContinuousAdd F₁]
-  [TopologicalSpace F₂] [AddCommGroup F₂] [Module R F₂] [IsTopologicalAddGroup F₂]
-
-variable (A : E₁ ≃L[R] F₁) (B : E₂ →L[R] F₁) (C : E₁ →L[R] F₂) (D : E₂ →L[R] F₂)
-
-/-- The **determinant line of a block operator** `M = (A B; C D)` whose upper left block `A` is
-invertible **is the determinant line of its Schur complement** `S = D - C A⁻¹ B`. The isomorphism
-is induced by the identifications `ker M ≃ ker S`, `x ↦ x₂`, and `coker M ≃ coker S`,
-`[y] ↦ [y₂ - C A⁻¹ y₁]`. -/
-noncomputable def detLineCoprodProdCoprodEquiv :
-    ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
-        E₁ × E₂ →ₗ[R] F₁ × F₂).detLine ≃ₗ[R]
-      ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂).detLine :=
-  LinearMap.detLineCongrKerCoker (A.kerCoprodProdCoprodEquiv B C D)
-    (A.cokerCoprodProdCoprodEquiv B C D)
-
-theorem detLineCoprodProdCoprodEquiv_def :
-    A.detLineCoprodProdCoprodEquiv B C D = LinearMap.detLineCongrKerCoker
-      (A.kerCoprodProdCoprodEquiv B C D) (A.cokerCoprodProdCoprodEquiv B C D) :=
-  (rfl)
-
-/-- `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv` on pure tensors: the kernel factor is
-transported along `x ↦ x₂`, and the functional on the cokernel line along the inverse of
-`[y] ↦ [y₂ - C A⁻¹ y₁]`. -/
-theorem detLineCoprodProdCoprodEquiv_tmul
-    (x : TauCeti.detLine R (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker)
-    (φ : Dual R (TauCeti.detLine R
-      ((F₁ × F₂) ⧸ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).range))) :
-    A.detLineCoprodProdCoprodEquiv B C D (x ⊗ₜ φ) =
-      (A.kerCoprodProdCoprodEquiv B C D).detLineCongr x ⊗ₜ
-        (φ ∘ₗ (A.cokerCoprodProdCoprodEquiv B C D).detLineCongr.symm.toLinearMap) :=
-  LinearMap.detLineCongrKerCoker_tmul _ _ x φ
-
-/-- **Bijective trivializations.** When the Schur complement `S`, and so the block operator `M`,
-is bijective, the isomorphism `det M ≃ det S` commutes with the identifications of both
-determinant lines with the scalars given by bijectivity. -/
-theorem detLineEquivOfBijective_detLineCoprodProdCoprodEquiv [Nontrivial R]
-    (hS : Function.Bijective (A.schurComplement B C D))
-    (x : ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
-      E₁ × E₂ →ₗ[R] F₁ × F₂).detLine) :
-    LinearMap.detLineEquivOfBijective (f := ((A.schurComplement B C D : E₂ →L[R] F₂) :
-        E₂ →ₗ[R] F₂)) hS (A.detLineCoprodProdCoprodEquiv B C D x) =
-      LinearMap.detLineEquivOfBijective (f := ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) :
-        E₁ × E₂ →L[R] F₁ × F₂) : E₁ × E₂ →ₗ[R] F₁ × F₂))
-        ((A.bijective_coprod_prod_coprod_iff B C D).2 hS) x :=
-  LinearMap.detLineEquivOfBijective_detLineCongrKerCoker _ hS _ _ x
-
-/-- When the Schur complement `S`, and so the block operator `M`, is bijective, the isomorphism
-`det M ≃ det S` sends the generator of `det M` given by bijectivity to that of `det S`. -/
-theorem detLineCoprodProdCoprodEquiv_detLineEquivOfBijective_symm_one [Nontrivial R]
-    (hS : Function.Bijective (A.schurComplement B C D)) :
-    A.detLineCoprodProdCoprodEquiv B C D ((LinearMap.detLineEquivOfBijective
-        (f := ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
-          E₁ × E₂ →ₗ[R] F₁ × F₂)) ((A.bijective_coprod_prod_coprod_iff B C D).2 hS)).symm 1) =
-      (LinearMap.detLineEquivOfBijective (f := ((A.schurComplement B C D : E₂ →L[R] F₂) :
-        E₂ →ₗ[R] F₂)) hS).symm 1 := by
-  rw [LinearEquiv.eq_symm_apply, detLineEquivOfBijective_detLineCoprodProdCoprodEquiv A B C D hS,
-    LinearEquiv.apply_symm_apply]
-
-end Algebraic
-
-end ContinuousLinearEquiv
-
 namespace TauCeti
 
 open Filter Set Topology
@@ -158,7 +80,9 @@ variable (A : E₁ ≃L[ℝ] F₁) (B : E₂ →L[ℝ] F₁) (C : E₁ →L[ℝ]
 
 /-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
 `ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, for the underlying linear
-maps, the form in which transport of determinant lines along squares is stated. -/
+maps, the form in which transport of determinant lines along squares is stated. Applying
+`LinearMap.ext` to the continuous square in place gives a proof whose type matches only after
+unfolding coercions, which breaks rewriting in the statements that use it. -/
 private theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
     ((((A : E₁ →L[ℝ] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[ℝ] F₁ × F₂) :
         E₁ × E₂ →ₗ[ℝ] F₁ × F₂) ∘ₗ
@@ -174,6 +98,7 @@ private theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
 transport of determinant lines along the square `M ∘ U⁻¹ = L ∘ (A ⊕ S)`, after the identification
 of `det S` with `det (A ⊕ S)` through the kernel and cokernel of `S`. -/
 private theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
+    (hA : Function.Bijective ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
     (y : ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂).detLine) :
     (A.detLineCoprodProdCoprodEquiv B C D).symm y =
       (((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁).prodMap
@@ -185,12 +110,10 @@ private theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
         (LinearMap.detLineCongrKerCoker
           (LinearMap.kerProdMapEquivOfInjective (f := ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
             ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
-            (show Function.Bijective ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁) from
-              A.bijective).injective).symm
+            hA.injective).symm
           (LinearMap.cokerProdMapEquivOfSurjective (f := ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
             ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
-            (show Function.Bijective ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁) from
-              A.bijective).surjective).symm
+            hA.surjective).symm
           y) := by
   rw [LinearMap.detLineCongr_eq_detLineCongrKerCoker, ← LinearEquiv.trans_apply,
     ← LinearMap.detLineCongrKerCoker_trans,
@@ -276,7 +199,7 @@ theorem IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm
     fun x ↦ coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap (A x) (B x) (C x) (D x)
   convert key using 1
   exact funext fun x ↦
-    detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (A x) (B x) (C x) (D x) (v x)
+    detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (A x) (B x) (C x) (D x) (hAb x) (v x)
 
 /-- **Orientation transport through the Schur complement.** Along paths of blocks continuous
 between `a` and `b`, with invertible upper left blocks and Fredholm Schur complements `S t`,

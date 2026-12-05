@@ -111,15 +111,9 @@ variable {f} in
 second component, with inverse `[y] ↦ [(0, y)]`. -/
 def cokerProdMapEquivOfSurjective (hf : Function.Surjective f) :
     ((N × N') ⧸ range (f.prodMap g)) ≃ₗ[R] N' ⧸ range g :=
-  .ofLinearMap (snd R _ _ ∘ₗ (cokerProdMapEquiv f g).toLinearMap)
-    ((cokerProdMapEquiv f g).symm.toLinearMap ∘ₗ inr R _ _) (by ext; simp)
-    (Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ by
-      have h : (Submodule.Quotient.mk y.1 : N ⧸ range f) = 0 :=
-        (Submodule.Quotient.mk_eq_zero _).2 (mem_range.2 (hf y.1))
-      -- `[y] ↦ [y₂] ↦ [(0, y₂)]`, and `0 = [y₁]` in the cokernel of `f` since `f` is surjective.
-      simp only [comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap, cokerProdMapEquiv_mk,
-        snd_apply, inr_apply, id_apply]
-      rw [← h, cokerProdMapEquiv_symm_mk]))
+  haveI : Subsingleton (N ⧸ range f) := Submodule.Quotient.subsingleton_iff.2 (range_eq_top.2 hf)
+  letI : Unique (N ⧸ range f) := uniqueOfSubsingleton 0
+  (cokerProdMapEquiv f g).trans LinearEquiv.uniqueProd
 
 variable {f} in
 @[simp]
@@ -132,7 +126,7 @@ variable {f} in
 theorem cokerProdMapEquivOfSurjective_symm_mk (hf : Function.Surjective f) (y : N') :
     (cokerProdMapEquivOfSurjective g hf).symm (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (0, y) := by
-  simp [cokerProdMapEquivOfSurjective, ← Submodule.Quotient.mk_zero]
+  rw [LinearEquiv.symm_apply_eq, cokerProdMapEquivOfSurjective_mk]
 
 variable {f g} in
 /-- The cokernel of `f.prodMap g` is the product of the cokernels of `f` and `g`, so it is finite

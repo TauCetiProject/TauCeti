@@ -87,13 +87,17 @@ theorem detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul (hf : Fun
     exact congrArg _ (funext fun i ↦ (Fin.cast hkf i).elim0)
   rw [detLineProdMapEquiv_symm_tmul f g (kerProdMapEquiv f g).symm
       (coe_kerProdMapEquiv_symm_apply f g) (cokerProdMapEquiv f g).symm
-      (cokerProdMapEquiv_symm_mk f g),
-    show (-1 : K) ^ (finrank K (N ⧸ range f) * finrank K (ker g)) = 1 by simp [hcf], one_smul,
-    detLineEquivOfBijective_symm_one_eq_ιMulti_tmul hf, h0]
+      (cokerProdMapEquiv_symm_mk f g)]
+  -- The Koszul sign is `1`, since the cokernel of `f` vanishes.
+  simp only [hcf, zero_mul, pow_zero, one_smul]
+  rw [detLineEquivOfBijective_symm_one_eq_ιMulti_tmul hf, h0]
   -- Isomorphisms `ker g ≃ ker f × ker g` and `coker g ≃ coker f × coker g` with second component
   -- the identity, through which `TauCeti.detLineProdEquiv` is computed.
   set eK := (kerProdMapEquivOfInjective g hf.injective).symm.trans (kerProdMapEquiv f g)
   have heK (w : ker g) : (eK w).2 = w := Subtype.ext (by simp [eK])
+  have heK' :
+      eK.trans (kerProdMapEquiv f g).symm = (kerProdMapEquivOfInjective g hf.injective).symm := by
+    rw [LinearEquiv.trans_assoc, LinearEquiv.self_trans_symm, LinearEquiv.trans_refl]
   set eC := (cokerProdMapEquivOfSurjective g hf.surjective).symm.trans (cokerProdMapEquiv f g)
   have heC (z : N' ⧸ range g) : (eC z).2 = z := by
     induction z using Submodule.Quotient.induction_on
@@ -103,9 +107,7 @@ theorem detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul (hf : Fun
   | tmul b φ =>
     rw [TauCeti.detLineTensorDualProdEquiv_tmul, congr_tmul, detLineCongrKerCoker_tmul,
       TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul hkf eK heK,
-      ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans,
-      show eK.trans (kerProdMapEquiv f g).symm = (kerProdMapEquivOfInjective g hf.injective).symm by
-        rw [LinearEquiv.trans_assoc, LinearEquiv.self_trans_symm, LinearEquiv.trans_refl]]
+      ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans, heK']
     congr 1
     refine LinearMap.ext fun t ↦ ?_
     -- The cokernel factor of `t` splits off the generator of the zero cokernel of `f`.
@@ -117,8 +119,7 @@ theorem detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul (hf : Fun
         LinearEquiv.detLineCongr_symm, LinearEquiv.symm_symm]
       congr 2
       rw [← LinearEquiv.trans_assoc, LinearEquiv.self_trans_symm, LinearEquiv.refl_trans]
-    rw [LinearEquiv.dualMap_apply, ht, TauCeti.detLineDualProdEquiv_tmul_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, one_mul, comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.detLineCongr_symm, LinearEquiv.symm_symm]
+    rw [LinearEquiv.dualMap_apply, ht, TauCeti.detLineDualProdEquiv_tmul_apply]
+    simp
 
 end LinearMap
