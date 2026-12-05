@@ -82,10 +82,12 @@ theorem convolution_tendsto_right_of_tendsto_average_norm_sub (k : E → 𝕜)
       (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • v)) := by
   -- Reflect about `x`: the map `y ↦ x - y` preserves `μ` and pulls `ball x r` back to `ball 0 r`.
   have hmp := μ.measurePreserving_sub_left x
-  have he : μ.map (MeasurableEquiv.subLeft x) = (1 : ℝ≥0∞) • μ := by
-    rw [one_smul]
-    exact hmp.map_eq
+  -- Mathlib has no apply lemma for `MeasurableEquiv.subLeft`; its coercion unfolds
+  -- definitionally (through `Equiv.subLeft`) to `y ↦ x - y`. This is the only use of that defeq.
   have hcoe : ⇑(MeasurableEquiv.subLeft x) = fun y ↦ x - y := rfl
+  have he : μ.map (MeasurableEquiv.subLeft x) = (1 : ℝ≥0∞) • μ := by
+    rw [one_smul, hcoe]
+    exact hmp.map_eq
   have hpre (r : ℝ) : (MeasurableEquiv.subLeft x) ⁻¹' ball x r = ball 0 r := by
     ext y
     simp [hcoe, dist_eq_norm]
