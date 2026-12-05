@@ -30,8 +30,7 @@ stabilizers cover subgroups `V' ≤ G` with `I ⊔ V'` satisfying the finite-ind
 * `Representation.mem_span_periodInvariants_of_finiteIndex`
 * `Representation.periodComparison_surjective_of_finiteIndex`,
   `Representation.periodComparison_bijective_iff_comp_subtype_of_finiteIndex`
-* `Representation.periodAction_eq_self_of_mem_sup_of_normal`,
-  `Representation.periodComparison_surjective_of_normal_fixing`
+* `Representation.periodComparison_surjective_of_normal_fixing`
 
 ## References
 
@@ -63,20 +62,6 @@ theorem periodRepresentation_smul_of_algebraMap {L : Type*} [Monoid G] [CommSemi
     (g : Γ) (a : L) (y : B ⊗[F] V) :
     ρ.periodRepresentation B g (a • y) = (j g • a) • ρ.periodRepresentation B g y := by
   rw [← algebraMap_smul B a y, ρ.periodRepresentation_smul g, hL, algebraMap_smul]
-
-/-- If `I ◁ G` is normal, `x` is fixed by `j⁻¹(I)`, and every element of `V' ≤ G` lifts along `j`
-to an element of `Γ` fixing `x`, then `x` is fixed by `j⁻¹(I ⊔ V')`. -/
-theorem periodAction_eq_self_of_mem_sup_of_normal [Group G] (ρ : Representation F Γ V)
-    (j : Γ →* G) {I V' : Subgroup G} [I.Normal] {x : B ⊗[F] V}
-    (hI : ∀ g : Γ, j g ∈ I → ρ.periodAction B g x = x)
-    (hV : ∀ v ∈ V', ∃ t : Γ, ρ.periodAction B t x = x ∧ j t = v)
-    {g : Γ} (hg : j g ∈ I ⊔ V') : ρ.periodAction B g x = x := by
-  obtain ⟨i, hi, v, hv, h_eq⟩ := Subgroup.mem_sup_of_normal_left.mp hg
-  obtain ⟨t, ht, hjt⟩ := hV v⁻¹ (V'.inv_mem hv)
-  have hgt : j (g * t) ∈ I := by simpa [map_mul, ← h_eq, hjt] using hi
-  calc ρ.periodAction B g x = ρ.periodAction B g (ρ.periodAction B t x) := by rw [ht]
-    _ = ρ.periodAction B (g * t) x := (ρ.periodAction_mul_apply g t x).symm
-    _ = x := hI _ hgt
 
 end Monoid
 
@@ -152,8 +137,13 @@ theorem periodComparison_surjective_of_normal_fixing (ρ : Representation F Γ V
   intro x hx
   obtain ⟨V', hfin, hU, hVx⟩ := hV x hx
   exact Submodule.span_subset_span L B _
-    (mem_span_periodInvariants_of_finiteIndex E ρ j (I ⊔ V') hL hU
-      (fun g hg ↦ periodAction_eq_self_of_mem_sup_of_normal ρ j (hI x hx) hVx hg))
+    (mem_span_periodInvariants_of_finiteIndex E ρ j (I ⊔ V') hL hU fun g hg ↦ by
+      rw [← ρ.periodRepresentation_apply]
+      exact TauCeti.GaloisDescent.apply_eq_self_of_mem_sup_of_normal j (ρ.periodRepresentation B)
+        (fun g' hg' ↦ (ρ.periodRepresentation_apply g' x).trans (hI x hx g' hg'))
+        (fun v hv ↦ let ⟨t, ht, hjt⟩ := hVx v hv
+          ⟨t, (ρ.periodRepresentation_apply t x).trans ht, hjt⟩)
+        hg)
 
 end Descent
 
