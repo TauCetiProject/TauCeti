@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
 import TauCeti.CategoryTheory.EqToHom
+import TauCeti.CategoryTheory.Bicategory.Basic
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
 # Bottom-preserving ordinal maps from mixed walking-adjunction cells
@@ -183,11 +185,9 @@ private theorem botOrdinal_map_whiskerRight_heq
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   have hg := heq_of_eq (plusOrdinal_map_whiskerRight_g (α ▷ r))
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hg
-  have hassoc : (α ▷ r) ▷ g ≍ α ▷ r' := by
-    rw [Bicategory.whiskerRight_comp_symm]
-    simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
-      eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-    exact congr_arg_heq (fun s ↦ α ▷ s) hr
+  have hassoc : (α ▷ r) ▷ g ≍ α ▷ r' :=
+    (Bicategory.whiskerRight_comp_heq α r g).symm.trans
+      (Bicategory.whiskerRight_heq rfl rfl HEq.rfl hr)
   have hmap := plusOrdinal.map_heq (by rw [Strict.assoc, hr]) (by rw [Strict.assoc, hr]) hassoc
   exact hg.symm.trans (hmap.trans hplus)
 
@@ -196,9 +196,9 @@ as the corresponding bottom-preserving coface map. -/
 theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
     botOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
       BotPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
-  refine botOrdinal_map_whiskerRight_heq _ (fg_loopPow_comp_f_comp_g b) ?_ ?_ ?_
-  · rw [Strict.comp_id, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
-  · rw [loopPow_comp_self, fg_loopPow_comp_fg_loopPow_comp_f, botOrdinal_obj_loopPow_comp_f]
+  refine botOrdinal_map_whiskerRight_heq _ (loopPow_comp_comp f g b) ?_ ?_ ?_
+  · rw [Strict.comp_id, loopPow_comp_loopPow_comp, botOrdinal_obj_loopPow_comp_f]
+  · rw [loopPow_comp_self, loopPow_comp_loopPow_comp, botOrdinal_obj_loopPow_comp_f]
     congr 1; omega
   · refine (plusOrdinal_map_unit_whiskered (n := a) (m := b + 1) (k := a + b) (by omega)).trans ?_
     exact heq_of_eq (by rw [forgetBot_map_δ, Fin.succ_mk])
@@ -208,10 +208,10 @@ as the corresponding bottom-preserving codegeneracy map. -/
 theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
     botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       BotPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
-  refine botOrdinal_map_whiskerRight_heq _ (gf_loopPow_comp_g b) ?_ ?_ ?_
-  · rw [fg_loopPow_comp_f_comp_gf, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
-    congr 1; omega
-  · rw [Strict.comp_id, fg_loopPow_comp_f_comp_gf_loopPow, botOrdinal_obj_loopPow_comp_f]
+  refine botOrdinal_map_whiskerRight_heq _ (comp_loopPow g f b).symm ?_ ?_ ?_
+  · rw [Strict.assoc, self_comp_loopPow, loopPow_comp_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
+    rfl
+  · rw [Strict.comp_id, loopPow_comp_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
   · refine (plusOrdinal_map_counit_whiskered a b).trans ?_
     exact heq_of_eq (forgetBot_map_σ ⟨b, by omega⟩).symm
 

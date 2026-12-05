@@ -282,67 +282,43 @@ theorem loopPow_comp_self {a : WalkingAdjunction} (p : a ⟶ a) (n : ℕ) :
     (p.loopPow n ≫ p : a ⟶ a) = p.loopPow (n + 1) :=
   (Path.loopPow_succ p n).symm
 
-/-- Appending `g` to a negative alternating loop equals prepending `g` to the positive loop. -/
-theorem gf_loopPow_comp_g (n : ℕ) : (g ≫ f).loopPow n ≫ g = g ≫ (f ≫ g).loopPow n := by
-  apply WalkingAdjunctionQuiver.length_injective
-  rw [length_comp, length_comp, length_gf_loopPow, length_fg_loopPow, length_g]
-  omega
+/-- Prepending a closed path to its `n`-th power gives its `(n + 1)`-st power. -/
+theorem self_comp_loopPow {a : WalkingAdjunction} (p : a ⟶ a) (n : ℕ) :
+    (p ≫ p.loopPow n : a ⟶ a) = p.loopPow (n + 1) :=
+  (Path.loopPow_succ' p n).symm
 
-/-- Prepending `f` to a negative alternating loop equals appending `f` to the positive loop. -/
-theorem f_comp_gf_loopPow (n : ℕ) : f ≫ (g ≫ f).loopPow n = (f ≫ g).loopPow n ≫ f := by
-  apply WalkingAdjunctionQuiver.length_injective
-  rw [length_comp, length_comp, length_gf_loopPow, length_fg_loopPow, length_f]
-  omega
+/-- Shifting an alternating loop power across a path under horizontal composition. -/
+theorem comp_loopPow {a b : WalkingAdjunction} (p : a ⟶ b) (q : b ⟶ a) (n : ℕ) :
+    p ≫ (q ≫ p).loopPow n = (p ≫ q).loopPow n ≫ p :=
+  Path.comp_loopPow p q n
 
-/-- Appending `g` to a positive alternating path ending in `f` gives the next positive loop. -/
-theorem fg_loopPow_comp_f_comp_g (n : ℕ) :
-    ((f ≫ g).loopPow n ≫ f) ≫ g = (f ≫ g).loopPow (n + 1) := by
+/-- Concatenating two powers of a closed path in front of a third path adds exponents. -/
+theorem loopPow_comp_loopPow_comp {a b : WalkingAdjunction}
+    (p : a ⟶ a) (m n : ℕ) (r : a ⟶ b) :
+    p.loopPow m ≫ (p.loopPow n ≫ r) = p.loopPow (m + n) ≫ r := by
+  rw [← Strict.assoc, loopPow_comp_loopPow]
+
+/-- Concatenating an alternating path `((p ≫ q)ᵐ ≫ p)` with `(q ≫ p)ⁿ` adds exponents. -/
+theorem loopPow_comp_comp_loopPow {a b : WalkingAdjunction}
+    (p : a ⟶ b) (q : b ⟶ a) (m n : ℕ) :
+    ((p ≫ q).loopPow m ≫ p) ≫ (q ≫ p).loopPow n = (p ≫ q).loopPow (m + n) ≫ p := by
+  rw [Strict.assoc, comp_loopPow, loopPow_comp_loopPow_comp]
+
+/-- Appending `q` to `((p ≫ q)ⁿ ≫ p)` gives the `(n + 1)`-st power of `p ≫ q`. -/
+theorem loopPow_comp_comp {a b : WalkingAdjunction} (p : a ⟶ b) (q : b ⟶ a) (n : ℕ) :
+    ((p ≫ q).loopPow n ≫ p) ≫ q = (p ≫ q).loopPow (n + 1) := by
   rw [Strict.assoc, loopPow_comp_self]
 
-/-- Prepending `f` to a negative alternating path ending in `g` gives the next positive loop. -/
-theorem f_comp_gf_loopPow_comp_g (n : ℕ) :
-    f ≫ ((g ≫ f).loopPow n ≫ g) = (f ≫ g).loopPow (n + 1) := by
-  rw [← Strict.assoc, f_comp_gf_loopPow, fg_loopPow_comp_f_comp_g]
+/-- Prepending `p` to `((q ≫ p)ⁿ ≫ q)` gives the `(n + 1)`-st power of `p ≫ q`. -/
+theorem comp_loopPow_comp {a b : WalkingAdjunction} (p : a ⟶ b) (q : b ⟶ a) (n : ℕ) :
+    p ≫ ((q ≫ p).loopPow n ≫ q) = (p ≫ q).loopPow (n + 1) := by
+  rw [← Strict.assoc, comp_loopPow, loopPow_comp_comp]
 
-/-- Concatenating a positive loop with a positive alternating path ending in `f` adds exponents. -/
-theorem fg_loopPow_comp_fg_loopPow_comp_f (m n : ℕ) :
-    (f ≫ g).loopPow m ≫ ((f ≫ g).loopPow n ≫ f) = (f ≫ g).loopPow (m + n) ≫ f := by
-  rw [← Strict.assoc, loopPow_comp_loopPow]
-
-/-- Concatenating a positive alternating path ending in `f` with a negative loop adds exponents. -/
-theorem fg_loopPow_comp_f_comp_gf_loopPow (m n : ℕ) :
-    ((f ≫ g).loopPow m ≫ f) ≫ (g ≫ f).loopPow n = (f ≫ g).loopPow (m + n) ≫ f := by
-  rw [Strict.assoc, f_comp_gf_loopPow, fg_loopPow_comp_fg_loopPow_comp_f]
-
-/-- Appending `g ≫ f` to a positive alternating path ending in `f` increments its exponent. -/
-theorem fg_loopPow_comp_f_comp_gf (n : ℕ) :
-    ((f ≫ g).loopPow n ≫ f) ≫ (g ≫ f) = (f ≫ g).loopPow (n + 1) ≫ f := by
-  rw [← Strict.assoc, fg_loopPow_comp_f_comp_g]
-
-/-- Concatenating a positive path ending in `f` with `g` followed by a positive loop adds one more
-pair. -/
-theorem fg_loopPow_comp_f_comp_g_comp_fg_loopPow (m n : ℕ) :
-    ((f ≫ g).loopPow m ≫ f) ≫ (g ≫ (f ≫ g).loopPow n) = (f ≫ g).loopPow (m + n + 1) := by
-  rw [← Strict.assoc, fg_loopPow_comp_f_comp_g, loopPow_comp_loopPow]
-  congr 1; omega
-
-/-- Concatenating a negative loop with a negative alternating path ending in `g` adds exponents. -/
-theorem gf_loopPow_comp_gf_loopPow_comp_g (m n : ℕ) :
-    (g ≫ f).loopPow m ≫ ((g ≫ f).loopPow n ≫ g) = (g ≫ f).loopPow (m + n) ≫ g := by
-  rw [← Strict.assoc, loopPow_comp_loopPow]
-
-/-- Concatenating a negative alternating path ending in `g` with a positive loop adds exponents. -/
-theorem gf_loopPow_comp_g_comp_fg_loopPow (m n : ℕ) :
-    ((g ≫ f).loopPow m ≫ g) ≫ (f ≫ g).loopPow n = (g ≫ f).loopPow (m + n) ≫ g := by
-  rw [Strict.assoc, ← gf_loopPow_comp_g, gf_loopPow_comp_gf_loopPow_comp_g]
-
-/-- Appending `f ≫ g` to a negative alternating path ending in `g` increments its exponent. -/
-theorem gf_loopPow_comp_g_comp_fg (n : ℕ) :
-    ((g ≫ f).loopPow n ≫ g) ≫ (f ≫ g) = (g ≫ f).loopPow (n + 1) ≫ g := by
-  apply WalkingAdjunctionQuiver.length_injective
-  rw [length_comp, length_comp, length_comp, length_comp, length_gf_loopPow, length_gf_loopPow,
-    length_f, length_g]
-  omega
+/-- Appending `q ≫ r` to `((p ≫ q)ⁿ ≫ p)` increments the exponent in front of `r`. -/
+theorem loopPow_comp_comp_comp {a b c : WalkingAdjunction}
+    (p : a ⟶ b) (q : b ⟶ a) (n : ℕ) (r : a ⟶ c) :
+    ((p ≫ q).loopPow n ≫ p) ≫ (q ≫ r) = (p ≫ q).loopPow (n + 1) ≫ r := by
+  rw [← Strict.assoc, loopPow_comp_comp]
 
 /-- Appending `f` is a bijection from positive endopaths to mixed paths. -/
 theorem postcomp_f_obj_bijective : Function.Bijective (postcomp plus f).obj := by

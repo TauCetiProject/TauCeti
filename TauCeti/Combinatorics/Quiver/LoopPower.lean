@@ -109,6 +109,18 @@ theorem loopPow_add (p : Quiver.Path a a) (m n : ℕ) :
     p.loopPow (m + n) = (p.loopPow m).comp (p.loopPow n) := by
   induction n <;> simp [← Nat.add_assoc, *]
 
+/-- Prepending a closed path to its `n`-th power gives its `(n + 1)`-st power. -/
+theorem loopPow_succ' (p : Quiver.Path a a) (n : ℕ) :
+    p.loopPow (n + 1) = p.comp (p.loopPow n) := by
+  rw [Nat.add_comm, loopPow_add, loopPow_one]
+
+/-- Shifting an alternating loop power across a path: `p · (q · p)ⁿ = (p · q)ⁿ · p`. -/
+theorem comp_loopPow {b : V} (p : Quiver.Path a b) (q : Quiver.Path b a) (n : ℕ) :
+    p.comp ((q.comp p).loopPow n) = ((p.comp q).loopPow n).comp p := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [loopPow_succ, ← comp_assoc, ih]
+
 /-- **The powers of a closed path of positive length are pairwise distinct**, because their
 lengths are the distinct multiples of `p.length`. -/
 theorem loopPow_injective {p : Quiver.Path a a} (hp : 0 < p.length) :

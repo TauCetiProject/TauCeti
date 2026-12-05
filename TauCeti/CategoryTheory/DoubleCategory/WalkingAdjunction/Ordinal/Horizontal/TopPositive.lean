@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.TopOrdinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal
 public import Mathlib.CategoryTheory.Functor.Currying
 import TauCeti.CategoryTheory.Monoidal.EqToHom
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Horizontal composition of mixed and positive walking-adjunction cells
@@ -45,6 +47,7 @@ open scoped CategoryTheory.Prod
 
 /-- Concatenating a mixed path from `minus` to `plus` with a positive endopath
 gives their top-preserving ordinal sum, with the positive factor first. -/
+@[simp]
 theorem topOrdinal_obj_comp_plus (p : minus ⟶ plus) (r : plus ⟶ plus) :
     topOrdinal.obj (p ≫ r) =
       TopPreserving.ordinalSum.obj (plusOrdinal.obj r, topOrdinal.obj p) := by
@@ -74,16 +77,13 @@ theorem topOrdinal_map_whiskerRight_comp_whiskerLeft_plus
   conv_rhs => simp only [Functor.map_comp, eqToHom_map]
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   refine HEq.trans ?_ (TopPreserving.inclusion_map_ordinalSum_heq _ _).symm
-  have hcell : eqToHom (Strict.assoc f p r).symm ≫ ((f ◁ α) ▷ r ≫ (f ≫ q) ◁ β) ≫
-      eqToHom (Strict.assoc f q s) = f ◁ (α ▷ r ≫ q ◁ β) := by
-    rw [Bicategory.whiskerLeft_comp, Bicategory.whisker_assoc, Bicategory.comp_whiskerLeft]
-    simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, Category.assoc,
-      eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp, Category.comp_id]
-  have hf := congrArg plusOrdinal.map hcell.symm
-  rw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map,
-    plusOrdinal_map_whiskerLeft_f, plusOrdinal_map_whiskerRight_comp_whiskerLeft,
-    plusOrdinal_map_whiskerLeft_f] at hf
-  have hh := heq_of_eq hf
+  have hcell : f ◁ (α ▷ r ≫ q ◁ β) ≍ (f ◁ α) ▷ r ≫ (f ≫ q) ◁ β := by
+    rw [Bicategory.whiskerLeft_comp]
+    exact heq_comp (Strict.assoc f p r).symm (Strict.assoc f q r).symm (Strict.assoc f q s).symm
+      (Bicategory.whisker_assoc_heq f α r).symm (Bicategory.comp_whiskerLeft_heq f q β).symm
+  have hh := plusOrdinal.map_heq (Strict.assoc f p r).symm (Strict.assoc f q s).symm hcell
+  rw [plusOrdinal_map_whiskerLeft_f, plusOrdinal_map_whiskerRight_comp_whiskerLeft,
+    plusOrdinal_map_whiskerLeft_f] at hh
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
     heq_eqToHom_comp_iff, heq_comp_eqToHom_iff] at hh
   refine hh.trans ?_

@@ -170,10 +170,12 @@ theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
     exact resolutionDegeneracy_heq_counit n m
   have hmap := plusOrdinal.map_heq
     (by
-      rw [plusSimplex_obj_of, fg_loopPow_comp_f_comp_gf,
-        fg_loopPow_comp_f_comp_g_comp_fg_loopPow]
+      rw [plusSimplex_obj_of, loopPow_comp_comp_comp, loopPow_comp_comp_comp,
+        loopPow_comp_loopPow]
       congr 1; omega)
-    (by rw [plusSimplex_obj_of, Strict.comp_id, fg_loopPow_comp_f_comp_g_comp_fg_loopPow])
+    (by
+      rw [plusSimplex_obj_of, Strict.comp_id, loopPow_comp_comp_comp, loopPow_comp_loopPow]
+      congr 1; omega)
     hσ
   have hid := Functor.hcongr_hom plusSimplex_comp_plusOrdinal
     (X := .of ⦋n + m + 1⦌) (Y := .of ⦋n + m⦌)
