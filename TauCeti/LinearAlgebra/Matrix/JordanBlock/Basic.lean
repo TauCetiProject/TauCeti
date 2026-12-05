@@ -14,7 +14,8 @@ public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 Jordan blocks are the building blocks of Jordan canonical form, through which primary matrix
 functions are defined block by block.
 The entry lemmas describe individual entries, and
-`TauCeti.jordanBlock_eq_diagonal_add_superdiagonalShift` separates the constant diagonal
+`TauCeti.jordanBlock_eq_diagonal_add_superdiagonalShift` and
+`TauCeti.jordanBlock_eq_algebraMap_add_superdiagonalShift` separate the constant diagonal
 from the shift.
 -/
 
@@ -81,5 +82,12 @@ theorem jordanBlock_eq_diagonal_add_superdiagonalShift [AddZeroClass R] [One R] 
 theorem jordanBlock_eq_scalar_add_superdiagonalShift [Semiring R] (k : ℕ) (μ : R) :
     jordanBlock k μ = scalar (Fin k) μ + superdiagonalShift k := by
   rw [scalar_apply, jordanBlock_eq_diagonal_add_superdiagonalShift]
+
+/-- Over a commutative semiring, a Jordan block is the image of its eigenvalue under the
+algebra map plus the superdiagonal shift. -/
+theorem jordanBlock_eq_algebraMap_add_superdiagonalShift [CommSemiring R] (k : ℕ) (μ : R) :
+    jordanBlock k μ = algebraMap R (Matrix (Fin k) (Fin k) R) μ + superdiagonalShift k := by
+  rw [jordanBlock_eq_diagonal_add_superdiagonalShift, algebraMap_eq_diagonal, Pi.algebraMap_def,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 end TauCeti
