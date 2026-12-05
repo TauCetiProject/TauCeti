@@ -257,7 +257,7 @@ theorem isNilpotent_smulLeft_sub_one_of_not_isIrrZ_of_surjective (a : R)
 /-- **Composition factors of a finite-length indecomposable module lie in `Irr_z` when the
 simple module it covers does.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
-    (a : R) (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
+    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
     [IsSimpleModule R T] [IsSimpleModule R T']
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hi : ¬ IsIrrZ a T') (hj : IsIrrZ a T) :
@@ -279,7 +279,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
 /-- **No composition factor of a finite-length indecomposable module lies in `Irr_z` when
 the simple module it covers does not.** -/
 theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
-    (a : R) (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
+    (ha : a ∈ Set.center R) [IsNoetherian R M] [IsArtinian R M]
     [IsSimpleModule R T] [IsSimpleModule R T']
     (hM : IsIndecomposableModule R M) (f : M →ₗ[R] T) (hf : Function.Surjective f)
     (hi : IsIrrZ a T') (hj : ¬ IsIrrZ a T) :
@@ -339,7 +339,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
   -- The bundled `FGModuleCat` multiplicity is definitionally the multiplicity of the
   -- underlying module, which is the single-module statement applied at index `j`.
   jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ_of_surjective
-    a ha (hind j) (π j) (hπ j) hi hj
+    ha (hind j) (π j) (hπ j) hi hj
 
 include hind π hπ ha in
 /-- **No composition factor of `P j` lies in `Irr_z` when `S j` does not.** -/
@@ -352,7 +352,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
   -- The bundled `FGModuleCat` multiplicity is definitionally the multiplicity of the
   -- underlying module, which is the single-module statement applied at index `j`.
   jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ_of_surjective
-    a ha (hind j) (π j) (hπ j) hi hj
+    ha (hind j) (π j) (hπ j) hi hj
 
 /-! ### The block factorisation of the Cartan determinant -/
 
