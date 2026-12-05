@@ -19,13 +19,14 @@ and show independence of the non-principal ultrafilter on `ℕ`.
 
 ## Main definitions and results
 
-* `natQuotientLimit`, `mem_natQuotientLimit`, `natQuotientLimitProj`,
+* `span_natCast_le_of_dvd`, `natQuotientLimit`, `mem_natQuotientLimit`, `natQuotientLimitProj`,
   `natQuotientLimitProj_apply`, `factor_comp_natQuotientLimitProj`, `natQuotientLimitLift`,
-  `natQuotientLimitLift_apply_val`, `natQuotientLimitProj_comp_lift`, `natQuotientLimit_hom_ext`,
-  `toNatQuotientLimit`, `toNatQuotientLimit_apply`, `natQuotientLimitProj_comp_toNatQuotientLimit`,
+  `natQuotientLimitLift_apply_val`, `natQuotientLimitProj_comp_natQuotientLimitLift`,
+  `natQuotientLimit_hom_ext`, `toNatQuotientLimit`, `toNatQuotientLimit_apply`,
+  `natQuotientLimitProj_comp_toNatQuotientLimit`, `mk_eq_of_toNatQuotientLimit_eq`,
   `equivNatQuotientLimit`, `equivNatQuotientLimit_apply`, `mk_equivNatQuotientLimit_symm`: the
   inverse limit of `R ⧸ M R` over `M : ℕ+`, its universal property, and the canonical map.
-* `bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim`,
+* `toNatQuotientLimit_bijective_of_forall_existsUnique_ultralim`,
   `forall_existsUnique_ultralim_of_finite_quotient_and_bijective`,
   `forall_existsUnique_ultralim_iff_finite_quotient_and_bijective`: characterization of unique
   `u`-ultralimits modulo nonzero integers for any non-principal ultrafilter `u` on `ℕ`.
@@ -47,13 +48,17 @@ open Filter
 
 namespace TauCeti.IsProfiniteRing
 
+/-- Divisibility `M ∣ N` in `ℕ+` induces the principal ideal inclusion `N R ≤ M R`. -/
+theorem span_natCast_le_of_dvd (R : Type*) [CommSemiring R] {M N : ℕ+} (h : M ∣ N) :
+    Ideal.span {(N.val : R)} ≤ Ideal.span {(M.val : R)} :=
+  Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h))
+
 variable (R : Type*) [CommRing R]
 
 /-- The inverse limit of `R ⧸ M R` over `M : ℕ+` ordered by divisibility. -/
 def natQuotientLimit : Subring (∀ M : ℕ+, R ⧸ Ideal.span {(M.val : R)}) where
-  carrier := {c | ∀ ⦃M N : ℕ+⦄ (h : M ∣ N), Ideal.Quotient.factor
-    (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
-    (c N) = c M}
+  carrier := {c | ∀ ⦃M N : ℕ+⦄ (h : M ∣ N),
+    Ideal.Quotient.factor (span_natCast_le_of_dvd R h) (c N) = c M}
   mul_mem' {a b} ha hb _ _ h := by simp only [Pi.mul_apply, map_mul, ha h, hb h]
   one_mem' _ _ _ := by simp only [Pi.one_apply, map_one]
   add_mem' {a b} ha hb _ _ h := by simp only [Pi.add_apply, map_add, ha h, hb h]
@@ -63,9 +68,8 @@ def natQuotientLimit : Subring (∀ M : ℕ+, R ⧸ Ideal.span {(M.val : R)}) wh
 /-- Membership in `natQuotientLimit R` is compatibility under the quotient maps for `M ∣ N`. -/
 @[simp]
 theorem mem_natQuotientLimit {c : ∀ M : ℕ+, R ⧸ Ideal.span {(M.val : R)}} :
-    c ∈ natQuotientLimit R ↔ ∀ ⦃M N : ℕ+⦄ (h : M ∣ N), Ideal.Quotient.factor
-      (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
-      (c N) = c M := by
+    c ∈ natQuotientLimit R ↔ ∀ ⦃M N : ℕ+⦄ (h : M ∣ N),
+      Ideal.Quotient.factor (span_natCast_le_of_dvd R h) (c N) = c M := by
   rfl
 
 /-- The `M`-th coordinate projection from `natQuotientLimit R` to `R ⧸ M R`. -/
@@ -82,8 +86,7 @@ theorem natQuotientLimitProj_apply (c : natQuotientLimit R) (M : ℕ+) :
 
 /-- Transition maps commute with the coordinate projections of `natQuotientLimit R`. -/
 theorem factor_comp_natQuotientLimitProj {M N : ℕ+} (h : M ∣ N) :
-    (Ideal.Quotient.factor
-      (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))).comp
+    (Ideal.Quotient.factor (span_natCast_le_of_dvd R h)).comp
       (natQuotientLimitProj R N) = natQuotientLimitProj R M := by
   ext c
   exact c.property h
@@ -93,9 +96,7 @@ theorem factor_comp_natQuotientLimitProj {M N : ℕ+} (h : M ∣ N) :
 def natQuotientLimitLift {S : Type*} [NonAssocSemiring S]
     (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
     (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
-      Ideal.Quotient.factor
-        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
-        (f N s) = f M s) :
+      Ideal.Quotient.factor (span_natCast_le_of_dvd R h) (f N s) = f M s) :
     S →+* natQuotientLimit R :=
   (RingHom.pi f).codRestrict (natQuotientLimit R) fun s _ _ h ↦ hf h s
 
@@ -104,20 +105,16 @@ def natQuotientLimitLift {S : Type*} [NonAssocSemiring S]
 theorem natQuotientLimitLift_apply_val {S : Type*} [NonAssocSemiring S]
     (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
     (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
-      Ideal.Quotient.factor
-        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
-        (f N s) = f M s) (s : S) (M : ℕ+) :
+      Ideal.Quotient.factor (span_natCast_le_of_dvd R h) (f N s) = f M s) (s : S) (M : ℕ+) :
     (natQuotientLimitLift R f hf s).val M = f M s := by
   rfl
 
 /-- Composing `natQuotientLimitLift` with the `M`-th projection recovers `f M`. -/
 @[simp]
-theorem natQuotientLimitProj_comp_lift {S : Type*} [NonAssocSemiring S]
+theorem natQuotientLimitProj_comp_natQuotientLimitLift {S : Type*} [NonAssocSemiring S]
     (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
     (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
-      Ideal.Quotient.factor
-        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
-        (f N s) = f M s) (M : ℕ+) :
+      Ideal.Quotient.factor (span_natCast_le_of_dvd R h) (f N s) = f M s) (M : ℕ+) :
     (natQuotientLimitProj R M).comp (natQuotientLimitLift R f hf) = f M := by
   rfl
 
@@ -152,9 +149,16 @@ theorem natQuotientLimitProj_comp_toNatQuotientLimit (M : ℕ+) :
 
 variable {R}
 
+/-- If `toNatQuotientLimit R r = c`, then the residue of `r` modulo `M R` equals `c.val M`. -/
+theorem mk_eq_of_toNatQuotientLimit_eq {r : R} {c : natQuotientLimit R}
+    (h : toNatQuotientLimit R r = c) (M : ℕ+) :
+    Ideal.Quotient.mk (Ideal.span {(M.val : R)}) r = c.val M := by
+  simpa only [natQuotientLimitProj_apply, toNatQuotientLimit_apply] using
+    congrArg (natQuotientLimitProj R M) h
+
 /-- Unique ultralimits along a non-principal ultrafilter on `ℕ` imply `toNatQuotientLimit R`
 is bijective. -/
-theorem bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim
+theorem toNatQuotientLimit_bijective_of_forall_existsUnique_ultralim
     {u : Ultrafilter ℕ} (hu : (u : Filter ℕ) ≤ cofinite)
     (h : ∀ x : ℕ → R, ∃! L : R, ∀ M : ℕ, M ≠ 0 → ∀ᶠ N in (u : Filter ℕ), (M : R) ∣ x N - L) :
     Function.Bijective (toNatQuotientLimit R) := by
@@ -162,8 +166,9 @@ theorem bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim
   · obtain ⟨L, -, huniq⟩ := h fun _ ↦ 0
     have h0 : (0 : R) = L := huniq 0 fun _ _ ↦ .of_forall fun _ ↦ by simp
     have hsub : a - b = L := huniq (a - b) fun M hM ↦ .of_forall fun _ ↦ by
-      have hmk := congrFun (congrArg Subtype.val hab) ⟨M, Nat.pos_of_ne_zero hM⟩
-      simpa using (Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp hmk)).neg_right
+      have hmk := mk_eq_of_toNatQuotientLimit_eq hab ⟨M, Nat.pos_of_ne_zero hM⟩
+      simpa only [toNatQuotientLimit_apply, PNat.mk_coe, zero_sub, dvd_neg] using
+        mk_span_singleton_eq_iff_dvd.mp hmk
     exact sub_eq_zero.mp (hsub.trans h0.symm)
   · obtain ⟨L, hL, -⟩ := h fun N ↦
       Function.surjInv Ideal.Quotient.mk_surjective (c.val ⟨N.factorial, Nat.factorial_pos N⟩)
@@ -175,7 +180,7 @@ theorem bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim
       (PNat.dvd_iff.mpr (Nat.dvd_factorial M.pos hN_le))
     rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective
       (c.val ⟨N.factorial, Nat.factorial_pos N⟩), Ideal.Quotient.factor_mk] at hcompat
-    exact (Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hN_dvd)).symm.trans hcompat
+    exact (mk_span_singleton_eq_iff_dvd.mpr hN_dvd).symm.trans hcompat
 
 /-- Finiteness of every `R ⧸ M R` (`M : ℕ+`) and bijectivity of `toNatQuotientLimit R` imply
 unique ultralimits along every ultrafilter on `ℕ`. -/
@@ -193,12 +198,12 @@ theorem forall_existsUnique_ultralim_of_finite_quotient_and_bijective
     rw [← hkN, Ideal.Quotient.factor_mk, hkM]
   obtain ⟨L, hL⟩ := hbij.surjective ⟨c, hcompat⟩
   refine ⟨L, fun M hM ↦ (hc ⟨M, Nat.pos_of_ne_zero hM⟩).mono fun N hN ↦ ?_, fun L' hL' ↦ ?_⟩
-  · exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp
-      (hN.trans (congrFun (congrArg Subtype.val hL) ⟨M, Nat.pos_of_ne_zero hM⟩).symm))
+  · exact mk_span_singleton_eq_iff_dvd.mp
+      (hN.trans (mk_eq_of_toNatQuotientLimit_eq hL ⟨M, Nat.pos_of_ne_zero hM⟩).symm)
   · refine hbij.injective (Subtype.ext (funext fun M ↦ ?_))
     obtain ⟨N, hN', hN⟩ := ((hL' M.val M.ne_zero).and (hc M)).exists
-    exact (Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hN')).symm.trans
-      (hN.trans (congrFun (congrArg Subtype.val hL) M).symm)
+    exact (mk_span_singleton_eq_iff_dvd.mpr hN').symm.trans
+      (hN.trans (mk_eq_of_toNatQuotientLimit_eq hL M).symm)
 
 /-- For any non-principal ultrafilter `u` on `ℕ`, unique `u`-ultralimits modulo nonzero integers
 are equivalent to finiteness of every `R ⧸ M R` (`M : ℕ+`) and bijectivity of
@@ -209,7 +214,7 @@ theorem forall_existsUnique_ultralim_iff_finite_quotient_and_bijective
       (∀ M : ℕ+, Finite (R ⧸ Ideal.span {(M.val : R)})) ∧
         Function.Bijective (toNatQuotientLimit R) :=
   ⟨fun h ↦ ⟨fun M ↦ finite_quotient_of_forall_exists_ultralim hu (fun x ↦ (h x).exists) M.ne_zero,
-      bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim hu h⟩,
+      toNatQuotientLimit_bijective_of_forall_existsUnique_ultralim hu h⟩,
     fun ⟨hfin, hbij⟩ ↦ forall_existsUnique_ultralim_of_finite_quotient_and_bijective hfin hbij u⟩
 
 /-- `IsProfiniteRing R` holds iff every `R ⧸ M R` (`M : ℕ+`) is finite and `toNatQuotientLimit R`
@@ -260,8 +265,7 @@ theorem equivNatQuotientLimit_apply [IsProfiniteRing R] (r : R) :
 @[simp]
 theorem mk_equivNatQuotientLimit_symm [IsProfiniteRing R] (c : natQuotientLimit R) (M : ℕ+) :
     Ideal.Quotient.mk (Ideal.span {(M.val : R)}) ((equivNatQuotientLimit R).symm c) =
-      c.val M := by
-  have h := congrFun (congrArg Subtype.val ((equivNatQuotientLimit R).apply_symm_apply c)) M
-  simpa only [equivNatQuotientLimit_apply, toNatQuotientLimit_apply] using h
+      c.val M :=
+  mk_eq_of_toNatQuotientLimit_eq ((equivNatQuotientLimit R).apply_symm_apply c) M
 
 end TauCeti.IsProfiniteRing
