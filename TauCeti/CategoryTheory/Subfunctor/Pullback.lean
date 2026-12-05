@@ -14,7 +14,9 @@ public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
 pullback when one side's range is the inverse image of the other's. This criterion reduces
-pullback squares of inclusions to equalities of subfunctors.
+pullback squares of inclusions to equalities of subfunctors. We also record the canonical
+isomorphism `(U.preimage u).toFunctor ≅ (Subfunctor.range u ⊓ U).toFunctor` induced by a
+monomorphism `u : V' ⟶ V`.
 -/
 
 public section
@@ -46,5 +48,50 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     apply (mono_iff_injective (i'.app n)).1 inferInstance
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
+
+
+/-- For a monomorphism `u : V' ⟶ V` and a subfunctor `U : Subfunctor V`, the restriction of
+`Subfunctor.toRange u : V' ≅ (range u).toFunctor` identifies `(U.preimage u).toFunctor` with
+`(range u ⊓ U).toFunctor`. -/
+noncomputable def Subfunctor.preimageIsoRangeInf {C : Type u} [Category.{v} C]
+    {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
+    (U.preimage u).toFunctor ≅ (Subfunctor.range u ⊓ U).toFunctor :=
+  have hinv_u : inv (Subfunctor.toRange u) ≫ u = (Subfunctor.range u).ι :=
+    (IsIso.inv_comp_eq (Subfunctor.toRange u)).mpr (Subfunctor.toRange_ι u).symm
+  have hhom : Subfunctor.range ((U.preimage u).ι ≫ u) ≤ Subfunctor.range u ⊓ U :=
+    le_inf (Subfunctor.range_comp_le _ _)
+      (by rw [Subfunctor.range_comp, Subfunctor.range_ι, Subfunctor.image_le_iff])
+  have hinv : Subfunctor.range (Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤
+      Subfunctor.range u) ≫ inv (Subfunctor.toRange u)) ≤ U.preimage u := by
+    rw [← Subfunctor.image_le_iff, ← Subfunctor.range_comp, Category.assoc, hinv_u,
+      Subfunctor.homOfLe_ι, Subfunctor.range_ι]
+    exact inf_le_right
+  { hom := Subfunctor.lift ((U.preimage u).ι ≫ u) hhom
+    inv := Subfunctor.lift (Subfunctor.homOfLe inf_le_left ≫ inv (Subfunctor.toRange u)) hinv
+    hom_inv_id := (cancel_mono (U.preimage u).ι).mp <| (cancel_mono u).mp <| by simp [hinv_u]
+    inv_hom_id := (cancel_mono (Subfunctor.range u ⊓ U).ι).mp <| by simp [hinv_u] }
+
+@[reassoc (attr := simp)]
+lemma Subfunctor.preimageIsoRangeInf_hom_ι {C : Type u} [Category.{v} C]
+    {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
+    (Subfunctor.preimageIsoRangeInf u U).hom ≫ (Subfunctor.range u ⊓ U).ι =
+      (U.preimage u).ι ≫ u := by
+  simp [Subfunctor.preimageIsoRangeInf]
+
+@[reassoc (attr := simp)]
+lemma Subfunctor.preimageIsoRangeInf_hom_comp_left {C : Type u} [Category.{v} C]
+    {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
+    (Subfunctor.preimageIsoRangeInf u U).hom ≫
+        Subfunctor.homOfLe (inf_le_left : Subfunctor.range u ⊓ U ≤ Subfunctor.range u) =
+      (U.preimage u).ι ≫ Subfunctor.toRange u :=
+  (cancel_mono (Subfunctor.range u).ι).mp <| by simp
+
+@[reassoc (attr := simp)]
+lemma Subfunctor.preimageIsoRangeInf_hom_comp_right {C : Type u} [Category.{v} C]
+    {V' V : C ⥤ Type w} (u : V' ⟶ V) [Mono u] (U : Subfunctor V) :
+    (Subfunctor.preimageIsoRangeInf u U).hom ≫
+        Subfunctor.homOfLe (inf_le_right : Subfunctor.range u ⊓ U ≤ U) =
+      U.fromPreimage u :=
+  (cancel_mono U.ι).mp <| by simp [Subfunctor.fromPreimage_ι]
 
 end CategoryTheory
