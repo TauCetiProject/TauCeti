@@ -11,14 +11,17 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
-# Freeness of a monoid algebra under a coefficient extension
+# Freeness and projectivity of a monoid algebra under a coefficient extension
 
 For a coefficient extension, the monoid algebra over the larger ring is a
 module over the monoid algebra over the smaller ring through the
 coefficient-extension map `MonoidAlgebra.mapRingHom`. When the larger ring is
 free over the smaller one, this module is free: placing a basis of the larger
-ring at the identity of the monoid gives a basis of the monoid algebra, and in
-particular the monoid algebra is projective over the smaller monoid algebra.
+ring at the identity of the monoid gives a basis of the monoid algebra. When
+the larger ring is only projective over the smaller one, this module is
+projective: a coefficientwise splitting of the larger ring over the smaller
+one extends to a splitting of the monoid algebra, by
+`Module.Projective.of_split`.
 
 ## Main results
 
@@ -29,8 +32,9 @@ particular the monoid algebra is projective over the smaller monoid algebra.
   coordinates.
 * `TauCeti.MonoidAlgebra.moduleFree_mapRingHom_monoidAlgebra`: freeness of
   the monoid algebra under a coefficient extension with free coefficients.
-* `TauCeti.MonoidAlgebra.moduleProjective_mapRingHom_monoidAlgebra`: the
-  resulting projectivity statement.
+* `TauCeti.MonoidAlgebra.moduleProjective_mapRingHom_monoidAlgebra`:
+  projectivity of the monoid algebra under a coefficient extension when the
+  coefficients are projective.
 -/
 
 public section
@@ -78,9 +82,7 @@ private noncomputable def coeffSplitFun (s : K →ₗ[k] (K →₀ k)) :
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
 
 /-- The coefficientwise map `coeffSplitFun s` sends the monomial
-`single g c` to the image of `s c` under `single g` on coefficients. This
-is the one place where the value of the splitting on a monomial is
-computed. -/
+`single g c` to the image of `s c` under `single g` on coefficients. -/
 private theorem coeffSplitFun_single (s : K →ₗ[k] (K →₀ k)) (g : G) (c : K) :
     coeffSplitFun s (MonoidAlgebra.single g c)
       = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := by
@@ -245,9 +247,8 @@ theorem moduleFree_mapRingHom_monoidAlgebra [Module.Free k K] :
 
 /-- The coefficientwise splitting of `K[G]` over `k[G]` obtained from a
 `k`-linear splitting `s` of `K` over `k`: the `k`-linear map
-`MonoidAlgebra.coeffSplitFun s` with its `k[G]`-linearity. The `k[G]`-linearity is the
-coefficient computation for a product of two monomials, proved here once
-rather than inside the projectivity theorem. -/
+`MonoidAlgebra.coeffSplitFun s` with its `k[G]`-linearity, which is the
+coefficient computation for a product of two monomials. -/
 private noncomputable def coeffSplit (s : K →ₗ[k] (K →₀ k)) :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     MonoidAlgebra K G →ₗ[MonoidAlgebra k G] (K →₀ MonoidAlgebra k G) :=
