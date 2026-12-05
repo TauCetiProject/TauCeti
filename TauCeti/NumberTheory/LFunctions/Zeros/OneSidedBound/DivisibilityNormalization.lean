@@ -62,7 +62,7 @@ theorem primeGain_def (p : Nat.Primes) :
 theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
     (hp : p ∉ smallNonsplitPrimes P.d D.x₁) : D.primeGain p = 0 := by
   rw [D.primeGain_def]
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
   have hdiv : D.x₁ ∣ x * D.b :=
     ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
   have hcast : ((x * D.b / D.x₁ : ℕ) : ℝ) = (x : ℝ) * D.b / D.x₁ := by
@@ -179,11 +179,8 @@ theorem inverseGainFactor_allowedLoss_mul_mem_integers_iff_of_levelPrime
 is rounded. -/
 theorem theta_add_log_levelPrime_le : Chebyshev.theta D.x₁ + log (D.N : ℝ) ≤ D.b := by
   have hL := D.sixty_four_le_log_b
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have hLx₁ : log (D.b : ℝ) ≤ D.x₁ := calc
-    _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
-    _ ≤ D.x₁ := Nat.cast_le.mpr hxx₁
+  have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
+  have hLx₁ : log (D.b : ℝ) ≤ D.x₁ := D.log_b_le_x.trans (Nat.cast_le.mpr hxx₁)
   have hm : (2 : ℝ) ^ D.e ≤ D.x₁ := by
     exact_mod_cast D.chainLength_le_cutoff.trans hxx₁
   have hlog4 : log (4 : ℝ) ≤ 2 := by

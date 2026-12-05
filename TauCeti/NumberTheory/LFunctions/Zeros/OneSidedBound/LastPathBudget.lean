@@ -64,8 +64,7 @@ theorem natCard_quotient_span_auxiliary_pow (D : AdmissibleData P vacuumBound x)
         pow_mul]
 
 private theorem cutoff_ge_sixty_four (D : AdmissibleData P vacuumBound x) : 64 ≤ (x : ℝ) :=
-  D.sixty_four_le_log_b.trans <|
-    (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+  D.sixty_four_le_log_b.trans D.log_b_le_x
 
 private theorem log_auxiliary_product_le (D : AdmissibleData P vacuumBound x) :
     log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * log D.b := by
@@ -128,8 +127,7 @@ private theorem lastPath_branchingFactor_le (D : AdmissibleData P vacuumBound x)
   have hx := D.cutoff_ge_sixty_four
   have hx₁ : 1 ≤ (x : ℝ) := by linarith
   have hxb : (x : ℝ) ≤ D.b := by
-    exact_mod_cast (Nat.le_self_pow (by decide : 10 ^ 6 ≠ 0) x).trans
-      (D.pow_x_le_x₁.trans ((Nat.le_self_pow (by decide : 10 ^ 6 ≠ 0) D.x₁).trans D.pow_x₁_le_b))
+    exact_mod_cast D.x_le_x₁_and_x₁_le_b.1.trans D.x_le_x₁_and_x₁_le_b.2
   have hr : ((3 : ℕ) ^ D.e' : ℝ) ≤ (x : ℝ) ^ 6 := calc
     _ ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
     _ ≤ x * (x : ℝ) ^ 5 := by gcongr; linarith
