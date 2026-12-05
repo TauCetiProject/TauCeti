@@ -38,8 +38,8 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
   function has modulus one at two frequencies with irrational ratio is degenerate.
 * `TauCeti.isDegenerate_of_norm_charFun_mul_eq`: if `‖charFun μ (c * t)‖ = ‖charFun μ t‖` for all
   `t` and some `0 ≤ c < 1`, then `μ` is degenerate.
-* `MeasureTheory.Measure.eq_of_map_add_const_eq`: no nonzero finite measure on `ℝ` is invariant
-  under a nontrivial translation.
+* `TauCeti.isDegenerate_affineMap_iff`: a nonzero affine image of a law is degenerate exactly
+  when the law is.
 * `TauCeti.tendsto_affineMap`: affine images depend continuously on the law and the coefficients.
 * `TauCeti.eq_and_eq_of_affineMap_eq`: a nondegenerate law determines the coefficients `a ≥ 0`
   and `b` of its affine images.
@@ -77,6 +77,12 @@ theorem isDegenerate_iff {μ : Measure α} : IsDegenerate μ ↔ ∃ c : α, μ 
 @[simp]
 theorem isDegenerate_dirac (c : α) : IsDegenerate (Measure.dirac c) :=
   ⟨c, rfl⟩
+
+/-- The image of a degenerate measure under an almost everywhere measurable map is degenerate. -/
+theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h : IsDegenerate μ)
+    {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
+  obtain ⟨c, rfl⟩ := h
+  exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
 
 end Degenerate
 
@@ -140,45 +146,6 @@ theorem isDegenerate_of_norm_charFun_mul_eq (μ : Measure ℝ) [IsProbabilityMea
   simp_rw [hpow, charFun_zero, probReal_univ, ofReal_one, norm_one] at hlim
   exact tendsto_nhds_unique tendsto_const_nhds hlim
 
-/-- **No nonzero finite measure on `ℝ` is invariant under a nontrivial translation**: if the
-translates of `μ` by `b` and by `b'` agree, then `b = b'`. -/
-theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [IsFiniteMeasure μ]
-    [NeZero μ] {b b' : ℝ} (h : μ.map (· + b) = μ.map (· + b')) : b = b' := by
-  -- The phases `exp (i b t)` and `exp (i b' t)` agree where `charFun μ` does not vanish.
-  obtain ⟨δ, hδ, hδne⟩ := Metric.eventually_nhds_iff.1
-    ((continuous_charFun_of_opensMeasurableSpace (μ := μ)).continuousAt.eventually_ne
-      (by simp [charFun_zero, measureReal_univ_ne_zero] : charFun μ 0 ≠ 0))
-  by_contra hbb
-  set β := b - b'
-  set t := δ / (2 * (|β| * δ + 1)) with ht
-  have ht0 : 0 < t := by positivity
-  have htδ : dist t 0 < δ := by
-    rw [Real.dist_eq, sub_zero, abs_of_pos ht0, div_lt_iff₀ (by positivity)]
-    nlinarith [mul_nonneg (mul_nonneg (abs_nonneg β) hδ.le) hδ.le]
-  have hβt : |β * t| < 2 * Real.pi := by
-    have : |β| * t < 1 := by
-      rw [ht, mul_div_assoc', div_lt_one (by positivity)]
-      nlinarith [mul_nonneg (abs_nonneg β) hδ.le]
-    rw [abs_mul, abs_of_pos ht0]
-    linarith [Real.two_le_pi]
-  have hexp : cexp (↑(b * t) * I) = cexp (↑(b' * t) * I) := by
-    have := congrArg (fun ν ↦ charFun ν t) h
-    simp only [charFun_map_add_const] at this
-    simpa [mul_comm] using mul_left_cancel₀ (hδne htδ) this
-  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 hexp
-  have hk' : β * t = k * (2 * Real.pi) := by
-    have := congrArg Complex.im hk
-    simp only [mul_im, ofReal_re, ofReal_im, I_re, I_im, add_im, intCast_re, intCast_im,
-      mul_re, re_ofNat, im_ofNat] at this
-    simp only [β]
-    linarith
-  have hk0 : k = 0 := by
-    rw [hk', abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hβt
-    have : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
-    exact Int.abs_lt_one_iff.1 (by exact_mod_cast this)
-  rw [hk0, Int.cast_zero, zero_mul] at hk'
-  exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
-
 /-! ### Affine images -/
 
 /-- The image of a probability law on `ℝ` under the affine map `x ↦ a * x + b`. -/
@@ -189,7 +156,36 @@ def affineMap (μ : ProbabilityMeasure ℝ) (a b : ℝ) : ProbabilityMeasure ℝ
 @[simp]
 theorem toMeasure_affineMap (μ : ProbabilityMeasure ℝ) (a b : ℝ) :
     (affineMap μ a b : Measure ℝ) = (μ : Measure ℝ).map fun x ↦ a * x + b :=
-  (rfl)
+  ProbabilityMeasure.toMeasure_map μ
+
+/-- The affine map `x ↦ 1 * x + 0` leaves a law unchanged. -/
+@[simp]
+theorem affineMap_one_zero (μ : ProbabilityMeasure ℝ) : affineMap μ 1 0 = μ := by
+  refine ProbabilityMeasure.toMeasure_injective ?_
+  simp [Measure.map_id']
+
+/-- Affine images compose: the image of `affineMap μ a b` under `y ↦ c * y + d` is the image of
+`μ` under `x ↦ (c * a) * x + (c * b + d)`. -/
+@[simp]
+theorem affineMap_affineMap (μ : ProbabilityMeasure ℝ) (a b c d : ℝ) :
+    affineMap (affineMap μ a b) c d = affineMap μ (c * a) (c * b + d) := by
+  refine ProbabilityMeasure.toMeasure_injective ?_
+  simp only [toMeasure_affineMap]
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  ext x
+  simp only [Function.comp_apply]
+  ring
+
+/-- For a nonzero scale `a`, the affine image `affineMap μ a b` is degenerate exactly when `μ`
+is. -/
+theorem isDegenerate_affineMap_iff (μ : ProbabilityMeasure ℝ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    IsDegenerate (affineMap μ a b : Measure ℝ) ↔ IsDegenerate (μ : Measure ℝ) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simpa using h.map (f := fun x ↦ a * x + b) (by fun_prop)⟩
+  -- The map `y ↦ a⁻¹ * y - a⁻¹ * b` undoes the affine map.
+  have := h.map (f := fun y ↦ a⁻¹ * y + -(a⁻¹ * b)) (by fun_prop)
+  rwa [← toMeasure_affineMap, affineMap_affineMap, inv_mul_cancel₀ ha, add_neg_cancel,
+    affineMap_one_zero] at this
 
 /-- The image of a law under a constant map `x ↦ 0 * x + b` is degenerate. -/
 theorem isDegenerate_affineMap_zero (μ : ProbabilityMeasure ℝ) (b : ℝ) :
@@ -295,16 +291,16 @@ private theorem exists_eventually_abs_le_of_tendsto_affineMap (ha : ∀ n, 0 ≤
   filter_upwards [hA, hR, hR'] with n hAn hRn hR'n
   by_contra hb
   push Not at hb
-  set S : Set ℝ := {y | R ≤ nnDist 0 y}
-  have hS : MeasurableSet S :=
+  have hmeas (r : ℝ≥0) : MeasurableSet {y : ℝ | r ≤ nnDist 0 y} :=
     (isClosed_le continuous_const (continuous_const.nnDist continuous_id)).measurableSet
+  have hiff (r : ℝ≥0) (y : ℝ) : r ≤ nnDist 0 y ↔ (r : ℝ) ≤ |y| := by
+    rw [← NNReal.coe_le_coe, coe_nnDist, Real.dist_eq, zero_sub, abs_neg]
+  set S : Set ℝ := {y | R ≤ nnDist 0 y}
   -- Off `S`, the affine map lands outside the ball of radius `R'`.
   have hsub : Sᶜ ⊆ (fun x ↦ a n * x + b n) ⁻¹' {y | R' ≤ nnDist 0 y} := by
     intro x hx
-    simp only [S, mem_compl_iff, mem_ofPred_eq, not_le, ← NNReal.coe_lt_coe, coe_nnDist,
-      Real.dist_eq, zero_sub, abs_neg] at hx
-    simp only [mem_preimage, mem_ofPred_eq, ← NNReal.coe_le_coe, coe_nnDist, Real.dist_eq,
-      zero_sub, abs_neg]
+    simp only [S, mem_compl_iff, mem_ofPred_eq, hiff, not_le] at hx
+    simp only [mem_preimage, mem_ofPred_eq, hiff]
     have hax : |a n * x| ≤ A * R := by
       rw [abs_mul, abs_of_nonneg (ha n)]
       exact mul_le_mul hAn hx.le (abs_nonneg x) ((ha n).trans hAn)
@@ -312,11 +308,9 @@ private theorem exists_eventually_abs_le_of_tendsto_affineMap (ha : ∀ n, 0 ≤
     rw [abs_neg, sub_neg_eq_add, add_comm] at this
     linarith
   have hcompl : (μ n : Measure ℝ) Sᶜ ≤ ε := by
-    have hT : MeasurableSet {y : ℝ | R' ≤ nnDist 0 y} :=
-      (isClosed_le continuous_const (continuous_const.nnDist continuous_id)).measurableSet
     refine (measure_mono hsub).trans (le_of_eq_of_le ?_ hR'n)
-    rw [toMeasure_affineMap, Measure.map_apply (by fun_prop) hT]
-  have := measure_add_measure_compl (μ := (μ n : Measure ℝ)) hS
+    rw [toMeasure_affineMap, Measure.map_apply (by fun_prop) (hmeas R')]
+  have := measure_add_measure_compl (μ := (μ n : Measure ℝ)) (hmeas R)
   rw [measure_univ] at this
   exact (lt_irrefl (1 : ℝ≥0∞)) ((this.symm.le.trans (add_le_add hRn hcompl)).trans_lt hεε)
 
