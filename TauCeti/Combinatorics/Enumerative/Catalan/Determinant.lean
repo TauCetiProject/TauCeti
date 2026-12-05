@@ -30,7 +30,8 @@ Hankel matrix `(C_(i + j + β))` of the shifted Catalan numbers.
 
 ## Implementation notes
 
-The proof is Krattenthaler's. The ratio recurrence `(m + 2) C_(m + 1) = 2 (2m + 1) C_m` gives
+The proof is Krattenthaler's. Iterating the ratio recurrence `(m + 2) C_(m + 1) = 2 (2m + 1) C_m`
+(`Nat.catalan_add_mul_prod_range`) gives
 
   `C_(α + j) (α + 1) ⋯ (α + n) = (2α choose α) · 4 ^ j · p_j (α)`,
 
@@ -53,28 +54,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- From the ratio recurrence of the Catalan numbers: `C_(α + j) (α + 1) ⋯ (α + j + 1)` is
-`(2α choose α) · 4 ^ j · (α + 1/2) ⋯ (α + j - 1/2)`. -/
-private theorem catalan_add_mul_prod_range (α j : ℕ) :
-    (catalan (α + j) : K) * ∏ m ∈ range (j + 1), ((α : K) + ((m : K) + 1)) =
-      α.centralBinom * 4 ^ j * ∏ m ∈ range j, ((α : K) + ((m : K) + 1 / 2)) := by
-  induction j with
-  | zero =>
-    rw [← succ_mul_catalan_eq_centralBinom]
-    simp only [add_zero, zero_add, range_one, prod_singleton, pow_zero, mul_one,
-      prod_range_zero]
-    push_cast
-    ring
-  | succ j ih =>
-    have h : ((α : K) + j + 2) * catalan (α + j + 1) =
-        2 * (2 * (α + j) + 1) * catalan (α + j) := by
-      exact_mod_cast Nat.add_two_mul_catalan_succ (α + j)
-    rw [prod_range_succ, prod_range_succ (fun m : ℕ => (α : K) + ((m : K) + 1 / 2)),
-      ← add_assoc]
-    push_cast
-    linear_combination (∏ m ∈ range (j + 1), ((α : K) + ((m : K) + 1))) * h +
-      2 * (2 * ((α : K) + j) + 1) * ih
-
 /-- Row `i` of the Catalan matrix, multiplied by `(α + 1) ⋯ (α + n)`, factors as
 `(2α choose α) · 4 ^ j · p_j (α)`. -/
 private theorem prod_range_mul_catalan_add (α : ℕ) {n j : ℕ} (hj : j < n) :
@@ -83,7 +62,7 @@ private theorem prod_range_mul_catalan_add (α : ℕ) {n j : ℕ} (hj : j < n) :
         ∏ m ∈ range j, ((α : K) + ((m : K) + 1 / 2)))) := by
   rw [← prod_range_mul_prod_Ico _ (show j + 1 ≤ n by omega)]
   linear_combination (∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
-    catalan_add_mul_prod_range (K := K) α j
+    Nat.catalan_add_mul_prod_range (K := K) α j
 
 omit [CharZero K] in
 /-- `(α + 1) ⋯ (α + n) · α! = (α + n)!`. -/
@@ -121,11 +100,9 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
   | succ n ih =>
     -- `∏_{i ≤ n} (i + n + 1)! = (2n + 1)! · ∏_{i < n} (i + n + 1) · ∏_{i < n} (i + n)!`.
     have hasc : (∏ i ∈ range n, ((i + n + 1 : ℕ) : K)) * n.factorial = (2 * n).factorial := by
-      rw [two_mul, ← Nat.factorial_mul_ascFactorial, Nat.ascFactorial_eq_prod_range]
-      push_cast
-      rw [mul_comm]
+      rw [two_mul, ← prod_range_mul_factorial (K := K) n n]
       congr 1
-      exact prod_congr rfl fun m _ => by ring
+      exact prod_congr rfl fun m _ => by push_cast; ring
     have hright : ∏ i ∈ range (n + 1), ((i + (n + 1)).factorial : K) =
         (2 * n + 1).factorial * ((∏ i ∈ range n, ((i + n + 1 : ℕ) : K)) *
           ∏ i ∈ range n, ((i + n).factorial : K)) := by

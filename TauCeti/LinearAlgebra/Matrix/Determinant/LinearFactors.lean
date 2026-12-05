@@ -20,9 +20,14 @@ of degree `n - 1`. Then `Matrix.det_prod_add_mul_prod_add` evaluates
 
   `det (p_j (x i)) = ∏_{i < j} (x j - x i) · ∏_{k < m < n} (a m - b k)`.
 
-This is Lemma 1 of C. Krattenthaler, *Determinants of (generalised) Catalan numbers*, and
-Lemma 3 of his *Advanced determinant calculus*, where `a m` is written `A_m` and `b k` is
-written `B_(k+1)`. Determinants of Catalan numbers and of binomial coefficients reduce to it.
+This is Lemma 3 of C. Krattenthaler, *Advanced determinant calculus*, where `a m` is written
+`A_(m+1)` and `b k` is written `B_(k+2)`; there the factors of the right side are written
+`X_i - X_j` and `B_i - A_j`, the negatives of ours, and as there are equally many of each the
+signs cancel. It is also Lemma 1 of his *Determinants of (generalised) Catalan numbers*.
+Determinants of Catalan numbers and of binomial coefficients reduce to it.
+
+The case without `a`-factors, `Matrix.det_prod_add_eq_det_vandermonde`, says that the matrix of
+values `(x i + b 0) ⋯ (x i + b (j - 1))` has the Vandermonde determinant.
 
 ## Implementation notes
 
@@ -40,9 +45,10 @@ namespace Matrix
 
 variable {R : Type*} [CommRing R]
 
-/-- The case of no `a`-factors: the columns are the values of monic polynomials of
-increasing degree, so the determinant is the Vandermonde determinant. -/
-private theorem det_prod_add_eq_det_vandermonde {n : ℕ} (x : Fin n → R) (b : ℕ → R) :
+/-- The case of no `a`-factors: the matrix whose `(i, j)` entry is the product of `x i + b m`
+for `m < j` has the Vandermonde determinant, since its columns are the values of monic
+polynomials of increasing degree. -/
+theorem det_prod_add_eq_det_vandermonde {n : ℕ} (x : Fin n → R) (b : ℕ → R) :
     (of fun i j : Fin n => ∏ m ∈ range j, (x i + b m)).det = (vandermonde x).det := by
   nontriviality R
   rw [det_eval_matrixOfPolynomials_eq_det_vandermonde x
