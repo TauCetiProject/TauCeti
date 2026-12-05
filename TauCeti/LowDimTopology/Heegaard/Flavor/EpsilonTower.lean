@@ -20,9 +20,11 @@ file proves the same statement in the summand of each `ε`-class `c` of generato
 actual diagram is the spin^c structure `s` represented by `c`: the image of `HF^∞` in `HF⁺(c)` is
 a direct sum of towers, one for each unit of rank of `HF⁻(c)`
 (`HeegaardRegionSystem.nonempty_range_infinityToPlus_inf_plusHomologySummand_linearEquiv_pi`).
-For a rational homology sphere `HF^∞(Y, s)` has rank one, and the least degree of this one tower is
-the correction term `d(Y, s)`, whose relative version is
-`TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom`.
+For a rational homology sphere `HF^∞(Y, s)` has rank one, and the least degree of this one tower
+gives the correction term `d(Y, s)`. Its relative version here is
+`TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom`: on a diagram whose domain counts
+agree with the holomorphic differential, `d(Y, s)` is `epsilonTowerBottom - 2` for the absolute
+grading, a normalization that is not part of this file.
 
 * **The maps of a class.** The summands `HF⁻(c)`, `HF^∞(c)` and `HF⁺(c)` are the images of the
   projections induced by the projection of a chain onto the generators of `c`
