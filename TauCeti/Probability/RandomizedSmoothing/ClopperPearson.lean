@@ -100,6 +100,34 @@ theorem continuous_tail (N k : ℕ) : Continuous (tail N k) :=
 theorem strictMono_tail (hk : 1 ≤ k) (hkN : k ≤ N) : StrictMono (tail N k) :=
   strictMono_binomial_tail hk hkN
 
+/-- At threshold `0` the tail is the whole law. -/
+@[simp]
+theorem tail_zero (N : ℕ) (q : I) : tail N 0 q = 1 := by
+  simp [tail_def]
+
+/-- At threshold `1` the tail is `1 - (1 - q) ^ N`: `binomial_tail_one` for `tail`. -/
+theorem tail_one (N : ℕ) (q : I) : tail N 1 q = 1 - (1 - (q : ℝ)) ^ N :=
+  binomial_tail_one N q
+
+/-- Above `N` the tail vanishes: `binomial_tail_eq_zero_of_lt` for `tail`. -/
+theorem tail_eq_zero_of_lt (h : N < k) (q : I) : tail N k q = 0 :=
+  binomial_tail_eq_zero_of_lt h q
+
+/-- The tail as a finite sum of binomial weights: `binomial_tail_eq_sum` for `tail`. -/
+theorem tail_eq_sum (N k : ℕ) (q : I) :
+    tail N k q = ∑ m ∈ Finset.Icc k N, (N.choose m : ℝ) * (q : ℝ) ^ m * (1 - q) ^ (N - m) :=
+  binomial_tail_eq_sum q
+
+/-- For `1 ≤ k` the tail at success probability `0` is `0`: `binomial_tail_prob_zero` for
+`tail`. -/
+theorem tail_prob_zero (N : ℕ) (hk : 1 ≤ k) : tail N k 0 = 0 :=
+  binomial_tail_prob_zero N hk
+
+/-- For `k ≤ N` the tail at success probability `1` is `1`: `binomial_tail_prob_one` for
+`tail`. -/
+theorem tail_prob_one (hkN : k ≤ N) : tail N k 1 = 1 :=
+  binomial_tail_prob_one hkN
+
 /-! ### The Clopper–Pearson lower bound -/
 
 /-- The **Clopper–Pearson lower bound** at level `α` after `k` successes in `N` trials: the
@@ -201,13 +229,12 @@ theorem cpLower_eq_one_of_one_le (hα : 1 ≤ α) (N k : ℕ) : cpLower α N k =
 @[simp]
 theorem cpLower_eq_one_of_lt (hα : 0 ≤ α) (h : N < k) : cpLower α N k = 1 :=
   le_antisymm (cpLower_le_one α N k)
-    (le_cpLower_of_tail_le (q := 1)
-      (((tail_def N k 1).trans (binomial_tail_eq_zero_of_lt h 1)).trans_le hα))
+    (le_cpLower_of_tail_le (q := 1) ((tail_eq_zero_of_lt h 1).trans_le hα))
 
 /-- With no successes the bound is `0` at every level `α < 1`. -/
 @[simp]
 theorem cpLower_zero (hα : α < 1) (N : ℕ) : cpLower α N 0 = 0 :=
-  cpLower_eq_zero_of_lt_tail (by simpa [tail_def] using hα)
+  cpLower_eq_zero_of_lt_tail (by rwa [tail_zero])
 
 /-- At level `α ≤ 0` the bound is `0` for every count `k ≤ N`. -/
 @[simp]
@@ -217,18 +244,17 @@ theorem cpLower_eq_zero_of_nonpos (hα : α ≤ 0) (hkN : k ≤ N) : cpLower α 
   refine le_antisymm (Real.sSup_nonpos ?_) (cpLower_nonneg α N k)
   rintro _ ⟨q, hq, rfl⟩
   by_contra hpos
-  have hlt := ((tail_def N k 0).trans (binomial_tail_prob_zero N hk)).symm.trans_lt
+  have hlt := (tail_prob_zero N hk).symm.trans_lt
     (strictMono_tail hk hkN (unitInterval.coe_pos.1 (not_le.1 hpos)))
   exact absurd (hq.trans hα) (not_le.2 hlt)
 
 /-- For `1 ≤ k ≤ N` and `α ∈ [0, 1]` the tail at the Clopper–Pearson bound is exactly `α`. -/
 theorem tail_cpLowerUnitInterval (hk : 1 ≤ k) (hkN : k ≤ N) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
     tail N k (cpLowerUnitInterval α N k) = α := by
-  have h0 : tail N k 0 ≤ α :=
-    ((tail_def N k 0).trans (binomial_tail_prob_zero N hk)).trans_le hα₀
+  have h0 : tail N k 0 ≤ α := (tail_prob_zero N hk).trans_le hα₀
   refine le_antisymm (tail_cpLowerUnitInterval_le h0) ?_
   have hα : α ∈ Icc (tail N k 0) (tail N k 1) := by
-    simp only [tail_def, binomial_tail_prob_zero N hk, binomial_tail_prob_one hkN]
+    rw [tail_prob_zero N hk, tail_prob_one hkN]
     exact ⟨hα₀, hα₁⟩
   obtain ⟨r, hr⟩ := intermediate_value_univ 0 1 (continuous_tail N k) hα
   have hrc : r ≤ cpLowerUnitInterval α N k :=
@@ -242,7 +268,7 @@ theorem cpLower_lt_one (hα : α < 1) (hkN : k ≤ N) : cpLower α N k < 1 := by
     have he' : cpLowerUnitInterval α N k = 1 :=
       Set.Icc.coe_eq_one.1 ((coe_cpLowerUnitInterval α N k).trans he)
     have := tail_cpLowerUnitInterval_le h
-    rw [he', tail_def, binomial_tail_prob_one hkN] at this
+    rw [he', tail_prob_one hkN] at this
     linarith
   · rw [cpLower_eq_zero_of_lt_tail h]
     exact one_pos

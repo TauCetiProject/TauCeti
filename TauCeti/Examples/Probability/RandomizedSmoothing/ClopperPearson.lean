@@ -25,22 +25,22 @@ open scoped unitInterval
 open TauCeti.Probability TauCeti.Probability.RandomizedSmoothing
 
 example (q : I) (hq : (q : ℝ) = 1 / 2) : tail 2 1 q = 3 / 4 := by
-  rw [tail_def, binomial_tail_one]
+  rw [tail_one]
   norm_num [hq]
 
 example (q : I) (hq : (q : ℝ) = 1 / 2) : tail 2 2 q = 1 / 4 := by
-  rw [tail_def, binomial_tail_eq_sum]
+  rw [tail_eq_sum]
   norm_num [hq]
 
 example (q : I) (hq : (q : ℝ) = 1 / 2) : tail 3 3 q = 1 / 8 := by
-  rw [tail_def, binomial_tail_eq_sum]
+  rw [tail_eq_sum]
   norm_num [hq]
 
 example (N : ℕ) (q : I) : tail N 0 q = 1 := by
-  simp [tail_def]
+  simp
 
-example (N : ℕ) (q : I) : tail N (N + 1) q = 0 := by
-  rw [tail_def, binomial_tail_eq_zero_of_lt (Nat.lt_succ_self N) q]
+example (N : ℕ) (q : I) : tail N (N + 1) q = 0 :=
+  tail_eq_zero_of_lt (Nat.lt_succ_self N) q
 
 example (N : ℕ) : cpLower 1 N 0 = 1 := cpLower_eq_one_of_one_le le_rfl N 0
 
@@ -62,7 +62,7 @@ example : cpLower (1 / 20) 10 10 = (1 / 20 : ℝ) ^ ((1 : ℝ) / 10) := by
 example (q : I) (hq : (q : ℝ) = 1 / 2) :
     (q : ℝ) ≤ cpLower (1 / 4) 2 2 ∧ cpLower (1 / 4) 2 2 = 1 / 2 := by
   refine ⟨le_cpLower_of_tail_le ?_, ?_⟩
-  · rw [tail_def, binomial_tail_eq_sum]
+  · rw [tail_eq_sum]
     norm_num [hq]
   · rw [cpLower_self (by norm_num) (by norm_num) (by norm_num), Nat.cast_ofNat,
       ← Real.sqrt_eq_rpow, show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num,

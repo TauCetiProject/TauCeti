@@ -34,8 +34,8 @@ is used: at `m = 0` the identity reads `1 = 1` for every admissible `p`, includi
 `p = 1`.
 
 Through this identity the tail inherits the regularity of the incomplete beta function in its
-argument: as a function of the success probability `p` it is monotone and continuous, strictly
-increasing when `1 ≤ m ≤ n`, and runs from `0` at `p = 0` to `1` at `p = 1`. Its value at
+argument: as a function of the success probability `p` it is monotone and continuous, and, when
+`1 ≤ m ≤ n`, strictly increasing from `0` at `p = 0` to `1` at `p = 1`. Its value at
 threshold `1` and above `n` is explicit, and it is antitone in the threshold `m`.
 
 ## Main results
