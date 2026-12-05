@@ -43,10 +43,12 @@ it is a transpose of `P`
 (`LinearMap.isPairingTranspose_pairingTranspose_of_hasSmoothPositiveDensity`) and a complex
 differential operator of order at most `m`
 (`LinearMap.pairingTranspose_mem_differentialOperators_of_hasSmoothPositiveDensity`), characterised
-as the transpose (`LinearMap.pairingTranspose_eq_iff`), satisfies integration by parts
-(`LinearMap.integral_pairing_eq_integral_pairing_pairingTranspose`), does not enlarge supports
-(`LinearMap.tsupport_pairingTranspose_apply_subset`) and is additive
-(`LinearMap.pairingTranspose_add`). Transposes
+as the transpose (`LinearMap.pairingTranspose_eq_iff_of_hasSmoothPositiveDensity`), satisfies
+integration by parts
+(`LinearMap.integral_pairing_eq_integral_pairing_pairingTranspose_of_hasSmoothPositiveDensity`),
+does not enlarge supports
+(`LinearMap.tsupport_pairingTranspose_apply_subset_of_hasSmoothPositiveDensity`) and is additive
+(`LinearMap.pairingTranspose_add_of_hasSmoothPositiveDensity`). Transposes
 are compatible with zero, negation, scalar multiplication and, for operators that do not enlarge
 supports, addition (`LinearMap.IsPairingTranspose.zero`, `.neg`, `.smul`, `.add`); for `βE`
 nondegenerate in its second argument, so is the named transpose (`LinearMap.pairingTranspose_zero`,
@@ -634,7 +636,7 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
   have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := 𝓘(ℝ, EM)) (μ := μ)
-    (map_continuous _) (ContMDiffSection.isClosed_tsupport t).isOpen_compl
+    (map_continuous _).continuousOn (ContMDiffSection.isClosed_tsupport t).isOpen_compl
     (fun g hg hgt ↦ ?_) hx
   rw [← integral_pairingCoeff_eq hμ hP t s hg]
   refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
@@ -919,7 +921,8 @@ variable (hβE hβF) in
 include hμ hβE hβF in
 /-- Under the hypotheses of `LinearMap.exists_isPairingTranspose_of_hasSmoothPositiveDensity`,
 `LinearMap.pairingTranspose βE βF P μ` is characterised as the transpose of `P`. -/
-theorem _root_.LinearMap.pairingTranspose_eq_iff (hβEp : ∀ x, (βE x).IsPerfPair)
+theorem _root_.LinearMap.pairingTranspose_eq_iff_of_hasSmoothPositiveDensity
+    (hβEp : ∀ x, (βE x).IsPerfPair)
     (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m)
     {Q : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯} :
@@ -934,7 +937,8 @@ include hμ hβE hβF in
 /-- **Integration by parts** for a complex differential operator `P` between vector bundles, under
 the hypotheses of `LinearMap.exists_isPairingTranspose_of_hasSmoothPositiveDensity`:
 `∫ βF (P u) v dμ = ∫ βE u (Pᵗ v) dμ` whenever `u` or `v` has compact support. -/
-theorem _root_.LinearMap.integral_pairing_eq_integral_pairing_pairingTranspose
+theorem
+  _root_.LinearMap.integral_pairing_eq_integral_pairing_pairingTranspose_of_hasSmoothPositiveDensity
     (hβEp : ∀ x, (βE x).IsPerfPair)
     (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m)
@@ -949,7 +953,8 @@ variable (hβE hβF) in
 include hμ hβE hβF in
 /-- Under the hypotheses of `LinearMap.exists_isPairingTranspose_of_hasSmoothPositiveDensity`, the
 transpose `LinearMap.pairingTranspose βE βF P μ` does not enlarge supports. -/
-theorem _root_.LinearMap.tsupport_pairingTranspose_apply_subset (hβEp : ∀ x, (βE x).IsPerfPair)
+theorem _root_.LinearMap.tsupport_pairingTranspose_apply_subset_of_hasSmoothPositiveDensity
+    (hβEp : ∀ x, (βE x).IsPerfPair)
     (hP : P ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m)
     (v : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) :
@@ -962,7 +967,8 @@ variable (hβE hβF) in
 include hμ hβE hβF in
 /-- Under the hypotheses of `LinearMap.exists_isPairingTranspose_of_hasSmoothPositiveDensity`, the
 transpose of a sum of complex differential operators is the sum of their transposes. -/
-theorem _root_.LinearMap.pairingTranspose_add (hβEp : ∀ x, (βE x).IsPerfPair) {k : ℕ}
+theorem _root_.LinearMap.pairingTranspose_add_of_hasSmoothPositiveDensity
+    (hβEp : ∀ x, (βE x).IsPerfPair) {k : ℕ}
     {P₁ P₂ : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯}
     (hP₁ : P₁ ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯
       Cₛ^∞⟮𝓘(ℝ, EM); W, F⟯ m)
@@ -977,8 +983,9 @@ theorem _root_.LinearMap.pairingTranspose_add (hβEp : ∀ x, (βE x).IsPerfPair
     (LinearMap.isPairingTranspose_pairingTranspose_of_hasSmoothPositiveDensity hμ hβE hβF hβEp hP₂)
     (tsupport_complexDifferentialOperators_section_apply_subset hP₁)
     (tsupport_complexDifferentialOperators_section_apply_subset hP₂)
-    (LinearMap.tsupport_pairingTranspose_apply_subset hμ hβE hβF hβEp hP₁)
-    (LinearMap.tsupport_pairingTranspose_apply_subset hμ hβE hβF hβEp hP₂)).pairingTranspose_eq
-    hβE fun x ↦ (hβEp x).bijective_right.injective
+    (LinearMap.tsupport_pairingTranspose_apply_subset_of_hasSmoothPositiveDensity hμ hβE hβF hβEp
+      hP₁)
+    (LinearMap.tsupport_pairingTranspose_apply_subset_of_hasSmoothPositiveDensity hμ hβE hβF hβEp
+      hP₂)).pairingTranspose_eq hβE fun x ↦ (hβEp x).bijective_right.injective
 
 end TauCeti
