@@ -114,8 +114,8 @@ theorem toContinuousLinearMap_tangentPath (J : AlmostComplexStructure V) (Y : V 
     LinearMap.toContinuousLinearMap (J.tangentPath Y t).toLinearMap =
       exp (t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y)) *
         LinearMap.toContinuousLinearMap J.toLinearMap *
-        exp (-(t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y))) :=
-  J.toContinuousLinearMap_expConj _
+        exp (-(t • (2⁻¹ : ℝ) • (LinearMap.toContinuousLinearMap J.toLinearMap * Y))) := by
+  rw [tangentPath, toContinuousLinearMap_expConj]
 
 @[simp]
 theorem tangentPath_zero (J : AlmostComplexStructure V) (Y : V →L[ℝ] V) :
