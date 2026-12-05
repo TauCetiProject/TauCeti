@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.RootsOfUnity.Henselian
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 
 /-!
 # Completions of a cyclotomic field at a place over `p`
@@ -205,7 +206,7 @@ local notation "Fv" => v.adicCompletion (complexField e)
 /-- For `m ∣ e`, the valuation ring `O` of `F_v` has enough `m`-th roots of unity. -/
 theorem hasEnoughRootsOfUnity_adicCompletionIntegers_of_dvd (hm : m ∣ e) :
     HasEnoughRootsOfUnity O m :=
-  have := complexField.hasEnoughRootsOfUnity_of_dvd hm
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
   .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) O)
 
 /-- **The root bijection of the system, with values in `F_v`.** For `m ∣ e` outside `v`, the
@@ -237,7 +238,8 @@ bijection with values in `F_v` (`TauCeti.Cyclotomic.residueRootsOfUnityEquivAdic
 take the root of unity of `F` with the same image in `F_v`. -/
 def residueRootsOfUnityEquivField (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal) :
     rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m F :=
-  have := complexField.hasEnoughRootsOfUnity_field_of_dvd hm
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
+  have : HasEnoughRootsOfUnity F m := .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) F)
   (residueRootsOfUnityEquivAdicCompletion v hm hmv).trans v.adicCompletionRootsOfUnityEquiv.symm
 
 /-- Read in `F_v`, the root bijection with values in `F` is the root bijection with values in
@@ -246,9 +248,10 @@ theorem algebraMap_residueRootsOfUnityEquivField (hm : m ∣ e) (hmv : (m : 𝓞
     (ζ : rootsOfUnity m (ResidueField O)) :
     algebraMap F Fv ((residueRootsOfUnityEquivField v hm hmv ζ : Fˣ) : F) =
       ((residueRootsOfUnityEquivAdicCompletion v hm hmv ζ : Fvˣ) : Fv) := by
-  have := complexField.hasEnoughRootsOfUnity_field_of_dvd hm
-  exact congrArg (fun z : rootsOfUnity m Fv ↦ ((z : Fvˣ) : Fv))
-    (v.restrictRootsOfUnity_adicCompletionRootsOfUnityEquiv_symm_apply _)
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
+  have : HasEnoughRootsOfUnity F m := .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) F)
+  rw [← restrictRootsOfUnity_coe_apply, residueRootsOfUnityEquivField, MulEquiv.trans_apply,
+    v.restrictRootsOfUnity_adicCompletionRootsOfUnityEquiv_symm_apply]
 
 /-- **The root bijection on reductions.** For an `m`-th root of unity `x` of `𝓞 F`, the root
 bijection with values in `F` sends the reduction of `x` to `x`. -/
@@ -281,7 +284,8 @@ with values in `F` (`TauCeti.Cyclotomic.residueRootsOfUnityEquivField`), and rea
 `ℂ` through `F ⊆ ℂ`. -/
 def residueRootsOfUnityEquivComplex (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal) :
     rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ :=
-  have := complexField.hasEnoughRootsOfUnity_field_of_dvd hm
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
+  have : HasEnoughRootsOfUnity F m := .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) F)
   (residueRootsOfUnityEquivField v hm hmv).trans <|
     rootsOfUnityEquivOfPrimitiveRoots (complexField e).val.injective
       (HasEnoughRootsOfUnity.primitiveRoots_nonempty F m)

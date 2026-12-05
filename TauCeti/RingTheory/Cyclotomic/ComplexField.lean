@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.Cyclotomic.Basic
 
 /-!
@@ -87,27 +86,6 @@ theorem complexField.coe_zetaInteger_pow (k : ℕ) :
 theorem complexField.isPrimitiveRoot_zetaInteger :
     IsPrimitiveRoot (complexField.zetaInteger e) e :=
   (complexField.isPrimitiveRoot_zeta e).toInteger_isPrimitiveRoot
-
-variable {e} in
-/-- For `m ∣ e`, the power `complexField.zetaInteger e ^ (e / m)`, which is
-`complexRoot e ^ (e / m)` in `ℂ`, is a primitive `m`-th root of unity of `𝓞 (complexField e)`. -/
-theorem complexField.isPrimitiveRoot_zetaInteger_pow_div {m : ℕ} (hm : m ∣ e) :
-    IsPrimitiveRoot (complexField.zetaInteger e ^ (e / m)) m :=
-  (complexField.isPrimitiveRoot_zetaInteger e).pow (NeZero.pos e) (by rw [Nat.div_mul_cancel hm])
-
-variable {e} in
-/-- For `m ∣ e`, the ring of integers of `complexField e` has enough `m`-th roots of unity. -/
-theorem complexField.hasEnoughRootsOfUnity_of_dvd {m : ℕ} [NeZero m] (hm : m ∣ e) :
-    HasEnoughRootsOfUnity (𝓞 (complexField e)) m :=
-  ⟨⟨_, complexField.isPrimitiveRoot_zetaInteger_pow_div hm⟩, rootsOfUnity.isCyclic _ _⟩
-
-variable {e} in
-/-- For `m ∣ e`, the field `complexField e` has enough `m`-th roots of unity. -/
-theorem complexField.hasEnoughRootsOfUnity_field_of_dvd {m : ℕ} [NeZero m] (hm : m ∣ e) :
-    HasEnoughRootsOfUnity (complexField e) m :=
-  ⟨⟨_, (complexField.isPrimitiveRoot_zetaInteger_pow_div hm).map_of_injective
-    (FaithfulSMul.algebraMap_injective (𝓞 (complexField e)) (complexField e))⟩,
-    rootsOfUnity.isCyclic _ _⟩
 
 variable {e} in
 /-- An algebraic integer of `complexField e` that is `complexRoot e'` in `ℂ`, with `e'` the part
