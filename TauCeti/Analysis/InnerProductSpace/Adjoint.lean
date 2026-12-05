@@ -131,6 +131,9 @@ for finite-dimensional normal operators. The linear-map commuting-square range l
 transport into the target complement (`LinearMap.orthogonal_iInf_ker_le_comap_of_isStarNormal`)
 and onto it for surjective intertwiners (`LinearMap.map_orthogonal_iInf_ker_eq_of_isStarNormal`).
 
+For an endomorphism `T` of a finite-dimensional space, `T + T†` is symmetric
+(`LinearMap.isSymmetric_add_adjoint`) and `T - T†` is skew-symmetric
+(`LinearMap.inner_sub_adjoint_apply`).
 The symmetric part `(A + A†) / 2` of an operator `A` on a Hilbert space is symmetric
 (`ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint`) and has the real quadratic form of
 `A` (`ContinuousLinearMap.re_inner_two_inv_smul_add_adjoint_apply`).
@@ -1043,6 +1046,20 @@ theorem _root_.ContinuousLinearMap.toLinearMap_star {𝕜 E : Type*} [RCLike �
     (T : E →L[𝕜] E) : ((star T : E →L[𝕜] E) : E →ₗ[𝕜] E) = star (T : E →ₗ[𝕜] E) := by
   rw [LinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_toLinearMap,
     ContinuousLinearMap.star_eq_adjoint]
+
+/-- The sum `T + T†` of an endomorphism and its adjoint is symmetric. -/
+theorem isSymmetric_add_adjoint (T : E →ₗ[𝕜] E) : (T + adjoint T).IsSymmetric := fun x y ↦ by
+  simp only [LinearMap.add_apply, inner_add_left, inner_add_right, adjoint_inner_left,
+    adjoint_inner_right]
+  ring
+
+open scoped InnerProductSpace in
+/-- The difference `T - T†` of an endomorphism and its adjoint is skew-symmetric. -/
+theorem inner_sub_adjoint_apply (T : E →ₗ[𝕜] E) (x y : E) :
+    ⟪(T - adjoint T) x, y⟫_𝕜 = -⟪x, (T - adjoint T) y⟫_𝕜 := by
+  simp only [LinearMap.sub_apply, inner_sub_left, inner_sub_right, adjoint_inner_left,
+    adjoint_inner_right]
+  ring
 
 /-- The symmetric part `(A + A†) / 2` of an operator `A` is symmetric. -/
 theorem _root_.ContinuousLinearMap.isSymmetric_two_inv_smul_add_adjoint {𝕜 V : Type*}

@@ -127,22 +127,6 @@ private theorem exists_orthonormalBasis_ker_sub_adjoint :
     exact (abs_eq zero_le_one).1 hn
   · exact h
 
-/-- `U - U†` is skew-symmetric. -/
-private theorem inner_sub_adjoint_apply (x y : E) :
-    ⟪(U.toLinearMap - LinearMap.adjoint U.toLinearMap) x, y⟫_ℝ =
-      -⟪x, (U.toLinearMap - LinearMap.adjoint U.toLinearMap) y⟫_ℝ := by
-  simp only [LinearMap.sub_apply, inner_sub_left, inner_sub_right, LinearMap.adjoint_inner_left,
-    LinearMap.adjoint_inner_right]
-  ring
-
-/-- `U + U†` is symmetric. -/
-private theorem inner_add_adjoint_apply (x y : E) :
-    ⟪(U.toLinearMap + LinearMap.adjoint U.toLinearMap) x, y⟫_ℝ =
-      ⟪x, (U.toLinearMap + LinearMap.adjoint U.toLinearMap) y⟫_ℝ := by
-  simp only [LinearMap.add_apply, inner_add_left, inner_add_right, LinearMap.adjoint_inner_left,
-    LinearMap.adjoint_inner_right]
-  ring
-
 /-- `U - U†` and `U + U†` commute, since `U† U = U U† = 1`. -/
 private theorem sub_adjoint_apply_add_adjoint_apply (x : E) :
     (U.toLinearMap - LinearMap.adjoint U.toLinearMap)
@@ -199,8 +183,8 @@ private theorem exists_orthonormal_rotation :
   -- `A = U - U†` and `A ∘ S`, with `S = U + U†`, are commuting skew-symmetric maps.
   set A := U.toLinearMap - LinearMap.adjoint U.toLinearMap
   set S := U.toLinearMap + LinearMap.adjoint U.toLinearMap
-  have hA : ∀ x y, ⟪A x, y⟫_ℝ = -⟪x, A y⟫_ℝ := inner_sub_adjoint_apply U
-  have hS : ∀ x y, ⟪S x, y⟫_ℝ = ⟪x, S y⟫_ℝ := inner_add_adjoint_apply U
+  have hA : ∀ x y, ⟪A x, y⟫_ℝ = -⟪x, A y⟫_ℝ := U.toLinearMap.inner_sub_adjoint_apply
+  have hS : ∀ x y, ⟪S x, y⟫_ℝ = ⟪x, S y⟫_ℝ := U.toLinearMap.isSymmetric_add_adjoint
   have hAS : ∀ x, A (S x) = S (A x) := sub_adjoint_apply_add_adjoint_apply U
   have hSA (x : E) : S x + A x = (2 : ℝ) • U.toLinearMap x := by
     simp only [S, A, LinearMap.add_apply, LinearMap.sub_apply]
