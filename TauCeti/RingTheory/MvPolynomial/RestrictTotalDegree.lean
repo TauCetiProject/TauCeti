@@ -169,9 +169,9 @@ theorem aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree [Fintype σ] [De
     (hp : p ∈ restrictTotalDegree σ R m) :
     aeval x p =
       ∑ s : {s : σ →₀ ℕ // s.degree ≤ m}, p.coeff s • (s : σ →₀ ℕ).prod fun j e ↦ x j ^ e := by
-  conv_lhs => rw [show p = ((⟨p, hp⟩ : restrictTotalDegree σ R m) : MvPolynomial σ R) from rfl,
-    ← (basisRestrictTotalDegree σ R m).sum_repr ⟨p, hp⟩]
-  simp [aeval_monomial, Algebra.smul_def]
+  have h := congrArg (fun q : restrictTotalDegree σ R m ↦ aeval x (q : MvPolynomial σ R))
+    ((basisRestrictTotalDegree σ R m).sum_repr ⟨p, hp⟩)
+  simpa [aeval_monomial, Algebra.smul_def] using h.symm
 
 private theorem setOf_degree_le_eq_lt [Unique σ] (d : ℕ) :
     {μ : σ →₀ ℕ | μ.degree ≤ d} = {μ : σ →₀ ℕ | μ default < d + 1} := by
