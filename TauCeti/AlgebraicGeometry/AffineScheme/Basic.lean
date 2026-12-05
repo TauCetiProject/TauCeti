@@ -209,8 +209,7 @@ theorem Scheme.Hom.exists_comp_eq_and_appTop_eq {V U S : Scheme.{u}} (f : V ⟶ 
   refine ⟨g, hgf, ?_⟩
   -- Compare the maps on global sections of the two sides of `hg`.
   have h := congr(Scheme.Hom.appTop $hg)
-  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop,
-    Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality] at h
+  simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality] at h
   exact (cancel_epi _).mp h
 
 /-- On an affine scheme `Z`, the stalk at `(isAffineOpen_top Z).fromSpec y` is a `Γ(Z, ⊤)`-algebra

@@ -120,6 +120,7 @@ theorem existsUnique_lift_of_isAdicComplete (hdepth : 2 ≤ depth (ModuleCat.of 
     rw [Scheme.Hom.comp_appTop]
     ext x
     exact congr($h x)
+  -- `q` is `i.appTop` viewed as an `A`-algebra map, so it has the same kernel.
   have hq : RingHom.ker q = J := hJ
   have : IsAdicComplete (RingHom.ker q) Γ(T, ⊤) := hq ▸ inferInstance
   obtain ⟨G, hG, hGuniq⟩ := AlgHom.existsUnique_lift_of_isAdicComplete q hi (fun n ↦ by
@@ -138,7 +139,8 @@ theorem existsUnique_lift_of_isAdicComplete (hdepth : 2 ≤ depth (ModuleCat.of 
   -- Any other lift induces an `A`-algebra map lifting `g₀'`, which is therefore `G`.
   refine ext_of_isQuasiAffine ?_
   rw [hgG]
-  exact congr(CommRingCat.ofHom (AlgHom.toRingHom $(hGuniq _ ((hext g' hg').mp hig'))))
+  ext x
+  exact congr($(hGuniq _ ((hext g' hg').mp hig')) x)
 
 /-- **Base change of morphisms into a cover of the punctured spectrum along an adic thickening.**
 Let `A` be a Noetherian local ring of depth at least two, `W` and `V` finite étale covers of its

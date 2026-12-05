@@ -158,11 +158,6 @@ open CategoryTheory.Limits
 
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
 
-/-- The punctured spectrum of a Noetherian local ring is quasi-compact. -/
-instance compactSpace_puncturedSpectrum : CompactSpace (puncturedSpectrum A) :=
-  isCompact_iff_compactSpace.mp
-    (isCompact_puncturedSpectrum_of_fg_maximalIdeal A (IsNoetherian.noetherian _))
-
 /-- The punctured spectrum of a Noetherian local ring is a quasi-affine scheme. -/
 instance isQuasiAffine_puncturedSpectrum : (puncturedSpectrum A).toScheme.IsQuasiAffine :=
   .of_isImmersion (puncturedSpectrum A).ι
