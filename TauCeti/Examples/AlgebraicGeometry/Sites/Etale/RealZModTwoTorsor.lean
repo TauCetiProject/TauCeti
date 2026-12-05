@@ -16,11 +16,11 @@ public import TauCeti.FieldTheory.Galois.Complex
 
 On the small étale site of `Spec ℝ`, the constant sheaf of groups `ℤ/2`
 (`AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheaf`, written multiplicatively) has exactly
-two classes of torsors (`TauCeti.Examples.RealZModTwoTorsor.natCard_nonabelianH1`): the trivial
-one and the one split by `Spec ℂ ⟶ Spec ℝ`. Torsors under a constant commutative group over a
-field are classified by the continuous homomorphisms from the Galois group
-(`TauCeti.FiniteEtaleScheme.constantNonabelianH1EquivOfComm`), here the homomorphisms from
-`Gal(ℂ/ℝ)`, a group of order `2` with the discrete topology, to `ℤ/2`, of which there are two.
+two classes of torsors (`TauCeti.Examples.RealZModTwoTorsor.natCard_nonabelianH1`). Torsors under
+a constant commutative group over a field are classified by the continuous homomorphisms from the
+Galois group (`TauCeti.FiniteEtaleScheme.constantNonabelianH1EquivOfComm`), here the homomorphisms
+from `Gal(ℂ/ℝ)`, a group of order `2` with the discrete topology, to `ℤ/2`, of which there are
+two.
 -/
 
 public section

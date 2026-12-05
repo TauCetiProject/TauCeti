@@ -75,10 +75,11 @@ instance isCocontinuous_galoisSiteFunctor :
     (ContAction.jointlySurjectiveTopology Gal(Ω/K)) (fieldTopology K)
 
 /-- The finite étale `K`-scheme attached to a finite continuous `Gal(Ω/K)`-set with a point is
-nonempty: an empty one would be initial, and so would the `Gal(Ω/K)`-set. -/
+nonempty. -/
 theorem nonempty_galoisSiteFunctor_obj_left {T : ContAction FintypeCat.{u} Gal(Ω/K)}
     (t : (ContAction.fiberFunctor Gal(Ω/K)).obj T) :
     Nonempty ((galoisSiteFunctor K Ω).obj T).left := by
+  -- An empty scheme would be initial, and so would the `Gal(Ω/K)`-set, which has a point.
   rw [← not_isEmpty_iff]
   intro h
   rw [Functor.comp_obj, toEtale_obj_left] at h

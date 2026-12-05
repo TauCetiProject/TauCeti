@@ -126,10 +126,11 @@ theorem constantStalkHom_apply_eq (T : ContAction FintypeCat.{u} Gal(Ω/K))
   rw [f'.map_val] at h₂
   exact h₁.symm.trans h₂
 
-/-- Every element of the stalk of the constant sheaf of groups is the germ of a constant function:
-a locally constant function is constant on the members of an étale cover, whose pullback to the
-Galois site covers. -/
+/-- Every element of the stalk of the constant sheaf of groups is the germ of a constant
+function. -/
 theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω M) := by
+  -- A locally constant function is constant on the members of an étale cover, whose pullback to
+  -- the Galois site covers.
   intro p
   obtain ⟨T, t, z, rfl⟩ := (ContAction.point Gal(Ω/K)).exists_grpGerm_eq _ p
   -- `z` as a section of the presheaf of sets of locally constant functions; it is `z` itself.
@@ -149,9 +150,9 @@ theorem constantStalkHom_surjective : Function.Surjective (constantStalkHom K Ω
   rw [constantStalkHom_apply_eq K Ω M T' t', ← GrothendieckTopology.Point.grpGerm_map,
     constantSection_apply, constantGaloisSheaf_obj_map_apply, hm']
 
-/-- The germ of a constant function determines the constant: the finite étale scheme over which
-two constant germs agree is nonempty. -/
+/-- The germ of a constant function determines the constant. -/
 theorem constantStalkHom_injective : Function.Injective (constantStalkHom K Ω M) := by
+  -- The finite étale scheme over which two constant germs agree is nonempty.
   intro m m' h
   rw [constantStalkHom, MonoidHom.comp_apply, MonoidHom.comp_apply,
     GrothendieckTopology.Point.grpGerm_eq_iff'] at h
@@ -179,10 +180,10 @@ theorem constantStalkMulEquiv_symm_apply (m : M) :
     (constantStalkMulEquiv K Ω M).symm (constantStalkHom K Ω M m) = m :=
   (constantStalkMulEquiv K Ω M).symm_apply_apply m
 
-/-- **`Gal(Ω/K)` acts trivially on the stalk of the constant sheaf of groups.** It acts on germs by
-moving the point, and constant germs do not depend on the point. -/
+/-- **`Gal(Ω/K)` acts trivially on the stalk of the constant sheaf of groups.** -/
 theorem smul_constantStalk (g : Gal(Ω/K))
     (x : (ContAction.point Gal(Ω/K)).GrpStalk (constantGaloisSheaf K Ω M).obj) : g • x = x := by
+  -- `Gal(Ω/K)` acts on germs by moving the point, and constant germs do not depend on the point.
   obtain ⟨m, rfl⟩ := constantStalkHom_surjective K Ω M x
   rw [constantStalkHom, MonoidHom.comp_apply, ContAction.smul_grpGerm,
     ← constantStalkHom_apply_eq, ← constantStalkHom_apply_eq]
