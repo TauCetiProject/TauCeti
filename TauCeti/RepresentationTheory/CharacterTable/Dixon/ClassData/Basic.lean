@@ -67,6 +67,8 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.structureConstant`, `TauCeti.ClassData.structureConstantTable`,
   `TauCeti.ClassData.classMultMatrix`: the single-scan structure constants, tabulated, and the
   matrices they assemble.
+* `TauCeti.ClassData.structureConstantTableOfClasses`: the same table, computed from explicitly
+  listed classes by membership tests.
 
 ## Main results
 
@@ -85,6 +87,10 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.exists_mem_classes`, `TauCeti.ClassData.pairwise_disjoint_classes`: the
   executable list covers the group and its entries are pairwise disjoint.
 * `TauCeti.ClassData.sum_card_classFinset`: the numbered classes partition the group.
+* `TauCeti.ClassData.classes_eq_map_image`,
+  `TauCeti.ClassData.structureConstantTable_eq_ofClasses`: the classes are the conjugation orbits
+  of the representatives, and the table can be computed from them. For a concrete group this is
+  much cheaper for the kernel to evaluate than the search-based definitions.
 * `TauCeti.ClassData.structureConstant_eq` and
   `TauCeti.ClassData.classMultMatrix_eq_submatrix`: the computed constants and matrices are the
   ones the theory uses, renumbered.
@@ -205,6 +211,11 @@ theorem sum_index_centralizer_reps [Finite G] :
 
 /-- The chosen representative of the `i`-th conjugacy class. -/
 @[expose] def rep (i : Fin d.numClasses) : G := d.reps[(i : ℕ)]
+
+/-- Listing the representatives by number recovers `d.reps`. -/
+theorem map_rep_finRange : (List.finRange d.numClasses).map d.rep = d.reps := by
+  rw [← List.ofFn_eq_map]
+  exact List.ofFn_getElem
 
 /-- The `i`-th conjugacy class, as an element of `ConjClasses G`. -/
 def classOf (i : Fin d.numClasses) : ConjClasses G := ConjClasses.mk (d.rep i)
@@ -573,6 +584,48 @@ theorem getD_structureConstantTable (i j k : Fin d.numClasses) :
     (((d.structureConstantTable.getD i.val []).getD j.val []).getD k.val 0) =
       d.structureConstant i j k := by
   simp [List.getD_eq_getElem?_getD]
+
+section Orbits
+
+-- Decidable equality is what lets a class be tested for membership element by element, and so
+-- what lets the classes below be listed as conjugation orbits rather than found by a search.
+variable [DecidableEq G]
+
+/-- The `i`-th class is the orbit of the `i`-th representative under conjugation. -/
+theorem classFinset_eq_image (i : Fin d.numClasses) :
+    d.classFinset i = Finset.univ.image fun c => c * d.rep i * c⁻¹ := by
+  ext g
+  rw [mem_classFinset_iff_isConj, isConj_iff]
+  simp
+
+/-- **The classes are the conjugation orbits of the representatives.** Evaluating the right-hand
+side conjugates each representative by every element once, whereas `TauCeti.ClassData.classes`
+searches for a conjugator of every element to every representative. -/
+theorem classes_eq_map_image :
+    d.classes = d.reps.map fun g => Finset.univ.image fun c => c * g * c⁻¹ := by
+  rw [← d.map_rep_finRange, classes, List.map_map]
+  exact List.map_congr_left fun i _ => d.classFinset_eq_image i
+
+/-- The table of structure constants computed from a list `reps` of representatives and a list
+`cls` of classes: the entry indexed by `Cᵢ`, `Cⱼ` and `gₖ` counts the `x ∈ Cᵢ` with
+`x⁻¹ * gₖ ∈ Cⱼ`. Membership is tested directly in the given classes, so evaluating the table
+never decides conjugacy. -/
+@[expose] def structureConstantTableOfClasses (reps : List G) (cls : List (Finset G)) :
+    List (List (List ℕ)) :=
+  cls.map fun Ci => cls.map fun Cj => reps.map fun g => (Ci.filter fun x => x⁻¹ * g ∈ Cj).card
+
+/-- **The structure constants, computed from the listed classes.** Together with
+`TauCeti.ClassData.classes_eq_map_image` this turns the evaluation of
+`TauCeti.ClassData.structureConstantTable` for a concrete group into conjugating the
+representatives once and testing membership, which the kernel does far faster than searching for a
+conjugator for every element. -/
+theorem structureConstantTable_eq_ofClasses :
+    d.structureConstantTable = structureConstantTableOfClasses d.reps d.classes := by
+  rw [← d.map_rep_finRange]
+  simp only [structureConstantTable, structureConstantTableOfClasses, classes, List.map_map]
+  simp [Function.comp_def, structureConstant]
+
+end Orbits
 
 end StructureConstants
 
