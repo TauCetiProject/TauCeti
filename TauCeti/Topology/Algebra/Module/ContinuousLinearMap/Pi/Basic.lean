@@ -27,7 +27,9 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
   `TauCeti.continuous_pi_clm_iff_apply_single_one`;
 * `LinearIndependent.continuousLinearMap_pi_surjective` shows that finitely many linearly
   independent continuous linear functionals `ℓ i` assemble into a surjective map
-  `ContinuousLinearMap.pi ℓ` onto the coordinate space;
+  `ContinuousLinearMap.pi ℓ` onto the coordinate space, and conversely
+  `ContinuousLinearMap.linearIndependent_proj_comp_of_surjective` shows that the coordinate
+  functionals of a surjective continuous linear map `M →L[R] S → R` are linearly independent;
 * `ContinuousLinearMap.isInvertible_of_bijective_pi` equips any bijective continuous linear map
   `M →L[R] (κ → R)` from a topological `R`-module `M` into a finite coordinate space `κ → R`
   with a continuous inverse;
@@ -146,6 +148,18 @@ theorem LinearIndependent.continuousLinearMap_pi_surjective {K M ι : Type*} [Fi
   intro w
   obtain ⟨u, hu⟩ := hℓ'.pi_surjective w
   exact ⟨u, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hu⟩
+
+/-- Conversely, the coordinate functionals `v ↦ L v s` of a surjective continuous linear map
+`L : M →L[R] S → R` are linearly independent. -/
+theorem ContinuousLinearMap.linearIndependent_proj_comp_of_surjective {R M S : Type*}
+    [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] {L : M →L[R] S → R} (hL : Function.Surjective L) :
+    LinearIndependent R fun s : S ↦ (ContinuousLinearMap.proj s).comp L :=
+  -- They are the images of the linearly independent coordinate projections under the dual map
+  -- of `L`, which is injective since `L` is surjective.
+  .of_comp (ContinuousLinearMap.coeLM R) <|
+    (Module.Dual.linearIndependent_proj R S).map_injOn (L : M →ₗ[R] S → R).dualMap
+      (LinearMap.dualMap_injective_of_surjective hL).injOn
 
 end Surjective
 
