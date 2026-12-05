@@ -184,13 +184,6 @@ theorem generatingCorrespondence_mul_quarterTurn (z : CotangentBundle 𝓘(ℝ) 
       proj_quarterTurn, lineDiffeomorph_apply]
   rw [generatingCorrespondence_apply, generatingTarget_mul_eq_quarterTurn, hz]
 
-/-- The product `S(q, Q) = q Q` is differentiable on the product manifold `ℝ × ℝ`. -/
-private theorem mdifferentiableAt_mul (x : ℝ × ℝ) :
-    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) (fun y : ℝ × ℝ ↦ y.1 * y.2) x := by
-  have h : DifferentiableAt ℝ (fun y : ℝ × ℝ ↦ y.1 * y.2) x := by fun_prop
-  rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-  exact h.mdifferentiableAt
-
 /-! ### The cyclic action `A_N(q) = Σ_i q_i q_(i+1)` -/
 
 /-- **Critical points of `A_N(q) = Σ_i q_i q_(i+1)`.** A configuration `q : ℤ/N → ℝ` is a
@@ -200,7 +193,8 @@ theorem mvfderiv_cyclicAction_mul_eq_zero_iff {N : ℕ} [NeZero N] (q : ZMod N �
     mvfderiv (ModelWithCorners.pi fun _ : ZMod N ↦ 𝓘(ℝ))
         (cyclicAction fun _ ↦ fun y : ℝ × ℝ ↦ y.1 * y.2) q = 0 ↔
       ∀ i, q (i + 2) = -q i := by
-  rw [mvfderiv_cyclicAction_eq_zero_iff fun _ ↦ mdifferentiableAt_mul _]
+  rw [mvfderiv_cyclicAction_eq_zero_iff fun _ ↦
+    (contMDiff_mul 𝓘(ℝ) 1).mdifferentiableAt one_ne_zero]
   simp only [← EmbeddingLike.apply_eq_iff_eq (lineDiffeomorph ℝ),
     lineDiffeomorph_generatingSource_mul, lineDiffeomorph_generatingTarget_mul, Prod.mk.injEq,
     true_and]
@@ -222,7 +216,7 @@ theorem exists_equiv_isPeriodicPt_quarterTurn (N : ℕ) [NeZero N] :
         ∀ q, lineDiffeomorph ℝ (e.symm q) = ((q : ZMod N → ℝ) 0, (q : ZMod N → ℝ) 1) := by
   obtain ⟨e, he, he', -⟩ := exists_equiv_iterate_of_generating (N := N) (I := 𝓘(ℝ))
     (S := fun y : ℝ × ℝ ↦ y.1 * y.2) (W := Set.univ) (D := Set.univ) (φ := quarterTurn)
-    (fun x _ ↦ mdifferentiableAt_mul x)
+    (fun _ _ ↦ (contMDiff_mul 𝓘(ℝ) 1).mdifferentiableAt one_ne_zero)
     (fun z _ ↦ ⟨Set.mem_univ _, generatingCorrespondence_mul_quarterTurn z⟩)
     (fun x _ ↦ ⟨generatingSource 𝓘(ℝ) (fun y : ℝ × ℝ ↦ y.1 * y.2) x, Set.mem_univ _, by
       rw [proj_quarterTurn, ← lineDiffeomorph_apply, lineDiffeomorph_generatingSource_mul]⟩)
