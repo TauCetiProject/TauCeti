@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
+import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -161,10 +162,13 @@ theorem IsRealStable.splits_map_eval {τ : Type*} {p : MvPolynomial (Option τ) 
       have hQ : (P.map φ).Monic := hmon.map φ
       have hev (y : ℂ) : aeval (w y ε) p = (P.map φ).eval y := optionEquivLeft_elim_aeval _ _ p
       rw [hev, ← hmon.natDegree_map φ]
-      refine Polynomial.im_pow_natDegree_le_norm_eval_of_roots_im_nonpos hQ
-        (fun r hr ↦ ?_) hx.le
-      by_contra! h
-      exact hp _ (hw r h) ((hev r).trans ((Polynomial.mem_roots hQ.ne_zero).1 hr))
+      simpa [hQ.leadingCoeff] using
+        (IsAlgClosed.splits (P.map φ)).norm_leadingCoeff_mul_pow_le_norm_eval hx.le fun r hr ↦ by
+          have hr' : r.im ≤ 0 := by
+            by_contra! h
+            exact hp _ (hw r h) ((hev r).trans ((Polynomial.mem_roots hQ.ne_zero).1 hr))
+          calc x.im ≤ (x - r).im := by rw [sub_im]; linarith
+            _ ≤ ‖x - r‖ := im_le_norm _
     have hcont : Continuous fun ε : ℝ ↦ aeval (w x ε) p := by
       simp only [aeval_def, eval₂_eq_eval_map]
       refine (continuous_eval _).comp (continuous_pi fun o ↦ ?_)
