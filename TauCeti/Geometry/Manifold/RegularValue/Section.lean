@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.Submersion.TransverseSection
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
 # Local sections through regular points

@@ -33,8 +33,6 @@ every arrow.
 
 ## Main results
 
-* `TauCeti.isLocalDiffeomorphAt_comp_extChartAt_symm_add`: a `C^n` map from `X` to `M` is a local
-  diffeomorphism along every chart slice on whose direction its differential is injective.
 * `TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`: a `C^n` local section of `s`
   through `p` along which `t` is an injective local diffeomorphism.
 
@@ -58,35 +56,6 @@ variable {𝕂 : Type*} [RCLike 𝕂] {E H F G : Type*}
   {J : ModelWithCorners 𝕂 F G} [J.Boundaryless] {n : WithTop ℕ∞}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M]
   {X : Type*} [TopologicalSpace X] [ChartedSpace G X] [IsManifold J n X]
-
-/-- **Slices transverse to a kernel.** Let `f : X → M` be `C^n` (`1 ≤ n`) on an open neighbourhood
-`V` of `p`, where `X` is boundaryless and `M` is modelled on `E`. If `L : E →L[𝕂] F` is a direction
-on which `df_p` is injective, then `f` is a `C^n` local diffeomorphism at `0` along the slice
-`v ↦ φ⁻¹(φ p + L v)` through `p` in the direction of `L`, read in the chart `φ` at `p`. -/
-theorem isLocalDiffeomorphAt_comp_extChartAt_symm_add {f : X → M} {V : Set X} (hn : 1 ≤ n)
-    (hV : IsOpen V) (hf : ContMDiffOn J I n f V) {p : X} (hpV : p ∈ V) {L : E →L[𝕂] F}
-    (hfL : Injective ((mfderiv J I f p).comp L)) :
-    IsLocalDiffeomorphAt 𝓘(𝕂, E) I n
-      (fun v ↦ f ((extChartAt J p).symm (extChartAt J p p + L v))) 0 := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕂 E
-  let ψ : E → X := fun v ↦ (extChartAt J p).symm (extChartAt J p p + L v)
-  have hψ : ContMDiffOn 𝓘(𝕂, E) J n ψ _ := contMDiffOn_extChartAt_symm_add p L
-  have hψ' : HasMFDerivAt 𝓘(𝕂, E) J ψ 0 L := hasMFDerivAt_extChartAt_symm_add p L
-  have hψ0 : ψ 0 = p := by simp [ψ]
-  -- The slice parameters sent into `V`, on which `f ∘ ψ` is `C^n`.
-  have hD := hψ.continuousOn.isOpen_inter_preimage (isOpen_setOf_extChartAt_add_mem_target p L) hV
-  have h0D : (0 : E) ∈ {v : E | extChartAt J p p + L v ∈ (extChartAt J p).target} ∩ ψ ⁻¹' V :=
-    ⟨zero_mem_setOf_extChartAt_add_mem_target p L, mem_preimage.2 (hψ0.symm ▸ hpV)⟩
-  refine isLocalDiffeomorphAt_of_injective_mfderiv
-    (hf.comp (hψ.mono inter_subset_left) fun _ hv ↦ hv.2) hD h0D
-    BoundarylessManifold.isInteriorPoint hn ?_ rfl
-  have hcomp : mfderiv 𝓘(𝕂, E) I (f ∘ ψ) 0 = (mfderiv J I f p).comp L := by
-    have hfp := (hf.contMDiffAt (hV.mem_nhds hpV)).mdifferentiableAt (zero_lt_one.trans_le hn).ne'
-    rw [mfderiv_comp_of_eq hfp hψ'.mdifferentiableAt hψ0, hψ'.mfderiv, hψ0]
-    -- The two sides differ only in writing `TangentSpace J p` for its definition `F`.
-    rfl
-  -- The goal is about the lambda `fun v ↦ f (ψ v)`, which is `f ∘ ψ` by `Function.comp_def`.
-  rwa [← comp_def f ψ, hcomp]
 
 variable [FiniteDimensional 𝕂 F]
 
