@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Morse
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
-import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 
 /-!
 # The invariant height on the blown-up plane has no invariant Morse–Smale metric
@@ -160,12 +160,7 @@ theorem mem_unstableSet_inter_stableSet_of_mem_blownUpPlaneExceptionalSphere (h�
   have hbs : y ∈ hX.flow.stableSet b := Flow.mem_stableSet.2 hbt
   have hau : y ∈ hX.flow.unstableSet a := Flow.mem_unstableSet.2 hat
   -- the height decreases along the orbit, from `f a` to `f b`
-  have hcont : ∀ x, ContinuousAt (projectiveBlownUpPlaneHeight ε) x := fun _ ↦
-    (contMDiff_projectiveBlownUpPlaneHeight (r := ∞) ε).continuous.continuousAt
-  have hfb : projectiveBlownUpPlaneHeight ε b ≤ projectiveBlownUpPlaneHeight ε y :=
-    Flow.le_of_mem_stableSet_of_antitone hbs (hcont b) (hX.antitone_flow y)
-  have hfa : projectiveBlownUpPlaneHeight ε y ≤ projectiveBlownUpPlaneHeight ε a :=
-    Flow.le_of_mem_unstableSet_of_antitone hau (hcont a) (hX.antitone_flow y)
+  have hfab := hX.mem_Icc_of_mem_unstableSet_inter_stableSet ⟨hau, hbs⟩
   have hab : a ≠ b := by
     rintro rfl
     have h := hX.eq_of_mem_unstableSet_inter_stableSet ⟨hau, hbs⟩
@@ -174,7 +169,7 @@ theorem mem_unstableSet_inter_stableSet_of_mem_blownUpPlaneExceptionalSphere (h�
   rcases eq_lowerPole_or_eq_upperPole hε ha haE with rfl | rfl <;>
     rcases eq_lowerPole_or_eq_upperPole hε hb hbE with rfl | rfl
   · exact absurd rfl hab
-  · have := hfb.trans hfa
+  · have := hfab.1.trans hfab.2
     simp only [projectiveBlownUpPlaneHeight_lowerPole, projectiveBlownUpPlaneHeight_upperPole]
       at this
     linarith
