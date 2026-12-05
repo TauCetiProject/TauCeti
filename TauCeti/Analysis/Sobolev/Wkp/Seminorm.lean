@@ -263,8 +263,8 @@ theorem diam_rpow_mul_seminorm_ofExponentLEL_le [IsFiniteMeasure (mu.restrict (O
       exact sub_nonneg.2 (one_div_le_one_div_of_le hp (ENNReal.toReal_mono hq hpq))
   -- `μ(Ω) ≤ μ(B(0, 1)) (diam Ω) ^ n`, since `Ω` lies in a closed ball of radius `diam Ω`.
   have hball : mu Omega ≤ mu (Metric.ball 0 1) * ENNReal.ofReal D ^ n := by
-    rw [show ENNReal.ofReal D = Metric.ediam (Omega : Set E) from
-      ENNReal.ofReal_toReal hΩ.ediam_ne_top]
+    rw [show ENNReal.ofReal D = Metric.ediam (Omega : Set E) by
+      simp only [D, Metric.diam, ENNReal.ofReal_toReal hΩ.ediam_ne_top]]
     exact (measure_mono subset_closure).trans (Measure.addHaar_closure_le_mul_ediam_pow mu _)
   have hmeas : (mu Omega ^ a).toReal ≤ mu.real (Metric.ball 0 1) ^ a * D ^ ((n : ℝ) * a) := by
     refine (ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg ha
