@@ -36,7 +36,8 @@ equivalence. Conversely, terminal vertices of `X` are the initial vertices of `X
 (`CategoryTheory.nerve.opIso`), a vertex of the nerve of a category is initial exactly when it is
 an initial object (`CategoryTheory.nerve.isInitialVertex_iff`), and the first vertex of `Δ[n]` is
 initial (`SSet.stdSimplex.isInitialVertex_zero`). Every vertex of a terminal simplicial set, such
-as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`).
+as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). Trivial fibrations preserve and
+reflect initial vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`).
 
 ## References
 
@@ -161,6 +162,33 @@ theorem isInitialVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
 /-- Every vertex of a terminal simplicial set, such as `Δ[0]`, is initial. -/
 lemma isInitialVertex_of_isTerminal (hX : IsTerminal X) (x : X _⦋0⦌) : X.IsInitialVertex x :=
   (isInitialVertex_iff x).2 fun _ _ _ ↦ ⟨hX.from _, hX.hom_ext _ _⟩
+
+open MorphismProperty in
+/-- **Trivial fibrations preserve and reflect initial vertices**: for a map `f : X ⟶ Y` with the
+right lifting property with respect to all monomorphisms, a vertex `x` of `X` is initial exactly
+when `f x` is initial in `Y`. -/
+theorem isInitialVertex_app_iff_of_rlp_monomorphisms {f : X ⟶ Y}
+    (hf : (monomorphisms SSet.{u}).rlp f) (x : X _⦋0⦌) :
+    Y.IsInitialVertex (f.app _ x) ↔ X.IsInitialVertex x := by
+  simp only [isInitialVertex_iff]
+  constructor
+  · intro h n σ₀ hσ₀
+    obtain ⟨σ, hσ⟩ := h (σ₀ ≫ f) (by simp [hσ₀])
+    have := hf _ (monomorphisms.infer_property ∂Δ[n + 1].ι)
+    have sq : CommSq σ₀ ∂Δ[n + 1].ι f σ := ⟨hσ⟩
+    exact ⟨sq.lift, sq.fac_left.symm⟩
+  · intro h n τ₀ hτ₀
+    -- Lift the boundary `τ₀` to `X`, starting at `x`, and extend the lift by initiality of `x`.
+    let v : Δ[0] ⟶ (∂Δ[n + 1] : SSet.{u}) := yonedaEquiv.symm (boundary.vertex n 0)
+    have : Mono v := stdSimplex.isTerminalObj₀.mono_from v
+    have := hf _ (monomorphisms.infer_property v)
+    have sq₀ : CommSq (yonedaEquiv.symm x) v f τ₀ := ⟨by
+      apply yonedaEquiv.injective
+      simp [v, hτ₀]⟩
+    have h₀ := congrArg yonedaEquiv sq₀.fac_left
+    rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h₀
+    obtain ⟨σ, hσ⟩ := h sq₀.lift h₀
+    exact ⟨σ ≫ f, by rw [← sq₀.fac_right, hσ, Category.assoc]⟩
 
 end SSet
 
