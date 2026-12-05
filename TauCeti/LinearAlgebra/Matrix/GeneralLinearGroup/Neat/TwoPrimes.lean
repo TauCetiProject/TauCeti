@@ -84,10 +84,9 @@ private theorem mem_congruenceUnits_iff {P : Ideal (integralClosure A K)} {N : �
     z ∈ congruenceUnits P N ↔ ∃ u : (integralClosure A K)ˣ,
       (u : integralClosure A K) ^ N - 1 ∈ P ∧
         Units.map (integralClosure A K).val.toMonoidHom u = z := by
+  rw [congruenceUnits, Subgroup.mem_map]
   refine exists_congr fun u ↦ and_congr_left' ?_
-  rw [SetLike.mem_coe, Subgroup.mem_comap, mem_rootsOfUnity, ← Ideal.Quotient.eq, map_one,
-    Units.ext_iff]
-  simp
+  simp [mem_rootsOfUnity, Units.ext_iff, ← Ideal.Quotient.eq]
 
 /-- If `g` reduces under `f` to an element killed by `N`, then its eigenvalue group lies in the
 units of the integral closure whose `N`-th power is `1` modulo any prime `P` over `ker f`. -/
