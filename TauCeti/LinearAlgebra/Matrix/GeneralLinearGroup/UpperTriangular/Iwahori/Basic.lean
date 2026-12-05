@@ -43,6 +43,8 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
   parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`.
+* `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: `parahoricSubgroup τ 𝔪`
+  is the preimage of the block-triangular subgroup of `GL_m(k)`.
 * `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
   subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to clear its
   `⊥`-row off the diagonal.
@@ -202,13 +204,13 @@ namespace TauCeti
 
 open Matrix IsLocalRing
 
-/-- Over a local ring `R`, the parahoric subgroup modulo `maximalIdeal R` is the preimage of the
-block-triangular subgroup of `GL_m` over `ResidueField R` under the residue map. -/
-theorem parahoricSubgroup_maximalIdeal_eq_comap_residue {m R α : Type*}
+/-- Over a local ring `R`, the preimage of the block-triangular subgroup of `GL_m` over
+`ResidueField R` under the residue map is the parahoric subgroup modulo `maximalIdeal R`. -/
+theorem comap_generalLinearGroupMap_residue_blockTriangularGroup {m R α : Type*}
     [Fintype m] [DecidableEq m] [CommRing R] [IsLocalRing R] [LinearOrder α] (τ : m → α) :
-    parahoricSubgroup τ (maximalIdeal R) =
-      (blockTriangularGroup (ResidueField R) (OrderDual.toDual ∘ τ)).comap
-        (GeneralLinearGroup.map (residue R)) := by
+    (blockTriangularGroup (ResidueField R) (OrderDual.toDual ∘ τ)).comap
+        (GeneralLinearGroup.map (residue R)) =
+      parahoricSubgroup τ (maximalIdeal R) := by
   ext g
   simp [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
     residue_eq_zero_iff]

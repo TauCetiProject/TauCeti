@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Dominant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
@@ -28,11 +27,7 @@ pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A` of `GL_m(A)`. Call a diagonal 
 through the valuation of `A` and establishes diagonal conjugation, splitting, normaliser, and
 transvection membership properties:
 
-* `ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff`: entrywise maximal-ideal
-  criterion for `M - 1` via `A.valuation`.
 * `TauCeti.mem_map_iwahoriOne_iff`: membership in `I₁` via entrywise valuation bounds.
-* `TauCeti.mem_map_ker_residue_iff`: valuation criterion for membership in the
-  principal congruence subgroup `ker (GL_m(A) → GL_m(k))` inside `GL_m(K)`.
 * `TauCeti.diagGL_mem_map_iwahoriOne_iff`: membership of a diagonal matrix in `I₁`.
 * `TauCeti.diagGL_mul_mul_inv_mem_map_iwahoriOne_of_isUpperTriangular`: for dominant `diagGL t`
   and upper-triangular `u ∈ I₁`, `diagGL t * u * (diagGL t)⁻¹ ∈ I₁`.
@@ -83,16 +78,6 @@ public section
 namespace TauCeti
 
 open Matrix
-
-/-- An entry `(M - 1) i j` of a matrix over a valuation subring `A` lies in the maximal ideal
-iff its difference from `(1 : Matrix m m K) i j` has valuation strictly less than `1`. -/
-theorem _root_.ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff
-    {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [DecidableEq m]
-    (M : Matrix m m A) (i j : m) :
-    (M - 1) i j ∈ IsLocalRing.maximalIdeal A ↔
-      A.valuation ((M i j : K) - (1 : Matrix m m K) i j) < 1 := by
-  rw [A.valuation_lt_one_iff]
-  simp [Matrix.one_apply, apply_ite Subtype.val]
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 
@@ -437,42 +422,5 @@ theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahor
   · rw [diagGL_mul_mul_inv_apply_self]
     exact hu_diag i
 
-
-/-- **Valuation criterion for the principal congruence subgroup `ker (GL_m(A) → GL_m(k))`.**
-An invertible matrix `g : GL m K` lies in the image of `ker (GL_m(A) → GL_m(k))` if and only if
-every entry differs from `1` by an element of valuation strictly less than `1`. -/
-theorem mem_map_ker_residue_iff {m : Type*} [Fintype m] [DecidableEq m] {g : GL m K} :
-    g ∈ ((GeneralLinearGroup.map (n := m) (IsLocalRing.residue A)).ker.map
-        (GeneralLinearGroup.map (algebraMap A K))) ↔
-      ∀ i j : m, A.valuation ((g : Matrix m m K) i j - (1 : Matrix m m K) i j) < 1 := by
-  refine ⟨?_, fun hlt ↦ ?_⟩
-  · rintro ⟨k, hk, rfl⟩ i j
-    have hmem : ((k : Matrix m m A) - 1) i j ∈ IsLocalRing.maximalIdeal A := by
-      simpa [IsLocalRing.ker_residue] using (GeneralLinearGroup.mem_ker_map_iff _).mp hk i j
-    simpa [GeneralLinearGroup.map_apply] using
-      (A.matrix_sub_one_apply_mem_maximalIdeal_iff (k : Matrix m m A) i j).mp hmem
-  · have h1 (i j : m) : A.valuation ((g : Matrix m m K) i j) ≤ 1 := by
-      have hone : A.valuation ((1 : Matrix m m K) i j) ≤ 1 := by
-        simp only [Matrix.one_apply]; split_ifs <;> simp
-      simpa using (A.valuation.map_add ((g : Matrix m m K) i j - (1 : Matrix m m K) i j)
-        ((1 : Matrix m m K) i j)).trans (max_le (hlt i j).le hone)
-    obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
-    have hM (i j : m) : (M i j : K) = (g : Matrix m m K) i j := by
-      simpa using congr_fun₂ hM_map i j
-    have hmem (i j : m) : (M - 1) i j ∈ IsLocalRing.maximalIdeal A :=
-      (A.matrix_sub_one_apply_mem_maximalIdeal_iff M i j).mpr (by simpa [hM] using hlt i j)
-    have hresM : (IsLocalRing.residue A).mapMatrix M = 1 := by
-      ext i j
-      rw [RingHom.mapMatrix_apply, Matrix.map_apply, ← sub_eq_zero]
-      simpa [Matrix.one_apply, apply_ite (IsLocalRing.residue A)] using
-        (IsLocalRing.residue_eq_zero_iff _).mpr (hmem i j)
-    have hunit : IsUnit M.det := IsLocalRing.notMem_maximalIdeal.mp <| by
-      rw [← IsLocalRing.residue_eq_zero_iff, RingHom.map_det, hresM, Matrix.det_one]
-      exact one_ne_zero
-    refine Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hunit,
-      (GeneralLinearGroup.mem_ker_map_iff _).mpr fun i j ↦ ?_, ?_⟩
-    · simpa [IsLocalRing.ker_residue] using hmem i j
-    · ext i j
-      simp [GeneralLinearGroup.map_apply, hM]
 
 end TauCeti
