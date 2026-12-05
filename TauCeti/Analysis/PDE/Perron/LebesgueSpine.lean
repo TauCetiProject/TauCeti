@@ -190,15 +190,6 @@ private lemma notMem_segment_of_inner_nonpos (he : ‖e‖ = 1) {x : E} (hx0 : x
     linarith [ht.1]
   exact hx0 (by simp [this])
 
-/-- A point off the segment `[0, e]` whose projection `⟪x, e⟫` lies in `[0, 1]` has positive
-distance to the line through `e`. -/
-private lemma norm_sub_inner_smul_pos_of_notMem_segment {x : E} (hxs : x ∉ segment ℝ 0 e)
-    (h0 : 0 ≤ ⟪x, e⟫) (h1 : ⟪x, e⟫ ≤ 1) : 0 < ‖x - ⟪x, e⟫ • e‖ := by
-  refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
-  rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
-  rw [h, segment_zero_left_eq_image ℝ e]
-  exact ⟨_, ⟨h0, h1⟩, rfl⟩
-
 /-- On the lower half-space `⟪x, e⟫ ≤ 0` the potential of the segment is at most `1`: there
 `t ≤ ‖x - t e‖` for `t ≥ 0`, so the integrand is at most `1`. -/
 theorem lebesgueSpinePotential_le_one (he : ‖e‖ = 1) {x : E} (hx0 : x ≠ 0)
