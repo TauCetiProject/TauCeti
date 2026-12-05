@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Analysis.Normed.Lp.MapCLM
+public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 
 /-!
 # A weak pairing on `ℓ²`
@@ -17,8 +17,8 @@ into the continuous dual is not a continuous linear isomorphism: the images of t
 vectors `e_j` have dual norms at most `1 / (j + 1)`, which tend to zero while `‖e_j‖ = 1`. A
 constant metric with this value is therefore a weak metric, nondegenerate without being strong.
 
-The pairing is `⟪D u, D v⟫` for the diagonal operator `D = ⊕_j (j + 1)⁻¹`, built with Mathlib's
-`lp.mapCLM`.
+The pairing is `⟪D u, D v⟫` for the diagonal operator `D = ⊕_j (j + 1)⁻¹`, the operator
+`lp.diagonalCLM (lp.ofAntitone ℝ TauCeti.antitone_one_div_add_one)`.
 
 ## Main results
 
@@ -40,45 +40,26 @@ namespace TauCeti.Examples.WeakPairing
 /-- Real `ℓ²` on the natural numbers. -/
 abbrev Ell2 : Type := lp (fun _ : ℕ ↦ ℝ) 2
 
-/-- The diagonal coefficient `(j + 1)⁻¹`. -/
-private def coeff (j : ℕ) : ℝ →L[ℝ] ℝ :=
-  ((j : ℝ) + 1)⁻¹ • ContinuousLinearMap.id ℝ ℝ
-
-/-- The coefficient `(j + 1)⁻¹` divides by `j + 1`. -/
-private theorem coeff_apply (j : ℕ) (t : ℝ) : coeff j t = t / ((j : ℝ) + 1) := by
-  simp [coeff, div_eq_inv_mul]
-
-/-- Every diagonal coefficient has norm at most one. -/
-private theorem norm_coeff_le (j : ℕ) : ‖coeff j‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun t ↦ ?_
-  rw [coeff_apply, norm_div, one_mul]
-  exact div_le_self (norm_nonneg t) (by simp [abs_of_pos (by positivity : (0 : ℝ) < j + 1)])
-
 /-- The diagonal operator `D u = (u_j / (j + 1))_j` on `ℓ²`. -/
 def diag : Ell2 →L[ℝ] Ell2 :=
-  lp.mapCLM 2 coeff zero_le_one norm_coeff_le
+  lp.diagonalCLM (lp.ofAntitone ℝ antitone_one_div_add_one)
 
 /-- The coordinates of `D u` are `u_j / (j + 1)`. -/
 @[simp]
 theorem diag_apply (u : Ell2) (j : ℕ) : diag u j = u j / ((j : ℝ) + 1) := by
-  simp [diag, coeff_apply]
+  simp [diag, div_eq_inv_mul]
 
 /-- The diagonal operator is injective. -/
-theorem diag_injective : Function.Injective diag := by
-  refine (injective_iff_map_eq_zero diag).2 fun u hu ↦ lp.ext (funext fun j ↦ ?_)
-  have h := congrArg (fun v : Ell2 ↦ v j) hu
-  simp only [diag_apply, lp.coeFn_zero, Pi.zero_apply, div_eq_zero_iff] at h
-  rcases h with h | h
-  · simpa using h
-  · exact absurd h (by positivity)
+theorem diag_injective : Function.Injective diag :=
+  (lp.injective_diagonalCLM_ofAntitone_iff ℝ antitone_one_div_add_one).2 fun _ ↦ by positivity
 
 /-- The weak pairing `g(u, v) = ⟪D u, D v⟫ = Σ u_j v_j / (j + 1)²` on `ℓ²`. -/
 def weakPairing : Ell2 →L[ℝ] Ell2 →L[ℝ] ℝ :=
   (innerSL ℝ : Ell2 →L[ℝ] Ell2 →L[ℝ] ℝ).bilinearComp diag diag
 
 /-- The weak pairing is the inner product of the images under `D`. -/
-theorem weakPairing_apply_eq_inner (u v : Ell2) : weakPairing u v = ⟪diag u, diag v⟫_ℝ :=
-  (rfl)
+theorem weakPairing_apply_eq_inner (u v : Ell2) : weakPairing u v = ⟪diag u, diag v⟫_ℝ := by
+  simp only [weakPairing, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
 
 /-- The weak pairing in coordinates: `g(u, v) = Σ' j, u_j v_j / (j + 1)²`. -/
 theorem weakPairing_apply (u v : Ell2) :
@@ -104,30 +85,25 @@ theorem nondegenerate_weakPairing : weakPairing.toBilinForm.Nondegenerate :=
   isSymm_weakPairing.isRefl.nondegenerate_iff_separatingLeft.2
     (LinearMap.BilinForm.separatingLeft_of_anisotropic posDef_weakPairing.anisotropic)
 
-/-- The standard unit vector `e_j` of `ℓ²`. -/
-def unitVec (j : ℕ) : Ell2 :=
-  lp.single (E := fun _ : ℕ ↦ ℝ) 2 j 1
-
-/-- The unit vectors have norm one. -/
-theorem norm_unitVec (j : ℕ) : ‖unitVec j‖ = 1 := by
-  rw [unitVec, lp.norm_single (by norm_num), norm_one]
-
 /-- The diagonal operator sends `e_j` to `(j + 1)⁻¹ e_j`. -/
 @[simp]
-theorem diag_unitVec (j : ℕ) :
-    diag (unitVec j) = lp.single (E := fun _ : ℕ ↦ ℝ) 2 j ((j : ℝ) + 1)⁻¹ := by
-  rw [unitVec, diag, lp.mapCLM_single]
-  simp [coeff]
+theorem diag_single (j : ℕ) :
+    diag (lp.single 2 j 1) = lp.single (E := fun _ : ℕ ↦ ℝ) 2 j ((j : ℝ) + 1)⁻¹ := by
+  simp [diag]
 
 /-- The diagonal operator does not increase norms. -/
 theorem norm_diag_le (v : Ell2) : ‖diag v‖ ≤ ‖v‖ := by
-  simpa using diag.le_of_opNorm_le (lp.norm_mapCLM_le 2 coeff zero_le_one norm_coeff_le) v
+  have h : ‖diag‖ ≤ 1 := (lp.norm_diagonalCLM _).trans_le <|
+    lp.norm_le_of_forall_le zero_le_one fun j ↦ by
+      rw [lp.norm_ofAntitone_apply]
+      simpa using inv_le_one_of_one_le₀ (by simp : (1 : ℝ) ≤ j + 1)
+  simpa using diag.le_of_opNorm_le h v
 
 /-- The flat map sends the unit vector `e_j` to a covector of norm at most `1 / (j + 1)`. -/
-theorem norm_weakPairing_unitVec_le (j : ℕ) :
-    ‖weakPairing (unitVec j)‖ ≤ ((j : ℝ) + 1)⁻¹ := by
+theorem norm_weakPairing_single_le (j : ℕ) :
+    ‖weakPairing (lp.single 2 j 1)‖ ≤ ((j : ℝ) + 1)⁻¹ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [weakPairing_apply_eq_inner, diag_unitVec]
+  rw [weakPairing_apply_eq_inner, diag_single]
   refine (norm_inner_le_norm (𝕜 := ℝ) _ _).trans ?_
   rw [lp.norm_single (by norm_num), Real.norm_of_nonneg (by positivity)]
   gcongr
@@ -139,14 +115,14 @@ theorem not_isInvertible_weakPairing : ¬weakPairing.IsInvertible := by
   rintro ⟨e, he⟩
   let C := ‖(e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2)‖
   obtain ⟨j, hj⟩ := exists_nat_gt C
-  have hle : ‖unitVec j‖ ≤ C * ‖weakPairing (unitVec j)‖ := by
-    have := (e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2).le_opNorm (weakPairing (unitVec j))
+  have hle : ‖(lp.single 2 j 1 : Ell2)‖ ≤ C * ‖weakPairing (lp.single 2 j 1)‖ := by
+    have := (e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2).le_opNorm (weakPairing (lp.single 2 j 1))
     rw [← he] at this ⊢
     simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply] using this
   have hpos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-  have := hle.trans (mul_le_mul_of_nonneg_left (norm_weakPairing_unitVec_le j)
+  have := hle.trans (mul_le_mul_of_nonneg_left (norm_weakPairing_single_le j)
     (norm_nonneg (e.symm : (Ell2 →L[ℝ] ℝ) →L[ℝ] Ell2)))
-  rw [norm_unitVec, le_mul_inv_iff₀ hpos] at this
+  rw [lp.norm_single (by norm_num), norm_one, le_mul_inv_iff₀ hpos] at this
   linarith
 
 end TauCeti.Examples.WeakPairing
