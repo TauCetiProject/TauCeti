@@ -28,6 +28,12 @@ interact with them:
   complete, intertwining amplifications with the identity.
 * **Flip conjugation**: `TensorProduct.conjStarAlgEquiv_commIsometry_completion_rTensorCompletion`
   and `TensorProduct.conjStarAlgEquiv_commIsometry_completion_lTensorCompletion`.
+
+## References
+
+* R. V. Kadison, J. R. Ringrose, *Fundamentals of the Theory of Operator Algebras*, Vol. I,
+  Academic Press, 1983, §2.6.
+* M. Takesaki, *Theory of Operator Algebras I*, Springer, 1979, Chapter IV, §1.
 -/
 
 public section

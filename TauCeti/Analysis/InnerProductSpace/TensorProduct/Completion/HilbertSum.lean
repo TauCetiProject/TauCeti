@@ -16,6 +16,13 @@ Choosing a Hilbert basis `b` of `F` identifies the completed Hilbert tensor prod
 (`HilbertBasis.tensorCompletionEquiv`), specialized to `ℓ²(ι, 𝕜)` in
 `TensorProduct.lpTensorCompletionEquiv`, intertwining left-factor amplification `f ⊗ 1`
 (`ContinuousLinearMap.rTensorCompletion`) with `lp.ampliation ι 2 f`.
+
+## References
+
+* R. V. Kadison, J. R. Ringrose, *Fundamentals of the Theory of Operator Algebras*, Vol. I,
+  Academic Press, 1983, §2.6.
+* M. Reed, B. Simon, *Methods of Modern Mathematical Physics I: Functional Analysis*, Academic
+  Press, 1980, §II.4.
 -/
 
 public section
