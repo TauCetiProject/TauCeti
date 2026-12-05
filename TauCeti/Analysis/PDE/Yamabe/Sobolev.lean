@@ -49,9 +49,8 @@ finite, norm-continuous, and positive away from `0`. We establish:
   `E_g(w, w) ≥ μ ‖w‖²_{L²}` with `μ > 0` makes `E_g` coercive on `H¹(M)`, since `Scal_g` is
   bounded below (`CovariantDerivative.exists_nonneg_forall_neg_le_scalarCurvature`,
   `neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul`, `neg_mul_norm_toLp_sq_le_energyForm`);
-* **Weak lower semicontinuity** (`energyForm_self_le_of_tendsto`): if `wₖ → w` weakly in `H¹(M)`,
-  then `E_g(w, w) ≤ lim E_g(wₖ, wₖ)`, since the Rellich–Kondrachov theorem makes the
-  scalar-curvature term converge;
+* **Weak lower semicontinuity** (`energyForm_self_le_of_tendsto`): if `wₖ → w` weakly in `H¹(M)`
+  and `E_g(wₖ, wₖ) → c`, then `E_g(w, w) ≤ c`;
 * **Absolute values** (`energyForm_self_le_of_toLp_eq_abs`,
   `weakYamabeQuotient_le_of_toLp_eq_abs`, `exists_toLp_eq_abs_and_weakYamabeQuotient_le`,
   `sInf_weakYamabeQuotient_nonneg_eq`): replacing `w` by its absolute value in `H¹(M)`
@@ -740,7 +739,8 @@ private theorem hasDerivAt_energyForm_add_smul (w v : SobolevH1 I M) :
 /-- **First variation of the subcritical Yamabe quotient on `H¹`.** On a closed manifold, for
 `1 < q ≤ pₙ`, `w ≠ 0` and `v` in `H¹(M)` with `N_q(w) = ∫ |toLp w| ^ q dV`, the derivative of
 `t ↦ subcriticalYamabeQuotient I q (w + t • v)` at `t = 0` is
-`2 (E_g(v, w) / N_q(w) ^ (2 / q) - Q^q_g(w) (∫ |w| ^ (q - 2) w v dV) / N_q(w))`. -/
+`2 (E_g(v, w) / N_q(w) ^ (2 / q) - Q^q_g(w) (∫ |w| ^ (q - 2) w v dV) / N_q(w))`, where
+`|w| ^ (q - 2) w` is read as `0` where `w = 0`. -/
 theorem hasDerivAt_subcriticalYamabeQuotient_add_smul [I.Boundaryless] {q : ℝ} (hq : 1 < q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : SobolevH1 I M} (hw : w ≠ 0)
     (v : SobolevH1 I M) :

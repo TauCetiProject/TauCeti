@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Yamabe.Sobolev
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
+import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.MeasureTheory.Integral.AbsRpow
+import TauCeti.Order.Filter.Extr
 
 /-!
 # Subcritical Yamabe quotients and their infima
@@ -54,26 +55,25 @@ The sign of `Y_q` does not depend on `q ∈ [2, pₙ]`
   energy since `Scal_g` is bounded; conversely the Sobolev embedding `H¹(M) → L^q(M)` bounds the
   denominator of `Q^q` by `‖w‖²_{H¹}`.
 
-For `2 ≤ q < pₙ` the direct method produces minimizers. On a nonempty `M` there is a nonnegative
-`w ∈ H¹(M)` with `∫ w ^ q dV = 1` and `Q^q(w) = Y_q`
-(`TauCeti.Yamabe.exists_isMinOn_subcriticalYamabeQuotient`), and it weakly solves the subcritical
-Yamabe equation `L_g w = Y_q w ^ (q - 1)`, that is `E_g(w, v) = Y_q ∫ w ^ (q - 1) v dV` for every
-`v ∈ H¹(M)` (`TauCeti.Yamabe.exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq`):
+For `1 < q ≤ pₙ`, every local minimizer `w` of `Q^q_g` weakly solves its Euler–Lagrange equation
+`E_g(w, v) = Q^q_g(w) (∫ |w| ^ q dV) ^ (2 / q - 1) ∫ |w| ^ (q - 2) w v dV` for every `v ∈ H¹(M)`,
+where the integrand is read as `0` where `w = 0`
+(`TauCeti.Yamabe.energyForm_eq_of_isLocalMin_subcriticalYamabeQuotient`).
 
-* a minimizing sequence rescaled to unit `q`-th moment has `E_g(wₖ, wₖ) → Y_q`, and is therefore
-  bounded in `H¹(M)` (`TauCeti.Yamabe.norm_sq_le_of_integral_eq_one`), since Hölder's inequality
-  bounds `‖wₖ‖_{L²}` and `Scal_g` is bounded below;
-* a subsequence converges weakly in the Hilbert space `H¹(M)`. Since `q < pₙ`, the embedding
-  `H¹(M) → L^q(M)` is compact (`TauCeti.Manifold.SobolevH1.isCompactOperator_toLpOfLE`), so the
-  limit `z` still has unit `q`-th moment, and the energy is weakly lower semicontinuous
-  (`TauCeti.Yamabe.energyForm_self_le_of_tendsto`), so `Q^q(z) ≤ Y_q`;
-* replacing `z` by its absolute value does not increase the energy;
-* any local minimizer `w` of `Q^q` satisfies
-  `E_g(w, v) = Q^q(w) (∫ |w| ^ q dV) ^ (2 / q - 1) ∫ |w| ^ (q - 2) w v dV` for every `v`, by the
-  first variation of `Q^q` (`TauCeti.Yamabe.energyForm_eq_of_isLocalMin_subcriticalYamabeQuotient`).
+For `2 ≤ q < pₙ` on a nonempty `M`, the subcritical Yamabe constant `Y_q` is attained:
 
-At `q = pₙ` the embedding is not compact, and the existence of a minimizer is the Yamabe problem
-itself. Regularity and positivity of the subcritical minimizers are not proved here.
+* **Minimizers** (`TauCeti.Yamabe.exists_isMinOn_subcriticalYamabeQuotient`): there is a
+  nonnegative `w ∈ H¹(M)` with `∫ w ^ q dV = 1` minimizing `Q^q_g` over the nonzero elements of
+  `H¹(M)`. Unit-moment elements have `Q^q_g(w) = E_g(w, w)`
+  (`TauCeti.Yamabe.subcriticalYamabeQuotient_eq_of_integral_eq_one`), and their `H¹` norms are
+  bounded by their energies (`TauCeti.Yamabe.norm_sq_le_of_integral_eq_one`);
+* **The subcritical Yamabe equation**
+  (`TauCeti.Yamabe.exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq`): such a minimizer
+  weakly solves `L_g w = Y_q w ^ (q - 1)`, that is `E_g(w, v) = Y_q ∫ w ^ (q - 1) v dV` for every
+  `v ∈ H¹(M)`.
+
+At `q = pₙ` the embedding `H¹(M) → L^q(M)` is not compact, and the existence of a minimizer is the
+Yamabe problem itself. Regularity and positivity of the subcritical minimizers are not proved here.
 
 ## References
 
@@ -493,33 +493,31 @@ theorem subcriticalYamabeQuotient_eq_of_integral_eq_one {q : ℝ} {w : SobolevH1
     subcriticalYamabeQuotient I q w = energyForm I w w := by
   rw [subcriticalYamabeQuotient_def, hw, Real.one_rpow, div_one]
 
-/-- For `0 < q ≤ pₙ`, rescaling a nonzero `w` by `N_q(w) ^ (-1 / q)`, where
-`N_q(w) = ∫ |w| ^ q dV`, gives unit `q`-th moment. -/
-private theorem integral_abs_toLp_rpow_inv_smul_eq_one {q : ℝ} (hq : 0 < q)
-    (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : SobolevH1 I M} (hw : w ≠ 0) :
-    ∫ x, |SobolevH1.toLp ((∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M) ^ (-q⁻¹) • w)
-      x| ^ q ∂riemannianVolume I M = 1 := by
-  have hN := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
-    (hq.trans_le hqp)) hq (hqp.trans (criticalExponent_def _).le)).2 hw
-  rw [SobolevH1.integral_abs_toLp_smul_rpow, abs_of_pos (Real.rpow_pos_of_pos hN _),
-    ← Real.rpow_mul hN.le, neg_mul, inv_mul_cancel₀ hq.ne', Real.rpow_neg_one,
-    inv_mul_cancel₀ hN.ne']
-
-/-- **Unit moment bounds the `H¹` norm by the energy.** For `2 ≤ q ≤ pₙ`, if `Scal_g ≥ -K` with
-`K ≥ 0` and `∫ |w| ^ q dV = 1`, then
+omit [I.Boundaryless] in
+/-- **Unit moment bounds the `H¹` norm by the energy.** In dimension `n > 2`, for `2 ≤ q`, if
+`Scal_g ≥ -K` with `K ≥ 0` and `∫ |w| ^ q dV = 1`, then
 `‖w‖²_{H¹} ≤ (E_g(w, w) + K V ^ (1 - 2 / q)) / aₙ + V ^ (1 - 2 / q)`. In particular, unit-moment
 sequences with bounded energies, such as normalized minimizing sequences of `Q^q_g`, are bounded in
 `H¹(M)`. -/
-theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hq : 2 ≤ q)
-    (hqp : q ≤ criticalExponent (finrank ℝ E)) (hK : 0 ≤ K)
+theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q) (hK : 0 ≤ K)
     (hS : ∀ x, -K ≤ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x)
     {w : SobolevH1 I M} (hw : ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M = 1) :
     ‖w‖ ^ 2 ≤ (energyForm I w w + K * riemannianTotalVolume I M ^ (1 - 2 / q)) /
         conformalCoefficient (finrank ℝ E) + riemannianTotalVolume I M ^ (1 - 2 / q) := by
-  have ha := conformalCoefficient_pos (criticalExponent_pos_iff.1
-    ((two_pos.trans_le hq).trans_le hqp))
+  have hq0 : 0 < q := two_pos.trans_le hq
+  have ha := conformalCoefficient_pos hn
+  -- The unit moment makes `|w| ^ q` integrable, so `w ∈ L^q` and Hölder bounds `‖w‖_{L²}`.
+  have hint : Integrable (fun x ↦ |SobolevH1.toLp w x| ^ q) (riemannianVolume I M) := by
+    by_contra h
+    rw [integral_undef h] at hw
+    exact zero_ne_one hw
+  have hmem : MemLp (SobolevH1.toLp w) (ENNReal.ofReal q) (riemannianVolume I M) :=
+    (integrable_norm_rpow_iff (Lp.aestronglyMeasurable _) (ENNReal.ofReal_pos.2 hq0).ne'
+      ENNReal.ofReal_ne_top).1 (by simpa only [Real.norm_eq_abs, ENNReal.toReal_ofReal hq0.le])
   have h2 : ‖SobolevH1.toLp w‖ ^ 2 ≤ riemannianTotalVolume I M ^ (1 - 2 / q) := by
-    simpa only [hw, Real.one_rpow, one_mul] using norm_toLp_sq_le hq hqp w
+    have h := hmem.integral_abs_rpow_le_mul_measureReal_univ_rpow two_pos hq
+    rw [← riemannianTotalVolume_def, hw, Real.one_rpow, one_mul] at h
+    simpa only [Real.rpow_two, sq_abs, SobolevH1.integral_toLp_sq_eq_norm_sq] using h
   have hpot := neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS w
   have hD : SobolevH1.dirichletForm w w ≤
       (energyForm I w w + K * riemannianTotalVolume I M ^ (1 - 2 / q)) /
@@ -530,12 +528,12 @@ theorem norm_sq_le_of_integral_eq_one {q K : ℝ} (hq : 2 ≤ q)
   exact add_le_add hD h2
 
 /-- On a nonempty closed manifold, for `2 ≤ q ≤ pₙ` there is a minimizing sequence of `Q^q_g` with
-unit `q`-th moments, whose energies therefore tend to `Y_q`. -/
-private theorem exists_seq_integral_eq_one_tendsto_energyForm [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
+unit `q`-th moments. -/
+private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (hq : 2 ≤ q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) :
     ∃ w : ℕ → SobolevH1 I M,
       (∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1) ∧
-      Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop
+      Tendsto (fun k ↦ subcriticalYamabeQuotient I q (w k)) atTop
         (𝓝 (sInf (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}))) := by
   have hq0 : 0 < q := two_pos.trans_le hq
   obtain ⟨w₀, hw₀⟩ := exists_ne (0 : SobolevH1 I M)
@@ -543,34 +541,58 @@ private theorem exists_seq_integral_eq_one_tendsto_energyForm [Nonempty M] {q : 
     (⟨_, w₀, hw₀, rfl⟩ : (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}).Nonempty)
     (bddBelow_image_subcriticalYamabeQuotient hq hqp)
   choose u hu0 hu using hyS
-  have hwN (k : ℕ) := integral_abs_toLp_rpow_inv_smul_eq_one hq0 hqp (hu0 k)
-  refine ⟨_, hwN, hy.congr fun k ↦ ?_⟩
-  have hN := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
+  have hN (k : ℕ) := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
     (hq0.trans_le hqp)) hq0 (hqp.trans (criticalExponent_def _).le)).2 (hu0 k)
-  rw [← hu k, ← subcriticalYamabeQuotient_smul hq0.ne' (Real.rpow_pos_of_pos hN (-q⁻¹)).ne',
-    subcriticalYamabeQuotient_eq_of_integral_eq_one (hwN k)]
+  refine ⟨_, fun k ↦ SobolevH1.integral_abs_toLp_rpow_neg_inv_smul_eq_one hq0.ne' (hN k),
+    hy.congr fun k ↦ ?_⟩
+  rw [← hu k, subcriticalYamabeQuotient_smul hq0.ne' (Real.rpow_pos_of_pos (hN k) (-q⁻¹)).ne']
 
-/-- For `2 ≤ q ≤ pₙ`, a sequence in `H¹(M)` with unit `q`-th moments and convergent energies is
-bounded. -/
-private theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hq : 2 ≤ q)
-    (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : ℕ → SobolevH1 I M}
+omit [I.Boundaryless] in
+/-- In dimension `n > 2`, for `2 ≤ q`, a sequence in `H¹(M)` with unit `q`-th moments and
+convergent energies is bounded. -/
+private theorem isBounded_range_of_integral_eq_one {q c : ℝ} (hn : 2 < finrank ℝ E) (hq : 2 ≤ q)
+    {w : ℕ → SobolevH1 I M}
     (hw : ∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1)
     (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
     Bornology.IsBounded (range w) := by
   obtain ⟨K, hK, hS⟩ :=
     (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
   obtain ⟨C, hC⟩ := hc.bddAbove_range
-  have ha := conformalCoefficient_pos (criticalExponent_pos_iff.1
-    ((two_pos.trans_le hq).trans_le hqp))
+  have ha := conformalCoefficient_pos hn
   set V := riemannianTotalVolume I M ^ (1 - 2 / q)
   refine isBounded_iff_forall_norm_le.2
     ⟨(C + K * V) / conformalCoefficient (finrank ℝ E) + V + 1, ?_⟩
   rintro _ ⟨k, rfl⟩
-  have h1 := norm_sq_le_of_integral_eq_one hq hqp hK hS (hw k)
+  have h1 := norm_sq_le_of_integral_eq_one hn hq hK hS (hw k)
   have h2 : (energyForm I (w k) (w k) + K * V) / conformalCoefficient (finrank ℝ E) ≤
       (C + K * V) / conformalCoefficient (finrank ℝ E) :=
     div_le_div_of_nonneg_right (by linarith [hC (mem_range_self k)]) ha.le
   nlinarith [sq_nonneg (‖w k‖ - 1)]
+
+omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- For `1 ≤ q < pₙ`, the Rellich–Kondrachov theorem makes unit `q`-th moments pass to weak limits
+in `H¹(M)`. -/
+private theorem integral_abs_toLp_rpow_eq_one_of_tendsto {q : ℝ} (hq : 1 ≤ q)
+    (hqp : q < criticalExponent (finrank ℝ E)) {w : ℕ → SobolevH1 I M} {z : SobolevH1 I M}
+    (hw : ∀ k, ∫ x, |SobolevH1.toLp (w k) x| ^ q ∂riemannianVolume I M = 1)
+    (hz : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
+      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) z))) :
+    ∫ x, |SobolevH1.toLp z x| ^ q ∂riemannianVolume I M = 1 := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans hqp)
+  have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.2 hq⟩
+  have hqc : ENNReal.ofReal q < ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
+    (ENNReal.ofReal_lt_ofReal_iff (hq0.trans (hqp.trans_eq (criticalExponent_def _)))).2
+      (hqp.trans_eq (criticalExponent_def _))
+  have hT := ContinuousLinearMap.isDunfordPettis_def.1
+    (SobolevH1.isCompactOperator_toLpOfLE (I := I) (M := M) hn hqc).isDunfordPettis hz
+  have hNT (v : SobolevH1 I M) : ∫ x, |SobolevH1.toLp v x| ^ q ∂riemannianVolume I M =
+      ‖SobolevH1.toLpOfLE hn hqc.le v‖ ^ q := by
+    simpa only [ENNReal.toReal_ofReal hq0.le] using
+      SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn hqc.le v
+  rw [hNT]
+  refine tendsto_nhds_unique (hT.norm.rpow_const (Or.inr hq0.le)) ?_
+  simp only [← hNT, hw, tendsto_const_nhds_iff]
 
 /-- **Existence of subcritical Yamabe minimizers.** On a nonempty closed manifold, for
 `2 ≤ q < pₙ` the subcritical Yamabe quotient `Q^q_g` attains its infimum over the nonzero elements
@@ -581,28 +603,25 @@ theorem exists_isMinOn_subcriticalYamabeQuotient [Nonempty M] {q : ℝ} (hq : 2 
       ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M = 1 ∧
       IsMinOn (subcriticalYamabeQuotient I q) {w : SobolevH1 I M | w ≠ 0} w := by
   have hq0 : 0 < q := two_pos.trans_le hq
+  have hq1 : 1 ≤ q := one_le_two.trans hq
   have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans hqp)
-  obtain ⟨w, hwN, hwE⟩ := exists_seq_integral_eq_one_tendsto_energyForm (I := I) (M := M) hq hqp.le
-  -- A subsequence converges weakly to some `z`; by Rellich–Kondrachov its `q`-th moments converge.
-  obtain ⟨z, φ, hφ, hz⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isBounded (𝕜 := ℝ)
+  have hQ {v : SobolevH1 I M} := subcriticalYamabeQuotient_eq_of_integral_eq_one (I := I) (q := q)
+    (w := v)
+  obtain ⟨u, huN, hu⟩ := exists_seq_integral_eq_one_tendsto_sInf (I := I) (M := M) hq hqp.le
+  -- Apply the direct method on the unit-moment constraint `T`, whose weak limits stay in `T` by
+  -- Rellich–Kondrachov and along which the quotient is the weakly lower semicontinuous energy.
+  obtain ⟨z, -, φ, -, hz, hmin, -⟩ := TauCeti.exists_subseq_tendsto_toWeakSpace_isMinOn (𝕜 := ℝ)
+    (T := {w : SobolevH1 I M | ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M = 1})
     TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace
-    (isBounded_range_of_integral_eq_one hq hqp.le hwN hwE)
-  have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.2 (one_le_two.trans hq)⟩
-  have hqc : ENNReal.ofReal q < ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
-    (ENNReal.ofReal_lt_ofReal_iff (hq0.trans (hqp.trans_eq (criticalExponent_def _)))).2
-      (hqp.trans_eq (criticalExponent_def _))
-  have hT := ContinuousLinearMap.isDunfordPettis_def.1
-    (SobolevH1.isCompactOperator_toLpOfLE (I := I) (M := M) hn hqc).isDunfordPettis hz
-  have hNT (v : SobolevH1 I M) : ∫ x, |SobolevH1.toLp v x| ^ q ∂riemannianVolume I M =
-      ‖SobolevH1.toLpOfLE hn hqc.le v‖ ^ q := by
-    simpa only [ENNReal.toReal_ofReal hq0.le] using
-      SobolevH1.integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn hqc.le v
-  have hzN : ∫ x, |SobolevH1.toLp z x| ^ q ∂riemannianVolume I M = 1 := by
-    rw [hNT]
-    refine tendsto_nhds_unique (hT.norm.rpow_const (Or.inr hq0.le)) ?_
-    simp only [← hNT, hwN, tendsto_const_nhds_iff]
-  -- The energy is weakly lower semicontinuous, so `E_g(z, z) ≤ Y_q`.
-  have hzE := energyForm_self_le_of_tendsto hz (hwE.comp hφ.tendsto_atTop)
+    (bddBelow_image_subcriticalYamabeQuotient hq hqp.le)
+    (fun _ _ hw hv ↦ (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
+      (hqp.le.trans (criticalExponent_def _).le)).1
+        (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv ▸ one_pos))
+    (fun _ _ _ hw hv hr ↦ hQ (integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp hw hv) ▸
+      energyForm_self_le_of_tendsto hv (hr.congr fun k ↦ hQ (hw k)))
+    huN (isBounded_range_of_integral_eq_one hn hq huN (hu.congr fun k ↦ hQ (huN k))) hu
+  have hzN := integral_abs_toLp_rpow_eq_one_of_tendsto hq1 hqp (w := fun k ↦ u (φ k))
+    (fun k ↦ huN (φ k)) hz
   -- The absolute value of `z` has the same moment and no larger energy, so it attains `Y_q`.
   obtain ⟨z', hz'abs, hz'D⟩ := SobolevH1.exists_toLp_eq_abs_and_dirichletForm_le z
   have hae : ⇑(SobolevH1.toLp z') =ᵐ[riemannianVolume I M] fun y ↦ |SobolevH1.toLp z y| :=
@@ -610,14 +629,13 @@ theorem exists_isMinOn_subcriticalYamabeQuotient [Nonempty M] {q : ℝ} (hq : 2 
   have hz'N : ∫ y, |SobolevH1.toLp z' y| ^ q ∂riemannianVolume I M = 1 :=
     hzN ▸ integral_congr_ae (hae.mono fun y hy ↦ by dsimp only; rw [hy, abs_abs])
   refine ⟨z', hae.mono fun y hy ↦ hy ▸ abs_nonneg _, hz'N, isMinOn_iff.2 fun v hv ↦ ?_⟩
-  rw [subcriticalYamabeQuotient_eq_of_integral_eq_one hz'N]
-  exact ((energyForm_self_le_of_toLp_eq_abs hz'abs hz'D).trans hzE).trans
-    (csInf_le (bddBelow_image_subcriticalYamabeQuotient hq hqp.le) ⟨v, hv, rfl⟩)
+  rw [hQ hz'N]
+  exact (energyForm_self_le_of_toLp_eq_abs hz'abs hz'D).trans (hQ hzN ▸ isMinOn_iff.1 hmin v hv)
 
 /-- **The weak Euler–Lagrange equation of the subcritical Yamabe quotient.** For `1 < q ≤ pₙ`, a
 local minimizer `w` of `Q^q_g` on `H¹(M)` satisfies
 `E_g(w, v) = Q^q_g(w) N_q(w) ^ (2 / q - 1) ∫ |w| ^ (q - 2) w v dV` for every `v ∈ H¹(M)`, where
-`N_q(w) = ∫ |w| ^ q dV`. -/
+`N_q(w) = ∫ |w| ^ q dV` and `|w| ^ (q - 2) w` is read as `0` where `w = 0`. -/
 theorem energyForm_eq_of_isLocalMin_subcriticalYamabeQuotient {q : ℝ} (hq : 1 < q)
     (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : SobolevH1 I M}
     (hmin : IsLocalMin (subcriticalYamabeQuotient I q) w) (v : SobolevH1 I M) :
@@ -659,10 +677,7 @@ theorem exists_subcriticalYamabeQuotient_eq_sInf_and_energyForm_eq [Nonempty M] 
   obtain ⟨w, hw0, hwN, hmin⟩ := exists_isMinOn_subcriticalYamabeQuotient (I := I) (M := M) hq hqp
   have hw : w ≠ 0 := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
     (hqp.le.trans (criticalExponent_def _).le)).1 (hwN ▸ one_pos)
-  have hY : subcriticalYamabeQuotient I q w =
-      sInf (subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0}) :=
-    (IsLeast.csInf_eq (s := subcriticalYamabeQuotient I q '' {w : SobolevH1 I M | w ≠ 0})
-      ⟨⟨w, hw, rfl⟩, fun _ ⟨v, hv, h⟩ ↦ h ▸ isMinOn_iff.1 hmin v hv⟩).symm
+  have hY := (isMinOn_iff_eq_csInf hw (bddBelow_image_subcriticalYamabeQuotient hq hqp.le)).1 hmin
   refine ⟨w, hw0, ?_, hY, fun v ↦ ?_⟩
   · rw [← hwN]
     exact integral_congr_ae (hw0.mono fun x hx ↦ by dsimp only; rw [abs_of_nonneg hx])
