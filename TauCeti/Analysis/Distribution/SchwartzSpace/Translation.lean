@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 
 /-!
-# Seminorm estimates for translates and directional derivatives of Schwartz functions
+# Seminorm estimates for translates of Schwartz functions
 
 This file bounds the Schwartz seminorms `p_{k,n}(f) = sup ‖x‖ ^ k ‖D^n f(x)‖` of the functions
-obtained from a Schwartz function `f` by translating it and by differentiating it.
+obtained from a Schwartz function `f` by translating it, complementing the bounds for
+directional derivatives in `TauCeti.Analysis.Distribution.SchwartzSpace.Deriv`
+(`SchwartzMap.seminorm_lineDerivOp_le`).
 
-* A directional derivative raises the order of differentiation by one,
-  `p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)`, and an iterated one `∂^{v} f` along `v : Fin m → E` raises
-  it by `m`.
 * The reflected translate `y ↦ f (x - y)` grows polynomially in the translation,
   `p_{k,n}(f (x - ·)) ≤ 2 ^ k (p_{k,n}(f) + ‖x‖ ^ k p_{0,n}(f))`.
 * The first-order Taylor remainder of the translation, `f (· - h) - f + ∂_h f`, is quadratic in
@@ -32,8 +31,6 @@ tempered distribution `u` with a Schwartz function `g` is shown to be smooth of 
 
 ## Main declarations
 
-* `SchwartzMap.seminorm_lineDerivOp_le`, `SchwartzMap.seminorm_iteratedLineDerivOp_le`: bounds
-  for directional derivatives.
 * `SchwartzMap.seminorm_reflectTranslateCLM_le`: the bound for reflected translates.
 * `SchwartzMap.norm_iteratedFDeriv_compSubConstCLM_sub_add_lineDerivOp_le`,
   `SchwartzMap.seminorm_compSubConstCLM_sub_add_lineDerivOp_le`: the pointwise and seminorm bounds
@@ -52,43 +49,6 @@ namespace SchwartzMap
 
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
-
-section Seminorm
-
-variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
-
-/-- A directional derivative raises the order of differentiation of a Schwartz seminorm by one:
-`p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)`. -/
-theorem seminorm_lineDerivOp_le (v : E) (f : 𝓢(E, F)) (k n : ℕ) :
-    SchwartzMap.seminorm 𝕜 k n (∂_{v} f) ≤ ‖v‖ * SchwartzMap.seminorm 𝕜 k (n + 1) f := by
-  refine seminorm_le_bound 𝕜 k n _ (by positivity) fun x ↦ ?_
-  have hfun : ⇑(∂_{v} f : 𝓢(E, F)) = fun y ↦ fderiv ℝ f y v :=
-    funext fun y ↦ lineDerivOp_apply_eq_fderiv v f y
-  rw [hfun]
-  calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ fderiv ℝ f y v) x‖
-      ≤ ‖x‖ ^ k * (‖iteratedFDeriv ℝ (n + 1) f x‖ * ‖v‖) := by
-        gcongr
-        exact (f.smooth (n + 1)).norm_iteratedFDeriv_fderiv_apply_le (by simp) v x
-    _ = ‖v‖ * (‖x‖ ^ k * ‖iteratedFDeriv ℝ (n + 1) f x‖) := by ring
-    _ ≤ ‖v‖ * SchwartzMap.seminorm 𝕜 k (n + 1) f := by
-        gcongr
-        exact le_seminorm 𝕜 k (n + 1) f x
-
-/-- An iterated directional derivative along `v : Fin m → E` raises the order of
-differentiation of a Schwartz seminorm by `m`: `p_{k,n}(∂^{v} f) ≤ (∏ ‖vᵢ‖) p_{k,n+m}(f)`. -/
-theorem seminorm_iteratedLineDerivOp_le {m : ℕ} (v : Fin m → E) (f : 𝓢(E, F)) (k n : ℕ) :
-    SchwartzMap.seminorm 𝕜 k n (∂^{v} f) ≤
-      (∏ i, ‖v i‖) * SchwartzMap.seminorm 𝕜 k (n + m) f := by
-  induction m generalizing n with
-  | zero => simp
-  | succ m ih =>
-    rw [iteratedLineDerivOp_succ_left, Fin.prod_univ_succ, mul_assoc]
-    refine (seminorm_lineDerivOp_le (v 0) _ k n).trans ?_
-    gcongr
-    rw [show n + (m + 1) = n + 1 + m by omega]
-    exact ih (Fin.tail v) (n + 1)
-
-end Seminorm
 
 section Translate
 

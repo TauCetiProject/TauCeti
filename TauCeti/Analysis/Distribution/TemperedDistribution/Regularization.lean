@@ -37,6 +37,10 @@ The proof rests on the finite order of `u` (`TemperedDistribution.exists_norm_le
 remainder of `x ↦ g (x - ·)` are quadratic in the increment
 (`SchwartzMap.seminorm_compSubConstCLM_sub_add_lineDerivOp_le`).
 
+The smoothness proof, an induction on the order in which each derivative is again a
+regularization, adapts the one for compactly supported kernels and distributions on open sets,
+`Distribution.contDiffOn_translatePairing` in `TauCeti.Analysis.Distribution.Regularization`.
+
 ## Main declarations
 
 * `TemperedDistribution.schwartzConvolution`: the convolution `x ↦ u (g (x - ·))`.
@@ -72,6 +76,18 @@ noncomputable def schwartzConvolution (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) (x : 
 theorem schwartzConvolution_apply (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) (x : E) :
     schwartzConvolution u g x = u (reflectTranslateCLM ℂ x g) :=
   (rfl)
+
+@[simp]
+theorem schwartzConvolution_zero_left (g : 𝓢(E, ℂ)) :
+    schwartzConvolution (0 : 𝓢'(E, X)) g = 0 := by
+  funext x
+  simp [schwartzConvolution_apply]
+
+@[simp]
+theorem schwartzConvolution_zero_right (u : 𝓢'(E, X)) :
+    schwartzConvolution u 0 = 0 := by
+  funext x
+  simp [schwartzConvolution_apply]
 
 @[simp]
 theorem schwartzConvolution_add_left (u v : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
@@ -174,7 +190,10 @@ private theorem exists_hasFDerivAt_schwartzConvolution (u : 𝓢'(E, X)) (g : �
       gcongr with i
       rw [add_mul]
       gcongr <;> exact (seminorm_lineDerivOp_le v g _ _).trans_eq (mul_comm _ _)⟩
-  refine ⟨L, ?_, fun v ↦ rfl⟩
+  have hL (v : E) : L v = schwartzConvolution u (∂_{v} g) x := by
+    simp only [L, LinearMap.mkContinuousOfExistsBound_apply]
+    rfl
+  refine ⟨L, ?_, hL⟩
   -- The Taylor remainder is `O(‖h‖²)` for `‖h‖ ≤ 1`.
   obtain ⟨T, d, hd, hu⟩ := u.exists_norm_le_sum_seminorm
   set ψ := reflectTranslateCLM ℂ x g
@@ -185,12 +204,11 @@ private theorem exists_hasFDerivAt_schwartzConvolution (u : 𝓢'(E, X)) (g : �
     refine IsBigO.of_bound C ?_
     filter_upwards [Metric.closedBall_mem_nhds (0 : E) zero_lt_one] with h hh
     rw [mem_closedBall_zero_iff] at hh
-    rw [show L h = schwartzConvolution u (∂_{h} g) x from rfl,
-      schwartzConvolution_add_sub_sub_eq, norm_pow, norm_norm]
+    have hC : C * ‖h‖ ^ 2 = d * ∑ i ∈ T, ‖h‖ ^ 2 * (2 ^ i.1 *
+        (SchwartzMap.seminorm ℂ i.1 (i.2 + 2) ψ + SchwartzMap.seminorm ℂ 0 (i.2 + 2) ψ)) := by
+      simp only [C, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (‖h‖ ^ 2)]
+    rw [hL, schwartzConvolution_add_sub_sub_eq, norm_pow, norm_norm, hC]
     refine (hu _).trans ?_
-    rw [show C * ‖h‖ ^ 2 = d * ∑ i ∈ T, ‖h‖ ^ 2 * (2 ^ i.1 *
-        (SchwartzMap.seminorm ℂ i.1 (i.2 + 2) ψ + SchwartzMap.seminorm ℂ 0 (i.2 + 2) ψ)) by
-      simp only [C, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (‖h‖ ^ 2)]]
     gcongr with i
     refine (seminorm_compSubConstCLM_sub_add_lineDerivOp_le ψ h i.1 i.2).trans ?_
     have hpow : ‖h‖ ^ i.1 ≤ 1 := pow_le_one₀ (norm_nonneg h) hh
@@ -224,8 +242,10 @@ theorem contDiff_schwartzConvolution (u : 𝓢'(E, X)) (g : 𝓢(E, ℂ)) :
   | succ n ih =>
     rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_fderiv]
     refine ⟨differentiable_schwartzConvolution u g, by simp, contDiff_clm_apply_iff.2 fun v ↦ ?_⟩
-    rw [show (fun x ↦ fderiv ℝ (schwartzConvolution u g) x v) =
-      schwartzConvolution u (∂_{v} g) from funext fun x ↦ fderiv_schwartzConvolution_apply u g x v]
+    have hfd : (fun x ↦ fderiv ℝ (schwartzConvolution u g) x v) =
+        schwartzConvolution u (∂_{v} g) :=
+      funext fun x ↦ fderiv_schwartzConvolution_apply u g x v
+    rw [hfd]
     exact ih _
 
 /-- **The iterated derivatives of a convolution fall on the kernel.**
@@ -238,12 +258,12 @@ theorem iteratedFDeriv_schwartzConvolution_apply (u : 𝓢'(E, X)) (g : 𝓢(E, 
   | succ n ih =>
     have hfd : ContDiff ℝ ∞ (fderiv ℝ (schwartzConvolution u g)) :=
       (contDiff_schwartzConvolution u g).fderiv_right (by simp)
+    have hlast : (fun y ↦ fderiv ℝ (schwartzConvolution u g) y (v (Fin.last n))) =
+        schwartzConvolution u (∂_{v (Fin.last n)} g) :=
+      funext fun y ↦ fderiv_schwartzConvolution_apply u g y _
     rw [iteratedFDeriv_succ_apply_right,
-      ← iteratedFDeriv_clm_apply_const_apply hfd (by exact_mod_cast le_top),
-      show (fun y ↦ fderiv ℝ (schwartzConvolution u g) y (v (Fin.last n))) =
-        schwartzConvolution u (∂_{v (Fin.last n)} g) from
-        funext fun y ↦ fderiv_schwartzConvolution_apply u g y _,
-      ih, iteratedLineDerivOp_succ_right]
+      ← iteratedFDeriv_clm_apply_const_apply hfd (by exact_mod_cast le_top), hlast, ih,
+      iteratedLineDerivOp_succ_right]
 
 /-- **Convolutions with Schwartz functions have temperate growth.** For a tempered distribution
 `u` and a Schwartz function `g`, the convolution `x ↦ u (g (x - ·))` is smooth and each of its
