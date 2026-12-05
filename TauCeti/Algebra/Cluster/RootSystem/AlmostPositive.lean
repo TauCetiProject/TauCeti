@@ -65,11 +65,12 @@ theorem coe_almostPosNegativeSimple (i : b.support) :
 `Equiv.Set.image` can be used directly on the carrier. -/
 abbrev almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
 
-/-- A column belongs to the coefficient image exactly when it is the column of an almost-positive
-root. -/
-theorem mem_almostPosCoefficients {c : b.support → ℤ} :
-    c ∈ b.almostPosCoefficients ↔ ∃ i ∈ b.almostPosRoots, b.rootCoefficients i = c := by
-  rw [almostPosCoefficients, Set.mem_image]
+/-- The column of a given root lies in the coefficient image exactly when that root is positive
+or the negative of a simple root. -/
+theorem rootCoefficients_mem_almostPosCoefficients_iff {r : ι} :
+    b.rootCoefficients r ∈ b.almostPosCoefficients ↔
+      b.IsPos r ∨ ∃ i : b.support, P.reflectionPerm i i = r :=
+  b.rootCoefficients_injective.mem_set_image.trans b.mem_almostPosRoots
 
 /-- The simple-root coefficients determine an almost-positive root. -/
 theorem rootCoefficients_coe_almostPosRoots_injective :
@@ -96,7 +97,7 @@ theorem mapsTo_truncatedColumnReflection_almostPosCoefficients (i : b.support) :
   rintro _ ⟨j, hj, rfl⟩
   rcases b.mem_almostPosRoots.mp hj with hpos | ⟨k, rfl⟩
   · rw [b.truncatedColumnReflection_rootCoefficients_of_isPos i hpos]
-    refine ⟨P.reflectionPerm i j, b.mem_almostPosRoots.mpr ?_, rfl⟩
+    apply b.rootCoefficients_mem_almostPosCoefficients_iff.mpr
     by_cases hji : j = (i : ι)
     · subst j
       exact Or.inr ⟨i, rfl⟩
