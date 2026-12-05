@@ -13,7 +13,7 @@ public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 public import TauCeti.CategoryTheory.IsomorphismClasses
 public import TauCeti.Geometry.Diffeology.Equiv
 public import TauCeti.Geometry.Manifold.Etale.Linearization
-public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Effective
+public import TauCeti.Topology.CategoryTheory.Groupoid.Effective.Basic
 
 /-!
 # The coarse diffeology of an étale groupoid
