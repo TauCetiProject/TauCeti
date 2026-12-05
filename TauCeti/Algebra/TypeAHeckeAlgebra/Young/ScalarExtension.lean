@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.BaseChange
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.ScalarExtension
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Form
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 
 /-!
@@ -21,8 +20,10 @@ These are the ambient module and pairing in the integral Specht construction. In
 coefficient reduction and specialization to roots of unity require no quantum factorial
 or spectral denominator to be invertible.
 
-The construction uses Mathlib's `Module.Basis.baseChange` and `Module.Basis.equiv`, applied
-to the Dipper–James basis from `Young.PermutationModule`.
+The map and equivalence specialize the parabolic constructions from
+`Parabolic.ScalarExtension`, transporting along `youngPermutationModule_def`. Their bijectivity
+is proved there using Mathlib's `Module.Basis.baseChange` and `Module.Basis.equiv`.
+The pairing here is the ambient tableau form; it is not the cellular Gram form.
 
 ## References
 
@@ -41,32 +42,19 @@ namespace TauCeti.TypeAHeckeAlgebra
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable {q : Rˣ} {q' : Sˣ} (h : algebraMap R S q = q')
 
-/-- Coefficient change restricts to the integral Young permutation ideal. -/
-def youngPermutationModuleMap {n : ℕ} (ν : n.Partition) :
-    youngPermutationModule q ν →ₗ[R] youngPermutationModule q' ν where
-  toFun x := ⟨map n h x, by
-    obtain ⟨a, ha⟩ := (mem_youngPermutationModule_iff q ν x).mp x.property
-    exact (mem_youngPermutationModule_iff q' ν _).mpr
-      ⟨map n h a, by rw [← map_youngRowSymmetrizer h, ← map_mul, ha]⟩⟩
-  map_add' x y := Subtype.ext (map_add _ _ _)
-  map_smul' r x := Subtype.ext (map_smul _ _ _)
+/-- Coefficient change on the Young ideal, transported from the parabolic coefficient map. -/
+noncomputable def youngPermutationModuleMap {n : ℕ} (ν : n.Partition) :
+    youngPermutationModule q ν →ₗ[R] youngPermutationModule q' ν :=
+  ((LinearEquiv.ofEq _ _ (youngPermutationModule_def q' ν)).symm.restrictScalars R).toLinearMap ∘ₗ
+    permutationModuleMap (permCoxeterSystem n) (youngParabolicSet ν) h ∘ₗ
+      (LinearEquiv.ofEq _ _ (youngPermutationModule_def q ν)).toLinearMap.restrictScalars R
 
 /-- The restricted coefficient map agrees with coefficient change in the ambient algebra. -/
 @[simp]
 theorem coe_youngPermutationModuleMap {n : ℕ} (ν : n.Partition)
     (x : youngPermutationModule q ν) :
-    (youngPermutationModuleMap h ν x : TypeAHeckeAlgebra S q' n) = map n h x :=
-  (rfl)
-
-/-- The minimal-coset basis specializes with its permutation index unchanged. -/
-@[simp]
-theorem youngPermutationModuleMap_cosetBasis {n : ℕ} (ν : n.Partition)
-    (d : {d : Equiv.Perm (Fin n) //
-      (permCoxeterSystem n).IsMinimalCosetRep (youngParabolicSet ν) d}) :
-    youngPermutationModuleMap h ν (youngPermutationModuleCosetBasis q ν d) =
-      youngPermutationModuleCosetBasis q' ν d := by
-  apply Subtype.ext
-  simp
+    (youngPermutationModuleMap h ν x : TypeAHeckeAlgebra S q' n) = map n h x := by
+  simp [youngPermutationModuleMap, LinearEquiv.coe_ofEq_apply]
 
 /-- The row-standard tableau basis specializes with its tableau index unchanged. -/
 @[simp]
@@ -74,30 +62,16 @@ theorem youngPermutationModuleMap_basis (μ : YoungDiagram) (t : RowStandardTabl
     youngPermutationModuleMap h (shapePartition μ) (youngPermutationModuleBasis q μ t) =
       youngPermutationModuleBasis q' μ t := by
   apply Subtype.ext
-  simp
+  simp [youngRowSymmetrizer_def, h]
 
-/-- Coefficient change intertwines the action on the actual Young ideals. -/
-@[simp]
-theorem youngPermutationModuleMap_smul {n : ℕ} (ν : n.Partition)
-    (a : TypeAHeckeAlgebra R q n) (x : youngPermutationModule q ν) :
-    youngPermutationModuleMap h ν (a • x) = map n h a • youngPermutationModuleMap h ν x := by
-  apply Subtype.ext
-  simp [smul_eq_mul]
-
-/-- Young permutation ideals commute with arbitrary scalar extension. No flatness of `S`
-over `R` is required, even when a row quantum factorial vanishes after specialization. -/
+/-- Young permutation ideals commute with arbitrary scalar extension. This transports
+`permutationModuleBaseChangeEquiv` to the partition-indexed ideal, with no flatness assumption. -/
 noncomputable def youngPermutationModuleBaseChangeEquiv {n : ℕ} (ν : n.Partition) :
-    S ⊗[R] youngPermutationModule q ν ≃ₗ[S] youngPermutationModule q' ν := by
-  let e := ((youngPermutationModuleCosetBasis q ν).baseChange S).equiv
-    (youngPermutationModuleCosetBasis q' ν) (Equiv.refl _)
-  have he : (youngPermutationModuleMap h ν).liftBaseChange S = e.toLinearMap := by
-    apply ((youngPermutationModuleCosetBasis q ν).baseChange S).ext
-    intro d
-    dsimp only [e, LinearEquiv.coe_toLinearMap]
-    rw [Module.Basis.equiv_apply]
-    simp
-  exact LinearEquiv.ofBijective ((youngPermutationModuleMap h ν).liftBaseChange S)
-    (by rw [he]; exact e.bijective)
+    S ⊗[R] youngPermutationModule q ν ≃ₗ[S] youngPermutationModule q' ν :=
+  (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl S S)
+      ((LinearEquiv.ofEq _ _ (youngPermutationModule_def q ν)).restrictScalars R)).trans
+    ((permutationModuleBaseChangeEquiv (permCoxeterSystem n) (youngParabolicSet ν) h).trans
+      ((LinearEquiv.ofEq _ _ (youngPermutationModule_def q' ν)).symm.restrictScalars S))
 
 /-- The scalar extension equivalence on pure tensors is the restricted coefficient map. -/
 @[simp]
@@ -105,18 +79,7 @@ theorem youngPermutationModuleBaseChangeEquiv_tmul {n : ℕ} (ν : n.Partition)
     (s : S) (x : youngPermutationModule q ν) :
     youngPermutationModuleBaseChangeEquiv h ν (s ⊗ₜ[R] x) =
       s • youngPermutationModuleMap h ν x := by
-  rfl
-
-/-- The inverse equivalence on a specialized minimal-coset basis vector. -/
-@[simp]
-theorem youngPermutationModuleBaseChangeEquiv_symm_cosetBasis {n : ℕ} (ν : n.Partition)
-    (d : {d : Equiv.Perm (Fin n) //
-      (permCoxeterSystem n).IsMinimalCosetRep (youngParabolicSet ν) d}) :
-    (youngPermutationModuleBaseChangeEquiv h ν).symm
-        (youngPermutationModuleCosetBasis q' ν d) =
-      1 ⊗ₜ[R] youngPermutationModuleCosetBasis q ν d := by
-  apply (youngPermutationModuleBaseChangeEquiv h ν).injective
-  simp
+  simp [youngPermutationModuleBaseChangeEquiv, youngPermutationModuleMap]
 
 /-- The inverse equivalence on a specialized row-standard tableau vector. -/
 @[simp]
@@ -130,7 +93,7 @@ theorem youngPermutationModuleBaseChangeEquiv_symm_basis (μ : YoungDiagram)
 
 /-- Tableau coordinates of a specialized vector are obtained by applying the coefficient map. -/
 @[simp]
-theorem youngPermutationModuleBasis_repr_map (μ : YoungDiagram)
+theorem youngPermutationModuleBasis_repr_youngPermutationModuleMap (μ : YoungDiagram)
     (x : youngPermutationModule q (shapePartition μ)) (t : RowStandardTableau μ) :
     (youngPermutationModuleBasis q' μ).repr (youngPermutationModuleMap h (shapePartition μ) x) t =
       algebraMap R S ((youngPermutationModuleBasis q μ).repr x t) := by
@@ -166,7 +129,7 @@ theorem youngPermutationModuleForm_baseChangeEquiv (μ : YoungDiagram)
 
 /-- The integral tableau form specializes by the coefficient map, including at singular fibres. -/
 @[simp]
-theorem youngPermutationModuleForm_map (μ : YoungDiagram)
+theorem youngPermutationModuleForm_youngPermutationModuleMap (μ : YoungDiagram)
     (x y : youngPermutationModule q (shapePartition μ)) :
     youngPermutationModuleForm q' μ (youngPermutationModuleMap h (shapePartition μ) x)
         (youngPermutationModuleMap h (shapePartition μ) y) =
