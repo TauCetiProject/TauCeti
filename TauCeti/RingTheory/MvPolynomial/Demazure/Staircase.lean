@@ -162,7 +162,7 @@ private theorem triangularWord_wordProd (n : ℕ) :
   apply CoxeterSystem.IsLongest.unique _ (isLongest_permCoxeterSystem_revPerm (n + 1))
   apply CoxeterSystem.isLongest_of_forall_length_le
   intro v
-  rw [(triangularWord_reduced n), triangularWord_length, ← permCoxeterSystem_length_revPerm]
+  rw [(triangularWord_reduced n).eq, triangularWord_length, ← permCoxeterSystem_length_revPerm]
   exact (isLongest_permCoxeterSystem_revPerm (n + 1)).length_le v
 
 /-- The longest divided difference sends the descending staircase monomial to one,
@@ -180,7 +180,7 @@ theorem demazurePerm_revPerm_staircase (R : Type*) [CommRing R] (n : ℕ) :
     have hm : (∏ i : Fin (n + 1), (X i : MvPolynomial (Fin (n + 1)) R) ^
         (n + 1 - (i.val + 1))) = monomial (staircaseExponent (n + 1)) 1 := by
       rw [monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
-      rfl
+      simp only [staircaseExponent, Finsupp.coe_equivFunOnFinite_symm]
     rw [hm, ← wordOperator_apply_eq, wordOperator_triangularWord]
 
 /-- The longest divided difference takes values in the symmetric polynomials. -/
