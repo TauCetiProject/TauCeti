@@ -60,13 +60,15 @@ theorem toList_of (i : ι) : Traversable.toList (of i) = [i] := rfl
 
 /-- Folding `a * b` multiplies the folds of `a` and of `b`: `traverse` combines the two subtrees
 with `<*>`, which in the applicative `Const ω` is multiplication in `ω`. -/
-private theorem foldMap_mul {α ω : Type u} [One ω] [Mul ω] (f : α → ω) (a b : FreeMagma α) :
+@[simp]
+theorem foldMap_mul {α ω : Type u} [One ω] [Mul ω] (f : α → ω) (a b : FreeMagma α) :
     Traversable.foldMap f (a * b) = Traversable.foldMap f a * Traversable.foldMap f b :=
   rfl
 
 /-- Folding `a + b` multiplies the folds of `a` and of `b`: `traverse` combines the two subtrees
 with `<*>`, which in the applicative `Const ω` is multiplication in `ω`. -/
-private theorem _root_.FreeAddMagma.foldMap_add {α ω : Type u} [One ω] [Mul ω] (f : α → ω)
+@[simp]
+theorem _root_.FreeAddMagma.foldMap_add {α ω : Type u} [One ω] [Mul ω] (f : α → ω)
     (a b : FreeAddMagma α) :
     Traversable.foldMap f (a + b) = Traversable.foldMap f a * Traversable.foldMap f b :=
   rfl
