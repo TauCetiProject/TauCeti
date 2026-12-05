@@ -43,6 +43,12 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+
+A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
+infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
+`TauCeti.volume_eq_top_of_mem_atBot`). This is the hypothesis on the filter in Mathlib's
+`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto` and similar statements that a limit of an
+integrable function at `±∞` vanishes.
 -/
 
 public section
@@ -185,6 +191,18 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+open Filter in
+/-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atTop {S : Set ℝ} (hS : S ∈ atTop) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atTop_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Ici
+
+open Filter in
+/-- A set in `atBot` contains a ray `(-∞, a]`, so it has infinite volume. -/
+theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S = ∞ := by
+  obtain ⟨a, ha⟩ := mem_atBot_sets.1 hS
+  exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
 
