@@ -122,16 +122,6 @@ theorem ZeroAtCusps.const_smul (hf : ZeroAtCusps k f) (c : ℂ) : ZeroAtCusps k 
 theorem ZeroAtCusps.neg (hf : ZeroAtCusps k f) : ZeroAtCusps k (-f) := by
   simpa using hf.const_smul (-1)
 
-/-- Negation preserves and reflects vanishing at every cusp. -/
-@[simp]
-theorem zeroAtCusps_neg_iff : ZeroAtCusps k (-f) ↔ ZeroAtCusps k f :=
-  ⟨fun hf ↦ by simpa only [neg_neg] using hf.neg, ZeroAtCusps.neg⟩
-
-/-- Vanishing at every cusp is preserved by subtraction. -/
-theorem ZeroAtCusps.sub (hf : ZeroAtCusps k f) (hg : ZeroAtCusps k g) :
-    ZeroAtCusps k (f - g) := by
-  simpa only [sub_eq_add_neg] using hf.add hg.neg
-
 /-- A function vanishing at every cusp tends to zero at infinity. -/
 theorem ZeroAtCusps.isZeroAtImInfty (hf : ZeroAtCusps k f) : IsZeroAtImInfty f := by
   rw [IsZeroAtImInfty, ZeroAtFilter, tendsto_zero_iff_norm_tendsto_zero]
@@ -175,20 +165,6 @@ theorem IsCuspForm.const_smul {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) (c
     IsCuspForm (c • f) := by
   simpa only [isCuspForm_iff, FunLike.coe_smul] using
     ((isCuspForm_iff (f := f)).mp hf).const_smul c
-
-/-- Cuspidality is preserved by negation. -/
-theorem IsCuspForm.neg {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) : IsCuspForm (-f) := by
-  simpa only [isCuspForm_iff, FunLike.coe_neg] using ((isCuspForm_iff (f := f)).mp hf).neg
-
-/-- Negation preserves and reflects cuspidality. -/
-@[simp]
-theorem isCuspForm_neg_iff {f : HalfIntegralForm k Γ} : IsCuspForm (-f) ↔ IsCuspForm f := by
-  simp only [isCuspForm_iff, FunLike.coe_neg, zeroAtCusps_neg_iff]
-
-/-- Cuspidality is preserved by subtraction. -/
-theorem IsCuspForm.sub {f g : HalfIntegralForm k Γ} (hf : IsCuspForm f) (hg : IsCuspForm g) :
-    IsCuspForm (f - g) := by
-  simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 /-- **The space of cusp forms** of weight `k + 1/2` on `Γ`, as a submodule of
 `TauCeti.HalfIntegralForm k Γ`. -/

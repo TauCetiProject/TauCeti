@@ -47,7 +47,7 @@ of the lattice `ℤ` at `2z` (`ZLattice.hasSum_thetaSeries_span_one_qParam`).
 * `TauCeti.HalfIntegralForm.coeff_natCast_eq_qExpansion_coeff`: for a period-one form, `a(n)`
   is the `n`-th coefficient of `qExpansion 1 f`.
 * `TauCeti.HalfIntegralForm.hasSum_coeff`: for a period-one form, `f(z) = ∑_{n ≥ 0} a(n) qⁿ`.
-* `TauCeti.HalfIntegralForm.coeff_eq_zero_of_neg`: for `T ∈ Γ`, `a(n) = 0` when `n < 0`.
+* `TauCeti.HalfIntegralForm.coeff_eq_zero_of_neg`: for a period-one form, `a(n) = 0` when `n < 0`.
 * `TauCeti.HalfIntegralForm.coeff_injective`: for `T ∈ Γ`, a form is determined by its
   coefficients.
 * `TauCeti.HalfIntegralForm.coeff_thetaPow_zero`: the coefficients of `θ`.
@@ -179,13 +179,13 @@ theorem coeff_natCast_eq_qExpansion_coeff (f : HalfIntegralForm k Γ)
     f.isBoundedAtImInfty one_pos, coeff_eq_exp_mul_fourierCoeffOn]
   simp
 
-/-- **Holomorphy at `i∞` excludes negative exponents**: when `T ∈ Γ`, the coefficients of
-negative index vanish. -/
-theorem coeff_eq_zero_of_neg (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) {n : ℤ}
-    (hn : n < 0) : coeff f n = 0 := by
+/-- **Holomorphy at `i∞` excludes negative exponents**: the coefficients of negative index
+of a period-one form vanish. -/
+theorem coeff_eq_zero_of_neg (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) {n : ℤ} (hn : n < 0) : coeff f n = 0 := by
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -(m + 1 : ℕ) := ⟨(-n - 1).toNat, by omega⟩
   rw [coeff_eq_exp_mul_fourierCoeffOn, fourierCoeffOn_neg_eq_zero one_pos
-    (f.periodic_comp_ofComplex hT) f.holo f.isBoundedAtImInfty one_pos m, mul_zero]
+    hfper f.holo f.isBoundedAtImInfty one_pos m, mul_zero]
 
 /-- **The Fourier expansion** of a period-one form:
 `f(z) = ∑_{n ≥ 0} a(n) qⁿ` with `q = e(z)` and `a(n)` the integral coefficients. -/
@@ -215,17 +215,18 @@ theorem isZeroAtImInfty_iff_coeff_zero (f : HalfIntegralForm k Γ)
   · intro hf
     simpa only [IsZeroAtImInfty, ZeroAtFilter, hf] using hlim
 
-/-- Two forms on a group containing `T` are equal when their coefficients of nonnegative index
-agree. -/
-theorem ext_coeff {f g : HalfIntegralForm k Γ} (hT : ModularGroup.T ∈ Γ)
+/-- Two period-one forms are equal when their coefficients of nonnegative index agree. -/
+theorem ext_coeff {f g : HalfIntegralForm k Γ}
+    (hf : Function.Periodic (f ∘ ofComplex) 1) (hg : Function.Periodic (g ∘ ofComplex) 1)
     (h : ∀ n : ℕ, coeff f n = coeff g n) : f = g :=
-  ext fun z ↦ (f.hasSum_coeff (f.periodic_comp_ofComplex hT) z).unique
-    (by simpa only [h] using g.hasSum_coeff (g.periodic_comp_ofComplex hT) z)
+  ext fun z ↦ (f.hasSum_coeff hf z).unique
+    (by simpa only [h] using g.hasSum_coeff hg z)
 
 /-- **The Fourier coefficients determine a form** on a group containing `T`. -/
 theorem coeff_injective (hT : ModularGroup.T ∈ Γ) :
     Function.Injective (coeff : HalfIntegralForm k Γ → ℤ → ℂ) :=
-  fun _ _ hfg ↦ ext_coeff hT fun n ↦ congr_fun hfg n
+  fun f g hfg ↦ ext_coeff (f.periodic_comp_ofComplex hT) (g.periodic_comp_ofComplex hT)
+    fun n ↦ congr_fun hfg n
 
 /-! ### The coefficients of `θ` -/
 
@@ -239,7 +240,7 @@ theorem coeff_thetaPow_zero (n : ℤ) :
   rw [← restrict_thetaPow (le_top : Γ ≤ ⊤), coeff_restrict]
   rcases lt_or_ge n 0 with hn | hn
   · have hsq : ¬IsSquare n := fun h ↦ (h.nonneg).not_gt hn
-    rw [coeff_eq_zero_of_neg _ hT hn]
+    rw [coeff_eq_zero_of_neg _ ((thetaPow 0).periodic_comp_ofComplex hT) hn]
     simp [hn.ne, hsq]
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn
   have hsum (τ : ℍ) : HasSum (fun m : ℕ ↦
