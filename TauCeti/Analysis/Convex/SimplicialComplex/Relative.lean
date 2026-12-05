@@ -109,13 +109,9 @@ theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K)
   obtain ⟨t, ht, hst⟩ := h.exists_convexHull_subset hsL
   have hext := isExtreme_convexHull_inter ht (u : Set E)
   have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
-  have hst' : convexHull 𝕜 (id '' (s : Set E)) ⊆ convexHull 𝕜 (t : Set E) := by
-    simpa only [Set.image_id] using hst
   refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
-  intro v hv
-  exact convexHull_mono inter_subset_right
-    (hext.mem_of_centerMass_mem (t := s) (z := id) (w := fun _ ↦ (1 : 𝕜))
-      (fun _ _ ↦ one_pos) hst' hxcommon hv)
+  exact (hext.subset_of_centerMass_mem hst hxcommon).trans
+    (convexHull_mono inter_subset_right)
 
 end LinearOrderedField
 
