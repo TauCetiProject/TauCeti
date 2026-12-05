@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.LinearAlgebra.Prod
@@ -21,6 +22,11 @@ kernel and cokernel of `(f ⊕ g)^*` split componentwise: `ker f^* × ker g^* �
 `(φ, ψ) ↦ φ.coprod ψ` (`LinearMap.kerDualMapProdMapEquiv`), and
 `coker f^* × coker g^* ≃ coker (f ⊕ g)^*` by `([θ], [θ']) ↦ [θ.coprod θ']`
 (`LinearMap.cokerDualMapProdMapEquiv`).
+
+Functionals and vectors on a product pair block-diagonally: pairing functionals on `V₁` followed by
+functionals on `V₂` with vectors of `V₁` followed by vectors of `V₂` gives a matrix whose
+determinant is the product of the determinants of the two diagonal blocks
+(`TauCeti.det_pairing_append`).
 -/
 
 public section
@@ -117,3 +123,32 @@ theorem cokerDualMapProdMapEquiv_mk (θ : Module.Dual R M) (θ' : Module.Dual R 
 end CommRing
 
 end LinearMap
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R] {V₁ V₂ W : Type*} [AddCommMonoid V₁] [Module R V₁]
+  [AddCommMonoid V₂] [Module R V₂] [AddCommMonoid W] [Module R W]
+
+/-- The determinant of the pairing matrix of block families. Pairing the functionals `φ` on `V₁`
+followed by `ψ` on `V₂` with the vectors `u` of `V₁` followed by `w` of `V₂`, through
+identifications `e` of `V₁ × V₂` with `W` and `σ` of `V₁^* × V₂^*` with `W^*` compatible with the
+two pairings, gives a block-diagonal matrix, of determinant `det (φⱼ uᵢ) * det (ψⱼ wᵢ)`. The
+lengths of the families of functionals and of vectors agree only propositionally (`ha`, `hb`, `h`),
+as they do when they are dimensions of `V^*` and of `V`. -/
+theorem det_pairing_append {a b a' b' : ℕ} (ha : a' = a) (hb : b' = b)
+    (h : a' + b' = a + b) (e : (V₁ × V₂) ≃ₗ[R] W)
+    (σ : (Module.Dual R V₁ × Module.Dual R V₂) ≃ₗ[R] Module.Dual R W)
+    (hσ : ∀ φ ψ x, σ (φ, ψ) (e x) = φ x.1 + ψ x.2) (φ : Fin a → Module.Dual R V₁)
+    (ψ : Fin b → Module.Dual R V₂) (u : Fin a' → V₁) (w : Fin b' → V₂) :
+    (Matrix.of fun i j ↦
+        (σ ∘ Fin.append (LinearMap.inl R _ _ ∘ φ) (LinearMap.inr R _ _ ∘ ψ)) (Fin.cast h j)
+          ((e ∘ Fin.append (LinearMap.inl R V₁ V₂ ∘ u) (LinearMap.inr R V₁ V₂ ∘ w)) i)).det =
+      (Matrix.of fun i j ↦ φ (Fin.cast ha j) (u i)).det *
+        (Matrix.of fun i j ↦ ψ (Fin.cast hb j) (w i)).det := by
+  subst ha hb
+  rw [← Matrix.det_fromBlocks_zero₂₁ _ 0, ← Matrix.det_reindex_self finSumFinEquiv]
+  congr 1
+  ext i j
+  induction i using Fin.addCases <;> induction j using Fin.addCases <;> simp [hσ]
+
+end TauCeti

@@ -80,26 +80,6 @@ variable {K : Type*} [Field K]
 variable {V₁ V₂ W : Type*} [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
   [AddCommGroup W] [Module K W]
 
-/-- The determinant of the pairing matrix of block families. Pairing the functionals `φ` on `V₁`
-followed by `ψ` on `V₂` with the vectors `u` of `V₁` followed by `w` of `V₂`, through
-identifications `e` of `V₁ × V₂` with `W` and `σ` of `V₁^* × V₂^*` with `W^*` compatible with the
-two pairings, gives a block-diagonal matrix, of determinant `det (φⱼ uᵢ) * det (ψⱼ wᵢ)`. -/
-private theorem det_pairing_append {a b a' b' : ℕ} (ha : a' = a) (hb : b' = b)
-    (h : a' + b' = a + b) (e : (V₁ × V₂) ≃ₗ[K] W)
-    (σ : (Module.Dual K V₁ × Module.Dual K V₂) ≃ₗ[K] Module.Dual K W)
-    (hσ : ∀ φ ψ x, σ (φ, ψ) (e x) = φ x.1 + ψ x.2) (φ : Fin a → Module.Dual K V₁)
-    (ψ : Fin b → Module.Dual K V₂) (u : Fin a' → V₁) (w : Fin b' → V₂) :
-    (Matrix.of fun i j ↦
-        (σ ∘ Fin.append (LinearMap.inl K _ _ ∘ φ) (LinearMap.inr K _ _ ∘ ψ)) (Fin.cast h j)
-          ((e ∘ Fin.append (LinearMap.inl K V₁ V₂ ∘ u) (LinearMap.inr K V₁ V₂ ∘ w)) i)).det =
-      (Matrix.of fun i j ↦ φ (Fin.cast ha j) (u i)).det *
-        (Matrix.of fun i j ↦ ψ (Fin.cast hb j) (w i)).det := by
-  subst ha hb
-  rw [← Matrix.det_fromBlocks_zero₂₁ _ 0, ← Matrix.det_reindex_self finSumFinEquiv]
-  congr 1
-  ext i j
-  induction i using Fin.addCases <;> induction j using Fin.addCases <;> simp [hσ]
-
 /-- **The pairing `det (V^*) ≃ (det V)^*` is multiplicative on products.** Let `e` identify
 `V₁ × V₂` with `W` and `σ` identify `V₁^* × V₂^*` with `W^*`, compatibly with the pairings:
 `σ (φ, ψ)` takes the value `φ v₁ + ψ v₂` at `e (v₁, v₂)`. Then the functional on `det W` paired with
