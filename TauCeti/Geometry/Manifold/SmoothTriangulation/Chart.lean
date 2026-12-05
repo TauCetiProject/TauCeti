@@ -166,8 +166,8 @@ theorem exists_isSimplexImmersion_isClosedEmbedding_range_mem_nhds [FiniteDimens
       (by simpa [L, Fintype.linearCombination_apply] using hv0) a (Finset.mem_univ a)
   have hp : range p = convexHull ℝ (range b) := Finset.range_linearCombination_standardSimplex b
   have hpt : range p ⊆ (extChartAt I x).target := fun z hz => (hbt (hp ▸ hz)).1
-  have hpc : Continuous p := L.continuous_of_finiteDimensional.comp <|
-    continuous_pi fun a => (continuous_apply (a : ι)).comp continuous_induced_dom
+  have hpc : Continuous p :=
+    L.continuous_of_finiteDimensional.comp (Finset.continuous_standardSimplex_coordinates σ)
   have hpi : Injective p := Finset.injective_linearCombination_standardSimplex b.ind
   refine ⟨(extChartAt I x).symm ∘ p,
     (LinearMap.isSimplexImmersion L hL).extChartAt_symm_comp hpt, ?_, ?_, ?_⟩

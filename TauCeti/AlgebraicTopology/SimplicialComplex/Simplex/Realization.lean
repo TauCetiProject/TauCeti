@@ -64,6 +64,12 @@ variable {α : Type*} {σ : Finset α}
 
 attribute [local instance] Classical.decEq
 
+/-- The finite coordinate vector of a point of a closed coordinate simplex depends continuously on
+the point. -/
+theorem continuous_standardSimplex_coordinates (σ : Finset α) :
+    Continuous fun x : StandardSimplex σ => fun a : σ => x.val a :=
+  continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
+
 /-- A closed coordinate simplex is homeomorphic to Mathlib's standard simplex on its finite
 vertex set, including when that set is empty. -/
 def standardSimplexHomeomorph (σ : Finset α) : StandardSimplex σ ≃ₜ Convexity.StdSimplex ℝ σ where
@@ -99,7 +105,7 @@ def standardSimplexHomeomorph (σ : Finset α) : StandardSimplex σ ≃ₜ Conve
     exact Finsupp.mapDomain_apply_of_injective Subtype.val_injective w.weights a
   continuous_toFun := by
     apply (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ σ).continuous_iff.mpr
-    exact continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
+    exact continuous_standardSimplex_coordinates σ
   continuous_invFun := by
     apply continuous_induced_rng.mpr
     exact continuous_pi fun a =>
@@ -144,12 +150,6 @@ Mathlib's standard simplex on its vertex set. -/
 theorem standardSimplex_coordinates_mem_range_weights (x : StandardSimplex σ) :
     (fun a : σ => x.val a) ∈ Set.range (fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights) :=
   range_standardSimplex_coordinates σ ▸ mem_range_self x
-
-/-- The finite coordinate vector of a point of a closed coordinate simplex depends continuously on
-the point. -/
-theorem continuous_standardSimplex_coordinates (σ : Finset α) :
-    Continuous fun x : StandardSimplex σ => fun a : σ => x.val a :=
-  continuous_pi fun a => (continuous_apply a.val).comp continuous_induced_dom
 
 /-- A map on a closed coordinate simplex is continuous if, in the finite coordinates of its
 vertex set, it is the restriction of a map continuous on Mathlib's standard simplex. -/
