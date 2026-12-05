@@ -630,9 +630,7 @@ frame of `J₀`, `e'` one of `J₀'`, and `g` the orthogonal transformation with
 that `J₀' = g J₀ g⁻¹` (`OrthonormalBasis.mul_eq_mul_of_forall_apply_eq`). If `x ∈ Spinᶜ(4)` lifts
 `g` and the unitary transformations `h` of `J₀` and `h'` of `J₀'` satisfy `h' g = g h`, then
 `σ'(h') x = x σ(h)` for the lifts `σ` of `U(ℝ⁴, J₀)` and `σ'` of `U(ℝ⁴, J₀')`
-(`TauCeti.unitarySpinCLift`). Indeed `h' ↦ x σ(g⁻¹ h' g) x⁻¹` lifts the inclusion of
-`U(ℝ⁴, J₀')` and has determinant character the complex determinant, so it is `σ'` by uniqueness
-(`TauCeti.eq_unitarySpinCLift`). -/
+(`TauCeti.unitarySpinCLift`). -/
 theorem unitarySpinCLift_mul_eq_mul_unitarySpinCLift
     {x : spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
     (hx : (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _ x :
@@ -640,6 +638,8 @@ theorem unitarySpinCLift_mul_eq_mul_unitarySpinCLift
     {h : Subgroup.centralizer {J₀}} {h' : Subgroup.centralizer {J₀'}}
     (hh : (h' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) * g = g * h) :
     unitarySpinCLift hJ₀' e' h₀' h₂' h' * x = x * unitarySpinCLift hJ₀ e h₀ h₂ h := by
+  -- `h' ↦ x σ(g⁻¹ h' g) x⁻¹` lifts the inclusion of `U(ℝ⁴, J₀')` and has determinant character
+  -- the complex determinant, so it is `σ'` by uniqueness (`TauCeti.eq_unitarySpinCLift`).
   -- Conjugation by `g` carries the complex rotations of `J₀'` to those of `J₀`.
   let c : Subgroup.centralizer {J₀'} →* Subgroup.centralizer {J₀} :=
     { toFun k := ⟨g⁻¹ * k * g, e.inv_mul_mul_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg k⟩

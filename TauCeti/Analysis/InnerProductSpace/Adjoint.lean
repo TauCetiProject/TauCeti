@@ -54,7 +54,8 @@ with the adjoint of the inverse as inverse. For a family of equivalences continu
 operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
-preimages (`LinearIsometry.adjoint_apply_apply`).
+preimages (`LinearIsometry.adjoint_apply_apply`). The inverse of a unitary operator undoes it on
+vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -866,6 +867,18 @@ namespace Unitary
 /-- Unitary operators on a Hilbert space act by isometries. -/
 instance instIsIsometricSMul [CompleteSpace E] : IsIsometricSMul (unitary (E →L[𝕜] E)) E where
   isometry_smul u := (Unitary.linearIsometryEquiv u).isometry
+
+/-- The inverse of a unitary operator on a Hilbert space undoes it on vectors. -/
+@[simp]
+theorem inv_apply_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E) :
+    ((u⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) ((u : E →L[𝕜] E) v) = v :=
+  congrArg (fun w : unitary (E →L[𝕜] E) ↦ (w : E →L[𝕜] E) v) (inv_mul_cancel u)
+
+/-- A unitary operator on a Hilbert space undoes its inverse on vectors. -/
+@[simp]
+theorem apply_inv_apply [CompleteSpace E] (u : unitary (E →L[𝕜] E)) (v : E) :
+    (u : E →L[𝕜] E) (((u⁻¹ : unitary (E →L[𝕜] E)) : E →L[𝕜] E) v) = v :=
+  congrArg (fun w : unitary (E →L[𝕜] E) ↦ (w : E →L[𝕜] E) v) (mul_inv_cancel u)
 
 end Unitary
 

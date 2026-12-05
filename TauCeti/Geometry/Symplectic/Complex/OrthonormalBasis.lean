@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Symplectic.CompatibleMetric
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
@@ -111,11 +112,14 @@ The orthogonal transformation carrying a fixed basis adapted to `J₀` to it dep
 * `OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`: the complex determinant, the
   determinant of the matrix of `g` in a unitary frame, does not depend on the frame.
 * `OrthonormalBasis.mul_eq_mul_of_forall_apply_eq`,
+  `OrthonormalBasis.inv_apply_apply_eq_apply_inv_apply`,
   `OrthonormalBasis.inv_mul_mul_mem_centralizer`,
+  `OrthonormalBasis.mul_mul_inv_mem_centralizer`,
   `OrthonormalBasis.centralizerToUnitaryGroup_inv_mul_mul`: an orthogonal transformation `g`
   carrying a unitary frame `e` of `J₀` to a unitary frame `e'` of another orthogonal complex
   structure `J₀'` intertwines `J₀` and `J₀'`, so conjugation by `g` carries `U(V, J₀')` to
-  `U(V, J₀)`, and the matrix of `g⁻¹ h' g` in `e` is the matrix of `h'` in `e'`.
+  `U(V, J₀)` and back, and the matrix of `g⁻¹ h' g` in `e` is the matrix of `h'` in `e'`. Its
+  inverse carries `e'` back to `e` (`OrthonormalBasis.inv_apply_eq_of_forall_apply_eq`).
 * `ContinuousLinearMap.orthonormal_adaptedFourFrame`, `ContinuousLinearMap.adaptedFourBasis`: for
   an orthogonal complex structure `K`, a unit vector `a` and a vector `c` with nonzero residual
   `ContinuousLinearMap.complexLineResidual`, the vectors `(a, K a, u, K u)`, with `u` the
@@ -1319,9 +1323,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteS
 include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
 /-- **An orthogonal transformation carrying a unitary frame to a unitary frame intertwines the
 complex structures.** If `e` is a unitary frame of `J₀` and `e'` one of `J₀'`, an orthogonal
-transformation `g` with `g eᵢ = e'ᵢ` satisfies `J₀' g = g J₀`: both send `e₀, e₁, e₂, e₃` to
-`e'₁, -e'₀, e'₃, -e'₂`. -/
+transformation `g` with `g eᵢ = e'ᵢ` satisfies `J₀' g = g J₀`. -/
 theorem mul_eq_mul_of_forall_apply_eq : J₀' * g = g * J₀ := by
+  -- Both sides send `e₀, e₁, e₂, e₃` to `e'₁, -e'₀, e'₃, -e'₂`.
   have h₁ : (J₀ : V →L[ℝ] V) (e 1) = -e 0 := by rw [← h₀, hJ₀]
   have h₃ : (J₀ : V →L[ℝ] V) (e 3) = -e 2 := by rw [← h₂, hJ₀]
   have h₁' : (J₀' : V →L[ℝ] V) (e' 1) = -e' 0 := by rw [← h₀', hJ₀']
@@ -1344,15 +1348,41 @@ theorem inv_mul_mul_mem_centralizer (h' : Subgroup.centralizer {J₀'}) :
   simpa only [inv_inv] using
     (Commute.conj_iff g⁻¹).2 (Subgroup.mem_centralizer_singleton_iff.1 h'.property)
 
+include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
+/-- An orthogonal transformation `g` carrying a unitary frame of `J₀` to a unitary frame of `J₀'`
+satisfies `g⁻¹ J₀' = J₀ g⁻¹` on vectors. -/
+theorem inv_apply_apply_eq_apply_inv_apply (v : V) :
+    ((g⁻¹ : unitary (V →L[ℝ] V)) : V →L[ℝ] V) ((J₀' : V →L[ℝ] V) v) =
+      (J₀ : V →L[ℝ] V) (((g⁻¹ : unitary (V →L[ℝ] V)) : V →L[ℝ] V) v) := by
+  have hJ : g⁻¹ * J₀' = J₀ * g⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc,
+      ← e.mul_eq_mul_of_forall_apply_eq hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg, mul_inv_cancel_right]
+  exact congrArg (fun u : unitary (V →L[ℝ] V) ↦ (u : V →L[ℝ] V) v) hJ
+
+include hg in
+/-- An orthogonal transformation carrying the frame `e` to the frame `e'` has inverse carrying
+`e'` back to `e`. -/
+theorem inv_apply_eq_of_forall_apply_eq (i : Fin 4) :
+    ((g⁻¹ : unitary (V →L[ℝ] V)) : V →L[ℝ] V) (e' i) = e i := by
+  rw [← hg, Unitary.inv_apply_apply]
+
+include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
+/-- Conjugation by an orthogonal transformation carrying a unitary frame of `J₀` to a unitary frame
+of `J₀'` carries the orthogonal transformations commuting with `J₀` to those commuting with
+`J₀'`. -/
+theorem mul_mul_inv_mem_centralizer (h : Subgroup.centralizer {J₀}) :
+    g * (h : unitary (V →L[ℝ] V)) * g⁻¹ ∈ Subgroup.centralizer {J₀'} := by
+  simpa only [inv_inv] using e'.inv_mul_mul_mem_centralizer hJ₀' h₀' h₂' e hJ₀ h₀ h₂
+    (e.inv_apply_eq_of_forall_apply_eq e' hg) h
+
 include hg in
 /-- An orthogonal transformation carrying the frame `e` to the frame `e'` preserves inner products
 with the frame vectors read through it: `⟪eₐ, g⁻¹ h' g e_b⟫ = ⟪e'ₐ, h' e'_b⟫`. -/
 private theorem inner_apply_inv_mul_mul_apply (h' : unitary (V →L[ℝ] V)) (a b : Fin 4) :
     ⟪e a, ((g⁻¹ * h' * g : unitary (V →L[ℝ] V)) : V →L[ℝ] V) (e b)⟫ =
       ⟪e' a, (h' : V →L[ℝ] V) (e' b)⟫ := by
-  rw [← Unitary.inner_map_map g, ← hg, ← hg, Submonoid.coe_mul, Submonoid.coe_mul,
-    mul_apply_eq_comp, mul_apply_eq_comp, ← mul_apply_eq_comp, ← Submonoid.coe_mul,
-    mul_inv_cancel, OneMemClass.coe_one, one_apply_eq_self]
+  rw [← Unitary.inner_map_map g, ← hg, ← hg]
+  simp
 
 include hg in
 /-- **Conjugating by a change of unitary frames preserves the unitary matrices.** If `e` is a

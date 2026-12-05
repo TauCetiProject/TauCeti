@@ -24,8 +24,7 @@ continuous in the group element (`CliffordAlgebra.spinCGroup.continuous_toSpecia
 These are the norm and continuity hypotheses of `TauCeti.OrthonormalFrameLift.extend` for
 extensions of structure group to `Spinᶜ(n)`. Conversely every rotation of `ℝⁿ` is the rotation
 of an element of `Spinᶜ(n)`
-(`CliffordAlgebra.spinCGroup.exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom`), already of
-one coming from `Spin(n)`.
+(`CliffordAlgebra.spinCGroup.exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom`).
 
 ## References
 
@@ -62,23 +61,19 @@ theorem continuous_toSpecialOrthogonal_apply (v : Fin n → ℝ) :
 
 /-- **Every rotation of `ℝⁿ` lifts to `Spinᶜ(n)`**: a special orthogonal transformation `g` of
 `EuclideanSpace ℝ (Fin n)` is, on coordinate vectors, the rotation of some element of `Spinᶜ(n)`.
-It already lifts to `Spin(n)`, since the standard form is positive definite. -/
+-/
 theorem exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom
     {g : unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))}
     (hg : g ∈ TauCeti.specialOrthogonalGroup (EuclideanSpace ℝ (Fin n))) :
     ∃ x : realCliffordSpinCGroupZero n,
       (toSpecialOrthogonal (TauCeti.realCliffordForm n 0) _ x : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) =
         TauCeti.euclideanLinearEquivHom ℝ (Fin n) g := by
-  set y := (TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalContinuousMulEquivEuclidean n).symm
-    ⟨g, hg⟩
-  obtain ⟨s, hs⟩ := spinToSpecialOrthogonal_surjective_of_posDef _
-    (TauCeti.posDef_realCliffordForm_zero n) y
+  obtain ⟨s, hs⟩ :=
+    TauCeti.CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_surjective n ⟨g, hg⟩
   refine ⟨mk _ _ (s, 1), LinearEquiv.ext fun v ↦ ?_⟩
-  have h :=
-    TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalContinuousMulEquivEuclidean_apply_apply n y
-      (WithLp.toLp 2 v)
-  rw [ContinuousMulEquiv.apply_symm_apply] at h
-  rw [toSpecialOrthogonal_mk, hs, TauCeti.euclideanLinearEquivHom_apply, h]
+  rw [toSpecialOrthogonal_mk, TauCeti.euclideanLinearEquivHom_apply, ← Subtype.coe_mk g hg, ← hs,
+    TauCeti.CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_apply_apply,
+    coe_spinToSpecialOrthogonal_apply]
 
 end spinCGroup
 

@@ -24,10 +24,11 @@ and a chosen unitary frame `e` of `J₀`. It does not depend on `e`
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`), because
 the lift does not (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`).
 
-Up to equivalence it does not depend on `J₀` either. If `e'` is a unitary frame of another model
-`J₀'` and `g` is the orthogonal transformation of `ℝ⁴` with `g eᵢ = e'ᵢ`, then `J₀' = g J₀ g⁻¹`, the
-unitary frames `p` of `J₀` correspond to the unitary frames `p ∘ g⁻¹` of `J₀'`, and the two lifts of
-the unitary groups are conjugate by any `a ∈ Spinᶜ(4)` with rotation `g`
+Up to equivalence it depends on `J₀` only through the orientation of its unitary frames. If `e'`
+is a unitary frame of another model `J₀'` and `g` is the orthogonal transformation of `ℝ⁴` with
+`g eᵢ = e'ᵢ`, then `J₀' = g J₀ g⁻¹`, the unitary frames `p` of `J₀` correspond to the unitary
+frames `p ∘ g⁻¹` of `J₀'` (`TauCeti.OrthonormalFrameBundle.unitaryFrameChange`), and the two lifts
+of the unitary groups are conjugate by any `a ∈ Spinᶜ(4)` with rotation `g`
 (`TauCeti.unitarySpinCLift_mul_eq_mul_unitarySpinCLift`). So `[p, 1] ↦ [p ∘ g⁻¹, 1] • a` is an
 equivalence of the two canonical `Spinᶜ` structures
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv`). Such an `a` exists when `e` and
@@ -198,102 +199,6 @@ variable {J₀' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace �
   {g : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
   (hg : ∀ i, (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) = e' i)
 
-/-- `g⁻¹ (g v) = v` for an orthogonal transformation `g`, read on vectors. -/
-private theorem inv_apply_apply_self
-    (g : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)))
-    (v : EuclideanSpace ℝ (Fin 4)) :
-    ((g⁻¹ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) :
-        EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-      ((g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = v :=
-  congrArg (fun u : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) ↦
-    (u : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) (inv_mul_cancel g)
-
-include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
-/-- `g⁻¹ J₀' = J₀ g⁻¹`, read on vectors. -/
-private theorem inv_apply_apply_eq_apply_inv_apply (v : EuclideanSpace ℝ (Fin 4)) :
-    ((g⁻¹ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) :
-        EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-      ((J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) =
-    (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-      (((g⁻¹ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) :
-        EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) := by
-  have hJ : g⁻¹ * J₀' = J₀ * g⁻¹ := by
-    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc,
-      ← e.mul_eq_mul_of_forall_apply_eq hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg, mul_inv_cancel_right]
-  exact congrArg (fun u : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) ↦
-    (u : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) hJ
-
-/-- The unitary frame `p ∘ g⁻¹` of `J₀'` attached to a unitary frame `p` of `J₀`. -/
-private noncomputable def frameChange {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
-    (unitaryFrameLift hJ hJ₂ hJ₀' hF).P x :=
-  ⟨op g⁻¹ • p.val, mk_mem_unitaryFrames_iff.2 fun v ↦ by
-    simp only [Fiber.frame_smul_apply, unop_op]
-    rw [inv_apply_apply_eq_apply_inv_apply hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg]
-    exact mk_mem_unitaryFrames_iff.1 p.property _⟩
-
-private theorem val_frameChange {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
-    (frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p).val = op g⁻¹ • p.val :=
-  (rfl)
-
-/-- The unitary frames of `J₀` and of `J₀'` correspond continuously. -/
-private theorem continuous_frameChange :
-    Continuous fun p : TotalSpace (Subgroup.centralizer {J₀})
-        (unitaryFrameLift hJ hJ₂ hJ₀ hF).P ↦
-      TotalSpace.mk' (Subgroup.centralizer {J₀'}) p.proj
-        (frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p.snd) := by
-  have : FiniteDimensional ℝ F := .of_finrank_pos (by omega)
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ F) :=
-    ⟨by rw [finrank_euclideanSpace_fin, hF]⟩
-  -- The topology of a reduction is induced from the orthonormal frames, on which `g⁻¹` acts
-  -- continuously.
-  have h : Continuous fun p : TotalSpace (Subgroup.centralizer {J₀})
-      (unitaryFrameLift hJ hJ₂ hJ₀ hF).P ↦
-        TotalSpace.mk' (unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)))
-          p.proj p.snd.val :=
-    continuous_induced_dom
-  exact continuous_induced_rng.2 (h.totalSpaceMk_smul continuous_const)
-
-include hg in
-/-- `g⁻¹` carries the frame `e'` back to `e`. -/
-private theorem inv_apply_eq (i : Fin 4) :
-    ((g⁻¹ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) :
-      EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' i) = e i := by
-  rw [← hg, inv_apply_apply_self]
-
-include hJ₀ h₀ h₂ hJ₀' h₀' h₂' hg in
-/-- Conjugating by `g` carries the unitary transformations of `J₀` to those of `J₀'`. -/
-private theorem mul_mul_inv_mem_centralizer (h : Subgroup.centralizer {J₀}) :
-    g * (h : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) * g⁻¹ ∈
-      Subgroup.centralizer {J₀'} := by
-  simpa only [inv_inv] using e'.inv_mul_mul_mem_centralizer hJ₀' h₀' h₂' e hJ₀ h₀ h₂
-    (inv_apply_eq e e' hg) h
-
-/-- The frame change intertwines the actions of `h` and of `g h g⁻¹`. -/
-private theorem frameChange_smul {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x)
-    (h : Subgroup.centralizer {J₀}) :
-    frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg (op h • p) =
-      op (⟨_, mul_mul_inv_mem_centralizer hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg h⟩ :
-        Subgroup.centralizer {J₀'}) • frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p :=
-  Subtype.ext <| by
-    -- The actions on the unitary frame bundles are the actions on frames.
-    have hv : (op h • p).val =
-        op (h : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) • p.val :=
-      (rfl)
-    have hv' : (op (⟨_, mul_mul_inv_mem_centralizer hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg h⟩ :
-        Subgroup.centralizer {J₀'}) •
-          frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p).val =
-        op (g * h * g⁻¹) • (frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p).val :=
-      (rfl)
-    rw [val_frameChange, hv, hv', val_frameChange, smul_smul, smul_smul, ← op_mul, ← op_mul]
-    congr 1
-    group
-
-/-- The frame of a point of the unitary frame bundle is that unitary frame. -/
-private theorem frameAt_unitaryFrameLift {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) :
-    (unitaryFrameLift hJ hJ₂ hJ₀ hF).frameAt p = p.val.frame :=
-  OrthonormalFrameBundle.mk_eq_mk_iff.1 ((OrthonormalFrameLift.toFrame_mk _ p).symm.trans
-    (unitaryFrameLift_toFrame hJ hJ₂ hJ₀ hF ⟨x, p⟩))
-
 variable {a : spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
   (ha : (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _ a :
     (Fin (4 + 0) → ℝ) ≃ₗ[ℝ] (Fin (4 + 0) → ℝ)) = euclideanLinearEquivHom ℝ (Fin 4) g)
@@ -314,15 +219,15 @@ noncomputable def canonicalSpinCStructureEquiv :
     (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
     (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
     _ (fun _ p ↦ op a • canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂'
-        (frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p))
+        (unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p))
     (fun x p h ↦ by
       -- `h` acts as `g h g⁻¹` on the frames of `J₀'`, and `σ'(g h g⁻¹) a = a σ(h)`.
-      rw [frameChange_smul, canonicalSpinCStructureInl_smul, smul_smul, smul_smul, ← op_mul,
+      rw [unitaryFrameChange_smul, canonicalSpinCStructureInl_smul, smul_smul, smul_smul, ← op_mul,
         ← op_mul, unitarySpinCLift_mul_eq_mul_unitarySpinCLift hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg ha
-          (h := h) (h' := ⟨_, mul_mul_inv_mem_centralizer hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg h⟩)
+          (h := h) (h' := ⟨_, e.mul_mul_inv_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg h⟩)
           (inv_mul_cancel_right _ _)])
     ((continuous_canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂').comp
-      (continuous_frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg) |>.totalSpaceMk_smul
+      (continuous_unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg) |>.totalSpaceMk_smul
         continuous_const)
     (fun x p ↦ by
       -- The frame of `[p ∘ g⁻¹, 1] • a` is `p ∘ g⁻¹ ∘ g = p`.
@@ -330,9 +235,9 @@ noncomputable def canonicalSpinCStructureEquiv :
         OrthonormalFrameBundle.mk_eq_mk_iff, frameAt_unitaryFrameLift]
       refine LinearIsometryEquiv.ext fun w ↦ ?_
       rw [← WithLp.toLp_ofLp (p := 2) w, OrthonormalFrameLift.frameAt_smul,
-        frameAt_canonicalSpinCStructureInl, val_frameChange, Fiber.frame_smul_apply, unop_op]
+        frameAt_canonicalSpinCStructureInl, val_unitaryFrameChange, Fiber.frame_smul_apply, unop_op]
       simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, ha, euclideanLinearEquivHom_apply,
-        WithLp.toLp_ofLp, inv_apply_apply_self])
+        WithLp.toLp_ofLp, Unitary.inv_apply_apply])
 
 /-- The equivalence `canonicalSpinCStructureEquiv` sends `[p, 1]` to `[q, 1] • a`, where `q` is the
 unitary frame `p ∘ g⁻¹` of `J₀'`. -/
@@ -342,10 +247,12 @@ theorem canonicalSpinCStructureEquiv_toEquiv_inl {x : X}
     (canonicalSpinCStructureEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg ha).toEquiv x
         (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) =
       op a • canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂' q := by
-  obtain rfl : q = frameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p := Subtype.ext hq
+  obtain rfl : q = unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p :=
+    Subtype.ext (by rw [hq, val_unitaryFrameChange])
   exact OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_inl _ _ _ _ _ _ _ _ _ x p
 
-/-- **The canonical `Spinᶜ` structure does not depend on the model complex structure.** For
+/-- **The canonical `Spinᶜ` structure does not depend on the model complex structure among models
+inducing the same orientation.** For
 unitary frames `e` of `J₀` and `e'` of `J₀'` with the same orientation, the canonical `Spinᶜ`
 structures of `J` defined with the models `(J₀, e)` and `(J₀', e')` are equivalent
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv`). -/
