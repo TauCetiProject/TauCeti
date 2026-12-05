@@ -58,7 +58,7 @@ example {C : Type*} [Category* C] [Preadditive C] {X : C} (hX : IsZero X) {n : �
     (hl : ∀ i, IsLocalRing (hf.idem i).Corner) : n = 0 := by
   refine Nat.eq_zero_of_not_pos fun h ↦ ?_
   have := (hl ⟨0, h⟩).toNontrivial
-  have := subsingleton_end_of_isZero hX
+  have := hX.subsingleton_end
   exact not_subsingleton (hf.idem ⟨0, h⟩).Corner
     ⟨fun a b ↦ Subtype.ext (Subsingleton.elim _ _)⟩
 
@@ -99,28 +99,7 @@ end ZModPrimeSq
 
 namespace KTimesK
 
-variable (k : Type u)
-
-/-- `(1, 0)` is idempotent in `k × k`. -/
-theorem isIdempotentElem_one_zero [Semiring k] : IsIdempotentElem ((1, 0) : k × k) := by
-  simp [IsIdempotentElem]
-
-/-- `(1, 0)` is a primitive idempotent of `k × k`: the only idempotents below it are `0` and
-itself, since the domain `k` has only the idempotents `0` and `1`. -/
-theorem isPrimitiveIdempotent_one_zero [Ring k] [IsDomain k] :
-    IsPrimitiveIdempotent ((1, 0) : k × k) :=
-  isPrimitiveIdempotent_of_eq_zero_or_eq (isIdempotentElem_one_zero k) (by simp [Prod.ext_iff])
-    fun ⟨x₁, x₂⟩ hx h1 _ ↦ by
-      obtain rfl : x₂ = 0 := by simpa using (Prod.ext_iff.1 h1).2.symm
-      rcases IsIdempotentElem.iff_eq_zero_or_one.1 (Prod.ext_iff.1 hx.eq).1 with rfl | rfl <;>
-        simp
-
-/-- `(0, 1)` is a primitive idempotent of `k × k`, by swapping the factors. -/
-theorem isPrimitiveIdempotent_zero_one [Ring k] [IsDomain k] :
-    IsPrimitiveIdempotent ((0, 1) : k × k) := by
-  simpa using (isPrimitiveIdempotent_one_zero k).map (RingEquiv.prodComm (R := k) (S := k))
-
-variable [Field k]
+variable (k : Type u) [Field k]
 
 /-- In the one-object category with endomorphism ring `k × k`, the identity is the sum of the
 idempotents `(1, 0)` and `(0, 1)`, and their corners are local. -/
@@ -136,8 +115,8 @@ example : ∃ hf : CompleteOrthogonalIdempotents (![End.of ((1, 0) : k × k),
       by rw [hφ, hφ, ← map_add, ← map_one φ]; congr 1; ext <;> simp⟩
   refine ⟨hf, fun i ↦ ?_⟩
   fin_cases i
-  · exact (hφ _ ▸ (isPrimitiveIdempotent_one_zero k).map φ).isLocalRing_corner
-  · exact (hφ _ ▸ (isPrimitiveIdempotent_zero_one k).map φ).isLocalRing_corner
+  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_one_zero).map φ).isLocalRing_corner
+  · exact (hφ _ ▸ (Prod.isPrimitiveIdempotent_zero_one).map φ).isLocalRing_corner
 
 /-- **The idempotent `(1, 0)` does not split in the one-object category on `k × k`**: a splitting
 `i ≫ p = 𝟙`, `p ≫ i = (1, 0)` would make `(1, 0)` invertible, since `k × k` is commutative. So
@@ -146,7 +125,7 @@ example : ¬ IsIdempotentComplete (SingleObj (k × k)) := by
   intro h
   obtain ⟨_, i, e, hie, hei⟩ := h.idempotents_split (SingleObj.star _) ((1, 0) : k × k) (by
     rw [SingleObj.comp_as_mul]
-    exact (isIdempotentElem_one_zero k).eq)
+    exact (Prod.isIdempotentElem_one_zero).eq)
   rw [SingleObj.comp_as_mul, SingleObj.id_as_one] at hie
   rw [SingleObj.comp_as_mul] at hei
   -- The morphisms `i` and `e` are elements of the commutative ring `k × k`, so they commute.
@@ -165,7 +144,7 @@ example : ¬ IsIdempotentComplete (Mat_ (SingleObj (k × k))) := by
   obtain ⟨Y, i, p, hip, hpi⟩ := h.idempotents_split (E.obj (SingleObj.star _))
     (E.map ((1, 0) : k × k)) (by
       rw [← E.map_comp, SingleObj.comp_as_mul]
-      exact congrArg E.map (isIdempotentElem_one_zero k).eq)
+      exact congrArg E.map (Prod.isIdempotentElem_one_zero).eq)
   -- The trace of `i ≫ p = 𝟙 Y` is `(n, n)`, and that of `p ≫ i = (1, 0)` is `(1, 0)`.
   -- Morphisms of `SingleObj (k × k)` are elements of `k × k`, composed by reversed multiplication.
   have htr : ∑ a, (i ≫ p) a a = ∑ b, (p ≫ i) b b := by
