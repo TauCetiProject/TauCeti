@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 public import TauCeti.LinearAlgebra.TensorProduct.Pi
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -298,20 +299,14 @@ variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Mod
 /-- The product of a family of conjugations, acting coordinatewise on the product of the complex
 vector spaces. -/
 def pi (ω : ∀ i, Conjugation (W i)) : Conjugation (∀ i, W i) where
-  toEquiv :=
-    { toFun x i := (ω i).toEquiv (x i)
-      invFun x i := (ω i).toEquiv (x i)
-      map_add' x y := funext fun i ↦ map_add (ω i).toEquiv (x i) (y i)
-      map_smul' c x := funext fun i ↦ map_smulₛₗ (ω i).toEquiv c (x i)
-      left_inv x := funext fun i ↦ (ω i).apply_apply (x i)
-      right_inv x := funext fun i ↦ (ω i).apply_apply (x i) }
-  involutive x := funext fun i ↦ (ω i).apply_apply (x i)
+  toEquiv := LinearEquiv.piCongrRightₛₗ fun i ↦ (ω i).toEquiv
+  involutive x := funext fun i ↦ by simp
 
 /-- The product conjugation acts coordinatewise. -/
 @[simp]
 theorem pi_toEquiv_apply (ω : ∀ i, Conjugation (W i)) (x : ∀ i, W i) (i : ι) :
     (pi ω).toEquiv x i = (ω i).toEquiv (x i) :=
-  (rfl)
+  LinearEquiv.piCongrRightₛₗ_apply _ x i
 
 end Pi
 
