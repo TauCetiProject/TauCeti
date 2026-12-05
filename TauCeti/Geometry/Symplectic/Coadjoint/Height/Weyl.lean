@@ -420,6 +420,17 @@ theorem coe_weylOrbitPoint
         BoundarylessManifold.isInteriorPoint (T.weylAdjointRepresentation (I := I) w μ) :=
   (rfl)
 
+/-- The Weyl orbit point of a product: `(w₁ w₂) μ` is the Weyl orbit point `w₁ μ'` of
+`μ' = w₂ μ`. -/
+theorem weylOrbitPoint_mul
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (w₁ w₂ : T.normalizerQuotient) :
+    weylOrbitPoint ht μ (w₁ * w₂) =
+      weylOrbitPoint ht (T.weylAdjointRepresentation (I := I) w₂ μ) w₁ :=
+  Subtype.ext <| by simp only [coe_weylOrbitPoint, map_mul, mul_apply_eq_comp]
+
 /-- **The coadjoint orbit of `μ` meets `t` in the Weyl orbit of `μ`.** Let `T` be a maximal torus
 of a compact Lie group, `B` an invariant form with trivial left radical, and `t` the image of the
 Lie algebra `𝔱` of `T` under `e`. For `μ ∈ 𝔱`, the covector `B q` of a point `q ∈ t` lies in the
