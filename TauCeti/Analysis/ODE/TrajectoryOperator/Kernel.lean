@@ -277,9 +277,9 @@ open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {B : E →L[ℝ] E}
 
-/-- **A constant symmetric coefficient has no square-integrable solution.** If `B` is a bounded
-symmetric operator on a real inner product space, invertible or not, every square-integrable
-solution of `v' + B v = 0` on the whole line vanishes. -/
+/-- **A constant symmetric coefficient has no nonzero square-integrable solution.** If `B` is a
+bounded symmetric operator on a real inner product space, invertible or not, every
+square-integrable solution of `v' + B v = 0` on the whole line vanishes. -/
 theorem eq_zero_of_hasDerivAt_of_memLp (hB : (B : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
     (hv : ∀ s, HasDerivAt v (-B (v s)) s) (hv2 : MemLp v 2) : v = 0 := by
   -- `ψ = ‖v‖²` has derivative `-2 φ` for `φ = ⟪B v, v⟫`, and `φ' = -2 ‖B v‖² ≤ 0`. So `ψ'` is
@@ -326,8 +326,8 @@ theorem eq_zero_of_hasDerivAt_of_memLp (hB : (B : E →ₗ[ℝ] E).IsSymmetric) 
       exact key a Real.volume_Iic fun s hs ↦ hanti hs self_mem_Iic hs
   simpa [ψ] using hψa
 
-/-- **A constant symmetric coefficient has no square-integrable solution.** For a bounded
-symmetric operator `B` on a real inner product space, invertible or not, the equation
+/-- **A constant symmetric coefficient has no nonzero square-integrable solution.** For a
+bounded symmetric operator `B` on a real inner product space, invertible or not, the equation
 `v' + B v = 0` has no nonzero square-integrable solution. -/
 theorem squareIntegrableSolutions_const_eq_bot (hB : (B : E →ₗ[ℝ] E).IsSymmetric) :
     squareIntegrableSolutions (fun _ ↦ B) = ⊥ := by

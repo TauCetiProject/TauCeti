@@ -9,6 +9,8 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
+import TauCeti.MeasureTheory.Function.LpSeminorm.ExpWeight
+import TauCeti.MeasureTheory.Measure.Lebesgue.Ray
 
 /-!
 # Free endpoint variables at a constant symmetric coefficient
@@ -19,8 +21,8 @@ manifold `C` of a Morse–Bott function, `B` is the Hessian at `x`, with `ker B 
 spaces weighted by `exp w`, the trajectory operator `u ↦ u' + B u` sees only the solutions decaying
 to `0`. Free endpoint variables in subspaces `K 0` and `K 1` of `ker B` are attached at `-∞` and at
 `+∞` through `C¹` cutoffs `χ 0` and `χ 1` with `χ 0 + χ 1 = 1`, `χ 0 → 1` at `-∞` and `χ 1 → 1` at
-`+∞`. This file computes the kernel and the cokernel of the resulting extended operator
-(`TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint`).
+`+∞`. This file computes the kernel of the resulting extended operator
+(`TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint`) and decides when it is onto.
 
 * **The solutions with weighted asymptotics are the constants**
   (`TauCeti.mem_weightedAsymptoticSolutions_const_iff`). For a weight `w` bounded below, a solution
@@ -33,13 +35,11 @@ to `0`. Free endpoint variables in subspaces `K 0` and `K 1` of `ker B` are atta
   path and equal free variables at the two ends: these are the constant solutions at the points of
   `K 0 ⊓ K 1`, and the kernel has dimension `dim (K 0 ⊓ K 1)`
   (`TauCeti.WeakDerivStep.finrank_ker_coprod_endTailL_const`).
-* **The cokernel.** For finite-dimensional `E`, take the weight slope `w'` tending to `δ⁻ < 0` at
-  `-∞` and to `δ⁺ > 0` at `+∞`, below the spectral gaps of `B` at `0`. Then the extended operator
-  has index `dim K 0 + dim K 1 - dim ker B` (for `K 0 = K 1 = ker B` this is
-  `TauCeti.WeakDerivStep.index_coprod_endTailL_ker_eq_finrank_pointSpectralSubspace_sub_finrank_add`
-  with equal limits), so its cokernel has dimension `dim ker B - dim (K 0 ⊔ K 1)`.
-  The extended operator is onto exactly when `K 0 ⊔ K 1 = ker B`
-  (`TauCeti.WeakDerivStep.surjective_coprod_endTailL_const_iff`).
+* **When the extended operator is onto.** For finite-dimensional `E`, take the weight slope `w'`
+  tending to `δ⁻ < 0` at `-∞` and to `δ⁺ > 0` at `+∞`, below the spectral gaps of `B` at `0`.
+  Then the extended operator is onto exactly when `K 0 ⊔ K 1 = ker B`
+  (`TauCeti.WeakDerivStep.surjective_coprod_endTailL_const_iff`). The proof compares the index
+  `dim K 0 + dim K 1 - dim ker B` of the extended operator with the dimension of its kernel.
 
 With `K 0 = K 1 = ker B` this says that the constant trajectory at a point of a critical manifold
 is a regular point of the Morse–Bott trajectory problem with free endpoints: the extended operator
@@ -63,41 +63,6 @@ open Filter Function MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal Topology
 
 namespace TauCeti
-
-section WeightedLimit
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {w : ℝ → ℝ}
-
-/-- **A weight bounded below only improves integrability.** If `w` is bounded below and
-`exp w • f` is square integrable, so is `f`. -/
-theorem memLp_of_memLp_exp_smul (hbdd : BddBelow (range w)) {f : ℝ → F}
-    (hf : AEStronglyMeasurable f) (hexp : MemLp (fun s ↦ Real.exp (w s) • f s) 2) : MemLp f 2 := by
-  obtain ⟨m, hm⟩ := hbdd
-  refine hexp.of_le_mul (c := Real.exp (-m)) hf (.of_forall fun s ↦ ?_)
-  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc, ← Real.exp_add]
-  have hms : m ≤ w s := hm ⟨s, rfl⟩
-  exact le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_exp (by linarith))
-
-/-- **Limits of weighted square-integrable functions vanish.** Let `w` be a weight bounded below and
-`f` a function with `exp w • f` square integrable. If `f` converges along a filter `l` all of whose
-sets have infinite measure, such as `atTop` or `atBot`, its limit is `0`. -/
-theorem eq_zero_of_tendsto_of_memLp_exp_smul (hbdd : BddBelow (range w)) {f : ℝ → F}
-    (hf : MemLp (fun s ↦ Real.exp (w s) • f s) 2) {l : Filter ℝ} (hl : ∀ S ∈ l, volume S = ∞)
-    {L : F} (hfL : Tendsto f l (𝓝 L)) : L = 0 := by
-  -- Otherwise `‖exp w • f‖² > (exp m ‖L‖ / 2)²` on a set of `l`, for a lower bound `m` of `w`,
-  -- which is not integrable.
-  obtain ⟨m, hm⟩ := hbdd
-  by_contra hL
-  have hL2 : 0 < ‖L‖ / 2 := half_pos (norm_pos_iff.2 hL)
-  have hS : {s | (Real.exp m * (‖L‖ / 2)) ^ 2 < ‖Real.exp (w s) • f s‖ ^ 2} ∈ l := by
-    filter_upwards [(tendsto_order.1 hfL.norm).1 _ (half_lt_self (norm_pos_iff.2 hL))] with s hs
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact pow_lt_pow_left₀ (mul_lt_mul' (Real.exp_le_exp.2 (hm ⟨s, rfl⟩)) hs hL2.le
-      (Real.exp_pos _)) (by positivity) two_ne_zero
-  exact (((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf).measure_gt_lt_top
-    (by positivity)).ne (hl _ hS)
-
-end WeightedLimit
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {B : E →L[ℝ] E}
   {w : ℝ → ℝ} {K : Fin 2 → Submodule ℝ E} {χ : Fin 2 → ℝ → ℝ}
@@ -141,26 +106,20 @@ theorem mem_weightedAsymptoticSolutions_const_iff (hB : (B : E →ₗ[ℝ] E).Is
       simpa using (htop.const_sub 1).congr fun s ↦ by linarith [hχ s]
     have hχ1bot : Tendsto (χ 1) atBot (𝓝 0) := by
       simpa using (hbot.const_sub 1).congr fun s ↦ by linarith [hχ s]
-    have hbot' := eq_zero_of_tendsto_of_memLp_exp_smul hbdd hmem' (l := atBot) (fun S hS ↦ by
-        obtain ⟨a, ha⟩ := mem_atBot_sets.1 hS
-        exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic)
-      (L := q.1 - (q.2 0 : E)) (by
-        simpa [Fin.sum_univ_two] using tendsto_const_nhds.sub
-          ((hbot.smul_const (q.2 0 : E)).add (hχ1bot.smul_const (q.2 1 : E))))
-    have htop' := eq_zero_of_tendsto_of_memLp_exp_smul hbdd hmem' (l := atTop) (fun S hS ↦ by
-        obtain ⟨a, ha⟩ := mem_atTop_sets.1 hS
-        exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Ici)
-      (L := q.1 - (q.2 1 : E)) (by
-        simpa [Fin.sum_univ_two] using tendsto_const_nhds.sub
-          ((hχ0top.smul_const (q.2 0 : E)).add (htop.smul_const (q.2 1 : E))))
+    have hend {l : Filter ℝ} (hl : ∀ S ∈ l, volume S = ∞) {a b : ℝ} (ha : Tendsto (χ 0) l (𝓝 a))
+        (hb : Tendsto (χ 1) l (𝓝 b)) : q.1 - (a • (q.2 0 : E) + b • (q.2 1 : E)) = 0 :=
+      eq_zero_of_tendsto_of_memLp_exp_smul hbdd hmem' two_ne_zero ENNReal.ofNat_ne_top hl
+        (by simpa [Fin.sum_univ_two] using
+          tendsto_const_nhds.sub ((ha.smul_const _).add (hb.smul_const _)))
+    have hbot' := hend (fun _ ↦ volume_eq_top_of_mem_atBot) hbot hχ1bot
+    have htop' := hend (fun _ ↦ volume_eq_top_of_mem_atTop) hχ0top htop
+    simp only [one_smul, zero_smul, add_zero, zero_add] at hbot' htop'
     exact ⟨sub_eq_zero.1 hbot', sub_eq_zero.1 htop'⟩
   · rintro ⟨h0, h1⟩
     refine ⟨fun _ ↦ q.1, rfl, fun s ↦ ?_, ?_⟩
     · simpa [h0, hBK] using hasDerivAt_const s q.1
-    · convert (MemLp.zero : MemLp (0 : ℝ → E) 2 volume) using 1
-      funext s
-      rw [Fin.sum_univ_two, ← h0, ← h1, ← add_smul, ← Fin.sum_univ_two (χ · s), hsum, one_smul,
-        sub_self, smul_zero, Pi.zero_apply]
+    · have hv : ∀ i, (q.2 i : E) = q.1 := Fin.forall_fin_two.2 ⟨h0.symm, h1.symm⟩
+      simp [hv, ← Finset.sum_smul, hsum]
 
 namespace WeakDerivStep
 
@@ -203,15 +162,11 @@ theorem mem_ker_coprod_endTailL_const_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetri
     have hξ := coe_toZeroAtInfty_kerCoprodEndTailLEquiv_symm_apply (hmem := hmem) continuous_const
       hw hc hχ hAL y (u := fun _ ↦ y.val.1) rfl fun s ↦ by
         simpa [hy0, hBK] using hasDerivAt_const s _
-    rw [LinearEquiv.symm_apply_apply] at hξ
+    have hv : ∀ i, (q.2 i : E) = y.val.1 := Fin.forall_fin_two.2 ⟨hy0.symm, hy1.symm⟩
+    rw [LinearEquiv.symm_apply_apply, Subtype.coe_mk] at hξ
     have hz : toZeroAtInfty ENNReal.ofNat_ne_top q.1 = 0 := by
       ext s
-      have hξ' : ⇑(toZeroAtInfty ENNReal.ofNat_ne_top q.1) = _ := hξ
-      rw [hξ', hy2]
-      dsimp only
-      rw [Fin.sum_univ_two, ← hy0, ← hy1,
-        ← add_smul, ← Fin.sum_univ_two (χ · s), hsum, one_smul, sub_self, smul_zero,
-        zero_apply]
+      simp [hξ, hy2, hv, ← Finset.sum_smul, hsum]
     exact toZeroAtInfty_injective ENNReal.ofNat_ne_top (hz.trans (map_zero _).symm)
   · rintro ⟨h1, h2⟩
     obtain ⟨ξ, v⟩ := q
@@ -271,8 +226,7 @@ continuous slope `c` tending to `δ⁻ < 0` at `-∞` and to `δ⁺ > 0` at `+�
 of `B` at `0`: `B` has no eigenvalue in `[δ⁻, 0)` or in `(0, δ⁺]`. Attach free variables in
 subspaces `K 0` and `K 1` of `ker B` through `C¹` cutoffs `χ 0` and `χ 1` adding up to `1`, with
 `χ 0 → 1` at `-∞` and `χ 1 → 1` at `+∞`. Then the extended operator is onto exactly when
-`K 0 ⊔ K 1 = ker B`. Its index is `dim K 0 + dim K 1 - dim ker B` and its kernel has dimension
-`dim (K 0 ⊓ K 1)`, so its cokernel has dimension `dim ker B - dim (K 0 ⊔ K 1)`. -/
+`K 0 ⊔ K 1 = ker B`. -/
 theorem surjective_coprod_endTailL_const_iff (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hK : ∀ i, K i ≤ LinearMap.ker (B : E →ₗ[ℝ] E)) (hw : ∀ s, HasDerivAt w (c s) s)
     (hc : Continuous c) {δminus δplus : ℝ} (hcbot : Tendsto c atBot (𝓝 δminus))
