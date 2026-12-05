@@ -37,11 +37,12 @@ namespace TauCeti
 
 open Set
 
-variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+variable {E F : Type*}
 
 /-- The sum of two functions with convex real epigraphs, one of which never takes the value `⊥`,
 has convex real epigraph. -/
-theorem convex_epigraph_add {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hg : Convex ℝ {p : E × ℝ | g p.1 ≤ p.2}) (hgb : ∀ x, g x ≠ ⊥) :
     Convex ℝ {p : E × ℝ | f p.1 + g p.1 ≤ p.2} := by
   rintro ⟨x₁, r₁⟩ h₁ ⟨x₂, r₂⟩ h₂ a b ha hb hab
@@ -84,6 +85,8 @@ theorem convex_epigraph_add {f g : E → EReal} (hf : Convex ℝ {p : E × ℝ |
     _ ≤ ((a * r₁ + b * r₂ : ℝ) : EReal) := by
       norm_cast
       nlinarith
+
+variable [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 
 /-- Precomposing a function with convex real epigraph with a linear map gives a function with
 convex real epigraph. -/

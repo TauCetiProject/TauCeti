@@ -46,7 +46,8 @@ identification, not their existence.
 Over the spectrum of a field, or any base whose generic point `Spec K(S) ⟶ S` is an isomorphism,
 the marking identifies the total space with `C` (`TauCeti.MarkedModel.isIso_genericι`), through
 the unique isomorphism inducing the marking (`TauCeti.MarkedModel.totalIso`,
-`TauCeti.MarkedModel.eq_totalIso`).
+`TauCeti.MarkedModel.eq_totalIso`), and properness of a marked model is equivalent to properness
+of `C` over `Spec K(S)` (`TauCeti.MarkedModel.isProper_iff_isProper_toK`).
 
 Properness is deliberately not part of the definition (`TauCeti.MarkedModel.IsProper`): many
 constructions produce a model first and establish properness separately.
@@ -357,6 +358,21 @@ lemma totalIso_hom_toK :
 identity of `C` along the inclusion of the marked generic fibre. -/
 theorem eq_totalIso {e : M.total ≅ C} (h : M.genericι ≫ e.hom = 𝟙 C) : e = M.totalIso :=
   Iso.ext ((IsIso.inv_eq_of_hom_inv_id h).symm.trans (M.totalIso_hom).symm)
+
+/-- Over a field base, or any base whose generic point `Spec K(S) ⟶ S` is an isomorphism, a
+marked model is proper if and only if the generic scheme `C` is proper over `Spec K(S)`. -/
+theorem isProper_iff_isProper_toK :
+    M.IsProper ↔ AlgebraicGeometry.IsProper toK := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have : AlgebraicGeometry.IsProper (M.genericι ≫ M.toBase) := inferInstance
+    rw [M.genericι_toBase] at this
+    exact (MorphismProperty.cancel_right_of_respectsIso @AlgebraicGeometry.IsProper toK
+      (S.fromSpecStalk (genericPoint S))).mp this
+  · have : AlgebraicGeometry.IsProper (toK ≫ S.fromSpecStalk (genericPoint S)) :=
+      inferInstance
+    rw [← M.genericι_toBase] at this
+    exact (MorphismProperty.cancel_left_of_respectsIso @AlgebraicGeometry.IsProper
+      M.genericι M.toBase).mp this
 
 end FieldBase
 

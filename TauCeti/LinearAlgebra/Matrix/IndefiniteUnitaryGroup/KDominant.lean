@@ -100,23 +100,23 @@ variable {K : Type*} [Fintype ι] [DecidableEq ι] [Field K] {b : Matrix ι ι K
 
 /-- **Equivariance on the right.** For a `K`-dominant weight `w` and a matrix `b` that is block
 diagonal for `ε` and triangular for an injective ranking `o`, with nonzero diagonal entries,
-`m_w(x * b) = m_w(x) * ∏_a b_aa ^ w_a`. -/
+`m_w(x * b) = m_w(x) * Matrix.diagChar w b`. -/
 theorem principalMinorProd_mul_right (hw : IsKDominant ε o w) (ho : Function.Injective o)
     (hbε : ∀ a c, ε a ≠ ε c → b a c = 0) (hbo : b.BlockTriangular o) (hd : ∀ a, b a a ≠ 0)
     (x : Matrix ι ι K) :
-    (x * b).principalMinorProd w = x.principalMinorProd w * ∏ a, b a a ^ w a := by
+    (x * b).principalMinorProd w = x.principalMinorProd w * Matrix.diagChar w b := by
   rw [(hw.blockTriangular_toDual ho hbε hbo).principalMinorProd_mul_right,
-    hbo.principalMinorProd_eq_prod_zpow ho hd]
+    hbo.principalMinorProd_eq_diagChar ho hd]
 
 /-- **Equivariance on the left.** For a `K`-dominant weight `w` and a matrix `b` that is block
 diagonal for `ε` and triangular for the reverse of an injective ranking `o`, with nonzero
-diagonal entries, `m_w(b * x) = (∏_a b_aa ^ w_a) * m_w(x)`. -/
+diagonal entries, `m_w(b * x) = Matrix.diagChar w b * m_w(x)`. -/
 theorem principalMinorProd_mul_left (hw : IsKDominant ε o w) (ho : Function.Injective o)
     (hbε : ∀ a c, ε a ≠ ε c → b a c = 0) (hbo : b.BlockTriangular (OrderDual.toDual ∘ o))
     (hd : ∀ a, b a a ≠ 0) (x : Matrix ι ι K) :
-    (b * x).principalMinorProd w = (∏ a, b a a ^ w a) * x.principalMinorProd w := by
+    (b * x).principalMinorProd w = Matrix.diagChar w b * x.principalMinorProd w := by
   rw [(hw.blockTriangular ho hbε hbo).principalMinorProd_mul_left,
-    hbo.principalMinorProd_eq_prod_zpow (OrderDual.toDual.injective.comp ho) hd]
+    hbo.principalMinorProd_eq_diagChar (OrderDual.toDual.injective.comp ho) hd]
 
 end IsKDominant
 

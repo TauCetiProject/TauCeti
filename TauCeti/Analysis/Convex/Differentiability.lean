@@ -55,6 +55,9 @@ semicontinuous at points of differentiability, again with no convexity assumptio
 * `TauCeti.hasGradientAt_toReal_of_mem_subdifferential` and
   `TauCeti.gradient_toReal_eq_of_mem_subdifferential` — the same statement for the inner product,
   where every subgradient is the gradient;
+* `TauCeti.subsingleton_subdifferential_of_differentiableAt` and
+  `TauCeti.eq_of_forall_add_inner_le_of_differentiableAt` — at a point of differentiability
+  there is at most one subgradient;
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
   differentiability in the effective domain is a subgradient.
@@ -195,6 +198,24 @@ theorem gradient_toReal_eq_of_mem_subdifferential (hy : y ∈ subdifferential (i
     (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) (hf : DifferentiableAt ℝ (fun x' => (f x').toReal) x) :
     gradient (fun x' => (f x').toReal) x = y :=
   (hasGradientAt_toReal_of_mem_subdifferential hy hdom hf).gradient
+
+/-- At a point where `f : E → EReal` is finite nearby and its real representative is
+differentiable, the subdifferential for the inner product has at most one element. -/
+theorem subsingleton_subdifferential_of_differentiableAt (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hf : DifferentiableAt ℝ (fun x' => (f x').toReal) x) :
+    (subdifferential (innerₗ E) f x).Subsingleton := fun _ hy₁ _ hy₂ => by
+  rw [← gradient_toReal_eq_of_mem_subdifferential hy₁ hdom hf,
+    ← gradient_toReal_eq_of_mem_subdifferential hy₂ hdom hf]
+
+/-- Two subgradients of a real function at a point where it is differentiable coincide. -/
+theorem eq_of_forall_add_inner_le_of_differentiableAt {u : E → ℝ} {p q : E}
+    (hd : DifferentiableAt ℝ u x) (hp : ∀ y, u x + inner ℝ (y - x) p ≤ u y)
+    (hq : ∀ y, u x + inner ℝ (y - x) q ≤ u y) : p = q :=
+  subsingleton_subdifferential_of_differentiableAt (f := fun x => (u x : EReal))
+    (Eventually.of_forall fun _ => EReal.coe_ne_top _)
+    (by simpa only [EReal.toReal_coe] using hd)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hp)
+    ((mem_subdifferential_coe_iff (innerₗ E) u).2 hq)
 
 /-- **Gradients of convex functions are subgradients.** If `f : E → EReal` has convex real
 epigraph, never takes the value `⊥`, and is finite at `x`, where its real representative is

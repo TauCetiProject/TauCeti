@@ -131,6 +131,12 @@ theorem map_steinbergLift_steinbergPositiveSubgroup :
   rw [positivePoints_def]
   exact D.map_steinbergLift_steinbergSubsystemSubgroup A _
 
+variable {A} in
+/-- Steinberg's homomorphism maps each element of `Û` to a positive point. -/
+theorem steinbergLift_mem_positivePoints {g : PresentedGroup (t.steinbergRelators ht A)}
+    (hg : g ∈ t.steinbergPositiveSubgroup ht A) : D.steinbergLift A g ∈ D.positivePoints A :=
+  D.map_steinbergLift_steinbergPositiveSubgroup A ▸ Subgroup.mem_map_of_mem _ hg
+
 end ChevalleyDatum
 
 variable (A) in

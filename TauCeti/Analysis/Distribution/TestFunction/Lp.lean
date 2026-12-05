@@ -9,11 +9,12 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Distribution.Mass.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Subtype
@@ -41,6 +42,10 @@ evaluation on integrable forms (`Distribution.extendL1`).
   ambient space, as a `𝕜`-linear map.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
+* `TestFunction.hasWeakFDerivOn_ambientToLp`: the class of a test function has as weak
+  derivative the class of its derivative.
+* `TestFunction.compLpL_ambientToLp_fderivCLM`: the column of that class in the direction `v` is
+  the class of `∂_v φ`.
 * `TestFunction.ambientToLp_restrict_injective`: a test function on `Ω` is determined by its class
   in `Lᵖ(μ|_Ω)` when `μ` charges every nonempty open set.
 * `TestFunction.indicatorToLp`: the class in `Lᵖ(μ)` of `1_A φ`, for a measurable set `A ⊆ Ω`.
@@ -326,6 +331,19 @@ theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{
   filter_upwards [coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (fderivCLM ℝ n k φ)] with x hx
   rw [hx, fderivCLM_apply_of_le φ hk]
 
+open scoped LineDeriv in
+/-- The class in `Lᵖ(ν)` of the directional derivative `∂_v φ` of a test function is the column in
+the direction `v` of the class of its derivative. -/
+theorem compLpL_ambientToLp_fderivCLM (φ : 𝓓(Ω, F)) (v : E) :
+    (ContinuousLinearMap.apply ℝ F v).compLpL p ν (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)) =
+      ambientToLp ℝ p ν (∂_{v} φ) := by
+  refine Lp.ext ?_
+  filter_upwards [(ContinuousLinearMap.apply ℝ F v).coeFn_compLpL (p := p)
+      (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)),
+    coeFn_ambientToLp_fderivCLM (p := p) (ν := ν) le_top φ,
+    coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (∂_{v} φ)] with x h₁ h₂ h₃
+  rw [h₁, h₃, ContinuousLinearMap.apply_apply, h₂, lineDerivOp_apply_eq_fderiv]
+
 /-- **A test function is determined by its class in `Lᵖ(μ|_Ω)`**, for a measure `μ` charging
 every nonempty open set. -/
 theorem ambientToLp_restrict_injective {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
@@ -347,6 +365,16 @@ theorem norm_ambientToLp_sq (φ : 𝓓^{n}(Ω, F)) :
   exact MemLp.norm_toLp_sq _
 
 end Ambient
+
+/-- **The class of a test function has a weak derivative**: on `Ω`, the class in `Lᵖ(ν)` of a test
+function `φ` has as weak derivative the class of its derivative `fderivCLM ℝ n k φ`, for
+`k + 1 ≤ n` and an additive Haar measure `ν` on a finite-dimensional space. -/
+theorem hasWeakFDerivOn_ambientToLp [FiniteDimensional ℝ E] [CompleteSpace F]
+    {ν : Measure E} [ν.IsAddHaarMeasure] {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
+    TauCeti.HasWeakFDerivOn ν Ω (ambientToLp ℝ p ν φ) (ambientToLp ℝ p ν (fderivCLM ℝ n k φ)) :=
+  ((φ.contDiff.of_le (by exact_mod_cast le_add_self.trans hk)).contDiffOn.hasWeakFDerivOn_fderiv
+    |>.congr_ae (ae_restrict_of_ae (coeFn_ambientToLp φ).symm)).congr_ae_deriv
+    (ae_restrict_of_ae (coeFn_ambientToLp_fderivCLM hk φ).symm)
 
 /-- The `L²(ν)` inner product with the class of a test function is the integral of the pointwise
 inner product, over an `RCLike` field `𝕜`. -/
