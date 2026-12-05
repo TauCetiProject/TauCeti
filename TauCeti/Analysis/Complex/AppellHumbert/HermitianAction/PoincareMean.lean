@@ -57,8 +57,7 @@ private theorem integral_and_integrable_gauss {ι : Type*} [Fintype ι] [Decidab
   set κ := c - star c
   let e : (ι → ℂ) ≃L[ℂ] V := b.equivFun.symm.toContinuousLinearEquiv
   have hA := h.isStrictlyAccretive_neg_gramMatrix_sub_star_mul b c (Commute.all _ _) hκ
-  have hcont : Continuous (fun x : V ↦ exp (B x (F (κ * c) x))) :=
-    Complex.continuous_exp.comp (B.continuous.clm_apply (F (κ * c)).continuous)
+  have hcont : Continuous (fun x : V ↦ exp (B x (F (κ * c) x))) := by fun_prop
   have heq (x : ι → ℂ) :
       exp (B (e x) (F (κ * c) (e x))) =
         exp (-(star x ⬝ᵥ (-gramMatrix F B b (κ * c)) *ᵥ (x - 0))) := by
@@ -109,10 +108,7 @@ theorem integral_poincareKernel_map_eq {ι : Type*} [Fintype ι] [DecidableEq ι
         exp (B (F (star c) x) (F c x - F (star c) x + l) - B l (F c x) - B l l / 2) :=
       funext fun x ↦ (hΦ x).trans (h.poincareKernel_eq_tsum _ _)
     rw [hker]
-    refine Measurable.tsum fun l ↦ Continuous.measurable (continuous_const.mul <|
-      Complex.continuous_exp.comp <| (((B.continuous.comp (F (star c)).continuous).clm_apply <|
-        ((F c).continuous.sub (F (star c)).continuous).add continuous_const).sub
-          ((B l).continuous.comp (F c).continuous)).sub continuous_const)
+    refine Measurable.tsum fun l ↦ Continuous.measurable (by fun_prop)
   have hweil := h𝓕.integral_eq_inv_measureReal_smul_integral_of_hasSum
     (NeZero.ne μ) ν hf_intg hΦ_meas.aestronglyMeasurable fun x ↦ by
       rw [hΦ x]
