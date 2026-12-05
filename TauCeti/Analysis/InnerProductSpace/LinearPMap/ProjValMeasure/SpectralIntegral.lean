@@ -53,8 +53,8 @@ private theorem spectralIntegral_spectralPVM_mem_graph (hA : IsSelfAdjoint A)
   let g_M : ℝ → BoundedBorelFunction ℝ := fun M =>
     BoundedBorelFunction.truncate j hj M
   have hfg (M : ℝ) (s : ℝ) : (s : ℂ) * f_M M s = g_M M s := by
-    change j s * (B_M M).indicator (fun _ => (1 : ℂ)) s = (B_M M).indicator j s
-    simpa only [mul_one] using
+    simpa only [f_M, g_M, BoundedBorelFunction.indicator_apply,
+      BoundedBorelFunction.truncate_apply, FunLike.coe_one, mul_one] using
       (Set.indicator_mul_right (B_M M) j (fun _ => (1 : ℂ)) (i := s)).symm
   have hpair (M : ℝ) :
       (P.proj (B_M M) (hB M) (x : H), P.integral (g_M M) (x : H)) ∈ A.graph := by
