@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Field.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Empirical interpolation
@@ -40,10 +41,6 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
 * `TauCeti.lebesgueConst_le`: `Λ_M ≤ 2^M − 1` and `‖I_M g‖ ≤ Λ_M ‖g‖`.
 * `TauCeti.norm_sub_eimInterp_le`: the Lebesgue inequality
   `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`.
-* `Matrix.sum_abs_inv_apply_le_two_pow`: the columns of the inverse of a unit lower triangular
-  matrix with entries of modulus at most `1` have `ℓ¹` norm at most `2^(M−1−i)`, from the
-  forward substitution bound `Matrix.abs_inv_apply_le_add_sum` and the doubling bound
-  `Fin.sum_abs_le_two_pow_of_abs_le`.
 
 The cardinal property and the interpolation statements hold whenever `B_M` is invertible
 (`eimCardinal_apply_of_isUnit`, `eimInterp_spec_of_isUnit`).
@@ -60,99 +57,6 @@ public section
 noncomputable section
 
 open Finset Metric
-
-/-- **Doubling bound for partial sums.** If `|c n| ≤ δₙᵢ + ∑_{k < n} |c k|` for every `n`, then
-`∑ₖ |c k| ≤ 2^(M−1−i)`. -/
-theorem Fin.sum_abs_le_two_pow_of_abs_le {M : ℕ} {c : Fin M → ℝ} (i : Fin M)
-    (hc : ∀ n : Fin M, |c n| ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), |c k|) :
-    ∑ k, |c k| ≤ 2 ^ (M - 1 - (i : ℕ)) := by
-  let T (m : ℕ) : ℝ := ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < m), |c k|
-  have hT : ∀ m ≤ M, T m ≤ if m ≤ (i : ℕ) then 0 else 2 ^ (m - 1 - (i : ℕ)) := by
-    intro m
-    induction m with
-    | zero => intro _; simp [T]
-    | succ m ih =>
-      intro hm
-      let n : Fin M := ⟨m, hm⟩
-      have hsplit : T (m + 1) = T m + |c n| := by
-        have hs : univ.filter (fun k : Fin M ↦ (k : ℕ) < m + 1) =
-            insert n (univ.filter fun k : Fin M ↦ (k : ℕ) < m) := by
-          ext k
-          simp only [mem_filter, mem_univ, true_and, mem_insert, n, Fin.ext_iff]
-          omega
-        simp only [T]
-        rw [hs, sum_insert (by simp [n]), add_comm]
-      have hn : |c n| ≤ (if n = i then 1 else 0) + T m := hc n
-      have ih' := ih (by omega)
-      rw [hsplit]
-      rcases lt_trichotomy m i with hmi | hmi | hmi
-      · have hni : n ≠ i := fun h ↦ (ne_of_lt hmi) (congrArg Fin.val h)
-        have hn' : |c n| ≤ T m := by simpa [hni] using hn
-        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
-        simp only [show m + 1 ≤ (i : ℕ) from hmi, ↓reduceIte]
-        linarith
-      · have hni : n = i := Fin.ext hmi
-        have hn' : |c n| ≤ 1 + T m := by simpa [hni] using hn
-        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
-        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
-          show m + 1 - 1 - (i : ℕ) = 0 by omega, pow_zero]
-        linarith
-      · have hni : n ≠ i := fun h ↦ (ne_of_gt hmi) (congrArg Fin.val h)
-        have hn' : |c n| ≤ T m := by simpa [hni] using hn
-        have ih'' : T m ≤ 2 ^ (m - 1 - (i : ℕ)) := by
-          simpa [show ¬m ≤ (i : ℕ) by omega] using ih'
-        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
-          show m + 1 - 1 - (i : ℕ) = (m - 1 - (i : ℕ)) + 1 by omega, pow_succ]
-        linarith
-  have hM := hT M le_rfl
-  have hMi : ¬M ≤ (i : ℕ) := by omega
-  simp only [hMi, ↓reduceIte] at hM
-  calc ∑ k, |c k| = T M := by
-        simp only [T]
-        rw [filter_true_of_mem fun k _ ↦ k.isLt]
-    _ ≤ _ := hM
-
-namespace Matrix
-
-/-- **Forward substitution bound.** If `B` is lower triangular with unit diagonal and entries of
-modulus at most `1`, then `|(B⁻¹)ₙᵢ| ≤ δₙᵢ + ∑_{k < n} |(B⁻¹)ₖᵢ|`. -/
-theorem abs_inv_apply_le_add_sum {M : ℕ} {B : Matrix (Fin M) (Fin M) ℝ}
-    (hlow : ∀ i j, i < j → B i j = 0) (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, |B i j| ≤ 1)
-    (n i : Fin M) : |B⁻¹ n i| ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), |B⁻¹ k i| := by
-  have hB : IsUnit B.det := by
-    rw [det_of_isLowerTriangular B fun j k hjk ↦ hlow j k hjk]
-    simp [hdiag]
-  have hzero : ∀ k ∈ univ.filter (fun k : Fin M ↦ ¬(k : ℕ) < n), k ≠ n →
-      B n k * B⁻¹ k i = 0 := fun k hk hkn ↦ by
-    have hlt : n < k := lt_of_le_of_ne (not_lt.1 (mem_filter.1 hk).2) (Ne.symm hkn)
-    rw [hlow n k hlt, zero_mul]
-  have h := congrFun (congrFun (mul_nonsing_inv B hB) n) i
-  rw [Matrix.mul_apply, Matrix.one_apply,
-    ← sum_filter_add_sum_filter_not univ (fun k : Fin M ↦ (k : ℕ) < n),
-    sum_eq_single_of_mem n (by simp) hzero, hdiag, one_mul] at h
-  have hc : B⁻¹ n i = (if n = i then 1 else 0) -
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), B n k * B⁻¹ k i := by linarith
-  calc |B⁻¹ n i| ≤ |(if n = i then (1 : ℝ) else 0)| +
-        |∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), B n k * B⁻¹ k i| := by
-        rw [hc]
-        exact abs_sub _ _
-    _ ≤ _ := by
-        refine add_le_add (by split_ifs <;> simp) ((abs_sum_le_sum_abs _ _).trans
-          (sum_le_sum fun k _ ↦ ?_))
-        rw [abs_mul]
-        exact mul_le_of_le_one_left (abs_nonneg _) (hle n k)
-
-/-- **Columns of the inverse of a unit lower triangular matrix.** If `B` is lower triangular
-with unit diagonal and entries of modulus at most `1`, then the `i`-th column of `B⁻¹` has
-`ℓ¹` norm at most `2^(M−1−i)`. -/
-theorem sum_abs_inv_apply_le_two_pow {M : ℕ} {B : Matrix (Fin M) (Fin M) ℝ}
-    (hlow : ∀ i j, i < j → B i j = 0) (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, |B i j| ≤ 1)
-    (i : Fin M) : ∑ j, |B⁻¹ j i| ≤ 2 ^ (M - 1 - (i : ℕ)) :=
-  Fin.sum_abs_le_two_pow_of_abs_le i fun n ↦ abs_inv_apply_le_add_sum hlow hdiag hle n i
-
-end Matrix
 
 namespace TauCeti
 
