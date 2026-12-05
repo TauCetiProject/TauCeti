@@ -146,11 +146,11 @@ theorem hasDerivAt_boostIntegrand_angle (τ : ℂ) (n : ℝ) (k : ℤ) (t θ : �
 private noncomputable def normalizedIntegral : C(ℝ, ℂ) →ₗ[ℂ] ℂ where
   toFun f := ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, f θ
   map_add' f g := by
-    simp only [ContinuousMap.add_apply]
+    simp only [add_apply]
     rw [intervalIntegral.integral_add (f.continuous.intervalIntegrable _ _)
       (g.continuous.intervalIntegrable _ _), mul_add]
   map_smul' r f := by
-    simp only [RingHom.id_apply, smul_eq_mul, ContinuousMap.smul_apply]
+    simp only [RingHom.id_apply, smul_eq_mul, smul_apply]
     rw [intervalIntegral.integral_const_mul, mul_left_comm]
 
 /-- The Fourier integrand as a continuous function of the angle. -/
@@ -188,7 +188,7 @@ private theorem normalizedIntegral_weightedIntegrand (τ : ℂ) (n : ℝ) (k : �
   let H : C(ℝ, ℂ) := I • ((k : ℂ) • fourierIntegrand τ n k t + weightedIntegrand τ n k t)
   have hderiv (θ : ℝ) : HasDerivAt (boostIntegrand τ n k t) (H θ) θ := by
     have he : H θ = I * (boostIntegrand τ n k t θ * ((k : ℂ) + angularWeight τ n t θ)) := by
-      simp only [H, ContinuousMap.smul_apply, ContinuousMap.add_apply, fourierIntegrand_apply,
+      simp only [H, smul_apply, add_apply, fourierIntegrand_apply,
         weightedIntegrand_apply, smul_eq_mul]
       ring
     rw [he]
@@ -244,7 +244,7 @@ private theorem hasDerivAt_normalizedIntegral (τ : ℂ) (n : ℝ) (k : ℤ) (t 
   convert hd' using 1
   · exact funext fun x => boostMatrixElement_eq_boostIntegrand τ n k x
   · rw [normalizedIntegral_apply]
-    simp only [H, ContinuousMap.add_apply, ContinuousMap.smul_apply, fourierIntegrand_apply,
+    simp only [H, add_apply, smul_apply, fourierIntegrand_apply,
       smul_eq_mul, D]
 
 /-- Shifting the Fourier index multiplies the integrand by a character. -/
@@ -268,7 +268,7 @@ private theorem add_fourierIntegrand_shift (τ : ℂ) (n : ℝ) (k : ℤ) (t : �
         (τ - n : ℂ) • fourierIntegrand τ n (k - 1) t -
         weightedIntegrand τ n (k + 1) t + weightedIntegrand τ n (k - 1) t := by
   ext θ
-  simp only [ContinuousMap.add_apply, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+  simp only [add_apply, sub_apply, smul_apply,
     smul_eq_mul]
   rw [fourierIntegrand_apply, fourierIntegrand_apply, boostIntegrand_lower, boostIntegrand_raise,
     sub_eq_add_neg k,
@@ -286,7 +286,7 @@ private theorem sub_fourierIntegrand_shift_right (τ : ℂ) (n : ℝ) (k : ℤ) 
       (2 * (n : ℂ) * (Real.sinh (t / 2) : ℂ) ^ 2) • fourierIntegrand τ n k t +
         weightedIntegrand τ n k t := by
   ext θ
-  simp only [ContinuousMap.smul_apply, ContinuousMap.sub_apply, ContinuousMap.add_apply,
+  simp only [smul_apply, sub_apply, add_apply,
     fourierIntegrand_apply, weightedIntegrand_apply, smul_eq_mul]
   rw [boostIntegrand_lower, boostIntegrand_raise, angularWeight]
   field_simp [boostFactor_ne_zero t θ, boostFactor_ne_zero t (-θ)]
@@ -305,7 +305,7 @@ private theorem sub_fourierIntegrand_shift_left (τ : ℂ) (n : ℝ) (k : ℤ) (
         ((Real.cosh (t / 2) : ℂ) ^ 2 + (Real.sinh (t / 2) : ℂ) ^ 2) •
           weightedIntegrand τ n k t := by
   ext θ
-  simp only [ContinuousMap.smul_apply, ContinuousMap.sub_apply, ContinuousMap.add_apply,
+  simp only [smul_apply, sub_apply, add_apply,
     smul_eq_mul]
   rw [sub_eq_add_neg k, fourierIntegrand_add_index, fourierIntegrand_add_index,
     weightedIntegrand_add_index, weightedIntegrand_add_index, weightedIntegrand_apply,
