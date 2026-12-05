@@ -86,8 +86,9 @@ applies even when the manifold has boundary.
   space is.
 * `ContinuousOn.extend_comp_extend_symm`: the coordinate expression of a map continuous on a set
   is continuous on its domain, for extended charts over any models.
-* `TauCeti.locallyCompactSpace_extChartAt_target`: over a locally compact model, every extended
-  chart target is locally compact.
+* `TauCeti.isLocallyClosed_extChartAt_target`, `TauCeti.locallyCompactSpace_extChartAt_target`:
+  every extended chart target is locally closed, hence locally compact over a locally compact
+  model.
 * `CompleteSpace.of_locallyCompact_manifold`: a nonempty locally compact manifold is modelled on a
   complete space.
 * `TauCeti.exists_countable_chartExhaustion`: a sigma-compact manifold with locally compact model
@@ -643,13 +644,18 @@ theorem _root_.ContinuousOn.extend_comp_extend_symm {𝕜' : Type*} [Nontriviall
     Set.inter_subset_left) fun _ hz ↦ hz.2.1) fun _ hz ↦ ?_
   simpa using hz.2.2
 
-/-- On a manifold with locally compact model, each extended chart target is locally compact: it is
-the intersection of an open subset with the closed range of the model. -/
+/-- An extended chart target is locally closed in the model space: it is the intersection of an
+open subset with the closed range of the model. -/
+theorem isLocallyClosed_extChartAt_target (x : M) : IsLocallyClosed (extChartAt I x).target :=
+  extChartAt_target (I := I) x ▸
+    ((chartAt H x).open_target.preimage I.continuous_symm).isLocallyClosed.inter
+      I.isClosed_range.isLocallyClosed
+
+/-- On a manifold with locally compact model, each extended chart target is locally compact, being
+locally closed. -/
 instance locallyCompactSpace_extChartAt_target [LocallyCompactSpace E] (x : M) :
-    LocallyCompactSpace (extChartAt I x).target := by
-  rw [extChartAt_target]
-  exact ((chartAt H x).open_target.preimage I.continuous_symm).isLocallyClosed.inter
-    I.isClosed_range.isLocallyClosed |>.locallyCompactSpace
+    LocallyCompactSpace (extChartAt I x).target :=
+  (isLocallyClosed_extChartAt_target x).locallyCompactSpace
 
 /-- **The model space of a locally compact manifold is complete.** By Riesz's theorem a nonempty
 locally compact manifold over a complete field is modelled on a finite-dimensional space

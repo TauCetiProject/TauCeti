@@ -148,7 +148,8 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.neg_one_mem_Gamma0` and
   `CongruenceSubgroup.Gamma0Map_toHomUnits_negOne`: `-I ∈ Γ₀(N)`, with lower-right entry the
   unit `-1`; `CongruenceSubgroup.Gamma0.negOne` packages `-I` as an element of `Γ₀(N)`, with the
-  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne` and `CongruenceSubgroup.Gamma0Map_negOne`;
+  simp lemmas `CongruenceSubgroup.Gamma0.coe_negOne`, `CongruenceSubgroup.Gamma0.negOne_inv` and
+  `CongruenceSubgroup.Gamma0Map_negOne`;
   `CongruenceSubgroup.neg_one_mem_Gamma1_iff`: `-I ∈ Γ₁(N) ↔ N ∣ 2`, and
   `CongruenceSubgroup.neg_one_mem_Gamma_iff`: `-I ∈ Γ(N) ↔ N ∣ 2`.
 * `CongruenceSubgroup.T_zpow_mem_Gamma1`: every integer power of the translation matrix `T` lies
@@ -719,6 +720,11 @@ def Gamma0.negOne (N : ℕ) : ↥(Gamma0 N) := ⟨-1, neg_one_mem_Gamma0⟩
 
 @[simp]
 lemma Gamma0.coe_negOne (N : ℕ) : (Gamma0.negOne N : SL(2, ℤ)) = -1 := (rfl)
+
+/-- `-I ∈ Γ₀(N)` is an involution. -/
+@[simp]
+lemma Gamma0.negOne_inv (N : ℕ) : (Gamma0.negOne N)⁻¹ = Gamma0.negOne N :=
+  Subtype.ext <| by simp
 
 /-- The lower-right entry of `-I ∈ Γ₀(N)` is `-1`. -/
 @[simp]
