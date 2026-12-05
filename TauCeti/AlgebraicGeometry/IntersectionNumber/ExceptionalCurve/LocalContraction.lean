@@ -58,6 +58,9 @@ the first kind contracts is a regular point.
   [QPainleve's local filtration of an exceptional contraction](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/LocalFiltration.lean)
   (Apache-2.0), with the exceptional thickenings in place of fibre products and lengths in place
   of dimensions over a ground field.
+* The regularity step is adapted from
+  [QPainleve's completed stalk of an exceptional contraction](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/ExceptionalCurve/CompletedStalk.lean)
+  (Apache-2.0), with lengths over `R` in place of dimensions over a ground field.
 -/
 
 public section
@@ -243,8 +246,9 @@ noncomputable def quotientMaximalIdealPowRingEquiv (hI : (𝔫).comap f = E)
 theorem quotientMaximalIdealPowRingEquiv_mk (hI : (𝔫).comap f = E)
     (hU : (𝔫).support.compl ≤ f.isoLocus) (n : ℕ) (r : R) :
     hE.quotientMaximalIdealPowRingEquiv f hI hU n (Ideal.Quotient.mk _ r) =
-      (E ^ n).subschemeι.appTop (f.appTop ((Scheme.ΓSpecIso (.of R)).inv r)) :=
-  (rfl)
+      (E ^ n).subschemeι.appTop (f.appTop ((Scheme.ΓSpecIso (.of R)).inv r)) := by
+  rw [quotientMaximalIdealPowRingEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk, CommRingCat.comp_apply, CommRingCat.comp_apply]
 
 /-- **Castelnuovo's contraction is regular.** Let `R` be a Noetherian local ring and
 `f : X ⟶ Spec R` a proper morphism identifying global functions, which is an isomorphism off the
