@@ -522,12 +522,6 @@ theorem
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -612,9 +606,9 @@ theorem
       hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's
       hB hBout hBG hBG' hL hC hW hCW
       (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint hint' hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hint' hA ↦ ?_⟩
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
-    hEv⟩ := h hτC hu hfl hx hxout hint hint' hA
+    hEv⟩ := h hτC hu hfl hx hxout hint' hA
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hder, hvfl, hvint, hm, hmass,
     hEv, ?_⟩
   -- The structures at `τ₀` are `C³` in the charts over the plane minus the punctures of `τ₀`, and
