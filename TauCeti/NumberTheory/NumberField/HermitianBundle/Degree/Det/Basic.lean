@@ -33,6 +33,8 @@ of the line, a bundle of rank zero has degree zero, and rescaling every norm by 
 
 ## Main results
 
+* `TauCeti.HermitianBundle.degree_eq_lineDegree_of_isometryEquiv`: an isometry from `det Ē` to a
+  hermitian module computes the degree.
 * `TauCeti.HermitianMetric.IsometryEquiv.degree_eq`: isometric bundles have the same degree.
 * `TauCeti.HermitianBundle.degree_eq_lineDegree`: on a bundle of rank one, the degree is the
   degree of the line.
@@ -71,6 +73,13 @@ def degree : ℝ :=
 theorem degree_def : Ē.degree = Ē.det.metric.lineDegree :=
   (rfl)
 
+/-- **A determinant isometry computes the degree**: if the determinant line `det Ē` is isometric
+to a hermitian module `(F, h)`, then `deg^(Ē) = deg^(F, h)`. -/
+theorem degree_eq_lineDegree_of_isometryEquiv {F : Type w} [AddCommGroup F] [Module (𝓞 K) F]
+    {h : HermitianMetric K F} (e : HermitianMetric.IsometryEquiv Ē.det.metric h) :
+    Ē.degree = h.lineDegree :=
+  e.lineDegree_eq (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] Ē.det))
+
 /-- The **normalized Arakelov degree** `deg^(Ē) / [K : ℚ]`, invariant under base change. -/
 def normalizedDegree : ℝ :=
   Ē.degree / Module.finrank ℚ K
@@ -100,7 +109,7 @@ theorem degree_eq {Ē : HermitianBundle.{u, v} K} {F : HermitianBundle.{u, w} K}
   have hrank : Ē.rank = F.rank := by
     rw [HermitianBundle.rank_def, HermitianBundle.rank_def]
     exact e.toLinearEquiv.finrank_eq
-  exact IsometryEquiv.lineDegree_eq (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] Ē.det))
+  exact Ē.degree_eq_lineDegree_of_isometryEquiv
     ((e.exteriorPower Ē.rank).trans (F.metric.isometryEquivExteriorPowerOfEq hrank))
 
 end HermitianMetric.IsometryEquiv
@@ -112,14 +121,12 @@ variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K)
 /-- **On a line, the degree is the degree of the line**: if `rank Ē = 1`, then `det Ē = ⋀¹ Ē` is
 isometric to `Ē`. -/
 theorem degree_eq_lineDegree (hĒ : Ē.rank = 1) : Ē.degree = Ē.metric.lineDegree :=
-  HermitianMetric.IsometryEquiv.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] Ē.det))
+  Ē.degree_eq_lineDegree_of_isometryEquiv
     ((Ē.metric.isometryEquivExteriorPowerOfEq hĒ).trans Ē.metric.isometryEquivExteriorPowerOne)
 
 /-- **A bundle of rank zero has degree zero**: its determinant `⋀⁰ Ē` is the trivial line. -/
 theorem degree_eq_zero_of_rank_eq_zero (hĒ : Ē.rank = 0) : Ē.degree = 0 :=
-  (HermitianMetric.IsometryEquiv.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] Ē.det))
+  (Ē.degree_eq_lineDegree_of_isometryEquiv
     ((Ē.metric.isometryEquivExteriorPowerOfEq hĒ).trans
       Ē.metric.isometryEquivExteriorPowerZero)).trans HermitianMetric.lineDegree_trivial
 
@@ -158,7 +165,7 @@ theorem degree_rescale (c : ℝ) :
   have e : HermitianMetric.IsometryEquiv (Ē.rescale c).det.metric
       ((Ē.metric.rescale c).exteriorPower Ē.rank) :=
     (Ē.metric.rescale c).isometryEquivExteriorPowerOfEq (Ē.rank_rescale c)
-  rw [degree_def, e.lineDegree_eq (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] (Ē.rescale c).det)),
+  rw [(Ē.rescale c).degree_eq_lineDegree_of_isometryEquiv e,
     HermitianMetric.exteriorPower_rescale, HermitianMetric.lineDegree_rescale]
   -- `Ē.degree` unfolds to the degree of `⋀^{rank Ē}` of `Ē.metric`, with the module instances
   -- stored in the bundle `Ē.det`; `rfl` identifies them with the exterior-power instances.
@@ -176,6 +183,7 @@ theorem normalizedDegree_rescale (c : ℝ) :
   field_simp
 
 /-- **The slope of a rescaled bundle**: in positive rank, `μ^(Ē(c)) = μ^(Ē) + [K : ℚ] · c`. -/
+@[simp]
 theorem slope_rescale (hĒ : Ē.rank ≠ 0) (c : ℝ) :
     (Ē.rescale c).slope ((Ē.rank_rescale c).trans_ne hĒ) =
       Ē.slope hĒ + Module.finrank ℚ K * c := by

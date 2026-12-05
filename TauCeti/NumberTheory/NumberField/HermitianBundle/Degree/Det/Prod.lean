@@ -43,10 +43,8 @@ variable {K : Type u} [Field K]
 @[simp]
 theorem degree_prod [NumberField K] (E F : HermitianBundle.{u, v} K) :
     (E.prod F).degree = E.degree + F.degree := by
-  rw [degree_def, degree_def, degree_def, ← HermitianMetric.lineDegree_tmul]
-  exact (HermitianMetric.IsometryEquiv.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] (E.det ⊗[𝓞 K] F.det)))
-    (E.isometryEquivDetProd F)).symm
+  rw [degree_def E, degree_def F, ← HermitianMetric.lineDegree_tmul]
+  exact (E.prod F).degree_eq_lineDegree_of_isometryEquiv (E.isometryEquivDetProd F).symm
 
 /-- **The normalized degree of an orthogonal sum** is the sum of the normalized degrees. -/
 @[simp]

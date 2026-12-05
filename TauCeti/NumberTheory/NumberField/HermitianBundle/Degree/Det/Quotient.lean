@@ -46,11 +46,8 @@ variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K)
 `0 → F → Ē → Ē ⧸ F → 0` with the restricted and quotient metrics,
 `deg^(Ē) = deg^(F) + deg^(Ē ⧸ F)`. -/
 theorem degree_eq_add : Ē.degree = (Ē.ofSubmodule F).degree + (Ē.quotient F).degree := by
-  rw [degree_def, degree_def, degree_def, ← HermitianMetric.lineDegree_tmul]
-  exact (HermitianMetric.IsometryEquiv.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K
-      (K ⊗[𝓞 K] ((Ē.ofSubmodule F).det ⊗[𝓞 K] (Ē.quotient F).det)))
-    (Ē.isometryEquivDetQuotient F)).symm
+  rw [degree_def (Ē.ofSubmodule F), degree_def (Ē.quotient F), ← HermitianMetric.lineDegree_tmul]
+  exact Ē.degree_eq_lineDegree_of_isometryEquiv (Ē.isometryEquivDetQuotient F).symm
 
 /-- **Additivity of the normalized degree along a saturated sub-bundle**. -/
 theorem normalizedDegree_eq_add :

@@ -45,8 +45,7 @@ variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K)
 /-- **The degree of the dual bundle**: `deg^(Ē^∨) = -deg^(Ē)`. -/
 @[simp]
 theorem degree_dual : Ē.dual.degree = -Ē.degree := by
-  rw [degree_def, degree_def, Ē.isometryEquivDetDual.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K (K ⊗[𝓞 K] Ē.dual.det))]
+  rw [Ē.dual.degree_eq_lineDegree_of_isometryEquiv Ē.isometryEquivDetDual, degree_def]
   -- `(det Ē)^∨` carries the instances stored in the bundle `Ē.det.dual`, which are by definition
   -- those of `Module.Dual (𝓞 K) (det Ē)` used by `lineDegree_dual`.
   exact Ē.det.metric.lineDegree_dual
