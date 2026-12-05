@@ -102,16 +102,13 @@ theorem weightedHomogeneousComponent_smul {a : NilHeckeAlgebra R n} {d : ℤ}
     weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) e (a • p) =
       a • weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) (e - d) p := by
   let := weightedGradedAlgebra R (fun _ : Fin n ↦ (2 : ℤ))
-  -- This identification follows `TauCeti.weightedHomogeneousComponent_demazure`.
-  have hcomp (q : MvPolynomial (Fin n) R) (i : ℤ) :
-      (DirectSum.decompose (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ))) q i :
-        MvPolynomial (Fin n) R) = weightedHomogeneousComponent (fun _ ↦ (2 : ℤ)) i q :=
-    weightedDecomposition.decompose'_apply R _ q i
+  -- The component identification follows `TauCeti.weightedHomogeneousComponent_demazure`.
   have h := DirectSum.map_decompose_shift
     (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
     (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
     (DistribSMul.toAddMonoidHom _ a) (d + ·) (add_right_injective d)
     (fun _ _ hp ↦ SetLike.GradedSMul.smul_mem ha hp) (e - d) p
-  simpa only [add_sub_cancel, hcomp, DistribSMul.toAddMonoidHom_apply] using h.symm
+  simpa only [add_sub_cancel, coe_decompose_weightedHomogeneousSubmodule,
+    DistribSMul.toAddMonoidHom_apply] using h.symm
 
 end TauCeti.NilHeckeAlgebra
