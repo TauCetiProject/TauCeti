@@ -89,6 +89,7 @@ theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Subtracting a constant does not change the derivative: the function form of
 `fderiv_sub_const`, as `deriv_sub_const_fun` is for `deriv`. -/
+@[simp]
 theorem fderiv_sub_const_fun {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {f : E → F} (c : F) : fderiv 𝕜 (f · - c) = fderiv 𝕜 f :=

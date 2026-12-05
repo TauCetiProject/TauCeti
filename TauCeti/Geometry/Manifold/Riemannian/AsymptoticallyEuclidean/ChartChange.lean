@@ -273,9 +273,8 @@ theorem exists_forall_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finran
   refine ⟨A, fun σ hσ hσ1 ↦ ?_⟩
   set e : E → E := fun x ↦ ψ x - A x
   have hde : ∀ᶠ x in cobounded E, fderiv ℝ e x = fderiv ℝ ψ x - (A : E →L[ℝ] E) :=
-    hψ.mono fun x hx ↦ by
-      exact ((hx.differentiableAt (by norm_num)).hasFDerivAt.sub
-        (A : E →L[ℝ] E).hasFDerivAt).fderiv
+    hψ.mono fun x hx ↦ ((hx.differentiableAt (by norm_num)).hasFDerivAt.sub
+      (A : E →L[ℝ] E).hasFDerivAt).fderiv
   have hdiff : ∀ᶠ x in cobounded E, DifferentiableAt ℝ e x :=
     hψ.mono fun x hx ↦ (hx.differentiableAt (by norm_num)).sub
       (A : E →L[ℝ] E).differentiableAt

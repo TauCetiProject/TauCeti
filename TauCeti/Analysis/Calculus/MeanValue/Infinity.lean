@@ -200,13 +200,12 @@ theorem norm_image_sub_le_of_norm_fderiv_le_rpow (hE : 1 < Module.rank ℝ E) {f
   have hchord := fun z (hz : r ≤ ‖z‖) (hzw : 0 ≤ ⟪(r / ‖z‖) • z, w⟫) ↦
     norm_image_sub_le_of_norm_fderiv_le_rpow_chord (by linarith) hC0 hf hC hRr hR (hsph z hz) hw hzw
   have hpow : 2 * r * (C * (r / 2) ^ (-τ - 1)) = C * 2 ^ (2 + τ) * r ^ (-τ) := by
-    rw [Real.div_rpow hr.le (by norm_num), Real.rpow_sub_one hr.ne', Real.rpow_sub_one two_ne_zero,
-      Real.rpow_neg hr.le, Real.rpow_neg zero_le_two, Real.rpow_add two_pos, Real.rpow_two]
+    rw [Real.div_rpow hr.le zero_le_two]
+    simp [Real.rpow_add, Real.rpow_sub, Real.rpow_neg, hr]
     field_simp
   have h2 : (2 : ℝ) ^ (3 + τ) = 2 * 2 ^ (2 + τ) := by
-    rw [Real.rpow_add two_pos, Real.rpow_add two_pos]
-    norm_num
-    ring
+    rw [← Real.rpow_one_add' zero_le_two (by linarith)]
+    ring_nf
   calc ‖f x - f y‖ = ‖(f x - f x') - (f w - f x') + (f w - f y') + (f y' - f y)‖ := by
         congr 1; abel
     _ ≤ ‖f x - f x'‖ + ‖f w - f x'‖ + ‖f w - f y'‖ + ‖f y' - f y‖ := by
