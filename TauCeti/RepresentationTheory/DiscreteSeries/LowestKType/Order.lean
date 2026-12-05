@@ -87,9 +87,10 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
     rw [h1, card_insert_of_notMem (by simp [B]), card_erase_of_mem (by simp [B, hab]),
       Nat.sub_add_cancel (card_pos.mpr ⟨b, by simp [B, hab]⟩)]
   have h2B : 2 * (B.card : ℤ) ≤ l a - l b := two_mul_card_filter_Ico_le hl hpar hab.le
-  have htop := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
+  have htop : twoRhoOn l (fun _ _ ↦ True) a - twoRhoOn l (fun _ _ ↦ True) b =
+      (B.card : ℤ) + B'.card := by
+    simpa [B, B'] using twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le
   have hcomp := twoRhoOn_sub_twoRhoOn l (fun x y ↦ s x = s y) (fun _ ↦ by simp [hs]) hab.le
-  simp only [true_and] at htop; change _ = (B.card : ℤ) + B'.card at htop
   have hle1 : (univ.filter fun c ↦ s a = s c ∧ l b ≤ l c ∧ l c < l a).card ≤ B.card :=
     card_le_card fun c hc ↦ by simp_all [B]
   have hle2 : (univ.filter fun c ↦ s a = s c ∧ l b < l c ∧ l c ≤ l a).card ≤ B'.card :=
