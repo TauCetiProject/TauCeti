@@ -24,14 +24,14 @@ weightwise finiteness, the total-multiplicity bound, and finite support all foll
   `∑ u ∈ s, hodgeTateJump j ρ γ u ≤ Module.finrank ℂ_[p] (T →ₛₗ[γ] ℂ_[p])`.
 * `PadicComplex.finite_support_hodgeTateJump`: only finitely many weights `u : ℤ` have nonzero
   `hodgeTateJump j ρ γ u`.
-* `PadicComplex.hodgeTateJump_eq_zero_of_forall_mem_range_pullback`: when
+* `PadicComplex.hodgeTateJump_eq_zero_of_span_range_eq_top`: when
   `hodgeTateMaps j ρL γ₀ k` is finite-dimensional over `PadicAlgCl p`, vanishing of
   `hodgeTateJump j ρL γ₀ k` forces vanishing of `hodgeTateJump j ρ γ k` for every compatible `γ`
-  when every vector of `V` lies in the image of an eventually equivariant semilinear map from `L`.
+  when the images of eventually equivariant semilinear maps from `L` span `V` over `K`.
 * `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero`: when `Set.range j ∈ 𝓝 1`, uniform
-  finiteness of the union of Hodge–Tate jump supports across all `γ : K →ₐ[O] ℂ_[p]` via eventually
-  equivariant semilinear maps from a source `L` whose space of semilinear maps
-  `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is finite-dimensional over `ℂ_[p]`.
+  finiteness of the union of Hodge–Tate jump supports across all `γ : K →ₐ[O] ℂ_[p]` when the
+  images of eventually equivariant semilinear maps from a source `L` (whose space of semilinear maps
+  `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is finite-dimensional over `ℂ_[p]`) span `V` over `K`.
 * `PadicComplex.exists_bound_of_hodgeTateJump_ne_zero`: all weights with nonzero jump lie in
   `[-a, a]` for some `a : ℕ`.
 * `PadicComplex.finite_setOf_exists_hodgeTateJump_ne_zero_family_of_finite`: finiteness of the
@@ -135,31 +135,42 @@ variable {O K L V : Type*} [CommSemiring O] [CommSemiring K]
   [AddCommMonoid L] [Module O L] [AddCommMonoid V] [Module K V]
 
 /-- If `hodgeTateMaps j ρL γ₀ k` is finite-dimensional over `PadicAlgCl p`,
-`γ : K →+* ℂ_[p]` is compatible with `γ₀ : O →+* ℂ_[p]` via `φ : O →+* K`, and every vector of `V`
-lies in the image of an eventually equivariant `φ`-semilinear map from `L`, then
+`γ : K →+* ℂ_[p]` is compatible with `γ₀ : O →+* ℂ_[p]` via `φ : O →+* K`, and the ranges of
+eventually equivariant `φ`-semilinear maps from `L` span `V` over `K`, then
 `hodgeTateJump j ρL γ₀ k = 0` forces `hodgeTateJump j ρ γ k = 0`. -/
-theorem hodgeTateJump_eq_zero_of_forall_mem_range_pullback {φ : O →+* K} {γ₀ : O →+* ℂ_[p]}
+theorem hodgeTateJump_eq_zero_of_span_range_eq_top {φ : O →+* K} {γ₀ : O →+* ℂ_[p]}
     {γ : K →+* ℂ_[p]} [RingHomCompTriple φ γ γ₀] {ρL : Representation O Γ L}
     {ρ : Representation K Γ V} {k : ℤ} [Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL γ₀ k)]
-    (hfac : ∀ v : V, ∃ u : L →ₛₗ[φ] V,
-      (∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)) ∧ v ∈ Set.range u)
+    (hspan : Submodule.span K
+      (⋃ (u : L →ₛₗ[φ] V) (_ : ∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)),
+        Set.range u) = ⊤)
     (hk : hodgeTateJump j ρL γ₀ k = 0) : hodgeTateJump j ρ γ k = 0 := by
   have hbotL : hodgeTateMaps j ρL γ₀ k = ⊥ := (hodgeTateJump_eq_zero_iff k).mp hk
-  have hbotV : hodgeTateMaps j ρ γ k = ⊥ := eq_bot_iff.mpr fun f hf ↦ LinearMap.ext fun v ↦ by
-    obtain ⟨u, hu_eq, y, rfl⟩ := hfac v
-    exact (hodgeTateMaps.pull_eq_zero_iff k u hu_eq ⟨f, hf⟩).mp
-      (Subtype.ext <| by simpa [hbotL] using (hodgeTateMaps.pull k u hu_eq ⟨f, hf⟩).property) y
+  have hbotV : hodgeTateMaps j ρ γ k = ⊥ := eq_bot_iff.mpr fun f hf ↦ by
+    have hker : Submodule.span K
+        (⋃ (u : L →ₛₗ[φ] V) (_ : ∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)),
+          Set.range u) ≤ LinearMap.ker f := by
+      refine Submodule.span_le.mpr ?_
+      rintro v hv
+      simp only [Set.mem_iUnion, Set.mem_range] at hv
+      obtain ⟨u, hu_eq, y, rfl⟩ := hv
+      exact (hodgeTateMaps.pull_eq_zero_iff k u hu_eq ⟨f, hf⟩).mp
+        (Subtype.ext <| by simpa [hbotL] using (hodgeTateMaps.pull k u hu_eq ⟨f, hf⟩).property) y
+    rw [hspan, top_le_iff] at hker
+    exact LinearMap.ker_eq_top.mp hker
   rw [hodgeTateJump_def, hbotV, finrank_bot]
 
 /-- If `Set.range j ∈ 𝓝 1`, `L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p]` is finite-dimensional over `ℂ_[p]`,
-and every vector of `V` lies in the image of an eventually equivariant `algebraMap O K`-semilinear
-map from `L`, then the union of the Hodge–Tate jump supports of `ρ` across all `γ : K →ₐ[O] ℂ_[p]`
-is finite. -/
+and the ranges of eventually equivariant `algebraMap O K`-semilinear maps from `L` span `V` over
+`K`, then the union of the Hodge–Tate jump supports of `ρ` across all `γ : K →ₐ[O] ℂ_[p]` is
+finite. -/
 theorem finite_setOf_exists_hodgeTateJump_ne_zero [Algebra O K] [Algebra O ℂ_[p]]
     {ρL : Representation O Γ L} {ρ : Representation K Γ V} (hj : Set.range j ∈ 𝓝 1)
     [Module.Finite ℂ_[p] (L →ₛₗ[algebraMap O ℂ_[p]] ℂ_[p])]
-    (hfac : ∀ v : V, ∃ u : L →ₛₗ[algebraMap O K] V,
-      (∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)) ∧ v ∈ Set.range u) :
+    (hspan : Submodule.span K
+      (⋃ (u : L →ₛₗ[algebraMap O K] V)
+        (_ : ∀ y : L, ∀ᶠ g in comap j (𝓝 1), u (ρL g y) = ρ g (u y)),
+        Set.range u) = ⊤) :
     {k : ℤ | ∃ γ : K →ₐ[O] ℂ_[p], hodgeTateJump j ρ γ.toRingHom k ≠ 0}.Finite := by
   refine (finite_support_hodgeTateJump (ρ := ρL) (γ := algebraMap O ℂ_[p]) hj).subset ?_
   rintro k ⟨γ, hk⟩
@@ -167,7 +178,7 @@ theorem finite_setOf_exists_hodgeTateJump_ne_zero [Algebra O K] [Algebra O ℂ_[
     ⟨γ.comp_algebraMap_of_tower O⟩
   have : Module.Finite (PadicAlgCl p) (hodgeTateMaps j ρL (algebraMap O ℂ_[p]) k) :=
     finite_hodgeTateMaps hj k
-  exact fun h0 ↦ hk (hodgeTateJump_eq_zero_of_forall_mem_range_pullback hfac h0)
+  exact fun h0 ↦ hk (hodgeTateJump_eq_zero_of_span_range_eq_top hspan h0)
 
 end UniformJumpBounds
 
