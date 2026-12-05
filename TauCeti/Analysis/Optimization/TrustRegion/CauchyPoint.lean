@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The Cauchy point of a trust-region subproblem
@@ -34,8 +36,8 @@ The main results are
   part of the ray along `-g` inside the trust region;
 * `TauCeti.norm_cauchyPoint_le` and `TauCeti.trModel_cauchyPoint_le`: for `Δ ≥ 0`, the Cauchy
   point lies in the trust region and decreases the model by at least `cauchyBound`;
-* `TauCeti.trModel_le_of_isMinOn`: hence, for `Δ ≥ 0`, so does every minimizer of the model on the
-  closed ball of radius `Δ`;
+* `TauCeti.trModel_le_of_isMinOn`: hence, for `Δ ≥ 0`, every point at which the model attains
+  its minimum over the closed ball of radius `Δ` also satisfies the decrease bound `cauchyBound`;
 * `TauCeti.cauchyBound_pos` and `TauCeti.le_cauchyBound_of_norm_le`: the bound `cauchyBound` is
   positive for a gradient of positive norm and a positive radius, and bounded below uniformly in
   model Hessians of bounded norm, which is how it enters global convergence proofs.
@@ -90,21 +92,6 @@ private theorem trModel_neg_smul_self (g : E) (B : E →L[ℝ] E) (s : ℝ) :
   rw [trModel_smul, real_inner_self_eq_norm_sq]
   ring
 
-/-- The curvature of the model along `g` is bounded by `‖B‖ * ‖g‖ ^ 2`. -/
-private theorem abs_inner_apply_self_le (g : E) (B : E →L[ℝ] E) :
-    |⟪g, B g⟫_ℝ| ≤ ‖B‖ * ‖g‖ ^ 2 :=
-  calc |⟪g, B g⟫_ℝ| ≤ ‖g‖ * ‖B g‖ := abs_real_inner_le_norm g (B g)
-    _ ≤ ‖g‖ * (‖B‖ * ‖g‖) := by gcongr; exact B.le_opNorm g
-    _ = ‖B‖ * ‖g‖ ^ 2 := by ring
-
-/-- A step `-τ • g` with `0 ≤ τ ≤ Δ / ‖g‖` lies in the trust region of radius `Δ ≥ 0`. -/
-private theorem norm_neg_smul_self_le {g : E} {τ Δ : ℝ} (hΔ : 0 ≤ Δ) (hτ : 0 ≤ τ)
-    (h : τ ≤ Δ / ‖g‖) : ‖-τ • g‖ ≤ Δ := by
-  rw [norm_smul, norm_neg, Real.norm_of_nonneg hτ]
-  rcases (norm_nonneg g).eq_or_lt with hg | hg
-  · simpa [← hg] using hΔ
-  · exact (le_div_iff₀ hg).1 h
-
 /-! ### The Cauchy point -/
 
 /-- The Cauchy point of the trust-region subproblem with gradient `g`, model Hessian `B` and
@@ -144,11 +131,7 @@ theorem cauchyPoint_of_nonneg_of_inner_pos {g : E} {B : E →L[ℝ] E} {Δ : ℝ
   rw [cauchyPoint_of_inner_pos Δ h]
   rcases hΔ.eq_or_lt with rfl | hΔ
   · rw [zero_div, mul_zero, min_eq_left (div_nonneg (sq_nonneg _) h.le)]
-  have hg : 0 < ‖g‖ := by
-    by_contra hg
-    have := (le_abs_self _).trans (abs_inner_apply_self_le g B)
-    rw [le_antisymm (not_lt.1 hg) (norm_nonneg g)] at this
-    linarith
+  have hg : 0 < ‖g‖ := (norm_nonneg g).lt_of_ne' fun hz ↦ h.ne' (inner_eq_zero_of_left (B g) hz)
   rw [min_mul_of_nonneg _ _ (by positivity), one_mul, min_comm]
   congr 3
   field_simp
@@ -157,7 +140,8 @@ theorem cauchyPoint_of_nonneg_of_inner_pos {g : E} {B : E →L[ℝ] E} {Δ : ℝ
 @[simp] theorem cauchyPoint_zero_left (B : E →L[ℝ] E) (Δ : ℝ) : cauchyPoint 0 B Δ = 0 := by
   simp [cauchyPoint]
 
-/-- The Cauchy point for the zero model Hessian is the boundary point `-(Δ / ‖g‖) • g`. -/
+/-- The Cauchy point for the zero model Hessian is `-(Δ / ‖g‖) • g`, which lies on the boundary
+of the trust region when `‖g‖ ≠ 0` and `Δ ≥ 0`. -/
 @[simp] theorem cauchyPoint_zero_hessian (g : E) (Δ : ℝ) :
     cauchyPoint g 0 Δ = -(Δ / ‖g‖) • g :=
   cauchyPoint_of_inner_nonpos Δ (by simp)
@@ -171,10 +155,11 @@ theorem norm_cauchyPoint_le (g : E) (B : E →L[ℝ] E) {Δ : ℝ} (hΔ : 0 ≤ 
     ‖cauchyPoint g B Δ‖ ≤ Δ := by
   rcases le_or_gt ⟪g, B g⟫_ℝ 0 with hq | hq
   · rw [cauchyPoint_of_inner_nonpos Δ hq]
-    exact norm_neg_smul_self_le hΔ (by positivity) le_rfl
+    exact norm_smul_le_of_norm_le_div hΔ (by rw [norm_neg, Real.norm_of_nonneg (by positivity)])
   · rw [cauchyPoint_of_nonneg_of_inner_pos hΔ hq]
-    exact norm_neg_smul_self_le hΔ (le_min (by positivity) (div_nonneg (sq_nonneg _) hq.le))
-      (min_le_left _ _)
+    refine norm_smul_le_of_norm_le_div hΔ ?_
+    rw [norm_neg, Real.norm_of_nonneg (le_min (by positivity) (div_nonneg (sq_nonneg _) hq.le))]
+    exact min_le_left _ _
 
 /-- For a nonnegative radius `Δ`, the Cauchy point lies in the trust region and on the ray
 along `-g`. -/
@@ -199,8 +184,7 @@ theorem isMinOn_trModel_cauchyPoint (g : E) (B : E →L[ℝ] E) {Δ : ℝ} (hΔ 
   rw [trModel_neg_smul_self]
   rcases (norm_nonneg g).eq_or_lt with hg | hg
   · -- A gradient of norm zero has zero curvature, so the model vanishes along the ray.
-    have hq : ⟪g, B g⟫_ℝ = 0 := abs_nonpos_iff.1 <|
-      (abs_inner_apply_self_le g B).trans_eq (by simp [← hg])
+    have hq : ⟪g, B g⟫_ℝ = 0 := inner_eq_zero_of_left (B g) hg.symm
     rw [cauchyPoint_of_inner_nonpos Δ hq.le, trModel_neg_smul_self, ← hg, hq]
     simp
   have ht' : t ≤ Δ / ‖g‖ := (le_div_iff₀ hg).2 hp
@@ -321,7 +305,7 @@ section InnerProductSpace
 variable [InnerProductSpace ℝ E]
 
 /-- For `0 ≤ Δ` with `Δ * ⟪g, B g⟫ ≤ ‖g‖ ^ 3`, the model decreases by at least `‖g‖ / 2 * Δ` at
-the boundary point `-(Δ / ‖g‖) • g`. -/
+the step `-(Δ / ‖g‖) • g`, which lies on the boundary of the trust region when `‖g‖ ≠ 0`. -/
 private theorem trModel_neg_div_smul_self_le {g : E} (B : E →L[ℝ] E) {Δ : ℝ}
     (hΔ : 0 ≤ Δ) (hq : Δ * ⟪g, B g⟫_ℝ ≤ ‖g‖ ^ 3) :
     trModel g B (-(Δ / ‖g‖) • g) ≤ -(‖g‖ / 2 * Δ) := by
@@ -337,17 +321,16 @@ See Nocedal and Wright, *Numerical Optimization*, 2nd ed., Lemma 4.3. -/
 theorem trModel_cauchyPoint_le (g : E) (B : E →L[ℝ] E) {Δ : ℝ} (hΔ : 0 ≤ Δ) :
     trModel g B (cauchyPoint g B Δ) ≤ -cauchyBound g B Δ := by
   rcases le_or_gt ⟪g, B g⟫_ℝ 0 with hq | hq
-  · -- Nonpositive curvature: the Cauchy point is on the boundary.
+  · -- Nonpositive curvature: the Cauchy point is `-(Δ / ‖g‖) • g`, on the boundary if `‖g‖ ≠ 0`.
     rw [cauchyPoint_of_inner_nonpos Δ hq]
     exact (trModel_neg_div_smul_self_le B hΔ
       ((mul_nonpos_of_nonneg_of_nonpos hΔ hq).trans (by positivity))).trans
       (neg_le_neg (cauchyBound_le g B Δ))
-  have hqB : ⟪g, B g⟫_ℝ ≤ ‖B‖ * ‖g‖ ^ 2 := (le_abs_self _).trans (abs_inner_apply_self_le g B)
+  have hqB : ⟪g, B g⟫_ℝ ≤ ‖B‖ * ‖g‖ ^ 2 := by
+    simpa [real_inner_comm] using le_of_abs_le (B.abs_re_inner_map_self_le_opNorm g)
   have hB : 0 < ‖B‖ := pos_of_mul_pos_left (hq.trans_le hqB) (by positivity)
-  have hg : 0 < ‖g‖ := by
-    by_contra hg
-    rw [le_antisymm (not_lt.1 hg) (norm_nonneg g)] at hqB
-    linarith
+  have hg : 0 < ‖g‖ :=
+    (norm_nonneg g).lt_of_ne' fun hz ↦ hq.ne' (inner_eq_zero_of_left (B g) hz)
   rw [cauchyPoint_of_nonneg_of_inner_pos hΔ hq]
   rcases le_total (Δ / ‖g‖) (‖g‖ ^ 2 / ⟪g, B g⟫_ℝ) with hb | hi
   · -- The minimizer of the model along `-g` lies outside the ball, or on its boundary.
@@ -368,11 +351,12 @@ theorem trModel_cauchyPoint_le (g : E) (B : E →L[ℝ] E) {Δ : ℝ} (hΔ : 0 �
     nlinarith [mul_le_mul_of_nonneg_left hqB (by positivity : (0 : ℝ) ≤ ‖g‖ ^ 2)]
   linarith
 
-/-- An exact minimizer of the trust-region model on the closed ball of radius `Δ ≥ 0`, that is,
-a point at which `trModel g B` satisfies `IsMinOn` on `closedBall 0 Δ`, decreases the model by
-at least `cauchyBound g B Δ`, since the Cauchy point lies in that ball. This is the
-exact-minimizer clause of Nocedal and Wright, *Numerical Optimization*, 2nd ed., §4.2,
-Theorem 4.4. -/
+/-- For `Δ ≥ 0`, if `trModel g B` attains at `p` its minimum over `closedBall 0 Δ`
+(`IsMinOn`), then `trModel g B p` is at most `-cauchyBound g B Δ`, the same decrease bound as for
+the Cauchy point, since the Cauchy point lies in that ball. `IsMinOn` does not require
+`‖p‖ ≤ Δ`; the special case of a feasible exact minimizer `p` of the subproblem, one with
+`‖p‖ ≤ Δ`, is the exact-minimizer clause of Nocedal and Wright, *Numerical Optimization*, 2nd ed.,
+§4.2, Theorem 4.4. -/
 theorem trModel_le_of_isMinOn {g : E} {B : E →L[ℝ] E} {Δ : ℝ} {p : E} (hΔ : 0 ≤ Δ)
     (hp : IsMinOn (trModel g B) (closedBall 0 Δ) p) :
     trModel g B p ≤ -cauchyBound g B Δ :=
