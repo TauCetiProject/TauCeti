@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orthonormal.CalibratedFrame
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ExternalProduct
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Prod
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -182,24 +183,6 @@ theorem norm_externalProduct_of_finrank_le_left [FiniteDimensional ℝ E] (φ : 
 
 section CalibratedFrame
 
-/-- A form of comass at most one has absolute value at most one on vectors of norm at most one. -/
-private theorem abs_apply_le_one_of_norm_le_one {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1)
-    {v : Fin k → E} (hv : ∀ i, ‖v i‖ ≤ 1) : |φ v| ≤ 1 := by
-  simpa using (φ.le_opNorm v).trans <| (mul_le_of_le_one_left (by positivity) hφ).trans <|
-    Finset.prod_le_one₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ hv i
-
-/-- If a form of comass at most one takes a value of absolute value one on vectors of norm at most
-one, they are all unit vectors. -/
-private theorem norm_eq_one_of_abs_apply_eq_one {φ : E [⋀^Fin k]→L[ℝ] ℝ} (hφ : ‖φ‖ ≤ 1)
-    {v : Fin k → E} (hv : ∀ i, ‖v i‖ ≤ 1) (h : |φ v| = 1) (i : Fin k) : ‖v i‖ = 1 := by
-  refine le_antisymm (hv i) ?_
-  calc 1 = |φ v| := h.symm
-    _ ≤ ∏ i, ‖v i‖ := by
-      simpa using (φ.le_opNorm v).trans (mul_le_of_le_one_left (by positivity) hφ)
-    _ ≤ ‖v i‖ := by
-      simpa using Finset.prod_le_prod_of_subset_of_le_one₀ (Finset.subset_univ {i})
-        (fun i' _ ↦ norm_nonneg (v i')) fun i' _ _ ↦ hv i'
-
 /-- A frame `τ` of unit vectors of `E ⊕ F` on which `φ` and `ψ`, of comass at most one, satisfy
 `|φ v| |ψ w| = 1` for the first components `v` of its first `k` vectors and the second components
 `w` of its last `l` vectors is the product frame `((v₁, 0), …, (v_k, 0), (0, w₁), …, (0, w_l))`. -/
@@ -215,13 +198,13 @@ private theorem append_toLp_eq_of_abs_mul_abs_eq_one {φ : E [⋀^Fin k]→L[ℝ
   -- Both values are at most one, as the components have norm at most one.
   have hv1 (i : Fin k) : ‖v i‖ ≤ 1 := WithLp.norm_fst_le (x := τ _) |>.trans (hτ _).le
   have hw1 (j : Fin l) : ‖w j‖ ≤ 1 := WithLp.norm_snd_le (x := τ _) |>.trans (hτ _).le
-  have hφv := abs_apply_le_one_of_norm_le_one hφ hv1
-  have hψw := abs_apply_le_one_of_norm_le_one hψ hw1
+  have hφv : |φ v| ≤ 1 := by simpa using norm_apply_le_one_of_norm_le_one hφ hv1
+  have hψw : |ψ w| ≤ 1 := by simpa using norm_apply_le_one_of_norm_le_one hψ hw1
   -- So every bound is an equality: the components `v i` and `w j` are unit vectors.
   have hφ1 : |φ v| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
   have hψ1 : |ψ w| = 1 := by nlinarith [abs_nonneg (φ v), abs_nonneg (ψ w)]
-  have hvn := norm_eq_one_of_abs_apply_eq_one hφ hv1 hφ1
-  have hwn := norm_eq_one_of_abs_apply_eq_one hψ hw1 hψ1
+  have hvn := norm_eq_one_of_norm_apply_eq_one hφ hv1 (by rwa [Real.norm_eq_abs])
+  have hwn := norm_eq_one_of_norm_apply_eq_one hψ hw1 (by rwa [Real.norm_eq_abs])
   -- Hence the other components vanish, as `‖x‖² = ‖x.fst‖² + ‖x.snd‖²`.
   refine ⟨hφ1, hψ1, funext fun m ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) m⟩
   · have h := WithLp.prod_norm_sq_eq_of_L2 (τ (Fin.castAdd l i))
