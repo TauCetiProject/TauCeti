@@ -172,7 +172,7 @@ theorem separatingLeft_of_isUnit_toMatrix₂ {R M ι : Type*} [CommRing R] [AddC
   have hvec : (σ ∘ b.equivFun u) ᵥ* toMatrix₂ b b B = 0 := by
     ext j
     have h := dotProduct_toMatrix₂_mulVec b b B (b.equivFun u) (Pi.single j 1)
-    simpa [hu, vecMul_apply, eq_comm] using h
+    simpa [hu, vecMul_apply] using h
   have hzero := vecMul_injective_of_isUnit hB (hvec.trans (zero_vecMul _).symm)
   exact b.repr.injective (Finsupp.ext fun i ↦ hσ (by simpa using congrFun hzero i))
 
