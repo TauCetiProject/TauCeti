@@ -32,6 +32,15 @@ holds for the area of the class of a pseudoholomorphic sphere
 pseudoholomorphic sphere has positive area. In particular, if `form` integrates to zero over every
 sphere, every pseudoholomorphic sphere is constant.
 
+The area of a sphere is computed in the affine coordinate `z = x + iy` of the Riemann sphere, whose
+complement `{∞}` is a null set: the density `form(∂ₓu, ∂ᵧu)` of `u^* form` there is integrable
+over the plane (`TauCeti.SmoothTwoForm.integrable_eval₂_mfderiv_coe`), and its planar integral is
+the area `∫_{S²} u^* form` (`TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`),
+for any two-form on any manifold. For a closed two-form on a compact manifold it is therefore the
+area of the class `u_*[S²]` (`TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`). This is how
+the area of the class of a sphere is read off from a plane, such as a bubble of Gromov compactness,
+which the sphere extends.
+
 Precomposing a smooth sphere `v` with a smooth map `f` of the Riemann sphere to itself multiplies
 its area by the mapping degree of `f` (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`),
 by the degree formula `∫ f^* β = deg(f) ∫ β` applied to `β = v^* form`. For a holomorphic `f` the
@@ -53,6 +62,9 @@ moreover the total area is positive, exactly one is not constant
 * `TauCeti.SmoothTwoForm.Tames.sphereIntegral_nonneg`,
   `TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`: for a taming form the class of a
   pseudoholomorphic sphere has nonnegative area, zero exactly when the sphere is constant.
+* `TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`,
+  `TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`: the area of a sphere, and of its class,
+  is the planar integral of its area density in the affine coordinate.
 * `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`: the area of `v ∘ f` is the degree of
   `f` times the area of `v`.
 * `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`,
@@ -153,6 +165,66 @@ theorem sphereIntegral_comp_eq_degree_mul (hform : form.IsClosed) {v : OnePoint 
     ← integralTopForm_mpullback_eq_sphereIntegral hform hv, ← SmoothForm.coe_mpullback,
     ← SmoothForm.coe_mpullback]
   exact integralTopForm_mpullback_comp_eq_degree_mul _ _ hf hf.continuous.isProperMap hv form
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
+/-- In the affine coordinate `z` of the Riemann sphere, the pullback `u^* form` of a two-form along
+a smooth map `u : OnePoint ℂ → X` takes the value `form(∂ₓu, ∂ᵧu)` on the tangent vectors
+`![1, i]`. -/
+private theorem mpullback_apply_coe_one_I (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) (z : ℂ) :
+    (SmoothForm.mpullback u hu form).val (z : OnePoint ℂ) ![(1 : ℂ), Complex.I] =
+      form.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) := by
+  simp only [SmoothForm.coe_mpullback, mpullback_apply, SmoothBundleForm.eval₂_apply]
+  congr 1
+  funext i
+  fin_cases i <;> simp
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
+/-- The pullback of a two-form along a smooth map of the Riemann sphere is an integrable top
+form. -/
+private theorem integrableTopForm_mpullback (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    IntegrableTopForm (SmoothForm.mpullback u hu form).val :=
+  (SmoothForm.mpullback u hu form).isSmoothForm.integrableTopForm
+    (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _))
+    Complex.basisOneI
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
+/-- **The area density of a sphere in the affine coordinate is integrable.** For a two-form `form`
+on a manifold `X` and a smooth map `u : OnePoint ℂ → X`, the density
+`z ↦ form(∂ₓu, ∂ᵧu)` of `u^* form` in the affine coordinate `z = x + iy` of the Riemann sphere is
+integrable over the plane. -/
+theorem integrable_eval₂_mfderiv_coe (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    MeasureTheory.Integrable fun z : ℂ ↦
+      form.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) := by
+  simpa only [mpullback_apply_coe_one_I hu] using
+    OnePoint.integrable_apply_coe (integrableTopForm_mpullback (form := form) hu)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
+/-- **The area of a sphere in the affine coordinate.** For a two-form `form` on a manifold `X`
+and a smooth map `u : OnePoint ℂ → X`, the integral of `u^* form` over the Riemann sphere, with the
+orientation of its complex structure, is the planar integral of its density `form(∂ₓu, ∂ᵧu)` in
+the affine coordinate `z = x + iy`. -/
+theorem integralTopForm_mpullback_eq_integral_eval₂ (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+      (mpullback 𝓘(ℝ, ℂ) I u form.val) =
+      ∫ z : ℂ, form.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ))
+        (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) := by
+  rw [← SmoothForm.coe_mpullback u hu form,
+    OnePoint.integralTopForm_eq_integral_apply_coe (integrableTopForm_mpullback hu)]
+  simp only [mpullback_apply_coe_one_I hu]
+
+/-- **The area of the class of a sphere is the planar integral of its area density.** For a closed
+two-form `form` on a compact boundaryless manifold `X` and a smooth map `u : OnePoint ℂ → X`, the
+integral of `form` over the class `u_*[S²] ∈ π₂(X, u ∞)` is the integral over the plane of the
+density `form(∂ₓu, ∂ᵧu)` of `u` in the affine coordinate `z = x + iy` of the Riemann sphere. -/
+theorem sphereIntegral_eq_integral_eval₂ (hform : form.IsClosed)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) :
+    sphereIntegral form.val (u OnePoint.infty)
+        (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      ∫ z : ℂ, form.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ))
+        (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) :=
+  (integralTopForm_mpullback_eq_sphereIntegral hform hu).symm.trans
+    (integralTopForm_mpullback_eq_integral_eval₂ hu)
 
 end SmoothTwoForm
 
