@@ -68,7 +68,8 @@ characteristic is taken to be `1`. The same holds for
   region of the finger keep their corners, except that the inside of the finger and the region
   beyond the `β`-arc gain two each.
 * `TauCeti.HeegaardRegionSystem.cornerCount_fingerMove_inl_add_inr_zero`: the two pieces of the
-  region of the finger have together two corners more than it.
+  region of the finger have together two corners more than it, and two more for each of `R'` and
+  `S` that is that region.
 * `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom.isNiceAwayFrom_fingerMove_iff` and
   `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom.isNice_fingerMove_iff`: when a finger move keeps
   a diagram nice away from the region the finger enters, and when it makes it nice; and their
