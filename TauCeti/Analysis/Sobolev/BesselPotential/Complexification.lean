@@ -34,7 +34,11 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
 * `BesselPotentialSpace.norm_le_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is bounded by
   the sup norm of the continuous representative of `w`;
 * `BesselPotentialSpace.inner_inclusionLp_eq_integral_inner`: the complex `L²` inner product of
-  complexified real fields is the integral of their real inner product.
+  complexified real fields is the integral of their real inner product;
+* `BesselPotentialSpace.toZeroAtInfty_sub_eq_complexificationOfReal`: the difference of two
+  elements representing real fields `U` and `V` represents `U - V`;
+* `BesselPotentialSpace.exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal`: for
+  `s > dim E / 2 + 1`, the derivative of `U` is bounded by a constant times the `Hˢ` norm.
 -/
 
 public section
@@ -132,5 +136,38 @@ theorem inner_inclusionLp_eq_integral_inner (hs : (finrank ℝ E : ℝ) < 2 * s)
   refine integral_congr_ae ?_
   filter_upwards [hf, coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw] with x h₁ h₂
   rw [h₁, h₂, inner_complexificationOfRealₗᵢ]
+
+/-- If the continuous representatives of `w, w' ∈ Hˢ` are the complexifications of real fields
+`U` and `V`, then that of `w - w'` is the complexification of `U - V`. -/
+theorem toZeroAtInfty_sub_eq_complexificationOfReal (hs : (finrank ℝ E : ℝ) < 2 * s)
+    {w' : H^{s}(E, WithLp 2 (Complexification X))} {V : E → X}
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x))
+    (hw' : ∀ x, toZeroAtInfty hs w' x = complexificationOfRealₗᵢ X (V x)) (x : E) :
+    toZeroAtInfty hs (w - w') x = complexificationOfRealₗᵢ X ((U - V) x) := by
+  rw [map_sub, sub_apply, hw, hw', Pi.sub_apply, map_sub]
+
+/-- **The quantitative embedding of `Hˢ` into `C¹` for real fields.** For `s > dim E / 2 + 1`
+there is a constant `C` such that every real field `U` whose complexification is the continuous
+representative of `w ∈ Hˢ` has `‖DU(x)‖ ≤ C ‖w‖_{Hˢ}` at every point. -/
+theorem exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ {w : H^{s}(E, WithLp 2 (Complexification X))} {U : E → X},
+      (∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ X (U x)) →
+      ∀ x, ‖fderiv ℝ U x‖ ≤ C * ‖w‖ := by
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_iteratedFDeriv_toZeroAtInfty_le
+    (F := WithLp 2 (Complexification X)) (k := 1) (by push_cast; linarith)
+  refine ⟨C, hC₀, fun {w U} hw x ↦ ?_⟩
+  have hU : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal _ (by push_cast; linarith) hw
+  -- The derivative of the representative is that of `U` followed by the complexification.
+  have hd : HasFDerivAt (fun y ↦ complexificationOfRealₗᵢ X (U y))
+      ((complexificationOfRealₗᵢ X).toContinuousLinearMap.comp (fderiv ℝ U x)) x :=
+    (complexificationOfRealₗᵢ X).toContinuousLinearMap.hasFDerivAt.comp x
+      ((hU.differentiable one_ne_zero) x).hasFDerivAt
+  have hrep : ⇑(toZeroAtInfty (by linarith) w) = fun y ↦ complexificationOfRealₗᵢ X (U y) :=
+    funext hw
+  have h := hC w 1 le_rfl x
+  rwa [norm_iteratedFDeriv_one, hrep, hd.fderiv,
+    LinearIsometry.norm_toContinuousLinearMap_comp] at h
 
 end BesselPotentialSpace
