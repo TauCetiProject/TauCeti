@@ -47,6 +47,9 @@ formulas then follow from the corresponding formulas for a line bundle intersect
 For signed divisors without a common component, sum the local-length formula over pairs of
 prime components with their integer coefficients
 (`Chow.classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mul_length`).
+An effective Weil divisor `Y` meets a prime divisor that is not one of its components trivially
+exactly when the two are disjoint
+(`Chow.classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff`).
 
 ## References
 
@@ -246,5 +249,28 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_eq_sum_residueDegree_mu
   rw [classIntersectionNumber_comm (LineBundleClass.primeDivisorClass q),
     classIntersectionNumber_primeDivisorClass_eq_finsum_residueDegree_mul_length k hX hpq,
     mul_assoc]
+
+
+/-- **Prime divisors meeting an effective divisor trivially.** On an integral locally factorial
+projective scheme of dimension at most two over a field, let `Y` be an effective Weil divisor and
+`C` a prime divisor that is not a component of `Y`. Then `Y · C = 0` exactly when `C` is disjoint
+from every component of `Y`. Otherwise `Y · C > 0`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_eq_zero_iff
+    [IsIntegral X] [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+    (hX : topologicalKrullDim X ≤ 2) {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y)
+    {p : CodimensionOnePoint X} (hp : p ∉ Y.support) :
+    classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X Y).toMul
+        (LineBundleClass.primeDivisorClass p) = 0 ↔
+      ∀ ξ ∈ Y.support, closure {(ξ : X)} ∩ closure {(p : X)} = ∅ := by
+  have hne {ξ : CodimensionOnePoint X} (hξ : ξ ∈ Y.support) : ξ ≠ p :=
+    fun h ↦ hp (h ▸ hξ)
+  rw [classIntersectionNumber_weilToLineBundleClassHom_left k hX, Finsupp.sum,
+    Finset.sum_eq_zero_iff_of_nonneg fun ξ hξ ↦ mul_nonneg (hY₀ ξ)
+      (classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hX (hne hξ))]
+  refine forall₂_congr fun ξ hξ ↦ ?_
+  rw [mul_eq_zero, or_iff_right (Finsupp.mem_support_iff.mp hξ), ← Set.not_nonempty_iff_eq_empty,
+    ← classIntersectionNumber_primeDivisorClass_pos_iff k hX (hne hξ), not_lt]
+  exact ⟨le_of_eq, fun h ↦ h.antisymm
+    (classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hX (hne hξ))⟩
 
 end TauCeti.AlgebraicGeometry.Chow
