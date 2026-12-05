@@ -56,12 +56,11 @@ theorem subsingleton_tensorProduct_origin :
   let := (evalRingHom (0 : K)).toAlgebra
   refine subsingleton_of_zero_eq_one ?_
   have hX : (algebraMap K[X] (TensorProduct K[X] (LaurentPolynomial K) K)) X = 0 := by
-    rw [Algebra.TensorProduct.algebraMap_apply', RingHom.algebraMap_toAlgebra, coe_evalRingHom,
-      eval_X, TensorProduct.tmul_zero]
+    simp [Algebra.TensorProduct.algebraMap_apply', RingHom.algebraMap_toAlgebra,
+      -Algebra.TensorProduct.algebraMap_apply]
   have hu : IsUnit ((algebraMap K[X] (TensorProduct K[X] (LaurentPolynomial K) K)) X) := by
-    rw [IsScalarTower.algebraMap_apply K[X] (LaurentPolynomial K), algebraMap_eq_toLaurent,
-      toLaurent_X]
-    exact (isUnit_T 1).map _
+    simpa using (isUnit_T 1).map
+      (algebraMap (LaurentPolynomial K) (TensorProduct K[X] (LaurentPolynomial K) K))
   rw [hX] at hu
   exact isUnit_zero_iff.mp hu
 
@@ -91,8 +90,8 @@ theorem ker_pullbackSnd_gmToAffineLine_origin_ne_comap [Nontrivial K] :
   rw [ker_pullbackSnd_gmToAffineLine_origin K, ker_gmToAffineLine K,
     Scheme.IdealSheafData.comap_bot]
   intro h
-  obtain ⟨x⟩ : Nonempty (PrimeSpectrum K) := inferInstance
-  -- `x` lies in the support of `⊥`, which is all of `Spec K`, but not in that of `⊤`
-  exact (h ▸ trivial : x ∈ (⊤ : (Spec (.of K)).IdealSheafData).support)
+  -- the support of `⊥` is all of the nonempty `Spec K`, while that of `⊤` is empty
+  simpa using
+    congrArg (fun I : (Spec (.of K)).IdealSheafData ↦ (I.support : Set (Spec (.of K)))) h.symm
 
 end TauCeti.AlgebraicGeometry.FlatBaseChangeExamples
