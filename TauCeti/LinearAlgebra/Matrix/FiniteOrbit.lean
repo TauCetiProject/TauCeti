@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.MulVec
 
 /-!
@@ -54,11 +55,11 @@ variable {ι R K : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [IsDomain R
   [Algebra R K] [FaithfulSMul R K]
 
 /-- For a matrix `M` over an integral domain `R`, a nonzero vector fixed by `M` exists iff
-`det (1 - M) = 0`. -/
+`det (1 - M) = 0`: the case `μ = 1` of `Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul`. -/
 theorem exists_ne_zero_mulVec_eq_self_iff_det_one_sub_eq_zero (M : Matrix ι ι R) :
     (∃ v : ι → R, v ≠ 0 ∧ M *ᵥ v = v) ↔ (1 - M).det = 0 := by
-  rw [← exists_mulVec_eq_zero_iff]
-  simp only [sub_mulVec, one_mulVec, sub_eq_zero, eq_comm]
+  simpa [Polynomial.IsRoot.def, eval_charpoly] using
+    (isRoot_charpoly_iff_exists_mulVec_eq_smul (A := M) (μ := 1)).symm
 
 /-- For a matrix `B` over an integral domain `R` inside a field `K`, a nonzero vector over `R`
 fixed by `B` exists iff `1` is an eigenvalue of `B` in `K`. -/
