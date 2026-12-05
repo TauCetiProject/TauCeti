@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.IdealLattice
+public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 public import TauCeti.NumberTheory.ModularForms.LevelOne.MultiplierModularEquation
 
 /-!
