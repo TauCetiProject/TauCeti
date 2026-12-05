@@ -451,7 +451,7 @@ theorem exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph {p : ℝ≥0∞} 
   have hL : (Omega : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
     hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin
   obtain ⟨D, -, hD⟩ := exists_norm_le_of_norm_iteratedGradient_succ_le_add_of_isCompactOperator
-    (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+    (isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
       (W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := p) hL hΩ) 1)
     C₀
   exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩

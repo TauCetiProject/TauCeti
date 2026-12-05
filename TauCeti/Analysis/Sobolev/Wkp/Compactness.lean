@@ -38,7 +38,7 @@ Rellich theorem.
 
 * `TauCeti.Wkp.isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL`: the
   componentwise compactness criterion.
-* `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL`: higher-order
+* `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue`: higher-order
   compactness from first-order compactness.
 * `TauCeti.Wkp.isCompactOperator_toOrderL_of_isCompactOperator_lowerOrderL` and
   `TauCeti.Wkp.isCompactOperator_valueL_of_isCompactOperator_lowerOrderL`: compactness of
@@ -117,7 +117,7 @@ theorem isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL
 /-- **Higher-order Rellich compactness from first-order compactness.** If the value map
 `W^{1,p}(Ω) → Lᵖ(Ω)` is compact, then forgetting the highest weak derivative is a compact operator
 `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k`. -/
-theorem isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+theorem isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
     (h : IsCompactOperator (W1p.value (mu := mu) (Omega := Omega) (p := p))) :
     ∀ k : ℕ, IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k) := by
   intro k

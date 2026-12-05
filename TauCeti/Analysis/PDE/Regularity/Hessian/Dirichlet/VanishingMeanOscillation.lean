@@ -134,7 +134,7 @@ private theorem isCompactOperator_valueL_of_hasC11GraphBoundary {Omega : Opens E
     (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary) :
     IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Omega) (p := p) 2) :=
   isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
-    (isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+    (isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
       (W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := p)
         (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ) 1)
 
