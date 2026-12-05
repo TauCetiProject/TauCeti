@@ -53,15 +53,19 @@ the `1/p`-th power of the measure of the ball times `(card ι)² B`
 
 The iterated derivatives of order at most `k` of a compactly supported `C^k` function are in every
 `Lᵖ`, also when evaluated on fixed directions (`ContDiff.memLp_iteratedFDeriv_of_hasCompactSupport`,
-`ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport`), and those of sums, differences and
-constant multiples of `C^k` functions are in `Lᵖ` when those of the functions are
+`ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport`). On a proper space, those of a `C^k`
+function are in every `Lᵖ` of a measure restricted to a bounded set of finite measure
+(`ContDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top`), and those of sums,
+differences and constant multiples of `C^k` functions are in `Lᵖ` when those of the functions are
 (`ContDiff.memLp_iteratedFDeriv_add`, `ContDiff.memLp_iteratedFDeriv_sub`,
 `MeasureTheory.MemLp.iteratedFDeriv_const_smul`). For a continuous bilinear map `B`,
 the Leibniz rule and Hölder's inequality bound the `Lᵖ` norm of `D^k (B (u, v))` by a binomial sum
 of products of `Lᵠ` norms of `D^i u` and `Lʳ` norms of `D^(k-i) v`
 (`ContinuousLinearMap.eLpNorm_iteratedFDeriv_le_of_bilinear`). The derivative of the `k`-th
 derivative has the `Lᵖ` norm of the `(k + 1)`-th derivative, for any function and any measure
-(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), and the zeroth
+(`TauCeti.eLpNorm_fderiv_iteratedFDeriv`, `TauCeti.lpNorm_fderiv_iteratedFDeriv`), so the
+derivatives of a directional derivative `y ↦ Df(y) v` are in `Lᵖ` with those of `f`
+(`MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply`), and the zeroth
 derivative has the `Lᵖ` norm of the function and lies in `Lᵖ`, or is integrable, exactly when
 the function does (`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
 `TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`).
@@ -295,6 +299,25 @@ theorem ContDiff.memLp_iteratedFDeriv_apply_of_hasCompactSupport (hn : n ≤ N)
 
 end CompactSupport
 
+section BoundedSet
+
+open MeasureTheory
+open scoped ENNReal
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {N : WithTop ℕ∞} {n : ℕ} {u : E → F}
+
+/-- On a proper space, the iterated derivatives of order at most `N` of a `C^N` function are in
+every `Lᵖ` of a measure restricted to a bounded set of finite measure, without requiring the set
+to be measurable. -/
+theorem ContDiff.memLp_iteratedFDeriv_restrict_of_isBounded_of_measure_ne_top (hn : n ≤ N)
+    (hu : ContDiff 𝕜 N u) {T : Set E} (hT : Bornology.IsBounded T) (hμT : μ T ≠ ∞) (p : ℝ≥0∞) :
+    MemLp (iteratedFDeriv 𝕜 n u) p (μ.restrict T) :=
+  (hu.continuous_iteratedFDeriv hn).memLp_restrict_of_isBounded_of_measure_ne_top hT hμT p
+
+end BoundedSet
+
 section Algebra
 
 open MeasureTheory
@@ -388,6 +411,22 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
   rw [h]
   exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
     L.toLinearEquiv.map_zero).symm
+
+/-- The `n`-th derivative of a directional derivative `y ↦ Df(y) v` is in `Lᵖ` when the
+`(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is. -/
+theorem _root_.MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply {f : E → F} {n : ℕ}
+    {p : ENNReal} {μ : Measure E} (hfm : MemLp (iteratedFDeriv 𝕜 (n + 1) f) p μ)
+    (hf : ContDiff 𝕜 (n + 1) f) (v : E) :
+    MemLp (iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v)) p μ := by
+  -- `Dⁿ (y ↦ Df(y) v)` is `Dⁿ (Df)` followed by evaluation at `v`.
+  set A := ContinuousLinearMap.apply 𝕜 F v
+  have hD : iteratedFDeriv 𝕜 n (fun y ↦ fderiv 𝕜 f y v) =
+      fun x ↦ A.compContinuousMultilinearMap (iteratedFDeriv 𝕜 n (fderiv 𝕜 f) x) := by
+    funext x
+    exact A.iteratedFDeriv_comp_left (hf.fderiv_right le_rfl).contDiffAt le_rfl
+  rw [hD]
+  exact (ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin n ↦ E) (E →L[𝕜] F) F
+    A).comp_memLp' (memLp_iteratedFDeriv_fderiv_iff.2 hfm)
 
 end TauCeti
 

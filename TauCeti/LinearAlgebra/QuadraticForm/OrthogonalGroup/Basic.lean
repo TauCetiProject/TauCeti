@@ -1453,7 +1453,7 @@ not two, on a nonzero finite-dimensional space. On the zero space the two groups
 theorem index_specialOrthogonalWithin [Nontrivial V] (hQ : Q.Nondegenerate) :
     (specialOrthogonalWithin Q).index = 2 := by
   rw [specialOrthogonalWithin, Subgroup.index_ker, range_orthogonalDet hQ,
-    card_rootsOfUnity_two (NeZero.ne 2)]
+    card_rootsOfUnity_two_eq_two_iff.2 (NeZero.ne 2)]
 
 end DetField
 

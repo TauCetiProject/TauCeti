@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.FixedPoints.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Seamed path spaces
@@ -27,6 +28,10 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 * `TauCeti.SeamedPath.ofPath`, `TauCeti.SeamedPath.toPath`: a path from `x` to `φ x` is a
   `φ`-seamed path, and conversely.
 * `TauCeti.SeamedPath.const`: the constant path at a fixed point of `φ`.
+* `TauCeti.SeamedPath.continuousFamily`: the continuous family of seamed paths of a jointly
+  continuous map with the seam relation.
+* `TauCeti.SeamedPath.ofContinuousFamily`: the path of seamed paths between two given seamed
+  paths of a jointly continuous map on the square with the seam relation.
 * `TauCeti.SeamedPath.map`: the map of seamed path spaces induced by a map `g` intertwining two
   seams, `g ∘ φ = ψ ∘ g`.
 
@@ -38,6 +43,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
   loops.
 * `TauCeti.SeamedPath.symmHomeomorph`: reversing paths identifies the `φ`-seamed paths with the
   `φ⁻¹`-seamed paths, for a homeomorphism `φ`.
+* `TauCeti.SeamedPath.homotopic_of_continuous_square`: a jointly continuous square of seamed paths
+  with fixed ends is a homotopy of paths of seamed paths.
 
 ## References
 
@@ -192,6 +199,58 @@ theorem coe_idHomeomorph (γ : SeamedPath (id : X → X)) : (idHomeomorph X γ).
 @[simp]
 theorem coe_idHomeomorph_symm (γ : ClosedUnitPath X) : ((idHomeomorph X).symm γ).val = γ.val :=
   (rfl)
+
+/-! ### Continuous families -/
+
+/-- The continuous family of seamed paths `y ↦ F (y, ·)` of a jointly continuous map `F` with the
+seam relation `F (y, 1) = φ (F (y, 0))`. -/
+def continuousFamily {Y : Type*} [TopologicalSpace Y] (F : Y × I → X) (hF : Continuous F)
+    (hseam : ∀ y, F (y, 1) = φ (F (y, 0))) : C(Y, SeamedPath φ) where
+  toFun y := ⟨⟨fun t ↦ F (y, t), hF.comp (continuous_const.prodMk continuous_id)⟩, hseam y⟩
+  continuous_toFun :=
+    (ContinuousMap.continuous_of_continuous_uncurry
+      (fun y ↦ (⟨fun t ↦ F (y, t), hF.comp (continuous_const.prodMk continuous_id)⟩ : C(I, X)))
+      hF).subtype_mk _
+
+@[simp]
+theorem continuousFamily_apply {Y : Type*} [TopologicalSpace Y] (F : Y × I → X)
+    (hF : Continuous F) (hseam : ∀ y, F (y, 1) = φ (F (y, 0))) (y : Y) (t : I) :
+    (continuousFamily F hF hseam y).val t = F (y, t) :=
+  (rfl)
+
+/-- The path `s ↦ F (s, ·)` from `γ` to `γ₀` in the space of `φ`-seamed paths given by a jointly
+continuous map `F` on `[0, 1] × [0, 1]` with the seam relation `F (s, 1) = φ (F (s, 0))`, which
+restricts to `γ` on `{0} × [0, 1]` and to `γ₀` on `{1} × [0, 1]`. This is the seamed form of
+`Path.ofContinuousFamily`. -/
+def ofContinuousFamily {γ γ₀ : SeamedPath φ} (F : I × I → X) (hF : Continuous F)
+    (hseam : ∀ s, F (s, 1) = φ (F (s, 0))) (h₀ : ∀ t, F (0, t) = γ.val t)
+    (h₁ : ∀ t, F (1, t) = γ₀.val t) : Path γ γ₀ where
+  toContinuousMap := continuousFamily F hF hseam
+  source' := SeamedPath.ext fun t ↦ (continuousFamily_apply F hF hseam 0 t).trans (h₀ t)
+  target' := SeamedPath.ext fun t ↦ (continuousFamily_apply F hF hseam 1 t).trans (h₁ t)
+
+@[simp]
+theorem ofContinuousFamily_apply {γ γ₀ : SeamedPath φ} (F : I × I → X) (hF : Continuous F)
+    (hseam : ∀ s, F (s, 1) = φ (F (s, 0))) (h₀ : ∀ t, F (0, t) = γ.val t)
+    (h₁ : ∀ t, F (1, t) = γ₀.val t) (s t : I) :
+    (ofContinuousFamily F hF hseam h₀ h₁ s).val t = F (s, t) :=
+  (rfl)
+
+/-- **A square of seamed paths is a homotopy.** Two paths `p`, `q` of `φ`-seamed paths from `γ`
+to `γ₀` are homotopic when a jointly continuous family `K (a, s)` of `φ`-seamed paths joins them,
+with ends `γ` and `γ₀` for every `a`. This is the seamed form of
+`Path.homotopic_of_continuous_square`. -/
+theorem homotopic_of_continuous_square {γ γ₀ : SeamedPath φ} {p q : Path γ γ₀}
+    (K : (I × I) × I → X) (hK : Continuous K) (hseam : ∀ x, K (x, 1) = φ (K (x, 0)))
+    (hp : ∀ s t, K ((0, s), t) = (p s).val t) (hq : ∀ s t, K ((1, s), t) = (q s).val t)
+    (h₀ : ∀ a t, K ((a, 0), t) = γ.val t) (h₁ : ∀ a t, K ((a, 1), t) = γ₀.val t) :
+    p.Homotopic q :=
+  Path.homotopic_of_continuous_square (continuousFamily K hK hseam)
+    (continuousFamily K hK hseam).continuous
+    (fun s ↦ SeamedPath.ext fun t ↦ by simpa using hp s t)
+    (fun s ↦ SeamedPath.ext fun t ↦ by simpa using hq s t)
+    (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₀ a t)
+    (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₁ a t)
 
 /-! ### Functoriality -/
 
