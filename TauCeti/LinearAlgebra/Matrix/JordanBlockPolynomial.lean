@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
-public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.FieldTheory.Minpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock
 import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Polynomial.HasseDeriv
@@ -99,7 +100,7 @@ theorem jetToeplitz_apply [DivisionSemiring K] (k : ℕ) (c : ℕ → K) (i j : 
 
 /-- **Polynomials at a Jordan block.** Over a field of characteristic zero, `p(J_k(μ))` is the
 Toeplitz matrix of the derivatives `p⁽ʲ⁾(μ)`, divided by `j!`. -/
-theorem aeval_jordanBlock [Field K] [CharZero K] (k : ℕ) (μ : K) (p : K[X]) :
+theorem aeval_jordanBlock [Semifield K] [CharZero K] (k : ℕ) (μ : K) (p : K[X]) :
     aeval (jordanBlock k μ) p = jetToeplitz k (fun j ↦ (derivative^[j] p).eval μ) := by
   ext i j
   rw [aeval_jordanBlock_apply_hasseDeriv, jetToeplitz_apply]
@@ -109,34 +110,39 @@ theorem aeval_jordanBlock [Field K] [CharZero K] (k : ℕ) (μ : K) (p : K[X]) :
   · rfl
 
 /-- The index of `μ` for a square matrix `A`: the multiplicity of `μ` as a root of the minimal
-polynomial of `A`. It is `0` when `μ` is not an eigenvalue. -/
-noncomputable def jordanIndex [Field K] {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n K) (μ : K) : ℕ :=
-  (minpoly K A).rootMultiplicity μ
+polynomial of `A`. It is `0` when `μ` is not a root of the minimal polynomial. -/
+noncomputable def jordanIndex [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) (μ : R) : ℕ :=
+  (minpoly R A).rootMultiplicity μ
 
 /-- The index is the root multiplicity in the minimal polynomial. -/
-theorem jordanIndex_def [Field K] {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n K)
-    (μ : K) : jordanIndex A μ = (minpoly K A).rootMultiplicity μ :=
+theorem jordanIndex_def [CommRing R] {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n R)
+    (μ : R) : jordanIndex A μ = (minpoly R A).rootMultiplicity μ :=
   (rfl)
 
 /-- The minimal polynomial of the Jordan block `J_k(μ)` is `(X - μ)ᵏ`. -/
-theorem minpoly_jordanBlock [Field K] (k : ℕ) (μ : K) :
-    minpoly K (jordanBlock k μ) = (X - C μ) ^ k := by
-  have hN : jordanBlock k μ - algebraMap K (Matrix (Fin k) (Fin k) K) μ = superdiagonalShift k := by
+theorem minpoly_jordanBlock [CommRing R] (k : ℕ) (μ : R) :
+    minpoly R (jordanBlock k μ) = (X - C μ) ^ k := by
+  have hN : jordanBlock k μ - algebraMap R (Matrix (Fin k) (Fin k) R) μ = superdiagonalShift k := by
     rw [jordanBlock_eq_diagonal_add_superdiagonalShift, algebraMap_eq_diagonal]
     exact add_sub_cancel_left _ _
-  have haeval (m : ℕ) : aeval (jordanBlock k μ) ((X - C μ) ^ m) = superdiagonalShift k ^ m := by
-    rw [map_pow, map_sub, aeval_X, aeval_C, hN]
-  have hint : IsIntegral K (jordanBlock k μ) := IsIntegral.of_finite K _
-  obtain ⟨m, hmk, hm⟩ := (dvd_prime_pow (prime_X_sub_C μ) k).1
-    (minpoly.dvd K _ (by rw [haeval, superdiagonalShift_pow_self]))
-  have hmin := eq_of_monic_of_associated (minpoly.monic hint) ((monic_X_sub_C μ).pow m) hm
-  have hkm : k ≤ m := not_lt.1 fun hlt ↦ superdiagonalShift_pow_ne_zero (A := K) hlt
-    (by rw [← haeval, ← hmin]; exact minpoly.aeval K _)
-  rw [hmin, le_antisymm hmk hkm]
+  refine (minpoly.unique' _ _ ((monic_X_sub_C μ).pow k)
+    (by rw [map_pow, map_sub, aeval_X, aeval_C, hN, superdiagonalShift_pow_self]) fun q hq ↦
+      or_iff_not_imp_right.2 fun hq0 ↦ taylor_injective μ ?_).symm
+  have hqk : (taylor μ q).degree < k := by
+    rw [degree_taylor]
+    exact hq.trans_le (degree_le_of_natDegree_le (natDegree_pow_le_of_le k
+      (natDegree_X_sub_C_le μ))) |>.trans_le (by rw [mul_one])
+  ext j
+  rw [map_zero, coeff_zero]
+  by_cases hj : j < k
+  · have h := congrFun (congrFun (not_not.1 hq0) ⟨0, by omega⟩) ⟨j, hj⟩
+    rwa [aeval_jordanBlock_apply_hasseDeriv, ite_eq_left (Fin.mk_le_mk.2 (Nat.zero_le j)),
+      Nat.sub_zero, ← taylor_coeff] at h
+  · exact coeff_eq_zero_of_degree_lt (hqk.trans_le (by exact_mod_cast not_lt.1 hj))
 
 /-- The index of `μ` for the Jordan block `J_k(μ)` is `k`. -/
-@[simp] theorem jordanIndex_jordanBlock [Field K] (k : ℕ) (μ : K) :
+@[simp] theorem jordanIndex_jordanBlock [CommRing R] [Nontrivial R] (k : ℕ) (μ : R) :
     jordanIndex (jordanBlock k μ) μ = k := by
   rw [jordanIndex_def, minpoly_jordanBlock, rootMultiplicity_X_sub_C_pow]
 
