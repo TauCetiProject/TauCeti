@@ -37,6 +37,10 @@ counting rotation orbits on `X(𝔽_p)`.
 
 ## Main results
 
+* `TauCeti.traceOrder_pos`: over a finite ring the trace order is positive.
+* `TauCeti.markoffHurwitzRotationMatrix_two_pow` and
+  `TauCeti.markoffHurwitzRotationMatrix_neg_two_pow`: the closed-form powers of the rotation
+  matrix at the repeated-root traces `±2`.
 * `TauCeti.traceOrder_dvd_iff_pow_eq_one`: the trace order divides `n` exactly when the `n`-th
   power of the rotation matrix is the identity.
 * `TauCeti.traceOrder_eq_orderOf`: for `a² ≠ 4`, the trace order is the order of a root of
@@ -87,6 +91,12 @@ theorem markoffHurwitzRotationMatrix_pow_traceOrder (a : R) :
     markoffHurwitzRotationMatrix a ^ traceOrder a = 1 :=
   pow_orderOf_eq_one _
 
+/-- Over a finite ring the trace order is positive: the rotation matrix has determinant one, so it
+is a unit of the finite matrix monoid. -/
+theorem traceOrder_pos [Finite R] (a : R) : 0 < traceOrder a :=
+  ((Matrix.isUnit_iff_isUnit_det _).2
+    (by rw [det_markoffHurwitzRotationMatrix]; exact isUnit_one)).isOfFinOrder.orderOf_pos
+
 /-- The trace order is unchanged under an injective ring homomorphism. -/
 theorem traceOrder_map (f : R →+* S) (hf : Injective f) (a : R) :
     traceOrder (f a) = traceOrder a := by
@@ -95,7 +105,7 @@ theorem traceOrder_map (f : R →+* S) (hf : Injective f) (a : R) :
     (Matrix.map_injective hf) _
 
 /-- The powers of the rotation matrix of trace `2`: `!![1 - n, n; -n, 1 + n]`. -/
-private theorem markoffHurwitzRotationMatrix_two_pow (n : ℕ) :
+theorem markoffHurwitzRotationMatrix_two_pow (n : ℕ) :
     markoffHurwitzRotationMatrix (2 : R) ^ n = !![1 - (n : R), n; -n, 1 + n] := by
   induction n with
   | zero => ext i j; fin_cases i <;> fin_cases j <;> simp
@@ -105,7 +115,7 @@ private theorem markoffHurwitzRotationMatrix_two_pow (n : ℕ) :
     fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- The powers of the rotation matrix of trace `-2`: `(-1)ⁿ • !![1 - n, -n; n, 1 + n]`. -/
-private theorem markoffHurwitzRotationMatrix_neg_two_pow (n : ℕ) :
+theorem markoffHurwitzRotationMatrix_neg_two_pow (n : ℕ) :
     markoffHurwitzRotationMatrix (-2 : R) ^ n = (-1 : R) ^ n • !![1 - (n : R), -n; n, 1 + n] := by
   induction n with
   | zero => ext i j; fin_cases i <;> fin_cases j <;> simp
@@ -250,7 +260,7 @@ theorem markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff {a : K} (ha : a ^ 2 
     {v : Fin 2 → K} (hv : v ≠ 0) {n : ℕ} :
     markoffHurwitzRotationMatrix a ^ n *ᵥ v = v ↔ markoffHurwitzRotationMatrix a ^ n = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, one_mulVec]⟩
-  obtain ⟨b, c, rfl⟩ : ∃ b c, v = ![b, c] := ⟨v 0, v 1, by ext j; fin_cases j <;> rfl⟩
+  obtain ⟨b, c, rfl⟩ : ∃ b c, v = ![b, c] := ⟨v 0, v 1, (FinVec.etaExpand_eq v).symm⟩
   -- The power also fixes the image of `v` under the rotation matrix.
   have hM : markoffHurwitzRotationMatrix a ^ n *ᵥ ![c, a * c - b] = ![c, a * c - b] := by
     rw [← markoffHurwitzRotationMatrix_mulVec_vecCons, mulVec_mulVec, ← pow_succ, pow_succ',
@@ -276,12 +286,7 @@ exactly `traceOrder (c * x i)` under the rotation about `i`. -/
 theorem minimalPeriod_markoffHurwitzRotation {c : K} {i : Fin 3} {x : Fin 3 → K}
     (ha : (c * x i) ^ 2 ≠ 4) (hx : x (i + 1) ≠ 0 ∨ x (i + 2) ≠ 0) :
     minimalPeriod (markoffHurwitzRotation c i) x = traceOrder (c * x i) := by
-  have hv : ![x (i + 1), x (i + 2)] ≠ 0 := by
-    intro h
-    have h₁ := congrFun h 0
-    have h₂ := congrFun h 1
-    simp only [Fin.isValue, cons_val_zero, cons_val_one, Pi.zero_apply] at h₁ h₂
-    tauto
+  have hv : ![x (i + 1), x (i + 2)] ≠ 0 := by simpa [or_iff_not_imp_left] using hx
   refine eq_of_forall_dvd fun n ↦ ?_
   rw [← isPeriodicPt_iff_minimalPeriod_dvd, isPeriodicPt_markoffHurwitzRotation_iff,
     markoffHurwitzRotationMatrix_pow_mulVec_eq_self_iff ha hv, traceOrder_dvd_iff_pow_eq_one]
@@ -300,11 +305,7 @@ theorem minimalPeriod_markoffHurwitzRotation_of_mem_markoffHurwitzConic {c : K} 
     rw [mem_markoffHurwitzSet, Finset.prod_eq_zero (Finset.mem_univ (i + 1)) h₁,
       ← Equiv.sum_comp (Equiv.addLeft i)] at hX
     simpa [Fin.sum_univ_three, h₁, h₂] using hX
-  refine hx0 (funext fun j ↦ ?_)
-  obtain rfl | hj := eq_or_ne j i
-  · exact hi
-  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
-  exacts [h₁, h₂]
+  exact hx0 (funext_fin_three i hi h₁ h₂)
 
 end Field
 

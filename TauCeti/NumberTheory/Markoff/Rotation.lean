@@ -250,11 +250,7 @@ theorem isPeriodicPt_markoffHurwitzRotation_iff {c : R} {i : Fin 3} {n : ℕ} {x
   have h₁ := congrFun h 0
   have h₂ := congrFun h 1
   simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one] at h₁ h₂
-  funext j
-  obtain rfl | hj := eq_or_ne j i
-  · exact markoffHurwitzRotation_pow_apply_self c j x n
-  obtain rfl | rfl := eq_add_one_or_eq_add_two_fin_three hj
-  exacts [h₁, h₂]
+  exact funext_fin_three i (markoffHurwitzRotation_pow_apply_self c i x n) h₁ h₂
 
 /-- If `μ` is a root of `X² - a X + 1`, then `(1, μ)` is an eigenvector of the rotation matrix
 with eigenvalue `μ`. -/
