@@ -34,9 +34,9 @@ is (`LinearPMap.isFredholm_evenToOddPart`), and its kernel is identified, throug
 projection, with the even part `ker D ∩ E⁺` of the kernel of `D`
 (`LinearPMap.kerEvenToOddPartEquiv`).
 
-For self-adjoint `D` on a Hilbert space the cokernel of `D⁺` is the odd part of the kernel, which
-gives the index formula `index D⁺ = dim (ker D ∩ E⁺) - dim (ker D ∩ E⁻)`; this is in
-`TauCeti.Analysis.InnerProductSpace.LinearPMap.EvenToOdd`.
+For self-adjoint `D` with closed range on a Hilbert space the cokernel of `D⁺` is the odd part of
+the kernel, which gives the index formula `index D⁺ = dim (ker D ∩ E⁺) - dim (ker D ∩ E⁻)`; this
+is in `TauCeti.Analysis.InnerProductSpace.LinearPMap.EvenToOdd`.
 
 ## Main declarations
 
