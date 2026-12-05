@@ -22,14 +22,14 @@ the same model, carrying a nondegenerate metric `g'` of class `C^l` with `ι^* g
 the `C^0`-inextendibility of the Schwarzschild spacetime are stated in these terms, and the
 regularity `l` of the extended metric is part of the statement.
 
-On a finite-dimensional model, an extension of a manifold without boundary is a local
-diffeomorphism, so its image is open; it preserves the signature, and the connectedness of the
-target forces the same signature everywhere on it. A proper open subset of a manifold, with the
-restricted metric, extends to the whole manifold, and extensions compose with isometric smooth
-embeddings. An extension whose target is cut down to an open subset containing its image, but
-not contained in it, is again an extension. Since a higher regularity of the extended metric is a
-stronger requirement on the extension, `C^l`-inextendibility implies `C^{l'}`-inextendibility for
-`l ≤ l'`.
+On a finite-dimensional model, an extension preserves the signature, and the connectedness of
+the target forces the same signature everywhere on it; an extension of a manifold without
+boundary is moreover a local diffeomorphism, so its image is open. A proper open subset of a
+manifold, with the restricted metric, extends to the whole manifold, and extensions compose with
+isometric smooth embeddings. An extension whose target is cut down to an open subset containing
+its image, but not contained in it, is again an extension. Since a higher regularity of the
+extended metric is a stronger requirement on the extension, `C^l`-inextendibility implies
+`C^{l'}`-inextendibility for `l ≤ l'`.
 
 The main result reduces inextendibility to second-countable targets: a connected,
 second-countable manifold without boundary is `C^l`-inextendible as soon as it has no `C^l`
@@ -49,9 +49,9 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsInextendible.mono`: `C^l`-inextendibility implies `C^{l'}`-inextendibility for `l ≤ l'`.
 * `IsExtension.isLocalDiffeomorph`, `IsExtension.isOpen_range`: an extension of a manifold
   without boundary with finite-dimensional model is a local diffeomorphism with open image.
-* `IsExtension.signature_apply`, `IsExtension.signature_eq`: an extension preserves the
-  signature, and the extended metric has the signature of `g` at every point of a connected
-  target.
+* `IsExtension.signature_apply`, `IsExtension.signature_eq`: an extension with
+  finite-dimensional model preserves the signature, and the extended metric has the signature
+  of `g` at every point of a connected target.
 * `isExtension_subtypeVal`, `not_isInextendible_restrictOpenTangentSpace`: a proper open subset,
   with the restricted metric, extends to the ambient manifold, so it is not inextendible when the
   ambient manifold is connected and Hausdorff.
@@ -160,7 +160,32 @@ theorem codRestrict (h : g.IsExtension g' ι) (V : Opens M') (hιV : ∀ x, ι x
 
 section FiniteDimensional
 
-variable [FiniteDimensional ℝ E] [BoundarylessManifold I M]
+variable [FiniteDimensional ℝ E]
+
+/-- An extension with finite-dimensional model preserves the signature of the metric. -/
+theorem signature_apply (h : g.IsExtension g' ι) (x : M) : g'.signature (ι x) = g.signature x := by
+  -- The differential of `ι` at `x` is a linear isometry from `g x` onto `g' (ι x)`.
+  let e := LinearMap.linearEquivOfInjective
+    (mfderiv I I ι x : TangentSpace I x →ₗ[ℝ] TangentSpace I (ι x))
+    (h.isSmoothEmbedding.isImmersion.mfderiv_injective (by simp) x) rfl
+  have hQ : (g x).toBilinForm.toQuadraticMap =
+      (g' (ι x)).toBilinForm.toQuadraticMap.comp (e : _ →ₗ[ℝ] _) := by
+    ext v
+    exact (h.apply_mfderiv x v v).symm
+  have hequiv : QuadraticMap.Equivalent (g' (ι x)).toBilinForm.toQuadraticMap
+      (g x).toBilinForm.toQuadraticMap :=
+    hQ ▸ ⟨QuadraticMap.isometryEquivOfCompLinearEquiv _ e⟩
+  ext
+  · rw [signature_fst, signature_fst, hequiv.sigPos_eq]
+  · rw [signature_snd, signature_snd, hequiv.sigNeg_eq]
+
+/-- On a preconnected extension with finite-dimensional model, the extended metric has, at every
+point, the signature of the original metric. -/
+theorem signature_eq [PreconnectedSpace M'] (h : g.IsExtension g' ι) (y : M') (x : M) :
+    g'.signature y = g.signature x := by
+  rw [g'.signature_eq y (ι x), h.signature_apply x]
+
+variable [BoundarylessManifold I M]
 
 /-- An extension of a manifold without boundary with finite-dimensional model is a local
 diffeomorphism. -/
@@ -170,30 +195,6 @@ theorem isLocalDiffeomorph (h : g.IsExtension g' ι) : IsLocalDiffeomorph I I �
 /-- An extension of a manifold without boundary with finite-dimensional model has open image. -/
 theorem isOpen_range (h : g.IsExtension g' ι) : IsOpen (range ι) :=
   h.isLocalDiffeomorph.isOpen_range
-
-/-- An extension of a manifold without boundary with finite-dimensional model preserves the
-signature of the metric. -/
-theorem signature_apply (h : g.IsExtension g' ι) (x : M) : g'.signature (ι x) = g.signature x := by
-  -- The differential of `ι` at `x` is a linear isometry from `g x` onto `g' (ι x)`.
-  let e := (h.isLocalDiffeomorph x).mfderivToContinuousLinearEquiv (by simp)
-  have he (v : TangentSpace I x) : e v = mfderiv I I ι x v := by
-    rw [← ContinuousLinearEquiv.coe_coe, IsLocalDiffeomorphAt.mfderivToContinuousLinearEquiv_coe]
-  have hQ : (g x).toBilinForm.toQuadraticMap =
-      (g' (ι x)).toBilinForm.toQuadraticMap.comp (e.toLinearEquiv : _ →ₗ[ℝ] _) := by
-    ext v
-    simp [he, h.apply_mfderiv]
-  have hequiv : QuadraticMap.Equivalent (g' (ι x)).toBilinForm.toQuadraticMap
-      (g x).toBilinForm.toQuadraticMap :=
-    hQ ▸ ⟨QuadraticMap.isometryEquivOfCompLinearEquiv _ e.toLinearEquiv⟩
-  ext
-  · rw [signature_fst, signature_fst, hequiv.sigPos_eq]
-  · rw [signature_snd, signature_snd, hequiv.sigNeg_eq]
-
-/-- On a preconnected extension of a manifold without boundary with finite-dimensional model, the
-extended metric has, at every point, the signature of the original metric. -/
-theorem signature_eq [PreconnectedSpace M'] (h : g.IsExtension g' ι) (y : M') (x : M) :
-    g'.signature y = g.signature x := by
-  rw [g'.signature_eq y (ι x), h.signature_apply x]
 
 /-- **Extensions compose with isometric embeddings.** If `ι` is an extension of `(M, g)` into
 `(M', g')`, with `M` without boundary and modelled on a finite-dimensional space, and
