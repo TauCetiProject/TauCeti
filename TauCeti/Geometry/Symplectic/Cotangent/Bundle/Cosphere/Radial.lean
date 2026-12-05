@@ -391,7 +391,7 @@ theorem pullbackQuotientOrientation_cosphereRadial_liouvilleForm
       isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).val z ≠ 0 ∧
       RoughForm.ker (SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).val z = D' z) :
-    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation hD
+    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) hD
         ((SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N)).quotientOrientation
             hDs' hk' hβ) =
@@ -413,7 +413,7 @@ theorem pullbackQuotientOrientation_cosphereRadial_neg_liouvilleForm
       isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).val z ≠ 0 ∧
       RoughForm.ker (SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).val z = D' z) :
-    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation hD
+    h.cosphereRadial.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) hD
         ((SmoothForm.mpullback (Subtype.val : cosphereBundle J N → CotangentBundle J N)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N)).quotientOrientation
             hDs' hk' hβ) =

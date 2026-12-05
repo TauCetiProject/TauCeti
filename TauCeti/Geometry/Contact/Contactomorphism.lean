@@ -324,7 +324,8 @@ theorem preservesCoorientation_iff_pullbackQuotientOrientation_eq [FiniteDimensi
     (hα : ∀ x, α.val x ≠ 0 ∧ RoughForm.ker α.val x = D x)
     (hβ : ∀ y, β.val y ≠ 0 ∧ RoughForm.ker β.val y = D' y) :
     e.PreservesCoorientation α β ↔
-      e.isLocalDiffeomorph.pullbackQuotientOrientation hD (β.quotientOrientation hDs' hk' hβ) =
+      e.isLocalDiffeomorph.pullbackQuotientOrientation (by simp) hD
+          (β.quotientOrientation hDs' hk' hβ) =
         α.quotientOrientation hDs hk hα := by
   rw [preservesCoorientation_iff_pullbackCoorientation_eq hD hα hβ, funext_iff, funext_iff]
   refine forall_congr' fun x ↦ ?_

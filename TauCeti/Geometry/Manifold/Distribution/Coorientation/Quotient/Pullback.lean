@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.Distribution.Quotient.Dual.Naturality
 /-!
 # Pulling orientations of the quotient line back along local diffeomorphisms
 
-Let `f : M → N` be a smooth local diffeomorphism, for instance a diffeomorphism or the inclusion
+Let `f : M → N` be a local diffeomorphism, for instance a diffeomorphism or the inclusion
 of an open subset, let `D'` be a smooth hyperplane field on `N`, and let `D = f^* D'`, with
 `D x = (df_x)⁻¹ (D' (f x))`. At each point the differential induces an isomorphism of quotient
 lines `T_x M ⧸ D x ≃ T_(f x) N ⧸ D' (f x)`, `[v] ↦ [df_x v]`
@@ -88,54 +88,55 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsLocalDiffeomorph
 
+variable {n : WithTop ℕ∞}
+
 /-- The **pullback of fibre orientations** of the quotient lines `TN ⧸ D'` along a local
 diffeomorphism `f` with `D = f^* D'`: at `x`, the orientation of `T_x M ⧸ D x` obtained by
 transporting `o' (f x)` back along the isomorphism `[v] ↦ [df_x v]` of quotient lines
 (`IsLocalDiffeomorphAt.mfderivQuotientEquiv`). -/
-def pullbackQuotientOrientation (hf : IsLocalDiffeomorph I J ∞ f)
+def pullbackQuotientOrientation (hf : IsLocalDiffeomorph I J n f) (hn : n ≠ 0)
     (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (o' : Π y : N, Orientation ℝ (TangentSpace J y ⧸ D' y) (Fin 1)) (x : M) :
     Orientation ℝ (TangentSpace I x ⧸ D x) (Fin 1) :=
-  Orientation.map (Fin 1) ((hf x).mfderivQuotientEquiv (by simp) (hD x).symm).symm (o' (f x))
+  Orientation.map (Fin 1) ((hf x).mfderivQuotientEquiv hn (hD x).symm).symm (o' (f x))
 
 /-- Unfolding `IsLocalDiffeomorph.pullbackQuotientOrientation`. -/
-theorem pullbackQuotientOrientation_apply (hf : IsLocalDiffeomorph I J ∞ f)
+theorem pullbackQuotientOrientation_apply (hf : IsLocalDiffeomorph I J n f) (hn : n ≠ 0)
     (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (o' : Π y : N, Orientation ℝ (TangentSpace J y ⧸ D' y) (Fin 1)) (x : M) :
-    hf.pullbackQuotientOrientation hD o' x =
-      Orientation.map (Fin 1) ((hf x).mfderivQuotientEquiv (by simp) (hD x).symm).symm
-        (o' (f x)) :=
+    hf.pullbackQuotientOrientation hn hD o' x =
+      Orientation.map (Fin 1) ((hf x).mfderivQuotientEquiv hn (hD x).symm).symm (o' (f x)) :=
   (rfl)
 
 /-- **The pulled-back orientation on bases.** A basis `b` of the quotient line at `f x` has the
 orientation `o' (f x)` exactly when its image under the inverse of `[v] ↦ [df_x v]` has the
 pulled-back orientation. -/
-theorem orientation_map_eq_pullbackQuotientOrientation_iff (hf : IsLocalDiffeomorph I J ∞ f)
-    (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
+theorem orientation_map_eq_pullbackQuotientOrientation_iff (hf : IsLocalDiffeomorph I J n f)
+    (hn : n ≠ 0) (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (o' : Π y : N, Orientation ℝ (TangentSpace J y ⧸ D' y) (Fin 1)) {x : M}
     (b : Basis (Fin 1) ℝ (TangentSpace J (f x) ⧸ D' (f x))) :
-    (b.map ((hf x).mfderivQuotientEquiv (by simp) (hD x).symm).symm).orientation =
-        hf.pullbackQuotientOrientation hD o' x ↔ b.orientation = o' (f x) := by
+    (b.map ((hf x).mfderivQuotientEquiv hn (hD x).symm).symm).orientation =
+        hf.pullbackQuotientOrientation hn hD o' x ↔ b.orientation = o' (f x) := by
   rw [Basis.orientation_map, pullbackQuotientOrientation_apply]
   exact (Orientation.map (Fin 1) _).injective.eq_iff
 
 /-- The pullback of the opposite fibre orientations is the opposite of the pullback. -/
 @[simp]
-theorem pullbackQuotientOrientation_neg (hf : IsLocalDiffeomorph I J ∞ f)
+theorem pullbackQuotientOrientation_neg (hf : IsLocalDiffeomorph I J n f) (hn : n ≠ 0)
     (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (o' : Π y : N, Orientation ℝ (TangentSpace J y ⧸ D' y) (Fin 1)) :
-    hf.pullbackQuotientOrientation hD (-o') = -hf.pullbackQuotientOrientation hD o' :=
+    hf.pullbackQuotientOrientation hn hD (-o') = -hf.pullbackQuotientOrientation hn hD o' :=
   funext fun x ↦ Orientation.map_neg _ (o' (f x))
 
 /-- **Pulling back along the identity.** Pulling fibre orientations of quotient lines back along
 the identity map does not change them. -/
 @[simp]
-theorem pullbackQuotientOrientation_id (hf : IsLocalDiffeomorph I I ∞ (id : M → M))
+theorem pullbackQuotientOrientation_id (hf : IsLocalDiffeomorph I I n (id : M → M)) (hn : n ≠ 0)
     (hD : ∀ x, (D (id x)).comap (mfderiv I I id x).toLinearMap = D x)
     (o : Π x : M, Orientation ℝ (TangentSpace I x ⧸ D x) (Fin 1)) :
-    hf.pullbackQuotientOrientation hD o = o := by
+    hf.pullbackQuotientOrientation hn hD o = o := by
   funext x
-  have he : (hf x).mfderivQuotientEquiv (by simp) (hD x).symm =
+  have he : (hf x).mfderivQuotientEquiv hn (hD x).symm =
       LinearEquiv.refl ℝ (TangentSpace I x ⧸ D x) := by
     ext a
     induction a using Submodule.Quotient.induction_on with
@@ -151,25 +152,19 @@ theorem pullbackQuotientOrientation_comp {G : Type*} [NormedAddCommGroup G] [Nor
     {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
     {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
     {D'' : Π z : P, Submodule ℝ (TangentSpace K z)} {g : N → P}
-    (hf : IsLocalDiffeomorph I J ∞ f) (hg : IsLocalDiffeomorph J K ∞ g)
-    (hgf : IsLocalDiffeomorph I K ∞ (g ∘ f))
+    (hf : IsLocalDiffeomorph I J n f) (hg : IsLocalDiffeomorph J K n g)
+    (hgf : IsLocalDiffeomorph I K n (g ∘ f)) (hn : n ≠ 0)
     (hD : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (hD' : ∀ y, (D'' (g y)).comap (mfderiv J K g y).toLinearMap = D' y)
     (hD'' : ∀ x, (D'' ((g ∘ f) x)).comap (mfderiv I K (g ∘ f) x).toLinearMap = D x)
     (o'' : Π z : P, Orientation ℝ (TangentSpace K z ⧸ D'' z) (Fin 1)) :
-    hgf.pullbackQuotientOrientation hD'' o'' =
-      hf.pullbackQuotientOrientation hD (hg.pullbackQuotientOrientation hD' o'') := by
+    hgf.pullbackQuotientOrientation hn hD'' o'' =
+      hf.pullbackQuotientOrientation hn hD (hg.pullbackQuotientOrientation hn hD' o'') := by
   funext x
-  have he : (hgf x).mfderivQuotientEquiv (by simp) (hD'' x).symm =
-      ((hf x).mfderivQuotientEquiv (by simp) (hD x).symm).trans
-        ((hg (f x)).mfderivQuotientEquiv (by simp) (hD' (f x)).symm) := by
-    ext a
-    induction a using Submodule.Quotient.induction_on with
-    | H u =>
-      rw [IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, LinearEquiv.trans_apply,
-        IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk,
-        mfderiv_comp_apply x ((hg (f x)).mdifferentiableAt (by simp))
-          ((hf x).mdifferentiableAt (by simp))]
+  have he : (hgf x).mfderivQuotientEquiv hn (hD'' x).symm =
+      ((hf x).mfderivQuotientEquiv hn (hD x).symm).trans
+        ((hg (f x)).mfderivQuotientEquiv hn (hD' (f x)).symm) :=
+    (hf x).mfderivQuotientEquiv_trans (hg (f x)) hn (hD x).symm (hD' (f x)).symm
   rw [pullbackQuotientOrientation_apply, he, LinearEquiv.trans_symm, Orientation.map_trans,
     pullbackQuotientOrientation_apply, pullbackQuotientOrientation_apply]
   simp only [Function.comp_apply]
@@ -191,7 +186,8 @@ theorem orientationQuotientEquivAnnihilator_pullbackQuotientOrientation
     (hf : IsLocalDiffeomorph I J ∞ f)
     (hDf : ∀ x, (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
     (o' : Π y : N, Orientation ℝ (TangentSpace J y ⧸ D' y) (Fin 1)) (x : M) :
-    hD.orientationQuotientEquivAnnihilator hk x (hf.pullbackQuotientOrientation hDf o' x) =
+    hD.orientationQuotientEquivAnnihilator hk x
+        (hf.pullbackQuotientOrientation (by simp) hDf o' x) =
       hf.pullbackCoorientation hDf (fun y ↦ hD'.orientationQuotientEquivAnnihilator hk' y (o' y))
         x := by
   -- A basis `b` of the quotient line at `f x` with orientation `o' (f x)`, and a basis `β` of the
@@ -209,8 +205,9 @@ theorem orientationQuotientEquivAnnihilator_pullbackQuotientOrientation
   -- Their images at `x` under the identifications induced by `df_x` keep the positive pairing.
   let e := (hf x).mfderivQuotientEquiv (by simp) (hDf x).symm
   let P := (hf x).annihilatorPullback (by simp) (hDf x)
-  have hbx : (b.map e.symm).orientation = hf.pullbackQuotientOrientation hDf o' x :=
-    (IsLocalDiffeomorph.orientation_map_eq_pullbackQuotientOrientation_iff hf hDf o' b).2 hb
+  have hbx : (b.map e.symm).orientation = hf.pullbackQuotientOrientation (by simp) hDf o' x :=
+    (IsLocalDiffeomorph.orientation_map_eq_pullbackQuotientOrientation_iff hf (by simp) hDf o'
+      b).2 hb
   have hβx : (β.map P).orientation = hf.pullbackCoorientation hDf
       (fun y ↦ hD'.orientationQuotientEquivAnnihilator hk' y (o' y)) x := by
     rw [Basis.orientation_map, hβ, hb, IsLocalDiffeomorph.pullbackCoorientation_apply]
@@ -238,7 +235,7 @@ theorem exists_vectorBundleOrientation_pullbackQuotientOrientation
     letI := (hD.quotientPrebundle hk).toFiberBundle
     letI := (hD.quotientPrebundle hk).toVectorBundle
     ∃ O : VectorBundleOrientation (Fin 1 → ℝ) (fun x ↦ TangentSpace I x ⧸ D x) (Fin 1),
-      ⇑O = hf.pullbackQuotientOrientation hDf o' := by
+      ⇑O = hf.pullbackQuotientOrientation (by simp) hDf o' := by
   rw [← hD.isCoorientation_orientationQuotientEquivAnnihilator_iff hk]
   simp only [hD.orientationQuotientEquivAnnihilator_pullbackQuotientOrientation hk hD' hk']
   exact ((hD'.isCoorientation_orientationQuotientEquivAnnihilator_iff hk' o').2 ho').pullback hf
@@ -259,7 +256,7 @@ theorem quotientOrientation_mpullback (hf : IsLocalDiffeomorph I J ∞ f)
     (hβ : ∀ y, β.val y ≠ 0 ∧ RoughForm.ker β.val y = D' y) :
     (mpullback f hf.contMDiff β).quotientOrientation hD hk
         (mpullback_val_ne_zero_and_ker_eq hf hDf hβ) =
-      hf.pullbackQuotientOrientation hDf (β.quotientOrientation hD' hk' hβ) := by
+      hf.pullbackQuotientOrientation (by simp) hDf (β.quotientOrientation hD' hk' hβ) := by
   funext x
   apply (hD.orientationQuotientEquivAnnihilator hk x).injective
   rw [orientationQuotientEquivAnnihilator_quotientOrientation,
