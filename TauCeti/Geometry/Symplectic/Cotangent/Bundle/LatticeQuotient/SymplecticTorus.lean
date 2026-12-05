@@ -52,7 +52,6 @@ lattice `Λ = ⊕ j, p ℤ dφ_j` spanned by the **period forms** `p • dφ_j`
 
 ## Main definitions
 
-* `TauCeti.torusPeriodForm p j`: the period form `p • dφ_j` of the torus `ι → AddCircle p`.
 * `TauCeti.CotangentBundle.LatticeQuotient.torusDiffeomorph p`: the diffeomorphism
   `T*Tⁿ / Λ ≃ T²ⁿ`, `[ξ] ↦ ([-I(ξ)], π ξ)`.
 
@@ -84,58 +83,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 variable (p : ℝ) [Fact (0 < p)] {ι : Type*} [Fintype ι]
-
-/-! ### The period coframe of the torus -/
-
-/-- The **period forms** `p • dφ_j` of the torus `ι → AddCircle p`: the coordinate time forms
-scaled by the period. Their integer combinations `∑ j, k_j p dφ_j` form the period lattice of the
-fibration `(θ, φ) ↦ φ` of the standard symplectic torus `ι ⊕ ι → AddCircle p`
-(`TauCeti.periodLattice_torusSymplecticForm`). -/
-def torusPeriodForm (j : ι) :
-    SmoothForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) ℝ 1 :=
-  p • torusTimeForm (fun _ ↦ p) j
-
-/-- The period form `p • dφ_j` sends a tangent vector `v : ι → ℝ` of the torus to `p * v j`. -/
-theorem degreeOneEquiv_torusPeriodForm_apply (j : ι) (x : ι → AddCircle p)
-    (v : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
-    SmoothForm.degreeOneEquiv (torusPeriodForm p j) x v = p * v j := by
-  rw [SmoothForm.degreeOneEquiv_apply_apply]
-  simp [torusPeriodForm]
-
-/-- The period form `p • dφ_j` evaluates the one-element family `![v]` to `p * v j`; this is the
-simp normal form of `degreeOneEquiv_torusPeriodForm_apply`. -/
-@[simp]
-theorem torusPeriodForm_apply_vec (j : ι) (x : ι → AddCircle p)
-    (v : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
-    (torusPeriodForm p j).val x ![v] = p * v j := by
-  rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, degreeOneEquiv_torusPeriodForm_apply]
-
-/-- The period forms of the torus are closed. -/
-theorem isClosed_torusPeriodForm (j : ι) : (torusPeriodForm p j).IsClosed := by
-  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, torusPeriodForm, map_smul,
-    (SmoothForm.isClosed_iff_mextDerivₗ_eq_zero _).1 (isClosed_torusTimeForm _ j), smul_zero]
-
-/-- The period forms `p • dφ_j` form a global frame of the cotangent bundle of the torus, being
-nonzero multiples of the coordinate time forms. -/
-theorem isLocalFrameOn_torusPeriodForm :
-    IsLocalFrameOn (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ((ι → ℝ) →L[ℝ] ℝ) ∞
-      (fun j : ι ↦ ⇑(SmoothForm.degreeOneEquiv (torusPeriodForm p j))) univ := by
-  have hp : p ≠ 0 := (Fact.out : 0 < p).ne'
-  refine isLocalFrameOn_degreeOneEquiv_iff.2 fun x hx ↦ ?_
-  obtain ⟨hli, hspan⟩ :=
-    isLocalFrameOn_degreeOneEquiv_iff.1 (isLocalFrameOn_torusTimeForm fun _ : ι ↦ p) x hx
-  have hsmul : (fun j ↦ SmoothForm.degreeOneEquiv (torusPeriodForm p j) x) =
-      fun j ↦ p • SmoothForm.degreeOneEquiv (torusTimeForm (fun _ ↦ p) j) x := by
-    funext j
-    rw [torusPeriodForm, map_smul]
-    -- The value at `x` of a scalar multiple of a section is the multiple of its value.
-    rfl
-  rw [hsmul]
-  refine ⟨hli.units_smul fun _ ↦ Units.mk0 p hp, hspan.trans (Submodule.span_le.2 ?_)⟩
-  rintro _ ⟨j, rfl⟩
-  have h := Submodule.smul_mem _ p⁻¹ (Submodule.subset_span (R := ℝ) (mem_range_self (f :=
-    fun j ↦ p • SmoothForm.degreeOneEquiv (torusTimeForm (fun _ ↦ p) j) x) j))
-  rwa [inv_smul_smul₀ hp] at h
 
 namespace CotangentBundle
 
@@ -177,9 +124,7 @@ private theorem mfderiv_torusCoverMap_apply (x : (ι → ℝ) × (ι → ℝ))
     mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))
       (torusCoverMap (ι := ι) p) x v = Sum.elim (-v.2) v.1 := by
   rw [(hasMFDerivAt_torusCoverMap p x).mfderiv]
-  -- The tangent spaces of the model spaces are the spaces themselves, and the composite with the
-  -- identity applies `anglesActionsEquiv`, which is `(φ, I) ↦ (-I, φ)` by definition.
-  rfl
+  exact anglesActionsEquiv_apply v
 
 private theorem isLocalDiffeomorph_torusCoverMap :
     IsLocalDiffeomorph 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)) ∞
@@ -244,6 +189,12 @@ private theorem torusActions_add_sum [DecidableEq ι]
   rw [Pi.add_apply, torusActions_apply, torusActions_apply]
   exact hv
 
+omit [Fact (0 < p)] in
+/-- Shifting a real number by an integer multiple of the period does not change its class. -/
+private theorem coe_add_intCast_mul (x : ℝ) (k : ℤ) : ((x + k * p : ℝ) : AddCircle p) = x := by
+  rw [AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero,
+    add_zero]
+
 /-- Translating a covector by a lattice vector does not change its comparison map. -/
 private theorem toTorusCover_add_sum
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) (k : ι → ℤ) :
@@ -254,8 +205,7 @@ private theorem toTorusCover_add_sum
   simp only [toTorusCover_eq, torusActions_add_sum]
   congr 1
   funext j
-  rw [Pi.add_apply, neg_add, AddCircle.coe_add, ← neg_mul, ← Int.cast_neg, ← zsmul_eq_mul,
-    AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero, add_zero]
+  rw [Pi.add_apply, neg_add, ← neg_mul, ← Int.cast_neg, coe_add_intCast_mul]
 
 /-- Raising the actions by `p m`, `m ∈ ℤ^ι`, does not change the class of a covector. -/
 private theorem mk_actionAngleCover_add (θ I : ι → ℝ) (m : ι → ℤ) :
@@ -410,19 +360,6 @@ end CotangentBundle
 
 open CotangentBundle LatticeQuotient
 
-/-- The inverse comparison diffeomorphism pulls the descended form of `T*Tⁿ / Λ` back to the
-standard symplectic form of the torus. -/
-private theorem mpullback_torusDiffeomorph_symm_symplecticForm :
-    SmoothForm.mpullback (torusDiffeomorph (ι := ι) p).symm
-        (torusDiffeomorph (ι := ι) p).symm.contMDiff
-        (symplecticForm (isLocalFrameOn_torusPeriodForm p) (isClosed_torusPeriodForm p)) =
-      torusSymplecticForm fun _ ↦ p := by
-  rw [← mpullback_torusDiffeomorph_torusSymplecticForm,
-    SmoothForm.mpullback_mpullback_of_comp_eq (torusDiffeomorph (ι := ι) p).symm.contMDiff
-      (torusDiffeomorph p).contMDiff contMDiff_id contMDiff_id
-      (funext (torusDiffeomorph p).apply_symm_apply),
-    SmoothForm.mpullback_id, LinearMap.id_apply, LinearMap.id_apply]
-
 /-- **The standard symplectic torus fibres over its `φ`-coordinates.** The projection
 `(θ, φ) ↦ φ` of `ι ⊕ ι → AddCircle p` onto `ι → AddCircle p` is a regular Lagrangian torus
 fibration for the standard symplectic form `∑ j, dθ_j ∧ dφ_j`. -/
@@ -433,7 +370,8 @@ theorem isLagrangianTorusFibration_torusSymplecticForm :
     (isClosed_torusPeriodForm p)).comp_diffeomorph
       (hσ := (isSymplectic_torusSymplecticForm _).isNondegenerate)
       (torusDiffeomorph (ι := ι) p).symm
-      (mpullback_torusDiffeomorph_symm_symplecticForm p)
+      (SmoothForm.mpullback_symm_eq_of_mpullback_eq
+        (mpullback_torusDiffeomorph_torusSymplecticForm p))
   have hπ : proj (isLocalFrameOn_torusPeriodForm p) ∘ (torusDiffeomorph (ι := ι) p).symm =
       fun x j ↦ x (.inr j) := funext fun x ↦ funext fun j ↦ by
     rw [comp_apply, ← torusDiffeomorph_apply_inr, Diffeomorph.apply_symm_apply]
