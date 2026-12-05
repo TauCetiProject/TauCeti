@@ -76,91 +76,18 @@ theorem conformalThreshold_of_le {n : ℕ} (s : Fin n → ℝ) {k : ℕ} (hk0 : 
 
 /-- A real number `x` is at most the conformal threshold `S_(k)` exactly when fewer than `k` of the
 scores lie strictly below `x`. -/
+@[simp]
 theorem coe_le_conformalThreshold_iff {n : ℕ} (s : Fin n → ℝ) (k : ℕ) (x : ℝ) :
     (x : EReal) ≤ conformalThreshold s k ↔ #{i | s i < x} < k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk0
   · simp
   rcases le_or_gt k n with hk | hk
   · rw [conformalThreshold_of_le s hk0.ne' hk, EReal.coe_le_coe_iff, ← not_lt,
-      orderStatistic_lt_iff]
-    change ¬k - 1 < _ ↔ _
+      orderStatistic_lt_iff, Fin.val_mk]
     omega
   · rw [conformalThreshold_of_lt s hk]
     simp only [le_top, true_iff]
     exact (card_le_univ _).trans_lt (by simpa using hk)
-
-/-- The strict rank of a coordinate: the number of coordinates with a strictly smaller value. -/
-private def strictRank {m : ℕ} (v : Fin m → ℝ) (i : Fin m) : ℕ :=
-  #{j | v j < v i}
-
-/-- At least `k` coordinates have strict rank below `k`, whatever the ties. -/
-private theorem le_card_strictRank_lt {m : ℕ} (v : Fin m → ℝ) {k : ℕ} (hk : k ≤ m) :
-    k ≤ #{i | strictRank v i < k} := by
-  set T := ({i | strictRank v i < k} : Finset (Fin m))
-  by_contra hlt
-  push Not at hlt
-  have hne : (Finset.univ \ T).Nonempty := by
-    rw [← card_pos, card_univ_sdiff, Fintype.card_fin]
-    omega
-  obtain ⟨a, ha, hamin⟩ := (Finset.univ \ T).exists_min_image v hne
-  have haT : ¬strictRank v a < k := by simpa [T] using (mem_sdiff.mp ha).2
-  have hsub : ({j | v j < v a} : Finset (Fin m)) ⊆ T := by
-    intro j hj
-    by_contra hjT
-    have := hamin j (mem_sdiff.mpr ⟨mem_univ _, hjT⟩)
-    simp only [mem_filter, mem_univ, true_and] at hj
-    linarith
-  have := card_le_card hsub
-  unfold strictRank at haT
-  omega
-
-/-- For distinct coordinates exactly `k` coordinates have strict rank below `k`. -/
-private theorem card_strictRank_lt_of_injective {m : ℕ} (v : Fin m → ℝ)
-    (hv : Function.Injective v) {k : ℕ} (hk : k ≤ m) : #{i | strictRank v i < k} = k := by
-  have hmono (i i' : Fin m) (h : v i < v i') : strictRank v i < strictRank v i' := by
-    refine card_lt_card ⟨fun j hj ↦ ?_, fun hsub ↦ ?_⟩
-    · simp only [mem_filter_univ] at hj ⊢
-      exact hj.trans h
-    · have := hsub (show i ∈ ({j | v j < v i'} : Finset (Fin m)) by simpa using h)
-      simp at this
-  have hlt (i : Fin m) : strictRank v i < m :=
-    (card_lt_card ⟨subset_univ _, fun h ↦ by simpa using h (mem_univ i)⟩).trans_eq (by simp)
-  let f : Fin m → Fin m := fun i ↦ ⟨strictRank v i, hlt i⟩
-  have hf : Function.Bijective f := Finite.injective_iff_bijective.mp fun i i' h ↦ by
-    by_contra hne
-    rcases lt_or_gt_of_ne (hv.ne hne) with hl | hl
-    · exact (hmono _ _ hl).ne (congrArg Fin.val h)
-    · exact (hmono _ _ hl).ne' (congrArg Fin.val h)
-  have e : ({i | strictRank v i < k} : Finset (Fin m)) =
-      ({r | (r : ℕ) < k} : Finset (Fin m)).map (Equiv.ofBijective f hf).symm.toEmbedding := by
-    ext i
-    simp [f]
-  rw [e, card_map, Fin.card_filter_val_lt, min_eq_right hk]
-
-/-- Swapping two coordinates transports the strict rank. -/
-private theorem strictRank_comp_swap {m : ℕ} (v : Fin m → ℝ) (i l : Fin m) :
-    strictRank (fun j ↦ v (Equiv.swap i l j)) l = strictRank v i := by
-  unfold strictRank
-  simp only [Equiv.swap_apply_right]
-  exact card_bij (fun j _ ↦ Equiv.swap i l j) (by simp)
-    (fun a _ b _ h ↦ (Equiv.swap i l).injective h)
-    (fun b hb ↦ ⟨Equiv.swap i l b, by simpa using hb, by simp⟩)
-
-/-- The events `{strict rank of coordinate i < k}` are measurable. -/
-private theorem measurableSet_strictRank_lt {m : ℕ} (i : Fin m) (k : ℕ) :
-    MeasurableSet {v : Fin m → ℝ | strictRank v i < k} := by
-  have hm : Measurable fun v : Fin m → ℝ ↦ (strictRank v i : ℝ) := by
-    have e : (fun v : Fin m → ℝ ↦ (strictRank v i : ℝ)) =
-        fun v ↦ ∑ j, if v j < v i then (1 : ℝ) else 0 := by
-      funext v
-      rw [strictRank, natCast_card_filter]
-    rw [e]
-    exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
-      (measurableSet_lt (measurable_pi_apply j) (measurable_pi_apply i)) measurable_const
-      measurable_const
-  convert hm (measurableSet_Iio (a := (k : ℝ))) using 1
-  ext v
-  simp
 
 variable {Ω : Type*}
 
@@ -170,7 +97,7 @@ private theorem setOf_le_conformalThreshold_eq {n : ℕ} (S : Fin (n + 1) → Ω
     {ω | (S (Fin.last n) ω : EReal) ≤ conformalThreshold (fun i : Fin n ↦ S i.castSucc ω) k} =
       {ω | strictRank (fun j ↦ S j ω) (Fin.last n) < k} := by
   ext ω
-  simp only [Set.mem_ofPred_eq, coe_le_conformalThreshold_iff, strictRank]
+  simp only [Set.mem_ofPred_eq, coe_le_conformalThreshold_iff, strictRank_def]
   have e : ({j | S j ω < S (Fin.last n) ω} : Finset (Fin (n + 1))) =
       ({i | S i.castSucc ω < S (Fin.last n) ω} : Finset (Fin n)).map Fin.castSuccEmb := by
     ext j
