@@ -27,8 +27,10 @@ coordinatewise map with finite kernel and cokernel, and when these are free thei
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
 
 A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
-(`LinearEquiv.toLinearMap_piCongrRight`), and multiplication by a scalar on the product is the
-coordinatewise map of the multiplications on the factors
+(`LinearEquiv.toLinearMap_piCongrRight`). Read as a map over a smaller ring of scalars, it
+carries a product of submodules onto the product of their images
+(`LinearEquiv.restrictScalars_piCongrRight_map_pi`). Multiplication by a scalar on the product
+is the coordinatewise map of the multiplications on the factors
 (`LinearMap.lsmul_restrictScalars_piMap`).
 
 These are the finite-family analogues of the kernel and cokernel of a direct sum
@@ -223,6 +225,25 @@ theorem finrank_quotient_range_piMap [Fintype ι] [StrongRankCondition R]
   rw [(cokerPiMapEquiv f).finrank_eq, Module.finrank_pi_fintype]
 
 end Ring
+
+section RestrictScalars
+
+variable {R S : Type*} [Semiring R] [Semiring S] [SMul R S] {ι : Type*} {M N : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+  [∀ i, Module S (N i)] [∀ i, IsScalarTower R S (N i)]
+
+/-- A family of `S`-linear equivalences, assembled coordinatewise and read as an `R`-linear map,
+carries a product of `R`-submodules onto the product of their images. -/
+theorem _root_.LinearEquiv.restrictScalars_piCongrRight_map_pi (e : ∀ i, M i ≃ₗ[S] N i)
+    (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map
+        ((LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[S] ∀ i, N i).restrictScalars R) =
+      Submodule.pi Set.univ fun i ↦ (p i).map ((e i : M i →ₗ[S] N i).restrictScalars R) := by
+  rw [LinearEquiv.toLinearMap_piCongrRight]
+  exact piMap_map_pi (fun i ↦ (e i : M i →ₗ[S] N i).restrictScalars R) p
+
+end RestrictScalars
 
 section Lsmul
 

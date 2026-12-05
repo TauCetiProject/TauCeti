@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TotallyReal.Maslov.Index
-import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The Maslov index of a finite product of loops
@@ -75,12 +75,9 @@ theorem maslovPhase_pi {L L' : ∀ i, Submodule ℝ (E i)}
   let P : (∀ i, E i) ≃ₗ[ℂ] (∀ i, E i) := LinearEquiv.piCongrRight A
   -- The block diagonal `P` of the `A i` carries `∏ᵢ L i` onto `∏ᵢ L' i`.
   have hsub : Submodule.pi Set.univ L' =
-      (Submodule.pi Set.univ L).map ((P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ) := by
-    have h : (P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ =
-        LinearMap.piMap fun i => (A i : E i →ₗ[ℂ] E i).restrictScalars ℝ :=
-      congrArg (LinearMap.restrictScalars ℝ) (LinearEquiv.toLinearMap_piCongrRight A)
-    rw [h, LinearMap.piMap_map_pi]
-    exact congrArg _ (funext fun i => (hA i).symm)
+      (Submodule.pi Set.univ L).map ((P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ) :=
+    (congrArg _ (funext fun i => (hA i).symm)).trans
+      (LinearEquiv.restrictScalars_piCongrRight_map_pi A L).symm
   -- The determinant of the block diagonal is the product of the block determinants.
   have hdet : LinearMap.det (P : (∀ i, E i) →ₗ[ℂ] (∀ i, E i)) =
       ∏ i, LinearMap.det (A i : E i →ₗ[ℂ] E i) := by
@@ -119,12 +116,8 @@ noncomputable def pi (Λ : ∀ i, TotallyRealLoop (E i)) : TotallyRealLoop (∀ 
       rw [h]
       exact continuous_finsetSum _ fun i _ =>
         continuous_const.clm_comp ((hAc i).clm_comp continuous_const)
-    · have h : ((ContinuousLinearEquiv.piCongrRight fun i => A i t).toLinearEquiv :
-          (∀ i, E i) →ₗ[ℂ] (∀ i, E i)).restrictScalars ℝ =
-          LinearMap.piMap fun i => ((A i t).toLinearEquiv : E i →ₗ[ℂ] E i).restrictScalars ℝ :=
-        congrArg (LinearMap.restrictScalars ℝ)
-          (LinearEquiv.toLinearMap_piCongrRight fun i => (A i t).toLinearEquiv)
-      rw [h, LinearMap.piMap_map_pi]
+    · rw [ContinuousLinearEquiv.toLinearEquiv_piCongrRight,
+        LinearEquiv.restrictScalars_piCongrRight_map_pi]
       exact congrArg _ (funext fun i => hA i t)
   toFun_zero_eq_toFun_one :=
     congrArg _ (funext fun i => (Λ i).toFun_zero_eq_toFun_one)
