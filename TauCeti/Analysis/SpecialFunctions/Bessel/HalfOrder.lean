@@ -86,7 +86,8 @@ theorem besselJ_one_half_eq_sin_div (z : ℂ) :
 (DLMF 10.16.1). -/
 theorem besselJ_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     besselJ (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sin z := by
-  rw [two_div_pi_mul_cpow_one_half hz, besselJ_one_half_eq_sin_div, div_eq_mul_one_div, mul_comm]
+  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+    besselJ_one_half_eq_sin_div, div_eq_mul_one_div, mul_comm]
 
 /-- At every complex argument, `J_{−1/2}(z) = cos z / (√π (z/2)^{1/2})`, with the principal
 power (DLMF 10.16.1). The quotient is totalized to zero at `z = 0`, where both sides vanish. -/
@@ -104,8 +105,8 @@ theorem besselJ_neg_one_half_eq_cos_div (z : ℂ) :
 (DLMF 10.16.1). -/
 theorem besselJ_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     besselJ (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * cos z := by
-  rw [two_div_pi_mul_cpow_one_half hz, besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div,
-    mul_comm]
+  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+    besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div, mul_comm]
 
 /-- At every complex argument, `Y_{1/2}(z) = −J_{−1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(π/2) = 0` and `sin(π/2) = 1`. -/
@@ -163,8 +164,8 @@ theorem besselI_neg_one_half_eq_cosh_div (z : ℂ) :
 (DLMF 10.39.1). -/
 theorem besselI_neg_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     besselI (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * cosh z := by
-  rw [two_div_pi_mul_cpow_one_half hz, besselI_neg_one_half_eq_cosh_div, div_eq_mul_one_div,
-    mul_comm]
+  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+    besselI_neg_one_half_eq_cosh_div, div_eq_mul_one_div, mul_comm]
 
 end Complex
 

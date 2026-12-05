@@ -36,8 +36,8 @@ integer orders.
 * `Complex.besselI_one_half_eq_sinh_div`: the order-`1/2` formula in terms of `sinh` divided by
   a principal square root, valid on all of `ℂ`;
 * `Complex.two_div_pi_mul_cpow_one_half`, `Complex.two_div_pi_mul_ofReal_cpow_one_half`: the
-  prefactor `(2/(πz))^{1/2}` of the half-odd orders is `1 / (√π (z / 2)^{1/2})` on the slit plane,
-  and the real square root `√(2/(πx))` for real `x ≥ 0`;
+  prefactor `(2/(πz))^{1/2}` of the half-odd orders is `1 / (√π (z / 2)^{1/2})` off the negative
+  real axis, and the real square root `√(2/(πx))` for real `x ≥ 0`;
 * `Complex.besselI_one_half`, `Real.besselI_one_half`: the order-`1/2` formula in terms of `sinh`
   (DLMF 10.39.1), on the complex slit plane and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
@@ -155,12 +155,14 @@ theorem besselI_one_half_eq_sinh_div (z : ℂ) :
   rw [hΓ, hpow, hodd]
   field
 
-/-- On the slit plane, the prefactor of the half-odd orders is
-`(2/(πz))^{1/2} = 1 / (√π (z / 2)^{1/2})`, with principal powers. -/
-theorem two_div_pi_mul_cpow_one_half {z : ℂ} (hz : z ∈ slitPlane) :
+/-- Off the negative real axis, the prefactor of the half-odd orders is
+`(2/(πz))^{1/2} = 1 / (√π (z / 2)^{1/2})`, with principal powers; at `z = 0` both sides are
+`0`. -/
+theorem two_div_pi_mul_cpow_one_half {z : ℂ} (hz : z.arg ≠ π) :
     (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
-  have hz₀ : z ≠ 0 := slitPlane_ne_zero hz
-  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · simp
+  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using hz
   have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
     push_cast
     field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
@@ -181,7 +183,8 @@ theorem two_div_pi_mul_ofReal_cpow_one_half {x : ℝ} (hx : 0 ≤ x) :
 `I_{1/2}(z) = (2/(πz))^{1/2} sinh z` with the principal power (DLMF 10.39.1). -/
 theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     besselI (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sinh z := by
-  rw [two_div_pi_mul_cpow_one_half hz, besselI_one_half_eq_sinh_div, div_eq_mul_one_div, mul_comm]
+  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz),
+    besselI_one_half_eq_sinh_div, div_eq_mul_one_div, mul_comm]
 
 /-! ### Analyticity -/
 
