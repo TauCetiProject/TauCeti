@@ -107,13 +107,18 @@ lemma logCanonicalEvaluation_eq_ihom {E : X.IdealSheafData} (hE : E.IsEffectiveC
   rw [← pre_eqToHom_app hE.toInvertibleSheaf_obj.symm, id_tensor_pre_app_comp_ev]
   simp only [← whisker_exchange_assoc]
 
+/-- The unit-ideal inclusion, viewed in the category used for the empty-boundary
+canonical-line comparison. -/
+private def logCanonicalTopBoundaryIso (X : Scheme.{u}) :
+    (⊤ : X.IdealSheafData).sheaf ≅ 𝟙_ X.Modules :=
+  asIso (⊤ : X.IdealSheafData).sheafι
+
 /-- For the empty boundary, the twisted canonical line is the determinant of smooth
 relative differentials. -/
 def logCanonicalTopIso :
     logCanonical R X (Scheme.IdealSheafData.isEffectiveCartier_top X) ≅
       (FiniteLocallyFreeSheaf.relativeDifferentials R X).det := by
-  let e : (⊤ : X.IdealSheafData).sheaf ≅ 𝟙_ X.Modules :=
-    asIso (⊤ : X.IdealSheafData).sheafι
+  let e := logCanonicalTopBoundaryIso X
   exact ObjectProperty.isoMk _ <|
     logCanonicalIhomIso R X _ ≪≫
       asIso ((pre (C := X.Modules) e.inv).app _) ≪≫ unitIsoSelf (C := X.Modules) _
@@ -126,8 +131,7 @@ lemma logCanonicalEvaluation_top :
       (⊤ : X.IdealSheafData).sheafι ▷ _ ≫ (λ_ _).hom ≫
         (logCanonicalTopIso R X).hom.hom := by
   let D := (FiniteLocallyFreeSheaf.relativeDifferentials R X).det.obj
-  let e : (⊤ : X.IdealSheafData).sheaf ≅ 𝟙_ X.Modules :=
-    asIso (⊤ : X.IdealSheafData).sheafι
+  let e := logCanonicalTopBoundaryIso X
   let i := logCanonicalIhomIso R X (Scheme.IdealSheafData.isEffectiveCartier_top X)
   rw [logCanonicalEvaluation_eq_ihom]
   -- The inclusion is defined in `SheafOfModules`; fix its category to `X.Modules` before
@@ -139,7 +143,7 @@ lemma logCanonicalEvaluation_top :
     leftUnitor_inv_naturality_assoc, Iso.hom_inv_id_assoc, id_tensor_pre_app_comp_ev]
   simp only [← whisker_exchange_assoc]
   dsimp only [D]
-  rw [← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
+  rw [hom_inv_whiskerRight_assoc]
 
 variable {X} {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
   [Smooth (Y ↘ Spec (.of R))]
@@ -188,15 +192,13 @@ lemma logCanonicalPullbackIso_hom_evaluation (f : X ⟶ Y) [IsOpenImmersion f]
   simp only [whiskerLeft_inv_hom_assoc]
   rw [ihom.ev_naturality (E.comap f).sheaf
     (eqToHom (InvertibleSheaf.pullback_obj_obj f _).symm ≫
-      (FiniteLocallyFreeSheaf.relativeDifferentialsDetPullbackIso R f).hom.hom)]
-  rw [id_tensor_pre_app_comp_ev_assoc]
-  simp only [← whisker_exchange_assoc, asIso_inv]
-  dsimp only [Functor.comp_obj]
-  rw [← comp_whiskerRight_assoc, IsIso.hom_inv_id, id_whiskerRight, Category.id_comp]
-  rw [Iso.app_hom, FiniteLocallyFreeSheaf.pullbackIhomIso_hom,
-    Functor.ihomComparison_ev_assoc]
-  simp only [Functor.LaxMonoidal.μ_natural_right_assoc, Functor.map_comp, Category.assoc,
-    whiskerLeft_eqToHom]
+      (FiniteLocallyFreeSheaf.relativeDifferentialsDetPullbackIso R f).hom.hom),
+    id_tensor_pre_app_comp_ev_assoc]
+  simp only [← whisker_exchange_assoc, asIso_inv, Functor.comp_obj]
+  rw [hom_inv_whiskerRight'_assoc]
+  simp only [Iso.app_hom, FiniteLocallyFreeSheaf.pullbackIhomIso_hom,
+    Functor.ihomComparison_ev_assoc, Functor.LaxMonoidal.μ_natural_right_assoc,
+    Functor.map_comp, Category.assoc, whiskerLeft_eqToHom]
 
 end
 
