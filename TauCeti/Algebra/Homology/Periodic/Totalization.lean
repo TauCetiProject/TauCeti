@@ -121,22 +121,6 @@ lemma ιTotal_zmod_d (p : ℤ) (q r r' : ZMod n)
     d₂_eq L (ComplexShape.up (ZMod n)) p (rfl : (ComplexShape.up (ZMod n)).Rel q (q + 1)) r'
     (by subst h h'; simp only [ComplexShape.π_up_int_up_zmod]; abel)]
 
-include hL in
-/-- In a double complex of `n`-periodic complexes concentrated in the column `c`, the inclusion of
-the term `(c, q)` into the total complex in degree `c + q` is an isomorphism. -/
-lemma isIso_ιTotal_zmod_of_isZero {q r : ZMod n}
-    (h : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up (ZMod n)) (ComplexShape.up (ZMod n))
-      (c, q) = r) :
-    IsIso (L.ιTotal (ComplexShape.up (ZMod n)) c q r h) :=
-  Cofan.IsColimit.isIso_inj_of_isInitial (L.toGradedObject.isColimitCofanMapObj _ r) _
-    fun ⟨⟨p, q'⟩, hpq⟩ hne ↦ by
-      have hp : p ≠ c := by
-        rintro rfl
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, ComplexShape.π_up_int_up_zmod]
-          at h hpq
-        exact hne (Subtype.ext (Prod.ext rfl (add_left_cancel (hpq.trans h.symm))))
-      exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
-
 /-- The total complex of a double complex of `n`-periodic complexes concentrated in the column `c`
 is that column shifted by `-c`: in degree `r` the isomorphism is the inclusion of the term
 `(c, r - c)`. The sign `(-1)ᶜ` of the total differential on the column `c` is the sign of the
@@ -145,8 +129,9 @@ def shiftIsoTotalZModOfIsZero :
     (L.X c)⟦-c⟧ ≅ L.total (ComplexShape.up (ZMod n)) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun r ↦
-      have := L.isIso_ιTotal_zmod_of_isZero c hL (q := r + ((-c : ℤ) : ZMod n)) (r := r)
-        (by simp)
+      have := L.isIso_ιTotal_of_isZero (ComplexShape.up (ZMod n)) c hL
+        (fun _ _ h ↦ add_left_cancel (by simpa only [ComplexShape.π_up_int_up_zmod] using h))
+        (q := r + ((-c : ℤ) : ZMod n)) (n := r) (by simp)
       asIso (L.ιTotal (ComplexShape.up (ZMod n)) c (r + ((-c : ℤ) : ZMod n)) r _))
     (by
       rintro r _ rfl

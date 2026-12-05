@@ -92,6 +92,22 @@ lemma isIso_total_map_f {K L : HomologicalComplex₂ C c₁ c₂} [K.HasTotal c�
     have := h i₁ i₂ h'
     simp
 
+/-- In a double complex concentrated in the column `c`, the inclusion of the term `(c, q)` into the
+total complex in degree `n` is an isomorphism, provided the column `c` meets each antidiagonal in
+at most one term. -/
+lemma isIso_ιTotal_of_isZero (L : HomologicalComplex₂ C c₁ c₂) [L.HasTotal c₁₂] (c : I₁)
+    (hL : ∀ p, p ≠ c → IsZero (L.X p))
+    (hπ : Function.Injective fun q ↦ ComplexShape.π c₁ c₂ c₁₂ (c, q)) {q : I₂} {n : I₁₂}
+    (h : ComplexShape.π c₁ c₂ c₁₂ (c, q) = n) :
+    IsIso (L.ιTotal c₁₂ c q n h) :=
+  Cofan.IsColimit.isIso_inj_of_isInitial (L.toGradedObject.isColimitCofanMapObj _ n) _
+    fun ⟨⟨p, q'⟩, hpq⟩ hne ↦ by
+      have hp : p ≠ c := by
+        rintro rfl
+        simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq
+        exact hne (Subtype.ext (Prod.ext rfl (hπ (hpq.trans h.symm))))
+      exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
+
 variable (S : ShortComplex (HomologicalComplex₂ C c₁ c₂))
   [S.X₁.HasTotal c₁₂] [S.X₂.HasTotal c₁₂] [S.X₃.HasTotal c₁₂]
 
@@ -173,20 +189,6 @@ lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
 variable [Preadditive C] (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
   [L.HasTotal (ComplexShape.up ℤ)] (c : ℤ) (hL : ∀ p, p ≠ c → IsZero (L.X p))
 
-include hL in
-/-- In a double complex concentrated in the column `c`, the inclusion of the term `(c, q)` into the
-total complex in degree `c + q` is an isomorphism. -/
-lemma isIso_ιTotal_of_isZero {q n : ℤ}
-    (h : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ) (c, q) = n) :
-    IsIso (L.ιTotal (ComplexShape.up ℤ) c q n h) :=
-  Cofan.IsColimit.isIso_inj_of_isInitial (L.toGradedObject.isColimitCofanMapObj _ n) _
-    fun ⟨⟨p, q'⟩, hpq⟩ hne ↦ by
-      have hp : p ≠ c := by
-        rintro rfl
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, ComplexShape.π_def] at h hpq
-        exact hne (Subtype.ext (Prod.ext rfl (by dsimp; omega)))
-      exact ((HomologicalComplex.eval C _ q').map_isZero (hL p hp)).isInitial
-
 /-- The total complex of a double complex concentrated in the column `c` is that column shifted by
 `-c`: in degree `n` the isomorphism is the inclusion of the term `(c, n - c)`. The sign `(-1)ᶜ` of
 the total differential on the column `c` is the sign of the differential of the shift by `-c`. -/
@@ -194,7 +196,9 @@ noncomputable def shiftIsoTotalOfIsZero :
     (L.X c)⟦-c⟧ ≅ L.total (ComplexShape.up ℤ) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦
-      have := L.isIso_ιTotal_of_isZero c hL (q := n + -c) (n := n) (by simp)
+      have := L.isIso_ιTotal_of_isZero (ComplexShape.up ℤ) c hL
+        (fun _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h)
+        (q := n + -c) (n := n) (by simp)
       asIso (L.ιTotal (ComplexShape.up ℤ) c (n + -c) n _))
     (by
       rintro n _ rfl
