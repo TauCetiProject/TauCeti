@@ -400,16 +400,6 @@ theorem coeFn_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
   filter_upwards [coeFn_star (swapKernel K), coeFn_swapKernel K] with q hs hc
   rw [adjointKernel, hs, Pi.star_apply, hc, RCLike.star_def]
 
-/-- The conjugate transpose bundled as a conjugate-linear map: `star` after the swap
-`Lp.compMeasurePreservingₗ`. Its algebra lemmas below are instances of `map_*`. -/
-private def adjointKernelₗ : Lp 𝕜 p (ν.prod μ) →ₗ⋆[𝕜] Lp 𝕜 p (μ.prod ν) :=
-  (starLinearEquiv 𝕜).toLinearMap.comp
-    (Lp.compMeasurePreservingₗ 𝕜 Prod.swap Measure.measurePreserving_swap)
-
-private theorem adjointKernelₗ_apply (K : Lp 𝕜 p (ν.prod μ)) :
-    adjointKernelₗ K = adjointKernel K :=
-  rfl
-
 /-- The conjugate transpose preserves the `Lᵖ` norm: `‖K⋆‖ = ‖K‖`. -/
 @[simp]
 theorem norm_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) : ‖adjointKernel K‖ = ‖K‖ := by
@@ -425,31 +415,31 @@ theorem adjointKernel_adjointKernel (K : Lp 𝕜 p (ν.prod μ)) :
 /-- The conjugate transpose of zero is zero. -/
 @[simp]
 theorem adjointKernel_zero : adjointKernel (0 : Lp 𝕜 p (ν.prod μ)) = 0 := by
-  rw [← adjointKernelₗ_apply, map_zero]
+  rw [adjointKernel, swapKernel_zero, star_zero]
 
 /-- The conjugate transpose is additive. -/
 @[simp]
 theorem adjointKernel_add (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K + L) = adjointKernel K + adjointKernel L := by
-  simp only [← adjointKernelₗ_apply, map_add]
+  simp only [adjointKernel, swapKernel_add, star_add]
 
 /-- The conjugate transpose commutes with negation. -/
 @[simp]
 theorem adjointKernel_neg (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (-K) = -adjointKernel K := by
-  simp only [← adjointKernelₗ_apply, map_neg]
+  simp only [adjointKernel, swapKernel_neg, star_neg]
 
 /-- The conjugate transpose commutes with subtraction. -/
 @[simp]
 theorem adjointKernel_sub (K L : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (K - L) = adjointKernel K - adjointKernel L := by
-  simp only [← adjointKernelₗ_apply, map_sub]
+  simp only [adjointKernel, swapKernel_sub, star_sub]
 
 /-- The conjugate transpose is conjugate linear: `(c • K)⋆ = conj c • K⋆`. -/
 @[simp]
 theorem adjointKernel_smul (c : 𝕜) (K : Lp 𝕜 p (ν.prod μ)) :
     adjointKernel (c • K) = conj c • adjointKernel K := by
-  simp only [← adjointKernelₗ_apply, map_smulₛₗ]
+  simp only [adjointKernel, swapKernel_smul, star_smul, RCLike.star_def]
 
 end Exponent
 
