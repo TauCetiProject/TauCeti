@@ -31,6 +31,12 @@ theorem iterate {f g : C(X, X)} (H : f.Homotopic g) (n : ℕ) :
     (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).Homotopic ⟨g^[n], g.continuous.iterate n⟩ := by
   induction n with
   | zero => exact .refl _
-  | succ n ih => exact ih.comp H
+  | succ n ih =>
+    -- Unfold the bundled `(n + 1)`-st iterate as the `n`-th iterate precomposed with the map.
+    have hsucc (h : C(X, X)) : (⟨h^[n + 1], h.continuous.iterate (n + 1)⟩ : C(X, X)) =
+        (⟨h^[n], h.continuous.iterate n⟩ : C(X, X)).comp h :=
+      ext fun x ↦ Function.iterate_succ_apply h n x
+    rw [hsucc f, hsucc g]
+    exact ih.comp H
 
 end ContinuousMap.Homotopic
