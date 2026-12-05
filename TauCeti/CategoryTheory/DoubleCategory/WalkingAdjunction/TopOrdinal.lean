@@ -186,8 +186,8 @@ private theorem topOrdinal_obj_unit_whiskered_src (a b : ℕ) :
 private theorem topOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
     topOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ (f ≫ g)) ≫ (f ≫ g).loopPow b) =
       TopPreserving.mk (a + b + 1) := by
-  rw [Strict.assoc, self_comp_loopPow, loopPow_comp_comp_loopPow, topOrdinal_obj_loopPow_comp_g]
-  rfl
+  rw [Strict.assoc, self_comp_loopPow, loopPow_comp_comp_loopPow, topOrdinal_obj_loopPow_comp_g,
+    ← Nat.add_assoc]
 
 private theorem topOrdinal_obj_counit_whiskered_src (a b : ℕ) :
     topOrdinal.obj (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ ((g ≫ f).loopPow b ≫ g)) =
@@ -202,7 +202,7 @@ private theorem topOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
 
 /-- Any doubly whiskered generating unit into `minus ⟶ plus` acts under `topOrdinal`
 as the corresponding top-preserving coface map. -/
-theorem topOrdinal_map_unit_whiskered (a b : ℕ) :
+theorem topOrdinal_map_whiskered_unit_heq_δ (a b : ℕ) :
     topOrdinal.map ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
       TopPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
   have hdual : dualCell ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ g).loopPow b) ≍
@@ -216,7 +216,8 @@ theorem topOrdinal_map_unit_whiskered (a b : ℕ) :
   have htgt : swapPath ((((g ≫ f).loopPow a ≫ g) ≫ 𝟙 plus) ≫ (f ≫ g).loopPow b) =
       (((f ≫ g).loopPow a ≫ f) ≫ 𝟙 minus) ≫ (g ≫ f).loopPow b := by
     simp [swap]
-  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans (botOrdinal_map_counit_whiskered a b)
+  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans
+    (botOrdinal_map_whiskered_counit_heq_σ a b)
   refine (topOrdinal_map_heq_of_botOrdinal _ (topOrdinal_obj_unit_whiskered_tgt a b)
     (topOrdinal_obj_unit_whiskered_src a b) hbot).trans ?_
   exact heq_of_eq <|
@@ -225,7 +226,7 @@ theorem topOrdinal_map_unit_whiskered (a b : ℕ) :
 
 /-- Any doubly whiskered generating counit into `minus ⟶ plus` acts under `topOrdinal`
 as the corresponding top-preserving codegeneracy map. -/
-theorem topOrdinal_map_counit_whiskered (a b : ℕ) :
+theorem topOrdinal_map_whiskered_counit_heq_σ (a b : ℕ) :
     topOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
       TopPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
   have hdual : dualCell (((g ≫ f).loopPow a ◁ counit) ▷ ((g ≫ f).loopPow b ≫ g)) ≍
@@ -239,7 +240,8 @@ theorem topOrdinal_map_counit_whiskered (a b : ℕ) :
   have htgt : swapPath (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ ((g ≫ f).loopPow b ≫ g)) =
       ((f ≫ g).loopPow a ≫ (f ≫ g)) ≫ ((f ≫ g).loopPow b ≫ f) := by
     simp [swap]
-  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans (botOrdinal_map_unit_whiskered a b)
+  have hbot := (botOrdinal.map_heq hsrc htgt hdual).trans
+    (botOrdinal_map_whiskered_unit_heq_δ a b)
   refine (topOrdinal_map_heq_of_botOrdinal _ (topOrdinal_obj_counit_whiskered_tgt a b)
     (topOrdinal_obj_counit_whiskered_src a b) hbot).trans ?_
   exact heq_of_eq <|
@@ -262,12 +264,12 @@ private theorem precomp_f_unit_mem (l : minus ⟶ plus) (r : plus ⟶ plus) :
   have hlhs := (plusOrdinal.map_heq
     (by rw [Strict.comp_id, Strict.comp_id, ← Strict.assoc, comp_loopPow_comp])
     (by rw [← Strict.assoc, ← Strict.assoc, comp_loopPow_comp]) hcell).trans
-    (plusOrdinal_map_unit_whiskered (n := a + 1) (m := b) (k := a + b) (by omega))
+    (plusOrdinal_map_whiskered_unit_heq_δ (n := a + 1) (m := b) (k := a + b) (by omega))
   have hrhs := (wideSubcategoryInclusion preservesTop ⋙
       _root_.AugmentedSimplexCategory.inclusion).map_heq
     (topOrdinal_obj_unit_whiskered_src a b)
     (topOrdinal_obj_unit_whiskered_tgt a b)
-    (topOrdinal_map_unit_whiskered a b)
+    (topOrdinal_map_whiskered_unit_heq_δ a b)
   have hδ : _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.δ (n := a + b) ⟨b, by omega⟩) ≍
       (wideSubcategoryInclusion preservesTop ⋙
@@ -301,12 +303,12 @@ private theorem precomp_f_counit_mem (l : minus ⟶ minus) (r : minus ⟶ plus) 
       rw [Strict.comp_id, Strict.comp_id, loopPow_comp_loopPow_comp, comp_loopPow_comp,
         loopPow_comp_comp_comp, loopPow_comp_loopPow]
       congr 1; omega)
-    hcell).trans (plusOrdinal_map_counit_whiskered a b)
+    hcell).trans (plusOrdinal_map_whiskered_counit_heq_σ a b)
   have hrhs := (wideSubcategoryInclusion preservesTop ⋙
       _root_.AugmentedSimplexCategory.inclusion).map_heq
     (topOrdinal_obj_counit_whiskered_src a b)
     (topOrdinal_obj_counit_whiskered_tgt a b)
-    (topOrdinal_map_counit_whiskered a b)
+    (topOrdinal_map_whiskered_counit_heq_σ a b)
   have hσ : _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.σ (n := a + b) ⟨b, by omega⟩) ≍
       (wideSubcategoryInclusion preservesTop ⋙

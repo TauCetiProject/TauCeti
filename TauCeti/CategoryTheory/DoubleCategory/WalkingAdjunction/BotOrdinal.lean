@@ -193,26 +193,27 @@ private theorem botOrdinal_map_whiskerRight_heq
 
 /-- Any doubly whiskered generating unit into `plus ⟶ minus` acts under `botOrdinal`
 as the corresponding bottom-preserving coface map. -/
-theorem botOrdinal_map_unit_whiskered (a b : ℕ) :
+theorem botOrdinal_map_whiskered_unit_heq_δ (a b : ℕ) :
     botOrdinal.map (((f ≫ g).loopPow a ◁ unit) ▷ ((f ≫ g).loopPow b ≫ f)) ≍
       BotPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
   refine botOrdinal_map_whiskerRight_heq _ (loopPow_comp_comp f g b) ?_ ?_ ?_
   · rw [Strict.comp_id, loopPow_comp_loopPow_comp, botOrdinal_obj_loopPow_comp_f]
   · rw [loopPow_comp_self, loopPow_comp_loopPow_comp, botOrdinal_obj_loopPow_comp_f]
     congr 1; omega
-  · refine (plusOrdinal_map_unit_whiskered (n := a) (m := b + 1) (k := a + b) (by omega)).trans ?_
+  · refine (plusOrdinal_map_whiskered_unit_heq_δ (n := a) (m := b + 1) (k := a + b)
+      (by omega)).trans ?_
     exact heq_of_eq (by rw [forgetBot_map_δ, Fin.succ_mk])
 
 /-- Any doubly whiskered generating counit into `plus ⟶ minus` acts under `botOrdinal`
 as the corresponding bottom-preserving codegeneracy map. -/
-theorem botOrdinal_map_counit_whiskered (a b : ℕ) :
+theorem botOrdinal_map_whiskered_counit_heq_σ (a b : ℕ) :
     botOrdinal.map ((((f ≫ g).loopPow a ≫ f) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       BotPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
   refine botOrdinal_map_whiskerRight_heq _ (comp_loopPow g f b).symm ?_ ?_ ?_
-  · rw [Strict.assoc, self_comp_loopPow, loopPow_comp_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
-    rfl
+  · rw [Strict.assoc, self_comp_loopPow, loopPow_comp_comp_loopPow, botOrdinal_obj_loopPow_comp_f,
+      ← Nat.add_assoc]
   · rw [Strict.comp_id, loopPow_comp_comp_loopPow, botOrdinal_obj_loopPow_comp_f]
-  · refine (plusOrdinal_map_counit_whiskered a b).trans ?_
+  · refine (plusOrdinal_map_whiskered_counit_heq_σ a b).trans ?_
     exact heq_of_eq (forgetBot_map_σ ⟨b, by omega⟩).symm
 
 end TauCeti.WalkingAdjunction

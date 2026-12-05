@@ -135,7 +135,7 @@ instance : plusOrdinal.IsIso := by
 
 /-- Any doubly whiskered generating unit acts under `plusOrdinal` as the corresponding
 coface map in `AugmentedSimplexCategory`, provided the total loop count is positive. -/
-theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
+theorem plusOrdinal_map_whiskered_unit_heq_δ {n m k : ℕ} (h : n + m = k + 1) :
     plusOrdinal.map (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) ≍
       _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.δ (n := k) ⟨m, by omega⟩) := by
@@ -159,7 +159,7 @@ theorem plusOrdinal_map_unit_whiskered {n m k : ℕ} (h : n + m = k + 1) :
 
 /-- Any doubly whiskered generating counit acts under `plusOrdinal` as the corresponding
 codegeneracy map in `AugmentedSimplexCategory`. -/
-theorem plusOrdinal_map_counit_whiskered (n m : ℕ) :
+theorem plusOrdinal_map_whiskered_counit_heq_σ (n m : ℕ) :
     plusOrdinal.map ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) ≍
       _root_.AugmentedSimplexCategory.inclusion.map
         (_root_.SimplexCategory.σ (n := n + m) ⟨m, by omega⟩) := by
