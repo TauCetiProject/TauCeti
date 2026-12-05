@@ -23,9 +23,7 @@ measurability the seminorm is `∞` by convention, so the inequality
 seminorm is used to bound an integral, with no measurability side condition. For a natural
 exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n ∂μ = eLpNorm f n μ ^ n`
 (`TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow`); for `n = 2` and `f` with values in `[0, ∞]` it
-reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). Dividing
-by a constant `t ≠ 0` scales the integral of a `p`-th power, `p ≥ 0`, by `t⁻ᵖ`:
-`∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ` (`TauCeti.lintegral_div_const_rpow`). For an
+reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
 almost everywhere strongly measurable `f` and `p ≠ 0, ∞` in `ℝ≥0∞`, the two sides agree
 (`MeasureTheory.lintegral_rpow_enorm_eq_eLpNorm_rpow`), so `∫⁻ ‖f‖ₑ ^ p ∂μ ≤ t ^ p` gives
 `eLpNorm f p μ ≤ t` (`MeasureTheory.eLpNorm_le_of_lintegral_rpow_le`), and
@@ -85,12 +83,6 @@ the integral of its square. -/
 theorem eLpNorm_two_sq_eq_lintegral_sq {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     eLpNorm f 2 μ ^ 2 = ∫⁻ x, f x ^ 2 ∂μ := by
   simpa using (lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero hf.aestronglyMeasurable).symm
-
-/-- Dividing by a constant: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ` for `t ≠ 0` and `p ≥ 0`. -/
-theorem lintegral_div_const_rpow (h : α → ℝ≥0∞) {t : ℝ≥0∞} (ht : t ≠ 0) {p : ℝ} (hp : 0 ≤ p) :
-    ∫⁻ x, (h x / t) ^ p ∂μ = (t ^ p)⁻¹ * ∫⁻ x, h x ^ p ∂μ := by
-  simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.inv_rpow]
-  rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
 
 end TauCeti
 
