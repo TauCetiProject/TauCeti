@@ -28,7 +28,9 @@ We use Mathlib's convention: right translation of the argument multiplies an int
 For a left-invariant measure `μ` that is finite on compact sets (in particular, a Haar measure) and
 a compactly supported continuous function `f` with values in a real normed space, we prove the
 right-translation formula `∫ f (x * g) dμ = c(g) • ∫ f dμ` and the inversion formula
-`∫ f x⁻¹ dμ = ∫ c(x) • f x dμ`, equivalently `∫ c(x) • f x⁻¹ dμ = ∫ f dμ`. These need no
+`∫ f x⁻¹ dμ = ∫ c(x) • f x dμ`, equivalently `∫ c(x) • f x⁻¹ dμ = ∫ f dμ`. If `μ` is also right
+invariant, the same comparison with a Haar measure shows `∫ f (σ x) dμ = ∫ f dμ` for every
+continuous involutive anti-automorphism `σ` of `G`. These need no
 full-support assumption, regularity, countability or σ-finiteness of `μ`. For an inner regular Haar
 measure we deduce the measure identity `μ.inv = μ.withDensity c`; inversion of a left Haar
 measure thus has the continuous, strictly positive density `c`. These are the
@@ -56,6 +58,8 @@ none of this assumes σ-finiteness.
 * `TauCeti.integral_modularCharacter_smul_inv_eq_self` and
   `TauCeti.integral_inv_eq_integral_modularCharacter_smul`: the inversion formula on compactly
   supported integrands.
+* `TauCeti.integral_comp_eq_self_of_involutive_antiHom`: for a left and right invariant measure, a
+  continuous involutive anti-automorphism preserves integrals of compactly supported integrands.
 * `MeasureTheory.Measure.measure_mul_right_null_of_innerRegular`: right translation preserves null
   sets of an inner regular locally finite left-invariant measure (without `[μ.IsOpenPosMeasure]`).
 * `MeasureTheory.Measure.isMulRightInvariant_withDensity_modularCharacter`: `μ.withDensity c`
@@ -285,6 +289,79 @@ theorem integral_inv_eq_integral_modularCharacter_smul {f : G → E} (hf : Conti
     ∫ x, f x⁻¹ ∂μ = ∫ x, (Measure.modularCharacter x : ℝ) • f x ∂μ := by
   simpa only [inv_inv] using (integral_modularCharacter_smul_inv_eq_self (f := fun x => f x⁻¹)
     (hf.comp continuous_inv) (hfc.comp_homeomorph (Homeomorph.inv G))).symm
+
+omit [LocallyCompactSpace G] in
+/-- The real-valued case of `integral_comp_eq_self_of_involutive_antiHom`. -/
+private theorem integral_comp_eq_self_of_involutive_antiHom_real [μ.IsMulRightInvariant]
+    {σ : G → G} (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x)
+    (hσσ : Function.Involutive σ) {F : G → ℝ} (hF : Continuous F) (hFc : HasCompactSupport F) :
+    ∫ x, F (σ x) ∂μ = ∫ x, F x ∂μ := by
+  -- Without local compactness every continuous compactly supported function vanishes.
+  rcases hFc.eq_zero_or_locallyCompactSpace_of_group hF with rfl | _
+  · simp
+  let e : G ≃ₜ G := ⟨hσσ.toPerm σ, hσc, hσc⟩
+  -- The image `ν` of `μ` under `σ` is left invariant because `μ` is right invariant.
+  set ν := μ.map σ
+  -- `⇑e` is `σ` by definition
+  have : IsFiniteMeasureOnCompacts ν := Measure.IsFiniteMeasureOnCompacts.map μ e
+  have : ν.IsMulLeftInvariant := ⟨fun g => by
+    have h : (g * ·) ∘ σ = σ ∘ (· * σ g) := funext fun x => by
+      rw [Function.comp_apply, Function.comp_apply, hσmul, hσσ g]
+    rw [Measure.map_map (measurable_const_mul g) hσc.measurable, h,
+      ← Measure.map_map hσc.measurable (measurable_mul_const _), map_mul_right_eq_self]⟩
+  have hmap {H : G → ℝ} : ∫ x, H (σ x) ∂μ = ∫ x, H x ∂ν :=
+    (integral_map_equiv e.toMeasurableEquiv H).symm
+  -- Both `ν` and `μ` are multiples `a` and `b` of a Haar measure on compactly supported
+  -- continuous functions; testing against `g` and `g ∘ σ` gives `a = b`.
+  have hscale (κ : Measure G) [IsFiniteMeasureOnCompacts κ] [κ.IsMulLeftInvariant]
+      {H : G → ℝ} (hH : Continuous H) (hHc : HasCompactSupport H) :
+      ∫ x, H x ∂κ = Measure.haarScalarFactor κ Measure.haar * ∫ x, H x ∂Measure.haar := by
+    rw [Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport κ Measure.haar hH hHc,
+      integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  obtain ⟨g, hgc, hgn, hg1⟩ := exists_continuous_nonneg_pos (1 : G)
+  have hgσc : HasCompactSupport (g ∘ σ) := hgc.comp_homeomorph e
+  have hI : 0 < ∫ x, g x ∂Measure.haar :=
+    g.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hgc hgn hg1
+  have hJ : 0 ≤ ∫ x, g (σ x) ∂Measure.haar := integral_nonneg fun x => hgn (σ x)
+  have h₁ := hscale μ g.continuous hgc
+  have h₂ := hscale ν (g.continuous.comp hσc) hgσc
+  have h₃ := hscale ν g.continuous hgc
+  have h₄ := hscale μ (g.continuous.comp hσc) hgσc
+  rw [← hmap] at h₂ h₃
+  simp only [Function.comp_apply, hσσ _] at h₂ h₄
+  have hab : (Measure.haarScalarFactor ν Measure.haar : ℝ) =
+      Measure.haarScalarFactor μ Measure.haar := by
+    have h0 : ((Measure.haarScalarFactor μ Measure.haar : ℝ) -
+        Measure.haarScalarFactor ν Measure.haar) *
+        ((∫ x, g x ∂Measure.haar) + ∫ x, g (σ x) ∂Measure.haar) = 0 := by
+      linear_combination h₂ - h₁ + h₃ - h₄
+    rcases mul_eq_zero.1 h0 with h | h
+    · linarith
+    · linarith
+  rw [hmap, hscale ν hF hFc, hscale μ hF hFc, hab]
+
+omit [LocallyCompactSpace G] in
+/-- **Integrals are invariant under a continuous involutive anti-automorphism** `σ`
+(`σ (x y) = σ y σ x` and `σ (σ x) = x`) of a group whose measure `μ` is left and right invariant
+and finite on compact sets, such as a Haar measure of a unimodular group:
+`∫ f (σ x) dμ = ∫ f dμ` for a continuous compactly supported `f`. For `σ = Inv.inv` this is the
+inversion formula of a unimodular group. No full-support or regularity assumption on `μ` and no
+local compactness of `G` is needed. -/
+theorem integral_comp_eq_self_of_involutive_antiHom [μ.IsMulRightInvariant] {σ : G → G}
+    (hσc : Continuous σ) (hσmul : ∀ x y, σ (x * y) = σ y * σ x) (hσσ : Function.Involutive σ)
+    {f : G → E} (hf : Continuous f) (hfc : HasCompactSupport f) :
+    ∫ x, f (σ x) ∂μ = ∫ x, f x ∂μ := by
+  -- Pass from real-valued integrands to `E`-valued ones by testing against the dual of `E`.
+  by_cases hE : CompleteSpace E
+  · refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ => ?_
+    let e : G ≃ₜ G := ⟨hσσ.toPerm σ, hσc, hσc⟩
+    have hfi : Integrable f μ := hf.integrable_of_hasCompactSupport hfc
+    have hgi : Integrable (fun x => f (σ x)) μ :=
+      (hf.comp hσc).integrable_of_hasCompactSupport (hfc.comp_homeomorph e)
+    rw [← φ.integral_comp_comm hfi, ← φ.integral_comp_comm hgi]
+    exact integral_comp_eq_self_of_involutive_antiHom_real hσc hσmul hσσ
+      (φ.continuous.comp hf) (hfc.comp_left φ.map_zero)
+  · simp [integral_of_not_completeSpace hE]
 
 end Integral
 
