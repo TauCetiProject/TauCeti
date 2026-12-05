@@ -95,7 +95,6 @@ theorem not_forall_mem_decompositionGroup_apply_eq (hι : ι ^ 2 = -1) [Q.IsPrim
     norm_num at hι
   -- `D_Q` contains the inertia group `I_Q`
   have := h σ (Ideal.inertia_le_stabilizer Q hσ)
-  rw [hσι, neg_eq_iff_add_eq_zero, ← two_mul] at this
-  exact hι0 ((mul_eq_zero.mp this).resolve_left two_ne_zero)
+  exact hι0 (CharZero.neg_eq_self_iff.mp (hσι ▸ this))
 
 end TauCeti.Examples.GaussianInertia
