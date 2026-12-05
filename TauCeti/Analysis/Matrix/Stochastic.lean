@@ -10,16 +10,13 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
 
 /-!
-# Eigenvalues and the Neumann series of a row-stochastic matrix
+# The Neumann series of a discounted row-stochastic matrix
 
 The rows of a real row-stochastic matrix `P` are probability vectors, so `P` has norm at most `1`
 for the `L∞` operator norm, the largest absolute row sum
 (`Matrix.linfty_opNorm_le_one_of_mem_rowStochastic`); in particular each of its real eigenvalues
-has absolute value at most `1` (`Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic`). Over
-any real algebra, the constant vectors are fixed by `P`, so over a domain a nonzero constant
-eigenvector has eigenvalue `1` (`Matrix.eq_one_of_map_mulVec_eq_smul_of_apply_eq`).
-
-For a discount `0 ≤ c < 1`, and more generally for `|c| < 1`, the matrix `c • P` has norm
+has absolute value at most `1` (`Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic`). For a
+discount `0 ≤ c < 1`, and more generally for `|c| < 1`, the matrix `c • P` therefore has norm
 below `1`, and its Neumann series
 converges to the inverse of `1 - c • P`: `∑ₖ (c • P) ^ k = Ring.inverse (1 - c • P)`
 (`Matrix.hasSum_pow_smul_of_mem_rowStochastic`), in the entrywise topology of matrices, which
@@ -62,26 +59,6 @@ theorem abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic {P : Matrix n n ℝ}
       _ ≤ 1 * ‖v‖ :=
         mul_le_mul_of_nonneg_right (linfty_opNorm_le_one_of_mem_rowStochastic hP) (norm_nonneg v)
   exact le_of_mul_le_mul_right h (norm_pos_iff.2 hv)
-
-/-- A real row-stochastic matrix, viewed over a real algebra `𝕜`, fixes the constant vectors. -/
-@[simp]
-theorem map_mulVec_const_of_mem_rowStochastic {𝕜 : Type*} [CommSemiring 𝕜] [Algebra ℝ 𝕜]
-    {P : Matrix n n ℝ} (hP : P ∈ rowStochastic ℝ n) (a : 𝕜) :
-    P.map (algebraMap ℝ 𝕜) *ᵥ (fun _ ↦ a) = fun _ ↦ a := by
-  funext i
-  simp only [mulVec, dotProduct, map_apply, ← Finset.sum_mul, ← map_sum,
-    sum_row_of_mem_rowStochastic hP, map_one, one_mul]
-
-/-- A nonzero constant eigenvector of a real row-stochastic matrix, viewed over a real algebra `𝕜`
-without zero divisors, has eigenvalue `1`. -/
-theorem eq_one_of_map_mulVec_eq_smul_of_apply_eq {𝕜 : Type*} [CommSemiring 𝕜] [IsDomain 𝕜]
-    [Algebra ℝ 𝕜] {P : Matrix n n ℝ} (hP : P ∈ rowStochastic ℝ n) {v : n → 𝕜} (hv : v ≠ 0)
-    {c : 𝕜} (hc : P.map (algebraMap ℝ 𝕜) *ᵥ v = c • v) (hconst : ∀ i j, v i = v j) : c = 1 := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
-  have hv' : v = fun _ ↦ v i := funext fun j ↦ hconst j i
-  have h := congrFun hc i
-  rw [hv', map_mulVec_const_of_mem_rowStochastic hP] at h
-  exact (mul_eq_right₀ hi).1 h.symm
 
 /-- **The Neumann series of a discounted row-stochastic matrix.** For a real row-stochastic matrix
 `P` and `|c| < 1`, the powers of `c • P` sum to `Ring.inverse (1 - c • P)`. -/

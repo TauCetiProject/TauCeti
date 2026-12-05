@@ -10,9 +10,9 @@ public import TauCeti.Probability.Kernel.Matrix.Transition
 public import TauCeti.Probability.MarkovChain.Period
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Primitive
+import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.MarkovChain.Recurrence
 
