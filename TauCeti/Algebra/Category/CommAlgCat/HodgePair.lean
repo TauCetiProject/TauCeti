@@ -23,12 +23,12 @@ linearly ordered index set `ι`, representing the pair `(A, A^ι)` of an algebra
 finite free module modeling a module of differentials. A morphism `(A, A^ι) ⟶ (B, B^κ)` consists
 of a `k`-algebra homomorphism `alg : A → B` and an `alg`-semilinear map `mod : A^ι → B^κ`.
 
-Together with the square-zero extension functor `sqZeroExt : (A, A^ι) ↦ A ⊕ A^ι` and the exterior
-algebra functor `exteriorAlg : (A, A^ι) ↦ ⋀_A A^ι`, Hodge pairs serve as the test objects through
-which Hodge cohomology of functors on test rings is defined. The localization lifting results
-(`existsUnique_lift_iff` and its principal-localization specialization `existsUnique_lift_away_iff`)
-establish compatibility of morphisms out of Hodge pairs with submonoid and principal localizations
-(as motivated by applications, together with further results, to Zariski and étale charts).
+Hodge pairs are the test objects for defining Hodge cohomology of functors on test rings; this
+file provides the square-zero extension functor `sqZeroExt : (A, A^ι) ↦ A ⊕ A^ι` and the exterior
+algebra functor `exteriorAlg : (A, A^ι) ↦ ⋀_A A^ι` that such a definition evaluates on. The
+localization lifting results (`existsUnique_lift_iff` and its principal-localization
+specialization `existsUnique_lift_away_iff`) establish the universal property of morphisms out of
+Hodge pairs along submonoid and principal localizations.
 
 ## Main definitions and results
 
@@ -42,10 +42,9 @@ establish compatibility of morphisms out of Hodge pairs with submonoid and princ
   with `sqZeroExt_obj` and `sqZeroExt_map_hom_apply`.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAlg`: the exterior algebra functor `(A, A^ι) ↦ ⋀_A A^ι`,
   with `exteriorAlg_obj` and `exteriorAlg_map_hom_apply`.
-* `TauCeti.CommAlgCat.HodgePair.semilinearMap_mod_ιMulti`,
-  `TauCeti.CommAlgCat.HodgePair.semilinearMap_mod_basis`, and
+* `TauCeti.CommAlgCat.HodgePair.semilinearMap_mod_basis` and
   `TauCeti.CommAlgCat.HodgePair.repr_withIndex_map`: compatibility of the exterior algebra map
-  with `ExteriorAlgebra.ιMulti` and the standard wedge-product basis.
+  with the standard wedge-product basis.
 * `TauCeti.CommAlgCat.HodgePair.existsUnique_lift_iff` and
   `TauCeti.CommAlgCat.HodgePair.existsUnique_lift_away_iff`: universal property of localization on
   Hodge pairs—morphisms out of `(B, B^ι)` for a localization `A → B` at a submonoid `M` (or at the
@@ -242,14 +241,6 @@ theorem exteriorAlg_obj (X : HodgePair k) :
 theorem exteriorAlg_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
     (exteriorAlg.map f).hom x = ExteriorAlgebra.semilinearMap f.mod x := (rfl)
-
-/-- The exterior algebra map of a Hodge pair morphism commutes with `ExteriorAlgebra.ιMulti`. -/
-@[simp]
-theorem semilinearMap_mod_ιMulti {P Q : HodgePair k} (f : P ⟶ Q) (n : ℕ)
-    (v : Fin n → P.Index → P.baseAlg) :
-    ExteriorAlgebra.semilinearMap f.mod (ExteriorAlgebra.ιMulti P.baseAlg n v) =
-      ExteriorAlgebra.ιMulti Q.baseAlg n (f.mod ∘ v) :=
-  ExteriorAlgebra.semilinearMap_ιMulti f.mod n v
 
 /-- A morphism of Hodge pairs sending standard basis vectors along an order embedding `j` maps the
 basis wedge form of `s` to the basis wedge form of `s.map j`. -/
