@@ -9,8 +9,9 @@ public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import TauCeti.RingTheory.LambdaRing.Pi
 public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
-import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.Polynomial.Eval.IntCast
+import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -53,8 +54,6 @@ special as well, by Elliott's theorem; that case is not treated here.)
 
 ## Main results
 
-* `TauCeti.PreLambdaHom.map_aeval_lambda` and `TauCeti.PreLambdaHom.map_aeval_lambda_sumElim`:
-  morphisms commute with integer polynomials in the λ-operations.
 * `TauCeti.PreLambdaStructure.IsSpecial.of_injective` and
   `TauCeti.PreLambdaStructure.IsSpecial.of_surjective`: transport of specialness along morphisms;
   `TauCeti.PreLambdaStructure.IsSpecial.restrict` and
@@ -80,32 +79,6 @@ public noncomputable section
 open MvPolynomial
 
 namespace TauCeti
-
-/-! ### Morphisms and universal polynomials -/
-
-namespace PreLambdaHom
-
-variable {R S : Type*} [CommRing R] [CommRing S]
-variable {Λ : PreLambdaStructure R} {Λ' : PreLambdaStructure S}
-
-/-- A morphism carries an integer polynomial in the operations `λ¹ x, λ² x, …` to the same
-polynomial in the operations on `f x`. -/
-theorem map_aeval_lambda (f : PreLambdaHom Λ Λ') (x : R) (p : MvPolynomial ℕ ℤ) :
-    f (aeval (fun r => Λ.lambda (r + 1) x) p) = aeval (fun r => Λ'.lambda (r + 1) (f x)) p := by
-  rw [← f.coe_toRingHom, ← RingHom.toIntAlgHom_coe, comp_aeval_apply]
-  simp
-
-/-- A morphism carries an integer polynomial in the operations on `x` and on `y` to the same
-polynomial in the operations on `f x` and on `f y`. -/
-theorem map_aeval_lambda_sumElim (f : PreLambdaHom Λ Λ') (x y : R)
-    (p : MvPolynomial (ℕ ⊕ ℕ) ℤ) :
-    f (aeval (Sum.elim (fun r => Λ.lambda (r + 1) x) fun r => Λ.lambda (r + 1) y) p) =
-      aeval (Sum.elim (fun r => Λ'.lambda (r + 1) (f x)) fun r => Λ'.lambda (r + 1) (f y)) p := by
-  rw [← f.coe_toRingHom, ← RingHom.toIntAlgHom_coe, comp_aeval_apply]
-  congr 1
-  ext (r | r) <;> simp
-
-end PreLambdaHom
 
 namespace PreLambdaStructure
 
@@ -193,33 +166,27 @@ theorem IsSpecial.locallyConstant (h : Λ.IsSpecial) (X : Type*) [TopologicalSpa
 
 /-! ### The binomial structure on `ℤ` -/
 
-/-- The binomial coefficients of a natural number `c` are the elementary symmetric functions of
-`c` ones. -/
-private theorem choose_natCast_eq_esymm (c r : ℕ) :
-    Ring.choose (c : ℤ) r = (Multiset.replicate c (1 : ℤ)).esymm r := by
-  simp [Ring.choose_natCast]
-
 /-- The product identity of the binomial structure at natural numbers `a` and `b`: their product
 `a b` is the sum of the `a b` products of the line elements `1`. -/
 private theorem choose_natCast_mul_natCast (n a b : ℕ) :
     Ring.choose ((a : ℤ) * b) n =
       aeval (Sum.elim (fun r => Ring.choose (a : ℤ) (r + 1)) fun r => Ring.choose (b : ℤ) (r + 1))
         (lambdaProductPoly n) := by
-  simp_rw [choose_natCast_eq_esymm, aeval_lambdaProductPoly]
+  simp_rw [Ring.choose_natCast, ← Multiset.esymm_replicate_one, aeval_lambdaProductPoly]
   have hab : ((Multiset.replicate a (1 : ℤ) ×ˢ Multiset.replicate b 1).map fun z => z.1 * z.2) =
       Multiset.replicate (a * b) 1 := by
     refine Multiset.eq_replicate.2 ⟨by simp, fun z hz => ?_⟩
     obtain ⟨w, hw, rfl⟩ := Multiset.mem_map.1 hz
     obtain ⟨h₁, h₂⟩ := Multiset.mem_product.1 hw
     rw [Multiset.eq_of_mem_replicate h₁, Multiset.eq_of_mem_replicate h₂, mul_one]
-  rw [hab, ← choose_natCast_eq_esymm, Nat.cast_mul]
+  rw [hab, Multiset.esymm_replicate_one, ← Nat.cast_mul, Ring.choose_natCast]
 
 /-- The iteration identity of the binomial structure at a natural number `a`: `λᵐ a` is the sum
 of the `(a choose m)` products of `m` of the line elements `1`. -/
 private theorem choose_choose_natCast (n m a : ℕ) :
     Ring.choose (Ring.choose (a : ℤ) m) n =
       aeval (fun r => Ring.choose (a : ℤ) (r + 1)) (lambdaIterationPoly n m) := by
-  simp_rw [choose_natCast_eq_esymm, aeval_lambdaIterationPoly]
+  simp_rw [Ring.choose_natCast, ← Multiset.esymm_replicate_one, aeval_lambdaIterationPoly]
   have ha : ((Multiset.replicate a (1 : ℤ)).powersetCard m).map Multiset.prod =
       Multiset.replicate (a.choose m) 1 := by
     refine Multiset.eq_replicate.2 ⟨by simp, fun z hz => ?_⟩
@@ -227,39 +194,7 @@ private theorem choose_choose_natCast (n m a : ℕ) :
     obtain ⟨hwa, -⟩ := Multiset.mem_powersetCard.1 hw
     rw [Multiset.eq_replicate_card.2 fun c hc => Multiset.eq_of_mem_replicate
       (Multiset.mem_of_le hwa hc), Multiset.prod_replicate, one_pow]
-  rw [ha, ← choose_natCast_eq_esymm, Multiset.esymm_replicate_one, Ring.choose_natCast,
-    Ring.choose_natCast]
-
-/-- An identity between integer-valued functions of an integer that are polynomial functions
-with rational coefficients holds as soon as it holds at the natural numbers. This is how the
-identities of the binomial structure extend from the natural numbers, the sums of line elements
-`1`, to all integers. -/
-private theorem eq_of_forall_natCast {f g : ℤ → ℤ} {F G : Polynomial ℚ}
-    (hF : ∀ z : ℤ, F.eval (z : ℚ) = f z) (hG : ∀ z : ℤ, G.eval (z : ℚ) = g z)
-    (h : ∀ a : ℕ, f a = g a) (x : ℤ) : f x = g x := by
-  have hFG : F = G := Polynomial.eq_of_infinite_eval_eq F G <|
-    (Set.infinite_range_of_injective Nat.cast_injective).mono <| by
-      rintro _ ⟨a, rfl⟩
-      simpa using (hF a).trans ((congrArg _ (h a)).trans (hG a).symm)
-  exact_mod_cast (hF x).symm.trans (hFG ▸ hG x)
-
-/-- Evaluation at an integer commutes with binomial coefficients of rational polynomials. -/
-private theorem eval_ringChoose {P : Polynomial ℚ} {z w : ℤ} (h : P.eval (z : ℚ) = w) (k : ℕ) :
-    (Ring.choose P k).eval (z : ℚ) = (Ring.choose w k : ℤ) := by
-  rw [← Polynomial.coe_evalRingHom, Ring.map_choose, Polynomial.coe_evalRingHom, h,
-    ← eq_intCast (Int.castRingHom ℚ) (Ring.choose w k), Ring.map_choose, eq_intCast]
-
-/-- The value at an integer `z` of an integer polynomial evaluated at rational polynomials `G i`
-is the integer polynomial evaluated at the values `G i (z)`. -/
-private theorem eval_eval₂_intCastRingHom {σ : Type*} (p : MvPolynomial σ ℤ)
-    (G : σ → Polynomial ℚ) (g : σ → ℤ) (z : ℤ) (hG : ∀ i, (G i).eval (z : ℚ) = g i) :
-    (eval₂ (Int.castRingHom (Polynomial ℚ)) G p).eval (z : ℚ) = (aeval g p : ℤ) := by
-  rw [← Polynomial.coe_evalRingHom, eval₂_comp_left, aeval_eq_eval₂_intCastRingHom]
-  conv_rhs => rw [← eq_intCast (Int.castRingHom ℚ), eval₂_comp_left]
-  congr 1
-  · exact RingHom.ext_int _ _
-  · ext i
-    simp [hG]
+  rw [ha]
 
 /-- The product identity of the binomial structure on `ℤ` extends from natural numbers to all
 integers in the first argument, the second being fixed. -/
@@ -273,17 +208,18 @@ private theorem choose_mul_of_natCast (n : ℕ) (v : ℤ) (h : ∀ a : ℕ, Ring
   have hF (z : ℤ) : Polynomial.eval (z : ℚ)
       (Ring.choose (Polynomial.X * Polynomial.C (v : ℚ) : Polynomial ℚ) n) =
       (Ring.choose (z * v) n : ℤ) :=
-    eval_ringChoose (by simp) n
+    Ring.eval_choose_of_eval_eq_intCast (by simp) n
   have hG (z : ℤ) : (eval₂ (Int.castRingHom (Polynomial ℚ))
       (Sum.elim (fun r => Ring.choose Polynomial.X (r + 1))
         fun r => Polynomial.C ((Ring.choose v (r + 1) : ℤ) : ℚ)) (lambdaProductPoly n)).eval
       (z : ℚ) = (aeval (Sum.elim (fun r => Ring.choose z (r + 1))
         fun r => Ring.choose v (r + 1)) (lambdaProductPoly n) : ℤ) := by
-    refine eval_eval₂_intCastRingHom _ _ _ z fun i => ?_
+    refine eval_eval₂_intCastRingHom _ _ _ _ fun i => ?_
     rcases i with r | r
-    · exact eval_ringChoose (by simp) (r + 1)
+    · exact Ring.eval_choose_of_eval_eq_intCast (by simp) (r + 1)
     · simp
-  exact eq_of_forall_natCast (f := fun u => Ring.choose (u * v) n) hF hG h u
+  exact Polynomial.eq_of_eval_intCast_of_forall_natCast (f := fun u => Ring.choose (u * v) n)
+    hF hG h u
 
 /-- The product identity of the binomial structure on `ℤ` is symmetric in its two arguments. -/
 private theorem choose_mul_comm {n : ℕ} {u v : ℤ} (h : Ring.choose (u * v) n =
@@ -308,13 +244,14 @@ theorem isSpecial_binomial_int : (binomial ℤ).IsSpecial where
     -- both sides are polynomial functions of `x`
     have hF (z : ℤ) : (Ring.choose (Ring.choose (Polynomial.X : Polynomial ℚ) m) n).eval (z : ℚ) =
         (Ring.choose (Ring.choose z m) n : ℤ) :=
-      eval_ringChoose (eval_ringChoose (by simp) m) n
+      Ring.eval_choose_of_eval_eq_intCast (Ring.eval_choose_of_eval_eq_intCast (by simp) m) n
     have hG (z : ℤ) : (eval₂ (Int.castRingHom (Polynomial ℚ))
         (fun r => Ring.choose Polynomial.X (r + 1)) (lambdaIterationPoly n m)).eval (z : ℚ) =
         (aeval (fun r => Ring.choose z (r + 1)) (lambdaIterationPoly n m) : ℤ) :=
-      eval_eval₂_intCastRingHom _ _ _ z fun r => eval_ringChoose (by simp) (r + 1)
-    exact eq_of_forall_natCast (f := fun u => Ring.choose (Ring.choose u m) n) hF hG
-      (choose_choose_natCast n m) x
+      eval_eval₂_intCastRingHom _ _ _ _ fun r =>
+        Ring.eval_choose_of_eval_eq_intCast (by simp) (r + 1)
+    exact Polynomial.eq_of_eval_intCast_of_forall_natCast
+      (f := fun u => Ring.choose (Ring.choose u m) n) hF hG (choose_choose_natCast n m) x
 
 /-- The binomial structure is the only special pre-λ structure on `ℤ`: in a special structure `1`
 is a line element, which forces `λⁿ m = (m choose n)`. In particular the sum-law structure
