@@ -46,6 +46,8 @@ drives the polynomial lower bound for the least singular value of a random matri
 * `TauCeti.neg_symmetricGAP` and `TauCeti.symmetricGAP_sub`: the progression is invariant under
   negation, so the difference set of two progressions with the same generators is the progression
   with the summed dimensions.
+* `TauCeti.symmetricGAP_sumElim`: the progression with the generators of two progressions placed
+  side by side is their sumset.
 * `TauCeti.sum_zsmul_mem_symmetricGAP`: an integer combination `∑ₖ nₖ • xₖ` of elements of
   progressions with dimensions `Mₖ` lies in the progression with dimensions `∑ₖ |nₖ| • Mₖ`.
 * `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
@@ -178,6 +180,22 @@ theorem symmetricGAP_add (v : ι → G) (N M : ι → ℕ) :
   refine mem_add.2 ⟨_, mem_symmetricGAP.2 ⟨a, fun i ↦ (bounds i).1, rfl⟩, _,
     mem_symmetricGAP.2 ⟨fun i ↦ z i - a i, fun i ↦ (bounds i).2, rfl⟩, ?_⟩
   simp [sub_smul, sum_sub_distrib]
+
+open scoped Pointwise in
+/-- Placing two families of generators side by side, over the disjoint union of their index
+types, gives the sumset of the two progressions. In particular, adjoining a new generator `z`
+with dimension `k` to a progression `Q` gives `Q + {-k z, …, k z}`. -/
+theorem symmetricGAP_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ] (v : ι → G) (u : κ → G)
+    (N : ι → ℕ) (M : κ → ℕ) :
+    symmetricGAP (Sum.elim v u) (Sum.elim N M) = symmetricGAP v N + symmetricGAP u M := by
+  ext x
+  simp only [mem_add, mem_symmetricGAP]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨_, ⟨n ∘ Sum.inl, fun i ↦ hn (.inl i), rfl⟩, _, ⟨n ∘ Sum.inr, fun i ↦ hn (.inr i), rfl⟩,
+      by simp [Fintype.sum_sum_type]⟩
+  · rintro ⟨_, ⟨n, hn, rfl⟩, _, ⟨m, hm, rfl⟩, rfl⟩
+    exact ⟨Sum.elim n m, Sum.rec hn hm, by simp [Fintype.sum_sum_type]⟩
 
 open scoped Pointwise in
 /-- A symmetric progression is invariant under negation. -/
