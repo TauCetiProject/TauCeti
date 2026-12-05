@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.FieldTheory.Galois.Abelian
 public import TauCeti.GroupTheory.FiniteAbelian.EulerFactor
 public import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
