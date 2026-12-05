@@ -96,9 +96,10 @@ theorem projectiveDimensionMatrix_eq_cartanMatrixA2 (k : Type u) [Field k] :
 /-- An entry of the projective dimension matrix is the corresponding Cartan matrix entry. -/
 @[simp]
 theorem projectiveDimensionMatrix_apply (k : Type u) [Field k] (i j : Fin 2) :
+    dsimp% only [CategoryTheory.Paths.of_obj]
     (Module.finrank k ((indecProjRep k (Kronecker A) (![src, tgt] j)).obj
       ((CategoryTheory.Paths.of (Kronecker A)).obj (![src, tgt] i))) : ℤ) = cartanMatrixA2 i j := by
-  simpa only [dimVector_apply] using
+  simpa only [dimVector_apply, CategoryTheory.Paths.of_obj] using
     congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
 
 /-- **The categorical Cartan matrix of `1 ⟶ 2` is `[1, 0; 1, 1]`.** In the bases of vertex

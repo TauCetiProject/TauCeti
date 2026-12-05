@@ -63,7 +63,7 @@ private theorem nontrivial_fixedSubcomodule (h : IsShortExact p i)
     (hN : unipotentCommHopfAlgProperty k N) (M : Type u) [AddCommGroup M] [Module k M]
     [Comodule k G M] [FiniteDimensional k M] [Nontrivial M] :
     Nontrivial (h.fixedSubcomodule M) := by
-  let _ : Comodule k N M := Corestrict (i.hom : G →ₗc[k] N)
+  let _ : Comodule k N M := Corestrict i.hom.toCoalgHom
   obtain ⟨v, hv, hvc⟩ :=
     hasNonzeroFixedVector_iff.mp ((unipotentCommHopfAlgProperty_iff k N).mp hN M)
   exact ⟨⟨⟨v, h.mem_fixedSubcomodule_iff_mem_corestrict.mpr (mem_fixedSubcomodule.mpr hvc)⟩,

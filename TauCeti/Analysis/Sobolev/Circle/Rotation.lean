@@ -93,11 +93,11 @@ variable {s t : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {T :
 
 /-- The rotated coefficient sequence, as an element of `H^s`. -/
 private def rotateFun (θ : AddCircle T) (a : CircleSobolev s E) : CircleSobolev s E :=
-  ⟨fun n ↦ fourier n θ • a.coeff n, memℓp_of_forall_le (C := 1) fun n ↦ by
-    rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul, one_mul]⟩
+  ⟨fun n ↦ AddCircle.fourier n θ • a.coeff n, memℓp_of_forall_le (C := 1) fun n ↦ by
+    rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, one_mul]⟩
 
 private theorem coeff_rotateFun (θ : AddCircle T) (a : CircleSobolev s E) (n : ℤ) :
-    (rotateFun θ a).coeff n = fourier n θ • a.coeff n :=
+    (rotateFun θ a).coeff n = AddCircle.fourier n θ • a.coeff n :=
   (rfl)
 
 private theorem rotateFun_rotateFun (θ φ : AddCircle T) (a : CircleSobolev s E) :
@@ -127,7 +127,7 @@ def rotate (θ : AddCircle T) : CircleSobolev s E ≃ₗᵢ[ℂ] CircleSobolev s
 
 @[simp]
 theorem coeff_rotate (θ : AddCircle T) (a : CircleSobolev s E) (n : ℤ) :
-    (rotate θ a).coeff n = fourier n θ • a.coeff n :=
+    (rotate θ a).coeff n = AddCircle.fourier n θ • a.coeff n :=
   (rfl)
 
 @[simp]
@@ -146,7 +146,7 @@ theorem rotate_symm (θ : AddCircle T) :
 
 @[simp]
 theorem rotate_single (θ : AddCircle T) (n : ℤ) (x : E) :
-    rotate θ (single (s := s) n x) = single n (fourier n θ • x) :=
+    rotate θ (single (s := s) n x) = single n (AddCircle.fourier n θ • x) :=
   CircleSobolev.ext (funext fun m ↦ by
     rcases eq_or_ne m n with rfl | hm
     · simp
@@ -181,14 +181,16 @@ theorem continuous_rotate_apply (a : CircleSobolev s E) :
   refine continuous_iff_continuousAt.2 fun θ₀ ↦ tendsto_of_tendsto_coeff
     (bound := fun n ↦ 4 * (weight s n * ‖a.coeff n‖) ^ 2)
     ((hasSum_sq_weight_mul_norm_coeff a).summable.mul_left 4)
-    (fun n ↦ by simpa using ((fourier n).continuous.tendsto θ₀).smul_const (a.coeff n))
+    (fun n ↦ by simpa using ((AddCircle.fourier n).continuous.tendsto θ₀).smul_const (a.coeff n))
     (Eventually.of_forall fun θ n ↦ ?_)
-  have hle : ‖fourier n θ • a.coeff n - fourier n θ₀ • a.coeff n‖ ≤ 2 * ‖a.coeff n‖ := by
+  have hle : ‖AddCircle.fourier n θ • a.coeff n - AddCircle.fourier n θ₀ • a.coeff n‖ ≤ 2 *
+      ‖a.coeff n‖ := by
     refine (norm_sub_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, fourier_apply, fourier_apply, Circle.norm_coe, Circle.norm_coe]
+    rw [norm_smul, norm_smul, AddCircle.fourier_apply, AddCircle.fourier_apply, Circle.norm_coe,
+        Circle.norm_coe]
     ring
   rw [coeff_rotate, coeff_rotate]
-  calc (weight s n * ‖fourier n θ • a.coeff n - fourier n θ₀ • a.coeff n‖) ^ 2
+  calc (weight s n * ‖AddCircle.fourier n θ • a.coeff n - AddCircle.fourier n θ₀ • a.coeff n‖) ^ 2
       ≤ (weight s n * (2 * ‖a.coeff n‖)) ^ 2 :=
         pow_le_pow_left₀ (mul_nonneg (weight_nonneg s n) (norm_nonneg _))
           (mul_le_mul_of_nonneg_left hle (weight_nonneg s n)) 2
@@ -208,7 +210,8 @@ variable [hT : Fact (0 < T)]
 derivative. -/
 private theorem norm_coeff_rotate_sub_le (h : s + 1 ≤ t) (a : CircleSobolev t E) (φ ψ : ℝ)
     (n : ℤ) :
-    ‖fourier n (φ : AddCircle T) • a.coeff n - fourier n (ψ : AddCircle T) • a.coeff n‖ ≤
+    ‖AddCircle.fourier n (φ : AddCircle T) • a.coeff n - AddCircle.fourier n (ψ : AddCircle T) •
+        a.coeff n‖ ≤
       |φ - ψ| * ‖(derivative T h a).coeff n‖ := by
   rw [← sub_smul, norm_smul, coeff_derivative, norm_smul]
   calc _ ≤ ‖(2 * π * I * n / T : ℂ)‖ * |φ - ψ| * ‖a.coeff n‖ :=
@@ -236,7 +239,7 @@ theorem hasDerivAt_rotate (h : s + 1 ≤ t) (a : CircleSobolev t E) (θ : ℝ) :
   -- and they are dominated by twice the coefficients of the derivative.
   refine tendsto_of_tendsto_coeff (bound := fun n ↦ 4 * (weight s n * ‖D.coeff n‖) ^ 2)
     ((hasSum_sq_weight_mul_norm_coeff D).summable.mul_left 4) (fun n ↦ ?_) ?_
-  · have hn := (hasDerivAt_iff_tendsto_slope_zero.1 (hasDerivAt_fourier T n θ)).smul_const
+  · have hn := (hasDerivAt_iff_tendsto_slope_zero.1 (AddCircle.hasDerivAt_fourier T n θ)).smul_const
       (a.coeff n)
     convert hn using 1
     · funext τ
@@ -244,11 +247,11 @@ theorem hasDerivAt_rotate (h : s + 1 ≤ t) (a : CircleSobolev t E) (θ : ℝ) :
         coeff_inclusion, sub_smul, smul_sub, smul_assoc]
     · rw [coeff_rotate, coeff_derivative, smul_smul, mul_comm]
   · refine Eventually.of_forall fun τ n ↦ ?_
-    have hτ : ‖τ⁻¹ • (fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
-        fourier n (θ : AddCircle T) • a.coeff n)‖ ≤ ‖D.coeff n‖ := by
+    have hτ : ‖τ⁻¹ • (AddCircle.fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
+        AddCircle.fourier n (θ : AddCircle T) • a.coeff n)‖ ≤ ‖D.coeff n‖ := by
       rw [norm_smul]
-      calc ‖τ⁻¹‖ * ‖fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
-            fourier n (θ : AddCircle T) • a.coeff n‖
+      calc ‖τ⁻¹‖ * ‖AddCircle.fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
+            AddCircle.fourier n (θ : AddCircle T) • a.coeff n‖
           ≤ ‖τ⁻¹‖ * (|θ + τ - θ| * ‖D.coeff n‖) :=
             mul_le_mul_of_nonneg_left (norm_coeff_rotate_sub_le h a _ _ n) (norm_nonneg _)
         _ = (|τ|⁻¹ * |τ|) * ‖D.coeff n‖ := by
@@ -260,11 +263,12 @@ theorem hasDerivAt_rotate (h : s + 1 ≤ t) (a : CircleSobolev t E) (θ : ℝ) :
             · simp
             · rw [inv_mul_cancel₀ (abs_ne_zero.2 hτ)]
         _ = ‖D.coeff n‖ := one_mul _
-    have hle : ‖τ⁻¹ • (fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
-        fourier n (θ : AddCircle T) • a.coeff n) - fourier n (θ : AddCircle T) • D.coeff n‖ ≤
+    have hle : ‖τ⁻¹ • (AddCircle.fourier n ((θ + τ : ℝ) : AddCircle T) • a.coeff n -
+        AddCircle.fourier n (θ : AddCircle T) • a.coeff n) - AddCircle.fourier n (θ : AddCircle T)
+            • D.coeff n‖ ≤
         2 * ‖D.coeff n‖ := by
-      have hD : ‖fourier n (θ : AddCircle T) • D.coeff n‖ = ‖D.coeff n‖ := by
-        rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+      have hD : ‖AddCircle.fourier n (θ : AddCircle T) • D.coeff n‖ = ‖D.coeff n‖ := by
+        rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       exact (norm_sub_le _ _).trans (by linarith)
     simp only [coeff_sub, coeff_real_smul, Pi.sub_apply, Pi.smul_apply, coeff_rotate,
       coeff_inclusion]
@@ -284,17 +288,17 @@ theorem differentiableAt_rotate_iff (a : CircleSobolev s E) (θ : ℝ) :
   -- Each Fourier coefficient of the derivative `D` is the derivative of the coefficient
   -- `φ ↦ e^{2πinφ/T} a_n`, so rotating `D` back gives the formal derivative of `a`.
   have hcoeff (n : ℤ) :
-      D.coeff n = (2 * π * I * n / T * fourier n (θ : AddCircle T)) • a.coeff n := by
+      D.coeff n = (2 * π * I * n / T * AddCircle.fourier n (θ : AddCircle T)) • a.coeff n := by
     have h := ((coeffCLM n).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt θ hd.hasDerivAt
     have hfun : ⇑((coeffCLM n).restrictScalars ℝ) ∘ (fun φ : ℝ ↦ rotate (φ : AddCircle T) a) =
-        fun φ : ℝ ↦ fourier n (φ : AddCircle T) • a.coeff n :=
+        fun φ : ℝ ↦ AddCircle.fourier n (φ : AddCircle T) • a.coeff n :=
       funext fun φ ↦ by simp
     rw [hfun] at h
-    simpa using h.unique ((hasDerivAt_fourier T n θ).smul_const (a.coeff n))
+    simpa using h.unique ((AddCircle.hasDerivAt_fourier T n θ).smul_const (a.coeff n))
   obtain ⟨c, hc, -⟩ := exists_inclusion_eq_and_derivative_eq T a (rotate (-(θ : AddCircle T)) D)
     fun n ↦ by
       rw [coeff_rotate, hcoeff, smul_smul, mul_comm, mul_assoc, ← fourier_apply_add,
-        add_neg_cancel, fourier_eval_zero, mul_one]
+        add_neg_cancel, AddCircle.fourier_eval_zero, mul_one]
   exact ⟨c, hc⟩
 
 /-! ### Higher differentiability -/
@@ -303,13 +307,15 @@ omit hT in
 /-- The coefficients of the second-order Taylor remainder of a rotation orbit are controlled by
 the frequency factor squared. -/
 private theorem norm_coeff_rotate_sub_sub_le (a : CircleSobolev t E) (φ ψ : ℝ) (n : ℤ) :
-    ‖fourier n (φ : AddCircle T) • a.coeff n - fourier n (ψ : AddCircle T) • a.coeff n -
-        (φ - ψ) • (fourier n (ψ : AddCircle T) • (2 * π * I * n / T : ℂ) • a.coeff n)‖ ≤
+    ‖AddCircle.fourier n (φ : AddCircle T) • a.coeff n - AddCircle.fourier n (ψ : AddCircle T) •
+        a.coeff n -
+        (φ - ψ) • (AddCircle.fourier n (ψ : AddCircle T) • (2 * π * I * n / T : ℂ) • a.coeff n)‖ ≤
       |φ - ψ| ^ 2 * (‖(2 * π * I * n / T : ℂ)‖ ^ 2 * ‖a.coeff n‖) := by
-  have h : fourier n (φ : AddCircle T) • a.coeff n - fourier n (ψ : AddCircle T) • a.coeff n -
-      (φ - ψ) • (fourier n (ψ : AddCircle T) • (2 * π * I * n / T : ℂ) • a.coeff n) =
-      (fourier n (φ : AddCircle T) - fourier n (ψ : AddCircle T) -
-        (φ - ψ) * (2 * π * I * n / T * fourier n (ψ : AddCircle T))) • a.coeff n := by
+  have h : AddCircle.fourier n (φ : AddCircle T) • a.coeff n - AddCircle.fourier n (ψ : AddCircle
+      T) • a.coeff n -
+      (φ - ψ) • (AddCircle.fourier n (ψ : AddCircle T) • (2 * π * I * n / T : ℂ) • a.coeff n) =
+      (AddCircle.fourier n (φ : AddCircle T) - AddCircle.fourier n (ψ : AddCircle T) -
+        (φ - ψ) * (2 * π * I * n / T * AddCircle.fourier n (ψ : AddCircle T))) • a.coeff n := by
     module
   rw [h, norm_smul]
   exact (mul_le_mul_of_nonneg_right (norm_fourier_coe_sub_sub_le n φ ψ)

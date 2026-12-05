@@ -167,7 +167,7 @@ theorem ddbarForm_apply_eq_I_smul_del_delBar_apply {u : M → ℝ}
       Complex.I • ((ofComplexManifold E M).del ((ofComplexManifold E M).delBar f)).val x
         ![v, w] := by
   rw [ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply f hf, mextDerivₗ_dC_ofComplexManifold]
-  rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_smul]
+  rw [SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply, smul_smul]
   congr 1
   field_simp
 

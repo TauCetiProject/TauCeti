@@ -191,9 +191,7 @@ theorem contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image_criti
     rw [hγc] at hint
     exact ⟨γ 0, (h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).1 hint, hγc.symm⟩
   · rintro ⟨x, hx, rfl⟩
-    exact mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
-      ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
-      ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+    exact h.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul hs hx
 
 /-- **The spectrum of an autonomous Hamiltonian without fast orbits.** Let `σ` be a nondegenerate
 weakly exact two-form on a manifold modelled on a finite-dimensional space, `F` a differentiable

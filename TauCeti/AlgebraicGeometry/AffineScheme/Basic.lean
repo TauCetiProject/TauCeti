@@ -89,6 +89,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
   under `φ` in `A`.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing`: for an inducing
+  morphism, the preimages of affine opens in the target form a basis for the source.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal_eq_smul`: for this action, the prime ideal of
   `Γ(X, ⊤)` at the point `σ g x` is the translate by `g` of the prime ideal at `x`.
 * `AlgebraicGeometry.Scheme.Hom.span_range_appTop_sub_eq_top_iff`: for an endomorphism `f` of an
@@ -472,6 +474,14 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
 
+/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
+the target form a basis for the source. -/
+theorem Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
+    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
+  rw [← Set.image_eq_range]
+  exact X.isBasis_affineOpens.of_isInducing hi
+
 /-- **Fixed points of an endomorphism of an affine scheme.** For an endomorphism `f` of an affine
 scheme `X`, the elements `f^*(a) - a` of `Γ(X, ⊤)` generate the unit ideal if and only if `f` fixes
 no point of `X` with values in a nonempty scheme: a point `x : T ⟶ X` with `x ≫ f = x` forces `T`
@@ -666,8 +676,8 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
       j.app U ≫ (j.appIso (j ⁻¹ᵁ U)).inv := by
     rw [j.app_appIso_inv, ← Functor.map_comp]
     rfl
-  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofRingEquiv
-    (f := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
+  refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofCommutes
+    (e := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
     fun x ↦ ?_)
   calc _ = (j.appIso (j ⁻¹ᵁ U)).hom ((j.appIso (j ⁻¹ᵁ U)).inv (j.app U x)) :=
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)

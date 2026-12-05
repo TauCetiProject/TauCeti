@@ -74,7 +74,7 @@ unit sphere of `WithLp 2 (G × ℝ)`. -/
 def sphereHopfMap (μ : C(sphere (0 : E) 1 × sphere (0 : F) 1, sphere (0 : G) 1)) :
     C(sphere (0 : WithLp 2 (E × F)) 1, sphere (0 : WithLp 2 (G × ℝ)) 1) :=
   sphereUnreducedSuspensionMap.comp
-    ((Join.hopfConstruction μ).comp ((sphereJoinHomeomorph E F).symm : C(_, _)))
+    ((Join.hopfConstruction μ).comp (sphereJoinHomeomorph E F).symm.toContinuousMap)
 
 /-- The Hopf map sends the image `(√(1 - t) • x, √t • y)` of the point `[x, y, t]` of the join to
 the image `(2 √(t (1 - t)) • μ (x, y), 1 - 2 t)` of the point `[μ (x, y), t]` of the

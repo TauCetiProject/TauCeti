@@ -62,7 +62,7 @@ omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 private theorem linearFlowCLM_apply (s : ℝ) (v : E) :
     φ.linearFlowCLM s v = φ.coord.symm (φ.linearFlow s (φ.coord v)) := by
   simp only [linearFlowCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-    LinearEquiv.coe_coe, comp_apply]
+    LinearEquiv.coe_toLinearMap, comp_apply]
   congr 1
   funext i
   simp

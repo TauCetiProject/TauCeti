@@ -238,7 +238,7 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul {P
     (hPe : IsClassicalElliptic m P) (hm : 0 < m) {z : ℂ}
     {f : (chartSobolevRealization hμ hc ψ hψ P hm.le).domain}
     (hf : chartSobolevRealization hμ hc ψ hψ P hm.le f = z • (f : Lp ℂ 2 μ)) :
-    ∃ u, P u = z • u ∧ ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) = f := by
+    ∃ u, P u = z • u ∧ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f := by
   obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ P hm.le).1 f.property
   rw [chartSobolevRealization_apply hμ hc ψ hψ P hm.le hx, ← hx, chartSobolevToLp_apply,
     ← map_smul] at hf
@@ -315,7 +315,7 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization {P
     (hPe : IsClassicalElliptic m P) (hm : 0 ≤ m) {f : Lp ℂ 2 μ}
     (hf : f ∈ (chartSobolevRealization hμ hc ψ hψ P hm).ker) :
     ∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) = f :=
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) = f :=
   (exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp hc ψ hμ hψ f).2 fun _ ht ↦
     hPe.ker_chartSobolevRealization_subset_range_chartSobolevToLp hμ hc ψ hψ hm ht hf
 
@@ -331,7 +331,8 @@ theorem northcott_norm_of_orthonormal_toLp (hm : 0 ≤ m)
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (h : (chartSobolevRealization hμ hc ψ hψ P hm).HasCompactResolvent) {κ : Type*}
     {u : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hu : Orthonormal ℂ fun k ↦ ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ))) {lam : κ → ℂ}
+    (hu : Orthonormal ℂ fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) {lam : κ →
+        ℂ}
     (hPu : ∀ k, P (u k) = lam k • u k) :
     Northcott fun k ↦ ‖lam k‖ :=
   h.northcott_norm_of_orthonormal hu fun k ↦
@@ -371,7 +372,8 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
       ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ) :
     ∃ (κ : Type) (b : HilbertBasis κ ℂ (Lp ℂ 2 μ))
       (u : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (lam : κ → ℝ),
-      (∀ k, b k = ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ)) ∧ P (u k) = (lam k : ℂ) • u k) ∧
+      (∀ k, b k = ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k)) ∧ P (u k) = (lam k : ℂ) •
+          u k) ∧
         Northcott fun k ↦ |lam k| := by
   -- A chart partition of `M`, defining the realization of `P` in `L²(M, μ)`.
   obtain ⟨N, c, hc, ψ, hψ, hA, hK⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
@@ -382,7 +384,7 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
   choose u hPu hu using fun k ↦
     hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hc ψ hψ hm (f := ⟨b k, hbk k⟩)
       (hbP k)
-  have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ))) = b := funext hu
+  have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) = b := funext hu
   refine ⟨κ, b, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu

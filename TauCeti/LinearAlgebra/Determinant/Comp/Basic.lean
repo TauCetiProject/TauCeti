@@ -173,7 +173,7 @@ theorem detLineCompEquiv_detLineCongr (hf : f' ∘ₗ eM.toLinearMap = eN.toLine
     simp [e₁, e₂, LinearEquiv.ofSubmodules_apply]
   have h₂ : f'.kerCompToKer g' ∘ₗ e₂.toLinearMap = e₃.toLinearMap ∘ₗ f.kerCompToKer g := by
     ext z
-    simp only [e₂, e₃, comp_apply, LinearEquiv.coe_coe, coe_kerCompToKer_apply,
+    simp only [e₂, e₃, comp_apply, LinearEquiv.coe_toLinearMap, coe_kerCompToKer_apply,
       LinearEquiv.ofSubmodules_apply]
     exact LinearMap.congr_fun hf (z : M)
   have h₃ : f'.kerToCoker g' ∘ₗ e₃.toLinearMap = e₄.toLinearMap ∘ₗ f.kerToCoker g := by
@@ -182,7 +182,7 @@ theorem detLineCompEquiv_detLineCongr (hf : f' ∘ₗ eM.toLinearMap = eN.toLine
   have h₄ : f'.cokerToCokerComp g' ∘ₗ e₄.toLinearMap =
       e₅.toLinearMap ∘ₗ f.cokerToCokerComp g := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
-    simp only [e₄, e₅, comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_coe,
+    simp only [e₄, e₅, comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap,
       Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, cokerToCokerComp_mk]
     exact congrArg Submodule.Quotient.mk (LinearMap.congr_fun hg y)
   have h₅ : Submodule.factor (range_comp_le_range f' g') ∘ₗ e₅.toLinearMap =
@@ -300,7 +300,7 @@ private theorem detLineCompEquiv_tmul_of_bijective_left (hf : Function.Bijective
           (hε.trans (TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_left h₄ _ _)),
         hy, exteriorPower.ιMulti_apply_coe]
     rw [← Module.Invertible.dual_apply_smul_eq_self hχ (φ ∘ₗ _), ← hε', LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [detLineCompEquiv_tmul f g (Module.finBasis K (ker f)) v w x y hβ hγ hδ hε φ hψ hχ,
     detLineCongr_tmul, hK, hC, hunit, TensorProduct.tmul_smul, TensorProduct.tmul_smul]
   -- The premise of `hK`: the isomorphism of kernels in `LinearMap.detLineCongr_tmul` is `f`.
@@ -375,7 +375,7 @@ private theorem detLineCompEquiv_tmul_of_bijective_right (hg : Function.Bijectiv
           (hδ.trans (TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_left h₃ _ _)),
         hx, hε, TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_right hcoker]
     rw [← Module.Invertible.dual_apply_smul_eq_self hψ (φ ∘ₗ _), LinearMap.comp_apply,
-      LinearEquiv.coe_coe, hδ']
+      LinearEquiv.coe_toLinearMap, hδ']
   rw [detLineCompEquiv_tmul f g (Module.finBasis K (ker f)) v w x y hβ hγ hδ hε φ hψ hχ,
     detLineCongr_tmul, hK, hC, hunit, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
   -- The premise of `hK`: the isomorphism of kernels in `LinearMap.detLineCongr_tmul` is the

@@ -44,7 +44,7 @@ private theorem mem_iff_forall_dvd_linearMap_fin {n : ℕ} (N : Submodule V (Fin
       exact ⟨c, by simp [f, hc, hb, mul_comm, mul_left_comm]⟩
     have h := hx f hf
     simp only [f, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-      LinearEquiv.coe_coe, smul_eq_mul, hb] at h
+      LinearEquiv.coe_toLinearMap, smul_eq_mul, hb] at h
     exact (mul_dvd_mul_iff_left hb0).mp (by simpa [mul_comm] using h)
   have hxmap : e x ∈ N.map e.toLinearMap := by
     rw [he, mem_pi]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Dividing measures on `ℤ_p` by the coordinate on the units

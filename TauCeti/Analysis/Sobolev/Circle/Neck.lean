@@ -232,19 +232,20 @@ as a point `fourier 1 x` of the unit circle. -/
 theorem toContinuousMap_neckTransfer (hs : 1 / 2 < s) (ha : ‖a‖ ≤ 1) (u : CircleSobolev s E)
     (x : AddCircle T) :
     toContinuousMap T hs (neckTransfer a u) x =
-      diskFunction u (a / fourier 1 x) - u.coeff 0 := by
-  have hw : ‖a / (fourier 1 x : ℂ)‖ ≤ 1 := by
-    rw [norm_div, fourier_one, Circle.norm_coe, div_one]
+      diskFunction u (a / AddCircle.fourier 1 x) - u.coeff 0 := by
+  have hw : ‖a / (AddCircle.fourier 1 x : ℂ)‖ ≤ 1 := by
+    rw [norm_div, AddCircle.fourier_one, Circle.norm_coe, div_one]
     exact ha
   have hD := (hasSum_diskFunction_of_norm_le_one hs u hw).sub
     (hasSum_ite_eq 0 (u.coeff 0))
-  have hfourier (m : ℕ) : fourier (-(m : ℤ)) x = (fourier 1 x ^ m)⁻¹ := by
-    rw [fourier_apply, fourier_one, AddCircle.toCircle_zsmul, Circle.coe_zpow, zpow_neg,
+  have hfourier (m : ℕ) : AddCircle.fourier (-(m : ℤ)) x = (AddCircle.fourier 1 x ^ m)⁻¹ := by
+    rw [AddCircle.fourier_apply, AddCircle.fourier_one, AddCircle.toCircle_zsmul, Circle.coe_zpow,
+      zpow_neg,
       zpow_natCast]
   have hinj : Function.Injective fun m : ℕ ↦ -(m : ℤ) :=
     neg_injective.comp Nat.cast_injective
-  have hsum : HasSum (fun n : ℤ ↦ fourier n x • (neckTransfer a u).coeff n)
-      (diskFunction u (a / fourier 1 x) - u.coeff 0) := by
+  have hsum : HasSum (fun n : ℤ ↦ AddCircle.fourier n x • (neckTransfer a u).coeff n)
+      (diskFunction u (a / AddCircle.fourier 1 x) - u.coeff 0) := by
     refine (hinj.hasSum_iff fun n hn ↦ ?_).1 (hD.congr_fun fun m ↦ ?_)
     · rw [coeff_neckTransfer_of_nonneg u, smul_zero]
       by_contra h
@@ -603,8 +604,8 @@ This formula also makes sense at `a = 0` and uses no Laurent evaluation at a zer
 theorem toContinuousMap_eq_diskFunction_sub_of_mem_neckGraph (hs : 1 / 2 < s)
     (ha : ‖a‖ ≤ 1) {p : CircleSobolev s E × CircleSobolev s E}
     (hp : p ∈ neckGraph s E a) (x : AddCircle T) :
-    toContinuousMap T hs p.1 x = diskFunction p.1 (fourier 1 x) -
-      diskFunction p.2 (a / fourier 1 x) + p.2.coeff 0 := by
+    toContinuousMap T hs p.1 x = diskFunction p.1 (AddCircle.fourier 1 x) -
+      diskFunction p.2 (a / AddCircle.fourier 1 x) + p.2.coeff 0 := by
   have he := congrArg Prod.fst (eq_of_mem_neckGraph ha hp)
   calc
     toContinuousMap T hs p.1 x =
@@ -622,15 +623,17 @@ unit circle, and `F(x) + G(a / x) = F₀ + G₀`, where `F(x)` is the continuous
 to `F`. -/
 theorem hasSum_zpow_smul_coeff_of_mem_neckGraph (hs : 1 / 2 < s) (ha₀ : a ≠ 0)
     {p : CircleSobolev s E × CircleSobolev s E} (hp : p ∈ neckGraph s E a) (x : AddCircle T) :
-    HasSum (fun n : ℤ ↦ (a / fourier 1 x) ^ n • p.2.coeff n)
+    HasSum (fun n : ℤ ↦ (a / AddCircle.fourier 1 x) ^ n • p.2.coeff n)
       (p.1.coeff 0 + p.2.coeff 0 - toContinuousMap T hs p.1 x) := by
   have hF := (hasSum_toContinuousMap T hs p.1).mapL (ContinuousMap.evalCLM ℂ x)
   simp only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply', ContinuousMap.const_apply]
     at hF
-  replace hF : HasSum (fun n : ℤ ↦ fourier 1 x ^ n • p.1.coeff n) (toContinuousMap T hs p.1 x) :=
+  replace hF :
+      HasSum (fun n : ℤ ↦ AddCircle.fourier 1 x ^ n • p.1.coeff n) (toContinuousMap T hs p.1 x) :=
     hF.congr_fun fun n ↦ by
-      rw [fourier_apply (n := n), fourier_one, AddCircle.toCircle_zsmul, Circle.coe_zpow]
-  set z : ℂ := fourier 1 x
+      rw [AddCircle.fourier_apply (n := n), AddCircle.fourier_one, AddCircle.toCircle_zsmul,
+          Circle.coe_zpow]
+  set z : ℂ := AddCircle.fourier 1 x
   have hpair : HasSum (fun n : ℤ ↦ z ^ n • p.1.coeff n + (a / z) ^ (-n) • p.2.coeff (-n))
       (p.1.coeff 0 + p.2.coeff 0) := by
     convert hasSum_ite_eq (0 : ℤ) (p.1.coeff 0 + p.2.coeff 0) using 1

@@ -172,13 +172,10 @@ theorem normalDilation_eq_pullbackEnd (J : E × N → E × N →L[ℝ] E × N) {
       (Homeomorph.toOpenPartialHomeomorph (ContinuousLinearEquiv.toHomeomorph
         ((ContinuousLinearEquiv.refl ℝ E).prodCongr
           (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : N ≃L[ℝ] N)))) J := by
-  have hs (x : N) :
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : N ≃L[ℝ] N).symm x = a⁻¹ • x := by
-    rw [ContinuousLinearEquiv.symm_apply_eq]
-    simp [smul_smul, ha]
   funext p
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp [OpenPartialHomeomorph.pullbackEnd_apply, ContinuousLinearEquiv.fderiv, Prod.map, hs]
+  simp [OpenPartialHomeomorph.pullbackEnd_apply, ContinuousLinearEquiv.fderiv, Prod.map,
+    Units.smul_def]
 
 /-- **The normal linearization of an endomorphism field along the zero section**:
 `J_N(z, W) (v, n) = (J_EE(z, 0) v, ∂_W J_NE(z, 0)[W] v + J_NN(z, 0) n)`, where `J_EE`, `J_NE`

@@ -301,7 +301,7 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
     (OrthonormalBasis.singleton (Fin 1) ℝ).equiv (stdOrthonormalBasis ℝ E) (finCongr hn.symm)
   have he : MeasurePreserving e := e.measurePreserving
   rw [← e.perimeter_comap he e.symm.continuous.measurable]
-  have hV : ((Opens.comap (e : C(ℝ, E)) ⟨ball x r, isOpen_ball⟩ : Opens ℝ) : Set ℝ) =
+  have hV : ((Opens.comap (ContinuousMap.ofClass e) ⟨ball x r, isOpen_ball⟩ : Opens ℝ) : Set ℝ) =
       e ⁻¹' ball x r := Opens.coe_comap _ _
   have hmeas (u : Set E) : volume (e ⁻¹' u ∩ e ⁻¹' ball x r) = volume (u ∩ ball x r) := by
     rw [← preimage_inter, he.measure_preimage_emb e.toMeasurableEquiv.measurableEmbedding]

@@ -93,10 +93,7 @@ private theorem exists_moment_eq_of_inner_eq_zero (a b c : ℝ)
   have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 3)) = 2 + 1) := ⟨by simp⟩
   refine ⟨ℂ ∙ u, (ℂ ∙ w)ᗮ, ℂ ∙ l, finrank_span_singleton hu, finrank_orthogonal_span_singleton hw,
     finrank_span_singleton hl, ?_, ?_, ?_, ?_⟩
-  · rw [span_singleton_le_iff_mem, initialPlane_eq_span_image, image_pair]
-    refine mem_span_pair.2 ⟨u 0, u 1, ?_⟩
-    ext i
-    fin_cases i <;> simp [hu₂]
+  · exact (span_singleton_le_iff_mem _ _).2 (mem_initialPlane_iff.2 hu₂)
   · exact (span_singleton_le_iff_mem _ _).2 (mem_orthogonal_singleton_iff_inner_right.2 hwu)
   · exact (span_singleton_le_iff_mem _ _).2 (mem_orthogonal_singleton_iff_inner_right.2 hwl)
   · ext i

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Data.Nat.Choose.Vandermonde
 
 /-!
 # The hypergeometric distribution

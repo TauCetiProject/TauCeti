@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
+import TauCeti.Analysis.Normed.Module.Ball.Opens
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 import TauCeti.Geometry.Manifold.DeRham.NormedSpace
@@ -100,15 +101,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `R` and equals one off a larger ball: one minus a bump function. -/
 private theorem exists_cutoff_compl_closedBall (R : ℝ) :
     ∃ ρ : (⊤ : Opens E) → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ ρ ∧
-      (∀ x : (⊤ : Opens E), (x : E) ∉
-          (⟨(closedBall (0 : E) R)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) →
-        ∀ᶠ y in 𝓝 x, ρ y = 0) ∧
+      (∀ x : (⊤ : Opens E), (x : E) ∉ normExterior E R → ∀ᶠ y in 𝓝 x, ρ y = 0) ∧
       HasCompactSupport fun x ↦ 1 - ρ x := by
   let b : ContDiffBump (0 : E) := ⟨max R 0 + 1, max R 0 + 2, by positivity, by linarith⟩
   refine ⟨fun x ↦ 1 - b x, contMDiff_const.sub (b.contDiff.contMDiff.comp contMDiff_subtypeVal),
     fun x hx ↦ ?_, ?_⟩
   · have hxb : (x : E) ∈ ball (0 : E) (max R 0 + 1) := by
-      simp only [Opens.mem_mk, mem_compl_iff, not_not, mem_closedBall_zero_iff] at hx
+      simp only [mem_normExterior, not_lt] at hx
       rw [mem_ball_zero_iff]
       linarith [le_max_left R 0]
     filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
@@ -137,17 +136,16 @@ private theorem mpullback_mem_closedForms_compl_closedBall {k : ℕ} {r R : ℝ}
     {η : SmoothForm 𝓘(ℝ, E) (⊤ : Opens E) ℝ k}
     (hr : Subtype.val '' _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] ℝ)
       (mextDerivₗ 𝓘(ℝ, E) k η).val ⊆ closedBall 0 r) :
-    SmoothForm.mpullback (Opens.inclusion (le_top : (⟨(closedBall (0 : E) R)ᶜ,
-        isClosed_closedBall.isOpen_compl⟩ : Opens E) ≤ ⊤)) (contMDiff_inclusion le_top) η ∈
-      closedForms 𝓘(ℝ, E)
-        (⟨(closedBall (0 : E) R)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) k := by
+    SmoothForm.mpullback (Opens.inclusion (le_top : normExterior E R ≤ ⊤))
+        (contMDiff_inclusion le_top) η ∈ closedForms 𝓘(ℝ, E) (normExterior E R) k := by
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero, SmoothForm.mextDerivₗ_mpullback]
   refine Subtype.ext (funext fun x ↦ ?_)
   rw [SmoothForm.coe_mpullback, mpullback_inclusion_apply]
   -- The value of `dη` vanishes off its support; the two zeros differ only through the
   -- identification of the fibre at `x` with the model fibre.
-  refine (image_eq_zero_of_notMem_tsupport fun hx ↦ x.property ?_).trans rfl
-  exact closedBall_subset_closedBall hrR (hr ⟨_, hx, rfl⟩)
+  refine (image_eq_zero_of_notMem_tsupport fun hx ↦ ?_).trans rfl
+  have hxR := closedBall_subset_closedBall hrR (hr ⟨_, hx, rfl⟩)
+  exact ((mem_normExterior E (x : E)).mp x.property).not_ge (mem_closedBall_zero_iff.mp hxR)
 
 /-- On a finite-dimensional real inner product space `E`, read as the open subset `⊤` of itself,
 every compactly supported closed form of degree `0 < k < dim E` is the exterior derivative of a
@@ -169,20 +167,24 @@ private theorem mem_exactCompactlySupportedForms_top {k : ℕ} (hk : 0 < k)
     continuous_subtypeVal).isBounded.subset_closedBall 0
   set R := max r 0
   have hR : 0 ≤ R := le_max_right r 0
-  let U : Opens E := ⟨(closedBall (0 : E) R)ᶜ, isClosed_closedBall.isOpen_compl⟩
+  let U : Opens E := normExterior E R
   have hUW : U ≤ ⊤ := le_top
   -- The form `η` is closed on `U`, where `dη` vanishes.
   have hηU := mpullback_mem_closedForms_compl_closedBall (le_max_left r 0) hr
   obtain ⟨ρ, hρ, hρU, hρc⟩ := exists_cutoff_compl_closedBall (E := E) R
   rcases j with _ | j
   · -- In degree one, `η` is a function, constant on the connected set `U`.
-    have : PathConnectedSpace U := isPathConnected_iff_pathConnectedSpace.mp <|
-      isPathConnected_compl_closedBall (by rw [← finrank_eq_rank]; exact_mod_cast hkE) 0 R
+    have : PathConnectedSpace U := isPathConnected_iff_pathConnectedSpace.mp <| by
+      have hrank : 1 < Module.rank ℝ E := by
+        rw [← finrank_eq_rank]
+        exact_mod_cast hkE
+      simpa only [U, coe_normExterior] using
+        isPathConnected_compl_closedBall hrank 0 R
     have hUc : IsCompact {x : (⊤ : Opens E) | (x : E) ∉ U} := by
       let Φ : (⊤ : Opens E) ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E := Diffeomorph.ofTop _ rfl
       have : {x : (⊤ : Opens E) | (x : E) ∉ U} = Φ ⁻¹' closedBall 0 R := by
         ext x
-        simp [U, Φ]
+        simp [U, Φ, not_lt]
       rw [this]
       exact Φ.toHomeomorph.isCompact_preimage.mpr (isCompact_closedBall 0 R)
     exact mextDerivₗ_mem_exactCompactlySupportedForms_of_mpullback_mem_closedForms hUW hUc hηU
@@ -231,7 +233,7 @@ private theorem exists_smul_add_smul_mem_exactCompactlySupportedForms_top {n : �
     continuous_subtypeVal).isBounded.subset_closedBall 0
   set R := max (max r₁ r₂) 0
   have hR : 0 ≤ R := le_max_right _ 0
-  let U : Opens E := ⟨(closedBall (0 : E) R)ᶜ, isClosed_closedBall.isOpen_compl⟩
+  let U : Opens E := normExterior E R
   have hUW : U ≤ ⊤ := le_top
   have hηU := mpullback_mem_closedForms_compl_closedBall
     ((le_max_left r₁ r₂).trans (le_max_left _ 0)) hr₁

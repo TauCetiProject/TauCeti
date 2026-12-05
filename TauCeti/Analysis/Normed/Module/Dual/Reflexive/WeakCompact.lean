@@ -116,7 +116,7 @@ theorem _root_.ContinuousLinearMap.isClosed_image_closedBall
   rw [← image_comp, ← hcomp, image_comp] at hK
   rw [← preimage_image_eq (T '' closedBall x r) (toWeakSpace 𝕜 G).injective]
   exact hK.isClosed.preimage
-    ((toWeakSpaceCLM 𝕜 G).continuous.congr (toWeakSpaceCLM_eq_toWeakSpace 𝕜 G))
+    ((toWeakSpaceCLM 𝕜 G).continuous.congr (toWeakSpaceCLM_apply 𝕜 G))
 
 section Normed
 

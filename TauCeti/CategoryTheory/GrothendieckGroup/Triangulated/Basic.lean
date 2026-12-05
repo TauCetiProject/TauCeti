@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
-public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.CategoryTheory.Triangulated.FullSubcategory
 
@@ -450,39 +449,38 @@ namespace BiadditiveInvariant
 
 variable (a : BiadditiveInvariant C D G)
 
-/-- The invariant with its first argument fixed. -/
-private def rightInvariant (X : C) : AdditiveInvariant D G where
-  obj := a.obj X
-  map_distTriang _ hT := a.map_distTriang₂ X hT
-
-omit [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] in
-private lemma rightInvariant_obj (X : C) : (a.rightInvariant X).obj = a.obj X := (rfl)
-
-/-- The one-sided descents in the second variable, as a triangle-additive invariant of the first
-variable with values in the homomorphisms out of `TriangulatedK0 D`. -/
-private noncomputable def leftInvariant : AdditiveInvariant C (TriangulatedK0 D →+ G) where
-  obj X := lift (a.rightInvariant X)
-  map_distTriang _ hT := hom_ext fun Y => by
-    simpa only [AddMonoidHom.add_apply, lift_of, rightInvariant_obj] using a.map_distTriang₁ hT Y
-
-omit [EssentiallySmall.{w} C] in
-private lemma leftInvariant_obj (X : C) : a.leftInvariant.obj X = lift (a.rightInvariant X) :=
-  (rfl)
+/-- Regard a triangle-additive invariant in two variables as an invariant for the two
+`triangulatedRelations` presentations. -/
+private def toPresented :
+    PresentedK0.BiadditiveInvariant (triangulatedRelations C) (triangulatedRelations D) G :=
+  let left (Y : D) : AdditiveInvariant C G :=
+    { obj := fun X => a.obj X Y
+      map_distTriang _ hT := a.map_distTriang₁ hT Y }
+  let right (X : C) : AdditiveInvariant D G :=
+    { obj := a.obj X
+      map_distTriang _ hT := a.map_distTriang₂ X hT }
+  { obj := a.obj
+    map_iso₁ := fun {_ _} e Y => (left Y).map_iso e
+    map_iso₂ := fun X {_ _} e => (right X).map_iso e
+    map_rel₁ := fun r hr Y => (left Y).toPresented.map_rel r hr
+    map_rel₂ := fun X => (right X).toPresented.map_rel }
 
 /-- Descend a biadditive invariant through both triangulated Grothendieck groups. -/
 noncomputable def bilift : TriangulatedK0 C →+ TriangulatedK0 D →+ G :=
-  lift a.leftInvariant
+  a.toPresented.bilift
 
 /-- The two-variable descent evaluates on object classes as the original invariant. -/
 @[simp]
 lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
-  rw [bilift, lift_of, leftInvariant_obj, lift_of, rightInvariant_obj]
+  rw [bilift]
+  exact a.toPresented.bilift_of_of X Y
 
 /-- The two-variable descent is the unique biadditive map with the prescribed values on pairs of
 object classes. -/
 theorem bilift_unique (b : TriangulatedK0 C →+ TriangulatedK0 D →+ G)
-    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift :=
-  hom_ext fun X => hom_ext fun Y => by rw [hb, bilift_of_of]
+    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift := by
+  rw [bilift]
+  exact a.toPresented.bilift_unique b hb
 
 end BiadditiveInvariant
 

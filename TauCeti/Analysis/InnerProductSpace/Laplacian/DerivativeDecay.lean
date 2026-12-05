@@ -16,9 +16,9 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -524,33 +524,16 @@ private theorem sub_le_mul_exp_of_laplacian_eq_exp_sub_one {ℓ₁ ℓ₂ : E �
     (hlim₁ : Tendsto ℓ₁ (cocompact E) (𝓝 0)) (hlim₂ : Tendsto ℓ₂ (cocompact E) (𝓝 0))
     (hbd : ∀ x, ‖x‖ = R → ℓ₁ x - ℓ₂ x ≤ M) {x : E} (hx : R ≤ ‖x‖) :
     ℓ₁ x - ℓ₂ x ≤ M * Real.exp (-(c * (‖x‖ - R))) := by
-  -- `Δ (ℓ₁ - ℓ₂) = V (ℓ₁ - ℓ₂)` for the difference quotient `V` of `κ exp`, and `V ≥ c²`.
-  set V : E → ℝ := fun w ↦ if ℓ₁ w = ℓ₂ w then c ^ 2 else
-    κ * ((Real.exp (ℓ₁ w) - Real.exp (ℓ₂ w)) / (ℓ₁ w - ℓ₂ w))
-  have hV (w : E) (hw : R < ‖w‖) : c ^ 2 ≤ V w := by
-    by_cases h : ℓ₁ w = ℓ₂ w
-    · simp [V, h]
-    · simp only [V, h, ↓reduceIte]
-      have hκ : 0 ≤ κ :=
-        nonneg_of_mul_nonneg_left ((sq_nonneg c).trans (hc₁ w hw.le)) (Real.exp_pos _)
-      have hq := Real.le_sub_div_log_sub_log (Real.exp_pos _) (Real.exp_pos _)
-        (min_le_left (Real.exp (ℓ₁ w)) (Real.exp (ℓ₂ w))) (min_le_right _ _)
-        (by rwa [Real.log_exp, Real.log_exp, sub_ne_zero])
-      rw [Real.log_exp, Real.log_exp] at hq
-      calc c ^ 2 ≤ κ * min (Real.exp (ℓ₁ w)) (Real.exp (ℓ₂ w)) := by
-            rw [mul_min_of_nonneg _ _ hκ]
-            exact le_min (hc₁ w hw.le) (hc₂ w hw.le)
-        _ ≤ _ := mul_le_mul_of_nonneg_left hq hκ
+  -- `Δ (ℓ₁ - ℓ₂) = V (ℓ₁ - ℓ₂)` for the difference quotient `V ≥ c²` of `κ exp`.
+  obtain ⟨V, hV⟩ := exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp (S := {w : E | R < ‖w‖})
+    (fun w hw ↦ hc₁ w (le_of_lt hw)) (fun w hw ↦ hc₂ w (le_of_lt hw))
   have hsub (w : E) (hw : R < ‖w‖) : V w * (ℓ₁ - ℓ₂) w ≤ Δ (ℓ₁ - ℓ₂) w := by
     rw [laplacian_sub_eq_of_laplacian_eq_exp_sub_one (h₁ w hw.le) (h₂ w hw.le) (hΔ₁ w hw.le)
-      (hΔ₂ w hw.le), Pi.sub_apply]
-    by_cases h : ℓ₁ w = ℓ₂ w
-    · simp [V, h]
-    · simp only [V, h, ↓reduceIte]
-      exact le_of_eq (by field_simp [sub_ne_zero.2 h])
+      (hΔ₂ w hw.le), Pi.sub_apply, (hV w hw).2]
   exact le_mul_exp_of_mul_le_laplacian hR hc hM
     (fun w hw ↦ ((h₁ w hw).sub (h₂ w hw)).continuousAt.continuousWithinAt)
-    (fun w hw ↦ (h₁ w hw.le).sub (h₂ w hw.le)) hV hsub hbd (by simpa using hlim₁.sub hlim₂) hx
+    (fun w hw ↦ (h₁ w hw.le).sub (h₂ w hw.le)) (fun w hw ↦ (hV w hw).1) hsub hbd
+    (by simpa using hlim₁.sub hlim₂) hx
 
 /-- **Comparison of two solutions of `Δ ℓ = κ (exp ℓ - 1)` outside a ball.** Let `ℓ₁` and `ℓ₂`
 be `C²` solutions of `Δ ℓ = κ (exp ℓ - 1)` outside the ball of radius `R > 0`, tending to `0` at

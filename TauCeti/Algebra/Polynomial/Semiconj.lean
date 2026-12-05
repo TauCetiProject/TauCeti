@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Binomial
+import Mathlib.Algebra.Ring.Semiconj
 import TauCeti.Algebra.Ring.Commutator
 
 /-!

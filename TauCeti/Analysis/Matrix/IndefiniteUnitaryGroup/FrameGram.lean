@@ -13,7 +13,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
-# The Gram determinant of two frames in `U(p, q)` has sign `(-1) ^ (n + 1)`
+# Sign and vanishing of the Gram determinant of two frames in `U(p, q)`
 
 Let `J = diag(1, …, 1, -1, …, -1)` be the Gram matrix of the Hermitian form of signature
 `(p, q)` on `𝕜^(p ⊕ q)`, over `ℝ` or `ℂ`. Let `F` and `F'` be frames of `n + 1` vectors of norms
@@ -35,17 +35,30 @@ least `2n + 2 - q ≥ n + 1`, so by the count of the indices of inertia of the G
 (`Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`) the sign of the Gram determinant is
 `(-1) ^ (n + 1)` unless it vanishes.
 
+A nonpositive vector orthogonal to a nonpositive subspace of dimension `q` belongs to that
+subspace. Thus the combined Gram matrix of two such frames is singular exactly when their
+spans meet nontrivially. For Bessel frames this characterizes the vanishing of the frame
+discriminant, separating the intersecting-frame terms from the open-cell ones.
+
 ## Main results
 
 * `Matrix.mul_mul_norm_det_submatrix_castSucc_sq_le_of_frame`: the inequality for two frames.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.mul_mul_norm_det_submatrix_castSucc_sq_le_of_frame`:
   the inequality for a frame and the image of a frame under an element of `U(p, q)`.
+* `Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_ne_zero_iff`: nonsingularity of the combined
+  Gram matrix is equivalent to disjointness of the column spaces.
+* `Matrix.norm_det_sq_eq_mul_mul_norm_det_submatrix_castSucc_sq_iff_not_disjoint`: equality in
+  the bound for independent Bessel frames is equivalent to a nontrivial intersection of their spans.
 
 ## References
 
 The statement is the sign of the function `Gr` of the big cell of `U(p, q)` relative to a Bessel
 subgroup, used in the analysis of Bessel models of discrete series. The Gram determinant identity
 it rests on is adapted from grh-lean, see `TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram`.
+
+The vanishing criterion is the matrix form of `New.Filling.termDisc_eq_zero_iff` in
+`New/Spanning/Unfolding/Link.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
+at revision `72fead1`.
 -/
 
 public section
@@ -56,6 +69,23 @@ namespace Matrix
 
 variable {p q 𝕜 : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜]
   {n : ℕ} {F F' : Matrix (p ⊕ q) (Fin (n + 1)) 𝕜} {T T' : ℝ}
+
+/-- A frame whose Gram matrix has just one nonpositive diagonal entry spans a nonpositive
+subspace. -/
+theorem re_star_dotProduct_mulVec_nonpos_of_frame (hT : 0 ≤ T)
+    (hF : Fᴴ * indefiniteDiagonal p q 𝕜 * F = single (last n) (last n) (-(T : 𝕜)))
+    (c : Fin (n + 1) → 𝕜) :
+    RCLike.re (star c ⬝ᵥ (Fᴴ * indefiniteDiagonal p q 𝕜 * F) *ᵥ c) ≤ 0 := by
+  have h_val : star c ⬝ᵥ single (last n) (last n) (-(T : 𝕜)) *ᵥ c =
+      ((-T * ‖c (last n)‖ ^ 2 : ℝ) : 𝕜) := by
+    suffices h : star (c (last n)) * (-(T : 𝕜) * c (last n)) =
+        ((-T * ‖c (last n)‖ ^ 2 : ℝ) : 𝕜) by
+      simpa [dotProduct, single_mulVec, Function.update_apply] using h
+    rw [RCLike.star_def, mul_left_comm, RCLike.conj_mul]
+    push_cast
+    ring
+  rw [hF, h_val, RCLike.ofReal_re]
+  exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hT) (sq_nonneg _)
 
 /-- The form of the Gram matrix of `fromCols F F'` is nonpositive on the span of the first
 frame `F`, the image of `fromRows 1 0`: at `fromRows 1 0 *ᵥ c` it is `-T * ‖c (last n)‖ ^ 2`. -/
@@ -71,18 +101,8 @@ private theorem re_star_dotProduct_fromCols_mulVec_fromRows_one_zero_nonpos (hT 
   have hPE : P * E = F := by simp [P, E, fromCols_mul_fromRows]
   rw [← star_dotProduct_conjTranspose_mul_mul_mulVec,
     show Eᴴ * (Pᴴ * J * P) * E = (P * E)ᴴ * J * (P * E) by
-      simp only [conjTranspose_mul, Matrix.mul_assoc], hPE, hF]
-  -- the form of `single (last n) (last n) (-T)` at `c` is `-T * ‖c (last n)‖ ^ 2`
-  have h_val : star c ⬝ᵥ single (last n) (last n) (-(T : 𝕜)) *ᵥ c =
-      ((-T * ‖c (last n)‖ ^ 2 : ℝ) : 𝕜) := by
-    suffices h : star (c (last n)) * (-(T : 𝕜) * c (last n)) =
-        ((-T * ‖c (last n)‖ ^ 2 : ℝ) : 𝕜) by
-      simpa [dotProduct, single_mulVec, Function.update_apply] using h
-    rw [RCLike.star_def, mul_left_comm, RCLike.conj_mul]
-    push_cast
-    ring
-  rw [h_val, RCLike.ofReal_re, neg_mul, neg_nonpos]
-  positivity
+      simp only [conjTranspose_mul, Matrix.mul_assoc], hPE]
+  exact re_star_dotProduct_mulVec_nonpos_of_frame hT hF c
 
 /-- The form of the Gram matrix `Pᴴ * J * P` is nonnegative at the vectors `v` whose image
 `P v` has vanishing `q` coordinates. -/
@@ -153,6 +173,73 @@ theorem mul_mul_norm_det_submatrix_castSucc_sq_le_of_frame (hq : Fintype.card q 
     rw [← pow_mul]
     exact Even.neg_one_pow ⟨n + 1, by ring⟩
   rwa [re_neg_one_pow_mul_sub_mul_mul, ← mul_assoc, ← sq, h_sq, one_mul, sub_nonneg] at h_sign
+
+variable {m : Type*} [Fintype m]
+
+/-- The combined Gram matrix of two independent nonpositive families of maximal dimension is
+nonsingular exactly when their column spaces are disjoint. -/
+theorem det_conjTranspose_fromCols_mul_mul_fromCols_ne_zero_iff
+    [DecidableEq m] (F F' : Matrix (p ⊕ q) m 𝕜) (hq : Fintype.card q ≤ Fintype.card m)
+    (hF : Function.Injective F.mulVec) (hF' : Function.Injective F'.mulVec)
+    (hneg : ∀ c, RCLike.re (star c ⬝ᵥ (Fᴴ * indefiniteDiagonal p q 𝕜 * F) *ᵥ c) ≤ 0)
+    (hneg' : ∀ c, RCLike.re (star c ⬝ᵥ (F'ᴴ * indefiniteDiagonal p q 𝕜 * F') *ᵥ c) ≤ 0) :
+    ((fromCols F F')ᴴ * indefiniteDiagonal p q 𝕜 * fromCols F F').det ≠ 0 ↔
+      Disjoint (LinearMap.range F.mulVecLin) (LinearMap.range F'.mulVecLin) := by
+  classical
+  let P := fromCols F F'
+  let J := indefiniteDiagonal p q 𝕜
+  have hP : Function.Injective P.mulVec ↔
+      Disjoint (LinearMap.range F.mulVecLin) (LinearMap.range F'.mulVecLin) := by
+    simp only [mulVec_injective_iff, range_mulVecLin] at hF hF' ⊢
+    rw [linearIndependent_sum]
+    have hl : P.col ∘ Sum.inl = F.col := rfl
+    have hr : P.col ∘ Sum.inr = F'.col := rfl
+    rw [hl, hr, and_iff_right hF, and_iff_right hF']
+  rw [← hP, ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+  constructor
+  · intro h
+    exact Function.Injective.of_comp (f := fun x ↦ Pᴴ *ᵥ (J *ᵥ x)) (g := P.mulVec)
+      (by simpa only [Function.comp_def, mulVec_mulVec] using h)
+  · intro h
+    rw [← coe_mulVecLin, ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro c hc
+    let x := P *ᵥ c
+    have hz : Pᴴ *ᵥ (J *ᵥ x) = 0 := by
+      simpa only [mulVecLin_apply, mulVec_mulVec, x, ← Matrix.mul_assoc] using hc
+    have hstar : star x = star c ᵥ* Pᴴ := by simp [x, star_mulVec]
+    have hx : star x ⬝ᵥ J *ᵥ x = 0 := by
+      rw [hstar, ← dotProduct_mulVec, hz, dotProduct_zero]
+    have hrows : Pᴴ = fromRows Fᴴ F'ᴴ := conjTranspose_fromCols_eq_fromRows_conjTranspose F F'
+    rw [hrows, fromRows_mulVec] at hz
+    have hx' : RCLike.re (star x ⬝ᵥ J *ᵥ x) ≤ 0 := by rw [hx, map_zero]
+    have hl := mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero F hq hF hneg hx'
+      (funext fun j ↦ congrFun hz (.inl j))
+    have hr := mem_range_mulVecLin_of_nonpos_of_conjTranspose_mulVec_eq_zero F' hq hF' hneg' hx'
+      (funext fun j ↦ congrFun hz (.inr j))
+    apply h
+    simpa only [mulVec_zero] using Submodule.disjoint_def.1 (hP.mp h) x hl hr
+
+/-- The squared norm of the determinant of the frame products equals the weighted squared norm
+of its leading principal minor exactly when the two frame spans meet nontrivially. -/
+theorem norm_det_sq_eq_mul_mul_norm_det_submatrix_castSucc_sq_iff_not_disjoint
+    {n : ℕ} (F F' : Matrix (p ⊕ q) (Fin (n + 1)) 𝕜) {T T' : ℝ}
+    (hq : Fintype.card q ≤ n + 1) (hT : 0 ≤ T) (hT' : 0 ≤ T')
+    (hF : Function.Injective F.mulVec) (hF' : Function.Injective F'.mulVec)
+    (hgram : Fᴴ * indefiniteDiagonal p q 𝕜 * F = single (last n) (last n) (-(T : 𝕜)))
+    (hgram' : F'ᴴ * indefiniteDiagonal p q 𝕜 * F' = single (last n) (last n) (-(T' : 𝕜))) :
+    ‖(Fᴴ * indefiniteDiagonal p q 𝕜 * F').det‖ ^ 2 = T * T' *
+      ‖((Fᴴ * indefiniteDiagonal p q 𝕜 * F').submatrix castSucc castSucc).det‖ ^ 2 ↔
+      ¬ Disjoint (LinearMap.range F.mulVecLin) (LinearMap.range F'.mulVecLin) := by
+  have hh := det_conjTranspose_fromCols_mul_mul_fromCols_ne_zero_iff F F'
+    (by simpa only [Fintype.card_fin] using hq) hF hF'
+    (re_star_dotProduct_mulVec_nonpos_of_frame hT hgram)
+    (re_star_dotProduct_mulVec_nonpos_of_frame hT' hgram')
+  rw [← hh, not_ne_iff,
+    det_conjTranspose_fromCols_mul_mul_fromCols_of_frame
+      isHermitian_indefiniteDiagonal hgram hgram',
+    mul_eq_zero, or_iff_right (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)), sub_eq_zero]
+  simp only [RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul,
+    RCLike.ofReal_inj]
 
 end Matrix
 

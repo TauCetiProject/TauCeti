@@ -103,10 +103,10 @@ private theorem norm_mulDerivOfLift_le (a : CircleSobolev 0 ℂ) :
 function `x ↦ u (φ x)`. -/
 private theorem coeff_precompEquivOfLift_inclusion (a : CircleSobolev 1 ℂ) (n : ℤ) :
     (precompEquivOfLift hF hper hφ hc hcF hMF (inclusion zero_le_one a)).coeff n =
-      fourierCoeff (fun x ↦ toContinuousMap T (by norm_num) a (φ x)) n := by
+      AddCircle.fourierCoeff (fun x ↦ toContinuousMap T (by norm_num) a (φ x)) n := by
   have hφc := continuous_of_lift (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hφ
   rw [precompEquivOfLift_apply, ← fourierCoeff_toLpₗᵢ T,
-    toLpₗᵢ_precomp_inclusion (by norm_num) hφc, fourierCoeff_toLp]
+    toLpₗᵢ_precomp_inclusion (by norm_num) hφc, AddCircle.fourierCoeff_toLp]
   rfl
 
 /-- For `u ∈ H¹`, the coefficients of `F' · (u ∘ φ)` are the Fourier coefficients of the
@@ -115,10 +115,11 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_inclusion (a : CircleSob
     (n : ℤ) :
     (mulDerivOfLift hF hper hF'c
         (precompEquivOfLift hF hper hφ hc hcF hMF (inclusion zero_le_one a))).coeff n =
-      fourierCoeff (fun x ↦ derivOfLift hF hper hF'c x * toContinuousMap T (by norm_num) a (φ x))
+      AddCircle.fourierCoeff (fun x ↦ derivOfLift hF hper hF'c x * toContinuousMap T (by norm_num)
+          a (φ x))
         n := by
   have hφc := continuous_of_lift (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hφ
-  rw [← fourierCoeff_toLpₗᵢ T, fourierCoeff, fourierCoeff]
+  rw [← fourierCoeff_toLpₗᵢ T, AddCircle.fourierCoeff, AddCircle.fourierCoeff]
   refine integral_congr_ae ?_
   have h := toLpₗᵢ_precomp_inclusion (s := 1) (by norm_num) hφc
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')
@@ -151,21 +152,24 @@ private theorem coeff_mulDerivOfLift_precompEquivOfLift_derivative (a : CircleSo
   simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply, coeffCLM_apply,
     derivative_single, P, ContinuousLinearEquiv.coe_coe]
   rw [← inclusion_single (zero_le_one' ℝ), coeff_mulDerivOfLift_precompEquivOfLift_inclusion,
-    coeff_precompEquivOfLift_inclusion, fourierCoeff_eq_intervalIntegral _ n 0,
-    fourierCoeff_eq_intervalIntegral _ n 0, zero_add]
-  have h₁ : ∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) • (derivOfLift hF hper hF'c y *
+    coeff_precompEquivOfLift_inclusion, AddCircle.fourierCoeff_eq_intervalIntegral _ n 0,
+    AddCircle.fourierCoeff_eq_intervalIntegral _ n 0, zero_add]
+  have h₁ : ∫ y in (0 : ℝ)..T,
+      AddCircle.fourier (-n) (y : AddCircle T) • (derivOfLift hF hper hF'c y *
         toContinuousMap T (by norm_num) (single m ((2 * π * I * m / T : ℂ) • x) :
           CircleSobolev 1 ℂ) (φ y)) =
-      (∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) *
-        ((F' y : ℂ) * (2 * π * I * m / T * fourier m (F y : AddCircle T)))) * x := by
+      (∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) *
+        ((F' y : ℂ) * (2 * π * I * m / T * AddCircle.fourier m (F y : AddCircle T)))) * x := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
     simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,
       ContinuousMap.const_apply, derivOfLift_coe, hφ]
     ring
-  have h₂ : ∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) •
+  have h₂ : ∫ y in (0 : ℝ)..T, AddCircle.fourier (-n) (y : AddCircle T) •
         toContinuousMap T (by norm_num) (single m x : CircleSobolev 1 ℂ) (φ y) =
-      (∫ y in (0 : ℝ)..T, fourier (-n) (y : AddCircle T) * fourier m (F y : AddCircle T)) * x := by
+      (∫ y in (0 : ℝ)..T,
+          AddCircle.fourier (-n) (y : AddCircle T) * AddCircle.fourier m (F y : AddCircle T)) * x
+              := by
     rw [← intervalIntegral.integral_mul_const]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
     simp only [toContinuousMap_single, smul_eq_mul, ContinuousMap.mul_apply,

@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
-public import TauCeti.CategoryTheory.Exact.Split
-public import TauCeti.CategoryTheory.GrothendieckGroup.Presentation
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 
 /-!
@@ -30,8 +28,10 @@ Exact `K₀` is monotone in the exact structure: an exact structure with more co
 more relations, and `TauCeti.ExactK0.ofLE` is the resulting surjective comparison. The split
 exact structure is the smallest one (`TauCeti.ExactStructure.conflation_of_splitting`), so
 `TauCeti.ExactK0.fromSplit` compares `TauCeti.SplitK0 C` with the exact `K₀` of an arbitrary exact
-structure on the same category. Both maps are characterized by their values on object classes,
-and both are natural in conflation-exact functors.
+structure on the same category. The theorem
+`TauCeti.ExactK0.fromSplit_eq_ofLE_comp_fromSplitEquiv` identifies this comparison with
+`ofLE` after identifying split `K₀` with the exact `K₀` of the split structure. Both maps
+are characterized by their values on object classes and are natural in conflation-exact functors.
 
 For an exact-additive invariant, this file also provides finite Euler sums of explicitly supported
 `ℤ`-graded object families, together with support independence, reindexing, pointwise isomorphism,
@@ -518,23 +518,30 @@ namespace BiadditiveInvariant
 
 variable [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] (a : BiadditiveInvariant E E' G)
 
-private noncomputable def leftInvariant : AdditiveInvariant E (ExactK0 E' →+ G) where
-  obj := a.toRightAdditiveInvariant.rightLift
-  map_conflation := by
-    intro S hS
-    refine hom_ext fun Y ↦ ?_
-    simp only [RightAdditiveInvariant.rightLift_of, AddMonoidHom.add_apply]
-    exact a.map_conflation₁ hS Y
+/-- Regard a conflation-additive invariant in two variables as an invariant for the two
+`exactRelations` presentations. -/
+private def toPresented :
+    PresentedK0.BiadditiveInvariant (exactRelations E) (exactRelations E') G where
+  obj := a.obj
+  map_iso₁ _ _ e Y := a.map_iso₁ e Y
+  map_iso₂ X _ _ e := a.toRightAdditiveInvariant.map_iso₂ X e
+  map_rel₁ r hr Y :=
+    ({ obj := fun X => a.obj X Y
+       map_conflation _ hS := a.map_conflation₁ hS Y } : AdditiveInvariant E G).toPresented.map_rel
+      r hr
+  map_rel₂ X := (a.toRightAdditiveInvariant.additiveInvariant X).toPresented.map_rel
 
 /-- Descend an object-level biadditive invariant through both exact Grothendieck groups. -/
 noncomputable def bilift : ExactK0 E →+ ExactK0 E' →+ G :=
-  lift a.leftInvariant
+  a.toPresented.bilift
 
 /-- The two-variable descent at an object class of the first variable is the one-sided descent in
 the second variable. -/
 @[simp]
 lemma bilift_of (X : C) : a.bilift (of X) = a.toRightAdditiveInvariant.rightLift X := by
-  rw [bilift, lift_of, leftInvariant]
+  refine hom_ext fun Y => ?_
+  rw [RightAdditiveInvariant.rightLift_of, bilift]
+  exact a.toPresented.bilift_of_of X Y
 
 /-- The two-variable descent evaluates on object classes as the original invariant. -/
 lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
@@ -544,8 +551,8 @@ lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
 object classes. -/
 theorem bilift_unique (b : ExactK0 E →+ ExactK0 E' →+ G)
     (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift := by
-  refine hom_ext fun X ↦ hom_ext fun Y ↦ ?_
-  rw [hb, bilift_of_of]
+  rw [bilift]
+  exact a.toPresented.bilift_unique b hb
 
 end BiadditiveInvariant
 
@@ -826,6 +833,20 @@ lemma fromSplitEquiv_symm_of
     (fromSplitEquiv h).symm (of X) = SplitK0.of X := by
   apply (fromSplitEquiv h).injective
   simp
+
+variable (E) in
+/-- After identifying split `K₀` with the exact `K₀` of `ExactStructure.split C`, the canonical
+comparison `fromSplit E` is the map `ofLE` induced by the identity functor. -/
+theorem fromSplit_eq_ofLE_comp_fromSplitEquiv :
+    fromSplit E =
+      (ofLE fun _ hS => E.conflation_of_split_conflation hS).comp
+        (fromSplitEquiv (E := ExactStructure.split C)
+          (fun {S} hS => (ExactStructure.split_conflation S).mp hS)).toAddMonoidHom := by
+  symm
+  apply fromSplit_unique
+  intro X
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, fromSplitEquiv_apply,
+    fromSplit_of, ofLE_of]
 
 /-- The canonical comparison out of split `K₀` is natural in a conflation-exact functor: every
 additive functor is conflation-exact for the split exact structures. -/

@@ -10,9 +10,9 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -220,25 +220,6 @@ theorem _root_.IsLocalDiffeomorph.coe_diffeomorphOfBijective
     {f : M → N} (hf : IsLocalDiffeomorph I J n f) (hf' : Function.Bijective f) :
     ⇑(hf.diffeomorphOfBijective hf') = f := by
   rfl
-
-/-- Precomposing a map with a `C^n` local diffeomorphism, `n ≠ 0`, does not change the image of its
-differential. No differentiability of `g` is assumed: when `g` is not differentiable at `φ x`,
-neither is `g ∘ φ` at `x`, and both differentials are zero. -/
-theorem _root_.IsLocalDiffeomorphAt.range_mfderiv_comp
-    {I : ModelWithCorners 𝕂 E H} {J : ModelWithCorners 𝕂 F G} {n : WithTop ℕ∞}
-    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕂 E']
-    [TopologicalSpace H'] {K : ModelWithCorners 𝕂 E' H'}
-    [TopologicalSpace P] [ChartedSpace H' P]
-    {φ : M → N} {g : N → P} {x : M}
-    (hφ : IsLocalDiffeomorphAt I J n φ x) (hn : n ≠ 0) :
-    (mfderiv I K (g ∘ φ) x).range = (mfderiv J K g (φ x)).range := by
-  by_cases hg : MDifferentiableAt J K g (φ x)
-  · rw [mfderiv_comp x hg (hφ.mdifferentiableAt hn), ContinuousLinearMap.toLinearMap_comp]
-    exact LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top.2 (hφ.isInvertible_mfderiv hn).surjective)
-  · have hgφ : ¬MDifferentiableAt I K (g ∘ φ) x := (hφ.mdifferentiableAt_comp_iff hn).not.mpr hg
-    rw [mfderiv_zero_of_not_mdifferentiableAt hg, mfderiv_zero_of_not_mdifferentiableAt hgφ]
-    simp
 
 /-- The coordinate expression of a `C^n` local diffeomorphism at `x`, `n ≠ 0`, in the preferred
 extended charts has invertible derivative at the chart image of `x`, when the source model is
@@ -702,6 +683,14 @@ theorem isLocalDiffeomorphAt_extChartAt [IsManifold I n M] {x y : M}
   isLocalDiffeomorphAt_of_eqOn (by rw [extChartPartialDiffeomorph_source]; exact ⟨hy, hy'⟩)
     fun _ _ ↦ by simp
 
+/-- On a boundaryless manifold, the extended chart at `x` is a `C^n` local diffeomorphism to the
+model vector space at `x`. -/
+theorem isLocalDiffeomorphAt_extChartAt_self [IsManifold I n M] [I.Boundaryless] (x : M) :
+    IsLocalDiffeomorphAt I 𝓘(𝕂, E) n (extChartAt I x) x :=
+  isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source x) (by
+    rw [(isOpen_extChartAt_target x).interior_eq]
+    exact mem_extChartAt_target x)
+
 /-- The inverse of the extended chart at `x` is a `C^n` local diffeomorphism from the model vector
 space at every point of the interior of the chart target. -/
 theorem isLocalDiffeomorphAt_extChartAt_symm [IsManifold I n M] {x : M} {z : E}
@@ -875,6 +864,26 @@ theorem isLocalDiffeomorphAt_of_injective_mfderiv [FiniteDimensional 𝕂 E]
     (e := (LinearMap.linearEquivOfInjective (mfderiv I J f x).toLinearMap hinj
       hdim).toContinuousLinearEquiv)
     (ContinuousLinearMap.ext fun w ↦ LinearMap.linearEquivOfInjective_apply hinj hdim w)
+
+/-- A `C^m` map (`1 ≤ m`) from a manifold modeled on `ℝ` to a manifold modeled on a
+one-dimensional real space is a `C^m` local diffeomorphism if at each point `x` its derivative is
+`t ↦ t • v x` for a nonzero tangent vector `v x`. -/
+theorem isLocalDiffeomorph_of_hasMFDerivAt_smulRight
+    {F' H' P M' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace H']
+    {J' : ModelWithCorners ℝ F' H'} [TopologicalSpace P] [ChartedSpace ℝ P]
+    [TopologicalSpace M'] [ChartedSpace H' M'] {m : WithTop ℕ∞}
+    [IsManifold 𝓘(ℝ) m P] [IsManifold J' m M'] {f : P → M'}
+    {v : (x : P) → TangentSpace J' (f x)}
+    (hf : ContMDiff 𝓘(ℝ) J' m f) (hm : 1 ≤ m) (hdim : Module.finrank ℝ F' = 1)
+    (hv : ∀ x, v x ≠ 0)
+    (hderiv : ∀ x, HasMFDerivAt 𝓘(ℝ) J' f x ((1 : ℝ →L[ℝ] ℝ).smulRight (v x))) :
+    IsLocalDiffeomorph 𝓘(ℝ) J' m f := by
+  let : FiniteDimensional ℝ F' := .of_finrank_eq_succ hdim
+  intro x
+  apply isLocalDiffeomorphAt_of_injective_mfderiv hf.contMDiffOn isOpen_univ (mem_univ x)
+    BoundarylessManifold.isInteriorPoint hm _ ((Module.finrank_self ℝ).trans hdim.symm)
+  rw [(hderiv x).mfderiv]
+  exact smul_left_injective ℝ (hv x)
 
 /-- **Descending a local diffeomorphism.** If `Φ ∘ Ψ = κ` on an open set `s` containing an interior
 point `x`, where `Ψ` is a `C^n` local diffeomorphism at `x` and `κ` is `C^n` on `s` (`1 ≤ n`) with

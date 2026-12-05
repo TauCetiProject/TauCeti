@@ -106,9 +106,11 @@ private theorem free_and_bijective_baseChange (C' : Type u) [CommRing C']
   refine ⟨.of_basis bA', ?_⟩
   -- so `ψ : A' ⊗[C'] A' → B'`, `x ⊗ y ↦ s' x * t' y`, which carries the basis `1 ⊗ aᵢ` of
   -- `A' ⊗[C'] A'` over `A'` to the basis `t' aᵢ` of `B'`, is bijective
-  let u : A' →ₐ[C'] B' := AlgHom.mk t' fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply C' A' B']
-    exact congr($ht₂ c)
+  let u : A' →ₐ[C'] B' :=
+    { toRingHom := t'
+      commutes' := fun c ↦ by
+        rw [IsScalarTower.algebraMap_apply C' A' B']
+        exact congr($ht₂ c) }
   let ψ := Algebra.TensorProduct.lift (Algebra.ofId A' B') u fun _ _ ↦ .all _ _
   have hψ : Function.Bijective ψ :=
     Algebra.TensorProduct.lift_bijective_of_basis u bA' b' fun i ↦ by simp [u, bA', hb']

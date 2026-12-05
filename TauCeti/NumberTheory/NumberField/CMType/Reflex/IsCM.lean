@@ -76,7 +76,7 @@ noncomputable def reflexFieldConj (Φ : CMType E) : Gal(Φ.reflexField/ℚ) wher
   right_inv x := Subtype.ext (Complex.conj_conj _)
   map_mul' x y := Subtype.ext (map_mul conj (x : ℂ) y)
   map_add' x y := Subtype.ext (map_add conj (x : ℂ) y)
-  commutes' r := Subtype.ext (by simp)
+  map_smul' r x := Subtype.ext (by simp [Algebra.smul_def])
 
 @[simp]
 theorem coe_reflexFieldConj_apply (Φ : CMType E) (x : Φ.reflexField) :

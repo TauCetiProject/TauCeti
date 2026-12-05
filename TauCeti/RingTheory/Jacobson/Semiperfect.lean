@@ -18,14 +18,16 @@ idempotents lift modulo the radical. This is the hypothesis under which projecti
 finitely generated modules exist, and it is the property of a finite-dimensional algebra that
 `TauCeti/Algebra/Module/ProjectiveCover/Existence.lean` uses in its sharper, nilpotent form.
 
+Idempotents lift along `R ↠ R ⧸ Ring.jacobson R` as soon as every element of the radical is
+nilpotent, by Mathlib's `exists_isIdempotentElem_eq_of_ker_isNilpotent`, so a ring with semisimple
+radical quotient and nil radical is semiperfect
+(`TauCeti.IsSemiperfectRing.of_forall_isNilpotent`).
 Mathlib packages the neighbouring notion, `IsSemiprimaryRing`: the radical is *nilpotent* and the
-radical quotient is semisimple. Nilpotence of the radical makes its elements nil, so idempotents
-lift along `R ↠ R ⧸ Ring.jacobson R` by Mathlib's
-`exists_isIdempotentElem_eq_of_ker_isNilpotent`; a semiprimary ring is therefore semiperfect
-(`TauCeti.IsSemiperfectRing.of_isSemiprimaryRing`). In particular a ring that is finite over an
-Artinian ring acting compatibly with its multiplication — such as a finite-dimensional algebra over
-a field — being itself an Artinian ring, is semiprimary and hence semiperfect
-(`TauCeti.IsSemiperfectRing.of_finite`).
+radical quotient is semisimple. Nilpotence of the radical makes its elements nil, so a semiprimary
+ring is semiperfect (`TauCeti.IsSemiperfectRing.of_isSemiprimaryRing`). In particular a ring that
+is finite over an Artinian ring acting compatibly with its multiplication — such as a
+finite-dimensional algebra over a field — being itself an Artinian ring, is semiprimary and hence
+semiperfect (`TauCeti.IsSemiperfectRing.of_finite`).
 
 Bass' characterization — `R` is semiperfect exactly when every finitely generated `R`-module has a
 projective cover — is not proved here. The existence half of it over a semiprimary ring, in the
@@ -39,6 +41,8 @@ stronger form that covers *every* module, is
 
 ## Main results
 
+* `TauCeti.IsSemiperfectRing.of_forall_isNilpotent`: a ring with semisimple radical quotient
+  whose radical consists of nilpotent elements is semiperfect.
 * `TauCeti.IsSemiperfectRing.of_isSemiprimaryRing`: a semiprimary ring is semiperfect.
 * `TauCeti.IsSemiperfectRing.of_finite`: a ring finite over an Artinian ring, such as a
   finite-dimensional algebra over a field, is semiperfect.
@@ -67,14 +71,20 @@ class IsSemiperfectRing : Prop where
 
 attribute [instance] IsSemiperfectRing.isSemisimpleRing
 
-/-- **A semiprimary ring is semiperfect.** -/
-instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R where
+/-- **A ring with nil radical and semisimple radical quotient is semiperfect**: idempotents lift
+modulo a radical all of whose elements are nilpotent. -/
+theorem IsSemiperfectRing.of_forall_isNilpotent [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+    (h : ∀ x ∈ Ring.jacobson R, IsNilpotent x) : IsSemiperfectRing R where
   isSemisimpleRing := inferInstance
-  exists_isIdempotentElem_eq e he := by
-    refine exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
-      (fun x hx => ?_) e (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
+  exists_isIdempotentElem_eq e he :=
+    exists_isIdempotentElem_eq_of_ker_isNilpotent (Ideal.Quotient.mk (Ring.jacobson R))
+      (fun x hx => h x (by rwa [Ideal.mk_ker] at hx)) e
+      (RingHom.mem_range.mpr (Ideal.Quotient.mk_surjective e)) he
+
+/-- **A semiprimary ring is semiperfect.** -/
+instance IsSemiperfectRing.of_isSemiprimaryRing [IsSemiprimaryRing R] : IsSemiperfectRing R :=
+  .of_forall_isNilpotent R fun x hx => by
     obtain ⟨n, hn⟩ := IsSemiprimaryRing.isNilpotent (R := R)
-    rw [Ideal.mk_ker] at hx
     exact ⟨n, by simpa [hn] using Ideal.pow_mem_pow hx n⟩
 
 /-- **A ring finite over an Artinian ring is semiperfect**, for an Artinian ring `K` acting on `A`

@@ -50,12 +50,12 @@ theorem holomorphicAt_of_mextDeriv_toRoughForm_eq_zero
   · have hdiff := (hchart.contDiffAt (e.open_target.mem_nhds hz)).differentiableAt one_ne_zero
     refine (hdiff.continuousAlternatingMap_apply_const (fun _ ↦ (1 : ℂ))).congr_of_eventuallyEq ?_
     filter_upwards [ω.inChartAt_toRoughForm_eventuallyEq x hz] with w hw
-    rw [hw, ContinuousAlternatingMap.smul_apply, dzForm_apply, smul_eq_mul, mul_one]
+    rw [hw, _root_.smul_apply, dzForm_apply, smul_eq_mul, mul_one]
   · have hd := (ω.inChartAt_toRoughForm_eventuallyEq x hz).extDeriv_eq
     rw [← hω.inChartAt_mextDeriv_eq_extDeriv x (he.symm ▸ hz), hclosed,
       RoughForm.inChartAt_zero, Pi.zero_apply] at hd
     have h := (DFunLike.congr_fun hd ![(1 : ℂ), Complex.I]).symm
-    rw [extDeriv_smul_dzForm_apply, mul_one, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+    rw [extDeriv_smul_dzForm_apply, mul_one, FunLike.coe_zero, Pi.zero_apply,
       sub_eq_zero] at h
     simpa only [smul_eq_mul, mul_comm] using h.symm
 

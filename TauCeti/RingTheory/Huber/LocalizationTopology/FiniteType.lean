@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Evaluation
 public import TauCeti.RingTheory.Huber.LocalizationTopology.WeightedEvaluation
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp

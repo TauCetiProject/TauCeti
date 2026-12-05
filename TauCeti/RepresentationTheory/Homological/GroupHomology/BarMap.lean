@@ -77,7 +77,7 @@ private theorem barCoinvariantsMap_f_mk_tmul_single (f : G →* H) (φ : A ⟶ r
     inhomogeneousChainsIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
     HomologicalComplex.Hom.isoOfComponents_inv_f, Iso.symm_hom, Iso.symm_inv,
     LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [LinearEquiv.apply_symm_apply]
   -- Mathlib's equivalence is an abbreviation assembled with `LinearEquiv.ofLinearMap`.
   -- Present its forward map explicitly before applying the tensor-basis computation.

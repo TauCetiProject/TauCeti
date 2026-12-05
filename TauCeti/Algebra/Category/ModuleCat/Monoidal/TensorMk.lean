@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Tensoring on the left with a fixed element
@@ -18,6 +19,13 @@ that a calculation with morphisms out of a tensor product evaluated at a fixed f
 in the category. Tensoring on the right with a fixed element `α ∈ N`, `c ↦ c ⊗ₜ α`, is the inverse
 right unitor followed by whiskering `a ↦ a • α`
 (`TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply`).
+
+For a functor `Φ : C ⥤ ModuleCat S` and `m : M`, `CategoryTheory.Functor.tensorLeftMk m Φ` is the
+corresponding natural transformation `Φ ⟶ M ⊗[S] Φ` of underlying abelian-group functors, together
+with its additivity (`CategoryTheory.Functor.tensorLeftMk_add`), scalar-linearity
+(`CategoryTheory.Functor.tensorLeftMk_smul`), and intertwining with
+`CategoryTheory.Functor.moduleScalarAction`
+(`CategoryTheory.Functor.moduleScalarAction_comp_tensorLeftMk`).
 -/
 
 public section
@@ -75,3 +83,59 @@ lemma rightUnitor_inv_whiskerLeft_toSpanSingleton_apply {M N : ModuleCat.{u} k} 
     LinearMap.toSpanSingleton_apply_one]
 
 end TauCeti.ModuleCat
+
+namespace CategoryTheory.Functor
+
+open TensorProduct
+
+universe w v
+
+variable {C : Type u} [Category.{v} C] {S : Type w} [CommRing S]
+
+/-- The natural transformation `Φ ⟶ M ⊗[S] Φ` sending `y` to `m ⊗ₜ y` on abelian groups. -/
+noncomputable def tensorLeftMk {M : Type w} [AddCommGroup M] [Module S M] (m : M)
+    (Φ : C ⥤ ModuleCat.{w} S) :
+    Φ ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} ⟶
+      (Φ ⋙ tensorLeft (ModuleCat.of S M)) ⋙ forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w} where
+  app c := AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom
+  naturality _ _ f := by
+    ext (x : Φ.obj _)
+    simpa using (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S M) (Φ.map f) m x).symm
+
+/-- Evaluation of `tensorLeftMk` on an object is `y ↦ m ⊗ₜ[S] y`. -/
+@[simp]
+theorem tensorLeftMk_app {M : Type w} [AddCommGroup M] [Module S M] (m : M)
+    (Φ : C ⥤ ModuleCat.{w} S) (c : C) :
+    (tensorLeftMk m Φ).app c =
+      AddCommGrpCat.ofHom (TensorProduct.mk S M (Φ.obj c) m).toAddMonoidHom := by rfl
+
+/-- Pointwise evaluation of `tensorLeftMk` on an element `y : Φ.obj c`. -/
+theorem tensorLeftMk_app_apply {M : Type w} [AddCommGroup M] [Module S M] (m : M)
+    (Φ : C ⥤ ModuleCat.{w} S) (c : C) (y : Φ.obj c) :
+    ((tensorLeftMk m Φ).app c) y = (m ⊗ₜ[S] y : (Φ ⋙ tensorLeft (ModuleCat.of S M)).obj c) := by
+  simp [tensorLeftMk_app]
+
+/-- `tensorLeftMk m Φ` intertwines the scalar actions on `Φ` and `M ⊗[S] Φ`. -/
+theorem moduleScalarAction_comp_tensorLeftMk {M : Type w} [AddCommGroup M] [Module S M]
+    (s : S) (m : M) (Φ : C ⥤ ModuleCat.{w} S) :
+    (moduleScalarAction Φ s).asHom ≫ tensorLeftMk m Φ =
+      tensorLeftMk m Φ ≫ (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M)) s).asHom := by
+  ext c (y : Φ.obj c)
+  simp [ModuleCat.smul]
+
+/-- `tensorLeftMk` is additive in `m : M`. -/
+theorem tensorLeftMk_add {M : Type w} [AddCommGroup M] [Module S M]
+    (m₁ m₂ : M) (Φ : C ⥤ ModuleCat.{w} S) :
+    tensorLeftMk (m₁ + m₂) Φ = tensorLeftMk m₁ Φ + tensorLeftMk m₂ Φ := by
+  ext c (y : Φ.obj c)
+  simp
+
+/-- Scaling `m` in `tensorLeftMk` equals postcomposing with `moduleScalarAction`. -/
+theorem tensorLeftMk_smul {M : Type w} [AddCommGroup M] [Module S M]
+    (s : S) (m : M) (Φ : C ⥤ ModuleCat.{w} S) :
+    tensorLeftMk (s • m) Φ =
+      tensorLeftMk m Φ ≫ (moduleScalarAction (Φ ⋙ tensorLeft (ModuleCat.of S M)) s).asHom := by
+  ext c (y : Φ.obj c)
+  simp [ModuleCat.smul]
+
+end CategoryTheory.Functor

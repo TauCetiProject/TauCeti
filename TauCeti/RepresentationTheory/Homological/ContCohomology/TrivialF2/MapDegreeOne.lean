@@ -55,12 +55,6 @@ universe u v
 
 attribute [local instance] TopRep.distribMulAction
 
-/-- The trivial `𝔽₂` coefficients are a discrete module. -/
-local instance continuousSMul_trivialF2_mapDegreeOne (G : Type*) [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- The identification of the discrete model of the trivial `𝔽₂` coefficients with
 `TauCeti.trivialF2 G`, read on first continuous cohomology. -/
 private def modelEquiv (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :
@@ -97,8 +91,9 @@ theorem trivialF2Map1Equiv_eqToHom (φ : H ≃ₜ* G)
     trivialF2Map1Equiv φ
         ((eqToHom (congrArg (continuousCohomology 1) (ofDiscreteModule_trivialF2 G))).hom y) =
       (eqToHom (congrArg (continuousCohomology 1) (ofDiscreteModule_trivialF2 H))).hom
-        (continuousCohomologyMap1 G (trivialF2 G).V H (trivialF2 H).V φ trivialF2CoeffHom
-          (trivialF2CoeffHom_smul ((φ : H →ₜ* G) : H →* G)) y) := by
+        (continuousCohomologyMap1 G (trivialF2 G).V H (trivialF2 H).V φ.toContinuousMonoidHom
+          trivialF2CoeffHom
+          (trivialF2CoeffHom_smul (φ.toContinuousMonoidHom : H →* G)) y) := by
   rw [← modelEquiv_apply, trivialF2Map1Equiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
     AddEquiv.trans_apply, continuousCohomologyMap1Equiv_apply, modelEquiv_apply]
   simp only [trivialF2CoeffHom_def]
@@ -124,13 +119,13 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- **In a single universe the transport is pullback**: for groups in one universe,
 `trivialF2Map1Equiv φ` is `TauCeti.trivialF2Map` along `φ`. -/
 theorem trivialF2Map1Equiv_apply (φ : H ≃ₜ* G) (x : continuousCohomology 1 (trivialF2 G)) :
-    trivialF2Map1Equiv φ x = (trivialF2Map (φ : H →ₜ* G) 1).hom x := by
+    trivialF2Map1Equiv φ x = (trivialF2Map φ.toContinuousMonoidHom 1).hom x := by
   obtain ⟨y, rfl⟩ := (modelEquiv G).surjective x
   rw [modelEquiv_apply, trivialF2Map1Equiv_eqToHom, continuousCohomologyMap1_eq_map,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    eqToHom_comp_trivialF2Map (φ : H →ₜ* G) (ofDiscreteModule_trivialF2 G)
+    eqToHom_comp_trivialF2Map φ.toContinuousMonoidHom (ofDiscreteModule_trivialF2 G)
       (ofDiscreteModule_trivialF2 H) trivialF2CoeffHom
-      (trivialF2CoeffHom_smul ((φ : H →ₜ* G) : H →* G))
+      (trivialF2CoeffHom_smul (φ.toContinuousMonoidHom : H →* G))
       (fun m ↦ by simp [eqToHom_ofDiscreteModule_trivialF2_apply])]
 
 end SameUniverse

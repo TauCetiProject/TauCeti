@@ -151,7 +151,7 @@ private theorem averageForm_add (α β : SmoothForm I M F k) :
     integrableOn_univ.1 <| isCompact_univ.integrableOn_apply_family (measure_ne_top μ univ)
       (θ := fun a ↦ mpullback I I (a • ·) γ.val) fun a _ ↦
         (contMDiff_mpullback_smul J γ (a, x)).of_le (by simp)
-  simp only [averageForm, Submodule.coe_add, mpullback_add]
+  simp only [averageForm, Submodule.coe_add, map_add]
   exact RoughForm.parametricIntegral_add μ _ _ (hint α) (hint β)
 
 /-- The averaged form is a smooth form. -/

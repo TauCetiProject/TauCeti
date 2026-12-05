@@ -99,8 +99,8 @@ variable (K) (d : ℕ+)
 attached to the `d`-th roots of unity `η` of the coefficient field. On underlying Laurent series
 the automorphism attached to `η` is the rescaling `f (u) ↦ f (η u)`. -/
 noncomputable def kummer : rootsOfUnity d K →* Gal(Level K d/K⸨X⸩) where
-  toFun η := AlgEquiv.ofRingEquiv
-    (f := ((ringEquivLaurentSeries K d).trans (rescale (η : Kˣ)).toRingEquiv).trans
+  toFun η := AlgEquiv.ofCommutes
+    (e := ((ringEquivLaurentSeries K d).trans (rescale (η : Kˣ)).toRingEquiv).trans
       (ringEquivLaurentSeries K d).symm)
     fun f ↦ (ringEquivLaurentSeries K d).injective <| by
       have hη : (η : Kˣ) ^ (d : ℕ) = 1 := (mem_rootsOfUnity _ _).mp η.prop
@@ -442,7 +442,7 @@ theorem eq_restrict_level_of_finrank_eq {e : ℕ+} {E : IntermediateField K⸨X�
   have : FiniteDimensional K⸨X⸩ (level K d) := (levelPowerBasis K d).finite
   have : IsCyclic Gal(level K d/K⸨X⸩) :=
     (levelGalEquivRootsOfUnity K d).isCyclic.mpr inferInstance
-  refine IntermediateField.eq_of_finrank_eq_of_isCyclic ?_
+  refine IntermediateField.eq_iff_finrank_eq_of_isCyclic.2 ?_
   rw [h, ← (IntermediateField.restrictAlgEquiv _).toLinearEquiv.finrank_eq, level_finrank]
 
 end Galois

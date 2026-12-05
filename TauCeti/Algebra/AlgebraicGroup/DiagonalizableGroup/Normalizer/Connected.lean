@@ -84,7 +84,7 @@ private theorem map_conjugation_tensor_eq
       (mapDomain φ (toConv f)) x).symm
     have hc := congrArg ψ h
     have hcontract := LinearMap.congr_fun (f.toLinearMap.comp_tensorComponent ψ) z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_def,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_def,
       AlgHom.toLinearMap_apply] at hcontract
     rw [hcontract]
     simpa only [z, TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp,
@@ -183,12 +183,8 @@ theorem lieSubalgebra_normalizerHopfIdeal_eq_centralizerHopfIdeal
   have hN := normalizerHopfIdeal_le_centralizerHopfIdeal π hπ
   apply le_antisymm
   · rw [← HopfIdeal.lieSubalgebra_identityComponent (normalizerHopfIdeal π hπ)]
-    intro d hd
-    rw [HopfIdeal.mem_lieSubalgebra_iff] at hd ⊢
-    exact fun x hx ↦ hd x (hC hx)
-  · intro d hd
-    rw [HopfIdeal.mem_lieSubalgebra_iff] at hd ⊢
-    exact fun x hx ↦ hd x (hN hx)
+    exact HopfIdeal.lieSubalgebra_antitone hC
+  · exact HopfIdeal.lieSubalgebra_antitone hN
 
 end ClosedSubgroup
 

@@ -198,7 +198,7 @@ theorem nonempty_equiv_induceRepresentation_comp_star :
     simp [J, mul_assoc]
   refine ⟨.mk (Matrix.GeneralLinearGroup.toLin J⁻¹).toLinearEquiv
     fun w ↦ LinearMap.ext fun v ↦ ?_⟩
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin_apply,
     Matrix.mulVecLin_apply, induceRepresentation_apply, Matrix.mulVec_mulVec, ← Units.val_mul, h]
 

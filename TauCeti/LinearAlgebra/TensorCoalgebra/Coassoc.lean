@@ -98,7 +98,7 @@ theorem deconcatenation_coassoc :
   intro w
   have h := LinearMap.congr_fun (TensorWords.deconcatenation_coassoc R M)
     (TensorWords.reducedInclusion R M w)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h ⊢
   calc
     _ = TensorProduct.map (TensorWords.reducedProjection R M)
           (TensorProduct.map (TensorWords.reducedProjection R M)

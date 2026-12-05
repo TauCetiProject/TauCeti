@@ -552,10 +552,10 @@ private theorem mob1InfMulAut_fromPath (γ : Path basePt basePt) :
         ((Path.Homotopic.Quotient.mk (γ.map mob1Inf.continuous)).trans
           (Path.Homotopic.Quotient.mk αMob1Inf))) := by
   simp only [mob1InfMulAut_def, MulEquiv.trans_apply, FundamentalGroup.homeomorphMulEquiv_apply,
-    ContinuousMap.coe_mk, ne_eq, FundamentalGroup.mapOfEq_rfl,
-    FundamentalGroup.fundamentalGroupMulEquivOfPath_apply, Path.Homotopic.Quotient.mk_symm,
-    CategoryTheory.End.of.injEq]
-  rw [FundamentalGroup.map_fromPath ⟨mob1Inf, mob1Inf.continuous⟩ basePt γ]
+    ne_eq, FundamentalGroup.mapOfEq_rfl, Path.Homotopic.Quotient.mk_symm]
+  rw [FundamentalGroup.map_fromPath mob1Inf.toContinuousMap basePt γ]
+  erw [FundamentalGroup.fundamentalGroupMulEquivOfPath_apply]
+  rfl
 
 /-- The class of the image of a loop under `z ↦ z / (z − 1)` is the product of the classes of the
 images of its two halves at the time `1/2`. -/

@@ -94,7 +94,7 @@ variable [Field k]
 theorem char_stdRep (g : GL (Fin n) k) :
     (stdRep k n).character g = Matrix.trace (g : Matrix (Fin n) (Fin n) k) := by
   rw [Representation.character, stdRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_toLin'_eq (g : Matrix (Fin n) (Fin n) k)
+  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n) (Fin n) k)
 
 /-- The character of the bundled standard representation is the matrix trace. -/
 @[simp]

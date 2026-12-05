@@ -131,8 +131,8 @@ theorem mem_ambientIsotopicToIdSubgroup_real_iff {f : ℝ ≃ₜ ℝ} :
     f ∈ ambientIsotopicToIdSubgroup ℝ ↔ StrictMono f := by
   refine ⟨strictMono_of_mem_ambientIsotopicToIdSubgroup, fun hf ↦ ?_⟩
   -- The straight-line homotopy from the identity to `f`; its slices are increasing and onto.
-  let H := ContinuousMap.Homotopy.affine ((Homeomorph.refl ℝ : ℝ ≃ₜ ℝ) : C(ℝ, ℝ))
-    (f : C(ℝ, ℝ))
+  let H := ContinuousMap.Homotopy.affine (Homeomorph.refl ℝ).toContinuousMap
+    f.toContinuousMap
   -- `Homeomorph.refl ℝ x` is `x` by definition.
   have hH (t : I) (x : ℝ) : H (t, x) = lineMap x (f x) (t : ℝ) :=
     ContinuousMap.Homotopy.affine_apply _ _ (t, x)
@@ -181,7 +181,7 @@ theorem mem_ambientIsotopicToIdSubgroup_unitInterval_iff {f : I ≃ₜ I} :
   refine ⟨strictMono_of_mem_ambientIsotopicToIdSubgroup, fun hf ↦ ?_⟩
   -- The straight-line homotopy from the identity to `f`; its slices are increasing and onto.
   let H := ContinuousMap.Homotopy.affineOfConvex (convex_Icc (0 : ℝ) 1)
-    ((Homeomorph.refl I : I ≃ₜ I) : C(I, I)) (f : C(I, I))
+    (Homeomorph.refl I).toContinuousMap f.toContinuousMap
   -- `Homeomorph.refl I x` is `x` by definition.
   have hH (t x : I) : (H (t, x) : ℝ) = lineMap (x : ℝ) (f x : ℝ) (t : ℝ) :=
     ContinuousMap.Homotopy.coe_affineOfConvex _ _ _ (t, x)

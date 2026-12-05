@@ -279,7 +279,7 @@ theorem residueAut_surjective : Function.Surjective (residueAut F P) := by
     (decompositionSubgroup_decompositionField_eq_top F P)
   let τ₀ : P.ResidueField ≃ₐ[(P.restrict k (decompositionField F P)).ResidueField]
       P.ResidueField :=
-    AlgEquiv.ofRingEquiv (f := (τ : P.ResidueField ≃+* P.ResidueField)) fun y ↦ by
+    AlgEquiv.ofCommutes (e := (τ : P.ResidueField ≃+* P.ResidueField)) fun y ↦ by
       obtain ⟨x, hx⟩ : algebraMap (P.restrict k (decompositionField F P)).ResidueField
           P.ResidueField y ∈
           (algebraMap (P.restrict k F).ResidueField P.ResidueField).range := by

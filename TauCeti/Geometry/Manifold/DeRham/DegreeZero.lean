@@ -47,6 +47,8 @@ separation or completeness hypotheses on the model.
 * `TauCeti.finrank_deRhamCohomology_zero_of_discreteTopology`: on a discrete manifold,
   `finrank ℝ H⁰_dR(M) = Nat.card M`, so `H⁰_dR(M)` has dimension the number of points when `M` is
   finite (both sides are `0` when `M` is infinite).
+* `TauCeti.mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const`: a function constant outside
+  a compact closed set has compactly supported exact differential.
 * `TauCeti.subsingleton_compactlySupportedDeRhamCohomology_zero`: `H⁰_c(M) = 0` when `M` is
   preconnected and noncompact.
 
@@ -162,14 +164,14 @@ theorem const_eq_mk (r : ℝ) :
   have hconst : LocallyConstant.constₗ ℝ r = LocallyConstant.const M r := by
     ext x
     exact LocallyConstant.constₗ_apply_apply ℝ r x
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, hconst,
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hconst,
     deRhamCohomologyZeroEquiv_symm_apply]
 
 /-- The degree-zero identification takes a constant class to its constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_const (r : ℝ) :
     deRhamCohomologyZeroEquiv I M (const I M r) = LocallyConstant.const M r := by
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   ext x
   exact LocallyConstant.constₗ_apply_apply ℝ r x
 
@@ -216,6 +218,24 @@ theorem finrank_deRhamCohomology_zero_of_discreteTopology [DiscreteTopology M] :
   exact (Nat.card_eq_of_bijective _ ⟨ConnectedComponents.mk_injective,
     ConnectedComponents.surjective_coe⟩).symm
 
+/-- **Cutting off a function constant near infinity.** If a smooth `0`-form `g` equals a constant
+`c` outside a compact closed set `K`, then `g - c` is compactly supported with the same
+differential, so `dg` is the differential of a compactly supported function. -/
+theorem mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const {g : SmoothForm I M ℝ 0}
+    {K : Set M} (hK : IsCompact K) (hK' : IsClosed K) {c : ℝ} (hg : ∀ x ∉ K, g.val x 0 = c) :
+    mextDerivₗ I 0 g ∈ exactCompactlySupportedForms I M 1 := by
+  let κ := (closedFormsZeroEquiv I M).symm (LocallyConstant.const M c)
+  rw [exactCompactlySupportedForms_succ]
+  refine Submodule.mem_map.mpr ⟨g - κ.val, ?_, ?_⟩
+  · rw [mem_compactlySupportedForms]
+    refine hK.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun x hx ↦ ?_) hK')
+    by_contra hxK
+    refine RoughForm.mem_support_iff.mp hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
+    have hκ : (g - κ.val).val x 0 = g.val x 0 - c := by simp [κ]
+    rw [Subsingleton.elim v 0, hκ, hg x hxK, sub_self, FunLike.coe_zero,
+      Pi.zero_apply]
+  · rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero I κ.val).mp κ.property, sub_zero]
+
 /-- On a preconnected noncompact manifold, the only compactly supported closed `0`-form is zero:
 its function is locally constant, hence constant, and a nonzero constant function on a noncompact
 space does not have compact support. -/
@@ -232,7 +252,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     simp
   · refine absurd (hφ.1.of_isClosed_subset isClosed_univ fun x _ ↦ ?_) (noncompact_univ M)
     refine subset_tsupport _ (RoughForm.mem_support_iff.mpr fun h ↦ h0 ?_)
-    rw [← hφc x, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← hφc x, h, FunLike.coe_zero, Pi.zero_apply]
 
 variable (M) in
 /-- **Compactly supported cohomology in degree zero.** On a preconnected noncompact manifold,

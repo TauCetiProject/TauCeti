@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical
+public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
@@ -52,6 +54,29 @@ No `φ`-invariant almost complex structure on `M` and no path of structures acro
 satisfying the seam identity, by
 `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eq_iff`.
 
+For smooth complex structures `J₀` and `J₁` on `V`, both compatible with `ω_v`, the Cayley path
+`J_t` of `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath` from `J₀` to `J₁` consists of
+smooth `ω_v`-compatible complex structures on `V`. Their block structures are therefore
+`Ω`-compatible at every time
+(`TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`),
+and they are the block structure of `J₀` for `t ≤ 0` and that of `J₁` for `t ≥ 1`
+(`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_nonpos`,
+`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_one_le`).
+
+The block structure depends smoothly on `J`. Let `J p` be complex structures on `V` depending on a
+parameter `p` in a manifold `P`. Their block structures form a smooth section
+`(p, q) ↦ (J_X p)_q` of the tangent endomorphism bundle of `X_φ` along the projection
+`P × X_φ → X_φ` exactly when `(p, q) ↦ J p q` is a smooth section of the endomorphism bundle of
+`V` along it (`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family`,
+`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family_iff`). Since the Cayley
+path is jointly smooth in the time and the base point, its block structures are jointly smooth in
+the time and the point of `X_φ`
+(`TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_cayleyPath`). They are a smooth
+homotopy of almost complex structures on `X_φ` from the block structure of `J₀` to that of `J₁`,
+`Ω`-compatible at every time when `J₁` is compatible with `ω_v`. With a parameter, the smooth
+families of Cayley paths `TauCeti.Bundle.ContinuousComplexStructure.contMDiff_cayleyPath_family`
+give smooth families of such homotopies in the same way.
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.blockAlmostComplexStructure φ J hJ`: the block almost complex
@@ -69,6 +94,15 @@ satisfying the seam identity, by
 * `TauCeti.SmoothMappingTorus.exists_compatible_suspensionForm`: for a σ-compact symplectic
   manifold, `X_φ` carries an `Ω`-compatible almost complex structure sending `∂_s` to `T` and
   preserving `V`.
+* `TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`:
+  the block structures along the Cayley path between two `ω_v`-compatible complex structures on
+  `V` are `Ω`-compatible.
+* `TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family`,
+  `TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_family_iff`: a family of block
+  structures is smooth in the parameter and the base point exactly when its vertical structures
+  are.
+* `TauCeti.SmoothMappingTorus.contMDiff_blockAlmostComplexStructure_cayleyPath`: the block
+  structures along a Cayley path are jointly smooth in the time and the base point.
 
 ## Implementation notes
 
@@ -372,6 +406,77 @@ local instance instVectorBundleSuspensionVerticalSubspace :
       fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q :=
   (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
 
+variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+
+/-- The block endomorphisms of a family of endomorphisms of `V` which is smooth jointly in a
+parameter and the base point are smooth jointly in the parameter and the base point. -/
+private theorem contMDiff_blockEndomorphism_family
+    {J : P → ∀ q : UnitAddCircle × SmoothMappingTorus φ,
+      suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q}
+    (hJ : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+          𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+        (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+          TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+            (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) r.2
+            (J r.1 r.2))) :
+    ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
+          (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+          r.2 (blockEndomorphism (J r.1) r.2)) := by
+  have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
+  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
+      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
+  -- The vertical part `ξ ↦ J ξ_V` is a composite of smooth maps of total spaces: the vertical
+  -- projection into `V`, the action of `J` on `V`, and the inclusion of `V` into `T X_φ`.
+  have hP := (contMDiff_hom_bundle_iff (verticalProj φ)).1 contMDiff_verticalProj
+  have hπ : ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, ℝ × (ℝ × E)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, Fin (finrank ℝ E) → ℝ)) ∞
+      (fun p : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ↦
+        (⟨p.proj, ⟨verticalProj φ p.proj p.snd, verticalProj_mem _ _⟩⟩ :
+          TotalSpace (Fin (finrank ℝ E) → ℝ) fun q ↦ suspensionVerticalSubspace φ q)) :=
+    fun p ↦ hD.contMDiffAt_totalSpace_mk (hP p) fun p ↦ verticalProj_mem _ _
+  have hV := (contMDiff_hom_bundle_prod_iff
+    fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+      (suspensionVerticalSubspace φ r.2).subtypeL ∘L J r.1 r.2 ∘L
+        (verticalProj φ r.2).codRestrict _ (verticalProj_mem r.2)).2
+    -- Applying the hom-bundle composite `subtypeL ∘L J r.1 r.2 ∘L codRestrict` to a tangent
+    -- vector is by definition the inclusion of `J` applied to its vertical projection: `comp`,
+    -- `subtypeL` and `codRestrict` all unfold to function composition and `Subtype` coercions.
+    ((hD.contMDiff_totalSpace_inclusion.comp
+      (((contMDiff_hom_bundle_prod_iff fun r ↦ J r.1 r.2).1 hJ).comp
+        (contMDiff_fst.prodMk (hπ.comp contMDiff_snd)))).congr fun _ ↦ rfl)
+  -- The horizontal part `ξ ↦ ds(ξ) T - dt(ξ) ∂_s` does not depend on the parameter.
+  have hds : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ)
+        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] ℝ) r.2 (circleCovector φ r.2)) :=
+    contMDiff_circleCovector.comp contMDiff_snd
+  have hdt : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] ℝ)) ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦ TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] ℝ)
+        (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+          TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ] ℝ) r.2 (timeCovector φ r.2)) :=
+    contMDiff_timeCovector.comp contMDiff_snd
+  have hs : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I))) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        (⟨r.2, circleField φ r.2⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+          (UnitAddCircle × SmoothMappingTorus φ))) :=
+    contMDiff_circleField.comp contMDiff_snd
+  have hT : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I))) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        (⟨r.2, suspensionField φ r.2⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+          (UnitAddCircle × SmoothMappingTorus φ))) :=
+    contMDiff_suspensionField.comp contMDiff_snd
+  exact (hV.add_sectionAlong fun r ↦ (hds r).clm_bundle_smulRight (hT r)).sub_sectionAlong
+    fun r ↦ (hdt r).clm_bundle_smulRight (hs r)
+
 private theorem contMDiff_blockEndomorphism
     {J : ∀ q : UnitAddCircle × SmoothMappingTorus φ,
       suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q}
@@ -387,30 +492,10 @@ private theorem contMDiff_blockEndomorphism
         (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
           TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
             TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
-        q (blockEndomorphism J q)) := by
-  have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
-  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
-      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
-  -- The vertical part `ξ ↦ J ξ_V` is a composite of smooth maps of total spaces: the vertical
-  -- projection into `V`, the action of `J` on `V`, and the inclusion of `V` into `T X_φ`.
-  have hP := (contMDiff_hom_bundle_iff (verticalProj φ)).1 contMDiff_verticalProj
-  have hπ : ContMDiff ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, ℝ × (ℝ × E)))
-      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, Fin (finrank ℝ E) → ℝ)) ∞
-      (fun p : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (UnitAddCircle × SmoothMappingTorus φ) ↦
-        (⟨p.proj, ⟨verticalProj φ p.proj p.snd, verticalProj_mem _ _⟩⟩ :
-          TotalSpace (Fin (finrank ℝ E) → ℝ) fun q ↦ suspensionVerticalSubspace φ q)) :=
-    fun p ↦ hD.contMDiffAt_totalSpace_mk (hP p) fun p ↦ verticalProj_mem _ _
-  have hV := (contMDiff_hom_bundle_iff
-    fun q ↦ (suspensionVerticalSubspace φ q).subtypeL ∘L J q ∘L
-      (verticalProj φ q).codRestrict _ (verticalProj_mem q)).2
-    -- Applying the hom-bundle composite `subtypeL ∘L J q ∘L codRestrict` to a tangent vector is
-    -- by definition the inclusion of `J` applied to its vertical projection: `comp`, `subtypeL`
-    -- and `codRestrict` all unfold to function composition and `Subtype` coercions.
-    ((hD.contMDiff_totalSpace_inclusion.comp
-      (((contMDiff_hom_bundle_iff J).1 hJ).comp hπ)).congr fun _ ↦ rfl)
-  exact (hV.add_section fun q ↦
-      (contMDiff_circleCovector q).clm_bundle_smulRight (contMDiff_suspensionField q)).sub_section
-    fun q ↦ (contMDiff_timeCovector q).clm_bundle_smulRight (contMDiff_circleField q)
+        q (blockEndomorphism J q)) :=
+  -- This is the family that does not depend on its parameter, taken in `X_φ` itself.
+  (contMDiff_blockEndomorphism_family (IP := 𝓘(ℝ).prod (𝓘(ℝ).prod I)) (J := fun _ ↦ J)
+    (hJ.comp contMDiff_snd)).comp (contMDiff_id.prodMk contMDiff_id)
 
 /-! ### The suspension form in the splitting -/
 
@@ -590,6 +675,172 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsN
         nlinarith [sq_nonneg a, sq_nonneg b]
 
 end Block
+
+/-! ### Smooth families of block structures -/
+
+section Family
+
+variable {J : P → Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+  (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
+
+/-- **Block structures depend smoothly on the vertical structure.** Let `J p` be complex
+structures on the vertical bundle `V` of `X_φ` depending smoothly on a parameter `p` in a manifold
+`P`, in the sense that `(p, q) ↦ J p q` is a smooth section of the endomorphism bundle of `V` along
+the projection `P × X_φ → X_φ`. Then the block structures of the `J p` form a smooth section
+`(p, q) ↦ (J_X p)_q` of the tangent endomorphism bundle of `X_φ` along the same projection. -/
+theorem contMDiff_blockAlmostComplexStructure_family
+    (hJ : ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+          𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+        (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+          TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+            (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) r.2
+            (J r.1 r.2))) :
+    ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
+      (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
+          (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+          r.2 ((blockAlmostComplexStructure φ (J r.1)
+            (hJ.comp (contMDiff_const.prodMk contMDiff_id))).toEndomorphism r.2)) :=
+  -- By definition of `blockAlmostComplexStructure`, its endomorphism at `q` is
+  -- `blockEndomorphism (fun q ↦ J q) q`, so this is the family lemma for `blockEndomorphism`.
+  contMDiff_blockEndomorphism_family (J := fun p q ↦ J p q) hJ
+
+/-- **A family of block structures is smooth exactly when its vertical structures are.** For
+complex structures `J p` on the vertical bundle `V` of `X_φ`, each a smooth section of the
+endomorphism bundle of `V`, the block structures `(p, q) ↦ (J_X p)_q` form a smooth section of the
+tangent endomorphism bundle of `X_φ` along the projection `P × X_φ → X_φ` if and only if
+`(p, q) ↦ J p q` is a smooth section of the endomorphism bundle of `V` along it. -/
+theorem contMDiff_blockAlmostComplexStructure_family_iff
+    (hJ : ∀ p, ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+          𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+        (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+          (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+          (J p q))) :
+    ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
+        (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+          TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
+            (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+                TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+            r.2 ((blockAlmostComplexStructure φ (J r.1) (hJ r.1)).toEndomorphism r.2)) ↔
+      ContMDiff (IP.prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+        ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+          𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+        (fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+          TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+            (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) r.2
+            (J r.1 r.2)) := by
+  refine ⟨fun hB ↦ ?_, contMDiff_blockAlmostComplexStructure_family⟩
+  have hD := isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)
+  have : IsManifold (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ((∞ : WithTop ℕ∞) + 1)
+      (UnitAddCircle × SmoothMappingTorus φ) := .of_le (n := ∞) (by simp)
+  -- On `P × V`, the map `(p, v) ↦ J p v` is the block structure of `J p` applied to `v` as a
+  -- tangent vector, which lies in `V` again.
+  have hB' := ((contMDiff_hom_bundle_prod_iff fun r : P × (UnitAddCircle × SmoothMappingTorus φ) ↦
+      (blockAlmostComplexStructure φ (J r.1) (hJ r.1)).toEndomorphism r.2).1 hB).comp
+    (contMDiff_fst.prodMk (hD.contMDiff_totalSpace_inclusion.comp contMDiff_snd))
+  refine (contMDiff_hom_bundle_prod_iff fun r ↦ J r.1 r.2).2 fun p ↦
+    (hD.contMDiffAt_totalSpace_mk (hB' p) fun p ↦ blockAlmostComplexStructure_apply_mem
+      (J p.1) (hJ p.1) p.2.proj p.2.snd.property).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun p ↦ ?_)
+  dsimp only [Function.comp_apply]
+  congr 1
+  exact Subtype.ext
+    (blockAlmostComplexStructure_apply_of_mem (J p.1) (hJ p.1) p.2.proj p.2.snd.property).symm
+
+end Family
+
+/-! ### Cayley paths of compatible block structures -/
+
+section CayleyPath
+
+open Bundle.ContinuousComplexStructure
+
+variable {J₀ J₁ : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
+  (hJ₀ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+        (J₀ q)))
+  (hJ₁ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+        (J₁ q)))
+  {hσn : σ.IsNondegenerate}
+  (h₀ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
+      (J₀.almostComplexStructureAt q))
+  (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Tames
+      (J₁.almostComplexStructureAt q))
+
+/-- **Compatible block structures along a Cayley path.** Let `J₀` and `J₁` be smooth complex
+structures on the vertical bundle of `X_φ`, both compatible with `ω_v` on every fibre. Every
+complex structure `J_t` on the Cayley path from `J₀` to `J₁` is smooth and compatible with `ω_v`,
+so its block structure is an almost complex structure on `X_φ` compatible with
+`Ω = ds ∧ dt + σ_v`. -/
+theorem compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath
+    (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+      (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
+        (J₁.almostComplexStructureAt q)) (t : ℝ) :
+    (suspensionForm φ σ hσ).Compatible (blockAlmostComplexStructure φ
+      (cayleyPath h₀ (fun q ↦ (h₁ q).tames) t)
+      (contMDiff_cayleyPath_apply h₀ (fun q ↦ (h₁ q).tames) hJ₀ hJ₁ t)) :=
+  (compatible_suspensionForm_blockAlmostComplexStructure_iff _ _ hσn).2
+    (compatible_cayleyPath h₀ h₁ t)
+
+/-- On the incoming collar `t ≤ 0`, the block structures along the Cayley path from `J₀` to a
+tame `J₁` are the block structure of `J₀`. -/
+theorem blockAlmostComplexStructure_cayleyPath_of_nonpos {t : ℝ} (ht : t ≤ 0) :
+    blockAlmostComplexStructure φ (cayleyPath h₀ h₁ t)
+        (contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t) =
+      blockAlmostComplexStructure φ J₀ hJ₀ := by
+  congr 1
+  exact cayleyPath_of_nonpos h₀ _ ht
+
+/-- On the outgoing collar `1 ≤ t`, the block structures along the Cayley path from `J₀` to a
+tame `J₁` are the block structure of `J₁`. -/
+theorem blockAlmostComplexStructure_cayleyPath_of_one_le {t : ℝ} (ht : 1 ≤ t) :
+    blockAlmostComplexStructure φ (cayleyPath h₀ h₁ t)
+        (contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t) =
+      blockAlmostComplexStructure φ J₁ hJ₁ := by
+  congr 1
+  exact cayleyPath_of_one_le h₀ _ ht
+
+/-- **The block structures along a Cayley path are jointly smooth.** For smooth complex
+structures `J₀` compatible with `ω_v` and `J₁` tamed by `ω_v` on the vertical bundle of `X_φ`, the
+block structures of the Cayley path `J_t` from `J₀` to `J₁` form a smooth section
+`(t, q) ↦ (J_X t)_q` of the tangent endomorphism bundle of `X_φ` along the projection
+`ℝ × X_φ → X_φ`. With `blockAlmostComplexStructure_cayleyPath_of_nonpos` and
+`blockAlmostComplexStructure_cayleyPath_of_one_le`, this is a smooth homotopy of almost complex
+structures from the block structure of `J₀` to that of `J₁`, constant for `t ≤ 0` and for
+`t ≥ 1`. -/
+theorem contMDiff_blockAlmostComplexStructure_cayleyPath :
+    ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod (𝓘(ℝ).prod I)))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod 𝓘(ℝ, (ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))) ∞
+      (fun r : ℝ × (UnitAddCircle × SmoothMappingTorus φ) ↦
+        TotalSpace.mk' ((ℝ × (ℝ × E)) →L[ℝ] (ℝ × (ℝ × E)))
+          (E := fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+            TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q →L[ℝ]
+              TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)
+          r.2 ((blockAlmostComplexStructure φ (cayleyPath h₀ h₁ r.1)
+            (contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ r.1)).toEndomorphism r.2)) :=
+  contMDiff_blockAlmostComplexStructure_family (contMDiff_cayleyPath h₀ h₁ hJ₀ hJ₁)
+
+end CayleyPath
 
 /-- **Compatible block structures exist.** For a diffeomorphism `φ` of a σ-compact manifold
 preserving a nondegenerate two-form `σ`, the space `X_φ = (ℝ / ℤ) × Y_φ` carries a smooth almost

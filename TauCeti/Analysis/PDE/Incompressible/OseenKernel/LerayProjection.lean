@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Basic
+public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
@@ -48,6 +49,8 @@ Helmholtz–Weyl decomposition gives the Leray projection
 * `TauCeti.trace_fderiv_oseenKernel_apply`: the field `x ↦ O_t(x) A` has zero divergence.
 * `TauCeti.isSolenoidalOn_oseenKernel_convolution`: `O_t ⋆ F` is solenoidal for `F ∈ Lᵖ`,
   `1 ≤ p ≤ ∞`.
+* `TauCeti.oseenConvolutionL_mem_solenoidalLp`: the same for the operator
+  `TauCeti.oseenConvolutionL`, whose values lie in the solenoidal subspace of `L^q`.
 * `TauCeti.coeFn_lerayProjection_eq_oseenKernel_convolution`: for `F ∈ L²`, the Leray projection of
   `x ↦ ∫ F(y) ∇K_t(x - y) dy` is `O_t ⋆ F`.
 * `TauCeti.heatKernel_convolution_eq_integral_apply_gradient`: that field is `K_t ⋆ div F` when the
@@ -185,6 +188,16 @@ theorem isSolenoidalOn_oseenKernel_convolution {t : ℝ} (ht : 0 < t) {p : ℝ�
     (W := E →L[ℝ] E) hp _
     (memLp_one_iff_integrable.1 ((hC ht le_rfl).trans_lt ENNReal.ofReal_lt_top)) hF
     (isSolenoidalOn_oseenKernel_apply ht)
+
+/-- Convolution with the Oseen kernel takes values in the solenoidal fields. -/
+theorem oseenConvolutionL_mem_solenoidalLp {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p ≤ q) (t : ℝ) (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
+    oseenConvolutionL hpq t F ∈ solenoidalLp E q volume := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [oseenConvolutionL_of_nonpos hpq ht, zero_apply]
+    exact zero_mem _
+  · exact mem_solenoidalLp_iff.2 ((isSolenoidalOn_oseenKernel_convolution ht Fact.out
+      (Lp.memLp F)).congr_ae (ae_restrict_of_ae (coeFn_oseenConvolutionL hpq ht F).symm))
 
 /-- **The Oseen kernel is the kernel of `ℙ e^{tΔ} div` on `L²`.** For `t > 0` and a matrix field
 `F ∈ L²`, moving the divergence onto the heat kernel writes `e^{tΔ} div F` as the field

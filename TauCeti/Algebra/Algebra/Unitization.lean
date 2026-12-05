@@ -72,6 +72,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   identity and the augmentation (`Unitization.fst_comp_prodAlgEquiv`,
   `Unitization.snd_comp_prodAlgEquiv`).
 * `Unitization.starLift_comp_inr`: the lift of a star homomorphism restricts to it on `A`.
+* `Unitization.mem_range_starMap_iff`: the image of `Unitization.starMap φ` consists of the
+  elements whose component in the nonunital algebra lies in the image of `φ`.
 * `Unitization.prodStarAlgEquiv`: for a unital star algebra `A`, the splitting
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
@@ -475,7 +477,7 @@ def prodAlgEquiv : Unitization R A ≃ₐ[R] A × R where
   right_inv y := by ext <;> simp
   map_mul' x y := Prod.ext (map_mul (lift (NonUnitalAlgHom.id R A)) x y) (fst_mul x y)
   map_add' x y := Prod.ext (map_add (lift (NonUnitalAlgHom.id R A)) x y) (fst_add x y)
-  commutes' r := Prod.ext (by simp) (by simp)
+  map_smul' r x := Prod.ext (by simp) (by simp)
 
 variable {R A}
 
@@ -538,6 +540,22 @@ algebra. -/
 theorem starLift_comp_inr (φ : A →⋆ₙₐ[R] C) :
     (starLift φ).toNonUnitalStarAlgHom.comp (inrNonUnitalStarAlgHom R A) = φ := by
   rw [← starLift_symm_apply, Equiv.symm_apply_apply]
+
+end Unitization
+
+namespace Unitization
+
+variable {R A B : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+  [StarModule R B]
+
+/-- An element of `Unitization R B` lies in the image of `Unitization.starMap φ` exactly when its
+component in `B` lies in the image of `φ`. -/
+theorem mem_range_starMap_iff {φ : A →⋆ₙₐ[R] B} {x : Unitization R B} :
+    x ∈ Set.range (starMap φ) ↔ x.snd ∈ Set.range φ := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.snd, by rw [← hy, snd_starMap]⟩, fun ⟨a, ha⟩ ↦ ?_⟩
+  exact ⟨inl x.fst + (a : Unitization R A), Unitization.ext (by simp) (by simp [ha])⟩
 
 end Unitization
 

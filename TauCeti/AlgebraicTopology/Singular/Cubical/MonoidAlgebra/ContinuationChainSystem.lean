@@ -501,6 +501,34 @@ theorem cubicalChainSumMap_continuationChainSum {x : P} {y : Q}
     fun z ↦ cubicalChainSumMap_cubicalChainSumPairing_of_mul (R := R) (hκ z),
     fun z ↦ cubicalChainSumMap_cubicalChainSumPairing_of_mul (R := R) (hκ' z)]
 
+variable {κ κ'} in
+/-- **Push-forward of the continuation sum into a chain module along equivariant evaluation
+maps**: if a space `Y` carries a left action of `G` and a right action of `G'`, and
+`r (κ (u, v)) = q u • r v` and `r (κ' (u, v)) = r u • q' v`, the push-forward of the continuation
+sum into the chains of `Y` is the continuation sum of the actions of the push-forwards. -/
+theorem cubicalChainModuleEquiv_symm_cubicalChainSumMap_continuationChainSum
+    {G' Y : Type*} [Monoid G'] [TopologicalSpace G'] [ContinuousMul G'] [TopologicalSpace Y]
+    [MulAction G Y] [ContinuousSMul G Y] [MulAction G'ᵐᵒᵖ Y] [ContinuousSMul G'ᵐᵒᵖ Y]
+    {q' : ∀ x y, C(M' x y, G')} {r : ∀ x y, C(N x y, Y)} {x : P} {y : Q}
+    (hκ : ∀ z (u : M x z) (v : N z y), r x y (κ x z y (u, v)) = q x z u • r z y v)
+    (hκ' : ∀ z (u : N x z) (v : M' z y),
+      r x y (κ' x z y (u, v)) = MulOpposite.op (q' z y v) • r x z u)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (s' : ∀ x y, normalizedCubicalChainAlgebra (M' x y) R)
+    (ν : ∀ x y, normalizedCubicalChainAlgebra (N x y) R) :
+    (cubicalChainModuleEquiv Y G' R).symm
+        (cubicalChainSumMap R (r x y) (continuationChainSum ind indQ κ κ' R s s' ν x y)) =
+      ∑ z, cubicalChainSumMap R (q x z) (s x z) •
+          (cubicalChainModuleEquiv Y G' R).symm (cubicalChainSumMap R (r z y) (ν z y)) +
+        ∑ z, (ind x - indQ z - 1).negOnePow •
+          (MulOpposite.op (cubicalChainSumMap R (q' z y) (s' z y)) •
+            (cubicalChainModuleEquiv Y G' R).symm (cubicalChainSumMap R (r x z) (ν x z))) := by
+  simp only [continuationChainSum_def, map_add, map_sum, map_zsmul_unit,
+    fun z ↦ cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_smul
+      (K := G') (R := R) (hκ z),
+    fun z ↦ cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_op_smul
+      (R := R) (hκ' z)]
+
 namespace ContinuationChainSystem
 
 variable {κ κ'} {S : TwistingChainSystem ind ι R} {S' : TwistingChainSystem indQ ι' R}

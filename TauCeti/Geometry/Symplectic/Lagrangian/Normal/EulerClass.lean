@@ -140,7 +140,7 @@ theorem tangentEquivNormalSpaceOfIsLagrangianMap_apply (x : M) (v : TangentSpace
   rw [← ContinuousLinearEquiv.coe_toLinearEquiv,
     toLinearEquiv_tangentEquivNormalSpaceOfIsLagrangianMap]
   refine (IsMaximalTotallyReal.normalEquiv_apply _ _ _).trans ?_
-  rw [Manifold.IsImmersion.normalClass_apply, LinearEquiv.coe_coe,
+  rw [Manifold.IsImmersion.normalClass_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv,
     Manifold.IsImmersion.coe_tangentSpaceEquivTangentRange_apply]
   exact congrArg Submodule.Quotient.mk (J.almostComplexStructureAt_apply (f x) _)

@@ -100,7 +100,7 @@ variable [ConnectedSpace G]
 `k ↦ π(k)` from the subgroup `K` of the universal covering group integrating the derived algebra
 induces a bijection `π_(n + 2)(K, k) → π_(n + 2)(G, π(k))`. -/
 theorem bijective_homotopyGroupMap_derivedFactorMap (k : derivedFactor I G) (n : ℕ) :
-    Bijective (HomotopyGroup.map (N := Fin (n + 2)) (derivedFactorMap I G : C(_, G)) rfl :
+    Bijective (HomotopyGroup.map (N := Fin (n + 2)) (derivedFactorMap I G).toContinuousMap rfl :
       π_ (n + 2) (derivedFactor I G) k → π_ (n + 2) G (derivedFactorMap I G k)) := by
   have : ContractibleSpace (Multiplicative (centerFactor I G)) :=
     inferInstanceAs (ContractibleSpace (centerFactor I G))
@@ -109,7 +109,7 @@ theorem bijective_homotopyGroupMap_derivedFactorMap (k : derivedFactor I G) (n :
   let q : C(derivedFactor I G, (Multiplicative (centerFactor I G) × derivedFactor I G) ⧸
       (centerProdDerivedProjHom I G).ker) :=
     ⟨fun k ↦ (((1 : Multiplicative (centerFactor I G)), k) : _ ⧸ _), by fun_prop⟩
-  have heq : (e : C(_, G)).comp q = derivedFactorMap I G := by
+  have heq : e.toContinuousMap.comp q = (derivedFactorMap I G).toContinuousMap := by
     ext k
     exact quotientKerCenterProdDerivedProjHom_apply_mk I G (1, k)
   -- Split `HomotopyGroup.map` along this factorisation.

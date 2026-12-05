@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.BinaryForms
 public import TauCeti.NumberTheory.ModularForms.GeodesicIntegral.BetweenCusps
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine

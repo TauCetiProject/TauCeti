@@ -27,6 +27,7 @@ Smooth extension across the missing tip and metric completeness are separate que
 public noncomputable section
 
 open Bundle CovariantDerivative
+open TauCeti.Manifold.Cone (radiusDomain coe_radiusDomain_pos mem_radiusDomain)
 open TauCeti.Manifold
 open scoped ContDiff InnerProductSpace Manifold
 
@@ -39,42 +40,42 @@ variable {f : ℝ → ℝ} (hf : IsStandardCapProfile f)
 /-- The punctured standard cap has nonnegative sectional curvature on every tangent
 plane, in any sphere dimension. The assertion includes dependent spanning vectors. -/
 theorem sectionalCurvature_puncturedMetric_nonneg
-    (p : standardCapRadialDomain × Metric.sphere (0 : V) 1)
+    (p : radiusDomain × Metric.sphere (0 : V) 1)
     (u v : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
-    letI : RiemannianBundle (fun q : standardCapRadialDomain × Metric.sphere (0 : V) 1 ↦
+    letI : RiemannianBundle (fun q : radiusDomain × Metric.sphere (0 : V) 1 ↦
       TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) := ⟨(hf.puncturedMetric (n := n) V).toRiemannianMetric⟩
     0 ≤ (leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))
-      (standardCapRadialDomain × Metric.sphere (0 : V) 1)).sectionalCurvature
+      (radiusDomain × Metric.sphere (0 : V) 1)).sectionalCurvature
       (isMetricCompatible_leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))) p u v := by
   rw [hf.puncturedMetric_def]
   apply sectionalCurvature_warpedProdTangentSpace_real_sphere_nonneg (n := n)
-    standardCapRadialDomain
+    radiusDomain
     (hf.contDiff.contMDiff.comp contMDiff_subtypeVal)
-    (fun r ↦ (hf.apply_pos r.property).ne') p
-  · exact mul_nonpos_of_nonneg_of_nonpos (hf.apply_nonneg p.1.property.le)
-      (hf.deriv_deriv_nonpos p.1.property.le)
-  · have h₀ := hf.deriv_nonneg p.1.property.le
-    have h₁ := hf.deriv_le_one p.1.property.le
+    (fun r ↦ (hf.apply_pos (coe_radiusDomain_pos r)).ne') p
+  · exact mul_nonpos_of_nonneg_of_nonpos (hf.apply_nonneg (coe_radiusDomain_pos p.1).le)
+      (hf.deriv_deriv_nonpos (coe_radiusDomain_pos p.1).le)
+  · have h₀ := hf.deriv_nonneg (coe_radiusDomain_pos p.1).le
+    have h₁ := hf.deriv_le_one (coe_radiusDomain_pos p.1).le
     nlinarith
 
 /-- Near its missing tip, the punctured standard cap has sectional curvature `1/4` on every
 tangent plane, in any sphere dimension: there the profile is `2 sin (r / 2)`, and the metric is
 that of the round sphere of radius `2`. -/
 theorem exists_hasSectionalCurvatureAt_puncturedMetric_round :
-    ∃ r₀ > 0, ∀ p : standardCapRadialDomain × Metric.sphere (0 : V) 1, (p.1 : ℝ) < r₀ →
-      letI : RiemannianBundle (fun q : standardCapRadialDomain × Metric.sphere (0 : V) 1 ↦
+    ∃ r₀ > 0, ∀ p : radiusDomain × Metric.sphere (0 : V) 1, (p.1 : ℝ) < r₀ →
+      letI : RiemannianBundle (fun q : radiusDomain × Metric.sphere (0 : V) 1 ↦
         TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :=
         ⟨(hf.puncturedMetric (n := n) V).toRiemannianMetric⟩
       (leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))
-        (standardCapRadialDomain × Metric.sphere (0 : V) 1)).HasSectionalCurvatureAt
+        (radiusDomain × Metric.sphere (0 : V) 1)).HasSectionalCurvatureAt
         (isMetricCompatible_leviCivitaConnection (𝓘(ℝ).prod (𝓡 n))) p (1 / 4) := by
   obtain ⟨r₀, hr₀, h⟩ :=
     hf.exists_eq_two_mul_sin_and_deriv_eq_cos_and_deriv_deriv_eq_neg_sin_div_two
   refine ⟨r₀, hr₀, fun p hp ↦ ?_⟩
-  obtain ⟨h₀, h₁, h₂⟩ := h p.1 ⟨p.1.property.le, hp⟩
+  obtain ⟨h₀, h₁, h₂⟩ := h p.1 ⟨(coe_radiusDomain_pos p.1).le, hp⟩
   rw [hf.puncturedMetric_def]
   apply hasSectionalCurvatureAt_warpedProdTangentSpace_real_sphere (n := n)
-    standardCapRadialDomain
+    radiusDomain
   · rw [h₀, h₂]
     ring
   · rw [h₀, h₁]

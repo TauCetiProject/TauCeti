@@ -38,6 +38,8 @@ first factor are read in `Fin.append` coordinates.
   permutations of coordinates, the coordinate projections and the diagonal embeddings.
 * `TauCeti.OMinimalStructure.Definable.image_appendEquiv_prod`: products of definable sets are
   definable.
+* `TauCeti.OMinimalStructure.Definable.exists_append`: existential quantification over the final
+  block of coordinates preserves definability.
 * `TauCeti.OMinimalStructure.Definable.preimage_append`: the fibre `{y | Fin.append x y ∈ A}` of a
   definable set over a point `x` is definable.
 * `TauCeti.OMinimalStructure.definable_singleton`, `TauCeti.OMinimalStructure.definable_of_finite`:
@@ -323,6 +325,21 @@ theorem Definable.image_appendEquiv_prod {s : Set (Fin m → R)} {t : Set (Fin n
     S.Definable (m + n) (Fin.appendEquiv m n '' s ×ˢ t) := by
   rw [Equiv.image_eq_preimage_symm]
   exact (hs.preimage_comp (Fin.castAdd n)).inter (ht.preimage_comp (Fin.natAdd m))
+
+/-- Existential quantification over the final block of coordinates preserves definability,
+by `Definable.image_comp` along `Fin.castAdd`. -/
+theorem Definable.exists_append {p : (Fin (m + n) → R) → Prop}
+    (hp : S.Definable (m + n) {z | p z}) :
+    S.Definable m {x | ∃ y : Fin n → R, p (Fin.append x y)} := by
+  convert hp.image_comp (Fin.castAdd n) using 1
+  ext x
+  simp only [Set.mem_image, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨y, hy⟩
+    exact ⟨Fin.append x y, hy, funext (Fin.append_left x y)⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨z ∘ Fin.natAdd m, by
+      simpa only [Function.comp_def, Fin.append_castAdd_natAdd] using hz⟩
 
 end Coordinate
 

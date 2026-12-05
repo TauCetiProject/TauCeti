@@ -11,6 +11,7 @@ public import TauCeti.Algebra.DualNumber.Units
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # The cokernel of the Mayer–Vietoris map of algebraic `K₁`

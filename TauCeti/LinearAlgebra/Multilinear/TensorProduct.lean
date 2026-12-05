@@ -24,7 +24,8 @@ of `A ⊗ B` is determined by a bilinear map on `A × B`. The construction is bi
 Uniqueness is the statement that a multilinear map whose arguments lie in `A ⊗ B` is determined
 by its values when every argument is a pure tensor (`MultilinearMap.ext_tmul`), since the pure
 tensors span `A ⊗ B`. This reduces identities between multilinear expressions in tensor product
-arguments to the case of pure tensors.
+arguments to the case of pure tensors, also after applying linear maps to the values, for instance
+reading off a single entry of a matrix-valued map (`MultilinearMap.map_apply_eq_map_apply_of_tmul`).
 
 ## Main definitions
 
@@ -38,6 +39,8 @@ arguments to the case of pure tensors.
   a pure tensor `u ⊗ v` such that `μ` vanishes whenever the same argument is `u`.
 * `MultilinearMap.ext_tmul`: multilinear maps of tensor product arguments agreeing on pure tensors
   are equal.
+* `MultilinearMap.map_apply_eq_map_apply_of_tmul`: `φ ∘ f` and `ψ ∘ g` agree everywhere once they
+  agree on pure tensors.
 -/
 
 public section
@@ -99,7 +102,7 @@ theorem tensorMap_apply_tmul {n : ℕ} (μ : MultilinearMap (RingHom.id R) (fun 
   | succ n ih =>
     rw [tensorMap_def, tensorMapₗ]
     simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, multilinearCurryLeftEquiv_symm_apply, LinearMap.llcomp_apply,
+      LinearEquiv.coe_toLinearMap, multilinearCurryLeftEquiv_symm_apply, LinearMap.llcomp_apply,
       TensorProduct.mapBilinear_apply, LinearMap.uncurryLeft_apply, TensorProduct.map_tmul,
       TensorProduct.lift.tmul, multilinearCurryLeftEquiv_apply]
     rw [← tensorMap_def]
@@ -168,6 +171,19 @@ theorem ext_tmul {f g : MultilinearMap (RingHom.id R) (fun _ : ι => A ⊗[R] B)
     obtain rfl : m' = fun i => a i ⊗ₜ[R] b i := funext fun i => (hab i).symm
     exact h a b
   exact Submodule.span_le.2 hdiag hm
+
+/-- Multilinear maps `f` and `g` of tensor product arguments, followed by linear maps `φ` and `ψ`
+into a common module, agree everywhere once they agree on pure tensors: `φ (f m) = ψ (g m)`. -/
+theorem map_apply_eq_map_apply_of_tmul {N' P : Type*} [AddCommMonoid N'] [Module R N']
+    [AddCommMonoid P] [Module R P] {f : MultilinearMap (RingHom.id R) (fun _ : ι => A ⊗[R] B) N}
+    {g : MultilinearMap (RingHom.id R) (fun _ : ι => A ⊗[R] B) N'} (φ : N →ₗ[R] P)
+    (ψ : N' →ₗ[R] P)
+    (h : ∀ (a : ι → A) (b : ι → B),
+      φ (f fun i => a i ⊗ₜ[R] b i) = ψ (g fun i => a i ⊗ₜ[R] b i))
+    (m : ι → A ⊗[R] B) : φ (f m) = ψ (g m) := by
+  have hfg : φ.compMultilinearMap f = ψ.compMultilinearMap g :=
+    ext_tmul fun a b => by simp only [LinearMap.compMultilinearMap_apply, h]
+  simpa only [LinearMap.compMultilinearMap_apply] using DFunLike.congr_fun hfg m
 
 end Ext
 

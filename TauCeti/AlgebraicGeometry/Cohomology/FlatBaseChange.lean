@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.Algebra.FiveLemma
+import Mathlib.LinearAlgebra.TensorProduct.Prod
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Induction
 
@@ -148,7 +149,7 @@ lemma mayerVietorisSectionsRestrictionLinear_comm_cohomologyPullback
   -- Pullback lands in sections over `g ⁻¹ᵁ ⊤`, which is `⊤` by definition.
   have hx := mayerVietorisSectionsRestrictionLinear_apply ((Scheme.Modules.pullback g).obj M)
     (g ⁻¹ᵁ U) (g ⁻¹ᵁ V) (g.pullbackSections M ⊤ (cohomologyZeroEquiv M x))
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.prodMap_apply, cohomologyZeroLinearEquiv_apply,
     mayerVietorisSectionsRestrictionLinear_apply, h₁_apply,
     g.cohomologyZeroEquiv_cohomologyPullback, hσU, hσV]
@@ -234,7 +235,7 @@ lemma linearEquivTensorCohomologyZeroPullback_toLinearMap [Module.Flat R R'] [Co
   | tmul r' x =>
     rw [show r' ⊗ₜ[R] x = r' • ((1 : R') ⊗ₜ[R] x) by rw [smul_tmul', smul_eq_mul, mul_one],
       LinearMap.map_smul, LinearMap.map_smul, cohomologyBaseChange_tmul, one_smul,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     refine congrArg (r' • ·) ?_
     exact (cohomologyZeroEquiv _).injective
       ((linearEquivTensorCohomologyZeroPullback_one_tmul H M x).trans

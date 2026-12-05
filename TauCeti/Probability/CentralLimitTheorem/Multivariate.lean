@@ -36,22 +36,23 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   for weighted sums `∑ i, ξ n i • w n i` of row-wise independent centred scalar shocks sharing a
   square-integrable law `ν` with deterministic vector weights whose Gram matrices
   `∑ i, vecMulVec (w n i) (w n i)` converge to `Q` and whose maximum norm tends to `0`.
-* `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_euclidean`: the **multivariate central limit
-  theorem** for an i.i.d. sequence in `EuclideanSpace ℝ κ` with finite second moment, converging in
-  distribution to `multivariateGaussian 0 (covMatrix (μ.map (X 0)))`.
 * `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_pi`: the sample-space form of the
   multivariate central limit theorem on `(Fin n → α, Measure.pi (fun _ ↦ P))` for a
-  square-integrable statistic `s : α → EuclideanSpace ℝ κ`.
+  square-integrable statistic `s : α → EuclideanSpace ℝ κ`, with limiting covariance
+  `covMatrix (P.map s)`. It is deduced from Mathlib's i.i.d. theorem
+  `ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_sub` on the countable product
+  `Measure.infinitePi (fun _ : ℕ ↦ P)`.
 
 ## Implementation notes
 
 Via the varying-space Cramér–Wold theorem
-`TauCeti.tendstoInDistribution_iff_tendstoInDistribution_inner_dep`, both main theorems reduce to
+`TauCeti.tendstoInDistribution_iff_tendstoInDistribution_inner_dep`, both array theorems reduce to
 one dimension along every projection `z ↦ ⟪z, t⟫`. In each direction `t`, Cauchy–Schwarz transfers
 the Euclidean Lindeberg condition to the scalar Lindeberg condition at threshold `δ` via radius
 `δ / (2 ‖t‖)`, `TauCeti.variance_inner_eq_inner_covMatrix_map` identifies the projected variance as
-`⟪t, (covMatrix …).toEuclideanLin t⟫`, and `ProbabilityTheory.HasLaw.inner_multivariateGaussian`
-identifies the projected Gaussian limit even when `S` is singular (`⟪t, S.toEuclideanLin t⟫ = 0`).
+`⟪t, (covMatrix …).toEuclideanLin t⟫`, and
+`ProbabilityTheory.HasLaw.inner_multivariateGaussian_toEuclideanLin` identifies the projected
+Gaussian limit even when `S` is singular (`⟪t, S.toEuclideanLin t⟫ = 0`).
 
 ## References
 
@@ -148,7 +149,8 @@ theorem tendstoInDistribution_sum_of_lindeberg [DecidableEq κ]
   simp_rw [sum_inner]
   have hZt : HasLaw (fun ω' ↦ ⟪Z ω', t⟫)
       (gaussianReal 0 (⟪t, S.toEuclideanLin t⟫).toNNReal) μ' := by
-    simpa only [real_inner_comm t, inner_zero_right] using hZ.inner_multivariateGaussian hS t
+    simpa only [real_inner_comm t, inner_zero_right] using
+      hZ.inner_multivariateGaussian_toEuclideanLin hS t
   refine hZt.tendstoInDistribution_sum_of_lindeberg
     (fun n ↦ (hindep n).comp (fun _ z ↦ ⟪z, t⟫)
       fun _ ↦ (continuous_id.inner continuous_const).measurable)
@@ -305,47 +307,6 @@ section CentralLimitTheorem
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-/-- **Multivariate central limit theorem.** For an independent, identically distributed sequence of
-square-integrable random vectors `X : ℕ → Ω → EuclideanSpace ℝ κ` on a probability space `(Ω, μ)`,
-the normalized centred partial sums `(√n)⁻¹ • ∑ i ∈ Finset.range n, (X i - E[X 0])` converge in
-distribution to any random vector `Z` with law
-`multivariateGaussian 0 (covMatrix (μ.map (X 0)))` (allowing singular covariance matrices). -/
-theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_euclidean
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-    {X : ℕ → Ω → EuclideanSpace ℝ κ}
-    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-    {Z : Ω' → EuclideanSpace ℝ κ}
-    (hident : ∀ i, IdentDistrib (X i) (X 0) μ μ)
-    (hindep : iIndepFun X μ)
-    (hL2 : MemLp (X 0) 2 μ)
-    (hZ : HasLaw Z (multivariateGaussian 0 (covMatrix (μ.map (X 0)))) μ') :
-    TendstoInDistribution
-      (fun (n : ℕ) ω ↦ (√(n : ℝ))⁻¹ • ∑ i ∈ Finset.range n, (X i ω - ∫ ω', X 0 ω' ∂μ))
-      atTop Z (fun _ ↦ μ) μ' := by
-  have hS : (covMatrix (μ.map (X 0))).PosSemidef := posSemidef_covMatrix_map hL2
-  refine tendstoInDistribution_iff_tendstoInDistribution_inner_dep.mpr fun t ↦ ?_
-  set U : ℕ → Ω → ℝ := fun i ω ↦ ⟪t, X i ω⟫
-  have hU_var : Var[U 0; μ] = ⟪t, (covMatrix (μ.map (X 0))).toEuclideanLin t⟫ :=
-    variance_inner_eq_inner_covMatrix_map hL2 t
-  have hZt : HasLaw (fun ω' ↦ ⟪Z ω', t⟫) (gaussianReal 0 Var[U 0; μ].toNNReal) μ' := by
-    simpa only [real_inner_comm t, inner_zero_right, hU_var] using
-      hZ.inner_multivariateGaussian hS t
-  have hclt := ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_sub hZt
-    (hL2.const_inner t)
-    (hindep.comp (fun _ z ↦ ⟪t, z⟫) fun _ ↦ (continuous_const.inner continuous_id).measurable)
-    fun i ↦ (hident i).comp (continuous_const.inner continuous_id).measurable
-  have hmean : ∫ ω', U 0 ω' ∂μ = ⟪t, ∫ ω', X 0 ω' ∂μ⟫ :=
-    integral_inner (𝕜 := ℝ) (hL2.integrable one_le_two) t
-  refine hclt.congr' (fun n ↦ ?_) (.of_forall fun n ↦ .of_forall fun ω ↦ ?_)
-    Filter.EventuallyEq.rfl
-  · have hm : ∀ i, AEMeasurable (X i) μ := fun i ↦ (hident i).aemeasurable_fst
-    fun_prop
-  · dsimp only
-    rw [hmean, real_inner_smul_left, sum_inner]
-    simp only [U, inner_sub_left, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range,
-      nsmul_eq_mul]
-    simp_rw [real_inner_comm t]
-
 /-- **Sample-space multivariate central limit theorem on product measures.** For a square-integrable
 statistic `s : α → EuclideanSpace ℝ κ` on a probability space `(α, P)`, the normalized centred
 sample sums `(√n)⁻¹ • ∑ i : Fin n, (s (x i) - ∫ a, s a ∂P)` under `Measure.pi (fun _ : Fin n ↦ P)`
@@ -375,8 +336,13 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi
     rw [← (heval 0).map_eq,
       AEMeasurable.map_map_of_aemeasurable (hsm 0) (measurable_pi_apply 0).aemeasurable,
       Function.comp_def]
-  have hseq := tendstoInDistribution_inv_sqrt_smul_sum_sub_euclidean hident hindep
-    (hs.comp_measurePreserving (heval 0)) (hX0_map ▸ hZ)
+  have hX0 : MemLp (fun ω : ℕ → α ↦ s (ω 0)) 2 Q := hs.comp_measurePreserving (heval 0)
+  have hcov (i j : κ) :
+      cov[fun ω ↦ s (ω 0) i, fun ω ↦ s (ω 0) j; Q] = covMatrix (P.map s) i j := by
+    rw [← hX0_map, covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
+      hX0.aestronglyMeasurable.aemeasurable]
+  have hseq := ProbabilityTheory.tendstoInDistribution_inv_sqrt_smul_sum_sub hZ hcov hX0
+    hindep hident
   -- Transfer convergence in distribution from `(ℕ → α, Q)` to `(Fin n → α, Measure.pi …)`.
   have hmean : ∫ ω', s (ω' 0) ∂Q = ∫ a, s a ∂P := by
     rw [← (heval 0).map_eq, integral_map (measurable_pi_apply 0).aemeasurable
@@ -396,7 +362,8 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_pi
     rw [Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective, Measure.infinitePi_eq_pi]
   rw [← hproj, AEMeasurable.map_map_of_aemeasurable (by rw [hproj]; exact hT n) hf]
   exact Measure.map_congr (.of_forall fun ω ↦ by
-    rw [hmean, Function.comp_apply, Fin.sum_univ_eq_sum_range (fun k ↦ s (ω k) - ∫ a, s a ∂P)])
+    rw [hmean, Function.comp_apply, Fin.sum_univ_eq_sum_range (fun k ↦ s (ω k) - ∫ a, s a ∂P),
+      Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, Nat.cast_smul_eq_nsmul])
 
 end CentralLimitTheorem
 

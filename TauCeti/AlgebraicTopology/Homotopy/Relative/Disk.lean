@@ -203,7 +203,7 @@ theorem exists_homotopicRel_range_subset_of_subsingleton {n : ℕ}
   -- Back on the ball, `g` is homotopic through maps of pairs to a constant map with value in `B`.
   let e := closedBallHomeomorphProd n
   obtain ⟨b, -, p, ⟨G⟩⟩ := exists_homotopicWith_relGenLoop
-    (g.comp (e.symm : C(I × I^(Fin n), _)))
+    (g.comp e.symm.toContinuousMap)
     fun z hz ↦ hg ((closedBallHomeomorphProd_mem_prodBoundary_iff _).1 (by simpa [e] using hz))
   obtain ⟨F⟩ := RelGenLoop.homotopic_iff.1 (RelHomotopyGroup.mk_eq_mk.1
     (Subsingleton.elim (RelHomotopyGroup.mk p) (RelHomotopyGroup.mk RelGenLoop.const)))

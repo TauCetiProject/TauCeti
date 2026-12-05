@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Path
+public import TauCeti.Topology.PathSpace.Moore.Between.Basic
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 public import TauCeti.Topology.PathSpace.Moore.Truncate
 
@@ -43,6 +44,8 @@ continuation cocycles comparing the twisting cocycles built from homotopic colla
 * `ContinuousMap.Homotopy.mooreTrack`: the track `t ↦ H (t, b)` of a homotopy at a point.
 * `ContinuousMap.Homotopy.mooreTrackLoop`: the track at a point which both maps send to `x`, as a
   Moore loop at `x`.
+* `ContinuousMap.Homotopy.mooreTrackPath`: the track at a point which the two maps send to `x₀`
+  and to `x₁`, as a Moore path from `x₀` to `x₁`.
 * `TauCeti.MoorePath.mapSplit`: a Moore path mapped by `θ₀` before a time and by `θ₁` after it.
 
 ## References
@@ -106,6 +109,17 @@ def mooreTrackLoop {b : B} {x : X} (h₀ : θ₀ b = x) (h₁ : θ₁ b = x) : T
 theorem toMoorePath_mooreTrackLoop {b : B} {x : X} (h₀ : θ₀ b = x) (h₁ : θ₁ b = x) :
     (H.mooreTrackLoop h₀ h₁).toMoorePath = H.mooreTrack b :=
   (rfl)
+
+/-- The **track path** of a homotopy `H` from `θ₀` to `θ₁` at a point `b` which `θ₀` sends to `x₀`
+and `θ₁` to `x₁`: the track `t ↦ H (t, b)`, as a Moore path from `x₀` to `x₁` of length one. -/
+def mooreTrackPath {b : B} {x₀ x₁ : X} (h₀ : θ₀ b = x₀) (h₁ : θ₁ b = x₁) :
+    TauCeti.MoorePathBetween X x₀ x₁ :=
+  ⟨H.mooreTrack b, by simp [h₀], by simp [h₁]⟩
+
+@[simp]
+theorem toMoorePath_mooreTrackPath {b : B} {x₀ x₁ : X} (h₀ : θ₀ b = x₀) (h₁ : θ₁ b = x₁) :
+    (H.mooreTrackPath h₀ h₁).toMoorePath = H.mooreTrack b :=
+  TauCeti.MoorePathBetween.toMoorePath_mk _ _
 
 end ContinuousMap.Homotopy
 

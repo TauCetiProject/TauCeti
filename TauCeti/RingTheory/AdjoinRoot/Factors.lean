@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Factors
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
+import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.NormTrace.Pi
 
@@ -27,9 +28,10 @@ of units — the group underlying the `2`-Selmer group of an étale algebra.
 
 Throughout, the group of `n`-th power classes of units of a commutative monoid `α` is spelled
 as the quotient `αˣ ⧸ (powMonoidHom n).range`, matching
-`Mathlib.RingTheory.DedekindDomain.SelmerGroup`; the transport of that quotient along an
-equivalence and its compatibility with products are in
-`TauCeti.GroupTheory.QuotientGroup.PowMonoidHom`.
+`Mathlib.RingTheory.DedekindDomain.SelmerGroup` and Mathlib's abbreviation `Units.ModPow`; the
+transport of that quotient along an equivalence is in
+`TauCeti.GroupTheory.QuotientGroup.PowMonoidHom`, and its compatibility with products is Mathlib's
+`Units.ModPow.piEquiv`.
 
 ## Main definitions
 
@@ -80,6 +82,13 @@ open Polynomial
 
 namespace AdjoinRoot
 
+private noncomputable def equivPiOfSpanEq {R ι : Type*} [CommRing R] [Finite ι]
+    {p : ι → R[X]} {g : R[X]} (hg : Ideal.span {g} = ⨅ i, Ideal.span {p i})
+    (h : Pairwise (fun i j ↦ IsCoprime (Ideal.span {p i}) (Ideal.span {p j}))) :
+    AdjoinRoot g ≃ₐ[R] ((i : ι) → AdjoinRoot (p i)) :=
+  AlgEquiv.ofCommutes (e :=
+    (Ideal.quotEquivOfEq hg).trans (Ideal.quotientInfRingEquivPiQuotient _ h)) fun _ ↦ rfl
+
 /-- Chinese remainder decomposition for any finite family of pairwise coprime polynomial moduli. -/
 noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype ι]
     {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
@@ -88,10 +97,8 @@ noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype 
   have hspan : Ideal.span {g} = Ideal.span {∏ i, p i} := by
     ext q
     simpa only [Ideal.mem_span_singleton] using (hg.dvd_iff_dvd_left : g ∣ q ↔ _)
-  AlgEquiv.ofRingEquiv (f :=
-    (Ideal.quotEquivOfEq (hspan.trans (Ideal.iInf_span_singleton h).symm)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient _ fun _ _ hij ↦
-        (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hij)) fun _ ↦ rfl
+  equivPiOfSpanEq (hspan.trans (Ideal.iInf_span_singleton h).symm)
+    (fun _ _ hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hij))
 
 /-- The Chinese remainder map reduces a polynomial modulo each factor. -/
 @[simp] theorem equivPiOfPairwiseCoprime_mk {R ι : Type*} [CommRing R] [Fintype ι]
@@ -128,8 +135,8 @@ lemma isSeparable_of_separable (hf : f.Separable) (p : f.Factors) :
 of `f`. -/
 noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
     AdjoinRoot f ≃ₐ[K] ((p : f.Factors) → AdjoinRoot (p : K[X])) :=
-  let := @Fintype.ofFinite _ (Factors.finite hf)
-  equivPiOfPairwiseCoprime (fun _ _ hpq ↦ Factors.isCoprime hpq) (Factors.associated_prod hsq).symm
+  have : Finite f.Factors := Factors.finite hf
+  equivPiOfSpanEq (Factors.span_eq_iInf_span hsq) (fun _ _ hpq ↦ Factors.isCoprime_span hpq)
 
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
@@ -163,7 +170,7 @@ noncomputable def modPowEquivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) (n : 
       ((p : f.Factors) → (AdjoinRoot (p : K[X]))ˣ ⧸
         (powMonoidHom n : (AdjoinRoot (p : K[X]))ˣ →* _).range) :=
   (QuotientGroup.congrRangePowMonoidHom (Units.mapEquiv (equivPiFactors hf hsq).toMulEquiv) n).trans
-    (Units.modPowPiEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n)
+    (Units.ModPow.piEquiv (fun p : f.Factors ↦ AdjoinRoot (p : K[X])) n)
 
 /-- On the class of a unit, `modPowEquivPiFactors` is componentwise projection to the factors. -/
 @[simp]
@@ -172,7 +179,7 @@ lemma modPowEquivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (n : ℕ)
     modPowEquivPiFactors hf hsq n (QuotientGroup.mk u) p =
       QuotientGroup.mk (Units.map (projFactor hf hsq p).toRingHom.toMonoidHom u) := by
   simp only [modPowEquivPiFactors, MulEquiv.trans_apply, QuotientGroup.congrRangePowMonoidHom_mk,
-    Units.modPowPiEquiv_mk]
+    Units.ModPow.piEquiv_mk]
   exact congrArg QuotientGroup.mk (Units.ext rfl)
 
 /-- On the class of a unit, `modPowEquivPiFactors` is componentwise projection to the factors

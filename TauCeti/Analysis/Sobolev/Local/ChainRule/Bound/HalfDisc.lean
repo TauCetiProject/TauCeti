@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.Norm
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Sobolev.Local.ChainRule.Bound.Higher
 import TauCeti.Analysis.Sobolev.Local.ChainRule.Bound.Supercritical
@@ -25,9 +26,13 @@ axis. There is a constant `C`, depending on `g`, `L`, `U`, `Ω`, `p` and `k`, su
 `‖g ∘ u‖_{W^{k+1,p}(U⁺)} ≤ C (1 + ‖u‖_{W^{k+1,p}(Ω⁺)})^{k+1}`
 
 for every `u` continuous on `Ω⁺` with `u(Ω⁺) ⊆ L`
-(`TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane`). This is the local bound that accompanies the
-membership statement `TauCeti.MemWkpLoc.contDiffOn_comp_succ_halfPlane`, and the half-disc form of
-`TauCeti.exists_eLpNormWkp_succ_comp_le`.
+(`TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane`). The same estimate holds uniformly for
+outer maps with a common bound on their derivatives through order `k + 1` along `u(Ω⁺)`
+(`TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane`). Along graphs `z ↦ (z, u z)`,
+for `Ω` with compact closure, one constant bounds `‖g(z, u z)‖_{W^{k+1,p}(U⁺)}` for all `u` with
+`‖u‖_{W^{k+1,p}(Ω⁺)} ≤ M` (`TauCeti.exists_eLpNormWkp_comp_graph_le_halfPlane`).
+This is the local bound that accompanies `TauCeti.MemWkpLoc.contDiffOn_comp_succ_halfPlane`.
+It is the half-disc form of `TauCeti.exists_eLpNormWkp_succ_comp_le`.
 
 For `1 < p` and `k p > 2`, which includes `p ≤ 2` for `k ≥ 2`, the same bound
 `‖g ∘ u‖_{W^{k,p}(U⁺)} ≤ C (1 + ‖u‖_{W^{k,p}(Ω⁺)})^k` holds for `g` of class `Cᵏ`
@@ -36,12 +41,12 @@ For `1 < p` and `k p > 2`, which includes `p ≤ 2` for `k ≥ 2`, the same boun
 
 ## Proof
 
-Composition does not commute with the higher reflections across the real axis, so instead of
-reflecting, the induction on `k` behind `TauCeti.exists_eLpNormWkp_succ_comp_le` is run directly
-on half-discs. The set `Ω⁺` agrees almost everywhere with its interior, the open upper half of
+Composition does not commute with the higher reflections across the real axis. The induction
+in `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape` is specialized to half-discs.
+The set `Ω⁺` agrees almost everywhere with its interior, the open upper half of
 `Ω`, so its norms are realized by weak derivatives there
-(`TauCeti.exists_hasWeakFDerivOn_interior_eLpNormWkp_succ_eq_of_ne_top`). The base case is
-`TauCeti.exists_eLpNormWkp_one_comp_le_one_add` and the inductive step is
+(`TauCeti.exists_hasWeakFDerivOn_interior_eLpNormWkp_succ_eq_of_ne_top`).
+The inductive step is
 `TauCeti.eLpNormWkp_succ_succ_comp_le_of_le`, with the half-disc product bound
 `TauCeti.exists_eLpNormWkp_succ_compL_le_halfPlane` in place of the interior one.
 
@@ -52,8 +57,12 @@ is its case `U ↦ U ∩ {0 ≤ im}`, with the half-disc product bounds
 
 ## Main declarations
 
+* `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane`: the uniform bound over
+  outer maps with derivatives bounded along the inner map.
 * `TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane`: the local bound for `g ∘ u` in
   `W^{k+1,p}` on half-discs.
+* `TauCeti.exists_eLpNormWkp_comp_graph_le_halfPlane`: the uniform bound along graphs
+  `z ↦ (z, u z)` of maps with bounded `W^{k+1,p}` norm.
 * `TauCeti.exists_eLpNormWkp_comp_le_of_two_lt_mul_halfPlane`: the local bound for `g ∘ u` in
   `W^{k,p}` on half-discs for `kp > 2`.
 
@@ -75,39 +84,56 @@ universe uF uG
 variable {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {Ω : Opens ℂ} {p : ℝ≥0}
 
-/-- `TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane` for values in a universe at least that of
-`F`, which makes the statement closed under the passage from `g` to `fderiv ℝ g`. -/
-private theorem exists_eLpNormWkp_succ_comp_le_halfPlane_aux (hp : 2 < p) (k : ℕ)
-    {G : Type (max uF uG)} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-    {g : F → G} {W L : Set F} (hW : IsOpen W) (hg : ContDiffOn ℝ (k + 1) g W) (hL : IsCompact L)
-    (hLW : L ⊆ W) {U : Set ℂ} (hU : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) :
-    ∃ C : ℝ≥0, ∀ u : ℂ → F, ContinuousOn u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) →
-      MapsTo u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) L →
-      eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (k + 1) (fun z => g (u z)) ≤
-        C * (1 + eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u) ^ (k + 1) := by
-  induction k generalizing G g U with
-  | zero =>
-    have hUc : IsCompact (closure (U ∩ {z | 0 ≤ z.im})) :=
-      hU.of_isClosed_subset isClosed_closure (closure_mono inter_subset_left)
-    obtain ⟨C, hC⟩ := exists_eLpNormWkp_one_comp_le_one_add (p := p) hW (by simpa using hg) hL
-      hLW hUc (closure_inter_setOf_im_nonneg_subset hUΩ)
-    exact ⟨C, fun u huc huL => by simpa using hC u huc huL⟩
-  | succ k ih =>
-    obtain ⟨V, hUV, hVΩ, hVc⟩ := Opens.exists_between_and_isCompact_closure hU hUΩ
-    -- The bound for `g` itself controls the `Lᵖ` part, the bound for `Dg` on `V ∩ {0 ≤ im}` and
-    -- the half-disc product bound for `(A, T) ↦ A ∘L T` control the weak derivative `Dg(u) ∘ Du`.
-    obtain ⟨C₀, hC₀⟩ := ih (hg.of_le (by norm_cast; omega)) hU hUΩ
-    obtain ⟨C₁, hC₁⟩ := ih (G := F →L[ℝ] G) (g := fderiv ℝ g)
-      (hg.fderiv_of_isOpen hW (by push_cast; rfl)) hVc hVΩ
-    obtain ⟨Cc, hCc⟩ := exists_eLpNormWkp_succ_compL_le_halfPlane (F := ℂ) (G := F) (H := G)
-      (Ω := V) hp (one_lt_two.trans hp) le_rfl k hU hUV
-    exact ⟨_, fun u huc huL => eLpNormWkp_succ_succ_comp_le_of_le hW hg hLW
-      (inter_setOf_im_nonneg_ae_eq_interior Ω)
-      (inter_subset_inter_left _ (subset_closure.trans hUΩ))
-      (inter_subset_inter_left _ (subset_closure.trans hVΩ)) huc huL
-      (hC₀ u huc huL) (hC₁ u huc huL) hCc⟩
-
 variable {G : Type uG} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+
+/-- **Uniform composition bound on half-discs.** The local
+`W^{k+1,p}` bound on `U ∩ {0 ≤ im}` holds for all outer maps `g` of class `C^{k+1}` on an open
+neighborhood of `u(Ω ∩ {0 ≤ im})`. The constant depends on `g` only through `B`, a common bound
+on its derivatives through order `k + 1` along that image. The closure of `U` is compact
+and contained in `Ω`. -/
+theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (hp : 2 < p) (k : ℕ) (B : ℝ≥0)
+    {U : Set ℂ} (hU : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) :
+    ∃ C : ℝ≥0, ∀ (g : F → G) (W : Set F) (u : ℂ → F), IsOpen W → ContDiffOn ℝ (k + 1) g W →
+      ContinuousOn u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) →
+      MapsTo u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) W →
+      (∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, ∀ i ≤ k + 1, ‖iteratedFDeriv ℝ i g (u z)‖ ≤ B) →
+      eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (k + 1) (fun z => g (u z)) ≤
+        C * (1 + eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u) ^ (k + 1) :=
+  exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape (· ∩ {z | 0 ≤ z.im})
+    (fun _ => inter_subset_left) closure_inter_setOf_im_nonneg_subset
+    inter_setOf_im_nonneg_ae_eq_interior
+    (by
+      intro H _ _ _ j A W hAc hAW
+      exact exists_eLpNormWkp_succ_compL_le_halfPlane hp (one_lt_two.trans hp) le_rfl j hAc hAW)
+    k B hU hUΩ
+
+/-- **Uniform composition bound along graphs on half-discs.** Let `p > 2`, let `Ω` have compact
+closure and let `U` have compact closure contained in `Ω`. There is a constant `C`, depending on
+`B`, `M`, `p`, `m`, `U` and `Ω`, such that `‖g(z, u z)‖_{W^{m+1,p}(U ∩ {0 ≤ im})} ≤ C` for every
+`g : ℂ × V → G` of class `C^{m+1}` on an open set `W` and every `u` continuous on
+`Ω ∩ {0 ≤ im}` whose graph lies in `W`, provided the derivatives of `g` of orders `0` through
+`m + 1` have norm at most `B` at the points `(z, u z)` with `z ∈ Ω ∩ {0 ≤ im}` and
+`‖u‖_{W^{m+1,p}(Ω ∩ {0 ≤ im})} ≤ M`. -/
+theorem exists_eLpNormWkp_comp_graph_le_halfPlane {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (hp : 2 < p)
+    (m : ℕ) (hΩc : IsCompact (closure (Ω : Set ℂ)))
+    {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (B M : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (W : Set (ℂ × V)) (u : ℂ → V),
+      IsOpen W → ContDiffOn ℝ (m + 1 : ℕ) g W →
+      ContinuousOn u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) →
+      (∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, (z, u z) ∈ W) →
+      (∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), ∀ i ≤ m + 1,
+      ‖iteratedFDeriv ℝ i g (z, u z)‖ ≤ B) →
+      eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) u ≤ M →
+      eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (m + 1) (fun z => g (z, u z)) ≤ C := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have hp' : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
+  have hHalf : IsCompact (closure ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) :=
+    hΩc.of_isClosed_subset isClosed_closure (closure_mono inter_subset_left)
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (F := ℂ × V) (G := G)
+    (Ω := Ω) hp m B hUc hUΩ
+  exact exists_eLpNormWkp_comp_graph_le_of_comp_le hp' hHalf m B M hC
 
 /-- **Local bound for composition with a `C^{k+1}` map on half-discs.** Let `p > 2`, let
 `g : F → G` be `C^{k+1}` on an open set `W`, let `L ⊆ W` be compact and let `U` have compact
@@ -122,13 +148,12 @@ theorem exists_eLpNormWkp_succ_comp_le_halfPlane (hp : 2 < p) (k : ℕ) {g : F �
       MapsTo u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) L →
       eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (k + 1) (fun z => g (u z)) ≤
         C * (1 + eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u) ^ (k + 1) := by
-  -- Move the values to `ULift G`, which lies in a universe at least that of `F`.
-  let e : G ≃ₗᵢ[ℝ] ULift.{uF} G := (LinearIsometryEquiv.ulift ℝ G).symm
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_halfPlane_aux hp k (g := fun x => e (g x)) hW
-    (e.toContinuousLinearEquiv.contDiff.comp_contDiffOn hg) hL hLW hU hUΩ
-  refine ⟨C, fun u huc huL => ?_⟩
-  rw [← eLpNormWkp_linearIsometryEquiv_comp e]
-  exact hC u huc huL
+  obtain ⟨B, hB₀, hB⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hW hL hLW
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (F := F) (G := G) hp k
+    B.toNNReal hU hUΩ
+  exact ⟨C, fun u huc huL => hC g W u hW hg huc (huL.mono_right hLW) fun z hz i hi => by
+    rw [Real.coe_toNNReal B hB₀]
+    exact hB i hi _ (huL hz)⟩
 
 /-- **Local bound for composition on half-discs for `kp > 2`.** Let `1 < p` and `k p > 2`, let
 `g : F → G` be `Cᵏ` on an open set `W`, let `L ⊆ W` be compact and let `U` have compact closure

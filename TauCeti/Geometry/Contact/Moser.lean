@@ -283,7 +283,7 @@ theorem contactMoserVectorField_of_eq_smul {α' β' : SmoothForm I M ℝ 1} {f g
   have hα'' : α'.val = fun y ↦ f y • α.val y := funext hα'
   rw [hα'', mextDeriv_fun_smul_apply ((hf x).mdifferentiableAt one_ne_zero)
     (α.mdifferentiableAt x), hY, hwα]
-  simp only [hβ', ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [hβ', _root_.add_apply, _root_.smul_apply,
     smul_eq_mul, hwα, mul_zero, sub_zero, zero_add, add_zero]
   rw [← mul_add, hd.2 w (mem_kerDistribution.2 hwα), mul_zero]
 

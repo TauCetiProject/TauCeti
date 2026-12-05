@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.Examples.CategoryTheory.Exact.DualNumbers
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SplitBasis
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
+import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 import TauCeti.Examples.CategoryTheory.Preadditive.Radical.HaradaSai
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
@@ -80,7 +81,7 @@ noncomputable def regularResidueBasis (hm : maximalIdeal R = Ideal.span {ε}) (h
       · exact h
       · exact ⟨fun e ↦ h.false e.symm⟩
       · exact absurd rfl hij)
-    (fun M hM ↦ (indecomposable_iff_nonempty_iso_regular_or_residueFG hm hε hε₀ M).mp hM |>.elim
+    (fun M hM ↦ (indecomposable_iff_nonempty_iso_regular_or_residueFG hm hε M).mp hM |>.elim
       (fun h ↦ ⟨0, h⟩) (fun h ↦ ⟨1, h⟩))
 
 /-- The basis vector of `TauCeti.SplitK0.regularResidueBasis` at `0` is the class `[R]`. -/

@@ -88,7 +88,7 @@ noncomputable def indDualIso [LocallyCompactSpace Γ] [Module.Finite A (indV H �
   haveI := isModuleTopology_indV σ.dual hH hS
   Iso.ofEquiv (Representation.Equiv.mk (indDualLinearEquiv hH hS σ) fun g ↦
     LinearMap.ext fun φ ↦ LinearMap.ext fun f ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toRepresentation,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
         dual_apply_apply, indDualLinearEquiv_apply, ind_apply_apply]
       -- Both sides sum `y ↦ φ(y)(f(y g⁻¹))` over a right transversal, translated by `g` on the
       -- left-hand side.

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
+import TauCeti.Geometry.Symplectic.Cayley.Bundle.Smooth
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -97,61 +98,6 @@ open scoped Manifold ContDiff
 
 noncomputable section
 
-open TauCeti in
-/-- The Cayley path formula applied to two tangent endomorphism sections along a smooth base
-map is smooth at a point whenever both inverse denominators are units there. Only pointwise
-smoothness and invertibility are needed; no compatibility assumptions away from the point are
-required. -/
-theorem ContMDiffAt.cayleyPathFormula_hom_bundle
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-    {f : P → M} {b : P → ℝ}
-    {A B : (q : P) → TangentSpace I (f q) →L[ℝ] TangentSpace I (f q)} {q₀ : P}
-    (hf : ContMDiffAt IP I ∞ f q₀) (hb : ContMDiffAt IP 𝓘(ℝ) ∞ b q₀)
-    (hA : ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (A q)) q₀)
-    (hB : ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (B q)) q₀)
-    (hu₁ : IsUnit (1 - A q₀ * B q₀))
-    (hu₂ : IsUnit (1 - b q₀ • cayleyFormula (A q₀) (B q₀))) :
-    ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q)
-        (cayleyPathFormula (b q) (A q) (B q))) q₀ := by
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨hf, ?_⟩
-  let e := trivializationAt E (TangentSpace I) (f q₀)
-  let coord : (x : M) → (TangentSpace I x →L[ℝ] TangentSpace I x) → E →L[ℝ] E :=
-    fun x C ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-      (f q₀) x (f q₀) x C
-  have hconj {x : M} (hx : x ∈ e.baseSet) (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
-      coord x C = (e.continuousLinearEquivAt ℝ x hx).conjContinuousAlgEquiv C :=
-    ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx C
-  have hx₀ : f q₀ ∈ e.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) (f q₀)
-  have hinner : ContMDiffAt IP 𝓘(ℝ, ℝ × (E →L[ℝ] E) × (E →L[ℝ] E)) ∞
-      (fun q ↦ (b q, coord (f q) (A q), coord (f q) (B q))) q₀ :=
-    hb.prodMk_space (((contMDiffAt_hom_bundle _).1 hA).2.prodMk_space
-      ((contMDiffAt_hom_bundle _).1 hB).2)
-  let φ := (e.continuousLinearEquivAt ℝ (f q₀) hx₀).conjContinuousAlgEquiv
-  have hu₁' : IsUnit (1 - coord (f q₀) (A q₀) * coord (f q₀) (B q₀)) := by
-    rw [hconj hx₀, hconj hx₀, ← map_mul, ← map_one φ, ← map_sub]
-    exact hu₁.map φ
-  have hu₂' : IsUnit (1 - b q₀ •
-      cayleyFormula (coord (f q₀) (A q₀)) (coord (f q₀) (B q₀))) := by
-    rw [hconj hx₀, hconj hx₀, ← map_cayleyFormula, ← map_smul, ← map_one φ, ← map_sub]
-    exact hu₂.map φ
-  refine ((contDiffAt_cayleyPathFormula hu₁' hu₂').comp_contMDiffAt
-    (f := fun q ↦ (b q, coord (f q) (A q), coord (f q) (B q)))
-    hinner).congr_of_eventuallyEq ?_
-  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx₀)] with q hq
-  rw [Function.comp_apply, hconj hq, hconj hq]
-  exact (hconj hq _).trans (map_cayleyPathFormula _ _ _ _)
-
 namespace TauCeti
 
 /-! ### The Cayley path of smooth almost complex structures -/
@@ -163,28 +109,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {σ : SmoothTwoForm I M} {J₀ J₁ : SmoothAlmostComplexStructure I M}
   (h₀ : σ.Compatible J₀) (h₁ : σ.Tames J₁)
-
-include h₀ in
-/-- Read in the tangent trivialization at `x₀`, the Cayley denominator `1 - J₀ L` of a tame
-structure `L` is invertible at `x₀`. -/
-private theorem isUnit_one_sub_inCoordinates_mul {L : SmoothAlmostComplexStructure I M}
-    (hL : σ.Tames L) (x₀ : M) :
-    IsUnit (1 - ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x₀ x₀ x₀
-        (J₀.toEndomorphism x₀) *
-      ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x₀ x₀ x₀
-        (L.toEndomorphism x₀)) := by
-  let : NormedAddCommGroup (TangentSpace I x₀) := inferInstanceAs (NormedAddCommGroup E)
-  let : NormedSpace ℝ (TangentSpace I x₀) := inferInstanceAs (NormedSpace ℝ E)
-  let e := trivializationAt E (TangentSpace I) x₀
-  have hx₀ : x₀ ∈ e.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) x₀
-  let φ₀ := (e.continuousLinearEquivAt ℝ x₀ hx₀).conjContinuousAlgEquiv
-  -- Reading in coordinates at `x₀` is conjugation by an algebra isomorphism.
-  rw [ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx₀,
-    ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx₀, ← map_mul, ← map_one φ₀,
-    ← map_sub]
-  exact ((h₀.compatibleAt x₀).tames.isUnit_one_sub_mul_of_toLinearMap
-    (h₀.isNondegenerate.tames_iff.mp hL x₀) (J₀.almostComplexStructureAt_toLinearMap x₀).symm
-    (L.almostComplexStructureAt_toLinearMap x₀).symm).map φ₀
 
 section Family
 
@@ -514,7 +438,12 @@ theorem contMDiffAt_of_cayley_eq_sum {ι : Type*} [Fintype ι]
     ((contMDiffAt_hom_bundle _).mp (hLs i)).2
   -- In coordinates, the Cayley denominators of the `L i` are units at `y₀`.
   let φ₀ := (e.continuousLinearEquivAt ℝ x₀ hx₀).conjContinuousAlgEquiv
-  have hu (i : ι) : IsUnit (1 - A y₀ * B i y₀) := isUnit_one_sub_inCoordinates_mul h₀ (hL i y₀) x₀
+  have hu (i : ι) : IsUnit (1 - A y₀ * B i y₀) :=
+    (ContinuousLinearMap.isUnit_one_sub_inCoordinates_mul_iff hx₀).2
+      (SymplecticForm.Tames.isUnit_one_sub_mul_of_toLinearMap (V := E)
+        (h₀.compatibleAt x₀).tames (h₀.isNondegenerate.tames_iff.mp (hL i y₀) x₀)
+        (J₀.almostComplexStructureAt_toLinearMap x₀).symm
+        ((L i y₀).almostComplexStructureAt_toLinearMap x₀).symm)
   let C := fun y => ∑ i, a i y • cayleyFormula (A y) (B i y)
   have hC : ContMDiffAt IN 𝓘(ℝ, E →L[ℝ] E) n C y₀ :=
     contMDiffAt_finsetSum fun i _ =>

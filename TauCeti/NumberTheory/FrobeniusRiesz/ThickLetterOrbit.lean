@@ -125,8 +125,8 @@ theorem sub_two_notMem_thickLetterOrbitMarks (hT : NoRelation L T)
   rcases hφ with hstep | hproj
   · exact (sub_one_notMem_thickLetterOrbitMarks dvd_rfl hstep hi hi₁).elim
   · exact fun hi₂ ↦ hT.sub_two_notMem_orbitMarks (orderOf_map_dvd (MonoidHom.fst A _) φ)
-      hTM hL hproj (thickLetterOrbitMarks_subset hi) (thickLetterOrbitMarks_subset hi₁)
-      (thickLetterOrbitMarks_subset hi₂)
+      hTM hL (fun h ↦ hproj.ne' (orderOf_eq_one_iff.mpr h)) (thickLetterOrbitMarks_subset hi)
+      (thickLetterOrbitMarks_subset hi₁) (thickLetterOrbitMarks_subset hi₂)
 
 /-- On an orbit of finite order outside the subgroup of place representatives, every letter
 is thick exactly when the step is complex conjugation and the starting letter is thick. -/

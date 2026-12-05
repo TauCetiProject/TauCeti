@@ -58,7 +58,7 @@ theorem zerothFactorMul_tensor (n : ℕ) (a : A) (x : Fin (n + 1) → A) :
     zerothFactorMul R A n a (tensor R A n x) =
       tensor R A n (Fin.cons (a * x 0) (Fin.tail x)) := by
   simp only [zerothFactorMul, zerothFactorAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_symm, tensorEquiv_tensor, Module.End.rTensorAlgHom_apply_apply,
     TensorProduct.liftAux_tmul, LinearMap.comp_apply, Algebra.lsmul_apply, smul_eq_mul]
   exact tensorEquiv_symm_tmul R A (a * x 0) (Fin.tail x)

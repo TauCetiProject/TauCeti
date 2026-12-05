@@ -7,10 +7,13 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
+public import Mathlib.NumberTheory.NumberField.Basic
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
-import TauCeti.RingTheory.Ideal.Contraction
-import TauCeti.RingTheory.Ideal.PrimesOver
+import TauCeti.NumberTheory.NumberField.Ideal.IncreasingUnion
+import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.Ideal.CountingOver
 
 /-!
 # Prime counts in dyadic cyclotomic fields
@@ -20,6 +23,11 @@ at `2^(v₂(q + 1) - 1)` once `m ≥ v₂(q + 1) + 1`. The finite-level formula 
 `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three` with the cyclotomic splitting law
 (L. C. Washington, *Introduction to Cyclotomic Fields*, Theorem 2.13).
 Contraction identifies the primes of the full tower with those at any stable layer.
+
+Adjoining a number field `M` to the dyadic cyclotomic fields multiplies the number of primes
+above `q ≡ 3 mod 4` by at most `[M : ℚ]`, both at each finite layer and in the full tower; no
+disjointness between `M` and the tower is assumed. In the full tower the uniformly bounded layer
+counts also show that the set of primes is finite.
 -/
 
 public section
@@ -68,54 +76,76 @@ theorem ncard_primesOver_cyclotomicTower_two_of_mod_four_eq_three {L : Type*} [F
     (hq : q % 4 = 3) :
     (primesOver (span {(q : ℤ)}) (𝓞 (cyclotomicTower 2 ℚ L))).ncard =
       2 ^ (multiplicity 2 (q + 1) - 1) := by
-  let E := cyclotomicTower 2 ℚ L
   let F (n : ℕ) := IntermediateField.adjoin ℚ {x : L | x ^ 2 ^ n = 1}
-  let _ (n : ℕ) : Algebra ℚ (F n) := (F n).algebra'
-  let _ : Algebra ℚ E := E.algebra'
-  let f (n : ℕ) : F n →+* E :=
-    (IntermediateField.inclusion (K := ℚ) (L := L) (E := F n) (F := E)
-      (adjoin_pow_eq_one_le_cyclotomicTower 2 ℚ L n)).toRingHom
-  let g (n : ℕ) : 𝓞 (F n) →ₐ[ℤ] 𝓞 E := (RingOfIntegers.mapRingHom (f n)).toIntAlgHom
-  -- Use the images of the rings of integers as actual subalgebras of the full tower's integers.
-  let S (n : ℕ) := (g n).range
-  have hg_coe (n : ℕ) (y : 𝓞 (F n)) : (((g n y : 𝓞 E) : E) : L) = ((y : F n) : L) := by
-    simp [g, f, RingOfIntegers.mapRingHom_apply, IntermediateField.coe_inclusion]
-  have hmem (n : ℕ) (x : 𝓞 E) : x ∈ S n ↔ ((x : E) : L) ∈ F n := by
-    constructor
-    · rintro ⟨y, rfl⟩
-      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hg_coe]
-      exact (y : F n).property
-    · intro hx
-      let y : F n := ⟨((x : E) : L), hx⟩
-      have hy : IsIntegral ℤ y :=
-        (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ (F n) L) Subtype.val_injective).mp
-          (x.isIntegral_coe.map (IsScalarTower.toAlgHom ℤ E L))
-      exact ⟨⟨y, hy⟩, RingOfIntegers.ext (Subtype.ext (hg_coe n ⟨y, hy⟩))⟩
-  have hmono : Monotone S := fun i j hij x hx ↦
-    (hmem j x).2 (monotone_adjoin_pow_eq_one 2 ℚ L hij ((hmem i x).1 hx))
-  have hcover (x : 𝓞 E) : ∃ n, x ∈ S n := by
-    obtain ⟨n, hn⟩ := mem_cyclotomicTower_iff.mp (x : E).property
-    exact ⟨n, (hmem n x).2 hn⟩
-  let n₀ := multiplicity 2 (q + 1) + 1
-  let p : Ideal ℤ := span {(q : ℤ)}
-  have hcard (n : ℕ) (hn : n₀ ≤ n) : (p.primesOver (S n)).ncard =
-      2 ^ (multiplicity 2 (q + 1) - 1) := by
+  have hcard (n : ℕ) (hn : multiplicity 2 (q + 1) + 1 ≤ n) :
+      (primesOver (span {(q : ℤ)}) (𝓞 (F n))).ncard = 2 ^ (multiplicity 2 (q + 1) - 1) := by
     obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (2 ^ n)
-    have hcyc : IsCyclotomicExtension {2 ^ n} ℚ (F n) :=
-      hζ.isCyclotomicExtension_adjoin_nth_roots (K := ℚ)
-    -- The finite-layer count is stated with the canonical rational algebra, not the inclusion.
-    have hcyc' : @IsCyclotomicExtension {2 ^ n} ℚ (F n) _ _ DivisionRing.toRatAlgebra := by
-      rw [Subsingleton.elim (DivisionRing.toRatAlgebra : Algebra ℚ (F n)) (F n).algebra']
-      exact hcyc
-    have hg : Function.Injective (g n) := fun x y h ↦ RingOfIntegers.ext <| Subtype.ext <| by
-      rw [← hg_coe, ← hg_coe, h]
-    rw [Ideal.ncard_primesOver_congr (AlgEquiv.ofInjective (g n) hg),
-      @ncard_primesOver_two_pow_of_mod_four_eq_three (F n) _ _ n q hcyc' _ hq,
+    have := hζ.isCyclotomicExtension_rat_adjoin_nth_roots
+    rw [ncard_primesOver_two_pow_of_mod_four_eq_three (K := F n) (m := n) hq,
       min_eq_right (by omega)]
-  refine (p.bijOn_under_primesOver_of_stable_ncard S hmono hcover n₀ ?_).ncard_eq.trans
-    (hcard n₀ le_rfl)
-  intro n hn
-  exact ⟨Set.finite_of_ncard_ne_zero (hcard n hn ▸ by positivity),
-    (hcard n hn).trans (hcard n₀ le_rfl).symm⟩
+  rw [cyclotomicTower_eq_iSup, IntermediateField.ncard_primesOver_iSup_eq_of_stable _ F
+    (monotone_adjoin_pow_eq_one 2 ℚ L) _ fun n hn ↦ ⟨Set.finite_of_ncard_ne_zero
+      (hcard n hn ▸ by positivity), (hcard n hn).trans (hcard _ le_rfl).symm⟩, hcard _ le_rfl]
 
 end TauCeti.NumberField
+
+namespace IntermediateField
+
+open Module TauCeti
+
+variable {L : Type*} [Field L] [CharZero L]
+
+/-- If `F` is the `2^n`-th cyclotomic field and `q ≡ 3 mod 4`, the number of primes above `q`
+in the compositum `F ⊔ M` is at most `2^(min (n-2) (v₂(q+1)-1)) * [M : ℚ]`, where the
+subtractions are in `ℕ`. -/
+theorem ncard_primesOver_sup_le_two_pow_mul_finrank (M F : IntermediateField ℚ L)
+    [FiniteDimensional ℚ M] {n q : ℕ} [IsCyclotomicExtension {2 ^ n} ℚ F] [Fact q.Prime]
+    (hq : q % 4 = 3) :
+    ((span {(q : ℤ)}).primesOver (𝓞 ↥(F ⊔ M))).ncard ≤
+      2 ^ min (n - 2) (multiplicity 2 (q + 1) - 1) * finrank ℚ M := by
+  have : NumberField F := IsCyclotomicExtension.numberField {2 ^ n} ℚ F
+  have : NumberField (F ⊔ M : IntermediateField ℚ L) :=
+    { to_finiteDimensional := finiteDimensional_sup F M }
+  let : Algebra F (F ⊔ M : IntermediateField ℚ L) := (inclusion le_sup_left).toAlgebra
+  let : IsScalarTower ℚ F (F ⊔ M : IntermediateField ℚ L) :=
+    IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+  let p : Ideal ℤ := span {(q : ℤ)}
+  have : p.IsMaximal := Int.ideal_span_isMaximal_of_prime q
+  have hrank : finrank F (F ⊔ M : IntermediateField ℚ L) ≤ finrank ℚ M := by
+    have h := F.relfinrank_sup_le_finrank M
+    rwa [relfinrank_eq_finrank_of_le le_sup_left] at h
+  -- Each prime of `F` has at most `[F ⊔ M : F] ≤ [M : ℚ]` primes above it in `F ⊔ M`.
+  have hcount := p.ncard_primesOver_le_mul_of_tower (S := 𝓞 F) (T := 𝓞 ↥(F ⊔ M))
+    (IsDedekindDomain.primesOver_finite p (𝓞 F)) fun P _ ↦
+      (RamificationInertia.ncard_primesOver_le_finrank (S := 𝓞 ↥(F ⊔ M)) P).trans
+        ((IsFractionRing.finrank_eq (𝓞 F) F (𝓞 ↥(F ⊔ M)) ↥(F ⊔ M)).symm.trans_le hrank)
+  have hF : (p.primesOver (𝓞 F)).ncard = 2 ^ min (n - 2) (multiplicity 2 (q + 1) - 1) :=
+    TauCeti.NumberField.ncard_primesOver_two_pow_of_mod_four_eq_three (K := F) (m := n) hq
+  exact hF ▸ hcount
+
+/-- In the compositum of a number field `M` and the full dyadic cyclotomic tower, the primes
+above `q ≡ 3 mod 4` form a finite set of size at most `2^(v₂(q+1)-1) * [M : ℚ]`. No
+disjointness between the field and the tower is assumed. -/
+theorem finite_ncard_primesOver_cyclotomicTower_two_sup_le
+    [∀ n : ℕ, HasEnoughRootsOfUnity L (2 ^ n)] (M : IntermediateField ℚ L)
+    [FiniteDimensional ℚ M] {q : ℕ} [Fact q.Prime] (hq : q % 4 = 3) :
+    let P := (span {(q : ℤ)}).primesOver (𝓞 ↥(cyclotomicTower 2 ℚ L ⊔ M))
+    P.Finite ∧ P.ncard ≤ 2 ^ (multiplicity 2 (q + 1) - 1) * finrank ℚ M := by
+  let F (n : ℕ) := adjoin ℚ {x : L | x ^ 2 ^ n = 1}
+  have hsup : cyclotomicTower 2 ℚ L ⊔ M = ⨆ n, (F n ⊔ M) := by
+    simp only [cyclotomicTower_eq_iSup, iSup_sup, F]
+  have : (span {(q : ℤ)}).IsMaximal := Int.ideal_span_isMaximal_of_prime q
+  dsimp only
+  rw [hsup]
+  refine finite_ncard_primesOver_iSup_le _ (fun n ↦ F n ⊔ M)
+    (fun _ _ hij ↦ sup_le_sup_right (monotone_adjoin_pow_eq_one 2 ℚ L hij) M) fun n ↦ ?_
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (2 ^ n)
+  have := hζ.isCyclotomicExtension_rat_adjoin_nth_roots
+  have : NumberField (F n) := IsCyclotomicExtension.numberField {2 ^ n} ℚ (F n)
+  have : NumberField (F n ⊔ M : IntermediateField ℚ L) :=
+    { to_finiteDimensional := finiteDimensional_sup (F n) M }
+  exact ⟨IsDedekindDomain.primesOver_finite _ _,
+    (M.ncard_primesOver_sup_le_two_pow_mul_finrank (F n) (n := n) hq).trans (Nat.mul_le_mul_right _
+      (Nat.pow_le_pow_right two_pos (min_le_right _ _)))⟩
+
+end IntermediateField

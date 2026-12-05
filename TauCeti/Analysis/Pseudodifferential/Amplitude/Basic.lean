@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.OscillatoryIntegral
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -49,6 +49,10 @@ near the diagonal of properly supported operators.
 * `TauCeti.Amplitude.smulPositions`: the product `φ(x, y) a(x, y, ξ)` with a smooth function of the
   positions, an amplitude of the same order; cutoffs `φ(x, y) = χ(x - y)` localize the kernel near
   the diagonal.
+* `TauCeti.Amplitude.norm_iteratedFDeriv_slice_le` and
+  `TauCeti.Amplitude.exists_norm_iteratedFDeriv_slice_apply_le`: bounds `C ⟨ξ⟩^m` on the
+  derivatives of the input slices `y ↦ a(x, y, ξ)` from the mixed derivatives `∂_y^γ a`, and on
+  those of `y ↦ a(x, y, ξ) (u y)` for a Schwartz function `u` by the Leibniz rule.
 * `TauCeti.Amplitude.HasProperInputSupport`: for output positions in a compact set, the amplitude
   vanishes for input positions outside a compact set; then its estimates hold uniformly in `y`
   for `x` in a compact set (`TauCeti.Amplitude.HasProperInputSupport.exists_bound`). Amplitudes
@@ -670,7 +674,7 @@ private theorem fderiv_slice_snd_apply (a : Amplitude n V W m) (x y ξ v : Coord
 
 /-- The coordinate derivatives of the input-position slice `y ↦ a(x, y, ξ)` are the mixed
 derivatives `∂_y^γ a`. -/
-private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
+theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fin n))
     (x y ξ : CoordinateSpace n) :
     coordinateDeriv γ (fun y ↦ a.coefficient (x, y, ξ)) y =
       iteratedFDerivAlong ℝ (amplitudeDirections [] γ []) a.coefficient (x, y, ξ) := by
@@ -681,6 +685,81 @@ private theorem coordinateDeriv_slice_snd (a : Amplitude n V W m) (γ : List (Fi
   rw [coordinateDeriv_eq_iteratedFDerivAlong,
     iteratedFDerivAlong_comp_of_hasFDerivAt hφ a.contDiff_coefficient _ (by simp)]
   simp [amplitudeDirections_def, Function.comp_def]
+
+/-- The input-position slices `y ↦ a(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
+function, are smooth. -/
+theorem contDiff_coefficient_slice_apply (a : Amplitude n V W m) (x ξ : CoordinateSpace n)
+    (u : 𝓢(CoordinateSpace n, V)) : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) (u y) := by
+  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
+    ℝ).isBoundedBilinearMap.contDiff.comp
+      ((a.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
+        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
+  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+    ContinuousLinearMap.id_apply] using h
+
+/-- The `k`-th derivative of an input-position slice `y ↦ a(x, y, ξ)` at `y` is bounded by
+`(∑_r C_r) ⟨ξ⟩ ^ m` if each mixed derivative `∂_y^r a(x, y, ξ)` of order `k` is bounded by
+`C_r ⟨ξ⟩ ^ m`. -/
+theorem norm_iteratedFDeriv_slice_le (a : Amplitude n V W m) {k : ℕ}
+    {C : (Fin k → Fin n) → ℝ} {x y ξ : CoordinateSpace n}
+    (hC : ∀ r, ‖iteratedFDerivAlong ℝ (amplitudeDirections [] (List.ofFn r) []) a.coefficient
+      (x, y, ξ)‖ ≤ C r * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) :
+    ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
+      (∑ r, C r) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  have hsmooth : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
+    a.contDiff_coefficient.comp (by fun_prop)
+  rw [Finset.sum_mul]
+  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) y).trans
+    (Finset.sum_le_sum fun r _ ↦ ?_)
+  rw [coordinateDeriv_slice_snd]
+  exact hC r
+
+/-- **Leibniz bound for the slices applied to a Schwartz function.** Given bounds `D l ≥ 0`, there
+is a constant `G`, depending only on `u`, `k` and the `D l`, such that for every amplitude `a`:
+if the derivatives of order `l ≤ k` of the slice `y ↦ a(x, y, ξ)` at `y` are bounded by
+`D l ⟨ξ⟩ ^ m`, then the `k`-th derivative of `y ↦ a(x, y, ξ) (u y)` at `y` is bounded by
+`G ⟨ξ⟩ ^ m`. -/
+theorem exists_norm_iteratedFDeriv_slice_apply_le (u : 𝓢(CoordinateSpace n, V)) (k : ℕ)
+    {D : ℕ → ℝ} (hD : ∀ l, 0 ≤ D l) :
+    ∃ G, 0 ≤ G ∧ ∀ (a : Amplitude n V W m) (x y ξ : CoordinateSpace n),
+      (∀ l ≤ k, ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
+        D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) →
+      ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ) (u y)) y‖ ≤
+        G * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
+    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
+  set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
+  refine ⟨‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) * D l * S (k - l),
+    mul_nonneg P.opNorm_nonneg (Finset.sum_nonneg fun l _ ↦
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hD l)) (apply_nonneg _ _)),
+    fun a x y ξ hDa ↦ ?_⟩
+  have hcs : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
+    a.contDiff_coefficient.comp (by fun_prop)
+  have hP : (fun y ↦ a.coefficient (x, y, ξ) (u y)) =
+      fun y ↦ P (a.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
+    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.id_apply]
+  rw [hP]
+  refine (P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := k) (by simp)).trans ?_
+  have hterm : ∀ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *
+      ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+        ‖iteratedFDeriv ℝ (k - l) u y‖ ≤
+      (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+    intro l hl
+    have h1 := hDa l (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
+    have h2 := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u (k - l) y
+    have h3 : 0 ≤ D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := mul_nonneg (hD l) (by positivity)
+    calc (k.choose l : ℝ) * ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+          ‖iteratedFDeriv ℝ (k - l) u y‖
+        ≤ (k.choose l : ℝ) * (D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) * S (k - l) := by gcongr
+      _ = _ := by ring
+  calc ‖P‖ * ∑ l ∈ Finset.range (k + 1), (k.choose l : ℝ) *
+        ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (x, y, ξ)) y‖ *
+          ‖iteratedFDeriv ℝ (k - l) u y‖
+      ≤ ‖P‖ * ∑ l ∈ Finset.range (k + 1),
+          (k.choose l : ℝ) * D l * S (k - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) P.opNorm_nonneg
+    _ = _ := by simp only [Finset.sum_mul, mul_assoc]
 
 /-! ### Proper input support -/
 
@@ -820,14 +899,8 @@ theorem HasProperInputSupport.exists_norm_iteratedFDeriv_slice_le {a : Amplitude
       ‖iteratedFDeriv ℝ k (fun y ↦ a.coefficient (x, y, ξ)) y‖ ≤
         D * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   choose C hC0 hC using fun r : Fin k → Fin n ↦ ha.exists_bound hK [] (List.ofFn r) []
-  refine ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun x hx y ξ ↦ ?_⟩
-  have hsmooth : ContDiff ℝ ∞ fun y ↦ a.coefficient (x, y, ξ) :=
-    a.contDiff_coefficient.comp (by fun_prop)
-  rw [Finset.sum_mul]
-  refine (norm_iteratedFDeriv_le_sum_coordinateDeriv (hsmooth.of_le (by simp)) y).trans
-    (Finset.sum_le_sum fun r _ ↦ ?_)
-  rw [coordinateDeriv_slice_snd]
-  simpa using hC r x hx y ξ
+  exact ⟨∑ r, C r, Finset.sum_nonneg fun r _ ↦ hC0 r, fun x hx y ξ ↦
+    a.norm_iteratedFDeriv_slice_le fun r ↦ by simpa using hC r x hx y ξ⟩
 
 /-- The `L¹` norms of the derivatives of the input-position slices of an amplitude with proper
 input support grow at most like `⟨ξ⟩ ^ m`, uniformly for output positions in a compact set. -/

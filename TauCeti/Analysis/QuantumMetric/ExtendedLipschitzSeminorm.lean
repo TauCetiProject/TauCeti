@@ -37,6 +37,8 @@ non-Lipschitz functions in `C(X, ℝ)`.
 * `TauCeti.ExtendedLipschitzSeminorm.comap`: pullback along a linear map, and
   `TauCeti.ExtendedLipschitzSeminorm.comapEquiv`, transport along a continuous linear
   equivalence.
+* `TauCeti.ExtendedLipschitzSeminorm.restrict`: pullback along a submodule inclusion, when the
+  finite domain intersects the submodule densely, and the submodule contains `e`.
 
 ## Main statements
 
@@ -409,6 +411,28 @@ def comapEquiv (T : F ≃L[ℝ] E) (hT : T f = e) : ExtendedLipschitzSeminorm f 
 theorem comapEquiv_apply (T : F ≃L[ℝ] E) (hT : T f = e) (a : F) :
     L.comapEquiv T hT a = L (T a) :=
   (rfl)
+
+/-- Restriction of `L` to a submodule `S` containing `e`, provided the intersection of its finite
+domain with `S` is dense in `S`. Density of `L.domain` in the ambient space does not suffice. -/
+def restrict {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) :
+    ExtendedLipschitzSeminorm (⟨e, he⟩ : S) :=
+  L.comap S.subtype rfl ((Submodule.ker_subtype S).trans_le bot_le) hdense
+
+/-- The restriction of `L` to `S` takes the same value as `L` on each element of `S`. -/
+@[simp]
+theorem restrict_apply {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) (a : S) :
+    L.restrict he hdense a = L (a : E) := by
+  apply comap_apply
+
+/-- The finite domain of the restriction of `L` to `S` is the preimage of `L.domain` under the
+submodule inclusion `S.subtype`. -/
+@[simp]
+theorem domain_restrict {S : Submodule ℝ E} (he : e ∈ S)
+    (hdense : Dense (↑(L.domain.comap S.subtype) : Set S)) :
+    (L.restrict he hdense).domain = L.domain.comap S.subtype := by
+  apply domain_comap
 
 end ExtendedLipschitzSeminorm
 

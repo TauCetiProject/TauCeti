@@ -17,7 +17,8 @@ The additive counterparts use the corresponding right uniformity.
 
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
-(`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`).
+(`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
+inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`).
 
 ## References
 
@@ -46,6 +47,16 @@ theorem t2Space_of_continuousAt_of_eventually_ne {X : Type*} [TopologicalSpace X
   refine H _ h hx (by_contra fun h0 ↦ ?_)
   exact H _ (hφ.preimage_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h0)))
     (Set.mem_singleton _)
+
+/-- A topological group is Hausdorff if some map `φ` to a `T1` space is continuous at `1` and has
+a left inverse `ψ` near `1`. -/
+@[to_additive /-- A topological additive group is Hausdorff if some map `φ` to a `T1` space is
+continuous at `0` and has a left inverse `ψ` near `0`. -/]
+theorem t2Space_of_continuousAt_of_eventually_eq {X : Type*} [TopologicalSpace X] [T1Space X]
+    {φ : G → X} {ψ : X → G} (hφ : ContinuousAt φ 1) (h : ∀ᶠ x in 𝓝 (1 : G), ψ (φ x) = x) :
+    T2Space G :=
+  t2Space_of_continuousAt_of_eventually_ne hφ <|
+    h.mono fun x hx hx1 he ↦ hx1 (by rw [← hx, he, h.self_of_nhds])
 
 /-- A topological group is completely regular for its given topology. -/
 @[to_additive /-- A topological additive group is completely regular for its given topology. -/]

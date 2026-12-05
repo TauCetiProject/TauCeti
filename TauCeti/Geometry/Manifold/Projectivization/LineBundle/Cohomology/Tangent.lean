@@ -134,11 +134,9 @@ theorem isZero_holomorphicSectionCechCohomology_one_pullback_map_tangentSpace
         (TangentSpace 𝓘(ℂ, Fin (m + 1) → ℂ))) 1) := by
   obtain ⟨e, he⟩ :=
     exists_continuousLinearEquiv_pullback_map_tangentSpace_twistSumCore_lineTwist f hf ℓ' hℓ'
-  refine (isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
-    (k := lineTwist m) fun l ↦ ?_).of_iso
-    ((Topology.cechCohomology (TopCat.of (ℙ ℂ (Fin 2 → ℂ))) (ModuleCat.{0} ℂ) 1).mapIso
-      ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
-        (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
+  refine (holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv e he 1).2
+    (isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
+      (k := lineTwist m) fun l ↦ ?_)
   refine Fin.cases ?_ (fun l ↦ ?_) l
   · rw [lineTwist_zero]
     norm_num

@@ -324,6 +324,8 @@ theorem isHomogeneous_counit_dualNumberIntegerGrade :
         simp [hx]
       · rw [dualNumberIntegerGrade_eq_bot R hp0 hp2, Submodule.mem_bot] at hx; simp [hx]
 
+attribute [local instance] dualNumberIntegerInternalGradedAlgebra
+
 /-- With `deg 1 = 0` and `deg X = 2` (`TauCeti.dualNumberIntegerGrade R`), the Khovanov coproduct
 has degree `2`. -/
 theorem isHomogeneous_comul_dualNumberIntegerGrade :
@@ -331,9 +333,6 @@ theorem isHomogeneous_comul_dualNumberIntegerGrade :
       (dualNumberIntegerGrade R)
       ((dualNumberIntegerInternalGrading R).tensorProduct
         (dualNumberIntegerInternalGrading R)).piece 2 := by
-  -- `dualNumberIntegerInternalGrading` is opaque across modules, so transport via `_piece`.
-  let _ : GradedAlgebra (dualNumberIntegerInternalGrading R).piece :=
-    (dualNumberIntegerInternalGrading_piece R).symm ▸ dualNumberIntegerGradedAlgebra R
   rw [← dualNumberIntegerInternalGrading_piece R]
   exact (Coalgebra.IsFrobenius.isHomogeneous_counit_iff_isHomogeneous_comul_piece
     (dualNumberIntegerInternalGrading R) 2).mp

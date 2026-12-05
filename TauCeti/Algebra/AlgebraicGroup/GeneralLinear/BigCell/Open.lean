@@ -169,8 +169,8 @@ variable {S : Type v} [CommRing S] [Algebra R S]
 across the block-big-cell coordinate map. -/
 @[simp]
 theorem blockBigCellEval_comp_blockBigCellCoordinateMap (f : CoordinateRing R n →ₐ[R] S)
-    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-      fun j => b j ≤ b i).det)) :
+    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+      (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)) :
     (blockBigCellEval (R := R) ((localizedGenericMatrix R n).map f) hf).comp
       (blockBigCellCoordinateMap R n b) = f := by
   apply algHom_ext_away
@@ -182,8 +182,8 @@ theorem blockBigCellEval_comp_blockBigCellCoordinateMap (f : CoordinateRing R n 
 determinant localization. -/
 @[simp]
 theorem blockBigCellEval_blockBigCellCoordinateMap (f : CoordinateRing R n →ₐ[R] S)
-    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-      fun j => b j ≤ b i).det)) (p : CoordinateRing R n) :
+    (hf : ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+      (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)) (p : CoordinateRing R n) :
     blockBigCellEval (R := R) ((localizedGenericMatrix R n).map f) hf
       (blockBigCellCoordinateMap R n b p) = f p :=
   DFunLike.congr_fun (blockBigCellEval_comp_blockBigCellCoordinateMap R n b f hf) p
@@ -194,8 +194,8 @@ theorem blockBigCellEval_blockBigCellCoordinateMap (f : CoordinateRing R n →�
 theorem existsUnique_comp_blockBigCellCoordinateMap_iff (f : CoordinateRing R n →ₐ[R] S) :
     (∃! g : BlockBigCellCoordinateAlgebra R b →ₐ[R] S,
       g.comp (blockBigCellCoordinateMap R n b) = f) ↔
-      ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toSquareBlockProp
-        fun j => b j ≤ b i).det) := by
+      ∀ i, IsUnit ((((localizedGenericMatrix R n).map f).toBlock
+        (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) := by
   constructor
   · rintro ⟨g, rfl, _⟩
     rw [AlgHom.coe_comp, ← Matrix.map_map, map_localizedGenericMatrix_blockBigCellCoordinateMap]
@@ -219,8 +219,8 @@ theorem existsUnique_comp_blockBigCellCoordinateMap_iff_pointsMulEquiv
     (∃! g : BlockBigCellCoordinateAlgebra R b →ₐ[R] S,
       g.comp ((blockBigCellCoordinateMap R n b).comp
         (coordinateHopfAlgebraAlgEquiv R n).symm.toAlgHom) = f.ofConv) ↔
-      ∀ i, IsUnit (((pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S).toSquareBlockProp
-        fun j => b j ≤ b i).det) := by
+      ∀ i, IsUnit (((pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S).toBlock
+        (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) := by
   have hmatrix : (localizedGenericMatrix R n).map
       (f.ofConv.comp (coordinateHopfAlgebraAlgEquiv R n).toAlgHom) =
         (pointsMulEquiv (R := R) n f : Matrix (Fin n) (Fin n) S) := by

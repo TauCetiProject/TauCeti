@@ -103,14 +103,15 @@ theorem gradedPieceEquivExteriorPower_mapGradedPiece (φ : Q₁ →qᵢ Q₂) (k
     apply exteriorPower.linearMap_ext
     apply AlternatingMap.ext
     intro v
-    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       gradedPieceEquivExteriorPower_symm_apply_ιMulti, exteriorPower.map_apply_ιMulti,
       mapGradedPiece_mk]
     refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
     simp only [map_list_prod, List.map_ofFn, Function.comp_def, map_apply_ι,
       QuadraticMap.Isometry.coe_toLinearMap]
   have h := LinearMap.congr_fun hmaps (gradedPieceEquivExteriorPower Q₁ k x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h
   rw [h, LinearEquiv.apply_symm_apply]
 
 /-- **Isometries act on the associated graded through the exterior algebra.** Under the PBW

@@ -258,7 +258,7 @@ theorem cotangentMomentMap_comp_eq_soThreeDualEquiv_cross
   have hu : (lieEquivMatrix' (R := ℝ) (n := Fin 3)).symm (crossProductMatrix ℝ u) =
       crossProduct u :=
     LinearMap.ext fun v ↦ by
-      rw [lieEquivMatrix'_symm_apply, toLin'_apply, crossProductMatrix_mulVec]
+      rw [lieEquivMatrix'_symm_apply, Matrix.mulVecLin_apply, crossProductMatrix_mulVec]
   simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieHom.comp_apply,
     LieSubalgebra.coe_incl, coe_soThreeEquiv, LieEquiv.coe_toLieHom, hu]
   rw [cotangentMomentMap_crossProduct, soThreeDualEquiv_apply_soThreeEquiv, dotProduct_comm]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.FlagMinor
 public import TauCeti.RingTheory.MvPolynomial.SAGBI.Presentation
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 

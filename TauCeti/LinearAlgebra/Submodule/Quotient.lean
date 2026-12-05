@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Quotients of submodules
@@ -55,6 +57,10 @@ If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.re
 of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 `Submodule.Quotient.restrictScalarsEquiv` gives a canonical `R`-linear equivalence
 `Submodule.quotEquivOfEqRestrictScalars : (M ⧸ P) ≃ₗ[R] M ⧸ Q`.
+
+For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
+the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
+(`Submodule.map_mkQ_span_eq_restrictScalars_span`).
 -/
 
 public section
@@ -190,6 +196,21 @@ theorem quotEquivOfEqRestrictScalars_symm_mk (P : Submodule R M) (Q : Submodule 
   rw [LinearEquiv.symm_apply_eq, quotEquivOfEqRestrictScalars_mk]
 
 end RestrictScalars
+
+end Submodule
+
+namespace Submodule
+
+variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {J : Ideal R}
+
+/-- If the classes of a family `v` in `M` are the family `w` in `M ⧸ J M`, then the image in
+`M ⧸ J M` of the `R`-span of `v` is the `R ⧸ J`-span of `w`. -/
+theorem map_mkQ_span_eq_restrictScalars_span {v : ι → M} {w : ι → M ⧸ J • (⊤ : Submodule R M)}
+    (h : ∀ i, Quotient.mk (v i) = w i) :
+    (span R (Set.range v)).map (J • (⊤ : Submodule R M)).mkQ =
+      (span (R ⧸ J) (Set.range w)).restrictScalars R := by
+  rw [map_span, ← Set.range_comp, show (J • ⊤ : Submodule R M).mkQ ∘ v = w from funext h,
+    restrictScalars_span R (R ⧸ J) Ideal.Quotient.mk_surjective]
 
 end Submodule
 

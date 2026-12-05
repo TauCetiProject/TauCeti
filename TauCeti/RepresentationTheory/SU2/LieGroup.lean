@@ -105,7 +105,7 @@ quaternion with those coordinates. -/
 theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ((homeomorphSphere.symm x : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) =
       Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm x) := by
-  simp [homeomorphSphere, ContinuousMulEquiv.toHomeomorph_eq_coe,
+  simp [homeomorphSphere,
     Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
     Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply]
 

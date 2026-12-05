@@ -81,6 +81,7 @@ degree-`n` component of the induced chain map. -/
 @[simp]
 lemma cochainComplexMap_f_apply {X Y : SSet.{w}} (f : X ⟶ Y) (n : ℕ)
     (g : ((Y.chainComplex R).linearYonedaObj k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (cochainComplexMap (R := R) (k := k) (M := M) f).f n g = (chainComplexMap f R).f n ≫ g :=
   rfl
 
@@ -120,6 +121,7 @@ degree-`n` component of the induced singular chain map. -/
 @[simp]
 lemma singularCochainComplexMap_f_apply {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ)
     (g : (Y.singularCochainComplex R k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (SSet.chainComplexMap (toSSet.map f) R).f n ≫ g :=
   SSet.cochainComplexMap_f_apply _ n g
@@ -160,6 +162,12 @@ lemma singularCohomologyMap_comp {X Y Z : TopCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z
       TopCat.singularCohomologyMap g n ≫ TopCat.singularCohomologyMap f n := by
   simp [TopCat.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- A homeomorphism induces an isomorphism on singular cohomology. -/
+instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
+    IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
+  ⟨TopCat.singularCohomologyMap (inv f) n, by
+    simp [← singularCohomologyMap_comp]⟩
 
 omit [Linear k C] in
 variable (R M) in
@@ -360,6 +368,7 @@ def constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring k] [Linear k C] (e :
 @[simp]
 lemma iCycles_constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring k] [Linear k C]
     (e : R ⟶ M) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (X.singularCochainComplex R k M).iCycles 0 (X.constSingularCocycle k e) =
       (toSSet.obj X).constCochain e :=
   HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _

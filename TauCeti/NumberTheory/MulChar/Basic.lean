@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
@@ -48,7 +48,10 @@ primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`Mul
 The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
 equality for a character that is injective on units
 (`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). In general, the order of a character is
-the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`).
+the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`). On a
+commutative group with zero, a character into a nontrivial commutative monoid with zero is
+injective if and only if its restriction `toUnitHom` to units is injective
+(`MulChar.injective_iff_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -207,6 +210,21 @@ theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMo
     refine Subtype.ext (Units.ext ?_)
     rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
       pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
+
+/-- On a commutative group with zero, a multiplicative character into a nontrivial commutative
+monoid with zero is injective if and only if its restriction `toUnitHom` to units is injective. -/
+theorem injective_iff_injective_toUnitHom {K R : Type*} [CommGroupWithZero K]
+    [CommMonoidWithZero R] [Nontrivial R] {χ : MulChar K R} :
+    Function.Injective χ ↔ Function.Injective χ.toUnitHom := by
+  refine ⟨fun h u v huv ↦ Units.ext <| h <| by simpa using congrArg Units.val huv,
+    fun h x y hxy ↦ ?_⟩
+  have hzero : x = 0 ↔ y = 0 := by
+    simp [← not_iff_not, ← isUnit_iff_ne_zero, ← χ.apply_eq_zero_iff, hxy]
+  by_cases hx : x = 0
+  · exact hx.trans (hzero.mp hx).symm
+  · have hy : y ≠ 0 := mt hzero.mpr hx
+    exact congrArg Units.val <| h <| Units.ext (u := χ.toUnitHom (Units.mk0 x hx))
+      (v := χ.toUnitHom (Units.mk0 y hy)) (by simpa using hxy)
 
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]
@@ -386,5 +404,14 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
   · rw [pow_apply' _ hn, pow_apply' _ hn, map_pow, h]
 
 end Transport
+
+/-- A nontrivial character on a finite monoid sums to zero when the target admits
+right cancellation by nonzero elements. -/
+theorem sum_eq_zero_of_ne_one_of_isRightCancelMulZero {R T : Type*} [CommMonoid R] [Fintype R]
+    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar R T} (hχ : χ ≠ 1) :
+    ∑ x, χ x = 0 := by
+  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+  apply eq_zero_of_mul_eq_self_left hu
+  simpa only [Finset.mul_sum, ← map_mul] using u.mulLeft_bijective.sum_comp χ
 
 end MulChar

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
@@ -36,6 +36,9 @@ local rings is irreducible.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
   abelian schemes over `Spec K` and the category of abelian varieties over `K`; both categories
   have the homomorphisms of the underlying group schemes as morphisms.
+* `AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero`: the structure
+  morphism of an abelian variety is invertible exactly when its relative dimension at the closed
+  point of `Spec K` is zero.
 
 ## References
 
@@ -248,6 +251,16 @@ its unit. -/
 lemma grpMk_ofAbelianVariety_toOver (A : AbelianVariety K) :
     Grp.mk (AbelianScheme.ofAbelianVariety A).toOver = Grp.mk A.toOver :=
   (rfl)
+
+/-- The structure morphism of an abelian variety `A` is an isomorphism exactly when the
+relative dimension of its associated abelian scheme at the closed point of `Spec K` is zero. -/
+lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVariety K) :
+    IsIso A.toOver.hom ↔
+      (AbelianScheme.ofAbelianVariety A).relativeDimension (IsLocalRing.closedPoint K) = 0 := by
+  rw [← AbelianScheme.ofAbelianVariety_toOver A,
+    ← AbelianScheme.isIso_zeroSection_iff_isIso_hom, AbelianScheme.isIso_zeroSection_iff]
+  exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
+    (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
 end AbelianVariety
 

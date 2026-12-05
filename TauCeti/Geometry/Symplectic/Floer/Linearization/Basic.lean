@@ -21,9 +21,10 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
-(`floerZerothOrder_add_sum_mul`) and `Cⁿ` in `(z, y)` when `J` is `Cⁿ` and the
-Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We differentiate it along
-jointly `C²` families of maps and Hamiltonians and differentiable families of endomorphisms.
+(`floerZerothOrder_add_apply`, `floerZerothOrder_add_sum_mul`) and `Cⁿ` in `(z, y)` when `J`
+is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We
+differentiate it along jointly `C²` families of maps and Hamiltonians and differentiable
+families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
 independent parameter variations of `K` and `J`. Domain dependence of the coefficients is
 allowed; the derivative is at a fixed domain point. Along a line `J + q Y` of endomorphism fields
@@ -125,7 +126,7 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] {D : (ℝ × ℝ → E) → ℝ × ℝ → F} {S : Set (ℝ × ℝ)}
     {w : ℝ × ℝ → ℝ} (hw : ∀ z, 0 ≤ w z) {K : Set (ℝ × ℝ)} (hK : IsCompact K) {f : ℝ × ℝ → ℝ}
     (hfK : ∀ z ∈ S, fderiv ℝ f z ≠ 0 → z ∈ K) {b : ℝ × ℝ → ℝ}
-    {M B Λ : ℝ} (hM : ∀ z ∈ K, ‖fderiv ℝ f z‖ ≤ M) (hB : ∀ z ∈ K, b z ≤ B) (hΛ₀ : 0 ≤ Λ)
+    {M B Λ : ℝ} (hM : ∀ z ∈ K, ‖fderiv ℝ f z‖ ≤ M) (hB : ∀ z ∈ K, b z ≤ B)
     (hΛ : ∀ z ∈ K, w z ≤ Λ) {ξ : ℝ × ℝ → E} (hξ : Continuous ξ)
     (hD : ∀ z ∈ S, ∀ M' B' : ℝ, ‖fderiv ℝ f z‖ ≤ M' → b z ≤ B' →
       ‖D (fun w ↦ f w • ξ w) z‖ ^ 2 ≤
@@ -142,11 +143,15 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
         refine integral_mono hfξi ((hξi.const_mul 2).add (hind.const_mul _)) fun z ↦ ?_
         have hind₀ : 0 ≤ K.indicator (fun z ↦ ‖ξ z‖ ^ 2) z :=
           indicator_nonneg (fun _ _ ↦ sq_nonneg _) z
+        have hΛind : 0 ≤ Λ * K.indicator (fun z ↦ ‖ξ z‖ ^ 2) z := by
+          by_cases hzK : z ∈ K
+          · exact mul_nonneg ((hw z).trans (hΛ z hzK)) hind₀
+          · simp [indicator_of_notMem hzK]
         by_cases hzS : z ∈ S
         · by_cases hz : fderiv ℝ f z = 0
           · have h := hD z hzS 0 (b z) (by simp [hz]) le_rfl
             simp only [zero_mul, zero_pow two_ne_zero, mul_zero, add_zero] at h
-            nlinarith [mul_nonneg (mul_nonneg (sq_nonneg c) hΛ₀) hind₀,
+            nlinarith [mul_nonneg (sq_nonneg c) hΛind,
               mul_le_mul_of_nonneg_left h (hw z)]
           · have hzK := hfK z hzS hz
             have h := hD z hzS M B (hM z hzK) (hB z hzK)
@@ -154,8 +159,7 @@ theorem integral_mul_norm_fun_smul_sq_le {E F : Type*} [NormedAddCommGroup E]
             nlinarith [mul_le_mul_of_nonneg_left h (hw z), mul_le_mul_of_nonneg_right (hΛ z hzK)
               (mul_nonneg (sq_nonneg c) (sq_nonneg ‖ξ z‖))]
         · rw [hD₀ z hzS, norm_zero, zero_pow two_ne_zero, mul_zero]
-          have := hw z
-          positivity
+          nlinarith [mul_nonneg (hw z) (sq_nonneg ‖D ξ z‖), mul_nonneg (sq_nonneg c) hΛind]
     _ = _ := by
         rw [integral_add (hξi.const_mul 2) (hind.const_mul _), integral_const_mul,
           integral_const_mul, integral_indicator hK.measurableSet]
@@ -259,6 +263,21 @@ theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
   rw [floerOperator_def, floerZerothOrder_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
     map_sub]
   abel
+
+/-- **The zeroth-order term of a varied Hamiltonian.** Where `K_s(z)` and `δK(z)` are
+differentiable, the zeroth-order term `-X_{K_s} - J X_{K_t}` of the Floer operator of
+`(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian vector field of `δK(z)`. -/
+theorem floerZerothOrder_add_apply (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ) {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V}
+    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : DifferentiableAt ℝ (δK z) y) :
+    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
+      ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
+  have h : ω.hamiltonianVectorField (fun y ↦ Ks z y + δK z y) y =
+      ω.hamiltonianVectorField (Ks z) y + ω.hamiltonianVectorField (δK z) y :=
+    ω.hamiltonianVectorField_add hKs hδK
+  simp only [floerZerothOrder_def, h]
+  abel
+
 
 /-- **The zeroth-order term of the Floer operator is affine in `K_s`.** If `K_s(z)` and the
 variations `δKᵢ(z)` are differentiable at `y`, then the zeroth-order term
@@ -909,7 +928,7 @@ theorem exists_integral_norm_floerLinearization_smul_sq_le_of_tsupport_subset
     (D := ω.floerLinearization J Ks Kt u) (S := Set.univ) (w := fun _ ↦ 1)
     (b := fun z ↦ ‖J z (u z)‖) (fun _ ↦ zero_le_one) hK
     (fun z _ h ↦ by_contra fun hz ↦ h (hβK z hz)) (fun z hz ↦ (hM z hz).trans (le_max_left _ _))
-    (fun z hz ↦ (hB z hz).trans (le_max_left _ _)) zero_le_one (fun _ _ ↦ le_rfl) hξ.continuous
+    (fun z hz ↦ (hB z hz).trans (le_max_left _ _)) (fun _ _ ↦ le_rfl) hξ.continuous
     (fun z _ _ _ hM' hB' ↦ ω.norm_floerLinearization_fun_smul_sq_le J Ks Kt u ξ
       (hβ.differentiable one_ne_zero z) (hξ.differentiable one_ne_zero z)
       (abs_le.2 ⟨by linarith [(hβ1 z).1], (hβ1 z).2⟩) hM' hB')

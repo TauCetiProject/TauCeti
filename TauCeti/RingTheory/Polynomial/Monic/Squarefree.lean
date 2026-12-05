@@ -9,12 +9,13 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Data.Set.Card
+public import TauCeti.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Algebra.Squarefree
-import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # Counting squarefree monic polynomials over a finite field
@@ -41,6 +42,8 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 * `Polynomial.monicSquarefreePolysOfDegree R n`: the monic squarefree polynomials of degree `n`.
 * `Polynomial.sqMulSquarefreeEquiv n`: the monic polynomials of degree `n` as the products
   `e ^ 2 * d` with `e` monic of degree `j ≤ n / 2` and `d` monic squarefree of degree `n - 2 * j`.
+* `TauCeti.Polynomial.squarefreeEquivUnitsProdMonic p`: over a field, the squarefree polynomials
+  whose degree satisfies `p` as the products `C u * h` with `u` a unit and `h` monic squarefree.
 
 ## Main results
 
@@ -50,11 +53,16 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
 * `Polynomial.monicSquarefreePolysOfDegree_zero`, `Polynomial.monicSquarefreePolysOfDegree_one`:
   in degree zero only `1` is monic squarefree, and over a domain every monic linear polynomial is
   squarefree.
+* `TauCeti.Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree`: over a finite field, for a
+  multiplicative weight `w`, the sum of `w` over the monic polynomials of degree `n` is
+  `∑_{j ≤ n/2} (∑_{deg e = j} w(e) ^ 2) (∑_{deg d = n - 2j} w(d))`, with `d` monic squarefree.
 * `Polynomial.sum_pow_mul_ncard_monicSquarefreePolysOfDegree`: over a finite field,
-  `∑_{j ≤ n/2} q ^ j * s_{n - 2j} = q ^ n`.
+  `∑_{j ≤ n/2} q ^ j * s_{n - 2j} = q ^ n`, the case `w = 1`.
 * `Polynomial.ncard_monicSquarefreePolysOfDegree`: over a finite field,
   `s_n = q ^ n - q ^ (n - 1)` for `n ≥ 2`; `Polynomial.ncard_monicSquarefreePolysOfDegree_one`
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
+* `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
+  squarefree polynomials of degree `n`, monic or not.
 -/
 
 public section
@@ -190,6 +198,34 @@ section FiniteField
 
 variable (K : Type*) [Field K] [Finite K]
 
+variable {K} in
+open Finset in
+/-- **The weighted square times squarefree decomposition.** For a multiplicative weight `w` on
+`K[X]`, the sum of `w` over the monic polynomials of degree `n` is
+`∑_{j ≤ n/2} (∑_{deg e = j} w(e) ^ 2) (∑_{deg d = n - 2j} w(d))`, with `e` running over the monic
+polynomials and `d` over the monic squarefree polynomials of the given degrees: each monic
+polynomial is uniquely `e ^ 2 * d` (`Polynomial.sqMulSquarefreeEquiv`). -/
+theorem _root_.TauCeti.Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree {M : Type*}
+    [Semiring M] (w : K[X] →* M) (n : ℕ) :
+    ∑ g ∈ (finite_setOf_monic_natDegree_eq K n).toFinset, w g =
+      ∑ j ∈ range (n / 2 + 1), (∑ e ∈ (finite_setOf_monic_natDegree_eq K j).toFinset, w e ^ 2) *
+        ∑ d ∈ (finite_monicSquarefreePolysOfDegree K (n - 2 * j)).toFinset, w d := by
+  -- Pass to sums over the subtypes on both sides of `sqMulSquarefreeEquiv n`.
+  let (m : ℕ) : Fintype {g : K[X] // g.Monic ∧ g.natDegree = m} := .ofFinite _
+  let (m : ℕ) : Fintype (monicSquarefreePolysOfDegree K m) := .ofFinite _
+  rw [sum_subtype (p := fun g : K[X] ↦ g.Monic ∧ g.natDegree = n) _
+      fun _ ↦ Set.Finite.mem_toFinset _,
+    ← Fintype.sum_equiv (sqMulSquarefreeEquiv n) (fun x ↦ w (sqMulSquarefreeEquiv n x : K[X]))
+      (fun g : {g : K[X] // g.Monic ∧ g.natDegree = n} ↦ w (g : K[X])) fun _ ↦ rfl,
+    Fintype.sum_sigma, ← Fin.sum_univ_eq_sum_range]
+  refine Fintype.sum_congr _ _ fun j ↦ ?_
+  rw [Fintype.sum_prod_type, sum_subtype (p := fun g : K[X] ↦ g.Monic ∧ g.natDegree = j) _
+      fun _ ↦ Set.Finite.mem_toFinset _,
+    sum_subtype (p := (· ∈ monicSquarefreePolysOfDegree K (n - 2 * j))) _
+      fun _ ↦ Set.Finite.mem_toFinset _, sum_mul_sum]
+  · simp [map_mul, map_pow]
+  all_goals infer_instance
+
 /-- **The square times squarefree count.** Over a finite field `K` with `q` elements, with `s_m`
 the number of monic squarefree polynomials of degree `m`,
 `∑_{0 ≤ j ≤ n/2} q ^ j * s_{n - 2j} = q ^ n`: each monic polynomial of degree `n` is uniquely
@@ -197,14 +233,10 @@ the number of monic squarefree polynomials of degree `m`,
 theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
-  have := Nat.card_congr (sqMulSquarefreeEquiv (R := K) n)
-  rw [Nat.card_sigma, ← Set.coe_ofPred, Nat.card_coe_set_eq,
-    ncard_setOf_monic_natDegree_eq] at this
-  rw [← this, ← Fin.sum_univ_eq_sum_range
-    (fun j => Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard)]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Nat.card_prod, ← Set.coe_ofPred, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
-    ncard_setOf_monic_natDegree_eq]
+  have h := TauCeti.Polynomial.sum_monic_natDegree_eq_sum_mul_sum_squarefree (1 : K[X] →* ℕ) n
+  simp only [MonoidHom.one_apply, one_pow, Finset.sum_const, smul_eq_mul, mul_one,
+    ← Set.ncard_eq_toFinset_card, ncard_setOf_monic_natDegree_eq] at h
+  exact h.symm
 
 /-- **Count of squarefree monic polynomials over a finite field.** Over a finite field with `q`
 elements there are `q ^ n - q ^ (n - 1)` monic squarefree polynomials of each degree `n ≥ 2`. -/
@@ -224,6 +256,76 @@ theorem ncard_monicSquarefreePolysOfDegree {n : ℕ} (hn : 2 ≤ n) :
   rw [htail, pow_zero, one_mul, Nat.mul_zero, Nat.sub_zero] at h
   rw [show m + 2 - 1 = m + 1 by omega]
   omega
+
+omit [Finite K] in
+variable {K} in
+/-- **Normalizing squarefree polynomials.** Over a field, a squarefree polynomial `g` whose degree
+satisfies `p` is uniquely `C u * h` with `u` a unit and `h` monic squarefree of the same degree:
+`u` is the leading coefficient of `g` and `h = C u⁻¹ * g`. -/
+noncomputable def _root_.TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (p : ℕ → Prop) :
+    {g : K[X] // Squarefree g ∧ p g.natDegree} ≃
+      Kˣ × {h : K[X] // h.Monic ∧ Squarefree h ∧ p h.natDegree} where
+  toFun g :=
+    have hc : g.val.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr g.property.1.ne_zero
+    (Units.mk0 _ hc, ⟨C g.val.leadingCoeff⁻¹ * g.val,
+      monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
+      (associated_unit_mul_right _ _ (isUnit_C.mpr (inv_ne_zero hc).isUnit)).squarefree_iff.mp
+        g.property.1,
+      (natDegree_C_mul (inv_ne_zero hc)).symm ▸ g.property.2⟩)
+  invFun x := ⟨C (x.fst : K) * x.snd.val,
+    (associated_unit_mul_right _ _ (isUnit_C.mpr x.fst.isUnit)).squarefree_iff.mp
+      x.snd.property.2.1,
+    (natDegree_C_mul x.fst.ne_zero).symm ▸ x.snd.property.2.2⟩
+  left_inv := by
+    rintro ⟨g, hg, -⟩
+    ext1
+    simp [← mul_assoc, ← C_mul, leadingCoeff_ne_zero.mpr hg.ne_zero]
+  right_inv := by
+    rintro ⟨u, h, hm, -, -⟩
+    ext1
+    · ext1
+      simp [hm.leadingCoeff]
+    · ext1
+      simp [hm.leadingCoeff, ← mul_assoc, ← C_mul]
+
+omit [Finite K] in
+variable {K} in
+/-- The unit attached to a squarefree polynomial by
+`TauCeti.Polynomial.squarefreeEquivUnitsProdMonic` is its leading coefficient. -/
+@[simp]
+theorem _root_.TauCeti.Polynomial.coe_squarefreeEquivUnitsProdMonic_apply_fst {p : ℕ → Prop}
+    (g : {g : K[X] // Squarefree g ∧ p g.natDegree}) :
+    ((TauCeti.Polynomial.squarefreeEquivUnitsProdMonic p g).fst : K) = g.val.leadingCoeff := (rfl)
+
+omit [Finite K] in
+variable {K} in
+/-- The monic polynomial attached to a squarefree polynomial `g` by
+`TauCeti.Polynomial.squarefreeEquivUnitsProdMonic` is `C g.leadingCoeff⁻¹ * g`. -/
+@[simp]
+theorem _root_.TauCeti.Polynomial.coe_squarefreeEquivUnitsProdMonic_apply_snd {p : ℕ → Prop}
+    (g : {g : K[X] // Squarefree g ∧ p g.natDegree}) :
+    ((TauCeti.Polynomial.squarefreeEquivUnitsProdMonic p g).snd : K[X]) =
+      C g.val.leadingCoeff⁻¹ * g.val := (rfl)
+
+omit [Finite K] in
+variable {K} in
+/-- The inverse of `TauCeti.Polynomial.squarefreeEquivUnitsProdMonic` multiplies the monic
+polynomial by the unit. -/
+@[simp]
+theorem _root_.TauCeti.Polynomial.coe_squarefreeEquivUnitsProdMonic_symm_apply {p : ℕ → Prop}
+    (x : Kˣ × {h : K[X] // h.Monic ∧ Squarefree h ∧ p h.natDegree}) :
+    ((TauCeti.Polynomial.squarefreeEquivUnitsProdMonic p).symm x : K[X]) =
+      C (x.fst : K) * x.snd := (rfl)
+
+omit [Finite K] in
+/-- **Count of squarefree polynomials of a given degree.** A squarefree polynomial of degree `n`
+over a field is a unique nonzero constant times a monic squarefree one. Over a finite field with
+`q` elements there are therefore `(q - 1) s_n` of them, where `s_n` counts the monic ones. -/
+theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
+    {g : K[X] | Squarefree g ∧ g.natDegree = n}.ncard =
+      (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
+  rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
+  exact Nat.card_congr (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n))
 
 end FiniteField
 

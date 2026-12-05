@@ -96,7 +96,7 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)}
-  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V}
+  {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {U : Set (ℝ × ℝ)} {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V}
   {A' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V} {w b : ℝ × ℝ → V}
   {B C : ℝ} {K K' L M N : ℝ≥0}
 
@@ -162,13 +162,15 @@ private theorem norm_linearization_sub_apply_le (hbB : ∀ z, ‖b z‖ ≤ B)
 /-- **The linearization of the quasilinear section is Lipschitz in the base point.** Let `b` be
 bounded by `B`, let `A` be bounded and `K`-Lipschitz in the value `y` uniformly in `z`, let `A'`
 be bounded by `K'` and `M`-Lipschitz in `y`, and let `G'` be bounded and `N`-Lipschitz in `y`, all
-three continuous in `(z, y)`. Then the linearizations of the quasilinear section at two points
-`x₀`, `x₁` of `X` satisfy
+three continuous in `(z, y)` on `U × V`. Then the linearizations of the quasilinear section at two
+points `x₀`, `x₁` of `X` satisfy
 `‖D_{x₀} - D_{x₁}‖ ≤ ‖e‖ (K + K' + M B + N + M ‖e‖ ‖x₁‖) ‖x₀ - x₁‖`, with `e` the continuous
 representatives of the values. The functions `A'` and `G'` need not be the derivatives of `A` and
 `G`. -/
-theorem norm_quasilinearLinearization_sub_le (hAc : Continuous (Function.uncurry A))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+theorem norm_quasilinearLinearization_sub_le (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hAL : ∀ z, LipschitzWith K (A z)) (hA'K : ∀ z y, ‖A' z y‖ ≤ K')
     (hA'L : ∀ z, LipschitzWith M (A' z)) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
@@ -185,8 +187,8 @@ theorem norm_quasilinearLinearization_sub_le (hAc : Continuous (Function.uncurry
     (by positivity) (by positivity) (by positivity) ?_).trans_eq ?_
   · filter_upwards [Lp.coeFn_sub (quasilinearLinearization e A A' G' w b x₀ h)
         (quasilinearLinearization e A A' G' w b x₁ h),
-      quasilinearLinearization_apply_ae hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ h,
-      quasilinearLinearization_apply_ae hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₁ h,
+      quasilinearLinearization_apply_ae hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₀ h,
+      quasilinearLinearization_apply_ae hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K x₁ h,
       Lp.coeFn_sub (x₀ : Lp (V × V × V) p μ) x₁] with z e₁ e₂ e₃ e₄
     rw [e₁, Pi.sub_apply, e₂, e₃]
     exact norm_linearization_sub_apply_le hbB hAL hA'K hA'L hG'L z
@@ -203,8 +205,9 @@ linearization `D₀` of the quasilinear section at `0`. At every `x ∈ X` with
 of norm at most `2 ‖Q‖`. When `D_x` is the derivative of the section, this makes every zero in that
 ball a regular zero. -/
 theorem exists_rightInverse_quasilinearLinearization_of_mul_norm_le [CompleteSpace V]
-    (hAc : Continuous (Function.uncurry A)) (hA'c : Continuous (Function.uncurry A'))
-    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w μ)
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
     (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
     (hAL : ∀ z, LipschitzWith K (A z)) (hA'K : ∀ z y, ‖A' z y‖ ≤ K')
     (hA'L : ∀ z, LipschitzWith M (A' z)) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
@@ -214,16 +217,12 @@ theorem exists_rightInverse_quasilinearLinearization_of_mul_norm_le [CompleteSpa
     ∃ Q' : Lp V p μ →L[ℝ] X,
       (quasilinearLinearization e A A' G' w b x).comp Q' = ContinuousLinearMap.id ℝ _ ∧
         ‖Q'‖ ≤ 2 * ‖Q‖ := by
-  refine (quasilinearLinearization e A A' G' w b x).exists_rightInverse_of_norm_comp_sub_id_le_half
-    Q ?_
-  -- `D_x Q - id = (D_x - D₀) Q`, and `‖D_x - D₀‖ ≤ ‖e‖ (K + K' + M B + N) ‖x‖`.
-  have hd := norm_quasilinearLinearization_sub_le (e := e) hAc hA'c hG'c hw hb hbB hAC hAL hA'K
+  -- `‖D_x - D₀‖ ≤ ‖e‖ (K + K' + M B + N) ‖x‖`.
+  have hd := norm_quasilinearLinearization_sub_le (e := e) hU hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
   rw [norm_zero, mul_zero, add_zero, sub_zero] at hd
-  rw [← hQ, ← ContinuousLinearMap.sub_comp]
-  calc _ ≤ ‖quasilinearLinearization e A A' G' w b x - quasilinearLinearization e A A' G' w b 0‖ *
-        ‖Q‖ := ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
+  refine ContinuousLinearMap.exists_rightInverse_of_norm_sub_mul_le_half hQ _ ?_
+  calc _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
     _ = 2 * ‖Q‖ * (‖e‖ * (K + K' + M * B + N)) * ‖x‖ / 2 := by ring
     _ ≤ 1 / 2 := by gcongr
 
@@ -234,8 +233,10 @@ the value with bounded, Lipschitz derivatives `A'` and `G'`, the map `x ↦ c + 
 the linearization `D_x` at every `x`, and `D_x` is within `‖e‖ (2 K + M B + N) ‖x‖` of `D₀`. -/
 private theorem hasFDerivAt_add_quasilinearSection_and_norm_sub_le
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
@@ -247,27 +248,29 @@ private theorem hasFDerivAt_add_quasilinearSection_and_norm_sub_le
       ‖e‖ * (2 * K + M * B + N) * ‖x‖ := by
   have hAL (z : ℝ × ℝ) : LipschitzWith K (A z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hA z) (hA'K z)
-  have hS := hasStrictFDerivAt_quasilinearSection he hAc hGc hA'c hG'c hw hb hbB hAC hA hA'K
+  have hS := hasStrictFDerivAt_quasilinearSection he hU hAc hGc hA'c hG'c hw hb hbB hAC hA hA'K
     (LipschitzWith.uniformEquicontinuous A' M hA'L) hG hG'K
     (LipschitzWith.uniformEquicontinuous G' N hG'L)
   refine ⟨fun x ↦ (hS x).hasFDerivAt.const_add c, fun x ↦ ?_⟩
-  simpa [two_mul] using norm_quasilinearLinearization_sub_le hAc hA'c hG'c hw hb hbB hAC hAL hA'K
+  simpa [two_mul] using norm_quasilinearLinearization_sub_le hU hAc hA'c hG'c hw hb hbB hAC hAL hA'K
     hA'L hG'K hG'L x 0
 
 /-- **Zeros of a quasilinear section near an approximate solution.** Let `e` give continuous
 representatives of the values of the elements of a complete space `X` of jets, and let `b` be
-bounded by `B`. Let the coefficients `A` and `G` be continuous in `(z, y)`, with `A` bounded, and
-differentiable in the value `y` with derivatives `A'` and `G'` continuous in `(z, y)`, `A'` bounded
-by `K` and `M`-Lipschitz in `y`, `G'` bounded and `N`-Lipschitz in `y`, uniformly in `z`. Let `Q`
-be a right inverse of the linearization `D₀` of the quasilinear section `S` at `0`, and let
-`c ∈ Lᵖ` satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)`. Then there is a zero `x` of
-`c + S` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`. For `b = ∂t w` and `c = F(w)`, the defect of an
-approximate solution `w`, the map `w + ξ` with `ξ` the value of `x` solves `F(w + ξ) = 0`
-weakly. -/
+bounded by `B`. Let the coefficients `A` and `G` be continuous in `(z, y)` on `U × V`, with `A`
+bounded, and differentiable in the value `y` with derivatives `A'` and `G'` continuous in `(z, y)`
+on `U × V`, `A'` bounded by `K` and `M`-Lipschitz in `y`, `G'` bounded and `N`-Lipschitz in `y`,
+uniformly in `z`. Let `Q` be a right inverse of the linearization `D₀` of the quasilinear section
+`S` at `0`, and let `c ∈ Lᵖ` satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)`. Then there
+is a zero `x` of `c + S` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`. For `b = ∂t w` and `c = F(w)`,
+the defect of an approximate solution `w`, the map `w + ξ` with `ξ` the value of `x` solves
+`F(w + ξ) = 0` weakly. -/
 theorem exists_mem_range_norm_le_add_quasilinearSection_eq_zero [CompleteSpace X]
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
@@ -277,7 +280,7 @@ theorem exists_mem_range_norm_le_add_quasilinearSection_eq_zero [CompleteSpace X
     {c : Lp V p μ} (hc : 2 * ‖Q‖ ^ 2 * (‖e‖ * (2 * K + M * B + N)) * ‖c‖ < 1) :
     ∃ x ∈ range Q, ‖x‖ ≤ 2 * ‖Q‖ * ‖c‖ ∧ c + quasilinearSection e A G w b x = 0 := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
-  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
     hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
   obtain ⟨x, hxQ, hx, hxc⟩ := exists_mem_range_norm_le_apply_eq_zero_of_norm_hasFDerivWithin_sub_le
@@ -295,8 +298,10 @@ two zeros of `c + S` in the range of the right inverse `Q` of `D₀`, both of no
 `‖Q‖ Λ r < 1`, where `Λ = ‖e‖ (2 K + M B + N)`, coincide. -/
 theorem eq_of_add_quasilinearSection_eq_zero
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
@@ -308,7 +313,7 @@ theorem eq_of_add_quasilinearSection_eq_zero
     (hxc : c + quasilinearSection e A G w b x = 0) (hyQ : y ∈ range Q)
     (hyc : c + quasilinearSection e A G w b y = 0) : x = y := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
-  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
     hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
   exact eq_of_apply_eq_zero_of_norm_hasFDerivWithin_sub_le
@@ -330,8 +335,10 @@ of `Q`: when `Q` is a right inverse of `D₀`, `x - Q (D₀ x)` is the component
 of `D₀`, and for `‖Q‖ Λ r < 1` it determines the zero. -/
 theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
@@ -343,7 +350,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
       ‖(x - Q (quasilinearLinearization e A A' G' w b 0 x)) -
         (y - Q (quasilinearLinearization e A A' G' w b 0 y))‖ := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
-  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
     hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_apply_eq_zero
@@ -362,8 +369,10 @@ complete, let `Q` be a right inverse of the linearization `D₀` of the quasilin
 `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero`, in the range of `Q`. -/
 theorem exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq [CompleteSpace X]
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
-    (hAc : Continuous (Function.uncurry A)) (hGc : Continuous (Function.uncurry G))
-    (hA'c : Continuous (Function.uncurry A')) (hG'c : Continuous (Function.uncurry G'))
+    (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
+    (hGc : ContinuousOn (Function.uncurry G) (U ×ˢ univ))
+    (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
+    (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ))
     (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B)
     (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA : ∀ z y, HasFDerivAt (A z) (A' z y) y)
     (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hA'L : ∀ z, LipschitzWith M (A' z))
@@ -376,7 +385,7 @@ theorem exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq [Comp
     ∃ x, ‖x - k‖ ≤ ρ ∧ c + quasilinearSection e A G w b x = 0 ∧
       x - Q (quasilinearLinearization e A A' G' w b 0 x) = k := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hbB 0)
-  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hAc hGc hA'c hG'c hw
+  obtain ⟨hf, hf'⟩ := hasFDerivAt_add_quasilinearSection_and_norm_sub_le he hU hAc hGc hA'c hG'c hw
     hb hbB hAC hA hA'K hA'L hG hG'K hG'L c
   obtain ⟨Λ, hΛ⟩ : ∃ Λ : ℝ≥0, (Λ : ℝ) = ‖e‖ * (2 * K + M * B + N) := ⟨⟨_, by positivity⟩, rfl⟩
   exact exists_norm_sub_le_apply_eq_zero_and_sub_apply_eq

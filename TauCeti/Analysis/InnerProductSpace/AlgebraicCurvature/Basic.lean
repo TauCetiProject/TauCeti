@@ -676,7 +676,7 @@ theorem ricci_compContinuousLinearMap_linearIsometryEquiv {W : Type*} [NormedAdd
     LinearMap.ext₂ fun x y ↦ by
       simp only [ricciSlice_apply, LinearMap.compl₁₂_apply, compContinuousLinearMap_apply_vec,
         LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [ricci_apply, ricci_apply, h, LinearMap.BilinMap.metricTrace_compl₁₂_linearIsometryEquiv]
 
 /-- The scalar contraction of a four-tensor: the metric trace of its Ricci contraction. -/
@@ -702,7 +702,7 @@ theorem scalar_compContinuousLinearMap_linearIsometryEquiv {W : Type*} [NormedAd
       (ricci r).compl₁₂ e.toLinearEquiv.toLinearMap e.toLinearEquiv.toLinearMap :=
     LinearMap.ext₂ fun u v ↦ by
       rw [ricci_compContinuousLinearMap_linearIsometryEquiv, LinearMap.compl₁₂_apply,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv]
   rw [scalar_apply, scalar_apply, h, LinearMap.BilinMap.metricTrace_compl₁₂_linearIsometryEquiv]
 
 /-- The Ricci contraction of the Kulkarni–Nomizu product of `h` with the inner product:
@@ -989,7 +989,10 @@ theorem curvatureAction_kulkarniNomizu_innerₗ {h k : BilinForm ℝ V} (hh : h.
   have h2 : (∑ p, ∑ q, k (b p) (b q) * ⟪b p, b q⟫_ℝ) = LinearMap.BilinMap.metricTrace k := by
     simp only [orthonormal_iff_ite.mp b.orthonormal, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, LinearMap.BilinMap.metricTrace_eq_sum k b]
-  rw [hexp, h2, h3, h4, ← LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd b hh]
+  have htrace : LinearMap.trace ℝ V (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
+      ∑ p, ∑ q, h (b p) (b q) * k (b p) (b q) :=
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b k hh
+  rw [hexp, h2, h3, h4, ← htrace]
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     innerₗ_apply_apply, smul_eq_mul, H, K]
   ring

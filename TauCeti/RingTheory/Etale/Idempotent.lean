@@ -80,7 +80,8 @@ instance prod {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra R A] 
   have : Algebra.Etale R (ULift.{w} A) := .of_equiv ULift.algEquiv.symm
   have : Algebra.Etale R (ULift.{v} B) := .of_equiv ULift.algEquiv.symm
   have : Algebra.Etale R (ULift.{w} A × ULift.{v} B) := prod_of_univ
-  exact .of_equiv (AlgEquiv.prodCongr ULift.algEquiv ULift.algEquiv)
+  exact .of_equiv (A := ULift.{w} A × ULift.{v} B)
+    (.ofCommutes (ULift.ringEquiv.prodCongr ULift.ringEquiv) fun _ ↦ rfl)
 
 /-- The quotient of an étale algebra by an idempotent is étale: it is the localization away from
 the complementary idempotent. -/

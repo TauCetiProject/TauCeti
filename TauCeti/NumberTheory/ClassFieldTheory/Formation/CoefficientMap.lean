@@ -177,7 +177,7 @@ theorem NormalLayer.conjugateCohomologyIso_hom_comp_map_repMap (L : NormalLayer 
   refine groupCohomology.map_congr rfl (LinearMap.ext fun x ↦ Subtype.ext ?_) n
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
     Rep.resMap_hom_toLinearMap, LinearMap.coe_comp, Representation.IntertwiningMap.coe_toLinearMap,
-    Function.comp_apply, Rep.hom_ofHom, LinearEquiv.coe_coe]
+    Function.comp_apply, Rep.hom_ofHom, LinearEquiv.coe_toLinearMap]
   exact (((L.conjugate g).repMap_hom_apply_coe φ _).trans
     (congrArg φ.hom (L.conjugateCoefficientEquiv_apply_coe F g x))).trans
     ((Rep.hom_comm_apply φ g (x : F.toRep.V)).trans

@@ -60,16 +60,20 @@ theorem jetSize_le {c b : ℝ} {j : ℕ} (hj : (j : ℝ) ≤ b ^ 2) :
   rw [jetSize_def, mul_add]
   linarith
 
+/-- The jet size is at most `25 j log b` for orders `j ≤ b²` when the logarithmic scale
+is at most `23 log b`. -/
+theorem jetSize_le_twentyFive_mul_log {c b : ℝ} {j : ℕ} (hj : (j : ℝ) ≤ b ^ 2)
+    (hc : c ≤ 23 * log b) : jetSize c j ≤ 25 * j * log b := by
+  linarith only [jetSize_le (c := c) hj, mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg j)]
+
 /-- Bounds for the jet size for orders `j ≤ b²` when the logarithmic scale is between
 `20 log b` and `23 log b`. -/
 theorem jetSize_mem_Icc {c b : ℝ} {j : ℕ} (hj : (j : ℝ) ≤ b ^ 2)
     (hc₁ : 20 * log b ≤ c) (hc₂ : c ≤ 23 * log b) :
     jetSize c j ∈ Icc (20 * j * log b) (25 * j * log b) := by
-  have hj₀ : (0 : ℝ) ≤ j := Nat.cast_nonneg _
-  refine ⟨?_, (jetSize_le hj).trans ?_⟩
-  · rw [jetSize_def]
-    linarith [log_natCast_nonneg (j !), mul_le_mul_of_nonneg_left hc₁ hj₀]
-  · linarith [mul_le_mul_of_nonneg_left hc₂ hj₀]
+  refine ⟨?_, jetSize_le_twentyFive_mul_log hj hc₂⟩
+  rw [jetSize_def]
+  linarith [log_natCast_nonneg (j !), mul_le_mul_of_nonneg_left hc₁ (Nat.cast_nonneg j)]
 
 /-- The size remaining after subtracting a prime sum bounded by `j * l` is at least
 `j * (c - l)`. There is no restriction on the order of the jet. -/
@@ -127,10 +131,9 @@ theorem directionAmount_le {ι : Type*} {s : Finset ι} {κ : ι → ℕ} {c b :
         · have h₁ : (1 : ℝ) ≤ κ i := by exact_mod_cast Nat.pos_of_ne_zero hj
           have hb := h₁.trans (hκ i hi)
           exact (hκ i hi).trans (by nlinarith)
-      have hsize := jetSize_le (c := c) hj
+      have hsize := (sub_le_self _ (hP i hi)).trans (jetSize_le_twentyFive_mul_log hj hc)
       have hlog25 : 0 ≤ 25 * log b := by positivity
-      linarith [mul_le_mul_of_nonneg_left hc (Nat.cast_nonneg (κ i)),
-        mul_le_mul_of_nonneg_right (hκ i hi) hlog25, hP i hi]
+      linarith only [hsize, mul_le_mul_of_nonneg_right (hκ i hi) hlog25]
     _ = _ := by rw [sum_const, nsmul_eq_mul]; ring
 
 /-- Suppose `b` is nonnegative, `c - l` is at least both `0` and `log b`, and each prime sum

@@ -636,7 +636,7 @@ theorem val_subgroupOfCartanHomeomorphOfIsClosed_apply
 theorem val_subgroupOfCartanHomeomorphOfIsClosed_symm_apply_fst (g : H) :
     ((((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin).symm g).1 : H) : GL n 𝕜) =
       Unitary.toUnits (g : GL n 𝕜).polarUnitary := by
-  simp [subgroupOfCartanHomeomorphOfIsClosed, ContinuousMulEquiv.toHomeomorph_eq_coe]
+  simp [subgroupOfCartanHomeomorphOfIsClosed, ContinuousMulEquiv.symm_toHomeomorph]
 
 /-- The Hermitian factor of the Cartan decomposition of `g ∈ H`, with compact factor a subgroup of
 `H`, is the logarithm of `√(gᴴ g)`. -/

@@ -262,7 +262,7 @@ theorem verticalReflectHom_comp {n m p : ℕ}
   apply LinearMap.ext_basis (diagBasis X Y) (diagBasis Y Z)
   intro x y
   simp only [reflectAfter, reflectBefore, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
-    LinearMap.flip_apply, Linear.comp_apply, Linear.leftComp_apply, LinearEquiv.coe_coe]
+    LinearMap.flip_apply, Linear.comp_apply, Linear.leftComp_apply, LinearEquiv.coe_toLinearMap]
   rw [diagBasis_eq_linearize_map, diagBasis_eq_linearize_map, ← Functor.map_comp]
   -- Compare the two reflected stacks before linearizing.
   rw [verticalReflectHom_linearize_map, verticalReflectHom_linearize_map,

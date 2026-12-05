@@ -184,7 +184,7 @@ theorem sphereIntegral_eq_of_normalizationClass_eq_of_lt {i : ι}
     (hi : ¬ ∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) :
     sphereIntegral σ.val (u ⟨i, e i OnePoint.infty⟩)
         (map ((u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp
-          ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) =
+          (e i).toHomeomorph.toContinuousMap) rfl ⟦riemannSphereSquare⟧) =
       sphereIntegral σ.val (v OnePoint.infty) (map v rfl ⟦riemannSphereSquare⟧) := by
   cases nonempty_fintype ι
   have hsum := sum_sphereIntegral_comp_eq_of_normalizationClass_eq

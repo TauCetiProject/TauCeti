@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
+
+/-!
+# Iwahori–Weyl groups: tori and `GL₂`
+
+For a torus, a root datum without roots, the Iwahori–Weyl group is the cocharacter lattice `N`, all
+of it has length zero, and the affine Weyl group is trivial.
+
+For the diagonal root datum of `GL₂`, with cocharacter lattice `ℤ²` and the base `e₁ - e₂`, the
+translation by `(1, 0)` has length `1` and the translation by `(1, -1)`, a coroot, has length `2`.
+The length-zero subgroup `Ω` is infinite cyclic, by the sum of the coordinates of the translation
+part.
+-/
+
+public section
+
+open Module RootPairing
+
+namespace TauCeti.Examples
+
+section Torus
+
+variable {ι M N : Type*} [IsEmpty ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+
+/-- The Iwahori–Weyl group of a torus consists of translations. -/
+example (f : P.extendedAffineWeylGroup) : f.val = AffineEquiv.constVAdd ℤ N (f.val 0) := by
+  have h := P.mem_extendedAffineWeylGroup_iff_linear_mem.mp f.property
+  rw [Set.range_eq_empty, Subgroup.closure_empty, Subgroup.mem_bot] at h
+  ext x
+  rw [AffineEquiv.apply_eq_linear_add, h]
+  simp [add_comm]
+
+variable [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] (b : P.Base)
+
+/-- The length-zero subgroup of a torus is its cocharacter lattice. -/
+noncomputable example : P.componentAlcoveStabilizer b ≃* Multiplicative N :=
+  (P.componentAlcoveStabilizerEquivQuotient b).trans
+    (Submodule.quotEquivOfEqBot _ (by simp [corootSpan])).toAddEquiv.toMultiplicative
+
+/-- Every element of the Iwahori–Weyl group of a torus lies in the length-zero subgroup. -/
+example : P.componentAlcoveStabilizer b = P.extendedAffineWeylGroup :=
+  componentAlcoveStabilizer_eq_of_isEmpty b
+
+/-- The affine Weyl group of a torus is trivial. -/
+example : P.affineWeylGroup = ⊥ := P.affineWeylGroup_eq_bot_of_isEmpty
+
+/-- Every length is zero for a torus. -/
+example [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+    [DecidableEq P.rationalRootSystem.Component] (f : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength f = 0 :=
+  b.iwahoriWeylLength_eq_zero_of_isEmpty f
+
+end Torus
+
+section GL₂
+
+open TauCeti.GeneralLinear
+
+section Length
+
+variable [DecidableEq (diagonalRootDatum.{0} 2).rationalRootSystem.Component]
+
+/-- The length of the translation by `x` in the Iwahori–Weyl group of `GL₂` is `|x₁ - x₂|`. -/
+theorem iwahoriWeylLength_diagonalRootBase_one_constVAdd (x : ULift.{0} (Fin 2) → ℤ) :
+    (diagonalRootBase 1).iwahoriWeylLength ⟨AffineEquiv.constVAdd ℤ _ x, by simp⟩ =
+      (x (.up 0) - x (.up 1)).natAbs := by
+  have hroot (p : DiagonalRootIndex.{0} 2) :
+      (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 := by
+    rw [root', diagonalRootDatum_toLinearMap, diagonalRootDatum_root,
+      diagonalRoot_eq_coordinateRoot, SplitTorus.coordinateRoot_def, map_sub]
+    simp [SplitTorus.dotPairing_apply]
+  let p : DiagonalRootIndex.{0} 2 := ⟨(.up 0, .up 1), by simp⟩
+  let q : DiagonalRootIndex.{0} 2 := ⟨(.up 1, .up 0), by simp⟩
+  have huniv : (Finset.univ : Finset (DiagonalRootIndex.{0} 2)) = {p, q} := by
+    ext ⟨⟨⟨i⟩, ⟨j⟩⟩, h⟩
+    fin_cases i <;> fin_cases j <;> first | exact absurd rfl h | simp [p, q]
+  rw [RootPairing.Base.iwahoriWeylLength_constVAdd, huniv,
+    Finset.sum_pair (by simp [p, q, Subtype.ext_iff])]
+  simp only [hroot, p, q]
+  omega
+
+/-- The translation by `(1, 0)` has length `1`. -/
+example : (diagonalRootBase 1).iwahoriWeylLength
+    ⟨AffineEquiv.constVAdd ℤ _ fun i : ULift.{0} (Fin 2) ↦ ![1, 0] i.down, by simp⟩ = 1 := by
+  simp [iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+
+/-- The translation by the coroot `(1, -1)` has length `2`. -/
+example : (diagonalRootBase 1).iwahoriWeylLength
+    ⟨AffineEquiv.constVAdd ℤ _ fun i : ULift.{0} (Fin 2) ↦ ![1, -1] i.down, by simp⟩ = 2 := by
+  simp [iwahoriWeylLength_diagonalRootBase_one_constVAdd]
+
+end Length
+
+/-- The coroot lattice of `GL₂` is the lattice of the cocharacters with coordinate sum `0`. -/
+theorem mem_corootSpan_diagonalRootDatum_two_iff {x : ULift.{0} (Fin 2) → ℤ} :
+    x ∈ (diagonalRootDatum 2).corootSpan ℤ ↔ x (.up 0) + x (.up 1) = 0 := by
+  constructor
+  · intro hx
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨⟨⟨⟨i⟩, ⟨j⟩⟩, h⟩, rfl⟩ := hx
+      fin_cases i <;> fin_cases j <;> simp_all
+    | zero => simp
+    | add x y _ _ hx hy => simp only [Pi.add_apply]; omega
+    | smul a x _ hx => simp [← mul_add, hx]
+  · intro hx
+    have h : x = x (.up 0) • (diagonalRootDatum 2).coroot ⟨(.up 0, .up 1), by simp⟩ := by
+      ext ⟨i⟩
+      fin_cases i
+      · simp
+      · simpa using (by omega : x (.up 1) = -x (.up 0))
+    rw [h]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
+
+/-- The length-zero subgroup `Ω` of `GL₂` is infinite cyclic, by the sum of the coordinates of the
+translation part. -/
+noncomputable example :
+    (diagonalRootDatum.{0} 2).componentAlcoveStabilizer (diagonalRootBase 1) ≃*
+      Multiplicative ℤ :=
+  let s : (ULift.{0} (Fin 2) → ℤ) →ₗ[ℤ] ℤ := LinearMap.proj (.up 0) + LinearMap.proj (.up 1)
+  ((diagonalRootDatum 2).componentAlcoveStabilizerEquivQuotient _).trans
+    ((Submodule.quotEquivOfEq _ _ (by
+      ext x
+      simpa [s] using mem_corootSpan_diagonalRootDatum_two_iff)).trans
+        (s.quotKerEquivOfSurjective fun n ↦ ⟨fun i ↦ ![n, 0] i.down, by
+          simp [s]⟩)).toAddEquiv.toMultiplicative
+
+end GL₂
+
+end TauCeti.Examples

@@ -43,7 +43,7 @@ variable [CoalgebraStruct K A]
 theorem counit_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     counit (R := L) (σ • x) = σ (counit (R := L) x) := by
   induction x with
-  | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, map_add]
+  | add x y hx hy => rw [smul_add_tensor, map_add, map_add, hx, hy, map_add]
   | tmul a x => simp
 
 /-- Comultiplication is equivariant for the semilinear scalar action. -/
@@ -52,7 +52,7 @@ theorem comul_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
       TensorProduct.map (semilinearMap (A := A) σ)
         (semilinearMap (A := A) σ) (comul x) := by
   induction x with
-  | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, map_add]
+  | add x y hx hy => rw [smul_add_tensor, map_add, map_add, hx, hy, map_add]
   | tmul a x =>
       rw [smul_tmul, TensorProduct.comul_tmul, TensorProduct.comul_tmul]
       induction comul (R := K) x with
@@ -78,7 +78,7 @@ theorem isGroupLikeElem_smul (σ : L ≃ₐ[K] L) {x : L ⊗[K] A}
 noncomputable instance instGroupLikeMulAction :
     MulAction (L ≃ₐ[K] L) (_root_.GroupLike L (L ⊗[K] A)) where
   smul σ x := ⟨σ • x.val, isGroupLikeElem_smul σ x.isGroupLikeElem_val⟩
-  one_smul x := _root_.GroupLike.val_injective (one_smul _ x.val)
+  one_smul x := _root_.GroupLike.val_injective (one_smul (L ≃ₐ[K] L) x.val)
   mul_smul σ τ x := _root_.GroupLike.val_injective (mul_smul σ τ x.val)
 
 /-- The value of the scalar action on a group-like element is the scalar-factor action. -/

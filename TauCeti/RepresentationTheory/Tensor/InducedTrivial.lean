@@ -53,7 +53,7 @@ noncomputable def tensorInducedTrivialZModEquiv (U : Subgroup G) (s : U.LeftTran
     intro x
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
       tensorInducedRepresentation_apply_tprod, Representation.trivial_apply,
-      LinearEquiv.coe_coe, AlgEquiv.coe_toLinearEquiv,
+      LinearEquiv.coe_toLinearMap, AlgEquiv.coe_toLinearEquiv,
       PiTensorProduct.constantAlgEquivOfSurjective_tprod]
     exact Equiv.prod_comp (MulAction.toPerm g⁻¹) x
 

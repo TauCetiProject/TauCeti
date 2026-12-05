@@ -210,8 +210,8 @@ theorem exists_etale_residueField_algEquiv (R : Type u) [CommRing R] [IsLocalRin
   have hlift : Function.Surjective (ResidueField.lift ψ) := fun y ↦ by
     obtain ⟨s, rfl⟩ := hψ y
     exact ⟨residue _ s, ResidueField.lift_residue_apply ψ s⟩
-  refine AlgEquiv.ofRingEquiv
-    (f := RingEquiv.ofBijective (ResidueField.lift ψ) ⟨(ResidueField.lift ψ).injective, hlift⟩)
+  refine AlgEquiv.ofCommutes
+    (e := RingEquiv.ofBijective (ResidueField.lift ψ) ⟨(ResidueField.lift ψ).injective, hlift⟩)
     fun x ↦ ?_
   obtain ⟨r, rfl⟩ := residue_surjective x
   rw [ResidueField.algebraMap_residue]

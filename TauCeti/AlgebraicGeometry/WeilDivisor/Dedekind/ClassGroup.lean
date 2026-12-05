@@ -66,7 +66,7 @@ private lemma map_toPrincipalIdeal_range :
   rw [(OrderSystem.ofDedekindDomain R K).principalSubgroup_eq_range,
     ← MonoidHom.coe_toAdditive_range, AddMonoidHom.map_range]
   refine congrArg _ (AddMonoidHom.ext fun x => ?_)
-  rw [OrderSystem.principalHom_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+  rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
   exact fractionalIdealDivisorAddEquiv_toPrincipalIdeal (Additive.toMul x)
 
 /-- **The divisor class group of the affine Dedekind curve is the ideal class group.**

@@ -106,7 +106,6 @@ private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (h
         (i := Fin.castAdd 6 (0 : Fin 6)) (j := Fin.castAdd 6 (2 : Fin 6))
         (k := Fin.castAdd 6 (3 : Fin 6)) (l := Fin.castAdd 6 (4 : Fin 6))
         (m := Fin.castAdd 6 (5 : Fin 6))
-        (by rw [g2Length_apply]; rfl) (by rw [g2Length_apply]; rfl) (by rw [g2Length_apply]; rfl)
         h3 h4 h5 A u v
       rw [h]
       exact P.mul_mem (P.mul_mem (mem 3 (by decide) _) (mem 4 (by decide) _))

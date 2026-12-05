@@ -92,7 +92,7 @@ theorem range_sub_one_eq_ker_of_swap (hT : ∀ a b, T (e (a, b)) = e (b, a)) :
   ext α
   obtain ⟨⟨a, b⟩, rfl⟩ := e.surjective α
   simp only [LinearMap.mem_range, LinearMap.mem_ker, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, e.symm_apply_apply, LinearMap.add_apply, LinearMap.fst_apply,
+    LinearEquiv.coe_toLinearMap, e.symm_apply_apply, LinearMap.add_apply, LinearMap.fst_apply,
     LinearMap.snd_apply]
   constructor
   · rintro ⟨z, hz⟩

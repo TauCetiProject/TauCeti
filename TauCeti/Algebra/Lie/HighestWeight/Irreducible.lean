@@ -147,7 +147,7 @@ private theorem isIrreducible (hφ : Function.Surjective φ) [LieModule.IsIrredu
       lie_mem := fun {y n} hn => by
         obtain ⟨x, rfl⟩ := hφ y
         simp only [Submodule.mem_carrier, SetLike.mem_coe, Submodule.mem_comap,
-          LinearEquiv.coe_coe] at hn ⊢
+          LinearEquiv.coe_toLinearMap] at hn ⊢
         rw [← lie_equiv]
         exact P.lie_mem hn }
   have hmem (m : Twist φ N) : m ∈ P ↔ (equiv φ).symm m ∈ Q := by

@@ -280,50 +280,71 @@ theorem circleLaurentCoeff_inv_sub_of_lt_norm {a c : ℂ} {ρ : ℝ} (hρ : 0 < 
   · rfl
 
 /-- **Pointwise Laurent expansion on a closed annulus.** If `f` is continuous on the closed annulus
-`Metric.closedBall c R \ Metric.ball c r` (`0 < r`) and complex-differentiable outside a countable
-set in the open annulus, then at every `w ∈ Metric.ball c R \ Metric.closedBall c r` and for every
+`Metric.closedBall c R \ Metric.ball c r` and complex-differentiable outside a countable set in the
+open annulus, then at every `w ∈ Metric.ball c R` with `r < dist w c` and for every positive
 integrating radius `ρ ∈ [r, R]`, the Laurent series with coefficients `circleLaurentCoeff f c ρ`
-converges to `f w`. -/
+converges to `f w`. The condition `r < dist w c` is only required when `0 < r`: for `r ≤ 0`, `f` is
+continuous on `Metric.closedBall c R`, `w` ranges over the whole disc `Metric.ball c R` (centre
+included), and the series is the Taylor series of `f`. That case is Mathlib's Cauchy integral
+formula on a disc,
+`Complex.two_pi_I_inv_smul_circleIntegral_sub_inv_smul_of_differentiable_on_off_countable`. -/
 theorem hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
     {f : ℂ → E} {c w : ℂ} {r ρ R : ℝ} {s : Set ℂ}
-    (hr : 0 < r) (hrρ : r ≤ ρ) (hρR : ρ ≤ R) (hs : s.Countable)
-    (hw : w ∈ ball c R \ closedBall c r)
+    (hρ : 0 < ρ) (hrρ : r ≤ ρ) (hρR : ρ ≤ R) (hs : s.Countable)
+    (hw : w ∈ ball c R) (hrw : 0 < r → r < dist w c)
     (hc : ContinuousOn f (closedBall c R \ ball c r))
     (hd : ∀ z ∈ (ball c R \ closedBall c r) \ s, DifferentiableAt ℂ f z) :
     HasSum (fun n : ℤ => (w - c) ^ n • circleLaurentCoeff f c ρ n) (f w) := by
-  have hrw : r < dist w c := not_le.mp (mt mem_closedBall.mpr hw.2)
   have hrR : r ≤ R := hrρ.trans hρR
-  have hR_pos : 0 < R := hr.trans_le hrR
-  have hρ_pos : 0 < ρ := hr.trans_le hrρ
-  -- Coefficients at `R` and at `r` both agree with those at `ρ`.
+  -- Coefficients at `R` agree with those at `ρ`.
   have hcoeff_R : ∀ n : ℤ, circleLaurentCoeff f c R n = circleLaurentCoeff f c ρ n := fun n =>
-    circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hρ_pos hρR hs
+    circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hρ hρR hs
       (hc.mono fun z hz => ⟨hz.1, fun h => hz.2 (ball_subset_ball hrρ h)⟩)
       (fun z hz => hd z ⟨⟨hz.1.1, fun h => hz.1.2 (closedBall_subset_closedBall hrρ h)⟩, hz.2⟩) n
-  have hcoeff_r : ∀ n : ℤ, circleLaurentCoeff f c ρ n = circleLaurentCoeff f c r n := fun n =>
-    circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hr hrρ hs
-      (hc.mono fun z hz => ⟨closedBall_subset_closedBall hρR hz.1, hz.2⟩)
-      (fun z hz => hd z ⟨⟨ball_subset_ball hρR hz.1.1, hz.1.2⟩, hz.2⟩) n
   have hint_R : CircleIntegrable f c R :=
-    (hc.mono fun z hz => ⟨sphere_subset_closedBall hz,
-      fun hzr => (not_lt_of_ge hrR) ((mem_sphere.mp hz) ▸ hzr)⟩).circleIntegrable hR_pos.le
-  have hint_r : CircleIntegrable f c r :=
-    (hc.mono fun z hz => ⟨closedBall_subset_closedBall hrR (sphere_subset_closedBall hz),
-      fun h => (ne_of_lt h) (mem_sphere.mp hz)⟩).circleIntegrable hr.le
+    (hc.mono (sphere_subset_closedBall_sdiff_ball hrR le_rfl)).circleIntegrable
+      (hρ.trans_le hρR).le
   have hpos : HasSum (fun n : ℕ => (w - c) ^ (n : ℤ) • circleLaurentCoeff f c ρ (n : ℤ))
       ((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, R), (z - w)⁻¹ • f z) := by
-    refine (hasSum_circleLaurentCoeff_natCast hint_R hw.1).congr_fun fun n => ?_
+    refine (hasSum_circleLaurentCoeff_natCast hint_R hw).congr_fun fun n => ?_
     rw [zpow_natCast, hcoeff_R]
-  have hneg : HasSum
-      (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • circleLaurentCoeff f c ρ (-((n : ℤ) + 1)))
-      (-((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, r), (z - w)⁻¹ • f z)) := by
-    refine (hasSum_circleLaurentCoeff_neg_add_one hr hint_r hrw).congr_fun fun n => ?_
-    rw [hcoeff_r]
-  have hcauchy :=
-    two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable
-      hr.le hs hw hc hd
-  rw [smul_sub, sub_eq_add_neg] at hcauchy
-  exact hcauchy ▸ hpos.of_nat_of_neg_add_one hneg
+  rcases lt_or_ge 0 r with hr | hr
+  · -- The negative coefficients at `ρ` agree with those at `r`; apply the two-circle formula.
+    have hcoeff_r : ∀ n : ℤ, circleLaurentCoeff f c ρ n = circleLaurentCoeff f c r n := fun n =>
+      circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable hr hrρ hs
+        (hc.mono fun z hz => ⟨closedBall_subset_closedBall hρR hz.1, hz.2⟩)
+        (fun z hz => hd z ⟨⟨ball_subset_ball hρR hz.1.1, hz.1.2⟩, hz.2⟩) n
+    have hint_r : CircleIntegrable f c r :=
+      (hc.mono (sphere_subset_closedBall_sdiff_ball le_rfl hrR)).circleIntegrable hr.le
+    have hneg : HasSum
+        (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • circleLaurentCoeff f c ρ (-((n : ℤ) + 1)))
+        (-((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, r), (z - w)⁻¹ • f z)) := by
+      refine (hasSum_circleLaurentCoeff_neg_add_one hr hint_r (hrw hr)).congr_fun fun n => ?_
+      rw [hcoeff_r]
+    have hcauchy :=
+      two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable
+        hr.le hs ⟨hw, fun h => (hrw hr).not_ge (mem_closedBall.1 h)⟩ hc hd
+    rw [smul_sub, sub_eq_add_neg] at hcauchy
+    exact hcauchy ▸ hpos.of_nat_of_neg_add_one hneg
+  · -- For `r ≤ 0`, `f` is continuous on the closed disc and the subsingleton `closedBall c r`
+    -- joins the exceptional set: the negative coefficients vanish and the nonnegative part is
+    -- Cauchy's integral formula on `C(c, R)`.
+    rw [ball_eq_empty.2 hr, sdiff_empty] at hc
+    have hs' : (closedBall c r ∪ s).Countable := (subsingleton_closedBall c hr).countable.union hs
+    have hd' : ∀ z ∈ ball c R \ (closedBall c r ∪ s), DifferentiableAt ℂ f z := by
+      simpa only [sdiff_sdiff] using hd
+    have hneg : HasSum
+        (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • circleLaurentCoeff f c ρ (-((n : ℤ) + 1)))
+        0 := by
+      refine hasSum_zero.congr_fun fun n => ?_
+      rw [circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hρ.le hs'
+        (hc.mono (closedBall_subset_closedBall hρR))
+        (fun z hz => hd' z ⟨ball_subset_ball hρR hz.1, hz.2⟩) (by omega), smul_zero]
+    have hcauchy :=
+      Complex.two_pi_I_inv_smul_circleIntegral_sub_inv_smul_of_differentiable_on_off_countable
+        hs' hw hc hd'
+    rw [← add_zero (f w), ← hcauchy]
+    exact hpos.of_nat_of_neg_add_one hneg
 
 /-- **Laurent's theorem on an open concentric annulus (with countable exceptional set).**
 Let `0 ≤ r` and `r < ρ` with `ENNReal.ofReal ρ < R` (allowing `r = 0` for punctured disks and
@@ -345,7 +366,6 @@ theorem hasLaurentSeriesOnAnnulus_of_differentiable_off_countable
     have hrr' : r < r' := by
       have hmin : r < min ρ (dist w c) := lt_min hrρ hrw
       dsimp [r']; linarith
-    have hr'_pos : 0 < r' := hr.trans_lt hrr'
     have hr'ρ : r' ≤ ρ := by
       have hle : min ρ (dist w c) ≤ ρ := min_le_left _ _
       dsimp [r']; linarith
@@ -361,7 +381,7 @@ theorem hasLaurentSeriesOnAnnulus_of_differentiable_off_countable
     have hsub : closedBall c R' \ ball c r' ⊆ eball c R \ closedBall c r :=
       closedBall_sdiff_ball_subset_eball_sdiff_closedBall hrr' hR'R
     exact hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
-      hr'_pos hr'ρ hρR' hs ⟨hwR', not_le.mpr hr'w⟩ (hc.mono hsub)
+      (hr.trans_lt hrρ) hr'ρ hρR' hs hwR' (fun _ => hr'w) (hc.mono hsub)
       (fun z hz => hd z ⟨hsub ⟨ball_subset_closedBall hz.1.1,
         fun h => hz.1.2 (ball_subset_closedBall h)⟩, hz.2⟩)
 

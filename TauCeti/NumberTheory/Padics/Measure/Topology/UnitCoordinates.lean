@@ -48,7 +48,7 @@ theorem continuous_jointUnitCoordinates_weak :
   refine continuous_pi fun r ↦ continuous_pi fun n ↦ continuous_pi fun a ↦ ?_
   exact ((PadicInt.continuous_toZModPow r).comp
     ((continuous_apply a).comp (continuous_finiteProjection
-      (PadicInt.unitsToZModPow (p := p) n : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ))))).congr
+      (PadicInt.unitsToZModPow (p := p) n).toContinuousMap))).congr
         fun μ ↦ (jointUnitCoordinates_apply μ r n a).symm
 
 /-- Joint finite unit coordinates give a closed embedding into a product of finite discrete
@@ -67,9 +67,9 @@ theorem tendsto_weak_iff_jointFiniteProjection {ι : Type*} {l : Filter ι}
     @Tendsto _ _ μ l (@nhds _ (WeakTopology (X := ℤ_[p]ˣ) (R := ℤ_[p]) (E := ℤ_[p])) ν) ↔
       ∀ r n : ℕ, ∀ᶠ i in l,
         jointFiniteProjection r
-          (↑(PadicInt.unitsToZModPow (p := p) n) : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) (μ i) =
+          (PadicInt.unitsToZModPow (p := p) n).toContinuousMap (μ i) =
           jointFiniteProjection r
-            (↑(PadicInt.unitsToZModPow (p := p) n) : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) ν := by
+            (PadicInt.unitsToZModPow (p := p) n).toContinuousMap ν := by
   let : TopologicalSpace D(ℤ_[p]ˣ, ℤ_[p]) := WeakTopology
   rw [isClosedEmbedding_jointUnitCoordinates_weak.tendsto_nhds_iff]
   simp only [tendsto_pi_nhds, Function.comp_apply]

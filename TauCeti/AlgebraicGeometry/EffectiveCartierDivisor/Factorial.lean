@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
@@ -14,6 +16,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Ideal.UFD
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -67,6 +72,9 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
   which is an effective Cartier divisor meets every other prime divisor properly;
 * `isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton`: distinct
   prime divisors on a locally Noetherian scheme with factorial domain stalks meet properly;
+* `AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologicalKrullDim_eq`: on an integral
+  scheme of dimension `n + 1` locally of finite type over a field, with factorial local rings, the
+  ideal sheaf of any integral closed subscheme of dimension `n` is an effective Cartier divisor;
 * `ofIdealTop_span_singleton_eq_prod_vanishingIdeal`: on a locally Noetherian integral scheme
   with factorial local rings, the ideal sheaf of a nonzero global function `f` is the product of
   the ideal sheaves of the prime divisors, raised to the orders of vanishing of `f`.
@@ -80,6 +88,10 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
   Noetherian schemes.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.1: distinct prime divisors on a
   regular surface meet properly, and their intersection number is a length.
+* The dimension count showing that an integral closed subscheme of codimension one is the closure
+  of a codimension-one point follows `coheight_apply_genericPoint_eq_one_of_dim_eq_two` in
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve/blob/4d6e61c9da24bd910dbec159db219d71bb0b5138/QPainleve/AlgebraicGeometry/Scheme/LocalDimension.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -194,6 +206,37 @@ theorem isEffectiveCartier_comap_subschemeι_vanishingIdeal_closure_singleton
       (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subschemeι).IsEffectiveCartier :=
   (isEffectiveCartier_vanishingIdeal_closure_singleton η'.property)
     |>.comap_subschemeι_vanishingIdeal_closure_singleton_of_ne hne
+
+/-- **Integral closed subschemes of codimension one are effective Cartier.** Let `X` be an
+integral scheme of dimension `n + 1`, locally of finite type over a field `k`, whose local rings
+are unique factorization domains, for instance a smooth irreducible variety. If `C` is an
+integral scheme of dimension `n` and `i : C ⟶ X` a closed immersion, then the ideal sheaf of `i`
+is an effective Cartier divisor. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isEffectiveCartier_ker_of_topologicalKrullDim_eq
+    {C : Scheme.{u}} [IsIntegral C] (i : C ⟶ X) [IsClosedImmersion i] (k : Type u) [Field k]
+    [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] [IsIntegral X]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] {n : ℕ}
+    (hX : topologicalKrullDim X = (n + 1 : ℕ)) (hC : topologicalKrullDim C = n) :
+    i.ker.IsEffectiveCartier := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  set η := i (genericPoint C)
+  have hrange : Set.range i = closure {η} := by
+    rw [← Set.image_singleton, i.isClosedEmbedding.closure_image_eq, (genericPoint_spec C).def,
+      Set.image_univ]
+  -- The closure of `η` is homeomorphic to `C`, so `η` has height `n`; the dimension formula
+  -- `coheight η + height η = dim X` then gives `coheight η = 1`.
+  have hheight : (height η : WithBot ℕ∞) = n := by
+    rw [i.height_apply_eq_height, TauCeti.height_eq_topologicalKrullDim_closure_singleton,
+      (genericPoint_spec C).def, (Homeomorph.Set.univ C).isHomeomorph.topologicalKrullDim_eq, hC]
+  obtain ⟨c, d, hc, hd, hcd⟩ := TauCeti.AlgebraicGeometry.exists_coheight_height k hX η
+  rw [hd] at hheight
+  have hdn : d = n := by exact_mod_cast hheight
+  have hη : coheight η = 1 := hc.trans (by exact_mod_cast (by omega : c = 1))
+  -- `C` is the reduced closure of `η`, which is an effective Cartier divisor.
+  have hcl : Closeds.closure (Set.range i) = ⟨closure {η}, isClosed_closure⟩ :=
+    Closeds.ext (by rw [Closeds.coe_closure, hrange, closure_closure, Closeds.coe_mk])
+  rw [i.ker_eq_vanishingIdeal_closure_range, hcl]
+  exact isEffectiveCartier_vanishingIdeal_closure_singleton hη
 
 section Principal
 

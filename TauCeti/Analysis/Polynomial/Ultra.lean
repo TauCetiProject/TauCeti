@@ -48,12 +48,17 @@ it by every common bound for the products `∏ a ∈ t, r a` over the `m`-elemen
 bounds the coefficients of determinants such as `det (1 - X A)` and of the adjugate of
 `1 - X A`.
 
-An integral polynomial has norm at most one on the closed unit ball of an ultrametric
-seminormed ring with `‖1‖ = 1` (`Polynomial.norm_aeval_le_one`). More generally, let `P` be a
-polynomial over a seminormed commutative ring whose coefficients satisfy `‖cₖ‖ Rᵏ ≤ R`, that is,
-whose Gauss norm at radius `R` is at most `R`. If `P` vanishes below degree `m` and at `0`, then in
-an ultrametric seminormed algebra on which the coefficients act boundedly it takes at `x` with
-`‖x‖ ≤ R` a value of norm at most `R (‖x‖ / R) ^ m`
+On the closed unit ball of an ultrametric seminormed ring, a common bound for the coefficients
+of a polynomial also bounds its value (`Polynomial.norm_eval_le_of_forall_norm_coeff_le`), and a
+strict common bound gives a strict bound (`Polynomial.norm_eval_lt_of_forall_norm_coeff_lt`). An
+integer polynomial has norm at most one on that ball when `‖1‖ = 1`
+(`Polynomial.norm_aeval_le_one`).
+
+For a distance-dependent estimate, let `P` be a polynomial over a seminormed commutative ring
+whose coefficients satisfy `‖cₖ‖ Rᵏ ≤ R`, that is, whose Gauss norm at radius `R` is at most `R`.
+If `P` vanishes below degree `m` and at `0`, then in an ultrametric seminormed algebra on which
+the coefficients act boundedly it takes at `x` with `‖x‖ ≤ R` a value of norm at most
+`R (‖x‖ / R) ^ m`
 (`Polynomial.norm_aeval_le_mul_div_pow`): every term `cₖ xᵏ` has norm at most `R (‖x‖ / R) ^ k`
 (`TauCeti.norm_smul_pow_le_mul_div_pow`). For a vanishing constant coefficient, the bound
 `‖cₖ‖ Rᵏ ≤ R` is `‖cₖ‖ R ^ (k - 1) ≤ 1` (`TauCeti.norm_mul_pow_le_of_norm_mul_pow_sub_one_le`).
@@ -74,6 +79,9 @@ of the Ax–Sen lemma.
   417–428.
 * J.-P. Serre, *Endomorphismes complètement continus des espaces de Banach p-adiques*,
   Publ. Math. IHÉS **12** (1962), 69–85, §§4–5.
+* `Polynomial.norm_eval_lt_of_forall_norm_coeff_lt` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), `grh/src/New/Congruences/FirstOrder/HeckeStrings.lean` (`norm_eval_one_lt_one`).
 -/
 
 public section
@@ -81,6 +89,28 @@ public section
 open Finset Polynomial
 
 namespace Polynomial
+
+/-- On the closed unit ball of an ultrametric ring, a common bound for the coefficients of a
+polynomial is also a bound for its value. -/
+theorem norm_eval_le_of_forall_norm_coeff_le {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] (p : R[X]) {x : R} {B : ℝ} (hx : ‖x‖ ≤ 1)
+    (hp : ∀ n, ‖p.coeff n‖ ≤ B) : ‖p.eval x‖ ≤ B := by
+  rw [eval_eq_sum_range]
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hp 0))
+    fun n _ ↦ ?_
+  exact (TauCeti.norm_mul_pow_le _ _ _).trans <|
+    (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hx)).trans (hp n)
+
+/-- On the closed unit ball of an ultrametric seminormed ring, a strict common bound for the
+coefficients of a polynomial is also a strict bound for its value. -/
+theorem norm_eval_lt_of_forall_norm_coeff_lt {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] (p : R[X]) {x : R} {B : ℝ} (hx : ‖x‖ ≤ 1)
+    (hp : ∀ n, ‖p.coeff n‖ < B) : ‖p.eval x‖ < B := by
+  rw [eval_eq_sum_range]
+  obtain ⟨j, -, hj⟩ :=
+    IsUltrametricDist.exists_norm_finsetSum_le (Finset.range (p.natDegree + 1)) fun i ↦
+      p.coeff i * x ^ i
+  exact hj.trans_lt <| (TauCeti.norm_mul_pow_le_of_norm_le_one _ hx j).trans_lt (hp j)
 
 /-- An integral polynomial evaluated at a point of the closed unit ball of a non-archimedean
 seminormed ring with `‖1‖ = 1` has norm at most one. -/

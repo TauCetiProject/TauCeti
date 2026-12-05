@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
@@ -55,8 +56,12 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.bilinForm_apply_left_symm`: an alternating form `B` preserved by
   `J` satisfies `B (J v, w) = B (J w, v)`.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
+* `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
+  endomorphism commuting with it.
 * `TauCeti.IsComplexLinearMap.restrict`: a complex-linear map preserving a `J`-invariant subspace
   restricts to a complex-linear map of the restricted structure.
+* `TauCeti.isComplexLinearMap_comp_iff_of_surjective`: along a complex-linear surjection `F`,
+  `G ∘ F` is complex-linear exactly when `G` is.
 * `TauCeti.IsComplexLinearMap.apply_apply_eq_of_apply_eq`: a complex-linear map acting on `v` by
   `a + b i` acts on `J v` by the same number.
 * `TauCeti.SymplecticForm.sq_add_sq_eq_one_of_apply_eq`: complex-linear symplectic maps rotate
@@ -375,6 +380,21 @@ lemma coe_restrict_apply (J : AlmostComplexStructure V) (L : Submodule ℝ V)
     (hL : ∀ x ∈ L, J x ∈ L) (x : L) : (J.restrict L hL x : V) = J x :=
   (rfl)
 
+/-- An almost complex structure `J` commuting with an endomorphism `σ` preserves the eigenspaces of
+`σ`; this is its restriction to the `μ`-eigenspace. -/
+def restrictEigenspace (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) : AlmostComplexStructure (Module.End.eigenspace σ μ) :=
+  J.restrict _ fun x hx ↦ by
+    rw [Module.End.mem_eigenspace_iff] at hx ⊢
+    rw [hσ, hx, J.apply_smul]
+
+/-- The restriction of `J` to an eigenspace acts as `J`. -/
+@[simp]
+theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : Module.End.eigenspace σ μ) :
+    (J.restrictEigenspace hσ μ x : V) = J x :=
+  J.coe_restrict_apply _ _ x
+
 /-- The tangent condition at a complex structure `J`: the endomorphisms `Y` with
 `Y J + J Y = 0`. Velocities of families of complex structures through `J` satisfy it
 (`AlmostComplexStructure.mem_tangentSpace_of_hasFDerivAt`), and for a tame `J` it is exactly the
@@ -578,6 +598,23 @@ lemma IsComplexLinearMap.comp {J : AlmostComplexStructure V} {J' : AlmostComplex
   (isComplexLinearMap_iff_isComplexLinear J J'' (G.comp F)).mpr
     (((isComplexLinearMap_iff_isComplexLinear J' J'' G).mp hG).comp
       ((isComplexLinearMap_iff_isComplexLinear J J' F).mp hF))
+
+/-- If `G ∘ F` is complex-linear and `F` is complex-linear and onto, then `G` is complex-linear. -/
+lemma IsComplexLinearMap.of_comp_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hG : IsComplexLinearMap J J'' (G.comp F)) (hF : IsComplexLinearMap J J' F)
+    (hs : Function.Surjective F) : IsComplexLinearMap J' J'' G := by
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := hs w
+  rw [← (isComplexLinearMap_iff_apply _ _ _).1 hF v]
+  exact (isComplexLinearMap_iff_apply _ _ _).1 hG v
+
+/-- Along a complex-linear surjection `F`, `G ∘ F` is complex-linear exactly when `G` is. -/
+lemma isComplexLinearMap_comp_iff_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hF : IsComplexLinearMap J J' F) (hs : Function.Surjective F) :
+    IsComplexLinearMap J J'' (G.comp F) ↔ IsComplexLinearMap J' J'' G :=
+  ⟨fun hG ↦ hG.of_comp_of_surjective hF hs, fun hG ↦ hG.comp hF⟩
 
 /-- The range of a complex-linear map is invariant under the target structure. -/
 theorem IsComplexLinearMap.apply_mem_range

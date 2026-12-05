@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 public import TauCeti.Probability.Process.EmpiricalMeasure
+import TauCeti.MeasureTheory.Measure.Dirac
 
 import Mathlib.LinearAlgebra.Matrix.Trace
 
@@ -369,12 +370,8 @@ algebraic multiplicity. -/
 theorem eigenvalueMeasure_apply (A : Matrix n n ℂ) {s : Set ℂ} [DecidablePred (· ∈ s)] :
     (A.eigenvalueMeasure : Measure ℂ) s =
       ((Fintype.card n : ℕ) : ℝ≥0∞)⁻¹ * Multiset.card (A.charpoly.roots.filter (· ∈ s)) := by
-  rw [eigenvalueMeasure_toMeasure, _root_.smul_apply, smul_eq_mul]
-  congr 1
-  induction A.charpoly.roots using Multiset.induction_on with
-  | empty => simp
-  | cons z m ih =>
-    by_cases hz : z ∈ s <;> simp [Measure.dirac_apply, hz, ih, add_comm]
+  rw [eigenvalueMeasure_toMeasure, _root_.smul_apply, smul_eq_mul,
+    Multiset.measure_apply_sum_map_dirac]
 
 /-- Integrating against the eigenvalue measure is averaging over the characteristic roots,
 counted with algebraic multiplicity. -/

@@ -314,7 +314,7 @@ theorem initialDataL_def :
 /-- The data of a function consist of its forcing and its initial spatial trace. -/
 theorem initialDataL_apply (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
     initialDataL hα A B C u =
-      (parabolicOperatorL hα A B C u, u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩) := by
+      (parabolicOperatorL hα A B C u, spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u) := by
   simp [initialDataL_def]
 
 /-- The first data component is the parabolic operator. -/
@@ -326,7 +326,7 @@ theorem initialDataL_fst (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
 /-- The second data component is the initial spatial trace. -/
 @[simp]
 theorem initialDataL_snd (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (initialDataL hα A B C u).2 = u.spatialTrace ⟨a, left_mem_Icc.2 hab.le⟩ := by
+    (initialDataL hα A B C u).2 = spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u := by
   simp [initialDataL_def]
 
 /-- The data operator has the same coefficient bound as its parabolic component. -/
@@ -480,9 +480,9 @@ theorem inclusionOfLEL_parabolicOperatorL (hα : α ≤ 1) {m : ℕ} (h : m ≤ 
     _root_.sub_apply, inclusionOfLEL_timeDerivL, inclusionOfLEL_spatialOperatorL]
 
 /-- Reading a map at a lower order keeps its spatial traces. -/
-theorem coe_spatialTrace_inclusionOfLEL (hα : α ≤ 1) {m n : ℕ} (h : m ≤ n)
+theorem coe_spatialTraceL_inclusionOfLEL (hα : α ≤ 1) {m n : ℕ} (h : m ≤ n)
     (u : ParabolicCkHolderSpace n α E F hab) (t : Icc a b) :
-    ⇑((inclusionOfLEL hα h u).spatialTrace t) = ⇑(u.spatialTrace t) :=
+    ⇑(spatialTraceL t (inclusionOfLEL hα h u)) = ⇑(spatialTraceL t u) :=
   funext fun x ↦ by simp
 
 /-- Reading `u` and the coefficients at a lower order `m` reads the forcing of the initial data at
@@ -506,7 +506,7 @@ theorem coe_initialDataL_inclusionOfLEL_snd (hα : α ≤ 1) {m : ℕ} (h : m �
     ⇑(initialDataL hα (inclusionOfLEL hα h A) (inclusionOfLEL hα h B) (inclusionOfLEL hα h C)
         (inclusionOfLEL hα (Nat.add_le_add_right h 2) u)).2 =
       ⇑(initialDataL hα A B C u).2 := by
-  rw [initialDataL_snd, initialDataL_snd, coe_spatialTrace_inclusionOfLEL]
+  rw [initialDataL_snd, initialDataL_snd, coe_spatialTraceL_inclusionOfLEL]
 
 /-! ### Coordinate coefficients on Euclidean space
 

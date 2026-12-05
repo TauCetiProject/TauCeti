@@ -17,7 +17,7 @@ degree `n`, followed by the inclusion, is Mathlib's homogeneous component
 `MvPolynomial.homogeneousComponent n`.
 
 These statements live in their own module rather than in
-`TauCeti.RingTheory.MvPolynomial.Homogeneous`: they need `TauCeti.Algebra.DirectSum.Component`
+`TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic`: they need `TauCeti.Algebra.DirectSum.Component`
 imported publicly, whose `TauCeti.homogeneousComponent` would make the name `homogeneousComponent`
 ambiguous in the modules downstream of that file that open both `TauCeti` and `MvPolynomial`.
 

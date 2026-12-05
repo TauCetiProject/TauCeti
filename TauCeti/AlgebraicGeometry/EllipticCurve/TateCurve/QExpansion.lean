@@ -324,8 +324,10 @@ theorem coe_adjoinC₄C₆ΔEquivTate
   obtain ⟨q, rfl⟩ :=
     (Universal.curve.adjoinC₄C₆ΔEquiv Universal.algebraicIndependent_c₄_c₆).surjective x
   obtain ⟨P, rfl⟩ := Ideal.Quotient.mk_surjective q
-  rw [adjoinC₄C₆ΔEquivTate, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk, WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk]
+  rw [adjoinC₄C₆ΔEquivTate]
+  -- `rw` no longer matches through the `AlgEquiv` instance arguments of the composite.
+  erw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk,
+    WeierstrassCurve.adjoinC₄C₆ΔEquiv_mk]
   have hcomp : tateCurve.specialize.comp
       (MvPolynomial.aeval (R := ℤ)
         ![Universal.curve.c₄, Universal.curve.c₆, Universal.curve.Δ]).toRingHom =

@@ -51,12 +51,13 @@ variable (R : Type*) [CommRing R] (b : n → α)
 /-- The product of the leading block minors of the generic matrix. Repeated ranks only
 repeat factors, which does not change the principal open. -/
 noncomputable def blockBigCellDenominator : MvPolynomial (n × n) R :=
-  ∏ i, ((Matrix.mvPolynomialX n n R).toSquareBlockProp fun j => b j ≤ b i).det
+  ∏ i, ((Matrix.mvPolynomialX n n R).toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det
 
 /-- The defining product of leading block minors for the block big-cell denominator. -/
 theorem blockBigCellDenominator_def :
     blockBigCellDenominator R b =
-      ∏ i, ((Matrix.mvPolynomialX n n R).toSquareBlockProp fun j => b j ≤ b i).det := (rfl)
+      ∏ i, ((Matrix.mvPolynomialX n n R).toBlock (fun j => b j ≤ b i)
+        (fun j => b j ≤ b i)).det := (rfl)
 
 /-- Changing polynomial coefficients preserves the block big-cell denominator. -/
 @[simp]
@@ -68,7 +69,7 @@ theorem map_blockBigCellDenominator {S : Type*} [CommRing S] (f : R →+* S) :
   funext i
   congr 1
   ext j k
-  simp [Matrix.mvPolynomialX, Matrix.toSquareBlockProp_def]
+  simp [Matrix.mvPolynomialX]
 
 /-- The coordinate algebra of the block big cell, localized at the product of its leading
 block minors. -/
@@ -90,11 +91,12 @@ variable {R} {b}
 
 /-- Each leading block minor of the universal matrix is invertible. -/
 theorem isUnit_det_toSquareBlockProp_blockBigCellMatrix (i : n) :
-    IsUnit ((blockBigCellMatrix R b).toSquareBlockProp fun j => b j ≤ b i).det := by
+    IsUnit ((blockBigCellMatrix R b).toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det := by
   have h := IsLocalization.Away.isUnit_of_dvd
     (S := BlockBigCellCoordinateAlgebra R b) (blockBigCellDenominator R b)
     (Finset.dvd_prod_of_mem
-      (fun k => ((Matrix.mvPolynomialX n n R).toSquareBlockProp fun j => b j ≤ b k).det)
+      (fun k => ((Matrix.mvPolynomialX n n R).toBlock (fun j => b j ≤ b k)
+        (fun j => b j ≤ b k)).det)
       (Finset.mem_univ i))
   rw [blockBigCellMatrix, Matrix.map_toSquareBlockProp, ← RingHom.mapMatrix_apply,
     ← RingHom.map_det]
@@ -114,14 +116,14 @@ variable {S : Type*} [CommRing S] [Algebra R S]
 @[simp]
 theorem aeval_blockBigCellDenominator (M : Matrix n n S) :
     MvPolynomial.aeval (Function.uncurry M) (blockBigCellDenominator R b) =
-      ∏ i, (M.toSquareBlockProp fun j => b j ≤ b i).det := by
+      ∏ i, (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det := by
   simp only [blockBigCellDenominator, map_prod]
   exact Finset.prod_congr rfl fun i _ =>
     Matrix.aeval_det_submatrix_mvPolynomialX M Subtype.val Subtype.val
 
 /-- Evaluation at a matrix whose leading block minors are units. -/
 noncomputable def blockBigCellEval (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) :
     BlockBigCellCoordinateAlgebra R b →ₐ[R] S :=
   IsLocalization.Away.liftAlgHom (blockBigCellDenominator R b)
     (f := MvPolynomial.aeval (Function.uncurry M))
@@ -130,7 +132,7 @@ noncomputable def blockBigCellEval (M : Matrix n n S)
 /-- Evaluation of a localized polynomial agrees with polynomial evaluation. -/
 @[simp]
 theorem blockBigCellEval_algebraMap (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     (p : MvPolynomial (n × n) R) :
     blockBigCellEval (R := R) M hM (algebraMap _ _ p) =
       MvPolynomial.aeval (Function.uncurry M) p := by
@@ -139,7 +141,7 @@ theorem blockBigCellEval_algebraMap (M : Matrix n n S)
 /-- Evaluation recovers the matrix represented by the point. -/
 @[simp]
 theorem map_blockBigCellMatrix (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) :
     (blockBigCellMatrix R b).map (blockBigCellEval M hM) = M := by
   ext i j
   simp only [Matrix.map_apply, blockBigCellMatrix_apply, blockBigCellEval_algebraMap,
@@ -158,7 +160,8 @@ theorem blockBigCell_algHom_ext {f g : BlockBigCellCoordinateAlgebra R b →ₐ[
 /-- Every algebra-valued point of the block big cell has invertible leading block minors. -/
 theorem isUnit_det_toSquareBlockProp_map_blockBigCellMatrix
     (f : BlockBigCellCoordinateAlgebra R b →ₐ[R] S) (i : n) :
-    IsUnit (((blockBigCellMatrix R b).map f).toSquareBlockProp fun j => b j ≤ b i).det :=
+    IsUnit (((blockBigCellMatrix R b).map f).toBlock (fun j => b j ≤ b i)
+      (fun j => b j ≤ b i)).det :=
   (isUnit_det_toSquareBlockProp_blockBigCellMatrix i).det_map_toSquareBlockProp f.toRingHom
 
 variable (R b S) in
@@ -166,7 +169,8 @@ variable (R b S) in
 commutative coefficient algebra. -/
 noncomputable def blockBigCellPointsEquiv :
     (BlockBigCellCoordinateAlgebra R b →ₐ[R] S) ≃
-      {M : Matrix n n S // ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det} where
+      {M : Matrix n n S //
+        ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det} where
   toFun f := ⟨(blockBigCellMatrix R b).map f,
     isUnit_det_toSquareBlockProp_map_blockBigCellMatrix f⟩
   invFun M := blockBigCellEval M.val M.property
@@ -184,14 +188,15 @@ theorem blockBigCellPointsEquiv_apply (f : BlockBigCellCoordinateAlgebra R b →
 /-- The inverse of the point equivalence is evaluation. -/
 @[simp]
 theorem blockBigCellPointsEquiv_symm_apply
-    (M : {M : Matrix n n S // ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det}) :
+    (M : {M : Matrix n n S //
+      ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det}) :
     (blockBigCellPointsEquiv R b S).symm M = blockBigCellEval M.val M.property :=
   (rfl)
 
 /-- Evaluation is natural in the coefficient algebra. -/
 theorem comp_blockBigCellEval {T : Type*} [CommRing T] [Algebra R T]
     (f : S →ₐ[R] T) (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det) :
     f.comp (blockBigCellEval M hM) = blockBigCellEval (M.map f)
       (fun i => (hM i).det_map_toSquareBlockProp f.toRingHom) := by
   apply blockBigCell_algHom_ext
@@ -256,7 +261,7 @@ variable {R b}
 /-- Evaluating the regular factors recovers all three factors of any block `LDU`
 factorization of the represented point. -/
 theorem map_blockBigCell_factors (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     {L D U : Matrix n n S} (hL : L.BlockUnitriangular (toDual ∘ b))
     (hD : D.BlockTriangular b) (hD₁ : D.BlockTriangular (toDual ∘ b))
     (hU : U.BlockUnitriangular b) (h : M = L * D * U) :
@@ -277,7 +282,7 @@ theorem map_blockBigCell_factors (M : Matrix n n S)
 /-- Evaluating the regular lower factor gives the lower factor of any block `LDU`
 factorization of the represented point. -/
 theorem map_blockBigCellLower (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     {L D U : Matrix n n S} (hL : L.BlockUnitriangular (toDual ∘ b))
     (hD : D.BlockTriangular b) (hD₁ : D.BlockTriangular (toDual ∘ b))
     (hU : U.BlockUnitriangular b) (h : M = L * D * U) :
@@ -287,7 +292,7 @@ theorem map_blockBigCellLower (M : Matrix n n S)
 /-- Evaluating the regular diagonal factor gives the diagonal factor of any block `LDU`
 factorization of the represented point. -/
 theorem map_blockBigCellDiag (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     {L D U : Matrix n n S} (hL : L.BlockUnitriangular (toDual ∘ b))
     (hD : D.BlockTriangular b) (hD₁ : D.BlockTriangular (toDual ∘ b))
     (hU : U.BlockUnitriangular b) (h : M = L * D * U) :
@@ -297,7 +302,7 @@ theorem map_blockBigCellDiag (M : Matrix n n S)
 /-- Evaluating the regular upper factor gives the upper factor of any block `LDU`
 factorization of the represented point. -/
 theorem map_blockBigCellUpper (M : Matrix n n S)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det)
+    (hM : ∀ i, IsUnit (M.toBlock (fun j => b j ≤ b i) (fun j => b j ≤ b i)).det)
     {L D U : Matrix n n S} (hL : L.BlockUnitriangular (toDual ∘ b))
     (hD : D.BlockTriangular b) (hD₁ : D.BlockTriangular (toDual ∘ b))
     (hU : U.BlockUnitriangular b) (h : M = L * D * U) :

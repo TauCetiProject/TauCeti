@@ -48,6 +48,9 @@ No finiteness, Noetherianity or flatness hypothesis is needed.
   lying over `X ∖ V(I)`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.ker_blowupMap`: the image of `Bl_{I.comap g} X'` in
   `Bl_I X` is the scheme-theoretic closure of the image of that open part.
+* `AlgebraicGeometry.Scheme.IdealSheafData.blowupStrictTransformIso`: when the centre pulls back
+  along a closed immersion to an effective Cartier divisor, the strict transform is isomorphic
+  to the original closed subscheme.
 
 ## References
 
@@ -55,6 +58,10 @@ No finiteness, Noetherianity or flatness hypothesis is needed.
   transform.
 * [The Stacks Project, Lemma 080E](https://stacks.math.columbia.edu/tag/080E): the strict
   transform is the blowup along the inverse image of the centre.
+* The strict-transform isomorphism is adapted from
+  [QPainleve, Blowup/StrictTransform/Basic](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean)
+  and [Blowup/StrictTransform/RegularCurve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/RegularCurve.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -118,5 +125,30 @@ theorem ker_blowupMap :
         pullback.snd g I.blowupToBase).ker := by
   rw [← blowupBaseChangeHom_snd, Scheme.Hom.ker_comp, Scheme.Hom.ker_comp,
     ker_blowupBaseChangeHom]
+
+variable [IsClosedImmersion g]
+
+/-- The strict transform of a closed subscheme on which the centre is effective Cartier
+is canonically isomorphic to the original subscheme via the blowup projection. -/
+def blowupStrictTransformIso (hg : (I.comap g).IsEffectiveCartier) :
+    (I.blowupMap g).ker.subscheme ≅ X' :=
+  have := hg.isIso_blowupToBase
+  (asIso (I.blowupMap g).toImage).symm ≪≫ asIso (I.comap g).blowupToBase
+
+/-- The inverse of the strict-transform isomorphism followed by the strict-transform immersion
+is the lift to the blowup. -/
+@[reassoc (attr := simp)]
+theorem blowupStrictTransformIso_inv_subschemeι (hg : (I.comap g).IsEffectiveCartier) :
+    (I.blowupStrictTransformIso g hg).inv ≫ (I.blowupMap g).ker.subschemeι = I.blowupLift g hg := by
+  have := hg.isIso_blowupToBase
+  simp [blowupStrictTransformIso, blowupLift_eq_inv_blowupToBase_comp_blowupMap]
+
+/-- The strict-transform isomorphism commutes with the maps to the ambient scheme. -/
+@[reassoc (attr := simp)]
+theorem blowupStrictTransformIso_hom_comp (hg : (I.comap g).IsEffectiveCartier) :
+    (I.blowupStrictTransformIso g hg).hom ≫ g =
+      (I.blowupMap g).ker.subschemeι ≫ I.blowupToBase := by
+  rw [← cancel_epi (I.blowupStrictTransformIso g hg).inv]
+  simp
 
 end AlgebraicGeometry.Scheme.IdealSheafData

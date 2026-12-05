@@ -153,7 +153,7 @@ noncomputable def toUnitsIsometryMatrices (b : Basis ι ℤ L) :
     (integralForm_toLinearEquiv b (u : isometryMatrices (L.gramMatrix b)).property _)
   left_inv e := carrierEquiv_injective <| LinearEquiv.ext fun x ↦ by
     rw [carrierEquiv_ofCarrierEquiv, Matrix.toLinearEquiv_apply, MonoidHom.coe_toHomUnits,
-      coe_toIsometryMatrices_apply, Matrix.toLin_toMatrix, LinearEquiv.coe_coe]
+      coe_toIsometryMatrices_apply, Matrix.toLin_toMatrix, LinearEquiv.coe_toLinearMap]
   right_inv u := Units.ext <| Subtype.ext <| by
     rw [MonoidHom.coe_toHomUnits, coe_toIsometryMatrices_apply, carrierEquiv_ofCarrierEquiv]
     exact (congrArg (LinearMap.toMatrix b b)

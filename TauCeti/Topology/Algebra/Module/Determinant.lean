@@ -44,6 +44,8 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   `ContinuousLinearMap.det_piMap`, `ContinuousLinearMap.det_prodMap`: the determinant of the
   identity, of a composition, of a scalar multiple, of a coordinatewise endomorphism of a finite
   dependent product and of a product of two endomorphisms.
+* `ContinuousLinearMap.det_fst_prod_smul_snd`: the map `(x, y) ↦ (x, c • y)` on `M × M'` has
+  determinant `c ^ finrank R M'`.
 * `ContinuousLinearMap.det_conj`: conjugating by a continuous linear equivalence preserves the
   determinant.
 * `ContinuousLinearMap.det_one_sub_comp_comm`: Sylvester's identity
@@ -103,6 +105,17 @@ theorem det_prodMap {M' : Type*} [TopologicalSpace M'] [AddCommGroup M'] [Module
     [Module.Free R M] [Module.Finite R M] [Module.Free R M'] [Module.Finite R M']
     (f : M →L[R] M) (f' : M' →L[R] M') : (f.prodMap f').det = f.det * f'.det := by
   rw [det, coe_prodMap, LinearMap.det_prodMap]
+
+/-- The map `(x, y) ↦ (x, c • y)` on a product of finite free modules has determinant
+`c ^ finrank R M'`. -/
+theorem det_fst_prod_smul_snd {M' : Type*} [TopologicalSpace M'] [AddCommGroup M'] [Module R M']
+    [ContinuousConstSMul R M'] [Module.Free R M] [Module.Finite R M] [Module.Free R M']
+    [Module.Finite R M'] (c : R) :
+    ((fst R M M').prod (c • snd R M M')).det = c ^ Module.finrank R M' := by
+  have h : (fst R M M').prod (c • snd R M M') =
+      (ContinuousLinearMap.id R M).prodMap (c • ContinuousLinearMap.id R M') := by
+    ext <;> simp
+  rw [h, det_prodMap, det_id, det_smul, det_id, one_mul, mul_one]
 
 /-- Conjugating a continuous linear endomorphism by a continuous linear equivalence does not change
 its determinant. -/

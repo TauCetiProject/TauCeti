@@ -70,7 +70,7 @@ private theorem exists_lieTestFunction_eq_smul_riemannianJacobian [DecidableEq �
   have hcomp : IsCompact (Φ '' tsupport a) := hc.image_of_continuousOn
     (Φ.contMDiffOn.continuousOn.mono hs)
   have hψsupport : tsupport ψ ⊆ Φ '' tsupport a := by
-    refine tsupport_subset_of_forall_notMem_eq_zero ?_ hcomp.isClosed
+    refine hcomp.isClosed.tsupport_subset_iff.2 ?_
     intro y hy
     by_cases hyt : y ∈ Φ.target
     · have hzero : a (Φ.symm y) = 0 :=

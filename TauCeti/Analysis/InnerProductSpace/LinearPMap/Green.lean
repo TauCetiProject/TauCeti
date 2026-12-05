@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # The Green operator of a self-adjoint operator with compact resolvent
@@ -45,6 +47,11 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
   bounded operator that commutes with `A`.
+* `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
+  `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
+  space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
+  (`LinearMap.domainOperator`) is self-adjoint with compact resolvent and injective, then `T` is
+  invertible and the Green operator is `ι ∘ T⁻¹`.
 
 ## References
 
@@ -404,3 +411,50 @@ theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U
 end Complex
 
 end LinearPMap
+
+namespace ContinuousLinearMap
+
+open Function
+
+variable {H D : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  [NormedAddCommGroup D] [NormedSpace ℂ D] [CompleteSpace D] {ι : D →L[ℂ] H} {hι : Injective ι}
+  {T : D →L[ℂ] H}
+  (hA : IsSelfAdjoint (ι.toLinearMap.domainOperator T.toLinearMap hι))
+  (h : (ι.toLinearMap.domainOperator T.toLinearMap hι).HasCompactResolvent)
+  (hker : (ι.toLinearMap.domainOperator T.toLinearMap hι).ker = ⊥)
+
+include hA h hker in
+/-- **Invertibility on a common domain.** If the operator `ι x ↦ T x` with domain the range of an
+injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent and
+injective, then `T : D →L H` is invertible. -/
+theorem isInvertible_of_ker_domainOperator_eq_bot : T.IsInvertible := by
+  set A := ι.toLinearMap.domainOperator T.toLinearMap hι
+  refine isInvertible_iff_bijective.2 ⟨fun x y hxy ↦ hι ?_, fun f ↦ ?_⟩
+  · -- `ι x = G (T x)`, and likewise for `y`.
+    have hx := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
+      ⟨ι x, LinearMap.apply_mem_domain_domainOperator _ _ hι x⟩
+    have hy := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker
+      ⟨ι y, LinearMap.apply_mem_domain_domainOperator _ _ hι y⟩
+    rw [LinearMap.domainOperator_apply _ _ hι rfl] at hx hy
+    exact hx.symm.trans (hxy ▸ hy)
+  · -- `G f = ι x` for some `x`, and then `T x = A (G f) = f`.
+    obtain ⟨x, hx⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1
+      (A.greenOperator_mem_domain hA h f)
+    refine ⟨x, ?_⟩
+    rw [← A.apply_greenOperator_of_ker_eq_bot hA h hker f]
+    exact (LinearMap.domainOperator_apply _ _ hι (y := ⟨_, A.greenOperator_mem_domain hA h f⟩)
+      hx).symm
+
+include hA h hker in
+/-- **The Green operator on a common domain.** If the operator `A : ι x ↦ T x` with domain the
+range of an injective `ι : D →L H`, for a Banach space `D`, is self-adjoint with compact resolvent
+and injective, then its Green operator is `ι ∘ T⁻¹`. -/
+theorem greenOperator_domainOperator :
+    (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator hA h = ι ∘L T.inverse := by
+  have hT := isInvertible_of_ker_domainOperator_eq_bot hA h hker
+  ext f
+  have hf := (ι.toLinearMap.domainOperator T.toLinearMap hι).greenOperator_apply_apply_of_ker_eq_bot
+    hA h hker ⟨ι (T.inverse f), LinearMap.apply_mem_domain_domainOperator _ _ hι _⟩
+  rwa [LinearMap.domainOperator_apply _ _ hι rfl, coe_coe, hT.self_apply_inverse] at hf
+
+end ContinuousLinearMap

@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Tactic.Ring
+import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Order.Filter.AtTopBot.Field
 
 /-!
 # Scalar differential inequalities on closed intervals
@@ -19,8 +22,12 @@ The variable coefficient need only be continuous in the interior and interval in
 its values at the endpoints need not agree with its one-sided limits.
 
 The weighted comparison applies to `f' + f / (t - T) + q * f ≥ 0`. It includes `T = a`,
-without requiring the singular coefficient at the initial endpoint. These are the scalar
-estimates consumed by the finite-start and ancient integrated trace Harnack arguments.
+without requiring the singular coefficient at the initial endpoint. This comparison is used
+in the finite-start and ancient integrated trace Harnack arguments of Morgan–Tian,
+*Ricci Flow and the Poincaré Conjecture* (2007), Theorem 4.40.
+
+The sign-preservation lemma for a scalar linear equation keeps the eigenvalues ordered in
+the Hamilton–Ivey reaction estimate from Morgan–Tian, Theorem 4.32.
 The zero-energy theorem is a separate consequence requiring no sign condition on its rate.
 
 ## Main results
@@ -28,10 +35,10 @@ The zero-energy theorem is a separate consequence requiring no sign condition on
 * `TauCeti.mul_exp_neg_integral_le_of_deriv_add_mul_nonneg`: lower endpoint comparison.
 * `TauCeti.le_mul_exp_integral_of_deriv_le_mul`: upper endpoint comparison.
 * `TauCeti.mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg`: time-weighted bound.
+* `TauCeti.le_of_frequently_deriv_add_div_nonneg`: comparison from arbitrarily early origins.
 * `TauCeti.eq_zero_on_interval_of_deriv_le_mul`: uniqueness for a nonnegative scalar energy.
-
-Morgan–Tian, *Ricci Flow and the Poincaré Conjecture* (2007), Theorem 4.40, supplies the
-geometric context. These scalar estimates do not establish the geometric Harnack inequality.
+* `TauCeti.nonneg_of_hasDerivWithinAt_mul`: nonnegativity along a scalar linear equation
+  with continuous coefficient and right derivatives.
 
 Formalization references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -39,10 +46,29 @@ https://github.com/frenzymath/PoincareConjecture.
 
 public section
 
-open Set MeasureTheory
+open Filter Set MeasureTheory
 open scoped intervalIntegral
 
 namespace TauCeti
+
+/-- A continuous solution of `d' = c * d` with continuous coefficient and right
+derivatives preserves nonnegativity from the left endpoint. -/
+theorem nonneg_of_hasDerivWithinAt_mul {d c : ℝ → ℝ} {a b : ℝ}
+    (hab : a ≤ b) (hd : ContinuousOn d (Icc a b)) (hc : ContinuousOn c (Icc a b))
+    (hderiv : ∀ t ∈ Ico a b, HasDerivWithinAt d (c t * d t) (Ici t) t)
+    (hinit : 0 ≤ d a) : 0 ≤ d b := by
+  by_contra! hneg
+  obtain ⟨t, ht, hzero, _⟩ := hd.neg.exists_last_eq_of_le_of_lt hab
+    (neg_nonpos.mpr hinit) (neg_pos.mpr hneg)
+  have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1
+  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn hc
+  have hbound (u : ℝ) (hu : u ∈ Ico t b) : ‖c u * d u‖ ≤ K * ‖d u‖ := by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right (hK u (hsub (Ico_subset_Icc_self hu))) (norm_nonneg _)
+  have hdt : d t = 0 := neg_eq_zero.mp hzero
+  have hdb := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right (hd.mono hsub)
+    (fun u hu ↦ hderiv u ⟨ht.1.trans hu.1, hu.2⟩) hdt hbound b (right_mem_Icc.2 ht.2)
+  exact hneg.ne hdb
 
 /-- An integrating factor gives a lower bound even when `f` vanishes or is negative. -/
 theorem mul_exp_neg_integral_le_of_deriv_add_mul_nonneg
@@ -113,6 +139,21 @@ theorem mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg
     have htT : 0 < t - T := sub_pos.mpr (hTa.trans_lt ht.1)
     simpa only [Pi.mul_apply, Pi.sub_apply, id_eq, add_mul, div_mul_cancel₀ _ htT.ne',
       mul_assoc] using mul_nonneg (hineq t ht) htT.le
+
+/-- If the time-weighted differential inequality holds for arbitrarily early origins, the
+initial value is at most the final value. Time differentiability is needed only in the interior. -/
+theorem le_of_frequently_deriv_add_div_nonneg {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ f t)
+    (hfinite : ∃ᶠ T : ℝ in atBot, ∀ t ∈ Ioo a b, 0 ≤ deriv f t + f t / (t - T)) :
+    f a ≤ f b := by
+  apply le_of_frequently_mul_sub_le (a := a) (b := b)
+  apply (hfinite.and_eventually (eventually_le_atBot a)).mono
+  intro T ⟨hT, hTa⟩
+  have h := mul_sub_mul_exp_neg_integral_le_of_deriv_add_div_add_mul_nonneg hTa hab
+    hf (q := fun _ ↦ 0) continuousOn_const intervalIntegrable_const
+    (fun t ht ↦ (hd t ht).hasDerivAt) (fun t ht ↦ by simpa only [zero_mul, add_zero] using hT t ht)
+  simpa only [intervalIntegral.integral_zero, neg_zero, Real.exp_zero, mul_one] using h
 
 /-- A nonnegative continuous energy, initially zero and satisfying `E′ ≤ C E`
 at interior times, is zero throughout the closed interval. Degenerate and empty

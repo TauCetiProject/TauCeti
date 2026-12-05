@@ -21,7 +21,9 @@ orthonormal by Mathlib's `Orthonormal.tmul`, and their span is dense: its closur
 `x ⊗ₜ c j` for every `x`, since `b` spans a dense subspace of `E`, then `x ⊗ₜ y` for all `x` and
 `y`, and the pure tensors span a dense subspace of `E ⊗̂ F` (`TensorProduct.dense_span_coe_tmul`).
 The coordinates of a pure tensor are the products of the coordinates of its factors
-(`HilbertBasis.tensorProduct_repr_coe_tmul_apply`).
+(`HilbertBasis.tensorProduct_repr_coe_tmul_apply`), and the matrix coefficients of an amplification
+`f ⊗ 1` are products of those of `f` and of the identity
+(`HilbertBasis.inner_tensorProduct_rTensorCompletion_tensorProduct`).
 
 This is the eigenbasis of a *tensor sum* `A ⊗ 1 + 1 ⊗ B` of two operators with eigenbases, for
 instance of the Laplacian `L_E ⊗ 1 + 1 ⊗ L_F` of an external product of bundles, or of the square
@@ -73,6 +75,8 @@ both diagonal operators with coefficients `λ` and `μ` have compact resolvent.
 
 * `HilbertBasis.tensorProduct_apply`, `HilbertBasis.inner_tensorProduct_coe_tmul` and
   `HilbertBasis.tensorProduct_repr_coe_tmul_apply`: its vectors and the coordinates of pure tensors.
+* `HilbertBasis.inner_tensorProduct_rTensorCompletion_tensorProduct`: the matrix coefficients of an
+  amplification `f ⊗ 1` in product bases.
 * `HilbertBasis.coe_tmul_mem_graph_diagonalPMap_tensorProduct`: when `A ≤ b.diagonalPMap λ` and
   `B ≤ c.diagonalPMap μ`, the diagonal operator with coefficients `λ i + μ j` extends
   `A ⊗ 1 + 1 ⊗ B` on pure tensors of domain vectors.
@@ -156,6 +160,16 @@ theorem inner_tensorProduct_coe_tmul (i : ι) (j : κ) (x : E) (y : F) :
     ⟪b.tensorProduct c (i, j), ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F))⟫_𝕜 =
       ⟪b i, x⟫_𝕜 * ⟪c j, y⟫_𝕜 := by
   rw [tensorProduct_apply, Completion.inner_coe, inner_tmul]
+
+/-- The matrix coefficients of an amplification `f ⊗ 1` in product bases are
+`⟪b' i ⊗ c j, (f ⊗ 1) (b k ⊗ c l)⟫ = ⟪b' i, f (b k)⟫ * ⟪c j, c l⟫`. -/
+theorem inner_tensorProduct_rTensorCompletion_tensorProduct {ι' E' : Type*}
+    [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] (b' : HilbertBasis ι' 𝕜 E') (f : E →L[𝕜] E')
+    (p : ι' × κ) (q : ι × κ) :
+    ⟪b'.tensorProduct c p, f.rTensorCompletion F (b.tensorProduct c q)⟫_𝕜 =
+      ⟪b' p.1, f (b q.1)⟫_𝕜 * ⟪c p.2, c q.2⟫_𝕜 := by
+  rw [tensorProduct_apply' b c q, ContinuousLinearMap.rTensorCompletion_tmul, tensorProduct_apply',
+    Completion.inner_coe, inner_tmul]
 
 /-- The coordinates of a pure tensor in the product basis are the products of the coordinates of
 its factors. -/

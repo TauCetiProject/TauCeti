@@ -104,7 +104,8 @@ noncomputable def tprodIndIso [LocallyCompactSpace Γ] [TopologicalSpace (M ⊗[
     ((ρ.res (ContinuousMonoidHom.subgroupSubtype H)).tprod σ) hH hS
   Iso.ofEquiv (Representation.Equiv.mk (tprodIndLinearEquiv hH hS ρ σ) fun g ↦
     TensorProduct.ext' fun m f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toRepresentation, tprod_apply_tmul,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toRepresentation,
+        tprod_apply_tmul,
         tprodIndLinearEquiv_tmul_apply, ind_apply_apply, map_mul, mul_apply_eq_comp]))
 
 /-- `tprodIndIso` on pure tensors: `m ⊗ f ↦ (x ↦ ρ(x) m ⊗ f(x))`. -/

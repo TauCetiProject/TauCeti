@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.TwoDim
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
@@ -13,6 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
@@ -29,7 +31,9 @@ This file develops the coordinate calculus for differential forms on an arbitrar
   forms `TauCeti.isSmoothForm_wedgeWith_ofFunction_mpullback_complexDz`,
   `TauCeti.isSmoothForm_wedgeWith_ofFunction_mpullback_complexDzBar`): restrictions of
   `dx, dy, dz, dbar z` to `U` are closed and equal the exterior derivatives of the restricted
-  coordinate functions.
+  coordinate functions. The iterated pullback of `dz` evaluates to the real derivative of a local
+  ambient representative
+  (`TauCeti.Complex.mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv`).
 * **Coordinate differential decompositions** (`TauCeti.mextDeriv_ofFunction_opens_complex_real_eq`,
   `TauCeti.mextDeriv_ofFunction_opens_complex_eq_wirtinger`): for any function on `U` with an
   ambient representative, its exterior derivative decomposes along `dx, dy` and along `dz, dbar z`
@@ -93,6 +97,34 @@ theorem mpullback_subtype_val_complexDz_eq_mextDeriv :
   rw [SmoothForm.complexDz_eq_mextDeriv]
   exact mpullback_mextDeriv_ofFunction
     (contMDiff_subtypeVal.mdifferentiable one_ne_zero) mdifferentiable_id
+
+namespace Complex
+
+/-- For a map between planar open sets, the pointwise pullback of the restricted coordinate
+form `SmoothForm.complexDz` evaluates on a tangent vector as the real derivative of a local
+ambient representative `A`. -/
+theorem mpullback_mpullback_subtype_val_complexDz_apply_one_eq_fderiv
+    {U V : Opens ℂ} (f : U → V) {A : ℂ → ℂ} {x : U}
+    (hA : (Subtype.val ∘ f) =ᶠ[𝓝 x] (A ∘ Subtype.val))
+    (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f
+      (mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Subtype.val : V → ℂ) SmoothForm.complexDz.val) x ![v] =
+      fderiv ℝ A (x : ℂ) v := by
+  simp only [mpullback_apply_one, SmoothForm.complexDz_apply, Manifold.mfderiv_subtype_val_apply]
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, hA.mfderiv_eq, ContinuousLinearMap.comp_apply,
+    Manifold.mfderiv_comp_subtype_val_apply, Matrix.cons_val_zero]
+  calc
+    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (A (x : ℂ))
+          (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) A (x : ℂ) v) :=
+      (apply_eq_of_tangentSpaceCast (fun z w ↦ NormedSpace.fromTangentSpace (𝕜 := ℝ) z w)
+        hA.eq_of_nhds.symm
+        (eq_of_heq (heq_tangentSpaceCast (I := 𝓘(ℝ, ℂ)) hA.eq_of_nhds.symm _))).symm
+    _ = mvfderiv 𝓘(ℝ, ℂ) A (x : ℂ) v :=
+      (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (A (x : ℂ)) _).trans
+        (mvfderiv_apply_eq_mfderiv_apply A (x : ℂ) v).symm
+    _ = _ := mvfderiv_eq_fderiv_apply A (x : ℂ) v
+
+end Complex
 
 /-- On an open subset `U ⊆ ℂ`, the pullback of `dbar z` is `d(conj ∘ ι)`. -/
 theorem mpullback_subtype_val_complexDzBar_eq_mextDeriv :
@@ -389,7 +421,41 @@ theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
     ext v
     rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h]
     simp
-  · simp only [planarTwoFormCoeff_apply, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  · simp only [planarTwoFormCoeff_apply, h, FunLike.coe_zero, Pi.zero_apply]
+
+/-- A planar two-form evaluates on a pair of vectors `(v, w)` of `ℂ` as its `dx ∧ dy` coefficient
+times the determinant `v.re * w.im - w.re * v.im`. -/
+theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U)
+    (v w : ℂ) :
+    η z ![v, w] = (v.re * w.im - w.re * v.im) • planarTwoFormCoeff η z := by
+  conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
+  rw [RoughForm.wedgeWith_ofFunction_mpullback_apply]
+  simp only [Manifold.tangentSpaceOpenEquiv_apply, Fin.cast_eq_self,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
+  -- The area form at `z` is the planar determinant; the canonical identifications of the tangent
+  -- spaces of `U` and `ℂ` with `ℂ` are identities.
+  exact congrArg (· • planarTwoFormCoeff η z)
+    (SmoothForm.complexDx_wedge_complexDy_apply (z : ℂ) v w)
+
+attribute [local instance] _root_.Complex.finrank_real_complex_fact
+
+/-- A planar two-form agrees at each point with the area form `dx ∧ dy` of `ℂ`
+(`Complex.orientation.volumeFormL`) scaled by its `dx ∧ dy` coefficient there. -/
+theorem roughForm_two_apply_eq_smulRight_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
+    η z = Complex.orientation.volumeFormL.smulRight (planarTwoFormCoeff η z) := by
+  refine ContinuousAlternatingMap.ext fun (v : Fin 2 → ℂ) ↦ ?_
+  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
+  have hdet : Complex.orientation.volumeFormL v = (v 0).re * (v 1).im - (v 1).re * (v 0).im := by
+    rw [Complex.orientation_volumeFormL_apply]
+    simp only [Fin.isValue, mul_im, conj_re, conj_im, neg_mul]
+    ring
+  -- The right side is read on the tangent space at `z`, so `smulRight_apply` is applied by `exact`.
+  exact (congrArg (η z) hv).trans
+    (((roughForm_two_apply_eq_smul_planarTwoFormCoeff η z (v 0) (v 1)).trans
+      (congrArg (· • planarTwoFormCoeff η z) hdet.symm)).trans
+      (ContinuousAlternatingMap.smulRight_apply _ _ v).symm)
 
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]
@@ -496,7 +562,7 @@ private theorem planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed {U : Opens �
     planarTwoFormCoeff_apply,
     mextDeriv_wedgeWith B (mdifferentiableAt_ofFunction hf) (αU.mdifferentiableAt z),
     hαU, RoughForm.wedgeWith_zero_right]
-  simp only [Pi.zero_apply, ContinuousAlternatingMap.coe_zero, smul_zero, add_zero,
+  simp only [Pi.zero_apply, FunLike.coe_zero, smul_zero, add_zero,
     Function.comp_def, Fin.cast_eq_self, RoughForm.wedgeWith_apply_one_one,
     hderiv, hα_eval]
 
@@ -606,7 +672,7 @@ theorem planarTwoFormCoeff_mextDeriv_wedgeWith_complexDx_add_complexDy {U : Open
   rw [planarTwoFormCoeff_apply,
     mextDeriv_add_wedgeWith_ofFunction_mpullback _ _ ha hb SmoothForm.complexDx
       SmoothForm.complexDy,
-    ContinuousAlternatingMap.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
+    _root_.add_apply, ← planarTwoFormCoeff_apply, ← planarTwoFormCoeff_apply,
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ ha_eq ha
       ((SmoothForm.isClosed_def _).2 SmoothForm.mextDeriv_complexDx),
     planarTwoFormCoeff_mextDeriv_wedgeWith_of_isClosed _ hb_eq hb

@@ -282,7 +282,7 @@ theorem RingEquiv.isUnimodular_comp_iff {R S ι : Type*} [Semiring R] [Semiring 
   change transport f (rows v) = 1 ↔ f v = 1
   rw [LinearEquiv.arrowCongrAddEquiv_apply rows e.toSemilinearEquiv f]
   have hinverse : rows.symm.toLinearMap (rows v) = v := rows.symm_apply_apply v
-  simp only [LinearMap.comp_apply, hinverse, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, hinverse, LinearEquiv.coe_toLinearMap,
     RingEquiv.toSemilinearEquiv_apply, e.map_eq_one_iff]
 
 -- Restrict a witness to a ring factor by extending rows by zero before applying the functional,

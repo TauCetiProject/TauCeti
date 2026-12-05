@@ -163,7 +163,7 @@ theorem continuous_toWeakDual_arensExtension_left (B : E →L[𝕜] F →L[𝕜]
       StrongDual.toWeakDual (B.arensExtension x.toStrongDual y)) := by
   apply WeakDual.continuous_of_continuous_eval
   intro f
-  exact WeakDual.eval_continuous (B.bilinearTranspose.bilinearTranspose y f)
+  exact WeakDual.continuous_eval continuous_id (B.bilinearTranspose.bilinearTranspose y f)
 
 /-- If the first argument is in the original space, the extension is also weak-star
 continuous in its second variable. -/
@@ -174,6 +174,6 @@ theorem continuous_toWeakDual_arensExtension_inclusionInDoubleDual_right
         (B.arensExtension (NormedSpace.inclusionInDoubleDual 𝕜 E x) y.toStrongDual)) := by
   apply WeakDual.continuous_of_continuous_eval
   intro f
-  exact WeakDual.eval_continuous (B.bilinearTranspose f x)
+  exact WeakDual.continuous_eval continuous_id (B.bilinearTranspose f x)
 
 end ContinuousLinearMap

@@ -58,7 +58,7 @@ theorem traceTransfer_sq_basisRepr {x : L} {d : K}
   rw [QuadraticMap.basisRepr, QuadraticMap.comp_apply,
     QuadraticMap.traceTransfer_sq, LinearMap.BilinMap.toQuadraticMap_apply,
     Algebra.traceForm_apply]
-  simp only [LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply,
+  simp only [LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_symm_apply,
     Fin.sum_univ_two, quadraticExtensionBasis_zero, quadraticExtensionBasis_one,
     Algebra.smul_def]
   have hpoly :

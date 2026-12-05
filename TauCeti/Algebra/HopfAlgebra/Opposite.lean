@@ -80,7 +80,7 @@ theorem antipode_axioms_of_antimultiplicative {R H K : Type*} [CommSemiring R]
     refine LinearMap.ext fun x ↦ ?_
     obtain ⟨a, rfl⟩ := e.symm.surjective x
     have hTa := LinearMap.congr_fun hT (f (Coalgebra.comul (R := R) a))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hTa
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hTa
     simp only [LinearMap.comp_apply, Algebra.linearMap_apply, hcomul, hcounit, hTa, hf]
     simp [Algebra.algebraMap_eq_smul_one, hone]
   exact ⟨step _ _ hR hl, step _ _ hL hr⟩
@@ -112,7 +112,7 @@ private theorem opCoop_antipode_axioms :
     (fun a ↦ by rw [Coop.unopLinearEquiv_symm_apply, counit_op, Coop.counit_mk])
     (TensorProduct.comm R H H).toLinearMap
     (fun a ↦ by
-      simp only [Coop.unopLinearEquiv_symm_apply, LinearEquiv.coe_coe]
+      simp only [Coop.unopLinearEquiv_symm_apply, LinearEquiv.coe_toLinearMap]
       rw [comul_op, Coop.comul_mk, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
       have hmap :
           TensorProduct.map

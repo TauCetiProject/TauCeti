@@ -200,14 +200,14 @@ theorem curryLeftTopological_wedgePow_succ_eq_zero (ω : E [⋀^Fin 2]→L[ℝ] 
     curryLeftTopological (n := 2 * m + 1) (ω.wedgePow (m + 1)) v = 0 := by
   have h₀ : curryLeftTopological (n := 1) ω v = 0 := by
     ext u
-    rw [curryLeftTopological_apply_apply, coe_zero, Pi.zero_apply, ← hv (u 0)]
+    rw [curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply, ← hv (u 0)]
     congr 1
     ext i
     fin_cases i <;> rfl
   ext w
-  rw [curryLeftTopological_apply_apply, coe_zero, Pi.zero_apply]
+  rw [curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply]
   refine (wedgePow_succ_apply_vecCons ω m v w).trans ?_
-  rw [h₀, pairedWedge_zero_left, coe_zero, Pi.zero_apply, mul_zero]
+  rw [h₀, pairedWedge_zero_left, FunLike.coe_zero, Pi.zero_apply, mul_zero]
 
 /-- **Inserting a kernel vector into `a ∧ ωᵐ`.** If `ω(v, w) = 0` for every `w`, then for every
 covector `a` the interior product of `v` with `a ∧ ωᵐ` is `a(v) ωᵐ`:
@@ -233,7 +233,7 @@ theorem pairedWedge_wedgePow_apply_vecCons_of_forall (a : E [⋀^Fin 1]→L[ℝ]
       (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a
       (ω.wedgePow (m + 1)) v (w ∘ Fin.cast (show 0 + 1 + (2 * m + 1) = 2 * (m + 1) by omega))
     rw [curryLeftTopological_apply_apply, curryLeftTopological_wedgePow_succ_eq_zero ω m hv,
-      pairedWedge_zero_right, coe_zero, Pi.zero_apply, smul_zero, add_zero,
+      pairedWedge_zero_right, FunLike.coe_zero, Pi.zero_apply, smul_zero, add_zero,
       pairedWedge_apply_zero_left, ContinuousLinearMap.mul_apply',
       curryLeftTopological_apply_apply] at h
     -- The remaining tuples agree up to value-preserving `Fin.cast`s.

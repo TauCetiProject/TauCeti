@@ -166,7 +166,7 @@ theorem mlieDerivForm_apply_eq_of_eventuallyEq
   ext v
   obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, by ext i; fin_cases i; rfl⟩
   rw [mlieDerivForm_apply_eq_mextDeriv_add (fun _ ↦ rfl) (α.mdifferentiableAt x) hXd,
-    hf.mvfderiv_eq, hd, ContinuousAlternatingMap.smul_apply, smul_eq_mul, sub_add_cancel]
+    hf.mvfderiv_eq, hd, _root_.smul_apply, smul_eq_mul, sub_add_cancel]
 
 /-- **A vector field satisfying the contact Hamiltonian equations near a point preserves the
 kernel there.** If `α(X) = f` near `x`, `ι_X dα = (R_α f) α - df` at `x` and `X` is differentiable
@@ -182,7 +182,7 @@ theorem mlieBracket_mem_kerDistribution_of_eventuallyEq
     mlieBracket I X W x ∈ α.kerDistribution x := by
   -- `-α([X, W]) = L_X α (W) = (R_α f) α(W)`, where `α(W) = 0` at `x`.
   have h := mlieDerivForm_apply_eq_neg_apply_mlieBracket (X := X) hWd hW
-  rw [mlieDerivForm_apply_eq_of_eventuallyEq hf hd hXd, ContinuousAlternatingMap.smul_apply,
+  rw [mlieDerivForm_apply_eq_of_eventuallyEq hf hd hXd, _root_.smul_apply,
     smul_eq_mul, mem_kerDistribution.1 hW.self_of_nhds, mul_zero, eq_comm, neg_eq_zero] at h
   exact mem_kerDistribution.2 h
 
@@ -232,7 +232,7 @@ theorem mvfderiv_apply_sub_apply_mlieBracket {x : M}
     mvfderiv I (fun y ↦ α.val y ![W y]) x (X x) - α.val x ![mlieBracket I X W x] =
       mvfderiv I f x (α.reebVectorField x) * α.val x ![W x] := by
   have h := mlieDerivForm_apply_one (V := X) (α.mdifferentiableAt x) hW
-  rw [hX.mlieDerivForm_apply_eq hXd, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h
+  rw [hX.mlieDerivForm_apply_eq hXd, _root_.smul_apply, smul_eq_mul] at h
   exact h.symm
 
 /-- **Cartan's formula for a contact Hamiltonian vector field**: a differentiable contact
@@ -645,7 +645,7 @@ theorem eq_mvfderiv_reebVectorField_of_mlieDerivForm_apply_eq_smul
   -- Evaluate Cartan's formula `L_X α = ι_X dα + df` at the Reeb vector field.
   have h := mlieDerivForm_apply_eq_mextDeriv_add hf (α.mdifferentiableAt x) hXd
     (α.reebVectorField x)
-  rwa [hc, ContinuousAlternatingMap.smul_apply, smul_eq_mul, hα.apply_reebVectorField,
+  rwa [hc, _root_.smul_apply, smul_eq_mul, hα.apply_reebVectorField,
     hα.mextDeriv_reebVectorField_right, mul_one, zero_add] at h
 
 /-- **Contact vector fields are contact Hamiltonian vector fields.** For a contact form `α` and a
@@ -662,7 +662,7 @@ theorem isContactHamiltonianVectorField_iff_mlieDerivForm
   -- Cartan's formula: `g α = ι_X dα + df`.
   have key : ∀ v, g x * α.val x ![v] = mextDeriv α.val x ![X x, v] + mvfderiv I f x v := fun v ↦ by
     rw [← mlieDerivForm_apply_eq_mextDeriv_add hf (α.mdifferentiableAt x) (hXd x), hg,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      _root_.smul_apply, smul_eq_mul]
   rw [← hα.eq_mvfderiv_reebVectorField_of_mlieDerivForm_apply_eq_smul hf (hXd x) (congrFun hg x)]
   linarith [key v]
 

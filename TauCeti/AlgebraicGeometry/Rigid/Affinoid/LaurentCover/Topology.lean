@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.LaurentCover.Module
 public import TauCeti.RingTheory.Huber.OpenMapping
 import TauCeti.Topology.Algebra.Module.TensorProduct
 import TauCeti.Analysis.Normed.Group.Quotient
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # Strictness of the finite-module Laurent sequence

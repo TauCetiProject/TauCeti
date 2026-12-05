@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Azuma
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 
@@ -39,8 +40,7 @@ and the coordinate bounds.
 The proof uses Hoeffding's lemma in oscillation form
 (`MeasureTheory.Measure.integral_exp_mul_sub_integral_le_of_abs_sub_le`) and the decomposition of a
 product measure along `Fin.cons`
-(`MeasureTheory.Measure.integral_pi_fin_succ_eq_integral_integral_finCons`,
-`Measurable.comp_finCons`, `MeasureTheory.Measure.integrable_comp_finCons_of_abs_le`).
+(`TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons`, `Measurable.comp_finCons`).
 
 ## References
 
@@ -199,11 +199,12 @@ private theorem integral_exp_mul_centered_le_pi_fin_succ {β : Type*} [Measurabl
         ).aestronglyMeasurable (ae_of_all _ fun a => by simpa using hMf (Fin.cons a w))
   set g : (Fin n → β) → ℝ := fun w => ∫ a, f (Fin.cons a w) ∂ν
   have hgf : I = ∫ w, g w ∂πn := by
-    rw [hI_def, ν.integral_pi_fin_succ_eq_integral_integral_finCons f
-      (ν.integrable_comp_finCons_of_abs_le hf hMf)]
-  rw [ν.integral_pi_fin_succ_eq_integral_integral_finCons (fun x => Real.exp (t * (f x - I)))
-    (ν.integrable_comp_finCons_of_abs_le (((hf.sub_const I).const_mul t).exp)
-      (abs_exp_mul_sub_le_exp hMf I t))]
+    rw [hI_def, TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons (fun _ => ν)
+      (.of_bound hf.aestronglyMeasurable M
+        (.of_forall fun x => (Real.norm_eq_abs _).trans_le (hMf x)))]
+  rw [TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons (fun _ => ν)
+    (.of_bound (((hf.sub_const I).const_mul t).exp).aestronglyMeasurable _
+      (.of_forall fun x => (Real.norm_eq_abs _).trans_le (abs_exp_mul_sub_le_exp hMf I t x)))]
   calc
     _ ≤ Real.exp ((c 0 / 2) ^ 2 * t ^ 2 / 2) * ∫ w, Real.exp (t * (g w - I)) ∂πn :=
       integral_integral_exp_finCons_le ν hf hbd hint I t

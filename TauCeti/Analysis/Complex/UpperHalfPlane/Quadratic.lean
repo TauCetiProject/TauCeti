@@ -145,7 +145,7 @@ theorem leftOrder_lattice_periodPair_ne_bot_iff {τ : ℍ} :
       ∃ a b c : ℤ, 0 < a ∧ (a : ℂ) * (τ : ℂ) ^ 2 + b * (τ : ℂ) + c = 0 := by
   constructor
   · intro hne
-    obtain ⟨x, hx, hxbot⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦
+    obtain ⟨x, hx, hxbot⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦
       hne (le_antisymm hle bot_le)
     obtain ⟨hx₁, hxτ⟩ := mem_leftOrder_lattice_periodPair_iff.mp hx
     obtain ⟨s, t, rfl⟩ := PeriodPair.mem_lattice.mp hx₁

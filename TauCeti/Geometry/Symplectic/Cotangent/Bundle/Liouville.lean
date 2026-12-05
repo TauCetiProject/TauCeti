@@ -273,7 +273,7 @@ theorem mpullback_liouvilleForm_apply_of_eq_smul {φ ψ : P → CotangentBundle 
       c y • (SmoothForm.mpullback ψ hψ (liouvilleForm I M)).val y := by
   obtain rfl : φ = fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (ψ y).proj (c y • (ψ y).snd) := funext hφψ
   ext v
-  rw [ContinuousAlternatingMap.smul_apply, SmoothForm.mpullback_apply,
+  rw [_root_.smul_apply, SmoothForm.mpullback_apply,
     SmoothForm.mpullback_apply, liouvilleForm_apply, liouvilleForm_apply]
   -- Both maps cover the same map `y ↦ (ψ y).proj`, so `dπ` sends their differentials to the same
   -- tangent vector of `M`.
@@ -322,7 +322,7 @@ theorem inChartAt_symplecticForm_apply (z₀ : CotangentBundle I M) {w : E × (E
       extDerivWithin ((liouvilleRough I M).inChartAt z₀) (range (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) w :=
     isSmoothForm_liouvilleRough.inChartAt_mextDeriv_eq z₀ hw
   rw [symplecticForm_eq_neg_mextDeriv, coe_liouvilleForm, RoughForm.inChartAt_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, hd,
+    _root_.neg_apply, hd,
     (inChartAt_liouvilleRough_eventuallyEq z₀ hw).extDerivWithin_eq
       (inChartAt_liouvilleRough z₀ hw), extDerivWithin,
     fderivWithin_eq_fderiv huniq (differentiableAt_cotangentLiouvilleForm w),

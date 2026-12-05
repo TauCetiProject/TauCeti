@@ -148,7 +148,7 @@ theorem singlePoint_one_eigenfunction_iff (a : ℝ) :
 
 /-- The function `e₁(x) conj(e₁(y))` on `AddCircle 1 × AddCircle 1`. -/
 def diagonalMode (p : AddCircle (1 : ℝ) × AddCircle (1 : ℝ)) : ℂ :=
-  fourier 1 p.1 * conj (fourier 1 p.2)
+  AddCircle.fourier 1 p.1 * conj (AddCircle.fourier 1 p.2)
 
 /-- `e₁(x) conj(e₁(y))` is invariant under the diagonal translation flow:
 `exp(2πit) exp(-2πit) = 1`. -/
@@ -158,7 +158,7 @@ theorem diagonalMode_vadd (t : ℝ) (p : AddCircle (1 : ℝ) × AddCircle (1 : �
   have h : (AddCircle.toCircle (t : AddCircle (1 : ℝ)) : ℂ) *
       conj (AddCircle.toCircle (t : AddCircle (1 : ℝ)) : ℂ) = 1 := by
     rw [Complex.mul_conj, Circle.normSq_coe, ofReal_one]
-  simp only [diagonalMode, Prod.vadd_mk, AddCircle.vadd_eq_add, fourier_one,
+  simp only [diagonalMode, Prod.vadd_mk, AddCircle.vadd_eq_add, AddCircle.fourier_one,
     AddCircle.toCircle_add, Circle.coe_mul, map_mul]
   linear_combination ((AddCircle.toCircle x : ℂ) * conj (AddCircle.toCircle y : ℂ)) * h
 
@@ -171,7 +171,8 @@ theorem not_exists_ae_eq_const_diagonalMode :
   have hint : ∫ p, diagonalMode p ∂(AddCircle.haarAddCircle (T := 1)).prod
       (AddCircle.haarAddCircle (T := 1)) = 0 := by
     simp only [diagonalMode]
-    rw [integral_prod_mul (fun x => fourier 1 x) (fun y => conj (fourier 1 y)), integral_conj,
+    rw [integral_prod_mul (fun x => AddCircle.fourier 1 x) (fun y => conj (AddCircle.fourier 1 y)),
+        integral_conj,
       AddCircle.integral_fourier_haarAddCircle]
     simp
   rw [integral_congr_ae hc] at hint

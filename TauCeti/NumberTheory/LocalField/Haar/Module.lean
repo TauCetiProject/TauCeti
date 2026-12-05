@@ -432,8 +432,8 @@ variable {E ι : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 theorem addHaar_image_mulVec_of_isNonarchimedeanLocalField (μ : Measure (ι → E))
     [μ.IsAddHaarMeasure] (A : Matrix ι ι E) (s : Set (ι → E)) :
     μ (A.mulVec '' s) = ((normalizedAbsoluteValue E A.det : ℝ≥0) : ℝ≥0∞) * μ s := by
-  rw [← Matrix.coe_mulVecLin A, ← Matrix.toLin'_apply' A,
-    addHaar_image_linearMap_of_isNonarchimedeanLocalField, LinearMap.det_toLin']
+  rw [← Matrix.coe_mulVecLin A,
+    addHaar_image_linearMap_of_isNonarchimedeanLocalField, Matrix.det_mulVecLin]
 
 /-- Preimage of a set under `A.mulVec` (`A.det ≠ 0`) on `ι → E` scales any additive Haar measure
 by `|det A|_E⁻¹`. -/
@@ -441,17 +441,17 @@ by `|det A|_E⁻¹`. -/
 theorem addHaar_preimage_mulVec_of_isNonarchimedeanLocalField (μ : Measure (ι → E))
     [μ.IsAddHaarMeasure] {A : Matrix ι ι E} (hA : A.det ≠ 0) (s : Set (ι → E)) :
     μ (A.mulVec ⁻¹' s) = ((normalizedAbsoluteValue E A.det : ℝ≥0) : ℝ≥0∞)⁻¹ * μ s := by
-  rw [← Matrix.coe_mulVecLin A, ← Matrix.toLin'_apply' A,
-    addHaar_preimage_linearMap_of_isNonarchimedeanLocalField μ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin']
+  rw [← Matrix.coe_mulVecLin A,
+    addHaar_preimage_linearMap_of_isNonarchimedeanLocalField μ (by rwa [Matrix.det_mulVecLin]),
+    Matrix.det_mulVecLin]
 
 /-- Pushforward of additive Haar measure on `ι → E` under `A.mulVec` (`A.det ≠ 0`). -/
 theorem map_mulVec_addHaar_of_isNonarchimedeanLocalField (μ : Measure (ι → E)) [μ.IsAddHaarMeasure]
     {A : Matrix ι ι E} (hA : A.det ≠ 0) :
     map A.mulVec μ = ((normalizedAbsoluteValue E A.det : ℝ≥0)⁻¹ : ℝ≥0) • μ := by
-  rw [← Matrix.coe_mulVecLin A, ← Matrix.toLin'_apply' A,
-    map_linearMap_addHaar_of_isNonarchimedeanLocalField μ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin']
+  rw [← Matrix.coe_mulVecLin A,
+    map_linearMap_addHaar_of_isNonarchimedeanLocalField μ (by rwa [Matrix.det_mulVecLin]),
+    Matrix.det_mulVecLin]
 
 end MatrixSpace
 

@@ -32,6 +32,8 @@ ideles of a finite Galois subextension are recovered as the fixed points of its 
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_lTensor`: base change `𝔸_K ⊗[K] L ≃ 𝔸_L`
+  intertwines `id ⊗ σ` with the action of `σ ∈ Aut(L/K)` on `𝔸_L`.
 * `TauCeti.GlobalNumberFields.adeleExtension_injective`: the extension map of adeles is
   injective.
 * `TauCeti.GlobalNumberFields.mem_range_adeleExtension_iff`: for `L/K` Galois, an adele of `L`
@@ -107,6 +109,18 @@ private theorem surjective_liftBaseChange_adeleExtensionLinearMap :
     rw [TensorProduct.comm_tmul, LinearMap.liftBaseChange_tmul, adeleBaseChangeHom_tmul,
       Algebra.smul_def, mul_comm, adeleExtensionLinearMap_apply]
   | add s t hs ht => rw [map_add, map_add, hs, ht, map_add]
+
+/-- **Base change of adeles is Galois equivariant.** For `σ ∈ Aut(L/K)` and `t ∈ 𝔸_K ⊗[K] L`, the
+image of `(id ⊗ σ) t` in `𝔸_L` is the image of `t` moved by the action of `σ` on `𝔸_L`. -/
+theorem adeleBaseChangeAlgEquiv_lTensor (σ : L ≃ₐ[K] L) (t : AdeleRing (𝓞 K) K ⊗[K] L) :
+    adeleBaseChangeAlgEquiv K L (LinearMap.lTensor _ (σ : L →ₐ[K] L).toLinearMap t) =
+      adeleGaloisAction K L σ (adeleBaseChangeAlgEquiv K L t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a x =>
+    rw [LinearMap.lTensor_tmul, adeleBaseChangeAlgEquiv_tmul, adeleBaseChangeAlgEquiv_tmul,
+      map_mul, adeleGaloisAction_adeleExtension, adeleGaloisAction_algebraMap,
+      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
+  | add s t hs ht => rw [map_add, map_add, hs, ht, map_add, map_add]
 
 variable [IsGalois K L]
 

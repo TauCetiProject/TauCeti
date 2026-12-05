@@ -62,6 +62,7 @@ generic `MeasureTheory.covolume_pos`, `MeasureTheory.covolume_conjAct_smul` and
 public section
 
 open MeasureTheory MulAction Set UpperHalfPlane TauCeti
+open UpperHalfPlane (I)
 
 open scoped MatrixGroups Pointwise ENNReal
 
@@ -161,10 +162,10 @@ theorem card_mul_volume_ball_le_covolume [DiscreteTopology Γ] {ι : Type*} (s :
     {y : ι → ℍ} {r : ℝ}
     (h : ∀ k ∈ Γ, ∀ i ∈ s, ∀ j ∈ s, ∀ z : ℍ, dist z (k • y i) < r → dist z (y j) < r →
       k = 1 ∧ i = j) :
-    s.card * volume (Metric.ball I r) ≤ covolume Γ ℍ := by
+    s.card * volume (Metric.ball UpperHalfPlane.I r) ≤ covolume Γ ℍ := by
   set t := ⋃ i ∈ s, Metric.ball (y i) r
   obtain ⟨F, -, -, hF⟩ := exists_isFundamentalDomain Γ
-  have hvol : volume t = s.card * volume (Metric.ball I r) := by
+  have hvol : volume t = s.card * volume (Metric.ball UpperHalfPlane.I r) := by
     rw [measure_biUnion_finset (fun i hi j hj hne ↦ ?_) fun i _ ↦ measurableSet_ball]
     · rw [Finset.sum_congr rfl fun i _ ↦
         measure_ball_eq_measure_ball (G := PSL(2, ℝ)) volume (y i) I r]

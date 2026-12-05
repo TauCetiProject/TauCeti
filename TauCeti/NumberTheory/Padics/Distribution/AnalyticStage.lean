@@ -12,7 +12,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.ContinuousMaps
 public import TauCeti.Algebra.Polynomial.Binomial
 public import TauCeti.Analysis.Normed.Module.InfiniteSum
 public import TauCeti.NumberTheory.Padics.Disc
-public import TauCeti.NumberTheory.Padics.PadicIntegers
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Data.ZMod.Cast
 import Mathlib.Algebra.GroupWithZero.Action.Regular
@@ -211,7 +211,7 @@ private theorem norm_discSeries_le (c : AnalyticStage p h E) : ‖discSeries c�
 
 omit [CompleteSpace E] in
 private theorem norm_discSeries_comp_le (c : AnalyticStage p h E) :
-    ‖(discSeries c).comp ((PadicInt.discHomeomorph p h).symm : C(ℤ_[p], ZMod (p ^ h) × ℤ_[p]))‖ ≤
+    ‖(discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap‖ ≤
       ‖c‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg c)).mpr fun _ ↦
     ((discSeries c).norm_coe_le_norm _).trans (norm_discSeries_le c)
@@ -223,7 +223,7 @@ function equal to `∑ₙ wⁿ • c(a, n)` on the disc `a + pʰℤ_p`, where `w
 linear over every scalar ring `S` acting on `E` compatibly with `ℤ_p`. -/
 noncomputable def eval : AnalyticStage p h E →L[S] C(ℤ_[p], E) :=
   let L : AnalyticStage p h E →ₗ[S] C(ℤ_[p], E) :=
-    { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm
+    { toFun c := (discSeries c).comp (PadicInt.discHomeomorph p h).symm.toContinuousMap
       map_add' c d := by
         ext x
         simp only [ContinuousMap.comp_apply, ContinuousMap.add_apply,
@@ -474,6 +474,12 @@ theorem reexpand_zero_left (t : ℤ_[p]) (c : ℕ → E) (j : ℕ) : reexpand 0 
   · rcases lt_or_gt_of_ne hn with hnj | hnj
     · simp [reexpandScalar_of_lt _ _ hnj]
     · simp [reexpandScalar, Nat.sub_ne_zero_of_lt hnj]
+
+omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
+/-- Re-expanding the zero coefficient sequence gives zero. -/
+@[simp]
+theorem reexpand_zero (s t : ℤ_[p]) (j : ℕ) : reexpand s t (fun _ ↦ (0 : E)) j = 0 := by
+  simp [reexpand_def]
 
 omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
 /-- Re-expanding the coefficients of a polynomial is substituting `s + t X` into it. -/

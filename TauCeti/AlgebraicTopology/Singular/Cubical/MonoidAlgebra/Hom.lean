@@ -135,7 +135,7 @@ theorem cubicalChainDGAlgHom_apply (φ : G →ₜ* G') (a : normalizedCubicalCha
 theorem cubicalChainDGAlgHom_cubicalChainPoint (φ : G →ₜ* G') (g : G) :
     cubicalChainDGAlgHom R φ (cubicalChainPoint G R g) = cubicalChainPoint G' R (φ g) := by
   rw [cubicalChainDGAlgHom_apply, cubicalChainSumMap_cubicalChainPoint,
-    ContinuousMonoidHom.coe_toContinuousMap, ContinuousMap.coe_ofClass]
+    ContinuousMonoidHom.coe_toContinuousMap]
 
 /-- Two DG algebra morphisms out of `C^□_*(G; R)` agree if they agree on chains of each
 dimension. -/

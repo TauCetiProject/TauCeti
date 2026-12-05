@@ -60,8 +60,9 @@ theorem setIntegral_Ioc_vectorMeasureIcc_eq_sub
   let g' := Set.IccExtend hab (g ∘ Subtype.val)
   have hcf : Continuous f' := hfc.domRestrict.Icc_extend'
   have hcg : Continuous g' := hgc.domRestrict.Icc_extend'
-  have h := (hf.IccExtend hab).setIntegral_Ioc_leftLim_vectorMeasure_eq_sub
-    (B := B) (hg.IccExtend hab) hcd
+  have h := ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf)
+    |>.setIntegral_Ioc_leftLim_vectorMeasure_eq_sub (B := B)
+      ((TauCeti.boundedVariationOn_IccExtend_iff hab).2 hg) hcd
   have hleft : f'.leftLim = f' := funext fun _ ↦ hcf.continuousAt.continuousWithinAt.leftLim_eq
   have hright : g'.rightLim = g' := funext fun _ ↦ hcg.continuousAt.continuousWithinAt.rightLim_eq
   have hfr : f'.rightLim = f' := funext fun _ ↦ hcf.continuousAt.continuousWithinAt.rightLim_eq

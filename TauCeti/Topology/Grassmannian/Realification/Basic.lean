@@ -118,7 +118,7 @@ theorem mem_range_realify (W : finiteGrassmannian ℝ (2 * r) (2 * N)) :
   · intro h
     let P := W.val.comap (complexPiEquivRealPi N).toLinearEquiv.toLinearMap
     have hP : ∀ z ∈ P, Complex.I • z ∈ P := by
-      simpa only [P, Submodule.mem_comap, LinearEquiv.coe_coe,
+      simpa only [P, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
         ContinuousLinearEquiv.coe_toLinearEquiv] using h
     obtain ⟨V, hV⟩ := P.exists_restrictScalars_eq_iff_I_smul_mem.mpr hP
     have hmap :

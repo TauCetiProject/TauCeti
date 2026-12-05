@@ -117,8 +117,9 @@ theorem forall_smul_eq_torsionCoeff_divisionField (m : ℕ)
   let e := separableClosureAlgEquiv K (W.divisionField m) (W.divisionField m).val
   refine W.forall_smul_eq_torsionCoeff_baseChange m (τ := e) e.bijective (fun g Q ↦ ?_) g P
   refine (W.mem_fixingSubgroup_divisionField_iff (m := m)).1 ?_ Q
-  rw [absoluteGaloisGroupMap_separableClosureAlgEquiv, ContinuousMonoidHom.comp_toFun,
-    ContinuousMonoidHom.coe_coe, ContinuousMonoidHom.subgroupSubtype_apply]
+  rw [absoluteGaloisGroupMap_separableClosureAlgEquiv]
+  simp only [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+    ContinuousMonoidHom.subgroupSubtype_apply]
   simpa only [IntermediateField.fieldRange_val] using
     (absoluteGaloisGroupEquivFixingSubgroup K (W.divisionField m)
         (W.divisionField m).val g).property

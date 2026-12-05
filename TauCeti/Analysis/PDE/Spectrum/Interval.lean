@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.PDE.ClassicalSolution
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.PDE.Spectrum.Basic
+public import TauCeti.Analysis.PDE.Spectrum.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -97,7 +98,10 @@ completeness of the sine system. Normalized instead in `H¹₀(a, b)`, whose inn
 eigenfunctions form an orthonormal basis of `H¹₀(a, b)`: an element orthogonal to all of them in
 `H¹₀(a, b)` is orthogonal to all of them in `L²(a, b)`, by the eigenvalue equation. Comparing the
 two Parseval identities expresses the Dirichlet energy in sine coefficients, and characterizes
-`H¹₀(a, b)` inside `L²(a, b)` by the summability of `κₖ ⟪eₖ, f⟫²`, `κₖ` the eigenvalues.
+`H¹₀(a, b)` inside `L²(a, b)` by the summability of `κₖ ⟪eₖ, f⟫²`, `κₖ` the eigenvalues. Since
+`κₖ = ((k + 1) π / (b - a))²` increases with `k`, the Courant–Fischer min–max principle
+(`TauCeti.PDE.dirichletEigenvalue_eq_of_hilbertBasis`) identifies `κₖ` with the `k`-th min–max
+Dirichlet eigenvalue `λₖ(a, b)`.
 
 ## Main declarations
 
@@ -117,6 +121,8 @@ two Parseval identities expresses the Dirichlet energy in sine coefficients, and
 * `TauCeti.PDE.isLeast_isDirichletEigenvalue_laplacian_intervalDomain` and
   `TauCeti.PDE.firstDirichletEigenvalue_laplacian_intervalDomain`: the first Dirichlet
   eigenvalue is `(π / (b - a))²`.
+* `TauCeti.PDE.dirichletEigenvalue_laplacian_intervalDomain`: the `k`-th min–max Dirichlet
+  eigenvalue is `((k + 1) π / (b - a))²`.
 * `TauCeti.PDE.isGreatest_mul_norm_value_sq_le_energyFormH1_intervalDomain`: the sharp Poincaré
   inequality on `H¹₀(a, b)`, with constant `(π / (b - a))²`.
 * `TauCeti.W1p.norm_value_le_div_pi_mul_norm_gradient_of_mem_w1p0Submodule`: the same inequality,
@@ -138,6 +144,9 @@ two Parseval identities expresses the Dirichlet energy in sine coefficients, and
   `{((2k + 1) π / (2 (b - a)))² | k ≥ 0}`, with least element `(π / (2 (b - a)))²`.
 * `TauCeti.PDE.isCompactOperator_valueL_intervalDomain`: Rellich compactness of
   `W^{1,p}(a, b) → Lᵖ(a, b)`.
+* `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff`: the
+  eigenvalues of the Neumann resolvent `(-Δ_∅ + 1)⁻¹` on `(a, b)` are the numbers
+  `(1 + (k π / (b - a))²)⁻¹`, `k ≥ 0`.
 * `TauCeti.PDE.spectrum_mixedOperator_laplacian_empty_intervalDomain`: the spectrum of the
   Neumann Laplacian `-Δ_∅` on `(a, b)` is `{(k π / (b - a))² | k ≥ 0}`.
 * `TauCeti.PDE.exists_value_ae_eq_cos_and_energyFormH1_eq`: the cosine modes are weak Neumann
@@ -864,6 +873,31 @@ theorem spectrum_mixedOperator_laplacian_empty_intervalDomain (hab : a < b) :
   ext kappa
   exact exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab
 
+/-- **The eigenvalues of the Neumann resolvent on an interval.** The solution operator
+`(-Δ_∅ + 1)⁻¹` of the Neumann problem `-u'' + u = f` on `(a, b)`, `u'(a) = u'(b) = 0`, has
+eigenvalue `μ` exactly when `μ = (1 + (k π / (b - a))²)⁻¹` for some `k ≥ 0`: the reciprocals of
+the eigenvalues `1 + (k π / (b - a))²` of the shifted form. The largest, `1` at `k = 0`, has the
+kernel of `-Δ_∅` as eigenspace (`TauCeti.PDE.eigenspace_mixedSolutionOperator_laplacian_one`),
+which on the connected interval consists of the constants
+(`TauCeti.PDE.mem_eigenspace_mixedSolutionOperator_laplacian_empty_one_iff`). -/
+theorem hasEigenvalue_mixedSolutionOperator_laplacian_empty_intervalDomain_iff (hab : a < b)
+    (hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (Omega := intervalDomain a b) (1 : Matrix (Fin 1) (Fin 1) ℝ)) ∅ 1)) {μ : ℝ} :
+    Module.End.HasEigenvalue (mixedSolutionOperator _ ∅ hB :
+        Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) →ₗ[ℝ]
+          Lp ℝ 2 (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))))) μ ↔
+      ∃ k : ℕ, μ = (1 + (k * π / (b - a)) ^ 2)⁻¹ := by
+  -- The eigenvalue `μ ≠ 0` of the solution operator is the Neumann eigenvalue `μ⁻¹ - 1`.
+  rw [hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and _ (Set.empty_disjoint _) hB,
+    isMixedEigenvalue_iff]
+  simp_rw [energyFormH1_one_zero_zero_eq_inner]
+  rw [exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty hab]
+  constructor
+  · rintro ⟨-, k, hk⟩
+    exact ⟨k, by rw [← hk, add_sub_cancel, inv_inv]⟩
+  · rintro ⟨k, rfl⟩
+    exact ⟨by positivity, k, by rw [inv_inv, add_sub_cancel_left]⟩
+
 /-! ### The second Neumann eigenvalue -/
 
 /-- The weak Neumann eigenvalues of `-Δ` on `(a, b)` tested on `H¹(a, b)` are those tested on
@@ -1209,6 +1243,21 @@ theorem exists_value_eq_sineHilbertBasis (hab : a < b) (k : ℕ) :
       W1p.value_smul, real_inner_smul_left, real_inner_smul_left,
       inner_gradient_sineEigenfunction hab k v]
     ring
+
+/-- **The Dirichlet eigenvalues of `-Δ` on an interval, listed by min–max.** On `(a, b)` the
+`k`-th Dirichlet eigenvalue `λₖ` of `TauCeti.PDE.dirichletEigenvalue`, counted from `k = 0` with
+multiplicity, is `((k + 1) π / (b - a))²`. -/
+theorem dirichletEigenvalue_laplacian_intervalDomain (hab : a < b) (k : ℕ) :
+    dirichletEigenvalue volume (intervalDomain a b) (fun _ => 1) 0 0 k =
+      (((k : ℝ) + 1) * π / (b - a)) ^ 2 := by
+  obtain ⟨hcoeff, -⟩ := exists_isCoercive_laplacian_of_isBounded (n := 0)
+    (isBounded_intervalDomain (a := a) (b := b))
+  choose u hu heq using exists_value_eq_sineHilbertBasis hab
+  refine dirichletEigenvalue_eq_of_hilbertBasis hcoeff
+    (fun _ _ => energyFormH1_one_zero_zero_comm _ _) (fun v => ?_) (sineHilbertBasis hab)
+    (fun i j hij => by have := sub_pos.2 hab; gcongr) hu heq k
+  rw [energyFormH1_one_zero_zero_eq_inner]
+  exact real_inner_self_nonneg
 
 /-- The `H¹₀(a, b)` inner product of a sine eigenfunction with `v` is `1 + κ` times their `L²`
 inner product, `κ` the eigenvalue. -/

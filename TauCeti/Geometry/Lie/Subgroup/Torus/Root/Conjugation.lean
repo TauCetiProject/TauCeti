@@ -197,7 +197,7 @@ theorem map_conj (hφ : IsRankOneMorphism B (lieSubalgebraOfSubgroup (I := I) T)
   hφ.map (φ.conj g) (Ad (I := I) g).toLinearEquiv.toLinearMap
     (Ad (I := I) g).toLinearEquiv.injective
     (fun X ↦ by
-      rw [φ.lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom, LinearEquiv.coe_coe,
+      rw [φ.lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap,
         LieEquiv.coe_toLinearEquiv]) _
     (coe_lieSubalgebraOfSubgroupMapConjEquiv_apply T g) fun X Y ↦ by
       rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply,

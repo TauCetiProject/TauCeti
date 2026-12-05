@@ -390,7 +390,7 @@ def coefficientCochainComplexRestrictScalarsIso :
       apply ((m.map f).coefficientCochainComplexXEquiv hM (i + 1)).injective
       apply Subtype.ext
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [coefficientCochainComplexXEquiv_restrictScalarsXEquiv, coefficientCochainComplexXEquiv_d,
         coefficientCochainComplexXEquiv_d, coefficientCochainComplexXEquiv_restrictScalarsXEquiv,
         mapRange_linearEquiv_coefficientDifferential_restrictScalars]

@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
+public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 
 /-!
 # The tangent space of an abelian variety at the identity
@@ -32,7 +33,10 @@ dimension of `A`.
   with its `K`-vector-space structure;
 * `AbelianVariety.finrank_tangentSpace_eq_finrank_cotangentSpace` computes its dimension as the
   dimension of `𝔪₀ / 𝔪₀²` over `κ(0)`;
-* `AbelianVariety.finrank_tangentSpace_eq_dim`: `dim_K T₀A = dim A`.
+* `AbelianVariety.finrank_tangentSpace_eq_dim`: `dim_K T₀A = dim A`;
+* `AbelianVariety.tangentSpaceMap` dualizes the local ring `IsLocalRing.cotangentSpaceMap`
+  for a homomorphism of abelian varieties, with identity and composition laws
+  `AbelianVariety.tangentSpaceMap_id` and `AbelianVariety.tangentSpaceMap_comp`.
 
 For an *affine* group scheme the same tangent space is described in Hopf-algebra terms elsewhere
 in the library: `TauCeti.Bialgebra.CotangentSpace` in
@@ -199,6 +203,71 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
       A.isClosed_singleton_zeroPoint]
 
 end
+
+/-- The differential on `TangentSpace` of an abelian variety homomorphism at the identity.
+It is dual to `IsLocalRing.cotangentSpaceMap` for `stalkMapZeroPoint f`, with the residue
+fields identified with `K` by `zeroResidueFieldRingEquiv`. -/
+noncomputable def tangentSpaceMap {A B : AbelianVariety K} (f : A ⟶ B) :
+    A.TangentSpace →ₗ[K] B.TangentSpace where
+  toFun v := B.tangentSpaceLinearEquiv.symm
+    { toFun := fun m ↦ B.zeroResidueFieldRingEquiv.symm
+        (A.zeroResidueFieldRingEquiv (A.tangentSpaceEval v
+          (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom m)))
+      map_add' := fun x y ↦ by simp only [tangentSpaceEval_apply, map_add]
+      map_smul' := fun r m ↦ by
+        simp only [tangentSpaceEval_apply, LinearMap.map_smulₛₗ, smul_eq_mul,
+          RingHom.id_apply, map_mul, zeroResidueFieldRingEquiv_map_stalkMapZeroPoint f,
+          RingEquiv.symm_apply_apply] }
+  map_add' := fun v w ↦ by
+    apply B.tangentSpaceLinearEquiv.injective
+    refine LinearMap.ext fun m ↦ ?_
+    simp only [LinearEquiv.apply_symm_apply, map_add, LinearMap.add_apply, LinearMap.coe_mk,
+      AddHom.coe_mk, tangentSpaceEval_apply]
+  map_smul' := fun k v ↦ by
+    apply B.tangentSpaceLinearEquiv.injective
+    refine LinearMap.ext fun m ↦ ?_
+    simp only [tangentSpace_smul_def, LinearEquiv.apply_symm_apply, LinearEquiv.map_smul,
+      LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk, tangentSpaceEval_apply,
+      smul_eq_mul, map_mul, RingEquiv.apply_symm_apply, RingHom.id_apply]
+
+/-- Evaluate the differential by pulling back the cotangent vector and identifying both
+residue fields with `K`. -/
+@[simp]
+lemma tangentSpaceMap_apply {A B : AbelianVariety K} (f : A ⟶ B)
+    (v : A.TangentSpace) (m : ZariskiCotangentSpace B.toScheme B.zeroPoint) :
+    B.tangentSpaceLinearEquiv (tangentSpaceMap f v) m =
+      B.zeroResidueFieldRingEquiv.symm (A.zeroResidueFieldRingEquiv
+        (A.tangentSpaceLinearEquiv v
+          (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom m))) := by
+  rw [tangentSpaceMap]
+  simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.apply_symm_apply, tangentSpaceEval_apply]
+
+/-- The differential of the identity is the identity on the tangent space. -/
+@[simp]
+lemma tangentSpaceMap_id (A : AbelianVariety K) : tangentSpaceMap (𝟙 A) = LinearMap.id := by
+  refine LinearMap.ext fun v ↦ A.tangentSpaceLinearEquiv.injective (LinearMap.ext fun m ↦ ?_)
+  simp only [LinearMap.id_apply, tangentSpaceMap_apply,
+    RingEquiv.symm_apply_apply]
+  congr 1
+  exact (IsLocalRing.cotangentSpaceMap_congr_apply
+    (congrArg CommRingCat.Hom.hom (stalkMapZeroPoint_id A)) m).trans
+    (IsLocalRing.cotangentSpaceMap_id_apply m)
+
+/-- The differential of a composite is the composite of the differentials. -/
+@[simp]
+lemma tangentSpaceMap_comp {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C) :
+    tangentSpaceMap (f ≫ g) = (tangentSpaceMap g).comp (tangentSpaceMap f) := by
+  refine LinearMap.ext fun v ↦ C.tangentSpaceLinearEquiv.injective (LinearMap.ext fun m ↦ ?_)
+  simp only [LinearMap.comp_apply, tangentSpaceMap_apply,
+    RingEquiv.apply_symm_apply]
+  have h : IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint (f ≫ g)).hom m =
+      IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint f).hom
+        (IsLocalRing.cotangentSpaceMap (stalkMapZeroPoint g).hom m) :=
+    (IsLocalRing.cotangentSpaceMap_congr_apply
+      (congrArg CommRingCat.Hom.hom (stalkMapZeroPoint_comp f g)) m).trans
+      (IsLocalRing.cotangentSpaceMap_comp_apply
+        (stalkMapZeroPoint f).hom (stalkMapZeroPoint g).hom m)
+  rw [h]
 
 end AbelianVariety
 

@@ -230,7 +230,7 @@ private theorem detLineEndEquiv_detLineRestrictEquiv_mul
   set z := p.subtype ∘ z₀ ∘ Fin.cast hc
   set ξ := ξ₀ ∘ₗ (LinearEquiv.detLineCongr (cokerRestrictEquiv hpq hp hq hT.2)).symm.toLinearMap
   have hξ : ξ (exteriorPower.ιMulti K _ ((range T).mkQ ∘ z)) = 1 := by
-    simp only [ξ, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [ξ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [detLineCongr_cokerRestrictEquiv_symm_ιMulti, hξ₀]
   have hV := T.finrank_range_add_finrank_ker
   have hV' := (range T).finrank_quotient_add_finrank

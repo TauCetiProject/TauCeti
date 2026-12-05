@@ -122,7 +122,7 @@ noncomputable def kernelι :
   closedHomOf ((LinearMap.ker (closedHom f)).subtype.comp (kernelEquiv f).toLinearMap)
     (fun _ _ hx ↦ (mem_kernelObj_grading_iff f).mp hx)
     (fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         kernelEquiv_differential, coe_kernelDifferential])
 
 /-- The underlying kernel inclusion is its carrier comparison followed by subtype inclusion. -/
@@ -139,7 +139,7 @@ theorem kernelι_comp : kernelι f ≫ f = 0 := by
   apply closedHom_ext
   intro x
   simp only [closedHom_comp, hom_kernelι, closedHom_zero, LinearMap.comp_apply,
-    LinearMap.zero_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
+    LinearMap.zero_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
   exact (kernelEquiv f x).property
 
 /-- The kernel fork in the closed category of curved right modules. -/
@@ -171,19 +171,19 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
           simpa only [closedHom_comp, LinearMap.comp_apply, closedHom_zero, LinearMap.zero_apply]
             using hs))
       (fun _ _ hx ↦ (mem_kernelObj_grading_iff f).mpr (by
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
           LinearMap.codRestrict_apply] using closedHom_mem g hx))
       (fun x ↦ by
         apply (kernelEquiv f).injective
         apply Subtype.ext
-        simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, kernelEquiv_differential,
+        simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, kernelEquiv_differential,
           LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, coe_kernelDifferential]
           using differential_closedHom g x))
     (fun g hg ↦ by
       apply closedHom_ext
       intro x
       simp only [closedHom_comp, hom_kernelι, closedHom_closedHomOf, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
         Submodule.subtype_apply])
     (fun g hg m hm ↦ by
       apply closedHom_ext
@@ -191,9 +191,9 @@ noncomputable def kernelIsLimit : IsLimit (kernelCone f) :=
       apply (kernelEquiv f).injective
       apply Subtype.ext
       have hs := congrArg (fun l ↦ closedHom l x) hm
-      simp only [closedHom_comp, hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [closedHom_comp, hom_kernelι, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         Submodule.subtype_apply] at hs
-      simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simpa only [closedHom_closedHomOf, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply] using hs)
 
 /-- The closed category of curved right modules has kernels. -/

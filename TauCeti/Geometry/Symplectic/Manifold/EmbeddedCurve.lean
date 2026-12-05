@@ -208,7 +208,7 @@ curves with the same image have the same homology class. -/
 theorem homologyClass_eq_of_range_eq (h : range C.toFun = range C'.toFun) :
     C.homologyClass = C'.homologyClass := by
   have hcomp :
-      C'.toContinuousMap.comp ((reparam C C' h).toHomeomorph : C(C.carrier, C'.carrier)) =
+      C'.toContinuousMap.comp (reparam C C' h).toHomeomorph.toContinuousMap =
         C.toContinuousMap := by
     ext x
     exact toFun_reparam C C' h x

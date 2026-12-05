@@ -81,7 +81,8 @@ theorem indexGradedPieceComplexXEquiv_indexGradedPieceD1X (q p n : ℤ)
         {x : P // ind x = q} → M) =
       LinearMap.funLeft R M Subtype.val (twistedDifferential m.m ℳ dM
         (indexExtend R M ind p (indexGradedPieceComplexXEquiv hM ind p n f))) := by
-  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [indexGradedPieceD1X, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl

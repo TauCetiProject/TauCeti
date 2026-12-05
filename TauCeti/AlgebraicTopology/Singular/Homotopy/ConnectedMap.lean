@@ -141,8 +141,7 @@ bottom face and by the projection of the mapping cylinder, which is a homotopy e
 private theorem singularHomologyMap_eq (m : ℕ) :
     ((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map (TopCat.ofHom f) =
       ((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
-          (TopCat.ofHom (MappingCylinder.inclHomeomorph f :
-            C(X, Set.range (MappingCylinder.incl f)))) ≫
+          (TopCat.ofHom (MappingCylinder.inclHomeomorph f).toContinuousMap) ≫
         ((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
           (TopCat.ofHom (ContinuousMap.subtypeVal (Set.range (MappingCylinder.incl f)))) ≫
         ((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
@@ -154,8 +153,7 @@ private theorem singularHomologyMap_eq (m : ℕ) :
 on singular homology. -/
 private theorem isIso_singularHomologyMap_inclHomeomorph_proj (m : ℕ) :
     IsIso (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
-        (TopCat.ofHom (MappingCylinder.inclHomeomorph f :
-          C(X, Set.range (MappingCylinder.incl f))))) ∧
+        (TopCat.ofHom (MappingCylinder.inclHomeomorph f).toContinuousMap)) ∧
       IsIso (((singularHomologyFunctor (ModuleCat.{u} R) m).obj (ModuleCat.of R R)).map
         (TopCat.ofHom (MappingCylinder.proj f))) :=
   ⟨(MappingCylinder.inclHomeomorph f).toHomotopyEquiv.isWeakHomotopyEquivalence

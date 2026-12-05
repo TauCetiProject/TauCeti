@@ -155,7 +155,7 @@ theorem polarCovector_eq_zeroSection_iff (h : ℝ → ℝ) (q : V) :
     refine CotangentBundle.ext (proj_polarCovector b h q) fun v ↦ ?_
     refine (actionAngleCover_snd_apply (2 * π) _ v).trans ?_
     simp only [hq, zero_mul, Finset.sum_const_zero]
-    exact (zero_apply _).symm
+    rfl
 
 /-! ### Polar coordinates on the real cover -/
 

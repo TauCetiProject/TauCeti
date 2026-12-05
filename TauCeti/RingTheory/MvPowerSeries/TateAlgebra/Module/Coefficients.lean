@@ -103,9 +103,8 @@ theorem isometry_coeffAddEquiv : Isometry (coeffAddEquiv (σ := σ) (E := E)) :=
 /-- The unit Gauss seminorm is attained by a coefficient, including for the zero family. -/
 theorem exists_norm_coeff_eq_norm (a : Gauss (fun _ : σ ↦ 1) E) :
     ∃ t, ‖a t‖ = ‖a‖ := by
-  obtain ⟨t, ht⟩ := ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm (coeffAddEquiv a)
-  rcases t with ⟨t⟩
-  exact ⟨t, by simpa only [coeffAddEquiv_apply, norm_coeffAddEquiv] using ht⟩
+  simpa only [Finsupp.prod, one_pow, Finset.prod_const_one, mul_one] using
+    exists_norm_coeff_mul_prod_eq_norm a
 
 section Module
 

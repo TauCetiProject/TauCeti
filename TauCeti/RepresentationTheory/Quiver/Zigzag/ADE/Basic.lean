@@ -17,9 +17,9 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Dimension
 
 This file constructs the `A₂`, `D₄`, `E₈`, and affine `E₈` graphs used as named zigzag examples
 from Tau Ceti's standard Cartan-matrix and affine-diagram APIs. The finite graphs are the diagrams
-of the Bourbaki-numbered Cartan matrices, while affine `E₈` is the already constructed tree
-`T_{2,3,6}`. Their tree structures determine their edge counts, and the general dimension and
-centre theorems then give
+of the standard Cartan matrices `TauCeti.DynkinType.cartanMatrix`, while affine `E₈` is the
+already constructed tree `T_{2,3,6}`. Their tree structures determine their edge counts, and the
+general dimension and centre theorems then give
 
 ```text
                      D₄    E₈    affine E₈
@@ -63,11 +63,11 @@ namespace TauCeti
 def zigzagA2Graph : SimpleGraph (Fin 2) :=
   diagramGraph (DynkinType.A 2).cartanMatrix
 
-/-- The `D₄` graph, read from its Bourbaki-numbered standard Cartan matrix. -/
+/-- The `D₄` graph, read from its standard Cartan matrix `CartanMatrix.D 4`. -/
 def zigzagD4Graph : SimpleGraph (Fin 4) :=
   diagramGraph (DynkinType.D 4).cartanMatrix
 
-/-- The named `D₄` graph is the diagram of the standard Bourbaki-labelled Cartan matrix. -/
+/-- The named `D₄` graph is the diagram of the standard Cartan matrix. -/
 theorem zigzagD4Graph_eq_diagramGraph :
     zigzagD4Graph = diagramGraph (DynkinType.D 4).cartanMatrix := (rfl)
 
@@ -89,12 +89,12 @@ theorem zigzagA2Graph_adj (i j : Fin 2) : zigzagA2Graph.Adj i j ↔ i ≠ j := b
   rw [zigzagA2Graph, DynkinType.cartanMatrix_A, diagramGraph_adj]
   fin_cases i <;> fin_cases j <;> decide
 
-/-- **Adjacency in the Bourbaki-labelled `D₄` graph**: node `1` is joined to each of the other
-three nodes. -/
+/-- **Adjacency in the `D₄` graph**, numbered as in `CartanMatrix.D`: node `2` is joined to each of
+the other three nodes. -/
 @[simp]
 theorem zigzagD4Graph_adj (i j : Fin 4) : zigzagD4Graph.Adj i j ↔
     (min (i : ℕ) (j : ℕ), max (i : ℕ) (j : ℕ)) ∈
-      [((0 : ℕ), (1 : ℕ)), (1, 2), (1, 3)] := by
+      [((0 : ℕ), (2 : ℕ)), (1, 2), (2, 3)] := by
   rw [zigzagD4Graph, DynkinType.cartanMatrix_D, diagramGraph_adj]
   fin_cases i <;> fin_cases j <;> decide
 

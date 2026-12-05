@@ -334,21 +334,8 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ
     (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hψp p).2.2.1
   have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
     (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  -- The lower sublevel and the cells lie in `{f ≤ c}`.
-  have hS : {x | f x ≤ c - ε} ∪ ⋃ p, (ψ p).source ∩ ψ p ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧
-      ∀ i : Fin (Module.finrank ℝ E), manifoldMorseIndex I f p ≤ i.val → y i = 0} ⊆
-      {x | f x ≤ c + ε} := by
-    rintro x (hx | hx)
-    · rw [mem_ofPred_eq] at hx ⊢
-      linarith
-    obtain ⟨p, hx⟩ := mem_iUnion.1 hx
-    have hx' : x ∈ (ψ p).toOpenPartialHomeomorph.morseCellMap (hk p) ε '' closedBall 0 1 := by
-      rw [OpenPartialHomeomorph.morseCellMap_image_closedBall (hball p) (hk p) hε]
-      exact hx
-    obtain ⟨w, hw, rfl⟩ := hx'
-    rw [mem_ofPred_eq, OpenPartialHomeomorph.apply_morseCellMap_eq_sub_mul_norm_sq (f := f)
-      (hball p) (hψp p).2.2.2 (hk p) hε.le (mem_closedBall_zero_iff.1 hw)]
-    nlinarith [sq_nonneg ‖w‖]
+  have hS := sublevel_union_cells_subset_sublevel (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+    hk hε hball fun p ↦ (hψp p).2.2.2
   refine ⟨ε, hε, hεδ, _, morseRelCWComplex hf.contMDiff.continuous
     (fun p ↦ (ψ p).toOpenPartialHomeomorph) hψ (manifoldMorseIndex I f ·) hk hε hball
     (fun p ↦ (hψp p).2.2.2), finite_morseRelCWComplex _ _ _ _ _ _ _ _, hS,

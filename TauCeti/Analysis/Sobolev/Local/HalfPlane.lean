@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 
 /-!
@@ -50,22 +51,6 @@ section Product
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup G]
   [NormedSpace ℝ G]
 
-variable (E) in
-/-- The real coordinates `(im z, (re z, y))` of `ℂ × E`, with the normal coordinate first, as used
-by the half-space extension. -/
-private def imReProdEquiv : (ℂ × E) ≃L[ℝ] (ℝ × (ℝ × E)) :=
-  ((Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).prodCongr
-    (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.prodAssoc ℝ ℝ ℝ E)
-
-private theorem imReProdEquiv_apply (q : ℂ × E) :
-    imReProdEquiv E q = (q.1.im, (q.1.re, q.2)) :=
-  rfl
-
-private theorem im_fst_imReProdEquiv_symm (w : ℝ × (ℝ × E)) :
-    ((imReProdEquiv E).symm w).1.im = w.1 := by
-  obtain ⟨q, rfl⟩ := (imReProdEquiv E).surjective w
-  rw [ContinuousLinearEquiv.symm_apply_apply, imReProdEquiv_apply]
-
 /-- Near every point of a relatively open subset `W ∩ {q | 0 ≤ q.1.im}` of `ℂ × E`, a `Cᵏ` map on
 it agrees with a map that is `Cᵏ` on an open neighbourhood of the point. The only hypothesis on `E`
 is that `ℝ × (ℝ × E)` has smooth bump functions, as it does for finite-dimensional `E`. At a point
@@ -84,7 +69,7 @@ theorem exists_contDiffOn_eqOn_inter_setOf_fst_im_nonneg [HasContDiffBump (ℝ �
   · have hge : ContDiffOn ℝ k (g ∘ (imReProdEquiv E).symm)
         (HalfSpaceExtension.upperHalfSpace (ℝ × E) ∩ (imReProdEquiv E).symm ⁻¹' W) := by
       refine hg.comp (imReProdEquiv E).symm.contDiff.contDiffOn fun w hw => ⟨hw.2, ?_⟩
-      simpa only [mem_ofPred_eq, im_fst_imReProdEquiv_symm] using
+      simpa only [mem_ofPred_eq, imReProdEquiv_symm_apply] using
         HalfSpaceExtension.mem_upperHalfSpace.1 hw.1
     have hq₀W : ((0 : ℝ), (q₀.1.re, q₀.2)) ∈ (imReProdEquiv E).symm ⁻¹' W := by
       rw [mem_preimage, hzero, ← imReProdEquiv_apply, ContinuousLinearEquiv.symm_apply_apply]

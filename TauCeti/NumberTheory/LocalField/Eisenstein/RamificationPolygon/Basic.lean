@@ -77,7 +77,7 @@ theorem exists_rat_neg_eq_and_den_dvd_of_isFiniteFace_of_neg {φ : K[X]} {α : L
         ((valuation L).normalizedRealAddVal_eq_top_iff.not.mp hm))
       hface hlu
   have hqneg : q < 0 := by exact_mod_cast hq.trans_lt hσ
-  exact ⟨-q, neg_pos.mpr hqneg, by push_cast; linarith, Rat.den_neg_eq_den q ▸ hdvd⟩
+  exact ⟨-q, neg_pos.mpr hqneg, by push_cast; linarith, Rat.neg_den q ▸ hdvd⟩
 
 /-- When `α ≠ 0` is a root of `φ` and `ramificationPolynomial φ α` is separable,
 `ramificationPolynomial φ α` has `φ.natDegree - 1` Newton slopes. -/
@@ -374,6 +374,22 @@ theorem newtonPolygon_ramificationPolynomial_one {φ : 𝒪[K][X]}
   rw [← htr, newtonPolygon_natTrailingDegree, trailingCoeff, htr,
     normalizedRealAddVal_valuation_coeff_one_ramificationPolynomial hφ hroot hgen]
 
+/-- The finite unit edges of the ramification polygon of a separable Eisenstein generator are the
+abscissae `1, …, φ.natDegree - 1`. -/
+theorem finiteEdges_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
+    (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
+    finiteEdges ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+      (valuation L).normalizedRealAddVal) = Set.Ico 1 φ.natDegree := by
+  obtain ⟨-, -, -, hα0, -, -⟩ :=
+    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  rw [finiteEdges_newtonPolygon _ _ fun _ hx ↦ (valuation L).normalizedRealAddVal.top_iff.mp hx,
+    natTrailingDegree_ramificationPolynomial hroot
+      (separable_ramificationPolynomial_of_eisenstein hφ hroot
+        (Algebra.IsSeparable.isSeparable K α)),
+    natDegree_ramificationPolynomial _ hα0,
+    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
+
 /-- In a separable Eisenstein extension, the unit slopes of the ramification polygon are constant
 on every `p`-power interval `[p ^ k, p ^ (k + 1))` inside `[1, φ.natDegree)`. -/
 theorem unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow {φ : 𝒪[K][X]}
@@ -391,19 +407,12 @@ theorem unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow {φ : 𝒪[
   obtain ⟨-, -, -, hα0, -, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hinj : Function.Injective (algebraMap 𝒪[K] K) := FaithfulSMul.algebraMap_injective 𝒪[K] K
-  have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
-    natDegree_map_eq_of_injective hinj φ
   set p := ringChar 𝓀[K]; set ρ := ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α
   set N := ρ.newtonPolygon (valuation L).normalizedRealAddVal
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  have hedge : i ∈ finiteEdges N := by
-    rw [ρ.finiteEdges_newtonPolygon (valuation L).normalizedRealAddVal
-          (fun _ hx ↦ (valuation L).normalizedRealAddVal.top_iff.mp hx),
-      natTrailingDegree_ramificationPolynomial hroot
-        (separable_ramificationPolynomial_of_eisenstein hφ hroot
-          (Algebra.IsSeparable.isSeparable K α)),
-      natDegree_ramificationPolynomial _ hα0, hdeg]
-    exact ⟨(Nat.one_le_pow k p hp.pos).trans hi.1, hin⟩
+  have hedge : i ∈ finiteEdges N :=
+    finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
+      ⟨(Nat.one_le_pow k p hp.pos).trans hi.1, hin⟩
   have hρne : ρ ≠ 0 := (ramificationPolynomial_eq_zero_iff hα0).not.mpr fun h0 ↦
     leadingCoeff_ne_zero.mp hφ.isUnit_leadingCoeff.ne_zero
       (Polynomial.map_injective (algebraMap 𝒪[K] K) hinj (by simp [h0]))

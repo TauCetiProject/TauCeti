@@ -60,6 +60,10 @@ form of the matrices (`TauCeti.SymplecticForm.crossingFormIsometryEquivMatrix`).
 
 ## Main results
 
+* `TauCeti.SymplecticForm.sigPos_sub_sigNeg_crossingForm_eq_zero`: away from the crossings the
+  crossing form has signature `0`; scaling the velocity by `c` scales the crossing form
+  (`TauCeti.SymplecticForm.crossingForm_smul`).
+
 * `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_add_finsum`: the crossing form
   formula for the Conley–Zehnder index of a path of linear symplectic maps with regular crossings.
 * `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_of_unique_crossing`: a path
@@ -109,6 +113,36 @@ theorem crossingForm_comp (A L : V →ₗ[ℝ] V) : ω.crossingForm A (L ∘ₗ 
   ext v
   have hv : A v = v := by simpa using (End.mem_eigenspace_iff.1 v.property)
   simp [hv]
+
+/-- Scaling the velocity scales the crossing form. -/
+@[simp]
+theorem crossingForm_smul (A A' : V →ₗ[ℝ] V) (c : ℝ) :
+    ω.crossingForm A (c • A') = c • ω.crossingForm A A' := by
+  ext v
+  simp
+
+/-- Scaling the velocity by a positive number does not change the positive index of the crossing
+form. -/
+theorem sigPos_crossingForm_smul_of_pos (A A' : V →ₗ[ℝ] V) {c : ℝ} (hc : 0 < c) :
+    sigPos (ω.crossingForm A (c • A')) = sigPos (ω.crossingForm A A') := by
+  rw [crossingForm_smul, QuadraticForm.sigPos_smul_of_pos _ hc]
+
+/-- Scaling the velocity by a positive number does not change the negative index of the crossing
+form. -/
+theorem sigNeg_crossingForm_smul_of_pos (A A' : V →ₗ[ℝ] V) {c : ℝ} (hc : 0 < c) :
+    sigNeg (ω.crossingForm A (c • A')) = sigNeg (ω.crossingForm A A') := by
+  rw [crossingForm_smul, QuadraticForm.sigNeg_smul_of_pos _ hc]
+
+/-- **No crossing, no signature.** If `A` does not have the eigenvalue `1`, the crossing form of
+`A` with any velocity lives on the zero space and has signature `0`. -/
+theorem sigPos_sub_sigNeg_crossingForm_eq_zero {A : V →ₗ[ℝ] V} (hA : ¬ End.HasEigenvalue A 1)
+    (A' : V →ₗ[ℝ] V) :
+    (sigPos (ω.crossingForm A A') : ℤ) - sigNeg (ω.crossingForm A A') = 0 := by
+  have h0 : finrank ℝ (End.eigenspace A 1) = 0 := by
+    rw [End.hasEigenvalue_iff, not_not] at hA
+    rw [hA, finrank_bot]
+  rw [QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ h0,
+    QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ h0, sub_self]
 
 end Algebra
 
@@ -229,13 +263,8 @@ theorem conleyZehnderIndex_eq_neg_crossingForm_of_unique_crossing {A B : V →L[
   -- Away from the crossing the crossing form lives on the zero space.
   have hzero (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (hne : t ≠ t₀) (A' : V →L[ℝ] V) :
       (sigPos (ω.crossingForm (f t : V →ₗ[ℝ] V) A') : ℤ) -
-        sigNeg (ω.crossingForm (f t : V →ₗ[ℝ] V) A') = 0 := by
-    have hbot : End.eigenspace (f t : V →ₗ[ℝ] V) 1 = ⊥ :=
-      not_not.1 fun h ↦ hne (hcross t ht (End.hasEigenvalue_iff.2 h))
-    have hfin : finrank ℝ (End.eigenspace (f t : V →ₗ[ℝ] V) 1) = 0 := by
-      rw [hbot, finrank_bot]
-    rw [QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ hfin,
-      QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ hfin, sub_self]
+        sigNeg (ω.crossingForm (f t : V →ₗ[ℝ] V) A') = 0 :=
+    ω.sigPos_sub_sigNeg_crossingForm_eq_zero (fun h ↦ hne (hcross t ht h)) _
   rw [ω.conleyZehnderIndex_eq_neg_crossingForm_add_finsum Ψ hΨ hf (f' := fun _ ↦ f₀')
       (fun t ht h ↦ hcross t ht h ▸ hd) fun t ht h ↦ hcross t ht h ▸ hreg,
     hzero 0 (left_mem_Icc.2 zero_le_one) ht₀.1.ne _,

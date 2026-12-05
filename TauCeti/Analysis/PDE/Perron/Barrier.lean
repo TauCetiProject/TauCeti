@@ -34,6 +34,10 @@ function `log ‖x - y‖ - log ‖ξ - y‖` plays the same role. In every dime
 problem in `ℝⁿ` is therefore solvable on every bounded open set satisfying this exterior sphere
 condition at each boundary point.
 
+A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere c r`, with the pole
+`y = Equiv.pointReflection ξ c = 2 ξ - c`, the reflection of the centre through `ξ`: see
+`TauCeti.dist_lt_dist_pointReflection` in `TauCeti.Analysis.Convex.PointReflection`.
+
 ## Main declarations
 
 * `TauCeti.IsBarrier`: a barrier at a point relative to `Ω`.

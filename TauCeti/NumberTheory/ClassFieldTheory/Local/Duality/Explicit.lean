@@ -146,7 +146,8 @@ theorem tateDualityPairing_eq_explicitDualityPairing02 (hij : 0 + 2 = 2)
                 Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F)
               (internalHomEquivTateDual A).toAddMonoidHom (internalHomEquivTateDual_smul A) x)))
         (A.explicitH2AddEquivContinuousCohomologyOfDiscrete
-          (explicitMap2 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F) (AddMonoidHom.id A.V)
+          (explicitMap2 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
+              (AddMonoidHom.id A.V)
             continuous_of_discreteTopology (absoluteGaloisGroupRestrictEquiv_smul A) y)) =
       tr (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)
         (explicitDualityPairing02 (AbsoluteGaloisGroup F) A.V (KummerCoeff F n) x y)) := by
@@ -164,7 +165,7 @@ theorem tateDualityPairing_eq_explicitDualityPairing02 (hij : 0 + 2 = 2)
       (hμ := continuous_of_discreteTopology) (hμ' := continuous_of_discreteTopology)
       (hequiv := InternalHom.evalPairing_equivariant)
       (hequiv' := TopPairing.equivariant_of_eq (tateEvaluationPairing A) _ hμ)
-      (φ := absoluteGaloisGroupRestrictEquiv F)
+      (φ := (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom)
       (fM := (internalHomEquivTateDual A).toAddMonoidHom) (fN := AddMonoidHom.id A.V)
       (fP := (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toAddMonoidHom)
       (hcN := continuous_of_discreteTopology) (hcP := continuous_of_discreteTopology)
@@ -183,11 +184,12 @@ theorem tateDualityPairing_eq_explicitDualityPairing11 [Finite A.V] (hij : 1 + 1
     (y : H1 (AbsoluteGaloisGroup F) A.V) :
     tateDualityPairing A tr 1 1 hij
         ((tateDual A).explicitH1AddEquivContinuousCohomologyOfDiscrete
-          (explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F)
+          (explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
             (internalHomEquivTateDual A).toAddMonoidHom continuous_of_discreteTopology
             (internalHomEquivTateDual_smul A) x))
         (A.explicitH1AddEquivContinuousCohomologyOfDiscrete
-          (explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F) (AddMonoidHom.id A.V)
+          (explicitMap1 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
+              (AddMonoidHom.id A.V)
             continuous_of_discreteTopology (absoluteGaloisGroupRestrictEquiv_smul A) y)) =
       tr (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)
         (explicitDualityPairing11 (AbsoluteGaloisGroup F) A.V (KummerCoeff F n) x y)) := by
@@ -203,7 +205,7 @@ theorem tateDualityPairing_eq_explicitDualityPairing11 [Finite A.V] (hij : 1 + 1
       (hμ := continuous_of_discreteTopology) (hμ' := continuous_of_discreteTopology)
       (hequiv := InternalHom.evalPairing_equivariant)
       (hequiv' := TopPairing.equivariant_of_eq (tateEvaluationPairing A) _ hμ)
-      (φ := absoluteGaloisGroupRestrictEquiv F)
+      (φ := (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom)
       (fM := (internalHomEquivTateDual A).toAddMonoidHom) (fN := AddMonoidHom.id A.V)
       (fP := (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toAddMonoidHom)
       (hcM := continuous_of_discreteTopology) (hcN := continuous_of_discreteTopology)
@@ -223,7 +225,7 @@ theorem tateDualityPairing_eq_explicitDualityPairing20 [Finite A.V] (hij : 2 + 0
     (y : H0 (AbsoluteGaloisGroup F) A.V) :
     tateDualityPairing A tr 2 0 hij
         ((tateDual A).explicitH2AddEquivContinuousCohomologyOfDiscrete
-          (explicitMap2 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F)
+          (explicitMap2 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom
             (internalHomEquivTateDual A).toAddMonoidHom continuous_of_discreteTopology
             (internalHomEquivTateDual_smul A) x))
         (ofDiscreteModuleRestrictScalarsIntEquiv A 0
@@ -250,7 +252,7 @@ theorem tateDualityPairing_eq_explicitDualityPairing20 [Finite A.V] (hij : 2 + 0
       (hμ := continuous_of_discreteTopology) (hμ' := continuous_of_discreteTopology)
       (hequiv := InternalHom.evalPairing_equivariant)
       (hequiv' := TopPairing.equivariant_of_eq (tateEvaluationPairing A) _ hμ)
-      (φ := absoluteGaloisGroupRestrictEquiv F)
+      (φ := (absoluteGaloisGroupRestrictEquiv F).toContinuousMonoidHom)
       (fM := (internalHomEquivTateDual A).toAddMonoidHom) (fN := AddMonoidHom.id A.V)
       (fP := (galRepOfModuleEquiv (ZMod n) F (KummerCoeff F n)).toAddMonoidHom)
       (hcM := continuous_of_discreteTopology) (hcP := continuous_of_discreteTopology)

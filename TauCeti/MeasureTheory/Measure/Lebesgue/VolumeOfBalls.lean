@@ -21,6 +21,7 @@ a space of dimension `2 * g` has real volume `(π r²)^g / g!`, that a closed ba
 radius `r` in a one-dimensional space has volume `2 * r` (in particular, balls and closed balls
 of radius `r` in `EuclideanSpace ℝ (Fin 1)` have volume `2 * r`), that a ball of radius `r` in a
 two-dimensional space has real volume `π * r ^ 2`, that a ball of radius `r` in
+`EuclideanSpace ℝ (Fin 3)` has real volume `r ^ 3 * (π * 4 / 3)`, that a ball of radius `r` in
 `ℝ × ℝ`, a square of side `2 * r` for the sup norm, has real volume `(2 * r) ^ 2`, and that a disc
 of radius `r` in `ℂ` has real volume `π * r ^ 2`, so that a constant `c` on it has `L²` norm
 `‖c‖ₑ r √π`.
@@ -122,6 +123,12 @@ theorem volume_ball_fin_one (x : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
 theorem volume_closedBall_fin_one (x : EuclideanSpace ℝ (Fin 1)) (r : ℝ) :
     volume (closedBall x r) = ENNReal.ofReal (2 * r) := by
   rw [Measure.addHaar_closedBall_eq_addHaar_ball, volume_ball_fin_one]
+
+/-- A ball of radius `r ≥ 0` in `ℝ³ = EuclideanSpace ℝ (Fin 3)` has real volume `r³ · 4π / 3`. -/
+theorem volume_real_ball_fin_three (x : EuclideanSpace ℝ (Fin 3)) {r : ℝ} (hr : 0 ≤ r) :
+    volume.real (ball x r) = r ^ 3 * (Real.pi * 4 / 3) := by
+  rw [measureReal_def, volume_ball_fin_three, ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_ofReal hr, ENNReal.toReal_ofReal (by positivity)]
 
 end EuclideanSpace
 

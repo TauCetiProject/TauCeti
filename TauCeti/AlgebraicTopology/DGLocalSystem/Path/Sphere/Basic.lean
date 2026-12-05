@@ -171,7 +171,7 @@ private theorem norm_ballCorner :
 closed unit ball of the sup norm. It collapses the boundary of the cube to the pole
 (`TauCeti.sphereCubeMap_of_mem_boundary`). -/
 def sphereCubeMap : C(Fin (m + 2) → I, Sph) :=
-  (sphereBallMap h).comp (cubeHomeomorphClosedBall (Fin (m + 2)))
+  (sphereBallMap h).comp (cubeHomeomorphClosedBall (Fin (m + 2))).toContinuousMap
 
 /-- The cube map is the characteristic map of the single top cell, read through
 `TauCeti.cubeHomeomorphClosedBall`. -/
@@ -201,7 +201,7 @@ def sphereCubePaths : C(Fin (m + 2) → I, MoorePath Sph) :=
     ballCorner.property (sphereBallMap h)
     ⟨MoorePath.refl _, MoorePath.source_refl _,
       (MoorePath.target_refl _).trans (sphereBallMap_of_norm_eq_one h norm_ballCorner).symm⟩).comp
-    (cubeHomeomorphClosedBall (Fin (m + 2)))
+    (cubeHomeomorphClosedBall (Fin (m + 2))).toContinuousMap
 
 /-- The Moore paths from the pole are the radial paths of `TauCeti.sphereBallMap` from the image
 of the corner `0` of the cube, starting with the constant path at the pole, read on the cube. -/

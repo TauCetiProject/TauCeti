@@ -259,9 +259,11 @@ theorem intTimePeriodHom_surjective [PathConnectedSpace M] :
     (wangδ φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) 0)).1 inferInstance
     (singularHomology₀Section (ModuleCat.of ℤ ℤ) (X := TopCat.of M) x₀ (-n))
   refine ⟨ContinuousMap.singularHomologyMap ℤ 1
-    ⟨(homeomorphMappingTorus φ).symm, (homeomorphMappingTorus φ).symm.continuous⟩ x, ?_⟩
-  rw [intTimePeriodHom_eq_neg_wangClass,
-    (homeomorphMappingTorus φ).singularHomologyMap_apply_symm_apply,
+    (homeomorphMappingTorus φ).symm.toContinuousMap x, ?_⟩
+  rw [intTimePeriodHom_eq_neg_wangClass]
+  -- The period map builds the forward map as a structure literal rather than `toContinuousMap`.
+  erw [(homeomorphMappingTorus φ).singularHomologyMap_apply_symm_apply]
+  rw [
     wangClass_hom_apply_singularChains, hx,
     TauCeti.singularHomology₀Section_singularHomology₀ε_apply, neg_neg]
 

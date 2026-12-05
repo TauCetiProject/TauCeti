@@ -212,7 +212,7 @@ private theorem fderiv_apply_base_eq {x : E × ℂ} (hdT : extDeriv T x = 0) (v 
     fderiv ℝ T x (v, 0) ![(0, 1), (0, I)] =
       fderiv ℝ T x (0, 1) ![(v, 0), (0, I)] - fderiv ℝ T x (0, I) ![(v, 0), (0, 1)] := by
   have h := extDeriv_apply_triple x ((v, 0) : E × ℂ) (0, 1) (0, I) (ω := T)
-  rw [hdT, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h
+  rw [hdT, FunLike.coe_zero, Pi.zero_apply] at h
   linear_combination -h
 
 /-- A coefficient of a continuous `T` is continuous along the fibre. -/
@@ -568,7 +568,7 @@ theorem integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv [Measurable
     (by norm_num) hTc hη hηc
   -- The index cast `2 + (1 + 1) = 2 + 2` is the identity.
   have e₁ : ⇑e ∘ Fin.cast (show 2 + (1 + 1) = 2 + 2 by omega) = ⇑e := rfl
-  simp only [hdT, e₁, wedge_zero_left, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
+  simp only [hdT, e₁, wedge_zero_left, FunLike.coe_zero, Pi.zero_apply,
     integral_zero, neg_one_sq, neg_mul, one_mul, zero_eq_neg] at hparts
   have hexact : ∫ x, (T x).wedge (extDeriv η x) e ∂e.addHaar = 0 := hparts
   have hint₁ : Integrable (fun x ↦ (T x).wedge
@@ -582,8 +582,8 @@ theorem integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv [Measurable
         (contDiff_extDeriv (r := 0) hη (by norm_num))).continuous).eval_const _
     · exact (hηc.extDeriv.wedge_left (φ := T)).comp_left
         (g := fun ω : (E × ℂ) [⋀^Fin (2 + (1 + 1))]→L[ℝ] ℝ ↦ ω e) rfl
-  simp only [wedge_add_right, wedge_smul_right, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [wedge_add_right, wedge_smul_right, add_apply,
+    smul_apply, smul_eq_mul]
   rw [integral_add (hint₁.const_mul c) hint₂, hexact, add_zero, integral_const_mul,
     integral_wedge_compContinuousLinearMap_fst b hK hTc.continuous hT hβ hβc]
   simp only [sliceMoment_const_eq_sliceMoment_const hK hTc hT hdT (1 : ℝ) _ z₀,

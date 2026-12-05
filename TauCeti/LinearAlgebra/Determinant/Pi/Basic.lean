@@ -33,7 +33,8 @@ in the order of `e` (`TauCeti.coe_detLinePiOrderedEquiv_tprod`). Listing the fac
 of a permutation `σ` instead multiplies it by the Koszul sign `σ.koszulSign` of the dimensions
 (`Equiv.Perm.koszulSign`), the product of `(-1) ^ (dim U i * dim U j)` over the pairs of factors
 whose order `σ` reverses (`TauCeti.detLinePiOrderedEquiv_perm_trans`). This is the permutation law
-of ordered determinant lines.
+of ordered determinant lines. The ordered isomorphism is natural for isomorphisms of the factors
+(`TauCeti.detLineCongr_piCongrRight_detLinePiOrderedEquiv`).
 
 When every `U i` has even dimension all these signs are `+1`, and the isomorphism needs no ordering
 at all: the isomorphism `TauCeti.detLinePiEquiv` sends `⨂ᵢ ωᵢ` to the exterior product of the
@@ -54,6 +55,8 @@ the moduli of complex-oriented components, it does not.
   `⨂ᵢ det (U i) ≃ det (Πᵢ U i)`, with value `TauCeti.coe_detLinePiOrderedEquiv_tprod`.
 * `TauCeti.detLinePiOrderedEquiv_perm_trans`: reordering the factors by `σ` multiplies it by the
   Koszul sign of `σ` on the dimensions of the factors.
+* `TauCeti.detLineCongr_piCongrRight_detLinePiOrderedEquiv`: it is natural for isomorphisms of the
+  factors.
 * `TauCeti.detLinePiEquiv`: for even-dimensional `U i`, the order-free isomorphism
   `⨂ᵢ det (U i) ≃ det (Πᵢ U i)`.
 * `TauCeti.detLinePiEquiv_eq_detLinePiOrderedEquiv`, `TauCeti.coe_detLinePiEquiv_tprod`: it is the
@@ -183,6 +186,32 @@ theorem detLinePiOrderedEquiv_symm_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin
     LinearEquiv.apply_symm_apply, smul_smul]
   simp [← Int.cast_mul, ← Units.val_mul]
 
+/-- **Naturality of `TauCeti.detLinePiOrderedEquiv`.** For isomorphisms `g i : U i ≃ V i` of the
+factors, the isomorphism `det (Πᵢ U i) ≃ det (Πᵢ V i)` induced by their product takes
+`detLinePiOrderedEquiv K U e t` to `detLinePiOrderedEquiv K V e` of the image of `t` under the
+tensor product of the isomorphisms `det (U i) ≃ det (V i)` induced by the `g i`, for the same
+enumeration `e`. -/
+theorem detLineCongr_piCongrRight_detLinePiOrderedEquiv {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)] [∀ i, FiniteDimensional K (V i)]
+    (g : ∀ i, U i ≃ₗ[K] V i) (e : Fin n ≃ ι) (t : ⨂[K] i, detLine K (U i)) :
+    (LinearEquiv.piCongrRight g).detLineCongr (detLinePiOrderedEquiv K U e t) =
+      detLinePiOrderedEquiv K V e (PiTensorProduct.congr (fun i ↦ (g i).detLineCongr) t) := by
+  -- The inclusion of the `i`th factor commutes with the isomorphisms.
+  have hsingle (i : ι) : LinearMap.single K V i ∘ₗ (g i).toLinearMap =
+      (LinearEquiv.piCongrRight g).toLinearMap ∘ₗ LinearMap.single K U i := by
+    ext x j
+    exact (Pi.apply_single (fun i ↦ g i) (fun _ ↦ map_zero _) i x j).symm
+  induction t using PiTensorProduct.induction_on with
+  | smul_tprod r x =>
+    rw [map_smul, map_smul, map_smul, map_smul, PiTensorProduct.congr_tprod]
+    refine congrArg (r • ·) (Subtype.ext ?_)
+    rw [coe_detLinePiOrderedEquiv_tprod, LinearEquiv.coe_detLineCongr,
+      coe_detLinePiOrderedEquiv_tprod, map_list_prod, List.map_ofFn]
+    refine congrArg _ (List.ofFn_inj.2 (funext fun k ↦ ?_))
+    simp only [Function.comp_apply, LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply,
+      ExteriorAlgebra.map_comp_map, hsingle]
+  | add t s ht hs => simp only [map_add, ht, hs]
+
 end Ordered
 
 section Even
@@ -235,7 +264,7 @@ private theorem lift_detLinePiMultilinear (h : ∀ i, Even (finrank K (U i))) (e
     PiTensorProduct.lift (detLinePiMultilinear K U h) = (detLinePiOrderedEquiv K U e).toLinearMap :=
   PiTensorProduct.ext <| MultilinearMap.ext fun x ↦ Subtype.ext <| by
     simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.lift.tprod,
-      LinearEquiv.coe_coe, coe_detLinePiOrderedEquiv_tprod, detLinePiMultilinear,
+      LinearEquiv.coe_toLinearMap, coe_detLinePiOrderedEquiv_tprod, detLinePiMultilinear,
       MultilinearMap.codRestrict_apply_coe, MultilinearMap.compLinearMap_apply,
       MultilinearMap.mkPiAlgebra_apply, ← e.prod_comp, ← List.prod_ofFn, AlgHom.toLinearMap_apply,
       map_list_prod, List.map_ofFn, Function.comp_def, Subalgebra.coe_val, coe_detLineSingle_apply]

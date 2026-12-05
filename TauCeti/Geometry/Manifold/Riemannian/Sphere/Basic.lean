@@ -31,7 +31,8 @@ Thurston's eight model geometries.
 * `TauCeti.sphereTangentProj`: continuous linear tangential projection
   `E →L[ℝ] TangentSpace (𝓡 n) x`.
 * `TauCeti.sphereRoundMetric`: the analytic round metric on the unit sphere.
-* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere` and
+* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere`,
+  `TauCeti.instIsContMDiffRiemannianBundleOneSphere` and
   `TauCeti.instIsContinuousRiemannianBundleSphere`: the corresponding instances.
 
 ## Main statements
@@ -96,6 +97,13 @@ instance instIsContMDiffRiemannianBundleSphere :
     IsContMDiffRiemannianBundle (𝓡 n) ω (EuclideanSpace ℝ (Fin n))
       (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
   Bundle.instIsContMDiffRiemannianBundle (sphereRoundMetric (E := E))
+
+/-- The round metric is in particular `C¹`, the smoothness under which gradient flows are
+studied. -/
+instance instIsContMDiffRiemannianBundleOneSphere :
+    IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
+      (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
+  IsContMDiffRiemannianBundle.of_le le_top
 
 /-- The round metric is continuous. -/
 instance instIsContinuousRiemannianBundleSphere :

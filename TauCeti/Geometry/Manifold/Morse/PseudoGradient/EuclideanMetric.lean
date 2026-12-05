@@ -143,20 +143,8 @@ theorem contMDiffOn_euclideanForm [IsManifold 𝓘(ℝ, E) ∞ M] :
   -- on the tangent spaces of `E`, which reads as a constant in the trivial tangent bundle of `E`.
   have hψ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) (∞ + 1) φ.toChart y :=
     (contMDiffAt_of_mem_maximalAtlas φ.mem_maximalAtlas hy).of_le (by simp)
-  let Q (z : E) : TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ := φ.coordDot
-  have hQ : ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
-      (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z
-        (Q z)) (φ.toChart y) := by
-    rw [contMDiffAt_section_iff]
-    convert contMDiffAt_const (c := φ.coordDot) using 1
-    ext z v w
-    rw [trivializationAt_bilinearForm_apply (by simp)]
-    -- The tangent coordinate changes of `E` are the identity. The two sides then differ only in
-    -- the instances on `TangentSpace 𝓘(ℝ, E) z`, which are those of `E`.
-    simp only [Q, TangentBundle.coordChange_model_space, one_apply_eq_self]
-    with_reducible_and_instances rfl
-  exact (contMDiffAt_bilinearForm_pullback hQ hψ).contMDiffWithinAt
+  exact (contMDiffAt_bilinearForm_pullback
+    (contMDiff_const_bilinearForm φ.coordDot (φ.toChart y)) hψ).contMDiffWithinAt
 
 /-- **A linear field is the Euclidean negative gradient**: on the source of a Morse chart in which
 a field `X` is the linear field `z ↦ (-wᵢ zᵢ)ᵢ`, the Euclidean metric of the chart has

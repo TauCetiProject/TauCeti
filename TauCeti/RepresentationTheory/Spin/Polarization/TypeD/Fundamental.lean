@@ -14,10 +14,12 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.HighestWeight
 # The type-D half-spin fundamental representations
 
 The two half-spin modules of the split type-`Dₙ` Lie algebra are the irreducible highest-weight
-modules at the two fork nodes. The all-coordinate exterior vector has terminal fork weight, while
-erasing its final coordinate gives the penultimate fork weight. Their exterior degrees determine
-which half-spin module contains them: in even rank the terminal weight belongs to `S⁺` and the
-penultimate weight to `S⁻`; in odd rank the assignment is reversed.
+modules at the two fork nodes. The all-coordinate exterior vector has the fork weight at node
+`0` of `CartanMatrix.D n` (the terminal node in Bourbaki's numbering), while erasing its final
+coordinate gives the fork weight at node `1` (Bourbaki's penultimate node). Their exterior degrees
+determine which half-spin module contains them: in even rank the node-`0` weight belongs to `S⁺`
+and the node-`1` weight to `S⁻`; in odd rank the assignment is reversed. The theorem names keep
+Bourbaki's `terminal` and `penultimate`.
 
 This file packages those identifications as Lie-module equivalences with the canonical irreducible
 quotients of the corresponding Verma modules. The equivalences are noncanonical, so the results
@@ -57,7 +59,7 @@ variable {K : Type u} [Field K] [CharZero K]
   {n : ℕ} (b : Module.Basis (Fin n) K P.W) [Invertible (2 : K)]
 
 /-- In even rank, the positive half-spin module is the irreducible highest-weight module at the
-terminal fork node. -/
+fork node `0`. -/
 theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_terminal_of_even
     (hn : 4 ≤ n) (hline : P.line = ⊥) (heven : Even n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -70,7 +72,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_terminal_of_ev
     Nonempty (spinPlus Q P ≃ₗ⁅K, LieAlgebra.Orthogonal.typeD (Fin n) K⁆
       irreducibleQuotient (TypeDStd.lieBasis (K := K) n hn).base
         ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-          (⟨n - 1, by omega⟩ : Fin n))) := by
+          (⟨0, by omega⟩ : Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
   let _ := (TypeDStd.lieBasis (K := K) n hn).isCartanSubalgebra
   let _ := (TypeDStd.lieBasis (K := K) n hn).isTriangularizable
@@ -85,7 +87,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_terminal_of_ev
     (isHighestWeightVector_irreducibleQuotientGenerator _ _)
 
 /-- In odd rank, the negative half-spin module is the irreducible highest-weight module at the
-terminal fork node. -/
+fork node `0`. -/
 theorem nonempty_lieModuleEquiv_typeDSpinMinus_irreducibleQuotient_terminal_of_odd
     (hn : 4 ≤ n) (hline : P.line = ⊥) (hodd : Odd n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -98,7 +100,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinMinus_irreducibleQuotient_terminal_of_o
     Nonempty (spinMinus Q P ≃ₗ⁅K, LieAlgebra.Orthogonal.typeD (Fin n) K⁆
       irreducibleQuotient (TypeDStd.lieBasis (K := K) n hn).base
         ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-          (⟨n - 1, by omega⟩ : Fin n))) := by
+          (⟨0, by omega⟩ : Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
   let _ := (TypeDStd.lieBasis (K := K) n hn).isCartanSubalgebra
   let _ := (TypeDStd.lieBasis (K := K) n hn).isTriangularizable
@@ -118,7 +120,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinMinus_irreducibleQuotient_terminal_of_o
     (isHighestWeightVector_irreducibleQuotientGenerator _ _)
 
 /-- In odd rank, the positive half-spin module is the irreducible highest-weight module at the
-penultimate fork node. -/
+fork node `1`. -/
 theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_penultimate_of_odd
     (hn : 4 ≤ n) (hline : P.line = ⊥) (hodd : Odd n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -131,7 +133,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_penultimate_of
     Nonempty (spinPlus Q P ≃ₗ⁅K, LieAlgebra.Orthogonal.typeD (Fin n) K⁆
       irreducibleQuotient (TypeDStd.lieBasis (K := K) n hn).base
         ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-          (⟨n - 2, by omega⟩ : Fin n))) := by
+          (⟨1, by omega⟩ : Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
   let _ := (TypeDStd.lieBasis (K := K) n hn).isCartanSubalgebra
   let _ := (TypeDStd.lieBasis (K := K) n hn).isTriangularizable
@@ -147,7 +149,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinPlus_irreducibleQuotient_penultimate_of
     (isHighestWeightVector_irreducibleQuotientGenerator _ _)
 
 /-- In even rank, the negative half-spin module is the irreducible highest-weight module at the
-penultimate fork node. -/
+fork node `1`. -/
 theorem nonempty_lieModuleEquiv_typeDSpinMinus_irreducibleQuotient_penultimate_of_even
     (hn : 4 ≤ n) (hline : P.line = ⊥) (heven : Even n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -160,7 +162,7 @@ theorem nonempty_lieModuleEquiv_typeDSpinMinus_irreducibleQuotient_penultimate_o
     Nonempty (spinMinus Q P ≃ₗ⁅K, LieAlgebra.Orthogonal.typeD (Fin n) K⁆
       irreducibleQuotient (TypeDStd.lieBasis (K := K) n hn).base
         ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-          (⟨n - 2, by omega⟩ : Fin n))) := by
+          (⟨1, by omega⟩ : Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
   let _ := (TypeDStd.lieBasis (K := K) n hn).isCartanSubalgebra
   let _ := (TypeDStd.lieBasis (K := K) n hn).isTriangularizable

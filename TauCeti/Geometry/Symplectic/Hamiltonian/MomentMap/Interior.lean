@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.MomentMap
 import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Semidefinite
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
@@ -92,6 +93,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   action is locally free.
 * `stabilizer_eq_bot_of_mem_interior_convexHull_range`: for an effective action, over the interior
   of the moment polytope the action is free.
+* `eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range`: for an effective action, the
+  action is free near every point over the interior of the moment polytope.
 * `isotropy_ne_bot_of_notMem_interior_convexHull_range`: over the boundary of the moment polytope
   the isotropy algebra is nonzero.
 * `isotropy_eq_bot_iff_mem_interior_convexHull_range`,
@@ -371,6 +374,25 @@ theorem stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
     MulAction.stabilizer G x = ⊥ :=
   h.stabilizer_eq_bot_of_isotropy_eq_bot hσ hG hdim
     (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hx)
+
+/-- **The torus acts freely near every point over the interior of the moment polytope.** Under the
+hypotheses of `stabilizer_eq_bot_of_mem_interior_convexHull_range`, the stabilizer is trivial at
+every point near `x`, since the points of `M` over the open interior of `conv μ(M)` form an open
+set. -/
+theorem eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
+    (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
+      interior (convexHull ℝ
+        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) :
+    ∀ᶠ y in 𝓝 x, MulAction.stabilizer G y = ⊥ :=
+  Filter.mem_of_superset
+    (h.contMDiff_toContinuousLinearMap.continuous.continuousAt.preimage_mem_nhds
+      (isOpen_interior.mem_nhds hx)) fun _ hy ↦
+      h.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hy
 
 omit [T2Space G] [IsTopologicalGroup G] [CompactSpace G] [T2Space M] [CompactSpace M]
   [PreconnectedSpace M] in

@@ -50,6 +50,15 @@ theorem mem_indexConditions {d : σ → ℕ} {t : ℝ} {I : ∀ j, Fin (d j + 1)
     I ∈ indexConditions d t ↔ ∑ j, (I j : ℝ) / d j < t := by
   simp [indexConditions]
 
+/-- The number of index conditions of threshold `t` is the number of points of the box of
+weighted order strictly less than `t`, the set counted by the simplex-volume bounds. -/
+theorem card_indexConditions (d : σ → ℕ) (t : ℝ) :
+    (indexConditions d t).card = {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t}.ncard := by
+  rw [← Set.ncard_coe_finset]
+  congr 1
+  ext I
+  simp
+
 section Semiring
 
 variable [CommSemiring R]

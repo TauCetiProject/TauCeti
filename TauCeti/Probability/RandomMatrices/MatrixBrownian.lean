@@ -229,9 +229,9 @@ theorem hasLaw_matrixBrownian_sub (hB : ∀ ij, IsPreBrownianReal (B ij) P)
     (hindep : iIndepFun (fun ij ω t ↦ B ij t ω) P) {s t : ℝ≥0} (hst : s ≤ t) :
     HasLaw (fun ω ↦ matrixBrownian β n H₀ B t ω - matrixBrownian β n H₀ B s ω)
       ((gaussianEnsembleLaw β n).map (√(t - s : ℝ≥0) • ·)) P := by
-  have hdist : nndist (t : ℝ) s = t - s := by
+  have hdist : nnDist (t : ℝ) s = t - s := by
     refine NNReal.eq ?_
-    rw [coe_nndist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst)),
+    rw [coe_nnDist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst)),
       NNReal.coe_sub hst]
   rw [gaussianEnsembleLaw_def, Measure.map_map (by fun_prop) measurable_gaussianEnsemble,
     Function.comp_def]

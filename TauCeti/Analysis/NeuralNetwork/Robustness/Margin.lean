@@ -149,7 +149,7 @@ theorem certifiedOn_ball_iff_le_certifiedRadius {r : ℝ≥0} :
   refine ⟨fun h ↦ le_iSup₂ (f := fun (r : ℝ≥0) (_ : CertifiedOn f (ball x r) i) ↦ (r : ℝ≥0∞))
     r h, fun h y hy ↦ ?_⟩
   -- `y` lies in a certified ball whose radius exceeds `dist y x`.
-  have hlt : (nndist y x : ℝ≥0∞) < certifiedRadius f x i :=
+  have hlt : (nnDist y x : ℝ≥0∞) < certifiedRadius f x i :=
     lt_of_lt_of_le (by exact_mod_cast mem_ball.1 hy) h
   obtain ⟨r', hr'⟩ := lt_iSup_iff.1 hlt
   obtain ⟨hcert, hr'⟩ := lt_iSup_iff.1 hr'
@@ -158,9 +158,9 @@ theorem certifiedOn_ball_iff_le_certifiedRadius {r : ℝ≥0} :
 /-- The certified radius is `⊤` exactly when `f` is certified on the whole space. -/
 theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn f univ i := by
   refine ⟨fun h y _ ↦ ?_, fun h ↦ ?_⟩
-  · refine (certifiedOn_ball_iff_le_certifiedRadius (r := nndist y x + 1).2 (h ▸ le_top)) y
+  · refine (certifiedOn_ball_iff_le_certifiedRadius (r := nnDist y x + 1).2 (h ▸ le_top)) y
       (mem_ball.2 ?_)
-    simp [← coe_nndist]
+    simp [← coe_nnDist]
   · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
     exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
 

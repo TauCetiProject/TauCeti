@@ -94,7 +94,7 @@ theorem exists_direction_matrices_with_frobenius_norm_budget
     _ ≤ _ := by
       simp only [id_eq] at hu
       rw [hu, map_mul, map_mul, NNReal.coe_mul, ValuationSubring.subtype_apply]
-      exact mul_le_of_le_one_right (NNReal.coe_nonneg _) (by
-        exact_mod_cast ((v.mem_valuationSubring_iff (u : K)).mp u.property))
+      exact mul_le_of_le_one_right (NNReal.coe_nonneg _)
+        (NNReal.coe_le_one.mpr ((Valuation.valuationSubring.integers v).map_le_one u))
 
 end Valuation

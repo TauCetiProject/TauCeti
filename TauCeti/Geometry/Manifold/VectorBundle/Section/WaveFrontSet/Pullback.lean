@@ -9,9 +9,9 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -93,9 +93,14 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
   wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.chartCone`: the reading `Γ_α` of a set `Γ` of covectors in the
-  preferred chart at `α`, with
+  preferred chart at `α`, the image of `Γ` under the reading of covectors
+  `TauCeti.BundleDistribution.chartReadingCovector`, with
   `TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`: the wave front set of
   the reading of `T` lies in the reading of the wave front set of `T`.
+* `TauCeti.BundleDistribution.readCovector`: the reading of a single covector in the preferred
+  chart, with `TauCeti.BundleDistribution.readCovector_injective` and
+  `TauCeti.BundleDistribution.eq_zero_or_mem_chartCone_iff`: it is injective over the chart
+  domain, and the readings of the covectors of `Γ` are exactly the vectors of `Γ_α`.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
   `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the normal-set condition
   for `f`, and the wave front hypothesis for `f`, read in the preferred charts.
@@ -117,6 +122,10 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)`.
 * `TauCeti.BundleDistribution.pullback_smulLeftDualCLM`: `f^* (g T) = (g ∘ f) f^* T` for a smooth
   function `g` on `Y`.
+* `TauCeti.BundleDistribution.pullback_sum`: the pullback of a finite sum is the sum of the
+  pullbacks.
+* `TauCeti.BundleDistribution.pullback_congr`: pullbacks of equal scalar distributions are equal,
+  whatever the proofs of the wave front condition.
 
 ## References
 
@@ -269,20 +278,62 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
     ((mdifferentiable_scalarDensityChart β).symm.mdifferentiableAt
       ((scalarDensityChart J β).map_source hfx)) η
 
-omit [T2Space Y] in
-/-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
-covector in the chart, is the reading of a covector `η` at `y`. -/
-theorem exists_toDual_symm_comp_mfderiv_symm_eq {β y : Y}
-    (hy : y ∈ (scalarDensityChart J β).source) (ζ : E') :
-    ∃ η : TangentSpace J y →L[ℝ] ℝ, (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
-      (scalarDensityChart J β).symm (scalarDensityChart J β y)) = ζ := by
-  obtain ⟨η, hη⟩ :=
-    ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
-  exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
-
 /-! ### Covectors read in a chart -/
 
 section ChartCone
+
+variable (J) in
+/-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
+identified with a vector of `E'` through the inner product, as in
+`TauCeti.BundleDistribution.chartCone`. -/
+def readCovector (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) : E' :=
+  (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+    (scalarDensityChart J α y))
+
+omit [T2Space Y] in
+/-- The defining formula of `TauCeti.BundleDistribution.readCovector`. -/
+theorem readCovector_def (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y ξ = (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J
+      (scalarDensityChart J α).symm (scalarDensityChart J α y)) := by
+  rw [readCovector]
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart is additive. -/
+@[simp]
+theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (ξ + η) = readCovector J α y ξ + readCovector J α y η := by
+  simp only [readCovector_def, ← map_add]
+  -- `add_comp` does not apply, since `D(c_α⁻¹)(c_α y)` takes values in the tangent space at
+  -- `c_α⁻¹ (c_α y)` rather than at `y`.
+  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart commutes with negation. -/
+@[simp]
+theorem readCovector_neg (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (-ξ) = -readCovector J α y ξ :=
+  (AddMonoidHom.mk' (readCovector J α y) (readCovector_add α y)).map_neg ξ
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart commutes with scalar multiplication. -/
+@[simp]
+theorem readCovector_smul (α y : Y) (t : ℝ) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (t • ξ) = t • readCovector J α y ξ := by
+  simp only [readCovector_def]
+  exact (congrArg (toDual ℝ E').symm (ContinuousLinearMap.smul_comp _ _ _)).trans (map_smul _ _ _)
+
+variable (J) in
+/-- The reading `(c_α p.proj, p.snd ∘ D(c_α⁻¹)(c_α p.proj))` of a covector `p` in the preferred
+chart `c_α`, with the covector of `E'` identified with a vector through the inner product. The
+reading `TauCeti.BundleDistribution.chartCone` of a set of covectors is its image. -/
+def chartReadingCovector (α : Y) (p : CotangentBundle J Y) : E' × E' :=
+  (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd)
+
+omit [T2Space Y] in
+@[simp]
+theorem chartReadingCovector_apply (α : Y) (p : CotangentBundle J Y) :
+    chartReadingCovector J α p = (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd) :=
+  (rfl)
 
 variable (J) in
 /-- The **reading of a set `Γ` of covectors in the preferred chart** `c_α` at `α`: the pairs
@@ -291,16 +342,12 @@ the covector `ξ ∘ D(c_α⁻¹)(c_α y)` of `E'` being identified with a vecto
 product. This is how wave front sets are read in the chart
 (`TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`). -/
 def chartCone (Γ : Set (CotangentBundle J Y)) (α : Y) : Set (E' × E') :=
-  (fun p : CotangentBundle J Y ↦ (scalarDensityChart J α p.proj,
-      (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
-        (scalarDensityChart J α p.proj)))) ''
-    {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
+  chartReadingCovector J α '' {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
 
 omit [T2Space Y] in
 theorem mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α : Y} {q : E' × E'} :
     q ∈ chartCone J Γ α ↔ ∃ p ∈ Γ, p.proj ∈ (scalarDensityChart J α).source ∧
-      (scalarDensityChart J α p.proj, (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J
-        (scalarDensityChart J α).symm (scalarDensityChart J α p.proj))) = q := by
+      (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd) = q := by
   simp [chartCone, and_assoc]
 
 omit [T2Space Y] in
@@ -308,6 +355,65 @@ omit [T2Space Y] in
 theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α : Y) :
     chartCone J Γ α ⊆ chartCone J Γ' α :=
   image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
+
+omit [T2Space Y] in
+/-- At a point of the chart domain, the reading of a covector vanishes only for the zero
+covector. -/
+@[simp]
+theorem readCovector_eq_zero_iff {α y : Y} (hy : y ∈ (scalarDensityChart J α).source)
+    {ξ : TangentSpace J y →L[ℝ] ℝ} : readCovector J α y ξ = 0 ↔ ξ = 0 :=
+  (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
+    (contMDiffOn_baseSetChart (I := J) _ α) (contMDiffOn_baseSetChart_symm _ α) hy
+
+omit [T2Space Y] in
+/-- At a point of the chart domain, reading covectors in the chart is injective. -/
+theorem readCovector_injective {α y : Y} (hy : y ∈ (scalarDensityChart J α).source) :
+    Injective (readCovector J α y) :=
+  (injective_iff_map_eq_zero (AddMonoidHom.mk' (readCovector J α y) (readCovector_add α y))).2
+    fun _ ↦ (readCovector_eq_zero_iff hy).1
+
+omit [T2Space Y] in
+/-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
+covector in the chart, is the reading of a covector at `y`. -/
+theorem readCovector_surjective {β y : Y} (hy : y ∈ (scalarDensityChart J β).source) :
+    Surjective (readCovector J β y) := fun ζ ↦ by
+  obtain ⟨η, hη⟩ :=
+    ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
+  exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
+
+omit [T2Space Y] in
+/-- A vector of the reading of `Γ` in the preferred chart at `α`, at the image of a point `y` of
+the chart domain, is the reading of a covector of `Γ` at `y`. -/
+theorem exists_of_mem_chartCone_of_mem_source {Γ : Set (CotangentBundle J Y)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {a : E'}
+    (ha : (scalarDensityChart J α y, a) ∈ chartCone J Γ α) :
+    ∃ ξ : TangentSpace J y →L[ℝ] ℝ, TotalSpace.mk y ξ ∈ Γ ∧ readCovector J α y ξ = a := by
+  obtain ⟨⟨y', ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 ha
+  obtain rfl : y' = y :=
+    (scalarDensityChart J α).injOn hys hy (congrArg Prod.fst hpq)
+  exact ⟨ξ, hp, congrArg Prod.snd hpq⟩
+
+omit [T2Space Y] in
+/-- A point of the reading of `Γ` in the preferred chart at `α` lies over the chart target, as the
+image of a point of the chart domain. -/
+theorem exists_mem_source_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : Y}
+    {q : E' × E'} (hq : q ∈ chartCone J Γ α) :
+    ∃ y ∈ (scalarDensityChart J α).source, scalarDensityChart J α y = q.1 := by
+  obtain ⟨p, -, hps, rfl⟩ := mem_chartCone_iff.1 hq
+  exact ⟨p.proj, hps, rfl⟩
+
+omit [T2Space Y] in
+/-- Being `0` or a covector of `Γ` at `y` is read in the preferred chart at `α` as being `0` or a
+vector of the reading of `Γ` at `c_α y`. -/
+theorem eq_zero_or_mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {ξ : TangentSpace J y →L[ℝ] ℝ} :
+    (readCovector J α y ξ = 0 ∨
+        (scalarDensityChart J α y, readCovector J α y ξ) ∈ chartCone J Γ α) ↔
+      (ξ = 0 ∨ TotalSpace.mk y ξ ∈ Γ) := by
+  rw [readCovector_eq_zero_iff hy]
+  refine or_congr_right ⟨fun h ↦ ?_, fun h ↦ mem_chartCone_iff.2 ⟨_, h, hy, rfl⟩⟩
+  obtain ⟨ξ', hξ', hread⟩ := exists_of_mem_chartCone_of_mem_source hy h
+  rwa [← readCovector_injective hy hread]
 
 end ChartCone
 
@@ -334,9 +440,8 @@ theorem exists_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : X} {β : 
     (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
     {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
       (scalarDensityChart I α x), η) ∈ chartCone J Γ β) :
-    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ, TotalSpace.mk (f x) ξ ∈ Γ ∧
-      (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm
-        (scalarDensityChart J β (f x))) = η := by
+    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ,
+      TotalSpace.mk (f x) ξ ∈ Γ ∧ readCovector J β (f x) ξ = η := by
   obtain ⟨⟨y, ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hη
   have hy : y = f x := (scalarDensityChart J β).injOn hys hfx (by
     simpa [(scalarDensityChart I α).left_inv hx] using congrArg Prod.fst hpq)
@@ -360,7 +465,7 @@ theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle
     ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
   rw [(scalarDensityChart I α).left_inv hx] at hfz
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  rw [adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
+  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
   exact mt ((scalarDensityChart I α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
     (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hx).1 (hN _ hξ x rfl)
 
@@ -436,8 +541,8 @@ private theorem restrictCLM_chartPullback_eq {x x' : X} {B : Opens E}
   have hκ₁ : ContDiffOn ℝ ∞ (d₁ ∘ f ∘ c₁.symm) (f.chartPreimage c₁ d₁) :=
     f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x')
       (contMDiffOn_baseSetChart _ (f x'))
-  have hτsurj : ∀ y ∈ τ.source, Surjective (fderiv ℝ τ y) := fun y hy ↦
-    (τ.isInvertible_fderiv_of_contDiffOn hτ.1 hτ.2 (by simp) hy).surjective
+  have hτsurj : ∀ y ∈ τ.source, Surjective (fderiv ℝ τ y) :=
+    surjective_fderiv_scalarDensityChart_symm_trans (f x) (f x') subset_rfl
   -- The coordinate expression `κ₁ = d₁ ∘ f ∘ c₁⁻¹` maps `B` into the source `Ω₁` of `τ`.
   let Ω₁ : Opens E' := ⟨τ.source, τ.open_source⟩
   have hBΩ₁ : MapsTo (d₁ ∘ f ∘ c₁.symm) B Ω₁ := f.mapsTo_symm_trans_source hB hBW hBσ
@@ -484,8 +589,7 @@ private theorem isCompatibleChartFamily_pullbackReading :
   -- change of variables.
   have hσsurj : ∀ z ∈ B,
       Surjective (fderiv ℝ ((scalarDensityChart I x').symm.trans (scalarDensityChart I x)) z) :=
-    fun z hz ↦ (OpenPartialHomeomorph.isInvertible_fderiv_of_contDiffOn _ hσ.1 hσ.2 (by simp)
-      (hB hz)).surjective
+    surjective_fderiv_scalarDensityChart_symm_trans x x' fun _ hz ↦ hB hz
   rw [restrictCLM_chartPullback_eq h hB hBW hBσ (hκ.comp (hσ.1.mono hB) hBσ)
       (f.mapsTo_chartPreimage.comp hBσ)
       (adjoint_fderiv_apply_ne_zero_comp_of_surjective (hκ.differentiableOn (by simp))
@@ -516,7 +620,7 @@ theorem pullback_chartReading_eq_pullback_chartReading (α : X) (β₁ β₂ : Y
   set ρ := (scalarDensityChart J β₁).symm.trans (scalarDensityChart J β₂)
   have hρ := contDiffOn_scalarDensityChart_symm_trans_and_symm (I := J) β₂ β₁
   have hρsurj : ∀ z ∈ (⟨ρ.source, ρ.open_source⟩ : Opens E'), Surjective (fderiv ℝ ρ z) :=
-    fun _ hz ↦ (ρ.isInvertible_fderiv_of_contDiffOn hρ.1 hρ.2 (by simp) hz).surjective
+    surjective_fderiv_scalarDensityChart_symm_trans β₂ β₁ subset_rfl
   have hf₁ (z : E) (hz : z ∈ B) :
       f ((scalarDensityChart I α).symm z) ∈ (scalarDensityChart J β₁).source :=
     (f.mem_chartPreimage.1 (hB₁ hz)).2
@@ -642,6 +746,15 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem ofReal_smul_eq_smul {Ω : Opens E} (r : ℝ) (S : 𝓓'(Ω, ℂ)) : (r : ℂ) • S = r • S :=
   Complex.coe_smul r S
 
+/-- Pullbacks of equal scalar distributions are equal, whatever the proofs of the wave front
+condition. -/
+theorem pullback_congr {S : BundleDistribution J Y ℝ (Trivial Y ℝ)} (hST : S = T)
+    (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    S.pullback f hS = T.pullback f hT := by
+  subst hST
+  rfl
+
 /-- The pullback is additive. -/
 theorem pullback_add {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
@@ -715,6 +828,23 @@ theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
       (adjoint_fderiv_apply_ne_zero_chartReading hS x (f x) z hz η)
       (adjoint_fderiv_apply_ne_zero_chartReading hT x (f x) z hz η)
 
+/-- The pullback of a finite sum is the sum of the pullbacks. -/
+theorem pullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistribution J Y ℝ (Trivial Y ℝ))
+    (hS : ∀ i, ∀ p ∈ BundleTest.waveFrontSet J (S i), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    (∑ i ∈ s, S i).pullback f (fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun i ⟨_, hi⟩ ↦
+        hS i p hi) =
+      ∑ i ∈ s, (S i).pullback f (hS i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact pullback_zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    rw [pullback_add (hS i) fun p hp ↦
+      (mem_iUnion₂.1 (BundleTest.waveFrontSet_sum_subset s S hp)).elim fun j ⟨_, hj⟩ ↦ hS j p hj,
+      ih]
+
 /-- **The pullback commutes with multiplication by smooth functions**: for a smooth function `g`
 on `Y`, `f^* (g T) = (g ∘ f) f^* T`. -/
 theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
@@ -774,7 +904,8 @@ theorem isMicrolocallySmoothAt_pullback
     (mt ((scalarDensityChart I x).toDual_symm_comp_mfderiv_symm_eq_zero_iff
       (contMDiffOn_baseSetChart _ x) (contMDiffOn_baseSetChart_symm _ x) hx).1 hξ) fun ζ hζ ↦ ?_
   -- The covector `ζ` reads a covector `η` at `f x`, with `η ∘ D f(x) = ξ`.
-  obtain ⟨η, hζη⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hfx ζ
+  obtain ⟨η, hζη⟩ := readCovector_surjective hfx ζ
+  rw [readCovector_def] at hζη
   have hηξ : η ∘L mfderiv I J f x = ξ := by
     have key := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfx η
     rw [hζη, hζ] at key
@@ -795,16 +926,9 @@ of `T`:
 theorem waveFrontSet_pullback_subset
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     BundleTest.waveFrontSet I (T.pullback f hT) ⊆
-      f.covectorPullback (BundleTest.waveFrontSet J T) := by
-  intro p hp
-  obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
-  by_contra hcon
-  refine hns (isMicrolocallySmoothAt_pullback hT hne fun η hη ↦ ?_)
-  by_contra hη'
-  refine hcon (f.mem_covectorPullback.2
-    ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩)
-  have h0' : η = 0 := h0
-  rw [← hη, h0', ContinuousLinearMap.zero_comp]
+      f.covectorPullback (BundleTest.waveFrontSet J T) :=
+  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
+    isMicrolocallySmoothAt_pullback hT hξ
 
 end WaveFrontSet
 
@@ -830,9 +954,8 @@ theorem pullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {g : Y �
   set d := scalarDensityChart J (f α)
   set W := f.chartPreimage c d
   set k' := Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume
-  have hk' : (k' : ℂ) ≠ 0 := by
-    simpa using (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : (k' : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume)
   -- The reading of `g` at `f α` is `k'` times the regular distribution of `F = g ∘ d⁻¹` for the
   -- volume of `E'`.
   set F : E' → ℂ := fun y ↦ (g (d.symm y) : ℂ)
@@ -883,8 +1006,8 @@ theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
   -- identity of `D`, the pullback of the reading of `S` is its restriction.
   -- The Haar constants of the source and of the target cancel.
   refine ((eq_pullback_iff h).2 fun x ↦ ?_).symm
-  rw [div_self (by exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'), one_smul]
+  rw [div_self (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume),
+    one_smul]
   set ι : C^∞⟮I, X; I, X⟯ := ContMDiffMap.id
   set c := scalarDensityChart I x
   set D := ι.chartPreimage c c
@@ -959,13 +1082,12 @@ theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
   have hNcomp := adjoint_fderiv_apply_ne_zero_of_eqOn hEq.symm fun z hz ↦ hNgf z (hWgf hz)
   -- The Haar constant of `Y` cancels between the scales of the two pullbacks.
   set k' : ℝ := (Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume : ℝ)
-  have hk' : k' ≠ 0 := NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-    (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  have hk' : k' ≠ 0 :=
+    Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E').addHaar volume
   set r : ℝ := k' / Measure.addHaarScalarFactor (Module.finBasis ℝ E'').addHaar volume
-  have hr : (r : ℂ) ≠ 0 := by
-    refine Complex.ofReal_ne_zero.2 (div_ne_zero hk' ?_)
-    exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E'').addHaar (volume : Measure E'')).ne'
+  have hr : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
+    (div_ne_zero hk'
+      (Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E'').addHaar volume))
   have hNfg := adjoint_fderiv_apply_ne_zero_of_comp ((hκf.mono hWf).differentiableOn (by simp)) hWg
     hκg g.mapsTo_chartPreimage hNg hNcomp
   -- On `W`, both readings are scaled Euclidean pullbacks of the reading of `T` at `(g ∘ f) x`,

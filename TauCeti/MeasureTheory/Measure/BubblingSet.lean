@@ -89,12 +89,12 @@ The factor `2` comes from counting the concentration points in the strip against
 the two adjacent periods about them
 (`TauCeti.card_mul_le_two_mul_of_forall_eventually_le_setIntegral_ball_of_periodic`).
 
-The complement `{y | (y.1, fract y.2) ∉ Z}` of these translates is open
-(`TauCeti.isOpen_setOf_fract_snd_notMem`). If the densities `fₖ` converge locally uniformly on it
-to a function `f` of period one, then no energy is created in the limit: `f` is integrable over the
-strip, and along a subsequence every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the
-integrals of `fₖ` over small discs about `z` minus the integral of `f` over the punctured disc,
-with `∫_{ℝ × [0, 1)} f + ∑ m z ≤ E`
+These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), and their
+complement `{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
+densities `fₖ` converge locally uniformly on this complement to a function `f` of period one,
+then no energy is created in the limit: `f` is integrable over the strip, and along a subsequence
+every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the integrals of `fₖ` over small discs
+about `z` minus the integral of `f` over the punctured disc, with `∫_{ℝ × [0, 1)} f + ∑ m z ≤ E`
 (`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_periodic`).
 This is the energy accounting of
 `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`
@@ -529,6 +529,13 @@ theorem isOpen_setOf_fract_snd_notMem (Z : Finset (ℝ × ℝ)) :
     simp
   rw [h]
   exact isOpen_biInter_finset fun z _ ↦ (hz z).isOpen_compl
+
+/-- The translates `Z + (0, n)` of a finite set `Z` lie in a band `|s| ≤ a` of the strip: off it,
+`y` is not a translate of a point of `Z`. -/
+theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
+    ∃ a, ∀ y : ℝ × ℝ, a < |y.1| → (y.1, Int.fract y.2) ∉ Z :=
+  ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
+    (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
 
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the

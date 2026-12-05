@@ -12,7 +12,10 @@ public import Mathlib.Data.List.TakeDrop
 
 For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the window
 `(l.take n).drop m` of the entries `m, …, n - 1` and the suffix `l.drop n`. This is
-`List.drop_take_append_drop` with the window written as a suffix of a prefix.
+`List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
+the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
+suffixes, concatenate to the window of the entries `i, …, k - 1`
+(`List.take_drop_append_take_drop`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -41,6 +44,13 @@ theorem drop_take_append_drop_of_le (l : List α) {m n : ℕ} (h : m ≤ n) :
     (l.take n).drop m ++ l.drop n = l.drop m := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   simp [drop_take]
+
+/-- For `i ≤ j ≤ k`, the consecutive windows `(l.drop i).take (j - i)` and
+`(l.drop j).take (k - j)` concatenate to the window `(l.drop i).take (k - i)`. -/
+theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
+  rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
+    show i + (j - i) = j by omega]
 
 /-- Mapping over the prefix `l.take d` while keeping the remaining suffix `l.drop d` preserves
 the length of `l`. -/

@@ -28,6 +28,7 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
+* `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
 * `TauCeti.differentiableAt_comp_exp_iff`: `f ∘ exp` is differentiable at `y` exactly when `f` is
   differentiable at `exp y`.
 * `TauCeti.deriv_comp_exp`: `(f ∘ exp)'(y) = e^y • f'(e^y)`, unconditionally.
@@ -83,6 +84,18 @@ theorem hasDerivAt_mul_exp_neg_mul (k c t : ℝ) :
   have h : HasDerivAt (fun s : ℝ ↦ -(k * s)) (-k) t := by
     simpa using ((hasDerivAt_id t).const_mul k).fun_neg
   convert h.exp.const_mul c using 1
+  ring
+
+/-- For `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`. -/
+theorem deriv_mul_exp_comp_sq {φ : ℝ → ℝ} {r : ℝ} (hφ : DifferentiableAt ℝ φ (r ^ 2)) :
+    deriv (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) r =
+      Real.exp (φ (r ^ 2)) * (1 + 2 * r ^ 2 * deriv φ (r ^ 2)) := by
+  have h : HasDerivAt (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) _ r :=
+    (hasDerivAt_id' r).mul (HasDerivAt.comp (h := fun s : ℝ ↦ s ^ 2) r hφ.hasDerivAt
+      (hasDerivAt_pow 2 r)).exp
+  rw [h.deriv]
+  simp only [Function.comp_apply]
+  push_cast
   ring
 
 /-- Every real iterated derivative of the complex exponential at `z` has norm `‖exp z‖`. -/

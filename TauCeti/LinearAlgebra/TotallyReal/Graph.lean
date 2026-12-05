@@ -123,7 +123,7 @@ theorem conjGraph_eq_map (hK : ∀ z, K (Complex.I • z) = -(Complex.I • K z)
       (J := (LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ)
       (J' := (LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ)
       (F := (K.toLinearEquiv : E →ₗ[ℝ] E)) hK).symm.apply (K z)
-    simp only [LinearMap.coe_restrictScalars, LinearMap.lsmul_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_restrictScalars, LinearMap.lsmul_apply, LinearEquiv.coe_toLinearMap,
       ContinuousLinearEquiv.coe_symm_toLinearEquiv, K.symm_apply_apply] at hKs
     rw [hKs, map_neg]
     module

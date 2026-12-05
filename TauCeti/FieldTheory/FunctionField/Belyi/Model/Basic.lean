@@ -327,9 +327,8 @@ theorem fractionRingEquiv_algebraMap_tmul (y : M.pair) (c : k) :
       M.embedding y * algebraMap k X c := by
   let _ := constAlgebra K X
   let _ := M.tensorProductAlgebra
-  rw [fractionRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, tensorProductAlgebra,
-    RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    M.tensorProductMap_tmul]
+  rw [fractionRingEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+  exact M.tensorProductMap_tmul y c
 
 @[simp]
 theorem fractionRingEquiv_symm_embedding (y : M.pair) :
@@ -521,7 +520,7 @@ end BaseChangeAut
 the field `K` of a model `M`. -/
 noncomputable def conjAlgEquiv (M : Model K X) (σ : k ≃ₐ[K] k) :
     X.conj (σ : k ≃+* k) ≃ₐ[RatFunc k] X :=
-  AlgEquiv.ofRingEquiv (f := (conjRingEquiv (σ : k ≃+* k) X).symm.trans (M.baseChangeAut σ))
+  AlgEquiv.ofCommutes (e := (conjRingEquiv (σ : k ≃+* k) X).symm.trans (M.baseChangeAut σ))
     fun r ↦ by
       rw [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
         baseChangeAut_algebraMap_ratFunc, ← RatFunc.mapRingEquiv_symm,
@@ -538,7 +537,7 @@ isomorphism class of `X`. -/
 theorem smul_mk_eq_mk (M : Model K X) {g : k ≃ₐ[ℚ] k}
     (hg : ∀ c : K, g (algebraMap K k c) = algebraMap K k c) :
     g • IsoClass.mk X = IsoClass.mk X :=
-  IsoClass.smul_mk_eq_mk_iff.mpr ⟨M.conjAlgEquiv (AlgEquiv.ofRingEquiv (f := (g : k ≃+* k)) hg)⟩
+  IsoClass.smul_mk_eq_mk_iff.mpr ⟨M.conjAlgEquiv (AlgEquiv.ofCommutes (e := (g : k ≃+* k)) hg)⟩
 
 end Model
 

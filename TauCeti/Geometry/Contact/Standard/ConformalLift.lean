@@ -243,7 +243,7 @@ theorem mpullback_conformalContactLift_innerProductContactForm
     rw [mfderiv_eq_fderiv, hL.fderiv]
     exact hLv (v 0)
   rw [mpullback_apply, hdv, SmoothForm.smul_toRoughForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply]
+    _root_.smul_apply]
   conv_rhs => rw [hv]
   rw [innerProductContactForm_apply, innerProductContactForm_apply, hm]
   simp only [conformalContactLift_snd_fst, smul_eq_mul] at hAv ⊢

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Binomial
 import Mathlib.Analysis.Analytic.Binomial
+import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
 # Square roots near the identity in a Banach algebra
@@ -52,6 +53,7 @@ analyticity of `CFC.sqrt` at strictly positive elements is proved.
 
 * `TauCeti.sqrtNearOne`: the binomial-series square root near the identity.
 * `TauCeti.mul_self_sqrtNearOne`: it is a square root on the open unit ball about `1`.
+* `IsSelfAdjoint.sqrtNearOne`: it preserves self-adjointness for a continuous involution.
 * `TauCeti.analyticOnNhd_sqrtNearOne`: it is analytic on the open unit ball about `1`.
 * `TauCeti.sqrtNearOne_real_eq_sqrt`: on the reals it is the usual square root.
 * `TauCeti.eq_of_mul_self_eq_mul_self_of_norm_sub_one_add_norm_sub_one_lt_two`: uniqueness of
@@ -96,6 +98,14 @@ theorem sqrtNearOne_def (x : A) :
 theorem sqrtNearOne_eq_tsum (x : A) :
     sqrtNearOne A x = ∑' n, Ring.choose (2⁻¹ : ℝ) n • (x - 1) ^ n :=
   binomialSeries_sum_eq_tsum _ _
+
+/-- For a continuous involution, the real binomial-series square root `sqrtNearOne`
+preserves self-adjointness. -/
+theorem _root_.IsSelfAdjoint.sqrtNearOne [StarRing A] [ContinuousStar A]
+    {x : A} (hx : IsSelfAdjoint x) : IsSelfAdjoint (TauCeti.sqrtNearOne A x) := by
+  let : StarModule ℝ A := ContinuousStar.starModule_real
+  rw [sqrtNearOne_eq_tsum]
+  exact IsSelfAdjoint.tsum fun n ↦ (IsSelfAdjoint.all _).smul ((hx.sub (IsSelfAdjoint.one A)).pow n)
 
 /-- The square root near the identity fixes the identity. -/
 @[simp]

@@ -139,7 +139,7 @@ variable (I n) in
 diffeomorphism taking `x₀` to `z` (`TauCeti.Lie.leftTranslationSection_apply_self`): a section of
 evaluation `Diff(G) → G` at `x₀`, defined on all of `G`. -/
 def leftTranslationSection (x₀ : G) : C(G, G ≃ₘ^n⟮I, I⟯ G) :=
-  (Diffeomorph.smulContinuousMonoidHom I I n G G : C(G, G ≃ₘ^n⟮I, I⟯ G)).comp
+  (ContinuousMap.ofClass (Diffeomorph.smulContinuousMonoidHom I I n G G)).comp
     ⟨(· * x₀⁻¹), (contMDiff_mul_right (I := I) (n := n)).continuous⟩
 
 @[simp]

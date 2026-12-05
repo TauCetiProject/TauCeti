@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.AnalyticStage
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bilinear.Discrete
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
 
 /-!
@@ -185,7 +185,7 @@ noncomputable def comul :
 model space with the iterated analytic stage via `ZeroAtInftyContinuousMap.curryEquiv`. -/
 noncomputable def comulCurried :
     AnalyticStage p h E →L[S] AnalyticStage p h (AnalyticStage p h E) :=
-  (curryEquiv (I := ZMod (p ^ h) × ℕ) (J := ZMod (p ^ h) × ℕ) S E)
+  (curryEquiv (X := ZMod (p ^ h) × ℕ) (Y := ZMod (p ^ h) × ℕ) S E)
     |>.toLinearIsometry.toContinuousLinearMap.comp (comul S)
 
 /-- Currying `comul` gives `comulCurried`. -/

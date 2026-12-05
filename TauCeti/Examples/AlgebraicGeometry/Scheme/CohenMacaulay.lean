@@ -138,7 +138,7 @@ private theorem not_isCohenMacaulay_tilde_quotient_embedded :
     exact ⟨Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) 2 two_pos,
       Ideal.mul_mem_right _ _ (Ideal.subset_span (by simp))⟩
   -- So the stalk at the origin has depth `0` but a support of positive dimension.
-  have hdepth := TauCeti.depth_localizedModule_eq_zero_iff.2 hass
+  have hdepth := (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian m)).2 hass
   have hsupp := (Module.supportDim_localizedModule_nonpos_iff
     (M := MvPolynomial (Fin 2) k ⧸ I) (p := m) (by rwa [Ideal.annihilator_quotient])).not.2
     (by rwa [Ideal.annihilator_quotient])
@@ -277,11 +277,11 @@ example : ¬ (Spec (CommRingCat.of (Cone k))).IsCohenMacaulay := by
   have hPQ : RingHom.ker (coneLine k) ≤ Q := ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
     (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ε, coneEval_coneX])
   -- The chain `P₁ < P₂ < Q` gives `ht Q ≥ 2`.
-  have h₁₂ : P₁ < P₂ := IsConcreteLE.lt_iff_le_and_exists.2
+  have h₁₂ : P₁ < P₂ := lt_iff_le_and_exists_mem_notMem.2
     ⟨ker_le_ker_of_eq_comp (g := aeval ![Polynomial.X, 0])
       (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ψ₁, ψ₂, coneEval_coneX]),
       coneX k 1, by simp [P₂, ψ₂, coneEval_coneX], by simp [P₁, ψ₁, coneEval_coneX, X_ne_zero]⟩
-  have h₂Q : P₂ < Q := IsConcreteLE.lt_iff_le_and_exists.2
+  have h₂Q : P₂ < Q := lt_iff_le_and_exists_mem_notMem.2
     ⟨ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
       (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ε, ψ₂, coneEval_coneX]),
       coneX k 0, by simp [Q, ε, coneEval_coneX],

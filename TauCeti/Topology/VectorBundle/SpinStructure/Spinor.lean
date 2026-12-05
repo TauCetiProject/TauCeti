@@ -469,6 +469,13 @@ instance instSMulCommClass :
   -- Both actions are multiplications in `ℂ`.
   smul_comm x c w := mul_left_comm (spinCGroup.det _ hQn x : ℂ) c (toComplex w)
 
+/-- The determinant character commutes with real scalars, so the determinant line is a real
+vector bundle. -/
+instance instSMulCommClassReal :
+    SMulCommClass (spinCGroup (realCliffordForm n 0) hQn) ℝ (DeterminantModel n) where
+  smul_comm x c w := by
+    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
+
 instance instContinuousSMul :
     ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) :=
   ⟨(continuous_subtypeVal.comp ((spinCGroup.continuous_det _ hQn).comp continuous_fst)).mul
@@ -671,7 +678,8 @@ theorem cliffordMul_mk (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) 
       AssociatedBundle.mk SpinC p
         (Orientation.HalfSpinModel.cliffordMul hε (s.vectorFrame b p v) ψ) := by
   simp only [cliffordMul, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_coe, LinearEquiv.arrowCongr_apply, LinearIsometryEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
+        LinearIsometryEquiv.coe_toLinearEquiv,
     AssociatedBundle.mkLinearIsometryEquiv_apply]
   -- Compare the chosen frame `p₀` with `p = p₀ • g`.
   generalize (Classical.arbitrary (s.P x)) = p₀
@@ -936,7 +944,7 @@ theorem exteriorPowerHalfSpinorEquiv_map_associatedContinuousLinearEquiv (φ : s
         (s.exteriorPowerHalfSpinorEquiv h₂ hω x).toLinearMap)
     (exteriorPower.linearMap_ext (AlternatingMap.ext fun ψ ↦ ?_)) ξ
   simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
-    exteriorPower.map_apply_ιMulti, LinearEquiv.coe_coe,
+    exteriorPower.map_apply_ιMulti, LinearEquiv.coe_toLinearMap,
     SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti]
   exact halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv φ h₂ ω ψ
 

@@ -140,7 +140,7 @@ change-of-basis matrix `b'.toMatrix b`. -/
 theorem torusEval_eq_comp_smulVecHom (b : Basis d ℤ X) (b' : Basis d' ℤ X)
     (f : AddMonoidAlgebra R X) :
     b'.torusEval f = (b.torusEval f).comp
-      ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle :
+      (ContinuousMap.ofClass ((b'.toMatrix b).transpose.smulVecHom UnitAddCircle) :
         C(UnitAddTorus d', UnitAddTorus d)) := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp

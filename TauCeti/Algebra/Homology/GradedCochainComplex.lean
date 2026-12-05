@@ -159,6 +159,14 @@ theorem gradedCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
       dM (gradedCochainComplexXEquiv p x) = 0 := by
   rw [gradedCochainComplex_d_eq_iff hpq, map_zero, Submodule.coe_zero]
 
+/-- When `dM` is zero, so are all the differentials of `gradedCochainComplex`. -/
+theorem gradedCochainComplex_d_eq_zero_of_eq_zero (hdM : dM = 0) (p q : ℤ) :
+    (gradedCochainComplex ℳ dM hdeg hsq).d p q = 0 := by
+  by_cases hpq : p + 1 = q
+  · ext x
+    exact (gradedCochainComplex_d_eq_zero_iff hpq x).2 (by simp [hdM])
+  · exact (gradedCochainComplex ℳ dM hdeg hsq).shape p q hpq
+
 /-- A term `x` of degree `q` of `gradedCochainComplex` is a boundary as soon as its element of `M`
 is `dM v` for some `v : M`, homogeneous or not: when `ℳ` is a decomposition, the component of `v`
 of degree `p` is then a preimage. -/
@@ -195,7 +203,7 @@ noncomputable def gradedCochainComplexHom (f : M →ₗ[R] N)
       -- terms are the grading submodules themselves, so both sides are ambient values.
       dsimp [gradedCochainComplex, ModuleCat.hom_comp, LinearMap.comp_apply]
       simp only [CochainComplex.of_d]
-      exact hcomm p (gradedCochainComplexXEquiv p x))
+      exact (hcomm p (gradedCochainComplexXEquiv p x)).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]
@@ -501,8 +509,8 @@ noncomputable def gradedCochainComplexMap (f : M →ₗ[R] N)
     change ULift.{max uN uExtra} (ℳ i) at x
     simp only [CochainComplex.of_d]
     -- Unwrap the two `ULift` values and the restricted maps to apply `hcomm`.
-    change dN (f x.down.val) = f (dM x.down.val)
-    exact hcomm i x.down)
+    change f (dM x.down.val) = dN (f x.down.val)
+    exact (hcomm i x.down).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]

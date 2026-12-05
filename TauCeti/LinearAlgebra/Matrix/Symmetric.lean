@@ -27,7 +27,8 @@ For a symmetric matrix `A` over a commutative ring, every congruent matrix `P A 
 and the quadratic form `x ↦ xᵀ A x` satisfies the polarization identities
 `(x ± y)ᵀ A (x ± y) = xᵀ A x + yᵀ A y ± 2 xᵀ A y`. If moreover `A` is invertible, translating `x`
 by `A y` changes the quadratic form of `A⁻¹` by
-`(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`.
+`(x + A y)ᵀ A⁻¹ (x + A y) = xᵀ A⁻¹ x + 2 xᵀ y + yᵀ A y`. The matrix `N M⁻¹` is symmetric
+whenever `Mᵀ N` is.
 
 For a symmetric integer matrix `A` and an integer vector `m`, the quadratic form
 `mᵀ A m = ∑ᵢⱼ mᵢ mⱼ aᵢⱼ` agrees modulo two with `∑ᵢ mᵢ aᵢᵢ`: its off-diagonal part is even
@@ -65,6 +66,7 @@ column and a corner, the transpose of the column filling the last row.
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
 * `Matrix.IsSymm.add_mulVec_dotProduct_inv_mulVec_add_mulVec`: for an invertible symmetric `A`,
@@ -112,6 +114,22 @@ theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemir
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
 
+/-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
+of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
+is singular, `M⁻¹ = 0`. -/
+theorem isSymm_mul_nonsing_inv_of_transpose_mul_eq {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] {M N : Matrix n n R} (h : Mᵀ * N = Nᵀ * M) : (N * M⁻¹).IsSymm := by
+  by_cases hM : IsUnit M.det
+  swap
+  · rw [nonsing_inv_apply_not_isUnit _ hM, Matrix.mul_zero]
+    exact isSymm_zero
+  have hMT : IsUnit Mᵀ.det := by rwa [det_transpose]
+  calc (N * M⁻¹)ᵀ = Mᵀ⁻¹ * (Nᵀ * M) * M⁻¹ := by
+        rw [transpose_mul, transpose_nonsing_inv, Matrix.mul_assoc, Matrix.mul_assoc,
+          mul_nonsing_inv _ hM, Matrix.mul_one]
+    _ = N * M⁻¹ := by
+        rw [← h, ← Matrix.mul_assoc, nonsing_inv_mul _ hMT, Matrix.one_mul]
+
 /-- Expanding the quadratic form of a symmetric matrix at a sum. -/
 theorem IsSymm.add_dotProduct_mulVec_add {ι R : Type*} [Fintype ι] [CommSemiring R]
     {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
@@ -150,7 +168,7 @@ theorem IsSymm.dotProduct_eq_zero_of_mem_eigenspace {ι R : Type*} [Fintype ι] 
     [CommRing R] [NoZeroDivisors R] {A : Matrix ι ι R} (hA : A.IsSymm) {μ ν : R} (h : μ ≠ ν)
     {u v : ι → R} (hu : u ∈ Module.End.eigenspace A.toLin' μ)
     (hv : v ∈ Module.End.eigenspace A.toLin' ν) : u ⬝ᵥ v = 0 := by
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hu hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hu hv
   have key := hA.dotProduct_mulVec_comm (x := u) (y := v)
   rw [hu, hv, dotProduct_smul, dotProduct_smul, dotProduct_comm v, smul_eq_mul, smul_eq_mul,
     ← sub_eq_zero, ← sub_mul] at key

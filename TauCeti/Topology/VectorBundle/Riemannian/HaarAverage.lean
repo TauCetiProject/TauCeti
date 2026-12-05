@@ -52,6 +52,8 @@ the group element jointly.
 * `TauCeti.LinearBundleAction.inner_averageMetric_apply_apply`: the averaged metric is invariant.
 * `TauCeti.LinearBundleAction.averageMetric_inner_of_forall`: averaging with a probability measure
   fixes an invariant metric.
+* `TauCeti.LinearBundleAction.averageMetric_inner_smul_I`: for an action by complex-linear maps on
+  a complex bundle, averaging keeps invariance under multiplication by `i`.
 * `TauCeti.LinearBundleAction.exists_inner_apply_apply_eq`: a continuous linear action of a compact
   group on a vector bundle of finite rank over a normal paracompact space preserves a continuous
   Riemannian metric.
@@ -219,6 +221,22 @@ theorem averageMetric_inner_of_forall [IsProbabilityMeasure μ]
     rw [← hh g y, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
   simp [hconst]
 
+/-- **Averaging over complex-linear actions keeps `i`-invariance.** If the fibre maps of the action
+commute with multiplication by `i` and `h` is invariant under multiplication by `i`, so is the
+averaged metric. -/
+theorem averageMetric_inner_smul_I [∀ x, Module ℂ (E x)]
+    (hI : ∀ (k : G) (y : M) (u : E (k⁻¹ • y)), Φ k y (Complex.I • u) = Complex.I • Φ k y u)
+    (hh : ∀ (y : M) (u v : E y), h.inner y (Complex.I • u) (Complex.I • v) = h.inner y u v)
+    (y : M) (u v : E y) :
+    (Φ.averageMetric μ h).inner y (Complex.I • u) (Complex.I • v) =
+      (Φ.averageMetric μ h).inner y u v := by
+  simp only [averageMetric_inner_apply]
+  refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
+  -- The inverse fibre maps commute with multiplication by `i` as well.
+  have hsymm (w : E y) : (Φ g y).symm (Complex.I • w) = Complex.I • (Φ g y).symm w :=
+    (Φ g y).symm_apply_eq.2 (by rw [hI, ContinuousLinearEquiv.apply_symm_apply])
+  simp only [hsymm, hh]
+
 section Isometric
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
@@ -242,7 +260,7 @@ private theorem averageIsometry_apply (g : G) (y : M)
     (u : WithFiberMetric (Φ.averageMetric μ h) (g⁻¹ • y)) :
     averageIsometry Φ μ h g y u = Φ g y u := by
   simp only [averageIsometry, LinearMap.coe_isometryOfInner, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   rw [WithFiberMetric.toWithFiberMetric_symm_apply, WithFiberMetric.toWithFiberMetric_apply]
 
 /-- **The action is isometric for the averaged metric.** For a left-invariant measure `μ`, the

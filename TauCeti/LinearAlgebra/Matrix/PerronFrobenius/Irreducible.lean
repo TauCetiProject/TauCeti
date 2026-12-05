@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # The Perron–Frobenius theorem for irreducible matrices
@@ -27,11 +28,12 @@ so its eigenvalue is `r`. The root `r` is simple: its eigenspace is spanned by t
 eigenvector, and its multiplicity as a root of the characteristic polynomial is one. Finally,
 `r y ≤ A y` for a real vector `y` forces `A y = r y`.
 
-The primitivity of `1 + A` and the positivity of nonnegative eigenvectors hold over any linearly
-ordered commutative ring, such as `ℤ`. The other statements about a given positive eigenvector work
-over any linearly ordered field. Existence, and the two statements that use a positive eigenvector
-of the transpose (simplicity as a root of the characteristic polynomial, and the equality case
-`r y ≤ A y`), are stated over `ℝ`.
+The primitivity of `1 + A`, the positivity of nonnegative eigenvectors and the positivity of the
+eigenvalue of a strictly positive eigenvector hold over any linearly ordered commutative ring, such
+as `ℤ`. The other statements about a given positive eigenvector work over any linearly ordered
+field. Existence, the two statements that use a positive eigenvector of the transpose (simplicity
+as a root of the characteristic polynomial, and the equality case `r y ≤ A y`), and the statement
+about complex eigenvectors for the Perron root are stated over `ℝ`.
 
 ## Main results
 
@@ -40,10 +42,14 @@ of the transpose (simplicity as a root of the characteristic polynomial, and the
 * `Matrix.IsIrreducible.isPrimitive_one_add`: if `A` is irreducible, then `1 + A` is primitive.
 * `Matrix.IsIrreducible.exists_mulVec_eq_smul`: an irreducible real matrix has an eigenvector with
   strictly positive entries, for a strictly positive eigenvalue.
+* `Matrix.IsIrreducible.eigenvalue_pos_of_mulVec_eq_smul`: the eigenvalue of any eigenvector with
+  strictly positive entries is strictly positive.
 * `Matrix.IsIrreducible.exists_pos_eq_smul_of_mulVec_eq_smul`: a nonzero nonnegative eigenvector of
   an irreducible matrix is a positive multiple of any eigenvector with strictly positive entries.
 * `Matrix.IsIrreducible.exists_eq_smul_of_mulVec_eq_smul`: the eigenspace of the Perron root is
   spanned by the Perron eigenvector.
+* `Matrix.IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero`: a complex eigenvector for
+  the Perron root that is orthogonal to a vector `u` with `u ⬝ᵥ v ≠ 0` is zero.
 * `Matrix.IsIrreducible.rootMultiplicity_charpoly_eq_one`: the Perron root is a simple root of the
   characteristic polynomial.
 * `Matrix.IsIrreducible.mulVec_eq_smul_of_smul_le_mulVec`: if `r y ≤ A y`, then `A y = r y`.
@@ -128,6 +134,30 @@ theorem IsIrreducible.pos_of_mulVec_eq_smul (hA : A.IsIrreducible) (hw : 0 ≤ w
   obtain ⟨k, hk, h⟩ := hA.exists_one_add_pow
   exact Matrix.pos_of_mulVec_eq_smul hk hw hw0 (h hAw) i
 
+/-- The eigenvalue of an eigenvector with strictly positive entries of an irreducible matrix is
+strictly positive. -/
+theorem IsIrreducible.eigenvalue_pos_of_mulVec_eq_smul [Nonempty n] {v : n → K} {r : K}
+    (hA : A.IsIrreducible) (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) : 0 < r := by
+  classical
+  obtain ⟨i₀⟩ := ‹Nonempty n›
+  -- The eigenvalue is nonnegative since `A v ≥ 0`; it is nonzero since otherwise `A v = 0` would
+  -- force `A = 0`, which is not irreducible.
+  have hr : 0 ≤ r := by
+    have h := mulVec_nonneg hA.nonneg (fun j => (hv j).le) i₀
+    rw [hAv] at h
+    exact nonneg_of_mul_nonneg_left h (hv i₀)
+  refine hr.lt_of_ne fun h0 => ?_
+  have hA0 : A = 0 := by
+    ext i j
+    have hi := congrFun hAv i
+    rw [← h0, zero_smul] at hi
+    simp only [mulVec, dotProduct, Pi.zero_apply] at hi
+    have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
+      mul_nonneg (hA.nonneg i j) (hv j).le).1 hi j (Finset.mem_univ j)
+    simpa [(hv j).ne'] using this
+  obtain ⟨m, hm0, hm⟩ := (isIrreducible_iff_exists_pow_pos hA.nonneg).1 hA i₀ i₀
+  simp [hA0, zero_pow hm0.ne'] at hm
+
 end OrderedCommRing
 
 section OrderedField
@@ -198,28 +228,12 @@ theorem IsIrreducible.exists_mulVec_eq_smul (hA : A.IsIrreducible) :
   have hAv : A *ᵥ v = (c - 1) • v := by
     rw [sub_smul, one_smul, ← hc]
     simp [w, add_mulVec]
-  refine ⟨c - 1, ?_, v, hv, hAv⟩
-  -- The eigenvalue is nonnegative since `A v ≥ 0`; it is nonzero since otherwise `A v = 0` would
-  -- force `A = 0`, which is not irreducible.
-  have hr : 0 ≤ c - 1 := by
-    have h := mulVec_nonneg hA.nonneg (fun j => (hv j).le) i₀
-    rw [hAv] at h
-    exact nonneg_of_mul_nonneg_left h (hv i₀)
-  refine hr.lt_of_ne fun h0 => ?_
-  have hA0 : A = 0 := by
-    ext i j
-    have hi := congrFun hAv i
-    rw [← h0, zero_smul] at hi
-    simp only [mulVec, dotProduct, Pi.zero_apply] at hi
-    have := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
-      mul_nonneg (hA.nonneg i j) (hv j).le).1 hi j (Finset.mem_univ j)
-    simpa [(hv j).ne'] using this
-  obtain ⟨m, hm0, hm⟩ := (isIrreducible_iff_exists_pow_pos hA.nonneg).1 hA i₀ i₀
-  simp [hA0, zero_pow hm0.ne'] at hm
+  have : Nonempty n := ⟨i₀⟩
+  exact ⟨c - 1, hA.eigenvalue_pos_of_mulVec_eq_smul hv hAv, v, hv, hAv⟩
 
 /-- An irreducible real matrix with a strictly positive eigenvector for `r` has a strictly positive
 left eigenvector for the same `r`. -/
-private theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
+theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) :
     ∃ u : n → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* A = r • u := by
   obtain ⟨s, -, u, hu, hAu⟩ := hA.transpose.exists_mulVec_eq_smul
@@ -231,6 +245,26 @@ private theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrred
   have huv : 0 < u ⬝ᵥ v :=
     Finset.sum_pos (fun i _ => mul_pos (hu i) (hv i)) Finset.univ_nonempty
   rw [hAu, mul_right_cancel₀ huv.ne' h.symm]
+
+/-- A complex eigenvector of an irreducible real matrix, for the eigenvalue `r` of a strictly
+positive eigenvector `v`, is zero when it is orthogonal to a real vector `u` with `u ⬝ᵥ v ≠ 0`. -/
+theorem IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero {u : n → ℝ}
+    (hA : A.IsIrreducible) (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) (huv : u ⬝ᵥ v ≠ 0)
+    {z : n → ℂ} (hAz : A.map ((↑) : ℝ → ℂ) *ᵥ z = (r : ℂ) • z)
+    (huz : (fun i ↦ (u i : ℂ)) ⬝ᵥ z = 0) : z = 0 := by
+  -- The real and imaginary parts are real eigenvectors for `r` orthogonal to `u`.
+  have hpart (w : n → ℝ) (hAw : A *ᵥ w = r • w) (huw : u ⬝ᵥ w = 0) : w = 0 := by
+    obtain ⟨c, rfl⟩ := hA.exists_eq_smul_of_mulVec_eq_smul hv hAv hAw
+    rw [dotProduct_smul, smul_eq_mul, mul_eq_zero] at huw
+    rw [huw.resolve_right huv, zero_smul]
+  have hre := hpart (fun j ↦ (z j).re) (by rw [mulVec_re, hAz]; ext i; simp) (by
+    simpa [dotProduct, Complex.re_sum] using congrArg Complex.re huz)
+  have him := hpart (fun j ↦ (z j).im) (by rw [mulVec_im, hAz]; ext i; simp) (by
+    simpa [dotProduct, Complex.im_sum] using congrArg Complex.im huz)
+  ext i
+  apply Complex.ext
+  · simpa using congrFun hre i
+  · simpa using congrFun him i
 
 /-- **Subinvariance**: if `A` is irreducible with a strictly positive eigenvector for `r`, and a
 real vector `y` satisfies `r y ≤ A y` entrywise, then `y` is an eigenvector for `r`. -/
@@ -293,8 +327,8 @@ theorem IsIrreducible.rootMultiplicity_charpoly_eq_one [DecidableEq n] [Nonempty
       exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self v)
     · refine (Submodule.span_singleton_le_iff_mem _ _).2
         (Module.End.eigenspace_le_maxGenEigenspace ?_)
-      rw [Module.End.mem_eigenspace_iff, toLin'_apply, hAv]
-  rw [← charpoly_toLin', ← LinearMap.finrank_maxGenEigenspace_eq, hspan,
+      rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, hAv]
+  rw [← charpoly_mulVecLin, ← toLin'_apply', ← LinearMap.finrank_maxGenEigenspace_eq, hspan,
     finrank_span_singleton hv0]
 
 end Real

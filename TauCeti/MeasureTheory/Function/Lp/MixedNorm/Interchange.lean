@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -125,8 +126,6 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   -- Minkowski's integral inequality for `‖F‖ ^ a` with exponent `b / a ≥ 1`.
   have key := lintegral_Lp_lintegral_le (μ := ν) (ν := μ) (f := fun y x ↦ ‖F (x, y)‖ₑ ^ a)
     (hF.prod_swap.aestronglyMeasurable.eNorm.pow_const a) ((one_le_div ha).2 hab)
-  have e₁ (z : ℝ≥0∞) : (z ^ a) ^ (b / a) = z ^ b := by
-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
   have e₂ (z : ℝ≥0∞) : (z ^ (1 / a)) ^ b = z ^ (b / a) := by
     rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
   have e₃ (z : ℝ≥0∞) : (z ^ (1 / b)) ^ a = z ^ (1 / (b / a)) := by
@@ -135,7 +134,7 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
     rw [← ENNReal.rpow_mul]
     congr 1
     field_simp
-  simp only [e₁] at key
+  simp only [ENNReal.rpow_rpow_div_cancel _ b ha.ne'] at key
   simp only [e₂, e₃]
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)

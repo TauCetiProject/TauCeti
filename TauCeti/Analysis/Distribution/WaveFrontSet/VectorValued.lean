@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # The wave front set of a vector-valued distribution
@@ -46,6 +47,10 @@ such a sum is contained in that of `T`
   cone serve all components.
 * `Distribution.isOpen_diff_vectorWaveFrontSet`, `Distribution.smul_mem_vectorWaveFrontSet_iff`:
   it is closed in `Ω × (E \ {0})` for finite-dimensional `F`, and conic.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet`: a point outside it has a
+  neighbourhood `U × Γ` outside it, with `Γ` an open cone.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span`: if `(x, ±ξ)` are
+  outside it, so is `U × Γ` for an open cone `Γ` containing the nonzero multiples of `ξ`.
 * `Distribution.sum_mapCLM_toSpanSingleton_coord`: `T` is the sum of its frame components times the
   basis vectors.
 * `Distribution.mapCLM_coord_sum_mapCLM_toSpanSingleton`: conversely, the frame components of
@@ -374,6 +379,45 @@ theorem isOpen_diff_vectorWaveFrontSet (T : 𝓓'(Ω, F)) :
     ⟨⟨hx, hφ⟩, hξΓ, hξ⟩] with q hq
   exact ⟨⟨hq.1.1, hq.2.2⟩, (notMem_vectorWaveFrontSet_iff hq.1.1 hq.2.2).2
     ⟨φ, hq.1.2, Γ, hΓ, hq.2.1, hcone, hdecay⟩⟩
+
+/-- **A conic neighbourhood without singularities.** If `(x, ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lies
+outside the wave front set of `T`, then so does every point of `U × Γ`, for an open neighbourhood
+`U ⊆ Ω` of `x` and an open cone `Γ` containing `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet {T : 𝓓'(Ω, F)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.vectorWaveFrontSet) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧ ξ ∈ Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorWaveFrontSet := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hdecay⟩ := (notMem_vectorWaveFrontSet_iff hx hξ).1 h
+  refine ⟨Ω ∩ {y | φ y ≠ 0}, Γ, Ω.isOpen.inter (isOpen_ne_fun φ.continuous continuous_const),
+    ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
+  exact (notMem_vectorWaveFrontSet_iff hy.1 (vectorWaveFrontSet_subset T hp).2).2
+    ⟨φ, hy.2, Γ, hΓ, hη, hcone, hdecay⟩ hp
+
+/-- **A conic neighbourhood of a line without singularities.** If `(x, ξ)` and `(x, -ξ)`, with
+`x ∈ Ω` and `ξ ≠ 0`, lie outside the wave front set of `T`, then so does every point of `U × Γ`,
+for an open neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing every nonzero multiple
+of `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span {T : 𝓓'(Ω, F)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (hp : (x, ξ) ∉ T.vectorWaveFrontSet)
+    (hm : (x, -ξ) ∉ T.vectorWaveFrontSet) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+      (∀ η ∈ ((ℝ ∙ ξ : Submodule ℝ E) : Set E), η ≠ 0 → η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorWaveFrontSet := by
+  obtain ⟨Up, Γp, hUp, hxUp, hUpΩ, hΓp, hξΓp, hΓpc, hUΓp⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorWaveFrontSet hx hξ hp
+  obtain ⟨Um, Γm, hUm, hxUm, -, hΓm, hξΓm, hΓmc, hUΓm⟩ :=
+    exists_isOpen_cone_forall_notMem_vectorWaveFrontSet hx (neg_ne_zero.2 hξ) hm
+  refine ⟨Up ∩ Um, Γp ∪ Γm, hUp.inter hUm, ⟨hxUp, hxUm⟩, inter_subset_left.trans hUpΩ,
+    hΓp.union hΓm, fun t ht η hη ↦ hη.imp (hΓpc t ht η) (hΓmc t ht η), fun η hη hη0 ↦ ?_,
+    fun y hy η hη ↦ hη.elim (hUΓp y hy.1 η) (hUΓm y hy.2 η)⟩
+  -- A positive multiple of `ξ` lies in `Γp`, a negative one in `Γm`.
+  obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hη
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact Or.inr (by simpa using hΓmc (-t) (neg_pos.2 ht) _ hξΓm)
+  · simp at hη0
+  · exact Or.inl (hΓpc t ht _ hξΓp)
 
 /-- **The projection of the wave front set is the singular support** (Hörmander I,
 Proposition 8.1.3), for distributions with values in a finite-dimensional space: `T` is a smooth

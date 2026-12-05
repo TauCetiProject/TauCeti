@@ -34,7 +34,7 @@ noncomputable def endIntertwiningAlgEquiv (A : FDRep k G) :
     End A ≃ₐ[k] Representation.IntertwiningMap A.ρ A.ρ :=
   AlgEquiv.ofLinearEquiv
     ((End.linearEquiv (R := k)).trans ((forget₂HomLinearEquiv A A).symm.trans
-      (Rep.homLinearEquiv _ _))) (by ext x; rfl) (by intro f g; ext x; rfl)
+      (Rep.homLinearEquiv _ _))) (by intro f g; ext x; rfl)
 
 /-- The endomorphism comparison retains the underlying operator. -/
 @[simp]

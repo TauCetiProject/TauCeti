@@ -67,11 +67,11 @@ theorem pathChainToLoopChain_one_lof {n : ℕ}
     pathChainToLoopChain R (MoorePathBetween.loopHomeomorph a 1)
         (cubicalChainModuleLof _ (MooreLoopSpace B a) R n c) =
       cubicalChainLof (MooreLoopSpace B a) R n
-        (NormalizedCubicalChain.map R (MoorePathBetween.loopHomeomorph a).symm n c) := by
+        (NormalizedCubicalChain.map R (MoorePathBetween.loopHomeomorph a).symm.toContinuousMap n
+          c) := by
   have h :
       (MoorePathBetween.loopAppendHomotopyEquiv (MoorePathBetween.loopHomeomorph a 1)).symm.toFun =
-        ((MoorePathBetween.loopHomeomorph a).symm :
-          C(MoorePathBetween B a a, MooreLoopSpace B a)) :=
+        ((MoorePathBetween.loopHomeomorph a).symm).toContinuousMap :=
     ContinuousMap.ext fun δ ↦
       MoorePathBetween.loopAppendHomotopyEquiv_loopHomeomorph_one_symm_apply δ
   rw [pathChainToLoopChain_lof, h]
@@ -100,8 +100,7 @@ theorem pathChainToLoopChain_one_pathChainPoint :
     pathChainToLoopChain R (MoorePathBetween.loopHomeomorph a 1)
         (pathChainPoint R (MoorePathBetween.loopHomeomorph a 1)) = 1 := by
   have h :
-      ((MoorePathBetween.loopHomeomorph a).symm :
-          C(MoorePathBetween B a a, MooreLoopSpace B a)).comp
+      ((MoorePathBetween.loopHomeomorph a).symm).toContinuousMap.comp
         (SingularCube.point (MoorePathBetween.loopHomeomorph a 1)) = SingularCube.point 1 :=
     ContinuousMap.ext fun _ ↦ by simp [SingularCube.point_apply]
   rw [pathChainPoint_def, pathChainToLoopChain_one_lof, NormalizedCubicalChain.map_ofCube, h,

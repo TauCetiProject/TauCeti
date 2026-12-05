@@ -594,7 +594,7 @@ private noncomputable def consFromKer (φ : ∀ i, A i →ₗ[R] R) (i : I) :
         apply LinearMap.ext
         intro z
         simp only [LinearMap.comp_apply, DirectSum.toModule_lof, TensorProduct.mk_apply,
-          LinearMap.smul_apply, RingHom.id_apply, LinearEquiv.coe_coe]
+          LinearMap.smul_apply, RingHom.id_apply, LinearEquiv.coe_toLinearMap]
         rw [TensorProduct.smul_tmul, TensorProduct.tmul_smul, map_smul, map_smul] }
 
 private noncomputable def factorTensorComplFwd (φ : ∀ i, A i →ₗ[R] R) {i : I}

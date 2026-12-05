@@ -58,7 +58,7 @@ lemma polyvectorPairing_ιMulti_ιMulti (n : ℕ) (derivs : Fin n → Derivation
       (Matrix.of fun i j ↦ (derivs j).liftKaehlerDifferential (forms i)).det := by
   rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.map_apply_ιMulti,
     exteriorPower.pairingDual_ιMulti_ιMulti]
-  simp only [Function.comp_apply, LinearEquiv.coe_coe, linearMapEquivDerivation_symm_apply]
+  simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, linearMapEquivDerivation_symm_apply]
 
 /-- On a wedge of differentials the pairing is the determinant of the derivation evaluations. -/
 lemma polyvectorPairing_ιMulti_ιMulti_D (n : ℕ) (derivs : Fin n → Derivation k A A)
@@ -80,7 +80,7 @@ noncomputable def polyvectorPairingEquiv [Module.Finite A Ω[A⁄k]] [Module.Pro
     [Module.Finite A Ω[A⁄k]] [Module.Projective A Ω[A⁄k]] (n : ℕ) (w : Polyvector k A n) :
     polyvectorPairingEquiv k A n w = polyvectorPairing k A n w := by
   rw [polyvectorPairingEquiv, polyvectorPairing, LinearEquiv.trans_apply,
-    exteriorPower.coe_pairingDualEquiv, LinearMap.comp_apply, ← LinearEquiv.coe_coe,
+    exteriorPower.coe_pairingDualEquiv, LinearMap.comp_apply, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.exteriorPower_toLinearMap]
 
 /-- The linear map underlying `KaehlerDifferential.polyvectorPairingEquiv` is
@@ -97,9 +97,10 @@ lemma polyvectorPairing_one (w : Polyvector k A 1) (z : ⋀[A]^1 Ω[A⁄k]) :
       (exteriorPower.oneEquiv A (Derivation k A A) w).liftKaehlerDifferential
         (exteriorPower.oneEquiv A Ω[A⁄k] z) := by
   rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.pairingDual_one,
-    ← LinearEquiv.coe_coe (exteriorPower.oneEquiv A (Dual A Ω[A⁄k])), ← LinearMap.comp_apply,
+    ← LinearEquiv.coe_toLinearMap (exteriorPower.oneEquiv A (Dual A Ω[A⁄k])),
+        ← LinearMap.comp_apply,
     exteriorPower.oneEquiv_naturality]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, linearMapEquivDerivation_symm_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearMapEquivDerivation_symm_apply]
 
 /-- Under the degree-zero identifications, the exterior pairing is scalar multiplication. -/
 @[simp]
@@ -107,7 +108,8 @@ lemma polyvectorPairing_zero (w : Polyvector k A 0) (z : ⋀[A]^0 Ω[A⁄k]) :
     polyvectorPairing k A 0 w z =
       exteriorPower.zeroEquiv A (Derivation k A A) w * exteriorPower.zeroEquiv A Ω[A⁄k] z := by
   rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.pairingDual_zero,
-    ← LinearEquiv.coe_coe (exteriorPower.zeroEquiv A (Dual A Ω[A⁄k])), ← LinearMap.comp_apply,
-    exteriorPower.zeroEquiv_naturality, LinearEquiv.coe_coe]
+    ← LinearEquiv.coe_toLinearMap (exteriorPower.zeroEquiv A (Dual A Ω[A⁄k])),
+        ← LinearMap.comp_apply,
+    exteriorPower.zeroEquiv_naturality, LinearEquiv.coe_toLinearMap]
 
 end KaehlerDifferential

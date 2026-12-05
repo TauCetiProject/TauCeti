@@ -323,11 +323,11 @@ theorem toMatrix'_realifyCoords (g : (Fin m → ℂ) →L[ℂ] (Fin n → ℂ)) 
     LinearMap.toMatrix' (g.realifyCoords : (Fin (m + m) → ℝ) →ₗ[ℝ] (Fin (n + n) → ℝ)) =
       Matrix.reindex finSumFinEquiv finSumFinEquiv
         (LinearMap.toMatrix' (g : (Fin m → ℂ) →ₗ[ℂ] (Fin n → ℂ))).realify := by
-  rw [← LinearMap.toMatrix'_toLin' (Matrix.reindex _ _ _)]
+  rw [← Matrix.toMatrix'_mulVecLin (Matrix.reindex _ _ _)]
   congr 1
   refine LinearMap.ext fun w => ?_
   obtain ⟨z, rfl⟩ := (realCoords m).surjective w
-  rw [Matrix.toLin'_apply, ← realCoords_mulVec]
+  rw [Matrix.mulVecLin_apply, ← realCoords_mulVec]
   simp
 
 /-- Realification depends continuously on the complex operator. -/

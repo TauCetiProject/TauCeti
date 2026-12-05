@@ -150,7 +150,7 @@ def linearEquiv (S : Type*) [Semiring S] [Module S 𝓜(𝕜, A)] : 𝓜ₛ(𝕜
 @[simps!]
 def algEquiv : 𝓜ₛ(𝕜, A) ≃ₐ[𝕜] 𝓜(𝕜, A) where
   __ := ringEquiv (𝕜 := 𝕜) (A := A)
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 variable (𝕜) in
 /-- The canonical inclusion of `A` into `𝓜ₛ(𝕜, A)`. -/

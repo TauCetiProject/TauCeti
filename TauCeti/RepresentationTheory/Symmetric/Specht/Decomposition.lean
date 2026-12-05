@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 
 -- Non-public: `TauCeti.tmul_ne_zero` is used only inside the proof of injectivity below.
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import Mathlib.LinearAlgebra.DirectSum.Finite
 
 /-!
 # The Young-symmetrizer decomposition of a representation of the symmetric group

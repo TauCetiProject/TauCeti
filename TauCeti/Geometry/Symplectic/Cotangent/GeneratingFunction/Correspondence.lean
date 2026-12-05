@@ -284,7 +284,7 @@ theorem mpullback_prodMk_liouvilleForm_apply
       (ψ₁ x).snd (mfderiv K I g₁ x (v 0)) - (ψ₂ x).snd (mfderiv K J g₂ x (v 0)) := by
   rw [← SmoothForm.coe_mpullback _ (h₁.prodMk h₂), map_sub, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
+    _root_.sub_apply, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
     mpullback_liouvilleForm_apply_of_proj_comp_eq (ψ := Prod.fst ∘ fun x ↦ (ψ₁ x, ψ₂ x)) hg₁
       ((h₁ x).mdifferentiableAt (by simp)),
     mpullback_liouvilleForm_apply_of_proj_comp_eq (ψ := Prod.snd ∘ fun x ↦ (ψ₁ x, ψ₂ x)) hg₂

@@ -33,20 +33,20 @@ explicit solutions, that this dependence is necessary.
   (`TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL`).
   The map `u = t` has `P u = 1` for every operator without zeroth-order term, and vanishes at
   `t = 0`, while its supremum is `T`. So every such constant satisfies `K ≥ T`
-  (`le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace`). In
+  (`le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL`). In
   particular the solution operator of the heat equation on `[0, T] × ℝⁿ` has norm at least `T`
   (`le_norm_heatSolutionL`), and no single constant serves every horizon
-  (`not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace`).
+  (`not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL`).
 
 ## Main declarations
 
 All declarations are in the namespace `TauCeti.Examples.ParabolicHorizon`.
 
 * `exists_exp_mul_mul_lt_of_lt`: the exponent of the comparison bound cannot be lowered.
-* `le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace`: a Schauder
+* `le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL`: a Schauder
   constant on `[0, T] × ℝⁿ` is at least `T`.
 * `le_norm_heatSolutionL`: the heat solution operator on `[0, T] × ℝⁿ` has norm at least `T`.
-* `not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace`: no
+* `not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL`: no
   Schauder constant for the heat equation is uniform in the horizon.
 
 ## References
@@ -122,12 +122,12 @@ variable [DecidableEq ι] in
 `‖u‖ ≤ C (‖P u‖_{α,par} + ‖u(·, 0)‖_{2,α})` for every `u ∈ C_b^{2+α,1+α/2}` on `[0, T] × ℝⁿ`, then
 `T ≤ C`: the map `u = t` has `P u = 1`, vanishes at `t = 0` and has supremum `T`. No ellipticity
 of `a` is used. -/
-theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace
+theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL
     (hα : α ≤ 1) (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ) {C : ℝ}
     (hC : ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT,
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα a b 0 u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖)) :
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖)) :
     (T : ℝ) ≤ C := by
   -- The map `u = t`, built from main's map of time alone.
   set u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT :=
@@ -144,8 +144,8 @@ theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spati
     HolderSpace.ext fun p ↦ by
       obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
       simp [hx, hxx, ht, HolderSpace.zero_apply]
-  have h0 : u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 :=
-    CkHolderSpace.ext fun x ↦ by simp [spatialTrace_apply, hu, time_slabMk]
+  have h0 : spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u = 0 :=
+    CkHolderSpace.ext fun x ↦ by simp [spatialTraceL_apply, hu, time_slabMk]
   -- The supremum of `u` is at least its value `T` at time `T`.
   have hTu : (T : ℝ) ≤ ‖u‖ := by
     have h := (valueL u).norm_coe_le_norm (slabMk 0 ⟨T, right_mem_Icc.2 hT.le⟩)
@@ -167,7 +167,7 @@ theorem le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spati
 theorem le_norm_heatSolutionL (hα₀ : 0 < α) (hα₁ : α < 1) :
     (T : ℝ) ≤ ‖heatSolutionL (E := EuclideanSpace ℝ ι) (F := ℝ) hα₀ hα₁ hT‖ := by
   classical
-  refine le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace
+  refine le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL
     (hT := hT) hα₁.le
     (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 fun u ↦ ?_
   -- `u` is the heat solution of its own data, whose norm is at most the sum of the two parts.
@@ -188,20 +188,20 @@ that `‖u‖ ≤ C (‖∂ₜu - Δu‖_{α,par} + ‖u(·, 0)‖_{2,α})` for 
 `[0, T] × ℝⁿ` and every `T > 0`. The Schauder estimate
 `TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL` is uniform only over
 bounded horizons `T ≤ T₀`. -/
-theorem not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace
+theorem not_exists_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL
     (hα : α ≤ 1) :
     ¬ ∃ C : ℝ, ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T)
       (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hT),
       ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα
           (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0 u‖ +
-        ‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖) := by
+        ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖) := by
   rintro ⟨C, hC⟩
   -- The horizon `T = |C| + 1` exceeds `C`.
   obtain ⟨T, hTC⟩ : ∃ T : ℝ≥0, (T : ℝ) = |C| + 1 := ⟨⟨|C| + 1, by positivity⟩, rfl⟩
   have hT : (0 : ℝ) < T := by
     rw [hTC]
     positivity
-  have h := le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTrace hα
+  have h := le_of_forall_norm_le_mul_norm_euclideanParabolicOperatorL_add_norm_spatialTraceL hα
     _ _ (hC T hT)
   linarith [le_abs_self C]
 

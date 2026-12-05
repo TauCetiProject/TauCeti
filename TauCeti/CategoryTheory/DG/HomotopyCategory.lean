@@ -709,6 +709,14 @@ theorem homOf_eq_iff {X Y : C} {f g : DGHom R 0 X Y}
     homOf R f hf = homOf R g hg ↔ f - g ∈ dgBoundaries R X Y :=
   dgHomotopyClass_eq_iff R hf hg
 
+/-- Equal closed degree-zero DG morphisms define the same morphism in the homotopy category,
+whatever the proofs that they are closed. -/
+theorem homOf_congr {X Y : C} {f g : DGHom R 0 X Y}
+    (hf : f ∈ dgCycles R X Y) (hg : g ∈ dgCycles R X Y) (h : f = g) :
+    homOf R f hf = homOf R g hg := by
+  subst h
+  rfl
+
 /-- Composition in the homotopy category is represented by DG composition. -/
 @[simp]
 theorem homOf_comp {X Y Z : C} (f : DGHom R 0 X Y) (g : DGHom R 0 Y Z)
