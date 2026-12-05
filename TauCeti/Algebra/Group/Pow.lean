@@ -29,6 +29,7 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
+* `TauCeti.inv_pow_sq_of_sq_eq`: if `c ^ 2 = q`, the square of `c⁻¹ ^ d` is `q⁻¹ ^ d`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
@@ -49,6 +50,11 @@ import TauCeti.Data.Nat.Periodic.Basic
 public section
 
 namespace TauCeti
+
+/-- In a division monoid, if `c ^ 2 = q`, the square of `c⁻¹ ^ d` is `q⁻¹ ^ d`. -/
+theorem inv_pow_sq_of_sq_eq {M : Type*} [DivisionMonoid M] {c q : M}
+    (hc : c ^ 2 = q) (d : ℕ) : (c⁻¹ ^ d) ^ 2 = q⁻¹ ^ d := by
+  rw [← pow_mul, pow_mul', inv_pow, hc]
 
 variable {M : Type*} [Monoid M] {a : M} {q : ℕ}
 
