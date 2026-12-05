@@ -35,8 +35,9 @@ with averaged Taylor polynomials. The order-zero estimate
 * `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le`: the estimate above.
 * `TauCeti.Wkp.norm_sub_averagedTaylorPolynomialL_ballBump_le`: the corresponding bound for the
   `W^{m+1,p}` norm of `u - Q^m u`.
-* `TauCeti.Wkp.exists_bramble_hilbert`: a polynomial of degree at most `m` approximates `u` in
-  every seminorm of order `j ≤ m`, with a constant depending only on `n`, `m` and `γ`.
+* `TauCeti.Wkp.exists_bramble_hilbert`: for a fixed measure and exponent `1 ≤ p ≤ ∞`, a
+  polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m`, with a
+  constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
 
 ## References
 
@@ -246,10 +247,10 @@ theorem infDist_polynomialClasses_le
     ((dist_eq_norm _ _).trans_le
       (norm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam u))
 
-/-- **The Bramble–Hilbert lemma, uniform form.** For a degree `m` and a chunkiness bound `γ`
-there is a constant `C` such that, on every bounded domain `Ω ⊆ ℝⁿ` star-convex about every point
-of some ball of radius `ρ > 0` with `diam Ω ≤ γ ρ`, every `u ∈ W^{m+1,p}(Ω)` with `1 ≤ p ≤ ∞` has a
-polynomial `q` of degree at most `m` with
+/-- **The Bramble–Hilbert lemma, uniform form.** Fix an additive Haar measure `μ` and an exponent
+`1 ≤ p ≤ ∞`. For a degree `m` and a chunkiness bound `γ` there is a constant `C` such that, on
+every bounded domain `Ω ⊆ ℝⁿ` star-convex about every point of some ball of radius `ρ > 0` with
+`diam Ω ≤ γ ρ`, every `u ∈ W^{m+1,p}(Ω)` has a polynomial `q` of degree at most `m` with
 `|u - q|_{j,p} ≤ C (diam Ω)^{m+1-j} |u|_{m+1,p}` for every `j ≤ m`; `C` does not depend on `Ω`,
 the ball or `u`. The explicit constants of
 `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le` depend only on `n`, `m`, `j`
