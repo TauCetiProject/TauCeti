@@ -229,9 +229,8 @@ theorem coverFundamentalClass_def :
 fundamental class: its image in the local homology of the cover at every point generates it. -/
 theorem isFundamentalClass_coverFundamentalClass :
     IsFundamentalClass (coverFundamentalClass M hE) := by
-  rw [coverFundamentalClass_def, uliftIntHomologyIso_hom]
-  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
-    ((homologicalOrientation hE).isFundamentalClass_fundamentalClass hE)
+  rw [coverFundamentalClass_def, HomologicalOrientation.uliftIntHomologyIso_hom_fundamentalClass]
+  exact (homologicalOrientation hE).isFundamentalClass_intFundamentalClass hE
 
 omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
 /-- The deck involution of the orientation cover lies over the base. -/

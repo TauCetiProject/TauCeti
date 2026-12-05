@@ -86,7 +86,8 @@ disc.
   a preconnected manifold is the signed count of preimages of any regular value.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
   between compact manifolds, with preconnected target, `f_*[M]` is the signed count of preimages
-  of a regular value times `[N]`.
+  of a regular value times `[N]`; for the integral fundamental classes this is
+  `Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`.
 * `Diffeomorph.mapFundamentalClass_toHomologicalOrientation`: an orientation-preserving
   diffeomorphism of compact manifolds carries `[M]` to `[N]`.
 * `TauCeti.Manifold.Orientation.exists_singularHomologyMap_eq_degreeAtRegularValue_smul`: for a
@@ -320,6 +321,25 @@ theorem mapFundamentalClass_eq_degreeAtRegularValue_smul [CompactSpace M] [Compa
       degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hF).fundamentalClass hF := by
   rw [HomologicalOrientation.mapFundamentalClass_eq_degree_smul _ _ hE hF,
     degree_toHomologicalOrientation hE hF o o' f.continuous.isProperMap hy]
+
+/-- **The signed count of preimages computes the image of the integral fundamental class.** For a
+continuous map `f : M → N` between compact manifolds, with `N` preconnected, and a regular value `y`
+of `f`, `f_*[M]_ℤ = (degreeAtRegularValue o o' f y) • [N]_ℤ` in `Hₙ₊₁(N; ℤ)`, for the integral
+fundamental classes of the homological orientations of `o` and `o'`: the formula
+`TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul` with coefficients
+in `ℤ` rather than `ULift ℤ`. -/
+theorem singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace N] {f : C(M, N)} {y : N} (hy : IsRegularValue I J f y) :
+    ContinuousMap.singularHomologyMap ℤ (n + 1) f
+        ((o.toHomologicalOrientation hE).intFundamentalClass hE) =
+      degreeAtRegularValue o o' f y • (o'.toHomologicalOrientation hF).intFundamentalClass hF := by
+  have hint := (o.toHomologicalOrientation hE).map_uliftIntIso_mapFundamentalClass hE f
+  rw [mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o' hy] at hint
+  rw [HomologicalOrientation.intFundamentalClass_def (o'.toHomologicalOrientation hF) hF]
+  -- `hint` uses the map of `singularHomologyFunctor` on `TopCat.ofHom f`, which is
+  -- `ContinuousMap.singularHomologyMap` by definition; it closes the goal once the integer
+  -- degree is pulled out of the change of coefficients.
+  exact hint.symm.trans (map_zsmul (ModuleCat.Hom.hom _) _ _)
 
 /-- **Orientation-preserving diffeomorphisms preserve fundamental classes.** A `C^k`
 diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `N` preconnected, preserving
