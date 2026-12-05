@@ -60,17 +60,10 @@ theorem derivativeIdeal_span_pderiv_mvPowerSeries (s : Set (MvPowerSeries σ K))
     (span s).derivativeIdeal k = span (s ∪ ⋃ i, pderiv i '' s) := by
   classical
   let _ := Fintype.ofFinite σ
-  rw [derivativeIdeal_span]
-  refine le_antisymm
-    (span_le.mpr (Set.union_subset (subset_span.trans (span_mono Set.subset_union_left)) ?_))
-    (span_le.mpr (Set.union_subset (subset_span.trans (span_mono Set.subset_union_left)) ?_))
-  · rintro _ ⟨_, ⟨D, rfl⟩, f, hf, rfl⟩
-    rw [derivation_apply_eq_sum_pderiv D f]
-    exact sum_mem _ fun i _ ↦ mul_mem_left _ _
-      (subset_span (Or.inr (Set.mem_iUnion.mpr ⟨i, Set.mem_image_of_mem _ hf⟩)))
-  · rintro _ ⟨_, ⟨i, rfl⟩, f, hf, rfl⟩
-    exact subset_span (Or.inr (Set.mem_iUnion.mpr
-      ⟨(pderiv i).restrictScalars k, Set.mem_image_of_mem _ hf⟩))
+  refine derivativeIdeal_span_eq_of_apply_mem_span k s
+    (fun i ↦ (pderiv i).restrictScalars k) fun D f _ ↦ ?_
+  rw [derivation_apply_eq_sum_pderiv D f]
+  exact sum_mem _ fun i _ ↦ mul_mem_left _ _ (subset_span (Set.mem_range_self i))
 
 end Generators
 
@@ -216,8 +209,7 @@ theorem exists_order_eq_one_mem_derivativeIdeal_iterate_mvPowerSeries {d : ℕ}
         ((derivativeIdeal k)^[n]) I) (d := d - n - 1)
         (by simpa only [Nat.sub_add_cancel hpos] using ih hn')
         (by simpa only [Nat.sub_add_cancel hpos] using hc (d - n) (by omega) (by omega))
-      rw [Function.iterate_succ_apply', hstep]
-      congr 1
+      rw [Function.iterate_succ_apply', hstep, Nat.sub_sub]
   let J := ((derivativeIdeal k)^[d - 1]) I
   have hJ : J.localOrder = 1 := by
     have hindex : d - 1 < d := by omega
