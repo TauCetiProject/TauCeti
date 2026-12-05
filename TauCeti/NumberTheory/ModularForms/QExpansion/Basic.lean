@@ -45,8 +45,9 @@ Cusp functions of raw functions on `ℍ` are then compared off `q = 0`, where th
 just the function evaluated at the logarithm of `q`. There they commute with pointwise
 operations, so meromorphy at `q = 0` is preserved by the field operations, twisting by `𝕢 ^ k`
 multiplies the cusp function by `q ^ k`, and the `q`-expansion only depends on the cusp function
-on a punctured neighbourhood of `0`. Constant functions have constant cusp functions, and for an
-analytic cusp function the cusp function and the `q`-expansion of a power are the powers.
+on a punctured neighbourhood of `0`. Constant functions have constant cusp functions, every cusp
+function at the degenerate period `0` is meromorphic at `0`, and for an analytic cusp function
+the cusp function and the `q`-expansion of a power are the powers.
 
 Finally, the `q`-parameter as a function on `ℍ`: it is periodic, its own `q`-expansion is `X`
 (and that of its `m`-th power is `X ^ m`),
@@ -348,6 +349,14 @@ theorem UpperHalfPlane.meromorphicAt_cuspFunction_zpow (hf : MeromorphicAt (cusp
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_const (c : ℂ) :
     MeromorphicAt (cuspFunction h fun _ : ℍ ↦ c) 0 :=
   cuspFunction_const h c ▸ analyticAt_const.meromorphicAt
+
+/-- At the degenerate period `0` the cusp function is constant off `q = 0`, since
+`Function.Periodic.invQParam 0` vanishes there, so it is meromorphic at `0`. -/
+theorem UpperHalfPlane.meromorphicAt_cuspFunction_zero_period :
+    MeromorphicAt (cuspFunction 0 f) 0 :=
+  (MeromorphicAt.const (f (ofComplex 0)) 0).congr <| eventually_nhdsWithin_of_forall fun q hq ↦ by
+    rw [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq), Function.Periodic.invQParam,
+      Complex.ofReal_zero, zero_div, zero_mul]
 
 /-- The cusp function of a finite product is meromorphic at `0` when all the cusp functions of
 the factors are. -/
