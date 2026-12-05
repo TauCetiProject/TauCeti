@@ -23,7 +23,7 @@ Let `R` be a commutative ring, `I` an ideal of `R`, `f ∈ I`, and `M` a derived
 
 By derived Nakayama (`TauCeti.IsDerivedComplete.apply_eq_zero_of_le_pointwise_smul`), for every
 `R`-linear functional `φ : A →ₗ[R] R`, the contraction `a ⊗ₜ m ↦ φ a • m` vanishes on
-`LinearMap.ker g` (`TauCeti.IsDerivedComplete.tensorLift_lsmul_eq_zero_of_ker_divisible`). When `A`
+`LinearMap.ker g`. When `A`
 admits a separating family of `R`-linear functionals `coord : ι → A →ₗ[R] R` (for instance, a basis
 or an adic topological basis via `TauCeti.AdicBasis.eq_zero_of_forall_coord_eq_zero`), `g` preserves
 linear independence on `1 ⊗ₜ M`:
@@ -64,16 +64,6 @@ section General
 
 variable {N : Type uN} [AddCommGroup N] [Module A N]
 
-/-- Let `M` be a derived `I`-complete `R`-module, `f ∈ I`, and `g : A ⊗[R] M →ₗ[A] N` an `A`-linear
-map whose kernel is `f`-divisible. Then for every `R`-linear functional `φ : A →ₗ[R] R`, the
-contraction `a ⊗ₜ m ↦ φ a • m` vanishes on `LinearMap.ker g`. -/
-theorem tensorLift_lsmul_eq_zero_of_ker_divisible (hM : IsDerivedComplete I M) (hf : f ∈ I)
-    (g : A ⊗[R] M →ₗ[A] N)
-    (hker : (LinearMap.ker g).restrictScalars R ≤ f • (LinearMap.ker g).restrictScalars R)
-    (φ : A →ₗ[R] R) {z : A ⊗[R] M} (hz : z ∈ LinearMap.ker g) :
-    TensorProduct.lift (LinearMap.lsmul R M ∘ₗ φ) z = 0 :=
-  hM.apply_eq_zero_of_le_pointwise_smul hf (TensorProduct.lift (LinearMap.lsmul R M ∘ₗ φ)) hker hz
-
 /-- **Preservation of linear independence across a divisible-kernel base-change map.**
 Let `M` be a derived `I`-complete `R`-module, `f ∈ I`, and `g : A ⊗[R] M →ₗ[A] N` an `A`-linear map
 with `f`-divisible kernel. If `A` admits a separating family of `R`-linear functionals
@@ -91,7 +81,8 @@ theorem linearIndependent_map_one_tmul (hM : IsDerivedComplete I M) (hf : f ∈ 
   have hz : ∑ k ∈ s, a k ⊗ₜ[R] v k ∈ LinearMap.ker g := by
     rw [LinearMap.mem_ker, map_sum]
     simpa only [← map_smul g, smul_tmul', smul_eq_mul, mul_one] using hsum
-  have hω := hM.tensorLift_lsmul_eq_zero_of_ker_divisible hf g hker (coord i) hz
+  have hω := hM.apply_eq_zero_of_le_pointwise_smul hf
+    (TensorProduct.lift (LinearMap.lsmul R M ∘ₗ coord i)) hker hz
   simpa only [map_sum, TensorProduct.lift.tmul, LinearMap.comp_apply,
     LinearMap.lsmul_apply] using hω
 
