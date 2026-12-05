@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
@@ -24,9 +25,11 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 
 * `ContinuousLinearMap.isUnit_of_isUnit_toLinearMap_of_finiteDimensional`: a continuous linear
   map invertible as a linear map is invertible as a continuous linear map.
-* `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional` and
-  `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalence and the
-  equality of the spectra of `T` and of its underlying linear map.
+* `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional`,
+  `ContinuousLinearMap.isUnit_iff_det_ne_zero`, and
+  `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalences (including
+  the nonzero-determinant criterion) and the equality of the spectra of `T` and of its underlying
+  linear map.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
   subfields of the scalars such as `ℝ ⊆ ℂ`.
 * `ContinuousLinearMap.isUnit_smul_one_sub`: `c • 1 - T` is invertible when `T` has no
@@ -56,6 +59,13 @@ only if it is invertible as a linear map. -/
 theorem isUnit_iff_isUnit_toLinearMap_of_finiteDimensional {u : V →L[𝕜] V} :
     IsUnit u ↔ IsUnit (u : Module.End 𝕜 V) :=
   ⟨IsUnit.map toLinearMapRingHom, isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
+
+/-- On a finite-dimensional topological vector space, a continuous endomorphism is a unit if and
+only if its determinant is nonzero. -/
+theorem isUnit_iff_det_ne_zero (S : V →L[𝕜] V) :
+    IsUnit S ↔ LinearMap.det (S : V →ₗ[𝕜] V) ≠ 0 :=
+  isUnit_iff_isUnit_toLinearMap_of_finiteDimensional.trans
+    ((LinearMap.isUnit_iff_isUnit_det _).trans isUnit_iff_ne_zero)
 
 /-- On a finite-dimensional topological vector space, the spectrum of a continuous linear map is
 the spectrum of its underlying linear map. -/
