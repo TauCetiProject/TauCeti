@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 
 /-!
@@ -30,6 +31,13 @@ In fewer variables than parts `m_μ` specializes to zero, and over a nontrivial 
 fixed by every change of coefficients, which therefore acts on the monomial coordinates by the
 ring homomorphism itself.
 
+The power-sum products expand in the monomial symmetric functions with natural-number
+coefficients: `p_μ = ∑_ν mergeCount μ ν • m_ν`, where `Nat.Partition.mergeCount μ ν` counts the
+ways of merging the parts of `μ` into those of `ν`
+(`TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`). These counts are the monomial
+coordinates of `p_μ` (`TauCeti.stableMsymmBasis_repr_stablePsumPart`), the transition matrix from
+the power sums to the monomial symmetric functions.
+
 ## Main definitions
 
 * `TauCeti.stableMsymm R μ`: the monomial symmetric function `m_μ` of a partition `μ`.
@@ -48,12 +56,14 @@ ring homomorphism itself.
   `TauCeti.SymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `Λ_R`.
 * `TauCeti.stableMsymmBasis_repr_stableSymmetricMap`: the monomial coordinates are natural in the
   coefficient ring; with `TauCeti.SymmetricFunction.map_apply` the same holds in `Λ_R`.
+* `TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`,
+  `TauCeti.stableMsymmBasis_repr_stablePsumPart`: **`p_μ = ∑_ν mergeCount μ ν • m_ν`**.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the monomial symmetric functions `m_λ` and the fact that they form a `ℤ`-basis of
-  `Λⁿ` and of `Λ`, (2.1)–(2.2).
+  `Λⁿ` and of `Λ`, (2.1)–(2.2); Section 6, the transition matrix `L(p, m)`.
 -/
 
 public section
@@ -101,6 +111,14 @@ theorem stableMsymm_indiscrete_zero :
 theorem stableSymmetricMap_stableMsymm {S : Type*} [CommSemiring S] (f : R →+* S)
     (μ : n.Partition) : stableSymmetricMap f n (stableMsymm R μ) = stableMsymm S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- **The monomial expansion of a power-sum product symmetric function**:
+`p_μ = ∑_ν mergeCount μ ν • m_ν`, where `Nat.Partition.mergeCount μ ν` is the number of ways of
+merging the parts of `μ` into those of `ν`. -/
+theorem stablePsumPart_eq_sum_mergeCount_smul_stableMsymm (μ : n.Partition) :
+    stablePsumPart R μ = ∑ ν : n.Partition, (Nat.Partition.mergeCount μ ν : R) • stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [psumPart_eq_sum_mergeCount_smul_msymm]
 
 end CommSemiring
 
@@ -172,6 +190,14 @@ theorem stableMsymmBasis_repr_stableSymmetricMap {S : Type*} [CommRing S] (f : R
   rw [stableMsymmBasis_repr_apply _ μ μ.card_parts_le,
     stableMsymmBasis_repr_apply _ μ μ.card_parts_le, coe_stableSymmetricProj_stableSymmetricMap,
     coeff_map]
+
+/-- **The monomial coordinates of a power-sum product are merge counts**: the coordinate of `p_μ`
+at `m_ν` is the number of ways of merging the parts of `μ` into those of `ν`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stablePsumPart (μ ν : n.Partition) :
+    (stableMsymmBasis R n).repr (stablePsumPart R μ) ν = Nat.Partition.mergeCount μ ν := by
+  simp [stablePsumPart_eq_sum_mergeCount_smul_stableMsymm, Finsupp.finsetSum_apply,
+    Finsupp.single_apply]
 
 namespace SymmetricFunction
 
