@@ -235,9 +235,9 @@ theorem hatDifferential_stabilize_comp_self_eq_zero
     (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
     (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) ∘ₗ
       (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) = 0 := by
-  rw [((H.stabilizeChainEquiv r₀).eq_conjRingEquiv_apply_iff (H.hatDifferential χ)).mpr
+  rw [((H.stabilizeChainEquiv (ZMod 2) r₀).eq_conjRingEquiv_apply_iff (H.hatDifferential χ)).mpr
     (H.hatDifferential_comp_stabilizeChainEquiv r₀)]
-  exact (H.stabilizeChainEquiv r₀).conjRingEquiv_apply_comp_self hd
+  exact (H.stabilizeChainEquiv (ZMod 2) r₀).conjRingEquiv_apply_comp_self hd
 
 /-- **Stabilization does not change the hat homology**: the identification of hat chain groups
 `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv` induces
@@ -247,16 +247,17 @@ noncomputable def hatHomologyStabilizeEquiv
     H.hatHomology χ hd ≃ₗ[ZMod 2]
       (H.stabilize r₀).hatHomology (stabilizeEuler χ r₀)
         (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd) :=
-  (H.stabilizeChainEquiv r₀).homologyEquiv hd _ (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm
+  (H.stabilizeChainEquiv (ZMod 2) r₀).homologyEquiv hd _
+    (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm
 
 /-- `TauCeti.HeegaardRegionSystem.hatHomologyStabilizeEquiv` sends the class of a cycle `z` to the
-class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv r₀ z`. -/
+class of its image `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv (ZMod 2) r₀ z`. -/
 @[simp]
 theorem hatHomologyStabilizeEquiv_mk (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     (z : LinearMap.ker (H.hatDifferential χ)) :
     H.hatHomologyStabilizeEquiv r₀ hd (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv r₀ z,
-        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv r₀).toLinearMap
+      Submodule.Quotient.mk ⟨H.stabilizeChainEquiv (ZMod 2) r₀ z,
+        LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap
           (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm z.property⟩ :=
   LinearEquiv.homologyEquiv_mk _ _ _ _ z
 
@@ -309,8 +310,8 @@ theorem addBasepointProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H
   refine LinearMap.ext fun x => ?_
   obtain ⟨t, rfl⟩ := (H.addBasepointChainEquiv r₀).surjective x
   have h := congr($(H.hatDifferential_comp_addBasepointChainEquiv (χ := χ) r₀ hr₀) t)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, addBasepointProdEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, addBasepointProdEquiv,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   clear h
   induction t using TensorProduct.inductionOn with

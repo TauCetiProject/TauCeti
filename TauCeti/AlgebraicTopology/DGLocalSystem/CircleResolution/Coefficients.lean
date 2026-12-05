@@ -190,7 +190,7 @@ theorem loopCellCocycleHomologyZeroIso_hom_homologyπ
           (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).iCycles 0 z) :
             Unit ⊕ Unit →₀ 𝓕) (Sum.inl ())) := by
   simp only [loopCellCocycleHomologyZeroIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
   exact (congrArg _
     ((loopCellCocycle R γ).homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ
       forall_eq_inr_or_eq_inl rfl rfl h𝓕 z)).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
@@ -207,7 +207,7 @@ theorem coe_loopCellCocycleHomologyNegOneIso_hom_homologyπ
         (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).iCycles (-1) z) :
           Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
   simp only [loopCellCocycleHomologyNegOneIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
   exact (loopCellCocycle R γ).coe_homologyNegOneLinearEquivOfIsConcentratedInDegreeZero_homologyπ
     forall_eq_inr_or_eq_inl rfl rfl h𝓕 z
 

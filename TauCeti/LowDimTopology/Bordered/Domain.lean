@@ -307,6 +307,10 @@ theorem matching_eq_iff {i : Fin n} {a : Arc} :
   obtain ⟨e, rfl⟩ := H.arcEnd.surjective i
   rcases e with b | b <;> simp [eq_comm]
 
+/-- Every arc is matched to a point of the boundary, one of its ends. -/
+theorem matching_surjective : Function.Surjective H.matching :=
+  fun a ↦ ⟨H.arcEnd (.inl a), H.matching_arcEnd_inl a⟩
+
 /-! ### Boundaries of domains -/
 
 section Boundary

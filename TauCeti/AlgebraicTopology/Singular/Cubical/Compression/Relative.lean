@@ -194,7 +194,7 @@ theorem homologyπ_mem_of_cube {m : ℕ} (hm : (m : ℕ∞) < n)
       apply (P.cubicalChainComplex R).moduleCat_iCycles_injective
       simp only [HomologicalComplex.iCycles_moduleCatCyclesMk, j, LinearMap.comp_apply,
         CubeDeformation.endChain_ofCube, TopPair.iCycles_cubicalCycleOfCube,
-        TopPair.cubicalChainOfCube_def, LinearEquiv.coe_coe]
+        TopPair.cubicalChainOfCube_def, LinearEquiv.coe_toLinearMap]
   -- The end of the deformation induces the identity on homology.
   obtain ⟨w, hw⟩ := (ModuleCat.epi_iff_surjective
     ((cokernel.π ((normalizedCubicalChainComplex R).map P.map)).f (m + 1))).1 inferInstance

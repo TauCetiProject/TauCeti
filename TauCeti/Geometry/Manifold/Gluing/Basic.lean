@@ -60,6 +60,8 @@ The gluing condition has the local-deck-transformation shape of
   every map of a jointly surjective family a local diffeomorphism have the same maximal atlas.
 * `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorph`: maps that are local
   diffeomorphisms for a smooth structure on the target have smooth overlap transitions.
+* `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorphAt`: a transition that is a local
+  diffeomorphism gives a smooth transition in the opposite direction.
 * `TauCeti.maximalAtlas_chartedSpaceOfIsOpenEmbedding_eq`: uniqueness of the glued atlas.
 * `TauCeti.diffeomorphOfForallIsLocalDiffeomorphEquiv`,
   `TauCeti.diffeomorphOfForallIsLocalDiffeomorph`: comparison `C^n` diffeomorphisms determined by a
@@ -135,6 +137,21 @@ theorem exists_contMDiffAt_transition_of_isLocalDiffeomorph {c : ChartedSpace H 
   · have h2 := hk.localInverse_eventuallyEq_right
     rw [← hxy] at h2
     exact (hφc j x).contMDiffAt.continuousAt.eventually h2
+
+/-- **Inverting a transition.** If a map `T` from a piece `Y` to a piece `X` is a `C^n` local
+diffeomorphism at `y` and intertwines their maps `g` and `f` into a common space near `y`, then a
+local inverse of `T` is a `C^n` transition from `X` to `Y` at `T y`. -/
+theorem exists_contMDiffAt_transition_of_isLocalDiffeomorphAt {X Y P : Type*} [TopologicalSpace X]
+    [ChartedSpace H X] [TopologicalSpace Y] [ChartedSpace H Y] {f : X → P} {g : Y → P}
+    {T : Y → X} {y : Y} (hT : IsLocalDiffeomorphAt I I n T y) (h : f ∘ T =ᶠ[𝓝 y] g) :
+    ∃ S : X → Y, ContMDiffAt I I n S (T y) ∧ g ∘ S =ᶠ[𝓝 (T y)] f := by
+  refine ⟨hT.localInverse, hT.contMDiffAt_localInverse, ?_⟩
+  have hS : Tendsto hT.localInverse (𝓝 (T y)) (𝓝 y) := by
+    have := hT.continuousAt_localInverse
+    rwa [ContinuousAt, hT.localInverse_left_inv hT.localInverse_mem_target] at this
+  filter_upwards [hS.eventually h, hT.localInverse_eventuallyEq_right] with z hz hz'
+  simp only [Function.comp_apply, id_eq] at hz hz' ⊢
+  rw [← hz, hz']
 
 /-- The charted-space structure on a space covered by open embeddings of charted spaces: the chart
 at a point is the inverse of the embedding of a piece containing it, followed by a chart of that

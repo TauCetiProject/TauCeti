@@ -129,7 +129,7 @@ theorem basePointsRepresentation_apply_eq_tensorComponent
     basePointsRepresentation (H := H) M g m =
       LinearMap.tensorComponent g.ofConv.toLinearMap (coact (R := R) (C := H) m) := by
   rw [basePointsRepresentation_apply, endOfPoint_tmul, one_smul, TensorProduct.lid_comm,
-    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- Every subcomodule is stable under the action of base-valued points. -/
 theorem basePointsRepresentation_mem (N : Subcomodule R H M)

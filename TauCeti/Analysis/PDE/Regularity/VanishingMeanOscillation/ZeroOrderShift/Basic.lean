@@ -517,6 +517,23 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le {lam
     measurableSet_ball ham.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne hδ
     ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume c hrr).trans hη)
 
+/-- If a uniformly elliptic field `a` has vanishing mean oscillation, then for every `δ > 0` there
+is a radius `r₀ > 0` such that on every ball of radius at most `r₀` some constant matrix, uniformly
+elliptic with the same constants, has mean deviation at most `δ` from `a`. This is the oscillation
+hypothesis of the a priori estimates above, at every threshold `δ`. -/
+theorem exists_pos_forall_exists_uniformlyEllipticOn_const_and_setAverage_le_of_memVMO
+    {lam Lam : ℝ} {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hvmo : MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume)
+    (hell : UniformlyEllipticOn univ a lam Lam) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ (c : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ), 0 < r → r ≤ r₀ →
+      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+          ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ := by
+  obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+  exact ⟨r₀, hr₀, exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le
+    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
+      hvmo.memBMO.locallyIntegrable.aestronglyMeasurable) hell hδ.le hη⟩
+
 /-- **Interior `W^{1,p}` regularity with a scalar datum, for coefficients of small mean
 oscillation.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There is a threshold `δ > 0`, depending only on
 `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a measurable coefficient matrix on

@@ -381,7 +381,7 @@ theorem continuous_atlasLinearEquiv (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) 
   continuous_of_continuous_coord_chart (atlasLinearEquiv A B k α hα hn).toLinearMap
     fun j x hj ↦ by
       obtain ⟨i, hi⟩ := A.exists_mem_dom x
-      simp only [LinearEquiv.coe_coe, toSection_atlasLinearEquiv,
+      simp only [LinearEquiv.coe_toLinearMap, toSection_atlasLinearEquiv,
         A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
       exact ((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.comp
         (continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩))

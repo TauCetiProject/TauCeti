@@ -82,7 +82,7 @@ theorem isNullSet_setOf_isotropy_ne_ker [CompactSpace G] [IsMulCommutative G]
     exact interior_fixedBy_eq_empty hg.1 hg.2
       ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out)
   · -- A point whose isotropy algebra exceeds the kernel is fixed by an element of `S`.
-    obtain ⟨ξ, hξ, hξk⟩ := IsConcreteLE.not_le_iff_exists.1 fun hle ↦
+    obtain ⟨ξ, hξ, hξk⟩ := not_le_iff_exists_mem_notMem.1 fun hle ↦
       hx (le_antisymm hle (InfinitesimalAction.ker_toLinearMap_le_isotropy _ x))
     obtain ⟨g, hg, hgx, hgy⟩ := exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy hξ
       (mt (InfinitesimalAction.mem_ker_toLinearMap_iff _).2 hξk)

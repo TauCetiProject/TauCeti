@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+public import TauCeti.NumberTheory.NumberField.CMField.Subtorus
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
 import TauCeti.Algebra.Module.LinearMap.End
@@ -56,7 +57,7 @@ the semilinear twist by `σ` becomes `σ⁻¹ ⊗ id`
 * `TauCeti.CMType.reflexNormBaseChange_star_apply`,
   `TauCeti.CMType.reflexNormBaseChange_star_apply_complexConj`: on `R`-points,
   `N_{k,ιΦ} = (σ⁻¹ ⊗ id) ∘ N_{k,Φ}`, and `N_{k,ιΦ} = (ι_E ⊗ id) ∘ N_{k,Φ}` on a CM field.
-* `TauCeti.CMType.reflexNormBaseChange_mul_map_complexConj`: on `R`-points of a CM field,
+* `TauCeti.CMType.reflexNormBaseChange_mul_complexConjBaseChange`: on `R`-points of a CM field,
   `N_{k,Φ}(a) · (ι_E ⊗ id)(N_{k,Φ}(a)) = 1 ⊗ Nm_{R ⊗_ℚ k / R}(a)`.
 
 ## References
@@ -193,10 +194,9 @@ theorem reflexNormBaseChange_star_apply_complexConj [NumberField.IsCMField E]
     [FiniteDimensional ℚ k] (Φ : CMType E) (hk : Φ.reflexField ≤ k) (R : Type*) [CommRing R]
     [Algebra ℚ R] (a : k ⊗[ℚ] R) :
     (star Φ).reflexNormBaseChange (reflexField_star Φ ▸ hk) R a =
-      Algebra.TensorProduct.map
-        ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E)
-        (AlgHom.id ℚ R) (Φ.reflexNormBaseChange hk R a) := by
-  rw [reflexNormBaseChange_star_apply Φ hk (NumberField.IsCMField.complexConj E).toRingEquiv
+      complexConjBaseChange E R (Φ.reflexNormBaseChange hk R a) := by
+  rw [complexConjBaseChange_def, reflexNormBaseChange_star_apply Φ hk
+    (NumberField.IsCMField.complexConj E).toRingEquiv
     (fun φ ↦ RingHom.ext fun x ↦ by simp [RingHom.star_apply])]
   congr 2
   ext x
@@ -207,13 +207,11 @@ theorem reflexNormBaseChange_star_apply_complexConj [NumberField.IsCMField E]
 CM field `E`, a subfield `k ⊆ ℂ` of finite degree containing the reflex field and a commutative
 `ℚ`-algebra `R`, `N_{k,Φ}(a) · (ι_E ⊗ id)(N_{k,Φ}(a)) = 1 ⊗ Nm_{R ⊗_ℚ k / R}(a)` for
 `a ∈ k ⊗_ℚ R`. -/
-theorem reflexNormBaseChange_mul_map_complexConj [NumberField.IsCMField E]
+theorem reflexNormBaseChange_mul_complexConjBaseChange [NumberField.IsCMField E]
     [FiniteDimensional ℚ k] (Φ : CMType E) (hk : Φ.reflexField ≤ k) (R : Type*) [CommRing R]
     [Algebra ℚ R] (a : k ⊗[ℚ] R) :
     Φ.reflexNormBaseChange hk R a *
-        Algebra.TensorProduct.map
-        ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E)
-          (AlgHom.id ℚ R) (Φ.reflexNormBaseChange hk R a) =
+        complexConjBaseChange E R (Φ.reflexNormBaseChange hk R a) =
       (1 : E) ⊗ₜ Algebra.norm R (Algebra.TensorProduct.comm ℚ k R a) := by
   rw [← reflexNormBaseChange_star_apply_complexConj,
     reflexNormBaseChange_mul_reflexNormBaseChange_star]

@@ -300,7 +300,7 @@ theorem IsSemiperfectRing.of_linearEquiv_pi {n : ℕ} {P : Fin n → Type*}
     constructor
     · rintro ⟨y, rfl⟩
       refine ⟨ψ y, ?_⟩
-      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_coe, φ.apply_symm_apply,
+      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, φ.apply_symm_apply,
         LinearMap.coe_single, Pi.single_eq_same]
     · rintro ⟨a, rfl⟩
       exact ⟨φ a i, by rw [hmul]; rfl⟩

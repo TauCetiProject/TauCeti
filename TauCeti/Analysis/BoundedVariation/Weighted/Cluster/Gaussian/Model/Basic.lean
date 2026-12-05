@@ -125,6 +125,12 @@ theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin 
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
   simp [modelCellNormal, Submodule.coe_inner, inner_sub_right]
 
+/-- The hyperplane orthogonal to the normal `e_j - e_i` is where coordinates `i` and `j` agree. -/
+theorem mem_orthogonal_modelCellNormal_iff {q : ℕ} {z : simplexTangent (Fin q)} {i j : Fin q} :
+    z ∈ (ℝ ∙ modelCellNormal i j)ᗮ ↔ z.val i = z.val j := by
+  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
+    sub_eq_zero, eq_comm]
+
 /-- The normal between a label and itself vanishes. -/
 @[simp]
 theorem modelCellNormal_self {q : ℕ} (i : Fin q) : modelCellNormal i i = 0 :=
@@ -294,9 +300,8 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
       (modelCellNormal_ne_zero (i.succAbove_ne 0))]
     exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) := by
-    rw [finrank_simplexTangent, Fintype.card_fin]
-    omega
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
+    two_le_finrank_simplexTangent (by rw [Fintype.card_fin]; omega)
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
     contDiff_gaussianWeight hn ⊤ _).trans_lt ?_

@@ -42,14 +42,14 @@ theorem exists_algEquiv_complex_norm_eq_iff {K : Type*} [Field K] [Algebra K ℂ
     rcases InfinitePlace.mk_eq_iff.mp h with hσ | hσ
     · have hfix (x : K) : σ (algebraMap K ℂ x) = algebraMap K ℂ x :=
         RingHom.congr_fun hσ x
-      exact ⟨AlgEquiv.ofRingEquiv hfix, fun _ ↦ rfl⟩
+      exact ⟨AlgEquiv.ofCommutes σ hfix, fun _ ↦ rfl⟩
     · have hfix (x : K) : (σ.trans starRingAut) (algebraMap K ℂ x) = algebraMap K ℂ x := by
         simpa only [RingEquiv.trans_apply, starRingAut_apply, ComplexEmbedding.conjugate_coe_eq,
           starRingEnd_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
           RingEquiv.coe_toRingHom] using
           RingHom.congr_fun hσ x
-      refine ⟨AlgEquiv.ofRingEquiv hfix, fun z ↦ ?_⟩
-      simpa only [AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply, starRingAut_apply,
+      refine ⟨AlgEquiv.ofCommutes (σ.trans starRingAut) hfix, fun z ↦ ?_⟩
+      simpa only [AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, starRingAut_apply,
         starRingEnd_apply] using Complex.norm_conj (σ z)
 
 /-- If the base field has only one infinite place, a single base-field-linear automorphism

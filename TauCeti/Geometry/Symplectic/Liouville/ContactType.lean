@@ -226,7 +226,7 @@ theorem isContactFormAt_mpullback [IsManifold I 2 M] [IsManifold J 2 S] {s : S}
     fin_cases i <;> rfl
   obtain ⟨u₀, hu₀⟩ := hne
   refine ⟨fun h0 ↦ hu₀ ?_, fun u hu huw ↦ hnd u ?_ fun w hw ↦ ?_⟩
-  · rw [← h₁, h0, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  · rw [← h₁, h0, FunLike.coe_zero, Pi.zero_apply]
   · rwa [RoughForm.mem_ker, h₁] at hu
   · rw [← h₂]
     exact huw w (by rwa [RoughForm.mem_ker, h₁])
