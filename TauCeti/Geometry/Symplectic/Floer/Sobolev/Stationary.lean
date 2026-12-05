@@ -335,6 +335,17 @@ section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- With `J_t = i`, the stationary cylinder operator `∂s + i (∂t - S_t)` is the first-order
+operator `∂s + i ∂t - i S_t` (`TauCeti.firstOrderJetCoeff`). -/
+theorem stationaryJetCoeff_ofComplexModule (S : ℝ → F →L[ℝ] F) (z : ℝ × ℝ) :
+    stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) S z =
+      firstOrderJetCoeff (Complex.I • ContinuousLinearMap.id ℝ F) (-(Complex.I • S z.2)) := by
+  have hJ : (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap =
+      Complex.I • ContinuousLinearMap.id ℝ F := by
+    ext v
+    simp [AlmostComplexStructure.ofComplexModule_apply]
+  rw [stationaryJetCoeff_eq_firstOrderJetCoeff, hJ, smul_comp, id_comp]
+
 /-- **The stationary cylinder operator at a nondegenerate orbit has dense range on `W^{1,p}`.**
 Let `F` be a finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a `C¹`
 loop of real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with
