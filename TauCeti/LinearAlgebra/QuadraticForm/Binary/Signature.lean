@@ -13,8 +13,12 @@ import TauCeti.Algebra.QuadraticDiscriminant
 # The negative index of a binary quadratic form
 
 For a quadratic form `Q` on `K²` over a linearly ordered field, given in coordinates as
-`Q u = a u₀² + b u₀ u₁ + c u₁²`, the negative index of inertia is read off from the sign of `a`
-and of the discriminant `b² - 4 a c`: this is Sylvester's criterion in dimension two.
+`Q u = a u₀² + b u₀ u₁ + c u₁²`, the negative index of inertia is `1` when the discriminant
+`b² - 4 a c` is positive, and otherwise is read off from the sign of `a` when `a ≠ 0`: `0` for
+`0 < a` and `2` for `a < 0` with negative discriminant (Sylvester's criterion in dimension two).
+These signs do not cover every form: with `a = 0` and vanishing discriminant, `Q = c u₁²` has
+index `1` if `c < 0` and `0` otherwise, and with `a < 0` and vanishing discriminant the index is
+`1`.
 
 ## Main results
 
