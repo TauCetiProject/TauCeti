@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bilinear
 public import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
 public import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.BilinOfAeEq
 import TauCeti.MeasureTheory.Function.Lp.Closed
 
@@ -115,9 +116,7 @@ private theorem exists_interpolation_exponents {n k : ℕ} (hk : 1 ≤ k) {θ : 
   obtain ⟨a, b, ha₀, ha₁, han, hb₀, hb₁, hbn, hab⟩ :=
     exists_interpolation_inv_exponents (n := n) hk hθ (r := (p : ℝ)⁻¹) (by positivity)
       (inv_lt_one_of_one_lt₀ hp') (by rw [inv_mul_lt_iff₀ hp₀]; linarith)
-  -- The exponent of reciprocal `c > 0`, and its reciprocal as an extended real.
-  have hinv {c : ℝ} (hc : 0 < c) : (((Real.toNNReal c)⁻¹ : ℝ≥0) : ℝ≥0∞)⁻¹ = ENNReal.ofReal c := by
-    rw [ENNReal.coe_inv (by simpa using hc), inv_inv, ENNReal.ofNNReal_toNNReal]
+  -- The exponent of reciprocal `c > 0`, as a real number.
   have hcoe {c : ℝ} (hc : 0 < c) : (((Real.toNNReal c)⁻¹ : ℝ≥0) : ℝ) = c⁻¹ := by
     rw [NNReal.coe_inv, Real.coe_toNNReal _ hc.le]
   refine ⟨(Real.toNNReal a)⁻¹, (Real.toNNReal b)⁻¹, ?_, ?_, ?_, ?_, ?_⟩
@@ -128,9 +127,9 @@ private theorem exists_interpolation_exponents {n k : ℕ} (hk : 1 ≤ k) {θ : 
   · rw [hcoe hb₀, ← div_eq_mul_inv, lt_div_iff₀ hb₀]
     push_cast
     linarith
-  · rw [hinv ha₀, hinv hb₀, ← ENNReal.ofReal_mul (by linarith [hθ.2]),
-      ← ENNReal.ofReal_mul hθ.1.le, ← ENNReal.ofReal_add (by nlinarith [hθ.2])
-        (by nlinarith [hθ.1]), hab, ENNReal.ofReal_inv_of_pos hp₀, ENNReal.ofReal_coe_nnreal]
+  · refine inv_eq_of_inv_toReal_eq (by simpa using hp₀.ne') (by simpa using ha₀)
+      (by simpa using hb₀) (Ioo_subset_Icc_self hθ) ?_
+    simpa [hcoe ha₀, hcoe hb₀] using hab.symm
 
 /-! ### Products on the intersections of two integer-order spaces -/
 
@@ -265,15 +264,12 @@ private theorem exists_inclusionLp_ae_eq_bilin_of_mem_Ioo {k : ℕ} (hk : 1 ≤ 
       (ContinuousLinearMap.opNorm_nonneg _) (ContinuousLinearMap.opNorm_nonneg _)
       (norm_interFst_interBilin_le hp₀ hkp₀ hp₁ hkp₁ B)
       (norm_interSnd_interBilin_le hp₀ hkp₀ hp₁ hkp₁ B)]
-    have hK := (toDistr_eq_toDistr_iff_inclusionLp_ae_eq hs (Nat.cast_nonneg k)).1
-      (toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter hp₀'
-        ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp (T x y))
-    have hF := (toDistr_eq_toDistr_iff_inclusionLp_ae_eq hs (Nat.cast_nonneg k)).1
-      (toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter hp₀'
-        ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp x)
-    have hG := (toDistr_eq_toDistr_iff_inclusionLp_ae_eq hs (Nat.cast_nonneg k)).1
-      (toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter hp₀'
-        ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp y)
+    have hK := coeFn_inclusionLp_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter
+      hp₀' ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp hs (Nat.cast_nonneg k) (T x y)
+    have hF := coeFn_inclusionLp_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter
+      hp₀' ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp hs (Nat.cast_nonneg k) x
+    have hG := coeFn_inclusionLp_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter
+      hp₀' ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp hs (Nat.cast_nonneg k) y
     rw [interFst_interBilin] at hK
     filter_upwards [hK, hF, hG, coeFn_inclusionLp_bilinOfFinrankLtL hp₀ hkp₀
       (B.bilinearRestrictScalars ℝ) _ _] with t h₁ h₂ h₃ h₄
@@ -396,5 +392,42 @@ theorem eq_bilinOfOneLeOfFinrankLtL_iff (hp : 1 < p) (hs : 1 ≤ s)
           (inclusionLp (zero_le_one.trans hs) v x) :=
   ContinuousLinearMap.eq_bilinOfAeEq_iff (hiZ := inclusionLp_injective _)
     (h := exists_inclusionLp_ae_eq_bilin_of_one_le hp hs hsp B)
+
+/-- Exchanging the factors: the product of `v` and `u` for the flipped map `B.flip` is the product
+of `u` and `v` for `B`. -/
+theorem bilinOfOneLeOfFinrankLtL_flip (hp : 1 < p) (hs : 1 ≤ s)
+    (hsp : (finrank ℝ E : ℝ) < s * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{s, p}(E, F))
+    (v : H^{s, p}(E, G)) :
+    bilinOfOneLeOfFinrankLtL s hp hs hsp B.flip v u = bilinOfOneLeOfFinrankLtL s hp hs hsp B u v :=
+  (eq_bilinOfOneLeOfFinrankLtL_iff hp hs hsp B).2 <| by
+    simpa using coeFn_inclusionLp_bilinOfOneLeOfFinrankLtL hp hs hsp B.flip v u
+
+/-- At an integer order `k`, the product `bilinOfOneLeOfFinrankLtL k hp hk hkp B` is the product
+`bilinOfFinrankLtL k hp hkp` of the underlying real bilinear map. -/
+theorem bilinOfOneLeOfFinrankLtL_natCast {k : ℕ} (hp : 1 < p) (hk : 1 ≤ (k : ℝ))
+    (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{k, p}(E, F))
+    (v : H^{k, p}(E, G)) :
+    bilinOfOneLeOfFinrankLtL k hp hk hkp B u v =
+      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v :=
+  ((eq_bilinOfOneLeOfFinrankLtL_iff hp hk hkp B).2 <| by
+    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v).symm
+
+/-- The products of two orders and exponents agree: if `u₀ ∈ H^{s₀,p₀}` and `u₁ ∈ H^{s₁,p₁}` are
+the same tempered distribution, and so are `v₀` and `v₁`, then so are the products
+`bilinOfOneLeOfFinrankLtL s₀ hp₀ hs₀ hsp₀ B u₀ v₀` and
+`bilinOfOneLeOfFinrankLtL s₁ hp₁ hs₁ hsp₁ B u₁ v₁`. -/
+theorem toDistr_bilinOfOneLeOfFinrankLtL_eq_toDistr_bilinOfOneLeOfFinrankLtL {s₀ s₁ : ℝ}
+    {p₀ p₁ : ℝ≥0} [Fact (1 ≤ (p₀ : ℝ≥0∞))] [Fact (1 ≤ (p₁ : ℝ≥0∞))] (hp₀ : 1 < p₀) (hs₀ : 1 ≤ s₀)
+    (hsp₀ : (finrank ℝ E : ℝ) < s₀ * p₀) (hp₁ : 1 < p₁) (hs₁ : 1 ≤ s₁)
+    (hsp₁ : (finrank ℝ E : ℝ) < s₁ * p₁) (B : F →L[ℂ] G →L[ℂ] K) {u₀ : H^{s₀, p₀}(E, F)}
+    {u₁ : H^{s₁, p₁}(E, F)} {v₀ : H^{s₀, p₀}(E, G)} {v₁ : H^{s₁, p₁}(E, G)}
+    (hu : u₀.toDistr = u₁.toDistr) (hv : v₀.toDistr = v₁.toDistr) :
+    (bilinOfOneLeOfFinrankLtL s₀ hp₀ hs₀ hsp₀ B u₀ v₀).toDistr =
+      (bilinOfOneLeOfFinrankLtL s₁ hp₁ hs₁ hsp₁ B u₁ v₁).toDistr := by
+  rw [toDistr_eq_toDistr_iff_inclusionLp_ae_eq (zero_le_one.trans hs₀)
+    (zero_le_one.trans hs₁)] at hu hv ⊢
+  filter_upwards [coeFn_inclusionLp_bilinOfOneLeOfFinrankLtL hp₀ hs₀ hsp₀ B u₀ v₀,
+    coeFn_inclusionLp_bilinOfOneLeOfFinrankLtL hp₁ hs₁ hsp₁ B u₁ v₁, hu, hv] with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
 
 end BesselPotentialSpace
