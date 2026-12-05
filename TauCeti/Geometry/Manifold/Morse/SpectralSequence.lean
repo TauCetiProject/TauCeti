@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Homological
 public import TauCeti.Geometry.Manifold.Morse.Cell.Homology
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 
 /-!
@@ -146,7 +147,7 @@ The existence of critical-band cuts on compact manifolds,
 `TauCeti.exists_isCriticalBandCut_of_finite_image_criticalPoints` and
 `TauCeti.IsMorse.exists_isCriticalBandCut`, and their invariance under diffeomorphisms,
 `TauCeti.IsCriticalBandCut.comp_diffeomorph`, are in
-`TauCeti.Geometry.Manifold.Morse.CriticalPoints`.
+`TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band`.
 
 ## References
 
