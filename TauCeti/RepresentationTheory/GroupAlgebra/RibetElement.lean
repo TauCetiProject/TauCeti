@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Ideal
+import TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates
 
 /-!
 # Ribet's element for a matrix of tied rows
@@ -51,14 +52,15 @@ Over `R_J = O[X_j : j ∈ J]`, let `u x g` (`x ∈ Y`, `g ∈ G`) be matrices ov
 `𝒥` be an algebra and a module of families `Y → L[X_j]` such that `𝒥` is a trace ideal
 (`TauCeti.IsTraceIdeal`) for the `u x g` read over `L`.
 
-* `TauCeti.IsTraceIdeal.tieIdeal_le`: every element of the tie ideal (`TauCeti.tieIdeal`) of the
-  `U x` for `ρ₀` is an element of the left ideal spanned by the `w` whose trace families
-  `x ↦ tr U x (w g)` lie in `𝒥`, plus `r ρ₀` for some `r` in the augmentation ideal.
-* `TauCeti.exists_mem_span_forall_map_eq_sub_augmentation`: every `v ∈ R_J[G]` acts under the
-  `U x` as an element of the left ideal spanned by the `gen i - 1`, plus its augmentation; this
-  holds over any `O`-algebra in place of `R_J`.
-* `TauCeti.exists_sum_mul_eq_add_mul_of_mem_tiedRows`: so the tied rows
-  (`TauCeti.MonoidAlgebra.tiedRows`) satisfy the row hypothesis of Ribet's element.
+* `TauCeti.exists_sum_mul_eq_add_mul_of_mem_tiedRows`: the tied rows
+  (`TauCeti.MonoidAlgebra.tiedRows`) satisfy the row hypothesis of Ribet's element. This combines
+  `TauCeti.IsTraceIdeal.tieIdeal_le` (in `TauCeti.RepresentationTheory.GroupAlgebra.TraceIdeal`):
+  every element of the tie ideal (`TauCeti.tieIdeal`) of the `U x` for `ρ₀` is an element of the
+  left ideal spanned by the `w` whose trace families `x ↦ tr U x (w g)` lie in `𝒥`, plus `r ρ₀`
+  for some `r` in the augmentation ideal, with
+  `TauCeti.exists_mem_span_forall_map_eq_sub_augmentation` (in
+  `TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates`): every `v ∈ R_J[G]` acts under
+  the `U x` as an element of the left ideal spanned by the `gen i - 1`, plus its augmentation.
 * `TauCeti.exists_ribet_element_sum_of_isTraceIdeal`: suppose that on a finite `𝓧 ⊆ Y` every
   `U x` is the block sum of `ψ x` and of characters `η t` with `η t₀` trivial, and that some
   `γ x` acts on `ψ x` by a scalar `y x ∈ O` with `y x - 1` a unit and trivially on the characters.
@@ -85,9 +87,10 @@ Ribet's polynomial (`AlgHom.exists_ribet_polynomial`) for `ρ`, with the two-sid
   Astérisque **324** (2009), Chapter 1.
 
 The element of `R_J[G]` acting as `0` on the blocks and as `1` on the characters is the product,
-over `x ∈ 𝓧`, of the `(y x - 1)⁻¹ (y x - γ x)`. To apply Ribet's element over the base `R_J`, the
-algebra `S` and the module `𝒥` are viewed over `R_J`, which acts on `L[X_j]` through
-`MvPolynomial.map` (`MvPolynomial.algebraMvPolynomial`).
+over `x ∈ 𝓧`, of the `(y x - 1)⁻¹ (y x - γ x)`
+(`TauCeti.exists_forall_map_eq_zero_and_forall_map_eq_one`). To apply Ribet's element over the
+base `R_J`, the algebra `S` and the module `𝒥` are viewed over `R_J`, which acts on `L[X_j]`
+through `MvPolynomial.map` (`MvPolynomial.algebraMvPolynomial`).
 
 ## Provenance
 
@@ -96,10 +99,11 @@ The statement and the route through a representation of `S[G]` follow
 `src/New/Congruences/FirstOrder/RibetMethod.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The gluing follows
-`New.Selmer.exists_traceIdeal_multiplier_eq_sum_det`, `New.Selmer.exists_character_projector`,
-`New.Selmer.exists_mulVec_eq_add_mul_of_mem_tiedRows` and `New.Selmer.det_polyAction_rowValue`
-(file `src/New/Congruences/FirstOrder/RibetLemma.lean`), and `New.Selmer.tieIdeal_le` (file
-`src/New/Congruences/FirstOrder/RibetMatrices.lean`). Here the representations enter through
+`New.Selmer.exists_traceIdeal_multiplier_eq_sum_det` and
+`New.Selmer.exists_mulVec_eq_add_mul_of_mem_tiedRows` (file
+`src/New/Congruences/FirstOrder/RibetLemma.lean`); its steps on the generators, the characters and
+the tie ideal are in `TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates` and
+`TauCeti.RepresentationTheory.GroupAlgebra.TraceIdeal`. Here the representations enter through
 algebra maps `U x` on `R_J[G]` characterized on `G`, the gluing over a general base
 (`TauCeti.exists_ribet_element_sum_of_tied_rows_of_blocks`) is separated from the reading over
 `R_J`, and the coordinates of `u x g - 1` are used directly instead of rows over `R_J[G]`.
@@ -385,98 +389,6 @@ theorem exists_ribet_element_sum_of_tied_rows_of_blocks {r T I : Type*} [Fintype
     rw [Pi.smul_apply, hf m x, hblock]
     simp only [hchar, Algebra.smul_def, map_mul]
 
-/-! ### Generators and characters over an `O`-algebra -/
-
-section Coordinates
-
-variable {O R Y G σ ι : Type*} [CommRing O] [CommRing R] [Algebra O R] [Monoid G] [Fintype σ]
-  [DecidableEq σ] {u : Y → G → Matrix σ σ O} {U : Y → R[G] →ₐ[R] Matrix σ σ R}
-
-/-- **Coordinates in the generators.** Let `U x : R[G] → M_σR` extend the matrices `u x g` over
-`O`, and let `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`, for all
-`x`. Then every `v ∈ R[G]` acts under every `U x` as an element of the left ideal spanned by the
-`gen i - 1`, plus its augmentation. -/
-theorem exists_mem_span_forall_map_eq_sub_augmentation [Fintype ι]
-    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) {gen : ι → G}
-    {z : G → ι → O} (hz : ∀ g x, u x g - 1 = ∑ i, z g i • (u x (gen i) - 1)) (v : R[G]) :
-    ∃ v' ∈ Submodule.span R[G] (Set.range fun i ↦ single (gen i) (1 : R) - 1),
-      ∀ x, U x v' = U x v - augmentation R G v • 1 := by
-  induction v using MonoidAlgebra.induction_linear with
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add v v' hv hv' =>
-    obtain ⟨w, hw, hwv⟩ := hv
-    obtain ⟨w', hw', hwv'⟩ := hv'
-    refine ⟨w + w', add_mem hw hw', fun x ↦ ?_⟩
-    rw [map_add, hwv, hwv', map_add]
-    rw [map_add, add_smul]
-    abel
-  | single g c =>
-    refine ⟨c • ∑ i, z g i • (single (gen i) 1 - 1), Submodule.smul_of_tower_mem _ c
-      (sum_mem fun i _ ↦ Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)),
-      fun x ↦ ?_⟩
-    let Φ : Matrix σ σ O →ₐ[O] Matrix σ σ R := (IsScalarTower.toAlgHom O O R).mapMatrix
-    have hΦ (h : G) : U x (single h 1) = Φ (u x h) := by
-      rw [hU, AlgHom.mapMatrix_apply, IsScalarTower.coe_toAlgHom']
-    have hsingle : single g c = c • single g (1 : R) := by rw [smul_single', mul_one]
-    calc U x (c • ∑ i, z g i • (single (gen i) 1 - 1))
-        = c • Φ (∑ i, z g i • (u x (gen i) - 1)) := by
-          simp [map_sum, AlgHom.map_smul_of_tower, hΦ]
-      _ = U x (single g c) - augmentation _ G (single g c) • 1 := by
-          rw [← hz, map_sub, map_one, augmentation_single]
-          rw [hsingle, map_smul, hΦ, smul_sub]
-
-/-- The combinations `∑_g θ_g (u x g - 1)`, extended to `R`, are the images of one element of the
-left ideal spanned by the `gen i - 1`. -/
-private theorem exists_mem_span_forall_map_eq_linearCombination [Fintype ι]
-    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) {gen : ι → G}
-    {z : G → ι → O} (hz : ∀ g x, u x g - 1 = ∑ i, z g i • (u x (gen i) - 1)) (θ : G →₀ O) :
-    ∃ v ∈ Submodule.span R[G] (Set.range fun i ↦ single (gen i) (1 : R) - 1),
-      ∀ x, U x v = (Finsupp.linearCombination O (fun g ↦ u x g - 1) θ).map (algebraMap O R) := by
-  obtain ⟨v, hv, hUv⟩ := exists_mem_span_forall_map_eq_sub_augmentation hU hz
-    (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ)
-  refine ⟨v, hv, fun x ↦ ?_⟩
-  let Ψ : Matrix σ σ O →ₐ[O] Matrix σ σ R := (IsScalarTower.toAlgHom O O R).mapMatrix
-  have hΨ (A : Matrix σ σ O) : Ψ A = A.map (algebraMap O R) := by
-    rw [AlgHom.mapMatrix_apply, IsScalarTower.coe_toAlgHom']
-  have haug :
-      augmentation R G (Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ) = 0 := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, ← algebraMap_smul R]
-  -- Both `U x` and `Ψ` are `O`-linear, so they commute with the combination.
-  have hU' := Finsupp.apply_linearCombination O ((U x).restrictScalars O).toLinearMap
-    (fun g ↦ single g (1 : R) - 1) θ
-  have hΨ' := Finsupp.apply_linearCombination O Ψ.toLinearMap (fun g ↦ u x g - 1) θ
-  simp only [AlgHom.toLinearMap_apply, AlgHom.restrictScalars_apply, Function.comp_def, map_sub,
-    map_one] at hU' hΨ'
-  rw [hUv x, haug, zero_smul, sub_zero]
-  rw [hU', ← hΨ, hΨ']
-  simp only [hU, hΨ]
-
-/-- An element of `R[G]` that is `0` on every block `ψ x`, `x ∈ 𝓧` finite, and `1` on every
-character `η t`, when `γ x` acts on `ψ x` by a scalar `y x` with `y x - 1` a unit and trivially on
-every character: the product of the `(y x - 1)⁻¹ (y x - γ x)`. -/
-private theorem exists_forall_map_eq_zero_and_forall_map_eq_one {r T : Type*} [Fintype r]
-    [DecidableEq r] {𝓧 : Type*} [Finite 𝓧]
-    (ψ : 𝓧 → R[G] →ₐ[R] Matrix r r R) (η : T → R[G] →ₐ[R] R) (γ : 𝓧 → G) (y : 𝓧 → O)
-    (hψγ : ∀ x, ψ x (single (γ x) 1) = y x • 1) (hy : ∀ x, IsUnit (y x - 1))
-    (hηγ : ∀ x t, η t (single (γ x) 1) = 1) :
-    ∃ k : R[G], (∀ x, ψ x k = 0) ∧ ∀ t, η t k = 1 := by
-  have := Fintype.ofFinite 𝓧
-  choose c hc using fun x ↦ (hy x).exists_left_inv
-  let v (x : 𝓧) : R[G] := c x • (y x • 1 - single (γ x) 1)
-  refine ⟨(Finset.univ.toList.map v).prod, fun x ↦ ?_, fun t ↦ ?_⟩
-  · rw [map_list_prod]
-    refine List.prod_eq_zero (List.mem_map.2 ⟨v x, List.mem_map.2 ⟨x, by simp, rfl⟩, ?_⟩)
-    simp [v, hψγ, AlgHom.map_smul_of_tower]
-  · rw [map_list_prod, List.map_map]
-    refine List.prod_eq_one fun a ha ↦ ?_
-    obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha
-    calc η t (v x) = c x • (y x • (1 : R) - 1) := by
-          simp [v, hηγ, AlgHom.map_smul_of_tower]
-      _ = (c x * (y x - 1)) • 1 := by rw [mul_smul, sub_smul, one_smul]
-      _ = 1 := by rw [hc, one_smul]
-
-end Coordinates
-
 /-! ### Ribet's element for tied rows over `R_J = O[X_j]` -/
 
 section FirstOrder
@@ -487,129 +399,11 @@ variable {O L Y G J K σ ι : Type*} [CommRing O] [CommRing L] [Algebra O L] [Mo
   {τ φ : K → G} {ε : J → Polynomial O}
   {U : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] Matrix σ σ (MvPolynomial J O)}
 
-namespace IsTraceIdeal
-
-variable {u' : Y → G → Matrix σ σ L}
-
-/-- The trace families `x ↦ tr U x v`, read over `L`, that lie in a trace ideal are stable under
-multiplication by `R_J`. -/
-private theorem map_trace_smul_mem (h : IsTraceIdeal 𝒥 u' p τ φ κ ε) (c : MvPolynomial J O)
-    {v : (MvPolynomial J O)[G]}
-    (hv : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x v).trace) ∈ 𝒥) :
-    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (c • v)).trace) ∈ 𝒥 := by
-  have hcv : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (c • v)).trace) =
-      (⟨_, h.map_mem c⟩ : S) • fun x ↦ MvPolynomial.map (algebraMap O L) (U x v).trace := by
-    ext1 x
-    simp [Matrix.trace_smul, Subalgebra.smul_def]
-  rw [hcv]
-  exact 𝒥.smul_mem _ hv
-
-/-- A trace ideal contains the trace families of the `p v`, `v ∈ R_J[G]`. -/
-private theorem map_trace_p_smul_mem
-    (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
-    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O)))
-    (v : (MvPolynomial J O)[G]) :
-    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (p • v)).trace) ∈ 𝒥 := by
-  induction v using MonoidAlgebra.induction_linear with
-  | zero => simp [← Pi.zero_def]
-  | add v v' hv hv' => simpa [smul_add, ← Pi.add_def] using add_mem hv hv'
-  | single g c =>
-    have hsingle : single g c = c • single g (1 : MvPolynomial J O) := by
-      rw [smul_single', mul_one]
-    rw [hsingle, smul_comm]
-    refine h.map_trace_smul_mem c ?_
-    have hg : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (p • single g 1)).trace) =
-        fun x ↦ MvPolynomial.C (p • ((u x g).map (algebraMap O L)).trace) := by
-      ext1 x
-      rw [AlgHom.map_smul_of_tower, hU, Matrix.trace_smul, ← AddMonoidHom.map_trace,
-        ← AddMonoidHom.map_trace]
-      simp [MvPolynomial.algebraMap_eq, Algebra.smul_def]
-    rw [hg]
-    exact h.C_smul_trace_mem g
-
-/-- A trace ideal contains the trace families of the ties times the `g ∈ G`. -/
-private theorem map_trace_tie_mul_mem
-    (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
-    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O))) (k : K)
-    (g : G) :
-    (fun x ↦ MvPolynomial.map (algebraMap O L) (U x ((single (τ k) 1 - 1 -
-      (MvPolynomial.X (κ k) : MvPolynomial J O) • (Polynomial.aeval
-        (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) * (single (φ k) 1 - 1))) *
-          single g 1)).trace) ∈ 𝒥 := by
-  -- The image of the tie times `g` is that of an identity of matrices over `O`.
-  let Φ : Matrix σ σ O →ₐ[O] Matrix σ σ (MvPolynomial J O) :=
-    (IsScalarTower.toAlgHom O O (MvPolynomial J O)).mapMatrix
-  have hΦ (x : Y) (g : G) : U x (single g 1) = Φ (u x g) := by
-    rw [hU, AlgHom.mapMatrix_apply, IsScalarTower.coe_toAlgHom']
-  let Φ' : Matrix σ σ O →ₐ[O] Matrix σ σ L := (IsScalarTower.toAlgHom O O L).mapMatrix
-  have hΦ' (A : Matrix σ σ O) : A.map (algebraMap O L) = Φ' A := by
-    rw [AlgHom.mapMatrix_apply, IsScalarTower.coe_toAlgHom']
-  have haeval (x : Y) (P : Polynomial O) (h : G) :
-      U x (Polynomial.aeval (single h 1) P) = Φ (Polynomial.aeval (u x h) P) := by
-    rw [← AlgHom.restrictScalars_apply O, ← Polynomial.aeval_algHom_apply,
-      AlgHom.restrictScalars_apply, hΦ, Polynomial.aeval_algHom_apply]
-  have hcomm (x : Y) : Polynomial.aeval (u x (φ k)) ((Polynomial.X - 1) * ε (κ k)) =
-      Polynomial.aeval (u x (φ k)) (ε (κ k)) * (u x (φ k) - 1) := by
-    rw [mul_comm, Polynomial.aeval_mul, map_sub, Polynomial.aeval_X, map_one]
-  have himage (x : Y) : U x ((single (τ k) 1 - 1 - (MvPolynomial.X (κ k) : MvPolynomial J O) •
-      (Polynomial.aeval (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) *
-        (single (φ k) 1 - 1))) * single g 1) =
-      Φ ((u x (τ k) - 1) * u x g) - (MvPolynomial.X (κ k) : MvPolynomial J O) •
-        Φ (Polynomial.aeval (u x (φ k)) ((Polynomial.X - 1) * ε (κ k)) * u x g) := by
-    rw [hcomm]
-    simp only [map_mul, map_sub, map_one, map_smul, haeval, hΦ, sub_mul, smul_mul_assoc]
-  have hF_Φ (A : Matrix σ σ O) :
-      MvPolynomial.map (algebraMap O L) (Φ A).trace = MvPolynomial.C (Φ' A).trace := by
-    simp [Φ, Φ', ← AddMonoidHom.map_trace, MvPolynomial.algebraMap_eq]
-  have htie : (fun x ↦ MvPolynomial.map (algebraMap O L) (U x ((single (τ k) 1 - 1 -
-      (MvPolynomial.X (κ k) : MvPolynomial J O) • (Polynomial.aeval
-        (single (φ k) (1 : MvPolynomial J O)) (ε (κ k)) * (single (φ k) 1 - 1))) *
-          single g 1)).trace) =
-      fun x ↦ MvPolynomial.C (((u x (τ k)).map (algebraMap O L) - 1) *
-          (u x g).map (algebraMap O L)).trace -
-        MvPolynomial.X (κ k) * MvPolynomial.C ((Polynomial.aeval
-          ((u x (φ k)).map (algebraMap O L)) ((Polynomial.X - 1) * ε (κ k)) *
-            (u x g).map (algebraMap O L)).trace) := by
-    ext1 x
-    -- Read the two traces over `L`, then compare the matrices over `L`.
-    rw [himage, Matrix.trace_sub, Matrix.trace_smul, map_sub]
-    rw [smul_eq_mul, map_mul (MvPolynomial.map (algebraMap O L))]
-    rw [MvPolynomial.map_X, hF_Φ, hF_Φ]
-    simp only [hΦ', map_mul, map_sub, map_one, Polynomial.aeval_algHom_apply]
-  rw [htie]
-  exact h.tie_mem g k
-
-/-- **The tie ideal against a trace ideal.** Let `U x : R_J[G] → M_σ(R_J)` extend the matrices
-`u x g` over `O`, and let `𝒥` be a trace ideal for the `u x g` read over `L`, for `p`, the `τ k`,
-`φ k`, the indices `κ k` and the `ε j`. Then every element of the tie ideal of the `U x` for `ρ₀`
-is the sum of an element of the left ideal spanned by the `w` whose trace families
-`x ↦ tr U x (w g)`, read over `L`, lie in `𝒥` for every `g ∈ G`, and of `r ρ₀` for some `r` in the
-augmentation ideal. -/
-theorem tieIdeal_le (h : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
-    (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O (MvPolynomial J O)))
-    (ρ₀ : (MvPolynomial J O)[G]) :
-    tieIdeal U p κ τ φ ε ρ₀ ≤ Submodule.span (MvPolynomial J O)[G]
-        {w | ∀ g : G,
-          (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (w * single g 1)).trace) ∈ 𝒥} ⊔
-      Submodule.map (LinearMap.mulRight _ ρ₀)
-        (RingHom.ker (augmentation (MvPolynomial J O) G)) := by
-  refine tieIdeal_le_iff.2 ⟨fun w hw ↦ ?_, fun r _ ↦ ?_, fun k ↦ ?_, fun r hr ↦ ?_⟩
-  · refine Submodule.mem_sup_left (Submodule.subset_span fun g ↦ ?_)
-    have hw' (x : Y) : U x w = 0 := RingHom.mem_ker.1 (Submodule.mem_iInf _ |>.1 hw x)
-    simp [hw', ← Pi.zero_def]
-  · refine Submodule.mem_sup_left (Submodule.subset_span fun g ↦ ?_)
-    rw [smul_mul_assoc]
-    exact h.map_trace_p_smul_mem hU _
-  · exact Submodule.mem_sup_left (Submodule.subset_span (h.map_trace_tie_mul_mem hU k))
-  · exact Submodule.mem_sup_right ⟨r, hr, rfl⟩
-
-end IsTraceIdeal
-
 /-- **Tied rows against a trace ideal.** In the setting of `TauCeti.IsTraceIdeal.tieIdeal_le`, let
 `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`. If the row `r` is tied for the
 `gen i` and the tie ideal for `ρ₀`, then `∑ i, r i (gen i - 1)` is the sum of an element of the
-left ideal spanned by the `w` whose trace families, read over `L`, lie in `𝒥`, and of `z ρ₀` for
-some `z` in the left ideal spanned by the `gen i - 1`: the row hypothesis of
+left ideal spanned by the `w` whose trace families, read over `L`, lie in `𝒥`, and of `c ρ₀` for
+some `c` in the left ideal spanned by the `gen i - 1`: the row hypothesis of
 `TauCeti.exists_ribet_element_of_tied_rows`. -/
 theorem exists_sum_mul_eq_add_mul_of_mem_tiedRows [Fintype ι]
     (h𝒥 : IsTraceIdeal 𝒥 (fun x g ↦ (u x g).map (algebraMap O L)) p τ φ κ ε)
@@ -694,17 +488,18 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
       simp [hU, Matrix.charpoly_map, MvPolynomial.algebraMap_eq]
     rw [hcoeff]
     exact h𝒥.C_charpoly_coeff_mem g n
-  -- Tied rows give the row hypothesis of Ribet's element. Its set of `w` for `𝒥'` is the one for
-  -- `𝒥`: `𝒥'` has the members of `𝒥`, and `algebraMap R_J L[X_j]` is `MvPolynomial.map`
-  -- (`MvPolynomial.algebraMap_def`).
+  have mem_𝒥' {v : Y → MvPolynomial J L} : v ∈ 𝒥' ↔ v ∈ 𝒥 := by
+    simp only [𝒥', Submodule.mem_mk, Submodule.mem_toAddSubmonoid]
+  -- Tied rows give the row hypothesis of Ribet's element: its set of `w` for `𝒥'` is the one for
+  -- `𝒥`, by `mem_𝒥'` and `MvPolynomial.algebraMap_def`.
   have hrow {R : Matrix ι ι (MvPolynomial J O)[G]} (hR : ∀ i, R i ∈ MonoidAlgebra.tiedRows gen
       (tieIdeal U p κ τ φ ε (tiedNormalizer γ' a' c₁))) (i : ι) :
-      ∃ a ∈ Submodule.span (MvPolynomial J O)[G] {w | ∀ g : G,
-          (fun x ↦ MvPolynomial.map (algebraMap O L) (U x (w * single g 1)).trace) ∈ 𝒥},
+      ∃ a ∈ Submodule.span (MvPolynomial J O)[G] {w | ∀ g : G, (fun x ↦ algebraMap
+          (MvPolynomial J O) (MvPolynomial J L) (U x (w * single g 1)).trace) ∈ 𝒥'},
         ∃ c ∈ Submodule.span (MvPolynomial J O)[G]
           (Set.range fun i ↦ single (gen i) (1 : MvPolynomial J O) - 1),
           (R *ᵥ fun i ↦ single (gen i) 1 - 1) i = a + c * tiedNormalizer γ' a' c₁ := by
-    simpa only [mulVec, dotProduct] using
+    simpa only [mulVec, dotProduct, MvPolynomial.algebraMap_def, mem_𝒥'] using
       exists_sum_mul_eq_add_mul_of_mem_tiedRows h𝒥 hU hz (hR i)
   obtain ⟨f, hfS, hf𝒥, hf⟩ := exists_ribet_element_sum_of_tied_rows_of_blocks U S' hS' 𝒥'
     (fun i ↦ single (gen i) 1 - 1) (tiedNormalizer γ' a' c₁) ψ η hu t₀ hη₀ρ hkψ hkη hq₀ B₀
@@ -718,7 +513,7 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
     rw [hUv x, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     simp [MvPolynomial.algebraMap_eq]
   have h := hf𝒥 v hv
-  rw [hdet] at h
+  rw [mem_𝒥', hdet] at h
   exact h
 
 end FirstOrder
