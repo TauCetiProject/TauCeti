@@ -127,6 +127,24 @@ private theorem hasWeakLineDerivOn_sub_inner_sub_mul {V : Opens E} {f Df w : E �
   rw [← hbg] at hsum
   convert (hf.sub hsum).sub hcw using 1
 
+omit [mu.IsAddHaarMeasure] in
+/-- Weak integration by parts on `V` against a test function, with the integrands written as
+products: `∫_V (∂ₑφ) u = -∫_V φ u'`. -/
+private theorem setIntegral_lineDeriv_mul_eq_neg {V : Opens E} {u u' : E → ℝ} {e : E}
+    (h : HasWeakLineDerivOn mu V u u' e) (φ : 𝓓(V, ℝ)) :
+    ∫ x in V, lineDeriv ℝ (φ : E → ℝ) x e * u x ∂mu = -∫ x in V, (φ : E → ℝ) x * u' x ∂mu := by
+  have h' := h.integral_lineDeriv_smul_eq_neg_integral_smul φ
+  rw [← setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
+    ← setIntegral_smul_eq_integral_smul] at h'
+  simpa only [smul_eq_mul] using h'
+
+omit [mu.IsAddHaarMeasure] in
+/-- The integrability of the right-hand side of `setIntegral_lineDeriv_mul_eq_neg`. -/
+private theorem integrableOn_mul_of_hasWeakLineDerivOn {V : Opens E} {u u' : E → ℝ} {e : E}
+    (h : HasWeakLineDerivOn mu V u u' e) (φ : 𝓓(V, ℝ)) :
+    IntegrableOn (fun x => (φ : E → ℝ) x * u' x) V mu :=
+  (φ.integrable_smul h.locallyIntegrableOn_deriv).integrableOn
+
 /-- The row `∑ⱼ βᵢⱼ ⟪g, eⱼ⟫` of a locally Lipschitz matrix field applied to `g` has the weak
 derivative `∑ⱼ (βᵢⱼ Gⱼᵢ + ∂ᵢβᵢⱼ ⟪g, eⱼ⟫)` along `eᵢ`, when each coordinate `⟪g, eⱼ⟫` has the weak
 derivative `Gⱼᵢ` along `eᵢ`. -/
@@ -145,7 +163,7 @@ private theorem hasWeakLineDerivOn_sum_mul_inner {V : Opens E}
 `β` be a matrix of locally Lipschitz functions and let each coordinate `⟪g, eⱼ⟫` of `g` have the
 weak derivative `Gⱼᵢ` in the direction `eᵢ`. Then for every test function `φ` on `V`,
 
-`∫_V ∇φᵀ β g = -∫_V (∑ᵢⱼ (βᵢⱼ Gⱼᵢ + ∂ᵢβᵢⱼ ⟪g, eⱼ⟫)) φ`:
+`∫_V ∇φᵀ β g = -∫_V φ ∑ᵢⱼ (βᵢⱼ Gⱼᵢ + ∂ᵢβᵢⱼ ⟪g, eⱼ⟫)`:
 
 the divergence of the field `β g` is the function `∑ᵢⱼ ∂ᵢ(βᵢⱼ ⟪g, eⱼ⟫)`. -/
 private theorem setIntegral_matrixBilinearForm_gradient_eq_neg {V : Opens E}
@@ -154,36 +172,31 @@ private theorem setIntegral_matrixBilinearForm_gradient_eq_neg {V : Opens E}
     (hG : ∀ i j, HasWeakLineDerivOn mu V (fun x => ⟪g x, eb j⟫_ℝ) (G j i) (eb i))
     (φ : 𝓓(V, ℝ)) :
     ∫ x in V, matrixBilinearForm (Matrix.of fun i j => β i j x) (∇ (φ : E → ℝ) x) (g x) ∂mu =
-      -∫ x in V, (∑ i, ∑ j, (β i j x * G j i x +
-        lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) * φ x ∂mu := by
+      -∫ x in V, (φ : E → ℝ) x * ∑ i, ∑ j, (β i j x * G j i x +
+        lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ) ∂mu := by
   have hh := hasWeakLineDerivOn_sum_mul_inner hβ hG
   -- Pointwise, `∇φᵀ β g = ∑ᵢ (∂ᵢφ) hᵢ`.
   have hpt : ∀ x, matrixBilinearForm (Matrix.of fun i j => β i j x) (∇ (φ : E → ℝ) x) (g x) =
-      ∑ i, lineDeriv ℝ (φ : E → ℝ) x (eb i) • ∑ j, β i j x * ⟪g x, eb j⟫_ℝ := fun x => by
+      ∑ i, lineDeriv ℝ (φ : E → ℝ) x (eb i) * ∑ j, β i j x * ⟪g x, eb j⟫_ℝ := fun x => by
     have hφ : ∀ i, (∇ (φ : E → ℝ) x) i = lineDeriv ℝ (φ : E → ℝ) x (eb i) := fun i => by
       rw [(φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv,
         ← EuclideanSpace.inner_basisFun_real, gradient, InnerProductSpace.toDual_symm_apply]
     rw [matrixBilinearForm_apply_eq_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [smul_eq_mul, Finset.mul_sum]
+    rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [hφ, EuclideanSpace.inner_basisFun_real, Matrix.of_apply]
     ring
   simp_rw [hpt]
-  rw [integral_finsetSum _ fun i _ => (integrable_lineDeriv_smul_of_locallyIntegrableOn
-    (hh i).locallyIntegrableOn φ (eb i)).integrableOn]
-  have hS : ∀ x, (∑ i, ∑ j, (β i j x * G j i x +
-      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) * φ x = ∑ i, (∑ j, (β i j x * G j i x +
-      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) * φ x := fun x => Finset.sum_mul _ _ _
-  rw [integral_congr_ae (Filter.Eventually.of_forall hS)]
-  rw [integral_finsetSum _ fun i _ => ?_, ← Finset.sum_neg_distrib]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    rw [setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
-      (hh i).integral_lineDeriv_smul_eq_neg_integral_smul, ← setIntegral_smul_eq_integral_smul]
-    simp only [smul_eq_mul, mul_comm (φ _)]
-  · have h := (φ.integrable_smul (hh i).locallyIntegrableOn_deriv).integrableOn (s := V)
-    simp only [smul_eq_mul, mul_comm (φ _)] at h
-    exact h
+  have hS : ∀ x, (φ : E → ℝ) x * ∑ i, ∑ j, (β i j x * G j i x +
+      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ) = ∑ i, (φ : E → ℝ) x * ∑ j, (β i j x * G j i x +
+      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ) := fun x => Finset.mul_sum _ _ _
+  rw [integral_finsetSum _ fun i _ => ?_, integral_congr_ae (.of_forall hS),
+    integral_finsetSum _ fun i _ => integrableOn_mul_of_hasWeakLineDerivOn (hh i) φ,
+    ← Finset.sum_neg_distrib]
+  · exact Finset.sum_congr rfl fun i _ => setIntegral_lineDeriv_mul_eq_neg (hh i) φ
+  · exact (integrable_lineDeriv_smul_of_locallyIntegrableOn (hh i).locallyIntegrableOn φ
+      (eb i)).integrableOn
 
 omit [mu.IsAddHaarMeasure] in
 /-- **The derivative of the lower-order forcing in `L²`.** On an open set `V`, let `b` and `c` be
@@ -341,28 +354,19 @@ private theorem exists_lp_forcing_lineDeriv {V : Opens E} {e : E} {b g : E → E
   have hF := hasWeakLineDerivOn_sub_inner_sub_mul hb' hc' hf hwd fun j => hGd j e
   have hrow := hasWeakLineDerivOn_sum_mul_inner hβl hGd'
   rw [setIntegral_matrixBilinearForm_gradient_eq_neg hβl hGd' φ]
-  have h₁ : ∫ x in V, (f x - ⟪b x, g x⟫_ℝ - c x * w x) * lineDeriv ℝ (φ : E → ℝ) x e ∂mu =
-      -∫ x in V, (φ : E → ℝ) x • (Df x - ∑ j, (⟪b x, eb j⟫_ℝ * G j e x +
-          lineDeriv ℝ (fun y => ⟪b y, eb j⟫_ℝ) x e * ⟪g x, eb j⟫_ℝ) -
-          (c x * ⟪g x, e⟫_ℝ + lineDeriv ℝ c x e * w x)) ∂mu := by
-    have hc : ∀ x, (f x - ⟪b x, g x⟫_ℝ - c x * w x) * lineDeriv ℝ (φ : E → ℝ) x e =
-        lineDeriv ℝ (φ : E → ℝ) x e • (f x - ⟪b x, g x⟫_ℝ - c x * w x) := fun x => by
-      rw [smul_eq_mul, mul_comm]
-    simp only [hc]
-    rw [setIntegral_lineDeriv_smul_eq_integral_lineDeriv_smul,
-      hF.integral_lineDeriv_smul_eq_neg_integral_smul, setIntegral_smul_eq_integral_smul]
-  have hi₁ := (φ.integrable_smul hF.locallyIntegrableOn_deriv).integrableOn (s := V)
-  have hi₂ : IntegrableOn (fun x => (∑ i, ∑ j, (β i j x * G j (eb i) x +
-      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) * φ x) V mu := by
-    simp only [Finset.sum_mul]
-    refine integrable_finsetSum _ fun i _ => ?_
-    have h := (φ.integrable_smul (hrow i).locallyIntegrableOn_deriv).integrableOn (s := V)
-    simp only [smul_eq_mul, mul_comm (φ _), Finset.sum_mul] at h
-    exact h
-  rw [h₁, neg_neg, sub_neg_eq_add, ← integral_add hi₁ hi₂]
+  simp only [mul_comm _ (lineDeriv ℝ (φ : E → ℝ) _ e)]
+  rw [setIntegral_lineDeriv_mul_eq_neg hF φ]
+  have hi₂ : IntegrableOn (fun x => (φ : E → ℝ) x * ∑ i, ∑ j, (β i j x * G j (eb i) x +
+      lineDeriv ℝ (β i j) x (eb i) * ⟪g x, eb j⟫_ℝ)) V mu := by
+    simp only [Finset.mul_sum]
+    exact integrable_finsetSum _ fun i _ => by
+      simpa only [Finset.mul_sum, IntegrableOn] using
+        integrableOn_mul_of_hasWeakLineDerivOn (hrow i) φ
+  rw [neg_neg, sub_neg_eq_add,
+    ← integral_add (integrableOn_mul_of_hasWeakLineDerivOn hF φ) hi₂]
   refine integral_congr_ae ?_
   filter_upwards [hh] with x hx
-  rw [hx, Pi.add_apply, smul_eq_mul]
+  rw [hx, Pi.add_apply]
   ring
 
 /-- **The differentiated equation against test functions.** Let `B ⊆ Ω` be open, let `a` be
@@ -471,17 +475,14 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le [Decid
   obtain ⟨d, hd, hdeq⟩ := exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_sub hBΩ hV hVB ha ha₁
     hb hc hu e
   -- The weak derivatives of the data, and the bounds on the entries of `∂ₑa`.
-  have hf₁d : HasWeakLineDerivOn mu V f (fun x => ⟪W1p.gradient f₁ x, e⟫_ℝ) e := by
-    have h := ((W1p.hasWeakFDerivOn f₁).hasWeakLineDerivOn e).mono hVB'
-    simp only [innerSL_apply_apply] at h
-    exact h.congr_ae (ae_mono hrV hf₁)
+  have hf₁d : HasWeakLineDerivOn mu V f (fun x => ⟪W1p.gradient f₁ x, e⟫_ℝ) e :=
+    ((W1p.hasWeakLineDerivOn_inner_gradient f₁ e).mono hVB').congr_ae (ae_mono hrV hf₁)
   have hgf₁ := (Lp.memLp (W1p.gradient f₁)).mono_measure hrV
   have hDf : (eLpNorm (fun x => ⟪W1p.gradient f₁ x, e⟫_ℝ) 2 (mu.restrict V)).toReal ≤
       ‖e‖ * (eLpNorm (W1p.gradient f₁) 2 (mu.restrict V)).toReal :=
     hgf₁.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) e
-  have hwd : HasWeakLineDerivOn mu V (W1p.value u) (fun x => ⟪W1p.gradient u x, e⟫_ℝ) e := by
-    have h := ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn e).mono (hVB'.trans hBΩ)
-    simpa only [innerSL_apply_apply] using h
+  have hwd : HasWeakLineDerivOn mu V (W1p.value u) (fun x => ⟪W1p.gradient u x, e⟫_ℝ) e :=
+    (W1p.hasWeakLineDerivOn_inner_gradient u e).mono (hVB'.trans hBΩ)
   have hent : ∀ i j, ∀ x ∈ V, |fderiv ℝ (fun y => a y i j) x e| ≤ K * ‖e‖ := fun i j x hx => by
     have h := norm_fderiv_le_of_lipschitzOn ℝ (B.isOpen.mem_nhds (hVBs hx))
       (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j)
@@ -800,13 +801,17 @@ theorem UniformlyEllipticOn.exists_value_ae_eq_and_norm_iteratedGradient_two_le_
     ((norm_nonneg _).trans (hβ x₀ (Metric.mem_ball_self (by positivity))))
     ((abs_nonneg _).trans (hγ x₀ (Metric.mem_ball_self (by positivity)))) hβ hγ hb' hc' hf₁ hu
     hG hGd (eb l)
+  -- The norms of `f` and `u` on `B(x₀, 8 r)`, of `u` and `∇u` on `V`, the bound `S` on the second
+  -- derivatives of `u` and the bound `H` on the forcings `hₗ`.
   set Γ := (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
-  replace hΓ : Γ ≤ C₂ * (2 * r * (eLpNorm f 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal / lam +
-      (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal / (2 * r)) := hΓ
-  set H := ‖W1p.gradient f₁‖ + ((n * β + n ^ 2 * K) * (C₁ * ((eLpNorm f 2
-    (mu.restrict (Metric.ball x₀ (8 * r)))).toReal / lam + (eLpNorm (W1p.value u) 2
-      (mu.restrict (Metric.ball x₀ (8 * r)))).toReal / (2 * r) ^ 2)) +
-    (n * β' + γ + n ^ 2 * K') * Γ + γ' * (eLpNorm (W1p.value u) 2 (mu.restrict V)).toReal)
+  set F := (eLpNorm f 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal
+  set U₈ := (eLpNorm (W1p.value u) 2 (mu.restrict (Metric.ball x₀ (8 * r)))).toReal
+  set U₆ := (eLpNorm (W1p.value u) 2 (mu.restrict V)).toReal
+  set S := C₁ * (F / lam + U₈ / (2 * r) ^ 2)
+  replace hΓ : Γ ≤ C₂ * (2 * r * F / lam + U₈ / (2 * r)) := hΓ
+  have hU₆U : U₆ ≤ U₈ :=
+    Lp.toReal_eLpNorm_restrict_mono (W1p.value u) (subset_closure.trans hVB) hΩ
+  set H := ‖W1p.gradient f₁‖ + ((n * β + n ^ 2 * K) * S + (n * β' + γ + n ^ 2 * K') * Γ + γ' * U₆)
   -- The interior `H²` estimate for `dₗ` on `B(x₀, r)`, from `B(x₀, 4 r) ⊆ V`, then assemble.
   have hsecd := fun l => hball mu (H := H) (Γ := Γ) hB₁V hr h4V
     (ha.mono_set (h4V.trans (subset_closure.trans hVB)))
@@ -819,12 +824,17 @@ theorem UniformlyEllipticOn.exists_value_ae_eq_and_norm_iteratedGradient_two_le_
         (by rw [OrthonormalBasis.norm_eq_one, one_mul])))
   obtain ⟨U, hUv, hUn⟩ := exists_wkp_three_value_ae_eq_and_norm_le hB₁V
     (SetLike.coe_subset_coe.mp hVΩ) u d hd (A := C₀ * (H / lam + Γ / r ^ 2)) hsecd
+  -- `hUn` with the definition of `H` unfolded, as the arithmetic lemma expects it.
+  have hN : ‖Wkp.iteratedGradient 2 U‖ ≤ n ^ 3 * (C₀ * ((‖W1p.gradient f₁‖ +
+      ((n * β + n ^ 2 * K) * S + (n * β' + γ + n ^ 2 * K') * Γ + γ' * U₆)) / lam + Γ / r ^ 2)) :=
+    hUn
   refine ⟨U, hUv, ?_⟩
-  exact le_mul_add_div_add_div_of_le (by positivity) (le_max_right _ _) hC₀ hC₁ hC₂ ha.pos hr
-    (by positivity) ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg
-    (Lp.toReal_eLpNorm_restrict_mono (W1p.value u) (subset_closure.trans hVB) hΩ)
-    ENNReal.toReal_nonneg rfl hΓ (hMβ.trans hMl) (hMK.trans hMl) (hMγ.trans hMl)
-    (hMK'.trans hMl) (hMβ'.trans hMl) (hMγ'.trans hMl) (hUn.trans_eq (by simp only [n, H]; ring))
+  exact le_mul_add_div_add_div_of_le (hn := by positivity) (hM := le_max_right _ _) (hC₀ := hC₀)
+    (hC₁ := hC₁) (hC₂ := hC₂) (hlam := ha.pos) (hr := hr) (hA := norm_nonneg _)
+    (hF := ENNReal.toReal_nonneg) (hU := ENNReal.toReal_nonneg) (hU₆ := ENNReal.toReal_nonneg)
+    (hU₆U := hU₆U) (hΓ0 := ENNReal.toReal_nonneg) (hS := rfl) (hΓ := hΓ) (hMβ := hMβ.trans hMl)
+    (hMK := hMK.trans hMl) (hMγ := hMγ.trans hMl) (hMK' := hMK'.trans hMl)
+    (hMβ' := hMβ'.trans hMl) (hMγ' := hMγ'.trans hMl) (hN := hN)
 
 end PDE
 
