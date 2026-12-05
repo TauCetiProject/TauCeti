@@ -94,7 +94,7 @@ private theorem memLp_gradient_and_eLpNorm_le_of_forall_ball {p : ℝ≥0∞} (h
     (hu : ∀ v : W1p0 volume Omega 2, energyFormH1 a 0 0 (u : W1p volume Omega 2)
       (v : W1p volume Omega 2) = ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ)
     (hG : MemLp G p (volume.restrict Omega))
-    (hspread : ∀ x ∈ (Omega : Set E), ∀ r ∈ Ioc 0 (R₀ / 80), ∀ y ∈ ball x r, ∀ t,
+    (hspread : ∀ x ∈ (Omega : Set E), ∀ r ∈ Ioc 0 (R₀ / 80), ∀ y ∈ ball x r ∩ Omega, ∀ t,
       maximalFunction volume (fun z => ‖(Omega : Set E).indicator
         (W1p.gradient (u : W1p volume Omega 2)) z‖ₑ ^ (2 : ℝ)) y ≤ t →
       maximalFunction volume (fun z => ‖(Omega : Set E).indicator G z‖ₑ ^ (2 : ℝ)) y ≤
@@ -216,7 +216,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞
     (hG.mono_exponent hp.le) hu (hflat.mono (min_le_left _ _) le_rfl)
     (fun z ρ hρ hρR => (hosc z ρ hρ hρR).imp fun A hA =>
       ⟨hA.1, hA.2.trans (by gcongr; exact min_le_left _ _)⟩)
-    hx (by linarith [hr.2]) hy hft (hgt.trans (by gcongr; exact min_le_left _ _))
+    hx (by linarith [hr.2]) hy.1 hft (hgt.trans (by gcongr; exact min_le_left _ _))
 
 end PDE
 

@@ -391,9 +391,10 @@ private theorem measure_setOf_div_lt_maximalFunction_lt {S : Set E} {h : E → F
 /-- **The assembly of Byun and Wang.** Let `h, G` be functions on a measurable set `S`, with
 `G ∈ Lᵖ(S)`, `2 < p < ∞`, and write `f = M(‖1_S h‖²)`, `g = M(‖1_S G‖²)`. Suppose that `S` has
 density at least `c` at its points below the scale `R`, that the level sets of `f` spread at every
-ball centred in `S` of radius at most `R` (a ball containing a point with `f ≤ t` and `g ≤ κ t` is
-filled by `{f > N t}` to a fraction less than `ε`), with `θ = 4ⁿ ε c⁻¹ N^{p/2} < 1`, and that
-`∫ ‖1_S h‖² ≤ L ‖G‖²_{Lᵖ(S)}` with `η 4ⁿ L < ε μ(B(0, R))`. Then `∫_S ‖h‖ᵖ ≤ D ‖G‖ᵖ_{Lᵖ(S)}`, with
+ball centred in `S` of radius at most `R` (a ball containing a point of `S` with `f ≤ t` and
+`g ≤ κ t` is filled by `{f > N t}` to a fraction less than `ε`), with
+`θ = 4ⁿ ε c⁻¹ N^{p/2} < 1`, and that `∫ ‖1_S h‖² ≤ L ‖G‖²_{Lᵖ(S)}` with
+`η 4ⁿ L < ε μ(B(0, R))`. Then `∫_S ‖h‖ᵖ ≤ D ‖G‖ᵖ_{Lᵖ(S)}`, with
 `D` depending only on `μ S`, `p`, `N`, `θ`, `κ`, `η` and the dimension `n`. -/
 theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
     (hS : MeasurableSet S) {h : E → F} {G : E → F'} (hh : AEStronglyMeasurable h (μ.restrict S))
@@ -403,7 +404,7 @@ theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
     (hκ : κ ≠ 0) (hκ_top : κ ≠ ∞) (hη : η ≠ 0) (hη_top : η ≠ ∞) (hN_top : N ≠ ∞)
     (hL : ∫⁻ x, ‖S.indicator h x‖ₑ ^ (2 : ℝ) ∂μ ≤ L * eLpNorm G p (μ.restrict S) ^ (2 : ℝ))
     (hηL : η * (4 ^ finrank ℝ E * L) < ε * μ (ball (0 : E) R))
-    (hspread : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r, ∀ t,
+    (hspread : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r ∩ S, ∀ t,
       maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) y ≤ t →
       maximalFunction μ (fun z => ‖S.indicator G z‖ₑ ^ (2 : ℝ)) y ≤ κ * t →
       μ ({z | N * t < maximalFunction μ (fun z => ‖S.indicator h z‖ₑ ^ (2 : ℝ)) z} ∩
@@ -446,7 +447,7 @@ theorem setLIntegral_enorm_rpow_le_mul_eLpNorm_rpow_of_forall_ball {S : Set E}
     ((measure_mono inter_subset_right).trans_lt (hNt₀ ▸ measure_setOf_div_lt_maximalFunction_lt he
       hG.eLpNorm_ne_top hη hη_top hL hηL))
     fun x hx r hr y hy t hft hgt => (measure_mono (inter_subset_inter_left _
-      inter_subset_right)).trans_lt (hspread x hx r hr y hy.1 t hft
+      inter_subset_right)).trans_lt (hspread x hx r hr y hy t hft
         (by rwa [ENNReal.div_le_iff hκ hκ_top, mul_comm] at hgt))
   -- Combine with Lebesgue's differentiation theorem and the strong type maximal inequality.
   have ht₀P : t₀ ^ (P / 2) = e ^ P * ((N * η) ^ (P / 2))⁻¹ := by
