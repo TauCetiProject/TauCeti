@@ -70,6 +70,15 @@ with `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNo
 * `TauCeti.SU2.integralTopForm_coadjointOrbitForm_comp_groupLieAlgebraMap_toSO3`: the KKS area of
   the coadjoint orbit is `4π r`.
 
+## Implementation notes
+
+`coadjointOrbitSphereDiffeomorph_mk`, `coadjointOrbitSphereDiffeomorph_symm_smul` and
+`coadjointOrbitSphereDiffeomorph_smul` are deliberately not `@[simp]`. The type arguments of the
+coercion in their statements contain the coadjoint covector several times, so they have tens of
+thousands of discrimination-tree keys, and the per-module simp summary in the olean then holds a
+chain deep enough to overflow the stack of `leantar` when the build cache is packed or unpacked.
+Pass them to `simp` by name.
+
 ## References
 
 * A. A. Kirillov, *Lectures on the Orbit Method*, Graduate Studies in Mathematics 64, AMS, 2004,
@@ -138,20 +147,17 @@ theorem coe_coadjointOrbitSphereDiffeomorph :
   Diffeomorph.coe_trans _ _
 
 /-- The diffeomorphism sends the coset of `g` to the rotated point `φ(g) • x₀`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SU2) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = toSO3 g • x₀ := by
   rw [coe_coadjointOrbitSphereDiffeomorph, Function.comp_apply,
     MonoidHom.coadjointOrbitDiffeomorph_mk, _root_.TauCeti.coadjointOrbitSphereDiffeomorph_mk]
 
 /-- The inverse of the diffeomorphism sends the rotated point `φ(g) • x₀` to the coset of `g`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_symm_smul (g : SU2) :
     (coadjointOrbitSphereDiffeomorph hr x₀).symm (toSO3 g • x₀) = g := by
   rw [← coadjointOrbitSphereDiffeomorph_mk hr x₀ g, Diffeomorph.symm_apply_apply]
 
 /-- The diffeomorphism is equivariant along the double cover: it sends `g • y` to `φ(g) • Φ y`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_smul (g : SU2)
     (y : SU2 ⧸ Stab ((specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).comp dφ)) :
     coadjointOrbitSphereDiffeomorph hr x₀ (g • y) =

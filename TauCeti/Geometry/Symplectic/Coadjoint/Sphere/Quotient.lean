@@ -66,6 +66,15 @@ the coadjoint sphere of radius `r` has KKS area `4π r`, not its Euclidean area 
 * `TauCeti.integralTopForm_coadjointOrbitForm_specialOrthogonalThreeDualEquiv_smul`: the KKS area
   of the coadjoint orbit of `ν_(r x₀)` is `4π r`.
 
+## Implementation notes
+
+`coadjointOrbitSphereDiffeomorph_mk`, `coadjointOrbitSphereDiffeomorph_symm_smul` and
+`coadjointOrbitSphereDiffeomorph_smul` are deliberately not `@[simp]`. The type arguments of the
+coercion in their statements contain the coadjoint covector several times, so they have tens of
+thousands of discrimination-tree keys, and the per-module simp summary in the olean then holds a
+chain deep enough to overflow the stack of `leantar` when the build cache is packed or unpacked.
+Pass them to `simp` by name.
+
 ## References
 
 * A. A. Kirillov, *Lectures on the Orbit Method*, Graduate Studies in Mathematics 64, AMS, 2004,
@@ -238,20 +247,17 @@ def coadjointOrbitSphereDiffeomorph :
     (finrank_quotientModelSpace_stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
 
 /-- The diffeomorphism sends the coset of `g` to the rotated point `g • x₀`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SO₃) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = g • x₀ :=
   Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ _ g
 
 /-- The inverse of the diffeomorphism sends the rotated point `g • x₀` to the coset of `g`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_symm_smul (g : SO₃) :
     (coadjointOrbitSphereDiffeomorph hr x₀).symm (g • x₀) = g :=
   Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ _ g
 
 /-- The diffeomorphism is equivariant: it sends `h • y` to
 `h • coadjointOrbitSphereDiffeomorph hr x₀ y`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_smul (h : SO₃)
     (y : SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) :
     coadjointOrbitSphereDiffeomorph hr x₀ (h • y) =

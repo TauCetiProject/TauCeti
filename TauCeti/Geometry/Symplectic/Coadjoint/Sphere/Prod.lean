@@ -61,6 +61,15 @@ The symplectic part follows from the general statement for products of models of
 * `TauCeti.SU2.mpullback_coadjointOrbitSphereProdDiffeomorph_prod_smul_sphereAreaForm`: it pulls
   the product `r σ ⊕ r' σ` of the KKS forms of the spheres back to the KKS form.
 
+## Implementation notes
+
+`coadjointOrbitSphereProdDiffeomorph_mk`, `coadjointOrbitSphereProdDiffeomorph_symm_smul` and
+`coadjointOrbitSphereProdDiffeomorph_smul` are deliberately not `@[simp]`. The type arguments of the
+coercion in their statements contain the coadjoint covector several times, so they have over a
+hundred thousand discrimination-tree keys, and the per-module simp summary in the olean then holds a
+chain deep enough to overflow the stack of `leantar` when the build cache is packed or unpacked.
+Pass them to `simp` by name.
+
 ## References
 
 * A. A. Kirillov, *Lectures on the Orbit Method*, Graduate Studies in Mathematics 64, AMS, 2004,
@@ -134,7 +143,6 @@ theorem coe_coadjointOrbitSphereProdDiffeomorph :
 
 /-- The diffeomorphism sends the coset of `(g, h)` to the pair of rotated points
 `(φ(g) • x₀, φ(h) • x₀')`. -/
-@[simp]
 theorem coadjointOrbitSphereProdDiffeomorph_mk (g : SU2 × SU2) :
     coadjointOrbitSphereProdDiffeomorph hr hr' x₀ x₀' g = (toSO3 g.1 • x₀, toSO3 g.2 • x₀') := by
   rw [coe_coadjointOrbitSphereProdDiffeomorph, Function.comp_apply,
@@ -143,7 +151,6 @@ theorem coadjointOrbitSphereProdDiffeomorph_mk (g : SU2 × SU2) :
 
 /-- The inverse of the diffeomorphism sends the pair `(φ(g) • x₀, φ(h) • x₀')` to the coset of
 `(g, h)`. -/
-@[simp]
 theorem coadjointOrbitSphereProdDiffeomorph_symm_smul (g h : SU2) :
     (coadjointOrbitSphereProdDiffeomorph hr hr' x₀ x₀').symm (toSO3 g • x₀, toSO3 h • x₀') =
       ((g, h) : SU2 × SU2) := by
@@ -151,7 +158,6 @@ theorem coadjointOrbitSphereProdDiffeomorph_symm_smul (g h : SU2) :
 
 /-- **The diffeomorphism is equivariant** along the product `φ × φ` of double covers: it sends
 `(g, h) • y` to `(φ(g) • x, φ(h) • x')`, where `(x, x')` is the image of `y`. -/
-@[simp]
 theorem coadjointOrbitSphereProdDiffeomorph_smul (g : SU2 × SU2)
     (y : (SU2 × SU2) ⧸ Stab₂ ν₂[ν[r, x₀], ν[r', x₀']]) :
     coadjointOrbitSphereProdDiffeomorph hr hr' x₀ x₀' (g • y) =
