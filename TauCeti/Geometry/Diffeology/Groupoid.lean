@@ -442,12 +442,13 @@ theorem exists_linear_quotient_isInduction_of_proper_source_target [T2Space (Qui
   have hrel (v w : Bs) : orbitRel ρ.range Bs v w ↔ orbitRel (Aut x) B (ι v) (ι w) :=
     σ.orbitRel_subMulActionRange_iff hsmul v w
   let e := ι.quotientCongr hrel
+  -- The basepoint `0` of `Bs` corresponds to the basepoint `z` of `B`.
+  have hιz : ι ⟨0, h₀⟩ = z := Subtype.ext ((hι _).trans hz.symm)
   have := finite_aut_of_proper_source_target hp hs.isLocalHomeomorph x
   refine ⟨ρ, Bs, h₀, φ ∘ e, .of_surjective _ ρ.rangeRestrict_surjective, fun g ↦ ?_, B.isOpen,
     ?_, hφ.comp e.isInduction, ?_⟩
   · rw [← hker, ← Units.val_eq_one, MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply]
-  · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_mk,
-      show ι ⟨0, h₀⟩ = z from Subtype.ext ((hι _).trans hz.symm), hφx]
+  · rw [Function.comp_apply, DSmoothEquiv.quotientCongr_mk, hιz, hφx]
   · rw [range_comp, EquivLike.range_eq_univ, image_univ]
     exact hφo
 
