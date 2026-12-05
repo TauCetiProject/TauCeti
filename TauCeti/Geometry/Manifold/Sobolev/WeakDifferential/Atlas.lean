@@ -73,6 +73,45 @@ theorem chartWeakMFDeriv_apply (e : OpenPartialHomeomorph M H) (y : E) :
       (Du ((e.extend I).symm y)).comp (mfderiv 𝓘(ℝ, E) I (e.extend I).symm y) :=
   (rfl)
 
+section Algebra
+
+omit [MeasureSpace E]
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {Dv : (x : M) → TangentSpace I x →L[ℝ] F} (e : OpenPartialHomeomorph M H) (y : E)
+
+/-- The chart expression of `0` is `0`. -/
+@[simp] theorem chartWeakMFDeriv_zero :
+    chartWeakMFDeriv I e (0 : (x : M) → TangentSpace I x →L[ℝ] F) y = 0 :=
+  ContinuousLinearMap.zero_comp _
+
+/-- The chart expression preserves addition. -/
+@[simp] theorem chartWeakMFDeriv_add :
+    chartWeakMFDeriv I e (Du + Dv) y = chartWeakMFDeriv I e Du y + chartWeakMFDeriv I e Dv y :=
+  ContinuousLinearMap.add_comp ..
+
+/-- The chart expression preserves negation. -/
+@[simp] theorem chartWeakMFDeriv_neg :
+    chartWeakMFDeriv I e (-Du) y = -chartWeakMFDeriv I e Du y :=
+  ContinuousLinearMap.neg_comp ..
+
+/-- The chart expression preserves subtraction. -/
+@[simp] theorem chartWeakMFDeriv_sub :
+    chartWeakMFDeriv I e (Du - Dv) y = chartWeakMFDeriv I e Du y - chartWeakMFDeriv I e Dv y :=
+  ContinuousLinearMap.sub_comp ..
+
+/-- The chart expression preserves scalar multiplication. -/
+@[simp] theorem chartWeakMFDeriv_smul (c : ℝ) :
+    chartWeakMFDeriv I e (c • Du) y = c • chartWeakMFDeriv I e Du y :=
+  ContinuousLinearMap.smul_comp ..
+
+/-- The chart expression commutes with postcomposition by a continuous linear map `L : F → G`. -/
+@[simp] theorem chartWeakMFDeriv_clm_comp (L : F →L[ℝ] G) :
+    chartWeakMFDeriv I e (fun x ↦ L.comp (Du x)) y = L.comp (chartWeakMFDeriv I e Du y) :=
+  ContinuousLinearMap.comp_assoc ..
+
+end Algebra
+
 variable [I.Boundaryless] {e e' : OpenPartialHomeomorph M H}
 
 omit [MeasureSpace E] in
