@@ -86,8 +86,8 @@ theorem waldschmidtDerivation_rename_mul_pow (F : MvPolynomial (Fin (n + 1)) K) 
       (k : K) • (X none : MvPolynomial (Option (Fin (n + 1))) K) ^ k := by
     rw [Derivation.leibniz_pow, waldschmidtDerivation_X_none]
     cases k <;> simp [← pow_succ, Algebra.smul_def]
-  simp [Derivation.leibniz, hpow, Algebra.smul_def, smul_eq_mul, mul_add, mul_comm,
-    mul_left_comm, mul_assoc, add_comm]
+  simp [Derivation.leibniz, hpow, Algebra.smul_def]
+  ring
 
 /-- A polynomial differential operator on `G(z)Yᵏ` is the Taylor-shifted
 operator on `G`, times `Yᵏ`. -/
