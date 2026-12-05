@@ -65,6 +65,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   none modulo any multiple of `m`.
 * `ZMod.card_filter_not_self_dvd_val`: the residues whose representative the modulus does not
   divide, the base case of such a count.
+* `ZMod.card_filter_dvd_val_and_ne_zero`: the nonzero residues whose representative `k` divides.
 * `ZMod.card_filter_not_isUnit_prime_pow`: modulo a positive prime power `p ^ k`, exactly
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
@@ -213,6 +214,15 @@ theorem card_filter_not_self_dvd_val [NeZero m] : #{z : ZMod m | ¬m ∣ z.val} 
   -- the modulus divides a representative exactly when the residue vanishes
   simp only [← natCast_eq_zero_iff, natCast_zmod_val]
   rw [filter_ne', card_erase_of_mem (mem_univ 0), card_univ, ZMod.card]
+
+/-- **Counting the nonzero residues with representative divisible by `k`.** Modulo `m > 0`, these
+are the residues of the multiples `k, 2k, …` below `m`, so there are `(m - 1) / k` of them. -/
+theorem card_filter_dvd_val_and_ne_zero [NeZero m] (k : ℕ) :
+    #{z : ZMod m | k ∣ z.val ∧ z ≠ 0} = (m - 1) / k := by
+  rw [← Nat.card_multiples', Nat.succ_eq_add_one, Nat.sub_add_cancel NeZero.one_le]
+  refine card_nbij' val (↑) (fun z hz ↦ ?_) (fun i hi ↦ ?_) (fun z _ ↦ natCast_zmod_val z)
+    fun i hi ↦ val_natCast_of_lt ?_ <;>
+    simp_all [val_lt, Nat.mod_eq_of_lt, ← val_eq_zero]
 
 /-- **Counting the nonunits modulo a prime power.** Modulo a positive power `p ^ k` of a prime,
 the nonunits are the residues reducing to zero modulo `p`, so there are `p ^ (k - 1)` of them. -/

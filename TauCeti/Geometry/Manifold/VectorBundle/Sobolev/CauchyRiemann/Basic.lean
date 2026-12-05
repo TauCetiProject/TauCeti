@@ -144,6 +144,16 @@ def sobolevL : SobolevSection A μ p 1 →L[ℝ] zeroOneSobolevSections A μ p 0
         simp only [add_apply, complexAntilinearPartL_apply_I_smul,
           A.chartZeroOrder_apply_I_smul hD hy, smul_add, neg_add]
 
+/-- The realization of `D`, regarded as a Sobolev one-form, is the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevL` with leading part `∂bar`. -/
+theorem coe_sobolevL (w : SobolevSection A μ p 1) :
+    (hD.sobolevL A hDs μ p w : SobolevSection A.tangentHom μ p 0) =
+      haveI : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+      A.firstOrderSobolevL μ p complexAntilinearPartL (A.contDiffOn_chartZeroOrder_of_univ hD hDs)
+        (fun _ _ _ hy ↦ A.complexAntilinearPartL_coordChangeL_comp hy)
+        (fun _ _ _ hy ↦ A.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder hD hy) w :=
+  (rfl)
+
 /-- A real Cauchy–Riemann operator on a rank zero bundle has index zero. Its Sobolev realization
 has zero domain and codomain for every additive Haar measure and every exponent `1 ≤ p ≤ ∞`. -/
 theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0) :

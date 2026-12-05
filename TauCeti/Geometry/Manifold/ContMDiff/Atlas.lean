@@ -54,6 +54,8 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   and `OpenPartialHomeomorph.contMDiffOn_extendTrans_symm`,
   `OpenPartialHomeomorph.contMDiffAt_extendTrans_symm`: `C^n` regularity of a maximal-atlas chart
   transported by `OpenPartialHomeomorph.extendTrans` and of its inverse.
+* `OpenPartialHomeomorph.contDiffOn_comp_symm_of_contMDiffOn`: the transition map between two
+  charts with values in a normed space that are `C^n` with `C^n` inverses is `C^n`.
 * `OpenPartialHomeomorph.contMDiffAt_extend_symm`: the inverse of an extended chart `e.extend I`
   of the maximal atlas is `C^n` at every point of the interior of its target.
 * `OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset`: any open neighbourhood `U` of a
@@ -225,6 +227,23 @@ theorem contMDiffAt_extend_symm [ChartedSpace H M] {n : ℕ∞ω}
     (he : e ∈ IsManifold.maximalAtlas I n M) {y : E} (hy : (e.extend I).target ∈ 𝓝 y) :
     ContMDiffAt 𝓘(𝕜, E) I n (e.extend I).symm y :=
   (contMDiffOn_extend_symm he).contMDiffAt (e.extend_target' (I := I) ▸ hy)
+
+end OpenPartialHomeomorph
+
+namespace OpenPartialHomeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+/-- The transition map between two charts of `M` with values in a normed space `F` that are `C^n`,
+with `C^n` inverses, is `C^n`. -/
+theorem contDiffOn_comp_symm_of_contMDiffOn {e₁ e₂ : OpenPartialHomeomorph M F}
+    (h₁ : ContMDiffOn 𝓘(𝕜, F) I n e₁.symm e₁.target) (h₂ : ContMDiffOn I 𝓘(𝕜, F) n e₂ e₂.source) :
+    ContDiffOn 𝕜 n (e₂ ∘ e₁.symm) (e₁.symm ≫ₕ e₂).source := by
+  rw [trans_source, symm_source]
+  exact contMDiffOn_iff_contDiffOn.1 (h₂.comp (h₁.mono Set.inter_subset_left) fun _ hv ↦ hv.2)
 
 end OpenPartialHomeomorph
 
