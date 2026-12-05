@@ -22,7 +22,7 @@ exchanges `q` and `q⁻¹`, which is how a system at `z = ∞` is brought into t
 at `z = 0`.
 
 Reversal is an equivalence of categories, whose inverse is the reversal for `σ⁻¹`; in particular
-it is exact. It is additive and strong monoidal with identity comparison maps, and it commutes with
+it is exact. It is additive and braided monoidal with identity comparison maps, and it commutes with
 base change along a ring morphism intertwining the automorphisms. In a finite basis it sends the
 system matrix `A` to `σ⁻¹(A)⁻¹`: if `Φ` acts on coordinates by `v ↦ A⁻¹ σ(v)`, then `Φ⁻¹` acts by
 `v ↦ σ⁻¹(A) σ⁻¹(v)`.
@@ -30,7 +30,8 @@ system matrix `A` to `σ⁻¹(A)⁻¹`: if `Φ` acts on coordinates by `v ↦ A�
 ## Main definitions
 
 * `TauCeti.FrobeniusModuleCat.reverse σ`: reversal, a functor from difference modules over
-  `(R, σ)` to difference modules over `(R, σ⁻¹)`, with a `Functor.Monoidal` instance.
+  `(R, σ)` to difference modules over `(R, σ⁻¹)`, with `Functor.Monoidal` and
+  `Functor.Braided` instances.
 * `TauCeti.FrobeniusModuleCat.reverseEquivalence σ`: reversal as an equivalence, with inverse
   the reversal for `σ⁻¹`.
 * `TauCeti.FrobeniusModuleCat.reverseReverseIso`: reversing twice gives back the original module.
@@ -338,6 +339,16 @@ theorem reverse_η_hom_f :
 theorem reverse_δ_hom_f (M N : FrobeniusModuleCat (σ : R →+* R)) :
     (Functor.OplaxMonoidal.δ (reverse σ) M N).hom.f = 𝟙 (M.carrier ⊗ N.carrier) :=
   reverseμIso_inv_hom_f M N
+
+/-- Reversal is braided (symmetric) monoidal: its tensorator is the identity, and both braidings
+are the swap of the underlying tensor product. -/
+instance : (reverse σ).Braided where
+  braided M N := hom_ext <| by
+    simp only [comp_hom_f, reverse_μ_hom_f, reverse_map_hom_f, braiding_hom_hom_f]
+    -- The identities live on the carriers of tensor products of reversed modules, which agree
+    -- with `M.carrier ⊗ N.carrier` only after unfolding, so `simp` cannot apply
+    -- `Category.id_comp` and `Category.comp_id`.
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 end Monoidal
 
