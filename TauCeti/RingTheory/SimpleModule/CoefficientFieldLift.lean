@@ -58,33 +58,31 @@ theorem algebraMap_smul_of_smul {R Δ S : Type*} [CommRing R] [Monoid Δ] [AddCo
       MonoidAlgebra.of R Δ m • ((algebraMap R (MonoidAlgebra R Δ) r) • s) := by
   rw [← mul_smul, ← mul_smul, Algebra.commutes]
 
+/-- The action of a monoid-algebra module, as a ring homomorphism into the additive
+endomorphism ring: `Module.toModuleEnd` for the `ℤ`-module structure on `S`. -/
+noncomputable def monoidAlgebraEndRingHom (R Δ S : Type*) [CommRing R] [Monoid Δ]
+    [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] :
+    MonoidAlgebra R Δ →+* Module.End ℤ S :=
+  Module.toModuleEnd ℤ S
+
+@[simp]
+theorem monoidAlgebraEndRingHom_apply {R Δ S : Type*} [CommRing R] [Monoid Δ] [AddCommGroup S]
+    [Module (MonoidAlgebra R Δ) S] (a : MonoidAlgebra R Δ) (s : S) :
+    monoidAlgebraEndRingHom R Δ S a s = a • s := by
+  rw [monoidAlgebraEndRingHom, Module.toModuleEnd_apply]
+  exact DistribSMul.toLinearMap_apply ℤ S a s
+
 /-- The scalar action of the base ring on a monoid-algebra module, as a ring homomorphism
 into the additive endomorphism ring: the scalar `r` acts through `algebraMap R R[Δ] r`. -/
 noncomputable def centralScalarIntRingHom (R Δ S : Type*) [CommRing R] [Monoid Δ]
-    [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] : R →+* Module.End ℤ S where
-  toFun r := (centralScalarRingHom R (MonoidAlgebra R Δ) S r).restrictScalars ℤ
-  map_one' := by
-    ext s
-    simp only [LinearMap.restrictScalars_apply, map_one, one_apply_eq_self]
-  map_mul' := by
-    intro r₁ r₂
-    ext s
-    simp only [mul_apply_eq_comp, LinearMap.restrictScalars_apply, centralScalarRingHom_apply,
-      map_mul]
-  map_zero' := by
-    ext s
-    simp only [LinearMap.restrictScalars_apply, map_zero, LinearMap.zero_apply]
-  map_add' := by
-    intro r₁ r₂
-    ext s
-    simp only [LinearMap.add_apply, LinearMap.restrictScalars_apply, centralScalarRingHom_apply,
-      map_add]
+    [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] : R →+* Module.End ℤ S :=
+  (monoidAlgebraEndRingHom R Δ S).comp (algebraMap R (MonoidAlgebra R Δ))
 
 @[simp]
 theorem centralScalarIntRingHom_apply {R Δ S : Type*} [CommRing R] [Monoid Δ] [AddCommGroup S]
     [Module (MonoidAlgebra R Δ) S] (r : R) (s : S) :
     centralScalarIntRingHom R Δ S r s = (algebraMap R (MonoidAlgebra R Δ) r) • s :=
-  centralScalarRingHom_apply R (MonoidAlgebra R Δ) S r s
+  monoidAlgebraEndRingHom_apply _ _
 
 /-- The scalar action of the quotient `R ⧸ I` on a monoid-algebra module whose annihilator
 contains `I`: the scalar action of `R` descends along `R → R ⧸ I`. -/
@@ -109,43 +107,25 @@ theorem quotientScalarIntRingHom_apply_mk {R Δ S : Type*} [CommRing R] [Monoid 
 endomorphism. -/
 noncomputable def monoidAlgebraOfIntEnd (R Δ S : Type*) [CommRing R] [Monoid Δ]
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (m : Δ) : Module.End ℤ S :=
-  AddMonoidHom.toIntLinearMap
-    { toFun := fun s ↦ MonoidAlgebra.of R Δ m • s
-      map_zero' := smul_zero _
-      map_add' := fun _s _t ↦ smul_add _ _ _ }
+  monoidAlgebraEndRingHom R Δ S (MonoidAlgebra.of R Δ m)
 
 @[simp]
 theorem monoidAlgebraOfIntEnd_apply {R Δ S : Type*} [CommRing R] [Monoid Δ] [AddCommGroup S]
     [Module (MonoidAlgebra R Δ) S] (m : Δ) (s : S) :
-    monoidAlgebraOfIntEnd R Δ S m s = MonoidAlgebra.of R Δ m • s := by
-  simp [monoidAlgebraOfIntEnd, AddMonoidHom.coe_toIntLinearMap]
+    monoidAlgebraOfIntEnd R Δ S m s = MonoidAlgebra.of R Δ m • s :=
+  monoidAlgebraEndRingHom_apply _ _
 
 /-- The group action on a monoid-algebra module, as a monoid homomorphism into the additive
 endomorphism ring. -/
 noncomputable def monoidAlgebraOfIntMonoidHom (R Δ S : Type*) [CommRing R] [Monoid Δ]
-    [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] : Δ →* Module.End ℤ S where
-  toFun := monoidAlgebraOfIntEnd R Δ S
-  map_one' := by
-    ext s
-    -- Definitional: unfold the group-action endomorphism at `1` and the identity
-    -- endomorphism, neither of which a rewrite exposes.
-    change monoidAlgebraOfIntEnd R Δ S 1 s = (1 : Module.End ℤ S) s
-    rw [monoidAlgebraOfIntEnd_apply, map_one, one_smul, one_apply_eq_self]
-  map_mul' := by
-    intro a b
-    ext s
-    -- Definitional: unfold the group-action endomorphism at `a * b` and multiplication
-    -- in `Module.End ℤ S`, neither of which a rewrite exposes.
-    change monoidAlgebraOfIntEnd R Δ S (a * b) s =
-      (monoidAlgebraOfIntEnd R Δ S a * monoidAlgebraOfIntEnd R Δ S b) s
-    rw [mul_apply_eq_comp, monoidAlgebraOfIntEnd_apply, monoidAlgebraOfIntEnd_apply,
-      monoidAlgebraOfIntEnd_apply, map_mul, mul_smul]
+    [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] : Δ →* Module.End ℤ S :=
+  (monoidAlgebraEndRingHom R Δ S).toMonoidHom.comp (MonoidAlgebra.of R Δ)
 
 @[simp]
 theorem monoidAlgebraOfIntMonoidHom_apply {R Δ S : Type*} [CommRing R] [Monoid Δ]
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] (m : Δ) (s : S) :
     monoidAlgebraOfIntMonoidHom R Δ S m s = MonoidAlgebra.of R Δ m • s :=
-  monoidAlgebraOfIntEnd_apply m s
+  monoidAlgebraEndRingHom_apply _ _
 
 /-- The scalar action of `R ⧸ I` commutes with the group action on `S`. -/
 theorem commute_quotientScalarIntRingHom_of {R Δ S : Type*} [CommRing R] [Monoid Δ]
@@ -231,50 +211,45 @@ theorem coefficientFieldLift_smul_algebraMap_mk {R Δ S : Type*} [CommRing R] [M
   coefficientFieldLiftHom_algebraMap_apply I hann r s
 
 /-- **Simplicity of the lifted module.** With the `(R ⧸ I)[Δ]`-module structure lifted along
-`R → R ⧸ I`, a simple `R[Δ]`-module is still simple: every submodule for the lifted action is
-already a submodule for the original action, since the lifted action of the group elements
-and of the scalars agrees with the original one. -/
+`R → R ⧸ I`, a simple `R[Δ]`-module is still simple: the identity map is semilinear along
+`MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)`, since the lifted action of the group
+elements and of the scalars agrees with the original one, so simplicity transfers along it
+by `LinearMap.isSimpleModule_iff_of_bijective`. -/
 theorem isSimpleModule_monoidAlgebraQuotient {R Δ S : Type*} [CommRing R] [Monoid Δ]
     [AddCommGroup S] [Module (MonoidAlgebra R Δ) S] [IsSimpleModule (MonoidAlgebra R Δ) S]
     (I : Ideal R) (hann : ∀ r ∈ I, ∀ s : S, (algebraMap R (MonoidAlgebra R Δ) r) • s = 0) :
     letI := Module.compHom S (coefficientFieldLiftHom R Δ S I hann)
     IsSimpleModule (MonoidAlgebra (R ⧸ I) Δ) S := by
   let := Module.compHom S (coefficientFieldLiftHom R Δ S I hann)
-  have key : ∀ N : Submodule (MonoidAlgebra (R ⧸ I) Δ) S, N = ⊥ ∨ N = ⊤ := by
-    intro N
-    -- The carrier of `N`, with the original action, is a submodule over `R[Δ]`.
-    let N' : Submodule (MonoidAlgebra R Δ) S :=
-      { carrier := N
-        add_mem' := N.add_mem
-        zero_mem' := N.zero_mem
-        smul_mem' := by
-          intro a s hs
-          induction a using MonoidAlgebra.induction_on with
-          | of m =>
-            rw [← coefficientFieldLift_smul_of I hann m s]
-            exact N.smul_mem _ hs
-          | add x y hx hy => rw [add_smul]; exact N.add_mem hx hy
-          | smul r x hx =>
-            rw [Algebra.smul_def, mul_smul,
-              ← coefficientFieldLift_smul_algebraMap_mk I hann r (x • s)]
-            exact N.smul_mem _ hx }
-    have hc : ∀ s : S, s ∈ N' ↔ s ∈ N := fun s ↦ Iff.rfl
-    rcases eq_bot_or_eq_top N' with h | h
-    · left
-      apply Submodule.ext
-      intro s
-      rw [← hc s, h]
-      simp [Submodule.mem_bot]
-    · right
-      apply Submodule.ext
-      intro s
-      rw [← hc s, h]
-      simp [Submodule.mem_top]
-  exact { toIsSimpleOrder :=
-    { eq_bot_or_eq_top := key,
-      exists_pair_ne :=
-        (Iff.mpr (Submodule.nontrivial_iff (MonoidAlgebra (R ⧸ I) Δ))
-          (IsSimpleModule.nontrivial (MonoidAlgebra R Δ) S)).exists_pair_ne } }
+  have hσ : RingHomSurjective (MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)) :=
+    ⟨by
+      rw [MonoidAlgebra.coe_mapRingHom]
+      exact MonoidAlgebra.map_surjective _ Ideal.Quotient.mk_surjective⟩
+  -- The identity is a semilinear map along `R[Δ] → (R ⧸ I)[Δ]`: the lifted action of every
+  -- generator of `R[Δ]` agrees with the original action.
+  have compat : ∀ (a : MonoidAlgebra R Δ) (s : S),
+      a • s = (MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)) a • s := by
+    intro a s
+    induction a using MonoidAlgebra.induction_on with
+    | of m =>
+      have h1 : (MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I)) (MonoidAlgebra.of R Δ m)
+          = MonoidAlgebra.of (R ⧸ I) Δ m := by
+        rw [MonoidAlgebra.of_apply, MonoidAlgebra.of_apply, MonoidAlgebra.mapRingHom_single,
+          map_one]
+      rw [h1, coefficientFieldLift_smul_of]
+    | add x y hx hy => rw [map_add, add_smul, add_smul, hx, hy]
+    | smul r x hx =>
+      have h2 : (MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I))
+          (algebraMap R (MonoidAlgebra R Δ) r)
+          = algebraMap (R ⧸ I) (MonoidAlgebra (R ⧸ I) Δ) (Ideal.Quotient.mk I r) := by
+        have h := RingHom.congr_fun (MonoidAlgebra.mapRingHom_comp_algebraMap
+          (M := Δ) (Ideal.Quotient.mk I)) r
+        simpa only [RingHom.comp_apply] using h
+      rw [Algebra.smul_def, map_mul, h2, mul_smul, mul_smul, hx,
+        coefficientFieldLift_smul_algebraMap_mk]
+  exact (LinearMap.isSimpleModule_iff_of_bijective
+    (σ := MonoidAlgebra.mapRingHom Δ (Ideal.Quotient.mk I))
+    ⟨⟨id, fun _ _ ↦ rfl⟩, fun a s ↦ compat a s⟩ Function.bijective_id).mp inferInstance
 
 /-- **The coefficient field of a finite simple monoid-algebra module, with the lifted
 action.** Let `S` be a finite simple module over the monoid algebra `R[Δ]`, killed by a prime
