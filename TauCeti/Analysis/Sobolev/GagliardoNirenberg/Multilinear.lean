@@ -112,8 +112,9 @@ theorem eLpNorm_apply_le_mul_prod_erase (B : ContinuousMultilinearMap 𝕜 F G)
   calc ‖B fun l ↦ w l x‖ₑ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, ‖w l x‖ₑ) := by
         rw [Finset.mul_prod_erase _ (fun l ↦ ‖w l x‖ₑ) (Finset.mem_univ l₀)]
         exact B.le_opENorm _
-    _ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) :=
-        mul_le_mul' le_rfl (mul_le_mul' le_rfl (Finset.prod_le_prod fun l _ ↦ hx l))
+    _ ≤ ‖B‖ₑ * (‖w l₀ x‖ₑ * ∏ l ∈ Finset.univ.erase l₀, eLpNorm (w l) ∞ μ) := by
+        gcongr with l
+        exact hx l
     _ = _ := by ring
 
 end ContinuousMultilinearMap
@@ -137,12 +138,12 @@ private theorem leibniz_term_le {k a i : ℕ} (hai : a ≤ i) (hik : i ≤ k)
   rw [Nat.add_sub_cancel' hai] at hint
   calc N * c * L₁ * L₂
       ≤ 1 * c * (C₀ * β * X ^ (1 - (a : ℝ) / k) * Y ^ ((a : ℝ) / k)) *
-          (C₁ * A ^ (1 - ((i - a : ℕ) : ℝ) / k) * D ^ (((i - a : ℕ) : ℝ) / k)) :=
-        mul_le_mul' (mul_le_mul' (mul_le_mul' hN le_rfl) (h₁.trans
-          (mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl hβ) le_rfl) le_rfl))) h₂
+          (C₁ * A ^ (1 - ((i - a : ℕ) : ℝ) / k) * D ^ (((i - a : ℕ) : ℝ) / k)) := by
+        gcongr
+        exact h₁.trans (by gcongr)
     _ = c * C₀ * C₁ * (β * (X ^ (1 - (a : ℝ) / k) * Y ^ ((a : ℝ) / k) *
           (A ^ (1 - ((i - a : ℕ) : ℝ) / k) * D ^ (((i - a : ℕ) : ℝ) / k)))) := by ring
-    _ ≤ _ := mul_le_mul' le_rfl (mul_le_mul' le_rfl hint)
+    _ ≤ _ := by gcongr c * C₀ * C₁ * (β * ?_)
 
 /-- Summing the bounds of the Leibniz terms of order `i ≤ k` against the constant obtained by
 summing the coefficients over all orders `j ≤ k`. -/
@@ -152,9 +153,10 @@ private theorem sum_range_le_sum_range_mul {i k : ℕ} (hik : i ≤ k) (c : ℕ 
       ((∑ j ∈ Finset.range (k + 1), ∑ a ∈ Finset.range (j + 1), c j a : ℝ≥0) : ℝ≥0∞) * Z := by
   refine (Finset.sum_le_sum h).trans ?_
   rw [← Finset.sum_mul, ← ENNReal.ofNNReal_finsetSum]
-  exact mul_le_mul' (ENNReal.coe_le_coe.2 (Finset.single_le_sum
+  gcongr ?_ * Z
+  exact ENNReal.coe_le_coe.2 (Finset.single_le_sum
     (f := fun j ↦ ∑ a ∈ Finset.range (j + 1), c j a) (fun _ _ ↦ zero_le)
-    (Finset.mem_range.2 (Nat.lt_succ_of_le hik)))) le_rfl
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hik)))
 
 /-- The multilinear Gagliardo–Nirenberg bound with constant `C` for maps with arguments in the
 `F l` and target spaces in the universe `max u v`, with the exponent `(i / (k p))⁻¹` of `Dⁱ`. -/
@@ -178,14 +180,17 @@ private theorem multilinearGNBound_zero (p : ℝ≥0∞) (k : ℕ) (F : Fin 0 �
   have hconst : (fun x ↦ B fun l ↦ w l x) = fun _ ↦ B fun l ↦ l.elim0 := by
     funext x
     congr 1
-    funext l
-    exact l.elim0
+    exact Subsingleton.elim _ _
   rw [hconst]
   rcases eq_or_ne i 0 with rfl | hi0
   · have hB : ‖B fun l ↦ l.elim0‖ₑ ≤ ‖B‖ₑ :=
       eNorm_le_iff_norm_le.2 ((B.le_opNorm _).trans_eq (by simp))
-    simpa [eLpNorm_iteratedFDeriv_zero, eLpNorm_const _ ENNReal.top_ne_zero (NeZero.ne μ)]
-      using hB
+    have hq : ((0 : ℕ) * p⁻¹ / k : ℝ≥0∞)⁻¹ = ∞ := by
+      rw [Nat.cast_zero, zero_mul, ENNReal.zero_div, ENNReal.inv_zero]
+    rw [eLpNorm_iteratedFDeriv_zero, hq, eLpNorm_exponent_top aestronglyMeasurable_const,
+      eLpNormEssSup_const _ (NeZero.ne μ), Fin.prod_univ_zero, Nat.cast_zero, zero_div, sub_zero,
+      ENNReal.rpow_one, ENNReal.rpow_zero, ENNReal.coe_one, one_mul, mul_one, mul_one]
+    exact hB
   · rw [iteratedFDeriv_const_of_ne hi0]
     exact (eLpNorm_zero (ε := ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) G)).trans_le zero_le
 
@@ -325,9 +330,10 @@ theorem exists_eLpNorm_iteratedFDeriv_multilinear_le {p : ℝ≥0∞} (hp : 2 �
     set l₀ : Fin r := ⟨0, Nat.pos_of_ne_zero hr⟩
     simp only [eLpNorm_iteratedFDeriv_zero, ENNReal.coe_one, one_mul]
     exact (B.eLpNorm_apply_le_mul_prod_erase
-      (continuous_pi fun l ↦ (hw l).continuous).aestronglyMeasurable p l₀).trans
-      (mul_le_mul' le_rfl (Finset.single_le_sum (f := fun l ↦ eLpNorm (w l) p μ *
-        ∏ l' ∈ Finset.univ.erase l, eLpNorm (w l') ∞ μ) (fun _ _ ↦ zero_le) (Finset.mem_univ l₀)))
+      (continuous_pi fun l ↦ (hw l).continuous).aestronglyMeasurable p l₀).trans (by
+        gcongr
+        exact Finset.single_le_sum (f := fun l ↦ eLpNorm (w l) p μ *
+          ∏ l' ∈ Finset.univ.erase l, eLpNorm (w l') ∞ μ) (fun _ _ ↦ zero_le) (Finset.mem_univ l₀))
   obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_multilinear_le_rpow (μ := μ) (F := F) (G := G)
     hp hp' hk le_rfl rfl
   refine ⟨C, fun B w hw hc ↦ (hC B w hw hc).trans_eq ?_⟩

@@ -710,9 +710,10 @@ theorem rpow_mul_rpow_mul_rpow_mul_rpow_le {k a b : ℕ} (hab : a + b ≤ k) (X 
         rw [ENNReal.mul_rpow_of_nonneg _ _ hs, ENNReal.mul_rpow_of_nonneg _ _ hα,
           ENNReal.mul_rpow_of_nonneg _ _ hβ]
         ring
-    _ ≤ (A * X) ^ s * ((A * Y + D * X) ^ ((a : ℝ) / k) * (A * Y + D * X) ^ ((b : ℝ) / k)) :=
-        mul_le_mul' le_rfl (mul_le_mul' (ENNReal.rpow_le_rpow le_self_add hα)
-          (ENNReal.rpow_le_rpow le_add_self hβ))
+    _ ≤ (A * X) ^ s * ((A * Y + D * X) ^ ((a : ℝ) / k) * (A * Y + D * X) ^ ((b : ℝ) / k)) := by
+        gcongr
+        · exact le_self_add
+        · exact le_add_self
 
 /-- **The Moser product estimate.** For `2 ≤ p < ∞`, every order `k` and every continuous bilinear
 map `B`, the `k`-th derivative of `x ↦ B (u x) (v x)` is controlled in `L^p` by the endpoint
