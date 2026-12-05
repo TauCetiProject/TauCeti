@@ -179,7 +179,7 @@ theorem detLineEndEquiv_eq_inv_det_mul (hT : Function.Bijective T) (x : T.detLin
       TauCeti.ExteriorAlgebra.ιMulti_comp_cast, ← Function.comp_assoc,
       TauCeti.ExteriorAlgebra.ιMulti_comp_cast])
     φ (ξ := ξ) (TauCeti.detLineEquivOfFinrankEqZero_ιMulti hcoker _)
-  simp only [φ, LinearEquiv.coe_coe, Module.Basis.exteriorPowerTopEquiv_apply_ιMulti,
+  simp only [φ, LinearEquiv.coe_toLinearMap, Module.Basis.exteriorPowerTopEquiv_apply_ιMulti,
     Module.Basis.det_comp, Module.Basis.det_self, mul_one] at key
   have hbij : T.detLineEquivOfBijective hT (exteriorPower.ιMulti K _ u ⊗ₜ ξ) = 1 :=
     (detLineEquivOfBijective_tmul_ιMulti hT u ξ ((range T).mkQ ∘ z)).trans

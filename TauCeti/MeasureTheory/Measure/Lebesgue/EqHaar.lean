@@ -60,6 +60,10 @@ the elementary estimate converting coverings by sets of small diameter into meas
 Combined with the diameter bound for Lipschitz images, it bounds the measure of the closure of
 the image of a set under a Lipschitz map.
 
+In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
+radius `r` about any point tends to `∞` as `r → ∞`
+(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`).
+
 An element of finite order acting linearly on a finite-dimensional real space preserves every
 additive Haar measure, because its determinant has finite order and so absolute value one
 (`MeasureTheory.Measure.addHaar_preimage_smul_of_isOfFinOrder`). Hence a finite group acting
@@ -106,10 +110,11 @@ theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} 
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
   let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
   have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
-    rw [LinearMap.det_restrictScalars_eq_normSq, LinearMap.det_toLin', Complex.normSq_eq_norm_sq]
+    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      Complex.normSq_eq_norm_sq]
   have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
     funext x
-    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply]
+    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   rw [h_mulVec]
   simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
 
@@ -274,6 +279,26 @@ theorem addHaar_closure_le_mul_ediam_pow (μ : Measure E) [μ.IsAddHaarMeasure] 
 
 end Diameter
 
+section BallAtTop
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+
+open Filter Topology in
+/-- In a nontrivial finite-dimensional real normed space, the additive Haar measure `μ (ball x r)`
+of a ball tends to `∞` as its radius `r` tends to `∞`. -/
+theorem tendsto_addHaar_ball_atTop (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) :
+    Tendsto (fun r : ℝ ↦ μ (ball x r)) atTop (𝓝 ∞) := by
+  have h₁ : Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ Module.finrank ℝ E)) atTop (𝓝 ∞) :=
+    ENNReal.tendsto_ofReal_atTop.comp (tendsto_pow_atTop Module.finrank_pos.ne')
+  have h₂ := ENNReal.Tendsto.mul_const h₁ (b := μ (ball 0 1)) (Or.inl ENNReal.top_ne_zero)
+  rw [ENNReal.top_mul (measure_ball_pos μ 0 one_pos).ne'] at h₂
+  refine h₂.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with r hr
+  rw [addHaar_ball_of_pos _ _ hr]
+
+end BallAtTop
+
 section FiniteOrder
 
 variable {G E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -398,8 +423,9 @@ theorem volume_setOf_forall_abs_mulVec_le (A : Matrix ι ι ℝ) (hA : A.det ≠
   have hS : {x : ι → ℝ | ∀ i, |(A *ᵥ x) i| ≤ a i} = toLin' A ⁻¹' Icc (-a) a := by
     ext x
     simp [abs_le, Pi.le_def, forall_and]
-  rw [hS, Measure.addHaar_preimage_linearMap _ (by rwa [LinearMap.det_toLin']),
-    LinearMap.det_toLin', Real.volume_Icc_pi]
+  rw [hS,
+    Measure.addHaar_preimage_linearMap _ (by rwa [Matrix.toLin'_apply', Matrix.det_mulVecLin]),
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, Real.volume_Icc_pi]
   simp_rw [Pi.neg_apply, sub_neg_eq_add, ← two_mul]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ mul_nonneg zero_le_two (ha i),
     ← ENNReal.ofReal_mul (abs_nonneg _), abs_inv, Finset.prod_mul_distrib, Finset.prod_const,

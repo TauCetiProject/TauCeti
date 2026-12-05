@@ -190,22 +190,6 @@ theorem exists_disc_subset {x : ℂ} {V : Set ℂ} (hV : V ∈ 𝓝 x) :
   push_cast at hw
   linarith
 
-/-- The rational interval `[a - s, a + s]`. -/
-private def symmInterval (a s : ℚ) (hs : 0 < s) : NonemptyInterval ℚ :=
-  ⟨(a - s, a + s), by dsimp only; linarith⟩
-
-private theorem mem_Icc_symmInterval_iff {a s : ℚ} (hs : 0 < s) {t : ℝ} :
-    t ∈ Set.Icc ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| ≤ s := by
-  simp only [symmInterval, Set.mem_Icc, abs_sub_le_iff]
-  push_cast
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
-private theorem mem_Ioo_symmInterval_iff {a s : ℚ} (hs : 0 < s) {t : ℝ} :
-    t ∈ Set.Ioo ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| < s := by
-  simp only [symmInterval, Set.mem_Ioo, abs_sub_lt_iff]
-  push_cast
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
-
 /-- Every neighbourhood of `x` contains a rectangle with rational sides containing `x` in its
 interior. -/
 theorem exists_box_subset {x : ℂ} {V : Set ℂ} (hV : V ∈ 𝓝 x) :
@@ -213,8 +197,8 @@ theorem exists_box_subset {x : ℂ} {V : Set ℂ} (hV : V ∈ 𝓝 x) :
       x.im ∈ Set.Ioo (J.fst : ℝ) J.snd ∧ (box R J).toSet ⊆ V := by
   obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.mp hV
   obtain ⟨a, b, s, hs, hsε, ha, hb⟩ := exists_rat_approx x hε
-  refine ⟨symmInterval a s hs, symmInterval b s hs, (mem_Ioo_symmInterval_iff hs).2 ha,
-    (mem_Ioo_symmInterval_iff hs).2 hb, fun w hw => hεV ?_⟩
+  refine ⟨symmInterval a s hs.le, symmInterval b s hs.le, (mem_Ioo_symmInterval_iff hs.le).2 ha,
+    (mem_Ioo_symmInterval_iff hs.le).2 hb, fun w hw => hεV ?_⟩
   rw [mem_toSet_box, mem_Icc_symmInterval_iff, mem_Icc_symmInterval_iff] at hw
   rw [mem_ball, Complex.dist_eq]
   have := norm_le_abs_re_add_abs_im (w - x)

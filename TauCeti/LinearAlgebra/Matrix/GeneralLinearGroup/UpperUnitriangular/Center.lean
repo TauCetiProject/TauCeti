@@ -104,12 +104,13 @@ theorem mem_center_iff {z : upperUnitriangularGroup (Fin (n + 1)) R} :
     exact ext fun i j hij ↦ absurd hij (by rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]; simp)
   obtain ⟨t, hZ⟩ : ∃ t : R, ((z : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) =
       1 + single 0 (Fin.last n) t :=
-    ⟨_, (isUpperUnitriangular z).eq_one_add_single_zero_last hn hz⟩
+    ⟨_, (isUpperUnitriangular z).eq_one_add_single (Fin.ne_of_val_ne hn.ne) hz⟩
   apply Subtype.ext
   apply Units.ext
   -- Reduce to the matrix identity `g (1 + t E₀ₙ) = (1 + t E₀ₙ) g`.
   rw [coe_mul, coe_mul, hZ, Matrix.mul_add, Matrix.add_mul,
-    (isUpperUnitriangular g).mul_single_zero_last, (isUpperUnitriangular g).single_zero_last_mul,
+    (isUpperUnitriangular g).mul_single_of_isBot (fun _ ↦ Fin.zero_le _),
+    (isUpperUnitriangular g).single_mul_of_isTop Fin.le_last,
     Matrix.mul_one, Matrix.one_mul]
 
 /-- The centre of `Uₙ₊₁(R)` is the corner subgroup, the term `superdiagonalSubgroup n` of the
@@ -148,7 +149,8 @@ theorem dotProduct_sub_one_mulVec_of_mem_center (hn : 0 < n)
     u ⬝ᵥ ((((M : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) - 1) *ᵥ v) =
       u 0 * ((M : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) 0 (Fin.last n) *
         v (Fin.last n) := by
-  conv_lhs => rw [(isUpperUnitriangular M).eq_one_add_single_zero_last hn (mem_center_iff.1 hM)]
+  conv_lhs =>
+    rw [(isUpperUnitriangular M).eq_one_add_single (Fin.ne_of_val_ne hn.ne) (mem_center_iff.1 hM)]
   rw [add_sub_cancel_left, single_mulVec]
   simp [dotProduct, Function.update_apply, mul_assoc]
 
@@ -175,10 +177,10 @@ theorem mk_eq_mk_iff {u v : upperUnitriangularGroup (Fin (n + 1)) R} :
     obtain ⟨t, hZ⟩ : ∃ t : R, (((u⁻¹ * v : upperUnitriangularGroup (Fin (n + 1)) R) :
         GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) =
           1 + single 0 (Fin.last n) t :=
-      ⟨_, (isUpperUnitriangular _).eq_one_add_single_zero_last hn (mem_center_iff.1 hz)⟩
+      ⟨_, (isUpperUnitriangular _).eq_one_add_single (Fin.ne_of_val_ne hn.ne) (mem_center_iff.1 hz)⟩
     have hv : v = u * (u⁻¹ * v) := (mul_inv_cancel_left u v).symm
     rw [hv, coe_mul, hZ, Matrix.mul_add, Matrix.mul_one,
-      (isUpperUnitriangular u).mul_single_zero_last, Matrix.add_apply,
+      (isUpperUnitriangular u).mul_single_of_isBot (fun _ ↦ Fin.zero_le _), Matrix.add_apply,
       single_zero_last_apply_of_not hc, add_zero]
   · -- `v = u e₀ₙ(t)` with `t` the difference of the corner entries, and `e₀ₙ(t)` is central.
     intro h
@@ -192,7 +194,7 @@ theorem mk_eq_mk_iff {u v : upperUnitriangularGroup (Fin (n + 1)) R} :
     have hvw : v = u * transvection h0l t := by
       refine ext fun i j hij ↦ ?_
       rw [coe_mul, hw, Matrix.mul_add, Matrix.mul_one,
-        (isUpperUnitriangular u).mul_single_zero_last, Matrix.add_apply]
+        (isUpperUnitriangular u).mul_single_of_isBot (fun _ ↦ Fin.zero_le _), Matrix.add_apply]
       by_cases hc : i = 0 ∧ j = Fin.last n
       · obtain ⟨rfl, rfl⟩ := hc
         rw [Matrix.single_apply_same, add_sub_cancel]

@@ -25,6 +25,8 @@ to reduce divergence-form operators to symmetric coefficients.
   (`_zero`, `_add`, `_smul`, `_neg`, `_sum`), transpose-invariant (`_transpose`) and commuting
   with congruences `A ↦ O A Oᵀ` (`_mul_mul_transpose`). `S` and `tr (Sᵀ S)` vanish iff `Aᵀ = -A`
   (`_eq_zero_iff`, `TauCeti.PDE.trace_transpose_coefficientSymmetricPart_mul_self_eq_zero_iff`).
+* `TauCeti.PDE.dotProduct_coefficientSymmetricPart_mulVec`: `S` has the same quadratic form
+  `ξ ⬝ᵥ (A *ᵥ ξ)` as `A`.
 -/
 
 public section
@@ -69,6 +71,15 @@ lemma coefficientSymmetricPart_eq_self_of_isSymm {A : Matrix n n ℝ} (hA : A.Is
   rw [coefficientSymmetricPart_apply, hA.apply i j]
   ring
 
+/-- The symmetric part has the same quadratic form `ξ ⬝ᵥ (A *ᵥ ξ)` as the original coefficient
+matrix. -/
+@[simp]
+lemma dotProduct_coefficientSymmetricPart_mulVec [Fintype n] (A : Matrix n n ℝ) (ξ : n → ℝ) :
+    ξ ⬝ᵥ (coefficientSymmetricPart A *ᵥ ξ) = ξ ⬝ᵥ (A *ᵥ ξ) := by
+  rw [coefficientSymmetricPart_def, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add,
+    dotProduct_transpose_mulVec, smul_eq_mul]
+  ring
+
 /-- Subtracting its symmetric part from a coefficient matrix leaves an antisymmetric matrix. -/
 lemma transpose_sub_coefficientSymmetricPart_eq_neg (A : Matrix n n ℝ) :
     (A - coefficientSymmetricPart A)ᵀ = -(A - coefficientSymmetricPart A) := by
@@ -97,6 +108,10 @@ lemma coefficientSymmetricPart_smul (c : ℝ) (A : Matrix n n ℝ) :
 lemma coefficientSymmetricPart_neg (A : Matrix n n ℝ) :
     coefficientSymmetricPart (-A) = -coefficientSymmetricPart A := by
   rw [← neg_one_smul ℝ A, coefficientSymmetricPart_smul, neg_one_smul]
+
+lemma coefficientSymmetricPart_sub (A B : Matrix n n ℝ) :
+    coefficientSymmetricPart (A - B) = coefficientSymmetricPart A - coefficientSymmetricPart B := by
+  rw [sub_eq_add_neg, coefficientSymmetricPart_add, coefficientSymmetricPart_neg, sub_eq_add_neg]
 
 lemma coefficientSymmetricPart_sum {ι : Type*} (s : Finset ι) (A : ι → Matrix n n ℝ) :
     coefficientSymmetricPart (∑ a ∈ s, A a) = ∑ a ∈ s, coefficientSymmetricPart (A a) :=

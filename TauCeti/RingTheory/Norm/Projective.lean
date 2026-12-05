@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 -- `baseChangeTowerAlgEquiv` and its comparison with `rTensor` are used only in the proof of
 -- `Algebra.projectiveNorm_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The norm of a finite locally free algebra
@@ -109,6 +110,15 @@ theorem isUnit_projectiveNorm_iff {x : S} : IsUnit (projectiveNorm R x) ↔ IsUn
   rw [projectiveNorm_apply, ← LinearMap.isUnit_iff_isUnit_projectiveDet, lmul_isUnit_iff]
 
 end Projective
+
+/-- Over a finite projective commutative algebra, the norm is a nonzerodivisor exactly
+when its source element is a nonzerodivisor. -/
+theorem projectiveNorm_mem_nonZeroDivisors_iff (R : Type*) {A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [Module.Finite R A] [Module.Projective R A] (a : A) :
+    projectiveNorm R a ∈ nonZeroDivisors R ↔ a ∈ nonZeroDivisors A := by
+  rw [projectiveNorm_apply, LinearMap.projectiveDet_mem_nonZeroDivisors_iff,
+    congrFun (Algebra.coe_lmul_eq_mul (R := R) (A := A)) a]
+  exact TauCeti.isSMulRegular_iff_mem_nonZeroDivisors a
 
 /-- For an algebra which is free of finite rank, `projectiveNorm` is the norm `Algebra.norm`.
 

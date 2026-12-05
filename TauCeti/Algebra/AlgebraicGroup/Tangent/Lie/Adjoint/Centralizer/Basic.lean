@@ -126,7 +126,7 @@ theorem mem_quotientPointsSubgroup_centralizerHopfIdeal_iff
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ y ∈ centralizerHopfIdeal H x, g.ofConv y = 0) ↔
       (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
   rw [hker, centralizerHopfIdeal_le_ker_iff,
     ← (Derivation.cotangentDualLieEquiv (R := k) (H := H)).injective.eq_iff]
   simp only [LieEquiv.coe_coe, LieEquiv.apply_symm_apply,
@@ -160,10 +160,11 @@ theorem centralizerHopfIdeal_le_ker_iff_adjointAction
     (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[k] A)) :
     (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv ↔
       (Derivation.adjointAction A g).val (1 ⊗ₜ[k] x) = 1 ⊗ₜ[k] x := by
-  rw [← Derivation.adjointComodule_endOfPoint_eq_adjointAction,
+  rw [Derivation.hom_adjointAction,
+    ← Derivation.adjointComodule_endOfPoint_eq_adjointActionHom,
     ← mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_endOfPoint,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simp only [IsConcreteLE.le_iff, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+  simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
 
 /-- The centralizer of `x` is the whole group exactly when `x` is fixed by the adjoint
 coaction. -/

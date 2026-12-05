@@ -87,4 +87,22 @@ theorem integrableExpSet_id_generalizedNormalMeasure_of_lt_one
     integrableExpSet id (generalizedNormalMeasure m s p) = {0} := by
   simp [integrableExpSet_id_generalizedNormalMeasure hs hp, not_lt.mpr hp1.le, hp1.ne]
 
+/-- The pointwise exponential-integrability criterion for a generalized normal law. -/
+theorem integrable_exp_mul_id_generalizedNormalMeasure_iff
+    (hs : 0 < s) (hp : 0 < p) (m t : ℝ) :
+    Integrable (fun x : ℝ ↦ Real.exp (t * x)) (generalizedNormalMeasure m s p) ↔
+      1 < p ∨ p = 1 ∧ |t| < s⁻¹ ∨ p < 1 ∧ t = 0 := by
+  by_cases hp1 : 1 < p
+  · have hmem := Set.ext_iff.mp
+      (integrableExpSet_id_generalizedNormalMeasure_of_one_lt hp1 m s) t
+    simpa [integrableExpSet, hp1] using hmem
+  by_cases hpone : p = 1
+  · subst p
+    have hmem := Set.ext_iff.mp (integrableExpSet_id_generalizedNormalMeasure_one hs m) t
+    simpa [integrableExpSet, abs_lt] using hmem
+  · have hplt : p < 1 := lt_of_le_of_ne (not_lt.mp hp1) hpone
+    have hmem := Set.ext_iff.mp
+      (integrableExpSet_id_generalizedNormalMeasure_of_lt_one hs hp hplt m) t
+    simpa [integrableExpSet, hp1, hpone, hplt] using hmem
+
 end TauCeti.Probability

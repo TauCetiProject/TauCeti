@@ -165,7 +165,7 @@ theorem hungerbuhlerWasem_residueTheorem (hU : IsOpen U) (S : Finset ℂ)
     zero_add, hsum] at h
 
 /-- **The generalized residue theorem for a contour cycle with simple poles** — HW Thm 3.3's
-unconditional regime for cycles. When every prescribed singularity in `U` is at worst a simple
+unconditional regime for cycles. When every prescribed singularity on the cycle is at worst a simple
 pole, conditions (A′) and (B) hold automatically along each curve of the cycle
 (`TauCeti.Contour.conditionAprime_of_simple_poles`,
 `TauCeti.Contour.conditionB_of_simple_poles`), leaving no regularity hypotheses beyond the
@@ -178,17 +178,19 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles (hU : IsOpen U) (S : Fi
     (h_imm : ∀ γ ∈ FreeAddCommGroup.support C, IsPwC1ImmersionOn (⇑γ) γ.a γ.b)
     (hbase : ∀ γ ∈ FreeAddCommGroup.support C, γ γ.a ∉ (S : Set ℂ))
     (hnull : IsNullHomologous C U)
-    (h_simple : ∀ s ∈ S, s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    (h_simple : ∀ s ∈ S, s ∈ trace C → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV C f
       (2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber s C * residue f s) := by
   have hγU : ∀ γ ∈ FreeAddCommGroup.support C, MapsTo γ (uIcc γ.a γ.b) U := fun _ hγ ↦
     hCU.mapsTo_of_mem_support hγ
   exact hungerbuhlerWasem_residueTheorem hU S hf hmero hCU h_imm hbase hnull
-    (fun γ hγ ↦ conditionAprime_of_simple_poles (h_imm γ hγ) (hγU γ hγ) (by
-      rcases le_total γ.a γ.b with h | h
-      · rw [min_eq_left h]; exact hbase γ hγ
-      · rw [min_eq_right h, ← γ.source_eq_target]; exact hbase γ hγ) h_simple)
-    (fun γ hγ ↦ conditionB_of_simple_poles hU (hγU γ hγ) hf h_simple)
+    (fun γ hγ ↦ conditionAprime_of_simple_poles (h_imm γ hγ) (by
+        rcases le_total γ.a γ.b with h | h
+        · rw [min_eq_left h]; exact hbase γ hγ
+        · rw [min_eq_right h, ← γ.source_eq_target]; exact hbase γ hγ)
+      (fun s hs htrace ↦ h_simple s hs (mem_trace_iff.mpr ⟨γ, hγ, htrace⟩)))
+    (fun γ hγ ↦ conditionB_of_simple_poles hU (hγU γ hγ) hf
+      (fun s hs htrace ↦ h_simple s hs (mem_trace_iff.mpr ⟨γ, hγ, htrace⟩)))
 
 end TauCeti.Contour.Cycle
 

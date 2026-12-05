@@ -27,8 +27,10 @@ intercept implicit. The intercept is nevertheless unique, and equals the support
 finite face at every real slope. Without convexity, a sequence with only finitely many finite
 heights still has no supporting value `⊥`. A finite edge whose slope is strictly greater than
 `σ` also guarantees a finite face of slope `σ`, with both endpoints at or before that edge.
-Thus unbounded finite edge slopes guarantee finite faces at every real slope, even on an
-unbounded domain. Finite unit slopes before a finite face are strictly less than its slope,
+For an infinite domain of finite heights, `IsConvexSeq.exists_isFiniteFace_iff_lt_iSup_unitSlope`
+identifies the slopes with a finite face as the open half-line below the supremum of the finite
+unit slopes in `EReal`. If this supremum is `⊤`, every real slope has a finite face.
+Finite unit slopes before a finite face are strictly less than its slope,
 on the face they equal its slope, and after it they are strictly greater. Consequently, on a
 domain with a first finite index, a finite face's left and right endpoints count the unit
 slopes respectively below and at most the face slope, and the unit edges of the face slope are
@@ -38,6 +40,10 @@ geometric interface later used to identify extremal coefficients and count slope
 A sequence lying above a line of slope `τ` meets every line of smaller slope only finitely often,
 which bounds the supporting faces of smaller slope.
 
+When a supporting line meets the sequence at index `m`, the finite heights through `m`
+compute the supporting value at all slopes at most that of the line
+(`TauCeti.IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace`).
+
 A supporting line of a point set also supports its lower convex envelope, and every contact
 point with the points is a contact point with the envelope. The envelope touches the line no
 earlier than the points do, so both have the same least contact index. Their greatest contact
@@ -46,7 +52,7 @@ indices can differ: the envelope may follow a ray that the points approach only 
 ## References
 
 * N. Koblitz, *p-adic Numbers, p-adic Analysis, and Zeta-Functions*, second edition,
-  Graduate Texts in Mathematics 58, Springer, 1984, Chapter IV §3.
+  Graduate Texts in Mathematics 58, Springer, 1984, Chapter IV §§3–4.
 * M. Lazard, *Les zéros d'une fonction analytique d'une variable sur un corps valué complet*,
   Publications Mathématiques de l'IHÉS 14 (1962), §1.
 -/
@@ -142,6 +148,38 @@ theorem supportingValue_eq_coe_of_mem_supportingFace {h : ℕ → WithTop ℝ} {
     (hc : IsSupportingLine h σ c) {n : ℕ} (hn : n ∈ supportingFace h σ c) :
     supportingValue h σ = (c : EReal) :=
   le_antisymm (supportingValue_le_coe_of_mem_supportingFace hn) (isSupportingLine_iff.mp hc)
+
+/-- If a supporting line of slope `τ` meets the height sequence at `m`, the finite heights
+at indices at most `m` compute the supporting value at every slope `σ ≤ τ`. -/
+theorem IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace
+    {a : ℕ → WithTop ℝ} {τ c : ℝ} (hc : IsSupportingLine a τ c) {m : ℕ}
+    (hm : m ∈ supportingFace a τ c) :
+    ∃ (I : Finset ℕ) (hI : I.Nonempty),
+      (∀ n, n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤) ∧
+      ∀ σ ≤ τ, supportingValue a σ =
+        ((I.inf' hI (fun n => (a n).untop₀ - σ * n) : ℝ) : EReal) := by
+  classical
+  let I := (Finset.range (m + 1)).filter (fun n => a n ≠ ⊤)
+  have hmem (n : ℕ) : n ∈ I ↔ n ≤ m ∧ a n ≠ ⊤ := by simp [I]
+  have hmEq : a m = ((c + τ * m : ℝ) : WithTop ℝ) := mem_supportingFace.mp hm
+  have hmI : m ∈ I := (hmem m).mpr ⟨le_rfl, hmEq ▸ WithTop.coe_ne_top⟩
+  refine ⟨I, ⟨m, hmI⟩, hmem, fun σ hστ => ?_⟩
+  let tilt (n : ℕ) : ℝ := (a n).untop₀ - σ * n
+  obtain ⟨j, hj, hjEq⟩ := I.exists_mem_eq_inf' ⟨m, hmI⟩ tilt
+  rw [hjEq]
+  refine supportingValue_eq_coe_of_mem_supportingFace (n := j) (isSupportingLine_iff.mpr ?_) ?_
+  · refine coe_le_supportingValue_iff_untop₀.mpr fun n hn => le_sub_iff_add_le.mp ?_
+    have hle (k : ℕ) (hk : k ∈ I) : tilt j ≤ tilt k := hjEq ▸ I.inf'_le tilt hk
+    by_cases hnm : n ≤ m
+    · exact hle n ((hmem n).mpr ⟨hnm, hn⟩)
+    · have hbound := WithTop.untop₀_le_untop₀ hn (isSupportingLine_iff_forall.mp hc n)
+      have hmul : 0 ≤ (τ - σ) * (n - (m : ℝ)) :=
+        mul_nonneg (sub_nonneg.mpr hστ) (sub_nonneg.mpr (by exact_mod_cast (le_of_not_ge hnm)))
+      refine (hle m hmI).trans ?_
+      simp only [tilt, hmEq, WithTop.untop₀_coe] at hbound ⊢
+      nlinarith only [hbound, hmul]
+  · simpa only [mem_supportingFace, tilt, sub_add_cancel] using
+      (WithTop.coe_untop₀_of_ne_top ((hmem j).mp hj).2).symm
 
 /-- A height sequence with a finite nonempty domain touches a supporting line of every slope,
 and has a least contact index with it. The sequence need not be convex, so the contact set
@@ -630,14 +668,30 @@ theorem IsConvexSeq.exists_isFiniteFace_of_lt_unitSlope {h : ℕ → WithTop ℝ
   exact hh.supportingFace_subset_Iic_of_lt_unitSlope hd hm hσ
     (hface.symm.subset ⟨hf.left_le_right, le_rfl⟩)
 
-/-- Unbounded slopes on the finite edges of a convex height sequence guarantee a
-finite nonempty face at every real slope. -/
-theorem IsConvexSeq.exists_isFiniteFace_of_unbounded_unitSlope {h : ℕ → WithTop ℝ}
-    (hh : IsConvexSeq h) (hunbounded : ¬ BddAbove (unitSlope h '' finiteEdges h))
-    (σ : ℝ) : ∃ l u : ℕ, IsFiniteFace h σ l u := by
-  obtain ⟨s, ⟨m, hm, rfl⟩, hσ⟩ := not_bddAbove_iff.mp hunbounded σ
-  obtain ⟨l, u, hf, _⟩ := hh.exists_isFiniteFace_of_lt_unitSlope hm hσ
+/-- A slope strictly below the supremum of the finite unit slopes in `EReal` has a finite face
+in a convex sequence, whether its domain of finite heights is bounded or not. -/
+theorem IsConvexSeq.exists_isFiniteFace_of_lt_iSup_unitSlope {h : ℕ → WithTop ℝ}
+    (hh : IsConvexSeq h) {σ : ℝ}
+    (hσ : (σ : EReal) < ⨆ i : finiteEdges h, (unitSlope h i : EReal)) :
+    ∃ l u, IsFiniteFace h σ l u := by
+  obtain ⟨i, hi⟩ := lt_iSup_iff.mp hσ
+  obtain ⟨l, u, hf, _⟩ :=
+    hh.exists_isFiniteFace_of_lt_unitSlope i.property (EReal.coe_lt_coe_iff.mp hi)
   exact ⟨l, u, hf⟩
+
+/-- For a convex sequence with infinitely many finite heights, the slopes with a finite face
+are exactly those strictly below the supremum of the finite unit slopes in `EReal`.
+The supremum may be `⊤`. See Koblitz, Chapter IV §§3–4, and Lazard, §1. -/
+theorem IsConvexSeq.exists_isFiniteFace_iff_lt_iSup_unitSlope {h : ℕ → WithTop ℝ}
+    (hh : IsConvexSeq h) (hinf : {n | h n ≠ ⊤}.Infinite) {σ : ℝ} :
+    (∃ l u, IsFiniteFace h σ l u) ↔ (σ : EReal) < ⨆ i : finiteEdges h, (unitSlope h i : EReal) := by
+  refine ⟨?_, hh.exists_isFiniteFace_of_lt_iSup_unitSlope⟩
+  rintro ⟨l, u, hf⟩
+  obtain ⟨n, hn, hun⟩ := hinf.exists_gt u
+  have hu : u ∈ finiteEdges h :=
+    mem_finiteEdges.mpr ⟨hf.right_ne_top,
+      hh.ne_top_of_le_of_le hf.right_ne_top hn (Nat.le_succ u) hun⟩
+  exact lt_iSup_iff.mpr ⟨⟨u, hu⟩, EReal.coe_lt_coe_iff.mpr (hf.lt_unitSlope hh hu le_rfl)⟩
 
 /-- A height sequence lying above a line of slope `τ` meets every line of a smaller slope `σ` in
 only finitely many indices: at a contact index `n`, `c + σ n ≥ d + τ n`. No convexity is used. -/

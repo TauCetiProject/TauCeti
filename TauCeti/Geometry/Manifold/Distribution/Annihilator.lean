@@ -169,7 +169,7 @@ theorem IsContMDiffDistribution.exists_roughForm_ker_eq
         (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) U ∧
       ∀ y ∈ U, α y ≠ 0 ∧ α.ker y = D y := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨u, -, hu⟩ := IsConcreteLE.exists_of_lt
+  obtain ⟨u, -, hu⟩ := exists_mem_notMem_of_lt
     (Submodule.lt_top_of_finrank_lt_finrank (s := D x)
       (by rw [hD.finrank_eq x, finrank_tangentSpace]; omega))
   obtain ⟨U, hU, hxU, α, hα, -, hαD⟩ := hD.exists_roughForm_apply_ne_zero hu
