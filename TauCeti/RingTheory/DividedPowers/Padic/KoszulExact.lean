@@ -16,6 +16,7 @@ import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.RingTheory.DividedPowers.RegularFactorial
 
 /-!
 # Koszul exactness on the divided power line
@@ -46,8 +47,6 @@ The argument has three parts:
 
 ## Main results
 
-* `IsSMulRegular.mul_succ_dividedPower`: the divided-power recurrence
-  `(n + 1) * y (n + 1) = x * y n` under regularity of `(n ! : E)`.
 * `IsSMulRegular.exists_dividedPower_taylor`: first-order Taylor expansion of divided powers under a
   ring endomorphism fixing `t` and scaling `v` by `1 + q` with `p ^ 3 ∣ q`.
 * `IsSMulRegular.exists_dividedPowerLine_operators`: constructs the retraction `κ` and
@@ -75,18 +74,6 @@ public section
 open scoped Nat Polynomial TensorProduct
 
 namespace TauCeti
-
-/-- **Divided-power recurrence.** If `(n ! : E)` is regular on `E` and `x ^ k = k ! * y k` for
-all `k`, then `(n + 1) * y (n + 1) = x * y n`. -/
-theorem _root_.IsSMulRegular.mul_succ_dividedPower {E : Type*} [CommSemiring E] {n : ℕ}
-    (hreg : IsSMulRegular E (n ! : E)) {x : E} {y : ℕ → E}
-    (hy : ∀ k, x ^ k = (k ! : E) * y k) :
-    ((n + 1 : ℕ) : E) * y (n + 1) = x * y n := by
-  apply hreg
-  have h₁ := hy n
-  have h₂ := hy (n + 1)
-  rw [pow_succ', h₁, Nat.factorial_succ, Nat.cast_mul] at h₂
-  simpa [mul_left_comm, mul_assoc] using h₂.symm
 
 /-- **First-order Taylor expansion for divided powers.** Let `y : ℕ → E` satisfy
 `(t - v) ^ n = n ! * y n`, where `(p : E)` is regular on `E` and lies in `factorialDvdPowIdeal E`.
