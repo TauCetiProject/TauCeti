@@ -47,8 +47,6 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `R` preserves its `A`-annihilator.
 * `Module.IsTorsionBySet.span`: if `s ⊆ A` annihilates `N`, it also annihilates the `R`-span of
   `N`.
-* `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
-  `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
 -/
 
 public section
@@ -146,14 +144,3 @@ theorem Module.IsTorsionBySet.span {A R M : Type*} [CommSemiring A] [Semiring R]
   rw [SetLike.mem_coe, Module.mem_annihilator]
   rintro ⟨x, hx⟩
   exact Subtype.ext (Submodule.mem_annihilator.mp ha' x hx)
-
-/-- If `j : B →ₐ[W] L` is an injective `W`-algebra homomorphism with `j b = α * j b'` and
-`α * algebraMap W L w₁ = algebraMap W L w₀`, then `w₁ • b = w₀ • b'`. -/
-theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring W] [Semiring B]
-    [Semiring L] [Algebra W B] [Algebra W L] {j : B →ₐ[W] L} (hj : Function.Injective j)
-    {b b' : B} {α : L} {w₀ w₁ : W} (hab : j b = α * j b')
-    (h_mul : α * algebraMap W L w₁ = algebraMap W L w₀) :
-    w₁ • b = w₀ • b' := by
-  refine hj ?_
-  rw [map_smul, map_smul, Algebra.smul_def, Algebra.smul_def, hab, ← mul_assoc,
-    Algebra.commutes, h_mul]

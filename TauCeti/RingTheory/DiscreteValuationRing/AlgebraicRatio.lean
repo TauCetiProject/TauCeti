@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
