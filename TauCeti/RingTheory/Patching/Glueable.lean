@@ -48,8 +48,8 @@ torsion, for instance every module on which `f` acts injectively or every module
   `f`-power torsion element of `R' ⊗[R] M` comes from an `f`-power torsion element of `M`.
 * `TauCeti.GlueingPair.isGlueable_iff_bijOn`: for a glueing pair, `M` is glueable if and only if
   `M[f^∞] → (R' ⊗[R] M)[f^∞]` is bijective (Stacks, Lemma 15.92.10).
-* `TauCeti.GlueingPair.isGlueable_iff_bijective_canUnit`: for a glueing pair, `M` is glueable if
-  and only if it is recovered as the sections of its canonical patching datum.
+* `TauCeti.ExactSquare.isGlueable_iff_bijective_canUnit`: over an exact square with one side
+  `R_f`, `M` is glueable if and only if it is recovered from its canonical patching datum.
 * `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Remark 15.92.11).
 * `TauCeti.isGlueable_of_isSMulRegular`: a module on which `f` acts injectively is glueable.
 
@@ -118,9 +118,8 @@ end Localization
 section ExactSquare
 
 variable {R R' R₂ L : Type*} [CommRing R] [CommRing R'] [CommRing R₂] [CommRing L]
-  [Algebra R R'] [Algebra R R₂] [Algebra R L] [Algebra R' L] [Algebra R₂ L]
-  [IsScalarTower R R' L] [IsScalarTower R R₂ L] {f : R} [IsLocalization.Away f R₂]
-  (M : Type*) [AddCommGroup M] [Module R M]
+  [Algebra R R'] [Algebra R R₂] [Algebra R' L] [Algebra R₂ L]
+  {f : R} [IsLocalization.Away f R₂] (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Over an exact square `R → R'`, `R_f → L`, every `f`-power torsion element `t` of
 `R' ⊗[R] M` is `1 ⊗ m` for an `f`-power torsion element `m` of `M` (Stacks, Lemma 15.92.10).
@@ -128,6 +127,9 @@ For a glueing pair the overlap `L` is a localization `R'_f`. -/
 theorem ExactSquare.surjOn_torsion' (h : ExactSquare R R' R₂ L) :
     Set.SurjOn (TensorProduct.mk R R' M 1) (Submodule.torsion' R M (Submonoid.powers f))
       (Submodule.torsion' R (R' ⊗[R] M) (Submonoid.powers f)) := by
+  let : Algebra R L := ((algebraMap R' L).comp (algebraMap R R')).toAlgebra
+  have : IsScalarTower R R' L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R R₂ L := IsScalarTower.of_algebraMap_eq h.algebraMap_eq
   rintro t ⟨⟨_, n, rfl⟩, ht⟩
   rw [Submonoid.smul_def] at ht
   have hu : IsUnit (algebraMap R L (f ^ n)) := by
@@ -194,15 +196,15 @@ section Recovery
 variable {R R' : Type u} (R₂ L : Type u) [CommRing R] [CommRing R'] [CommRing R₂] [CommRing L]
   [Algebra R R'] [Algebra R R₂] [Algebra R L] [Algebra R' L] [Algebra R₂ L]
   [IsScalarTower R R' L] [IsScalarTower R R₂ L] {f : R} [IsLocalization.Away f R₂]
-  [IsLocalization.Away (algebraMap R R' f) L] (M : Type u) [AddCommGroup M] [Module R M]
+  (M : Type u) [AddCommGroup M] [Module R M]
 
-/-- For a glueing pair `(R → R', f)`, an `R`-module `M` is glueable if and only if it is recovered
-from its canonical patching datum `Can M = (R' ⊗[R] M, R_f ⊗[R] M, can)` over the square
-`R → R'`, `R_f → R'_f`: the unit `M → sections (Can M)`, `m ↦ (1 ⊗ m, 1 ⊗ m)`, is bijective. -/
-theorem GlueingPair.isGlueable_iff_bijective_canUnit (h : GlueingPair R' f) :
+/-- Over an exact square `R → R'`, `R_f → L`, an `R`-module `M` is glueable if and only if it
+is recovered from its canonical patching datum `Can M = (R' ⊗[R] M, R_f ⊗[R] M, can)`: the unit
+`M → sections (Can M)`, `m ↦ (1 ⊗ m, 1 ⊗ m)`, is bijective. -/
+theorem ExactSquare.isGlueable_iff_bijective_canUnit (h : ExactSquare R R' R₂ L) :
     IsGlueable R' f M ↔ Function.Bijective (PatchingData.canUnit R R' R₂ L M) := by
   rw [isGlueable_iff_injective_patchingDiagonal R₂]
-  refine ⟨(h.exactSquare R₂ L).bijective_canUnit M, fun hb m n hmn ↦ hb.1 (Subtype.ext ?_)⟩
+  refine ⟨h.bijective_canUnit M, fun hb m n hmn ↦ hb.1 (Subtype.ext ?_)⟩
   rw [PatchingData.coe_canUnit_apply, PatchingData.coe_canUnit_apply]
   simpa only [patchingDiagonal_apply] using hmn
 
