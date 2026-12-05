@@ -20,7 +20,8 @@ This file constructs the strict category duality between `TauCeti.SimplexCategor
 * `TauCeti.SimplexCategory.topPreservingOpToBotPreserving`: `Δ_⊤ᵒᵖ ⥤ Δ_⊥`.
 * `TauCeti.SimplexCategory.botPreservingToTopPreservingOp`: `Δ_⊥ ⥤ Δ_⊤ᵒᵖ`.
 * `TauCeti.SimplexCategory.topBotIsoCat`: `IsoCat TopPreservingᵒᵖ BotPreserving` (whose underlying
-  equivalence is `topBotIsoCat.toEquivalence`).
+  equivalence is `topBotIsoCat.toEquivalence`). Both duality functors are therefore
+  `Functor.IsIso`, hence full and faithful.
 
 ## References
 
@@ -181,6 +182,14 @@ def topBotIsoCat : IsoCat TopPreservingᵒᵖ BotPreserving where
   unit_eq := topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp.symm
   counit_eq := botPreservingToTopPreservingOp_comp_topPreservingOpToBotPreserving
 
+/-- Taking left adjoints detects equality of top-preserving ordinal maps. -/
+instance : topPreservingOpToBotPreserving.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_functor
+
+/-- Taking right adjoints detects equality of bottom-preserving ordinal maps. -/
+instance : botPreservingToTopPreservingOp.Faithful :=
+  topBotIsoCat.toEquivalence.faithful_inverse
+
 /-- Forward functor of `topBotIsoCat`. -/
 @[simp]
 theorem topBotIsoCat_functor :
@@ -190,5 +199,15 @@ theorem topBotIsoCat_functor :
 @[simp]
 theorem topBotIsoCat_inverse :
     topBotIsoCat.inverse = botPreservingToTopPreservingOp := (rfl)
+
+/-- `topPreservingOpToBotPreserving` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : topPreservingOpToBotPreserving.IsIso :=
+  inferInstanceAs topBotIsoCat.functor.IsIso
+
+/-- `botPreservingToTopPreservingOp` is an isomorphism of categories, so in particular it is
+full and faithful. -/
+instance : botPreservingToTopPreservingOp.IsIso :=
+  inferInstanceAs topBotIsoCat.inverse.IsIso
 
 end TauCeti.SimplexCategory

@@ -156,6 +156,12 @@ theorem variation_scalarMeasureOfReal (σ : SignedMeasure X) :
   · simpa [eNorm_le_iff_norm_le] using eNorm_measure_le_variation σ s
   · simpa using variation_scalarMeasureRealPart_le (scalarMeasureOfReal σ : VectorMeasure X 𝕜)
 
+/-- The scalar measure defined by a signed measure of regular variation has regular variation. -/
+instance regular_variation_scalarMeasureOfReal [TopologicalSpace X] (σ : SignedMeasure X)
+    [σ.variation.Regular] : (scalarMeasureOfReal σ : VectorMeasure X 𝕜).variation.Regular := by
+  rw [variation_scalarMeasureOfReal]
+  infer_instance
+
 /-- A scalar measure has finite variation. -/
 instance isFiniteMeasure_variation (μ : VectorMeasure X 𝕜) : IsFiniteMeasure μ.variation := by
   -- The variation of a signed measure is the total variation of its Jordan decomposition.

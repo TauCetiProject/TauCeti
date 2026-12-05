@@ -223,13 +223,23 @@ lemma _root_.CategoryTheory.Iso.torsor_hom_inv_id_apply (e : P ≅ Q) {U : Cᵒ�
     (p : P.sheaf.obj.obj U) : e.inv.hom.hom.app U (e.hom.hom.hom.app U p) = p :=
   congrArg (fun f ↦ f.hom.hom.app U p) e.hom_inv_id
 
-/-- A morphism of torsors is injective on sections. -/
-lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) := by
+/-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor which is equivariant along
+`φ : G ⟶ H` is injective on the sections over `U` as soon as `φ` is. -/
+lemma injective_app_of_map_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H} (φ : G ⟶ H)
+    (f : P.sheaf ⟶ Q.sheaf) (U : Cᵒᵖ) (hφ : Function.Injective (φ.hom.app U))
+    (hf : ∀ (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      f.hom.app U (g • p) = φ.hom.app U g • f.hom.app U p) :
+    Function.Injective (f.hom.app U) := by
   intro p p' h
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p p'
-  rw [f.map_smul] at h
-  obtain rfl : g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
+  rw [hf] at h
+  have hg : φ.hom.app U g = 1 := Q.smul_left_injective _ (h.symm.trans (one_smul _ _).symm)
+  obtain rfl : g = 1 := hφ (hg.trans (map_one _).symm)
   exact (one_smul _ _).symm
+
+/-- A morphism of torsors is injective on sections. -/
+lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.app U) :=
+  injective_app_of_map_smul (𝟙 G) f.hom U Function.injective_id (f.map_smul U)
 
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor is locally surjective as
 soon as its image is stable under the action of `H`: over an object where the source has a

@@ -13,12 +13,13 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Monoid.FunOnFinite
-public import TauCeti.Algebra.BigOperators.Finset.Fiber
+public import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -262,6 +263,10 @@ theorem mem_ball_fin_one {x y : EuclideanSpace ℝ (Fin 1)} {r : ℝ} :
 /-- The squared Euclidean norm on `ℝ²` is the sum of the squared coordinates. -/
 theorem norm_sq_fin_two (x : EuclideanSpace ℝ (Fin 2)) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+
+/-- The vector `(c, 0)` of `ℝ²` has norm `|c|`. -/
+theorem norm_toLp_vec2_zero (c : ℝ) : ‖(!₂[c, 0] : EuclideanSpace ℝ (Fin 2))‖ = |c| := by
+  simp [EuclideanSpace.norm_eq, Real.sqrt_sq_eq_abs]
 
 /-- The coordinates of a point of the unit sphere of `ℝ³` satisfy `x₀² + x₁² + x₂² = 1`. -/
 theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
@@ -1192,19 +1197,12 @@ theorem cons_apply (v : EuclideanSpace 𝕜 (Fin (n + 1))) :
 /-- `LinearIsometry.cons` sends the first coordinate vector to `t`. -/
 @[simp]
 theorem cons_single_zero : ψ.cons ht hψ (EuclideanSpace.single 0 1) = t := by
-  have h : Fin.tail (Pi.single 0 (1 : 𝕜) : Fin (n + 1) → 𝕜) = 0 := by
-    ext j
-    simp [Fin.tail]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 /-- `LinearIsometry.cons` sends the coordinate vector `eᵢ₊₁` to `ψ eᵢ`. -/
 @[simp]
 theorem cons_single_succ (i : Fin n) :
     ψ.cons ht hψ (EuclideanSpace.single i.succ 1) = ψ (EuclideanSpace.single i 1) := by
-  have h : WithLp.toLp 2 (Fin.tail (Pi.single i.succ (1 : 𝕜) : Fin (n + 1) → 𝕜)) =
-      EuclideanSpace.single i (1 : 𝕜) := by
-    ext j
-    simp [Fin.tail, Pi.single_apply, Fin.succ_inj]
-  simp [cons_apply, h]
+  simp [cons_apply]
 
 end LinearIsometry

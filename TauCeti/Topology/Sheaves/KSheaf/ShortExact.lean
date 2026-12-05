@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.GrothendieckAbelian
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
@@ -51,7 +52,10 @@ length two of Pardon's Lemma A.2.11.
 * **Shifts** (`TopCat.KPresheaf.IsHomotopyKSheaf.comp_shiftFunctor`,
   `TopCat.KPresheaf.isHomotopyKSheaf_comp_shiftFunctor_iff`). The shift `K ↦ F(K)⟦n⟧` of a
   homotopy K-sheaf is one for every `n : ℤ`: the shift by `1` is the cokernel of
-  `F ⟶ cone (𝟙 F)`, and `F` is the kernel of `cone (𝟙 F) ⟶ F⟦1⟧`.
+  `F ⟶ cone (𝟙 F)`, and `F` is the kernel of `cone (𝟙 F) ⟶ F⟦1⟧`. Reading a K-presheaf of chain
+  complexes in other cochain degrees is a shift, so it is a homotopy K-sheaf in one reading
+  exactly when it is in every other
+  (`TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`).
 
 The colimit axiom uses that filtered colimits in `C` are exact and that `X` is weakly locally
 compact, as in Pardon's setting of locally compact Hausdorff spaces.
@@ -69,6 +73,9 @@ compact, as in Pardon's setting of locally compact Hausdorff spaces.
   instances for closure under isomorphisms, extensions and finite coproducts.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.comp_shiftFunctor`: homotopy K-sheaves are closed under
   shifts.
+* `TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`: a K-presheaf of
+  chain complexes is a homotopy K-sheaf in one reading in cochain degrees exactly when it is in
+  every other.
 
 ## References
 
@@ -389,5 +396,18 @@ theorem isHomotopyKSheaf_comp_shiftFunctor_iff (n : ℤ) :
       (CategoryTheory.shiftFunctorCompIsoId (CochainComplex C ℤ) n (-n) (by omega)) ≪≫
     F.rightUnitor),
     fun h ↦ h.comp_shiftFunctor n⟩
+
+/-- Reading a K-presheaf of chain complexes in the cochain degrees `M - •` instead of `N - •` is
+a shift, so it is a homotopy K-sheaf in one reading exactly when it is in the other. -/
+theorem isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff
+    (G : KPresheaf (ChainComplex C ℕ) X) (M N : ℤ) :
+    IsHomotopyKSheaf (G ⋙ (ComplexShape.embeddingUpIntLE M).extendFunctor C) ↔
+      IsHomotopyKSheaf (G ⋙ (ComplexShape.embeddingUpIntLE N).extendFunctor C) := by
+  have key (M N : ℤ)
+      (h : IsHomotopyKSheaf (G ⋙ (ComplexShape.embeddingUpIntLE N).extendFunctor C)) :
+      IsHomotopyKSheaf (G ⋙ (ComplexShape.embeddingUpIntLE M).extendFunctor C) :=
+    (h.comp_shiftFunctor (N - M)).of_iso (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft G
+      (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift C (N - M) (by omega)).symm)
+  exact ⟨key N M, key M N⟩
 
 end TopCat.KPresheaf

@@ -29,6 +29,9 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
 * `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
   a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
+* `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
+  skew-symmetric map `f`, such as the inverse of an invertible one, satisfies
+  `⟪g x, f y⟫ = ⟪f x, g y⟫`.
 * `TauCeti.inner_apply_apply_eq_zero_of_skew_anticommute`: anticommuting skew-symmetric maps take
   orthogonal values at every vector.
 * `TauCeti.orthonormal_apply_of_skew_anticommute`,
@@ -107,6 +110,15 @@ theorem orthonormal_self_apply_of_skew_of_sq_neg_id {f : E → E}
   intro i j
   fin_cases i <;> fin_cases j <;>
     simp [hx, hfx, inner_self_apply_eq_zero_of_skew hf, inner_apply_self_eq_zero_of_skew hf]
+
+/-- A right inverse `g` of a skew-symmetric map `f` is `f`-symmetric: `f (g y) = y` for all `y`
+gives `⟪g x, f y⟫ = -⟪x, y⟫ = ⟪f x, g y⟫`. -/
+theorem inner_apply_apply_comm_of_skew_of_rightInverse {f g : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hfg : ∀ x, f (g x) = x) (x y : E) :
+    ⟪g x, f y⟫_ℝ = ⟪f x, g y⟫_ℝ := by
+  have h := hf (g x) y
+  rw [hfg] at h
+  rw [hf x (g y), hfg, h, neg_neg]
 
 /-- A skew-symmetric linear map of a real inner product space of odd finite dimension has a
 nonzero kernel vector. -/

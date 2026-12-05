@@ -43,10 +43,14 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
   back to cocliques.
+* `SimpleGraph.isClique_fromRel_iff`: the cliques of the graph `SimpleGraph.fromRel r` of a
+  relation are the chains of `r`.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
+* `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
+  of an independent set is at most the independence number.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
 -/
@@ -57,7 +61,7 @@ namespace SimpleGraph
 
 open scoped Finset
 
-variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {r : V → V → Prop} {s : Set V}
 
 /-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
 ordered pair of its vertices satisfies `r`. -/
@@ -107,6 +111,13 @@ theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet 
     G.IsIndepSet (f ⁻¹' s) :=
   fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
 
+/-- A set of vertices is a clique in the graph of a relation exactly when it is a chain of the
+relation. -/
+theorem isClique_fromRel_iff : (fromRel r).IsClique s ↔ IsChain r s := by
+  rw [isClique_iff]
+  exact ⟨fun h _ ha _ hb hab ↦ ((fromRel_adj ..).1 (h ha hb hab)).2,
+    fun h _ ha _ hb hab ↦ (fromRel_adj ..).2 ⟨hab, h ha hb hab⟩⟩
+
 /-- A graph isomorphism maps the vertices lying in an `n`-clique to the vertices lying in an
 `n`-clique. -/
 theorem Iso.exists_isNClique_mem_iff (ψ : G ≃g G') {n : ℕ} {v : V} :
@@ -126,6 +137,16 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
   rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψ.compl]
+
+/-- The extended cardinality of an independent set on a finite vertex type is at most
+`G.indepNum`. -/
+theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
+    s.encard ≤ (G.indepNum : ℕ∞) := by
+  have hfin : s.Finite := Set.toFinite _
+  have hi : G.IsIndepSet (hfin.toFinset : Set V) := by
+    simpa only [hfin.coe_toFinset] using hs
+  rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
+  exact hi.card_le_indepNum
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

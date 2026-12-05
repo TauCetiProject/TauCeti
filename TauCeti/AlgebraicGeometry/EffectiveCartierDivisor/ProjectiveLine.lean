@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.AffineLine
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.OpenChart
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 
 /-!
 # Coefficient charts for divisors on the projective line

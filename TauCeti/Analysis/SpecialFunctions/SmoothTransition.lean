@@ -49,10 +49,7 @@ plateau, built from two smooth transitions, is equal to `1` on `[a + δ, b - δ]
 `(a, b)`; integrating it gives such a step with slope at most `τ` whenever
 `v < τ (b - a)`, which is the best possible bound, since the mean slope of the step is
 `v / (b - a)`. Translating and reflecting the smooth transition also gives three cutoffs summing to
-one, supported near `+∞`, near `-∞` and on a bounded interval, with bounded derivatives. For
-`a < b` the smooth lower truncation `TauCeti.smoothLowerTruncation a b` is at least `a` everywhere
-and equal to `s` for `s ≥ b`; it keeps denominators such as `‖∇ψ‖²` away from zero without
-changing them where they are already large.
+one, supported near `+∞`, near `-∞` and on a bounded interval, with bounded derivatives.
 
 The derivative supremum bounds are adapted from Giada Franz’s formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
@@ -142,6 +139,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `TauCeti.neckCutoff`: the cutoff `s ↦ ψ (1 + a s)`, equal to `1` where `0 ≤ a s` and to `0` where
   `1 + a s ≤ 0`, with derivative at most `|a|` times a bound for `ψ'`. These cutoffs splice
   right inverses along a neck of length `2 R`, with slope `O(1 / R)`.
+* `TauCeti.abs_neckCutoff_le_add` and `TauCeti.abs_deriv_neckCutoff_le_add`: the neck cutoff and
+  its derivative are at most `1 + |a| L`, for the supremum `L` of `ψ'`.
 * `TauCeti.abs_one_sub_neckCutoff_le_one` and `TauCeti.abs_deriv_one_sub_neckCutoff`: the
   complementary cutoff `1 - neckCutoff a` is bounded by `1`, and its derivative is that of the neck
   cutoff up to sign.
@@ -158,8 +157,6 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `TauCeti.exists_cutoffs_add_add_eq_one`: three smooth cutoffs summing to one, vanishing for
   `s ≤ R`, for `s ≥ -R` and outside `(-(R + 1), R + 1)`, with derivatives bounded by a common
   constant and supported in `[-(R + 1), R + 1]`.
-* `TauCeti.smoothLowerTruncation`: a smooth substitute for the truncation `s ↦ max s a`, equal to
-  `a` on `(-∞, a]`, to `s` on `[b, ∞)`, and below `b` on `(-∞, b)`.
 * `TauCeti.cutMap`: a map `u` of `ℝ × ℝ` cut off to loops `x₋` for `s ≤ -(T + 1)` and `x₊` for
   `s ≥ T + 1`, equal to `u` for `|s| ≤ T` and at least as close to `x±` as `u` on each half
   (`TauCeti.dist_cutMap_le_neg`, `TauCeti.dist_cutMap_le_pos`).
@@ -991,6 +988,21 @@ theorem abs_deriv_neckCutoff_le {L : ℝ}
   rw [(hasDerivAt_neckCutoff a s).deriv, abs_mul, mul_comm]
   exact mul_le_mul_of_nonneg_left (hL _) (abs_nonneg a)
 
+/-- The neck cutoff is at most `1 + |a| L`, for the supremum `L` of the derivative of the smooth
+transition. -/
+theorem abs_neckCutoff_le_add (a s : ℝ) :
+    |neckCutoff a s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_neckCutoff_le_one a s).trans
+    (le_add_of_nonneg_right (mul_nonneg (abs_nonneg a) Real.smoothTransition.iSup_deriv_nonneg))
+
+/-- The derivative of the neck cutoff is at most `1 + |a| L`. -/
+theorem abs_deriv_neckCutoff_le_add (a s : ℝ) :
+    |deriv (neckCutoff a) s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_deriv_neckCutoff_le (fun t ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.deriv_nonneg t)]
+      exact Real.smoothTransition.deriv_le_iSup t) a s).trans
+    (le_add_of_nonneg_left zero_le_one)
+
 /-- The complementary neck cutoff `1 - neckCutoff a` takes values in `[-1, 1]`. -/
 theorem abs_one_sub_neckCutoff_le_one (a s : ℝ) : |1 - neckCutoff a s| ≤ 1 :=
   Real.smoothTransition.abs_one_sub_le_one _
@@ -1293,83 +1305,6 @@ theorem exists_contDiff_odd_truncation {r R : ℝ} (hrR : r < R) (hR : 0 < R) :
   · rw [← neg_neg t, hodd, hone (-t) (by linarith)]
   · rw [← neg_neg t, hodd, neg_lt_zero]
     exact hpos (-t) (by linarith)
-
-end TauCeti
-
-namespace TauCeti
-
-/-- The **smooth lower truncation** `a + τ((s - a) / (b - a)) (s - a)` between the levels `a` and
-`b`, for the smooth transition `τ` from `0` to `1`: a smooth substitute for the truncation
-`s ↦ max s a`. For `a < b` it is the constant `a` on `(-∞, a]`
-(`TauCeti.smoothLowerTruncation_of_le_left`), the identity on `[b, ∞)`
-(`TauCeti.smoothLowerTruncation_of_right_le`) and below `b` on `(-∞, b)`
-(`TauCeti.smoothLowerTruncation_lt_of_lt`). It is at least `a` everywhere
-(`TauCeti.le_smoothLowerTruncation`) and at most `s` on `[a, ∞)`
-(`TauCeti.smoothLowerTruncation_le_self`). -/
-def smoothLowerTruncation (a b s : ℝ) : ℝ :=
-  a + Real.smoothTransition ((s - a) / (b - a)) * (s - a)
-
-/-- Unfolding lemma for `TauCeti.smoothLowerTruncation`. -/
-theorem smoothLowerTruncation_def (a b s : ℝ) :
-    smoothLowerTruncation a b s = a + Real.smoothTransition ((s - a) / (b - a)) * (s - a) :=
-  (rfl)
-
-/-- The smooth lower truncation is smooth. -/
-theorem contDiff_smoothLowerTruncation (a b : ℝ) {n : ℕ∞} :
-    ContDiff ℝ n (smoothLowerTruncation a b) :=
-  contDiff_const.add ((Real.smoothTransition.contDiff.comp
-    ((contDiff_id.sub contDiff_const).div_const _)).mul (contDiff_id.sub contDiff_const))
-
-/-- The smooth lower truncation is the constant `a` on `(-∞, a]`. -/
-theorem smoothLowerTruncation_of_le_left {a b s : ℝ} (hab : a ≤ b) (hs : s ≤ a) :
-    smoothLowerTruncation a b s = a := by
-  rw [smoothLowerTruncation_def, Real.smoothTransition.zero_of_nonpos
-    (div_nonpos_iff.2 (Or.inr ⟨by linarith, by linarith⟩)), zero_mul, add_zero]
-
-/-- The smooth lower truncation is the identity on `[b, ∞)`. -/
-theorem smoothLowerTruncation_of_right_le {a b s : ℝ} (hab : a < b) (hs : b ≤ s) :
-    smoothLowerTruncation a b s = s := by
-  rw [smoothLowerTruncation_def, Real.smoothTransition.one_of_one_le
-    ((one_le_div (sub_pos.2 hab)).2 (by linarith)), one_mul, add_sub_cancel]
-
-/-- The smooth lower truncation is at least `a`. -/
-theorem le_smoothLowerTruncation {a b : ℝ} (hab : a ≤ b) (s : ℝ) :
-    a ≤ smoothLowerTruncation a b s := by
-  rcases le_or_gt s a with hsa | hsa
-  · rw [smoothLowerTruncation_of_le_left hab hsa]
-  · rw [smoothLowerTruncation_def, le_add_iff_nonneg_right]
-    exact mul_nonneg (Real.smoothTransition.nonneg _) (sub_nonneg.2 hsa.le)
-
-/-- The smooth lower truncation is at most the identity on `[a, ∞)`. -/
-theorem smoothLowerTruncation_le_self {a b s : ℝ} (hs : a ≤ s) :
-    smoothLowerTruncation a b s ≤ s := by
-  have := mul_le_of_le_one_left (sub_nonneg.2 hs)
-    (Real.smoothTransition.le_one ((s - a) / (b - a)))
-  rw [smoothLowerTruncation_def]
-  linarith
-
-/-- The smooth lower truncation is below `b` on `(-∞, b)`. -/
-theorem smoothLowerTruncation_lt_of_lt {a b s : ℝ} (hab : a < b) (hs : s < b) :
-    smoothLowerTruncation a b s < b := by
-  rcases le_or_gt s a with hsa | hsa
-  · rw [smoothLowerTruncation_of_le_left hab.le hsa]
-    exact hab
-  · exact (smoothLowerTruncation_le_self hsa.le).trans_lt hs
-
-/-- Above `b`, the sublevel sets of the smooth lower truncation are those of the identity. -/
-theorem smoothLowerTruncation_lt_iff {a b c s : ℝ} (hab : a < b) (hc : b ≤ c) :
-    smoothLowerTruncation a b s < c ↔ s < c := by
-  rcases le_or_gt b s with hs | hs
-  · rw [smoothLowerTruncation_of_right_le hab hs]
-  · exact ⟨fun _ ↦ hs.trans_le hc, fun _ ↦ (smoothLowerTruncation_lt_of_lt hab hs).trans_le hc⟩
-
-/-- Above `b`, the levels of the smooth lower truncation are those of the identity. -/
-theorem smoothLowerTruncation_eq_iff {a b c s : ℝ} (hab : a < b) (hc : b ≤ c) :
-    smoothLowerTruncation a b s = c ↔ s = c := by
-  rcases le_or_gt b s with hs | hs
-  · rw [smoothLowerTruncation_of_right_le hab hs]
-  · exact ⟨fun h ↦ absurd h ((smoothLowerTruncation_lt_of_lt hab hs).trans_le hc).ne,
-      fun h ↦ absurd h (hs.trans_le hc).ne⟩
 
 end TauCeti
 

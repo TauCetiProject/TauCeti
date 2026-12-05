@@ -148,9 +148,7 @@ theorem IsTNilpotent.isSuperfluous_smul (hI : I.IsTNilpotent) (M : ModCat.{w} C)
   have hQ : IsZero (cokernel N.ι) := hI.isZero_of_smul_eq_top <|
     (I.range_smul_ι_comp_eq_of_epi _).symm.trans
       (Submodule.range_ι_comp_eq_top_of_sup_eq_top hN _ (cokernel.condition N.ι))
-  have : Epi N.ι := Preadditive.epi_of_isZero_cokernel N.ι hQ
-  rw [← N.range_ι]
-  exact (Submodule.range_eq_top_iff N.ι).2 this
+  exact Submodule.isZero_cokernel_ι_iff.1 hQ
 
 /-- The Bass module `B` of a sequence of arrows in a left ideal `I` satisfies `I · B = B`. -/
 theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
@@ -165,8 +163,7 @@ theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
   have hS : Submodule.range (F.map (homOfLE (Nat.le_succ i))) ≤ S := by
     rw [bassDiagram_map_homOfLE_succ]
     exact I.range_yoneda_map_le_smul (hf i)
-  rw [← S.lift_ι _ hS, Category.assoc]
-  exact (Submodule.range_comp_le _ _).trans (I.range_smul_ι_comp_le _)
+  exact I.range_comp_le_smul hS _
 
 /-- **Nakayama's lemma for all modules and T-nilpotence.** For a left ideal `I` of a preadditive
 category `C`, the following are equivalent:

@@ -433,6 +433,31 @@ theorem unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul (q : K) (m : ℕ) 
 
 end DividedPower
 
+theorem prod_range_zpow_sub_zpow_neg_eq (u : K) (n : ℕ) :
+    ∏ s ∈ range n, (u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1))) =
+      (u - u⁻¹) ^ n * quantumFactorial u n := by
+  by_cases hu : u - u⁻¹ = 0
+  · cases n with
+    | zero => simp
+    | succ n => rw [prod_range_succ', hu, zero_pow n.succ_ne_zero, zero_mul]; simp [hu]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hq : (u - u⁻¹) * quantumInteger u ((n : ℤ) + 1) =
+        u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) := by
+      rw [quantumInteger_def]; exact mul_div_cancel₀ _ hu
+    rw [prod_range_succ, ih, quantumFactorial_succ, ← hq]
+    ring
+
+theorem zpow_sub_zpow_neg_ne_zero {u : K} (hu : IsGenericQuantumParameter u) (n : ℕ) :
+    u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0 :=
+  sub_ne_zero.mpr fun h => by have := hu.zpow_injective h; omega
+
+theorem ne_zero_of_zpow_sub_zpow_neg_ne_zero {u : K} {n : ℕ}
+    (hn : u ^ ((n : ℤ) + 1) - u ^ (-((n : ℤ) + 1)) ≠ 0) : u ≠ 0 := by
+  rintro rfl
+  exact hn (by rw [zero_zpow _ (by omega), zero_zpow _ (by omega), sub_zero])
+
 end Field
 
 /-! ### The Laurent quantum factorial -/

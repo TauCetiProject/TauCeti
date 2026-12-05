@@ -91,19 +91,21 @@ variable {L : Submodule ℤ ℂ} {ψ : AddChar L Circle}
 
 /-- The real-linear map of `ℂ × ℂ` that fixes the base direction and multiplies the fibre
 direction by the holonomy `ψ γ` of a lattice vector `γ`. -/
-private def holonomyCLM (γ : FlatLineLattice ψ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
+def holonomyCLM (γ : FlatLineLattice ψ) : ℂ × ℂ →L[ℝ] ℂ × ℂ :=
   (ContinuousLinearMap.fst ℝ ℂ ℂ).prod
     ((ContinuousLinearMap.mul ℝ ℂ (ψ (FlatLineLattice.toLattice ψ γ))).comp
       (ContinuousLinearMap.snd ℝ ℂ ℂ))
 
+/-- The holonomy map of `γ` fixes the base direction and multiplies the fibre direction by
+`ψ γ`. -/
 @[simp]
-private theorem holonomyCLM_apply (γ : FlatLineLattice ψ) (v : ℂ × ℂ) :
-    holonomyCLM γ v = (v.1, ψ (FlatLineLattice.toLattice ψ γ) * v.2) :=
-  rfl
+theorem holonomyCLM_apply (γ : FlatLineLattice ψ) (v : ℂ × ℂ) :
+    holonomyCLM γ v = (v.1, ψ (FlatLineLattice.toLattice ψ γ) * v.2) := by
+  simp [holonomyCLM]
 
 /-- The differential of the action of a lattice vector `γ` on `ℂ × ℂ` fixes the base direction and
 multiplies the fibre direction by the holonomy `ψ γ`. -/
-private theorem mfderiv_vadd (γ : FlatLineLattice ψ) (p : ℂ × ℂ) :
+theorem mfderiv_vadd (γ : FlatLineLattice ψ) (p : ℂ × ℂ) :
     mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) (γ +ᵥ · : ℂ × ℂ → ℂ × ℂ) p = holonomyCLM γ := by
   -- The action is this real-linear map followed by a translation.
   have h : (γ +ᵥ · : ℂ × ℂ → ℂ × ℂ) =

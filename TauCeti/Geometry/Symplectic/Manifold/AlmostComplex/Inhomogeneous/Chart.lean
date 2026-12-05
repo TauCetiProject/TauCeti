@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -422,7 +423,7 @@ theorem chartTermExtend_chartAt (ν : InhomogeneousTerm jQ JQ) (x : Q) (y : M) {
   have hψ : ⇑((chartAt H y).extendTrans I (Homeomorph.refl E)) = extChartAt I y :=
     (chartAt H y).coe_extendTrans_refl I
   have hψs : ⇑((chartAt H y).extendTrans I (Homeomorph.refl E)).symm = (extChartAt I y).symm :=
-    (chartAt H y).coe_symm_extendTrans_refl I
+    (chartAt H y).coe_extendTrans_refl_symm I
   simp only [chartTermExtend_apply, ContinuousLinearMap.inCoordinates,
     ContinuousLinearMap.comp_apply]
   rw [TangentBundle.continuousLinearMapAt_trivializationAt hy,
@@ -548,19 +549,11 @@ private theorem tangentHom_mfderiv_symm_apply_one {φ φ' : OpenPartialHomeomorp
   have hτz : φ'.symm.trans φ z ∈ φ.target := by simpa using φ.map_source hz'.2
   have hzx : φ'.symm z = φ.symm (φ'.symm.trans φ z) := by simp [φ.left_inv hz'.2]
   -- The coordinate vector `∂ₛ` of `φ'` is, in `φ`, the derivative of the transition.
-  have hτ : DifferentiableAt ℂ (φ'.symm.trans φ) z :=
-    (contDiffAt_symm_trans_of_mem_maximalAtlas hφ' hφ hz).differentiableAt one_ne_zero
-  have hτ1 : fderiv ℝ (φ'.symm.trans φ) z 1 = deriv (F := ℂ) (φ'.symm.trans φ) z := by
-    rw [(hτ.hasFDerivAt.restrictScalars ℝ).fderiv]
-    exact fderiv_apply_one_eq_deriv
   have hone : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ'.symm z (1 : ℂ) =
       mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z)
-        (deriv (F := ℂ) (φ'.symm.trans φ) z) :=
-    (DFunLike.congr_fun (φ'.mfderiv_symm_eq_mfderiv_symm_comp_fderiv_symm_trans hz
-      (mdifferentiableAt_symm_of_mem_maximalAtlas
-        (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero hφ) hτz)
-      (hτ.restrictScalars ℝ)) (1 : ℂ)).trans
-      (congrArg (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z)) hτ1)
+        (deriv (F := ℂ) (φ'.symm.trans φ) z) := by
+    rw [mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul hφ' hφ hz 1, mul_one,
+      OpenPartialHomeomorph.coe_trans, Function.comp_apply]
   -- A real-linear map on `ℂ` is determined by its values on `1` and `i`.
   have hlin : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (φ'.symm.trans φ z)
         (deriv (F := ℂ) (φ'.symm.trans φ) z) =

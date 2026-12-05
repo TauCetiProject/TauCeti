@@ -10,14 +10,17 @@ public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Data.Nat.Interval
@@ -108,8 +111,8 @@ blocks `Δⱼ u`.
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_ball`,
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus`: the blocks
   away from the spectrum vanish, and
-  `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm`: for a
-  spectrum in the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, every block outside the
+  `TemperedDistribution.littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm`: for a
+  spectrum in the closed annulus `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+n} φ.rIn`, every block outside the
   explicit window `Δ_{j+1}, …, Δ_{j+n}` vanishes;
   `TemperedDistribution.sum_littlewoodPaleyBlock_eq_self`: a distribution with finitely many
   nonzero blocks is their sum.
@@ -180,6 +183,9 @@ blocks `Δⱼ u`.
 * `TemperedDistribution.littlewoodPaleyBlockLp` and
   `TemperedDistribution.toTemperedDistribution_littlewoodPaleyBlockLp`: the blocks as bounded
   operators on `Lᵖ`, `1 ≤ p ≤ ∞`.
+* `TemperedDistribution.littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM`: on a function in
+  `Lᵖ ∩ L²`, the block in `Lᵖ` agrees almost everywhere with the `L²` Fourier multiplier with
+  symbol `ψⱼ`.
 * `TemperedDistribution.littlewoodPaleyBlock_mem_closure_range_schwartz_toLp`: the blocks preserve
   the `Lᵖ` closure of the Schwartz functions.
 * `TemperedDistribution.ae_eq_convolution_of_littlewoodPaleyBlock_eq`: on `Lᵖ`, the block `Δⱼ` is
@@ -311,8 +317,7 @@ theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 :=
   have h0 : (𝓕 (𝓕⁻ (φ.lowPassSchwartz one_ne_zero)) : 𝓢(E, ℂ)) = φ.lowPassSchwartz one_ne_zero :=
     FourierTransform.fourier_fourierInv_eq _
   have h := congrArg (fun g : 𝓢(E, ℂ) ↦ g 0) h0
-  simp only [SchwartzMap.fourier_coe, Real.fourier_eq, inner_zero_right, neg_zero,
-    AddChar.map_zero_eq_one, one_smul] at h
+  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero] at h
   rw [fourierInv_eq_lowPassSchwartz_zero, h, lowPassSchwartz_apply]
   simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
 
@@ -377,8 +382,7 @@ theorem integral_fourierInv_inhomogeneousLittlewoodPaley_succ (j : ℕ) :
   set σ : 𝓢(E, ℂ) := φ.inhomogeneousLittlewoodPaleySchwartz (j + 1) with hσ
   -- The integral of `𝓕⁻ σ` is the value at `0` of its Fourier transform `𝓕 (𝓕⁻ σ) = σ`.
   have h0 : (𝓕 (𝓕⁻ σ : 𝓢(E, ℂ)) : 𝓢(E, ℂ)) 0 = σ 0 := by rw [fourier_fourierInv_eq]
-  simp only [SchwartzMap.fourier_coe, Real.fourier_eq, inner_zero_right, neg_zero,
-    AddChar.map_zero_eq_one, one_smul, SchwartzMap.fourierInv_coe, hσ,
+  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero, SchwartzMap.fourierInv_coe, hσ,
     φ.coe_inhomogeneousLittlewoodPaleySchwartz] at h0
   rw [h0, φ.inhomogeneousLittlewoodPaley_succ_apply]
   simp
@@ -750,23 +754,31 @@ theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus {a : ℝ} (
 
 open Distribution in
 /-- **Blocks off a dyadic annulus vanish, with an explicit window.** If the Fourier transform of
-`u` vanishes where `‖ξ‖ ≤ 2^j φ.rOut` and where `2^{j+n} φ.rIn ≤ ‖ξ‖`, so that it is carried by
-the open annulus `2^j φ.rOut < ‖ξ‖ < 2^{j+n} φ.rIn`, then `Δₖ u = 0` unless `j < k ≤ j + n`. -/
-theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_le_or_le_norm {u : 𝓢'(E, F)}
+`u` vanishes where `‖ξ‖ < 2^j φ.rOut` and where `2^{j+n} φ.rIn < ‖ξ‖`, so that it is carried by
+the closed annulus `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+n} φ.rIn`, then `Δₖ u = 0` unless `j < k ≤ j + n`:
+the other pieces meet the annulus only on its boundary spheres. -/
+theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm {u : 𝓢'(E, F)}
     {j n k : ℕ}
     (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F))
-      {ξ | ‖ξ‖ ≤ 2 ^ j * φ.rOut ∨ 2 ^ (j + n) * φ.rIn ≤ ‖ξ‖})
+      {ξ | ‖ξ‖ < 2 ^ j * φ.rOut ∨ 2 ^ (j + n) * φ.rIn < ‖ξ‖})
     (hk : k ≤ j ∨ j + n < k) : littlewoodPaleyBlock F φ k u = 0 := by
-  refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ hu ?_
   rcases hk with hk | hk
   · -- The piece `ψₖ` lives in the closed ball of radius `2^k φ.rOut ≤ 2^j φ.rOut`.
-    refine (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans fun ξ hξ ↦
-      Or.inl ((mem_closedBall_zero_iff.1 hξ).trans ?_)
+    refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball
+        (mul_pos (pow_pos two_pos _) φ.rOut_pos)
+        (hu.mono fun _ h ↦ Or.inl (mem_ball_zero_iff.1 h))) <|
+      (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans <|
+        Metric.closedBall_subset_closedBall ?_
     exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hk) φ.rOut_pos.le
   · -- The piece `ψ_{k+1}` lives where `2^{j+n} φ.rIn ≤ 2^k φ.rIn ≤ ‖ξ‖`.
     obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-    refine (φ.tsupport_inhomogeneousLittlewoodPaley_succ_subset k).trans fun ξ hξ ↦
-      Or.inr (le_trans ?_ hξ.1)
+    refine littlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall
+        (mul_pos (pow_pos two_pos _) φ.rIn_pos) (hu.mono fun _ h ↦ Or.inr <| by simpa using h)) <|
+      (φ.tsupport_inhomogeneousLittlewoodPaley_succ_subset k).trans fun ξ hξ ↦ ?_
+    rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt]
+    refine le_trans ?_ hξ.1
     exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (by omega)) φ.rIn_pos.le
 
 /-- The composition of the Littlewood–Paley blocks of two bump functions is the Fourier
@@ -1372,6 +1384,24 @@ section L2
 open scoped InnerProductSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **The `Lᵖ` and the `L²` Littlewood–Paley blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are
+almost everywhere equal, then the block `Δⱼ f` in `Lᵖ` is almost everywhere equal to the `L²`
+Fourier multiplier with symbol `ψⱼ` applied to `f'`. The symbol enters as any element of `L^∞`
+almost everywhere equal to `ψⱼ`. -/
+theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ))
+    {f : Lp H p (volume : Measure E)} {f' : Lp H 2 (volume : Measure E)}
+    (hf : f =ᵐ[volume] f') :
+    littlewoodPaleyBlockLp H φ p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
+  have hψ := φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j volume
+  have hm' : m = hψ.toLp _ := Lp.ext (hm.trans hψ.coeFn_toLp.symm)
+  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
+  rw [toTemperedDistribution_littlewoodPaleyBlockLp,
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf, littlewoodPaleyBlock_apply,
+    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f'
+      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm']
 
 /-- **The Littlewood–Paley blocks of an `L²` function are square summable.** There is `C ≥ 0`,
 depending only on `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with

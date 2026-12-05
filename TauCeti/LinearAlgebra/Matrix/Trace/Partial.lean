@@ -20,7 +20,8 @@ the partial trace `Tr₂` of quantum mechanics, which forgets the second subsyst
 
 The partial trace preserves the trace, `Matrix.trace_partialTraceRight`, sends a Kronecker product
 `A ⊗ₖ B` to `Tr B • A`, `Matrix.partialTraceRight_kronecker`, sends `1` to `card n • 1`,
-`Matrix.partialTraceRight_one`, and is a bimodule map over the first factor:
+`Matrix.partialTraceRight_one`, sends a block-diagonal matrix to the sum of its blocks,
+`Matrix.partialTraceRight_blockDiagonal`, and is a bimodule map over the first factor:
 `Tr₂ ((A ⊗ₖ 1) * Y * (B ⊗ₖ 1)) = A * Tr₂ Y * B`
 (`Matrix.partialTraceRight_kronecker_one_mul`, `Matrix.partialTraceRight_mul_kronecker_one`). It
 commutes with conjugate transposition and preserves positive semidefiniteness, since each
@@ -91,6 +92,12 @@ theorem partialTraceRight_conjTranspose [StarAddMonoid R] (Y : Matrix (m × n) (
     partialTraceRight Yᴴ = (partialTraceRight Y)ᴴ := by
   ext
   simp [star_sum]
+
+/-- The partial trace of a block-diagonal matrix is the sum of its blocks. -/
+@[simp]
+theorem partialTraceRight_blockDiagonal [DecidableEq n] (M : n → Matrix m m R) :
+    partialTraceRight (blockDiagonal M) = ∑ k, M k := by
+  simp [partialTraceRight]
 
 end AddCommMonoid
 

@@ -43,7 +43,7 @@ valuations on `A_inf = W(𝒪_F)`.
 * `WittVector.teichmuller_dvd_iff` : `[c]` divides `x` iff `c` divides every `xₙ`; hence `[c]`
   divides `x pᵐ` only if it divides `x` (`WittVector.teichmuller_dvd_mul_natCast_pow_iff`).
 * `WittVector.teichmuller_mem_nonZeroDivisors_iff` : `[c]` is a nonzerodivisor iff `c` is.
-* `WittVector.p_mem_nonZeroDivisors` : `p` is a nonzerodivisor.
+* `WittVector.p_mem_nonZeroDivisors`, `WittVector.isRegular_natCast` : `p` is a nonzerodivisor.
 * `WittVector.teichmuller_add_sub_teichmuller_mem_span_p` : `[a] + [b] - [a + b] ∈ (p)`.
 * `WittVector.ringHom_ext_teichmuller` : a ring homomorphism from `𝕎 R` to a `p`-adically
   separated ring is determined by its values on Teichmüller representatives.
@@ -215,6 +215,10 @@ theorem teichmuller_mem_nonZeroDivisors_iff {c : R} :
 /-- Over a perfect ring of characteristic `p`, `p` is a nonzerodivisor of `𝕎 R`. -/
 theorem p_mem_nonZeroDivisors : (p : 𝕎 R) ∈ (𝕎 R)⁰ :=
   mem_nonZeroDivisors_iff_right.mpr eq_zero_of_p_mul_eq_zero
+
+/-- Over a perfect ring of characteristic `p`, `p` is regular in `𝕎 R`. -/
+theorem isRegular_natCast : IsRegular (p : 𝕎 R) :=
+  isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors
 
 /-- **Ring homomorphisms out of `𝕎 R` are determined on Teichmüller representatives**: two ring
 homomorphisms from the Witt vectors of a perfect ring of characteristic `p` to a `p`-adically

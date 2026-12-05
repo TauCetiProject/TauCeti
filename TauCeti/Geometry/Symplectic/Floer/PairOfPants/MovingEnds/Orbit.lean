@@ -43,9 +43,10 @@ theorem for the ends of the pair of pants
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 For a sphere with moving input ends minus a finite set `Z`, the end beyond a large height avoids
-`Z` and the other centers (`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_notMem`),
-and the end structures are the structures on one circle of the end, a compact subset of the
-sphere, so they are uniformly tame.
+`Z` and the other centers
+(`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff`), and the end
+structures are the structures on one circle of the end, a compact subset of the sphere, so they are
+uniformly tame.
 
 ## Main results
 
@@ -214,12 +215,7 @@ private theorem exists_mem_periodicSolutions_tendstoUniformly_of_floer_of_moving
   set A : ℝ × ℝ → ℝ × ℝ := realChart fun w ↦ c' + a' * w
   set S := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}
   -- Far out, the end avoids `Z` and the centers.
-  obtain ⟨b, hb⟩ := exists_forall_realChart_add_mul_positiveEndChart_notMem q (c := c') ha'
-    (Z.finite_toSet.union (finite_range fun i ↦ equivRealProdCLM (c i)))
-  have hbU : ∀ ζ : ℝ × ℝ, b < ζ.1 → A (positiveEndChart q ζ) ∈ S \ ↑Z := fun ζ hζ ↦ by
-    have h := hb ζ hζ
-    simp only [mem_union, mem_range, not_or, not_exists] at h
-    exact ⟨fun i hi ↦ h.2 i (by rw [← hi, ContinuousLinearEquiv.apply_symm_apply]), h.1⟩
+  obtain ⟨b, hbU⟩ := exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff q ha' c Z
   -- The end structures are the structures on the circle `s = max T₀ b + 1` of the end, a compact
   -- subset of the plane minus the centers, since the end chart has period one in `t`.
   set f : ℝ → ℝ × ℝ := fun t ↦ A (endChart q (q.endSign * (max T₀ b + 1), t))

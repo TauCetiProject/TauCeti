@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import TauCeti.Combinatorics.SimpleGraph.Matching.Charpoly
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+
+/-!
+# Matchings in forests
+
+- `SimpleGraph.IsAcyclic.eq_bot_of_isCycles`: a finite acyclic graph satisfying `IsCycles`
+  has no edges.
+- `SimpleGraph.IsAcyclic.eq_of_isPerfectMatching`: a finite forest has at most one perfect
+  matching.
+- `SimpleGraph.IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial`: for a finite forest, the
+  characteristic polynomial of the adjacency matrix equals its matching polynomial.
+- `SimpleGraph.IsAcyclic.count_zero_adjSpectrum`: for a forest, `0` has multiplicity `n - 2ν` in
+  the adjacency spectrum, stated as `count 0 + 2ν = n` in `ℕ∞`.
+- `SimpleGraph.IsAcyclic.det_adjMatrix`: for a forest, `det A = (-1)^(n/2)` if it has a perfect
+  matching and `det A = 0` otherwise, over every commutative ring.
+
+Consequently identities about the matching polynomial of a tree can be studied using its
+adjacency eigenvalues. No connectedness or nonemptiness is required.
+
+Every signing of a forest has the same characteristic polynomial, so the Godsil–Gutman
+average is already the unsigned characteristic polynomial.
+
+## References
+
+* C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §1.
+* D. A. Spielman, *Spectral Graph Theory*, Lecture 26 (2018), Theorem 26.3.2.
+* R. B. Bapat, *Graphs and Matrices*, 2nd ed., Springer 2014, Lemma 3.32, p. 42.
+
+The nullity is adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>,
+file `ASGT/GraphPolynomials/Matching.lean` (`IsAcyclic.count_zero_adjSpectrum`), where
+the matching number is a natural number defined through finsets of edges.
+-/
+
+public section
+
+open scoped symmDiff
+
+open Polynomial
+
+namespace SimpleGraph
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- A finite acyclic graph satisfying `IsCycles` has no edges. -/
+theorem IsAcyclic.eq_bot_of_isCycles [Finite V] (hG : G.IsAcyclic)
+    (hCycles : G.IsCycles) : G = ⊥ := by
+  apply eq_bot_iff_forall_not_adj.mpr
+  intro v w hadj
+  exact isBridge_iff.mp (isAcyclic_iff_forall_adj_isBridge.mp hG hadj)
+    (hCycles.reachable_deleteEdges hadj)
+
+/-- If `G` is a finite acyclic graph and `M` and `N` are perfect matchings of `G`, then
+`M = N`. -/
+theorem IsAcyclic.eq_of_isPerfectMatching [Finite V] (hG : G.IsAcyclic)
+    {M N : G.Subgraph} (hM : M.IsPerfectMatching) (hN : N.IsPerfectMatching) : M = N := by
+  let D := M.spanningCoe ∆ N.spanningCoe
+  have hD : D.IsCycles := hM.symmDiff_isCycles hN
+  have hle : D ≤ G :=
+    symmDiff_le_sup.trans (sup_le M.spanningCoe_le N.spanningCoe_le)
+  have hforest : D.IsAcyclic := hG.anti hle
+  have hbot : D = ⊥ := hforest.eq_bot_of_isCycles hD
+  have hverts : M.verts = N.verts := hM.2.verts_eq_univ.trans hN.2.verts_eq_univ.symm
+  have hadj : M.Adj = N.Adj := Subgraph.spanningCoe_inj.mp (symmDiff_eq_bot.mp hbot)
+  exact Subgraph.ext hverts hadj
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+/-- The adjacency characteristic polynomial of a finite forest is its matching polynomial. -/
+theorem IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial (hG : G.IsAcyclic) :
+    (G.adjMatrix ℤ).charpoly = G.matchingPolynomial := by
+  have h := G.sum_charpoly_signedAdjMatrix
+  simp_rw [hG.charpoly_signedAdjMatrix] at h
+  have hn : (Polynomial.C ((2 : ℤ) ^ Fintype.card G.edgeSet) : ℤ[X]) ≠ 0 := by
+    simp
+  apply mul_left_cancel₀ hn
+  simpa [Polynomial.smul_eq_C_mul] using h
+
+/-- **The nullity of a forest.** For a forest on `n` vertices with matching number `ν`, the
+eigenvalue `0` has multiplicity `n - 2ν` in the adjacency spectrum; stated in `ℕ∞` without
+subtraction. -/
+theorem IsAcyclic.count_zero_adjSpectrum (hG : G.IsAcyclic) :
+    (G.adjSpectrum.count 0 : ℕ∞) + 2 * G.matchingNum = Fintype.card V := by
+  rw [G.adjSpectrum_eq_roots, hG.charpoly_adjMatrix_eq_matchingPolynomial, count_roots,
+    ← map_zero (Int.castRingHom ℝ), ← eq_rootMultiplicity_map Int.cast_injective,
+    rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_matchingPolynomial,
+    Nat.card_eq_fintype_card]
+
+open Classical in
+/-- **The determinant of a forest.** For a forest on `n` vertices, the determinant of the
+adjacency matrix over any commutative ring is `(-1)^(n/2)` if the forest has a perfect matching,
+and `0` otherwise. -/
+theorem IsAcyclic.det_adjMatrix {R : Type*} [CommRing R] (hG : G.IsAcyclic) :
+    (G.adjMatrix R).det =
+      if ∃ M : G.Subgraph, M.IsPerfectMatching then (-1) ^ (Fintype.card V / 2) else 0 := by
+  -- Over `ℤ`: `det A = (-1)^n χ(0)` and `χ = μ`, whose constant term counts perfect matchings.
+  have hZ : (G.adjMatrix ℤ).det =
+      if ∃ M : G.Subgraph, M.IsPerfectMatching then (-1) ^ (Fintype.card V / 2) else 0 := by
+    rw [Matrix.det_eq_sign_charpoly_coeff, hG.charpoly_adjMatrix_eq_matchingPolynomial,
+      coeff_zero_matchingPolynomial, Nat.card_eq_fintype_card]
+    split_ifs with h
+    · obtain ⟨M, hM⟩ := h
+      have h1 : {M : G.Subgraph | M.IsPerfectMatching}.ncard = 1 := Set.ncard_eq_one.2
+        ⟨M, Set.eq_singleton_iff_unique_mem.2 ⟨hM, fun N hN ↦ hG.eq_of_isPerfectMatching hN hM⟩⟩
+      rw [h1, hM.even_card.neg_one_pow, Nat.cast_one, mul_one, one_mul]
+    · have h0 : {M : G.Subgraph | M.IsPerfectMatching} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun M hM ↦ h ⟨M, hM⟩
+      rw [h0, Set.ncard_empty, Nat.cast_zero, mul_zero, mul_zero]
+  rw [← G.adjMatrix_map (Int.castRingHom R), ← RingHom.mapMatrix_apply, ← RingHom.map_det, hZ]
+  split_ifs <;> simp
+
+end SimpleGraph

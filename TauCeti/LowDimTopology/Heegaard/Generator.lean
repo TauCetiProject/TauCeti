@@ -311,6 +311,13 @@ theorem betaPoint_injective : Function.Injective D.betaPoint := by
   have hi := congrFun h (σ i)
   rwa [betaPoint, betaPoint, Equiv.symm_apply_apply] at hi
 
+/-- The `0`-chain of a generator is the sum of the unit chains at its points on the
+`β`-curves. -/
+theorem generatorChain_eq_sum_single_betaPoint [DecidableEq Point] (g : D.Generator) :
+    D.generatorChain g = ∑ j, Pi.single (D.betaPoint g j) 1 := by
+  rw [D.generatorChain_eq_sum_single, ← Equiv.sum_comp g.1.symm]
+  simp only [betaPoint, point_apply]
+
 /-- Construct a generator from one intersection point on each `β`-curve, provided that the
 `α`-curves of these points are all different and exhaust the `α`-curves. -/
 noncomputable def generatorOfBetaPoint (q : Fin n → Point) (hβ : ∀ j, D.beta (q j) = j)

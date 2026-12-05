@@ -70,6 +70,9 @@ decomposition.
   `TauCeti.FiniteQuadraticModule.NikulinDecomposition.rank_primaryComponent` and
   `TauCeti.FiniteQuadraticModule.NikulinDecomposition.rank_eq`: the order, Gauss-sum invariant, and
   generator ranks of a decomposed module.
+* `TauCeti.FiniteQuadraticModule.NikulinDecomposition.exists_isometry_pi_oddCyclic_primaryComponent`
+  : at an odd prime `p`, the generators with prime `p` present the `p`-primary component as an
+  orthogonal sum of odd cyclic generators.
 * `TauCeti.FiniteQuadraticModule.NikulinDecomposition.hasCyclicTwoSummand_of_mem`: a
   decomposition containing `q_θ^{(2)}(2)` witnesses `HasCyclicTwoSummand`.
 * `TauCeti.FiniteQuadraticModule.nonempty_isometry_orthogonalSumNikulinGenerators_of_perm`: the
@@ -868,6 +871,53 @@ theorem rank_eq (D : NikulinDecomposition A) :
   rw [AddGroup.rank_eq_sup_primaryComponents A]
   refine Finset.sup_congr rfl fun p hp ↦ ?_
   exact D.rank_primaryComponent (Nat.prime_of_mem_primeFactors hp)
+
+/-- **The generators at an odd prime.** At an odd prime `p`, the generators of a decomposition `D`
+with prime `p` are odd cyclic generators `q_{ηⱼ}^{(p)}(p^{lⱼ})`, with `lⱼ ≥ 1` and `ηⱼ` prime to
+`p`. They present the `p`-primary component of `A` as their orthogonal sum, their number is
+`l(A_p)`, and the product of their `realizationDet`s is `∏ ηⱼ p^{lⱼ}`. -/
+theorem exists_isometry_pi_oddCyclic_primaryComponent (D : NikulinDecomposition A) {p : ℕ}
+    (hp : p.Prime) (hodd : Odd p) :
+    ∃ (n : ℕ) (l : Fin n → ℕ) (η : Fin n → ℤ), (∀ j, 0 < l j ∧ IsCoprime (p : ℤ) (η j)) ∧
+      AddGroup.rank (A.primaryComponent p) = n ∧
+      ((D.generators.filter fun g ↦ g.prime = p).map NikulinGenerator.realizationDet).prod =
+        ∏ j, η j * (p : ℤ) ^ l j ∧
+      Nonempty ((A.primaryComponent p).Isometry
+        (pi fun j ↦ oddCyclic (p ^ l j) hodd.pow (η j))) := by
+  classical
+  obtain ⟨gs, hgs⟩ : ∃ gs, D.generators.filter (fun g ↦ g.prime = p) = gs := ⟨_, rfl⟩
+  -- Every generator with the odd prime `p` is an odd cyclic generator.
+  have hlabel : ∀ g ∈ gs, ∃ (k : ℕ) (θ : ℤ), 0 < k ∧ IsCoprime (p : ℤ) θ ∧
+      g.realizationDet = θ * (p : ℤ) ^ k ∧ g.rank = 1 ∧
+      Nonempty (g.toFiniteQuadraticModule.Isometry (oddCyclic (p ^ k) hodd.pow θ)) := by
+    intro g hg
+    rw [← hgs, List.mem_filter, decide_eq_true_iff] at hg
+    have hadm := D.isAdmissible g hg.1
+    cases g with
+    | oddCyclic q k hq hqodd θ =>
+      obtain rfl : q = p := by simpa using hg.2
+      rw [NikulinGenerator.isAdmissible_oddCyclic_iff] at hadm
+      exact ⟨k, θ, hadm.1, (Nat.prime_iff_prime_int.mp hq).coprime_iff_not_dvd.mpr hadm.2,
+        NikulinGenerator.realizationDet_oddCyclic .., NikulinGenerator.rank_oddCyclic ..,
+        ⟨Isometry.ofEq (NikulinGenerator.toFiniteQuadraticModule_oddCyclic ..)⟩⟩
+    | _ =>
+      obtain rfl : 2 = p := by simpa using hg.2
+      exact absurd hodd (by decide)
+  choose! k θ hk hθ hdet hrank hiso using hlabel
+  have hmem (j : Fin gs.length) : gs.get j ∈ gs := List.get_mem gs j
+  refine ⟨gs.length, fun j ↦ k (gs.get j), fun j ↦ θ (gs.get j),
+    fun j ↦ ⟨hk _ (hmem j), hθ _ (hmem j)⟩, ?_, ?_, ⟨?_⟩⟩
+  · -- Each generator has rank one, so `l(A_p)` is their number.
+    rw [D.rank_primaryComponent hp, hgs, List.map_congr_left fun g hg ↦ hrank g hg,
+      List.map_const', List.sum_replicate, smul_eq_mul, mul_one]
+  · conv_lhs => rw [hgs, ← List.ofFn_get gs]
+    rw [List.map_ofFn, List.prod_ofFn]
+    exact Finset.prod_congr rfl fun j _ ↦ hdet _ (hmem j)
+  · exact (D.primaryComponent hp).isometry.trans <|
+      (Isometry.ofEq (congrArg orthogonalSumNikulinGenerators
+        (((D.primaryComponent_generators hp).trans hgs).trans (List.ofFn_get gs).symm))).trans <|
+      (orthogonalSumNikulinGeneratorsOfFnIsometry gs.get).trans <|
+      QuadraticMap.IsometryEquiv.pi fun j ↦ (hiso _ (hmem j)).some
 
 end NikulinDecomposition
 
