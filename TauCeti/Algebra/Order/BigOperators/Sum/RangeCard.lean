@@ -24,6 +24,9 @@ which bounds sums of finite sets of integers bounded below.
 
 * `Finset.sum_range_card_le_sum`: `∑ i ∈ range #s, i ≤ ∑ i ∈ s, i`.
 * `Finset.sum_range_card_lt_sum`: the inequality is strict when some `a ∈ s` has `#s ≤ a`.
+* `Fintype.sum_range_card_le_sum_of_injective`,
+  `Fintype.sum_range_card_lt_sum_of_injective`: the same bounds for the values of an injective
+  function `e : ι → ℕ` on a finite type, compared with `∑ i ∈ range (card ι), i`.
 -/
 
 public section
@@ -49,3 +52,24 @@ theorem sum_range_card_lt_sum {s : Finset ℕ} {a : ℕ} (ha : a ∈ s) (hle : #
   omega
 
 end Finset
+
+namespace Fintype
+
+open Finset
+
+variable {ι : Type*} [Fintype ι] {e : ι → ℕ}
+
+/-- The values of an injective function `e : ι → ℕ` on a finite type have sum at least
+`0 + 1 + ⋯ + (card ι - 1)`. -/
+theorem sum_range_card_le_sum_of_injective (he : Function.Injective e) :
+    ∑ i ∈ range (card ι), i ≤ ∑ i, e i := by
+  simpa using sum_range_card_le_sum (univ.map ⟨e, he⟩)
+
+/-- The values of an injective function `e : ι → ℕ` on a finite type, one of which is at least
+`card ι`, have sum strictly larger than `0 + 1 + ⋯ + (card ι - 1)`. -/
+theorem sum_range_card_lt_sum_of_injective (he : Function.Injective e) {i : ι}
+    (hi : card ι ≤ e i) : ∑ i ∈ range (card ι), i < ∑ i, e i := by
+  simpa using sum_range_card_lt_sum (s := univ.map ⟨e, he⟩) (mem_map_of_mem _ (mem_univ i))
+    (by simpa using hi)
+
+end Fintype

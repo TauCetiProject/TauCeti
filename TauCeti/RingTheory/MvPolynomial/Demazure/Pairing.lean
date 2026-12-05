@@ -35,9 +35,6 @@ Hence the Gram matrix is unitriangular and has determinant one; no division is n
 
 ## Main results
 
-* `TauCeti.demazurePerm_revPerm_rename`: `∂_{w₀}(w f) = sign(w) ∂_{w₀}(f)`.
-* `TauCeti.demazurePerm_revPerm_eq_zero_of_rename_swap`: `∂_{w₀}` kills polynomials fixed by a
-  transposition.
 * `TauCeti.longestDemazure`: `∂_{w₀}` as a `Λ`-linear functional with values in `Λ`.
 * `TauCeti.isPerfPair_longestDemazure`: the pairing `(f, g) ↦ ∂_{w₀}(f g)` is perfect.
 
@@ -59,78 +56,6 @@ open MvPolynomial BraidGroup Module
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The longest divided difference factors through each adjacent divided difference, applied
-first: `∂_{w₀} = ∂_{w₀ s_r} ∂_r`. -/
-theorem demazurePerm_revPerm_eq_mul (r : Fin (n - 1)) :
-    demazurePerm R (Fin.revPerm : Equiv.Perm (Fin n)) =
-      demazurePerm R (Fin.revPerm * transposition r) *
-        demazureSymmetric R (strand_ne_strandSucc r) := by
-  have hdesc := (isLongest_permCoxeterSystem_revPerm n).isRightDescent r
-  rw [CoxeterSystem.isRightDescent_iff, permCoxeterSystem_simple] at hdesc
-  have hlen : (permCoxeterSystem n).length (transposition r) = 1 := by
-    simpa using (permCoxeterSystem n).length_simple r
-  have hmul := demazurePerm_mul R (Fin.revPerm * transposition r) (transposition r)
-  rw [mul_assoc, transposition_eq_swap, Equiv.swap_mul_self, mul_one, ← transposition_eq_swap,
-    hlen, hdesc, ite_eq_left rfl, demazurePerm_transposition] at hmul
-  exact hmul.symm
-
-/-- Renaming the variables by an adjacent transposition negates the longest divided
-difference. -/
-private theorem demazurePerm_revPerm_rename_swap (r : Fin (n - 1)) (f : MvPolynomial (Fin n) R) :
-    demazurePerm R Fin.revPerm (rename (Equiv.swap (strand r) (strandSucc r)) f) =
-      -demazurePerm R Fin.revPerm f := by
-  rw [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, mul_apply_eq_comp,
-    demazureSymmetric_apply, demazureSymmetric_apply, demazure_rename_swap, map_neg]
-
-/-- The longest divided difference is alternating: renaming the variables by a permutation `w`
-multiplies it by the sign of `w`. -/
-theorem demazurePerm_revPerm_rename (w : Equiv.Perm (Fin n)) (f : MvPolynomial (Fin n) R) :
-    demazurePerm R Fin.revPerm (rename w f) =
-      Equiv.Perm.sign w • demazurePerm R Fin.revPerm f := by
-  induction w using (permCoxeterSystem n).simple_induction generalizing f with
-  | simple r =>
-    rw [permCoxeterSystem_simple, transposition_eq_swap, demazurePerm_revPerm_rename_swap,
-      Equiv.Perm.sign_swap (strand_ne_strandSucc r), Units.neg_smul, one_smul]
-  | one => simp
-  | mul u v hu hv =>
-    rw [Equiv.Perm.coe_mul, ← rename_rename, hu, hv, Equiv.Perm.sign_mul, mul_smul]
-
-/-- The longest divided difference kills every polynomial fixed by a transposition of two
-variables. -/
-theorem demazurePerm_revPerm_eq_zero_of_rename_swap {i j : Fin n} (hij : i ≠ j)
-    {f : MvPolynomial (Fin n) R} (hf : rename (Equiv.swap i j) f = f) :
-    demazurePerm R Fin.revPerm f = 0 := by
-  have hn : 0 < n - 1 := by
-    have := Fin.val_ne_of_ne hij
-    omega
-  let r : Fin (n - 1) := ⟨0, hn⟩
-  -- Conjugating `i, j` to adjacent positions, the renamed polynomial is killed by `∂_r`.
-  obtain ⟨σ, hσ⟩ := isConj_iff.1 (Equiv.Perm.isConj_swap hij (strand_ne_strandSucc r))
-  have hconj : Equiv.swap (strand r) (strandSucc r) * σ = σ * Equiv.swap i j := by
-    rw [← hσ, inv_mul_cancel_right]
-  have hfix : rename (Equiv.swap (strand r) (strandSucc r)) (rename σ f) = rename σ f := by
-    rw [rename_rename, ← Equiv.Perm.coe_mul, hconj, Equiv.Perm.coe_mul, ← rename_rename, hf]
-  have hzero : demazurePerm R Fin.revPerm (rename σ f) = 0 := by
-    rw [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, demazureSymmetric_apply,
-      (demazure_eq_zero_iff _).2 hfix, map_zero]
-  rwa [demazurePerm_revPerm_rename, smul_eq_zero_iff_eq] at hzero
-
-/-- The longest divided difference kills every monomial with a repeated exponent. -/
-theorem demazurePerm_revPerm_prod_X_pow_eq_zero {e : Fin n → ℕ}
-    (he : ¬Function.Injective e) :
-    demazurePerm R Fin.revPerm (∏ i, (X i : MvPolynomial (Fin n) R) ^ e i) = 0 := by
-  obtain ⟨i, j, hij, hne⟩ : ∃ i j, e i = e j ∧ i ≠ j := by
-    simpa [Function.Injective] using he
-  refine demazurePerm_revPerm_eq_zero_of_rename_swap hne ?_
-  simp only [map_prod, map_pow, rename_X]
-  refine Fintype.prod_equiv (Equiv.swap i j) _ _ fun k ↦ ?_
-  congr 1
-  rw [Equiv.swap_apply_def]
-  split_ifs with h₁ h₂
-  · rw [h₁, hij]
-  · rw [h₂, hij]
-  · rfl
-
 /-! ### The Gram matrix of the Artin monomials -/
 
 /-- The sum of the staircase exponents is the sum of the first `n` natural numbers. -/
@@ -139,23 +64,6 @@ private theorem sum_staircase :
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ n - (i + 1)) n, ← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [Finset.mem_range] at hi
-  omega
-
-/-- Distinct exponents have at least the staircase degree. -/
-private theorem sum_staircase_le_sum {e : Fin n → ℕ} (he : Function.Injective e) :
-    ∑ i : Fin n, (n - (i.val + 1)) ≤ ∑ i, e i := by
-  have h := Finset.sum_range_card_le_sum (Finset.univ.image e)
-  rwa [Finset.card_image_of_injective _ he, Finset.card_univ, Fintype.card_fin,
-    Finset.sum_image fun _ _ _ _ h ↦ he h, ← sum_staircase] at h
-
-/-- Distinct exponents of exactly the staircase degree are all smaller than `n`. -/
-private theorem lt_of_sum_le_sum_staircase {e : Fin n → ℕ} (he : Function.Injective e)
-    (hsum : ∑ i, e i ≤ ∑ i : Fin n, (n - (i.val + 1))) (i : Fin n) : e i < n := by
-  by_contra! hi
-  have h := Finset.sum_range_card_lt_sum (Finset.mem_image_of_mem e (Finset.mem_univ i))
-    (by rwa [Finset.card_image_of_injective _ he, Finset.card_univ, Fintype.card_fin])
-  rw [Finset.card_image_of_injective _ he, Finset.card_univ, Fintype.card_fin,
-    Finset.sum_image fun _ _ _ _ h ↦ he h, ← sum_staircase] at h
   omega
 
 /-- The exponent of `x^a x^{δ - b}` in the Gram matrix of the Artin monomials. -/
@@ -192,14 +100,20 @@ private theorem not_injective_gramExponent {a b : ArtinExponent n}
     (hab : gramKey a < gramKey b) : ¬Function.Injective (gramExponent a b) := by
   intro he
   have hsum := sum_gramExponent_add a b
-  have hle := sum_staircase_le_sum he
+  have hle := Fintype.sum_range_card_le_sum_of_injective he
+  rw [Fintype.card_fin, ← sum_staircase] at hle
   rw [gramKey, gramKey, Prod.Lex.toLex_lt_toLex, OrderDual.toDual_lt_toDual] at hab
   rcases hab with hlt | ⟨heq, r, hr, hlt⟩
   · omega
   · -- Same degree: the exponents are a permutation of the staircase, and position `r` collides.
     simp only [Pi.toLex_apply] at hr hlt
-    have hbound := lt_of_sum_le_sum_staircase he (by omega)
-    have hbr := hbound r
+    -- Distinct exponents of exactly the staircase degree are all smaller than `n`.
+    have hbr : gramExponent a b r < n := by
+      by_contra! hge
+      have hgt := Fintype.sum_range_card_lt_sum_of_injective he (i := r)
+        (by rwa [Fintype.card_fin])
+      rw [Fintype.card_fin, ← sum_staircase] at hgt
+      omega
     have : (b r : ℕ) < a r := hlt
     have := (b r).isLt
     simp only [gramExponent] at hbr
