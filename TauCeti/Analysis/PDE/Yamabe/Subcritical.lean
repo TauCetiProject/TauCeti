@@ -543,9 +543,12 @@ private theorem exists_seq_integral_eq_one_tendsto_sInf [Nonempty M] {q : ℝ} (
   choose u hu0 hu using hyS
   have hN (k : ℕ) := (SobolevH1.integral_abs_toLp_rpow_pos_iff (criticalExponent_pos_iff.1
     (hq0.trans_le hqp)) hq0 (hqp.trans (criticalExponent_def _).le)).2 (hu0 k)
-  refine ⟨_, fun k ↦ map_smul SobolevH1.toLp _ (u k) ▸
-    Lp.integral_abs_rpow_neg_inv_smul_eq_one hq0.ne' (hN k), hy.congr fun k ↦ ?_⟩
-  rw [← hu k, subcriticalYamabeQuotient_smul hq0.ne' (Real.rpow_pos_of_pos (hN k) (-q⁻¹)).ne']
+  refine ⟨fun k ↦ (∫ x, |SobolevH1.toLp (u k) x| ^ q ∂riemannianVolume I M) ^ (-q⁻¹) • u k,
+    fun k ↦ ?_, hy.congr fun k ↦ ?_⟩
+  · rw [map_smul SobolevH1.toLp]
+    exact (integral_congr_ae ((Lp.coeFn_smul _ _).fun_comp (fun y : ℝ ↦ |y| ^ q))).trans
+      (integral_abs_rpow_neg_inv_smul_eq_one hq0.ne' (hN k))
+  · rw [← hu k, subcriticalYamabeQuotient_smul hq0.ne' (Real.rpow_pos_of_pos (hN k) (-q⁻¹)).ne']
 
 omit [I.Boundaryless] in
 /-- In dimension `n > 2`, for `2 ≤ q`, a sequence in `H¹(M)` with unit `q`-th moments and

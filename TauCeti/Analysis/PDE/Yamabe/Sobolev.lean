@@ -340,8 +340,12 @@ theorem subcriticalYamabeQuotient_smul {q : ℝ} (hq : q ≠ 0) {w : SobolevH1 I
     simp only [map_smul, smul_apply, smul_eq_mul]; ring
   have hc2 : (|c| ^ q) ^ (2 / q) = c ^ 2 := by
     rw [← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hq, Real.rpow_two, sq_abs]
+  have hmoment : ∫ x, |(c • SobolevH1.toLp w) x| ^ q ∂riemannianVolume I M =
+      |c| ^ q * ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M := by
+    exact (integral_congr_ae ((Lp.coeFn_smul c (SobolevH1.toLp w)).fun_comp
+      (fun y : ℝ ↦ |y| ^ q))).trans (integral_abs_smul_rpow q c (SobolevH1.toLp w))
   rw [subcriticalYamabeQuotient_def, subcriticalYamabeQuotient_def, hnum,
-    map_smul SobolevH1.toLp c w, Lp.integral_abs_smul_rpow,
+    map_smul SobolevH1.toLp c w, hmoment,
     Real.mul_rpow (Real.rpow_nonneg (abs_nonneg _) _)
       (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
     hc2, mul_div_mul_left _ _ (pow_ne_zero 2 hc)]
