@@ -13,9 +13,12 @@ import Mathlib.Tactic.LinearCombination
 
 `TauCeti.sum_gaussianBinomial_mul_qPochhammer_eq` gives the denominator-free identity
 with native Gaussian binomials and finite q-Pochhammer products over any commutative ring.
+It evaluates the inner sum in `TauCeti.mem_baileyPair_baileyStepAlpha_baileyStepBeta`.
 
 ## References
 
+* [NIST DLMF, (17.7.4)](https://dlmf.nist.gov/17.7.E4) gives the terminating
+  q-Pfaff–Saalschütz sum in quotient form.
 * Axiom Math, [denominator-free q-Pfaff–Saalschütz
   identity](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/pfaff-saalschuetz/solution.lean#L151-L308)
   (MIT-licensed telescoping proof adapted to the native Gaussian and Pochhammer products).
@@ -28,13 +31,6 @@ namespace TauCeti
 open Finset
 
 variable {R : Type*} [CommRing R]
-
-private theorem gaussianBinomial_adjacent {S : Type*} [Ring S] (q : S) (n k : ℕ) :
-    (1 - q ^ (k + 1)) * gaussianBinomial q n (k + 1) =
-      (1 - q ^ (n - k)) * gaussianBinomial q n k := by
-  simp only [sub_mul, one_mul, sub_eq_sub_iff_add_eq_add]
-  rw [add_comm (gaussianBinomial q n (k + 1)), ← gaussianBinomial_succ_succ' q n k,
-    gaussianBinomial_succ_succ]
 
 private noncomputable def saalschutzTerm (a b c q : R) (n k : ℕ) : R :=
   gaussianBinomial q n k * qPochhammer a q k * qPochhammer b q k *
@@ -120,6 +116,7 @@ theorem sum_gaussianBinomial_mul_qPochhammer_eq (a b c q : R) (n : ℕ) :
       gaussianBinomial q n k * qPochhammer a q k * qPochhammer b q k *
         c ^ k * qPochhammer c q (n - k) * qPochhammer (a * b * c * q ^ k) q (n - k) =
       qPochhammer (a * c) q n * qPochhammer (b * c) q n := by
+  -- Fold the displayed summand to use the telescoping recurrence.
   change (∑ k ∈ range (n + 1), saalschutzTerm a b c q n k) = _
   induction n with
   | zero => simp [saalschutzTerm]

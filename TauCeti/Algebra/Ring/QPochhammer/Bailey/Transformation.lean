@@ -20,8 +20,8 @@ choices can be composed.
 
 ## Main results
 
-* `TauCeti.mem_baileyPair_baileyStep`: the two explicit output sequences satisfy the Bailey
-  relation.
+* `TauCeti.mem_baileyPair_baileyStepAlpha_baileyStepBeta`: the two explicit output sequences
+  satisfy the Bailey relation.
 * `TauCeti.baileyStep`: the bundled linear endomorphism.
 * `TauCeti.baileyStep_pow_fst_apply`: the first sequence after iterating a step.
 
@@ -89,11 +89,22 @@ noncomputable def ofIsUnit
   coe_denom n := by simp only [Units.val_mul, IsUnit.unit_spec]
 
 /-- The selected denominator is the product of the two supplied units. -/
+@[simp]
 theorem ofIsUnit_denom
     (h₁ : ∀ n, IsUnit (qPochhammer (a * q * ↑(ρ₁⁻¹)) q n))
     (h₂ : ∀ n, IsUnit (qPochhammer (a * q * ↑(ρ₂⁻¹)) q n)) (n : ℕ) :
     (ofIsUnit h₁ h₂).denom n = (h₁ n).unit * (h₂ n).unit :=
   (rfl)
+
+/-- The denominator products uniquely determine the chosen units. -/
+instance : Subsingleton (BaileyStepUnits a q ρ₁ ρ₂) where
+  allEq u v := by
+    have hdenom : u.denom = v.denom :=
+      funext fun n ↦ Units.ext ((u.coe_denom n).trans (v.coe_denom n).symm)
+    cases u
+    cases v
+    cases hdenom
+    rfl
 
 /-- At zero length the denominator of a Bailey step is the identity unit. -/
 @[simp]
@@ -109,12 +120,12 @@ def baileyStepAlpha {a q : R} {ρ₁ ρ₂ : Rˣ} (v : BaileyStepUnits a q ρ₁
     baileyStepRatio a q ρ₁ ρ₂ ^ n) * ↑((v.denom n)⁻¹)
 
 /-- The second sequence of the finite Bailey transformation. -/
-def baileyStepBeta {a q : R} {ρ₁ ρ₂ : Rˣ} (base : ℕ → Rˣ)
+def baileyStepBeta {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (β : ℕ → R) (n : ℕ) : R :=
   ∑ j ∈ range (n + 1), β j * (qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j *
     baileyStepRatio a q ρ₁ ρ₂ ^ j) *
     qPochhammer (baileyStepRatio a q ρ₁ ρ₂) q (n - j) *
-    ↑((v.denom n * base (n - j))⁻¹)
+    ↑((v.denom n * u.base (n - j))⁻¹)
 
 /-- The first Bailey-step coefficient is multiplied by the prescribed product and reciprocal. -/
 theorem baileyStepAlpha_apply {a q : R} {ρ₁ ρ₂ : Rˣ} (v : BaileyStepUnits a q ρ₁ ρ₂)
@@ -125,13 +136,13 @@ theorem baileyStepAlpha_apply {a q : R} {ρ₁ ρ₂ : Rˣ} (v : BaileyStepUnits
   (rfl)
 
 /-- The second Bailey-step coefficient is a finite triangular sum. -/
-theorem baileyStepBeta_apply {a q : R} {ρ₁ ρ₂ : Rˣ} (base : ℕ → Rˣ)
+theorem baileyStepBeta_apply {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (β : ℕ → R) (n : ℕ) :
-    baileyStepBeta base v β n =
+    baileyStepBeta u v β n =
       ∑ j ∈ range (n + 1), β j * (qPochhammer (ρ₁ : R) q j * qPochhammer (ρ₂ : R) q j *
         baileyStepRatio a q ρ₁ ρ₂ ^ j) *
         qPochhammer (baileyStepRatio a q ρ₁ ρ₂) q (n - j) *
-        ↑((v.denom n * base (n - j))⁻¹) :=
+        ↑((v.denom n * u.base (n - j))⁻¹) :=
   (rfl)
 
 /-- A finite Bailey step preserves the first sequence at index zero. -/
@@ -141,12 +152,12 @@ theorem baileyStepAlpha_zero {a q : R} {ρ₁ ρ₂ : Rˣ} (v : BaileyStepUnits 
     baileyStepAlpha v α 0 = α 0 := by
   simp [baileyStepAlpha_apply]
 
-/-- The second sequence is preserved at index zero when the length-zero base unit is one. -/
+/-- A finite Bailey step preserves the second sequence at index zero. -/
 @[simp]
-theorem baileyStepBeta_zero {a q : R} {ρ₁ ρ₂ : Rˣ} {base : ℕ → Rˣ} (hbase : base 0 = 1)
+theorem baileyStepBeta_zero {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (β : ℕ → R) :
-    baileyStepBeta base v β 0 = β 0 := by
-  simp [baileyStepBeta_apply, hbase]
+    baileyStepBeta u v β 0 = β 0 := by
+  simp [baileyStepBeta_apply]
 
 private theorem baileyBase_mul_inv (q : R) (base : ℕ → Rˣ)
     (hbase : ∀ i, (base i : R) = qPochhammer q q i) {m j : ℕ} (hj : j ≤ m) :
@@ -189,10 +200,11 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
   have hA := baileyStepRatio_mul_left (a := a) (q := q) ρ₁ ρ₂ r
   have hB := baileyStepRatio_mul_left (a := a) (q := q) ρ₂ ρ₁ r
   rw [← baileyStepRatio_comm (a := a) (q := q) ρ₁ ρ₂] at hB
-  have hD := baileyStepDenom_mul_inv v r m
-  rw [← hA, ← hB] at hD
-  change _ = qPochhammer (B * t) q m * qPochhammer (A * t) q m at hD
-  rw [mul_comm (qPochhammer (B * t) q m)] at hD
+  have hD : (v.denom (r + m) : R) * ↑((v.denom r)⁻¹) =
+      qPochhammer (A * t) q m * qPochhammer (B * t) q m := by
+    dsimp only [A, B, t]
+    rw [hA, hB]
+    exact (baileyStepDenom_mul_inv v r m).trans (mul_comm _ _)
   -- Clearing the three unit denominators leaves the q-Pfaff–Saalschütz summand.
   apply (v.denom (r + m) * u.base m * u.shifted (r + r + m)).mul_right_inj.mp
   simp only [Units.val_mul]
@@ -230,9 +242,9 @@ private theorem baileyStep_inner {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits 
         _ = _ := by simp only [Units.mul_inv, mul_one]
 
 /-- The finite two-parameter Bailey transformation preserves the native Bailey relation. -/
-theorem mem_baileyPair_baileyStep {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
+theorem mem_baileyPair_baileyStepAlpha_baileyStepBeta {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) {α β : ℕ → R} (h : (α, β) ∈ baileyPair u) :
-    (baileyStepAlpha v α, baileyStepBeta u.base v β) ∈ baileyPair u := by
+    (baileyStepAlpha v α, baileyStepBeta u v β) ∈ baileyPair u := by
   rw [mem_baileyPair_iff_forall] at h ⊢
   intro n
   let t := baileyStepRatio a q ρ₁ ρ₂
@@ -265,8 +277,8 @@ theorem mem_baileyPair_baileyStep {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits
 Different parameter choices can be composed on the same pair module. -/
 def baileyStep {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) : baileyPair u →ₗ[R] baileyPair u where
-  toFun x := ⟨(baileyStepAlpha v x.val.1, baileyStepBeta u.base v x.val.2),
-    mem_baileyPair_baileyStep u v x.property⟩
+  toFun x := ⟨(baileyStepAlpha v x.val.1, baileyStepBeta u v x.val.2),
+    mem_baileyPair_baileyStepAlpha_baileyStepBeta u v x.property⟩
   map_add' x y := by
     apply Subtype.ext
     apply Prod.ext <;> funext n
@@ -279,15 +291,17 @@ def baileyStep {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     · simp [baileyStepBeta, mul_assoc, mul_sum]
 
 /-- The first sequence of the bundled finite Bailey transformation. -/
+@[simp]
 theorem baileyStep_fst {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (x : baileyPair u) :
     (baileyStep u v x).val.1 = baileyStepAlpha v x.val.1 :=
   (rfl)
 
 /-- The second sequence of the bundled finite Bailey transformation. -/
+@[simp]
 theorem baileyStep_snd {a q : R} {ρ₁ ρ₂ : Rˣ} (u : BaileyUnits a q)
     (v : BaileyStepUnits a q ρ₁ ρ₂) (x : baileyPair u) :
-    (baileyStep u v x).val.2 = baileyStepBeta u.base v x.val.2 :=
+    (baileyStep u v x).val.2 = baileyStepBeta u v x.val.2 :=
   (rfl)
 
 /-- After `k` applications of one finite Bailey step, each first-sequence coefficient is
