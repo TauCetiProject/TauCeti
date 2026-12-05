@@ -35,7 +35,7 @@ data `(k(μₙ), k(ζ + ζ⁻¹), δ)` of `(k, n)`:
 Over a totally real base `k`, `k(ζ + ζ⁻¹)` is the maximal real subfield of the CM field `k(μₙ)`
 (`IsPrimitiveRoot.toSubfield_adjoin_add_inv_eq_maximalRealSubfield`), and `δ` is the character of
 this CM extension: for `n > 2` it takes the value `-1` at complex conjugations
-(`IsPrimitiveRoot.addInvCharacter_eq_neg_one_of_isConj`).
+(`IsPrimitiveRoot.addInvCharacter_apply_eq_neg_one_of_isConj`).
 
 ## Main definitions
 

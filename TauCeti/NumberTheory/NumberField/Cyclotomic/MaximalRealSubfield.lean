@@ -10,10 +10,10 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.DirichletCharacter.Even
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
-public import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
@@ -83,12 +83,6 @@ Over a totally real base `k`, for `K = k(μₙ)` and a primitive `n`-th root of 
 * `IsCyclotomicExtension.isCMField`: for `n > 2`, `K` is a CM field.
 * `IsPrimitiveRoot.adjoin_adjoin_add_inv_eq_top`: every root of unity of order `m > 2` in `K`
   generates `K` over `k(ζ + ζ⁻¹)`.
-
-For a primitive `n`-th root of unity `ζ` with `n > 2` in any extension `Ω` of a field `k`:
-
-* `IsPrimitiveRoot.addInvCharacter_eq_neg_one_of_isConj`: the quadratic character
-  `TauCeti.IntermediateField.addInvCharacter` of `Ω / k(ζ + ζ⁻¹)` is `-1` at every automorphism
-  that is complex conjugation for some complex embedding of `Ω`.
 
 ## References
 
@@ -457,31 +451,5 @@ theorem adjoin_adjoin_add_inv_eq_top [NeZero n] (hζ : IsPrimitiveRoot ζ n) {m 
     hη (IntermediateField.mem_bot_iff_mem.1 ?_)
   rw [← hbot]
   exact mem_adjoin_simple_self _ η
-
-end IsPrimitiveRoot
-
-/-! ### The quadratic character at complex conjugation -/
-
-namespace IsPrimitiveRoot
-
-open TauCeti.IntermediateField
-
-variable {n : ℕ} {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω] {ζ : Ω}
-
-/-- **`δ` is `-1` at complex conjugation.** For `n > 2`, an automorphism of `Ω` fixing
-`k(ζ + ζ⁻¹)` that is complex conjugation for a complex embedding `φ` of `Ω` has character `-1`:
-it sends `ζ` to the complex conjugate `ζ⁻¹ ≠ ζ`. -/
-theorem addInvCharacter_eq_neg_one_of_isConj (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n)
-    {φ : Ω →+* ℂ} {σ : Ω ≃ₐ[k⟮ζ + ζ⁻¹⟯] Ω} (hσ : ComplexEmbedding.IsConj φ σ) :
-    addInvCharacter k ζ σ = -1 := by
-  rw [addInvCharacter_apply_eq_neg_one_iff]
-  have hσζ : σ ζ = ζ⁻¹ := φ.injective <| by
-    have hφ : φ ζ ^ n = 1 := by rw [← map_pow, hζ.pow_eq_one, map_one]
-    rw [hσ.eq, map_inv₀, Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hφ (by omega)),
-      Complex.star_def]
-  rw [hσζ]
-  intro h
-  exact hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn
-    ((TauCeti.sub_inv_eq_zero_iff (hζ.ne_zero (by omega))).1 (sub_eq_zero.2 h.symm))
 
 end IsPrimitiveRoot
