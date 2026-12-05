@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Block
 
 /-!
 # Oppenheim's inequality
@@ -22,7 +24,7 @@ chain `det A * det B ≤ det A * ∏ bᵢᵢ ≤ det (A ⊙ B) ≤ ∏ aᵢᵢ b
 
 * `Matrix.PosSemidef.det_hadamard_mul_det_schur_hadamard_le`: the block step,
   `det (P ⊙ Q) * det (S ⊙ E) ≤ det (A ⊙ B)` with `S` the Schur complement of `P` in `A`.
-* `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamardProduct`: Oppenheim's inequality.
+* `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamard`: Oppenheim's inequality.
 * `TauCeti.det_mul_prod_diag_le_det_hadamard`: the chain of three inequalities.
 
 ## Method
@@ -62,18 +64,15 @@ theorem PosSemidef.det_hadamard_mul_det_schur_hadamard_le {m n : Type*} [Fintype
   cases hP.isUnit.nonempty_invertible
   have hS : (D - uᴴ * P⁻¹ * u).PosSemidef := (PosDef.fromBlocks₁₁ _ _ hP).1 hA
   have hE : E.PosSemidef := by simpa using hB.toBlocks₂₂
-  -- Lowering the corner `D` by the Schur complement keeps the block matrix positive semidefinite.
-  have hA' : (fromBlocks P u uᴴ (D - (D - uᴴ * P⁻¹ * u))).PosSemidef := by
-    rw [PosDef.fromBlocks₁₁ _ _ hP, sub_sub_cancel, sub_self]
+  -- Lowering the corner `D` to `uᴴ P⁻¹ u` keeps the block matrix positive semidefinite.
+  have hA' : (fromBlocks P u uᴴ (uᴴ * P⁻¹ * u)).PosSemidef := by
+    rw [PosDef.fromBlocks₁₁ _ _ hP, sub_self]
     exact PosSemidef.zero
-  have hhad (D' : Matrix n n 𝕜) : fromBlocks P u uᴴ D' ⊙ fromBlocks Q v vᴴ E =
-      fromBlocks (P ⊙ Q) (u ⊙ v) (u ⊙ v)ᴴ (D' ⊙ E) := by
-    ext (i | i) (j | j) <;> simp [mul_comm]
+  have hu : uᴴ ⊙ vᴴ = (u ⊙ v)ᴴ := by rw [conjTranspose_hadamard, hadamard_comm]
   have hAB := hA'.hadamard hB
-  rw [hhad] at hAB
-  rw [hhad, show D ⊙ E = (D - (D - uᴴ * P⁻¹ * u)) ⊙ E + (D - uᴴ * P⁻¹ * u) ⊙ E by
-    rw [← add_hadamard, sub_add_cancel]]
-  exact hAB.det_mul_det_le_det_fromBlocks_add (hS.hadamard hE)
+  rw [fromBlocks_hadamard_fromBlocks, hu] at hAB
+  simpa only [fromBlocks_hadamard_fromBlocks, hu, ← add_hadamard, add_sub_cancel] using
+    hAB.det_mul_det_le_det_fromBlocks_add (hS.hadamard hE)
 
 /-- Oppenheim's inequality is invariant under reindexing both matrices by an equivalence. -/
 private theorem det_mul_prod_diag_le_det_hadamard_submatrix_iff {α β : Type*} [Fintype α]
@@ -81,12 +80,11 @@ private theorem det_mul_prod_diag_le_det_hadamard_submatrix_iff {α β : Type*} 
     (A.submatrix e e).det * ∏ i, B.submatrix e e i i ≤
         (A.submatrix e e ⊙ B.submatrix e e).det ↔ A.det * ∏ i, B i i ≤ (A ⊙ B).det := by
   have hprod : ∏ i, B.submatrix e e i i = ∏ j, B j j := e.prod_comp fun j ↦ B j j
-  rw [det_submatrix_equiv_self, hprod, show A.submatrix e e ⊙ B.submatrix e e =
-    (A ⊙ B).submatrix e e from rfl, det_submatrix_equiv_self]
+  rw [det_submatrix_equiv_self, hprod, ← submatrix_hadamard, det_submatrix_equiv_self]
 
 /-- **Oppenheim's inequality**: for positive-semidefinite `A` and `B` over `ℝ` or `ℂ`,
 `det A * ∏ i, B i i ≤ det (A ⊙ B)`. -/
-theorem PosSemidef.det_mul_prod_diag_le_det_hadamardProduct {ι : Type*} [Fintype ι]
+theorem PosSemidef.det_mul_prod_diag_le_det_hadamard {ι : Type*} [Fintype ι]
     [DecidableEq ι] {A B : Matrix ι ι 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef) :
     A.det * ∏ i, B i i ≤ (A ⊙ B).det := by
   revert A B
@@ -111,13 +109,10 @@ theorem PosSemidef.det_mul_prod_diag_le_det_hadamardProduct {ι : Type*} [Fintyp
   by_cases hdet : A₁.det = 0
   · rw [hdet, zero_mul]
     exact (hA₁.hadamard hB₁).det_nonneg
-  have hblk {M : Matrix (α ⊕ Unit) (α ⊕ Unit) 𝕜} (hM : M.IsHermitian) :
-      ∃ P u D, M = fromBlocks P u uᴴ D :=
-    ⟨M.toBlocks₁₁, M.toBlocks₁₂, M.toBlocks₂₂, by
-      ext (i | i) (j | j) <;>
-        simp [hM.apply, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₂]⟩
-  obtain ⟨P, u, D, rfl⟩ := hblk hA₁.isHermitian
-  obtain ⟨Q, v, E, rfl⟩ := hblk hB₁.isHermitian
+  obtain ⟨P, u, D, rfl⟩ : ∃ P u D, A₁ = fromBlocks P u uᴴ D :=
+    ⟨_, _, _, hA₁.isHermitian.fromBlocks_toBlocks.symm⟩
+  obtain ⟨Q, v, E, rfl⟩ : ∃ Q v E, B₁ = fromBlocks Q v vᴴ E :=
+    ⟨_, _, _, hB₁.isHermitian.fromBlocks_toBlocks.symm⟩
   have hP : P.PosDef := by
     simpa only [← toBlocks₁₁_eq_submatrix, toBlocks_fromBlocks₁₁] using
       (hA₁.posDef_iff_det_ne_zero.2 hdet).submatrix Sum.inl_injective
@@ -145,6 +140,6 @@ theorem det_mul_prod_diag_le_det_hadamard {𝕜 ι : Type*} [RCLike 𝕜] [Finty
     A.det * B.det ≤ A.det * ∏ i, B i i ∧ A.det * ∏ i, B i i ≤ (A ⊙ B).det ∧
       (A ⊙ B).det ≤ ∏ i, A i i * B i i :=
   ⟨mul_le_mul_of_nonneg_left hB.det_le_prod_diag hA.det_nonneg,
-    hA.det_mul_prod_diag_le_det_hadamardProduct hB, (hA.hadamard hB).det_le_prod_diag⟩
+    hA.det_mul_prod_diag_le_det_hadamard hB, (hA.hadamard hB).det_le_prod_diag⟩
 
 end TauCeti

@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Block
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
@@ -179,16 +180,14 @@ theorem PosSemidef.det_mul_det_le_det_fromBlocks_add {A : Matrix m m 𝕜} {B : 
   have hS : (D - Bᴴ * A⁻¹ * B).PosSemidef := (PosDef.fromBlocks₁₁ _ _ hA').1 h
   rw [det_fromBlocks₁₁, invOf_eq_nonsing_inv]
   refine mul_le_mul_of_nonneg_left ?_ hA.det_nonneg
-  rw [show D + T - Bᴴ * A⁻¹ * B = T + (D - Bᴴ * A⁻¹ * B) by abel]
+  rw [add_sub_right_comm, add_comm]
   exact hT.det_le_det_add hS
 
 /-- **Fischer's inequality** for a `2 × 2` block positive-semidefinite matrix over `ℝ` or `ℂ`:
 `z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det`. -/
 theorem PosSemidef.det_le_det_toBlocks {z : Matrix (m ⊕ n) (m ⊕ n) 𝕜} (hz : z.PosSemidef) :
     z.det ≤ z.toBlocks₁₁.det * z.toBlocks₂₂.det := by
-  have hblk : fromBlocks z.toBlocks₁₁ z.toBlocks₁₂ z.toBlocks₁₂ᴴ z.toBlocks₂₂ = z := by
-    ext (i | i) (j | j) <;>
-      simp [hz.isHermitian.apply, Matrix.toBlocks₁₁, Matrix.toBlocks₁₂, Matrix.toBlocks₂₂]
+  have hblk := hz.isHermitian.fromBlocks_toBlocks
   rw [← hblk] at hz ⊢
   exact hz.det_fromBlocks_le
 
