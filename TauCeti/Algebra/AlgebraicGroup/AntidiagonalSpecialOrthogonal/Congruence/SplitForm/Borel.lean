@@ -76,6 +76,7 @@ theorem comapOfSurjective_splitFormBorelHopfIdeal :
 
 /-- **The Borel subgroup of `ker(det) ⊆ O(q_l)` on points**: a point lies in it exactly when its
 matrix is upper triangular. -/
+@[simp↓]
 theorem mem_quotientPointsSubgroup_splitFormBorelHopfIdeal_iff (A : Type v) [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R)
