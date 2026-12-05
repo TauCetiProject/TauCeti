@@ -296,9 +296,9 @@ Eichler matrix of `(TauCeti.besselOmegaOfFreeCoords c, TauCeti.besselMuOfFreeCoo
     (c : BesselFreeCoords ϱ κ) :
     (besselU0FreeEntriesHomeomorph (κ := κ) hN).symm c =
       besselEichlerU0 N (besselMuOfFreeCoords_add_conjTranspose c) := by
-  change (besselU0EquivEichlerParams _).symm (besselFreeCoordsEquivEichlerParams c) = _
-  rw [besselU0EquivEichlerParams_symm_apply]
-  rfl
+  rw [← Homeomorph.coe_symm_toEquiv]
+  simp only [besselU0FreeEntriesHomeomorph, Equiv.symm_trans_apply, Equiv.symm_symm,
+    besselU0EquivEichlerParams_symm_apply, coe_besselFreeCoordsEquivEichlerParams_apply]
 
 /-- **The free entries are injective on `U⁰`**, for the split form of `diag(1_κ, -N)` with
 `N ≠ 0`. -/
