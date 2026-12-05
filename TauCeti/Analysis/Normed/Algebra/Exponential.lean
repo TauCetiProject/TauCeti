@@ -57,6 +57,8 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
   bounded by `C`, then `‖exp (t • x)‖ ≤ C * Real.exp ‖x‖` uniformly in `t ≥ 0`.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
+* `TauCeti.exists_exp_eq_add_mul`: quadratic truncation remainder `exp x = 1 + x + x^2/2 + x * r`
+  with `‖r‖ ≤ ‖x‖ ^ 2` for `‖x‖ ≤ 1 / 2`.
 -/
 
 public section
@@ -294,5 +296,36 @@ theorem norm_exp_smul_one_le [NormedAlgebra ℝ 𝔸] (h_one : ‖(1 : 𝔸)‖ 
   rw [← Algebra.algebraMap_eq_smul_one, ← algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ,
     norm_algebraMap, Real.norm_of_nonneg (Real.exp_nonneg c)]
   exact mul_le_of_le_one_right (Real.exp_nonneg c) h_one
+
+/-- In a complete real normed algebra, for `‖x‖ ≤ 1 / 2`, the exponential series after its
+quadratic truncation `1 + x + 2⁻¹ • (x * x)` factors as `x * r` with `‖r‖ ≤ ‖x‖ ^ 2`. -/
+theorem exists_exp_eq_add_mul [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] {x : 𝔸} (hx : ‖x‖ ≤ 1 / 2) :
+    ∃ r : 𝔸, exp x = 1 + x + (2⁻¹ : ℝ) • (x * x) + x * r ∧ ‖r‖ ≤ ‖x‖ ^ 2 := by
+  let term (k : ℕ) : 𝔸 := ((k + 3).factorial : ℝ)⁻¹ • x ^ (k + 2)
+  have h_geom : HasSum (fun k : ℕ ↦ ‖x‖ ^ 2 / 2 / 2 ^ k) (‖x‖ ^ 2) := hasSum_geometric_two' _
+  have h_term (k : ℕ) : ‖term k‖ ≤ ‖x‖ ^ 2 / 2 / 2 ^ k := by
+    have h2 : 2 ≤ k + 3 := by omega
+    have hpos : 0 < k + 2 := by omega
+    calc ‖term k‖
+        ≤ (2 : ℝ)⁻¹ * (‖x‖ ^ k * ‖x‖ ^ 2) := by
+          rw [norm_smul, norm_inv, Real.norm_natCast, ← pow_add]
+          gcongr
+          · exact_mod_cast Nat.factorial_le h2
+          · exact norm_pow_le' x hpos
+      _ ≤ (2 : ℝ)⁻¹ * ((1 / 2) ^ k * ‖x‖ ^ 2) := by gcongr
+      _ = ‖x‖ ^ 2 / 2 / 2 ^ k := by rw [one_div_pow]; ring
+  have h_sum := Summable.of_norm_bounded h_geom.summable h_term
+  refine ⟨∑' k, term k, ?_, tsum_of_norm_bounded h_geom h_term⟩
+  have h_tail := h_sum.hasSum.mul_left x
+  have h_exp := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) x
+  rw [← hasSum_nat_add_iff' 3] at h_exp
+  have h_eq := h_exp.unique (h_tail.congr_fun fun k ↦ by
+    simp only [term, mul_smul_comm, ← pow_succ'])
+  have h_sum3 : ∑ i ∈ Finset.range 3, ((i.factorial : ℝ)⁻¹ • x ^ i) =
+      1 + x + (2⁻¹ : ℝ) • (x * x) := by
+    simpa only [FormalMultilinearSeries.partialSum, expSeries_apply_eq, pow_two] using
+      NormedSpace.expSeries_partialSum_three ℝ x
+  rw [h_sum3] at h_eq
+  exact eq_add_of_sub_eq' h_eq
 
 end TauCeti

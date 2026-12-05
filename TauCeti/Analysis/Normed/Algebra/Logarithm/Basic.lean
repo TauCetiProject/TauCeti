@@ -37,6 +37,8 @@ origin.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
 * `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
   `O(‖u‖ ^ 3)` at the origin.
+* `NormedSpace.exists_log_one_add_eq_add_mul`: quadratic truncation remainder
+  `log (1 + u) = u - 2⁻¹ • (u * u) + u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2` for `‖u‖ ≤ 1 / 2`.
 -/
 
 public section
@@ -136,6 +138,45 @@ theorem isBigO_log_one_add_sub_quadratic :
     (fun u : A ↦ log (1 + u) - (u - (2⁻¹ : 𝕂) • u ^ 2)) =O[𝓝 (0 : A)] fun u ↦ ‖u‖ ^ 3 := by
   simpa only [logSeries_partialSum_three] using
     (log_hasFPowerSeriesOnBall 𝕂 A).hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
+
+/-- In a complete real normed algebra, for `‖u‖ ≤ 1 / 2`, `log (1 + u)` after its quadratic
+truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
+theorem exists_log_one_add_eq_add_mul {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
+    [CompleteSpace B] {u : B} (hu : ‖u‖ ≤ 2⁻¹) :
+    ∃ r : B, log (1 + u) = u - (2⁻¹ : ℝ) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
+  have hsub : ‖(1 + u) - 1‖ < 1 := by
+    rw [add_sub_cancel_left]
+    linarith
+  let term (k : ℕ) : B := ((-1 : ℝ) ^ ((k + 3) + 1) / ((k + 3 : ℕ) : ℝ)) • u ^ (k + 2)
+  have h_geom : HasSum (fun k : ℕ ↦ ‖u‖ ^ 2 / 2 ^ k) (2 * ‖u‖ ^ 2) :=
+    (hasSum_geometric_two' (2 * ‖u‖ ^ 2)).congr_fun fun k ↦ by ring
+  have h_term (k : ℕ) : ‖term k‖ ≤ ‖u‖ ^ 2 / 2 ^ k := by
+    have h1 : 1 ≤ k + 3 := by omega
+    have hpos : 0 < k + 2 := by omega
+    have hcoeff : ‖((-1 : ℝ) ^ ((k + 3) + 1) / ((k + 3 : ℕ) : ℝ))‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_div, abs_pow, abs_neg, abs_one, one_pow,
+        abs_of_nonneg (Nat.cast_nonneg _)]
+      exact div_le_one_of_le₀ (by exact_mod_cast h1) (Nat.cast_nonneg _)
+    calc ‖term k‖
+        ≤ 1 * (‖u‖ ^ k * ‖u‖ ^ 2) := by
+          rw [norm_smul, ← pow_add]
+          exact mul_le_mul hcoeff (norm_pow_le' u hpos) (norm_nonneg _) zero_le_one
+      _ ≤ 1 * ((2⁻¹ : ℝ) ^ k * ‖u‖ ^ 2) := by gcongr
+      _ = ‖u‖ ^ 2 / 2 ^ k := by rw [one_mul, inv_pow, div_eq_inv_mul]
+  have h_sum := Summable.of_norm_bounded h_geom.summable h_term
+  refine ⟨∑' k, term k, ?_, tsum_of_norm_bounded h_geom h_term⟩
+  have h_tail := h_sum.hasSum.mul_left u
+  have h_log := hasSum_log_of_norm_sub_one_lt_one ℝ hsub
+  simp only [add_sub_cancel_left] at h_log
+  rw [← hasSum_nat_add_iff' 3] at h_log
+  have h_eq := h_log.unique (h_tail.congr_fun fun k ↦ by
+    simp only [term, mul_smul_comm, ← pow_succ'])
+  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : ℝ) ^ (i + 1) / (i : ℝ)) • u ^ i) =
+      u - (2⁻¹ : ℝ) • (u * u) := by
+    simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
+      logSeries_partialSum_three ℝ B u
+  rw [h_sum3] at h_eq
+  exact eq_add_of_sub_eq' h_eq
 
 end Normed
 
