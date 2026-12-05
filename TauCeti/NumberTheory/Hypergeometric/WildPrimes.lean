@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Hypergeometric.Dictionary
 public import TauCeti.NumberTheory.Hypergeometric.GammaVector
 public import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.GCDMonoid.Multiset
-import Mathlib.Data.Nat.GCD.Prime
 import Mathlib.FieldTheory.Finite.Basic
 
 /-!
