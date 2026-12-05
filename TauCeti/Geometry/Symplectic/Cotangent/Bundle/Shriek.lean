@@ -66,7 +66,7 @@ shriek map of the projection `Ū → M`
 everywhere, so that `Ū` misses the zero section
 (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`), for instance for a suitably scaled
 one-form without zeros, which exists on `S³`: the criterion's shriek condition is not confined to
-domains containing the zero section.
+domains containing the zero section (Barraud, Damian, Humilière and Oancea, Proposition 5.13).
 
 ## Main definitions
 
@@ -83,7 +83,8 @@ domains containing the zero section.
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof.
+  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof, and
+  Proposition 5.13.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3, Theorem 3.43 (Lefschetz duality), and Section 4.D (the Thom isomorphism).
 -/
@@ -181,7 +182,8 @@ the Thom isomorphism `π_! : H_q(M; L) → H_{q'}(D*M, S*M; L)`
 followed by the codimension-zero shriek map `j_{U!} : H_{q'}(D*M, S*M; L) → H_{q'}(Ū, ∂U; L)`
 (`TauCeti.subdomainShriek`) is bijective, for every abelian group `L`: it is the shriek map of the
 projection `Ū → M`, a homotopy equivalence. So its kernel vanishes, also when `Ū` misses the zero
-section (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`). -/
+section (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`); compare Barraud, Damian,
+Humilière and Oancea, Proposition 5.13. -/
 theorem bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap [CompactSpace M] {n d : ℕ}
     (oM : HomologicalOrientation M E n) (hn : finrank ℝ E = n)
     (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1)

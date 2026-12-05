@@ -56,7 +56,8 @@ embedding into itself (`TauCeti.CotangentBundle.isOpenEmbedding_centeredOpenCodi
 the zero section to the graph of `σ`. When `c < ‖σ‖` everywhere, the centred codisc bundle misses
 the zero section (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`). Such domains around
 the graph of a one-form are among those to which the cotangent criterion of Barraud, Damian,
-Humilière and Oancea (their Proposition 5.9) applies, including domains missing the zero section.
+Humilière and Oancea (their Proposition 5.9) applies, including domains missing the zero section
+(their Proposition 5.13).
 
 ## Main definitions
 
@@ -92,7 +93,8 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
 * D. McDuff, D. Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford, 2017,
   Section 3.2 and Chapter 12.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §1.2 and Proposition 5.9.
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.2, Proposition 5.9 and
+  Proposition 5.13.
 -/
 
 public section
@@ -408,6 +410,18 @@ def centeredOpenCodiscMap :
     openCodiscBundle I M → openCodiscBundle I M :=
   (mapsTo_openCodiscBundle hσ hc hσc).restrict _ _ _
 
+/-- The restriction of the centred codisc map to the interior is `z ↦ c • z + σ`. -/
+@[simp]
+theorem coe_centeredOpenCodiscMap_apply (z : openCodiscBundle I M) :
+    (centeredOpenCodiscMap hσ hc hσc z : CotangentBundle I M) =
+      TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (c • z.val.snd + σ z.val.proj) :=
+  VectorBundle.affineHomeomorph_apply c hc.ne' σ hσ z.val
+
+/-- The restriction of the centred codisc map to the interior covers the identity of `M`. -/
+theorem proj_centeredOpenCodiscMap (z : openCodiscBundle I M) :
+    (centeredOpenCodiscMap hσ hc hσc z : CotangentBundle I M).proj = z.val.proj := by
+  rw [coe_centeredOpenCodiscMap_apply]
+
 /-- The restriction of the centred codisc map to the interior of `D*M` is an open embedding. -/
 theorem isOpenEmbedding_centeredOpenCodiscMap :
     Topology.IsOpenEmbedding (centeredOpenCodiscMap hσ hc hσc) := by
@@ -440,7 +454,6 @@ theorem range_centeredCodiscMap_comp_inclusion_subset :
   inclusion_comp_centeredOpenCodiscMap hσ hc hσc ▸ range_comp_subset_range _ _
 
 end CenteredInterior
-
 
 /-- When the unit cosphere bundle is not empty, its model space has one dimension less than the
 cotangent bundle: a unit covector exists, so `dim T*M` is positive. -/
