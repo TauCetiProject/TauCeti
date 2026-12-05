@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 public import TauCeti.NumberTheory.ModularForms.Newforms.FullEigenform
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Galois conjugates of newforms
@@ -98,18 +99,37 @@ theorem heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map {χ : (ZMod N)ˣ →* ℂ
       (hfg.trans hg'.symm)]
   rw [heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp hg,
     heckeTCuspNat_eq_smul_iff_forall_qExpansion_coeff_prime_mul_ofUnitHom hp hf]
-  -- the zero extension of `σ ∘ χ` is `σ` applied to the zero extension of `χ`
-  have hχ (a : ZMod N) :
-      MulChar.ofUnitHom ((Units.map σ.toMonoidHom).comp χ) a = σ (MulChar.ofUnitHom χ a) := by
-    by_cases ha : IsUnit a
-    · obtain ⟨u, rfl⟩ := ha
-      simp
-    · simp [MulChar.map_nonunit _ ha]
   refine forall_congr' fun m ↦ Iff.trans ?_ σ.injective.eq_iff
   simp only [hfg, PowerSeries.coeff_map, RingHom.coe_coe, map_sub, map_mul, apply_ite σ,
-    map_zero, map_zpow₀, map_natCast, hχ]
+    map_zero, map_zpow₀, map_natCast, MulChar.ofUnitHom_units_map_comp χ σ.toRingHom,
+    MulChar.ringHomComp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 namespace Newform
+
+/-- The conjugate `G` of a newform `f` by `σ` lies in `S_k(N, σ ∘ χ)`, has the `q`-expansion of `f`
+with `σ` applied to every coefficient, and is a good Hecke eigenvector with the conjugated good
+eigenvalues of `f`. These good eigenvalues are those of a newform of a level `M ∣ N` whose
+nebentypus induces `σ ∘ χ`. -/
+private theorem exists_conj_and_newform_eigenvalue_eq (f : Newform N k) (σ : ℂ ≃+* ℂ) :
+    ∃ G ∈ cuspFormCharSpace k ((Units.map σ.toMonoidHom).comp f.χ),
+      qExpansion 1 G = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f.toCuspForm) ∧
+      (∀ (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N),
+        heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) G = σ (f.eigenvalue ⟨p, hp.pos⟩ hpN) • G) ∧
+      ∃ (M : ℕ) (_ : NeZero M) (hM : M ∣ N) (h : Newform M k),
+        h.χ.comp (ZMod.unitsMap hM) = (Units.map σ.toMonoidHom).comp f.χ ∧
+        ∀ (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N),
+          h.eigenvalue ⟨p, hp.pos⟩ (hpN.coprime_dvd_right hM) =
+            σ (f.eigenvalue ⟨p, hp.pos⟩ hpN) := by
+  obtain ⟨G, hGχ, hG⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map f.mem_charSpace σ
+  have hG₁ : (qExpansion 1 G).coeff 1 = 1 := by simp [hG]
+  have hG0 : G ≠ 0 := fun h ↦ by simp [h, qExpansion_zero] at hG₁
+  have hGeig (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N) :
+      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) G = σ (f.eigenvalue ⟨p, hp.pos⟩ hpN) • G :=
+    (heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map f.mem_charSpace hG hp _).mpr
+      (f.heckeTCuspNat_eq_eigenvalue_smul hp hpN)
+  exact ⟨G, hGχ, hG, hGeig,
+    exists_newform_comp_unitsMap_eq_and_eigenvalue_eq_of_forall_heckeTCuspNat_eq_smul hGχ hG0
+      hGeig⟩
 
 /-- **The Galois conjugate of a newform is a newform** (Diamond–Shurman, §6.5). For a
 newform `f` of level `N`, weight `k` and nebentypus `χ`, and an automorphism `σ` of `ℂ`, there is a
@@ -118,33 +138,17 @@ newform `g` of the same level and weight with nebentypus `σ ∘ χ` whose `q`-e
 theorem exists_χ_eq_and_qExpansion_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ) :
     ∃ g : Newform N k, g.χ = (Units.map σ.toMonoidHom).comp f.χ ∧
       qExpansion 1 g.toCuspForm = PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion 1 f.toCuspForm) := by
-  obtain ⟨G, hGχ, hG⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map f.mem_charSpace σ
-  have hG₁ : (qExpansion 1 G).coeff 1 = 1 := by simp [hG]
-  have hG0 : G ≠ 0 := fun h ↦ by simp [h, qExpansion_zero] at hG₁
-  -- `G` is a good eigenvector with the conjugated eigenvalues of `f`
-  have hGeig (p : ℕ) (hp : p.Prime) (hpN : Nat.Coprime p N) :
-      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) G = σ (f.eigenvalue ⟨p, hp.pos⟩ hpN) • G :=
-    (heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map f.mem_charSpace hG hp _).mpr
-      (f.heckeTCuspNat_eq_eigenvalue_smul hp hpN)
-  obtain ⟨M, _, hMN, h, hhχ, hh⟩ :=
-    exists_newform_comp_unitsMap_eq_and_eigenvalue_eq_of_forall_heckeTCuspNat_eq_smul hGχ hG0 hGeig
-  -- conjugating `h` back by `σ⁻¹` gives a good eigenvector of level `M` with the eigenvalues of `f`
-  obtain ⟨H, hHχ, hH⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map h.mem_charSpace σ.symm
-  have hH₁ : (qExpansion 1 H).coeff 1 = 1 := by simp [hH]
-  have hH0 : H ≠ 0 := fun h ↦ by simp [h, qExpansion_zero] at hH₁
-  have hHeig (p : ℕ) (hp : p.Prime) (hpM : Nat.Coprime p M) :
-      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) H = σ.symm (h.eigenvalue ⟨p, hp.pos⟩ hpM) • H :=
-    (heckeTCuspNat_eq_smul_iff_of_qExpansion_eq_map h.mem_charSpace hH hp _).mpr
-      (h.heckeTCuspNat_eq_eigenvalue_smul hp hpM)
-  obtain ⟨M', _, hM'M, h', hh'χ, hh'⟩ :=
-    exists_newform_comp_unitsMap_eq_and_eigenvalue_eq_of_forall_heckeTCuspNat_eq_smul hHχ hH0 hHeig
+  -- the conjugate `G` of `f` shares its good eigensystem with a newform `h` of level `M ∣ N`
+  obtain ⟨G, hGχ, hG, hGeig, M, _, hMN, h, hhχ, hh⟩ := exists_conj_and_newform_eigenvalue_eq f σ
+  -- conjugating `h` back by `σ⁻¹` gives a newform `h'` of level `M' ∣ M` with the eigenvalues of
+  -- `f`
+  obtain ⟨-, -, -, -, M', _, hM'M, h', hh'χ, hh'⟩ := exists_conj_and_newform_eigenvalue_eq h σ.symm
   -- the newform `h'` of level `M' ∣ N` shares the nebentypus and good eigensystem of `f`
   have hM'N : M' ∣ N := hM'M.trans hMN
   have hχ' : h'.χ.comp (ZMod.unitsMap hM'N) = f.χ := by
-    rw [← ZMod.unitsMap_comp hM'M hMN, ← MonoidHom.comp_assoc, hh'χ, MonoidHom.comp_assoc, hhχ,
-      ← MonoidHom.comp_assoc, ← Units.map_comp]
     ext u
-    simp
+    have hu : (h.χ (ZMod.unitsMap hMN u) : ℂ) = σ (f.χ u) := by simpa using congr(($hhχ u : ℂ))
+    simpa [← ZMod.unitsMap_comp hM'M hMN, hu] using congr(($hh'χ (ZMod.unitsMap hMN u) : ℂ))
   have hM' : M' = N := f.level_eq_of_dvd_of_forall_prime_eigenvalue_eq h'.toEigenformAwayFromLevel
     (ne_of_eq_of_ne h'.isNorm one_ne_zero) hM'N hχ' fun p hp hpN ↦ by
       rw [hh' p hp (hpN.coprime_dvd_right hMN), hh p hp hpN, RingEquiv.symm_apply_apply]
@@ -153,7 +157,7 @@ theorem exists_χ_eq_and_qExpansion_eq_map (f : Newform N k) (σ : ℂ ≃+* ℂ
   rw [ZMod.unitsMap_self, MonoidHom.comp_id] at hhχ
   have hGh := h.eq_qExpansion_coeff_one_smul_of_forall_prime_heckeTCuspNat_eq_smul (hhχ ▸ hGχ)
     fun p hp hpN ↦ by rw [hh p hp hpN, hGeig p hp hpN]
-  rw [hG₁, one_smul] at hGh
+  rw [show (qExpansion 1 G).coeff 1 = 1 by simp [hG], one_smul] at hGh
   exact ⟨h, hhχ, by rw [← hGh, hG]⟩
 
 end Newform
