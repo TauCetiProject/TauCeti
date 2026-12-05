@@ -162,9 +162,13 @@ theorem fieldPointImage_map_toPrimeResidueField {A : CommAlgCat.{u} R}
   dsimp only [fieldPointImage]
   rw [pointHom_map]
   refine congrArg (pointHom x) (PrimeSpectrum.ext ?_)
-  -- `Spec φ` sends the closed point of `κ(p)` to the contraction of its maximal ideal.
-  change Ideal.comap (algebraMap A p.asIdeal.ResidueField) (IsLocalRing.maximalIdeal _) = p.asIdeal
-  rw [IsLocalRing.maximalIdeal_eq_bot]
+  -- `rw [Spec.map_apply]` fails here: the closed point is typed as a point of `PrimeSpectrum`, not
+  -- of `Spec`, so the goal is not type correct at reducible transparency.
+  refine (congrArg PrimeSpectrum.asIdeal
+    (Spec.map_apply (S := CommRingCat.of p.asIdeal.ResidueField) _
+      (IsLocalRing.closedPoint p.asIdeal.ResidueField))).trans ?_
+  simp only [PrimeSpectrum.comap_asIdeal, IsLocalRing.closedPoint, IsLocalRing.maximalIdeal_eq_bot,
+    CommRingCat.hom_ofHom]
   exact (RingHom.ker_eq_comap_bot _).symm.trans (Ideal.ker_algebraMap_residueField p.asIdeal)
 
 /-! ### The open subfunctor of an open -/
@@ -174,7 +178,9 @@ variable (X) in
 `U` of `X`. -/
 def openPoints (U : X.left.Opens) : Subfunctor ((pointsFunctor R).obj X) where
   obj _ := {x | Set.range x.left ⊆ U}
-  map φ x hx := (range_comp_subset ((algSpec (CommRingCat.of R)).map φ.unop).left x.left).trans hx
+  map φ x hx :=
+    (Scheme.Hom.range_comp_subset_range ((algSpec (CommRingCat.of R)).map φ.unop).left x.left).trans
+      hx
 
 @[simp]
 theorem mem_openPoints_iff (U : X.left.Opens) {A : CommAlgCat.{u} R}
@@ -193,8 +199,12 @@ pullbacks of all primes of `B` into `U`. -/
 theorem map_mem_openPoints_iff (U : X.left.Opens) {A B : CommAlgCat.{u} R}
     (x : ((pointsFunctor R).obj X).obj (op (op A))) (φ : A ⟶ B) :
     ((pointsFunctor R).obj X).map φ.op.op x ∈ (openPoints X U).obj _ ↔
-      ∀ q : PrimeSpectrum B, pointHom x (PrimeSpectrum.comap (φ.hom : A →+* B) q) ∈ U :=
-  Set.range_subset_iff
+      ∀ q : PrimeSpectrum B, pointHom x (PrimeSpectrum.comap (φ.hom : A →+* B) q) ∈ U := by
+  rw [mem_openPoints_iff, Set.range_subset_iff]
+  simp only [pointHom_map, Scheme.Hom.comp_apply, Spec.map_apply, CommRingCat.hom_ofHom,
+    AlgHom.toRingHom_eq_coe, SetLike.mem_coe]
+  -- The points of `Spec B` are the primes of `B`.
+  exact Iff.rfl
 
 /-- **The points landing in an open form an open subfunctor.** For a point `x : Spec A ⟶ X`, the
 preimage of `U` is the complement of `V(I)` for an ideal `I` of `A`, and the restriction of `x`
@@ -209,8 +219,7 @@ theorem isOpenSubfunctor_openPoints (U : X.left.Opens) : IsOpenSubfunctor (openP
     PrimeSpectrum.zeroLocus_span, ← hs]
   refine forall_congr' fun q ↦ ?_
   rw [Set.notMem_compl_iff]
-  -- Membership in `V` is membership of the image under `x` in `U`.
-  exact Iff.rfl
+  exact (Scheme.Hom.mem_preimage _).symm
 
 /-- The residue-field point of `x` lands in `U` iff `x ∈ U`. -/
 theorem residuePoint_mem_openPoints_iff (U : X.left.Opens) (x : X.left) :
@@ -354,8 +363,16 @@ theorem openSubfunctor_eq_preimage_openPoints (A : CommAlgCat.{u} R) (I : Ideal 
   change Ideal.map ψ.hom.toRingHom I = ⊤ ↔
     Set.range ((algSpec (CommRingCat.of R)).map ψ.op).left ⊆ _
   rw [Set.range_subset_iff, Ideal.map_eq_top_iff_forall_comap_notMem_zeroLocus]
-  -- On points, `Spec ψ` is `PrimeSpectrum.comap ψ`.
-  rfl
+  refine forall_congr' fun (q : PrimeSpectrum B) ↦ ?_
+  rw [algSpec_map_left]
+  -- As in `fieldPointImage_map_toPrimeResidueField`, `Spec.map_apply` is applied by `Iff.trans`
+  -- rather than `rw`, since `q` is typed as a point of `PrimeSpectrum B`.
+  refine Iff.trans ?_
+    (congrArg (· ∈ zeroLocusComplOpens A I)
+      (Spec.map_apply (S := CommRingCat.of B) _ q)).symm.to_iff
+  -- The ring map underlying `ψ` under `commAlgCatEquivUnder` is `ψ`, which identifies the two
+  -- sides only up to unfolding, so `mem_zeroLocusComplOpens_iff` is applied by `exact`.
+  exact (mem_zeroLocusComplOpens_iff A I _).symm
 
 /-! ### Open immersions -/
 
@@ -458,7 +475,7 @@ theorem isOpenImmersion_iff_pointsFunctor {Y : Over (Spec (CommRingCat.of R))} (
         exact (isIso_iff_bijective (e.hom.app A)).1 inferInstance |>.1 (Subtype.val_injective h)
       · have hz : z ≫ openOverι X U ∈ G.obj A := by
           rw [← openPoints_opens hG]
-          exact (range_comp_subset z.left _).trans (Scheme.Opens.range_ι U).le
+          exact (Scheme.Hom.range_comp_subset_range z.left _).trans (Scheme.Opens.range_ι U).le
         refine ⟨e.inv.app A ⟨z ≫ openOverι X U, hz⟩, (cancel_mono (openOverι X U)).1 ?_⟩
         rw [pointsLiftToOpen_app_comp]
         -- Fold `_ ≫ f` back to `(pointsFunctor R).map f`, as in the injectivity half.
@@ -491,6 +508,7 @@ theorem jointlySurjectiveZariski_openPoints_of_iSup_eq_top {ι : Type*} {U : ι 
   · obtain ⟨i, hi⟩ := hsT (s.equivFin.symm k).property
     refine ⟨i, (map_mem_openPoints_iff _ x _).2 fun q ↦
       hi (show _ ∈ PrimeSpectrum.basicOpen _ from fun hq ↦ ?_)⟩
+    -- `hi` asks for the contracted prime in the basic open `D(a)`, that is `a ∉ q`.
     -- The image of `a` in `A[1/a]` is a unit, so it lies in no prime.
     rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, RingHom.coe_coe,
       principalLocalizationMap_hom_apply] at hq

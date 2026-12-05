@@ -28,6 +28,9 @@ Composing an open immersion with a further morphism gives an isomorphism exactly
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 
+The range of a composite `g ≫ x` lies in the range of `x`
+(`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
+
 For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
 morphisms `T ⟶ X` over `S` landing in the range of `f`
 (`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
@@ -78,24 +81,24 @@ theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
+/-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
+theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
+    Set.range (g ≫ x) ⊆ Set.range x := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp]
+  exact Set.range_comp_subset_range _ _
+
 end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-/-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
-theorem range_comp_subset {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
-    Set.range (g ≫ x) ⊆ Set.range x := by
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp]
-  exact Set.range_comp_subset_range _ _
-
 /-- Morphisms over `S` into the source of an open immersion `f : Y ⟶ X` are the morphisms into `X`
 landing in its image. -/
 noncomputable def overHomEquivOfIsOpenImmersion
     {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] :
     (T ⟶ Y) ≃ { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left } where
-  toFun y := ⟨y ≫ f, range_comp_subset y.left f.left⟩
+  toFun y := ⟨y ≫ f, Scheme.Hom.range_comp_subset_range y.left f.left⟩
   invFun x := Over.homMk (IsOpenImmersion.lift f.left x.val.left x.property) (by
     rw [← Over.w f, IsOpenImmersion.lift_fac_assoc]
     exact Over.w x.val)
