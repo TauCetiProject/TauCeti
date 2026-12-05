@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Basic.Complex.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import Mathlib.Algebra.Ring.GeomSum
@@ -250,6 +251,58 @@ theorem toClassFunction_rankPart (F : HallAlgebra k) (ι : Type*) [Fintype ι] [
   ext g
   simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card]
 
+/-- Restricting `A|_d` to `GL ι k` vanishes whenever `d ≠ |ι|`. -/
+theorem toClassFunction_rankPart_of_ne {d : ℕ} (F : HallAlgebra k) (ι : Type*)
+    [Fintype ι] [DecidableEq ι] (hd : d ≠ Fintype.card ι) :
+    (rankPart d F).toClassFunction ι = 0 := by
+  ext g
+  simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card,
+    hd.symm]
+
+/-- The zero Hall-algebra element restricts to the zero class function on `GL n k`. -/
+@[simp]
+theorem toClassFunction_zero (n : Type*) [Fintype n] [DecidableEq n] :
+    (0 : HallAlgebra k).toClassFunction n = 0 := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` is additive. -/
+@[simp]
+theorem toClassFunction_add (F H : HallAlgebra k) (n : Type*) [Fintype n] [DecidableEq n] :
+    (F + H).toClassFunction n = F.toClassFunction n + H.toClassFunction n := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` respects negation. -/
+@[simp]
+theorem toClassFunction_neg (F : HallAlgebra k) (n : Type*) [Fintype n] [DecidableEq n] :
+    (-F).toClassFunction n = -(F.toClassFunction n) := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- `toClassFunction` distributes over finite sums. -/
+@[simp]
+theorem toClassFunction_sum {ι : Type*} (s : Finset ι) (f : ι → HallAlgebra k)
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (∑ i ∈ s, f i).toClassFunction n = ∑ i ∈ s, (f i).toClassFunction n := by
+  ext g
+  simp [toClassFunction_apply]
+
+/-- The constant function `constOne` restricts to the constant-`1` function on `GL n k`. -/
+@[simp]
+theorem toClassFunction_constOne (n : Type*) [Fintype n] [DecidableEq n] :
+    ((constOne : HallAlgebra k).toClassFunction n).val = 1 := by
+  funext g
+  simp [toClassFunction_apply, constOne_apply]
+
+/-- Reindexing along `e : n ≃ m` identifies the class functions of `F` on `GL n k` and
+`GL m k`. -/
+theorem toClassFunction_reindexGL (F : HallAlgebra k) {n m : Type*} [Fintype n] [DecidableEq n]
+    [Fintype m] [DecidableEq m] (e : n ≃ m) (g : GL n k) :
+    (F.toClassFunction n).val g = (F.toClassFunction m).val (e.reindexGL k g) := by
+  rw [toClassFunction_apply, toClassFunction_apply, Equiv.coe_reindexGL,
+    ofEnd_toLin'_submatrix e.symm (g : Matrix n n k)]
+
 /-! ### The product -/
 
 section Mul
@@ -347,6 +400,32 @@ theorem rankPart_mul_rankPart (m n : ℕ) (F H : HallAlgebra k) :
       (fun d hd ↦ by simp [hd.ne]) (fun d hd ↦ by simp [hd.ne]) c h_lt
   · exact mul_apply_eq_zero_of_lt_dim
       (fun d hd ↦ by simp [hd.ne']) (fun d hd ↦ by simp [hd.ne']) c h_gt
+
+/-- The rank-`m` part of a Hall-algebra product decomposes over complementary rank parts. -/
+theorem rankPart_mul [Finite k] (m : ℕ) (F H : HallAlgebra k) :
+    rankPart m (F * H) = ∑ r ∈ Finset.range (m + 1), rankPart r F * rankPart (m - r) H := by
+  classical
+  let _ := Fintype.ofFinite k
+  refine ext_ofEnd fun n g ↦ ?_
+  rw [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun, finset_sum_apply]
+  by_cases hnm : n = m
+  · subst hnm
+    simp only [↓reduceIte, mul_ofEnd_eq_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun W _ ↦ ?_
+    have hadd := Submodule.finrank_quotient_add_finrank (W : Submodule k (Fin n → k))
+    rw [Module.finrank_fin_fun] at hadd
+    have hquot : Module.finrank k ((Fin n → k) ⧸ (W : Submodule k (Fin n → k))) =
+        n - Module.finrank k W := by omega
+    rw [Finset.sum_eq_single (Module.finrank k (W : Submodule k (Fin n → k)))]
+    · simp only [rankPart_apply, dim_ofEnd, ↓reduceIte, hquot]
+    · intro r _ hr; simp [rankPart_apply, dim_ofEnd, Ne.symm hr]
+    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+  · simp only [hnm, ↓reduceIte]
+    refine (Finset.sum_eq_zero fun r hr ↦ ?_).symm
+    have hsupp := rankPart_mul_rankPart r (m - r) F H
+    rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))] at hsupp
+    rw [← hsupp, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]; simp [hnm]
 
 /-- The value of `A ∗ A′` at a class `c` only depends on the values of `A′` at classes of size at
 most `c.dim`. -/
@@ -519,22 +598,36 @@ theorem one_sub_constOne_pow_apply_eq_zero (m : ℕ) (c : SimilarityClass k) (hc
     refine mul_apply_eq_zero_of_dim_lt ih (fun c hc ↦ ?_) c hc
     simp [one_apply, show c.dim = 0 by omega]
 
-/-- The constant function `𝟙` is invertible for the induction product. -/
-theorem isUnit_constOne : IsUnit (constOne : HallAlgebra k) := by
+/-- The truncated geometric series `c ↦ ∑ i ≤ c.dim, (1 - 𝟙)^i c` inverting `constOne` in
+`HallAlgebra k`. -/
+noncomputable def moebiusSeries : HallAlgebra k :=
+  fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c
+
+/-- Evaluation of `moebiusSeries` at a similarity class `c`. -/
+@[simp]
+theorem moebiusSeries_apply (c : SimilarityClass k) :
+    moebiusSeries c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
+  rfl
+
+/-- `𝟙` multiplies `moebiusSeries` to `1`. -/
+theorem constOne_mul_moebiusSeries : (constOne : HallAlgebra k) * moebiusSeries = 1 := by
   -- The geometric series in `E = 1 - 𝟙` is finite at each class, since `E ^ i` vanishes on the
   -- classes of size less than `i`; its sum inverts `𝟙 = 1 - E`.
   let E : HallAlgebra k := 1 - constOne
-  let μ : HallAlgebra k := fun c ↦ ∑ i ∈ Finset.range (c.dim + 1), (E ^ i) c
-  refine IsUnit.of_mul_eq_one μ (ext fun c ↦ ?_)
-  have h_trunc : ((constOne : HallAlgebra k) * μ) c =
+  refine ext fun c ↦ ?_
+  have h_trunc : ((constOne : HallAlgebra k) * moebiusSeries : HallAlgebra k) c =
       ((constOne : HallAlgebra k) * ∑ i ∈ Finset.range (c.dim + 1), E ^ i) c := by
     refine mul_apply_congr_right _ c fun c' hc' ↦ ?_
-    rw [finset_sum_apply]
+    rw [moebiusSeries_apply, finset_sum_apply]
     refine Finset.sum_subset (Finset.range_subset_range.2 (by omega)) fun i hi hi' ↦ ?_
     exact one_sub_constOne_pow_apply_eq_zero i c' (by simp at hi hi'; omega)
   have h_one : (constOne : HallAlgebra k) = 1 - E := by simp [E]
   rw [h_trunc, h_one, mul_neg_geom_sum, sub_apply,
     one_sub_constOne_pow_apply_eq_zero _ c (by omega), sub_zero]
+
+/-- The constant function `𝟙` is invertible for the induction product. -/
+theorem isUnit_constOne : IsUnit (constOne : HallAlgebra k) :=
+  IsUnit.of_mul_eq_one _ constOne_mul_moebiusSeries
 
 /-- The inverse `μ = 𝟙⁻¹` of the constant function `𝟙` for the induction product. -/
 noncomputable def moebius : HallAlgebra k :=
@@ -549,6 +642,18 @@ theorem constOne_mul_moebius : (constOne : HallAlgebra k) * moebius = 1 :=
 @[simp]
 theorem moebius_mul_constOne : (moebius : HallAlgebra k) * constOne = 1 :=
   Ring.inverse_mul_cancel _ isUnit_constOne
+
+/-- The Möbius function `moebius = constOne⁻¹` equals the truncated geometric series
+`moebiusSeries`. -/
+theorem moebius_eq_moebiusSeries : (moebius : HallAlgebra k) = moebiusSeries := by
+  calc (moebius : HallAlgebra k) = moebius * (constOne * moebiusSeries) := by
+        rw [constOne_mul_moebiusSeries, mul_one]
+    _ = moebiusSeries := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
+
+/-- Finite geometric-series formula for `moebius = constOne⁻¹` at a similarity class `c`. -/
+theorem moebius_apply_eq_sum (c : SimilarityClass k) :
+    moebius c = ∑ i ∈ Finset.range (c.dim + 1), ((1 - constOne : HallAlgebra k) ^ i) c := by
+  rw [moebius_eq_moebiusSeries, moebiusSeries_apply]
 
 open scoped Classical in
 /-- For a `g`-invariant subspace `W`, the values of `μ` at the restrictions of `g` to the
