@@ -97,7 +97,7 @@ theorem not_isIrrZ_iff : ¬ IsIrrZ a T ↔ ∀ x : T, a • x = x := by
   simp [IsIrrZ]
 
 /-- Membership in `Irr_z` depends only on the isomorphism class of the module. -/
-theorem IsIrrZ.congr (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
+theorem LinearEquiv.isIrrZ_iff (e : T ≃ₗ[R] T') : IsIrrZ a T ↔ IsIrrZ a T' :=
   ⟨fun ⟨x, hx⟩ ↦ ⟨e x, fun h ↦ hx (e.injective (by rw [map_smul, h]))⟩,
     fun ⟨x, hx⟩ ↦ ⟨e.symm x, fun h ↦ hx (by
       have h2 := congrArg e h
@@ -329,7 +329,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isIrrZ_of_isIrrZ (i j : I)
     isIrrZ_of_bijective_smulLeft_subquotient ha
       (bijective_smulLeft_sub_one_of_isIrrZ a P S hind π hπ ha j hj) _ _
   obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
-  exact hi ((IsIrrZ.congr e).mp hF)
+  exact hi ((LinearEquiv.isIrrZ_iff e).mp hF)
 
 include hind π hπ ha in
 /-- **No composition factor of `P j` lies in `Irr_z` when `S j` does not**: if a simple module
@@ -356,7 +356,7 @@ theorem jordanHolderMultiplicity_eq_zero_of_isIrrZ_of_not_isIrrZ (i j : I)
     not_isIrrZ_of_isNilpotent_smulLeft_subquotient ha
       (isNilpotent_smulLeft_sub_one_of_not_isIrrZ a P S hind π hπ ha j hj) _ _
   obtain ⟨e⟩ := isCompositionFactorAt_iff.mp hidx
-  exact hF ((IsIrrZ.congr e).mpr hi)
+  exact hF ((LinearEquiv.isIrrZ_iff e).mpr hi)
 
 /-! ### The block factorisation of the Cartan determinant -/
 
