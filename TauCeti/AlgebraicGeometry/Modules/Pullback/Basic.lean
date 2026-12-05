@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocalIsomorphism
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Refinement
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.CategoryTheory.Adjunction.Mates
@@ -68,10 +69,8 @@ local data on the preimage cover.
   `(f ≫ g)^* ⊣ (f ≫ g)_*` through the units of `g` and `f`, and
   `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardCongr_hom_app_pushforwardId_hom_app` the
   unit along a morphism equal to the identity;
-* `AlgebraicGeometry.Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_comp`: transposing
-  along `g` and then along `f` is transposing along `f ≫ g`, and its consequence
-  `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm` transposes across a
-  commutative square;
+* `pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm`: transposing along `r` and
+  then along `t` across a commutative square `t ≫ r = l ≫ b`;
 * `AlgebraicGeometry.Scheme.Modules.pushforwardToPullback`: for a section `s` of `p`, the morphism
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
@@ -493,25 +492,6 @@ lemma unit_comp_pushforward_map_pullbackComp_inv_app (f : X ⟶ Y) (g : Y ⟶ Z)
   rw [← h, Adjunction.comp_unit_app, Category.assoc]
   rfl
 
-/-- **Transposing along a composite.** Transposing `γ : M ⟶ g_* f_* N` along `g^* ⊣ g_*` and then
-along `f^* ⊣ f_*` is transposing `γ`, read in `(f ≫ g)_* N`, along `(f ≫ g)^* ⊣ (f ≫ g)_*`,
-through `f^* g^* ≅ (f ≫ g)^*`. -/
-lemma pullbackPushforwardAdjunction_homEquiv_symm_comp (f : X ⟶ Y) (g : Y ⟶ Z) {M : Z.Modules}
-    {N : X.Modules} (γ : M ⟶ (pushforward g).obj ((pushforward f).obj N)) :
-    ((pullbackPushforwardAdjunction f).homEquiv _ _).symm
-        (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ) =
-      (pullbackComp f g).hom.app M ≫
-        ((pullbackPushforwardAdjunction (f ≫ g)).homEquiv _ _).symm
-          (γ ≫ (pushforwardComp f g).hom.app N) := by
-  have h := Adjunction.homEquiv_conjugateEquiv
-    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
-    (pullbackPushforwardAdjunction (f ≫ g)) (pullbackComp f g).inv
-    (((pullbackPushforwardAdjunction f).homEquiv _ _).symm
-      (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ))
-  rw [conjugateEquiv_pullbackComp_inv, Adjunction.comp_homEquiv, Equiv.trans_apply,
-    Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h
-  rw [h, Equiv.symm_apply_apply, Iso.hom_inv_id_app_assoc]
-
 /-- Transposing `x : M ⟶ f_* N`, read in `f'_* N` for `f = f'`, along `f'^* ⊣ f'_*` is transposing
 `x` along `f^* ⊣ f_*`, read on `f'^* M = f^* M`. -/
 lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app {f f' : X ⟶ Y}
@@ -540,13 +520,24 @@ lemma pullbackPushforwardAdjunction_homEquiv_symm_homEquiv_symm_of_comm {t : W �
         (pullbackComp l b).inv.app M ≫
           (pullback l).map (((pullbackPushforwardAdjunction b).homEquiv _ _).symm x) ≫
             ((pullbackPushforwardAdjunction l).homEquiv _ _).symm y := by
-  rw [pullbackPushforwardAdjunction_homEquiv_symm_comp]
+  -- Transposing along `g` and then along `f` is transposing along `f ≫ g`.
+  have hcomp {A B : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ Z) {N' : A.Modules}
+      (γ : M ⟶ (pushforward g).obj ((pushforward f).obj N')) :
+      ((pullbackPushforwardAdjunction f).homEquiv _ _).symm
+          (((pullbackPushforwardAdjunction g).homEquiv _ _).symm γ) =
+        (pullbackComp f g).hom.app M ≫
+          ((pullbackPushforwardAdjunction (f ≫ g)).homEquiv _ _).symm
+            (γ ≫ (pushforwardComp f g).hom.app N') := by
+    rw [← Iso.app_hom, ← Iso.inv_comp_eq, Iso.app_inv, Equiv.eq_symm_apply,
+      TauCeti.AlgebraicGeometry.homEquiv_pullbackComp, Adjunction.comp_homEquiv,
+      Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  rw [hcomp]
   simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
   rw [← Category.assoc, ← Category.assoc,
     pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app,
     ← Iso.inv_hom_id_app_assoc (pullbackComp l b) M
       (((pullbackPushforwardAdjunction (l ≫ b)).homEquiv _ _).symm _),
-    ← pullbackPushforwardAdjunction_homEquiv_symm_comp, Adjunction.homEquiv_naturality_right_symm,
+    ← hcomp, Adjunction.homEquiv_naturality_right_symm,
     Adjunction.homEquiv_naturality_left_symm]
 
 variable {W : Scheme.{u}} in
