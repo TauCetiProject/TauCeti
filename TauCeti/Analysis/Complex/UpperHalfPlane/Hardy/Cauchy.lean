@@ -153,16 +153,17 @@ theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
       ((hG _ (by simpa using hv)).differentiableAt
         (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (by simpa using hv)))
   have hsub : {w : ℂ | w.im < 0} ⊆ {w : ℂ | w.im ≠ 0} := fun v hv ↦ ne_of_lt hv
+  have him (t : ℝ) : (w - t * I).im = w.im - t := by simp
+  -- Moving down from `w` stays in the lower half-plane, where `K` is constant.
   have hconst (t : ℝ) (ht : 0 ≤ t) : K w = K (w - t * I) := by
     refine hlow.is_const_of_deriv_eq_zero (convex_halfSpace_im_lt (r := 0)).isPreconnected
       (hK.mono hsub) hd hw ?_
-    rw [Set.mem_ofPred_eq]
-    simp only [sub_im, mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
+    change (w - t * I).im < 0
+    rw [him]
     linarith
   -- The bound `|K(w - ti)| ≤ √(π / (|Im w| + t)) ‖f‖₂` tends to zero.
   have hbound (t : ℝ) (ht : 0 ≤ t) :
       ‖K w‖ ≤ √(π / (|w.im| + t)) * (eLpNorm f 2 volume).toReal := by
-    have him : (w - t * I).im = w.im - t := by simp
     have habs : |(w - t * I).im| = |w.im| + t := by
       rw [him, abs_of_neg (by linarith), abs_of_neg hw]
       ring
@@ -197,9 +198,7 @@ theorem norm_upperHalfPlanePoissonIntegralFun_sq_le (hf : MemLp f 2 volume)
       (eLpNorm f 2 volume).toReal ^ 2 / (4 * π * z.im) := by
   rw [upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn hf hF hz,
     norm_mul]
-  have hc : ‖(2 * π * I)⁻¹‖ = (2 * π)⁻¹ := by
-    rw [norm_inv, norm_mul, norm_I, mul_one, norm_mul, Complex.norm_ofNat, Complex.norm_real,
-      Real.norm_of_nonneg Real.pi_pos.le]
+  have hc : ‖(2 * π * I)⁻¹‖ = (2 * π)⁻¹ := by simp
   have hb := norm_integral_inv_ofReal_sub_mul_le hz.ne' hf
   rw [abs_of_pos hz] at hb
   rw [hc, mul_pow]
@@ -215,18 +214,15 @@ theorem norm_upperHalfPlanePoissonIntegralFun_sq_le (hf : MemLp f 2 volume)
 
 namespace MemUpperHalfPlaneHardy
 
-/-- A vertical trace of an `H²` function is square-integrable, and its Poisson integral is
-holomorphic on the upper half-plane. -/
-private theorem memLp_and_differentiableOn_of_ae_tendsto_slice
+/-- The Poisson integral of a vertical trace of an `H²` function is holomorphic on the upper
+half-plane. -/
+private theorem differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice
     (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
-    MemLp f 2 volume ∧
-      DifferentiableOn ℂ (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet :=
-  ⟨memLp_iff.2 ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt
-    hF.upperHalfPlaneHardyNorm_lt_top),
-    hF.differentiableOn.congr fun _ hz ↦
-      (hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
-        ENNReal.ofNat_ne_top hlim hz).symm⟩
+    DifferentiableOn ℂ (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet :=
+  hF.differentiableOn.congr fun _ hz ↦
+    (hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
+      ENNReal.ofNat_ne_top hlim hz).symm
 
 /-- **The Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical trace `F*`, then
 `F(z) = (1 / (2πi)) ∫ F*(x) / (x - z) dx` on the upper half-plane. -/
@@ -234,10 +230,11 @@ theorem eq_integral_inv_ofReal_sub_mul (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
     F z = (2 * π * I)⁻¹ * ∫ x : ℝ, ((x : ℂ) - z)⁻¹ * f x := by
-  obtain ⟨hf, hd⟩ := hF.memLp_and_differentiableOn_of_ae_tendsto_slice hlim
   rw [hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
     ENNReal.ofNat_ne_top hlim hz]
-  exact upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn hf hd hz
+  exact upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn
+    (hF.memLp_of_ae_tendsto_slice hlim)
+    (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim) hz
 
 /-- **The conjugate half of the Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical
 trace `F*`, then `∫ F*(x) / (x - conj z) dx = 0` for `z` in the upper half-plane. -/
@@ -245,8 +242,9 @@ theorem integral_inv_ofReal_sub_conj_mul_eq_zero (hF : MemUpperHalfPlaneHardy 2 
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
     ∫ x : ℝ, ((x : ℂ) - conj z)⁻¹ * f x = 0 := by
-  obtain ⟨hf, hd⟩ := hF.memLp_and_differentiableOn_of_ae_tendsto_slice hlim
-  exact integral_inv_ofReal_sub_mul_eq_zero hf hd (by simpa using hz)
+  exact integral_inv_ofReal_sub_mul_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
+    (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim)
+    (by simpa using hz)
 
 /-- **The Cauchy point bound for `H²(ℂ₊)`**: `|F(z)|² ≤ ‖F‖² / (4π Im z)` for `F ∈ H²(ℂ₊)` and
 `z` in the upper half-plane. -/

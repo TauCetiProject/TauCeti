@@ -134,7 +134,7 @@ theorem norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_
     ‖(I + I)⁻¹‖ ^ 2 = 1 / 4 ∧
       (upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹)).toReal ^ 2 / (4 * π * I.im) = 1 / 4 := by
   refine ⟨?_, ?_⟩
-  · rw [show I + I = 2 * I by ring, norm_inv, norm_mul, norm_I, Complex.norm_ofNat]
+  · rw [← two_mul]
     norm_num
   · rw [upperHalfPlaneHardyNorm_two_inv_add_I, ENNReal.toReal_ofReal (Real.sqrt_nonneg _),
       Real.sq_sqrt Real.pi_pos.le, I_im, mul_one]
