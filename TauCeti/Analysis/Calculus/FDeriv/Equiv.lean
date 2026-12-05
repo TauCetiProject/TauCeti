@@ -87,6 +87,9 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
   each other and differentiable within those sets, have invertible derivatives.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
+* `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
+  with invertible derivative on an open set, read through an affine map `z ↦ ε⁻¹ L (z - c)`, is
+  again one, with the chain-rule derivative.
 * `Homeomorph.hasFDerivAt_symm_of_det_fderiv_ne_zero`: in finite dimension, the inverse of a
   homeomorphism `e` of a space to itself has derivative `De(e⁻¹ q)⁻¹` at every point `q` where
   `De(e⁻¹ q)` has nonzero determinant.
@@ -442,6 +445,45 @@ theorem differentiableAt_of_det_fderiv_ne_zero [FiniteDimensional 𝕜 E] {f : E
   by_contra hnd
   rw [fderiv_zero_of_not_differentiableAt hnd] at h
   simp [ContinuousLinearMap.det, LinearMap.det_zero, Module.finrank_pos.ne'] at h
+
+/-- **Reading an open partial homeomorphism through an affine map.** Let `φ` be `C^n`, `n ≠ 0`,
+with invertible derivative on an open set `s`, and `e` an open partial homeomorphism with
+`⇑e = φ`. For a continuous linear equivalence `L`, a scalar `ε ≠ 0` and a point `c`, the map
+`z ↦ φ (ε⁻¹ L (z - c))`, defined where `ε⁻¹ L (z - c)` lies in `e.source ∩ s`, is an open partial
+homeomorphism that is `C^n` on its source, with invertible derivative `Dφ ∘ ε⁻¹ L` there. -/
+theorem exists_openPartialHomeomorph_comp_affine {φ : E → F} {e : OpenPartialHomeomorph E F}
+    (he : ⇑e = φ) {s : Set E} (hs : IsOpen s) {n : WithTop ℕ∞} (hφ : ContDiffOn 𝕜 n φ s)
+    (hn : n ≠ 0) (hinv : ∀ w ∈ s, (fderiv 𝕜 φ w).IsInvertible) (L : E ≃L[𝕜] E) {ε : 𝕜}
+    (hε : ε ≠ 0) (c : E) :
+    ∃ e' : OpenPartialHomeomorph E F, ⇑e' = (fun z ↦ φ (ε⁻¹ • L (z - c))) ∧
+      (∀ z, z ∈ e'.source ↔ ε⁻¹ • L (z - c) ∈ e.source ∧ ε⁻¹ • L (z - c) ∈ s) ∧
+      ContDiffOn 𝕜 n e' e'.source ∧ (∀ z ∈ e'.source, (fderiv 𝕜 e' z).IsInvertible) ∧
+      ∀ z ∈ e'.source, fderiv 𝕜 e' z =
+        (fderiv 𝕜 φ (ε⁻¹ • L (z - c))).comp (ε⁻¹ • (L : E →L[𝕜] E)) := by
+  set T : E →L[𝕜] E := ε⁻¹ • (L : E →L[𝕜] E)
+  have hT (z : E) : T z = ε⁻¹ • L z := by simp [T]
+  have hTinv : T.IsInvertible := .of_inverse (g := ε • (L.symm : E →L[𝕜] E))
+    (by ext; simp [T, smul_smul, hε]) (by ext; simp [T, smul_smul, hε])
+  let R : E ≃ₜ E := (Homeomorph.subRight c).trans
+    (L.toHomeomorph.trans (Homeomorph.smulOfNeZero ε⁻¹ (inv_ne_zero hε)))
+  set e' := R.toOpenPartialHomeomorph.trans (e.restrOpen s hs)
+  have he' : ⇑e' = fun z ↦ φ (T (z - c)) := by
+    ext z
+    simp [e', R, he, hT]
+  have he's (z : E) : z ∈ e'.source ↔ T (z - c) ∈ e.source ∧ T (z - c) ∈ s := by
+    simp [e', R, hT]
+  have hde' (z : E) (hz : z ∈ e'.source) : fderiv 𝕜 e' z = (fderiv 𝕜 φ (T (z - c))).comp T := by
+    have hzs := ((he's z).mp hz).2
+    have hφd : DifferentiableAt 𝕜 φ (T (z - c)) :=
+      (hφ.differentiableOn hn _ hzs).differentiableAt (hs.mem_nhds hzs)
+    rw [he']
+    exact (hφd.hasFDerivAt.comp z (T.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const c))).fderiv
+  refine ⟨e', he', he's, ?_, fun z hz ↦ ?_, hde'⟩
+  · rw [he']
+    exact hφ.comp (T.contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn
+      fun z hz ↦ ((he's z).mp hz).2
+  · rw [hde' z hz]
+    exact (hinv _ ((he's z).mp hz).2).comp hTinv
 
 end TauCeti
 

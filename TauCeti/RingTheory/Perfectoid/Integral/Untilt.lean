@@ -168,11 +168,7 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
   let t := (_root_.frobeniusEquiv S p).symm (ξ.coeff 0)
   have ht : t ^ p = ξ.coeff 0 := frobeniusEquiv_symm_pow_p S p _
   have htp : t ^ p ∣ ξ.coeff 0 := by rw [ht]
-  have : IsAdicComplete (span {t}) S :=
-    .of_pow_le_of_pow_le (I := span {ξ.coeff 0}) (k := p) (l := 1)
-      (by rw [span_singleton_pow, ht]) (by
-        rw [pow_one, span_singleton_le_span_singleton, ← ht]
-        exact dvd_pow_self t hp.out.ne_zero)
+  have : IsAdicComplete (span {t}) S := .of_span_singleton_pow_eq hp.out.ne_zero (by rw [ht])
   have ht₀ : ξ.coeff 0 ∈ (span {t}).radical :=
     le_radical (mem_span_singleton.mpr ((dvd_pow_self t hp.out.ne_zero).trans htp))
   have hAc := hξ.isAdicComplete_quotient ht₀

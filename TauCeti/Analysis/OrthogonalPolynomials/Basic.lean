@@ -10,11 +10,15 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Measure.Support.Stieltjes
 
 /-!
 # Orthogonality measures and their monic orthogonal polynomials
@@ -60,9 +64,16 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
 * `isOrthogonalityMeasure_withDensity`: a weight with positive integral and finite moments gives an
   orthogonality measure; `isOrthogonalityMeasure_volume_restrict_Icc` is Lebesgue measure on a
   compact interval.
+* `isOrthogonalityMeasure_sum_dirac`, `pairing_sum_dirac`: positive weights on an infinite set of
+  points with finite moments give an orthogonality measure, whose pairing is the weighted sum of
+  the values.
+* `isOrthogonalityMeasure_stieltjesFunction_measure_iff`: the Stieltjes measure of a Stieltjes
+  function is an orthogonality measure exactly when it has finite moments and the function has
+  infinitely many points of increase.
 
 ## References
 
+* G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Cambridge University Press, 1999, §5.2.
 * T. S. Chihara, *An Introduction to Orthogonal Polynomials*, Gordon and Breach, 1978, Ch. I,
   §§2–3.
 * W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
@@ -131,6 +142,18 @@ theorem pairing_C_mul_left (μ : Measure ℝ) (c : ℝ) (p q : ℝ[X]) :
 theorem pairing_C_mul_right (μ : Measure ℝ) (c : ℝ) (p q : ℝ[X]) :
     pairing μ p (C c * q) = c * pairing μ p q := by
   rw [← smul_eq_C_mul, pairing_smul_right]
+
+/-- Negating the left argument negates the pairing, without a moment hypothesis. -/
+@[simp]
+theorem pairing_neg_left (μ : Measure ℝ) (p q : ℝ[X]) :
+    pairing μ (-p) q = -pairing μ p q := by
+  simp only [pairing_def, eval_neg, neg_mul, integral_neg]
+
+/-- Negating the right argument negates the pairing, without a moment hypothesis. -/
+@[simp]
+theorem pairing_neg_right (μ : Measure ℝ) (p q : ℝ[X]) :
+    pairing μ p (-q) = -pairing μ p q := by
+  rw [pairing_comm, pairing_neg_left, pairing_comm]
 
 theorem pairing_self_nonneg (μ : Measure ℝ) (q : ℝ[X]) : 0 ≤ pairing μ q q :=
   integral_nonneg fun _ => mul_self_nonneg _
@@ -239,6 +262,11 @@ particular in `L²`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
   TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
     hp hμ.integrable_pow q
+
+/-- For an orthogonality measure, the product of two polynomials is integrable. -/
+theorem integrable_eval_mul_eval (p q : ℝ[X]) :
+    Integrable (fun x => p.eval x * q.eval x) μ :=
+  OrthogonalPolynomials.integrable_eval_mul_eval hμ.integrable_pow p q
 
 /-- **Positive definiteness.** For an orthogonality measure, `⟨q, q⟩ > 0` for every nonzero
 polynomial `q`. -/
@@ -450,5 +478,52 @@ theorem isOrthogonalityMeasure_volume_restrict_Icc {a b : ℝ} (hab : a < b) :
     IsOrthogonalityMeasure (volume.restrict (Set.Icc a b)) := by
   simpa using isOrthogonalityMeasure_withDensity (s := Set.Icc a b) (w := fun _ => 1)
     (by simp [hab]) fun n => (by fun_prop : Continuous fun x : ℝ => |x| ^ n * 1).integrableOn_Icc
+
+section Discrete
+
+open Set
+open scoped ENNReal NNReal
+
+/-- Positive weights `w x` at the points `x` of an infinite set `X` with finite moments
+`Σ_x |x|ⁿ w x < ∞` give an orthogonality measure `Σ_{x ∈ X} w x δ_x` (DLMF 18.2.2, 18.2.4). -/
+theorem isOrthogonalityMeasure_sum_dirac {X : Set ℝ} (hX : X.Infinite) (w : ℝ → ℝ≥0)
+    (hw : ∀ x ∈ X, 0 < w x) (hmom : ∀ n : ℕ, Summable fun x : X => |(x : ℝ)| ^ n * w x) :
+    IsOrthogonalityMeasure (Measure.sum fun x : X => (w x : ℝ≥0∞) • Measure.dirac (x : ℝ)) := by
+  refine ⟨fun n => ?_, ?_⟩
+  · refine (by fun_prop : StronglyMeasurable fun x : ℝ => x ^ n).integrable_sum_dirac
+      (fun _ => ENNReal.coe_ne_top) ?_
+    simpa [mul_comm] using hmom n
+  · refine hX.mono fun x hx => ?_
+    exact Measure.mem_support_sum_smul_dirac (fun y : X => (y : ℝ))
+      (c := fun y : X => (w y : ℝ≥0∞)) (i := ⟨x, hx⟩) (by simpa using (hw x hx).ne')
+
+/-- The pairing of a weighted sum of Dirac masses at the points of a set `S` is the weighted sum
+`Σ_{x ∈ S} w x p(x) q(x)` of the values (DLMF 18.2.2). Both sides are `0` when the sum does not
+converge absolutely. -/
+theorem pairing_sum_dirac (S : Set ℝ) (w : ℝ → ℝ≥0) (p q : ℝ[X]) :
+    pairing (Measure.sum fun x : S => (w x : ℝ≥0∞) • Measure.dirac (x : ℝ)) p q =
+      ∑' x : S, w x * (p.eval (x : ℝ) * q.eval (x : ℝ)) := by
+  set f : ℝ → ℝ := fun x => p.eval x * q.eval x
+  rw [pairing_def]
+  by_cases hf : Integrable f (Measure.sum fun x : S => (w x : ℝ≥0∞) • Measure.dirac (x : ℝ))
+  · rw [integral_sum_measure hf]
+    refine tsum_congr fun x => ?_
+    rw [integral_smul_measure, integral_dirac, ENNReal.coe_toReal, smul_eq_mul]
+  · rw [integral_undef hf, tsum_eq_zero_of_not_summable]
+    refine fun hs => hf <| (by fun_prop : StronglyMeasurable f).integrable_sum_dirac
+      (fun _ => ENNReal.coe_ne_top) ?_
+    simpa [f, norm_mul] using hs.norm
+
+end Discrete
+
+/-- The Stieltjes measure of a Stieltjes function `α` is an orthogonality measure exactly when it
+has finite moments and `α` has infinitely many points of increase, the points `x` with
+`α a < α b` whenever `a < x < b` (Andrews–Askey–Roy, §5.2, p. 244; DLMF 18.2.4_5). -/
+theorem isOrthogonalityMeasure_stieltjesFunction_measure_iff (α : StieltjesFunction ℝ) :
+    IsOrthogonalityMeasure α.measure ↔
+      (∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) α.measure) ∧
+        {x | ∀ a b, a < x → x < b → α a < α b}.Infinite := by
+  rw [← α.support_measure]
+  exact ⟨fun h => ⟨h.integrable_pow, h.support_infinite⟩, fun h => ⟨h.1, h.2⟩⟩
 
 end TauCeti.OrthogonalPolynomials
