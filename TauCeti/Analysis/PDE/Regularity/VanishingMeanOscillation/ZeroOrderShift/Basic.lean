@@ -177,7 +177,8 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
     push_cast
     ring
   refine ⟨H, fun {p} hp => hc ▸ hHle hp, fun φ => ?_⟩
-  have hH1 : MemLp H 1 (volume.restrict B) := (hHle le_rfl).trans_lt
+  have hH1 : MemLp H 1 (volume.restrict B) := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
+    (hHle le_rfl).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_one_iff_integrable.2
       (hf.integrable one_le_two)).eLpNorm_lt_top)
   -- The weak equation on the ball, tested against `φ`.

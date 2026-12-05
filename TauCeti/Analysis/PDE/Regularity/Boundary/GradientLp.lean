@@ -324,7 +324,7 @@ private theorem energyFormH1_shearCompOnL_eq {U V : Opens E} {e w : E} (hew : �
 `Φ x = x - ⟪e, x⟫ w` mapping `S` into `S'`, lies in `Lᵖ(S)`, with
 `‖G'‖_{Lᵖ(S)} ≤ ‖T‖ ‖G‖_{Lᵖ(S')}`. -/
 private theorem pullbackDrift_shear_memLp {e w : E} (hew : ⟪e, w⟫_ℝ = 0) {S S' : Set E}
-    (hS' : MeasurableSet S') (hmaps : MapsTo (transvectionL e (-w)) S S') {p : ℝ≥0∞}
+    (hS' : MeasurableSet S') (hmaps : MapsTo (transvectionL e (-w)) S S') {p : ℝ≥0∞} (hp0 : p ≠ 0)
     {G : E → E} (hG : MemLp G p (volume.restrict S')) {κ : ℝ≥0} (hκ : ‖transvectionL e w‖ ≤ κ) :
     MemLp (pullbackDrift (transvectionL e (-w)) G) p (volume.restrict S) ∧
       eLpNorm (pullbackDrift (transvectionL e (-w)) G) p (volume.restrict S) ≤
@@ -340,7 +340,8 @@ private theorem pullbackDrift_shear_memLp {e w : E} (hew : ⟪e, w⟫_ℝ = 0) {
     rw [hG']
     exact (measurePreserving_transvectionL volume (inner_neg_right_eq_zero hew))
       |>.eLpNorm_clm_comp_restrict_le_of_mapsTo hS' hmaps hκ G p
-  exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top), hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩
 
 /-- The matrix `A` transformed by the shear `Φ x = x - ⟪e, x⟫ w`, with `‖Φ‖, ‖Φ⁻¹‖ ≤ κ`, is
 uniformly elliptic with constants `λ / κ²` and `κⁿ⁺³ Λ`. -/
@@ -718,7 +719,7 @@ private theorem exists_eLpNorm_gradient_ball_inter_le_of_isSymm {p : ℝ≥0∞}
         κ * eLpNorm (W1p.gradient w) q (volume.restrict (ball y₀ R ∩ H)) :=
     (eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset inter_subset_left hg₁)).trans_le
       (hΦmp.eLpNorm_clm_comp_restrict_le_of_mapsTo hBm hmaps hΦa _ q)
-  obtain ⟨hGp₁, hGle⟩ := pullbackDrift_shear_memLp hνs hBm hmaps hGp hT
+  obtain ⟨hGp₁, hGle⟩ := pullbackDrift_shear_memLp hνs hBm hmaps (zero_lt_two.trans hp).ne' hGp hT
   -- The reflection-invariant estimate for `w₁`, whose coefficient is within `δ₀` of the
   -- sheared matrix.
   have hclose (x : E) (hx : x ∈ ball (transvectionL ν (-s) y₀) (R / κ)) (hxH : x ∈ H) :

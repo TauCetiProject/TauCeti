@@ -151,8 +151,9 @@ private theorem exists_memLp_and_eLpNorm_le_of_two_lt {p : ℝ≥0∞} (hp : 2 <
       simpa using (ENNReal.toReal_lt_toReal (by simp) hp_top).2 hp
     linarith [inv_strictAnti₀ two_pos hp2]
   -- The interior estimate on every ball `B(0, R)`, with the norms on the right taken globally.
-  refine (fun hle => ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top),
-    hle⟩) (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
+  refine (fun hle => ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩)
+    (eLpNorm_le_of_forall_eLpNorm_restrict_ball_le hgm hexp hg2 ENNReal.coe_ne_top
       fun R hR => ?_)
   set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 R, isOpen_ball⟩
   obtain ⟨v, hv⟩ := D1p0.exists_w1p_gradient_ae_eq (le_top : B ≤ ⊤) (convex_ball 0 R)
@@ -307,10 +308,12 @@ theorem exists_memLp_and_eLpNorm_le_of_forall_integral_matrixBilinearForm_eq_of_
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_lt_two (n := n) hp hp2 lam Lam
     refine ⟨C, δ, hδ, fun ha hell hbmo u G hu hG2 hG => ?_⟩
     have hle := h ha hell hbmo u G hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG.eLpNorm_lt_top)), hle⟩
   · refine ⟨Real.toNNReal lam⁻¹, 1, one_pos, fun ha hell _ u G hu hG2 _ => ?_⟩
     have hle := eLpNorm_coe_d1p0_le_of_uniformlyEllipticOn ha hell hu hG2
-    exact ⟨hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top), hle⟩
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+      (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hG2.eLpNorm_lt_top)), hle⟩
   · obtain ⟨C, δ, hδ, h⟩ := exists_memLp_and_eLpNorm_le_of_two_lt (n := n) hp2 hp_top lam Lam
     exact ⟨C, δ, hδ, fun ha hell hbmo u G hu _ hG => h ha hell hbmo u G hu hG⟩
 
