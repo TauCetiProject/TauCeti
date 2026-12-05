@@ -88,21 +88,36 @@ theorem coe_upperUnit : (upperUnit k : Matrix (Fin 2) (Fin 2) k) = Matrix.single
 abbrev entry (x : T₂) (i j : Fin 2) : k :=
   (x : Matrix (Fin 2) (Fin 2) k) i j
 
-private theorem entry_upperUnit (i j : Fin 2) :
+theorem entry_upperUnit (i j : Fin 2) :
     entry k (upperUnit k) i j = if 0 = i ∧ 1 = j then 1 else 0 :=
   Matrix.single_apply 0 1 1 i j
 
-@[local simp] private theorem entry_diagonalUnit (i a j : Fin 2) :
+@[simp]
+theorem entry_diagonalUnit (i a j : Fin 2) :
     entry k (diagonalUnit k i) a j = if i = a ∧ i = j then 1 else 0 :=
   Matrix.single_apply i i 1 a j
 
-@[local simp] private theorem entry_add (x y : T₂) (i j : Fin 2) :
+@[simp]
+theorem entry_add (x y : T₂) (i j : Fin 2) :
     entry k (x + y) i j = entry k x i j + entry k y i j := (rfl)
 
-@[local simp] private theorem entry_smul (c : k) (x : T₂) (i j : Fin 2) :
+@[simp]
+theorem entry_smul (c : k) (x : T₂) (i j : Fin 2) :
     entry k (c • x) i j = c * entry k x i j := (rfl)
 
-@[local simp] private theorem entry_zero (i j : Fin 2) :
+/-- The entries of the identity matrix. -/
+@[simp]
+theorem entry_one (i j : Fin 2) : entry k (1 : T₂) i j = if i = j then 1 else 0 :=
+  Matrix.one_apply
+
+/-- The entries of a scalar matrix. -/
+@[simp]
+theorem entry_algebraMap (c : k) (i j : Fin 2) :
+    entry k (algebraMap k T₂ c) i j = if i = j then c else 0 :=
+  Matrix.algebraMap_matrix_apply
+
+@[simp]
+theorem entry_zero (i j : Fin 2) :
     entry k (0 : T₂) i j = 0 := (rfl)
 
 /-- The lower left entry of an element of the upper triangular algebra vanishes. -/
@@ -227,8 +242,6 @@ local notation "T₂" => T₂[k]
 
 local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
 
-attribute [local simp] entry_diagonalUnit entry_add entry_smul entry_zero
-
 local notation "D" => Module.Dual (T₂) (P 0)
 local notation "ν" => MatlisDual k k D
 
@@ -322,8 +335,6 @@ variable (k : Type u) [Field k]
 local notation "T₂" => T₂[k]
 
 local notation "P" => fun i : Fin 2 ↦ (Ideal.span {diagonalUnit k i} : Ideal (T₂))
-
-attribute [local simp] entry_diagonalUnit entry_add entry_smul entry_zero
 
 /-- The first column ideal is a simple module. -/
 theorem isSimpleModule_firstColumn : IsSimpleModule T₂ (P 0) := by
