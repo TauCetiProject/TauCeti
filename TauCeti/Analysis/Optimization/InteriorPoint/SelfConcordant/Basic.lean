@@ -37,6 +37,10 @@ negative base to a junk value, convexity is part of the definition: it makes the
 nonnegative in every direction (`SelfConcordantOn.fderiv_fderiv_self_nonneg`), so the power on the
 right is the genuine one.
 
+`SelfConcordantOn.abs_fderiv_fderiv_fderiv_le` expresses the defining bound using nested
+Fréchet derivatives. The second derivative is converted by `iteratedFDeriv_two_apply` on the
+constant tuple `fun _ ↦ v`, without smoothness or domain membership assumptions.
+
 On the real line the condition need only be checked in the direction `1`: a convex `C³` function
 `f` on an open `U ⊆ ℝ` is self-concordant exactly when `|f‴ x| ≤ 2 (f″ x) ^ (3 / 2)` on `U`.
 
@@ -96,7 +100,6 @@ theorem SelfConcordantOn.abs_fderiv_fderiv_fderiv_le {f : E → ℝ} {U : Set E}
       2 * fderiv ℝ (fderiv ℝ f) x v v ^ ((3 : ℝ) / 2) := by
   simpa only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply] using hf.abs_third_le x hx v
 
-
 namespace SelfConcordantOn
 
 variable {f : E → ℝ} {U : Set E}
@@ -130,9 +133,9 @@ theorem selfConcordantOn_iff_abs_deriv_deriv_deriv_le {f : ℝ → ℝ} {U : Set
       ∀ x ∈ U, |deriv (deriv (deriv f)) x| ≤ 2 * deriv (deriv f) x ^ ((3 : ℝ) / 2) := by
   refine ⟨fun hf => ⟨hf.isOpen, hf.contDiffOn, hf.convexOn, fun x hx => ?_⟩,
     fun ⟨hU, hcont, hconv, h⟩ => ⟨hU, hcont, hconv, fun x hx v => ?_⟩⟩
-  all_goals simp only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply]
   · have h1 := hf.abs_fderiv_fderiv_fderiv_le hx 1
     rwa [fderiv_fderiv_fderiv_apply_one_one_one, fderiv_fderiv_apply_one_one] at h1
+  simp only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply]
   -- The second derivative at `x` is nonnegative by convexity.
   have hb : 0 ≤ deriv (deriv f) x := by
     have h1 := hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
@@ -165,9 +168,11 @@ theorem selfConcordantOn_of_fderiv_fderiv_fderiv_eq_zero {f : E → ℝ} {U : Se
   contDiffOn := hf
   convexOn := hconv
   abs_third_le x hx v := by
-    simp only [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply, h3 x hx,
-      ContinuousLinearMap.zero_apply, abs_zero]
-    positivity
+    have hnonneg := hconv.fderiv_fderiv_self_nonneg (hU.mem_nhds hx)
+      ((hf.contDiffAt (hU.mem_nhds hx)).eventually (by simp) |>.mono
+        fun _ hy => hy.differentiableAt (by norm_num)) v
+    simpa [iteratedFDeriv_three_apply, iteratedFDeriv_two_apply, h3 x hx] using
+      Real.rpow_nonneg hnonneg ((3 : ℝ) / 2)
 
 /-- An affine function `x ↦ ℓ x + c` is self-concordant on every open convex set. -/
 theorem _root_.ContinuousLinearMap.selfConcordantOn_add_const (ℓ : E →L[ℝ] ℝ) (c : ℝ)
