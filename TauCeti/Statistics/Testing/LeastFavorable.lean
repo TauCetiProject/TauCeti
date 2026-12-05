@@ -13,9 +13,10 @@ import TauCeti.MeasureTheory.Integral.Bind
 /-!
 # Least favorable mixtures
 
-Let `P : Kernel Θ X` be a statistical model, `H₀` a set of null parameters and `Λ` a prior
-carried by `H₀`, that is `Λ H₀ᶜ = 0`. A test `ψ` of level `α` on `H₀` has level `α` also under
-the mixture `P ∘ₘ Λ`, since its power under the mixture is the `Λ`-average of its powers. Hence a
+Let `P : Kernel Θ X` be a statistical model, `H₀` a set of null parameters and `Λ` a probability
+prior carried by `H₀`, that is `Λ H₀ᶜ = 0`. A test `ψ` of level `α` on `H₀` has level `α` also under
+the mixture `P ∘ₘ Λ`. When `ψ` is integrable under the mixture, its power under the mixture is
+the `Λ`-average of its powers; the nonintegrable case is handled separately below. Hence a
 test that is most powerful at level `α` for the simple null `P ∘ₘ Λ` against an alternative `Q`
 is at least as powerful against `Q` as every test of level `α` on the composite null `H₀`
 (Pfanzagl, Prop. 4.4.2). If moreover the test has level `α` on `H₀` and size `α` under the
@@ -32,8 +33,9 @@ carried by `H₀` forces `H₀` to be nonempty.
 
 * `TauCeti.HasTestLevel.integral_comp_le`: a test of level `α` on `H₀` has level `α` under the
   mixture `P ∘ₘ Λ` of every probability prior `Λ` carried by `H₀`.
-* `TauCeti.most_powerful_of_mixture_null`: a most powerful test for the mixture null is most
-  powerful for the composite null.
+* `TauCeti.most_powerful_of_mixture_null`: a most powerful level-`α` test for the mixture null
+  is at least as powerful against `Q` as every test of level `α` on `H₀`. If it also has level
+  `α` on `H₀`, it is most powerful for the composite null against `Q`.
 * `TauCeti.HasTestLevel.ae_testPower_eq`: a test of level `α` on `H₀` with size `α` under the
   mixture has power `α` for `Λ`-almost every parameter.
 * `TauCeti.ae_testPower_eq_of_most_powerful_mixture`: this concentration, together with the
