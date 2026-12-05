@@ -57,7 +57,8 @@ Leibniz rule `d ∘ mul = 1 ⊠ d + d ⊠ 1` (`Derivation.toConv_coe_comp_mul'`)
 read in `B` as the linear map `δ = algEquivSelf ∘ d`, the Leibniz rule is
 `δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` (`Derivation.toConv_algEquivSelf_comp_comp_mul'`); `d` is determined by
 `δ` (`Derivation.toConv_algEquivSelf_comp_injective`), and conversely every linear map `A → B`
-satisfying this identity is a counit-valued derivation (`Derivation.ofConvLeibniz`). This
+satisfying this identity is a counit-valued derivation (`Derivation.ofConvLeibniz`; over a
+commutative semiring `B`, given also `δ 1 = 0`, `Derivation.ofConvLeibnizOfApplyOneEqZero`). This
 calculus lives here, at the tangent level, because every later structure on the tangent
 space — the Lie bracket and the adjoint action alike — is a composition-level
 consequence of these three identities.
@@ -843,6 +844,46 @@ theorem toConv_algEquivSelf_comp_comp_mul' [CommSemiring B] [Algebra R B]
     Bialgebra.CounitAlgebra.algEquivSelf_apply_mul]
   ring
 
+/-- **A tangent vector from the Leibniz rule in plain coefficients**, over a commutative semiring.
+A linear map `δ : A → B` with `δ 1 = 0` and `δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` in the convolution algebra,
+read in the counit algebra, is a counit-valued derivation. Over a ring the condition `δ 1 = 0`
+follows from the Leibniz rule (`Derivation.ofConvLeibniz`). -/
+noncomputable def ofConvLeibnizOfApplyOneEqZero [CommSemiring B] [Algebra R B]
+    (δ : WithConv (A →ₗ[R] B)) (h1 : δ.ofConv 1 = 0)
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
+    Derivation R A (Bialgebra.CounitAlgebra R A B) where
+  toLinearMap := (Bialgebra.CounitAlgebra.algEquivSelf R A B).symm.toLinearMap ∘ₗ δ.ofConv
+  map_one_eq_zero' := by
+    rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, EmbeddingLike.map_eq_zero_iff]
+    exact h1
+  leibniz' a b := by
+    have h := congrArg (fun F => F.ofConv (a ⊗ₜ[R] b)) hδ
+    simp only [LinearMap.comp_apply, LinearMap.mul'_apply, ofConv_add, LinearMap.add_apply,
+      mulTensor_apply_tmul, LinearMap.convOne_apply] at h
+    apply (Bialgebra.CounitAlgebra.algEquivSelf R A B).injective
+    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply, map_add,
+      Bialgebra.CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply, h]
+    ring
+
+/-- `Derivation.ofConvLeibnizOfApplyOneEqZero δ` is `δ`, transported into the counit algebra. -/
+theorem ofConvLeibnizOfApplyOneEqZero_apply [CommSemiring B] [Algebra R B]
+    (δ : WithConv (A →ₗ[R] B)) (h1 : δ.ofConv 1 = 0)
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) (a : A) :
+    ofConvLeibnizOfApplyOneEqZero δ h1 hδ a =
+      (Bialgebra.CounitAlgebra.algEquivSelf R A B).symm (δ.ofConv a) :=
+  (rfl)
+
+/-- The convolution element of `Derivation.ofConvLeibnizOfApplyOneEqZero δ` is `δ`. -/
+@[simp]
+theorem toConv_algEquivSelf_comp_ofConvLeibnizOfApplyOneEqZero [CommSemiring B] [Algebra R B]
+    (δ : WithConv (A →ₗ[R] B)) (h1 : δ.ofConv 1 = 0)
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
+    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+      (ofConvLeibnizOfApplyOneEqZero δ h1 hδ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) = δ := by
+  refine ofConv_injective (LinearMap.ext fun a => ?_)
+  simp only [ofConvLeibnizOfApplyOneEqZero, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    AlgEquiv.apply_symm_apply]
+
 end Derivation
 
 namespace WithConv
@@ -872,29 +913,16 @@ counit-valued derivation; this is the converse of `Derivation.toConv_algEquivSel
 -/
 noncomputable def ofConvLeibniz (δ : WithConv (A →ₗ[R] B))
     (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
-    Derivation R A (Bialgebra.CounitAlgebra R A B) where
-  toLinearMap := (Bialgebra.CounitAlgebra.algEquivSelf R A B).symm.toLinearMap ∘ₗ δ.ofConv
-  map_one_eq_zero' := by
-    rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, EmbeddingLike.map_eq_zero_iff]
-    exact WithConv.ofConv_apply_one_eq_zero_of_comp_mul' hδ
-  leibniz' a b := by
-    have h := congrArg (fun F => F.ofConv (a ⊗ₜ[R] b)) hδ
-    simp only [LinearMap.comp_apply, LinearMap.mul'_apply, ofConv_add, LinearMap.add_apply,
-      mulTensor_apply_tmul, LinearMap.convOne_apply] at h
-    apply (Bialgebra.CounitAlgebra.algEquivSelf R A B).injective
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply, map_add,
-      Bialgebra.CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply, h]
-    ring
+    Derivation R A (Bialgebra.CounitAlgebra R A B) :=
+  ofConvLeibnizOfApplyOneEqZero δ (WithConv.ofConv_apply_one_eq_zero_of_comp_mul' hδ) hδ
 
 /-- The convolution element of `Derivation.ofConvLeibniz δ` is `δ`. -/
 @[simp]
 theorem toConv_algEquivSelf_comp_ofConvLeibniz (δ : WithConv (A →ₗ[R] B))
     (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
     toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
-      (ofConvLeibniz δ hδ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) = δ := by
-  refine ofConv_injective (LinearMap.ext fun a => ?_)
-  simp only [ofConvLeibniz, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    AlgEquiv.apply_symm_apply]
+      (ofConvLeibniz δ hδ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) = δ :=
+  toConv_algEquivSelf_comp_ofConvLeibnizOfApplyOneEqZero _ _ hδ
 
 end Derivation
 

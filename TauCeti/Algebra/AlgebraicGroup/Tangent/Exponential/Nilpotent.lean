@@ -147,14 +147,8 @@ private noncomputable def expPointOfNilpotent (d : Derivation k H (CounitAlgebra
     (hd : IsNilpotent (toConv ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
       (d : H →ₗ[k] CounitAlgebra k H B)))) :
     WithConv (H →ₐ[k] B) :=
-  toConv (AlgHom.ofLinearMap (IsNilpotent.exp (toConv
-      ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ (d : H →ₗ[k] CounitAlgebra k H B)))).ofConv
-    (ofConv_exp_apply_one hd d.toConv_algEquivSelf_comp_comp_mul')
-    fun a b => by
-      have h := congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
-        (toConv_exp_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul')
-      simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
-        mulTensor_apply_tmul] using h)
+  toConv (AlgHom.ofConvMul _ (ofConv_exp_apply_one hd d.toConv_algEquivSelf_comp_comp_mul')
+    (toConv_exp_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul'))
 
 private theorem toConv_expPointOfNilpotent (d : Derivation k H (CounitAlgebra k H B))
     (hd : IsNilpotent (toConv ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
@@ -162,7 +156,7 @@ private theorem toConv_expPointOfNilpotent (d : Derivation k H (CounitAlgebra k 
     toConv (expPointOfNilpotent d hd).ofConv.toLinearMap =
       IsNilpotent.exp (toConv ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
         (d : H →ₗ[k] CounitAlgebra k H B))) :=
-  rfl
+  AlgHom.toConv_toLinearMap_ofConvMul _ _ _
 
 /-- The tangent vector `log g` of a point `g` with `g - 1` nilpotent. -/
 private noncomputable def logDerivationOfNilpotent (g : WithConv (H →ₐ[k] B))
@@ -246,7 +240,7 @@ theorem toConv_congruenceExpEquiv_apply (hI : IsNilpotent I) (d : congruenceTang
     toConv (congruenceExpEquiv k H hI d : WithConv (H →ₐ[k] B)).ofConv.toLinearMap =
       IsNilpotent.exp (toConv ((CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ
         ((d : Derivation k H (CounitAlgebra k H B)) : H →ₗ[k] CounitAlgebra k H B))) :=
-  (rfl)
+  toConv_expPointOfNilpotent _ (isNilpotent_of_mem_congruenceTangent hI d.property)
 
 /-- **The logarithm series.** In the convolution algebra, the inverse of the exponential takes a
 point `g` congruent to `1` modulo a nilpotent ideal to `log g`. -/

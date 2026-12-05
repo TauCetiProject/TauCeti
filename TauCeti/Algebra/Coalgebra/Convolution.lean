@@ -28,9 +28,10 @@ addition, scalars) and its multiplicativity for the convolution product make it 
 composition-level convolution calculations: when the coefficient multiplication is commutative
 and associative, convolution products interleave legwise. Composing a multiplicative map with a
 multiplication gives its exterior square (`NonUnitalAlgHom.toConv_coe_comp_mul'`, with the
-algebra-map form `AlgHom.toConv_toLinearMap_comp_mul'`). The Leibniz-rule counterpart, that a
-counit-valued derivation composed with multiplication is the sum of its two exterior products
-with the counit, is in `TauCeti/Algebra/AlgebraicGroup/Tangent/Basic.lean`.
+algebra-map form `AlgHom.toConv_toLinearMap_comp_mul'`), and conversely a unital linear
+map satisfying this identity is an algebra map (`AlgHom.ofConvMul`). The Leibniz-rule
+counterpart, that a counit-valued derivation composed with multiplication is the sum of its two
+exterior products with the counit, is in `TauCeti/Algebra/AlgebraicGroup/Tangent/Basic.lean`.
 
 The file also records how convolution algebras change with their coefficients. An algebra
 map `g : B →ₐ[R] B'` induces Mathlib's `AlgHom.convPostcomp` on convolution algebras, and when
@@ -71,7 +72,8 @@ this controls the binomial expansion of the powers of `x`.
   of convolution algebras.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
-  `AlgHom.toConv_toLinearMap_comp_mul'`.
+  `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
+  from a unital linear map satisfying this identity.
 * `WithConv.toConv_toLinearMap_injective`: a point `A →ₐ[R] C` is determined by its image in the
   convolution algebra of linear maps.
 * `AlgHom.convPostcomp_mulTensor`: post-composition with an algebra map of the coefficients
@@ -371,6 +373,29 @@ lemma toConv_toLinearMap_comp_mul' (g : A →ₐ[R] S) :
     toConv (g.toLinearMap ∘ₗ LinearMap.mul' R A) =
       mulTensor (toConv g.toLinearMap) (toConv g.toLinearMap) :=
   (g : A →ₙₐ[R] S).toConv_coe_comp_mul'
+
+/-- **An algebra map from multiplicativity in convolution form.** A linear map `g : A → S` with
+`g 1 = 1` whose composite with the multiplication of `A` is its own exterior square is an algebra
+map; this is the converse of `AlgHom.toConv_toLinearMap_comp_mul'`. -/
+def ofConvMul (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) : A →ₐ[R] S :=
+  AlgHom.ofLinearMap g.ofConv h1 fun a b => by
+    simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
+      mulTensor_apply_tmul] using congrArg (fun F => F.ofConv (a ⊗ₜ[R] b)) hmul
+
+/-- `AlgHom.ofConvMul g` evaluates as `g`. -/
+@[simp]
+theorem ofConvMul_apply (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) (a : A) :
+    ofConvMul g h1 hmul a = g.ofConv a :=
+  (rfl)
+
+/-- The convolution element of `AlgHom.ofConvMul g` is `g`. -/
+@[simp]
+theorem toConv_toLinearMap_ofConvMul (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) :
+    toConv (ofConvMul g h1 hmul).toLinearMap = g :=
+  (rfl)
 
 end AlgHom
 

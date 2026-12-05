@@ -170,19 +170,13 @@ private noncomputable def expLoop (d : Derivation k H (CounitAlgebra k H R⟦X�
     (hd : ∀ h, X ∣ (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
       (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧))).ofConv h) :
     WithConv (H →ₐ[k] R⟦X⟧) :=
-  toConv (AlgHom.ofLinearMap
-    (expSeries (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
-      (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧)))).ofConv
+  toConv (AlgHom.ofConvMul _
     (eq_of_forall_mk_span_X_pow_eq fun M => by
       have h := ofConv_exp_apply_one (isNilpotent_convPostcomp_mkₐ hd M)
         (convPostcomp_mkₐ_comp_mul' d.toConv_algEquivSelf_comp_comp_mul' M)
       rw [← convPostcomp_mkₐ_expSeries hd] at h
       simpa using h)
-    fun a b => by
-      simpa only [convolutionDelta_apply_tmul, mulTensor_apply_tmul] using
-        congrArg (fun F => F.ofConv (a ⊗ₜ[k] b))
-          ((convolutionDelta_apply k R⟦X⟧ H _).trans
-            (toConv_expSeries_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul')))
+    (toConv_expSeries_comp_mul' hd d.toConv_algEquivSelf_comp_comp_mul'))
 
 private theorem toConv_expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
     (hd : ∀ h, X ∣ (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
@@ -190,7 +184,7 @@ private theorem toConv_expLoop (d : Derivation k H (CounitAlgebra k H R⟦X⟧))
     toConv (expLoop d hd).ofConv.toLinearMap =
       expSeries (toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
         (d : H →ₗ[k] CounitAlgebra k H R⟦X⟧))) :=
-  rfl
+  AlgHom.toConv_toLinearMap_ofConvMul _ _ _
 
 /-- The logarithm of a point `g` with `g - 1` valued in `(t)`, a tangent vector. -/
 private noncomputable def logLoop (g : WithConv (H →ₐ[k] R⟦X⟧))
@@ -301,8 +295,11 @@ theorem coeff_congruenceLoopExpEquiv_apply (hN : N ≠ 0)
       coeff m ((∑ n ∈ range (m + 1), (n ! : ℚ)⁻¹ •
         toConv ((CounitAlgebra.algEquivSelf k H R⟦X⟧).toLinearMap ∘ₗ
           ((d : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
-            H →ₗ[k] CounitAlgebra k H R⟦X⟧)) ^ n).ofConv h) :=
-  coeff_convSeries_apply _ _ m h
+            H →ₗ[k] CounitAlgebra k H R⟦X⟧)) ^ n).ofConv h) := by
+  change coeff m ((toConv
+    (expLoop _ (X_dvd_of_mem_congruenceTangent hN d.property)).ofConv.toLinearMap).ofConv h) = _
+  rw [toConv_expLoop]
+  exact coeff_convSeries_apply _ _ m h
 
 /-- **The logarithm series.** The `m`-th coefficient of the logarithm of a point `g ∈ K_N(R)` is
 that of the partial sum `∑_{n ≤ m} (-1)ⁿ⁺¹ (g - 1)ⁿ / n`. -/
