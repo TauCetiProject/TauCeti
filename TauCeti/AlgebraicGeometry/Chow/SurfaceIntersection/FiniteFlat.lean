@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProperIntersect
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectivePlane
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Hyperplane
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
@@ -32,7 +33,8 @@ hyperplane class `h`:
 `deg f = (f^* h)²`.
 
 In particular `f` is an isomorphism exactly when `(f^* h)² = 1`. For a finite morphism from a
-normal integral surface, `AlgebraicGeometry.Scheme.Hom.flat_of_isFinite_to_projectivePlane`
+normal integral surface,
+`AlgebraicGeometry.Scheme.Hom.flat_of_locallyQuasiFinite_to_projectivePlane`
 supplies the flatness hypothesis. Thus on a normal double plane the pulled-back hyperplane class
 has square two.
 
@@ -92,8 +94,7 @@ theorem classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of
   -- `g : f⁻¹ D ⟶ D` is the base change of `f` along `D ⟶ Y`, finite and flat of rank `d`.
   let J' := J.comap f
   let g := subschemeMap J' J f (J.le_map_comap f)
-  have hg : IsPullback J'.subschemeι g f J.subschemeι :=
-    isPullback_of_isClosedImmersion _ _ _ _ (by simp [g]) (by simp [J'])
+  have hg : IsPullback J'.subschemeι g f J.subschemeι := J.isPullback_comap_subschemeι f
   have : Flat g := MorphismProperty.of_isPullback hg inferInstance
   have : IsFinite g := MorphismProperty.of_isPullback hg inferInstance
   have hgd (z : J.subscheme) : g.finrank z = d :=
@@ -113,13 +114,19 @@ theorem classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of
       (K.comap g).subschemeι ≫ g ≫ J.subscheme ↘ Spec (.of k) := by
     simp only [over_eq_subschemeι_comp, g, subschemeMap_subschemeι_assoc]
     rw [comp_over f]
-  rw [LineBundleClass.pullback_inv, LineBundleClass.pullback_inv,
-    hI.pullback_mk_toInvertibleSheaf (hI.comap f), hJ.pullback_mk_toInvertibleSheaf (hJ.comap f),
-    classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι k (hI.comap f)
-      (hJ.comap f) hJ'dim hIJ' default,
-    classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι k hI hJ hJdim hIJ
-      default, hcomap, hbase, K.finrank_comap_subschemeι_comp _ g hgd, ← over_eq_subschemeι_comp,
-    Nat.cast_mul]
+  simp only [LineBundleClass.pullback_inv, hI.pullback_mk_toInvertibleSheaf (hI.comap f),
+    hJ.pullback_mk_toInvertibleSheaf (hJ.comap f)]
+  let s : Spec (.of k) := default
+  calc
+    _ = ((((I.comap f).comap J'.subschemeι).subscheme ↘ Spec (.of k)).finrank s : ℤ) :=
+      classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι k (hI.comap f)
+        (hJ.comap f) hJ'dim hIJ' s
+    _ = (((K.comap g).subscheme ↘ Spec (.of k)).finrank s : ℤ) := by rw [hcomap]
+    _ = d * ((K.subscheme ↘ Spec (.of k)).finrank s : ℤ) := by
+      rw [hbase, K.finrank_comap_subschemeι_comp _ g hgd, ← over_eq_subschemeι_comp, Nat.cast_mul]
+    _ = _ := by
+      rw [classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subschemeι k
+        hI hJ hJdim hIJ s]
 
 end FiniteFlat
 
@@ -145,15 +152,12 @@ theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.fin
   -- The rank of `f` is constant on the connected plane.
   have hd (z : Proj 𝒮) : f.finrank z = f.finrank y :=
     f.isLocallyConstant_finrank.apply_eq_of_isPreconnected isPreconnected_univ trivial trivial
-  -- Two coordinate lines meet properly, and their ideal sheaves have class `h⁻¹`.
-  let b := Module.finBasisOfFinrankEq k V hV
-  have hb : LinearIndependent k ![b 0, b 1] := by
-    have h01 : ![b 0, b 1] = b ∘ ![0, 1] := by
-      ext i
-      fin_cases i <;> rfl
-    exact h01 ▸ b.linearIndependent.comp _ (by decide)
-  have hI := isEffectiveCartier_hyperplaneIdeal k (b.ne_zero 0)
-  have hJ := isEffectiveCartier_hyperplaneIdeal k (b.ne_zero 1)
+  -- The lines of two independent forms meet properly, and their ideals have class `h⁻¹`.
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨w, hb⟩ := exists_linearIndependent_pair_of_one_lt_finrank (R := k) (by omega) hv
+  have hw : w ≠ 0 := hb.ne_zero 1
+  have hI := isEffectiveCartier_hyperplaneIdeal k hv
+  have hJ := isEffectiveCartier_hyperplaneIdeal k hw
   have hh (v : V) (hv : v ≠ 0) :
       (LineBundleClass.mk (isEffectiveCartier_hyperplaneIdeal k hv).toInvertibleSheaf)⁻¹ =
         LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ := by
@@ -163,8 +167,7 @@ theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.fin
   have h := classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of_flat k f hI hJ
     (hJ.topologicalKrullDim_subscheme_le (d := 1) hdim)
     (isEffectiveCartier_comap_subschemeι_hyperplaneIdeal k hb) hd
-  rw [hh _ (b.ne_zero 0), hh _ (b.ne_zero 1), classIntersectionNumber_twistingSheaf_one_self hV,
-    mul_one] at h
+  rw [hh _ hv, hh _ hw, classIntersectionNumber_twistingSheaf_one_self hV, mul_one] at h
   exact h
 
 /-- **Finite flat maps to the plane of degree one.** A finite flat morphism over `k` from a

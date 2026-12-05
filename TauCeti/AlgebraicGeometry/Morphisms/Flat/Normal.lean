@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.RingTheory.RegularLocalRing.MiracleFlatness
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.Dimension
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
 import TauCeti.RingTheory.RegularLocalRing.Normal
@@ -25,11 +24,12 @@ In dimension at most two, a Noetherian normal local domain is Cohen–Macaulay. 
 locally quasi-finite morphism of integral schemes, locally of finite type, from a normal scheme
 to a regular locally Noetherian scheme whose local rings have dimension at most two is flat.
 The pointwise version assumes only normality at the chosen source point and equality of the
-local dimensions. A finite morphism from a normal integral scheme to an integral regular scheme
-of dimension at most two is dominant as soon as the source has dimension at least that of the
-target, so it is flat; this applies to finite morphisms from normal surfaces to the projective
-plane. These results supply flatness before applying ramification criteria for étaleness, and
-before computing degrees of finite morphisms by intersection numbers.
+local dimensions. A locally quasi-finite morphism from a normal integral scheme to an integral
+regular scheme of dimension at most two is dominant as soon as the source has dimension at least
+that of the target. For a morphism locally of finite type this gives flatness. This applies to
+finite morphisms from normal surfaces to the projective plane. These results supply flatness
+before applying ramification criteria for étaleness and before computing degrees of finite
+morphisms by intersection numbers.
 
 ## References
 
@@ -112,14 +112,15 @@ theorem flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two
     f.flat_stalkMap_of_isDominant_of_quasiFiniteAt_of_ringKrullDim_le_two
       (f.quasiFiniteAt x) (hdim (f x))
 
-/-- **Finite morphisms from normal surfaces to regular surfaces are flat.** A finite morphism from
-a normal integral scheme to an integral regular locally Noetherian scheme of dimension at most two
-is flat, provided the source has dimension at least that of the target. -/
-theorem flat_of_isFinite_of_topologicalKrullDim_le [IsIntegral X] [IsIntegral Y]
-    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [IsLocallyNoetherian Y] [IsFinite f]
+/-- A locally quasi-finite morphism locally of finite type from a normal integral scheme to an
+integral regular locally Noetherian scheme of dimension at most two is flat, provided the source
+has dimension at least that of the target. -/
+theorem flat_of_locallyQuasiFinite_of_topologicalKrullDim_le [IsIntegral X] [IsIntegral Y]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [IsLocallyNoetherian Y]
+    [LocallyQuasiFinite f] [LocallyOfFiniteType f]
     [∀ y : Y, IsRegularLocalRing (Y.presheaf.stalk y)] (hY : topologicalKrullDim Y ≤ 2)
     (hXY : topologicalKrullDim Y ≤ topologicalKrullDim X) : Flat f := by
-  have : IsDominant f := f.isDominant_of_isFinite_of_topologicalKrullDim_le
+  have : IsDominant f := f.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le
     (ne_top_of_le_ne_top (by decide) hY) hXY
   refine f.flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two fun y ↦ ?_
   rw [ringKrullDim_stalk_eq_coheight]
