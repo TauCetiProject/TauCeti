@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology
-public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
