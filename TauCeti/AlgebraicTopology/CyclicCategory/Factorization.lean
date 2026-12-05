@@ -100,7 +100,7 @@ lemma rotationIndex_eq_iff (f : mk m ⟶ mk n) (j : ℤ) :
   · rintro ⟨h0, h1⟩
     refine le_antisymm (rotationIndex_le f h0) ?_
     by_contra! h
-    have := ParacyclicCategory.monotone f (show rotationIndex f ≤ j - 1 by omega)
+    have : f (rotationIndex f) ≤ f (j - 1) := f.monotone (by omega)
     have := apply_rotationIndex_nonneg f
     omega
 
@@ -108,11 +108,11 @@ lemma rotationIndex_eq_iff (f : mk m ⟶ mk n) (j : ℤ) :
 lemma apply_rotationIndex_add_mem (f : mk m ⟶ mk n) (r : Fin (m + 1)) :
     0 ≤ f (rotationIndex f + r) ∧ f (rotationIndex f + r) < (n : ℤ) + 1 := by
   have hr := r.isLt
-  refine ⟨(apply_rotationIndex_nonneg f).trans (ParacyclicCategory.monotone f (by omega)), ?_⟩
+  refine ⟨(apply_rotationIndex_nonneg f).trans (f.monotone (by omega)), ?_⟩
   have key := map_add_mul f (rotationIndex f - 1) 1
   simp only [one_mul] at key
   have : f (rotationIndex f + r) ≤ f (rotationIndex f - 1 + ((m : ℤ) + 1)) :=
-    ParacyclicCategory.monotone f (by omega)
+    f.monotone (by omega)
   have := apply_rotationIndex_sub_one_neg f
   omega
 
@@ -164,8 +164,8 @@ lemma ofSimplex_apply_add_mul (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) (q : 
 
 @[simp]
 lemma ofSimplex_apply (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) :
-    ofSimplex φ r = ((φ.toOrderHom r : ℕ) : ℤ) := by
-  simpa using ofSimplex_apply_add_mul φ r 0
+    ofSimplex φ r = ((φ.toOrderHom r : ℕ) : ℤ) :=
+  fromSimplex_map_apply φ r
 
 /-- **Factorisation in `Λ_∞`.** `f = τ_m ^ j ≫ φ` with `j` the rotation index and `φ` the
 simplicial part of `f`. -/

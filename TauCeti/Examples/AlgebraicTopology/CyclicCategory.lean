@@ -66,7 +66,8 @@ example (n : ℕ) :
 
 /-- `Λ([0], [0])` is trivial: the only endomorphism of `[0]` is the identity. -/
 example : Subsingleton (TauCeti.CyclicCategory.mk 0 ⟶ TauCeti.CyclicCategory.mk 0) := by
-  have : Subsingleton (ZMod (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
+  -- Mathlib's `Unique (ZMod 1)` instance; `0 + 1` reduces to the literal `1`.
+  have : Subsingleton (ZMod (0 + 1)) := inferInstanceAs (Subsingleton (ZMod 1))
   exact (TauCeti.CyclicCategory.homEquiv 0 0).subsingleton
 
 /-- `Λ([m], [n])` has `m + 1` times as many morphisms as `Δ([m], [n])`. -/

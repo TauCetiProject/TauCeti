@@ -117,10 +117,6 @@ lemma id_apply (x : ℤ) : (𝟙 a : a ⟶ a) x = x := rfl
 lemma comp_apply (f : a ⟶ b) (g : b ⟶ c) (x : ℤ) :
     (f ≫ g) x = g (f x) := rfl
 
-/-- A morphism of `Λ_∞` is monotone as a map `ℤ → ℤ`. -/
-protected lemma monotone (f : a ⟶ b) : Monotone f :=
-  f.monotone
-
 private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
     ∃ r q : ℤ, 0 ≤ r ∧ r < (m : ℤ) + 1 ∧ x = r + q * ((m : ℤ) + 1) :=
   have hc : (0 : ℤ) < (m : ℤ) + 1 := by positivity
@@ -264,24 +260,6 @@ def τ (n : ℕ) : mk n ⟶ mk n where
 @[simp]
 lemma τ_apply (n : ℕ) (x : ℤ) : τ n x = x - 1 := rfl
 
-/-- The inverse `x ↦ x + 1` of the cyclic operator. -/
-private def τInv (n : ℕ) : mk n ⟶ mk n where
-  toAddConstMap := ⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩
-  monotone _ _ h := by simpa using h
-
-private lemma τ_comp_τInv (n : ℕ) : τ n ≫ τInv n = 𝟙 _ := by
-  ext x; exact sub_add_cancel x 1
-
-/-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
-instance (n : ℕ) : IsIso (τ n) :=
-  ⟨⟨τInv n, τ_comp_τInv n, by ext x; exact add_sub_cancel_right x 1⟩⟩
-
-/-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
-@[simp]
-lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
-  rw [IsIso.inv_eq_of_hom_inv_id (τ_comp_τInv n)]
-  rfl
-
 /-- The `k`-th power of `τ_n` in the monoid `End [n]` is `x ↦ x - k`. -/
 @[simp]
 lemma τ_pow_apply (n k : ℕ) (x : ℤ) :
@@ -301,13 +279,12 @@ lemma τ_pow_injective (n : ℕ) : Function.Injective fun k : ℕ ↦ (End.of (�
   omega
 
 /-- The integer power `τ_n ^ j : [n] ⟶ [n]` of the cyclic operator, `x ↦ x - j`. -/
-@[expose]
 def τZPow (n : ℕ) (j : ℤ) : mk n ⟶ mk n where
   toAddConstMap := ⟨fun x ↦ x - j, fun x ↦ add_sub_right_comm x _ j⟩
   monotone _ _ h := by simpa using h
 
 @[simp]
-lemma τZPow_apply (n : ℕ) (j x : ℤ) : τZPow n j x = x - j := rfl
+lemma τZPow_apply (n : ℕ) (j x : ℤ) : τZPow n j x = x - j := (rfl)
 
 @[simp]
 lemma τZPow_zero (n : ℕ) : τZPow n 0 = 𝟙 _ := by
@@ -320,7 +297,7 @@ lemma τZPow_add (n : ℕ) (i j : ℤ) : τZPow n (i + j) = τZPow n i ≫ τZPo
   ring
 
 @[simp]
-lemma τZPow_one (n : ℕ) : τZPow n 1 = τ n := rfl
+lemma τZPow_one (n : ℕ) : τZPow n 1 = τ n := (rfl)
 
 /-- For `k : ℕ`, `τZPow n k` is the `k`-th power of `τ_n` in the monoid `End [n]`. -/
 lemma τZPow_natCast (n k : ℕ) : τZPow n k = ((End.of (τ n)) ^ k).asHom := by
@@ -336,6 +313,16 @@ instance (n : ℕ) (j : ℤ) : IsIso (τZPow n j) :=
 @[simp]
 lemma inv_τZPow (n : ℕ) (j : ℤ) : inv (τZPow n j) = τZPow n (-j) :=
   IsIso.inv_eq_of_hom_inv_id (by rw [← τZPow_add, add_neg_cancel, τZPow_zero])
+
+/-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
+instance (n : ℕ) : IsIso (τ n) :=
+  inferInstanceAs (IsIso (τZPow n 1))
+
+/-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
+@[simp]
+lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
+  rw [IsIso.inv_eq_of_hom_inv_id (g := τZPow n (-1))
+    (by rw [← τZPow_one, ← τZPow_add, add_neg_cancel, τZPow_zero]), τZPow_apply, sub_neg_eq_add]
 
 /-- **`τ_n ∘ d_0 = d_n`.** The cyclic operator turns the first coface map into the last one. -/
 lemma δ_zero_comp_τ (n : ℕ) :
