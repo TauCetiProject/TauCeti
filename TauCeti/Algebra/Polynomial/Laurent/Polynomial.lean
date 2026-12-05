@@ -180,7 +180,7 @@ theorem T_one_mul_mem_range_toLaurent_iff {f : R[T;T⁻¹]} :
 
 /-- The quotient `K[T;T⁻¹] ⧸ K[X]` of the Laurent polynomials by the polynomials is nontrivial, as
 the class of `T⁻¹` is nonzero. -/
-theorem nontrivial_quotient_range_algebraLinearMap {K : Type*} [CommRing K] [Nontrivial K] :
+instance nontrivial_quotient_range_algebraLinearMap {K : Type*} [CommRing K] [Nontrivial K] :
     Nontrivial (K[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap K[X] K[T;T⁻¹])) := by
   refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
   obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0

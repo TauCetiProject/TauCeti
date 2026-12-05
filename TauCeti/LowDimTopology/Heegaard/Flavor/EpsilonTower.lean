@@ -129,7 +129,7 @@ theorem isLocalizedModule_minusToInfinitySummand (c : H.EpsilonClass) :
     (LinearMap.ext (minusToInfinity_minusHomologyProjection hd c))
 
 /-- **Exactness at `HF^∞(c)`.** A class of `HF^∞(c)` vanishes in `HF⁺(c)` exactly when it comes
-from `HF⁻(c)`: a class `b = f(a)` of `HF^∞(c)` is also `p(b) = f(p(a))` for the projections `p`. -/
+from `HF⁻(c)`. -/
 theorem exact_minusToInfinitySummand_infinityToPlusSummand (c : H.EpsilonClass) :
     Function.Exact (H.minusToInfinitySummand hd c) (H.infinityToPlusSummand hd c) := by
   rintro ⟨b, hb⟩
@@ -143,7 +143,7 @@ theorem exact_minusToInfinitySummand_infinityToPlusSummand (c : H.EpsilonClass) 
       ⟨a, congrArg Subtype.val ha⟩)
 
 /-- The image of `HF^∞(c) → HF⁺(c)` is the part of the image of `HF^∞ → HF⁺` lying in the summand
-`HF⁺(c)`: a class `y = g(b)` of `HF⁺(c)` is also `p(y) = g(p(b))` for the projections `p`. -/
+`HF⁺(c)`. -/
 theorem map_range_infinityToPlusSummand (c : H.EpsilonClass) :
     (LinearMap.range (H.infinityToPlusSummand hd c)).map (H.plusHomologySummand hd c).subtype =
       LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c := by
@@ -158,33 +158,29 @@ theorem map_range_infinityToPlusSummand (c : H.EpsilonClass) :
 /-- **The image of `HF^∞` in `HF⁺(c)` is a sum of towers.** For each `ε`-class `c`, the classes of
 the summand `HF⁺(c)` coming from `HF^∞` form a `(ZMod 2)[U]`-module isomorphic to the direct sum of
 `r` copies of the tower `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]`, where `r` is the rank of the summand
-`HF⁻(c)` over `(ZMod 2)[U]`. By exactness at `HF^∞(c)` this part of the image is the cokernel of
-the localization `HF⁻(c) → HF^∞(c)` at the powers of `U`, in which the `U`-torsion of `HF⁻(c)` dies
-and each free summand contributes a tower. -/
+`HF⁻(c)` over `(ZMod 2)[U]`. -/
 theorem nonempty_range_infinityToPlus_inf_plusHomologySummand_linearEquiv_pi (c : H.EpsilonClass) :
     Nonempty (↥(LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c) ≃ₗ[(ZMod 2)[X]]
       (Fin (Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c)) →
         (ZMod 2)[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))) := by
   have := isLocalizedModule_minusToInfinitySummand hd c
-  obtain ⟨e⟩ := IsLocalizedModule.nonempty_quotient_range_linearEquiv_pi irreducible_X
-    (H.minusToInfinitySummand hd c) (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
-  rw [← (exact_minusToInfinitySummand_infinityToPlusSummand hd c).linearMap_ker_eq] at e
-  refine ⟨((Submodule.equivMapOfInjective _ (Submodule.injective_subtype _) _).trans
-    (LinearEquiv.ofEq _ _ (map_range_infinityToPlusSummand hd c))).symm.trans
-    ((H.infinityToPlusSummand hd c).quotKerEquivRange.symm.trans e)⟩
+  obtain ⟨e⟩ := IsLocalizedModule.nonempty_range_linearEquiv_pi_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
+    (exact_minusToInfinitySummand_infinityToPlusSummand hd c)
+  exact ⟨((Submodule.equivMapOfInjective _ (Submodule.injective_subtype _) _).trans
+    (LinearEquiv.ofEq _ _ (map_range_infinityToPlusSummand hd c))).symm.trans e⟩
 
 /-- **The image of `HF^∞` in `HF⁺(c)` vanishes exactly when `HF⁻(c)` has rank zero** over
-`(ZMod 2)[U]`: it is a sum of one tower for each unit of rank of `HF⁻(c)`, and the tower is
-nonzero. -/
+`(ZMod 2)[U]`. -/
 theorem range_infinityToPlus_inf_plusHomologySummand_eq_bot_iff (c : H.EpsilonClass) :
     LinearMap.range (H.infinityToPlus hd) ⊓ H.plusHomologySummand hd c = ⊥ ↔
       Module.finrank (ZMod 2)[X] (H.minusHomologySummand hd c) = 0 := by
-  obtain ⟨e⟩ := nonempty_range_infinityToPlus_inf_plusHomologySummand_linearEquiv_pi hd c
-  have := nontrivial_quotient_range_algebraLinearMap (K := ZMod 2)
-  rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
-  refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
-  rw [hr] at hne
-  exact not_nontrivial _ hne
+  have := isLocalizedModule_minusToInfinitySummand hd c
+  rw [← map_range_infinityToPlusSummand, ← Submodule.map_bot (H.plusHomologySummand hd c).subtype,
+    (Submodule.map_injective_of_injective (Submodule.injective_subtype _)).eq_iff]
+  exact IsLocalizedModule.range_eq_bot_iff_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
+    (exact_minusToInfinitySummand_infinityToPlusSummand hd c)
 
 namespace IsMaslovGrading
 

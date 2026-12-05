@@ -40,10 +40,7 @@ variable {R : Type*} [CommSemiring R] (S : Submonoid R)
 /-- **A localization restricts to the images of compatible idempotents.** Let `f : M → M'` be a
 localization at `S` with `f ∘ p = p' ∘ f`. If `P` contains the image of `p`, `P'` contains the
 image of `p'` and is fixed pointwise by `p'`, and `f` maps `P` into `P'`, then the restriction
-`P → P'` of `f` is a localization at `S`.
-
-The endomorphism `p'` commutes with the action of `S`, which is bijective on `M'`; so `S` acts
-bijectively on `P'`. A fraction `y = f x / s` in `P'` is also `p' y = f (p x) / s`. -/
+`P → P'` of `f` is a localization at `S`. -/
 theorem restrict [IsLocalizedModule S f] (hp : ∀ x, p x ∈ P) (hp' : ∀ y, p' y ∈ P')
     (hfix : ∀ y ∈ P', p' y = y) (hf : ∀ x ∈ P, f x ∈ P') (h : f ∘ₗ p = p' ∘ₗ f) :
     IsLocalizedModule S (f.restrict hf) := by
@@ -63,7 +60,7 @@ theorem restrict [IsLocalizedModule S f] (hp : ∀ x, p x ∈ P) (hp' : ∀ y, p
     simp only [LinearMap.coe_restrict_apply]
     rw [← LinearMap.comp_apply, h, LinearMap.comp_apply, ← hxs, LinearMap.map_smul_of_tower,
       hfix _ y.property]
-    rfl
+    exact Submodule.coe_smul_of_tower s y
   · obtain ⟨c, hc⟩ := exists_of_eq (S := S) (f := f) (congrArg Subtype.val hx)
     exact ⟨c, Subtype.ext hc⟩
 

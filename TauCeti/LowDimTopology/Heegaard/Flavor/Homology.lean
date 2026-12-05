@@ -308,10 +308,8 @@ theorem nonempty_range_infinityToPlus_linearEquiv_pi :
       (Fin (Module.finrank (ZMod 2)[X] (H.minusHomology χ h)) →
         (ZMod 2)[T;T⁻¹] ⧸ LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))) := by
   have := isLocalizedModule_minusToInfinity h
-  obtain ⟨e⟩ := IsLocalizedModule.nonempty_quotient_range_linearEquiv_pi irreducible_X
-    (H.minusToInfinity h) (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
-  rw [← (exact_minusToInfinity_infinityToPlus h).linearMap_ker_eq] at e
-  exact ⟨(H.infinityToPlus h).quotKerEquivRange.symm.trans e⟩
+  exact IsLocalizedModule.nonempty_range_linearEquiv_pi_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) (exact_minusToInfinity_infinityToPlus h)
 
 /-- **The image of `HF^∞` in `HF⁺` vanishes exactly when `HF⁻` has rank zero** over
 `(ZMod 2)[U]`: the image is a sum of one tower `(ZMod 2)[U, U⁻¹] ⧸ (ZMod 2)[U]` for each unit of
@@ -319,12 +317,9 @@ rank of `HF⁻`, and the tower is nonzero, as it contains the class of `U⁻¹`.
 theorem range_infinityToPlus_eq_bot_iff :
     LinearMap.range (H.infinityToPlus h) = ⊥ ↔
       Module.finrank (ZMod 2)[X] (H.minusHomology χ h) = 0 := by
-  obtain ⟨e⟩ := nonempty_range_infinityToPlus_linearEquiv_pi h
-  have := nontrivial_quotient_range_algebraLinearMap (K := ZMod 2)
-  rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
-  refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
-  rw [hr] at hne
-  exact not_nontrivial _ hne
+  have := isLocalizedModule_minusToInfinity h
+  exact IsLocalizedModule.range_eq_bot_iff_of_exact irreducible_X _
+    (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) (exact_minusToInfinity_infinityToPlus h)
 
 end Tower
 

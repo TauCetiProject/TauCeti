@@ -35,13 +35,15 @@ correction term `d(Y, s)` is the bottom of the tower in the summand of `s`, not 
 * **The summands.** The summands `HF⁻(c)`, `HF^∞(c)` and `HF⁺(c)` of `c` are the images of these
   projections (`TauCeti.HeegaardRegionSystem.minusHomologySummand`,
   `TauCeti.HeegaardRegionSystem.infinityHomologySummand`,
-  `TauCeti.HeegaardRegionSystem.plusHomologySummand`); `HF⁺(c)` consists of the classes of the
-  cycles of `CF⁺` supported on `c`. Each homology is the internal direct sum of its summands
+  `TauCeti.HeegaardRegionSystem.plusHomologySummand`); each consists of the classes of the
+  cycles supported on `c`. Each homology is the internal direct sum of its summands
   (`TauCeti.HeegaardRegionSystem.isInternal_minusHomologySummand`,
   `TauCeti.HeegaardRegionSystem.isInternal_infinityHomologySummand`,
   `TauCeti.HeegaardRegionSystem.isInternal_plusHomologySummand`). The structure of the image of
   `HF^∞(c)` in `HF⁺(c)` as a sum of towers is in
-  `TauCeti.LowDimTopology.Heegaard.Flavor.EpsilonTower`.
+  `TauCeti.LowDimTopology.Heegaard.Flavor.EpsilonTower`. The laws of the projections and the
+  splittings all come from the general statements for orthogonal idempotent chain maps in
+  `TauCeti.Algebra.Homology.SquareZero`.
 * **The tower of one class.** The degrees of the nonzero homogeneous classes of `HF⁺(c)` in the
   image of `HF^∞` form the set `IsMaslovGrading.epsilonTowerDegrees`. These sets exhaust the tower
   degrees of `HF⁺` (`IsMaslovGrading.iUnion_epsilonTowerDegrees`). A nonempty one has a least
@@ -316,28 +318,24 @@ theorem infinityToPlus_infinityHomologyProjection (c : H.EpsilonClass)
 theorem plusHomologyProjection_plusHomologyProjection (c : H.EpsilonClass)
     (y : H.plusHomology χ hd) :
     H.plusHomologyProjection hd c (H.plusHomologyProjection hd c y) =
-      H.plusHomologyProjection hd c y := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  simp only [plusHomologyProjection, LinearMap.homologyMap_mk]
-  exact congrArg _ (Subtype.ext (plusEpsilonProjection_plusEpsilonProjection c _))
+      H.plusHomologyProjection hd c y :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq
+    (LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection c)) y
 
 /-- The projections of `HF⁺` onto the summands of distinct classes are orthogonal. -/
 theorem plusHomologyProjection_plusHomologyProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
     (y : H.plusHomology χ hd) :
-    H.plusHomologyProjection hd c (H.plusHomologyProjection hd d y) = 0 := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  simp only [plusHomologyProjection, LinearMap.homologyMap_mk]
-  rw [← Submodule.Quotient.mk_zero]
-  exact congrArg _ (Subtype.ext (plusEpsilonProjection_plusEpsilonProjection_of_ne h _))
+    H.plusHomologyProjection hd c (H.plusHomologyProjection hd d y) = 0 :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq_zero
+    (LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection_of_ne h)) y
 
 /-- The projections of `HF⁺` add up to the identity. -/
 theorem sum_plusHomologyProjection [Fintype H.EpsilonClass] (y : H.plusHomology χ hd) :
-    ∑ c, H.plusHomologyProjection hd c y = y := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  simp only [plusHomologyProjection, LinearMap.homologyMap_mk]
-  simp_rw [← Submodule.mkQ_apply, ← map_sum]
-  exact congrArg _ (Subtype.ext (by
-    simp only [Submodule.coe_sum, sum_plusEpsilonProjection]))
+    ∑ c, H.plusHomologyProjection hd c y = y :=
+  LinearMap.sum_homologyMap_apply_of_sum_eq_id (p := H.plusEpsilonProjection)
+    (hp := plusEpsilonProjection_comp_plusDifferential) _
+    (LinearMap.ext fun w =>
+      (LinearMap.sum_apply _ _ w).trans (sum_plusEpsilonProjection w)) y
 
 /-- The projection of `HF⁻` onto the summand of the `ε`-class `c`, induced by the projection of
 `CF⁻`. -/
@@ -371,54 +369,50 @@ theorem minusHomologyProjection_homologyπ (c : H.EpsilonClass)
 theorem minusHomologyProjection_minusHomologyProjection (c : H.EpsilonClass)
     (a : H.minusHomology χ hd) :
     H.minusHomologyProjection hd c (H.minusHomologyProjection hd c a) =
-      H.minusHomologyProjection hd c a := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  simp only [minusHomologyProjection_mk]
-  exact congrArg _ (Subtype.ext (epsilonProjection_epsilonProjection c _))
+      H.minusHomologyProjection hd c a :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq
+    (LinearMap.ext (epsilonProjection_epsilonProjection c)) a
 
 /-- The projections of `HF⁻` onto the summands of distinct classes are orthogonal. -/
 theorem minusHomologyProjection_minusHomologyProjection_of_ne {c d : H.EpsilonClass} (h : c ≠ d)
     (a : H.minusHomology χ hd) :
-    H.minusHomologyProjection hd c (H.minusHomologyProjection hd d a) = 0 := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  simp only [minusHomologyProjection_mk]
-  rw [← Submodule.Quotient.mk_zero]
-  exact congrArg _ (Subtype.ext (epsilonProjection_epsilonProjection_of_ne h _))
+    H.minusHomologyProjection hd c (H.minusHomologyProjection hd d a) = 0 :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq_zero
+    (LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h)) a
 
 /-- The projections of `HF⁻` add up to the identity. -/
 theorem sum_minusHomologyProjection [Fintype H.EpsilonClass] (a : H.minusHomology χ hd) :
-    ∑ c, H.minusHomologyProjection hd c a = a := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  simp only [minusHomologyProjection_mk]
-  simp_rw [← Submodule.mkQ_apply, ← map_sum]
-  exact congrArg _ (Subtype.ext (by simp only [Submodule.coe_sum, sum_epsilonProjection]))
+    ∑ c, H.minusHomologyProjection hd c a = a :=
+  LinearMap.sum_homologyMap_apply_of_sum_eq_id
+    (p := H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X])
+    (hp := epsilonProjection_comp_minusDifferential) _
+    (LinearMap.ext fun v =>
+      (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)) a
 
 /-- The projections of `HF^∞` are idempotent. -/
 @[simp]
 theorem infinityHomologyProjection_infinityHomologyProjection (c : H.EpsilonClass)
     (b : H.infinityHomology χ hd) :
     H.infinityHomologyProjection hd c (H.infinityHomologyProjection hd c b) =
-      H.infinityHomologyProjection hd c b := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  simp only [infinityHomologyProjection_mk]
-  exact congrArg _ (Subtype.ext (epsilonProjection_epsilonProjection c _))
+      H.infinityHomologyProjection hd c b :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq
+    (LinearMap.ext (epsilonProjection_epsilonProjection c)) b
 
 /-- The projections of `HF^∞` onto the summands of distinct classes are orthogonal. -/
 theorem infinityHomologyProjection_infinityHomologyProjection_of_ne {c d : H.EpsilonClass}
     (h : c ≠ d) (b : H.infinityHomology χ hd) :
-    H.infinityHomologyProjection hd c (H.infinityHomologyProjection hd d b) = 0 := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  simp only [infinityHomologyProjection_mk]
-  rw [← Submodule.Quotient.mk_zero]
-  exact congrArg _ (Subtype.ext (epsilonProjection_epsilonProjection_of_ne h _))
+    H.infinityHomologyProjection hd c (H.infinityHomologyProjection hd d b) = 0 :=
+  LinearMap.homologyMap_homologyMap_of_comp_eq_zero
+    (LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h)) b
 
 /-- The projections of `HF^∞` add up to the identity. -/
 theorem sum_infinityHomologyProjection [Fintype H.EpsilonClass] (b : H.infinityHomology χ hd) :
-    ∑ c, H.infinityHomologyProjection hd c b = b := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  simp only [infinityHomologyProjection_mk]
-  simp_rw [← Submodule.mkQ_apply, ← map_sum]
-  exact congrArg _ (Subtype.ext (by simp only [Submodule.coe_sum, sum_epsilonProjection]))
+    ∑ c, H.infinityHomologyProjection hd c b = b :=
+  LinearMap.sum_homologyMap_apply_of_sum_eq_id
+    (p := H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
+    (hp := epsilonProjection_comp_infinityDifferential) _
+    (LinearMap.ext fun v =>
+      (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)) b
 
 /-- **The projections commute with `HF⁻ → HF^∞`.** -/
 theorem minusToInfinity_minusHomologyProjection (c : H.EpsilonClass) (a : H.minusHomology χ hd) :
@@ -429,15 +423,16 @@ theorem minusToInfinity_minusHomologyProjection (c : H.EpsilonClass) (a : H.minu
     infinityHomologyProjection_mk]
   exact congrArg _ (Subtype.ext (mapRange_epsilonProjection c _))
 
-/-- The **summand `HF⁻(c)` of `HF⁻`** of the `ε`-class `c`: the image of the projection onto it.
-For an actual diagram whose domain counts agree with the holomorphic differential and the spin^c
-structure `s` of `c`, it is `HF⁻(Y, s)`. -/
+/-- The **summand `HF⁻(c)` of `HF⁻`** of the `ε`-class `c`: the image of the projection onto it,
+which consists of the classes of the cycles of `CF⁻` supported on `c`. For an actual diagram whose
+domain counts agree with the holomorphic differential and the spin^c structure `s` of `c`, it is
+`HF⁻(Y, s)`. -/
 noncomputable def minusHomologySummand (c : H.EpsilonClass) :
     Submodule (ZMod 2)[X] (H.minusHomology χ hd) :=
   LinearMap.range (H.minusHomologyProjection hd c)
 
 /-- The **summand `HF^∞(c)` of `HF^∞`** of the `ε`-class `c`: the image of the projection onto
-it. -/
+it, which consists of the classes of the cycles of `CF^∞` supported on `c`. -/
 noncomputable def infinityHomologySummand (c : H.EpsilonClass) :
     Submodule (ZMod 2)[X] (H.infinityHomology χ hd) :=
   LinearMap.range (H.infinityHomologyProjection hd c)
@@ -467,24 +462,67 @@ theorem mem_infinityHomologySummand_iff {c : H.EpsilonClass} {b : H.infinityHomo
   ⟨by rintro ⟨b, rfl⟩; exact infinityHomologyProjection_infinityHomologyProjection hd c b,
     fun h => ⟨b, h⟩⟩
 
+variable {hd} in
+/-- A class lies in the summand `HF⁻(c)` exactly when it is the class of a cycle of `CF⁻`
+supported on `c`. -/
+theorem mem_minusHomologySummand_iff_exists {c : H.EpsilonClass} {a : H.minusHomology χ hd} :
+    a ∈ H.minusHomologySummand hd c ↔ ∃ z : LinearMap.ker (H.minusDifferential χ),
+      H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c z = z ∧
+        (H.minusDifferential χ).homologyπ hd z = a :=
+  LinearMap.mem_range_homologyMap_iff_exists
+    (LinearMap.ext (epsilonProjection_epsilonProjection c))
+
+variable {hd} in
+/-- The class of a cycle of `CF⁻` supported on `c` lies in the summand `HF⁻(c)`. -/
+theorem homologyπ_mem_minusHomologySummand {c : H.EpsilonClass}
+    {z : LinearMap.ker (H.minusDifferential χ)}
+    (hz : H.epsilonProjection (ZMod 2)[X] (ZMod 2)[X] c z = z) :
+    (H.minusDifferential χ).homologyπ hd z ∈ H.minusHomologySummand hd c :=
+  mem_minusHomologySummand_iff_exists.mpr ⟨z, hz, rfl⟩
+
+variable {hd} in
+/-- A class lies in the summand `HF^∞(c)` exactly when it is the class of a cycle of `CF^∞`
+supported on `c`. -/
+theorem mem_infinityHomologySummand_iff_exists {c : H.EpsilonClass}
+    {b : H.infinityHomology χ hd} :
+    b ∈ H.infinityHomologySummand hd c ↔
+      ∃ z : LinearMap.ker ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]),
+        H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c z = z ∧
+          ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).homologyπ
+            (restrictScalars_infinityDifferential_comp_self_eq_zero hd) z = b :=
+  LinearMap.mem_range_homologyMap_iff_exists
+    (LinearMap.ext (epsilonProjection_epsilonProjection c))
+
+variable {hd} in
+/-- The class of a cycle of `CF^∞` supported on `c` lies in the summand `HF^∞(c)`. -/
+theorem homologyπ_mem_infinityHomologySummand {c : H.EpsilonClass}
+    {z : LinearMap.ker ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X])}
+    (hz : H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c z = z) :
+    ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).homologyπ
+        (restrictScalars_infinityDifferential_comp_self_eq_zero hd) z ∈
+      H.infinityHomologySummand hd c :=
+  mem_infinityHomologySummand_iff_exists.mpr ⟨z, hz, rfl⟩
+
 /-- **The splitting of `HF⁻` along `ε`-classes.** `HF⁻` is the internal direct sum of its summands
 over the `ε`-classes. -/
 theorem isInternal_minusHomologySummand : DirectSum.IsInternal (H.minusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
-  exact DirectSum.isInternal_range_of_sum_eq Finset.univ
-    (minusHomologyProjection_minusHomologyProjection hd)
-    (fun _ _ => minusHomologyProjection_minusHomologyProjection_of_ne hd)
-    (sum_minusHomologyProjection hd)
+  exact LinearMap.isInternal_range_homologyMap Finset.univ
+    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
+    (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
+    (LinearMap.ext fun v =>
+      (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v))
 
 /-- **The splitting of `HF^∞` along `ε`-classes.** `HF^∞` is the internal direct sum of its
 summands over the `ε`-classes. -/
 theorem isInternal_infinityHomologySummand :
     DirectSum.IsInternal (H.infinityHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
-  exact DirectSum.isInternal_range_of_sum_eq Finset.univ
-    (infinityHomologyProjection_infinityHomologyProjection hd)
-    (fun _ _ => infinityHomologyProjection_infinityHomologyProjection_of_ne hd)
-    (sum_infinityHomologyProjection hd)
+  exact LinearMap.isInternal_range_homologyMap Finset.univ
+    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
+    (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
+    (LinearMap.ext fun v =>
+      (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v))
 
 /-- The **summand `HF⁺(c)` of `HF⁺`** of the `ε`-class `c`: the image of the projection onto it,
 which consists of the classes of the cycles of `CF⁺` supported on `c`. For an actual diagram whose
@@ -503,27 +541,21 @@ theorem mem_plusHomologySummand_iff {c : H.EpsilonClass} {y : H.plusHomology χ 
   ⟨by rintro ⟨y, rfl⟩; exact plusHomologyProjection_plusHomologyProjection hd c y,
     fun h => ⟨y, h⟩⟩
 
-/-- The class of a cycle of `CF⁺` supported on `c` lies in the summand of `c`. -/
-theorem homologyπ_mem_plusHomologySummand {c : H.EpsilonClass}
-    {z : LinearMap.ker (H.plusDifferential χ)} (hz : H.plusEpsilonProjection c z = z) :
-    (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero hd) z ∈
-      H.plusHomologySummand hd c :=
-  mem_plusHomologySummand_iff.mpr <| by
-    rw [plusHomologyProjection_homologyπ]
-    exact congrArg _ (Subtype.ext hz)
-
 /-- A class lies in the summand of `c` exactly when it is the class of a cycle of `CF⁺` supported
 on `c`. -/
 theorem mem_plusHomologySummand_iff_exists {c : H.EpsilonClass} {y : H.plusHomology χ hd} :
     y ∈ H.plusHomologySummand hd c ↔ ∃ z : LinearMap.ker (H.plusDifferential χ),
       H.plusEpsilonProjection c z = z ∧
-        (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero hd) z = y := by
-  refine ⟨fun hy => ?_, fun ⟨z, hz, hzy⟩ => hzy ▸ homologyπ_mem_plusHomologySummand hz⟩
-  obtain ⟨z, rfl⟩ := (H.plusDifferential χ).homologyπ_surjective _ y
-  refine ⟨⟨H.plusEpsilonProjection c z, LinearMap.map_mem_ker_of_comp_eq _
-    (plusEpsilonProjection_comp_plusDifferential c) z.property⟩,
-    plusEpsilonProjection_plusEpsilonProjection c z, ?_⟩
-  rw [← plusHomologyProjection_homologyπ hd, mem_plusHomologySummand_iff.mp hy]
+        (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero hd) z = y :=
+  LinearMap.mem_range_homologyMap_iff_exists
+    (LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection c))
+
+/-- The class of a cycle of `CF⁺` supported on `c` lies in the summand of `c`. -/
+theorem homologyπ_mem_plusHomologySummand {c : H.EpsilonClass}
+    {z : LinearMap.ker (H.plusDifferential χ)} (hz : H.plusEpsilonProjection c z = z) :
+    (H.plusDifferential χ).homologyπ (plusDifferential_comp_self_eq_zero hd) z ∈
+      H.plusHomologySummand hd c :=
+  mem_plusHomologySummand_iff_exists.mpr ⟨z, hz, rfl⟩
 
 variable (hd) in
 /-- **The splitting of `HF⁺` along `ε`-classes.** `HF⁺` is the internal direct sum of its summands
@@ -531,10 +563,11 @@ over the `ε`-classes, as the projections onto them are orthogonal idempotents a
 identity. -/
 theorem isInternal_plusHomologySummand : DirectSum.IsInternal (H.plusHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
-  exact DirectSum.isInternal_range_of_sum_eq Finset.univ
-    (plusHomologyProjection_plusHomologyProjection hd)
-    (fun _ _ => plusHomologyProjection_plusHomologyProjection_of_ne hd)
-    (sum_plusHomologyProjection hd)
+  exact LinearMap.isInternal_range_homologyMap Finset.univ
+    (fun c => LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection c))
+    (fun _ _ h => LinearMap.ext (plusEpsilonProjection_plusEpsilonProjection_of_ne h))
+    (LinearMap.ext fun w =>
+      (LinearMap.sum_apply _ _ w).trans (sum_plusEpsilonProjection w))
 
 end Homology
 
