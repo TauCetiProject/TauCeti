@@ -377,20 +377,27 @@ private theorem differential_tmul_h_ν (η : BimoduleParametrizedCocycle ν₀ �
             (tmul R B (η.h x z) (mQ.m z w • μ.ν w y) : DGBimoduleCat.tensorObj N N₂) +
           ∑ w, (ind x - indS w).negOnePow •
             (op (mS.m w y) • (tmul R B (η.h x z) (μ.ν z w) : DGBimoduleCat.tensorObj N N₂))) := by
-  rw [DGBimoduleCat.tensorObj_differential_tmul (η.mem_graded x z), η.parametrized,
-    μ.continuation, add_tmul, add_tmul, sub_tmul, tmul_add, smul_add, sum_tmul, sum_tmul,
-    tmul_sum, tmul_sum, Finset.smul_sum, Finset.smul_sum]
-  congr 1
-  · congr 1
-    · congr 1
-      refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [units_smul_tmul, ← smul_tmul_left]
-    · refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [units_smul_tmul, balance]
-  · congr 1
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
+  -- The sign and the action of `mP` on `h` move out of the left factor.
+  have hP (w : P) : (tmul R B ((ind x - ind w).negOnePow • mP.m x w • η.h w z) (μ.ν z y) :
+      DGBimoduleCat.tensorObj N N₂) =
+        (ind x - ind w).negOnePow • mP.m x w • tmul R B (η.h w z) (μ.ν z y) := by
+    rw [units_smul_tmul, ← smul_tmul_left]
+  -- The right action of `mQ` on `h` crosses the balanced tensor product.
+  have hQ (w : Q) : (tmul R B ((ind x - indQ w).negOnePow • op (mQ.m w z) • η.h x w)
+      (μ.ν z y) : DGBimoduleCat.tensorObj N N₂) =
+        (ind x - indQ w).negOnePow • tmul R B (η.h x w) (mQ.m w z • μ.ν z y) := by
+    rw [units_smul_tmul, balance]
+  -- The Koszul sign of the Leibniz rule and the sign of `μ`'s equation combine.
+  have hS (w : S) : ((indQ z - ind x - 1).negOnePow • tmul R B (η.h x z)
+      ((indQ z - indS w - 1).negOnePow • op (mS.m w y) • μ.ν z w) :
+        DGBimoduleCat.tensorObj N N₂) =
+        (ind x - indS w).negOnePow • op (mS.m w y) • tmul R B (η.h x z) (μ.ν z w) := by
     rw [tmul_units_smul, smul_smul, negOnePow_mul_negOnePow_of_even (c := ind x - indS w)
       ⟨indQ z - ind x - 1, by ring⟩, ← smul_tmul_right]
+  rw [DGBimoduleCat.tensorObj_differential_tmul (η.mem_graded x z), η.parametrized,
+    μ.continuation]
+  simp only [add_tmul, sub_tmul, tmul_add, sum_tmul, tmul_sum, smul_add, Finset.smul_sum, hP, hQ,
+    hS]
 
 /-- The parametrized equation of the matrix `Σ_z h x z ⊗ μ z y`. The two sums in which `mQ` acts,
 on the right of `h` and on the left of `μ`, cancel across the balanced tensor product. -/
@@ -465,10 +472,10 @@ private theorem differential_smul_tmul_ν_h (η : BimoduleParametrizedCocycle ν
             DGBimoduleCat.tensorObj N₀ N) +
           ∑ w, (tmul R A (μ.ν x z) ((ind z - indQ w).negOnePow • (op (mQ.m w y) • η.h z w)) :
             DGBimoduleCat.tensorObj N₀ N)) := by
-  rw [map_zsmul_unit, DGBimoduleCat.tensorObj_differential_tmul (μ.mem_graded x z), smul_add,
-    smul_smul, Int.units_mul_self, one_smul, μ.continuation, η.parametrized, add_tmul,
-    sum_tmul, sum_tmul, tmul_add, tmul_add, tmul_sub, tmul_sum, tmul_sum, smul_add,
-    Finset.smul_sum, Finset.smul_sum]
+  rw [map_zsmul_unit, DGBimoduleCat.tensorObj_differential_tmul (μ.mem_graded x z),
+    μ.continuation, η.parametrized]
+  simp only [smul_add, smul_smul, Int.units_mul_self, one_smul, add_tmul, sum_tmul, tmul_add,
+    tmul_sub, tmul_sum, Finset.smul_sum]
 
 /-- The parametrized equation of the matrix `Σ_z (-1) ^ (ind z - indT x) • μ x z ⊗ h z y`. The two
 sums in which `mP` acts, on the right of `μ` and on the left of `h`, cancel across the balanced
