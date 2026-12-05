@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.MGFAnalytic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Moments.IntegrableExpMul
@@ -90,6 +91,38 @@ theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (z : ℝ) :
     ring
   · rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add]
     ring_nf
+
+end TauCeti.Probability
+
+namespace ENNReal
+
+/-- **The Poisson series.** For `r c : ℝ≥0`, `∑ₙ e^{-r} (c r)ⁿ / n! = e^{(c - 1) r}`; at `c = 1`
+the Poisson weights `e^{-r} rⁿ / n!` sum to `1`. -/
+theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
+    ∑' n : ℕ, (expNeg r : ℝ≥0∞) * ((c : ℝ≥0∞) * r) ^ n / n.factorial =
+      ENNReal.ofReal (Real.exp ((c - 1) * r)) := by
+  have hR : HasSum (fun n : ℕ => Real.exp (-r) * (((c : ℝ) * r) ^ n / n.factorial))
+      (Real.exp ((c - 1) * r)) := by
+    convert TauCeti.Probability.hasSum_pow_poissonMeasure r (c : ℝ) using 1
+    funext n
+    rw [mul_pow]
+    ring
+  have hN : HasSum (fun n : ℕ => expNeg r * ((c * r) ^ n / n.factorial))
+      (Real.toNNReal (Real.exp ((c - 1) * r))) := by
+    rw [← NNReal.hasSum_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
+    convert hR using 2 with n
+    rw [expNeg_coe]
+    push_cast [Real.coe_toNNReal _ (Real.exp_pos _).le]
+    norm_cast
+  rw [ENNReal.ofReal, ← hN.tsum_eq, ENNReal.coe_tsum hN.summable]
+  congr 1 with n
+  rw [ENNReal.coe_mul, ENNReal.coe_div (by positivity)]
+  push_cast
+  simp only [div_eq_mul_inv, mul_assoc]
+
+end ENNReal
+
+namespace TauCeti.Probability
 
 /-- The factorial moments of a Poisson law as a weighted series: weighted by the Poisson masses,
 the falling factorials `k.descFactorial n` sum to `r ^ n`. -/
