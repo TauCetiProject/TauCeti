@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -79,9 +80,8 @@ theorem exists_mem_inertiaGroup_apply_eq_neg (hι : ι ^ 2 = -1) [Q.IsPrime]
     have hτE : τ ∉ E.fixingSubgroup := hσE
     rwa [IntermediateField.fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff,
       AlgEquiv.smul_def] at hτE
-  have h2 : (τ ι) ^ 2 = ι ^ 2 := by
-    rw [← map_pow, hι, map_neg, map_one]
-  exact (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_left hτ
+  exact (τ.apply_eq_or_eq_neg_of_sq_eq (R := ℚ) (c := -1)
+    (by rw [hι, map_neg, map_one])).resolve_left hτ
 
 /-- **The decomposition group above `2` moves `√-1`.** If `Q` is a prime of `O` above the rational
 prime `2`, the decomposition group `D_Q` does not fix the square root `ι` of `-1`. -/
