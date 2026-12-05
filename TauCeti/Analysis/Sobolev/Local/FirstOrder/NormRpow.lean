@@ -51,11 +51,9 @@ theorem memW1pLoc_norm_rpow (hp1 : 1 ≤ p) (hp : p ≠ ∞)
     nlinarith [mul_le_mul_of_nonpos_left hpr h']
   refine memW1pLoc_iff.2 ⟨memLpLoc_iff.2 fun K _ hK ↦
     hK.isBounded.memLp_norm_rpow_restrict hp (by nlinarith), _, hasWeakFDerivOn_norm_rpow hs1 Ω,
-    memLpLoc_iff.2 fun K _ hK ↦ ?_⟩
-  refine ((hK.isBounded.memLp_norm_rpow_restrict (mu := μ) hp hs).const_mul |s|).of_le
-    (locallyIntegrable_norm_rpow_smul_innerSL hs1).aestronglyMeasurable.restrict
-    (ae_of_all _ fun x ↦ (norm_rpow_smul_innerSL_le s x).trans (le_of_eq ?_))
-  rw [Real.norm_of_nonneg (by positivity)]
+    memLpLoc_iff.2 fun K _ hK ↦ hK.isBounded.memLp_of_norm_le_mul_norm_rpow (mu := μ) hp hs
+      (locallyIntegrable_norm_rpow_smul_innerSL hs1).aestronglyMeasurable.restrict
+      (norm_rpow_smul_innerSL_le s)⟩
 
 /-- For `s ≠ 0`, if `(s - 1) p ≤ -d`, `d` the dimension of a nontrivial space, then
 `x ↦ ‖x‖ ^ s` is not in `W^{1,p}_loc` on any open set containing the origin. The hypothesis
