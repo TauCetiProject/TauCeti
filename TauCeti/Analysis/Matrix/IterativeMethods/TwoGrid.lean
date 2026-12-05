@@ -28,8 +28,8 @@ commutative ring; `A⁻¹` is Mathlib's `Matrix.inv`, which is `0` at a singular
 
 ## Main definitions
 
-* `TauCeti.LevelHierarchy`: the sizes, system matrices, prolongations, restrictions and smoother
-  approximate inverses of a multigrid hierarchy.
+* `TauCeti.LevelHierarchy`: the sizes, system matrices, prolongations, restrictions and the
+  approximate inverses `N_ℓ ≈ A_ℓ⁻¹` defining the smoothers of a multigrid hierarchy.
 * `TauCeti.LevelHierarchy.smoother`: the smoothing iteration matrix `S_ℓ = I - N_ℓ A_ℓ`.
 * `TauCeti.LevelHierarchy.coarseCorrection`: the coarse-grid correction matrix
   `I - p_ℓ A_ℓ⁻¹ r_ℓ A_{ℓ+1}` at the fine level `ℓ + 1`.
@@ -71,7 +71,8 @@ structure LevelHierarchy (R : Type*) where
   prol : (ℓ : ℕ) → Matrix (Fin (size (ℓ + 1))) (Fin (size ℓ)) R
   /-- The restriction from level `ℓ + 1` to level `ℓ`. -/
   restr : (ℓ : ℕ) → Matrix (Fin (size ℓ)) (Fin (size (ℓ + 1))) R
-  /-- The approximate inverse of the smoother at level `ℓ`. -/
+  /-- The approximate inverse `N_ℓ ≈ A_ℓ⁻¹` that defines the smoother `x ↦ x + N_ℓ (b - A_ℓ x)` at
+  level `ℓ`. -/
   N : (ℓ : ℕ) → Matrix (Fin (size ℓ)) (Fin (size ℓ)) R
 
 namespace LevelHierarchy
