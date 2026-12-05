@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 
@@ -21,8 +19,9 @@ value is attained, by a multiple of the measure normalised on `U₀`. So `Haar(G
 rank one, with basis the normalised measure.
 
 Right translation `(g • μ)(K) = μ(K g)` carries left-invariant volumes to left-invariant volumes,
-because left and right translations of compact open sets commute. It makes `Haar(G, A)` a
-representation of `G` (`TauCeti.HaarMeasureWithValues.rightTranslation`). As `Haar(G, A)` is free of
+because left and right translations of compact open sets commute. For values in any `R`-module
+`M`, it makes `Haar(G, M)` an `R`-linear representation of `G`
+(`TauCeti.HaarMeasureWithValues.rightTranslation`). As `Haar(G, A)` is free of
 rank one, `G` acts through a character `χ_G : G →* Aˣ`
 (`TauCeti.HaarMeasureWithValues.rightTranslationCharacter`): `χ_G(g)` is the normalised volume of
 `U₀ g`, that is of the conjugate `g⁻¹ U₀ g`, and equals `[g⁻¹ U₀ g : g⁻¹ U₀ g ∩ U₀]` times the
@@ -41,7 +40,7 @@ action of `G`.
 * `TauCeti.HaarMeasureWithValues.basisNormalized`: the basis of `Haar(G, A)` consisting of the
   normalised measure.
 * `TauCeti.HaarMeasureWithValues.rightTranslation`: the representation `(g • μ)(K) = μ(K g)` of
-  `G` on `Haar(G, A)`.
+  `G` on `Haar(G, M)` for any `R`-module `M`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter`: the character `χ_G` by which `G`
   acts on `Haar(G, A)`.
 
@@ -71,7 +70,7 @@ open scoped Pointwise
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {A G : Type*} [Group G] [TopologicalSpace G]
+variable {R A G : Type*} [Group G] [TopologicalSpace G]
 
 /-! ### Free of rank one -/
 
@@ -162,12 +161,12 @@ private theorem rightTranslate_apply [AddCommMonoid A] (g : G) (μ : HaarMeasure
     (K : CompactOpens G) : rightTranslate g μ K = μ (op g • K) :=
   (rfl)
 
-variable [Semiring A]
+variable [Semiring R] [AddCommMonoid A] [Module R A]
 
-variable (A G) in
+variable (R A G) in
 /-- **Right translation** of Haar measures, `(g • μ)(K) = μ(K g)`: a representation of `G` on the
-module of `A`-valued Haar measures. -/
-noncomputable def rightTranslation : Representation A G (HaarMeasureWithValues A G) where
+`R`-module of `A`-valued Haar measures, for any `R`-module `A`. -/
+noncomputable def rightTranslation : Representation R G (HaarMeasureWithValues A G) where
   toFun g :=
     { toFun := rightTranslate g
       map_add' _ _ := ext fun _ ↦ by simp [rightTranslate_apply]
@@ -177,7 +176,7 @@ noncomputable def rightTranslation : Representation A G (HaarMeasureWithValues A
 
 @[simp]
 theorem rightTranslation_apply_apply (g : G) (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
-    rightTranslation A G g μ K = μ (op g • K) :=
+    rightTranslation R A G g μ K = μ (op g • K) :=
   (rfl)
 
 end RightTranslation
@@ -191,7 +190,7 @@ variable [IsTopologicalGroup G] [Semiring A] {U₀ : OpenSubgroup G}
 
 /-- Right translation by `g` multiplies every Haar measure by the normalised volume of `U₀ g`. -/
 private theorem rightTranslation_eq_normalized_smul (g : G) (μ : HaarMeasureWithValues A G) :
-    rightTranslation A G g μ = normalized A U₀ hU₀ h (op g • U₀.toCompactOpens hU₀) • μ :=
+    rightTranslation A A G g μ = normalized A U₀ hU₀ h (op g • U₀.toCompactOpens hU₀) • μ :=
   ext_of_apply_toCompactOpens_eq hU₀ h <| by
     rw [rightTranslation_apply_apply, smul_apply, smul_eq_mul, μ.apply_eq_normalized_mul hU₀ h]
 
@@ -220,7 +219,7 @@ theorem coe_rightTranslationCharacter_apply (g : G) :
 /-- **Right translation acts through a character**: `(g • μ)(K) = μ(K g)` defines the Haar measure
 `χ_G(g) • μ`. -/
 theorem rightTranslation_apply_eq_smul (g : G) (μ : HaarMeasureWithValues A G) :
-    rightTranslation A G g μ = (rightTranslationCharacter A hU₀ h g : A) • μ :=
+    rightTranslation A A G g μ = (rightTranslationCharacter A hU₀ h g : A) • μ :=
   rightTranslation_eq_normalized_smul hU₀ h g μ
 
 /-- The character of right translation does not depend on the compact open subgroup of invertible
