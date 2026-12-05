@@ -11,6 +11,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Pi.Interval
@@ -42,6 +43,11 @@ drives the polynomial lower bound for the least singular value of a random matri
 * `TauCeti.neg_mem_symmetricGAP`: the progression is symmetric.
 * `TauCeti.add_mem_symmetricGAP_add` and `TauCeti.symmetricGAP_add`: the sumset of two
   progressions with the same generators is the progression with the summed dimensions.
+* `TauCeti.neg_symmetricGAP` and `TauCeti.symmetricGAP_sub`: the progression is invariant under
+  negation, so the difference set of two progressions with the same generators is the progression
+  with the summed dimensions.
+* `TauCeti.sum_zsmul_mem_symmetricGAP`: an integer combination `∑ₖ nₖ • xₖ` of elements of
+  progressions with dimensions `Mₖ` lies in the progression with dimensions `∑ₖ |nₖ| • Mₖ`.
 * `AddMonoidHom.image_symmetricGAP`: an additive homomorphism maps a progression to the
   progression with the image generators.
 * `TauCeti.card_symmetricGAP_le` and `TauCeti.card_symmetricGAP_eq_iff`: the cardinality is at
@@ -52,6 +58,8 @@ drives the polynomial lower bound for the least singular value of a random matri
   Dilating the dimensions by `k ≥ 1` multiplies the cardinality itself by at most `k ^ r`. The
   bound is relative to the cardinality rather than the volume, so it stays informative for
   improper progressions, whose volume can far exceed their cardinality.
+* `TauCeti.card_symmetricGAP_le_pow_mul_card_div`: shrinking the dimensions by a factor `k ≥ 1`,
+  rounding down, divides the cardinality by at most `(3 k) ^ r`.
 * `LinearIndependent.isProperGAP`: progressions with `ℤ`-linearly independent generators are
   proper.
 
@@ -171,6 +179,43 @@ theorem symmetricGAP_add (v : ι → G) (N M : ι → ℕ) :
     mem_symmetricGAP.2 ⟨fun i ↦ z i - a i, fun i ↦ (bounds i).2, rfl⟩, ?_⟩
   simp [sub_smul, sum_sub_distrib]
 
+open scoped Pointwise in
+/-- A symmetric progression is invariant under negation. -/
+@[simp]
+theorem neg_symmetricGAP (v : ι → G) (N : ι → ℕ) : -symmetricGAP v N = symmetricGAP v N := by
+  ext x
+  simp
+
+open scoped Pointwise in
+/-- The difference set of two progressions with the same generators is the progression with the
+summed dimensions. -/
+theorem symmetricGAP_sub (v : ι → G) (N M : ι → ℕ) :
+    symmetricGAP v N - symmetricGAP v M = symmetricGAP v (N + M) := by
+  rw [sub_eq_add_neg, neg_symmetricGAP, symmetricGAP_add]
+
+/-- If `x` lies in the progression with dimensions `M`, then `k • x` lies in the progression with
+dimensions `|k| • M`. -/
+theorem zsmul_mem_symmetricGAP_natAbs_smul {v : ι → G} {M : ι → ℕ} {x : G}
+    (hx : x ∈ symmetricGAP v M) (k : ℤ) : k • x ∈ symmetricGAP v (k.natAbs • M) := by
+  obtain ⟨n, hn, rfl⟩ := mem_symmetricGAP.1 hx
+  refine mem_symmetricGAP.2 ⟨k • n, fun i ↦ ?_, by simp [smul_sum, mul_smul]⟩
+  simp only [Pi.smul_apply, smul_eq_mul, abs_mul, Nat.cast_mul, Int.natCast_natAbs]
+  exact mul_le_mul_of_nonneg_left (hn i) (abs_nonneg k)
+
+/-- An integer combination `∑ₖ nₖ • xₖ` of elements `xₖ` of the progressions with dimensions `Mₖ`
+lies in the progression with dimensions `∑ₖ |nₖ| • Mₖ`. -/
+theorem sum_zsmul_mem_symmetricGAP {κ : Type*} (s : Finset κ) {v : ι → G} {x : κ → G}
+    {M : κ → ι → ℕ} (hx : ∀ k ∈ s, x k ∈ symmetricGAP v (M k)) (n : κ → ℤ) :
+    ∑ k ∈ s, n k • x k ∈ symmetricGAP v (∑ k ∈ s, (n k).natAbs • M k) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [sum_insert ha, sum_insert ha]
+    exact add_mem_symmetricGAP_add
+      (zsmul_mem_symmetricGAP_natAbs_smul (hx a (mem_insert_self a s)) _)
+      (ih fun k hk ↦ hx k (mem_insert_of_mem hk))
+
 /-- An additive homomorphism maps the progression with generators `v` onto the progression with
 generators `f ∘ v` and the same dimensions. -/
 theorem _root_.AddMonoidHom.image_symmetricGAP (f : G →+ H) (v : ι → G) (N : ι → ℕ) :
@@ -245,6 +290,25 @@ theorem card_symmetricGAP_smul_le (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk 
     #(symmetricGAP v (k • N)) ≤ k ^ Fintype.card ι * ∏ i, (2 * N i + 1) :=
   (card_symmetricGAP_smul_le_pow_mul_card v N hk).trans
     (Nat.mul_le_mul_left _ (card_symmetricGAP_le v N))
+
+open scoped Pointwise in
+/-- Shrinking the dimensions of a progression of rank `r` by a factor `k ≥ 1`, rounding down,
+divides its cardinality by at most `(3 k) ^ r`: the progression is covered by `(3 k) ^ r`
+translates of the shrunk one. -/
+theorem card_symmetricGAP_le_pow_mul_card_div (v : ι → G) (N : ι → ℕ) {k : ℕ} (hk : 1 ≤ k) :
+    #(symmetricGAP v N) ≤ (3 * k) ^ Fintype.card ι * #(symmetricGAP v fun i ↦ N i / k) := by
+  have hN : N ≤ k • ((fun i ↦ N i / k) + 1) := fun i ↦ by
+    simpa [mul_add] using (Nat.lt_mul_div_succ (N i) hk).le
+  have h₁ : #(symmetricGAP v (1 : ι → ℕ)) ≤ 3 ^ Fintype.card ι :=
+    (card_symmetricGAP_le v 1).trans_eq (by simp)
+  calc #(symmetricGAP v N) ≤ #(symmetricGAP v (k • ((fun i ↦ N i / k) + 1))) :=
+        card_le_card (symmetricGAP_mono v hN)
+    _ ≤ k ^ Fintype.card ι * #(symmetricGAP v ((fun i ↦ N i / k) + 1)) :=
+        card_symmetricGAP_smul_le_pow_mul_card v _ hk
+    _ ≤ k ^ Fintype.card ι * (#(symmetricGAP v fun i ↦ N i / k) * 3 ^ Fintype.card ι) := by
+        rw [← symmetricGAP_add]
+        exact Nat.mul_le_mul_left _ (card_add_le.trans (Nat.mul_le_mul_left _ h₁))
+    _ = (3 * k) ^ Fintype.card ι * #(symmetricGAP v fun i ↦ N i / k) := by ring
 
 omit [DecidableEq ι] [DecidableEq G] in
 /-- A progression stays proper when its dimensions shrink. -/
