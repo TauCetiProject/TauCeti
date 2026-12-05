@@ -510,6 +510,19 @@ theorem Hom.exists_app_eq_of_mem_span {F M : X.Modules} (φ : F ⟶ M) {V : X.Op
 
 end Span
 
+section EqToHom
+
+variable {X : Scheme.{u}}
+
+/-- Transporting a section along an equality of `𝒪_X`-modules and back is the identity. -/
+@[simp]
+lemma eqToHom_app_eqToHom_symm_app {M N : X.Modules} (h : M = N) (U : X.Opens) (y : Γ(N, U)) :
+    (eqToHom h).app U ((eqToHom h.symm).app U y) = y := by
+  subst h
+  rfl
+
+end EqToHom
+
 section UnitHom
 
 variable {X : Scheme.{u}} (M : X.Modules)
@@ -562,6 +575,11 @@ noncomputable def unitHomEquivTop : (SheafOfModules.unit X.ringCatSheaf ⟶ M) �
 @[simp]
 lemma unitHomEquivTop_apply (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
     M.unitHomEquivTop f = f.val.app (op ⊤) (1 : X.ringCatSheaf.obj.obj (op ⊤)) :=
+  (rfl)
+
+/-- `unitHomEquivTop` is Mathlib's `unitHomEquiv` followed by `sectionsEquivTop`. -/
+lemma unitHomEquivTop_eq_sectionsEquivTop (f : SheafOfModules.unit X.ringCatSheaf ⟶ M) :
+    M.unitHomEquivTop f = M.sectionsEquivTop (M.unitHomEquiv f) :=
   (rfl)
 
 /-- The zero morphism out of the structure sheaf corresponds to the zero global section. -/
