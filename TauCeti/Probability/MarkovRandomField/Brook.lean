@@ -24,23 +24,23 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 provided the configurations on the path from `y` to `x` have positive mass and the normalizers
 along it are nonzero and finite (Brook, 1964; Besag, 1974, (2.2)). As a consequence, two laws
 with the same full conditionals and the same nonzero finite total mass coincide when one is
-positive and has nonzero finite normalizers. On countable state spaces with counting measures,
-two laws with the same full conditionals and the same finite total mass coincide when one
-satisfies the positivity condition.
+positive and has nonzero finite normalizers. With finitely many sites and countable state
+spaces with counting measures, two laws with the same full conditionals and the same finite
+total mass coincide when one satisfies the positivity condition.
 
 ## Main results
 
 * `TauCeti.brook_factorization`: Brook's lemma for densities against reference measures.
 * `TauCeti.brook_factorization_of_satisfiesPositivity`: Brook's lemma on countable state spaces
   for a law of finite mass satisfying the positivity condition.
-* `TauCeti.mul_eq_mul_of_fullConditional_eq_piecewise`: two laws with the same full
-  conditionals satisfy `π' x π y = π x π' y` when every configuration `A.piecewise x y` has
-  positive `π`-mass and nonzero finite normalizers.
+* `TauCeti.mul_eq_mul_of_fullConditional_eq_piecewise`: with finitely many sites, two laws
+  with the same full conditionals satisfy `π' x π y = π x π' y` when every configuration
+  `A.piecewise x y` has positive `π`-mass and nonzero finite normalizers.
 * `TauCeti.eq_of_fullConditional_eq`: a positive density with nonzero finite normalizers is
   determined by its full conditionals and its nonzero finite total mass.
-* `TauCeti.eq_of_fullConditional_eq_of_satisfiesPositivity`: on countable state spaces, a law of
-  finite mass satisfying the positivity condition is determined by its full conditionals and
-  its total mass.
+* `TauCeti.eq_of_fullConditional_eq_of_satisfiesPositivity`: with finitely many sites and
+  countable state spaces with counting measures, a law of finite mass satisfying the positivity
+  condition is determined by its full conditionals and its total mass.
 
 ## References
 
@@ -162,10 +162,10 @@ section Uniqueness
 variable {S : Type*} [DecidableEq S] {E : S → Type*} [∀ i, MeasurableSpace (E i)]
   {ρ : ∀ i, Measure (E i)} {π π' : (∀ i, E i) → ℝ≥0}
 
-/-- **Equal full conditionals give proportional densities along a path.** If `π` and `π'` have
-the same full conditionals, every configuration `A.piecewise x y` (equal to `x` on `A` and to
-`y` off `A`) has positive `π`-mass and every normalizer of `π` there is nonzero and finite, then
-`π' x * π y = π x * π' y`. -/
+/-- **Equal full conditionals give proportional densities along a path.** With finitely many
+sites, if `π` and `π'` have the same full conditionals, every configuration `A.piecewise x y`
+(equal to `x` on `A` and to `y` off `A`) has positive `π`-mass and every normalizer of `π` there
+is nonzero and finite, then `π' x * π y = π x * π' y`. -/
 theorem mul_eq_mul_of_fullConditional_eq_piecewise [Finite S] {x y : ∀ i, E i}
     (hpath : ∀ A : Finset S, π (A.piecewise x y) ≠ 0)
     (hZ : ∀ (A : Finset S) i, siteNormalizer ρ π i (A.piecewise x y) ≠ 0 ∧
@@ -205,9 +205,10 @@ theorem eq_of_fullConditional_eq [Fintype S] (ρ : ∀ i, Measure (E i)) {π π'
     (fun x ↦ mul_eq_mul_of_fullConditional_eq_piecewise (fun _ ↦ hπ _) (fun _ i ↦ hZ i _) h)
     hmass hmass₀ hmass₁
 
-/-- **A law satisfying the positivity condition is determined by its full conditionals.** On
-countable state spaces with counting measures, two laws with the same full conditionals and the
-same finite total mass are equal, provided the first satisfies the positivity condition. -/
+/-- **A law satisfying the positivity condition is determined by its full conditionals.** With
+finitely many sites and countable state spaces with counting measures, two laws with the same
+full conditionals and the same finite total mass are equal, provided the first satisfies the
+positivity condition. -/
 theorem eq_of_fullConditional_eq_of_satisfiesPositivity [Finite S]
     [∀ i, MeasurableSingletonClass (E i)] {π π' : (∀ i, E i) → ℝ≥0} (hpos : SatisfiesPositivity π)
     (hmass : ∑' x, (π x : ℝ≥0∞) = ∑' x, (π' x : ℝ≥0∞)) (hfin : ∑' x, (π x : ℝ≥0∞) ≠ ∞)
