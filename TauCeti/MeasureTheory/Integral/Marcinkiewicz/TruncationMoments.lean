@@ -133,7 +133,7 @@ theorem lintegral_ofReal_mul_tsub_rpow (hs : 0 < s) (hsp : s < p) (y : ℝ≥0�
       rw [setLIntegral_congr_fun measurableSet_Ioo hpt,
         ← ofReal_integral_eq_lintegral_ofReal hint hnonneg, integral_const_mul,
         integral_Ioo_sub_rpow_mul_sub_rpow (by linarith) (by linarith) hb, ← mul_assoc,
-        mul_beta_sub_add_one hs hsp, sub_zero, show p - s + (s + 1) - 1 = p by ring,
+        mul_beta_sub_add_one s hp.ne', sub_zero, show p - s + (s + 1) - 1 = p by ring,
         ENNReal.ofReal_mul hC.le, ENNReal.ofReal_rpow_of_nonneg hb.le hp.le]
     rw [← Ioo_union_Ici_eq_Ioi hb,
       lintegral_union measurableSet_Ici ((Iio_disjoint_Ici le_rfl).mono_left Ioo_subset_Iio_self),

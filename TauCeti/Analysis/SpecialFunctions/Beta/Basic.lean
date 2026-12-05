@@ -1195,13 +1195,11 @@ theorem integral_mul_inv_add_sub_inv_add_div_one_add_sq {a : ℝ} (ha : 0 < a) :
 
 end SecondIntegral
 
-/-- For `0 < s < p`, the coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. -/
-theorem mul_beta_sub_add_one {s p : ℝ} (hs : 0 < s) (hsp : s < p) :
+/-- For `p ≠ 0`, the coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. -/
+theorem mul_beta_sub_add_one {p : ℝ} (s : ℝ) (hp : p ≠ 0) :
     p * beta (p - s) (s + 1) = Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p := by
-  have hp : 0 < p := hs.trans hsp
-  have hΓ : Real.Gamma p ≠ 0 := (Real.Gamma_pos_of_pos hp).ne'
-  rw [beta, show p - s + (s + 1) = p + 1 by ring, Real.Gamma_add_one hp.ne']
-  field_simp
+  rw [beta, show p - s + (s + 1) = p + 1 by ring, Real.Gamma_add_one hp, mul_div_assoc',
+    mul_div_mul_left _ _ hp, mul_comm]
 
 /-- For `s ≠ 0`, the coefficient `s Β(s, p - s)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. -/
 theorem mul_beta_sub {s : ℝ} (p : ℝ) (hs : s ≠ 0) :

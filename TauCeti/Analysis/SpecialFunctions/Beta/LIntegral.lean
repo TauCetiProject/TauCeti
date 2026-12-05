@@ -25,10 +25,6 @@ This is the integral to which the layer cake formula reduces the moment `∫ (g 
 the part of a function above the height `l`, when the superlevel sets of `g` decay like
 `t ^ (-p)`.
 
-The lemma sits in its own file rather than in `TauCeti.Analysis.SpecialFunctions.Beta.Basic`
-because that file is close to the length limit and does not import the lower-integral
-substitution API it uses.
-
 ## Main statements
 
 * `TauCeti.lintegral_ofReal_add_rpow_neg_mul_rpow`: Euler's second beta integral at scale `l`, as
