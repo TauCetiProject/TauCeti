@@ -78,9 +78,11 @@ theorem ker_blowupMap_subschemeι_eq_vanishingIdeal (D : X.IdealSheafData)
   have hjD : (D.comap I.blowupToBase).comap j =
       vanishingIdeal ((D.comap I.blowupToBase).support.preimage j.continuous) := by
     conv_lhs => rw [← comap_comp, ← hD, comap_vanishingIdeal_of_isOpenImmersion]
-    change vanishingIdeal (D.support.preimage (j ≫ I.blowupToBase).continuous) = _
-    rw [← support_comap D (j ≫ I.blowupToBase), comap_comp,
-      support_comap (D.comap I.blowupToBase) j]
+    congr 1
+    ext1
+    ext u
+    rw [Closeds.coe_mk, Closeds.coe_preimage, support_comap D, Closeds.coe_preimage,
+      Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, Scheme.Hom.comp_apply]
   rw [ker_blowupMap_subschemeι_eq_map_comap, hjD, map_vanishingIdeal,
     Closeds.coe_preimage, Set.image_preimage_eq_inter_range,
     Scheme.Opens.range_ι, Closeds.coe_compl, Set.sdiff_eq]
