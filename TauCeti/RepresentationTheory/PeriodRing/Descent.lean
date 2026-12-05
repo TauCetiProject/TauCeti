@@ -99,7 +99,10 @@ theorem mem_span_periodInvariants_of_finiteIndex (ρ : Representation F Γ V) (j
     (periodRepresentation_smul_of_algebraMap ρ j hL)
     (fun g hg ↦ (ρ.periodRepresentation_apply g x).trans (hx g hg))
 
-/-- **Finite-index Galois descent of surjectivity of Fontaine's comparison map.** -/
+/-- **Finite-index Galois descent of surjectivity of Fontaine's comparison map.** If
+`[Γ : j⁻¹(U)] < ∞`, `fixingSubgroup G (L^U) ≤ U`, the `Γ`-action on `B` is compatible with the
+`G`-action on `L` along `j`, and the comparison map of the restriction of `ρ` to `j⁻¹(U)` is
+surjective, then `ρ.periodComparison B E` is surjective. -/
 theorem periodComparison_surjective_of_finiteIndex (ρ : Representation F Γ V) (E' : Type*)
     [CommSemiring E'] [Algebra E' B] [SMulCommClass F E' B] (j : Γ →* G) (U : Subgroup G)
     [(U.comap j).FiniteIndex] [SMulCommClass (U.comap j) E' B]
