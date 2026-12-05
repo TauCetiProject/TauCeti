@@ -39,8 +39,9 @@ finite-dimensional approximation of path spaces by broken geodesics.
 
 So the samples of a curve of energy below `c` lie in the strict discrete energy sublevel below
 `c`, and a broken minimizing geodesic through the points of such a sublevel has energy below `c`:
-these are the two comparisons between the finite-dimensional energy carriers of
-`TauCeti.Topology.MetricSpace.DiscreteEnergy` and the energy sublevels of paths and loops.
+these are the two comparisons between the finite-dimensional energy carriers
+`TauCeti.discreteEnergyStrictSublevel` and `TauCeti.cyclicDiscreteEnergyStrictSublevel` and the
+energy sublevels of paths and loops.
 
 ## References
 

@@ -25,6 +25,8 @@ its total kinetic energy.
 
 * `TauCeti.IsRiemannianManifold.dist_le_sqrt_two_mul_energy`: the endpoint distance is bounded
   by `√(2 * (b - a) * energy I γ a b)` when `a ≤ b`.
+* `TauCeti.Manifold.IsPiecewiseContMDiffOn.dist_le_sqrt_two_mul_energy`: the same bound for a
+  piecewise `C¹` curve on `[a, b]`.
 * `TauCeti.IsRiemannianManifold.holderOnWith_of_two_mul_energy_le`: a
   square-root modulus on the closed interval for curves continuous there and `C¹` in its interior.
 
