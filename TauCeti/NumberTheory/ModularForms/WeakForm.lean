@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+
+import TauCeti.NumberTheory.ModularForms.Derivative
 
 /-!
 # Weak forms on subgroups of `SL₂(ℤ)`
@@ -70,6 +73,9 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   `TauCeti.isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow`: multiplying by a
   power of `Δ` clears the poles of a weak form at the cusps, and the weak forms are exactly the
   quotients of modular forms by powers of `Δ`.
+* `TauCeti.isWeakForm_E4`: `E₄` is a weak form of weight `4`.
+* `TauCeti.IsWeakForm.toSlashInvariantForm`: viewing a weak form as a `SlashInvariantForm`.
+* `TauCeti.IsWeakForm.serreDerivative`: the Serre derivative preserves weak forms.
 
 ## References
 
@@ -242,6 +248,22 @@ theorem tendsto_slash_atImInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : S
   exact (han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hN)).congr fun τ ↦
     eq_cuspFunction τ hN.ne' (periodic_slash_comp_ofComplex hf.slash_eq g)
 
+/-- View a weak form of weight `k` on `Γ` as a `SlashInvariantForm` on `Γ.map (mapGL ℝ)`. -/
+def toSlashInvariantForm (hf : IsWeakForm Γ k f) :
+    SlashInvariantForm (Γ.map (mapGL ℝ)) k where
+  toFun := f
+  slash_action_eq' _ := by
+    rintro ⟨γ, hγ, rfl⟩
+    have := hf.slash_eq γ hγ
+    rwa [ModularForm.SL_slash] at this
+
+/-- The underlying function of `hf.toSlashInvariantForm` is `f`. -/
+@[simp]
+theorem coe_toSlashInvariantForm (hf : IsWeakForm Γ k f) :
+    ⇑hf.toSlashInvariantForm = f :=
+  -- Deliberately `(rfl)` rather than `rfl`: `toSlashInvariantForm` is not `@[expose]`.
+  (rfl)
+
 end IsWeakForm
 
 /-- **Weak forms have meromorphic cusp germs.** On a finite-index subgroup `Γ`, a function `f` is a
@@ -309,6 +331,15 @@ theorem exists_modularForm_coe_eq_iff [Γ.FiniteIndex] :
   · intro c hc
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
     exact (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hbdd γ
+
+/-- The weight-4 Eisenstein series `E₄` is a weak form of weight `4` on every subgroup
+`Γ ≤ SL₂(ℤ)`. -/
+theorem isWeakForm_E4 (Γ : Subgroup SL(2, ℤ)) :
+    IsWeakForm Γ 4 ⇑(E₄ : ModularForm 𝒮ℒ 4) := by
+  have htop : (⊤ : Subgroup SL(2, ℤ)).map (mapGL ℝ) ≤ 𝒮ℒ := Subgroup.map_le_range _ _
+  have hwf := ModularFormClass.isWeakForm (Γ := (⊤ : Subgroup SL(2, ℤ)))
+    (ModularForm.restrict htop E₄)
+  exact hwf.mono le_top
 
 /-! ### The inverse of the discriminant -/
 
@@ -428,5 +459,25 @@ theorem isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow [Γ.Finite
   convert (ModularFormClass.isWeakForm F).mul
     ((isWeakForm_inv_discriminant.mono (le_top : Γ ≤ ⊤)).pow m) using 1
   ring
+
+/-! ### Serre derivative -/
+
+/-- **The Serre derivative preserves weak forms**, raising the weight by `2`. -/
+theorem IsWeakForm.serreDerivative (hf : IsWeakForm Γ k f) :
+    IsWeakForm Γ (k + 2) (Derivative.serreDerivative k f) where
+  mdifferentiable := Derivative.serreDerivative_mdifferentiable k hf.mdifferentiable
+  slash_eq γ hγ := Derivative.serreDerivative_slash_invariant hf.mdifferentiable (hf.slash_eq γ hγ)
+  exists_isBigO_exp g := by
+    obtain ⟨C, hC⟩ := hf.exists_isBigO_exp g
+    refine ⟨C, ?_⟩
+    rw [Derivative.serreDerivative_slash_equivariant hf.mdifferentiable,
+      Derivative.serreDerivative_eq]
+    have hfg : MDiff (f ∣[k] g) := by rw [SL_slash]; exact hf.mdifferentiable.slash k _
+    have hD := Derivative.normalizedDerivOfComplex_isBigO_exp hfg hC
+    have hE2 : (EisensteinSeries.E2 * (f ∣[k] g)) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) :=
+      (Asymptotics.IsBigO.mul EisensteinSeries.isBoundedAtImInfty_E2 hC).congr_right
+        fun _ ↦ by simp
+    exact hD.sub ((hE2.const_smul_left ((k : ℂ) * 12⁻¹)).congr_left fun τ ↦ by
+      simp [smul_eq_mul, mul_assoc])
 
 end TauCeti
