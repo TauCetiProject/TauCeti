@@ -388,6 +388,11 @@ theorem sum_epsilonProjection [Fintype H.EpsilonClass] (v : H.Generator →₀ M
   ext x
   simp [Finsupp.filter_apply]
 
+/-- The projections onto the summands add up to the identity map. -/
+theorem sum_epsilonProjection_eq_id [Fintype H.EpsilonClass] :
+    ∑ c, H.epsilonProjection S M c = LinearMap.id :=
+  LinearMap.ext fun v => (LinearMap.sum_apply _ _ v).trans (sum_epsilonProjection v)
+
 end Projection
 
 end Summand

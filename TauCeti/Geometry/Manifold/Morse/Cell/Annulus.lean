@@ -46,7 +46,7 @@ variable {M : Type u} [TopologicalSpace M] {n k : ℕ} {f : M → ℝ} {c ε : �
 
 private theorem apply_morseCellMap_annulusPoint
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
     f (ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 s θ).down.val) =
@@ -59,7 +59,7 @@ private theorem apply_morseCellMap_annulusPoint
 /-- The negative-coordinate annulus of a Morse characteristic disc, with normalized inner
 radius `d`. Its radial coordinate runs from `d` to `1`. -/
 def morseAnnulusMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) : C(I × TopCat.diskBoundary.{u} k, {x : M | f x ≤ c - ε * (d : ℝ) ^ 2}) where
   toFun p := ⟨ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 p.1
@@ -80,7 +80,7 @@ def morseAnnulusMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) 
 /-- Coordinates of the parametrized annulus, read through the existing Morse cell map. -/
 theorem coe_morseAnnulusMap_apply
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
     (ψ.morseAnnulusMap hk hε hball hf d (s, θ) : M) =
@@ -91,7 +91,7 @@ theorem coe_morseAnnulusMap_apply
 @[simp]
 theorem coe_morseAnnulusMap_zero
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
     (ψ.morseAnnulusMap hk hε hball hf d (0, θ) : M) =
@@ -102,7 +102,7 @@ theorem coe_morseAnnulusMap_zero
 @[simp]
 theorem coe_morseAnnulusMap_one
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
     (ψ.morseAnnulusMap hk hε hball hf d (1, θ) : M) =
@@ -112,7 +112,7 @@ theorem coe_morseAnnulusMap_one
 /-- The function decreases quadratically with the actual radial coordinate of the annulus. -/
 theorem apply_morseAnnulusMap
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
     f (ψ.morseAnnulusMap hk hε hball hf d (s, θ)) =
@@ -123,7 +123,7 @@ theorem apply_morseAnnulusMap
 /-- The value of the function on the inner seam is the level of the smaller circle. -/
 theorem apply_morseAnnulusMap_zero
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
     f (ψ.morseAnnulusMap hk hε hball hf d (0, θ)) = c - ε * (d : ℝ) ^ 2 := by
@@ -144,7 +144,7 @@ chart is homotopic to the retraction track of its small inner circle. The homoto
 inner seam and carries the outer seam into the original lower sublevel at every time. -/
 theorem exists_morseAnnulus_deformation (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hchart : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : unitInterval)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c - ε * (d : ℝ) ^ 2)))
