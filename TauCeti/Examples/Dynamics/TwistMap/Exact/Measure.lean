@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.TwistMap.Exact.Measure
 public import TauCeti.Examples.Dynamics.TwistMap.Exact.Area
-public import TauCeti.Examples.Dynamics.TwistMap.OpenStrip.Basic
 
 /-!
 # Exact monotone twist maps preserve `ρ dx dy`: checks
