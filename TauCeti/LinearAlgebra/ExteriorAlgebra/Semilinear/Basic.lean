@@ -37,8 +37,13 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
 * `ExteriorAlgebra.semilinearMap_ιMulti`, `ExteriorAlgebra.semilinearMap_mem_exteriorPower`,
   `ExteriorAlgebra.semilinearMapExteriorPower`,
   `ExteriorAlgebra.coe_semilinearMapExteriorPower`,
-  `ExteriorAlgebra.semilinearMapExteriorPower_ιMulti`: action of `semilinearMap f` on
-  `ιMulti` and the `d`-th exterior power `⋀[R]^d M`.
+  `ExteriorAlgebra.semilinearMapExteriorPower_ιMulti`,
+  `ExteriorAlgebra.semilinearMapExteriorPower_comp`,
+  `ExteriorAlgebra.semilinearMapExteriorPower_comp_apply`,
+  `ExteriorAlgebra.semilinearMapExteriorPower_linearMap`,
+  `ExteriorAlgebra.semilinearMapExteriorPower_id`: action of `semilinearMap f` on
+  `ιMulti` and the `d`-th exterior power `⋀[R]^d M`, together with functoriality and compatibility
+  with `exteriorPower.map`.
 
 ## Provenance
 
@@ -200,6 +205,22 @@ theorem semilinearMapExteriorPower_ιMulti (f : M →ₛₗ[a] M') (d : ℕ) (v 
     semilinearMapExteriorPower f d (exteriorPower.ιMulti R d v) =
       exteriorPower.ιMulti R' d (f ∘ v) := by exact Subtype.ext (semilinearMap_ιMulti f v)
 
+/-- Composition law for `semilinearMapExteriorPower` on two composable semilinear maps. -/
+theorem semilinearMapExteriorPower_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R'']
+    [AddCommGroup M''] [Module R'' M''] {b : R' →+* R''} {c : R →+* R''}
+    [RingHomCompTriple a b c] (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') (d : ℕ) :
+    semilinearMapExteriorPower (g ∘ₛₗ f) d =
+      (semilinearMapExteriorPower g d).comp (semilinearMapExteriorPower f d) :=
+  LinearMap.ext fun x ↦ Subtype.ext (semilinearMap_comp_apply g f x.val)
+
+/-- Applied composition law for `semilinearMapExteriorPower`. -/
+theorem semilinearMapExteriorPower_comp_apply {R'' : Type u₃} {M'' : Type v₃} [CommRing R'']
+    [AddCommGroup M''] [Module R'' M''] {b : R' →+* R''} {c : R →+* R''}
+    [RingHomCompTriple a b c] (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') (d : ℕ) (x : ⋀[R]^d M) :
+    semilinearMapExteriorPower (g ∘ₛₗ f) d x =
+      semilinearMapExteriorPower g d (semilinearMapExteriorPower f d x) :=
+  DFunLike.congr_fun (semilinearMapExteriorPower_comp g f d) x
+
 end Semilinear
 
 section Linear
@@ -212,6 +233,13 @@ variable {R : Type u₁} {M : Type v₁} {M' : Type v₂}
 theorem semilinearMap_linearMap (f : M →ₗ[R] M') :
     semilinearMap f = (ExteriorAlgebra.map f).toRingHom :=
   ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp)
+
+/-- On an `R`-linear map, `semilinearMapExteriorPower` agrees with Mathlib's
+`exteriorPower.map`. -/
+@[simp]
+theorem semilinearMapExteriorPower_linearMap (f : M →ₗ[R] M') (d : ℕ) :
+    semilinearMapExteriorPower f d = exteriorPower.map d f :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp [exteriorPower.coe_map])
 
 end Linear
 
@@ -254,6 +282,12 @@ variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R
 theorem semilinearMap_id :
     semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (ExteriorAlgebra R M) := by
   simp
+
+/-- The identity linear map induces the identity on `⋀[R]^d M`. -/
+@[simp]
+theorem semilinearMapExteriorPower_id (d : ℕ) :
+    semilinearMapExteriorPower (LinearMap.id : M →ₗ[R] M) d = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
 end Id
 
