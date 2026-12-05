@@ -21,15 +21,27 @@ gives
 `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`, which governs the localization of
 discrete-series matrix coefficients near the maximal compact subgroup.
 
+For such `A`, the distance from `A` to the identity is likewise controlled by the noncompact part:
+row by row, `2 * re ((A - 1) i i)` is expressed through the noncompact entries of row `i` and the
+entries of row `i` of `A - 1`, and summing gives
+`‖A - 1‖ ^ 2 = 2 * ‖noncompactPart ε A‖ ^ 2 - 2 * re (trace (A - 1))`. Weighting the rows yields
+a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A - 1)))` by
+`2 * C * ‖noncompactPart ε A‖ ^ 2`: this is the localization of `A` near the compact subgroup.
+
 ## Main results
 
 * `Matrix.frobenius_norm_sq_eq_norm_compactPart_sq_add_norm_noncompactPart_sq`:
   `‖A‖ ^ 2 = ‖compactPart ε A‖ ^ 2 + ‖noncompactPart ε A‖ ^ 2`.
 * `frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTranspose_mul_mul_eq`:
   `‖A‖ ^ 2 = Fintype.card n + 2 * ‖noncompactPart ε A‖ ^ 2`.
-* `TauCeti.two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq`: row-wise `A - 1` identity.
-* `TauCeti.frobenius_norm_sub_one_sq_of_conjTranspose_mul_mul_eq`: trace `A - 1` identity.
-* `TauCeti.mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le`: weighted bound.
+* `TauCeti.two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq`:
+  `2 * re ((A - 1) i i) = 2 * ∑ j, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j, ‖(A - 1) i j‖ ^ 2`.
+* `TauCeti.frobenius_norm_sub_one_sq_of_conjTranspose_mul_mul_eq`:
+  `‖A - 1‖ ^ 2 = 2 * ‖noncompactPart ε A‖ ^ 2 - 2 * re (trace (A - 1))`.
+* `TauCeti.mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le`:
+  `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A - 1))) ≤
+  2 * C * ‖noncompactPart ε A‖ ^ 2` whenever `a * v i ^ 2 ≤ w i` for all `i` and `w i ≤ C` for
+  every row `i` meeting an off-block entry.
 
 ## References
 
@@ -71,21 +83,19 @@ end Matrix
 
 namespace TauCeti
 
-/-- Row-wise `A - 1` identity for `A` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))`
-(`Aᴴ * J * A = J`). -/
+/-- Row-wise `A - 1` identity: for `A` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))`
+(`Aᴴ * J * A = J`) and every row `i`,
+`2 * re ((A - 1) i i) = 2 * ∑ j, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j, ‖(A - 1) i j‖ ^ 2`. -/
 theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [Fintype n]
     [DecidableEq n] [RCLike 𝕜] (ε : n → ℤˣ) {A : Matrix n n 𝕜}
     (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) (i : n) :
     2 * RCLike.re ((A - 1) i i) =
       2 * ∑ j : n, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j : n, ‖(A - 1) i j‖ ^ 2 := by
   set J : Matrix n n 𝕜 := diagonal fun a ↦ (ε a : 𝕜)
-  have hJJ : J * J = 1 := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab; rcases Int.units_eq_one_or (ε a) with h | h <;> simp [J, h]
-    · simp [J, hab]
-  have h_form : A * (J * Aᴴ * J) = 1 := mul_eq_one_comm.mp <| by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA, hJJ]
+  have h_form : A * (J * Aᴴ * J) = 1 := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      mul_diagonal_mul_conjTranspose_eq_of_conjTranspose_mul_diagonal_mul_eq ε hA,
+      diagonal_units_coe_mul_self]
   have h_signed : ∑ j : n, (‖A i j‖ ^ 2 - 2 * ‖noncompactPart ε A i j‖ ^ 2) = 1 := by
     have h_entry : RCLike.re ((A * (J * Aᴴ * J)) i i) = 1 := by simp [h_form]
     rw [← h_entry, Matrix.mul_apply, map_sum]
@@ -119,17 +129,20 @@ theorem frobenius_norm_sub_one_sq_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [
     [DecidableEq n] [RCLike 𝕜] (ε : n → ℤˣ) {A : Matrix n n 𝕜}
     (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) :
     ‖A - 1‖ ^ 2 = 2 * ‖noncompactPart ε A‖ ^ 2 - 2 * RCLike.re (A - 1).trace := by
-  calc ‖A - 1‖ ^ 2 = ∑ i : n, ∑ j : n, ‖(A - 1) i j‖ ^ 2 :=
-        Matrix.frobenius_norm_sq_eq_sum_norm_sq (A - 1)
-    _ = ∑ i : n, (2 * ∑ j : n, ‖noncompactPart ε A i j‖ ^ 2 - 2 * RCLike.re ((A - 1) i i)) :=
-        Finset.sum_congr rfl fun i _ ↦ by
-          linarith [two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq ε hA i]
-    _ = 2 * ‖noncompactPart ε A‖ ^ 2 - 2 * RCLike.re (A - 1).trace := by
-        simp only [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.trace, Matrix.diag_apply,
-          map_sum, Finset.mul_sum, Finset.sum_sub_distrib]
+  have h_one : ‖(1 : Matrix n n 𝕜)‖ ^ 2 = Fintype.card n := by
+    simpa using frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq
+      (A := (1 : Matrix n n 𝕜)) (B := (0 : Matrix n n 𝕜)) (by simp)
+  rw [norm_sub_sq_real, frobenius_real_inner_one_right,
+    frobenius_norm_sq_eq_card_add_two_mul_norm_noncompactPart_sq_of_conjTranspose_mul_mul_eq ε hA,
+    h_one, trace_sub, trace_one, map_sub, RCLike.natCast_re]
+  ring
 
-/-- Weighted Frobenius-norm and trace localization bound for `A` preserving
-`J = diagonal (fun i ↦ (ε i : 𝕜))` (`Aᴴ * J * A = J`) and real weights `v`, `w`. -/
+/-- Weighted localization bound: for `A` preserving `J = diagonal (fun i ↦ (ε i : 𝕜))`
+(`Aᴴ * J * A = J`), real constants `a`, `C` and real row weights `v`, `w`,
+`a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A - 1))) ≤
+2 * C * ‖noncompactPart ε A‖ ^ 2`, provided `a * v i ^ 2 ≤ w i` for every row `i`
+(`h_lower`), and `w i ≤ C` for every row `i` that meets an off-block entry, i.e. has some `j`
+with `ε i ≠ ε j` (`h_upper`). -/
 theorem mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le {n 𝕜 : Type*} [Fintype n]
     [DecidableEq n] [RCLike 𝕜] (ε : n → ℤˣ) {A : Matrix n n 𝕜}
     (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜)))
@@ -140,8 +153,10 @@ theorem mul_frobenius_norm_diagonal_mul_sub_one_sq_add_two_mul_re_trace_le {n �
       2 * C * ‖noncompactPart ε A‖ ^ 2 := by
   have h_trace : 2 * RCLike.re (diagonal (fun i ↦ (w i : 𝕜)) * (A - 1)).trace =
       ∑ i : n, w i * (2 * ∑ j : n, ‖noncompactPart ε A i j‖ ^ 2 - ∑ j : n, ‖(A - 1) i j‖ ^ 2) := by
-    simp only [Matrix.trace, Matrix.diag_apply, Matrix.diagonal_mul, map_sum, RCLike.re_ofReal_mul,
-      Finset.mul_sum, mul_left_comm, two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq ε hA]
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.diagonal_mul, map_sum, RCLike.re_ofReal_mul]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    linear_combination w i * two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq ε hA i
   have h_norm : ‖diagonal (fun i ↦ (v i : 𝕜)) * (A - 1)‖ ^ 2 =
       ∑ i : n, v i ^ 2 * ∑ j : n, ‖(A - 1) i j‖ ^ 2 := by
     simp [Matrix.frobenius_norm_sq_eq_sum_norm_sq, Matrix.diagonal_mul, mul_pow, sq_abs,
