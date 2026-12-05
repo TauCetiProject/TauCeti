@@ -91,15 +91,32 @@ theorem transpose_mul_unsignedIncMatrix (R : Type*) [NonAssocSemiring R] :
   · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun w _ hw ↦ h ⟨w, hw⟩), Nat.cast_zero]
 
 omit [Fintype V] [DecidableRel G.Adj] in
-/-- The matrix `A(L(G)) + 2I` of the line graph of a graph on a finite vertex type is positive
-semidefinite: it is the Gram matrix `UᵀU` of the columns of the unsigned incidence matrix. -/
-theorem posSemidef_adjMatrix_lineGraph_add_two [Finite V] :
-    (G.lineGraph.adjMatrix ℝ + 2).PosSemidef := by
+/-- The matrix `A(L(G)) + 2I` of a line graph, on any vertex type, is positive semidefinite.
+Each finite principal submatrix is that of the line graph of a finite induced subgraph, where
+`A(L) + 2I` is the Gram matrix `UᵀU` of the columns of the unsigned incidence matrix. -/
+theorem posSemidef_adjMatrix_lineGraph_add_two : (G.lineGraph.adjMatrix ℝ + 2).PosSemidef := by
   classical
-  have := Fintype.ofFinite V
-  rw [add_comm, ← one_add_one_eq_two, ← two_smul ℝ, ← transpose_mul_unsignedIncMatrix,
-    ← conjTranspose_eq_transpose_of_trivial]
-  exact posSemidef_conjTranspose_mul_self _
+  refine (posSemidef_iff_submatrix_of_forall_finset
+    (fun W : Finset V ↦ (Copy.induce G W).toLineGraphEmbedding) fun s ↦ ?_).2 fun W ↦ ?_
+  · -- Every finite set of edges comes from the subgraph induced on their endpoints.
+    refine ⟨s.biUnion fun e ↦ (e : Sym2 V).toFinset, ?_⟩
+    rintro ⟨e, he⟩ hs
+    induction e using Sym2.ind with | h a b => ?_
+    have hW : ∀ v ∈ s(a, b), v ∈ s.biUnion fun e ↦ (e : Sym2 V).toFinset :=
+      fun v hv ↦ mem_biUnion.2 ⟨_, hs, Sym2.mem_toFinset.2 hv⟩
+    -- The induced copy sends a vertex `⟨v, hv⟩` of the subgraph to `v` by definition.
+    exact ⟨⟨s(⟨a, hW a (Sym2.mem_mk_left a b)⟩, ⟨b, hW b (Sym2.mem_mk_right a b)⟩), by
+      simpa using he⟩, Subtype.ext (by simpa [Copy.toLineGraphEmbedding] using Or.inl ⟨rfl, rfl⟩)⟩
+  · set f := (Copy.induce G (W : Set V)).toLineGraphEmbedding
+    -- The submatrix along the injective `f` is `A(L(H)) + 2I` for the induced subgraph `H`.
+    have h : (G.lineGraph.adjMatrix ℝ + 2).submatrix f f =
+        (G.induce (W : Set V)).lineGraph.adjMatrix ℝ + 2 := by
+      rw [← f.submatrix_adjMatrix ℝ]
+      ext e e'
+      simp [f.injective.eq_iff, Matrix.ofNat_apply]
+    rw [h, add_comm, ← one_add_one_eq_two, ← two_smul ℝ, ← transpose_mul_unsignedIncMatrix,
+      ← conjTranspose_eq_transpose_of_trivial]
+    exact posSemidef_conjTranspose_mul_self _
 
 /-- **Line graph eigenvalues are at least `-2`.** Every adjacency eigenvalue of the line graph of
 a finite simple graph is at least `-2`. -/
