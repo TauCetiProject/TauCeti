@@ -22,6 +22,8 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
 
 * `TauCeti.kernelConstant_eq_lintegral_one_left`: the constant is also
   `∫₀^∞ K(1, y) y^(-1/q) dy` for the conjugate exponent `q`;
+* `TauCeti.lintegral_kernel_mul_rpow_neg_inv_eq`: the weighted column integral
+  `∫₀^∞ K(x, y) y^(-1/q) dy` is `x^(-1/q) kernelConstant K p` for every `x > 0`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_le`: for `p ≥ 1`,
   `∫₀^∞ (∫₀^∞ K(x, y) f(x) dx)^p dy ≤ k^p ∫₀^∞ f^p` with `k = kernelConstant K p`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_transpose_le`: the same bound for the transposed
@@ -171,6 +173,29 @@ private theorem lintegral_schurKernel_col
   rw [mul_one] at h
   dsimp only
   rw [h, schurKernel, Real.one_rpow, ENNReal.ofReal_one, mul_one, mul_comm]
+
+/-- For a kernel homogeneous of degree `-1` and conjugate exponents `p` and `q`, the weighted
+column integral is a power: `∫₀^∞ K(x, y) y^(-1/q) dy = x^(-1/q) kernelConstant K p` for every
+`x > 0`. -/
+theorem lintegral_kernel_mul_rpow_neg_inv_eq
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hpq : p.HolderConjugate q) {x : ℝ} (hx : 0 < x) :
+    ∫⁻ y in Ioi 0, K x y * ENNReal.ofReal (y ^ (-q⁻¹)) =
+      ENNReal.ofReal (x ^ (-q⁻¹)) * kernelConstant K p := by
+  rw [← lintegral_schurKernel_col hK p hx, setLIntegral_Ioi_eq_lintegral_multHaar,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun y (hy : 0 < y) ↦ ?_)
+  have hx1 : ENNReal.ofReal (x ^ (-q⁻¹)) * ENNReal.ofReal (x ^ q⁻¹) = 1 := by
+    rw [← ENNReal.ofReal_rpow_add hx, neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one]
+  have hy1 : ENNReal.ofReal y * ENNReal.ofReal (y ^ (-q⁻¹)) = ENNReal.ofReal (y ^ p⁻¹) := by
+    rw [ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv, mul_assoc,
+      ← ENNReal.ofReal_rpow_add hy, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, mul_one]
+  dsimp only
+  rw [schurKernel, hpq.one_sub_inv]
+  calc _ = ENNReal.ofReal y * ENNReal.ofReal (y ^ (-q⁻¹)) * K x y := by ring
+    _ = ENNReal.ofReal (x ^ (-q⁻¹)) * ENNReal.ofReal (x ^ q⁻¹) *
+        (ENNReal.ofReal (y ^ p⁻¹) * K x y) := by rw [hy1, hx1, one_mul]
+    _ = _ := by ring
 
 /-- **The operator form for a kernel homogeneous of degree `-1`** (Hardy–Littlewood–Pólya,
 Theorem 319 (b)): for `p ≥ 1` and `k = kernelConstant K p`,
