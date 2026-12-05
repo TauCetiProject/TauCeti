@@ -517,25 +517,33 @@ variable {X X' : Scheme.{u}} {toBase : X ⟶ Spec (.of R)} {toBase' : X' ⟶ Spe
   (f : X' ⟶ X) (hf : f ≫ toBase = toBase')
 
 /-- **Scalar extension of a morphism.** For a morphism `f : X' ⟶ X` of schemes over `R`, the
-morphism `f_K = f × id : X'_K ⟶ X_K` of their scalar extensions to `K`. -/
+morphism `f_K = f × id : X'_K ⟶ X_K` of their scalar extensions to `K`, obtained by applying the
+pullback functor that defines `TauCeti.genericFiber`. -/
 noncomputable def genericFiberMapOfHom :
     (genericFiber R K toBase').left ⟶ (genericFiber R K toBase).left :=
-  pullback.map toBase' (Spec.map (CommRingCat.ofHom (algebraMap R K))) toBase
-    (Spec.map (CommRingCat.ofHom (algebraMap R K))) f (𝟙 _) (𝟙 _) (by simp [hf]) (by simp)
+  ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map (Over.homMk f hf)).left
+
+/-- The scalar extension `f_K` of `f` is the underlying morphism of the pullback functor applied
+to `f`, viewed as a morphism over `Spec R`. -/
+lemma genericFiberMapOfHom_def :
+    genericFiberMapOfHom R K f hf =
+      ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map
+        (Over.homMk f hf)).left :=
+  (rfl)
 
 /-- The scalar extension `f_K` of `f` lies over `f` on the total spaces. -/
 @[reassoc (attr := simp)]
 lemma genericFiberMapOfHom_genericFiberι :
-    genericFiberMapOfHom R K f hf ≫ genericFiberι R K toBase = genericFiberι R K toBase' ≫ f := by
-  simp [genericFiberMapOfHom]
+    genericFiberMapOfHom R K f hf ≫ genericFiberι R K toBase = genericFiberι R K toBase' ≫ f :=
+  pullback.lift_fst _ _ _
 
 /-- The scalar extension `f_K` of `f` is a morphism over `Spec K`. -/
 @[reassoc (attr := simp)]
 lemma genericFiberMapOfHom_snd :
     genericFiberMapOfHom R K f hf ≫
         pullback.snd toBase (Spec.map (CommRingCat.ofHom (algebraMap R K))) =
-      pullback.snd toBase' (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
-  simp [genericFiberMapOfHom]
+      pullback.snd toBase' (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
+  pullback.lift_snd _ _ _
 
 /-- **Scalar extension of a morphism is a base change.** For a morphism `f : X' ⟶ X` over `R`, the
 scalar extension `X'_K` is the fibre product `X' ×_X X_K`, with projections the projection
@@ -552,14 +560,25 @@ lemma isPullback_genericFiberMapOfHom :
 @[simp]
 lemma genericFiberMapOfHom_id :
     genericFiberMapOfHom R K (𝟙 X) (Category.id_comp toBase) = 𝟙 _ := by
-  apply pullback.hom_ext <;> simp
+  have h : (Over.homMk (𝟙 X) (Category.id_comp toBase) : Over.mk toBase ⟶ Over.mk toBase) =
+      𝟙 _ := by
+    ext
+    simp
+  rw [genericFiberMapOfHom_def, h, (Over.pullback _).map_id, Over.id_left]
 
 /-- **Scalar extension of morphisms is functorial**: `(f ∘ f')_K = f_K ∘ f'_K`. -/
 lemma genericFiberMapOfHom_comp {X'' : Scheme.{u}} {toBase'' : X'' ⟶ Spec (.of R)}
     (f' : X'' ⟶ X') (hf' : f' ≫ toBase' = toBase'') :
     genericFiberMapOfHom R K (f' ≫ f) (by rw [Category.assoc, hf, hf']) =
       genericFiberMapOfHom R K f' hf' ≫ genericFiberMapOfHom R K f hf := by
-  apply pullback.hom_ext <;> simp
+  have h : (Over.homMk (f' ≫ f) (by simp [hf, hf']) :
+      Over.mk toBase'' ⟶ Over.mk toBase) =
+        (Over.homMk f' hf' : Over.mk toBase'' ⟶ Over.mk toBase') ≫
+          (Over.homMk f hf : Over.mk toBase' ⟶ Over.mk toBase) := by
+    ext
+    simp
+  rw [genericFiberMapOfHom_def, h, (Over.pullback _).map_comp, Over.comp_left]
+  rfl
 
 /-- **Scalar extension of morphisms commutes with the comparison maps.** For an `R`-algebra map
 `φ : K → L`, the comparison maps `X'_L ⟶ X'_K` and `X_L ⟶ X_K` intertwine `f_L` and `f_K`. In
