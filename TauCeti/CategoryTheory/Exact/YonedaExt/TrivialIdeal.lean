@@ -259,11 +259,6 @@ theorem isProjective_iff_forall_ext1_eq_zero (X : C) :
   rw [← id_mem_projectivelyTrivialIdeal_iff, mem_projectivelyTrivialIdeal_iff_forall_ext1]
   simp only [Ext1.pullback_id]
 
-/-- `Ext¹_E(X, W)` vanishes when `X` is relatively projective. -/
-theorem subsingleton_ext1_of_isProjective (hX : E.isProjective X) (W : C) :
-    Subsingleton (E.Ext1 X W) :=
-  subsingleton_of_forall_eq 0 ((isProjective_iff_forall_ext1_eq_zero X).1 hX W)
-
 /-! ### Injectively trivial morphisms -/
 
 variable (E) in
@@ -430,11 +425,6 @@ theorem isInjective_iff_forall_ext1_eq_zero (X : C) :
   rw [← id_mem_injectivelyTrivialIdeal_iff, mem_injectivelyTrivialIdeal_iff_forall_ext1]
   simp only [Ext1.pushout_id]
 
-/-- `Ext¹_E(W, X)` vanishes when `X` is relatively injective. -/
-theorem subsingleton_ext1_of_isInjective (hX : E.isInjective X) (W : C) :
-    Subsingleton (E.Ext1 W X) :=
-  subsingleton_of_forall_eq 0 ((isInjective_iff_forall_ext1_eq_zero X).1 hX W)
-
 /-! ### The split exact structure -/
 
 /-- For the split exact structure every morphism is projectively trivial, since every `Ext¹`
@@ -539,18 +529,6 @@ theorem pushoutLinearEquivOfIso_symm_pushout {Y Y' : C}
   exact h.symm
 
 end Ext1
-
-/-- In an abelian category, `Ext¹(X, W)` vanishes when `X` is projective. -/
-theorem subsingleton_abelian_ext1_of_projective {A : Type*} [Category* A] [Abelian A] (X W : A)
-    [Projective X] :
-    Subsingleton ((ExactStructure.abelian A).Ext1 X W) :=
-  subsingleton_ext1_of_isProjective ((abelian_isProjective_iff X).2 inferInstance) W
-
-/-- In an abelian category, `Ext¹(W, X)` vanishes when `X` is injective. -/
-theorem subsingleton_abelian_ext1_of_injective {A : Type*} [Category* A] [Abelian A] (W X : A)
-    [Injective X] :
-    Subsingleton ((ExactStructure.abelian A).Ext1 W X) :=
-  subsingleton_ext1_of_isInjective ((abelian_isInjective_iff X).2 inferInstance) W
 
 end ExactStructure
 

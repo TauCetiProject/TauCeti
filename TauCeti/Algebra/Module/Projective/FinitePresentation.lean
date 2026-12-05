@@ -96,6 +96,7 @@ def finiteProjectivePresentationOfProjective : FiniteProjectivePresentation M wh
   surjective := Function.surjective_id
 
 /-- The generators of `M.finiteProjectivePresentationOfProjective` are `M`. -/
+@[simp]
 theorem finiteProjectivePresentationOfProjective_P₀ :
     M.finiteProjectivePresentationOfProjective.P₀ = M :=
   (rfl)
@@ -106,9 +107,16 @@ theorem finiteProjectivePresentationOfProjective_p :
     M.finiteProjectivePresentationOfProjective.p = 0 :=
   (rfl)
 
-/-- The augmentation of `M.finiteProjectivePresentationOfProjective` is bijective: it is the
-identity of `M`. -/
-theorem finiteProjectivePresentationOfProjective_bijective_π :
+/-- The augmentation of `M.finiteProjectivePresentationOfProjective` is the identity of `M`, along
+`finiteProjectivePresentationOfProjective_P₀`. -/
+@[simp]
+theorem finiteProjectivePresentationOfProjective_π :
+    M.finiteProjectivePresentationOfProjective.π =
+      (CategoryTheory.eqToHom M.finiteProjectivePresentationOfProjective_P₀).hom :=
+  (rfl)
+
+/-- The augmentation of `M.finiteProjectivePresentationOfProjective` is bijective. -/
+theorem finiteProjectivePresentationOfProjective_π_bijective :
     Function.Bijective M.finiteProjectivePresentationOfProjective.π :=
   Function.bijective_id
 

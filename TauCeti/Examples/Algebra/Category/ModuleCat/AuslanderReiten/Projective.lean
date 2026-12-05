@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Formula
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.StableEquivalence
+import TauCeti.CategoryTheory.Exact.YonedaExt.Vanishing
 
 /-!
 # Tests: the Auslander–Reiten formulas at a projective module

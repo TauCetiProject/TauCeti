@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.YonedaExt.LocalDuality
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Biproduct
+import TauCeti.CategoryTheory.Exact.YonedaExt.Vanishing
 
 /-!
 # Dualizing forms on `Ext¹`
