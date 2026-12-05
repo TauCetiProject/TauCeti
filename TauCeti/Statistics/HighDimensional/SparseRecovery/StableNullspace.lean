@@ -22,7 +22,7 @@ properties of compressive sensing beyond exact recovery.
   measurements, and it makes basis pursuit stable: a basis pursuit solution `x♯` for `y = X x`
   satisfies `‖x - x♯‖₁ ≤ 2 (1 + ρ)/(1 - ρ) σ_s(x)₁`.
 * The restricted nullspace property for `S` gives the stable property for `S` with some
-  `0 ≤ ρ < 1`, by compactness of the `ℓ¹` unit sphere of the kernel; conversely the stable
+  `0 ≤ ρ < 1`, by compactness of the Euclidean unit sphere of the kernel; conversely the stable
   property with `ρ < 1` gives the restricted nullspace property.
 
 ## Main definitions
