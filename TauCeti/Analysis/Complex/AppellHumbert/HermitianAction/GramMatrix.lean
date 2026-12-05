@@ -153,17 +153,23 @@ theorem isHermitian_gramMatrix {ι : Type*} (b : Basis ι ℂ V) {a : R} (ha : I
   rw [Matrix.IsHermitian, h.gramMatrix_conjTranspose, ha.star_eq]
 
 /-- If `F a` is injective, then `gramMatrix F B b (star a * a)` is positive definite. -/
-theorem posDef_gramMatrix_star_mul {ι : Type*} [Finite ι] (b : Basis ι ℂ V) {a : R}
+theorem posDef_gramMatrix_star_mul {ι : Type*} (b : Basis ι ℂ V) {a : R}
     (ha : Function.Injective (F a)) :
-    (gramMatrix F B b (star a * a)).PosDef :=
-  have := Fintype.ofFinite ι
-  Matrix.PosDef.of_dotProduct_mulVec_pos
-    (h.isHermitian_gramMatrix b (IsSelfAdjoint.star_mul_self a)) fun x hx ↦ by
-      rw [h.star_dotProduct_mulVec_gramMatrix, map_mul, mul_apply_eq_comp, ← h.apply_map]
-      exact h.apply_self_pos fun h0 ↦ hx (b.equivFun.symm.injective (ha (by simpa using h0)))
+    (gramMatrix F B b (star a * a)).PosDef := by
+  refine ⟨h.isHermitian_gramMatrix b (IsSelfAdjoint.star_mul_self a), fun x hx ↦ ?_⟩
+  have hv : F a (b.repr.symm x) ≠ 0 := fun h0 ↦
+    hx (b.repr.symm.injective (ha (by simpa using h0)))
+  -- The quadratic form at finitely supported coordinates `x` is `B (F a v) (F a v)` for
+  -- `v = b.repr.symm x`.
+  convert h.apply_self_pos hv using 1
+  rw [h.apply_map, ← mul_apply_eq_comp, ← map_mul, Basis.repr_symm_apply,
+    Finsupp.linearCombination_apply]
+  simp only [Finsupp.sum, map_sum, map_smul, sum_apply, h.apply_smul_left]
+  rw [Finset.sum_comm]
+  simp [Finset.mul_sum, mul_comm, mul_left_comm]
 
 /-- The Gram matrix `gramMatrix F B b 1` of `B` itself is positive definite. -/
-theorem posDef_gramMatrix_one {ι : Type*} [Finite ι] (b : Basis ι ℂ V) :
+theorem posDef_gramMatrix_one {ι : Type*} (b : Basis ι ℂ V) :
     (gramMatrix F B b 1).PosDef := by
   simpa using h.posDef_gramMatrix_star_mul b (a := 1) (by simpa using Function.injective_id)
 
@@ -213,7 +219,7 @@ theorem det_neg_gramMatrix_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Whenever `c` commutes with `star c` and `F (c - star c)` is injective, the matrix
 `-gramMatrix F B b ((c - star c) * c)` is strictly accretive. -/
-theorem isStrictlyAccretive_neg_gramMatrix_sub_star_mul {ι : Type*} [Finite ι]
+theorem isStrictlyAccretive_neg_gramMatrix_sub_star_mul {ι : Type*}
     (b : Basis ι ℂ V) (c : R) (hcomm : Commute c (star c))
     (hκ : Function.Injective (F (c - star c))) :
     (-gramMatrix F B b ((c - star c) * c)).IsStrictlyAccretive := by
