@@ -23,13 +23,20 @@ into every open neighbourhood of `Inv(P)` (`Flow.eventually_mapsTo_of_isCompact_
 
 * `TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto`: the ω-limit set of a convergent
   trajectory is the singleton of its limit.
+* `TauCeti.isCompact_omegaLimit_of_eventually_mem`: the ω-limit set of a trajectory that is
+  eventually in a compact subset `K` of a Hausdorff space is a compact subset of `K`, nonempty for a
+  nontrivial filter, and the trajectory is eventually in each of its open neighbourhoods.
 * `Flow.isFixedPt_of_tendsto_of_tendsto_add`: the limit of a convergent trajectory is fixed by
   each time map whose left translation tends to the time filter along itself.
 
-Both convergence results use the cluster-point characterizations in `TauCeti.Topology.MapClusterPt`.
+`TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto` and
+`Flow.isFixedPt_of_tendsto_of_tendsto_add` use the cluster-point characterizations in
+`TauCeti.Topology.MapClusterPt`.
 
 * `Flow.isConnected_omegaLimit_of_hasBasis`: the ω-limit set of an eventually compactly confined
   orbit in a Hausdorff space is connected along a nontrivial time filter with a preconnected basis.
+* `Flow.image_omegaLimit_eq_of_eventually_mem`: a time map is onto the limit set of an eventually
+  compactly confined orbit when translation by that time preserves the time filter.
 
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
 * `Flow.isInvariant_setOf_forall_apply_mem`, `Flow.setOf_forall_apply_mem_subset`: the maximal
@@ -55,7 +62,50 @@ theorem TauCeti.omegaLimit_singleton_eq_singleton_of_tendsto {τ α β : Type*}
       Set.ext fun q ↦ mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x q
     _ = {p} := h.setOf_mapClusterPt_eq_singleton
 
+/-- **ω-limit sets of eventually compact trajectories.** If `ϕ t x` lies in a compact subset `K`
+of a Hausdorff space for `f`-eventually all `t`, then the ω-limit set of `x` is a compact subset
+of `K`, nonempty when `f` is nontrivial, and the trajectory is eventually in every open set
+containing it. See Teschl, *Ordinary Differential Equations and Dynamical Systems*, Lemma 6.7, for
+flows of vector fields. -/
+theorem TauCeti.isCompact_omegaLimit_of_eventually_mem {τ α β : Type*} [TopologicalSpace β]
+    [T2Space β] (ϕ : τ → α → β) (f : Filter τ) (x : α) {K : Set β} (hK : IsCompact K)
+    (hx : ∀ᶠ t in f, ϕ t x ∈ K) :
+    IsCompact (ω f ϕ {x}) ∧ ω f ϕ {x} ⊆ K ∧ (f.NeBot → (ω f ϕ {x}).Nonempty) ∧
+      ∀ U : Set β, IsOpen U → ω f ϕ {x} ⊆ U → ∀ᶠ t in f, ϕ t x ∈ U := by
+  have hL : ω f ϕ {x} ⊆ K := fun y hy ↦
+    hK.isClosed.mem_of_mapClusterPt ((mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x y).mp hy) hx
+  refine ⟨hK.of_isClosed_subset (isClosed_omegaLimit _ _ _) hL, hL, fun _ ↦ ?_, fun U hU hLU ↦ ?_⟩
+  · obtain ⟨y, -, hy⟩ := hK.exists_mapClusterPt (u := fun t ↦ ϕ t x) (le_principal_iff.mpr hx)
+    exact ⟨y, (mem_omegaLimit_singleton_iff_mapClusterPt f ϕ x y).mpr hy⟩
+  · exact (eventually_mapsTo_of_isCompact_absorbing_of_isOpen_of_omegaLimit_subset _ _ _ hK
+      (hx.mono fun _ ht ↦ mapsTo_singleton.mpr ht) hU hLU).mono fun _ ht ↦ mapsTo_singleton.mp ht
+
 namespace Flow
+
+/-- If left translation by `t` preserves the time filter, then the time-`t` map takes the
+limit set of an eventually compactly confined orbit in a Hausdorff space onto itself.
+The two filter inequalities express preservation of the filter in each direction. -/
+theorem image_omegaLimit_eq_of_eventually_mem {τ X : Type*} [TopologicalSpace τ]
+    [AddZero τ] [TopologicalSpace X] [T2Space X] (φ : Flow τ X)
+    {f : Filter τ} {x : X} {K : Set X} {t : τ} (hK : IsCompact K)
+    (hx : ∀ᶠ s in f, φ s x ∈ K) (hinv : Tendsto (t + ·) f f) (hsurj : f ≤ map (t + ·) f) :
+    φ t '' omegaLimit f φ {x} = omegaLimit f φ {x} := by
+  let u : τ → X := fun s ↦ φ s x
+  have hc := φ.continuous_toFun t
+  have hcomp : φ t ∘ u = u ∘ (t + ·) := funext fun s ↦ (φ.map_add t s x).symm
+  have htranslate (y : X) :
+      MapClusterPt y f (φ t ∘ u) ↔ MapClusterPt y (map (t + ·) f) u := by
+    rw [hcomp, mapClusterPt_comp]
+  ext y
+  rw [mem_omegaLimit_singleton_iff_mapClusterPt]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    rw [mem_omegaLimit_singleton_iff_mapClusterPt] at hz
+    exact ((htranslate _).mp (hz.continuousAt_comp hc.continuousAt)).mono hinv
+  · intro hy
+    have hy' := (htranslate y).mpr (hy.mono hsurj)
+    obtain ⟨z, _, hz, rfl⟩ := hK.exists_mapClusterPt_of_comp hx hc.continuousOn hy'
+    exact ⟨z, (mem_omegaLimit_singleton_iff_mapClusterPt f φ x z).mpr hz, rfl⟩
 
 /-- If the trajectory of `x` converges to `p` along the nontrivial filter `f` in a Hausdorff
 space, then `p` is fixed by the time map at `t` whenever left translation by `t` tends to
