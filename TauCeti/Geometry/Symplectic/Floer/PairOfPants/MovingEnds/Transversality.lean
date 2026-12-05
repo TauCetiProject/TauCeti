@@ -163,7 +163,7 @@ theorem topologicalClosure_range_sup_span_hamiltonianVariationsOn_eq_top_of_movi
     exact Cardinal.one_lt_two
   exact
     topologicalClosure_range_floerConformalSobolevOperator_sup_span_hamiltonianVariationsOn_eq_top
-      (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c) hconn.isPreconnected hJ
+      (isWeight_movingEndsWeight c) hconn.isPreconnected hJ
       (fun z _ ↦ ContinuousLinearMap.ext fun v ↦ by simp) hKs hKt hu
       (ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout hx hJe hxout
         hJout hJeq hJoutq hK hKout (fun z hz ↦ (hJ z hz).of_le one_le_two)

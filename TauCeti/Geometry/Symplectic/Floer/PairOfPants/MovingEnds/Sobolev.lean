@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The linearized Floer operator on spheres with moving input ends on `W^{1,2}`
@@ -120,13 +121,14 @@ theorem movingEndsWeight_pos (c : ι → ℂ) (z : ℝ × ℝ) : 0 < movingEndsW
 /-- The cylindrical weight is a conformal weight on the sphere with moving input ends, the plane
 minus the centers `c i`: it is continuous and positive there. -/
 theorem isWeight_movingEndsWeight (c : ι → ℂ) :
-    ConformalSobolev.IsWeight (movingEndsDomain c) (movingEndsWeight c) where
-  isOpen := isOpen_movingEndsDomain c
+    ConformalSobolev.IsWeight {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+      (movingEndsWeight c) where
+  isOpen := isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
   continuousOn := by
     have he := Complex.equivRealProdCLM.symm.continuous
     refine (continuousOn_finsetSum _ fun i _ ↦ ?_).add ?_
     · exact ((he.sub continuous_const).norm.pow 2).continuousOn.inv₀ fun z hz ↦
-        pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 (mem_movingEndsDomain.1 hz i)))
+        pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 (hz i)))
     · exact (continuous_const.add (he.norm.pow 2)).continuousOn.inv₀ fun z _ ↦
         (add_pos_of_pos_of_nonneg one_pos (sq_nonneg _)).ne'
   pos z _ := movingEndsWeight_pos c z
@@ -396,14 +398,13 @@ private theorem lintegral_ends_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     rw [ENNReal.ofReal_mul (hM0 i)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le (integrableOn_sobolevDensity_comp_realChart_of_movingEnds hξ
-      hξc (movingEndsDomain_def c ▸ hξU) i T) fun ζ ↦ sobolevDensity_nonneg _ ζ
+      hξc hξU i T) fun ζ ↦ sobolevDensity_nonneg _ ζ
   · refine (lintegral_image_positiveEndChart_inf_le hc measurableSet_Ioi
       (fun s hs ↦ by linarith [mem_Ioi.1 hs]) fun ζ _ ↦ hd _).trans ?_
     rw [ENNReal.ofReal_mul (p := (4 * Fintype.card ι + 1) * (20 * π ^ 2)) (by positivity)]
     gcongr
     exact setLIntegral_Ioi_prod_Ico_le
-      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hξ hξc
-        (movingEndsDomain_def c ▸ hξU) T)
+      (integrableOn_sobolevDensity_comp_positiveEndChart_of_movingEnds hξ hξc hξU T)
       fun ζ ↦ sobolevDensity_nonneg _ ζ
 
 /-- **The weighted energy, from the energy of the semi-Fredholm estimate.** Let the discs
@@ -432,7 +433,7 @@ theorem exists_forall_setIntegral_le_mul_sum_setIntegral_sobolevDensity_add_of_m
           (∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (ξ ∘ positiveEndChart inf) ζ) +
           ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T,
             sobolevDensity ξ z) := by
-  have hρ := movingEndsDomain_def c ▸ isWeight_movingEndsWeight c
+  have hρ := isWeight_movingEndsWeight c
   have hK := isCompact_preimage_puncturedSphereTruncation c a T
   -- The weight is bounded on the compact truncation `Σ_T`.
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
@@ -683,7 +684,7 @@ theorem memLp_floerConformalJetCoeff_of_movingEnds (ω : SymplecticForm V)
     puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y 1
   let Kt₀ : ℝ × ℝ → V → ℝ := fun z y ↦
     puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) y Complex.I
-  have hρ := movingEndsDomain_def c ▸ isWeight_movingEndsWeight c
+  have hρ := isWeight_movingEndsWeight c
   have hcont := ω.continuousOn_floerConformalJetCoeff hρ
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (u := u) hJ hKs hKt
     fun z hz ↦ (hu z hz).contDiffWithinAt
@@ -774,8 +775,7 @@ theorem exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_movi
       hsep hc hT
   -- The weighted energy is at most `A` times the left side of the semi-Fredholm estimate.
   exact ω.exists_forall_norm_le_mul_norm_floerConformalSobolevOperator_add_of_integral_le
-    (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c) hM
-    (isCompact_preimage_puncturedSphereTruncation c a _)
+    (isWeight_movingEndsWeight c) hM (isCompact_preimage_puncturedSphereTruncation c a _)
     (preimage_puncturedSphereTruncation_subset ha _) (C := A * C) fun ξ hξ ↦ by
       obtain ⟨hξ2, hξc, hξS⟩ := mem_testSection_iff.1 hξ
       rw [mul_assoc]
@@ -958,8 +958,7 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds
     ω.exists_norm_le_floerConformalSobolevOperator_of_movingEnds hH hHs hHout hHouts ha hsep hout hX
       hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout hJ hKs hKt hu hc hF hFout
       hux hδ huxout hδout
-  exact finiteDimensional_ker_of_estimate
-    (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c) hS hSU _ hest
+  exact finiteDimensional_ker_of_estimate (isWeight_movingEndsWeight c) hS hSU _ hest
 
 /-- **The linearized operator on a sphere with moving input ends has closed range on `W^{1,2}`.**
 Under the hypotheses of `finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`, the
@@ -1040,7 +1039,6 @@ theorem isClosed_range_floerConformalSobolevOperator_of_movingEnds
     ω.exists_norm_le_floerConformalSobolevOperator_of_movingEnds hH hHs hHout hHouts ha hsep hout hX
       hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout hJ hKs hKt hu hc hF hFout
       hux hδ huxout hδout
-  exact isClosed_range_of_estimate
-    (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c) hS hSU _ hest
+  exact isClosed_range_of_estimate (isWeight_movingEndsWeight c) hS hSU _ hest
 
 end TauCeti.SymplecticForm

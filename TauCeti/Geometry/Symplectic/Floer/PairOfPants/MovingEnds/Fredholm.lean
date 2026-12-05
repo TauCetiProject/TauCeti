@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -186,14 +187,10 @@ private theorem setIntegral_norm_sq_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
     · exact (injOn_realChart_add_mul_cylindricalEndLift (ha i)).mono
         (prod_mono subset_rfl (by rw [zero_add]))
   · rcases o with _ | i
-    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds
-        (fun z hz ↦ hJ z (mem_movingEndsDomain.1 hz))
-        (fun z hz ↦ hu z (mem_movingEndsDomain.1 hz)) hg hgc
-        (movingEndsDomain_def c ▸ hgU) T).const_mul _
-    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
-        (fun z hz ↦ hJ z (mem_movingEndsDomain.1 hz))
-        (fun z hz ↦ hu z (mem_movingEndsDomain.1 hz)) hg hgc
-        (movingEndsDomain_def c ▸ hgU) i T).const_mul _
+    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds hJ hu
+        hg hgc hgU T).const_mul _
+    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds hJ hu hg hgc
+        hgU i T).const_mul _
   · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, Φ, Option.elim]
     ring
 
@@ -453,7 +450,7 @@ private theorem
       ∫ z in {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ‖η z‖ ^ 2 ≤
         A * ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T,
           ‖η z‖ ^ 2 := by
-  have hρ := movingEndsDomain_def c ▸ isWeight_movingEndsWeight c
+  have hρ := isWeight_movingEndsWeight c
   -- The constants: the adjoint estimate for the weight `K ρ⁻¹`, the bound of `J` and the cutoffs.
   obtain ⟨Kw, hKw, hwin, hwout⟩ := exists_weight_of_movingEnds ha hsep hout
   obtain ⟨C, -, T, hT, hest⟩ :=
@@ -621,7 +618,7 @@ theorem isFredholm_floerConformalSobolevOperator_of_movingEnds (ω : SymplecticF
       hout hX hx hnd hJe₁ hJex hXout hxout hndout (hJout.of_le one_le_two) hJoutx hJeq hJoutq
       hK hKout hJ₁ hKs₂ hKt₂ hu₁ hc hF hFout hux hδ huxout hδout)
     (finiteDimensional_orthogonal_range_floerConformalSobolevOperator_of_setIntegral_norm_sq_le ω
-      (movingEndsDomain_def c ▸ isWeight_movingEndsWeight c) hJ hKs hKt hu hc
+      (isWeight_movingEndsWeight c) hJ hKs hKt hu hc
       (ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout
         (fun i ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx i t).continuousAt).continuousOn) hJe₁
         (continuous_iff_continuousAt.2 fun t ↦ (hxout t).continuousAt).continuousOn
