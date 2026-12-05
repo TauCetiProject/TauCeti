@@ -101,13 +101,35 @@ dilated curvature currents `Φ_a^* (i F_a) / 2π` have the same limits against e
 form (`TauCeti.SeibergWitten.tendsto_integral_prodMap_smul_cutoffCurrent_wedge_iff`). These dilated
 results are for the flat model: a constant `J` on `F × ℂ` preserving both the tangent factor `F`
 and the normal factor `ℂ`, which is what makes `Φ_a` commute with `J`, with the coarse bounds
-taken as hypotheses on the tube `Φ_a K`. A general chart adapted to a curve, where `J` varies and
-need not preserve the factors, is not treated here.
+taken as hypotheses on the tube `Φ_a K`.
+
+**A varying almost complex structure.** In a chart adapted to a curve, and after pulling back by
+the nonlinear dilation `Φ_a (z, W) = F(z, a W)` of a curved tube, the almost complex structure
+varies from point to point. The decomposition `χ(|α|²) τ = d^c_J H(|α|²) + E` is pointwise, so it
+holds at each point `x` for the structure `J x` there, and the integration by parts of
+`d^c_(J x) H(|α|²)` for a `C¹` family `J`
+(`TauCeti.AlmostComplexStructure.integral_twistedDifferential_wedge_eq_of_contDiff`) moves the
+derivative onto `(-J)^* dζ`, whose derivative now involves that of `J`. With `‖J‖ ≤ M` and
+`‖DJ‖ ≤ M'` on `K`,
+
+`|∫ (Θ - i F_a) ∧ ζ|`
+`  ≤ C ((M ^ (n + 1) A₂ + (n + 1) M ^ n M' A₁) / c ∫_K |1 - |α|²| + A₁ / √c ∫_K |∂bar_(a, J) α|)`
+
+(`TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff`),
+with `C` depending only on the basis, `∂bar_(a, J) α` the `J(x)`-antilinear part of `∇_a α` at
+each point `x`, and `A₁`, `A₂` as above. The constant `J` is the case `M' = 0`. So under uniform
+`C¹` bounds on a family of almost complex structures the comparison is again controlled by the
+`L¹` norms of the modulus defect and of `∂bar_(a, J) α`. Reading the currents through the dilation
+`Φ_a` of a curved tube also needs the change of variables along a nonlinear map and uniform `C¹`
+bounds on `Φ_a^* J`, which are not treated here.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`: the comparison
   for a single field, in terms of `∫_K |1 - |α|²|` and `∫_K |∂bar_a α|`.
+* `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff`: the
+  comparison for a `C¹` family of almost complex structures, with constants depending on the
+  bounds of the family and of its derivative.
 * `TauCeti.SeibergWitten.integrableOn_and_setIntegral_abs_modulusPotential_le_div`,
   `TauCeti.SeibergWitten.integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div`: under the
   coarse bounds, `‖H(|α|²)‖₁ = O(h²)` and `‖E‖₂ = O(h)`.
@@ -162,32 +184,39 @@ theorem integral_cutoffCurrent_add_extDeriv_wedge_eq (e : Module.Basis (Fin (2 +
   rw [e₁, pow_one, neg_neg, one_mul] at h
   simpa only [cutoffCurrent_apply, sub_add_cancel] using h
 
-variable (J : AlmostComplexStructure E)
+/-- **Comparison of the cutoff current with the curvature current for a varying almost complex
+structure.** There is a constant `C`, depending only on the basis `e`, with the following property.
+Let `J` be a `C¹` family of almost complex structures, let `χ` vanish below `c > 0` with
+`|χ| ≤ 1`, and let `ζ` be a `C²` test form of degree `n` supported in a compact set `K`, with
+`|dζ| ≤ A₁` and `|D(dζ)| ≤ A₂`, and on `K` let `‖J‖ ≤ M` and `‖DJ‖ ≤ M'`. Then
 
-/-- **Comparison of the cutoff current with the curvature current.** There is a constant `C`,
-depending only on `J` and the basis `e`, with the following property. Let `χ` vanish below
-`c > 0` with `|χ| ≤ 1`, and let `ζ` be a `C²` test form of degree `n` supported in a compact set
-`K`, with `|dζ| ≤ A₁` and `|D(dζ)| ≤ A₂`. Then
+`|∫ (Θ - i F_a) ∧ ζ| ≤ C ((M ^ (n + 1) A₂ + (n + 1) M ^ n M' A₁) / c ∫_K |1 - |α|²|`
+`  + A₁ / √c ∫_K |∂bar_(a, J) α|)`,
 
-`|∫ (Θ - i F_a) ∧ ζ| ≤ C (A₂ / c ∫_K |1 - |α|²| + A₁ / √c ∫_K |∂bar_a α|)`,
-
-where `Θ - i F_a = Θ + db`. Top-degree coefficients are taken on `e` and integrated against its
-Haar measure. -/
-theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
+where `Θ - i F_a = Θ + db` and `∂bar_(a, J) α` is the `J(x)`-antilinear part of `∇_a α` at each
+point `x`. Top-degree coefficients are taken on `e` and integrated against its Haar measure. The
+term with `M'` comes from the derivative of `J`. -/
+theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff
     (e : Module.Basis (Fin (2 + n)) ℝ E) :
-    ∃ C, 0 ≤ C ∧ ∀ ⦃χ : ℝ → ℝ⦄ ⦃b : E → E [⋀^Fin 1]→L[ℝ] ℝ⦄ ⦃α : E → ℂ⦄
-      ⦃ζ : E → E [⋀^Fin n]→L[ℝ] ℝ⦄ ⦃K : Set E⦄ ⦃c A₁ A₂ : ℝ⦄, 0 < c →
+    ∃ C, 0 ≤ C ∧ ∀ ⦃J : E → AlmostComplexStructure E⦄ ⦃χ : ℝ → ℝ⦄
+      ⦃b : E → E [⋀^Fin 1]→L[ℝ] ℝ⦄ ⦃α : E → ℂ⦄ ⦃ζ : E → E [⋀^Fin n]→L[ℝ] ℝ⦄ ⦃K : Set E⦄
+      ⦃c M M' A₁ A₂ : ℝ⦄, 0 < c →
       (∀ t < c, χ t = 0) → (∀ t, |χ t| ≤ 1) → ContDiff ℝ 1 χ → ContDiff ℝ 2 α →
       ContDiff ℝ 1 b → ContDiff ℝ 2 ζ → IsCompact K → tsupport ζ ⊆ K →
+      ContDiff ℝ 1 (fun x ↦ LinearMap.toContinuousLinearMap (J x).toLinearMap) →
+      (∀ x ∈ K, ‖LinearMap.toContinuousLinearMap (J x).toLinearMap‖ ≤ M) →
+      (∀ x ∈ K, ‖fderiv ℝ (fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap) x‖ ≤ M') →
       (∀ x, ‖extDeriv ζ x‖ ≤ A₁) → (∀ x, ‖fderiv ℝ (extDeriv ζ) x‖ ≤ A₂) →
       |∫ x, wedge (cutoffCurrent χ b α x + extDeriv b x) (ζ x) e ∂e.addHaar| ≤
-        C * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
-          A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) := by
+        C * ((M ^ (n + 1) * A₂ + (n + 1) * M ^ n * M' * A₁) / c *
+            ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
+          A₁ / √c * ∫ x in K, ‖covariantDBar (J x) b α x‖ ∂e.addHaar) := by
   let e₁ := e.reindex (finCongr (by omega : 2 + n = 1 + (n + 1)))
-  obtain ⟨C₁, hC₁, hIA⟩ := J.exists_abs_integral_twistedDifferential_wedge_le e₁
+  obtain ⟨C₁, hC₁, hIA⟩ :=
+    AlmostComplexStructure.exists_abs_integral_twistedDifferential_wedge_le_of_contDiff e₁
   obtain ⟨C₂, _, hIB⟩ := e₁.exists_abs_integral_wedge_le
   refine ⟨max C₁ (2 * C₂), by positivity, ?_⟩
-  intro χ b α ζ K c A₁ A₂ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂
+  intro J χ b α ζ K c M M' A₁ A₂ hc hχc hχ₁ hχ hα hb hζ hK hζK hJ hJM hJM' hA₁ hA₂
   have hχ₀ : χ =ᶠ[𝓝 0] 0 := (eventually_lt_nhds hc).mono hχc
   have hcζ : HasCompactSupport ζ := hK.of_isClosed_subset (isClosed_tsupport ζ) hζK
   set η := extDeriv ζ
@@ -196,9 +225,8 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
   -- Outside `K` the form `dζ` vanishes.
   have hηK : tsupport η ⊆ K := tsupport_extDeriv_subset.trans hζK
   have hη0 (x) (hx : x ∉ K) : η x = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hηK h)
-  have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
-  have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
-  -- The modulus potential `H(|α|²)` and the decomposition `χ(|α|²) τ = d^c_J H(|α|²) + E`.
+  -- The modulus potential `H(|α|²)` and the decomposition `χ(|α|²) τ = d^c_(J x) H(|α|²) + E`,
+  -- at each point `x` for the structure `J x`.
   set H := modulusPotential χ
   have hH (t : ℝ) : HasDerivAt H (χ t / t) t := hasDerivAt_modulusPotential hχ.continuous hχ₀ t
   have hs : ContDiff ℝ 1 fun y ↦ normSq (α y) := by
@@ -207,8 +235,8 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
   have hg : ContDiff ℝ 1 fun y ↦ H (normSq (α y)) :=
     (contDiff_modulusPotential hχ.continuous hχ₀).comp hs
   have hdec (x : E) : cutoffPhaseForm χ b α x =
-      J.twistedDifferential (fun y ↦ H (normSq (α y))) x + cutoffDBarForm J χ b α x :=
-    cutoffPhaseForm_eq_twistedDifferential_add J (hH _) (hχc 0 hc)
+      (J x).twistedDifferential (fun y ↦ H (normSq (α y))) x + cutoffDBarForm (J x) χ b α x :=
+    cutoffPhaseForm_eq_twistedDifferential_add (J x) (hH _) (hχc 0 hc)
       (hα.differentiable two_ne_zero x)
   -- Reduce to the pairing of the cutoff phase form with `dζ`, evaluated on `e₁`.
   have he₁ : ⇑e ∘ Fin.cast (show 1 + (n + 1) = 2 + n by omega) = ⇑e₁ :=
@@ -217,13 +245,14 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
   rw [integral_cutoffCurrent_add_extDeriv_wedge_eq e hα hb hχ hχ₀ (hζ.of_le one_le_two) hcζ, he₁,
     ← hμ]
   set g := fun y ↦ H (normSq (α y))
-  set A := fun x ↦ wedge (J.twistedDifferential g x) (η x) e₁
-  set B := fun x ↦ wedge (cutoffDBarForm J χ b α x) (η x) e₁
+  set A := fun x ↦ wedge ((J x).twistedDifferential g x) (η x) e₁
+  set B := fun x ↦ wedge (cutoffDBarForm (J x) χ b α x) (η x) e₁
   have hcw (φ : E → E [⋀^Fin 1]→L[ℝ] ℝ) : HasCompactSupport fun x ↦ wedge (φ x) (η x) e₁ :=
     hcη.wedge_left.comp_left (g := fun ω : E [⋀^Fin (1 + (n + 1))]→L[ℝ] ℝ ↦ ω e₁) rfl
-  have hA : Integrable A e₁.addHaar :=
-    (((J.contDiff_twistedDifferential (n := 0) hg (by simp)).wedge
-      (hη.of_le zero_le_one)).continuous.eval_const _).integrable_of_hasCompactSupport
+  have hA : Integrable A e₁.addHaar := by
+    have h : ContDiff ℝ 0 fun x ↦ (J x).twistedDifferential g x := contDiff_zero.2
+      (AlmostComplexStructure.continuous_twistedDifferential_of_continuous hJ.continuous hg)
+    exact ((h.wedge (hη.of_le zero_le_one)).continuous.eval_const _).integrable_of_hasCompactSupport
       (hcw _)
   have hT : Integrable (fun x ↦ wedge (cutoffPhaseForm χ b α x) (η x) e₁) e₁.addHaar :=
     (((contDiff_cutoffPhaseForm (n := 0) (by simpa using hα.of_le one_le_two)
@@ -236,39 +265,102 @@ theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
     (hT.sub hA).congr (Eventually.of_forall fun x ↦ by
       rw [Pi.sub_apply, hsplit, add_sub_cancel_left])
   rw [integral_congr_ae (Eventually.of_forall hsplit), integral_add hA hB]
-  -- The `d^c_J H(|α|²)` term, by `|H(s)| ≤ |s - 1| / c`.
+  -- The `d^c_(J x) H(|α|²)` term, by `|H(s)| ≤ |s - 1| / c`.
   have hA' : |∫ x, A x ∂e₁.addHaar| ≤
-      C₁ * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e₁.addHaar) :=
+      C₁ * ((M ^ (n + 1) * A₂ + (n + 1) * M ^ n * M' * A₁) / c *
+        ∫ x in K, |normSq (α x) - 1| ∂e₁.addHaar) :=
     calc |∫ x, A x ∂e₁.addHaar|
-        ≤ C₁ * (A₂ * ∫ x in K, |normSq (α x) - 1| / c ∂e₁.addHaar) :=
-          hIA hg hη hK hηK
+        ≤ C₁ * ((M ^ (n + 1) * A₂ + ↑(n + 1) * M ^ (n + 1 - 1) * M' * A₁) *
+            ∫ x in K, |normSq (α x) - 1| / c ∂e₁.addHaar) :=
+          hIA hJ hg hη hK hηK
             (((hs.continuous.sub continuous_const).abs.div_const c).continuousOn
               |>.integrableOn_compact hK)
             (fun x _ ↦ abs_modulusPotential_le hc (fun t _ ht ↦ hχc t ht) hχ₁ (normSq_nonneg _))
-            hA₂
+            hJM hJM' (fun x _ ↦ hA₁ x) (fun x _ ↦ hA₂ x)
       _ = _ := by
-          rw [integral_div]
+          rw [integral_div, Nat.add_sub_cancel]
+          push_cast
           ring
   -- The correction term `E = 2 χ(|α|²) Re (α⁻¹ ∂bar_a α) ∘ J`, by `|E| ≤ (2 / √c) |∂bar_a α|`.
+  have hdbar : Continuous fun x ↦ covariantDBar (J x) b α x :=
+    continuous_covariantDBar_of_continuous hJ.continuous (hα.of_le one_le_two) hb.continuous
   have hB' : |∫ x, B x ∂e₁.addHaar| ≤
-      2 * C₂ * (A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e₁.addHaar) :=
+      2 * C₂ * (A₁ / √c * ∫ x in K, ‖covariantDBar (J x) b α x‖ ∂e₁.addHaar) :=
     calc |∫ x, B x ∂e₁.addHaar|
-        ≤ C₂ * (A₁ * ∫ x in K, 2 / √c * ‖covariantDBar J b α x‖ ∂e₁.addHaar) :=
+        ≤ C₂ * (A₁ * ∫ x in K, 2 / √c * ‖covariantDBar (J x) b α x‖ ∂e₁.addHaar) :=
           hIB hK.measurableSet hη0
-            ((continuous_const.mul (continuous_covariantDBar J (hα.of_le one_le_two)
-              hb.continuous).norm).continuousOn.integrableOn_compact hK)
-            (fun x _ ↦ norm_cutoffDBarForm_le J hc (fun t _ ht ↦ hχc t ht) hχ₁ b α x) hA₁
+            ((continuous_const.mul hdbar.norm).continuousOn.integrableOn_compact hK)
+            (fun x _ ↦ norm_cutoffDBarForm_le (J x) hc (fun t _ ht ↦ hχc t ht) hχ₁ b α x) hA₁
       _ = _ := by
           rw [integral_const_mul]
           ring
+  have hI₁ : 0 ≤ ∫ x in K, |normSq (α x) - 1| ∂e₁.addHaar :=
+    setIntegral_nonneg hK.measurableSet fun _ _ ↦ abs_nonneg _
+  have hI₂ : 0 ≤ ∫ x in K, ‖covariantDBar (J x) b α x‖ ∂e₁.addHaar :=
+    setIntegral_nonneg hK.measurableSet fun _ _ ↦ norm_nonneg _
   calc |∫ x, A x ∂e₁.addHaar + ∫ x, B x ∂e₁.addHaar|
       ≤ |∫ x, A x ∂e₁.addHaar| + |∫ x, B x ∂e₁.addHaar| := abs_add_le _ _
-    _ ≤ C₁ * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e₁.addHaar) +
-        2 * C₂ * (A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e₁.addHaar) := add_le_add hA' hB'
+    _ ≤ C₁ * ((M ^ (n + 1) * A₂ + (n + 1) * M ^ n * M' * A₁) / c *
+          ∫ x in K, |normSq (α x) - 1| ∂e₁.addHaar) +
+        2 * C₂ * (A₁ / √c * ∫ x in K, ‖covariantDBar (J x) b α x‖ ∂e₁.addHaar) :=
+        add_le_add hA' hB'
     _ ≤ _ := by
+        rcases Set.eq_empty_or_nonempty K with rfl | ⟨x₀, hx₀⟩
+        · simp
+        have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hJM x₀ hx₀)
+        have hM'₀ : 0 ≤ M' := (norm_nonneg _).trans (hJM' x₀ hx₀)
+        have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
+        have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
         rw [mul_add]
         gcongr
         exacts [le_max_left _ _, le_max_right _ _]
+
+variable (J : AlmostComplexStructure E)
+
+/-- **Comparison of the cutoff current with the curvature current.** There is a constant `C`,
+depending only on `J` and the basis `e`, with the following property. Let `χ` vanish below
+`c > 0` with `|χ| ≤ 1`, and let `ζ` be a `C²` test form of degree `n` supported in a compact set
+`K`, with `|dζ| ≤ A₁` and `|D(dζ)| ≤ A₂`. Then
+
+`|∫ (Θ - i F_a) ∧ ζ| ≤ C (A₂ / c ∫_K |1 - |α|²| + A₁ / √c ∫_K |∂bar_a α|)`,
+
+where `Θ - i F_a = Θ + db`. Top-degree coefficients are taken on `e` and integrated against its
+Haar measure. This is the case of a constant family in
+`TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff`. -/
+theorem exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le
+    (e : Module.Basis (Fin (2 + n)) ℝ E) :
+    ∃ C, 0 ≤ C ∧ ∀ ⦃χ : ℝ → ℝ⦄ ⦃b : E → E [⋀^Fin 1]→L[ℝ] ℝ⦄ ⦃α : E → ℂ⦄
+      ⦃ζ : E → E [⋀^Fin n]→L[ℝ] ℝ⦄ ⦃K : Set E⦄ ⦃c A₁ A₂ : ℝ⦄, 0 < c →
+      (∀ t < c, χ t = 0) → (∀ t, |χ t| ≤ 1) → ContDiff ℝ 1 χ → ContDiff ℝ 2 α →
+      ContDiff ℝ 1 b → ContDiff ℝ 2 ζ → IsCompact K → tsupport ζ ⊆ K →
+      (∀ x, ‖extDeriv ζ x‖ ≤ A₁) → (∀ x, ‖fderiv ℝ (extDeriv ζ) x‖ ≤ A₂) →
+      |∫ x, wedge (cutoffCurrent χ b α x + extDeriv b x) (ζ x) e ∂e.addHaar| ≤
+        C * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
+          A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) := by
+  obtain ⟨C, hC, h⟩ := exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff e
+  set J' := LinearMap.toContinuousLinearMap J.toLinearMap
+  refine ⟨C * max 1 (‖J'‖ ^ (n + 1)), by positivity, ?_⟩
+  intro χ b α ζ K c A₁ A₂ hc hχc hχ₁ hχ hα hb hζ hK hζK hA₁ hA₂
+  have hA₂0 : 0 ≤ A₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hA₂ 0)
+  have hI₁ : 0 ≤ ∫ x in K, |normSq (α x) - 1| ∂e.addHaar :=
+    setIntegral_nonneg hK.measurableSet fun _ _ ↦ abs_nonneg _
+  have hI₂ : 0 ≤ ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar :=
+    setIntegral_nonneg hK.measurableSet fun _ _ ↦ norm_nonneg _
+  have hA₁0 : 0 ≤ A₁ := (norm_nonneg _).trans (hA₁ 0)
+  refine (h (J := fun _ ↦ J) (M := ‖J'‖) (M' := 0) hc hχc hχ₁ hχ hα hb hζ hK hζK contDiff_const
+    (fun _ _ ↦ le_rfl) (fun _ _ ↦ by simp) hA₁ hA₂).trans ?_
+  simp only [mul_zero, zero_mul, add_zero, mul_assoc C]
+  gcongr C * ?_
+  calc ‖J'‖ ^ (n + 1) * A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar +
+        A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar
+      ≤ max 1 (‖J'‖ ^ (n + 1)) * (A₂ / c * ∫ x in K, |normSq (α x) - 1| ∂e.addHaar) +
+        max 1 (‖J'‖ ^ (n + 1)) * (A₁ / √c * ∫ x in K, ‖covariantDBar J b α x‖ ∂e.addHaar) := by
+        rw [mul_div_assoc, mul_assoc]
+        exact add_le_add
+          (mul_le_mul_of_nonneg_right (le_max_right _ _) (mul_nonneg (div_nonneg hA₂0 hc.le) hI₁))
+          (le_mul_of_one_le_left (mul_nonneg (div_nonneg hA₁0 (Real.sqrt_nonneg _)) hI₂)
+            (le_max_left _ _))
+    _ = _ := by ring
 
 /-! ### The comparison at large parameter -/
 
