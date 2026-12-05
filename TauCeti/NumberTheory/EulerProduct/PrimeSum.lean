@@ -14,6 +14,7 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.WeakPNT
+import TauCeti.Data.Nat.Factorization.PrimePow
 import TauCeti.NumberTheory.Chebyshev.PrimeSumTransfer
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
 
@@ -111,21 +112,9 @@ private lemma norm_sum_pow_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (p : Nat.Prime
       exact pow_le_one₀ (norm_nonneg _) (hα p j)
     _ = Fintype.card ι := by simp
 
-/-- The case split behind the bounds on `logCoeff`: every natural number is either a prime power
-`p ^ (k + 1)` or not a prime power. -/
-private lemma primePow_or_not_isPrimePow {motive : ℕ → Prop}
-    (pow : ∀ (p : Nat.Primes) (k : ℕ), motive ((p : ℕ) ^ (k + 1)))
-    (not_isPrimePow : ∀ n, ¬ IsPrimePow n → motive n) (n : ℕ) : motive n := by
-  by_cases h : IsPrimePow n
-  · obtain ⟨⟨p, k⟩, hpk⟩ := Nat.Primes.prodNatEquiv.surjective ⟨n, h⟩
-    obtain rfl : (p : ℕ) ^ (k + 1) = n :=
-      (Nat.Primes.coe_prodNatEquiv_apply p k).symm.trans (congrArg Subtype.val hpk)
-    exact pow p k
-  · exact not_isPrimePow n h
-
 private lemma norm_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖logCoeff α n‖ ≤ Fintype.card ι := by
-  induction n using primePow_or_not_isPrimePow with
+  induction n using Nat.Primes.pow_succ_or_not_isPrimePow with
   | pow p k =>
     rw [logCoeff_prime_pow, norm_div]
     refine div_le_of_le_mul₀ (norm_nonneg _) (Nat.cast_nonneg _) ?_
@@ -148,7 +137,7 @@ private lemma logMul_logCoeff_prime (α : Nat.Primes → ι → ℂ) (p : Nat.Pr
 
 private lemma norm_logMul_logCoeff_le (hα : ∀ p j, ‖α p j‖ ≤ 1) (n : ℕ) :
     ‖LSeries.logMul (logCoeff α) n‖ ≤ Fintype.card ι * Λ n := by
-  induction n using primePow_or_not_isPrimePow with
+  induction n using Nat.Primes.pow_succ_or_not_isPrimePow with
   | pow p k =>
     have hlog : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast p.prop.one_lt.le)
     -- `Λ (p ^ (k + 1)) = log p`, and the parameter sum is bounded by `#ι`

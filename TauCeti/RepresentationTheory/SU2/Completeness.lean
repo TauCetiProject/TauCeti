@@ -57,7 +57,7 @@ the span.
 * `TauCeti.SU2.character_symPower_eq_chebyshevU_eval`: `χ_d = U_d (tr / 2)`.
 * `TauCeti.SU2.character_symPower_eq_chebyshevU_eval_cos_conjugacyAngle`: `χ_d = U_d (cos θ)`
   in the conjugacy angle `θ`.
-* `TauCeti.SU2.sum_exp_mul_exp_neg_eq_chebyshevU`: the weight string
+* `TauCeti.SU2.sum_exp_mul_exp_neg_eq_chebyshevU_eval_cos`: the weight string
   `∑ⱼ e^{ijθ} e^{-i(d-j)θ}` is `U_d (cos θ)` for every angle `θ`.
 * `TauCeti.SU2.continuous_character_symPower`: the characters are continuous.
 * `TauCeti.SU2.pow_symPowerCharacter_one_mem_characterSpan`: every power of the trace lies in the
@@ -200,7 +200,7 @@ theorem character_symPower_eq_chebyshevU_eval_cos_conjugacyAngle (d : ℕ) (g : 
 /-- **The weight string as a Chebyshev value.** For every angle `θ`, the character of `Symᵈ(ℂ²)`
 at `diag (e^{iθ}, e^{-iθ})`, the sum of the `d + 1` products `e^{ijθ} e^{-i(d-j)θ}`, is the real
 Chebyshev value `U_d(cos θ)`. -/
-theorem sum_exp_mul_exp_neg_eq_chebyshevU (d : ℕ) (θ : ℝ) :
+theorem sum_exp_mul_exp_neg_eq_chebyshevU_eval_cos (d : ℕ) (θ : ℝ) :
     ∑ j : Fin (d + 1), Complex.exp (θ * Complex.I) ^ (j : ℕ) *
         Complex.exp (-(θ * Complex.I)) ^ (d - j) =
       (((Chebyshev.U ℝ d).eval (Real.cos θ) : ℝ) : ℂ) := by

@@ -97,7 +97,7 @@ private lemma sum_primesLE_sum_symPowerSatake (m x : ℕ) :
         (fun p ↦ (((Chebyshev.U ℝ m).eval (Real.cos (E.frobeniusAngle p)) : ℝ) : ℂ)) p := by
     by_cases hp : p ∈ {p | E.HasGoodReductionAt p}
     · simp only [symPowerSatake, Set.indicator_of_mem hp]
-      exact SU2.sum_exp_mul_exp_neg_eq_chebyshevU m (E.frobeniusAngle p)
+      exact SU2.sum_exp_mul_exp_neg_eq_chebyshevU_eval_cos m (E.frobeniusAngle p)
     · simp [symPowerSatake, Set.indicator_of_notMem hp]
   rw [Complex.ofReal_sum]
   refine (sum_subset (f := fun p ↦ ∑ j, E.symPowerSatake m p j) (E.goodReductionPrimes_subset x)
