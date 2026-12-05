@@ -159,13 +159,9 @@ a finite factor, for almost every assignment under the full product measure. -/
 theorem ae_integrable_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
     [IsFiniteMeasure (μ i)] {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
     {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
-    ∀ᵐ x ∂Measure.pi μ, Integrable (fun y ↦ f (update x i y)) (μ i) := by
-  have h := integrable_comp_update_prod μ i hf
-  have hfin : ∫⁻ x, ∫⁻ y, ‖f (update x i y)‖ₑ ∂μ i ∂Measure.pi μ ≠ ∞ := by
-    rw [← lintegral_prod _ h.1.eNorm]
-    exact h.2.ne
-  filter_upwards [h.1.prodMk_left, ae_lt_top' h.1.eNorm.lintegral_prod_right' hfin] with x hx hnorm
-  exact ⟨hx, hnorm⟩
+    ∀ᵐ x ∂Measure.pi μ, Integrable (fun y ↦ f (update x i y)) (μ i) :=
+  (memLp_one_iff_integrable.2 (integrable_comp_update_prod μ i hf)).ae_memLp_prod_right.mono
+    fun _ hx ↦ memLp_one_iff_integrable.1 hx
 
 /-- For an integrable function `T` on a product of σ-finite measures whose `i`-th factor is
 finite, almost every section `y ↦ T (update y i a)` is integrable. -/
