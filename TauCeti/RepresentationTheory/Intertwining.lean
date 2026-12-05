@@ -38,8 +38,6 @@ taking invariants under it.
   onto a subrepresentation that its image fills.
 * `Representation.IntertwiningMap.prodEquiv`: intertwining maps into a product are pairs of
   intertwining maps into the factors.
-* `Representation.IntertwiningMap.trivialEquivLinearMap`: intertwining maps between trivial
-  representations are the linear maps between the underlying modules.
 * `Representation.IntertwiningMap.lcomp`: precomposition with an intertwining map, as an
   intertwining map of the conjugation representations `Representation.linHom`.
 * `Representation.intertwiningDefectAt`: the intertwining defect `σ g ∘ₗ f - f ∘ₗ ρ g` at `g`,
@@ -73,8 +71,6 @@ taking invariants under it.
   with that of the group elements.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
-* `Representation.finrank_intertwiningMap_trivial_self`: the trivial line has a one-dimensional
-  space of endomorphisms.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
 * `Representation.IntertwiningMap.ker_le_ker_of_surjective`: an element acting trivially in a
   representation acts trivially in each of its quotients.
@@ -140,36 +136,6 @@ theorem prodEquiv_symm_apply (f : IntertwiningMap ρ (σ.prod τ)) :
   (rfl)
 
 end prodEquiv
-
-section Trivial
-
-variable (A G V W : Type*) [CommSemiring A] [Monoid G]
-  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
-
-/-- **Every linear map intertwines trivial representations**: the intertwining maps between two
-trivial representations are exactly the linear maps between the underlying modules. -/
-def trivialEquivLinearMap :
-    IntertwiningMap (trivial A G V) (trivial A G W) ≃ₗ[A] (V →ₗ[A] W) where
-  toFun f := f.toLinearMap
-  invFun l := ⟨l, fun _ ↦ by ext; simp⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-variable {A G V W}
-
-@[simp]
-theorem trivialEquivLinearMap_apply (f : IntertwiningMap (trivial A G V) (trivial A G W)) :
-    trivialEquivLinearMap A G V W f = f.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem trivialEquivLinearMap_symm_apply_apply (l : V →ₗ[A] W) (v : V) :
-    (trivialEquivLinearMap A G V W).symm l v = l v :=
-  (rfl)
-
-end Trivial
 
 /-- **Evaluation of the `k[G]`-linear map attached to an intertwining map.** The map
 `Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f` is `f` itself on the underlying
@@ -376,14 +342,6 @@ theorem mul_mul_inv_eq_smul_of_mul_eq_smul_mul {ρ : Representation K G V} {f : 
   simp [h, mul_assoc, ← map_mul]
 
 end Conjugation
-
-/-- The trivial line has a one-dimensional space of endomorphisms: every linear map of `k`
-intertwines the trivial representation. -/
-theorem finrank_intertwiningMap_trivial_self {k G : Type*} [CommSemiring k]
-    [StrongRankCondition k] [Monoid G] :
-    Module.finrank k (IntertwiningMap (trivial k G k) (trivial k G k)) = 1 := by
-  rw [((IntertwiningMap.trivialEquivLinearMap k G k k).trans
-    (LinearMap.ringLmapEquivSelf k k k)).finrank_eq, Module.finrank_self]
 
 end Representation
 

@@ -21,11 +21,11 @@ splits `G`. At `p = 2` the `p'`-exponent of `S₃` is `e' = 3`, but `𝔽₂`, w
 primitive cube root of unity, already splits `S₃`: its simple modules are the trivial line and the
 two-dimensional standard representation
 (`Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_perm_fin_three`), and both have
-only scalar endomorphisms (`Representation.finrank_intertwiningMap_trivial_self` and
+only scalar endomorphisms (`FDRep.finrank_end_eq_one_of_finrank_eq_one` and
 `TauCeti.finrank_intertwiningMap_standardRepresentation_fin_three`). So the root-of-unity
 hypothesis of that theorem is sufficient, not necessary.
 
-* `TauCeti.Examples.SymmetricThreeSplit.scalarSchur_perm_fin_three`: over every field of
+* `TauCeti.Examples.SymmetricThreeSplit.finrank_end_eq_one_perm_fin_three`: over every field of
   characteristic `2`, every simple finite-dimensional representation of `S₃` has a
   one-dimensional endomorphism space.
 -/
@@ -41,14 +41,15 @@ variable {k : Type} [Field k]
 /-- **Every field of characteristic `2` splits `S₃`**: every simple finite-dimensional
 representation of `S₃` over it has a one-dimensional endomorphism space, although the field need
 not contain a primitive cube root of unity (for instance `𝔽₂`). -/
-theorem scalarSchur_perm_fin_three [CharP k 2] (V : FDRep k (Equiv.Perm (Fin 3))) [Simple V] :
-    Module.finrank k (V ⟶ V) = 1 := by
+theorem finrank_end_eq_one_perm_fin_three [CharP k 2] (V : FDRep k (Equiv.Perm (Fin 3)))
+    [Simple V] : Module.finrank k (V ⟶ V) = 1 := by
   have hirr : Representation.IsIrreducible V.ρ := (FDRep.simple_iff_isIrreducible V).1 inferInstance
-  rw [FDRep.finrank_end_eq_finrank_moduleEnd,
-    ← (IntertwiningMap.equivAlgEnd V.ρ).toLinearEquiv.finrank_eq]
   rcases hirr.nonempty_equiv_trivial_or_standard_perm_fin_three with ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
-  · rw [(Equiv.intertwiningMapCongr e e).finrank_eq, finrank_intertwiningMap_trivial_self]
-  · rw [(Equiv.intertwiningMapCongr e e).finrank_eq,
+  · exact V.finrank_end_eq_one_of_finrank_eq_one
+      (e.toLinearEquiv.finrank_eq.trans (Module.finrank_self k))
+  · rw [FDRep.finrank_end_eq_finrank_moduleEnd,
+      ← (IntertwiningMap.equivAlgEnd V.ρ).toLinearEquiv.finrank_eq,
+      (Equiv.intertwiningMapCongr e e).finrank_eq,
       finrank_intertwiningMap_standardRepresentation_fin_three]
 
 end TauCeti.Examples.SymmetricThreeSplit
