@@ -56,10 +56,10 @@ the lifting properties give continuation cocycles in both directions
 (`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`), with homotopies joining both composites
 to the identity: the cocycles are homologous, compatibly with `ε` and `ε'`
 (`TauCeti.exists_rowFiniteHomologous_homotopy`).
-So when the generators of the two resolutions share a universe (one can be relabelled into a
-higher universe with `TauCeti.RowFiniteHomologous.reindex`), for every DG right module `M` the
-twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are homotopy equivalent
-(`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
+So when the generators of the two resolutions share a universe (both can be relabelled along
+`Equiv.ulift.symm` into `Type (max uP uQ)` with `TauCeti.RowFiniteHomologous.reindex`), for
+every DG right module `M` the twisted complexes `M ⊗_A K_{mP}` and `M ⊗_A K_{mQ}` are homotopy
+equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`), which is the independence of
 the derived tensor product `M ⊗^L_A N` from the semi-free resolution used to compute it. In
 particular a continuation cocycle which is a quasi-isomorphism is itself a homotopy equivalence
 (`TauCeti.RowFiniteContinuationCocycle.exists_rowFiniteHomologous_ν_eq`).
@@ -431,7 +431,8 @@ variable {Q : Type uQ} {indQ : Q → ℤ} {mQ : RowFiniteTwistingCocycle 𝒜 d 
 `ε' : K_{mQ} → N` be chain maps from two semi-free row-finite twisted modules, with well-founded
 row relations, to the same DG left module, whose relative cycles are relative
 boundaries. Then `mP` and `mQ` are homologous. When `P` and `Q` lie in one universe (otherwise
-relabel one of them first with `TauCeti.RowFiniteHomologous.reindex`), their twisted complexes
+first relabel both along `Equiv.ulift.symm` into `Type (max uP uQ)` with
+`TauCeti.RowFiniteHomologous.reindex`), their twisted complexes
 with coefficients in any DG right module are therefore homotopy equivalent
 (`TauCeti.RowFiniteHomologous.homotopyEquiv`). The homology is compatible with the resolutions: a
 homotopy `k`, of degree `-1` and given on the generators, joins `ε' ∘ ν` to `ε`, where `ν` is

@@ -31,8 +31,9 @@ For a CW complex, Brown's construction gives a model with one generator for each
 made to build it: any two Brown models of the same space at the same point, for instance those of
 two CW structures or of two choices of paths to the cells, are homologous
 (`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`), even when their generators live in
-different universes. When the generators share a universe (after relabelling one model along
-`Equiv.ulift` with `TauCeti.RowFiniteHomologous.reindex` if needed), their twisted complexes with
+different universes. When the generators share a universe (after relabelling both models along
+`Equiv.ulift.symm` into the larger of the two universes with
+`TauCeti.RowFiniteHomologous.reindex` if needed), their twisted complexes with
 coefficients in every DG right module are therefore homotopy equivalent. The homology is
 compatible with the comparisons with `C_*(P_b B; R)`, up to a specified homotopy. A Brown model
 can be moved to any other phantom parameter `H` of the chains on the path space
@@ -185,7 +186,8 @@ theorem changePhantom_comparison {H' : Type uH'} (M : BrownModel B b H' R P ind)
 /-- **Brown models are unique up to homotopy.** Two Brown models `M` and `M'` of the chains on the
 based path space, with generators in any two universes, are homologous: there are continuation
 cocycles in both directions whose composites are homotopic to the identities. When the generators
-share a universe (otherwise relabel one model first with `TauCeti.RowFiniteHomologous.reindex`),
+share a universe (otherwise first relabel both models along `Equiv.ulift.symm` into
+`Type (max uP uQ)` with `TauCeti.RowFiniteHomologous.reindex`),
 the twisted complexes of `M` and `M'` with coefficients in every DG right module are therefore
 homotopy equivalent (`TauCeti.RowFiniteHomologous.homotopyEquiv`). The continuation cocycle `ν`
 from `M` to `M'` is compatible with the comparisons: a homotopy `k`, of degree `-1` and given on

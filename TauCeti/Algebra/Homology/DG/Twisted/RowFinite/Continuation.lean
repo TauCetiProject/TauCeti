@@ -232,6 +232,7 @@ theorem ofMapDomain_ν (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
   (rfl)
 
 /-- The continuation cocycle of a relabelling acts on vectors by relabelling them. -/
+@[simp]
 theorem linearCombination_ofMapDomain_ν (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
     (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (hA : IsDGAlgebra 𝒜 d) (f : P →₀ A) :
     Finsupp.linearCombination A (ofMapDomain e hind hm hA).ν f = Finsupp.mapDomain e f :=
@@ -246,6 +247,7 @@ theorem ofMapDomain_id (hind : ∀ x, indP (id x) = indP x)
   simp
 
 /-- The composite of two relabellings is the relabelling along the composite map. -/
+@[simp]
 theorem ofMapDomain_comp (e : P → Q) (hind : ∀ x, indQ (e x) = indP x)
     (hm : ∀ x, mQ.m (e x) = Finsupp.mapDomain e (mP.m x)) (e' : Q → S)
     (hind' : ∀ y, indS (e' y) = indQ y) (hm' : ∀ y, mS.m (e' y) = Finsupp.mapDomain e' (mQ.m y))

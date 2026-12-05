@@ -27,8 +27,8 @@ several choices compose. The generators of two homologous cocycles may live in d
 universes, and relabelling the generators along an equivalence gives a homologous cocycle
 (`TauCeti.RowFiniteHomologous.reindex`). Since the coefficient complexes of cocycles with
 generators in different universes lie in different categories, the homotopy equivalence itself is
-stated for generators in one universe; relabelling along `Equiv.ulift` moves a cocycle into a
-common universe first.
+stated for generators in one universe; relabelling both cocycles along `Equiv.ulift.symm` moves
+generators in `Type uP` and `Type uQ` into the common universe `Type (max uP uQ)` first.
 
 ## Main definitions
 
