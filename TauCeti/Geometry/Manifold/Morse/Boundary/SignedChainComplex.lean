@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.GradedIntegral
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.ModuleCat.Finrank
 

@@ -859,11 +859,11 @@ private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : 
     rw [h1, indicator_of_notMem fun hxΩ => hxH ((hmem x (hBR hxB)).1 hxΩ)]
   · have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hBΩ
       (memLp_energyIntegrand_zero_zero_of_norm_le hLam (by rwa [hB, coe_ball_inf])
-        fun x hx => hbd x hx.1 hx.2) (f := 0) (fun φ => by rw [hu φ]; simp)
-      (by rwa [hB, coe_ball_inf] : MemLp G 2 _) MemLp.zero v
+        fun x hx => hbd x hx.1 hx.2) (G := G) (f := 0) (fun φ => by rw [hu φ]; simp) (c := 0)
+      (by simpa only [sub_zero] using (by rwa [hB, coe_ball_inf] : MemLp G 2 _)) MemLp.zero v
     rw [hwu, h]
-    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, inner_neg_left, integral_neg,
-      neg_neg]
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, sub_zero, inner_neg_left,
+      integral_neg, neg_neg]
     simp only [Opens.coe_inf]
   · filter_upwards [W1p.gradient_restrictL_ae inf_le_left w, W1p.gradient_restrictL_ae hBΩ u]
       with x h1 h2

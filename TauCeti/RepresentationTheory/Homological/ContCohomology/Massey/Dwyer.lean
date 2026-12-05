@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Monoid.Defs
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Center
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.CornerExtension
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.DefiningSystem
 import TauCeti.Data.Fin.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -34,7 +34,10 @@ only the corner, this gives Dwyer's criteria:
 The two directions of the first criterion are the homomorphism
 `TauCeti.ContCohomology.DefiningSystem.toQuotientLift` attached to a defining system, characterized
 by `TauCeti.ContCohomology.DefiningSystem.mk_eq_toQuotientLift_iff`, and the defining system
-`TauCeti.ContCohomology.DefiningSystem.ofLift` formed by the entries of a lift. The lift of the
+`TauCeti.ContCohomology.DefiningSystem.ofLift` formed by the entries of a lift. The value of a
+defining system is minus the pullback along `toQuotientLift` of the factor set of the corner
+extension `1 → R → Uₙ₊₁(R) → Uₙ₊₁(R) / Z → 1`
+(`TauCeti.ContCohomology.DefiningSystem.value_eq_neg_toAdd_cornerFactorSet`). The lift of the
 second criterion is the homomorphism `TauCeti.ContCohomology.DefiningSystem.toLift` attached to a
 defining system and a primitive of its value, whose corner entry is the primitive.
 
@@ -85,13 +88,6 @@ private theorem isUpperUnitriangular_liftEntries (D : DefiningSystem Γ R n χ) 
   refine ⟨fun i j hji ↦ ?_, fun i ↦ by simp [liftEntries]⟩
   have hc : ¬ (i = 0 ∧ j = Fin.last n) := fun h ↦ absurd hji (by rw [h.1]; exact Fin.not_lt_zero j)
   rw [liftEntries_apply_of_ne D c g hji.ne' hc, D.entry_eq_zero i j (Or.inl hji.le), Pi.zero_apply]
-
-/-- The indices strictly between `i` and `j` pair with neither `i` nor `j` to form the corner. -/
-private theorem not_corner_of_mem_Ioo {i j k : Fin (n + 1)} (hk : k ∈ Finset.Ioo i j) :
-    ¬ (i = 0 ∧ k = Fin.last n) ∧ ¬ (k = 0 ∧ j = Fin.last n) := by
-  rw [Finset.mem_Ioo] at hk
-  exact ⟨fun h ↦ absurd hk.2 (by rw [h.2]; exact not_lt.2 (Fin.le_last j)),
-    fun h ↦ absurd hk.1 (by rw [h.1]; exact Fin.not_lt_zero i)⟩
 
 /-- An entry strictly above the diagonal of a product of two matrices `liftEntries`: by the
 defining equations it is the entry at the product away from the corner, while at the corner it is
@@ -252,6 +248,22 @@ theorem DefiningSystem.mk_eq_toQuotientLift_iff (D : DefiningSystem Γ R n χ) (
   rw [toQuotientLift_apply, mk_eq_mk_iff]
   refine forall₄_congr fun i j hij hc ↦ ?_
   rw [coe_liftMatrix, liftEntries_apply_of_ne D 0 g hij.ne hc]
+
+/-- **The value of a defining system is minus the pulled-back corner factor set**
+(Harpaz–Wittenberg, Proposition 2.2): at `(g, h)` it is the negative of the factor set
+`TauCeti.UpperUnitriangularGroup.cornerFactorSet` of the corner extension of `Uₙ₊₁(R) / Z` at the
+classes `D.toQuotientLift g` and `D.toQuotientLift h`. -/
+theorem DefiningSystem.value_eq_neg_toAdd_cornerFactorSet [NeZero n] (D : DefiningSystem Γ R n χ)
+    (g h : Γ) :
+    D.value (g, h) = -(cornerFactorSet (D.toQuotientLift g, D.toQuotientLift h)).toAdd := by
+  rw [toQuotientLift_apply, toQuotientLift_apply, cornerFactorSet_mk, toAdd_ofAdd,
+    DefiningSystem.value_apply, neg_inj]
+  -- The intermediate entries are never at the corner.
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  obtain ⟨h1, h2⟩ := not_corner_of_mem_Ioo hm
+  rw [Finset.mem_Ioo] at hm
+  rw [coe_liftMatrix, coe_liftMatrix, liftEntries_apply_of_ne D 0 g hm.1.ne h1,
+    liftEntries_apply_of_ne D 0 h hm.2.ne h2]
 
 /-- For a discrete `R`, the homomorphism `D.toQuotientLift` is continuous: its kernel is open. -/
 theorem DefiningSystem.isOpen_ker_toQuotientLift [DiscreteTopology R]

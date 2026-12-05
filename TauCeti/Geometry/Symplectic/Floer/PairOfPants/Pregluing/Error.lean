@@ -54,7 +54,7 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   constant times `e^{-κ R}`.
 * **Changing variables.** The function `λ F(w_R) ∘ φ'_q` on the strip, supported in the neck of
   area `2`, has `L²` norm at most `2 (1 + M) C e^{-κ R}`, and reading it back on `S` divided by
-  `λ` preserves the `L²` norm (`TauCeti.Floer.eLpNorm_inv_smul_comp_endBandCoord`,
+  `λ` preserves the `L²` norm (`TauCeti.ConformalBandChart.eLpNorm_inv_smul_comp_bandCoord`,
   `TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
 
 ## References
@@ -332,9 +332,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le (ω : Sy
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH'.of_le (by norm_num)) hx
   -- On the part `s > 0` of the positive end chart, `u ∘ φ'_q` is `C¹`.
   have hU (ζ : ℝ × ℝ) (hζ : 0 < ζ.1) : ContDiffAt ℝ 1 (u ∘ positiveEndChart q) ζ :=
-    (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
-      (positiveEndChart_mem_thricePuncturedSphereReal hζ))).comp ζ
-        (contDiff_positiveEndChart q 1).contDiffAt
+    (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
+      (contDiff_positiveEndChart q 1).contDiffAt
   -- Beyond the height `max R₁ 2` the end of `u` solves the Floer equation of the end data.
   have hUF : ∀ ζ ∈ Ioi (max R₁ 2) ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2)
       (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) ζ = 0 :=

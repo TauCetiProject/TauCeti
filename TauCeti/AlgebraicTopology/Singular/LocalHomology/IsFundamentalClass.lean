@@ -88,6 +88,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
   class of a compact oriented manifold is a fundamental class.
+* `TauCeti.HomologicalOrientation.isFundamentalClass_intFundamentalClass`: so is the same class
+  read with chain coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_zsmul_fundamentalClass_iff`: on a nonempty
   compact oriented manifold, `c • [M]` is a fundamental class exactly when `c = ±1`. In
   particular `2 • [M]` is not (`not_isFundamentalClass_two_zsmul_fundamentalClass`); for `M` the
@@ -578,6 +580,14 @@ theorem isFundamentalClass_fundamentalClass : IsFundamentalClass (o.fundamentalC
   (isFundamentalClass_iff_forall_isLocalOrientation _).2 fun x ↦ by
     rw [o.singularHomologyToLocalHomology_fundamentalClass hn x]
     exact (o x).property
+
+/-- **The fundamental class with chain coefficients `ℤ` is a fundamental class**: it is the image
+of the fundamental class under the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+theorem isFundamentalClass_intFundamentalClass :
+    IsFundamentalClass (M := M) (N := ModuleCat.of ℤ ℤ) (o.intFundamentalClass hn) := by
+  rw [intFundamentalClass_def]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
+    (o.isFundamentalClass_fundamentalClass hn)
 
 /-- **Multiples of the fundamental class.** On a nonempty compact oriented manifold, `c • [M]` is
 a fundamental class exactly when `c` is a unit, that is `c = ±1`. -/

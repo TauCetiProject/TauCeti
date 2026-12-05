@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.Poincare.WholeSpace
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.MeasureTheory.Function.Lp.Norm

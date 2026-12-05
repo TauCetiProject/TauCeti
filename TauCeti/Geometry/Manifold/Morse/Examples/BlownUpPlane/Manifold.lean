@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.FixedPoints
 import TauCeti.Geometry.Manifold.Projectivization.Map
@@ -67,7 +68,8 @@ with image `E` (`TauCeti.isClosedEmbedding_blownUpPlaneExceptionalSphereEmbeddin
 * `TauCeti.projectiveBlownUpPlaneChartedSpace` (the instance
   `TauCeti.instChartedSpaceProjectiveBlownUpPlane`) and
   `TauCeti.instIsManifoldProjectiveBlownUpPlane`: the analytic structure of `B`, which is also a
-  compact space.
+  compact space. `TauCeti.instIsManifoldRealProjectiveBlownUpPlane` is the underlying real-analytic
+  structure.
 * `TauCeti.isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane`: `B` is an embedded complex
   submanifold of `ℂP² × ℂP¹`.
 * `TauCeti.coe_chartAt_blownUpPlaneLowerPole_symm` and its three analogues: the charts of `B` at
@@ -425,6 +427,12 @@ so it is a `C^r` manifold over `ℂ` for every `r`, including `ω`. -/
 instance instIsManifoldProjectiveBlownUpPlane (r : ℕ∞ω) :
     IsManifold 𝓘(ℂ, ℂ × ℂ) r projectiveBlownUpPlane :=
   isManifold_linearSliceChartedSpace _ _ (hsmooth_chartOf r) (hinv_chartOf r) _
+
+/-- **The underlying real manifold of the blown-up plane.** With the same charts, `B` is a real
+`C^r` manifold modelled on `ℂ × ℂ` for every `r`, real-analytic for `r = ω`. -/
+instance instIsManifoldRealProjectiveBlownUpPlane (r : ℕ∞ω) :
+    IsManifold 𝓘(ℝ, ℂ × ℂ) r projectiveBlownUpPlane :=
+  (instIsManifoldProjectiveBlownUpPlane r).restrictScalars ℝ
 
 instance instCompactSpaceProjectiveBlownUpPlane : CompactSpace projectiveBlownUpPlane :=
   isCompact_iff_compactSpace.1 isCompact_projectiveBlownUpPlane

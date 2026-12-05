@@ -12,6 +12,7 @@ public import TauCeti.Probability.Kernel.Invariance
 public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Dynamics.Ergodic.Action.Map
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
@@ -46,6 +47,10 @@ set `TauCeti.MeasureTheory.invariantMeasuresOfMeasureUnivEq` of invariant probab
 An invariant measure on all configurations that is carried by `X` pulls back to an invariant
 measure on `X` of the same mass
 (`TauCeti.Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq`).
+The kernels of the specifications built from finite-volume laws `ν ω` on the configurations are
+their pull-backs `ω ↦ (ν ω).comap Subtype.val` to a measurable subshift
+(`TauCeti.Subshift.comapValKernel`). Such a kernel is proper as soon as each `ν ω` is carried by
+the configurations equal to `ω` off `Λ` (`TauCeti.Subshift.isProper_comapValKernel`).
 For an equivariant specification the action of `Γ` preserves the Gibbs measures
 (`TauCeti.Specification.IsGibbs.map_smul`).
 A specification is quasilocal (`TauCeti.Specification.IsQuasilocal`) when the mass
@@ -90,6 +95,73 @@ theorem Subshift.comap_val_mem_invariantMeasuresOfMeasureUnivEq [OpensMeasurable
     exact hinv
   · rw [hemb.comap_apply, image_univ, Subtype.range_coe_subtype, ← huniv]
     exact measure_congr (ae_eq_univ.2 (ae_iff.1 hX))
+
+namespace Subshift
+
+variable {X : Subshift Γ I S}
+
+variable (X) in
+/-- The kernel on a measurable subshift `X` that pulls a family `ν ω` of measures on the
+configurations back to `X`, `ω ↦ (ν ω).comap Subtype.val`, built with `Kernel.comapRight`. It is
+measurable for the exterior σ-algebra of `Λ` as soon as each mass `ν ω (A)` of a measurable set
+is. The kernels of the specifications built from finite-volume laws are of this form. -/
+noncomputable def comapValKernel (hX : MeasurableSet (X : Set (I → S))) (Λ : Set I)
+    (ν : (I → S) → Measure (I → S))
+    (hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A) :
+    Kernel[X.exterior Λ] X X :=
+  Kernel.comapRight (@Kernel.mk _ _ (X.exterior Λ) _ (fun ω ↦ ν ω.val) <|
+    Measure.measurable_of_measurable_coe (mβ := X.exterior Λ) _ hν) (.subtypeVal hX)
+
+variable {hX : MeasurableSet (X : Set (I → S))} {Λ : Set I} {ν : (I → S) → Measure (I → S)}
+  {hν : ∀ ⦃A : Set (I → S)⦄, MeasurableSet A → Measurable[X.exterior Λ] fun ω : X ↦ ν ω.val A}
+
+/-- The measure `X.comapValKernel hX Λ ν hν ω` is the pull-back of `ν ω` to `X`. -/
+theorem comapValKernel_apply_eq_comap (ω : X) :
+    X.comapValKernel hX Λ ν hν ω = (ν ω.val).comap Subtype.val :=
+  (rfl)
+
+/-- The kernel `X.comapValKernel hX Λ ν hν` gives a set `C ⊆ X` the `ν ω`-mass of its image. -/
+@[simp]
+theorem comapValKernel_apply (ω : X) (C : Set X) :
+    X.comapValKernel hX Λ ν hν ω C = ν ω.val (Subtype.val '' C) :=
+  (MeasurableEmbedding.subtypeVal hX).comap_apply _ _
+
+/-- If `ν ω` is carried by `X`, pushing the measure `X.comapValKernel hX Λ ν hν ω` forward along
+the inclusion of `X` into the configurations gives `ν ω` back. -/
+theorem map_val_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) :
+    (X.comapValKernel hX Λ ν hν ω).map Subtype.val = ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [comapValKernel_apply_eq_comap, hemb.map_comap, Subtype.range_coe,
+    Measure.restrict_eq_self_of_ae_mem hω]
+
+/-- If `ν ω` is carried by `X`, integrating against `X.comapValKernel hX Λ ν hν ω` is integrating
+against `ν ω`. -/
+theorem lintegral_comapValKernel {ω : X} (hω : ∀ᵐ x ∂ν ω.val, x ∈ X) (f : (I → S) → ℝ≥0∞) :
+    ∫⁻ x, f x.val ∂X.comapValKernel hX Λ ν hν ω = ∫⁻ x, f x ∂ν ω.val := by
+  have hemb : MeasurableEmbedding (Subtype.val : X → I → S) := .subtypeVal hX
+  rw [← map_val_comapValKernel (hX := hX) (hν := hν) hω, hemb.lintegral_map]
+
+/-- **Properness of a pulled-back kernel.** If each `ν ω` is carried by the configurations equal to
+`ω` off `Λ`, the kernel `X.comapValKernel hX Λ ν hν` is proper: an exterior event of `Λ` holds
+`ν ω`-almost surely when it holds for `ω`, and fails `ν ω`-almost surely otherwise. -/
+theorem isProper_comapValKernel (h : ∀ ω : X, ν ω.val {x | ∀ i ∉ Λ, x i = ω.val i}ᶜ = 0) :
+    (X.comapValKernel hX Λ ν hν).IsProper := by
+  refine (Kernel.isProper_iff_inter_eq_indicator_mul (X.exterior_le Λ)).2 fun A _ B hB ω ↦ ?_
+  rw [exterior_def, MeasurableSpace.measurableSet_comap] at hB
+  obtain ⟨B, hB, rfl⟩ := hB
+  have hdep := hB.dependsOn_of_cylinderEvents
+  have hmem {x : I → S} (hx : ∀ i ∉ Λ, x i = ω.val i) : (x ∈ B) = (ω.val ∈ B) :=
+    hdep fun i hi ↦ hx i hi
+  rw [comapValKernel_apply, comapValKernel_apply, image_inter_preimage]
+  by_cases hωB : ω.val ∈ B
+  · rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
+    have hsub : {x : I → S | ∀ i ∉ Λ, x i = ω.val i} ⊆ B := fun x hx ↦ hmem hx ▸ hωB
+    exact measure_inter_conull (measure_mono_null (compl_subset_compl.2 hsub) (h ω))
+  · rw [indicator_of_notMem (mt mem_preimage.1 hωB), zero_mul]
+    have hsub : B ⊆ {x : I → S | ∀ i ∉ Λ, x i = ω.val i}ᶜ := fun x hxB hx ↦ hωB (hmem hx ▸ hxB)
+    exact measure_mono_null (inter_subset_right.trans hsub) (h ω)
+
+end Subshift
 
 /-- A specification on a subshift `X`: a family, indexed by the finite sets `Λ`, of Markov kernels
 `γ_Λ` measurable for the exterior σ-algebra `𝓕_{Λᶜ}` on the source, each proper, and consistent:

@@ -5,318 +5,286 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Ring.Action.ConjAct
-public import Mathlib.GroupTheory.QuotientGroup.Basic
-public import TauCeti.Algebra.Module.Submodule.GroupAction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
-import TauCeti.Algebra.Group.Submonoid.Units
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.Basic.Real.Star
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RepresentationTheory.Subrepresentation
+public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
-# The orthogonal centralizer and normalizer of a subspace of matrices
+# The orthogonal centralizer and normalizer of a space of matrices
 
-Let `G` be a subgroup of `GL m 𝕜` over a field `𝕜`, let `K = G ∩ O(m)` be its orthogonal part,
-the elements `k` with `kᵀ k = 1`, and let `𝔞` be a subspace of `Matrix m m 𝕜`. This file defines
+Let `G` be a subgroup of `GL m ℝ` and `K = G ⊓ unitarySubgroup (GL m ℝ)` its orthogonal part, the
+fixed group of the Cartan involution `g ↦ (gᵀ)⁻¹`. For a space `𝔞` of real matrices, typically a
+maximal abelian subspace of the symmetric part of the Lie algebra of `G`, this file defines
 
-* the **orthogonal centralizer** `Z_K(𝔞) = G.orthogonalCentralizer 𝔞`, the elements of `K`
-  commuting with every element of `𝔞`, and
-* the **orthogonal normalizer** `N_K(𝔞) = G.orthogonalNormalizer 𝔞`, the elements `k` of `K` with
-  `k 𝔞 kᵀ = 𝔞`.
+* `Subgroup.orthogonalCentralizer G s`, the group `M = Z_K(s)` of the `k ∈ K` commuting with every
+  matrix of a set `s`;
+* `Subgroup.orthogonalNormalizer G 𝔞`, the group `N_K(𝔞)` of the `k ∈ K` with
+  `k * 𝔞 * kᵀ = 𝔞`.
 
-For a closed subgroup `G` of `GL m ℝ` stable under transposition, with Cartan involution
-`g ↦ (gᵀ)⁻¹` whose fixed group is `K`, and a maximal abelian subspace `𝔞` of the symmetric part of
-its Lie algebra, these are Knapp's groups `M = Z_K(𝔞)` and `M' = N_K(𝔞)`, and `N_K(𝔞) / Z_K(𝔞)` is
-the restricted Weyl group `W(G, A)`: `M` is the group from which the minimal parabolic subgroup
-`P = M A N` is built, and `N_K(𝔞)` supplies the representatives of the Bruhat cells `P k P`. The
-definitions here need neither maximality of `𝔞` nor any property of `G`.
+Both are written through Mathlib's conjugation action of `GL m ℝ` on matrices
+(`ConjAct.toConjAct k • H = k * H * k⁻¹`), as a fixing subgroup and as the stabilizer of `𝔞`
+under the induced pointwise action on subspaces; for `k ∈ K`, `k⁻¹ = kᵀ`.
 
-Since `𝔞` is finite-dimensional, an orthogonal `k` with `k H kᵀ ∈ 𝔞` for every `H ∈ 𝔞` already
-satisfies `k 𝔞 kᵀ = 𝔞` (`Subgroup.mem_orthogonalNormalizer_iff`), so the normalizer is defined as
-the stabilizer of `𝔞` under the conjugation action `ConjAct (GL m 𝕜)` and is a subgroup. Each
-`k ∈ N_K(𝔞)` acts on `𝔞` by the linear automorphism `H ↦ k H kᵀ`
-(`Subgroup.orthogonalNormalizerConj`), with kernel `Z_K(𝔞)`; hence `Z_K(𝔞)` is normal in
-`N_K(𝔞)` and the quotient `N_K(𝔞) / Z_K(𝔞)` acts faithfully on `𝔞`
-(`Subgroup.orthogonalNormalizerQuotientConj_injective`). For `𝔞 = 0` both groups are `K`. The
-centralizer needs no division, and is defined over any commutative semiring. Over
-`ℝ`, when `G` is closed, both groups are compact, being closed in the compact group `O(m)`.
+The point of the normalizer is that a one-sided condition suffices: an orthogonal `k` with
+`k * H * kᵀ ∈ 𝔞` for every `H ∈ 𝔞` already normalizes `𝔞`
+(`Subgroup.mem_orthogonalNormalizer`), because `H ↦ k * H * kᵀ` is injective and `𝔞` is
+finite-dimensional. So `N_K(𝔞)` acts on `𝔞` by the linear automorphisms `H ↦ k * H * kᵀ`
+(`Subgroup.orthogonalNormalizerRepresentation`). The kernel of this action is `M`
+(`Subgroup.ker_orthogonalNormalizerRepresentation`), so `M` is normal in `N_K(𝔞)` and the
+quotient `N_K(𝔞) / M` acts faithfully on `𝔞` (`Subgroup.orthogonalWeylRepresentation_injective`).
+When `G` is a closed self-adjoint linear group with finitely many components and `𝔞` is maximal
+abelian in the symmetric part of its Lie algebra, this quotient is Knapp's `W(G, A)`; that
+identification is not proved here. When `G` is closed both groups are compact, being closed in
+the compact orthogonal group.
 
-For `G = GL n ℝ` and the diagonal matrices, the same groups defined through the positive
-diagonal group instead of its Lie algebra are `TauCeti.unitaryCentralizerPosDiagonal` and
-`TauCeti.unitaryNormalizerPosDiagonal`, whose quotient is the symmetric group.
+For example, for `G = GL₂(ℝ)` and diagonal `𝔞`, `M` is the four diagonal sign matrices and
+`N_K(𝔞)` the eight signed permutation matrices; for `G = SL₂(ℝ)` and `𝔞 = ℝ • diag(1, -1)`,
+`M = {±1}` and `N_K(𝔞)` adds the two rotations through `±π/2`, which act on `𝔞` by `-1`. For
+`𝔞 = 0`, `M = N_K(𝔞) = K`. The case of `GL n` with the positive diagonal subgroup in place of `𝔞`
+is `TauCeti.unitaryNormalizerPosDiagonal`.
 
 ## Main definitions
 
-* `Subgroup.orthogonalCentralizer`: the orthogonal centralizer `Z_K(𝔞)`.
-* `Subgroup.orthogonalNormalizer`: the orthogonal normalizer `N_K(𝔞)`.
-* `Subgroup.orthogonalNormalizerConj`: the action `k ↦ (H ↦ k H kᵀ)` of `N_K(𝔞)` on `𝔞`.
-* `Subgroup.orthogonalNormalizerQuotientConj`: the induced action of `N_K(𝔞) / Z_K(𝔞)` on `𝔞`.
+* `Subgroup.orthogonalCentralizer`, `Subgroup.orthogonalNormalizer`: `M = Z_K(s)` and `N_K(𝔞)`.
+* `Subgroup.orthogonalNormalizerRepresentation`: the action of `N_K(𝔞)` on `𝔞`.
+* `Subgroup.orthogonalWeylRepresentation`: the induced faithful action of `N_K(𝔞) / M` on `𝔞`.
 
 ## Main results
 
-* `Subgroup.mem_orthogonalCentralizer_iff`, `Subgroup.mem_orthogonalNormalizer_iff`: the
-  membership criteria.
-* `Subgroup.ker_orthogonalNormalizerConj`: the kernel of the action on `𝔞` is `Z_K(𝔞)`; so
-  `Z_K(𝔞)` is normal in `N_K(𝔞)`.
-* `Subgroup.orthogonalNormalizerQuotientConj_injective`: `N_K(𝔞) / Z_K(𝔞)` acts faithfully
-  on `𝔞`.
-* `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`: over `ℝ`
-  both groups are compact when `G` is closed.
+* `Subgroup.mem_orthogonalCentralizer`, `Subgroup.mem_orthogonalNormalizer`: membership in terms of
+  commuting matrices and of `k * H * kᵀ ∈ 𝔞`.
+* `Subgroup.smul_eq_of_mem_orthogonalNormalizer`: an element of `N_K(𝔞)` carries `𝔞` onto itself.
+* `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
+* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
+* `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
+* `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
+  `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
+  closedness and compactness for closed `G`.
 
 ## References
 
-* A. W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics 140,
-  Birkhäuser, 2002, Chapter VI, Section 5 (the groups `M = Z_K(𝔞)`, `M' = N_K(𝔞)` and the Weyl
-  group `W(G, A) = M' / M`), and Chapter VII, Section 2 (the same groups for reductive groups).
+* Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
+  140, Birkhäuser, 2002, Chapter VI, Section 5 (the groups `M = Z_K(𝔞)`, `M' = N_K(𝔞)` and
+  `W(G, A) = M' / M`), and Chapter VII, Section 2.
 -/
 
 public section
 
-open Matrix Pointwise TauCeti
+noncomputable section
+
+open Matrix Pointwise
 
 namespace Subgroup
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-section CommSemiring
+/-- **The orthogonal centralizer** `M = Z_K(s)` of a set `s` of matrices in a subgroup `G` of
+`GL m ℝ`: the elements `k` of `G` with `kᵀ * k = 1` that commute with every matrix of `s`
+(`Subgroup.mem_orthogonalCentralizer`). -/
+def orthogonalCentralizer (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m ℝ)) : Subgroup (GL m ℝ) :=
+  G ⊓ unitarySubgroup (GL m ℝ) ⊓
+    (fixingSubgroup (ConjAct (GL m ℝ)) s).comap ConjAct.toConjAct.toMonoidHom
 
-variable {R : Type*} [CommSemiring R]
+/-- **The orthogonal normalizer** `N_K(𝔞)` of a space `𝔞` of matrices in a subgroup `G` of
+`GL m ℝ`: the elements `k` of `G` with `kᵀ * k = 1` and `k * 𝔞 * kᵀ = 𝔞`. By finite dimension
+the inclusion `k * 𝔞 * kᵀ ⊆ 𝔞` suffices (`Subgroup.mem_orthogonalNormalizer`). -/
+def orthogonalNormalizer (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    Subgroup (GL m ℝ) :=
+  G ⊓ unitarySubgroup (GL m ℝ) ⊓
+    (MulAction.stabilizer (ConjAct (GL m ℝ)) 𝔞).comap ConjAct.toConjAct.toMonoidHom
 
-variable (G : Subgroup (GL m R)) (𝔞 : Submodule R (Matrix m m R)) in
-/-- The **orthogonal centralizer** `Z_K(𝔞)` of a subspace `𝔞` of matrices in a subgroup `G` of
-`GL m R`: the elements `k` of `G` with `kᵀ k = 1` commuting with every element of `𝔞`. -/
-def orthogonalCentralizer : Subgroup (GL m R) :=
-  G ⊓ GLOrthogonal m R ⊓ (Submonoid.centralizer (𝔞 : Set (Matrix m m R))).units
+variable {G : Subgroup (GL m ℝ)} {s : Set (Matrix m m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)}
+  {k : GL m ℝ}
 
-variable {G : Subgroup (GL m R)} {𝔞 : Submodule R (Matrix m m R)} {k : GL m R}
-
-/-- An element lies in `Z_K(𝔞)` exactly when it lies in `G`, is orthogonal and commutes with
-every element of `𝔞`. -/
-theorem mem_orthogonalCentralizer_iff :
-    k ∈ G.orthogonalCentralizer 𝔞 ↔ k ∈ G ∧ (k : Matrix m m R)ᵀ * k = 1 ∧
-      ∀ H ∈ 𝔞, (k : Matrix m m R) * H = H * k := by
-  rw [orthogonalCentralizer, mem_inf, mem_inf, GLOrthogonal.mem_iff,
-    Submonoid.mem_units_centralizer_iff, Submonoid.mem_centralizer_iff, and_assoc]
-  simp only [SetLike.mem_coe, eq_comm (a := _ * (k : Matrix m m R))]
-
-/-- The orthogonal centralizer lies in `G` and in the orthogonal group. -/
-theorem orthogonalCentralizer_le_inf : G.orthogonalCentralizer 𝔞 ≤ G ⊓ GLOrthogonal m R :=
-  inf_le_left
-
-/-- For the zero subspace, the orthogonal centralizer is the whole orthogonal part of `G`. -/
+/-- An element of `GL m ℝ` lies in `M = Z_K(s)` exactly when it lies in `G`, is orthogonal and
+commutes with every matrix of `s`. -/
 @[simp]
-theorem orthogonalCentralizer_bot :
-    G.orthogonalCentralizer ⊥ = G ⊓ GLOrthogonal m R := by
-  ext k
-  rw [mem_orthogonalCentralizer_iff, mem_inf, GLOrthogonal.mem_iff]
-  simp
+theorem mem_orthogonalCentralizer : k ∈ G.orthogonalCentralizer s ↔
+    k ∈ G ∧ k ∈ unitarySubgroup (GL m ℝ) ∧ ∀ H ∈ s, Commute (k : Matrix m m ℝ) H := by
+  simp only [orthogonalCentralizer, mem_inf, mem_comap, MulEquiv.coe_toMonoidHom,
+    mem_fixingSubgroup_iff, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct,
+    Units.mul_inv_eq_iff_eq_mul, commute_iff_eq, and_assoc]
 
-/-- The orthogonal centralizer of a subspace in a closed subgroup is closed. -/
-theorem isClosed_orthogonalCentralizer [TopologicalSpace R] [IsTopologicalSemiring R]
-    [T2Space R] (hG : IsClosed (G : Set (GL m R))) :
-    IsClosed (G.orthogonalCentralizer 𝔞 : Set (GL m R)) := by
-  have h : (G.orthogonalCentralizer 𝔞 : Set (GL m R)) =
-      ((G : Set (GL m R)) ∩ GLOrthogonal m R) ∩
-        ⋂ H ∈ 𝔞, {k : GL m R | (k : Matrix m m R) * H = H * k} := by
-    ext k
-    simp only [SetLike.mem_coe, mem_orthogonalCentralizer_iff, Set.mem_inter_iff,
-      Set.mem_iInter, Set.mem_ofPred_eq, GLOrthogonal.mem_iff, and_assoc]
-  rw [h]
-  exact (hG.inter GLOrthogonal.isClosed).inter <| isClosed_biInter fun H _ ↦
-    isClosed_eq (Units.continuous_val.matrix_mul continuous_const)
-      (continuous_const.matrix_mul Units.continuous_val)
+/-- An element of `GL m ℝ` lies in `N_K(𝔞)` exactly when it lies in `G`, is orthogonal and
+satisfies `k * H * kᵀ ∈ 𝔞` for every `H ∈ 𝔞`. -/
+@[simp]
+theorem mem_orthogonalNormalizer : k ∈ G.orthogonalNormalizer 𝔞 ↔
+    k ∈ G ∧ k ∈ unitarySubgroup (GL m ℝ) ∧
+      ∀ H ∈ 𝔞, (k : Matrix m m ℝ) * H * (k : Matrix m m ℝ)ᵀ ∈ 𝔞 := by
+  simp only [orthogonalNormalizer, mem_inf, mem_comap, MulEquiv.coe_toMonoidHom,
+    Submodule.mem_stabilizer_iff_forall_smul_mem, and_assoc]
+  refine and_congr_right fun _ ↦ and_congr_right fun hk ↦ ?_
+  simp only [TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hk]
 
-end CommSemiring
+/-- An element of `N_K(𝔞)` carries `𝔞` onto itself under conjugation. -/
+theorem smul_eq_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞) :
+    ConjAct.toConjAct k • 𝔞 = 𝔞 :=
+  MulAction.mem_stabilizer_iff.1 (mem_comap.1 (mem_inf.1 hk).2)
 
-section Field
-
-variable {𝕜 : Type*} [Field 𝕜]
-
-section Defs
-
-variable (G : Subgroup (GL m 𝕜)) (𝔞 : Submodule 𝕜 (Matrix m m 𝕜))
-
-/-- The **orthogonal normalizer** `N_K(𝔞)` of a subspace `𝔞` of matrices in a subgroup `G` of
-`GL m 𝕜`: the elements `k` of `G` with `kᵀ k = 1` and `k 𝔞 k⁻¹ = 𝔞`. It is the stabilizer of `𝔞`
-under conjugation, intersected with `G` and the orthogonal group; see
-`Subgroup.mem_orthogonalNormalizer_iff` for the elementwise criterion. -/
-def orthogonalNormalizer : Subgroup (GL m 𝕜) :=
-  G ⊓ GLOrthogonal m 𝕜 ⊓
-    (MulAction.stabilizer (ConjAct (GL m 𝕜)) 𝔞).comap ConjAct.toConjAct.toMonoidHom
-
-end Defs
-
-variable {G : Subgroup (GL m 𝕜)} {𝔞 : Submodule 𝕜 (Matrix m m 𝕜)} {k : GL m 𝕜}
-
-/-- Conjugation by an element of `N_K(𝔞)` maps `𝔞` into itself. -/
-theorem mul_mul_coe_inv_mem_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞)
-    {H : Matrix m m 𝕜} (hH : H ∈ 𝔞) :
-    (k : Matrix m m 𝕜) * H * ((k⁻¹ : GL m 𝕜) : Matrix m m 𝕜) ∈ 𝔞 := by
-  simpa [ConjAct.units_smul_def] using
-    Submodule.mem_stabilizer_iff_forall_smul_mem.1 (mem_comap.1 (mem_inf.1 hk).2) H hH
-
-/-- An element lies in `N_K(𝔞)` exactly when it lies in `G`, is orthogonal and conjugates every
-element of `𝔞` into `𝔞`: `k H kᵀ ∈ 𝔞` for `H ∈ 𝔞`. Since `𝔞` is finite-dimensional, this forces
-`k 𝔞 kᵀ = 𝔞`. -/
-theorem mem_orthogonalNormalizer_iff :
-    k ∈ G.orthogonalNormalizer 𝔞 ↔ k ∈ G ∧ (k : Matrix m m 𝕜)ᵀ * k = 1 ∧
-      ∀ H ∈ 𝔞, (k : Matrix m m 𝕜) * H * (k : Matrix m m 𝕜)ᵀ ∈ 𝔞 := by
-  refine ⟨fun hk ↦ ?_, fun ⟨hG, hO, hH⟩ ↦ ?_⟩
-  · have hK := (mem_inf.1 hk).1
-    refine ⟨hK.1, GLOrthogonal.mem_iff.1 hK.2, fun H hH ↦ ?_⟩
-    rw [← GLOrthogonal.coe_inv hK.2]
-    exact mul_mul_coe_inv_mem_of_mem_orthogonalNormalizer hk hH
-  · have hinv : ((k⁻¹ : GL m 𝕜) : Matrix m m 𝕜) = (k : Matrix m m 𝕜)ᵀ :=
-      GLOrthogonal.coe_inv (GLOrthogonal.mem_iff.2 hO)
-    refine mem_inf.2 ⟨mem_inf.2 ⟨hG, GLOrthogonal.mem_iff.2 hO⟩, mem_comap.2 <|
-      Submodule.mem_stabilizer_iff_forall_smul_mem.2 fun H h ↦ ?_⟩
-    simpa [ConjAct.units_smul_def, hinv] using hH H h
-
-/-- The orthogonal normalizer lies in `G` and in the orthogonal group. -/
-theorem orthogonalNormalizer_le_inf : G.orthogonalNormalizer 𝔞 ≤ G ⊓ GLOrthogonal m 𝕜 :=
+/-- `M = Z_K(s)` lies in the orthogonal part `K = G ⊓ unitarySubgroup (GL m ℝ)` of `G`. -/
+theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m ℝ)) :
+    G.orthogonalCentralizer s ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
   inf_le_left
 
-/-- The orthogonal centralizer of a subspace lies in its orthogonal normalizer. -/
-theorem orthogonalCentralizer_le_orthogonalNormalizer :
-    G.orthogonalCentralizer 𝔞 ≤ G.orthogonalNormalizer 𝔞 := by
+/-- `N_K(𝔞)` lies in the orthogonal part `K = G ⊓ unitarySubgroup (GL m ℝ)` of `G`. -/
+theorem orthogonalNormalizer_le (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    G.orthogonalNormalizer 𝔞 ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
+  inf_le_left
+
+/-- `M = Z_K(𝔞)` lies in `N_K(𝔞)`. -/
+theorem orthogonalCentralizer_le_orthogonalNormalizer (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) : G.orthogonalCentralizer 𝔞 ≤ G.orthogonalNormalizer 𝔞 := by
   intro k hk
-  obtain ⟨hG, hO, hc⟩ := mem_orthogonalCentralizer_iff.1 hk
-  refine mem_orthogonalNormalizer_iff.2 ⟨hG, hO, fun H hH ↦ ?_⟩
-  rwa [hc H hH, Matrix.mul_assoc, mul_eq_one_comm.1 hO, Matrix.mul_one]
+  obtain ⟨hG, hu, hc⟩ := mem_orthogonalCentralizer.1 hk
+  refine mem_orthogonalNormalizer.2 ⟨hG, hu, fun H hH ↦ ?_⟩
+  rwa [(TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2 (hc H hH)]
 
-/-- For the zero subspace, the orthogonal normalizer is the whole orthogonal part of `G`. -/
+/-- For `𝔞 = 0`, `M = Z_K(𝔞)` is the whole orthogonal part `K` of `G`. -/
 @[simp]
-theorem orthogonalNormalizer_bot :
-    G.orthogonalNormalizer ⊥ = G ⊓ GLOrthogonal m 𝕜 := by
+theorem orthogonalCentralizer_singleton_zero (G : Subgroup (GL m ℝ)) :
+    G.orthogonalCentralizer {0} = G ⊓ unitarySubgroup (GL m ℝ) := by
   ext k
-  rw [mem_orthogonalNormalizer_iff, mem_inf, GLOrthogonal.mem_iff]
-  simp
+  simp [mem_orthogonalCentralizer]
 
-section Conj
-
-variable (G 𝔞)
-
-/-- The action of the orthogonal normalizer `N_K(𝔞)` on `𝔞` by conjugation `H ↦ k H kᵀ`, as a
-group homomorphism into the linear automorphisms of `𝔞`. -/
-noncomputable def orthogonalNormalizerConj : G.orthogonalNormalizer 𝔞 →* (𝔞 ≃ₗ[𝕜] 𝔞) :=
-  𝔞.restrictLinearEquivHom
-    (MonoidHom.mk' (fun k ↦ (GeneralLinearGroup.innerAut (k : GL m 𝕜)).toLinearEquiv)
-      fun _ _ ↦ LinearEquiv.ext fun _ ↦ by simp [Matrix.mul_assoc])
-    fun k H hH ↦ by
-      simpa using mul_mul_coe_inv_mem_of_mem_orthogonalNormalizer k.property hH
-
-variable {G 𝔞}
-
-/-- The element `k` of `N_K(𝔞)` acts on `H ∈ 𝔞` by `H ↦ k H kᵀ`. -/
+/-- For `𝔞 = 0`, `N_K(𝔞)` is the whole orthogonal part `K` of `G`. -/
 @[simp]
-theorem coe_orthogonalNormalizerConj_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
-    (orthogonalNormalizerConj G 𝔞 k H : Matrix m m 𝕜) =
-      ((k : GL m 𝕜) : Matrix m m 𝕜) * H * ((k : GL m 𝕜) : Matrix m m 𝕜)ᵀ := by
-  simp [orthogonalNormalizerConj,
-    GLOrthogonal.coe_inv (orthogonalNormalizer_le_inf k.property).2]
+theorem orthogonalNormalizer_bot (G : Subgroup (GL m ℝ)) :
+    G.orthogonalNormalizer ⊥ = G ⊓ unitarySubgroup (GL m ℝ) := by
+  ext k
+  simp [mem_orthogonalNormalizer]
 
-/-- The kernel of the action of `N_K(𝔞)` on `𝔞` is `Z_K(𝔞)`. -/
-theorem ker_orthogonalNormalizerConj :
-    (orthogonalNormalizerConj G 𝔞).ker =
+/-! ### The action of `N_K(𝔞)` on `𝔞` -/
+
+variable (G 𝔞) in
+/-- **The action of `N_K(𝔞)` on `𝔞`** by `H ↦ k * H * kᵀ`
+(`Subgroup.coe_orthogonalNormalizerRepresentation_apply`): the conjugation action of `GL m ℝ` on
+matrices, restricted to `N_K(𝔞)` and to the invariant subspace `𝔞`. -/
+def orthogonalNormalizerRepresentation :
+    Representation ℝ (G.orthogonalNormalizer 𝔞) 𝔞 :=
+  (⟨𝔞, fun k H hH ↦ by
+      have h := Submodule.smul_mem_pointwise_smul H (ConjAct.toConjAct (k : GL m ℝ)) 𝔞 hH
+      rw [smul_eq_of_mem_orthogonalNormalizer k.property] at h
+      simpa using h⟩ :
+    Subrepresentation ((Representation.ofDistribMulAction ℝ (ConjAct (GL m ℝ))
+      (Matrix m m ℝ)).comp
+        (ConjAct.toConjAct.toMonoidHom.comp (G.orthogonalNormalizer 𝔞).subtype))).toRepresentation
+
+@[simp]
+theorem coe_orthogonalNormalizerRepresentation_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    (G.orthogonalNormalizerRepresentation 𝔞 k H : Matrix m m ℝ) =
+      ((k : GL m ℝ) : Matrix m m ℝ) * H * ((k : GL m ℝ) : Matrix m m ℝ)ᵀ := by
+  rw [← TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup
+    (mem_orthogonalNormalizer.1 k.property).2.1]
+  simp [orthogonalNormalizerRepresentation, Subrepresentation.toRepresentation]
+
+/-- The kernel of the action of `N_K(𝔞)` on `𝔞` is `M = Z_K(𝔞)`. -/
+theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    (G.orthogonalNormalizerRepresentation 𝔞).ker =
       (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞) := by
   ext k
-  have hO : ((k : GL m 𝕜) : Matrix m m 𝕜)ᵀ * (k : GL m 𝕜) = 1 :=
-    GLOrthogonal.mem_iff.1 (orthogonalNormalizer_le_inf k.property).2
-  have hO' : ((k : GL m 𝕜) : Matrix m m 𝕜) * ((k : GL m 𝕜) : Matrix m m 𝕜)ᵀ = 1 :=
-    mul_eq_one_comm.1 hO
-  rw [MonoidHom.mem_ker, mem_subgroupOf, mem_orthogonalCentralizer_iff, LinearEquiv.ext_iff]
-  simp only [one_apply_eq_self, Subtype.ext_iff, coe_orthogonalNormalizerConj_apply,
-    Subtype.forall]
-  refine ⟨fun h ↦ ⟨(orthogonalNormalizer_le_inf k.property).1, hO, fun H hH ↦ ?_⟩,
-    fun ⟨_, _, h⟩ H hH ↦ ?_⟩
-  · have h' := congrArg (· * ((k : GL m 𝕜) : Matrix m m 𝕜)) (h H hH)
-    rwa [Matrix.mul_assoc _ _ ((k : GL m 𝕜) : Matrix m m 𝕜), hO, Matrix.mul_one] at h'
-  · rw [h H hH, Matrix.mul_assoc, hO', Matrix.mul_one]
+  obtain ⟨hG, hu, -⟩ := mem_orthogonalNormalizer.1 k.property
+  rw [MonoidHom.mem_ker, mem_subgroupOf, mem_orthogonalCentralizer]
+  simp only [hG, hu, true_and]
+  refine ⟨fun h H hH ↦ ?_, fun h ↦ LinearMap.ext fun H ↦ Subtype.ext ?_⟩
+  · have hH' := congrArg Subtype.val (LinearMap.congr_fun h ⟨H, hH⟩)
+    rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self] at hH'
+    exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).1 hH'
+  · rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self]
+    exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2
+      (h H H.property)
 
-/-- An element of `N_K(𝔞)` acts trivially on `𝔞` exactly when it lies in `Z_K(𝔞)`. -/
-theorem orthogonalNormalizerConj_eq_one_iff (k : G.orthogonalNormalizer 𝔞) :
-    orthogonalNormalizerConj G 𝔞 k = 1 ↔ (k : GL m 𝕜) ∈ G.orthogonalCentralizer 𝔞 := by
-  rw [← MonoidHom.mem_ker, ker_orthogonalNormalizerConj, mem_subgroupOf]
+/-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
+instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    ((G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞)).Normal :=
+  ker_orthogonalNormalizerRepresentation G 𝔞 ▸ MonoidHom.normal_ker _
 
-/-- The orthogonal centralizer `Z_K(𝔞)` is normal in the orthogonal normalizer `N_K(𝔞)`. -/
-instance normal_orthogonalCentralizer_subgroupOf_orthogonalNormalizer :
-    ((G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞)).Normal := by
-  rw [← ker_orthogonalNormalizerConj]
-  infer_instance
+variable (G 𝔞) in
+/-- **The action of the quotient `N_K(𝔞) / M` on `𝔞`** (the restricted Weyl group when `G` is a
+closed self-adjoint linear group with finitely many components and `𝔞` is maximal abelian in the
+symmetric part of its Lie algebra), induced by
+`Subgroup.orthogonalNormalizerRepresentation`; it is faithful
+(`Subgroup.orthogonalWeylRepresentation_injective`). -/
+def orthogonalWeylRepresentation :
+    Representation ℝ
+      (G.orthogonalNormalizer 𝔞 ⧸ (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞))
+      𝔞 :=
+  QuotientGroup.lift _ (G.orthogonalNormalizerRepresentation 𝔞)
+    (ker_orthogonalNormalizerRepresentation G 𝔞).ge
 
-variable (G 𝔞)
-
-/-- The action of the quotient `N_K(𝔞) / Z_K(𝔞)` on `𝔞` by conjugation `H ↦ k H kᵀ`. For a
-maximal abelian subspace `𝔞` of the symmetric part of the Lie algebra of a self-adjoint real
-matrix group, this quotient is the restricted Weyl group. -/
-noncomputable def orthogonalNormalizerQuotientConj :
-    G.orthogonalNormalizer 𝔞 ⧸ (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞)
-      →* (𝔞 ≃ₗ[𝕜] 𝔞) :=
-  QuotientGroup.lift _ (orthogonalNormalizerConj G 𝔞) ker_orthogonalNormalizerConj.ge
-
-variable {G 𝔞}
-
-/-- The class of `k` acts on `𝔞` as `k` does. -/
 @[simp]
-theorem orthogonalNormalizerQuotientConj_mk (k : G.orthogonalNormalizer 𝔞) :
-    orthogonalNormalizerQuotientConj G 𝔞 (k : G.orthogonalNormalizer 𝔞 ⧸
+theorem orthogonalWeylRepresentation_mk (k : G.orthogonalNormalizer 𝔞) :
+    G.orthogonalWeylRepresentation 𝔞 (k : G.orthogonalNormalizer 𝔞 ⧸
         (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞)) =
-      orthogonalNormalizerConj G 𝔞 k :=
-  QuotientGroup.lift_mk _ _ k
+      G.orthogonalNormalizerRepresentation 𝔞 k :=
+  QuotientGroup.lift_mk _ _ _
 
-/-- The quotient `N_K(𝔞) / Z_K(𝔞)` acts faithfully on `𝔞`. -/
-theorem orthogonalNormalizerQuotientConj_injective :
-    Function.Injective (orthogonalNormalizerQuotientConj G 𝔞) := by
-  rw [← MonoidHom.ker_eq_bot_iff, orthogonalNormalizerQuotientConj, QuotientGroup.ker_lift,
-    ker_orthogonalNormalizerConj, QuotientGroup.map_mk'_self]
+/-- The quotient `N_K(𝔞) / M` acts faithfully on `𝔞`. -/
+theorem orthogonalWeylRepresentation_injective (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    Function.Injective (G.orthogonalWeylRepresentation 𝔞) := by
+  refine (injective_iff_map_eq_one _).2 fun w hw ↦ ?_
+  induction w using QuotientGroup.induction_on with
+  | H k =>
+    rw [orthogonalWeylRepresentation_mk] at hw
+    rw [QuotientGroup.eq_one_iff, ← ker_orthogonalNormalizerRepresentation]
+    exact hw
 
-end Conj
+/-! ### Closedness and compactness -/
 
-end Field
-
-section Topology
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {G : Subgroup (GL m 𝕜)}
-  {𝔞 : Submodule 𝕜 (Matrix m m 𝕜)}
-
-/-- The orthogonal normalizer of a subspace in a closed subgroup is closed. -/
-theorem isClosed_orthogonalNormalizer (hG : IsClosed (G : Set (GL m 𝕜))) :
-    IsClosed (G.orthogonalNormalizer 𝔞 : Set (GL m 𝕜)) := by
-  have h : (G.orthogonalNormalizer 𝔞 : Set (GL m 𝕜)) =
-      ((G : Set (GL m 𝕜)) ∩ GLOrthogonal m 𝕜) ∩
-        ⋂ H ∈ 𝔞, (fun k : GL m 𝕜 ↦ (k : Matrix m m 𝕜) * H * (k : Matrix m m 𝕜)ᵀ) ⁻¹' 𝔞 := by
+/-- For closed `G`, `M = Z_K(s)` is closed in `GL m ℝ`. -/
+theorem isClosed_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (s : Set (Matrix m m ℝ)) : IsClosed (G.orthogonalCentralizer s : Set (GL m ℝ)) := by
+  have heq : (G.orthogonalCentralizer s : Set (GL m ℝ)) = (G : Set (GL m ℝ)) ∩
+      (unitarySubgroup (GL m ℝ) : Set (GL m ℝ)) ∩
+        ⋂ H ∈ s, {k : GL m ℝ | (k : Matrix m m ℝ) * H = H * k} := by
     ext k
-    simp only [SetLike.mem_coe, mem_orthogonalNormalizer_iff, Set.mem_inter_iff,
-      Set.mem_iInter, Set.mem_preimage, GLOrthogonal.mem_iff, and_assoc]
-  rw [h]
-  exact (hG.inter GLOrthogonal.isClosed).inter <| isClosed_biInter fun H _ ↦
-    𝔞.isClosed_of_finiteDimensional.preimage
-      ((Units.continuous_val.matrix_mul continuous_const).matrix_mul
-        Units.continuous_val.matrix_transpose)
+    simp [mem_orthogonalCentralizer, Commute, SemiconjBy, and_assoc]
+  rw [heq]
+  exact (hG.inter Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.isClosed).inter
+    (isClosed_biInter fun H _ ↦ isClosed_eq (Units.continuous_val.mul continuous_const)
+      (continuous_const.mul Units.continuous_val))
 
-end Topology
+/-- For closed `G`, `N_K(𝔞)` is closed in `GL m ℝ`. -/
+theorem isClosed_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
+    IsClosed (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) := by
+  have heq : (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) = (G : Set (GL m ℝ)) ∩
+      (unitarySubgroup (GL m ℝ) : Set (GL m ℝ)) ∩
+        ⋂ H ∈ 𝔞, (fun k : GL m ℝ ↦ (k : Matrix m m ℝ) * H * (k : Matrix m m ℝ)ᵀ) ⁻¹'
+          (𝔞 : Set (Matrix m m ℝ)) := by
+    ext k
+    simp [mem_orthogonalNormalizer, and_assoc]
+  rw [heq]
+  exact (hG.inter Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.isClosed).inter
+    (isClosed_biInter fun H _ ↦ (Submodule.isClosed_of_finiteDimensional 𝔞).preimage
+      ((Units.continuous_val.mul continuous_const).mul
+        Units.continuous_val.matrix_transpose))
 
-section Real
+/-- For closed `G`, `M = Z_K(s)` is compact. -/
+theorem isCompact_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (s : Set (Matrix m m ℝ)) : IsCompact (G.orthogonalCentralizer s : Set (GL m ℝ)) :=
+  Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.of_isClosed_subset
+    (isClosed_orthogonalCentralizer hG s) ((orthogonalCentralizer_le G s).trans inf_le_right)
 
-variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)}
-
-/-- Over `ℝ`, the orthogonal centralizer of a subspace in a closed subgroup is compact: it is
-closed in the compact orthogonal group. -/
-theorem isCompact_orthogonalCentralizer (hG : IsClosed (G : Set (GL m ℝ))) :
-    IsCompact (G.orthogonalCentralizer 𝔞 : Set (GL m ℝ)) :=
-  (GLOrthogonal.eq_unitarySubgroup (n := m) (R := ℝ) ▸
-      Matrix.GeneralLinearGroup.isCompact_unitarySubgroup).of_isClosed_subset
-    (isClosed_orthogonalCentralizer hG) fun _ hk ↦ (orthogonalCentralizer_le_inf hk).2
-
-/-- Over `ℝ`, the orthogonal normalizer of a subspace in a closed subgroup is compact: it is
-closed in the compact orthogonal group. -/
-theorem isCompact_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ))) :
+/-- For closed `G`, `N_K(𝔞)` is compact. -/
+theorem isCompact_orthogonalNormalizer (hG : IsClosed (G : Set (GL m ℝ)))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
     IsCompact (G.orthogonalNormalizer 𝔞 : Set (GL m ℝ)) :=
-  (GLOrthogonal.eq_unitarySubgroup (n := m) (R := ℝ) ▸
-      Matrix.GeneralLinearGroup.isCompact_unitarySubgroup).of_isClosed_subset
-    (isClosed_orthogonalNormalizer hG) fun _ hk ↦ (orthogonalNormalizer_le_inf hk).2
-
-end Real
+  Matrix.GeneralLinearGroup.isCompact_unitarySubgroup.of_isClosed_subset
+    (isClosed_orthogonalNormalizer hG 𝔞) ((orthogonalNormalizer_le G 𝔞).trans inf_le_right)
 
 end Subgroup

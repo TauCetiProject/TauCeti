@@ -29,7 +29,10 @@ elliptic on `ℝⁿ`.
   `U` (`TauCeti.ClassicalSymbol.isElliptic_restrict_iff`), and over `U = ℝⁿ` it is the
   ellipticity of `TauCeti.ClassicalSymbol`.
 * `TauCeti.HomogeneousSymbol.eventually_forall_isInvertible_coefficient`: invertibility of a
-  homogeneous symbol on `ℝⁿ` at every nonzero frequency is an open condition on the position.
+  homogeneous symbol on `ℝⁿ` at every nonzero frequency is an open condition on the position. For
+  a family of homogeneous symbols whose coefficients are jointly continuous in a parameter, it is
+  an open condition on the parameter and the position together
+  (`TauCeti.HomogeneousSymbol.eventually_forall_isInvertible_coefficient_of_continuousOn`).
 * `TauCeti.LocalClassicalSymbol.isElliptic_add_iff`: ellipticity does not see terms of order
   `m - 1`.
 * `TauCeti.LocalHomogeneousSymbol.inverse`: for an elliptic `a` of degree `m` on `U` with a
@@ -223,30 +226,54 @@ theorem IsElliptic.restrict {a : HomogeneousSymbol (CoordinateSpace n) (Coordina
     (ha : a.IsElliptic) : (restrict U a).IsElliptic :=
   isElliptic_restrict_iff.2 fun x _ ξ hξ => isElliptic_iff.1 ha x ξ hξ
 
+/-- **Invertibility is an open condition in the parameter and the position.** Let `y ↦ a y` be a
+family of homogeneous symbols on `ℝⁿ`, indexed by a topological space `Y`, whose coefficient
+`(y, x, ξ) ↦ (a y)(x, ξ)` is jointly continuous at nonzero frequencies. If `a y₀` is invertible at
+the position `x` at every nonzero frequency, then `a y` is invertible at the position `x'` at every
+nonzero frequency for all `(y, x')` near `(y₀, x)`: by homogeneity it suffices to look at the
+compact unit sphere of frequencies. -/
+theorem eventually_forall_isInvertible_coefficient_of_continuousOn [CompleteSpace V]
+    {Y : Type*} [TopologicalSpace Y]
+    {a : Y → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m}
+    (hc : ContinuousOn (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+      (a p.1).coefficient p.2) (univ ×ˢ {p | p.2 ≠ 0}))
+    {y₀ : Y} {x : CoordinateSpace n}
+    (ha : ∀ ξ, ξ ≠ 0 → ((a y₀).coefficient (x, ξ)).IsInvertible) :
+    ∀ᶠ q in 𝓝 (y₀, x), ∀ ξ, ξ ≠ 0 → ((a q.1).coefficient (q.2, ξ)).IsInvertible := by
+  -- `a y` is invertible at `(x', ξ)` for `(y, x')` near `(y₀, x)` and `‖ξ‖ = 1`.
+  have hS : ∀ᶠ q in 𝓝 (y₀, x), ∀ ξ ∈ Metric.sphere (0 : CoordinateSpace n) 1,
+      ((a q.1).coefficient (q.2, ξ)).IsInvertible := by
+    refine (isCompact_sphere _ _).eventually_forall_of_forall_eventually fun ξ hξ ↦ ?_
+    have hξ0 : ξ ≠ 0 := Metric.ne_of_mem_sphere hξ one_ne_zero
+    have hcont : ContinuousAt (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        (a p.1).coefficient p.2) (y₀, (x, ξ)) :=
+      hc.continuousAt (prod_mem_nhds Filter.univ_mem
+        ((isOpen_ne_fun continuous_snd continuous_const).mem_nhds hξ0))
+    have hcont' := ContinuousAt.comp (x := ((y₀, x), ξ)) hcont
+      (f := fun z : (Y × CoordinateSpace n) × CoordinateSpace n ↦ (z.1.1, (z.1.2, z.2)))
+      (by fun_prop : Continuous _).continuousAt
+    exact hcont'.eventually (ha ξ hξ0).eventually_nhds
+  -- By homogeneity it is invertible at every nonzero frequency.
+  filter_upwards [hS] with q hq ξ hξ
+  have hn : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
+  have hscal : (a q.1).coefficient (q.2, ξ) =
+      ((‖ξ‖ ^ m : ℝ) : ℂ) • (a q.1).coefficient (q.2, ‖ξ‖⁻¹ • ξ) := by
+    rw [Complex.coe_smul, ← (a q.1).homogeneous q.2 _ _ hn, smul_inv_smul₀ hn.ne']
+  rw [hscal, ContinuousLinearMap.isInvertible_smul_iff
+    (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hn m).ne')]
+  exact hq _ (by simp [norm_smul, hn.ne'])
+
 /-- **Invertibility is an open condition in the position.** If a homogeneous symbol on `ℝⁿ` is
-invertible at a position `x` at every nonzero frequency, then so it is at every position near `x`:
-by homogeneity it suffices to look at the compact unit sphere of frequencies. -/
+invertible at a position `x` at every nonzero frequency, then so it is at every position near `x`.
+This is `TauCeti.HomogeneousSymbol.eventually_forall_isInvertible_coefficient_of_continuousOn` for
+the constant family. -/
 theorem eventually_forall_isInvertible_coefficient [CompleteSpace V]
     (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) {x : CoordinateSpace n}
     (ha : ∀ ξ, ξ ≠ 0 → (a.coefficient (x, ξ)).IsInvertible) :
-    ∀ᶠ y in 𝓝 x, ∀ ξ, ξ ≠ 0 → (a.coefficient (y, ξ)).IsInvertible := by
-  -- `a` is invertible at `(y, ξ)` for `y` near `x` and `‖ξ‖ = 1`.
-  have hS : ∀ᶠ y in 𝓝 x, ∀ ξ ∈ Metric.sphere (0 : CoordinateSpace n) 1,
-      (a.coefficient (y, ξ)).IsInvertible := by
-    refine (isCompact_sphere _ _).eventually_forall_of_forall_eventually fun ξ hξ ↦ ?_
-    have hξ0 : ξ ≠ 0 := Metric.ne_of_mem_sphere hξ one_ne_zero
-    have hcont : ContinuousAt a.coefficient (x, ξ) :=
-      a.continuousOn_coefficient.continuousAt
-        ((isOpen_ne_fun continuous_snd continuous_const).mem_nhds hξ0)
-    exact hcont.eventually (ha ξ hξ0).eventually_nhds
-  -- By homogeneity it is invertible at every nonzero frequency.
-  filter_upwards [hS] with y hy ξ hξ
-  have hn : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-  have hscal : a.coefficient (y, ξ) = ((‖ξ‖ ^ m : ℝ) : ℂ) • a.coefficient (y, ‖ξ‖⁻¹ • ξ) := by
-    rw [Complex.coe_smul, ← a.homogeneous y _ _ hn, smul_inv_smul₀ hn.ne']
-  rw [hscal, ContinuousLinearMap.isInvertible_smul_iff
-    (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hn m).ne')]
-  exact hy _ (by simp [norm_smul, hn.ne'])
+    ∀ᶠ y in 𝓝 x, ∀ ξ, ξ ≠ 0 → (a.coefficient (y, ξ)).IsInvertible :=
+  ((Continuous.prodMk_right ()).continuousAt.eventually
+    (eventually_forall_isInvertible_coefficient_of_continuousOn (a := fun _ : Unit ↦ a)
+      (a.continuousOn_coefficient.comp continuousOn_snd fun _ hp ↦ hp.2) ha) :)
 
 /-- The inverse commutes with the restriction of homogeneous symbols on `ℝⁿ` to an open set. -/
 theorem restrict_inverse [CompleteSpace V]

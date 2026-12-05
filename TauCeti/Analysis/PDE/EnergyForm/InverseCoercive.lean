@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 
 /-!
 # Normalizing inverse-coercive coefficients in the `H¹` energy form
@@ -251,7 +252,7 @@ theorem div_mul_norm_sq_le_energyFormH1_self_of_zero_drift {P : ℝ}
     lam / (P ^ 2 + 1) * ‖u‖ ^ 2 ≤ energyFormH1 a b c u u := by
   have key := h.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift ha hcoeff hc hb
     hc_nonneg u
-  simpa using mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
+  simpa using W1p.mul_norm_sq_le_of_gradient_sub_value_bound (P := P) (by simpa using h.pos.le)
     (A := lam) (B := 0) (by simpa using key) hu
 
 /-- **An `H¹`-norm lower bound from a mass floor, for an inverse-coercive principal
