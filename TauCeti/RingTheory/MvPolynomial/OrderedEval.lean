@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -16,6 +18,11 @@ algebra: evaluate each monomial with the variables in increasing order. This is 
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
 linear map in general.
+
+Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements of a graded
+algebra is homogeneous of the weighted degree. Next to an idempotent commuting with the
+evaluation points, the points may be cut down by that idempotent, so the same conclusion holds
+when only the cut-down points are homogeneous.
 -/
 
 public section
@@ -98,5 +105,55 @@ theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     intro d
     simp [coe_basisMonomials, aeval_monomial, Fin.prod_ofFn, Finsupp.prod_fintype, Algebra.smul_def]
   exact DFunLike.congr_fun h p
+
+/-- Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements is
+homogeneous of the weighted degree, transported along an additive map of degree monoids. -/
+theorem orderedProdEval_mem_of_isWeightedHomogeneous {M Γ S : Type*} [AddCommMonoid M]
+    [AddCommMonoid Γ] [SetLike S B] [AddSubmonoidClass S B] [SMulMemClass S R B]
+    {𝒜 : Γ → S} [SetLike.GradedMonoid 𝒜] (σ : M →+ Γ) {w : Fin m → M} {x : Fin m → B}
+    (hx : ∀ i, x i ∈ 𝒜 (σ (w i))) {p : MvPolynomial (Fin m) R} {D : M}
+    (hp : p.IsWeightedHomogeneous w D) : orderedProdEval x p ∈ 𝒜 (σ D) := by
+  classical
+  rw [p.as_sum, map_sum]
+  refine sum_mem fun d hd => ?_
+  rw [orderedProdEval_monomial]
+  refine SMulMemClass.smul_mem _ ?_
+  have hprod := SetLike.list_prod_ofFn_mem_graded (A := 𝒜) (fun i => d i • σ (w i))
+    (fun i => x i ^ d i) fun i => SetLike.pow_mem_graded _ (hx i)
+  convert hprod using 2
+  rw [List.sum_ofFn, ← hp (mem_support_iff.mp hd), Finsupp.weight_apply,
+    Finsupp.sum_fintype _ _ (by simp), map_sum]
+  exact Finset.sum_congr rfl fun i _ => map_nsmul σ _ _
+
+/-- Next to an idempotent `ε` commuting with every evaluation point, ordered evaluation may use
+the cut-down points `x i * ε` instead. -/
+theorem orderedProdEval_mul_of_commute {ε : B} (hε : IsIdempotentElem ε) {x : Fin m → B}
+    (hx : ∀ i, Commute (x i) ε) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x p * ε = orderedProdEval (fun i => x i * ε) p * ε := by
+  -- A product of factors commuting with `ε` may be cut by `ε` after every factor.
+  have hcut (l : List B) (hl : ∀ c ∈ l, Commute c ε) :
+      l.prod * ε = (l.map (· * ε)).prod * ε := by
+    induction l with
+    | nil => simp
+    | cons c l ih =>
+      have hZ : Commute (l.map (· * ε)).prod ε := Commute.list_prod_left _ _ fun z hz => by
+        obtain ⟨c', hc', rfl⟩ := List.mem_map.mp hz
+        exact (hl c' (List.mem_cons_of_mem _ hc')).mul_left (Commute.refl ε)
+      simp only [List.prod_cons, List.map_cons, mul_assoc]
+      rw [ih fun c' hc' => hl c' (List.mem_cons_of_mem _ hc'), ← mul_assoc ε, ← hZ.eq,
+        mul_assoc, hε.eq]
+  have hpow (i : Fin m) (a : ℕ) : (x i * ε) ^ a * ε = x i ^ a * ε := by
+    rw [(hx i).mul_pow, mul_assoc, ← pow_succ, hε.pow_succ_eq]
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    simp only [orderedProdEval_monomial, smul_mul_assoc]
+    congr 1
+    rw [hcut _ (by simp only [List.mem_ofFn]; rintro _ ⟨i, rfl⟩; exact (hx i).pow_left _),
+      hcut (List.ofFn fun i => (x i * ε) ^ d i) (by
+        simp only [List.mem_ofFn]
+        rintro _ ⟨i, rfl⟩
+        exact ((hx i).mul_left (Commute.refl ε)).pow_left _)]
+    simp only [List.map_ofFn, Function.comp_def, hpow]
+  | add p q hp hq => simp only [map_add, add_mul, hp, hq]
 
 end TauCeti
