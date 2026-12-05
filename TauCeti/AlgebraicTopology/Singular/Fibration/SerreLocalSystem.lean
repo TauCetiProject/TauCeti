@@ -189,13 +189,9 @@ theorem pullbackFiberTransport_eq_id (g : K ⟶ B) {k₀ k₁ : K} {b : B}
     (γ : Path k₀ k₁) (hγ : ∀ t, g (γ t) = b) (h₀ : g k₀ = b) (h₁ : g k₁ = b) :
     pullbackFiberTransport hp M n g h₀ h₁ = 𝟙 _ := by
   refine ((eq_pullbackFiberTransport_iff hp M n g h₀ h₁ _).2 ?_).symm
-  let H : _root_.TopCat.Homotopy (p.pullbackFiberι g h₁) (p.pullbackFiberι g h₀) :=
-    { toFun x := ⟨(γ (σ x.1), x.2.val), (hγ _).trans (x.2.property : p x.2.val = b).symm⟩
-      continuous_toFun := by fun_prop
-      map_zero_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp)
-      map_one_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp) }
   rw [Category.id_comp]
-  exact H.congr_homologyMap_singularChainComplexFunctor M n
+  exact ((p.pullbackFiberιHomotopy g γ hγ h₀ h₁).congr_homologyMap_singularChainComplexFunctor
+    M n).symm
 
 /-- **Transport is natural in maps of Serre fibrations.** For a commutative square from `p` to `p'`
 over `g_B : B ⟶ B'`, and a map `φ : K ⟶ K'` of contractible parameter spaces compatible with
@@ -524,26 +520,9 @@ theorem fiberHomologyTransport_eq_singularHomologyMap_fiberTransport
     fiberHomologyTransport hp M n γ =
       ((singularHomologyFunctor (ModuleCat.{u} R) n).obj M).map (fiberTransport Λ γ) := by
   refine ((eq_fiberHomologyTransport_iff hp M n γ _).2 ?_).symm
-  let H : _root_.TopCat.Homotopy
-      (p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0) (TopCat.pathEquiv.symm γ).hom₀)
-      (fiberTransport Λ γ ≫
-        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 1) (TopCat.pathEquiv.symm γ).hom₁) :=
-    { toFun x := ⟨(TopCat.I.homeomorph.symm x.1, Λ.lift x.2.val γ.toContinuousMap
-          (γ.source.trans (x.2.property : p x.2.val = b₀).symm) x.1),
-        (Λ.apply_lift _ _ _ x.1).symm⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
-        exact continuous_eval.comp
-          ((Λ.continuous_lift (by fun_prop) continuous_const _).prodMk continuous_fst)
-      map_zero_left x := Subtype.ext <| by
-        rw [TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl (Λ.lift_zero _ _ _)
-      map_one_left x := Subtype.ext <| by
-        rw [ConcreteCategory.comp_apply, TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl ((Λ.transport_apply_coe γ x).symm.trans
-          (congrArg Subtype.val (ContinuousMap.congr_fun (fiberTransport_hom Λ γ).symm x))) }
   rw [← Functor.map_comp]
-  exact (H.congr_homologyMap_singularChainComplexFunctor M n).symm
+  exact ((pullbackFiberιHomotopyFiberTransport Λ γ).congr_homologyMap_singularChainComplexFunctor
+    M n).symm
 
 /-- **The local system of fibre homology agrees with the one of a lifting function.** For a Serre
 fibration with a lifting function `Λ`, the local system `b ↦ Hₙ(p⁻¹(b); k)` of simplicial singular

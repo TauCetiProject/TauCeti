@@ -46,7 +46,10 @@ the pullback along `g` of the local system of fibre cohomology of `p'` to that o
 fibres by restriction along the maps of fibres
 (`CategoryTheory.CommSq.serreFiberCohomologyLocalSystemMap`); this is contravariant, where the
 corresponding map of fibre homology is covariant. It is an isomorphism when the maps of fibres are
-weak homotopy equivalences, as for the base change of a Serre fibration.
+weak homotopy equivalences, as for the base change of a Serre fibration. A linear map of value
+modules `M ⟶ M'`, acting on cochains by postcomposition, likewise maps the local system of fibre
+cohomology with values in `M` to that with values in `M'`
+(`TauCeti.TopCat.serreFiberCohomologyLocalSystemMapCoeff`).
 
 When `p` has a lifting function `Λ`, so that it is a Hurewicz fibration with a transport map
 `Λ.transport γ` between its fibres, the transport on cohomology along `γ` is inverse to the
@@ -62,6 +65,8 @@ restriction along `Λ.transport γ`
 * `TauCeti.TopCat.serreFiberCohomologyLocalSystem`: the local system `b ↦ Hⁿ(p⁻¹(b); M)`.
 * `CategoryTheory.CommSq.serreFiberCohomologyLocalSystemMap`: the morphism of local systems induced
   by a map of Serre fibrations.
+* `TauCeti.TopCat.serreFiberCohomologyLocalSystemMapCoeff`: the morphism of local systems induced
+  by a map of value modules.
 
 ## Main results
 
@@ -70,6 +75,8 @@ restriction along `Λ.transport γ`
   functorial.
 * `TauCeti.TopCat.fiberCohomologyTransport_naturality`: transport is natural in maps of Serre
   fibrations.
+* `TauCeti.TopCat.fiberCohomologyTransport_naturality_coeff`: transport is natural in the value
+  module.
 * `TauCeti.TopCat.fiberCohomologyTransport_comp_singularCohomologyMap_fiberTransport`,
   `TauCeti.TopCat.singularCohomologyMap_fiberTransport_comp_fiberCohomologyTransport`: for a
   fibration with a lifting function, transport on cohomology is inverse to the restriction along
@@ -180,13 +187,8 @@ theorem pullbackFiberCohomologyTransport_eq_id (g : K ⟶ B) {t₀ t₁ : K} {b 
     (γ : Path t₀ t₁) (hγ : ∀ s, g (γ s) = b) (h₀ : g t₀ = b) (h₁ : g t₁ = b) :
     pullbackFiberCohomologyTransport hp R k M n g h₀ h₁ = 𝟙 _ := by
   refine ((eq_pullbackFiberCohomologyTransport_iff hp R k M n g h₀ h₁ _).2 ?_).symm
-  let H : _root_.TopCat.Homotopy (p.pullbackFiberι g h₀) (p.pullbackFiberι g h₁) :=
-    { toFun x := ⟨(γ x.1, x.2.val), (hγ _).trans (x.2.property : p x.2.val = b).symm⟩
-      continuous_toFun := by fun_prop
-      map_zero_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp)
-      map_one_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp) }
   rw [Category.comp_id]
-  exact H.congr_singularCohomologyMap R k M n
+  exact (p.pullbackFiberιHomotopy g γ hγ h₀ h₁).congr_singularCohomologyMap R k M n
 
 /-- **Transport is natural in maps of Serre fibrations.** For a commutative square from `p` to `p'`
 over `g_B : B ⟶ B'`, and a map `φ : K ⟶ K'` of contractible parameter spaces compatible with
@@ -240,6 +242,34 @@ instance isIso_pullbackFiberCohomologyTransport (g : K ⟶ B) {t₀ t₁ : K} {b
   have := isIso_singularCohomologyMap_pullbackFiberι hp R k M n g h₁
   unfold pullbackFiberCohomologyTransport
   infer_instance
+
+/-- **Transport is natural in the value module.** Transport commutes with the maps induced on
+cohomology by a linear map `ψ : M ⟶ M'` of value modules, which postcompose cochains with `ψ`. -/
+@[reassoc]
+theorem pullbackFiberCohomologyTransport_naturality_coeff {M' : ModuleCat.{u} A} (ψ : M ⟶ M')
+    (g : K ⟶ B) {t₀ t₁ : K} {b₀ b₁ : B} (h₀ : g t₀ = b₀) (h₁ : g t₁ = b₁) :
+    pullbackFiberCohomologyTransport hp R k M n g h₀ h₁ ≫
+        HomologicalComplex.homologyMap
+          (((_root_.TopCat.toSSet.obj (p.fiber b₁)).chainComplex R).linearYonedaObjMap k ψ) n =
+      HomologicalComplex.homologyMap
+          (((_root_.TopCat.toSSet.obj (p.fiber b₀)).chainComplex R).linearYonedaObjMap k ψ) n ≫
+        pullbackFiberCohomologyTransport hp R k M' n g h₀ h₁ := by
+  have := isIso_singularCohomologyMap_pullbackFiberι hp R k M n g h₀
+  -- Restriction along any map commutes with the coefficient map: on cochains, the first is
+  -- precomposition and the second is postcomposition.
+  have hψ {X Y : _root_.TopCat.{u}} (f : X ⟶ Y) :
+      _root_.TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n ≫
+          HomologicalComplex.homologyMap
+            (((_root_.TopCat.toSSet.obj X).chainComplex R).linearYonedaObjMap k ψ) n =
+        HomologicalComplex.homologyMap
+            (((_root_.TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k ψ) n ≫
+          _root_.TopCat.singularCohomologyMap (R := R) (k := k) (M := M') f n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+    exact congrArg (HomologicalComplex.homologyMap · n)
+      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k _ ψ).symm
+  rw [← cancel_epi (_root_.TopCat.singularCohomologyMap (p.pullbackFiberι g h₀) n)]
+  simp only [singularCohomologyMap_pullbackFiberι_comp_pullbackFiberCohomologyTransport_assoc,
+    hψ, reassoc_of% hψ, singularCohomologyMap_pullbackFiberι_comp_pullbackFiberCohomologyTransport]
 
 end Pullback
 
@@ -311,6 +341,18 @@ theorem fiberCohomologyTransport_map_eq_pullbackFiberCohomologyTransport {K : To
   exact pullbackFiberCohomologyTransport_comp_left hp R k M n g _ (TopCat.pathEquiv.symm ε).hom
     (TopCat.pathEquiv_symm_map_hom ε g).symm (TopCat.pathEquiv.symm ε).hom₀
     (TopCat.pathEquiv.symm ε).hom₁ _ _ _ _
+
+/-- **Transport along a path is natural in the value module.** -/
+@[reassoc]
+theorem fiberCohomologyTransport_naturality_coeff {M' : ModuleCat.{u} A} (ψ : M ⟶ M')
+    (γ : Path b₀ b₁) :
+    fiberCohomologyTransport hp R k M n γ ≫
+        HomologicalComplex.homologyMap
+          (((_root_.TopCat.toSSet.obj (p.fiber b₁)).chainComplex R).linearYonedaObjMap k ψ) n =
+      HomologicalComplex.homologyMap
+          (((_root_.TopCat.toSSet.obj (p.fiber b₀)).chainComplex R).linearYonedaObjMap k ψ) n ≫
+        fiberCohomologyTransport hp R k M' n γ :=
+  pullbackFiberCohomologyTransport_naturality_coeff hp R k M n ψ _ _ _
 
 /-- **Transport along a constant path is the identity.** -/
 @[simp]
@@ -429,6 +471,49 @@ theorem serreFiberCohomologyLocalSystem_map_mk {b₀ b₁ : FundamentalGroupoid 
   -- `Quotient.lift` evaluates on the class of a path by definition.
   rfl
 
+/-- **Functoriality of the local system of fibre cohomology in the value module.** A linear map
+`ψ : M ⟶ M'` of value modules induces a morphism of local systems of fibre cohomology, acting on
+the fibre over each point by the map induced on cohomology by `ψ`. -/
+def serreFiberCohomologyLocalSystemMapCoeff {M' : ModuleCat.{u} A} (ψ : M ⟶ M') :
+    serreFiberCohomologyLocalSystem hp R k M n ⟶ serreFiberCohomologyLocalSystem hp R k M' n where
+  app b := (serreFiberCohomologyLocalSystemObjIso hp R k M n b).hom ≫
+    HomologicalComplex.homologyMap
+      (((_root_.TopCat.toSSet.obj (p.fiber b.as)).chainComplex R).linearYonedaObjMap k ψ) n ≫
+      (serreFiberCohomologyLocalSystemObjIso hp R k M' n b).inv
+  naturality {b₀ b₁} q := by
+    induction q using Path.Homotopic.Quotient.ind with | mk γ =>
+    simp only [serreFiberCohomologyLocalSystem_map_mk, Category.assoc, Iso.inv_hom_id_assoc,
+      fiberCohomologyTransport_naturality_coeff_assoc]
+
+/-- On the fibre over `b`, the morphism of local systems induced by a map of value modules is the
+map it induces on the cohomology of the fibre. -/
+@[simp]
+theorem serreFiberCohomologyLocalSystemMapCoeff_app {M' : ModuleCat.{u} A} (ψ : M ⟶ M')
+    (b : FundamentalGroupoid B) :
+    (serreFiberCohomologyLocalSystemMapCoeff hp R k M n ψ).app b =
+      (serreFiberCohomologyLocalSystemObjIso hp R k M n b).hom ≫
+        HomologicalComplex.homologyMap
+          (((_root_.TopCat.toSSet.obj (p.fiber b.as)).chainComplex R).linearYonedaObjMap k ψ) n ≫
+          (serreFiberCohomologyLocalSystemObjIso hp R k M' n b).inv :=
+  (rfl)
+
+/-- Changing the value module along the identity is the identity morphism of local systems. -/
+@[simp]
+theorem serreFiberCohomologyLocalSystemMapCoeff_id :
+    serreFiberCohomologyLocalSystemMapCoeff hp R k M n (𝟙 M) = 𝟙 _ := by
+  ext b : 2
+  simp
+
+/-- Changing the value module along a composite is the composite of the changes. -/
+@[simp, reassoc]
+theorem serreFiberCohomologyLocalSystemMapCoeff_comp {M' M'' : ModuleCat.{u} A} (ψ : M ⟶ M')
+    (ψ' : M' ⟶ M'') :
+    serreFiberCohomologyLocalSystemMapCoeff hp R k M n (ψ ≫ ψ') =
+      serreFiberCohomologyLocalSystemMapCoeff hp R k M n ψ ≫
+        serreFiberCohomologyLocalSystemMapCoeff hp R k M' n ψ' := by
+  ext b : 2
+  simp [HomologicalComplex.homologyMap_comp]
+
 /-! ### Comparison with the transport of a lifting function -/
 
 /-- **Transport on cohomology is inverse to the restriction along the transport of a lifting
@@ -440,33 +525,15 @@ theorem fiberCohomologyTransport_comp_singularCohomologyMap_fiberTransport
     (Λ : LiftingFunction p.hom) (γ : Path b₀ b₁) :
     fiberCohomologyTransport hp R k M n γ ≫
         _root_.TopCat.singularCohomologyMap (fiberTransport Λ γ) n = 𝟙 _ := by
-  -- The lifts of `γ` from the points of the fibre over `b₀` form a homotopy, in `γ*E`, from the
-  -- inclusion of that fibre to the transport followed by the inclusion of the fibre over `b₁`.
-  let H : _root_.TopCat.Homotopy
-      (p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0) (TopCat.pathEquiv.symm γ).hom₀)
-      (fiberTransport Λ γ ≫
-        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 1) (TopCat.pathEquiv.symm γ).hom₁) :=
-    { toFun x := ⟨(TopCat.I.homeomorph.symm x.1, Λ.lift x.2.val γ.toContinuousMap
-          (γ.source.trans (x.2.property : p x.2.val = b₀).symm) x.1),
-        (Λ.apply_lift _ _ _ x.1).symm⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
-        exact continuous_eval.comp
-          ((Λ.continuous_lift (by fun_prop) continuous_const _).prodMk continuous_fst)
-      map_zero_left x := Subtype.ext <| by
-        rw [TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl (Λ.lift_zero _ _ _)
-      map_one_left x := Subtype.ext <| by
-        rw [ConcreteCategory.comp_apply, TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl ((Λ.transport_apply_coe γ x).symm.trans
-          (congrArg Subtype.val (ContinuousMap.congr_fun (fiberTransport_hom Λ γ).symm x))) }
+  -- The lifts of `γ` form a homotopy, in `γ*E`, from the inclusion of the fibre over `b₀` to the
+  -- transport followed by the inclusion of the fibre over `b₁`.
   have := isIso_singularCohomologyMap_pullbackFiberι hp R k M n (TopCat.pathEquiv.symm γ).hom
     (TopCat.pathEquiv.symm γ).hom₀
   rw [← cancel_epi (_root_.TopCat.singularCohomologyMap
       (p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0) (TopCat.pathEquiv.symm γ).hom₀) n),
     singularCohomologyMap_pullbackFiberι_comp_fiberCohomologyTransport_assoc,
     ← _root_.TopCat.singularCohomologyMap_comp, Category.comp_id,
-    H.congr_singularCohomologyMap R k M n]
+    (pullbackFiberιHomotopyFiberTransport Λ γ).congr_singularCohomologyMap R k M n]
 
 /-- For a Serre fibration with a lifting function `Λ`, the restriction along the transport map
 `Λ.transport γ`, followed by transport along `γ` on the cohomology of the fibres, is the identity.
