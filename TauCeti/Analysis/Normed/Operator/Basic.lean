@@ -135,6 +135,12 @@ The identity operator `1` has operator norm at most one on every seminormed spac
 semilinear map `A` is `‖A‖₊`-Lipschitz (`ContinuousLinearMap.lipschitzWith_add_const`).
 Bounded linear endomorphisms of a seminormed space act continuously on it
 (`ContinuousLinearMap.instContinuousSMul`).
+
+When differences `A₁ - B` and `A₂ - B` are bounded pointwise through an operator `ι`, the triangle
+inequality transfers the bound to `A₁ - A₂` (`TauCeti.norm_sub_apply_le_of_norm_sub_apply_le`,
+`TauCeti.exists_norm_sub_apply_le_of_exists_norm_sub_apply_le`) and to shifted differences
+`(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` (`TauCeti.norm_sub_smul_sub_sub_smul_apply_le`,
+`TauCeti.exists_norm_sub_smul_sub_sub_smul_apply_le`).
 -/
 
 public section
@@ -935,5 +941,55 @@ theorem norm_sub_apply_le_of_apply_eq (B : F →SL[σ] E) {B' : F →SL[σ] E} {
 end FirstOrder
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+section CompactReferenceBounds
+
+variable {𝕜 D H : Type*} [NormedField 𝕜] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+  [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+
+/-- If `A₁ - B` and `A₂ - B` are bounded through `ι`, then `A₁ - A₂` is bounded through `ι` with
+constant `C₁ + C₂`. -/
+theorem norm_sub_apply_le_of_norm_sub_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ : ℝ}
+    (h₁ : ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖) (h₂ : ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖) (x : D) :
+    ‖(A₁ - A₂) x‖ ≤ (C₁ + C₂) * ‖ι x‖ := by
+  simpa only [sub_apply, add_mul] using
+    (norm_sub_le_norm_sub_add_norm_sub (A₁ x) (B x) (A₂ x)).trans
+      (add_le_add (h₁ x) (by simpa only [sub_apply, norm_sub_rev] using h₂ x))
+
+/-- Existential form of `TauCeti.norm_sub_apply_le_of_norm_sub_apply_le`. -/
+theorem exists_norm_sub_apply_le_of_exists_norm_sub_apply_le {ι A₁ A₂ B : D →L[𝕜] H}
+    (h₁ : ∃ C₁, ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖)
+    (h₂ : ∃ C₂, ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖) :
+    ∃ C, ∀ x, ‖(A₁ - A₂) x‖ ≤ C * ‖ι x‖ := by
+  obtain ⟨C₁, hC₁⟩ := h₁
+  obtain ⟨C₂, hC₂⟩ := h₂
+  exact ⟨C₁ + C₂, norm_sub_apply_le_of_norm_sub_apply_le hC₁ hC₂⟩
+
+/-- If `A₁ - B` and `A₂ - B` are bounded through `ι`, then `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` is
+bounded through `ι` with constant `C₁ + C₂ + ‖c₂ - c₁‖`. -/
+theorem norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ : ℝ}
+    (h₁ : ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖) (h₂ : ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖)
+    (c₁ c₂ : 𝕜) (x : D) :
+    ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ (C₁ + C₂ + ‖c₂ - c₁‖) * ‖ι x‖ := by
+  have heq : ((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x = (A₁ - A₂) x + (c₂ - c₁) • ι x := by
+    simp only [sub_apply, smul_apply, sub_smul]
+    abel
+  rw [heq, add_mul, ← norm_smul]
+  exact (norm_add_le _ _).trans (add_le_add (norm_sub_apply_le_of_norm_sub_apply_le h₁ h₂ x) le_rfl)
+
+/-- Existential form of `TauCeti.norm_sub_smul_sub_sub_smul_apply_le`. -/
+theorem exists_norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H}
+    (h₁ : ∃ C₁, ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖)
+    (h₂ : ∃ C₂, ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖) (c₁ c₂ : 𝕜) :
+    ∃ C, ∀ x, ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ C * ‖ι x‖ := by
+  obtain ⟨C₁, hC₁⟩ := h₁
+  obtain ⟨C₂, hC₂⟩ := h₂
+  exact ⟨C₁ + C₂ + ‖c₂ - c₁‖, norm_sub_smul_sub_sub_smul_apply_le hC₁ hC₂ c₁ c₂⟩
+
+end CompactReferenceBounds
+
+end TauCeti
 
 end

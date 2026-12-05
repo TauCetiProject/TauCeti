@@ -43,7 +43,9 @@ An endomorphism is invertible exactly when it is a unit of the endomorphism ring
 (`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
 unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible exactly when its
 negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
-exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`).
+exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`), and shifting both terms of
+`B - c • ι` by `lam • ι` preserves invertibility
+(`ContinuousLinearMap.IsInvertible.sub_smul_sub_sub_smul`).
 
 The identity map is invertible (`ContinuousLinearMap.isInvertible_id`), and so is a map agreeing
 pointwise with an equality cast (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero
@@ -170,6 +172,22 @@ theorem isInvertible_sub_comm {f g : E →L[R] F} : (f - g).IsInvertible ↔ (g 
   rw [← isInvertible_neg_iff, neg_sub]
 
 end Neg
+
+section SubSmul
+
+variable {R S E F : Type*} [Ring R] [Ring S]
+  [TopologicalSpace E] [AddCommGroup E] [Module R E]
+  [TopologicalSpace F] [AddCommGroup F] [Module R F] [IsTopologicalAddGroup F]
+  [Module S F] [SMulCommClass R S F] [ContinuousConstSMul S F]
+
+/-- Transporting an invertible shift `B - c • ι` to `((c - lam) • ι - (B - lam • ι))`. -/
+theorem IsInvertible.sub_smul_sub_sub_smul {B ι : E →L[R] F} {c : S}
+    (hc : (B - c • ι).IsInvertible) (lam : S) :
+    ((c - lam) • ι - (B - lam • ι)).IsInvertible :=
+  isInvertible_sub_comm.2 <| by
+    simpa only [sub_smul, sub_sub_sub_cancel_right] using hc
+
+end SubSmul
 
 section Restrict
 
