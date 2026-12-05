@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Opposite
-public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Map
 
@@ -49,6 +47,10 @@ acting and coefficient monoids opposite. -/
 def rightValue (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) : H :=
   unop (J (op g) x)
 
+/-- Evaluate a right cocycle in terms of its underlying opposite-valued factor. -/
+theorem rightValue_def (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) :
+    J.rightValue g x = unop (J (op g) x) := (rfl)
+
 /-- The identity value of a right cocycle. -/
 @[simp]
 theorem rightValue_one (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (x : X) :
@@ -60,6 +62,7 @@ theorem one_rightValue (g : G) (x : X) :
     (1 : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ).rightValue g x = 1 := (rfl)
 
 /-- The right cocycle law, with the shifted point in the second factor. -/
+@[simp]
 theorem rightValue_mul (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g h : G) (x : X) :
     J.rightValue (g * h) x = J.rightValue g x * J.rightValue h (op g • x) := by
   simp [rightValue, op_mul]
@@ -75,25 +78,32 @@ end RightValues
 
 section RightGroup
 
-variable {G X H : Type*} [Group G] [MulAction Gᵐᵒᵖ X] [Group H]
+variable {G X H : Type*} [Group G] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
 
 /-- The right cocycle inverse law at a translated point. -/
 @[simp]
 theorem rightValue_inv_smul (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g : G) (x : X) :
     J.rightValue g⁻¹ (op g • x) = (J.rightValue g x)⁻¹ := by
-  simp [rightValue]
+  apply (DivisionMonoid.inv_eq_of_mul (J.rightValue g x) _ ?_).symm
+  rw [← rightValue_mul, mul_inv_cancel, rightValue_one]
 
 end RightGroup
 
-section RightFrame
+section RightInverse
 
-variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
+variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
 
 /-- Inversion reverses the two factors in the right cocycle law. -/
 theorem inv_rightValue_mul (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (g h : G) (x : X) :
     (J.rightValue (g * h) x)⁻¹ =
       (J.rightValue h (op g • x))⁻¹ * (J.rightValue g x)⁻¹ := by
   rw [rightValue_mul, mul_inv_rev]
+
+end RightInverse
+
+section RightFrame
+
+variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
 
 /-- The existing change of frame, on opposite coefficients, is the right gauge
 `b(x)⁻¹ J(g, x) b(x g)`. -/
@@ -108,7 +118,7 @@ end RightFrame
 
 section Conversion
 
-variable {G X H : Type*} [Group G] [MulAction G X] [MulAction Gᵐᵒᵖ X] [Group H]
+variable {G X H : Type*} [DivisionMonoid G] [MulAction G X] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
 
 /-- Convert a left factor to a right cocycle by inverting both its group
 argument and its value. The two base actions must be related by inversion. -/
@@ -169,6 +179,12 @@ theorem rightEquiv_apply (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x)
 theorem rightEquiv_symm_apply (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x)
     (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) : (rightEquiv hX).symm J = J.toLeft hX := (rfl)
 
+end Conversion
+
+section FrameConversion
+
+variable {G X H : Type*} [DivisionMonoid G] [MulAction G X] [MulAction Gᵐᵒᵖ X] [Group H]
+
 /-- Converting a left frame change by `b⁻¹` gives the right frame change by `b`. -/
 @[simp]
 theorem toRight_changeFrame (K : AutomorphyFactor G X H)
@@ -178,11 +194,11 @@ theorem toRight_changeFrame (K : AutomorphyFactor G X H)
   intro g x
   simp [hX, mul_assoc]
 
-end Conversion
+end FrameConversion
 
 section Sections
 
-variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
+variable {G X H : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [DivisionMonoid H]
   (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V] [DistribMulAction H V]
   [SMulCommClass H R V]
 
@@ -197,14 +213,35 @@ variable {R V}
 theorem mem_rightSections_iff {J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ} {f : X → V} :
     f ∈ J.rightSections R V ↔
       ∀ (g : G) x, f (op g • x) = (J.rightValue g x)⁻¹ • f x := by
-  simp only [rightSections, mem_sections_iff, map_apply, rightValue]
-  exact ⟨fun hf g x ↦ hf (op g) x, fun hf g x ↦ hf (unop g) x⟩
+  simp only [rightSections, mem_sections_iff, map_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.inv'_symm_apply, Function.comp_apply, rightValue_def]
+  exact MulOpposite.forall
+
+/-- Inverting the action and the factor preserves the original left section law. -/
+@[simp]
+theorem rightSections_toRight {G : Type*} [DivisionMonoid G]
+    [MulAction G X] [MulAction Gᵐᵒᵖ X] (K : AutomorphyFactor G X H)
+    (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) :
+    (K.toRight hX).rightSections R V = K.sections R V := by
+  ext f
+  simp only [mem_rightSections_iff, rightValue_toRight, inv_inv, hX, mem_sections_iff]
+  exact (inv_surjective.forall (p := fun g : G ↦ ∀ x, f (g • x) = K g x • f x)).symm
+
+end Sections
+
+section FrameSections
+
+variable {G X H R V : Type*} [Monoid G] [MulAction Gᵐᵒᵖ X] [Group H]
+  [Semiring R] [AddCommMonoid V] [Module R V] [DistribMulAction H V]
+  [SMulCommClass H R V]
 
 /-- A right change of frame identifies section modules by multiplying by `b⁻¹`. -/
 def rightChangeFrameSectionsEquiv (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ) (b : X → H) :
     J.rightSections R V ≃ₗ[R] (J.changeFrame (op ∘ b)).rightSections R V :=
   ((J.map (MulEquiv.inv' H).symm.toMonoidHom).changeFrameSectionsEquiv (b⁻¹)).trans
-    (LinearEquiv.ofEq _ _ (by simp only [rightSections, map_changeFrame]; rfl))
+    (LinearEquiv.ofEq _ _ (by
+      simp only [rightSections, map_changeFrame, MulEquiv.coe_toMonoidHom,
+        MulEquiv.inv'_symm_apply, Function.comp_def, unop_op, Pi.inv_def]))
 
 @[simp]
 theorem rightChangeFrameSectionsEquiv_apply (J : AutomorphyFactor Gᵐᵒᵖ X Hᵐᵒᵖ)
@@ -223,16 +260,6 @@ theorem rightChangeFrameSectionsEquiv_symm_apply (J : AutomorphyFactor Gᵐᵒ�
     changeFrameSectionsEquiv_symm_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
   simp
 
-/-- Inverting the action and the factor preserves the original left section law. -/
-@[simp]
-theorem rightSections_toRight {G : Type*} [Group G]
-    [MulAction G X] [MulAction Gᵐᵒᵖ X] (K : AutomorphyFactor G X H)
-    (hX : ∀ (g : G) (x : X), op g • x = g⁻¹ • x) :
-    (K.toRight hX).rightSections R V = K.sections R V := by
-  ext f
-  simp only [mem_rightSections_iff, rightValue_toRight, inv_inv, hX, mem_sections_iff]
-  exact ⟨fun hf g x ↦ by simpa using hf g⁻¹ x, fun hf g x ↦ hf g⁻¹ x⟩
-
-end Sections
+end FrameSections
 
 end TauCeti.AutomorphicBundles.AutomorphyFactor
