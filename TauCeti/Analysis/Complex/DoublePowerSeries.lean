@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Complex.LocallyUniformLimit
-import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
@@ -52,33 +50,12 @@ theorem analyticOnNhd_tsum_mul_pow_mul_pow {c : ℕ × ℕ → ℂ} {r₁ r₂ :
   -- Transport to `Fin 2 → ℂ`, where Osgood's lemma is stated.
   let E := ContinuousLinearEquiv.finTwoArrow ℂ ℂ
   set f : ℂ × ℂ → ℂ := fun q => ∑' p : ℕ × ℕ, c p * q.1 ^ p.1 * q.2 ^ p.2
-  have hc : ContinuousOn (f ∘ E) (E ⁻¹' D) :=
-    continuousOn_tsum (fun p => by fun_prop) h fun p v hv => hle p _ _ hv.1.le hv.2.le
-  have hd : ∀ v ∈ E ⁻¹' D, ∀ i : Fin 2,
-      DifferentiableAt ℂ (fun x => (f ∘ E) (Function.update v i x)) (v i) := by
-    intro v hv i
-    -- A coordinate slice `f ∘ g` of `f ∘ E` is a one-variable series, differentiable on a disc.
-    have hslice (g : ℂ → ℂ × ℂ) (r : ℝ)
-        (hg : ∀ p : ℕ × ℕ, Differentiable ℂ fun x => c p * (g x).1 ^ p.1 * (g x).2 ^ p.2)
-        (hb : ∀ x ∈ Metric.ball (0 : ℂ) r, ‖(g x).1‖ ≤ r₁ ∧ ‖(g x).2‖ ≤ r₂)
-        (hupd : (fun x => (f ∘ E) (Function.update v i x)) = f ∘ g) (hvi : ‖v i‖ < r) :
-        DifferentiableAt ℂ (fun x => (f ∘ E) (Function.update v i x)) (v i) := by
-      rw [hupd]
-      exact (differentiableOn_tsum_of_summable_norm h (fun p => (hg p).differentiableOn)
-        Metric.isOpen_ball fun p x hx => hle p _ _ (hb x hx).1 (hb x hx).2).differentiableAt
-        (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hvi))
-    -- In both cases `hupd` holds since the updated coordinate becomes a component of the pair.
-    fin_cases i
-    · exact hslice (fun x => (x, v 1)) r₁ (fun p => by fun_prop)
-        (fun x hx => ⟨(mem_ball_zero_iff.1 hx).le, hv.2.le⟩)
-        (by funext x; simp [E, Function.update]) hv.1
-    · exact hslice (fun y => (v 0, y)) r₂ (fun p => by fun_prop)
-        (fun y hy => ⟨hv.1.le, (mem_ball_zero_iff.1 hy).le⟩)
-        (by funext y; simp [E, Function.update]) hv.2
+  have hsum : AnalyticOnNhd ℂ (f ∘ E) (E ⁻¹' D) :=
+    TauCeti.analyticOnNhd_tsum_of_summable_norm
+      (F := fun p v => c p * v 0 ^ p.1 * v 1 ^ p.2) h (fun p => by fun_prop)
+      (hD.preimage E.continuous) (fun p v hv => hle p _ _ hv.1.le hv.2.le)
   intro q hq
-  have hF : AnalyticAt ℂ (f ∘ E) (E.symm q) :=
-    hc.analyticAt_of_differentiableAt_update
-      ((hD.preimage E.continuous).mem_nhds (by simpa using hq)) hd
+  have hF : AnalyticAt ℂ (f ∘ E) (E.symm q) := hsum _ (by simpa using hq)
   have hfE : (f ∘ E) ∘ E.symm = f := funext fun x => congrArg f (E.apply_symm_apply x)
   exact hfE ▸ hF.comp (E.symm.analyticAt q)
 
