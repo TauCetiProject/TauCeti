@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -18,8 +17,9 @@ that restricts to an endomorphism `g` of `L`. In the `K`-basis of `V` extended f
 `b` of `L`, the matrix of `f` is the matrix of `g` in `b`, read in `K`
 (`LinearMap.toMatrix_extendOfIsFullLattice`). Hence, when `L` is free, the characteristic
 polynomial of `f` is that of `g`, read in `K`
-(`LinearMap.charpoly_eq_map_charpoly_of_isFullLattice`), and over a domain `K` every eigenvalue
-of `f` is integral over `R`
+(`LinearMap.charpoly_eq_map_charpoly_of_isFullLattice`). These matrix and characteristic-polynomial
+results are in `TauCeti.Algebra.Module.Lattice`. This file proves that over a domain `K` every
+eigenvalue of `f` is integral over `R`
 (`Module.End.isIntegral_of_hasEigenvalue_of_isFullLattice`). The determinant has the same
 property (`LinearMap.det_eq_algebraMap_det_of_isFullLattice`, in
 `TauCeti.Algebra.Module.Lattice`).
@@ -29,10 +29,6 @@ integers, as in Deligne–Serre's lattice of weight-one modular forms.
 
 ## Main results
 
-* `LinearMap.toMatrix_extendOfIsFullLattice`: an ambient endomorphism preserving a full lattice
-  has, in an extended lattice basis, the matrix of its restriction.
-* `LinearMap.charpoly_eq_map_charpoly_of_isFullLattice`: it has the characteristic polynomial of
-  its restriction to a free full lattice.
 * `Module.End.isIntegral_of_hasEigenvalue_of_isFullLattice`: its eigenvalues are integral over the
   coefficient ring of the lattice.
 -/
@@ -43,32 +39,6 @@ open Module Polynomial
 
 variable {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K]
 variable [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
-
-namespace LinearMap
-
-/-- In the ambient basis extended from a basis `b` of a full lattice `L`, a `K`-linear endomorphism
-`f` of the ambient space which restricts to an endomorphism `g` of `L` has the matrix of `g` in
-`b`, read in `K`. -/
-theorem toMatrix_extendOfIsFullLattice {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {L : Submodule R V} [L.IsFullLattice K] (b : Basis ι R L) (f : V →ₗ[K] V) (g : L →ₗ[R] L)
-    (h : ∀ x : L, f x = g x) :
-    toMatrix (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) f =
-      (toMatrix b b g).map (algebraMap R K) := by
-  ext i j
-  simp [toMatrix_apply, h]
-
-/-- A `K`-linear endomorphism `f` of the ambient space which restricts to an endomorphism `g` of a
-free full lattice `L` has the characteristic polynomial of `g`, read in `K`. -/
-theorem charpoly_eq_map_charpoly_of_isFullLattice {L : Submodule R V} [L.IsFullLattice K]
-    [Module.Free R L] [Module.Finite R L] [Module.Free K V] [Module.Finite K V] (f : V →ₗ[K] V)
-    (g : L →ₗ[R] L) (h : ∀ x : L, f x = g x) :
-    f.charpoly = g.charpoly.map (algebraMap R K) := by
-  classical
-  let b := Module.Free.chooseBasis R L
-  rw [← f.charpoly_toMatrix (b.extendOfIsFullLattice K), toMatrix_extendOfIsFullLattice b f g h,
-    Matrix.charpoly_map, g.charpoly_toMatrix b]
-
-end LinearMap
 
 /-- **Eigenvalues of an endomorphism preserving a lattice are integral.** If a `K`-linear
 endomorphism `f` of the ambient space, over a domain `K`, restricts to an endomorphism `g` of a free

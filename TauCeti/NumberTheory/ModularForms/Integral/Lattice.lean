@@ -18,7 +18,7 @@ form the `ℤ`-submodule `L = TauCeti.CuspForm.diamondIntegral ℤ N k` of `S_k(
 `TauCeti.NumberTheory.ModularForms.Integral.Diamond`, it spans `S_k(Γ₁(N))` over `ℂ` and is stable
 under the diamond operators and under `Tₚ` at every prime `p` in weight `k ≥ 1`.
 
-This file adds that `L` is a finite free `ℤ`-module and a full lattice in the sense of Mathlib's
+This file adds that `L` is a full lattice in the sense of Mathlib's
 `Submodule.IsFullLattice`: a `ℤ`-basis of `L` is also linearly independent over `ℂ`, hence a
 `ℂ`-basis of `S_k(Γ₁(N))` (`Module.Basis.extendOfIsFullLattice`), and the rank of `L` is the
 dimension of `S_k(Γ₁(N))`.
@@ -34,8 +34,6 @@ including those dividing `N`, where `Tₚ` is the operator `Uₚ`.
 
 ## Main results
 
-* `TauCeti.CuspForm.instFiniteDiamondIntegralInt`, `TauCeti.CuspForm.instFreeDiamondIntegralInt`:
-  `L` is a finite free `ℤ`-module.
 * `TauCeti.CuspForm.instIsFullLatticeDiamondIntegral`: `L` is a full lattice in `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.finrank_diamondIntegral`: the rank of `L` is the dimension of `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.exists_toMatrix_heckeTCuspNat_eq_map`,
@@ -88,15 +86,6 @@ private theorem linearIndependent_of_mem_diamondIntegral {ι : Type*}
     exact hZ.of_comp (LinearMap.compLeft (Algebra.linearMap ℤ ℂ) _)
   exact hC.of_comp T
 
-/-- The Deligne–Serre lattice is a finitely generated abelian group. -/
-instance instFiniteDiamondIntegralInt :
-    Module.Finite ℤ (diamondIntegral (Int.castRingHom ℂ).range N k) :=
-  -- the coefficient ring `ℤ ⊆ ℂ` is a quotient of `ℤ`
-  have : Module.Finite ℤ (Int.castRingHom ℂ).range :=
-    .of_surjective (Int.castRingHom ℂ).rangeRestrict.toIntAlgHom.toLinearMap
-      (Int.castRingHom ℂ).rangeRestrict_surjective
-  inferInstance
-
 /-- **The Deligne–Serre lattice is a full lattice.** The cusp forms on `Γ₁(N)` all of whose
 diamond translates have integral `q`-expansions at `∞` form a full `ℤ`-lattice in `S_k(Γ₁(N))`:
 a finitely generated `ℤ`-submodule, whose `ℤ`-linearly independent subsets are `ℂ`-linearly
@@ -112,11 +101,6 @@ theorem finrank_diamondIntegral :
     finrank ℤ (diamondIntegral (Int.castRingHom ℂ).range N k) =
       finrank ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :=
   Submodule.IsFullLattice.finrank_eq ℂ _
-
-/-- The Deligne–Serre lattice is a free abelian group. -/
-instance instFreeDiamondIntegralInt :
-    Module.Free ℤ (diamondIntegral (Int.castRingHom ℂ).range N k) :=
-  Submodule.IsLattice.free ℂ _
 
 section Operators
 
@@ -156,7 +140,7 @@ theorem exists_toMatrix_heckeTCuspNat_eq_map (hp : p.Prime)
       (b.extendOfIsFullLattice ℂ) (heckeTCuspNat (N := N) k p (_hn := ⟨hp.ne_zero⟩)) =
         A.map (algebraMap ℤ ℂ) := by
   obtain ⟨g, hg⟩ := exists_restrict_heckeTCuspNat (N := N) (k := k) hp
-  exact ⟨_, LinearMap.toMatrix_extendOfIsFullLattice b _ g hg⟩
+  exact ⟨_, LinearMap.toMatrix_extendOfIsFullLattice _ b g hg⟩
 
 /-- **Integral diamond matrices.** The matrix of a diamond operator in the basis of
 `S_k(Γ₁(N))` extended from any `ℤ`-basis of the Deligne–Serre lattice has integer entries. -/
@@ -165,7 +149,7 @@ theorem exists_toMatrix_diamondOpCusp_eq_map (d : (ZMod N)ˣ)
     ∃ A : Matrix ι ι ℤ, LinearMap.toMatrix (b.extendOfIsFullLattice ℂ)
       (b.extendOfIsFullLattice ℂ) (diamondOpCusp k d) = A.map (algebraMap ℤ ℂ) := by
   obtain ⟨g, hg⟩ := exists_restrict_diamondOpCusp (k := k) d
-  exact ⟨_, LinearMap.toMatrix_extendOfIsFullLattice b _ g hg⟩
+  exact ⟨_, LinearMap.toMatrix_extendOfIsFullLattice _ b g hg⟩
 
 /-- For a prime `p`, the characteristic polynomial of `Tₚ` on `S_k(Γ₁(N))`
 has integer coefficients. -/
