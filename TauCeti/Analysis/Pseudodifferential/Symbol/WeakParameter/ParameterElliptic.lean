@@ -52,8 +52,9 @@ order.
   `1 - r (p + q) = (1 - r p) - r q`. The relative size of the perturbation is at most
   `C ‖r‖ ⟨ξ⟩ ^ d' / (1 + ‖r‖ ⟨ξ⟩ ^ d)`. At large frequencies this is at most `C ⟨ξ⟩ ^ (d' - d)`,
   small since `d' < d`. On the remaining bounded set of frequencies it is at most a constant times
-  `‖r‖`. So for small `r` it is at most `1 / 2`, and the Neumann series inverts `1 - r (p + q)`
-  with twice the bound
+  `‖r‖`. So for small `r` it is at most `1 / 2`
+  (`TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`), and the Neumann series inverts
+  `1 - r (p + q)` with twice the bound
   (`ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt`). The
   restriction to large `‖λ‖` cannot be removed: for `d > 0` the scalar symbol `p = ⟨ξ⟩ ^ d` is
   parameter-elliptic on the negative real axis, while for `q(x, ξ) = -2 χ(x)` of order `0`, with a
@@ -224,57 +225,6 @@ section Perturbation
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V] {d' : ℝ}
 
-/-- The relative size `‖r‖ ⟨ξ⟩ ^ d' / (1 + ‖r‖ ⟨ξ⟩ ^ d)` of a perturbation of order `d' < d` is
-uniformly small for small `‖r‖`: for every `M` there is `r₀ > 0` with
-`M ‖r‖ ⟨ξ⟩ ^ d' ≤ (1 + ‖r‖ ⟨ξ⟩ ^ d) / 2` for all `ξ` and `‖r‖ < r₀`. -/
-private theorem exists_pos_forall_mul_le_of_lt (hd : d' < d) {M : ℝ} (hM : 0 ≤ M) :
-    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ ξ : CoordinateSpace n, ∀ ρ : ℝ, 0 ≤ ρ → ρ < r₀ →
-      M * (ρ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2)) ≤ (1 + ρ * (1 + ‖ξ‖ ^ 2) ^ (d / 2)) / 2 := by
-  set ε := d - d'
-  have hε : 0 < ε := sub_pos.2 hd
-  -- Beyond `1 + ‖ξ‖² ≥ Λ` the ratio `⟨ξ⟩ ^ (d' - d) ≤ Λ ^ (-ε / 2)` is at most `1 / (2 (M + 1))`.
-  set Λ : ℝ := (2 * (M + 1)) ^ (2 / ε)
-  have hΛ : 1 ≤ Λ := Real.one_le_rpow (by linarith) (by positivity)
-  have hΛε : Λ ^ (-ε / 2) = (2 * (M + 1))⁻¹ := by
-    rw [← Real.rpow_mul (by linarith), show 2 / ε * (-ε / 2) = -1 by field_simp,
-      Real.rpow_neg_one]
-  have hfac : M * (2 * (M + 1))⁻¹ ≤ 1 / 2 := by
-    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    linarith
-  set r₀ : ℝ := (2 * (M + 1) * Λ ^ (|d'| / 2))⁻¹
-  refine ⟨r₀, by positivity, fun ξ ρ hρ hρr ↦ ?_⟩
-  set a : ℝ := 1 + ‖ξ‖ ^ 2
-  have ha : 1 ≤ a := le_add_of_nonneg_right (by positivity)
-  have ha0 : 0 < a := by linarith
-  have hsplit : a ^ (d' / 2) = a ^ (d / 2) * a ^ (-ε / 2) := by
-    rw [← Real.rpow_add ha0]
-    congr 1
-    simp only [ε]
-    ring
-  rcases le_or_gt Λ a with haΛ | haΛ
-  · -- Large frequencies: `ρ a ^ (d' / 2) = ρ a ^ (d / 2) a ^ (-ε / 2)` and `a ^ (-ε / 2)` is small.
-    have hsmall : a ^ (-ε / 2) ≤ (2 * (M + 1))⁻¹ := by
-      rw [← hΛε]
-      exact Real.rpow_le_rpow_of_nonpos (by linarith) haΛ (by linarith)
-    calc M * (ρ * a ^ (d' / 2)) = M * a ^ (-ε / 2) * (ρ * a ^ (d / 2)) := by rw [hsplit]; ring
-      _ ≤ M * (2 * (M + 1))⁻¹ * (1 + ρ * a ^ (d / 2)) := by gcongr; linarith
-      _ ≤ 1 / 2 * (1 + ρ * a ^ (d / 2)) := by gcongr
-      _ = (1 + ρ * a ^ (d / 2)) / 2 := by ring
-  · -- Bounded frequencies: `a ^ (d' / 2) ≤ Λ ^ (|d'| / 2)`, and `ρ` is small.
-    have hbd : a ^ (d' / 2) ≤ Λ ^ (|d'| / 2) :=
-      calc a ^ (d' / 2) ≤ a ^ (|d'| / 2) :=
-            Real.rpow_le_rpow_of_exponent_le ha (by linarith [le_abs_self d'])
-        _ ≤ Λ ^ (|d'| / 2) := Real.rpow_le_rpow (by linarith) haΛ.le (by positivity)
-    have hρ' : ρ * Λ ^ (|d'| / 2) ≤ (2 * (M + 1))⁻¹ := by
-      calc ρ * Λ ^ (|d'| / 2) ≤ r₀ * Λ ^ (|d'| / 2) := by gcongr
-        _ = (2 * (M + 1))⁻¹ := by
-          simp only [r₀]
-          field_simp
-    calc M * (ρ * a ^ (d' / 2)) ≤ M * (ρ * Λ ^ (|d'| / 2)) := by gcongr
-      _ ≤ M * (2 * (M + 1))⁻¹ := by gcongr
-      _ ≤ 1 / 2 := hfac
-      _ ≤ (1 + ρ * a ^ (d / 2)) / 2 := by gcongr; linarith [show 0 ≤ ρ * a ^ (d / 2) by positivity]
-
 /-- **Parameter-ellipticity is stable under perturbations of lower order, for large spectral
 parameters.** If `p` of order `d` is parameter-elliptic on a set `R` of reciprocal parameters and
 `q` of order `d' < d` vanishes at the positions outside a compact set, then there is `r₀ > 0` such
@@ -288,7 +238,8 @@ theorem IsParameterElliptic.exists_pos_add_inclusion {p : Symbol n V V d}
   obtain ⟨C₀, hC₀⟩ := isParameterElliptic_iff.1 hp K₀ hK₀
   obtain ⟨B, hB0, hB⟩ := q.exists_bound_coefficient K₀ hK₀
   obtain ⟨r₀, hr₀, hsmall⟩ :=
-    exists_pos_forall_mul_le_of_lt (n := n) hd (mul_nonneg (le_max_right C₀ 0) hB0)
+    exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt (E := CoordinateSpace n) hd
+      (mul_nonneg (le_max_right C₀ 0) hB0)
   refine ⟨r₀, hr₀, isParameterElliptic_iff.2 fun K hK ↦ ?_⟩
   obtain ⟨C, hC⟩ := isParameterElliptic_iff.1 hp K hK
   refine ⟨max C (2 * C₀), fun x hx ξ r hr ↦ ?_⟩
