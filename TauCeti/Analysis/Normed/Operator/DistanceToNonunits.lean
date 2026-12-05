@@ -48,15 +48,14 @@ theorem exists_norm_eq_and_add_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
   have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
   obtain ⟨g, hg, hgx⟩ := exists_dual_vector 𝕜 x hx'
   refine ⟨-((‖x‖⁻¹ : 𝕜) • g).smulRight (A x), ?_, ?_⟩
-  · rw [norm_neg, norm_smulRight_apply, norm_smul, hg, norm_inv, RCLike.norm_ofReal,
-      abs_norm, mul_one, inv_mul_eq_div]
+  · simp [norm_smulRight_apply, norm_smul, hg, div_eq_inv_mul]
   · have h1 : ((‖x‖ : 𝕜))⁻¹ * ‖x‖ = 1 := inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 hx')
     simp [hgx, h1]
 
-variable (A : E →L[𝕜] E)
+variable {A : E →L[𝕜] E}
 
 /-- A perturbation `Δ` of an invertible operator `A` that makes `A + Δ` non-invertible has norm
-at least `‖A⁻¹‖⁻¹`, and on a nonzero space perturbations of norm arbitrarily close to
+at least `‖A⁻¹‖⁻¹`, and on a nonzero Banach space perturbations of norm arbitrarily close to
 `‖A⁻¹‖⁻¹` do so (Gastinel and Kahan). -/
 theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] (hA : IsUnit A) :
     IsGLB ((‖·‖) '' {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}) ‖Ring.inverse A‖⁻¹ := by
@@ -79,7 +78,7 @@ theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] (hA : IsUn
   linarith
 
 /-- In finite dimension, the greatest lower bound `‖A⁻¹‖⁻¹` of the norms of the perturbations
-`Δ` that make an invertible operator `A + Δ` non-invertible is attained. -/
+`Δ` of an invertible operator `A` that make `A + Δ` non-invertible is attained. -/
 theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E] (hA : IsUnit A) :
     IsLeast ((‖·‖) '' {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}) ‖Ring.inverse A‖⁻¹ := by
   have := FiniteDimensional.completeSpace 𝕜 E
@@ -94,6 +93,6 @@ theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E]
     rintro _ ⟨Δ, hΔ, rfl⟩
     have h := Metric.infDist_le_dist_of_mem (x := 0) hΔ
     rwa [hd, dist_zero_left, dist_zero_left] at h
-  rwa [hleast.isGLB.unique (A.isGLB_norm_of_not_isUnit_add hA)] at hleast
+  rwa [hleast.isGLB.unique (isGLB_norm_of_not_isUnit_add hA)] at hleast
 
 end ContinuousLinearMap
