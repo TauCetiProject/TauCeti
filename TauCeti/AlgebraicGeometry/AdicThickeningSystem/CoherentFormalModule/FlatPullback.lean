@@ -44,6 +44,8 @@ cover of a noetherian scheme requires (Stacks, Lemma 30.23.2).
 
 * `CoherentFormalModule.exists_transitionOfLE_eq_zero_of_mono`: over a noetherian ring, the
   levelwise kernels of a monomorphism are uniformly pro-zero.
+* `CoherentFormalModule.mono_iff_forall_exists_transitionOfLE_eq_zero`: over a noetherian ring, a
+  morphism is a monomorphism if and only if its levelwise kernels are pro-zero.
 * `CoherentFormalModule.mono_pullback_spfMap_map`: over a noetherian ring, pullback along
   `spf (I S) ⟶ spf I` for a flat `R`-algebra `S` preserves monomorphisms.
 
@@ -127,6 +129,17 @@ theorem exists_transitionOfLE_eq_zero_of_mono [IsNoetherianRing R]
   rw [map_pullbackSections, hx]
   exact (Scheme.Hom.pullbackSections _ _ _).map_zero
 
+/-- **Monomorphisms of coherent formal modules on `spf I` are the morphisms with pro-zero kernels**
+over a noetherian ring `R`: `f` is a monomorphism if and only if for every `n` there is `m ≥ n` such
+that every global section of `M m` killed by `f` restricts to zero on the `n`-th level. -/
+theorem mono_iff_forall_exists_transitionOfLE_eq_zero [IsNoetherianRing R]
+    {M N : CoherentFormalModule (spf I)} (f : M ⟶ N) :
+    Mono f ↔ ∀ n, ∃ m, ∃ h : n ≤ m, ∀ x, ((sectionsTower I).map f).app (op m) x = 0 →
+      ((sectionsTower I).obj M).transitionOfLE h x = 0 := by
+  refine ⟨fun _ n ↦ ?_, mono_of_forall_exists_transitionOfLE_eq_zero I f⟩
+  obtain ⟨c, hc⟩ := exists_transitionOfLE_eq_zero_of_mono f
+  exact ⟨n + c, n.le_add_right c, hc n⟩
+
 /-! ### Flat base change -/
 
 section Flat
@@ -191,9 +204,9 @@ the compatibility of monomorphisms of coherent formal modules with restriction t
 theorem mono_pullback_spfMap_map [IsNoetherianRing R] [Module.Flat R S]
     {M N : CoherentFormalModule (spf I)} (f : M ⟶ N) [Mono f] :
     Mono ((pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I)))).map f) := by
-  obtain ⟨c, hc⟩ := exists_transitionOfLE_eq_zero_of_mono f
   exact mono_of_forall_exists_transitionOfLE_eq_zero _ _
-    (forall_exists_transitionOfLE_eq_zero_pullback f fun n ↦ ⟨n + c, n.le_add_right c, hc n⟩)
+    (forall_exists_transitionOfLE_eq_zero_pullback f
+      ((mono_iff_forall_exists_transitionOfLE_eq_zero f).mp ‹_›))
 
 instance [IsNoetherianRing R] [Module.Flat R S] :
     (pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I)))).PreservesMonomorphisms where

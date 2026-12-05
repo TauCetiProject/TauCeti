@@ -309,6 +309,8 @@ theorem map_pullbackSections (g : spf J ⟶ spf I) {M N : CoherentFormalModule (
       ((g.app n).pullbackSections (M.obj n) ⊤ x) =
       (g.app n).pullbackSections (N.obj n) ⊤ (((sectionsTower I).map f).app (op n) x) := by
   rw [sectionsTower_map_app, sectionsTower_map_app]
+  -- As in `transition_pullbackSections`: the global sections functor evaluates at `⊤`, and the
+  -- levels of `spf` are affine schemes only after unfolding, so these evaluations need `erw`.
   erw [moduleSpecΓFunctor_map_apply, moduleSpecΓFunctor_map_apply (f.app n)]
   exact Scheme.Hom.pullbackSections_naturality (g.app n) (M.obj n) ⊤ (f.app n) x
 

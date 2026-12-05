@@ -61,7 +61,9 @@ theorem mem_span_pullbackSections_of_flat (hφ : φ.hom.Flat) {M N : (Spec A).Mo
     simp only [Functor.comp_map, ModuleCat.comp_apply] at h
     rw [map_zero]
     exact h.trans hy
-  -- Base change along the flat map `φ` keeps `ker Γ(f) → Γ(M) → Γ(N)` exact.
+  -- Base change along the flat map `φ` keeps `ker Γ(f) → Γ(M) → Γ(N)` exact. `φ.hom.Flat` is by
+  -- definition `Module.Flat A B` for the `A`-module structure on `B` given by `φ.hom`, which is the
+  -- module structure of `B` with scalars restricted along `φ.hom`.
   have : Module.Flat A ((ModuleCat.restrictScalars φ.hom).obj (ModuleCat.of B B)) := hφ
   have hex := Module.Flat.lTensor_exact ((ModuleCat.restrictScalars φ.hom).obj (ModuleCat.of B B))
     (LinearMap.exact_subtype_ker_map (moduleSpecΓFunctor.map f).hom)
@@ -85,7 +87,8 @@ theorem mem_span_pullbackSections_of_flat (hφ : φ.hom.Flat) {M N : (Spec A).Mo
         (((moduleSpecΓPullback φ).app M).hom.map_smul (show B from s) _)
       refine Eq.trans ?_ (ModuleCat.ExtendScalars.smul_tmul (f := φ.hom) (show B from s) 1
         (k : moduleSpecΓFunctor.obj M)).symm
-      rw [mul_one]
+      rw [LinearMap.lTensor_tmul, mul_one]
+      -- Both sides are `s ⊗ₜ k`; `⊗ₜ[A, φ.hom]` is notation for the same tensor product.
       rfl
     rw [h1]
     apply Submodule.smul_mem
