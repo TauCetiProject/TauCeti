@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
@@ -15,6 +14,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
@@ -336,17 +336,16 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
   obtain ⟨-, hder, -⟩ := W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hΩ
     hΩL hγ₀ hβ₁ huv hv hae₁ (hK₁.mono subset_closure)
   have hvc : ContinuousOn v Ω := hv.continuousOn hγ₀
-  have hvae : v =ᵐ[volume.restrict Ω] fun x => max (-M) (min M (v x)) := by
-    filter_upwards [huv, huM] with x h1 h2
-    rw [← h1, max_neg_min_eq_self_of_abs_le h2]
-  have hvM : EqOn v (fun x => max (-M) (min M (v x))) Ω := Measure.eqOn_open_of_ae_eq hvae
-    Ω.isOpen hvc ((continuous_const.max (continuous_const.min continuous_id)).comp_continuousOn hvc)
+  have hvM : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |v x| ≤ M :=
+    ContinuousOn.le_of_ae_le Ω.isOpen hvc.abs continuousOn_const (by
+      filter_upwards [huv, huM] with x h1 h2
+      rwa [← h1])
   -- `v` is `min α 1`-Hölder on `Ω`, by its derivative bound on the Lipschitz domain `Ω`.
   have hvα := hCL (g := v) (M := M.toNNReal) (L := C₁.toNNReal)
     (fun x hx => (hder x hx).differentiableAt)
     (fun x hx => by
-      rw [hvM hx, Real.norm_eq_abs, Real.coe_toNNReal _ hM]
-      exact (abs_max_min_le M _).trans_eq (abs_of_nonneg hM))
+      rw [Real.norm_eq_abs, Real.coe_toNNReal _ hM]
+      exact hvM x hx)
     (fun x hx => by
       rw [(hder x hx).fderiv, innerSL_apply_norm]
       exact (hsup₁ x (subset_closure hx)).trans (Real.le_coe_toNNReal _))
