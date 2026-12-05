@@ -49,6 +49,9 @@ weakly singular and scale invariant, and the abstract theory of
 * `TauCeti.IsNavierStokesMildSolution.exists_continuousOn`: continuity into `L^d` up to the initial
   time.
 
+* `TauCeti.exists_isNavierStokesMildSolution_lipschitzWith`: local Lipschitz dependence on
+  the datum in the critical and time-weighted auxiliary spaces on a common time interval.
+
 ## References
 
 * T. Kato, *Strong `Lᵖ`-solutions of the Navier–Stokes equation in `ℝᵐ`, with applications to weak
@@ -350,6 +353,26 @@ theorem exists_isNavierStokesMildSolution (hd : (Module.finrank ℝ E : ℝ≥0�
     ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
   exact ⟨T, hT.1, u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu⟩
 
+/-- Properties of the critical-space representative supplied by the integral equation. -/
+private theorem IsNavierStokesMildSolution.criticalPath_spec {hp : p ≠ ∞}
+    {u₀ : Lp E p (volume : Measure E)}
+    {u : ℝ → Lp E r (volume : Measure E)} (hu : IsNavierStokesMildSolution p hp ν T u₀ u)
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν)
+    (hu' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u t) (Icc 0 T)) :
+    let w := fun t ↦ (heatSemigroup hp).realOperator (ν * t) u₀ -
+      oseenDuhamel (le_refl p) ν u u t
+    ContinuousOn w (Icc 0 T) ∧ w 0 = u₀ ∧ ∀ t ∈ Ioc 0 T, w t =ᵐ[volume] u t := by
+  refine ⟨?_, ?_, fun t ht ↦ ?_⟩
+  · exact (((heatSemigroup hp).continuous_realOperator_apply u₀).comp
+      (by fun_prop)).continuousOn.sub (continuousOn_oseenDuhamel_self hd hν hu' hu')
+  · simp
+  · have ht' := Ioc_subset_Icc_self ht
+    exact (Lp.coeFn_sub _ _).trans <| ((EventuallyEq.refl _ _).sub <|
+      oseenDuhamel_ae_eq _ _ ht.1.le
+        (intervalIntegrable_oseenConvolutionL_tensorLpL_self hd hν hu' hu' ht')
+        (intervalIntegrable_oseenConvolutionL_tensorLpL hd hν hu' hu' ht')).trans
+          ((isNavierStokesMildSolution_iff hp).1 hu t ht).symm
+
 /-- **Kato solutions are continuous into `L^d`.** Let `p = d`, the dimension of `E`, `r = 2d` and
 `ν > 0`. Let `u` be a mild solution on `[0, T]` with initial datum `u₀ ∈ L^d` such that
 `t^(1/4) u(t)` is continuous from `[0, T]` to `L^{2d}`. Then `u` agrees on `(0, T]` with a
@@ -361,16 +384,165 @@ theorem IsNavierStokesMildSolution.exists_continuousOn {hp : p ≠ ∞}
     (hu' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u t) (Icc 0 T)) :
     ∃ w : ℝ → Lp E p (volume : Measure E), ContinuousOn w (Icc 0 T) ∧ w 0 = u₀ ∧
       ∀ t ∈ Ioc 0 T, w t =ᵐ[volume] u t := by
-  refine ⟨fun t ↦ (heatSemigroup hp).realOperator (ν * t) u₀ -
-    oseenDuhamel (le_refl p) ν u u t, ?_, ?_, fun t ht ↦ ?_⟩
-  · exact (((heatSemigroup hp).continuous_realOperator_apply u₀).comp
-      (by fun_prop)).continuousOn.sub (continuousOn_oseenDuhamel_self hd hν hu' hu')
-  · simp
-  · have ht' := Ioc_subset_Icc_self ht
-    exact (Lp.coeFn_sub _ _).trans <| ((EventuallyEq.refl _ _).sub <|
-      oseenDuhamel_ae_eq _ _ ht.1.le
-        (intervalIntegrable_oseenConvolutionL_tensorLpL_self hd hν hu' hu' ht')
-        (intervalIntegrable_oseenConvolutionL_tensorLpL hd hν hu' hu' ht')).trans
-          ((isNavierStokesMildSolution_iff hp).1 hu t ht).symm
+  exact ⟨_, hu.criticalPath_spec hd hν hu'⟩
+
+/-- Every critical datum has a neighborhood on which the weighted heat term is uniformly
+small on a common positive time interval. -/
+private theorem exists_pos_forall_norm_rpow_smul_heatConvolutionL_le
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν) (u₀ : Lp E p (volume : Measure E))
+    {M : ℝ} (hM : 0 < M) :
+    ∃ T > 0, ∃ ε > 0, ∀ v₀ ∈ Metric.ball u₀ ε, ∀ t ∈ Icc 0 T,
+      ‖t ^ (1 / 4 : ℝ) • heatConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t) v₀‖ ≤ M := by
+  let C := (4 * Real.pi * ν) ^ (-(1 / 4) : ℝ)
+  have hC : 0 < C := by dsimp [C]; positivity
+  let H := fun t : ℝ ↦ heatConvolutionL (E := E) (F := E)
+    (ENNReal.HolderTriple.le r r p) (ν * t)
+  have hlim : Tendsto (fun t ↦ ‖t ^ (1 / 4 : ℝ) • H t u₀‖) (𝓝[Ici 0] 0) (𝓝 0) := by
+    simpa [H, Real.zero_rpow (by norm_num : (1 / 4 : ℝ) ≠ 0)] using
+      ((continuousOn_rpow_smul_heatConvolutionL_mul_apply (r := r) hd hν u₀)
+        0 (le_refl 0)).tendsto.norm
+  obtain ⟨η, hη, hsmall⟩ := Metric.mem_nhdsWithin_iff.mp
+    (hlim.eventually_le_const (half_pos hM))
+  refine ⟨η / 2, half_pos hη, (M / 2) / C, div_pos (half_pos hM) hC, ?_⟩
+  intro v₀ hv t ht
+  have hnear : ‖v₀ - u₀‖ < (M / 2) / C := by simpa [Metric.mem_ball, dist_eq_norm] using hv
+  have htime : t ∈ Metric.ball (0 : ℝ) η := by
+    rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_of_nonneg ht.1]
+    linarith [ht.2]
+  have hbase : ‖t ^ (1 / 4 : ℝ) • H t u₀‖ ≤ M / 2 := hsmall ⟨htime, ht.1⟩
+  have hdiff : ‖t ^ (1 / 4 : ℝ) • H t (v₀ - u₀)‖ ≤ C * ‖v₀ - u₀‖ :=
+    norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν _ ht.1
+  -- Express the common heat operator in the goal using the same function as in the two bounds.
+  change ‖t ^ (1 / 4 : ℝ) • H t v₀‖ ≤ M
+  rw [← sub_add_cancel v₀ u₀, map_add, smul_add]
+  calc _ ≤ _ := norm_add_le _ _
+       _ ≤ C * ‖v₀ - u₀‖ + M / 2 := add_le_add hdiff hbase
+       _ ≤ M := by linarith [((lt_div_iff₀ hC).mp hnear)]
+
+/-- On a ball of critical data, choose solutions on a common interval with continuous weighted
+paths and a uniform bound `R`. Their weighted differences are bounded by twice the heat
+estimate applied to the difference of the initial velocities. -/
+private theorem exists_bounded_solution_family
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hp : p ≠ ∞) (hν : 0 < ν)
+    (u₀ : Lp E p (volume : Measure E)) :
+    ∃ T > 0, ∃ ε > 0, ∃ R ≥ 0, ∃ u : Metric.ball u₀ ε → ℝ → Lp E r (volume : Measure E),
+      (∀ a, IsNavierStokesMildSolution p hp ν T a.val (u a) ∧
+        ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u a t) (Icc 0 T) ∧
+        ∀ t ∈ Icc 0 T, ‖t ^ (1 / 4 : ℝ) • u a t‖ ≤ R) ∧
+      ∀ a b, ∀ t ∈ Icc 0 T, ‖t ^ (1 / 4 : ℝ) • (u a t - u b t)‖ ≤
+        2 * ((4 * Real.pi * ν) ^ (-(1 / 4) : ℝ) * ‖a.val - b.val‖) := by
+  obtain ⟨C, hC, hS⟩ := exists_oseenConvolutionL_mul_bounds E p r hd
+  obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
+  let A := C * ν ^ (-(3 / 4) : ℝ) * beta (1 - 2 * (1 / 4)) (1 / 4) * 1
+  have hβ : 0 < beta (1 - 2 * (1 / 4)) (1 / 4) := beta_pos (by norm_num) (by norm_num)
+  have hA_def : C * ν ^ (-(3 / 4) : ℝ) * beta (1 - 2 * (1 / 4)) (1 / 4) * 1 = A := rfl
+  have hA : 0 ≤ A := by dsimp [A]; positivity
+  let M := (8 * (A + 1))⁻¹
+  have hM : 0 < M := by dsimp [M]; positivity
+  have hAM : 8 * A * M < 1 := by
+    calc 8 * A * M = A / (A + 1) := by dsimp [M]; field_simp
+         _ < 1 := (div_lt_one (by positivity)).2 (lt_add_one A)
+  obtain ⟨T, hT, ε, hε, hb⟩ := exists_pos_forall_norm_rpow_smul_heatConvolutionL_le
+    (r := r) hd hν u₀ hM
+  have hex (a : Metric.ball u₀ ε) := exists_eq_add_integral_clm_apply_bilin
+    (by norm_num) (by norm_num) hSr hSCr zero_le_one norm_neg_tensorLpL_le
+    ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν a.val).mono Icc_subset_Ici_self)
+    (hb a.val a.property) (by rw [hA_def]; linarith)
+  choose u hu hbound heq using hex
+  refine ⟨T, hT, ε, hε, 2 * M, by positivity, u, fun a ↦
+    ⟨(isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 (heq a), hu a, hbound a⟩, ?_⟩
+  intro a b
+  refine norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin (by norm_num) (by norm_num)
+    hSr hSCr zero_le_one norm_neg_tensorLpL_le (hu a) (hu b) (hbound a) (hbound b) ?_
+    (heq a) (heq b) ?_
+  · intro s hs
+    rw [← map_sub]
+    exact norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν (a.val - b.val) hs.1
+  · rw [hA_def]
+    linarith
+
+/-- On a common weighted ball, the critical-space reconstructions of two paths differ by the
+initial-data distance plus the product of the ball radius and the weighted path distance. -/
+private theorem exists_norm_heatSemigroup_sub_oseenDuhamel_sub_le
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hp : p ≠ ∞) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {ν T M D : ℝ}, 0 < ν →
+      ∀ (a b : Lp E p (volume : Measure E)) {u v : ℝ → Lp E r (volume : Measure E)},
+      ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 T) →
+      ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • v s) (Icc 0 T) →
+      (∀ s ∈ Icc 0 T, ‖s ^ (1 / 4 : ℝ) • u s‖ ≤ M) →
+      (∀ s ∈ Icc 0 T, ‖s ^ (1 / 4 : ℝ) • v s‖ ≤ M) →
+      (∀ s ∈ Icc 0 T, ‖s ^ (1 / 4 : ℝ) • (u s - v s)‖ ≤ D) →
+      ∀ t ∈ Icc 0 T, ‖((heatSemigroup hp).realOperator (ν * t) a -
+          oseenDuhamel (le_refl p) ν u u t) - ((heatSemigroup hp).realOperator (ν * t) b -
+          oseenDuhamel (le_refl p) ν v v t)‖ ≤ ‖a - b‖ + 2 * C * ν ^ (-(1 / 2) : ℝ) * M * D := by
+  obtain ⟨C, hC, hBD⟩ := exists_norm_oseenDuhamel_le E p r hd
+  refine ⟨C, hC, fun {ν T M D} hν a b {u v} hu hv huM hvM hD t ht ↦ ?_⟩
+  let w := fun s ↦ u s - v s
+  have hw : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • w s) (Icc 0 T) := by
+    simp only [w, smul_sub]
+    exact hu.sub hv
+  have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
+  have huw := (hBD hν ht.1 (fun s hs ↦ huM s (hsub hs)) (fun s hs ↦ hD s (hsub hs))).2
+  have hwv := (hBD hν ht.1 (fun s hs ↦ hD s (hsub hs)) (fun s hs ↦ hvM s (hsub hs))).2
+  have hnonlin : oseenDuhamel (le_refl p) ν u u t - oseenDuhamel (le_refl p) ν v v t =
+      oseenDuhamel (le_refl p) ν u w t + oseenDuhamel (le_refl p) ν w v t := by
+    simp only [oseenDuhamel_def]
+    rw [← intervalIntegral.integral_sub
+      (intervalIntegrable_oseenConvolutionL_tensorLpL_self hd hν hu hu ht)
+      (intervalIntegrable_oseenConvolutionL_tensorLpL_self hd hν hv hv ht),
+      ← intervalIntegral.integral_add (intervalIntegrable_oseenConvolutionL_tensorLpL_self
+        hd hν hu hw ht) (intervalIntegrable_oseenConvolutionL_tensorLpL_self hd hν hw hv ht)]
+    apply intervalIntegral.integral_congr
+    intro s _
+    simp only [w, map_sub, sub_apply]
+    abel
+  have hheat : ‖(heatSemigroup hp).realOperator (ν * t) (a - b)‖ ≤ ‖a - b‖ := by
+    simpa only [one_mul] using ((heatSemigroup hp).realOperator (ν * t)).le_of_opNorm_le
+      ((heatSemigroup hp).contracting_real (ν * t)) (a - b)
+  rw [sub_sub_sub_comm, ← map_sub, hnonlin]
+  calc
+    _ ≤ _ := norm_sub_le _ _
+    _ ≤ ‖a - b‖ + (C * ν ^ (-(1 / 2) : ℝ) * M * D +
+        C * ν ^ (-(1 / 2) : ℝ) * D * M) := add_le_add hheat (norm_add_le_of_le huw hwv)
+    _ = _ := by ring
+
+open scoped NNReal in
+/-- **Local Lipschitz dependence of Kato solutions.** Around any critical datum there is a
+ball of data with a common existence time. Both the continuous critical-space path and the
+time-weighted path in the auxiliary space depend Lipschitz continuously on the datum,
+uniformly over that interval. The two paths represent the same field at positive times. -/
+theorem exists_isNavierStokesMildSolution_lipschitzWith
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν)
+    (u₀ : Lp E p (volume : Measure E)) :
+    ∃ T > 0, ∃ ε > 0, ∃ L : ℝ≥0,
+      ∃ (u : Metric.ball u₀ ε → ℝ → Lp E r (volume : Measure E))
+        (w : Metric.ball u₀ ε → ℝ → Lp E p (volume : Measure E)),
+      (∀ a, IsNavierStokesMildSolution p (hd ▸ ENNReal.natCast_ne_top _) ν T a.val (u a) ∧
+        ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u a t) (Icc 0 T) ∧
+        ContinuousOn (w a) (Icc 0 T) ∧ w a 0 = a.val ∧ ∀ t ∈ Ioc 0 T, w a t =ᵐ[volume] u a t) ∧
+      ∀ t ∈ Icc 0 T, LipschitzWith L (fun a ↦ w a t) ∧
+        LipschitzWith (2 * (4 * Real.pi * ν) ^ (-(1 / 4) : ℝ)).toNNReal
+          (fun a ↦ t ^ (1 / 4 : ℝ) • u a t) := by
+  have hp := ne_top_of_finrank_eq hd
+  obtain ⟨T, hT, ε, hε, R, hR, u, hu, hdist⟩ := exists_bounded_solution_family
+    (r := r) hd hp hν u₀
+  obtain ⟨C, hC, hD⟩ := exists_norm_heatSemigroup_sub_oseenDuhamel_sub_le (r := r) hd hp
+  let k := (4 * Real.pi * ν) ^ (-(1 / 4) : ℝ)
+  have hk : 0 ≤ k := by dsimp [k]; positivity
+  let w := fun (a : Metric.ball u₀ ε) t ↦ (heatSemigroup hp).realOperator (ν * t) a.val -
+    oseenDuhamel (le_refl p) ν (u a) (u a) t
+  let L : ℝ≥0 := ⟨1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k), by positivity⟩
+  refine ⟨T, hT, ε, hε, L, u, w, fun a ↦ ⟨(hu a).1, (hu a).2.1, ?_⟩, fun t ht ↦
+    ⟨LipschitzWith.of_dist_le_mul fun a b ↦ ?_, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩⟩
+  · exact (hu a).1.criticalPath_spec hd hν (hu a).2.1
+  · rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
+    -- Unfold the chosen critical path and the real value of its Lipschitz bound.
+    change ‖w a t - w b t‖ ≤ (1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k)) *
+      ‖a.val - b.val‖
+    exact (hD hν a.val b.val (hu a).2.1 (hu b).2.1 (hu a).2.2 (hu b).2.2
+      (hdist a b) t ht).trans_eq (by dsimp only [k]; ring)
+  · rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm, ← smul_sub,
+      Real.coe_toNNReal _ (mul_nonneg (by norm_num) hk)]
+    simpa only [k, mul_assoc] using hdist a b t ht
 
 end TauCeti
