@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Prod
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 
 /-!
 # The cross product on integral Morse cohomology
@@ -98,6 +99,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   forms.
 * `signedMorseCochainCrossProduct_comp_signedMorseBoundaryAt`,
   `signedMorseCochainComplex_d_signedMorseCochainCrossProduct`: the graded Leibniz rule.
+* `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le`,
+  `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_le`: the cross
+  product of a cochain of top degree with the unit cocycle, on either side, is a cocycle.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_eq_one`,
+  `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_eq_one`: the
+  same on a product of one-dimensional manifolds, for every pair of adapted pseudo-gradients.
 * `signedMorseCohomologyCrossProduct_homologyπ`: the cross product of the classes of two cocycles is
   the class of their cross product.
 
@@ -330,7 +340,112 @@ theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct {i j n : ℕ}
     ((signedMorseCochainCrossProduct_comp_signedMorseBoundaryAt hXs hYs hf hg 𝔬 𝔬' hn a b).trans
       (by rw [← h₁, ← h₂]))
 
+/-- **The cross product of a cochain of top degree with the unit cocycle is a cocycle.** For
+Morse–Smale pseudo-gradients whose integral Morse boundaries square to zero, the cross product
+`a × ε` of a cochain `a` of `f` of degree `i` at least the dimension of `M` with the unit cocycle
+`ε` of `g` is a cocycle of the integral Morse cochain complex of the separated sum: `δa` lies in
+the zero module of cochains of degree `i + 1`, and `δε = 0`. -/
+theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le
+    {i : ℕ} (hi : Module.finrank ℝ E ≤ i) (a : (hX.signedMorseCochainComplex 𝔬 hf R hsq).X i) :
+    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R
+        (hXs.signedMorseBoundary_comp_signedMorseBoundary_prod hf hg 𝔬 𝔬' hYs ℤ hsq hsq')).d i
+          (i + 1)).hom
+        (signedMorseCochainCrossProduct f g hX.mdifferentiable hY.mdifferentiable R i 0 i
+          (add_zero i) a (𝔬'.signedMorseCochainUnit R)) = 0 := by
+  -- There are no cochains of degree `i + 1` of `f`.
+  have hsub : Subsingleton (({p : criticalPoints 𝓘(ℝ, E) f //
+      manifoldMorseIndex 𝓘(ℝ, E) f p = i + 1} →₀ ℤ) →ₗ[ℤ] R) :=
+    ModuleCat.isZero_iff_subsingleton.1
+      (isZero_signedMorseCochainComplex_X_of_finrank_lt hsq (by omega))
+  refine (signedMorseCochainComplex_d_signedMorseCochainCrossProduct hXs hYs hf hg 𝔬 𝔬' hsq hsq'
+    (add_zero i) a (𝔬'.signedMorseCochainUnit R)).trans ?_
+  rw [@Subsingleton.elim _ hsub (((hX.signedMorseCochainComplex 𝔬 hf R hsq).d i (i + 1)).hom a) 0,
+    LinearMap.map_zero₂, zero_add,
+    signedMorseCochainComplex_d_signedMorseCochainUnit hYs 𝔬' hg R hsq']
+  -- The zero cochain of the complex is the zero linear map, up to unfolding `ModuleCat.of`.
+  exact smul_eq_zero_of_right _ (map_zero _)
+
+/-- **The cross product of the unit cocycle with a cochain of top degree is a cocycle.** For
+Morse–Smale pseudo-gradients whose integral Morse boundaries square to zero, the cross product
+`ε × b` of the unit cocycle `ε` of `f` with a cochain `b` of `g` of degree `j` at least the
+dimension of `N` is a cocycle of the integral Morse cochain complex of the separated sum: `δε = 0`,
+and `δb` lies in the zero module of cochains of degree `j + 1`. -/
+theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_le
+    {j : ℕ} (hj : Module.finrank ℝ E' ≤ j)
+    (b : (hY.signedMorseCochainComplex 𝔬' hg R hsq').X j) :
+    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R
+        (hXs.signedMorseBoundary_comp_signedMorseBoundary_prod hf hg 𝔬 𝔬' hYs ℤ hsq hsq')).d j
+          (j + 1)).hom
+        (signedMorseCochainCrossProduct f g hX.mdifferentiable hY.mdifferentiable R 0 j j
+          (zero_add j) (𝔬.signedMorseCochainUnit R) b) = 0 := by
+  -- There are no cochains of degree `j + 1` of `g`.
+  have hsub : Subsingleton (({q : criticalPoints 𝓘(ℝ, E') g //
+      manifoldMorseIndex 𝓘(ℝ, E') g q = j + 1} →₀ ℤ) →ₗ[ℤ] R) :=
+    ModuleCat.isZero_iff_subsingleton.1
+      (isZero_signedMorseCochainComplex_X_of_finrank_lt hsq' (by omega))
+  refine (signedMorseCochainComplex_d_signedMorseCochainCrossProduct hXs hYs hf hg 𝔬 𝔬' hsq hsq'
+    (zero_add j) (𝔬.signedMorseCochainUnit R) b).trans ?_
+  rw [@Subsingleton.elim _ hsub (((hY.signedMorseCochainComplex 𝔬' hg R hsq').d j (j + 1)).hom b) 0,
+    map_zero, signedMorseCochainComplex_d_signedMorseCochainUnit hXs 𝔬 hf R hsq]
+  simp only [smul_zero, add_zero]
+  -- The zero cochain of the complex is the zero linear map, up to unfolding `ModuleCat.of`.
+  exact LinearMap.map_zero₂ (signedMorseCochainCrossProduct f g hX.mdifferentiable
+    hY.mdifferentiable R (0 + 1) j (j + 1) (by omega)) b
+
 end IsMorseSmale
+
+section OneDimensional
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] [FiniteDimensional ℝ E]
+  [FiniteDimensional ℝ E'] [CompactSpace M] [T2Space M] [CompactSpace N] [T2Space N]
+  {f : M → ℝ} {g : N → ℝ} {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
+  {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z} (hX : IsAdaptedPseudoGradient f X)
+  (hY : IsAdaptedPseudoGradient g Y) (𝔬 : MorseOrientation f X) (𝔬' : MorseOrientation g Y)
+  (hf : IsMorse 𝓘(ℝ, E) f) (hg : IsMorse 𝓘(ℝ, E') g) {R : Type v} [CommRing R]
+  (hsq : (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ ∘ₗ
+    (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ = 0)
+
+/-- **`a × ε` is a cocycle on a product of one-dimensional manifolds.** For `M` and `N` of
+dimension one, every pair of adapted pseudo-gradients and all orientation data, the cross product
+`a × ε` of a cochain `a` of degree one of `f` with the unit cocycle `ε` of `g` is a cocycle of
+degree one of the separated sum: both factors are Morse–Smale and `a` has top degree, by
+`IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le`.
+-/
+theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (hE' : Module.finrank ℝ E' = 1)
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1} →₀ ℤ) →ₗ[ℤ] R) :
+    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).d 1 2).hom
+      (signedMorseCochainCrossProduct f g hX.mdifferentiable hY.mdifferentiable R 1 0 1 rfl a
+        (𝔬'.signedMorseCochainUnit R)) = 0 :=
+  IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le
+    (hX.isMorseSmale_of_finrank_eq_one hf hE) (hY.isMorseSmale_of_finrank_eq_one hg hE') hf hg 𝔬 𝔬'
+    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one hE.le)
+    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one hE'.le) hE.le a
+
+/-- **`ε × b` is a cocycle on a product of one-dimensional manifolds.** For `M` and `N` of
+dimension one, every pair of adapted pseudo-gradients and all orientation data, the cross product
+`ε × b` of the unit cocycle `ε` of `f` with a cochain `b` of degree one of `g` is a cocycle of
+degree one of the separated sum: both factors are Morse–Smale and `b` has top degree, by
+`IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_le`.
+-/
+theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (hE' : Module.finrank ℝ E' = 1)
+    (b : ({q : criticalPoints 𝓘(ℝ, E') g // manifoldMorseIndex 𝓘(ℝ, E') g q = 1} →₀ ℤ) →ₗ[ℤ] R) :
+    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq).d 1 2).hom
+      (signedMorseCochainCrossProduct f g hX.mdifferentiable hY.mdifferentiable R 0 1 1 rfl
+        (𝔬.signedMorseCochainUnit R) b) = 0 :=
+  IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_le
+    (hX.isMorseSmale_of_finrank_eq_one hf hE) (hY.isMorseSmale_of_finrank_eq_one hg hE') hf hg 𝔬 𝔬'
+    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one hE.le)
+    (signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one hE'.le) hE'.le b
+
+end OneDimensional
 
 /-! ### Cup products of cross products -/
 

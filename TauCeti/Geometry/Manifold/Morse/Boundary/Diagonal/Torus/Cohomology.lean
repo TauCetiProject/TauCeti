@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle.Cohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Cohomology
@@ -45,8 +46,9 @@ evaluation on `[T]` is an isomorphism
 **Classes of degree one.** For a cochain `a` of degree one of `f` and the unit cocycle `ε'` of `g`
 (`TauCeti.MorseOrientation.signedMorseCochainUnit`), the cross product `a × ε'` is a cocycle of
 degree one of `f ⊞ g`, and so is `ε × b` for the unit cocycle `ε` of `f` and a cochain `b` of
-degree one of `g`. They are the Morse counterparts of the classes of degree one pulled back from
-the two factors.
+degree one of `g`, since `a` and `b` have top degree
+(`signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_le`).
+They are the Morse counterparts of the classes of degree one pulled back from the two factors.
 
 **The cup products.** Take the root `f ⊞ f`, the first leaf `f ⊞ f'` and the second leaf `f' ⊞ f`
 of `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`, with `f = cos 2θ` and
@@ -68,17 +70,12 @@ generators, are not proved here.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_eq_comp_signedMorseBoundary_circleCosTwo`: a form of degree one on the circle vanishing
-  on `[S¹]` is a coboundary.
 * `exists_eq_comp_signedMorseBoundary_prod_circleCosTwo`: a form of degree two on the torus
   vanishing on `[T]` is a coboundary.
 * `mem_range_signedMorseCochainComplex_d_prod_circleCosTwo_iff`: the coboundaries of degree two of
   the torus are the cochains vanishing on `[T]`.
 * `signedMorseCohomologyTwoEquivCircleCosTwo`,
   `signedMorseCohomologyTwoEquivCircleCosTwo_homologyπ`: `H²(T; R) ≃ R` by evaluation on `[T]`.
-* `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_circleCosTwo`,
-  `signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_circleCosTwo`: the
-  cocycles `a × ε'` and `ε × b` of degree one.
 * `signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct_fst_snd`,
   `signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct_snd_fst`,
   `signedMorseCohomologyCupProduct_homologyπ_circleCosTwo_fst_fst`,
@@ -109,184 +106,6 @@ attribute [local instance] isManifold_chartedSpaceProd
 namespace IsAdaptedPseudoGradient
 
 variable {δ δ' r r' : ℝ} {X Y : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x}
-
-/-! ### Forms of top degree on the circle -/
-
-/-- The fundamental chain of the circle is `σ₀ p₀ + σ₁ p₁`, for the fundamental signs `σⱼ` of the
-two maxima `pⱼ`: the minima have index `0`. -/
-private theorem signedMorseFundamentalChain_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
-    hX.signedMorseFundamentalChain 𝔬 oS hf R =
-      Finsupp.single (circleCosTwoMaxCrit δ r 0)
-          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) +
-        Finsupp.single (circleCosTwoMaxCrit δ r 1)
-          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) := by
-  ext x
-  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
-  · fin_cases j <;> simp
-  · rw [signedMorseFundamentalChain_apply, fundamentalSign_of_morseIndex_ne (by
-      rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one)]
-    simp
-
-/-- The boundary coefficients from the two maxima of the circle to a minimum are signs. -/
-private theorem signedMorseBoundaryCoeff_mul_self_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X) {R : Type*} [CommRing R] (i j : Fin 2) :
-    (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) : R) *
-      hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
-        1 := by
-  have hε := fundamentalSign_mul_self (R := R) (hX := hX) (𝔬 := 𝔬)
-    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
-    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
-  have hη := 𝔬.augmentationSign_mul_self (R := R) (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
-  rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j]
-  split_ifs <;> push_cast <;>
-    linear_combination hη + (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) ^ 2 * hε
-
-/-- The boundary coefficients `cⱼ` from the two maxima `pⱼ` of the circle to the minimum `q₀`
-satisfy `σ₀ c₀ + σ₁ c₁ = 0`, for the fundamental signs `σⱼ`: this is the coefficient of `q₀` in
-the boundary of the fundamental cycle. -/
-private theorem fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
-    (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) *
-        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 0) (circleCosTwoMinCrit δ r 0) +
-      (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) *
-        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 1) (circleCosTwoMinCrit δ r 0) =
-      0 := by
-  have h := congrArg (· (circleCosTwoMinCrit δ r 0))
-    (IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf (R := R)
-      (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)))
-  simpa [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R,
-    signedMorseBoundary_single_apply] using h
-
-/-- **Forms of degree one vanishing on the fundamental chain are coboundaries on the circle.** For
-`δ > 0`, every adapted pseudo-gradient of `θ ↦ δ cos (2 (θ - r))`, all orientation data and every
-orientation `oS` of the circle, a linear form `α` of degree one on the Morse chains with
-coefficients in a commutative ring `R`, vanishing on the fundamental chain `[S¹]`, is the
-coboundary `η ∘ ∂` of a linear form `η` of degree zero. -/
-theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) {R : Type*} [CommRing R]
-    {α : (criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R) →ₗ[R] R}
-    (hα : ∀ p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r),
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1 → α (Finsupp.single p 1) = 0)
-    (hα₀ : α (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 0) :
-    ∃ η : (criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R) →ₗ[R] R,
-      (∀ p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r),
-        manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 0 → η (Finsupp.single p 1) = 0) ∧
-      α = η ∘ₗ hX.signedMorseBoundary 𝔬 hf R := by
-  classical
-  set q₀ := circleCosTwoMinCrit δ r 0
-  set σ : Fin 2 → R := fun j ↦ (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r j) : R)
-  set c : Fin 2 → R := fun j ↦ (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) q₀ : R)
-  set a : Fin 2 → R := fun j ↦ α (Finsupp.single (circleCosTwoMaxCrit δ r j) 1)
-  have hσ (j : Fin 2) : σ j * σ j = 1 :=
-    fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
-  have hc (j : Fin 2) : c j * c j = 1 := signedMorseBoundaryCoeff_mul_self_circleCosTwo hδ hX 𝔬 0 j
-  have hS := signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R
-  -- Since `[S¹]` is a cycle, `σ₀ c₀ + σ₁ c₁ = 0`.
-  have hcyc : σ 0 * c 0 + σ 1 * c 1 = 0 :=
-    fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo hδ hX 𝔬 oS hf R
-  have hlin (p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)) (s : R) :
-      α (Finsupp.single p s) = s * α (Finsupp.single p 1) := by
-    have h := map_smul α s (Finsupp.single p 1)
-    rwa [Finsupp.smul_single_one, smul_eq_mul] at h
-  have hα₀' : σ 0 * a 0 + σ 1 * a 1 = 0 := by
-    rwa [hS, map_add, hlin _ (σ 0), hlin _ (σ 1)] at hα₀
-  refine ⟨(a 1 * c 1) • Finsupp.lapply q₀, fun p hp ↦ ?_, Finsupp.lhom_ext fun x b ↦ ?_⟩
-  · have hpq : p ≠ q₀ := by
-      rintro rfl
-      exact hp (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
-    simp [hpq]
-  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
-  · rw [hlin]
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, Finsupp.lapply_apply,
-      signedMorseBoundary_single_apply, smul_eq_mul]
-    -- The values at `p₀` and `p₁`, with `σ₀ a₀ + σ₁ a₁ = 0` and `σ₀ c₀ + σ₁ c₁ = 0`; `change`
-    -- folds the values into the local abbreviations `a` and `c`.
-    match j with
-    | 0 =>
-      change b * a 0 = a 1 * c 1 * (b * c 0)
-      linear_combination b * (σ 0 * hα₀' - a 1 * σ 0 * c 1 * hcyc + a 1 * σ 0 * σ 1 * hc 1 +
-        a 1 * c 0 * c 1 * hσ 0 - a 0 * hσ 0)
-    | 1 =>
-      change b * a 1 = a 1 * c 1 * (b * c 1)
-      linear_combination -(b * a 1 * hc 1)
-  · have hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) (circleCosTwoMinCrit δ r j) = 0 :=
-      manifoldMorseIndex_circleCosTwoMinCrit hδ r j
-    have hcoeff : hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMinCrit δ r j) q₀ = 0 :=
-      signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by
-        rw [hx, manifoldMorseIndex_circleCosTwoMinCrit hδ]; exact zero_ne_one)
-    rw [hlin, hα _ (by rw [hx]; exact zero_ne_one)]
-    simp [hcoeff]
-
-/-- A linear form of degree one on the Morse chains of the circle kills boundaries, since the
-circle has no critical point of index two. -/
-private theorem comp_signedMorseBoundary_eq_zero_circleCosTwo
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    {R : Type*} [CommRing R] {β : (criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R) →ₗ[R] R}
-    (hβ : ∀ p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r),
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1 → β (Finsupp.single p 1) = 0) :
-    β ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 := by
-  rw [← signedMorseCochainExtension_signedMorseCochainRestriction 1 hβ,
-    signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff]
-  have : IsEmpty {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1 + 1} :=
-    ⟨fun p ↦ by
-      have h := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ)) (f := circleCosTwo δ r) (x := p.val.val)
-      rw [p.property, finrank_self] at h
-      omega⟩
-  exact LinearMap.ext fun c ↦ by rw [Subsingleton.elim c 0, map_zero, LinearMap.zero_apply]
-
-/-- The dual form of a maximum of the circle has degree one. -/
-private theorem lapply_circleCosTwoMaxCrit_single_eq_zero (hδ : 0 < δ) {R : Type*} [CommRing R]
-    (i : Fin 2) {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)}
-    (hp : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1) :
-    Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ r i) (Finsupp.single p 1) = 0 := by
-  have hne : circleCosTwoMaxCrit δ r i ≠ p := by
-    rintro rfl
-    exact hp (manifoldMorseIndex_circleCosTwoMaxCrit hδ r i)
-  simp [hne.symm]
-
-/-- The circle carries a linear form of degree one taking the value `1` on the fundamental chain:
-the dual of the maximum `p₀` weighted by its fundamental sign. -/
-private theorem exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [CommRing R] :
-    ∃ u : (criticalPoints 𝓘(ℝ) (circleCosTwo δ r) →₀ R) →ₗ[R] R,
-      (∀ p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r),
-        manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1 → u (Finsupp.single p 1) = 0) ∧
-      u (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1 := by
-  refine ⟨(hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) •
-    Finsupp.lapply (circleCosTwoMaxCrit δ r 0), fun p hp ↦ ?_, ?_⟩
-  · rw [LinearMap.smul_apply, lapply_circleCosTwoMaxCrit_single_eq_zero hδ 0 hp, smul_zero]
-  · simp [fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r 0)]
-
-/-- The circle carries an integral Morse cochain of degree one whose extension takes the value `1`
-on the fundamental chain. -/
-private theorem exists_signedMorseCochainExtension_apply_eq_one_circleCosTwo (hδ : 0 < δ)
-    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [CommRing R] :
-    ∃ a : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-        manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ ℤ) →ₗ[ℤ] R,
-      signedMorseCochainExtension _ R 1 a (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1 := by
-  obtain ⟨u, hu, hu₁⟩ :=
-    exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo hδ hX 𝔬 oS hf R
-  exact ⟨signedMorseCochainRestriction _ R 1 u, by
-    rw [signedMorseCochainExtension_signedMorseCochainRestriction 1 hu, hu₁]⟩
 
 /-! ### Forms of top degree on the two-torus -/
 
@@ -334,9 +153,10 @@ private theorem morseCrossProduct_sub_smul_mem_range_lcomp (hδ : 0 < δ) (hδ' 
   -- The Leibniz rule, with `β ∘ ∂' = 0` and `u ∘ ∂ = 0` in top degree.
   have h₀ := hXs.morseCrossProduct_comp_signedMorseBoundary hYs hf hg 𝔬 𝔬' (k := 0) hη β
   have h₁ := hXs.morseCrossProduct_comp_signedMorseBoundary hYs hf hg 𝔬 𝔬' (k := 1) hu η'
-  rw [comp_signedMorseBoundary_eq_zero_circleCosTwo hY 𝔬' hg hβ, map_zero, smul_zero,
+  rw [comp_signedMorseBoundary_eq_zero_of_finrank_le (finrank_self ℝ).le hβ, map_zero, smul_zero,
     add_zero] at h₀
-  rw [comp_signedMorseBoundary_eq_zero_circleCosTwo hX 𝔬 hf hu, map_zero, LinearMap.zero_apply,
+  rw [comp_signedMorseBoundary_eq_zero_of_finrank_le (finrank_self ℝ).le hu, map_zero,
+    LinearMap.zero_apply,
     zero_add] at h₁
   refine ⟨morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable η β -
     a • morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable u η', ?_⟩
@@ -629,76 +449,6 @@ theorem signedMorseCohomologyTwoEquivCircleCosTwo_homologyπ (hδ : 0 < δ) (hδ
             hY.signedMorseFundamentalChain 𝔬' oS hg R)) :=
   signedMorseCohomologyTwoEvalCircleCosTwo_homologyπ hX hY 𝔬 𝔬' hf hg hsq hδ hδ' oS z
 
-/-! ### Cocycles of degree one of the two-torus -/
-
-variable (hsq₁ : (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ ∘ₗ
-  (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) ℤ = 0)
-
-variable (hX hY 𝔬 𝔬' hf hg) in
-/-- **`a × ε` is a cocycle on the two-torus.** For a cochain `a` of degree one of
-`δ cos (2 (θ - r))` and the unit cocycle `ε` of `δ' cos (2 (θ' - r'))`, with `δ, δ' > 0`, the cross
-product `a × ε` is a cocycle of degree one of the separated sum: `a` has top degree and `ε` is a
-cocycle. -/
-theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_circleCosTwo
-    (a : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ ℤ) →ₗ[ℤ] R) :
-    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq₁).d 1 2).hom
-      (signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 1 0 1 rfl a
-        (𝔬'.signedMorseCochainUnit R)) = 0 := by
-  have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
-  have hYs := hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)
-  have hsqX := signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (hX := hX)
-    (𝔬 := 𝔬) (hf := hf) (R := ℤ) (finrank_self ℝ).le
-  have hsqY := signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (hX := hY)
-    (𝔬 := 𝔬') (hf := hg) (R := ℤ) (finrank_self ℝ).le
-  -- `δa` lies in the zero module of cochains of degree two of the circle, and `δε = 0`.
-  -- There are no cochains of degree two on the circle.
-  have hsub : Subsingleton (({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1 + 1} →₀ ℤ) →ₗ[ℤ] R) :=
-    ModuleCat.isZero_iff_subsingleton.1
-      (isZero_signedMorseCochainComplex_X_of_finrank_lt hsqX (by simp))
-  refine (IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct hXs hYs hf hg 𝔬
-    𝔬' hsqX hsqY (rfl : 1 + 0 = 1) a (𝔬'.signedMorseCochainUnit R)).trans ?_
-  rw [@Subsingleton.elim _ hsub (((hX.signedMorseCochainComplex 𝔬 hf R hsqX).d 1 (1 + 1)).hom a) 0,
-    LinearMap.map_zero₂, zero_add,
-    IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainUnit hYs 𝔬' hg R hsqY]
-  -- The zero cochain of the complex is the zero linear map, up to unfolding `ModuleCat.of`.
-  exact smul_eq_zero_of_right _ (map_zero _)
-
-variable (hX hY 𝔬 𝔬' hf hg) in
-/-- **`ε × b` is a cocycle on the two-torus.** For the unit cocycle `ε` of `δ cos (2 (θ - r))` and
-a cochain `b` of degree one of `δ' cos (2 (θ' - r'))`, with `δ, δ' > 0`, the cross product `ε × b`
-is a cocycle of degree one of the separated sum: `ε` is a cocycle and `b` has top degree. -/
-theorem signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_circleCosTwo
-    (b : ({q : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') q = 1} →₀ ℤ) →ₗ[ℤ] R) :
-    (((hX.prod hY).signedMorseCochainComplex (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R hsq₁).d 1 2).hom
-      (signedMorseCochainCrossProduct _ _ hX.mdifferentiable hY.mdifferentiable R 0 1 1 rfl
-        (𝔬.signedMorseCochainUnit R) b) = 0 := by
-  have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
-  have hYs := hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)
-  have hsqX := signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (hX := hX)
-    (𝔬 := 𝔬) (hf := hf) (R := ℤ) (finrank_self ℝ).le
-  have hsqY := signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one (hX := hY)
-    (𝔬 := 𝔬') (hf := hg) (R := ℤ) (finrank_self ℝ).le
-  -- There are no cochains of degree two on the circle.
-  have hsub : Subsingleton (({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r') //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') p = 1 + 1} →₀ ℤ) →ₗ[ℤ] R) :=
-    ModuleCat.isZero_iff_subsingleton.1
-      (isZero_signedMorseCochainComplex_X_of_finrank_lt hsqY (by simp))
-  refine (IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainCrossProduct hXs hYs hf hg 𝔬
-    𝔬' hsqX hsqY (rfl : 0 + 1 = 1) (𝔬.signedMorseCochainUnit R) b).trans ?_
-  rw [@Subsingleton.elim _ hsub (((hY.signedMorseCochainComplex 𝔬' hg R hsqY).d 1 (1 + 1)).hom b) 0,
-    map_zero, IsMorseSmale.signedMorseCochainComplex_d_signedMorseCochainUnit hXs 𝔬 hf R hsqX]
-  simp only [smul_zero, add_zero]
-  -- The zero cochain of the complex is the zero linear map, up to unfolding `ModuleCat.of`.
-  exact LinearMap.map_zero₂ (signedMorseCochainCrossProduct _ _ hX.mdifferentiable
-    hY.mdifferentiable R (0 + 1) 1 (0 + 1 + 1) rfl) b
-
 end Torus
 
 /-! ### The cup products of the classes of degree one of the two-torus -/
@@ -872,12 +622,13 @@ theorem signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduc
     signedMorseCochainExtension_signedMorseCochainCrossProduct_unit_left hX' hX 𝔬' hf' hf]
   exact signedMorseCupProduct_morseCrossProduct_circleCosTwo_fst_snd hX hX' oS _ _ hα hβ
 
-/-- **`[b'] ∪ [a'] = -([a] ∪ [b])` on the two-torus.** For the Morse data of
+/-- **`[b'] ∪ [a']` evaluates to `-1` on the two-torus.** For the Morse data of
 `signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct_fst_snd`, let `α'` and
 `β'` be cochains of degree one of `f' = cos (2θ - π / 2)` whose extensions take the value `1` on its
 fundamental chain. Then the cup product of the classes of `b' = ε × β'` and `a' = α' × ε`, for the
-unit cocycle `ε` of `f = cos 2θ`, is sent to `-1` by evaluation on `[T]`: exchanging the two classes
-of degree one costs the sign `(-1) ^ (1 * 1)`. -/
+unit cocycle `ε` of `f = cos 2θ`, is sent to `-1` by evaluation on `[T]`, while
+`[a] ∪ [b]` is sent to `1`
+(`signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct_fst_snd`). -/
 theorem signedMorseCohomologyTwoEquivCircleCosTwo_signedMorseCohomologyCupProduct_snd_fst
     (α' β' : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo 1 (π / 4)) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo 1 (π / 4)) p = 1} →₀ ℤ) →ₗ[ℤ] R)
@@ -1075,10 +826,11 @@ theorem linearIndependent_homologyπ_circleCosTwo
   set K₂ := (hX'.prod hX).signedMorseCochainComplex
     (𝔬'.prod 𝔬 hX'.mdifferentiable hX.mdifferentiable)
     (hf'.comp_fst_add_comp_snd_chartedSpaceProd hf) R hsq₂
-  have hd₂ := signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_circleCosTwo hX'
-    hX 𝔬' 𝔬 hf' hf hsq₂ β
-  have hd₂' := signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_circleCosTwo
-    hX' hX 𝔬' 𝔬 hf' hf hsq₂ α'
+  have hd₂ := signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_left_of_finrank_eq_one
+    hX' hX 𝔬' 𝔬 hf' hf hsq₂ (finrank_self ℝ) (finrank_self ℝ) β
+  have hd₂' :=
+    signedMorseCochainComplex_d_signedMorseCochainCrossProduct_unit_right_of_finrank_eq_one hX' hX
+      𝔬' 𝔬 hf' hf hsq₂ (finrank_self ℝ) (finrank_self ℝ) α'
   have hz₂ := K₂.iCycles_moduleCatCyclesMk (n := 1) _ 2 (by simp) hd₂
   have hz₂' := K₂.iCycles_moduleCatCyclesMk (n := 1) _ 2 (by simp) hd₂'
   -- The four cup products, under the isomorphism `e : H²(f ⊞ f; R) ≃ R`.
