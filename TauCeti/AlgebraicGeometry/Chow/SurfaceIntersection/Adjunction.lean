@@ -139,7 +139,7 @@ end Surface
 
 end TauCeti.AlgebraicGeometry.Chow
 
-noncomputable section
+public noncomputable section
 
 open CategoryTheory TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Chow
 open TauCeti.AlgebraicGeometry.Scheme.Modules
