@@ -359,7 +359,8 @@ section PeriodForm
 variable (p : ℝ) [Fact (0 < p)] {ι : Type*} [Fintype ι]
 
 /-- The **period forms** `p • dt_j` of the torus `ι → AddCircle p` of equal periods: the coordinate
-time forms scaled by the period, so that each integrates to `p` around its coordinate circle. -/
+time forms scaled by the period, so that each sends the `j`-th coordinate vector to `p`. Adding an
+integer combination of them to a covector shifts each of its coordinates by an element of `p ℤ`. -/
 def torusPeriodForm (j : ι) :
     SmoothForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) ℝ 1 :=
   p • torusTimeForm (fun _ ↦ p) j
