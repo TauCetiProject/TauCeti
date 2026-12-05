@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 
-import TauCeti.Data.Matrix.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Family
 import TauCeti.RepresentationTheory.GroupAlgebra.MatrixCoordinates
@@ -362,7 +362,7 @@ private theorem map_trace_tie_mul_mem
     -- Read the two traces over `L`, then compare the matrices over `L`.
     simp only [himage, Matrix.trace_sub, Matrix.trace_smul, map_sub, smul_eq_mul,
       map_mul (MvPolynomial.map (algebraMap O L)), MvPolynomial.map_X, hF_Φ]
-    simp only [map_algebraMap_eq_mapMatrix, map_mul, map_sub, map_one,
+    simp only [← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, map_mul, map_sub, map_one,
       Polynomial.aeval_algHom_apply]
   rw [htie]
   exact h.tie_mem g k

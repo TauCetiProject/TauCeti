@@ -10,8 +10,8 @@ public import Mathlib.Data.Matrix.Basic
 /-!
 # Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
 
-This file complements the `RingHom.mapMatrix`, `AlgHom.mapMatrix`, `Matrix.prodEquiv` and
-`Subring.matrix` API of `Mathlib.Data.Matrix.Basic`.
+This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.matrix` API of
+`Mathlib.Data.Matrix.Basic`.
 
 ## Main results
 
@@ -19,8 +19,6 @@ This file complements the `RingHom.mapMatrix`, `AlgHom.mapMatrix`, `Matrix.prodE
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
-* `Matrix.map_algebraMap_eq_mapMatrix`: reading a matrix over an algebra is the algebra
-  homomorphism `(Algebra.ofId R A).mapMatrix`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.mul_eq_of_map_fst_of_map_snd`: a product of matrices over `A × B` is determined by its
@@ -61,14 +59,6 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
     (A - c • (1 : Matrix n n B)).map φ = A.map φ - φ c • (1 : Matrix n n C) := by
   ext i j
   by_cases h : i = j <;> simp [h]
-
-/-- Reading a matrix over an `R`-algebra `A` is applying the `R`-algebra homomorphism
-`(Algebra.ofId R A).mapMatrix`, which is `R`-linear and multiplicative. -/
-theorem map_algebraMap_eq_mapMatrix {n R A : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
-    [Semiring A] [Algebra R A] (M : Matrix n n R) :
-    M.map (algebraMap R A) = (Algebra.ofId R A).mapMatrix M := by
-  ext i j
-  rw [AlgHom.mapMatrix_apply, map_apply, map_apply, Algebra.ofId_apply]
 
 /-! ### Matrices over a product -/
 

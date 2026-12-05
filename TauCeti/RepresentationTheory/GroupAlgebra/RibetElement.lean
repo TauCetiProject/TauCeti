@@ -467,10 +467,11 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
         (algebraMap O L (Finsupp.linearCombination O (fun g ↦ u x g - 1) θ).det)) ∈ 𝒥) ∧
       ∀ x : 𝓧, f x = MvPolynomial.map (algebraMap O L) (∑ m, c m * (μ₀ *
         (comp ι ι r r (MvPolynomial J O) (B₀.map (ψ x))).det * ∏ t, ((M m).map (η t)).det)) := by
-  obtain ⟨k, hkψ, hkη⟩ := exists_forall_map_eq_zero_and_forall_map_eq_one ψ η γ y hψγ hy hηγ
+  obtain ⟨k, hkψ, hkη⟩ := exists_forall_map_eq_zero_and_forall_map_eq_one ψ η γ
+    (fun x ↦ algebraMap O _ (y x)) (fun x ↦ by rw [algebraMap_smul, hψγ])
+    (fun x ↦ by simpa using (hy x).map (algebraMap O (MvPolynomial J O))) hηγ
   have hη₀ρ : η t₀ (tiedNormalizer γ' a' c₁) = 0 := by
-    have h := AlgHom.map_tiedNormalizer_of_eq_one ((η t₀).restrictScalars O) (hη₀ γ') a' c₁
-    simpa [hη₀] using h
+    simpa [hη₀] using AlgHom.map_tiedNormalizer_of_eq_one ((η t₀).restrictScalars O) (hη₀ γ') a' c₁
   -- `S` and `𝒥` over `R_J`, which acts on `L[X_j]` through `MvPolynomial.map`. `S'` and `𝒥'` have
   -- the members of `S` and `𝒥`; `c ∈ S'` and `⟨c, c.property⟩ ∈ S` both act as `c`.
   let _ : Algebra (MvPolynomial J O) (MvPolynomial J L) := MvPolynomial.algebraMvPolynomial
@@ -515,8 +516,7 @@ theorem exists_ribet_element_sum_of_isTraceIdeal {r T I : Type*} [Fintype r] [De
     ext1 x
     rw [hUv x, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     simp [MvPolynomial.algebraMap_eq]
-  rw [← hdet]
-  exact mem_𝒥'.1 (hf𝒥 v hv)
+  exact hdet ▸ mem_𝒥'.1 (hf𝒥 v hv)
 
 end FirstOrder
 

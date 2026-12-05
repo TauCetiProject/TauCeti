@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Data.Matrix.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
-import TauCeti.Data.Matrix.Basic
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Matrix representations of a monoid algebra over an `O`-algebra
@@ -61,7 +61,7 @@ variable {O R Y G σ ι : Type*} [CommRing O] [CommRing R] [Algebra O R] [Monoid
 theorem map_single_one_eq_mapMatrix
     (hU : ∀ x g, U x (single g 1) = (u x g).map (algebraMap O R)) (x : Y) (g : G) :
     U x (single g 1) = (Algebra.ofId O R).mapMatrix (u x g) := by
-  rw [hU, map_algebraMap_eq_mapMatrix]
+  rw [hU, AlgHom.mapMatrix_apply, Algebra.coe_ofId]
 
 /-- **Coordinates in the generators.** Let `U x : R[G] → M_σR` extend the matrices `u x g` over
 `O`, and let `z g` give coordinates of every `u x g - 1` in the `u x (gen i) - 1`, for all
@@ -115,15 +115,15 @@ theorem exists_mem_span_forall_map_eq_linearCombination [Fintype ι]
   simp only [AlgHom.toLinearMap_apply, AlgHom.restrictScalars_apply, Function.comp_def, map_sub,
     map_one] at hU' hΨ'
   rw [hUv x, haug, zero_smul, sub_zero]
-  rw [hU', map_algebraMap_eq_mapMatrix, hΨ']
-  simp only [hU, ← map_algebraMap_eq_mapMatrix]
+  rw [hU', ← Algebra.coe_ofId, ← AlgHom.mapMatrix_apply, hΨ']
+  simp only [hU, AlgHom.mapMatrix_apply, Algebra.coe_ofId]
 
 /-- An element of `R[G]` that is `0` on every block `ψ x`, `x ∈ 𝓧` finite, and `1` on every
 character `η t`, when `γ x` acts on `ψ x` by a scalar `y x` with `y x - 1` a unit and trivially on
 every character: the product of the `(y x - 1)⁻¹ (y x - γ x)`. -/
 theorem exists_forall_map_eq_zero_and_forall_map_eq_one {r T : Type*} [Fintype r]
     [DecidableEq r] {𝓧 : Type*} [Finite 𝓧]
-    (ψ : 𝓧 → R[G] →ₐ[R] Matrix r r R) (η : T → R[G] →ₐ[R] R) (γ : 𝓧 → G) (y : 𝓧 → O)
+    (ψ : 𝓧 → R[G] →ₐ[R] Matrix r r R) (η : T → R[G] →ₐ[R] R) (γ : 𝓧 → G) (y : 𝓧 → R)
     (hψγ : ∀ x, ψ x (single (γ x) 1) = y x • 1) (hy : ∀ x, IsUnit (y x - 1))
     (hηγ : ∀ x t, η t (single (γ x) 1) = 1) :
     ∃ k : R[G], (∀ x, ψ x k = 0) ∧ ∀ t, η t k = 1 := by
@@ -133,12 +133,12 @@ theorem exists_forall_map_eq_zero_and_forall_map_eq_one {r T : Type*} [Fintype r
   refine ⟨(Finset.univ.toList.map v).prod, fun x ↦ ?_, fun t ↦ ?_⟩
   · rw [map_list_prod]
     refine List.prod_eq_zero (List.mem_map.2 ⟨v x, List.mem_map.2 ⟨x, by simp, rfl⟩, ?_⟩)
-    simp [v, hψγ, AlgHom.map_smul_of_tower]
+    simp [v, hψγ]
   · rw [map_list_prod, List.map_map]
     refine List.prod_eq_one fun a ha ↦ ?_
     obtain ⟨x, -, rfl⟩ := List.mem_map.1 ha
     calc η t (v x) = c x • (y x • (1 : R) - 1) := by
-          simp [v, hηγ, AlgHom.map_smul_of_tower]
+          simp [v, hηγ]
       _ = (c x * (y x - 1)) • 1 := by rw [mul_smul, sub_smul, one_smul]
       _ = 1 := by rw [hc, one_smul]
 
