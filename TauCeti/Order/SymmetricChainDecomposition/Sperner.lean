@@ -41,7 +41,7 @@ follow.
   numbers.
 * `Finpartition.IsSymmetricChainDecomposition.monotoneOn_card_filter_grade_eq`: unimodality of the
   rank numbers, lower half.
-* `Finpartition.IsSymmetricChainDecomposition.card_le_sum_top_levels`: the rank-level bound
+* `Finpartition.IsSymmetricChainDecomposition.card_le_sum_of_forall_card_inter_le`: the bound
   assuming only a bound on the intersection with each part.
 * `Finpartition.IsSymmetricChainDecomposition.card_le_sum_of_forall_isChain`: the strong Sperner
   property.
@@ -117,7 +117,7 @@ private theorem card_filter_le_card_le {j : ℕ} (hj : 1 ≤ j) :
 /-- If `s` meets each part of a symmetric chain decomposition in at most `k` elements, its
 cardinality is bounded by the sum of the level sizes at `(R + 1 - j) / 2` for `1 ≤ j ≤ k`.
 When `k ≤ R + 1`, these sizes are the `k` largest rank numbers. -/
-theorem card_le_sum_top_levels {s : Finset α} {k : ℕ}
+theorem card_le_sum_of_forall_card_inter_le {s : Finset α} {k : ℕ}
     (hs : ∀ c ∈ P.parts, #(s ∩ c) ≤ k) :
     #s ≤ ∑ j ∈ Icc 1 k, #{x : α | grade ℕ x = (R + 1 - j) / 2} := by
   have hpart (c : Finset α) (hc : c ∈ P.parts) :
@@ -147,7 +147,7 @@ theorem card_le_sum_of_forall_isChain {s : Finset α} {k : ℕ}
     (hs : ∀ t ⊆ s, IsChain (· ≤ ·) (t : Set α) → #t ≤ k) :
     #s ≤ ∑ j ∈ Icc 1 k, #{x : α | grade ℕ x = (R + 1 - j) / 2} := by
   -- The intersection with each part is itself a chain.
-  exact hP.card_le_sum_top_levels fun c hc ↦
+  exact hP.card_le_sum_of_forall_card_inter_le fun c hc ↦
     hs (s ∩ c) inter_subset_left ((hP.isChain c hc).mono (coe_subset.2 inter_subset_right))
 
 end Finpartition.IsSymmetricChainDecomposition
