@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Colon
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+public import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
@@ -217,7 +217,9 @@ theorem length_quotient_stalkIdeal_blowupTransform_lt {p : X}
       (J.comap ψ).ideal ⟨⊤, isAffineOpen_top _⟩ = (J.stalkIdeal p).map e.toRingHom := by
     rw [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom]
     exact J.ideal_comap_fromSpecStalk_top p
-  have hPp : P.stalkIdeal p = maximalIdeal R := hP ▸ stalkIdeal_vanishingIdeal_closure_singleton p
+  have hPp : P.stalkIdeal p = maximalIdeal R := by
+    simpa only [ker_fromSpecResidueField_eq_vanishingIdeal, hP] using
+      stalkIdeal_ker_fromSpecResidueField p
   have : IsRegularLocalRing Γ(Spec R, ⊤) := .of_ringEquiv e
   have hK : (P.comap ψ).ideal ⟨⊤, isAffineOpen_top _⟩ = maximalIdeal Γ(Spec R, ⊤) := by
     rw [he, hPp]
