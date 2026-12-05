@@ -219,7 +219,7 @@ theorem polynomialAction_indexForm (hb : b 0 = 1) (b' : Basis (Fin 3) R A) :
         b.det b' * b'.indexForm.d⟩ := by
   have hdet (v : Fin 3 → A) : b.det b' * b'.det v = b.det v := by
     conv_rhs => rw [AlternatingMap.eq_smul_basis_det b' b.det]
-    rfl
+    rw [smul_apply, smul_eq_mul]
   rw [polynomialAction_indexForm_aux b hb]
   simp only [indexForm_a, indexForm_b, indexForm_c, indexForm_d, mul_add,
     mul_left_comm (b.det b') 2, hdet]
@@ -237,9 +237,10 @@ theorem exists_indexForm_eq_smul (hb : b 0 = 1) {b' : Basis (Fin 3) R A} (hb' : 
     !![b.repr (b' 1) 1, b.repr (b' 1) 2; b.repr (b' 2) 1, b.repr (b' 2) 2]
   have hdet : M.det = b.det b' := by
     rw [det_fin_two_of, b.det_eq_of_apply_zero_eq_one hb hb']
-  let g : GL (Fin 2) R := nonsingInvUnit M (hdet ▸ b.isUnit_det b')
-  have hg : (g : Matrix (Fin 2) (Fin 2) R) = M := rfl
-  have hgdet : (GeneralLinearGroup.det g : R) = b.det b' := hdet
+  let g : GL (Fin 2) R := GeneralLinearGroup.mk'' M (hdet ▸ b.isUnit_det b')
+  have hg : (g : Matrix (Fin 2) (Fin 2) R) = M := GeneralLinearGroup.val_mk'' _ _
+  have hgdet : (GeneralLinearGroup.det g : R) = b.det b' := by
+    rw [GeneralLinearGroup.val_det_apply, hg, hdet]
   refine ⟨g, hg, ?_⟩
   rw [Cubic.smul_eq_polynomialAction, hg, polynomialAction_indexForm b hb, ← hgdet]
   ext <;> exact (Units.inv_mul_cancel_left _ _).symm
