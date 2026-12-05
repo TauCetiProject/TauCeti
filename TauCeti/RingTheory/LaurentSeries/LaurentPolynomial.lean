@@ -186,6 +186,26 @@ theorem order_toLaurentSeries (p : R[T;T⁻¹]) (hp : p ≠ 0) :
     apply toLaurentSeries_injective
     simpa using h
 
+section Algebra
+
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k : Type*) [CommSemiring k] [Algebra k R]
+
+/-- The inclusion `R[T;T⁻¹] → R⸨X⸩` as a `k`-algebra map, for a `k`-algebra `R` and the
+coefficientwise `k`-algebra structure `HahnSeries.instAlgebra` of `R⸨X⸩`. -/
+noncomputable def toLaurentSeriesAlgHom : R[T;T⁻¹] →ₐ[k] R⸨X⸩ where
+  __ := toLaurentSeries
+  commutes' a := by
+    simp [LaurentPolynomial.algebraMap_apply, HahnSeries.algebraMap_apply]
+
+/-- The `k`-algebra map `toLaurentSeriesAlgHom k` is `toLaurentSeries`. -/
+@[simp]
+theorem coe_toLaurentSeriesAlgHom : ⇑(toLaurentSeriesAlgHom (R := R) k) = toLaurentSeries :=
+  (rfl)
+
+end Algebra
+
 end Semiring
 
 section Ring
@@ -226,26 +246,6 @@ instance isScalarTower_laurentSeries : IsScalarTower R R[T;T⁻¹] R⸨X⸩ :=
 instance isScalarTower_polynomial_laurentPolynomial :
     IsScalarTower (Polynomial R) R[T;T⁻¹] (LaurentSeries R) :=
   .of_algebraMap_eq fun p ↦ by simp
-
-section Algebra
-
-attribute [local instance 1100] HahnSeries.instAlgebra
-
-variable (k : Type*) [CommSemiring k] [Algebra k R]
-
-/-- The inclusion `R[T;T⁻¹] → R⸨X⸩` as a `k`-algebra map, for a `k`-algebra `R` and the
-coefficientwise `k`-algebra structure `HahnSeries.instAlgebra` of `R⸨X⸩`. -/
-noncomputable def toLaurentSeriesAlgHom : R[T;T⁻¹] →ₐ[k] R⸨X⸩ where
-  __ := toLaurentSeries
-  commutes' a := by
-    simp [LaurentPolynomial.algebraMap_apply, HahnSeries.algebraMap_apply]
-
-/-- The `k`-algebra map `toLaurentSeriesAlgHom k` is `toLaurentSeries`. -/
-@[simp]
-theorem coe_toLaurentSeriesAlgHom : ⇑(toLaurentSeriesAlgHom (R := R) k) = toLaurentSeries :=
-  (rfl)
-
-end Algebra
 
 end CommSemiring
 
