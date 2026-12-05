@@ -18,8 +18,8 @@ holomorphic germs along `K`. On every open neighbourhood `U` of `K` whose closur
 the germ of the bounded Cauchy kernel `TauCeti.BoundedHolomorphicFunctions.cauchyKernel U w`
 (`TauCeti.HolomorphicGermSpace.ofBounded_cauchyKernel`).
 
-The value `T((w - ·)⁻¹)` of an analytic functional `T` on these germs, as a function of `w`, is the
-Fantappiè transform of `T`; see `TauCeti/Analysis/Hyperfunction/GermDuality.lean`.
+The value `T((w - ·)⁻¹)` of an analytic functional `T` on these germs, as a function of `w`, is
+`2πi` times the Fantappiè transform of `T`; see `TauCeti/Analysis/Hyperfunction/GermDuality.lean`.
 -/
 
 public section

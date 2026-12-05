@@ -33,7 +33,9 @@ depends neither on the representative `φ` nor on the cycle `Γ`.
   `TauCeti.Hyperfunction.zeroAtInftyToGermDual_apply`.
 * **Fantappiè inversion**: pairing `h` with the germ of the Cauchy kernel `z ↦ (w - z)⁻¹`
   (`TauCeti.HolomorphicGermSpace.cauchyKernel`) gives `2πi h(w)`
-  (`TauCeti.Hyperfunction.zeroAtInftyToGermDual_cauchyKernel`). Hence the pairing is injective.
+  (`TauCeti.Hyperfunction.zeroAtInftyToGermDual_cauchyKernel`), so the Fantappiè transform of the
+  pairing with `h` is `h` (`TauCeti.Hyperfunction.fantappieTransform_zeroAtInftyToGermDual`). Hence
+  the pairing is injective.
 * Conversely, the **Fantappiè transform** `w ↦ (2πi)⁻¹ T((w - ·)⁻¹)` of an analytic functional
   `T` (`TauCeti.Hyperfunction.fantappieTransform`) is holomorphic off `K` and vanishes at infinity,
   and its pairing is `T`. Writing a germ as an `H^∞`-valued Cauchy integral of Cauchy kernels
@@ -292,7 +294,8 @@ theorem zeroAtInftyToGermDual_injective (K : Compacts ℂ) :
   simpa [Real.pi_ne_zero, I_ne_zero, eq_comm] using this
 
 /-- The **Fantappiè transform** `w ↦ (2πi)⁻¹ T((w - ·)⁻¹)` of an analytic functional `T` carried by
-`K`, the value of `T` on the germ of the Cauchy kernel with pole `w`. It vanishes on `K`. -/
+`K`: `(2πi)⁻¹` times the value of `T` on the germ of the Cauchy kernel with pole `w`. It vanishes on
+`K`. -/
 def fantappieTransform (K : Set ℂ) (T : StrongDual ℂ (HolomorphicGermSpace K)) (w : ℂ) : ℂ :=
   (2 * π * I)⁻¹ * T (cauchyKernel K w)
 
@@ -305,6 +308,15 @@ theorem fantappieTransform_def (K : Set ℂ) (T : StrongDual ℂ (HolomorphicGer
 theorem fantappieTransform_of_mem {K : Set ℂ} (T : StrongDual ℂ (HolomorphicGermSpace K)) {w : ℂ}
     (hw : w ∈ K) : fantappieTransform K T w = 0 := by
   rw [fantappieTransform, cauchyKernel_of_mem hw, map_zero, mul_zero]
+
+/-- **Fantappiè inversion.** The Fantappiè transform of the contour pairing with
+`h ∈ O₀(ℂ ∖ K)` is `h`. -/
+@[simp]
+theorem fantappieTransform_zeroAtInftyToGermDual (h : zeroAtInftyHolomorphicSections K) :
+    fantappieTransform K (zeroAtInftyToGermDual K h) = h := by
+  ext w
+  rw [fantappieTransform_def, zeroAtInftyToGermDual_cauchyKernel, ← mul_assoc,
+    inv_mul_cancel₀ (by simp [Real.pi_ne_zero, I_ne_zero]), one_mul]
 
 /-- On a neighbourhood `U` of `K`, the Fantappiè transform is computed by the bounded Cauchy
 kernel on `U`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Bornology.Basic
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.Topology.Bornology.BoundedOperation
 import Mathlib.Topology.MetricSpace.Bounded
@@ -75,6 +76,8 @@ the Cauchy kernel differentiable in its pole.
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
   `‖((w - z) ^ n)⁻¹‖ ≤ ((‖w - c‖ - r) ^ n)⁻¹` and
   `‖(w - z)⁻¹ - (w - c)⁻¹‖ ≤ r / ((‖w - c‖ - r) ‖w - c‖)`.
+* `TauCeti.norm_inv_sub_le_inv_infDist`: for `w` outside the closure of a set `s` and `z ∈ s`,
+  `‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹`.
 * `TauCeti.norm_inv_sub_sub_inv_sub_add_le`: in a normed field, the second-order remainder
   `(ζ - z)⁻¹ - (ζ₀ - z)⁻¹ + (ζ - ζ₀) (ζ₀ - z)⁻²` of the inversion about a moving point is at most
   `‖ζ - ζ₀‖² / (r δ²)` when `r ≤ ‖ζ - z‖` and `δ ≤ ‖ζ₀ - z‖`.
@@ -242,6 +245,13 @@ theorem norm_inv_sub_sub_inv_sub_le_of_mem_closedBall {c w z : 𝕜} {r : ℝ}
         gcongr
         exact norm_inv_sub_le_of_mem_closedBall hz hw
     _ = r / ((‖w - c‖ - r) * ‖w - c‖) := by field_simp
+
+/-- For `w` outside the closure of a set `s`, the inversion about `w` is bounded on `s` by the
+inverse distance from `w` to `s`: `‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹`. -/
+theorem norm_inv_sub_le_inv_infDist {s : Set 𝕜} {w z : 𝕜} (hw : w ∉ closure s) (hz : z ∈ s) :
+    ‖(w - z)⁻¹‖ ≤ (infDist w s)⁻¹ := by
+  rw [norm_inv, ← dist_eq_norm]
+  exact inv_anti₀ ((infDist_pos_iff_notMem_closure ⟨z, hz⟩).1 hw) (infDist_le_dist_of_mem hz)
 
 /-- **Second-order remainder of the inversion about a moving point.** In a normed field, for
 `a = ζ - z` and `b = ζ₀ - z`, `a⁻¹ - b⁻¹ + (ζ - ζ₀) b⁻² = (ζ - ζ₀)² / (a b²)`, so it is bounded by

@@ -25,8 +25,9 @@ Together with the Cauchy integral formula, this writes a function holomorphic ne
 `U` as an `H^∞(U)`-valued contour integral of Cauchy kernels over a cycle outside the closure of `U`
 (`TauCeti.BoundedHolomorphicFunctions.eqOn_extend_integral_smul_cauchyKernel`), so that a
 continuous linear functional on `H^∞(U)` can be moved inside the Cauchy integral. Applied to
-the functional `φ ↦ T(φ)` this gives the classical Fantappiè transform `ζ ↦ T((ζ - ·)⁻¹)` of an
-analytic functional `T`, which is holomorphic and vanishes at infinity.
+the functional `φ ↦ T(φ)` this gives the classical Fantappiè transform `ζ ↦ (2πi)⁻¹ T((ζ - ·)⁻¹)`
+of an analytic functional `T` (`TauCeti.Hyperfunction.fantappieTransform`), which is holomorphic
+and vanishes at infinity.
 
 ## References
 
@@ -44,12 +45,6 @@ namespace TauCeti.BoundedHolomorphicFunctions
 
 variable {U : Opens ℂ} {ζ z : ℂ}
 
-/-- Off the closure of `U`, the Cauchy kernel is bounded on `U` by the inverse distance to `U`. -/
-private theorem norm_inv_sub_le (hζ : ζ ∉ closure (U : Set ℂ)) (hz : z ∈ U) :
-    ‖(ζ - z)⁻¹‖ ≤ (infDist ζ U)⁻¹ := by
-  rw [norm_inv, ← dist_eq_norm]
-  exact inv_anti₀ ((infDist_pos_iff_notMem_closure ⟨z, hz⟩).1 hζ) (infDist_le_dist_of_mem hz)
-
 open scoped Classical in
 /-- The **Cauchy kernel** `z ↦ (ζ - z)⁻¹` as a bounded holomorphic function on the open set `U`,
 for a point `ζ` outside the closure of `U`. For `ζ` in the closure of `U` it is `0` by
@@ -59,7 +54,7 @@ def cauchyKernel (U : Opens ℂ) (ζ : ℂ) : boundedHolomorphicFunctions ℂ U 
     of U (fun z ↦ (ζ - z)⁻¹)
       (analyticOnNhd_sub_inv_iff.2 fun h ↦ hζ (subset_closure h)).differentiableOn
       (infDist ζ U)⁻¹
-      fun _ hz ↦ norm_inv_sub_le hζ hz
+      fun _ hz ↦ norm_inv_sub_le_inv_infDist hζ hz
 
 @[simp]
 theorem cauchyKernel_apply (hζ : ζ ∉ closure (U : Set ℂ)) (z : U) :
@@ -83,7 +78,7 @@ theorem norm_cauchyKernel_le (U : Opens ℂ) (ζ : ℂ) : ‖cauchyKernel U ζ�
   · rw [← Submodule.norm_coe]
     refine (BoundedContinuousFunction.norm_le (inv_nonneg.2 infDist_nonneg)).2 fun z ↦ ?_
     rw [cauchyKernel_apply hζ]
-    exact norm_inv_sub_le hζ z.property
+    exact norm_inv_sub_le_inv_infDist hζ z.property
 
 /-- **The Cauchy kernel is holomorphic in its pole.** As a map into `H^∞(U)`, `ζ ↦ (ζ - ·)⁻¹` is
 complex differentiable at every point outside the closure of `U`. -/
