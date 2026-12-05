@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
@@ -115,6 +116,7 @@ theorem snoc_iff {T : BlowupTower X n Y} {I : Y.IdealSheafData} :
     exact hT.snoc p hp hreg hdim
 
 /-- A concatenation of towers is a regular point tower exactly when both towers are. -/
+@[simp]
 theorem append_iff {T : BlowupTower X m Y} {U : BlowupTower Y n Z} :
     IsRegularPointTower X (T.append U) ↔ IsRegularPointTower X T ∧ IsRegularPointTower Y U := by
   induction U with
@@ -136,30 +138,16 @@ theorem isRegular [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTowe
     have := ih
     exact Scheme.IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hp hdim
 
-/-- A closed point whose local ring has dimension two is not the whole scheme. -/
-private theorem support_vanishingIdeal_ne_top {p : Y} (hp : IsClosed ({p} : Set Y))
-    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
-    (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).support ≠ ⊤ := by
-  intro h
-  -- Otherwise `p` would be the only point, so it would have no proper generization.
-  have hall (q : Y) : q = p := by
-    have hq : q ∈ closure ({p} : Set Y) := by
-      rw [← Closeds.coe_mk (closure {p}) isClosed_closure,
-        ← Scheme.IdealSheafData.coe_support_vanishingIdeal, h]
-      trivial
-    rwa [hp.closure_eq, Set.mem_singleton_iff] at hq
-  have hmax : IsMax p := fun q _ ↦ (hall q).symm ▸ le_rfl
-  rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hmax] at hdim
-  norm_num at hdim
-
 /-- **A regular point tower of an integral scheme is integral.** -/
 theorem isIntegral [IsIntegral X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
     IsIntegral Y := by
   induction hT with
   | nil => infer_instance
-  | snoc _ p hp _ hdim ih =>
+  | snoc _ p _ _ hdim ih =>
     have := ih
-    exact Scheme.IdealSheafData.isIntegral_blowup (support_vanishingIdeal_ne_top hp hdim)
+    exact Scheme.IdealSheafData.isIntegral_blowup
+      (Scheme.IdealSheafData.support_vanishingIdeal_closure_singleton_ne_top (p := p)
+        (by rw [hdim]; norm_num))
 
 /-- **The projection of a regular point tower is a modification.** Over an integral locally
 Noetherian base, the projection of a regular point tower is proper and an isomorphism over a dense
@@ -168,12 +156,13 @@ theorem isModification_toBase [IsIntegral X] [IsLocallyNoetherian X] {T : Blowup
     (hT : IsRegularPointTower X T) : IsModification T.toBase := by
   induction hT with
   | nil => simpa only [toBase_nil] using (inferInstance : IsModification (𝟙 X))
-  | @snoc n Y T hT p hp _ hdim ih =>
+  | @snoc n Y T hT p _ _ hdim ih =>
     have := ih
     have := hT.isIntegral
     have := T.isLocallyNoetherian
     have := Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace
-      (support_vanishingIdeal_ne_top hp hdim)
+      (Scheme.IdealSheafData.support_vanishingIdeal_closure_singleton_ne_top (p := p)
+        (by rw [hdim]; norm_num))
     rw [toBase_snoc]
     infer_instance
 
@@ -234,8 +223,7 @@ theorem nonempty_cohomologyLinearEquiv_pullback (R : Type u) [CommRing R] [IsLoc
     have : T.toBase.IsOver (Spec (.of R)) := ⟨rfl⟩
     set π := (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase
     have : π.IsOver (Spec (.of R)) := ⟨by
-      rw [show Y ↘ Spec (.of R) = T.toBase ≫ X ↘ Spec (.of R) from rfl, ← Category.assoc,
-        ← toBase_snoc]
+      rw [← comp_over T.toBase (Spec (.of R)), ← Category.assoc, ← toBase_snoc]
       exact comp_over _ _⟩
     obtain ⟨e₁⟩ := ih
     let e₂ := π.cohomologyPullbackLinearEquivOfIsIsoApp R
@@ -256,10 +244,9 @@ theorem nonempty_cohomologyLinearEquiv_trivial (R : Type u) [CommRing R] [IsLoca
       Cohomology (InvertibleSheaf.trivial Y).obj i) := by
   obtain ⟨e⟩ := hT.nonempty_cohomologyLinearEquiv_pullback R
     ((InvertibleSheaf.toFiniteLocallyFree X).obj (InvertibleSheaf.trivial X)) i
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at e
+  rw [InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at e
   exact ⟨e.trans (Scheme.Modules.cohomologyBaseLinearEquivOfIso R
-    (eqToIso (InvertibleSheaf.pullback_obj_obj _ _).symm ≪≫
-      (ObjectProperty.ι _).mapIso (InvertibleSheaf.pullbackTrivialIso T.toBase)) i)⟩
+    ((ObjectProperty.ι _).mapIso (InvertibleSheaf.pullbackTrivialIso T.toBase)) i)⟩
 
 section Field
 
@@ -272,17 +259,9 @@ characteristics `Σ_{i<m} (-1)ⁱ dim_k Hⁱ` of line-bundle classes. -/
 theorem eulerCharBelow_pullback_toBase (hT : IsRegularPointTower X T) (a : LineBundleClass X)
     (m : ℕ) :
     LineBundleClass.eulerCharBelow k (LineBundleClass.pullback T.toBase a) m =
-      LineBundleClass.eulerCharBelow k a m := by
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  rw [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
-    LineBundleClass.eulerCharBelow_mk, Scheme.Modules.eulerCharBelow_def,
-    Scheme.Modules.eulerCharBelow_def]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  obtain ⟨e⟩ := hT.nonempty_cohomologyLinearEquiv_pullback k
-    ((InvertibleSheaf.toFiniteLocallyFree X).obj L) i
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at e
-  rw [InvertibleSheaf.pullback_obj_obj]
-  exact congrArg (fun d : ℕ ↦ (-1 : ℤ) ^ i * (d : ℤ)) e.finrank_eq.symm
+      LineBundleClass.eulerCharBelow k a m :=
+  LineBundleClass.eulerCharBelow_pullback_of_nonempty_linearEquiv k T.toBase
+    (hT.nonempty_cohomologyLinearEquiv_pullback k) a m
 
 /-- **A regular point tower is an isometry for the surface intersection pairing.** Over a field
 `k`, pullback along the projection of a regular point tower preserves the intersection pairing
@@ -291,11 +270,9 @@ theorem classIntersectionNumber_pullback_toBase (hT : IsRegularPointTower X T)
     (a b : LineBundleClass X) :
     Chow.classIntersectionNumber k Y (LineBundleClass.pullback T.toBase a)
         (LineBundleClass.pullback T.toBase b) =
-      Chow.classIntersectionNumber k X a b := by
-  rw [Chow.classIntersectionNumber_eq, Chow.classIntersectionNumber_eq,
-    ← LineBundleClass.pullback_one T.toBase, ← LineBundleClass.pullback_inv,
-    ← LineBundleClass.pullback_inv, ← LineBundleClass.pullback_mul]
-  simp only [hT.eulerCharBelow_pullback_toBase k]
+      Chow.classIntersectionNumber k X a b :=
+  Chow.classIntersectionNumber_pullback_of_eulerCharBelow T.toBase
+    (fun c ↦ hT.eulerCharBelow_pullback_toBase k c 3) a b
 
 end Field
 
