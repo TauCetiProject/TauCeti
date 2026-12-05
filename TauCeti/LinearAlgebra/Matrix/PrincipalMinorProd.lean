@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -286,7 +287,7 @@ theorem principalMinorProd_const (g : Matrix ι ι K) (k : ℤ) :
     rcases eq_or_ne k 0 with rfl | hk
     · exact (principalMinorProd_zero g).trans (zpow_zero _).symm
     obtain ⟨a⟩ : Nonempty ι := not_isEmpty_iff.mp fun _ ↦ one_ne_zero (det_isEmpty.symm.trans hg)
-    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, zero_zpow k hk]
+    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, _root_.zero_zpow k hk]
   rw [principalMinorProd_eq_prod_Ioc hg (N := k.natAbs) fun _ ↦ le_rfl,
     ← prod_Ioc_ite_div_ite_eq_zpow hg le_rfl]
   refine prod_congr rfl fun t _ ↦ ?_
@@ -314,17 +315,13 @@ theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_
   have hs : ∀ i, w i = 0 → (i ∈ s ↔ t ≤ 0) := fun i hi ↦ by simp [s, hi]
   clear_value s
   by_cases ht : t ≤ 0
-  · rw [ite_eq_left ht, div_eq_one_iff_eq hx_det]
-    have hdet := Matrix.twoBlockTriangular_det x (· ∈ s) fun i hi j hj ↦ by
-      have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
-      simp [hx i j fun h0 ↦ hi ((hs i h0).2 ht), hij]
-    have h22 : x.toBlock (· ∉ s) (· ∉ s) = 1 := by
-      ext ⟨i, hi⟩ ⟨j, hj⟩
-      simp [hx i j fun h0 ↦ hi ((hs i h0).2 ht), Matrix.one_apply, Subtype.ext_iff]
-    rw [h22, det_one, mul_one] at hdet
-    rw [principalMinor_def, hdet, toBlock_def]
-    -- the two sides differ only in the `Fintype` instance on `s`
-    exact congr(@det _ _ $(Subsingleton.elim _ _) _ _ _)
+  · have hcol : ∀ k ∉ Set.range (Function.Embedding.subtype (· ∈ s)), ∀ i,
+        xᵀ i k = (1 : Matrix ι ι K) i k := fun k hk i ↦ by
+      rw [← transpose_one, transpose_apply, transpose_apply]
+      exact hx k i fun h0 ↦ hk ⟨⟨k, (hs k h0).2 ht⟩, rfl⟩
+    rw [ite_eq_left ht, div_eq_one_iff_eq hx_det, ← det_transpose,
+      det_eq_det_submatrix_of_col_eq_one xᵀ _ hcol, principalMinor_def, ← transpose_submatrix,
+      det_transpose, Function.Embedding.coe_subtype]
   · rw [ite_eq_right ht, div_one]
     have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
       ext ⟨i, hi⟩ ⟨j, hj⟩
