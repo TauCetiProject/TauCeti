@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.W1p.DivergenceFree
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Analysis.SpecialFunctions.Exp.Lipschitz
 
