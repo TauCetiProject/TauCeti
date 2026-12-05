@@ -34,6 +34,9 @@ This file records that factorization and the truncation bound it yields.
 * `MeasureTheory.Measure.pi_le_choose_mul_pow_add_of_forall_card_le`: the same bound with the
   probability of more than `M` coordinates outside `S` replaced by
   `(card ι).choose (M + 1) * μ Sᶜ ^ (M + 1)`.
+* `MeasureTheory.Measure.pi_le_pi_cond_add_card_mul`: the case `M = 0`, for arbitrary sets: an
+  event has probability at most its probability under `Measure.pi fun _ ↦ μ[|S]` plus
+  `card ι * μ Sᶜ`.
 
 ## Implementation notes
 
@@ -223,5 +226,45 @@ theorem pi_le_choose_mul_pow_add_of_forall_card_le (μ : Measure α) [IsProbabil
         simp only [mem_preimage, mem_compl_iff, exists_const, Nat.lt_iff_add_one_le]
     _ ≤ _ := hcount
     _ = _ := by rw [Fintype.sum_unique]
+
+/-- **Truncating every coordinate.** Replacing the law `μ` of each of the i.i.d. coordinates by
+its conditioning `μ[|S]` on a set `S` lowers the probability of an event by at most
+`card ι * μ Sᶜ`, the union bound on the probability that some coordinate leaves `S`. Neither the
+event nor `S` need be measurable. -/
+theorem pi_le_pi_cond_add_card_mul (μ : Measure α) [IsProbabilityMeasure μ] (S : Set α)
+    (E : Set (ι → α)) :
+    Measure.pi (fun _ : ι ↦ μ) E ≤ Measure.pi (fun _ : ι ↦ μ[|S]) E + Fintype.card ι * μ Sᶜ := by
+  classical
+  -- Pass to a measurable hull `S'` of `S`, which has the same conditional law and a smaller
+  -- complement, and to a measurable hull `E'` of `E` for the conditioned product.
+  set S' := toMeasurable μ S
+  have hS' : MeasurableSet S' := measurableSet_toMeasurable μ S
+  have hcompl : μ S'ᶜ ≤ μ Sᶜ := measure_mono (compl_subset_compl.2 (subset_toMeasurable μ S))
+  set E' := toMeasurable (Measure.pi fun _ : ι ↦ μ[|S']) E
+  have hE' : MeasurableSet E' := measurableSet_toMeasurable _ E
+  rw [← cond_toMeasurable_eq, ← measure_toMeasurable (μ := Measure.pi fun _ : ι ↦ μ[|S']) E]
+  suffices h : Measure.pi (fun _ : ι ↦ μ) E' ≤
+      Measure.pi (fun _ : ι ↦ μ[|S']) E' + Fintype.card ι * μ S'ᶜ from
+    (measure_mono (subset_toMeasurable _ E)).trans (h.trans (by gcongr))
+  rcases eq_or_ne (μ S') 0 with h0 | h0
+  · -- If `S` is null, the bound is trivial unless there are no coordinates at all, in which case
+    -- both product measures are the point mass on the unique point.
+    rcases isEmpty_or_nonempty ι with hι | hι
+    · rw [Measure.pi_of_empty, Measure.pi_of_empty]
+      exact le_self_add
+    · have h1 : μ S'ᶜ = 1 := by rw [prob_compl_eq_one_sub hS', h0, tsub_zero]
+      calc Measure.pi (fun _ : ι ↦ μ) E' ≤ 1 := prob_le_one
+        _ ≤ Fintype.card ι * μ S'ᶜ := by
+            rw [h1, mul_one]
+            exact_mod_cast Fintype.card_pos
+        _ ≤ _ := le_add_self
+  -- Otherwise this is the case `M = 0` of the conditioning bound, where the only configuration
+  -- of at most `0` coordinates outside `S'` is the empty one.
+  have h := pi_le_choose_mul_pow_add_of_forall_card_le μ hS' h0 0 (E := E') (fun _ ↦ E')
+    (fun _ _ ↦ hE') (fun T hT ↦ ?_) (fun x hx _ ↦ hx) (fun _ _ ↦ le_rfl)
+  · simp only [zero_add, Nat.choose_one_right, pow_one] at h
+    exact h.trans_eq (add_comm _ _)
+  · rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hT), Finset.coe_empty, compl_empty]
+    exact dependsOn_univ _
 
 end MeasureTheory.Measure
