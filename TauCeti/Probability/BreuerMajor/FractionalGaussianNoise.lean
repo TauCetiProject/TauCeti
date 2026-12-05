@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
 
 /-!
@@ -27,8 +27,8 @@ This file defines `ρ_H` and proves the properties used for limit theorems of no
 of fractional Gaussian noise (the Breuer–Major theorem and its Hermite variations): `ρ_H` is a
 covariance for `0 ≤ H ≤ 1`, it is white noise at `H = 1/2`, and `∑_v |ρ_H(v)| ^ q < ∞` exactly
 when `H < 1 - 1/(2q)` or `H = 1/2`. The summability criterion rests on the asymptotics
-`ρ_H(v) ~ H (2H - 1) |v| ^ (2H - 2)`, which come from the mean value theorem applied twice to
-`x ↦ x ^ (2H)`.
+`ρ_H(v) ~ H (2H - 1) |v| ^ (2H - 2)`, which come from the mean value theorem for second differences
+`TauCeti.exists_hasDerivAt_add_sub_two_mul_eq` applied to `x ↦ x ^ (2H)`.
 
 ## Main definitions
 
@@ -108,7 +108,7 @@ theorem fgnCov_half (v : ℤ) : fgnCov (1 / 2) v = if v = 0 then 1 else 0 := by
 /-- At `H = 1` all the increments of fractional Brownian motion coincide: `ρ_1 ≡ 1`. -/
 @[simp]
 theorem fgnCov_one (v : ℤ) : fgnCov 1 v = 1 := by
-  simp [fgnCov_def]
+  simp only [fgnCov_def, mul_one, rpow_two, sq_abs]
   ring
 
 /-- **Fractional Gaussian noise is a covariance.** For `0 ≤ H ≤ 1`, the function `ρ_H` is positive
@@ -140,32 +140,19 @@ theorem fgnCov_posSemidef {H : ℝ} (hH0 : 0 ≤ H) (hH1 : H ≤ 1) {ι : Type*}
 theorem exists_fgnCov_eq (H : ℝ) {v : ℤ} (hv : 2 ≤ v) :
     ∃ ξ ∈ Ioo ((v : ℝ) - 1) (v + 1), fgnCov H v = H * (2 * H - 1) * ξ ^ (2 * H - 2) := by
   have hv' : (2 : ℝ) ≤ v := by exact_mod_cast hv
-  rw [fgnCov_def, abs_of_pos (by linarith), abs_of_pos (by linarith), abs_of_pos (by linarith),
-    show H * (2 * H - 1) = 2 * H * (2 * H - 1) / 2 by ring]
-  generalize 2 * H = a
-  have hpow (y : ℝ) (hy : 0 < y) : HasDerivAt (fun y => y ^ a) (a * y ^ (a - 1)) y :=
-    hasDerivAt_rpow_const (Or.inl hy.ne')
-  -- First mean value theorem: for `y ↦ (y + 1) ^ a - y ^ a` on `[v - 1, v]`.
-  have hg (y : ℝ) (hy : 0 < y) : HasDerivAt (fun y => (y + 1) ^ a - y ^ a)
-      (a * (y + 1) ^ (a - 1) - a * y ^ (a - 1)) y :=
-    ((hpow (y + 1) (by linarith)).comp_add_const y 1).sub (hpow y hy)
-  obtain ⟨η, hη, hηeq⟩ := exists_hasDerivAt_eq_slope (fun y => (y + 1) ^ a - y ^ a)
-    (fun y => a * (y + 1) ^ (a - 1) - a * y ^ (a - 1)) (by linarith : (v : ℝ) - 1 < v)
-    (fun y hy => (hg y (by linarith [hy.1])).continuousAt.continuousWithinAt)
-    (fun y hy => hg y (by linarith [hy.1]))
-  -- Second mean value theorem: for `y ↦ a y ^ (a - 1)` on `[η, η + 1]`.
-  have hk (y : ℝ) (hy : 0 < y) :
-      HasDerivAt (fun y => a * y ^ (a - 1)) (a * ((a - 1) * y ^ (a - 2))) y := by
-    convert (hasDerivAt_rpow_const (p := a - 1) (Or.inl hy.ne')).const_mul a using 1
-    ring_nf
-  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope (fun y => a * y ^ (a - 1))
-    (fun y => a * ((a - 1) * y ^ (a - 2))) (by linarith : η < η + 1)
-    (fun y hy => (hk y (by linarith [hy.1, hη.1])).continuousAt.continuousWithinAt)
-    (fun y hy => hk y (by linarith [hy.1, hη.1]))
-  refine ⟨ξ, ⟨by linarith [hη.1, hξ.1], by linarith [hη.2, hξ.2]⟩, ?_⟩
-  simp only [sub_sub_cancel, div_one, add_sub_cancel_left] at hηeq hξeq
-  rw [show (v : ℝ) - 1 + 1 = v by ring] at hηeq
-  linear_combination (-hηeq - hξeq) / 2
+  rw [fgnCov_def, abs_of_pos (by linarith), abs_of_pos (by linarith), abs_of_pos (by linarith)]
+  -- The mean value theorem for second differences, applied to `y ↦ y ^ (2H)` on `[v - 1, v + 1]`.
+  have hpow (p : ℝ) (y : ℝ) (hy : y ∈ Icc ((v : ℝ) - 1) (v + 1)) :
+      HasDerivAt (fun y => y ^ p) (p * y ^ (p - 1)) y :=
+    hasDerivAt_rpow_const (Or.inl (by linarith [hy.1]))
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_add_sub_two_mul_eq (f := fun y => y ^ (2 * H))
+    (f'' := fun y => 2 * H * ((2 * H - 1) * y ^ (2 * H - 1 - 1))) one_pos
+    (fun y hy => (hpow _ y hy).continuousAt.continuousWithinAt)
+    (fun y hy => hpow _ y (Ioo_subset_Icc_self hy))
+    (fun y hy => (hpow _ y (Ioo_subset_Icc_self hy)).const_mul (2 * H))
+  refine ⟨ξ, hξ, ?_⟩
+  rw [show 2 * H - 1 - 1 = 2 * H - 2 by ring] at hξeq
+  linear_combination hξeq / 2
 
 /-- Two-sided bounds for `ρ_H` away from `0`: for `H ≤ 1` and `v ≥ 2`, `|ρ_H(v)|` lies between
 `|H (2H - 1)| 2 ^ (2H - 2) v ^ (2H - 2)` and `|H (2H - 1)| 2 ^ (2 - 2H) v ^ (2H - 2)`. -/
