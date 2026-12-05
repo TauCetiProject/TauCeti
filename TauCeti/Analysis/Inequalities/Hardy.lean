@@ -11,6 +11,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.MeanInequalities.Young
 import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Hardy's inequality for finite sections and series
@@ -24,7 +25,8 @@ Only the terms `aₙ` with `n < N` enter, so nonnegativity is needed only for th
 For a nonzero nonnegative sequence with finite `∑ₙ aₙ ^ p`, the series `∑ₙ αₙ ^ p` is finite
 and strictly less than `(p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. The real form is
 `TauCeti.tsum_hardy_lt_real` and the extended nonnegative real form is `TauCeti.tsum_hardy_lt`.
-This file does not prove that the constant `(p / (p - 1)) ^ p` is best possible.
+That the constant `(p / (p - 1)) ^ p` is best possible is proved in
+`TauCeti.Analysis.Inequalities.Hardy.BestConstant`.
 
 ## Main results
 
@@ -261,11 +263,8 @@ theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a �
   have hα (n : ℕ) : 0 ≤ α n := div_nonneg (sum_nonneg fun k _ ↦ hb k) (by positivity)
   have hcast (n : ℕ) :
       ENNReal.ofReal (α n ^ p) = ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p := by
-    rw [← ENNReal.ofReal_rpow_of_nonneg (hα n) hp0.le]
     dsimp only [α]
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ hb k),
-      ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+    rw [ENNReal.ofReal_sum_range_div_rpow hp0.le fun k _ ↦ hb k]
     simp only [b, ENNReal.ofReal_toReal (ha _)]
   have hbcast (n : ℕ) : ENNReal.ofReal (b n ^ p) = a n ^ p := by
     simpa only [← ENNReal.toReal_rpow] using ENNReal.ofReal_toReal (hterm n)
