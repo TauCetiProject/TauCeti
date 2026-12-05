@@ -16,7 +16,9 @@ Mathlib's universe of sets `ZFSet` is a structure for the first-order language o
 type of its elements with the membership they inherit from `ZFSet`: this is how a transitive set
 is regarded as a model of set theory, such as the ground model of a forcing extension.
 
-The universe of sets satisfies every axiom of ZFC (`ZFSet.model_zfc`). A set satisfies Foundation,
+The universe of sets satisfies every axiom of ZFC (`ZFSet.model_zfc`); for the Axiom of Choice, a
+set of nonempty pairwise disjoint sets has a selector, a set meeting each of them in exactly one
+element (`ZFSet.exists_selector`). A set satisfies Foundation,
 since membership is well-founded, and a transitive set satisfies Extensionality; a transitive set
 satisfies the Empty Set Axiom exactly when the empty set belongs to it. The remaining axioms
 depend on closure properties of the set.
@@ -26,6 +28,7 @@ depend on closure properties of the set.
 * `ZFSet.instStructureSet`: the universe of sets as a structure for the language of set theory.
 * `ZFSet.instStructureCoe`: a set `M` as a structure for the language of set theory, with the
   inherited membership.
+* `ZFSet.exists_selector`: a set of nonempty pairwise disjoint sets has a selector.
 * `ZFSet.model_zfc`: the universe of sets is a model of ZFC.
 * `ZFSet.realize_foundation_coe`: every set satisfies Foundation.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
@@ -52,9 +55,24 @@ interpreted as membership. -/
 instance instStructureSet : Language.set.Structure ZFSet.{u} where
   RelMap | .mem => fun x ↦ x 0 ∈ x 1
 
+/-- In the universe of sets, the membership symbol holds of a pair exactly when its first entry
+belongs to its second. -/
 @[simp]
 theorem relMap_mem (x : Fin 2 → ZFSet.{u}) : RelMap Language.mem x ↔ x 0 ∈ x 1 :=
   Iff.rfl
+
+/-- A set `F` of nonempty pairwise disjoint sets has a selector: a set `S` meeting each member of
+`F` in exactly one element. The selector is the set of values of a choice function on `F`. -/
+theorem exists_selector {F : ZFSet.{u}} (hne : ∀ x ∈ F, x.Nonempty)
+    (hdisj : ∀ x ∈ F, ∀ x' ∈ F, (∃ z, z ∈ x ∧ z ∈ x') → x = x') :
+    ∃ S : ZFSet.{u}, ∀ x ∈ F, ∃! z, z ∈ S ∧ z ∈ x := by
+  choose c hc using hne
+  refine ⟨range fun x : F ↦ c x x.prop, fun x hx ↦
+    ⟨c x hx, ⟨mem_range_self (⟨x, hx⟩ : F), hc x hx⟩, ?_⟩⟩
+  rintro z ⟨hzS, hzx⟩
+  obtain ⟨⟨x', hx'⟩, rfl⟩ := mem_range.1 hzS
+  obtain rfl := hdisj x hx x' hx' ⟨_, hzx, hc x' hx'⟩
+  rfl
 
 /-- The universe of sets is a model of ZFC. -/
 instance model_zfc : ZFSet.{u} ⊨ Theory.zfc := by
@@ -62,27 +80,20 @@ instance model_zfc : ZFSet.{u} ⊨ Theory.zfc := by
     set.realize_extensionality, set.realize_emptySet, set.realize_pairing, set.realize_union,
     set.realize_powerSet, set.realize_infinity, set.realize_separation,
     set.realize_replacement, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
-  refine ⟨fun F hne hdisj ↦ ?_, fun x y h ↦ ext h, ⟨∅, fun y ↦ notMem_empty y⟩,
+  refine ⟨fun F hne hdisj ↦ exists_selector hne fun x hx x' hx' ↦ hdisj x x' hx hx',
+    fun x y h ↦ ext h, ⟨∅, fun y ↦ notMem_empty y⟩,
     fun x y ↦ ⟨{x, y}, by simp, by simp⟩,
-    fun F ↦ ⟨⋃₀ F, fun Y x hxY hYF ↦ mem_sUnion.2 ⟨Y, hYF, hxY⟩⟩,
+    fun F ↦ ⟨⋃₀ F, fun Y x hxY hYF ↦ mem_sUnion_of_mem hxY hYF⟩,
     fun x ↦ ⟨powerset x, fun z hz ↦ mem_powerset.2 fun u hu ↦ hz u hu⟩,
     ⟨omega, ⟨∅, omega_zero, notMem_empty⟩,
       fun y hy ↦ ⟨insert y y, omega_succ hy, by simp [or_comm]⟩⟩,
     set.realize_foundation_of_wellFounded (by simpa using mem_wf),
     fun n φ v z ↦ ⟨z.sep fun x ↦ φ.Realize (Sum.elim v ![x]), by simp⟩,
     fun n φ v A h ↦ ?_⟩
-  · -- Choice: the set of chosen elements meets each member of `F` exactly in its chosen element.
-    choose c hc using hne
-    refine ⟨range fun x : F ↦ c x x.prop, fun x hx ↦
-      ⟨c x hx, ⟨mem_range.2 ⟨⟨x, hx⟩, rfl⟩, hc x hx⟩, ?_⟩⟩
-    rintro z ⟨hzS, hzx⟩
-    obtain ⟨⟨x', hx'⟩, rfl⟩ := mem_range.1 hzS
-    obtain rfl := hdisj x x' hx hx' ⟨_, hzx, hc x' hx'⟩
-    rfl
-  · -- Replacement: collect the values of the function defined on `A`.
-    choose f hf using h
-    exact ⟨range fun x : A ↦ f x x.prop, fun x hx ↦
-      ⟨f x hx, mem_range.2 ⟨⟨x, hx⟩, rfl⟩, (hf x hx).left⟩⟩
+  -- Replacement: collect the values of the function defined on `A`.
+  choose f hf using h
+  exact ⟨range fun x : A ↦ f x x.prop, fun x hx ↦
+    ⟨f x hx, mem_range_self (⟨x, hx⟩ : A), (hf x hx).left⟩⟩
 
 /-! ### Sets with the inherited membership -/
 
@@ -91,12 +102,15 @@ membership they inherit from the universe of sets. -/
 instance instStructureCoe (M : ZFSet.{u}) : Language.set.Structure M where
   RelMap | .mem => fun x ↦ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u})
 
+/-- In a set `M` with the inherited membership, the membership symbol holds of a pair exactly when
+its first entry, coerced to `ZFSet`, belongs to its second. -/
 @[simp]
 theorem relMap_mem_coe {M : ZFSet.{u}} (x : Fin 2 → M) :
     RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) :=
   Iff.rfl
 
 /-- Every set satisfies Foundation, since membership is well-founded. -/
+@[simp high]
 theorem realize_foundation_coe (M : ZFSet.{u}) : M ⊨ set.foundation :=
   set.realize_foundation_of_wellFounded <| by
     simp only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one]
@@ -104,6 +118,7 @@ theorem realize_foundation_coe (M : ZFSet.{u}) : M ⊨ set.foundation :=
 
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
+@[simp high]
 theorem IsTransitive.realize_extensionality {M : ZFSet.{u}} (hM : M.IsTransitive) :
     M ⊨ set.extensionality := by
   rw [set.realize_extensionality]
@@ -113,6 +128,7 @@ theorem IsTransitive.realize_extensionality {M : ZFSet.{u}} (hM : M.IsTransitive
 
 /-- A transitive set satisfies the Empty Set Axiom exactly when the empty set belongs to it: an
 element of a transitive set with no elements in it has no elements at all. -/
+@[simp high]
 theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) :
     M ⊨ set.emptySet ↔ ∅ ∈ M := by
   rw [set.realize_emptySet]

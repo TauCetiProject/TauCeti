@@ -24,9 +24,11 @@ is not free does not change the realization
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
 
-`FirstOrder.Language.BoundedFormula.realize_relabel_sumMap_id` characterizes realization of a
-formula with free variables `α ⊕ Fin k` after its variables of `Fin k` are sent to bound variables
-of a larger context, as happens when a formula is substituted into a schema.
+`FirstOrder.Language.Formula.boundedFormula_realize_relabel` characterizes realization of a
+formula after its free variables are relabelled, some of them to free variables and the others to
+bound variables of a context, as happens when a formula is substituted into a schema. It
+generalizes Mathlib's `Formula.realize_relabel_sumInr`, which sends all free variables to bound
+ones.
 
 `FirstOrder.Language.Sentence.realize_alls` characterizes satisfaction of the universal closure
 of a bounded formula with no free variables as realization at every tuple of bound variables, and
@@ -89,17 +91,17 @@ theorem Formula.realize_all {L : Language} {α M : Type*} [L.Structure M]
   rw [Formula.Realize, BoundedFormula.realize_all, Subsingleton.elim default ![] ]
   simp
 
-/-- A formula with free variables `α ⊕ Fin k`, placed in a context of `n` bound variables by
-sending its `i`-th variable of `Fin k` to the bound variable `f i` and keeping the variables of
-`α` free, holds exactly when the formula holds with its `i`-th variable of `Fin k` at the value of
-the bound variable `f i`. -/
-theorem BoundedFormula.realize_relabel_sumMap_id {L : Language} {α M : Type*} [L.Structure M]
-    {k n : ℕ} (φ : L.Formula (α ⊕ Fin k)) (f : Fin k → Fin n) {v : α → M} {xs : Fin n → M} :
-    (BoundedFormula.relabel (k := 0) (Sum.map id f) φ).Realize v xs ↔
-      φ.Realize (Sum.elim v (xs ∘ f)) := by
-  rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id,
-    Sum.elim_comp_map, Function.comp_id, Formula.Realize]
-  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
+/-- A formula whose free variables are relabelled by `g : α → β ⊕ Fin n`, sending some of them to
+free variables of `β` and the others to bound variables of a context of `n` bound variables, holds
+exactly when the formula holds at the valuation `Sum.elim v xs ∘ g`. This generalizes Mathlib's
+`Formula.realize_relabel_sumInr`, which sends every free variable to a bound one, to relabellings
+that keep some variables free and place the others arbitrarily. -/
+@[simp high]
+theorem Formula.boundedFormula_realize_relabel {L : Language} {α β M : Type*} [L.Structure M]
+    {n : ℕ} (φ : L.Formula α) (g : α → β ⊕ Fin n) {v : β → M} {xs : Fin n → M} :
+    (BoundedFormula.relabel (k := 0) g φ).Realize v xs ↔ φ.Realize (Sum.elim v xs ∘ g) := by
+  rw [BoundedFormula.realize_relabel, Fin.castAdd_zero, Fin.cast_refl, Function.comp_id]
+  exact Formula.boundedFormula_realize_eq_realize _ _ _
 
 /-- A universally closed sentence holds iff its body holds at every tuple. -/
 @[simp]
