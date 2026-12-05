@@ -40,8 +40,7 @@ theorem subsingleton_obj_of_isIso_of_forall_eq_smul (hr : ¬ IsUnit r) (f : P �
   -- `r • (f⁻¹ x) = f (f⁻¹ x) = x`.
   refine Module.subsingleton_of_surjective_smul hr fun x ↦
     ⟨(inv f).hom.hom x, (hf _).symm.trans ?_⟩
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← ObjectProperty.FullSubcategory.comp_hom,
-    IsIso.inv_hom_id, ObjectProperty.FullSubcategory.id_hom, ModuleCat.hom_id, LinearMap.id_apply]
+  simp
 
 /-- A finitely generated projective module over a domain on which a non-unit `r` acts invertibly
 is zero. -/

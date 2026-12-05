@@ -74,8 +74,10 @@ example (P : (finiteProjectiveModules.{0} ℤ).FullSubcategory)
   have h2 : IsIso ((2 : ℤ) • 𝟙 Z) :=
     ⟨g, by rw [Preadditive.zsmul_comp, Category.id_comp, hg],
       by rw [Preadditive.comp_zsmul, Category.comp_id, hg]⟩
-  have := subsingleton_obj_of_isIso_of_forall_eq_smul Z (r := (2 : ℤ))
+  have hZ := subsingleton_obj_of_isIso_of_forall_eq_smul Z (r := (2 : ℤ))
     (by norm_num [Int.isUnit_iff]) ((2 : ℤ) • 𝟙 Z) fun x ↦ by simp
-  exact absurd (Subsingleton.elim (0 : ℤ) 1) (by decide)
+  -- The underlying module of `Z` is `ℤ` itself.
+  have : Subsingleton ℤ := hZ
+  exact not_subsingleton ℤ this
 
 end TauCeti
