@@ -48,8 +48,11 @@ exhausting domains in a closed manifold
 subsequence, to the plane. The proof follows the whole-piece theorem for plumbed four-punctured
 spheres, `exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_plumbedPerturbation`
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Global`). The bubbling sets
-meet every compact subset of the piece in finitely many points; they are not shown to be finite,
-which needs an energy threshold uniform on the cylindrical ends.
+meet every compact subset of the piece in finitely many points. On the pair of pants, when the
+structures are cylindrical on its three ends, the bubbling set is finite
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_capping_pairOfPants` in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Finite`); on the
+inserted plane it is not shown to be finite.
 
 For smooth solutions the `C¹` form of that compactness theorem
 (`IsNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete` in the namespace

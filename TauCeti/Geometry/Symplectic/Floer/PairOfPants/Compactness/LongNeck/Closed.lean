@@ -82,6 +82,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   structure, on the pair of pants.
 * `Compatible.exists_eq_pairOfPantsAlmostComplex`: the pair-of-pants structure extended to the
   plane chart, `C²` and tamed on the pair of pants.
+* `Compatible.pairOfPantsAlmostComplex_positiveEndChart`: beyond the height `2` of an end, read in
+  its positive end chart, the pair-of-pants structure is the end structure.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -414,6 +416,22 @@ theorem Compatible.exists_eq_pairOfPantsAlmostComplex {ω : SmoothTwoForm I M}
     fun z hz x ↦ ?_⟩
   rw [hJ' z hz]
   exact h₀.isNondegenerate.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J hJ _) x
+
+/-- On the part `±s ≥ 2` of the end `q`, read in its positive end chart, the pair-of-pants
+structure is the end structure `J q (±t)`. -/
+theorem Compatible.pairOfPantsAlmostComplex_positiveEndChart {ω : SmoothTwoForm I M}
+    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {J : Puncture → ℝ → SmoothAlmostComplexStructure I M} (hJ : ∀ q t, ω.Tames (J q t))
+    {q : Puncture} (hJp : Periodic (J q) 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hζS : positiveEndChart q ζ ∈ thricePuncturedSphereReal) :
+    h₀.pairOfPantsAlmostComplex J hJ ⟨equivRealProdCLM.symm (positiveEndChart q ζ), hζS⟩ =
+      J q (q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  refine (h₀.pairOfPantsAlmostComplex_cylindricalEndLift J hJ _ hJp
+    (z := equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
+  · simp only [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
+  · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
+  · simp [Complex.equivRealProdCLM_symm_apply]
 
 end TauCeti.SmoothTwoForm
 
