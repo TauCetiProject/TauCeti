@@ -20,7 +20,8 @@ morphisms `[n] ⟶ [m]` of `Λ_∞` (`TauCeti.ParacyclicCategory.leftAdjoint`,
 `TauCeti.ParacyclicCategory.rightAdjoint`). Taking left adjoints is a functor `Λ_∞ ⥤ Λ_∞ᵒᵖ`, the
 identity on objects, with inverse given by right adjoints, so `Λ_∞ ≌ Λ_∞ᵒᵖ`. Translating the
 target of `f` by `k (n + 1)` translates the target of its adjoints by `-k (m + 1)`, so the
-equivalence descends to Connes' self-duality `Λ ≌ Λᵒᵖ` of the cyclic category.
+equivalence descends to Connes' self-duality `Λ ≌ Λᵒᵖ` of the cyclic category [Connes1983].
+The adjoint construction of the duality is Elmendorf's formula [Elmendorf1993].
 
 ## Main definitions
 
@@ -32,6 +33,10 @@ equivalence descends to Connes' self-duality `Λ ≌ Λᵒᵖ` of the cyclic cat
 
 ## References
 
+* [Connes1983] A. Connes, *Cohomologie cyclique et foncteurs Ext^n*, C. R. Acad. Sci. Paris
+  Sér. I Math. 296 (1983) 953-958.
+* [Elmendorf1993] A. D. Elmendorf, *A simple formula for cyclic duality*, Proc. Amer. Math. Soc.
+  118 (1993) 709-711.
 * T. Nikolaus and P. Scholze, *On topological cyclic homology*, Acta Math. 221 (2018) 203-409,
   Appendix B.
 -/
