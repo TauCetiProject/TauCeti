@@ -121,21 +121,15 @@ theorem conj_denom_eq_inv_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g •
 theorem sq_add_sq_eq_one_of_smul_eq_self {g : SL(2, ℝ)} {z : ℍ} (hz : g • z = z) :
     (g 1 0 * z.re + g 1 1) ^ 2 + (g 1 0 * z.im) ^ 2 = 1 := by
   have h := normSq_denom_eq_one_of_smul_eq_self hz
-  rw [denom, Complex.normSq_apply] at h
-  simp only [mapGL_coe_matrix, Algebra.algebraMap_self, map_id, MonoidHom.id_apply,
-    Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.add_im,
-    Complex.mul_im, coe_re, coe_im] at h
+  simp [denom, Complex.normSq_apply] at h
   linear_combination h
 
 /-- The height formula at `x + i`: for `g ∈ SL(2, ℝ)` with lower row `(g₁₀, g₁₁)`,
 `Im (g • (x + i)) = 1 / ((g₁₀ x + g₁₁)² + g₁₀²)`. -/
 theorem im_smul_vadd_I (g : SL(2, ℝ)) (x : ℝ) :
     (g • (x +ᵥ UpperHalfPlane.I)).im = 1 / ((g 1 0 * x + g 1 1) ^ 2 + g 1 0 ^ 2) := by
-  rw [← mapGL_smul, UpperHalfPlane.im_smul_eq_div_normSq, det_mapGL, denom, Complex.normSq_apply]
-  simp only [Units.val_one, abs_one, vadd_im, I_im, mapGL_coe_matrix, Algebra.algebraMap_self,
-    map_id, MonoidHom.id_apply, coe_vadd, coe_I, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
-    Complex.I_re, Complex.ofReal_im, Complex.add_im, Complex.I_im, Complex.mul_im]
-  ring_nf
+  simp [UpperHalfPlane.im_smul_eq_div_normSq, denom, Complex.normSq_apply, ← mapGL_smul]
+  ring
 
 end Matrix.SpecialLinearGroup
 
