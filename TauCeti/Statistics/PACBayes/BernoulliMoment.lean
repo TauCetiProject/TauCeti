@@ -65,9 +65,9 @@ open Real (exp log)
 namespace TauCeti.PACBayes
 
 /-- Catoni's function `Φₐ(p) = −log (1 − p (1 − exp (−a))) / a`. For `a > 0` it is an increasing
-convex function on `(-∞, 1]` mapping `[0, 1]` onto itself, and `exp (−n a Φₐ(p))` is the Laplace
-transform at `−a` of the sum of `n` independent Bernoulli variables of mean `p`. For `a = 0` it is
-the junk value `0`. -/
+convex function on `(-∞, 1]` mapping `[0, 1]` onto itself, and `exp (−n a Φₐ(p))` is the moment
+generating function at `−a` of the sum of `n` independent Bernoulli variables of mean `p`. For
+`a = 0` it is the junk value `0`. -/
 noncomputable def catoniPhi (a p : ℝ) : ℝ :=
   -log (1 - p * (1 - exp (-a))) / a
 
@@ -102,18 +102,12 @@ theorem measurable_catoniPhi (a : ℝ) : Measurable (catoniPhi a) := by
   rw [funext (catoniPhi_def a)]
   fun_prop
 
-/-- For `a > 0` and `p ≤ 1`, the argument `1 − p (1 − exp (−a))` of the logarithm in `Φₐ(p)` is
-positive. -/
-private lemma one_sub_mul_one_sub_exp_neg_pos {a p : ℝ} (ha : 0 < a) (hp : p ≤ 1) :
-    0 < 1 - p * (1 - exp (-a)) := by
-  nlinarith [Real.one_sub_exp_neg_pos ha, Real.exp_pos (-a)]
-
 /-- **The inverse of Catoni's function.** For `a > 0` and `p ≤ 1`, `Φₐ(p) ≤ q` exactly when
 `p ≤ (1 − exp (−a q)) / (1 − exp (−a))`. -/
 theorem catoniPhi_le_iff {a p q : ℝ} (ha : 0 < a) (hp : p ≤ 1) :
     catoniPhi a p ≤ q ↔ p ≤ (1 - exp (-(a * q))) / (1 - exp (-a)) := by
   rw [catoniPhi_def, div_le_iff₀ ha, neg_le,
-    Real.le_log_iff_exp_le (one_sub_mul_one_sub_exp_neg_pos ha hp),
+    Real.le_log_iff_exp_le (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hp),
     le_div_iff₀ (Real.one_sub_exp_neg_pos ha), mul_comm q a]
   constructor <;> intro h <;> linarith
 
@@ -123,7 +117,7 @@ theorem strictMonoOn_catoniPhi {a : ℝ} (ha : 0 < a) : StrictMonoOn (catoniPhi 
   intro p _ q hq hpq
   rw [catoniPhi_def, catoniPhi_def]
   exact div_lt_div_of_pos_right (neg_lt_neg (Real.log_lt_log
-    (one_sub_mul_one_sub_exp_neg_pos ha hq)
+    (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hq)
     (sub_lt_sub_left (mul_lt_mul_of_pos_right hpq (Real.one_sub_exp_neg_pos ha)) 1))) ha
 
 /-- For `a > 0` and `p, q ≤ 1`, `Φₐ(p) ≤ Φₐ(q)` exactly when `p ≤ q`. -/
@@ -150,7 +144,7 @@ theorem catoniPhi_nonneg {a p : ℝ} (hp : p ∈ Icc 0 1) : 0 ≤ catoniPhi a p 
   · simp
   · rw [catoniPhi_def]
     refine div_nonneg (neg_nonneg.2 (Real.log_nonpos
-      (one_sub_mul_one_sub_exp_neg_pos ha hp.2).le ?_)) ha.le
+      (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hp.2).le ?_)) ha.le
     nlinarith [hp.1, Real.one_sub_exp_neg_pos ha]
 
 /-- For `a > 0`, Catoni's function maps `[0, 1]` to itself. -/
@@ -162,24 +156,20 @@ argument. -/
 theorem continuousOn_catoniPhi {a : ℝ} (ha : 0 < a) : ContinuousOn (catoniPhi a) (Iic 1) := by
   rw [funext (catoniPhi_def a)]
   exact ((continuousOn_const.sub (continuousOn_id.mul continuousOn_const)).log
-    fun p hp ↦ (one_sub_mul_one_sub_exp_neg_pos ha hp).ne').neg.div_const a
+    fun p hp ↦ (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hp).ne').neg.div_const a
 
 /-- For `a > 0`, Catoni's function is convex on `(-∞, 1]`, by concavity of the logarithm. -/
 theorem convexOn_catoniPhi {a : ℝ} (ha : 0 < a) : ConvexOn ℝ (Iic 1) (catoniPhi a) := by
   refine ⟨convex_Iic 1, fun x hx y hy s t hs ht hst ↦ ?_⟩
-  have h := strictConcaveOn_log_Ioi.concaveOn.2 (one_sub_mul_one_sub_exp_neg_pos ha hx)
-    (one_sub_mul_one_sub_exp_neg_pos ha hy) hs ht hst
+  have h := strictConcaveOn_log_Ioi.concaveOn.2 (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hx)
+    (Real.one_sub_mul_one_sub_exp_neg_pos ha.le hy) hs ht hst
   simp only [smul_eq_mul] at h ⊢
   have heq : 1 - (s * x + t * y) * (1 - exp (-a)) =
       s * (1 - x * (1 - exp (-a))) + t * (1 - y * (1 - exp (-a))) := by
     linear_combination (1 : ℝ) * hst.symm
-  rw [catoniPhi_def, catoniPhi_def, catoniPhi_def, heq,
-    show ∀ u v : ℝ, s * (-u / a) + t * (-v / a) = -(s * u + t * v) / a by intros; ring]
-  exact div_le_div_of_nonneg_right (neg_le_neg h) ha.le
-
-/-- A value in `{0, 1}` lies in `[0, 1]`. -/
-private lemma mem_Icc_of_eq_zero_or_eq_one {x : ℝ} (hx : x = 0 ∨ x = 1) : x ∈ Icc 0 1 := by
-  rcases hx with rfl | rfl <;> simp
+  rw [catoniPhi_def, catoniPhi_def, catoniPhi_def, heq]
+  convert div_le_div_of_nonneg_right (neg_le_neg h) ha.le using 1
+  ring
 
 variable {Θ Z : Type*} [MeasurableSpace Z] {P : Measure Z} {ℓ : Θ → Z → ℝ} {θ : Θ} {n : ℕ}
 
@@ -234,7 +224,7 @@ theorem integral_exp_mul_eq_one_sub_risk_mul (hm : AEMeasurable (ℓ θ) P)
     ∫ z, exp (t * ℓ θ z) ∂P = 1 - risk P ℓ θ * (1 - exp t) := by
   rw [integral_congr_ae (g := fun z ↦ 1 - ℓ θ z * (1 - exp t))
       (hb.mono fun z hz ↦ by rcases hz with h | h <;> simp [h]),
-    integral_one_sub_mul_one_sub_exp hm (hb.mono fun _ ↦ mem_Icc_of_eq_zero_or_eq_one) t]
+    integral_one_sub_mul_one_sub_exp hm (hb.mono fun _ h ↦ by rcases h with h | h <;> simp [h]) t]
 
 /-- The value `Φ_{β/n}(p)` at which Catoni's exponential moment balances: for `n ≠ 0` and
 `p ∈ [0, 1]`, `exp (β Φ_{β/n}(p)) (1 − p (1 − exp (−β/n)))ⁿ = 1`. -/
@@ -244,9 +234,9 @@ private lemma exp_mul_catoniPhi_mul_pow (hn : n ≠ 0) (β : ℝ) {p : ℝ} (hp 
     rcases hp.2.lt_or_eq with h | rfl
     · nlinarith [Real.exp_pos (-(β / n)), hp.1]
     · simpa using Real.exp_pos _
-  have hβ : β = n * (β / n) := (mul_div_cancel₀ β (Nat.cast_ne_zero.2 hn)).symm
-  rw [show β * catoniPhi (β / n) p = n * (β / n * catoniPhi (β / n) p) by rw [← mul_assoc, ← hβ],
-    mul_catoniPhi, mul_neg, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hy,
+  have hβ : β * catoniPhi (β / n) p = n * (β / n * catoniPhi (β / n) p) := by
+    rw [← mul_assoc, mul_div_cancel₀ β (Nat.cast_ne_zero.2 hn)]
+  rw [hβ, mul_catoniPhi, mul_neg, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hy,
     inv_mul_cancel₀ (pow_ne_zero n hy.ne')]
 
 /-- **Catoni's exponential moment bound.** For a loss with values in `[0, 1]` at `θ`, a sample of
@@ -277,6 +267,6 @@ theorem integral_exp_mul_catoniPhi_risk_sub_empiricalRisk_eq_one (hm : AEMeasura
   · simp
   rw [integral_exp_mul_sub_empiricalRisk, integral_exp_mul_eq_one_sub_risk_mul hm hb]
   simpa [sub_eq_add_neg] using exp_mul_catoniPhi_mul_pow hn β
-    (risk_mem_Icc (hb.mono fun _ ↦ mem_Icc_of_eq_zero_or_eq_one))
+    (risk_mem_Icc (hb.mono fun _ h ↦ by rcases h with h | h <;> simp [h]))
 
 end TauCeti.PACBayes
