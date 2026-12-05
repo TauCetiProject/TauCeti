@@ -91,6 +91,26 @@ private theorem ofReal_inv_mul_rpow_ofReal_rpow_mul {t : ℝ} (ht : 0 < t) {p : 
     ← Real.rpow_mul ht.le, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
     ← Real.rpow_neg_one, ← Real.rpow_add ht, mul_comm, ← hab, neg_add_eq_sub]
 
+/-- A bound `‖t^a g(t)‖_{L^p(dt / t)} ≤ c⁻¹ ‖t^b f(t)‖_{L^p(dt / t)}` as the bound
+`∫₀^∞ g^p x^α dx ≤ c^(-p) ∫₀^∞ f^p x^β dx` with `α = a p - 1` and `β = b p - 1`. -/
+private theorem setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le {p c a b α β : ℝ}
+    (hp : 0 < p) (hc : 0 < c) (hα : a * p - 1 = α) (hβ : b * p - 1 = β) {g f : ℝ → ℝ≥0∞}
+    (hg : Measurable g) (hf : AEMeasurable f multHaar)
+    (H : eLpNorm (fun t ↦ ENNReal.ofReal (t ^ a) * g t) (ENNReal.ofReal p) multHaar ≤
+      ENNReal.ofReal c⁻¹ *
+        eLpNorm (fun t ↦ ENNReal.ofReal (t ^ b) * f t) (ENNReal.ofReal p) multHaar) :
+    ∫⁻ x in Ioi 0, g x ^ p * ENNReal.ofReal (x ^ α) ≤
+      ENNReal.ofReal (c ^ (-p)) * ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ β) := by
+  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp H
+    ((measurable_id.pow_const _).ennreal_ofReal.mul hg).aestronglyMeasurable
+    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf).aestronglyMeasurable
+  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp.le, Real.inv_rpow hc.le,
+    ← Real.rpow_neg hc.le] at h
+  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
+    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
+  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp.le hα _).symm
+  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp.le hβ _
+
 /-- **Hardy's inequality with a power weight** (Hardy–Littlewood–Pólya, Theorem 330;
 Balinsky–Evans–Lewis, Theorem 1.2.1, (1.2.1)): for `p ≥ 1` and `ε < 1 - 1/p`,
 `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
@@ -101,19 +121,11 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
         ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hc : 0 < 1 - p⁻¹ - ε := by linarith
-  have hf' : AEMeasurable f multHaar := hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi
   have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
     fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
-  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp0
+  exact setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hc (by field_simp; ring)
+    (by field_simp; ring) hmono.measurable (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
-    ((measurable_id.pow_const _).ennreal_ofReal.mul hmono.measurable).aestronglyMeasurable
-    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf').aestronglyMeasurable
-  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le, Real.inv_rpow hc.le,
-    ← Real.rpow_neg hc.le] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
-    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
-  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _).symm
-  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -125,19 +137,11 @@ theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ 
         ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hc : 0 < ε - 1 + p⁻¹ := by linarith
-  have hf' : AEMeasurable f multHaar := hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi
   have hanti : Antitone fun t ↦ ∫⁻ s in Ici t, f s :=
     fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
-  have h := setLIntegral_rpow_le_of_eLpNorm_multHaar_le hp0
+  exact setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hc (by field_simp; ring)
+    (by field_simp; ring) hanti.measurable (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
     (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
-    ((measurable_id.pow_const _).ennreal_ofReal.mul hanti.measurable).aestronglyMeasurable
-    ((measurable_id.pow_const _).ennreal_ofReal.aemeasurable.mul hf').aestronglyMeasurable
-  rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le, Real.inv_rpow hc.le,
-    ← Real.rpow_neg hc.le] at h
-  refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)
-    (h.trans_eq (congr_arg _ (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_)))
-  · exact (ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _).symm
-  · exact ofReal_inv_mul_rpow_ofReal_rpow_mul hx hp0.le (by field_simp; ring) _
 
 section Deriv
 
