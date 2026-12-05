@@ -49,8 +49,9 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   bounded operator that commutes with `A`.
 * `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
   `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
-  proof tests the positivity of `B` on `c⁻¹ G_A f - G_B f`, the variational characterization
-  `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
+  proof applies the variational inequality of `B`
+  (`LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`) at `G_B f` and `c⁻¹ G_A f`, that is the
+  characterization `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
 * `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
   `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
   space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
@@ -437,17 +438,15 @@ theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
   have hPu : ⟪A.ker.starProjection f, (u : H)⟫_ℂ = 0 :=
     Submodule.inner_right_of_mem_orthogonal (A.ker.starProjection_apply_mem f)
       (A.greenOperator_mem_orthogonal_ker hA h f)
-  -- Test the positivity of `B` on `w - z`, where `w = c⁻¹ u` minimizes `re ⟪B w, w⟫ - 2 re ⟪f, w⟫`
-  -- for the larger form `c A`. Everything is expressed through `X = re ⟪f, G_A f⟫` and
-  -- `re ⟪f, G_B f⟫`.
+  -- Apply the variational inequality of `B` at `z` and `w = c⁻¹ u`, which minimizes
+  -- `re ⟪B w, w⟫ - 2 re ⟪f, w⟫` for the larger form `c A`. Everything is expressed through
+  -- `X = re ⟪f, G_A f⟫` and `re ⟪f, G_B f⟫`.
   set X := RCLike.re ⟪f, A.greenOperator hA h f⟫_ℂ
   set w : B.domain := Submodule.inclusion hdom ((c⁻¹ : ℂ) • u)
   have hw : (w : H) = ((c⁻¹ : ℝ) : ℂ) • A.greenOperator hA h f := by
     simp [w, u, Complex.ofReal_inv]
   have hre (x : ℂ) : RCLike.re (((c⁻¹ : ℝ) : ℂ) * x) = c⁻¹ * RCLike.re x :=
     Complex.re_ofReal_mul _ _
-  have hwf : RCLike.re ⟪(w : H), f⟫_ℂ = c⁻¹ * X := by
-    rw [hw, inner_smul_left, Complex.conj_ofReal, hre, inner_re_symm]
   have hfw : RCLike.re ⟪f, (w : H)⟫_ℂ = c⁻¹ * X := by
     rw [hw, inner_smul_right, hre]
   have hBw : RCLike.re ⟪B w, (w : H)⟫_ℂ ≤ c⁻¹ * X := by
@@ -462,10 +461,8 @@ theorem inv_smul_greenOperator_le_greenOperator {B : H →ₗ.[ℂ] H}
     rw [hAw, hcw, inner_smul_left, Complex.conj_ofReal, hre, hfPw] at this
     calc _ ≤ c * (c⁻¹ * (c⁻¹ * X)) := this
       _ = c⁻¹ * X := by field_simp
-  have hpos := hBpos (w - z)
-  rw [map_sub, hz, Submodule.coe_sub, inner_sub_left, inner_sub_right, inner_sub_right,
-    hB.isFormalAdjoint w z, hz] at hpos
-  simp only [_root_.map_sub, hwf, hfw] at hpos
+  have hpos := hB.isFormalAdjoint.two_mul_re_inner_sub_le (t := 0) (by simpa using hBpos) z w
+  simp only [RCLike.ofReal_zero, zero_smul, sub_zero, hz, hfw] at hpos
   simp only [_root_.sub_apply, _root_.smul_apply, inner_sub_left, _root_.map_sub,
     inner_smul_left_eq_smul, RCLike.smul_re]
   rw [inner_re_symm (B.greenOperator hB hBc f), inner_re_symm (A.greenOperator hA h f)]

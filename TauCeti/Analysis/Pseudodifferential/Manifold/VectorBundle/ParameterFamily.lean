@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ContinuousFamily
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Green operators and powers of continuous families of elliptic operators on a bundle
@@ -354,28 +355,6 @@ private theorem exists_re_inner_sectionChartSobolevRealization_eq
     Q hm.le hx, ← hx], by rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
     hρ b hψ hρψ P hm.le hx, ← hx]⟩
 
-omit hm in
-/-- The scalars of the relative comparison: for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`,
-`1 - ε ≤ (1 + δ)⁻¹ ^ θ` and `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`. -/
-private theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2)
-    (hδε : δ ≤ ε / 2) (hθ : θ ≤ 1) :
-    1 - ε ≤ (1 + δ)⁻¹ ^ θ ∧ ((1 - δ) ^ θ)⁻¹ ≤ 1 + ε := by
-  have hδ1 : 0 < 1 - δ := by linarith
-  constructor
-  · calc 1 - ε ≤ (1 + δ)⁻¹ := by
-          rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
-          nlinarith
-      _ = (1 + δ)⁻¹ ^ (1 : ℝ) := (Real.rpow_one _).symm
-      _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge (by positivity)
-          (inv_le_one_of_one_le₀ (by linarith)) hθ
-  · calc ((1 - δ) ^ θ)⁻¹ ≤ (1 - δ)⁻¹ := by
-          refine inv_anti₀ hδ1 ?_
-          calc 1 - δ = (1 - δ) ^ (1 : ℝ) := (Real.rpow_one _).symm
-            _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge hδ1 (by linarith) hθ
-      _ ≤ 1 + ε := by
-          rw [inv_eq_one_div, div_le_iff₀ hδ1]
-          nlinarith
-
 variable {X : Type*} [TopologicalSpace X]
   {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   (hA : ∀ y, IsSelfAdjoint
@@ -496,8 +475,8 @@ theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
   set δ := min (ε / 2) (1 / 2)
   have hδ : 0 < δ := lt_min (half_pos hε) one_half_pos
   have hδ1 : δ < 1 := (min_le_right _ _).trans_lt one_half_lt_one
-  obtain ⟨hk₁, hk₂⟩ := one_sub_le_inv_rpow_and_inv_rpow_le hδ (min_le_right _ _) (min_le_left _ _)
-    (θ := θ) (mod_cast hθ)
+  obtain ⟨hk₁, hk₂⟩ := Real.one_sub_le_inv_rpow_and_inv_rpow_le hδ (min_le_right _ _)
+    (min_le_left _ _) (θ := θ) (mod_cast hθ)
   filter_upwards [hPe.eventually_abs_re_inner_sub_le hm hP (hA y₀) (h y₀) hpos₀ hker₀ hc hδ]
     with y hy
   -- `(1 - δ) A_{y₀} ≤ A_y` as forms on the common domain `H^m(M; E)`.
