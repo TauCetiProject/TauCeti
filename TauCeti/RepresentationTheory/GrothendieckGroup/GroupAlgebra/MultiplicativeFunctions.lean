@@ -16,8 +16,9 @@ Let `Δ` be a group, `z : Δ`, `ℓ : ℕ` and `R` a ring, and let `φ` assign t
 `R[Δ]`-module a value in a commutative monoid `β`, multiplicative in the short exact
 sequences whose middle term is finite, killed by `ℓ`, and on which
 `MonoidAlgebra.of R Δ z` fixes no nonzero vector — the multiplicativity hypothesis of
-`TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman`, there with `β = ℚ≥0`. For such a
-module `M`, `φ` is the product of its values on the composition factors:
+`TauCeti.eq_one_of_multiplicative_of_eq_one_of_higman`, there with `β = ℚ≥0`. Together with the
+normalization `φ 0 = 1`, for such a module `M`, `φ` is the product of its values
+on the composition factors:
 `φ M = ∏ i, φ (S i) ^ [M : S i]`, the product over any family `S` of pairwise
 nonisomorphic modules that exhausts the simple modules of the class; the members of `S`
 that occur as composition factors inherit the class properties along the exhaustiveness
