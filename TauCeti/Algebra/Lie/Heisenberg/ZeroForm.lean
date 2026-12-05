@@ -21,7 +21,7 @@ finite dimension or nondegeneracy.
 When the Fock algebra is a rational algebra, its complete state-field map is the existing
 differential-algebra vertex algebra for the creation translation derivation. This additional
 rational structure is needed to state that existing construction, not for the preceding
-zero-form product statements. This supplies the zero-form check in AffineLieAlgebras A7.1.
+zero-form product statements.
 
 The zero-level oscillator and normal-ordered field formulas are based on Fedor K. Popov
 and Leonardo Rastelli, VOA/Examples/HeisenbergFock.lean and HeisenbergVertex.lean,
