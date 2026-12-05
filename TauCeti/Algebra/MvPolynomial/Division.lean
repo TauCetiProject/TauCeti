@@ -162,6 +162,7 @@ theorem X_pow_dvd_X_pow_mul_iff {i j : σ} (hij : i ≠ j) {k l : ℕ} {p : MvPo
   simp
 
 /-- A variable `Xᵢ` divides `p` times a product of other variables iff it divides `p`. -/
+@[simp]
 theorem X_dvd_prod_X_mul_iff {i : σ} {t : Finset σ} (hi : i ∉ t) {p : MvPolynomial σ R} :
     X i ∣ (∏ j ∈ t, X j) * p ↔ X i ∣ p := by
   classical

@@ -148,6 +148,7 @@ theorem logarithmic_eq_top_iff {I : Ideal A} :
 
 /-- Logarithmic derivations are transported along `R`-algebra isomorphisms: `e ∘ D ∘ e⁻¹` is
 logarithmic along the image of `I` exactly when `D` is logarithmic along `I`. -/
+@[simp]
 theorem conjAlgEquiv_mem_logarithmic_iff {B : Type*} [CommSemiring B] [Algebra R B] (e : A ≃ₐ[R] B)
     {I : Ideal A} {D : Derivation R A A} :
     D.conjAlgEquiv e ∈ logarithmic R (I.map e) ↔ D ∈ logarithmic R I := by
