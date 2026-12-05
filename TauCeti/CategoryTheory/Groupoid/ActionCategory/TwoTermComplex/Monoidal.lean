@@ -124,7 +124,7 @@ variable (d)
 instance monoidalCategory : MonoidalCategory d.QuotientGroupoid where
   tensorHom_def _ _ := by apply hom_ext; simp
   id_tensorHom_id _ _ := by apply hom_ext; simp
-  tensorHom_comp_tensorHom _ _ _ _ := by apply hom_ext; simp; abel
+  tensorHom_comp_tensorHom _ _ _ _ := by apply hom_ext; simp [add_add_add_comm]
   whiskerLeft_id _ _ := by apply hom_ext; simp
   id_whiskerRight _ _ := by apply hom_ext; simp
   associator_naturality _ _ _ := by apply hom_ext; simp [add_assoc]
@@ -200,6 +200,17 @@ lemma label_map_μ (X Y : d.QuotientGroupoid) :
     label (Functor.LaxMonoidal.μ (map f₀ f₁ h) X Y) = 0 := by
   simp [Functor.LaxMonoidal.μ]
 
+/-- The oplax unit comparison of a chain map has label zero. -/
+@[simp]
+lemma label_map_η : label (Functor.OplaxMonoidal.η (map f₀ f₁ h)) = 0 := by
+  simp [Functor.OplaxMonoidal.η]
+
+/-- The oplax tensorator of a chain map has label zero. -/
+@[simp]
+lemma label_map_δ (X Y : d.QuotientGroupoid) :
+    label (Functor.OplaxMonoidal.δ (map f₀ f₁ h) X Y) = 0 := by
+  simp [Functor.OplaxMonoidal.δ]
+
 /-- A chain map preserves the symmetry as well as the tensor product. -/
 instance mapBraided : (map f₀ f₁ h).Braided where
   braided X Y := by apply hom_ext; simp
@@ -224,19 +235,32 @@ noncomputable def pi0MulEquiv :
     TauCeti.PicardGroupoid.pi0 d.QuotientGroupoid ≃* Multiplicative (B ⧸ d.range) where
   toEquiv := (isomorphismClassesEquiv d).trans Multiplicative.ofAdd
   map_mul' x y := by
+    -- The skeleton is the quotient by isomorphism, so we use quotient induction.
     induction x using Quotient.inductionOn with | h X =>
       induction y using Quotient.inductionOn with | h Y =>
         obtain ⟨x, rfl⟩ := (objEquiv d).surjective X
         obtain ⟨y, rfl⟩ := (objEquiv d).surjective Y
-        dsimp only [Equiv.trans]
-        simp only [Function.comp_apply, ← Skeleton.toSkeleton_tensorObj,
-          tensorObj_objEquiv, isomorphismClassesEquiv_mk]
-        rfl
+        simp [← Skeleton.toSkeleton_tensorObj]
+
+/-- The underlying equivalence is the cokernel comparison, read multiplicatively. -/
+lemma toEquiv_pi0MulEquiv :
+    (pi0MulEquiv d).toEquiv = (isomorphismClassesEquiv d).trans Multiplicative.ofAdd := by
+  rfl
 
 /-- The cokernel comparison sends the class of `x` to its residue class. -/
 @[simp]
 lemma pi0MulEquiv_toSkeleton (x : B) :
-    pi0MulEquiv d (toSkeleton (objEquiv d x)) = Multiplicative.ofAdd (x : B ⧸ d.range) :=
-  isomorphismClassesEquiv_mk x
+    pi0MulEquiv d (toSkeleton (objEquiv d x)) = Multiplicative.ofAdd (x : B ⧸ d.range) := by
+  change Multiplicative.ofAdd (isomorphismClassesEquiv d (toSkeleton (objEquiv d x))) = _
+  -- `toSkeleton` abbreviates the quotient class used by `isomorphismClassesEquiv_mk`.
+  exact congrArg Multiplicative.ofAdd (isomorphismClassesEquiv_mk x)
+
+/-- The inverse cokernel comparison sends a residue class to its object class. -/
+@[simp]
+lemma pi0MulEquiv_symm_ofAdd (x : B) :
+    (pi0MulEquiv d).symm (Multiplicative.ofAdd (x : B ⧸ d.range)) =
+      toSkeleton (objEquiv d x) := by
+  apply (pi0MulEquiv d).injective
+  simp
 
 end AddMonoidHom.QuotientGroupoid
