@@ -45,7 +45,6 @@ abbrev doubledCoords (w : ClassicalWeightVector m) : Fin m → ℤ :=
   w.toDominantWeight.val
 
 /-- Evaluating a doubled coordinate evaluates the underlying dominant weight. -/
-@[simp]
 theorem doubledCoords_apply (w : ClassicalWeightVector m) (i : Fin m) :
     w.doubledCoords i = w.toDominantWeight.val i :=
   rfl
@@ -93,7 +92,6 @@ def IsRegular (w : ClassicalWeightVector m) : Prop :=
     ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i
 
 /-- Regularity is exactly the adjacent-drop condition on the doubled coordinates. -/
-@[simp]
 theorem isRegular_def (w : ClassicalWeightVector m) :
     w.IsRegular ↔ ∀ ⦃i j : Fin m⦄, (i : ℕ) + 1 = j →
       ¬ (4 ∣ m ∧ (i : ℕ) + 1 = m / 2) → w.doubledCoords j < w.doubledCoords i :=
