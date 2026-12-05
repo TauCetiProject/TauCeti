@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Normalization
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Normalization.IsIso
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
 import TauCeti.RingTheory.Localization.Reduced
 import TauCeti.RingTheory.SerreCondition.Normal
@@ -25,6 +27,10 @@ ring, which makes its localizations at primes integrally closed domains.
 
 This ensures that normalizing a model in its smooth generic fibre produces a normal total
 space, as required when iterating normalized blowups.
+
+Conversely, a normal integral scheme is its own normalization in its function field
+(`AlgebraicGeometry.Scheme.isIso_fromNormalization_fromSpecStalk_genericPoint`), since the
+normalization is an isomorphism over each affine open with integrally closed ring of sections.
 
 ## References
 
@@ -76,4 +82,23 @@ instance isNormalScheme_normalization {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine
   exact IsNormalScheme.of_isOpenImmersion
     (Spec.map (f.normalizationObjIso hU).inv)
 
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+/-- **A normal integral scheme is its own normalization** in its function field: the
+normalization of `Y` along `Spec k(Y) ⟶ Y` is an isomorphism. -/
+instance isIso_fromNormalization_fromSpecStalk_genericPoint
+    (Y : Scheme.{u}) [IsIntegral Y] [IsNormalScheme Y] :
+    IsIso (Y.fromSpecStalk (genericPoint Y)).fromNormalization := by
+  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
+    (P := MorphismProperty.isomorphisms _) fun y ↦ ?_
+  obtain ⟨U, hU, hy, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
+  have : Nonempty U := ⟨⟨y, hy⟩⟩
+  have := IsNormalScheme.isIntegrallyClosed_of_isAffineOpen hU
+  exact ⟨U, hy, isIso_morphismRestrict_fromNormalization_of_isIntegrallyClosed hU⟩
+
+end AlgebraicGeometry.Scheme

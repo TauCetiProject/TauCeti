@@ -37,8 +37,9 @@ Likewise the canonical map `X ×_S Y ⟶ X ×_T Y` over a separated `S ⟶ T` is
 `X ×_S Y` is a closed subscheme of `X × Y` (through `AlgebraicGeometry.pullbackToProd`) when `S` is
 a separated scheme.
 A section of a separated morphism is a closed immersion, so a section with dense range is
-surjective. Likewise two morphisms that agree after a separated morphism have a closed subscheme
-of their source as equalizer. Separatedness descends along universally closed surjections: if
+surjective; if the source of the morphism is reduced, such a section is even its inverse.
+Likewise two morphisms that agree after a separated morphism have a closed subscheme of their
+source as equalizer. Separatedness descends along universally closed surjections: if
 `f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
 diagonal of `g` then has closed range.
 
@@ -69,6 +70,8 @@ pointwise with members of a finite group on a dense set of rational points.
   after a separated morphism is a closed subscheme.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
+  and a section with dense range is an isomorphism.
 * `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
   closed surjections; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
@@ -218,6 +221,12 @@ theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r
     [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : Surjective s := by
   have := s.isClosedImmersion_of_comp_eq_id hsr
   exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
+
+/-- A section with dense range of a separated morphism with reduced source is an inverse of that
+morphism: `s ≫ r` and `𝟙` agree on the dense image of `s`, hence everywhere. -/
+theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
+    [IsReduced Y] [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : IsIso r :=
+  ⟨s, ext_of_isDominant_of_isSeparated r (by simp [hsr]) s (by simp [reassoc_of% hsr]), hsr⟩
 
 /-- If `f ≫ g` and `g` are affine, then so is `f`, because affine morphisms are separated. -/
 instance isAffineHom_hasOfPostcompProperty :
