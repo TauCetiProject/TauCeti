@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
+import TauCeti.MeasureTheory.Group.Prod
 
 /-!
 # Billiard dynamics on a circle
@@ -378,19 +379,10 @@ theorem measurePreserving_circleBilliardQuotient (R : ℝ) [Fact (0 < 2 * Real.p
     (ν : Measure (Ioo (-1 : ℝ) 1)) :
     MeasurePreserving (circleBilliardQuotient R) (volume.prod ν) (volume.prod ν) := by
   by_cases hν : SFinite ν
-  · have hgm : Measurable (uncurry fun (v : Ioo (-1 : ℝ) 1) (q : AddCircle (2 * Real.pi * R)) ↦
-        q + (↑(2 * R * Real.arccos v.val) : AddCircle (2 * Real.pi * R))) :=
-      (continuous_snd.add (QuotientAddGroup.continuous_mk.comp
-        (continuous_const.mul (Real.continuous_arccos.comp
-          (continuous_subtypeVal.comp continuous_fst))))).measurable
-    have hshear := MeasurePreserving.skew_product
-      (g := fun (v : Ioo (-1 : ℝ) 1) (q : AddCircle (2 * Real.pi * R)) ↦
-        q + (↑(2 * R * Real.arccos v.val) : AddCircle (2 * Real.pi * R)))
-      (MeasurePreserving.id ν) hgm
-      (Eventually.of_forall fun v ↦
-        map_add_right_eq_self (volume : Measure (AddCircle (2 * Real.pi * R)))
-          (↑(2 * R * Real.arccos v.val) : AddCircle (2 * Real.pi * R)))
-    convert Measure.measurePreserving_swap.comp (hshear.comp Measure.measurePreserving_swap)
+  · convert measurePreserving_shear_add_right volume ν
+      (g := fun v : Ioo (-1 : ℝ) 1 ↦ (↑(2 * R * Real.arccos v.val) : AddCircle (2 * Real.pi * R)))
+      (QuotientAddGroup.continuous_mk.comp (continuous_const.mul
+        (Real.continuous_arccos.comp continuous_subtypeVal))).measurable using 1
     ext ⟨q, v⟩ <;> rfl
   · rw [Measure.prod_eq_zero_of_not_sfinite hν]
     exact ⟨(circleBilliardQuotient R).continuous.measurable, Measure.map_zero _⟩
