@@ -92,6 +92,17 @@ theorem multiplierRep_unique {U V : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
 
 end Realization
 
+/-- The multiplier action preserves a.e. strong measurability if `α g` is a.e.-measurable
+and translation by `g⁻¹` is quasi-measure-preserving. -/
+theorem aestronglyMeasurable_multiplierAction [RCLike 𝕜] {μ : Measure X} {α : G → X → 𝕜}
+    {g : G} {f : X → 𝕜} (hα : AEMeasurable (α g) μ)
+    (hq : QuasiMeasurePreserving (g⁻¹ • ·) μ μ) (hf : AEStronglyMeasurable f μ) :
+    AEStronglyMeasurable (multiplierAction α g f) μ := by
+  have hT : multiplierAction α g f = α g * (f ∘ (g⁻¹ • ·)) :=
+    funext (multiplierAction_apply α g f)
+  rw [hT]
+  exact hα.aestronglyMeasurable.mul (hf.comp_quasiMeasurePreserving hq)
+
 section Existence
 
 variable [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -165,16 +176,6 @@ private theorem lintegral_eNorm_multiplierAction_sq (hαm : ∀ g, AEMeasurable 
     ((hαm g).eNorm.pow_const 2) (Filter.Eventually.of_forall fun x ↦ ENNReal.pow_lt_top (by simp))]
   simp only [multiplierAction_apply, eNorm_mul, mul_pow, Pi.mul_apply, MeasurableEquiv.smul_apply]
 
-/-- For a quasi-invariant measure, `T(g) f` is a.e. strongly measurable when `f` is. -/
-private theorem aestronglyMeasurable_multiplierAction {ρ : G → X → ℝ≥0∞}
-    (hαm : ∀ g, AEMeasurable (α g) μ) (hρ : μ.IsQuasiInvariantWith ρ) (g : G) {f : X → 𝕜}
-    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable (multiplierAction α g f) μ := by
-  have hT : multiplierAction α g f = α g * (f ∘ (g⁻¹ • ·)) :=
-    funext (multiplierAction_apply α g f)
-  rw [hT]
-  exact (hαm g).aestronglyMeasurable.mul (hf.comp_quasiMeasurePreserving
-    (hρ.quasiMeasurePreserving_smul g⁻¹))
-
 /-- If `T(g)` preserves the squared `L²` norm of every `f ∈ L²(μ)`, then the
 transported measure `(|α g|² μ) ∘ (g⁻¹ • ·)⁻¹` is `μ`. -/
 private theorem map_withDensity_eq_of_lintegral_eq [SigmaFinite μ] {ρ : G → X → ℝ≥0∞}
@@ -214,8 +215,8 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
     (∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
         U.IsUnitary ∧ ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) ↔
       ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x := by
-  have hmeas (g : G) (f : Lp 𝕜 2 μ) := aestronglyMeasurable_multiplierAction hαm hρ g
-    (Lp.aestronglyMeasurable f)
+  have hmeas (g : G) (f : Lp 𝕜 2 μ) := aestronglyMeasurable_multiplierAction (hαm g)
+    (hρ.quasiMeasurePreserving_smul g⁻¹) (Lp.aestronglyMeasurable f)
   constructor
   · rintro ⟨U, hU, hformula⟩ g
     have hmap := map_withDensity_eq_of_lintegral_eq hρ g fun f ↦ by
