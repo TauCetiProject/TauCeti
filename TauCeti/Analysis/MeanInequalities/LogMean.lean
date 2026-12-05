@@ -247,11 +247,13 @@ private theorem powerMean_one_third_mul_pow_three {a t : ℝ} (ha : 0 ≤ a) (ht
     (fun i _ ↦ by fin_cases i <;> simp [ht]) ha, powerMean_of_ne_zero _ _
     (by norm_num)]
   congr 1
+  -- the cube-root lemmas `Real.pow_rpow_inv_natCast` and `Real.rpow_natCast` take the exponent
+  -- as a cast natural number
+  have h13 : (1 / 3 : ℝ) = ((3 : ℕ) : ℝ)⁻¹ := by norm_num
   have h3 : (t ^ 3) ^ (1 / 3 : ℝ) = t := by
-    rw [show (1 / 3 : ℝ) = ((3 : ℕ) : ℝ)⁻¹ by norm_num, Real.pow_rpow_inv_natCast ht
-      (by norm_num)]
+    rw [h13, Real.pow_rpow_inv_natCast ht (by norm_num)]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Real.one_rpow, h3]
-  rw [show (1 / 3 : ℝ)⁻¹ = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+  rw [h13, inv_inv, Real.rpow_natCast]
   ring
 
 /-- **Lin's inequality**: `L(a, b) < M_(1/3)(a, b)` for distinct `a, b > 0`, where `M_(1/3)` is
@@ -261,9 +263,10 @@ theorem logMean_lt_powerMean {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≠ 
   set t := (b / a) ^ (1 / 3 : ℝ) with ht_def
   have hba : 0 < b / a := div_pos hb ha
   have ht : 0 < t := Real.rpow_pos_of_pos hba _
+  -- `Real.rpow_inv_natCast_pow` takes the exponent as the inverse of a cast natural number
+  have h13 : (1 / 3 : ℝ) = ((3 : ℕ) : ℝ)⁻¹ := by norm_num
   have ht3 : t ^ 3 = b / a := by
-    rw [ht_def, show (1 / 3 : ℝ) = ((3 : ℕ) : ℝ)⁻¹ by norm_num, Real.rpow_inv_natCast_pow hba.le
-      (by norm_num)]
+    rw [ht_def, h13, Real.rpow_inv_natCast_pow hba.le (by norm_num)]
   have ht1 : t ≠ 1 := by
     intro h
     rw [h, one_pow, eq_comm, div_eq_one_iff_eq ha.ne'] at ht3
