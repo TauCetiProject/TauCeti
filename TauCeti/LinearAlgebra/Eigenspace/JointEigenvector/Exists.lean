@@ -49,6 +49,14 @@ abelian base step for the fixed-line induction in the Lie--Kolchin theorem.
   matrices, by the induction on an eigenspace of a non-scalar member that is used here.  The
   results below take triangularizability as a hypothesis instead, so that they also apply over a
   field that is not algebraically closed.
+
+## Provenance
+
+* `MonoidHom.exists_jointEigenvector_mem_of_apply_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
+  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`), extracting the linear-algebra core over an
+  arbitrary algebraically closed field `K` and finite-dimensional invariant submodule `S`.
 -/
 
 public section
