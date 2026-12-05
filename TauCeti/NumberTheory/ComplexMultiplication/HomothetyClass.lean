@@ -137,6 +137,7 @@ theorem jInvariant_injective (hK : Module.finrank ℚ K = 2) (hσ : ¬ ComplexEm
 
 /-- The multiplier ring of the lattice of an ideal class is `σ` of the multiplier ring of the
 class. -/
+@[simp]
 theorem toSubring_leftOrder_homothetyClass (hK : Module.finrank ℚ K = 2)
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : IdealClassMonoid O) :
     (c.homothetyClass hK hσ).leftOrder.toSubring = c.multiplierRing.map σ := by
@@ -155,6 +156,7 @@ theorem map_le_leftOrder_homothetyClass (hK : Module.finrank ℚ K = 2)
   exact ⟨x, O.order_le_multiplierRing _ hx, rfl⟩
 
 /-- **The lattice of an ideal class has multiplier ring exactly `σ(O)` iff the class is proper.** -/
+@[simp]
 theorem leftOrder_homothetyClass_eq_map_iff (hK : Module.finrank ℚ K = 2)
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : IdealClassMonoid O) :
     (c.homothetyClass hK hσ).leftOrder = O.toSubalgebra.map σ.toIntAlgHom ↔ c.IsProper := by
