@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Sobolev.Embedding

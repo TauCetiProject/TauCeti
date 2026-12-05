@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Normed
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Convex
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.Sobolev.W1p.Extension

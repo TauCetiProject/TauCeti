@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.LpDrift
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Annulus

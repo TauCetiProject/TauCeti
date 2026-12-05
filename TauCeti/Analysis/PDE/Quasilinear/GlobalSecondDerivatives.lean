@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.Quasilinear.CoefficientExtension
