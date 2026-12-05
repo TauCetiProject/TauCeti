@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Cone.TestExtension
 import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.RayleighC1
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Lowest Jacobi mode of a spherical link
