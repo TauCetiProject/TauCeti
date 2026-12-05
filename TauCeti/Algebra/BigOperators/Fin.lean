@@ -2,6 +2,13 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
+A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty
+subsets grouped by their maximum element `j : Fin n`
+(`Finset.prod_fin_eq_mul_prod_insert_max`, `Finset.sum_fin_eq_add_sum_insert_max`).
+Inserting a maximum cut `j` above `t : Finset (Fin j.val)` preserves the first `t.card + 1`
+cut-set block sizes and appends a last block of size `n - j.val`, splitting the product
+(or sum) of any function of block sizes (`Finset.prod_card_filter_castSucc_lt_insert_max`,
+`Finset.sum_card_filter_castSucc_lt_insert_max`).
 -/
 module
 
@@ -585,3 +592,164 @@ theorem sum_eq_card_nsmul_add_sum_card_filter_nsmul_sub {R : Type*} [AddCommGrou
         rw [← Finset.sum_filter, Finset.sum_const]
 
 end StrictMono
+
+namespace Finset
+
+/-- An index `j : Fin n` does not lie in the image of any `t : Finset (Fin j.val)` under
+`Fin.castLEEmb j.isLt.le`. -/
+theorem notMem_map_castLEEmb {n : ℕ} (j : Fin n) (t : Finset (Fin j.val)) :
+    j ∉ t.map (Fin.castLEEmb j.isLt.le) := by
+  intro h
+  obtain ⟨y, _, hy⟩ := Finset.mem_map.mp h
+  exact absurd (congrArg Fin.val hy) (Nat.ne_of_lt y.isLt)
+
+/-- Inserting `j : Fin n` into `t.map (Fin.castLEEmb j.isLt.le)` increases the cardinality of `t`
+by `1`. -/
+theorem card_insert_map_castLEEmb {n : ℕ} (j : Fin n) (t : Finset (Fin j.val)) :
+    (insert j (t.map (Fin.castLEEmb j.isLt.le))).card = t.card + 1 := by
+  rw [Finset.card_insert_of_notMem (notMem_map_castLEEmb j t), Finset.card_map]
+
+/-- Splitting a product over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+grouped by their maximum element `j : Fin n`. -/
+@[to_additive
+  /-- Splitting a sum over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+  grouped by their maximum element `j : Fin n`. -/]
+theorem prod_fin_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] (n : ℕ)
+    (f : Finset (Fin n) → M) :
+    ∏ s : Finset (Fin n), f s =
+      f ∅ * ∏ j : Fin n, ∏ t : Finset (Fin j.val),
+        f (insert j (t.map (Fin.castLEEmb j.isLt.le))) := by
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (∅ : Finset (Fin n))), ← Fintype.prod_sigma']
+  congr 1; symm
+  refine Finset.prod_bij (fun p _ ↦ insert p.fst (p.snd.map (Fin.castLEEmb p.fst.isLt.le)))
+    (fun p _ ↦ Finset.mem_erase.mpr ⟨(Finset.insert_nonempty _ _).ne_empty, Finset.mem_univ _⟩)
+    (fun p₁ _ p₂ _ heq ↦ ?_) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
+  · have hmax (p : (j : Fin n) × Finset (Fin j.val)) :
+        (insert p.fst (p.snd.map (Fin.castLEEmb p.fst.isLt.le))).max'
+          (Finset.insert_nonempty _ _) = p.fst :=
+      le_antisymm (Finset.max'_le _ _ _ fun x hx ↦ (Finset.mem_insert.mp hx).elim (· ▸ le_rfl)
+        fun hx' ↦ by obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx'; exact le_of_lt y.isLt)
+        (Finset.le_max' _ _ (Finset.mem_insert_self _ _))
+    have hfst : p₁.fst = p₂.fst := by
+      simpa [Finset.insert_nonempty, hmax] using congrArg
+        (fun u : Finset (Fin n) ↦ if h : u.Nonempty then u.max' h else p₁.fst) heq
+    cases p₁ with | mk j₁ t₁ => cases p₂ with | mk j₂ t₂ =>
+    simp only at hfst; subst hfst; congr 1
+    have herase := congrArg (·.erase j₁) heq
+    rw [Finset.erase_insert (notMem_map_castLEEmb j₁ t₁),
+      Finset.erase_insert (notMem_map_castLEEmb j₁ t₂)] at herase
+    exact Finset.map_injective _ herase
+  · have hne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hs).left
+    let j : Fin n := s.max' hne
+    refine ⟨⟨j, Finset.univ.filter fun x : Fin j.val ↦ Fin.castLE j.isLt.le x ∈ s⟩,
+      Finset.mem_univ _, ?_⟩
+    ext x; simp only [Finset.mem_insert, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
+      true_and, Fin.castLEEmb_apply]
+    exact ⟨fun h ↦ h.elim (· ▸ Finset.max'_mem s hne) (fun ⟨_, hy, hx⟩ ↦ hx ▸ hy),
+      fun hxs ↦ if hxj : x = j then Or.inl hxj else Or.inr
+        ⟨⟨x.val, lt_of_le_of_ne (Finset.le_max' s x hxs) (fun h ↦ hxj (Fin.ext h))⟩, hxs, rfl⟩⟩
+
+/-- For `s := insert j (t.map (Fin.castLEEmb j.isLt.le))` and any block index `a ≤ t.card`, the
+`a`-th cut-set block `{i : Fin (n + 1) // (s.filter (·.castSucc < i)).card = a}` has the same
+cardinality as the `a`-th cut-set block of `t` in `Fin (j.val + 1)`. -/
+theorem card_filter_castSucc_lt_insert_max_of_le {n : ℕ} (j : Fin n) (t : Finset (Fin j.val))
+    {a : ℕ} (ha : a ≤ t.card) :
+    Fintype.card {i : Fin (n + 1) //
+        ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card = a} =
+      Fintype.card {i : Fin (j.val + 1) // (t.filter (·.castSucc < i)).card = a} := by
+  set s : Finset (Fin n) := insert j (t.map (Fin.castLEEmb j.isLt.le))
+  -- For `i ≤ j`, `j.castSucc` is not `< i`, so `s` and `t` have the same cuts below `i`.
+  have hcount_le (i : Fin (j.val + 1)) :
+      (s.filter (·.castSucc < Fin.castLE (Nat.succ_le_succ j.isLt.le) i)).card =
+        (t.filter (·.castSucc < i)).card := by
+    rw [← Finset.card_map (Fin.castLEEmb j.isLt.le)]; congr 1; ext x
+    simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_map, Fin.castLEEmb_apply, s]
+    exact ⟨fun ⟨hx, hxi⟩ ↦ hx.elim
+      (fun h ↦ absurd (h ▸ hxi) (not_lt_of_ge (Nat.le_of_lt_succ i.isLt)))
+      (fun ⟨y, hyt, hyx⟩ ↦ ⟨y, ⟨hyt, by subst hyx; exact hxi⟩, hyx⟩),
+      fun ⟨y, ⟨hyt, hyi⟩, hyx⟩ ↦ ⟨Or.inr ⟨y, hyt, hyx⟩, by subst hyx; exact hyi⟩⟩
+  -- For `i > j`, every element of `s` lies below `i`, so the filter cardinality is `t.card + 1`.
+  have hlt_of_le (i : Fin (n + 1)) (hi : (s.filter (·.castSucc < i)).card = a) :
+      i.val < j.val + 1 := by
+    by_contra h
+    have hgt : j.castSucc < i := Fin.lt_def.mpr (by dsimp; omega)
+    have hall : s.filter (·.castSucc < i) = s := Finset.filter_true_of_mem fun x hx ↦ by
+      rcases Finset.mem_insert.mp hx with rfl | hx'
+      · exact hgt
+      · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx'
+        exact lt_trans (Fin.lt_def.mpr (by simp)) hgt
+    rw [hall, card_insert_map_castLEEmb] at hi
+    omega
+  -- Hence `Fin.castLE` gives a bijection between the two `a`-th blocks.
+  symm
+  refine Fintype.card_congr
+    { toFun := fun ⟨i, hi⟩ ↦ ⟨Fin.castLE (Nat.succ_le_succ j.isLt.le) i,
+        (hcount_le i).trans hi⟩
+      invFun := fun ⟨i, hi⟩ ↦ ⟨⟨i.val, hlt_of_le i hi⟩,
+        (hcount_le ⟨i.val, hlt_of_le i hi⟩).symm.trans (by
+          have : Fin.castLE (Nat.succ_le_succ j.isLt.le) ⟨i.val, hlt_of_le i hi⟩ = i :=
+            Fin.ext (by simp)
+          exact this.symm ▸ hi)⟩
+      left_inv := fun _ ↦ Subtype.ext (Fin.ext (by simp))
+      right_inv := fun _ ↦ Subtype.ext (Fin.ext (by simp)) }
+
+/-- For `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the last cut-set block
+`{i : Fin (n + 1) // (s.filter (·.castSucc < i)).card = t.card + 1}` consists of the indices
+strictly above `j`, and thus has cardinality `n - j.val`. -/
+theorem card_filter_castSucc_lt_insert_max_last {n : ℕ} (j : Fin n) (t : Finset (Fin j.val)) :
+    Fintype.card {i : Fin (n + 1) //
+        ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card =
+          t.card + 1} =
+      n - j.val := by
+  set s : Finset (Fin n) := insert j (t.map (Fin.castLEEmb j.isLt.le))
+  -- An index `i` lies in the last block iff `j.castSucc < i`.
+  have hiff (i : Fin (n + 1)) :
+      (s.filter (·.castSucc < i)).card = t.card + 1 ↔ j.castSucc < i := by
+    refine ⟨fun hi ↦ ?_, fun hgt ↦ ?_⟩
+    · by_contra h
+      have hj : j ∉ s.filter (·.castSucc < i) := fun hm ↦ h (Finset.mem_filter.mp hm).2
+      have hsub : s.filter (·.castSucc < i) ⊆ s.erase j :=
+        fun x hx ↦ Finset.mem_erase.mpr ⟨fun hxj ↦ hj (hxj ▸ hx), (Finset.mem_filter.mp hx).1⟩
+      have hle := Finset.card_le_card hsub
+      rw [Finset.erase_insert (notMem_map_castLEEmb j t), Finset.card_map] at hle
+      omega
+    · have hall : s.filter (·.castSucc < i) = s := Finset.filter_true_of_mem fun x hx ↦ by
+        rcases Finset.mem_insert.mp hx with rfl | hx'
+        · exact hgt
+        · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx'
+          exact lt_trans (Fin.lt_def.mpr (by simp)) hgt
+      rw [hall, card_insert_map_castLEEmb]
+  symm
+  refine (Fintype.card_fin (n - j.val)).symm.trans <| Fintype.card_congr
+    { toFun := fun r ↦ ⟨⟨r.val + j.val + 1, by omega⟩,
+        (hiff _).mpr (Fin.lt_def.mpr (by dsimp; omega))⟩
+      invFun := fun ⟨i, hi⟩ ↦ ⟨i.val - (j.val + 1), by
+        have : j.val < i.val := (hiff i).mp hi
+        omega⟩
+      left_inv := fun r ↦ Fin.ext (by dsimp; omega)
+      right_inv := fun ⟨i, hi⟩ ↦ Subtype.ext (Fin.ext (by
+        have : j.val < i.val := (hiff i).mp hi
+        dsimp; omega)) }
+
+/-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the product of `f` evaluated on the
+cut-set block sizes of `s` in `Fin (n + 1)` equals the product of `f` on the cut-set block sizes
+of `t` in `Fin (j.val + 1)` multiplied by `f (n - j.val)`. -/
+@[to_additive
+  /-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the sum of `f` evaluated on the
+  cut-set block sizes of `s` in `Fin (n + 1)` equals the sum of `f` on the cut-set block sizes
+  of `t` in `Fin (j.val + 1)` plus `f (n - j.val)`. -/]
+theorem prod_card_filter_castSucc_lt_insert_max {M : Type*} [CommMonoid M]
+    (n : ℕ) (j : Fin n) (t : Finset (Fin j.val)) (f : ℕ → M) :
+    (∏ a ∈ Finset.range (t.card + 1),
+        f (Fintype.card {i : Fin (j.val + 1) // (t.filter (·.castSucc < i)).card = a})) *
+      f (n - j.val) =
+      ∏ a ∈ Finset.range ((insert j (t.map (Fin.castLEEmb j.isLt.le))).card + 1),
+        f (Fintype.card {i : Fin (n + 1) //
+          ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card = a}) := by
+  conv_rhs => rw [card_insert_map_castLEEmb, Finset.prod_range_succ]
+  congr 1
+  · refine Finset.prod_congr rfl fun a ha ↦ ?_
+    rw [card_filter_castSucc_lt_insert_max_of_le j t (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha))]
+  · rw [card_filter_castSucc_lt_insert_max_last]
+
+end Finset
