@@ -28,14 +28,13 @@ K₀(proj k[G]) --extend--> K₀(proj K[G])
 G₀(k[G])      --extend--> G₀(K[G])
 ```
 
-The point is the module identification `TauCeti.balancedExtensionMonoidAlgebraEquiv`:
+The point is the module identification `TauCeti.balancedExtensionMonoidAlgebraEquiv`,
+imported from `TauCeti/RepresentationTheory/BaseChange/BalancedExtension.lean`:
 extending a `k[G]`-module `M` along `k[G] → K[G]` gives the scalar extension `K ⊗[k] M` of
 the corresponding representation, with `G` acting on the second factor.
 
 ## Main results
 
-* `TauCeti.balancedExtensionMonoidAlgebraEquiv`: extension of scalars of a `k[G]`-module
-  along `k[G] →+* K[G]` is the scalar extension of its representation.
 * `TauCeti.cartanMap_finiteProjectiveModulesK0Extend`: the commutation, pointwise.
 * `TauCeti.groupAlgebraBaseChangeK0_comp_cartanMap`: the commutation as an equality of
   homomorphisms.

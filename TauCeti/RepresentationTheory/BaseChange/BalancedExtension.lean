@@ -38,14 +38,14 @@ open scoped MonoidAlgebra
 
 namespace TauCeti
 
-universe u
+universe uG uk uK uM
 
-variable {G : Type u} [Monoid G] [Finite G]
+variable {G : Type uG} [Monoid G] [Finite G]
 
 section
 
-variable {k : Type u} (K : Type u) [CommRing k] [CommRing K] [Algebra k K]
-variable {M : Type u} [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTower k k[G] M]
+variable {k : Type uk} (K : Type uK) [CommRing k] [CommRing K] [Algebra k K]
+variable {M : Type uM} [AddCommGroup M] [Module k M] [Module k[G] M] [IsScalarTower k k[G] M]
 
 -- The action of a subring of scalars on a balanced extension, used for the `k`-module
 -- structure in `baseChangeTmulInner`'s type, is `BalancedExtension.moduleBase`
@@ -281,6 +281,9 @@ private theorem baseChangeTmulInv_tmul (c : K) (m : M) :
     baseChangeTmulInv K (c ⊗ₜ[k] m) =
       BalancedExtension.tmul (MonoidAlgebra.mapRingHom G (algebraMap k K))
         (MonoidAlgebra.single (1 : G) c) m := by
+  -- The inverse map is definitionally the lift of the inner map; the `change`
+  -- unfolds the structure literal's coercion to that lift, which no rewrite
+  -- lemma names.
   change (TensorProduct.lift (baseChangeTmulInner K)) (c ⊗ₜ[k] m) = _
   rw [TensorProduct.lift.tmul, baseChangeTmulInner_apply]
 
