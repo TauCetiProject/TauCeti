@@ -201,7 +201,7 @@ theorem ringConnectednessDim_eq_iInf (hM : (minimalPrimes R).Finite) :
     (by rw [zeroLocus_sup, Set.compl_inter, Set.union_comm])
     ⟨_, by rw [zeroLocus_sup]; exact fun h ↦ hPC' h.2, hPC'⟩
     ⟨_, by rw [zeroLocus_sup]; exact fun h ↦ hQC h.1, hQC⟩
-  exact (mem_zeroLocus_sInf_or_of_finite hM hC z).elim hzv hzu
+  exact (mem_zeroLocus_sInf_or C z).elim hzv hzu
 
 /-- **Connectedness of the punctured spectrum.** A local ring with finitely many minimal primes
 has connectedness dimension at least one exactly when its punctured spectrum `Spec R ∖ {𝔪}` is

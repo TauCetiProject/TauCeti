@@ -16,8 +16,8 @@ Strengthens Mathlib's `PrimeSpectrum.exists_primeSpectrum_prod_le` so that every
 the product contains the given ideal `α`, and extends Mathlib's `PrimeSpectrum.zeroLocus_inf`
 from two ideals to finitely many: a point lies on the union of finitely many closed sets `V(I)`
 exactly when it lies on one of them, so the generic point of an irreducible component `V(P)` lies
-off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`, and the components on the two sides
-of a partition of finitely many minimal primes cover the spectrum.
+off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`. Every point also lies on `V(⋂ C)` or
+on the zero locus of the intersection of the minimal primes outside `C`.
 
 ## Main results
 
@@ -29,8 +29,8 @@ of a partition of finitely many minimal primes cover the spectrum.
 * `PrimeSpectrum.notMem_zeroLocus_sInf_of_finite`: the generic point of the component `V(P)` of a
   minimal prime `P` lies off the zero locus of the intersection of a finite set of primes that
   does not contain `P`.
-* `PrimeSpectrum.mem_zeroLocus_sInf_or_of_finite`: with finitely many minimal primes, the
-  components on the two sides of a partition of the minimal primes cover the spectrum.
+* `PrimeSpectrum.mem_zeroLocus_sInf_or`: the zero loci of the intersections of the minimal
+  primes on the two sides of a partition cover the spectrum.
 
 ## Provenance
 
@@ -86,19 +86,16 @@ theorem notMem_zeroLocus_sInf_of_finite {R : Type*} [CommSemiring R] {C : Set (I
   rintro ⟨Q, hQ, hQP⟩
   exact hPC (le_antisymm (hP.2 ⟨hCp Q hQ, bot_le⟩ hQP) hQP ▸ hQ)
 
-/-- If `R` has finitely many minimal primes, every point of the prime spectrum lies on the zero
-locus of the intersection of a set `C` of minimal primes or on that of the remaining minimal
-primes: the irreducible components on the two sides of a partition cover the spectrum. -/
-theorem mem_zeroLocus_sInf_or_of_finite {R : Type*} [CommSemiring R]
-    (hM : (minimalPrimes R).Finite) {C : Set (Ideal R)} (hC : C ⊆ minimalPrimes R)
+/-- Every point of the prime spectrum lies on the zero locus of the intersection of a set `C` of
+ideals or on that of the minimal primes outside `C`: in particular, the irreducible components on
+the two sides of a partition of the minimal primes cover the spectrum. -/
+theorem mem_zeroLocus_sInf_or {R : Type*} [CommSemiring R] (C : Set (Ideal R))
     (x : PrimeSpectrum R) :
     x ∈ zeroLocus ((sInf C : Ideal R) : Set R) ∨
       x ∈ zeroLocus ((sInf (minimalPrimes R \ C) : Ideal R) : Set R) := by
   obtain ⟨P, hP, hPx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
-  rw [mem_zeroLocus_sInf_iff_of_finite (hM.subset hC),
-    mem_zeroLocus_sInf_iff_of_finite (hM.subset Set.sdiff_subset)]
   by_cases hPC : P ∈ C
-  · exact .inl ⟨P, hPC, hPx⟩
-  · exact .inr ⟨P, ⟨hP, hPC⟩, hPx⟩
+  · exact .inl ((sInf_le hPC).trans hPx)
+  · exact .inr ((sInf_le (Set.mem_sdiff_of_mem hP hPC)).trans hPx)
 
 end PrimeSpectrum

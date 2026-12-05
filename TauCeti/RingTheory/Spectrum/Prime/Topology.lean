@@ -164,15 +164,6 @@ theorem iSup_basicOpen_eq_compl_zeroLocus (s : Set R) :
     Set.iUnion_of_singleton_coe]
   rfl
 
-/-- A subset of the prime spectrum containing every minimal prime is dense: every nonempty open
-set contains a minimal prime, namely a generization of any of its points. -/
-theorem dense_of_forall_mem_minimalPrimes {s : Set (PrimeSpectrum R)}
-    (hs : ∀ (p : Ideal R) (hp : p ∈ minimalPrimes R), ⟨p, hp.1.1⟩ ∈ s) : Dense s := by
-  refine dense_iff_inter_open.mpr fun U hU ⟨x, hx⟩ ↦ ?_
-  obtain ⟨q, hq, hqx⟩ := Ideal.exists_minimalPrimes_le (J := x.asIdeal) bot_le
-  have hspec : (⟨q, hq.1.1⟩ : PrimeSpectrum R) ⤳ x := (le_iff_specializes _ _).mp hqx
-  exact ⟨_, hspec.mem_open hU hx, hs q hq⟩
-
 /-- Every point of an open subset of the prime spectrum is a specialization of the generic point
 of an irreducible component, that is, of a minimal prime, lying in the same open subset. -/
 theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R} {U : Set (PrimeSpectrum R)}
@@ -180,6 +171,14 @@ theorem exists_mem_minimalPrimes_le_of_isOpen {z : PrimeSpectrum R} {U : Set (Pr
     ∃ w : PrimeSpectrum R, w.asIdeal ∈ minimalPrimes R ∧ w ≤ z ∧ w ∈ U := by
   obtain ⟨P, hP, hPz⟩ := Ideal.exists_minimalPrimes_le (J := z.asIdeal) bot_le
   exact ⟨⟨P, hP.1.1⟩, hP, hPz, ((le_iff_specializes _ _).mp hPz).mem_open hU hz⟩
+
+/-- A subset of the prime spectrum containing every minimal prime is dense: every nonempty open
+set contains a minimal prime, namely a generization of any of its points. -/
+theorem dense_of_forall_mem_minimalPrimes {s : Set (PrimeSpectrum R)}
+    (hs : ∀ (p : Ideal R) (hp : p ∈ minimalPrimes R), ⟨p, hp.1.1⟩ ∈ s) : Dense s := by
+  refine dense_iff_inter_open.mpr fun U hU ⟨x, hx⟩ ↦ ?_
+  obtain ⟨w, hw, -, hwU⟩ := exists_mem_minimalPrimes_le_of_isOpen hU hx
+  exact ⟨w, hwU, hs _ hw⟩
 
 /-- If there are finitely many minimal primes, a dense open contains each of them. -/
 theorem mem_of_isOpen_of_dense_of_mem_minimalPrimes
