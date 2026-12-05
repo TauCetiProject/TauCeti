@@ -232,19 +232,17 @@ variable {G H G' H' : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedA
   [NormedSpace ℝ H] [NormedAddCommGroup G'] [NormedSpace ℝ G'] [NormedAddCommGroup H']
   [NormedSpace ℝ H']
 
-/-- If `e₁` and `e₂` conjugate `A` to `A'` and `A + K` to `A' + K'`, they conjugate the segment
-`A + t K` to the segment `A' + t K'` at every time `t`. -/
+/-- If `e₁` and `e₂` intertwine `A` with `A'` and `A + K` with `A' + K'`, they intertwine the
+segment `A + t K` with the segment `A' + t K'` at every time `t`. -/
 theorem add_smul_comp_eq_comp_add_smul {A K : G →L[ℝ] H} {A' K' : G' →L[ℝ] H'}
-    (e₁ : G ≃L[ℝ] G') (e₂ : H ≃L[ℝ] H')
-    (hAe : A' ∘L (e₁ : G →L[ℝ] G') = (e₂ : H →L[ℝ] H') ∘L A)
-    (hBe : (A' + K') ∘L (e₁ : G →L[ℝ] G') = (e₂ : H →L[ℝ] H') ∘L (A + K)) (t : ℝ) :
-    ((A' + t • K' : G' →L[ℝ] H') : G' →ₗ[ℝ] H') ∘ₗ e₁.toLinearEquiv.toLinearMap =
-      e₂.toLinearEquiv.toLinearMap ∘ₗ ((A + t • K : G →L[ℝ] H) : G →ₗ[ℝ] H) :=
+    (e₁ : G →L[ℝ] G') (e₂ : H →L[ℝ] H') (hAe : A' ∘L e₁ = e₂ ∘L A)
+    (hBe : (A' + K') ∘L e₁ = e₂ ∘L (A + K)) (t : ℝ) :
+    ((A' + t • K' : G' →L[ℝ] H') : G' →ₗ[ℝ] H') ∘ₗ (e₁ : G →ₗ[ℝ] G') =
+      (e₂ : H →ₗ[ℝ] H') ∘ₗ ((A + t • K : G →L[ℝ] H) : G →ₗ[ℝ] H) :=
   LinearMap.ext fun x ↦ by
     have h₁ := DFunLike.congr_fun hAe x
     have h₂ := DFunLike.congr_fun hBe x
-    simp only [ContinuousLinearMap.comp_apply, add_apply,
-      ContinuousLinearEquiv.coe_coe, map_add] at h₁ h₂
+    simp only [ContinuousLinearMap.comp_apply, add_apply, map_add] at h₁ h₂
     rw [h₁] at h₂
     have hK : K' (e₁ x) = e₂ (K x) := add_left_cancel h₂
     simpa [hK] using h₁
@@ -382,7 +380,7 @@ theorem map_detLineCongr_canonicalDetLineOrientation_eq_neg_one_pow_smul
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A.restrictScalars ℝ : E →ₗ[ℝ] F) :=
     LinearMap.ext fun x ↦ DFunLike.congr_fun hAe x
   -- The isomorphisms conjugate the segment `A + t K` to the segment `A' + t K'` at every time.
-  have hS := add_smul_comp_eq_comp_add_smul e₁ e₂ hAe hBe
+  have hS := add_smul_comp_eq_comp_add_smul (e₁ : E →L[ℝ] E') (e₂ : F →L[ℝ] F') hAe hBe
   have hT : Continuous fun t : ℝ ↦ A.restrictScalars ℝ + t • K := by fun_prop
   have hT' : Continuous fun t : ℝ ↦ A'.restrictScalars ℝ + t • K' := by fun_prop
   -- The complex orientation of `A'` is `u` times the transport of that of `A`.

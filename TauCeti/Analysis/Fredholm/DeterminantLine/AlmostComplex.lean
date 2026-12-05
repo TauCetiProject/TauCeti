@@ -464,7 +464,8 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have := hA'F.finite_ker
   have := hA'F.finite_coker
   -- The segments from `A` to `B` and from `A'` to `B'` are conjugate at every time.
-  have hS := add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A') e₁ e₂ hAe
+  have hS := add_smul_comp_eq_comp_add_smul (K := B - A) (K' := B' - A') (e₁ : E →L[ℝ] E')
+    (e₂ : F →L[ℝ] F') hAe
     (by rwa [add_sub_cancel, add_sub_cancel])
   obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
   have hAe' : (A' : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
