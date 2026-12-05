@@ -281,9 +281,10 @@ theorem
 
 /-- **The capped asymptotic actions of a Floer solution on a plumbed sphere are bounded below.**
 Under the hypotheses of
-`IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, let
-`u` solve the Floer equation `(du - X_K)^{0,1} = 0` for almost complex structures `J z` on the
-tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic capped actions of the three
+`IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, other
+than the integrability of the energy density, let `u` solve the Floer equation
+`(du - X_K)^{0,1} = 0` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed
+by the two-form. Then the asymptotic capped actions of the three
 inputs minus that of the output, capped by the cap glued from the input caps along `u`, is at least
 `-(∑ p, Ba p + ∑ p, Bb p)`, whatever the neck length `L > 4`: the action of the output, so capped,
 is at most the sum of the capped actions of the inputs plus that constant. -/
@@ -302,12 +303,6 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
       (q.plumbingMap L (p.cylindricalEndLift (↑R + ↑t * Complex.I))))) atTop (𝓝 (xa p t)))
     (hxb : ∀ p, p ≠ q → ∀ t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (xb p t)))
-    (hE : IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
@@ -345,7 +340,7 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
         asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
           (xb inf) := by
   have h := hω.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation hq hHa hHb hHas
-    hHbs hab hL hBa hBb hu hxa hxb hE hA hJ hfloer
+    hHbs hab hL hBa hBb hu hxa hxb hA hJ hfloer
   rwa [integral_add_sum_add_sum_eq_asymptoticCappedAction ω hq hrq hr hL hu hA hD₀ hD₁ hD h₀₁ h₁₀
     h₀ h₁ hDr hs₀ hs₁ xa xb] at h
 
