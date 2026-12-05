@@ -40,6 +40,14 @@ A scheme carrying an ample line bundle is quasi-separated
 and `X_s ∩ X_t` is the nonvanishing locus of the restriction of `t` to the affine scheme `X_s`,
 hence affine.
 
+Ampleness restricts to the nonvanishing locus `X_s` of a global section `s` of any line bundle
+(`LineBundleClass.IsAmple.pullback_nonvanishingLocus_ι`): `X_s` is quasi-compact, and it meets each
+affine nonvanishing locus `X_t` in the affine open `X_s ∩ X_t`. If `s` is a section of a positive
+power of an ample class, its restriction trivializes that power on `X_s`, so the restricted class
+is torsion and `X_s` is quasi-affine
+(`LineBundleClass.IsAmple.isQuasiAffine_nonvanishingLocus`). These quasi-affine opens are the
+pieces from which schemes with an ample line bundle are descended along flat coverings.
+
 On a quasi-compact scheme, the affine nonvanishing neighbourhoods need only be
 constructed at closed points (`LineBundleClass.isAmple_iff_forall_isClosed_singleton`).
 No common tensor
@@ -83,6 +91,10 @@ These closure properties are ported from `roed-math/TauCeti-w2-fresh`, branch
   line-bundle class is ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.quasiSeparatedSpace`: a scheme with an ample
   line-bundle class is quasi-separated.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.pullback_nonvanishingLocus_ι`: an ample class
+  stays ample on the nonvanishing locus of a global section of a line bundle.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isQuasiAffine_nonvanishingLocus`: the
+  nonvanishing locus of a global section of a positive power of an ample class is quasi-affine.
 
 ## References
 
@@ -332,6 +344,48 @@ theorem IsAmple.quasiSeparatedSpace {a : LineBundleClass X} (h : a.IsAmple) :
   · let k : i.1.obj.nonvanishingLocus i.2.val ⟶ ⊤ := homOfLE le_top
     rw [← Opens.coe_inf, ← Scheme.Modules.nonvanishingLocus_map k]
     exact (i.2.property.nonvanishingLocus _).isCompact
+
+/-- **Ampleness restricts to nonvanishing loci.** If `a` is ample on `X` and `s` is a global
+section of an invertible sheaf `M`, then the pullback of `a` to the open subscheme `X_s` is
+ample: `X_s` is quasi-compact, and it meets the affine nonvanishing locus `X_t` of a global
+section `t` of a line bundle of class `aⁿ` in an affine open, the nonvanishing locus of the
+restriction of `t`. -/
+theorem IsAmple.pullback_nonvanishingLocus_ι {a : LineBundleClass X} (ha : a.IsAmple)
+    {M : X.Modules} [SheafOfModules.isInvertible X M] (s : Γ(M, ⊤)) :
+    (LineBundleClass.pullback (M.nonvanishingLocus s).ι a).IsAmple where
+  compactSpace := by
+    have := ha.compactSpace
+    exact isCompact_iff_compactSpace.mp
+      (Scheme.Modules.isCompact_nonvanishingLocus (by simpa using isCompact_univ) s)
+  exists_isAffineOpen_nonvanishingLocus v := by
+    obtain ⟨n, hn, L, hL, t, hv, ht⟩ :=
+      ha.exists_isAffineOpen_nonvanishingLocus ((M.nonvanishingLocus s).ι v)
+    let ι := (M.nonvanishingLocus s).ι
+    let t' : Γ(((InvertibleSheaf.pullback ι).obj L).obj, ⊤) := ι.pullbackSections L.obj ⊤ t
+    have ht' : ((InvertibleSheaf.pullback ι).obj L).obj.nonvanishingLocus t' =
+        ι ⁻¹ᵁ L.obj.nonvanishingLocus t :=
+      ι.nonvanishingLocus_pullbackSections t
+    refine ⟨n, hn, (InvertibleSheaf.pullback ι).obj L, ?_, t', ht' ▸ hv, ?_⟩
+    · rw [← pullback_mk, hL, pullback_pow]
+    · -- The image of `ι⁻¹ X_t` in `X` is the affine open `X_t ∩ X_s`.
+      rw [ht', ← ι.isAffineOpen_iff_of_isOpenImmersion,
+        Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
+      exact ht.inf_nonvanishingLocus le_top s
+
+/-- **Nonvanishing loci of sections of positive powers of an ample class are quasi-affine.** If `a`
+is ample, `n > 0` and `s` is a global section of a line bundle `L` of class `aⁿ`, then the open
+subscheme `X_s` is quasi-affine. The restriction of `a` to `X_s` is ample, and its `n`-th power is
+trivial there, since `s` vanishes nowhere on `X_s`; so the trivial class is ample on `X_s`. -/
+theorem IsAmple.isQuasiAffine_nonvanishingLocus {a : LineBundleClass X} (ha : a.IsAmple)
+    {n : ℕ} (hn : 0 < n) {L : InvertibleSheaf X} (hL : LineBundleClass.mk L = a ^ n)
+    (s : Γ(L.obj, ⊤)) : (L.obj.nonvanishingLocus s).toScheme.IsQuasiAffine := by
+  let ι := (L.obj.nonvanishingLocus s).ι
+  have h : LineBundleClass.pullback ι a ^ n = 1 := by
+    rw [← pullback_pow, ← hL, pullback_mk]
+    exact mk_eq_one_of_top_le_nonvanishingLocus (ι.pullbackSections L.obj ⊤ s)
+      ((ι.nonvanishingLocus_pullbackSections s).trans (Scheme.Opens.ι_preimage_self _)).ge
+  rw [← isAmple_one_iff, ← h]
+  exact (ha.pullback_nonvanishingLocus_ι s).pow hn
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 
