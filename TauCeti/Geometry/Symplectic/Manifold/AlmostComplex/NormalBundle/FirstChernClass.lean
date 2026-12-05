@@ -8,11 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.VectorBundle.Prod.FirstChernClass
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 public import TauCeti.Topology.VectorBundle.Complex.Structure.Prod
+public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
-import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # The tangent and normal bundles of a pseudoholomorphic embedding
@@ -50,9 +49,8 @@ naturality of the first Chern class under complex linear bundle maps,
 `c₁((TM, j) ⊕ (N_f, J_N)) = f^* c₁(TN, J)`
 
 (`TauCeti.SmoothEmbedding.firstChernClass_prod_normal_eq_singularCohomologyMap`), with no
-condition on the dimension of `M`. When `M` is a closed manifold of dimension at most two, such as
-a closed Riemann surface, the Whitney sum formula
-(`TauCeti.firstChernClass_prod_eq_add_of_finrank_le_two`) splits the left side:
+condition on the dimension of `M`. The Whitney sum formula (`TauCeti.firstChernClass_prod_eq_add`)
+splits the left side:
 
 `c₁(TM, j) + c₁(N_f, J_N) = f^* c₁(TN, J)`
 
@@ -74,7 +72,7 @@ is `-κ · C`. These evaluations are not made here.
 * `TauCeti.SmoothEmbedding.firstChernClass_prod_normal_eq_singularCohomologyMap`:
   `c₁((TM, j) ⊕ (N_f, J_N)) = f^* c₁(TN, J)`.
 * `TauCeti.SmoothEmbedding.firstChernClass_add_firstChernClass_normal_eq_singularCohomologyMap`:
-  over a closed surface, `c₁(TM, j) + c₁(N_f, J_N) = f^* c₁(TN, J)`.
+  `c₁(TM, j) + c₁(N_f, J_N) = f^* c₁(TN, J)`.
 
 ## References
 
@@ -220,35 +218,10 @@ theorem firstChernClass_prod_normal_eq_singularCohomologyMap :
   exact firstChernClass_eq_singularCohomologyMap_of_fiberwise
     (continuous_tangentProdNormalComplexEquiv hn hdim hf hg G₁ G₂ G')
 
-end Complex
-
-/-! ### The Whitney sum formula over a surface -/
-
-section Surface
-
-variable {E V P G M N : Type}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [TopologicalSpace G] {I' : ModelWithCorners ℝ V G}
-  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M] [CompactSpace M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold I' ∞ N] [T2Space N] [SigmaCompactSpace N]
-  {n : ℕ∞ω} {f : SmoothEmbedding 𝓘(ℝ, E) I' n M N} (hn : n ≠ 0)
-  {j : SmoothAlmostComplexStructure 𝓘(ℝ, E) M} {J : SmoothAlmostComplexStructure I' N}
-  {k k' : ℕ∞} (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E) (hf : IsPseudoholomorphic j J f)
-  (G₁ : Type*) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁] [FiniteDimensional ℂ G₁]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G₁)]
-  (G₂ : Type*) [NormedAddCommGroup G₂] [NormedSpace ℂ G₂] [FiniteDimensional ℂ G₂]
-  [Fact (finrank ℝ P = 2 * finrank ℂ G₂)]
-  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-  [Fact (finrank ℝ V = 2 * finrank ℂ G')]
-
-/-- **Tangent and normal first Chern classes of an embedded pseudoholomorphic curve.** For a
-`C²` pseudoholomorphic embedding `f : (M, j) → (N, J)` of a closed manifold `M` of dimension at
-most two, such as a closed Riemann surface, into a Hausdorff σ-compact manifold,
-`c₁(TM, j) + c₁(N_f, J_N) = f^* c₁(TN, J)` in `H²(M; ℤ)`. -/
-theorem firstChernClass_add_firstChernClass_normal_eq_singularCohomologyMap
-    (hE : finrank ℝ E ≤ 2) (hn₂ : 1 + 1 ≤ n) :
+/-- **Tangent and normal first Chern classes of a pseudoholomorphic embedding.** For a
+pseudoholomorphic embedding `f : (M, j) → (N, J)` into a Hausdorff σ-compact manifold, such as an
+embedded pseudoholomorphic curve, `c₁(TM, j) + c₁(N_f, J_N) = f^* c₁(TN, J)` in `H²(M; ℤ)`. -/
+theorem firstChernClass_add_firstChernClass_normal_eq_singularCohomologyMap :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     firstChernClass G₁ (j.toContMDiff k).toContinuousComplexStructure.Fiber +
@@ -258,30 +231,9 @@ theorem firstChernClass_add_firstChernClass_normal_eq_singularCohomologyMap
         (firstChernClass G' (J.toContMDiff k').toContinuousComplexStructure.Fiber) := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  rw [← firstChernClass_prod_normal_eq_singularCohomologyMap (k := k) hn hdim hf G₁ G₂ G']
-  -- Both summands are `C¹` as real vector bundles: their complex structures are `C¹` sections of
-  -- the endomorphism bundles of the `C¹` bundles `TM` and `N_f`.
-  have hj : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E)) 1
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x) x
-        ((j.toContMDiff k).toContinuousComplexStructure x)) :=
-    (j.toEndomorphism.contMDiff.of_le (by simp)).congr fun x ↦ by
-      congr 1
-      ext v
-      exact (ContMDiffAlmostComplexStructure.toContinuousComplexStructure_apply _ x v).trans
-        (SmoothAlmostComplexStructure.toContMDiff_apply j k x v)
-  have := TangentBundle.contMDiffVectorBundle (n := 1) (I := 𝓘(ℝ, E)) (M := M)
-  have := (j.toContMDiff k).toContinuousComplexStructure.contMDiffVectorBundle_fiber G₁ hj
-  have := f.normalSpaceContMDiffVectorBundle (m := 1) hn hn₂ hdim
-  have := (f.normalComplexStructure hn J hdim fun x ↦
-      mapsTo_tangentRange_of_isPseudoholomorphicAt hn
-        (hf.isPseudoholomorphicAt x)).contMDiffVectorBundle_fiber G₂
-    ((f.contMDiff_normalComplexStructureAt_hom_bundle (m := 1) hn J hn₂ hdim _).congr fun x ↦ by
-      congr 1
-      ext ν
-      exact normalComplexStructure_apply f hn J hdim _ x ν)
-  exact (firstChernClass_prod_eq_add_of_finrank_le_two (n := 1) hE).symm
+  rw [← firstChernClass_prod_normal_eq_singularCohomologyMap (k := k) hn hdim hf G₁ G₂ G',
+    firstChernClass_prod_eq_add]
 
-end Surface
+end Complex
 
 end TauCeti.SmoothEmbedding
