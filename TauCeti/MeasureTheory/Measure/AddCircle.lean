@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Group.ZMultiples
 
 /-!
@@ -17,7 +18,10 @@ import TauCeti.Algebra.Group.ZMultiples
 
 Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
-the real chart density is the lifted density divided by the period `T`.
+the real chart density is the lifted density divided by the period `T`. Composing the covering
+map with the chart `[0, 1)` of `AddCircle 1` shows that the fractional part sends Lebesgue measure
+on any interval `(a, a + 1]` to Lebesgue measure on `[0, 1)`
+(`TauCeti.measurePreserving_fract_restrict_Ioc`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -100,6 +104,20 @@ theorem map_coe_equivIco_volume (a : ℝ) :
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
   exact equivIco_coe_of_mem hx
+
+/-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of
+length one, with Lebesgue measure, onto `[0, 1)`: it factors through the covering map
+`ℝ → AddCircle 1`, which sends both intervals to circle volume, followed by the chart `[0, 1)`. -/
+theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
+    MeasurePreserving Int.fract (volume.restrict (Ioc a (a + 1))) (volume.restrict (Ico 0 1)) := by
+  have hg : Measurable fun θ : AddCircle (1 : ℝ) ↦ (equivIco 1 0 θ : ℝ) :=
+    measurable_subtypeVal.comp (measurableEquivIco 1 0).measurable
+  have hfract : (Int.fract : ℝ → ℝ) =
+      (fun θ : AddCircle (1 : ℝ) ↦ (equivIco 1 0 θ : ℝ)) ∘ ((↑) : ℝ → AddCircle (1 : ℝ)) :=
+    funext fun t ↦ by simp [coe_equivIco_mk_apply]
+  refine ⟨measurable_fract, ?_⟩
+  rw [hfract, ← Measure.map_map hg AddCircle.measurable_mk',
+    (AddCircle.measurePreserving_mk 1 a).map_eq, map_coe_equivIco_volume, zero_add]
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :

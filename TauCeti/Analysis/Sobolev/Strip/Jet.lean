@@ -922,6 +922,13 @@ theorem jetClosure_subset_of_isClosed {s : Set (Lp (V × V × V) p stripMeasure)
 theorem jetLp_mem_jetClosure (ξ : S) : jetLp p S ξ ∈ jetClosure p S :=
   Submodule.le_topologicalClosure _ (LinearMap.mem_range_self _ ξ)
 
+/-- Enlarging the space of sections enlarges the closure of their jets. -/
+theorem jetClosure_mono {S' : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S'] (h : S ≤ S') :
+    jetClosure p S ≤ jetClosure p S' :=
+  jetClosure_subset_of_isClosed (isClosed_jetClosure p S') <| by
+    rintro _ ⟨ξ, rfl⟩
+    exact jetLp_mem_jetClosure (S := S') ⟨ξ, h ξ.property⟩
+
 variable (p S) in
 /-- The jet of an element of `S`, as an element of `jetClosure p S`. -/
 def toJetClosure : S →ₗ[ℝ] jetClosure p S :=
