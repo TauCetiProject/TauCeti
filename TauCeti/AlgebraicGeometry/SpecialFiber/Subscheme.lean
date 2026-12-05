@@ -284,6 +284,14 @@ lemma isProper_subschemeOverResidueField [IsProper toBase] {I : X.IdealSheafData
   have := isClosedImmersion_subschemeToSpecialFiber hI
   exact inferInstanceAs (IsProper (subschemeToSpecialFiber hI ≫ pullback.snd toBase _))
 
+/-- The special fibre of a proper scheme over a local ring is proper over the residue field. -/
+instance isProper_specialFiber_over [IsProper toBase] :
+    IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R))) := by
+  have : IsProper (specialFiber R toBase).hom := by
+    rw [specialFiber_hom]
+    infer_instance
+  exact this
+
 end ResidueField
 
 section ReducedSpecialFiber

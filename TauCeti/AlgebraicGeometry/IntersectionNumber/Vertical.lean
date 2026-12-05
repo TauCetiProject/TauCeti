@@ -8,8 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Cycle
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Matrix
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Decomposition
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Dimension
+public import TauCeti.AlgebraicGeometry.SpecialFiber.Vertical
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
@@ -51,10 +54,38 @@ additivity `(a · V(I * J)) = (a · V(I)) + (a · V(J))` when moreover `V(I)` is
 curve over `κ`, which supplies the hypotheses on `V(I)`
 (`Scheme.Hom.intersectionNumber_subschemeι_mul_of_isIntegral_of_ker_specialFiberι_le`).
 
+## Vertical one-cycles
+
+When `X` is proper over `R`, its special fibre `X_s` is a proper scheme over `κ`, and the vertical
+one-cycles of `X` are the one-cycles `Σ nₓ [x]` on `X_s`, with arbitrary integer coefficients. A
+line-bundle class `a` on `X` pairs with them through its restriction to `X_s`
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber`), a pairing additive in both
+arguments. On a prime vertical cycle `[x]` it is the degree `(a · C)` over `κ` of the curve
+`C ⊆ X`, the closure of the image of `x` with its reduced structure
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_single`), and it satisfies the
+projection formula `(a · g_* α) = (f^* a · α)` for a morphism `f : Y ⟶ X` of proper schemes over
+`R` and a compatible morphism `g` of special fibres
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_cyclesMap`).
+
+On an integral scheme of dimension at most two whose generic point lies outside the special fibre,
+a point of dimension one of `X_s` is the generic point of an irreducible component of the special
+fibre (`AlgebraicGeometry.Scheme.Hom.specialFiberComponent`), so a vertical one-cycle `β` is a
+combination `Σᵢ cᵢ Cᵢ` of the components
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleCoefficients`). On a proper regular model the pairing
+of a vertical divisor `D = Σⱼ vⱼ Cⱼ` with `β` is then `cᵀ A v` for the intersection matrix
+`A = (aᵢⱼ)` of the special fibre
+(`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_verticalLineBundleLinear`). On a
+flat one, the self-intersection `β²` of a vertical cycle, paired with its own divisor, is
+nonpositive (`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_nonpos`), and when
+the special fibre is connected it vanishes exactly when `β` is proportional to the special fibre
+`Σᵢ mᵢ Cᵢ` (`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_eq_zero_iff`).
+
 ## References
 
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.1, on intersection numbers of
-  divisors with vertical divisors `Σᵢ nᵢ Cᵢ` on arithmetic surfaces and their additivity.
+  divisors with vertical divisors `Σᵢ nᵢ Cᵢ` on arithmetic surfaces, their additivity and the
+  negative semidefiniteness of the intersection form on vertical divisors (Theorem 9.1.23), and
+  Section 9.2, the projection formula for vertical cycles.
 * [The Stacks Project, Section 33.44, Tag 0AYQ](https://stacks.math.columbia.edu/tag/0AYQ):
   degrees of invertible modules on proper curves, and their expression through the irreducible
   components with multiplicities.
@@ -415,5 +446,301 @@ theorem intersectionNumber_subschemeι_ker_specialFiberι_eq_sum [IsProper toBas
       (Finset.prod_coe_sort S _).symm) le_rfl).2
 
 end Prod
+
+section Cycle
+
+open Chow
+open LineBundleClass (cycleIntersectionNumber pullback)
+
+variable [IsProper toBase]
+
+/-- The **intersection pairing with vertical one-cycles** of a proper scheme `X` over a local ring
+`R` with residue field `κ`, such as a proper model of a curve over a discrete valuation ring. A
+vertical one-cycle is a one-cycle `Σ nₓ [x]` on the special fibre `X_s`, a proper scheme over `κ`,
+and a line-bundle class `a` on `X` pairs with it by
+`(a · Σ nₓ [x]) = Σ nₓ deg_κ (a|_{closure {x}})`,
+the pairing on `X_s` of the restriction of `a` to `X_s`. It is additive in both arguments. -/
+def verticalCycleIntersectionNumber :
+    Additive (LineBundleClass X) →+ (cyclesOfDimension (specialFiber R toBase).left 1 →+ ℤ) :=
+  (cycleIntersectionNumber (ResidueField R) (specialFiber R toBase).left).comp
+    (LineBundleClass.pullbackHom (specialFiberι R toBase)).toAdditive
+
+/-- The pairing with vertical one-cycles is the pairing on the special fibre of the restriction to
+the special fibre. -/
+theorem verticalCycleIntersectionNumber_apply (a : LineBundleClass X)
+    (α : cyclesOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a) α =
+      cycleIntersectionNumber (ResidueField R) (specialFiber R toBase).left
+        (Additive.ofMul (pullback (specialFiberι R toBase) a)) α := by
+  rw [verticalCycleIntersectionNumber, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
+    toMul_ofMul, LineBundleClass.pullbackHom_apply]
+
+/-- **Vertical prime cycles are curves on `X`.** The pairing of a line-bundle class `a` on `X` with
+the prime vertical cycle `[x]` of a point `x` of dimension one of the special fibre is the
+intersection number `(a · C)` over the residue field of the curve `C ⊆ X`, the closure of the image
+of `x` with its reduced structure. -/
+theorem verticalCycleIntersectionNumber_single [DecidableEq (specialFiber R toBase).left]
+    (a : LineBundleClass X) (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    letI := subschemeOverResidueField
+      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
+        (toBase.base_specialFiberι_eq_closedPoint x))
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
+        ⟨Function.locallyFinsuppWithin.single (x : (specialFiber R toBase).left) 1,
+          single_mem_cyclesOfDimension x.property 1⟩ =
+      intersectionNumber (ResidueField R)
+        (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subschemeι a := by
+  have hI := toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton
+    (toBase.base_specialFiberι_eq_closedPoint x)
+  let := subschemeOverResidueField hI
+  let : CompactSpace (specialFiber R toBase).left :=
+    QuasiCompact.compactSpace_of_compactSpace
+      ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
+  have := isClosedImmersion_subschemeToSpecialFiber hI
+  have := isClosedImmersion_specialFiberι R toBase
+  have : (subschemeToSpecialFiber hI).IsOver (Spec (.of (ResidueField R))) := ⟨rfl⟩
+  have hbasis : cyclesOfDimensionBasis (specialFiber R toBase).left 1 x =
+      ⟨_, single_mem_cyclesOfDimension x.property 1⟩ :=
+    Subtype.ext (coe_cyclesOfDimensionBasis ..)
+  -- The generic point of the closure of `x` in `X` lies over `x`.
+  have hgen : subschemeToSpecialFiber hI (genericPoint
+      (vanishingIdeal ⟨closure {specialFiberι R toBase x}, isClosed_closure⟩).subscheme) = x := by
+    apply (specialFiberι R toBase).isClosedEmbedding.injective
+    rw [← Scheme.Hom.comp_apply, subschemeToSpecialFiber_specialFiberι,
+      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+  rw [verticalCycleIntersectionNumber_apply, ← hbasis,
+    LineBundleClass.cycleIntersectionNumber_basis_of_isClosedImmersion (ResidueField R) _
+      (subschemeToSpecialFiber hI) x hgen, LineBundleClass.intersectionNumber_pullback,
+    subschemeToSpecialFiber_specialFiberι]
+
+/-- **The projection formula for vertical one-cycles.** Let `f : Y ⟶ X` be a morphism of proper
+schemes over a local ring `R`, and let `g : Y_s ⟶ X_s` be a morphism of their special fibres over
+the residue field compatible with `f`, such as the morphism of special fibres induced by a morphism
+over `R`. Then a line-bundle class `a` on `X` and a vertical one-cycle `α` on `Y` satisfy
+`(a · g_* α) = (f^* a · α)`, where `g_*` is the pushforward of cycles. -/
+theorem verticalCycleIntersectionNumber_cyclesMap {Y : Scheme.{u}} (toBase' : Y ⟶ Spec (.of R))
+    [IsProper toBase'] (f : Y ⟶ X)
+    (g : (specialFiber R toBase').left ⟶ (specialFiber R toBase).left)
+    [g.IsOver (Spec (.of (ResidueField R)))]
+    (hg : g ≫ specialFiberι R toBase = specialFiberι R toBase' ≫ f) (a : LineBundleClass X)
+    (α : cyclesOfDimension (specialFiber R toBase').left 1) :
+    letI : IsProper g := g.isProper_of_isOver (Spec (.of (ResidueField R)))
+    toBase.verticalCycleIntersectionNumber (Additive.ofMul a)
+        (cyclesMap (ResidueField R) g α) =
+      toBase'.verticalCycleIntersectionNumber (Additive.ofMul (pullback f a)) α := by
+  rw [verticalCycleIntersectionNumber_apply, verticalCycleIntersectionNumber_apply,
+    LineBundleClass.cycleIntersectionNumber_cyclesMap, LineBundleClass.pullback_comp,
+    LineBundleClass.pullback_comp, hg]
+
+end Cycle
+
+section Component
+
+open Chow
+
+/-- On an irreducible scheme of dimension at most two over a local ring, whose generic point lies
+outside the special fibre, a point of dimension one of the special fibre is a codimension-one
+point of `X`: it is the generic point of an irreducible component of the special fibre. -/
+theorem coheight_specialFiberι_eq_one [IrreducibleSpace X] (hX : ∀ x : X, Order.coheight x ≤ 2)
+    (hη : toBase (genericPoint X) ≠ closedPoint R)
+    (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    Order.coheight (specialFiberι R toBase x) = 1 := by
+  have := isClosedImmersion_specialFiberι R toBase
+  have hx : Order.height (specialFiberι R toBase x) = 1 := by
+    obtain ⟨n, hn, hn'⟩ := mem_pointsOfDimension.mp x.property
+    rw [Scheme.Hom.height_apply_eq_height, hn]
+    exact_mod_cast hn'
+  -- A point of height one has a proper specialization, whose coheight is at most two.
+  obtain ⟨z, hz⟩ := not_isMin_iff.mp fun h ↦
+    one_ne_zero (hx.symm.trans (Order.height_eq_zero.mpr h))
+  have hlt := (Order.coheight_add_one_le hz).trans (hX z)
+  -- The point is not the generic point of `X`, so it has a proper generization.
+  have hne : Order.coheight (specialFiberι R toBase x) ≠ 0 := fun h ↦ by
+    have hle : specialFiberι R toBase x ≤ genericPoint X :=
+      Scheme.le_iff_specializes.mpr ((genericPoint_spec X).specializes (Set.mem_univ _))
+    have heq : genericPoint X = specialFiberι R toBase x :=
+      (Scheme.le_iff_specializes.mp hle).antisymm
+        (Scheme.le_iff_specializes.mp (Order.coheight_eq_zero.mp h hle)) |>.eq
+    exact hη (by rw [heq]; exact toBase.base_specialFiberι_eq_closedPoint x)
+  generalize Order.coheight (specialFiberι R toBase x) = n at hlt hne ⊢
+  induction n with
+  | top => simp at hlt
+  | coe n =>
+    norm_cast at hlt hne ⊢
+    omega
+
+open scoped Matrix
+
+variable [IsIntegral X] [IsNoetherian X] [Ring.DimensionLEOne R]
+  (hX : ∀ x : X, Order.coheight x ≤ 2) (hη : toBase (genericPoint X) ≠ closedPoint R)
+
+/-- The irreducible component of the special fibre, as indexed by the intersection matrix, whose
+generic point is a given point of dimension one of the special fibre. -/
+def specialFiberComponent (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset :=
+  ⟨⟨specialFiberι R toBase x, toBase.coheight_specialFiberι_eq_one hX hη x⟩,
+    (Set.Finite.mem_toFinset _).mpr (toBase.base_specialFiberι_eq_closedPoint x)⟩
+
+/-- The generic point of the component `specialFiberComponent hX hη x` is the image of `x`. -/
+@[simp]
+theorem coe_specialFiberComponent (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    ((toBase.specialFiberComponent hX hη x : CodimensionOnePoint X) : X) =
+      specialFiberι R toBase x :=
+  (rfl)
+
+variable [IsProper toBase]
+
+/-- The **coefficients on the components** of the special fibre of a vertical one-cycle: on an
+integral scheme of dimension at most two, proper over a local ring, whose generic point lies outside
+the special fibre, the vertical one-cycle `Σ nₓ [x]` has coefficient `nₓ` on the component of the
+special fibre whose generic point is `x` (`specialFiberComponent`). -/
+def verticalCycleCoefficients :
+    cyclesOfDimension (specialFiber R toBase).left 1 →+
+      ((toBase.finite_setOf_base_eq_closedPoint
+        (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) :=
+  letI : CompactSpace (specialFiber R toBase).left := QuasiCompact.compactSpace_of_compactSpace
+    ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
+  ((Finsupp.linearEquivFunOnFinite ℤ ℤ _).toLinearMap ∘ₗ
+    Finsupp.lmapDomain ℤ ℤ (toBase.specialFiberComponent hX hη) ∘ₗ
+    (cyclesOfDimensionEquivFinsupp (specialFiber R toBase).left 1).toLinearMap).toAddMonoidHom
+
+/-- The prime vertical cycle `[x]` has coefficient one on the component with generic point `x` and
+zero on the others. -/
+theorem verticalCycleCoefficients_single [DecidableEq (specialFiber R toBase).left]
+    [DecidableEq (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset]
+    (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleCoefficients hX hη
+        ⟨Function.locallyFinsuppWithin.single (x : (specialFiber R toBase).left) 1,
+          single_mem_cyclesOfDimension x.property 1⟩ =
+      Pi.single (toBase.specialFiberComponent hX hη x) 1 := by
+  let : CompactSpace (specialFiber R toBase).left := QuasiCompact.compactSpace_of_compactSpace
+    ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
+  have hbasis : cyclesOfDimensionBasis (specialFiber R toBase).left 1 x =
+      ⟨_, single_mem_cyclesOfDimension x.property 1⟩ :=
+    Subtype.ext (coe_cyclesOfDimensionBasis ..)
+  rw [← hbasis, verticalCycleCoefficients, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
+  have hrepr : cyclesOfDimensionEquivFinsupp (specialFiber R toBase).left 1
+      (cyclesOfDimensionBasis (specialFiber R toBase).left 1 x) = Finsupp.single x 1 :=
+    Finsupp.ext fun y ↦ by
+      rw [cyclesOfDimensionEquivFinsupp_apply, ← cyclesOfDimensionBasis_repr_apply,
+        Module.Basis.repr_self]
+  rw [hrepr, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
+    Finsupp.linearEquivFunOnFinite_single]
+
+variable [TauCeti.AlgebraicGeometry.IsRegular X]
+
+/-- **Vertical cycles and the intersection matrix.** On a regular Noetherian integral proper
+scheme of dimension at most two over a local ring of dimension at most one, such as a proper
+regular model of a curve over a discrete valuation ring, the pairing of the class of `𝒪_X(Cⱼ)` of
+a component `Cⱼ` of the special fibre with the prime vertical cycle `[x]` of the generic point of a
+component `Cᵢ` is the entry `aᵢⱼ = (Cⱼ · Cᵢ)` of the intersection matrix. -/
+theorem verticalCycleIntersectionNumber_single_inv_mk_toInvertibleSheaf
+    [DecidableEq (specialFiber R toBase).left]
+    (x : pointsOfDimension (specialFiber R toBase).left 1)
+    (j : (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
+    toBase.verticalCycleIntersectionNumber
+        (Additive.ofMul (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+          (j : CodimensionOnePoint X).property).toInvertibleSheaf)⁻¹)
+        ⟨Function.locallyFinsuppWithin.single (x : (specialFiber R toBase).left) 1,
+          single_mem_cyclesOfDimension x.property 1⟩ =
+      toBase.specialFiberIntersectionMatrix hη (toBase.specialFiberComponent hX hη x) j := by
+  rw [verticalCycleIntersectionNumber_single, specialFiberIntersectionMatrix_apply]
+  -- The two sides differ only by the generic point of the component, which is the image of `x` by
+  -- definition (`coe_specialFiberComponent`), and by proofs depending on it, so `rw` and `simp`
+  -- cannot rewrite it.
+  rfl
+
+/-- **The pairing of vertical divisors.** On a proper regular model as in
+`verticalCycleIntersectionNumber_single_inv_mk_toInvertibleSheaf`, the vertical divisor
+`D = Σⱼ vⱼ Cⱼ`, with class `∏ⱼ [𝒪_X(Cⱼ)] ^ vⱼ`, pairs with the prime vertical cycle of the
+generic point of a component `Cᵢ` by `(D · Cᵢ) = Σⱼ aᵢⱼ vⱼ`, the `i`-th entry of `A v` for the
+intersection matrix `A`. -/
+theorem verticalCycleIntersectionNumber_verticalLineBundleLinear_single
+    [DecidableEq (specialFiber R toBase).left]
+    (v : (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ)
+    (x : pointsOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
+        ⟨Function.locallyFinsuppWithin.single (x : (specialFiber R toBase).left) 1,
+          single_mem_cyclesOfDimension x.property 1⟩ =
+      (toBase.specialFiberIntersectionMatrix hη *ᵥ v) (toBase.specialFiberComponent hX hη x) := by
+  rw [← ofMul_toMul (toBase.verticalLineBundleLinear hη v), toMul_verticalLineBundleLinear_apply,
+    ofMul_prod, map_sum, AddMonoidHom.finsetSum_apply, Matrix.mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [ofMul_zpow, map_zsmul, AddMonoidHom.smul_apply, smul_eq_mul,
+    verticalCycleIntersectionNumber_single_inv_mk_toInvertibleSheaf, mul_comm]
+
+/-- **The pairing of vertical divisors with vertical cycles.** On a proper regular model as in
+`verticalCycleIntersectionNumber_single_inv_mk_toInvertibleSheaf`, the vertical divisor
+`D = Σⱼ vⱼ Cⱼ` pairs with a vertical one-cycle `β` by `(D · β) = cᵀ A v`, where `c` is the vector
+of coefficients of `β` on the components and `A` is the intersection matrix of the special fibre. -/
+theorem verticalCycleIntersectionNumber_verticalLineBundleLinear
+    (v : (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ)
+    (β : cyclesOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v) β =
+      toBase.verticalCycleCoefficients hX hη β ⬝ᵥ
+        (toBase.specialFiberIntersectionMatrix hη *ᵥ v) := by
+  classical
+  let : CompactSpace (specialFiber R toBase).left := QuasiCompact.compactSpace_of_compactSpace
+    ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))
+  let dot : ((toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset → ℤ) →+ ℤ :=
+    AddMonoidHom.mk' (· ⬝ᵥ (toBase.specialFiberIntersectionMatrix hη *ᵥ v))
+      fun _ _ ↦ add_dotProduct _ _ _
+  suffices h : toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v) =
+      dot.comp (toBase.verticalCycleCoefficients hX hη) from DFunLike.congr_fun h β
+  apply AddMonoidHom.toIntLinearMap_injective
+  apply (cyclesOfDimensionBasis (specialFiber R toBase).left 1).ext
+  intro x
+  have hbasis : cyclesOfDimensionBasis (specialFiber R toBase).left 1 x =
+      ⟨_, single_mem_cyclesOfDimension x.property 1⟩ :=
+    Subtype.ext (coe_cyclesOfDimensionBasis ..)
+  rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap, hbasis,
+    verticalCycleIntersectionNumber_verticalLineBundleLinear_single, AddMonoidHom.comp_apply,
+    verticalCycleCoefficients_single, AddMonoidHom.mk'_apply, single_dotProduct, one_mul]
+
+variable [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π})
+  (h₁ : ∀ (η : CodimensionOnePoint X) (hc : toBase η = closedPoint R),
+    letI := subschemeOverResidueField
+      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
+    FiniteDimensional (ResidueField R) (Cohomology (InvertibleSheaf.trivial
+      (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme).obj 1))
+include hπ h₁
+
+/-- **Vertical cycles have nonpositive self-intersection.** On a proper flat regular model as in
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`, a
+vertical one-cycle `β = Σᵢ cᵢ Cᵢ`, paired with its own divisor `Σᵢ cᵢ Cᵢ`, has `β² ≤ 0`. -/
+theorem verticalCycleIntersectionNumber_self_nonpos
+    (β : cyclesOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber
+        (toBase.verticalLineBundleLinear hη (toBase.verticalCycleCoefficients hX hη β)) β ≤ 0 := by
+  have := toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos hX hη h₁ hπ
+    (K := ℤ) (toBase.verticalCycleCoefficients hX hη β)
+  rwa [(funext fun _ ↦ Int.cast_id : (Int.cast : ℤ → ℤ) = fun n ↦ n), Matrix.map_id',
+    ← toBase.verticalCycleIntersectionNumber_verticalLineBundleLinear hX hη] at this
+
+/-- **The vertical cycles of self-intersection zero.** On a proper flat regular model as in
+`verticalCycleIntersectionNumber_self_nonpos` with connected special fibre, a vertical one-cycle
+`β = Σᵢ cᵢ Cᵢ` has `β² = 0` exactly when its coefficients are proportional to the multiplicities
+`mᵢ` of the components: `mⱼ cᵢ = mᵢ cⱼ` for all components `Cᵢ` and `Cⱼ`. -/
+theorem verticalCycleIntersectionNumber_self_eq_zero_iff
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
+    (β : cyclesOfDimension (specialFiber R toBase).left 1) :
+    toBase.verticalCycleIntersectionNumber
+        (toBase.verticalLineBundleLinear hη (toBase.verticalCycleCoefficients hX hη β)) β = 0 ↔
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
+          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+        (toBase.specialFiberMultiplicity π j : ℤ) * toBase.verticalCycleCoefficients hX hη β i =
+          toBase.specialFiberMultiplicity π i * toBase.verticalCycleCoefficients hX hη β j := by
+  have := toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff hX hη h₁ hπ
+    (K := ℤ) hconn (toBase.verticalCycleCoefficients hX hη β)
+  rwa [(funext fun _ ↦ Int.cast_id : (Int.cast : ℤ → ℤ) = fun n ↦ n), Matrix.map_id',
+    ← toBase.verticalCycleIntersectionNumber_verticalLineBundleLinear hX hη] at this
+
+end Component
 
 end AlgebraicGeometry.Scheme.Hom
