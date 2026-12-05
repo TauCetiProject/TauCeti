@@ -11,8 +11,8 @@ public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Field.GeomSum
-import Mathlib.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Empirical interpolation
@@ -34,6 +34,7 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
 
 ## Main results
 
+* `TauCeti.apply_mem_eimSpace`: `ρⱼ ∈ X_M` for `j < M`.
 * `TauCeti.eimMatrix_spec`: `B_M` is unit lower triangular with entries of modulus at most `1`.
 * `TauCeti.eimCardinal_apply`: `ℓᵢ(t_k) = δᵢₖ`.
 * `TauCeti.eimInterp_spec`: the interpolant matches `g` at the points, lies in `X_M` and
@@ -50,6 +51,10 @@ The cardinal property and the interpolation statements hold whenever `B_M` is in
 * A. Quarteroni, A. Manzoni and F. Negri, *Reduced Basis Methods for Partial Differential
   Equations*, Springer, 2016, Section 10.2: (10.9), Theorem 10.1, Proposition 10.1, and
   Exercises 3–4 of Chapter 10.
+
+Interpolation, reproduction and the bound `2^M − 1` are also proved, by a recursive interpolant,
+in `NASC.exists_empiricalInterpolator` (`NASC/ModelReduction.lean`) of
+https://github.com/bjbraams/lean-NASC; the proofs here are independent.
 -/
 
 public section
@@ -151,10 +156,13 @@ theorem eimInterp_sub (g h : C(X, ℝ)) :
     eimInterp ρ t M (g - h) = eimInterp ρ t M g - eimInterp ρ t M h := by
   simp [eimInterp_def, sub_smul, sum_sub_distrib]
 
+/-- The functions `ρⱼ`, `j < M`, lie in `X_M`. -/
+theorem apply_mem_eimSpace {j : ℕ} (hj : j < M) : ρ j ∈ eimSpace ρ M :=
+  Submodule.subset_span ⟨j, Set.mem_Iio.2 hj, rfl⟩
+
 /-- The cardinal functions lie in `X_M`. -/
 theorem eimCardinal_mem_eimSpace (i : Fin M) : eimCardinal ρ t M i ∈ eimSpace ρ M :=
-  Submodule.sum_mem _ fun j _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, Set.mem_Iio.2 j.isLt, rfl⟩)
+  Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (apply_mem_eimSpace j.isLt)
 
 /-- The interpolant lies in `X_M`. -/
 theorem eimInterp_mem_eimSpace (g : C(X, ℝ)) : eimInterp ρ t M g ∈ eimSpace ρ M :=
@@ -210,8 +218,7 @@ theorem eimMatrix_spec (h : IsEIMData ρ t M) :
   · calc |eimMatrix ρ t M i j| = ‖ρ j (t i)‖ := (Real.norm_eq_abs _).symm
       _ ≤ ‖ρ j‖ := (ρ j).norm_coe_le_norm (t i)
       _ ≤ 1 := (h j j.isLt).2.1
-  · rw [Matrix.det_of_isLowerTriangular _ fun i j hij ↦ hlow i j hij]
-    exact prod_eq_one fun i _ ↦ hdiag i
+  · exact Matrix.IsLowerTriangular.det_eq_one (fun i j hij ↦ hlow i j hij) hdiag
 
 /-- The interpolation matrix of empirical interpolation data is invertible. -/
 theorem IsEIMData.isUnit_det (h : IsEIMData ρ t M) : IsUnit (eimMatrix ρ t M).det := by
@@ -260,7 +267,8 @@ theorem lebesgueConst_le (h : IsEIMData ρ t M) :
       ∀ g : C(X, ℝ), ‖eimInterp ρ t M g‖ ≤ lebesgueConst ρ t M * ‖g‖ := by
   refine ⟨?_, norm_eimInterp_le⟩
   obtain ⟨hlow, hdiag, hle, -⟩ := eimMatrix_spec h
-  have hcol := Matrix.sum_abs_inv_apply_le_two_pow hlow hdiag hle
+  have hcol := Matrix.sum_abs_inv_apply_le_two_pow_of_isLowerTriangular
+    (fun i j hij ↦ hlow i j hij) hdiag fun i j _ ↦ hle i j
   have hgeom : ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) = 2 ^ M - 1 := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (2 : ℝ) ^ (M - 1 - i)) M,
       sum_range_reflect (fun i ↦ (2 : ℝ) ^ i) M, geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
@@ -290,8 +298,6 @@ interpolation matrix. -/
 theorem norm_sub_eimInterp_le_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g : C(X, ℝ)) :
     ‖g - eimInterp ρ t M g‖ ≤
       (1 + lebesgueConst ρ t M) * infDist g (eimSpace ρ M : Set C(X, ℝ)) := by
-  have h0 := lebesgueConst_nonneg (ρ := ρ) (t := t) (M := M)
-  have hpos : 0 < 1 + lebesgueConst ρ t M := by linarith
   have key (f : C(X, ℝ)) (hf : f ∈ eimSpace ρ M) :
       ‖g - eimInterp ρ t M g‖ ≤ (1 + lebesgueConst ρ t M) * dist g f := by
     have hfix := (eimInterp_spec_of_isUnit hB f).2.2 hf
@@ -303,11 +309,7 @@ theorem norm_sub_eimInterp_le_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g 
           gcongr
           exact norm_eimInterp_le _
       _ = (1 + lebesgueConst ρ t M) * ‖g - f‖ := by ring
-  have hne : (eimSpace ρ M : Set C(X, ℝ)).Nonempty := ⟨0, (eimSpace ρ M).zero_mem⟩
-  have hdiv : ‖g - eimInterp ρ t M g‖ / (1 + lebesgueConst ρ t M) ≤
-      infDist g (eimSpace ρ M : Set C(X, ℝ)) :=
-    (le_infDist hne).2 fun f hf ↦ (div_le_iff₀' hpos).2 (key f hf)
-  rwa [div_le_iff₀' hpos] at hdiv
+  exact le_mul_infDist ⟨0, (eimSpace ρ M).zero_mem⟩ key
 
 /-- The Lebesgue inequality `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`. -/
 theorem norm_sub_eimInterp_le (h : IsEIMData ρ t M) (g : C(X, ℝ)) :

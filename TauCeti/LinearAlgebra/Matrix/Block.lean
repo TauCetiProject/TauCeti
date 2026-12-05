@@ -8,12 +8,8 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-public import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.Order.BigOperators.Fin
 
 /-!
 # Block matrix identities
@@ -68,10 +64,6 @@ identity matrices.
 
 ## Main results
 
-* `Matrix.abs_inv_apply_le_add_sum`, `Matrix.sum_abs_inv_apply_le_two_pow`: for a unit lower
-  triangular matrix over an ordered ring with entries of absolute value at most `1`,
-  `|(B⁻¹)ₙᵢ| ≤ δₙᵢ + ∑_{k<n} |(B⁻¹)ₖᵢ|`, and column `i` of `B⁻¹` has `ℓ¹` norm at most
-  `2^(M−1−i)`.
 * `Matrix.toBlocks₁₁_eq_submatrix`, `Matrix.toBlocks₁₂_eq_submatrix`,
   `Matrix.toBlocks₂₁_eq_submatrix`, and `Matrix.toBlocks₂₂_eq_submatrix`: block extraction
   as submatrix restriction.
@@ -521,46 +513,5 @@ public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m]
   · refine Fintype.prod_eq_one _ fun i ↦ ?_
     have : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
     simp [this]
-
-open Finset in
-/-- **Forward substitution bound.** If `B` is lower triangular with unit diagonal and entries of
-modulus at most `1`, then `|(B⁻¹)ₙᵢ| ≤ δₙᵢ + ∑_{k < n} |(B⁻¹)ₖᵢ|`. -/
-public theorem abs_inv_apply_le_add_sum {α : Type*} [CommRing α] [LinearOrder α]
-    [IsStrictOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α}
-    (hlow : ∀ i j, i < j → B i j = 0) (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, |B i j| ≤ 1)
-    (n i : Fin M) : |B⁻¹ n i| ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), |B⁻¹ k i| := by
-  have hB : IsUnit B.det := by
-    rw [det_of_isLowerTriangular B fun j k hjk ↦ hlow j k hjk]
-    simp [hdiag]
-  have hzero : ∀ k ∈ univ.filter (fun k : Fin M ↦ ¬(k : ℕ) < n), k ≠ n →
-      B n k * B⁻¹ k i = 0 := fun k hk hkn ↦ by
-    have hlt : n < k := lt_of_le_of_ne (not_lt.1 (mem_filter.1 hk).2) (Ne.symm hkn)
-    rw [hlow n k hlt, zero_mul]
-  have h := congrFun (congrFun (mul_nonsing_inv B hB) n) i
-  rw [Matrix.mul_apply, Matrix.one_apply,
-    ← sum_filter_add_sum_filter_not univ (fun k : Fin M ↦ (k : ℕ) < n),
-    sum_eq_single_of_mem n (by simp) hzero, hdiag, one_mul] at h
-  have hc : B⁻¹ n i = (if n = i then 1 else 0) -
-      ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), B n k * B⁻¹ k i := by linarith
-  calc |B⁻¹ n i| ≤ |(if n = i then (1 : α) else 0)| +
-        |∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < n), B n k * B⁻¹ k i| := by
-        rw [hc]
-        exact abs_sub _ _
-    _ ≤ _ := by
-        refine add_le_add (by split_ifs <;> simp) ((abs_sum_le_sum_abs _ _).trans
-          (sum_le_sum fun k _ ↦ ?_))
-        rw [abs_mul]
-        exact mul_le_of_le_one_left (abs_nonneg _) (hle n k)
-
-open Finset in
-/-- **Columns of the inverse of a unit lower triangular matrix.** If `B` is lower triangular
-with unit diagonal and entries of modulus at most `1`, then the `i`-th column of `B⁻¹` has
-`ℓ¹` norm at most `2^(M−1−i)`. -/
-public theorem sum_abs_inv_apply_le_two_pow {α : Type*} [CommRing α] [LinearOrder α]
-    [IsStrictOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α}
-    (hlow : ∀ i j, i < j → B i j = 0) (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, |B i j| ≤ 1)
-    (i : Fin M) : ∑ j, |B⁻¹ j i| ≤ 2 ^ (M - 1 - (i : ℕ)) :=
-  Fin.sum_abs_le_two_pow_of_abs_le i fun n ↦ abs_inv_apply_le_add_sum hlow hdiag hle n i
 
 end Matrix
