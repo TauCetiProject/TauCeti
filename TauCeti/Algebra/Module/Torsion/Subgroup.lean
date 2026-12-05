@@ -17,18 +17,11 @@ Every additive subgroup `H` of a `ℤ`-torsion-free abelian group `G` inherits
 If an additive subgroup `D` contains all the `n`-torsion of `A`, then its own `n`-torsion is
 linearly equivalent to the ambient `n`-torsion over `ZMod n`, for any module structures on
 these groups (`AddSubgroup.torsionByEquivOfLE`). This includes `n = 0`.
-
-An element lies in the `2`-torsion exactly when `x + x = 0` (`AddSubgroup.mem_torsionBy_two_iff`).
 -/
 
 public section
 
 namespace AddSubgroup
-
-/-- An element lies in the `2`-torsion subgroup exactly when it is its own negative, that is,
-when `x + x = 0`. -/
-theorem mem_torsionBy_two_iff {A : Type*} [AddCommGroup A] {x : A} : x ∈ A[2] ↔ x + x = 0 := by
-  simp [two_zsmul]
 
 /-- An additive subgroup of a torsion-free abelian group is torsion-free over `ℤ`. -/
 instance instIsTorsionFree {G : Type*} [AddCommGroup G] [Module.IsTorsionFree ℤ G]

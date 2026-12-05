@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.TwoTorsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
-import TauCeti.Algebra.Module.Torsion.Subgroup
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
@@ -506,6 +506,7 @@ theorem rationalTwo_iff_torsionBy_two_ne_bot :
     W.RationalTwo ↔ AddSubgroup.torsionBy W.toAffine.Point 2 ≠ ⊥ := by
   simp [rationalTwo_def, AddSubgroup.ne_bot_iff_exists_ne_zero, two_nsmul, two_zsmul, and_comm]
 
+variable {W} in
 /-- **A rational point of order two lies over a root of the two-division cubic**, in every
 characteristic and with no nonsingularity hypothesis: its `x`-coordinate is a root. -/
 theorem RationalTwo.exists_isRoot (h : W.RationalTwo) :
@@ -521,6 +522,7 @@ theorem rationalTwo_iff_one_lt_natCard [W.IsElliptic] :
   rw [rationalTwo_iff_torsionBy_two_ne_bot, Finite.one_lt_card_iff_nontrivial,
     AddSubgroup.nontrivial_iff_ne_bot]
 
+variable {W} in
 /-- **Full rational two-torsion gives a rational point of order two.** -/
 theorem FullRationalTwo.rationalTwo (h : W.FullRationalTwo) : W.RationalTwo := by
   have h4 := (fullRationalTwo_def W).mp h
@@ -569,7 +571,7 @@ theorem fullRationalTwo_iff_splits [NeZero (2 : F)] [W.IsElliptic] :
 characteristic `2`. -/
 theorem rationalTwo_iff_exists_isRoot [NeZero (2 : F)] [W.IsElliptic] :
     W.RationalTwo ↔ ∃ x, W.twoTorsionPolynomial.toPoly.IsRoot x := by
-  refine ⟨RationalTwo.exists_isRoot W, fun h ↦ ?_⟩
+  refine ⟨fun h ↦ h.exists_isRoot, fun h ↦ ?_⟩
   rw [rationalTwo_iff_one_lt_natCard, natCard_torsionBy_two]
   simpa [Finset.Nonempty, W.mem_roots_twoTorsionPolynomial_iff W.isUnit_Δ.ne_zero] using h
 
@@ -577,11 +579,8 @@ theorem rationalTwo_iff_exists_isRoot [NeZero (2 : F)] [W.IsElliptic] :
 @[simp]
 theorem fullRationalTwo_smul_iff (C : VariableChange F) :
     (C • W).FullRationalTwo ↔ W.FullRationalTwo := by
-  let e := Affine.Point.addEquivVariableChange W C
-  rw [fullRationalTwo_def, fullRationalTwo_def,
-    Nat.card_congr (e.toEquiv.subtypeEquiv fun P ↦ ?_)]
-  simp only [AddSubgroup.mem_torsionBy_two_iff, AddEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
-    ← map_add, map_eq_zero_iff e e.injective]
+  rw [fullRationalTwo_def, fullRationalTwo_def, Nat.card_congr
+    (AddEquiv.torsionByCongr (Affine.Point.addEquivVariableChange W C) 2).toEquiv]
 
 /-- **A rational point of order two persists under a change of variables.** -/
 @[simp]
