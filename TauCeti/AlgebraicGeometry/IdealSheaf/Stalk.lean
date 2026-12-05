@@ -34,7 +34,10 @@ The stalk construction preserves sums, products and powers, and it detects inclu
 sheaves (`AlgebraicGeometry.Scheme.IdealSheafData.le_iff_forall_stalkIdeal_le`), because an
 ideal of a ring is determined by its localizations at maximal ideals. Its being a proper ideal
 characterizes membership in the support, so order at least one recovers the usual support;
-higher order thresholds retain information about multiplicity.
+higher order thresholds retain information about multiplicity. The ideal sheaf of the closure of
+a point `x` has the maximal ideal of `𝒪_{X,x}` as its stalk ideal at `x`, so for a closed point an
+ideal sheaf lies in its `r`th power exactly when its stalk ideal at `x` lies in `𝔪ʳ`
+(`AlgebraicGeometry.Scheme.IdealSheafData.le_vanishingIdeal_closure_singleton_pow_iff`).
 
 The stalk ideal computes the local rings of closed subschemes. At a point `z` of `V(I)` with image
 `x` in `X`, the map of local rings `𝒪_{X,x} ⟶ 𝒪_{V(I),z}` is surjective with kernel the stalk
@@ -393,6 +396,35 @@ theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :
 theorem stalkIdeal_eq_top_of_notMem_support (I : X.IdealSheafData) {x : X} (hx : x ∉ I.support) :
     I.stalkIdeal x = ⊤ :=
   not_ne_iff.mp (mt (I.mem_support_iff_stalkIdeal_ne_top x).mpr hx)
+
+/-- The stalk ideal at `x` of the ideal sheaf of the closure of `x`, with its reduced structure,
+is the maximal ideal of the local ring at `x`. -/
+@[simp]
+theorem stalkIdeal_vanishingIdeal_closure_singleton (x : X) :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkIdeal x =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU]
+  exact map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal hxU
+
+/-- For a closed point `x`, an ideal sheaf lies in the `r`th power of the ideal sheaf of `x`
+exactly when its stalk ideal at `x` lies in the `r`th power of the maximal ideal of `𝒪_{X,x}`. -/
+theorem le_vanishingIdeal_closure_singleton_pow_iff {x : X} (hx : IsClosed ({x} : Set X))
+    {I : X.IdealSheafData} {r : ℕ} :
+    I ≤ vanishingIdeal ⟨closure {x}, isClosed_closure⟩ ^ r ↔
+      I.stalkIdeal x ≤ IsLocalRing.maximalIdeal (X.presheaf.stalk x) ^ r := by
+  rw [le_iff_forall_stalkIdeal_le]
+  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
+  · simpa only [stalkIdeal_pow, stalkIdeal_vanishingIdeal_closure_singleton] using h x
+  rw [stalkIdeal_pow]
+  by_cases hy : y = x
+  · subst hy
+    rwa [stalkIdeal_vanishingIdeal_closure_singleton]
+  -- Away from the closed point `x`, the ideal sheaf of `x` is the unit ideal.
+  have hy' : y ∉ (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).support := by
+    rwa [← SetLike.mem_coe, coe_support_vanishingIdeal, Closeds.coe_mk, hx.closure_eq]
+  rw [stalkIdeal_eq_top_of_notMem_support _ hy', Ideal.top_pow]
+  exact le_top
 
 /-- Stalk order zero means that the point is outside the support. -/
 @[simp]
