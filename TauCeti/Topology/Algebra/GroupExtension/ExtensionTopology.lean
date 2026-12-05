@@ -25,11 +25,13 @@ is a topological embedding, the projection to `G` is continuous, and the canonic
 is closed as soon as `G` is `T1`, and the canonical section is continuous on a neighbourhood of
 `1` as soon as `α` is locally continuous.
 
-Conversely, every extension of topological groups `1 → M → E → G → 1` with `M` embedded, a
-continuous projection and a normalized section `σ` continuous near `1` is of this form: the factor
-set of `σ` is locally continuous, and the comparison `⟨a, g⟩ ↦ inl a * σ g` is a homeomorphism.
-Factor sets with the same class in the locally continuous cohomology `H²_lc(G, M)` build
-extensions that are isomorphic, as extensions, by a homeomorphism.
+Conversely, let `M` be a topological group with a continuous action of `G`, and let
+`1 → M → E → G → 1` be an extension of topological groups whose conjugation action on `M` is the
+given one, with `M` embedded, a continuous projection and a normalized section `σ` continuous at
+`1`. Then it is of this form: the comparison `⟨a, g⟩ ↦ inl a * σ g` is a homeomorphism, and when
+`σ` is continuous near `1` the factor set of `σ` is locally continuous. Factor sets with the same
+class in the locally continuous cohomology `H²_lc(G, M)` build extensions that are isomorphic, as
+extensions, by a homeomorphism.
 
 The topology `TauCeti.FactorSet.locContTopology α` is defined for every factor set, as the
 topology whose neighbourhoods of `x` are the left translates by `x` of the product neighbourhoods
@@ -67,15 +69,16 @@ and when `α` is continuous the two topologies agree
   the canonical section is continuous at `1`.
 * `TauCeti.FactorSet.locContTopology_eq_instTopologicalSpace`: for a continuous factor set it is
   the product topology.
-* `TauCeti.FactorSet.isHomeomorph_rescaleEquiv` and
-  `TauCeti.FactorSet.exists_isHomeomorph_of_locContCohomologyClass_eq`: factor sets differing by
-  the coboundary of a function continuous at `1`, in particular factor sets with the same class in
-  `H²_lc(G, M)`, build homeomorphic extensions.
-* `TauCeti.GroupExtension.isLocallyContinuous_factorSet` and
-  `TauCeti.GroupExtension.isHomeomorph_factorSetToGroupExtensionEquiv`: an extension of
-  topological groups with `M` embedded, continuous projection and a normalized section continuous
-  near `1` is homeomorphic to the extension of the factor set of that section, which is locally
-  continuous.
+* `TauCeti.FactorSet.isHomeomorph_rescaleEquiv_locContTopology` and
+  `TauCeti.FactorSet.exists_equiv_isHomeomorph_locContTopology_of_locContCohomologyClass_eq`:
+  factor sets differing by the coboundary of a function continuous at `1`, in particular factor
+  sets with the same class in `H²_lc(G, M)`, build homeomorphic extensions.
+* `TauCeti.GroupExtension.isHomeomorph_factorSetToGroupExtensionEquiv_locContTopology`: for a
+  topological group `M` with a continuous action of `G`, an extension of topological groups
+  inducing this action, with `M` embedded, continuous projection and a normalized section
+  continuous at `1`, is homeomorphic to the extension of the factor set of that section.
+* `TauCeti.GroupExtension.isLocallyContinuous_factorSet`: when the section is moreover continuous
+  near `1`, its factor set is locally continuous.
 
 ## References
 
@@ -99,28 +102,6 @@ universe u v
 
 variable {G : Type u} {M : Type v} [Group G] [CommGroup M] [MulDistribMulAction G M]
 
-/-- Conjugation by an element of the copy of `M`, in coordinates. -/
-private theorem inl_mul_mul_inv_inl {α : FactorSet G M} (a : M) (x : α.Extension) :
-    inl α a * x * (inl α a)⁻¹ = ⟨a * x.left * x.right • a⁻¹, x.right⟩ := by
-  rw [mul_inv_eq_iff_eq_mul]
-  ext <;> simp [mul_comm, mul_left_comm]
-
-/-- Conjugation by a value of the canonical section, in coordinates: the conjugation function of
-`α` at `g` appears as the `M`-component. -/
-private theorem canonicalSection_mul_mul_inv {α : FactorSet G M} (g : G) (x : α.Extension) :
-    α.canonicalSection g * x * (α.canonicalSection g)⁻¹ =
-      ⟨g • x.left * (α (g, x.right) / α (g * x.right * g⁻¹, g)), g * x.right * g⁻¹⟩ := by
-  rw [mul_inv_eq_iff_eq_mul]
-  ext <;> simp [mul_assoc]
-
-/-- The projection to `G` is the `G`-coordinate. -/
-private theorem coe_rightHom (α : FactorSet G M) :
-    ⇑(rightHom α) = fun x : α.Extension => x.right :=
-  funext (rightHom_apply α)
-
-/-- The value of a factor set at `1 = (1, 1)`. -/
-private theorem apply_one (α : FactorSet G M) : α 1 = 1 := α.map_one_one
-
 variable [TopologicalSpace G] [TopologicalSpace M]
 
 /-- **The topology of the extension built from a locally continuous factor set.** The
@@ -138,15 +119,6 @@ local notation "𝓝ₚ " α:max => comap (Extension.equivProd α) (𝓝 (1 : _ 
 
 variable {α : FactorSet G M}
 
-/-- A locally continuous factor set is continuous at `(1, 1)`. -/
-theorem IsLocallyContinuous.continuousAt_one (hα : α.IsLocallyContinuous) : ContinuousAt α 1 :=
-  (α.isLocallyContinuous_iff.1 hα).1.self_of_nhds
-
-/-- The conjugation functions of a locally continuous factor set are continuous at `1`. -/
-theorem IsLocallyContinuous.continuousAt_conj (hα : α.IsLocallyContinuous) (g : G) :
-    ContinuousAt (fun h => α (g, h) / α (g * h * g⁻¹, g)) 1 :=
-  ((α.isLocallyContinuous_iff.1 hα).2 g).self_of_nhds
-
 /-- The product neighbourhoods of `1`: tending to `1` there means tending to `1` in both
 coordinates. -/
 private theorem tendsto_comap_equivProd_iff {ι : Type*} {l : Filter ι} {f : ι → α.Extension} :
@@ -154,6 +126,22 @@ private theorem tendsto_comap_equivProd_iff {ι : Type*} {l : Filter ι} {f : ι
       Tendsto (fun i => (f i).left) l (𝓝 1) ∧ Tendsto (fun i => (f i).right) l (𝓝 1) := by
   rw [tendsto_comap_iff, Prod.tendsto_iff]
   simp
+
+/-- The `M`-coordinate tends to `1` along the product neighbourhoods of `1`. -/
+private theorem tendsto_left_comap_equivProd :
+    Tendsto (fun x : α.Extension => x.left) (𝓝ₚ α) (𝓝 1) :=
+  (tendsto_comap_equivProd_iff.1 tendsto_id).1
+
+/-- The `G`-coordinate tends to `1` along the product neighbourhoods of `1`. -/
+private theorem tendsto_right_comap_equivProd :
+    Tendsto (fun x : α.Extension => x.right) (𝓝ₚ α) (𝓝 1) :=
+  (tendsto_comap_equivProd_iff.1 tendsto_id).2
+
+omit [TopologicalSpace M] in
+/-- Continuity of the canonical section at `1`, as convergence to `1`. -/
+private theorem tendsto_canonicalSection_of_continuousAt [TopologicalSpace α.Extension]
+    (h : ContinuousAt α.canonicalSection 1) : Tendsto α.canonicalSection (𝓝 1) (𝓝 1) := by
+  rwa [ContinuousAt, canonicalSection_one] at h
 
 section GroupTopology
 
@@ -168,16 +156,17 @@ private theorem tendsto_mul :
   obtain ⟨hl₂, hr₂⟩ := tendsto_comap_equivProd_iff.1 (tendsto_snd (f := 𝓝ₚ α) (g := 𝓝ₚ α))
   have hα : Tendsto (fun p : α.Extension × α.Extension => α (p.1.right, p.2.right))
       (𝓝ₚ α ×ˢ 𝓝ₚ α) (𝓝 1) := by
-    simpa [apply_one, Function.comp_def] using h₁.tendsto.comp (hr₁.prodMk_nhds hr₂)
+    simpa [Function.comp_def] using h₁.tendsto.comp (hr₁.prodMk_nhds hr₂)
   refine tendsto_comap_equivProd_iff.2 ⟨?_, by simpa using hr₁.mul hr₂⟩
   simpa using (hl₁.mul (hr₁.smul hl₂)).mul hα
 
 include h₁ in
 private theorem tendsto_inv :
     Tendsto (fun x : α.Extension => x⁻¹) (𝓝ₚ α) (𝓝ₚ α) := by
-  obtain ⟨hl, hr⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))
+  have hl := tendsto_left_comap_equivProd (α := α)
+  have hr := tendsto_right_comap_equivProd (α := α)
   have hα : Tendsto (fun x : α.Extension => α (x.right, x.right⁻¹)) (𝓝ₚ α) (𝓝 1) := by
-    simpa [apply_one, Function.comp_def] using
+    simpa [Function.comp_def] using
       h₁.tendsto.comp (hr.prodMk_nhds (by simpa using hr.inv))
   refine tendsto_comap_equivProd_iff.2 ⟨?_, by simpa using hr.inv⟩
   simpa using hr.inv.smul (hl.mul hα).inv
@@ -188,18 +177,20 @@ private theorem tendsto_conj (x₀ : α.Extension) :
   -- write `x₀ = inl a * ⟨1, g⟩` and conjugate by the two factors in turn
   have hinl (a : M) : Tendsto (fun x : α.Extension => inl α a * x * (inl α a)⁻¹)
       (𝓝ₚ α) (𝓝ₚ α) := by
-    obtain ⟨hl, hr⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))
+    have hr := tendsto_right_comap_equivProd (α := α)
     simp only [inl_mul_mul_inv_inl]
     refine tendsto_comap_equivProd_iff.2 ⟨?_, hr⟩
-    simpa using ((tendsto_const_nhds (x := a)).mul hl).mul (hr.smul (tendsto_const_nhds (x := a⁻¹)))
+    simpa using ((tendsto_const_nhds (x := a)).mul tendsto_left_comap_equivProd).mul
+      (hr.smul (tendsto_const_nhds (x := a⁻¹)))
   have hσ (g : G) : Tendsto (fun x : α.Extension =>
       α.canonicalSection g * x * (α.canonicalSection g)⁻¹)
       (𝓝ₚ α) (𝓝ₚ α) := by
-    obtain ⟨hl, hr⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))
+    have hr := tendsto_right_comap_equivProd (α := α)
     simp only [canonicalSection_mul_mul_inv]
     refine tendsto_comap_equivProd_iff.2 ⟨?_, by
       simpa using ((tendsto_const_nhds (x := g)).mul hr).mul (tendsto_const_nhds (x := g⁻¹))⟩
-    simpa using ((tendsto_const_nhds (x := g)).smul hl).mul ((h₂ g).tendsto.comp hr)
+    simpa using ((tendsto_const_nhds (x := g)).smul tendsto_left_comap_equivProd).mul
+      ((h₂ g).tendsto.comp hr)
   convert (hinl x₀.left).comp (hσ x₀.right) using 2 with x
   conv_lhs => rw [← α.inl_mul_canonicalSection x₀]
   simp [mul_assoc]
@@ -267,11 +258,10 @@ theorem continuous_rightHom_locContTopology :
   have := isTopologicalGroup_locContTopology h₁ h₂
   refine continuous_of_continuousAt_one (rightHom α) ?_
   rw [ContinuousAt, nhds_one_locContTopology h₁ h₂, map_one, coe_rightHom]
-  exact (tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))).2
+  exact tendsto_right_comap_equivProd
 
 include h₁ h₂ in
-/-- The copy of `M` in the extension is a closed embedding when `G` is `T1`: its range is the
-kernel of the continuous projection to `G`. -/
+/-- The copy of `M` in the extension is a closed embedding when `G` is `T1`. -/
 theorem isClosedEmbedding_inl_locContTopology [T1Space G] :
     @IsClosedEmbedding M α.Extension _ α.locContTopology (inl α) := by
   let _ := α.locContTopology
@@ -332,8 +322,7 @@ theorem eq_locContTopology_iff {t : TopologicalSpace α.Extension}
   refine IsTopologicalGroup.ext ht (isTopologicalGroup_locContTopology h₁ h₂) ?_
   rw [nhds_one_locContTopology h₁ h₂]
   let _ := t
-  have hσ' := hσ.tendsto
-  rw [canonicalSection_one] at hσ'
+  have hσ' := tendsto_canonicalSection_of_continuousAt hσ
   refine le_antisymm ?_ ?_
   · -- `x.left` is read off `inl x.left = x * ⟨1, x.right⟩⁻¹`, through the embedding of `M`
     have hr : Tendsto (fun x : α.Extension => x.right) (𝓝 1) (𝓝 1) := by
@@ -348,8 +337,8 @@ theorem eq_locContTopology_iff {t : TopologicalSpace α.Extension}
       simpa using (tendsto_id (x := 𝓝 (1 : α.Extension))).mul (hσ'.comp hr).inv
     exact tendsto_comap_equivProd_iff.2 ⟨hinl.tendsto_nhds_iff.2 hl, hr⟩
   · -- every element is `inl x.left * ⟨1, x.right⟩`
-    obtain ⟨hl, hr⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))
-    have h := ((hinl.continuous.tendsto 1).comp hl).mul (hσ'.comp hr)
+    have h := ((hinl.continuous.tendsto 1).comp (tendsto_left_comap_equivProd (α := α))).mul
+      (hσ'.comp (tendsto_right_comap_equivProd (α := α)))
     simp only [map_one, one_mul, Function.comp_def, inl_mul_canonicalSection] at h
     exact h
 
@@ -360,8 +349,7 @@ section LocallyContinuous
 variable [IsTopologicalGroup G] [IsTopologicalGroup M] [ContinuousSMul G M]
 
 /-- **The canonical section is continuous near the identity.** For a locally continuous factor set,
-the section `g ↦ ⟨1, g⟩` of the extension is continuous at every point of a neighbourhood of `1`:
-near `g`, it is `⟨1, g * h⟩ = inl (α (g, h))⁻¹ * ⟨1, g⟩ * ⟨1, h⟩` with `h` near `1`. -/
+the section `g ↦ ⟨1, g⟩` of the extension is continuous at every point of a neighbourhood of `1`. -/
 theorem eventually_continuousAt_canonicalSection_locContTopology (hα : α.IsLocallyContinuous) :
     ∀ᶠ g in 𝓝 1, @ContinuousAt G α.Extension _ α.locContTopology α.canonicalSection g := by
   let _ := α.locContTopology
@@ -377,8 +365,7 @@ theorem eventually_continuousAt_canonicalSection_locContTopology (hα : α.IsLoc
     simpa using (tendsto_const_nhds (x := g⁻¹)).mul (tendsto_id (x := 𝓝 g))
   have hα' : Tendsto (fun g' => α (g, g⁻¹ * g')) (𝓝 g) (𝓝 1) := by
     simpa [Function.comp_def] using hg.tendsto.comp ((tendsto_const_nhds (x := g)).prodMk_nhds hk)
-  have hσ' := hσ.tendsto
-  rw [canonicalSection_one] at hσ'
+  have hσ' := tendsto_canonicalSection_of_continuousAt hσ
   have h := (((hinl.tendsto 1).comp hα').inv.mul
     (tendsto_const_nhds (x := α.canonicalSection g))).mul (hσ'.comp hk)
   have hsplit (g' : G) : α.canonicalSection g' =
@@ -406,7 +393,38 @@ section Rescale
 variable [IsTopologicalGroup G] [IsTopologicalGroup M] [ContinuousSMul G M] {β : FactorSet G M}
   (hα₁ : ContinuousAt α 1)
   (hα₂ : ∀ g : G, ContinuousAt (fun h => α (g, h) / α (g * h * g⁻¹, g)) 1)
-  (hβ₁ : ContinuousAt β 1)
+
+include hα₁ hα₂ in
+/-- A factor set differing from `α` by the coboundary of a function continuous at `1` is, like
+`α`, continuous at `(1, 1)` with conjugation functions continuous at `1`. -/
+private theorem continuousAt_of_rescale (x : G → M)
+    (hx : ∀ g h : G, α (g, h) * x (g * h) = β (g, h) * (g • x h * x g))
+    (hx₁ : ContinuousAt x 1) :
+    ContinuousAt β 1 ∧ ∀ g : G, ContinuousAt (fun h => β (g, h) / β (g * h * g⁻¹, g)) 1 := by
+  have hβ (g h : G) : β (g, h) = α (g, h) * x (g * h) / (g • x h * x g) :=
+    eq_div_of_mul_eq' (hx g h).symm
+  refine ⟨?_, fun g => ?_⟩
+  · rw [show ⇑β = fun p : G × G => α p * x (p.1 * p.2) / (p.1 • x p.2 * x p.1) from
+      funext fun p => hβ p.1 p.2]
+    exact (hα₁.mul (hx₁.comp_of_eq continuous_mul.continuousAt (mul_one 1))).div'
+      ((continuousAt_fst.smul (hx₁.comp_of_eq (f := Prod.snd) continuousAt_snd rfl)).mul
+        (hx₁.comp_of_eq (f := Prod.fst) continuousAt_fst rfl))
+  · have e : (fun h => β (g, h) / β (g * h * g⁻¹, g)) = fun h =>
+        α (g, h) / α (g * h * g⁻¹, g) * ((g * h * g⁻¹) • x g * x (g * h * g⁻¹)) /
+          (g • x h * x g) := by
+      funext h
+      rw [hβ, hβ, inv_mul_cancel_right]
+      generalize g • x h * x g = b, (g * h * g⁻¹) • x g * x (g * h * g⁻¹) = c,
+        α (g, h) = a, α (g * h * g⁻¹, g) = a', x (g * h) = y
+      rw [div_div_div_eq, div_mul_eq_mul_div, div_div, div_eq_div_iff_mul_eq_mul]
+      ac_rfl
+    have hconj := (IsTopologicalGroup.continuous_conj g).continuousAt (x := 1)
+    rw [e]
+    exact ((hα₂ g).mul (((hconj.smul continuousAt_const).mul
+      (hx₁.comp_of_eq hconj (by simp))))).div'
+      ((continuousAt_const.smul hx₁).mul continuousAt_const)
+
+variable (hβ₁ : ContinuousAt β 1)
   (hβ₂ : ∀ g : G, ContinuousAt (fun h => β (g, h) / β (g * h * g⁻¹, g)) 1)
 
 include hα₁ hα₂ hβ₁ hβ₂ in
@@ -424,44 +442,46 @@ private theorem continuous_locContTopology_of_tendsto (f : α.Extension →* β.
   rw [ContinuousAt, map_one, nhds_one_locContTopology hα₁ hα₂, nhds_one_locContTopology hβ₁ hβ₂]
   exact tendsto_comap_equivProd_iff.2 ⟨hl, hr⟩
 
-include hα₁ hα₂ hβ₁ hβ₂ in
+omit hβ₁ hβ₂
+
+include hα₁ hα₂ in
 /-- **Rescaling by a function continuous at the identity is a homeomorphism.** When `α` and `β`
 differ by the coboundary of `x`, the equivalence `⟨a, g⟩ ↦ ⟨a * x g, g⟩` of their extensions is a
 homeomorphism for `TauCeti.FactorSet.locContTopology` as soon as `x` is continuous at `1`. -/
-theorem isHomeomorph_rescaleEquiv (x : G → M)
+theorem isHomeomorph_rescaleEquiv_locContTopology (x : G → M)
     (hx : ∀ g h : G, α (g, h) * x (g * h) = β (g, h) * (g • x h * x g))
     (hx₁ : ContinuousAt x 1) :
     @IsHomeomorph α.Extension β.Extension α.locContTopology β.locContTopology
       (rescaleEquiv α β x hx) := by
   let _ := α.locContTopology
   let _ := β.locContTopology
+  obtain ⟨hβ₁, hβ₂⟩ := continuousAt_of_rescale hα₁ hα₂ x hx hx₁
   have hxt : Tendsto x (𝓝 1) (𝓝 1) := by simpa [rescale_one α β x hx] using hx₁.tendsto
   let f : α.Extension ≃* β.Extension := rescaleEquiv α β x hx
-  obtain ⟨hl, hr⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ α))
-  obtain ⟨hl', hr'⟩ := tendsto_comap_equivProd_iff.1 (tendsto_id (x := 𝓝ₚ β))
+  have hr := tendsto_right_comap_equivProd (α := α)
+  have hr' := tendsto_right_comap_equivProd (α := β)
   have hf := continuous_locContTopology_of_tendsto hα₁ hα₂ hβ₁ hβ₂ f.toMonoidHom
-    (by simpa [f] using hl.mul (hxt.comp hr)) (by simpa [f] using hr)
+    (by simpa [f] using tendsto_left_comap_equivProd.mul (hxt.comp hr)) (by simpa [f] using hr)
   have hf' := continuous_locContTopology_of_tendsto hβ₁ hβ₂ hα₁ hα₂ f.symm.toMonoidHom
-    (by simpa [f] using hl'.mul (hxt.comp hr').inv) (by simpa [f] using hr')
+    (by simpa [f] using tendsto_left_comap_equivProd.mul (hxt.comp hr').inv)
+    (by simpa [f] using hr')
   exact (Homeomorph.mk f.toEquiv hf hf').isHomeomorph
 
 end Rescale
 
 /-- **Locally continuous factor sets with the same class build homeomorphic extensions.** If two
-locally continuous factor sets have the same class in `H²_lc(G, M)`, an equivalence of their
-extensions is a homeomorphism for `TauCeti.FactorSet.locContTopology`. -/
-theorem exists_isHomeomorph_of_locContCohomologyClass_eq [IsTopologicalGroup G]
-    [IsTopologicalGroup M] [ContinuousSMul G M] {α β : FactorSet G M} (hα : α.IsLocallyContinuous)
-    (hβ : β.IsLocallyContinuous)
+locally continuous factor sets have the same class in `H²_lc(G, M)`, there is an equivalence of
+their extensions that is a homeomorphism for `TauCeti.FactorSet.locContTopology`. -/
+theorem exists_equiv_isHomeomorph_locContTopology_of_locContCohomologyClass_eq
+    [IsTopologicalGroup G] [IsTopologicalGroup M] [ContinuousSMul G M] {α β : FactorSet G M}
+    (hα : α.IsLocallyContinuous) (hβ : β.IsLocallyContinuous)
     (h : α.locContCohomologyClass hα = β.locContCohomologyClass hβ) :
     ∃ f : α.groupExtension.Equiv β.groupExtension,
       @IsHomeomorph α.Extension β.Extension α.locContTopology β.locContTopology f := by
   obtain ⟨x, hxc, hx⟩ := (locContCohomologyClass_eq_iff α β hα hβ).1 h
-  have hx' (g h : G) : α (g, h) * x (g * h) = β (g, h) * (g • x h * x g) := by
-    rw [← eq_div_iff_mul_eq'.1 (hx g h), div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_cancel,
-      mul_comm]
-  exact ⟨rescaleEquiv α β x hx', isHomeomorph_rescaleEquiv hα.continuousAt_one hα.continuousAt_conj
-    hβ.continuousAt_one hβ.continuousAt_conj x hx' hxc.self_of_nhds⟩
+  have hx' (g h : G) := (smul_div_mul_eq_div_iff α β).1 (hx g h)
+  exact ⟨rescaleEquiv α β x hx', isHomeomorph_rescaleEquiv_locContTopology hα.continuousAt_one
+    hα.continuousAt_conj x hx' hxc.self_of_nhds⟩
 
 end FactorSet
 
@@ -474,10 +494,38 @@ variable {G : Type u} {M : Type v} {E : Type*} [Group G] [CommGroup M] [MulDistr
   [IsTopologicalGroup E] {S : _root_.GroupExtension M E G} (σ : S.Section) (hσ : σ 1 = 1)
   (hact : S.InducesAction)
 
-/-- **The factor set of a section continuous near the identity is locally continuous**, when the
-copy of `M` is embedded: `α (g, h)` is read off `σ g * σ h * (σ (g * h))⁻¹` through the embedding,
-and the conjugation function `h ↦ α (g, h) / α (g * h * g⁻¹, g)` off
-`σ g * σ h * (σ g)⁻¹ * (σ (g * h * g⁻¹))⁻¹`. -/
+/-- When the copy of `M` is embedded, the factor set of a section is continuous at `(g, h)` as soon
+as the section is continuous at `g`, at `h` and at `g * h`. -/
+theorem continuousAt_factorSet (hinl : IsEmbedding S.inl) {p : G × G} (h₁ : ContinuousAt σ p.1)
+    (h₂ : ContinuousAt σ p.2) (h₃ : ContinuousAt σ (p.1 * p.2)) :
+    ContinuousAt (factorSet σ hσ hact) p := by
+  have e : ⇑S.inl ∘ ⇑(factorSet σ hσ hact) = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
+    funext fun p => inl_factorSet σ hσ hact p.1 p.2
+  rw [hinl.isInducing.continuousAt_iff, e]
+  exact ((h₁.comp continuousAt_fst).mul (h₂.comp continuousAt_snd)).mul
+    (h₃.comp (f := fun p : G × G => p.1 * p.2) continuous_mul.continuousAt).inv
+
+/-- When the copy of `M` is embedded, the conjugation function
+`k ↦ α (g, k) / α (g * k * g⁻¹, g)` of the factor set `α` of a section is continuous at `k` as soon
+as the section is continuous at `k` and at `g * k * g⁻¹`. -/
+theorem continuousAt_factorSet_conj (hinl : IsEmbedding S.inl) (g : G) {k : G}
+    (h₁ : ContinuousAt σ k) (h₂ : ContinuousAt σ (g * k * g⁻¹)) :
+    ContinuousAt (fun k => factorSet σ hσ hact (g, k) / factorSet σ hσ hact (g * k * g⁻¹, g))
+      k := by
+  have e : ⇑S.inl ∘ (fun k => factorSet σ hσ hact (g, k) / factorSet σ hσ hact (g * k * g⁻¹, g)) =
+      fun k => σ g * σ k * (σ g)⁻¹ * (σ (g * k * g⁻¹))⁻¹ := by
+    funext k
+    simp only [Function.comp_apply, map_div, inl_factorSet,
+      inv_mul_cancel_right]
+    simp only [div_eq_mul_inv]
+    group
+  rw [hinl.isInducing.continuousAt_iff, e]
+  exact ((continuousAt_const.mul h₁).mul continuousAt_const).mul
+    (h₂.comp (f := fun k => g * k * g⁻¹) (IsTopologicalGroup.continuous_conj g).continuousAt).inv
+
+/-- **The factor set of a section continuous near the identity is locally continuous.** If the copy
+of `M` is embedded and `σ` is a normalized section, continuous at every point of a neighbourhood of
+`1`, inducing the given action of `G` on `M`, then the factor set of `σ` is locally continuous. -/
 theorem isLocallyContinuous_factorSet (hinl : IsEmbedding S.inl)
     (hσc : ∀ᶠ g in 𝓝 1, ContinuousAt σ g) : (factorSet σ hσ hact).IsLocallyContinuous := by
   rw [FactorSet.isLocallyContinuous_iff]
@@ -486,36 +534,25 @@ theorem isLocallyContinuous_factorSet (hinl : IsEmbedding S.inl)
       simpa using continuous_mul.tendsto (1 : G × G)
     filter_upwards [(continuous_fst.tendsto (1 : G × G)).eventually hσc,
       (continuous_snd.tendsto (1 : G × G)).eventually hσc, hmul.eventually hσc] with p h₁ h₂ h₃
-    have e : ⇑S.inl ∘ ⇑(factorSet σ hσ hact) = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
-      funext fun p => inl_factorSet σ hσ hact p.1 p.2
-    rw [hinl.isInducing.continuousAt_iff, e]
-    exact ((h₁.comp continuousAt_fst).mul (h₂.comp continuousAt_snd)).mul
-      (h₃.comp (f := fun p : G × G => p.1 * p.2) continuous_mul.continuousAt).inv
+    exact continuousAt_factorSet σ hσ hact hinl h₁ h₂ h₃
   · intro g
     have hconj : Tendsto (fun k : G => g * k * g⁻¹) (𝓝 1) (𝓝 1) := by
       simpa using (IsTopologicalGroup.continuous_conj g).tendsto 1
     filter_upwards [hσc, hconj.eventually hσc] with k h₁ h₂
-    have e : ⇑S.inl ∘ (fun k => factorSet σ hσ hact (g, k) / factorSet σ hσ hact (g * k * g⁻¹, g)) =
-        fun k => σ g * σ k * (σ g)⁻¹ * (σ (g * k * g⁻¹))⁻¹ := by
-      funext k
-      rw [Function.comp_apply, map_div, inl_factorSet, inl_factorSet, inv_mul_cancel_right]
-      simp only [div_eq_mul_inv, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
-    rw [hinl.isInducing.continuousAt_iff, e]
-    exact ((continuousAt_const.mul h₁).mul continuousAt_const).mul
-      (h₂.comp (f := fun k => g * k * g⁻¹) (IsTopologicalGroup.continuous_conj g).continuousAt).inv
+    exact continuousAt_factorSet_conj σ hσ hact hinl g h₁ h₂
 
-/-- **Every topological extension with a section continuous near the identity is the extension of
+/-- **Every topological extension with a section continuous at the identity is the extension of
 its factor set.** Let `1 → M → E → G → 1` be an extension of topological groups whose copy of `M`
 is embedded, whose projection is continuous, and whose conjugation action on `M` is the given one,
-and let `σ` be a normalized section continuous near `1`. Then the comparison
+and let `σ` be a normalized section continuous at `1`. Then the comparison
 `⟨a, g⟩ ↦ inl a * σ g` is a homeomorphism from the twisted product of the factor set of `σ`,
 carrying `TauCeti.FactorSet.locContTopology`, onto `E`. -/
-theorem isHomeomorph_factorSetToGroupExtensionEquiv [IsTopologicalGroup M] [ContinuousSMul G M]
-    (hinl : IsEmbedding S.inl) (hright : Continuous S.rightHom)
-    (hσc : ∀ᶠ g in 𝓝 1, ContinuousAt σ g) :
+theorem isHomeomorph_factorSetToGroupExtensionEquiv_locContTopology [IsTopologicalGroup M]
+    [ContinuousSMul G M] (hinl : IsEmbedding S.inl) (hright : Continuous S.rightHom)
+    (hσ₁ : ContinuousAt σ 1) :
     @IsHomeomorph _ E (factorSet σ hσ hact).locContTopology _
       (factorSetToGroupExtensionEquiv σ hσ hact) := by
-  have hα := isLocallyContinuous_factorSet σ hσ hact hinl hσc
+  have hσ₁' : ∀ g : G, ContinuousAt σ (g * 1 * g⁻¹) := fun g => by simpa using hσ₁
   set f := factorSetToGroupExtensionEquiv σ hσ hact
   -- the topology transported from `E` satisfies the characterization of `locContTopology`
   let t : TopologicalSpace (factorSet σ hσ hact).Extension := TopologicalSpace.induced f ‹_›
@@ -531,9 +568,11 @@ theorem isHomeomorph_factorSetToGroupExtensionEquiv [IsTopologicalGroup M] [Cont
     funext g
     simp [f]
   have heq : t = (factorSet σ hσ hact).locContTopology :=
-    (FactorSet.eq_locContTopology_iff hα.continuousAt_one hα.continuousAt_conj ht).2
+    (FactorSet.eq_locContTopology_iff
+      (continuousAt_factorSet σ hσ hact hinl hσ₁ hσ₁ (by simpa using hσ₁))
+      (fun g => continuousAt_factorSet_conj σ hσ hact hinl g hσ₁ (hσ₁' g)) ht).2
       ⟨hind.of_comp_iff.1 (hinl' ▸ hinl.isInducing), hright' ▸ hright.comp hind.continuous,
-        hind.continuousAt_iff.2 (hσ' ▸ hσc.self_of_nhds)⟩
+        hind.continuousAt_iff.2 (hσ' ▸ hσ₁)⟩
   rw [← heq]
   exact isHomeomorph_iff_isEmbedding_surjective.2 ⟨⟨hind, f.injective⟩, f.surjective⟩
 

@@ -75,6 +75,16 @@ theorem isLocallyContinuous_iff (α : FactorSet G M) :
       ∀ g : G, ∀ᶠ h in 𝓝 1, ContinuousAt (fun k => α (g, k) / α (g * k * g⁻¹, g)) h :=
   Iff.rfl
 
+/-- A locally continuous factor set is continuous at `(1, 1)`. -/
+theorem IsLocallyContinuous.continuousAt_one {α : FactorSet G M} (hα : α.IsLocallyContinuous) :
+    ContinuousAt α 1 :=
+  hα.1.self_of_nhds
+
+/-- The conjugation functions of a locally continuous factor set are continuous at `1`. -/
+theorem IsLocallyContinuous.continuousAt_conj {α : FactorSet G M} (hα : α.IsLocallyContinuous)
+    (g : G) : ContinuousAt (fun h => α (g, h) / α (g * h * g⁻¹, g)) 1 :=
+  (hα.2 g).self_of_nhds
+
 variable [IsTopologicalGroup M]
 
 /-- **Local continuity of a factor set is membership of the locally continuous complex.** Read
