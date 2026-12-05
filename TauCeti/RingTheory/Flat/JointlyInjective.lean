@@ -92,11 +92,18 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     (fun i ↦ ((f i).baseChange B).toAddMonoidHom)
     (fun x hx ↦ LinearMap.pi_baseChange_injective_of_flat f hinj (by
       rw [map_zero]
-      exact funext hx))
+      exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i))
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    simp [TensorProduct.liftAux_tmul, hφ]
+    have hT : (Module.End.baseChangeHom R₀ B T (Algebra.lsmul R₀ R₀ T a)) (b ⊗ₜ[R₀] t) =
+        b ⊗ₜ[R₀] (a • t) :=
+      LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ T a) b t
+    have hS : (Module.End.baseChangeHom R₀ B (S i) (Algebra.lsmul R₀ R₀ (S i) (φ a)))
+        (b ⊗ₜ[R₀] f i t) = b ⊗ₜ[R₀] (φ a • f i t) :=
+      LinearMap.baseChange_tmul (Algebra.lsmul R₀ R₀ (S i) (φ a)) b (f i t)
+    simp only [LinearMap.toAddMonoidHom_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, LinearMap.baseChange_tmul, hT, hS, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
@@ -114,7 +121,7 @@ theorem LinearMap.baseChange_jointly_injective_of_flat (f : ∀ i : κ, T →ₗ
     (hinj : ∀ x : T, (∀ i, f i x = 0) → x = 0)
     {x : B ⊗[R₀] T} (hx : ∀ i : κ, (f i).baseChange B x = 0) : x = 0 :=
   LinearMap.pi_baseChange_injective_of_flat f
-    ((injective_iff_map_eq_zero _).mpr fun t ht ↦ hinj t fun i ↦ congrFun ht i)
-    (by rw [map_zero]; exact funext hx)
+    ((injective_iff_map_eq_zero _).mpr fun t ht ↦ hinj t fun i ↦ by simpa using congrFun ht i)
+    (by rw [map_zero]; exact funext fun i ↦ by simpa [LinearMap.pi_apply] using hx i)
 
 end FlatBaseChangeRing
