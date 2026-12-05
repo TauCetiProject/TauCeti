@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
+public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.CategoryTheory.Abelian.Injective.Extend
 
 /-!
@@ -193,9 +194,7 @@ private lemma rightDerivedFunctorSingleUnit_app_comp_map_ι' (X : C) :
   rw [← F.rightDerivedFunctor.map_comp]
   simp only [Category.assoc, Iso.inv_hom_id_app_assoc, Iso.hom_inv_id_app_assoc]
   rw [← h, Functor.map_comp, Functor.map_comp, Category.assoc]
-  -- `F.mapHomotopyCategory` acts on the class of a morphism of complexes by applying `F`
-  -- termwise, by definition.
-  rfl
+  simp only [mapHomotopyCategory_map]
 
 /-- Through the identification of the K-injective replacement of `X[0]` with the injective
 resolution `I` of `X`, the map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])` is induced
@@ -245,10 +244,9 @@ private lemma homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp (X : C)
       rw [← Functor.map_comp, IsIso.hom_inv_id, Functor.map_id]
     rw [reassoc_of% (F.rightDerivedFunctorSingleUnit_app_comp_map_ι' X),
       rightDerivedFunctorUnith_app]
-    -- The objects `(F.mapHomotopyCategory _).obj ((HomotopyCategory.quotient _ _).obj K)` and
-    -- `(HomotopyCategory.quotient _ _).obj ((F.mapHomologicalComplex _).obj K)` agree by
-    -- definition of `F.mapHomotopyCategory`, which `erw` sees through.
-    erw [Category.assoc, Iso.inv_hom_id_app_assoc, ← Qh.map_comp, hu, Functor.map_id,
+    dsimp only [E, I, Functor.comp_obj, Functor.id_obj,
+      mapHomotopyCategory_obj_quotient_obj] at hu ⊢
+    rw [Category.assoc, Iso.inv_hom_id_app_assoc, ← Qh.map_comp, hu, Functor.map_id,
       Category.comp_id]
   have h := F.rightDerivedFunctorIsoKInjectiveReplacement.hom.naturality
     ((singleFunctorIsoCompQ C 0).hom.app X ≫ (quotientCompQhIso C).inv.app _ ≫
@@ -257,10 +255,12 @@ private lemma homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp (X : C)
   rw [hσ]
   refine ((homologyFunctor D 0).map_comp _ _).symm.trans (congrArg _ ?_)
   rw [← hM, reassoc_of% h]
-  -- `erw` is needed to see `HomotopyCategory` morphisms through its quotient category structure.
+  dsimp only [E, I, Functor.comp_obj, Functor.id_obj, mapHomotopyCategory_obj_quotient_obj]
+  -- Composition in the homotopy quotient requires semireducible transparency to apply
+  -- `Functor.map_comp`; the object identification above uses its explicit computation lemma.
   erw [(F.mapHomotopyCategory _).map_comp, Qh.map_comp]
-  -- The two sides differ only in how the intermediate objects of the homotopy category are
-  -- written (through `Functor.comp`), and agree by definition.
+  -- `injectiveResolutions` and `ComplexShape.Embedding.extendHomotopyFunctor` identify the
+  -- remaining intermediate object with the class of `I.cochainComplex`.
   rfl
 
 /-- Mathlib's canonical map `F(X) ⟶ R⁰F(X)` (`CategoryTheory.Functor.toRightDerivedZero`) is the

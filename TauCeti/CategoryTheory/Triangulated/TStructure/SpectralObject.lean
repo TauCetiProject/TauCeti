@@ -99,6 +99,15 @@ lemma mapHomologicalFunctor_spectralObject_H_obj_mk₁ (X : C) (n : ℤ) {i j : 
   simp only [SpectralObject.mapHomologicalFunctor_H, spectralObject_ω₁, Functor.comp_obj,
     evaluation_obj_obj, ω₁_obj, ComposableArrows.mk₁_obj, ComposableArrows.Mk₁.obj]
 
+/-- On a morphism of intervals, the spectral object of the truncations of `X` under `H`
+is `H.shift n` applied to the corresponding morphism of truncations evaluated at `X`. -/
+lemma mapHomologicalFunctor_spectralObject_H_map (X : C) (n : ℤ)
+    {I J : ComposableArrows EInt 1} (φ : I ⟶ J) :
+    (((t.spectralObject X).mapHomologicalFunctor H).H n).map φ =
+      (H.shift n).map ((t.ω₁.map φ).app X) := by
+  simp only [SpectralObject.mapHomologicalFunctor_H, spectralObject_ω₁, Functor.comp_map,
+    evaluation_obj_map]
+
 /-- The component at `i ≤ j` of the morphism of spectral objects induced by `f : X ⟶ X'` under
 `H` is the value of `H.shift n` on the map `τ_{≥i} τ_{<j} X ⟶ τ_{≥i} τ_{<j} X'` induced by `f`. -/
 lemma mapHomologicalFunctorFunctor_map_spectralObjectFunctor_map_hom_app_mk₁ {X X' : C}
@@ -210,9 +219,7 @@ lemma mapHomologicalFunctor_spectralObject_H_map_twoδ₂Toδ₁_comp_abutmentIs
     (H.shift n).map ((t.truncLTι b).app X) := by
   dsimp only [abutmentMapHomologicalFunctorSpectralObjectIso, eqToIso.hom]
   rw [eqToHom_refl, Category.comp_id]
-  -- The spectral object is by definition `H.shift n` applied to the functor `t.ω₁` of
-  -- truncations, evaluated at `X`.
-  change (H.shift n).map ((t.ω₁.map _).app X) = _
+  rw [mapHomologicalFunctor_spectralObject_H_map]
   congr 1
   simp [ω₁_map]
 

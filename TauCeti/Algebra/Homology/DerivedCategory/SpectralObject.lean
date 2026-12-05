@@ -151,7 +151,7 @@ lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : �
         (homOfLE (Abelian.SpectralObject.coe_le_coe_add_one (0 : ℤ))) (homOfLE bot_le)
         (Subsingleton.elim _ _)) =
       (H.shift n).map ((TStructure.t.truncGEπ 0).app ((TStructure.t.truncLT 1).obj X)) := by
-    change (H.shift n).map ((TStructure.t.ω₁.map _).app X) = _
+    rw [TStructure.t.mapHomologicalFunctor_spectralObject_H_map]
     congr 1
     simp [TStructure.ω₁_map]
   have key := S.H_map_comp_spectralSequencePageXToEInfty_EInftyToAbutment (n, 0) n

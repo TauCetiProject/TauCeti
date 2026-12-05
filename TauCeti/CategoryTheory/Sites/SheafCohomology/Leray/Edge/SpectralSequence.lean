@@ -93,8 +93,12 @@ theorem ofHom_lerayEdge (F : Sheaf K AddCommGrpCat.{v}) (n : ℕ) :
         (isoWhiskerLeft (singleFunctor _ 0)
             (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n) ≪≫
           singleFunctorCompHypercohomologyShiftIso (J := K) n) :=
-    Iso.ext (by rw [leraySpectralObjectCohomologyAbutmentIso_hom,
-      rightDerivedSpectralObjectAbutmentIso_hom]; rfl)
+    Iso.ext (by
+      rw [leraySpectralObjectCohomologyAbutmentIso_hom,
+        rightDerivedSpectralObjectAbutmentIso_hom]
+      -- Evaluate the composite and left-whiskered natural isomorphisms at `F`.
+      simp only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app,
+        Functor.comp_obj])
   rw [h₁, h₂, map_toRightDerivedZero_app_comp_rightDerivedSpectralSequenceSecondPageXIso_inv_comp]
   ext x : 2
   exact lerayEdge_eq_unit_comp adj c F n x
