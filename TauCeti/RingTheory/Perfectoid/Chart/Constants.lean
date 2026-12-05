@@ -51,7 +51,7 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
   evaluation formula, and its injectivity when `A♭` is a domain, `f ≠ 0`, and `(p : A)` is not
   nilpotent.
 * `TauCeti.Perfectoid.Chart.exists_thetaConst_lift`, `thetaConstLift`,
-  `thetaConstLift_comp_apply`, `thetaConstLift_comp`, `eq_thetaConstLift`,
+  `comp_thetaConstLift_apply`, `comp_thetaConstLift`, `eq_thetaConstLift`,
   `thetaConstLift_injective`: existence of the
   range witness when `A♭` is a domain, `f ≠ 0`, `K` is algebraically closed, `L` is a domain, and
   `ι` and `j ∘ θ|_Λ` agree on `ℤ_p` via `ψ : ℤ_[p] →+* K`; the resulting lift `thetaConstLift`
@@ -156,14 +156,14 @@ noncomputable def thetaConstLift : 𝕎 𝔽_[A, p, f] →+* K :=
 
 /-- Pointwise defining property of `thetaConstLift`: `ι (thetaConstLift ι j h c) = j (θ|_Λ c)`. -/
 @[simp]
-theorem thetaConstLift_comp_apply (c : 𝕎 𝔽_[A, p, f]) :
+theorem comp_thetaConstLift_apply (c : 𝕎 𝔽_[A, p, f]) :
     ι (thetaConstLift ι j h c) = j (thetaConst p A f c) :=
-  (j.comp (thetaConst p A f)).codRestrictOfInjective_comp_apply ι ι.injective h c
+  (j.comp (thetaConst p A f)).comp_codRestrictOfInjective_apply ι ι.injective h c
 
 /-- Bundled lifting property of `thetaConstLift`: `ι ∘ thetaConstLift ι j h = j ∘ θ|_Λ`. -/
 @[simp]
-theorem thetaConstLift_comp : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
-  (j.comp (thetaConst p A f)).codRestrictOfInjective_comp ι ι.injective h
+theorem comp_thetaConstLift : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
+  (j.comp (thetaConst p A f)).comp_codRestrictOfInjective ι ι.injective h
 
 /-- Uniqueness of `thetaConstLift`: any ring homomorphism `φ : W(𝔽_[A, p, f]) →+* K` satisfying
 `ι.comp φ = j.comp (thetaConst p A f)` equals `thetaConstLift ι j h`. -/
@@ -201,7 +201,7 @@ theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (h
     rw [thetaConst_apply, ← hsub, WittVector.theta_natural, ← hj, thetaConst_apply]
   have hlift : thetaConstLift ι j h (WittVector.map res c) =
       g (thetaConstLift ι j h c) := ι.injective <| by
-    rw [thetaConstLift_comp_apply, ← hι, thetaConstLift_comp_apply, hnat]
+    rw [comp_thetaConstLift_apply, ← hι, comp_thetaConstLift_apply, hnat]
   rw [hsub, (WittVector.map_injective (p := p) _ Subtype.val_injective).eq_iff, ← hlift,
     (thetaConstLift_injective ι j h hf hp).eq_iff]
 

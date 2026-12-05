@@ -102,7 +102,7 @@ private theorem exists_SpecMap_comp_eq (hι : Set.range ι = {a | ∀ σ ∈ S, 
   rw [← Category.assoc, ← Spec.map_comp]
   congr 2
   ext a
-  exact ψ.hom.codRestrictOfInjective_comp_apply ι ι.injective hmem a
+  exact ψ.hom.comp_codRestrictOfInjective_apply ι ι.injective hmem a
 
 /-- **Points over a fixed field.** Let `ι : F →+* L` be a homomorphism of fields whose image is
 the set of elements of `L` fixed by every `σ ∈ S`. Composition with `Spec.map ι` identifies the

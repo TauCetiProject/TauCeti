@@ -81,7 +81,7 @@ theorem exists_ringHom_lift_away {R B A : Type u} [CommRing R] [CommRing B] [Com
   let ψ : B →+* Localization.AtPrime p :=
     φ.codRestrictOfInjective ι (IsFractionRing.injective _ K) h_mem
   have hψ_apply (b : B) : ι (ψ b) = φ b :=
-    φ.codRestrictOfInjective_comp_apply ι (IsFractionRing.injective _ K) h_mem b
+    φ.comp_codRestrictOfInjective_apply ι (IsFractionRing.injective _ K) h_mem b
   have hψ : ψ.comp f = (algebraMap A (Localization.AtPrime p)).comp g := RingHom.ext fun x ↦
     IsFractionRing.injective _ K <| by
       simpa [ι, κ, hψ_apply, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using
