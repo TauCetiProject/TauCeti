@@ -147,16 +147,6 @@ theorem forall_apply_self_nonpos_iff (hB : B.IsSymm) {a : M} (ha : 0 < B a a) :
     rw [hB.eq a d, hd, sq, zero_mul] at h
     exact nonpos_of_mul_nonpos_right h ha
 
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- The projection `B h h • x - B x h • h` of `x` to `h^⊥` has square
-`B h h * (B h h * B x x - B x h ^ 2)`. -/
-private lemma apply_smul_sub_smul_self (hB : B.IsSymm) (h x : M) :
-    B (B h h • x - B x h • h) (B h h • x - B x h • h) =
-      B h h * (B h h * B x x - B x h ^ 2) := by
-  simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-    hB.eq h x]
-  ring
-
 /-- **The closed positive cone pairs nonnegatively.** Let `B` be symmetric and negative
 semidefinite on `h^⊥ = {d | B d h = 0}`, where `B h h > 0`. If `x` and `y` both have nonnegative
 square and pair nonnegatively with `h`, then `B x y ≥ 0`.
@@ -170,19 +160,23 @@ theorem apply_nonneg_of_apply_self_nonneg (hB : B.IsSymm) {h : M} (hh : 0 < B h 
   -- Project `x` and `y` to `h^⊥` and apply Cauchy–Schwarz there. The squares of the projections
   -- are bounded below by `-B h h * B x h ^ 2` and `-B h h * B y h ^ 2`, which bounds their pairing
   -- `B h h * (B h h * B x y - B x h * B y h)` below by `-B h h * B x h * B y h`.
-  have hperp (z : M) : B (B h h • z - B z h • h) h = 0 := by
-    simp [mul_comm]
+  have hperp (z : M) : B (B h z • h - B h h • z) h = 0 := by
+    simp [hB.eq h z, mul_comm]
   have hcs := apply_sq_le_of_apply_eq_zero hB hneg (hperp x) (hperp y)
-  have hxy : B (B h h • x - B x h • h) (B h h • y - B y h • h) =
-      B h h * (B h h * B x y - B x h * B y h) := by
-    simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-      hB.eq h y]
-    ring
+  have hxy : B (B h x • h - B h h • x) (B h y • h - B h h • y) =
+      B h h * (B h h * B x y - B x h * B y h) := calc
+    _ = -(B h h * B (B h x • h - B h h • x) y) := by
+      rw [map_sub (B (B h x • h - B h h • x)), map_smul, hperp x, smul_zero, zero_sub,
+        map_smul, smul_eq_mul]
+    _ = _ := by
+      simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+        hB.eq h x, hB.eq h y]
+      ring
   have hnx := hneg _ (hperp x)
   have hny := hneg _ (hperp y)
-  rw [apply_smul_sub_smul_self hB h x] at hcs hnx
-  rw [apply_smul_sub_smul_self hB h y] at hcs hny
   rw [hxy] at hcs
+  rw [B.apply_smul_sub_smul_sub_eq h x, hB.eq h x, ← sq] at hcs hnx
+  rw [B.apply_smul_sub_smul_sub_eq h y, hB.eq h y, ← sq] at hcs hny
   -- Cancel the positive factor `B h h ^ 2` and bound the product of the two nonpositive factors.
   have ha : B h h * B x x - B x h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hnx hh
   have hb : B h h * B y y - B y h ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hny hh

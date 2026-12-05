@@ -129,13 +129,14 @@ section Ordered
 variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
   [Module R M] {B : LinearMap.BilinForm R M}
 
-/-- The reflection in a reflective vector `r` subtracts `c • r` from `y`, where `c` is the coroot
-of `r` at `y`, and `c > 0` when `r` has negative square and `B y r < 0`. -/
-private lemma coroot_pos (hB : B.IsSymm) {r : M} (hr : IsReflective B r) (hrr : B r r < 0)
-    {y : M} (hyr : B y r < 0) : 0 < IsReflective.coroot B hr y := by
-  have hc := IsReflective.apply_self_mul_coroot_apply B hr (y := y)
-  rw [← hB.eq y r] at hc
-  nlinarith
+/-- The coroot of a reflective vector `r` of negative square is positive at `y` if `B r y < 0`.
+-/
+theorem _root_.LinearMap.IsReflective.coroot_pos {r : M} (hr : IsReflective B r)
+    (hrr : B r r < 0) {y : M} (hry : B r y < 0) : 0 < IsReflective.coroot B hr y := by
+  have hmul : B r r * IsReflective.coroot B hr y < 0 := by
+    rw [IsReflective.apply_self_mul_coroot_apply]
+    exact mul_neg_of_pos_of_neg zero_lt_two hry
+  exact pos_of_mul_neg_right hmul hrr.le
 
 /-- **Reflections lower the height.** Let `r` be a reflective vector of negative square with
 `B r h > 0`. If `B y r < 0`, the reflection in `r` lowers the height of `y`:
@@ -143,7 +144,7 @@ private lemma coroot_pos (hB : B.IsSymm) {r : M} (hr : IsReflective B r) (hrr : 
 theorem apply_reflection_lt (hB : B.IsSymm) {h r : M} (hr : IsReflective B r) (hrr : B r r < 0)
     (hrh : 0 < B r h) {y : M} (hyr : B y r < 0) :
     B (reflection (IsReflective.coroot_apply_self B hr) y) h < B y h := by
-  have hc := coroot_pos hB hr hrr hyr
+  have hc := hr.coroot_pos hrr (hB.eq y r ▸ hyr)
   simp only [reflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
     smul_eq_mul]
   nlinarith
@@ -157,7 +158,7 @@ theorem apply_reflection_pos (hB : B.IsSymm) {h r : M} (hh : 0 < B h h)
     (hy : 0 ≤ B y y) (hyh : 0 < B y h) (hyr : B y r < 0) :
     0 < B (reflection (IsReflective.coroot_apply_self B hr) y) h := by
   set s := reflection (IsReflective.coroot_apply_self B hr)
-  have hc := coroot_pos hB hr hrr hyr
+  have hc := hr.coroot_pos hrr (hB.eq y r ▸ hyr)
   -- The reflection preserves the square of `y`, and `B y (s y) = B y y - c * B y r > B y y`.
   have hss : B (s y) (s y) = B y y :=
     IsReflective.isOrthogonal_reflection B hr (isSymm_iff.mp hB) y y
