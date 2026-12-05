@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.AddCharacter.FiniteField
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.CharP.Two
 import TauCeti.FieldTheory.Finite.ArtinSchreier
 
@@ -58,10 +59,9 @@ nontrivial character `ψ₀` of `ZMod 2` with values in a domain and any `f : F 
 theorem sum_comp_sq_add_self [Fintype F] (hψ₀ : ψ₀ ≠ 1) (f : F → K) :
     ∑ t : F, f (t ^ 2 + t) = ∑ s : F, (1 + ψ₀ (Algebra.trace (ZMod 2) F s)) * f s := by
   classical
-  rw [← Finset.sum_fiberwise Finset.univ (fun t : F ↦ t ^ 2 + t)]
+  rw [← sum_card_filter_nsmul_eq_sum_comp (fun t _ ↦ Finset.mem_univ (t ^ 2 + t)) f]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [Finset.sum_congr rfl fun t ht ↦ congrArg f (Finset.mem_filter.1 ht).2, Finset.sum_const,
-    nsmul_eq_mul, ← natCard_sq_add_self_eq_one_add_apply_trace hψ₀, Nat.card_eq_fintype_card,
+  rw [nsmul_eq_mul, ← natCard_sq_add_self_eq_one_add_apply_trace hψ₀, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
 
 end TraceCharacter
