@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.Analysis.Complex.ImaginaryInfinity
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 
@@ -42,6 +43,9 @@ Directly, `√t θ(τ)` tends to `G(m, n) / n`; through the functional equation,
 the cusp `n/m`, and the same residue-class splitting there gives `G(-n, m)` divided by the limit
 of the square roots.
 
+The residue-class splitting `TauCeti.jacobiTheta_intCast_div_add` used in this proof is
+available by importing `TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
+
 ## Main definitions
 
 * `TauCeti.thetaGaussSum m n`: the Gauss sum `G(m, n) = ∑_{k < n} e^{-πi k² m / n}`.
@@ -51,8 +55,6 @@ of the square roots.
 * `TauCeti.sum_range_cexp_two_pi_I_sq_div`: Gauss's evaluation of the quadratic Gauss sum.
 * `TauCeti.sum_range_two_mul_cexp_two_pi_I_sq_div_four_mul`: its half for a modulus `4M`, the
   Gauss sum of the discriminant form of the rank-one lattice `⟨2M⟩`.
-* `TauCeti.jacobiTheta_intCast_div_add`: the splitting of `θ(a/N + δ)` into residue classes
-  modulo `N`, for `aN` even.
 * `TauCeti.tendsto_sqrt_mul_jacobiTheta_neg_intCast_div_add_I_mul`: `√t θ(-m/N + it) → G(m, N)/N`
   as `t → 0⁺`, for `mN` even.
 * `TauCeti.thetaGaussSum_reciprocity`: the Landsberg–Schaar reciprocity.
@@ -114,6 +116,17 @@ theorem thetaGaussSum_zero_left (n : ℕ) : thetaGaussSum 0 n = n := by
 @[simp]
 theorem thetaGaussSum_one_right (m : ℤ) : thetaGaussSum m 1 = 1 := by
   simp [thetaGaussSum]
+
+/-- Conjugating a quadratic Gauss sum negates its numerator. -/
+@[simp]
+theorem conj_thetaGaussSum (m : ℤ) (n : ℕ) :
+    conj (thetaGaussSum m n) = thetaGaussSum (-m) n := by
+  simp only [thetaGaussSum, map_sum, ← Complex.exp_conj, map_neg, map_div₀,
+    map_mul, map_pow, conj_ofReal, map_natCast, map_intCast, conj_I, Int.cast_neg]
+  congr 1
+  funext k
+  congr 1
+  ring
 
 /-- `G(-a, N)` as a sum over `Fin N` with the phases `e^{aπi r² / N}` of
 `jacobiTheta_intCast_div_add`. -/
@@ -284,10 +297,10 @@ theorem thetaGaussSum_reciprocity {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hmn : E
     push_cast
     congr 2
     ring
-  have hsqrt (k : ℕ) : (k : ℂ) ^ (-(1 / 2) : ℂ) = (√k : ℂ)⁻¹ := by
-    rw [cpow_neg, ← ofReal_natCast, ← ofReal_sqrt_eq_cpow (Nat.cast_nonneg _)]
   rw [hA] at heq
-  rw [hsqrt, hsqrt, exp_neg]
+  rw [← neg_div, ← ofReal_natCast n, ← ofReal_natCast m,
+    ofReal_cpow_neg_one_half (Nat.cast_nonneg n),
+    ofReal_cpow_neg_one_half (Nat.cast_nonneg m), exp_neg]
   have hsm : (√m : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hmR).ne'
   have hsn : (√n : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hnR).ne'
   field_simp at heq ⊢
@@ -300,8 +313,6 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
   rcases eq_or_ne N 0 with rfl | hN
   · simp
   have h := thetaGaussSum_reciprocity (m := 2) (by decide) (Nat.pos_of_ne_zero hN) (even_two_mul N)
-  have hsqrt (k : ℕ) : (k : ℂ) ^ (-(1 / 2) : ℂ) = (√k : ℂ)⁻¹ := by
-    rw [cpow_neg, ← ofReal_natCast, ← ofReal_sqrt_eq_cpow (Nat.cast_nonneg _)]
   have htwo : thetaGaussSum (-(N : ℤ)) 2 = 1 + I ^ N := by
     simp only [thetaGaussSum, Finset.sum_range_succ, Finset.sum_range_zero]
     simp only [Nat.cast_zero, Nat.cast_one, zero_pow two_ne_zero, one_pow, mul_zero, zero_mul,
@@ -311,8 +322,8 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
     ring
   have hsum : conj (thetaGaussSum (2 : ℤ) N) =
       ∑ r ∈ Finset.range N, cexp (2 * π * I * r ^ 2 / N) := by
-    simp only [thetaGaussSum, Int.cast_ofNat, map_sum, ← Complex.exp_conj, map_neg, map_div₀,
-      map_mul, map_pow, conj_ofReal, map_natCast, map_ofNat, conj_I]
+    rw [conj_thetaGaussSum]
+    simp only [thetaGaussSum, Int.cast_neg, Int.cast_ofNat]
     congr 1
     funext r
     congr 1
@@ -325,10 +336,11 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
       Real.cos_pi_div_four, Real.sin_pi_div_four]
     push_cast
     field_simp
-  rw [hsqrt, hsqrt, htwo] at h
+  simp only [Nat.cast_ofNat] at h
+  rw [← neg_div, ← ofReal_natCast N, ofReal_cpow_neg_one_half (Nat.cast_nonneg N),
+    neg_div, cpow_neg, ofNat_cpow_one_half, htwo] at h
   have hc := congrArg conj h
-  simp only [map_mul, map_inv₀, conj_ofReal, map_add, map_one, map_pow, conj_I,
-    Nat.cast_ofNat] at hc
+  simp only [map_mul, map_inv₀, conj_ofReal, map_add, map_one, map_pow, conj_I] at hc
   rw [hsum, hphase] at hc
   have hsN : (√N : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (Nat.cast_pos.2
     (Nat.pos_of_ne_zero hN))).ne'

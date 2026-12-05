@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Topology.Algebra.Order.Field
 
 /-!
 # Paths to imaginary infinity
