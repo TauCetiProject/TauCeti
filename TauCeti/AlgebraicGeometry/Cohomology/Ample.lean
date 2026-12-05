@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
@@ -18,9 +19,7 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
-import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 
 /-!
 # Serre vanishing for ample line bundles, and a cohomological criterion for ampleness
@@ -149,10 +148,13 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
       exact Set.mem_singleton x)
   -- The section `s ⊗ z` of `A ⊗ M`, of class `(mk L)ⁿ`, has affine nonvanishing locus
   -- `X_s ∩ X_z` containing `x`.
-  let u := Scheme.Modules.tmulRight A.obj z s
+  let e : A.obj ⊗ M.obj ≅ (A ⊗ M).obj :=
+    eqToIso (ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) A M).symm
+  let u := e.hom.app ⊤ (Scheme.Modules.tmulRight A.obj z s)
   have hu : (A ⊗ M).obj.nonvanishingLocus u =
-      A.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus z := by
-    simpa only [ObjectProperty.tensorObj_obj] using Scheme.Modules.nonvanishingLocus_tmulRight s z
+      A.obj.nonvanishingLocus s ⊓ M.obj.nonvanishingLocus z :=
+    (Scheme.Modules.nonvanishingLocus_hom_app e _).trans
+      (Scheme.Modules.nonvanishingLocus_tmulRight s z)
   refine ⟨n, hn, A ⊗ M, ?_, u, hu ▸ ⟨hs, hz⟩, hu ▸ hU.inf_nonvanishingLocus le_top z⟩
   rw [mk_tensorObj, mk_tensorObj, ← inv_mk, mk_objTensorPow, mul_inv_cancel_left]
 

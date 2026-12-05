@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -10,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Noetherian.Nilpotent
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Reduced closed subschemes and radical ideal sheaves
@@ -124,12 +126,9 @@ variable {X : Scheme} [IsNoetherian X]
 theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
   classical
   -- A finite affine cover of the quasi-compact `X`.
-  obtain ⟨s, hs⟩ := ((Opens.isCompactElement_iff _).mpr (by simpa using isCompact_univ) :
-      IsCompactElement (⊤ : X.Opens)).exists_finset_of_le_iSup (fun U : X.affineOpens ↦ U.val)
-    (by rw [iSup_affineOpens_eq_top X])
-  have hs' : (⨆ U : s, (U.val : X.affineOpens).val) = ⊤ := by
-    rw [iSup_subtype]
-    exact top_unique hs
+  obtain ⟨s, _, _, hs⟩ := X.exists_finite_affineOpens_cover (U := ⊤)
+    (by simpa using isCompact_univ)
+  let := Fintype.ofFinite s
   -- On each affine open of the cover the nilradical of the Noetherian ring of sections is
   -- nilpotent.
   have hnil (U : s) : ∃ n : ℕ, (X.nilradical.ideal U.val) ^ n = ⊥ := by
@@ -138,7 +137,8 @@ theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
     -- The ideal of the nilradical over `U` is the radical of the zero ideal of `Γ(X, U)`.
     exact ⟨n, (congrArg (· ^ n) (IdealSheafData.radical_ideal ⊥ U.val)).trans hn⟩
   choose n hn using hnil
-  refine ⟨Finset.univ.sup n, IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) hs' fun U ↦ ?_⟩
+  refine ⟨Finset.univ.sup n,
+    IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩
   rw [← bot_eq_zero, IdealSheafData.ideal_bot, IdealSheafData.ideal_pow, Pi.pow_apply]
   have hone : X.nilradical.ideal U.val ≤ 1 := by rw [Ideal.one_eq_top]; exact le_top
   exact le_bot_iff.mp ((pow_le_pow_right_of_le_one' hone

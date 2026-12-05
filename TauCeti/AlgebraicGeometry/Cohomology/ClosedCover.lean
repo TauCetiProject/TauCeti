@@ -3,21 +3,18 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Ample
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Tensor
-import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
-import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.Filtration
 import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+import TauCeti.AlgebraicGeometry.IdealSheaf.QuotientSequence
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
-import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
-import TauCeti.CategoryTheory.Monoidal.TensorPow.MonoidalFunctor
 
 /-!
 # Ampleness on a finite closed cover
@@ -83,10 +80,12 @@ private theorem eventually_subsingleton_cohomology_tensorPow_tensor_pushforward
   filter_upwards [L'.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hL' (i ≫ f)
     (G ⊗ P')] with n h q hq
   -- `i^* (P ⊗ L^{⊗n}) ≅ i^* P ⊗ (i^* L)^{⊗n}`, since pullback is monoidal.
+  let epow := (Scheme.Modules.pullback i).mapTensorPowIso L.obj n ≪≫
+    eqToIso (congrArg (fun N ↦ TauCeti.tensorPow N n) (InvertibleSheaf.pullback_obj_obj i L).symm)
   let epb : (Scheme.Modules.pullback i).obj (P.obj ⊗ TauCeti.tensorPow L.obj n) ≅
       P' ⊗ TauCeti.tensorPow L'.obj n :=
     (Functor.Monoidal.μIso (Scheme.Modules.pullback i) P.obj (TauCeti.tensorPow L.obj n)).symm ≪≫
-      whiskerLeftIso P' ((Scheme.Modules.pullback i).mapTensorPowIso L.obj n)
+      whiskerLeftIso P' epow
   have h' : Subsingleton (Cohomology (G ⊗ P' ⊗ TauCeti.tensorPow L'.obj n) q) :=
     (subsingleton_cohomology_congr (α_ G P' _) q).mp (h q hq)
   exact (subsingleton_cohomology_congr (β_ _ _) q).mpr
@@ -112,20 +111,15 @@ theorem eventually_subsingleton_cohomology_tensorPow_ideal_of_mul_prod_eq_bot
       ((cohomologyFunctor X q).map_isZero
         ((tensorLeft (P.obj ⊗ TauCeti.tensorPow L.obj n)).map_isZero isZero_sheaf_bot))
   | cons J l ih =>
-    -- The short exact sequence `0 ⟶ I J ⟶ I ⟶ I ⧸ I J ⟶ 0`, whose quotient lives on `V(J)`.
-    let j := (I * J).sheafHomOfLE (mul_le_of_le_one_right' (le_top : J ≤ ⊤))
-    have := I.isIso_unit_app_cokernel_sheafHomOfLE_mul J
-    let G := (Scheme.Modules.pullback J.subschemeι).obj (cokernel j)
-    have : (cokernel j).IsFiniteType := isFiniteType_of_epi (cokernel.π j)
-    filter_upwards [ih (I * J) (by rwa [List.prod_cons, ← mul_assoc] at hl)
+    -- The restriction sequence has quotient the pushforward of `I` restricted to `V(J)`.
+    let G := (Scheme.Modules.pullback J.subschemeι).obj I.sheaf
+    filter_upwards [ih (J * I) (by rwa [List.prod_cons, ← mul_assoc, mul_comm I J] at hl)
         (fun K hK ↦ hL K (List.mem_cons_of_mem _ hK)),
       f.eventually_subsingleton_cohomology_tensorPow_tensor_pushforward J.subschemeι G L P
         (hL J List.mem_cons_self)] with n h₁ h₃ q hq
     have hS := Scheme.Modules.shortExact_map_tensorLeft (P.obj ⊗ TauCeti.tensorPow L.obj n)
-      (TauCeti.cokernelSequence_shortExact j)
-    exact subsingleton_cohomology_X₂ hS q (h₁ q hq) ((subsingleton_cohomology_congr
-      (whiskerLeftIso _ (asIso ((pullbackPushforwardAdjunction J.subschemeι).unit.app
-        (cokernel j)))) q).mpr (h₃ q hq))
+      (J.shortExact_restrictionSequence I)
+    exact subsingleton_cohomology_X₂ hS q (h₁ q hq) (h₃ q hq)
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -144,9 +138,7 @@ theorem isAmple_iff_forall_isAmple_pullback_subschemeι (f : X ⟶ Spec (.of R))
   classical
   refine ⟨fun h i ↦ h.pullback (J i).subschemeι, fun h ↦ ?_⟩
   obtain ⟨L, rfl⟩ := mk_surjective a
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
-  have := hA.compactSpace
-  have : IsNoetherian X := {}
+  have : IsNoetherian X := isNoetherian_of_finiteType f
   have := Fintype.ofFinite ι
   -- A power of the product of the `J i` vanishes, since it vanishes at every point.
   obtain ⟨d, hd⟩ := (∏ i, J i).isNilpotent_of_support_eq_top (by
@@ -178,9 +170,7 @@ theorem isAmple_iff_forall_irreducibleComponents [X.Over (Spec (.of R))] [X.IsPr
       (pullback (vanishingIdeal (⟨C.val, isClosed_of_mem_irreducibleComponents _ C.property⟩ :
         Closeds X)).subschemeι a).IsAmple := by
   obtain ⟨A, hA⟩ := Scheme.IsProjectiveOver.exists_isAmple R X
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
-  have := hA.compactSpace
-  have : IsNoetherian X := {}
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of R))
   have : Finite (irreducibleComponents X) := NoetherianSpace.finite_irreducibleComponents
   refine isAmple_iff_forall_isAmple_pullback_subschemeι (X ↘ Spec (.of R)) hA _ fun x ↦ ?_
   refine ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩, ?_⟩
