@@ -123,6 +123,17 @@ def logCanonicalTopIso :
     logCanonicalIhomIso R X _ ≪≫
       asIso ((pre (C := X.Modules) e.inv).app _) ≪≫ unitIsoSelf (C := X.Modules) _
 
+/-- On underlying sheaves, the empty-boundary comparison is induced by the internal-Hom
+comparison and the unit-ideal identification. -/
+@[simp]
+lemma logCanonicalTopIso_hom_hom :
+    (logCanonicalTopIso R X).hom.hom =
+      (logCanonicalIhomIso R X _).hom ≫
+        (pre (C := X.Modules) (asIso (⊤ : X.IdealSheafData).sheafι :
+          (⊤ : X.IdealSheafData).sheaf ≅ 𝟙_ X.Modules).inv).app _ ≫
+        (unitIsoSelf (C := X.Modules) _).hom :=
+  (rfl)
+
 /-- With empty boundary, pole-clearing evaluation is the boundary inclusion followed by the
 left unitor and the ordinary top-form identification. -/
 @[simp]
@@ -133,9 +144,9 @@ lemma logCanonicalEvaluation_top :
   let D := (FiniteLocallyFreeSheaf.relativeDifferentials R X).det.obj
   let e := logCanonicalTopBoundaryIso X
   let i := logCanonicalIhomIso R X (Scheme.IdealSheafData.isEffectiveCartier_top X)
-  rw [logCanonicalEvaluation_eq_ihom]
+  rw [logCanonicalEvaluation_eq_ihom, logCanonicalTopIso_hom_hom]
   -- The inclusion is defined in `SheafOfModules`; fix its category to `X.Modules` before
-  -- whiskering. This also removes the full-subcategory packaging of the top-form isomorphism.
+  -- whiskering.
   change (⊤ : X.IdealSheafData).sheaf ◁ i.hom ≫ (ihom.ev _).app D =
     e.hom ▷ _ ≫ (λ_ _).hom ≫ i.hom ≫
       (pre (C := X.Modules) e.inv).app D ≫ (unitIsoSelf (C := X.Modules) D).hom
