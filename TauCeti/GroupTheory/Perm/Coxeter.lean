@@ -10,6 +10,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.GroupTheory.Perm.Inversion
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -47,7 +48,7 @@ Iwahori–Hecke algebra is defined.
 * `TauCeti.permCoxeterSystem_simple`: its simple reflections are the adjacent transpositions.
 * `TauCeti.isRightDescent_permCoxeterSystem_iff` and `TauCeti.isLeftDescent_permCoxeterSystem_iff`:
   descents are the reversed adjacent pairs of `σ` and of `σ⁻¹`.
-* `TauCeti.filter_inversion_mul_transposition`: right multiplication by `s i` without a descent
+* `TauCeti.inversions_univ_mul_transposition`: right multiplication by `s i` without a descent
   adds the inversion `(i, i + 1)` and relabels the others by `s i`.
 * `TauCeti.permCoxeterSystem_length_eq_card_inversion`: the Coxeter length is the number of
   inversions.
@@ -275,17 +276,15 @@ theorem isLeftDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin (
 
 /-- Right multiplication by `s i` adds the inversion `(i, i + 1)` to a permutation that keeps the
 letters `i` and `i + 1` in order, and relabels its other inversions by `s i`. -/
-theorem filter_inversion_mul_transposition {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
+theorem inversions_univ_mul_transposition {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
     (h : σ (strand i) < σ (strandSucc i)) :
-    (Finset.univ.filter fun p : Fin n × Fin n =>
-        p.1 < p.2 ∧ (σ * transposition i) p.2 < (σ * transposition i) p.1) =
-      insert (strand i, strandSucc i) ((Finset.univ.filter fun p : Fin n × Fin n =>
-        p.1 < p.2 ∧ σ p.2 < σ p.1).map
-          (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding) := by
+    Finset.univ.inversions ⇑(σ * transposition i) =
+      insert (strand i, strandSucc i) ((Finset.univ.inversions σ).map
+        (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding) := by
   set τ := transposition i
   have hτ : τ.symm = τ := by simp [τ, transposition_eq_swap]
   ext ⟨x, y⟩
-  rw [Finset.mem_insert, Finset.mem_map_equiv, Finset.mem_filter, Finset.mem_filter]
+  rw [Finset.mem_insert, Finset.mem_map_equiv, Finset.mem_inversions, Finset.mem_inversions]
   simp only [Finset.mem_univ, true_and, Prod.mk.injEq, Equiv.prodCongr_symm,
     Equiv.prodCongr_apply, Prod.map_apply, hτ, Equiv.Perm.coe_mul, Function.comp_apply]
   constructor
@@ -306,25 +305,14 @@ theorem filter_inversion_mul_transposition {σ : Equiv.Perm (Fin n)} {i : Fin (n
 
 /-- The pair `(i, i + 1)` is not the relabelling by `s i` of an inversion of a permutation: such a
 pair would come from the pair `(i + 1, i)`, which is not increasing. -/
-theorem strand_pair_notMem_map_filter_inversion (σ : Equiv.Perm (Fin n)) (i : Fin (n - 1)) :
-    (strand i, strandSucc i) ∉ (Finset.univ.filter fun p : Fin n × Fin n =>
-        p.1 < p.2 ∧ σ p.2 < σ p.1).map
-          (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding := by
-  rw [Finset.mem_map_equiv, Finset.mem_filter]
+theorem strand_pair_notMem_map_inversions_univ (σ : Equiv.Perm (Fin n)) (i : Fin (n - 1)) :
+    (strand i, strandSucc i) ∉ (Finset.univ.inversions σ).map
+      (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding := by
+  rw [Finset.mem_map_equiv, Finset.mem_inversions]
   simp only [Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply, symm_transposition,
     transposition_apply_strand, transposition_apply_strandSucc]
-  rintro ⟨-, hlt, -⟩
+  rintro ⟨-, -, hlt, -⟩
   exact lt_asymm hlt (Fin.lt_def.mpr (by simp))
-
-/-- Right multiplication by `s i` adds one inversion to a permutation that keeps the letters `i`
-and `i + 1` in order. -/
-private theorem card_inversions_mul_transposition {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
-    (h : σ (strand i) < σ (strandSucc i)) :
-    (Finset.univ.filter fun p : Fin n × Fin n =>
-        p.1 < p.2 ∧ (σ * transposition i) p.2 < (σ * transposition i) p.1).card =
-      (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2 ∧ σ p.2 < σ p.1).card + 1 := by
-  rw [filter_inversion_mul_transposition h,
-    Finset.card_insert_of_notMem (strand_pair_notMem_map_filter_inversion σ i), Finset.card_map]
 
 /-- **The Coxeter length of a permutation is its number of inversions**, the pairs of letters
 `x < y` with `σ y < σ x`. -/
@@ -347,10 +335,12 @@ theorem permCoxeterSystem_length_eq_card_inversion (σ : Equiv.Perm (Fin n)) :
       rw [CoxeterSystem.IsRightDescent] at hi
       rw [permCoxeterSystem_simple] at this hi
       omega
-    have hcard := card_inversions_mul_transposition (σ := σ * transposition i) (i := i)
-      (by simpa using hdesc)
-    rw [mul_transposition_mul_self] at hcard
-    rw [hcard, ← ih _ hlen]
+    have hcard := Finset.card_inversions_comp_swap_add_one (f := ⇑σ)
+      (Fin.covBy_of_val_add_one_eq (by simp) : strand i ⋖ strandSucc i) (Finset.mem_univ _)
+      (Finset.mem_univ _) hdesc
+    rw [← transposition_eq_swap, ← Equiv.Perm.coe_mul, Finset.inversions_univ,
+      Finset.inversions_univ] at hcard
+    rw [← hcard, ← ih _ hlen]
 
 /-- **The length-parity character of `TauCeti.permCoxeterSystem n` is `Equiv.Perm.sign`.** -/
 theorem lengthPowHom_neg_one_permCoxeterSystem (n : ℕ)

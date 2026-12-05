@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
-import TauCeti.GroupTheory.Perm.LongestElement
 import TauCeti.RingTheory.MvPolynomial.DifferenceLocalization
 import Mathlib.Tactic.LinearCombination
 
@@ -57,20 +56,19 @@ variable (R : Type*) [CommRing R] {n : ℕ}
 /-- The product of the positive roots inverted by `w`: one factor `X (w b) - X (w a)` for each
 inversion `a < b`, `w b < w a`. -/
 private def invertedRootProduct (w : Equiv.Perm (Fin n)) : MvPolynomial (Fin n) R :=
-  ∏ p ∈ univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ w p.2 < w p.1),
-    (X (w p.2) - X (w p.1))
+  ∏ p ∈ univ.inversions w, (X (w p.2) - X (w p.1))
 
 /-- Right multiplication by a simple transposition without a descent adds one root factor. -/
 private theorem invertedRootProduct_mul_transposition {w : Equiv.Perm (Fin n)} {r : Fin (n - 1)}
     (h : w (strand r) < w (strandSucc r)) :
     invertedRootProduct R (w * transposition r) =
       (X (w (strand r)) - X (w (strandSucc r))) * invertedRootProduct R w := by
-  rw [invertedRootProduct, filter_inversion_mul_transposition h,
-    prod_insert (strand_pair_notMem_map_filter_inversion w r), prod_map]
+  rw [invertedRootProduct, inversions_univ_mul_transposition h,
+    prod_insert (strand_pair_notMem_map_inversions_univ w r), prod_map]
   simp [invertedRootProduct, transposition_eq_swap, Equiv.swap_apply_self]
 
 private theorem invertedRootProduct_one : invertedRootProduct R (1 : Equiv.Perm (Fin n)) = 1 := by
-  rw [invertedRootProduct, filter_false_of_mem fun p _ h ↦ lt_asymm h.1 h.2, prod_empty]
+  rw [invertedRootProduct, Equiv.Perm.coe_one, inversions_id, prod_empty]
 
 /-- For the longest permutation, the root product is the descending-staircase alternant, that is
 the Vandermonde product `∏_(i < j) (X i - X j)`. -/
@@ -80,7 +78,7 @@ private theorem invertedRootProduct_revPerm :
   have hU : (univ.filter fun p : Fin n × Fin n => p.1 < p.2 ∧ p.2.rev < p.1.rev) =
       univ.filter fun p : Fin n × Fin n => p.1 < p.2 :=
     filter_congr fun p _ ↦ by simp
-  rw [invertedRootProduct, alternant_rev_fin_val_eq_vandermonde]
+  rw [invertedRootProduct, inversions_univ, alternant_rev_fin_val_eq_vandermonde]
   simp only [Fin.revPerm_apply]
   rw [hU, ← prod_finset_product' (univ.filter fun q : Fin n × Fin n => q.1 < q.2) univ Ioi
     (by simp)]
