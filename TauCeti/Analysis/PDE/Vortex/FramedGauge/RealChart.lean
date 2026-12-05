@@ -31,7 +31,9 @@ coordinates the vortex equation is a real-analytic map between real Hilbert spac
 `x_m + continuousRepField u` of `A_m^s` (`SobolevFieldSpace.ofRealSubRef`). This inverts the
 real coordinates `SobolevFieldSpace.realSubRef`, and both maps are continuous, so they form a
 homeomorphism `SobolevFieldSpace.realSubRefHomeomorph`. Above the threshold `s > n + 1`
-every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`). The section of a
+every field of `A_m^s` is moreover a `Cⁿ` map (`SobolevFieldSpace.contDiff`), and the derivatives
+of order at most `n` of `continuousRepField u` are bounded by a constant times `‖u‖`
+(`exists_norm_iteratedFDeriv_continuousRepField_apply_le`). The section of a
 field is the reference section `α_m` plus a continuous real-linear function of its real coordinates
 with values in the bounded continuous functions (`SobolevFieldSpace.sectionBCF`), so it is
 Lipschitz in the real coordinates, uniformly on the plane
@@ -58,7 +60,8 @@ the threshold for `C¹` fields, and this file shows:
   (`realSobolevEquation_realSubRef_eq_zero_iff`);
 * the gauge-fixing row `sobolevGaugeAdjoint` also maps real coordinates to real values
   (`sobolevGaugeAdjoint_mem_realSubmodule`), with restriction
-  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`;
+  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`, real-analytic in `u`
+  (`contDiff_realSobolevGaugeAdjoint`);
 * at the real coordinates of a field `x`, the continuous representatives of the real gauge-fixing
   row and of the real linearized equation applied to `v` are `d₀*` and `d₁` at `x` of the field
   `continuousRepField v` of continuous representatives of `v`
@@ -131,6 +134,20 @@ theorem contDiff_continuousRepField {n : ℕ} (hs : n + 1 < s) {h : 0 ≤ s}
   exact contDiff_piLp' (p := 2) fun j ↦ by
     simpa only [continuousRepField_apply] using
       contDiff_continuousRep (finrank_real_complex_add_two_mul_lt_two_mul hs) (u j)
+
+/-- **The quantitative Sobolev embedding of real coordinates into `Cᵏ`.** Above the threshold
+`s > k + 1` there is a constant `C` such that the derivatives of order at most `k` of every
+coordinate of the field of continuous representatives of `u ∈ (H^s_ℝ)⁴` are bounded by
+`C ‖u‖`. -/
+theorem exists_norm_iteratedFDeriv_continuousRepField_apply_le {k : ℕ} (hs : k + 1 < s)
+    {h : 0 ≤ s} :
+    ∃ C, 0 ≤ C ∧ ∀ (u : Fin 4 → realSubmodule ℂ h) (i : Fin 4) (l : ℕ), l ≤ k → ∀ z,
+      ‖iteratedFDeriv ℝ l (fun z ↦ continuousRepField u z i) z‖ ≤ C * ‖u‖ := by
+  obtain ⟨C, hC, hbound⟩ := exists_norm_iteratedFDeriv_continuousRep_le (h := h)
+    (finrank_real_complex_add_two_mul_lt_two_mul hs)
+  refine ⟨C, hC, fun u i l hl z ↦ ?_⟩
+  simp only [continuousRepField_apply]
+  exact (hbound (u i) l hl z).trans (by gcongr; exact norm_le_pi_norm u i)
 
 /-- For `s > 1`, real coordinates are determined by their field of continuous representatives. -/
 theorem continuousRepField_injective (hs : 1 < s) {h : 0 ≤ s} :
@@ -640,5 +657,27 @@ theorem realSobolevEquation_realSubRef_eq_zero_iff (hk : 2 ≤ k)
   · intro h0
     funext i
     exact Subtype.ext (by simpa using congrFun h0 i)
+
+/-- **The real gauge-fixing row depends analytically on the field.** For `k ≥ 2`, as a map from
+the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → H^k_ℝ`, `realSobolevGaugeAdjoint f m hk` is real-analytic. -/
+theorem contDiff_realSobolevGaugeAdjoint (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevGaugeAdjoint f m hk) := by
+  -- On real coordinates, the real gauge-fixing row is the real part of the complexified one.
+  have h : realSobolevGaugeAdjoint f m hk = fun u ↦ (realPartCLM ℂ k.cast_nonneg).comp
+      (((sobolevGaugeAdjoint f m (one_le_two.trans hk) (coordInclusion ℂ _ u)).restrictScalars
+        ℝ).comp (coordInclusion ℂ _)) := by
+    ext u v : 2
+    rw [← realPartCLM_coe (realSobolevGaugeAdjoint f m hk u v), coe_realSobolevGaugeAdjoint_apply]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      coe_coordInclusion]
+  have hG : ContDiff ℝ ω fun y : Fin 4 → H^{(k : ℝ) + 1}(ℂ) ↦
+      (sobolevGaugeAdjoint f m (one_le_two.trans hk) y).restrictScalars ℝ := by
+    have h' := (ContinuousLinearMap.restrictScalarsL ℂ (Fin 4 → H^{(k : ℝ) + 1}(ℂ))
+      H^{(k : ℝ)}(ℂ) ℝ ℝ).contDiff.comp
+        ((contDiff_sobolevGaugeAdjoint (f := f) (m := m) (one_le_two.trans hk)).restrict_scalars ℝ)
+    rwa [ContinuousLinearMap.coe_restrict_scalarsL'] at h'
+  rw [h]
+  exact contDiff_const.clm_comp ((hG.comp (coordInclusion ℂ _).contDiff).clm_comp contDiff_const)
 
 end TauCeti.Vortex

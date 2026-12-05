@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.Algebra.Polynomial.LinearFactor
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Basic
-import TauCeti.RingTheory.TensorProduct.BaseChangeEval
+import TauCeti.RingTheory.TensorProduct.BaseChange.Eval
 
 /-!
 # The fibres at units of a filtered coefficient algebra

@@ -82,6 +82,8 @@ up to these isomorphisms.
 * `TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
   `TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`: the change of trivialization is complex
   linear on Sobolev sections and on `(0,1)`-forms.
+* `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
+  translation by a half period.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`: the phase
   frames of two lifts of a sign character give conjugate realizations.
 
@@ -524,6 +526,25 @@ theorem torusLinearPhase_ne_zero (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) 
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
   rw [torusLinearPhase_mk]
   exact linearPhase_ne_zero d z
+
+omit [DiscreteTopology Λ] in
+/-- **Translating the phase of a real linear form.** On `ℂ ⧸ Λ`, translating the phase
+`e_d (z) = exp (2π i d z)` by the class of `z₀` multiplies it by `e_d (z₀)`. -/
+theorem torusLinearPhase_mk_add (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    (z₀ : ℂ) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = linearPhase d z₀ * torusLinearPhase Λ d hd x := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [← QuotientAddGroup.mk_add, torusLinearPhase_mk, torusLinearPhase_mk, linearPhase_add]
+
+omit [DiscreteTopology Λ] in
+/-- **The phase of a real linear form is anti-invariant under a half period.** If
+`exp (2π i d z₀) = -1`, the phase `e_d` on `ℂ ⧸ Λ` changes sign under translation by the class of
+`z₀`. On the double cover `ℂ ⧸ ker ι` of a torus, this is the phase frame of a lift `d` of `ι`
+under the deck translation. -/
+theorem torusLinearPhase_add_eq_neg (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    {z₀ : ℂ} (hz₀ : cexp (2 * π * I * d z₀) = -1) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = -torusLinearPhase Λ d hd x := by
+  rw [torusLinearPhase_mk_add, linearPhase_apply, hz₀, neg_one_mul]
 
 theorem contMDiff_torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) :
     ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (torusLinearPhase Λ d hd) := by

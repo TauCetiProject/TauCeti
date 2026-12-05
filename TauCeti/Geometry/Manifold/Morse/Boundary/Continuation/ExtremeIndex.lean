@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.PullbackSign
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Integral continuation coefficients at critical points of extreme index

@@ -167,6 +167,11 @@ theorem halfTurn_def (c : ℤ) :
     halfTurn c = (T : PSL(2, ℤ)) ^ c * S * (T : PSL(2, ℤ)) ^ (-c) :=
   (rfl)
 
+/-- The half-turn about `c + i` is the class of `Tᶜ S T⁻ᶜ ∈ SL(2, ℤ)`. -/
+theorem halfTurn_eq_coe (c : ℤ) :
+    halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
+  simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
+
 @[simp]
 theorem halfTurn_zero : halfTurn 0 = S := by
   simp [halfTurn_def]
@@ -220,9 +225,7 @@ theorem halfTurn_ne_one (c : ℤ) : halfTurn c ≠ 1 := by
 /-- The half-turn about `c + i` acts on `ℍ` by `z ↦ c - 1 / (z - c)`. -/
 theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
     ((halfTurn c • z : ℍ) : ℂ) = c - 1 / ((z : ℂ) - c) := by
-  have h : halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
-    simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
-  rw [h]
+  rw [halfTurn_eq_coe]
   simp only [pslMk_smul, mul_smul, modular_T_zpow_smul, modular_S_smul, coe_vadd]
   push_cast
   rw [neg_add_eq_sub, inv_neg, one_div]
