@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

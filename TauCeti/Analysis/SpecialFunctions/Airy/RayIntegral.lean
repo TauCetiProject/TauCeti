@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer
+public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
@@ -25,7 +25,7 @@ Scorer function `Hi` at `−c z` (`TauCeti.scorerHi`). So each ray integral is `
 argument, and the two representations follow from the connection formulas between `Ai`,
 `Gi = Bi − Hi` and the rotations of `Hi` (DLMF 9.12.12–9.12.13,
 `TauCeti.scorerGi_eq_scorerHi_rotations` and its neighbours in
-`TauCeti.Analysis.SpecialFunctions.Airy.Scorer`).
+`TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic`).
 
 ## Main results
 

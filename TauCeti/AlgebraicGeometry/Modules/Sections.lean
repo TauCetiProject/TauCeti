@@ -19,6 +19,8 @@ import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 Restricting global functions to an open equips its sections with a common scalar ring.
 Restriction maps are linear over that ring, so differences of restrictions and their
 cokernels can be formed as modules, even when the opens have different coordinate rings.
+The map on sections over `U` of a morphism of `𝒪_X`-modules is `Γ(X, U)`-linear
+(`AlgebraicGeometry.Scheme.Modules.Hom.appₗ`).
 Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a `Γ(X, U)`-module
 (`AlgebraicGeometry.Scheme.Modules.restrictionModule`), compatibly with the `Γ(X, U)`-algebra
 `Γ(X, V)` (`AlgebraicGeometry.Scheme.Modules.isScalarTower_restriction`).
@@ -55,7 +57,7 @@ containing the generic point are injective, is a monomorphism
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite
+open CategoryTheory Limits AlgebraicGeometry Opposite
 
 universe u
 
@@ -64,6 +66,18 @@ namespace AlgebraicGeometry.Scheme.Modules
 noncomputable section
 
 variable {X : Scheme.{u}}
+
+/-- A module sheaf is zero if and only if each of its section groups is trivial. -/
+theorem isZero_iff_subsingleton_sections (M : X.Modules) :
+    IsZero M ↔ ∀ U : X.Opens, Subsingleton Γ(M, U) := by
+  refine ⟨fun h U ↦ ?_, fun h ↦ ?_⟩
+  · exact ModuleCat.isZero_iff_subsingleton.mp
+      (((SheafOfModules.forget X.ringCatSheaf) ⋙
+        PresheafOfModules.evaluation X.ringCatSheaf.obj (op U)).map_isZero h)
+  · refine (IsZero.iff_id_eq_zero M).mpr (hom_ext _ _ fun U ↦ ?_)
+    have := h U
+    ext x
+    exact Subsingleton.elim _ _
 
 /-- Sections over any open are a module over global functions, by restriction of scalars. -/
 instance (priority := 900) sectionsGlobalModule (M : X.Modules) (U : X.Opens) :
@@ -91,6 +105,32 @@ def sectionsRestrictionLinear (M : X.Modules) {U V : X.Opens} (i : U ⟶ V) :
 lemma sectionsRestrictionLinear_apply (M : X.Modules) {U V : X.Opens}
     (i : U ⟶ V) (s : Γ(M, V)) :
     sectionsRestrictionLinear M i s = M.presheaf.map i.op s :=
+  (rfl)
+
+/-- The map on sections over an open `U` of a morphism `φ : M ⟶ N` of `𝒪_X`-modules, as a
+`Γ(X, U)`-linear map `Γ(M, U) → Γ(N, U)`. -/
+def Hom.appₗ {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ(N, U) where
+  toFun := φ.app U
+  map_add' := map_add _
+  map_smul' := φ.app_smul
+
+@[simp]
+lemma Hom.coe_appₗ {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) : ⇑(φ.appₗ U) = ⇑(φ.app U) :=
+  (rfl)
+
+@[simp]
+lemma Hom.appₗ_apply {M N : X.Modules} (φ : M ⟶ N) (U : X.Opens) (s : Γ(M, U)) :
+    φ.appₗ U s = φ.app U s :=
+  (rfl)
+
+@[simp]
+lemma Hom.appₗ_id (M : X.Modules) (U : X.Opens) : Hom.appₗ (𝟙 M) U = LinearMap.id :=
+  (rfl)
+
+@[simp]
+lemma Hom.appₗ_comp {M N K : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ K) (U : X.Opens) :
+    Hom.appₗ (φ ≫ ψ) U = ψ.appₗ U ∘ₗ φ.appₗ U :=
   (rfl)
 
 section RestrictionScalars

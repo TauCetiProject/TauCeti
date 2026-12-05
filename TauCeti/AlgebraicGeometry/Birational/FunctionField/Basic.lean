@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Pullback of function fields along a dominant rational map
@@ -43,8 +45,10 @@ dominant morphism in `TauCeti.AlgebraicGeometry.Morphisms.Dominant`:
   restriction to `Spec K(X)` factors through `Spec K(Y)` is dominant.
 * `AlgebraicGeometry.Scheme.RationalMap.SpecMap_functionFieldMap_fromSpecStalk` and
   `AlgebraicGeometry.Scheme.RationalMap.eq_functionFieldMap_iff`: the characterization of `f^*`,
-  and `AlgebraicGeometry.Scheme.RationalMap.eq_of_functionFieldMap_eq`: a dominant rational map
-  from an integral scheme is determined by `f^*`.
+  `AlgebraicGeometry.Scheme.RationalMap.eq_of_functionFieldMap_eq`: a dominant rational map from
+  an integral scheme is determined by `f^*`, and
+  `AlgebraicGeometry.Scheme.RationalMap.eq_of_comp_eq`: left cancellation for dominant rational
+  maps into an integral scheme.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_toRationalMap`: for a dominant morphism, `f^*`
   is the pullback of rational functions along the morphism.
 * `AlgebraicGeometry.Scheme.RationalMap.functionFieldMap_id` and
@@ -89,8 +93,6 @@ variable [IrreducibleSpace X] [IrreducibleSpace Y]
 sends the generic point of `X`, which lies in the domain of `f`, to the generic point of `Y`. -/
 theorem PartialMap.isDominant_hom_iff_genericPoint_eq (f : X.PartialMap Y) :
     IsDominant f.hom ↔ f.hom ⟨genericPoint X, f.genericPoint_mem_domain⟩ = genericPoint Y := by
-  have : Nonempty f.domain := f.dense_domain.nonempty.to_subtype
-  have : IrreducibleSpace f.domain := f.domain.ι.isOpenEmbedding.irreducibleSpace
   -- the generic point of `X` is the generic point of the domain
   have hη : (⟨genericPoint X, f.genericPoint_mem_domain⟩ : f.domain) = genericPoint f.domain :=
     f.domain.ι.isOpenEmbedding.injective f.domain.ι.genericPoint_eq_of_isDominant.symm
@@ -234,6 +236,15 @@ theorem RationalMap.eq_of_functionFieldMap_eq [IsIntegral X] [IrreducibleSpace Y
     [f.IsDominant] [g.IsDominant] (h : f.functionFieldMap = g.functionFieldMap) : f = g :=
   eq_of_fromFunctionField_eq f g <| by
     rw [← SpecMap_functionFieldMap_fromSpecStalk, h, SpecMap_functionFieldMap_fromSpecStalk]
+
+/-- **Left cancellation for dominant rational maps**: if `f : X ⤏ Y` is a dominant rational map
+from an irreducible scheme to an integral scheme, then `g₁ ∘ f = g₂ ∘ f` implies `g₁ = g₂`. -/
+theorem RationalMap.eq_of_comp_eq [IrreducibleSpace X] [IsIntegral Y] (f : X ⤏ Y)
+    [f.IsDominant] {g₁ g₂ : Y ⤏ Z} (h : f.comp g₁ = f.comp g₂) : g₁ = g₂ := by
+  have : Epi (Spec.map f.functionFieldMap) :=
+    Hom.epi_of_codomain_Spec_field (K := Y.functionField) (Spec.map f.functionFieldMap)
+  refine eq_of_fromFunctionField_eq g₁ g₂ ((cancel_epi (Spec.map f.functionFieldMap)).1 ?_)
+  rw [← fromFunctionField_comp, ← fromFunctionField_comp, h]
 
 /-- **One-sided inverses are two-sided.** If `g ∘ f = id` for dominant rational maps
 `f : X ⤏ Y` and `g : Y ⤏ X` of integral schemes, then `f ∘ g = id`: `f^*` is bijective with
