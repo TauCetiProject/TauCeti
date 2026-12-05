@@ -169,6 +169,7 @@ theorem comapResidueValuation_residue {a : A} (ha : residue A a ≠ 0) :
 
 /-- The valuation subring of the valuation induced on `κ(A)` by the composite `A.comapResidue U`
 is `U`. -/
+@[simp]
 theorem comapResidueValuation_le_one_iff {y : ResidueField A} :
     comapResidueValuation U y ≤ 1 ↔ y ∈ U := by
   obtain ⟨a, rfl⟩ := residue_surjective y
