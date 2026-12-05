@@ -275,6 +275,15 @@ theorem uOperator_apply_mem_subrepresentation (W : Subrepresentation ρ) (t : G)
   exact smoothAverage_apply_mem (ρ.comp C.subtype) hC (W.res C.subtype)
     (W.apply_mem_toSubmodule t hv)
 
+/-- The `U`-operator `invariantsUOperator C hC t` preserves the `C`-invariants
+`W.toSubmodule.submoduleOf V^C` of every subrepresentation `W`. -/
+theorem invariantsUOperator_apply_mem_submoduleOf (W : Subrepresentation ρ) (t : G)
+    {v : invariants (ρ.comp C.subtype)}
+    (hv : v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))) :
+    ρ.invariantsUOperator C hC t v ∈ W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)) := by
+  rw [Submodule.submoduleOf, Submodule.mem_comap] at hv ⊢
+  simpa [coe_invariantsUOperator_apply] using ρ.uOperator_apply_mem_subrepresentation C hC W t hv
+
 section Eigenspace
 
 open scoped Pointwise

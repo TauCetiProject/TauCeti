@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Symplectic.StandardCarrier.SpecialIsogeny
 public import TauCeti.GroupTheory.FixedPointCandidate
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.HalfFrobenius
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.OddPowerSteinberg
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.Suzuki.Index
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeB.Two.Basic
 
 /-!
@@ -108,6 +109,11 @@ simple-root-subgroup action equations below are stated against it.
 public section
 
 namespace TauCeti.SuzukiLieIndex
+
+/-- The algebraic closure attached to a Suzuki index has characteristic two. -/
+instance charP_closure_two (d : SuzukiLieIndex) : CharP d.val.Closure 2 := by
+  rw [← d.characteristic_eq_two]
+  infer_instance
 
 variable (d : SuzukiLieIndex)
 
