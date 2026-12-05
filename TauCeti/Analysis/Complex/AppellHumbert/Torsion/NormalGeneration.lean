@@ -130,7 +130,7 @@ private theorem twistedTranslate_twistedTranslate_mem {S : Submodule ℤ V}
     (hx : ∀ b ∈ S, D.twistedTranslate b x ∈ M) {a b : V} (ha : a ∈ S) (hb : b ∈ S) :
     D.twistedTranslate b (D.twistedTranslate a x) ∈ M := by
   have h := M.smul_mem
-    ⟨_, (valuation_exp_neg_pi_mul_I_riemannForm_eq_one D ⟨b, hS b hb⟩ ⟨a, hS a ha⟩).le⟩
+    ⟨_, (valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := v) D ⟨b, hS b hb⟩ ⟨a, hS a ha⟩).le⟩
     (hx _ (add_mem hb ha))
   rwa [Subring.smul_def, ← twistedTranslate_twistedTranslate] at h
 

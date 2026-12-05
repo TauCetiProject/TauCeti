@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # Torsion values of theta functions for Appell–Humbert data
@@ -18,9 +17,10 @@ valuation at a torsion point `x ∈ L.torsionPoints` is `thetaSize L v D.form f 
 (`TauCeti.AppellHumbertData.valuation_torsionValue_eq_thetaSize`).
 
 This file proves the multiplicativity of `torsionValue` under addition and `ℕ`-scaling of
-Appell–Humbert data (`torsionValue_add`, `torsionValue_nsmul`), its Heisenberg transformation law
-under twisted translation (`torsionValue_twistedTranslate`), and the invariance of its valuation
-under twisted translation by a torsion point (`valuation_torsionValue_twistedTranslate`).
+Appell–Humbert data (`torsionValue_add_mul`, `torsionValue_nsmul_pow`), its Heisenberg
+transformation law under twisted translation (`torsionValue_twistedTranslate`), and the invariance
+of its valuation under twisted translation by a torsion point
+(`valuation_torsionValue_twistedTranslate`).
 
 ## Provenance
 
@@ -55,14 +55,14 @@ theorem torsionValue_eq (D : AppellHumbertData L) (f : V → ℂ) (u : V) :
   simp [torsionValue_def, twistedTranslate_apply]
 
 /-- Adding Appell–Humbert data multiplies torsion values of products of functions. -/
-theorem torsionValue_add (D₁ D₂ : AppellHumbertData L) (f g : V → ℂ) (u : V) :
+theorem torsionValue_add_mul (D₁ D₂ : AppellHumbertData L) (f g : V → ℂ) (u : V) :
     (D₁ + D₂).torsionValue (f * g) u = D₁.torsionValue f u * D₂.torsionValue g u := by
   simp only [torsionValue_eq, form_add, add_apply, Pi.mul_apply, add_div, neg_add, exp_add]
   ring
 
 /-- Scaling an Appell–Humbert datum by `k : ℕ` raises the torsion value of `f ^ k` to the
 `k`-th power. -/
-theorem torsionValue_nsmul (D : AppellHumbertData L) (k : ℕ) (f : V → ℂ) (u : V) :
+theorem torsionValue_nsmul_pow (D : AppellHumbertData L) (k : ℕ) (f : V → ℂ) (u : V) :
     (k • D).torsionValue (f ^ k) u = D.torsionValue f u ^ k := by
   simp only [torsionValue_eq, form_nsmul, smul_apply, nsmul_eq_mul, Pi.pow_apply, mul_pow,
     ← exp_natCast_mul]
@@ -89,19 +89,7 @@ theorem valuation_torsionValue_twistedTranslate {Γ₀ : Type*} [LinearOrderedCo
     (val : Valuation ℂ Γ₀) (D : AppellHumbertData L) (f : V → ℂ) {u v : V}
     (hu : u ∈ L.torsionPoints) (hv : v ∈ L.torsionPoints) :
     val (D.torsionValue (D.twistedTranslate v f) u) = val (D.torsionValue f (u + v)) := by
-  obtain ⟨m, hm, hmu⟩ := Submodule.mem_torsionPoints_iff.mp hu
-  obtain ⟨n, hn, hnv⟩ := Submodule.mem_torsionPoints_iff.mp hv
-  have hpow : exp (-(π * I * D.riemannForm u v)) ^ (2 * m * n) = 1 := by
-    rw [← exp_natCast_mul]
-    have hmul : ((2 * m * n : ℕ) : ℂ) * -(π * I * D.riemannForm u v) =
-        -((2 * π * D.riemannForm (m • u) (n • v) : ℝ) : ℂ) * I := by
-      simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-      push_cast
-      ring
-    rw [hmul, neg_mul, exp_neg, ← Circle.coe_exp,
-      D.circleExp_two_pi_mul_riemannForm_eq_one ⟨m • u, hmu⟩ ⟨n • v, hnv⟩,
-      Circle.coe_one, inv_one]
   rw [torsionValue_twistedTranslate, map_mul,
-    val.map_eq_one_of_pow_eq_one (mul_ne_zero (mul_ne_zero two_ne_zero hm) hn) hpow, one_mul]
+    valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := val) D ⟨u, hu⟩ ⟨v, hv⟩, one_mul]
 
 end TauCeti.AppellHumbertData

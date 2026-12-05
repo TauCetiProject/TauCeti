@@ -304,7 +304,8 @@ theorem thetaSize_eq_valuation_twistedTranslate (D : AppellHumbertData L) (f : V
 
 /-- At torsion points `a`, `b`, the phase `exp (-(π i E(a, b)))` is a root of unity, so it has
 valuation `1`. -/
-theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
+theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one {Γ₀ : Type*}
+    [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation ℂ Γ₀} (D : AppellHumbertData L)
     (a b : L.torsionPoints) :
     v (exp (-(π * I * D.riemannForm a b))) = 1 := by
   obtain ⟨n, hn, ha⟩ := Submodule.mem_torsionPoints_iff.mp a.property
