@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.PrescribedRestriction
-public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.CentralIsogeny
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.DetSubgroup
 
 /-!
 # Lifting through `G_D` with a prescribed restriction
@@ -42,8 +42,8 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
-variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {R : Type} [CommRing R]
-  [RootableBy Rˣ ℕ] (D : Subgroup Rˣ) {G : Type} [Group G] (q : G →* PGL(ι, R))
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {R : Type*} [CommRing R]
+  [RootableBy Rˣ ℕ] (D : Subgroup Rˣ) {G : Type*} [Group G] (q : G →* PGL(ι, R))
   {N : Subgroup G} [N.Normal] {ρN : N →* detSubgroup ι D} {ρ : G →* detSubgroup ι D}
 
 /-- **Lifting through `G_D` with a prescribed restriction.** If `ρN` lifts `q` equivariantly on
