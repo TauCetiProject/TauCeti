@@ -66,6 +66,9 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
   almost every sample from above, so that by
   `MeasureTheory.Measure.nonempty_setOf_le_cdf_of_ae_le` an almost surely bounded law reaches
   every level at most `1`;
+* `MeasureTheory.Measure.exists_mem_finset_cdf_eq_measureReal_of_isLowerSet` shows that for a law
+  carried by a finite set, the mass of a lower set of positive mass is the cdf at a point of that
+  set inside the lower set;
 * `MeasureTheory.Measure.measureReal_Iio_le_iff_forall_cdf_le` characterizes an upper bound on the
   mass of an open ray by the same upper bound on the cdf at every point strictly to its left,
   `MeasureTheory.Measure.measureReal_Ioc_eq_cdf_sub` computes the mass of a half-open interval as
@@ -581,6 +584,27 @@ included. -/
 theorem nonempty_setOf_le_cdf_of_ae_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {b t : ℝ}
     (hν : ∀ᵐ y ∂ν, y ≤ b) (ht : t ≤ 1) : {x : ℝ | t ≤ cdf ν x}.Nonempty :=
   ⟨b, ht.trans_eq (cdf_eq_one_of_ae_le ν hν).symm⟩
+
+/-- For a law carried by a finite set `s`, a lower set of positive mass carries the same mass as
+the closed ray below its largest point in `s`, so that mass is a cumulative mass at a point of `s`
+inside the lower set. -/
+theorem exists_mem_finset_cdf_eq_measureReal_of_isLowerSet (ν : Measure ℝ)
+    [IsProbabilityMeasure ν] {s : Finset ℝ} (hs : ∀ᵐ y ∂ν, y ∈ s) {S : Set ℝ} (hS : IsLowerSet S)
+    (h0 : ν.real S ≠ 0) : ∃ z ∈ s, z ∈ S ∧ cdf ν z = ν.real S := by
+  classical
+  let t := s.filter (· ∈ S)
+  have ht : t.Nonempty := by
+    by_contra h
+    refine h0 ((measureReal_congr ?_).trans (measureReal_empty (μ := ν)))
+    filter_upwards [hs] with y hy
+    simp only [mem_empty_iff_false, iff_false]
+    exact fun hy' ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hy'⟩⟩
+  obtain ⟨hzs, hzS⟩ := Finset.mem_filter.mp (t.max'_mem ht)
+  refine ⟨t.max' ht, hzs, hzS, ?_⟩
+  rw [cdf_eq_real]
+  apply measureReal_congr
+  filter_upwards [hs] with y hy
+  exact ⟨fun h ↦ hS h hzS, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
 
 /-- A half-open interval has positive mass exactly when the cdf strictly increases across its
 endpoints. -/

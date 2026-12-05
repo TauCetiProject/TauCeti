@@ -59,27 +59,6 @@ theorem nonempty_setOf_le_cdf_of_ae_mem_finset (hs : ∀ᵐ y ∂μ, y ∈ s) (h
   exact μ.nonempty_setOf_le_cdf_of_ae_le (b := s.max' ⟨y, hy⟩)
     (hs.mono fun z hz ↦ s.le_max' z hz) hu
 
-/-- For a law carried by a finite set `s`, a lower set of positive mass carries the same mass as
-the closed ray below its largest point in `s`, so that mass is a cumulative mass at a point of `s`
-inside the lower set. -/
-private theorem exists_mem_finset_cdf_eq_measureReal_of_isLowerSet (hs : ∀ᵐ y ∂μ, y ∈ s)
-    {S : Set ℝ} (hS : IsLowerSet S) (h0 : μ.real S ≠ 0) :
-    ∃ z ∈ s, z ∈ S ∧ cdf μ z = μ.real S := by
-  classical
-  let t := s.filter (· ∈ S)
-  have ht : t.Nonempty := by
-    by_contra h
-    refine h0 ((measureReal_congr ?_).trans (measureReal_empty (μ := μ)))
-    filter_upwards [hs] with y hy
-    simp only [mem_empty_iff_false, iff_false]
-    exact fun hy' ↦ h ⟨y, Finset.mem_filter.mpr ⟨hy, hy'⟩⟩
-  obtain ⟨hzs, hzS⟩ := Finset.mem_filter.mp (t.max'_mem ht)
-  refine ⟨t.max' ht, hzs, hzS, ?_⟩
-  rw [cdf_eq_real]
-  apply measureReal_congr
-  filter_upwards [hs] with y hy
-  exact ⟨fun h ↦ hS h hzS, fun h ↦ t.le_max' y (Finset.mem_filter.mpr ⟨hy, h⟩)⟩
-
 /-- A quantile at a level in `(0, 1]` of a law carried by a finite set belongs to that set,
 including the endpoint level `1`. The set may include points of zero mass. -/
 theorem quantile_mem_finset (hs : ∀ᵐ y ∂μ, y ∈ s) (hu : u ∈ Ioc 0 1) :
