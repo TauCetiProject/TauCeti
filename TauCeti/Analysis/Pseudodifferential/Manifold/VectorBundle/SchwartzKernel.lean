@@ -93,6 +93,10 @@ functions, which is taken relative to a measure.
   a distributional section of `F ⊠ Hom(E, |Λ|)`, with its values
   `TauCeti.BundleTest.sectionPseudodifferentialKernelDistribution_dualDensityProd` on products,
   which determine it (`TauCeti.BundleTest.eq_sectionPseudodifferentialKernelDistribution_iff`),
+  its real-linearity in the operator
+  (`TauCeti.BundleTest.sectionPseudodifferentialKernelDistribution_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialKernelDistribution_zero`,
+  `TauCeti.BundleTest.sectionPseudodifferentialKernelDistribution_ofReal_smul`),
   and its support `TauCeti.BundleTest.dsupport_sectionPseudodifferentialKernelDistribution`.
 * `TauCeti.BundleTest.exists_sectionPseudodifferentialKernel_eq_of_ne`,
   `TauCeti.BundleTest.exists_sectionPseudodifferentialKernelDistribution_eq_of_ne`: off the
@@ -390,6 +394,38 @@ theorem sectionPseudodifferentialKernelDistribution_congr {m' : ℝ}
   congr 1
   ext
   simp
+
+/-- The kernel of `P` as a distributional section is additive in the operator, at any orders. -/
+theorem sectionPseudodifferentialKernelDistribution_add {m' m'' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : P + Q ∈ sectionClassicalPseudodifferentialOperators m'') :
+    sectionPseudodifferentialKernelDistribution hPQ =
+      sectionPseudodifferentialKernelDistribution hP +
+        sectionPseudodifferentialKernelDistribution hQ := by
+  simp only [sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution,
+    sectionPseudodifferentialCLM_add hP hQ hPQ,
+    ContinuousLinearMap.sectionSchwartzKernelDistribution_add]
+
+/-- The kernel of the zero operator as a distributional section is zero. -/
+@[simp]
+theorem sectionPseudodifferentialKernelDistribution_zero
+    (h : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
+    sectionPseudodifferentialKernelDistribution h = 0 := by
+  rw [sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution,
+    sectionPseudodifferentialCLM_zero, ContinuousLinearMap.sectionSchwartzKernelDistribution_zero]
+
+/-- The kernel of `P` as a distributional section is homogeneous in the operator, for real
+scalars, at any orders. -/
+theorem sectionPseudodifferentialKernelDistribution_ofReal_smul (c : ℝ) {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcP : (c : ℂ) • P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialKernelDistribution hcP =
+      c • sectionPseudodifferentialKernelDistribution hP := by
+  simp only [sectionPseudodifferentialKernelDistribution_eq_sectionSchwartzKernelDistribution,
+    sectionPseudodifferentialCLM_ofReal_smul c hP hcP,
+    ContinuousLinearMap.sectionSchwartzKernelDistribution_smul]
 
 /-- The kernel of `P` as a distributional section has the support of its Schwartz kernel on the
 tests of `Hom(F, |Λ|) ⊠ E`. So it is supported on the diagonal when `P` is local
