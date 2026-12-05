@@ -28,6 +28,8 @@ operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicat
 multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), giving
 a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`. The underlying
 identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness (`inner_multiplicationOperator_left`).
+Pointwise conjugation satisfies `star (a f) = (star a) (star f)` on every `Lᵖ`
+(`star_multiplicationOperator`).
 
 For a measurable set `s`, multiplication by the class `TauCeti.linftyIndicator μ 𝕜 s hs` of its
 indicator agrees with `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs`
@@ -363,6 +365,16 @@ theorem adjoint_multiplicationOperator [CompleteSpace E] (a : Lp 𝕜 ∞ μ) :
       (multiplicationOperator (E := E) (p := 2) a) =
       multiplicationOperator (E := E) (p := 2) (star a) :=
   ((eq_adjoint_iff _ _).2 fun f g ↦ by rw [inner_multiplicationOperator_left, star_star]).symm
+
+/-- Pointwise conjugation of a product: `star (a f) = (star a) (star f)` on `Lᵖ`. -/
+theorem star_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)] (a : Lp 𝕜 ∞ μ) (f : Lp 𝕜 p μ) :
+    star (multiplicationOperator a f) = multiplicationOperator (star a) (star f) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_star (multiplicationOperator a f), multiplicationOperator_ae a f,
+    multiplicationOperator_ae (star a) (star f), coeFn_star a, coeFn_star f]
+    with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, Pi.star_apply, h₂, h₃, h₄, h₅, Pi.star_apply, Pi.star_apply, smul_eq_mul, smul_eq_mul,
+    star_mul']
 
 /-- Pointwise multiplication by essentially bounded scalar functions, bundled as a unital
 ⋆-algebra homomorphism into the bounded operators on `L²`. -/
