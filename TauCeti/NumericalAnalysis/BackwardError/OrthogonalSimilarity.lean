@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.HoffmanWielandt
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Backward stability of sequences of unitary similarity transformations
@@ -33,6 +34,11 @@ All norms are Frobenius norms (`open scoped Matrix.Norms.Frobenius`).
 * L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Theorem 29.1, p. 223.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
   Lemma 18.3, p. 367.
+* Related prior formalizations in [lean-NASC](https://github.com/bjbraams/lean-NASC)
+  (Apache 2.0), not ported: the one-sided step
+  `NASC.exists_frobenius_norm_mul_sub_le_of_orthogonal_step` (`NASC/DirectMethods/QR.lean`) and
+  the composition of two unitary reductions in the operator norm,
+  `NASC.norm_conjTranspose_mul_sub_le_of_reductions` (`NASC/EigenvalueMethods/QRIteration.lean`).
 -/
 
 public section
@@ -64,23 +70,17 @@ theorem exists_eq_conj_of_two_sided_steps {N : ℕ} {ζ : ℝ}
       (fun k ↦ E k.castSucc) (fun k ↦ by rw [← Fin.succ_castSucc]; exact hB _) (fun k ↦ hE _)
     simp only [Fin.castSucc_zero] at hBN hΔ
     set Q := (List.ofFn fun k : Fin N ↦ P k.rev.castSucc).prod
-    have hQ : Q ∈ unitaryGroup ι 𝕜 := Submonoid.list_prod_mem _ fun M hM ↦ by
-      obtain ⟨k, rfl⟩ := List.mem_ofFn.1 hM
-      exact mem_unitaryGroup_iff'.2 (hP _)
+    have hQ : Q ∈ unitaryGroup ι 𝕜 :=
+      list_prod_mem_unitaryGroup (List.forall_mem_ofFn_iff.2 fun _ ↦ hP _)
     have hQQ : Q * Qᴴ = 1 := mem_unitaryGroup_iff.1 hQ
     have hprod : (List.ofFn fun k : Fin (N + 1) ↦ P k.rev).prod = P (Fin.last N) * Q := by
       rw [List.ofFn_succ, List.prod_cons, Fin.rev_zero]
       simp only [Fin.rev_succ, Q]
-    -- Unitary conjugation preserves the Frobenius norm.
-    have hconj (V : unitaryGroup ι 𝕜) (X : Matrix ι ι 𝕜) :
-        ‖(V : Matrix ι ι 𝕜) * X * (V : Matrix ι ι 𝕜)ᴴ‖ = ‖X‖ := by
-      rw [← star_eq_conjTranspose, ← Unitary.coe_star, UnitaryGroup.frobenius_norm_mul_right,
-        UnitaryGroup.frobenius_norm_mul_left]
-    have hEQ : ‖Qᴴ * E (Fin.last N) * Q‖ = ‖E (Fin.last N)‖ := by
-      simpa [star_eq_conjTranspose] using hconj (star ⟨Q, hQ⟩) (E (Fin.last N))
+    have hEQ : ‖Qᴴ * E (Fin.last N) * Q‖ = ‖E (Fin.last N)‖ :=
+      frobenius_norm_conj_unitary Q _ hQ
     have hBnorm : ‖B (Fin.last N).castSucc‖ = ‖B 0 + ΔA‖ := by
       rw [hBN]
-      exact hconj ⟨Q, hQ⟩ _
+      exact UnitaryGroup.frobenius_norm_conj ⟨Q, hQ⟩ _
     -- The step error is at most `ζ (1 + ζ)^N ‖B_0‖`; for `ζ < 0` this uses `B_0 = 0`.
     have hstep : ζ * ‖B 0 + ΔA‖ ≤ ζ * (1 + ζ) ^ N * ‖B 0‖ := by
       rcases le_or_gt 0 ζ with hζ | hζ
@@ -125,16 +125,15 @@ theorem abs_eigenvalues₀_sub_le_of_two_sided_steps {N : ℕ} {ζ : ℝ}
       ‖ΔA‖ ≤ ((1 + ζ) ^ N - 1) * ‖A‖ ∧
       ∀ j, |hA.eigenvalues₀ j - (isHermitian_diagonal d).eigenvalues₀ j| ≤
         ((1 + ζ) ^ N - 1) * ‖A‖ := by
-  obtain ⟨ΔA, hBN, hΔ⟩ := exists_eq_conj_of_two_sided_steps (𝕜 := ℝ) P
-    (fun k ↦ by rw [conjTranspose_eq_transpose_of_trivial]; exact hP k) B E
+  have hP' : ∀ k, (P k)ᴴ * P k = 1 := fun k ↦ by
+    rw [conjTranspose_eq_transpose_of_trivial]; exact hP k
+  obtain ⟨ΔA, hBN, hΔ⟩ := exists_eq_conj_of_two_sided_steps P hP' B E
     (fun k ↦ by rw [conjTranspose_eq_transpose_of_trivial]; exact hB k) hE
   set Q := (List.ofFn fun k : Fin N ↦ P k.rev).prod
   rw [hd, hB0, conjTranspose_eq_transpose_of_trivial] at hBN
   rw [hB0] at hΔ
-  have hQ : Q ∈ unitaryGroup ι ℝ := Submonoid.list_prod_mem _ fun M hM ↦ by
-    obtain ⟨k, rfl⟩ := List.mem_ofFn.1 hM
-    exact mem_unitaryGroup_iff'.2 (by rw [star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial]; exact hP _)
+  have hQ : Q ∈ unitaryGroup ι ℝ :=
+    list_prod_mem_unitaryGroup (List.forall_mem_ofFn_iff.2 fun _ ↦ hP' _)
   have hQ₁ : Qᵀ * Q = 1 := by
     simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.1 hQ
   have hQ₂ : Q * Qᵀ = 1 := by
