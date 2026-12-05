@@ -87,17 +87,11 @@ theorem mem_ker_periodMatrixArtinHom_cmPointRingEquiv_iff_of_discr_eq_neg_four
         ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![0, -1; 1, 0] ∨
         ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![0, 1; -1, 0] := by
   rw [ker_periodMatrixArtinHom]
-  -- transport the statement for the literal model `QuadraticAlgebra ℤ (-1) 0`
-  have key : ∀ {a b : ℤ}, a = -1 → b = 0 → ∀ M : periodMatrixGroup (a : ZMod N) (b : ZMod N),
-      M ∈ unitPeriodMatrixSubgroup a b N ↔
-        ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = 1 ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = -1 ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![0, -1; 1, 0] ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![0, 1; -1, 0] := by
-    rintro a b rfl rfl M
-    exact mem_unitPeriodMatrixSubgroup_neg_one_zero_iff
-  exact key (by rw [hD, cmNormCoeff_of_emod_four_eq_zero (by decide)]; norm_num)
-    (by rw [hD, cmTraceCoeff_of_emod_four_eq_zero (by decide)]; norm_num) M
+  generalize ha : -cmNormCoeff (discr K) = a at M ⊢
+  generalize hb : -cmTraceCoeff (discr K) = b at M ⊢
+  norm_num [hD, cmNormCoeff_def, cmTraceCoeff_def] at ha hb
+  subst a b
+  exact mem_unitPeriodMatrixSubgroup_neg_one_zero_iff
 
 /-- **The exceptional kernel at `D = -3`.** For an imaginary quadratic field of discriminant `-3`,
 where `τ_D = (3 + √-3) / 2` has minimal polynomial `X² - 3X + 3`, a multiplication matrix in the
@@ -117,18 +111,10 @@ theorem mem_ker_periodMatrixArtinHom_cmPointRingEquiv_iff_of_discr_eq_neg_three
         ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![1, -3; 1, -2] ∨
         ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![-1, 3; -1, 2] := by
   rw [ker_periodMatrixArtinHom]
-  -- transport the statement for the literal model `QuadraticAlgebra ℤ (-3) 3`
-  have key : ∀ {a b : ℤ}, a = -3 → b = 3 → ∀ M : periodMatrixGroup (a : ZMod N) (b : ZMod N),
-      M ∈ unitPeriodMatrixSubgroup a b N ↔
-        ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = 1 ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = -1 ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![2, -3; 1, -1] ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![-2, 3; -1, 1] ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![1, -3; 1, -2] ∨
-          ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) = !![-1, 3; -1, 2] := by
-    rintro a b rfl rfl M
-    exact mem_unitPeriodMatrixSubgroup_neg_three_three_iff
-  exact key (by rw [hD, cmNormCoeff_of_emod_four_eq_one (by decide)]; norm_num)
-    (by rw [hD, cmTraceCoeff_of_emod_four_eq_one (by decide)]; norm_num) M
+  generalize ha : -cmNormCoeff (discr K) = a at M ⊢
+  generalize hb : -cmTraceCoeff (discr K) = b at M ⊢
+  norm_num [hD, cmNormCoeff_def, cmTraceCoeff_def] at ha hb
+  subst a b
+  exact mem_unitPeriodMatrixSubgroup_neg_three_three_iff
 
 end TauCeti.ClassFieldTheory
