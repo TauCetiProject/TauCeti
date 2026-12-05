@@ -21,7 +21,9 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef
 `ButcherTableau.isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg` restates algebraic
 stability through the quadratic form of the symmetric matrix `ButcherTableau.algStabMatrix`.
 `ButcherTableau.norm_add_weighted_sum_sq` expresses the change in squared norm in terms of
-the weights and `ButcherTableau.algStabMatrix`. For two `ButcherTableau.IsStage` solutions
+the weights and `ButcherTableau.algStabMatrix`; for an algebraically stable tableau,
+`ButcherTableau.norm_add_weighted_sum_le_of_isAlgebraicallyStable` turns it into a norm bound.
+For two `ButcherTableau.IsStage` solutions
 of the same nonnegative step, `ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` gives
 contractivity when the field is dissipative at the stage times.
 `ButcherTableau.isStage_unique` uses a weighted quadratic-form bound on the inverse tableau
@@ -130,6 +132,25 @@ theorem norm_add_weighted_sum_sq (d : E) (h : ℝ) (v : Fin s → E) :
     Finset.sum_add_distrib, hswap]
   ring
 
+/-- For an algebraically stable tableau and `h ≥ 0`, the vector `d + h • ∑ i, b i • v i` has norm
+at most `‖d‖` as soon as every `v i` has nonpositive inner product with the corresponding stage
+value `d + h • ∑ j, A i j • v j`. This is the energy estimate behind contractivity; compare the
+proof of Dekker (1982), Lemma 4.1. -/
+theorem norm_add_weighted_sum_le_of_isAlgebraicallyStable {T : ButcherTableau s}
+    (hT : T.IsAlgebraicallyStable) {d : E} {h : ℝ} {v : Fin s → E} (hh : 0 ≤ h)
+    (hv : ∀ i, ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ ≤ 0) :
+    ‖d + h • ∑ i, T.b i • v i‖ ≤ ‖d‖ := by
+  have hwork : (∑ i, T.b i * ⟪v i, d + h • ∑ j, T.A i j • v j⟫_ℝ) ≤ 0 :=
+    Finset.sum_nonpos fun i _ ↦ mul_nonpos_of_nonneg_of_nonpos (hT.weights_nonneg i) (hv i)
+  have hpsd : (T.algStabMatrix.hadamard (Matrix.gram ℝ v)).PosSemidef :=
+    hT.posSemidef.hadamard (Matrix.posSemidef_gram ℝ v)
+  have hgram : 0 ≤ ∑ i, ∑ j, T.algStabMatrix i j * ⟪v i, v j⟫_ℝ := by
+    simpa only [Matrix.hadamard_apply, Matrix.gram_apply] using hpsd.sum_entries_nonneg
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), T.norm_add_weighted_sum_sq]
+  have hwork' := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg zero_le_two hh) hwork
+  have hgram' := mul_nonneg (sq_nonneg h) hgram
+  exact (sub_le_self _ hgram').trans (add_le_of_nonpos_right hwork')
+
 /-- Algebraic stability makes a Runge–Kutta step contractive for nonnegative step size `h`
 when `f` is dissipative on the stage pairs of two `IsStage` solutions. This is the contractivity
 direction of Burrage and Butcher (1979), Theorem 2.2; see Dekker (1982), Theorem 2.1. -/
@@ -145,22 +166,12 @@ theorem norm_sub_le_of_isAlgebraicallyStable {T : ButcherTableau s} (hT : T.IsAl
       (y - y') + h • ∑ i, w i • v i := by
     rw [add_sub_add_comm, ← smul_sub, ← Finset.sum_sub_distrib]
     simp only [v, smul_sub]
-  have hwork : (∑ i, T.b i * ⟪v i, (y - y') + h • ∑ j, T.A i j • v j⟫_ℝ) ≤ 0 := by
-    apply Finset.sum_nonpos
-    intro i _
-    apply mul_nonpos_of_nonneg_of_nonpos (hT.weights_nonneg i)
-    rw [← hsub (T.A i)]
-    have hi := hf i
-    rw [← isStage_iff.mp hk i, ← isStage_iff.mp hk' i] at hi
-    simpa only [v] using hi
-  have hpsd : (T.algStabMatrix.hadamard (Matrix.gram ℝ v)).PosSemidef :=
-    hT.posSemidef.hadamard (Matrix.posSemidef_gram ℝ v)
-  have hgram : 0 ≤ ∑ i, ∑ j, T.algStabMatrix i j * ⟪v i, v j⟫_ℝ := by
-    simpa only [Matrix.hadamard_apply, Matrix.gram_apply] using hpsd.sum_entries_nonneg
-  rw [hsub T.b, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), T.norm_add_weighted_sum_sq]
-  have hwork' := mul_nonpos_of_nonneg_of_nonpos (mul_nonneg zero_le_two hh) hwork
-  have hgram' := mul_nonneg (sq_nonneg h) hgram
-  exact (sub_le_self _ hgram').trans (add_le_of_nonpos_right hwork')
+  rw [hsub T.b]
+  refine norm_add_weighted_sum_le_of_isAlgebraicallyStable hT hh fun i ↦ ?_
+  rw [← hsub (T.A i)]
+  have hi := hf i
+  rw [← isStage_iff.mp hk i, ← isStage_iff.mp hk' i] at hi
+  simpa only [v] using hi
 
 /-- Two `IsStage` solutions from the same initial value agree for a nonnegative step
 when the weighted quadratic form of the inverse tableau is bounded below by `α`
