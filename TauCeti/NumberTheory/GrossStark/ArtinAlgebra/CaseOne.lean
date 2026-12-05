@@ -26,12 +26,12 @@ natural number and `a ∈ R`. This file defines the commutative `R`-algebra
 In the proof of the Gross–Stark conjecture by Dasgupta, Kakde and Ventullo, `R` is a finite
 extension `E` of `ℚ_p`, `ι` indexes the primes `𝔮_i` above `p` at which the character is trivial,
 `s ≥ r` is the order of vanishing of the `p`-adic `L`-function at `s = 0`, and `a` is its leading
-coefficient. When some prime above `p` is not exceptional (their Case 1), the localized cuspidal
-Hecke algebra of the Gross–Stark cusp form, truncated modulo `π^(s+1)`, is identified with `W₁`:
-`π` is the weight-one coordinate and `ε_i` is the image of `U_{𝔮_i} − 1`. The leading-term
-identity is then read off from a determinant with entries in `W₁`, computed in
-`𝔪^r / 𝔪^(r+1)` where `𝔪` is the augmentation ideal. Two properties of `W₁` enter there: its
-normal form, and the fact that `π^r` survives in `𝔪^r / 𝔪^(r+1)` when `r ≤ s`.
+coefficient. When some prime above `p` is not exceptional (their Case 1), the image of the Hecke
+algebra acting on the Hecke orbit of the Gross–Stark cusp form modulo `π^(s+1)` is identified with
+`W₁`, giving a homomorphism `T → W₁`: `π` is the weight-one coordinate and `ε_i` is the image of
+`U_{𝔮_i} − 1`. The leading-term identity is then read off from a determinant with entries in
+`W₁`, computed in `𝔪^r / 𝔪^(r+1)` where `𝔪` is the augmentation ideal. Two properties of `W₁`
+enter there: its normal form, and the fact that `π^r` survives in `𝔪^r / 𝔪^(r+1)` when `r ≤ s`.
 
 ## Main definitions
 
