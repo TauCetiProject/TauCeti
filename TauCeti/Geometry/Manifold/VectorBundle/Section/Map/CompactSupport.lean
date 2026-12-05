@@ -326,35 +326,38 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [LocallyComp
   (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
     (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
 
+/-- The linear map underlying `TauCeti.BundleTest.mapCLM`. -/
+private def mapLinearMap : BundleTest I F V →ₗ[ℝ] BundleTest I G W :=
+  (ofCompactlySupported I G W).toLinearMap ∘ₗ
+    ContMDiffSection.mapCompactlySupported ϕ hϕ ∘ₗ (ofCompactlySupported I F V).symm.toLinearMap
+
+omit [LocallyCompactSpace E] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
+  [ContMDiffVectorBundle ∞ G W I] in
+private theorem mapLinearMap_apply (s : BundleTest I F V) (x : M) :
+    mapLinearMap ϕ hϕ s x = ϕ x (s x) := by
+  simp only [mapLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    LinearEquiv.symm_apply_apply]
+  exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
+    (ContMDiffSection.mapLinearMap_apply _ _ _ _)
+
 /-- A **smooth bundle map acting on bundle tests**: a smooth family of fibrewise linear maps
 `ϕ x : V x → W x` sends a test `s` of `V` to the test `x ↦ ϕ x (s x)` of `W`. It is a continuous
 linear map for the test topologies, as the case `g = id` of
 `TauCeti.BundleTest.continuous_of_apply_eq_pullback`. -/
 def mapCLM : BundleTest I F V →L[ℝ] BundleTest I G W where
-  toLinearMap := (ofCompactlySupported I G W).toLinearMap ∘ₗ
-    ContMDiffSection.mapCompactlySupported ϕ hϕ ∘ₗ (ofCompactlySupported I F V).symm.toLinearMap
+  toLinearMap := mapLinearMap ϕ hϕ
   cont := by
-    have hT (s : BundleTest I F V) (x : M) : ((ofCompactlySupported I G W).toLinearMap ∘ₗ
-        ContMDiffSection.mapCompactlySupported ϕ hϕ ∘ₗ
-          (ofCompactlySupported I F V).symm.toLinearMap) s x = ϕ x (s x) := by
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-        LinearEquiv.symm_apply_apply]
-      exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
-        (ContMDiffSection.mapLinearMap_apply _ _ _ _)
     -- The pullback `id*V` along the identity has the fibres of `V` by definition, so `ϕ` is also
     -- a smooth map out of it, and `s (ContMDiffMap.id x)` is `s x` by definition.
     exact continuous_of_apply_eq_pullback ContMDiffMap.id (fun x v ↦ ϕ x v)
       (hϕ.comp (Bundle.Pullback.contMDiff_lift (F := F) (E := V)
         (ContinuousMap.ofClass (ContMDiffMap.id : C^∞⟮I, M; I, M⟯)) contMDiff_id))
-      _ hT fun K ↦ ⟨K, fun s hs ↦ (closure_mono fun x ↦
-        mt fun h ↦ (hT s x).trans (by rw [h, map_zero])).trans hs⟩
+      _ (mapLinearMap_apply ϕ hϕ) fun K ↦ ⟨K, fun s hs ↦ (closure_mono fun x ↦
+        mt fun h ↦ (mapLinearMap_apply ϕ hϕ s x).trans (by rw [h, map_zero])).trans hs⟩
 
 @[simp]
-theorem mapCLM_apply (s : BundleTest I F V) (x : M) : mapCLM ϕ hϕ s x = ϕ x (s x) := by
-  simp only [mapCLM, ContinuousLinearMap.coe_mk', LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_apply_apply]
-  exact (DFunLike.congr_fun (ContMDiffSection.coe_mapCompactlySupported _ _ _) _).trans
-    (ContMDiffSection.mapLinearMap_apply _ _ _ _)
+theorem mapCLM_apply (s : BundleTest I F V) (x : M) : mapCLM ϕ hϕ s x = ϕ x (s x) :=
+  mapLinearMap_apply ϕ hϕ s x
 
 /-- A smooth bundle map with injective fibre maps keeps supports: `mapCLM ϕ hϕ s` vanishes exactly
 where `s` does. -/
