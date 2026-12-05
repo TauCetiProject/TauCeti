@@ -194,65 +194,6 @@ theorem rank_sum_rankOne_le {𝕜 E F ι : Type*} [RCLike 𝕜]
   calc _ ≤ ∑ _i ∈ s, (1 : Cardinal) := Finset.sum_le_sum fun i _ ↦ rank_rankOne_le _ _
     _ = s.card := by simp
 
-open scoped InnerProductSpace in
-/-- For orthogonal vectors `x` and `y`, the symmetrized rank-one operator
-`ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm `‖x‖ ‖y‖`, the norm of each of its two terms. -/
-theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {x y : E} (h : ⟪x, y⟫_𝕜 = 0) :
-    ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ = ‖x‖ * ‖y‖ := by
-  apply le_antisymm
-  · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
-    -- Bessel's inequality for the orthonormal pair `x / ‖x‖, y / ‖y‖`, scaled by `‖x‖² ‖y‖²`.
-    have hbessel :
-        ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := by
-      rcases eq_or_ne x 0 with rfl | hx
-      · simp
-      rcases eq_or_ne y 0 with rfl | hy
-      · simp
-      have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-      have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.2 hy
-      have hon : Orthonormal 𝕜 ![((‖x‖ : 𝕜))⁻¹ • x, ((‖y‖ : 𝕜))⁻¹ • y] := by
-        refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-        · fin_cases i <;> simp [norm_smul_inv_norm hx, norm_smul_inv_norm hy]
-        · have h' : ⟪y, x⟫_𝕜 = 0 := by rw [← inner_conj_symm, h, map_zero]
-          fin_cases i <;> fin_cases j <;> simp_all [inner_smul_left, inner_smul_right]
-      have hb := hon.sum_inner_products_le (s := Finset.univ) ξ
-      simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, inner_smul_left,
-        norm_mul, RCLike.norm_conj, norm_inv, RCLike.norm_ofReal, abs_norm, mul_pow,
-        inv_pow] at hb
-      calc ‖⟪x, ξ⟫_𝕜‖ ^ 2 * ‖y‖ ^ 2 + ‖⟪y, ξ⟫_𝕜‖ ^ 2 * ‖x‖ ^ 2
-          = ‖x‖ ^ 2 * ‖y‖ ^ 2 *
-              ((‖x‖ ^ 2)⁻¹ * ‖⟪x, ξ⟫_𝕜‖ ^ 2 + (‖y‖ ^ 2)⁻¹ * ‖⟪y, ξ⟫_𝕜‖ ^ 2) := by
-            field_simp
-        _ ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 * ‖ξ‖ ^ 2 := by gcongr
-    have horth : ⟪⟪y, ξ⟫_𝕜 • x, ⟪x, ξ⟫_𝕜 • y⟫_𝕜 = 0 := by
-      simp [inner_smul_left, inner_smul_right, h]
-    have hsq : ‖(rankOne 𝕜 x y + rankOne 𝕜 y x) ξ‖ ^ 2 ≤ (‖x‖ * ‖y‖ * ‖ξ‖) ^ 2 := by
-      simp only [add_apply, rankOne_apply]
-      rw [sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth]
-      simp only [norm_smul]
-      linear_combination hbessel
-    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
-  · -- The operator sends `y` to `‖y‖² x`.
-    rcases eq_or_ne y 0 with rfl | hy
-    · simp
-    have hle : ‖y‖ ^ 2 * ‖x‖ ≤ ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ * ‖y‖ := by
-      simpa [h, inner_self_eq_norm_sq_to_K, norm_smul] using
-        (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
-    exact le_of_mul_le_mul_right (by linear_combination hle) (norm_pos_iff.2 hy)
-
-open scoped InnerProductSpace in
-/-- For `a ⊥ v`, the symmetrized rank-one operator divided by `‖v‖²`,
-`ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, has operator norm `‖a‖ / ‖v‖`. -/
-theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {𝕜 E : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {a v : E} (h : ⟪a, v⟫_𝕜 = 0) :
-    ‖((‖v‖ : 𝕜) ^ 2)⁻¹ • (rankOne 𝕜 a v + rankOne 𝕜 v a)‖ = ‖a‖ / ‖v‖ := by
-  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow,
-    RCLike.norm_ofReal, abs_norm]
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  field_simp
-
 end InnerProductSpace
 
 namespace Orthonormal
@@ -291,6 +232,59 @@ theorem apply_eq_of_hasSum_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
   split_ifs with h <;> simp [h]
 
 end Orthonormal
+
+namespace InnerProductSpace
+
+open scoped InnerProductSpace in
+/-- For orthogonal vectors `x` and `y`, the symmetrized rank-one operator
+`ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm `‖x‖ ‖y‖`, the norm of each of its two terms. -/
+theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {x y : E} (h : ⟪x, y⟫_𝕜 = 0) :
+    ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ = ‖x‖ * ‖y‖ := by
+  apply le_antisymm
+  · -- Normalize to the orthonormal pair `e = (x / ‖x‖, y / ‖y‖)`: the operator is `‖x‖ ‖y‖`
+    -- times the partial isometry `e₀ ⊗ e₁* + e₁ ⊗ e₀*`, which is a contraction.
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    set e := ![((‖x‖ : 𝕜))⁻¹ • x, ((‖y‖ : 𝕜))⁻¹ • y]
+    have hon : Orthonormal 𝕜 e := by
+      refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+      · fin_cases i <;> simp [e, norm_smul_inv_norm hx, norm_smul_inv_norm hy]
+      · have h' : ⟪y, x⟫_𝕜 = 0 := by rw [← inner_conj_symm, h, map_zero]
+        fin_cases i <;> fin_cases j <;> simp_all [e, inner_smul_left, inner_smul_right]
+    have hle := hon.norm_sum_rankOne_le_one
+      (hon.comp _ (Equiv.swap (0 : Fin 2) 1).injective) Finset.univ
+    have heq : rankOne 𝕜 x y + rankOne 𝕜 y x =
+        ((‖x‖ * ‖y‖ : ℝ) : 𝕜) • ∑ i, rankOne 𝕜 (e i) (e (Equiv.swap 0 1 i)) := by
+      have hx' : (‖x‖ : 𝕜) ≠ 0 := by simpa using hx
+      have hy' : (‖y‖ : 𝕜) ≠ 0 := by simpa using hy
+      simp [e, Fin.sum_univ_two, smul_add, smul_smul, RCLike.algebraMap_eq_ofReal, hx', hy',
+        mul_mul_mul_comm _ _ (‖x‖ : 𝕜)⁻¹, mul_comm (‖y‖ : 𝕜)⁻¹]
+    rw [heq, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_right (by positivity) hle
+  · -- The operator sends `y` to `‖y‖² x`.
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    have hle : ‖y‖ ^ 2 * ‖x‖ ≤ ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ * ‖y‖ := by
+      simpa [h, inner_self_eq_norm_sq_to_K, norm_smul] using
+        (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
+    exact le_of_mul_le_mul_right (by linear_combination hle) (norm_pos_iff.2 hy)
+
+open scoped InnerProductSpace in
+/-- For `a ⊥ v`, the symmetrized rank-one operator divided by `‖v‖²`,
+`ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, has operator norm `‖a‖ / ‖v‖`. -/
+theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {a v : E} (h : ⟪a, v⟫_𝕜 = 0) :
+    ‖((‖v‖ : 𝕜) ^ 2)⁻¹ • (rankOne 𝕜 a v + rankOne 𝕜 v a)‖ = ‖a‖ / ‖v‖ := by
+  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow,
+    RCLike.norm_ofReal, abs_norm]
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  field_simp
+
+end InnerProductSpace
 
 namespace TauCeti
 

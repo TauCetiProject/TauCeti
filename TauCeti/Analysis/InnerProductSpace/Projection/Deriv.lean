@@ -24,7 +24,7 @@ Let `E` be a real inner product space. On the nonzero vectors, the orthogonal pr
 
 (`TauCeti.starProjectionSpanSingletonFDeriv`): only the part `a` of `w` orthogonal to `v` moves
 the line, and moving `v` along itself does not move it
-(`TauCeti.starProjectionSpanSingletonFDeriv_apply_self_left`). Since `a ⊥ v`, the operator norm
+(`TauCeti.starProjectionSpanSingletonFDeriv_apply_self`). Since `a ⊥ v`, the operator norm
 of `P'(v) w` is exactly `‖a‖ / ‖v‖` (`TauCeti.norm_starProjectionSpanSingletonFDeriv_apply`), so
 `‖P'(v)‖ ≤ ‖v‖⁻¹`: the line turns at most at the rate `‖v'‖ / ‖v‖`. The projection onto the
 orthogonal hyperplane `(ℝ ∙ v)ᗮ` has derivative `-P'(v)`
@@ -32,11 +32,11 @@ orthogonal hyperplane `(ℝ ∙ v)ᗮ` has derivative `-P'(v)`
 
 Along a curve `γ` with `γ(s) ≠ 0`, the projection `Π(s) = (ℝ ∙ γ s).starProjection` has
 derivative `P'(γ s) (γ' s)` (`HasDerivAt.starProjection_span_singleton`), which sends `γ s` to
-the part of `γ' s` orthogonal to `γ s` (`TauCeti.starProjectionSpanSingletonFDeriv_apply_self`),
-and the projection `Π ξ` of a moving vector has derivative `Π' ξ + Π ξ'`
-(`HasDerivAt.starProjection_span_singleton_apply`). Such moving projections split a space of
-sections along a nowhere-vanishing section, as the longitudinal projection along the velocity of
-a trajectory does.
+the part of `γ' s` orthogonal to `γ s`
+(`TauCeti.starProjectionSpanSingletonFDeriv_apply_apply_self`), and the projection `Π ξ` of a
+moving vector has derivative `Π' ξ + Π ξ'` (`HasDerivAt.starProjection_span_singleton_apply`).
+Such moving projections split a space of sections along a nowhere-vanishing section, as the
+longitudinal projection along the velocity of a trajectory does.
 
 ## Main definitions
 
@@ -100,7 +100,7 @@ theorem starProjectionSpanSingletonFDeriv_apply_apply (v w ξ : E) :
 
 /-- **The moving line turns in the orthogonal direction**: for `v ≠ 0`, the derivative of the
 projection onto `ℝ ∙ v` in the direction `w` sends `v` to the part of `w` orthogonal to `v`. -/
-theorem starProjectionSpanSingletonFDeriv_apply_self {v : E} (hv : v ≠ 0) (w : E) :
+theorem starProjectionSpanSingletonFDeriv_apply_apply_self {v : E} (hv : v ≠ 0) (w : E) :
     starProjectionSpanSingletonFDeriv v w v = (ℝ ∙ v)ᗮ.starProjection w := by
   have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
   simp [smul_smul, hv']
@@ -108,7 +108,7 @@ theorem starProjectionSpanSingletonFDeriv_apply_self {v : E} (hv : v ≠ 0) (w :
 /-- **Moving `v` along its own line does not move the line**: the derivative of the projection
 onto `ℝ ∙ v` in the direction `v` vanishes. -/
 @[simp]
-theorem starProjectionSpanSingletonFDeriv_apply_self_left (v : E) :
+theorem starProjectionSpanSingletonFDeriv_apply_self (v : E) :
     starProjectionSpanSingletonFDeriv v v = 0 := by
   simp [starProjectionSpanSingletonFDeriv_apply, Submodule.starProjection_orthogonal_val,
     Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self v)]
