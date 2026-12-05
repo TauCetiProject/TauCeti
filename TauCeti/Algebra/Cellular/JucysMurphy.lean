@@ -43,8 +43,13 @@ contents inside the cell `μ` is needed; no separation across cells, and no fiel
 * `TauCeti.CellularBasis.IsJucysMurphyFamily.cellRep_apply_of_not_le`,
   `TauCeti.CellularBasis.IsJucysMurphyFamily.cellRep_apply_self`: the cell representation of a
   Jucys–Murphy element is triangular with the contents on the diagonal.
+* `TauCeti.CellularBasis.IsJucysMurphyFamily.triangularEigenvector_apply_self`,
+  `TauCeti.CellularBasis.IsJucysMurphyFamily.triangularEigenvector_apply_of_not_le`: the seminormal
+  basis is unitriangular with respect to the standard basis of the cell module.
 * `TauCeti.CellularBasis.IsJucysMurphyFamily.cellRep_mulVec_triangularEigenvector`: the seminormal
   basis vectors are joint eigenvectors, with the contents as eigenvalues.
+* `TauCeti.CellularBasis.IsJucysMurphyFamily.eq_triangularEigenvector`: the seminormal basis vector
+  at `t` is the only unitriangular joint eigenvector with the contents of `t` as eigenvalues.
 * `IsJucysMurphyFamily.triangularEigenvector_dotProduct_gramMatrix_mulVec_eq_zero`: the
   seminormal basis is orthogonal for the cell form.
 * `TauCeti.CellularBasis.IsJucysMurphyFamily.det_gramMatrix_eq_prod`: the Gram determinant is the
@@ -121,6 +126,35 @@ theorem cellRep_transpose_mul_gramMatrix (h : c.IsJucysMurphyFamily L content) (
     (c.cellRep μ (L i))ᵀ * c.gramMatrix μ = c.gramMatrix μ * c.cellRep μ (L i) := by
   simpa [h.unop_antiInvolution i] using c.cellRep_transpose_mul_gramMatrix (L i) μ
 
+/-- The cell representations of a family of Jucys–Murphy elements are lower triangular, in the
+form taken by the triangular-matrix lemmas. -/
+private theorem cellRep_triangular (h : c.IsJucysMurphyFamily L content) (μ : Λ) :
+    ∀ i (s r : M μ), ¬ r ≤ s → c.cellRep μ (L i) s r = 0 :=
+  fun i _ _ hrs ↦ h.cellRep_apply_of_not_le i hrs
+
+/-- Contents separating elements of `M μ` by units separate them through the diagonal entries of
+the cell representations. -/
+private theorem cellRep_sep (h : c.IsJucysMurphyFamily L content) {μ : Λ}
+    {P : M μ → M μ → Prop} (hsep : ∀ s u, P s u → ∃ i, IsUnit (content μ s i - content μ u i)) :
+    ∀ s u, P s u → ∃ i, IsUnit (c.cellRep μ (L i) s s - c.cellRep μ (L i) u u) := by
+  simpa [h.cellRep_apply_self] using hsep
+
+/-- The seminormal basis vector at `t` has coordinate `1` at `t`, provided the contents separate
+comparable elements of `M μ` by units. -/
+theorem triangularEigenvector_apply_self (h : c.IsJucysMurphyFamily L content) {μ : Λ}
+    (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) (t : M μ) :
+    triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t t = 1 :=
+  TauCeti.triangularEigenvector_apply_self (h.cellRep_triangular μ)
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep) t
+
+/-- The seminormal basis vector at `t` is supported on the elements `s ≥ t`, provided the contents
+separate comparable elements of `M μ` by units. -/
+theorem triangularEigenvector_apply_of_not_le (h : c.IsJucysMurphyFamily L content) {μ : Λ}
+    (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) {t s : M μ}
+    (hts : ¬ t ≤ s) : triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t s = 0 :=
+  TauCeti.triangularEigenvector_apply_of_not_le (h.cellRep_triangular μ)
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep) hts
+
 /-- The seminormal basis vectors of a cell module are joint eigenvectors of the Jucys–Murphy
 elements, with the contents as eigenvalues, provided the contents separate comparable elements of
 `M μ` by units. -/
@@ -128,9 +162,20 @@ theorem cellRep_mulVec_triangularEigenvector (h : c.IsJucysMurphyFamily L conten
     (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) (i : ι) (t : M μ) :
     c.cellRep μ (L i) *ᵥ triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t =
       content μ t i • triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t := by
-  rw [mulVec_triangularEigenvector (fun i s r hrs ↦ h.cellRep_apply_of_not_le i hrs)
-    (fun i j ↦ (h.commute i j).map _) (by simpa [h.cellRep_apply_self] using hsep),
-    h.cellRep_apply_self]
+  rw [mulVec_triangularEigenvector (h.cellRep_triangular μ)
+    (fun i j ↦ (h.commute i j).map _) (h.cellRep_sep hsep), h.cellRep_apply_self]
+
+/-- **Uniqueness of the seminormal basis**: a vector of the cell module with coordinate `1` at `t`,
+supported on the elements `s ≥ t`, on which each Jucys–Murphy element `L i` acts by
+`content μ t i`, is the seminormal basis vector at `t`, provided the contents separate comparable
+elements of `M μ` by units. -/
+theorem eq_triangularEigenvector (h : c.IsJucysMurphyFamily L content) {μ : Λ}
+    (hsep : ∀ s u : M μ, s < u → ∃ i, IsUnit (content μ s i - content μ u i)) {t : M μ}
+    {v : M μ → R} (hvt : v t = 1) (hv : ∀ s, ¬ t ≤ s → v s = 0)
+    (hve : ∀ i, c.cellRep μ (L i) *ᵥ v = content μ t i • v) :
+    v = triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t :=
+  TauCeti.eq_triangularEigenvector (h.cellRep_triangular μ)
+    (h.cellRep_sep hsep) hvt hv (by simpa [h.cellRep_apply_self] using hve)
 
 /-- The seminormal basis of a cell module is orthogonal for the cell form, provided the contents
 separate the elements of `M μ` by units. -/
@@ -141,8 +186,8 @@ theorem triangularEigenvector_dotProduct_gramMatrix_mulVec_eq_zero
     triangularEigenvector (fun i ↦ c.cellRep μ (L i)) s ⬝ᵥ
       (c.gramMatrix μ *ᵥ triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t) = 0 :=
   TauCeti.triangularEigenvector_dotProduct_mulVec_eq_zero
-    (fun i s r hrs ↦ h.cellRep_apply_of_not_le i hrs) (fun i j ↦ (h.commute i j).map _)
-    (by simpa [h.cellRep_apply_self] using hsep) (h.cellRep_transpose_mul_gramMatrix · μ) hst
+    (h.cellRep_triangular μ) (fun i j ↦ (h.commute i j).map _)
+    (h.cellRep_sep hsep) (h.cellRep_transpose_mul_gramMatrix · μ) hst
 
 /-- **Mathas's Gram determinant formula**: if the contents of a family of Jucys–Murphy elements
 separate the elements of `M μ` by units, then the Gram determinant of the cell `μ` is the product,
@@ -152,8 +197,8 @@ theorem det_gramMatrix_eq_prod (h : c.IsJucysMurphyFamily L content) {μ : Λ}
     (c.gramMatrix μ).det = ∏ t, triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t ⬝ᵥ
       (c.gramMatrix μ *ᵥ triangularEigenvector (fun i ↦ c.cellRep μ (L i)) t) :=
   det_eq_prod_triangularEigenvector_dotProduct_mulVec
-    (fun i s r hrs ↦ h.cellRep_apply_of_not_le i hrs) (fun i j ↦ (h.commute i j).map _)
-    (by simpa [h.cellRep_apply_self] using hsep) (h.cellRep_transpose_mul_gramMatrix · μ)
+    (h.cellRep_triangular μ) (fun i j ↦ (h.commute i j).map _)
+    (h.cellRep_sep hsep) (h.cellRep_transpose_mul_gramMatrix · μ)
 
 end IsJucysMurphyFamily
 
