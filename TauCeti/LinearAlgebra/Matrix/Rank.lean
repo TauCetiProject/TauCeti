@@ -41,6 +41,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `(p + 1) × (p + 1)` minor vanishes.
 * `Matrix.finrank_ker_mulVecLin` and `Matrix.finrank_ker_mulVecLin_of_linearIndependent_rows`: the
   kernel dimension of a matrix over a field (in general, and with independent rows).
+* `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
+  its number of columns.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -342,6 +344,11 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
   omega
+
+/-- The kernel of a matrix over a field has dimension at most its number of columns. -/
+theorem finrank_ker_mulVecLin_le_card {K m ι : Type*} [Field K] [Fintype ι] (A : Matrix m ι K) :
+    Module.finrank K (LinearMap.ker A.mulVecLin) ≤ Fintype.card ι :=
+  A.finrank_ker_mulVecLin ▸ Nat.sub_le _ _
 
 /-- The kernel of a matrix over a field with independent rows has dimension equal to its
 number of columns minus its number of rows. -/
