@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -555,10 +556,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_forall_isCompact_
         ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯),
           IsCompact v.tsupport → ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ := by
   classical
-  -- A locally finite partition of unity `gᵢ` in charts, and cutoffs `hᵢ` equal to `1` near the
+  -- A locally finite partition of unity `gᵢ`, and cutoffs `hᵢ` equal to `1` near the
   -- supports of the `gᵢ`, supported in compact sets `Bᵢ`, `(Bᵢ)` locally finite.
   obtain ⟨ι, g, h, B, hBc, hB, hgB, hhB, hhg, -, hg1⟩ :=
-    exists_locallyFinite_finsum_complex_eq_one (E := CoordinateSpace n) (M := M)
+    exists_locallyFinite_finsum_complex_eq_one 𝓘(ℝ, CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
   have hhc (i : ι) : HasCompactSupport (h i) :=

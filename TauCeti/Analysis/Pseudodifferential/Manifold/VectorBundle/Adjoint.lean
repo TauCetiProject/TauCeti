@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -698,10 +699,10 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
   have : IsContinuousRiemannianBundle W F :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞)
-  -- A locally finite partition of unity `gᵢ` in charts, with real values and supports in the
+  -- A locally finite partition of unity `gᵢ`, with real values and supports in the
   -- compact sets `Bᵢ`, which form a locally finite family.
   obtain ⟨ι, g, -, B, hBc, hB, hgB, -, -, hgr, hg1⟩ :=
-    exists_locallyFinite_finsum_complex_eq_one (E := CoordinateSpace n) (M := M)
+    exists_locallyFinite_finsum_complex_eq_one 𝓘(ℝ, CoordinateSpace n) (M := M)
   have hgc (i : ι) : HasCompactSupport (g i) :=
     (hBc i).of_isClosed_subset (isClosed_tsupport _) (hgB i)
   -- Formal adjoints of the pieces `u ↦ gᵢ P (gⱼ u)` assemble to `Q`. The biadditive maps
