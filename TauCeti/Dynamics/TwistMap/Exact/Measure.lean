@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Measure.Haar.Prod
 Let `F` be a homeomorphism of the open strip `ℝ × J` onto itself, of class `C¹` there, which is
 exact for the primitive `λ = g dx` (`TauCeti.IsExactForPrimitive`), with `g` differentiable on the
 strip and `ρ = ∂_y g > 0` there. Then `F` preserves the measure `ρ dx dy` on the strip
-(`TauCeti.IsExactForPrimitive.map_withDensity`): Lebesgue measure restricted to `ℝ × J`, with
-density `ρ`. This applies in particular to exact monotone twist maps
+(`TauCeti.IsExactForPrimitive.map_withDensity_eq_self`): Lebesgue measure restricted to `ℝ × J`,
+with density `ρ`. This applies in particular to exact monotone twist maps
 (`TauCeti.IsMonotoneTwistMap`). Off the strip the measure vanishes and the values of `F` carry no
 meaning, so the statement is `Measure.map F μ = μ`, which uses only that `F` is measurable almost
 everywhere for `μ`.
@@ -49,8 +49,9 @@ variable {ℓ : ℝ} {J : Set ℝ} {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ 
 itself, of class `C¹` there and exact for the primitive `λ = g dx`, with `g` differentiable on
 the strip and `ρ = ∂_y g` positive there. Then `F` preserves the measure `ρ dx dy` on the strip:
 Lebesgue measure restricted to `ℝ × J`, with density `ρ`. -/
-theorem IsExactForPrimitive.map_withDensity {g : ℝ × ℝ → ℝ} (hex : IsExactForPrimitive ℓ J F g)
-    (hJ : IsOpen J) (hs : F.source = univ ×ˢ J) (ht : F.target = univ ×ˢ J)
+theorem IsExactForPrimitive.map_withDensity_eq_self {g : ℝ × ℝ → ℝ}
+    (hex : IsExactForPrimitive ℓ J F g) (hJ : IsOpen J) (hs : F.source = univ ×ˢ J)
+    (ht : F.target = univ ×ˢ J)
     (hC : ContDiffOn ℝ 1 F (univ ×ˢ J)) (hg : DifferentiableOn ℝ g (univ ×ˢ J))
     (hρ : ∀ p ∈ univ ×ˢ J, 0 < fderiv ℝ g p (0, 1)) :
     ((volume.restrict (univ ×ˢ J)).withDensity fun p => ENNReal.ofReal (fderiv ℝ g p (0, 1))).map

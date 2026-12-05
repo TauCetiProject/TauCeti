@@ -11,7 +11,7 @@ public import TauCeti.Examples.Dynamics.TwistMap.Exact.Area
 /-!
 # Exact monotone twist maps preserve `ρ dx dy`: checks
 
-Checks for `TauCeti.IsExactForPrimitive.map_withDensity`, for the primitive
+Checks for `TauCeti.IsExactForPrimitive.map_withDensity_eq_self`, for the primitive
 `λ = y dx` (`ρ = 1`) on the plane (`J = ℝ`): the standard map
 `(x, y) ↦ (x + y + ε sin 2πx, y + ε sin 2πx)`, a monotone twist map
 (`TauCeti.isMonotoneTwistMap_standardMap`) exact for `y dx`
@@ -32,7 +32,7 @@ monotone twist map for `y dx`. -/
 theorem measurePreserving_standardMap (ε : ℝ) :
     MeasurePreserving (standardMap ε) volume volume := by
   have hF := isMonotoneTwistMap_standardMap ε
-  have h := (isExactForPrimitive_standardMap ε).map_withDensity hF.isOpen hF.source_eq
+  have h := (isExactForPrimitive_standardMap ε).map_withDensity_eq_self hF.isOpen hF.source_eq
     hF.target_eq hF.contDiffOn differentiableOn_snd fun p _ => by
       rw [fderiv_snd_zero_one]
       exact one_pos
