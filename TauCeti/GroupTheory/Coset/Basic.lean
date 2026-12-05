@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Evaluating the decomposition of a group into cosets and a subgroup
@@ -46,7 +47,9 @@ isomorphism of groups, and under translation:
   `QuotientGroup.apply_out_smul`: such a function takes the same value at `a * q.out` and at the
   chosen representative of `a • q`. Consequently `QuotientGroup.finite_support_comp_inv_mul` shows
   that a left translate `g ↦ f (x⁻¹ * g)` of a right `H`-invariant `f` supported on finitely many
-  cosets is again supported on finitely many cosets, and `QuotientGroup.finsum_mulLeft_eq` that,
+  cosets is again supported on finitely many cosets,
+  `QuotientGroup.finite_support_comp_iff` that pulling back along a homomorphism meeting every
+  left coset preserves finite coset support, and `QuotientGroup.finsum_mulLeft_eq` that,
   for every right `H`-invariant `F`, with no assumption on its support, the `finsum` of
   `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
   `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
@@ -530,6 +533,22 @@ theorem finite_support_comp_inv_mul {A : Type*} [Zero A] {K : Subgroup G} {f : G
     (Function.support fun q : G ⧸ K ↦ f (x⁻¹ * q.out)).Finite := by
   refine (hf_fin.preimage (MulAction.injective x⁻¹).injOn).subset fun q hq ↦ ?_
   simpa [apply_out_smul hf] using hq
+
+/-- For `φ : G' →* G` meeting every left coset of `K` and right `K`-invariant `f : G → A`,
+`f ∘ φ` has finite support on `G' ⧸ K.comap φ` iff `f` has finite support on `G ⧸ K`. -/
+theorem finite_support_comp_iff {G' A : Type*} [Group G'] [Zero A] {K : Subgroup G} {f : G → A}
+    (φ : G' →* G) (hφ : Function.Surjective fun g : G' ↦ (φ g : G ⧸ K))
+    (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g) :
+    (Function.support fun q : G' ⧸ K.comap φ ↦ f (φ q.out)).Finite ↔
+      (Function.support fun q : G ⧸ K ↦ f q.out).Finite := by
+  let e := TauCeti.QuotientGroup.congrComapOfSurjectiveMk φ K hφ
+  have hval (q : G' ⧸ K.comap φ) : f (φ q.out) = f (e q).out := by
+    conv_rhs =>
+      rw [← QuotientGroup.out_eq' q, TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk,
+        apply_out_mk hf]
+  exact ⟨fun h ↦ (h.image e).subset fun q hq ↦
+      ⟨e.symm q, by simpa [hval] using hq, e.apply_symm_apply q⟩,
+    fun h ↦ (h.preimage e.injective.injOn).subset fun q hq ↦ by simpa [hval] using hq⟩
 
 open scoped Classical in
 /-- If `f` vanishes off the cosets in a finite set `T`, then `f` is the sum over `q ∈ T` of its
