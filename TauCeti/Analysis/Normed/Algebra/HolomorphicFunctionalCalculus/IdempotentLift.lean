@@ -23,7 +23,7 @@ holomorphic calculus applied to the germ equal to `1` near `1` and to `0` near `
 idempotent `p` of the part `{1}` of this spectrum. Since `(1 - e)(1 - z) + e z` is an invertible
 germ, where `e` is that germ and `z` the coordinate, `p - x` is a multiple of `x - x ^ 2` and `p`
 is a multiple of `x`, by elements commuting with `x`. Hence `p` is an idempotent congruent to `x`
-modulo every left ideal containing `x - x ^ 2`
+modulo any given left ideal containing `x - x ^ 2`
 (`TauCeti.exists_isIdempotentElem_sub_mem_of_spectrum_subset_singleton_zero`).
 
 Every element of the Jacobson radical is quasinilpotent, so idempotents lift along any ring
@@ -41,7 +41,7 @@ Jacobson radical vanishes.
 ## Main results
 
 * `TauCeti.exists_isIdempotentElem_sub_mem_of_spectrum_subset_singleton_zero`: an element `x`
-  with `x - x ^ 2` quasinilpotent is congruent to an idempotent modulo every left ideal
+  with `x - x ^ 2` quasinilpotent is congruent to an idempotent modulo a given left ideal
   containing `x - x ^ 2`.
 * `TauCeti.exists_isIdempotentElem_mul_eq_zero_of_ker_le_jacobson` and
   `TauCeti.exists_isIdempotentElem_eq_of_ker_le_jacobson`: idempotents lift along a ring
@@ -79,29 +79,32 @@ private theorem exists_isIdempotentElem_germ {s : Set ℂ} (hs : ∀ μ ∈ s, �
       convert (isOpen_compl_singleton (x := (0 : ℂ))).preimage continuous_subtypeVal using 1
       ext y
       rcases hs y y.property with h | h <;> simp [h]⟩
+  -- Membership in `K` is, by definition, the equation `y = 1`.
+  have hK (y : s) : y ∈ K ↔ (y : ℂ) = 1 := Iff.rfl
   set e := indicator K
   set z : holomorphicGerms s := ofFun id analyticOnNhd_id
   have he : e * e = e := isIdempotentElem_indicator K
   have ht : IsUnit ((1 - e) * (1 - z) + e * z) := by
     rw [holomorphicGerms.isUnit_iff]
     intro μ hμ
+    simp only [map_add, map_mul, map_sub, map_one, z, eval_ofFun, id]
     by_cases hμK : (⟨μ, hμ⟩ : s) ∈ K
     · have hev : eval μ hμ e = 1 := eval_indicator_of_mem hμK
-      have hμ1 : μ = 1 := hμK
-      rw [map_add, map_mul, map_mul, map_sub, map_sub, map_one, hev]
-      simp [z, eval_ofFun, hμ1]
+      have hμ1 : μ = 1 := (hK ⟨μ, hμ⟩).1 hμK
+      rw [hev, hμ1]
+      norm_num
     · have hev : eval μ hμ e = 0 := eval_indicator_of_notMem hμK
-      have hμ0 : μ = 0 := (hs μ hμ).resolve_right hμK
-      rw [map_add, map_mul, map_mul, map_sub, map_sub, map_one, hev]
-      simp [z, eval_ofFun, hμ0]
+      have hμ0 : μ = 0 := (hs μ hμ).resolve_right (mt (hK ⟨μ, hμ⟩).2 hμK)
+      rw [hev, hμ0]
+      norm_num
   obtain ⟨t', ht'⟩ := ht.exists_right_inv
   exact ⟨e, (2 * e - 1) * t', e * t', he,
     by linear_combination (z - e) * ht' + (t' * (2 * z - 1)) * he,
     by linear_combination (-e) * ht' + (t' * (2 * z - 1)) * he⟩
 
 /-- **Idempotents lift through a quasinilpotent defect.** If `x - x ^ 2` is quasinilpotent in a
-complex Banach algebra, then `x` is congruent to an idempotent `p` modulo every left ideal `I`
-containing `x - x ^ 2`, and `p = u * x` for some `u` commuting with `x`. -/
+complex Banach algebra, then for a given left ideal `I` containing `x - x ^ 2`, `x` is congruent to
+an idempotent `p` modulo `I`, and `p = u * x` for some `u` commuting with `x`. -/
 theorem exists_isIdempotentElem_sub_mem_of_spectrum_subset_singleton_zero {I : Ideal A} {x : A}
     (hx : spectrum ℂ (x - x ^ 2) ⊆ {0}) (hxI : x - x ^ 2 ∈ I) :
     ∃ p : A, IsIdempotentElem p ∧ p - x ∈ I ∧ ∃ u : A, Commute u x ∧ p = u * x := by
@@ -133,9 +136,8 @@ private theorem exists_isIdempotentElem_eq_mul_of_ker_le_jacobson
     ∃ p : A, IsIdempotentElem p ∧ f p = f x ∧ ∃ u : A, p = u * x := by
   have hker : x - x ^ 2 ∈ RingHom.ker f := by
     simp [RingHom.mem_ker, pow_two, hx.eq]
-  have hσ : spectrum ℂ (x - x ^ 2) ⊆ {0} := by
-    simpa using (Ring.mem_jacobson_iff_forall_spectrum_mul_subset_singleton_zero (𝕜 := ℂ)).1
-      (h hker) 1
+  have hσ : spectrum ℂ (x - x ^ 2) ⊆ {0} :=
+    Ring.spectrum_subset_singleton_zero_of_mem_jacobson (h hker)
   obtain ⟨p, hp, hpx, u, -, rfl⟩ :=
     exists_isIdempotentElem_sub_mem_of_spectrum_subset_singleton_zero hσ hker
   exact ⟨u * x, hp, sub_eq_zero.1 (by simpa using hpx), u, rfl⟩
@@ -152,15 +154,21 @@ theorem exists_isIdempotentElem_mul_eq_zero_of_ker_le_jacobson
   obtain ⟨a, rfl⟩ := he
   -- Replace `a` by `b = a - a e₂`, which has the same image and annihilates `e₂` on the right.
   set b := a - a * e₂
+  -- `f b = f a - f a * f e₂ = f a`, since `f a * f e₂ = 0`.
   have hb : f b = f a := by rw [map_sub, map_mul, he₁e₂, sub_zero]
+  -- `b e₂ = a e₂ - a e₂ e₂ = 0`, since `e₂` is idempotent.
   have hb₂ : b * e₂ = 0 := by rw [sub_mul, mul_assoc, he₂.eq, sub_self]
   obtain ⟨p, hp, hpb, u, rfl⟩ :=
     exists_isIdempotentElem_eq_mul_of_ker_le_jacobson h (x := b) (hb ▸ he₁)
   have hp₂ : u * b * e₂ = 0 := by rw [mul_assoc, hb₂, mul_zero]
   refine ⟨(1 - e₂) * (u * b), ?_, ?_, ?_, ?_⟩
+  -- `(1 - e₂) p (1 - e₂) p = (1 - e₂) (p - p e₂) p = (1 - e₂) p p = (1 - e₂) p`, as `p e₂ = 0`.
   · rw [IsIdempotentElem, mul_assoc, ← mul_assoc (u * b), mul_sub, mul_one, hp₂, sub_zero, hp.eq]
+  -- `f ((1 - e₂) p) = f a - f e₂ * f a = f a`, as `f p = f b = f a` and `f e₂ * f a = 0`.
   · rw [map_mul, map_sub, map_one, hpb, hb, sub_mul, one_mul, he₂e₁, sub_zero]
+  -- `(1 - e₂) p e₂ = 0`, as `p e₂ = 0`.
   · rw [mul_assoc, hp₂, mul_zero]
+  -- `e₂ (1 - e₂) p = (e₂ - e₂ e₂) p = 0`, since `e₂` is idempotent.
   · rw [← mul_assoc, mul_sub, mul_one, he₂.eq, sub_self, zero_mul]
 
 /-- **Idempotents lift modulo the Jacobson radical.** An idempotent in the range of a ring
