@@ -120,21 +120,19 @@ theorem mk_toTorsor_mul_mk_toTorsor_iff :
     refine ⟨hZ.toTorsorSectionEquiv _ (e.hom.hom.hom.app (op (X ⊗ Y))
       (Sheaf.Torsor.mulMk ((hX.toTorsorSectionEquiv _).symm (fst X Y))
         ((hY.toTorsorSectionEquiv _).symm (snd X Y)))), fun T g x y ↦ ?_⟩
-    rw [lift_comp_eq_toTorsorSectionEquiv_hom_app, lift_comp_eq_toTorsorSectionEquiv_hom_app,
-      lift_comp_eq_toTorsorSectionEquiv_hom_app, toTorsorSectionEquiv_symm_smul,
-      toTorsorSectionEquiv_symm_smul, Sheaf.Torsor.mulMk_smul_left,
-      Sheaf.Torsor.mulMk_smul_right, e.hom.map_smul, toTorsorSectionEquiv_smul,
-      MulEquiv.apply_symm_apply]
-    exact ⟨rfl, rfl⟩
+    -- The objects are given explicitly: `simp` does not unify `unop (op T)` with `T`.
+    simp only [lift_comp_eq_toTorsorSectionEquiv_hom_app (T := T),
+      toTorsorSectionEquiv_symm_smul (T := op T), Sheaf.Torsor.mulMk_smul_left,
+      Sheaf.Torsor.mulMk_smul_right, e.hom.map_smul, toTorsorSectionEquiv_smul (T := op T),
+      MulEquiv.apply_symm_apply, and_self]
   · rintro ⟨m, hm⟩
     refine ⟨asIso (Sheaf.Torsor.mulLift (sheafLift hX hY hZ m) (fun U a p q ↦ ?_)
       (fun U a p q ↦ ?_))⟩ <;>
-    · apply (hZ.toTorsorSectionEquiv U).injective
+      apply (hZ.toTorsorSectionEquiv U).injective <;>
       rw [toTorsorSectionEquiv_sheafLift_hom_app, toTorsorSectionEquiv_smul,
         toTorsorSectionEquiv_smul, toTorsorSectionEquiv_sheafLift_hom_app]
-      first
-        | exact (hm _ _ _ _).1
-        | exact (hm _ _ _ _).2
+    -- The first obligation is equivariance in the left factor, the second in the right one.
+    exacts [(hm _ _ _ _).1, (hm _ _ _ _).2]
 
 /-- A morphism `m : X ⊗ Y ⟶ Z` which is `G`-equivariant in each variable identifies the product of
 the classes of the torsors `X` and `Y` under a commutative group object `G` with the class of `Z`.

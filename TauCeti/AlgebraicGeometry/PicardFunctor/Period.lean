@@ -303,7 +303,7 @@ theorem mk_toTorsor_picardComponent_one_pow (n : ℕ) :
         (isTorsor_picardComponent f n)) := by
   induction n with
   | zero =>
-    rw [pow_zero, eq_comm, mk_toTorsor_picardComponent_eq_one_iff]
+    rw [pow_zero, eq_comm, mk_toTorsor_picardComponent_eq_one_iff, Nat.cast_zero]
     exact dvd_zero _
   | succ n ih =>
     rw [pow_succ, ih, mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent, Nat.cast_succ]
