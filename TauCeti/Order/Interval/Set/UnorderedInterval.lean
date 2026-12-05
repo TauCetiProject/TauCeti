@@ -39,11 +39,7 @@ theorem uIcc_union_uIcc_union_uIcc (a b c d : α) :
     [[a, b]] ∪ [[b, c]] ∪ [[c, d]] = Icc (min (min a b) (min c d)) (max (max a b) (max c d)) := by
   simp only [← Icc_min_max]
   rw [Icc_union_Icc' (by simp) (by simp), Icc_union_Icc' (by simp) (by simp)]
-  congr 1
-  · simp only [min_assoc, min_left_comm b]
-    rw [← min_assoc c, min_self, ← min_assoc b, min_self]
-  · simp only [max_assoc, max_left_comm b]
-    rw [← max_assoc c, max_self, ← max_assoc b, max_self]
+  congr 1 <;> grind
 
 /-- Reflecting the argument of a function about the midpoint of `uIcc a b` carries `uIcc b a`
 to the set that `uIcc a b` was mapped into. -/

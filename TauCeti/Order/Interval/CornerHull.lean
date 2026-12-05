@@ -143,9 +143,9 @@ theorem cornerHull_subset_image2
   -- Walk the boundary of the rectangle `X × Y` through the corners `(X.fst, Y.fst)`,
   -- `(X.snd, Y.fst)`, `(X.snd, Y.snd)` and `(X.fst, Y.snd)`: the closed intervals between
   -- consecutive corner values cover the hull, and each is contained in the image of an edge.
-  have hY₁ : Y.fst ∈ (Y : Set β) := left_mem_Icc.2 Y.fst_le_snd
-  have hY₂ : Y.snd ∈ (Y : Set β) := right_mem_Icc.2 Y.fst_le_snd
-  have hX₂ : X.snd ∈ (X : Set α) := right_mem_Icc.2 X.fst_le_snd
+  have hY₁ : Y.fst ∈ Y := NonemptyInterval.mem_def.2 ⟨le_rfl, Y.fst_le_snd⟩
+  have hY₂ : Y.snd ∈ Y := NonemptyInterval.mem_def.2 ⟨Y.fst_le_snd, le_rfl⟩
+  have hX₂ : X.snd ∈ X := NonemptyInterval.mem_def.2 ⟨X.fst_le_snd, le_rfl⟩
   rw [NonemptyInterval.coe_def (cornerHull op X Y), cornerHull_fst, cornerHull_snd]
   refine (uIcc_union_uIcc_union_uIcc _ _ _ _).ge.trans ?_
   exact union_subset (union_subset (h₁.trans (image_subset_image2_left hY₁))
@@ -159,10 +159,10 @@ theorem coe_cornerHull_eq_image2
     (h₁ : ∀ y ∈ Y, (op · y) '' (X : Set α) = [[op X.fst y, op X.snd y]])
     (h₂ : ∀ x ∈ X, (op x ·) '' (Y : Set β) = [[op x Y.fst, op x Y.snd]]) :
     (cornerHull op X Y : Set γ) = image2 op (X : Set α) Y := by
-  have hX₁ : X.fst ∈ X := left_mem_Icc.2 X.fst_le_snd
-  have hX₂ : X.snd ∈ X := right_mem_Icc.2 X.fst_le_snd
-  have hY₁ : Y.fst ∈ Y := left_mem_Icc.2 Y.fst_le_snd
-  have hY₂ : Y.snd ∈ Y := right_mem_Icc.2 Y.fst_le_snd
+  have hX₁ : X.fst ∈ X := NonemptyInterval.mem_def.2 ⟨le_rfl, X.fst_le_snd⟩
+  have hX₂ : X.snd ∈ X := NonemptyInterval.mem_def.2 ⟨X.fst_le_snd, le_rfl⟩
+  have hY₁ : Y.fst ∈ Y := NonemptyInterval.mem_def.2 ⟨le_rfl, Y.fst_le_snd⟩
+  have hY₂ : Y.snd ∈ Y := NonemptyInterval.mem_def.2 ⟨Y.fst_le_snd, le_rfl⟩
   refine (cornerHull_subset_image2 op X Y (h₁ _ hY₁).ge (h₂ _ hX₂).ge ?_).antisymm
     (image2_subset_cornerHull op X Y (fun y hy ↦ (h₁ y hy).le) (h₂ _ hX₁).le (h₂ _ hX₂).le)
   rw [uIcc_comm, h₁ _ hY₂]
