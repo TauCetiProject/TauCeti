@@ -24,10 +24,13 @@ most that of `f (E^i_{b, b})`, there exist intertwining matrices `P : Matrix N n
 * `Matrix.piMatrix_eq_sum_single`: decomposition of an element of `Π i, M_{d i}(R)` into blockwise
   matrix units `Pi.single i (single a c 1)`.
 * `Matrix.piMatrixIntertwiner`: the intertwiner
-  `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})`.
+  `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})`, with defining equation
+  `Matrix.piMatrixIntertwiner_def`.
 * `Matrix.piMatrixIntertwiner_mul_map_single`, `Matrix.map_single_mul_piMatrixIntertwiner`,
   `Matrix.piMatrixIntertwiner_mul_piMatrixIntertwiner`, `Matrix.mul_piMatrixIntertwiner`:
   multiplication, composition, and intertwining rules.
+* `Matrix.piMatrixNonemptyExtend`: extension by zero from the nonempty blocks
+  `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism.
 * `Matrix.exists_piMatrix_retract`: rank criterion for `f'` to be a retract of `f` (allowing empty
   blocks `d i` and non-unital `f`).
 * `Matrix.exists_piMatrix_retract_of_trace_eq_one`: characteristic-zero specialization when every
@@ -81,13 +84,20 @@ def piMatrixIntertwiner (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N 
   ∑ i, ∑ a : d i,
     f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) a 1))
 
+/-- Defining equation of `piMatrixIntertwiner`. -/
+theorem piMatrixIntertwiner_def (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) :
+    piMatrixIntertwiner f f' b U =
+      ∑ i, ∑ a : d i,
+        f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) a 1)) :=
+  (rfl)
+
 /-- Multiplying `piMatrixIntertwiner f f' b U` on the right by `f' (E^i_{a, c})`. -/
 theorem piMatrixIntertwiner_mul_map_single
     [NonUnitalRingHomClass F' (Π i, Matrix (d i) (d i) R) (Matrix n n R)]
     (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
     piMatrixIntertwiner f f' b U * f' (Pi.single i (single a c 1)) =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
-  simp only [piMatrixIntertwiner, Matrix.sum_mul, Matrix.mul_assoc, ← map_mul]
+  simp only [piMatrixIntertwiner_def, Matrix.sum_mul, Matrix.mul_assoc, ← map_mul]
   rw [Fintype.sum_eq_single i]
   · rw [Fintype.sum_eq_single a]
     · simp [← Pi.single_mul]
@@ -104,7 +114,7 @@ theorem map_single_mul_piMatrixIntertwiner
     (f : F) (f' : F') (b : ∀ i, d i) (U : ι → Matrix N n R) (i : ι) (a c : d i) :
     f (Pi.single i (single a c 1)) * piMatrixIntertwiner f f' b U =
       f (Pi.single i (single a (b i) 1)) * U i * f' (Pi.single i (single (b i) c 1)) := by
-  simp only [piMatrixIntertwiner, Matrix.mul_sum, ← Matrix.mul_assoc, ← map_mul]
+  simp only [piMatrixIntertwiner_def, Matrix.mul_sum, ← Matrix.mul_assoc, ← map_mul]
   rw [Fintype.sum_eq_single i]
   · rw [Fintype.sum_eq_single c]
     · simp [← Pi.single_mul]
@@ -123,7 +133,7 @@ theorem piMatrixIntertwiner_mul_piMatrixIntertwiner
       ∑ i, ∑ a : d i, f' (Pi.single i (single a (b i) 1)) *
         (U' i * f (Pi.single i (single (b i) (b i) 1)) * U i) *
         f' (Pi.single i (single (b i) a 1)) := by
-  conv_lhs => rw [piMatrixIntertwiner]
+  conv_lhs => rw [piMatrixIntertwiner_def]
   simp only [Matrix.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
   rw [Matrix.mul_assoc, Matrix.mul_assoc, map_single_mul_piMatrixIntertwiner]
@@ -145,6 +155,64 @@ theorem mul_piMatrixIntertwiner {R ι N n : Type*} {d : ι → Type*}
   conv_rhs => rw [piMatrix_eq_sum_single z]
   simp only [map_sum, map_smul, Matrix.sum_mul, Matrix.mul_sum, Matrix.smul_mul, Matrix.mul_smul,
     map_single_mul_piMatrixIntertwiner, piMatrixIntertwiner_mul_map_single]
+
+section NonemptyExtend
+
+variable (R : Type*) {ι : Type*} (d : ι → Type*) [CommSemiring R] [∀ i, Fintype (d i)]
+  [∀ i, DecidableEq (d i)]
+
+open scoped Classical in
+/-- Extension by zero from the nonempty blocks `{i // Nonempty (d i)}` to all blocks `ι`
+as an `R`-algebra homomorphism. -/
+noncomputable def piMatrixNonemptyExtend :
+    (Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R) →ₐ[R]
+      Π i : ι, Matrix (d i) (d i) R :=
+  AlgHom.pi fun i ↦
+    if h : Nonempty (d i) then
+      Pi.evalAlgHom R (fun j : {j : ι // Nonempty (d j)} ↦ Matrix (d j.val) (d j.val) R) ⟨i, h⟩
+    else
+      haveI : IsEmpty (d i) := not_nonempty_iff.mp h
+      ({ toFun _ := 0
+         map_one' := Subsingleton.elim _ _
+         map_mul' _ _ := Subsingleton.elim _ _
+         map_zero' := rfl
+         map_add' _ _ := Subsingleton.elim _ _
+         commutes' _ := Subsingleton.elim _ _ } :
+        (Π j : {j : ι // Nonempty (d j)}, Matrix (d j.val) (d j.val) R) →ₐ[R]
+          Matrix (d i) (d i) R)
+
+variable {R d}
+
+/-- Evaluating `piMatrixNonemptyExtend` at a nonempty block `i` recovers `z ⟨i, h⟩`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_apply_of_nonempty
+    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R)
+    {i : ι} (h : Nonempty (d i)) :
+    piMatrixNonemptyExtend R d z i = z ⟨i, h⟩ := by
+  simp [piMatrixNonemptyExtend, h]
+
+/-- `piMatrixNonemptyExtend` maps `Pi.single i x` on a nonempty block `i` to `Pi.single i.val x`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_single [DecidableEq ι] (i : {i : ι // Nonempty (d i)})
+    (x : Matrix (d i.val) (d i.val) R) :
+    piMatrixNonemptyExtend R d (Pi.single i x) = Pi.single i.val x := by
+  rcases i with ⟨i, hi⟩
+  ext j a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+  by_cases hji : j = i
+  · subst hji; simp
+  · have hne : (⟨j, ⟨a⟩⟩ : {i : ι // Nonempty (d i)}) ≠ ⟨i, hi⟩ :=
+      fun h ↦ hji (congrArg Subtype.val h)
+    simp [hne, hji]
+
+/-- Restricting `z` to the nonempty blocks and extending back recovers `z`. -/
+@[simp]
+theorem piMatrixNonemptyExtend_restrict (z : Π i, Matrix (d i) (d i) R) :
+    piMatrixNonemptyExtend R d (fun i ↦ z i.val) = z := by
+  ext i a c
+  rw [piMatrixNonemptyExtend_apply_of_nonempty _ ⟨a⟩]
+
+end NonemptyExtend
 
 section Retract
 
@@ -169,34 +237,21 @@ theorem exists_piMatrix_retract (f : F) (f' : F')
   classical
   have : Fintype ι := Fintype.ofFinite ι
   let ι' := {i : ι // Nonempty (d i)}
-  let e : (Π i : ι', Matrix (d i.val) (d i.val) K) →ₐ[K] Π i : ι, Matrix (d i) (d i) K :=
-    { toFun z i := if h : Nonempty (d i) then z ⟨i, h⟩ else 0
-      map_one' := by ext i a c; simp [dite_eq_left (Nonempty.intro a)]
-      map_mul' _ _ := by ext i a c; simp [dite_eq_left (Nonempty.intro a)]
-      map_zero' := by ext i a c; simp [dite_eq_left (Nonempty.intro a)]
-      map_add' _ _ := by ext i a c; simp [dite_eq_left (Nonempty.intro a)]
-      commutes' _ := by ext i a c; simp [dite_eq_left (Nonempty.intro a)] }
-  let g := (NonUnitalAlgHomClass.toNonUnitalAlgHom f).comp e.toNonUnitalAlgHom
+  let e := piMatrixNonemptyExtend K d
+  let g := (f : (Π i, Matrix (d i) (d i) K) →ₙₐ[K] Matrix N N K).comp e.toNonUnitalAlgHom
   let g' := (AlgHom.ofClass f').comp e
-  -- `NonUnitalAlgHomClass.toNonUnitalAlgHom` has `toFun := f` definitionally.
-  have hg (z) : g z = f (e z) := by simp [g]; rfl
-  have hg' (z) : g' z = f' (e z) := by simp [g']
+  have hg (z) : g z = f (e z) := rfl
+  have hg' (z) : g' z = f' (e z) := rfl
   let b : ∀ i : ι', d i.val := fun i ↦ Classical.choice i.property
-  have he_single (i : ι') (x : Matrix (d i.val) (d i.val) K) :
-      e (Pi.single i x) = Pi.single i.val x := by
-    rcases i with ⟨i, hi⟩; ext j a c; by_cases hji : j = i
-    · subst hji; simp [e, dite_eq_left hi]
-    · have hne : (⟨j, Nonempty.intro a⟩ : ι') ≠ ⟨i, hi⟩ := fun h ↦ hji (congrArg Subtype.val h)
-      simp [e, dite_eq_left (Nonempty.intro a), hne, hji]
   have h_fac (i : ι') : ∃ (U' : Matrix n N K) (U : Matrix N n K),
       U' * g (Pi.single i (single (b i) (b i) 1)) * U = g' (Pi.single i (single (b i) (b i) 1)) :=
-    rank_le_iff_exists_mul_mul_eq.mp (by simpa [hg, hg', he_single] using h_rank i.val (b i))
+    rank_le_iff_exists_mul_mul_eq.mp (by simpa [hg, hg', e] using h_rank i.val (b i))
   choose U' U hU using h_fac
-  have hz_eq (z : Π i, Matrix (d i) (d i) K) : e (fun i : ι' ↦ z i.val) = z := by
-    ext i a c; simp [e, dite_eq_left (Nonempty.intro a)]
   refine ⟨piMatrixIntertwiner g g' b U, piMatrixIntertwiner g' g b U', ?_,
-    fun z ↦ by simpa [hg, hg', hz_eq] using mul_piMatrixIntertwiner g g' b U fun i ↦ z i.val,
-    fun z ↦ by simpa [hg, hg', hz_eq] using mul_piMatrixIntertwiner g' g b U' fun i ↦ z i.val⟩
+    fun z ↦ by
+      simpa [hg, hg', e, ι'] using mul_piMatrixIntertwiner g g' b U fun i ↦ z i.val,
+    fun z ↦ by
+      simpa [hg, hg', e, ι'] using mul_piMatrixIntertwiner g' g b U' fun i ↦ z i.val⟩
   have h_sum : ∑ i : ι', ∑ a : d i.val, Pi.single i (single a a (1 : K)) = 1 := by
     conv_rhs => rw [piMatrix_eq_sum_single (1 : Π i : ι', Matrix (d i.val) (d i.val) K)]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
