@@ -41,6 +41,7 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
     IsSelfDual f ↔ ∀ n < ModularForm.sturmLength H k,
       ((qExpansion H.strictWidthInfty f).coeff n).im = 0 := by
   let g := modularForm f
+  have hg : ⇑g = ⇑f := coe_modularForm f
   by_cases hd : DiscreteTopology H.strictPeriods
   · have hh := TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex (𝒢 := H)
     have hp : H.strictWidthInfty ∈ Γ.strictPeriods := hΓ H.strictWidthInfty_mem_strictPeriods
@@ -51,12 +52,14 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
       have he : ModularForm.conj hJ g = ModularForm.restrict hΓ g := by
         apply ModularForm.eq_of_coeff_eq_of_lt_sturmLength
         intro n hn
-        rw [ModularForm.qExpansion_conj hh hp, PowerSeries.coeff_map, ModularForm.coe_restrict]
+        rw [ModularForm.qExpansion_conj hh hp, PowerSeries.coeff_map, ModularForm.coe_restrict,
+          hg]
         exact Complex.conj_eq_iff_im.mpr (hr n hn)
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate]
-      exact (ModularForm.coe_conj hJ g).symm.trans (congrArg DFunLike.coe he)
+      simpa only [ModularForm.coe_restrict, hg] using
+        (ModularForm.coe_conj hJ g).symm.trans (congrArg DFunLike.coe he)
   · obtain ⟨c, hc⟩ := exists_const_of_not_discrete_strictPeriods (ModularForm.restrict hΓ g) hd
-    simp only [ModularForm.coe_restrict, g, coe_modularForm] at hc
+    simp only [ModularForm.coe_restrict, hg] at hc
     have hfix : IsSelfDual f ↔ c.im = 0 := by
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate, hc]
       constructor
