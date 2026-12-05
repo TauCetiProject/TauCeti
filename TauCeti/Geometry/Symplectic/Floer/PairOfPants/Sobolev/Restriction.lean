@@ -62,7 +62,7 @@ cylinder, multiplied by the complementary cutoff and read along the end chart. F
 and `TauCeti.Floer.endTransfer_endRestrict` show that every element `x` of `W^{1,2}_0(S, V)` is the
 sum of its product with `β₁` and of the transfer with `β₂` of its restriction. The analogue for
 two cylinders, where the pieces are translated sections of the cylinder, is in
-`TauCeti.Analysis.Sobolev.Strip.Glued.Index`.
+`TauCeti.Analysis.Sobolev.Strip.Glued.Kernel`.
 
 ## References
 
