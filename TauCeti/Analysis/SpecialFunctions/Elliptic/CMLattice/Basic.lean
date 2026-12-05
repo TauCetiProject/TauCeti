@@ -8,11 +8,8 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
-import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
 /-!
 # Normalised pointed lattices and CM lattices
@@ -65,12 +62,11 @@ The ideal classes of these lattices are in
 ## References
 
 * J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, Chapter II, §1.
-* The normalisation at a point of order two follows the files `src/Lib/CM/GoodReduction.lean`,
-  `src/Lib/CM/FiniteLattices.lean`, and `src/Lib/CM/ConjugateCurve.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic PBC),
-  declarations `New.CMLattice`, `New.QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal`,
-  `New.CMLattice.pow_four_eq_one_of_mul_mem_iff`, `New.CMLattice.exists_galConjugate_of_g₂_g₃`,
-  and `New.CMLattice.exists_galConjugate`; the statements and proofs here are written
+* The normalisation at a point of order two follows the files `src/Lib/CM/GoodReduction.lean`
+  and `src/Lib/CM/FiniteLattices.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+  Apache 2.0, Copyright 2026 Anthropic PBC), declarations `New.CMLattice`,
+  `New.QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal` and
+  `New.CMLattice.pow_four_eq_one_of_mul_mem_iff`; the statements and proofs here are written
   independently.
 -/
 
@@ -202,34 +198,6 @@ theorem IsNormalizedPointed.of_lattice_eq {L' : PeriodPair} (h : L.IsNormalizedP
 theorem IsNormalizedPointed.three_mul_weierstrassP_sq_sub_g₂_div_four
     (h : L.IsNormalizedPointed t a₁) : 3 * ℘[L] t ^ 2 - L.g₂ / 4 = 1 := by
   linear_combination (-1 / 4 : ℂ) * h.g₂_eq
-
-/-- For a normalised pointed lattice `(L, t, a₁)` and an automorphism `σ : ℂ ≃+* ℂ`, every period
-pair `L'` with invariants `σ L.g₂` and `σ L.g₃` carries a normalised pointed datum with
-parameter `σ a₁`. -/
-theorem IsNormalizedPointed.exists_of_g₂_g₃ (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ)
-    {L' : PeriodPair} (hg₂ : L'.g₂ = σ L.g₂) (hg₃ : L'.g₃ = σ L.g₃) :
-    ∃ t' : ℂ, L'.IsNormalizedPointed t' (σ a₁) := by
-  obtain ⟨t', ht', hwp⟩ := L'.exists_weierstrassP_eq (σ (℘[L] t))
-  have hcub := congrArg σ (L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem)
-  simp only [map_sub, map_mul, map_pow, map_ofNat, map_zero, ← hwp, ← hg₂, ← hg₃] at hcub
-  have hwp'_sq : ℘'[L'] t' ^ 2 = 0 := by
-    rw [L'.derivWeierstrassP_sq t' ht']
-    exact hcub
-  refine ⟨t', ht', (L'.derivWeierstrassP_eq_zero_iff t').mp (sq_eq_zero_iff.mp hwp'_sq), ?_, ?_⟩
-  · simpa [hwp, map_ofNat] using (hg₂.trans (congrArg σ h.g₂_eq))
-  · simpa [hwp, map_ofNat] using congrArg σ h.a₁_sq
-
-/-- For a normalised pointed lattice `(L, t, a₁)` and an automorphism `σ : ℂ ≃+* ℂ`, there exists a
-conjugate normalised pointed lattice `(L', t', σ a₁)` with invariants `σ L.g₂` and `σ L.g₃`. -/
-theorem IsNormalizedPointed.exists_galConjugate (h : L.IsNormalizedPointed t a₁) (σ : ℂ ≃+* ℂ) :
-    ∃ (L' : PeriodPair) (t' : ℂ), L'.IsNormalizedPointed t' (σ a₁) ∧
-      L'.g₂ = σ L.g₂ ∧ L'.g₃ = σ L.g₃ := by
-  have hΔ : (σ L.g₂) ^ 3 - 27 * (σ L.g₃) ^ 2 ≠ 0 := by
-    have hne := σ.injective.ne L.weierstrassCurve_Δ_ne_zero
-    rwa [L.weierstrassCurve_Δ, map_sub, map_pow, map_mul, map_pow, map_ofNat, map_zero] at hne
-  obtain ⟨L', hg₂, hg₃⟩ := PeriodPair.exists_g₂_g₃_eq hΔ
-  obtain ⟨t', ht'⟩ := h.exists_of_g₂_g₃ σ hg₂ hg₃
-  exact ⟨L', t', ht', hg₂, hg₃⟩
 
 /-- Being a CM point depends only on the lattice of the period pair. -/
 theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
