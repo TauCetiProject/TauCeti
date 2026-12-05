@@ -49,9 +49,7 @@ instance isCoherentRing [TauCeti.IsCoherentRing A] (n : ℕ) :
     (RingEquiv.isCoherentRing_iff WittVector.quotientPEquiv).mpr ‹_›
   have hp : (p : WittVector p A) ∈ nonZeroDivisors (WittVector p A) :=
     mem_nonZeroDivisors_iff_right.mpr WittVector.eq_zero_of_p_mul_eq_zero
-  -- `W_n(A) ≃+* W(A) ⧸ (p ^ n)`, through the truncation map.
-  exact (RingEquiv.isCoherentRing_iff ((Ideal.quotEquivOfEq (WittVector.ker_truncate n).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (WittVector.truncate_surjective p n A)))).mp
+  exact (RingEquiv.isCoherentRing_iff (WittVector.quotientPPowEquiv n)).mp
     (TauCeti.IsCoherentRing.quotient_span_singleton_pow hp n)
 
 end TruncatedWittVector
