@@ -26,6 +26,9 @@ domain acting on a torsion-free module, whenever `μ n` is an eigenvalue of `f` 
   iff `f x - μ n • x` lies in the `n`-th kernel.
 * `Module.End.ker_aeval_prod_range_lt_succ`: an eigenvalue `μ n` distinct from all earlier
   `μ i` (`i < n`) makes the inclusion from step `n` to step `n + 1` strict.
+* `Module.End.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq`: when the kernels of the powers of `f`
+  stop growing at the first step, `ker (f ^ 2) = ker f`, the generalized `0`-eigenspace of `f` is
+  its kernel.
 -/
 
 public section
@@ -79,5 +82,25 @@ theorem ker_aeval_prod_range_lt_succ [IsDomain 𝕜] [Module.IsTorsionFree 𝕜 
     exact smul_ne_zero
       (Finset.prod_ne_zero_iff.2 fun i hi ↦ sub_ne_zero.2 (hμ i (Finset.mem_range.1 hi)))
       (hasEigenvector_iff.1 hv).2
+
+/-- If the kernels of the powers of `f` stop growing at the first step, `ker (f ^ 2) = ker f`, then
+the generalized `0`-eigenspace of `f` is its kernel. This applies for instance to idempotents. -/
+theorem maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (f : Module.End 𝕜 E)
+    (hf : LinearMap.ker (f ^ 2) = LinearMap.ker f) :
+    f.maxGenEigenspace 0 = LinearMap.ker f := by
+  -- The kernel of every positive power of `f` is the kernel of `f`.
+  have hpow (k : ℕ) : LinearMap.ker (f ^ (k + 1)) = LinearMap.ker f := by
+    induction k with
+    | zero => rw [pow_one]
+    | succ k ih =>
+      ext m
+      rw [← hf, LinearMap.mem_ker, LinearMap.mem_ker, pow_succ, _root_.mul_apply_eq_comp,
+        ← LinearMap.mem_ker, ih, LinearMap.mem_ker, sq, _root_.mul_apply_eq_comp]
+  ext m
+  simp only [mem_maxGenEigenspace, zero_smul, sub_zero]
+  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hm ↦ ⟨1, by simpa using hm⟩⟩
+  cases k with
+  | zero => simp_all
+  | succ k => rwa [← hpow k, LinearMap.mem_ker]
 
 end Module.End
