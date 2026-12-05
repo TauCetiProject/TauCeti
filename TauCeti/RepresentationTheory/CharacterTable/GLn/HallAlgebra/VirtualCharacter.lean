@@ -53,7 +53,16 @@ open scoped BigOperators Polynomial
 
 namespace TauCeti.HallAlgebra
 
-variable {k : Type*} [Field k] [Finite k]
+variable {k : Type*} [Field k]
+
+private theorem toClassFunction_mem_virtualCharacters_of_fin {F : HallAlgebra k}
+    (hF : ∀ m : ℕ, (F.toClassFunction (Fin m)).val ∈ virtualCharacters ℂ (GL (Fin m) k))
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (F.toClassFunction n).val ∈ virtualCharacters ℂ (GL n k) := by
+  convert comp_mem_virtualCharacters ((Fintype.equivFin n).reindexGL k).toMonoidHom (hF _) using 1
+  exact funext (toClassFunction_reindexGL F (Fintype.equivFin n))
+
+variable [Finite k]
 
 variable (k) in
 /-- The subring of `HallAlgebra k` of elements restricting to virtual characters on `GL (Fin m) k`
@@ -103,13 +112,9 @@ noncomputable def virtualCharSubring : Subring (HallAlgebra k) where
     refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
     exact mul_mem_virtualCharacters
       (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
-        ((funext (toClassFunction_reindexGL F (Fintype.equivFin {i : Fin m // b i = 0}))) ▸
-          comp_mem_virtualCharacters
-            ((Fintype.equivFin {i : Fin m // b i = 0}).reindexGL k).toMonoidHom (hF _)))
+        (toClassFunction_mem_virtualCharacters_of_fin hF _))
       (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
-        ((funext (toClassFunction_reindexGL H (Fintype.equivFin {i : Fin m // b i = 1}))) ▸
-          comp_mem_virtualCharacters
-            ((Fintype.equivFin {i : Fin m // b i = 1}).reindexGL k).toMonoidHom (hH _)))
+        (toClassFunction_mem_virtualCharacters_of_fin hH _))
 
 /-- Membership criterion for `virtualCharSubring k`. -/
 theorem mem_virtualCharSubring_iff {F : HallAlgebra k} :
@@ -121,8 +126,7 @@ index type `n`. -/
 theorem toClassFunction_mem_virtualCharacters {F : HallAlgebra k} (hF : F ∈ virtualCharSubring k)
     (n : Type*) [Fintype n] [DecidableEq n] :
     (F.toClassFunction n).val ∈ virtualCharacters ℂ (GL n k) :=
-  (funext (toClassFunction_reindexGL F (Fintype.equivFin n))) ▸
-    comp_mem_virtualCharacters ((Fintype.equivFin n).reindexGL k).toMonoidHom (hF _)
+  toClassFunction_mem_virtualCharacters_of_fin hF n
 
 /-- The rank projection `rankPart d` preserves `virtualCharSubring k`. -/
 theorem rankPart_mem_virtualCharSubring {F : HallAlgebra k} (hF : F ∈ virtualCharSubring k)
