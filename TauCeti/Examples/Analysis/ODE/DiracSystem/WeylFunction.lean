@@ -61,6 +61,14 @@ private theorem norm_exp_neg_I_mul_mul (s : ℝ) (z : ℂ) :
     ‖exp (-I * (s * z))‖ = Real.exp (s * z.im) := by
   rw [norm_exp]; simp
 
+/-- `conj a * (c a) = c |a|²`. -/
+private theorem conj_mul_mul_self (c a : ℂ) : conj a * (c * a) = c * (‖a‖ ^ 2 : ℝ) := by
+  rw [mul_left_comm, Complex.conj_mul', ofReal_pow]
+
+/-- `a * conj (c a) = conj c |a|²`. -/
+private theorem mul_conj_mul_self (c a : ℂ) : a * conj (c * a) = conj c * (‖a‖ ^ 2 : ℝ) := by
+  rw [mul_comm, map_mul, mul_assoc, Complex.conj_mul', ofReal_pow]
+
 /-- In the free case, `Φ + iΘ = (i e^{itz}, e^{itz})`. -/
 theorem diracFundamentalMatrix_zero_potential_mulVec_I (t : ℝ) (z : ℂ) :
     diracFundamentalMatrix 0 t z *ᵥ ![I, 1] = ![I * exp (I * (t * z)), exp (I * (t * z))] := by
@@ -176,12 +184,8 @@ theorem im_mul_integral_norm_sq_diracFundamentalMatrix_zero_potential_mulVec_I (
       ‖(diracFundamentalMatrix 0 s z *ᵥ ![I, 1]) 1‖ ^ 2) = 1 - Real.exp (-2 * t * z.im) := by
   rw [← im_conj_mul_diracFundamentalMatrix_mulVec (q := 0) integrableOn_zero z ![I, 1],
     diracFundamentalMatrix_zero_potential_mulVec_I]
-  have he : conj (I * exp (I * (t * z))) * exp (I * (t * z)) =
-      -I * (‖exp (I * (t * z))‖ ^ 2 : ℝ) := by
-    rw [map_mul, conj_I, mul_assoc, Complex.conj_mul']
-    push_cast
-    ring
-  simp only [cons_val_zero, cons_val_one, he, norm_exp_I_mul_mul]
+  simp only [cons_val_zero, cons_val_one]
+  rw [mul_comm, mul_conj_mul_self, conj_I, norm_exp_I_mul_mul]
   simp [-ofReal_exp, ← Real.exp_natCast_mul]
   ring_nf
 
@@ -199,26 +203,17 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
   set b := exp (-I * (t * conj z))
   have ha : ‖a‖ = Real.exp (t * z.im) := norm_exp_neg_I_mul_mul t z
   have hb : ‖b‖ = Real.exp (-(t * z.im)) := by rw [norm_exp_neg_I_mul_mul, conj_im, mul_neg]
-  have hca : conj a * (-I * a) = -I * (‖a‖ ^ 2 : ℝ) := by
-    rw [mul_left_comm, Complex.conj_mul']
-    push_cast
-    ring
-  have hcb : b * conj (-I * b) = I * (‖b‖ ^ 2 : ℝ) := by
-    rw [map_mul, map_neg, conj_I, neg_neg, mul_left_comm, Complex.mul_conj']
-    push_cast
-    ring
+  -- `|a|² = e^{2t Im z}` and `|b|² = e^{-2t Im z}`.
+  have hab : ‖a‖ ^ 2 = Real.exp (2 * t * z.im) ∧ ‖b‖ ^ 2 = Real.exp (-(2 * t * z.im)) := by
+    rw [ha, hb, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
+    constructor <;> ring_nf
   have hs : 0 < Real.sinh (2 * t * z.im) := Real.sinh_pos_iff.2 (by positivity)
   have hcosh : Real.cosh (2 * t * z.im) = (‖a‖ ^ 2 + ‖b‖ ^ 2) / 2 := by
-    rw [Real.cosh_eq, ha, hb, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
-    ring_nf
+    rw [Real.cosh_eq, hab.1, hab.2]
   have hsinh : Real.sinh (2 * t * z.im) = (‖a‖ ^ 2 - ‖b‖ ^ 2) / 2 := by
-    rw [Real.sinh_eq, ha, hb, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
-    ring_nf
-  have : (‖a‖ ^ 2 - ‖b‖ ^ 2 : ℝ) ≠ 0 := by
-    intro h
-    rw [hsinh, h, zero_div] at hs
-    exact lt_irrefl 0 hs
-  rw [hca, hcb, hcosh, hsinh]
+    rw [Real.sinh_eq, hab.1, hab.2]
+  have : (‖a‖ ^ 2 - ‖b‖ ^ 2 : ℝ) ≠ 0 := (by linarith [hsinh ▸ hs] : (0 : ℝ) < _).ne'
+  rw [conj_mul_mul_self, mul_conj_mul_self, map_neg, conj_I, neg_neg, hcosh, hsinh]
   push_cast
   field_simp
   ring
@@ -226,9 +221,8 @@ theorem diracWeylDisc_zero_potential_eq_closedBall (ht : 0 < t) (hz : 0 < z.im) 
 /-- For `x > 0`, the point `i` lies at distance `coth x - 1` from `i coth x`. -/
 private theorem dist_I_I_mul_cosh_div_sinh {x : ℝ} (hx : 0 < x) :
     dist I (I * (Real.cosh x / Real.sinh x)) = Real.cosh x / Real.sinh x - 1 := by
-  rw [dist_comm, dist_eq_norm, ← mul_sub_one]
-  simpa [-ofReal_cosh, -ofReal_sinh] using
-    congrArg (‖I‖ * ·) (Complex.norm_of_nonneg (sub_pos.2 (Real.one_lt_cosh_div_sinh hx)).le)
+  rw [dist_comm, dist_eq_norm, ← mul_sub_one, norm_mul, norm_I, one_mul]
+  exact_mod_cast Complex.norm_of_nonneg (sub_pos.2 (Real.one_lt_cosh_div_sinh hx)).le
 
 /-- The free Weyl disc at `t = 1.7`, `z = 0.6 + 0.25i`, where `2t Im z = 0.85`: it is the closed
 disc with centre `i coth 0.85` and radius `1 / sinh 0.85`, the defining inequality at
