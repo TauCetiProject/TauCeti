@@ -46,6 +46,8 @@ cover of a noetherian scheme requires (Stacks, Lemma 30.23.2).
   levelwise kernels of a monomorphism are uniformly pro-zero.
 * `CoherentFormalModule.mono_iff_forall_exists_transitionOfLE_eq_zero`: over a noetherian ring, a
   morphism is a monomorphism if and only if its levelwise kernels are pro-zero.
+* `CoherentFormalModule.forall_exists_transitionOfLE_eq_zero_pullback_spfMap`: over any ring,
+  flat base change preserves pro-zero levelwise kernels.
 * `CoherentFormalModule.mono_pullback_spfMap_map`: over a noetherian ring, pullback along
   `spf (I S) ⟶ spf I` for a flat `R`-algebra `S` preserves monomorphisms.
 
@@ -162,14 +164,17 @@ private lemma mem_span_pullbackSections_of_flat_of_eq {A B : CommRingCat.{u}} (�
 /-- **Pro-zero kernels are preserved by flat base change.** If `S` is a flat `R`-algebra and the
 levelwise kernels of a morphism of coherent formal modules on `spf I` are pro-zero, so are those of
 its pullback to `spf (I S)`. -/
-private lemma forall_exists_transitionOfLE_eq_zero_pullback [Module.Flat R S]
+theorem forall_exists_transitionOfLE_eq_zero_pullback_spfMap [Module.Flat R S]
     {M N : CoherentFormalModule (spf I)} (f : M ⟶ N)
     (hf : ∀ n, ∃ m, ∃ h : n ≤ m, ∀ x, ((sectionsTower I).map f).app (op m) x = 0 →
       ((sectionsTower I).obj M).transitionOfLE h x = 0) :
-    let g := spfMap (algebraMap R S) (Ideal.le_comap_map (I := I))
-    ∀ n, ∃ m, ∃ h : n ≤ m, ∀ y, ((sectionsTower _).map ((pullback g).map f)).app (op m) y = 0 →
-      ((sectionsTower _).obj ((pullback g).obj M)).transitionOfLE h y = 0 := by
-  intro g n
+    ∀ n, ∃ m, ∃ h : n ≤ m, ∀ y,
+      ((sectionsTower _).map
+        ((pullback (spfMap (algebraMap R S) Ideal.le_comap_map)).map f)).app (op m) y = 0 →
+      ((sectionsTower _).obj ((pullback
+        (spfMap (algebraMap R S) Ideal.le_comap_map)).obj M)).transitionOfLE h y = 0 := by
+  let g := spfMap (algebraMap R S) (Ideal.le_comap_map (I := I))
+  intro n
   obtain ⟨m, h, hm⟩ := hf n
   refine ⟨m, h, fun y hy ↦ ?_⟩
   -- `y` is a combination of pullbacks of sections of `M m` killed by `f`.
@@ -205,7 +210,7 @@ theorem mono_pullback_spfMap_map [IsNoetherianRing R] [Module.Flat R S]
     {M N : CoherentFormalModule (spf I)} (f : M ⟶ N) [Mono f] :
     Mono ((pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I)))).map f) := by
   exact mono_of_forall_exists_transitionOfLE_eq_zero _ _
-    (forall_exists_transitionOfLE_eq_zero_pullback f
+    (forall_exists_transitionOfLE_eq_zero_pullback_spfMap f
       ((mono_iff_forall_exists_transitionOfLE_eq_zero f).mp ‹_›))
 
 instance [IsNoetherianRing R] [Module.Flat R S] :
