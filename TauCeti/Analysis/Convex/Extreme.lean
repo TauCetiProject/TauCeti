@@ -31,7 +31,9 @@ Every subfamily of an affinely independent family spans an extreme subset of its
 (`AffineIndependent.isExtreme_convexHull`). Thus the faces of a simplex are extreme, without
 any topological or finite-dimensional assumption. A point of `A` that strictly maximizes a linear
 functional on `A` is an extreme point of `convexHull 𝕜 A`
-(`TauCeti.mem_extremePoints_convexHull_of_strict_max`).
+(`TauCeti.mem_extremePoints_convexHull_of_strict_max`). An extreme point of `A` on a segment
+between two points of `A` is one of its ends
+(`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`).
 -/
 
 public section
@@ -68,6 +70,17 @@ theorem mem_extremePoints_iff_linearMap_mem_extremePoints
     apply hf
     apply h (f x₁) ((hmem x₁).2 hx₁) (f x₂) ((hmem x₂).2 hx₂)
     exact ⟨a, b, ha, hb, hab, by simpa only [map_add, map_smul] using congrArg f hmix⟩
+
+/-- An extreme point of `A` on the segment between two points of `A` is one of the two ends. -/
+theorem eq_or_eq_of_mem_extremePoints_of_mem_segment
+    {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [ZeroLEOneClass 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] {A : Set E} {a b x : E} (hx : x ∈ A.extremePoints 𝕜)
+    (ha : a ∈ A) (hb : b ∈ A) (h : x ∈ segment 𝕜 a b) : x = a ∨ x = b := by
+  rw [← insert_endpoints_openSegment] at h
+  rcases h with rfl | rfl | h
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+  · exact Or.inl ((mem_extremePoints.1 hx).2 _ ha _ hb h).1.symm
 
 /-- A point of `A` at which a linear functional takes a strict maximum on `A` is an extreme point
 of `convexHull 𝕜 A`, without any topological or finite-dimensional assumption. -/
