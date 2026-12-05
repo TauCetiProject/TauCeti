@@ -10,6 +10,8 @@ public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 
+import TauCeti.Topology.Connected.Basic
+
 /-!
 # Punctured neighbourhoods of discrete subsets
 
@@ -27,15 +29,11 @@ to `y` along the cofinite filter, is continuous at `x` with `f x ≠ y`
 which happens only finitely often. For instance, a summable real-valued function that is continuous
 at `x` and nonzero there is one such `f`, with `y = 0`.
 
-On a connected space, a dependent function `s` vanishes identically as soon as it vanishes near one
-point, provided every point has a neighbourhood `N` on which vanishing near one point of `N` forces
-vanishing on all of `N` (`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_mem_nhds`): the set of
-points near which `s` vanishes is open and closed. This is the case when near every point `s`
-either vanishes identically or has no zero other than that point
-(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). On a connected compact space, such
-an `s` which is not identically zero has finitely many zeros
-(`TauCeti.finite_setOf_eq_zero_of_forall_eventually`): its nonzero set is codiscrete, and a
-codiscrete subset of a compact space is cofinite.
+On a connected compact space, a dependent function `s` which is not identically zero, and which near
+every point either vanishes identically or has no zero other than that point, has finitely many
+zeros (`TauCeti.finite_setOf_eq_zero_of_forall_eventually`): by
+`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`, `s` vanishes near no point, so its
+nonzero set is codiscrete, and a codiscrete subset of a compact space is cofinite.
 
 In a T1 space, a set is closed and discrete exactly when it meets some neighbourhood of each point
 in a finite set (`TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`).
@@ -50,10 +48,6 @@ in a finite set (`TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`).
   `U` is open and `S` meets every compact subset of `U` in a finite set.
 * `Filter.Tendsto.isOpen_singleton_of_cofinite`: in a T1 space, `{x}` is open if some `f` into a
   Hausdorff space with `f → y` along the cofinite filter is continuous at `x` with `f x ≠ y`.
-* `TauCeti.eq_zero_of_eventually_eq_zero_of_forall_mem_nhds` and
-  `TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`: on a connected space, a function
-  with local unique continuation, or with isolated zeros, which vanishes near one point vanishes
-  identically.
 * `TauCeti.finite_setOf_eq_zero_of_forall_eventually`: on a connected compact space, a function
   which is not identically zero, and near each point vanishes identically or has no other zero, has
   finitely many zeros.
@@ -109,41 +103,6 @@ theorem Filter.Tendsto.isOpen_singleton_of_cofinite {X Y : Type*} [TopologicalSp
     ((mem_cofinite.1 (hf (hV.mem_nhds hyV))).subset fun _ hz ↦ Set.disjoint_left.1 hUV hz)
 
 namespace TauCeti
-
-/-- **Unique continuation on a connected space from local unique continuation.** Let `M` be a
-connected space and `s` a dependent function on `M` with values in types with a zero, such as a
-section of a bundle. Suppose every point has a neighbourhood `N` such that, if `s` vanishes near
-some point of `N`, then `s` vanishes on all of `N`. If `s` vanishes near one point, then `s`
-vanishes identically: the set of points near which `s` vanishes is open, nonempty and closed. -/
-theorem eq_zero_of_eventually_eq_zero_of_forall_mem_nhds {M : Type*} [TopologicalSpace M]
-    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
-    (hloc : ∀ x, ∃ N ∈ 𝓝 x, ∀ x' ∈ N, (∀ᶠ y in 𝓝 x', s y = 0) → ∀ y ∈ N, s y = 0) {x₀ : M}
-    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
-  set Z := {x | ∀ᶠ y in 𝓝 x, s y = 0}
-  have hZc : IsClosed Z := isClosed_of_closure_subset fun x hx ↦ by
-    obtain ⟨N, hN, hNs⟩ := hloc x
-    obtain ⟨x', hx'N, hx'Z⟩ := mem_closure_iff_nhds.1 hx N hN
-    exact eventually_of_mem hN (hNs x' hx'N hx'Z)
-  have hZ : Z = univ := IsClopen.eq_univ ⟨hZc, isOpen_setOfPred_eventually_nhds⟩ ⟨x₀, h₀⟩
-  funext x
-  exact (hZ ▸ mem_univ x : x ∈ Z).self_of_nhds
-
-/-- **Unique continuation on a connected space from isolated zeros.** Let `M` be a connected space
-and `s` a dependent function on `M` with values in types with a zero. If near every point `x`
-either `s` vanishes identically, or `s` has no zero other than possibly `x`, and `s` vanishes near
-one point, then `s` vanishes identically. -/
-theorem eq_zero_of_eventually_eq_zero_of_forall_eventually {M : Type*} [TopologicalSpace M]
-    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
-    (hdich : ∀ x, (∀ᶠ y in 𝓝 x, s y = 0) ∨ ∀ᶠ y in 𝓝[≠] x, s y ≠ 0) {x₀ : M}
-    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
-  refine eq_zero_of_eventually_eq_zero_of_forall_mem_nhds (fun x ↦ ?_) h₀
-  by_cases hx : ∀ᶠ y in 𝓝 x, s y = 0
-  · exact ⟨_, hx, fun _ _ _ y hy ↦ hy⟩
-  -- Otherwise, near `x` the function `s` vanishes at most at `x`, and does not vanish near `x`.
-  refine ⟨_, eventually_nhdsWithin_iff.1 ((hdich x).resolve_left hx), fun x' hx' hx'0 ↦ ?_⟩
-  by_cases hx'x : x' = x
-  · exact absurd (hx'x ▸ hx'0) hx
-  · exact absurd hx'0.self_of_nhds (hx' hx'x)
 
 /-- **A function which vanishes identically or has no other zero near each point has finitely many
 zeros.** Let `M` be a connected compact space and `s` a dependent function on `M` with values in

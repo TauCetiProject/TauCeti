@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoint
 import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.DiscreteSubset
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 import Mathlib.Analysis.Normed.Module.Connected
