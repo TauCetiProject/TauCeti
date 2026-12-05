@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
+import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
 # Surgery on a framed sphere
