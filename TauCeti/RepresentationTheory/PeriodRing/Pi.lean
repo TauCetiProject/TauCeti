@@ -233,30 +233,22 @@ theorem piRightHom_periodComparison_pi :
 theorem periodComparison_pi_injective_iff :
     Function.Injective ((Representation.pi ρ).periodComparison B E) ↔
       ∀ i, Function.Injective ((ρ i).periodComparison B E) := by
-  refine ⟨periodComparison_apply_injective_of_pi B E ρ, fun h ↦ ?_⟩
-  have hpi_inj : Function.Injective (TensorProduct.piRightHom F B B V) :=
-    TensorProduct.piRightHom_injective B
-  rw [← hpi_inj.of_comp_iff, ← LinearMap.coe_comp, piRightHom_periodComparison_pi B E ρ,
-    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.Injective.of_comp_iff' _ (periodComparisonPiDomainEquiv B E ρ).bijective,
-    LinearMap.coe_piMap, Pi.map_injective]
-  exact h
+  refine ⟨periodComparison_apply_injective_of_pi B E ρ, fun h a₁ a₂ ha ↦ ?_⟩
+  apply (periodComparisonPiDomainEquiv B E ρ).injective
+  ext i
+  apply h i
+  simpa only [piRightHom_periodComparison_pi_apply] using
+    congrArg (fun w ↦ TensorProduct.piRightHom F B B V w i) ha
 
 /-- The comparison map for a finite product is surjective iff each factor's comparison map is. -/
 theorem periodComparison_pi_surjective_iff :
     Function.Surjective ((Representation.pi ρ).periodComparison B E) ↔
       ∀ i, Function.Surjective ((ρ i).periodComparison B E) := by
-  refine ⟨periodComparison_apply_surjective_of_pi B E ρ, fun h ↦ ?_⟩
-  let _ := Fintype.ofFinite ι; classical
-  have hpi_bij : Function.Bijective (TensorProduct.piRightHom F B B V) := by
-    have hcoe : (TensorProduct.piRight F B B V : _ → _) = TensorProduct.piRightHom F B B V :=
-      funext (TensorProduct.piRight_apply F B B V)
-    exact hcoe ▸ (TensorProduct.piRight F B B V).bijective
-  rw [← Function.Surjective.of_comp_iff' hpi_bij, ← LinearMap.coe_comp,
-    piRightHom_periodComparison_pi B E ρ, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
-    Function.Surjective.of_comp_iff _ (periodComparisonPiDomainEquiv B E ρ).surjective,
-    LinearMap.coe_piMap]
-  exact Pi.map_surjective.mpr h
+  refine ⟨periodComparison_apply_surjective_of_pi B E ρ, fun h w ↦ ?_⟩
+  obtain ⟨a, ha⟩ := Pi.map_surjective.mpr h (TensorProduct.piRightHom F B B V w)
+  refine ⟨(periodComparisonPiDomainEquiv B E ρ).symm a, TensorProduct.piRightHom_injective B ?_⟩
+  ext i
+  simpa [piRightHom_periodComparison_pi_apply] using congrFun ha i
 
 /-- A finite product of representations is `B`-admissible (bijective comparison map) iff each
 factor is. -/

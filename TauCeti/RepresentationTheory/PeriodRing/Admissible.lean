@@ -66,10 +66,11 @@ is nonzero because `α_V` is injective, so it is a unit, and `α_V` is bijective
   map is bijective if and only if `dim_E D_B(V) = dim_F V`.
 * `Representation.baseChange_comp_periodComparison`: naturality of `periodComparison` with
   respect to intertwining maps.
+* `Representation.periodComparison_surjective_of_surjective`: equivariant surjections preserve
+  surjectivity of `periodComparison`.
 * `Representation.periodComparison_injective_of_retract`,
-  `Representation.periodComparison_surjective_of_retract`,
-  `Representation.periodComparison_bijective_of_retract`: descent of injectivity, surjectivity,
-  and bijectivity of `periodComparison` along equivariant retractions.
+  `Representation.periodComparison_bijective_of_retract`: descent of injectivity and bijectivity
+  of `periodComparison` along equivariant retractions.
 
 ## References
 
