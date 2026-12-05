@@ -53,8 +53,7 @@ theorem jetCongruenceError_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
   let m : ℕ := 2 ^ D.e
   let L := log (D.b : ℝ)
   have hL : 64 ≤ L := D.sixty_four_le_log_b
-  have hLx : L ≤ x :=
-    (le_self_pow₀ (by linarith : 1 ≤ L) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+  have hLx : L ≤ x := D.log_b_le_cutoff
   have hxR : (20 : ℝ) ≤ x := by linarith
   have hx : 20 ≤ x := by exact_mod_cast hxR
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁

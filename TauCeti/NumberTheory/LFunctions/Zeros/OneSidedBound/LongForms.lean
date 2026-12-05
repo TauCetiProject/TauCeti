@@ -45,9 +45,7 @@ theorem AdmissibleData.heightLe_inv_norm_sq_of_turn_factors
     HeightLe (fun ι ↦ ((‖γ ι‖ ^ 2 : ℝ) : ℂ)⁻¹) D.b := by
   have hx : (2 : ℝ) ≤ x := calc
     _ ≤ log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
-    _ ≤ log (D.b : ℝ) ^ (100 : ℕ) := le_self_pow₀
-      (by linarith [D.sixty_four_le_log_b]) (by decide)
-    _ ≤ x := D.log_b_pow_le
+    _ ≤ x := D.log_b_le_cutoff
   have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have hmReal : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * (x : ℝ) := calc
     _ ≤ (2 * √(x : ℝ)) ^ 2 := by gcongr; exact D.length_mem.2

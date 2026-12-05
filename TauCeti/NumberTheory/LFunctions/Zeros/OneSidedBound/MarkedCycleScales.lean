@@ -51,9 +51,7 @@ theorem frobenius_cycle_degree_bounds (D : AdmissibleData P vacuumBound x) {p j 
   have hm : (x : ℝ) ≤ (m : ℝ) ^ 2 := by exact_mod_cast D.chainLength_sq_mem.1
   have hm' : (m : ℝ) ^ 2 ≤ 4 * (x : ℝ) := by exact_mod_cast D.chainLength_sq_mem.2
   have hx₄ : 4 ≤ x := (by decide : (4 : ℕ) ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
-  have hlog : 1 ≤ log (D.b : ℝ) := (by norm_num : (1 : ℝ) ≤ 64).trans D.sixty_four_le_log_b
-  have hlarge : log (D.b : ℝ) ^ 8 ≤ x :=
-    (pow_le_pow_right₀ hlog (by decide : 8 ≤ 100)).trans D.log_b_pow_le
+  have hlarge : log (D.b : ℝ) ^ 8 ≤ x := D.log_b_pow_le_cutoff (by decide)
   have hcut : (x : ℝ) ^ 235 ≤ D.x₁ := by
     exact_mod_cast (pow_le_pow_right₀ (by omega : 1 ≤ x) (by decide : 235 ≤ 10 ^ 6)).trans
       D.pow_x_le_x₁

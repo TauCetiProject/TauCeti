@@ -64,8 +64,7 @@ theorem natCard_quotient_span_auxiliary_pow (D : AdmissibleData P vacuumBound x)
         pow_mul]
 
 private theorem cutoff_ge_sixty_four (D : AdmissibleData P vacuumBound x) : 64 ≤ (x : ℝ) :=
-  D.sixty_four_le_log_b.trans <|
-    (le_self_pow₀ (by linarith [D.sixty_four_le_log_b]) (by decide : 100 ≠ 0)).trans D.log_b_pow_le
+  D.sixty_four_le_log_b.trans D.log_b_le_cutoff
 
 private theorem log_auxiliary_product_le (D : AdmissibleData P vacuumBound x) :
     log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * log D.b := by
