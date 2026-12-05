@@ -13,7 +13,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.Real.Sqrt
+-- Private: the derivative of a function along a line is used only inside a proof.
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # Wolfe conditions for line searches
@@ -22,7 +24,8 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 express sufficient decrease and curvature along a search direction.
 `TauCeti.IsStrongWolfeStep.isWolfeStep` compares the two curvature conditions.
 
-Line searches built on these conditions are globally convergent:
+These conditions give global convergence of line searches whose directions stay bounded away
+from orthogonality to the gradient:
 
 * `TauCeti.exists_Ioo_isStrongWolfeStep`: along a descent direction on which a `C¹` function is
   bounded below, a whole open interval of steps satisfies the strong Wolfe conditions, so a line
@@ -90,16 +93,6 @@ theorem IsStrongWolfeStep.isWolfeStep {f : E → ℝ} {c₁ c₂ : ℝ} {x p : E
 
 /-! ### Existence of strong Wolfe steps -/
 
-/-- Along the ray `t ↦ x + t • p`, a function differentiable at `x + α • p` has derivative
-`⟪∇ f (x + α • p), p⟫` at `α`. -/
-private theorem hasDerivAt_comp_ray {f : E → ℝ} {x p : E} {α : ℝ}
-    (hf : DifferentiableAt ℝ f (x + α • p)) :
-    HasDerivAt (fun t : ℝ ↦ f (x + t • p)) ⟪∇ f (x + α • p), p⟫_ℝ α := by
-  have hline : HasDerivAt (fun t : ℝ ↦ x + t • p) p α := by
-    simpa using ((hasDerivAt_id α).smul_const p).const_add x
-  rw [inner_gradient_left]
-  exact hf.hasFDerivAt.comp_hasDerivAt α hline
-
 /-- Along a descent direction `p` on which a differentiable `f` is bounded below, with
 `0 < c₁ < 1`, some step `α > 0` satisfies sufficient decrease strictly and has
 `⟪∇ f (x + α • p), p⟫ = c₁ ⟪∇ f x, p⟫`. -/
@@ -116,7 +109,10 @@ private theorem exists_lt_and_inner_gradient_eq {f : E → ℝ} {c₁ : ℝ} {x 
   have hg : ∀ α, HasDerivAt g (⟪∇ f (x + α • p), p⟫_ℝ - c₁ * d) α := fun α ↦ by
     have hlin : HasDerivAt (fun t : ℝ ↦ f x + c₁ * t * d) (c₁ * d) α := by
       simpa using (((hasDerivAt_id α).const_mul c₁).mul_const d).const_add (f x)
-    exact (hasDerivAt_comp_ray (hf _)).sub hlin
+    have hray : HasDerivAt (fun t : ℝ ↦ f (x + t • p)) ⟪∇ f (x + α • p), p⟫_ℝ α := by
+      simpa only [inner_gradient_left] using
+        ((hf _).hasFDerivAt.hasLineDerivAt p).hasDerivAt_add_smul
+    exact hray.sub hlin
   have hg0 : g 0 = 0 := by simp [g]
   -- Since `g' 0 = (1 - c₁) d < 0`, `g` is negative just to the right of `0`.
   have hneg : ∀ᶠ t in 𝓝[>] (0 : ℝ), g t < 0 := by
@@ -224,8 +220,7 @@ below on the initial sublevel set `{y | f y ≤ f (x 0)}` and `∇ f` is Lipschi
 
 See Nocedal and Wright, *Numerical Optimization*, 2nd ed., Theorem 3.2. The source asks for `∇ f`
 to be Lipschitz on an open neighbourhood of the sublevel set, for `f` to be differentiable there
-and for `c₁ < c₂`; the proof compares gradients only at consecutive iterates, which stay in the
-sublevel set, and uses none of these. -/
+and for `c₁ < c₂`; none of these is needed here. -/
 theorem summable_zoutendijk {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} {α : ℕ → ℝ} {L : ℝ≥0}
     (hc₁ : 0 < c₁) (hc₂ : c₂ < 1) (hbdd : BddBelow (f '' {y | f y ≤ f (x 0)}))
     (hlip : LipschitzOnWith L (∇ f) {y | f y ≤ f (x 0)})
