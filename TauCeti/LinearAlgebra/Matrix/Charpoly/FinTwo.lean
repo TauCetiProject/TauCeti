@@ -54,8 +54,6 @@ Frobenius at `q` are required to have ratio `q`.
 * `Matrix.det_one_sub_fin_two`, `Matrix.det_one_add_fin_two`: the values
   `det (1 ∓ M) = 1 ∓ trace M + det M` of the pencil at `r = s = ∓1`, which govern the eigenvalues
   `± 1` of `M`.
-* `Matrix.trace_one_add_fin_two_of_det_eq_one`: if `det (1 + A) = 1`, then
-  `trace (1 + A) = 2 - det A`.
 * `Matrix.trace_sq_eq_one_add_det_sq_iff_fin_two`: `trace M ^ 2 = (1 + det M) ^ 2` exactly when
   `1` or `-1` is a root of the characteristic polynomial of `M`, through the factorization
   `Matrix.det_one_sub_mul_det_one_add_fin_two`.
@@ -146,15 +144,6 @@ theorem det_one_add_fin_two {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2)
   simp only [one_smul, neg_smul, sub_neg_eq_add, add_comm M] at h
   rw [h]
   ring
-
-/-- If `1 + A` has determinant `1` for a `2 × 2` matrix `A` over a commutative ring, its trace is
-`2 - A.det`. -/
-theorem trace_one_add_fin_two_of_det_eq_one {R : Type*} [CommRing R]
-    {A : Matrix (Fin 2) (Fin 2) R} (h : (1 + A).det = 1) :
-    (1 + A).trace = 2 - A.det := by
-  rw [det_one_add_fin_two] at h
-  rw [trace_add, trace_one, Fintype.card_fin]
-  linear_combination h
 
 /-- The product of the values `det (1 ∓ M)` of the pencil of a `2 × 2` matrix `M` is
 `(1 + det M) ^ 2 - trace M ^ 2`. -/
