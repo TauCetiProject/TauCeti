@@ -42,8 +42,9 @@ forms:
   the lattice series of `ζ` at a division point `(b₀ z + b₁) / M` converges locally uniformly in
   `z`, so these division values are holomorphic on `ℍ`.
 
-These are the inputs that make the values of `℘` and `ζ` at the `N`-division points of `ℤ z + ℤ`
-modular forms of weights two and one of level `Γ(N)`.
+These are the inputs that make the values of `℘` at the `N`-division points of `ℤ z + ℤ`
+weight-two modular forms of level `Γ(N)`, and supply the inputs for weight one (division values of
+`ζ` corrected by quasi-periods).
 
 ## Main definitions
 
