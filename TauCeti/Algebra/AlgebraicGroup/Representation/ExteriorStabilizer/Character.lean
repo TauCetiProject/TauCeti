@@ -24,6 +24,11 @@ normal subgroup this sum is an ambient subrepresentation under the hypotheses of
 `HopfIdeal.IsNormal.iSupWeightSpaceSubcomodule`. Its block-diagonal endomorphisms are the next
 representation used to realize the normal subgroup as a kernel.
 
+## Main results
+
+* `HopfIdeal.exists_finite_subcomodule_exteriorPower_line_stabilizer`: an exterior line with
+  its subgroup character and stabilizer over every commutative value algebra.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Theorem 4.27 and Lemma 4.28.
