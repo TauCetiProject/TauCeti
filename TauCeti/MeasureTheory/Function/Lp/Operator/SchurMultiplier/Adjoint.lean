@@ -79,9 +79,10 @@ theorem adjointKernel_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (M : Lp 𝕜 ∞ (μ.prod ν)) (K : Lp 𝕜 p (μ.prod ν)) :
     adjointKernel (multiplicationOperator M K) =
       multiplicationOperator (adjointKernel M) (adjointKernel K) := by
-  rw [adjointKernel_eq_star_compMeasurePreserving, adjointKernel_eq_star_compMeasurePreserving,
-    adjointKernel_eq_star_compMeasurePreserving, compMeasurePreserving_multiplicationOperator_apply,
-    star_multiplicationOperator]
+  rw [adjointKernel_eq_star_swapKernel, adjointKernel_eq_star_swapKernel,
+    adjointKernel_eq_star_swapKernel, swapKernel_eq_compMeasurePreserving,
+    swapKernel_eq_compMeasurePreserving, swapKernel_eq_compMeasurePreserving,
+    compMeasurePreserving_multiplicationOperator_apply, star_multiplicationOperator]
 
 end Symbol
 

@@ -24,7 +24,8 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
 * `ContinuousLinearMap.inner_star_l2Transpose`, `ContinuousLinearMap.integral_l2Transpose_mul`:
   the bilinear pairing identity `∫ (Aᵀ f) g dν = ∫ f (A g) dμ`, and
   `ContinuousLinearMap.l2Transpose_eq_iff` characterizing `Aᵀ` by it.
-* `ContinuousLinearMap.l2Transposeₗᵢ`: `A ↦ Aᵀ` as a linear isometric equivalence, so
+* `ContinuousLinearMap.l2Transposeₗᵢ`: `A ↦ Aᵀ` as a linear isometric equivalence, whose inverse
+  is the transpose in the other direction (`ContinuousLinearMap.l2Transposeₗᵢ_symm_apply`), so
   `‖Aᵀ‖ = ‖A‖` (`ContinuousLinearMap.norm_l2Transpose`) and `(Aᵀ)ᵀ = A`
   (`ContinuousLinearMap.l2Transpose_l2Transpose`).
 * `ContinuousLinearMap.l2Transpose_comp`, `ContinuousLinearMap.l2Transpose_id`,
@@ -122,6 +123,12 @@ def l2Transposeₗᵢ : (Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ≃ₗᵢ[𝕜] (
 
 @[simp]
 theorem l2Transposeₗᵢ_apply (A : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) : l2Transposeₗᵢ A = l2Transpose A :=
+  (rfl)
+
+/-- The inverse of `ContinuousLinearMap.l2Transposeₗᵢ` is the transpose in the other direction. -/
+@[simp]
+theorem l2Transposeₗᵢ_symm_apply (B : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 ν) :
+    l2Transposeₗᵢ.symm B = l2Transpose B :=
   (rfl)
 
 /-- The transpose preserves the operator norm: `‖Aᵀ‖ = ‖A‖`. -/
