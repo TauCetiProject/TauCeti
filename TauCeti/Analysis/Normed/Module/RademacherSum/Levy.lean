@@ -146,6 +146,29 @@ private theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (
     sum_congr rfl fun j hj ↦ by rw [signFlipCompl_apply_of_mem hj]
   simpa only [Set.mem_ofPred_eq, hsum] using hε
 
+/-- If one summand exceeds the threshold, at least half the sign choices produce a full signed
+sum exceeding it. -/
+theorem ncard_exists_lt_norm_sign_smul_le [NormedSpace ℝ E] (x : ι → E) (t : ℝ) :
+    {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖}.ncard ≤
+      2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
+  classical
+  by_cases h : ∃ i, t < ‖x i‖
+  · obtain ⟨i, hi⟩ := h
+    apply (Set.ncard_le_ncard (Set.subset_univ _)).trans
+    have hu : {ε : ι → ℤˣ | t < ‖∑ j ∈ ({i} : Finset ι), ε j • x j‖} = Set.univ := by
+      ext ε
+      simp only [sum_singleton, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+      rcases Int.units_eq_one_or (ε i) with e | e <;> simpa [e, Units.smul_def] using hi
+    simpa only [hu] using ncard_lt_norm_sum_finset_le x {i} t
+  · have he : {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖} = ∅ := by
+      apply Set.eq_empty_iff_forall_notMem.2
+      rintro ε ⟨i, hi⟩
+      apply h
+      refine ⟨i, ?_⟩
+      rcases Int.units_eq_one_or (ε i) with e | e <;> simpa [e, Units.smul_def] using hi
+    rw [he, Set.ncard_empty]
+    exact Nat.zero_le _
+
 end Reflection
 
 section Fin
