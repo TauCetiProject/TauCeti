@@ -43,7 +43,8 @@ of `φ`, of `[m]` and of `φ̂`, and so the Selmer groups `Sel_φ`, `Sel_m` and 
 ## Main results
 
 * `TauCeti.Isogeny.degree_nsmul_kerCoeff_eq_zero`: `E₁(Kˢ)[φ]` is killed by `deg φ`.
-* `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero`: so is `H¹(L, E₂[φ̂])` for
+* `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_dual_eq_zero`: `H¹(K, E₂[φ̂])` is killed by `deg φ`,
+  and `TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero`: so is `H¹(L, E₂[φ̂])` for
   every extension `L` of `K`.
 * `TauCeti.Isogeny.range_explicitCoeff1_kerCoeffToTorsionCoeff`: exactness of
   `H¹(G_K, E₁[φ]) → H¹(G_K, E₁[deg φ]) → H¹(G_K, E₂[φ̂])`.
@@ -102,13 +103,18 @@ theorem degree_nsmul_kerCoeff_eq_zero (P : (ofIsogeny φ).KerCoeff) : φ.degree 
   rw [AddSubgroup.coe_nsmul, coe_kerCoeffToTorsionCoeff, ZeroMemClass.coe_zero] at h
   exact Subtype.ext (by rw [AddSubgroup.coe_nsmul, h, ZeroMemClass.coe_zero])
 
-/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`, since the kernel of
-the dual of the base change of `φ` to `L` is. -/
+/-- `H¹(K, E₂[φ̂])` is killed by `deg φ`, since `E₂(Kˢ)[φ̂]` is killed by `deg φ̂ = deg φ`. -/
+theorem degree_nsmul_H1_kerCoeff_dual_eq_zero
+    (y : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) : φ.degree • y = 0 :=
+  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual] using
+    degree_nsmul_kerCoeff_eq_zero φ.dual Q) y
+
+/-- For every extension `L` of `K`, `H¹(L, E₂[φ̂])` is killed by `deg φ`: this is
+`TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_dual_eq_zero` for the base change of `φ` to `L`. -/
 theorem degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero {L : Type*} [Field L] [Algebra K L]
     (y : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L).dual).KerCoeff) :
-    φ.degree • y = 0 :=
-  nsmul_H1_eq_zero (fun Q ↦ by simpa only [degree_dual, degree_baseChange] using
-    degree_nsmul_kerCoeff_eq_zero (φ.baseChange L).dual Q) y
+    φ.degree • y = 0 := by
+  simpa only [degree_baseChange] using (φ.baseChange L).degree_nsmul_H1_kerCoeff_dual_eq_zero y
 
 /-- `E₁(Kˢ)[φ]` is finite: it lies in the finite group `E₁(Kˢ)[deg φ]`. Unlike
 `TauCeti.Isogeny.Hom.finite_kerCoeff`, which covers every nonzero morphism, this needs no input
