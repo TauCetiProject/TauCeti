@@ -5,7 +5,7 @@ Authors: Xiangmiao Yin
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety
 public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 
 /-!
