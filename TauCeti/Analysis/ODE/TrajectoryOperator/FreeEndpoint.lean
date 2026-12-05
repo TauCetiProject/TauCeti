@@ -74,8 +74,8 @@ with `AL` the class of `A - w' • id`. The results are:
   end tails adding up to `0` (`TauCeti.WeakDerivStep.endTailL_eq_zero_of_sum_eq_one`): the constant
   solution `v` is the pair of the zero path and these free variables;
 * **the index** (`TauCeti.WeakDerivStep.index_coprod_endTailL`): when the weighted operator is
-  Fredholm, so is the extended operator (`TauCeti.WeakDerivStep.isFredholm_coprod_endTailL`), and
-  its index is
+  Fredholm, so is the extended operator
+  (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`), and its index is
   `index D_{A - w'} + ∑ i, dim K i`. For a continuous family on a finite-dimensional inner product
   space, the extended operator is Fredholm whenever the shifted limits `A± - δ± • id` have Lyapunov
   forms (`TauCeti.WeakDerivStep.isFredholm_coprod_endTailL_of_hasLyapunovForm`).
@@ -361,15 +361,6 @@ theorem endTailL_eq_zero_of_sum_eq_one {B : D →L[ℝ] H}
   filter_upwards [endTailL_apply_ae hmem v] with s hs
   rw [hs, sum_endTail_apply, Pi.zero_apply]
   simp [hv, hv₀, ← Finset.sum_smul, hderiv]
-
-/-- **The extended operator is Fredholm.** If an operator `T` into `Lᵖ(ℝ, H)`, such as the
-weighted trajectory operator, is Fredholm, so is the operator obtained by adjoining the free
-endpoint variables. -/
-theorem isFredholm_coprod_endTailL {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {T : E →L[ℝ] Lp H p μ⊤} (hT : T.IsFredholm)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) :
-    (T.coprod (endTailL w χ ι A hmem)).IsFredholm :=
-  hT.coprod_of_finiteDimensional _
 
 /-- **The index of the extended operator.** If an operator `T` into `Lᵖ(ℝ, H)`, such as the
 weighted trajectory operator, is Fredholm, adjoining the free endpoint variables raises its index

@@ -115,9 +115,9 @@ theorem isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul_coprod_endTail
       (E := ↥(WeakDerivStep volume ⊤ 2 ((valueL F₀ F₁).compLpL 2 μ₀)) × Π i, K i)
       ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (valueL F₀ F₁) AL).coprod
         (WeakDerivStep.endTailL w χ (valueL F₀ F₁) C hmem)) :=
-  WeakDerivStep.isFredholm_coprod_endTailL
-    (isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul hJ hJinv hF₀ hF₁ hdim hA hS hSymm
-      hlam hbot htop hbot' htop' hAL) hmem
+  (isFredholm_familyDomainTrajectoryOperator_valueL_sub_smul hJ hJinv hF₀ hF₁ hdim hA hS hSymm
+    hlam hbot htop hbot' htop' hAL).coprod_of_finiteDimensional
+    (WeakDerivStep.endTailL w χ (valueL F₀ F₁) C hmem)
 
 /-- **The index of the extended trivial strip over a chord.** Let `B = J (d/dt - A)` be the
 asymptotic operator of a chord and let `λ` be a continuous slope whose limits `c±` at `±∞` are
