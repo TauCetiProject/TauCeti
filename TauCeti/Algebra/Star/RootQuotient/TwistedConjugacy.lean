@@ -57,7 +57,7 @@ private theorem mul_eq_mul_map_of_semiconjBy
     {A B : Type*} [Semiring A] [StarRing A] [Semiring B] [StarRing B]
     {e : A →+* B} (he_star : ∀ y, e (star y) = star (e y))
     {τ : B →+* B} (hτ_star : ∀ y, τ (star y) = star (τ y))
-    {ω : unitary A →* unitary A}
+    {ω : unitary A → unitary A}
     (he_ω : ∀ ν : unitary A,
       Unitary.map (⟨e, he_star⟩ : A →⋆* B) (ω ν) =
         Unitary.map ⟨τ, hτ_star⟩ (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν))
@@ -125,7 +125,7 @@ variable {R A S B ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarR
   {φ : R →+* S} {e : A →+* B} {σ : S →+* S} {τ : B →+* B}
 
 /-- Given a star-preserving `e : A →+* B` covering `φ : R →+* S`, a star-preserving `τ : B →+* B`
-covering `σ : S →+* S` compatible with `ω : unitary A →* unitary A`, and polynomial families `z₀`,
+covering `σ : S →+* S` compatible with `ω : unitary A → unitary A`, and polynomial families `z₀`,
 `b`, `z` indexed by a conjugacy-invariant `q : unitary A → ι` such that on `C (q ν)` both
 `aeval ν (z₀ (q ν))` and `aeval (e ν) ((z₀ (q ν)).map φ * ((b (q ν)).map σ * z (q ν)))` are units
 and every root quotient of the product at `e ν` is a root quotient of `b (q ν)`, there exist maps
@@ -139,7 +139,7 @@ theorem exists_conj_equivariant_twisted_conj
     (he : (algebraMap S B).comp φ = e.comp (algebraMap R A))
     (he_star : ∀ y, e (star y) = star (e y))
     (hτ : (algebraMap S B).comp σ = τ.comp (algebraMap S B))
-    (hτ_star : ∀ y, τ (star y) = star (τ y)) (ω : unitary A →* unitary A)
+    (hτ_star : ∀ y, τ (star y) = star (τ y)) (ω : unitary A → unitary A)
     (he_ω : ∀ ν : unitary A,
       Unitary.map (⟨e, he_star⟩ : A →⋆* B) (ω ν) =
         Unitary.map ⟨τ, hτ_star⟩ (Unitary.map (⟨e, he_star⟩ : A →⋆* B) ν))
