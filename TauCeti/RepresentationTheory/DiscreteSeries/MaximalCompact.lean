@@ -34,10 +34,9 @@ functions on `K` built from the product of principal minors
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
-* `TauCeti.Fock.kTypeNormSq ε w`: the squared `L²` norm `‖m_w‖²_K = ∫_K |m_w(k)|² dk`, satisfying
-  `0 < kTypeNormSq ε w ≤ 1` (`TauCeti.Fock.kTypeNormSq_pos`, `TauCeti.Fock.kTypeNormSq_le_one`)
-  via the pointwise bound `‖m_w(k)‖ ≤ 1` on `K_ε`
-  (`TauCeti.Fock.norm_principalMinorProd_maxCompact_le_one`).
+* `TauCeti.Fock.kTypeNormSq ε w`: the squared `L²` norm `‖m_w‖²_K = ∫_K |m_w(k)|² dk`.
+* `TauCeti.Fock.kTypeNormSq_pos`, `TauCeti.Fock.kTypeNormSq_le_one`: the bounds
+  `0 < kTypeNormSq ε w ≤ 1`.
 * `TauCeti.Fock.kTypeChar ε w`: the continuous class function on `K_ε`
   `χ_w(g) = (∫_K m_w(y⁻¹ g y) dy) / ‖m_w‖²_K`, the conjugation average of `m_w` normalised
   by its squared norm (`TauCeti.Fock.kTypeChar_conj`).
@@ -55,6 +54,11 @@ the infimum of `U(ε)` and the unitary subgroup; `Subgroup.subgroupOfEquivOfLe` 
 source's Haar measure is Mathlib's `Measure.haarMeasure ⊤`; here it is the normalised
 Haar measure `TauCeti.haarProb` of the compact group `K_ε`, the unique Haar probability
 measure on it.
+
+The bounds `TauCeti.Fock.kTypeNormSq_pos` and `TauCeti.Fock.kTypeNormSq_le_one` are adapted
+from `New.HCParam.kTypeNormSq_pos` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) and
+`norm_weightMinors_sq_le_exp` (`src/New/Appendix/DiscreteSeries/GaussianShape.lean`) of the same
+repository.
 -/
 
 public section
@@ -147,58 +151,41 @@ theorem kTypeNormSq_nonneg (w : ι → ℤ) : 0 ≤ kTypeNormSq ε w := by
   rw [kTypeNormSq_def]
   exact integral_nonneg_of_ae (ae_of_all _ fun _ ↦ by positivity)
 
-/-- On the maximal compact subgroup `K_ε`, the product of principal minors `m_w(k)` has modulus at
-most `1`. -/
-theorem norm_principalMinorProd_maxCompact_le_one (w : ι → ℤ) (k : maxCompact ε) :
-    ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ≤ 1 := by
-  have hk : ((k : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
-    (TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp
-      ((mem_maxCompact_iff ε).mp k.property).2)
-  have hdet : ‖((k : GL ι ℂ) : Matrix ι ι ℂ).det‖ = 1 := by
-    have h := congrArg (fun M ↦ ‖M.det‖) (Matrix.mem_unitaryGroup_iff'.mp hk)
-    simp only [Matrix.det_mul, Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose,
-      Matrix.det_one, norm_mul, norm_star, norm_one] at h
-    nlinarith [norm_nonneg ((k : GL ι ℂ) : Matrix ι ι ℂ).det]
-  rw [Matrix.principalMinorProd_def, norm_prod]
-  refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun t _ ↦ ?_).trans_eq
-    Finset.prod_const_one
-  rw [norm_div]
-  have hden : ‖if t ≤ 0 then ((k : GL ι ℂ) : Matrix ι ι ℂ).det else 1‖ = 1 := by
-    split_ifs <;> simp [hdet]
-  rw [hden, div_one]
-  have hsq : ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinor (Finset.univ.filter fun a ↦ t ≤ w a)‖ ^
-      2 ≤ 1 :=
-    (norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup hk _).trans
-      (Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _))
-        zero_le_two))
-  nlinarith [norm_nonneg (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinor
-    (Finset.univ.filter fun a ↦ t ≤ w a))]
+/-- The function `k ↦ ‖m_w(k)‖ ^ 2` whose integral is `TauCeti.Fock.kTypeNormSq ε w` is
+continuous on `K_ε`. -/
+theorem continuous_norm_principalMinorProd_sq_maxCompact (w : ι → ℤ) :
+    Continuous fun k : maxCompact ε ↦
+      ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ^ 2 :=
+  ((continuous_principalMinorProd_maxCompact ε w).norm).pow 2
 
-/-- The squared `L²` norm of a `K`-type on `K_ε` is strictly positive: `|m_w|²` is continuous,
-nonnegative, and takes the value `1` at the identity. -/
+/-- The function `k ↦ ‖m_w(k)‖ ^ 2` whose integral is `TauCeti.Fock.kTypeNormSq ε w` is
+integrable for the Haar probability measure on `K_ε`. -/
+theorem integrable_norm_principalMinorProd_sq_maxCompact (w : ι → ℤ) :
+    Integrable (fun k : maxCompact ε ↦
+      ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ^ 2) (haarProb (maxCompact ε)) :=
+  (continuous_norm_principalMinorProd_sq_maxCompact ε w).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
+
+/-- The squared `L²` norm `‖m_w‖²_K` of a `K`-type on `K_ε` is strictly positive. -/
 theorem kTypeNormSq_pos (w : ι → ℤ) : 0 < kTypeNormSq ε w := by
   rw [kTypeNormSq_def]
-  have hcont : Continuous fun k : maxCompact ε ↦
-      ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ^ 2 :=
-    ((continuous_principalMinorProd_maxCompact ε w).norm).pow 2
-  exact MeasureTheory.integral_pos_of_integrable_nonneg_ne_zero (x := 1) hcont
-    (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+  -- `‖m_w‖ ^ 2` is continuous, nonnegative, and equal to `1` at the identity.
+  exact integral_pos_of_integrable_nonneg_ne_zero (x := 1)
+    (continuous_norm_principalMinorProd_sq_maxCompact ε w)
+    (integrable_norm_principalMinorProd_sq_maxCompact ε w)
     (fun _ ↦ sq_nonneg _) (by simp [Matrix.principalMinorProd_one])
 
-/-- The squared `L²` norm of a `K`-type on `K_ε` is at most `1`. -/
+/-- The squared `L²` norm `‖m_w‖²_K` of a `K`-type on `K_ε` is at most `1`. -/
 theorem kTypeNormSq_le_one (w : ι → ℤ) : kTypeNormSq ε w ≤ 1 := by
   rw [kTypeNormSq_def]
-  have hcont : Continuous fun k : maxCompact ε ↦
-      ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ^ 2 :=
-    ((continuous_principalMinorProd_maxCompact ε w).norm).pow 2
   calc ∫ k : maxCompact ε, ‖((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w‖ ^ 2
         ∂haarProb (maxCompact ε)
       ≤ ∫ _k : maxCompact ε, (1 : ℝ) ∂haarProb (maxCompact ε) :=
-        MeasureTheory.integral_mono
-          (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
-          (MeasureTheory.integrable_const _) fun k ↦ by
-            have h := norm_principalMinorProd_maxCompact_le_one ε w k
-            nlinarith [norm_nonneg (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w)]
+        integral_mono (integrable_norm_principalMinorProd_sq_maxCompact ε w)
+          (integrable_const _) fun k ↦ pow_le_one₀ (norm_nonneg _)
+            (norm_principalMinorProd_le_one_of_mem_unitaryGroup
+              (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.mp
+                ((mem_maxCompact_iff ε).mp k.property).2) w)
     _ = 1 := by simp
 
 /-- The character `χ_w` of a `K`-type of weight `w`: the conjugation average of the product
