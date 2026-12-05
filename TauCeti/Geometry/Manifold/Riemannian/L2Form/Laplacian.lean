@@ -109,40 +109,12 @@ theorem mem_hodgeLaplacian_domain (o : Manifold.Orientation I M (Fin m)) (hkl : 
 
 variable [T2Space M] [BoundarylessManifold I M]
 
-/-- The adjoint of the exterior derivative of compactly supported smooth forms, the weak
-codifferential, is densely defined. -/
-private theorem dense_domain_adjoint_toL2Operator_mextDerivₗ (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + 1 + 1 + l = m) :
-    Dense ((toL2Operator (compactlySupportedForms.mextDerivₗ I M k))†.domain :
-      Set (L2Form I M (k + 1))) := by
-  rw [← weakCodifferential_def]
-  exact dense_domain_weakCodifferential o (l := l + 1) (by omega)
-
-/-- The exterior derivative of compactly supported smooth forms is contained in its double
-adjoint. -/
-private theorem toL2Operator_mextDerivₗ_le_adjoint_adjoint (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + 1 + 1 + l = m) :
-    toL2Operator (compactlySupportedForms.mextDerivₗ I M k) ≤
-      (toL2Operator (compactlySupportedForms.mextDerivₗ I M k))†† :=
-  (LinearPMap.adjoint_isFormalAdjoint
-    (dense_domain_toL2Operator (compactlySupportedForms.mextDerivₗ I M k))).le_adjoint
-    (dense_domain_adjoint_toL2Operator_mextDerivₗ o hkl)
-
-/-- The exterior derivative of compactly supported smooth forms is closable as an operator on `L²`
-forms. -/
-private theorem isClosable_toL2Operator_mextDerivₗ (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + 1 + 1 + l = m) :
-    (toL2Operator (compactlySupportedForms.mextDerivₗ I M k)).IsClosable :=
-  LinearPMap.isClosable_iff_exists_closed_extension.2
-    ⟨_, LinearPMap.adjoint_isClosed (dense_domain_adjoint_toL2Operator_mextDerivₗ o hkl),
-      toL2Operator_mextDerivₗ_le_adjoint_adjoint o hkl⟩
-
 /-- **The Hodge Laplacian on `L²` forms is self-adjoint** on an oriented boundaryless Riemannian
 manifold. -/
 theorem isSelfAdjoint_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) : IsSelfAdjoint (hodgeLaplacian o hkl) :=
   LinearPMap.isSelfAdjoint_hodgeLaplacian (dense_domain_toL2Operator _)
-    (isClosable_toL2Operator_mextDerivₗ o hkl) (isClosed_weakExtDeriv o hkl)
+    (isClosable_toL2Operator_mextDerivₗ o (l := l + 1) (by omega)) (isClosed_weakExtDeriv o hkl)
     (dense_domain_weakExtDeriv o hkl) (range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv o hkl)
 
 /-- **The Hodge Laplacian on `L²` forms is nonnegative** on an oriented boundaryless Riemannian
@@ -151,7 +123,8 @@ theorem inner_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) (u : (hodgeLaplacian o hkl).domain) :
     0 ≤ ⟪hodgeLaplacian o hkl u, (u : L2Form I M (k + 1))⟫_ℝ := by
   have h := LinearPMap.re_inner_hodgeLaplacian_self
-    (isClosable_toL2Operator_mextDerivₗ o hkl) (dense_domain_weakExtDeriv o hkl) u
+    (isClosable_toL2Operator_mextDerivₗ o (l := l + 1) (by omega))
+    (dense_domain_weakExtDeriv o hkl) u
   rw [RCLike.re_to_real] at h
   exact (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans_eq h.symm
 
@@ -160,7 +133,8 @@ closed and weakly coclosed forms, on an oriented boundaryless Riemannian manifol
 theorem ker_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 1 + l = m) :
     (hodgeLaplacian o hkl).ker = harmonicSpace o hkl := by
   rw [harmonicSpace_def, weakCodifferential_def, ← LinearPMap.harmonicSpace_def]
-  exact LinearPMap.ker_hodgeLaplacian (isClosable_toL2Operator_mextDerivₗ o hkl)
+  exact LinearPMap.ker_hodgeLaplacian
+    (isClosable_toL2Operator_mextDerivₗ o (l := l + 1) (by omega))
     (dense_domain_weakExtDeriv o hkl)
 
 /-- On an oriented boundaryless Riemannian manifold, the Hodge Laplacian on `L²` forms extends the
@@ -182,7 +156,9 @@ theorem toL2Form_mem_graph_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
     exact ⟨_, weakCodifferential_toL2Form o hkl' α
       (toL2Form_mem_domain_weakCodifferential o hkl' α)⟩
   · -- The adjoint of the weak codifferential extends `d` on compactly supported smooth forms.
-    exact LinearPMap.le_graph_iff.2 (toL2Operator_mextDerivₗ_le_adjoint_adjoint o hkl)
+    rw [← weakCodifferential_def]
+    exact LinearPMap.le_graph_iff.2
+      (toL2Operator_mextDerivₗ_le_adjoint_weakCodifferential o (l := l + 1) (by omega))
       ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
   · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
     exact ⟨_, weakExtDeriv_toL2Form o hkl α (toL2Form_mem_domain_weakExtDeriv o hkl α)⟩
