@@ -86,6 +86,24 @@ theorem orderTwoFormDoubling_snd (c : R) (w : R × R) :
 theorem orderTwoFormDoubling_zero (c : R) : orderTwoFormDoubling c 0 = 0 := by
   ext <;> simp
 
+/-- Every iterate of `orderTwoFormDoubling` vanishes at `0`. -/
+@[simp]
+theorem iterate_orderTwoFormDoubling_zero (c : R) (j : ℕ) :
+    (orderTwoFormDoubling c)^[j] 0 = 0 :=
+  Function.iterate_fixed (orderTwoFormDoubling_zero c) j
+
+/-- `orderTwoFormDoubling` depends on `c` only through `c²`. -/
+@[simp]
+theorem orderTwoFormDoubling_neg_left (c : R) (w : R × R) :
+    orderTwoFormDoubling (-c) w = orderTwoFormDoubling c w := by
+  ext <;> simp [orderTwoFormDoubling]
+
+/-- `orderTwoFormDoubling` is even in `w`. -/
+@[simp]
+theorem orderTwoFormDoubling_neg (c : R) (w : R × R) :
+    orderTwoFormDoubling c (-w) = orderTwoFormDoubling c w := by
+  ext <;> simp [orderTwoFormDoubling]
+
 /-- The quartic doubling forms `orderTwoFormDoubling` commute with ring homomorphisms. -/
 @[simp]
 theorem map_orderTwoFormDoubling (f : R →+* S) (c : R) (w : R × R) :
@@ -152,6 +170,28 @@ theorem eq_zero_of_orderTwoFormDoubling_eq_zero [NoZeroDivisors R] {c : R} (hc :
     simpa [left_ne_zero_of_mul hprod] using hfour
   · have hfour : (8 - c ^ 2) * w₀ ^ 4 = 0 := by linear_combination -h₁
     simpa [right_ne_zero_of_mul hprod] using hfour
+
+/-- `orderTwoFormDoubling` is symmetric under swapping the two coordinates. -/
+@[simp]
+theorem orderTwoFormDoubling_swap (c : R) (w : R × R) :
+    orderTwoFormDoubling c w.swap = orderTwoFormDoubling c w := by
+  ext <;> simp only [orderTwoFormDoubling_fst, orderTwoFormDoubling_snd, Prod.fst_swap,
+    Prod.snd_swap] <;> ring
+
+/-- Over a commutative ring without zero divisors with `c⁴ - 64 ≠ 0`, `orderTwoFormDoubling c w = 0`
+if and only if `w = 0`. -/
+theorem orderTwoFormDoubling_eq_zero_iff [NoZeroDivisors R] {c : R} (hc : c ^ 4 - 64 ≠ 0)
+    {w : R × R} : orderTwoFormDoubling c w = 0 ↔ w = 0 :=
+  ⟨eq_zero_of_orderTwoFormDoubling_eq_zero hc, fun h ↦ h ▸ orderTwoFormDoubling_zero c⟩
+
+/-- Over a commutative ring without zero divisors with `c⁴ - 64 ≠ 0`, an iterate of
+`orderTwoFormDoubling c` vanishes at `w` if and only if `w = 0`. -/
+theorem iterate_orderTwoFormDoubling_eq_zero_iff [NoZeroDivisors R] {c : R} (hc : c ^ 4 - 64 ≠ 0)
+    {w : R × R} (j : ℕ) : (orderTwoFormDoubling c)^[j] w = 0 ↔ w = 0 := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [Function.iterate_succ_apply', orderTwoFormDoubling_eq_zero_iff hc, ih]
 
 end CommRing
 
