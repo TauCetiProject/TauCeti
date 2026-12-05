@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.Monotone
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -41,8 +42,6 @@ Lebesgue points.
 
 ## Main declarations
 
-* `TauCeti.exists_ae_eq_ball_zero`: a bounded set closed under passing to vectors of smaller norm
-  is almost everywhere an open ball about `0`.
 * `TauCeti.setLIntegral_eNorm_sub_le_measure_mul_uncenteredMaximalFunction`: the bound for the
   indicator of a set closed under passing to vectors of smaller norm.
 * `TauCeti.lintegral_mul_eNorm_sub_le_mul_uncenteredMaximalFunction`: the bound for a radially
@@ -88,30 +87,6 @@ private theorem setLIntegral_ball_zero_eNorm_sub_le (f : E → F) (x : E) (r : �
         setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction measure_ball_lt_top.ne
           (mem_ball_self hr)
     _ = μ (ball 0 r) * uncenteredMaximalFunction μ f x := by rw [Measure.addHaar_ball_center]
-
-/-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm
-and has bounded norms is almost everywhere equal to an open ball about `0`. -/
-theorem exists_ae_eq_ball_zero {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A)
-    (hAb : BddAbove (norm '' A)) : ∃ r : ℝ, A =ᵐ[μ] ball (0 : E) r := by
-  rcases A.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, by simp⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- On the zero space every nonempty set is the whole space, which is `B(0, 1)`.
-    have hball : ball (0 : E) 1 = univ :=
-      eq_univ_of_forall fun y => by simp [Subsingleton.elim y 0]
-    exact ⟨1, by rw [hne.eq_univ, hball]⟩
-  -- Otherwise `A` lies between the open and closed balls of radius `sSup ‖A‖`, and spheres are
-  -- null.
-  set R := sSup (norm '' A)
-  have hball : ball (0 : E) R ⊆ A := fun z hz => by
-    obtain ⟨_, ⟨y, hy, rfl⟩, hzy⟩ :=
-      exists_lt_of_lt_csSup (hne.image _) (mem_ball_zero_iff.1 hz)
-    exact hA y hy z hzy.le
-  have hclosed : A ⊆ closedBall (0 : E) R := fun y hy =>
-    mem_closedBall_zero_iff.2 (le_csSup hAb (mem_image_of_mem _ hy))
-  refine ⟨R, (ae_eq_of_subset_of_measure_ge hball ?_ measurableSet_ball.nullMeasurableSet
-    ((measure_mono hclosed).trans_lt measure_closedBall_lt_top).ne).symm⟩
-  exact (measure_mono hclosed).trans (Measure.addHaar_closedBall_eq_addHaar_ball μ 0 R).le
 
 /-- **Maximal bound against a centred radial set.** Let `A` be closed under passing to vectors of
 smaller norm, for instance an open or closed ball about `0` or a superlevel set of a radially
