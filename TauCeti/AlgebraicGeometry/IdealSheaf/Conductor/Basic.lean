@@ -202,27 +202,9 @@ theorem conductor_SpecMap {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.
   let := (Spec.map f).appTop.hom.toAlgebra
   rw [conductor_of_isAffine]
   congr 1
-  let eA := (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv
-  let eB := (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv
-  -- the global sections of `Spec.map f` are `f`, transported along `eA` and `eB`
-  have hn (a : A) : algebraMap Γ(Spec A, ⊤) Γ(Spec B, ⊤) (eA.symm a) =
-      eB.symm (algebraMap A B a) :=
-    (congrArg (fun g : A ⟶ Γ(Spec B, ⊤) ↦ g a) (Scheme.ΓSpecIso_inv_naturality f)).symm
-  have hmap : (TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso A).inv.hom =
-      (TauCeti.Algebra.conductor A B).comap eA.toRingHom :=
-    Ideal.map_symm eA
-  rw [hmap]
-  ext r
-  simp only [Ideal.mem_comap, TauCeti.Algebra.mem_conductor_iff, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe]
-  constructor
-  · intro h b
-    obtain ⟨c, hc⟩ := h (eB.symm b)
-    refine ⟨eA c, eB.symm.injective ?_⟩
-    simpa only [map_mul, ← hn, RingEquiv.symm_apply_apply] using hc
-  · intro h b
-    obtain ⟨c, hc⟩ := h (eB b)
-    refine ⟨eA.symm c, ?_⟩
-    simpa only [map_mul, ← hn, RingEquiv.symm_apply_apply] using congrArg eB.symm hc
+  refine TauCeti.Algebra.conductor_eq_map_of_ringEquiv
+    (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv.symm
+    (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv.symm (fun a ↦ ?_)
+  exact (congrArg (fun g : A ⟶ Γ(Spec B, ⊤) ↦ g a) (Scheme.ΓSpecIso_inv_naturality f)).symm
 
 end AlgebraicGeometry.Scheme.Hom

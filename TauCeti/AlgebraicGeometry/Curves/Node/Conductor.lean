@@ -79,7 +79,8 @@ private theorem map_conductor_ideal_eq_of_node
   have ha : a ∈ (J.ideal U).map (algebraMap A (Localization.AtPrime q)) :=
     hab ▸ Ideal.subset_span (Set.mem_insert a _)
   have := isIso_affineBlowupι_of_sq_mem (Localization.Away a) ha hab.symm hb
-  have hloc := J.blowupToBase_conductor_comap_Spec_algebraMap_fromSpec_eq U ha
+  have hloc := J.comap_conductor_blowupToBase_Spec_algebraMap_fromSpec_eq_ofIdealTop U ha
+    (S := Localization.Away a)
   have hmax := X.map_singularLocus_ideal_eq_maximalIdeal hnodal U q hq
   rw [hmax] at hab hb hr
   have hc := conductor_affineBlowup_eq_maximalIdeal (T := Localization.Away a)

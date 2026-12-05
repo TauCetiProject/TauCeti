@@ -382,9 +382,7 @@ theorem one_le_stalkOrder_iff (I : X.IdealSheafData) (x : X) :
     1 ≤ I.stalkOrder x ↔ x ∈ I.support := by
   obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
   rw [I.stalkOrder_eq_orderAt ⟨U, hU⟩ x hxU, Ideal.one_le_orderAt_iff,
-    I.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, Scheme.mem_zeroLocus_iff]
-  simp only [hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, not_not,
-    IsMemLE.le_iff_mem_imp_mem, SetLike.mem_coe]
+    I.mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU]
 
 /-- A point lies in the support exactly when its stalk ideal is proper. -/
 theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :
