@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Localization
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
+import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -34,7 +35,7 @@ the index `idx(P M, (P M)^∨)`, which is at most the left side
 (`LinearMap.length_quotient_dualSubmodule_map_projectionOnto_le_of_smul_mem_of_smul_mem`).
 
 Over a ring `R` with a localization `O = R_S` (for instance a Dedekind domain and its localization
-at a prime `𝔭`, stable under `σ` in the hermitian case), the bound holds for the `O`-span of a full
+at a prime `𝔭`), the bound holds for the `O`-span of a full
 `R`-lattice `N` as soon as `a (N ∩ Z) ⊆ N^∨` over `R`
 (`LinearMap.length_quotient_dualSubmodule_map_projectionOnto_span_le`): the hypothesis passes to
 the localization by `LinearMap.smul_mem_dualSubmodule_span_of_isLocalization`.
@@ -132,14 +133,12 @@ theorem lengthIndex_map_projectionOnto_dualSubmodule_le (hQ : Q ≤ Z.orthogonal
 
 /-- **The dual index of a projected lattice, from a global hypothesis.** Let `O` be the
 localization of `R` at `S` (for instance a Dedekind domain at a prime `𝔭`), `N` a full `R`-lattice
-and `a ∈ R` with nonzero image in `O` and `a (N ∩ Z) ⊆ N^∨`. If every `s ∈ S` is `σ(s')` for some
-`s' ∈ S`, then for `M = O N` the bound
+and `a ∈ R` with nonzero image in `O` and `a (N ∩ Z) ⊆ N^∨`. Then for `M = O N` the bound
 `length (P M / (P M ∩ (P M)^∨)) ≤ length (P M / (M ∩ Z)) + v(a) · dim Z` holds over `O`. -/
 theorem length_quotient_dualSubmodule_map_projectionOnto_span_le {R : Type*} [CommRing R]
     [Algebra R O] [Algebra R K] [IsScalarTower R O K] [Module R V] [IsScalarTower R K V]
     [IsScalarTower R O V] (S : Submonoid R) [IsLocalization S O]
     (hσR : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K))
-    (hS : ∀ s ∈ S, ∃ s' ∈ S, σ (algebraMap R K s') = algebraMap R K s)
     (hQ : Q ≤ Z.orthogonalBilin B) (N : Submodule R V) [N.IsFullLattice K] {a : R}
     (ha : algebraMap R O a ≠ 0) (haN : ∀ z ∈ Z, z ∈ N → a • z ∈ B.dualSubmodule hσR N) :
     ((length O ((Submodule.span O (N : Set V)).map ((Z.projectionOnto Q h).restrictScalars O) ⧸
@@ -153,7 +152,6 @@ theorem length_quotient_dualSubmodule_map_projectionOnto_span_le {R : Type*} [Co
             ((Z.projectionOnto Q h).restrictScalars O)).subtype)).toNat +
         WithZero.log (Ring.ordFrac O (algebraMap O K (algebraMap R O a))) * finrank K Z :=
   length_quotient_dualSubmodule_map_projectionOnto_le B hσ h _ hQ ha fun z hz ↦
-    smul_mem_dualSubmodule_span_of_isLocalization B hσR hσ S hS
-      (Submodule.IsLattice.fg K N) haN z.property hz
+    smul_mem_dualSubmodule_span_of_isLocalization B hσR hσ S haN z.property hz
 
 end LinearMap
