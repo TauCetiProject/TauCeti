@@ -32,7 +32,11 @@ open Polynomial
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime]
+variable {R : Type*} (p : ℕ) [Fact p.Prime]
+
+section Ring
+
+variable [Ring R]
 
 /-- For a prime `p`, the `q`-integer `[p]_X` is the cyclotomic polynomial `Φ_p`. -/
 theorem qInteger_X_eq_cyclotomic : QCrys.qInteger (X : R[X]) p = cyclotomic p R := by
@@ -45,9 +49,11 @@ theorem qInteger_one_add_X_eq_cyclotomic_comp_X_add_one :
   rw [cyclotomic_prime, QCrys.qInteger_eq_sum, sum_comp]
   simp [add_comm]
 
+end Ring
+
 /-- The polynomial `[p]_{1 + X}` is distinguished at every ideal containing `p`: it is
 `Φ_p(X + 1)`. -/
-theorem isDistinguishedAt_qInteger_one_add_X {I : Ideal R} (hI : (p : R) ∈ I) :
+theorem isDistinguishedAt_qInteger_one_add_X [CommRing R] {I : Ideal R} (hI : (p : R) ∈ I) :
     (QCrys.qInteger (1 + X : R[X]) p).IsDistinguishedAt I := by
   simpa [qInteger_one_add_X_eq_cyclotomic_comp_X_add_one] using
     cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hI 1

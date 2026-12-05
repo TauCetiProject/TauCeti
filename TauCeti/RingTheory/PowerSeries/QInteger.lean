@@ -42,16 +42,16 @@ end Polynomial
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*}
 
 /-- The constant coefficient of `[n]_{1 + t}` is `[n]_1 = n`. -/
-theorem constantCoeff_qInteger_one_add_X (n : ℕ) :
+theorem constantCoeff_qInteger_one_add_X [Semiring R] (n : ℕ) :
     PowerSeries.constantCoeff (QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n) = n := by
   simp [QCrys.map_qInteger]
 
 /-- If `R` has no zero divisors, `[n]_{1 + t}` is a nonzerodivisor of `R⟦t⟧` whenever
 `(n : R) ≠ 0`, this being its constant coefficient. -/
-theorem isRegular_qInteger_one_add_X [NoZeroDivisors R] {n : ℕ} (hn : (n : R) ≠ 0) :
+theorem isRegular_qInteger_one_add_X [Ring R] [NoZeroDivisors R] {n : ℕ} (hn : (n : R) ≠ 0) :
     IsRegular (QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n) :=
   IsRegular.of_ne_zero' fun h ↦ by
     have h0 := congrArg PowerSeries.constantCoeff h
