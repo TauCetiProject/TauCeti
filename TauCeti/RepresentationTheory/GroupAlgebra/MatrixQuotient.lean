@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.PrincipalIdealDomain
+public import TauCeti.RepresentationTheory.RestrictScalars
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Data.Matrix.Finite
 import TauCeti.Data.Matrix.Torsion
@@ -23,25 +28,25 @@ For a family of monoid homomorphisms `τ s : G →* A s` into `O`-algebras `A s`
 `groupRingPiHom O τ : MonoidAlgebra O G →ₐ[O] ∀ s, A s` has image `T` presenting the quotient of
 `MonoidAlgebra O G` by the congruence of having equal images under every linear extension
 `MonoidAlgebra.lift O (A s) G (τ s)` (characterized by `rangeRestrict_groupRingPiHom_eq_iff`, with
-zero fiber characterized by `rangeRestrict_groupRingPiHom_eq_zero_iff`). When `κ` is finite and
-each `τ s` lands in a finitely generated `O`-submodule of `A s`, `T` is finitely generated as an
-`O`-module over any Noetherian ring `O` (`finite_range_groupRingPiHom`), with a matrix
-specialization `finite_range_groupRingPiHom_of_conj` when each `τ s : G →* Matrix (m s) (m s) K`
-is conjugate to matrices over a finitely generated `O`-submodule of `K`. Over a PID `O` with
-`O`-torsion-free `K`, downstream callers importing `Mathlib.LinearAlgebra.FreeModule.PID` and
-`TauCeti.Data.Matrix.Torsion` can install the `Module.Finite O T` theorem's result as a local
-instance and synthesize `Module.Free O T` automatically via `inferInstance` (using
-`Matrix.instIsTorsionFree` and `Module.free_of_finite_type_torsion_free'`). Along
-`w : Δ →* MonoidAlgebra O G`, `rangeGroupRingPiHomLeftMul O w τ` gives the left-multiplication
-action of `Δ` on `T`, and in the matrix case the column maps `rangeGroupRingPiHomColMap` form a
-jointly injective `Δ`-equivariant family from `rangeGroupRingPiHomLeftMul O w τ` into
-`viaGroupRing O w (τ s)`.
+zero fiber and ideal kernel characterized by `rangeRestrict_groupRingPiHom_eq_zero_iff` and
+`ker_rangeRestrict_groupRingPiHom`). When `κ` is finite and each `τ s` lands in a finitely
+generated `O`-submodule of `A s`, `T` is finitely generated as an `O`-module over any Noetherian
+ring `O` (`finite_range_groupRingPiHom`), and free over a principal ideal domain `O` when each
+`A s` is `O`-torsion-free (`free_range_groupRingPiHom`), with matrix specializations
+`finite_range_groupRingPiHom_of_conj` and `free_range_groupRingPiHom_of_conj` when each
+`τ s : G →* Matrix (m s) (m s) K` is conjugate to matrices over a finitely generated `O`-submodule
+of `K`. Along `w : Δ →* MonoidAlgebra O G`, `rangeGroupRingPiHomLeftMul O w τ` gives the
+left-multiplication action of `Δ` on `T`, `viaGroupRing O w ρ` pulls back any `K`-linear
+representation `ρ : Representation K G V` along `w`, and in the matrix case the column maps
+`rangeGroupRingPiHomColMap` and `rangeGroupRingPiHomColIntertwiningMap` form a jointly injective
+`Δ`-equivariant family from `rangeGroupRingPiHomLeftMul O w τ` into the restricted-scalars
+pullback representations of `τ s`.
 
 ## References
 
 * Adapted and generalized from `New.Period.groupRingHom`, `New.Period.viaGroupRing`,
   `New.Period.finite_range_pi_groupRingHom`, and `New.Period.exists_finite_groupRing_quotient` in
-  `src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of `grh-lean`
+  `grh/src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of `grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -81,7 +86,15 @@ theorem rangeRestrict_groupRingPiHom_eq_zero_iff (τ : ∀ s : κ, G →* A s)
     (y : MonoidAlgebra O G) :
     (groupRingPiHom O τ).rangeRestrict y = 0 ↔
       ∀ s : κ, MonoidAlgebra.lift O (A s) G (τ s) y = 0 := by
-  simp [Subtype.ext_iff, funext_iff, groupRingPiHom_apply]
+  simpa only [map_zero] using rangeRestrict_groupRingPiHom_eq_iff O τ y 0
+
+/-- The kernel of `MonoidAlgebra O G → (groupRingPiHom O τ).range` is the intersection of the
+kernels of the coordinate linear extensions `MonoidAlgebra.lift O (A s) G (τ s)`. -/
+theorem ker_rangeRestrict_groupRingPiHom (τ : ∀ s : κ, G →* A s) :
+    RingHom.ker (groupRingPiHom O τ).rangeRestrict =
+      ⨅ s : κ, RingHom.ker (MonoidAlgebra.lift O (A s) G (τ s)) := by
+  ext y
+  simp [RingHom.mem_ker, rangeRestrict_groupRingPiHom_eq_zero_iff]
 
 /-- Left-multiplication representation of `Δ` on `(groupRingPiHom O τ).range` through `w`. -/
 noncomputable def rangeGroupRingPiHomLeftMul {Δ : Type*} [Monoid Δ] (w : Δ →* MonoidAlgebra O G)
@@ -117,10 +130,21 @@ theorem finite_range_groupRingPiHom {A : κ → Type*} [∀ s, Ring (A s)] [∀ 
   simpa [groupRingPiHom_apply] using
     Submodule.span_le.2 (Set.range_subset_iff.2 (hM_mem s)) h
 
+/-- Over a principal ideal domain `O`, if `κ` is finite, each `A s` is `O`-torsion-free, and each
+`τ s` takes values in a finitely generated `O`-submodule of `A s`, then
+`(groupRingPiHom O τ).range` is free as an `O`-module. -/
+theorem free_range_groupRingPiHom {A : κ → Type*} [∀ s, Ring (A s)] [∀ s, Algebra O (A s)]
+    [∀ s, Module.IsTorsionFree O (A s)] [IsDomain O] [IsPrincipalIdealRing O] [Finite κ]
+    {τ : ∀ s : κ, G →* A s}
+    (hτ : ∀ s : κ, ∃ M : Submodule O (A s), M.FG ∧ ∀ g : G, τ s g ∈ M) :
+    Module.Free O (groupRingPiHom O τ).range := by
+  have : Module.Finite O (groupRingPiHom O τ).range := finite_range_groupRingPiHom O hτ
+  exact Module.free_of_finite_type_torsion_free'
+
 /-- If `O` is Noetherian, `κ` is finite, and each `τ s` is conjugate by `P s` to matrices over a
 finitely generated `O`-submodule `A s` of `K`, then `(groupRingPiHom O τ).range` is finitely
 generated as an `O`-module. -/
-theorem finite_range_groupRingPiHom_of_conj {K : Type*} [CommRing K] [Algebra O K]
+theorem finite_range_groupRingPiHom_of_conj {K : Type*} [Ring K] [Algebra O K]
     {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
     [IsNoetherianRing O] [Finite κ] {τ : ∀ s : κ, G →* Matrix (m s) (m s) K}
     (hτ : ∀ s : κ, ∃ (A : Submodule O K) (P : (Matrix (m s) (m s) K)ˣ),
@@ -139,33 +163,23 @@ theorem finite_range_groupRingPiHom_of_conj {K : Type*} [CommRing K] [Algebra O 
   simp only [L, LinearMap.comp_apply, LinearMap.mulLeftRight_apply, hmap]
   simp [mul_assoc]
 
--- Over a PID `O` with `O`-torsion-free `K`, once `Mathlib.LinearAlgebra.FreeModule.PID` and
--- `TauCeti.Data.Matrix.Torsion` are imported and the `Module.Finite O (groupRingPiHom O τ).range`
--- result is installed as a local instance, `Module.Free O (groupRingPiHom O τ).range` is
--- synthesized automatically by `inferInstance` via `Matrix.instIsTorsionFree` and
--- `Module.free_of_finite_type_torsion_free'`.
-example {K : Type*} [CommRing K] [Algebra O K] {m : κ → Type*} [∀ s, Fintype (m s)]
-    [∀ s, DecidableEq (m s)] [IsDomain O] [IsPrincipalIdealRing O] [Module.IsTorsionFree O K]
-    (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) [Module.Finite O (groupRingPiHom O τ).range] :
-    Module.Free O (groupRingPiHom O τ).range :=
-  inferInstance
+/-- Over a principal ideal domain `O`, if `κ` is finite, `K` is `O`-torsion-free, and each `τ s`
+is conjugate by `P s` to matrices over a finitely generated `O`-submodule `A s` of `K`, then
+`(groupRingPiHom O τ).range` is free as an `O`-module. -/
+theorem free_range_groupRingPiHom_of_conj {K : Type*} [Ring K] [Algebra O K]
+    [Module.IsTorsionFree O K] {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
+    [IsDomain O] [IsPrincipalIdealRing O] [Finite κ] {τ : ∀ s : κ, G →* Matrix (m s) (m s) K}
+    (hτ : ∀ s : κ, ∃ (A : Submodule O K) (P : (Matrix (m s) (m s) K)ˣ),
+      A.FG ∧ ∀ (g : G) (i j : m s), (P.inv * τ s g * P.val) i j ∈ A) :
+    Module.Free O (groupRingPiHom O τ).range := by
+  have : Module.Finite O (groupRingPiHom O τ).range := finite_range_groupRingPiHom_of_conj O hτ
+  exact Module.free_of_finite_type_torsion_free'
 
 end FiniteRange
 
-section PullbackAndColumns
-variable (O : Type*) [CommSemiring O] {K G Δ κ : Type*} [CommSemiring K] [Algebra O K]
-  [Monoid G] [Monoid Δ] {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
-
-/-- Pullback of `σ : G →* Matrix n n K` along `w : Δ →* MonoidAlgebra O G`, acting on `n → K`
-by left multiplication with `MonoidAlgebra.lift O _ G σ (w g)`. -/
-noncomputable def viaGroupRing {n : Type*} [Fintype n] [DecidableEq n]
-    (w : Δ →* MonoidAlgebra O G) (σ : G →* Matrix n n K) : Representation K Δ (n → K) :=
-  (Matrix.toLinAlgEquiv' (R := K) (n := n)).toAlgHom.toMonoidHom.comp
-    ((MonoidAlgebra.lift O (Matrix n n K) G σ).toMonoidHom.comp w)
-
-@[simp] theorem viaGroupRing_apply {n : Type*} [Fintype n] [DecidableEq n]
-    (w : Δ →* MonoidAlgebra O G) (σ : G →* Matrix n n K) (g : Δ) (v : n → K) :
-    viaGroupRing O w σ g v = MonoidAlgebra.lift O (Matrix n n K) G σ (w g) *ᵥ v := by rfl
+section Columns
+variable (O : Type*) [CommSemiring O] {K G κ : Type*} [Semiring K] [Algebra O K]
+  [Monoid G] {m : κ → Type*} [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)]
 
 /-- The `(s, j)`-column map sending `t ∈ (groupRingPiHom O τ).range` to column `j` of `t.val s`. -/
 noncomputable def rangeGroupRingPiHomColMap (τ : ∀ s : κ, G →* Matrix (m s) (m s) K)
@@ -186,15 +200,72 @@ theorem rangeGroupRingPiHomColMap_jointly_injective (τ : ∀ s : κ, G →* Mat
     t = t' := by
   ext s i j; simpa [rangeGroupRingPiHomColMap_apply] using congrFun (ht s j) i
 
-/-- Each column evaluation intertwines `rangeGroupRingPiHomLeftMul` with `viaGroupRing`. -/
-theorem rangeGroupRingPiHomColMap_equivariant (w : Δ →* MonoidAlgebra O G)
+end Columns
+
+section Pullback
+variable (O : Type*) [CommSemiring O] {K G Δ : Type*} [CommSemiring K] [Algebra O K]
+  [Monoid G] [Monoid Δ]
+
+/-- Pullback of a `K`-linear representation `ρ : Representation K G V` along
+`w : Δ →* MonoidAlgebra O G`, acting via `ρ.asAlgebraHom` after base change along
+`algebraMap O K`. -/
+noncomputable def viaGroupRing {V : Type*} [AddCommMonoid V] [Module K V]
+    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) : Representation K Δ V :=
+  ρ.asAlgebraHom.toRingHom.toMonoidHom.comp
+    ((MonoidAlgebra.mapRingHom (M := G) (algebraMap O K)).toMonoidHom.comp w)
+
+@[simp] theorem viaGroupRing_apply {V : Type*} [AddCommMonoid V] [Module K V]
+    (w : Δ →* MonoidAlgebra O G) (ρ : Representation K G V) (g : Δ) (v : V) :
+    viaGroupRing O w ρ g v =
+      ρ.asAlgebraHom (MonoidAlgebra.mapRingHom (M := G) (algebraMap O K) (w g)) v := by rfl
+
+/-- Each column evaluation intertwines `rangeGroupRingPiHomLeftMul` with `viaGroupRing` applied
+to the matrix representation `τ s`. -/
+theorem rangeGroupRingPiHomColMap_equivariant {κ : Type*} {m : κ → Type*}
+    [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)] (w : Δ →* MonoidAlgebra O G)
     (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) (s : κ) (j : m s)
     (g : Δ) (t : (groupRingPiHom O τ).range) :
     rangeGroupRingPiHomColMap O τ s j (rangeGroupRingPiHomLeftMul O w τ g t) =
-      viaGroupRing O w (τ s) g (rangeGroupRingPiHomColMap O τ s j t) := by
-  simp [rangeGroupRingPiHomColMap_apply, rangeGroupRingPiHomLeftMul_apply, viaGroupRing_apply,
-    groupRingPiHom_apply, Matrix.col_mul_eq_mulVec_col]
+      viaGroupRing O w
+        ((Matrix.toLinAlgEquiv' (R := K) (n := m s)).toAlgHom.toMonoidHom.comp (τ s)) g
+        (rangeGroupRingPiHomColMap O τ s j t) := by
+  have hact : ∀ y : MonoidAlgebra O G,
+      Representation.asAlgebraHom
+          ((Matrix.toLinAlgEquiv' (R := K) (n := m s)).toAlgHom.toMonoidHom.comp (τ s))
+          (MonoidAlgebra.mapRingHom (M := G) (algebraMap O K) y) =
+        Matrix.toLinAlgEquiv' (MonoidAlgebra.lift O (Matrix (m s) (m s) K) G (τ s) y) := by
+    intro y
+    induction y using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | single a r =>
+      simp [MonoidAlgebra.mapRingHom_single, Representation.asAlgebraHom_single,
+        MonoidAlgebra.lift_single, Algebra.smul_def,
+        IsScalarTower.algebraMap_apply O K (Matrix (m s) (m s) K)]
+  simp only [rangeGroupRingPiHomColMap_apply, rangeGroupRingPiHomLeftMul_apply, viaGroupRing_apply,
+    hact]
+  simp [groupRingPiHom_apply, Matrix.col_mul_eq_mulVec_col]
 
-end PullbackAndColumns
+/-- The `(s, j)`-column map as an `O`-linear intertwining map from
+`rangeGroupRingPiHomLeftMul O w τ` to the restricted-scalars pullback representation of `τ s`. -/
+noncomputable def rangeGroupRingPiHomColIntertwiningMap {κ : Type*} {m : κ → Type*}
+    [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)] (w : Δ →* MonoidAlgebra O G)
+    (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) (s : κ) (j : m s) :
+    Representation.IntertwiningMap (rangeGroupRingPiHomLeftMul O w τ)
+      ((viaGroupRing O w
+        ((Matrix.toLinAlgEquiv' (R := K) (n := m s)).toAlgHom.toMonoidHom.comp
+          (τ s))).restrictScalars O) :=
+  (rangeGroupRingPiHomColMap O τ s j).intertwiningMap_of_isIntertwiningMap _ _
+    fun g t ↦ by
+      simpa only [Representation.restrictScalars_apply] using
+        rangeGroupRingPiHomColMap_equivariant O w τ s j g t
+
+@[simp] theorem rangeGroupRingPiHomColIntertwiningMap_apply {κ : Type*} {m : κ → Type*}
+    [∀ s, Fintype (m s)] [∀ s, DecidableEq (m s)] (w : Δ →* MonoidAlgebra O G)
+    (τ : ∀ s : κ, G →* Matrix (m s) (m s) K) (s : κ) (j : m s)
+    (t : (groupRingPiHom O τ).range) :
+    rangeGroupRingPiHomColIntertwiningMap O w τ s j t = (t.val s).col j := by rfl
+
+end Pullback
 
 end TauCeti.RepresentationTheory
