@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.HigherOrder
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
-import TauCeti.Analysis.Calculus.LineDeriv.Measurable
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.BoundedFactor
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.Topology.EMetricSpace.Lipschitz
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The interior `H³` estimate
@@ -20,8 +23,8 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 Let `a` be uniformly elliptic on `B = B(x₀, 8 r)` with constants `λ ≤ Λ`, with entries of class
 `C¹` there, `x ↦ a(x)` `K`-Lipschitz and every directional derivative `∂ᵥa` `K' ‖v‖`-Lipschitz on
 `B`, in the operator norm of the attached bilinear forms; let the drift `b` and the mass `c` be
-Lipschitz on `B`, with constants `β'` and `γ'`, and bounded there by `β` and `γ`. Let `u ∈ H¹(Ω)`,
-`Ω ⊇ B`, be a weak solution of
+essentially bounded on `Ω ⊇ B`, and Lipschitz on `B`, with constants `β'` and `γ'`, and bounded
+there by `β` and `γ`. Let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`,
 
@@ -93,14 +96,6 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 local notation "E" => EuclideanSpace ℝ ι
 local notation "eb" => EuclideanSpace.basisFun ι ℝ
 
-omit [mu.IsAddHaarMeasure] in
-/-- A matrix field whose entries are `C¹` on an open set `U` is a.e.-strongly measurable on `U`. -/
-private theorem aestronglyMeasurable_of_contDiffOn_entries {U : Set E} (hU : IsOpen U)
-    {a : E → Matrix ι ι ℝ} (ha₁ : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) U) :
-    AEStronglyMeasurable a (mu.restrict U) :=
-  (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
-    (ha₁ i j).continuousOn).aestronglyMeasurable hU.measurableSet
-
 /-! ### The differentiated equation -/
 
 /-- **The derivative of the forcing of the principal equation.** On an open set `V`, let `f` have
@@ -126,8 +121,8 @@ private theorem hasWeakLineDerivOn_sub_inner_sub_mul {V : Opens E} {f Df w : E �
     rw [← (EuclideanSpace.basisFun ι ℝ).sum_inner_mul_inner (b x) (g x)]
     simp only [real_inner_comm (g x)]
   have hsum := HasWeakLineDerivOn.sum (μ := mu) (Ω := V) (v := e) Finset.univ fun j _ =>
-    (hG j).locallyLipschitzOn_smul fun _ _ => ⟨_, _, self_mem_nhdsWithin, hb.inner_const (eb j)⟩
-  have hcw := hw.locallyLipschitzOn_smul fun _ _ => ⟨_, _, self_mem_nhdsWithin, hc⟩
+    (hG j).locallyLipschitzOn_smul (hb.inner_const (eb j)).locallyLipschitzOn
+  have hcw := hw.locallyLipschitzOn_smul hc.locallyLipschitzOn
   simp only [smul_eq_mul] at hsum hcw
   rw [← hbg] at hsum
   convert (hf.sub hsum).sub hcw using 1
@@ -216,8 +211,8 @@ private theorem exists_lp_sub_sum_sub_le {V : Opens E} {e : E} {b g : E → E}
   have hV := V.isOpen
   have hVm := hV.measurableSet
   have hgy : ∀ y, (eLpNorm (fun x => ⟪g x, y⟫_ℝ) 2 (mu.restrict V)).toReal ≤
-      ‖y‖ * (eLpNorm g 2 (mu.restrict V)).toReal := fun y => by
-    simpa using ENNReal.toReal_mono (by finiteness) (eLpNorm_inner_const_le (𝕜 := ℝ) g y 2)
+      ‖y‖ * (eLpNorm g 2 (mu.restrict V)).toReal := fun y =>
+    hg.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) y
   have hbj : ∀ j, LipschitzOnWith β' (fun x => ⟪b x, eb j⟫_ℝ) V := fun j => by
     simpa [← NNReal.coe_eq_one, OrthonormalBasis.norm_eq_one] using hb'.inner_const (𝕜 := ℝ) (eb j)
   -- The four kinds of products, each a bounded factor times a square integrable one.
@@ -226,14 +221,15 @@ private theorem exists_lp_sub_sum_sub_le {V : Opens E} {e : E} {b g : E → E}
       (norm_inner_le_norm _ _).trans (by rw [OrthonormalBasis.norm_eq_one, mul_one]; exact hb x hx))
   choose P₂ hP₂ hP₂n using fun j =>
     (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hbj j).aestronglyMeasurable_lineDeriv hV e mu)
+    ((hbj j).memLp_lineDeriv (μ := mu) hV e).aestronglyMeasurable
     (ae_restrict_of_forall_mem hVm fun x hx =>
       norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hbj j))
   obtain ⟨P₃, hP₃, hP₃n⟩ := (hg.inner_const (𝕜 := ℝ) e).exists_Lp_ae_eq_smul_and_norm_le
     (hc'.continuousOn.aestronglyMeasurable hVm)
     (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hc x hx))
   obtain ⟨P₄, hP₄, hP₄n⟩ := hw.exists_Lp_ae_eq_smul_and_norm_le
-    (hc'.aestronglyMeasurable_lineDeriv hV e mu) (ae_restrict_of_forall_mem hVm fun x hx =>
+    (hc'.memLp_lineDeriv (μ := mu) hV e).aestronglyMeasurable
+    (ae_restrict_of_forall_mem hVm fun x hx =>
       norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) hc')
   refine ⟨hDf.toLp Df - ∑ j, (P₁ j + P₂ j) - (P₃ + P₄), ?_, ?_⟩
   · filter_upwards [Lp.coeFn_sub (hDf.toLp Df - ∑ j, (P₁ j + P₂ j)) (P₃ + P₄),
@@ -275,14 +271,13 @@ private theorem exists_lp_sum_sum_le {V : Opens E} {e : E} {g : E → E} {β : �
   have hVm := hV.measurableSet
   have hgy : ∀ j, (eLpNorm (fun x => ⟪g x, eb j⟫_ℝ) 2 (mu.restrict V)).toReal ≤
       (eLpNorm g 2 (mu.restrict V)).toReal := fun j => by
-    simpa [OrthonormalBasis.norm_eq_one] using
-      ENNReal.toReal_mono (by finiteness) (eLpNorm_inner_const_le (𝕜 := ℝ) g (eb j) 2)
+    simpa [OrthonormalBasis.norm_eq_one] using hg.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) (eb j)
   choose P₅ hP₅ hP₅n using fun i j => (Lp.memLp (G j i)).exists_Lp_ae_eq_smul_and_norm_le
     ((hβ' i j).continuousOn.aestronglyMeasurable hVm)
     (ae_restrict_of_forall_mem hVm fun x hx => (Real.norm_eq_abs _).trans_le (hβ i j x hx))
   choose P₆ hP₆ hP₆n using fun i j =>
     (hg.inner_const (𝕜 := ℝ) (eb j)).exists_Lp_ae_eq_smul_and_norm_le
-    ((hβ' i j).aestronglyMeasurable_lineDeriv hV (eb i) mu)
+    ((hβ' i j).memLp_lineDeriv (μ := mu) hV (eb i)).aestronglyMeasurable
     (ae_restrict_of_forall_mem hVm fun x hx =>
       norm_lineDeriv_le_of_lipschitzOn ℝ (hV.mem_nhds hx) (hβ' i j))
   refine ⟨∑ i, ∑ j, (P₅ i j + P₆ i j), ?_, ?_⟩
@@ -338,8 +333,8 @@ private theorem exists_lp_forcing_lineDeriv {V : Opens E} {e : E} {b g : E → E
     fun j i => (hG j (eb i)).trans_eq (by rw [OrthonormalBasis.norm_eq_one, mul_one])
   have hh := (Lp.coeFn_add P Q).trans (hP.add hQ)
   refine ⟨P + Q, fun φ => ?_, (norm_add_le P Q).trans ((add_le_add hPn hQn).trans_eq (by ring))⟩
-  have hβl : ∀ i j, LocallyLipschitzOn (V : Set E) (β i j) := fun i j _ _ =>
-    ⟨_, _, self_mem_nhdsWithin, hβ' i j⟩
+  have hβl : ∀ i j, LocallyLipschitzOn (V : Set E) (β i j) := fun i j =>
+    (hβ' i j).locallyLipschitzOn
   have hGd' : ∀ i j, HasWeakLineDerivOn mu V (fun x => ⟪g x, eb j⟫_ℝ) (G j (eb i)) (eb i) :=
     fun i j => hGd j (eb i)
   -- The derivative of the lower-order forcing, and the divergence of the coefficient term.
@@ -401,7 +396,8 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_sub [Decidable
   obtain ⟨f', hf', -, hu₁⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hBΩ
     (fun _ _ => rfl : EqOn a a B) hu
   have ham : AEStronglyMeasurable a (mu.restrict B) :=
-    aestronglyMeasurable_of_contDiffOn_entries B.isOpen ha₁
+    (continuousOn_matrix fun i j => (ha₁ i j).continuousOn).aestronglyMeasurable
+      B.isOpen.measurableSet
   have hbB : MemLp b ⊤ (mu.restrict B) := hb.mono_measure hrB
   have hcB : MemLp c ⊤ (mu.restrict B) := hc.mono_measure hrB
   have hprin := energyFormH1_principal_eq_setIntegral_sub
@@ -430,11 +426,11 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_sub [Decidable
 
 /-- **The differentiated equation as a weak solution.** Let `B ⊆ Ω` be open, let `a` be uniformly
 elliptic on `B` with entries of class `C¹` there, `x ↦ a(x)` `K`-Lipschitz and each `∂ᵥa`
-`K' ‖v‖`-Lipschitz on `B`, let `b` and `c` be Lipschitz and bounded by `β` and `γ` on `B`, let `f`
-agree on `B` with some `f₁ ∈ H¹(B)`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` in `Ω`. Let `V` have compact closure in `B`, and let each
-`⟪∇u, eⱼ⟫` have a weak derivative `G j y ∈ L²(V)` along every `y`, of norm at most `S ‖y‖`. Then in
-every direction `e` the weak derivative `∂ₑu` lies in `H¹(V)` and solves
+`K' ‖v‖`-Lipschitz on `B`, let `b` and `c` be essentially bounded on `Ω`, and Lipschitz and
+bounded by `β` and `γ` on `B`, let `f` agree on `B` with some `f₁ ∈ H¹(B)`, and let `u ∈ H¹(Ω)`
+be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` in `Ω`. Let `V` have compact closure in
+`B`, and let each `⟪∇u, eⱼ⟫` have a weak derivative `G j y ∈ L²(V)` along every `y`, of norm at
+most `S ‖y‖`. Then in every direction `e` the weak derivative `∂ₑu` lies in `H¹(V)` and solves
 `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = h` in `V` for some `h ∈ L²(V)` with
 
 `‖h‖ ≤ ‖e‖ ‖∇f₁‖ + ‖e‖ ((n β + n² K) S + (n β' + γ + n² K') ‖∇u‖ + γ' ‖u‖)`,
@@ -481,9 +477,8 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le [Decid
     exact h.congr_ae (ae_mono hrV hf₁)
   have hgf₁ := (Lp.memLp (W1p.gradient f₁)).mono_measure hrV
   have hDf : (eLpNorm (fun x => ⟪W1p.gradient f₁ x, e⟫_ℝ) 2 (mu.restrict V)).toReal ≤
-      ‖e‖ * (eLpNorm (W1p.gradient f₁) 2 (mu.restrict V)).toReal := by
-    simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hgf₁.eLpNorm_ne_top)
-      (eLpNorm_inner_const_le (𝕜 := ℝ) (W1p.gradient f₁) e 2)
+      ‖e‖ * (eLpNorm (W1p.gradient f₁) 2 (mu.restrict V)).toReal :=
+    hgf₁.toReal_eLpNorm_inner_const_le (𝕜 := ℝ) e
   have hwd : HasWeakLineDerivOn mu V (W1p.value u) (fun x => ⟪W1p.gradient u x, e⟫_ℝ) e := by
     have h := ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn e).mono (hVB'.trans hBΩ)
     simpa only [innerSL_apply_apply] using h
@@ -507,7 +502,8 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_and_norm_le [Decid
   refine ⟨d, h, hd, ?_, ?_⟩
   · -- The differentiated equation holds against test functions, hence against `H¹₀(V)`.
     have ham : AEStronglyMeasurable a (mu.restrict V) :=
-      aestronglyMeasurable_of_contDiffOn_entries V.isOpen fun i j => (ha₁ i j).mono hVBs
+      (continuousOn_matrix fun i j => ((ha₁ i j).mono hVBs).continuousOn).aestronglyMeasurable
+        V.isOpen.measurableSet
     have hcoeffV : MemLp (fun x => energyIntegrand (a x) ((0 : E → E) x) ((0 : E → ℝ) x)) ⊤
         (mu.restrict V) := (ha.mono_set hVBs).memLp_energyIntegrand_zero_zero (mu := mu) ham
     refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction hcoeffV h d).2 fun φ => ?_
@@ -580,21 +576,6 @@ private theorem le_mul_add_div_add_div_of_le {n M C₀ C₁ C₂ lam r A F U U�
         γ' * U₆)) / lam + Γ / r ^ 2)) := hN
     _ ≤ n ^ 3 * (C₀ * (C' * (A / lam + Y + Z))) := by gcongr
     _ = _ := by ring
-
-/-- If `d ∈ H¹(V)` is the weak derivative along a unit vector `y` of `u ∈ H¹(Ω)` on `V ⊆ Ω`, then
-`‖d‖_{L²(V)} ≤ ‖∇u‖_{L²(V)}`. -/
-private theorem toReal_eLpNorm_value_le_of_hasWeakLineDerivOn {Omega V : Opens E}
-    {u : W1p mu Omega 2} {d : W1p mu V 2} (hVΩ : (V : Set E) ⊆ Omega) {y : E} (hy : ‖y‖ = 1)
-    (hd : HasWeakLineDerivOn mu V (W1p.value u) (W1p.value d) y) :
-    (eLpNorm (W1p.value d) 2 (mu.restrict V)).toReal ≤
-      (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal := by
-  have hwd : HasWeakLineDerivOn mu V (W1p.value u) (fun x => ⟪W1p.gradient u x, y⟫_ℝ) y := by
-    simpa only [innerSL_apply_apply] using ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn y).mono
-      (SetLike.coe_subset_coe.mp hVΩ)
-  rw [eLpNorm_congr_ae (hd.ae_eq hwd)]
-  have hgu := (Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono hVΩ le_rfl)
-  simpa [hy] using ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top hgu.eLpNorm_ne_top)
-    (eLpNorm_inner_const_le (𝕜 := ℝ) (W1p.gradient u) y 2)
 
 /-- **Assembling `H³` from second derivatives of first derivatives.** Let `W ⊆ V ⊆ Ω` be open,
 let `u ∈ H¹(Ω)` have, along each `eₗ`, a weak derivative `d l ∈ H¹(V)` on `V`, and let each
@@ -688,7 +669,8 @@ private theorem exists_hasWeakLineDerivOn_inner_gradient_and_toReal_eLpNorm_grad
   have hγ' : (2 * r) ^ 2 * γ ≤ 4 * M * lam := by nlinarith
   have ham : AEStronglyMeasurable a (mu.restrict (Metric.thickening (2 * r) (V : Set E))) := by
     rw [hT]
-    exact aestronglyMeasurable_of_contDiffOn_entries Metric.isOpen_ball ha₁
+    exact (continuousOn_matrix fun i j => (ha₁ i j).continuousOn).aestronglyMeasurable
+      Metric.isOpen_ball.measurableSet
   have hsec := hsecond mu (V := V) (δ := 2 * r) (by positivity) (hT ▸ hΩ) (hT ▸ ha) (hT ▸ hK) hb
     hc hβae hγae hΛ' hβ' hK₂ hγ' hu
   choose G hGn hGd using fun j y => hsec (eb j) y
@@ -744,8 +726,9 @@ Theorem 8.10, at `k = 1`). Fix `M`. There is a constant `C`, depending only on t
 on `M`, with the following property. On `B = B(x₀, 8 r) ⊆ Ω` let `a` be uniformly elliptic with
 constants `λ ≤ Λ`, with entries of class `C¹`, `x ↦ a(x)` `K`-Lipschitz and every directional
 derivative `∂ᵥa` `K' ‖v‖`-Lipschitz, all in the operator norm of the bilinear forms; let the drift
-`b` and the mass `c` be `β'`- and `γ'`-Lipschitz on `B`, with `‖b‖ ≤ β` and `|c| ≤ γ` there; and
-suppose that the dimensionless coefficient parameters are bounded:
+`b` and the mass `c` be essentially bounded on `Ω`, and on `B` let them be `β'`- and
+`γ'`-Lipschitz, with `‖b‖ ≤ β` and `|c| ≤ γ`; and suppose that the dimensionless coefficient
+parameters are bounded:
 
 `Λ ≤ M λ`, `r β ≤ M λ`, `r K ≤ M λ`, `r² γ ≤ M λ`, `r² K' ≤ M λ`, `r² β' ≤ M λ`, `r³ γ' ≤ M λ`.
 
@@ -832,7 +815,8 @@ theorem UniformlyEllipticOn.exists_value_ae_eq_and_norm_iteratedGradient_two_le_
     ((Lp.toReal_eLpNorm_restrict_mono (h l) h4V le_rfl).trans
       (by rw [← Lp.norm_def]; simpa only [OrthonormalBasis.norm_eq_one, one_mul, H, n] using hn l))
     ((Lp.toReal_eLpNorm_restrict_mono _ h4V le_rfl).trans
-      (toReal_eLpNorm_value_le_of_hasWeakLineDerivOn hVΩ (OrthonormalBasis.norm_eq_one _ l) (hd l)))
+      ((W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn hVΩ (hd l)).trans_eq
+        (by rw [OrthonormalBasis.norm_eq_one, one_mul])))
   obtain ⟨U, hUv, hUn⟩ := exists_wkp_three_value_ae_eq_and_norm_le hB₁V
     (SetLike.coe_subset_coe.mp hVΩ) u d hd (A := C₀ * (H / lam + Γ / r ^ 2)) hsecd
   refine ⟨U, hUv, ?_⟩
