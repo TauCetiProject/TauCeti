@@ -69,7 +69,9 @@ theorem toVectorLpₗᵢ_mulLoopL2_ae_eq (S : C(AddCircle T, F →L[ℝ] F)) (a 
   set Sb : AddCircle T →ᵇ (F →L[ℝ] F) := BoundedContinuousFunction.mkOfCompact S
   set e : CircleSobolev 0 F →L[ℝ] Lp F 2 (haarAddCircle (T := T)) :=
     (toVectorLpₗᵢ T).toLinearIsometry.toContinuousLinearMap.restrictScalars ℝ
-  have he (b : CircleSobolev 0 F) : e b = toVectorLpₗᵢ T b := (rfl)
+  have he (b : CircleSobolev 0 F) : e b = toVectorLpₗᵢ T b := by
+    simp only [e, ContinuousLinearMap.coe_restrictScalars',
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
   -- The two operators agree on the dense classes of continuous loops.
   have hcont (f : C(AddCircle T, F)) : e (mulLoopL2 T S (ofContinuousMap T f)) =
       Sb.mulLp haarAddCircle 2 ENNReal.ofNat_ne_top (e (ofContinuousMap T f)) := by

@@ -104,10 +104,10 @@ private theorem memLp_and_exists_ae_eq (hlam : Continuous lam) {cbot ctop : ℝ}
   refine ⟨?_, ?_⟩
   · -- The coefficient field is continuous, with `‖i (S - λ i)‖ ≤ ‖S‖ + C ‖i‖`.
     simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.const_apply]
-    refine memLp_top_firstOrderJetCoeff continuous_const
+    refine memLp_top_firstOrderJetCoeff (memLp_top_const _) (memLp_top_of_bound
       (((((AddCircle.continuous_comp_coe S).comp continuous_snd).sub
-        ((hlam.comp continuous_fst).smul continuous_const)).const_smul I).neg)
-      (fun _ ↦ le_rfl) (B' := ‖S‖ + C * ‖I • ContinuousLinearMap.id ℝ F‖) fun z ↦ ?_
+        ((hlam.comp continuous_fst).smul continuous_const)).const_smul I).neg).aestronglyMeasurable
+      (‖S‖ + C * ‖I • ContinuousLinearMap.id ℝ F‖) (.of_forall fun z ↦ ?_))
     rw [norm_neg, norm_smul, Complex.norm_I, one_mul]
     refine (norm_sub_le _ _).trans (add_le_add (S.norm_coe_le_norm _) ?_)
     rw [norm_smul]

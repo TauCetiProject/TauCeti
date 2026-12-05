@@ -134,9 +134,9 @@ theorem ae_familyDomainTrajectoryOperator_sliceH1L {S : ℝ → C(AddCircle (1 :
       Lp.coeFn_smul I (P - derivSL 2 x - I • derivTL 2 x),
       Lp.coeFn_sub (P - derivSL 2 x) (I • derivTL 2 x), Lp.coeFn_sub P (derivSL 2 x),
       Lp.coeFn_smul I (derivTL 2 x)] with z hPz hv hs ht k₁ k₂ k₃ k₄
-    rw [k₁, Pi.smul_apply, k₂, Pi.sub_apply, k₃, Pi.sub_apply, k₄, Pi.smul_apply, hPz, hv, hs, ht,
-      firstOrderJetCoeff_apply]
-    simp [smul_smul, smul_sub, smul_add]
+    simp only [k₁, k₂, k₃, k₄, Pi.smul_apply, Pi.sub_apply, hPz, hv, hs, ht,
+      firstOrderJetCoeff_apply, smul_apply, neg_apply, ContinuousLinearMap.id_apply]
+    simp only [smul_add, smul_sub, smul_neg, smul_smul, I_mul_I, neg_one_smul, neg_neg]
     abel
   have hslice : sliceLpₗᵢ P =
       sliceLpₗᵢ (derivSL 2 x) + I • sliceLpₗᵢ (derivTL 2 x) - I • sliceLpₗᵢ g := by
@@ -153,8 +153,8 @@ theorem ae_familyDomainTrajectoryOperator_sliceH1L {S : ℝ → C(AddCircle (1 :
     Lp.coeFn_add (sliceLpₗᵢ (derivSL 2 x)) (I • sliceLpₗᵢ (derivTL 2 x)),
     Lp.coeFn_smul I (sliceLpₗᵢ (derivTL 2 x)), Lp.coeFn_smul I (sliceLpₗᵢ g)]
     with s hTs hALs hgs hws hds his k₁ k₂ k₃ k₄
-  rw [hTs, hALs, k₁, Pi.sub_apply, k₂, Pi.add_apply, k₃, k₄, Pi.smul_apply, Pi.smul_apply, hgs,
-    hws, ← hds, ← his, CircleSobolev.mulLoopL2_inclusion 1 (s := 1) (by norm_num)]
+  simp only [hTs, hALs, k₁, k₂, k₃, k₄, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, hgs, hws,
+    ← hds, ← his, CircleSobolev.mulLoopL2_inclusion 1 (s := 1) (by norm_num)]
   simp [CircleSobolev.loopOperator_apply, sub_eq_add_neg, add_assoc]
 
 end TauCeti.CylinderSobolev
