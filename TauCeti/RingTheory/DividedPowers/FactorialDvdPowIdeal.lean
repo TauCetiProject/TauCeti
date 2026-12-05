@@ -156,13 +156,8 @@ theorem natCast_mem_factorialDvdPowIdeal (h : (n : S) ∈ Ring.jacobson S) :
     rw [pow_succ]
     exact (mul_dvd_mul hv hqm).trans (dvd_of_eq hm.symm)
   -- `m` is prime to `n`, hence a unit since `n` lies in the Jacobson radical.
-  have hu : IsUnit (m : S) := by
-    obtain ⟨a, b, hab⟩ := hcop.isCoprime.map (Int.castRingHom S)
-    simp only [map_natCast] at hab
-    refine isUnit_of_mul_isUnit_right (x := b) ?_
-    rw [show b * (m : S) = n * -a + 1 by linear_combination hab]
-    exact Ring.mem_jacobson_iff.mp h (-a)
-  rw [hm, Nat.cast_mul, hu.mul_right_dvd, ← Nat.cast_pow]
+  rw [hm, Nat.cast_mul, (Ring.isUnit_natCast_of_coprime_of_mem_jacobson h hcop).mul_right_dvd,
+    ← Nat.cast_pow]
   exact Nat.cast_dvd_cast (Nat.gcd_dvd_right _ _)
 
 /-- If a nonzero `n` lies in the Jacobson radical, so does `𝔡(S)`: every `x ∈ 𝔡(S)` has
