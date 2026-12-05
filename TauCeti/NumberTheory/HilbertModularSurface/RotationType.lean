@@ -117,6 +117,14 @@ theorem r_pos : 0 < t.r := by
     omega
   · exact h
 
+/-- The order `q` of the cyclic group is positive. -/
+theorem q_pos : 0 < t.q :=
+  lt_of_lt_of_le two_pos t.two_le_q
+
+/-- The order `q` is nonzero, so `ZMod t.q` is finite and `(t.q : ℚ) ≠ 0`. -/
+instance : NeZero t.q :=
+  ⟨t.q_pos.ne'⟩
+
 /-! ### The Hirzebruch–Jung string -/
 
 /-- The **Hirzebruch–Jung string** `[b₁, …, bₗ]` of the type `(q; 1, r)`: the minus continued
@@ -177,7 +185,7 @@ with `(X₀, Y₀) = (q, 0)` and `(X₁, Y₁) = (r, 1)`. -/
 theorem chernPoint_eq (i : ℕ) :
     t.chernPoint i = (((hjSeq t.hjString (t.q : ℤ) t.r i : ℤ) : ℚ) / t.q,
       ((hjSeq t.hjString (0 : ℤ) 1 i : ℤ) : ℚ) / t.q) := by
-  have hq : (t.q : ℚ) ≠ 0 := by have := t.two_le_q; positivity
+  have hq : (t.q : ℚ) ≠ 0 := NeZero.ne _
   -- Dividing by `q` is additive, so it commutes with the recurrence.
   let f : ℤ →+ ℚ := (AddMonoidHom.mulLeft ((t.q : ℚ)⁻¹)).comp (Int.castAddHom ℚ)
   have hf (n : ℤ) : f n = n / t.q := by simp [f, div_eq_inv_mul]
@@ -193,7 +201,7 @@ theorem chernPoint_eq (i : ℕ) :
 theorem chernPoint_length_add_one : t.chernPoint (t.hjString.length + 1) = (0, 1) := by
   -- The remainders of the Hirzebruch–Jung algorithm end at `gcd(q, r) = 1` and then `0`, and the
   -- determinant of two solutions of the recurrence is constant.
-  have hq : (t.q : ℚ) ≠ 0 := by have := t.two_le_q; positivity
+  have hq : (t.q : ℚ) ≠ 0 := NeZero.ne _
   have hX₁ := hjSeq_hjExpansion_length_add_one t.r_lt_q
   have hX₀ := hjSeq_hjExpansion_length t.r_lt_q
   have hdet := hjSeq_mul_sub_mul (le_refl (hjExpansion t.q t.r).length) (t.q : ℤ) t.r 0 1
@@ -289,7 +297,6 @@ theorem IsSwap.symm {t' : RotationType} (h : t.IsSwap t') : t'.IsSwap t :=
 variable (t) in
 /-- Every rotation type has a swap, with `r'` the inverse of `r` modulo `q`. -/
 theorem exists_isSwap : ∃ t' : RotationType, t.IsSwap t' := by
-  have : NeZero t.q := ⟨by have := t.two_le_q; omega⟩
   set u : (ZMod t.q)ˣ := (ZMod.unitOfCoprime t.r t.coprime)⁻¹
   refine ⟨⟨t.q, (u : ZMod t.q).val, t.two_le_q, ZMod.val_lt _, ZMod.val_coe_unit_coprime u⟩,
     isSwap_iff.mpr ⟨rfl, ?_⟩⟩
@@ -359,12 +366,12 @@ theorem localChernSelfIntersection_of_r_eq_q_sub_one (h : t.r = t.q - 1) :
 
 /-- The type `(q; 1, 1)` is resolved by a single curve of self-intersection `-q`. -/
 theorem hjString_of_r_eq_one (h : t.r = 1) : t.hjString = [t.q] := by
-  rw [hjString_def, h, hjExpansion_one_right (by have := t.two_le_q; omega)]
+  rw [hjString_def, h, hjExpansion_one_right t.two_le_q]
 
 /-- `c(q; 1, 1) = -(q - 2)² / q`: the single coefficient is `2 / q - 1`. -/
 theorem localChernSelfIntersection_of_r_eq_one (h : t.r = 1) :
     t.localChernSelfIntersection = -((t.q : ℚ) - 2) ^ 2 / t.q := by
-  have hq : (t.q : ℚ) ≠ 0 := by have := t.two_le_q; positivity
+  have hq : (t.q : ℚ) ≠ 0 := NeZero.ne _
   rw [localChernSelfIntersection_eq_sum_range, hjString_of_r_eq_one h]
   simp only [List.length_singleton, Finset.sum_range_one, zero_add, chernPoint_one, h,
     Nat.cast_one, List.getD_cons_zero]
