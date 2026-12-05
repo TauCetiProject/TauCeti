@@ -252,6 +252,7 @@ theorem equivProd_symm_apply {α : FactorSet G M} (p : M × G) :
 
 /-- The cardinality of a factor-set extension is the product of the cardinalities of its
 coefficient group and quotient group. -/
+@[simp]
 theorem natCard (α : FactorSet G M) : Nat.card α.Extension = Nat.card M * Nat.card G := by
   rw [Nat.card_congr (equivProd α), Nat.card_prod]
 
