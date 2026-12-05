@@ -162,14 +162,17 @@ private theorem IsPerfect.colorable_cliqueNum_replicate_of_notMem [Finite V] (hG
     obtain ⟨v, hv, hcv⟩ := c.surjOn_of_card_le_isClique ht'.isClique
       (by rw [ht'.card_eq, Fintype.card_fin]) (Set.mem_univ (c x))
     obtain ⟨w, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hv)
+    -- the copy of `G.induce Dᶜ` in `G` sends `w` to `↑w`
+    have hw : (Embedding.induce (G := G) Dᶜ).toCopy.toEmbedding w = w := by
+      simp only [Copy.toEmbedding, Function.Embedding.coeFn_mk, Copy.coe_mk, Embedding.coe_toHom,
+        Embedding.comap_apply, Function.Embedding.subtype_apply]
+    rw [hw] at hcv hv
     have hwx : (w : V) = x := by_contra fun h ↦ w.property ⟨hcv, h⟩
-    exact hx _ ht' (hwx ▸ hv)
+    exact hx _ ht' (Finset.mem_coe.1 (hwx ▸ hv))
   have : Nonempty V := ⟨x⟩
   have hω : G.cliqueNum ≠ 0 := G.cliqueNum_ne_zero_of_finite
   -- colour `G - D` with `ω(G) - 1` colours, and `D` and the new vertex with one more colour
-  have hd : (G.induce Dᶜ).cliqueNum ≤ G.cliqueNum - 1 := by
-    have := hfree.cliqueNum_lt
-    omega
+  have hd : (G.induce Dᶜ).cliqueNum ≤ G.cliqueNum - 1 := Nat.le_sub_one_of_lt hfree.cliqueNum_lt
   obtain ⟨d⟩ := (hG.induce Dᶜ).colorable_cliqueNum.mono hd
   let f : V → Option (Fin (G.cliqueNum - 1)) := fun v ↦ if h : v ∈ D then none else some (d ⟨v, h⟩)
   have hnone {v : V} (hv : (G.replicate x).Adj none (some v)) : none ≠ f v := by
