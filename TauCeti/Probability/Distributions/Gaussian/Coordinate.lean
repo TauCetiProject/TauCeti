@@ -60,8 +60,8 @@ instance (μ : ι → ℝ) (S : Matrix ι ι ℝ) : IsGaussian (gaussianLaw μ S
 @[simp]
 theorem map_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
     (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
-  rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop),
-    show WithLp.toLp 2 ∘ WithLp.ofLp = id from funext (WithLp.toLp_ofLp 2), Measure.map_id]
+  rw [gaussianLaw_def, ← MeasurableEquiv.coe_toLp_symm, ← MeasurableEquiv.coe_toLp,
+    MeasurableEquiv.map_map_symm]
 
 /-- Each coordinate of `N(μ, S)` has as mean the matching coordinate of `μ`. No hypothesis on
 `S` is needed. -/
