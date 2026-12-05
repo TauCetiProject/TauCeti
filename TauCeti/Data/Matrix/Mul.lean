@@ -41,7 +41,8 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor; in particular this describes a
 scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
-then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order.
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
+and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
@@ -86,6 +87,8 @@ matrix.
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
+  `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
   of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
@@ -360,6 +363,13 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
     Vᵀ.map f * Uᵀ.map f = 1 := by
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
+cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
+theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
+    [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
+    {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
+  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/

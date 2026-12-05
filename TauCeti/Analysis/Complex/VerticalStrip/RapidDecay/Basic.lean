@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Rapid decay on vertical strips
@@ -282,14 +283,6 @@ theorem hasRapidVerticalDecay_mul_cexp_sum_pow {Φ : (ι → ℂ) → ℂ} {C : 
       linarith
     _ ≤ _ := Real.exp_le_exp.mpr (mul_one_add_pow_sub_pow_succ_le hB ht n)
 
-/-- A left inverse `B` of a real matrix `A` stays a left inverse after complexification. -/
-private theorem map_ofReal_mulVec_cancel {κ : Type*} [Fintype κ] [DecidableEq ι]
-    {A : Matrix κ ι ℝ} {B : Matrix ι κ ℝ} (hBA : B * A = 1) (z : ι → ℂ) :
-    B.map (↑) *ᵥ (A.map ((↑) : ℝ → ℂ) *ᵥ z) = z := by
-  rw [Matrix.mulVec_mulVec, show B.map ((↑) : ℝ → ℂ) * A.map (↑) = (B * A).map Complex.ofRealHom
-    from (Matrix.map_mul (f := Complex.ofRealHom)).symm, hBA, Matrix.map_one _ (map_zero _)
-    (map_one _), Matrix.one_mulVec]
-
 /-- **Pullback along a real change of coordinates.** Let `A` be a real matrix whose linear map
 `(ι → ℝ) → (κ → ℝ)` is injective. If `ν` decays rapidly on vertical strips of `κ → ℂ`, so does
 `ν` composed with the complexification `z ↦ A *ᵥ z` of that map. -/
@@ -305,7 +298,9 @@ theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ �
   have hBA : B * A = 1 := by
     have := LinearMap.toMatrix'_comp g A.mulVecLin
     rwa [hg, LinearMap.toMatrix'_id, Matrix.toMatrix'_mulVecLin, eq_comm] at this
-  have hz (z : ι → ℂ) : B.map (↑) *ᵥ (A.map (↑) *ᵥ z) = z := map_ofReal_mulVec_cancel hBA z
+  have hz (z : ι → ℂ) : B.map (↑) *ᵥ (A.map (↑) *ᵥ z) = z := by
+    simpa only [← funext Complex.ofRealHom_eq_coe] using
+      Matrix.map_mulVec_map_mulVec_of_mul_eq_one Complex.ofRealHom hBA z
   -- `B` bounds `‖z‖` by a multiple of `‖A *ᵥ z‖`, and `A` sends vertical strips into vertical
   -- strips: the real part of `A *ᵥ z` is `A` applied to the real part of `z`.
   have hre (z : ι → ℂ) : (fun k ↦ (A.map (↑) *ᵥ z) k |>.re) = A *ᵥ fun i ↦ (z i).re := by
@@ -337,7 +332,8 @@ theorem hasRapidVerticalDecay_comp_mulVec_iff [DecidableEq ι] {A : Matrix ι ι
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_mulVec (Matrix.mulVec_injective_iff_isUnit.2 hA)⟩
   have hAinv : IsUnit A⁻¹ := (Matrix.isUnit_nonsing_inv_iff).2 hA
   convert h.comp_mulVec (Matrix.mulVec_injective_iff_isUnit.2 hAinv) using 2 with z
-  rw [map_ofReal_mulVec_cancel (Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det A).1 hA))]
+  rw [← funext Complex.ofRealHom_eq_coe, Matrix.map_mulVec_map_mulVec_of_mul_eq_one _
+    (Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det A).1 hA))]
 
 /-- The Gaussian `exp (∑ i, z i ^ 2)` decays rapidly on vertical strips: there its norm is
 `exp (∑ i, (Re z i) ^ 2 - (Im z i) ^ 2)`. -/
