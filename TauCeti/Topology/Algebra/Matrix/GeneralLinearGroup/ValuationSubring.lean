@@ -85,14 +85,15 @@ variable {K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [V
   [Fintype m] [DecidableEq m]
 
 /-- Membership in the image of `ker (GL_m(𝒪) → GL_m(k))` inside `GL_m(K)` via `Valued.v`: every
-entry differs from `1` by an element of valuation `< 1`. -/
+entry of `g - 1` has `Valued.v`-valuation `< 1` (equivalently, `g` is entrywise congruent to the
+identity matrix `1` modulo valuation `< 1`). -/
 theorem mem_map_ker_residue_iff_valued {g : GL m K} :
     g ∈ ((GeneralLinearGroup.map (n := m)
         (IsLocalRing.residue (Valued.v (R := K)).valuationSubring)).ker.map
         (GeneralLinearGroup.map (algebraMap _ K))) ↔
       ∀ i j : m, Valued.v ((g : Matrix m m K) i j - (1 : Matrix m m K) i j) < 1 := by
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  simp only [mem_map_ker_residue_iff, heq.lt_one_iff_lt_one.symm]
+  simp only [ValuationSubring.mem_map_ker_residue_iff, heq.lt_one_iff_lt_one.symm]
 
 /-- The principal congruence subgroup `ker (GL_m(𝒪) → GL_m(k))` is open in `GL_m(K)`. -/
 theorem isOpen_map_ker_residue :

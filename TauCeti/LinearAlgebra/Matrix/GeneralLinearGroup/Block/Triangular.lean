@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 
@@ -46,6 +47,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
+* `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: over a local ring `R`,
+  `parahoricSubgroup τ (IsLocalRing.maximalIdeal R)` is the preimage of the block-triangular
+  subgroup of `GL n (IsLocalRing.ResidueField R)`.
 
 ## References
 
@@ -170,6 +174,17 @@ def parahoricSubgroup [LinearOrder α] (I : Ideal R) : Subgroup (GL n R) :=
 @[simp] theorem mem_parahoricSubgroup [LinearOrder α] (I : Ideal R) {g : GL n R} :
     g ∈ parahoricSubgroup τ I ↔ ∀ i j : n, τ i < τ j → (g : Matrix n n R) i j ∈ I := by
   simp [parahoricSubgroup, BlockTriangular, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Over a local ring `R`, the preimage of the block-triangular subgroup of `GL n` over
+`IsLocalRing.ResidueField R` under the residue map is the parahoric subgroup modulo
+`IsLocalRing.maximalIdeal R`. -/
+theorem comap_generalLinearGroupMap_residue_blockTriangularGroup [IsLocalRing R] [LinearOrder α] :
+    (blockTriangularGroup (IsLocalRing.ResidueField R) (OrderDual.toDual ∘ τ)).comap
+        (GeneralLinearGroup.map (IsLocalRing.residue R)) =
+      parahoricSubgroup τ (IsLocalRing.maximalIdeal R) := by
+  ext g
+  simp [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+    IsLocalRing.residue_eq_zero_iff]
 
 /-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
 `parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
