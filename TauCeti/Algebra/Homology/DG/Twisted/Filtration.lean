@@ -681,6 +681,15 @@ theorem TwistingCocycle.twistedIndexSubobject_bounded :
   exact ⟨a - 1, b, m.twistedIndexSubobject_eq_bot hM
     (fun x ↦ lt_of_lt_of_le (by omega) (ha x)), m.twistedIndexSubobject_eq_top hM hb⟩
 
+/-- **The index filtration is exhaustive**: every element of the twisted complex lies in some
+stage. -/
+theorem TwistingCocycle.exists_mem_range_twistedIndexSubobject_arrow_f (n : ℤ)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    ∃ i, f ∈ LinearMap.range ((m.twistedIndexSubobject hM i).arrow.f n).hom := by
+  obtain ⟨b, hb⟩ := Finite.exists_le ind
+  exact ⟨b, (m.mem_range_twistedIndexSubobject_arrow_f_iff hM b n f).2
+    fun x hx ↦ absurd (hb x) (not_le.2 hx)⟩
+
 namespace TwistingCocycle
 
 variable (dM)
