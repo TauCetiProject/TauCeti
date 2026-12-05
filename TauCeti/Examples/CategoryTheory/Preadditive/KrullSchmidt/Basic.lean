@@ -16,6 +16,7 @@ public import TauCeti.Data.ZMod.LocalRing
 public import TauCeti.Data.ZMod.Nilpotent
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.SqrtNegFive.Projective
 public import TauCeti.RingTheory.KrullSchmidt.Ideal
+public import TauCeti.RingTheory.Ideal.IsPrincipal
 
 /-!
 # Tests: Krull-Schmidt categories on `ℤ/p²ℤ`, `ℤ` and `ℤ[√-5]`
