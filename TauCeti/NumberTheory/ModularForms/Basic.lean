@@ -8,7 +8,9 @@ module
 public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.FDeriv.Star
+import Mathlib.NumberTheory.ModularForms.QExpansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -98,6 +100,30 @@ public section
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
 
 open scoped Manifold MatrixGroups ModularForm Pointwise
+
+open Filter Complex Topology in
+/-- A modular form with nondiscrete strict periods is constant on the upper half-plane. -/
+theorem ModularFormClass.exists_const_of_not_discrete_strictPeriods
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
+    [ModularFormClass F Γ k] (f : F) (hd : ¬ DiscreteTopology Γ.strictPeriods) :
+    ∃ c : ℂ, ⇑f = fun _ ↦ c := by
+  have hdense : Dense (Γ.strictPeriods : Set ℝ) :=
+    AddSubgroup.dense_iff_not_isAddCyclic.mpr
+      (hd ∘ AddSubgroup.isAddCyclic_iff_discreteTopology.mp)
+  let g := f ∘ ofComplex
+  have hg : AnalyticOnNhd ℂ g upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp (ModularFormClass.holo f)).analyticOnNhd
+      isOpen_upperHalfPlaneSet
+  have ht : Tendsto (fun t : ℝ ↦ I + (t : ℂ)) (𝓝[≠] 0) (𝓝[≠] I) := by
+    have hc : Continuous (fun t : ℝ ↦ I + (t : ℂ)) := by fun_prop
+    simpa only [ofReal_zero, add_zero] using (hc.continuousWithinAt (x := 0)).tendsto_nhdsWithin
+      (s := ({0}ᶜ : Set ℝ)) (t := ({I}ᶜ : Set ℂ)) (fun t ht ↦ by simpa using ht)
+  have hp : ∃ᶠ t in 𝓝[≠] (0 : ℝ), t ∈ Γ.strictPeriods :=
+    mem_closure_ne_iff_frequently_within.mp ((hdense.sdiff_singleton 0) 0)
+  have he := hg.eqOn_of_preconnected_of_frequently_eq (g := fun _ ↦ g I) analyticOnNhd_const
+    (convex_halfSpace_im_gt 0).isPreconnected (z₀ := I) (by simp [upperHalfPlaneSet])
+    (ht.frequently (hp.mono fun t ht ↦ SlashInvariantFormClass.periodic_comp_ofComplex f ht I))
+  exact ⟨g I, funext fun z ↦ by simpa [g] using he z.im_pos⟩
 
 /-- **Every element of `𝒮ℒ` has positive determinant**: it is the image of a matrix of
 determinant `1`.

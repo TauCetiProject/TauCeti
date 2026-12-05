@@ -272,6 +272,12 @@ theorem UpperHalfPlane.cuspFunction_const (h : ℝ) (c : ℂ) :
   rw [cuspFunction, Function.Periodic.cuspFunction, h_lim]
   exact Function.update_eq_self 0 (fun _ ↦ c)
 
+/-- The constant function has only its constant term in the `q`-expansion at any period. -/
+theorem UpperHalfPlane.qExpansion_const_coeff (h : ℝ) (c : ℂ) (n : ℕ) :
+    (qExpansion h (fun _ ↦ c)).coeff n = if n = 0 then c else 0 := by
+  rw [qExpansion_coeff, UpperHalfPlane.cuspFunction_const, iteratedDeriv_const]
+  split_ifs <;> simp_all
+
 /-- For `h ≤ 0`, the cusp function of `f` is constant near `0`, taking the value of `f` at the junk
 value `Classical.choice inferInstance` of `UpperHalfPlane.ofComplex` outside `ℍ`. -/
 theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :

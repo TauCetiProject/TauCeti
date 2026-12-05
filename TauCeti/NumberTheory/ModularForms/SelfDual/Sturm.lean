@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.SelfDual
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
-import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # A finite test for self-duality
@@ -31,40 +31,6 @@ open UpperHalfPlane Matrix.SpecialLinearGroup CongruenceSubgroup TauCeti
 open scoped MatrixGroups ModularForm Pointwise
 
 namespace ModularFormClass
-
-open Filter Complex Topology
-
-private theorem exists_const_of_not_discrete_strictPeriods
-    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} (f : ModularForm Γ k)
-    (hd : ¬ DiscreteTopology Γ.strictPeriods) : ∃ c : ℂ, ⇑f = fun _ ↦ c := by
-  have hdense : Dense (Γ.strictPeriods : Set ℝ) :=
-    AddSubgroup.dense_iff_not_isAddCyclic.mpr
-      (hd ∘ AddSubgroup.isAddCyclic_iff_discreteTopology.mp)
-  let g := f ∘ ofComplex
-  have hg : AnalyticOnNhd ℂ g upperHalfPlaneSet :=
-    (UpperHalfPlane.mdifferentiable_iff.mp (ModularFormClass.holo f)).analyticOnNhd
-      isOpen_upperHalfPlaneSet
-  have ht : Tendsto (fun t : ℝ ↦ I + (t : ℂ)) (𝓝[≠] 0) (𝓝[≠] I) := by
-    have hc : Continuous (fun t : ℝ ↦ I + (t : ℂ)) := by fun_prop
-    simpa only [ofReal_zero, add_zero] using (hc.continuousWithinAt (x := 0)).tendsto_nhdsWithin
-      (s := ({0}ᶜ : Set ℝ)) (t := ({I}ᶜ : Set ℂ)) (fun t ht ↦ by simpa using ht)
-  have hp : ∃ᶠ t in 𝓝[≠] (0 : ℝ), t ∈ Γ.strictPeriods :=
-    mem_closure_ne_iff_frequently_within.mp ((hdense.sdiff_singleton 0) 0)
-  have he := hg.eqOn_of_preconnected_of_frequently_eq (g := fun _ ↦ g I) analyticOnNhd_const
-    (convex_halfSpace_im_gt 0).isPreconnected (z₀ := I) (by simp [upperHalfPlaneSet])
-    (ht.frequently (hp.mono fun t ht ↦ SlashInvariantFormClass.periodic_comp_ofComplex f ht I))
-  exact ⟨g I, funext fun z ↦ by simpa [g] using he z.im_pos⟩
-
-private theorem qExpansion_const_coeff (h : ℝ) (c : ℂ) (n : ℕ) :
-    (qExpansion h (fun _ ↦ c)).coeff n = if n = 0 then c else 0 := by
-  have hc : cuspFunction h (fun _ ↦ c) = fun _ ↦ c := by
-    funext q
-    rcases eq_or_ne q 0 with rfl | hq
-    · simpa [cuspFunction, Function.Periodic.cuspFunction] using!
-        (tendsto_const_nhds (x := c) (f := 𝓝[≠] (0 : ℂ))).limUnder_eq
-    · simp [cuspFunction, Function.Periodic.cuspFunction_eq_of_ne_zero h _ hq]
-  rw [qExpansion_coeff, hc, iteratedDeriv_const]
-  split_ifs <;> simp_all
 
 /-- Test a form and its reflected conjugate on a common comparison level. The width and
 the Sturm length are those of the comparison level `H`. -/
@@ -90,7 +56,7 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate]
       exact (ModularForm.coe_conj hJ g).symm.trans (congrArg DFunLike.coe he)
   · obtain ⟨c, hc⟩ := exists_const_of_not_discrete_strictPeriods (ModularForm.restrict hΓ g) hd
-    change ⇑f = fun _ ↦ c at hc
+    simp only [ModularForm.coe_restrict, g, coe_modularForm] at hc
     have hfix : IsSelfDual f ↔ c.im = 0 := by
       rw [isSelfDual_iff_translate_eq, ModularForm.coe_translate, hc]
       constructor
@@ -103,9 +69,9 @@ theorem isSelfDual_iff_forall_im_coeff_eq_zero_of_lt_sturmLength_of_le
     rw [hfix, hc]
     constructor
     · intro hi n _
-      by_cases h : n = 0 <;> simp [qExpansion_const_coeff, h, hi]
+      by_cases h : n = 0 <;> simp [TauCeti.UpperHalfPlane.qExpansion_const_coeff, h, hi]
     · intro hr
-      simpa [qExpansion_const_coeff] using
+      simpa [TauCeti.UpperHalfPlane.qExpansion_const_coeff] using
         hr 0 (by simp [ModularForm.sturmLength_def])
 
 /-- At a reflection-stable level, use the width and Sturm length of the original group. -/
