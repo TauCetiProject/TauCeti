@@ -584,6 +584,23 @@ theorem chartCoord_pullbackEquiv (e : Trivialization F (π F E)) [e.IsLinear �
 variable [CompleteSpace 𝕜] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   (f : K)
 
+/-- In the preferred trivializations at `a`, the identification
+`TauCeti.DetBundle.pullbackEquiv` of the pullback of `det E` with `det (f *ᵖ E)` is the identity
+of `𝕜`. -/
+theorem trivializationAt_pullbackEquiv_snd {a y : B'}
+    (hy : y ∈ (trivializationAt F ((f : B' → B) *ᵖ E) a).baseSet)
+    (v : ((f : B' → B) *ᵖ (DetBundle 𝕜 F E)) y) :
+    (trivializationAt 𝕜 (DetBundle 𝕜 F ((f : B' → B) *ᵖ E)) a
+        ⟨y, pullbackEquiv (f : B' → B) y v⟩).2 =
+      (trivializationAt 𝕜 ((f : B' → B) *ᵖ (DetBundle 𝕜 F E)) a ⟨y, v⟩).2 := by
+  rw [trivializationAt_apply_mk hy]
+  -- The preferred trivializations of pullbacks at `a` are the pullbacks along `f` of the
+  -- preferred trivializations at `f a`.
+  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply]
+  rw [chartCoord_pullbackEquiv]
+  exact (congrArg Prod.snd (trivializationAt_apply_mk _ v)).symm
+
 /-- **Pullback of the determinant line.** For a continuous map `f : B' → B`, the pullback of the
 determinant line of `E` is the determinant line of the pullback `f *ᵖ E`: their total spaces are
 homeomorphic by `TauCeti.DetBundle.pullbackEquiv` on each fibre, the map of determinant lines
@@ -599,12 +616,9 @@ def pullbackHomeomorph :
       ((trivializationAt 𝕜 ((f : B' → B) *ᵖ (DetBundle 𝕜 F E)) p.proj).continuousOn.continuousAt
         ((trivializationAt 𝕜 _ p.proj).open_source.mem_nhds
           (FiberBundle.mem_trivializationAt_proj_source))).snd, ?_⟩
-    rintro ⟨y, v⟩ (hy : f y ∈ (trivializationAt F E (f p.proj)).baseSet)
-      (hy' : y ∈ (trivializationAt F ((f : B' → B) *ᵖ E) p.proj).baseSet)
-    simp only [trivializationAt_eq]
-    rw [trivialization_apply_mk _ hy']
-    exact (chartCoord_pullbackEquiv _ f hy' v).trans
-      (congrArg Prod.snd (trivialization_apply_mk _ hy v)).symm
+    rintro ⟨y, v⟩ - hy
+    rw [trivializationAt_baseSet] at hy
+    exact trivializationAt_pullbackEquiv_snd f hy v
 
 @[simp]
 theorem pullbackHomeomorph_apply (p : TotalSpace 𝕜 ((f : B' → B) *ᵖ (DetBundle 𝕜 F E))) :
@@ -948,18 +962,42 @@ theorem congrModelEquiv_ιMulti (e : ∀ x, E₁ x ≃L[K] E' x) (x : B)
   rw [ExteriorAlgebra.ιMulti_apply, ExteriorAlgebra.ιMulti_apply, List.ofFn_congr h]
   simp
 
+omit [FiniteDimensional K F'] in
+/-- A fibrewise linear isomorphism `e` between vector bundles forces their model fibres to have the
+same rank, that of the fibres at any point `a`. -/
+theorem finrank_eq_of_congr (e : ∀ x, E₁ x ≃L[K] E' x) (a : B) :
+    finrank K F₁ = finrank K F' := by
+  let : FiniteDimensional K (E₁ a) := VectorBundle.finiteDimensional K F₁ E₁ a
+  rw [← VectorBundle.finrank_eq K F₁ E₁ a, ← VectorBundle.finrank_eq K F' E' a]
+  exact (e a).toLinearEquiv.finrank_eq
+
+omit [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle K F₁ E₁]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle K F' E'] in
+variable (F₁ F') in
+/-- The determinant, in the bases `Module.finBasis`, of an operator `A : F₁ →L[K] F'` between
+model fibres of equal rank, whose columns are reindexed along the equality `h` of the ranks. -/
+def coordDet (h : finrank K F₁ = finrank K F') (A : F₁ →L[K] F') : K :=
+  (Module.finBasis K F').det fun j ↦ A (Module.finBasis K F₁ (Fin.cast h.symm j))
+
+omit [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle K F₁ E₁]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle K F' E'] in
+/-- Unfolding of `TauCeti.DetBundle.coordDet`. -/
+theorem coordDet_apply (h : finrank K F₁ = finrank K F') (A : F₁ →L[K] F') :
+    coordDet F₁ F' h A =
+      (Module.finBasis K F').det fun j ↦ A (Module.finBasis K F₁ (Fin.cast h.symm j)) := by
+  rw [coordDet]
+
 /-- **The transport between model presentations in coordinates.** Read in the chart coordinates of
 linear trivializations `t` of `E₁` and `t'` of `E'`, the transport `congrModelEquiv e` is
-multiplication by the determinant, in the bases `Module.finBasis`, of the coordinate expression
+multiplication by the determinant `TauCeti.DetBundle.coordDet` of the coordinate expression
 `t' ∘ e ∘ t⁻¹` of `e`, whose columns are reindexed along the equality `h` of the model ranks. -/
 theorem chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[K] E' x) (h : finrank K F₁ = finrank K F')
     (t : Trivialization F₁ (π F₁ E₁)) [t.IsLinear K] (t' : Trivialization F' (π F' E'))
     [t'.IsLinear K] {x : B} (hx : x ∈ t.baseSet) (hx' : x ∈ t'.baseSet)
     (v : DetBundle K F₁ E₁ x) :
     chartCoord t' hx' (congrModelEquiv (F₁ := F₁) (F' := F') e x v) =
-      (Module.finBasis K F').det (fun j ↦ ((t'.continuousLinearMapAt K x).comp
-        ((e x : E₁ x →L[K] E' x).comp (t.symmL K x))) (Module.finBasis K F₁ (Fin.cast h.symm j))) *
-        chartCoord t hx v := by
+      coordDet F₁ F' h ((t'.continuousLinearMapAt K x).comp
+        ((e x : E₁ x →L[K] E' x).comp (t.symmL K x))) * chartCoord t hx v := by
   let b := Module.finBasis K F₁
   obtain ⟨c, rfl⟩ := (chartCoord t hx).symm.surjective v
   -- The inverse chart sends `c` to `c` times the wedge of the frame `t⁻¹ b`.
@@ -971,7 +1009,8 @@ theorem chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[K] E' x) (h : finrank
     simp only [t.apply_mk_symm hx, smul_eq_mul, hb, mul_one]
   rw [LinearEquiv.apply_symm_apply, h₁, map_smul, congrModelEquiv_ιMulti e x h, map_smul,
     chartCoord_ιMulti]
-  simp [mul_comm, b, t.symmL_apply hx, Trivialization.continuousLinearMapAt_apply_of_mem K t' hx']
+  simp [mul_comm, b, coordDet, t.symmL_apply hx,
+    Trivialization.continuousLinearMapAt_apply_of_mem K t' hx']
 
 end ModelCongr
 
@@ -996,10 +1035,7 @@ private theorem continuousAt_chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[
           ((chartCoord (trivializationAt F₁ E₁ a) hx).symm c)) = s x * c := by
   set t := trivializationAt F₁ E₁ a
   set t' := trivializationAt F' E' a
-  have hr : finrank K F₁ = finrank K F' := by
-    let : FiniteDimensional K (E₁ a) := VectorBundle.finiteDimensional K F₁ E₁ a
-    rw [← VectorBundle.finrank_eq K F₁ E₁ a, ← VectorBundle.finrank_eq K F' E' a]
-    exact (e a).toLinearEquiv.finrank_eq
+  have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') e a
   let b := Module.finBasis K F₁
   -- The coordinate expression of `e` is a continuous family of operators `F₁ → F'`.
   let T : B → F₁ →L[K] F' := fun x ↦ (t'.continuousLinearMapAt K x).comp
@@ -1007,16 +1043,15 @@ private theorem continuousAt_chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[
   have hT : ContinuousOn T (t.baseSet ∩ t'.baseSet) :=
     continuousOn_continuousLinearMapAt_comp_symmL (g := id)
       (φ := fun x ↦ (e x : E₁ x →L[K] E' x)) he t' t
-  let D : (F₁ →L[K] F') → K := fun A ↦
-    (Module.finBasis K F').continuousDet fun j ↦ A (b (Fin.cast hr.symm j))
-  have hD : Continuous D := (map_continuous (Module.finBasis K F').continuousDet).comp
-    (continuous_pi fun j ↦ (ContinuousLinearMap.apply K F' (b (Fin.cast hr.symm j))).continuous)
-  refine ⟨fun x ↦ D (T x), hD.continuousAt.comp (hT.continuousAt
+  have hD : Continuous (coordDet F₁ F' hr) :=
+    ((map_continuous (Module.finBasis K F').continuousDet).comp (continuous_pi fun j ↦
+      (ContinuousLinearMap.apply K F' (b (Fin.cast hr.symm j))).continuous)).congr fun A ↦ by
+        simp [coordDet_apply, b]
+  refine ⟨fun x ↦ coordDet F₁ F' hr (T x), hD.continuousAt.comp (hT.continuousAt
     ((t.open_baseSet.inter t'.open_baseSet).mem_nhds
       ⟨mem_baseSet_trivializationAt F₁ E₁ a, mem_baseSet_trivializationAt F' E' a⟩)),
     fun x hx hx' c ↦ ?_⟩
   rw [chartCoord_congrModelEquiv e hr t t' hx hx', LinearEquiv.apply_symm_apply]
-  simp [D, T, b]
 
 /-- **Functoriality of the determinant line across model presentations.** A continuous fibrewise
 linear isomorphism `e` between vector bundles with finite-dimensional model fibres `F₁` and `F'`,

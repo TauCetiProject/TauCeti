@@ -79,19 +79,16 @@ theorem contMDiff_congrModelEquiv (e : ∀ x, E₁ x ≃L[𝕜] E' x)
   have hS := (contMDiff_hom_bundle_iff (fun x ↦ (e x : E₁ x →L[𝕜] E' x))).2 he
   refine contMDiff_bundleMap_of_contMDiffAt_coordinates
     (fun x (v : DetBundle 𝕜 F₁ E₁ x) ↦ congrModelEquiv (F' := F') (E' := E') e x v) fun a ↦ ?_
-  have hr : finrank 𝕜 F₁ = finrank 𝕜 F' := by
-    let : FiniteDimensional 𝕜 (E₁ a) := VectorBundle.finiteDimensional 𝕜 F₁ E₁ a
-    rw [← VectorBundle.finrank_eq 𝕜 F₁ E₁ a, ← VectorBundle.finrank_eq 𝕜 F' E' a]
-    exact (e a).toLinearEquiv.finrank_eq
+  have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') e a
   -- The determinant, in the bases `Module.finBasis`, of an operator `F₁ → F'` is a polynomial in
   -- its matrix entries, hence smooth.
-  let D : (F₁ →L[𝕜] F') → 𝕜 := fun A ↦
-    (Module.finBasis 𝕜 F').continuousDet fun j ↦ A (Module.finBasis 𝕜 F₁ (Fin.cast hr.symm j))
-  have hD : ContDiff 𝕜 n D :=
-    (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
+  have hD : ContDiff 𝕜 n (coordDet F₁ F' hr) := by
+    convert (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
       (contDiff_pi.2 fun j ↦ (ContinuousLinearMap.apply 𝕜 F'
-        (Module.finBasis 𝕜 F₁ (Fin.cast hr.symm j))).contDiff)
-  refine ⟨fun x ↦ D (ContinuousLinearMap.inCoordinates F₁ E₁ F' E' a x a x (e x)) •
+        (Module.finBasis 𝕜 F₁ (Fin.cast hr.symm j))).contDiff) using 1
+    ext A
+    simp [coordDet_apply]
+  refine ⟨fun x ↦ coordDet F₁ F' hr (ContinuousLinearMap.inCoordinates F₁ E₁ F' E' a x a x (e x)) •
       ContinuousLinearMap.id 𝕜 𝕜, ?_, ?_⟩
   · -- The coordinate expression of `e` at `a` is `C^n` at `a`, being that of a `C^n` section of
     -- the Hom bundle.
@@ -101,7 +98,7 @@ theorem contMDiff_congrModelEquiv (e : ∀ x, E₁ x ≃L[𝕜] E' x)
     rw [trivializationAt_baseSet] at hx hx'
     rw [trivializationAt_apply_mk hx', trivializationAt_apply_mk hx,
       chartCoord_congrModelEquiv e hr _ _ hx hx']
-    simp [D, ContinuousLinearMap.inCoordinates]
+    simp [ContinuousLinearMap.inCoordinates]
 
 variable (e : ∀ x, E₁ x ≃L[𝕜] E' x)
   (he : ContMDiff (IB.prod 𝓘(𝕜, F₁)) (IB.prod 𝓘(𝕜, F')) n
@@ -250,11 +247,9 @@ theorem contMDiff_pullbackEquiv :
   contMDiff_bundleMap_of_constant_coordinates
     (fun y (v : ((f : B' → B) *ᵖ (DetBundle 𝕜 F E)) y) ↦ pullbackEquiv (f : B' → B) y v)
     (ContinuousLinearMap.id 𝕜 𝕜)
-    fun a y ⟨(hy : f y ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F E) (f a)).baseSet), hy'⟩ v ↦ by
-    rw [trivializationAt_baseSet] at hy hy'
-    rw [trivializationAt_apply_mk hy', ContinuousLinearMap.id_apply]
-    exact (chartCoord_pullbackEquiv _ f hy' v).trans
-      (congrArg Prod.snd (trivializationAt_apply_mk hy v)).symm
+    fun a y ⟨_, hy⟩ v ↦ by
+    rw [trivializationAt_baseSet] at hy
+    exact trivializationAt_pullbackEquiv_snd f hy v
 
 /-- **Pullback of the determinant line as a `C^n` diffeomorphism.** For a continuous map
 `f : B' → B` between manifolds, the pullback of the determinant line of `E` and the determinant
