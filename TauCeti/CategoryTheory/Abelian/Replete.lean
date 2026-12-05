@@ -8,7 +8,8 @@ module
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Limits.Replete
-public import TauCeti.CategoryTheory.Preadditive.TowerDifference
+public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
+import Mathlib.CategoryTheory.Abelian.CommSq
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
 /-!
@@ -27,7 +28,7 @@ the limit of a tower `F` with epimorphic transitions sits in a short exact seque
 
 ## Main results
 
-* `TauCeti.IsReplete.epi_towerDifference`: in a replete preadditive category with binary
+* `CategoryTheory.Functor.epi_towerDifference`: in a replete preadditive category with binary
   biproducts, the product–difference map of a tower with epimorphic transitions is an
   epimorphism.
 * `TauCeti.isReplete_of_epi_towerDifference`: conversely, an abelian category with exact countable
@@ -36,7 +37,7 @@ the limit of a tower `F` with epimorphic transitions sits in a short exact seque
 
 ## Implementation notes
 
-For `TauCeti.IsReplete.epi_towerDifference`, let `T = ∏ₖ Fₖ` and consider the tower
+For `CategoryTheory.Functor.epi_towerDifference`, let `T = ∏ₖ Fₖ` and consider the tower
 `Pₙ = Fₙ ⊞ T` with transitions `(a, t) ↦ (fₙ a + πₙ t, t)`, which are epimorphisms: each is
 `fₙ ⊞ 1` followed by a unipotent automorphism. The maps `T ⟶ Pₙ`, `x ↦ (πₙ x, (1 - s) x)`, form a
 limit cone, since a compatible family `(xₙ, t)` satisfies `xₙ - fₙ xₙ₊₁ = πₙ t`, that is
@@ -78,7 +79,7 @@ variable [Preadditive C] [HasBinaryBiproducts C] (F : ℕᵒᵖ ⥤ C)
   [HasProduct fun n : ℕ ↦ F.obj (op n)]
 
 /-- The transition `Fₙ₊₁ ⊞ T ⟶ Fₙ ⊞ T`, `(a, t) ↦ (fₙ a + πₙ t, t)`, of the auxiliary tower used
-in the proof of `TauCeti.IsReplete.epi_towerDifference`, where `T = ∏ₖ Fₖ`. -/
+in the proof of `CategoryTheory.Functor.epi_towerDifference`, where `T = ∏ₖ Fₖ`. -/
 private def auxTransition (n : ℕ) :
     F.obj (op (n + 1)) ⊞ ∏ᶜ (fun k : ℕ ↦ F.obj (op k)) ⟶
       F.obj (op n) ⊞ ∏ᶜ (fun k : ℕ ↦ F.obj (op k)) :=
@@ -187,6 +188,19 @@ private def isLimitAuxCone : IsLimit (auxCone F) where
   uniq s f hf := Pi.hom_ext _ _ fun n ↦ by
     rw [Pi.lift_comp_π, ← hf (op n), auxCone_π_app, Category.assoc, auxLift_fst]
 
+end Preadditive
+
+end IsReplete
+
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti TauCeti.IsReplete
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C] (F : ℕᵒᵖ ⥤ C)
+  [HasProduct fun n : ℕ ↦ F.obj (op n)]
+
 /-- **`lim¹` of epimorphic towers vanishes in a replete category.** In a replete preadditive
 category with binary biproducts, the product–difference map `1 - s` of `∏ₙ Fₙ` is an epimorphism
 for every tower `F` with epimorphic transitions. -/
@@ -194,17 +208,19 @@ theorem epi_towerDifference [IsReplete C]
     (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) : Epi F.towerDifference := by
   have hP (n : ℕ) : Epi ((auxTower F).map (homOfLE (Nat.le_succ n)).op) := by
     have : Epi (F.map (homOfLE (Nat.le_add_right n 1)).op) := hF n
-    rw [Functor.ofOpSequence_map_homOfLE_succ]
+    rw [ofOpSequence_map_homOfLE_succ]
     exact epi_auxTransition F n
-  have := epi_π_app_zero hP (isLimitAuxCone F)
+  have := IsReplete.epi_π_app_zero hP (isLimitAuxCone F)
   have : Epi (auxSnd F 0) := inferInstanceAs (Epi biprod.snd)
   have h : (auxCone F).π.app (op 0) ≫ auxSnd F 0 = F.towerDifference := by simp
   rw [← h]
   infer_instance
 
-end Preadditive
+end CategoryTheory.Functor
 
-end IsReplete
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C]
 
 section Abelian
 
@@ -242,34 +258,15 @@ private abbrev kernelTowerι : kernelTower F ⟶ F where
   app n := kernel.ι (toZero F n.unop)
   naturality _ _ _ := kernel.lift_ι _ _ _
 
-/-- The tower of kernels of the maps `Fₙ ⟶ F₀` has epimorphic transitions when `F` has: this is
-the snake lemma for the map from `Fₙ₊₁ ⟶ F₀` to `Fₙ ⟶ F₀`. -/
+/-- The tower of kernels of the maps `Fₙ ⟶ F₀` has epimorphic transitions when `F` has: the
+square from `Fₙ₊₁ ⟶ F₀` to `Fₙ ⟶ F₀` is a pushout, so the induced map of kernels is an
+epimorphism (`CategoryTheory.Abelian.epi_kernel_map_of_isPushout`). -/
 private lemma epi_kernelTower_map (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) (n : ℕ) :
     Epi ((kernelTower F).map (homOfLE (Nat.le_succ n)).op) := by
-  refine (epi_iff_surjective_up_to_refinements _).2 fun A a ↦ ?_
-  have : Epi (F.map (homOfLE (Nat.le_add_right n 1)).op) := hF n
-  obtain ⟨A', π, _, b, hb⟩ := surjective_up_to_refinements_of_epi
-    (F.map (homOfLE (Nat.le_add_right n 1)).op) (a ≫ kernel.ι (toZero F n))
-  have hb' : b ≫ toZero F (n + 1) = 0 := by
-    rw [← map_toZero F (homOfLE (Nat.le_add_right n 1)).op, ← Category.assoc, ← hb]
-    simp
-  refine ⟨A', π, inferInstance, kernel.lift _ b hb', ?_⟩
-  rw [← cancel_mono (kernel.ι (toZero F n))]
-  simpa using hb
-
-omit [Abelian C] in
-/-- The composite transitions `Fₙ ⟶ F₀` of a tower with epimorphic transitions are
-epimorphisms. -/
-private lemma epi_toZero (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) (n : ℕ) :
-    Epi (toZero F n) := by
-  induction n with
-  | zero =>
-    rw [toZero_zero]
-    infer_instance
-  | succ n ih =>
-    rw [← map_toZero F (homOfLE (Nat.le_add_right n 1)).op]
-    have := hF n
-    exact epi_comp _ _
+  have := hF n
+  exact Abelian.epi_kernel_map_of_isPushout
+    (IsPushout.of_vert_isIso_epi (f := toZero F (n + 1)) (inl := 𝟙 _) (inr := toZero F n)
+      ⟨by simp⟩)
 
 variable [HasCountableProducts C]
 
@@ -281,7 +278,7 @@ private lemma exists_lift_toZero [CountableAB4Star C]
       ∀ n, z ≫ Pi.π _ n ≫ toZero F n = π ≫ a := by
   let φ : Discrete.functor (fun n : ℕ ↦ F.obj (op n)) ⟶ Discrete.functor fun _ ↦ F.obj (op 0) :=
     Discrete.natTrans fun n ↦ toZero F n.as
-  have : ∀ j, Epi (φ.app j) := fun j ↦ epi_toZero F hF j.as
+  have : ∀ j, Epi (φ.app j) := fun j ↦ Functor.epi_map_homOfLE_op hF (Nat.zero_le j.as)
   have : Epi φ := NatTrans.epi_of_epi_app _
   -- `lim` over `Discrete ℕ` preserves epimorphisms, and `Limits.Pi.map` is by definition `limMap`
   -- of the induced natural transformation of discrete diagrams, that is, `lim.map φ`.
@@ -290,7 +287,7 @@ private lemma exists_lift_toZero [CountableAB4Star C]
     surjective_up_to_refinements_of_epi (Limits.Pi.map (toZero F)) (Pi.lift fun _ ↦ a)
   exact ⟨A', π, inferInstance, z, fun n ↦ by simpa using (hz =≫ Pi.π _ n).symm⟩
 
-/-- **Converse to `TauCeti.IsReplete.epi_towerDifference`.** An abelian category with exact
+/-- **Converse to `CategoryTheory.Functor.epi_towerDifference`.** An abelian category with exact
 countable products, in which the product–difference map of every tower with epimorphic
 transitions is an epimorphism, is replete. -/
 theorem isReplete_of_epi_towerDifference [CountableAB4Star C]
@@ -337,7 +334,7 @@ epimorphism. -/
 theorem isReplete_iff_countableAB4Star_and_epi_towerDifference :
     IsReplete C ↔ CountableAB4Star C ∧ ∀ F : ℕᵒᵖ ⥤ C,
       (∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) → Epi F.towerDifference :=
-  ⟨fun _ ↦ ⟨inferInstance, fun F hF ↦ IsReplete.epi_towerDifference F hF⟩,
+  ⟨fun _ ↦ ⟨inferInstance, fun F hF ↦ F.epi_towerDifference hF⟩,
     fun ⟨_, h⟩ ↦ isReplete_of_epi_towerDifference h⟩
 
 end Abelian
