@@ -246,7 +246,7 @@ theorem eq_real_airy_combination {w : ℝ → ℝ} (hw : Differentiable ℝ w)
       π * (deriv w 0 * Real.airyAi 0 - w 0 * deriv Real.airyAi 0) * Real.airyBi x := by
   funext x
   have hwr {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) (hφ' : ∀ x, HasDerivAt (deriv φ) (x * φ x) x) :=
-    wronskian_eq_of_hasDerivAt (q := id) isOpen_univ isPreconnected_univ
+    wronskian_eq_of_hasDerivAt (q := fun t => t) isOpen_univ isPreconnected_univ
       (fun t _ => (hφ t).hasDerivAt) (fun t _ => hφ' t) (fun t _ => (hw t).hasDerivAt)
       (fun t _ => hw' t) (Set.mem_univ x) (Set.mem_univ 0)
   have hA := hwr Real.differentiable_airyAi Real.hasDerivAt_deriv_airyAi

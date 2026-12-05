@@ -53,8 +53,7 @@ theorem _root_.Real.airyZeta_nonneg (x : ℝ) : 0 ≤ Real.airyZeta x := by
   rw [Real.airyZeta_def]
   rcases le_or_gt 0 x with hx | hx
   · positivity
-  · rw [Real.rpow_def_of_neg hx, show (3 / 2 : ℝ) * π = π / 2 + π by ring, Real.cos_add_pi,
-      Real.cos_pi_div_two, neg_zero, mul_zero, mul_zero]
+  · simp [Real.rpow_def_of_neg hx, show (3 / 2 : ℝ) * π = π / 2 + π by ring, Real.cos_add_pi]
 
 /-- `ζ > 0` for `x > 0`. -/
 theorem _root_.Real.airyZeta_pos {x : ℝ} (hx : 0 < x) : 0 < Real.airyZeta x := by

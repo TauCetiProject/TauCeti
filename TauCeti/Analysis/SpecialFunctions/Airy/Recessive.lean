@@ -266,8 +266,8 @@ theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta {x : ℝ} (hx : 0
   have h := Real.strictAntiOn_exp_airyZeta_mul_airyAi.antitoneOn (mem_Ici.mpr le_rfl)
     (mem_Ici.mpr hx) hx
   simp only [Real.airyZeta_zero, Real.exp_zero, one_mul] at h
-  rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _), mul_comm]
-  exact h
+  rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+  simpa [mul_comm] using h
 
 /-! ### The recessive solution -/
 
