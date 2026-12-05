@@ -71,6 +71,14 @@ open scoped ENNReal Nat
 
 variable {ι : Type*} [Fintype ι]
 
+/-- The exponent condition on `EuclideanSpace ℝ ι`, restated with `finrank` as the Riesz potential
+bounds take it. -/
+private theorem finrank_lt_mul_or_of_card_lt_mul_or {p : ℝ≥0∞} {m : ℕ}
+    (hkp : (Fintype.card ι : ℝ≥0∞) < (m + 1 : ℕ) * p ∨ (p = 1 ∧ Fintype.card ι ≤ m + 1)) :
+    (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < (m + 1 : ℕ) * p ∨
+      (p = 1 ∧ Module.finrank ℝ (EuclideanSpace ℝ ι) ≤ m + 1) := by
+  simpa only [finrank_euclideanSpace] using hkp
+
 section Bounds
 
 variable {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
@@ -98,39 +106,32 @@ theorem norm_sub_averagedTaylorPolynomialLp_ballBump_le_of_contDiffOn [Nonempty 
         (γ ^ Fintype.card ι * rieszDiamConst μ (m + 1 : ℕ) p ∞ / Fintype.card ι) *
         diam (Ω : Set (EuclideanSpace ℝ ι)) ^ ((m + 1 : ℕ) - Fintype.card ι / p.toReal) *
         seminorm (m + 1) (m + 1) le_rfl u := by
-  set M : ℝ := 4 ^ Fintype.card ι / μ.real (ball 0 1) * ρ ^ (-(Fintype.card ι : ℝ))
-  have hM : ∀ y, ‖(ballBump x₀ hρ).normed μ y‖ ≤ M := fun y => by
-    simpa only [M, finrank_euclideanSpace, μ.addHaar_real_closedBall_eq_addHaar_real_ball]
-      using norm_normed_ballBump_le μ x₀ hρ y
+  have hkp' := finrank_lt_mul_or_of_card_lt_mul_or hkp
   have hmem := memLp_iteratedFDeriv_of_contDiffOn (m + 1) u hf hu (m + 1) le_rfl
   have hR := rieszPotential_restrict_natCast_le_of_mem_closure (μ := μ) hb (subset_closure hx)
-    (Fact.out : 1 ≤ p) (by simpa only [finrank_euclideanSpace] using hkp)
-    (iteratedFDeriv ℝ (m + 1) f)
+    (Fact.out : 1 ≤ p) hkp' (iteratedFDeriv ℝ (m + 1) f)
   rw [← ofReal_lpNorm hmem, ← seminorm_eq_lpNorm_of_contDiffOn le_rfl u hf hu] at hR
   have h := eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential (μ := μ) Ω.isOpen hb hf
     ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed)
     (fun y hy => hstar y (tsupport_normed_ballBump_subset_ball μ x₀ hρ hy))
-    ((ballBump x₀ hρ).integral_normed) (fun y _ => hM y) hu hx
+    ((ballBump x₀ hρ).integral_normed) (fun y _ => norm_normed_ballBump_le μ x₀ hρ y) hu hx
   have hp : (1 : ℝ≥0∞) ≤ p := Fact.out
-  have hRnn := rieszDiamConst_natCast_top_nonneg μ hp
-    (by simpa only [finrank_euclideanSpace] using hkp)
-  have hγ : 0 ≤ γ := nonneg_of_mul_nonneg_left (diam_nonneg.trans hdiam) hρ
+  have hRnn := rieszDiamConst_natCast_top_nonneg μ hp hkp'
   -- The cutoff bound `ρ⁻ⁿ`, the diameter factor `(diam Ω)ⁿ` and `(m!)⁻¹` combine into `γⁿ`.
   have hkey : (ρ ^ Fintype.card ι)⁻¹ * diam (Ω : Set (EuclideanSpace ℝ ι)) ^ Fintype.card ι *
       (m ! : ℝ)⁻¹ ≤ γ ^ Fintype.card ι := by
-    rw [← inv_pow, mul_comm _ (diam _ ^ _), ← mul_pow]
+    rw [← inv_pow, mul_comm _ (diam _ ^ _), ← mul_pow, ← div_eq_mul_inv]
     refine (mul_le_of_le_one_right (by positivity)
       (inv_le_one_of_one_le₀ (by exact_mod_cast m.factorial_pos))).trans ?_
-    exact pow_le_pow_left₀ (by positivity)
-      ((div_eq_mul_inv _ ρ ▸ (div_le_iff₀ hρ).2 hdiam)) _
-  push_cast [finrank_euclideanSpace] at hR hRnn ⊢
+    exact pow_le_pow_left₀ (by positivity) ((div_le_iff₀ hρ).2 hdiam) _
+  push_cast [finrank_euclideanSpace] at h hR hRnn ⊢
   rw [← ofReal_norm] at h
   have h2 := h.trans (mul_le_mul_of_nonneg_left hR zero_le)
   rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at h2
   refine h2.trans ?_
-  simp only [M, Real.rpow_neg hρ.le, Real.rpow_natCast, div_eq_mul_inv]
+  simp only [Real.rpow_neg hρ.le, Real.rpow_natCast, div_eq_mul_inv]
   calc _ = 4 ^ Fintype.card ι * (μ.real (ball 0 1))⁻¹ * rieszDiamConst μ (m + 1) p ∞ *
         (Fintype.card ι : ℝ)⁻¹ * ((ρ ^ Fintype.card ι)⁻¹ *
           diam (Ω : Set (EuclideanSpace ℝ ι)) ^ Fintype.card ι * (m ! : ℝ)⁻¹) *
@@ -167,9 +168,7 @@ theorem abs_le_sum_seminorm_of_contDiffOn [Nonempty ι]
     ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed) hφs hρ hdiam
     (subset_tsupport _ |>.trans <| (tsupport_normed_ballBump_subset_ball μ x₀ hρ).trans
       ball_subset_closedBall)
-    (fun y _ => by
-      simpa only [μ.addHaar_real_closedBall_eq_addHaar_real_ball]
-        using norm_normed_ballBump_le μ x₀ hρ y)
+    (fun y _ => norm_normed_ballBump_le μ x₀ hρ y)
     (toOrderL (Nat.le_add_right m 1) u) (subset_closure hx)
   rw [value_toOrderL] at hQ
   simp only [finrank_euclideanSpace] at hQ
@@ -178,7 +177,7 @@ theorem abs_le_sum_seminorm_of_contDiffOn [Nonempty ι]
   have hγ : 0 ≤ γ := nonneg_of_mul_nonneg_left (diam_nonneg.trans hdiam) hρ
   have hR : 0 ≤ γ ^ Fintype.card ι * rieszDiamConst μ (m + 1 : ℕ) p ∞ / Fintype.card ι :=
     div_nonneg (mul_nonneg (pow_nonneg hγ _) (rieszDiamConst_natCast_top_nonneg μ Fact.out
-      (by simpa only [finrank_euclideanSpace] using hkp))) (Nat.cast_nonneg _)
+      (finrank_lt_mul_or_of_card_lt_mul_or hkp))) (Nat.cast_nonneg _)
   -- The terms of order at most `m` come from the averaged Taylor polynomial, the term of
   -- order `m + 1` from the remainder.
   have hlow : ∑ j : Fin (m + 1), ((j : ℕ)! : ℝ)⁻¹ * diam (Ω : Set (EuclideanSpace ℝ ι)) ^
@@ -280,15 +279,15 @@ private theorem exists_continuousOn_ae_eq_abs_le_sum_seminorm_top [Nonempty ι] 
   have hkp : (Fintype.card ι : ℝ≥0∞) < (m + 1 : ℕ) * r := by
     rw [hr_def]
     exact_mod_cast (Nat.lt_succ_self _).trans_le (Nat.le_mul_of_pos_left _ m.succ_pos)
-  obtain ⟨Cr, hCr_def⟩ : ∃ Cr : ℝ, Cr = 4 ^ Fintype.card ι / μ.real (ball 0 1) *
-      (μ.real (ball 0 1) ^ (1 - 1 / r.toReal) * γ ^ ((Fintype.card ι : ℝ) / r.toReal) +
-        γ ^ Fintype.card ι * rieszDiamConst μ (m + 1 : ℕ) r ∞ / Fintype.card ι) := ⟨_, rfl⟩
+  set Cr : ℝ := 4 ^ Fintype.card ι / μ.real (ball 0 1) *
+    (μ.real (ball 0 1) ^ (1 - 1 / r.toReal) * γ ^ ((Fintype.card ι : ℝ) / r.toReal) +
+      γ ^ Fintype.card ι * rieszDiamConst μ (m + 1 : ℕ) r ∞ / Fintype.card ι)
   refine ⟨|Cr| * μ.real (ball 0 1) ^ (1 / r.toReal), fun Ω x₀ ρ hb hρ hstar hdiam u => ?_⟩
   have : IsFiniteMeasure (μ.restrict Ω) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   obtain ⟨f, hfc, hfu, hfb⟩ := exists_continuousOn_ae_eq_abs_le_sum_seminorm hr hb hρ hstar hdiam
     (Or.inl hkp) (ofExponentLEL le_top (m + 1) u)
   refine ⟨f, hfc, (value_ofExponentLEL_ae le_top (m + 1) u).symm.trans hfu, fun x hx => ?_⟩
-  refine (hCr_def ▸ hfb x hx).trans ?_
+  refine (hfb x hx).trans ?_
   rw [mul_assoc |Cr|, Finset.mul_sum _ _ (μ.real (ball 0 1) ^ (1 / r.toReal))]
   refine (mul_le_mul_of_nonneg_right (le_abs_self Cr)
     (Finset.sum_nonneg fun j _ => by positivity)).trans
