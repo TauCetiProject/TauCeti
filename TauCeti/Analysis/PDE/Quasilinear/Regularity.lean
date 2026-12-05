@@ -468,9 +468,8 @@ namespace TauCeti.PDE
 constants `λ, Λ` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
 `s ∈ [-M, M]`, then the truncated coefficient `A(x, max (-M) (min M s))` has these properties for
 every `s`, and is `L`-Lipschitz in `s` on the whole line. -/
-theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {S : Set (EuclideanSpace ℝ ι)}
-    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ}
+theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X : Type*}
+    [Fintype ι] [DecidableEq ι] [PseudoEMetricSpace X] {S : Set X} {A : X → ℝ → Matrix ι ι ℝ}
     {lam Lam M : ℝ} {α Kx L : ℝ≥0} (hM : 0 ≤ M)
     (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
     (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith Kx α (fun x => matrixBilinearForm (A x s)) S)
