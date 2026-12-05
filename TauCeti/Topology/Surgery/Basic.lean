@@ -53,6 +53,13 @@ space obtained by gluing.
   `D^(k+1) × S^(q-1)`.
 * `TauCeti.SphereSurgery.hom_ext` and `TauCeti.SphereSurgery.desc_unique`: a continuous map on the
   result of a surgery is determined by its restrictions to the two pieces.
+* `TauCeti.SphereSurgery.homeomorph`: two surgeries along the same complete framing are
+  homeomorphic, preserving both pieces and their parametrizations. The native framing is an
+  injective map; this comparison does not assert continuity or a geometric tubular-embedding
+  structure on the whole map, or existence of the input surgery records.
+* `TauCeti.SphereSurgery.homeomorph_exteriorEmbedding` and
+  `TauCeti.SphereSurgery.homeomorph_ballSphereEmbedding`: the comparison preserves every exterior
+  point and every full replacement point.
 
 ## References
 
@@ -280,6 +287,50 @@ theorem desc_unique (S : SphereSurgery hφ Y) {a : C(sphereExterior φ, Z)}
   ContinuousMap.eq_glueClosedEmbeddings hE hB
 
 end desc
+
+section comparison
+
+variable {Y' : Type*} [TopologicalSpace Y']
+
+/-- Two surgeries along the same framed sphere are homeomorphic by the identity on the original
+exterior and replacement piece. -/
+def homeomorph (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y') : Y ≃ₜ Y' := by
+  let f := S.desc ⟨S'.exteriorEmbedding, S'.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S'.ballSphereEmbedding, S'.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S'.exteriorEmbedding_sphereExteriorBoundaryInclusion
+  let g := S'.desc ⟨S.exteriorEmbedding, S.isClosedEmbedding_exteriorEmbedding.continuous⟩
+    ⟨S.ballSphereEmbedding, S.isClosedEmbedding_ballSphereEmbedding.continuous⟩
+    S.exteriorEmbedding_sphereExteriorBoundaryInclusion
+  refine
+    { toFun := f
+      invFun := g
+      left_inv := ?_
+      right_inv := ?_
+      continuous_toFun := f.continuous
+      continuous_invFun := g.continuous }
+  · intro y
+    refine DFunLike.congr_fun
+      (S.hom_ext (f := g.comp f) (g := ContinuousMap.id Y) (fun x ↦ ?_) (fun p ↦ ?_)) y <;>
+      simp [f, g]
+  · intro y
+    refine DFunLike.congr_fun
+      (S'.hom_ext (f := f.comp g) (g := ContinuousMap.id Y') (fun x ↦ ?_) (fun p ↦ ?_)) y <;>
+      simp [f, g]
+
+/-- The comparison retains the exterior point, with its original parametrization. -/
+@[simp]
+theorem homeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
+    (x : sphereExterior φ) : homeomorph S S' (S.exteriorEmbedding x) = S'.exteriorEmbedding x := by
+  simp [homeomorph]
+
+/-- The comparison retains the full replacement point. -/
+@[simp]
+theorem homeomorph_ballSphereEmbedding (S : SphereSurgery hφ Y) (S' : SphereSurgery hφ Y')
+    (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    homeomorph S S' (S.ballSphereEmbedding p) = S'.ballSphereEmbedding p := by
+  simp [homeomorph]
+
+end comparison
 
 /-- A surgery is carried along a homeomorphism of its result. -/
 def transHomeomorph (S : SphereSurgery hφ Y) {Y' : Type*} [TopologicalSpace Y'] (e : Y ≃ₜ Y') :
