@@ -49,8 +49,6 @@ The proof reduces the coefficients in `A` of the basis expansion to their consta
 
 ## Main results
 
-* `TauCeti.Toric.sub_C_constantCoeff_mem_linearRelationIdeal`: an element of the weight subalgebra
-  is congruent to its constant term modulo the linear relations.
 * `TauCeti.Toric.IsDelzant.free_facetRing`: the facet ring of a Delzant polytope is a free
   `k`-module.
 * `TauCeti.Toric.IsDelzant.finrank_facetRing`: its rank is the number of vertices of the polytope.
@@ -76,37 +74,7 @@ namespace TauCeti.Toric
 variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} {k : Type*} [CommRing k] [Fintype ι]
 
-/-! ### Constant terms modulo the linear relations -/
-
-/-- A linear relation `∑ j, φ (u j) D j` has zero constant term. -/
-@[simp]
-theorem constantCoeff_linearRelation (φ : N →+ k) :
-    constantCoeff (linearRelation u k φ) = 0 := by
-  simp [linearRelation_def]
-
-/-- The elements of the linear relation ideal have zero constant term. -/
-theorem constantCoeff_eq_zero_of_mem_linearRelationIdeal {p : MvPolynomial ι k}
-    (hp : p ∈ linearRelationIdeal u k) : constantCoeff p = 0 :=
-  ((linearRelationIdeal_le_iff u k).2 fun φ ↦ RingHom.mem_ker.2 (constantCoeff_linearRelation φ) :
-    linearRelationIdeal u k ≤ RingHom.ker constantCoeff) hp
-
-/-- **The weight subalgebra is the constants plus the linear relation ideal.** An element `a` of the
-weight subalgebra is congruent to its constant term modulo the linear relations. -/
-theorem sub_C_constantCoeff_mem_linearRelationIdeal {a : MvPolynomial ι k}
-    (ha : a ∈ weightSubalgebra u k) : a - C (constantCoeff a) ∈ linearRelationIdeal u k := by
-  induction ha using weightSubalgebra_induction with
-  | mem φ => simp
-  | algebraMap r => simp [MvPolynomial.algebraMap_eq]
-  | add a b _ _ ha hb =>
-    rw [map_add, map_add, add_sub_add_comm]
-    exact add_mem ha hb
-  | mul a b _ _ ha hb =>
-    have h : a * b - C (constantCoeff (a * b)) =
-        (a - C (constantCoeff a)) * b + C (constantCoeff a) * (b - C (constantCoeff b)) := by
-      rw [map_mul, map_mul]
-      ring
-    rw [h]
-    exact add_mem (Ideal.mul_mem_right _ _ ha) (Ideal.mul_mem_left _ _ hb)
+/-! ### The weight subalgebra acts on the facet ring by constant terms -/
 
 /-- In the facet ring, the class of `a q` for `a` in the weight subalgebra is the class of
 `ε(a) q`, for the constant term `ε(a)` of `a`. -/
@@ -120,9 +88,9 @@ private theorem factor_smul (a : weightSubalgebra u k)
       Ideal.Quotient.mk (facetIdeal i u c k) (C (constantCoeff (a : MvPolynomial ι k))) :=
     Ideal.Quotient.eq.2 (linearRelationIdeal_le_facetIdeal i u c k
       (sub_C_constantCoeff_mem_linearRelationIdeal a.property))
-  rw [Subalgebra.smul_def, Ideal.Quotient.smul_mk, Ideal.Quotient.factor_mk,
-    Ideal.Quotient.factor_mk, map_mul, hC, ← map_mul, C_mul', ← Ideal.Quotient.mkₐ_eq_mk k,
-    map_smul]
+  simp only [Subalgebra.smul_def, Ideal.Quotient.smul_mk, Ideal.Quotient.factor_mk, map_mul, hC]
+  rw [← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap]
+  exact (Algebra.smul_def _ _).symm
 
 /-! ### The vertex basis of the facet ring -/
 
@@ -154,8 +122,8 @@ private theorem coord_mul {a : MvPolynomial ι k} (ha : a ∈ weightSubalgebra u
   have h : Ideal.Quotient.mk (stanleyReisnerIdeal i u c k) (a * q) =
       (⟨a, ha⟩ : weightSubalgebra u k) • Ideal.Quotient.mk _ q := by
     rw [Subalgebra.smul_def, Ideal.Quotient.smul_mk]
-  rw [coord_apply, h, map_smul, Finsupp.smul_apply, smul_eq_mul, Subalgebra.coe_mul, map_mul,
-    Finsupp.smul_apply, smul_eq_mul, coord_apply]
+  rw [coord_apply, h, map_smul]
+  simp only [Finsupp.smul_apply, smul_eq_mul, Subalgebra.coe_mul, map_mul, coord_apply]
 
 private theorem coord_eq_zero_of_mem_linearRelationIdeal {p : MvPolynomial ι k}
     (hp : p ∈ linearRelationIdeal u k) : hΔ.coord k hi hx p = 0 := by

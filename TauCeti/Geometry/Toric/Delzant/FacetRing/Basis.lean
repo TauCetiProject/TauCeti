@@ -84,6 +84,8 @@ Consequently the Stanley–Reisner ring is a free module over the weight subalge
 
 ## Main results
 
+* `TauCeti.Toric.sub_C_constantCoeff_mem_linearRelationIdeal`: an element of the weight subalgebra
+  is congruent to its constant term modulo the linear relations.
 * `TauCeti.Toric.IsSmoothVertex.injOn_restrictVars_weightSubalgebra`,
   `TauCeti.Toric.IsSmoothVertex.exists_mem_weightSubalgebra_restrictVars_eq`: restricting to a
   smooth vertex is a bijection from the weight subalgebra onto the polynomials in the generators
@@ -209,6 +211,24 @@ theorem weightSubalgebra_induction
     (mul : ∀ a b ha hb, p a ha → p b hb → p (a * b) (mul_mem ha hb))
     {a : MvPolynomial ι k} (ha : a ∈ weightSubalgebra u k) : p a ha :=
   Algebra.adjoin_induction (fun _ ⟨φ, hφ⟩ ↦ hφ ▸ mem φ) algebraMap add mul ha
+
+/-- **The weight subalgebra is the constants plus the linear relation ideal.** An element `a` of the
+weight subalgebra is congruent to its constant term modulo the linear relations. -/
+theorem sub_C_constantCoeff_mem_linearRelationIdeal {a : MvPolynomial ι k}
+    (ha : a ∈ weightSubalgebra u k) : a - C (constantCoeff a) ∈ linearRelationIdeal u k := by
+  induction ha using weightSubalgebra_induction with
+  | mem φ => simp
+  | algebraMap r => simp [MvPolynomial.algebraMap_eq]
+  | add a b _ _ ha hb =>
+    rw [map_add, map_add, add_sub_add_comm]
+    exact add_mem ha hb
+  | mul a b _ _ ha hb =>
+    have h : a * b - C (constantCoeff (a * b)) =
+        (a - C (constantCoeff a)) * b + C (constantCoeff a) * (b - C (constantCoeff b)) := by
+      rw [map_mul, map_mul]
+      ring
+    rw [h]
+    exact add_mem (Ideal.mul_mem_right _ _ ha) (Ideal.mul_mem_left _ _ hb)
 
 /-! ### The weights at a smooth vertex -/
 

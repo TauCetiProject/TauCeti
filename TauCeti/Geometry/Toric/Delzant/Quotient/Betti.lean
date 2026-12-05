@@ -67,11 +67,13 @@ has no descending edge at the vertex `0` and `p + 1` descending edges at the ver
 `TauCeti.Toric.edgeBasis_simplex_smul_proj_some`) are identified by their pairings with the active
 normals (`TauCeti.Toric.IsSmoothVertex.eq_edgeBasis_iff`).
 
-**The facet ring.** The facet ring `TauCeti.Toric.FacetRing` of `Δ`, the presentation of
-`H^*(M_Δ; k)` by one generator for each facet, has a basis over `k` given by the descending
-monomials of the vertices (`TauCeti.Toric.IsDelzant.facetRingBasis`). Since `b_j(M_Δ)` counts the
-same vertices, over a field the rank of the facet ring is the total Betti number
-`∑_(j ≤ 2n) b_j(M_Δ; k)` (`TauCeti.Toric.IsDelzant.finrank_facetRing_eq_sum_bettiNumber`).
+**The facet ring.** The facet ring `TauCeti.Toric.FacetRing` of `Δ`, the expected presentation
+of `H^*(M_Δ; k)` by one generator for each facet, has a basis over `k` given by the descending
+monomials of the vertices (`TauCeti.Toric.IsDelzant.facetRingBasis`). Since the total Betti number
+also counts the vertices (`TauCeti.Toric.IsDelzant.sum_bettiNumber_delzantQuotient`), over a field
+the rank of the facet ring is the total Betti number `∑_(j ≤ 2n) b_j(M_Δ; k)`
+(`TauCeti.Toric.IsDelzant.finrank_facetRing_eq_sum_bettiNumber`). Only this equality of ranks is
+proved here, not an isomorphism of the facet ring with the cohomology ring.
 
 ## Main results
 
@@ -405,37 +407,12 @@ include hΔ hi in
 facet ring of a Delzant polytope is the sum `∑_(j ≤ 2n) b_j(M_Δ; k)` of the Betti numbers of its
 toric manifold, `n = dim V`. Indeed both count the vertices of the polytope: the classes of the
 descending monomials of the vertices form a basis of the facet ring
-(`TauCeti.Toric.IsDelzant.facetRingBasis`), and `b_j` counts the vertices with `j / 2` descending
-edges. -/
+(`TauCeti.Toric.IsDelzant.facetRingBasis`), and the total Betti number is the number of vertices
+(`TauCeti.Toric.IsDelzant.sum_bettiNumber_delzantQuotient`). -/
 theorem finrank_facetRing_eq_sum_bettiNumber (k : Type w) [Field k] :
     finrank k (FacetRing i u c k) =
-      ∑ j ∈ Finset.range (2 * finrank ℝ V + 1), bettiNumber k (DelzantQuotient i u c) j := by
-  classical
-  obtain ⟨x, hx⟩ := hΔ.exists_forall_edgeBasis_apply_ne_zero hi
-  -- `d v` is the number of edges at the vertex `v` along which `x` decreases.
-  set d : StrongDual ℝ V → ℕ := fun v ↦
-    if hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ then
-      {e | (hΔ.isSmoothVertex v hv).edgeBasis hi e x < 0}.ncard
-    else 0 with hd
-  have hdle (v : StrongDual ℝ V) (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) :
-      d v ≤ finrank ℝ V := by
-    have h := ncard_add_ncard_compl {e | (hΔ.isSmoothVertex v hv).edgeBasis hi e x < 0}
-    rw [Nat.card_coe_set_eq, (hΔ.isSmoothVertex v hv).ncard_activeSet, hi.finrank_eq] at h
-    simp only [hd, hv, ↓reduceDIte]
-    omega
-  -- Sort the vertices by `2 d v`, which is at most `2n`.
-  rw [hΔ.finrank_facetRing k hi, Set.ncard_eq_toFinset_card _ finite_extremePoints_facetPolyhedron,
-    Finset.card_eq_sum_card_fiberwise (f := fun v ↦ 2 * d v)
-      (t := Finset.range (2 * finrank ℝ V + 1)) fun v hv ↦ by
-        have := hdle v ((Set.Finite.mem_toFinset _).1 hv)
-        simp only [Finset.coe_range, Set.mem_Iio]
-        omega]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hΔ.bettiNumber_delzantQuotient_eq_ncard hi k hx, ← Set.ncard_coe_finset]
-  congr 1
-  ext v
-  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hd]
-  constructor <;> rintro ⟨hv, h⟩ <;> exact ⟨hv, by simpa [hv] using h⟩
+      ∑ j ∈ Finset.range (2 * finrank ℝ V + 1), bettiNumber k (DelzantQuotient i u c) j :=
+  (hΔ.finrank_facetRing k hi).trans (hΔ.sum_bettiNumber_delzantQuotient hi k).symm
 
 end IsDelzant
 
