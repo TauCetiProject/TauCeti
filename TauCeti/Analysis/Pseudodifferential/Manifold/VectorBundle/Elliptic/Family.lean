@@ -262,8 +262,9 @@ omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace �
   [FiniteDimensional ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ W] in
 /-- **Straight-line homotopies of continuous families are continuous.** The readings of the family
 `(y, τ) ↦ (1 - τ) a y₀ + τ a y` are continuous in `(y, τ)` when those of `a` are continuous in
-`y`, since the readings are linear in the symbol (`TauCeti.chartHomogeneousSymbol_add`,
-`TauCeti.chartHomogeneousSymbol_smul`). -/
+`y`, since the readings are linear in the symbol
+(`OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
+`OpenPartialHomeomorph.chartHomogeneousSymbol_smul`). -/
 theorem continuous_chartHomogeneousSymbol_smul_add_smul
     (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
       (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
@@ -285,7 +286,8 @@ theorem continuous_chartHomogeneousSymbol_smul_add_smul
     Continuous fun q : X × ℝ ↦ e₀.chartHomogeneousSymbol he₀ θ₀
       (mem_sectionHomogeneousCotangentSymbols_iff.1
         ((1 - (q.2 : ℂ)) • a y₀ + (q.2 : ℂ) • a q.1).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) := by
-  simp only [chartHomogeneousSymbol_add, chartHomogeneousSymbol_smul, hψ₀, hχ₀]
+  simp only [OpenPartialHomeomorph.chartHomogeneousSymbol_add,
+    OpenPartialHomeomorph.chartHomogeneousSymbol_smul, hψ₀, hχ₀]
   exact ((continuous_const.sub (Complex.continuous_ofReal.comp continuous_snd)).smul
     continuous_const).add ((Complex.continuous_ofReal.comp continuous_snd).smul
       ((ha t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀ θ₀).comp continuous_fst))

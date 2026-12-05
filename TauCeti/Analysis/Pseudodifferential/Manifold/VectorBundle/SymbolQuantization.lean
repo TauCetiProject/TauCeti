@@ -106,8 +106,9 @@ Neumann series.
   `TauCeti.smul_id_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous scalar function
   `a` of degree `m` times a smooth homogeneous symbol of degree `m'` is one of degree `m + m'`; in
   particular `a • 1_E` is a smooth homogeneous `Hom(E, E)`-valued symbol of degree `m`.
-* `TauCeti.chartHomogeneousSymbol_add`, `TauCeti.chartHomogeneousSymbol_smul`: the readings of a
-  smooth homogeneous symbol in a chart and trivializations are linear in the symbol.
+* `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
+  `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
+  in a chart and trivializations are linear in the symbol.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
   smooth homogeneous symbol bijective at nonzero covectors is a smooth homogeneous symbol.
 * `TauCeti.sectionClassicalPrincipalSymbol_toSpanSingleton_comp_comp_cutoffFrameCoeff`: the
@@ -212,19 +213,20 @@ section Reading
 
 open scoped Distributions
 
-variable (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+variable (e : OpenPartialHomeomorph M (CoordinateSpace n))
+  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+  (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
   (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
   (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
   (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
-  (e : OpenPartialHomeomorph M (CoordinateSpace n))
-  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
 
 omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
 /-- **Chart readings are additive in the symbol.** The reading
 `θ(y) χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))`, `x = e⁻¹ y`, of a sum of smooth homogeneous
 `Hom(E, F)`-valued symbols as a homogeneous symbol on `ℝⁿ` is the sum of their readings. -/
-theorem chartHomogeneousSymbol_add (s s' : sectionHomogeneousCotangentSymbols n V E W F m) :
+theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_add
+    (s s' : sectionHomogeneousCotangentSymbols n V E W F m) :
     e.chartHomogeneousSymbol he θ
         (mem_sectionHomogeneousCotangentSymbols_iff.1 (s + s').property t ψ hψ v t' χ hχ ℓ) =
       e.chartHomogeneousSymbol he θ
@@ -245,7 +247,8 @@ omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
 /-- **Chart readings are homogeneous in the symbol.** The reading
 `θ(y) χ(x) ψ(x) ℓ(t'ₓ (s(x, ξ) (t⁻¹ₓ v)))`, `x = e⁻¹ y`, of `c • s` as a homogeneous symbol on
 `ℝⁿ` is `c` times the reading of `s`. -/
-theorem chartHomogeneousSymbol_smul (c : ℂ) (s : sectionHomogeneousCotangentSymbols n V E W F m) :
+theorem _root_.OpenPartialHomeomorph.chartHomogeneousSymbol_smul
+    (c : ℂ) (s : sectionHomogeneousCotangentSymbols n V E W F m) :
     e.chartHomogeneousSymbol he θ
         (mem_sectionHomogeneousCotangentSymbols_iff.1 (c • s).property t ψ hψ v t' χ hχ ℓ) =
       c • e.chartHomogeneousSymbol he θ
