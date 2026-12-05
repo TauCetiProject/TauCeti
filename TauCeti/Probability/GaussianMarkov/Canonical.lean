@@ -6,40 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Canonical
+public import TauCeti.Probability.Distributions.Gaussian.Conditional.Coordinate
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 
-import Mathlib.Probability.HasCondDistrib
-import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
-# Gaussian vectors in canonical parametrization
+# Conditioning Gaussian vectors in canonical parametrization
 
-A Gaussian vector indexed by a finite type `ι` is a random point of `ι → ℝ`. This file reads
-Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as the law
-`TauCeti.Probability.gaussianLaw μ S` with mean `μ` and covariance `S`, and studies the
-**canonical parametrization** `TauCeti.Probability.gaussianCanonical b Q = N(Q⁻¹ b, Q⁻¹)` by a
-precision matrix `Q` and a linear term `b`, the parametrization in which Gaussian Markov random
-fields are naturally described: conditioning on a block of coordinates keeps the canonical form,
-with parameters read off the blocks of `Q`.
-
-## Main definitions
-
-* `TauCeti.Probability.gaussianLaw μ S` — the Gaussian law `N(μ, S)` on `ι → ℝ`.
+The **canonical parametrization** `TauCeti.Probability.gaussianCanonical b Q = N(Q⁻¹ b, Q⁻¹)` of
+a Gaussian vector on `ι → ℝ`, by a precision matrix `Q` and a linear term `b`, is the
+parametrization in which Gaussian Markov random fields are naturally described: conditioning on a
+block of coordinates keeps the canonical form, with parameters read off the blocks of `Q`.
 
 ## Main results
 
-* `TauCeti.Probability.integral_eval_gaussianLaw`,
-  `TauCeti.Probability.covariance_eval_gaussianLaw` and
-  `TauCeti.Probability.integral_eval_gaussianCanonical` — the coordinate means and covariances
-  of `N(μ, S)`, and the coordinate means `Q⁻¹ b` of `N_C(b, Q)`;
-* `TauCeti.Probability.gaussianLaw_zero_right` — `N(μ, 0)` is the point mass at `μ`;
-* `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
-  positive definite `S`;
-* `TauCeti.Probability.gaussianCanonical_eq_gaussianLaw` — `N_C(b, Q)` is `N(Q⁻¹ b, Q⁻¹)`;
 * `TauCeti.Probability.condDistrib_gaussianCanonical` — for `x ~ N_C(b, Q)` on `ι ⊕ ι'`, the
   conditional law of the `ι`-block given the `ι'`-block `y` is `N_C(b_ι - Q_{ιι'} y, Q_{ιι})`.
 
@@ -53,142 +36,12 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real
-open scoped ENNReal Matrix RealInnerProductSpace
+open MeasureTheory ProbabilityTheory
+open scoped Matrix
 
 namespace TauCeti.Probability
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The **Gaussian law** `N(μ, S)` on `ι → ℝ`: Mathlib's `multivariateGaussian` on
-`EuclideanSpace ℝ ι`, read in coordinates. As for `multivariateGaussian`, it is the point mass at
-`μ` when `S` is not positive semidefinite. -/
-def gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) : Measure (ι → ℝ) :=
-  (multivariateGaussian (WithLp.toLp 2 μ) S).map WithLp.ofLp
-
-/-- The defining formula of `TauCeti.Probability.gaussianLaw`. -/
-theorem gaussianLaw_def (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
-    gaussianLaw μ S = (multivariateGaussian (WithLp.toLp 2 μ) S).map WithLp.ofLp :=
-  (rfl)
-
-instance (μ : ι → ℝ) (S : Matrix ι ι ℝ) : IsGaussian (gaussianLaw μ S) :=
-  isGaussian_map_equiv (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℝ)
-
-/-- Reading a vector of law `N(μ, S)` on `ι → ℝ` in `EuclideanSpace ℝ ι` gives
-`multivariateGaussian`. -/
-@[simp]
-theorem map_toLp_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) :
-    (gaussianLaw μ S).map (WithLp.toLp 2) = multivariateGaussian (WithLp.toLp 2 μ) S := by
-  rw [gaussianLaw_def, Measure.map_map (by fun_prop) (by fun_prop),
-    show WithLp.toLp 2 ∘ WithLp.ofLp = id from funext (WithLp.toLp_ofLp 2), Measure.map_id]
-
-/-- Each coordinate of `N(μ, S)` has as mean the matching coordinate of `μ`. No hypothesis on
-`S` is needed. -/
-@[simp]
-theorem integral_eval_gaussianLaw (μ : ι → ℝ) (S : Matrix ι ι ℝ) (i : ι) :
-    ∫ x, x i ∂gaussianLaw μ S = μ i := by
-  rw [gaussianLaw_def, integral_map (by fun_prop) (continuous_apply i).aestronglyMeasurable]
-  exact integral_eval_multivariateGaussian _ S i
-
-/-- For positive semidefinite `S`, the coordinates `x i` and `x j` of `N(μ, S)` have covariance
-`S i j`. -/
-theorem covariance_eval_gaussianLaw (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    (i j : ι) : cov[fun x ↦ x i, fun x ↦ x j; gaussianLaw μ S] = S i j := by
-  rw [gaussianLaw_def, covariance_map (continuous_apply i).aestronglyMeasurable
-    (continuous_apply j).aestronglyMeasurable (by fun_prop)]
-  exact covariance_eval_multivariateGaussian hS i j
-
-/-- The Gaussian law with zero covariance is the point mass at its mean. -/
-@[simp]
-theorem gaussianLaw_zero_right (μ : ι → ℝ) : gaussianLaw μ 0 = Measure.dirac μ := by
-  rw [gaussianLaw_def, multivariateGaussian_zero_right, Measure.map_dirac' (by fun_prop)]
-
-/-- **The density of a nondegenerate Gaussian law on `ι → ℝ`.** For positive definite `S`,
-`N(μ, S)` is Lebesgue measure with density
-`(2π)^{-n/2} (det S)^{-1/2} exp(-(x - μ)ᵀ S⁻¹ (x - μ) / 2)`, where `n = card ι`. -/
-theorem gaussianLaw_eq_withDensity (μ : ι → ℝ) {S : Matrix ι ι ℝ} (hS : S.PosDef) :
-    gaussianLaw μ S = volume.withDensity fun x ↦ ENNReal.ofReal
-      ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
-        exp (-((x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ)) / 2)) := by
-  have hvol : (volume : Measure (EuclideanSpace ℝ ι)).map (MeasurableEquiv.toLp 2 (ι → ℝ)).symm =
-      volume :=
-    (PiLp.volume_preserving_ofLp ι).map_eq
-  rw [gaussianLaw_def, multivariateGaussian_eq_withDensity hS, ← MeasurableEquiv.coe_toLp_symm,
-    MeasurableEquiv.map_withDensity, hvol]
-  congr 1
-  funext x
-  have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
-      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
-    rw [← WithLp.toLp_sub, EuclideanSpace.inner_eq_star_dotProduct]
-    simp [Matrix.toLpLin_apply, dotProduct_comm]
-  simp only [MeasurableEquiv.symm_symm, MeasurableEquiv.toLp_apply, multivariateGaussianPDF_def,
-    multivariateGaussianPDFReal_def, hinner]
-
-/-- The canonical Gaussian law `N_C(b, Q)` is the Gaussian law `N(Q⁻¹ b, Q⁻¹)`. -/
-theorem gaussianCanonical_eq_gaussianLaw (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
-    gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ := by
-  apply (MeasurableEquiv.toLp 2 (ι → ℝ)).map_measurableEquiv_injective
-  rw [MeasurableEquiv.coe_toLp, gaussianCanonical_map_toLp, map_toLp_gaussianLaw]
-
-instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical b Q) := by
-  rw [gaussianCanonical_eq_gaussianLaw]
-  infer_instance
-
-/-- Each coordinate of `N_C(b, Q)` has as mean the matching coordinate of `Q⁻¹ b`. -/
-@[simp]
-theorem integral_eval_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) (i : ι) :
-    ∫ x, x i ∂gaussianCanonical b Q = (Q⁻¹ *ᵥ b) i := by
-  rw [gaussianCanonical_eq_gaussianLaw, integral_eval_gaussianLaw]
-
-/-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
-theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
-    gaussianLaw μ Q⁻¹ = gaussianCanonical (Q *ᵥ μ) Q := by
-  rw [gaussianCanonical_eq_gaussianLaw, Matrix.nonsing_inv_mulVec_mulVec hQ]
-
-variable {ι' : Type*} [Fintype ι'] [DecidableEq ι']
-
-/-- **Conditioning a Gaussian vector on a block.** For `x ~ N(μ, S)` on the split index set
-`ι ⊕ ι'` with `S` positive semidefinite, the conditional law of the `ι`-block given the
-`ι'`-block `y` is Gaussian with the regression mean `EuclideanSpace.gaussianCondMean` and the
-Schur complement `Matrix.gaussianCondCov`, almost everywhere for the law of the `ι'`-block. -/
-theorem condDistrib_gaussianLaw (μ : ι ⊕ ι' → ℝ) {S : Matrix (ι ⊕ ι') (ι ⊕ ι') ℝ}
-    (hS : S.PosSemidef) :
-    ∀ᵐ y ∂(gaussianLaw μ S).map (fun x ↦ x ∘ Sum.inr),
-      condDistrib (fun x ↦ x ∘ Sum.inl) (fun x ↦ x ∘ Sum.inr) (gaussianLaw μ S) y =
-        gaussianLaw
-          (WithLp.ofLp (EuclideanSpace.gaussianCondMean (WithLp.toLp 2 μ) S (WithLp.toLp 2 y)))
-          S.gaussianCondCov := by
-  -- Tau Ceti's conditioning of `multivariateGaussian` on `EuclideanSpace ℝ (ι ⊕ ι')`, as a
-  -- `HasCondDistrib` statement, is transported to coordinates on both sides.
-  have hX : HasLaw (WithLp.toLp 2) (multivariateGaussian (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
-    ⟨by fun_prop, map_toLp_gaussianLaw _ _⟩
-  have hC : HasCondDistrib (fun x ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).1)
-      (fun x ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).2)
-      (EuclideanSpace.gaussianCondKernel (WithLp.toLp 2 μ) S) (gaussianLaw μ S) :=
-    ⟨by fun_prop, (condDistrib_ae_eq_iff_measure_eq_compProd (by fun_prop) (by fun_prop) _).mp
-      (condDistrib_multivariateGaussian _ _ hX hS)⟩
-  have hC' := (hC.comp_left (WithLp.measurable_ofLp 2 (ι → ℝ))).measurableEquiv_comp_right
-    (MeasurableEquiv.toLp 2 (ι' → ℝ)).symm
-  have hfst : (WithLp.ofLp ∘ fun x : ι ⊕ ι' → ℝ ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).1)
-      = fun x ↦ x ∘ Sum.inl := by
-    funext x i
-    simp only [Function.comp_apply, EuclideanSpace.sumEquivProd_apply_fst]
-  have hsnd : ((MeasurableEquiv.toLp 2 (ι' → ℝ)).symm ∘
-      fun x : ι ⊕ ι' → ℝ ↦ (EuclideanSpace.sumEquivProd (WithLp.toLp 2 x)).2)
-      = fun x ↦ x ∘ Sum.inr := by
-    funext x k
-    simp only [Function.comp_apply, MeasurableEquiv.toLp_symm_apply,
-      EuclideanSpace.sumEquivProd_apply_snd]
-  rw [hfst, hsnd] at hC'
-  have hinl : Measurable fun x : ι ⊕ ι' → ℝ ↦ x ∘ Sum.inl :=
-    Measurable.of_eval fun _ ↦ measurable_pi_apply _
-  have hinr : Measurable fun x : ι ⊕ ι' → ℝ ↦ x ∘ Sum.inr :=
-    Measurable.of_eval fun _ ↦ measurable_pi_apply _
-  filter_upwards [condDistrib_ae_eq_of_measure_eq_compProd hinr.aemeasurable hinl.aemeasurable
-    hC'.map_eq] with y hy
-  rw [hy]
-  simp [Kernel.map_apply _ (WithLp.measurable_ofLp 2 (ι → ℝ)),
-    EuclideanSpace.gaussianCondKernel_apply, gaussianLaw_def]
+variable {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
 
 /-- The regression mean of `N(Q⁻¹ b, Q⁻¹)` given the second block `y`, written in the canonical
 parameters: `v_ι - (Q_{ιι})⁻¹ Q_{ιι'} (y - v_{ι'}) = (Q_{ιι})⁻¹ (b_ι - Q_{ιι'} y)` for

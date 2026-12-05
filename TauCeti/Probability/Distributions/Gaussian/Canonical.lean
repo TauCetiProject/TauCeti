@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Density
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -21,6 +22,10 @@ as proportional to `exp (-(x ⬝ᵥ Q *ᵥ x) / 2 + b ⬝ᵥ x)`, where `Q` is t
 * `gaussianCanonical_map_toLp` identifies the same law on Euclidean space.
 * `gaussianCanonical_eq_withDensity` gives the normalized Lebesgue density for positive-definite
   precision.
+* `gaussianCanonical_eq_gaussianLaw` identifies `gaussianCanonical b Q` with the coordinate
+  Gaussian law `gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹`, and `gaussianLaw_inv_eq_gaussianCanonical` goes
+  back; through it `gaussianCanonical b Q` is Gaussian and has coordinate means
+  `integral_eval_gaussianCanonical`.
 
 ## References
 
@@ -97,5 +102,26 @@ theorem gaussianCanonical_eq_withDensity (b : ι → ℝ) {Q : Matrix ι ι ℝ}
       Real.sqrt_eq_rpow]
   simp only [hdet, neg_inner_sub_inv_mulVec_div_two_eq hQ.isHermitian.isSymm hunit b x,
     Real.exp_add, mul_assoc]
+
+/-- The canonical Gaussian law `N_C(b, Q)` is the Gaussian law `N(Q⁻¹ b, Q⁻¹)`. -/
+theorem gaussianCanonical_eq_gaussianLaw (b : ι → ℝ) (Q : Matrix ι ι ℝ) :
+    gaussianCanonical b Q = gaussianLaw (Q⁻¹ *ᵥ b) Q⁻¹ := by
+  apply (MeasurableEquiv.toLp 2 (ι → ℝ)).map_measurableEquiv_injective
+  rw [MeasurableEquiv.coe_toLp, gaussianCanonical_map_toLp, map_toLp_gaussianLaw]
+
+instance (b : ι → ℝ) (Q : Matrix ι ι ℝ) : IsGaussian (gaussianCanonical b Q) := by
+  rw [gaussianCanonical_eq_gaussianLaw]
+  infer_instance
+
+/-- Each coordinate of `N_C(b, Q)` has as mean the matching coordinate of `Q⁻¹ b`. -/
+@[simp]
+theorem integral_eval_gaussianCanonical (b : ι → ℝ) (Q : Matrix ι ι ℝ) (i : ι) :
+    ∫ x, x i ∂gaussianCanonical b Q = (Q⁻¹ *ᵥ b) i := by
+  rw [gaussianCanonical_eq_gaussianLaw, integral_eval_gaussianLaw]
+
+/-- A Gaussian law with invertible precision `Q` is in canonical form with linear term `Q μ`. -/
+theorem gaussianLaw_inv_eq_gaussianCanonical (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (hQ : IsUnit Q.det) :
+    gaussianLaw μ Q⁻¹ = gaussianCanonical (Q *ᵥ μ) Q := by
+  rw [gaussianCanonical_eq_gaussianLaw, Matrix.nonsing_inv_mulVec_mulVec hQ]
 
 end TauCeti.Probability
