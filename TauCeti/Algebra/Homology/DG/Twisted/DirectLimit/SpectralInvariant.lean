@@ -271,10 +271,10 @@ theorem IsActionNonincreasing.range_desc_eq_actionHomologyFiltration
     actionHomologyFiltration_def]
   refine iSup_congr fun i ↦ ?_
   -- On the leg at `i`, the induced map is the inclusion of the sublevel subcomplex followed by
-  -- the leg of `c`.
-  rw [← LinearMap.range_comp, ← ModuleCat.hom_comp, hc'.fac, Cocone.precompose_obj_ι,
-    NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.range_comp,
-    IsActionNonincreasing.range_sublevel_homologyι_app S hM hS a i]
+  -- the leg of `c`, and the inclusion has image the level `a` at `i`.
+  rw [← LinearMap.range_comp, ← ModuleCat.hom_comp, hc'.fac]
+  simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.range_comp]
+  rw [hS.range_sublevel_homologyι_app]
   -- The two sides differ only in how the source of the leg at `i` is written.
   rfl
 
