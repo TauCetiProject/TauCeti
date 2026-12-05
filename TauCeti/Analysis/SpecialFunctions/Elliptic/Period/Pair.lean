@@ -232,15 +232,15 @@ order two of `ℂ / Λ` (`u ∉ Λ`, `2 u ∈ Λ`) with `u - t ∉ Λ`: one of `
 since they are not congruent to each other. -/
 theorem exists_notMem_two_mul_mem_sub_notMem (t : ℂ) :
     ∃ u, u ∉ L.lattice ∧ 2 * u ∈ L.lattice ∧ u - t ∉ L.lattice := by
-  have h₁ : L.ω₁ / 2 ∉ L.lattice := by simpa using L.div_two_mem_lattice_iff 1 0
-  have h₂ : L.ω₂ / 2 ∉ L.lattice := by simpa using L.div_two_mem_lattice_iff 0 1
   by_cases h : L.ω₁ / 2 - t ∈ L.lattice
-  · refine ⟨L.ω₂ / 2, h₂, by simpa [mul_div_cancel₀] using L.ω₂_mem_lattice, fun h' ↦ ?_⟩
+  · refine ⟨L.ω₂ / 2, L.ω₂_div_two_notMem_lattice,
+      by simpa [mul_div_cancel₀] using L.ω₂_mem_lattice, fun h' ↦ ?_⟩
     refine Int.not_even_one ((L.div_two_mem_lattice_iff 1 (-1)).mp ?_).1
     convert sub_mem h h' using 1
     push_cast
     ring
-  · exact ⟨L.ω₁ / 2, h₁, by simpa [mul_div_cancel₀] using L.ω₁_mem_lattice, h⟩
+  · exact ⟨L.ω₁ / 2, L.ω₁_div_two_notMem_lattice,
+      by simpa [mul_div_cancel₀] using L.ω₁_mem_lattice, h⟩
 
 /-- Every `N`-torsion point `t` (`(N : ℂ) * t ∈ L.lattice`, `N ≠ 0`) is congruent modulo
 `L.lattice` to one of the `N²` representatives `(a : ℕ) * (L.ω₁ / N) + (b : ℕ) * (L.ω₂ / N)` for
