@@ -81,7 +81,7 @@ theorem chartWeakMFDeriv_eq_chartTangentHom (u : M → F) (e : OpenPartialHomeom
 omit [MeasureSpace E] in
 /-- In the chart `e` of the `C¹` maximal atlas, the family `x ↦ D (e x) ∘ de_x` has the chart
 expression `D` on the chart target. -/
-theorem chartWeakMFDeriv_comp_mfderiv_extend (he : e ∈ IsManifold.maximalAtlas I 1 M)
+theorem chartWeakMFDeriv_comp_mvfderiv_extend (he : e ∈ IsManifold.maximalAtlas I 1 M)
     (D : E → E →L[ℝ] F) {y : E} (hy : y ∈ (e.extend I).target) :
     chartWeakMFDeriv I e (fun x ↦ (D (e.extend I x)).comp
       (mvfderiv I (e.extend I) x)) y = D y := by
@@ -239,7 +239,7 @@ theorem MemW1pLocM.exists_hasWeakMFDerivFun [SecondCountableTopology M] (hu : Me
   have hD (a : M) := hasWeakFDerivOn_extend_target_inter_of_mem_maximalAtlas
     (IsManifold.chart_mem_maximalAtlas a) hx ((hg a).congr_ae_deriv
       ((ae_restrict_iff' (chartAt H a).isOpen_extend_target.measurableSet).2 (.of_forall
-        fun y hy ↦ (chartWeakMFDeriv_comp_mfderiv_extend
+        fun y hy ↦ (chartWeakMFDeriv_comp_mvfderiv_extend
           (IsManifold.chart_mem_maximalAtlas a) (g a) hy).symm)) : HasWeakFDerivOn volume _ _
             (chartWeakMFDeriv I (chartAt H a) (D a)))
   have hae : ∀ᵐ y ∂volume, ∀ a ∈ s,
