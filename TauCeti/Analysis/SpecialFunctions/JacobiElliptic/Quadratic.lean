@@ -52,13 +52,15 @@ namespace TauCeti
 
 /-- **The quadratic relations of Neville's theta functions** (DLMF 22.6.1): with
 `k = thetaModulus τ` and `k′ = thetaComplModulus τ`, `θ_s² + θ_c² = θ_n²`,
-`θ_d² + k² θ_s² = θ_n²` and `θ_d² − k² θ_c² = k′² θ_n²`. -/
-theorem nevilleTheta_sq_add_sq {τ : ℂ} (hτ : 0 < τ.im) (u : ℂ) :
+`θ_d² + k² θ_s² = θ_n²` and `θ_d² − k² θ_c² = k′² θ_n²`. For `τ.im ≤ 0` all of these are `0`. -/
+theorem nevilleTheta_sq_add_sq (τ u : ℂ) :
     nevilleTheta .s τ u ^ 2 + nevilleTheta .c τ u ^ 2 = nevilleTheta .n τ u ^ 2 ∧
       nevilleTheta .d τ u ^ 2 + thetaModulus τ ^ 2 * nevilleTheta .s τ u ^ 2 =
         nevilleTheta .n τ u ^ 2 ∧
       nevilleTheta .d τ u ^ 2 - thetaModulus τ ^ 2 * nevilleTheta .c τ u ^ 2 =
         thetaComplModulus τ ^ 2 * nevilleTheta .n τ u ^ 2 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [nevilleTheta_undef _ hτ]
   have h2 := jacobiThetaTwo_zero_ne_zero hτ
   have h3 := jacobiThetaThree_zero_ne_zero hτ
   have h4 := jacobiThetaFour_zero_ne_zero hτ
@@ -70,15 +72,10 @@ theorem nevilleTheta_sq_add_sq {τ : ℂ} (hτ : 0 < τ.im) (u : ℂ) :
   · linear_combination jacobiThetaThree_sq_mul_jacobiThetaFour_zero_sq ζ τ
   · linear_combination -jacobiThetaFour_sq_mul_jacobiThetaFour_zero_sq ζ τ
 
-/-- `θ_n(u|τ) ≠ 0` forces `0 < τ.im`, since every Neville theta is `0` for `τ.im ≤ 0`. -/
-private theorem im_pos_of_nevilleTheta_n_ne_zero {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
-    0 < τ.im :=
-  lt_of_not_ge fun hτ => hu (nevilleTheta_undef .n hτ u)
-
 /-- `sn²(u|τ) + cn²(u|τ) = 1` where `θ_n(u|τ) ≠ 0` (DLMF 22.6.1). -/
 theorem jacobiSnTau_sq_add_jacobiCnTau_sq {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiSnTau τ u ^ 2 + jacobiCnTau τ u ^ 2 = 1 := by
-  have h := (nevilleTheta_sq_add_sq (im_pos_of_nevilleTheta_n_ne_zero hu) u).1
+  have h := (nevilleTheta_sq_add_sq τ u).1
   simp only [jacobiGlaisherTau_def]
   field_simp
   linear_combination h
@@ -88,7 +85,7 @@ theorem jacobiSnTau_sq_add_jacobiCnTau_sq {τ u : ℂ} (hu : nevilleTheta .n τ 
 theorem jacobiDnTau_sq_add_thetaModulus_sq_mul_jacobiSnTau_sq {τ u : ℂ}
     (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiDnTau τ u ^ 2 + thetaModulus τ ^ 2 * jacobiSnTau τ u ^ 2 = 1 := by
-  have h := (nevilleTheta_sq_add_sq (im_pos_of_nevilleTheta_n_ne_zero hu) u).2.1
+  have h := (nevilleTheta_sq_add_sq τ u).2.1
   simp only [jacobiGlaisherTau_def]
   field_simp
   linear_combination h
@@ -98,7 +95,7 @@ theorem jacobiDnTau_sq_add_thetaModulus_sq_mul_jacobiSnTau_sq {τ u : ℂ}
 theorem jacobiDnTau_sq_sub_thetaModulus_sq_mul_jacobiCnTau_sq {τ u : ℂ}
     (hu : nevilleTheta .n τ u ≠ 0) :
     jacobiDnTau τ u ^ 2 - thetaModulus τ ^ 2 * jacobiCnTau τ u ^ 2 = thetaComplModulus τ ^ 2 := by
-  have h := (nevilleTheta_sq_add_sq (im_pos_of_nevilleTheta_n_ne_zero hu) u).2.2
+  have h := (nevilleTheta_sq_add_sq τ u).2.2
   simp only [jacobiGlaisherTau_def]
   field_simp
   linear_combination h
