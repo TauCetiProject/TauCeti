@@ -13,7 +13,6 @@ import Mathlib.Algebra.Module.LinearMap.Polynomial
 import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
@@ -161,7 +160,7 @@ theorem exists_toMvPolynomial_eq_of_totalDegree_le_one {p : MvPolynomial σ R}
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hdeg with h0 | h1
     · rw [(Finsupp.degree_eq_zero_iff m).mp h0]
       simp
-    · obtain ⟨k, rfl⟩ := Finsupp.degree_eq_one_iff.mp h1
+    · obtain ⟨k, rfl⟩ := (Finsupp.sum_eq_one_iff m).mp h1
       simp [eq_comm (a := (0 : σ →₀ ℕ)), Finsupp.single_left_inj one_ne_zero]
   · have hm0 : m ≠ 0 := by rintro rfl; simp at hdeg
     have hmj (j : σ) : Finsupp.single j 1 ≠ m := by rintro rfl; simp at hdeg

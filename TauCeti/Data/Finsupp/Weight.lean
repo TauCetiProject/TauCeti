@@ -64,8 +64,6 @@ the full variable type is infinite.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
-* `Finsupp.degree_eq_one_iff`: a natural exponent has degree one exactly when it is
-  `single j 1`.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -220,20 +218,6 @@ theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : 
   rw [degree_single] at h
   rw [h]
   exact unique_single γ
-
-/-- A monomial exponent has degree one exactly when it is the exponent `single j 1` of a single
-variable. -/
-theorem degree_eq_one_iff {σ : Type*} {f : σ →₀ ℕ} : f.degree = 1 ↔ ∃ j, f = single j 1 := by
-  refine ⟨fun h ↦ ?_, by rintro ⟨j, rfl⟩; exact degree_single j 1⟩
-  obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := by
-    by_contra! h0
-    simp [show f = 0 from Finsupp.ext h0] at h
-  refine ⟨j, (eq_of_le_of_not_lt ?_ fun hlt ↦ ?_).symm⟩
-  · rw [single_le_iff]
-    omega
-  · have := degree_strictMono hlt
-    rw [degree_single] at this
-    omega
 
 /-- Pushed forward to a type with a single element, a finitely supported function takes its
 degree as value. -/
