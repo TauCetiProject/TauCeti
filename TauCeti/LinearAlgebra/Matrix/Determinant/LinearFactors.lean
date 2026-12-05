@@ -92,19 +92,24 @@ private theorem det_prod_Ico_add_mul_prod_range_add {n : ℕ} (x : Fin n → R) 
         Fin.revPerm Fin.revPerm) (fun j => if (j.rev : ℕ) < M then 1 else 0) (fun i => ?_)
         (fun i j => ?_), det_submatrix_equiv_self, det_mul_row, ih _ (by omega)]
     · have hd : ∏ j, d j = ∏ j ∈ range M, (a (j + 1) - b j) := by
-        rw [Fin.prod_univ_eq_prod_range (fun j => if j < M then a (j + 1) - b j else 1),
-          ← prod_range_mul_prod_Ico _ (show M ≤ n + 1 by omega),
-          prod_congr rfl fun j hj => ite_eq_left (mem_range.mp hj),
-          prod_congr rfl fun j hj => ite_eq_right (by simp at hj; omega), prod_const_one, mul_one]
+        rw [Fin.prod_univ_eq_prod_range (fun j => if j < M then a (j + 1) - b j else 1), prod_ite,
+          prod_const_one, mul_one]
+        congr 1
+        ext j
+        simp only [mem_filter, mem_range]
+        omega
       rw [hd, prod_range_succ', prod_range_zero, mul_one]
       simp_rw [prod_range_succ (fun k => a (_ + 1) - b k), prod_mul_distrib]
       ring
-    · simp [d, B, Ico_eq_empty_of_le (show M + 1 ≤ n + 1 by omega),
-        Ico_eq_empty_of_le (show M ≤ n + 1 by omega), show ¬ n < M by omega]
+    · -- Column `0` is the reversed column `n`, where no `a`-factor is left and `d = 1`.
+      simp only [submatrix_apply, Fin.revPerm_apply, Fin.rev_zero, of_apply, Fin.val_last, d, B]
+      rw [ite_eq_right (by omega), one_mul, Ico_eq_empty_of_le (show M + 1 ≤ n + 1 by omega),
+        Ico_eq_empty_of_le (show M ≤ n + 1 by omega), prod_empty, prod_empty]
     · simp only [submatrix_apply, Fin.revPerm_apply, Fin.rev_succ, Fin.rev_castSucc, of_apply,
         Fin.val_castSucc, Fin.val_succ, d, B]
       split_ifs with hj
-      · simpa using prod_Ico_add_mul_prod_range_add hj (x i.rev) a b
+      · rw [one_mul]
+        exact prod_Ico_add_mul_prod_range_add hj (x i.rev) a b
       · rw [Ico_eq_empty_of_le (show M + 1 ≤ (j.rev : ℕ) + 1 by omega),
           Ico_eq_empty_of_le (show M ≤ (j.rev : ℕ) + 1 by omega)]
         simp

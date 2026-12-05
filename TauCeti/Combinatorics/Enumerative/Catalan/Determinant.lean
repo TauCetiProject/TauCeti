@@ -10,10 +10,10 @@ public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Nat.Choose.Central
-import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan
+import TauCeti.Data.Nat.Factorial.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
 
 /-!
@@ -37,7 +37,9 @@ The proof is Krattenthaler's. Iterating the ratio recurrence `(m + 2) C_(m + 1) 
 
 with `p_j (X) = (X + j + 2) ⋯ (X + n) · (X + 1/2) ⋯ (X + j - 1/2)`. After taking these factors
 out of the rows and columns, the determinant of `p_j (α i)` is evaluated by
-`Matrix.det_prod_add_mul_prod_add`, and the remaining constants simplify to the factorials.
+`Matrix.det_prod_add_mul_prod_add`, and the remaining constants simplify to the factorials
+(`Nat.cast_prod_range_add_mul_factorial` and
+`Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`).
 
 ## References
 
@@ -64,30 +66,6 @@ private theorem prod_range_mul_catalan_add (α : ℕ) {n j : ℕ} (hj : j < n) :
   linear_combination (∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
     Nat.catalan_add_mul_prod_range (K := K) α j
 
-omit [CharZero K] in
-/-- `(α + 1) ⋯ (α + n) · α! = (α + n)!`. -/
-private theorem prod_range_mul_factorial (α n : ℕ) :
-    (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) * α.factorial = (α + n).factorial := by
-  rw [← Nat.factorial_mul_ascFactorial, Nat.ascFactorial_eq_prod_range]
-  push_cast
-  rw [mul_comm]
-  congr 1
-  exact prod_congr rfl fun m _ => by ring
-
-/-- `4 ^ n (n + 1/2) (n - 1/2) ⋯ (3/2) · n! = (2n + 1)!`. -/
-private theorem four_pow_mul_prod_range_mul_factorial (n : ℕ) :
-    4 ^ n * (∏ k ∈ range n, ((n : K) + 1 - ((k : K) + 1 / 2))) * n.factorial =
-      (2 * n + 1).factorial := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [prod_range_succ', prod_congr rfl fun k _ => show ((n + 1 : ℕ) : K) + 1 -
-      (((k + 1 : ℕ) : K) + 1 / 2) = (n : K) + 1 - ((k : K) + 1 / 2) by push_cast; ring,
-      show 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 by ring, Nat.factorial_succ, Nat.factorial_succ,
-      Nat.factorial_succ]
-    push_cast
-    linear_combination (4 * ((n : K) + 3 / 2) * (n + 1)) * ih
-
 /-- The constant of the Catalan determinant: `4 ^ (0 + 1 + ⋯ + (n - 1))` times
 `∏_{k < m < n} (m - k + 1/2) · ∏_{i < n} (2i)!` is `∏_{i < n} (i + n)!`. -/
 private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
@@ -100,7 +78,7 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
   | succ n ih =>
     -- `∏_{i ≤ n} (i + n + 1)! = (2n + 1)! · ∏_{i < n} (i + n + 1) · ∏_{i < n} (i + n)!`.
     have hasc : (∏ i ∈ range n, ((i + n + 1 : ℕ) : K)) * n.factorial = (2 * n).factorial := by
-      rw [two_mul, ← prod_range_mul_factorial (K := K) n n]
+      rw [two_mul, ← Nat.cast_prod_range_add_mul_factorial (R := K) n n]
       congr 1
       exact prod_congr rfl fun m _ => by push_cast; ring
     have hright : ∏ i ∈ range (n + 1), ((i + (n + 1)).factorial : K) =
@@ -113,7 +91,16 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
         push_cast
         ring
     rw [hright, ← ih, prod_range_succ, prod_range_succ, prod_range_succ]
-    have hn := four_pow_mul_prod_range_mul_factorial (K := K) n
+    -- `(n + 1/2) (n - 1/2) ⋯ (3/2)` is `(3/2) (5/2) ⋯ (n + 1/2)` in reverse order.
+    have hrev : ∏ k ∈ range n, ((n : K) + 1 - ((k : K) + 1 / 2)) =
+        ∏ k ∈ range n, ((k : K) + 3 / 2) := by
+      rw [← prod_range_reflect (fun k => (k : K) + 3 / 2)]
+      refine prod_congr rfl fun k hk => ?_
+      rw [Nat.cast_sub (by grind), Nat.cast_sub (by grind)]
+      push_cast
+      ring
+    have hn := Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial (K := K) n
+    rw [← hrev] at hn
     have hpos : (n.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
     apply mul_right_cancel₀ hpos
     linear_combination ((∏ j ∈ range n, (4 : K) ^ j) *
@@ -140,7 +127,7 @@ private theorem prod_range_mul_factorial_div_factorial (α i n : ℕ) :
   push_cast
   linear_combination ((i + n).factorial : K) * ((2 * i).factorial : K) *
     ((-∏ m ∈ range n, ((α : K) + ((m : K) + 1))) * hcb +
-      ((α.centralBinom : K) * α.factorial) * prod_range_mul_factorial (K := K) α n)
+      ((α.centralBinom : K) * α.factorial) * Nat.cast_prod_range_add_mul_factorial (R := K) α n)
 
 /-- The Catalan matrix with row `i` multiplied by `(α i + 1) ⋯ (α i + n)`: taking
 `(2 α i choose α i)` out of row `i` and `4 ^ j` out of column `j` leaves the determinant of the
