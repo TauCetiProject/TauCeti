@@ -30,6 +30,12 @@ only has to be checked along the transition maps: a family of ideal sheaves `J i
 through the glued closed subscheme exactly when its restrictions over the members of `𝒰` factor
 through the closed subschemes of the `J i`
 (`AlgebraicGeometry.Scheme.IdealSheafData.glueOfLocallyDirected_le_ker_iff`).
+
+This locally directed gluing is the ideal-sheaf analogue of Mathlib's
+`AlgebraicGeometry.Scheme.OpenCover.glueMorphismsOfLocallyDirected`, and follows it in reducing
+compatibility on the pairwise intersections `𝒰.X i ×_X 𝒰.X j` to the transition maps, by
+covering each intersection with Mathlib's
+`AlgebraicGeometry.Scheme.Cover.intersectionOfLocallyDirected`.
 -/
 
 public section
