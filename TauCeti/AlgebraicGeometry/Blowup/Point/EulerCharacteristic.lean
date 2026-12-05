@@ -59,19 +59,6 @@ local notation "J[" I "]" => LineBundleClass.mk
     (Scheme.IdealSheafData.isEffectiveCartier_comap_blowupToBase I))
 local notation "E[" I "]" => Scheme.IdealSheafData.comap I (Scheme.IdealSheafData.blowupToBase I)
 
-/-- The fibre computation of `exists_blowupExceptionalIsoProjectiveLine_of_closedPoint`, for any
-ideal equal to the kernel of the residue-field point. -/
-private theorem exists_iso_projectiveLine_of_ker_eq (hp : IsClosed ({p} : Set X))
-    [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
-    (I : X.IdealSheafData) (hI : (X.fromSpecResidueField p).ker = I) :
-    ∃ e : P ≅ E[I].subscheme,
-      IsPullback (e.hom ≫ E[I].subschemeι) (P ↘ Spec (.of κ)) I.blowupToBase
-        (X.fromSpecResidueField p) ∧
-      Nonempty (((InvertibleSheaf.pullback (e.hom ≫ E[I].subschemeι)).obj
-        I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf).obj ≅ 𝒪 1) := by
-  subst hI
-  exact Scheme.IdealSheafData.exists_blowupExceptionalIsoProjectiveLine_of_closedPoint p hp hdim
-
 /-- The one-step formula for any ideal equal to the kernel of the residue-field point. -/
 private theorem eulerCharBelow_exceptional_twist_sub_pred_of_ker_eq
     [IsProper (X ↘ Spec (.of k))] (hp : IsClosed ({p} : Set X))
@@ -86,7 +73,8 @@ private theorem eulerCharBelow_exceptional_twist_sub_pred_of_ker_eq
   have : IsProper (I.blowup ↘ Spec (.of k)) := by
     rw [← comp_over I.blowupToBase (Spec (.of k))]
     infer_instance
-  obtain ⟨e, he, hJ⟩ := exists_iso_projectiveLine_of_ker_eq p hp hdim I hI
+  obtain ⟨e, he, hJ⟩ := hI ▸
+    Scheme.IdealSheafData.exists_blowupExceptionalIsoProjectiveLine_of_closedPoint p hp hdim
   -- `ℙ¹_κ` is a `k`-scheme through `Spec κ`; `htower` holds by construction of this instance.
   let : Scheme.Over P (Spec (.of k)) :=
     ⟨(P ↘ Spec (.of κ)) ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))⟩
