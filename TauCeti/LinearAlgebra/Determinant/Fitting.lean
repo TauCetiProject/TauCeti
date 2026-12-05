@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Endomorphism
-public import TauCeti.LinearAlgebra.End.Fitting
+public import TauCeti.LinearAlgebra.End.Fitting.Basic
 public import TauCeti.LinearAlgebra.End.InvariantCompl
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -35,7 +35,7 @@ normalized orientations correspond exactly when `det T₁ > 0`
 
 The canonical instance is the Fitting decomposition `V = V₀ ⊕ V₁` into the generalized kernel
 `V₀ = ⨆ n, ker (T ^ n)`, on which `T` is nilpotent, and the stable range `V₁ = ⨅ n, range (T ^ n)`,
-on which `T` is invertible (`TauCeti.LinearAlgebra.End.Fitting`). It involves no choice of
+on which `T` is invertible (`TauCeti.LinearAlgebra.End.Fitting.Basic`). It involves no choice of
 complement, so the determinant line of `T` is that of its restriction to the whole generalized
 kernel `V₀`, with the factor `det (T|V₁)`
 (`LinearMap.detLineRestrictEquiv_iSup_ker_pow_detLineEndGenerator`). For `T = 1 - P`
