@@ -641,7 +641,7 @@ theorem isDomainBetween_unpointed {x y : H.Generator} {D : Region → ℤ} :
 
 /-- The periodic domains of the diagram with its basepoints forgotten are the domains from any
 generator to itself. -/
-theorem mem_periodicDomains_unpointed_iff {x : H.Generator} {E : Region → ℤ} :
+theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ} :
     E ∈ H.unpointed.periodicDomains ↔ H.IsDomainBetween x x E := by
   rw [mem_periodicDomains_iff, isDomainBetween_self_iff_arcBoundary_eq_zero]
   exact ⟨fun h => h.2, fun h => ⟨isEmptyElim, h⟩⟩

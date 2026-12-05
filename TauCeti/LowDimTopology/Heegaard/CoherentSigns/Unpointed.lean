@@ -163,6 +163,7 @@ def surfaceSign : H.unpointed.CoherentSigns →* (H.Generator → ℤˣ) where
   map_one' := rfl
   map_mul' _ _ := rfl
 
+@[simp]
 theorem surfaceSign_apply (x : H.Generator) : surfaceSign s x = s.sign x x 1 :=
   (rfl)
 
@@ -182,9 +183,7 @@ theorem surfaceSign_eq_of_isDomainBetween (hD : H.IsDomainBetween x y D) :
 @[simp]
 theorem surfaceSign_coboundary (g : H.Generator → ℤˣ) :
     surfaceSign (coboundary H.unpointed g) = 1 :=
-  funext fun x => by
-    rw [surfaceSign_apply, sign_coboundary_of_isDomainBetween (H := H.unpointed) g
-      (isDomainBetween_one (H := H.unpointed) x) isEmptyElim, Int.units_mul_self, Pi.one_apply]
+  funext fun x => by rw [surfaceSign_apply, sign_coboundary_self, Pi.one_apply]
 
 section SingleBasepoint
 
@@ -206,7 +205,7 @@ theorem sign_eq_sign_restrict_mul_zpow (hD : H.IsDomainBetween x y D) :
       surfaceSign s y ^ D (H.basepoint z) := by
   -- `m ↦ s(y, y, m Σ)` is the character at `y` on the multiples of `Σ`.
   have hS : s.sign y y (D (H.basepoint z) • 1) = surfaceSign s y ^ D (H.basepoint z) := by
-    simpa [surfaceSign_apply] using
+    simpa using
       (character (H := H.unpointed) y s).map_zsmul_eq_zpow (D (H.basepoint z))
         ⟨1, H.one_mem_periodicDomains_unpointed⟩
   rw [sign_restrict_of_forall_apply_basepoint_eq_zero _
@@ -263,6 +262,14 @@ theorem sign_extend_of_isDomainBetween (p : H.CoherentSigns × ℤˣ) (hD : H.Is
       p.1.sign x y (D - D (H.basepoint z) • 1) * p.2 ^ D (H.basepoint z) :=
   ite_eq_left hD
 
+/-- The extension through the basepoint `z` with the sign `ε` for the surface gives the whole
+surface the sign `ε` at every generator. -/
+@[simp]
+theorem sign_extend_self_one (p : H.CoherentSigns × ℤˣ) (x : H.Generator) :
+    (extend z p).sign x x 1 = p.2 := by
+  rw [sign_extend_of_isDomainBetween z p (isDomainBetween_one x)]
+  simp
+
 /-- The extension through the basepoint of a coherent sign system restricts to it. -/
 @[simp]
 theorem restrict_extend (p : H.CoherentSigns × ℤˣ) : restrict (extend z p) = p.1 :=
@@ -276,9 +283,7 @@ sign `ε` at every generator. -/
 @[simp]
 theorem surfaceSign_extend (p : H.CoherentSigns × ℤˣ) :
     surfaceSign (extend z p) = fun _ => p.2 :=
-  funext fun x => by
-    rw [surfaceSign_apply, sign_extend_of_isDomainBetween z p (isDomainBetween_one x)]
-    simp
+  funext fun x => by rw [surfaceSign_apply, sign_extend_self_one]
 
 /-- In a diagram with at most one basepoint, every coherent sign system on the domains avoiding the
 basepoint is the restriction of a coherent sign system through the basepoint. -/

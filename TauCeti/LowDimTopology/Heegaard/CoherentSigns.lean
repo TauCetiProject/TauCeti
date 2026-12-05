@@ -257,6 +257,14 @@ theorem sign_coboundary_of_isDomainBetween (g : H.Generator → ℤˣ) {x y : H.
     (coboundary H g).sign x y D = g x * g y := by
   rw [sign_coboundary, ite_eq_left ⟨hD, hz⟩]
 
+/-- The gauge transformation of `g` gives the sign `g(x) g(x) = 1` to every domain from `x` to
+itself. -/
+@[simp]
+theorem sign_coboundary_self (g : H.Generator → ℤˣ) (x : H.Generator) (D : Region → ℤ) :
+    (coboundary H g).sign x x D = 1 := by
+  rw [sign_coboundary]
+  split_ifs <;> simp
+
 namespace CoherentSigns
 
 variable {s t : H.CoherentSigns} {x y : H.Generator} {D : Region → ℤ}
