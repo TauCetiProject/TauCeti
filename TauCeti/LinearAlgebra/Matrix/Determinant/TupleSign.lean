@@ -16,9 +16,10 @@ Given an ordering `e : κ ≃ ι` of a finite type `κ`, the sign `e.tupleSign R
 `e (a j)`. It is the sign of the permutation `e ∘ a` when `a` is bijective, and `0` otherwise.
 
 For `ι = Fin (n + 1)`, the signs of the tuples obtained by deleting one entry of a tuple of length
-`n + 2` have vanishing alternating sum: the signs of tuples form a Čech cocycle. This is an
-instance of `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`,
-about matrices with `n + 2` rows and `n + 1` columns every row of which sums to `1`.
+`n + 2` have vanishing alternating sum: the signs of tuples form a Čech cocycle. This is the case
+`f = 1` of `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`,
+about matrices with `d + 1` rows and `d` columns whose rows all have dot product `1` with a fixed
+vector `f`; here every row sums to `1`.
 
 ## Main results
 
