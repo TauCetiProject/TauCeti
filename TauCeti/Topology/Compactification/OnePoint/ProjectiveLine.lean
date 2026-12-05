@@ -16,6 +16,8 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- `IsAlgClosed` occurs in `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`.
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- `Matrix.SpecialLinearGroup.mapGL_neg_one` proves `OnePoint.mapGL_neg_one_smul`.
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Möbius transformations of the projective line
@@ -244,6 +246,12 @@ lemma mapGL_smul (g : SL(2, K)) (c : OnePoint K) :
     ext i j
     simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
   rw [pslMk_smul, h]
+
+/-- The central element `-I` of `SL(2, S)` fixes every point of `OnePoint K`.
+Not `@[simp]`: simp proves it from `mapGL_neg`, `map_one` and `OnePoint.neg_smul` (`simpNF`). -/
+lemma mapGL_neg_one_smul {S : Type*} [CommRing S] [Algebra S K] (c : OnePoint K) :
+    Matrix.SpecialLinearGroup.mapGL K (-1 : SL(2, S)) • c = c := by
+  rw [Matrix.SpecialLinearGroup.mapGL_neg_one, neg_smul, one_smul]
 
 /-- If a matrix `A` of `SL(2, K)` sends homogeneous coordinates `v` of a point `x` to a multiple
 of `w`, then its class in `PSL(2, K)` moves `x` to the point with homogeneous coordinates `w`. -/
