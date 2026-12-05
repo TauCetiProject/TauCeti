@@ -227,8 +227,7 @@ theorem isWeaklyRegular_map_X_inl_sub_X_inr_of_flat {A : Type*} [CommRing A]
     {φ : MvPolynomial (σ ⊕ σ) R →+* A} (hφ : φ.Flat) (l : List σ) (hl : l.Nodup) :
     IsWeaklyRegular A
       (l.map fun i ↦ φ (X (Sum.inl i)) - φ (X (Sum.inr i))) := by
-  let _ : Algebra (MvPolynomial (σ ⊕ σ) R) A := φ.toAlgebra
-  have _ : Module.Flat (MvPolynomial (σ ⊕ σ) R) A := hφ
+  algebraize [φ]
   simpa [RingHom.algebraMap_toAlgebra, List.map_map, Function.comp_def, map_sub] using
     (isWeaklyRegular_map_X_inl_sub_X_inr (R := R) l hl).of_flat (S := A)
 
