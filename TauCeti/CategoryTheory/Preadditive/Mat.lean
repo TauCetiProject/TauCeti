@@ -36,6 +36,10 @@ corresponding equivalence for contravariant additive functors.
 
 ## Main declarations
 
+* The instance `HasBinaryBiproducts (Mat_ C)`, from finite biproducts.
+* `CategoryTheory.Mat_.singleObjHomEquiv`: a morphism of `Mat_ (SingleObj R)` is a matrix over
+  `R`; composition is matrix multiplication when `R` is commutative
+  (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
 * `CategoryTheory.Mat_.isoOfEquiv e φ`: the monomial isomorphism `M ≅ N` determined by
   `e : M.ι ≃ N.ι` and `φ i : M.X i ≅ N.X (e i)`.
 * `CategoryTheory.Mat_.isoOfEquiv_refl`, `CategoryTheory.Mat_.isoOfEquiv_trans`,
@@ -83,6 +87,10 @@ theorem zero_apply {M N : Mat_ C} (i : M.ι) (j : N.ι) : (0 : M ⟶ N) i j = 0 
 
 /-- A one-term family is indexed by a singleton. -/
 instance (X : C) : Unique ((embedding C).obj X).ι := inferInstanceAs (Unique PUnit)
+
+/-- `Mat_ C` has binary biproducts, as it has finite biproducts. -/
+instance hasBinaryBiproducts : Limits.HasBinaryBiproducts (Mat_ C) :=
+  Limits.hasBinaryBiproducts_of_finite_biproducts _
 
 /-- The entry of a one-by-one matrix, with the indices typed as those of the one-term families.
 Mathlib's `Mat_.embedding_map` types the indices by the unfolded structure instead, so `simp` does
@@ -710,5 +718,67 @@ instance : ((embedding C).op.additiveWhiskeringLeft E).IsEquivalence := by
   rw [Functor.additiveWhiskeringLeft_comp] at h
   exact Functor.isEquivalence_of_comp_left (opFunctor.additiveWhiskeringLeft E)
     (J.additiveWhiskeringLeft E)
+
+end CategoryTheory.Mat_
+
+namespace CategoryTheory.Mat_
+
+section SingleObj
+
+variable {R : Type*}
+
+section Ring
+
+variable [Ring R]
+
+/-- A morphism of `Mat_ (SingleObj R)` is a matrix over `R`: the morphisms of `SingleObj R` are
+the elements of `R`. -/
+def singleObjHomEquiv {X Y : Mat_ (SingleObj R)} : (X ⟶ Y) ≃ Matrix X.ι Y.ι R :=
+  Equiv.refl _
+
+@[simp]
+theorem singleObjHomEquiv_apply {X Y : Mat_ (SingleObj R)} (f : X ⟶ Y) (i : X.ι) (j : Y.ι) :
+    singleObjHomEquiv f i j = f i j :=
+  (rfl)
+
+@[simp]
+theorem singleObjHomEquiv_symm_apply {X Y : Mat_ (SingleObj R)} (x : Matrix X.ι Y.ι R)
+    (i : X.ι) (j : Y.ι) : singleObjHomEquiv.symm x i j = x i j :=
+  (rfl)
+
+@[simp]
+theorem singleObjHomEquiv_add {X Y : Mat_ (SingleObj R)} (f g : X ⟶ Y) :
+    singleObjHomEquiv (f + g) = singleObjHomEquiv f + singleObjHomEquiv g :=
+  (rfl)
+
+@[simp]
+theorem singleObjHomEquiv_zero {X Y : Mat_ (SingleObj R)} :
+    singleObjHomEquiv (0 : X ⟶ Y) = 0 :=
+  (rfl)
+
+/-- The identity of `Mat_ (SingleObj R)` is the identity matrix. -/
+@[simp]
+theorem singleObjHomEquiv_id (X : Mat_ (SingleObj R)) [DecidableEq X.ι] :
+    singleObjHomEquiv (𝟙 X) = 1 := by
+  ext i j
+  rw [singleObjHomEquiv_apply, Matrix.one_apply]
+  by_cases h : i = j
+  · subst h
+    rw [id_apply_self, ite_eq_left rfl]
+    rfl
+  · rw [id_apply_of_ne _ _ _ h, ite_eq_right h]
+
+end Ring
+
+/-- Composition in `Mat_ (SingleObj R)` is matrix multiplication, since `R` is commutative. -/
+@[simp]
+theorem singleObjHomEquiv_comp [CommRing R] {X Y Z : Mat_ (SingleObj R)} (f : X ⟶ Y)
+    (g : Y ⟶ Z) : singleObjHomEquiv (f ≫ g) = singleObjHomEquiv f * singleObjHomEquiv g := by
+  ext i k
+  -- In `SingleObj R`, `a ≫ b = b * a`.
+  change ∑ j, g j k * f i j = ∑ j, f i j * g j k
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
+end SingleObj
 
 end CategoryTheory.Mat_
