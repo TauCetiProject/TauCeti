@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.Minor
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.Matrix.Polar
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
@@ -55,6 +56,10 @@ minors.
   same bound for normal `k` whose rows indexed by `s` have squared norms summing to at most `#s`.
 * `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup`:
   the same bound for unitary `k`.
+* `Matrix.norm_principalMinor_le_one_of_mem_unitaryGroup`,
+  `Matrix.norm_principalMinorProd_le_one_of_mem_unitaryGroup`: the principal minors of a unitary
+  matrix, and the products of principal minors `Matrix.principalMinorProd` built from them,
+  have norm at most `1`.
 
 ## References
 
@@ -152,5 +157,24 @@ theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_u
   refine norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_isStarNormal ?_
   rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hk, toBlock_one_self, trace_one,
     Fintype.card_coe, RCLike.natCast_re]
+
+/-- A principal minor of a unitary matrix has norm at most `1`. -/
+theorem norm_principalMinor_le_one_of_mem_unitaryGroup {k : Matrix n n 𝕜}
+    (hk : k ∈ unitaryGroup n 𝕜) (s : Finset n) : ‖k.principalMinor s‖ ≤ 1 :=
+  (sq_le_one_iff₀ (norm_nonneg _)).mp <|
+    (norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup hk s).trans
+      (Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _))
+        zero_le_two))
+
+/-- The product of principal minors `m_w(k) = k.principalMinorProd w` of a unitary matrix `k`
+has norm at most `1`. -/
+theorem norm_principalMinorProd_le_one_of_mem_unitaryGroup {k : Matrix n n 𝕜}
+    (hk : k ∈ unitaryGroup n 𝕜) (w : n → ℤ) : ‖k.principalMinorProd w‖ ≤ 1 := by
+  have hdet : ‖k.det‖ = 1 := CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk)
+  rw [principalMinorProd_def, norm_prod]
+  refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun t _ ↦ ?_).trans_eq
+    Finset.prod_const_one
+  rw [norm_div, apply_ite norm, hdet, norm_one, ite_self, div_one]
+  exact norm_principalMinor_le_one_of_mem_unitaryGroup hk _
 
 end Matrix
