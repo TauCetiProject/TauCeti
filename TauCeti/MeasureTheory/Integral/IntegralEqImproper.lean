@@ -70,7 +70,7 @@ with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫
 function whose integrals over the truncations are eventually bounded is integrable on the strip
 (`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`). More generally, a function
 nonnegative on a measurable set `s` is integrable there if its integrals over measurable subsets
-`φ i` exhausting `s` are bounded (`TauCeti.integrableOn_of_setIntegral_le_of_nonneg`).
+`φ i` exhausting `s` are eventually bounded (`TauCeti.integrableOn_of_setIntegral_le_of_nonneg`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -459,6 +459,25 @@ theorem tendsto_setIntegral_Icc_prod {ι β F : Type*} [MeasurableSpace β] [Nor
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
 
+/-- **Integrability from bounded integrals over an exhaustion.** Let the measurable sets `φ i ⊆ s`
+exhaust a measurable set `s` along `l`: every point of `s` eventually lies in them. If `f` is
+nonnegative on `s`, integrable on each `φ i` and eventually `∫_{φ i} f ≤ C`, then `f` is
+integrable on `s`. -/
+theorem integrableOn_of_setIntegral_le_of_nonneg {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {s : Set α}
+    {φ : ι → Set α} {f : α → ℝ} {C : ℝ} (hs : MeasurableSet s) (hφm : ∀ i, MeasurableSet (φ i))
+    (hφs : ∀ i, φ i ⊆ s) (hφ : ∀ x ∈ s, ∀ᶠ i in l, x ∈ φ i) (hf : ∀ x ∈ s, 0 ≤ f x)
+    (hfi : ∀ i, IntegrableOn f (φ i) μ) (hle : ∀ᶠ i in l, ∫ x in φ i, f x ∂μ ≤ C) :
+    IntegrableOn f s μ := by
+  have hres (i : ι) : (μ.restrict s).restrict (φ i) = μ.restrict (φ i) := by
+    rw [Measure.restrict_restrict (hφm i), inter_eq_left.2 (hφs i)]
+  refine AECover.integrable_of_integral_bounded_of_nonneg_ae
+    (aecover_restrict_of_ae_imp hs (ae_of_all _ hφ) hφm) C (fun i ↦ ?_)
+    ((ae_restrict_iff' hs).2 (ae_of_all _ hf)) ?_
+  · rw [IntegrableOn, hres]
+    exact hfi i
+  · simpa only [hres] using hle
+
 /-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
 nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals
 of `f` over the truncations are eventually at most `C`, then `f` is integrable on the strip. -/
@@ -466,22 +485,11 @@ theorem integrableOn_univ_prod_of_setIntegral_Icc_prod_le {T : Set ℝ} (hT : Me
     {f : ℝ × ℝ → ℝ} {C : ℝ} (hf : ∀ z ∈ univ ×ˢ T, 0 ≤ f z)
     (hfi : ∀ n : ℕ, IntegrableOn f (Icc (-(n : ℝ)) n ×ˢ T))
     (hle : ∀ᶠ n : ℕ in atTop, ∫ z in Icc (-(n : ℝ)) n ×ˢ T, f z ≤ C) :
-    IntegrableOn f (univ ×ˢ T) := by
-  have hS : MeasurableSet (univ ×ˢ T : Set (ℝ × ℝ)) := MeasurableSet.univ.prod hT
-  -- The truncations exhaust the strip.
-  have hφ : AECover (volume.restrict (univ ×ˢ T)) atTop fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ T :=
-    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
-      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
-        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod hT
-  have hres (n : ℕ) : (volume.restrict (univ ×ˢ T)).restrict (Icc (-(n : ℝ)) n ×ˢ T) =
-      volume.restrict (Icc (-(n : ℝ)) n ×ˢ T) := by
-    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
-      inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
-  refine hφ.integrable_of_integral_bounded_of_nonneg_ae C (fun n ↦ ?_)
-    ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) ?_
-  · rw [IntegrableOn, hres]
-    exact hfi n
-  · simpa only [hres] using hle
+    IntegrableOn f (univ ×ˢ T) :=
+  integrableOn_of_setIntegral_le_of_nonneg (MeasurableSet.univ.prod hT)
+    (fun _ ↦ measurableSet_Icc.prod hT) (fun _ ↦ prod_mono (subset_univ _) subset_rfl)
+    (fun z hz ↦ (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
+      ⟨abs_le.1 hn, hz.2⟩) hf hfi hle
 
 /-- **Integral bounds over a strip from its truncations.** Let `T ⊆ ℝ` be measurable, and let `f`
 and `g` be nonnegative on the strip `ℝ × T`, with `g` integrable there and `f` integrable on each
@@ -508,26 +516,6 @@ theorem integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add
     (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hfint) ?_
     (Eventually.of_forall hle)⟩
   simpa using (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hgi).add he
-
-/-- **Integrability from bounded integrals over an exhaustion.** Let the measurable sets `φ i ⊆ s`
-exhaust a measurable set `s` along `l`: every point of `s` eventually lies in them. If `f` is
-nonnegative on `s`, integrable on each `φ i` and `∫_{φ i} f ≤ C` for every `i`, then `f` is
-integrable on `s`. -/
-theorem integrableOn_of_setIntegral_le_of_nonneg {α ι : Type*} [MeasurableSpace α]
-    {μ : Measure α} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {s : Set α}
-    {φ : ι → Set α} {f : α → ℝ} {C : ℝ} (hs : MeasurableSet s) (hφm : ∀ i, MeasurableSet (φ i))
-    (hφs : ∀ i, φ i ⊆ s) (hφ : ∀ x ∈ s, ∀ᶠ i in l, x ∈ φ i) (hf : ∀ x ∈ s, 0 ≤ f x)
-    (hfi : ∀ i, IntegrableOn f (φ i) μ) (hle : ∀ i, ∫ x in φ i, f x ∂μ ≤ C) :
-    IntegrableOn f s μ := by
-  have hres (i : ι) : (μ.restrict s).restrict (φ i) = μ.restrict (φ i) := by
-    rw [Measure.restrict_restrict (hφm i), inter_eq_left.2 (hφs i)]
-  refine AECover.integrable_of_integral_bounded_of_nonneg_ae
-    (aecover_restrict_of_ae_imp hs (ae_of_all _ hφ) hφm) C (fun i ↦ ?_)
-    ((ae_restrict_iff' hs).2 (ae_of_all _ hf)) (Eventually.of_forall fun i ↦ ?_)
-  · rw [IntegrableOn, hres]
-    exact hfi i
-  · rw [hres]
-    exact hle i
 
 /-- **The preimages of growing balls exhaust the space.** If the radii `r i` tend to infinity along
 `l`, the preimages of the balls `closedBall x₀ (r i)` under a continuous map `g` form an

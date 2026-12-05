@@ -1225,7 +1225,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)|) + (∑ i, B i + Bout) +
       (∑ i, B i + Bout)) hPo.measurableSet
     (fun n ↦ (isCompact_preimage_puncturedSphereTruncation c a _).isClosed.measurableSet) hTP
-    (fun z hz ↦ ?_) he (fun n ↦ ?_) (fun n ↦ ?_)
+    (fun z hz ↦ ?_) he (fun n ↦ ?_) (Eventually.of_forall fun n ↦ ?_)
   · -- The truncations `Σ_R`, `R ≥ 1`, exhaust the sphere minus its punctures.
     obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_puncturedSphereTruncation ha).superset hz)
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn

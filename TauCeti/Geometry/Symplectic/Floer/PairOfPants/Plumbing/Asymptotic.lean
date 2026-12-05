@@ -185,7 +185,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
       (∑ r ∈ Finset.univ.erase inf, Ba r + ∑ r ∈ Finset.univ.erase q, Bb r) +
       (∑ r, Ba r + ∑ r, Bb r)) (isOpen_plumbedSphere q L).measurableSet
     (fun n ↦ measurableSet_preimage_plumbedTruncation q L _) hTP (fun z hz ↦ ?_) he
-    (fun n ↦ ?_) (fun n ↦ ?_)
+    (fun n ↦ ?_) (Eventually.of_forall fun n ↦ ?_)
   · -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
     obtain ⟨R, hR⟩ := mem_iUnion.1 ((iUnion_preimage_plumbedTruncation hq hL0).superset hz)
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with n hn
