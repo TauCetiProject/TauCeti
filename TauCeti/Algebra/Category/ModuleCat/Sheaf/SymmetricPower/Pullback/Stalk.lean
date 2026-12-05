@@ -91,8 +91,9 @@ private theorem pullbackSymmetricPowerComparison_stalk_one_tmul (y : Y)
   · exact (TauCeti.SheafOfModules.ringStalkMap_germ φ y U hy r).symm
   · exact (PresheafOfModules.germSemilinear_apply _ _ _ _ _).trans
       ((TauCeti.SheafOfModules.toPullbackStalk_germ φ M y U hy m).symm.trans
-        (congrArg (toPullbackStalkSemilinear φ M y)
-          (PresheafOfModules.germSemilinear_apply _ _ _ _ _).symm))
+        ((congrArg (TauCeti.SheafOfModules.toPullbackStalk φ M y)
+          (PresheafOfModules.germSemilinear_apply _ _ _ _ _).symm).trans
+            (TauCeti.SheafOfModules.toPullbackStalkSemilinear_apply φ M y _).symm))
 
 /-- The stalk computation of `pullbackSymmetricPowerComparison_stalk_one_tmul`, for a pure
 tensor `a ⊗ v` with an arbitrary coefficient `a`. -/

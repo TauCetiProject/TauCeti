@@ -25,7 +25,6 @@ comparison on germs, so the symmetric algebra commutes with the filtered colimit
 ## Main declarations
 
 * `PresheafOfModules.symmetricPowerStalkEquiv`: the stalk of `Symⁿ M` at `x` is `Symⁿ (M_x)`;
-* `PresheafOfModules.symmetricPowerStalkEquiv_germ`: its value on the germ of a section;
 * `PresheafOfModules.exists_homogeneousSubmoduleMapₛₗ_germSemilinear_eq`: every element of
   `Symⁿ (M_x)` comes from a symmetric tensor over a neighbourhood of `x`;
 * `PresheafOfModules.symmetricPower_germ_hom_ext`: linear maps out of `Symⁿ (M_x)` are
@@ -311,16 +310,6 @@ theorem symmetricPowerStalkEquiv_apply
     (t : ↑(stalk ((PresheafOfModulesOfCommRing.symmetricPower n).obj M).presheaf x)) :
     symmetricPowerStalkEquiv M x n t = symmetricPowerStalkComparison M x n t := (rfl)
 
-/-- The symmetric stalk equivalence sends the germ of a symmetric tensor to its image under the
-germ map. -/
--- Not `@[simp]`: `symmetricPowerStalkEquiv_apply` and `symmetricPowerStalkComparison_germ` give it.
-theorem symmetricPowerStalkEquiv_germ (U : Opens X) (hx : x ∈ U)
-    (t : ((PresheafOfModulesOfCommRing.symmetricPower n).obj M).obj (op U)) :
-    symmetricPowerStalkEquiv M x n
-        (germ ((PresheafOfModulesOfCommRing.symmetricPower n).obj M).presheaf U x hx t) =
-      homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t :=
-  symmetricPowerStalkComparison_germ M x n U hx t
-
 /-- The inverse symmetric stalk equivalence sends the image of a symmetric tensor over `U` to its
 germ. -/
 @[simp]
@@ -330,7 +319,7 @@ theorem symmetricPowerStalkEquiv_symm_homogeneousSubmoduleMapₛₗ (U : Opens X
         (homogeneousSubmoduleMapₛₗ (M.germSemilinear x U hx) n t) =
       germ ((PresheafOfModulesOfCommRing.symmetricPower n).obj M).presheaf U x hx t :=
   (symmetricPowerStalkEquiv M x n).symm_apply_eq.mpr
-    (symmetricPowerStalkEquiv_germ M x n U hx t).symm
+    (symmetricPowerStalkComparison_germ M x n U hx t).symm
 
 /-- Linear maps out of the symmetric power of a stalk agree if they agree on the images of
 symmetric tensors over neighbourhoods of `x`. -/

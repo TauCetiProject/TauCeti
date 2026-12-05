@@ -73,7 +73,8 @@ theorem symmetricPowerStalkEquiv_germ (U : Opens X) (hx : x ∈ U)
   -- (of `M`, of its underlying presheaf and of the sheafification), which `rw` does not
   -- identify, so each factor is evaluated by unification.
   refine (congrArg (M.val.symmetricPowerStalkEquiv x n) ?_).trans
-    (M.val.symmetricPowerStalkEquiv_germ x n U hx t)
+    ((M.val.symmetricPowerStalkEquiv_apply x n _).trans
+      (M.val.symmetricPowerStalkComparison_germ x n U hx t))
   -- The isomorphism `e` sends the germ of the preimage of `s` to the germ of `s`, which the
   -- inverse sheafification equivalence sends back to the germ of `t`.
   refine (LinearEquiv.trans_apply ..).trans
@@ -114,13 +115,16 @@ private theorem homogeneousSubmoduleMapₛₗ_germSemilinear_map_app
   -- additive groups, whose carriers `rw` does not identify.
   calc _ = N.val.symmetricPowerStalkEquiv x n
         (germ ((PresheafOfModulesOfCommRing.symmetricPower n).obj N.val).presheaf U x hx
-          (gP.app (op U) t)) := (N.val.symmetricPowerStalkEquiv_germ x n U hx _).symm
+          (gP.app (op U) t)) :=
+      ((N.val.symmetricPowerStalkEquiv_apply x n _).trans
+        (N.val.symmetricPowerStalkComparison_germ x n U hx _)).symm
     _ = N.val.symmetricPowerStalkEquiv x n
         (PresheafOfModules.stalkMapCommRing x gP (germ P.presheaf U x hx t)) :=
       congrArg _ (PresheafOfModules.stalkMapCommRing_germ x gP U hx t).symm
     _ = homogeneousSubmoduleMapₛₗ (PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val) n
         (M.val.symmetricPowerStalkEquiv x n (germ P.presheaf U x hx t)) := hP
-    _ = _ := congrArg _ (M.val.symmetricPowerStalkEquiv_germ x n U hx t)
+    _ = _ := congrArg _ ((M.val.symmetricPowerStalkEquiv_apply x n _).trans
+        (M.val.symmetricPowerStalkComparison_germ x n U hx t))
 
 /-- The symmetric-power stalk equivalence is natural in the module sheaf. -/
 theorem symmetricPowerStalkEquiv_naturality

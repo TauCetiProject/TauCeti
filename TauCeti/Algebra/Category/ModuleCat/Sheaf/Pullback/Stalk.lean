@@ -276,7 +276,7 @@ theorem pullbackStalk_isBaseChange :
 
 /-- The map `G_{f(y)} → (f^* G)_y`, `m_{f(y)} ↦ (η m)_y`, as a semilinear map along the stalk
 map `𝒪_{X,f(y)} → 𝒪_{Y,y}`. -/
-@[expose] def toPullbackStalkSemilinear :
+def toPullbackStalkSemilinear :
     ↑(TopCat.Presheaf.stalk G.val.presheaf (f y)) →ₛₗ[(ringStalkMap φ y).hom]
       ↑(TopCat.Presheaf.stalk ((_root_.SheafOfModules.pullback φ).obj G).val.presheaf y) :=
   letI := pullbackStalkModule φ G y
@@ -289,7 +289,7 @@ map `𝒪_{X,f(y)} → 𝒪_{Y,y}`. -/
 @[simp]
 theorem toPullbackStalkSemilinear_apply (m : ↑(TopCat.Presheaf.stalk G.val.presheaf (f y))) :
     toPullbackStalkSemilinear φ G y m = toPullbackStalk φ G y m :=
-  rfl
+  (rfl)
 
 /-- The stalk equivalence is natural in the `𝒪_X`-module, on pure tensors: for `g : G ⟶ G'`, it
 sends `a ⊗ g_{f(y)}(s)` to the image under the stalk map of `f^* g` of the image of `a ⊗ s`. -/
