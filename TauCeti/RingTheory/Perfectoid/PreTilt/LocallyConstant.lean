@@ -24,7 +24,8 @@ constant `ZMod p`-valued functions on `Spec (ModP A p)` into `ModP A p`. Since
 
 ## Main definitions and results
 
-* `ModP.ofLocallyConstant`, `ModP.ofLocallyConstant_eq`, `ModP.ofLocallyConstant_eq_sum_univ`,
+* `ModP.ofLocallyConstant`, `ModP.ofLocallyConstant_def`, `ModP.ofLocallyConstant_eq_sum_univ`,
+  `ModP.ofLocallyConstant_const`,
   `ModP.ofLocallyConstant_charFn`, `ModP.ofLocallyConstant_pow_prime`,
   `ModP.map_ofLocallyConstant`, `ModP.algebraMap_residueField_ofLocallyConstant`,
   `ModP.ofLocallyConstant_injective`: the canonical Frobenius-fixed, natural, injective ring
@@ -63,7 +64,7 @@ noncomputable def ofLocallyConstant :
 
 /-- `ModP.ofLocallyConstant A p` is the specialization of `PrimeSpectrum.ofLocallyConstant` to
 `ZMod.castHom (dvd_refl p) (ModP A p)`. -/
-theorem ofLocallyConstant_eq :
+theorem ofLocallyConstant_def :
     ofLocallyConstant A p =
       PrimeSpectrum.ofLocallyConstant (ZMod.castHom (dvd_refl p) (ModP A p)) :=
   (rfl)
@@ -77,6 +78,13 @@ theorem ofLocallyConstant_eq_sum_univ
       ∑ a : ZMod p, ZMod.castHom (dvd_refl p) (ModP A p) a *
         fiberIdempotent f.isLocallyConstant a :=
   PrimeSpectrum.ofLocallyConstant_eq_sum_univ _ f
+
+/-- `ModP.ofLocallyConstant A p` sends a constant function `a` to `(a : ModP A p)`. -/
+@[simp]
+theorem ofLocallyConstant_const (a : ZMod p) :
+    ofLocallyConstant A p (LocallyConstant.const _ a) =
+      ZMod.castHom (dvd_refl p) (ModP A p) a :=
+  PrimeSpectrum.ofLocallyConstant_const _ a
 
 /-- `ModP.ofLocallyConstant A p` sends the characteristic function of a clopen set `U` to the
 corresponding idempotent in `ModP A p`. -/
@@ -98,7 +106,7 @@ theorem map_ofLocallyConstant [Fact ¬IsUnit (p : B)] (φ : A →+* B)
     (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) :
     ModP.map p φ (ofLocallyConstant A p f) =
       ofLocallyConstant B p (f.comap ⟨comap (ModP.map p φ), continuous_comap _⟩) := by
-  rw [ofLocallyConstant_eq, PrimeSpectrum.map_ofLocallyConstant, ofLocallyConstant_eq,
+  rw [ofLocallyConstant_def, PrimeSpectrum.map_ofLocallyConstant, ofLocallyConstant_def,
     Subsingleton.elim ((ModP.map p φ).comp _) (ZMod.castHom (dvd_refl p) (ModP B p))]
 
 /-- Evaluating `ModP.ofLocallyConstant A p f` in the residue field at `q` recovers `f q`. -/
