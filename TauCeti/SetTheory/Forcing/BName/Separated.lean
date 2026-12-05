@@ -28,7 +28,8 @@ membership of the equality value in an ultrafilter, which is an ordinary two-val
 
 ## Main declarations
 
-* `TauCeti.Forcing.BName.instSetoid`: names are equivalent when their Boolean equality is `⊤`.
+* `TauCeti.Forcing.BName.separatedSetoid`: names are equivalent when their Boolean equality is
+  `⊤`.
 * `TauCeti.Forcing.SeparatedBName B`: the separated quotient, with the class map
   `TauCeti.Forcing.SeparatedBName.mk`.
 * `TauCeti.Forcing.SeparatedBName.eqVal`, `TauCeti.Forcing.SeparatedBName.memVal`: the descended
@@ -66,37 +67,40 @@ namespace BName
 
 variable {B : Type v} [Order.Frame B] {x x' y y' : BName.{v, w} B}
 
-/-- Two names are equivalent when their Boolean equality is `⊤`. -/
-instance instSetoid : Setoid (BName.{v, w} B) where
+/-- The equivalence relation on names identifying two names when their Boolean equality is `⊤`.
+It is not an instance, so that `≈` on names is not fixed to this relation: names also have
+coarser quotients, such as by membership of the equality value in an ultrafilter. -/
+def separatedSetoid : Setoid (BName.{v, w} B) where
   r x y := eqVal x y = ⊤
   iseqv :=
     { refl := eqVal_self
       symm := fun {x y} h ↦ (eqVal_comm y x).trans h
       trans := fun {x y z} h₁ h₂ ↦ top_le_iff.1 <| by simpa [h₁, h₂] using eqVal_trans x y z }
 
-/-- Two names are equivalent exactly when their Boolean equality is `⊤`. -/
-theorem equiv_iff : x ≈ y ↔ eqVal x y = ⊤ :=
-  (Iff.rfl)
+/-- Boolean equality is unchanged when both names are replaced by names with Boolean equality `⊤`
+to them. -/
+theorem eqVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+    eqVal x y = eqVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+      eqVal x y ≤ eqVal x' y' := by
+    simpa [hx, hy] using eqVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
 
-/-- Boolean equality is unchanged when both names are replaced by equivalent ones. -/
-theorem eqVal_eq_of_equiv (hx : x ≈ x') (hy : y ≈ y') : eqVal x y = eqVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : x ≈ x') (hy : y ≈ y') : eqVal x y ≤ eqVal x' y' := by
-    simpa [equiv_iff.1 hx, equiv_iff.1 hy] using eqVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key (Setoid.symm hx) (Setoid.symm hy))
-
-/-- Boolean membership is unchanged when both names are replaced by equivalent ones. -/
-theorem memVal_eq_of_equiv (hx : x ≈ x') (hy : y ≈ y') : memVal x y = memVal x' y' := by
-  have key {x x' y y' : BName.{v, w} B} (hx : x ≈ x') (hy : y ≈ y') :
+/-- Boolean membership is unchanged when both names are replaced by names with Boolean equality
+`⊤` to them. -/
+theorem memVal_eq_of_eqVal_eq_top (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+    memVal x y = memVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
       memVal x y ≤ memVal x' y' := by
-    simpa [equiv_iff.1 hx, equiv_iff.1 hy] using memVal_congr x x' y y'
-  exact le_antisymm (key hx hy) (key (Setoid.symm hx) (Setoid.symm hy))
+    simpa [hx, hy] using memVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
 
 end BName
 
 /-- The separated quotient of the Boolean-valued universe over a frame `B`: Boolean-weighted names
 up to Boolean equality `⊤`. Its elements are the separated names. -/
 def SeparatedBName (B : Type v) [Order.Frame B] : Type (max v (w + 1)) :=
-  Quotient (BName.instSetoid (B := B) : Setoid (BName.{v, w} B))
+  Quotient (BName.separatedSetoid : Setoid (BName.{v, w} B))
 
 namespace SeparatedBName
 
@@ -106,7 +110,7 @@ variable {B : Type v} [Order.Frame B] {x y : BName.{v, w} B} {a b c : SeparatedB
 
 /-- The separated name of a name: its class up to Boolean equality `⊤`. -/
 def mk : BName.{v, w} B → SeparatedBName.{v, w} B :=
-  Quotient.mk _
+  Quotient.mk BName.separatedSetoid
 
 theorem mk_surjective : Function.Surjective (mk : BName.{v, w} B → SeparatedBName.{v, w} B) :=
   Quotient.mk_surjective
@@ -148,11 +152,11 @@ theorem lift₂_mk_mk {γ : Sort*} (f : BName.{v, w} B → BName.{v, w} B → γ
 
 /-- Boolean equality of separated names, descended from Boolean equality of names. -/
 def eqVal : SeparatedBName.{v, w} B → SeparatedBName.{v, w} B → B :=
-  Quotient.lift₂ BName.eqVal fun _ _ _ _ ↦ BName.eqVal_eq_of_equiv
+  Quotient.lift₂ BName.eqVal fun _ _ _ _ ↦ BName.eqVal_eq_of_eqVal_eq_top
 
 /-- Boolean membership of separated names, descended from Boolean membership of names. -/
 def memVal : SeparatedBName.{v, w} B → SeparatedBName.{v, w} B → B :=
-  Quotient.lift₂ BName.memVal fun _ _ _ _ ↦ BName.memVal_eq_of_equiv
+  Quotient.lift₂ BName.memVal fun _ _ _ _ ↦ BName.memVal_eq_of_eqVal_eq_top
 
 @[simp]
 theorem eqVal_mk_mk (x y : BName.{v, w} B) : eqVal (mk x) (mk y) = BName.eqVal x y :=
