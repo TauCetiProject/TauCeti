@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Card
 import TauCeti.LinearAlgebra.SymplecticGroup
 
