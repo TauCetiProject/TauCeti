@@ -40,6 +40,8 @@ which is how the inequality bounds exponential sums.
   `(‖∑ b n‖ / Y)² ≤ 4 / H + 4 / (H Y) Re (H⁻¹ ∑_{h=1}^{H-1} (H - h) C(h))`, and
   `TauCeti.norm_sum_Ioc_floor_div_sq_le_sum_norm`, its consequence
   `(‖∑ b n‖ / Y)² ≤ 4 / H + 4 / (H Y) ∑_{h=1}^{H-1} ‖C(h)‖`.
+* `TauCeti.sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum`: for `b n = e(f(n))` the correlation
+  `C(r)` is the exponential sum of the difference `f(x + r) - f(x)`.
 * `TauCeti.norm_intervalExpSum_sq_le`: the A-process for the exponential sum
   `S = ∑_{a < n ≤ a + N} e(f(n))`,
   `‖S‖² ≤ (N - 1 + q) (N / q + (2 / q) ∑_{r=1}^{q-1} (1 - r / q) ‖S_r‖)` with `S_r` the
@@ -308,13 +310,13 @@ theorem norm_sum_Ioc_floor_div_sq_le_sum_norm (b : ℤ → 𝕜) (X Y : ℝ) {H 
   gcongr
   linarith [(h.cast_nonneg : (0 : ℝ) ≤ h)]
 
-/-- The correlation of `e(f(n))` with its shift by `r` is the exponential sum of the difference
-`f(x + r) - f(x)`. -/
-private theorem sum_Ioc_expTwoPiI_mul_conj_eq (f : ℝ → ℝ) (a : ℤ) (N r : ℕ) :
-    ∑ n ∈ Ioc a (a + N - r), expTwoPiI (f ((n + r : ℤ) : ℝ)) * conj (expTwoPiI (f n)) =
-      intervalExpSum (fun x ↦ f (x + r) - f x) (a + 1) (a + N - r) := by
-  have hfloor : ⌊(a : ℝ) + N - r⌋ = a + N - r := by
-    exact_mod_cast Int.floor_intCast (R := ℝ) (a + N - r)
+/-- The correlation `∑_{a < n ≤ K - r} e(f(n + r)) conj (e(f(n)))` of `e(f(n))` with its shift by
+`r` is the exponential sum of the difference `f(x + r) - f(x)` over `a < n ≤ K - r`. -/
+theorem sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum (f : ℝ → ℝ) (a K : ℤ) (r : ℕ) :
+    ∑ n ∈ Ioc a (K - r), expTwoPiI (f ((n + r : ℤ) : ℝ)) * conj (expTwoPiI (f n)) =
+      intervalExpSum (fun x ↦ f (x + r) - f x) (a + 1) (K - r) := by
+  have hfloor : ⌊(K : ℝ) - r⌋ = K - r := by
+    exact_mod_cast Int.floor_intCast (R := ℝ) (K - r)
   rw [intervalExpSum_intCast_add_one, hfloor]
   refine sum_congr rfl fun n _ ↦ ?_
   rw [conj_expTwoPiI, ← expTwoPiI_add, ← sub_eq_add_neg, Int.cast_add, Int.cast_natCast]
@@ -330,7 +332,9 @@ theorem norm_intervalExpSum_sq_le (f : ℝ → ℝ) (a : ℤ) (N : ℕ) {q : ℕ
         ‖intervalExpSum (fun x ↦ f (x + r) - f x) (a + 1) (a + N - r)‖) := by
   have hcore := sq_mul_norm_sum_Ioc_sq_le_sum_norm (fun n : ℤ ↦ expTwoPiI (f n)) a N q
   simp only [norm_expTwoPiI, one_pow, sum_const, Int.card_Ioc, add_sub_cancel_left,
-    Int.toNat_natCast, nsmul_eq_mul, mul_one, sum_Ioc_expTwoPiI_mul_conj_eq] at hcore
+    Int.toNat_natCast, nsmul_eq_mul, mul_one, sum_Ioc_expTwoPiI_mul_conj_eq_intervalExpSum]
+    at hcore
+  push_cast at hcore
   have hlhs : intervalExpSum f (a + 1) (a + N) = ∑ n ∈ Ioc a (a + N), expTwoPiI (f n) := by
     rw [intervalExpSum_intCast_add_one, ← Int.cast_natCast, ← Int.cast_add, Int.floor_intCast]
   have hqpos : (0 : ℝ) < q := by exact_mod_cast hq
