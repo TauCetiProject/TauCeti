@@ -61,8 +61,8 @@ and `k₀` its residue field. The bundled data say that `(K, O, k₀)` is a spli
 * `k₀` is generated, as a ring, by the reduction of `complexRoot e'`; since the prime ring of
   `k₀` is its prime field `𝔽_ℓ`, this says `k₀` is generated over `𝔽_ℓ` by that reduction;
 * reduction modulo the maximal ideal of `O` is a bijection from the `e'`-th roots of unity
-  of `O` onto those of `k₀`, multiplicative and compatible with powers, as it is a
-  multiplicative equivalence;
+  of `O` onto those of `k₀`, multiplicative and compatible with powers, as the reduction
+  map `TauCeti.rootsOfUnityResidue` is a monoid homomorphism;
 * `K` splits every subgroup `H ≤ Δ`: every simple representation of `H` over an
   algebraically closed extension `L` of `K` is the scalar extension of an absolutely
   irreducible representation of `H` over `K`.
@@ -86,9 +86,9 @@ structure SplittingModularSystem : Prop where
         (complexField.zetaInteger (Monoid.exponent Δ) ^ ordProj[ℓ] (Monoid.exponent Δ)))} = ⊤
   /-- Reduction modulo the maximal ideal of `O` is a bijection from the `e'`-th roots of
   unity of `O` onto those of the residue field `k₀`. -/
-  rootsEquivResidueField :
-    Nonempty (rootsOfUnity (ordCompl[ℓ] (Monoid.exponent Δ)) O ≃*
-      rootsOfUnity (ordCompl[ℓ] (Monoid.exponent Δ)) (ResidueField O))
+  rootsOfUnityResidue_bijective :
+    Function.Bijective
+      (TauCeti.rootsOfUnityResidue (R := O) (ordCompl[ℓ] (Monoid.exponent Δ)))
   /-- The completion `K` splits every subgroup of `Δ`. -/
   splits_subgroup : ∀ (H : Subgroup Δ) {L : Type} [Field L] [IsAlgClosed L]
     [Algebra (v.adicCompletion (complexField (Monoid.exponent Δ))) L]
@@ -116,7 +116,7 @@ theorem splittingModularSystem
       have := v.charP_residueField_adicCompletionIntegers (K := F) ℓ hℓ
       simp only [map_natCast, Ne, CharP.cast_eq_zero_iff (ResidueField O) ℓ]
       exact Nat.not_dvd_ordCompl Fact.out (NeZero.ne _)
-    exact ⟨rootsOfUnityEquivResidueField hunit⟩
+    exact rootsOfUnityResidue_bijective hunit
   · intro H L _ _ _ W _
     exact exists_simple_nonempty_iso_baseChange_adicCompletion_subgroup v (dvd_refl _) H W
 
