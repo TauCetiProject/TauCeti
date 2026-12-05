@@ -13,9 +13,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 # Block determinant characters and restriction to scalar matrices
 
 An additive character of a multiplicative group `G` is written `Additive G →+ E`.
-For the Levi group `GL a K × GL b K`, `blockDetCharacters` sends a pair `(χ, ψ)` of additive
+For the Levi group `GL m K × GL n K`, `blockDetCharacters` sends a pair `(χ, ψ)` of additive
 characters of `Kˣ` to `(g, h) ↦ χ (det g) + ψ (det h)`. On diagonal matrices its coefficients
-are constant on each block. Restricting to the two scalar factors gives `(a • χ, b • ψ)`.
+are constant on each block. Restricting to the two scalar factors gives
+`(Fintype.card m • χ, Fintype.card n • ψ)`.
 
 Over a division ring of coefficients in which both block sizes are nonzero,
 `blockDetCenterEquiv` identifies the image of the block determinant construction with pairs
@@ -43,45 +44,47 @@ open Matrix.GeneralLinearGroup
 
 section Semiring
 
-variable (K E : Type*) [Semiring K] [Semiring E] (a b : ℕ)
+variable (K E : Type*) [Semiring K] [Semiring E] (m n : Type*)
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- Restrict an additive character of a two-block Levi to its two scalar factors. -/
 def blockScalarRestriction :
-    (Additive (GL (Fin a) K × GL (Fin b) K) →+ E) →ₗ[E]
+    (Additive (GL m K × GL n K) →+ E) →ₗ[E]
       ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) where
   toFun χ :=
-    (χ.comp ((MonoidHom.inl _ _).comp (scalar (Fin a))).toAdditive,
-      χ.comp ((MonoidHom.inr _ _).comp (scalar (Fin b))).toAdditive)
+    (χ.comp ((MonoidHom.inl _ _).comp (scalar m)).toAdditive,
+      χ.comp ((MonoidHom.inr _ _).comp (scalar n)).toAdditive)
   map_add' χ ψ := by ext <;> rfl
   map_smul' c χ := by ext <;> rfl
 
 /-- The first restricted character evaluates on a scalar matrix in the first block. -/
 @[simp] theorem blockScalarRestriction_fst_apply
-    (χ : Additive (GL (Fin a) K × GL (Fin b) K) →+ E) (x : Kˣ) :
-    (blockScalarRestriction K E a b χ).1 (Additive.ofMul x) =
-      χ (Additive.ofMul (scalar (Fin a) x, 1)) :=
+    (χ : Additive (GL m K × GL n K) →+ E) (x : Kˣ) :
+    (blockScalarRestriction K E m n χ).1 (Additive.ofMul x) =
+      χ (Additive.ofMul (scalar m x, 1)) :=
   (rfl)
 
 /-- The second restricted character evaluates on a scalar matrix in the second block. -/
 @[simp] theorem blockScalarRestriction_snd_apply
-    (χ : Additive (GL (Fin a) K × GL (Fin b) K) →+ E) (x : Kˣ) :
-    (blockScalarRestriction K E a b χ).2 (Additive.ofMul x) =
-      χ (Additive.ofMul (1, scalar (Fin b) x)) :=
+    (χ : Additive (GL m K × GL n K) →+ E) (x : Kˣ) :
+    (blockScalarRestriction K E m n χ).2 (Additive.ofMul x) =
+      χ (Additive.ofMul (1, scalar n x)) :=
   (rfl)
 
 end Semiring
 
 section CommRing
 
-variable (K E : Type*) [CommRing K] [Semiring E] (a b : ℕ)
+variable (K E : Type*) [CommRing K] [Semiring E] (m n : Type*)
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- Pull back a pair of additive characters along the two block determinants. -/
 def blockDetCharacters :
     ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) →ₗ[E]
-      (Additive (GL (Fin a) K × GL (Fin b) K) →+ E) where
+      (Additive (GL m K × GL n K) →+ E) where
   toFun χ :=
-    (χ.1.comp ((det : GL (Fin a) K →* Kˣ).comp (MonoidHom.fst _ _)).toAdditive) +
-    (χ.2.comp ((det : GL (Fin b) K →* Kˣ).comp (MonoidHom.snd _ _)).toAdditive)
+    (χ.1.comp ((det : GL m K →* Kˣ).comp (MonoidHom.fst _ _)).toAdditive) +
+    (χ.2.comp ((det : GL n K →* Kˣ).comp (MonoidHom.snd _ _)).toAdditive)
   map_add' χ ψ := by
     ext x
     exact add_add_add_comm _ _ _ _
@@ -93,41 +96,41 @@ def blockDetCharacters :
 
 /-- The block determinant character evaluated on a pair of invertible matrices. -/
 @[simp] theorem blockDetCharacters_apply (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E))
-    (g : GL (Fin a) K) (h : GL (Fin b) K) :
-    blockDetCharacters K E a b χ (Additive.ofMul (g, h)) =
+    (g : GL m K) (h : GL n K) :
+    blockDetCharacters K E m n χ (Additive.ofMul (g, h)) =
       χ.1 (Additive.ofMul (det g)) + χ.2 (Additive.ofMul (det h)) :=
   (rfl)
 
 /-- Restriction of block determinant characters multiplies the parameters by the block sizes. -/
 @[simp] theorem blockScalarRestriction_blockDetCharacters
     (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E)) :
-    blockScalarRestriction K E a b (blockDetCharacters K E a b χ) =
-      (a • χ.1, b • χ.2) := by
+    blockScalarRestriction K E m n (blockDetCharacters K E m n χ) =
+      (Fintype.card m • χ.1, Fintype.card n • χ.2) := by
   ext x <;> simp
 
 /-- On the diagonal torus a block determinant character is the sum of its character on
 all entries of the first block and its other character on all entries of the second block. -/
 theorem blockDetCharacters_apply_diagGL
     (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E))
-    (x : Fin a → Kˣ) (y : Fin b → Kˣ) :
-    blockDetCharacters K E a b χ (Additive.ofMul (diagGL x, diagGL y)) =
+    (x : m → Kˣ) (y : n → Kˣ) :
+    blockDetCharacters K E m n χ (Additive.ofMul (diagGL x, diagGL y)) =
       (∑ i, χ.1 (Additive.ofMul (x i))) + ∑ i, χ.2 (Additive.ofMul (y i)) := by
   simp [ofMul_prod, map_sum]
 
 /-- For nonempty blocks, the pair of determinant parameters is uniquely determined by
 its Levi character. This needs no characteristic restriction on the coefficients. -/
-theorem blockDetCharacters_injective [NeZero a] [NeZero b] :
-    Function.Injective (blockDetCharacters K E a b) := by
+theorem blockDetCharacters_injective [Nonempty m] [Nonempty n] :
+    Function.Injective (blockDetCharacters K E m n) := by
   intro χ ψ h
   apply Prod.ext
   · apply AddMonoidHom.ext
     intro x
-    obtain ⟨g, hg⟩ := (det_surjective (n := Fin a) (R := K)) x.toMul
+    obtain ⟨g, hg⟩ := (det_surjective (n := m) (R := K)) x.toMul
     have hx := congrArg (fun f => f (Additive.ofMul (g, 1))) h
     simpa [hg] using hx
   · apply AddMonoidHom.ext
     intro x
-    obtain ⟨g, hg⟩ := (det_surjective (n := Fin b) (R := K)) x.toMul
+    obtain ⟨g, hg⟩ := (det_surjective (n := n) (R := K)) x.toMul
     have hx := congrArg (fun f => f (Additive.ofMul (1, g))) h
     simpa [hg] using hx
 
@@ -135,18 +138,20 @@ end CommRing
 
 section DivisionRing
 
-variable (K E : Type*) [CommRing K] [DivisionRing E] (a b : ℕ)
-variable (ha : (a : E) ≠ 0) (hb : (b : E) ≠ 0)
+variable (K E : Type*) [CommRing K] [DivisionRing E] (m n : Type*)
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+variable (ha : (Fintype.card m : E) ≠ 0) (hb : (Fintype.card n : E) ≠ 0)
 
 include ha hb
 
 /-- Restricting a block determinant character to the scalar factors is a linear equivalence.
 The inverse divides the prescribed scalar characters by the respective block sizes. -/
 noncomputable def blockDetCenterEquiv :
-    LinearMap.range (blockDetCharacters K E a b) ≃ₗ[E]
+    LinearMap.range (blockDetCharacters K E m n) ≃ₗ[E]
       ((Additive Kˣ →+ E) × (Additive Kˣ →+ E)) where
-  toFun f := blockScalarRestriction K E a b f
-  invFun χ := ⟨blockDetCharacters K E a b ((a : E)⁻¹ • χ.1, (b : E)⁻¹ • χ.2),
+  toFun f := blockScalarRestriction K E m n f
+  invFun χ := ⟨blockDetCharacters K E m n
+    ((Fintype.card m : E)⁻¹ • χ.1, (Fintype.card n : E)⁻¹ • χ.2),
     LinearMap.mem_range_self _ _⟩
   left_inv f := by
     obtain ⟨χ, hχ⟩ := f.property
@@ -161,15 +166,15 @@ noncomputable def blockDetCenterEquiv :
 
 /-- The equivalence is restriction to the two scalar factors. -/
 @[simp] theorem blockDetCenterEquiv_apply
-    (f : LinearMap.range (blockDetCharacters K E a b)) :
-    blockDetCenterEquiv K E a b ha hb f = blockScalarRestriction K E a b f :=
+    (f : LinearMap.range (blockDetCharacters K E m n)) :
+    blockDetCenterEquiv K E m n ha hb f = blockScalarRestriction K E m n f :=
   (rfl)
 
 /-- The inverse equivalence is the determinant character with normalized parameters. -/
 @[simp] theorem coe_blockDetCenterEquiv_symm_apply
     (χ : (Additive Kˣ →+ E) × (Additive Kˣ →+ E)) :
-    ↑((blockDetCenterEquiv K E a b ha hb).symm χ) =
-      blockDetCharacters K E a b ((a : E)⁻¹ • χ.1, (b : E)⁻¹ • χ.2) :=
+    ↑((blockDetCenterEquiv K E m n ha hb).symm χ) =
+      blockDetCharacters K E m n ((Fintype.card m : E)⁻¹ • χ.1, (Fintype.card n : E)⁻¹ • χ.2) :=
   (rfl)
 
 end DivisionRing
