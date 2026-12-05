@@ -13,10 +13,11 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix
 # Extending unitary blocks into an indefinite unitary group
 
 Extending a unitary matrix `u` on a constant-sign coordinate block `σ(X)` by the identity on the
-remaining coordinates embeds the unitary group on `X` into the maximal compact subgroup of the
-indefinite unitary group preserving `J = Matrix.diagonal (fun i ↦ (ε i : R))`. This allows one to
-correct a nearly unitary positive-signature principal submatrix by a compact factor without
-leaving the indefinite unitary group.
+remaining coordinates gives a matrix preserving the diagonal sign form
+`J = Matrix.diagonal (fun i ↦ (ε i : R))`, so it lies in the group of matrices preserving `J`.
+Here `u` need only satisfy `uᴴ * u = 1`, and the common sign `c` on `σ(X)` may be either `1` or
+`-1`. This allows one to modify the block `σ(X)` of a matrix preserving `J` by such a factor
+without leaving that group.
 
 Concretely, for any injective coordinate map `σ : X → n`, any diagonal sign form
 `J = Matrix.diagonal (fun i ↦ (ε i : R))` over a star ring `R` whose sign `ε (σ x) = c` is
