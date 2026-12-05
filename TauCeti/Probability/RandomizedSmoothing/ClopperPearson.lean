@@ -252,15 +252,12 @@ theorem cpLower_lt_one (hα : α < 1) (hkN : k ≤ N) : cpLower α N k < 1 := by
 bound computed from `K ∼ Bin(N, p)` exceeds `p` with probability at most `α`. -/
 theorem binomial_real_lt_cpLower_le (hα : 0 ≤ α) (N : ℕ) (p : I) :
     Bin(N, p).real {k | (p : ℝ) < cpLower α N k} ≤ α := by
-  classical
-  rcases {k | (p : ℝ) < cpLower α N k}.eq_empty_or_nonempty with he | hne
+  -- the event is an upper set, so it is empty or the upper set above some `k₀`
+  rcases (isUpperSet_setOfPred.2 fun _ _ h hp => hp.trans_le (monotone_cpLower α N h) :
+    IsUpperSet {k | (p : ℝ) < cpLower α N k}).eq_empty_or_Ici with he | ⟨k₀, hk₀⟩
   · rwa [he, measureReal_empty]
-  -- the event is the upper set above its least element `k₀`
-  have hS : {k | (p : ℝ) < cpLower α N k} = {k | Nat.find hne ≤ k} :=
-    ext fun _ => ⟨fun hm => Nat.find_min' hne hm,
-      fun hm => (Nat.find_spec hne).trans_le (monotone_cpLower α N hm)⟩
-  rw [hS, ← tail_def]
-  exact tail_le_of_lt_cpLower (Nat.find_spec hne)
+  rw [hk₀, ← Ici_def, ← tail_def]
+  exact tail_le_of_lt_cpLower (hk₀ ▸ mem_Ici.2 le_rfl : k₀ ∈ {k | (p : ℝ) < cpLower α N k})
 
 /-- The Clopper–Pearson confidence set `{p | cpLower α N k ≤ p}` has coverage `1 - α`. -/
 theorem hasConfidenceCoverage_cpLower (hα : 0 ≤ α) (N : ℕ) :
