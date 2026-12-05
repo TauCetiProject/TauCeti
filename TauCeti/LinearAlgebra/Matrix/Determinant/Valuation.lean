@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 
@@ -171,15 +172,9 @@ theorem padicValRat_det_eq_sum_diag {M : Matrix n n ℚ} (hdiag : ∀ j, M j j �
     (hlt : ∀ i j, j < i → M i j ≠ 0 → padicValRat p (M j j) < padicValRat p (M i j)) :
     padicValRat p M.det = ∑ j, padicValRat p (M j j) := by
   have hv := padicValuation_det_eq_prod_diag hdiag hle hlt
-  have hprod (s : Finset n) : ∏ j ∈ s, Rat.padicValuation p (M j j) =
-      WithZero.exp (-∑ j ∈ s, padicValRat p (M j j)) := by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih =>
-      rw [prod_cons, sum_cons, ih, Rat.padicValuation_of_ne_zero (hdiag a), neg_add,
-        WithZero.exp_add]
-  rwa [Rat.padicValuation_of_ne_zero (det_ne_zero_of_padicValRat hdiag hle hlt), hprod,
-    WithZero.exp_inj, neg_inj] at hv
+  simp only [Rat.padicValuation_of_ne_zero (det_ne_zero_of_padicValRat hdiag hle hlt),
+    Rat.padicValuation_of_ne_zero (hdiag _), ← WithZero.exp_sum] at hv
+  rwa [WithZero.exp_inj, sum_neg_distrib, neg_inj] at hv
 
 end Padic
 
