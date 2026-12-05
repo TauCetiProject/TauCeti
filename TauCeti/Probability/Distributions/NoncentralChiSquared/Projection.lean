@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Projection
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
 
 /-!
 # Noncentral chi-squared laws of projections of a shifted standard Gaussian
@@ -73,7 +74,7 @@ theorem map_norm_sq_add_stdGaussian (v : E) :
   let f := (stdOrthonormalBasis ℝ E).repr
   have hmv : multivariateGaussian (f v) (1 : Matrix (Fin (finrank ℝ E)) _ ℝ) =
       (stdGaussian (EuclideanSpace ℝ (Fin (finrank ℝ E)))).map (fun y ↦ f v + y) := by
-    simp [multivariateGaussian]
+    simpa using EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian (f v) 1
   have hcomp : (fun x : E ↦ ‖v + x‖ ^ 2) = (fun y ↦ ‖y‖ ^ 2) ∘ (fun y ↦ f v + y) ∘ f := by
     funext x
     simp [← map_add]
