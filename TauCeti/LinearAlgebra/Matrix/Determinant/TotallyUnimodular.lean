@@ -236,9 +236,12 @@ theorem IsTotallyUnimodular.signType_mul {A : Matrix m n R} (hA : A.IsTotallyUni
   intro k f g hf hg
   obtain ⟨t, ht⟩ := hA k f g hf hg
   refine ⟨(∏ i, s (f i)) * t, ?_⟩
-  rw [show (of fun i j ↦ (s i : R) * A i j).submatrix f g =
-      of fun i j ↦ (s (f i) : R) * A.submatrix f g i j by ext; simp, det_mul_column, ← ht,
-    SignType.coe_mul]
+  -- the minor is the minor of `A` with its rows scaled, the shape `det_mul_column` expects
+  have hsub : (of fun i j ↦ (s i : R) * A i j).submatrix f g =
+      of fun i j ↦ (s (f i) : R) * A.submatrix f g i j := by
+    ext
+    simp
+  rw [hsub, det_mul_column, ← ht, SignType.coe_mul]
   congr 1
   exact map_prod (SignType.castHom : SignType →*₀ R) _ _
 

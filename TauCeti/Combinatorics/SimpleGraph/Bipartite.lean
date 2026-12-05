@@ -284,16 +284,21 @@ private theorem exists_odd_cycleGraph_isContained {G : SimpleGraph V} (k : ℕ) 
         (fun i ↦ if i ≤ a then f i else f (i + (b - a))) (fun i hi ↦ ?_) ?_
       · split_ifs with h₁ h₂ h₂
         · exact hf i (by omega)
-        · rw [show i = a by omega, he, show a + 1 + (b - a) = b + 1 by omega]
+        · -- the step from position `a` jumps to position `b + 1`
+          have hia : i = a := by omega
+          have hjump : a + 1 + (b - a) = b + 1 := by omega
+          rw [hia, he, hjump]
           exact hf b hbk
         · omega
-        · rw [show i + 1 + (b - a) = i + (b - a) + 1 by omega]
+        · rw [Nat.add_right_comm i 1 (b - a)]
           exact hf _ (by omega)
-      · simp only [show ¬k - (b - a) ≤ a by omega, Nat.zero_le, ↓reduceIte,
-          show k - (b - a) + (b - a) = k by omega, hfk]
+      · have hlast : ¬k - (b - a) ≤ a := by omega
+        have hend : k - (b - a) + (b - a) = k := by omega
+        simp only [hlast, Nat.zero_le, ↓reduceIte, hend, hfk]
     · -- the closed sequence from position `a` to position `b` has odd length
       refine ih (b - a) (by omega) hodd (fun i ↦ f (a + i)) (fun i hi ↦ hf (a + i) (by omega)) ?_
-      simp only [add_zero, show a + (b - a) = b by omega, he]
+      have hend : a + (b - a) = b := by omega
+      simp only [add_zero, hend, he]
   · push Not at hrep
     have hk₁ : k ≠ 1 := by
       rintro rfl
