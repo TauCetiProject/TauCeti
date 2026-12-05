@@ -47,6 +47,9 @@ over the Bessel subgroup of `G₁` are written in coordinates.
 
 ## Main results
 
+* `TauCeti.besselOmegaOfFreeCoords_besselFreeEntries`,
+  `TauCeti.besselMuOfFreeCoords_besselFreeEntries`: the coordinates `(ω, μ)` of an element of `U⁰`
+  are given by its free entries.
 * `TauCeti.injective_besselFreeEntries`: the free entries are injective on `U⁰`.
 * `TauCeti.measurePreserving_besselFreeEntries_besselU0Volume`: the free entries carry `μ⁰` to
   Lebesgue measure.
@@ -148,7 +151,20 @@ theorem continuous_besselOmegaOfFreeCoords :
   ext i a
   simp [besselOmegaOfFreeCoords, besselFreeEntries_def, besselEichler_def]
 
+/-- The point of free coordinates `0` has `ω = 0`. -/
+@[simp] theorem besselOmegaOfFreeCoords_zero :
+    besselOmegaOfFreeCoords (0 : BesselFreeCoords ϱ κ) = 0 := by
+  ext i a
+  simp
+
 variable [Fintype κ]
+
+/-- Lebesgue measure on the free coordinates is an additive Haar measure. -/
+instance : (volume : Measure (BesselFreeCoords ϱ κ)).IsAddHaarMeasure :=
+  have : (volume : Measure (Fin ϱ → κ → ℂ)).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
+  have : (volume : Measure (({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ))).IsAddHaarMeasure
+    := Measure.prod.instIsAddHaarMeasure _ _
+  Measure.prod.instIsAddHaarMeasure _ _
 
 /-- The `e`-coordinates `μ` of the element of `U⁰` with free coordinates `c`: `μ_{ab} = -c (a, b)`
 above the diagonal, and below the diagonal and on its real part the values forced by
@@ -177,6 +193,12 @@ theorem continuous_besselMuOfFreeCoords :
   refine continuous_matrix fun a b ↦ ?_
   simp only [besselMuOfFreeCoords, of_apply]
   split_ifs <;> fun_prop
+
+/-- The point of free coordinates `0` has `μ = 0`. -/
+@[simp] theorem besselMuOfFreeCoords_zero :
+    besselMuOfFreeCoords (0 : BesselFreeCoords ϱ κ) = 0 := by
+  ext a b
+  simp [besselMuOfFreeCoords_apply]
 
 /-- The coordinates `(ω, μ)` attached to free coordinates satisfy `μ + μᴴ = ωᴴ ω`. -/
 theorem besselMuOfFreeCoords_add_conjTranspose (c : BesselFreeCoords ϱ κ) :
@@ -299,6 +321,29 @@ Eichler matrix of `(TauCeti.besselOmegaOfFreeCoords c, TauCeti.besselMuOfFreeCoo
   rw [← Homeomorph.coe_symm_toEquiv]
   simp only [besselU0FreeEntriesHomeomorph, Equiv.symm_trans_apply, Equiv.symm_symm,
     besselU0EquivEichlerParams_symm_apply, coe_besselFreeCoordsEquivEichlerParams_apply]
+
+/-- The coordinate `ω(u)` of `u ∈ U⁰` is given by its free entries, for the split form of
+`diag(1_κ, -N)` with `N ≠ 0`. -/
+@[simp] theorem besselOmegaOfFreeCoords_besselFreeEntries {N : ℂ} (hN : N ≠ 0)
+    (u : besselU0 ϱ (middleGram (κ := κ) N)) :
+    besselOmegaOfFreeCoords (besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
+      besselOmega ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+  (congrArg (besselOmegaOfFreeCoords ∘ besselFreeEntries)
+    (besselEichler_besselOmega_besselMu (mul_right_injective₀ hN) u.property)).symm.trans
+    (besselOmegaOfFreeCoords_besselFreeEntries_besselEichler _ _)
+
+/-- The coordinate `μ(u)` of `u ∈ U⁰` is given by its free entries, for the split form of
+`diag(1_κ, -N)` with `N ≠ 0`. -/
+@[simp] theorem besselMuOfFreeCoords_besselFreeEntries {N : ℂ} (hN : N ≠ 0)
+    (u : besselU0 ϱ (middleGram (κ := κ) N)) :
+    besselMuOfFreeCoords (besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
+      besselMu ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+  (congrArg (besselMuOfFreeCoords ∘ besselFreeEntries)
+    (besselEichler_besselOmega_besselMu (mul_right_injective₀ hN) u.property)).symm.trans
+    (besselMuOfFreeCoords_besselFreeEntries_besselEichler
+      (besselMu_add_conjTranspose ((mem_besselU0 ϱ _).mp u.property).2))
 
 /-- **The free entries are injective on `U⁰`**, for the split form of `diag(1_κ, -N)` with
 `N ≠ 0`. -/
