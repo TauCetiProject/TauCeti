@@ -326,10 +326,9 @@ private theorem descendPow_hasWeakConjWirtingerDerivOn
   -- continuity: the branch `u_a` descends along the quotient map `ζ ↦ ζᵈ`
   have hvc :
       ContinuousOn (descendPow (n / Function.minimalPeriod σ a) (u a)) (ball 0 (ρ ^ n)) := by
-    have := continuousOn_descendPow isOpen_ball (huc a) fun ζ hζ ↦
-      apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hn hσ hinj a hζ
-    rw [image_pow_ball hρ.le] at this
-    exact this.mono (ball_subset_ball (pow_le_pow_of_le_one hρ.le hρ1 (Nat.div_le_self n _)))
+    exact (continuousOn_descendPow isOpen_ball (huc a) fun ζ hζ ↦
+      apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hn hσ hinj a hζ).mono
+      (ball_subset_image_pow_ball hρ.le hρ1 (Nat.div_le_self n (Function.minimalPeriod σ a)))
   -- each value of the descended branch is a root
   have hmem : ∀ t ∈ ball (0 : ℂ) (ρ ^ n), descendPow (n / Function.minimalPeriod σ a) (u a) t ∈
       R (x + t ^ Function.minimalPeriod σ a) := fun t ht ↦ by
@@ -377,11 +376,8 @@ private theorem exists_perm_root_branches (hr : 0 < r)
     rw [hroots ζ hζ] at hnd
     exact Multiset.inj_on_of_nodup_map hnd i (mem_univ_val i) j (mem_univ_val j) hij
   have hc := Complex.isPrimitiveRoot_exp n hn
-  -- the `n`-th power of `c ζ` is that of `ζ`, so rotation by `c` does not change the roots
-  obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq hρ (hc.norm'_eq_one hn) huc hinj
-    fun ζ hζ ↦ by
-      rw [← hroots ζ hζ, ← hroots _ (by simpa [hc.norm'_eq_one hn] using hζ), mul_pow,
-        hc.pow_eq_one, one_mul]
+  obtain ⟨σ, hσ⟩ :=
+    exists_perm_pow_apply_eq_of_map_eq_pow (g := fun y ↦ R (x + y)) hρ hc hn huc hinj hroots
   exact ⟨ρ, hρ, hρ1, min_le_right _ _, _, hc, u, σ, huc, hroots, hinj, hσ⟩
 
 /-- **Normalization of the root multigraph across a collision, with branch multiplicities.** Let
@@ -446,39 +442,17 @@ theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
       ((pow_le_of_le_one hρ.le hρ1 hn).trans hρr))
   have hbr (a : Fin m) := descendPow_hasWeakConjWirtingerDerivOn hb hR hsimple hν hμ heq hρ hρ1
     hρr hc hn huc hroots hσ hinj a
-  refine ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
+  obtain ⟨hk0, hsum, hcov, hball, -, hinjOn, hdisj⟩ :=
+    eq_sum_map_nthRoots_descendPow (g := fun y ↦ R (x + y)) hρ hρ1 hc hn hσ hinj hroots hδ
+      (half_le_self (by positivity))
+  exact ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
     fun q ↦ Function.minimalPeriod σ q.out,
     fun q ↦ descendPow (n / Function.minimalPeriod σ q.out) (u q.out),
-    δ ^ (m + 1), by positivity, δ, hδ, fun q ↦ (hper q.out).2.1, ?_,
-    fun s hs ↦ ?_, fun q s hs t ht ↦ ?_, fun q ↦ ?_,
-    fun q q' hqq' t ht t' ht' ht0 ↦ ?_,
+    δ ^ (m + 1), by positivity, δ, hδ, hk0, hsum, hcov, hball, hinjOn, hdisj,
     fun q t ht ↦ by
-      simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero (hper q.out).2.1.ne' (hδr q.out) ht,
+      simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero (hk0 q).ne' (hδr q.out) ht,
     fun q ↦ (hbr q.out).1.mono hδρ,
     fun q t ht ↦ (hbr q.out).2.1 t (hδρ ht), fun q ↦ (hbr q.out).2.2⟩
-  · -- the multiplicities are the lengths of the cycles of `σ`, which partition the `m` labels
-    simpa using σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
-  · -- each `s` near `0` is `ζⁿ` for some `ζ ∈ ball 0 ρ`
-    have hs' : s ∈ (· ^ n) '' ball (0 : ℂ) ρ := by
-      have : NeZero n := ⟨hn⟩
-      rw [image_pow_ball hρ.le]
-      refine ball_subset_ball ?_ hs
-      exact (pow_le_of_le_one hδ.le hδ1 (Nat.succ_ne_zero m)).trans (half_le_self (by positivity))
-    obtain ⟨ζ, hζ, rfl⟩ := hs'
-    rw [hroots ζ hζ]
-    exact map_univ_eq_sum_map_nthRoots_descendPow hρ hc hn hσ hinj hζ
-  · -- a `k`-th root of `s ∈ ball 0 δ^(m + 1)`, `k ≤ m`, lies in `ball 0 δ`
-    have hk0 := (hper q.out).2.1
-    rw [mem_nthRoots hk0] at ht
-    rw [mem_ball_zero_iff] at hs ⊢
-    rw [← ht, norm_pow] at hs
-    exact (pow_lt_pow_iff_left₀ (norm_nonneg t) hδ.le hk0.ne').1
-      (hs.trans_le (pow_le_pow_of_le_one hδ.le hδ1
-        (Function.minimalPeriod_le_card.trans_eq (Fintype.card_fin m) |>.trans m.le_succ)))
-  · -- injectivity of a single branch, and disjointness of distinct branches off the centre
-    exact (injOn_pow_descendPow hρ hρ1 hc hn hσ hinj q.out).mono hδρ
-  · exact pow_descendPow_ne_of_not_sameCycle hρ hρ1 hc hn hσ hinj
-      (fun h ↦ hqq' (Quotient.out_equiv_out.1 h.symm)) (hδρ ht) (hδρ ht') ht0
 
 end Orbits
 

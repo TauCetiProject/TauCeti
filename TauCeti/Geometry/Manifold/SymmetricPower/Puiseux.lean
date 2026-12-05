@@ -41,11 +41,12 @@ coordinates are analytic there (`TauCeti.analyticAt_symChartAt_of_mdifferentiabl
 
 **Normalization.** These discs overlap: the rotation `τ ↦ c τ` by `c = e^(2πi/N)` fixes
 `w + τ ^ N`, so it permutes the maps, `σ_(π k) τ = σ_k (c τ)` for a permutation `π` of the labels
-(`TauCeti.exists_perm_pow_apply_eq_of_map_eq`). A cycle of `π` of length `k` gives one branch of
-the normalization of the pulled-back universal divisor at `w`: its maps are invariant under the
-`(N / k)`-th roots of unity, so they descend through `τ ↦ τ ^ (N / k)` to one holomorphic map `v`
-on a disc (`TauCeti.mdifferentiableOn_descendPow`), and `τ ↦ (w + τ ^ k, v τ)` is injective. The
-branches of distinct cycles meet only over `w`, and the ramification orders `k` sum to `n`
+(`TauCeti.exists_perm_pow_apply_eq_of_map_eq_pow`). A cycle of `π` of length `k` gives one
+branch of the normalization of the pulled-back universal divisor at `w`: its maps are invariant
+under the `(N / k)`-th roots of unity, so they descend through `τ ↦ τ ^ (N / k)` to one
+holomorphic map `v` on a disc (`TauCeti.mdifferentiableOn_descendPow`), and
+`τ ↦ (w + τ ^ k, v τ)` is injective. The branches of distinct cycles meet only over `w`, and the
+ramification orders `k` sum to `n`
 (`TauCeti.exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots`). So near `w` the normalization
 of the incidence correspondence is a disjoint union of discs, mapped to it by these branches.
 This normalization is the inverse construction in Lipshitz's identification of holomorphic disks
@@ -214,12 +215,9 @@ private theorem exists_perm_mdifferentiableOn_branches {w : ℂ} (hf : Continuou
     rw [← (hu ζ (hρr hζ)).1, Sym.coe_ofFn, Fin.univ_val_map]
   have hinj (ζ : ℂ) (hζ : ζ ∈ ball (0 : ℂ) ρ) (hζ0 : ζ ≠ 0) : Injective fun i => u i ζ :=
     (hu ζ (hρr hζ)).2 hζ0
-  -- the `N`-th power of `c ζ` is that of `ζ`, so rotation by `c` does not change `f (w + ζ ^ N)`
   have hc := Complex.isPrimitiveRoot_exp N hN
-  have hcn : ‖Complex.exp (2 * Real.pi * Complex.I / N)‖ = 1 := hc.norm'_eq_one hN
-  obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq hρ hcn
-    (fun i => (hud i).continuousOn.mono hρr) hinj fun ζ hζ => by
-      rw [← hroots ζ hζ, ← hroots _ (by simpa [hcn] using hζ), mul_pow, hc.pow_eq_one, one_mul]
+  obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq_pow (g := fun s => (f (w + s) : Multiset α))
+    hρ hc hN (fun i => (hud i).continuousOn.mono hρr) hinj hroots
   exact ⟨ρ, hρ, min_le_right _ _, _, hc, u, σ, fun i => (hud i).mono hρr, hroots, hinj, hσ⟩
 
 /-- **Local normalization of the incidence correspondence across the diagonal.** Let `f` be a
@@ -255,50 +253,23 @@ theorem exists_mdifferentiableOn_coe_add_eq_sum_map_nthRoots {w : ℂ} (hf : Con
   classical
   set N := n.factorial
   have hN : N ≠ 0 := n.factorial_ne_zero
-  have : NeZero N := ⟨hN⟩
   obtain ⟨ρ, hρ, hρ1, c, hc, u, σ, hud, hroots, hinj, hσ⟩ :=
     exists_perm_mdifferentiableOn_branches hf ha hnd
   -- the branches of the normalization are the descents of the `u i` along the cycles of `σ`
-  have hper (i : Fin n) := minimalPeriod_dvd_and_pos_and_div_ne_zero hρ hc hN hσ hinj i
-  have (i : Fin n) : NeZero (N / minimalPeriod σ i) := ⟨(hper i).2.2⟩
-  set δ := ρ ^ N
-  have hδ : 0 < δ := by positivity
-  have hδ1 : δ ≤ 1 := pow_le_one₀ hρ.le hρ1
+  have (i : Fin n) : NeZero (N / minimalPeriod σ i) :=
+    ⟨(minimalPeriod_dvd_and_pos_and_div_ne_zero hρ hc hN hσ hinj i).2.2⟩
+  have hδ : 0 < ρ ^ N := by positivity
+  obtain ⟨hk0, hsum, hcov, hball, hmem, hinjOn, hdisj⟩ :=
+    eq_sum_map_nthRoots_descendPow (g := fun s => (f (w + s) : Multiset α)) hρ hρ1 hc hN hσ hinj
+      hroots hδ le_rfl
   refine ⟨Quotient (Equiv.Perm.SameCycle.setoid σ), inferInstance,
     fun q => minimalPeriod σ q.out, fun q => descendPow (N / minimalPeriod σ q.out) (u q.out),
-    δ ^ (n + 1), by positivity, δ, hδ, fun q => (hper q.out).2.1, ?_, fun s hs => ?_,
-    fun q s hs τ hτ => ?_, fun q => ?_, fun q τ hτ => ?_, fun q => ?_,
-    fun q q' hqq' τ hτ τ' hτ' hτ0 => ?_⟩
-  · -- the ramification orders are the lengths of the cycles of `σ`, which partition the labels
-    simpa using σ.sum_quotient_sameCycle_sum_range fun _ => (1 : ℕ)
-  · -- each `s` near `0` is `ζ ^ N` for some `ζ ∈ ball 0 ρ`
-    have hs' : s ∈ (· ^ N) '' ball (0 : ℂ) ρ := by
-      rw [image_pow_ball hρ.le]
-      exact ball_subset_ball (pow_le_of_le_one hδ.le hδ1 (Nat.succ_ne_zero n)) hs
-    obtain ⟨ζ, hζ, rfl⟩ := hs'
-    rw [hroots ζ hζ]
-    exact map_univ_eq_sum_map_nthRoots_descendPow hρ hc hN hσ hinj hζ
-  · -- a `k`-th root of `s ∈ ball 0 δ ^ (n + 1)`, `k ≤ n`, lies in `ball 0 δ`
-    have hk0 := (hper q.out).2.1
-    rw [mem_nthRoots hk0] at hτ
-    rw [mem_ball_zero_iff] at hs ⊢
-    rw [← hτ, norm_pow] at hs
-    exact (pow_lt_pow_iff_left₀ (norm_nonneg τ) hδ.le hk0.ne').1
-      (hs.trans_le (pow_le_pow_of_le_one hδ.le hδ1
-        (minimalPeriod_le_card.trans_eq (Fintype.card_fin n) |>.trans n.le_succ)))
-  · -- the descent of a holomorphic invariant branch is holomorphic
-    have h := mdifferentiableOn_descendPow isOpen_ball (hud q.out)
-      fun ζ hζ ξ => apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hN hσ hinj q.out hζ ξ
-    rw [image_pow_ball hρ.le] at h
-    exact h.mono (ball_subset_ball (pow_le_pow_of_le_one hρ.le hρ1 (Nat.div_le_self N _)))
-  · obtain ⟨ζ, hζ, -, hτk, hvζ⟩ := exists_pow_eq_and_descendPow_eq hρ hρ1 hc hN hσ hinj q.out hτ
-    dsimp only
-    rw [hvζ, hτk, ← Sym.mem_coe, hroots ζ hζ]
-    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val _)
-  · -- injectivity of a single branch, and disjointness of distinct branches off the centre
-    exact injOn_pow_descendPow hρ hρ1 hc hN hσ hinj q.out
-  · exact pow_descendPow_ne_of_not_sameCycle hρ hρ1 hc hN hσ hinj
-      (fun h => hqq' (Quotient.out_equiv_out.1 h.symm)) hτ hτ' hτ0
+    (ρ ^ N) ^ (n + 1), by positivity, ρ ^ N, hδ, hk0, hsum, hcov, hball, fun q => ?_,
+    fun q τ hτ => Sym.mem_coe.1 (hmem q τ hτ), hinjOn, hdisj⟩
+  -- the descent of a holomorphic invariant branch is holomorphic
+  exact (mdifferentiableOn_descendPow isOpen_ball (hud q.out)
+    fun ζ hζ ξ => apply_rootsOfUnity_smul_eq_of_apply_pow_eq hρ hc hN hσ hinj q.out hζ ξ).mono
+    (ball_subset_image_pow_ball hρ.le hρ1 (Nat.div_le_self N (minimalPeriod σ q.out)))
 
 /-- **Local normalization of a holomorphic curve leaving the diagonal.** Let `f` be holomorphic on
 an open preconnected set `U` for the elementary-symmetric charts of `Sym α n`, with `f t` free of
