@@ -29,7 +29,8 @@ support is finite.
 * `WeilDivisor X`: finite formal integer sums of points of `X`, with `coeff` and `ofPoint`.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
-* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map;
+* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
+  `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
@@ -207,6 +208,13 @@ lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y
     coeff (pushforward f D) y = ∑ x ∈ D.support with f x = y, coeff D x := by
   simp [coeff, pushforward_apply, Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply,
     Finset.sum_filter]
+
+/-- Pushing a formal divisor forward along an injective map preserves the coefficient
+at the image of each point. -/
+lemma coeff_pushforward_of_injective {f : X → Y} (hf : Function.Injective f)
+    (D : WeilDivisor X) (x : X) :
+    coeff (pushforward f D) (f x) = coeff D x := by
+  simp only [coeff_eq_apply, pushforward_apply, Finsupp.mapDomain_apply_of_injective hf]
 
 lemma pushforward_zero (f : X → Y) : pushforward f (0 : WeilDivisor X) = 0 :=
   map_zero (pushforward f)

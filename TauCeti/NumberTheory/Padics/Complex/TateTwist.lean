@@ -376,6 +376,7 @@ theorem twist_nsmul (n : ℕ) (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
   simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_nsmul, toAdd_ofAdd] using
     map_pow (twistHom σ) (Multiplicative.ofAdd i) n
 
+
 /-- `χ(σ) ^ (∑ a, f a)` is the product of the `χ(σ) ^ f a`. -/
 theorem twist_sum {α : Type*} (s : Finset α) (f : α → ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (∑ a ∈ s, f a) σ = ∏ a ∈ s, twist (f a) σ := by
@@ -408,6 +409,12 @@ theorem twist_neg_mul_twist (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
 theorem twist_neg (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (-i) σ = (twist i σ)⁻¹ :=
   (inv_eq_of_mul_eq_one_right (twist_mul_twist_neg i σ)).symm
+
+/-- `χ(σ) ^ (n • i)` is the `n`-th integer power of `χ(σ) ^ i`. -/
+theorem twist_zsmul (n i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    twist (n • i) σ = twist i σ ^ n := by
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_zsmul, toAdd_ofAdd] using
+    map_zpow (twistHom σ) (Multiplicative.ofAdd i) n
 
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)

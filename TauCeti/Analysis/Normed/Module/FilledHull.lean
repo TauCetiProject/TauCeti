@@ -99,13 +99,10 @@ theorem filledHull_sphere (x : E) {r : ℝ} (hr : 0 ≤ r) :
       rw [dist_eq_norm] at hyr
       linarith
     have hyray : y ∈ ray := ⟨1, self_mem_Ici, by simp⟩
-    obtain ⟨C, hC⟩ := ((mem_filledHull_iff.mp hy).subset
-      (hconn.subset_connectedComponentIn hyray hsub)).subset_closedBall x
-    set t := (|C| + 1) / ‖y - x‖ + 1
-    have ht : 1 ≤ t := le_add_of_nonneg_left (by positivity)
-    have hmem := mem_closedBall.mp (hC ⟨t, ht, rfl⟩)
-    rw [hdist, abs_of_pos (by linarith), add_mul, div_mul_cancel₀ _ hyx.ne'] at hmem
-    linarith [le_abs_self C]
+    -- The ray lies in the bounded component of `y`, so it leaves it: contradiction.
+    obtain ⟨T, hT, hTray⟩ := ((mem_filledHull_iff.mp hy).subset
+      (hconn.subset_connectedComponentIn hyray hsub)).exists_pos_add_smul_notMem y hyx.ne'
+    exact hTray ⟨T + 1, mem_Ici.2 (by linarith), by simp only [add_smul, one_smul]; abel⟩
   · rcases (mem_closedBall.mp hy).eq_or_lt with h | h
     · exact subset_filledHull (mem_sphere.mpr h)
     · exact subset_filledHull_of_frontier_subset isBounded_ball frontier_ball_subset_sphere
