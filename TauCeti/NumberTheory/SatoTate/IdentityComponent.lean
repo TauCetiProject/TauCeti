@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.IdentityComponent
 public import TauCeti.NumberTheory.SatoTate.Ambient
 
@@ -74,15 +73,6 @@ variable {d : ℕ} (G : ClosedSubgroup (U d))
 `1` in `G`, as a subgroup of `G`. -/
 abbrev identityComponent : Subgroup G.toSubgroup :=
   Subgroup.connectedComponentOfOne G.toSubgroup
-
-/-- A continuous monoid homomorphism from a preconnected space into a closed subgroup of
-`U d` takes values in the identity component. -/
-theorem _root_.ContinuousMonoidHom.mem_identityComponent {M : Type*} [Monoid M]
-    [TopologicalSpace M] [PreconnectedSpace M] {G : ClosedSubgroup (U d)}
-    (f : M →ₜ* G.toSubgroup) (x : M) : f x ∈ identityComponent G := by
-  rw [Subgroup.mem_connectedComponentOfOne_iff]
-  have hone : (1 : G.toSubgroup) ∈ Set.range f := ⟨1, map_one f⟩
-  exact (isPreconnected_range f.continuous).subset_connectedComponent hone ⟨x, rfl⟩
 
 /-- The component group `G / G⁰` of a closed subgroup `G` of `U(d)`, the group of its connected
 components. It is finite (`Subgroup.finite_quotient_connectedComponentOfOne`). -/

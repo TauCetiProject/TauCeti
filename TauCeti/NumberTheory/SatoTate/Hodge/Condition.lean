@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.SatoTate.Hodge.Numbers
 public import TauCeti.NumberTheory.SatoTate.IdentityComponent
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The Hodge-circle condition
@@ -55,7 +56,7 @@ theorem isHodgeCircle_iff_charpoly (H : HodgeNumbers w d) (G : ClosedSubgroup (U
     IsHodgeCircle H G θ ↔
       ∀ u, ((θ u : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly =
         ∏ p : Fin (w + 1), (X - C ((u ^ (2 * (p.val : ℤ) - w) : Circle) : ℂ)) ^ H.h p := by
-  exact ⟨fun h u ↦ h.charpoly_eq u, fun h ↦ ⟨θ.mem_identityComponent, h⟩⟩
+  exact ⟨fun h u ↦ h.charpoly_eq u, fun h ↦ ⟨θ.mem_connectedComponentOfOne, h⟩⟩
 
 /-- A pointwise unitary conjugate of a Hodge circle is a Hodge circle, including when
 the codomain is transported to the conjugate subgroup. -/
