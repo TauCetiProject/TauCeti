@@ -24,6 +24,8 @@ The two directions relating Mathlib's `ProbabilityTheory.CondIndep` to the "drop
 identity `μ[𝟙_H | mF ⊔ mG] =ᵐ μ[𝟙_H | mG]` on conditional expectations of indicators, together with
 the generic contraction-independence identity that feeds them:
 
+* `ProbabilityTheory.condIndepFun_iff_measure_fibers` — the pointwise fiber criterion for
+  countable observations with measurable singletons.
 * `condIndep_of_indicator_condExp_eq` — builds `CondIndep mG mF mH` from that criterion (for all
   `mH`-measurable `H`).
 * `condExp_indicator_sup_eq_of_condIndep` — the converse projection: from `CondIndep mG mF mH`,
@@ -639,6 +641,96 @@ end TauCeti.Probability
 namespace ProbabilityTheory
 
 open MeasureTheory
+
+/-- At a realized tuple, the product of conditional kernels agrees with the joint singleton
+mass exactly when the cross-multiplied fiber identity holds. -/
+theorem map_prod_apply_singleton_eq_compProd_iff
+    {Ω α β γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α]
+    [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace γ] [Nonempty γ]
+    {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) (x : Ω) :
+    μ.map (fun y => (k y, f y, g y)) {(k x, f x, g x)} =
+      ((μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)) {(k x, f x, g x)} ↔
+      μ (k ⁻¹' {k x}) * μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) =
+        μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x}) * μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x}) := by
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  have hν :
+      ν {(k x, (f x, g x))} = (condDistrib f k μ (k x) {f x} *
+        condDistrib g k μ (k x) {g x}) * μ.map k {k x} := by
+    rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod
+      (MeasurableSet.singleton _) (MeasurableSet.singleton _), lintegral_singleton,
+      ← Set.singleton_prod_singleton, Kernel.prod_apply_prod]
+  have hjmass : μ.map j {j x} = μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) := by
+    rw [Measure.map_apply hj (.singleton _)]
+    simp only [j, ← Set.singleton_prod_singleton, Set.mk_preimage_prod]
+  have hkx : μ.map k {k x} = μ (k ⁻¹' {k x}) := Measure.map_apply hk (.singleton _)
+  -- Name the joint map and product measure so their singleton evaluation lemmas match.
+  change μ.map j {j x} = ν {(k x, (f x, g x))} ↔ _
+  by_cases hz : μ.map k {k x} = 0
+  · have hzero (s : Set Ω) : μ (k ⁻¹' {k x} ∩ s) = 0 :=
+      measure_mono_null Set.inter_subset_left (hkx ▸ hz)
+    simp [hν, hjmass, hz, ← hkx, hzero]
+  · have ht : μ.map k {k x} ≠ ∞ := measure_ne_top _ _
+    -- Evaluate both conditional kernels by their joint rectangle masses, then pull back.
+    rw [hν, condDistrib_apply_of_ne_zero hk hf _ hz, condDistrib_apply_of_ne_zero hk hg _ hz,
+      Measure.map_apply (hk.prodMk hf) ((MeasurableSet.singleton _).prod (.singleton _)),
+      Measure.map_apply (hk.prodMk hg) ((MeasurableSet.singleton _).prod (.singleton _)),
+      Set.mk_preimage_prod, Set.mk_preimage_prod]
+    rw [hjmass, ← hkx]
+    let m := μ.map k {k x}
+    let a := μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x})
+    let b := μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x})
+    have hprod : m⁻¹ * a * (m⁻¹ * b) * m = m⁻¹ * (a * b) := calc
+      _ = m⁻¹ * (a * b) * (m⁻¹ * m) := by ac_rfl
+      _ = _ := by rw [ENNReal.inv_mul_cancel hz ht, mul_one]
+    rw [hprod, ← ENNReal.mul_right_inj hz ht, ENNReal.mul_inv_cancel_left hz ht]
+
+/-- For measurable observations into countable spaces with measurable singletons,
+`CondIndepFun` is equivalent to the cross-multiplied fiber identity at every sample point. -/
+theorem condIndepFun_iff_measure_fibers
+    {Ω α β γ : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] [MeasurableSingletonClass γ]
+    [Countable α] [Countable β] [Countable γ] {μ : Measure Ω} [IsFiniteMeasure μ]
+    {f : Ω → β} {g : Ω → γ} {k : Ω → α}
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) :
+    f ⟂ᵢ[k, hk; μ] g ↔ ∀ x,
+      μ (k ⁻¹' {k x}) * μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) =
+        μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x}) * μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x}) := by
+  classical
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · rw [condIndepFun_iff _ hk.comap_le f g hf hg]
+    simp [Measure.eq_zero_of_isEmpty μ, Filter.EventuallyEq]
+  have : Nonempty β := hΩ.map f
+  have : Nonempty γ := hΩ.map g
+  let j := fun x => (k x, f x, g x)
+  have hj : Measurable j := hk.prodMk (hf.prodMk hg)
+  let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
+  rw [condIndepFun_iff_map_prod_eq_prod_condDistrib_prod_condDistrib hf hg hk,
+    ← Measure.compProd_eq_comp_prod]
+  -- Use the local names to compare the two measures on and off the range of the joint map.
+  change μ.map j = ν ↔ _
+  have hpoint := map_prod_apply_singleton_eq_compProd_iff (μ := μ) hf hg hk
+  refine ⟨fun h x => (hpoint x).mp (congrArg (fun m : Measure _ => m {j x}) h), fun h => ?_⟩
+  apply Measure.eq_of_le_of_measure_univ_eq
+  · have hle (t : α × β × γ) : μ.map j {t} ≤ ν {t} := by
+      by_cases ht : t ∈ Set.range j
+      · obtain ⟨x, rfl⟩ := ht
+        exact ((hpoint x).mpr (h x)).le
+      · rw [Measure.map_apply hj (.singleton _), Set.preimage_singleton_eq_empty.mpr ht,
+          measure_empty]
+        exact zero_le
+    rw [Measure.le_iff]
+    intro s hs
+    rw [← (μ.map j).tsum_indicator_apply_singleton s hs, ← ν.tsum_indicator_apply_singleton s hs]
+    exact tsum_le_tsum (fun t => Set.indicator_le_indicator (hle t))
+  · simp [ν, Measure.compProd_apply_univ, Measure.map_apply_of_aemeasurable,
+      hj.aemeasurable, hk.aemeasurable]
 
 variable {Ω β β' γ : Type*} {mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω]
   {μ : Measure Ω} [IsFiniteMeasure μ] [MeasurableSpace β] [MeasurableSpace β'] [MeasurableSpace γ]
