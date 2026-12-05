@@ -12,8 +12,8 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
+import TauCeti.Analysis.Sobolev.BesselPotential.InterpolatedMultiplication
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
-import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
 
 /-!
 # Products of locally `H^{s,p}` functions
@@ -31,8 +31,12 @@ family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near
 (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `k p > n` for an
 integer `k` and the components of `a` and `b` are `H^{k,p}` near `x`, then so is
 `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
-algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`). On the `L²` scale the order
-need not be an integer: if `n < 2 s` and the components of `a` and `b` are `H^s` near `x`, then
+algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`). The same holds for a real
+order `s ≥ 1` with `s p > n`
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_one_le`), since `H^{s,p}(E)` is then an
+algebra as well (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`); when
+`p ≤ n` this covers every order `s > n / p`. On the `L²` scale every real order `s > n / 2` is
+allowed: if `n < 2 s` and the components of `a` and `b` are `H^s` near `x`, then
 so is `y ↦ g y (a y) (b y)`
 (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_of_finrank_lt_two_mul`), since `H^s(E)` is an
 algebra for `s > n / 2` (`TemperedDistribution.MemSobolev.mul`).
@@ -177,6 +181,26 @@ theorem isLocallyMemSobolevAt_ofFun_bilin_zero {p q r : ℝ≥0∞} [Fact (1 ≤
   have h := (ContinuousLinearMap.mul ℝ ℂ).memLp_of_bilin r (Lp.memLp α) (Lp.memLp β)
   exact ⟨h.toLp _, h.coeFn_toLp, TemperedDistribution.memSobolev_zero_iff.2 ⟨_, rfl⟩⟩
 
+/-- **Products of locally `H^{s,p}` functions of real order above the critical exponent.** Let
+`1 < p < ∞` and let `s ≥ 1` be a real order with `s p > n`, where `n` is the dimension of `E`. If
+the real components of `a` and of `b` are `H^{s,p}` near `x`, then for a family `g` of bilinear
+forms smooth on `Ω` the function `y ↦ g y (a y) (b y)` is `H^{s,p}` near `x`. When `p ≤ n` every
+order `s > n / p` satisfies `s ≥ 1`. -/
+theorem isLocallyMemSobolevAt_ofFun_bilin_of_one_le {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))]
+    (hp : 1 < p) (hs : 1 ≤ s) (hsp : (finrank ℝ E : ℝ) < s * p) {a : E → A} {b : E → B}
+    {g : E → A →L[ℝ] B →L[ℝ] ℝ}
+    (ha : LocallyIntegrableOn a Ω) (hb : LocallyIntegrableOn b Ω) (hg : ContDiffOn ℝ ∞ g Ω)
+    (ha' : ∀ ℓ : A →L[ℝ] ℝ,
+      (ofFun Ω (fun y ↦ (ℓ (a y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x)
+    (hb' : ∀ ℓ : B →L[ℝ] ℝ,
+      (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x) :
+    (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt s p x :=
+  isLocallyMemSobolevAt_ofFun_bilin_of (zero_le_one.trans hs)
+    (fun α β hα hβ ↦
+      hα.exists_memSobolev_bilin_of_one_le hp hs hsp (ContinuousLinearMap.mul ℂ ℂ) hβ)
+    (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
+    ha hb hg ha' hb'
+
 /-- **Products of locally `H^{k,p}` functions above the critical exponent.** Let `1 < p < ∞` and
 let `k` be an integer with `k p > n`, where `n` is the dimension of `E`. If the real components of
 `a` and of `b` are `H^{k,p}` near `x`, then for a family `g` of bilinear forms smooth on `Ω` the
@@ -190,10 +214,11 @@ theorem isLocallyMemSobolevAt_ofFun_bilin {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥
     (hb' : ∀ ℓ : B →L[ℝ] ℝ,
       (ofFun Ω (fun y ↦ (ℓ (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x) :
     (ofFun Ω (fun y ↦ (g y (a y) (b y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt k p x :=
-  isLocallyMemSobolevAt_ofFun_bilin_of k.cast_nonneg
-    (fun α β hα hβ ↦ hα.exists_memSobolev_bilin hp hkp (ContinuousLinearMap.mul ℝ ℂ) hβ)
-    (fun φ w v hw hv ↦ hv ▸ hw.smulLeftCLM_schwartzMap (by exact_mod_cast hp) ENNReal.coe_ne_top φ)
-    ha hb hg ha' hb'
+  isLocallyMemSobolevAt_ofFun_bilin_of_one_le hp
+    (Nat.one_le_cast.2 <| Nat.pos_of_ne_zero <| by
+      rintro rfl
+      simp only [Nat.cast_zero, zero_mul] at hkp
+      linarith [(finrank ℝ E).cast_nonneg (α := ℝ)]) hkp ha hb hg ha' hb'
 
 /-- **Products of locally `H^s` functions above half the dimension.** Let `n < 2 s`, where `n` is
 the dimension of `E`, for a real order `s`. If the real components of `a` and of `b` are `H^s`
