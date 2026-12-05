@@ -120,26 +120,24 @@ theorem fixedOn_univ (J₀ : ContMDiffAlmostComplexStructure I n M) : fixedOn J�
 @[simp]
 theorem fixedOn_empty (J₀ : ContMDiffAlmostComplexStructure I n M) :
     fixedOn J₀ (∅ : Set M) = univ := by
-  ext J
-  simp
+  rw [fixedOn_eq_preimage, ContMDiffSection.fixedOn_empty, AffineSubspace.top_coe, preimage_univ]
 
 theorem fixedOn_antitone (J₀ : ContMDiffAlmostComplexStructure I n M) :
     Antitone (fixedOn J₀ : Set M → Set _) :=
-  fun _ _ hST _ hJ x hx ↦ hJ x (hST hx)
+  fun _ _ hST ↦ by
+    simp only [fixedOn_eq_preimage]
+    exact preimage_mono (SetLike.coe_subset_coe.2 (ContMDiffSection.fixedOn_antitone _ hST))
 
 theorem fixedOn_union (J₀ : ContMDiffAlmostComplexStructure I n M) (S T : Set M) :
     fixedOn J₀ (S ∪ T) = fixedOn J₀ S ∩ fixedOn J₀ T := by
-  ext J
-  simp only [mem_fixedOn, mem_inter_iff, mem_union]
-  exact ⟨fun h ↦ ⟨fun x hx ↦ h x (.inl hx), fun x hx ↦ h x (.inr hx)⟩,
-    fun h x hx ↦ hx.elim (h.1 x) (h.2 x)⟩
+  rw [fixedOn_eq_preimage, ContMDiffSection.fixedOn_union, AffineSubspace.coe_inf, preimage_inter,
+    ← fixedOn_eq_preimage, ← fixedOn_eq_preimage]
 
 /-- Any structure equal to `J₀` on `S` prescribes the same values on `S`. -/
 theorem fixedOn_eq_of_mem {J₀ J₁ : ContMDiffAlmostComplexStructure I n M} {S : Set M}
     (h : J₁ ∈ fixedOn J₀ S) : fixedOn J₁ S = fixedOn J₀ S := by
-  ext J
-  simp only [mem_fixedOn]
-  exact forall₂_congr fun x hx ↦ by rw [h x hx]
+  rw [fixedOn_eq_preimage, fixedOn_eq_preimage,
+    ContMDiffSection.fixedOn_eq_of_mem (by simpa using h)]
 
 /-! ### Topology -/
 
