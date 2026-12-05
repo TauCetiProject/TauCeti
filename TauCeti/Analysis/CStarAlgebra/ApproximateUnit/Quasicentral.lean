@@ -530,27 +530,24 @@ theorem quasicentralSet_nonempty (G : Finset I) (F : Finset A) {ε : ℝ} (hε :
     I.exists_isQuasicentralApproximateUnit G F ε hε
 
 /-- Inductive step for building a monotone sequential quasicentral approximate unit. -/
-private theorem exists_seq_step (dA : ℕ → A) (dI : ℕ → I.toNonUnitalStarSubalgebra)
+private theorem exists_seq_step (dA : ℕ → A) (h : I.toNonUnitalStarSubalgebra)
     (n : ℕ) (x : I.toNonUnitalStarSubalgebra) (hx₀ : 0 ≤ x) (hx₁ : ‖x‖ < 1) :
     ∃ y : I.toNonUnitalStarSubalgebra, x ≤ y ∧ 0 ≤ y ∧ ‖y‖ < 1 ∧
-      (∀ k ≤ n, ‖y * dI k - dI k‖ < ((n + 1 : ℕ) : ℝ)⁻¹) ∧
+      ‖y * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ ∧
       (∀ k ≤ n, ‖(y : A) * dA k - dA k * (y : A)‖ < ((n + 1 : ℕ) : ℝ)⁻¹) := by
   classical
   let S := I.toNonUnitalStarSubalgebra
   have hε : (0 : ℝ) < ((n + 1 : ℕ) : ℝ)⁻¹ := by positivity
   have hev : ∀ᶠ z in CStarAlgebra.approximateUnit S,
-      x ≤ z ∧ ∀ k ≤ n, ‖z * dI k - dI k‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
+      x ≤ z ∧ ‖z * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
     have hge : ∀ᶠ z in CStarAlgebra.approximateUnit S, x ≤ z :=
       Filter.mem_of_superset
         ((CStarAlgebra.hasBasis_approximateUnit S).mem_of_mem ⟨hx₀, hx₁⟩) fun _ hz => hz.1
-    have hfin : ∀ᶠ z in CStarAlgebra.approximateUnit S,
-        ∀ k ∈ Finset.range (n + 1), ‖z * dI k - dI k‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
-      rw [Filter.eventually_all_finset]
-      intro k _
-      have hlim := (CStarAlgebra.increasingApproximateUnit S).tendsto_mul_right (dI k)
+    have hlim := (CStarAlgebra.increasingApproximateUnit S).tendsto_mul_right h
+    have happrox : ∀ᶠ z in CStarAlgebra.approximateUnit S,
+        ‖z * h - h‖ < ((n + 1 : ℕ) : ℝ)⁻¹ := by
       simpa [dist_eq_norm] using Metric.tendsto_nhds.mp hlim _ hε
-    filter_upwards [hge, hfin] with z hz₁ hz₂
-    exact ⟨hz₁, fun k hk => hz₂ k (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))⟩
+    exact hge.and happrox
   obtain ⟨v, ⟨hv₀, hv₁⟩, hv⟩ := (CStarAlgebra.hasBasis_approximateUnit S).eventually_iff.mp hev
   have hxv : x ≤ v := (hv ⟨le_rfl, by simpa [Metric.mem_closedBall] using hv₁.le⟩).1
   obtain ⟨e, heI, hve, he_norm, he_comm⟩ :=
@@ -571,7 +568,7 @@ private theorem exists_seq_monotone_estimates (dA : ℕ → A) (h : I.toNonUnita
       (∀ n, ‖u n * h - h‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹) ∧
       ∀ k n, k ≤ n → ‖u n * dA k - dA k * u n‖ ≤ ((n + 1 : ℕ) : ℝ)⁻¹ := by
   let S := I.toNonUnitalStarSubalgebra
-  choose f hf_ge hf_nonneg hf_norm hf_approx hf_comm using I.exists_seq_step dA fun _ => h
+  choose f hf_ge hf_nonneg hf_norm hf_approx hf_comm using I.exists_seq_step dA h
   let seq : ℕ → {x : S // 0 ≤ x ∧ ‖x‖ < 1} :=
     Nat.rec ⟨0, le_rfl, by simp⟩ fun n prev =>
       ⟨f n prev.val prev.property.1 prev.property.2,
@@ -593,7 +590,7 @@ private theorem exists_seq_monotone_estimates (dA : ℕ → A) (h : I.toNonUnita
     rw [seq_succ n]
     simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
       AddSubgroupClass.coe_norm] using
-      (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 0 n.zero_le).le
+      (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2).le
   · dsimp only
     rw [seq_succ n]
     exact (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hkn).le
@@ -630,7 +627,8 @@ theorem exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable
     refine tendsto_map'_iff.mp <| TauCeti.tendsto_mul_right_of_mem_closure_range_mul_left hnorm
       (tendsto_map'_iff.mpr <| tendsto_sub_nhds_zero_iff.mp <|
         squeeze_zero_norm (fun n => hu_h n) hr)
-      (map_mem_closure continuous_subtypeVal hxS (by rintro _ ⟨a, rfl⟩; exact ⟨a, rfl⟩))
+      (map_mem_closure continuous_subtypeVal hxS
+        (by rintro _ ⟨a, rfl⟩; exact ⟨a, (MulMemClass.coe_mul _ h a).symm⟩))
   refine ⟨u, hu_mono, hu_prop, hmul, fun x hx => ?_, fun d hd => ?_⟩
   · have hsa : ∀ n, star (u n) = u n := fun n => (hu_prop n).2.1.isSelfAdjoint.star_eq
     simpa only [star_mul, star_star, hsa] using
