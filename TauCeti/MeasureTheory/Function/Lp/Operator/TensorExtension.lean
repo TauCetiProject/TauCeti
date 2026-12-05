@@ -280,6 +280,25 @@ theorem HasTensorExtension.tensorExtension_tensorToLp {T : Lp 𝕜 p μ →L[�
       simp [h.tensorExtension_toSpanSingleton_compLp]
   exact LinearMap.congr_fun this t
 
+/-- For a nonzero fibre, the extension has norm at least `‖T‖`. -/
+theorem HasTensorExtension.norm_le_norm_tensorExtension [Nontrivial X]
+    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (h : T.HasTensorExtension X) :
+    ‖T‖ ≤ ‖T.tensorExtension X‖ := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : X)
+  have hy' : 0 < ‖y‖ := norm_pos_iff.2 hy
+  refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ le_of_mul_le_mul_right ?_ hy'
+  calc ‖T φ‖ * ‖y‖ ≤ ‖(toSpanSingleton 𝕜 y).compLp (T φ)‖ := by
+        rw [← le_div_iff₀ hy', div_eq_inv_mul]
+        refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
+        filter_upwards [(toSpanSingleton 𝕜 y).coeFn_compLp (T φ)] with t ht
+        rw [ht, toSpanSingleton_apply, norm_smul, mul_comm, mul_inv_cancel_right₀ hy'.ne']
+    _ = ‖T.tensorExtension X ((toSpanSingleton 𝕜 y).compLp φ)‖ := by
+        rw [h.tensorExtension_toSpanSingleton_compLp]
+    _ ≤ ‖T.tensorExtension X‖ * (‖y‖ * ‖φ‖) := by
+        refine (le_opNorm _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+        simpa using (toSpanSingleton 𝕜 y).norm_compLp_le φ
+    _ = ‖T.tensorExtension X‖ * ‖φ‖ * ‖y‖ := by ring
+
 end Field
 
 section RCLike
@@ -287,20 +306,6 @@ section RCLike
 variable {𝕜 S R X : Type*} [RCLike 𝕜] [MeasurableSpace S] [MeasurableSpace R]
   {μ : Measure S} {ν : Measure R} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- For a nonzero fibre, the extension has norm at least `‖T‖`. -/
-theorem HasTensorExtension.norm_le_norm_tensorExtension [Nontrivial X]
-    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (h : T.HasTensorExtension X) :
-    ‖T‖ ≤ ‖T.tensorExtension X‖ := by
-  obtain ⟨y, hy⟩ := exists_ne (0 : X)
-  set x : X := (‖y‖⁻¹ : 𝕜) • y
-  have hx : Isometry (toSpanSingleton 𝕜 x) :=
-    AddMonoidHomClass.isometry_of_norm _ fun c ↦ by
-      rw [toSpanSingleton_apply, norm_smul, norm_smul_inv_norm hy, mul_one]
-  refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_
-  rw [← norm_compLp_of_isometry hx (T φ), ← h.tensorExtension_toSpanSingleton_compLp,
-    ← norm_compLp_of_isometry hx φ]
-  exact le_opNorm _ _
 
 /-- A bounded operator `T : Lᵖ(μ) → L^q(ν)` between scalar Lebesgue spaces is *positive* if it
 sends almost everywhere nonnegative classes to almost everywhere nonnegative classes. The order is
