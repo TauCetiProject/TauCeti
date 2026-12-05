@@ -74,8 +74,6 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   powers.
 * `LinearPMap.inv_rpow_smul_negPow_le_negPow`: the Löwner–Heinz comparison. If `D(A) ⊆ D(B)` and
   `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, then `c^{-s} A^{-s} ≤ B^{-s}` for `0 ≤ s ≤ 1`.
-* `LinearPMap.ker_eq_bot_of_mul_re_inner_le`: a quadratic form dominating that of a strictly
-  positive operator has trivial kernel.
 * `LinearPMap.range_negPow_eq_of_le_one`: the ranges of all `A^{-s}` follow from those of order
   `s ≤ 1` and the action of the integer powers on a scale of subspaces.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
@@ -226,22 +224,6 @@ theorem negPow_injective (hker : A.ker = ⊥) (s : ℝ≥0) : Function.Injective
   rw [hfac, ContinuousLinearMap.mul_def, ContinuousLinearMap.coe_comp] at hinj
   exact hinj.of_comp
 
-variable (hA h) in
-include hA h in
-/-- The quadratic form of a strictly positive operator is definite: `re ⟪A u, u⟫ = 0` only for
-`u = 0`. -/
-theorem re_inner_apply_eq_zero_iff (hker : A.ker = ⊥) {u : A.domain} :
-    RCLike.re ⟪A u, (u : H)⟫_ℂ = 0 ↔ u = 0 := by
-  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
-  -- `re ⟪A u, u⟫ = re ⟪A^{-1} (A u), A u⟫ = ‖A^{-1/2} (A u)‖²`, and `A^{-1/2}` is injective.
-  have hsq := re_inner_negPow_apply_eq_norm_sq (hA := hA) (h := h) hpos 1 (A u)
-  rw [negPow_one hpos, A.greenOperator_apply_apply_of_ker_eq_bot hA h hker, inner_re_symm, hu,
-    eq_comm, pow_eq_zero_iff two_ne_zero, norm_eq_zero,
-    ← _root_.map_zero (A.negPow hA h (1 / 2))] at hsq
-  have hmem : (u : H) ∈ A.ker := coe_mem_ker_iff.2 (negPow_injective hpos hker _ hsq)
-  rw [hker, Submodule.mem_bot] at hmem
-  exact Subtype.ext hmem
-
 /-- **Compactness.** For `s > 0` the negative power `A^{-s}` is a compact operator. -/
 theorem isCompactOperator_negPow {s : ℝ≥0} (hs : 0 < s) :
     IsCompactOperator (A.negPow hA h s) := by
@@ -388,25 +370,6 @@ theorem inv_rpow_smul_negPow_le_negPow
     ← CFC.smul_rpow (inv_nonneg.2 hc.le) _ _ (greenOperator_nonneg hA h hpos)]
   exact CFC.rpow_le_rpow ⟨s.coe_nonneg, mod_cast hs⟩
     (inv_smul_greenOperator_le_greenOperator hA h hB hBc hBpos hBker hdom hc hle)
-
-variable (hA h) in
-include hA h in
-/-- A quadratic form that dominates that of a strictly positive operator has trivial kernel: if
-`D(B) ⊆ D(A)` and `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫` on `D(B)` for some `c > 0`, where
-`0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `ker B = 0`. -/
-theorem ker_eq_bot_of_mul_re_inner_le {B : H →ₗ.[ℂ] H}
-    (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥)
-    (hdom : B.domain ≤ A.domain) {c : ℝ} (hc : 0 < c)
-    (hle : ∀ u : B.domain, c * RCLike.re ⟪A (Submodule.inclusion hdom u), (u : H)⟫_ℂ ≤
-      RCLike.re ⟪B u, (u : H)⟫_ℂ) :
-    B.ker = ⊥ := by
-  refine eq_bot_iff.2 fun f hf ↦ ?_
-  obtain ⟨u, rfl, hu⟩ := mem_ker_iff.1 hf
-  -- `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫ = 0` forces `u = 0`, since the form of `A` is definite.
-  have h0 := (hle u).trans_eq (by rw [hu, inner_zero_left, _root_.map_zero])
-  have hu0 := (re_inner_apply_eq_zero_iff hA h hpos hker).1
-    (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (hpos _))
-  exact (Submodule.mem_bot ℂ).2 (congrArg Subtype.val hu0)
 
 end Comparison
 

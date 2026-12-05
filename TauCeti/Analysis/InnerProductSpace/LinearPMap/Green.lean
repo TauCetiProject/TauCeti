@@ -43,6 +43,10 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
+* `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff` and
+  `LinearPMap.IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le`: the quadratic form of a symmetric
+  operator with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0` is definite, so a form dominating
+  it has trivial kernel.
 * `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective` and
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
@@ -74,6 +78,58 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace LinearPMap
+
+/-! ### Definiteness of a nonnegative form -/
+
+section Form
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  {A : E →ₗ.[𝕜] E}
+
+/-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
+with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. By
+the Cauchy–Schwarz inequality for the nonnegative form `⟪A u, v⟫`, `re ⟪A u, u⟫ = 0` makes `A u`
+orthogonal to the dense domain. -/
+theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {u : A.domain} :
+    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ u = 0 := by
+  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
+  -- The form `⟪A x, y⟫` is a semi-inner product on `D(A)`.
+  let c : PreInnerProductSpace.Core 𝕜 A.domain :=
+    { inner x y := ⟪A x, (y : E)⟫_𝕜
+      conj_inner_symm x y := by rw [inner_conj_symm, hA x y]
+      re_inner_nonneg := hpos
+      add_left x y z := by simp only [LinearPMap.map_add, inner_add_left]
+      smul_left x y r := by simp only [LinearPMap.map_smul, inner_smul_left] }
+  have hAu : A u = 0 := hd.eq_zero_of_inner_left 𝕜 fun v hv ↦ by
+    have hcs := @InnerProductSpace.Core.inner_mul_inner_self_le 𝕜 A.domain _ _ _ c u ⟨v, hv⟩
+    rw [InnerProductSpace.Core.norm_inner_symm (c := c) ⟨v, hv⟩ u] at hcs
+    change ‖⟪A u, v⟫_𝕜‖ * ‖⟪A u, v⟫_𝕜‖ ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜 * _ at hcs
+    rw [hu, zero_mul] at hcs
+    exact norm_eq_zero.1 (mul_self_eq_zero.1 (le_antisymm hcs (mul_self_nonneg _)))
+  have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 hAu
+  rw [hker, Submodule.mem_bot] at hmem
+  exact Subtype.ext hmem
+
+/-- A quadratic form that dominates that of a strictly positive symmetric operator has trivial
+kernel: if `D(B) ⊆ D(A)` and `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫` on `D(B)` for some `c > 0`, where `A`
+is symmetric with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `ker B = 0`. -/
+theorem IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {B : E →ₗ.[𝕜] E} (hdom : B.domain ≤ A.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : B.domain, c * RCLike.re ⟪A (Submodule.inclusion hdom u), (u : E)⟫_𝕜 ≤
+      RCLike.re ⟪B u, (u : E)⟫_𝕜) :
+    B.ker = ⊥ := by
+  refine eq_bot_iff.2 fun f hf ↦ ?_
+  obtain ⟨u, rfl, hu⟩ := mem_ker_iff.1 hf
+  -- `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫ = 0` forces `u = 0`, since the form of `A` is definite.
+  have h0 := (hle u).trans_eq (by rw [hu, inner_zero_left, _root_.map_zero])
+  have hu0 := (hA.re_inner_apply_eq_zero_iff hd hpos hker).1
+    (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (hpos _))
+  exact (Submodule.mem_bot 𝕜).2 (congrArg Subtype.val hu0)
+
+end Form
 
 section Complex
 

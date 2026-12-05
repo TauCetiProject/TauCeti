@@ -516,7 +516,8 @@ theorem IsSectionClassicalElliptic.eventually_smul_negPow_le_and_negPow_le_smul
   -- the comparison of the powers.
   have h₁ := LinearPMap.inv_rpow_smul_negPow_le_negPow (hA := hA y₀) (h := h y₀) (hB := hA y)
     (hBc := h y) (fun u ↦ (mul_nonneg (sub_pos.2 hδ1).le (hpos₀ _)).trans (hle u))
-    (LinearPMap.ker_eq_bot_of_mul_re_inner_le (hA y₀) (h y₀) hpos₀ hker₀ _ (sub_pos.2 hδ1) hle)
+    ((hA y₀).isFormalAdjoint.ker_eq_bot_of_mul_re_inner_le (hA y₀).dense_domain hpos₀ hker₀ _
+      (sub_pos.2 hδ1) hle)
     (domain_sectionChartSobolevRealization_eq
       hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y₀) hm.le (P y)).le (c := 1 + δ)
     (by positivity) (fun u ↦ by
