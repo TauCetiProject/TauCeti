@@ -131,7 +131,13 @@ theorem toRing_smul (c : k) (x : SecondSimple k) : toRing k (c • x) = c * toRi
 @[simp]
 theorem of_eq_zero_iff (c : k) : of k c = 0 ↔ c = 0 := Iff.rfl
 
+/-- An upper triangular matrix acts on `S₂` by its lower right entry. -/
+@[simp]
+theorem smul_of_eq (a : T₂) (c : k) : a • of k c = of k (entry k a 1 1 * c) := by
+  rw [smul_def, smul_of, lowerRightEntry_apply]
+
 /-- The value of a map out of `S₂` determines it. -/
+@[ext]
 theorem hom_ext {M : Type*} [AddCommGroup M] [Module T₂ M] [Module k M] [IsScalarTower k T₂ M]
     {g h : SecondSimple k →ₗ[T₂] M} (hgh : g (of k 1) = h (of k 1)) : g = h := by
   ext x
@@ -197,6 +203,16 @@ def endSecondSimpleEquiv : (SecondSimple k →ₗ[T₂] SecondSimple k) ≃ₗ[k
     dsimp only
     rw [LinearMap.smul_apply, id_apply, SecondSimple.smul_of, mul_one, SecondSimple.toRing_of]
 
+@[simp]
+theorem endSecondSimpleEquiv_apply (g : SecondSimple k →ₗ[T₂] SecondSimple k) :
+    endSecondSimpleEquiv k g = SecondSimple.toRing k (g (SecondSimple.of k 1)) :=
+  (rfl)
+
+@[simp]
+theorem endSecondSimpleEquiv_symm_apply (c : k) :
+    (endSecondSimpleEquiv k).symm c = c • LinearMap.id :=
+  (rfl)
+
 /-- **`δ^*(S₂) = End(S₂) = k`**, since every map `S₂ → P₂` is zero. -/
 def contravariantDefectSecondSimpleEquiv :
     δ^* (SecondSimple k) ≃ₗ[k] k :=
@@ -238,6 +254,17 @@ def cornerDiagonalUnitZeroEquiv :
       (isIdempotentElem_diagonalUnit k 0)).1 x.property]
     refine ext_entry k ?_ ?_ ?_ <;> simp [entry_mul, entry]
   right_inv c := by simp [entry]
+
+@[simp]
+theorem cornerDiagonalUnitZeroEquiv_apply
+    (x : cornerSubmodule k (diagonalUnit k 0) (diagonalUnit k 0)) :
+    cornerDiagonalUnitZeroEquiv k x = entry k x 0 0 :=
+  (rfl)
+
+@[simp]
+theorem coe_cornerDiagonalUnitZeroEquiv_symm_apply (c : k) :
+    ((cornerDiagonalUnitZeroEquiv k).symm c : T₂) = c • diagonalUnit k 0 :=
+  (rfl)
 
 /-- The endomorphisms of `S₁` are the scalars: `End(T₂ e₀₀) = e₀₀ T₂ e₀₀ = k`. -/
 def endFirstColumnEquiv : (S₁ →ₗ[T₂] S₁) ≃ₗ[k] k :=
@@ -287,7 +314,7 @@ theorem nonempty_dual_covariantDefect_firstColumn_equiv :
 
 /-- **At `X = S₁`, presented by `0 → S₁ → S₁`, the contravariant defect at `D Tr S₁` is zero**:
 the right side of the swapped formula. -/
-theorem subsingleton_contravariantDefect_dual_transpose_firstColumn :
+theorem subsingleton_contravariantDefect_matlisDual_auslanderReitenTranspose_firstColumn :
     Subsingleton (δ^* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) :=
   inferInstance
 
@@ -297,7 +324,7 @@ while the right side vanishes. -/
 theorem isEmpty_dual_covariantDefect_equiv_contravariantDefect_firstColumn :
     IsEmpty ((δ_* S₁ →ₗ[k] k) ≃ₗ[k]
       δ^* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) := by
-  have := subsingleton_contravariantDefect_dual_transpose_firstColumn k
+  have := subsingleton_contravariantDefect_matlisDual_auslanderReitenTranspose_firstColumn k
   exact ⟨fun e ↦ not_subsingleton k ((dualCovariantDefectFirstColumnEquiv k).symm ≪≫ₗ
     e).toEquiv.subsingleton⟩
 
@@ -319,7 +346,7 @@ local notation "δ_*" => covariantDefect k (A := T₂) (M₁ := S₁) (M₂ := P
 
 /-- **At `X = S₂`, presented by `δ`, the covariant defect at `D Tr S₂` is `k`**, by the defect
 formula. -/
-theorem nonempty_covariantDefect_dual_transpose_secondSimple_equiv :
+theorem nonempty_covariantDefect_matlisDual_auslanderReitenTranspose_secondSimple_equiv :
     Nonempty (δ_* (MatlisDual k k (AuslanderReitenTranspose (firstColumnInclusion k))) ≃ₗ[k] k) :=
   -- The modules are named, so that their instances are found before the maps are unified.
   ⟨(Exact.dualContravariantDefectEquivCovariantDefect (A := T₂) (P₀ := P₂) (P₁ := S₁)
@@ -331,7 +358,7 @@ theorem nonempty_covariantDefect_dual_transpose_secondSimple_equiv :
 
 /-- **At `X = S₁`, presented by `0 → S₁ → S₁`, the covariant defect at `D Tr S₁` is zero**, by
 the defect formula. -/
-theorem subsingleton_covariantDefect_dual_transpose_firstColumn :
+theorem subsingleton_covariantDefect_matlisDual_auslanderReitenTranspose_firstColumn :
     Subsingleton (δ_* (MatlisDual k k (AuslanderReitenTranspose (0 : PUnit.{u + 1} →ₗ[T₂] S₁)))) :=
   have := subsingleton_dual_contravariantDefect_firstColumn k
   ((exact_zero_id k).dualContravariantDefectEquivCovariantDefect (E := k) surjective_id
