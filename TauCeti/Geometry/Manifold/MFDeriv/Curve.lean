@@ -127,6 +127,8 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 * `HasMFDerivWithinAt.hasDerivWithinAt_extChartAt_comp` and
   `HasMFDerivAt.hasDerivAt_extChartAt_comp`: a curve read in any fixed extended chart containing
   its value has the coordinate expression of its velocity as velocity.
+* `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift`: the velocity lift of a curve has
+  coordinates `(ψ ∘ c, (ψ ∘ c)')` in a tangent-bundle chart.
 * `TauCeti.Manifold.variationField`: the variation field `V(t) = ∂F/∂s (0, t)` of a two-parameter
   family `F : 𝕜 → 𝕜 → M`, the transverse velocity at `s = 0`; it vanishes where the curves near
   `s = 0` share a point (`TauCeti.Manifold.variationField_eq_zero`) and is the differential of the
@@ -1331,6 +1333,22 @@ theorem exists_contMDiffAt_curveVelocity_eq (p : M) (hp : I.IsInteriorPoint p)
     (hasMFDerivAt_curveVelocity ((hγ 1).mdifferentiableAt one_ne_zero))
   rw [hγt] at hchart
   exact hchart.unique (hderiv.congr_of_eventuallyEq heq)
+
+/-- **The velocity lift in a tangent-bundle chart.** A curve `c` differentiable at `t`, with `c t`
+in the source of the extended chart `ψ` at `w₀.proj`, has velocity lift with coordinates
+`(ψ (c t), (ψ ∘ c)'(t))` in the tangent-bundle chart at `w₀`. -/
+theorem extChartAt_tangent_curveVelocityLift [IsManifold I 1 M] {c : 𝕜 → M} {t : 𝕜}
+    (hc : MDifferentiableAt 𝓘(𝕜, 𝕜) I c t) (w₀ : TangentBundle I M)
+    (hsrc : c t ∈ (extChartAt I w₀.proj).source) :
+    extChartAt I.tangent w₀ (curveVelocityLift I c t) =
+      (extChartAt I w₀.proj (c t), deriv (extChartAt I w₀.proj ∘ c) t) := by
+  rw [((hasMFDerivAt_curveVelocity hc).hasDerivAt_extChartAt_comp hsrc).deriv]
+  refine Prod.ext ?_ ?_
+  · simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_fst,
+      TangentBundle.coe_chartAt_fst, curveVelocityLift_proj]
+  · simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_snd,
+      modelWithCornersSelf_coe, id_eq, TangentBundle.coe_chartAt_snd, curveVelocityLift_proj,
+      curveVelocityLift_snd]
 
 end TauCeti.Manifold
 

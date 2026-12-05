@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
-public import TauCeti.Geometry.Manifold.VectorBundle.Submersion
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # The action of a Lagrangian on a manifold and Hamilton's principle
@@ -40,19 +40,22 @@ of `γ` in the chart are those of `q` for `ℓ`,
 in the form of `TauCeti.IsRegularLagrangian.eulerLagrange_extChartAt_of_isMIntegralCurveAt`, which
 proves them for the integral curves of the Lagrangian vector field of an autonomous Lagrangian.
 
-**Hamilton's principle.** For `2 ≤ n ≤ ∞` and a Lagrangian `L` jointly `C²` on `ℝ × TM`:
+**Hamilton's principle.** For `2 ≤ n ≤ ∞`:
 
-* a stationary point of the action solves the Euler–Lagrange equations at every time strictly
-  between `a` and `b`, in every chart whose source contains the curve at that time
+* for a Lagrangian `L` jointly `C²` on `ℝ × TM`, a stationary point of the action solves the
+  Euler–Lagrange equations at every time strictly between `a` and `b`, in every chart whose source
+  contains the curve at that time
   (`TauCeti.Manifold.IsActionStationary.eulerLagrange_extChartAt`). The proof tests stationarity
   against the chart variations `TauCeti.Manifold.chartVariation`, which push `γ` in a coordinate
   direction `e` with a bump profile `φ` supported in a small parameter ball. Over that ball their
   actions are the actions of the chart curves `q + s φ e`, and outside it they are the action of
   `γ`, so the normed first variation formula
-  `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction` and the fundamental lemma
+  `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace` and the
+  fundamental lemma
   `TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero` give the equations on the ball;
-* conversely, a `C^n` curve which stays in the source of one chart and solves the Euler–Lagrange
-  equations of that chart strictly between `a` and `b` is a stationary point of the action
+* conversely, for `L` jointly `C²` along the velocity of the curve, a `C^n` curve which stays in
+  the source of one chart and solves the Euler–Lagrange equations of that chart strictly between
+  `a` and `b` is a stationary point of the action
   (`TauCeti.Manifold.isActionStationary_of_eulerLagrange_extChartAt`), since every
   fixed-endpoint variation stays in the chart for `s` near `0` and reads there as a fixed-endpoint
   variation of `q`. Together, for such curves, stationarity is equivalent to the Euler–Lagrange
@@ -71,8 +74,6 @@ terms `∂_u ℓ(t, q, q')(η)` agree between charts and telescope.
 
 ## Main results
 
-* `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift`: the velocity lift of a curve in a
-  tangent-bundle chart.
 * `TauCeti.Manifold.lagrangianAction_eq_lagrangianAction_extChartAt`: the action of a curve in
   one chart is the action of its chart curve for the local Lagrangian.
 * `TauCeti.Manifold.IsActionStationary.eulerLagrange_extChartAt`: stationary points of the action
@@ -127,22 +128,6 @@ theorem lagrangianAction_symm (L : ℝ → TangentBundle I M → ℝ) (γ : ℝ 
 
 /-! ### Reading the action in a chart -/
 
-/-- **The velocity lift in a tangent-bundle chart.** A curve `c` differentiable at `t`, with `c t`
-in the source of the extended chart `ψ` at `w₀.proj`, has velocity lift with coordinates
-`(ψ (c t), (ψ ∘ c)'(t))` in the tangent-bundle chart at `w₀`. -/
-theorem extChartAt_tangent_curveVelocityLift [IsManifold I 1 M] {c : ℝ → M} {t : ℝ}
-    (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I c t) (w₀ : TangentBundle I M)
-    (hsrc : c t ∈ (extChartAt I w₀.proj).source) :
-    extChartAt I.tangent w₀ (curveVelocityLift I c t) =
-      (extChartAt I w₀.proj (c t), deriv (extChartAt I w₀.proj ∘ c) t) := by
-  rw [((hasMFDerivAt_curveVelocity hc).hasDerivAt_extChartAt_comp hsrc).deriv]
-  refine Prod.ext ?_ ?_
-  · simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_fst,
-      TangentBundle.coe_chartAt_fst, curveVelocityLift_proj]
-  · simp only [extChartAt_coe, Function.comp_apply, modelWithCorners_prod_coe, Prod.map_snd,
-      modelWithCornersSelf_coe, id_eq, TangentBundle.coe_chartAt_snd, curveVelocityLift_proj,
-      curveVelocityLift_snd]
-
 /-- **The action in a chart.** If a curve `c` is differentiable at every time of `[a, b]` and
 stays in the source of the extended chart `ψ` at `w₀.proj`, then its action is the action
 (`TauCeti.lagrangianAction`) of the chart curve `ψ ∘ c` for the local Lagrangian
@@ -193,44 +178,48 @@ section Boundaryless
 
 variable [I.Boundaryless] [IsManifold I ∞ M] {L : ℝ → TangentBundle I M → ℝ}
 
-/-- A jointly `C²` Lagrangian on `ℝ × TM`, read in a tangent-bundle chart, is `C²` at every point
-of the chart target. -/
-theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm
-    (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)) (w₀ : TangentBundle I M)
-    (t : ℝ) {y : E × E} (hy : y ∈ (extChartAt I.tangent w₀).target) :
+/-- A Lagrangian on `ℝ × TM`, read in a tangent-bundle chart, is `C²` at every point of the chart
+target at which it is jointly `C²`. -/
+theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm (w₀ : TangentBundle I M) {t : ℝ}
+    {y : E × E} (hy : y ∈ (extChartAt I.tangent w₀).target)
+    (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)
+      (t, (extChartAt I.tangent w₀).symm y)) :
     ContDiffAt ℝ 2 (uncurry fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y)) (t, y) := by
-  have hsymm : ContMDiffAt 𝓘(ℝ, E × E) I.tangent 2 (extChartAt I.tangent w₀).symm y :=
-    (contMDiffOn_extChartAt_symm w₀ _ hy).contMDiffAt
-      ((isOpen_extChartAt_target w₀).mem_nhds hy)
-  have hpair : ContMDiffAt 𝓘(ℝ, ℝ × (E × E)) (𝓘(ℝ, ℝ).prod I.tangent) 2
-      (fun z : ℝ × (E × E) ↦ (z.1, (extChartAt I.tangent w₀).symm z.2)) (t, y) :=
-    contDiffAt_fst.contMDiffAt.prodMk (hsymm.comp (t, y) contDiffAt_snd.contMDiffAt)
-  exact contMDiffAt_iff_contDiffAt.mp
-    ((hL (t, (extChartAt I.tangent w₀).symm y)).comp (t, y) hpair)
+  refine (hL.contDiffAt_comp_extChartAt_symm_of_mem_target (x := (t, w₀)) (w := (t, y))
+    (by rw [extChartAt_prod, PartialEquiv.prod_target]; exact ⟨by simp, hy⟩)).congr_of_eventuallyEq
+    (.of_forall fun z ↦ ?_)
+  rw [Function.comp_apply, extChartAt_prod, PartialEquiv.prod_coe_symm,
+    extChartAt_model_space_eq_id]
+  rfl
 
 /-- Along a curve differentiable at `t` and passing through the source of the extended chart at
-`w₀.proj` at time `t`, the Lagrangian read in the tangent-bundle chart at `w₀` is `C²` at the
-coordinates of the velocity. -/
+`w₀.proj` at time `t`, a Lagrangian jointly `C²` at the velocity, read in the tangent-bundle chart
+at `w₀`, is `C²` at the coordinates of the velocity. -/
 private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt
-    (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)) (w₀ : TangentBundle I M)
-    {c : ℝ → M} {t : ℝ} (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I c t)
-    (hsrc : c t ∈ (extChartAt I w₀.proj).source) :
+    (w₀ : TangentBundle I M) {c : ℝ → M} {t : ℝ} (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I c t)
+    (hsrc : c t ∈ (extChartAt I w₀.proj).source)
+    (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I c t)) :
     ContDiffAt ℝ 2 (uncurry fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y))
       (t, ((extChartAt I w₀.proj ∘ c) t, deriv (extChartAt I w₀.proj ∘ c) t)) := by
-  have hmem := (extChartAt I.tangent w₀).map_source
-    (x := curveVelocityLift I c t) (by simpa [extChartAt_source] using hsrc)
+  have hsrc' : curveVelocityLift I c t ∈ (extChartAt I.tangent w₀).source := by
+    simpa [extChartAt_source] using hsrc
+  have hmem := (extChartAt I.tangent w₀).map_source hsrc'
   rw [extChartAt_tangent_curveVelocityLift hc w₀ hsrc] at hmem
-  exact contDiffAt_uncurry_comp_extChartAt_tangent_symm hL w₀ t hmem
+  refine contDiffAt_uncurry_comp_extChartAt_tangent_symm w₀ hmem ?_
+  rwa [Function.comp_apply, ← extChartAt_tangent_curveVelocityLift hc w₀ hsrc,
+    (extChartAt I.tangent w₀).left_inv hsrc']
 
-/-- **Hamilton's principle in a chart: sufficiency.** For `2 ≤ n ≤ ∞`, let `L` be jointly `C²` on
-`ℝ × TM` and let `γ` be `C^n` at every point of `[a, b]`, staying in the source of the extended
-chart `ψ` at `w₀.proj`. If the chart curve `q = ψ ∘ γ` solves the Euler–Lagrange equations of the
-local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, for the tangent-bundle chart `Φ` at `w₀`, at every
-time strictly between `a` and `b`, then `γ` is a stationary point of the action among `C^n`
-variations with fixed endpoints. -/
+/-- **Hamilton's principle in a chart: sufficiency.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every
+point of `[a, b]`, staying in the source of the extended chart `ψ` at `w₀.proj`, and let `L` be
+jointly `C²` at `(t, γ'(t))` for every `t ∈ [a, b]`. If the chart curve `q = ψ ∘ γ` solves the
+Euler–Lagrange equations of the local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, for the
+tangent-bundle chart `Φ` at `w₀`, at every time strictly between `a` and `b`, then `γ` is a
+stationary point of the action among `C^n` variations with fixed endpoints. -/
 theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn : 2 ≤ n)
-    (hn' : n ≤ ∞) (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L))
-    {γ : ℝ → M} {a b : ℝ} (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t)
+    (hn' : n ≤ ∞) {γ : ℝ → M} {a b : ℝ}
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I n γ t)
     (w₀ : TangentBundle I M) (hsrc : ∀ t ∈ uIcc a b, γ t ∈ (extChartAt I w₀.proj).source)
     (hEL : ∀ t ∈ uIoo a b, HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s ((extChartAt I.tangent w₀).symm
         (extChartAt I w₀.proj (γ s), u))) (deriv (extChartAt I w₀.proj ∘ γ) s))
@@ -242,8 +231,8 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
   have hq : ∀ t ∈ uIcc a b, ContDiffAt ℝ n (extChartAt I w₀.proj ∘ γ) t := fun t ht ↦
     contMDiffAt_iff_contDiffAt.mp
       ((contMDiffAt_extChartAt' (by simpa using hsrc t ht)).comp t (hγ t ht))
-  have hL' := fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt hL w₀
-    (((hγ t ht).of_le h1n).mdifferentiableAt one_ne_zero) (hsrc t ht)
+  have hL' := fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
+    (((hγ t ht).of_le h1n).mdifferentiableAt one_ne_zero) (hsrc t ht) (hL t ht)
   have hstat := (_root_.TauCeti.isActionStationary_iff_eulerLagrange hn hn' hq hL').2 hEL
   refine ⟨hγ, fun {F} hF0 hF ↦ ?_⟩
   -- Read the variation in the chart: `Q s t = ψ (F s t)` is a fixed-endpoint variation of `q`.
@@ -277,78 +266,6 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
   exact (hstat.hasDerivAt hQ0 hQ).congr_of_eventuallyEq hev
 
 /-! ### Chart variations and the action -/
-
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- Away from the support of its profile, a chart variation has the velocity of the central
-curve. -/
-private theorem curveVelocityLift_chartVariation_of_notMem_tsupport
-    {γ : ℝ → M} {x₀ : M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E}
-    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I x₀).source) {s t : ℝ} (ht : t ∉ tsupport φ) :
-    curveVelocityLift I (chartVariation I γ x₀ J φ e s) t = curveVelocityLift I γ t := by
-  have hev : chartVariation I γ x₀ J φ e s =ᶠ[𝓝 t] γ :=
-    (notMem_tsupport_iff_eventuallyEq.mp ht).mono fun r hr ↦
-      chartVariation_of_mul_eq_zero hJ (by rw [hr, Pi.zero_apply, mul_zero])
-  rw [← curveVelocityLiftWithin_univ, ← curveVelocityLiftWithin_univ]
-  exact Filter.EventuallyEq.curveVelocityLiftWithin_eq (by rwa [nhdsWithin_univ]) hev.self_of_nhds
-
-omit [IsManifold I ∞ M] in
-/-- **The velocity of a chart variation in a tangent-bundle chart.** At a time `t` where the
-displaced point `ψ (γ t) + (s φ(t)) • e` lies in the target of the extended chart `ψ` at `w₀.proj`,
-the velocity of the chart variation `F s` has, in the tangent-bundle chart at `w₀`, the
-coordinates of the displaced chart curve `r ↦ ψ (γ r) + (s φ(r)) • e` and of its velocity. -/
-private theorem extChartAt_tangent_curveVelocityLift_chartVariation [IsManifold I 1 M]
-    {γ : ℝ → M} {w₀ : TangentBundle I M} {J : Set ℝ} {φ : ℝ → ℝ} {e : E} (hJo : IsOpen J)
-    (hJ : ∀ t ∈ J, γ t ∈ (extChartAt I w₀.proj).source) (hφ : ContDiff ℝ 1 φ)
-    (hφJ : tsupport φ ⊆ J) {s t : ℝ} (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t)
-    (hsrc : γ t ∈ (extChartAt I w₀.proj).source)
-    (hT : extChartAt I w₀.proj (γ t) + (s * φ t) • e ∈ (extChartAt I w₀.proj).target) :
-    extChartAt I.tangent w₀ (curveVelocityLift I (chartVariation I γ w₀.proj J φ e s) t) =
-      (extChartAt I w₀.proj (γ t) + (s * φ t) • e,
-        deriv (fun r ↦ extChartAt I w₀.proj (γ r) + (s * φ r) • e) t) := by
-  set ψ := extChartAt I w₀.proj
-  set Q : ℝ → E := fun r ↦ ψ (γ r) + (s * φ r) • e with hQ
-  have hqd : DifferentiableAt ℝ (ψ ∘ γ) t :=
-    ((mdifferentiableAt_extChartAt (by rwa [← extChartAt_source I])).comp t hγ).differentiableAt
-  have hQd : DifferentiableAt ℝ Q t :=
-    hqd.add (((differentiableAt_const _).mul (hφ.differentiable one_ne_zero t)).smul_const e)
-  by_cases htφ : t ∈ tsupport φ
-  · -- Near `t` the curve `F s` is `ψ⁻¹ ∘ Q`, and `ψ ∘ ψ⁻¹ ∘ Q` is `Q`.
-    have hFc : chartVariation I γ w₀.proj J φ e s =ᶠ[𝓝 t] ψ.symm ∘ Q :=
-      eventually_of_mem (hJo.mem_nhds (hφJ htφ)) fun r hr ↦ chartVariation_of_mem hr s
-    have hcd : MDifferentiableAt 𝓘(ℝ, ℝ) I (ψ.symm ∘ Q) t :=
-      ((mdifferentiableWithinAt_extChartAt_symm hT).mdifferentiableAt
-        (by rw [I.range_eq_univ]; exact univ_mem)).comp t hQd.mdifferentiableAt
-    have hψc : ψ ∘ (ψ.symm ∘ Q) =ᶠ[𝓝 t] Q :=
-      eventually_of_mem (hQd.continuousAt.preimage_mem_nhds
-        ((isOpen_extChartAt_target (I := I) w₀.proj).mem_nhds hT)) fun r hr ↦ ψ.right_inv hr
-    rw [← curveVelocityLiftWithin_univ, Filter.EventuallyEq.curveVelocityLiftWithin_eq
-      (by rwa [nhdsWithin_univ]) hFc.self_of_nhds, curveVelocityLiftWithin_univ,
-      extChartAt_tangent_curveVelocityLift hcd w₀ (ψ.map_target hT), hψc.deriv_eq]
-    exact Prod.ext (ψ.right_inv hT) rfl
-  · -- Near `t` the curve `F s` is `γ` and the displaced chart curve is `ψ ∘ γ`.
-    have hQq : Q =ᶠ[𝓝 t] ψ ∘ γ := (notMem_tsupport_iff_eventuallyEq.mp htφ).mono fun r hr ↦ by
-      simp [hQ, hr]
-    rw [curveVelocityLift_chartVariation_of_notMem_tsupport hJ htφ,
-      extChartAt_tangent_curveVelocityLift hγ w₀ hsrc, hQq.deriv_eq]
-    exact Prod.ext (by rw [image_eq_zero_of_notMem_tsupport htφ, mul_zero, zero_smul, add_zero])
-      rfl
-
-omit [IsManifold I ∞ M] in
-/-- If a curve `γ` stays in the source of the extended chart `ψ` at `x₀` along a compact set `K`
-of times, along which `ψ ∘ γ` is continuous, then for `s` near `0` the displaced points
-`ψ (γ t) + (s φ(t)) • e` of a continuous profile `φ` stay in the chart target along `K`. -/
-private theorem eventually_forall_add_smul_mem_extChartAt_target {γ : ℝ → M} {x₀ : M}
-    {K : Set ℝ} (hK : IsCompact K) (hq : ∀ t ∈ K, ContinuousAt (extChartAt I x₀ ∘ γ) t)
-    (hsrc : ∀ t ∈ K, γ t ∈ (extChartAt I x₀).source) {φ : ℝ → ℝ} (hφ : Continuous φ) (e : E) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, extChartAt I x₀ (γ t) + (s * φ t) • e ∈ (extChartAt I x₀).target :=
-  hK.eventually_forall_of_forall_eventually fun t ht ↦ by
-    have hcont :
-        ContinuousAt (fun z : ℝ × ℝ ↦ extChartAt I x₀ (γ z.2) + (z.1 * φ z.2) • e) (0, t) :=
-      (ContinuousAt.comp (x := (0, t)) (hq t ht) continuousAt_snd).add
-        ((continuousAt_fst.mul (hφ.continuousAt.comp continuousAt_snd)).smul continuousAt_const)
-    refine hcont.preimage_mem_nhds ((isOpen_extChartAt_target (I := I) x₀).mem_nhds ?_)
-    simp only [zero_mul, zero_smul, add_zero]
-    exact (extChartAt I x₀).map_source (hsrc t ht)
 
 omit [I.Boundaryless] [IsManifold I ∞ M] in
 /-- Let `a ≤ b` and let the closed ball of radius `δ > 0` about `t₀` lie in `(a, b)`. If a curve
@@ -463,7 +380,7 @@ private theorem lagrangianAction_chartVariation_eventuallyEq
     have htarget := (extChartAt I.tangent w₀).map_source (hmem t ht)
     rw [hin t ht] at htarget
     exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t)
-      (contDiffAt_uncurry_comp_extChartAt_tangent_symm hL w₀ t htarget).continuousAt
+      (contDiffAt_uncurry_comp_extChartAt_tangent_symm w₀ htarget (hL _)).continuousAt
       (continuousAt_id.prodMk (hQs.continuousAt.prodMk hd))).continuousWithinAt
   rw [_root_.TauCeti.lagrangianAction_def]
   exact lagrangianAction_eq_add_add_of_eqOn hab hδ (fun t ht ↦ (hsub ht).1) hγ hL.continuous
@@ -480,12 +397,7 @@ the action of `L` among `C^n` variations with fixed endpoints between `a` and `b
 time `t₀` strictly between `a` and `b`, and in every tangent-bundle chart `Φ` at a point `w₀` such
 that `γ t₀` lies in the source of the extended chart `ψ` at `w₀.proj`, the chart curve `q = ψ ∘ γ`
 solves the Euler–Lagrange equations `d/dt ∂_u ℓ(t, q, q') = ∂_y ℓ(t, q, q')` at `t₀` for the local
-Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`.
-
-The proof tests stationarity against the chart variations `TauCeti.Manifold.chartVariation`
-supported near `t₀`, whose actions are, up to constants, the actions of the chart curves
-`q + s φ e`, and applies the fundamental lemma
-`TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero`. -/
+Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`. -/
 theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : ℝ → M} {a b : ℝ}
     (h : IsActionStationary I n L γ a b) (hn : 2 ≤ n) (hn' : n ≤ ∞)
     (hL : ContMDiff (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)) {t₀ : ℝ}
@@ -506,11 +418,8 @@ theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : �
   have hγ₁ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t := fun t ht ↦
     (hγ t ht).of_le (one_le_two.trans hn)
   -- A closed parameter ball around `t₀` inside `(a, b)` along which `γ` stays in the chart.
-  obtain ⟨δ, hδ, hsub⟩ : ∃ δ > 0, closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' ψ.source := by
-    obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (inter_mem (isOpen_Ioo.mem_nhds ht₀)
-      ((hγ t₀ (uIoo_subset_uIcc_self ht₀)).continuousAt.preimage_mem_nhds
-        ((isOpen_extChartAt_source (I := I) w₀.proj).mem_nhds hsrc)))
-    exact ⟨δ / 2, half_pos hδ, (closedBall_subset_ball (half_lt_self hδ)).trans hsub⟩
+  obtain ⟨δ, hδ, hsub⟩ := exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source (I := I)
+    ht₀ (hγ t₀ (uIoo_subset_uIcc_self ht₀)).continuousAt hsrc
   have hcc : uIcc (t₀ - δ) (t₀ + δ) = closedBall t₀ δ := by
     rw [uIcc_of_le (by linarith), Real.closedBall_eq_Icc]
   have hoo : uIoo (t₀ - δ) (t₀ + δ) = ball t₀ δ := by
@@ -524,8 +433,8 @@ theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : �
   have hL' : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), ContDiffAt ℝ 2 (uncurry ℓ) (t, (q t, deriv q t)) :=
     fun t ht ↦ by
       rw [hcc] at ht
-      exact contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt hL w₀
-        ((hγ₁ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2
+      exact contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
+        ((hγ₁ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2 (hL _)
   -- By the fundamental lemma, it suffices to test the Euler–Lagrange expression of `q` on the ball
   -- against `φ e`, for smooth `φ` supported in the ball.
   refine _root_.TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero hq₂ hL' ?_ t₀
@@ -564,7 +473,7 @@ theorem isActionStationary_iff_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn
         (fderiv ℝ (fun y ↦ L t ((extChartAt I.tangent w₀).symm
           (y, deriv (extChartAt I w₀.proj ∘ γ) t))) (extChartAt I w₀.proj (γ t))) t :=
   ⟨fun h _ ht ↦ h.eulerLagrange_extChartAt hn hn' hL ht w₀ (hsrc _ (uIoo_subset_uIcc_self ht)),
-    isActionStationary_of_eulerLagrange_extChartAt hn hn' hL hγ w₀ hsrc⟩
+    isActionStationary_of_eulerLagrange_extChartAt hn hn' (fun _ _ ↦ hL _) hγ w₀ hsrc⟩
 
 end Boundaryless
 

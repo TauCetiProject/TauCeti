@@ -42,7 +42,7 @@ formula with its endpoint boundary term**
 (`TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two`). For a variation with fixed endpoints
 (`TauCeti.Manifold.IsFixedEndpointVariation`, in the normed space `E`) the variation field vanishes
 at `a` and `b`, so only the integral of the Euler–Lagrange expression `∂_q L - p'` remains
-(`TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction`).
+(`TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace`).
 
 A curve is a **stationary point of the action** among `C^n` variations
 (`TauCeti.IsActionStationary`) when it is `C^n` on `[a, b]` and the action of every `C^n`
@@ -85,8 +85,8 @@ regularity of the curve as a field, follows the Riemannian first variation of en
 * `TauCeti.hasDerivAt_lagrangianAction`: the derivative of the action along a variation.
 * `TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two`: the first variation formula with the
   endpoint boundary term.
-* `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction`: the first variation
-  formula for a variation with fixed endpoints.
+* `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace`: the first
+  variation formula for a variation with fixed endpoints in the model space `E`.
 * `TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero`: the Euler–Lagrange equations from the
   vanishing of the tested first variations.
 * `TauCeti.isActionStationary_iff_eulerLagrange`: Hamilton's principle of stationary action.
@@ -340,7 +340,7 @@ theorem hasDerivAt_lagrangianAction_of_contDiffAt_two
 of `q = Q 0` with fixed endpoints between `a` and `b`, along which `L` is `C²`, the derivative at
 `s = 0` of the action of `Q s` is the integral of the Euler–Lagrange expression
 `∂_q L(t, q, q') - d/dt ∂_v L(t, q, q')` against the variation field `η(t) = ∂_s Q(0, t)`. -/
-theorem Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction
+theorem Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace
     (hQ : Manifold.IsFixedEndpointVariation 𝓘(ℝ, E) 2 Q a b)
     (hL : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 (uncurry L) (t, (Q 0 t, deriv (Q 0) t))) :
     HasDerivAt (fun s ↦ lagrangianAction L (Q s) a b)
@@ -372,7 +372,7 @@ theorem hasDerivAt_lagrangianAction_add_smul {q : ℝ → E} (hq : ∀ t ∈ uIc
     ⟨fun t ht ↦ contMDiffAt_iff_contDiffAt.mpr (((hq t ht).comp (0, t) contDiffAt_snd).add
         ((contDiffAt_fst.mul (hψ.contDiffAt.comp (0, t) contDiffAt_snd)).smul contDiffAt_const)),
       .of_forall fun s ↦ by simp [hQ, ha], .of_forall fun s ↦ by simp [hQ, hb]⟩
-  have hform := hvar.hasDerivAt_lagrangianAction (L := L) (by rw [hQ0]; exact hL)
+  have hform := hvar.hasDerivAt_lagrangianAction_modelSpace (L := L) (by rw [hQ0]; exact hL)
   rw [hQ0] at hform
   refine hform.congr_deriv (intervalIntegral.integral_congr fun t _ ↦ ?_)
   have hη : deriv (fun s ↦ Q s t) 0 = ψ t • e := by
@@ -497,7 +497,7 @@ theorem isActionStationary_iff_eulerLagrange (hn : 2 ≤ n) (hn' : n ≤ ∞)
   · intro hEL
     refine ⟨hq, fun {Q} hQ0 hQ ↦ ?_⟩
     subst hQ0
-    refine ((hQ.of_le hn).hasDerivAt_lagrangianAction hL).congr_deriv ?_
+    refine ((hQ.of_le hn).hasDerivAt_lagrangianAction_modelSpace hL).congr_deriv ?_
     refine intervalIntegral.integral_zero_ae ?_
     filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a ⊓ b) (b := a ⊔ b)).mem_iff] with t ht htI
     rw [(hEL t (ht.mpr htI)).deriv, sub_self, zero_apply]
