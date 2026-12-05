@@ -902,13 +902,12 @@ theorem existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex
     (hcoer : ∀ x ∈ C, ∀ y ∈ C, c * ‖y - x‖ ^ 2 ≤ re (a (y - x) (y - x)))
     (ℓ : StrongDual 𝕜 V) :
     ∃! u, u ∈ C ∧ IsMinOn (a.quadraticEnergy ℓ) C u := by
-  have : LocallyConvexSpace ℝ V := NormedSpace.toLocallyConvexSpace' 𝕜
-  have hwclosed : IsClosed (toWeakSpace 𝕜 V '' C) := hC.isClosed_toWeakSpace_image 𝕜 hclosed
   have hpos : ∀ u ∈ C, ∀ v ∈ C, 0 ≤ re (a (u - v) (u - v)) := fun u hu v hv ↦
     (mul_nonneg hc.le (sq_nonneg _)).trans (hcoer v hv u hu)
-  obtain ⟨u, hu, hmin⟩ := TauCeti.exists_isMinOn_of_weak_closed hV hne hwclosed
-    (a.lowerSemicontinuousOn_quadraticEnergy_comp_toWeakSpace_symm hC hpos ℓ)
-    (a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc hcoer)
+  obtain ⟨u, hu, hmin⟩ := (a.convexOn_quadraticEnergy_of_sub_nonneg hC hpos ℓ).quasiconvexOn
+    |>.exists_isMinOn_of_isClosed hV
+      (a.continuous_quadraticEnergy ℓ).continuousOn.lowerSemicontinuousOn hne hC hclosed
+      (a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc hcoer)
   exact ⟨u, ⟨hu, hmin⟩, fun y ⟨hy, hminy⟩ ↦
     a.eq_of_isLocalMinOn_quadraticEnergy_convex hC hc hcoer hy hu
       hminy.isLocalMinOn hmin.isLocalMinOn⟩
