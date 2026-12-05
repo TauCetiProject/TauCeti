@@ -21,16 +21,17 @@ Let `X` be a Noetherian integral scheme whose local rings are unique factorizati
 let `S` be a set of effective Weil divisors on `X`. The **base ideal** `baseIdeal S hS` is the sum
 of the ideal sheaves of the members of `S`; it cuts out the **base scheme** of the system, whose
 underlying set is the set of points lying on every member (`mem_support_baseIdeal_iff`). Its order
-at a point is the least order of a member there (`stalkOrder_baseIdeal`), which for a nonempty
-system is finite and attained (`exists_stalkOrder_eq_stalkOrder_baseIdeal`): this is the
-multiplicity of the system at a base point.
+at a point is the infimum of the orders of the members there (`stalkOrder_baseIdeal`). For a
+nonempty system, this order is finite and attained (`exists_stalkOrder_eq_stalkOrder_baseIdeal`),
+so the least order of a member gives the multiplicity at a base point. For the empty system the
+order is `⊤`.
 
 The fixed part `F` of the system contributes the invertible factor `𝒪(-F)`: the base ideal is the
 product of the ideal sheaf of `F` and the base ideal of the moving part
-(`baseIdeal_eq_mul_baseIdeal_movingPart`). The base locus of the moving part contains no prime
-divisor (`notMem_support_baseIdeal_movingPart`), so on a scheme of dimension at most two it is a
-finite set of closed points (`finite_support_baseIdeal_movingPart`). These are the base points
-that are blown up to resolve a linear system on a surface.
+(`baseIdeal_eq_mul_baseIdeal_movingPart`). For a nonempty system, the base locus of the moving
+part contains no prime divisor (`notMem_support_baseIdeal_movingPart`), so on a scheme of
+dimension at most two it is a finite set of closed points (`finite_support_baseIdeal_movingPart`).
+These are the base points that are blown up to resolve a linear system on a surface.
 
 The systems here are sets of divisors, such as the complete linear systems
 `TauCeti.AlgebraicGeometry.WeilDivisor.OrderSystem.completeLinearSystem`. The base ideal of a
@@ -101,7 +102,8 @@ theorem mem_support_baseIdeal_iff {x : X} :
     x ∈ (baseIdeal S hS).support ↔ ∀ D (hD : D ∈ S), x ∈ (D.idealSheaf (hS D hD)).support := by
   rw [baseIdeal, Scheme.IdealSheafData.support_iSup, Closeds.mem_iInf, Subtype.forall]
 
-/-- A prime divisor lies outside the base locus exactly when it does not occur in some member. -/
+/-- The generic point of a prime divisor lies outside the base locus exactly when the prime
+divisor has coefficient zero in some member. -/
 theorem notMem_support_baseIdeal_iff {x : CodimensionOnePoint X} :
     (x : X) ∉ (baseIdeal S hS).support ↔ ∃ D ∈ S, WeilDivisor.coeff D x = 0 := by
   rw [mem_support_baseIdeal_iff]
@@ -110,7 +112,8 @@ theorem notMem_support_baseIdeal_iff {x : CodimensionOnePoint X} :
     ⟨fun ⟨hD, hx⟩ ↦ ⟨hD, (coeff_eq_zero_iff_notMem_support D (hS D hD) x).mpr hx⟩,
       fun ⟨hD, hx⟩ ↦ ⟨hD, (coeff_eq_zero_iff_notMem_support D (hS D hD) x).mp hx⟩⟩
 
-/-- The order of the base ideal at a point is the least order of the ideal sheaf of a member. -/
+/-- The order of the base ideal at a point is the infimum of the orders of the ideal sheaves of
+the members. -/
 theorem stalkOrder_baseIdeal (x : X) :
     (baseIdeal S hS).stalkOrder x = ⨅ D : S, (D.val.idealSheaf (hS D D.property)).stalkOrder x :=
   Scheme.IdealSheafData.stalkOrder_iSup _ x
@@ -151,7 +154,7 @@ theorem baseIdeal_eq_mul_baseIdeal_movingPart :
       rwa [WeilDivisor.image_add_fixedPart_movingPart]
     exact (idealSheaf_add E F (hM hE) hF).trans_le (h E ((WeilDivisor.mem_movingPart_iff hS).mp hE))
 
-/-- The base locus of the moving part of a nonempty system contains no prime divisor. -/
+/-- The base locus of the moving part of a nonempty system contains no codimension-one point. -/
 theorem notMem_support_baseIdeal_movingPart (hne : S.Nonempty) (x : CodimensionOnePoint X) :
     (x : X) ∉ (baseIdeal (WeilDivisor.movingPart S hS)
       (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS)).support :=

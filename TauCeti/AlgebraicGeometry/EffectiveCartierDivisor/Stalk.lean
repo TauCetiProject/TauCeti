@@ -78,6 +78,8 @@ ring `𝒪_{X,x}`, Krull's principal ideal theorem bounds the dimension of `𝒪
 * The Stacks Project, *Divisors*, Section *Effective Cartier divisors*: on a locally noetherian
   scheme, a closed subscheme is an effective Cartier divisor if and only if its ideal is generated
   by a nonzerodivisor in every local ring.
+* `IsEffectiveCartier.stalkIdeal_ne_bot` adapts `QPainleve/AlgebraicGeometry/CartierDivisor/Support`
+  from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section

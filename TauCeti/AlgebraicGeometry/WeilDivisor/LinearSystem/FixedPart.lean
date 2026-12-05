@@ -11,12 +11,14 @@ public import Mathlib.Order.Int.ConditionallyCompleteOrder
 /-!
 # Fixed and moving parts of systems of effective Weil divisors
 
-For a set `S` of effective Weil divisors, the **fixed part** `fixedPart S hS` is the largest
-effective divisor contained in every member: its coefficient at each point is the least
-coefficient of a member there (`isGLB_fixedPart`). The **moving part** `movingPart S hS` is the
-system obtained by subtracting the fixed part from every member. It has no fixed part
-(`fixedPart_movingPart`), so every point is absent from some member of it, and adding the fixed
-part back recovers `S` (`image_add_fixedPart_movingPart`).
+For a nonempty set `S` of effective Weil divisors, the **fixed part** `fixedPart S hS` is the
+greatest lower bound of its members (`isGLB_fixedPart`). Its coefficient at each point is the
+least coefficient of a member there (`isLeast_coeff_fixedPart`).
+
+The **moving part** `movingPart S hS` is the system obtained by subtracting the fixed part from
+every member. It has no fixed part (`fixedPart_movingPart`), and if `S` is nonempty then every
+point is absent from some member of the moving part. Adding the fixed part back recovers `S`
+(`image_add_fixedPart_movingPart`).
 
 For a complete linear system `|D|` of an order system, removing the fixed part `F` leaves the
 complete linear system `|D - F|` (`OrderSystem.movingPart_completeLinearSystem`). Thus
@@ -24,8 +26,7 @@ complete linear system `|D - F|` (`OrderSystem.movingPart_completeLinearSystem`)
 linear system into its fixed and moving parts used to study base points of linear systems on
 surfaces.
 
-The fixed part of the empty system is `0`; the statements that need a member to exist take a
-nonemptiness hypothesis.
+The empty system has fixed part `0` and empty moving part.
 
 ## References
 
@@ -54,9 +55,9 @@ private lemma sInf_image_coeff_nonneg (hS : ∀ D ∈ S, 0 ≤ D) (x : X) :
   · simp
   · exact le_csInf (hne.image _) fun _ ⟨E, hE, h⟩ ↦ h ▸ coeff_nonneg (hS E hE) x
 
-/-- The **fixed part** of a system `S` of effective Weil divisors: its coefficient at each point
-is the least coefficient of a member of `S` there. It is the largest divisor contained in every
-member (`isGLB_fixedPart`). The fixed part of the empty system is `0`. -/
+/-- The **fixed part** of a nonempty system `S` of effective Weil divisors is the greatest lower
+bound of its members (`isGLB_fixedPart`). Its coefficient at each point is the least coefficient
+of a member there. The fixed part of the empty system is `0`. -/
 def fixedPart (S : Set (WeilDivisor X)) (hS : ∀ D ∈ S, 0 ≤ D) : WeilDivisor X :=
   Finsupp.ofSupportFinite (fun x ↦ sInf ((fun D : WeilDivisor X ↦ coeff D x) '' S)) (by
     rcases S.eq_empty_or_nonempty with rfl | ⟨D, hD⟩
@@ -65,7 +66,7 @@ def fixedPart (S : Set (WeilDivisor X)) (hS : ∀ D ∈ S, 0 ≤ D) : WeilDiviso
     exact le_antisymm ((csInf_le (bddBelow_image_coeff hS x) ⟨D, hD, rfl⟩).trans_eq hDx)
       (sInf_image_coeff_nonneg hS x))
 
-/-- The coefficient of the fixed part is the infimum of the coefficients of the members. -/
+/-- The coefficient of the fixed part is given by `sInf` of the coefficients of the members. -/
 theorem coeff_fixedPart (hS : ∀ D ∈ S, 0 ≤ D) (x : X) :
     coeff (fixedPart S hS) x = sInf ((fun D : WeilDivisor X ↦ coeff D x) '' S) :=
   congrFun Finsupp.ofSupportFinite_coe x

@@ -20,9 +20,10 @@ On a Noetherian integral scheme whose local rings are unique factorization domai
 Cartier divisors agree (`SchemeWeilDivisor.equivCartierDivisorOfUniqueFactorizationMonoid`), so an
 effective Weil divisor `D` has an ideal sheaf `D.idealSheaf hD`: the ideal sheaf of the effective
 Cartier divisor it corresponds to. It is an effective Cartier ideal sheaf, it turns sums of
-divisors into products of ideals, and its support meets a prime divisor exactly when that prime
-divisor occurs in `D`. These are the ideals whose sums are the base ideals of systems of effective
-divisors (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.baseIdeal`).
+divisors into products of ideals, and its support contains the generic point of a prime divisor
+exactly when that prime divisor has nonzero coefficient in `D`. These are the ideals whose sums
+are the base ideals of systems of effective divisors
+(`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.baseIdeal`).
 
 ## References
 

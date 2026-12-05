@@ -39,6 +39,8 @@ morphism of finite type over a point when no point of the fibre specializes to a
 ## References
 
 * The Stacks Project, Tag 0052, *Noetherian topological spaces*.
+* `IsClosed.finite_of_subset_closedPoints` adapts a result in `QPainleve/Topology/NoetherianSpace`
+  from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
