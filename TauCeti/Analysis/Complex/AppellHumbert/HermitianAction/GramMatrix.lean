@@ -153,14 +153,11 @@ theorem conj_det_star_eq_det (c : R) :
   have hconj1 : conj (gramMatrix F B b 1).det = (gramMatrix F B b 1).det := by
     rw [← RCLike.star_def, ← Matrix.det_conjTranspose,
       h.isHermitian_gramMatrix b (IsSelfAdjoint.one R)]
-  -- Taking determinants of `(gramMatrix F B b (star c))ᴴ = gramMatrix F B b c`.
-  have key : (gramMatrix F B b 1).det * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) =
-      (gramMatrix F B b 1).det * LinearMap.det (F c : V →ₗ[ℂ] V) := by
-    have hdet := congrArg Matrix.det (h.gramMatrix_conjTranspose b (star c))
-    rw [star_star, Matrix.det_conjTranspose, hG (star c), hG c, Matrix.det_mul, Matrix.det_mul,
-      RCLike.star_def, map_mul, LinearMap.det_toMatrix, LinearMap.det_toMatrix, hconj1] at hdet
-    exact hdet
-  exact mul_left_cancel₀ (h.posDef_gramMatrix_one b).det_pos.ne' key
+  -- Take determinants of `(gramMatrix F B b (star c))ᴴ = gramMatrix F B b c` and cancel the
+  -- nonzero factor `det (gramMatrix F B b 1)`.
+  have hdet := congrArg Matrix.det (h.gramMatrix_conjTranspose b (star c))
+  rw [star_star, hG (star c), hG c] at hdet
+  simpa [Matrix.det_mul, hconj1, mul_comm, (h.posDef_gramMatrix_one b).det_pos.ne'] using hdet
 
 end Hermitian
 

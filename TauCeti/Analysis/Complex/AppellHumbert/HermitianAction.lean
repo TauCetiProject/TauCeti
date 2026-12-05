@@ -267,16 +267,11 @@ theorem hasPositiveRiemannForm : B.HasPositiveRiemannForm := by
 theorem semichar_apply_sq_eq_one (l : L) : h.appellHumbertData.semichar l ^ 2 = 1 :=
   AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one _ _ _ _ _ l
 
-private theorem apply_I_smul (u v : V) : B (I • u) v = -I * B u v := by
-  have h1 : conj (B (I • u) v) = conj (-I * B u v) := by
-    rw [h.conj_apply, map_smul, smul_eq_mul, map_mul, map_neg, conj_I, neg_neg, h.conj_apply]
-  exact star_injective h1
-
 /-- Because `B` is Hermitian, the complex bilinear part of `h.appellHumbertData` vanishes. -/
 @[simp]
 theorem complexBilinearPart_appellHumbertData : h.appellHumbertData.complexBilinearPart = 0 := by
   ext u v
-  simp [AppellHumbertData.complexBilinearPart_apply, h.apply_I_smul, ← mul_assoc]
+  simp [AppellHumbertData.complexBilinearPart_apply, h.apply_smul_left, conj_I, ← mul_assoc]
 
 /-- Because `B` is Hermitian, the Hermitian part of `h.appellHumbertData` is `B`. -/
 @[simp]
