@@ -54,8 +54,7 @@ private lemma rotationIndex_bdd (f : mk m ⟶ mk n) :
     ∀ z : ℤ, 0 ≤ f z → -((|f 0| + 1) * ((m : ℤ) + 1)) ≤ z := by
   intro z hz
   by_contra! h
-  have key := map_add_mul f 0 (-(|f 0| + 1))
-  simp only at key
+  have key := map_add_mul_mk f 0 (-(|f 0| + 1))
   have hle : f z ≤ f (0 + -(|f 0| + 1) * ((m : ℤ) + 1)) :=
     f.monotone (by linarith)
   have : f 0 ≤ |f 0| := le_abs_self _
@@ -64,10 +63,8 @@ private lemma rotationIndex_bdd (f : mk m ⟶ mk n) :
 
 /-- Some `z : ℤ` has `0 ≤ f z`. -/
 private lemma rotationIndex_inh (f : mk m ⟶ mk n) : ∃ z : ℤ, 0 ≤ f z := by
-  refine ⟨(|f 0| + 1) * ((m : ℤ) + 1), ?_⟩
-  have key := map_add_mul f 0 (|f 0| + 1)
-  simp only [zero_add] at key
-  rw [key]
+  refine ⟨0 + (|f 0| + 1) * ((m : ℤ) + 1), ?_⟩
+  rw [map_add_mul_mk]
   have : -|f 0| ≤ f 0 := neg_abs_le _
   have : (0 : ℤ) ≤ n := by positivity
   nlinarith [abs_nonneg (f 0)]
@@ -106,9 +103,8 @@ lemma apply_rotationIndex_add_mem (f : mk m ⟶ mk n) (r : Fin (m + 1)) :
     0 ≤ f (rotationIndex f + r) ∧ f (rotationIndex f + r) < (n : ℤ) + 1 := by
   have hr := r.isLt
   refine ⟨(apply_rotationIndex_nonneg f).trans (f.monotone (by omega)), ?_⟩
-  have key := map_add_mul f (rotationIndex f - 1) 1
-  simp only [one_mul] at key
-  have : f (rotationIndex f + r) ≤ f (rotationIndex f - 1 + ((m : ℤ) + 1)) :=
+  have key := map_add_mul_mk f (rotationIndex f - 1) 1
+  have : f (rotationIndex f + r) ≤ f (rotationIndex f - 1 + 1 * ((m : ℤ) + 1)) :=
     f.monotone (by omega)
   have := apply_rotationIndex_sub_one_neg f
   omega
@@ -179,9 +175,7 @@ lemma rotationIndex_τZPow_comp (j : ℤ) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
     rotationIndex (τZPow m j ≫ ofSimplex φ) = j := by
   rw [rotationIndex_eq_iff, comp_apply, comp_apply, τZPow_apply, τZPow_apply, sub_self,
     show j - 1 - j = ((Fin.last m : ℕ) : ℤ) + (-1) * ((m : ℤ) + 1) by rw [Fin.val_last]; ring,
-    map_add_mul, ofSimplex_apply]
-  -- `map_add_mul` states the period as `(mk n).len + 1`; reduce it to `n + 1`.
-  dsimp only
+    map_add_mul_mk, ofSimplex_apply]
   have := ofSimplex_apply φ 0
   simp only [Fin.val_zero, Nat.cast_zero] at this
   rw [this]
@@ -224,7 +218,7 @@ lemma homEquiv_of_homRel {f g : mk m ⟶ mk n} (q : ℤ) (h : ∀ x, g x = f x +
     rw [sub_eq_neg_add, τZPow_add, Category.assoc, τZPow_comp_ofSimplex_simplexPart]
     ext x
     rw [h, comp_apply, τZPow_apply, sub_neg_eq_add]
-    exact (map_add_mul f x q).symm
+    exact (map_add_mul_mk f x q).symm
   rw [hg, homEquiv_apply, rotationIndex_τZPow_comp, simplexPart_τZPow_comp]
 
 end ParacyclicCategory
@@ -303,7 +297,7 @@ noncomputable def homEquiv (m n : ℕ) : (mk m ⟶ mk n) ≃ ZMod (m + 1) × (�
       (congrArg _ (ParacyclicCategory.τZPow_comp_ofSimplex_simplexPart f'))
   right_inv := by
     rintro ⟨k, φ⟩
-    change factorization (τZModPow m k ≫ ofSimplex φ) = (k, φ)
+    dsimp only
     have hk : ((k.val : ℤ) : ZMod (m + 1)) = k := by simp
     rw [← hk, ← toCyclic_map_τZPow_comp, factorization_toCyclic_map,
       ParacyclicCategory.rotationIndex_τZPow_comp, ParacyclicCategory.simplexPart_τZPow_comp]

@@ -110,6 +110,12 @@ lemma map_add_mul (f : a ⟶ b) (x q : ℤ) :
     f (x + q * ((a.len : ℤ) + 1)) = f x + q * ((b.len : ℤ) + 1) := by
   rw [← smul_eq_mul q, AddConstMapClass.map_add_zsmul, smul_eq_mul]
 
+/-- `map_add_mul` for a morphism `[m] ⟶ [n]` written with `mk m` and `mk n`, with the periods
+stated as `m + 1` and `n + 1`. -/
+lemma map_add_mul_mk {m n : ℕ} (f : mk m ⟶ mk n) (x q : ℤ) :
+    f (x + q * ((m : ℤ) + 1)) = f x + q * ((n : ℤ) + 1) :=
+  map_add_mul f x q
+
 @[ext]
 lemma hom_ext {f g : a ⟶ b} (h : ∀ x, f x = g x) : f = g :=
   DFunLike.ext _ _ h
