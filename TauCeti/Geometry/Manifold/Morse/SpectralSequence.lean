@@ -476,6 +476,24 @@ variable {E' H' : Type*} {M' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ 
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
   [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M'] [T2Space M'] {f' : M' → ℝ}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [T2Space M'] in
+/-- The map of steps `({f ≤ a j}, {f ≤ a i})` of the sublevel filtrations induced by a continuous
+map `g` with `f' ∘ g ≤ f` is the map of sublevel pairs induced by `g` (`TauCeti.sublevelPairMap`).
+This is the common step of the first-page naturality of the collar identifications in the two
+indexings. -/
+private lemma filteredSpaceStepMap_sublevel_eq_sublevelPairMap (g : C(M, M'))
+    (hg : ∀ x, f' (g x) ≤ f x) (ha : Monotone a) {i j : ℤ} (hij : i ≤ j) :
+    -- `show` keeps the type of the second argument the `MapsTo` that `filteredSpaceStepMap`
+    -- expects, matching the terms in the first-page naturality statements below.
+    filteredSpaceStepMap (Y := TopCat.of M) (Y' := TopCat.of M')
+      ((sublevel_mono f).comp ha) ((sublevel_mono f').comp ha) (TopCat.ofHom g)
+      (fun _ ↦ show MapsTo _ _ _ from fun x hx ↦ (hg x).trans hx) hij =
+        sublevelPairMap g hg (ha hij) := by
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext x
+  apply Subtype.ext
+  simp
+
 /-- **The first page sees the critical part of a band naturally.** Let `g : M → M'` be a
 continuous map which does not raise values, `f' ∘ g ≤ f`, for instance a homeomorphism with
 `f = f' ∘ g`, so that it carries the filtration `q ↦ {f ≤ a q}` into `q ↦ {f' ≤ a q}`. Let the
@@ -505,19 +523,10 @@ theorem filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality
         hcrit').hom =
     (filteredSpaceSpectralSequenceFirstPageXIsoOfCollars R hf ha pq n hn hcompact hs hst ht
         hcrit).hom ≫ TopPair.singularHomologyMap (sublevelPairMap g hg hst) R n := by
-  -- The map of steps of the filtrations is the map of sublevel pairs induced by `g`; `show` again
-  -- keeps the `MapsTo` form of the statement.
-  have hstep : filteredSpaceStepMap (Y := TopCat.of M) (Y' := TopCat.of M')
-      ((sublevel_mono f).comp ha) ((sublevel_mono f').comp ha) (TopCat.ofHom g)
-      (fun _ ↦ show MapsTo _ _ _ from fun x hx ↦ (hg x).trans hx) (by lia : pq.2 ≤ pq.2 + 1) =
-        sublevelPairMap g hg (ha (by lia : pq.2 ≤ pq.2 + 1)) := by
-    refine TopPair.hom_ext_of_fst _ ?_
-    ext x
-    apply Subtype.ext
-    simp
   simp only [filteredSpaceSpectralSequenceFirstPageXIsoOfCollars,
     singularHomologySublevelPairIsoOfCollarsOfCriticalPoints, Iso.trans_hom]
-  rw [filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc, hstep, Category.assoc,
+  rw [filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc,
+    filteredSpaceStepMap_sublevel_eq_sublevelPairMap g hg ha, Category.assoc,
     singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf']
 
 /-- **The homological first page sees the critical part of a band naturally.** Let `g : M → M'`
@@ -549,19 +558,11 @@ theorem filteredSpaceHomologicalSpectralSequenceFirstPageXIsoOfCollars_hom_natur
         hs hst ht hcrit').hom =
     (filteredSpaceHomologicalSpectralSequenceFirstPageXIsoOfCollars R hf ha p q n hn hcompact hs
         hst ht hcrit).hom ≫ TopPair.singularHomologyMap (sublevelPairMap g hg hst) R n := by
-  -- The map of steps of the filtrations is the map of sublevel pairs induced by `g`.
-  have hstep : filteredSpaceStepMap (Y := TopCat.of M) (Y' := TopCat.of M')
-      ((sublevel_mono f).comp ha) ((sublevel_mono f').comp ha) (TopCat.ofHom g)
-      (fun _ ↦ show MapsTo _ _ _ from fun x hx ↦ (hg x).trans hx) (by lia : p - 1 ≤ p) =
-        sublevelPairMap g hg (ha (by lia : p - 1 ≤ p)) := by
-    refine TopPair.hom_ext_of_fst _ ?_
-    ext x
-    apply Subtype.ext
-    simp
   simp only [filteredSpaceHomologicalSpectralSequenceFirstPageXIsoOfCollars,
     singularHomologySublevelPairIsoOfCollarsOfCriticalPoints, Iso.trans_hom]
-  rw [filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality_assoc, hstep,
-    Category.assoc, singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf']
+  rw [filteredSpaceHomologicalSpectralSequenceFirstPageXIso_hom_naturality_assoc,
+    filteredSpaceStepMap_sublevel_eq_sublevelPairMap g hg ha, Category.assoc,
+    singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf']
 
 end Naturality
 
