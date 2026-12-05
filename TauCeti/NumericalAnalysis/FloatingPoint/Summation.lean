@@ -284,23 +284,6 @@ theorem exists_roundedSum_eq_sum_mul [Fintype ι] {rnd : ℝ → ℝ} {x : ι �
   obtain ⟨ε, hε, h⟩ := exists_roundedSum_eq_lift_mul hnd ht hu
   exact ⟨ε, hε, h.trans (lift_eq_sum _ hnd hmem)⟩
 
-/-- One rounded addition of two approximate sums: if `|e - s| ≤ g A`, `|e' - s'| ≤ g B`,
-`|s| ≤ A`, `|s'| ≤ B` and `|δ| ≤ u`, then `(e + e')(1 + δ)` is within `(g + u + g u)(A + B)` of
-`s + s'`. -/
-private theorem abs_add_mul_one_add_sub_add_le {s s' e e' A B g u δ : ℝ} (hg : 0 ≤ g)
-    (he : |e - s| ≤ g * A) (he' : |e' - s'| ≤ g * B) (hs : |s| ≤ A) (hs' : |s'| ≤ B)
-    (hδ : |δ| ≤ u) : |(e + e') * (1 + δ) - (s + s')| ≤ (g + u + g * u) * (A + B) := by
-  have h₁ : |e| ≤ (1 + g) * A := by linarith [abs_sub_abs_le_abs_sub e s]
-  have h₂ : |e'| ≤ (1 + g) * B := by linarith [abs_sub_abs_le_abs_sub e' s']
-  have h₃ : |(e + e') * δ| ≤ (1 + g) * (A + B) * u := by
-    rw [abs_mul]
-    exact mul_le_mul (by linarith [abs_add_le e e']) hδ (abs_nonneg δ)
-      (by nlinarith [abs_nonneg s, abs_nonneg s'])
-  calc |(e + e') * (1 + δ) - (s + s')| = |(e - s) + (e' - s') + (e + e') * δ| := by
-        congr 1; ring
-    _ ≤ |e - s| + |e' - s'| + |(e + e') * δ| := abs_add_three _ _ _
-    _ ≤ (g + u + g * u) * (A + B) := by linarith
-
 /-- **Forward error of summation**: the computed sum `y` and the exact sum `S` satisfy
 `|y - S| ≤ γ_height ∑ |xᵢ|`, the sum on the right taken over the leaves with multiplicity. -/
 theorem abs_roundedSum_sub_lift_le {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ} {t : FreeAddMagma ι}

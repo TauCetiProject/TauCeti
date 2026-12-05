@@ -281,6 +281,23 @@ theorem abs_one_add_mul_one_add_sub_one_le {u θ δ : ℝ} {k m : ℕ} (hkm : k 
   exact (abs_mul_sub_one_le (by simpa using hθ') (by simpa using hδ)).trans
     (roundingGamma_add_add_mul_le_succ hu hm)
 
+/-- One rounded addition of two approximate sums: if `|e - s| ≤ g A`, `|e' - s'| ≤ g B`,
+`|s| ≤ A`, `|s'| ≤ B` and `|δ| ≤ u`, then `(e + e')(1 + δ)` is within `(g + u + g u)(A + B)` of
+`s + s'`. -/
+theorem abs_add_mul_one_add_sub_add_le {s s' e e' A B g u δ : ℝ} (hg : 0 ≤ g)
+    (he : |e - s| ≤ g * A) (he' : |e' - s'| ≤ g * B) (hs : |s| ≤ A) (hs' : |s'| ≤ B)
+    (hδ : |δ| ≤ u) : |(e + e') * (1 + δ) - (s + s')| ≤ (g + u + g * u) * (A + B) := by
+  have h₁ : |e| ≤ (1 + g) * A := by linarith [abs_sub_abs_le_abs_sub e s]
+  have h₂ : |e'| ≤ (1 + g) * B := by linarith [abs_sub_abs_le_abs_sub e' s']
+  have h₃ : |(e + e') * δ| ≤ (1 + g) * (A + B) * u := by
+    rw [abs_mul]
+    exact mul_le_mul (by linarith [abs_add_le e e']) hδ (abs_nonneg δ)
+      (by nlinarith [abs_nonneg s, abs_nonneg s'])
+  calc |(e + e') * (1 + δ) - (s + s')| = |(e - s) + (e' - s') + (e + e') * δ| := by
+        congr 1; ring
+    _ ≤ |e - s| + |e' - s'| + |(e + e') * δ| := abs_add_three _ _ _
+    _ ≤ (g + u + g * u) * (A + B) := by linarith
+
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
     (hρ : ρ = 1 ∨ ρ = -1) : |(1 + δ) ^ ρ - 1| ≤ roundingGamma u 1 := by
