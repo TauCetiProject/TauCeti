@@ -54,7 +54,7 @@ a linear Cauchy–Riemann equation `∂ₛ r + J ∂ₜ r + C r = 0` for the con
 readings of sections in the kernel of `D`, for the complex structure `i`
 (`TauCeti.eqOn_zero_of_contDiffOn_of_eqOn_zero_of_complexStructure`,
 `TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`,
-`TauCeti.setOf_ne_zero_mem_codiscreteWithin_of_contDiffOn_of_complexStructure`). Since a
+`TauCeti.eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure`). Since a
 `(0,1)`-form is complex antilinear, `η` vanishes at a point exactly when `r` vanishes there
 (`TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_antilinearOfOneL`).
 
@@ -233,35 +233,20 @@ theorem IsRealCauchyRiemannOperator.eventually_eq_zero_or_eventually_ne_zero_of_
   have hη01 := ((hD.mem_kerFormalAdjoint cov).1 hη).2.1
   obtain ⟨i, hxi⟩ := mem_iUnion.1 (A.iUnion_dom ▸ mem_univ x)
   have hyi : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hxi, rfl⟩
-  obtain ⟨ρ, hρ, hρi⟩ := isOpen_iff.1 (A.image i).isOpen _ hyi
-  -- The points of `M` read in chart `i` inside a disc of the chart image about `x`.
-  set N : Set M := A.dom i ∩ A.chart i ⁻¹' ball (A.chart i x) ρ
-  have hN : N ∈ 𝓝 x :=
-    (A.isOpen_dom_inter_preimage i isOpen_ball).mem_nhds ⟨hxi, mem_ball_self hρ⟩
-  set r : ℂ → F := fun z ↦ A.tangentHom.coord i η z 1
-  by_cases hr : ∀ z ∈ ball (A.chart i x) ρ, r z = 0
-  · -- The reading vanishes on the disc, so `η` vanishes near `x`.
-    exact Or.inl (eventually_of_mem hN fun x' ⟨hx', hx'b⟩ ↦
-      (coord_apply_one_eq_zero_iff A hη01 hx').1 (hr _ hx'b))
-  · -- Otherwise the zeros of the reading are isolated in the disc.
-    push Not at hr
-    obtain ⟨hu, hCm, hCb, heq⟩ := coord_equation A hD cov hJ hDs hV hη i
-    -- On `F →L[ℝ] F`, `∘L` is `*` and `-id` is `-1`, so `(-i)² = i² = -1` closes `J ∘L J = -id`.
-    have hcod := setOf_ne_zero_mem_codiscreteWithin_of_contDiffOn_of_complexStructure isOpen_ball
-      isPreconnected_ball contDiffOn_const
-      (fun _ _ ↦ (neg_mul_neg _ _).trans ContinuousLinearMap.lsmul_I_mul_lsmul_I)
-      (hu.mono hρi) (hCm.mono_set hρi) (fun z hz ↦ hCb z (hρi hz)) (fun z hz ↦ heq z (hρi hz)) hr
-    have hev : ∀ᶠ z in 𝓝[≠] A.chart i x, r z ≠ 0 := by
-      have h := (mem_codiscreteWithin.1 hcod) _ (mem_ball_self hρ)
-      filter_upwards [disjoint_principal_right.1 h,
-        nhdsWithin_le_nhds (isOpen_ball.mem_nhds (mem_ball_self hρ))] with z hz hzb
-      by_contra hz0
-      exact hz ⟨hzb, fun h ↦ h hz0⟩
-    -- The chart maps a punctured neighbourhood of `x` into one of `A.chart i x`.
-    have hc := (A.chart i).tendsto_nhdsNE (A.dom_subset_chart_source i hxi)
-    refine Or.inr ?_
-    filter_upwards [hc.eventually hev, nhdsWithin_le_nhds hN] with x' hx' hx'N
-    exact fun h ↦ hx' ((coord_apply_one_eq_zero_iff A hη01 hx'N.1).2 h)
+  obtain ⟨hu, hCm, hCb, heq⟩ := coord_equation A hD cov hJ hDs hV hη i
+  -- On `F →L[ℝ] F`, `∘L` is `*` and `-id` is `-1`, so `(-i)² = i² = -1` closes `J ∘L J = -id`.
+  have hdich := eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure
+    (A.image i).isOpen contDiffOn_const
+    (fun _ _ ↦ (neg_mul_neg _ _).trans ContinuousLinearMap.lsmul_I_mul_lsmul_I) hu hCm hCb heq hyi
+  -- Transfer both alternatives for the reading at `A.chart i x` back to `η` near `x`.
+  have hxs := A.dom_subset_chart_source i hxi
+  have hN : A.dom i ∈ 𝓝 x := (A.isOpen_dom i).mem_nhds hxi
+  refine hdich.imp (fun h ↦ ?_) fun h ↦ ?_
+  · filter_upwards [((A.chart i).continuousAt hxs).eventually h, hN] with x' hx' hx'N
+    exact (coord_apply_one_eq_zero_iff A hη01 hx'N).1 hx'
+  · filter_upwards [((A.chart i).tendsto_nhdsNE hxs).eventually h, nhdsWithin_le_nhds hN]
+      with x' hx' hx'N
+    exact fun h ↦ hx' ((coord_apply_one_eq_zero_iff A hη01 hx'N).2 h)
 
 include hD hJ hDs hV in
 /-- **A nonzero kernel element of the formal adjoint has finitely many zeros.** On a compact
