@@ -25,11 +25,13 @@ double right dual functor preserves. For a limit cone `c` of the underlying diag
 `K : J ⥤ Pivotalization e`, the structure isomorphisms of the objects `K.obj j` form a natural
 isomorphism of the underlying diagram with its double right dual, and the induced isomorphism of
 limit points `c.pt ≅ c.ptᘁᘁ` squares to the component of `e` at `c.pt`, by naturality of `e`.
-Dually for colimits. When `C` is abelian and the double right dual functor is exact, which holds
-whenever `C` is rigid, the pivotalization therefore has finite limits and colimits computed in
-`C`. Since the forgetful functor reflects isomorphisms, the coimage-image comparison of a morphism
-of the pivotalization is an isomorphism because it is one in `C`, and the pivotalization is
-abelian.
+Dually for colimits. When `C` is abelian and the double right dual functor is exact, the
+pivotalization therefore has finite limits and colimits computed in `C`. Mathematically this
+exactness holds whenever `C` is rigid, but this library does not yet derive it, so the
+`PreservesFiniteLimits` and `PreservesFiniteColimits` instances for the double right dual
+functor must be supplied as hypotheses. Since the forgetful functor reflects isomorphisms, the
+coimage-image comparison of a morphism of the pivotalization is an isomorphism because it is one
+in `C`, and the pivotalization is abelian.
 
 ## Main declarations
 
@@ -45,6 +47,11 @@ abelian.
 * `TauCeti.Pivotalization.instAbelian`: the pivotalization of an abelian category with exact
   double right dual functor is abelian, and the forgetful functor preserves finite limits and
   colimits.
+
+The limit-creation and abelian-transfer proofs follow those for the Drinfeld centre
+`CategoryTheory.Center` (`TauCeti/CategoryTheory/Monoidal/Center/Limits.lean` and
+`TauCeti/CategoryTheory/Monoidal/Center/Abelian.lean`), and through them Sophie Morel's abelian
+instance on `FGModuleCat` in Mathlib (`Mathlib/Algebra/Category/FGModuleCat/Abelian.lean`).
 
 ## References
 

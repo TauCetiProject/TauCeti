@@ -807,10 +807,12 @@ theorem hom_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRig
 /-- The inverse form of `CategoryTheory.Iso.hom_app_rightDual`: a monoidal natural isomorphism `e`
 from the identity to the fourth right dual functor satisfies `e_{Xᘁ}⁻¹ = (e_X)ᘁ`. -/
 theorem inv_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C)
-    [NatTrans.IsMonoidal e.hom] (X : C) : e.inv.app Xᘁ = (e.hom.app X)ᘁ :=
-  Iso.inv_ext (f := e.app Xᘁ) ((congrArg (· ≫ (e.hom.app X)ᘁ) (hom_app_rightDual e X)).trans
-    (comp_rightAdjointMate.symm.trans
-      ((congrArg _ (e.hom_inv_id_app X)).trans rightAdjointMate_id)))
+    [NatTrans.IsMonoidal e.hom] (X : C) : e.inv.app Xᘁ = (e.hom.app X)ᘁ := by
+  refine Iso.inv_ext (f := e.app Xᘁ) ?_
+  calc (e.app Xᘁ).hom ≫ (e.hom.app X)ᘁ = (e.inv.app X)ᘁ ≫ (e.hom.app X)ᘁ :=
+        congrArg (· ≫ (e.hom.app X)ᘁ) (hom_app_rightDual e X)
+    _ = (e.hom.app X ≫ e.inv.app X)ᘁ := comp_rightAdjointMate.symm
+    _ = 𝟙 _ := by rw [e.hom_inv_id_app, rightAdjointMate_id]
 
 /-- A monoidal natural isomorphism `e` from the identity to the fourth right dual functor satisfies
 `e_{Xᘁᘁ} = (e_X)ᘁᘁ`, by applying `CategoryTheory.Iso.hom_app_rightDual` and its inverse form
@@ -820,6 +822,8 @@ theorem hom_app_doubleRightDualFunctor_obj
     (X : C) :
     e.hom.app ((doubleRightDualFunctor C).obj X) =
       (doubleRightDualFunctor C).map (e.hom.app X) :=
-  (hom_app_rightDual e Xᘁ).trans (by rw [inv_app_rightDual]; rfl)
+  (hom_app_rightDual e Xᘁ).trans (by
+    rw [inv_app_rightDual]
+    exact (doubleRightDualFunctor_map _).symm)
 
 end CategoryTheory.Iso
