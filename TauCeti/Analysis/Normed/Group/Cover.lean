@@ -93,7 +93,7 @@ theorem Metric.IsSeparated.card_add_eq_mul_card {E : Type*} [SeminormedAddGroup 
 
 /-- **Nets from packing.** If every element of `S` has norm at most `ρ`, then a finite set `A` has
 a `2 ρ`-net `C ⊆ A` with as many elements as the packing number of `A` at scale `2 ρ` and with
-`#C * #S ≤ #(A + S)`. The net is a maximal `2 ρ`-separated subset of `A`. -/
+`#C * #S ≤ #(A + S)`. -/
 theorem Metric.exists_isCover_card_mul_card_le_card_add {E : Type*} [SeminormedAddGroup E]
     [DecidableEq E] {ρ : ℝ≥0} (A : Finset E) {S : Finset E} (hS : ∀ x ∈ S, ‖x‖ ≤ ρ) :
     ∃ C : Finset E, C ⊆ A ∧ IsCover (2 * ρ) (A : Set E) C ∧
