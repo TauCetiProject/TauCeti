@@ -18,8 +18,9 @@ continuous homomorphism from `G` to a commutative `T1` topological group: more g
 homomorphism `χ : G →* A` to a commutative group `A` with closed kernel kills every commutator, so
 its closed kernel contains the closure of the commutator subgroup, and it factors uniquely through
 the quotient (`TopologicalAbelianization.liftOfIsClosedKer`). When `χ` is continuous into a `T1`
-group, its kernel is closed and the factorization upgrades to a continuous homomorphism
-`TopologicalAbelianization.lift`. This is the topological counterpart of
+group, its kernel is closed and the factorization upgrades to a continuous homomorphism;
+`TopologicalAbelianization.lift` packages this as an equivalence between continuous homomorphisms
+out of `G` and out of the quotient. This is the topological counterpart of
 `Group.Abelianization.lift`; it is what identifies the abelianization of a concrete profinite group
 with an abelian profinite group given by its universal property.
 
@@ -42,8 +43,9 @@ with an abelian profinite group given by its universal property.
   of the kernel of `liftOfIsClosedKer`.
 * `TopologicalAbelianization.liftOfIsClosedKer_toMonoidHom`: compatibility of `liftOfIsClosedKer`
   with `lift`.
-* `TopologicalAbelianization.lift_mk`, `TopologicalAbelianization.lift_symm_apply`:
-  the continuous factorisation and its inverse.
+* `TopologicalAbelianization.lift_mk`, `TopologicalAbelianization.lift_comp_quotientMk`,
+  `TopologicalAbelianization.lift_symm_apply`, `TopologicalAbelianization.lift_unique`:
+  the continuous factorisation, its inverse and its uniqueness.
 * `TopologicalAbelianization.hom_ext`: a continuous homomorphism out of the topological
   abelianization is determined by its values on the classes of elements of `G`.
 -/
@@ -129,7 +131,7 @@ noncomputable def lift : (G →ₜ* A) ≃ (TopologicalAbelianization G →ₜ* 
 /-- The lift of `f` evaluates as `f` on the class of an element. -/
 @[simp]
 theorem lift_mk (f : G →ₜ* A) (x : G) : lift f (x : TopologicalAbelianization G) = f x := by
-  simp [lift, Equiv.subtypeUnivEquiv]
+  simp [lift]
 
 /-- The inverse of `lift` composes with the quotient projection. -/
 @[simp]
@@ -137,6 +139,18 @@ theorem lift_symm_apply (F : TopologicalAbelianization G →ₜ* A) :
     lift.symm F =
       F.comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure) :=
   lift.symm_apply_eq.2 <| hom_ext fun x ↦ by simp
+
+/-- The lift of `f` composed with the projection is `f`. -/
+@[simp]
+theorem lift_comp_quotientMk (f : G →ₜ* A) :
+    (lift f).comp (Subgroup.quotientMkContinuousMonoidHom (commutator G).topologicalClosure) = f :=
+  lift_symm_apply (lift f) ▸ lift.symm_apply_apply f
+
+/-- A continuous homomorphism out of the topological abelianization that agrees with `f` on
+classes is the lift of `f`. -/
+theorem lift_unique (f : G →ₜ* A) (g : TopologicalAbelianization G →ₜ* A)
+    (hg : ∀ x : G, g (x : TopologicalAbelianization G) = f x) : g = lift f :=
+  hom_ext fun x ↦ by simp [hg]
 
 /-- `liftOfIsClosedKer` agrees with the underlying homomorphism of `lift` on continuous
 homomorphisms into a commutative `T1` group. -/
