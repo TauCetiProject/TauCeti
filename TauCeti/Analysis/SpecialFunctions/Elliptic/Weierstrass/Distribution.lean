@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.ScalarMap
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice
 import TauCeti.GroupTheory.Coset.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Algebra.Module.ZLattice.Basic
 
 /-!
 # Distribution formulas for Weierstrass functions
@@ -22,19 +23,20 @@ Here `t` runs through representatives of `Λ' / Λ`. The subtraction in the firs
 normalizes the constant term. Both identities hold even at lattice points, with Mathlib's
 assigned values at poles. Away from `Λ'`, the addition formulas express every summand as a
 rational expression in `℘_Λ(z)` and `℘'_Λ(z)`. These are the coordinate formulas used to
-algebraize the scalar maps of complex elliptic curves. The scalar-map formula is
+algebraize the scalar maps of complex elliptic curves, in the classical form of Vélu’s
+isogeny formulas. The scalar-map formula is
 `PeriodPair.exists_weierstrassP_mul_eq_sum_quotientTerm`: its number of summands is the
 cardinality of the existing scalar map's kernel. The terms can be evaluated both at complex
 coordinates and in the algebraic function field; constructing a coordinate pullback is a
 separate step.
 
-The lattice-sum argument generalizes the two-coset formulas of
+The lattice-sum identities, including their two-coset special cases, are proved in
 `TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice`.
 
 ## References
 
-* J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, Graduate Texts in
-  Mathematics 151, Springer, 1994, Chapter I, §1.
+* J. Vélu, *Isogénies entre courbes elliptiques*, C. R. Acad. Sci. Paris Sér. A 273
+  (1971), 238–241, §2, formula (7).
 -/
 
 public noncomputable section
@@ -45,103 +47,61 @@ namespace PeriodPair
 
 variable {L M : PeriodPair}
 
-/-- The distribution formula for `℘` along an inclusion of period lattices. The quotient indexes
-coset representatives, and the sum is finite because both lattices have rank two. -/
-theorem weierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
-    ℘[M] z = ∑' q : M.lattice.toAddSubgroup ⧸
-      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
-      (℘[L] (z - (q.out : M.lattice.toAddSubgroup)) -
-        ℘[L] (-(q.out : M.lattice.toAddSubgroup))) := by
-  let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
-  let e := AddSubgroup.addGroupEquivQuotientProdAddSubgroup (s := H)
-  have hs := e.symm.hasSum_iff.mpr (M.hasSum_weierstrassP z)
-  have hf (q : M.lattice.toAddSubgroup ⧸ H) :
-      HasSum (fun l : H ↦ 1 / (z - ((q.out : M.lattice.toAddSubgroup) + l)) ^ 2 -
-        1 / ((q.out : M.lattice.toAddSubgroup) + l) ^ 2)
-        (℘[L] (z - (q.out : M.lattice.toAddSubgroup)) -
-          ℘[L] (-(q.out : M.lattice.toAddSubgroup))) := by
-    have ht := (L.hasSum_weierstrassP (z - (q.out : M.lattice.toAddSubgroup))).sub
-      (L.hasSum_weierstrassP (-(q.out : M.lattice.toAddSubgroup)))
-    refine (AddSubgroup.addSubgroupOfEquivOfLe h).toEquiv.hasSum_iff.mpr ht |>.congr_fun ?_
-    intro l
-    have hv : (((AddSubgroup.addSubgroupOfEquivOfLe h).toEquiv l :
-        L.lattice.toAddSubgroup) : ℂ) = l :=
-      AddSubgroup.addSubgroupOfEquivOfLe_apply_coe h l
-    simp only [Function.comp_apply, hv]
-    ring
-  have hs' := hs.prod_fiberwise (fun q ↦ by
-    simpa only [e, Function.comp_apply,
-      AddSubgroup.addGroupEquivQuotientSumAddSubgroup_symm_apply, AddSubgroup.coe_add] using hf q)
-  exact hs'.tsum_eq.symm
-
-/-- The distribution formula for `℘'` along an inclusion of period lattices. -/
-theorem derivWeierstrassP_eq_tsum_quotient (h : L.lattice ≤ M.lattice) (z : ℂ) :
-    ℘'[M] z = ∑' q : M.lattice.toAddSubgroup ⧸
-      L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup,
-      ℘'[L] (z - (q.out : M.lattice.toAddSubgroup)) := by
-  let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
-  let e := AddSubgroup.addGroupEquivQuotientProdAddSubgroup (s := H)
-  have hs := e.symm.hasSum_iff.mpr (M.hasSum_derivWeierstrassP z)
-  have hf (q : M.lattice.toAddSubgroup ⧸ H) :
-      HasSum (fun l : H ↦ -2 / (z - ((q.out : M.lattice.toAddSubgroup) + l)) ^ 3)
-        (℘'[L] (z - (q.out : M.lattice.toAddSubgroup))) := by
-    refine (AddSubgroup.addSubgroupOfEquivOfLe h).toEquiv.hasSum_iff.mpr
-      (L.hasSum_derivWeierstrassP (z - (q.out : M.lattice.toAddSubgroup))) |>.congr_fun ?_
-    intro l
-    have hv : (((AddSubgroup.addSubgroupOfEquivOfLe h).toEquiv l :
-        L.lattice.toAddSubgroup) : ℂ) = l :=
-      AddSubgroup.addSubgroupOfEquivOfLe_apply_coe h l
-    simp only [Function.comp_apply, hv]
-    ring
-  have hs' := hs.prod_fiberwise (fun q ↦ by
-    simpa only [e, Function.comp_apply,
-      AddSubgroup.addGroupEquivQuotientSumAddSubgroup_symm_apply, AddSubgroup.coe_add] using hf q)
-  exact hs'.tsum_eq.symm
-
 /-- The contribution of a kernel representative `t` to the normalized `x`-coordinate of a
-lattice quotient. It is a rational expression in the affine coordinates `x = ℘(z)`,
-`y = ℘′(z)`, with coefficients in `ℂ`, and can also be evaluated in a complex function field. -/
-def quotientXTerm {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) (t : ℂ) (x y : F) : F := by
+lattice quotient. It is a rational expression in the coordinates `x = ℘(z)`,
+`d = ℘′(z)`, with coefficients in `ℂ`, and can also be evaluated in a complex function field. -/
+def quotientXTerm {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) (t : ℂ) (x d : F) : F := by
   classical
+  let W := (L.weierstrassCurve.map (algebraMap ℂ F)).toAffine
   exact if t ∈ L.lattice then x else
-    ((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
-      x - 2 * algebraMap ℂ F (℘[L] t)
+    W.addX x (algebraMap ℂ F (℘[L] t))
+      ((d + algebraMap ℂ F (℘'[L] t)) / (2 * (x - algebraMap ℂ F (℘[L] t)))) -
+        algebraMap ℂ F (℘[L] t)
 
 /-- The contribution of a kernel representative `t` to the `℘′`-coordinate of a lattice
 quotient. The affine `y`-coordinate of the Weierstrass model is half this coordinate. -/
-def quotientYTerm {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) (t : ℂ) (x y : F) : F := by
+def quotientDerivTerm {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) (t : ℂ) (x d : F) : F := by
   classical
-  exact if t ∈ L.lattice then y else
-    -((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) *
-      (((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
-        2 * x - algebraMap ℂ F (℘[L] t)) - y
+  let W := (L.weierstrassCurve.map (algebraMap ℂ F)).toAffine
+  exact if t ∈ L.lattice then d else
+    2 * W.addY x (algebraMap ℂ F (℘[L] t)) (d / 2)
+      ((d + algebraMap ℂ F (℘'[L] t)) / (2 * (x - algebraMap ℂ F (℘[L] t))))
 
 /-- The zero coset contributes the original `x`-coordinate. -/
-@[simp] theorem quotientXTerm_of_mem {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) {t : ℂ} (ht : t ∈ L.lattice) (x y : F) :
-    L.quotientXTerm t x y = x := by simp [quotientXTerm, ht]
+@[simp] theorem quotientXTerm_of_mem {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) {t : ℂ} (ht : t ∈ L.lattice) (x d : F) :
+    L.quotientXTerm t x d = x := by simp [quotientXTerm, ht]
 
 /-- The zero coset contributes the original `℘′`-coordinate. -/
-@[simp] theorem quotientYTerm_of_mem {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) {t : ℂ} (ht : t ∈ L.lattice) (x y : F) :
-    L.quotientYTerm t x y = y := by simp [quotientYTerm, ht]
+@[simp] theorem quotientDerivTerm_of_mem {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) {t : ℂ} (ht : t ∈ L.lattice) (x d : F) :
+    L.quotientDerivTerm t x d = d := by simp [quotientDerivTerm, ht]
 
 /-- The contribution of a nonidentity kernel representative to the normalized `x`-coordinate. -/
-theorem quotientXTerm_of_notMem {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) (x y : F) :
-    L.quotientXTerm t x y =
-      ((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
-        x - 2 * algebraMap ℂ F (℘[L] t) := by simp [quotientXTerm, ht]
+theorem quotientXTerm_of_notMem {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) (x d : F) :
+    L.quotientXTerm t x d =
+      ((d + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
+        x - 2 * algebraMap ℂ F (℘[L] t) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℂ F).injective
+  simp [quotientXTerm, ht, WeierstrassCurve.Affine.addX, WeierstrassCurve.map,
+    div_eq_mul_inv, mul_inv_rev]
+  ring
 
 /-- The contribution of a nonidentity kernel representative to the `℘′`-coordinate. -/
-theorem quotientYTerm_of_notMem {F : Type*} [DivisionRing F] [Algebra ℂ F]
-    (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) (x y : F) :
-    L.quotientYTerm t x y =
-      -((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) *
-        (((y + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
-          2 * x - algebraMap ℂ F (℘[L] t)) - y := by simp [quotientYTerm, ht]
+theorem quotientDerivTerm_of_notMem {F : Type*} [Field F] [Algebra ℂ F]
+    (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice) (x d : F) :
+    L.quotientDerivTerm t x d =
+      -((d + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) *
+        (((d + algebraMap ℂ F (℘'[L] t)) / (x - algebraMap ℂ F (℘[L] t))) ^ 2 / 4 -
+          2 * x - algebraMap ℂ F (℘[L] t)) - d := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℂ F).injective
+  simp [quotientDerivTerm, ht, WeierstrassCurve.Affine.addY,
+    WeierstrassCurve.Affine.negAddY, WeierstrassCurve.Affine.addX,
+    WeierstrassCurve.Affine.negY, WeierstrassCurve.map, div_eq_mul_inv, mul_inv_rev]
+  ring
 
 /-- Off the larger lattice, the denominators of the nonidentity translation terms do not vanish.
 This is specific to the quotient by the kernel represented by `M / L`. -/
@@ -154,37 +114,56 @@ private lemma weierstrassP_ne_of_mem_overlattice (h : L.lattice ≤ M.lattice) {
   · exact hz (by simpa using add_mem (h he) ht)
   · exact hz (by simpa using sub_mem (h he) ht)
 
-/-- The normalized translation term is the difference of the two `℘`-values. -/
-private lemma quotientXTerm_eq (h : L.lattice ≤ M.lattice) {z t : ℂ}
-    (hz : z ∉ M.lattice) (ht : t ∈ M.lattice) :
+/-- A representative in the zero coset evaluates to the normalized translate of `℘`. -/
+theorem quotientXTerm_eq_of_mem {z t : ℂ} (ht : t ∈ L.lattice) :
     L.quotientXTerm t (℘[L] z) (℘'[L] z) = ℘[L] (z - t) - ℘[L] (-t) := by
-  by_cases htL : t ∈ L.lattice
-  · simp only [quotientXTerm_of_mem L htL]
-    rw [L.weierstrassP_sub_coe z ⟨t, htL⟩,
-      L.weierstrassP_coe ⟨-t, neg_mem htL⟩, sub_zero]
-  · have hzL : z ∉ L.lattice := fun hzL ↦ hz (h hzL)
-    have htL' : -t ∉ L.lattice := by simpa using htL
-    have hne := weierstrassP_ne_of_mem_overlattice h hz ht htL
-    have ha := L.weierstrassP_add hzL htL' (by simpa using hne)
-    rw [← sub_eq_add_neg, weierstrassP_neg, derivWeierstrassP_neg] at ha
-    simp only [quotientXTerm_of_notMem L htL, Algebra.algebraMap_self, RingHom.id_apply,
-      weierstrassP_neg, ha]
-    ring
+  rw [quotientXTerm_of_mem L ht, L.weierstrassP_sub_coe z ⟨t, ht⟩,
+    L.weierstrassP_coe ⟨-t, neg_mem ht⟩, sub_zero]
 
-/-- The translation term for `℘′` is its value at the translated argument. -/
-private lemma quotientYTerm_eq (h : L.lattice ≤ M.lattice) {z t : ℂ}
+/-- A representative in the zero coset evaluates to the translate of `℘′`. -/
+theorem quotientDerivTerm_eq_of_mem {z t : ℂ} (ht : t ∈ L.lattice) :
+    L.quotientDerivTerm t (℘[L] z) (℘'[L] z) = ℘'[L] (z - t) := by
+  rw [quotientDerivTerm_of_mem L ht, L.derivWeierstrassP_sub_coe z ⟨t, ht⟩]
+
+/-- Away from the secant denominator, the normalized term evaluates to the difference of
+`℘`-values. No larger lattice is required. -/
+theorem quotientXTerm_eq {z t : ℂ} (hz : z ∉ L.lattice)
+    (hne : ℘[L] z ≠ ℘[L] t) :
+    L.quotientXTerm t (℘[L] z) (℘'[L] z) = ℘[L] (z - t) - ℘[L] (-t) := by
+  by_cases ht : t ∈ L.lattice
+  · exact quotientXTerm_eq_of_mem ht
+  have ha := L.weierstrassP_add hz (neg_mem_iff.not.mpr ht) (by simpa using hne)
+  rw [← sub_eq_add_neg, weierstrassP_neg, derivWeierstrassP_neg] at ha
+  simp only [quotientXTerm_of_notMem L ht, Algebra.algebraMap_self, RingHom.id_apply,
+    weierstrassP_neg, ha]
+  ring
+
+/-- Away from the secant denominator, the derivative term evaluates to the translated `℘′`.
+No larger lattice is required. -/
+theorem quotientDerivTerm_eq {z t : ℂ} (hz : z ∉ L.lattice)
+    (hne : ℘[L] z ≠ ℘[L] t) :
+    L.quotientDerivTerm t (℘[L] z) (℘'[L] z) = ℘'[L] (z - t) := by
+  by_cases ht : t ∈ L.lattice
+  · exact quotientDerivTerm_eq_of_mem ht
+  have ha := L.derivWeierstrassP_add hz (neg_mem_iff.not.mpr ht) (by simpa using hne)
+  simp only [← sub_eq_add_neg, weierstrassP_neg, derivWeierstrassP_neg] at ha
+  rw [quotientDerivTerm_of_notMem L ht, ha,
+    ← eq_sub_iff_add_eq.mp (quotientXTerm_eq hz hne)]
+  simp only [quotientXTerm_of_notMem L ht, Algebra.algebraMap_self, RingHom.id_apply,
+    weierstrassP_neg]
+  ring
+
+/-- Evaluate both quotient terms off the larger lattice, using its membership to rule out
+vanishing secant denominators. -/
+private lemma quotientTerms_eq_of_mem_overlattice (h : L.lattice ≤ M.lattice) {z t : ℂ}
     (hz : z ∉ M.lattice) (ht : t ∈ M.lattice) :
-    L.quotientYTerm t (℘[L] z) (℘'[L] z) = ℘'[L] (z - t) := by
+    L.quotientXTerm t (℘[L] z) (℘'[L] z) = ℘[L] (z - t) - ℘[L] (-t) ∧
+      L.quotientDerivTerm t (℘[L] z) (℘'[L] z) = ℘'[L] (z - t) := by
   by_cases htL : t ∈ L.lattice
-  · rw [quotientYTerm_of_mem L htL, L.derivWeierstrassP_sub_coe z ⟨t, htL⟩]
+  · exact ⟨quotientXTerm_eq_of_mem htL, quotientDerivTerm_eq_of_mem htL⟩
   · have hzL : z ∉ L.lattice := fun hzL ↦ hz (h hzL)
-    have htL' : -t ∉ L.lattice := by simpa using htL
     have hne := weierstrassP_ne_of_mem_overlattice h hz ht htL
-    have ha := L.derivWeierstrassP_add hzL htL' (by simpa using hne)
-    have hx := L.weierstrassP_add hzL htL' (by simpa using hne)
-    rw [← sub_eq_add_neg, weierstrassP_neg, derivWeierstrassP_neg] at ha hx
-    simp only [quotientYTerm_of_notMem L htL, Algebra.algebraMap_self, RingHom.id_apply, ha, hx]
-    ring
+    exact ⟨quotientXTerm_eq hzL hne, quotientDerivTerm_eq hzL hne⟩
 
 /-- **Finite rational coordinates of a lattice quotient.** There are `[Λ′ : Λ]` kernel
 representatives whose rational translation terms give both coordinates of the quotient map,
@@ -195,14 +174,11 @@ theorem exists_weierstrassP_eq_sum_quotientTerm (h : L.lattice ≤ M.lattice) :
       (∀ w, w ∈ M.lattice ↔ ∃! i, w - r i ∈ L.lattice) ∧ ∀ z ∉ M.lattice,
         (∀ i, r i ∉ L.lattice → ℘[L] z - ℘[L] (r i) ≠ 0) ∧
         ℘[M] z = ∑ i, L.quotientXTerm (r i) (℘[L] z) (℘'[L] z) ∧
-        ℘'[M] z = ∑ i, L.quotientYTerm (r i) (℘[L] z) (℘'[L] z) := by
+        ℘'[M] z = ∑ i, L.quotientDerivTerm (r i) (℘[L] z) (℘'[L] z) := by
   let H := L.lattice.toAddSubgroup.addSubgroupOf M.lattice.toAddSubgroup
   let Q := M.lattice.toAddSubgroup ⧸ H
-  have hn : H.index ≠ 0 := by
-    have hn := relIndex_lattice_smul_ne_zero (L := L) (L' := M) 1
-      (fun z hz ↦ by simpa using h hz)
-    simpa only [one_smul, AddSubgroup.relIndex] using hn
-  let : NeZero (L.lattice.toAddSubgroup.relIndex M.lattice.toAddSubgroup) := ⟨hn⟩
+  let : NeZero (L.lattice.toAddSubgroup.relIndex M.lattice.toAddSubgroup) :=
+    ⟨IsZLattice.relIndex_ne_zero_of_le h⟩
   let e : Q ≃ Fin (L.lattice.toAddSubgroup.relIndex M.lattice.toAddSubgroup) :=
     H.quotientEquivFin rfl
   refine ⟨fun i ↦ ((e.symm i).out : M.lattice.toAddSubgroup),
@@ -225,9 +201,9 @@ theorem exists_weierstrassP_eq_sum_quotientTerm (h : L.lattice ≤ M.lattice) :
   · intro i hi
     exact sub_ne_zero.mpr (weierstrassP_ne_of_mem_overlattice h hz (e.symm i).out.property hi)
   · rw [weierstrassP_eq_tsum_quotient h z, ← e.symm.tsum_eq]
-    simp only [tsum_fintype, quotientXTerm_eq h hz (e.symm _).out.property]
+    simp only [tsum_fintype, (quotientTerms_eq_of_mem_overlattice h hz (e.symm _).out.property).1]
   · rw [derivWeierstrassP_eq_tsum_quotient h z, ← e.symm.tsum_eq]
-    simp only [tsum_fintype, quotientYTerm_eq h hz (e.symm _).out.property]
+    simp only [tsum_fintype, (quotientTerms_eq_of_mem_overlattice h hz (e.symm _).out.property).2]
 
 /-- **Finite rational coordinates of a scalar map.** For `c Λ ⊆ Λ′`, both coordinates of
 `P_Λ(z) ↦ P_Λ′(c z)` are rational expressions in `℘_Λ(z)`, `℘′_Λ(z)`. The terms are indexed by
@@ -247,7 +223,7 @@ theorem exists_weierstrassP_mul_eq_sum_quotientTerm (c : ℂˣ)
           ∑ i, (c • L).quotientXTerm (r i) (℘[L] z / (c : ℂ) ^ 2)
             (℘'[L] z / (c : ℂ) ^ 3) ∧
         ℘'[M] ((c : ℂ) * z) =
-          ∑ i, (c • L).quotientYTerm (r i) (℘[L] z / (c : ℂ) ^ 2)
+          ∑ i, (c • L).quotientDerivTerm (r i) (℘[L] z / (c : ℂ) ^ 2)
             (℘'[L] z / (c : ℂ) ^ 3) := by
   have hle : (c • L).lattice ≤ M.lattice := by
     intro z hz
