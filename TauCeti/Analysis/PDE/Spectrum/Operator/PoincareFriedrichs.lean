@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 
 /-!
