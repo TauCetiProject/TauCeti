@@ -41,17 +41,13 @@ hyperplane `e = e ξ + η`, outside `S`. The estimate along chords of sections
 volume estimate for sections) then gives `λ (ε a)ⁿ ≤ C Λ (ε (a + η))ⁿ (2 η / a)`, which fails for
 small `η`.
 
-Exposed points of `Γ` are handled directly; an extreme point `ξ` of `Γ` is a limit of exposed
-points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
-(`TauCeti.extremePoints_subset_closure_exposedPoints`), and these are exposed in `Γ` near
-themselves.
+This argument applies to points of `Γ` exposed near themselves. An extreme point `ξ` of `Γ` is a
+limit of exposed points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
+(`TauCeti.extremePoints_subset_closure_exposedPoints`), and those inside `ball ξ r` are exposed in
+`Γ` near themselves.
 
 ## Main statements
 
-* `TauCeti.eq_singleton_of_eventually_lt_of_smul_le_mongeAmpereMeasure` — a contact set with a
-  point that is exposed near itself is that point;
-* `TauCeti.eq_singleton_of_mem_exposedPoints_of_smul_le_mongeAmpereMeasure` — a contact set with
-  an exposed point is that point;
 * `TauCeti.eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure` — **Caffarelli's
   theorem**: a contact set with an extreme point is that point;
 * `TauCeti.subsingleton_of_isBounded_of_smul_le_mongeAmpereMeasure` — **strict convexity**: a
@@ -283,8 +279,10 @@ variable {lam Lam : ℝ≥0}
 /-- **Caffarelli's theorem at a locally exposed point.** Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω`
 with `0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `ℓ + c` lie below
 `u` on `Ω`. If a point `ξ` of the contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` is exposed near `ξ` by
-a functional `e`, that is, `e y < e ξ` for every `y ∈ Γ \ {ξ}` near `ξ`, then `Γ = {ξ}`. -/
-theorem eq_singleton_of_eventually_lt_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω)
+a functional `e`, that is, `e y < e ξ` for every `y ∈ Γ \ {ξ}` near `ξ`, then `Γ = {ξ}`. Such a
+point is an extreme point of `Γ`; the public form is
+`TauCeti.eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure`. -/
+private theorem eq_singleton_of_eventually_lt (hΩ : IsOpen Ω)
     (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
     (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
@@ -316,21 +314,6 @@ theorem eq_singleton_of_eventually_lt_of_smul_le_mongeAmpereMeasure (hΩ : IsOpe
   field_simp
   ring
 
-/-- **Caffarelli's theorem at an exposed point.** Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with
-`0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `ℓ + c` lie below `u`
-on `Ω`. If the contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` has an exposed point `ξ`, then
-`Γ = {ξ}`. -/
-theorem eq_singleton_of_mem_exposedPoints_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω)
-    (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
-      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
-    (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
-      (Lam : ℝ≥0∞) • μ.restrict Ω) (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) {ξ : E}
-    (hξ : ξ ∈ {y ∈ Ω | u y = ℓ y + c}.exposedPoints ℝ) : {y ∈ Ω | u y = ℓ y + c} = {ξ} := by
-  obtain ⟨hξΓ, e, he⟩ := hξ
-  exact eq_singleton_of_eventually_lt_of_smul_le_mongeAmpereMeasure μ hΩ hlam hlo hhi hℓ hξΓ e
-    (Eventually.of_forall fun y hy hyξ =>
-      (he y hy).1.lt_of_ne fun h => hyξ ((he y hy).2 h.ge))
-
 /-- **Caffarelli's theorem.** Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with `0 < λ`, for the
 Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `ℓ + c` lie below `u` on `Ω`. If the
 contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` has an extreme point `ξ`, then `Γ = {ξ}`: a contact set
@@ -354,7 +337,7 @@ theorem eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure (hΩ : I
     ((convex_closedBall ξ r).inter (convex_contact hu hℓ)) hξK) (ball ξ r) isOpen_ball
     (mem_ball_self hr)
   obtain ⟨⟨-, hξ'Γ⟩, e, he⟩ := hξ'K
-  have hΓ := eq_singleton_of_eventually_lt_of_smul_le_mongeAmpereMeasure μ hΩ hlam hlo hhi hℓ
+  have hΓ := eq_singleton_of_eventually_lt μ hΩ hlam hlo hhi hℓ
     hξ'Γ e (eventually_of_mem (isOpen_ball.mem_nhds hξ'r) fun y hy hyΓ hyξ' =>
       have hyK : y ∈ K := ⟨ball_subset_closedBall hy, hyΓ⟩
       (he y hyK).1.lt_of_ne fun h => hyξ' ((he y hyK).2 h.ge))
