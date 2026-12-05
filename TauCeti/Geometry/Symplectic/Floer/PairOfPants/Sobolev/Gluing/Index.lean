@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Kernel
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Fredholm.ClosedRange
-import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Cut
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Stabilizer
@@ -53,7 +51,8 @@ beyond it.
   (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`). The index is
   read off as `ind = dim E - dim Λ` from a surjective stabilization by a space `Λ` of parameters
   (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`), with `Λ = S₁ × S₂` for the
-  glued operator.
+  glued operator
+  (`ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`).
 
 This is the analogue, for a cylinder glued into an end of the pair of pants, of the additivity of
 the index for two operators glued along a long neck over the strip
@@ -307,16 +306,9 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
   obtain ⟨Q, hQ, -⟩ := hR₂ R (le_of_max_le_right hR) M' hM' hMB
     (hcore.mono fun z h hz ↦ (h hz).trans (min_le_right δ₁ δ₂))
     (hend.mono fun ζ h hζ ↦ (h hζ).trans (min_le_right δ₁ δ₂))
-  have hsurj := (ContinuousLinearMap.rightInverse_of_comp hQ).surjective
-  have hF := ContinuousLinearMap.IsFredholm.of_surjective_coprod _ _ hsurj hfin
-  have := hF.finite_ker
-  refine ⟨hF, ?_⟩
-  rw [ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ hsurj,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective, hrank, finrank_prod]
-  push_cast
-  ring
+  exact ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod
+    (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ).surjective hfin hrank
 
 end TauCeti.Floer
