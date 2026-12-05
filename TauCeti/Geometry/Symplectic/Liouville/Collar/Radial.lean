@@ -103,8 +103,7 @@ private theorem mvfderiv_collarRadial_apply :
     ∀ x ∈ Φ.target,
       mvfderiv I (fun x ↦ Real.exp (Φ.symm x).1) x (Z x) = Real.exp (Φ.symm x).1 := by
   intro x hx
-  obtain ⟨p, hp, rfl⟩ : ∃ p ∈ Φ.source, Φ p = x :=
-    ⟨Φ.symm x, Φ.symm_apply_mem_source hx, Φ.apply_symm_apply hx⟩
+  obtain ⟨p, hp, rfl⟩ := Φ.image_source_eq_target ▸ hx
   have hp1 : p.1 ∈ Ioo (-ε) ε := (mem_source_iff_of_collar hs).1 hp
   refine mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq hv
     ((contMDiffOn_collarRadial _ hx).mdifferentiableWithinAt (by simp) |>.mdifferentiableAt
@@ -134,7 +133,7 @@ private theorem isCompact_collarRadial_level [CompactSpace S] (c : ℝ) :
     ext x
     constructor
     · rintro ⟨hx, hρx⟩
-      refine ⟨Φ.symm x, ⟨?_, mem_univ _⟩, Φ.apply_symm_apply hx⟩
+      refine ⟨Φ.symm x, ⟨?_, mem_univ _⟩, Φ.right_inv hx⟩
       rw [mem_singleton_iff, ← hρx, Real.log_exp]
     · rintro ⟨p, hp, rfl⟩
       exact ⟨Φ.map_source (hsrc p hp), by
@@ -143,7 +142,7 @@ private theorem isCompact_collarRadial_level [CompactSpace S] (c : ℝ) :
     refine eq_empty_iff_forall_notMem.2 fun x hxc ↦ hc ?_
     obtain ⟨hx, hρx⟩ := hxc
     rw [← hρx, Real.log_exp]
-    exact ⟨(mem_source_iff_of_collar hs).1 (Φ.symm_apply_mem_source hx), Real.exp_pos _⟩
+    exact ⟨(mem_source_iff_of_collar hs).1 (Φ.map_target hx), Real.exp_pos _⟩
 
 end FlowCollar
 
@@ -175,9 +174,6 @@ theorem exists_collarRadialFunction [Nonempty S] [CompactSpace S]
     h.exists_pos_partialDiffeomorph_mpullback_eq_symplectization hZ hι hιs hιi hιW hdim
   have hv : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   have h0 : ∀ s, (0, s) ∈ Φ.source := fun s ↦ (mem_source_iff_of_collar hs).2 ⟨by linarith, hε⟩
-  -- Each point of the collar is `Φ p` for a point `p` of `(-ε, ε) × S`.
-  have hcover : ∀ x ∈ Φ.target, ∃ p ∈ Φ.source, Φ p = x := fun x hx ↦
-    ⟨Φ.symm x, Φ.symm_apply_mem_source hx, Φ.apply_symm_apply hx⟩
   refine ⟨ε, hε, Φ.target, fun x ↦ Real.exp (Φ.symm x).1, Φ.open_target, ?_,
     contMDiffOn_collarRadial, mvfderiv_collarRadial_apply hs hΦ hD hv, fun s ↦ ?_,
     fun x hx ↦ ?_, fun x hx ↦ ?_, ?_, isCompact_collarRadial_level hs⟩
@@ -187,14 +183,14 @@ theorem exists_collarRadialFunction [Nonempty S] [CompactSpace S]
     beta_reduce
     rw [← hι0, Φ.symm_apply_apply (h0 s)]
     simp
-  · obtain ⟨p, hp, rfl⟩ := hcover x hx
+  · obtain ⟨p, hp, rfl⟩ := Φ.image_source_eq_target ▸ hx
     simp only [hW p hp, Φ.symm_apply_apply hp, Real.exp_le_one_iff]
-  · obtain ⟨p, hp, rfl⟩ := hcover x hx
+  · obtain ⟨p, hp, rfl⟩ := Φ.image_source_eq_target ▸ hx
     simp only [hint p hp, Φ.symm_apply_apply hp, Real.exp_lt_one_iff]
   · ext c
     constructor
     · rintro ⟨x, hx, rfl⟩
-      obtain ⟨p, hp, rfl⟩ := hcover x hx
+      obtain ⟨p, hp, rfl⟩ := Φ.image_source_eq_target ▸ hx
       obtain ⟨h1, h2⟩ := (mem_source_iff_of_collar hs).1 hp
       simp only [Φ.symm_apply_apply hp]
       exact ⟨Real.exp_lt_exp.2 h1, Real.exp_lt_exp.2 h2⟩
