@@ -91,7 +91,7 @@ filtration by the ℓ¹ degree (`TauCeti.LaurentRing.mem_newtonFiltration_sum_X_
 ## References
 
 * A. G. Kouchnirenko, *Polyèdres de Newton et nombres de Milnor*, Invent. Math. 32 (1976), §2;
-  §1, Définition 1.19, for convenience.
+  §1, for convenient (*commode*) series.
 * A. Adolphson and S. Sperber, *On twisted de Rham cohomology*, Nagoya Math. J. 146 (1997), for
   the Newton polytope at the origin, its cone and the weight function of a Laurent polynomial.
 * J.-D. Yu, *Irregular Hodge filtration on twisted de Rham cohomology*, Manuscripta Math. 144
