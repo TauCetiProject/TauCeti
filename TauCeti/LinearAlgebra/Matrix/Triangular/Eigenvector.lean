@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Diagonal
-import Mathlib.Order.Extension.Linear
 import Mathlib.Order.Preorder.Finite
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.OrderedProduct
 
 /-!
 # Unitriangular joint eigenvectors of commuting triangular matrices
@@ -35,8 +34,8 @@ invariant under it.
 
 ## Main definitions
 
-* `TauCeti.triangularEigenvector X t`: the joint eigenvector `e_t + ∑ (t < s), a_s • e_s` of the
-  family `X`, and `0` when there is none.
+* `TauCeti.triangularEigenvector X t`: a joint eigenvector `e_t + ∑ (t < s), a_s • e_s` of the
+  family `X` when one exists, and `0` when there is none.
 
 ## Main results
 
@@ -47,8 +46,6 @@ invariant under it.
   an invariant bilinear form.
 * `TauCeti.det_eq_prod_triangularEigenvector_dotProduct_mulVec`: the determinant of an invariant
   matrix is the product of its values on the eigenvectors.
-* `Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le`: a matrix that is triangular for a partial
-  order on its indices has the product of its diagonal entries as determinant.
 
 ## References
 
@@ -59,20 +56,6 @@ invariant under it.
 public section
 
 open Finset
-
-namespace Matrix
-
-/-- A square matrix whose entry `(i, j)` vanishes unless `j ≤ i`, for a partial order on its
-indices, has the product of its diagonal entries as determinant. -/
-theorem det_eq_prod_diag_of_apply_eq_zero_of_not_le {m S : Type*} [Fintype m] [DecidableEq m]
-    [PartialOrder m] [CommRing S] {N : Matrix m m S} (hN : ∀ i j, ¬ j ≤ i → N i j = 0) :
-    N.det = ∏ i, N i i := by
-  refine BlockTriangular.det_eq_prod_diag
-    (b := fun i ↦ OrderDual.toDual (toLinearExtension i)) (fun i j hij ↦ hN i j fun hji ↦ ?_)
-    fun _ _ h ↦ h
-  exact (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
-
-end Matrix
 
 namespace TauCeti
 
@@ -88,99 +71,13 @@ open Classical in
 /-- The **unitriangular joint eigenvector** at `t` of a family `X` of square matrices: the vector
 `v` with `v t = 1`, supported on the indices `s ≥ t`, and with `X i *ᵥ v = X i t t • v` for every
 `i`. When the matrices commute, are lower triangular (`X i s r = 0` unless `r ≤ s`) and their
-diagonal entries separate comparable indices by units, it exists and is unique
-(`TauCeti.eq_triangularEigenvector`); otherwise it is defined to be `0`. -/
+diagonal entries separate comparable indices by units, such a vector exists and is unique
+(`TauCeti.eq_triangularEigenvector`). In general this chooses a vector with these properties
+whenever one exists, and is `0` only when none exists. -/
 noncomputable def triangularEigenvector (X : ι → Matrix T T R) (t : T) : T → R :=
   if h : ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v then
     h.choose
   else 0
-
-/-- A matrix that is lower triangular for the partial order maps a vector supported on an upper
-set to a vector supported on that upper set. -/
-private theorem mulVec_apply_eq_zero_of_isUpperSet {Y : Matrix T T R}
-    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} (hU : IsUpperSet U) {v : T → R}
-    (hv : ∀ s, s ∉ U → v s = 0) {s : T} (hs : s ∉ U) : (Y *ᵥ v) s = 0 := by
-  simp only [mulVec, dotProduct]
-  refine sum_eq_zero fun r _ ↦ ?_
-  by_cases hr : r ∈ U
-  · rw [hY s r fun hrs ↦ hs (hU hrs hr), zero_mul]
-  · rw [hv r hr, mul_zero]
-
-/-- A matrix that is lower triangular for the partial order acts on the coordinate of a minimal
-element of the support of a vector by its diagonal entry. -/
-private theorem mulVec_apply_of_minimal {Y : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
-    {U : Set T} {v : T → R} (hv : ∀ s, s ∉ U → v s = 0) {m : T} (hm : ∀ r ∈ U, r ≤ m → r = m) :
-    (Y *ᵥ v) m = Y m m * v m := by
-  simp only [mulVec, dotProduct]
-  refine sum_eq_single m (fun r _ hrm ↦ ?_) (by simp)
-  by_cases hr : r ∈ U
-  · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
-  · rw [hv r hr, mul_zero]
-
-/-- Lower triangularity for the partial order is preserved by products. -/
-private theorem mul_apply_eq_zero_of_not_le {Y Z : Matrix T T R}
-    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) {s r : T}
-    (hrs : ¬ r ≤ s) : (Y * Z) s r = 0 := by
-  rw [Matrix.mul_apply]
-  refine sum_eq_zero fun k _ ↦ ?_
-  by_cases hks : k ≤ s
-  · rw [hZ k r fun hrk ↦ hrs (hrk.trans hks), mul_zero]
-  · rw [hY s k hks, zero_mul]
-
-/-- The diagonal of a product of lower triangular matrices is the product of the diagonals. -/
-private theorem mul_apply_self_of_triangular {Y Z : Matrix T T R}
-    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) (t : T) :
-    (Y * Z) t t = Y t t * Z t t := by
-  rw [Matrix.mul_apply]
-  refine sum_eq_single t (fun k _ hkt ↦ ?_) (by simp)
-  by_cases hkt' : k ≤ t
-  · rw [hZ k t fun htk ↦ hkt (le_antisymm hkt' htk), mul_zero]
-  · rw [hY t k hkt', zero_mul]
-
-/-- **Products over an upper set kill it**: let `F u` be pairwise commuting matrices, lower
-triangular for the partial order, and let `S` be a finite upper set such that `F u u u = 0` for
-every `u ∈ S`. Then the product of the `F u` over `S` kills every vector supported on `S`. This is
-the partial-order form of the fact that `(N - d₀) ⋯ (N - dₙ₋₁)` vanishes for a triangular `N` with
-diagonal entries `dₖ`. -/
-theorem noncommProd_mulVec_eq_zero_of_isUpperSet [DecidableEq T] {F : T → Matrix T T R}
-    (hF : ∀ u s r, ¬ r ≤ s → F u s r = 0) (S : Finset T)
-    (comm : (S : Set T).Pairwise (Function.onFun Commute F)) (hS : IsUpperSet (S : Set T))
-    (hdiag : ∀ u ∈ S, F u u u = 0) {v : T → R} (hv : ∀ s, s ∉ S → v s = 0) :
-    S.noncommProd F comm *ᵥ v = 0 := by
-  induction S using Finset.strongInduction generalizing v with
-  | H S ih =>
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · simp only [noncommProd_empty, one_mulVec]
-      exact funext fun s ↦ hv s (notMem_empty s)
-    -- Peel off the factor of a minimal element `m`: it kills the coordinate at `m`.
-    obtain ⟨m, hm⟩ := S.exists_minimal hne
-    have hmin : ∀ r ∈ (S : Set T), r ≤ m → r = m := fun r hr hrm ↦ le_antisymm hrm (hm.2 hr hrm)
-    rw [← noncommProd_erase_mul S hm.1 F comm, ← mulVec_mulVec]
-    refine ih _ (erase_ssubset hm.1) _ (fun a b hab ha ↦ ?_)
-      (fun u hu ↦ hdiag u (mem_of_mem_erase hu)) fun s hs ↦ ?_
-    · have ha' := mem_of_mem_erase ha
-      refine mem_erase.2 ⟨fun hbm ↦ ?_, hS hab ha'⟩
-      subst hbm
-      exact ne_of_mem_erase ha (hmin a ha' hab)
-    · by_cases hsm : s = m
-      · subst hsm
-        rw [mulVec_apply_of_minimal (hF s) (U := S) hv hmin, hdiag s hm.1, zero_mul]
-      · exact mulVec_apply_eq_zero_of_isUpperSet (hF m) hS hv
-          fun hsS ↦ hs (mem_erase.2 ⟨hsm, hsS⟩)
-
-/-- A product of lower triangular matrices whose diagonal entries at `t` are `1` is lower
-triangular with diagonal entry `1` at `t`. -/
-private theorem noncommProd_triangular [DecidableEq T] {F : T → Matrix T T R}
-    (hF : ∀ u s r, ¬ r ≤ s → F u s r = 0) (S : Finset T)
-    (comm : (S : Set T).Pairwise (Function.onFun Commute F)) {t : T}
-    (hdiag : ∀ u ∈ S, F u t t = 1) :
-    (∀ s r, ¬ r ≤ s → S.noncommProd F comm s r = 0) ∧ S.noncommProd F comm t t = 1 := by
-  refine noncommProd_induction S F comm
-    (fun Y ↦ (∀ s r, ¬ r ≤ s → Y s r = 0) ∧ Y t t = 1) (fun Y Z hY hZ ↦ ?_) ?_
-    fun u hu ↦ ⟨hF u, hdiag u hu⟩
-  · exact ⟨fun s r hrs ↦ mul_apply_eq_zero_of_not_le hY.1 hZ.1 hrs,
-      by rw [mul_apply_self_of_triangular hY.1 hZ.1, hY.2, hZ.2, one_mul]⟩
-  · exact ⟨fun s r hrs ↦ one_apply_ne fun h ↦ hrs h.ge, one_apply_eq t⟩
 
 end Semiring
 
