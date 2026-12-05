@@ -113,7 +113,9 @@ end SignRepresents
 /-- The *threshold degree* of a Boolean function `f`: the least total degree of a real
 polynomial that sign-represents `f`. On a finite cube such a polynomial exists
 (`TauCeti.exists_signRepresents_totalDegree_le_card`), so the infimum is attained
-(`TauCeti.exists_totalDegree_eq_thresholdDegree`). -/
+(`TauCeti.exists_totalDegree_eq_thresholdDegree`). If no polynomial sign-represents `f`, which
+can happen only for infinite `ι`, the value is `0` by convention, so there `thresholdDegree f = 0`
+does not mean that `f` is constant. -/
 noncomputable def thresholdDegree (f : (ι → Bool) → Bool) : ℕ :=
   sInf {d | ∃ p : MvPolynomial ι ℝ, p.totalDegree ≤ d ∧ SignRepresents p f}
 
@@ -208,7 +210,8 @@ theorem isLinearThreshold_iff_thresholdDegree_le_one {n : ℕ} (f : (Fin n → B
     refine ⟨a.toMvPolynomial, a.totalDegree_toMvPolynomial_le,
       signRepresents_iff.mpr fun x ↦ ?_⟩
     have ha : eval (bit x) a.toMvPolynomial = ℓ x - ε := by
-      simp [a, hℓ, -AffineMap.eval_toMvPolynomial]
+      rw [AffineMap.eval_toMvPolynomial]
+      simp [a, hℓ]
       ring
     have hfx := hf x
     rw [ha]
