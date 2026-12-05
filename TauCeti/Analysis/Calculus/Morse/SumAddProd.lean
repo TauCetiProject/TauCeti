@@ -39,8 +39,9 @@ gradient and their Morse indices reduce to one-variable calculus.
 * `TauCeti.lipschitzWith_gradient_sumAddProd`: if the diagonal entries of the Hessian matrix are
   bounded by `Ma` and `Md` in absolute value and the off-diagonal entry by `Mb`, the gradient is
   `(max Ma Md + Mb)`-Lipschitz.
-* `TauCeti.isNondegenerateCriticalPoint_sumAddProd`: a critical point where the off-diagonal entry
-  vanishes and the diagonal entries do not is nondegenerate.
+* `TauCeti.isNondegenerateCriticalPoint_sumAddProd_iff`: a point is a nondegenerate critical point
+  exactly when it is critical and the determinant of the Hessian matrix does not vanish;
+  `TauCeti.isNondegenerateCriticalPoint_sumAddProd`, its case of a vanishing off-diagonal entry.
 * `TauCeti.morseIndex_sumAddProd`: at a point where the off-diagonal entry vanishes, the Morse
   index is the number of negative diagonal entries (Sylvester's count); its cases
   `TauCeti.morseIndex_sumAddProd_eq_zero`, `TauCeti.morseIndex_sumAddProd_eq_one` and
@@ -318,7 +319,68 @@ private theorem hessianQuadraticForm_sumAddProd_eq_comp {z : EuclideanSpace ℝ 
   rw [hessianQuadraticForm_sumAddProd_of_mul_eq_zero hA hB hC hD hb u]
   simp [QuadraticMap.weightedSumSquares_apply, sq]
 
-/-- **Nondegenerate critical points of `A x + B y + C x * D y`.** A critical point at which the
+/-- The derivative of the gradient field is injective exactly when the determinant
+`a d - b²` of the Hessian matrix does not vanish. -/
+private theorem injective_hessField_iff {z : EuclideanSpace ℝ (Fin 2)} :
+    Function.Injective (hessField A B C D z) ↔
+      (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
+          (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
+        (deriv C (z 0) * deriv D (z 1)) ^ 2 ≠ 0 := by
+  have hv (v : EuclideanSpace ℝ (Fin 2)) : hessField A B C D z v = 0 ↔
+      (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) * v 0 +
+          deriv C (z 0) * deriv D (z 1) * v 1 = 0 ∧
+        deriv C (z 0) * deriv D (z 1) * v 0 +
+          (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) * v 1 = 0 := by
+    rw [hessField_apply]
+    refine ⟨fun h ↦ ⟨by simpa using congrArg (· 0) h, by simpa using congrArg (· 1) h⟩,
+      fun ⟨h0, h1⟩ ↦ PiLp.ext <| Fin.forall_fin_two.2 ⟨by simp [h0], by simp [h1]⟩⟩
+  rw [injective_iff_map_eq_zero]
+  set a := deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)
+  set b := deriv C (z 0) * deriv D (z 1)
+  set d := deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)
+  refine ⟨fun h hdet ↦ ?_, fun hdet v hv0 ↦ ?_⟩
+  · -- A nonzero vector in the kernel: `(1, 0)` if `a = b = 0`, and `(b, -a)` otherwise.
+    by_cases hab : a = 0 ∧ b = 0
+    · have := h (EuclideanSpace.single 0 1) ((hv _).2 (by simp [hab.1, hab.2]))
+      simp at this
+    · have := h !₂[b, -a] ((hv _).2 ⟨by simp; ring, by simp; linear_combination -hdet⟩)
+      exact hab ⟨by simpa using congrArg (· 1) this, by simpa using congrArg (· 0) this⟩
+  · obtain ⟨h0, h1⟩ := (hv v).1 hv0
+    have e0 : (a * d - b ^ 2) * v 0 = 0 := by linear_combination d * h0 - b * h1
+    have e1 : (a * d - b ^ 2) * v 1 = 0 := by linear_combination a * h1 - b * h0
+    exact PiLp.ext <| Fin.forall_fin_two.2
+      ⟨by simpa using (mul_eq_zero.1 e0).resolve_left hdet,
+        by simpa using (mul_eq_zero.1 e1).resolve_left hdet⟩
+
+/-- **Nondegenerate critical points of `A x + B y + C x * D y`.** A point is a nondegenerate
+critical point exactly when it is critical and the determinant `a d - b²` of the Hessian matrix,
+with `a = A'' x + C'' x * D y`, `b = C' x * D' y` and `d = B'' y + C x * D'' y`, does not
+vanish. -/
+theorem isNondegenerateCriticalPoint_sumAddProd_iff {z : EuclideanSpace ℝ (Fin 2)}
+    (hA : ContDiffAt ℝ 2 A (z 0)) (hB : ContDiffAt ℝ 2 B (z 1))
+    (hC : ContDiffAt ℝ 2 C (z 0)) (hD : ContDiffAt ℝ 2 D (z 1)) :
+    IsNondegenerateCriticalPoint (sumAddProd A B C D) z ↔
+      fderiv ℝ (sumAddProd A B C D) z = 0 ∧
+        (deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1)) *
+            (deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1)) -
+          (deriv C (z 0) * deriv D (z 1)) ^ 2 ≠ 0 := by
+  -- The Hessian bilinear form is `⟪hessField z v, w⟫`, so it is injective exactly when
+  -- `hessField z` is.
+  have key (v w : EuclideanSpace ℝ (Fin 2)) :
+      fderiv ℝ (fderiv ℝ (sumAddProd A B C D)) z v w = ⟪hessField A B C D z v, w⟫ := by
+    rw [← inner_hessianOperator_left, hessianOperator_sumAddProd hA hB hC hD]
+  rw [isNondegenerateCriticalPoint_iff_separatingLeft,
+    ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective, ← injective_hessField_iff,
+    injective_iff_map_eq_zero, injective_iff_map_eq_zero]
+  simp only [contDiffAt_sumAddProd hA hB hC hD, true_and]
+  refine and_congr_right fun _ ↦ ⟨fun h v hv ↦ h v ?_, fun h v hv ↦ h v ?_⟩
+  · ext w
+    rw [key, hv, inner_zero_left, zero_apply]
+  · have := key v (hessField A B C D z v)
+    rw [hv, zero_apply, eq_comm] at this
+    exact inner_self_eq_zero.1 this
+
+/-- **Nondegenerate critical points with diagonal Hessian.** A critical point at which the
 off-diagonal entry `C' x * D' y` of the Hessian matrix vanishes and the diagonal entries
 `A'' x + C'' x * D y` and `B'' y + C x * D'' y` do not is nondegenerate. -/
 theorem isNondegenerateCriticalPoint_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
@@ -327,24 +389,9 @@ theorem isNondegenerateCriticalPoint_sumAddProd {z : EuclideanSpace ℝ (Fin 2)}
     (hz : fderiv ℝ (sumAddProd A B C D) z = 0) (hb : deriv C (z 0) * deriv D (z 1) = 0)
     (ha : deriv (deriv A) (z 0) + deriv (deriv C) (z 0) * D (z 1) ≠ 0)
     (hd : deriv (deriv B) (z 1) + C (z 0) * deriv (deriv D) (z 1) ≠ 0) :
-    IsNondegenerateCriticalPoint (sumAddProd A B C D) z := by
-  refine isNondegenerateCriticalPoint_iff_separatingLeft.2
-    ⟨contDiffAt_sumAddProd hA hB hC hD, hz,
-      (ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective _).2 fun v w hvw ↦ ?_⟩
-  -- The Hessian bilinear form is `⟪hessField z v, w⟫`, and `hessField z` is injective.
-  rw [← sub_eq_zero]
-  have hvw' : fderiv ℝ (fderiv ℝ (sumAddProd A B C D)) z (v - w) = 0 := by
-    rw [map_sub, hvw, sub_self]
-  have hH : hessField A B C D z (v - w) = 0 := by
-    have h2 : fderiv ℝ (fderiv ℝ (sumAddProd A B C D)) z (v - w)
-        (hessField A B C D z (v - w)) = 0 := by
-      simp [hvw']
-    rw [← inner_hessianOperator_left, hessianOperator_sumAddProd hA hB hC hD] at h2
-    exact inner_self_eq_zero.1 h2
-  have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hH
-  have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) hH
-  simp only [hessField_apply, hb] at h0 h1
-  exact PiLp.ext <| Fin.forall_fin_two.2 ⟨by simpa [ha] using h0, by simpa [hd] using h1⟩
+    IsNondegenerateCriticalPoint (sumAddProd A B C D) z :=
+  (isNondegenerateCriticalPoint_sumAddProd_iff hA hB hC hD).2
+    ⟨hz, by rw [hb]; simpa using mul_ne_zero ha hd⟩
 
 /-- **The Morse index of `A x + B y + C x * D y`** at a point where the off-diagonal entry
 `C' x * D' y` of the Hessian matrix vanishes is the number of negative diagonal entries
