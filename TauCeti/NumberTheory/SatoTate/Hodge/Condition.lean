@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import TauCeti.NumberTheory.SatoTate.HodgeNumbers
+public import TauCeti.NumberTheory.SatoTate.Hodge.Numbers
 public import TauCeti.NumberTheory.SatoTate.IdentityComponent
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
