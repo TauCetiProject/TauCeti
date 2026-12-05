@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplemen
 import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Determinant lines of block operators and of their Schur complements
