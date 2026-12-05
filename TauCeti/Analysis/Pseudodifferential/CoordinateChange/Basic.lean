@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -458,12 +459,7 @@ private theorem exists_contDiff_eqOn_adjoint_ringInverse
   have hO : IsOpen {w | IsUnit (Φ w)} := Units.isOpen.preimage hΦ.continuous
   obtain ⟨χ, hχ, -, hχ1, -, hχO⟩ := hS.exists_contDiff_cutoff hO hSΦ
   have hon : ContDiffOn ℝ ∞ (fun w ↦ ContinuousLinearMap.adjoint (Ring.inverse (Φ w)))
-      {w | IsUnit (Φ w)} := by
-    intro w hw
-    have := (ContinuousLinearMap.adjointRealCLM (𝕜 := ℝ) (V := CoordinateSpace n)
-      (W := CoordinateSpace n)).contDiff.contDiffAt.comp w (hΦ.contDiffAt.inverse hw)
-    simpa only [Function.comp_def, ContinuousLinearMap.adjointRealCLM_apply] using
-      this.contDiffWithinAt
+      {w | IsUnit (Φ w)} := fun w hw ↦ (hΦ.contDiffAt.inverse hw).adjoint.contDiffWithinAt
   refine ⟨fun w ↦ χ w • ContinuousLinearMap.adjoint (Ring.inverse (Φ w)),
     hon.contDiff_smul_of_tsupport_subset hO hχ.contDiffOn hχO, fun w hw ↦ ?_⟩
   have h1 : χ w = 1 := interior_subset (hχ1 hw)
@@ -596,35 +592,17 @@ theorem contDiff_kuranishiCoefficient {κ : CoordinateSpace n → CoordinateSpac
     (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) {ψ : CoordinateSpace n → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
     (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (kuranishiCoefficient κ ψ f) := by
-  have hdet : ∀ {A : CoordinateSpace n →L[ℝ] CoordinateSpace n}, IsUnit A → A.det ≠ 0 :=
-    fun hA ↦
-      (LinearMap.isUnit_det _ (ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap.1 hA)).ne_zero
-  have hΦ : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
-      hadamardFactor κ p.2.1 p.1 :=
-    (ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
-      (by fun_prop : ContDiff ℝ ∞
-        fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦ (p.2.1, p.1))
-  -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` and the two Jacobians are smooth.
-  have hN : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
-      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1)) :=
-    contDiff_iff_contDiffAt.2 fun p ↦ by
-      simpa only [Function.comp_def, ContinuousLinearMap.adjointRealCLM_apply] using
-        (ContinuousLinearMap.adjointRealCLM (𝕜 := ℝ) (V := CoordinateSpace n)
-          (W := CoordinateSpace n)).contDiff.contDiffAt.comp p (hΦ.contDiffAt.inverse (hκΦ _ _))
-  have hD : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
-      |(fderiv ℝ κ p.2.1).det| :=
-    contDiff_iff_contDiffAt.2 fun p ↦ ContDiffAt.abs (ContinuousLinearMap.contDiff_det.comp
-      ((hκ.fderiv_right (m := ∞) (by simp)).comp (by fun_prop))).contDiffAt
-      (hdet (by simpa using hκΦ p.2.1 p.2.1))
-  have hDN : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
-      |(ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1))).det| :=
-    contDiff_iff_contDiffAt.2 fun p ↦ ContDiffAt.abs
-      (ContinuousLinearMap.contDiff_det.comp hN).contDiffAt
-      (right_ne_zero_of_mul_eq_one (ContinuousLinearMap.det_mul_det_adjoint_ringInverse
-        (hκΦ p.1 p.2.1)))
-  convert ((hψ.comp (contDiff_fst.comp contDiff_snd)).mul (hD.mul hDN)).smul
-    (hf.comp ((hκ.comp contDiff_fst).prodMk (hN.clm_apply (contDiff_snd.comp contDiff_snd))))
-    using 1
+  -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` is smooth, hence so is the weight.
+  have hN : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
+      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
+    contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
+      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).adjoint
+  have hw := contDiff_mul_abs_det_mul_abs_det hκ hN (hψ.comp contDiff_snd) fun w _ ↦
+    ⟨by simpa using hκΦ w.2 w.2, ContinuousLinearMap.isUnit_adjoint_iff.2 (hκΦ _ _).ringInverse⟩
+  have hp : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      (p.1, p.2.1) := by fun_prop
+  convert (hw.comp hp).smul (hf.comp ((hκ.comp contDiff_fst).prodMk
+    ((hN.comp hp).clm_apply (contDiff_snd.comp contDiff_snd)))) using 1
   exact funext fun ⟨x', y, η⟩ ↦ kuranishiCoefficient_apply κ ψ f x' y η
 
 omit [CompleteSpace V] [CompleteSpace W] in

@@ -55,6 +55,7 @@ expansion are those of the Kuranishi amplitude, whatever the choices.
 * `Filter.EventuallyEq.kuranishiTerm_eq`, `TauCeti.kuranishiTerm_eq_zero_of_notMem_tsupport`: the
   term at `x` only depends on the Kuranishi amplitude near `(x, x, ξ)`, and vanishes off the
   support of `ψ`.
+* `TauCeti.kuranishiTerm_sum`: the terms are additive in the cutoff `ψ`.
 
 ## References
 
@@ -134,6 +135,21 @@ theorem kuranishiTerm_eq_zero_of_notMem_tsupport (κ : CoordinateSpace n → Coo
       (notMem_tsupport_iff_eventuallyEq.1 hx)] with ⟨x', y, η⟩ hp
     simp [show ψ y = 0 from hp]
   simp [kuranishiTerm_apply, iteratedFDerivAlong_eq_zero_of_eventuallyEq_zero h]
+
+/-- **The terms of a change of coordinates are additive in the cutoff**, when the Kuranishi
+amplitudes of the pieces are smooth (as they are for a smooth `κ` all of whose Hadamard factors are
+invertible, `TauCeti.contDiff_kuranishiCoefficient`). -/
+theorem kuranishiTerm_sum (κ : CoordinateSpace n → CoordinateSpace n) {ι : Type*} (s : Finset ι)
+    {ψ : ι → CoordinateSpace n → ℝ} {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hψf : ∀ i ∈ s, ContDiff ℝ ∞ (kuranishiCoefficient κ (ψ i) f)) (k : ℕ) :
+    kuranishiTerm κ (∑ i ∈ s, ψ i) f k = ∑ i ∈ s, kuranishiTerm κ (ψ i) f k := by
+  have hsum : kuranishiCoefficient κ (∑ i ∈ s, ψ i) f = ∑ i ∈ s, kuranishiCoefficient κ (ψ i) f :=
+    funext fun ⟨x', y, η⟩ ↦ by
+      simp [kuranishiCoefficient_apply, Finset.sum_apply, Finset.sum_mul, Finset.sum_smul]
+  funext ⟨x, ξ⟩
+  simp only [kuranishiTerm_apply, hsum, iteratedFDerivAlong_sum s hψf _ (by simp),
+    Finset.sum_apply]
+  rw [Finset.sum_comm, Finset.smul_sum]
 
 variable [CompleteSpace W]
 
