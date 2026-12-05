@@ -44,8 +44,8 @@ law (`TauCeti.Forcing.isLtDistributiveLaw_of_completelyDistribLattice`).
 * `TauCeti.Forcing.IsLtDistributiveLaw`: the `<κ`-distributive law of a complete lattice.
 * `TauCeti.Forcing.CompletionMap.isLtDistributiveLaw`: a distributive preorder has a completion
   satisfying the distributive law.
-* `TauCeti.Forcing.CompletionMap.isLtDistributiveLaw_iff`: for a separative preorder,
-  distributivity is the distributive law of its completion.
+* `TauCeti.Forcing.CompletionMap.isLtDistributiveLaw_iff_isLtDistributive`: for a separative
+  preorder, distributivity is the distributive law of its completion.
 * `TauCeti.Forcing.not_isCountablyDistributive_orderDual_nat`: the tails example.
 
 ## References
@@ -160,11 +160,8 @@ private theorem IsLtClosed.exists_le_forall_mem (h : IsLtClosed κ P) {ι : Type
       · exact ⟨p, le_rfl, fun j hj ↦ (hi.false ⟨j, hj⟩).elim⟩
       · have : Nonempty (Set.Iio i) := ⟨⟨j₀, hj₀⟩⟩
         obtain ⟨r, hr⟩ := h.exists_le ((mk_set_le _).trans_lt hι)
-          (f := fun j : Set.Iio i ↦ q j) fun j k hjk ↦ by
-            rcases (Subtype.coe_le_coe.2 hjk).eq_or_lt with hjk | hjk
-            · obtain rfl : j = k := Subtype.ext hjk
-              exact le_rfl
-            · exact (ih k k.property).2.2 j hjk
+          (f := fun j : Set.Iio i ↦ q j)
+          (antitone_iff_forall_lt.2 fun j k hjk ↦ (ih k k.property).2.2 j hjk)
         exact ⟨r, (hr ⟨j₀, hj₀⟩).trans (ih j₀ hj₀).2.1, fun j hj ↦ hr ⟨j, hj⟩⟩
     have hqi : q i = (hD i hs.choose).choose := 
       (hq i).trans (by simp [F, hs])
@@ -175,10 +172,8 @@ private theorem IsLtClosed.exists_le_forall_mem (h : IsLtClosed κ P) {ι : Type
   rcases isEmpty_or_nonempty ι with hι' | hι'
   · exact ⟨p, le_rfl, fun i ↦ hι'.elim i⟩
   · have ⟨i₀⟩ := hι'
-    obtain ⟨r, hr⟩ := h.exists_le hι (f := q) fun j k hjk ↦ by
-      rcases hjk.eq_or_lt with rfl | hjk
-      · exact le_rfl
-      · exact (key k).2.2 j hjk
+    obtain ⟨r, hr⟩ := h.exists_le hι (f := q)
+      (antitone_iff_forall_lt.2 fun j k hjk ↦ (key k).2.2 j hjk)
     exact ⟨r, (hr i₀).trans (key i₀).2.1, fun i ↦ hD' i (hr i) (key i).1⟩
 
 /-- **Closure implies distributivity.** In a `<κ`-closed preorder of conditions, the intersection
@@ -342,7 +337,7 @@ theorem isLtDistributive_of_isLtDistributiveLaw (e : CompletionMap P B)
 /-- **Distributivity is the distributive law of the completion.** A separative preorder of
 conditions is `<κ`-distributive if and only if a complete Boolean algebra it has a completion map
 into satisfies the `<κ`-distributive law. -/
-theorem isLtDistributiveLaw_iff (e : CompletionMap P B)
+theorem isLtDistributiveLaw_iff_isLtDistributive (e : CompletionMap P B)
     (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) :
     IsLtDistributiveLaw κ B ↔ IsLtDistributive κ P :=
   ⟨e.isLtDistributive_of_isLtDistributiveLaw hsep, e.isLtDistributiveLaw⟩
