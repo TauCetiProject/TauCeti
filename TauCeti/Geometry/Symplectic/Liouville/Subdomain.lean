@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Domain
 public import TauCeti.Geometry.Symplectic.Liouville.Embedding
 import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 
@@ -77,19 +77,6 @@ variable {E H M E' H' M' : Type*}
   {α : SmoothForm I M ℝ 1} {W : Set M} {α' : SmoothForm I' M' ℝ 1} {W' : Set M'} {φ : M → M'}
   {h : M → ℝ}
 
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- A point of the level `f⁻¹(c)` along which a vector field `Z` crosses outwards, `df(Z) > 0`,
-is not in the interior of the sublevel set `{f ≤ c}`, provided it is an interior point of the
-manifold: there it would be a local maximum of `f`, hence a critical point. -/
-private theorem notMem_interior_setOf_le {f : M → ℝ} {c : ℝ} {Z : (x : M) → TangentSpace I x}
-    {x : M} (hx : f x = c) (hxI : I.IsInteriorPoint x) (hpos : 0 < mvfderiv I f x (Z x)) :
-    x ∉ interior {y | f y ≤ c} := fun hxint ↦ by
-  have hmax : IsLocalMax f x := by
-    filter_upwards [isOpen_interior.mem_nhds hxint] with y hy
-    exact hx ▸ interior_subset hy
-  rw [mem_criticalPoints.1 (hmax.mem_criticalPoints hxI)] at hpos
-  exact lt_irrefl _ hpos
-
 /-- **Changing the primitive of a Liouville domain inside the domain.** If `W` is a Liouville
 domain for the primitive `α` and `k` is a smooth function supported in the interior of `W`, then
 `W` is a Liouville domain for `α - dk`. Its Liouville field is `Z - X_k`, which agrees with the
@@ -98,89 +85,27 @@ theorem IsLiouvilleDomain.sub_mextDerivₗ [FiniteDimensional ℝ E] (hW : IsLio
     (k : C^(⊤ : ℕ∞)⟮I, M; ℝ⟯) (hk : tsupport k ⊆ interior W) :
     IsLiouvilleDomain ω (α - mextDerivₗ I 0 (SmoothForm.ofFunction k)) W := by
   refine ⟨hW.isNondegenerate, ?_, hW.isCompact, hW.subset_interior, ?_⟩
-  · rw [← mextDerivₗ_apply, map_sub, AddSubgroupClass.coe_sub, mextDerivₗ_apply,
-      mextDerivₗ_apply, mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv, sub_zero,
-      hW.mextDeriv_eq]
+  · -- `d(α - dk) = dα - ddk = ω`, computed with the linear map `d`.
+    rw [← mextDerivₗ_apply, map_sub, ← LinearMap.comp_apply, mextDerivₗ_comp_mextDerivₗ]
+    simpa using hW.mextDeriv_eq
   obtain ⟨Z, hZs, hZα, f, c, hf, rfl, hout⟩ := hW.exists_liouville_outward
   set X := ω.hamiltonianVectorField k
-  have hX := SmoothTwoForm.isHamiltonianVectorField_iff.1
-    (hW.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField k)
+  have hX : RoughForm.interior X ω.val = mextDeriv (RoughForm.ofFunction I k) :=
+    SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.1
+      (hW.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField k)
   refine ⟨Z - X, hZs.sub_section (hW.isNondegenerate.contMDiff_hamiltonianVectorField le_rfl
     (k.contMDiff.of_le (by simp))), ?_, f, c, hf, rfl, fun x hx ↦ ?_⟩
   · -- `ι_{Z - X_k} ω = ι_Z ω - ι_{X_k} ω = α - dk`.
-    ext x v
-    have hv : v = ![v 0] := by
-      rw [Matrix.vec_single_eq_const]
-      exact funext fun i ↦ congrArg v (Subsingleton.elim i 0)
-    rw [AddSubgroupClass.coe_sub, Pi.sub_apply, sub_apply, ← congrFun hZα x,
-      RoughForm.interior_apply, RoughForm.interior_apply, hv, mextDerivₗ_zero_apply,
-      SmoothForm.ofFunction_apply_zero, ← SmoothBundleForm.eval₂_apply,
-      ← SmoothBundleForm.eval₂_apply, ← SmoothTwoForm.flat_apply, ← SmoothTwoForm.flat_apply,
-      Pi.sub_apply, map_sub, sub_apply, SmoothTwoForm.flat_apply, SmoothTwoForm.flat_apply,
-      hX x (v 0)]
+    rw [RoughForm.interior_sub_field, hZα, hX, AddSubgroupClass.coe_sub, mextDerivₗ_apply,
+      SmoothForm.coe_ofFunction]
   -- Along the level, `k` vanishes near `x`, so `X_k x = 0`.
-  have hxk : x ∉ tsupport k := fun hxk ↦ notMem_interior_setOf_le hx
-    (hW.subset_interior (interior_subset (hk hxk))) (hout x hx).2 (hk hxk)
-  have hk0 : mvfderiv I k x = 0 := by
-    rw [(notMem_tsupport_iff_eventuallyEq.1 hxk).mvfderiv_eq, mvfderiv_zero]
-  have hX0 : X x = 0 := (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hW.isNondegenerate)
-    x _ fun w ↦ by rw [hX x w, hk0, zero_apply]
+  have hxk : x ∉ tsupport k := fun hxk ↦ by
+    have hcrit := mem_criticalPoints.1 (mem_criticalPoints_of_mem_interior_setOf_le
+      (hx ▸ hk hxk) (hW.subset_interior (interior_subset (hk hxk))))
+    simpa [hcrit] using (hout x hx).2
+  have hX0 : X x = 0 := ω.hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0)
+    (notMem_tsupport_iff_eventuallyEq.1 hxk)
   simpa [hX0] using hout x hx
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The function cutting out the image of a sublevel set `{f ≤ c}` under a map `φ` injective and
-a local diffeomorphism on a neighbourhood `U` of it: `f` read through the inverse of `φ` on
-`φ(U)`, truncated at `c + 1` and cut off to the constant `c + 1` away from the image. It agrees
-with `f ∘ φ⁻¹` near the image of the level. -/
-private theorem exists_image_setOf_le_eq [T2Space M'] [FiniteDimensional ℝ E'] [Nonempty M]
-    {U : Set M} {f : M → ℝ} {c : ℝ} (hf : Continuous f) (hK : IsCompact {x | f x ≤ c})
-    (hUo : IsOpen U) (hKU : {x | f x ≤ c} ⊆ U) (hinj : InjOn φ U)
-    (hloc : IsLocalDiffeomorphOn I I' (⊤ : ℕ∞) φ U) :
-    ∃ f' : M' → ℝ, Continuous f' ∧ φ '' {x | f x ≤ c} = {y | f' y ≤ c} ∧
-      (∀ x, f x ≤ c → f' (φ x) = f x) ∧
-      ∀ x, f x = c → f' =ᶠ[𝓝 (φ x)] f ∘ invFunOn φ U := by
-  set ψ := invFunOn φ U
-  have hψφ : ∀ x ∈ U, ψ (φ x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
-  have hψc : ContinuousOn ψ (φ '' U) := (hloc.contMDiffOn_invFunOn hUo hinj).continuousOn
-  have hUo' : IsOpen (φ '' U) := hloc.isLocalHomeomorphOn.isOpen_image hUo
-  have hφK : IsCompact (φ '' {x | f x ≤ c}) :=
-    hK.image_of_continuousOn (hloc.contMDiffOn.continuousOn.mono hKU)
-  obtain ⟨σ, hσs, hσ1, -, hσU, hσI⟩ :=
-    hφK.exists_contMDiff_one_nhds_tsupport_subset I' hUo' (image_mono hKU)
-  have hσK : ∀ x, f x ≤ c → σ (φ x) = 1 := fun x hx ↦
-    hσ1.self_of_nhdsSet _ (mem_image_of_mem φ hx)
-  set f' : M' → ℝ := fun y ↦ c + 1 - σ y * (c + 1 - min (f (ψ y)) (c + 1)) with hf'
-  have hf'K : ∀ x, f x ≤ c → f' (φ x) = f x := fun x hx ↦ by
-    simp only [hf', hσK x hx, hψφ x (hKU hx), one_mul, min_eq_left (by linarith : f x ≤ c + 1)]
-    ring
-  -- Outside the image, either `σ = 0` or `f ∘ ψ > c`, and in both cases `f' > c`.
-  have hf'le : ∀ y, f' y ≤ c → y ∈ φ '' {x | f x ≤ c} := fun y hy ↦ by
-    by_contra hyK
-    by_cases hyU : y ∈ φ '' U
-    · obtain ⟨x, hxU, rfl⟩ := hyU
-      have hmin : c < min (f x) (c + 1) :=
-        lt_min (lt_of_not_ge fun h ↦ hyK (mem_image_of_mem φ h)) (by linarith)
-      simp only [hf', hψφ x hxU] at hy
-      nlinarith [(hσI (φ x)).1, (hσI (φ x)).2, min_le_right (f x) (c + 1)]
-    · simp only [hf', image_eq_zero_of_notMem_tsupport fun h ↦ hyU (hσU h), zero_mul,
-        sub_zero] at hy
-      linarith
-  refine ⟨f', continuous_const.sub (ContinuousOn.continuous_of_tsupport_subset ?_ hUo'
-      (tsupport_mul_subset_left.trans hσU)), Set.ext fun y ↦ ⟨?_, hf'le y⟩, hf'K, ?_⟩
-  · exact hσs.continuous.continuousOn.mul (continuousOn_const.sub (continuous_min.comp_continuousOn
-      ((hf.comp_continuousOn hψc).prodMk continuousOn_const)))
-  · rintro ⟨x, hx, rfl⟩
-    exact (hf'K x hx).le.trans hx
-  · intro x hx
-    have hxU := hKU hx.le
-    have hfψ : ContinuousAt (f ∘ ψ) (φ x) :=
-      hf.continuousAt.comp (hψc.continuousAt (hUo'.mem_nhds (mem_image_of_mem φ hxU)))
-    have hlt : (f ∘ ψ) (φ x) < c + 1 := by simp [hψφ x hxU, hx]
-    filter_upwards [hσ1.filter_mono (nhds_le_nhdsSet (mem_image_of_mem φ hx.le)),
-      hfψ.eventually (gt_mem_nhds hlt)] with y hσy hlt'
-    rw [comp_apply] at hlt' ⊢
-    simp only [hf', hσy, one_mul, min_eq_left hlt'.le]
-    ring
 
 namespace IsExactLiouvilleEmbedding
 
@@ -204,7 +129,7 @@ theorem isLiouvilleDomain_image (hφ : IsExactLiouvilleEmbedding α W α' W' φ 
   obtain ⟨Z, -, hZα, f, c, hf, rfl, hout⟩ := hW.exists_liouville_outward
   obtain ⟨U, hUo, hWU, hinj, hloc⟩ := hφ.exists_isOpen_injOn hW.isCompact
   obtain ⟨f', hf'c, hf'W, hf'eq, hf'loc⟩ :=
-    exists_image_setOf_le_eq hf hW.isCompact hUo hWU hinj hloc
+    hloc.exists_image_setOf_le_eq hUo hinj hf hW.isCompact hWU
   refine ⟨Z', hZ's, hZ'α, f', c, hf'c, hf'W, fun y hy ↦ ?_⟩
   obtain ⟨x, hx, rfl⟩ : y ∈ φ '' {x | f x ≤ c} := hf'W ▸ hy.le
   have hfx : f x = c := (hf'eq x hx).symm.trans hy

@@ -222,12 +222,9 @@ theorem sub_mextDerivₗ (hφ : IsExactLiouvilleEmbedding α W α' W' φ h)
     filter_upwards [hφ.eventually_mpullback_eq] with x hx
     -- `φ^* (α' - dk) = (α + dh) - d(k ∘ φ)`, and the differentials of functions subtract.
     rw [AddSubgroupClass.coe_sub, map_sub, Pi.sub_apply, hx, mextDerivₗ_apply,
-      SmoothForm.coe_ofFunction, mpullback_mextDeriv_ofFunction_apply (hφd x) (hkd _),
-      mextDeriv_ofFunction, mextDeriv_ofFunction, mextDeriv_ofFunction,
-      mvfderiv_sub (hhd x) ((hkd.comp hφd) x)]
+      SmoothForm.coe_ofFunction, mpullback_mextDeriv_ofFunction_apply (hφd x) (hkd _)]
     ext v
-    simp only [sub_apply, add_apply, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-    ring
+    simp [mextDeriv_ofFunction, mvfderiv_sub (hhd x) ((hkd.comp hφd) x), add_sub_assoc]
 
 /-- **Only the germ of the primitive along the domain matters.** If `φ` is an exact
 codimension-zero embedding with primitive `h`, then it is one with any smooth primitive `h'` that
