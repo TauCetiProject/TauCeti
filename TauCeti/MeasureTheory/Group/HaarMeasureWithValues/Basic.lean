@@ -36,6 +36,8 @@ multiplied by its volume of `U₀`.
   the compact open subsets of `G`.
 * `TauCeti.HaarMeasureWithValues.map`: pushing the values forward along an additive map.
 * `TauCeti.HaarMeasureWithValues.instSMul`: the rescaled Haar measure `c • μ : K ↦ c • μ(K)`.
+* `TauCeti.HaarMeasureWithValues.instModule`: the `A`-module structure of the Haar measures,
+  adding and rescaling volume by volume.
 * `TauCeti.HaarMeasureWithValues.normalized`: the Haar measure normalised by `μ U₀ = 1` on a
   compact open subgroup `U₀` of invertible pro-order.
 
@@ -218,7 +220,76 @@ end SMul
 theorem map_id : μ.map (AddMonoidHom.id A) = μ :=
   ext fun _ ↦ rfl
 
+/-! ### The module structure -/
+
+/-- The sum of two Haar measures, `(μ + ν)(K) = μ(K) + ν(K)`. -/
+instance : Add (HaarMeasureWithValues A G) :=
+  ⟨fun μ ν ↦
+    { toFun := ⇑μ + ⇑ν
+      map_bot' := by simp
+      map_sup' := fun K L h ↦ by simp [μ.apply_sup h, ν.apply_sup h, add_add_add_comm]
+      map_smul' := fun g K ↦ by simp }⟩
+
+@[simp]
+theorem add_apply (μ ν : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    (μ + ν) K = μ K + ν K :=
+  (rfl)
+
+@[simp, norm_cast]
+theorem coe_add (μ ν : HaarMeasureWithValues A G) : ⇑(μ + ν) = ⇑μ + ⇑ν :=
+  (rfl)
+
+instance : AddCommMonoid (HaarMeasureWithValues A G) :=
+  DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ ↦ coe_smul _ _
+
+/-- The **module of `A`-valued Haar measures**: Haar measures are added and rescaled volume by
+volume. -/
+instance instModule {R : Type*} [Semiring R] [Module R A] :
+    Module R (HaarMeasureWithValues A G) :=
+  DFunLike.coe_injective.module R
+    (⟨⟨DFunLike.coe, coe_zero⟩, coe_add⟩ : HaarMeasureWithValues A G →+ (CompactOpens G → A))
+    coe_smul
+
 end AddCommMonoid
+
+section AddCommGroup
+
+variable [ContinuousConstSMul G G] [AddCommGroup A]
+
+/-- The negative of a Haar measure, `(-μ)(K) = -μ(K)`. -/
+instance : Neg (HaarMeasureWithValues A G) :=
+  ⟨fun μ ↦
+    { toFun := -⇑μ
+      map_bot' := by simp
+      map_sup' := fun K L h ↦ by simp [μ.apply_sup h, add_comm]
+      map_smul' := fun g K ↦ by simp }⟩
+
+@[simp]
+theorem neg_apply (μ : HaarMeasureWithValues A G) (K : CompactOpens G) : (-μ) K = -μ K :=
+  (rfl)
+
+@[simp, norm_cast]
+theorem coe_neg (μ : HaarMeasureWithValues A G) : ⇑(-μ) = -⇑μ :=
+  (rfl)
+
+/-- The difference of two Haar measures, `(μ - ν)(K) = μ(K) - ν(K)`. -/
+instance : Sub (HaarMeasureWithValues A G) :=
+  ⟨fun μ ν ↦ μ + -ν⟩
+
+@[simp]
+theorem sub_apply (μ ν : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    (μ - ν) K = μ K - ν K :=
+  (sub_eq_add_neg (μ K) (ν K)).symm
+
+@[simp, norm_cast]
+theorem coe_sub (μ ν : HaarMeasureWithValues A G) : ⇑(μ - ν) = ⇑μ - ⇑ν :=
+  funext (sub_apply μ ν)
+
+instance : AddCommGroup (HaarMeasureWithValues A G) :=
+  DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub
+    (fun _ _ ↦ coe_smul _ _) fun _ _ ↦ coe_smul _ _
+
+end AddCommGroup
 
 /-! ### Compact open sets as unions of cosets -/
 
