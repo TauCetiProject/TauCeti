@@ -23,6 +23,7 @@ import TauCeti.Analysis.Convex.Segment
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -122,6 +123,8 @@ allowing the entire path or loop to be read in one stereographic chart.
 * `TauCeti.contMDiffAt_circle_arg`: the argument is smooth on the circle away from `-1`.
 * `TauCeti.isLocalDiffeomorphAt_circleExp`: `Circle.exp : ℝ → S¹` is a `Cⁿ` local diffeomorphism
   at every point, for every `n`.
+* `TauCeti.isLocalDiffeomorph_circleExp_two_pi_mul`: so is the covering `t ↦ exp (2π i t)` of the
+  circle by the real line.
 * `TauCeti.toSpanSingleton_deriv_comp_circleExp`,
   `TauCeti.toSpanSingleton_deriv_chart_comp_circleExp`: the chain rule for a map of the circle read
   along `Circle.exp`, into a normed space or, through a chart, into a manifold.
@@ -657,6 +660,19 @@ theorem isLocalDiffeomorphAt_circleExp {n : WithTop ℕ∞} (t : ℝ) :
     (contMDiff_circleExp (m := max 1 n)).contMDiffOn isOpen_univ (Set.mem_univ t)
     BoundarylessManifold.isInteriorPoint (le_max_left _ _) (injective_mfderiv_circleExp t)
     (by simp)).of_le (le_max_right _ _)
+
+/-- The covering `t ↦ e^{2πit}` of the circle by the real line is a `C^n` local diffeomorphism,
+for every regularity `n`: it is `Circle.exp` after the linear isomorphism `t ↦ 2πt` of `ℝ`. -/
+theorem isLocalDiffeomorph_circleExp_two_pi_mul {n : WithTop ℕ∞} :
+    IsLocalDiffeomorph 𝓘(ℝ, ℝ) (𝓡 1) n fun t : ℝ ↦ Circle.exp (2 * Real.pi * t) := by
+  let L : ℝ ≃L[ℝ] ℝ :=
+    (LinearEquiv.smulOfNeZero ℝ ℝ (2 * Real.pi) (by positivity)).toContinuousLinearEquiv
+  have hL : ⇑(L.toContDiffDiffeomorph n) = fun t ↦ 2 * Real.pi * t := by
+    ext; simp [L]
+  intro t
+  have h := IsLocalDiffeomorphAt.comp (hf := (L.toContDiffDiffeomorph n).isLocalDiffeomorph t)
+    (hg := isLocalDiffeomorphAt_circleExp (L.toContDiffDiffeomorph n t))
+  rwa [hL, Function.comp_def] at h
 
 /-- The chain rule for a map `f` of the circle read along `Circle.exp`: the derivative of
 `s ↦ f (exp (s i))` at `t`, as a map out of `ℝ`, is the derivative of `f` at `exp (t i)` after that

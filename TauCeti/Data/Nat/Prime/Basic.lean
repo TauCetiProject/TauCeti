@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
 
+import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
@@ -35,6 +37,8 @@ neither base; this ensures that their ratio modulo the prime is a unit.
 
 ## Main declarations
 
+* `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
+  product is at most any common upper bound on the factors it divides.
 * `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
 * `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
@@ -52,6 +56,16 @@ neither base; this ensures that their ratio modulo the prime is a unit.
 -/
 
 public section
+
+/-- A prime dividing a nonzero product is bounded by any upper bound on the factors it divides. -/
+theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Multiset ℕ}
+    (hp : p.Prime) (hprod : A.prod ≠ 0) (hbound : ∀ a ∈ A, p ∣ a → a ≤ n)
+    (hdvd : p ∣ A.prod) : p ≤ n := by
+  obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd hdvd
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hprod (Multiset.prod_eq_zero ha)
+  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hpa).trans (hbound a ha hpa)
 
 /-- A prime, as an element of the subtype `Nat.Primes`, is prime: the `Fact` instance under which
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.

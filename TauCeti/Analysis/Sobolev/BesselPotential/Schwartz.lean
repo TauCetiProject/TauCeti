@@ -463,6 +463,13 @@ theorem continuousLinearMap_ext_real {G : Type*} [AddCommMonoid G] [Module ℂ G
   rw [← SchwartzMap.postcompCLM_re_add_I_smul_im φ]
   simp only [map_add, map_smul, h]
 
+/-- The inverse of the isometry `toLpₗᵢ` of `H^{s,p}` onto `Lᵖ` is `ofLp s`. -/
+@[simp]
+theorem toLpₗᵢ_symm_apply_eq_ofLp {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp F p (volume : Measure E)) :
+    (toLpₗᵢ E F s p).symm f = ofLp s f := by
+  rw [LinearIsometryEquiv.symm_apply_eq, toLpₗᵢ_apply, toLp_ofLp]
+
 /-- **Operators given by a Bochner integral.** Let `T` and `A y` be bounded operators
 `H^{s,p}(E, F) → H^{t,q}(E, G)`, `p < ∞`, with `y ↦ A y` Bochner integrable. If for all Schwartz
 functions `u` and `φ` the pairing of `T u` with `φ` is the integral of the pairings of `A y u` with
@@ -498,8 +505,8 @@ theorem toDistr_toLpₗᵢ_zero_symm_apply {p : ℝ≥0∞} [Fact (1 ≤ p)]
 theorem toDistr_toLpₗᵢ_symm_toLpₗᵢ {s r : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : H^{s, p}(E, F)) :
     ((toLpₗᵢ E F r p).symm (toLpₗᵢ E F s p u)).toDistr =
       TemperedDistribution.besselPotential E F (s - r) u.toDistr := by
-  simp [toLpₗᵢ_symm_apply, ← u.bessel_toDistr_eq_toLp,
-    TemperedDistribution.besselPotential_besselPotential_apply, ← sub_eq_add_neg]
+  simp [← u.bessel_toDistr_eq_toLp, TemperedDistribution.besselPotential_besselPotential_apply,
+    ← sub_eq_add_neg]
 
 section Fourier
 
