@@ -218,6 +218,18 @@ theorem IsMatching.ncard_verts (hM : M.IsMatching) :
   have hb : Nat.card Bool = 2 := by simp
   rw [hb, mul_comm]
 
+/-- A set of vertices of a matching `M` that contains the `M`-partner of each of its vertices has
+even `Set.ncard`: it is the vertex set of the matching `M.induce T`. When `T` is infinite its
+`Set.ncard` is zero. -/
+theorem IsMatching.even_ncard_of_forall_adj_mem (hM : M.IsMatching) {T : Set V}
+    (hT : T ⊆ M.verts) (hcl : ∀ ⦃a b⦄, a ∈ T → M.Adj a b → b ∈ T) : Even T.ncard := by
+  have hMT : (M.induce T).IsMatching := fun a ha ↦ by
+    obtain ⟨b, hab, huniq⟩ := hM (hT ha)
+    exact ⟨b, ⟨ha, hcl ha hab, hab⟩, fun c hc ↦ huniq c hc.2.2⟩
+  have h := hMT.ncard_verts
+  rw [induce_verts] at h
+  exact ⟨_, h.trans (two_mul _)⟩
+
 /-- Twice `Set.encard` of the edge set of a matching is at most `ENat.card V`. -/
 theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
     2 * M.edgeSet.encard ≤ ENat.card V := by
@@ -875,6 +887,24 @@ theorem IsMaximumMatching.isGreatest_ncard_edgeSet (hM : M.IsMaximumMatching)
     IsGreatest {n : ℕ | ∃ M' : G.Subgraph, M'.IsMatching ∧ M'.edgeSet.ncard = n}
       M.edgeSet.ncard :=
   ⟨⟨M, hM.1, rfl⟩, fun _ ⟨_, hM', hM'n⟩ ↦ hM'n ▸ hM.le_ncard_edgeSet hM' hfin⟩
+
+/-- Any two maximum matchings have vertex sets of the same `Set.ncard`. -/
+theorem IsMaximumMatching.ncard_verts_eq (hM : M.IsMaximumMatching)
+    (hM' : M'.IsMaximumMatching) : M.verts.ncard = M'.verts.ncard := by
+  rw [hM.isMatching.ncard_verts, hM'.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat,
+    hM'.ncard_edgeSet_eq_toNat]
+
+/-- A matching whose vertex set has `Set.ncard` at least that of a finite maximum matching is a
+maximum matching. -/
+theorem IsMatching.isMaximumMatching_of_ncard_verts_le (hM' : M'.IsMatching)
+    (hM : M.IsMaximumMatching) (hfin : M.edgeSet.Finite) (h : M.verts.ncard ≤ M'.verts.ncard) :
+    M'.IsMaximumMatching := by
+  have hle := hM.le_ncard_edgeSet hM' hfin
+  rw [hM.isMatching.ncard_verts, hM'.ncard_verts] at h
+  refine (isMaximumMatching_iff_ncard_edgeSet_eq
+    (hfin.finite_of_encard_le (hM.le_encard_edgeSet hM'))).mpr ⟨hM', ?_⟩
+  rw [← hM.encard_edgeSet_eq, ← hfin.cast_ncard_eq, Nat.cast_inj]
+  omega
 
 end Subgraph
 

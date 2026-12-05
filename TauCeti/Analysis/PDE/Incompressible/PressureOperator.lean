@@ -9,15 +9,20 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Lp
+import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.Fourier.RieszTransform.Distribution
 import TauCeti.Analysis.InnerProductSpace.Harmonic.LiouvilleLp
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Star
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # The pressure operator
@@ -56,6 +61,10 @@ differentiation.
   `F = v ⊗ u` with `v` constant.
 * `TauCeti.pressureOperator_ae_eq`: the pressure operators on different `Lᵖ` agree.
 * `TauCeti.pressureOperator_smul_id`: `Π(f · 1) = -f` for `E` nontrivial.
+* `TauCeti.pressureOperator_translateLp` and `TauCeti.HasWeakLineDerivOn.pressureOperator`: `Π`
+  commutes with translations, hence with weak derivatives.
+* `TauCeti.integral_laplacian_mul_pressureOperator_of_hasWeakLineDerivOn`: the Poisson equation
+  for the pressure `Π(∂_v F)` of a weak derivative, tested against `Δψ`.
 * `TauCeti.ofRealLI_pressureOperator_eq_sum_rieszTransform`: on `L²`,
   `ΠF = ∑ⱼₖ Rⱼ Rₖ Fⱼₖ` in every orthonormal basis.
 * `TauCeti.norm_pressureOperator_le_of_ae_eq_rankOne` and
@@ -185,10 +194,9 @@ the continuous extension from `L² ∩ Lᵖ` of this sum of compositions of Ries
 `TauCeti.ae_eq_pressureOperator_iff` characterizes it without reference to a basis or to `L²`. -/
 def pressureOperator [Fact (1 ≤ p)] (hp₁ : 1 < p) (hp : p ≠ ∞) :
     Lp (E →L[ℝ] E) p (volume : Measure E) →L[ℝ] Lp ℝ p (volume : Measure E) :=
-  ContinuousLinearMap.strongTypeExtension
-    (pressureOperatorTwo (stdOrthonormalBasis ℝ E))
+  (pressureOperatorTwo (stdOrthonormalBasis ℝ E)).toLinearMap.strongTypeExtension
     (exists_eLpNorm_pressureOperatorTwo_le (stdOrthonormalBasis ℝ E) hp₁ hp).choose
-    (fun F _ ↦ (exists_eLpNorm_pressureOperatorTwo_le _ hp₁ hp).choose_spec F) hp
+    (fun F _ ↦ (exists_eLpNorm_pressureOperatorTwo_le _ hp₁ hp).choose_spec F)
 
 /-! ### The Poisson equation -/
 
@@ -201,7 +209,7 @@ private theorem integral_laplacian_mul_realRieszTransform₂ (v w : E)
   have h := congrArg Complex.reCLM
     (integral_laplacian_smul_rieszTransform_rieszTransform v w g φ)
   rw [map_neg, ← Complex.reCLM.integral_comp_comm
-      (φ.integrable_laplacian_smul_of_memLp (Lp.memLp G)),
+      (φ.integrable_laplacian_smul_of_memLp le_top (Lp.memLp G)),
     ← Complex.reCLM.integral_comp_comm
       ((∂_{v} (∂_{w} φ)).integrable_smul_of_memLp (Lp.memLp g))] at h
   refine (integral_congr_ae ?_).trans (h.trans (congrArg Neg.neg (integral_congr_ae ?_)))
@@ -256,7 +264,7 @@ private theorem coeFn_pressureOperator_of_memLp_two (hp₁ : 1 < p) (hp : p ≠ 
   have hFp : MemLp (hF.toLp F) p volume := (Lp.memLp F).ae_eq hF.coeFn_toLp.symm
   have h : hFp.toLp (hF.toLp F) = F := Lp.ext (hFp.coeFn_toLp.trans hF.coeFn_toLp)
   conv_lhs => rw [← h]
-  exact ContinuousLinearMap.strongTypeExtension_apply_of_memLp _ _ _ hp _ hFp
+  exact LinearMap.strongTypeExtension_apply_of_memLp _ _ _ hp _ hFp
 
 /-- **The Poisson equation for the pressure.** For `F ∈ Lᵖ`, `-Δ(ΠF) = ∂ⱼ∂ₖFⱼₖ` in distributions:
 `∫ Δφ ΠF = -∫ tr (D(∇φ) F)` for every test function `φ`, where `tr (D(∇φ) F) = ∑ⱼₖ ∂ⱼ∂ₖφ Fⱼₖ`
@@ -266,12 +274,10 @@ theorem integral_laplacian_mul_pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
     ∫ x, Δ (φ : E → ℝ) x * pressureOperator hp₁ hp F x =
       -∫ x, LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L F x : E →L[ℝ] E) := by
   -- Both sides are continuous in `F ∈ Lᵖ`, so `F ∈ L²` suffices.
-  suffices h : ⇑(TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
-      pressureOperator hp₁ hp) = ⇑(-hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ) by
-    simpa [hessianPairingCLM_apply] using congrFun h F
-  refine Continuous.ext_on (dense_lpTwoSubmodule hp) (ContinuousLinearMap.continuous _)
-    (ContinuousLinearMap.continuous _) fun G hG ↦ ?_
-  have hG₂ : MemLp G 2 volume := (mem_lpTwoSubmodule G).1 hG
+  suffices h : TestFunction.lpPairingCLM (.mul ℝ ℝ) p volume (laplacianCLM ℝ E _ φ) ∘L
+      pressureOperator hp₁ hp = -hessianPairingCLM (p := p) (stdOrthonormalBasis ℝ E) φ by
+    simpa [hessianPairingCLM_apply] using DFunLike.congr_fun h F
+  refine Lp.continuousLinearMap_ext_of_memLp hp (r := 2) fun G hG₂ ↦ ?_
   have h := integral_laplacian_mul_pressureOperatorTwo (stdOrthonormalBasis ℝ E) (hG₂.toLp G) φ
   rw [hessianPairingCLM_apply] at h
   simp only [ContinuousLinearMap.comp_apply, neg_apply, TestFunction.lpPairingCLM_apply,
@@ -348,6 +354,60 @@ theorem ae_eq_pressureOperator_rankOne_iff [Nontrivial E] (hp₁ : 1 < p) (hp : 
     rw [hx, comp_rankOne, trace_rankOne,
       TestFunction.fderiv_gradient_apply]
   rw [h]
+
+/-! ### Translations and weak derivatives -/
+
+/-- **The pressure operator commutes with translations**: `Π (F (· + a)) = (Π F) (· + a)`. -/
+theorem pressureOperator_translateLp (hp₁ : 1 < p) (hp : p ≠ ∞) (a : E)
+    (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
+    pressureOperator hp₁ hp (volume.translateLp p a F) =
+      volume.translateLp p a (pressureOperator hp₁ hp F) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : Subsingleton (Lp (E →L[ℝ] E) p (volume : Measure E)) :=
+      (subsingleton_Lp_iff (zero_lt_one.trans hp₁).ne' hp).2 (.inl inferInstance)
+    rw [Subsingleton.elim F 0, map_zero, map_zero, map_zero]
+  -- `(ΠF)(· + a)` solves the Poisson equation for `F (· + a)`: test the equation for `F` against
+  -- the translate `φ (· - a)` and change variables.
+  refine (Lp.ext ((ae_eq_pressureOperator_iff hp₁ hp _ Fact.out hp (Lp.memLp _)).2
+    fun φ ↦ ?_)).symm
+  let ψ : 𝓓((⊤ : Opens E), ℝ) := translateTestFunction (h := a) (fun _ _ ↦ Opens.mem_top _) φ
+  have hΔ (y : E) : Δ (ψ : E → ℝ) y = Δ (φ : E → ℝ) (y - a) := by
+    rw [show (ψ : E → ℝ) = fun y ↦ φ (y - a) from funext (translateTestFunction_apply _ φ)]
+    simpa only [← sub_eq_add_neg] using congrFun (laplacian_comp_add_right (φ : E → ℝ) (-a)) y
+  have hD (y : E) : fderiv ℝ (∇ (ψ : E → ℝ)) y = fderiv ℝ (∇ (φ : E → ℝ)) (y - a) :=
+    fderiv_gradient_translateTestFunction _ φ y
+  have h := integral_laplacian_mul_pressureOperator hp₁ hp F ψ
+  simp only [hΔ, hD] at h
+  have h₁ := Measure.integral_translateLp (fun x (y : ℝ) ↦ Δ (φ : E → ℝ) x * y) a
+    (pressureOperator hp₁ hp F)
+  have h₂ := Measure.integral_translateLp
+    (fun x (A : E →L[ℝ] E) ↦ LinearMap.trace ℝ E (fderiv ℝ (∇ (φ : E → ℝ)) x ∘L A : E →L[ℝ] E))
+    a F
+  rw [h₁, h₂, h]
+
+/-- **The pressure operator commutes with weak derivatives**: if `F ∈ Lᵖ` has weak derivative
+`F' ∈ Lᵖ` in the direction `v` on the whole space, then `ΠF` has weak derivative `ΠF'`. -/
+theorem HasWeakLineDerivOn.pressureOperator (hp₁ : 1 < p) (hp : p ≠ ∞)
+    {F F' : Lp (E →L[ℝ] E) p (volume : Measure E)} {v : E}
+    (h : HasWeakLineDerivOn volume ⊤ F F' v) :
+    HasWeakLineDerivOn volume ⊤ (TauCeti.pressureOperator hp₁ hp F)
+      (TauCeti.pressureOperator hp₁ hp F') v :=
+  h.map_of_translateLp _ (pressureOperator_translateLp hp₁ hp) hp hp
+
+/-- **The pressure of a weak derivative**: if `F'` is the weak derivative of `F` in the direction
+`v`, then `∫ Δψ Π(F') = -∫ Δ(∂_v ψ) ΠF = ∫ tr (D(∇ ∂_v ψ) F)` for every test function `ψ`. -/
+theorem integral_laplacian_mul_pressureOperator_of_hasWeakLineDerivOn (hp₁ : 1 < p)
+    (hp : p ≠ ∞) {F F' : Lp (E →L[ℝ] E) p (volume : Measure E)} {v : E}
+    (h : HasWeakLineDerivOn volume ⊤ F F' v) (ψ : 𝓓((⊤ : Opens E), ℝ)) :
+    ∫ x, Δ (ψ : E → ℝ) x * pressureOperator hp₁ hp F' x =
+      ∫ x, LinearMap.trace ℝ E
+        (fderiv ℝ (∇ (∂_{v} ψ : 𝓓((⊤ : Opens E), ℝ))) x ∘L F x : E →L[ℝ] E) := by
+  have h₁ := (h.pressureOperator hp₁ hp).integral_lineDeriv_smul_eq_neg_integral_smul
+    (laplacianCLM ℝ E _ ψ)
+  simp_rw [← TestFunction.lineDerivOp_apply, TestFunction.lineDerivOp_laplacianCLM,
+    TestFunction.laplacianCLM_apply, smul_eq_mul, integral_laplacian_mul_pressureOperator] at h₁
+  rw [integral_laplacian_mul_pressureOperator]
+  linarith
 
 /-! ### The Riesz transforms -/
 

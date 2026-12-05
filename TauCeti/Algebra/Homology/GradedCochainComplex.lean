@@ -159,6 +159,14 @@ theorem gradedCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
       dM (gradedCochainComplexXEquiv p x) = 0 := by
   rw [gradedCochainComplex_d_eq_iff hpq, map_zero, Submodule.coe_zero]
 
+/-- When `dM` is zero, so are all the differentials of `gradedCochainComplex`. -/
+theorem gradedCochainComplex_d_eq_zero_of_eq_zero (hdM : dM = 0) (p q : ℤ) :
+    (gradedCochainComplex ℳ dM hdeg hsq).d p q = 0 := by
+  by_cases hpq : p + 1 = q
+  · ext x
+    exact (gradedCochainComplex_d_eq_zero_iff hpq x).2 (by simp [hdM])
+  · exact (gradedCochainComplex ℳ dM hdeg hsq).shape p q hpq
+
 /-- A term `x` of degree `q` of `gradedCochainComplex` is a boundary as soon as its element of `M`
 is `dM v` for some `v : M`, homogeneous or not: when `ℳ` is a decomposition, the component of `v`
 of degree `p` is then a preimage. -/

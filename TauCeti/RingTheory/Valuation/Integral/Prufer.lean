@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -30,16 +31,13 @@ the integral closure of `O` in `L`.
 
 ## Method
 
-The engine is Kaplansky's criterion
-(`ValuationRing.of_forall_exists_isUnit_coeff_aeval_eq_zero`): an integrally closed local domain
-is a valuation ring if every element of its fraction field is a root of a polynomial over it with
-a unit coefficient. An element of `L` is algebraic over `K`, so it is a root of a polynomial over
-`O` with a coefficient equal to `1` (`ValuationSubring.exists_coeff_eq_one_and_aeval_eq_zero`).
-Its image in a localization `A_𝔮` satisfies the criterion. Since `B` is Prüfer, a valuation
-subring of `L` containing `B` is the localization of `B` at its centre
-(`ValuationSubring.IsCenteredAt.eq_valuationSubringAtPrime`). Such a subring restricts to `O`
-exactly when its centre lies over the maximal ideal of `O`, that is, since `B` is integral over
-`O`, exactly when the centre is a maximal ideal.
+The engine is Kaplansky's criterion in the form `ValuationRing.of_isAlgebraic`: an integrally
+closed local domain containing a valuation ring and algebraic over it is a valuation ring. A
+localization `A_𝔮` is such a domain over `O`, since `A` lies in `L`, which is algebraic over `K`
+and hence over `O`. Since `B` is Prüfer, a valuation subring of `L` containing `B` is the
+localization of `B` at its centre (`ValuationSubring.IsCenteredAt.eq_valuationSubringAtPrime`).
+Such a subring restricts to `O` exactly when its centre lies over the maximal ideal of `O`, that
+is, since `B` is integral over `O`, exactly when the centre is a maximal ideal.
 
 The bound on the number of maximal ideals is the bound `[L : K]` on the number of extensions of
 `O` to `L` (`ValuationSubring.ncard_setOf_comap_eq_le_finrank`).
@@ -81,31 +79,20 @@ theorem preValuationRing_atPrime [Algebra.IsAlgebraic K L] {A : Type*} [CommRing
     [IsIntegrallyClosed A] [Algebra A L] [IsFractionRing A L] [Algebra O A] [IsScalarTower O A L]
     (P : Ideal A) [P.IsPrime] : PreValuationRing (Localization.AtPrime P) := by
   have : IsDomain A := (IsFractionRing.injective A L).isDomain
-  set S := Localization.subalgebra.ofField L P.primeCompl
-    (P.primeCompl_le_nonZeroDivisors_of_isFractionRing L)
-  have : IsLocalization P.primeCompl S :=
-    Localization.subalgebra.isLocalization_ofField L P.primeCompl
-      (P.primeCompl_le_nonZeroDivisors_of_isFractionRing L)
-  -- `A_P`, realized inside `L`, is an integrally closed local domain with fraction field `L`
-  have : IsLocalRing S := IsLocalization.AtPrime.isLocalRing S P
-  have : IsIntegrallyClosed S := isIntegrallyClosed_of_isLocalization S P.primeCompl
-    (P.primeCompl_le_nonZeroDivisors_of_isFractionRing L)
-  have : IsFractionRing S L :=
-    IsFractionRing.isFractionRing_of_isDomain_of_isLocalization P.primeCompl S L
-  have hφ : (algebraMap S L).comp ((algebraMap A S).comp (algebraMap O A)) = algebraMap O L := by
-    rw [← RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
-  -- the image in `S` of a normalized relation over `O` has the unit coefficient `1`
-  have : ValuationRing S := ValuationRing.of_forall_exists_isUnit_coeff_aeval_eq_zero (K := L)
-    fun x ↦ by
-      obtain ⟨p, ⟨i, hi⟩, hp⟩ :=
-        O.exists_coeff_eq_one_and_aeval_eq_zero (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
-      refine ⟨p.map ((algebraMap A S).comp (algebraMap O A)), ⟨i, ?_⟩, ?_⟩
-      · rw [coeff_map, hi, map_one]
-        exact isUnit_one
-      · rw [aeval_def, eval₂_map, hφ, ← aeval_def, hp]
-  exact Function.Surjective.preValuationRing
-    (IsLocalization.algEquiv P.primeCompl S (Localization.AtPrime P) : S →ₙ* _)
-    (IsLocalization.algEquiv P.primeCompl S (Localization.AtPrime P)).surjective
+  -- `A_P` is an integrally closed local domain containing `O` and algebraic over it, as `A` is:
+  -- `A` lies in `L`, which is algebraic over `K` and so over `O`
+  have : Algebra.IsAlgebraic O L :=
+    (IsFractionRing.comap_isAlgebraic_iff (K := K)).mpr inferInstance
+  have : FaithfulSMul O A := .tower_bot O A L
+  have : FaithfulSMul A (Localization.AtPrime P) := (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)
+  have : FaithfulSMul O (Localization.AtPrime P) := .trans O A _
+  have : Algebra.IsAlgebraic O A :=
+    .of_injective (IsScalarTower.toAlgHom O A L) (IsFractionRing.injective A L)
+  have : Algebra.IsAlgebraic A (Localization.AtPrime P) :=
+    IsLocalization.isAlgebraic _ P.primeCompl
+  have : Algebra.IsAlgebraic O (Localization.AtPrime P) := .trans O A _
+  exact (ValuationRing.of_isAlgebraic O).toPreValuationRing
 
 section IntegralClosure
 

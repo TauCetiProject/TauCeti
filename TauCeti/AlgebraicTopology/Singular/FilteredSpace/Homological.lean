@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Range
+import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 
 /-!
 # The homological spectral sequence of a filtered space
@@ -36,6 +38,15 @@ Its differentials are `d_r : E^r_{p,q} ⟶ E^r_{p-r,q+r-1}`, and
   identified with the homology of `Y` by `TauCeti.chainFiltrationAbutmentIso`, and the pieces of
   its filtration with these images by
   `TauCeti.range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom`.
+* **Convergence to the homology of the space.** With coefficients in a module `M` over a ring, if
+  `X a = ∅` and `X b = Y`, then on every page `r ≥ 1` with `p - r ≤ a` and `b ≤ p + r - 1`, the
+  object `E^r_{p,q}` is the quotient `F_p H_{p+q}(Y; M) / F_{p-1} H_{p+q}(Y; M)` of the images in
+  `H_{p+q}(Y; M)` of the homologies of `X p` and `X (p - 1)`
+  (`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite`, described by
+  `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom`). This extends to
+  every position `(p, q)` on every page `r ≥ 1` with `b - a ≤ r`
+  (`TauCeti.nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient`): outside
+  `a < p ≤ b` both sides vanish.
 * **Naturality.** A continuous map `g : Y ⟶ Y'` carrying each `X p` into a member `X' p` of a
   filtration of `Y'` induces a morphism of homological spectral sequences
   (`TauCeti.filteredSpaceHomologicalSpectralSequenceMap`), functorial in `g`. On `E¹_{p,q}` it is
@@ -178,6 +189,103 @@ def filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite {a b : ℤ} (
       cokernel ((filteredSpaceSpectralObject R hX).abutmentFiltrationMap (p - 1) (-(p + q))) :=
   CochainComplex.homologicalFiltrationSpectralSequencePageXIsoGradedOfFinite _ _
     (singularChainFiltration_eq_bot R ha) (chainFiltration_eq_top _ hb) r hr p q hra hrb
+
+
+section ImageFiltration
+
+variable {k : Type w} [Ring k]
+
+/-- **The homological spectral sequence of a finite filtration of a space converges to the
+homology of the space.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with
+`p - r ≤ a` and `b ≤ p + r - 1`, the object `E^r_{p,q}` is `F_p Hₙ(Y; M) / F_{p-1} Hₙ(Y; M)`,
+where `n = p + q` and `F_p Hₙ(Y; M)` is the image of the map `Hₙ(X p; M) ⟶ Hₙ(Y; M)` induced by the
+inclusion; the quotient is taken inside `F_p Hₙ(Y; M)`. This is
+`TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`, with the graded piece of
+the abutment written inside the homology of `Y`. -/
+def filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite (M : ModuleCat.{w} k)
+    (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r)
+    (p q : ℤ) (hra : p - r ≤ a) (hrb : b ≤ p + r - 1) (n : ℕ) (hn : p + q = n) :
+    ((filteredSpaceHomologicalSpectralSequence M hX).page r).X (p, q) ≅
+      ModuleCat.of k (LinearMap.range
+          (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom ⧸
+        (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X (p - 1))).map) M n).hom).comap
+          (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom).subtype) :=
+  filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite M hX ha hb r hr p q hra hrb ≪≫
+    eqToIso (by rw [hn]) ≪≫
+    ModuleCat.cokernelIsoQuotientOfInjective _
+      ((filteredSpaceSpectralObject M hX).abutmentFiltrationι (p - 1 + 1) (-n) ≫
+        (chainFiltrationAbutmentIso ((singularChainComplexFunctor _).obj M) hX n).hom)
+      ((ModuleCat.mono_iff_injective _).1 inferInstance)
+      (by rw [range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom,
+        sub_add_cancel])
+      (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
+        range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])
+
+/-- The isomorphism `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite` is
+the composite of `TauCeti.filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite`, the
+identification of the total degree `p + q` with `n`, and `ModuleCat.cokernelIsoQuotientOfInjective`,
+which sends the class of an element of the abutment to the class of its image in `Hₙ(Y; M)`
+(`ModuleCat.cokernel_π_cokernelIsoQuotientOfInjective_hom`). Its body is not exposed, so other
+modules need this lemma. -/
+lemma filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite_hom (M : ModuleCat.{w} k)
+    (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ) (r : ℤ) (hr : 1 ≤ r)
+    (p q : ℤ) (hra : p - r ≤ a) (hrb : b ≤ p + r - 1) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite M hX ha hb r hr p q hra hrb n
+        hn).hom =
+      (filteredSpaceHomologicalSpectralSequencePageXIsoGradedOfFinite M hX ha hb r hr p q hra
+          hrb).hom ≫ eqToHom (by rw [hn]) ≫
+        (ModuleCat.cokernelIsoQuotientOfInjective
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationMap (p - 1) (-n))
+          ((filteredSpaceSpectralObject M hX).abutmentFiltrationι (p - 1 + 1) (-n) ≫
+            (chainFiltrationAbutmentIso ((singularChainComplexFunctor _).obj M) hX n).hom)
+          ((ModuleCat.mono_iff_injective _).1 inferInstance)
+          (by rw [range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom,
+            sub_add_cancel])
+          (by rw [CategoryTheory.Abelian.SpectralObject.abutmentFiltrationMap_ι_assoc,
+            range_filteredSpaceAbutmentFiltrationι_comp_chainFiltrationAbutmentIso_hom])).hom := by
+  simp only [filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite, Iso.trans_hom]
+  -- `simp` leaves the inner composite of `eqToIso` with the quotient isomorphism folded; its `hom`
+  -- is the composite of the `hom`s by definition.
+  rfl
+
+/-- **Finite convergence of the homological spectral sequence of a filtered space, on one page for
+all positions.** If `X a = ∅` and `X b` is all of `Y`, then on every page `r ≥ 1` with
+`b - a ≤ r`, every object `E^r_{p,q}` is `F_p Hₙ(Y; M) / F_{p-1} Hₙ(Y; M)`, where `n = p + q` and
+`F_p Hₙ(Y; M)` is the image of the map `Hₙ(X p; M) ⟶ Hₙ(Y; M)` induced by the inclusion; the
+quotient is taken inside `F_p Hₙ(Y; M)`. Outside `a < p ≤ b` both sides vanish, since then
+`X (p - 1) = X p`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_X_iso_quotient
+    (M : ModuleCat.{w} k) (hX : Monotone X) {a b : ℤ} (ha : X a = ∅) (hb : X b = Set.univ)
+    {r : ℤ} (hr : 1 ≤ r) (hrab : b - a ≤ r) (p q : ℤ) (n : ℕ) (hn : p + q = n) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence M hX).page r).X (p, q) ≅
+      ModuleCat.of k (LinearMap.range
+          (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom ⧸
+        (LinearMap.range
+            (SSet.homologyMap (TopCat.toSSet.map (TopPair.ofSubset (X (p - 1))).map) M n).hom).comap
+          (LinearMap.range (SSet.homologyMap
+            (TopCat.toSSet.map (TopPair.ofSubset (X p)).map) M n).hom).subtype)) := by
+  by_cases hp : a < p ∧ p ≤ b
+  · exact ⟨filteredSpaceHomologicalSpectralSequencePageXIsoQuotientOfFinite M hX ha hb r hr p q
+      (by lia) (by lia) n hn⟩
+  -- Otherwise `X (p - 1)` and `X p` are both empty or both all of `Y`, and both sides vanish.
+  have hX' : X (p - 1) = X p := by
+    rcases not_and_or.1 hp with hp | hp
+    · rw [Set.subset_empty_iff.1 ((hX (by lia : p - 1 ≤ a)).trans ha.subset),
+        Set.subset_empty_iff.1 ((hX (not_lt.1 hp)).trans ha.subset)]
+    · rw [Set.univ_subset_iff.1 (hb.symm.subset.trans (hX (by lia : b ≤ p - 1))),
+        Set.univ_subset_iff.1 (hb.symm.subset.trans (hX (by lia : b ≤ p)))]
+  refine ⟨IsZero.iso ?_ ?_⟩
+  · refine (filteredSpaceHomologicalSpectralSequence M hX).isZero_page_X_of_le le_rfl ?_ r hr
+    refine IsZero.of_iso ?_
+      (filteredSpaceHomologicalSpectralSequenceFirstPageXIso M hX p q (p - 1) p rfl rfl n hn)
+    exact (TopPair.isZero_singularHomology_ofInclusion_congr _ _ (subset_refl (X p)) rfl hX' n).2
+      (TopPair.isZero_singularHomology_ofInclusion_self _ (X p) n)
+  · rw [hX', Submodule.comap_subtype_self]
+    exact ModuleCat.isZero_of_subsingleton _
+
+end ImageFiltration
 
 section Naturality
 
