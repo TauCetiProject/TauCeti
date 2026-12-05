@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Finite.Sum
 public import Mathlib.ModelTheory.Complexity
+public import TauCeti.ModelTheory.Complexity
 
 /-!
 # Quantifier elimination
@@ -15,6 +17,15 @@ Using Mathlib's `BoundedFormula.IsQF` and `Theory.Iff`, we define
 The criterion `Theory.hasQuantifierElimination_iff_finite_isQFEquivalent` reduces quantifier
 elimination to formulas over finite types of free variables. The defining equivalences
 `isQFEquivalent_iff` and `hasQuantifierElimination_iff` expose the representative API.
+
+`IsQFEquivalent` is invariant under equivalence modulo the theory, closed under implication and
+negation, and unchanged by turning bound positions into free variables
+(`Theory.isQFEquivalent_toFormula_iff`). With these, induction on formulas proves the standard
+test `Theory.hasQuantifierElimination_iff_ex_isQFEquivalent_of_isQF`: a theory eliminates
+quantifiers exactly when it eliminates a single existential quantifier in front of a
+quantifier-free formula (Tent–Ziegler, *A Course in Model Theory*, Lemma 3.2.4). This is the form
+in which elimination is verified for concrete theories, such as divisible ordered abelian groups,
+where one solves for the quantified variable in a quantifier-free condition.
 -/
 
 public section
@@ -94,5 +105,94 @@ theorem hasQuantifierElimination_iff_finite_isQFEquivalent (T : L.Theory) :
       hRestrict.symm.trans (hEquiv.realize_iff.trans hRelabel.symm)
     rw [Subsingleton.elim xs (Fin.elim0 : Fin 0 → M)]
     exact Formula.realize_iff.mpr hRealize
+
+section OneQuantifier
+
+variable {T : L.Theory} {α : Type w} {n : ℕ}
+
+/-- Formulas equivalent over `T` are `IsQFEquivalent` together. -/
+theorem Iff.isQFEquivalent_iff {φ ψ : L.BoundedFormula α n} (h : φ ⇔[T] ψ) :
+    T.IsQFEquivalent φ ↔ T.IsQFEquivalent ψ := by
+  constructor <;> rintro ⟨χ, hχ, hχ'⟩
+  exacts [.of_isQF hχ (h.symm.trans hχ'), .of_isQF hχ (h.trans hχ')]
+
+/-- An implication between `IsQFEquivalent` formulas is `IsQFEquivalent`. -/
+theorem IsQFEquivalent.imp {φ ψ : L.BoundedFormula α n} (hφ : T.IsQFEquivalent φ)
+    (hψ : T.IsQFEquivalent ψ) : T.IsQFEquivalent (φ.imp ψ) := by
+  obtain ⟨φ', hφ', hφφ'⟩ := hφ
+  obtain ⟨ψ', hψ', hψψ'⟩ := hψ
+  exact .of_isQF (hφ'.imp hψ') (hφφ'.imp hψψ')
+
+/-- The negation of an `IsQFEquivalent` formula is `IsQFEquivalent`. -/
+theorem IsQFEquivalent.not {φ : L.BoundedFormula α n} (hφ : T.IsQFEquivalent φ) :
+    T.IsQFEquivalent φ.not := by
+  obtain ⟨φ', hφ', hφφ'⟩ := hφ
+  exact .of_isQF hφ'.not hφφ'.not
+
+/-- A universal quantification is `IsQFEquivalent` exactly when the existential quantification
+of the negation is. -/
+theorem isQFEquivalent_all_iff {φ : L.BoundedFormula α (n + 1)} :
+    T.IsQFEquivalent φ.all ↔ T.IsQFEquivalent φ.not.ex := by
+  refine ⟨fun h => ?_, fun h => (BoundedFormula.all_iff_not_ex_not φ).isQFEquivalent_iff.2 h.not⟩
+  have hex : φ.not.ex ⇔[T] φ.all.not :=
+    (BoundedFormula.ex_iff_not_all_not φ.not).trans
+      (BoundedFormula.iff_not_not φ).symm.all.not
+  exact hex.isQFEquivalent_iff.2 h.not
+
+/-- A bounded formula is `IsQFEquivalent` exactly when the formula obtained by turning its bound
+positions into free variables is. -/
+@[simp]
+theorem isQFEquivalent_toFormula_iff (φ : L.BoundedFormula α n) :
+    T.IsQFEquivalent φ.toFormula ↔ T.IsQFEquivalent φ := by
+  constructor
+  · rintro ⟨ψ, hψ, hφψ⟩
+    refine .of_isQF (hψ.relabel id) fun M v xs => ?_
+    have h := hφψ.realize_bd_iff (M := M) (v := Sum.elim v xs) (xs := default)
+    rw [← Formula.Realize, ← Formula.Realize, BoundedFormula.realize_toFormula, Sum.elim_comp_inl,
+      Sum.elim_comp_inr] at h
+    rw [BoundedFormula.realize_iff, BoundedFormula.realize_relabel, h, Function.comp_id,
+      Formula.Realize]
+    congr! 2
+  · rintro ⟨ψ, hψ, hφψ⟩
+    refine .of_isQF hψ.toFormula fun M v xs => ?_
+    rw [BoundedFormula.realize_iff, Subsingleton.elim xs default, ← Formula.Realize,
+      ← Formula.Realize, BoundedFormula.realize_toFormula, BoundedFormula.realize_toFormula]
+    exact hφψ.realize_bd_iff
+
+/-- If eliminating one existential quantifier from quantifier-free formulas works over every
+finite type of free variables, then every bounded formula with finitely many free variables is
+`IsQFEquivalent`. -/
+theorem isQFEquivalent_of_forall_isQF_ex
+    (h : ∀ {β : Type w} [Finite β] (θ : L.BoundedFormula β 1), θ.IsQF → T.IsQFEquivalent θ.ex)
+    [Finite α] (φ : L.BoundedFormula α n) : T.IsQFEquivalent φ := by
+  induction φ with
+  | falsum => exact .of_isQF BoundedFormula.IsQF.falsum (Iff.refl _)
+  | equal t₁ t₂ => exact .of_isQF (BoundedFormula.IsAtomic.equal t₁ t₂).isQF (Iff.refl _)
+  | rel R ts => exact .of_isQF (BoundedFormula.IsAtomic.rel R ts).isQF (Iff.refl _)
+  | imp φ₁ φ₂ ih₁ ih₂ => exact ih₁.imp ih₂
+  | @all k ψ ih =>
+    obtain ⟨χ, hχ, hψχ⟩ := ih
+    refine hψχ.all.isQFEquivalent_iff.2 (isQFEquivalent_all_iff.2 ?_)
+    -- Turning the outer `k` bound positions of `χ.not` into free variables leaves a
+    -- quantifier-free formula `θ` in one bound variable over the finite type `α ⊕ Fin k`.
+    -- Mathlib's `BoundedFormula.toFormula` is defined on `∀` by exactly this relabelling, so
+    -- `θ.ex` is by definition `χ.not.ex.toFormula`.
+    let θ : L.BoundedFormula (α ⊕ Fin k) 1 := BoundedFormula.relabel
+      (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm)) χ.not.toFormula
+    have hθ : T.IsQFEquivalent χ.not.ex.toFormula := h θ (hχ.not.toFormula.relabel _)
+    exact (isQFEquivalent_toFormula_iff _).1 hθ
+
+/-- A theory has `HasQuantifierElimination` exactly when the existential quantification of every
+quantifier-free formula of one bound variable, over a finite type of free variables, is
+equivalent to a quantifier-free formula (Tent–Ziegler, *A Course in Model Theory*, Lemma 3.2.4).
+-/
+theorem hasQuantifierElimination_iff_ex_isQFEquivalent_of_isQF (T : L.Theory) :
+    HasQuantifierElimination.{w} T ↔
+      ∀ {α : Type w} [Finite α] (θ : L.BoundedFormula α 1), θ.IsQF → T.IsQFEquivalent θ.ex :=
+  ⟨fun hT _ _ θ _ => hT.isQFEquivalent θ.ex, fun h =>
+    (hasQuantifierElimination_iff_finite_isQFEquivalent T).2 fun φ =>
+      isQFEquivalent_of_forall_isQF_ex h φ⟩
+
+end OneQuantifier
 
 end FirstOrder.Language.Theory
