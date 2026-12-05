@@ -166,7 +166,7 @@ abbrev preimageSkeletonBasePairToComplex (n : ℕ) :
   TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion
     (preimage_mono (f := p) (skeletonLT C (n : ℕ∞)).subset_complex)) fun _ hx ↦ hx
 
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma cellDiskPullbackBasePairMap_comp_innerToTotal {m : ℕ} (j : cell C m)
     (hj : cellFrontier m j ⊆ D) {n : ℕ} (hmn : m < n) :
     cellDiskPullbackBasePairMap p C j hj hmn ≫
@@ -174,7 +174,7 @@ lemma cellDiskPullbackBasePairMap_comp_innerToTotal {m : ℕ} (j : cell C m)
       cellDiskPullbackBasePairMap p C j hj (hmn.trans (Nat.lt_succ_self n)) :=
   TopPair.hom_ext_of_fst _ (by ext x; exact Subtype.ext rfl)
 
-@[reassoc (attr := simp)]
+@[simp, reassoc]
 lemma cellDiskPullbackBasePairMap_comp_totalToOuter (n : ℕ) (j : cell C n)
     (hj : cellFrontier n j ⊆ D) :
     cellDiskPullbackBasePairMap p C j hj (Nat.lt_succ_self n) ≫
