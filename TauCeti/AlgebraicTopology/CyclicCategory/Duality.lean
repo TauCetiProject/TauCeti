@@ -156,11 +156,9 @@ lemma rightAdjoint_eq_of_gc {f : a ⟶ b} {g : b ⟶ a} (h : GaloisConnection f 
     rightAdjoint f = g :=
   hom_ext fun _ ↦ (gc_rightAdjoint f).u_unique h fun _ ↦ rfl
 
-@[simp]
 lemma leftAdjoint_id (a : ParacyclicCategory) : leftAdjoint (𝟙 a) = 𝟙 a :=
   leftAdjoint_eq_of_gc GaloisConnection.id
 
-@[simp]
 lemma rightAdjoint_id (a : ParacyclicCategory) : rightAdjoint (𝟙 a) = 𝟙 a :=
   rightAdjoint_eq_of_gc GaloisConnection.id
 
@@ -180,19 +178,29 @@ lemma leftAdjoint_rightAdjoint (f : a ⟶ b) : leftAdjoint (rightAdjoint f) = f 
 lemma rightAdjoint_leftAdjoint (f : a ⟶ b) : rightAdjoint (leftAdjoint f) = f :=
   rightAdjoint_eq_of_gc (gc_leftAdjoint f)
 
-/-- The left adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
+/-- The inverse of an isomorphism `f` of `Λ_∞` is left adjoint to `f`. -/
+lemma gc_inv (f : a ⟶ b) [IsIso f] : GaloisConnection (inv f) f := fun y x ↦ by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [← comp_apply] using f.monotone_coe h
+  · simpa [← comp_apply] using (inv f).monotone_coe h
+
+/-- The left adjoint of an isomorphism of `Λ_∞` is its inverse. -/
 @[simp]
+lemma leftAdjoint_eq_inv (f : a ⟶ b) [IsIso f] : leftAdjoint f = inv f :=
+  leftAdjoint_eq_of_gc (gc_inv f)
+
+/-- The right adjoint of an isomorphism of `Λ_∞` is its inverse. -/
+@[simp]
+lemma rightAdjoint_eq_inv (f : a ⟶ b) [IsIso f] : rightAdjoint f = inv f := by
+  simpa using rightAdjoint_leftAdjoint (inv f)
+
+/-- The left adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
 lemma leftAdjoint_τ (n : ℕ) : leftAdjoint (τ n) = inv (τ n) :=
-  leftAdjoint_eq_of_gc fun y x ↦ by
-    rw [inv_τ_apply, τ_apply]
-    exact le_sub_iff_add_le.symm
+  leftAdjoint_eq_inv _
 
 /-- The right adjoint of the cyclic operator `τ_n = (x ↦ x - 1)` is its inverse `x ↦ x + 1`. -/
-@[simp]
 lemma rightAdjoint_τ (n : ℕ) : rightAdjoint (τ n) = inv (τ n) :=
-  rightAdjoint_eq_of_gc fun x y ↦ by
-    rw [τ_apply, inv_τ_apply]
-    exact sub_le_iff_le_add
+  rightAdjoint_eq_inv _
 
 /-- Taking left adjoints, the functor `Λ_∞ ⥤ Λ_∞ᵒᵖ` underlying the self-duality of `Λ_∞`. -/
 @[expose, simps]
