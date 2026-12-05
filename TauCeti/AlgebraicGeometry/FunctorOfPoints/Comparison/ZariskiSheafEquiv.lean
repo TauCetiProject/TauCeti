@@ -48,10 +48,12 @@ namespace TauCeti.CommAlgCat
 
 variable (R : Type u) [CommRing R]
 
-/-- Restriction along `algSpec` of Zariski sheaves of sets on LRS-schemes over `Spec R` to
-algebraic Zariski sheaves of sets is an equivalence. -/
-instance isEquivalence_sheafPushforwardContinuous_algSpec_zariskiTopology :
-    ((algSpec (CommRingCat.of R)).sheafPushforwardContinuous (Type u) (zariskiTopology R)
+/-- Restriction along `algSpec` of Zariski sheaves on LRS-schemes over `Spec R` to algebraic
+Zariski sheaves is an equivalence, for sheaves with values in any category with `u`-small limits,
+such as `Type u`. -/
+instance isEquivalence_sheafPushforwardContinuous_algSpec_zariskiTopology (A : Type*)
+    [Category* A] [Limits.HasLimitsOfSize.{u, u} A] :
+    ((algSpec (CommRingCat.of R)).sheafPushforwardContinuous A (zariskiTopology R)
       (Scheme.zariskiTopology.over (Spec (CommRingCat.of R)))).IsEquivalence :=
   -- Instance search does not find Mathlib's `Full` and `Faithful` instances of `algSpec` at
   -- `algSpec (CommRingCat.of R)`, so they are provided from `algSpec.fullyFaithful`.
@@ -64,7 +66,7 @@ instance isEquivalence_sheafPushforwardContinuous_algSpec_zariskiTopology :
 /-- **Zariski sheaves on LRS-schemes are Zariski sheaves on affines.** Restriction along `algSpec`
 is an equivalence between Zariski sheaves of sets on LRS-schemes over `Spec R` and algebraic
 Zariski sheaves of sets on `(CommAlgCat R)ᵒᵖ`. -/
-@[expose] noncomputable def zariskiSheafEquiv :
+noncomputable def zariskiSheafEquiv :
     Sheaf (Scheme.zariskiTopology.over (Spec (CommRingCat.of R))) (Type u) ≌
       Sheaf (zariskiTopology R) (Type u) :=
   ((algSpec (CommRingCat.of R)).sheafPushforwardContinuous (Type u) (zariskiTopology R)
