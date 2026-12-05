@@ -719,6 +719,14 @@ theorem linftyIndicator_nonneg [PartialOrder R] [ZeroLEOneClass R] (hs : Measura
   rw [hx]
   exact Set.indicator_nonneg (fun _ _ => zero_le_one) x
 
+/-- The indicator of a measurable set has `L∞` norm at most `‖1‖`. -/
+theorem norm_linftyIndicator_le (hs : MeasurableSet s) :
+    ‖linftyIndicator μ R s hs‖ ≤ ‖(1 : R)‖ := by
+  refine Lp.norm_le_of_ae_bound_top (norm_nonneg _) ?_
+  filter_upwards [coeFn_linftyIndicator (μ := μ) (R := R) hs] with x hx
+  rw [hx]
+  exact norm_indicator_le_norm_self (f := 1) x
+
 /-- The indicator of a null set vanishes in `L∞`. -/
 theorem linftyIndicator_of_measure_eq_zero (hs : MeasurableSet s) (h : μ s = 0) :
     linftyIndicator μ R s hs = 0 := by
