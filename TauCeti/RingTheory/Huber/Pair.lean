@@ -256,13 +256,6 @@ theorem Hom.ext {S : Pair A} {T : Pair B} {f g : Hom S T}
     (h : f.toRingHom = g.toRingHom) : f = g := by
   cases f; cases g; congr
 
-/-- Equal morphisms of Huber pairs have equal underlying ring maps at every element: the
-`toRingHom` form of `DFunLike.congr_fun`, in which the Huber library states its API. It is not
-called `congr_fun`, which would shadow the root `congr_fun` wherever `Pair.Hom` is open. -/
-theorem Hom.congr_apply {S : Pair A} {T : Pair B} {f g : Hom S T} (h : f = g) (x : A) :
-    f.toRingHom x = g.toRingHom x :=
-  h ▸ rfl
-
 /-- Composition of morphisms of Huber pairs is associative. -/
 theorem Hom.comp_assoc {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D]
     [IsHuberRing D] {S : Pair A} {T : Pair B} {U : Pair C} {V : Pair D}

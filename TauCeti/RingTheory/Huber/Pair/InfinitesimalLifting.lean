@@ -273,7 +273,7 @@ theorem not_isFormallySmooth_quotientHom (S : Pair R) {J : Ideal R} (hJ : J ^ 2 
     (by rw [Ideal.coe_closure]; exact isClosed_closure) (Ideal.closure_pow_eq_bot hJ) (Hom.id S) b
     (by rw [quotientLift_comp_quotientHom, comp_id])
   refine hJ0 (eq_bot_iff.mpr fun x hx ↦ ?_)
-  have hx' := Hom.congr_apply hg x
+  have hx' := congr(($hg).toRingHom x)
   simp only [toRingHom_comp, RingHom.comp_apply, toRingHom_quotientHom, toRingHom_id,
     RingHom.id_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero] at hx'
   exact Ideal.mem_bot.mpr hx'.symm
@@ -321,15 +321,15 @@ private theorem isFormallyUnramified_ofDiscrete_algebraMap_iff [Algebra A B] :
     have := h.eq_of_sqZero_quotient (U := discrete E) (isClosed_discrete _) hI
       (g₁ := Hom.ofDiscrete f₁.toRingHom) (g₂ := Hom.ofDiscrete f₂.toRingHom)
       (Hom.ext (by ext; simp)) (Hom.ext (RingHom.ext fun b ↦ by simpa using AlgHom.congr_fun hf b))
-    exact AlgHom.ext fun b ↦ by simpa using Hom.congr_apply this b
+    exact AlgHom.ext fun b ↦ by simpa using congr(($this).toRingHom b)
   · intro C _ _ _ _ _ _ _ U I _ hI g₁ g₂ h₁ h₂
     let _ := (g₁.toRingHom.comp (algebraMap A B)).toAlgebra
     have hg (x : A) : g₂.toRingHom (algebraMap A B x) = algebraMap A C x := by
       rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
-      simpa using (Hom.congr_apply h₁ x).symm
+      simpa using congr(($h₁).toRingHom x).symm
     have := h I hI (a₁ := { toRingHom := g₁.toRingHom, commutes' := fun _ ↦ rfl })
       (a₂ := { toRingHom := g₂.toRingHom, commutes' := hg })
-      (AlgHom.ext fun b ↦ by simpa using Hom.congr_apply h₂ b)
+      (AlgHom.ext fun b ↦ by simpa using congr(($h₂).toRingHom b))
     exact Hom.ext (RingHom.ext fun b ↦ AlgHom.congr_fun this b)
 
 /-- On discrete Huber pairs, formal smoothness is Mathlib's `Algebra.FormallySmooth`. -/
@@ -343,16 +343,16 @@ private theorem isFormallySmooth_ofDiscrete_algebraMap_iff [Algebra A B] :
       (Hom.ofDiscrete (algebraMap A E)) (ofDiscreteQuotient I f.toRingHom)
       (Hom.ext (by ext; simp [ofDiscreteQuotient]))
     have hg (x : A) : g.toRingHom (algebraMap A B x) = algebraMap A E x := by
-      simpa using Hom.congr_apply hgφ x
+      simpa using congr(($hgφ).toRingHom x)
     refine ⟨{ toRingHom := g.toRingHom, commutes' := hg }, AlgHom.ext fun x ↦ ?_⟩
-    simpa [ofDiscreteQuotient] using Hom.congr_apply hgb x
+    simpa [ofDiscreteQuotient] using congr(($hgb).toRingHom x)
   · -- lift algebraically, then upgrade the lift to a morphism of Huber pairs
     intro C _ _ _ _ _ _ _ U I _ hI a b hab
     let _ := a.toRingHom.toAlgebra
     have hf (x : A) : b.toRingHom (algebraMap A B x) = algebraMap A (C ⧸ I) x := by
       rw [IsScalarTower.algebraMap_apply A C (C ⧸ I), Ideal.Quotient.algebraMap_eq,
         RingHom.algebraMap_toAlgebra]
-      simpa using Hom.congr_apply hab x
+      simpa using congr(($hab).toRingHom x)
     obtain ⟨g, hg⟩ := h I hI { toRingHom := b.toRingHom, commutes' := hf }
     refine ⟨b.liftQuotient (coe_subset_plus_of_sq_eq_bot U hI) g.toRingHom
       continuous_of_discreteTopology (RingHom.ext fun x ↦ by simpa using AlgHom.congr_fun hg x),
