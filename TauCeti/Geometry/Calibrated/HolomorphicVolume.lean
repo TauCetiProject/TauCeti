@@ -50,6 +50,8 @@ Lagrangians of phase `θ`. Integrability of `J` and closedness of the Kähler fo
   has comass at most one at every point.
 * `TauCeti.isCalibration_specialLagrangianForm`: the special Lagrangian forms of a normalized
   holomorphic volume form are calibrations.
+* `TauCeti.IsSmoothForm.specialLagrangianForm`, `TauCeti.mextDeriv_specialLagrangianForm`: the
+  special Lagrangian form inherits the regularity of `Ω`, and `d` commutes with it.
 * `TauCeti.specialLagrangianForm_add_pi`, `TauCeti.specialLagrangianForm_add_pi_div_two_apply`:
   shifting the phase by `π` negates the form, and by `π / 2` gives `Im (e^(-iθ) Ω)`;
   `TauCeti.specialLagrangianForm_add_two_pi`: the form is `2π`-periodic in the phase.
@@ -84,12 +86,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 def specialLagrangianForm (Ω : RoughForm I M ℂ n) (θ : ℝ) : RoughForm I M ℝ n :=
   RoughForm.mapCoeff (phaseRe θ) Ω
 
+/-- The special Lagrangian form is `Ω` with its coefficients mapped by `phaseRe θ`. -/
+theorem specialLagrangianForm_eq_mapCoeff (Ω : RoughForm I M ℂ n) (θ : ℝ) :
+    specialLagrangianForm Ω θ = RoughForm.mapCoeff (phaseRe θ) Ω :=
+  (rfl)
+
 /-- Pointwise formula for `specialLagrangianForm`: `φ_θ(v) = Re (e^(-iθ) Ω(v))`. -/
 @[simp]
 theorem specialLagrangianForm_apply (Ω : RoughForm I M ℂ n) (θ : ℝ) (x : M)
     (v : Fin n → TangentSpace I x) :
     specialLagrangianForm Ω θ x v = (Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v).re := by
-  simp [specialLagrangianForm, RoughForm.mapCoeff_apply]
+  simp [specialLagrangianForm_eq_mapCoeff, RoughForm.mapCoeff_apply]
+
+/-- The special Lagrangian form of a form of class `C^r` is of class `C^r`. -/
+theorem IsSmoothForm.specialLagrangianForm [IsManifold I 1 M] {r : WithTop ℕ∞}
+    {Ω : RoughForm I M ℂ n} (hΩ : IsSmoothForm I r Ω) (θ : ℝ) :
+    IsSmoothForm I r (specialLagrangianForm Ω θ) := by
+  rw [specialLagrangianForm_eq_mapCoeff]
+  exact hΩ.mapCoeff _
+
+/-- The exterior derivative of the special Lagrangian form of a `C¹` form `Ω` is the special
+Lagrangian form of `dΩ`. -/
+theorem mextDeriv_specialLagrangianForm [IsManifold I 1 M] {Ω : RoughForm I M ℂ n}
+    (hΩ : IsSmoothForm I 1 Ω) (θ : ℝ) :
+    mextDeriv (specialLagrangianForm Ω θ) = specialLagrangianForm (mextDeriv Ω) θ := by
+  rw [specialLagrangianForm_eq_mapCoeff, specialLagrangianForm_eq_mapCoeff,
+    mextDeriv_mapCoeff _ hΩ]
 
 /-- Shifting the phase by `π` negates the special Lagrangian form: a special Lagrangian of phase
 `θ` with the opposite orientation has phase `θ + π`. -/
@@ -98,14 +120,14 @@ theorem specialLagrangianForm_add_pi (Ω : RoughForm I M ℂ n) (θ : ℝ) :
     specialLagrangianForm Ω (θ + Real.pi) = -specialLagrangianForm Ω θ := by
   funext x
   ext v
-  simp only [Pi.neg_apply, neg_apply, specialLagrangianForm, RoughForm.mapCoeff_apply,
+  simp only [Pi.neg_apply, neg_apply, specialLagrangianForm_eq_mapCoeff, RoughForm.mapCoeff_apply,
     phaseRe_add_pi]
 
 /-- The special Lagrangian form is `2π`-periodic in the phase `θ`. -/
 @[simp]
 theorem specialLagrangianForm_add_two_pi (Ω : RoughForm I M ℂ n) (θ : ℝ) :
     specialLagrangianForm Ω (θ + 2 * Real.pi) = specialLagrangianForm Ω θ := by
-  rw [specialLagrangianForm, phaseRe_add_two_pi, specialLagrangianForm]
+  rw [specialLagrangianForm_eq_mapCoeff, phaseRe_add_two_pi, specialLagrangianForm_eq_mapCoeff]
 
 /-- Shifting the phase by `π / 2` turns the real part into the imaginary part:
 `Re (e^(-i(θ + π/2)) Ω) = Im (e^(-iθ) Ω)`. -/
@@ -113,7 +135,7 @@ theorem specialLagrangianForm_add_pi_div_two_apply (Ω : RoughForm I M ℂ n) (�
     (v : Fin n → TangentSpace I x) :
     specialLagrangianForm Ω (θ + Real.pi / 2) x v =
       (Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v).im := by
-  rw [specialLagrangianForm, RoughForm.mapCoeff_apply, phaseRe_add_pi_div_two_apply]
+  rw [specialLagrangianForm_eq_mapCoeff, RoughForm.mapCoeff_apply, phaseRe_add_pi_div_two_apply]
 
 /-! ### Normalized holomorphic volume forms -/
 
@@ -215,12 +237,12 @@ theorem isCalibration_specialLagrangianForm
     (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (θ : ℝ) :
     IsCalibration g (specialLagrangianForm Ω θ) := by
   refine (isCalibration_iff_opNorm_le_one g _).2
-    ⟨hΩ.isSmoothForm.mapCoeff _, ?_, fun x ↦ ?_⟩
-  · rw [specialLagrangianForm, mextDeriv_mapCoeff _ (hΩ.isSmoothForm.of_le (by simp)),
-      hΩ.mextDeriv_eq_zero, RoughForm.mapCoeff_zero]
+    ⟨hΩ.isSmoothForm.specialLagrangianForm θ, ?_, fun x ↦ ?_⟩
+  · rw [mextDeriv_specialLagrangianForm (hΩ.isSmoothForm.of_le (by simp)), hΩ.mextDeriv_eq_zero,
+      specialLagrangianForm_eq_mapCoeff, RoughForm.mapCoeff_zero]
   · let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
     refine (specialLagrangianForm Ω θ x).opNorm_le_bound zero_le_one fun v ↦ ?_
-    rw [Real.norm_eq_abs, one_mul, specialLagrangianForm, RoughForm.mapCoeff_apply]
+    rw [Real.norm_eq_abs, one_mul, specialLagrangianForm_eq_mapCoeff, RoughForm.mapCoeff_apply]
     calc |phaseRe θ (Ω x v)| ≤ ‖Ω x v‖ := abs_phaseRe_apply_le_norm θ (Ω x v)
       _ ≤ ‖Ω x‖ * ∏ i, ‖v i‖ := (Ω x).le_opNorm v
       _ ≤ ∏ i, ‖v i‖ := mul_le_of_le_one_left (by positivity) (hΩ.opNorm_le_one hJ x)
