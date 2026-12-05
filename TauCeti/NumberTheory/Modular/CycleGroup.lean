@@ -54,6 +54,10 @@ Admissibility is invariant under every permutation of the list, in particular un
   invariant under permutation and rotation.
 * `TauCeti.ModularGroup.coe_halfTurn_smul`, `TauCeti.ModularGroup.halfTurn_smul_vadd_I`,
   `TauCeti.ModularGroup.orderOf_halfTurn`: the action, fixed point and order of a half-turn.
+* `TauCeti.ModularGroup.normSq_halfTurn_smul_sub`,
+  `TauCeti.ModularGroup.normSq_halfTurn_smul_sub_lt_one_iff`,
+  `TauCeti.ModularGroup.im_halfTurn_smul`, `TauCeti.ModularGroup.re_halfTurn_smul`:
+  distance-inversion and coordinate formulas for half-turns.
 * `TauCeti.ModularGroup.cycleGroup_le_iff`: the universal property of the cycle group.
 * `TauCeti.ModularGroup.cycleGroup_singleton`: `Γ([a]) = ⟨Tᵃ, S⟩`.
 * `TauCeti.ModularGroup.cycleGroup_eq_closure_succ`: the generating set with the centres
@@ -227,6 +231,33 @@ theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
   push_cast
   rw [neg_add_eq_sub, inv_neg, one_div]
   ring
+
+/-- Distance from `c` is inverted by the half-turn about `c + i`:
+`|S_c z - c|² = |z - c|⁻²`. -/
+theorem normSq_halfTurn_smul_sub (c : ℤ) (z : ℍ) :
+    Complex.normSq (((halfTurn c • z : ℍ) : ℂ) - c) = (Complex.normSq ((z : ℂ) - c))⁻¹ := by
+  rw [coe_halfTurn_smul, sub_sub_cancel_left, Complex.normSq_neg, one_div, map_inv₀]
+
+/-- The half-turn about `c + i` maps the exterior of the unit disc at `c` onto its interior. -/
+theorem normSq_halfTurn_smul_sub_lt_one_iff (c : ℤ) (z : ℍ) :
+    Complex.normSq (((halfTurn c • z : ℍ) : ℂ) - c) < 1 ↔ 1 < Complex.normSq ((z : ℂ) - c) := by
+  have hpos : 0 < Complex.normSq ((z : ℂ) - c) := by
+    rw [Complex.normSq_pos, sub_ne_zero]
+    exact fun h ↦ z.im_ne_zero (by simpa using congrArg Complex.im h)
+  rw [normSq_halfTurn_smul_sub, inv_lt_one_iff₀]
+  exact ⟨fun h ↦ h.elim (fun h' ↦ absurd h' hpos.not_ge) id, Or.inr⟩
+
+/-- The half-turn about `c + i` scales the imaginary part by `|z - c|⁻²`. -/
+theorem im_halfTurn_smul (c : ℤ) (z : ℍ) :
+    (halfTurn c • z).im = z.im / Complex.normSq ((z : ℂ) - c) := by
+  rw [← coe_im, coe_halfTurn_smul]
+  simp [Complex.inv_im, div_eq_mul_inv]
+
+/-- The real part of `halfTurn c • z` is `c - (z.re - c) / |z - c|²`. -/
+theorem re_halfTurn_smul (c : ℤ) (z : ℍ) :
+    (halfTurn c • z).re = c - (z.re - c) / Complex.normSq ((z : ℂ) - c) := by
+  rw [← coe_re, coe_halfTurn_smul]
+  simp [Complex.inv_re, div_eq_mul_inv]
 
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
