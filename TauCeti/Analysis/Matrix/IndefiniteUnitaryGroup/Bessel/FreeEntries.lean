@@ -157,6 +157,12 @@ theorem continuous_besselOmegaOfFreeCoords :
   ext i a
   simp
 
+/-- Multiplying the free coordinates `u (e_a, x_i)` by `ρ` multiplies `ω` by `ρ`. -/
+theorem besselOmegaOfFreeCoords_dilate (ρ : ℝ) (c : BesselFreeCoords ϱ κ) :
+    besselOmegaOfFreeCoords (ρ • c.1, ρ ^ 2 • c.2) = (ρ : ℂ) • besselOmegaOfFreeCoords c := by
+  ext i a
+  simp [Complex.real_smul]
+
 variable [Fintype κ]
 
 /-- Lebesgue measure on the free coordinates is an additive Haar measure. -/
@@ -199,6 +205,22 @@ theorem continuous_besselMuOfFreeCoords :
     besselMuOfFreeCoords (0 : BesselFreeCoords ϱ κ) = 0 := by
   ext a b
   simp [besselMuOfFreeCoords_apply]
+
+/-- Multiplying the free coordinates `u (e_a, x_i)` by `ρ` and the others by `ρ²` multiplies `μ` by
+`ρ²`. -/
+theorem besselMuOfFreeCoords_dilate (ρ : ℝ) (c : BesselFreeCoords ϱ κ) :
+    besselMuOfFreeCoords (ρ • c.1, ρ ^ 2 • c.2) = ((ρ : ℂ) ^ 2) • besselMuOfFreeCoords c := by
+  ext a b
+  rw [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords_dilate, Matrix.smul_apply,
+    besselMuOfFreeCoords_apply]
+  split_ifs
+  · simp [Complex.real_smul]
+  all_goals
+    simp only [Matrix.smul_apply, Matrix.smul_mul, Matrix.mul_smul, conjTranspose_smul,
+      Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, Complex.ofReal_mul, Complex.real_smul,
+      Complex.coe_smul, star_trivial, smul_eq_mul, Complex.ofReal_pow, star_mul', star_pow,
+      RCLike.star_def, Complex.conj_ofReal]
+    ring
 
 /-- The coordinates `(ω, μ)` attached to free coordinates satisfy `μ + μᴴ = ωᴴ ω`. -/
 theorem besselMuOfFreeCoords_add_conjTranspose (c : BesselFreeCoords ϱ κ) :
@@ -322,28 +344,35 @@ Eichler matrix of `(TauCeti.besselOmegaOfFreeCoords c, TauCeti.besselMuOfFreeCoo
   simp only [besselU0FreeEntriesHomeomorph, Equiv.symm_trans_apply, Equiv.symm_symm,
     besselU0EquivEichlerParams_symm_apply, coe_besselFreeCoordsEquivEichlerParams_apply]
 
-/-- The coordinate `ω(u)` of `u ∈ U⁰` is given by its free entries, for the split form of
-`diag(1_κ, -N)` with `N ≠ 0`. -/
-@[simp] theorem besselOmegaOfFreeCoords_besselFreeEntries {N : ℂ} (hN : N ≠ 0)
+/-- The coordinate `ω(u)` of `u ∈ U⁰` is given by its free entries. -/
+@[simp] theorem besselOmegaOfFreeCoords_besselFreeEntries {N : ℂ}
     (u : besselU0 ϱ (middleGram (κ := κ) N)) :
     besselOmegaOfFreeCoords (besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
-      besselOmega ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
-  (congrArg (besselOmegaOfFreeCoords ∘ besselFreeEntries)
-    (besselEichler_besselOmega_besselMu (mul_right_injective₀ hN) u.property)).symm.trans
-    (besselOmegaOfFreeCoords_besselFreeEntries_besselEichler _ _)
+      besselOmega ((u : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
+  ext i a
+  simp [besselFreeEntries_def, apply_inl_x_of_mem_besselU0 u.property]
 
-/-- The coordinate `μ(u)` of `u ∈ U⁰` is given by its free entries, for the split form of
-`diag(1_κ, -N)` with `N ≠ 0`. -/
-@[simp] theorem besselMuOfFreeCoords_besselFreeEntries {N : ℂ} (hN : N ≠ 0)
+/-- The coordinate `μ(u)` of `u ∈ U⁰` is given by its free entries. -/
+@[simp] theorem besselMuOfFreeCoords_besselFreeEntries {N : ℂ}
     (u : besselU0 ϱ (middleGram (κ := κ) N)) :
     besselMuOfFreeCoords (besselFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
-      besselMu ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
-  (congrArg (besselMuOfFreeCoords ∘ besselFreeEntries)
-    (besselEichler_besselOmega_besselMu (mul_right_injective₀ hN) u.property)).symm.trans
-    (besselMuOfFreeCoords_besselFreeEntries_besselEichler
-      (besselMu_add_conjTranspose ((mem_besselU0 ϱ _).mp u.property).2))
+      besselMu ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
+  ext a b
+  have hab := congrFun₂ (besselMu_add_conjTranspose ((mem_besselU0 ϱ _).mp u.property).2) a b
+  simp only [Matrix.add_apply, conjTranspose_apply, Complex.star_def] at hab
+  rw [besselMuOfFreeCoords, of_apply, besselOmegaOfFreeCoords_besselFreeEntries]
+  rcases lt_trichotomy a b with h | rfl | h
+  · simp [besselFreeEntries_def, h]
+  · -- the diagonal: `2 Re μ_aa = (ωᴴ ω)_aa`, a real number
+    simp only [Complex.ext_iff, Complex.add_re, Complex.add_im, Complex.conj_re,
+      Complex.conj_im] at hab
+    simp [besselFreeEntries_def, Complex.ext_iff, ← hab.1, ← hab.2]
+  · simp only [h.not_gt, ↓reduceDIte, h, besselFreeEntries_def, besselMu_apply,
+      RCLike.star_def, map_neg] at hab ⊢
+    linear_combination -hab
 
 /-- **The free entries are injective on `U⁰`**, for the split form of `diag(1_κ, -N)` with
 `N ≠ 0`. -/

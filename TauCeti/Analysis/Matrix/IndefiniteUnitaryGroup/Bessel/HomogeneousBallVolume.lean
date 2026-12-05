@@ -58,29 +58,7 @@ namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*}
 
-/-- Multiplying the free coordinates `u (e_a, x_i)` by `ρ` multiplies `ω` by `ρ`. -/
-private theorem besselOmegaOfFreeCoords_dilate (ρ : ℝ) (c : BesselFreeCoords ϱ κ) :
-    besselOmegaOfFreeCoords (ρ • c.1, ρ ^ 2 • c.2) = (ρ : ℂ) • besselOmegaOfFreeCoords c := by
-  ext i a
-  simp [Complex.real_smul]
-
 variable [Fintype κ]
-
-/-- Multiplying the free coordinates `u (e_a, x_i)` by `ρ` and the others by `ρ²` multiplies `μ` by
-`ρ²`. -/
-private theorem besselMuOfFreeCoords_dilate (ρ : ℝ) (c : BesselFreeCoords ϱ κ) :
-    besselMuOfFreeCoords (ρ • c.1, ρ ^ 2 • c.2) = ((ρ : ℂ) ^ 2) • besselMuOfFreeCoords c := by
-  ext a b
-  rw [besselMuOfFreeCoords_apply, besselOmegaOfFreeCoords_dilate, Matrix.smul_apply,
-    besselMuOfFreeCoords_apply]
-  split_ifs
-  · simp [Complex.real_smul]
-  all_goals
-    simp only [Matrix.smul_apply, Matrix.smul_mul, Matrix.mul_smul, conjTranspose_smul,
-      Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, Complex.ofReal_mul, Complex.real_smul,
-      Complex.coe_smul, star_trivial, smul_eq_mul, Complex.ofReal_pow, star_mul', star_pow,
-      RCLike.star_def, Complex.conj_ofReal]
-    ring
 
 /-- The dilation of the free coordinates by `ρ`, of weight one on the coordinates `u (e_a, x_i)` and
 of weight two on the others, has determinant `ρ ^ (2ϱ(k + ϱ))`. -/
@@ -121,7 +99,7 @@ theorem besselU0Volume_homogeneousBall_eq_volume (hN : N ≠ 0) (ρ : ℝ) :
     (isClosed_setOf_norm_besselOmegaOfFreeCoords_le ρ).nullMeasurableSet]
   congr 1
   ext u
-  simp [hN, u.property]
+  simp [u.property]
 
 /-- **The volume of the homogeneous balls**: for `N ≠ 0` and `ρ > 0`,
 `μ⁰(B(ρ)) = ρ ^ (2ϱ(k + ϱ)) μ⁰(B(1))`, where `k` is the cardinality of `κ`. -/
