@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Basic facts about module endomorphisms
@@ -51,7 +53,11 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 `T ^ (k * j)` (`Module.End.pow_mul_apply_sub_mem`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`).
+(`Module.End.pow_apply_of_comp_eq`). An endomorphism commuting with `f` preserves the kernel
+of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g`
+preserves `ker (f ^ k) ⊓ ker (g ^ m)` (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`),
+and the restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero
+(`Module.End.restrict_pow_eq_zero_of_le_ker`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -218,6 +224,28 @@ theorem pow_apply_mem_of_le {R M : Type*} [Semiring R] [AddCommMonoid M] [Module
     (hx : (T ^ k) x ∈ p) (hkj : k ≤ j) : (T ^ j) x ∈ p := by
   rw [← Nat.sub_add_cancel hkj, pow_add_apply]
   exact p.le_comap_pow_of_le_comap hp (j - k) hx
+
+/-- An endomorphism commuting with `f` preserves the kernel of every power of `f`. -/
+theorem apply_mem_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f g : Module.End R M} (h : Commute f g) {k : ℕ} {v : M} (hv : v ∈ LinearMap.ker (f ^ k)) :
+    g v ∈ LinearMap.ker (f ^ k) := by
+  rw [LinearMap.mem_ker] at hv ⊢
+  exact SemiconjBy.apply_eq_zero (h.pow_left k).symm hv
+
+/-- An endomorphism commuting with `f` and with `g` preserves `ker (f ^ k) ⊓ ker (g ^ m)`. -/
+theorem apply_mem_ker_pow_inf_ker_pow_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {f g e : Module.End R M} (hf : Commute f e) (hg : Commute g e) {k m : ℕ} {v : M}
+    (hv : v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m)) :
+    e v ∈ LinearMap.ker (f ^ k) ⊓ LinearMap.ker (g ^ m) :=
+  ⟨apply_mem_ker_pow_of_commute hf hv.1, apply_mem_ker_pow_of_commute hg hv.2⟩
+
+/-- The restriction of `f` to an `f`-stable submodule killed by `f ^ k` has `k`-th power zero. -/
+theorem restrict_pow_eq_zero_of_le_ker {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {f : Module.End R M} {p : Submodule R M} (hp : ∀ v ∈ p, f v ∈ p) {k : ℕ}
+    (hk : p ≤ LinearMap.ker (f ^ k)) : f.restrict hp ^ k = 0 := by
+  ext v
+  rw [pow_restrict, LinearMap.coe_restrict_apply, LinearMap.zero_apply, Submodule.coe_zero]
+  exact hk v.property
 
 end Module.End
 
