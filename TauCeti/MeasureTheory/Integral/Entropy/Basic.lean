@@ -110,6 +110,24 @@ theorem entropy_const_mul {α : Type*} [MeasurableSpace α] (μ : Measure α) (c
   have h := Real.mul_log_mul c (∫ x, g x ∂μ)
   linear_combination -h
 
+/-- On a finite measure space, an a.e. strongly measurable real function is integrable if its
+`x log x` transform is integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {f : Ω → ℝ}
+    (hf : AEStronglyMeasurable f P)
+    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) P) : Integrable f P := by
+  refine ((integrable_const (Real.exp 1)).add hlog.norm).mono' hf ?_
+  filter_upwards with x
+  simp only [Pi.add_apply]
+  by_cases hx : ‖f x‖ ≤ Real.exp 1
+  · exact hx.trans (le_add_of_nonneg_right (norm_nonneg _))
+  have hlog_ge : 1 ≤ Real.log (f x) := by
+    rw [← Real.log_abs, ← Real.norm_eq_abs, ← Real.log_exp 1]
+    exact Real.log_le_log (Real.exp_pos _) (le_of_not_ge hx)
+  rw [norm_mul, Real.norm_of_nonneg (zero_le_one.trans hlog_ge)]
+  exact (le_mul_of_one_le_right (norm_nonneg _) hlog_ge).trans
+    (le_add_of_nonneg_left (Real.exp_pos _).le)
+
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/
 theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)

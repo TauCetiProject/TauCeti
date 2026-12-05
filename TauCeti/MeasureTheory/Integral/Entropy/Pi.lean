@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Integral.Pi
 /-!
 # Functional entropy on finite product spaces
 
-For a function on a finite product of probability spaces, the functional entropy is at most
-the sum of the mean entropies of its coordinate sections. Each section fixes the other
-coordinates using `Function.update`.
+On a finite product of probability spaces, an a.e. nonnegative, a.e. strongly measurable
+function with integrable `x log x` transform has entropy at most the sum of the mean entropies
+of its coordinate sections. Each section fixes the other coordinates using `Function.update`.
 
 ## Main results
 
@@ -68,24 +68,6 @@ theorem entropyAlong_def (μ : ∀ i, Measure (α i)) (f : (∀ i, α i) → ℝ
     entropyAlong μ f i (Function.update x i y) = entropyAlong μ f i x := by
   simp only [entropyAlong_def, Function.update_idem]
 
-/-- On a finite measure space, integrability of the `x log x` transform controls the tail of an
-a.e. strongly measurable real function. -/
-private theorem integrable_of_aestronglyMeasurable_of_integrable_mul_log {Ω : Type*}
-    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {f : Ω → ℝ}
-    (hf : AEStronglyMeasurable f P)
-    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) P) : Integrable f P := by
-  refine ((integrable_const (Real.exp 1)).add hlog.norm).mono' hf ?_
-  filter_upwards with x
-  change ‖f x‖ ≤ Real.exp 1 + ‖f x * Real.log (f x)‖
-  by_cases hx : ‖f x‖ ≤ Real.exp 1
-  · exact hx.trans (le_add_of_nonneg_right (norm_nonneg _))
-  have hlog_ge : 1 ≤ Real.log (f x) := by
-    rw [← Real.log_abs, ← Real.norm_eq_abs, ← Real.log_exp 1]
-    exact Real.log_le_log (Real.exp_pos _) (le_of_not_ge hx)
-  rw [norm_mul, Real.norm_of_nonneg (zero_le_one.trans hlog_ge)]
-  exact (le_mul_of_one_le_right (norm_nonneg _) hlog_ge).trans
-    (le_add_of_nonneg_left (Real.exp_pos _).le)
-
 variable [Fintype ι]
 
 /-- The coordinate section entropy of a possibly signed, a.e. strongly measurable function is
@@ -94,7 +76,7 @@ theorem integrable_entropyAlong (μ : ∀ i, Measure (α i)) [∀ i, IsFiniteMea
     {f : (∀ i, α i) → ℝ} (hf : AEStronglyMeasurable f (Measure.pi μ))
     (hlog : Integrable (fun x ↦ f x * Real.log (f x)) (Measure.pi μ))
     (i : ι) : Integrable (entropyAlong μ f i) (Measure.pi μ) := by
-  have hfint := integrable_of_aestronglyMeasurable_of_integrable_mul_log hf hlog
+  have hfint := hf.integrable_of_integrable_mul_log hlog
   have hg := TauCeti.integrable_comp_update_prod μ i hfint
   have hgl := TauCeti.integrable_comp_update_prod μ i hlog
   exact integrable_entropy_prod_left _ _ _ hgl
@@ -112,7 +94,7 @@ theorem ae_entropyAlong_nonneg (μ : ∀ i, Measure (α i)) (i : ι)
     0 ≤ᵐ[P] entropyAlong μ f i := by
   have hsectionLog := ((integrable_prod_iff hlog.aestronglyMeasurable).mp hlog).1
   filter_upwards [ae_ae_of_ae_prod hnonneg, hf.prodMk_left, hsectionLog] with x hx hxi hli
-  have hsection := integrable_of_aestronglyMeasurable_of_integrable_mul_log hxi hli
+  have hsection := hxi.integrable_of_integrable_mul_log hli
   exact entropy_nonneg (μ i) hx hsection hli
 
 /-- In dimension zero the product carrier has one element and every function has zero entropy. -/
@@ -123,14 +105,22 @@ private theorem entropy_pi_fin_zero {β : Fin 0 → Type u} [∀ j, MeasurableSp
   have hf : f = fun _ ↦ f default := funext fun x ↦ congrArg f (Subsingleton.elim x default)
   rw [hf, entropy_const_of_isProbabilityMeasure]
 
-/-- The first coordinate of the split assignment does not affect its section entropy. -/
-private theorem entropyAlong_piFinSuccAbove_symm_zero {n : ℕ} {β : Fin (n + 1) → Type u}
-    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) (f : (∀ j, β j) → ℝ)
-    (p : β 0 × (∀ j, β (Fin.succAbove 0 j))) :
-    entropyAlong ν f 0 ((MeasurableEquiv.piFinSuccAbove β 0).symm p) =
-      entropy (ν 0) (fun a ↦ f ((MeasurableEquiv.piFinSuccAbove β 0).symm (a, p.2))) := by
-  simp only [entropyAlong_def, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
-    Fin.update_insertNth]
+/-- After splitting off coordinate zero, its mean section entropy is an integral over the tail. -/
+private theorem integral_entropyAlong_piFinSuccAbove_zero {n : ℕ} {β : Fin (n + 1) → Type u}
+    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) [∀ j, SigmaFinite (ν j)]
+    [IsProbabilityMeasure (ν 0)] (f : (∀ j, β j) → ℝ) :
+    (∫ w, entropy (ν 0) (fun a ↦ f ((MeasurableEquiv.piFinSuccAbove β 0).symm (a, w)))
+        ∂Measure.pi (fun j ↦ ν (Fin.succAbove 0 j))) =
+      ∫ x, entropyAlong ν f 0 x ∂Measure.pi ν := by
+  let e := MeasurableEquiv.piFinSuccAbove β 0
+  have hmp := (measurePreserving_piFinSuccAbove ν 0).symm e
+  have hsection (p : β 0 × (∀ j, β (Fin.succAbove 0 j))) :
+      entropyAlong ν f 0 (e.symm p) = entropy (ν 0) (fun a ↦ f (e.symm (a, p.2))) := by
+    simp only [e, entropyAlong_def, MeasurableEquiv.piFinSuccAbove_symm_apply,
+      Fin.insertNthEquiv_apply, Fin.update_insertNth]
+  rw [← hmp.integral_comp' (entropyAlong ν f 0)]
+  simp_rw [hsection]
+  rw [integral_fun_snd (fun w ↦ entropy (ν 0) (fun a ↦ f (e.symm (a, w)))), probReal_univ, one_smul]
 
 /-- Iteration of binary entropy subadditivity over dependent `Fin`-indexed products. -/
 private theorem entropy_pi_fin_le : ∀ {n : ℕ} {β : Fin n → Type u} [∀ j, MeasurableSpace (β j)]
@@ -140,18 +130,16 @@ private theorem entropy_pi_fin_le : ∀ {n : ℕ} {β : Fin n → Type u} [∀ j
     entropy (Measure.pi ν) f ≤ ∑ j, ∫ x, entropyAlong ν f j x ∂Measure.pi ν
   | 0, _, _, ν, _, f, _, _, _ => by rw [entropy_pi_fin_zero ν f, Fin.sum_univ_zero]
   | n + 1, β, _, ν, _, f, hpos, hf, hlog => by
+    -- Split off coordinate zero to apply the two-factor entropy inequality.
     let e := MeasurableEquiv.piFinSuccAbove β 0
     let νtail := Measure.pi (fun j ↦ ν (Fin.succAbove 0 j))
     have hmp := (measurePreserving_piFinSuccAbove ν 0).symm e
     let F : β 0 × (∀ j, β (Fin.succAbove 0 j)) → ℝ := fun p ↦ f (e.symm p)
-    have hfint := integrable_of_aestronglyMeasurable_of_integrable_mul_log hf hlog
+    have hfint := hf.integrable_of_integrable_mul_log hlog
     have hF : Integrable F ((ν 0).prod νtail) := hmp.integrable_comp_of_integrable hfint
     have hFlog : Integrable (fun p ↦ F p * Real.log (F p)) ((ν 0).prod νtail) :=
       hmp.integrable_comp_of_integrable hlog
     have hFpos : 0 ≤ᵐ[(ν 0).prod νtail] F := hmp.quasiMeasurePreserving.ae hpos
-    have htransport : entropy (Measure.pi ν) f = entropy ((ν 0).prod νtail) F := by
-      rw [← hmp.map_eq, entropy_map e.symm.measurableEmbedding]
-      rfl
     have hsection (j : Fin n) (a : β 0) (w : ∀ j, β (Fin.succAbove 0 j)) :
         entropyAlong (fun j ↦ ν (Fin.succAbove 0 j)) (fun v ↦ F (a, v)) j w =
           entropyAlong ν f (Fin.succAbove 0 j) (e.symm (a, w)) := by
@@ -161,6 +149,7 @@ private theorem entropy_pi_fin_le : ∀ {n : ℕ} {β : Fin n → Type u} [∀ j
         Integrable (fun p ↦ entropyAlong ν f (Fin.succAbove 0 j) (e.symm p))
           ((ν 0).prod νtail) :=
       hmp.integrable_comp_of_integrable (integrable_entropyAlong ν hf hlog (Fin.succAbove 0 j))
+    -- Apply the induction hypothesis to almost every section with coordinate zero fixed.
     have htail : (∫ a, entropy νtail (fun w ↦ F (a, w)) ∂ν 0) ≤
         ∑ j : Fin n, ∫ x, entropyAlong ν f (Fin.succAbove 0 j) x ∂Measure.pi ν := by
       calc
@@ -178,21 +167,16 @@ private theorem entropy_pi_fin_le : ∀ {n : ℕ} {β : Fin n → Type u} [∀ j
           rw [integral_finsetSum _ fun j _ ↦ (hG j).integral_prod_left]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [← integral_prod _ (hG j), hmp.integral_comp']
-    have hhead : (∫ w, entropy (ν 0) (fun a ↦ F (a, w)) ∂νtail) =
-        ∫ x, entropyAlong ν f 0 x ∂Measure.pi ν := by
-      rw [← hmp.integral_comp' (entropyAlong ν f 0)]
-      simp_rw [e, entropyAlong_piFinSuccAbove_symm_zero]
-      let headEntropy := fun w ↦ entropy (ν 0) (fun a ↦ F (a, w))
-      change (∫ w, headEntropy w ∂νtail) = ∫ p, headEntropy p.2 ∂(ν 0).prod νtail
-      rw [integral_fun_snd, probReal_univ, one_smul]
     calc
-      entropy (Measure.pi ν) f = entropy ((ν 0).prod νtail) F := htransport
+      entropy (Measure.pi ν) f = entropy ((ν 0).prod νtail) F := by
+        rw [← hmp.map_eq, entropy_map e.symm.measurableEmbedding, Function.comp_def]
       _ ≤ _ := entropy_prod_le _ _ _ hFpos hF hFlog
-      _ ≤ _ := add_le_add htail hhead.le
+      _ ≤ _ := add_le_add htail (integral_entropyAlong_piFinSuccAbove_zero ν f).le
       _ = _ := by rw [Fin.sum_univ_succAbove _ 0, add_comm]
 
-/-- **Subadditivity of functional entropy.** The entropy on a finite product of probability
-spaces is at most the sum of the mean entropies of the individual coordinate sections. -/
+/-- **Subadditivity of functional entropy.** On a finite product of probability spaces, an
+a.e. nonnegative, a.e. strongly measurable function with integrable `x log x` transform has
+entropy at most the sum of the mean entropies of its coordinate sections. -/
 theorem entropy_pi_le_sum_integral (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
     {f : (∀ i, α i) → ℝ} (hnonneg : 0 ≤ᵐ[Measure.pi μ] f)
     (hf : AEStronglyMeasurable f (Measure.pi μ))
@@ -201,14 +185,13 @@ theorem entropy_pi_le_sum_integral (μ : ∀ i, Measure (α i)) [∀ i, IsProbab
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   let E := MeasurableEquiv.piCongrLeft α e
   have hmp := measurePreserving_piCongrLeft μ e
+  -- The underlying equivalence of E is the inverse reindexing along e.symm.
   have hupd (k : Fin (Fintype.card ι)) (x : ∀ k, α (e k)) (y : α (e k)) :
-      E (Function.update x k y) = Function.update (E x) (e k) y := by
-    simpa [E, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft] using
-      Function.piCongrLeft'_symm_update α e.symm x k y
+      E (Function.update x k y) = Function.update (E x) (e k) y :=
+    Function.piCongrLeft'_symm_update α e.symm x k y
   have htransport : entropy (Measure.pi μ) f =
       entropy (Measure.pi fun k ↦ μ (e k)) (fun x ↦ f (E x)) := by
-    rw [← hmp.map_eq, entropy_map E.measurableEmbedding]
-    rfl
+    rw [← hmp.map_eq, entropy_map E.measurableEmbedding, Function.comp_def]
   have hterm (k : Fin (Fintype.card ι)) :
       (∫ x, entropyAlong (fun k ↦ μ (e k)) (fun x ↦ f (E x)) k x ∂Measure.pi (fun k ↦ μ (e k))) =
         ∫ x, entropyAlong μ f (e k) x ∂Measure.pi μ := by
@@ -222,7 +205,8 @@ theorem entropy_pi_le_sum_integral (μ : ∀ i, Measure (α i)) [∀ i, IsProbab
     _ = ∑ k, ∫ x, entropyAlong μ f (e k) x ∂Measure.pi μ := Finset.sum_congr rfl fun k _ ↦ hterm k
     _ = _ := Equiv.sum_comp e (fun i ↦ ∫ x, entropyAlong μ f i x ∂Measure.pi μ)
 
-/-- Finite-product entropy subadditivity in extended nonnegative reals. Each summand is the
+/-- Finite-product entropy subadditivity in extended nonnegative reals for a.e. nonnegative,
+a.e. strongly measurable functions with integrable `x log x` transform. Each summand is the
 lower integral of the nonnegative part of the coordinate section entropy. -/
 theorem entropy_pi_le (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
     {f : (∀ i, α i) → ℝ} (hnonneg : 0 ≤ᵐ[Measure.pi μ] f)
