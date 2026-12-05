@@ -63,6 +63,8 @@ which a natural number generates a positive power of the maximal ideal has chara
   powers of a uniformizer are pairwise distinct.
 * `TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero`: a ring map to a reduced semiring
   that sends a uniformizer `x` to a nonzero element is injective.
+* `TauCeti.IsDiscreteValuationRing.injective_algebraMap_of_irreducible`: the algebra map to a
+  nontrivial reduced algebra is injective when it sends a uniformizer to a unit.
 * `TauCeti.IsDiscreteValuationRing.map_dvd_iff`: a ring map to a cancellative commutative
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
 * `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
@@ -286,6 +288,13 @@ theorem isLocalHom_of_not_isUnit_map [Semiring T] [RingHomClass F S T] (f : F)
   rw [map_mul] at ha
   exact (((Commute.all x b).map f).isUnit_mul_iff.1 ha).1
 
+/-- A uniformizer `ϖ` of a discrete valuation ring `S` mapping to a unit `π` of a nontrivial
+reduced `S`-algebra `K` makes `algebraMap S K` injective. -/
+theorem injective_algebraMap_of_irreducible {K : Type*} [Semiring K] [Nontrivial K] [IsReduced K]
+    [Algebra S K] {ϖ : S} (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) :
+    Function.Injective (algebraMap S K) :=
+  injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
+
 end Map
 
 /-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
@@ -293,8 +302,7 @@ end Map
 theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
-  have hinj : Function.Injective (algebraMap S K) :=
-    injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
+  have hinj := injective_algebraMap_of_irreducible hϖ hπ
   rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton', RingHom.mem_range]
   constructor
   · rintro ⟨x, hx⟩

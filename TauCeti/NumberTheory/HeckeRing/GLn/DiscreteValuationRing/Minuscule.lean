@@ -290,11 +290,6 @@ section Cosets
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
-/-- A uniformizer of `R` mapping to a unit of `K` makes `R → K` injective. -/
-theorem injective_algebraMap (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) :
-    Function.Injective (algebraMap R K) :=
-  TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
-
 /-- **The integral points of `η_j GL_n(R) η_j⁻¹`.** An element `γ` of `GL_n(R)` lies in
 `η_j GL_n(R) η_j⁻¹` exactly when its entries `γ_{ab}` with `a < j ≤ b` lie in the maximal
 ideal. -/
@@ -313,7 +308,8 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
     simp only [coe_minusculeDiag_inv_mul_mul_apply, ha, show ¬ (b : ℕ) < j by omega, ite_true,
       ite_false, GeneralLinearGroup.val_map_apply, map_apply, Units.val_one, mul_one] at h
     rw [eq_inv_mul_iff_mul_eq₀ hπ0, ← hπ, ← map_mul] at h
-    rw [← injective_algebraMap hϖ hπ h, hϖ.maximalIdeal_eq]
+    rw [← IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ h,
+      hϖ.maximalIdeal_eq]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
   · intro h
     -- every entry of `η_j⁻¹ γ η_j` lies in `R`
@@ -332,7 +328,8 @@ theorem map_mem_conjAct_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
       · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b * ϖ, by simp [ha, hb, hπ]⟩
       · exact ⟨(γ : Matrix (Fin n) (Fin n) R) a b, by simp [ha, hb]⟩
     choose A hA using hent
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq (injective_algebraMap hϖ hπ)
+    exact inv_mul_map_mul_mem_integralGL_of_map_eq
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
       (A := Matrix.of A) (by ext a b; exact hA a b)
 
 /-- `GL_n(R) ∩ η_j GL_n(R) η_j⁻¹` is the preimage of the stabilizer of `S_j` under reduction
@@ -359,7 +356,8 @@ theorem relIndex_conjAct_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap 
   set ρ := GeneralLinearGroup.map (n := Fin n) (residue R)
   set H := ConjAct.toConjAct (minusculeDiag π n j) • integralGL R K (Fin n)
   have hφ : Function.Injective φ :=
-    GeneralLinearGroup.map_injective (injective_algebraMap hϖ hπ)
+    GeneralLinearGroup.map_injective
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   have hρ : Function.Surjective ρ :=
     GeneralLinearGroup.map_surjective _ residue_surjective
   -- `H ∩ GL_n(R)` is the image of the preimage of the stabilizer

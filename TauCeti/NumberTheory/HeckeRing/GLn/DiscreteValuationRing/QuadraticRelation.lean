@@ -252,7 +252,8 @@ private theorem minusculeDiag_mul_map_mul_inv_mem_integralGL (hn : 1 ≤ n) (α 
       minusculeDiag π⁻¹ n 1 : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b ∈
         (algebraMap R K).range by
     choose A hA using fun a b ↦ RingHom.mem_range.mp (h a b)
-    exact inv_mul_map_mul_mem_integralGL_of_map_eq (injective_algebraMap hϖ hπ)
+    exact inv_mul_map_mul_mem_integralGL_of_map_eq
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
       (A := Matrix.of A) (by ext a b; simp [hA])
   intro a b
   rw [coe_minusculeDiag_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
@@ -342,7 +343,8 @@ theorem multiplicity_minusculeDiag_one_two [Finite (ResidueField R)] (hn : 2 ≤
         Nat.card (ResidueField R) + 1 := by
   have := Fintype.ofFinite (ResidueField R)
   have hφ : Function.Injective (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)) :=
-    GeneralLinearGroup.map_injective (injective_algebraMap hϖ hπ)
+    GeneralLinearGroup.map_injective
+      (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
   -- the reduction `GL_n(R) → GL_n(k)`, on the subgroup `GL_n(R)` of `GL_n(K)`
   set f : integralGL R K (Fin n) →* GL (Fin n) (ResidueField R) :=
     (GeneralLinearGroup.map (residue R)).comp (MonoidHom.ofInjective hφ).symm.toMonoidHom

@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 
 /-!
@@ -143,7 +144,7 @@ theorem mem_doubleCoset_minusculeDiag_iff_forall_mem_range (hϖ : Irreducible ϖ
       (∀ a b, (π : K) * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b ∈
         (algebraMap R K).range) ∧
       ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det = algebraMap R K u * (π : K) ^ j := by
-  have hinj := injective_algebraMap (K := K) hϖ hπ
+  have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible (K := K) hϖ hπ
   -- the image of the scalar matrix `ϖ • 1` is `π • 1`
   have hscalar : (ϖ • (1 : Matrix (Fin n) (Fin n) R)).map (algebraMap R K) =
       (π : K) • (1 : Matrix (Fin n) (Fin n) K) := by
