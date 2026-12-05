@@ -278,8 +278,8 @@ theorem isEquivalence_pullback_ι_of_isRegularLocalRing_stalk_of_two_le_ringKrul
   -- The depth of a regular local ring is its dimension.
   have := hreg x hx
   have h := hdim x hx
-  rw [← TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim] at h
-  exact WithBot.coe_le_coe.mp h
+  rwa [← TauCeti.IsRegularLocalRing.depth_eq_ringKrullDim, ← WithBot.coe_ofNat,
+    WithBot.coe_le_coe] at h
 
 /-- **Extension of finite étale covers across a complement of regular local rings of dimension
 at least two.** Let `X` be a locally Noetherian scheme and `U` an open subscheme such that, at
