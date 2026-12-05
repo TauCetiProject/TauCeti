@@ -84,9 +84,9 @@ theorem evalTopAlgHom_injective {E : Type} [NormedAddCommGroup E] [NormedSpace �
   intro x y hxy
   by_contra hne
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_separating_of_ne (R := ℂ) (sub_ne_zero.2 hne)
-  have hval := congrArg (fun φ ↦ φ (ofContinuousLinearMap ℓ)) hxy
-  rw [evalTopAlgHom_apply, evalTopAlgHom_apply, ofContinuousLinearMap_apply,
-    ofContinuousLinearMap_apply] at hval
+  have hval := congrArg (fun φ ↦ φ (ofAnalyticOnNhd (U := ⊤) ℓ (ℓ.analyticOnNhd _))) hxy
+  rw [evalTopAlgHom_apply, evalTopAlgHom_apply, ofAnalyticOnNhd_apply,
+    ofAnalyticOnNhd_apply] at hval
   exact hℓ (by rw [map_sub, map_zero, hval, sub_self])
 
 /-- **The finite-dimensional complex normed space character theorem (surjectivity).** On a
@@ -99,7 +99,8 @@ theorem evalTopAlgHom_surjective {E : Type} [NormedAddCommGroup E] [NormedSpace 
   let b := Module.finBasis ℂ E
   let coordSec (j : Fin (Module.finrank ℂ E)) :
       (holomorphicStructureSheaf 𝓘(ℂ, E) E).obj.obj (op ⊤) :=
-    ofContinuousLinearMap (LinearMap.toContinuousLinearMap (b.coord j))
+    ofAnalyticOnNhd (U := ⊤) (LinearMap.toContinuousLinearMap (b.coord j))
+      ((LinearMap.toContinuousLinearMap (b.coord j)).analyticOnNhd _)
   let a : E := ∑ j, φ (coordSec j) • b j
   have hcoord (j : Fin (Module.finrank ℂ E)) : b.coord j a = φ (coordSec j) := by
     simp [a, b.coord_apply, b.repr_self, Finsupp.single_apply]
@@ -114,18 +115,8 @@ theorem evalTopAlgHom_surjective {E : Type} [NormedAddCommGroup E] [NormedSpace 
   have hsec : s - algebraMap ℂ _ (f a) =
       ∑ j, (coordSec j - algebraMap ℂ _ (b.coord j a)) * G j := by
     ext x
-    have hsum : (∑ j, (coordSec j - algebraMap ℂ _ (b.coord j a)) * G j) x =
-        ∑ j, evalTopAlgHom 𝓘(ℂ, E) E x.val
-          ((coordSec j - algebraMap ℂ _ (b.coord j a)) * G j) :=
-      by
-        rw [← evalTopAlgHom_apply]
-        exact map_sum (evalTopAlgHom 𝓘(ℂ, E) E x.val) _ _
-    rw [sub_apply, algebraMap_apply, hsum, hfx x, hsub x.val]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [evalTopAlgHom_apply, mul_apply, sub_apply, algebraMap_apply]
-    have hc : coordSec j x = b.coord j x.val := ofContinuousLinearMap_apply _ x
-    have hG : G j x = g j x.val := ofAnalyticOnNhd_apply _ _ x
-    rw [hc, hG]
+    simpa only [sum_apply, sub_apply, algebraMap_apply, mul_apply, coordSec, G,
+      ofAnalyticOnNhd_apply, LinearMap.coe_toContinuousLinearMap', hfx x] using hsub x.val
   rw [evalTopAlgHom_apply, hfx]
   exact (φ.apply_eq_of_sub_eq_sum_mul (t := Finset.univ) (fun j _ ↦ (hcoord j).symm) hsec).symm
 
@@ -175,43 +166,32 @@ theorem sectionEvalAlgHom_bijective_of_opens_complex (U : Opens ℂ) :
   let zSec : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op U) :=
     ofMDifferentiable (fun x : U ↦ x.val)
       (contMDiff_subtypeVal (n := 1).mdifferentiable one_ne_zero)
+  have hz (x : U) : zSec x = x.val := ofMDifferentiable_apply _ _ x
   refine ⟨fun x y hxy ↦ Subtype.ext ?_, fun φ ↦ ?_⟩
-  · have h := congrArg (fun ψ ↦ ψ zSec) hxy
-    rw [sectionEvalAlgHom_apply, sectionEvalAlgHom_apply] at h
-    simpa only [zSec, ofMDifferentiable_apply] using h
+  · simpa only [sectionEvalAlgHom_apply, hz] using congrArg (fun ψ ↦ ψ zSec) hxy
   · let a : ℂ := φ zSec
     have ha : a ∈ U := by
       by_contra haU
       have hne (x : U) : x.val - a ≠ 0 := sub_ne_zero.2 fun h ↦ haU (h ▸ x.property)
-      let rSec : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op U) :=
-        ofAnalyticOnNhd (fun z ↦ (z - a)⁻¹) fun z hz ↦
-          (analyticAt_id.sub analyticAt_const).inv (hne ⟨z, hz⟩)
-      have hunit : (zSec - algebraMap ℂ _ a) * rSec = 1 := by
+      have hr : AnalyticOnNhd ℂ (fun z ↦ (z - a)⁻¹) U := fun z hzU ↦
+        (analyticAt_id.sub analyticAt_const).inv (hne ⟨z, hzU⟩)
+      have hunit : (zSec - algebraMap ℂ _ a) * ofAnalyticOnNhd _ hr = 1 := by
         ext x
-        rw [mul_apply, sub_apply, algebraMap_apply, one_apply]
-        have hz : zSec x = x.val := ofMDifferentiable_apply _ _ x
-        have hr : rSec x = (x.val - a)⁻¹ := ofAnalyticOnNhd_apply _ _ x
-        rw [hz, hr, mul_inv_cancel₀ (hne x)]
+        simp [hz, ofAnalyticOnNhd_apply _ hr, mul_inv_cancel₀ (hne x)]
       have hφ := congrArg φ hunit
       simp only [map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, map_one, a,
         sub_self, zero_mul, zero_ne_one] at hφ
     refine ⟨⟨a, ha⟩, AlgHom.ext fun s ↦ ?_⟩
-    let F : ℂ → ℂ := extend s
-    have hF (y : U) : F y.val = s y := extend_apply s y
     let qSec : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op U) :=
-      ofAnalyticOnNhd (dslope F a) ((analyticOnNhd_extend s).dslope a)
+      ofAnalyticOnNhd (dslope (extend s) a) ((analyticOnNhd_extend s).dslope a)
     have hdiv : s - algebraMap ℂ _ (s ⟨a, ha⟩) = (zSec - algebraMap ℂ _ a) * qSec := by
       ext x
-      have hd := sub_smul_dslope F a x.val
-      rw [hF x, hF ⟨a, ha⟩, smul_eq_mul] at hd
-      rw [sub_apply, algebraMap_apply, mul_apply, sub_apply, algebraMap_apply]
-      have hz : zSec x = x.val := ofMDifferentiable_apply _ _ x
-      have hq : qSec x = dslope F a x.val := ofAnalyticOnNhd_apply _ _ x
-      rw [hz, hq, hd]
+      simpa [hz, qSec, extend_apply s ⟨a, ha⟩, smul_eq_mul] using
+        (sub_smul_dslope (extend s) a x.val).symm
     rw [sectionEvalAlgHom_apply]
-    exact (φ.apply_eq_of_sub_eq_sum_mul (t := ({()} : Finset Unit))
-      (x := fun _ ↦ zSec) (d := fun _ ↦ a) (g := fun _ ↦ qSec)
-      (fun _ _ ↦ rfl) (by simpa only [Finset.sum_singleton] using hdiv)).symm
+    have hφ : φ s - s ⟨a, ha⟩ = 0 := by
+      simpa [a] using congrArg φ hdiv
+    exact (sub_eq_zero.mp hφ).symm
 
 /-- Every unital `ℂ`-algebra homomorphism `φ : 𝒪_ℂ(U) →ₐ[ℂ] ℂ` on an open subset `U : Opens ℂ` is
 point evaluation at a unique point of `U`. -/

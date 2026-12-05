@@ -121,14 +121,11 @@ Then there exists `G : E → E →L[ℂ] F`, analytic on a neighbourhood of `s` 
 `G a = fderiv ℂ f a`, such that `f z - f a = G z (z - a)` for every `z ∈ s`. Neither openness nor
 nonemptiness of `s` is required. -/
 theorem exists_analyticOnNhd_sub_eq {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace ℂ E]
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
     [FiniteDimensional ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     {s : Set E} {a : E} (hs : StarConvex ℝ a s) {f : E → F} (hf : AnalyticOnNhd ℂ f s) :
     ∃ G : E → E →L[ℂ] F, AnalyticOnNhd ℂ G s ∧ G a = fderiv ℂ f a ∧
       ∀ z ∈ s, f z - f a = G z (z - a) := by
-  let : NormedSpace ℝ F := .restrictScalars ℝ ℂ F
-  have : IsScalarTower ℝ ℂ F := .restrictScalars ℝ ℂ F
-  have : SMulCommClass ℂ ℝ F := SMulCommClass.symm ℝ ℂ F
   set G : E → E →L[ℂ] F := fun z ↦ ∫ τ in (0 : ℝ)..1, fderiv ℂ f (lineMap a z τ)
   have hline (z : E) (τ : ℝ) : lineMap a z τ = a + (τ : ℂ) • (z - a) := by
     rw [lineMap_apply_module', add_comm, RCLike.real_smul_eq_coe_smul (K := ℂ),
@@ -177,7 +174,7 @@ namespace Module.Basis
 writes `f z - f a` as `∑ j, b.repr (z - a) j • g j z` with analytic cofactors satisfying
 `g j a = fderiv ℂ f a (b j)`. -/
 theorem exists_analyticOnNhd_sub_eq_sum_smul {ι E F : Type*} [Fintype ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace ℂ E]
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     (b : Module.Basis ι ℂ E) {s : Set E} {a : E} (hs : StarConvex ℝ a s) {f : E → F}
     (hf : AnalyticOnNhd ℂ f s) :
@@ -196,7 +193,7 @@ basis `b` of `E` and `f : E → ℂ` analytic on a neighbourhood of a set `s` st
 difference `f z - f a` is a sum of coordinate differences `b.coord j z - b.coord j a` multiplied by
 analytic functions whose values at `a` are `fderiv ℂ f a (b j)`. -/
 theorem exists_analyticOnNhd_sub_eq_sum {ι E : Type*} [Fintype ι]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace ℂ E]
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
     (b : Module.Basis ι ℂ E) {s : Set E} {a : E} (hs : StarConvex ℝ a s) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f s) :
     ∃ g : ι → E → ℂ, (∀ j, AnalyticOnNhd ℂ (g j) s) ∧ (∀ j, g j a = fderiv ℂ f a (b j)) ∧
@@ -215,7 +212,6 @@ theorem exists_analyticOnNhd_univ_sub_eq_sum {ι E : Type*} [Fintype ι]
     (hf : AnalyticOnNhd ℂ f univ) :
     ∃ g : ι → E → ℂ, (∀ j, AnalyticOnNhd ℂ (g j) univ) ∧ (∀ j, g j a = fderiv ℂ f a (b j)) ∧
       ∀ z, f z - f a = ∑ j, (b.coord j z - b.coord j a) * g j z := by
-  let : NormedSpace ℝ E := .restrictScalars ℝ ℂ E
   obtain ⟨g, hg, hga, hsub⟩ := b.exists_analyticOnNhd_sub_eq_sum (starConvex_univ a) hf
   exact ⟨g, hg, hga, fun z ↦ hsub z (mem_univ z)⟩
 

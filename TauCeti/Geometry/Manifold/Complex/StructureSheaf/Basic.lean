@@ -44,8 +44,8 @@ For a manifold in universe zero, forgetting its module structure gives the same 
 presheaf of functions as the holomorphic ring sheaf.
 Evaluation of germs gives a surjective ring homomorphism from each stalk to `ℂ`.
 Point evaluation on sections and global sections is bundled as `sectionEvalAlgHom` and
-`evalTopAlgHom`. On normed spaces, `ofAnalyticOnNhd` and `ofContinuousLinearMap` construct
-sections from ambient analytic functions and continuous linear functionals. Extension by zero
+`evalTopAlgHom`, compatible with stalk evaluation via `eval_comp_germ`. On normed spaces,
+`ofAnalyticOnNhd` constructs sections from ambient analytic functions. Extension by zero
 (`extend`) agrees with a section on its domain and remains analytic there (`analyticOnNhd_extend`).
 Holomorphic maps induce morphisms to the pushed-forward structure sheaf by precomposition,
 and pull back holomorphic germs (`stalkPrecomp`), functorially and preserving their values;
@@ -129,6 +129,13 @@ theorem one_apply {U : (Opens (TopCat.of X))ᵒᵖ} (x : ↥(unop U)) :
 theorem add_apply {U : (Opens (TopCat.of X))ᵒᵖ}
     (f g : (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
     (f + g) x = f x + g x := (rfl)
+
+/-- A finite sum of holomorphic sections evaluates pointwise. -/
+@[simp]
+theorem sum_apply {ι : Type*} {U : (Opens (TopCat.of X))ᵒᵖ} (t : Finset ι)
+    (f : ι → (holomorphicStructureSheaf I X).obj.obj U) (x : ↥(unop U)) :
+    (∑ i ∈ t, f i) x = ∑ i ∈ t, f i x :=
+  map_sum (ContMDiffMap.evalRingHom x) f t
 
 @[simp]
 theorem mul_apply {U : (Opens (TopCat.of X))ᵒᵖ}
@@ -509,27 +516,38 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- Evaluation of a holomorphic section over `U` at a point `x ∈ U`, bundled as a unital
 `ℂ`-algebra homomorphism. -/
 def sectionEvalAlgHom (U : Opens X) (x : X) (hx : x ∈ U) :
-    (holomorphicStructureSheaf I X).obj.obj (op U) →ₐ[ℂ] ℂ where
-  toFun s := s ⟨x, hx⟩
-  map_one' := one_apply ⟨x, hx⟩
-  map_mul' f g := mul_apply f g ⟨x, hx⟩
-  map_zero' := zero_apply ⟨x, hx⟩
-  map_add' f g := add_apply f g ⟨x, hx⟩
-  commutes' c := algebraMap_apply (op U) c ⟨x, hx⟩
+    (holomorphicStructureSheaf I X).obj.obj (op U) →ₐ[ℂ] ℂ :=
+  ContMDiffMap.evalAlgHom (⟨x, hx⟩ : U)
 
+-- Avoid indexing on carrier projections that normalize differently after import.
 /-- Point evaluation sends a holomorphic section to its value at `⟨x, hx⟩`. -/
 @[simp]
 theorem sectionEvalAlgHom_apply (U : Opens X) (x : X) (hx : x ∈ U)
     (s : (holomorphicStructureSheaf I X).obj.obj (op U)) :
-    sectionEvalAlgHom I X U x hx s = s ⟨x, hx⟩ := (rfl)
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (sectionEvalAlgHom I X U x hx) s = s ⟨x, hx⟩ :=
+  ContMDiffMap.evalAlgHom_apply ℂ (⟨x, hx⟩ : U) s
 
 /-- Evaluating on `V` after restricting along `V ≤ U` agrees with evaluating on `U`. -/
 @[simp]
 theorem sectionEvalAlgHom_comp_restrictAlgHom {U V : Opens X} (h : V ≤ U) (x : X) (hx : x ∈ V) :
-    (sectionEvalAlgHom I X V x hx).comp (restrictAlgHom I h) =
+    AlgHom.comp (R := ℂ) (A := no_index _) (B := no_index _) (C := ℂ)
+        (sectionEvalAlgHom I X V x hx) (restrictAlgHom I h) =
       sectionEvalAlgHom I X U x (h hx) := by
   ext s
-  exact restrictAlgHom_apply h s ⟨x, hx⟩
+  exact (sectionEvalAlgHom_apply I X V x hx _).trans
+    ((restrictAlgHom_apply h s ⟨x, hx⟩).trans (sectionEvalAlgHom_apply I X U x (h hx) s).symm)
+
+/-- Composing stalk evaluation at `x` with the germ map on `U` gives `sectionEvalAlgHom` as a ring
+homomorphism. -/
+@[simp]
+theorem eval_comp_germ (U : Opens X) (x : X) (hx : x ∈ U) :
+    RingHom.comp (α := no_index _) (β := no_index _) (γ := ℂ) (eval I X x)
+        (CommRingCat.Hom.hom (R := no_index _) (S := no_index _)
+          ((holomorphicStructureSheaf I X).presheaf.germ U x hx)) =
+      (sectionEvalAlgHom I X U x hx : (holomorphicStructureSheaf I X).obj.obj (op U) →+* ℂ) := by
+  ext s
+  exact (eval_germ I X U x hx s).trans (sectionEvalAlgHom_apply I X U x hx s).symm
 
 /-- Point evaluation of holomorphic sections over `U` at `x ∈ U` is surjective onto `ℂ`. -/
 theorem sectionEvalAlgHom_surjective (U : Opens X) (x : X) (hx : x ∈ U) :
@@ -548,7 +566,9 @@ theorem evalTopAlgHom_def (x : X) :
 /-- Global point evaluation sends a section `s` to `s ⟨x, trivial⟩`. -/
 @[simp]
 theorem evalTopAlgHom_apply (x : X) (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
-    evalTopAlgHom I X x s = s ⟨x, trivial⟩ := (rfl)
+    DFunLike.coe (F := no_index _) (α := no_index _) (β := no_index _)
+      (evalTopAlgHom I X x) s = s ⟨x, trivial⟩ :=
+  sectionEvalAlgHom_apply I X ⊤ x trivial s
 
 /-- Evaluating at `x` after precomposing a global holomorphic function with `f` evaluates at
 `f x`. -/
@@ -557,11 +577,13 @@ theorem evalTopAlgHom_toRingHom_comp_precompTop {E' : Type*} [NormedAddCommGroup
     [NormedSpace ℂ E'] {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℂ E' H'}
     {Y : Type} [TopologicalSpace Y] [ChartedSpace H' Y] (f : X → Y) (hf : ContMDiff I J ω f)
     (x : X) :
-    (evalTopAlgHom I X x : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →+* ℂ).comp
+    RingHom.comp (α := no_index _) (β := no_index _) (γ := ℂ)
+        (evalTopAlgHom I X x : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →+* ℂ)
         (precompTop I X f hf) =
       (evalTopAlgHom J Y (f x) : (holomorphicStructureSheaf J Y).obj.obj (op ⊤) →+* ℂ) := by
   ext s
-  rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, evalTopAlgHom_apply]
+  rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, evalTopAlgHom_apply,
+    evalTopAlgHom_apply]
   exact precompTop_apply I X f hf s ⟨x, trivial⟩
 
 end Evaluation
@@ -578,7 +600,8 @@ def ofAnalyticOnNhd {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
 @[simp]
 theorem ofAnalyticOnNhd_apply {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {U : Opens E} (f : E → ℂ) (hf : AnalyticOnNhd ℂ f U) (x : U) :
-    ofAnalyticOnNhd f hf x = f x.val :=
+    toFun (no_index 𝓘(ℂ, E)) (no_index E) (no_index (op U))
+      (ofAnalyticOnNhd f hf) (no_index x) = f x.val :=
   ofContMDiff_apply _ _ x
 
 /-- Extend a holomorphic section by zero outside its open domain. -/
@@ -597,6 +620,15 @@ theorem extend_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     extend s x.val = s x :=
   Subtype.val_injective.extend_apply s 0 x
 
+/-- Extension by zero vanishes outside the domain of the section. -/
+@[simp]
+theorem extend_apply_of_notMem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X] {U : Opens X}
+    (s : (holomorphicStructureSheaf I X).obj.obj (op U)) {x : X} (hx : x ∉ U) :
+    extend s x = 0 :=
+  Function.extend_apply' s (0 : X → ℂ) x fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+
 /-- Extension by zero of a holomorphic section on an open subset of a normed space is analytic
 on that open set. -/
 theorem analyticOnNhd_extend {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -606,20 +638,6 @@ theorem analyticOnNhd_extend {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ 
   have hsub : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ) ω (fun z : U ↦ extend s z.val) ⟨x, hx⟩ :=
     (contMDiff s).contMDiffAt.congr_of_eventuallyEq (.of_forall (extend_apply s))
   exact TauCeti.contMDiffAt_modelSpace_omega_iff_analyticAt.1 (contMDiffAt_subtype_iff.mp hsub)
-
-/-- A continuous linear functional on a complex normed space `E`, viewed as a global section of the
-holomorphic structure sheaf of `E`. -/
-def ofContinuousLinearMap {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (ℓ : StrongDual ℂ E) :
-    (holomorphicStructureSheaf 𝓘(ℂ, E) E).obj.obj (op ⊤) :=
-  ofContMDiff (fun x : (⊤ : Opens E) ↦ ℓ x.val) (ℓ.contDiff.contMDiff.comp contMDiff_subtypeVal)
-
-/-- The section associated to a continuous linear functional evaluates to that functional. -/
-@[simp]
-theorem ofContinuousLinearMap_apply {E : Type} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] (ℓ : StrongDual ℂ E) (x : (⊤ : Opens E)) :
-    ofContinuousLinearMap ℓ x = ℓ x.val :=
-  ofContMDiff_apply _ _ x
 
 end holomorphicStructureSheaf
 
