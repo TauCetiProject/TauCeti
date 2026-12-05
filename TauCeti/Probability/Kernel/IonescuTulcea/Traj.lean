@@ -126,9 +126,10 @@ theorem eq_trajMeasure [SigmaFinite μ₀] {P : Measure ((n : ℕ) → X n)}
   let S : Set ((i : Iic n) → X i) :=
     (fun y ↦ y ⟨0, mem_Iic.2 (Nat.zero_le n)⟩) ⁻¹' spanningSets μ₀ k
   have hs : MeasurableSet S := measurable_pi_apply _ (measurableSet_spanningSets μ₀ k)
-  change (P.restrict (frestrictLe n ⁻¹' S)).map (frestrictLe n) =
-    ((trajMeasure μ₀ κ).restrict (frestrictLe n ⁻¹' S)).map (frestrictLe n)
-  rw [← Measure.restrict_map (measurable_frestrictLe n) hs,
+  have hE : E k = frestrictLe n ⁻¹' S := rfl
+  -- `isProjectiveLimit_nat_iff` states the right side with `(Iic n).restrict`, which is
+  -- `frestrictLe n` by definition.
+  rw [← frestrictLe, hE, ← Measure.restrict_map (measurable_frestrictLe n) hs,
     ← Measure.restrict_map (measurable_frestrictLe n) hs, hprefix n]
 
 /-- The trajectory measure is unchanged when each transition kernel is modified on a null set of
