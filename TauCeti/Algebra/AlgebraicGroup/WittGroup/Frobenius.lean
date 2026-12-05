@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
-public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
