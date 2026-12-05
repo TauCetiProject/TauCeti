@@ -59,8 +59,7 @@ theorem blowupExceptionalClass_def :
 
 /-- When the centre is supported at one point, a line bundle from the base restricts
 trivially to the scheme-theoretic exceptional fibre. -/
-@[simp]
-theorem pullback_exceptionalSubschemeι_comp_blowupToBase (hI : (I.support : Set X) = {p})
+theorem pullback_exceptionalSubschemeι_comp_blowupToBase_eq_one (hI : (I.support : Set X) = {p})
     (a : LineBundleClass X) :
     pullback ((E).subschemeι ≫ π) a = 1 := by
   let c := (I.comapIso π).hom ≫ Limits.pullback.snd π I.subschemeι
@@ -137,7 +136,7 @@ private theorem intersectionNumber_picardBlowupHom (hI : (I.support : Set X) = {
       LineBundleClass.intersectionNumber_def, toMul_ofMul, toMul_ofMul]
   have hbase : intersectionNumber κ (e.hom ≫ (E).subschemeι) (pullback π a.1.toMul) = 0 := by
     rw [LineBundleClass.intersectionNumber_def, pullback_comp, Category.assoc, ← pullback_comp,
-      I.pullback_exceptionalSubschemeι_comp_blowupToBase hI, pullback_one, eulerDegree_one]
+      I.pullback_exceptionalSubschemeι_comp_blowupToBase_eq_one hI, pullback_one, eulerDegree_one]
   rw [← hd, ofMul_toMul, picardBlowupHom, AddMonoidHom.coprod_apply, zmultiplesHom_apply,
     map_add, map_zsmul, MonoidHom.toAdditive_apply_apply, pullbackHom_apply, hd, hd, hbase, he]
   simp
@@ -230,24 +229,30 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme
 
-variable (X : Scheme.{u}) [IsIntegral X] [IsNoetherian X] [IsRegular X] {p : X}
-
 local notation "J[" p "]" => Scheme.Hom.ker (Scheme.fromSpecResidueField _ p)
+
+private theorem one_lt_coheight_of_ringKrullDim_stalk_eq_two {X : Scheme.{u}} {p : X}
+    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) : 1 < coheight p := by
+  rw [ringKrullDim_stalk_eq_coheight] at hdim
+  rw [WithBot.coe_injective hdim]
+  norm_num
+
+private theorem isRegular_blowup_ker_fromSpecResidueField {X : Scheme.{u}} [IsRegular X] {p : X}
+    (hp : IsClosed ({p} : Set X)) (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
+    IsRegular J[p].blowup := by
+  rw [Hom.ker_eq_vanishingIdeal_closure_range, range_fromSpecResidueField]
+  exact IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hp hdim
+
+variable (X : Scheme.{u}) [IsIntegral X] [IsNoetherian X] [IsRegular X] {p : X}
 
 /-- The Picard group after blowing up a regular integral scheme at a closed point of local
 dimension two is the original Picard group with one free exceptional generator. -/
 def picardPointBlowupEquiv (hp : IsClosed ({p} : Set X))
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
-    Additive (LineBundleClass X) × ℤ ≃+ Additive (LineBundleClass J[p].blowup) := by
-  have hs : (J[p].support : Set X) = {p} := by
-    rw [Hom.support_ker, range_fromSpecResidueField, hp.closure_eq]
-  have hcodim : coheight p = 2 := by
-    rw [ringKrullDim_stalk_eq_coheight] at hdim
-    exact WithBot.coe_injective hdim
-  have : IsRegular J[p].blowup := by
-    rw [Hom.ker_eq_vanishingIdeal_closure_range, range_fromSpecResidueField]
-    exact IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hp hdim
-  exact J[p].picardBlowupEquiv hs (by rw [hcodim]; norm_num)
+    Additive (LineBundleClass X) × ℤ ≃+ Additive (LineBundleClass J[p].blowup) :=
+  have := isRegular_blowup_ker_fromSpecResidueField hp hdim
+  J[p].picardBlowupEquiv (support_ker_fromSpecResidueField_of_isClosed hp)
+    (one_lt_coheight_of_ringKrullDim_stalk_eq_two hdim)
     (IdealSheafData.isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim)
 
 /-- The coordinates of the point-blowup equivalence use pullback in the first factor and the
@@ -258,5 +263,22 @@ theorem picardPointBlowupEquiv_apply_toMul (hp : IsClosed ({p} : Set X))
     (X.picardPointBlowupEquiv hp hdim a).toMul =
       pullback J[p].blowupToBase a.1.toMul * J[p].blowupExceptionalClass ^ a.2 := by
   simp only [picardPointBlowupEquiv, IdealSheafData.picardBlowupEquiv_apply_toMul]
+
+/-- The exceptional coefficient of the point-blowup equivalence is minus the degree on the
+exceptional projective line. -/
+theorem picardPointBlowupEquiv_symm_snd_eq_neg_intersectionNumber (hp : IsClosed ({p} : Set X))
+    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) {κ : Type u} [Field κ]
+    (e : projectiveLine κ ≅ (J[p].comap J[p].blowupToBase).subscheme)
+    (he : intersectionNumber κ (e.hom ≫ (J[p].comap J[p].blowupToBase).subschemeι)
+      J[p].blowupExceptionalClass = -1)
+    (a : Additive (LineBundleClass J[p].blowup)) :
+    ((X.picardPointBlowupEquiv hp hdim).symm a).2 =
+      -intersectionNumber κ (e.hom ≫ (J[p].comap J[p].blowupToBase).subschemeι) a.toMul :=
+  have := isRegular_blowup_ker_fromSpecResidueField hp hdim
+  IdealSheafData.picardBlowupEquiv_symm_snd_eq_neg_intersectionNumber _
+    (support_ker_fromSpecResidueField_of_isClosed hp)
+    (one_lt_coheight_of_ringKrullDim_stalk_eq_two hdim)
+    (IdealSheafData.isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim)
+    e he a
 
 end AlgebraicGeometry.Scheme

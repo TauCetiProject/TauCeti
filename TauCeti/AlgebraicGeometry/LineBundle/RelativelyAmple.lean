@@ -157,6 +157,9 @@ theorem IsAmple.mul_pullback {f : X ⟶ S} {a : LineBundleClass X} {b : LineBund
     refine ⟨m, hm, (InvertibleSheaf.pullback f).obj M,
       by rw [← LineBundleClass.pullback_mk, hM, pullback_pow],
       f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t, ?_⟩
+    -- The section is a section of the module pullback, whose type is that of the line-bundle
+    -- pullback only up to `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`). Neither `rw` nor
+    -- `dsimp` can rewrite it, since the goal is not type-correct without that conversion.
     change x ∈ ((Scheme.Modules.pullback f).obj M.obj).nonvanishingLocus
       (f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t)
     rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE f (U := ⊤) (V := ⊤) (by simp) t]
@@ -209,23 +212,6 @@ private theorem exists_common_power_section_on_preimage {f : X ⟶ S} (A : Inver
       Scheme.Opens.ι_image_top, inf_eq_right.mpr hle] at hr'
     simpa [inf_eq_right.mpr hle] using hr'
 
-private theorem nonvanishingLocus_tmulRight_of_map_eq {F N : X.Modules}
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X F]
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
-    {m : ℕ} (hm : 0 < m) (u : Γ(N, ⊤)) (t : Γ(F, N.nonvanishingLocus u))
-    (g : Γ(F ⊗ TauCeti.tensorPow N m, ⊤))
-    (hg : (F ⊗ TauCeti.tensorPow N m).presheaf.map (homOfLE (N.nonvanishingLocus_le u)).op g =
-      Scheme.Modules.tmulRight F (Scheme.Modules.tensorPowSection
-        (N.presheaf.map (homOfLE (N.nonvanishingLocus_le u)).op u) m) t) :
-    ((F ⊗ TauCeti.tensorPow N m) ⊗ N).nonvanishingLocus (Scheme.Modules.tmulRight _ u g) =
-      F.nonvanishingLocus t := by
-  rw [Scheme.Modules.nonvanishingLocus_tmulRight, inf_comm,
-    ← Scheme.Modules.nonvanishingLocus_map (homOfLE (N.nonvanishingLocus_le u)), hg,
-    Scheme.Modules.nonvanishingLocus_tmulRight,
-    Scheme.Modules.nonvanishingLocus_tensorPowSection _ hm,
-    Scheme.Modules.nonvanishingLocus_map, inf_idem]
-  exact inf_eq_left.mpr (F.nonvanishingLocus_le t)
-
 private theorem exists_isAmple_twist_of_openCover [CompactSpace X] [QuasiSeparatedSpace X]
     (A N : InvertibleSheaf X) (P : ℕ) {T : Type*} [Finite T] (u : T → Γ(N.obj, ⊤))
     (U : T → Finset X.Opens)
@@ -250,7 +236,7 @@ private theorem exists_isAmple_twist_of_openCover [CompactSpace X] [QuasiSeparat
   let L := (A.objTensorPow P ⊗ N.objTensorPow m) ⊗ N
   let v : Γ(L.obj, ⊤) := Scheme.Modules.tmulRight _ (u i) g
   have hv : L.obj.nonvanishingLocus v = W :=
-    (nonvanishingLocus_tmulRight_of_map_eq hmpos (u i) (t ⟨i, W, hW⟩) g hg).trans
+    (Scheme.Modules.nonvanishingLocus_tmulRight_of_map_eq _ hmpos (u i) (t ⟨i, W, hW⟩) g hg).trans
       (htloc ⟨i, W, hW⟩)
   exact ⟨1, Nat.one_pos, L, (pow_one _).symm, v, hv ▸ hxW, hv ▸ (hU i W hW).1⟩
 
