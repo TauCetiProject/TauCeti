@@ -74,6 +74,9 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `ℤ` (`TauCeti.ker_expTwoPiIMulHom`).
 * `Complex.eq_of_exp_eq_of_abs_im_sub_lt`, `Complex.eq_of_exp_eq_of_norm_sub_lt`: local
   injectivity of `exp` when `|(a - b).im| < 2 π` or `‖a - b‖ < 2 π`.
+* `Complex.exp_ne_exp_neg`: an exponential differs from its reciprocal away from `π i ℤ`.
+* `Function.exists_periodic_of_forall_add_eq_cexp_mul`: a function with exponential multiplier
+  under translation factors as an exponential times a periodic function.
 -/
 
 public section
@@ -292,6 +295,13 @@ theorem eq_of_exp_eq_of_norm_sub_lt {a b : ℂ} (h : exp a = exp b)
     (hnorm : ‖a - b‖ < 2 * π) : a = b :=
   eq_of_exp_eq_of_abs_im_sub_lt h ((abs_im_le_norm (a - b)).trans_lt hnorm)
 
+/-- A complex exponential equals its reciprocal only at integer multiples of `π i`. -/
+theorem exp_ne_exp_neg {z : ℂ} (hz : ∀ n : ℤ, z ≠ n * (π * I)) :
+    exp z ≠ exp (-z) := by
+  intro h
+  obtain ⟨n, hn⟩ := exp_eq_exp_iff_exists_int.1 h
+  exact hz n (by linear_combination hn / 2)
+
 end Complex
 
 namespace TauCeti
@@ -327,3 +337,20 @@ theorem ker_expTwoPiIMulHom : expTwoPiIMulHom.ker = AddSubgroup.zmultiples (1 : 
   simp [eq_comm]
 
 end TauCeti
+
+namespace Function
+
+open Complex
+
+/-- A function with `u(x + T) = e^{iTν} u(x)` is `e^{iνx} P(x)` with `P` `T`-periodic. -/
+theorem exists_periodic_of_forall_add_eq_cexp_mul {T : ℝ} {u : ℝ → ℂ} {ν : ℂ}
+    (h : ∀ x, u (x + T) = cexp (T * I * ν) * u x) :
+    ∃ P : ℝ → ℂ, Function.Periodic P T ∧ ∀ x, u x = cexp (I * ν * x) * P x := by
+  refine ⟨fun x ↦ cexp (-(I * ν * x)) * u x, fun x ↦ ?_, fun x ↦ ?_⟩
+  · simp only [h x, ← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    ring
+  · rw [← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
+
+end Function

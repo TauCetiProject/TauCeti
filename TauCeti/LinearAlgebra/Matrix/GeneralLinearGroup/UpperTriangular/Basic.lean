@@ -81,6 +81,21 @@ theorem mem_blockTriangularGroup_iff {b : m → α} {g : GL m R} :
     g ∈ blockTriangularGroup R b ↔ (g : Matrix m m R).BlockTriangular b :=
   Iff.rfl
 
+/-- A block triangular group element for an injective ranking has nonzero diagonal
+entries: its determinant is the product of its diagonal entries
+(`Matrix.BlockTriangular.det_eq_prod_diag`), and the determinant of a group element is
+a unit. This is the bridge from `TauCeti.blockTriangularGroup` membership to the
+nonvanishing hypothesis `hd` of `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`. -/
+theorem apply_self_ne_zero_of_mem_blockTriangularGroup [Nontrivial R] {b : m → α} {g : GL m R}
+    (hg : g ∈ blockTriangularGroup R b) (ho : Function.Injective b) (a : m) :
+    (g : Matrix m m R) a a ≠ 0 := by
+  have hdet : (g : Matrix m m R).det = ∏ i, (g : Matrix m m R) i i :=
+    (mem_blockTriangularGroup_iff.mp hg).det_eq_prod_diag ho
+  intro ha
+  apply (g.isUnit.map Matrix.detMonoidHom).ne_zero
+  rw [Matrix.coe_detMonoidHom, hdet]
+  exact Finset.prod_eq_zero (Finset.mem_univ a) ha
+
 end BlockTriangular
 
 variable (m : Type*) [Fintype m] [LinearOrder m] (R : Type u) [CommRing R]
