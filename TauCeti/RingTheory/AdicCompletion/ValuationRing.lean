@@ -12,10 +12,13 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 # Adic completions of pre-valuation rings
 
 This file provides the `PreValuationRing` instance for the `I`-adic completion of an `I`-adically
-precomplete `PreValuationRing`.
+precomplete `PreValuationRing`, together with surjectivity of `algebraMap R (AdicCompletion I R)`
+for an `I`-adically precomplete ring `R`.
 
 ## Main results
 
+* `AdicCompletion.algebraMap_surjective`: for an `I`-adically precomplete commutative ring `R`,
+  `algebraMap R (AdicCompletion I R)` is surjective.
 * `AdicCompletion.preValuationRing_of_isPrecomplete`: instance showing the `I`-adic completion of
   an `I`-adically precomplete `PreValuationRing` is a `PreValuationRing`.
 
@@ -33,10 +36,17 @@ namespace AdicCompletion
 
 variable {R : Type*} [CommRing R]
 
+/-- For an `I`-adically precomplete commutative ring `R`, the canonical ring homomorphism
+`algebraMap R (AdicCompletion I R)` is surjective. -/
+theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) := by
+  simpa only [Function.Surjective, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    using of_surjective I R
+
 /-- The `I`-adic completion of an `I`-adically precomplete `PreValuationRing` is a
 `PreValuationRing`. -/
 instance preValuationRing_of_isPrecomplete [PreValuationRing R] (I : Ideal R)
     [IsPrecomplete I R] : PreValuationRing (AdicCompletion I R) :=
-  (AdicCompletion.of_surjective I R).preValuationRing (algebraMap R (AdicCompletion I R)).toMulHom
+  (algebraMap_surjective I).preValuationRing (algebraMap R (AdicCompletion I R)).toMulHom
 
 end AdicCompletion

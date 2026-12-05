@@ -83,7 +83,7 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
   let π : G →+* W := algebraMap G W
   have : IsPrecomplete (span {t}) G :=
     Germ.isPrecomplete_span_singleton_of_le_atTop Nat.hyperfilter_le_atTop t
-  have hπ : Function.Surjective π := AdicCompletion.of_surjective (span {t}) G
+  have hπ : Function.Surjective π := AdicCompletion.algebraMap_surjective (span {t})
   have : Nontrivial G := nontrivial_of_ne t 1 fun h ↦ ht_nu (h ▸ isUnit_one)
   have : IsLocalHom π := AdicCompletion.isLocalHom_algebraMap_of_le_jacobson <|
     (span_singleton_le_iff_mem _).mpr <|
