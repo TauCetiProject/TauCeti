@@ -124,8 +124,7 @@ theorem isClosed_range_lift_id_id_iff {P : AdicSpace.{u}} {p q : P ⟶ X} {f : X
   -- the diagonal is the lift followed by the comparison isomorphism with `pullback f f`
   have hdiag : pullback.diagonal f = hs.lift (𝟙 X) (𝟙 X) rfl ≫ hs.isoPullback.hom := by
     apply pullback.hom_ext <;> simp
-  rw [hdiag, ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp,
-    Set.range_comp]
+  rw [hdiag, comp_hom_base, Set.range_comp]
   exact (isHomeomorph_hom_base_of_isIso hs.isoPullback.hom).isClosedEmbedding
     |>.isClosed_iff_image_isClosed
 
@@ -156,8 +155,7 @@ instance IsSeparated.respectsIso : MorphismProperty.RespectsIso IsSeparated.{u} 
       (f' := e.hom ≫ f) (g' := e.hom ≫ f) (by simp) (by simp) (by simp) (by simp)
     have hlift : hs.lift (𝟙 Z) (𝟙 Z) rfl = e.hom ≫ pullback.diagonal f := by
       apply hs.hom_ext <;> simp
-    rw [isSeparated_iff_of_isPullback hs, hlift, ObjectProperty.FullSubcategory.comp_hom,
-      PreAdicSpace.comp_base, TopCat.coe_comp,
+    rw [isSeparated_iff_of_isPullback hs, hlift, comp_hom_base,
       (isHomeomorph_hom_base_of_isIso e.hom).surjective.range_comp]
     exact ⟨MorphismProperty.RespectsIso.precomp _ e.hom f hf.locallyOfWeaklyFiniteType,
       hf.isLocallyStablySheafy.of_iso e, hf.isClosed_range_diagonal⟩
@@ -211,7 +209,8 @@ theorem isSeparated_comapOfPair (hS : IsSheafyForEveryPresentation S.plus)
     (φ : Pair.Hom S T) (hφ : IsTopologicallyFiniteType φ.toRingHom) :
     IsSeparated (comapOfPair hS hT φ) := by
   let _ : Algebra A B := φ.toRingHom.toAlgebra
-  have hφ' : IsTopologicallyFiniteType (algebraMap A B) := hφ
+  have hφ' : IsTopologicallyFiniteType (algebraMap A B) := by
+    rwa [RingHom.algebraMap_toAlgebra]
   have : IsAdicHom (algebraMap A B) := hφ'.isAdicHom
   have hf := locallyOfWeaklyFiniteType_comapOfPair hS hT φ hφ
   have hX := isLocallyStablySheafy_ofPair hT hB
@@ -219,7 +218,7 @@ theorem isSeparated_comapOfPair (hS : IsSheafyForEveryPresentation S.plus)
   refine (isSeparated_iff _).mpr ⟨hf, hX, ?_⟩
   exact (isClosedImmersion_diagonal_comapOfPair hS hT
     (isSheafyForEveryPresentation_completedTensor_of_isStablySheafyRing_right T T hB hφ') φ
-    rfl).isClosedEmbedding.isClosed_range
+    (RingHom.algebraMap_toAlgebra _).symm).isClosedEmbedding.isClosed_range
 
 end Affinoid
 
