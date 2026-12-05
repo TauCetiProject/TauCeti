@@ -286,22 +286,15 @@ theorem discMap_smul (c : ℝ) (ξ : F) (f : Source F) (w : ℂ) :
 
 /-- The disc `u_{ξ, f}` of a source on the unit disc, as a `1/2`-Hölder function. -/
 private def discValue (ξ : F) (f : Source F) : HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F :=
-  HolderSpace.ofBoundedContinuousFunction
-    (BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun z : closedBall (0 : ℂ) 1 ↦ discMap ξ ⇑f.val z)
-      ((continuous_iff_continuousAt.2 fun z ↦
-        (differentiableAt_discMap ξ f z).continuousAt).comp continuous_subtypeVal)
-      _ fun z ↦ norm_discMap_le_add ξ f z.property)
-    (by
-      rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup]
-      exact ⟨_, holderWith_of_norm_le_of_norm_sub_le two_inv_lt_one.le
+  HolderSpace.ofHolderOnWith (by norm_num) isBounded_closedBall
+    ((HolderWith.restrict_iff (f := discMap ξ ⇑f.val)).mp
+      (holderWith_of_norm_le_of_norm_sub_le two_inv_lt_one.le
         (fun z ↦ norm_discMap_le_add ξ f z.property)
-        fun z w ↦ norm_discMap_sub_le ξ f z.property w.property⟩)
+        fun z w ↦ norm_discMap_sub_le ξ f z.property w.property))
 
 private theorem discValue_apply (ξ : F) (f : Source F) (z : closedBall (0 : ℂ) 1) :
     discValue ξ f z = discMap ξ ⇑f.val z := by
-  rw [discValue, HolderSpace.ofBoundedContinuousFunction_apply,
-    BoundedContinuousFunction.coe_ofNormedAddCommGroup]
+  rw [discValue, HolderSpace.ofHolderOnWith_apply]
 
 variable (F) in
 /-- The disc `u_{ξ, f}` of a source on the unit disc, as a bounded operator in the first jet and
