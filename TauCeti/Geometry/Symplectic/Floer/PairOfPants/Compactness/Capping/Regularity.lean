@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Global
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
