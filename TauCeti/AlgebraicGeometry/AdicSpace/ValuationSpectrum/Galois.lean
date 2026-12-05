@@ -100,6 +100,6 @@ theorem comap_algebraMap_eq_comap_algebraMap_iff_of_normal [Normal K L] [Finite 
     comap (algebraMap K L) y = comap (algebraMap K L) y' ↔
       ∃ σ : Gal(L/K), y' = σ • y :=
   comap_algebraMap_eq_comap_algebraMap_iff_of_fixedPoints_le (G := Gal(L/K)) fun _ hx ↦
-    TauCeti.mem_perfectClosure_iff_fixed.mpr hx
+    TauCeti.mem_perfectClosure_iff_fixed.mpr fun σ ↦ hx σ
 
 end TauCeti.ValuationSpectrum

@@ -59,6 +59,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
+* `Nat.Coprime.dvd_orderOf_pow`, and its additive counterpart: a divisor of the order still
+  divides the order of a power with coprime exponent.
 * `IsOfFinOrder.dvd_orderOf_pow_iff`, and its additive counterpart: divisibility of the order of
   a power as non-divisibility of its exponent by a prime power at each prime of `f`.
 * `IsConj.orderOf_eq`, and its additive counterpart: conjugate elements of a monoid have the same
@@ -150,6 +152,15 @@ theorem Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one {M : Type*} [Monoid M] {p n
   rw [hj]
   exact pow_dvd_pow p (by omega)
 
+/-- A divisor of the order of `g` still divides the order of `g ^ k` if it is coprime to `k`. -/
+@[to_additive /-- A divisor of the additive order of `g` still divides the order of `k • g` if
+it is coprime to `k`. -/]
+theorem Nat.Coprime.dvd_orderOf_pow {G : Type*} [Monoid G] {g : G} {f k : ℕ}
+    (hk : f.Coprime k) (hf : f ∣ orderOf g) : f ∣ orderOf (g ^ k) := by
+  have h : orderOf g ∣ k * orderOf (g ^ k) :=
+    orderOf_dvd_of_pow_eq_one (by rw [pow_mul, pow_orderOf_eq_one])
+  exact hk.dvd_of_dvd_mul_left (hf.trans h)
+
 namespace IsOfFinOrder
 
 variable {G : Type*} [Monoid G]
@@ -239,6 +250,14 @@ theorem Subgroup.mem_of_pow_mem_of_coprime_index {G : Type*} [Group G] {K : Subg
     Nat.eq_one_of_dvd_coprimes hn (K.index_eq_card ▸ _root_.orderOf_dvd_natCard _)
       ((QuotientGroup.orderOf_mk_dvd_iff_pow_mem K g n).mpr hg)
   exact (QuotientGroup.eq_one_iff g).mp (orderOf_eq_one_iff.mp horder)
+
+/-- An element of a subgroup whose underlying element is conjugate to `g` has the order of `g`. -/
+@[to_additive /-- An element of an additive subgroup whose underlying element is additively
+conjugate to `g` has the additive order of `g`. -/]
+theorem Subgroup.orderOf_eq_of_coe_eq_conj {G : Type*} [Group G] {K : Subgroup G} {s : K}
+    {x g : G} (hs : (s : G) = x * g * x⁻¹) : orderOf s = orderOf g := by
+  rw [← Subgroup.orderOf_coe, hs]
+  exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
 
 namespace Subgroup
 

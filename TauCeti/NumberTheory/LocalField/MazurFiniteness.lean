@@ -49,6 +49,11 @@ theorem mazurFiniteness_absoluteGaloisGroup (p : ℕ) (K : Type*) [Field K] [Val
   have : NeZero (p : L) := NeZero.nat_of_injective (algebraMap K L).injective
   have hU : L.val.fieldRange.fixingSubgroup = U.toSubgroup := by
     rw [fieldRange_val, toSubgroup_eq_fixingSubgroup_of_fixedField_eq (E := L) rfl]
+  #adaptation_note /-- Between Mathlib 31ce06ea and 9a422c5b (upstream PR not yet identified),
+  synthesizing `Algebra L (SeparableClosure L)` for the intermediate field `L` started to exceed
+  the instance-synthesis heartbeat budget, so the instance is supplied explicitly. The original
+  proof had no such line. -/
+  let : Algebra L (SeparableClosure L) := (separableClosure L (AlgebraicClosure L)).algebra
   let e : Field.absoluteGaloisGroup L ≃ₜ* U.toSubgroup := hU ▸
     (absoluteGaloisGroupRestrictEquiv L).trans (absoluteGaloisGroupEquivFixingSubgroup K L L.val)
   have : Finite (continuousZModDual p (Field.absoluteGaloisGroup L)) := Finite.of_equiv _

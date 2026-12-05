@@ -31,11 +31,15 @@ Reindexing rows and columns along an equivalence `e : m ≃ n` is an isomorphism
 groups `GL m A ≃ₜ* GL n A` (`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`), the continuous
 version of `Matrix.GeneralLinearGroup.reindex`: it is `Units.map` of the reindexing of matrices,
 which is continuous, and so is its inverse. Hence reindexing along `Equiv.reindexGL` carries
-closed subgroups to closed subgroups.
+closed subgroups to closed subgroups. Likewise transpose is an isomorphism of topological groups
+`GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` (`Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`), the continuous
+version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
 
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`: `Matrix.GeneralLinearGroup.reindex` as an
+  isomorphism of topological groups.
+* `Matrix.GeneralLinearGroup.transposeContinuousMulEquiv`: transpose `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ` as an
   isomorphism of topological groups.
 
 ## Main results
@@ -141,6 +145,42 @@ theorem symm_reindexContinuousMulEquiv (e : m ≃ n) :
 theorem coe_reindexContinuousMulEquiv (e : m ≃ n) :
     ⇑(reindexContinuousMulEquiv A e) = e.reindexGL A :=
   funext fun g ↦ Units.ext <| by simp
+
+section Transpose
+
+variable (n)
+
+/-- Transposing an invertible matrix is continuous for the units topology: its matrix is `gᵀ` and
+its inverse matrix is `(g⁻¹)ᵀ`. -/
+theorem continuous_unop_transposeMulEquiv :
+    Continuous fun g : GL n A ↦ (transposeMulEquiv n g).unop := by
+  refine Units.continuous_iff.2 ⟨Units.continuous_val.matrix_transpose, ?_⟩
+  simp only [← MulOpposite.unop_inv, ← map_inv, coe_unop_transposeMulEquiv]
+  exact Units.continuous_coe_inv.matrix_transpose
+
+/-- **Transpose as an isomorphism of topological groups** `GL n A ≃ₜ* (GL n A)ᵐᵒᵖ`, for the
+units topology: the continuous version of `Matrix.GeneralLinearGroup.transposeMulEquiv`. Since
+`(g h)ᵀ = hᵀ gᵀ`, transpose is an anti-automorphism of `GL n A`, hence an isomorphism onto the
+opposite group. -/
+def transposeContinuousMulEquiv : GL n A ≃ₜ* (GL n A)ᵐᵒᵖ where
+  toMulEquiv := transposeMulEquiv n
+  continuous_toFun := MulOpposite.continuous_op.comp (continuous_unop_transposeMulEquiv n)
+  continuous_invFun := (continuous_unop_transposeMulEquiv n).comp MulOpposite.continuous_unop
+
+/-- As a map, `transposeContinuousMulEquiv n` is `Matrix.GeneralLinearGroup.transposeMulEquiv n`. -/
+@[simp]
+theorem transposeContinuousMulEquiv_apply (g : GL n A) :
+    transposeContinuousMulEquiv n g = transposeMulEquiv n g := by
+  rfl
+
+/-- The inverse of `transposeContinuousMulEquiv n` is the inverse of
+`Matrix.GeneralLinearGroup.transposeMulEquiv n`, transpose again. -/
+@[simp]
+theorem transposeContinuousMulEquiv_symm_apply (g : (GL n A)ᵐᵒᵖ) :
+    (transposeContinuousMulEquiv n).symm g = (transposeMulEquiv n).symm g := by
+  rfl
+
+end Transpose
 
 end Matrix.GeneralLinearGroup
 

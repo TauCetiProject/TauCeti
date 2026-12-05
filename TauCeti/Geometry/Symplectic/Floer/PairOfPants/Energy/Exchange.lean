@@ -96,8 +96,12 @@ Hamiltonian terms at the asymptotic orbits is at least `-(B₀ + B₁ + B_∞)`,
 `SmoothTwoForm`), and if the area plus these terms is at most `A`, then the energy over every part
 of `S` is at most `A + B₀ + B₁ + B_∞`
 (`IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le` in `SmoothTwoForm`).
-Once the area is expressed through the actions of capped orbits and the class of
-the solution, this becomes the lower bound on the valuation of the output monomials of the
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CappedOrbit` expresses the area
+plus the Hamiltonian terms through the capped actions of the asymptotic orbits, which bounds the
+action of the capped output by the capped actions of the inputs plus `B₀ + B₁ + B_∞`
+(`IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_exchangePerturbation`
+in `SmoothTwoForm`). Once the caps are expressed through their classes and the class of the
+solution, this becomes the lower bound on the valuation of the output monomials of the
 commutativity homotopy on a closed symplectic manifold.
 
 The member `c` of the family is the pullback of the pair-of-pants datum `K_0` along the
@@ -360,15 +364,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation
   have hxv (q : Puncture) (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c)
       (Complex.equivRealProdCLM (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))
       atTop (𝓝 (x q t)) := by
-    rcases eq_or_ne q inf with rfl | hq
-    · refine (hxinf t).congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with R hR
-      simp only [endSign_inf, neg_one_mul, comp_apply, exchangeMap_cylindricalEndLift_inf c hR]
-    · have hsign : q.endSign = 1 := by
-        cases q <;> simp_all
-      refine (hx q hq t).congr' ?_
-      filter_upwards [eventually_ge_atTop 0] with R hR
-      simp only [hsign, one_mul, comp_apply, exchangeMap_cylindricalEndLift c hq hR]
+    simpa only [endChart_mk] using tendsto_comp_exchangeMap_endChart hx hxinf q t
   rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
     integral_area_image_exchangeMap ω hc₀ hc₁ hu hs subset_rfl,
     ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]

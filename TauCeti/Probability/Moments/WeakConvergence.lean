@@ -325,10 +325,10 @@ theorem tendstoInDistribution_of_tendsto_integral_pow {ι : Type*} {l : Filter �
     TendstoInDistribution X l Z P P' := by
   refine ⟨hX, hZ, ProbabilityMeasure.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     hdet (fun n ↦ (hint n).mono fun i hi ↦ ?_) fun n ↦ ?_⟩
-  · simpa only [ProbabilityMeasure.coe_mk] using
+  · simpa only [Measure.coe_toProbabilityMeasure] using
       (integrable_map_measure (g := fun x : ℝ ↦ x ^ (2 * n)) (by fun_prop) (hX i)).2 hi
-  · simpa only [ProbabilityMeasure.coe_mk, integral_map (hX _) (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _), integral_map hZ (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _)] using h n
+  · simpa only [Measure.coe_toProbabilityMeasure, integral_map (hX _)
+      (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _),
+      integral_map hZ (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _)] using h n
 
 end MeasureTheory

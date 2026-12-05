@@ -323,6 +323,27 @@ theorem cohomologyAction_mk (hM : IsDGRightModule h ℳ dM) (z : h.cycles) (x : 
     (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal z)).unop x = op z • x :=
   (rfl)
 
+/-- The class of a cycle `w` of `ℳ`, acted on by the class of a cycle `z` of `A`, is the class of
+`w · z`. -/
+theorem cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) (z : h.cycles)
+    (w : hM.cycles) :
+    (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal z)).unop
+        (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (op z • w) := by
+  rw [cohomologyAction_mk, ← Submodule.Quotient.mk_smul]
+
+/-- A sum of classes of cycles `w i` of `ℳ`, each acted on by the class of a cycle `a i` of `A`, is
+the class of the sum of the `w i · a i`. -/
+theorem sum_cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) {κ : Type*}
+    (s : Finset κ) (a : κ → A) (ha : ∀ i, a i ∈ h.cycles) (w : κ → M) (hw : ∀ i, w i ∈ hM.cycles) :
+    ∑ i ∈ s, (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal ⟨a i, ha i⟩)).unop
+        (Submodule.Quotient.mk ⟨w i, hw i⟩) =
+      Submodule.Quotient.mk ⟨∑ i ∈ s, op (a i) • w i,
+        Submodule.sum_mem _ fun i _ ↦ hM.cycles.smul_mem (op ⟨a i, ha i⟩) (hw i)⟩ := by
+  simp only [cohomologyAction_mk_quotientMk]
+  simp only [← Submodule.mkQ_apply, ← map_sum]
+  exact congrArg _ (Subtype.ext (by simp [IsDGAlgebra.cycles_op_smul_def]))
+
 end Action
 
 section CohomologyGrading

@@ -21,7 +21,8 @@ the pointwise homotopy invariance `TauCeti.UnitizationKZero.map_eq_of_continuous
 * a homotopy equivalence of C⋆-algebras (`TauCeti.StarHomotopyEquiv`) induces isomorphisms
   `K₀(A) ≃+ K₀(B)` and `K₁(A) ≃* K₁(B)`;
 * a contractible C⋆-algebra (`TauCeti.IsContractibleCStarAlgebra`) has `K₀ = 0` and `K₁ = 0`, and
-  every star homomorphism homotopic to `0` induces the zero map.
+  every star homomorphism homotopic to `0`, in particular every star homomorphism factoring
+  through a contractible C⋆-algebra, induces the zero map.
 
 The `K₀` statements only need `A` to be a complex star algebra, not a C⋆-algebra.
 -/
@@ -95,6 +96,11 @@ theorem unitizationKZeroEquiv_symm_apply (e : StarHomotopyEquiv A B)
     e.unitizationKZeroEquiv.symm x = UnitizationKZero.map e.invFun x :=
   (rfl)
 
+/-- The `K₀`-map of the forward map of a homotopy equivalence is bijective. -/
+theorem unitizationKZero_map_toFun_bijective (e : StarHomotopyEquiv A B) :
+    Function.Bijective (UnitizationKZero.map e.toFun) :=
+  e.unitizationKZeroEquiv.bijective
+
 /-- A homotopy equivalence of C⋆-algebras induces an isomorphism of `K₁`-groups. -/
 noncomputable def unitizationKOneEquiv (e : StarHomotopyEquiv A B) :
     UnitizationKOne ℂ A ≃* UnitizationKOne ℂ B :=
@@ -113,6 +119,11 @@ theorem unitizationKOneEquiv_apply (e : StarHomotopyEquiv A B) (x : UnitizationK
 theorem unitizationKOneEquiv_symm_apply (e : StarHomotopyEquiv A B) (x : UnitizationKOne ℂ B) :
     e.unitizationKOneEquiv.symm x = UnitizationKOne.map e.invFun x :=
   (rfl)
+
+/-- The `K₁`-map of the forward map of a homotopy equivalence is bijective. -/
+theorem unitizationKOne_map_toFun_bijective (e : StarHomotopyEquiv A B) :
+    Function.Bijective (UnitizationKOne.map e.toFun) :=
+  e.unitizationKOneEquiv.bijective
 
 end StarHomotopyEquiv
 
@@ -133,6 +144,19 @@ theorem subsingleton_unitizationKOne (hA : IsContractibleCStarAlgebra A) :
   have h := hA.unitizationKOne_map_eq_one
   rw [UnitizationKOne.map_id] at h
   exact subsingleton_of_forall_eq 1 fun x ↦ by simpa using DFunLike.congr_fun h x
+
+/-- A star homomorphism factoring through a contractible C⋆-algebra induces zero on `K₀`. -/
+theorem unitizationKZero_map_comp_eq_zero {C D : Type*} [NonUnitalCStarAlgebra C]
+    [NonUnitalCStarAlgebra D] (hA : IsContractibleCStarAlgebra A) (φ : C →⋆ₙₐ[ℂ] A)
+    (ψ : A →⋆ₙₐ[ℂ] D) : UnitizationKZero.map (ψ.comp φ) = 0 :=
+  (hA.homotopic_comp_zero φ ψ).unitizationKZero_map_eq_zero
+
+/-- A star homomorphism factoring through a contractible C⋆-algebra induces the trivial map on
+`K₁`. -/
+theorem unitizationKOne_map_comp_eq_one {C D : Type*} [NonUnitalCStarAlgebra C]
+    [NonUnitalCStarAlgebra D] (hA : IsContractibleCStarAlgebra A) (φ : C →⋆ₙₐ[ℂ] A)
+    (ψ : A →⋆ₙₐ[ℂ] D) : UnitizationKOne.map (ψ.comp φ) = 1 :=
+  (hA.homotopic_comp_zero φ ψ).unitizationKOne_map_eq_one
 
 end IsContractibleCStarAlgebra
 

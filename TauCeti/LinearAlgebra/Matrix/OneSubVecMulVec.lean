@@ -207,16 +207,16 @@ theorem one_sub_smul_vecMulVec_mulVec (c : R) (v w x : n → α) :
 `diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)` on any predicate `P : n → Prop`. -/
 theorem det_toSquareBlockProp_diagonal_sub_smul_vecMulVec (d v w : n → R) (c : R) (P : n → Prop)
     [DecidablePred P] :
-    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P).det =
+    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toBlock P P).det =
       (∏ i : {i // P i}, d i) * (1 - c * ∑ l ∈ Finset.univ.filter P, w l * d l * v l) := by
   let J_P : Matrix {i // P i} {i // P i} R := diagonal fun i ↦ d i
   let v_P : {i // P i} → R := fun i ↦ v i
   let w_P : {i // P i} → R := fun i ↦ w i * d i
-  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P =
+  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toBlock P P =
       J_P * (1 + (-c) • vecMulVec v_P w_P) := by
     ext i j
     by_cases hij : i = j <;>
-      simp [J_P, v_P, w_P, toSquareBlockProp_eq_submatrix, vecMulVec_apply, Subtype.val_inj,
+      simp [J_P, v_P, w_P, vecMulVec_apply, Subtype.val_inj,
         hij] <;> ring
   have hdot : w_P ⬝ᵥ v_P = ∑ l ∈ Finset.univ.filter P, w l * d l * v l := by
     simp only [w_P, v_P, dotProduct,

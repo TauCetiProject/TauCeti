@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.FiberPeriod
+public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.PeriodCharacter
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.TorusClassCover
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
@@ -66,7 +66,39 @@ recapping law
 `A(g +ᵥ e) = A(e) - I_ω(g)`,
 
 that is, it is an equivariant potential for the Novikov valuation `ν = -I_ω` of the period group.
-That every point of a fibre is the point of a smooth reference cylinder is not treated here.
+That every point of a fibre is the point of a smooth reference cylinder is shown in
+`TauCeti/Geometry/Symplectic/Floer/Seamed/Smoothing.lean`
+(`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toTorusClassCover_eq`,
+`TauCeti.Floer.IsSmoothReferenceCylinder.exists_toReferenceCylinderCover_eq`).
+
+For a symplectic vector field `X_t` that need not be Hamiltonian, the Hamiltonian term gives way to
+a flux term. Let `θ_t` be a family of closed one-forms, jointly `C¹` in the time and the point, such
+as the forms `θ_(X,t) = ι_(X_t) σ`. The action of `γ` measured against `u` is then
+
+`A_X(γ, u) = ∫_u σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`
+
+(`TauCeti.cylinderFluxAction`), the integral along the path of seamed paths `u (s, ·)` of the
+closed action one-form `γ ↦ -∫₀¹ σ(∂_t γ, ·) dt + ∫₀¹ θ_t(·) dt`. At each time `t`, the glued
+torus runs backwards along `s ↦ u (s, t)` and then forwards along `s ↦ u' (s, t)`, so the line
+integral of `θ_t` along it is the one along `s ↦ u' (s, t)` minus the one along `s ↦ u (s, t)`
+(`TauCeti.pathIntegral_rectangleTrans_comp_prodMap_one_sub`).
+So the period character of the torus for the time average `θ_X = ∫₀¹ θ_t dt`, the swept integral of
+the action one-form (`TauCeti.SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom`),
+is the difference of the actions:
+
+`P_X([u'] -ᵥ [u]) = A_X(γ, u') - A_X(γ, u)`
+
+(`IsSmoothReferenceCylinder.cylinderFluxAction_sub_cylinderFluxAction_eq_periodCharacter`). The
+action with a flux term therefore descends to a function on the fibre over `γ` of the torus-class
+cover (`TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction`), which is `A_X(γ, u)`
+at the point of every smooth reference cylinder `u`, does not depend on the cylinder used to define
+it, and obeys the deck law
+
+`A_X(g +ᵥ e) = A_X(e) + P_X(g)`
+
+(`TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction_vadd`). For `θ_t = 0` the action
+with a flux term is the action `A_0(γ, u) = ∫_u σ` and the period character is `-I_ω`
+(`TauCeti.SmoothMappingTorus.periodCharacter_zero`), so the deck law is the recapping law above.
 
 ## Main definitions
 
@@ -79,6 +111,8 @@ That every point of a fibre is the point of a smooth reference cylinder is not t
 * `TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverAction`,
   `TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverAction`: the action on a fibre of
   each cover.
+* `TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction`: the action with a flux
+  term on a fibre of the torus-class cover.
 
 ## Main results
 
@@ -92,6 +126,12 @@ That every point of a fibre is the point of a smooth reference cylinder is not t
 * `TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverAction_vadd`,
   `TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverAction_vadd`: the recapping law of
   the action on a fibre.
+* `TauCeti.Floer.IsSmoothReferenceCylinder.periodCharacter_seamedTorusClassHom`,
+  `IsSmoothReferenceCylinder.cylinderFluxAction_sub_cylinderFluxAction_eq_periodCharacter`: the
+  period character of the loop bounded by two reference cylinders is the difference of their
+  actions with a flux term.
+* `TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction_vadd`: the deck law of the
+  action with a flux term on a fibre.
 
 ## References
 
@@ -162,25 +202,17 @@ private theorem continuous_uncurry (hu : IsSmoothReferenceCylinder I ψ γ γ₀
     Continuous fun p : unitInterval × unitInterval ↦ u (p.1, p.2) :=
   hu.contMDiff.continuous.comp (by fun_prop)
 
-/-- The seamed path `u (s, ·)` of a reference cylinder. -/
-private def slice (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s : unitInterval) : SeamedPath ψ :=
-  ⟨⟨fun t ↦ u (s, t), hu.continuous_uncurry.comp (continuous_const.prodMk continuous_id)⟩,
-    hu.seam s⟩
-
 /-- **The path of seamed paths of a reference cylinder**: the seamed paths `u (s, ·)`, for
 `s ∈ [0, 1]`, form a path from `γ` to `γ₀` in the space of `ψ`-seamed paths. -/
-def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ where
-  toFun := hu.slice
-  continuous_toFun :=
-    (ContinuousMap.continuous_of_continuous_uncurry _ hu.continuous_uncurry).subtype_mk _
-  source' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_zero t
-  target' := Subtype.ext <| ContinuousMap.ext fun t ↦ hu.apply_one t
+def seamedPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : Path γ γ₀ :=
+  SeamedPath.ofContinuousFamily (fun p ↦ u (p.1, p.2)) hu.continuous_uncurry (fun s ↦ hu.seam s)
+    hu.apply_zero hu.apply_one
 
 /-- At time `s`, the path of seamed paths of a reference cylinder is `u (s, ·)`. -/
 @[simp]
 theorem seamedPath_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (s t : unitInterval) :
     (hu.seamedPath s).val t = u (s, t) :=
-  (rfl)
+  SeamedPath.ofContinuousFamily_apply _ _ _ _ _ s t
 
 /-- The initial path of a reference cylinder lies in the path component of the final one. -/
 theorem mem_pathComponent (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) : γ ∈ pathComponent γ₀ :=
@@ -429,6 +461,47 @@ private theorem trans_componentPath_loopParamI (hu : IsSmoothReferenceCylinder I
       exact apply_zero_eq_apply_zero hu hu' t
     · ring_nf
 
+/-- The loop of seamed paths bounded by two reference cylinders, which runs from `γ₀` backwards
+through `u` to `γ` and forwards through `u'` back to `γ₀`, reparametrized by `loopParamI` so that
+it is traced by the glued map. -/
+private def glueLoop (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') : Ω^ (Fin 1) (SeamedPath ψ) γ₀ :=
+  GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl ((genLoopEquivOfUnique (Fin 1)).symm
+    ((hu.componentPath.trans hu'.componentPath.symm).reparam loopParamI continuous_loopParamI
+      loopParamI_zero loopParamI_one))
+
+/-- At time `s`, the loop bounded by two reference cylinders is the glued map at time `s`. -/
+private theorem glueLoop_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') (s t : unitInterval) :
+    ((glueLoop hu hu' fun _ ↦ s : SeamedPath ψ)).val t = glueTorus u u' (s, t) := by
+  rw [glueLoop, GenLoop.map_apply, ContinuousMap.coe_mk, GenLoop.genLoopEquivOfUnique_symm_apply,
+    Path.coe_reparam, Function.comp_apply]
+  exact trans_componentPath_loopParamI hu hu' s t
+
+/-- The torus class of the loop bounded by two reference cylinders is the torus class of its
+reparametrization traced by the glued map. -/
+private theorem seamedTorusClassHom_eq_torusClassHom_glueLoop
+    (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) (hu' : IsSmoothReferenceCylinder I ψ γ γ₀ u') :
+    seamedTorusClassHom γ₀ (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm
+      (FundamentalGroup.fromPath
+        (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm))))) =
+      SeamedPath.torusClassHom ψ γ₀ (Additive.ofMul ⟦glueLoop hu hu'⟧) := by
+  set L := hu.componentPath.trans hu'.componentPath.symm
+  have hL : Path.Homotopic.Quotient.mk L = Path.Homotopic.Quotient.mk
+      (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one) :=
+    Path.Homotopic.Quotient.eq.2 ⟨Path.Homotopy.reparam _ _ _ _ _⟩
+  have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
+      C(pathComponent γ₀, SeamedPath ψ)) rfl
+        (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
+          (Path.Homotopic.Quotient.mk
+            (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one)))) =
+      (⟦glueLoop hu hu'⟧ : HomotopyGroup (Fin 1) (SeamedPath ψ) γ₀) := by
+    -- After the rewrites both sides are the same class, the left one presented through the
+    -- quotient of `GenLoop.Homotopic.setoid` and the right one through `HomotopyGroup`.
+    rw [HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk, HomotopyGroup.map_mk]
+    rfl
+  rw [hL, seamedTorusClassHom_apply, toMul_ofMul, hmap]
+
 /-- Two reference cylinders from `γ` give the same Hamiltonian term of the action. -/
 private theorem cylinderAction_sub_cylinderAction_eq_rectangleIntegral_sub
     (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
@@ -483,31 +556,11 @@ theorem areaTransgression_seamedTorusClassHom
       (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
         (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))))) =
       rectangleIntegral σ.val u (0, 0) (1, 1) - rectangleIntegral σ.val u' (0, 0) (1, 1) := by
-  -- Reparametrize the loop so that it is traced by the smooth glued map.
-  set L := hu.componentPath.trans hu'.componentPath.symm
-  have hL : Path.Homotopic.Quotient.mk L = Path.Homotopic.Quotient.mk
-      (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one) :=
-    Path.Homotopic.Quotient.eq.2 ⟨Path.Homotopy.reparam _ _ _ _ _⟩
-  have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
-      C(pathComponent γ₀, SeamedPath φ.toHomeomorph.symm)) rfl
-        (HomotopyGroup.pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath
-          (Path.Homotopic.Quotient.mk
-            (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one)))) =
-      (⟦GenLoop.map ⟨Subtype.val, continuous_subtypeVal⟩ rfl ((genLoopEquivOfUnique (Fin 1)).symm
-        (L.reparam loopParamI continuous_loopParamI loopParamI_zero loopParamI_one))⟧ :
-          HomotopyGroup (Fin 1) (SeamedPath φ.toHomeomorph.symm) γ₀) := by
-    -- After the rewrites both sides are the same class, the left one presented through the
-    -- quotient of `GenLoop.Homotopic.setoid` and the right one through `HomotopyGroup`.
-    rw [HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk, HomotopyGroup.map_mk]
-    rfl
-  rw [hL, seamedTorusClassHom_apply, toMul_ofMul, hmap,
+  rw [seamedTorusClassHom_eq_torusClassHom_glueLoop,
     SmoothMappingTorus.areaTransgression_torusClassHom hσ hσc (contMDiff_glueTorus hu hu')
       (fun s t ↦ by rw [glueTorus_apply_add_one hu hu', Diffeomorph.coe_toHomeomorph_symm])
-      (fun s t ↦ by simp only [glueTorus, Int.fract_add_one]) _ fun s t ↦ ?_,
+      (fun s t ↦ by simp only [glueTorus, Int.fract_add_one]) _ (glueLoop_apply hu hu'),
     rectangleIntegral_glueTorus hu hu', neg_sub]
-  rw [GenLoop.map_apply, ContinuousMap.coe_mk, GenLoop.genLoopEquivOfUnique_symm_apply,
-    Path.coe_reparam, Function.comp_apply]
-  exact trans_componentPath_loopParamI hu hu' s t
 
 section Fiber
 
@@ -682,6 +735,190 @@ theorem referenceCylinderCoverAction_eq_referenceCylinderCoverAction
   linarith
 
 end Fiber
+
+/-! ### The action with a flux term -/
+
+section Flux
+
+variable {θ : ℝ → RoughForm I M ℝ 1}
+
+omit [FiniteDimensional ℝ E] [T2Space M] [LocallyCompactSpace M] [SigmaCompactSpace M] in
+/-- The line integral of a continuous one-form across the map glued from two reference cylinders,
+along the curve `s ↦ glueTorus u u' (s, t)`, is the line integral along `s ↦ u' (s, t)` minus the
+line integral along `s ↦ u (s, t)`. -/
+private theorem pathIntegral_glueTorus
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') {α : RoughForm I M ℝ 1}
+    (hα : IsSmoothForm I 0 α) (t : ℝ) :
+    pathIntegral α (fun s ↦ glueTorus u u' (s, t)) 0 1 =
+      pathIntegral α (fun s ↦ u' (s, t)) 0 1 - pathIntegral α (fun s ↦ u (s, t)) 0 1 := by
+  have hR : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u') :=
+    (contMDiff_rectangleTrans_glue hu hu').of_le (by simp)
+  -- On `(0, 1)` the glued map is the concatenation reparametrized by the collared smooth
+  -- transition, which runs from `0` to `1`.
+  rw [pathIntegral_congr_of_eqOn_uIoo (γ' := (fun s ↦ rectangleTrans
+      (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)) ∘ collaredSmoothTransition) fun s hs ↦ by
+        rw [uIoo_of_le zero_le_one] at hs
+        exact glueTorus_eq hu hu' (Ioo_subset_Icc_self hs) t,
+    pathIntegral_comp_of_contDiff
+      (γ := fun s ↦ rectangleTrans (u ∘ Prod.map (fun s ↦ 1 - s) id) u' (s, t)) hα
+      (hR.comp (contDiff_id.prodMk contDiff_const).contMDiff)
+      (contDiff_collaredSmoothTransition (by simp)) 0 1,
+    collaredSmoothTransition_eq_zero_of_le (by norm_num),
+    collaredSmoothTransition_eq_one_of_ge (by norm_num)]
+  exact pathIntegral_rectangleTrans_comp_prodMap_one_sub hα (hu.contMDiff.of_le (by simp))
+    (hu'.contMDiff.of_le (by simp)) (apply_zero_eq_apply_zero hu hu') t
+
+/-- **The period character of the loop bounded by two reference cylinders is the difference of
+their actions with a flux term.** Let `θ_t` be a family of closed one-forms, jointly `C¹` in the
+time `t ∈ [0, 1]` and the point, such as the forms `θ_(X,t) = ι_(X_t) σ` of a smooth time-dependent
+symplectic vector field, and `θ_X = ∫₀¹ θ_t dt` its time average. For a closed two-form `σ`
+preserved by `φ`, the loop of `φ⁻¹`-seamed paths that runs from `γ₀` backwards through `u` to `γ`
+and forwards through `u'` back to `γ₀` sweeps out a torus in the mapping torus whose period
+character for `θ_X` is `A_X(γ, u') - A_X(γ, u)`, for the actions
+`A_X(γ, u) = ∫_u σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt` (`TauCeti.cylinderFluxAction`). -/
+theorem periodCharacter_seamedTorusClassHom [I.Boundaryless]
+    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (θ q.1 q.2)) (t, x))
+    (hθc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (θ t) = 0)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θ)
+        (seamedTorusClassHom γ₀ (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm
+          (FundamentalGroup.fromPath
+            (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)))))) =
+      cylinderFluxAction σ.val θ u' - cylinderFluxAction σ.val θ u := by
+  have hθ₀ (x : M) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) := (hθ x t ht).of_le zero_le_one
+  have hθ₀' (x : M) (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :=
+    hθ₀ x t (by rwa [uIcc_of_le zero_le_one] at ht)
+  have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.contMDiff.of_le (by simp)
+  have hu'₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u' := hu'.contMDiff.of_le (by simp)
+  rw [seamedTorusClassHom_eq_torusClassHom_glueLoop,
+    SmoothMappingTorus.periodCharacter_parametricIntegral_torusClassHom hσ hσc
+      (contMDiff_glueTorus hu hu')
+      (fun s t ↦ by rw [glueTorus_apply_add_one hu hu', Diffeomorph.coe_toHomeomorph_symm])
+      (fun s t ↦ by simp only [glueTorus, Int.fract_add_one]) _ (glueLoop_apply hu hu') hθ hθc,
+    rectangleIntegral_glueTorus hu hu']
+  simp only [← pathIntegral_def]
+  -- Along each curve `s ↦ glueTorus u u' (s, t)` the flux term is that of `u'` minus that of `u`.
+  rw [intervalIntegral.integral_congr (g := fun t ↦ pathIntegral (θ t) (fun s ↦ u' (s, t)) 0 1 -
+      pathIntegral (θ t) (fun s ↦ u (s, t)) 0 1) fun t ht ↦ by
+        rw [uIcc_of_le zero_le_one] at ht
+        exact pathIntegral_glueTorus hu hu' (isSmoothForm_of_contMDiffAt_family fun x ↦
+          hθ₀ x t ht) t,
+    intervalIntegral.integral_sub (intervalIntegrable_pathIntegral_family hθ₀' hu'₁ 0 1)
+      (intervalIntegrable_pathIntegral_family hθ₀' hu₁ 0 1), cylinderFluxAction_def,
+    cylinderFluxAction_def]
+  ring
+
+section Fiber
+
+variable [LocallyPathConnectedSpace (pathComponent γ₀)]
+  [SemilocallySimplyConnectedSpace (pathComponent γ₀)]
+
+/-- **The recapping law of the action with a flux term on the torus-class cover.** The actions
+`A_X(γ, u) = ∫_u σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt` of two reference cylinders from `γ` to `γ₀`
+differ by the period character, for the time average `θ_X = ∫₀¹ θ_t dt`, of the difference of their
+points on the torus-class cover. -/
+theorem cylinderFluxAction_sub_cylinderFluxAction_eq_periodCharacter [I.Boundaryless]
+    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (θ q.1 q.2)) (t, x))
+    (hθc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (θ t) = 0)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    cylinderFluxAction σ.val θ u' - cylinderFluxAction σ.val θ u =
+      SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θ)
+        (hu'.toTorusClassCover -ᵥ hu.toTorusClassCover : seamedTorusClassGroup γ₀) := by
+  rw [toTorusClassCover_vsub_toTorusClassCover, coe_seamedTorusClass,
+    periodCharacter_seamedTorusClassHom hσ hσc hθ hθc]
+
+/-- **The action with a flux term on a fibre of the torus-class cover.** Given one smooth reference
+cylinder `u` from `γ` to `γ₀`, the action of a point `e` of the fibre over `γ` is
+`A_X(γ, u) = ∫_u σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt` plus the period character, for the time
+average `θ_X = ∫₀¹ θ_t dt`, of the class by which `e` differs from the point of `u`. For a family of
+closed one-forms jointly `C¹` in the time and the point, it is `A_X(γ, u')` at the point of every
+smooth reference cylinder `u'`
+(`TauCeti.Floer.IsSmoothReferenceCylinder.torusClassCoverFluxAction_toTorusClassCover`), and it
+does not depend on `u`
+(`IsSmoothReferenceCylinder.torusClassCoverFluxAction_eq_torusClassCoverFluxAction`). -/
+def torusClassCoverFluxAction (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (θ : ℝ → RoughForm I M ℝ 1) (e : torusClassCoverProj γ₀ ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
+    ℝ :=
+  cylinderFluxAction σ.val θ u + SmoothMappingTorus.periodCharacter hσ hσc
+    (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θ)
+    (e -ᵥ hu.toTorusClassCover : seamedTorusClassGroup γ₀)
+
+/-- The defining formula of the action with a flux term on a fibre of the torus-class cover. -/
+theorem torusClassCoverFluxAction_def
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) (θ : ℝ → RoughForm I M ℝ 1)
+    (e : torusClassCoverProj γ₀ ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.torusClassCoverFluxAction hσ hσc θ e = cylinderFluxAction σ.val θ u +
+      SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θ)
+        (e -ᵥ hu.toTorusClassCover : seamedTorusClassGroup γ₀) :=
+  (rfl)
+
+/-- The action with a flux term on a fibre of the torus-class cover is the action of the reference
+cylinder at its point. -/
+@[simp]
+theorem torusClassCoverFluxAction_toTorusClassCover [I.Boundaryless]
+    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (θ q.1 q.2)) (t, x))
+    (hθc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (θ t) = 0)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.torusClassCoverFluxAction hσ hσc θ hu'.toTorusClassCover =
+      cylinderFluxAction σ.val θ u' := by
+  have h := cylinderFluxAction_sub_cylinderFluxAction_eq_periodCharacter hσ hσc hθ hθc hu hu'
+  rw [torusClassCoverFluxAction_def]
+  linarith
+
+/-- **The deck law of the action with a flux term on a fibre of the torus-class cover**: translating
+a point by a class `g` of the deck group raises its action by the period character of `g` for the
+time average `θ_X = ∫₀¹ θ_t dt`. -/
+theorem torusClassCoverFluxAction_vadd
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) (θ : ℝ → RoughForm I M ℝ 1)
+    (g : seamedTorusClassGroup γ₀) (e : torusClassCoverProj γ₀ ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.torusClassCoverFluxAction hσ hσc θ (g +ᵥ e) =
+      hu.torusClassCoverFluxAction hσ hσc θ e + SmoothMappingTorus.periodCharacter hσ hσc
+        (RoughForm.parametricIntegral (MeasureTheory.volume.restrict (Icc 0 1)) θ) g := by
+  rw [torusClassCoverFluxAction_def, torusClassCoverFluxAction_def, vadd_vsub_assoc,
+    AddSubgroup.coe_add, map_add]
+  ring
+
+/-- The action with a flux term on a fibre of the torus-class cover does not depend on the
+reference cylinder used to define it. -/
+theorem torusClassCoverFluxAction_eq_torusClassCoverFluxAction [I.Boundaryless]
+    (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (θ q.1 q.2)) (t, x))
+    (hθc : ∀ t ∈ Icc (0 : ℝ) 1, mextDeriv (θ t) = 0)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.torusClassCoverFluxAction hσ hσc θ = hu'.torusClassCoverFluxAction hσ hσc θ := by
+  funext e
+  have h := cylinderFluxAction_sub_cylinderFluxAction_eq_periodCharacter hσ hσc hθ hθc hu hu'
+  rw [torusClassCoverFluxAction_def, torusClassCoverFluxAction_def,
+    ← vsub_add_vsub_cancel e hu'.toTorusClassCover hu.toTorusClassCover, AddSubgroup.coe_add,
+    map_add]
+  linarith
+
+end Fiber
+
+end Flux
 
 end Area
 

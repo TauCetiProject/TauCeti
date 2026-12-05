@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.ParameterDerivative
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev
+import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.ZeroCentred
 import TauCeti.Analysis.PDE.Vortex.ParameterDerivative.ZeroCentred
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -34,10 +35,13 @@ through order `k`. For `|c| < 1/2` this file proves
   `exists_forall_norm_exp_mul_softMinDist_smul_fderiv_fun_fderiv_orthogonalRightInverse_le`);
 * `‖exp(c Φ_D) π'' e‖_(H^(k+1)) ≤ K (M₂ + Mv Mw) ‖exp(c Φ_D) e‖₂`
   (`TauCeti.Vortex.`
-  `exists_forall_norm_exp_mul_softMinDist_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`),
+  `exists_forall_norm_exp_mul_softMinDist_smul_fderiv_fun_fderiv_orthogonalKerProjection_le`);
+* for the second derivative `(Q†)''` of the adjoints `Q†` of `Q`, read as operators on
+  `L²(ℂ; ℝ⁴)`, `‖exp(c Φ_D) (Q†)'' g‖_(H^(k+1)) ≤ K (M₂ + Mv Mw) ‖exp(c Φ_D) g‖_(H^k)`
+  (`TauCeti.Vortex.`
+  `exists_forall_norm_exp_mul_softMinDist_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`)
 
-with `K` depending only on the degree `m`, on `B`, `c` and `k`, and, for the second derivative
-`(Q†)''` of the adjoints `Q†` of `Q`, read as operators on `L²(ℂ; ℝ⁴)`,
+with `K` depending only on the degree `m`, on `B`, `c` and `k`, and
 
 * `‖exp(c d_D) (Q†)'' g‖₂ ≤ K (‖a''‖∞ + ‖Da(p₀) v‖∞ ‖Da(p₀) w‖∞) ‖exp(c d_D) g‖₂`
   (`TauCeti.Vortex.`
@@ -65,8 +69,14 @@ concludes through the step shared with the window estimates
 (`TauCeti.Vortex.exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_add_add`).
 
 **The adjoint.** `(Q†)''` is the adjoint of `ι ∘ Q''`, where `ι` takes a field to its values
-(`TauCeti.Vortex.inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply`), so its estimate
-at the rate `c` follows by duality from the zero-centred estimate for `Q''` at the rate `-c`.
+(`TauCeti.Vortex.inner_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_apply`), so its weighted
+`L²` estimate at the rate `c` follows by duality from the zero-centred estimate for `Q''` at the
+rate `-c`. Its Sobolev estimate expresses `(Q†)''` through `Q`, `Q†`, the first derivatives
+`π'_u` and `(Q†)'_u` and the projection `y₀` of `g` onto the values of the kernel, and needs only
+weighted Sobolev estimates for these, for any weight
+(`TauCeti.Vortex.exists_norm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`).
+The zero-centred estimates for them, uniform over the moduli space, give it with the weight
+`exp(c Φ_D)`.
 
 ## References
 
@@ -311,5 +321,78 @@ theorem
   exact ⟨K, fun x D hx hbound hsol hframe hD X _ _ a p₀ hax ha v w g ↦
     eLpNorm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le hx hsol hframe hax ha
       v w (by fun_prop) (hK x D hx hbound hsol hframe hD hax ha v w) g⟩
+
+/-- **The weighted Sobolev estimate centred on the zeros for the second parameter derivative of
+the adjoints of the orthogonal right inverses, uniformly over the moduli space.** For every degree
+`m`, bound `B`, rate `|c| < 1/2` and order `k` there is a constant `K` with the following property.
+Let `x` be a smooth plane vortex with the degree-`m` end framing and zero divisor `D` whose
+coordinates have bounded derivatives of every order, bounded by `B` through order `k`, and let
+`Φ_D = softMinDist 1 D.toFinset`. Let `a` be a family of `L∞` coefficients, `C²` at `p₀`, with
+`a p₀` the class of `x`, and let `Q p` be the right inverse of the realization `L_(a p)` with
+values `L²`-orthogonal to its kernel, read as an operator on `L²(ℂ; ℝ⁴)` through the values of the
+fields. Write `(Q†)''` for the derivative at `p₀` along `w` of `p ↦ D(Q†)(p) v` and `a''` for that
+of `p ↦ Da(p) v`. Suppose `Da(p₀) v`, `Da(p₀) w` and `a''` are the classes of smooth fields whose
+coordinates have derivatives bounded through order `k` by `Mv`, `Mw` and `M₂`. If the coordinates
+of `exp(c Φ_D) g` are given by `G : Fin 4 → H^k(ℂ)`, then those of `exp(c Φ_D) (Q†)'' g` are given
+by some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K (M₂ + Mv Mw) ‖G‖`. That is,
+
+`‖exp(c Φ_D) (Q†)'' g‖_(H^(k+1)) ≤ K (M₂ + Mv Mw) ‖exp(c Φ_D) g‖_(H^k)`,
+
+with `K` depending only on `m`, `B`, `c` and `k`, not on the position of the zeros. Over a window
+of divisors with the weight centred at the origin this is
+`exists_forall_norm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le`. -/
+theorem
+    exists_forall_norm_exp_mul_softMinDist_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le
+    (m : ℕ) (B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+        {a : X → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} {p₀ : X}, a p₀ =ᵐ[μ⊤] x →
+        ContDiffAt ℝ 2 a p₀ → ∀ (v w : X) (βv βw β₂ : ℂ → EuclideanSpace ℝ (Fin 4))
+        (Mv Mw M₂ : ℝ), fderiv ℝ a p₀ v =ᵐ[μ⊤] βv → fderiv ℝ a p₀ w =ᵐ[μ⊤] βw →
+        fderiv ℝ (fun p ↦ fderiv ℝ a p v) p₀ w =ᵐ[μ⊤] β₂ →
+        ContDiff ℝ ∞ βv → ContDiff ℝ ∞ βw → ContDiff ℝ ∞ β₂ →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βv z i) z‖ ≤ Mv) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ βw z i) z‖ ≤ Mw) →
+        (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β₂ z i) z‖ ≤ M₂) →
+        ∀ (g : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (G : Fin 4 → H^{(k : ℝ)}(ℂ)),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (G i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • g z) i : ℂ)) →
+        ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+          (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+            fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) •
+              fderiv ℝ (fun p ↦ fderiv ℝ (fun p ↦ ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+                orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator (a p)))) p v g)
+                  p₀ w z) i : ℂ)) ∧
+          ‖u‖ ≤ K * (M₂ + Mv * Mw) * ‖G‖ := by
+  obtain ⟨KA, hKA, hKAb⟩ :=
+    exists_forall_norm_exp_mul_softMinDist_smul_adjoint_orthogonalRightInverse_le m B hc k
+  obtain ⟨K₀, hK₀, hK₀b⟩ :=
+    exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq_softMinDist m B hc k
+  obtain ⟨KQ, hKQ, hKQb⟩ :=
+    exists_forall_norm_exp_mul_softMinDist_smul_orthogonalRightInverse_le m B hc k
+  obtain ⟨Kπ, hKπ, hKπb⟩ :=
+    exists_forall_norm_exp_mul_softMinDist_smul_fderiv_orthogonalKerProjection_le m B hc k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_norm_exp_mul_softMinDist_smul_fderiv_adjoint_orthogonalRightInverse_le m B hc k
+  obtain ⟨K, hK, hKb⟩ :=
+    exists_norm_exp_mul_smul_fderiv_fun_fderiv_adjoint_orthogonalRightInverse_le k hKA hK₀ hKQ hKπ
+      hK₁
+  refine ⟨K, hK, fun x D hx hbound hxb hsol hframe hD X _ _ a p₀ hax ha v w βv βw β₂ Mv Mw M₂ hbv
+    hbw hb₂ hβv hβw hβ₂ hβvb hβwb hβ₂b ↦ ?_⟩
+  have hd : DifferentiableAt ℝ a p₀ := ha.differentiableAt (by simp)
+  -- The generic estimate at the weight `exp(c Φ_D)`, from the zero-centred estimates for `Q†`,
+  -- the projection `y₀`, `Q`, `π'_u` and `(Q†)'_u`.
+  exact hKb (φ := softMinDist 1 D.toFinset) hx hsol hframe hax ha
+    (hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax)
+    (hK₀b x D hx hbound hxb hsol hframe hD (a p₀) hax)
+    (hKQb x D hx hxb hsol hframe hD (a p₀) hax)
+    (hKπb x D hx hbound hxb hsol hframe hD hax hd)
+    (hK₁b x D hx hbound hxb hsol hframe hD hax hd) v w βv βw β₂ Mv Mw M₂ hbv hβv hβvb hbw hβw hβwb
+    hb₂ hβ₂ hβ₂b
 
 end TauCeti.Vortex

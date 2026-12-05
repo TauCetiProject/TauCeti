@@ -8,9 +8,13 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
+public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
+public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Complements on standard simplices
@@ -46,6 +50,11 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.δ_comp_δ_zero`: the faces of the `0`th face, `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`.
 * `SSet.stdSimplex.hom_ext`: maps from a simplicial set to `Δ[k]` are determined by their values
   on vertices.
+* `SSet.stdSimplex.σ_app_apply`, `SSet.stdSimplex.const_comp_σ`: the degeneracy
+  `σ i : Δ[n + 1] ⟶ Δ[n]` on the vertices of a simplex and on constant maps.
+* `SSet.stdSimplex.const_comp_δ`: the face `δ k : Δ[n] ⟶ Δ[n + 1]` on constant maps.
+* `SSet.stdSimplex.hom_ext_σ`: maps to `Δ[n + 1]` are determined by their composites with any two
+  different degeneracies.
 * `SSet.stdSimplex.edge_edge_apply_zero`, `SSet.stdSimplex.edge_edge_apply_one`: the endpoints of an
   edge of `Δ[n]` are its vertices `0` and `1`.
 * `SSet.stdSimplex.nonempty_edge_iff`: `Δ[n]` has an edge from `a` to `b` exactly when `a ≤ b`,
@@ -53,7 +62,11 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.quasicategory`: standard simplices are quasicategories.
 * `SSet.stdSimplex.isConnected`: standard simplices are connected.
 * `SSet.stdSimplex.contraction`: the homotopy from the constant map at the initial vertex of
-  `Δ[n]` to its identity.
+  `Δ[n]` to its identity, which fixes the initial vertex
+  (`SSet.stdSimplex.lift_const_zero_contraction_h`); for `n = 1` it is the minimum of the two
+  coordinates of `Δ[1] ⊗ Δ[1]`.
+* `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
+  simplices `objMk₁ 0` and `objMk₁ (Fin.last _)` of `Δ[1]` are constant.
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
@@ -70,7 +83,49 @@ open CategoryTheory Finset Opposite Simplicial MonoidalCategory CartesianMonoida
 
 universe u
 
+namespace SSet
+
+/-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
+lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
+  (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
+
+end SSet
+
 namespace SSet.stdSimplex
+
+/-- Restricting the cut simplex at `j + 1` to the initial segment through `j` is constant zero. -/
+@[simp]
+lemma minRetraction_comp_objMk₁ {n : ℕ} (j : Fin (n + 1)) :
+    SimplexCategory.minRetraction j ≫ objEquiv (objMk₁.{u} j.succ) =
+      SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
+  ext i : 3
+  simp only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
+    SimplexCategory.minRetraction_apply, objEquiv_toOrderHom_apply, SimplexCategory.const_apply]
+  rw [objMk₁_apply_eq_zero_iff, Fin.castSucc_lt_succ_iff]
+  exact min_le_right i j
+
+/-- Reversal exchanges the zero and one segments of an interval cut simplex. -/
+@[simp]
+lemma rev_map_objEquiv_objMk₁ {n : ℕ} (j : Fin (n + 2)) :
+    dsimp% SimplexCategory.rev.map (objEquiv (objMk₁.{u} j)) = objEquiv (objMk₁.{u} j.rev) := by
+  ext i : 3
+  -- Normalize the source and target ordinals before reversing their vertex functions.
+  change (objMk₁.{u} j i.rev).rev = objMk₁.{u} j.rev i
+  rw [objMk₁_apply, objMk₁_apply]
+  split_ifs <;> apply Fin.ext <;>
+    simp_all only [Fin.val_zero, Fin.val_one, Fin.val_rev, Fin.val_castSucc,
+      Fin.lt_def] <;> omega
+
+/-- Restricting the cut simplex at `j` to the final segment starting at `j` is constant one. -/
+@[simp]
+lemma maxRetraction_comp_objMk₁ {n : ℕ} (j : Fin (n + 1)) :
+    SimplexCategory.maxRetraction j ≫ objEquiv (objMk₁.{u} j.castSucc) =
+      SimplexCategory.const ⦋n⦌ ⦋1⦌ 1 := by
+  have h := congrArg (fun f ↦ SimplexCategory.rev.map f)
+    (minRetraction_comp_objMk₁.{u} j.rev)
+  simpa only [Functor.map_comp, SimplexCategory.maxRetraction_def, rev_map_objEquiv_objMk₁,
+    Fin.rev_succ, Fin.rev_rev, SimplexCategory.rev_map_const,
+    show (0 : Fin 2).rev = 1 from rfl] using h
 
 /-- A map of standard simplices `q : Δ[m] ⟶ Δ[n]` sends a simplex `x` of `Δ[m]` to the simplex
 whose `j`-th vertex is the image of the `j`-th vertex of `x` under the vertex map of `q`. -/
@@ -220,6 +275,44 @@ lemma hom_ext {X : SSet.{u}} {k : ℕ} {σ σ' : X ⟶ Δ[k]}
   rw [obj_map_apply, Quiver.Hom.unop_op, SimplexCategory.const_apply] at hσ hσ'
   exact hσ.symm.trans ((congrArg (· 0) (h _)).trans hσ')
 
+/-- The degeneracy `σ i : Δ[n + 1] ⟶ Δ[n]` acts on the vertices of a simplex by
+`Fin.predAbove i`. -/
+@[simp]
+lemma σ_app_apply {n d : ℕ} (i : Fin (n + 1)) (x : (Δ[n + 1] : SSet.{u}) _⦋d⦌) (j : Fin (d + 1)) :
+    (stdSimplex.{u}.σ i : Δ[n + 1] ⟶ Δ[n]).app _ x j = i.predAbove (x j) :=
+  (rfl)
+
+/-- The degeneracy `σ i : Δ[n + 1] ⟶ Δ[n]` sends the constant map at the vertex `e` to the constant
+map at `i.predAbove e`. -/
+@[reassoc (attr := simp high)]
+lemma const_comp_σ {X : SSet.{u}} {n : ℕ} (i : Fin (n + 1)) (e : Fin (n + 2)) :
+    (SSet.const (stdSimplex.const (n + 1) e _) : X ⟶ Δ[n + 1]) ≫ stdSimplex.σ i =
+      SSet.const (stdSimplex.const n (i.predAbove e) _) := by
+  rw [SSet.const_comp]
+  exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- The face `δ k : Δ[n] ⟶ Δ[n + 1]` sends the constant map at the vertex `e` to the constant map at
+`k.succAbove e`. -/
+@[reassoc (attr := simp high)]
+lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1)) :
+    (SSet.const (stdSimplex.const n e _) : X ⟶ Δ[n]) ≫ stdSimplex.δ k =
+      SSet.const (stdSimplex.const (n + 1) (k.succAbove e) _) := by
+  rw [SSet.const_comp]
+  exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
+`Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/
+lemma hom_ext_σ {X : SSet.{u}} {n : ℕ} {f g : X ⟶ Δ[n + 1]} {i j : Fin (n + 1)} (hij : i ≠ j)
+    (hi : f ≫ stdSimplex.σ i = g ≫ stdSimplex.σ i)
+    (hj : f ≫ stdSimplex.σ j = g ≫ stdSimplex.σ j) : f = g := by
+  refine hom_ext fun y ↦ stdSimplex.ext _ _ fun k ↦ ?_
+  have hi' := congrArg (fun s : (Δ[n] : SSet.{u}) _⦋0⦌ ↦ s k)
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hi _) y)
+  have hj' := congrArg (fun s : (Δ[n] : SSet.{u}) _⦋0⦌ ↦ s k)
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hj _) y)
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, σ_app_apply] at hi' hj'
+  exact Fin.eq_of_predAbove_eq hij hi' hj'
+
 /-- The vertex `0` of an edge of `Δ[n]` from `y` to `x` is the vertex `y`, the face `δ 1` of the
 edge. -/
 @[simp]
@@ -303,6 +396,34 @@ lemma contraction_h_app_apply {n d : ℕ}
     dsimp% (contraction n).h.app _ p k =
       if p.2 k = 0 then 0 else p.1 k :=
   (rfl)
+
+/-- The contraction of `Δ[n]` onto its initial vertex fixes that vertex. -/
+@[reassoc]
+lemma lift_const_zero_contraction_h {Z : SSet.{u}} (n : ℕ) (f : Z ⟶ Δ[1]) :
+    lift (SSet.const (obj₀Equiv.symm 0)) f ≫ (contraction n).h =
+      SSet.const (obj₀Equiv.symm 0) := by
+  ext ⟨⟨m⟩⟩ z i
+  -- Evaluate the pairing, keeping the contraction behind its component API.
+  refine congrArg Fin.val ((contraction_h_app_apply
+    (((SSet.const (obj₀Equiv.symm (0)) : Z ⟶ Δ[n]).app _ z), f.app _ z) i).trans ?_)
+  have hc : (SSet.const (obj₀Equiv.symm (0)) : Z ⟶ Δ[n]).app _ z i = 0 :=
+    const_app_apply _ z i
+  simp only [hc, ite_self]
+  exact hc.symm
+
+/-- The `m`-simplex of `Δ[1]` taking `0` times the value `0` is constant at `1`. -/
+@[simp]
+lemma objEquiv_objMk₁_zero (m : ℕ) :
+    dsimp% objEquiv (objMk₁.{u} (0 : Fin (m + 2))) = SimplexCategory.const ⦋m⦌ ⦋1⦌ 1 := by
+  ext i : 3
+  exact (objMk₁_apply_eq_one_iff.{u} (0 : Fin (m + 2)) i).2 (Fin.zero_le _)
+
+/-- The `m`-simplex of `Δ[1]` taking `m + 1` times the value `0` is constant at `0`. -/
+@[simp]
+lemma objEquiv_objMk₁_last (m : ℕ) :
+    dsimp% objEquiv (objMk₁.{u} (Fin.last (m + 1))) = SimplexCategory.const ⦋m⦌ ⦋1⦌ 0 := by
+  ext i : 3
+  exact (objMk₁_apply_eq_zero_iff.{u} (Fin.last (m + 1)) i).2 (Fin.castSucc_lt_last i)
 
 /-- The standard simplex functor `SimplexCategory ⥤ SSet` is dense. -/
 instance isDense : stdSimplex.{u}.IsDense := inferInstanceAs uliftYoneda.{u}.IsDense

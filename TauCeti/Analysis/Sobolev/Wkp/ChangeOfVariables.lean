@@ -288,7 +288,7 @@ theorem affineIsometryEquiv_comp_comp {F : Type*} [NormedAddCommGroup F] [InnerP
       ext y
       simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_comp,
         ContinuousLinearMap.coe_coe, Function.comp_apply, LinearIsometryEquiv.toLinearEquiv_symm,
-        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_coe,
+        LinearIsometryEquiv.toLinearEquiv_trans, LinearEquiv.symm_symm, LinearEquiv.coe_toLinearMap,
         LinearIsometryEquiv.coe_symm_toLinearEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearEquiv.trans_apply, LinearIsometryEquiv.symm_apply_apply, hA, hB, w]
     have hw : |LinearMap.det (w.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
@@ -333,6 +333,17 @@ theorem exists_of_isCompact_closure {n : WithTop ℕ∞} {Ω : Set E}
       norm_iteratedFDeriv_le := fun i _ hik x hx ↦ hL i hik x (subset_closure hx)
       pos := hc
       le_abs_det := fun x hx ↦ hcdet x (subset_closure hx) }⟩
+
+/-- A homeomorphism of class `Cⁿ` with differentiable inverse is a change of variables
+of every order `k ≤ n` on any patch with compact closure, provided `1 ≤ n`. -/
+theorem exists_of_contDiff_homeomorph {e : E ≃ₜ E} {n : WithTop ℕ∞}
+    (he : ContDiff ℝ n e) (he' : Differentiable ℝ e.symm) (hk : k ≤ n) (hn : 1 ≤ n)
+    (hUc : IsCompact (closure (U : Set E))) (hUV : MapsTo e U V) :
+    ∃ L c, IsChangeOfVariables k U V e L c :=
+  exists_of_isCompact_closure isOpen_univ he.contDiffOn hk hn e.injective.injOn
+    (fun _ _ ↦ e.symm.toEquiv.det_fderiv_symm_ne_zero he'.differentiableAt
+      (he.differentiable (ne_of_gt (zero_lt_one.trans_le hn))).differentiableAt)
+    hUc (subset_univ _) hUV
 
 /-- The identity map is a change of variables of every order from `U` to itself, with constants
 `1` and `1`. -/
@@ -1069,6 +1080,16 @@ theorem lowerOrder_compL (h : IsChangeOfVariables (k + 1) U V Φ L c)
   refine ((compL_eq_iff _ _ _).2 ?_).symm
   filter_upwards [value_compL_ae h u] with x hx
   rw [← value_succ, hx, value_succ]
+
+/-- Truncating a Sobolev function after precomposition is precomposition after truncation. -/
+theorem toOrderL_compL (h : IsChangeOfVariables k U V Φ L c)
+    {j : ℕ} (hj : j ≤ k) (u : Wkp mu V p k) :
+    toOrderL hj (compL h u) = compL (h.mono hj) (toOrderL hj u) := by
+  apply ext j
+  apply Lp.ext
+  rw [value_toOrderL]
+  filter_upwards [value_compL_ae h u, value_compL_ae (h.mono hj) (toOrderL hj u)] with x hx hy
+  rw [hx, hy, value_toOrderL]
 
 /-- The first-order change of variables `TauCeti.W1p.compL` along a change of variables `Φ` of
 order at least one: precomposition with `Φ` as a bounded operator `W^{1,p}(V) →L[ℝ] W^{1,p}(U)`. -/

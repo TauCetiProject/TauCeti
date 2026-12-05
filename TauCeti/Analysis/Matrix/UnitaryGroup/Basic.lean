@@ -50,7 +50,9 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
 * `Matrix.UnitaryGroup.detCircle`: the determinant of a complex unitary matrix, as a continuous
   group morphism `U(n) →* Circle`. It is multiplicative on block-diagonal sums
   (`Matrix.UnitaryGroup.detCircle_sum`) and inverted by complex conjugation of the entries
-  (`Matrix.UnitaryGroup.detCircle_map_star`).
+  (`Matrix.UnitaryGroup.detCircle_map_star`). Its kernel is the special unitary group
+  (`Matrix.UnitaryGroup.mem_ker_detCircle_iff_mem_specialUnitaryGroup`), a closed subgroup of
+  `U(n)` (`Matrix.UnitaryGroup.isClosed_ker_detCircle`).
 -/
 
 public section
@@ -219,6 +221,22 @@ theorem coe_detCircle (U : unitaryGroup n ℂ) : (detCircle U : ℂ) = (U : Matr
 /-- The determinant of a unitary matrix depends continuously on the matrix. -/
 theorem continuous_detCircle : Continuous (detCircle : unitaryGroup n ℂ → Circle) :=
   Continuous.subtype_mk (continuous_subtypeVal.matrix_det) _
+
+/-- A unitary matrix lies in the kernel of the determinant exactly when its determinant is `1`. -/
+theorem mem_ker_detCircle_iff {U : unitaryGroup n ℂ} :
+    U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔ (U : Matrix n n ℂ).det = 1 := by
+  rw [MonoidHom.mem_ker, ← Circle.coe_eq_one, coe_detCircle]
+
+/-- The kernel of the determinant of `U(n)` is the special unitary group `SU(n)`. -/
+theorem mem_ker_detCircle_iff_mem_specialUnitaryGroup {U : unitaryGroup n ℂ} :
+    U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔
+      (U : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ := by
+  rw [mem_ker_detCircle_iff, mem_specialUnitaryGroup_iff, and_iff_right U.property]
+
+/-- The special unitary group, the kernel of the determinant, is closed in `U(n)`. -/
+theorem isClosed_ker_detCircle :
+    IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
+  isClosed_singleton.preimage continuous_detCircle
 
 /-- The transpose of a unitary matrix is unitary, with inverse its entrywise conjugate:
 `Uᵀ conj(U) = 1`. -/

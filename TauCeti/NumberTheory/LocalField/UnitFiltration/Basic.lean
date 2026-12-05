@@ -253,7 +253,7 @@ theorem unitFiltration_succ_lt {i : ℕ} (hi : i ≠ 0) :
   set x : Kˣ := Units.mk0 (1 + (π : K) ^ i) fun h ↦ by simp [h] at hv
   have hx : valuation K ((x : K) - 1) = valuation K (π : K) ^ i := by
     simp [x]
-  refine IsConcreteLE.lt_iff_le_and_exists.2 ⟨unitFiltration_antitone i.le_succ, x, ?_, ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.2 ⟨unitFiltration_antitone i.le_succ, x, ?_, ?_⟩
   · rw [mem_unitFiltration_iff_valuation_sub_one_le hi hπ, hx]
   · rw [mem_unitFiltration_iff_valuation_sub_one_le i.succ_ne_zero hπ, hx, not_le]
     exact pow_lt_pow_right_of_lt_one₀ hπ0 hπ1 i.lt_succ_self

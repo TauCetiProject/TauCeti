@@ -103,7 +103,7 @@ theorem norm_mvfderiv_le (hf : LipschitzWith C f) (x : M) : ‖mvfderiv I f x‖
     (TauCeti.Manifold.hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero))
   have hd' : HasDerivAt (f ∘ γ) (mvfderiv I f (γ 0) w) 0 :=
     hd.congr_deriv (by rw [hw])
-  have hvelnorm : ‖TauCeti.Manifold.curveVelocity I γ 0‖ = ‖w‖ := congrArg norm hw
+  have hvelnorm : ‖TauCeti.Manifold.curveVelocity I γ 0‖ = ‖w‖ := by rw [hw]
   have hn := hf.norm_deriv_comp_le_mul_norm_curveVelocity hγ
   rwa [hd'.deriv, hvelnorm] at hn
 

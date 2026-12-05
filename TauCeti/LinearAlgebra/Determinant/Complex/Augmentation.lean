@@ -97,13 +97,14 @@ theorem IsComplexPositiveDetLine.isComplexPositive_detLineEquivOfBijectiveProd
   rw [detLineRestrictScalarsEquiv_symm_tmul, LinearEquiv.detLineCongr_ιMulti,
     coe_detLineEquivOfBijectiveProd_tmul _ _ h _ _ (Fin.elim0 ∘ Fin.cast h₀'),
     LinearMap.comp_apply]
-  simp only [φ₀, LinearEquiv.coe_coe, LinearEquiv.detLineCongr_ιMulti,
+  simp only [φ₀, LinearEquiv.coe_toLinearMap, LinearEquiv.detLineCongr_ιMulti,
     detLineEquivOfFinrankEqZero_ιMulti, one_smul, Basis.coe_map]
-  rw [← LinearEquiv.coe_coe e, complexToRealFamily_comp, ← TauCeti.ExteriorAlgebra.ιMulti_comp_cast
+  rw [← LinearEquiv.coe_toLinearMap e, complexToRealFamily_comp,
+      ← TauCeti.ExteriorAlgebra.ιMulti_comp_cast
     ((f.kerRestrictScalarsEquiv ℝ).finrank_eq.symm.trans hn)]
   congr 1
   funext i
   simp only [e, Function.comp_apply, domRestrict_apply, coe_kerRestrictScalarsEquiv_apply,
-    coe_restrictScalars, LinearEquiv.coe_coe, LinearEquiv.ofBijective_apply, Fin.cast_cast]
+    coe_restrictScalars, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply, Fin.cast_cast]
 
 end LinearMap
