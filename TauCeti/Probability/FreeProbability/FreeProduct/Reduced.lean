@@ -228,8 +228,8 @@ theorem continuous_state : Continuous (state φ hφ) :=
 vacuum. -/
 theorem state_mul (S T : algebra φ hφ) :
     state φ hφ (S * T) = ⟪vacuum φ hφ, (S : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ)
-      ((T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ))⟫_ℂ :=
-  state_apply φ hφ (S * T)
+      ((T : HilbertSpace φ hφ →L[ℂ] HilbertSpace φ hφ) (vacuum φ hφ))⟫_ℂ := by
+  rw [state_apply, MulMemClass.coe_mul, mul_apply_eq_comp]
 
 /-- The vacuum state of `star T * T` is the squared norm of `T` applied to the vacuum. -/
 theorem state_star_mul_self (T : algebra φ hφ) :
