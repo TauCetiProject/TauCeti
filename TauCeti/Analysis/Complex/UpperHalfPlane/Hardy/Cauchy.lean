@@ -23,7 +23,7 @@ bounded by `√(π / |Im w|) ‖f‖₂`. The Poisson kernel splits as
 `P(z, x) = (1 / (2πi)) (1 / (x - z) - 1 / (x - conj z))`
 (`TauCeti.ofReal_upperHalfPlanePoissonKernel`), so the Poisson integral `P[f]` is the difference
 of two Cauchy integrals
-(`TauCeti.upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_sub_integral_conj`).
+(`TauCeti.upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj`).
 
 If `P[f]` is holomorphic on the upper half-plane, the Cauchy integral `K(w)` of `f` is holomorphic
 on the lower half-plane and `w ↦ K(conj w)` is holomorphic on the upper half-plane. Its derivative
@@ -35,13 +35,13 @@ with boundary function `F*`, and hence the point bound `|F(z)|² ≤ ‖F‖² /
 
 ## Main results
 
-* `TauCeti.norm_integral_inv_ofReal_sub_mul_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
-* `TauCeti.differentiableOn_integral_inv_ofReal_sub_mul`: the Cauchy integral of `f ∈ L²` is
+* `TauCeti.norm_integral_div_ofReal_sub_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
+* `TauCeti.differentiableOn_integral_div_ofReal_sub`: the Cauchy integral of `f ∈ L²` is
   holomorphic off the real axis.
-* `TauCeti.integral_inv_ofReal_sub_mul_eq_zero`: if `P[f]` is holomorphic on `ℂ₊`, then
+* `TauCeti.integral_div_ofReal_sub_eq_zero`: if `P[f]` is holomorphic on `ℂ₊`, then
   `∫ f(x) / (x - w) dx = 0` for every `w` in the lower half-plane.
-* `TauCeti.MemUpperHalfPlaneHardy.eq_integral_inv_ofReal_sub_mul`,
-  `TauCeti.MemUpperHalfPlaneHardy.integral_inv_ofReal_sub_conj_mul_eq_zero`: the Cauchy formula
+* `TauCeti.MemUpperHalfPlaneHardy.eq_integral_div_ofReal_sub`,
+  `TauCeti.MemUpperHalfPlaneHardy.integral_div_ofReal_sub_conj_eq_zero`: the Cauchy formula
   for `H²(ℂ₊)`.
 * `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`: `|F(z)|² ≤ ‖F‖² / (4π Im z)` for `F ∈ H²(ℂ₊)`.
 
@@ -65,8 +65,11 @@ variable {f : ℝ → ℂ} {F : ℂ → ℂ} {w z : ℂ}
 
 /-- **The Cauchy integral bound**: for `f ∈ L²(ℝ)` and `w` off the real axis,
 `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`. -/
-theorem norm_integral_inv_ofReal_sub_mul_le (hw : w.im ≠ 0) (hf : MemLp f 2 volume) :
-    ‖∫ x : ℝ, ((x : ℂ) - w)⁻¹ * f x‖ ≤ √(π / |w.im|) * (eLpNorm f 2 volume).toReal := by
+theorem norm_integral_div_ofReal_sub_le (hw : w.im ≠ 0) (hf : MemLp f 2 volume) :
+    ‖∫ x : ℝ, f x / ((x : ℂ) - w)‖ ≤ √(π / |w.im|) * (eLpNorm f 2 volume).toReal := by
+  -- Hölder's inequality is stated for the product of the kernel with `f`.
+  rw [show (fun x : ℝ ↦ f x / ((x : ℂ) - w)) = fun x : ℝ ↦ ((x : ℂ) - w)⁻¹ * f x from
+    funext fun _ ↦ div_eq_inv_mul _ _]
   have hk := memLp_inv_ofReal_sub hw
   have hH : eLpNorm (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹ * f x) 1 volume ≤
       ENNReal.ofReal √(π / |w.im|) * eLpNorm f 2 volume := by
@@ -75,8 +78,8 @@ theorem norm_integral_inv_ofReal_sub_mul_le (hw : w.im ≠ 0) (hf : MemLp f 2 vo
       hf.aestronglyMeasurable
   calc ‖∫ x : ℝ, ((x : ℂ) - w)⁻¹ * f x‖
       ≤ (eLpNorm (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹ * f x) 1 volume).toReal := by
-        rw [eLpNorm_one_eq_lintegral_eNorm
-          (integrable_inv_ofReal_sub_mul hw hf).aestronglyMeasurable]
+        rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x : ℝ ↦ ((x : ℂ) - w)⁻¹ * f x)
+          (hk.aestronglyMeasurable.mul hf.aestronglyMeasurable)]
         exact (norm_integral_le_lintegral_norm _).trans_eq (by simp_rw [ofReal_norm])
     _ ≤ (ENNReal.ofReal √(π / |w.im|) * eLpNorm f 2 volume).toReal :=
         ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.ne) hH
@@ -99,8 +102,8 @@ private theorem norm_ofReal_sub_le_two_mul {w₀ : ℂ} (hw : w ∈ ball w₀ (|
     _ ≤ 2 * ‖(x : ℂ) - w‖ := by linarith
 
 /-- **The Cauchy integral of `f ∈ L²(ℝ)` is holomorphic off the real axis.** -/
-theorem differentiableOn_integral_inv_ofReal_sub_mul (hf : MemLp f 2 volume) :
-    DifferentiableOn ℂ (fun w ↦ ∫ x : ℝ, ((x : ℂ) - w)⁻¹ * f x) {w : ℂ | w.im ≠ 0} := by
+theorem differentiableOn_integral_div_ofReal_sub (hf : MemLp f 2 volume) :
+    DifferentiableOn ℂ (fun w ↦ ∫ x : ℝ, f x / ((x : ℂ) - w)) {w : ℂ | w.im ≠ 0} := by
   intro w₀ hw₀
   have hw₀' : w₀.im ≠ 0 := hw₀
   have hδ : 0 < |w₀.im| / 2 := by positivity
@@ -113,29 +116,30 @@ theorem differentiableOn_integral_inv_ofReal_sub_mul (hf : MemLp f 2 volume) :
     simp only [sub_im, ofReal_im, zero_sub, zero_im, neg_eq_zero] at h0
     exact hw₀' h0
   refine (hasDerivAt_integral_of_dominated_of_differentiableOn (U := ball w₀ (|w₀.im| / 2))
-    (bound := fun x : ℝ ↦ 2 * ‖((x : ℂ) - w₀)⁻¹ * f x‖) isOpen_ball (mem_ball_self hδ)
-    (fun w _ ↦ ((by fun_prop : Measurable fun x : ℝ ↦ ((x : ℂ) - w)⁻¹).aestronglyMeasurable.mul
-      hf.aestronglyMeasurable)) (Eventually.of_forall fun x w hw ↦ ?_)
-    ((integrable_inv_ofReal_sub_mul hw₀' hf).norm.const_mul 2)
+    (bound := fun x : ℝ ↦ 2 * ‖f x / ((x : ℂ) - w₀)‖) isOpen_ball (mem_ball_self hδ)
+    (fun w _ ↦ hf.aestronglyMeasurable.div₀
+      (by fun_prop : Measurable fun x : ℝ ↦ (x : ℂ) - w).aestronglyMeasurable)
+    (Eventually.of_forall fun x w hw ↦ ?_)
+    ((integrable_div_ofReal_sub_of_memLp hw₀' hf).norm.const_mul 2)
     (Eventually.of_forall fun x ↦ ?_)).differentiableAt.differentiableWithinAt
-  · rw [Pi.mul_apply, norm_mul, norm_mul, ← mul_assoc, norm_inv, norm_inv]
+  · rw [Pi.div_apply, norm_div, norm_div, div_eq_inv_mul, div_eq_inv_mul, ← mul_assoc]
     gcongr
     have h0 : 0 < ‖(x : ℂ) - w‖ := norm_pos_iff.2 (hne hw x)
     rw [inv_le_iff_one_le_mul₀ h0, mul_right_comm, ← div_eq_mul_inv,
       le_div_iff₀ (norm_pos_iff.2 (hne (mem_ball_self hδ) x))]
     linarith [norm_ofReal_sub_le_two_mul hw x]
-  · exact fun w hw ↦ ((differentiableAt_const _).sub differentiableAt_id |>.inv
-      (hne hw x)).mul_const _ |>.differentiableWithinAt
+  · exact fun w hw ↦ ((differentiableAt_const _).div
+      ((differentiableAt_const _).sub differentiableAt_id) (hne hw x)).differentiableWithinAt
 
 /-! ### Vanishing of the conjugate Cauchy integral -/
 
 /-- **The conjugate Cauchy integral vanishes.** If `f ∈ L²(ℝ)` has a Poisson integral holomorphic
 on the upper half-plane, then `∫ f(x) / (x - w) dx = 0` for every `w` in the lower half-plane. -/
-theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
+theorem integral_div_ofReal_sub_eq_zero (hf : MemLp f 2 volume)
     (hF : DifferentiableOn ℂ (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet)
-    (hw : w.im < 0) : ∫ x : ℝ, ((x : ℂ) - w)⁻¹ * f x = 0 := by
-  set K : ℂ → ℂ := fun w ↦ ∫ x : ℝ, ((x : ℂ) - w)⁻¹ * f x with hKdef
-  have hK := differentiableOn_integral_inv_ofReal_sub_mul hf
+    (hw : w.im < 0) : ∫ x : ℝ, f x / ((x : ℂ) - w) = 0 := by
+  set K : ℂ → ℂ := fun w ↦ ∫ x : ℝ, f x / ((x : ℂ) - w) with hKdef
+  have hK := differentiableOn_integral_div_ofReal_sub hf
   have hopen : IsOpen {w : ℂ | w.im ≠ 0} := isOpen_ne_fun continuous_im continuous_const
   have hlow : IsOpen {w : ℂ | w.im < 0} := isOpen_lt continuous_im continuous_const
   -- On the upper half-plane, `K ∘ conj = K - 2πi P[f]` is holomorphic.
@@ -143,7 +147,7 @@ theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
     have hsub : upperHalfPlaneSet ⊆ {w : ℂ | w.im ≠ 0} := fun v hv ↦ ne_of_gt hv
     refine ((hK.mono hsub).sub (hF.const_mul (2 * π * I))).congr fun v (hv : 0 < v.im) ↦ ?_
     simp only [Pi.sub_apply]
-    rw [upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_sub_integral_conj hf
+    rw [upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj hf
       hv.ne', ← mul_assoc, mul_inv_cancel₀ (by simp [Real.pi_ne_zero, I_ne_zero]), one_mul,
       hKdef]
     ring
@@ -167,7 +171,7 @@ theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
       rw [him, abs_of_neg (by linarith), abs_of_neg hw]
       ring
     rw [hconst t ht, ← habs]
-    exact norm_integral_inv_ofReal_sub_mul_le (by rw [him]; linarith) hf
+    exact norm_integral_div_ofReal_sub_le (by rw [him]; linarith) hf
   have hlim : Tendsto (fun t : ℝ ↦ √(π / (|w.im| + t)) * (eLpNorm f 2 volume).toReal) atTop
       (𝓝 0) := by
     have h1 : Tendsto (fun t : ℝ ↦ π / (|w.im| + t)) atTop (𝓝 0) :=
@@ -180,13 +184,13 @@ theorem integral_inv_ofReal_sub_mul_eq_zero (hf : MemLp f 2 volume)
 
 /-- **The Cauchy formula for Poisson integrals.** If `f ∈ L²(ℝ)` has a Poisson integral
 holomorphic on the upper half-plane, then `P[f](z) = (1 / (2πi)) ∫ f(x) / (x - z) dx` there. -/
-theorem upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn
+theorem upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn
     (hf : MemLp f 2 volume)
     (hF : DifferentiableOn ℂ (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet)
     (hz : 0 < z.im) :
-    upperHalfPlanePoissonIntegralFun f z = (2 * π * I)⁻¹ * ∫ x : ℝ, ((x : ℂ) - z)⁻¹ * f x := by
-  rw [upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_sub_integral_conj hf hz.ne',
-    integral_inv_ofReal_sub_mul_eq_zero (w := conj z) hf hF (by simpa using hz), sub_zero]
+    upperHalfPlanePoissonIntegralFun f z = (2 * π * I)⁻¹ * ∫ x : ℝ, f x / ((x : ℂ) - z) := by
+  rw [upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_sub_integral_conj hf hz.ne',
+    integral_div_ofReal_sub_eq_zero (w := conj z) hf hF (by simpa using hz), sub_zero]
 
 /-- **The Cauchy point bound for Poisson integrals.** If `f ∈ L²(ℝ)` has a Poisson integral
 holomorphic on the upper half-plane, then `|P[f](z)|² ≤ ‖f‖₂² / (4π Im z)` there. -/
@@ -195,13 +199,13 @@ theorem norm_upperHalfPlanePoissonIntegralFun_sq_le (hf : MemLp f 2 volume)
     (hz : 0 < z.im) :
     ‖upperHalfPlanePoissonIntegralFun f z‖ ^ 2 ≤
       (eLpNorm f 2 volume).toReal ^ 2 / (4 * π * z.im) := by
-  rw [upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn hf hF hz,
+  rw [upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn hf hF hz,
     norm_mul]
   have hc : ‖(2 * π * I)⁻¹‖ = (2 * π)⁻¹ := by simp
-  have hb := norm_integral_inv_ofReal_sub_mul_le hz.ne' hf
+  have hb := norm_integral_div_ofReal_sub_le hz.ne' hf
   rw [abs_of_pos hz] at hb
   rw [hc, mul_pow]
-  calc ((2 * π)⁻¹) ^ 2 * ‖∫ x : ℝ, ((x : ℂ) - z)⁻¹ * f x‖ ^ 2
+  calc ((2 * π)⁻¹) ^ 2 * ‖∫ x : ℝ, f x / ((x : ℂ) - z)‖ ^ 2
       ≤ ((2 * π)⁻¹) ^ 2 * (√(π / z.im) * (eLpNorm f 2 volume).toReal) ^ 2 := by
         gcongr
     _ = (eLpNorm f 2 volume).toReal ^ 2 / (4 * π * z.im) := by
@@ -225,23 +229,23 @@ private theorem differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_
 
 /-- **The Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical trace `F*`, then
 `F(z) = (1 / (2πi)) ∫ F*(x) / (x - z) dx` on the upper half-plane. -/
-theorem eq_integral_inv_ofReal_sub_mul (hF : MemUpperHalfPlaneHardy 2 F)
+theorem eq_integral_div_ofReal_sub (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
-    F z = (2 * π * I)⁻¹ * ∫ x : ℝ, ((x : ℂ) - z)⁻¹ * f x := by
+    F z = (2 * π * I)⁻¹ * ∫ x : ℝ, f x / ((x : ℂ) - z) := by
   rw [hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
     ENNReal.ofNat_ne_top hlim hz]
-  exact upperHalfPlanePoissonIntegralFun_eq_integral_inv_ofReal_sub_mul_of_differentiableOn
+  exact upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn
     (hF.memLp_of_ae_tendsto_slice hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim) hz
 
 /-- **The conjugate half of the Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical
 trace `F*`, then `∫ F*(x) / (x - conj z) dx = 0` for `z` in the upper half-plane. -/
-theorem integral_inv_ofReal_sub_conj_mul_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
+theorem integral_div_ofReal_sub_conj_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
-    ∫ x : ℝ, ((x : ℂ) - conj z)⁻¹ * f x = 0 := by
-  exact integral_inv_ofReal_sub_mul_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
+    ∫ x : ℝ, f x / ((x : ℂ) - conj z) = 0 := by
+  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim)
     (by simpa using hz)
 
