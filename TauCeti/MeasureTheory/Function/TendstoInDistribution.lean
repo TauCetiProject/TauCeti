@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Filter operations for convergence in distribution
@@ -16,7 +17,8 @@ packaging pointwise almost-everywhere measurability together with weak convergen
 `TendstoInDistribution`: precomposition along a `Filter.Tendsto` map of indices, monotonicity in the
 index filter, congruence under eventual equality of pushforward laws (allowing different sample
 spaces), eventual almost-everywhere congruence along the filter, and the sequential
-characterization for countably generated index filters.
+characterization for countably generated index filters. It also records that random variables
+converging in distribution are bounded in probability.
 
 ## Main statements
 
@@ -30,12 +32,15 @@ characterization for countably generated index filters.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
+* `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
+  implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
+  `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
 -/
 
 public section
 
 open Filter
-open scoped Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -111,5 +116,27 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
     { forall_aemeasurable := hX
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
+
+section BoundedInProbability
+
+variable {ι E Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
+  {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+  {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+  [SeminormedAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- **Convergence in distribution implies boundedness in probability.** If `Xᵢ → Z` in
+distribution, then for every `ε > 0` there is a radius `R` such that eventually
+`μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`. -/
+theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
+    {X : (i : ι) → Ω i → E} {Z : Ω' → E}
+    (h : TendstoInDistribution X l Z μ μ') {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ R : ℝ≥0, ∀ᶠ i in l, μ i {x | R ≤ ‖X i x‖₊} ≤ ε := by
+  obtain ⟨R, hR⟩ := ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto h.tendsto 0 hε
+  refine ⟨R, hR.mono fun i hi ↦ ?_⟩
+  rw [Measure.coe_toProbabilityMeasure, Measure.map_apply_of_aemeasurable
+    (h.forall_aemeasurable i) (measurableSet_le measurable_const (by fun_prop))] at hi
+  simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
+
+end BoundedInProbability
 
 end MeasureTheory

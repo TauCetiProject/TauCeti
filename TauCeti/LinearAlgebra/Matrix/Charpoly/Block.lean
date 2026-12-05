@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The characteristic polynomial of a block-diagonal matrix
@@ -21,7 +22,21 @@ If a square matrix `M` is block triangular for the splitting of the indices alon
 characteristic polynomial is the product of those of the two diagonal blocks
 (`Matrix.twoBlockTriangular_charpoly`). In particular, if the column `i` of `M` vanishes off the
 diagonal, its characteristic polynomial is `(X - M i i)` times that of the square block on the
-other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`).
+other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix over a commutative
+ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
+bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
+
+For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
+`{i // a = a} ≃ n`, so it has the same characteristic polynomial
+(`Matrix.charpoly_toSquareBlock_const`).
+
+## Provenance
+
+`Matrix.exists_ne_zero_of_irreducible_charpoly` adapts
+`New.Variety.exists_ne_zero_of_irreducible_charpoly` from
+`src/Lib/GaloisRep/Main/CuspidalTypes.lean` in `grh-lean`
+(<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from fields to arbitrary commutative rings.
 -/
 
 public section
@@ -74,6 +89,35 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   change (M.toSquareBlock id i).charpoly = _
   rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
 
+/-- A matrix over a commutative ring with irreducible characteristic polynomial is not block
+triangular: for every nontrivial bipartition `p` of its index set, some entry in a row satisfying
+`p` and a column not satisfying `p` is nonzero. -/
+theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreducible A.charpoly)
+    {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬ p i) :
+    ∃ j i : n, p j ∧ ¬ p i ∧ A j i ≠ 0 := by
+  classical
+  have : Nontrivial R := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact hA.not_isUnit (isUnit_of_subsingleton _)
+  by_contra! h_zero
+  have h_factor := twoBlockTriangular_charpoly A (¬ p ·) fun j hj i hi ↦
+    h_zero j i (not_not.mp hj) hi
+  obtain ⟨j, hj⟩ := h₁
+  obtain ⟨i, hi⟩ := h₂
+  rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit
+  · have : Nonempty {x : n // ¬ p x} := ⟨⟨i, hi⟩⟩
+    exact not_isUnit_charpoly _ h_unit
+  · have : Nonempty {x : n // ¬ ¬ p x} := ⟨⟨j, not_not.mpr hj⟩⟩
+    exact not_isUnit_charpoly _ h_unit
+
 end ColumnBlock
+
+/-- For a constant block map, the only diagonal block has the characteristic polynomial of the
+whole matrix: it is the matrix reindexed along `{i // a = a} ≃ n`. -/
+theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] [DecidableEq α]
+    (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
+  rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
+  exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
 
 end Matrix

@@ -156,8 +156,7 @@ theorem pow_mem_range_normUnits_completion [IsGalois K L] {n : ℕ}
         rw [h.stabilizer_eq_bot]
         infer_instance
       infer_instance
-    · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-      exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
+    · exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.1 h)
   obtain ⟨k, hk⟩ : Module.finrank v.Completion w.Completion ∣ n := by
     rw [← card_stabilizer_eq_finrank_completion v w, ← IsCyclic.exponent_eq_card]
     exact (Monoid.exponent_dvd_of_monoidHom (Subgroup.subtype _) Subtype.val_injective).trans hn

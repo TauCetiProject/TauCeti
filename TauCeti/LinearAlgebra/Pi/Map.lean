@@ -33,7 +33,9 @@ The endomorphisms `single i ∘ proj i` of a finite product `∀ i, M i`, which 
 and kill the others, form a complete family of orthogonal idempotents
 (`LinearMap.completeOrthogonalIdempotents_single_comp_proj`), and coordinatewise maps intertwine
 them (`LinearMap.piMap_comp_single_comp_proj`, `LinearMap.commute_single_comp_proj_piMap`). They
-split an endomorphism of the product into its block components `proj j ∘ f ∘ single i`.
+split an endomorphism of the product into its block components `proj j ∘ f ∘ single i`; for a
+coordinatewise map these are `f i` on the diagonal and zero elsewhere
+(`LinearMap.proj_comp_piMap_comp_single_same`, `LinearMap.proj_comp_piMap_comp_single_ne`).
 
 For a subalgebra `S` of `A`, the range of the coordinatewise inclusion `S^κ → A^κ` consists of the
 vectors with entries in `S` (`Subalgebra.mem_range_compLeft_algebraLinearMap_iff`).
@@ -134,6 +136,16 @@ theorem piMap_comp_single [DecidableEq ι] (i : ι) :
   ext x : 1
   funext j
   exact Pi.apply_single (fun j ↦ ⇑(f j)) (fun j ↦ (f j).map_zero) i x j
+
+/-- The diagonal component of a coordinatewise map at the coordinate `i` is `f i`. -/
+theorem proj_comp_piMap_comp_single_same [DecidableEq ι] (i : ι) :
+    proj i ∘ₗ piMap f ∘ₗ single R M i = f i := by
+  rw [piMap_comp_single, ← comp_assoc, proj_comp_single_same, id_comp]
+
+/-- A coordinatewise map has no component between distinct coordinates. -/
+theorem proj_comp_piMap_comp_single_ne [DecidableEq ι] {i j : ι} (h : i ≠ j) :
+    proj j ∘ₗ piMap f ∘ₗ single R M i = 0 := by
+  rw [piMap_comp_single, ← comp_assoc, proj_comp_single_ne R N j i h.symm, zero_comp]
 
 /-- A coordinatewise map intertwines the coordinate idempotents `single i ∘ proj i` of its source
 and of its target. -/

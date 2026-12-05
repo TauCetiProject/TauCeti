@@ -20,12 +20,22 @@ kernel of `Ad`, the subgroup `{±1}` (`TauCeti.GLSymplectic.ker_adjointMatrix`).
 Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)` (`TauCeti.GLSymplectic.isAdjointPair_adjointAction`), the
 transpose of the matrix of `Ad(A)` is the matrix of `Ad(Aᵀ)`
 (`TauCeti.GLSymplectic.transpose_coe_adjointMatrix`), so the image `Ad(G)` is stable under the
-transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is.
+transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is. So the orthogonal elements
+of `Ad(G)` are the adjoint matrices of `Sp(2n, ℝ) ∩ O(2n)`
+(`TauCeti.GLSymplectic.range_adjointMatrix_inf_unitarySubgroup`).
+
+The adjoint representation `ad X Y = ⁅X, Y⁆` of the Lie algebra is written in the same basis as
+the Lie homomorphism `TauCeti.GLSymplectic.adMatrix`. The Cartan-adjoint of `ad X` is `ad Xᵀ`, so
+the transpose of the matrix of `ad X` is the matrix of `ad Xᵀ`
+(`TauCeti.GLSymplectic.transpose_adMatrix`), and `ad X` has a symmetric matrix when `X` is
+symmetric.
 
 ## Main definitions
 
 * `TauCeti.GLSymplectic.adjointMatrix l`: the adjoint action `Ad : Sp(2n, ℝ) →* GL(N, ℝ)` in the
   Cartan-orthonormal basis.
+* `TauCeti.GLSymplectic.adMatrix l`: the adjoint representation `ad : sp(2n, ℝ) → 𝔤𝔩(N, ℝ)` in
+  the Cartan-orthonormal basis.
 
 ## Main results
 
@@ -34,6 +44,9 @@ transpose, and the matrix of `Ad(A)` is orthogonal exactly when `A` is.
 * `TauCeti.GLSymplectic.adjointMatrix_mem_GLOrthogonal_iff`: the matrix of `Ad(A)` is orthogonal
   exactly when `A` is.
 * `TauCeti.GLSymplectic.star_mem_range_adjointMatrix`: `Ad(Sp(2n, ℝ))` is transpose stable.
+* `TauCeti.GLSymplectic.range_adjointMatrix_inf_unitarySubgroup`: the orthogonal matrices of
+  `Ad(Sp(2n, ℝ))` are the adjoint matrices of `Sp(2n, ℝ) ∩ O(2n)`, the realified unitary group.
+* `TauCeti.GLSymplectic.transpose_adMatrix`: `(ad X)ᵀ = ad Xᵀ`.
 -/
 
 public section
@@ -110,5 +123,50 @@ theorem star_mem_range_adjointMatrix {g : GL (Fin (finrank ℝ (sp l ℝ))) ℝ}
   refine ⟨(GLSymplectic.cartanInvolution A)⁻¹, Units.ext ?_⟩
   rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
     transpose_coe_adjointMatrix]
+
+/-- **The compact part of the adjoint matrix group is `Ad(U(n))`**: the orthogonal matrices of
+`Ad(Sp(2n, ℝ))` are the adjoint matrices of the orthogonal symplectic matrices, the realified
+unitary group. -/
+theorem range_adjointMatrix_inf_unitarySubgroup :
+    (adjointMatrix l).range ⊓ unitarySubgroup (GL (Fin (finrank ℝ (sp l ℝ))) ℝ) =
+      ((GLOrthogonal (l ⊕ l) ℝ).subgroupOf (GLSymplectic l ℝ)).map (adjointMatrix l) := by
+  ext g
+  simp only [Subgroup.mem_inf, MonoidHom.mem_range, Subgroup.mem_map, Subgroup.mem_subgroupOf,
+    ← GLOrthogonal.eq_unitarySubgroup]
+  constructor
+  · rintro ⟨⟨A, rfl⟩, hA⟩
+    exact ⟨A, (adjointMatrix_mem_GLOrthogonal_iff A).1 hA, rfl⟩
+  · rintro ⟨A, hA, rfl⟩
+    exact ⟨⟨A, rfl⟩, (adjointMatrix_mem_GLOrthogonal_iff A).2 hA⟩
+
+/-! ### The adjoint representation of the Lie algebra -/
+
+variable (l) in
+/-- **The adjoint representation of `sp(2n, ℝ)` as matrices**: `X ↦ ad X`, `ad X Y = ⁅X, Y⁆`,
+written in the Cartan-orthonormal basis `LieAlgebra.Symplectic.cartanBasis` of `sp l ℝ`, the basis
+of `TauCeti.GLSymplectic.adjointMatrix`. -/
+def adMatrix : sp l ℝ →ₗ⁅ℝ⁆ Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ :=
+  (LinearMap.toMatrixAlgEquiv (cartanBasis l)).toLieEquiv.toLieHom.comp (LieAlgebra.ad ℝ (sp l ℝ))
+
+/-- The matrix `adMatrix l X` is the matrix of `ad X` in `cartanBasis`. -/
+theorem adMatrix_apply (X : sp l ℝ) :
+    adMatrix l X =
+      LinearMap.toMatrix (cartanBasis l) (cartanBasis l) (LieAlgebra.ad ℝ (sp l ℝ) X) :=
+  (rfl)
+
+/-- **`ad X` is Cartan-adjoint to `ad Xᵀ`**: the transpose of the matrix of `ad X` in the
+Cartan-orthonormal basis is the matrix of `ad Xᵀ`, where `Xᵀ = -θ X`. -/
+theorem transpose_adMatrix (X : sp l ℝ) :
+    (adMatrix l X)ᵀ = adMatrix l (-LieAlgebra.Symplectic.cartanInvolution l ℝ X) := by
+  rw [adMatrix_apply, adMatrix_apply, map_neg, ← LieAlgebra.Symplectic.cartanInvolution_symm]
+  exact ((LieAlgebra.Symplectic.cartanInvolution l ℝ).isAdjointPair_twistedKillingForm_ad
+    X).transpose_toMatrix toMatrix₂_cartanBasis
+
+/-- The matrix of `ad X` is symmetric when `X` is. -/
+theorem transpose_adMatrix_of_transpose_eq {X : sp l ℝ}
+    (hX : (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)ᵀ = X) : (adMatrix l X)ᵀ = adMatrix l X := by
+  rw [transpose_adMatrix]
+  congr 1
+  exact Subtype.ext (by simp [hX])
 
 end TauCeti.GLSymplectic

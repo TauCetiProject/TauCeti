@@ -89,6 +89,15 @@ variable {A M}
 divisor, raised to their multiplicities. -/
 theorem charIdeal_def : charIdeal A M = (charDivisor A M).prod fun 𝔭 n ↦ 𝔭.asIdeal ^ n := (rfl)
 
+/-- The characteristic ideal `∏_𝔭 𝔭 ^ n_𝔭` lies in each of its factors `𝔭 ^ n_𝔭`. -/
+theorem charIdeal_le_pow_charDivisor (𝔭 : PrimeSpectrum A) :
+    charIdeal A M ≤ 𝔭.asIdeal ^ charDivisor A M 𝔭 := by
+  classical
+  by_cases h : 𝔭 ∈ (charDivisor A M).support
+  · rw [charIdeal_def, Finsupp.prod, ← Finset.prod_erase_mul _ _ h]
+    exact Ideal.mul_le_right
+  · simp [Finsupp.notMem_support_iff.mp h]
+
 /-- The characteristic ideal is the unit ideal exactly when the characteristic divisor vanishes:
 each prime in the support of the divisor contributes a proper factor. -/
 theorem charIdeal_eq_top_iff_charDivisor_eq_zero : charIdeal A M = ⊤ ↔ charDivisor A M = 0 := by
@@ -176,10 +185,8 @@ instance charIdeal_isPrincipal [IsDomain A] [UniqueFactorizationMonoid A] :
     (charIdeal A M).IsPrincipal := by
   rw [charIdeal_def, Finsupp.prod, ← Ideal.mem_isPrincipalSubmonoid_iff]
   refine prod_mem fun 𝔭 h𝔭 ↦ pow_mem ?_ _
-  have h : 𝔭.asIdeal.height = 1 := by
-    by_contra hne
-    exact Finsupp.mem_support_iff.mp h𝔭 (charDivisor_apply_of_height_ne_one hne)
-  exact UniqueFactorizationMonoid.isPrincipal_of_height_eq_one h
+  exact UniqueFactorizationMonoid.isPrincipal_of_height_eq_one
+    (height_eq_one_of_mem_support_charDivisor h𝔭)
 
 /-- For a prime `𝔭` of height one in a commutative ring, the characteristic ideal of `A ⧸ 𝔭` is
 `𝔭`. -/

@@ -112,6 +112,11 @@ theorem forget_obj_toEtale_obj (X : FiniteEtaleScheme S) :
     (Scheme.Etale.forget S).obj ((toEtale S).obj X) = X.obj :=
   (rfl)
 
+/-- The scheme underlying `toEtale S X` is that of `X`. -/
+@[simp]
+theorem toEtale_obj_left (X : FiniteEtaleScheme S) : ((toEtale S).obj X).left = X.obj.left :=
+  (rfl)
+
 /-- The morphism over `S` underlying `toEtale S` of a morphism is the original one. -/
 @[simp]
 theorem forget_map_toEtale_map {X Y : FiniteEtaleScheme S} (f : X ⟶ Y) :

@@ -25,6 +25,9 @@ inside `GL(2, R)`.
 * `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
   `M J Mᵀ = det(M) J`.
 * `Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`: `SL(2, R)` lies in `Sp(2, R)`.
+* `TauCeti.GLSymplecticFin.one_eq_ker_det`: `Sp(2, R)` is the kernel of the determinant.
+* `TauCeti.GLSymplecticFin.mulEquivSpecialLinearGroup`: the multiplicative equivalence with
+  `SL(2, R)`, via `Matrix.SpecialLinearGroup.toGLKerEquiv`.
 -/
 
 public section
@@ -82,5 +85,51 @@ theorem _root_.Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin
     Matrix.SpecialLinearGroup.toGL g ∈ GLSymplecticFin 1 R := by
   rw [GLSymplecticFin.mem_iff, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.mul_JFin_one_mul_transpose_eq_det_smul, g.det_coe, one_smul]
+
+namespace GLSymplecticFin
+
+/-- Inside `GL(2, R)`, the rank-one symplectic subgroup is the kernel of the determinant. -/
+theorem one_eq_ker_det :
+    GLSymplecticFin 1 R = (GeneralLinearGroup.det : GL (Fin 2) R →* Rˣ).ker := by
+  apply le_antisymm
+  · intro M hM
+    exact MonoidHom.mem_ker.mpr (Units.ext (det_eq_one ⟨M, hM⟩))
+  · rw [← SpecialLinearGroup.range_toGL_eq_ker_det]
+    intro M hM
+    obtain ⟨g, rfl⟩ := MonoidHom.mem_range.mp hM
+    exact g.toGL_mem_GLSymplecticFin
+
+/-- The rank-one symplectic group in `Fin 2` coordinates is `SL(2, R)`, with the same
+underlying invertible matrices in both groups. -/
+def mulEquivSpecialLinearGroup : GLSymplecticFin 1 R ≃* SpecialLinearGroup (Fin 2) R :=
+  (MulEquiv.subgroupCongr (one_eq_ker_det R)).trans SpecialLinearGroup.toGLKerEquiv.symm
+
+variable {R}
+
+/-- The comparison with `SL(2, R)` preserves the underlying invertible matrix. -/
+@[simp]
+theorem mulEquivSpecialLinearGroup_apply_toGL (g : GLSymplecticFin 1 R) :
+    SpecialLinearGroup.toGL (mulEquivSpecialLinearGroup R g) = (g : GL (Fin 2) R) := by
+  rw [← SpecialLinearGroup.toGLKerEquiv_apply_coe, mulEquivSpecialLinearGroup,
+    MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.subgroupCongr_apply]
+
+/-- The comparison with `SL(2, R)` preserves the underlying matrix. -/
+@[simp]
+theorem coe_mulEquivSpecialLinearGroup_apply (g : GLSymplecticFin 1 R) :
+    (↑(mulEquivSpecialLinearGroup R g) : Matrix (Fin 2) (Fin 2) R) =
+      ((g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+  simpa only [SpecialLinearGroup.coe_GL_coe_matrix] using
+    congrArg Units.val (mulEquivSpecialLinearGroup_apply_toGL g)
+
+/-- The inverse comparison with `SL(2, R)` recovers the underlying invertible matrix. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLinearGroup_symm_apply
+    (g : SpecialLinearGroup (Fin 2) R) :
+    ((mulEquivSpecialLinearGroup R).symm g : GL (Fin 2) R) = SpecialLinearGroup.toGL g := by
+  rw [mulEquivSpecialLinearGroup, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply, MulEquiv.symm_symm,
+    SpecialLinearGroup.toGLKerEquiv_apply_coe]
+
+end GLSymplecticFin
 
 end TauCeti

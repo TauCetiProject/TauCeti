@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
 
+import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
@@ -21,7 +23,8 @@ instance search. Mathlib supplies it only as a local instance
 (`Mathlib/NumberTheory/Padics/HeightOneSpectrum.lean`); this module makes it global.
 
 Arguments that treat the primes `2` and `3` separately, as for Weierstrass equations, need the
-complementary fact that every other prime, that is, every prime `p ≥ 5`, does not divide `6`.
+complementary fact that every other prime, that is, every prime `p ≥ 5`, does not divide `6`;
+likewise an odd prime divides no power of `2`.
 Dually, the only prime that a prime `p` divides is `p` itself, so the primes divisible by `p`
 form the set `{p}`.
 
@@ -34,8 +37,11 @@ neither base; this ensures that their ratio modulo the prime is a unit.
 
 ## Main declarations
 
+* `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
+  product is at most any common upper bound on the factors it divides.
 * `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
+* `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
 * `Nat.Prime.prime_and_dvd_iff_eq`: the only prime divisible by a prime `p` is `p` itself.
 * `Nat.Prime.gcd_mul_eq_of_dvd_of_not_mul_dvd`, `Nat.Prime.lcm_mul_eq_of_dvd_of_not_mul_dvd`:
   if `n ∣ m` and `q * n ∤ m`, then `gcd m (q * n) = n` and `lcm m (q * n) = q * m`.
@@ -51,6 +57,16 @@ neither base; this ensures that their ratio modulo the prime is a unit.
 
 public section
 
+/-- A prime dividing a nonzero product is bounded by any upper bound on the factors it divides. -/
+theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Multiset ℕ}
+    (hp : p.Prime) (hprod : A.prod ≠ 0) (hbound : ∀ a ∈ A, p ∣ a → a ≤ n)
+    (hdvd : p ∣ A.prod) : p ≤ n := by
+  obtain ⟨a, ha, hpa⟩ := hp.prime.exists_mem_multiset_dvd hdvd
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hprod (Multiset.prod_eq_zero ha)
+  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hpa).trans (hbound a ha hpa)
+
 /-- A prime, as an element of the subtype `Nat.Primes`, is prime: the `Fact` instance under which
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.
 -/
@@ -63,6 +79,10 @@ theorem Nat.Prime.not_dvd_six_of_five_le {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
     obtain rfl | rfl : p = 5 ∨ p = 6 := by omega
     · omega
     · exact absurd hp (by decide)
+
+/-- An odd prime does not divide a power of `2`. -/
+theorem Nat.Prime.not_dvd_two_pow {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ) : ¬ p ∣ 2 ^ m :=
+  fun h ↦ hp2 (Nat.prime_eq_prime_of_dvd_pow hp Nat.prime_two h)
 
 /-- The only prime divisible by a prime `p` is `p` itself. -/
 theorem Nat.Prime.prime_and_dvd_iff_eq {p q : ℕ} (hp : p.Prime) : q.Prime ∧ p ∣ q ↔ q = p :=

@@ -225,6 +225,14 @@ theorem reebVectorField_eq_inverse_contactFlat_of_isContactFormAt [FiniteDimensi
       mextDeriv_reebVectorField_left_of_isContactFormAt h⟩,
     (isInvertible_contactFlat_of_isContactFormAt h).inverse_apply_self]
 
+/-- At a point where `α` is a contact form, the contact flat map of `v` takes the value `α(v)` on
+the Reeb vector. -/
+theorem contactFlat_reebVectorField_of_isContactFormAt [FiniteDimensional ℝ E] {x : M}
+    (h : IsContactFormAt α.val x) (v : TangentSpace I x) :
+    α.contactFlat x v (α.reebVectorField x) = α.val x ![v] := by
+  rw [contactFlat_apply, mextDeriv_apply_swap, mextDeriv_reebVectorField_left_of_isContactFormAt h,
+    apply_reebVectorField_of_isContactFormAt h, neg_zero, zero_add, mul_one]
+
 /-! ### Contact flat maps of contact forms -/
 
 namespace IsContactForm
@@ -393,6 +401,20 @@ theorem contMDiffAt_reebVectorField [FiniteDimensional ℝ E] {x : M}
     (h : ∀ᶠ y in 𝓝 x, IsContactFormAt α.val y) : CMDiffAt ∞ (T% α.reebVectorField) x :=
   contMDiffAt_sectionAlong_reebVectorField (b := id) (α := fun _ ↦ α) h (α.contMDiff x)
     (contMDiff_mextDeriv α x)
+
+section Along
+
+variable {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+  {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {b : N → M}
+
+/-- The Reeb vectors of a one-form along a smooth map into its contact locus are smooth. -/
+theorem contMDiff_reebVectorField_comp [FiniteDimensional ℝ E] (hb : ContMDiff J I ∞ b)
+    (hα : ∀ y, IsContactFormAt α.val (b y)) :
+    ContMDiff J (I.prod 𝓘(ℝ, E)) ∞ (fun y ↦ (⟨b y, α.reebVectorField (b y)⟩ : TangentBundle I M)) :=
+  fun y ↦ contMDiffAt_sectionAlong_reebVectorField (α := fun _ ↦ α)
+    (Filter.Eventually.of_forall hα) ((α.contMDiff.comp hb) y) ((contMDiff_mextDeriv α).comp hb y)
+
+end Along
 
 end SmoothForm
 

@@ -169,8 +169,8 @@ continuous with respect to an additive Haar measure `ρ` and carried by `D`, and
 `x ↦ Jₜ x * U(dμ/dρ (x) / Jₜ x)` on `D`, where `Jₜ x = det ((1 - t) • 1 + t • H x)`. -/
 theorem internalEnergy_map_smul_add_smul_gradient (hU0 : U 0 = 0)
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     {t : ℝ} (ht₀ : 0 ≤ t) (ht₁ : t < 1) :
     internalEnergy U ρ (μ.map fun x => (1 - t) • x + t • (∇ fun x' => (f x').toReal) x) =
@@ -212,8 +212,8 @@ internal energy of `(∇F)₊ μ` is the potential energy against `ρ` of the fu
 constant. -/
 theorem internalEnergy_map_gradient (hU0 : U 0 = 0) (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
     (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {μ : Measure E} [SigmaFinite μ] (hμ : μ ≪ ρ)
     (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤}) {L : ℝ}
     (hL : recessionConstant U = L ∨ μ {x | (H x).det = 0} = 0) :
@@ -282,8 +282,8 @@ private theorem internalEnergy_map_smul_add_smul_gradient_le_of_hessian [Nontriv
     (hc : ConvexOn ℝ (Ioi 0) fun s : ℝ => s ^ finrank ℝ E * U (s ^ finrank ℝ E)⁻¹)
     (ha : AntitoneOn (fun s : ℝ => s ^ finrank ℝ E * U (s ^ finrank ℝ E)⁻¹) (Ioi 0))
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥) {H : E → E →L[ℝ] E}
-    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖)
+    (hH : ∀ᵐ x ∂ρ, x ∈ interior {x | f x ≠ ⊤} → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x)
     {L : ℝ} {μ : Measure E}
     [SigmaFinite μ] (hμ : μ ≪ ρ) (hμD : ∀ᵐ x ∂μ, x ∈ interior {x | f x ≠ ⊤})
     (hL : recessionConstant U = L ∨ μ {x | (H x).det = 0} = 0)
@@ -387,8 +387,8 @@ theorem internalEnergy_map_smul_add_smul_gradient_le (hU0 : U 0 = 0)
   rcases ht.2.eq_or_lt with rfl | ht₁
   · simp
   obtain ⟨H, hH₀, -⟩ := exists_mongeAmpereMeasure_eq_singularPart_add_withDensity ρ hf hbot
-  have hH : ∀ᵐ x ∂ρ, x ∈ D → ∃ y, ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-      ∀ y' ∈ subdifferential (innerₗ E) f x', ‖y' - y - H x (x' - x)‖ ≤ ε * ‖x' - x‖ := by
+  have hH : ∀ᵐ x ∂ρ, x ∈ D → ∃ y, (fun p : E × E => p.2 - y - H x (p.1 - x))
+      =o[subdifferentialNhds (innerₗ E) f x] fun p => p.1 - x := by
     filter_upwards [hH₀] with x hx hxD
     exact ⟨_, (hx (interior_subset hxD)).2⟩
   -- If the recession constant is `⊤` and the degenerate set has positive mass, the endpoint has

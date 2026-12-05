@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 
 This file specializes `WeilDivisor.weightedDegree` to the residue-degree weights associated to a
 scheme morphism. For a curve over a field, applied to its structure morphism, this is the divisor
-degree `Σ_x [κ(x) : k] · ord_x`.
+degree `Σ_x [κ(x) : k] · ord_x`. The lemma `degree_toAlgebraicCycle` compares it with the degree
+of the associated cycle.
 
 The composition formula records how these weights change through successive scheme morphisms. This
 supplies the residue-field-weighted divisor degree.
@@ -43,6 +44,24 @@ def relativeDegree (f : X ⟶ Y) : SchemeWeilDivisor X →+ ℤ :=
 lemma relativeDegree_apply (f : X ⟶ Y) (D : SchemeWeilDivisor X) :
     relativeDegree f D = D.sum fun x n ↦ n * (f.residueDegree x : ℤ) := by
   rw [relativeDegree, WeilDivisor.weightedDegree_apply]
+
+open _root_.AlgebraicGeometry.AlgebraicCycle in
+/-- The residue-weighted degree of a Weil divisor agrees with the degree of its associated cycle. -/
+@[simp]
+lemma degree_toAlgebraicCycle [CompactSpace X]
+    (D : SchemeWeilDivisor X) (f : X ⟶ Y) :
+    degree f D.toAlgebraicCycle = relativeDegree f D := by
+  classical
+  rw [degree_apply, relativeDegree_apply, Finsupp.sum]
+  rw [finsum_eq_sum_of_support_subset _ (s := D.support.image Subtype.val)]
+  · rw [Finset.sum_image Subtype.val_injective.injOn]
+    exact Finset.sum_congr rfl fun x _ ↦ by
+      rw [toAlgebraicCycle_apply D x, nsmul_eq_mul, mul_comm]
+  · intro x hx
+    have hD : x ∈ D.toAlgebraicCycle.support := fun h ↦ hx (by
+      simp only [h, smul_zero])
+    rw [support_toAlgebraicCycle] at hD
+    exact Finset.mem_image.mpr hD
 
 /-- A prime divisor has relative degree equal to the residue degree of its generic point. -/
 @[simp]

@@ -15,7 +15,7 @@ import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.NumberTheory.Padics.Exp.Disc
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Valuation.AddValuation
 

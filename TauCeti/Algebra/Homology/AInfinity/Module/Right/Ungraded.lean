@@ -231,6 +231,15 @@ theorem ungradedStasheffMul_add
   | zero => simp
   | succ n => simp [ungradedStasheffMul_succ, Finset.sum_add_distrib]
 
+/-- The product terms of a family composed with a linear map are the images of its product terms. -/
+theorem ungradedStasheffMul_compMultilinearMap {W : Type*} [AddCommGroup W] [Module R W]
+    (L : V →ₗ[R] W) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul (fun k => L.compMultilinearMap (act k)) n a =
+      L (ungradedStasheffMul act n a) := by
+  cases n with
+  | zero => simp
+  | succ n => simp [ungradedStasheffMul_succ]
+
 /-- The product terms of two tuples of equal lengths with equal entries agree. -/
 theorem ungradedStasheffMul_congr {m n : ℕ} (h : m = n) {b : Fin m → A} {a : Fin n → A}
     (hab : ∀ l, b l = a (Fin.cast h l)) :

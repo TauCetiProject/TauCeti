@@ -376,9 +376,8 @@ private theorem laplacian_cosh_barrier_le {a k : ℝ} (ha : 0 < a) (hk : 0 ≤ k
   have hF := contDiffAt_cosh_mul_sqrt_add (k := k) ht
   have hq : ContDiffAt ℝ 2 (fun y : E ↦ ‖y - z‖ ^ 2) x :=
     ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffAt
-  have hΔq : Δ (fun y : E ↦ ‖y - z‖ ^ 2) x = 2 * Module.finrank ℝ E := by
-    have := congrFun (laplacian_comp_add_right (fun y : E ↦ ‖y‖ ^ 2) (-z)) x
-    simpa [← sub_eq_add_neg] using this
+  have hΔq : Δ (fun y : E ↦ ‖y - z‖ ^ 2) x = 2 * Module.finrank ℝ E :=
+    laplacian_norm_sub_sq z x
   have hgrad : ‖∇ (fun y : E ↦ ‖y - z‖ ^ 2) x‖ ^ 2 = 4 * t := by
     rw [gradient_norm_sq_sub, norm_smul, mul_pow, htdef]
     norm_num

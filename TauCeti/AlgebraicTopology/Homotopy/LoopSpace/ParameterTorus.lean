@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Cubical
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.TorusClass
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.AddCircle
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth
 public import TauCeti.Topology.MappingSpace.FreeLoop
 
@@ -108,8 +109,7 @@ private theorem freeLoopTorusClassHom_universalFreeLoop :
   set P := (genLoopEquivOfUnique (Fin 1)).symm
     ((AddCircle.zsmulLoop 1 0 1).map universalFreeLoop.continuous)
   -- The circuit `t ↦ [t]` of `ℝ / ℤ`, as a generalized loop.
-  set c : Ω^ (Fin 1) UnitAddCircle ((0 : ℝ) : UnitAddCircle) :=
-    (genLoopEquivOfUnique (Fin 1)).symm (AddCircle.zsmulLoop 1 0 1) with hc_def
+  set c := AddCircle.circuitGenLoop 1 with hc_def
   -- The values of the circuit are the classes `[t]`.
   have hz (t : I) : AddCircle.zsmulLoop 1 0 1 t = ((t : ℝ) : UnitAddCircle) := by
     rw [AddCircle.zsmulLoop_zero_apply_eq_coe, Int.cast_one, one_mul, one_mul]
@@ -117,8 +117,9 @@ private theorem freeLoopTorusClassHom_universalFreeLoop :
       SingularCube.crossProduct (c : SingularCube UnitAddCircle 1) (c : SingularCube _ 1) := by
     ext z <;>
       rw [freeLoopTorusCube_apply, SingularCube.crossProduct_apply] <;>
-      simp [GenLoop.coe_coe, P, hc_def, GenLoop.genLoopEquivOfUnique_symm_apply, Path.map_coe,
-        universalFreeLoop_apply, homeomorphCircle_symm_unitToCircle, hz]
+      simp [GenLoop.coe_coe, P, hc_def, AddCircle.circuitGenLoop_def,
+        GenLoop.genLoopEquivOfUnique_symm_apply, Path.map_coe, universalFreeLoop_apply,
+        homeomorphCircle_symm_unitToCircle, hz]
   obtain ⟨w, hw⟩ := exists_iCycles_eq_ofCube_freeLoopTorusCube ℤ P
   rw [freeLoopTorusClassHom_apply, cubicalFreeLoopTorusClassHom_mk ℤ P hw]
   rw [hcube] at hw
@@ -135,9 +136,7 @@ private theorem freeLoopTorusClassHom_universalFreeLoop :
       (((normalizedCubicalChainComplex ℤ).obj (TopCat.of UnitAddCircle)).homologyπ 1
         (GenLoop.cubicalCycle ℤ c)) = -AddCircle.fundamentalClass 1 := by
     rw [GenLoop.homologyπ_eq_cubicalHurewicz ℤ c (GenLoop.iCycles_cubicalCycle ℤ c),
-      GenLoop.singularCubicalHomologyIso_inv_cubicalHurewicz,
-      GenLoop.hurewicz_hom_one_eq_neg_loopClass, Equiv.apply_symm_apply,
-      AddCircle.fundamentalClass_def]
+      AddCircle.singularCubicalHomologyIso_inv_cubicalHurewicz_circuitGenLoop]
   -- The degree `0 + 1` of the cubical cycle of a generalized loop is the degree `1` of `hc`.
   erw [hc]
   simp only [map_neg, LinearMap.neg_apply, neg_neg]
