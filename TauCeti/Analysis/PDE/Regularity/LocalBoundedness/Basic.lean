@@ -188,10 +188,13 @@ theorem exists_ae_value_le_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_
     exists_ae_value_le_add_mul_rpow_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_memLp (mu := mu) hq
   refine ⟨D * (1 + (2 * Lam / lam) ^ 2) ^ (2 * (1 - 2 / q.toReal))⁻¹, by positivity,
     fun {S Omega a u k x₀ R} h ha hu hball hS => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
   set U : Opens (EuclideanSpace ℝ ι) := ⟨Metric.ball x₀ R, Metric.isOpen_ball⟩
   have hU : U ≤ Omega := hball
   have : IsFiniteMeasure (mu.restrict U) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  obtain ⟨hw, hint⟩ := value_restrictL_ae_ball_half_and_setIntegral_comp_eq u hball
+  have hw := W1p.value_restrictL_ae_of_subset hU (Metric.ball_subset_ball (half_le_self hR.le)) u
+  have hint := W1p.setIntegral_comp_value_restrictL (S := Metric.ball x₀ R) hU Subset.rfl u
     fun t => max (t - k) 0 ^ 2
   have hbound := hmain (sq_nonneg (2 * Lam / lam)) le_rfl le_rfl hS
     ((h.mono_set hball).caccioppoliAbove (ha.mono_measure (Measure.restrict_mono hball le_rfl))
@@ -377,8 +380,12 @@ theorem exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow_of_local_subsolutio
       (lam := lam) (Lam := Lam) hp hp2
   refine ⟨D, hD, ?_⟩
   intro Omega a u k x₀ R hball U uU h ha hu
-  obtain ⟨hw, hint⟩ := value_restrictL_ae_ball_half_and_setIntegral_comp_eq u hball
-    fun t => max (t - k) 0 ^ p
+  rcases le_or_gt R 0 with hR | hR
+  · simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
+  have hw := W1p.value_restrictL_ae_of_subset (U := U) hball
+    (Metric.ball_subset_ball (half_le_self hR.le)) u
+  have hint := W1p.setIntegral_comp_value_restrictL (U := U) (S := Metric.ball x₀ R) hball
+    Subset.rfl u fun t => max (t - k) 0 ^ p
   filter_upwards [hbound (u := uU) (k := k) h ha hu Subset.rfl, hw] with x hx hwx
   rwa [← hwx, ← hint]
 
@@ -405,7 +412,10 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_local_solution
   intro Omega a u x₀ R hball U uU h ha hu
   rcases le_or_gt R 0 with hR | hR
   · simp [Metric.ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
-  obtain ⟨hw, hint⟩ := value_restrictL_ae_ball_half_and_setIntegral_comp_eq u hball (· ^ 2)
+  have hw := W1p.value_restrictL_ae_of_subset (U := U) hball
+    (Metric.ball_subset_ball (half_le_self hR.le)) u
+  have hint := W1p.setIntegral_comp_value_restrictL (U := U) (S := Metric.ball x₀ R) hball
+    Subset.rfl u (· ^ 2)
   filter_upwards [hbound (u := uU) h ha hu hR Subset.rfl, hw] with x hx hwx
   rwa [← hwx, ← hint]
 

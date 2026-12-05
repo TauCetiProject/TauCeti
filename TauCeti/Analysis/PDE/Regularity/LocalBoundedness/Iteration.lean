@@ -766,26 +766,6 @@ private theorem exists_ae_value_le_add_mul_pow_mul_rpow_mul_sqrt_setIntegral_of_
   rw [hα] at hbound
   rwa [mul_rpow_mul_rpow_mul_rpow_neg_eq_mul_rpow_mul_pow_mul_rpow hn0 rfl hK hR hS] at hbound
 
-/-- Restricting `u ∈ W^{1,p}(Ω)` to a ball `B(x₀, R) ⊆ Ω` keeps the same representative almost
-everywhere on the half ball `B(x₀, R/2)` and preserves `∫_{B(x₀, R)} f (u x) ∂mu` for every
-`f : ℝ → ℝ`. -/
-theorem value_restrictL_ae_ball_half_and_setIntegral_comp_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (u : W1p mu Omega p) {x₀ : EuclideanSpace ℝ ι} {R : ℝ}
-    (hball : Metric.ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι))) (f : ℝ → ℝ) :
-    let U : Opens (EuclideanSpace ℝ ι) := ⟨Metric.ball x₀ R, Metric.isOpen_ball⟩
-    (W1p.value (W1p.restrictL (U := U) hball u) =ᵐ[mu.restrict (Metric.ball x₀ (R / 2))]
-      W1p.value u) ∧
-      ∫ x in Metric.ball x₀ R, f (W1p.value (W1p.restrictL (U := U) hball u) x) ∂mu =
-        ∫ x in Metric.ball x₀ R, f (W1p.value u x) ∂mu := by
-  let U : Opens (EuclideanSpace ℝ ι) := ⟨Metric.ball x₀ R, Metric.isOpen_ball⟩
-  have hw : W1p.value (W1p.restrictL (U := U) hball u) =ᵐ[mu.restrict (Metric.ball x₀ R)]
-      W1p.value u :=
-    W1p.value_restrictL_ae (U := U) hball u
-  have hhalf : Metric.ball x₀ (R / 2) ⊆ Metric.ball x₀ R := fun x hx =>
-    Metric.mem_ball.2 (by linarith [Metric.mem_ball.1 hx, @dist_nonneg _ _ x x₀])
-  exact ⟨ae_restrict_of_ae_restrict_of_subset hhalf hw,
-    integral_congr_ae (hw.mono fun _ hx => congrArg f hx)⟩
-
 /-- **Local boundedness from the Caccioppoli inequality with a linear term (De Giorgi).** In
 every dimension `n ≥ 1` there is `D > 0`, depending on the dimension and the normalization of the
 additive Haar measure `mu`, such that the following holds. Let `u ∈ H¹(Ω)`, let `B(x₀, R) ⊆ Ω`
@@ -829,8 +809,10 @@ theorem exists_ae_value_le_add_mul_pow_mul_rpow_mul_sqrt_setIntegral_of_cacciopp
     exists_ae_value_le_add_mul_pow_mul_rpow_mul_sqrt_setIntegral_of_eq_ball (mu := mu)
   refine ⟨2 ^ Fintype.card ι * D, by positivity, ?_⟩
   intro Omega u k A B E x₀ R hball U uU hA hB hE hR hcacc
-  obtain ⟨hw, hint⟩ := value_restrictL_ae_ball_half_and_setIntegral_comp_eq u hball
-    fun t => max (t - k) 0 ^ 2
+  have hw := W1p.value_restrictL_ae_of_subset (U := U) hball
+    (Metric.ball_subset_ball (half_le_self hR.le)) u
+  have hint := W1p.setIntegral_comp_value_restrictL (U := U) (S := Metric.ball x₀ R) hball
+    Subset.rfl u fun t => max (t - k) 0 ^ 2
   -- `1 + A + (B + 2E) R² ≤ 2 (1 + A + (B + E) R²)`.
   have hfac : D * (1 + A + (B + 2 * E) * R ^ 2) ^ Fintype.card ι ≤
       2 ^ Fintype.card ι * D * (1 + A + (B + E) * R ^ 2) ^ Fintype.card ι := by
