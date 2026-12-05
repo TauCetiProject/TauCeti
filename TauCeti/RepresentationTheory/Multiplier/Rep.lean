@@ -175,7 +175,7 @@ private theorem aestronglyMeasurable_multiplierAction {ρ : G → X → ℝ≥0�
   exact (hαm g).aestronglyMeasurable.mul (hf.comp_quasiMeasurePreserving
     (hρ.quasiMeasurePreserving_smul g⁻¹))
 
-/-- If `T(g)` preserves the `L²` norms of the indicators of the sets of finite measure, then the
+/-- If `T(g)` preserves the squared `L²` norm of every `f ∈ L²(μ)`, then the
 transported measure `(|α g|² μ) ∘ (g⁻¹ • ·)⁻¹` is `μ`. -/
 private theorem map_withDensity_eq_of_lintegral_eq [SigmaFinite μ] {ρ : G → X → ℝ≥0∞}
     (hρ : μ.IsQuasiInvariantWith ρ) (g : G)
@@ -216,8 +216,6 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
       ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x := by
   have hmeas (g : G) (f : Lp 𝕜 2 μ) := aestronglyMeasurable_multiplierAction hαm hρ g
     (Lp.aestronglyMeasurable f)
-  -- The measurable equivalence `MeasurableEquiv.smul g` is the map `g • ·` by definition.
-  have hcoe (g : G) : ⇑(MeasurableEquiv.smul g : X ≃ᵐ X) = (g • ·) := rfl
   constructor
   · rintro ⟨U, hU, hformula⟩ g
     have hmap := map_withDensity_eq_of_lintegral_eq hρ g fun f ↦ by
@@ -226,16 +224,15 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
         ← Lp.eNorm_def,
         eNorm_eq_iff_norm_eq.mpr (hU.norm_map g f)]
     have hw : (μ.withDensity fun x ↦ ‖α g x‖ₑ ^ 2) = μ.withDensity (ρ g) := by
-      rw [← hρ.map_smul g]
       refine MeasurableEquiv.map_measurableEquiv_injective (MeasurableEquiv.smul g⁻¹) ?_
-      rw [hmap, ← MeasurableEquiv.symm_smul, ← hcoe, MeasurableEquiv.map_symm_map]
+      rw [hmap, hρ.map_withDensity_smul_inv]
     exact (withDensity_eq_iff_of_sigmaFinite ((hαm g).eNorm.pow_const 2) (hρm g)).mp hw
   · intro h
     have hnorm (g : G) (f : Lp 𝕜 2 μ) :
         eLpNorm (multiplierAction α g f) 2 μ ^ 2 = ‖f‖ₑ ^ 2 := by
       rw [eLpNorm_two_sq_eq_lintegral (hmeas g f), lintegral_eNorm_multiplierAction_sq hαm,
-        withDensity_congr_ae (h g), ← hρ.map_smul g, ← MeasurableEquiv.symm_smul, ← hcoe,
-        MeasurableEquiv.map_symm_map, ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
+        withDensity_congr_ae (h g), hρ.map_withDensity_smul_inv,
+        ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
         Lp.eNorm_def]
     have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
       refine memLp_iff.mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)

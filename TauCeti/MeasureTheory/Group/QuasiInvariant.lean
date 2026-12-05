@@ -140,6 +140,12 @@ section Group
 variable [Group G] [MulAction G X] [MeasurableConstSMul G X] {μ : Measure X}
   {ρ : G → X → ℝ≥0∞}
 
+/-- Translating the measure weighted by `ρ g` back by `g⁻¹` recovers the original measure. -/
+theorem IsQuasiInvariantWith.map_withDensity_smul_inv (hρ : μ.IsQuasiInvariantWith ρ) (g : G) :
+    (μ.withDensity (ρ g)).map (MeasurableEquiv.smul g⁻¹) = μ := by
+  rw [← hρ.map_smul g, ← MeasurableEquiv.smul_apply, ← MeasurableEquiv.symm_smul,
+    MeasurableEquiv.map_symm_map]
+
 /-- **Change of variables** for a quasi-invariant measure:
 `∫⁻ f(g • x) dμ(x) = ∫⁻ ρ(g, x) f(x) dμ(x)`. -/
 theorem IsQuasiInvariantWith.lintegral_comp_smul (hρ : μ.IsQuasiInvariantWith ρ) {g : G}
