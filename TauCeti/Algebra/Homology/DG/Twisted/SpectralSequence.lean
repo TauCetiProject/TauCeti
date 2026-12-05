@@ -90,29 +90,14 @@ theorem isZero_cokernel_twistedIndexSubobject_X (hℳ : ∀ k, 0 < k → ℳ k =
     (hik : 0 < k + (i + 1)) :
     IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
       (m.twistedIndexSubobject hM (i + 1))
-      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).X k) := by
-  -- The generic cokernel comparison is stated for the extension of the filtration to `EInt`,
-  -- whose values at integers agree with the filtration only up to the equation
-  -- `CochainComplex.filtrationEInt_coe`.
-  have key : ∀ (S T : Subobject (m.twistedCochainComplex dM hM))
-      (_ : S = m.twistedIndexSubobject hM i) (_ : T = m.twistedIndexSubobject hM (i + 1))
-      (h : S ≤ T), IsZero ((cokernel (Subobject.ofLE S T h)).X k) →
-        IsZero ((cokernel (Subobject.ofLE (m.twistedIndexSubobject hM i)
-          (m.twistedIndexSubobject hM (i + 1))
-          (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).X k) := by
-    rintro S T rfl rfl h hST
-    exact hST
-  refine key _ _ (CochainComplex.filtrationEInt_coe _ i)
-    (CochainComplex.filtrationEInt_coe _ (i + 1))
-    (CochainComplex.monotone_filtrationEInt _ (m.twistedIndexSubobject_mono hM)
-      (leOfHom (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl)))) ?_
-  exact IsZero.of_iso (isZero_twistedCochainComplex_X
+      (m.twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).X k) :=
+  IsZero.of_iso (isZero_twistedCochainComplex_X
       (0 : TwistingCocycle 𝒜 d {x // ind x = i + 1} fun x ↦ ind x) hM hℳ
       fun x ↦ by rw [x.property]; exact hik)
     ((HomologicalComplex.eval _ _ k).mapIso
-      ((CochainComplex.cokernelFiltrationFunctorMapIso (m.twistedIndexSubobject hM)
-        (m.twistedIndexSubobject_mono hM)
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : i = i) rfl))).symm ≪≫
+      ((CochainComplex.cokernelFiltrationFunctorMapIso _ _ _ ≪≫
+        Subobject.cokernelOfLEIsoOfEq (CochainComplex.filtrationEInt_coe _ i)
+          (CochainComplex.filtrationEInt_coe _ (i + 1)) _ _).symm ≪≫
       m.twistedIndexCokernelIso dM hM i))
 
 /-- **Strong convergence of the index spectral sequence.** Suppose that the coefficients are
@@ -133,6 +118,23 @@ noncomputable def indexSpectralSequencePageXIsoGraded (hℳ : ∀ k, 0 < k → �
       hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
     fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
       (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1) (by omega))
+
+/-- The strong convergence isomorphism `TwistingCocycle.indexSpectralSequencePageXIsoGraded` is
+the generic strong convergence isomorphism of an exhaustive filtration. -/
+theorem indexSpectralSequencePageXIsoGraded_eq (hℳ : ∀ k, 0 < k → ℳ k = ⊥) {a : ℤ}
+    (ha : ∀ x, a < ind x) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hrb : 2 ≤ pq.1 + 2 * pq.2 + r) :
+    m.indexSpectralSequencePageXIsoGraded hM hℳ ha r hr pq hra hrb =
+      CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive
+        (m.twistedIndexSubobject hM) (m.twistedIndexSubobject_mono hM) r hr pq
+        (m.exists_mem_range_twistedIndexSubobject_arrow_f hM _)
+        (Subobject.isZero_homology_of_eq_bot _ (le_bot_iff.mp ((m.twistedIndexSubobject_mono hM
+          hra).trans (m.twistedIndexSubobject_eq_bot hM ha).le)) _)
+        fun i hi ↦ ShortComplex.isZero_homology_of_isZero_X₂ _
+          (m.isZero_cokernel_twistedIndexSubobject_X hM hℳ (i := i) (k := pq.1 + pq.2 - 1)
+            (by omega)) :=
+  -- The isomorphism is defined as this generic isomorphism.
+  (rfl)
 
 end Convergence
 

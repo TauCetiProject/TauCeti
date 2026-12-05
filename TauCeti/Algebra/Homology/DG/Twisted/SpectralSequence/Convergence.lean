@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
--- Unfold `TwistingCocycle.indexSpectralSequencePageXIsoGraded` to the generic isomorphism, whose
--- naturality gives the naturality in continuation cocycles.
-import all TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence
 
 /-!
 # Convergence of the index spectral sequence of a continuation system
@@ -126,7 +123,8 @@ theorem indexSpectralSequenceMap_hom_f_comp_pageXIsoGraded_hom
       (mP.indexSpectralSequencePageXIsoGraded hM hℳ hP r hr pq hra hrb).hom ≫
         abutmentGradedMap (CochainComplex.spectralObjectMap (ν.indexFiltrationMap hM hν)) pq.2
           (pq.1 + pq.2) := by
-  rw [indexSpectralSequenceMap_eq]
+  rw [indexSpectralSequenceMap_eq, TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq,
+    TwistingCocycle.indexSpectralSequencePageXIsoGraded_eq]
   exact CochainComplex.filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality _ _ _ _
     (ν.indexFiltrationMap hM hν) r hr pq _ _ _ _ _ _
 
