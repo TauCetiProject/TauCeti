@@ -66,7 +66,8 @@ private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
     rw [Proj.pullbackTwistingSheafIso_hom, Scheme.Hom.pullbackSectionsLE_top,
       Proj.polynomialCoordinateSection_def]
     exact h.trans hform
-  obtain ⟨φ, hφ⟩ := p.exists_pullbackIso_comp_of_pullback E _ hmap g
+  obtain ⟨φ, hφ⟩ := p.exists_pullbackIso_comp_of_pullback 𝒰 ⊤ g ⊤ p.preimage_top.ge E _ _ hmap
+    (g).preimage_top.ge
   refine ⟨φ ≪≫ e, fun j ↦ ?_⟩
   rw [Iso.trans_hom, Hom.comp_app, ConcreteCategory.comp_apply, hφ,
     evalProjectiveLinearForm_apply]

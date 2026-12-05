@@ -21,6 +21,11 @@ The morphism defined by a generating family of sections pulls the twisting sheaf
 back to the original line bundle. The comparison carries every homogeneous coordinate
 section to the section defining that coordinate.
 
+Through this comparison, a homogeneous linear form evaluates to a global section of the line bundle
+(`evalProjectiveLinearForm`). The evaluation sends each variable `Xᵢ` to the section `sᵢ` and is
+semilinear over the coefficient map `c`, so a linear combination of the variables evaluates to the
+corresponding combination of the sections (`evalProjectiveLinearForm_sum_smul_X`).
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Theorem 7.1.

@@ -7,13 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 
 /-!
 # Tautological coordinates on polynomial projective space
 
 Each variable gives a section of `𝒪(1)`. Its nonvanishing locus is the corresponding
 standard open. On the chart where one coordinate generates `𝒪(1)`, the other
-coordinates are its multiples by the corresponding ratios.
+coordinates are its multiples by the corresponding ratios. Since the coordinates generate `𝒪(1)`,
+a morphism out of its pullback along any `g : X ⟶ Proj 𝒜` is determined by its values on the
+pulled-back coordinates (`Scheme.Hom.pullbackPolynomialTwistingSheaf_hom_ext`).
 
 Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
 `QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/TwistingSheaf.lean`.
@@ -86,3 +89,29 @@ theorem awayXRatio_smul_polynomialCoordinateSection (i j : I) :
     (MvPolynomial.X_mem_homogeneousSubmodule i)).symm
 
 end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+universe u
+
+variable {X : Scheme.{u}} {R I : Type u} [CommRing R]
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+local notation "𝒜" => MvPolynomial.homogeneousSubmodule I R
+local notation "𝒯" => Proj.twistingSheaf 𝒜 1
+local notation "coord" => Proj.polynomialCoordinateSection (R := R) (I := I)
+
+/-- Pullback of the coordinate sections generates the pulled-back twisting sheaf, so a morphism
+out of it is determined by its values on those sections. -/
+theorem pullbackPolynomialTwistingSheaf_hom_ext (g : X ⟶ Proj 𝒜) {N : X.Modules}
+    (p q : (Scheme.Modules.pullback g).obj 𝒯 ⟶ N)
+    (h : ∀ i, p.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) =
+      q.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i))) :
+    p = q := by
+  refine TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top ?_ _ _ h
+  simp only [g.nonvanishingLocus_pullbackSectionsLE,
+    Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
+  exact g.iSup_preimage_eq_top (Proj.iSup_basicOpen_X_eq_top R I)
+
+end AlgebraicGeometry.Scheme.Hom
