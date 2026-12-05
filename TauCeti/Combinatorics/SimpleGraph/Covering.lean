@@ -38,7 +38,9 @@ connected base all fibres of a covering have the same size, and coverings compos
 * `SimpleGraph.Hom.IsCovering.exists_adj_of_adj`: edges of the base lift to the cover.
 * `SimpleGraph.Hom.IsCovering.eq_of_adj_of_adj`: a vertex of the cover has at most one neighbour
   over each vertex of the base.
-* `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a connected graph has fibres
+* `SimpleGraph.Hom.IsCovering.card_fiber_eq_of_reachable`: fibres over reachable vertices have
+  the same size.
+* `SimpleGraph.Hom.IsCovering.exists_card_fiber_eq`: a covering of a preconnected graph has fibres
   of constant size.
 * `SimpleGraph.Hom.IsCovering.comp`: coverings compose.
 
@@ -188,14 +190,22 @@ theorem card_fiber_eq_of_adj (hf : f.IsCovering) {x y : W} (hxy : H.Adj x y) :
     Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) :=
   Nat.card_congr (hf.fiberEquivOfAdj hxy)
 
-/-- **Fibres of a covering.** A covering of a connected graph has fibres of constant size. -/
-theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Connected) :
-    ∃ m : ℕ, ∀ y, Nat.card (f ⁻¹' {y}) = m := by
-  obtain ⟨x⟩ := hH.nonempty
-  refine ⟨Nat.card (f ⁻¹' {x}), fun y ↦ (hH.preconnected y x).elim fun p ↦ ?_⟩
+/-- The fibres of a covering over reachable vertices have the same size. -/
+theorem card_fiber_eq_of_reachable (hf : f.IsCovering) {x y : W} (h : H.Reachable x y) :
+    Nat.card (f ⁻¹' {x}) = Nat.card (f ⁻¹' {y}) := by
+  obtain ⟨p⟩ := h
   induction p with
   | nil => rfl
   | cons h _ ih => exact (hf.card_fiber_eq_of_adj h).trans ih
+
+/-- **Fibres of a covering.** A covering of a preconnected graph has fibres of constant size. -/
+theorem exists_card_fiber_eq (hf : f.IsCovering) (hH : H.Preconnected) :
+    ∃ m : ℕ, ∀ y, Nat.card (f ⁻¹' {y}) = m := by
+  cases isEmpty_or_nonempty W with
+  | inl h => exact ⟨0, fun y ↦ isEmptyElim y⟩
+  | inr h =>
+    obtain ⟨x⟩ := h
+    exact ⟨Nat.card (f ⁻¹' {x}), fun y ↦ hf.card_fiber_eq_of_reachable (hH y x)⟩
 
 end IsCovering
 
