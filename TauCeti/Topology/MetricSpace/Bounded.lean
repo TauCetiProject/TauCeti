@@ -28,9 +28,6 @@ In a proper space the frontier of a bounded set is compact
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
 (`Metric.totallyBounded_range_of_dist_le`).
-
-A nonempty compact set attains its extended diameter at two of its points
-(`IsCompact.exists_mem_ediam_eq_edist`).
 -/
 
 public section
@@ -89,13 +86,3 @@ end Metric
 theorem Bornology.IsBounded.isCompact_frontier {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) : IsCompact (frontier s) :=
   hs.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-
-/-- A nonempty compact set in a pseudometric space attains its extended diameter. -/
-theorem IsCompact.exists_mem_ediam_eq_edist {X : Type*} [PseudoMetricSpace X] {s : Set X}
-    (hs : IsCompact s) (hne : s.Nonempty) :
-    ∃ x ∈ s, ∃ y ∈ s, Metric.ediam s = edist x y := by
-  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ :=
-    (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_dist.continuousOn
-  refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.edist_le_ediam_of_mem hx hy)⟩
-  rw [edist_dist]
-  exact Metric.ediam_le_of_forall_dist_le fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩

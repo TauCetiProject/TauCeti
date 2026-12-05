@@ -10,7 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.UnorderedInterval
-import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
 # Restricted variation: the classes VB*, VBG*, AC* and ACG*
@@ -144,21 +144,22 @@ theorem IsACGStarOn.mono (h : IsACGStarOn F E') (hE : E ⊆ E') : IsACGStarOn F 
     fun n ↦ (hS' n).mono inter_subset_left⟩
 
 /-- The `AC*` condition for finite families indexed by an arbitrary finite set `s` of indices. -/
-theorem AbsContStarOn.exists_sum_ediam_lt (h : AbsContStarOn F E) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > (0 : ℝ), ∀ (s : Finset ℕ) (I : ℕ → ℝ × ℝ),
+theorem AbsContStarOn.exists_sum_ediam_lt {ι : Type*} (h : AbsContStarOn F E) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > (0 : ℝ), ∀ (s : Finset ι) (I : ι → ℝ × ℝ),
       (∀ i ∈ s, (I i).1 ∈ E ∧ (I i).2 ∈ E ∧ (I i).1 ≤ (I i).2) →
-      (s : Set ℕ).PairwiseDisjoint (fun i ↦ Ioo (I i).1 (I i).2) →
+      (s : Set ι).PairwiseDisjoint (fun i ↦ Ioo (I i).1 (I i).2) →
       ∑ i ∈ s, ((I i).2 - (I i).1) < δ →
         ∑ i ∈ s, Metric.ediam (F '' Icc (I i).1 (I i).2) < ENNReal.ofReal ε := by
   obtain ⟨δ, hδ, h'⟩ := h ε hε
   refine ⟨δ, hδ, fun s I hI hdisj hlen ↦ ?_⟩
-  set e := s.orderIsoOfFin rfl
+  classical
+  set e := s.equivFin.symm
   set J : ℕ → ℝ × ℝ := fun j ↦ if hj : j < s.card then I (e ⟨j, hj⟩) else 0
   have hJ (j : Fin s.card) : J j = I (e j) := by simp [J]
   have hsum {M : Type} [AddCommMonoid M] (g : ℝ × ℝ → M) :
       ∑ j ∈ Finset.range s.card, g (J j) = ∑ i ∈ s, g (I i) := by
     rw [Finset.sum_range, ← Finset.sum_coe_sort s]
-    exact Fintype.sum_equiv e.toEquiv _ _ fun j ↦ by rw [hJ]; rfl
+    exact Fintype.sum_equiv e _ _ fun j ↦ by rw [hJ]
   have hfam : IsIntervalFamilyIn E (s.card, J) := by
     refine ⟨fun j hj ↦ ?_, fun j hj k hk hjk ↦ ?_⟩
     · have h₁ : J j = I (e ⟨j, hj⟩) := hJ ⟨j, hj⟩
@@ -306,16 +307,6 @@ theorem absContStarOn_Icc_iff (hab : a ≤ b) :
     AbsContStarOn F (Icc a b) ↔ AbsolutelyContinuousOnInterval F a b := by
   simpa only [uIcc_of_le hab] using (absContStarOn_uIcc_iff (F := F) (a := a) (b := b))
 
-/-- In a family with endpoints in `E`, the intervals other than the one reaching furthest to the
-right whose left endpoints lie in `[u, w)` lie in `[u, w]`. -/
-private lemma snd_le_of_fst_lt {n : ℕ} {I : ℕ → ℝ × ℝ}
-    (hdisj : (Finset.range n : Set ℕ).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2)
-    {i j : ℕ} (hi : i < n) (hj : j < n) (hij : i ≠ j) {w : ℝ} (hiw : (I i).1 < w)
-    (hjw : (I j).1 < w) (hji : (I i).2 ≤ (I j).2) : (I i).2 ≤ w := by
-  have h := Ioo_disjoint_Ioo.1 (hdisj (Finset.mem_range.2 hi) (Finset.mem_range.2 hj) hij)
-  rw [min_eq_left hji] at h
-  exact h.trans (max_le hiw.le hjw.le)
-
 /-- In a family with endpoints in `E ⊆ [a, b]`, the intervals whose left endpoints lie in a
 window `[u, w)` of length `< δ` have oscillation sum at most `1 + ediam (F '' Icc a b)`, when the
 families with endpoints in `E` of total length `< δ` have oscillation sum `< 1`. -/
@@ -339,8 +330,10 @@ private lemma sum_ediam_le_one_add {n : ℕ} {I : ℕ → ℝ × ℝ} (hp : IsIn
       (fun i hi ↦ ?_) (hp.2.subset hsub)).trans_lt huw
     obtain ⟨hij, hi⟩ := Finset.mem_erase.1 hi
     have hin : i < n := Finset.mem_range.1 (hsn hi)
+    have hsep := Ioo_disjoint_Ioo.1 (hp.2 (hsn hi) (hsn hj) hij)
+    rw [min_eq_left (hjmax i hi)] at hsep
     exact ⟨(hs i hi).1, (hp.1 i hin).2.2,
-      snd_le_of_fst_lt hp.2 hin hjn hij (hs i hi).2 (hs j hj).2 (hjmax i hi)⟩
+      hsep.trans (max_le (hs i hi).2.le (hs j hj).2.le)⟩
   have hlt := h' (s.erase j) I (fun i hi ↦ hp.1 i (Finset.mem_range.1 (hsub hi)))
     (hp.2.subset hsub) hsmall
   rw [← Finset.add_sum_erase s _ hj, add_comm (1 : ℝ≥0∞)]
