@@ -44,12 +44,20 @@ homeomorphism `ContinuousLinearEquiv.unitBallHomeomorph`.
   `TauCeti.RealProjectiveSpace.nonempty_cell_cwComplex`,
   `TauCeti.RealProjectiveSpace.subsingleton_cell_cwComplex`) and none above
   (`TauCeti.RealProjectiveSpace.le_of_cell_cwComplex`).
+* `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq`,
+  `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq_openCell`: the cells of `cwComplex n`
+  are exactly the open cells `openCell n i`, in dimension `i`.
 * `TauCeti.RealProjectiveSpace.finiteCWType`: `RPⁿ` has finite CW type.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0, Example 0.4.
+* `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq` and
+  `TauCeti.RealProjectiveSpace.exists_openCell_cwComplex_eq_openCell` are adapted from their
+  complex analogues `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq` and
+  `TauCeti.ComplexProjectiveSpace.exists_openCell_cwComplex_eq_openCell` in
+  `TauCeti.Topology.CWComplex.Classical.ComplexProjective`.
 -/
 
 public section
@@ -481,6 +489,25 @@ theorem nonempty_cell_cwComplex {m : ℕ} (hm : m ≤ n) :
   -- Unfolding the definition of `CWComplex.mkFinite`, the cells of `cwComplex n` in dimension `m`
   -- are `Cell n m`.
   ⟨(⟨by omega⟩ : Cell n m)⟩
+
+/-- **Every cell of `RPⁿ` is an open cell `openCell n i`**, in dimension `i`. -/
+theorem exists_openCell_cwComplex_eq {m : ℕ}
+    (j : letI := cwComplex n; cell (univ : Set (RealProjectiveSpace n)) m) :
+    ∃ i : Fin (n + 1), (i : ℕ) = m ∧
+      (letI := cwComplex n; RelCWComplex.openCell (C := univ) m j) = openCell n i := by
+  let := cwComplex n
+  refine ⟨⟨m, Nat.lt_succ_of_le (le_of_cell_cwComplex j)⟩, rfl, ?_⟩
+  rw [RelCWComplex.openCell, map_cwComplex ⟨m, Nat.lt_succ_of_le (le_of_cell_cwComplex j)⟩ j,
+    image_cellMap_ball]
+
+/-- **Every open cell `openCell n i` is a cell of `RPⁿ`**, in dimension `i`. -/
+theorem exists_openCell_cwComplex_eq_openCell (i : Fin (n + 1)) :
+    letI := cwComplex n
+    ∃ j : cell (univ : Set (RealProjectiveSpace n)) i,
+      RelCWComplex.openCell (C := univ) i j = openCell n i := by
+  let := cwComplex n
+  obtain ⟨j⟩ := nonempty_cell_cwComplex (n := n) (Nat.le_of_lt_succ i.is_lt)
+  exact ⟨j, by rw [RelCWComplex.openCell, map_cwComplex i j, image_cellMap_ball]⟩
 
 /-- Real projective space has finite CW type. -/
 instance finiteCWType : FiniteCWType (RealProjectiveSpace n) :=
