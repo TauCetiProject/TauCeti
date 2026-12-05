@@ -230,7 +230,7 @@ theorem exists_darbouxChart_pos_smul_of_isInteriorPoint (hD : IsContactDistribut
 Darboux chart around `x₀` pulling the standard contact form back to a positive multiple of a
 covector field `σ` which annihilates the contact structure near `x₀`, and is continuous and
 nonzero at `x₀`. -/
-theorem exists_darbouxChart_pos_smul [I.Boundaryless] (hD : IsContactDistribution I ∞ D)
+theorem exists_darbouxChart_pos_smul [BoundarylessManifold I M] (hD : IsContactDistribution I ∞ D)
     {x₀ : M} {V : Set M} (hV : V ∈ 𝓝 x₀) {σ : Π x : M, TangentSpace I x →L[ℝ] ℝ}
     (hσ : ContinuousAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x (σ x)) x₀)
@@ -294,7 +294,8 @@ theorem exists_darbouxChart_orientation_eq_of_isInteriorPoint (hD : IsContactDis
 /-- **The contact Darboux theorem for cooriented contact structures**, on a boundaryless manifold:
 around every point there is a Darboux chart carrying the given coorientation of the contact
 structure to the coorientation of the standard contact form. -/
-theorem exists_darbouxChart_orientation_eq [I.Boundaryless] (hD : IsContactDistribution I ∞ D)
+theorem exists_darbouxChart_orientation_eq [BoundarylessManifold I M]
+    (hD : IsContactDistribution I ∞ D)
     {o : Π x : M, Orientation ℝ (CotangentBundle.annihilatorSpace I D x) (Fin 1)}
     (ho : IsCoorientation I D o) (x₀ : M) :
     ∃ (n : ℕ) (chart : PartialDiffeomorph I
