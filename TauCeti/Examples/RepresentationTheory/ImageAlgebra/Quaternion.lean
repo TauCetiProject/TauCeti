@@ -117,28 +117,13 @@ instance instNoZeroDivisorsImageAlgebra :
 
 /-- **The Schur index is `2`**: `B(ρ)` is a division algebra, not a matrix algebra over `k(ρ)`. -/
 theorem schurIndex_eq_two : quaternionGroupTwoRep.schurIndex ℝ = 2 := by
-  have hdvd : quaternionGroupTwoRep.schurIndex ℝ ∣ 2 := by
-    simpa using Representation.schurIndex_dvd_finrank ℝ quaternionGroupTwoRep
-  refine ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left fun h ↦ ?_
-  obtain ⟨n, ⟨e⟩⟩ := (TauCeti.Algebra.isSplittingField_self_iff _ _).mp
-    ((Representation.schurIndex_eq_one_iff ℝ quaternionGroupTwoRep).mp h)
-  -- Comparing dimensions, `n = 2`, and `M₂(k(ρ))` has zero divisors.
-  have hn : n = 2 := by
-    have h4 := e.toLinearEquiv.finrank_eq
-    rw [Representation.finrank_imageAlgebra (Fact.out), Module.finrank_matrix,
-      Module.finrank_self, Fintype.card_fin, Module.finrank_fin_fun] at h4
-    nlinarith
-  subst hn
-  let E (i : Fin 2) : Matrix (Fin 2) (Fin 2) (quaternionGroupTwoRep.characterField ℝ) :=
-    Matrix.single i i 1
-  have hE (i : Fin 2) : e.symm (E i) ≠ 0 := by
-    rw [ne_eq, map_eq_zero_iff _ e.symm.injective]
-    intro h
-    simpa [E] using congrFun (congrFun h i) i
-  have h01 : e.symm (E 0) * e.symm (E 1) = 0 := by
-    rw [← map_mul]
-    simp [E]
-  exact (mul_eq_zero.mp h01).elim (hE 0) (hE 1)
+  -- `B(ρ)` is a central division algebra over `k(ρ)`, so its index is its degree `2`.
+  have := NoZeroDivisors.to_isDomain (quaternionGroupTwoRep.imageAlgebra ℝ)
+  let := divisionRingOfFiniteDimensional (quaternionGroupTwoRep.characterField ℝ)
+    (quaternionGroupTwoRep.imageAlgebra ℝ)
+  rw [Representation.schurIndex_def, TauCeti.Algebra.index_eq_deg_of_divisionRing,
+    Representation.deg_imageAlgebra (Fact.out)]
+  simp
 
 /-- **The Brauer class is nontrivial** although every trace of `ρ` is real. -/
 theorem brauerClass_ne_one : quaternionGroupTwoRep.brauerClass ℝ ≠ 1 := by
