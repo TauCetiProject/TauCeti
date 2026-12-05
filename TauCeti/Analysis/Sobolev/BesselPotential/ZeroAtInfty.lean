@@ -31,8 +31,8 @@ bounded operators.
   the same embedding into the bounded continuous functions. Its image is `C^k` for
   `s > k + n / 2`, with derivatives of order at most `k` bounded by a constant times `‖u‖_{H^s}`.
   The value `u x` of the continuous representative is jointly continuous in `u` and `x`
-  (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`). For `s > 1 + n / 2` the embedding is
-  moreover Lipschitz with constant a multiple of `‖u‖_{H^s}`
+  (`BesselPotentialSpace.continuous_toZeroAtInfty_apply`). For `s > 1 + n / 2` the continuous
+  representative of `u` is moreover Lipschitz, with constant a multiple of `‖u‖_{H^s}`
   (`BesselPotentialSpace.exists_lipschitzWith_toZeroAtInfty`), and its derivative at `x` is
   jointly continuous in `u` and `x` (`BesselPotentialSpace.continuous_fderiv_toZeroAtInfty`).
   It turns multiplication by a Schwartz function `φ` into pointwise multiplication
@@ -311,9 +311,8 @@ theorem exists_lipschitzWith_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
   simpa [hC] using hbound u 1 le_rfl x
 
 /-- **The derivative of the Sobolev embedding is jointly continuous.** For `s > 1 + dim E / 2`,
-the derivative at `x` of the Sobolev embedding of `u ∈ H^s` is jointly continuous in `u` and `x`:
-it is continuous in `x` and, by the quantitative embedding into `C¹`, Lipschitz in `u` uniformly
-in `x`. -/
+the derivative at `x` of the Sobolev embedding of `u ∈ H^s` is jointly continuous in `u` and
+`x`. -/
 theorem continuous_fderiv_toZeroAtInfty (hs : finrank ℝ E + 2 < 2 * s) :
     Continuous fun q : H^{s}(E, F) × E ↦ fderiv ℝ (toZeroAtInfty (by linarith) q.1) q.2 := by
   have hk : finrank ℝ E + 2 * ((1 : ℕ) : ℝ) < 2 * s := by push_cast; linarith

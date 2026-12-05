@@ -120,8 +120,7 @@ theorem continuousOn_fderiv (h : IsEulerHsSolution hs a b u p) :
       (hw.prodMap continuousOn_id))).congr fun q hq ↦ ?_
   exact fderiv_eq_of_toZeroAtInfty_eq_complexificationOfReal hs₂ (hu q.1 hq.1) q.2
 
-/-- The pressure gradient of an `Hˢ` solution is jointly continuous on `[a, b] × E`: by the
-momentum equation it is `-∂ₜu - (u·∇)u`, and `∂ₜu` is a continuous path in `H^{s-1}`. -/
+/-- The pressure gradient of an `Hˢ` solution is jointly continuous on `[a, b] × E`. -/
 theorem continuousOn_gradient (h : IsEulerHsSolution hs a b u p) :
     ContinuousOn (fun q : ℝ × E ↦ ∇ (p q.1) q.2) (Icc a b ×ˢ univ) := by
   obtain ⟨w, w', -, hw', -, -, heq⟩ := h.exists_hasDerivWithinAt
