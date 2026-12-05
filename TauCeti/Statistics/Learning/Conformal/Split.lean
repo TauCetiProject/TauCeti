@@ -109,9 +109,10 @@ private theorem setOf_le_conformalThreshold_eq {n : ℕ} (S : Fin (n + 1) → Ω
 variable [MeasurableSpace Ω]
 
 /-- Under exchangeability, `n + 1` times the coverage is the expected number of positions of
-strict rank below `k`. -/
+strict rank below `k`. This holds for every measure: when the coverage event has infinite
+measure, both sides vanish. -/
 private theorem natCast_add_one_mul_measureReal_le_conformalThreshold (μ : Measure Ω)
-    [IsProbabilityMeasure μ] {n : ℕ} (S : Fin (n + 1) → Ω → ℝ) (hS : ∀ i, Measurable (S i))
+    {n : ℕ} (S : Fin (n + 1) → Ω → ℝ) (hS : ∀ i, Measurable (S i))
     (hex : Probability.ExchangeableFamily μ S) (k : ℕ) :
     (n + 1) * μ.real {ω | (S (Fin.last n) ω : EReal) ≤
         conformalThreshold (fun i : Fin n ↦ S i.castSucc ω) k} =
@@ -121,36 +122,36 @@ private theorem natCast_add_one_mul_measureReal_le_conformalThreshold (μ : Meas
   have hV : Measurable V := measurable_pi_iff.mpr hS
   set A : Fin (n + 1) → Set Ω := fun i ↦ V ⁻¹' {v | strictRank v i < k}
   have hAm (i : Fin (n + 1)) : MeasurableSet (A i) := hV (measurableSet_strictRank_lt i k)
-  have hAeq (i : Fin (n + 1)) : μ.real (A i) = μ.real (A (Fin.last n)) := by
+  have hAeq (i : Fin (n + 1)) : μ (A i) = μ (A (Fin.last n)) := by
     set σ := Equiv.swap i (Fin.last n)
     have hW : Measurable fun ω (j : Fin (n + 1)) ↦ S (σ j) ω :=
       measurable_pi_iff.mpr fun j ↦ hS (σ j)
     have hmap := congrArg (fun ν : Measure (Fin (n + 1) → ℝ) ↦
-      ν.real {v | strictRank v (Fin.last n) < k})
+      ν {v | strictRank v (Fin.last n) < k})
       (hex.blockLaw_eq σ id σ.injective Function.injective_id)
     simp only [Probability.blockLaw_def, id_eq] at hmap
-    rw [map_measureReal_apply hW (measurableSet_strictRank_lt _ k),
-      map_measureReal_apply hV (measurableSet_strictRank_lt _ k)] at hmap
+    rw [Measure.map_apply hW (measurableSet_strictRank_lt _ k),
+      Measure.map_apply hV (measurableSet_strictRank_lt _ k)] at hmap
     rw [← hmap]
     congr 1
     ext ω
     simp only [A, V, Set.mem_preimage, Set.mem_ofPred_eq, σ]
     rw [← strictRank_comp_swap (fun j ↦ S j ω) i (Fin.last n)]
-  have hsum : ∑ i, μ.real (A i) = ∫ ω, ∑ i, (A i).indicator (fun _ ↦ (1 : ℝ)) ω ∂μ := by
-    rw [integral_finsetSum _ fun i _ ↦ (integrable_const (1 : ℝ)).indicator (hAm i)]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [integral_indicator_const _ (hAm i), smul_eq_mul, mul_one]
-  have hcount (ω : Ω) : ∑ i, (A i).indicator (fun _ ↦ (1 : ℝ)) ω =
-      (#{i | strictRank (V ω) i < k} : ℝ) := by
-    rw [natCast_card_filter]
+  have hcount (ω : Ω) : ENNReal.ofReal (#{i | strictRank (V ω) i < k} : ℝ) =
+      ∑ i, (A i).indicator (fun _ ↦ (1 : ENNReal)) ω := by
+    rw [ENNReal.ofReal_natCast, natCast_card_filter]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [Set.indicator, A]
-  have hsumA : ∑ i, μ.real (A i) = (n + 1) * μ.real (A (Fin.last n)) := by
-    simp only [hAeq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    ring
+  have hm : Measurable fun ω ↦ (#{i | strictRank (V ω) i < k} : ℝ) := by
+    simp_rw [natCast_card_filter]
+    exact Finset.measurable_sum _ fun i _ ↦ Measurable.ite (hAm i) measurable_const
+      measurable_const
   have hA : {ω | strictRank (fun j ↦ S j ω) (Fin.last n) < k} = A (Fin.last n) := rfl
-  rw [hA, ← hsumA, hsum]
-  exact integral_congr_ae (ae_of_all _ hcount)
+  rw [hA, integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
+    hm.aestronglyMeasurable, lintegral_congr hcount,
+    lintegral_finsetSum _ fun i _ ↦ measurable_const.indicator (hAm i)]
+  simp only [lintegral_indicator_const (hAm _), one_mul, hAeq, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ENNReal.toReal_mul, measureReal_def]
+  norm_cast
 
 /-- **Conformal coverage.** For an exchangeable family of measurable scores `S₀, …, Sₙ` and
 `k ≤ n + 1`, the test score `Sₙ` is at most the conformal threshold of rank `k` of the
