@@ -34,7 +34,9 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 
 * `IsRounding.monotone_and_eq`: every rounding function is monotone and fixes the numbers.
 * `exists_isRounding`: every mode has a rounding function, and the directed ones are unique.
-* `IsRounding.down_neg`: `RD (-x) = -RU x`.
+* `IsRounding.mem_extendedNumbers`: every rounding function takes values in
+  `F.extendedNumbers`.
+* `IsRounding.down_neg`, `IsRounding.up_neg`: `RD (-x) = -RU x` and `RU (-x) = -RD x`.
 * `IsRounding.faithful`: `RD x ≤ x ≤ RU x`, and every rounding function takes the value
   `RD x` or `RU x`.
 
@@ -244,7 +246,7 @@ theorem isGreatest_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : rnd x ≤ 
 
 /-- A round-to-nearest value not below the input is the least extended number not below the
 input. -/
-theorem isLeast_of_le (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ rnd x) :
+theorem isLeast_of_ge (h : F.IsRoundToNearest rnd) {x : ℝ} (hx : x ≤ rnd x) :
     IsLeast {y ∈ F.extendedNumbers | (x : EReal) ≤ y} (rnd x : EReal) := by
   refine ⟨⟨(F.coe_mem_extendedNumbers_iff).2 (h.mem_numbers x), EReal.coe_le_coe hx⟩, ?_⟩
   rintro y ⟨hy, hxy⟩
@@ -308,6 +310,28 @@ theorem monotone (h : F.IsRounding mode rnd) : Monotone rnd := by
       exact (isLeast_rounding_mono hx (h.2 x hx) (h.2 0 le_rfl)).trans
         (isGreatest_rounding_mono hy (h.1 0 le_rfl) (h.1 y hy))
 
+/-- Every rounding function takes values in the extended numbers of the format. -/
+theorem mem_extendedNumbers (h : F.IsRounding mode rnd) (x : ℝ) : rnd x ∈ F.extendedNumbers := by
+  cases mode with
+  | nearest =>
+      obtain ⟨r, hr, hrnd⟩ := h
+      rw [hrnd, coe_mem_extendedNumbers_iff]
+      exact hr.mem_numbers x
+  | down => exact (h x).1.1
+  | up => exact (h x).1.1
+  | towardZero =>
+      rcases le_total 0 x with hx | hx
+      · exact (h.1 x hx).1.1
+      · exact (h.2 x hx).1.1
+
+/-- Rounding down does not increase the input: `RD x ≤ x`. -/
+theorem down_le {rd : ℝ → EReal} (hd : F.IsRounding .down rd) (x : ℝ) : rd x ≤ (x : EReal) :=
+  (hd x).1.2
+
+/-- Rounding up does not decrease the input: `x ≤ RU x`. -/
+theorem le_up {ru : ℝ → EReal} (hu : F.IsRounding .up ru) (x : ℝ) : (x : EReal) ≤ ru x :=
+  (hu x).1.2
+
 /-- Every rounding function fixes every number of the format. -/
 theorem eq_coe_of_mem (h : F.IsRounding mode rnd) {x : ℝ} (hx : x ∈ F.numbers) :
     rnd x = (x : EReal) := by
@@ -367,19 +391,26 @@ theorem down_neg {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd) (hu : F.Is
     refine (hu x).2 ⟨(F.neg_mem_extendedNumbers_iff).2 hy, ?_⟩
     rwa [EReal.le_neg, ← EReal.coe_neg]
 
+/-- **Symmetry of the directed roundings**: `RU (-x) = -RD x`. -/
+theorem up_neg {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd) (hu : F.IsRounding .up ru)
+    (x : ℝ) : ru (-x) = -rd x := by
+  have := down_neg hd hu (-x)
+  rw [neg_neg] at this
+  rw [this, neg_neg]
+
 /-- **Faithfulness.** `RD x ≤ x ≤ RU x`, and every rounding function takes the value `RD x` or
 `RU x`. -/
 theorem faithful (h : F.IsRounding mode rnd) {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
     (hu : F.IsRounding .up ru) (x : ℝ) :
     rd x ≤ (x : EReal) ∧ (x : EReal) ≤ ru x ∧ (rnd x = rd x ∨ rnd x = ru x) := by
-  refine ⟨(hd x).1.2, (hu x).1.2, ?_⟩
+  refine ⟨hd.down_le x, hu.le_up x, ?_⟩
   cases mode with
   | nearest =>
       obtain ⟨r, hr, hrnd⟩ := h
       rw [hrnd]
       rcases le_total (r x) x with hx | hx
       · exact Or.inl ((hr.isGreatest_of_le hx).unique (hd x))
-      · exact Or.inr ((hr.isLeast_of_le hx).unique (hu x))
+      · exact Or.inr ((hr.isLeast_of_ge hx).unique (hu x))
   | down => exact Or.inl ((h x).unique (hd x))
   | up => exact Or.inr ((h x).unique (hu x))
   | towardZero =>
@@ -405,16 +436,14 @@ theorem exists_isGreatest_extendedNumbers (x : ℝ) :
     ∃ a, IsGreatest {y ∈ F.extendedNumbers | y ≤ (x : EReal)} a := by
   have hs : {y ∈ F.extendedNumbers | y ≤ (x : EReal)}.Nonempty :=
     ⟨⊥, F.bot_mem_extendedNumbers, bot_le⟩
-  exact ⟨_, hs.csSup_mem (F.finite_extendedNumbers.subset fun _ hy ↦ hy.1),
-    fun _ hy ↦ le_sSup hy⟩
+  exact ⟨_, hs.isGreatest_csSup (F.finite_extendedNumbers.subset fun _ hy ↦ hy.1)⟩
 
 /-- The least extended number not below `x` exists. -/
 theorem exists_isLeast_extendedNumbers (x : ℝ) :
     ∃ a, IsLeast {y ∈ F.extendedNumbers | (x : EReal) ≤ y} a := by
   have hs : {y ∈ F.extendedNumbers | (x : EReal) ≤ y}.Nonempty :=
     ⟨⊤, F.top_mem_extendedNumbers, le_top⟩
-  exact ⟨_, hs.csInf_mem (F.finite_extendedNumbers.subset fun _ hy ↦ hy.1),
-    fun _ hy ↦ sInf_le hy⟩
+  exact ⟨_, hs.isLeast_csInf (F.finite_extendedNumbers.subset fun _ hy ↦ hy.1)⟩
 
 /-- Every mode has a rounding function. -/
 theorem exists_isRounding_of_mode (mode : RoundingMode) : ∃ rnd, F.IsRounding mode rnd := by
