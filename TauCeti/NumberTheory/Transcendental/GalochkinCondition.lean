@@ -117,8 +117,7 @@ theorem galochkinCondition_def :
         ∀ m ≤ s, ∀ i j k, IsIntegral ℤ (q • (scaledDividedSystemIterates T M m i j).coeff k) :=
   Iff.rfl
 
-/-- Galochkin's condition includes `T ≠ 0`, so that the system is a differential system
-`F' = (M / T) F`. -/
+/-- Galochkin's condition includes `T ≠ 0`. -/
 theorem GalochkinCondition.ne_zero (h : GalochkinCondition T M) : T ≠ 0 :=
   h.1
 

@@ -16,10 +16,10 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 
 Let `R` be a commutative ring, `T ∈ R[X]` a polynomial and `M` a square matrix over `R[X]`. A
 vector `F` of formal power series *solves the system* `T F' = M F`
-(`TauCeti.SolvesSystem T M F`) if `T Fᵢ' = ∑ⱼ Mᵢⱼ Fⱼ` for every `i`. When `T ≠ 0` this is the
-differential system `F' = G F` with the rational matrix `G = M / T`; the polynomial form avoids
-rational functions and is the form in which Siegel's E- and G-functions are assumed to satisfy a
-system in the Siegel–Shidlovskii and Galochkin–Chudnovsky theorems.
+(`TauCeti.SolvesSystem T M F`) if `T Fᵢ' = ∑ⱼ Mᵢⱼ Fⱼ` for every `i`. When `R` is a domain and
+`T ≠ 0` this is the differential system `F' = G F` with the rational matrix `G = M / T`; the
+polynomial form avoids rational functions and is the form in which Siegel's E- and G-functions
+are assumed to satisfy a system in the Siegel–Shidlovskii and Galochkin–Chudnovsky theorems.
 
 Over a `ℚ`-algebra the higher derivatives of a solution are again given by polynomial matrices.
 Writing `F⁽ᵐ⁾ / m! = Bₘ F` with rational matrices `Bₘ`, the polynomial matrices `Pₘ = Tᵐ Bₘ`
@@ -74,8 +74,9 @@ section Semiring
 variable {R : Type*} [CommSemiring R] {ι : Type*} [Fintype ι]
 
 /-- The vector `F` of power series solves the linear differential system `T F' = M F` with
-polynomial `T` and polynomial matrix `M`: `T Fᵢ' = ∑ⱼ Mᵢⱼ Fⱼ` for every `i`. For `T ≠ 0` this is
-the system `F' = (M / T) F`; for `T = 0` and `M = 0` every vector is a solution. -/
+polynomial `T` and polynomial matrix `M`: `T Fᵢ' = ∑ⱼ Mᵢⱼ Fⱼ` for every `i`. Over a domain and
+for `T ≠ 0` this is the system `F' = (M / T) F`; for `T = 0` and `M = 0` every vector is a
+solution. -/
 def SolvesSystem (T : R[X]) (M : Matrix ι ι R[X]) (F : ι → R⟦X⟧) : Prop :=
   ∀ i, (T : R⟦X⟧) * d⁄dX (F i) = ∑ j, (M i j : R⟦X⟧) * F j
 
@@ -201,8 +202,10 @@ theorem scaledDividedSystemIterates_one_sub_X_one (m : ℕ) :
           ((m + 1 : ℕ) : ℚ) • (1 : Matrix ι ι R[X]) := by
       rw [Nat.cast_smul_eq_nsmul]
       ext i j
-      by_cases hij : i = j <;> simp [hij]
-      ring
+      by_cases hij : i = j
+      · simp [hij]
+        ring
+      · simp [hij]
     rw [scaledDividedSystemIterates_succ, ih, map_derivative_one, smul_zero, zero_add, h2,
       smul_smul]
     simp [inv_mul_cancel₀ (Nat.cast_add_one_ne_zero (R := ℚ) m)]
@@ -231,26 +234,29 @@ theorem scaledDividedSystemIterates_one_zero_succ (m : ℕ) :
 /-! ### Higher derivatives of a solution -/
 
 omit [DecidableEq ι] [Algebra ℚ R] in
-/-- Differentiating `A F` for a solution `F` of `T F' = M F` and multiplying by `T` gives
-`(T A' + A M) F`. -/
-private theorem SolvesSystem.mul_derivative_mulVec (hF : SolvesSystem T M F)
-    (A : Matrix ι ι R[X]) :
-    (fun i ↦ (T : R⟦X⟧) * d⁄dX (Matrix.mulVec (A.map (↑)) F i)) =
-      Matrix.mulVec ((T • A.map derivative + A * M).map (↑)) F := by
+/-- For a solution `F` of `T F' = M F`, the polynomial matrix `T A' + A M - c A` acts on `F` as
+`T (A F)' - c (A F)`. -/
+private theorem SolvesSystem.mulVec_smul_derivative_add_mul_sub (hF : SolvesSystem T M F)
+    (A : Matrix ι ι R[X]) (c : R[X]) :
+    Matrix.mulVec ((T • A.map derivative + A * M - c • A).map (↑)) F =
+      (fun i ↦ (T : R⟦X⟧) * d⁄dX (Matrix.mulVec (A.map (↑)) F i)) -
+        (c : R⟦X⟧) • Matrix.mulVec (A.map (↑)) F := by
   have hmul : (A * M).map ((↑) : R[X] → R⟦X⟧) = A.map (↑) * M.map (↑) :=
     Matrix.map_mul (f := coeToPowerSeries.ringHom)
-  rw [Matrix.map_add _ coe_add, Matrix.map_smul' _ _ _ coe_mul, hmul, Matrix.add_mulVec,
-    Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← solvesSystem_iff_mulVec.1 hF]
+  simp only [Matrix.map_sub _ coe_sub, Matrix.map_add _ coe_add, Matrix.map_smul' _ _ _ coe_mul,
+    hmul, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
+    ← solvesSystem_iff_mulVec.1 hF]
   funext i
   simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, map_sum, Derivation.leibniz,
-    smul_eq_mul, PowerSeries.derivative_coe, Pi.add_apply, Pi.smul_apply, Finset.mul_sum,
-    ← Finset.sum_add_distrib]
+    smul_eq_mul, PowerSeries.derivative_coe, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
 /-- For a solution `F` of `T F' = M F` over a `ℚ`-algebra, the higher derivatives are given by
 the scaled divided iterates: `Tᵐ Fᵢ⁽ᵐ⁾ = m! ∑ⱼ (Pₘ)ᵢⱼ Fⱼ`. No hypothesis on `T` is needed; when
-`T ≠ 0` this says `F⁽ᵐ⁾ / m! = (Pₘ / Tᵐ) F`. -/
+`R` is a domain and `T ≠ 0` this says `F⁽ᵐ⁾ / m! = (Pₘ / Tᵐ) F`. -/
 theorem SolvesSystem.pow_mul_iterate_derivative (hF : SolvesSystem T M F) (m : ℕ) (i : ι) :
     (T : R⟦X⟧) ^ m * (d⁄dX)^[m] (F i) =
       m ! • ∑ j, (scaledDividedSystemIterates T M m i j : R⟦X⟧) * F j := by
@@ -271,15 +277,10 @@ theorem SolvesSystem.pow_mul_iterate_derivative (hF : SolvesSystem T M F) (m : �
         simp only [← coeToPowerSeries.ringHom_apply, map_add, map_natCast, map_one]
         ring
     -- The recursion of the iterates, applied to `F`.
-    have key : (m + 1) • Matrix.mulVec ((scaledDividedSystemIterates T M (m + 1)).map (↑)) F =
-        (fun i ↦ (T : R⟦X⟧) *
-          d⁄dX (Matrix.mulVec ((scaledDividedSystemIterates T M m).map (↑)) F i)) -
-        (((m : R[X]) * derivative T : R[X]) : R⟦X⟧) •
-          Matrix.mulVec ((scaledDividedSystemIterates T M m).map (↑)) F := by
-      rw [← Matrix.smul_mulVec, ← Matrix.map_smul (f := ((↑) : R[X] → R⟦X⟧)) (r := m + 1)
-          fun p ↦ map_nsmul coeToPowerSeries.ringHom (m + 1) p,
-        succ_nsmul_scaledDividedSystemIterates_succ, Matrix.map_sub _ coe_sub, Matrix.sub_mulVec,
-        Matrix.map_smul' _ _ _ coe_mul, Matrix.smul_mulVec, hF.mul_derivative_mulVec]
+    have key := hF.mulVec_smul_derivative_add_mul_sub (scaledDividedSystemIterates T M m)
+      ((m : R[X]) * derivative T)
+    rw [← succ_nsmul_scaledDividedSystemIterates_succ, ← Nat.cast_smul_eq_nsmul R[X],
+      Matrix.map_smul' _ _ _ coe_mul, Matrix.smul_mulVec] at key
     funext i
     have hi := congrFun ih i
     have hd := congrArg (fun f ↦ (T : R⟦X⟧) * d⁄dX f) hi
@@ -287,9 +288,10 @@ theorem SolvesSystem.pow_mul_iterate_derivative (hF : SolvesSystem T M F) (m : �
     simp only [Pi.smul_apply, Pi.sub_apply, Derivation.leibniz, Derivation.map_natCast,
       smul_eq_mul, nsmul_eq_mul, mul_zero, add_zero] at hi hd hk ⊢
     rw [Function.iterate_succ_apply', Nat.factorial_succ]
-    push_cast at hpow hk ⊢
-    linear_combination -(m ! : R⟦X⟧) * hk + hd -
-      ((m : R[X]) : R⟦X⟧) * (derivative T : R⟦X⟧) * hi - (d⁄dX)^[m] (F i) * hpow
+    have hm : ((m : R[X]) : R⟦X⟧) = m := map_natCast coeToPowerSeries.ringHom m
+    push_cast [hm] at hpow hk ⊢
+    linear_combination -(m ! : R⟦X⟧) * hk + hd - m * (derivative T : R⟦X⟧) * hi -
+      (d⁄dX)^[m] (F i) * hpow
 
 end Iterates
 
