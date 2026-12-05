@@ -33,9 +33,10 @@ are equal.
 
 On a space with a finite measure charging every nonempty open set, a single condition on the
 integral over the whole space normalizes locally constant functions only when the space is
-preconnected (`TauCeti.forall_isLocallyConstant_integral_eq_zero_imp_iff_preconnectedSpace`). If
-`U` is a clopen set other than `∅` and `X`, the function equal to `μ(Uᶜ) v` on `U` and to
-`-μ(U) v` off `U` is locally constant, nonzero for `v ≠ 0`, and has integral zero.
+preconnected
+(`TauCeti.forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpace`). If `U` is
+a clopen set other than `∅` and `X`, the function equal to `μ(Uᶜ) v` on `U` and to `-μ(U) v` off
+`U` is locally constant, nonzero for `v ≠ 0`, and has integral zero.
 
 These are the measure-theoretic steps in normalizing the primitive of an exact one-form on a
 compact manifold, or a Hamiltonian, to have mean zero on each component.
@@ -76,9 +77,8 @@ theorem _root_.IsLocallyConstant.apply_eq_zero_of_setIntegral_connectedComponent
   rw [setIntegral_congr_fun isClosed_connectedComponent.measurableSet fun y hy ↦
     hg.apply_eq_of_isPreconnected isPreconnected_connectedComponent hy mem_connectedComponent,
     setIntegral_const] at h
-  refine (smul_eq_zero.mp h).resolve_left ?_
-  exact ENNReal.toReal_ne_zero.mpr
-    ⟨(isOpen_connectedComponent.measure_pos μ ⟨x, mem_connectedComponent⟩).ne', hx⟩
+  exact (smul_eq_zero.mp h).resolve_left <| (measureReal_ne_zero_iff hx).2 <|
+    isOpen_connectedComponent.measure_ne_zero μ ⟨x, mem_connectedComponent⟩
 
 /-- A function with integral zero over every connected component has integral zero, when the
 connected components are countably many, for instance on a compact locally connected space. -/
@@ -105,18 +105,15 @@ space.** For a finite measure charging every nonempty open set, the only locally
 with integral zero over `X` is zero exactly when `X` is preconnected. Otherwise `X` has a clopen
 subset `U` other than `∅` and `X`, and for `v ≠ 0` the function equal to `μ(Uᶜ) v` on `U` and to
 `-μ(U) v` off `U` is a nonzero locally constant function with integral zero. -/
-theorem forall_isLocallyConstant_integral_eq_zero_imp_iff_preconnectedSpace
+theorem forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpace
     [OpensMeasurableSpace X] [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [CompleteSpace E]
     [Nontrivial E] :
     (∀ g : X → E, IsLocallyConstant g → ∫ x, g x ∂μ = 0 → g = 0) ↔ PreconnectedSpace X := by
   refine ⟨fun h ↦ preconnectedSpace_iff_clopen.2 fun U hU ↦ ?_, fun _ g hg hint ↦ ?_⟩
   · classical
-    rw [or_iff_not_imp_left, ← Ne, ne_empty_iff_nonempty, ← compl_empty_iff,
-      ← not_nonempty_iff_eq_empty]
-    rintro ⟨x, hx⟩ ⟨y, hy⟩
+    by_contra! ⟨⟨x, hx⟩, hUu⟩
+    obtain ⟨y, hy⟩ := nonempty_compl.2 hUu
     obtain ⟨v, hv⟩ := exists_ne (0 : E)
-    have hpos {s : Set X} (hs : IsOpen s) (hne : s.Nonempty) : μ.real s ≠ 0 :=
-      ENNReal.toReal_ne_zero.mpr ⟨(hs.measure_pos μ hne).ne', measure_ne_top μ s⟩
     set g : X → E := U.piecewise (fun _ ↦ μ.real Uᶜ • v) fun _ ↦ -(μ.real U • v) with hg_def
     have hg : IsLocallyConstant g := (IsLocallyConstant.iff_exists_open g).2 fun z ↦ by
       by_cases hz : z ∈ U
@@ -124,17 +121,15 @@ theorem forall_isLocallyConstant_integral_eq_zero_imp_iff_preconnectedSpace
       · exact ⟨Uᶜ, hU.compl.isOpen, hz, fun w hw ↦ by simp [g, hz, show w ∉ U from hw]⟩
     have hint : ∫ z, g z ∂μ = 0 := by
       rw [hg_def, integral_piecewise hU.isOpen.measurableSet (integrable_const _).integrableOn
-        (integrable_const _).integrableOn, setIntegral_const, setIntegral_const,
-        smul_neg, smul_smul, smul_smul, mul_comm, add_neg_cancel]
+        (integrable_const _).integrableOn, setIntegral_const, setIntegral_const]
+      module
     have hgx := congrFun (h g hg hint) x
     simp only [g, Set.piecewise_eq_of_mem _ _ _ hx, Pi.zero_apply, smul_eq_zero] at hgx
-    exact hgx.elim (hpos hU.compl.isOpen ⟨y, hy⟩) hv
+    exact hgx.elim ((measureReal_ne_zero_iff).2 (hU.compl.isOpen.measure_ne_zero μ ⟨y, hy⟩)) hv
   · funext x
-    have hconst (y : X) : g y = g x :=
-      hg.apply_eq_of_isPreconnected isPreconnected_univ (mem_univ y) (mem_univ x)
-    rw [integral_congr_ae (Filter.Eventually.of_forall hconst), integral_const] at hint
-    refine (smul_eq_zero.mp hint).resolve_left ?_
-    exact ENNReal.toReal_ne_zero.mpr
-      ⟨(isOpen_univ.measure_pos μ ⟨x, mem_univ x⟩).ne', measure_ne_top μ _⟩
+    rw [integral_congr_ae (.of_forall fun y ↦ hg.apply_eq_of_preconnectedSpace y x),
+      integral_const] at hint
+    exact (smul_eq_zero.mp hint).resolve_left <|
+      (measureReal_ne_zero_iff).2 (isOpen_univ.measure_ne_zero μ ⟨x, mem_univ x⟩)
 
 end TauCeti

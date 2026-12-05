@@ -41,8 +41,8 @@ primitive of `α` with integral zero over `M` (`TauCeti.eq_meanZeroPrimitive_iff
 but on a disconnected one this single condition does not determine the primitive: if `U` is a
 clopen set other than `∅` and `M`, adding the locally constant function equal to `μ(Uᶜ)` on `U` and
 to `-μ(U)` off `U` gives another primitive with integral zero
-(`TauCeti.exists_ne_meanZeroPrimitive_of_not_preconnectedSpace`). So the global condition picks out
-`S α` exactly when `M` is preconnected
+(`TauCeti.exists_ne_meanZeroPrimitive_of_not_preconnectedSpace`). So, for each `α`, the global
+condition picks out `S α` exactly when `M` is preconnected
 (`TauCeti.forall_eq_meanZeroPrimitive_iff_preconnectedSpace`). For `α = 0` on `M = M₁ ⊔ M₂`, the
 primitives are the functions equal to constants `c₁` on `M₁` and `c₂` on `M₂`; the componentwise
 condition forces `c₁ = c₂ = 0`, while the global one leaves the line
@@ -72,7 +72,7 @@ vector field, the normalization used to compare Hamiltonian isotopies with paths
   `M_j`, for any primitive `f`.
 * `TauCeti.meanZeroPrimitive_apply_eq_sub_average`: on a connected manifold, `S α = f - ⨍_M f dμ`.
 * `TauCeti.forall_eq_meanZeroPrimitive_iff_preconnectedSpace`: a single global mean-zero condition
-  determines the primitives exactly on a preconnected manifold.
+  determines the primitive of `α` exactly on a preconnected manifold.
 * `TauCeti.meanZeroPrimitive_eq_comp_of_measurePreserving`: naturality under measure-preserving
   diffeomorphisms.
 
@@ -340,7 +340,7 @@ theorem exists_ne_meanZeroPrimitive_of_not_preconnectedSpace (hM : ¬Preconnecte
       ∫ y, f y ∂μ = 0 := by
   obtain ⟨c, hc, hint, hne⟩ : ∃ c : M → ℝ, IsLocallyConstant c ∧ ∫ y, c y ∂μ = 0 ∧ c ≠ 0 := by
     by_contra! h
-    exact hM (forall_isLocallyConstant_integral_eq_zero_imp_iff_preconnectedSpace.1 h)
+    exact hM (forall_isLocallyConstant_eq_zero_of_integral_eq_zero_iff_preconnectedSpace.1 h)
   have hS := (meanZeroPrimitive I μ α).contMDiff
   have hcd : MDifferentiable I 𝓘(ℝ, ℝ) c := (hc.contMDiff (n := 1)).mdifferentiable one_ne_zero
   refine ⟨⟨_, hS.add (hc.contMDiff (n := ∞))⟩, fun h ↦ hne (funext fun x ↦ ?_), ?_, ?_⟩
@@ -352,18 +352,17 @@ theorem exists_ne_meanZeroPrimitive_of_not_preconnectedSpace (hM : ¬Preconnecte
       (hc.continuous.integrable_of_compactSpace), integral_meanZeroPrimitive, hint, add_zero]
 
 /-- **The global mean-zero condition determines primitives exactly on a connected manifold.**
-Every differentiable primitive of every exact one-form `α` with integral zero over `M` is the
-mean-zero primitive of `α` exactly when `M` is preconnected. On a disconnected manifold the
+For each exact one-form `α`, every differentiable primitive of `α` with integral zero over `M` is
+the mean-zero primitive of `α` exactly when `M` is preconnected. On a disconnected manifold the
 mean-zero condition must be imposed on each connected component, as in `meanZeroPrimitive`. -/
-theorem forall_eq_meanZeroPrimitive_iff_preconnectedSpace :
-    (∀ (α : exactForms I M 1) (f : M → ℝ), MDifferentiable I 𝓘(ℝ, ℝ) f →
+theorem forall_eq_meanZeroPrimitive_iff_preconnectedSpace (α : exactForms I M 1) :
+    (∀ f : M → ℝ, MDifferentiable I 𝓘(ℝ, ℝ) f →
       mextDeriv (RoughForm.ofFunction I f) = ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) →
       ∫ y, f y ∂μ = 0 → f = meanZeroPrimitive I μ α) ↔ PreconnectedSpace M := by
-  refine ⟨fun h ↦ by_contra fun hM ↦ ?_, fun _ α f hf hdf hint ↦
+  refine ⟨fun h ↦ by_contra fun hM ↦ ?_, fun _ f hf hdf hint ↦
     (eq_meanZeroPrimitive_iff_integral_eq_zero hf).2 ⟨hdf, hint⟩⟩
-  obtain ⟨f, hne, hdf, hint⟩ :=
-    exists_ne_meanZeroPrimitive_of_not_preconnectedSpace (I := I) (μ := μ) hM 0
-  exact hne (ContMDiffMap.ext fun x ↦ congrFun (h 0 f (f.contMDiff.mdifferentiable (by simp)) hdf
+  obtain ⟨f, hne, hdf, hint⟩ := exists_ne_meanZeroPrimitive_of_not_preconnectedSpace (μ := μ) hM α
+  exact hne (ContMDiffMap.ext fun x ↦ congrFun (h f (f.contMDiff.mdifferentiable (by simp)) hdf
     hint) x)
 
 /-- The mean-zero primitive determines the exact form: `S` is injective. -/
