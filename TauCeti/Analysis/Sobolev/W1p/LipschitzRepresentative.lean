@@ -42,10 +42,12 @@ extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
 `C¹` near `x` with bounded derivative is then itself Lipschitz near `x` and tends to `0` at `x`
 (`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`).
 
-On a bounded Lipschitz domain `Ω`, a function `u ∈ W^{1,p}(Ω)` with a Hölder representative and
-a gradient that agrees almost everywhere with a field Hölder on `Ω` has a Lipschitz
-representative: the Hölder representative itself is `C¹` on `Ω` with that gradient, and its bounded
-derivative makes it Lipschitz on `Ω`
+On a bounded Lipschitz domain `Ω`, a function `u ∈ W^{1,p}(Ω)` with a continuous representative
+`v` and a gradient that agrees almost everywhere with a field `g` continuous on `Ω` is
+differentiable on `Ω` with derivative `g`, and Lipschitz there with constant `C (sup ‖g‖ + sup |v|)`
+for a constant `C` depending only on `Ω`
+(`TauCeti.W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq`). In particular a Hölder
+representative whose gradient is Hölder on `Ω` is `C¹` and Lipschitz on `Ω`
 (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`).
 
 ## Main declarations
@@ -62,6 +64,10 @@ derivative makes it Lipschitz on `Ω`
   `x`.
 * `TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`: near such a point, a `C¹`
   representative with bounded derivative is Lipschitz and tends to `0`.
+* `TauCeti.W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq`: on a bounded Lipschitz
+  domain, a continuous representative of `u ∈ W^{1,p}(Ω)` bounded by `M` on `Ω`, whose gradient
+  is continuous and bounded by `L` on `Ω`, is `C (L + M)`-Lipschitz on `Ω` for a constant `C`
+  depending only on `Ω`.
 * `TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`: on a bounded
   Lipschitz domain, a Hölder representative of `u ∈ W^{1,p}(Ω)` whose gradient is Hölder on `Ω`
   is `C¹` and Lipschitz on `Ω`.
@@ -319,12 +325,37 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
+/-- **Lipschitz representatives, with constants.** On a bounded Lipschitz domain `Ω` in a
+finite-dimensional real inner product space there is a constant `C`, depending only on `Ω`, with the
+following property. Let `u ∈ W^{1,p}(Ω)` agree almost everywhere on `Ω` with a function `v`
+continuous on `Ω` and bounded there by `M`, and let `∇u` agree almost everywhere on `Ω` with a field
+`g` continuous on `Ω` and bounded there by `L`. Then `v` has derivative `g` at every point of `Ω`
+(`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`), and it is Lipschitz on `Ω` with constant
+`C (L + M)` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
+theorem W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq
+    (hΩ : Bornology.IsBounded (Ω : Set E)) (hLip : (Ω : Set E).IsLipschitzDomain E')
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    ∃ C : ℝ≥0, ∀ {u : W1p μ Ω p} {v : E → ℝ} {g : E → E} {M L : ℝ≥0},
+      W1p.value u =ᵐ[μ.restrict Ω] v → ContinuousOn v Ω → (∀ x ∈ (Ω : Set E), |v x| ≤ M) →
+      ⇑(W1p.gradient u) =ᵐ[μ.restrict Ω] g → ContinuousOn g Ω →
+      (∀ x ∈ (Ω : Set E), ‖g x‖ ≤ L) →
+      (∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x) ∧
+        LipschitzOnWith (C * (L + M)) v Ω := by
+  obtain ⟨C, hC⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hΩ (α := 1) le_rfl
+  refine ⟨C, fun {u v g M L} huv hv hvM hgu hg hgL => ?_⟩
+  have hW := ((W1p.hasWeakFDerivOn u).congr_ae huv).congr_ae_deriv (hgu.fun_comp (innerSL ℝ))
+  have hder : ∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
+    hW.hasFDerivAt_of_continuousOn hv ((innerSL ℝ).continuous.comp_continuousOn hg) hx
+  exact ⟨hder, holderOnWith_one.1 (hC (fun x hx => (hder x hx).differentiableAt)
+    (fun x hx => by rw [Real.norm_eq_abs]; exact hvM x hx)
+    (fun x hx => by rw [(hder x hx).fderiv, innerSL_apply_norm]; exact hgL x hx))⟩
+
 /-- **Lipschitz representatives.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional
 real inner product space and `u ∈ W^{1,p}(Ω)`. If `u` agrees almost everywhere on `Ω` with a
 function `v` that is `γ`-Hölder on `Ω`, and `∇u` with a field `g` that is `β`-Hölder on `Ω`,
 for some `γ, β > 0`, then `v` is `C¹` on `Ω` with `∇v = g`
 (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`). Its derivative is bounded, so `v` is
-Lipschitz on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
+Lipschitz on `Ω` (`TauCeti.W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq`). -/
 theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
     (hΩ : Bornology.IsBounded (Ω : Set E))
     (hLip : (Ω : Set E).IsLipschitzDomain E')
@@ -337,17 +368,15 @@ theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
       ∃ K : ℝ≥0, LipschitzOnWith K v Ω := by
   have hW := ((W1p.hasWeakFDerivOn u).congr_ae huv).congr_ae_deriv (hgu.fun_comp (innerSL ℝ))
   have hgc := (innerSL ℝ).continuous.comp_continuousOn (hg.continuousOn hβ)
-  have hder : ∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
-    hW.hasFDerivAt_of_continuousOn (hv.continuousOn hγ) hgc hx
   obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hΩ).exists_norm_le
   obtain ⟨M₁, hM₁⟩ := (hg.isBounded_image hΩ).exists_norm_le
-  obtain ⟨CL, hCL⟩ := hLip.exists_holderOnWith_of_norm_fderiv_le hΩ (α := 1) le_rfl
+  obtain ⟨C, hC⟩ := W1p.exists_forall_hasFDerivAt_and_lipschitzOnWith_of_ae_eq (μ := μ) hΩ hLip
+    (p := p)
+  obtain ⟨hder, hL⟩ := hC (M := M₀.toNNReal) (L := M₁.toNNReal) huv (hv.continuousOn hγ)
+    (fun x hx => (hM₀ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)) hgu
+    (hg.continuousOn hβ)
+    (fun x hx => (hM₁ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _))
   exact ⟨by simpa using hW.contDiffOn_succ (hv.continuousOn hγ) (n := 0) (contDiffOn_zero.2 hgc),
-    hder, _, holderOnWith_one.1 (hCL (g := v) (M := M₀.toNNReal) (L := M₁.toNNReal)
-      (fun x hx => (hder x hx).differentiableAt)
-      (fun x hx => (hM₀ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _))
-      (fun x hx => by
-        rw [(hder x hx).fderiv, innerSL_apply_norm]
-        exact (hM₁ _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)))⟩
+    hder, _, hL⟩
 
 end TauCeti
