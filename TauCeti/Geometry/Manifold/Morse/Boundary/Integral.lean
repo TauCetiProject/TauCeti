@@ -51,7 +51,10 @@ in the same Morse charts differ in this way (`TauCeti.MorseOrientation.exists_re
 the boundaries they define are isomorphic.
 
 That the integral boundary squares to zero, which needs the orientations of the compactified
-spaces of index-two trajectories, is not proved here; the mod-two statement is
+spaces of index-two trajectories, is not proved here but in
+`TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`);
+the mod-two statement is
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_comp_morseBoundary`.
 
 ## Main definitions
