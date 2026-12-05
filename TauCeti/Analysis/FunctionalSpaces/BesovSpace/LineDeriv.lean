@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
