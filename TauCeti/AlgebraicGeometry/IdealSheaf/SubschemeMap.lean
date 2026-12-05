@@ -22,7 +22,10 @@ Consequently, when `U` and `V` are affine, the section map `Γ(Y, U) ⟶ Γ(X, V
 `subschemeMap I J f H` is the induced map of quotients (`subschemeMap_appLE`).
 
 For the pullback ideal sheaf `I.comap f`, the square formed by `subschemeMap`, `f` and the two
-closed immersions is cartesian (`isPullback_comap_subschemeι`).
+closed immersions is cartesian (`isPullback_comap_subschemeι`). Consequently, if `X = Y ×_S Z` and
+`V(I)` maps isomorphically onto `S`, then `V(I.comap f)` maps isomorphically onto `Z`
+(`isIso_comap_subschemeι_comp_of_isPullback`), and the two have the same topological Krull
+dimension (`topologicalKrullDim_comap_subscheme_eq_of_isPullback`).
 -/
 
 public section
@@ -100,5 +103,25 @@ theorem isPullback_comap_subschemeι (I : Y.IdealSheafData) (f : X ⟶ Y) :
     IsPullback (I.comap f).subschemeι (subschemeMap (I.comap f) I f (I.le_map_comap f)) f
       I.subschemeι :=
   .of_iso_pullback ⟨(subschemeMap_subschemeι _ _ _ _).symm⟩ (I.comapIso f) (by simp) (by simp)
+
+/-- **The fibre of a fibre product over a section of the base.** Let `X = Y ×_S Z` with projections
+`f` and `g`. If the closed subscheme `V(I)` of `Y` maps isomorphically onto `S`, for instance a
+rational point of a scheme over a field, then its inverse image `V(I.comap f)` maps isomorphically
+onto `Z` along `g`. -/
+theorem isIso_comap_subschemeι_comp_of_isPullback (I : Y.IdealSheafData) {Z S : Scheme.{u}}
+    {g : X ⟶ Z} {p : Y ⟶ S} {q : Z ⟶ S} (h : IsPullback f g p q) [IsIso (I.subschemeι ≫ p)] :
+    IsIso ((I.comap f).subschemeι ≫ g) :=
+  ((isPullback_comap_subschemeι I f).flip.paste_vert h).isIso_snd_of_isIso
+
+/-- **The fibre of a fibre product over a section of the base has the dimension of the other
+factor.** Let `X = Y ×_S Z` with projections `f` and `g`. If the closed subscheme `V(I)` of `Y`
+maps isomorphically onto `S`, then `V(I.comap f)` is homeomorphic to `Z`, so the two have the same
+topological Krull dimension. -/
+theorem topologicalKrullDim_comap_subscheme_eq_of_isPullback (I : Y.IdealSheafData)
+    {Z S : Scheme.{u}} {g : X ⟶ Z} {p : Y ⟶ S} {q : Z ⟶ S} (h : IsPullback f g p q)
+    [IsIso (I.subschemeι ≫ p)] :
+    topologicalKrullDim (I.comap f).subscheme = topologicalKrullDim Z := by
+  have := I.isIso_comap_subschemeι_comp_of_isPullback h
+  exact ((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq
 
 end AlgebraicGeometry.Scheme.IdealSheafData
