@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
-public import Mathlib.CategoryTheory.Abelian.Injective.Extend
-public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Functor.Extend
+public import TauCeti.CategoryTheory.Abelian.Injective.Extend
 
 /-!
 # Cohomology of unbounded right derived functors of objects
@@ -198,54 +196,6 @@ private lemma rightDerivedFunctorSingleUnit_app_comp_map_ι' (X : C) :
   -- `F.mapHomotopyCategory` acts on the class of a morphism of complexes by applying `F`
   -- termwise, by definition.
   rfl
-
-omit [HasInjectiveResolutions C] [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
-  [HasDerivedCategory.{w'} D] in
-/-- On the injective resolution `I` of `X`, the map `F(X) ⟶ H⁰(F(X[0])) ⟶ H⁰(F(I))` induced by the
-quasi-isomorphism `X[0] ⟶ I`, read in the complex `F(I)` indexed by `ℕ`, is the canonical map
-`F(X) ⟶ R⁰F(X)` computed from `I`. -/
-@[reassoc]
-private lemma singleObjHomologySelfIso_inv_homologyMap_extendHomologyIso_hom {X : C}
-    (I : InjectiveResolution X) :
-    (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (F.obj X)).inv ≫
-      HomologicalComplex.homologyMap (((F.mapCochainComplexSingleFunctor 0).inv.app X ≫
-        (F.mapHomologicalComplex _).map I.ι') ≫
-        (F.mapHomologicalComplexExtendObjIso ComplexShape.embeddingUpNat I.cocomplex).hom) 0 ≫
-      (((F.mapHomologicalComplex _).obj I.cocomplex).extendHomologyIso
-        ComplexShape.embeddingUpNat (j := 0) (j' := 0) rfl).hom =
-    I.toRightDerivedZero' F ≫ (CochainComplex.isoHomologyπ₀ _).hom := by
-  have key : (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 X).inv ≫ I.ι'.f 0 ≫
-      (I.cochainComplexXIso 0 0 rfl).hom = I.ι.f 0 := by
-    rw [I.ι'_f_zero]
-    simp
-  -- Both sides factor through the projection from the cycles in degree `0` onto homology, and
-  -- the cycles are a subobject of the term in degree `0`.
-  rw [← HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ, Category.assoc,
-    HomologicalComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.homologyπ_extendHomologyIso_hom]
-  simp only [← Category.assoc]
-  congr 1
-  rw [← cancel_mono (HomologicalComplex.iCycles _ 0)]
-  simp only [Category.assoc, HomologicalComplex.cyclesMap_i_assoc,
-    HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles_assoc,
-    HomologicalComplex.extendCyclesIso_hom_iCycles,
-    InjectiveResolution.toRightDerivedZero'_comp_iCycles]
-  -- `I.cochainComplex` is by definition the extension of `I.cocomplex` along
-  -- `ComplexShape.embeddingUpNat`; the rewrites below need `erw` to identify the two.
-  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f]
-  simp only [mapCochainComplexSingleFunctor,
-    HomologicalComplex.singleMapHomologicalComplex_inv_app_self,
-    mapHomologicalComplex_map_f, mapHomologicalComplexExtendObjIso_hom_f]
-  erw [F.mapHomologicalComplexExtendXIso_hom ComplexShape.embeddingUpNat (K := I.cocomplex)
-    (i := 0) (i' := 0) rfl]
-  -- Restate the goal through `I.cochainComplexXIso`, which is by definition the identification
-  -- `HomologicalComplex.extendXIso` of the extension of `I.cocomplex` produced by the rewrite;
-  -- in this form the source of the isomorphism is the degree-`0` term of `I.cochainComplex`.
-  change _ ≫ ((((HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 (F.obj X)).hom ≫
-      F.map (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 X).inv) ≫
-      F.map (I.ι'.f 0)) ≫ F.map (I.cochainComplexXIso 0 0 rfl).hom ≫ _) ≫ _ = _
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id,
-    ← F.map_comp, key]
 
 /-- Through the identification of the K-injective replacement of `X[0]` with the injective
 resolution `I` of `X`, the map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])` is induced

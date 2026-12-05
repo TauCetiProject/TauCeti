@@ -219,7 +219,7 @@ private lemma singleFunctor_map_comp_truncLTι (X : C) :
 
 /-- **The bottom edge morphism of the spectral sequence of a right derived functor.** In total
 degree `n`, the edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ (H.shift n)(RF(X[0]))` from the bottom row,
-on which no differential lands since `RF(X[0])` lies in `D^{≥0}`, read through the
+from which all outgoing differentials vanish since `RF(X[0])` lies in `D^{≥0}`, read through the
 identification `Φ(F(X)) ⟶ Φ(R⁰F(X)) ≅ E₂^{n,0}` given by `F(X) ⟶ R⁰F(X)` and by
 `rightDerivedSpectralSequenceSecondPageXIso`, and through the identification of the abutment with
 `Ψ(X)`, is `H.shift n` applied to the comparison `F(X)[0] ⟶ RF(X[0])`. -/

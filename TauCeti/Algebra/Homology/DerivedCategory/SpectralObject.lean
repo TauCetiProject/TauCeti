@@ -116,10 +116,10 @@ limit object `E_∞^{n,0}`, which embeds into the abutment `(H.shift n).obj X`, 
 `F⁰` of its filtration being zero. This edge morphism is `H.shift n` applied to the map
 `H⁰(X)[0] ≅ τ_{≥0} τ_{<1} X ≅ τ_{<1} X ⟶ X`. -/
 @[reassoc]
-lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : ℕ) :
+lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : ℤ) :
     (spectralSequenceFirstPageXIso H X n 0).inv ≫
       ((TStructure.t.spectralObject X).mapHomologicalFunctor H).spectralSequencePageXToEInfty 2
-        le_rfl ((n : ℤ), 0) n rfl
+        le_rfl (n, 0) n (add_zero n).symm
         (TStructure.t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X (a := 0) _ _
           (by simp)) ≫
       ((TStructure.t.spectralObject X).mapHomologicalFunctor H).EInftyToAbutment 0 n
@@ -127,7 +127,7 @@ lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : �
           (TStructure.t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X (a := 0) _ _
             le_rfl)) ≫
       (TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso H X n).hom =
-    (H.shift (n : ℤ)).map ((truncGETruncLTIsoSingleFunctor X 0).inv ≫
+    (H.shift n).map ((truncGETruncLTIsoSingleFunctor X 0).inv ≫
       inv ((TStructure.t.truncGEπ 0).app ((TStructure.t.truncLT 1).obj X)) ≫
       (TStructure.t.truncLTι 1).app X) := by
   let S := (TStructure.t.spectralObject X).mapHomologicalFunctor H
@@ -138,11 +138,12 @@ lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : �
         (homOfLE (bot_le : (⊥ : EInt) ≤ ((0 : ℤ) : EInt)))
         (homOfLE (Abelian.SpectralObject.coe_le_coe_add_one (0 : ℤ))) (homOfLE bot_le)
         (Subsingleton.elim _ _)) =
-      (H.shift (n : ℤ)).map ((TStructure.t.truncGEπ 0).app ((TStructure.t.truncLT 1).obj X)) := by
-    change (H.shift (n : ℤ)).map ((TStructure.t.ω₁.map _).app X) = _
+      (H.shift n).map ((TStructure.t.truncGEπ 0).app ((TStructure.t.truncLT 1).obj X)) := by
+    change (H.shift n).map ((TStructure.t.ω₁.map _).app X) = _
     congr 1
     simp [TStructure.ω₁_map]
-  have key := S.H_map_comp_spectralSequencePageXToEInfty_EInftyToAbutment ((n : ℤ), 0) n rfl
+  have key := S.H_map_comp_spectralSequencePageXToEInfty_EInftyToAbutment (n, 0) n
+    (add_zero n).symm
     (TStructure.t.isZero_mapHomologicalFunctor_spectralObject_H_obj H X (a := 0) _ _
       (by simp))
     (Abelian.SpectralObject.isZero_abutmentFiltration _
@@ -155,12 +156,16 @@ lemma spectralSequenceFirstPageXIso_inv_comp_EInftyToAbutment [X.IsGE 0] (n : �
   rw [← IsIso.eq_inv_comp] at key
   simp only [spectralSequenceFirstPageXIso, Iso.trans_inv, Category.assoc, Iso.app_inv,
     Functor.mapIso_inv, Iso.symm_inv, Iso.app_hom, eqToIso.inv]
-  -- On the row `q = 0` the shift isomorphisms by `-0` cancel; `erw` matches `n + 0` with `n`.
-  erw [shiftIso_inv_app_comp_map_singleFunctors_shiftIso_hom_app_assoc H _ (-0) (n : ℤ) neg_zero]
-  rw [Functor.map_comp, Functor.map_comp, Functor.map_inv, ← key]
-  -- The identification of the object of the spectral object with a truncation is an equality of
-  -- definitionally equal objects, and the first page is taken in degree `n + 0`, which is `n`.
-  erw [eqToHom_refl, Category.id_comp]
-  rfl
+  -- The first page is taken in degree `n + 0`, which reduces to `n` once `n` is a constructor
+  -- application; `erw` then matches `n + 0` with `n`.
+  cases n
+  all_goals
+    -- On the row `q = 0` the shift isomorphisms by `-0` cancel.
+    erw [shiftIso_inv_app_comp_map_singleFunctors_shiftIso_hom_app_assoc H _ (-0) _ neg_zero]
+    rw [Functor.map_comp, Functor.map_comp, Functor.map_inv, ← key]
+    -- The identification of the object of the spectral object with a truncation is an equality
+    -- of definitionally equal objects.
+    erw [eqToHom_refl, Category.id_comp]
+    rfl
 
 end DerivedCategory
