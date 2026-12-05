@@ -15,6 +15,13 @@ public import Mathlib.RingTheory.Flat.Basic
 The map from the tensor product of an affine blowup algebra to the affine blowup algebra of the
 extended ideal is an isomorphism whenever the chart denominator is still regular in the tensor
 product. Flat base change preserves this regularity.
+
+## References
+
+* AxiomMath/MMP, revision `53e5ba1a99cff54a19cae10b910942ef991710e2`,
+  `MMP/AlgebraicGeometry/Resolution/BlowupChartCoordinates.lean`, lines 144–200,
+  for the base-change argument. Here the comparison uses the universal property of the
+  affine blowup algebra.
 -/
 
 public noncomputable section
@@ -49,6 +56,7 @@ def affineBlowupMap : B →ₐ[R] C :=
     (by simpa only [IsScalarTower.algebraMap_apply R A C] using
       (isRegular_algebraMap_affineBlowup (I := J) (a := algebraMap R A a) (S := T)).left)
 
+@[simp]
 theorem affineBlowupMap_divBy {r : R} (hr : r ∈ I) :
     affineBlowupMap (A := A) (S := S) (T := T) I a
       (⟨divBy r a, divBy_mem_affineBlowup hr⟩ : B) =
@@ -67,6 +75,7 @@ chart of the base-changed centre. -/
 def affineBlowupTensorHom : A ⊗[R] B →ₐ[A] C :=
   productLeftAlgHom (Algebra.ofId A C) (affineBlowupMap (A := A) (S := S) (T := T) I a)
 
+@[simp]
 theorem affineBlowupTensorHom_tmul (x : A) (b : B) :
     affineBlowupTensorHom (A := A) (S := S) (T := T) I a (x ⊗ₜ[R] b) =
       algebraMap A C x * affineBlowupMap (A := A) (S := S) (T := T) I a b :=
@@ -86,18 +95,16 @@ product. -/
 def affineBlowupTensorEquiv
     (hreg : IsLeftRegular (algebraMap A (A ⊗[R] B) (algebraMap R A a))) :
     A ⊗[R] B ≃ₐ[A] C := by
-  let f := affineBlowupTensorHom (A := A) (S := S) (T := T) I a
   let g : C →ₐ[A] A ⊗[R] B := affineBlowupLift J (algebraMap R A a) T
     (map_tensor_le_span (A := A) (S := S) I a) hreg
-  refine AlgEquiv.ofAlgHom f g ?_ ?_
+  refine AlgEquiv.ofAlgHom (affineBlowupTensorHom I a) g ?_ ?_
   · exact affineBlowup_algHom_ext isRegular_algebraMap_affineBlowup.left
   · have hg : (g.restrictScalars R).comp (affineBlowupMap (A := A) (S := S) (T := T) I a) =
         (includeRight : B →ₐ[R] A ⊗[R] B) :=
       affineBlowup_algHom_ext (by simpa only [IsScalarTower.algebraMap_apply R A (A ⊗[R] B)]
         using hreg)
     refine Algebra.TensorProduct.ext' fun x b => ?_
-    change g (f (x ⊗ₜ[R] b)) = x ⊗ₜ[R] b
-    rw [show f (x ⊗ₜ[R] b) = _ from affineBlowupTensorHom_tmul (T := T) I a x b,
+    rw [AlgHom.comp_apply, AlgHom.id_apply, affineBlowupTensorHom_tmul,
       map_mul, g.commutes]
     have hb : g (affineBlowupMap (T := T) I a b) = (1 : A) ⊗ₜ[R] b := by
       simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, includeRight_apply] using
@@ -105,6 +112,7 @@ def affineBlowupTensorEquiv
     rw [hb, algebraMap_apply, tmul_mul_tmul, mul_one, one_mul, Algebra.algebraMap_self,
       RingHom.id_apply]
 
+@[simp]
 theorem affineBlowupTensorEquiv_apply
     (hreg : IsLeftRegular (algebraMap A (A ⊗[R] B) (algebraMap R A a))) (x : A ⊗[R] B) :
     affineBlowupTensorEquiv (A := A) (S := S) (T := T) I a hreg x =
@@ -113,7 +121,7 @@ theorem affineBlowupTensorEquiv_apply
 
 /-- Under flat base change the chart denominator remains regular in the tensor product of the
 affine blowup algebra. -/
-theorem isLeftRegular_affineBlowupTensor [Module.Flat R A] :
+theorem isLeftRegular_algebraMap_tensorProduct_affineBlowup [Module.Flat R A] :
     IsLeftRegular (algebraMap A (A ⊗[R] B) (algebraMap R A a)) := by
   let m : B →ₗ[R] B := (LinearMap.mulLeft B (algebraMap R B a)).restrictScalars R
   have hm : Function.Injective m := isRegular_algebraMap_affineBlowup.left
@@ -121,9 +129,10 @@ theorem isLeftRegular_affineBlowupTensor [Module.Flat R A] :
       (algebraMap A (A ⊗[R] B) (algebraMap R A a))).restrictScalars R := by
     apply TensorProduct.ext'
     intro x b
-    change x ⊗ₜ[R] (algebraMap R B a * b) =
-      algebraMap A (A ⊗[R] B) (algebraMap R A a) * (x ⊗ₜ[R] b)
-    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
+    dsimp only [m]
+    rw [LinearMap.lTensor_tmul, LinearMap.restrictScalars_apply, LinearMap.mulLeft_apply,
+      LinearMap.restrictScalars_apply, LinearMap.mulLeft_apply,
+      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
       tmul_one_eq_one_tmul, tmul_mul_tmul, one_mul]
   have hi := Module.Flat.lTensor_preserves_injective_linearMap (M := A) m hm
   rw [h] at hi

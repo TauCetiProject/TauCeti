@@ -113,20 +113,12 @@ private theorem X_mem_coordinateIdeal {i : σ} (hi : i ∈ s) : (X i : P) ∈ I 
 
 local notation "hX" => (fun _ => X_mem_coordinateIdeal s)
 
-private theorem isLeftRegular_pivot : IsLeftRegular (X p : P) := by
-  intro f g h
-  ext d
-  have hc : (X p * f).coeff (Finsupp.single p 1 + d) =
-      (X p * g).coeff (Finsupp.single p 1 + d) :=
-    congrArg (fun q : P => q.coeff (Finsupp.single p 1 + d)) h
-  exact (coeff_X_mul d p f).symm.trans (hc.trans (coeff_X_mul d p g))
-
 private theorem map_coordinateBlowupSubst :
     (Ideal.span ((X : σ → P) '' s)).map (coordinateBlowupSubst (R := R) s p).toRingHom ≤
       Ideal.span {X p} := by
   rw [Ideal.map_span, Ideal.span_le]
   rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
-  change coordinateBlowupSubst (R := R) s p (X i) ∈ Ideal.span {X p}
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   by_cases hip : i = p
   · subst i
     rw [coordinateBlowupSubst_X_pivot]
@@ -136,18 +128,23 @@ private theorem map_coordinateBlowupSubst :
 
 private def coordinateBlowupLift :
     {f : B →ₐ[R] P // ∀ t : P, f (algebraMap P B t) = coordinateBlowupSubst s p t} := by
+  -- The universal property produces a P-algebra hom. Use the chart substitution as the
+  -- target structure map in place of the identity on P.
   letI : Algebra P P := (coordinateBlowupSubst (R := R) s p).toRingHom.toAlgebra
-  have hp : algebraMap P P (X p) = X p :=
-    coordinateBlowupSubst_X_pivot s p
+  have hp : algebraMap P P (X p) = X p := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact coordinateBlowupSubst_X_pivot s p
   let f : B →ₐ[P] P := Ideal.affineBlowupLift _ _ S
     (by
       rw [hp]
       exact map_coordinateBlowupSubst (R := R) s p)
-    (by rw [hp]; exact isLeftRegular_pivot (R := R) p)
+    (by rw [hp]; exact (isRegular_X (R := R) (n := p)).left)
   refine ⟨{ f.toRingHom with commutes' := fun r => ?_ }, fun t => f.commutes t⟩
+  -- The structure update exposes the underlying function field. Use the bundled map
+  -- so that its P-linearity can rewrite the image of the structure map.
   change f (algebraMap R B r) = algebraMap R P r
-  rw [IsScalarTower.algebraMap_apply R P B, f.commutes]
-  exact (coordinateBlowupSubst s p).commutes r
+  rw [IsScalarTower.algebraMap_apply R P B, f.commutes, RingHom.algebraMap_toAlgebra,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes]
 
 private theorem coordinateBlowupLift_algebraMap (f : P) :
     (coordinateBlowupLift s p S).val (algebraMap P B f) = coordinateBlowupSubst (R := R) s p f :=
@@ -161,7 +158,7 @@ private theorem coordinateBlowupLift_coordinate (i : σ) :
     · subst i
       rw [affineBlowupCoordinate_pivot, coordinateBlowupLift_algebraMap,
         coordinateBlowupSubst_X_pivot]
-    · apply isLeftRegular_pivot p
+    · apply (isRegular_X (n := p)).left
       have h := congrArg (coordinateBlowupLift (R := R) s p S).val
         (affineBlowupCoordinate_mul_pivot (X : σ → P) s p I hX S hi hip)
       simpa only [map_mul, affineBlowupCoordinate_pivot, coordinateBlowupLift_algebraMap,
@@ -177,8 +174,7 @@ private theorem coordinateBlowup_aeval_subst (f : P) :
       (coordinateBlowupSubst (R := R) s p) = IsScalarTower.toAlgHom R P B := by
     apply MvPolynomial.algHom_ext
     intro i
-    change aeval (affineBlowupCoordinate (X : σ → P) s p I hX S)
-      (coordinateBlowupSubst (R := R) s p (X i)) = algebraMap P B (X i)
+    rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
     by_cases hi : i ∈ s
     · by_cases hip : i = p
       · subst i
@@ -198,9 +194,11 @@ def coordinateBlowupEquiv : P ≃ₐ[R] B := by
   · let h : B →ₐ[P] B :=
       { (g.comp f).toRingHom with
         commutes' := fun t => by
-          change g (f (algebraMap P B t)) = algebraMap P B t
-          rw [show f (algebraMap P B t) = coordinateBlowupSubst s p t from
-            coordinateBlowupLift_algebraMap s p S t]
+          -- The structure update exposes the function field of the composite.
+          change (g.comp f) (algebraMap P B t) = algebraMap P B t
+          rw [AlgHom.comp_apply]
+          dsimp only [f]
+          rw [coordinateBlowupLift_algebraMap]
           exact coordinateBlowup_aeval_subst s p S t }
     have hh : h = AlgHom.id P B :=
       Ideal.affineBlowup_algHom_ext Ideal.isRegular_algebraMap_affineBlowup.left
@@ -211,19 +209,25 @@ def coordinateBlowupEquiv : P ≃ₐ[R] B := by
     simp only [AlgHom.comp_apply, AlgHom.id_apply, g, f, aeval_X]
     exact coordinateBlowupLift_coordinate (R := R) s p S i
 
+private theorem coordinateBlowupEquiv_apply (f : P) :
+    coordinateBlowupEquiv (R := R) s p S f =
+      aeval (affineBlowupCoordinate (X : σ → P) s p I hX S) f := by
+  rw [coordinateBlowupEquiv, AlgEquiv.ofAlgHom_apply]
+
 @[simp]
 theorem coordinateBlowupEquiv_X (i : σ) :
     coordinateBlowupEquiv (R := R) s p S (X i) =
       affineBlowupCoordinate (X : σ → P) s p I
         (fun i hi => Ideal.subset_span ⟨i, hi, rfl⟩) S i := by
-  change aeval (affineBlowupCoordinate (X : σ → P) s p I hX S) (X i) = _
-  exact aeval_X _ _
+  rw [coordinateBlowupEquiv_apply, aeval_X]
 
+@[simp]
 theorem coordinateBlowupEquiv_subst (f : P) :
     coordinateBlowupEquiv (R := R) s p S (coordinateBlowupSubst s p f) =
-      algebraMap P B f :=
-  coordinateBlowup_aeval_subst s p S f
+      algebraMap P B f := by
+  rw [coordinateBlowupEquiv_apply, coordinateBlowup_aeval_subst]
 
+@[simp]
 theorem coordinateBlowupEquiv_symm_algebraMap (f : P) :
     (coordinateBlowupEquiv (R := R) s p S).symm (algebraMap P B f) =
       coordinateBlowupSubst s p f := by
@@ -276,6 +280,7 @@ theorem coordinateBlowupChartHom_X (i : σ) :
 
 /-- Pulling a polynomial back to the blowup through its chart substitution agrees with pulling
 it back through the original affine scheme. -/
+@[simp]
 theorem coordinateBlowupChartHom_subst (f : Poly) :
     coordinateBlowupChartHom (R := R) s p A (coordinateBlowupSubst s p f) =
       algebraMap Poly C f := by
@@ -284,6 +289,7 @@ theorem coordinateBlowupChartHom_subst (f : Poly) :
 
 /-- The coordinate map transports the native map of blowup charts through the polynomial
 coordinate equivalence. -/
+@[simp]
 theorem coordinateBlowupChartHom_equiv_symm (b : B) :
     coordinateBlowupChartHom (R := R) s p A ((coordinateBlowupEquiv s p L).symm b) =
       (Ideal.affineBlowupMap I (X p) : B →ₐ[Poly] C) b := by

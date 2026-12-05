@@ -69,7 +69,7 @@ theorem coordinateBlowupChartMap_def :
 
 /-- The coordinate square of the chart is cartesian whenever the chosen denominator remains
 regular in the tensor product of the original polynomial blowup chart with `A`. -/
-theorem isPullback_coordinateBlowupChart
+theorem isPullback_coordinateBlowupChartMap
     (hreg : IsLeftRegular (algebraMap A (A ⊗[Poly] B) (x p))) :
     IsPullback
       (coordinateBlowupChartMap (R := R) s p A)
@@ -86,16 +86,17 @@ theorem isPullback_coordinateBlowupChart
   · refine CommRingCat.hom_ext (RingHom.ext fun f => ?_)
     exact coordinateBlowupEquiv_symm_algebraMap s p L f
   · refine CommRingCat.hom_ext (RingHom.ext fun b => ?_)
+    -- Express the transported pushout leg using the tensor inclusion and the two
+    -- algebra equivalences, which are packaged as ring-category isomorphisms above.
     change E ((1 : A) ⊗ₜ[Poly] b) = coordinateBlowupChartHom (R := R) s p A (e.symm b)
-    rw [show E _ = _ from Ideal.affineBlowupTensorEquiv_apply I (X p) _ _,
-      Ideal.affineBlowupTensorHom_tmul, map_one, one_mul]
-    exact (coordinateBlowupChartHom_equiv_symm (R := R) s p A b).symm
+    simp only [E, e, Ideal.affineBlowupTensorEquiv_apply, Ideal.affineBlowupTensorHom_tmul,
+      map_one, one_mul, coordinateBlowupChartHom_equiv_symm]
   · exact CommRingCat.hom_ext (RingHom.ext E.commutes)
 
 /-- The native standard open of the blowup of `Spec A` is the pullback of the polynomial chart.
 For a flat coordinate map the denominator regularity follows from
-`Ideal.isLeftRegular_affineBlowupTensor`. -/
-theorem isPullback_coordinateBlowupChartι (hp : p ∈ s)
+`Ideal.isLeftRegular_algebraMap_tensorProduct_affineBlowup`. -/
+theorem isPullback_coordinateBlowupChartMap_affineBlowupι (hp : p ∈ s)
     (hreg : IsLeftRegular (algebraMap A (A ⊗[Poly] B) (x p))) :
     IsPullback
       (coordinateBlowupChartMap (R := R) s p A)
@@ -106,13 +107,13 @@ theorem isPullback_coordinateBlowupChartι (hp : p ∈ s)
   have hp' : x p ∈ J := Ideal.mem_map_of_mem (algebraMap Poly A)
     (Ideal.subset_span ⟨p, hp, rfl⟩ : X p ∈ I)
   rw [toSpecCoeff_reesAlgebra, affineBlowupι_toSpecZero M hp']
-  exact isPullback_coordinateBlowupChart (R := R) s p A hreg
+  exact isPullback_coordinateBlowupChartMap (R := R) s p A hreg
 
 /-- The chart coordinates define an étale morphism if the original coordinates do. -/
-theorem etale_coordinateBlowupChart [Algebra.Etale Poly A] :
+theorem etale_coordinateBlowupChartMap [Algebra.Etale Poly A] :
     Etale (coordinateBlowupChartMap (R := R) s p A) := by
-  have h := isPullback_coordinateBlowupChart (R := R) s p A
-    (Ideal.isLeftRegular_affineBlowupTensor (A := A) (S := L) I (X p))
+  have h := isPullback_coordinateBlowupChartMap (R := R) s p A
+    (Ideal.isLeftRegular_algebraMap_tensorProduct_affineBlowup (A := A) (S := L) I (X p))
   apply MorphismProperty.of_isPullback (P := @Etale) h.flip
   rw [HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom,
     RingHom.etale_algebraMap]
