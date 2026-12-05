@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+public import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Base change of open subschemes that are geometrically connected, irreducible or integral
@@ -15,9 +16,9 @@ Let `f : W ⟶ S` be a morphism of schemes, `C` an open subscheme of `W`, and `t
 morphism. Write `W_T` for the fibre product `W ×_S T` and `pr : W_T ⟶ W` for its first projection.
 The base change `C ×_S T` of `C` is the open subscheme `pr⁻¹(C)` of `W_T`: the square formed by
 `pr ∣_ C : pr⁻¹(C) ⟶ C`, the inclusions and the structure morphisms to `S` and `T` is a pullback
-square. Consequently, if `C` is geometrically connected, geometrically irreducible or
-geometrically integral over `S` and `T = Spec K` for a field `K`, then `pr⁻¹(C)` is connected,
-irreducible or integral.
+square (`AlgebraicGeometry.Scheme.Hom.isPullback_pullback_fst_preimage`). Consequently, if `C` is
+geometrically connected, geometrically irreducible or geometrically integral over `S` and
+`T = Spec K` for a field `K`, then `pr⁻¹(C)` is connected, irreducible or integral.
 
 When `C` is moreover closed in `W` and geometrically connected over `S`, and `T = Spec K`, the
 open and closed connected subset `pr⁻¹(C)` is therefore the connected component of `W_T` through
@@ -32,8 +33,6 @@ change along a field extension `K / k`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isPullback_pullback_fst_preimage`: `pr⁻¹(C)` is the base change of
-  `C` along `t`.
 * `TauCeti.AlgebraicGeometry.connectedSpace_pullback_fst_preimage`,
   `TauCeti.AlgebraicGeometry.irreducibleSpace_pullback_fst_preimage`,
   `TauCeti.AlgebraicGeometry.isIntegral_pullback_fst_preimage`: for `T = Spec K`, `pr⁻¹(C)` is
@@ -54,22 +53,13 @@ universe u
 
 variable {W S T : Scheme.{u}} (f : W ⟶ S) (C : W.Opens)
 
-/-- The preimage of an open subscheme `C` of `W` under the first projection
-`pr : W ×_S T ⟶ W` is the base change of `C` along `t : T ⟶ S`: the square with `pr ∣_ C`, the
-inclusion of `pr⁻¹(C)` followed by the second projection, the inclusion of `C` followed by `f`,
-and `t` is a pullback square. -/
-theorem isPullback_pullback_fst_preimage (t : T ⟶ S) :
-    IsPullback (pullback.fst f t ∣_ C) ((pullback.fst f t ⁻¹ᵁ C).ι ≫ pullback.snd f t)
-      (C.ι ≫ f) t :=
-  (isPullback_morphismRestrict _ C).paste_vert (.of_hasPullback f t)
-
 /-- If an open subscheme `C` of `W` is geometrically connected over `S`, then its base change
 `pr⁻¹(C) ⊆ W ×_S Spec K` along a field-valued point of `S` is connected. -/
 instance connectedSpace_pullback_fst_preimage {K : Type u} [Field K] (t : Spec (.of K) ⟶ S)
     [GeometricallyConnected (C.ι ≫ f)] :
     ConnectedSpace (pullback.fst f t ⁻¹ᵁ C).toScheme :=
   GeometricallyConnected.geometrically_connectedSpace t _ _
-    (isPullback_pullback_fst_preimage f C t)
+    (f.isPullback_pullback_fst_preimage C t)
 
 /-- If an open subscheme `C` of `W` is geometrically irreducible over `S`, then its base change
 `pr⁻¹(C) ⊆ W ×_S Spec K` along a field-valued point of `S` is irreducible. -/
@@ -77,14 +67,14 @@ instance irreducibleSpace_pullback_fst_preimage {K : Type u} [Field K] (t : Spec
     [GeometricallyIrreducible (C.ι ≫ f)] :
     IrreducibleSpace (pullback.fst f t ⁻¹ᵁ C).toScheme :=
   GeometricallyIrreducible.geometrically_irreducibleSpace t _ _
-    (isPullback_pullback_fst_preimage f C t)
+    (f.isPullback_pullback_fst_preimage C t)
 
 /-- If an open subscheme `C` of `W` is geometrically integral over `S`, then its base change
 `pr⁻¹(C) ⊆ W ×_S Spec K` along a field-valued point of `S` is integral. -/
 instance isIntegral_pullback_fst_preimage {K : Type u} [Field K] (t : Spec (.of K) ⟶ S)
     [GeometricallyIntegral (C.ι ≫ f)] :
     IsIntegral (pullback.fst f t ⁻¹ᵁ C).toScheme :=
-  GeometricallyIntegral.geometrically_isIntegral t _ _ (isPullback_pullback_fst_preimage f C t)
+  GeometricallyIntegral.geometrically_isIntegral t _ _ (f.isPullback_pullback_fst_preimage C t)
 
 variable {f C} {t : T ⟶ S}
 
