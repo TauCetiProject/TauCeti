@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
@@ -395,9 +396,7 @@ theorem eventually_continuousOn_lagrangian_add_smul {q : ℝ → E} {K : Set ℝ
   have hev : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry L)
       (t, (q t + (s * φ t) • e, deriv q t + (s * deriv φ t) • e)) :=
     hK.eventually_forall_of_forall_eventually fun t ht ↦ by
-      have hd : ContinuousAt (deriv q) t := by
-        simpa only [fderiv_apply_one_eq_deriv] using
-          ((hq t ht).continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+      have hd : ContinuousAt (deriv q) t := (hq t ht).continuousAt_deriv one_ne_zero
       have hcont : ContinuousAt (fun z : ℝ × ℝ ↦ (z.2, (q z.2 + (z.1 * φ z.2) • e,
           deriv q z.2 + (z.1 * deriv φ z.2) • e))) (0, t) :=
         continuousAt_snd.prodMk ((((hq t ht).continuousAt.comp continuousAt_snd).add
@@ -412,9 +411,7 @@ theorem eventually_continuousOn_lagrangian_add_smul {q : ℝ → E} {K : Set ℝ
   set Q : ℝ → E := fun r ↦ q r + (s * φ r) • e
   have hQs : ContDiffAt ℝ 1 Q t :=
     (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
-  have hdQ : ContinuousAt (deriv Q) t := by
-    simpa only [fderiv_apply_one_eq_deriv] using
-      (hQs.continuousAt_fderiv (by simp)).clm_apply (continuousAt_const (y := (1 : ℝ)))
+  have hdQ : ContinuousAt (deriv Q) t := hQs.continuousAt_deriv one_ne_zero
   have hQd : deriv Q t = deriv q t + (s * deriv φ t) • e :=
     (((hq t ht).differentiableAt one_ne_zero).hasDerivAt.add
       (((hφ.differentiable one_ne_zero t).hasDerivAt.const_mul s).smul_const e)).deriv

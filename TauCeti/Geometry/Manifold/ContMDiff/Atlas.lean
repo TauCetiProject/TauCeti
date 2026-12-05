@@ -60,6 +60,8 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
   point `x` contains the source of a chart of the maximal atlas at `x`, the preferred chart at `x`
   restricted to `U`; translating it gives a chart of the maximal atlas centred at `x`, with
   `e x = 0` (`OpenPartialHomeomorph.exists_mem_maximalAtlas_apply_eq_zero`).
+* `ContMDiffAt.contDiffAt_extChartAt_comp`: a `C^n` map from a normed space into a manifold is
+  `C^n` when read in an extended chart whose source contains its value.
 * `Homeomorph.contMDiffOn_liftCodTransition` and `Homeomorph.liftCodTransition_mem_maximalAtlas`:
   `Homeomorph.liftCodTransition` preserves `C^n` regularity and maximal-atlas membership when
   `L` and `L.symm` are `C^n` on the relevant sets.
@@ -460,5 +462,13 @@ theorem _root_.ContMDiffAt.extChartAt_symm_comp_of_eventually_mem_range
   apply hwithin.contMDiffAt
   apply inter_mem univ_mem
   exact Filter.eventually_mem_set.mp hrange
+
+/-- A map from a normed space into a `C^n` manifold which is `C^n` at `t` is `C^n` at `t` when read
+in any extended chart whose source contains its value at `t`. -/
+theorem _root_.ContMDiffAt.contDiffAt_extChartAt_comp [IsManifold I n M] {f : E' → M} {t : E'}
+    {a : M} (hf : ContMDiffAt 𝓘(𝕜, E') I n f t) (hsrc : f t ∈ (extChartAt I a).source) :
+    ContDiffAt 𝕜 n (extChartAt I a ∘ f) t :=
+  contMDiffAt_iff_contDiffAt.mp
+    ((contMDiffAt_extChartAt' (by rwa [← extChartAt_source I])).comp t hf)
 
 end TauCeti

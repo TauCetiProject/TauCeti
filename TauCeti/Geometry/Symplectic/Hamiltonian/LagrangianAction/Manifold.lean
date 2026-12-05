@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -236,8 +237,7 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
   have h1n : (1 : WithTop ℕ∞) ≤ n := one_le_two.trans hn
   have : IsManifold I n M := IsManifold.of_le hn'
   have hq : ∀ t ∈ uIcc a b, ContDiffAt ℝ n (extChartAt I w₀.proj ∘ γ) t := fun t ht ↦
-    contMDiffAt_iff_contDiffAt.mp
-      ((contMDiffAt_extChartAt' (by simpa using hsrc t ht)).comp t (hγ t ht))
+    (hγ t ht).contDiffAt_extChartAt_comp (hsrc t ht)
   have hL' := fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
     (((hγ t ht).of_le h1n).mdifferentiableAt one_ne_zero) (hsrc t ht) (hL t ht)
   have hstat := (_root_.TauCeti.isActionStationary_iff_eulerLagrange hn hn' hq hL').2 hEL
@@ -325,6 +325,25 @@ private theorem lagrangianAction_eq_add_add_of_eqOn [IsManifold I 1 M] {c γ : �
   rw [intervalIntegral.integral_congr hleft, intervalIntegral.integral_congr hmid,
     intervalIntegral.integral_congr hright]
 
+/-- Let the closed ball of radius `δ` about `t₀` lie in `(a, b)`, with `γ` in the source of the
+extended chart `ψ` at `w₀.proj` along it, let `γ` be `C^k` on `[a, b]` for some `k ≥ 1`, and let `L`
+be jointly `C²` at the velocity of `γ` along `[a, b]`. Then along the closed ball the chart curve
+`q = ψ ∘ γ` is `C^k`, and the local Lagrangian `ℓ(t, y, u) = L(t, Φ⁻¹(y, u))`, for the
+tangent-bundle chart `Φ` at `w₀`, is `C²` at `(t, q t, q' t)`. -/
+private theorem contDiffAt_chartCurve_and_localLagrangian {k : WithTop ℕ∞} [IsManifold I k M]
+    (hk : 1 ≤ k) {γ : ℝ → M} {a b t₀ δ : ℝ} (w₀ : TangentBundle I M)
+    (hγ : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ) I k γ t)
+    (hL : ∀ t ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I γ t))
+    (hsub : closedBall t₀ δ ⊆ uIoo a b ∩ γ ⁻¹' (extChartAt I w₀.proj).source) :
+    ∀ t ∈ closedBall t₀ δ, ContDiffAt ℝ k (extChartAt I w₀.proj ∘ γ) t ∧
+      ContDiffAt ℝ 2 (uncurry fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y))
+        (t, ((extChartAt I w₀.proj ∘ γ) t, deriv (extChartAt I w₀.proj ∘ γ) t)) := fun t ht ↦
+  have htab := uIoo_subset_uIcc_self (hsub ht).1
+  ⟨(hγ t htab).contDiffAt_extChartAt_comp (hsub ht).2,
+    contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
+      (((hγ t htab).of_le hk).mdifferentiableAt one_ne_zero) (hsub ht).2 (hL t htab)⟩
+
 /-- **The action of a chart variation.** Let `a ≤ b`, let `γ` be `C¹` on `[a, b]` and let the
 closed ball of radius `δ > 0` about `t₀` lie in `(a, b)`, with `γ` in the source of the extended
 chart `ψ` at `w₀.proj` along it, and let `L` be jointly `C²` at the velocity of `γ` along `[a, b]`.
@@ -350,18 +369,15 @@ private theorem lagrangianAction_chartVariation_eventuallyEq {γ : ℝ → M}
   have hJ : ∀ t ∈ ball t₀ δ, γ t ∈ ψ.source := fun t ht ↦ (hball t (ball_subset_closedBall ht)).2
   have hcc : uIcc (t₀ - δ) (t₀ + δ) = closedBall t₀ δ := by
     rw [uIcc_of_le (by linarith), Real.closedBall_eq_Icc]
-  -- The chart curve `q = ψ ∘ γ` is `C¹` along the ball.
-  have hq : ∀ t ∈ closedBall t₀ δ, ContDiffAt ℝ 1 (ψ ∘ γ) t := fun t ht ↦
-    contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt' (by
-      rw [← extChartAt_source I]; exact (hball t ht).2)).comp t (hγ t (hball t ht).1))
+  -- The chart curve `q = ψ ∘ γ` is `C¹` along the ball, and the local Lagrangian is `C²` at its
+  -- velocity.
+  have hreg := contDiffAt_chartCurve_and_localLagrangian le_rfl w₀ hγ hL hsub
   -- For `s` near `0`, the displaced points stay in the chart target along the ball, and the action
   -- density of the displaced chart curve is continuous there.
   have hT := eventually_forall_add_smul_mem_extChartAt_target (isCompact_closedBall t₀ δ)
-    (fun t ht ↦ (hq t ht).continuousAt) (fun t ht ↦ (hball t ht).2) hφ.continuous e
-  have hℓ := eventually_continuousOn_lagrangian_add_smul (isCompact_closedBall t₀ δ) hq
-    (fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
-      ((hγ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2 (hL t (hball t ht).1))
-    hφ e
+    (fun t ht ↦ (hreg t ht).1.continuousAt) (fun t ht ↦ (hball t ht).2) hφ.continuous e
+  have hℓ := eventually_continuousOn_lagrangian_add_smul (isCompact_closedBall t₀ δ)
+    (fun t ht ↦ (hreg t ht).1) (fun t ht ↦ (hreg t ht).2) hφ e
   filter_upwards [hT, hℓ] with s hs hsℓ
   set F := chartVariation I γ w₀.proj (ball t₀ δ) φ e s with hF
   set Q : ℝ → E := fun t ↦ ψ (γ t) + (s * φ t) • e
@@ -434,25 +450,19 @@ theorem IsActionStationary.eulerLagrange_extChartAt {n : WithTop ℕ∞} {γ : �
     rw [uIcc_of_le (by linarith), Real.closedBall_eq_Icc]
   have hoo : uIoo (t₀ - δ) (t₀ + δ) = ball t₀ δ := by
     rw [uIoo_of_le (by linarith), Real.ball_eq_Ioo]
-  have hball : ∀ t ∈ closedBall t₀ δ, t ∈ uIcc a b ∧ γ t ∈ ψ.source := fun t ht ↦
-    ⟨uIoo_subset_uIcc_self (hsub ht).1, (hsub ht).2⟩
-  have hq₂ : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), ContDiffAt ℝ 2 q t := fun t ht ↦ by
-    rw [hcc] at ht
-    exact contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt' (by
-      rw [← extChartAt_source I]; exact (hball t ht).2)).comp t (((hγ t (hball t ht).1).of_le hn)))
+  have hreg := contDiffAt_chartCurve_and_localLagrangian one_le_two w₀
+    (fun t ht ↦ (hγ t ht).of_le hn) hL hsub
+  have hq₂ : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), ContDiffAt ℝ 2 q t := fun t ht ↦
+    (hreg t (hcc ▸ ht)).1
   have hL' : ∀ t ∈ uIcc (t₀ - δ) (t₀ + δ), ContDiffAt ℝ 2 (uncurry ℓ) (t, (q t, deriv q t)) :=
-    fun t ht ↦ by
-      rw [hcc] at ht
-      exact contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
-        ((hγ₁ t (hball t ht).1).mdifferentiableAt one_ne_zero) (hball t ht).2
-        (hL t (hball t ht).1)
+    fun t ht ↦ (hreg t (hcc ▸ ht)).2
   -- By the fundamental lemma, it suffices to test the Euler–Lagrange expression of `q` on the ball
   -- against `φ e`, for smooth `φ` supported in the ball.
   refine _root_.TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero hq₂ hL' ?_ t₀
     (by rw [hoo]; exact mem_ball_self hδ)
   intro φ hφ hφU e
   rw [hoo] at hφU
-  have hJ : ∀ t ∈ ball t₀ δ, γ t ∈ ψ.source := fun t ht ↦ (hball t (ball_subset_closedBall ht)).2
+  have hJ : ∀ t ∈ ball t₀ δ, γ t ∈ ψ.source := fun t ht ↦ (hsub (ball_subset_closedBall ht)).2
   -- The chart variation of `γ` with profile `φ` in the direction `e` has stationary action.
   have hvar : IsFixedEndpointVariation I m (chartVariation I γ w₀.proj (ball t₀ δ) φ e) a b :=
     isFixedEndpointVariation_chartVariation isOpen_ball (fun t ht ↦
