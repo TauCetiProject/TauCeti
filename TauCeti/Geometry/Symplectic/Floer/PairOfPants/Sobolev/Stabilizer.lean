@@ -135,7 +135,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
-      (endTransferCoeff q (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+      ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
+      (Icc 0 1))
     (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
     (hD : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm)
@@ -163,7 +164,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
           (∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
             (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ) →
           (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
-            ‖(M' (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ) -
+            ‖(M' (positiveEndChart q ζ)).comp
+                ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
               N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
           ∃ Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
               ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂),

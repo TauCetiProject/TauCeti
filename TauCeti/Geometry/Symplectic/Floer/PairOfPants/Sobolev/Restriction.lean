@@ -16,7 +16,8 @@ The linearized Floer operator on the pair of pants `S = ℂ ∖ {0, 1}` is reali
 space `W^{1,2}_0(S, V)` of the cylindrical metric (`TauCeti.ConformalSobolev.H1 V S ρ` for the
 cylindrical weight `ρ = TauCeti.Floer.cylindricalWeight`), and the operators of the cylinders glued
 into its ends on `W^{1,2}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.H1`). The transfer along an end
-chart (`TauCeti.Floer.endTransfer`) moves sections of the cylinder to `S`. This file constructs the
+chart (`TauCeti.ConformalBandChart.transfer` for `TauCeti.Floer.positiveEndBandChart`) moves
+sections of the cylinder to `S`. This file constructs the
 map in the other direction: a section `ξ` of `S` is read in the positive end chart `φ'_q` of an end
 `q` (`TauCeti.Floer.positiveEndChart`) as the section `ξ ∘ φ'_q` of the cylinder.
 
@@ -38,8 +39,8 @@ map in the other direction: a section `ξ` of `S` is read in the positive end ch
   unit vector, so the coefficient field is bounded by `3`
   (`TauCeti.Floer.norm_endRestrictCoeff_le`).
 * **The restriction.** The inverse of the `L²` isometry along the end chart
-  (`(TauCeti.Floer.positiveEndChartLp q).symm`,
-  `TauCeti.Floer.coeFn_positiveEndChartLp_symm`) reads an `L²` function on `S` in the chart and
+  (`(TauCeti.Floer.positiveEndBandChart q).lpEquiv.symm`,
+  `TauCeti.ConformalBandChart.coeFn_lpEquiv_symm`) reads an `L²` function on `S` in the chart and
   multiplies it by `r`. Followed by the operator of this coefficient field it is the bounded
   operator `TauCeti.Floer.endRestrict`, which sends the conformal jet of a test section `ξ` of `S`
   to the jet of `ξ ∘ φ'_q` (`TauCeti.Floer.endRestrict_jet_ae_eq`). Hence it maps
@@ -49,19 +50,22 @@ map in the other direction: a section `ξ` of `S` is read in the positive end ch
 * **Transfer after restriction.** Reading a section along the chart and transferring it back with a
   cutoff `β` is multiplication by `β`: on a test section, `β · ((ξ ∘ φ'_q) ∘ ψ) = β ξ` for the
   inverse `ψ` of the chart. So for the cutoffs accepted by the transfer
-  (`TauCeti.Floer.endTransfer_mem_H1`), the transfer of the restriction of an element `x` of
-  `W^{1,2}_0(S, V)` is the product of `x` with `β` (`TauCeti.ConformalSobolev.cutoffL`), in
-  `TauCeti.Floer.endTransfer_endRestrict`. The bounds on `β` required by the transfer give those
-  required by the cutoff (`TauCeti.Floer.abs_le_and_norm_fderiv_le_of_endTransfer_bound`).
+  (`TauCeti.Floer.transfer_positiveEndBandChart_mem_H1`), the transfer of the restriction of an
+  element `x` of `W^{1,2}_0(S, V)` is the product of `x` with `β`
+  (`TauCeti.ConformalSobolev.cutoffL`), in
+  `TauCeti.Floer.transfer_positiveEndBandChart_endRestrict`. The bounds on `β` required by the
+  transfer give those required by the cutoff
+  (`TauCeti.Floer.abs_le_and_norm_fderiv_le_of_transfer_bound`).
 
 The restriction is the cutting operation of linear gluing at an end of the pair of pants. An
 element of the kernel of an operator glued from a pair of pants and a cylinder along a long neck is
 cut into a piece on `S`, multiplied by a cutoff vanishing far out on the end, and a piece on the
 cylinder, multiplied by the complementary cutoff and read along the end chart. For cutoffs
 `β₁ + β₂ = 1` with `β₂` accepted by the transfer, `TauCeti.ConformalSobolev.cutoffL_add_cutoffL`
-and `TauCeti.Floer.endTransfer_endRestrict` show that every element `x` of `W^{1,2}_0(S, V)` is the
-sum of its product with `β₁` and of the transfer with `β₂` of its restriction. The analogue for
-two cylinders, where the pieces are translated sections of the cylinder, is in
+and `TauCeti.Floer.transfer_positiveEndBandChart_endRestrict` show that every element `x` of
+`W^{1,2}_0(S, V)` is the sum of its product with `β₁` and of the transfer with `β₂` of its
+restriction. The analogue for two cylinders, where the pieces are translated sections of the
+cylinder, is in
 `TauCeti.Analysis.Sobolev.Strip.Glued.Kernel`.
 
 ## References
@@ -251,21 +255,23 @@ end TestSection
 section Restriction
 
 /-- The **restriction along an end chart**: an `L²` jet on `S` is read in the positive end chart
-of `q` and multiplied by the conformal scale (`(TauCeti.Floer.positiveEndChartLp q).symm`), then
-sent by the coefficient field `TauCeti.Floer.endRestrictCoeff` to an `L²` jet on the strip. On the
-conformal jet of a test section `ξ` of `S` it is the jet of `ξ ∘ φ'_q` (`endRestrict_jet_ae_eq`), so
-it maps `W^{1,2}_0(S, V)` into `W^{1,2}(ℝ × S¹, V)` (`endRestrict_mem_H1`). -/
+of `q` and multiplied by the conformal scale
+(`(TauCeti.Floer.positiveEndBandChart q).lpEquiv.symm`), then sent by the coefficient field
+`TauCeti.Floer.endRestrictCoeff` to an `L²` jet on the strip. On the conformal jet of a test section
+`ξ` of `S` it is the jet of `ξ ∘ φ'_q` (`endRestrict_jet_ae_eq`), so it maps `W^{1,2}_0(S, V)` into
+`W^{1,2}(ℝ × S¹, V)` (`endRestrict_mem_H1`). -/
 def endRestrict (q : Puncture) :
     Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
       Lp (V × V × V) 2 StripSobolev.stripMeasure :=
   (jetOperator 2 StripSobolev.stripMeasure (endRestrictCoeff q)).comp
-    (positiveEndChartLp (W := V × V × V) q).symm.toContinuousLinearEquiv.toContinuousLinearMap
+    (((positiveEndBandChart q).lpEquiv (W := V × V × V)).symm.toContinuousLinearEquiv :
+      _ →L[ℝ] _)
 
 theorem endRestrict_apply (q : Puncture)
     (f : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) :
     endRestrict q f =
       jetOperator 2 StripSobolev.stripMeasure (endRestrictCoeff q)
-        ((positiveEndChartLp q).symm f) :=
+        ((positiveEndBandChart q).lpEquiv.symm f) :=
   (rfl)
 
 /-- **The restriction of the jet of a test section** is the jet of the test section read along the
@@ -277,10 +283,12 @@ theorem endRestrict_jet_ae_eq (q : Puncture) {ξ : ℝ × ℝ → V}
       ConformalSobolev.jet cylindricalWeight ξ) :
     endRestrict q f =ᵐ[StripSobolev.stripMeasure] StripSobolev.jet (ξ ∘ positiveEndChart q) := by
   have hξd := (ConformalSobolev.mem_testSection_iff.1 hξ).1.differentiable (by norm_num)
-  filter_upwards [coeFn_jetOperator (memLp_endRestrictCoeff q) ((positiveEndChartLp q).symm f),
-    coeFn_positiveEndChartLp_symm q f, (quasiMeasurePreserving_positiveEndChart q).ae hf]
-    with ζ h₁ h₂ h₃
-  rw [endRestrict_apply, h₁, h₂, h₃, jet_comp_positiveEndChart q (hξd _)]
+  filter_upwards [coeFn_jetOperator (memLp_endRestrictCoeff q)
+      ((positiveEndBandChart q).lpEquiv.symm f),
+    (positiveEndBandChart q).coeFn_lpEquiv_symm f,
+    (quasiMeasurePreserving_positiveEndChart q).ae hf] with ζ h₁ h₂ h₃
+  rw [endRestrict_apply, h₁, h₂, positiveEndBandChart_scale, positiveEndBandChart_chart, h₃,
+    jet_comp_positiveEndChart q (hξd _)]
 
 /-- The restriction of the jet of a test section `ξ` of `S` is the `L²` jet of the test section
 `ξ ∘ φ'_q` of the cylinder. -/
@@ -330,7 +338,8 @@ theorem norm_endRestrictL_apply_le (q : Puncture)
     ‖endRestrictL q x‖ ≤ 3 * ‖x‖ := by
   have h := norm_jetOperator_apply_le (memLp_endRestrictCoeff (V := V) q)
     (ae_of_all _ (norm_endRestrictCoeff_le q))
-    ((positiveEndChartLp q).symm (x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)))
+    ((positiveEndBandChart q).lpEquiv.symm
+      (x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)))
   rw [LinearIsometryEquiv.norm_map] at h
   rw [← Submodule.norm_coe, coe_endRestrictL, endRestrict_apply, ← Submodule.norm_coe x]
   exact h
@@ -342,10 +351,10 @@ end Restriction
 section TransferRestrict
 
 /-- The bounds on a cutoff `β` required by the transfer along an end chart
-(`TauCeti.Floer.endTransfer_mem_H1`) give, on `S`, the bounds `|β| ≤ B` and `‖dβ‖ ≤ B √ρ` required
-by multiplication by `β` on `W^{1,2}_0(S)` (`TauCeti.ConformalSobolev.cutoffL`), since the
-cylindrical weight is at least `|w - c_q|⁻²`. -/
-theorem abs_le_and_norm_fderiv_le_of_endTransfer_bound (q : Puncture) {β : ℝ × ℝ → ℝ} {B : ℝ}
+(`TauCeti.Floer.transfer_positiveEndBandChart_mem_H1`) give, on `S`, the bounds `|β| ≤ B` and
+`‖dβ‖ ≤ B √ρ` required by multiplication by `β` on `W^{1,2}_0(S)`
+(`TauCeti.ConformalSobolev.cutoffL`), since the cylindrical weight is at least `|w - c_q|⁻²`. -/
+theorem abs_le_and_norm_fderiv_le_of_transfer_bound (q : Puncture) {β : ℝ × ℝ → ℝ} {B : ℝ}
     (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
       |β z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
         (√(cylindricalWeight z) * |β z|) ≤ B ∧
@@ -366,23 +375,29 @@ theorem abs_le_and_norm_fderiv_le_of_endTransfer_bound (q : Puncture) {β : ℝ 
 
 /-- A test section of `S` read in the positive end chart and transferred back to `S` with a cutoff
 `β` is the product `β ξ`. -/
-theorem endTransferSection_comp_positiveEndChart (q : Puncture) (β : ℝ × ℝ → ℝ) {ξ : ℝ × ℝ → V}
+theorem transferSection_positiveEndBandChart_comp_positiveEndChart (q : Puncture)
+    (β : ℝ × ℝ → ℝ) {ξ : ℝ × ℝ → V}
     (hξ : ξ ∈ ConformalSobolev.testSection V thricePuncturedSphereReal) :
-    endTransferSection q β (ξ ∘ positiveEndChart q) = fun z ↦ β z • ξ z := by
+    (positiveEndBandChart q).transferSection β (ξ ∘ positiveEndChart q) = fun z ↦ β z • ξ z := by
   funext z
-  by_cases hzc : Complex.equivRealProdCLM.symm z = q.endCenter
+  by_cases hzc : z = (positiveEndBandChart q).center
   · -- The center of the end is a puncture, where `ξ` vanishes.
     have hz : z ∉ tsupport ξ := fun h ↦ by
       have := (ConformalSobolev.mem_testSection_iff.1 hξ).2.2 h
-      exact ne_endCenter (mem_thricePuncturedSphereReal_iff.1 this) q hzc
-    rw [endTransferSection_of_eq q β _ hzc, image_eq_zero_of_notMem_tsupport hz, smul_zero]
-  · rw [endTransferSection_of_ne q β _ hzc, comp_apply, positiveEndChart_positiveEndCoord q hzc]
+      exact ne_endCenter (mem_thricePuncturedSphereReal_iff.1 this) q
+        (not_ne_iff.1 (ne_positiveEndBandChart_center_iff.not.1 (not_ne_iff.2 hzc)))
+    rw [hzc, ConformalBandChart.transferSection_center, ← hzc,
+      image_eq_zero_of_notMem_tsupport hz, smul_zero]
+  · rw [(positiveEndBandChart q).transferSection_of_ne β _ hzc, comp_apply,
+      ← positiveEndBandChart_chart, (positiveEndBandChart q).chart_bandCoord hzc]
 
 /-- **Transfer after restriction is multiplication by the cutoff.** For a `C²` cutoff `β` accepted
-by the transfer along the end chart of `q` (`TauCeti.Floer.endTransfer_mem_H1`), reading an element
+by the transfer along the end chart of `q` (`TauCeti.Floer.transfer_positiveEndBandChart_mem_H1`),
+reading an element
 `x` of `W^{1,2}_0(S, V)` along the chart and transferring it back with `β` gives the product of `x`
 with `β` (`TauCeti.ConformalSobolev.cutoffL`). -/
-theorem endTransfer_endRestrict (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : ContDiff ℝ 2 β)
+theorem transfer_positiveEndBandChart_endRestrict (q : Puncture) {β : ℝ × ℝ → ℝ}
+    (hβ : ContDiff ℝ 2 β)
     (hβS : ∀ z ∈ tsupport β, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
       z ∈ thricePuncturedSphereReal)
     {B : ℝ} (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
@@ -390,27 +405,33 @@ theorem endTransfer_endRestrict (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : 
         (√(cylindricalWeight z) * |β z|) ≤ B ∧
         ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ β z‖ ≤ B)
     (x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) :
-    endTransfer q β (endRestrict q (x : Lp (V × V × V) 2 _)) =
+    (positiveEndBandChart q).transfer cylindricalWeight β (endRestrict q (x : Lp (V × V × V) 2 _)) =
       (ConformalSobolev.cutoffL isWeight_cylindricalWeight hβ
-        (fun _ hz ↦ (abs_le_and_norm_fderiv_le_of_endTransfer_bound q hB hz).1)
-        (fun _ hz ↦ (abs_le_and_norm_fderiv_le_of_endTransfer_bound q hB hz).2) x :
+        (fun _ hz ↦ (abs_le_and_norm_fderiv_le_of_transfer_bound q hB hz).1)
+        (fun _ hz ↦ (abs_le_and_norm_fderiv_le_of_transfer_bound q hB hz).2) x :
           Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) := by
-  have hN := memLp_endTransferCoeff (V := V) q (hβ.of_le one_le_two) hβS hB
+  have hN := memLp_transferCoeff_positiveEndBandChart (V := V) q (hβ.of_le one_le_two) hβS hB
   have hcut := fun z (hz : z ∈ thricePuncturedSphereReal) ↦
-    abs_le_and_norm_fderiv_le_of_endTransfer_bound q hB hz
+    abs_le_and_norm_fderiv_le_of_transfer_bound q hB hz
   rw [ConformalSobolev.coe_cutoffL]
   refine ConformalSobolev.H1_subset_of_isClosed (V := V)
-    (S := {f | endTransfer q β (endRestrict q f) = jetOperator 2
-      (volume.restrict thricePuncturedSphereReal)
+    (S := {f | (positiveEndBandChart q).transfer cylindricalWeight β (endRestrict q f) =
+      jetOperator 2 (volume.restrict thricePuncturedSphereReal)
         (ConformalSobolev.cutoffCoeff V cylindricalWeight β) f})
-    (isClosed_eq ((endTransfer q β).comp (endRestrict q)).continuous
+    (isClosed_eq (((positiveEndBandChart q).transfer cylindricalWeight β).comp
+      (endRestrict q)).continuous
       (jetOperator 2 _ _).continuous) ?_ x.property
   intro g hg
   obtain ⟨ξ, hξ, hg⟩ := ConformalSobolev.mem_jetSubmodule_iff.1 hg
   refine Lp.ext ?_
-  have h₁ := endTransfer_jetLp_ae_eq q (hβ.of_le one_le_two) hN
-    ⟨_, comp_positiveEndChart_mem_testSection q hξ⟩
-  rw [Subtype.coe_mk, endTransferSection_comp_positiveEndChart q β hξ] at h₁
+  have hξc := comp_positiveEndChart_mem_testSection q hξ
+  obtain ⟨hξ2, hξp, -⟩ := CylinderSobolev.mem_testSection_iff.1 hξc
+  have h₁ := (positiveEndBandChart q).transfer_jetLp_ae_eq (hβ.of_le one_le_two) hN ⟨_, hξc⟩
+    fun z hz ↦ by
+      rw [positiveEndBandChart_bandCoord]
+      exact (contDiffAt_comp_endBandCoord q hξ2 hξp
+        (ne_positiveEndBandChart_center_iff.1 hz)).differentiableAt two_ne_zero
+  rw [Subtype.coe_mk, transferSection_positiveEndBandChart_comp_positiveEndChart q β hξ] at h₁
   rw [endRestrict_eq_jetLp q hξ hg]
   exact h₁.trans (ConformalSobolev.jetOperator_cutoffCoeff_ae_eq isWeight_cylindricalWeight hβ
     (fun z hz ↦ (hcut z hz).1) (fun z hz ↦ (hcut z hz).2) hξ hg).symm
