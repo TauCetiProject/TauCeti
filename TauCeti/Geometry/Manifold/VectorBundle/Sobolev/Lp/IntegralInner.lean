@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.IntegralInner
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 
 /-!
 # The `H^{s,p}` pairing on `L²` pairings with smooth sections

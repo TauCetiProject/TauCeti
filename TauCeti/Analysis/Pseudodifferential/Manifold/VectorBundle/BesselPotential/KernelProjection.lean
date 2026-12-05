@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Transpose
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LpIntegralInner
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.IntegralInner
 import TauCeti.LinearAlgebra.Projection
 
 /-!
