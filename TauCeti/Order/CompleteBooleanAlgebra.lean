@@ -27,8 +27,8 @@ along such an antichain.
 
 * `TauCeti.le_iSup_inf_of_le_iSup`: in a frame, an element below the supremum of a family lies
   below the supremum of its meets with the members of the family.
-* `exists_pairwiseDisjoint_isCofinalFor_sSup_eq`: in a complete Boolean algebra, every set has a
-  pairwise disjoint refinement with the same supremum.
+* `TauCeti.exists_pairwiseDisjoint_isCofinalFor_sSup_eq`: in a complete Boolean algebra, every
+  set has a pairwise disjoint refinement with the same supremum.
 
 ## References
 
@@ -48,8 +48,6 @@ intersections with the members of the family. -/
 theorem le_iSup_inf_of_le_iSup {α : Type*} {ι : Sort*} [Order.Frame α] {a : α} {f : ι → α}
     (h : a ≤ ⨆ k, f k) : a ≤ ⨆ k, a ⊓ f k :=
   (le_inf le_rfl h).trans (inf_iSup_eq a f).le
-
-end TauCeti
 
 variable {α : Type*} [CompleteBooleanAlgebra α]
 
@@ -78,3 +76,5 @@ theorem exists_pairwiseDisjoint_isCofinalFor_sSup_eq (s : Set α) :
     · exact ht.prop.2 ha
   have heq : t = insert (b ⊓ (sSup t)ᶜ) t := ht.eq_of_subset hins (subset_insert _ t)
   exact hne ((Set.ext_iff.1 heq _).2 (mem_insert _ t))
+
+end TauCeti
