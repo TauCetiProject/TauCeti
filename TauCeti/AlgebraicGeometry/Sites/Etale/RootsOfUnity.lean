@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
-public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+public import TauCeti.AlgebraicGeometry.Scheme.RootsOfUnity
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 
@@ -183,31 +183,6 @@ private lemma constToMuEtale_app_natCast (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S
       Additive.ofMul (restrictRootsOfUnity U.unop.hom.appTop.hom n ζ ^ k) := by
   simpa using constToMuEtale_app_intCast ζ U k
 
-/-- On a scheme on which `n` is invertible, an `n`-th root of unity agrees near every point with
-a power of a given root `z` of `Φ_n`. -/
-private lemma exists_opens_appTop_eq_pow {X : Scheme.{u}} (hn : IsUnit (n : Γ(X, ⊤)))
-    {z t : Γ(X, ⊤)} (hz : (cyclotomic n Γ(X, ⊤)).IsRoot z) (ht : t ^ n = 1) (x : X) :
-    ∃ V : X.Opens, x ∈ V ∧ ∃ i : ℕ, V.ι.appTop t = V.ι.appTop z ^ i := by
-  let g := (X.presheaf.germ ⊤ x (by simp)).hom
-  have hn' : IsUnit (n : X.presheaf.stalk x) := by
-    simpa only [map_natCast] using hn.map g
-  obtain ⟨i, -, h⟩ := IsPrimitiveRoot.eq_pow_of_pow_eq_one_of_isLocalRing hn'
-    (isPrimitiveRoot_of_isRoot_cyclotomic hn' (hz.map_cyclotomic g)) (u := g t)
-    (by rw [← map_pow, ht, map_one])
-  obtain ⟨W, hx, j, k, hW⟩ := X.presheaf.germ_eq x (by simp) (by simp) t (z ^ i)
-    (by rw [map_pow]; exact h.symm)
-  obtain rfl : j = k := Subsingleton.elim _ _
-  let V : X.Opens := W
-  refine ⟨V, hx, i, ?_⟩
-  -- `V.ι.appTop` is restriction to `V.ι ''ᵁ ⊤ = V`, which factors through restriction along `j`.
-  have key (a : Γ(X, ⊤)) :
-      V.ι.appTop a = X.presheaf.map (homOfLE V.ι_image_top.le).op (X.presheaf.map j.op a) := by
-    rw [Opens.ι_appTop, ← CommRingCat.comp_apply, ← Functor.map_comp]
-    rfl
-  rw [key, key, hW, map_pow, map_pow]
-  -- The two sides differ only in how `W` is coerced to `X.Opens`.
-  rfl
-
 variable [IsInvertibleOn n S] {ζ : rootsOfUnity n Γ(S, ⊤)}
 
 /-- Over an étale `S`-scheme with a point, distinct elements of `ℤ/n` give distinct powers of
@@ -253,9 +228,8 @@ private lemma isLocallySurjective_constToMuEtale
   imageSieve_mem {U} t := by
     let φ : Γ(S, ⊤) →+* Γ(U.left, ⊤) := U.hom.appTop.hom
     have : IsInvertibleOn n U.left := .of_hom (X := S) U.hom
-    have hn := (isInvertibleOn_iff_isUnit n U.left).1 this
     let t' : rootsOfUnity n Γ(U.left, ⊤) := Additive.toMul t
-    choose V hV i hc using fun x ↦ exists_opens_appTop_eq_pow hn
+    choose V hV i hc using fun x ↦ exists_opens_appTop_eq_pow_of_isRoot_cyclotomic
       (z := φ ((ζ : Γ(S, ⊤)ˣ) : Γ(S, ⊤))) (hζ.map_cyclotomic φ)
       (t := ((t' : Γ(U.left, ⊤)ˣ) : Γ(U.left, ⊤)))
       (by rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity n _).1 t'.property, Units.val_one]) x
