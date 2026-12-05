@@ -25,6 +25,9 @@ this double dual.
 to `Aᵐᵒᵖ`, semilinearly along `A ≃+* Aᵐᵒᵖᵐᵒᵖ`. It commutes with precomposition and
 carries its range onto the range computed using the opposite codomain. This compares
 evaluation with constructions that use the opposite ring itself as the second dual's codomain.
+In particular `opDualDualEval` is evaluation into `Module.Dual Aᵐᵒᵖ (Module.Dual A P)`, the double
+dual with both duals taken in Mathlib's sense, and `opDualDualEquiv` is the resulting equivalence
+for a finitely generated projective module.
 
 `unopDualEvalEquiv` gives the right-module version with both duals taking values in `A`,
 so that its scalars stay in `Aᵐᵒᵖ` rather than passing to a triple opposite.
@@ -106,6 +109,19 @@ def opDualEval : P →ₗ[A] (Module.Dual A P →ₗ[Aᵐᵒᵖ] A) :=
 @[simp]
 theorem opDualEval_apply (x : P) (φ : Module.Dual A P) : opDualEval A P x φ = φ x := (rfl)
 
+/-- Evaluation `x ↦ (φ ↦ op (φ x))` into `Module.Dual Aᵐᵒᵖ (Module.Dual A P)`, the dual of the
+dual with both duals taken in Mathlib's sense. The double dual is a module over `Aᵐᵒᵖᵐᵒᵖ`, and
+evaluation is semilinear along `A ≃+* Aᵐᵒᵖᵐᵒᵖ`. -/
+def opDualDualEval :
+    P →ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp A)] Module.Dual Aᵐᵒᵖ (Module.Dual A P) :=
+  (opDualCodomainEquiv A (Module.Dual A P)).toLinearMap ∘ₛₗ opDualEval A P
+
+/-- Evaluation into the double dual applies a functional to a vector. -/
+@[simp]
+theorem opDualDualEval_apply (x : P) (φ : Module.Dual A P) :
+    opDualDualEval A P x φ = MulOpposite.op (φ x) := by
+  simp [opDualDualEval]
+
 variable {A P} {Q : Type*} [AddCommMonoid Q] [Module A Q]
 
 variable (A)
@@ -165,6 +181,36 @@ theorem apply_opDualEvalEquiv_symm [Module.Finite A P] [Module.Projective A P]
     (F : Module.Dual A P →ₗ[Aᵐᵒᵖ] A) (φ : Module.Dual A P) :
     φ ((opDualEvalEquiv A P).symm F) = F φ :=
   LinearMap.congr_fun ((opDualEvalEquiv A P).apply_symm_apply F) φ
+
+/-- Evaluation into `Module.Dual Aᵐᵒᵖ (Module.Dual A P)` is bijective for a finitely generated
+projective module. -/
+theorem opDualDualEval_bijective [Module.Finite A P] [Module.Projective A P] :
+    Function.Bijective (opDualDualEval A P) := by
+  rw [opDualDualEval, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  exact (opDualCodomainEquiv A _).bijective.comp (opDualEval_bijective A P)
+
+/-- The canonical equivalence of a finitely generated projective left module with
+`Module.Dual Aᵐᵒᵖ (Module.Dual A P)`, the dual of its dual, given by evaluation
+`TauCeti.opDualDualEval`. It is semilinear along `A ≃+* Aᵐᵒᵖᵐᵒᵖ`. -/
+noncomputable def opDualDualEquiv [Module.Finite A P] [Module.Projective A P] :
+    P ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp A)] Module.Dual Aᵐᵒᵖ (Module.Dual A P) :=
+  LinearEquiv.ofBijective (opDualDualEval A P) (opDualDualEval_bijective A P)
+
+/-- The equivalence with the double dual is evaluation. -/
+@[simp]
+theorem opDualDualEquiv_apply [Module.Finite A P] [Module.Projective A P] (x : P) :
+    opDualDualEquiv A P x = opDualDualEval A P x := by
+  simp [opDualDualEquiv]
+
+/-- The inverse equivalence with the double dual recovers the vector represented by a
+functional. -/
+@[simp]
+theorem apply_opDualDualEquiv_symm [Module.Finite A P] [Module.Projective A P]
+    (F : Module.Dual Aᵐᵒᵖ (Module.Dual A P)) (φ : Module.Dual A P) :
+    φ ((opDualDualEquiv A P).symm F) = MulOpposite.unop (F φ) := by
+  obtain ⟨x, rfl⟩ := (opDualDualEquiv A P).surjective F
+  rw [LinearEquiv.symm_apply_apply]
+  simp
 
 /-- Taking opposite duals identifies maps into a finite projective module with maps out of
 its opposite dual. The source module need not be finite or projective. -/
