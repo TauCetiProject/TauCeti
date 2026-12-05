@@ -58,11 +58,13 @@ variable [(cokernel (cotangentMap R I.blowupToBase)).IsFiniteType]
 ideal coincides with the exceptional ideal. -/
 theorem comap_ramificationIdealSheaf_affineBlowupι_blowupChart {U : X.Opens}
     (hU : IsAffineOpen U) {a b : Γ(X, U)} (hI : Ideal.span {a, b} = I.ideal ⟨U, hU⟩)
-    (h : IsWeaklyRegular Γ(X, U) [a, b]) (ha : a ∈ I.ideal ⟨U, hU⟩) :
+    (h : IsWeaklyRegular Γ(X, U) [a, b]) :
+    haveI ha : a ∈ I.ideal ⟨U, hU⟩ := hI.le (Ideal.subset_span (Set.mem_insert a {b}))
     (ramificationIdealSheaf R I.blowupToBase).comap
         (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) =
       (I.comap I.blowupToBase).comap
         (affineBlowupι (Localization.Away a) ha ≫ I.blowupChart hU) := by
+  have ha : a ∈ I.ideal ⟨U, hU⟩ := hI.le (Ideal.subset_span (Set.mem_insert a {b}))
   let S := Localization.Away a
   let j := affineBlowupι S ha ≫ I.blowupChart hU
   have : IsOpenImmersion j := IsOpenImmersion.comp _ _
@@ -130,9 +132,9 @@ theorem ramificationIdealSheaf_blowupToBase_of_isLocallyRegular [IsLocallyNoethe
     let j (i : Fin 2) := affineBlowupι (Localization.Away (s i)) (hmem i) ≫ I.blowupChart hU
     have hEq (i : Fin 2) : (ramificationIdealSheaf R f).comap (j i) = (I.comap f).comap (j i) := by
       fin_cases i
-      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart hU hab hreg (hmem 0)
+      · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart hU hab hreg
       · exact I.comap_ramificationIdealSheaf_affineBlowupι_blowupChart hU
-          (Ideal.span_pair_comm.trans hab) hreg' (hmem 1)
+          (Ideal.span_pair_comm.trans hab) hreg'
     have hyU : y ∈ (I.blowupChart hU).opensRange := by
       rw [opensRange_blowupChart]
       exact f.mem_preimage.mpr hfyU
