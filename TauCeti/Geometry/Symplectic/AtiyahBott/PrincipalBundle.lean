@@ -33,12 +33,15 @@ This file defines, for a principal bundle that need not be trivial:
   (`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`), and for a symmetric nondegenerate `κ` it is
   weakly nondegenerate (`TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`), by the
   nondegeneracy of the integrated pairing of tensorial forms
-  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`). It is exact, hence
-  closed: for a connection form `A₀`, the one-form `θ_A(b) = ½ Ω(A - A₀, b)` on the affine space
-  of connection forms (`TauCeti.PrincipalBundle.atiyahBottPrimitive`) changes along the line
-  `A + t a` with derivative `½ Ω(a, b)`, so its exterior derivative along the constant vector
-  fields `a` and `b`, `(dθ)_A(a, b) = ∂_a θ(b) - ∂_b θ(a)`, is `Ω(a, b)`
-  (`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`).
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`). For a connection form
+  `A₀`, the one-form `θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms
+  (`TauCeti.PrincipalBundle.atiyahBottPrimitive`) changes along the line `A + t a` with
+  derivative `½ Ω(a, b)`. So for a symmetric `κ` its directional derivatives along constant
+  directions satisfy `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)` at every connection form
+  (`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`). This identity is the
+  formula `Ω = dθ` evaluated on constant vector fields, the informal content of `Ω` being exact
+  and hence closed; no exterior derivative on the affine space of connections is formalised here,
+  so only this identity is stated.
 * **The curvature moment map** `⟨μ(A), ξ⟩ = ∫_Σ κ(F_A, ξ)`
   (`TauCeti.PrincipalBundle.atiyahBottMoment`), for a connection form `A` with curvature `F_A`, a
   tensorial two-form (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`).
@@ -95,8 +98,8 @@ The same constructions for the trivial bundle, written directly with `𝔤`-valu
   alternating.
 * `TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`: for a symmetric nondegenerate `κ` it
   is weakly nondegenerate.
-* `TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`: it is the exterior
-  derivative of its primitive, so it is closed.
+* `TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`: for a symmetric `κ`,
+  `Ω(a, b) = ∂_a θ(b) - ∂_b θ(a)` for the primitive `θ`, along constant directions.
 * `TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`: gauge transformations preserve it.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_gaugePullback`: the curvature moment map is gauge
   equivariant.
@@ -199,8 +202,9 @@ section Primitive
 variable {A₀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- The **primitive of the Atiyah–Bott form** based at a connection form `A₀`: the one-form
-`θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms, whose exterior derivative is
-`Ω` (`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`). -/
+`θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms. For a symmetric `κ` its
+directional derivatives satisfy `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)`
+(`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`). -/
 def atiyahBottPrimitive (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A) :
     adTensorialForms G P IB IG 1 →ₗ[ℝ] ℝ :=
   (2 : ℝ)⁻¹ • atiyahBottForm hκ o ⟨A - A₀, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA₀)⟩
@@ -240,10 +244,11 @@ theorem hasDerivAt_atiyahBottPrimitive_add_smul (hA₀ : IsConnectionForm A₀)
     ring
   · ring
 
-/-- **The Atiyah–Bott form is exact, so closed**: `Ω = dθ` for the primitive `θ` based at any
-connection form, in directional form. The exterior derivative of a one-form `θ` on the affine space
-of connection forms, along the constant vector fields `a` and `b`, is
-`(dθ)_A(a, b) = ∂_a θ(b) - ∂_b θ(a)`, and this is `Ω(a, b)` at every connection form `A`. -/
+/-- **The Atiyah–Bott form as a derivative of its primitive**: for a symmetric `κ` and the
+primitive `θ` based at any connection form, `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)` at every connection
+form `A`, where `∂_a` is the derivative at `t = 0` along the line `A + t a`. This is the formula
+`Ω = dθ` evaluated on the constant vector fields `a` and `b`; no exterior derivative on the affine
+space of connections is formalised here. -/
 theorem deriv_atiyahBottPrimitive_add_smul_sub_deriv (hκs : ∀ u v, κ u v = κ v u)
     (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A) (a b : adTensorialForms G P IB IG 1) :
     deriv (fun t : ℝ ↦ atiyahBottPrimitive hκ o hA₀
