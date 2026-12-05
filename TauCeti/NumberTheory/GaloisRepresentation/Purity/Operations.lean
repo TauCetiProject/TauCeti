@@ -8,12 +8,12 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Purity
 public import TauCeti.NumberTheory.WeilNumber.Pure
 import Mathlib.NumberTheory.Real.Irrational
-import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Rep.Subrepresentation
 import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 
 /-!
 # Purity of representations under subquotients, extensions, direct sums, duals and tensor products
