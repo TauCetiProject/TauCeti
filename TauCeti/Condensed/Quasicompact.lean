@@ -76,7 +76,16 @@ private noncomputable abbrev toCondensedHomEquiv (S : CompHaus.{u}) (X : Condens
 private theorem toCondensedHomEquiv_comp {S : CompHaus.{u}} {X X' : CondensedSet.{u}}
     (f : S.toCondensed ⟶ X) (g : X ⟶ X') :
     toCondensedHomEquiv S X' (f ≫ g) = g.hom.app (op S) (toCondensedHomEquiv S X f) :=
-  rfl
+  GrothendieckTopology.uliftYonedaEquiv_comp _ f g
+
+/-- Precomposition by a map of compact Hausdorff spaces restricts the corresponding section. -/
+private theorem toCondensedHomEquiv_naturality {S S' : CompHaus.{u}} {X : CondensedSet.{u}}
+    (p : S.toCondensed ⟶ X) (φ : S' ⟶ S) :
+    toCondensedHomEquiv S' X (compHausToCondensed.map φ ≫ p) =
+      X.obj.map φ.op (toCondensedHomEquiv S X p) :=
+  -- `compHausToCondensed = yoneda ⋙ Condensed.ulift` is definitionally `uliftYoneda`,
+  -- on morphisms as well as objects, so the site-level naturality lemma applies here.
+  (GrothendieckTopology.uliftYonedaEquiv_naturality _ p φ).symm
 
 /-- By definition, the condensed set of a profinite set is that of its underlying compact Hausdorff
 space. -/
@@ -100,7 +109,7 @@ private theorem isQuasicompact_of_epi_toCondensed {X : CondensedSet.{u}} {S : Co
   have key : compHausToCondensed.map φ ≫ p =
       (toCondensedHomEquiv S' _).symm w ≫ Sigma.desc fun i : t ↦ π i := by
     apply (toCondensedHomEquiv S' X).injective
-    refine (GrothendieckTopology.uliftYonedaEquiv_naturality _ p φ).symm.trans (hz.symm.trans ?_)
+    refine (toCondensedHomEquiv_naturality p φ).trans (hz.symm.trans ?_)
     have h : (Sigma.desc fun i : t ↦ Sigma.ι Y i) ≫ Sigma.desc π = Sigma.desc fun i : t ↦ π i := by
       ext
       simp
