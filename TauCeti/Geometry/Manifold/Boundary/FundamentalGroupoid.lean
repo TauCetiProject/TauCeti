@@ -299,9 +299,8 @@ private theorem exists_isPushDatum {A : Set M} (hA : IsClosed A) {x : M} (hx : x
       exact hA.isOpen_compl.mem_nhds hx
     exact mem_map.1 this
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.1 hnhds
-  have hex : e x ∈ closure (interior (range I)) := by
-    rw [I.convex_range.closure_interior_eq_closure_of_nonempty_interior I.nonempty_interior]
-    exact subset_closure (extChartAt_target_subset_range x (mem_extChartAt_target x))
+  have hex : e x ∈ closure (interior (range I)) :=
+    I.range_subset_closure_interior (extChartAt_target_subset_range x (mem_extChartAt_target x))
   obtain ⟨c, hc, hcx⟩ := Metric.mem_closure_iff.1 hex (ε / 2) (half_pos hε)
   refine ⟨c, ε / 2, half_pos hε, fun z hz ↦ hball ⟨?_, hz.2⟩, ?_, hc⟩
   · exact (closedBall_subset_ball (half_lt_self hε)) hz.1
