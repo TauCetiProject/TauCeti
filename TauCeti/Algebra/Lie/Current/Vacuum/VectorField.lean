@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Vacuum.Basic
-public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Vertex.FieldDegree
 
@@ -352,7 +351,7 @@ theorem ncoeff_nthProduct_currentField_apply_mem_eigenspace_vacuumDegreeOperator
     (hv : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace μ) :
     ((VertexOperator.nthProduct k (J x) (J y))[[n]]) v ∈
       (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ - (n : R) - (k : R)) := by
-  have hpair := (hasWeight_currentField (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) μ x).nthProduct _
+  have hpair := (hasWeight_currentField (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) μ x).nthProduct
     (hasWeight_currentField (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) μ y) k
   have h0 : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + ((0 : ℤ) : R)) := by
     simpa only [Int.cast_zero, add_zero] using hv
