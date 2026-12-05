@@ -287,11 +287,14 @@ theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_
     (smoothKernelOperator_apply μ hK' _)
   obtain ⟨s, hs, hSs⟩ :=
     exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμne hS
-  -- `Q = Q₀ + Q₀ S + Q F (1 + S)`, where `F = 1 - P Q₀ - R'` has finite rank.
+  -- `Q = Q₀ + Q₀ S + Q F (1 + S)`, where `F = 1 - P Q₀ - R'` has finite rank. The ring identity
+  -- is stated with `*` and `1`; `F` is kept in the `∘ₗ`/`id` form of the kernel identity `hRK`.
   have hQ := eq_add_mul_add_mul_mul_one_add (P := P) (Q := Q) (Q₀ := Q₀) (R' := R') (S := S)
-    (F := 1 - P * Q₀ - R') hQP
-    (by simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using hRS) rfl
-  rw [hQ, add_assoc]
+    (F := LinearMap.id - P ∘ₗ Q₀ - R')
+    (by rwa [Module.End.mul_eq_comp, Module.End.one_eq_id])
+    (by simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using hRS)
+    (by rw [Module.End.one_eq_id, Module.End.mul_eq_comp])
+  rw [hQ, add_assoc, Module.End.mul_eq_comp Q₀ S]
   refine add_mem hQ₀ (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
     _ (add_mem (comp_mem_smoothingPseudodifferentialOperators_of_right hQ₀ hS)
       (mul_mul_one_add_mem_smoothingPseudodifferentialOperators
