@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Component
 
 /-!
@@ -28,25 +27,27 @@ open FractionalIdeal Matrix.GeneralLinearGroup
 open scoped nonZeroDivisors
 
 /-- `(1, 1/2; 0, 1)` lies in the component group `Γ₀(ℤ, 2ℤ)` of unit level. -/
-theorem upperRightHom_half_mem_Gamma0Component_two :
+example :
     upperRightHom (1 / 2 : ℚ) ∈ Gamma0Component (⊤ : Ideal ℤ) (spanSingleton ℤ⁰ (2 : ℚ)) := by
-  refine Gamma0Component.mem_iff.mpr ⟨by simp, by simp, ?_,
-    by simp [FractionalIdeal.zero_mem], 1, by simp [Matrix.det_fin_two]⟩
+  refine Gamma0Component.mem_iff.mpr
+    ⟨by simp, by simp, ?_, by simp, 1, by simp [Matrix.det_fin_two]⟩
   rw [spanSingleton_inv, mem_spanSingleton]
   exact ⟨1, by norm_num⟩
 
 /-- `(1, 1/2; 0, 1)` does not lie in the principal component group `Γ₀(ℤ, ℤ)` of unit level:
 its upper-right entry is not an integer. -/
-theorem upperRightHom_half_not_mem_Gamma0Component_one :
+example :
     upperRightHom (1 / 2 : ℚ) ∉ Gamma0Component (⊤ : Ideal ℤ) (1 : FractionalIdeal ℤ⁰ ℚ) := by
   rw [Gamma0Component.mem_iff]
   rintro ⟨-, -, h, -⟩
   rw [inv_eq, FractionalIdeal.div_one, mem_one_iff] at h
   obtain ⟨n, hn⟩ := h
-  have hn : (n : ℚ) * 2 = 1 := by
-    rw [show (n : ℚ) = 1 / 2 by simpa using hn]
+  -- The upper-right entry of `upperRightHom (1 / 2)` is `1 / 2`.
+  have hn : (n : ℚ) = 1 / 2 := by simpa using hn
+  have h2 : (n : ℚ) * 2 = 1 := by
+    rw [hn]
     norm_num
-  norm_cast at hn
+  norm_cast at h2
   omega
 
 end TauCeti
