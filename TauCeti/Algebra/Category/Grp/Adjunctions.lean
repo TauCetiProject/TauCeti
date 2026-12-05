@@ -42,6 +42,10 @@ universe u v w
 noncomputable def freeMk {X : Type u} (x : X) : AddCommGrpCat.free.obj X :=
   FreeAddCommGroup.of x
 
+/-- `freeMk x` equals `FreeAddCommGroup.of x` in `AddCommGrpCat.free.obj X`. -/
+theorem freeMk_eq_of {X : Type u} (x : X) : freeMk x = FreeAddCommGroup.of x := by
+  rfl
+
 /-- Two morphisms out of `AddCommGrpCat.free.obj X` are equal if they agree on every generator
 `freeMk x`. -/
 @[ext 1200]
