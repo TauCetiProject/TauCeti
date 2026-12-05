@@ -116,7 +116,7 @@ theorem indexRealUnits_eq_one_of_prime_pow (p a : ℕ) [hp : Fact p.Prime] (K : 
         (Polynomial.cyclotomic.irreducible_rat (pow_pos hp.out.pos a)), Nat.totient_eq_one_iff]
       have := pow_pos hp.out.pos a
       omega
-    rw [indexRealUnits, TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero
+    rw [indexRealUnits, TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero.2
       (rank_eq_zero_of_finrank_eq_one K hfin), sup_top_eq, Subgroup.index_top]
   · have := _root_.IsCyclotomicExtension.Rat.isCMField K (S := {p ^ a}) ⟨p ^ a, rfl, h⟩
     have ha : a ≠ 0 := by

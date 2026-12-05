@@ -19,7 +19,8 @@ The functor `botOrdinal` supplies the cells-to-ordinals direction of the mixed
 hom-category comparison. Appending `f` to a positive endopath corresponds to
 adjoining a bottom vertex; appending `g` to a mixed path forgets bottom
 preservation. The corresponding cell formulas describe these two whiskerings, and whiskering
-the counit by a mixed path gives the counit of the bottom-vertex adjunction.
+the counit by a mixed path gives the counit of the bottom-vertex adjunction. Adjunction
+transposition agrees with transposition of the interpreted ordinal maps.
 
 ## References
 
@@ -162,6 +163,32 @@ theorem botOrdinal_map_whiskerLeft_counit_eq_counit_app (q : plus ⟶ minus) :
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   rw [botOrdinal_map, ← ordinalInterpretation_map₂_counit_app]
   exact ordinalInterpretation.map₂_whiskerLeft_app_heq q counit .star
+
+/-- Interpreting an adjunction transpose is transposition across the adjunction
+adjoining a bottom vertex. The transports identify the interpreted free and
+forgetful boundaries. -/
+theorem plusOrdinal_map_homEquiv₂ {p : plus ⟶ plus} {q : plus ⟶ minus}
+    (α : p ≫ f ⟶ q) :
+    plusOrdinal.map (adjunction.homEquiv₂ α) =
+      adjoinBotAdjunction.homEquiv (plusOrdinal.obj p) (botOrdinal.obj q)
+        (eqToHom (botOrdinal_obj_comp_f p).symm ≫ botOrdinal.map α) ≫
+          eqToHom (plusOrdinal_obj_comp_g q).symm := by
+  rw [Bicategory.Adjunction.homEquiv₂_apply, adjunction_unit,
+    CategoryTheory.Adjunction.homEquiv_unit]
+  simp only [Strict.rightUnitor_eqToIso, Strict.associator_eqToIso,
+    eqToIso.inv, Functor.map_comp, eqToHom_map, plusOrdinal_map_whiskerRight_g]
+  rw [plusOrdinal_map]
+  simp only [Pseudofunctor.map₂_whisker_left,
+    StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
+  -- Cat evaluation needs the concrete endpoint categories behind the wrappers.
+  erw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.eqToHom_app,
+    Cat.whiskerLeft_app, ordinalInterpretation_map₂_unit_app]
+  apply eq_of_heq
+  -- At the concrete Cat endpoints, extended rewriting can cancel transports.
+  erw [Category.assoc, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_comp_heq_iff, eqToHom_trans_assoc, eqToHom_trans_assoc,
+    heq_comp_eqToHom_iff]
+  rfl
 
 /-- The unit whiskered by `f` inserts a vertex above the bottom vertex. -/
 @[simp]

@@ -498,10 +498,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -640,9 +636,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_pantsContinuation_
     J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs q c (hDq q) he he_inj hκ (hJc q)
     (hLs q) (hLt q)
   refine ⟨δ, hδ, ν, ν', hν, hν',
-    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx hint harea htop ↦ ?_⟩
+    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
-    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx hint harea htop
+    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop
   refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
     hsum, fun z hzS hz ↦ ?_, fun q z hzS hz ↦ ?_⟩
   -- Small punctured discs about a bubbling point avoid the other bubbling points of its piece, so

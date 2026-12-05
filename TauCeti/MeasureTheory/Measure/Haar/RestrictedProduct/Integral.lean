@@ -26,12 +26,18 @@ restricted Haar product over the complement (`measurePreserving_restrictedProduc
 integral over the restricted product is an iterated integral over the two factors
 (`integral_restrictedHaar_eq_integral_integral`). No condition on `T` is needed.
 
-Splitting off the finitely many indices at which `f i` is not the indicator of `B i`, the integral
+When `f i` is the indicator of `B i` for all but finitely many `i`, the product
+`∏ᶠ i, f i (x i)` has only finitely many factors different from `1` at every point `x`
+(`RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator`). Splitting off the
+finitely many indices at which `f i` is not the indicator of `B i`, the integral
 of a factorizable function `x ↦ ∏ᶠ i, f i (x i)` is the finitary product `∏ᶠ i, ∫ f i ∂μ i` of
 the local integrals (`integral_restrictedHaar_finprod`), and such a function is integrable when
 every `f i` is (`integrable_restrictedHaar_finprod`).
 
 ## Main definitions and results
+
+* `RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator`: a product of functions
+  almost all equal to the indicator of `B i` has finite support at every point.
 
 * `TauCeti.measurePreserving_restrictedProductSplit`,
   `TauCeti.integral_restrictedHaar_eq_integral_integral`: Fubini for `restrictedHaar`.
@@ -56,6 +62,17 @@ open Filter MeasureTheory MeasureTheory.Measure RestrictedProduct Set Topology
 open scoped ENNReal RestrictedProduct
 
 namespace TauCeti
+
+/-- At a point `x` of `Πʳ i, [R i, B i]`, the factors of `∏ᶠ i, f i (x i)` are `1` for all but
+finitely many `i` when `f i` is the indicator of `B i` for all but finitely many `i`. -/
+theorem _root_.RestrictedProduct.hasFiniteMulSupport_apply_of_eventually_eq_indicator
+    {ι M : Type*} {R : ι → Type*} {B : ∀ i, Set (R i)} [Zero M] [One M] {f : ∀ i, R i → M}
+    (hf : ∀ᶠ i in cofinite, f i = (B i).indicator 1) (x : Πʳ i, [R i, B i]) :
+    Function.HasFiniteMulSupport fun i ↦ f i (x i) :=
+  eventually_cofinite.mp <| (hf.and x.property).mono fun _ h ↦ by
+    dsimp only
+    rw [h.1]
+    exact indicator_of_mem h.2 1
 
 section Split
 

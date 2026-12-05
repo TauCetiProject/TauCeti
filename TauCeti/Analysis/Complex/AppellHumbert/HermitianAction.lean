@@ -27,11 +27,16 @@ The map `b = F (β)` then satisfies `E (b u, w) + E (u, b w) = E (u, w)` for the
 multiplier `χ (l) = exp (πi E (l, b l))` of `b` is an Appell–Humbert datum
 (`TauCeti.IsHermitianAction.appellHumbertData`), whose theta functions are the entire functions
 fixed by the normalised translations `N_l`, `l ∈ L`
-(`TauCeti.IsHermitianAction.mem_thetaSpace_appellHumbertData_iff`). For this datum:
+(`TauCeti.IsHermitianAction.mem_thetaSpace_appellHumbertData_iff`). An entire function on which
+each `N_l` acts by `ψ (l)`, for a unitary character `ψ` of `L`, is a theta function of the datum
+twisted by `ψ` (`TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`). For this datum:
 
 * the Riemann form is positive (`TauCeti.IsHermitianAction.isPositive`) and `χ (l)² = 1` for
-  `l ∈ L` (`TauCeti.IsHermitianAction.semichar_apply_sq_eq_one`); `F (star a)` is the adjoint of
-  `F (a)` for it (`TauCeti.IsHermitianAction.riemannForm_apply_map`);
+  `l ∈ L` (`TauCeti.IsHermitianAction.semichar_apply_sq_eq_one`), so the datum is of ample type
+  (`TauCeti.IsHermitianAction.isAmpleType`); its positive multiples `n • B` are again forms of
+  Hermitian actions (`TauCeti.IsHermitianAction.nsmul`), and when `R` is commutative so are its
+  pull-backs `B (F c ·, F c ·)` along injective `F c` (`TauCeti.IsHermitianAction.pullbackForm`);
+  `F (star a)` is the adjoint of `F (a)` for it (`TauCeti.IsHermitianAction.riemannForm_apply_map`);
 * for `a ∈ R`, the preimage `a⁻¹ L = {y : F (a) y ∈ L}` contains `L`, and when `V` is
   finite-dimensional and `L` is a full lattice,
   `Nat.card (a⁻¹ L ⧸ L) = |det F (a)|² = det F (a) · conj (det F (a))`: this is
@@ -72,7 +77,11 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `V` (on the complex torus `V ⧸ L` when `L` is a full lattice in finite dimension).
 * `TauCeti.IsHermitianAction.appellHumbertData`: its Appell–Humbert datum `(B, χ_{F (β)})`.
 * `TauCeti.IsHermitianAction.isPositive`, `TauCeti.IsHermitianAction.semichar_apply_sq_eq_one`,
+  `TauCeti.IsHermitianAction.isAmpleType`, `TauCeti.IsHermitianAction.nsmul`,
+  `TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`,
   `TauCeti.IsHermitianAction.riemannForm_apply_map`.
+* `TauCeti.IsHermitianAction.pullbackForm`: for a commutative ring, the pull-back
+  `B (F c ·, F c ·)` of the form along an injective `F c` is again a form of a Hermitian action.
 * `TauCeti.IsHermitianAction.normalizedTranslate_finsum_eq_smul`: the character-weighted `finsum`
   of translates transforms by `ξ` (an eigenvector when nonzero), a case of
   `TauCeti.AppellHumbertData.normalizedTranslate_finsum_eq_smul`.
@@ -86,6 +95,10 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `New.ThetaTori.IsHermitianAction.card_mulKernel`,
   `New.ThetaTori.IsHermitianAction.normShift_sum_eq_char_smul`,
   `New.ThetaTori.IsHermitianAction.sum_conj_pow_four_eq_sum_pow_four`).
+  `TauCeti.IsHermitianAction.pullbackForm` is adapted from the private `isHermitianAction_pullForm`
+  (file `src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) at the same commit (Apache 2.0,
+  Copyright 2026 Anthropic, PBC), with `c ≠ 0` in a domain finite over `ℤ` replaced by the
+  injectivity of `F c`.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
   Chapters 2 and 3 (factors of automorphy, canonical factors).
 -/
@@ -130,6 +143,22 @@ variable {F : R →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ} {β : R
   (h : IsHermitianAction L F B β)
 
 include h
+
+/-- A positive natural multiple of the form of a Hermitian action is again a form of a Hermitian
+action, with the same `F` and `β`. -/
+theorem nsmul {n : ℕ} (hn : n ≠ 0) : IsHermitianAction L F (n • B) β where
+  map_mem := h.map_mem
+  conj_apply u v := by simp [h.conj_apply]
+  re_apply_self_pos hu := by
+    simpa [nsmul_eq_mul] using mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn))
+      (h.re_apply_self_pos hu)
+  exists_riemannForm_eq_intCast hl hm := by
+    obtain ⟨k, hk⟩ := h.exists_riemannForm_eq_intCast hl hm
+    refine ⟨n * k, ?_⟩
+    simp only [_root_.smul_apply, nsmul_eq_mul, ← mul_sub, Int.cast_mul, Int.cast_natCast, ← hk]
+    simp [mul_div_assoc]
+  apply_map a u v := by simp [h.apply_map]
+  star_eq := h.star_eq
 
 /-- The real part of a Hermitian form is symmetric. -/
 theorem re_apply_comm (u v : V) : (B u v).re = (B v u).re := by
@@ -209,11 +238,31 @@ theorem isPositive : h.appellHumbertData.IsPositive := by
   simp only [sub_im, conj_im, mul_im, I_re, I_im, zero_mul, one_mul, zero_add, sub_neg_eq_add]
   positivity
 
+/-- The form of a Hermitian action has positive Riemann form. -/
+theorem hasPositiveRiemannForm : B.HasPositiveRiemannForm := by
+  simpa only [AppellHumbertData.isPositive_iff_hasPositiveRiemannForm, form_appellHumbertData]
+    using h.isPositive
+
 /-- **The canonical multiplier of a Hermitian action squares to one** on `L`:
 `χ (l)² = exp (2πi E (l, F (β) l)) = 1`. -/
 @[simp]
 theorem semichar_apply_sq_eq_one (l : L) : h.appellHumbertData.semichar l ^ 2 = 1 :=
   AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one _ _ _ _ _ l
+
+/-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
+`L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
+theorem mem_thetaSpace_add_ofAddChar {ψ : AddChar L Circle} {f : V → ℂ}
+    (hf : Differentiable ℂ f)
+    (hψ : ∀ l : L, h.appellHumbertData.normalizedTranslate (F β) l f = (ψ l : ℂ) • f) :
+    f ∈ (h.appellHumbertData + AppellHumbertData.ofAddChar ψ).thetaSpace :=
+  h.appellHumbertData.mem_thetaSpace_add_ofAddChar_of_normalizedTranslate
+    h.semichar_appellHumbertData_apply hf hψ
+
+/-- **The datum of a Hermitian action is of ample type**: its Riemann form is positive and its
+semicharacter squares to one. -/
+theorem isAmpleType : h.appellHumbertData.IsAmpleType :=
+  ⟨h.isPositive, isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨2, two_pos, funext fun l ↦ by rw [Pi.pow_apply, h.semichar_apply_sq_eq_one, Pi.one_apply]⟩⟩
 
 /-- **The character-weighted sum of translates is an eigenvector when nonzero.** For a Hermitian
 action, `a ∈ R` and `a⁻¹ L = {y : F (a) y ∈ L}`, let `f` be fixed by the normalised translations
@@ -241,5 +290,36 @@ theorem normalizedTranslate_finsum_eq_smul {a : R} {f : V → ℂ}
     (fun l hl _ ↦ hf l hl) ξ k hk y
 
 end IsHermitianAction
+
+/-! ### Pull-backs along the multiplications of a commutative ring -/
+
+section CommRing
+
+namespace IsHermitianAction
+
+variable {S : Type*} [CommRing S] [StarRing S] {F : S →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ}
+  {β : S}
+
+/-- **The pull-back of a Hermitian action form along an injective multiplication.** If `F c` is
+injective, the form `c^* B (u, w) = B (F c u, F c w)` is again a Hermitian form for the action `F`,
+with the same `β`. -/
+theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Injective (F c)) :
+    IsHermitianAction L F (B.pullbackForm (F c)) β where
+  map_mem := h.map_mem
+  conj_apply u v := by simp [h.conj_apply]
+  re_apply_self_pos hu := by
+    simpa using h.re_apply_self_pos fun h0 ↦ hu (hc (h0.trans (map_zero (F c)).symm))
+  exists_riemannForm_eq_intCast hl hm := by
+    simpa using h.exists_riemannForm_eq_intCast (h.map_mem c hl) (h.map_mem c hm)
+  apply_map a u v := by
+    -- the multiplications `F a` and `F c` commute, as `S` is commutative
+    simp only [ContinuousLinearMap.pullbackForm_apply, ← mul_apply_eq_comp,
+      ((Commute.all c _).map F).eq]
+    simp only [mul_apply_eq_comp, h.apply_map]
+  star_eq := h.star_eq
+
+end IsHermitianAction
+
+end CommRing
 
 end TauCeti

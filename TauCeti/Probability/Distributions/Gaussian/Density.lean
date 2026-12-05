@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.WithDensity
@@ -12,7 +13,10 @@ public import TauCeti.Probability.Density
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Distributions.Gaussian.Pi
 
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -49,6 +53,10 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
+  `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — for symmetric `S`, the
+  gradient `-φ(y) S⁻¹ (y - m)` of the density expression `φ`, and for positive definite `S` the
+  score `-S⁻¹ (y - m)` of the law;
 * `TauCeti.Probability.stdGaussian_eq_withDensity` — the standard Gaussian on `EuclideanSpace ℝ ι`
   is Lebesgue
   measure weighted by `(2π)^(-d/2) * exp (-‖x‖² / 2)`;
@@ -216,6 +224,66 @@ theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : 
 theorem measurable_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     Measurable (multivariateGaussianPDF m S) :=
   (measurable_multivariateGaussianPDFReal m S).ennreal_ofReal
+
+/-- **The gradient of the Gaussian density.** For a symmetric `S`, the density expression
+`φ = multivariateGaussianPDFReal m S` (the Lebesgue density of `N(m, S)` when `S` is positive
+definite) has gradient `-φ(y) S⁻¹ (y - m)` at `y`. -/
+theorem hasGradientAt_multivariateGaussianPDFReal (hS : S.IsHermitian)
+    (m y : EuclideanSpace ℝ ι) :
+    HasGradientAt (multivariateGaussianPDFReal m S)
+      (-multivariateGaussianPDFReal m S y • S⁻¹.toEuclideanLin (y - m)) y := by
+  have hTx (x : EuclideanSpace ℝ ι) :
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹ x = S⁻¹.toEuclideanLin x := by
+    rw [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+  set T := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹
+  have hT : (T : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric := by
+    rw [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Matrix.isSymmetric_toEuclideanLin_iff]
+    exact hS.inv
+  set C := (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2)
+  -- The density is `C exp(-q / 2)` for the quadratic form `q(x) = ⟪T (x - m), x - m⟫`.
+  have hφ : multivariateGaussianPDFReal m S = fun x ↦ C * exp (-1 / 2 * ⟪T (x - m), x - m⟫) := by
+    funext x
+    rw [multivariateGaussianPDFReal_def]
+    beta_reduce
+    rw [hTx, real_inner_comm]
+    congr 2
+    ring
+  have hq := (hT.hasGradientAt_inner_apply_self (y - m)).hasFDerivAt.comp y
+    ((hasFDerivAt_id y).sub_const m)
+  have h := ((hq.const_mul (-1 / 2 : ℝ)).exp).const_mul C
+  rw [hasGradientAt_iff_hasFDerivAt, hφ, ← hTx]
+  refine h.congr_fderiv ?_
+  ext v
+  simp only [Function.comp_apply, id_eq, neg_smul, map_neg, map_smul, smul_apply, neg_apply,
+    InnerProductSpace.toDual_apply_apply, ContinuousLinearMap.comp_id, smul_eq_mul]
+  ring
+
+/-- The density expression `multivariateGaussianPDFReal m S` is differentiable at every
+covariance parameter `S`. -/
+@[fun_prop]
+theorem differentiable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
+    Differentiable ℝ (multivariateGaussianPDFReal m S) := by
+  have hx : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ x - m := differentiable_id.sub_const m
+  have hT : Differentiable ℝ fun x : EuclideanSpace ℝ ι ↦ S⁻¹.toEuclideanLin x := by
+    simpa only [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin] using
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S⁻¹).differentiable
+  have hq : Differentiable ℝ fun x ↦ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ :=
+    hx.inner ℝ (hT.comp hx)
+  rw [multivariateGaussianPDFReal_def]
+  fun_prop
+
+/-- **The score of a nondegenerate Gaussian law.** For a positive definite `S`, the logarithm of
+the density of `N(m, S)` has gradient `-S⁻¹ (y - m)` at `y`. -/
+theorem hasGradientAt_log_multivariateGaussianPDFReal (hS : S.PosDef)
+    (m y : EuclideanSpace ℝ ι) :
+    HasGradientAt (fun y ↦ Real.log (multivariateGaussianPDFReal m S y))
+      (-S⁻¹.toEuclideanLin (y - m)) y := by
+  have hpos := multivariateGaussianPDFReal_pos hS.det_pos m y
+  have h := (hasGradientAt_multivariateGaussianPDFReal hS.isHermitian m y).hasFDerivAt.log
+    hpos.ne'
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert h using 1
+  rw [← map_smul, smul_smul, mul_neg, inv_mul_cancel₀ hpos.ne', neg_smul, one_smul]
 
 omit [DecidableEq ι] in
 /-- **The standard Gaussian on `EuclideanSpace ℝ ι` has the isotropic Gaussian density.** -/
