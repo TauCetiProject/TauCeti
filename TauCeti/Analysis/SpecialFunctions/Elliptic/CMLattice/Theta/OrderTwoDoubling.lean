@@ -59,7 +59,7 @@ theorem iterate_orderTwoFormDoubling_translatedTheta_sq_reducedSigma_sq
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, h.orderTwoFormDoubling_translatedTheta_sq_reducedSigma_sq,
-      show (2 : ℂ) * (2 ^ k * z) = 2 ^ (k + 1) * z by ring]
+      ← mul_assoc, ← pow_succ']
 
 /-- For a normalised pointed lattice, `orderTwoFormDoubling a₁` maps
 `((T_z θ) (0)², (T_z σ) (0)²)` to `((T_{2 z} θ) (0)², (T_{2 z} σ) (0)²)`. -/
@@ -77,13 +77,13 @@ theorem orderTwoFormDoubling_twistedTranslate_zero_sq
       ← exp_natCast_mul]
     congr 2; push_cast; ring
   have h4 : exp (-(D.form z z)) ^ 4 = exp (-(D.form (2 * z) (2 * z))) := by
-    simp only [← exp_natCast_mul, show (2 : ℂ) * z = z + z by ring, map_add, add_apply]
+    simp only [← exp_natCast_mul, two_mul, map_add, add_apply]
     congr 1; push_cast; ring
-  rw [hsq, hsq, hsq, hsq]
-  change orderTwoFormDoubling a₁
-    (exp (-(D.form z z)) • (L.translatedTheta t z ^ 2, L.reducedSigma z ^ 2)) = _
-  rw [orderTwoFormDoubling_smul, h.orderTwoFormDoubling_translatedTheta_sq_reducedSigma_sq, h4]
-  rfl
+  -- Package the common Gaussian factor as a scalar on the pair to apply degree-`4` homogeneity.
+  have hpair (c a b : ℂ) : (c * a, c * b) = c • (a, b) := by
+    rw [Prod.smul_mk, smul_eq_mul, smul_eq_mul]
+  rw [hsq, hsq, hsq, hsq, hpair, hpair, orderTwoFormDoubling_smul,
+    h.orderTwoFormDoubling_translatedTheta_sq_reducedSigma_sq, h4]
 
 /-- Iterating `orderTwoFormDoubling a₁` `k` times sends `((T_z θ) (0)², (T_z σ) (0)²)` to
 `((T_{2 ^ k * z} θ) (0)², (T_{2 ^ k * z} σ) (0)²)`. -/
@@ -98,6 +98,6 @@ theorem iterate_orderTwoFormDoubling_twistedTranslate_zero_sq
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, h.orderTwoFormDoubling_twistedTranslate_zero_sq,
-      show (2 : ℂ) * (2 ^ k * z) = 2 ^ (k + 1) * z by ring]
+      ← mul_assoc, ← pow_succ']
 
 end PeriodPair.IsNormalizedPointed
