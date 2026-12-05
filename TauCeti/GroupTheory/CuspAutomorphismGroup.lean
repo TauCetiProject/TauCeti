@@ -103,7 +103,8 @@ theorem mem_cuspAutomorphismGroup :
 /-- An element of `A(G, u, h)` commutes with `h⁻¹ * u⁻¹ * h`. -/
 theorem commute_inv_mul_inv_mul_of_mem_cuspAutomorphismGroup
     (ha : a ∈ cuspAutomorphismGroup u h) : Commute a (h⁻¹ * u⁻¹ * h) := by
-  obtain ⟨hau, j, hj⟩ := ha
+  obtain ⟨hau, hz⟩ := mem_cuspAutomorphismGroup.mp ha
+  obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hz
   have hconj : MulAut.conj a (h⁻¹ * u⁻¹ * h) = h⁻¹ * u⁻¹ * h := by
     simp only [map_mul, map_inv, conj_eq_commutatorElement_mul, ← hj,
       hau.commutator_eq, one_mul]
@@ -116,12 +117,16 @@ theorem commute_inv_mul_inv_mul_of_mem_cuspAutomorphismGroup
 theorem mem_cuspAutomorphismGroup_iff_mem_centralizer :
     a ∈ cuspAutomorphismGroup u h ↔
       a ∈ centralizer {u, h⁻¹ * u⁻¹ * h} ∧ ⁅a, h⁆ ∈ zpowers u := by
-  refine ⟨fun ha => ⟨?_, ha.2⟩, fun ha => ⟨?_, ha.2⟩⟩
-  · rw [mem_centralizer_iff]
+  constructor
+  · intro ha
+    obtain ⟨hau, hz⟩ := mem_cuspAutomorphismGroup.mp ha
+    refine ⟨mem_centralizer_iff.mpr ?_, hz⟩
     rintro x (rfl | rfl)
-    · exact ha.1.eq.symm
+    · exact hau.eq.symm
     · exact (commute_inv_mul_inv_mul_of_mem_cuspAutomorphismGroup ha).eq.symm
-  · exact (mem_centralizer_iff.mp ha.1 u (Set.mem_insert u _)).symm
+  · rintro ⟨ha, hz⟩
+    exact mem_cuspAutomorphismGroup.mpr
+      ⟨(mem_centralizer_iff.mp ha u (Set.mem_insert u _)).symm, hz⟩
 
 /-- `A(G, u, h)` lies in the centralizer of the monodromy group `⟨u, h⁻¹ * u⁻¹ * h⟩`; see
 `Subgroup.centralizer_closure` for the passage between a set and the group it generates. -/
@@ -133,7 +138,7 @@ theorem cuspAutomorphismGroup_le_centralizer :
 theorem center_le_cuspAutomorphismGroup : center G ≤ cuspAutomorphismGroup u h := by
   intro a ha
   rw [mem_center_iff] at ha
-  exact ⟨(ha u).symm, by
+  exact mem_cuspAutomorphismGroup.mpr ⟨(ha u).symm, by
     rw [(commutatorElement_eq_one_iff_mul_comm).mpr (ha h).symm]
     exact one_mem _⟩
 
@@ -148,7 +153,7 @@ theorem cuspAutomorphismGroup_eq_center_of_closure_eq_top
 @[simp]
 theorem cuspAutomorphismGroup_eq_top {G : Type*} [CommGroup G] (u h : G) :
     cuspAutomorphismGroup u h = ⊤ :=
-  eq_top_iff.mpr fun a _ => ⟨Commute.all a u, by
+  eq_top_iff.mpr fun a _ => mem_cuspAutomorphismGroup.mpr ⟨Commute.all a u, by
     rw [(Commute.all a h).commutator_eq]
     exact one_mem _⟩
 
@@ -177,7 +182,7 @@ theorem map_cuspAutomorphismGroup {G' : Type*} [Group G'] (φ : G ≃* G') (u h 
   obtain ⟨b, rfl⟩ := φ.surjective a
   rw [← MulEquiv.toMonoidHom_eq_coe, mem_map_equiv, MulEquiv.symm_apply_apply]
   simp only [mem_cuspAutomorphismGroup, mem_zpowers_iff, ← map_commutatorElement, ← map_zpow,
-    φ.injective.eq_iff, Commute, SemiconjBy, ← map_mul]
+    φ.injective.eq_iff, commute_map_iff φ.injective]
 
 /-- Simultaneous conjugation of `(u, h)` by `g` conjugates `A(G, u, h)` by `g`. -/
 theorem cuspAutomorphismGroup_conj (g u h : G) :
