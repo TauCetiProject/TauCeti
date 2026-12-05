@@ -72,30 +72,14 @@ Byun and Wang.
 
 public section
 
-open Filter InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
-open scoped Distributions ENNReal Gradient InnerProductSpace NNReal Topology
+open InnerProductSpace MeasureTheory Metric Module Set TopologicalSpace
+open scoped Distributions ENNReal Gradient InnerProductSpace NNReal
 
 namespace TauCeti
 
 namespace PDE
 
 variable {n : ℕ}
-
-/-- For `γ > 0` the quantity `η = c (δ ^ γ + δ)` is at most `1` and `8ᵈ η` is below any given
-`ε > 0` for some `δ > 0`, since `η → 0` as `δ → 0`. -/
-private theorem exists_pos_mul_rpow_add_le_one_and_lt {γ c ε : ℝ} (hγ : 0 < γ) (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ c * (δ ^ γ + δ) ≤ 1 ∧ 8 ^ (n + 1) * (c * (δ ^ γ + δ)) < ε := by
-  have h8 : (0 : ℝ) < 8 ^ (n + 1) := by positivity
-  have h0 : Tendsto (fun δ : ℝ => c * (δ ^ γ + δ)) (𝓝 0) (𝓝 (c * ((0 : ℝ) ^ γ + 0))) :=
-    (continuousAt_const.mul
-      ((Real.continuousAt_rpow_const 0 γ (Or.inr hγ.le)).add continuousAt_id)).tendsto
-  rw [Real.zero_rpow hγ.ne', add_zero, mul_zero] at h0
-  obtain ⟨δ, hδε, hδ⟩ := (((h0.mono_left nhdsWithin_le_nhds).eventually
-    (gt_mem_nhds (lt_min one_pos (div_pos hε h8)))).and
-      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  refine ⟨δ, hδ, hδε.le.trans (min_le_left _ _), ?_⟩
-  have := hδε.trans_le (min_le_right _ _)
-  rwa [lt_div_iff₀ h8, mul_comm] at this
 
 /-- `‖∇u - ∇w‖²` is integrable on `B(x, 2r)` when `B(x, 2r) ⊆ Ω`, for `u ∈ H¹(Ω)` and
 `w ∈ H¹(B(x, 2r))`. -/
@@ -302,8 +286,8 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt (K : ℝ) :
       _ ≤ 2 * (1 + D) := le_mul_of_one_le_right' le_self_add
       _ ≤ _ := le_add_self
   -- The threshold `δ` makes `η = C⁺ 2ᵈ (δ^γ + δ)` at most `1` and `8ᵈ η` below `ε`.
-  obtain ⟨δ, hδ, hη1, hηε⟩ :=
-    exists_pos_mul_rpow_add_le_one_and_lt (n := n) (c := max C 0 * 2 ^ (n + 1)) hγ hε
+  obtain ⟨δ, hδ, -, hη1, hηε⟩ := exists_pos_lt_and_mul_rpow_add_le_one_and_mul_lt
+    (D := 8 ^ (n + 1)) (c := max C 0 * 2 ^ (n + 1)) (by positivity) one_pos hγ hε
   refine ⟨δ, hδ, ?_⟩
   intro Omega a A lam Lam G u x y r t ha hK ham hA hosc hu hball hG hy hMu hMG
   have hr : 0 < r := pos_of_mem_ball hy
