@@ -159,12 +159,9 @@ theorem exists_homotopy_morseCharacteristicMap_polarFactor (hf : ContMDiff Iₘ 
           (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε.le hball₀ hf₀).hom,
         ∀ t (s : TopCat.diskBoundary.{u} k),
           f (K (t, TopCat.diskBoundaryInclusion k s)) ≤ c - ε := by
-  have h0 (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
-      (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target) :
-      (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
-    hball ⟨mem_closedBall_self (Real.sqrt_nonneg ε), fun _ _ ↦ rfl⟩
   obtain ⟨g, hg, δ₀, hδ₀, hG⟩ := OpenPartialHomeomorph.exists_negativeDisc_homotopy_euclidean
-    ψ₀ ψ₁ hk hf₀ hf₁ (h0 ψ₀ hball₀) (h0 ψ₁ hball₁) hp hT
+    ψ₀ ψ₁ hk hf₀ hf₁ (OpenPartialHomeomorph.zero_mem_target_of_closedBall_inter_subset hball₀)
+    (OpenPartialHomeomorph.zero_mem_target_of_closedBall_inter_subset hball₁) hp hT
   -- Compare the negative discs of radius `√ε * d`, for some `0 < d ≤ 1`.
   have hsε : 0 < √ε := Real.sqrt_pos.2 hε
   have hd : 0 < min 1 (δ₀ / √ε) := lt_min one_pos (div_pos hδ₀ hsε)
@@ -434,7 +431,7 @@ theorem exists_homotopic_morseAttachingMap_retraction_comp_polarFactor
       (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hball₁ hf₁).hom.Homotopic
         (r.comp (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk h₀.le hball₀ hf₀).hom) := by
   have hball₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball₁
+    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₁
   -- Compare the two charts at the common width `ε₀`, then widen `ψ₁` to `ε₁`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₀
     hball₀ hball₁' hf₀ hf₁ hp hT hcompact hreg
@@ -451,7 +448,7 @@ that `f` has no critical point with value in `[c - ε₁, c)`, and let `r` be an
 `M_{c-ε₁}` onto `M_{c-ε₀}`. Then `r ∘ α₁` is homotopic to `α₀ ∘ g`, where `α₁` is the attaching map
 of `ψ₁` at width `ε₁`, `α₀` that of `ψ₀` at width `ε₀`, and `g` the polar factor of the negative
 block of the derivative of the transition `ψ₀ ∘ ψ₁⁻¹` at the origin. The chart `ψ₁` need not contain
-the closed ball of radius `√ε₀`. -/
+the negative-coordinate disc of radius `√ε₀`. -/
 theorem exists_homotopic_retraction_comp_morseAttachingMap_polarFactor
     (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n) (h₁ : 0 < ε₁)
@@ -472,7 +469,7 @@ theorem exists_homotopic_retraction_comp_morseAttachingMap_polarFactor
       (r.comp (ψ₁.morseAttachingMap hk h₁.le hball₁ hf₁).hom).Homotopic
         (g.diskBoundaryMap ≫ ψ₀.morseAttachingMap hk (h₁.le.trans hε) hball₀ hf₀).hom := by
   have hball₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball₀
+    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₀
   -- Compare the two charts at the common width `ε₁`, then widen `ψ₀` to `ε₀`.
   obtain ⟨g, hg, K, hK⟩ := exists_homotopy_morseCharacteristicMap_polarFactor hf ψ₀ ψ₁ hk h₁
     hball₀' hball₁ hf₀ hf₁ hp hT hcompact hreg
@@ -509,7 +506,7 @@ theorem homotopic_morseAttachingMap_retraction_comp_of_det_pos (hf : ContMDiff I
     (ψ₁.morseAttachingMap hk (h₀.le.trans hε) hball₁ hf₁).hom.Homotopic
       (r.comp (ψ₀.morseAttachingMap hk h₀.le hball₀ hf₀).hom) := by
   have hball₁' : closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₁.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball₁
+    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₁
   exact (ψ₁.homotopic_morseAttachingMap_comp_retraction hk h₀.le hε hball₁ hf₁ r hr).symm.trans
     ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk h₀
       hball₀ hball₁' hf₀ hf₁ hp hT hcompact hreg hdet))
@@ -538,7 +535,7 @@ theorem homotopic_retraction_comp_morseAttachingMap_of_det_pos (hf : ContMDiff I
     (r.comp (ψ₁.morseAttachingMap hk h₁.le hball₁ hf₁).hom).Homotopic
       (ψ₀.morseAttachingMap hk (h₁.le.trans hε) hball₀ hf₀).hom := by
   have hball₀' : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ₀.target :=
-    (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball₀
+    OpenPartialHomeomorph.closedBall_inter_subset_target_of_le hε hball₀
   exact ((ContinuousMap.Homotopic.refl r).comp (homotopic_morseAttachingMap_of_det_pos hf ψ₀ ψ₁ hk
     h₁ hball₀' hball₁ hf₀ hf₁ hp hT hcompact hreg hdet)).trans
     (ψ₀.homotopic_morseAttachingMap_comp_retraction hk h₁.le hε hball₀ hf₀ r hr)

@@ -173,8 +173,20 @@ private theorem smul_piLpExtendByZero_apply_of_le (hk : k ≤ n) (a : ℝ)
     (a • piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w) j = 0 := by
   rw [PiLp.smul_apply, piLpExtendByZero_castLEEmb_apply, dite_eq_right (not_lt.2 hj), smul_zero]
 
+/-- If the target of `ψ` contains the closed negative-coordinate disc of radius `√ε₁`, then it
+contains the one of radius `√ε₀` for every `ε₀ ≤ ε₁`. -/
+theorem closedBall_inter_subset_target_of_le {ε₀ ε₁ : ℝ} (hε : ε₀ ≤ ε₁)
+    (hball : closedBall 0 √ε₁ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target) :
+    closedBall 0 √ε₀ ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target :=
+  (inter_subset_inter_left _ (closedBall_subset_closedBall (Real.sqrt_le_sqrt hε))).trans hball
+
 variable (hball : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
 include hball
+
+/-- If the target of `ψ` contains the closed negative-coordinate disc of radius `√ε`, then it
+contains the centre `0` of that disc. -/
+theorem zero_mem_target_of_closedBall_inter_subset : (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
+  hball ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩
 
 private theorem smul_piLpExtendByZero_mem_target (hk : k ≤ n) (hw : ‖w‖ ≤ 1) :
     √ε • piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w ∈ ψ.target :=
@@ -272,8 +284,7 @@ theorem apply_morseCellMap_le (hk : k ≤ n) (hw : ‖w‖ ≤ 1) :
   by_cases hε : 0 ≤ ε
   · rw [apply_morseCellMap_eq_sub_mul_norm_sq hball hf hk hε hw]
     exact sub_le_self _ (by positivity)
-  · have h0 : (0 : EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
-      hball ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩
+  · have h0 := zero_mem_target_of_closedBall_inter_subset hball
     rw [morseCellMap_def, Real.sqrt_eq_zero_of_nonpos (not_le.1 hε).le, zero_smul,
       hf _ (ψ.map_target h0), ψ.right_inv h0]
     simp
@@ -480,6 +491,18 @@ end Family
 section Sublevel
 
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
+
+/-- If the target of each chart `φ i` contains the closed negative-coordinate disc of radius `√ε`
+in its first `k i` coordinates, then for a chart `φ i` with `k i = m` this is the disc in its
+first `m` coordinates. This is the hypothesis on the cells of index `m`, indexed by
+`{i // k i = m}`. -/
+theorem closedBall_inter_subset_target_of_eq
+    {φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} {k : ι → ℕ}
+    (hball : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
+    {m : ℕ} (i : {i // k i = m}) :
+    closedBall 0 √ε ∩ {y | ∀ j : Fin n, m ≤ j.val → y j = 0} ⊆ (φ i.val).target := by
+  obtain ⟨i, rfl⟩ := i
+  exact hball i
 
 /-- The lower sublevel `{f ≤ c - ε}` with the cells of normal-form charts attached lies in the
 sublevel `{f ≤ c + ε}`: on the cell of `φ i`, `f = c - ε ‖w‖² ≤ c`. -/

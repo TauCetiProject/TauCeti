@@ -211,14 +211,14 @@ def morseRelCWComplex (hfc : Continuous f)
       ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0})
       {x | f x ≤ c - ε} :=
   RelCWComplex.mkFinite _ _ (fun m ↦ {i // k i = m})
-    (fun _ i ↦ morseCellPartialEquiv (φ i) (by obtain ⟨i, rfl⟩ := i; exact hball i) hε
+    (fun _ i ↦ morseCellPartialEquiv (φ i) (closedBall_inter_subset_target_of_eq hball i) hε
       (i.property ▸ hk i))
     (eventually_atTop.2 ⟨n + 1, fun m hm ↦ ⟨fun i ↦ by have := hk i; have := i.property; omega⟩⟩)
     (fun _ ↦ inferInstance) (fun _ _ ↦ rfl)
     (fun _ i ↦
-      continuousOn_morseCellPartialEquiv (by obtain ⟨i, rfl⟩ := i; exact hball i) hε _)
+      continuousOn_morseCellPartialEquiv (closedBall_inter_subset_target_of_eq hball i) hε _)
     (fun _ i ↦
-      continuousOn_morseCellPartialEquiv_symm (by obtain ⟨i, rfl⟩ := i; exact hball i) hε _)
+      continuousOn_morseCellPartialEquiv_symm (closedBall_inter_subset_target_of_eq hball i) hε _)
     (by
       rintro ⟨m, i, hi⟩ - ⟨m', i', hi'⟩ - hne
       obtain rfl | hii' := eq_or_ne i i'

@@ -261,7 +261,7 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (m : ℕ) :
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((ψ i.val).morseCharacteristicPairMap (k := m)
-        (by obtain ⟨i, rfl⟩ := i; exact hball i)
+        (closedBall_inter_subset_target_of_eq hball i)
         (i.property ▸ hf i.val)
         (i.property ▸ hk i.val) hε.le) R m) := by
   have hS := sublevel_union_cells_subset_sublevel ψ hk hε hball hf
@@ -279,10 +279,7 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
     obtain ⟨i, rfl⟩ := i
     exact hf i
   have hkm (i : {i // k i = m}) : m ≤ n := i.property ▸ hk i.val
-  have hballm (i : {i // k i = m}) :
-      closedBall 0 √ε ∩ {y | ∀ j : Fin n, m ≤ j.val → y j = 0} ⊆ (ψ i.val).target := by
-    obtain ⟨i, rfl⟩ := i
-    exact hball i
+  have hballm := closedBall_inter_subset_target_of_eq (m := m) hball
   -- The characteristic map of the chart of each cell is given on the disc by the characteristic
   -- map of the cell.
   have : IsIso (Sigma.desc fun j ↦ (diskBoundaryPair.{u} m).singularHomologyMap
