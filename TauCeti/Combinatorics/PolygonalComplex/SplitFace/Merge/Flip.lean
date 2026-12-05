@@ -35,15 +35,13 @@ already joined by an edge, the new diagonal is parallel to it.
 
 * `TauCeti.PolygonalComplex.flipFaces`: the complex obtained by flipping the common side of two
   mergeable faces.
-* `TauCeti.PolygonalComplex.flipFacesOriginFace`: the face of the original complex to which a face
-  of the flipped complex corresponds.
 * `TauCeti.SurfaceModel.flipFaces`: the same for surface models.
 
 ## Main results
 
-* `TauCeti.PolygonalComplex.flipFacesOriginFace_bijective`,
-  `TauCeti.PolygonalComplex.sides_flipFaces`: the faces of the flipped complex correspond
-  bijectively to those of the original, with the same numbers of sides.
+* `TauCeti.PolygonalComplex.sides_flipFaces`: the faces of the flipped complex correspond to
+  those of the original under `TauCeti.PolygonalComplex.splitFaceMergeFacesFaceEquiv`, with the
+  same numbers of sides.
 * `TauCeti.PolygonalComplex.sides_flipFaces_eq`: if every face has `n` sides, so does every face
   of the flipped complex.
 * `TauCeti.PolygonalComplex.eulerChar_flipFaces`: the Euler characteristic is unchanged, with no
@@ -77,59 +75,16 @@ the corner where `y₀` ends. It is reducible, so that its one-skeleton and face
 those of this composite. -/
 abbrev flipFaces : PolygonalComplex.{u, v, w} :=
   ((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).splitFace none
-    ⟨C.sides g₁ - 1, by
-      have := C.sides_pos g₁
-      change C.sides g₁ - 1 < C.sides g₁ + C.sides g₂ - 2
-      omega⟩
+    ⟨C.sides g₁ - 1, sides_sub_one_lt_mergeFacesSides h₂⟩
 
-/-- The face of `C` to which a face of the flipped complex corresponds: `.inr true` to `g₁`,
-`.inr false` to `g₂`, and every other face to itself. -/
-def flipFacesOriginFace : (C.flipFaces h h₂).Face → C.Face
-  | .inl ⟨some g, _⟩ => g.val
-  | .inl ⟨none, hg⟩ => absurd rfl hg
-  | .inr b => cond b g₁ g₂
-
-@[simp] theorem flipFacesOriginFace_inl (g : {g : C.Face // g ≠ g₁ ∧ g ≠ g₂}) :
-    flipFacesOriginFace h h₂ (.inl ⟨some g, Option.some_ne_none g⟩) = g.val :=
-  (rfl)
-
-@[simp] theorem flipFacesOriginFace_inr_true : flipFacesOriginFace h h₂ (.inr true) = g₁ :=
-  (rfl)
-
-@[simp] theorem flipFacesOriginFace_inr_false : flipFacesOriginFace h h₂ (.inr false) = g₂ :=
-  (rfl)
-
-/-- The faces of the flipped complex correspond bijectively to the faces of `C`. -/
-theorem flipFacesOriginFace_bijective : Function.Bijective (flipFacesOriginFace h h₂) := by
-  refine ⟨?_, fun g => ?_⟩
-  · rintro (⟨_ | g, hg⟩ | _ | _) (⟨_ | g', hg'⟩ | _ | _) hgg'
-    any_goals exact absurd rfl ‹_›
-    · exact congrArg Sum.inl (Subtype.ext (congrArg some (Subtype.ext hgg')))
-    · exact absurd hgg' g.property.2
-    · exact absurd hgg' g.property.1
-    · exact absurd hgg'.symm g'.property.2
-    · rfl
-    · exact absurd hgg'.symm h.ne
-    · exact absurd hgg'.symm g'.property.1
-    · exact absurd hgg' h.ne
-    · rfl
-  · by_cases hg₁ : g = g₁
-    · exact ⟨.inr true, hg₁.symm⟩
-    by_cases hg₂ : g = g₂
-    · exact ⟨.inr false, hg₂.symm⟩
-    exact ⟨.inl ⟨some ⟨g, hg₁, hg₂⟩, Option.some_ne_none _⟩, rfl⟩
-
-/-- A face of the flipped complex has as many sides as the face of `C` it corresponds to: the
-two new faces `x₁ ⋯ xₐ₋₁ y₀ e` and `e⁻¹ y₁ ⋯ y_b₋₁ x₀` have as many sides as `g₁` and `g₂`. -/
+/-- A face of the flipped complex has as many sides as the face of `C` it corresponds to under
+`splitFaceMergeFacesFaceEquiv`, which sends `.inr true` to `g₁`, `.inr false` to `g₂` and every
+other face to itself: the two new faces `x₁ ⋯ xₐ₋₁ y₀ e` and `e⁻¹ y₁ ⋯ y_b₋₁ x₀` have as many sides
+as `g₁` and `g₂`. -/
 theorem sides_flipFaces (f : (C.flipFaces h h₂).Face) :
-    (C.flipFaces h h₂).sides f = C.sides (flipFacesOriginFace h h₂ f) := by
-  have := C.sides_pos g₁
-  obtain ⟨_ | g, hg⟩ | _ | _ := f
-  · exact absurd rfl hg
-  · rfl
-  · change C.sides g₁ + C.sides g₂ - 2 - (C.sides g₁ - 1) + 1 = C.sides g₂
-    omega
-  · exact Nat.sub_add_cancel this
+    (C.flipFaces h h₂).sides f = C.sides (C.splitFaceMergeFacesFaceEquiv h h₂ f) := by
+  refine Eq.trans ?_ (C.sides_splitFaceMergeFacesFaceEquiv h h₂ f).symm
+  obtain g | _ | _ := f <;> rfl
 
 /-- If every face of `C` has `n` sides, then so does every face of the flipped complex. In
 particular a flip of two triangles in a complex whose faces are all triangles gives such a
@@ -148,7 +103,7 @@ finiteness is needed. -/
       ((C.graph.deleteEdgeGeomEdgeEquiv _).sumCongr (Equiv.refl Unit)).trans <|
         (Equiv.optionEquivSumPUnit _).symm.trans (Equiv.optionSubtypeNe _)
   have hF : Nat.card (C.flipFaces h h₂).Face = Nat.card C.Face :=
-    Nat.card_congr (Equiv.ofBijective _ (flipFacesOriginFace_bijective h h₂))
+    Nat.card_congr (C.splitFaceMergeFacesFaceEquiv h h₂)
   rw [eulerChar_def, eulerChar_def, hE, hF]
 
 /-- Flipping the common side of two faces does not change orientability. -/
