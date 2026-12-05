@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
 
 /-!
 # The energy of a pair of pants at its capped asymptotic orbits
