@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -80,17 +81,22 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   regular broken trajectories rests; the Newton iteration uses it for `q > 2`, where the elements of
   `W^{1,q}` are continuous (`TauCeti.CylinderSobolev.continuousValue`) and the quadratic estimate
   holds.
-* **Additivity of the index.** If `D_u` and `D_v` are Fredholm, then for every large `R` so is
-  `D_{w_R}`, and `ind D_{w_R} = ind D_u + ind D_v`
+* **Additivity of the index.** On `W^{1,q}`, for every finite exponent `1 ≤ q`: if `D_u` and
+  `D_v` are Fredholm, then for every large `R` so is `D_{w_R}`, and
+  `ind D_{w_R} = ind D_u + ind D_v`
   (`eventually_isFredholm_and_index_floerSobolevOperator_preglue`). The operators of the glued
   coefficient fields have this index for long necks, and so does every operator within a fixed
   distance of them, independent of `R`
   (`exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le`, in
   the namespace `TauCeti.StripSobolev`); `D_{w_R}` is eventually that close. Here `D_u` and
   `D_v` need not be onto, and `u` and `v` need not solve the Floer equation. When `D_u` and `D_v`
-  are onto, as along regular trajectories, so is `D_{w_R}`, and its kernel, the space the
-  solutions glued near `w_R` are modelled on, has dimension `dim ker D_u + dim ker D_v`.
-* **The kernel along the pre-glued map.** On `W^{1,2}`, suppose moreover that the stabilized
+  have bounded right inverses and finite-dimensional kernels, as along regular trajectories, then
+  for every large `R` the operator `D_{w_R}` is onto and its kernel, the space the solutions glued
+  near `w_R` are modelled on, has dimension `dim ker D_u + dim ker D_v`
+  (`eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue`). For `q > 2`
+  this is the kernel over which the Newton iteration parametrizes the glued solutions.
+* **The kernel along the pre-glued map.** On `W^{1,q}`, for every finite exponent `1 ≤ q`,
+  suppose moreover that the stabilized
   operators of `D_u` and `D_v` have finite-dimensional kernels `E₁` and `E₂`; for regular
   trajectories the stabilizers can be the zero maps on the zero space (`Sᵢ = Unit`), and `Eᵢ` is
   then a copy of the kernel of `D_u` or `D_v`. For every large `R` the kernel of `A'_R` is a copy
@@ -861,19 +867,18 @@ theorem eventually_surjective_floerSobolevOperator_preglue (ω : SymplecticForm 
     hxp hu hv hux hdux hvx hdvx hQu hQv] with R ⟨Q, hQ, _⟩
   exact fun f ↦ ⟨Q f, by simpa using DFunLike.congr_fun hQ f⟩
 
-end Exponent
-
 /-- **The index along the pre-glued map is additive.** Let `J` be a `C¹` family of endomorphisms and
 `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period
 one. Let `u` and `v` be `C¹` maps converging to `x` in `C¹`, uniformly in `t`, as `s → +∞` and as
 `s → -∞` respectively, along which the coefficients of the linearized operators of the datum
 `K = H_t dt` are essentially bounded. If the realizations `D_u` and `D_v` of these operators, from
-`W^{1,2}(ℝ × S¹, V)` to `L²(ℝ × S¹, V)`, are Fredholm, then for every large gluing parameter `R`
-the realization `D_{w_R}` along the pre-glued map `w_R` is Fredholm, and
-`ind D_{w_R} = ind D_u + ind D_v`. -/
+`W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for a finite exponent `1 ≤ q`, are Fredholm, then for
+every large gluing parameter `R` the realization `D_{w_R}` along the pre-glued map `w_R` is
+Fredholm, and `ind D_{w_R} = ind D_u + ind D_v`. -/
 theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : SymplecticForm V)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
+    (hJp : Periodic J 1) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
     (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
     (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
@@ -885,26 +890,87 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
       stripMeasure)
     (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
       stripMeasure)
-    (hDu : (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).IsFredholm)
-    (hDv : (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).IsFredholm) :
+    (hDu : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).IsFredholm)
+    (hDv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).IsFredholm) :
     ∀ᶠ R in atTop,
-      (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+      (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
           (preglue x u v R)).IsFredholm ∧
-        (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+        (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
             (preglue x u v R)).index =
-          (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).index +
-            (ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index := by
+          (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).index +
+            (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index := by
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   rw [floerSobolevOperator_def] at hDu hDv
   -- Every operator within `ε` of the glued operators has the sum of the indices, for long necks.
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
     exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
-      ENNReal.ofNat_ne_top hMu hMv
+      hq hMu hMv
       (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
       (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hDu hDv
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
-    (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hε] with R hR hS
+    (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hε] with R hR hS
   simpa only [floerSobolevOperator_def] using hR₀ R hR _ hS
+
+/-- **The kernel along the pre-glued map of a regular broken trajectory.** Let `J` be a `C¹` family
+of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of
+`X_{H_t}` of period one. Let `u` and `v` be `C¹` maps converging to `x` in `C¹`, uniformly in `t`,
+as `s → +∞` and as `s → -∞` respectively, along which the coefficients of the linearized operators
+of the datum `K = H_t dt` are essentially bounded. Suppose that the realizations `D_u` and `D_v` of
+these operators, from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` for a finite exponent `1 ≤ q`, have
+bounded linear right inverses and finite-dimensional kernels, as they do along regular Floer
+trajectories between nondegenerate orbits. Then for every large gluing parameter `R` the kernel of
+the realization `D_{w_R}` along the pre-glued map `w_R` is finite-dimensional, and
+`dim ker D_{w_R} = dim ker D_u + dim ker D_v`. The operator `D_{w_R}` is then onto
+(`TauCeti.SymplecticForm.eventually_surjective_floerSobolevOperator_preglue`), so its kernel is the
+tangent space that the glued solutions near `w_R` are modelled on. -/
+theorem eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue
+    (ω : SymplecticForm V) (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    (hMu : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞
+      stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure)
+    {Qu Qv : Lp V q stripMeasure →L[ℝ] W1p V q}
+    (hQu : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
+      ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ
+      (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).ker]
+    [FiniteDimensional ℝ
+      (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker] :
+    ∀ᶠ R in atTop,
+      FiniteDimensional ℝ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
+          (fun p ↦ H p.2) (preglue x u v R)).ker ∧
+        Module.finrank ℝ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (preglue x u v R)).ker =
+          Module.finrank ℝ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+              u).ker +
+            Module.finrank ℝ (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+              v).ker := by
+  -- A right inverse makes each piece onto, hence Fredholm of index the dimension of its kernel.
+  have hsu : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) u) := fun f ↦ ⟨Qu f, by simpa using DFunLike.congr_fun hQu f⟩
+  have hsv : Surjective (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) v) := fun f ↦ ⟨Qv f, by simpa using DFunLike.congr_fun hQv f⟩
+  filter_upwards [ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue hq hJ hH hJp hHp
+    hx hxp hu hv hux hdux hvx hdvx hMu hMv (IsFredholm.of_surjective hsu)
+    (IsFredholm.of_surjective hsv),
+    ω.eventually_surjective_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv hux hdux hvx
+      hdvx hQu hQv] with R ⟨hF, hind⟩ hs
+  -- The index of the onto operator along `w_R` is the dimension of its kernel.
+  have := hF.finite_ker
+  refine ⟨this, ?_⟩
+  rw [index_of_surjective _ hs, index_of_surjective _ hsu, index_of_surjective _ hsv] at hind
+  exact_mod_cast hind
 
 section Kernel
 
@@ -913,11 +979,11 @@ variable {S₁ S₂ : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [N
 
 /-- **The kernel along the pre-glued map.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue` on
-`W^{1,2}`, suppose that the stabilized operators `(ξ, σ) ↦ D_u ξ + ι₁ σ` and
-`(ξ, σ) ↦ D_v ξ + ι₂ σ` have finite-dimensional kernels `E₁` and `E₂`; for regular trajectories the
-stabilizers can be the zero maps on the zero space (`Sᵢ = Unit`), and then `Eᵢ` is a copy of the
-kernel of `D_u` or `D_v`. Let `A_R` be
-the stabilized operator of the glued coefficient field and
+`W^{1,q}`, for a finite exponent `1 ≤ q`, suppose that the stabilized operators
+`(ξ, σ) ↦ D_u ξ + ι₁ σ` and `(ξ, σ) ↦ D_v ξ + ι₂ σ` have finite-dimensional kernels `E₁` and
+`E₂`; for regular trajectories the stabilizers can be the zero maps on the zero space
+(`Sᵢ = Unit`), and then `Eᵢ` is a copy of the kernel of `D_u` or `D_v`. Let `A_R` be the
+stabilized operator of the glued coefficient field and
 `A'_R (ξ, σ₁, σ₂) = D_{w_R} ξ + j_R (σ₁, σ₂)` the stabilized operator along the pre-glued map
 `w_R`. Then for every bound `C` and every large gluing parameter `R`, the kernel of `A'_R` is a
 copy of `E₁ × E₂`: for right inverses `Q` of `A_R` and `Q'` of `A'_R`, both of norm at most `C`,
@@ -933,7 +999,7 @@ The gluing map is a bijection onto the kernel of `A_R` for long necks
 and `A'_R` are close for long necks, so each kernel embeds into the other along the range of a right
 inverse (`ContinuousLinearMap.projKerOfRightInverse_comp_ker_subtypeL_bijective`). -/
 theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
-    (ω : SymplecticForm V)
+    (ω : SymplecticForm V) (hq : q ≠ ∞)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
@@ -947,56 +1013,56 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
       stripMeasure)
     (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
       stripMeasure)
-    {ι₁ : S₁ →L[ℝ] Lp V 2 stripMeasure} {ι₂ : S₂ →L[ℝ] Lp V 2 stripMeasure} {T : ℝ}
+    {ι₁ : S₁ →L[ℝ] Lp V q stripMeasure} {ι₂ : S₂ →L[ℝ] Lp V q stripMeasure} {T : ℝ}
     (hι₁ : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι₁ σ z = 0)
     (hι₂ : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι₂ σ z = 0)
-    {Q₁ : Lp V 2 stripMeasure →L[ℝ] H1 V × S₁} {Q₂ : Lp V 2 stripMeasure →L[ℝ] H1 V × S₂}
-    (hQ₁ : ((ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod
+    {Q₁ : Lp V q stripMeasure →L[ℝ] W1p V q × S₁} {Q₂ : Lp V q stripMeasure →L[ℝ] W1p V q × S₂}
+    (hQ₁ : ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod
       ι₁).comp Q₁ = ContinuousLinearMap.id ℝ _)
-    (hQ₂ : ((ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod
+    (hQ₂ : ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod
       ι₂).comp Q₂ = ContinuousLinearMap.id ℝ _)
     [FiniteDimensional ℝ
-      ((ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod ι₁).ker]
+      ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).coprod ι₁).ker]
     [FiniteDimensional ℝ
-      ((ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod ι₂).ker]
+      ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).coprod ι₂).ker]
     (C : ℝ) :
     ∀ᶠ R in atTop,
-      ∀ (Q : Lp V 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂))
-        (hQ : Function.RightInverse Q (((jetOperator 2 stripMeasure (uncurry (gluedCoeff
+      ∀ (Q : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂))
+        (hQ : Function.RightInverse Q (((jetOperator q stripMeasure (uncurry (gluedCoeff
           (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
           (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
-            (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
-        (Q' : Lp V 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂))
-        (hQ' : Function.RightInverse Q' ((ω.floerSobolevOperator 2 (fun p ↦ J p.2)
+            (W1p V q).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+        (Q' : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂))
+        (hQ' : Function.RightInverse Q' ((ω.floerSobolevOperator q (fun p ↦ J p.2)
           (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
-        Function.Bijective fun k ↦ ((ω.floerSobolevOperator 2 (fun p ↦ J p.2) (fun _ _ ↦ 0)
+        Function.Bijective fun k ↦ ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
           (fun p ↦ H p.2) (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)).projKerOfRightInverse
-            Q' hQ' (gluingKerMap hQ k : H1 V × (S₁ × S₂)) := by
+            Q' hQ' (gluingKerMap hQ k : W1p V q × (S₁ × S₂)) := by
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   -- For long necks the gluing map of the glued coefficient field is a bijection.
-  have : FiniteDimensional ℝ (((jetOperator 2 stripMeasure
+  have : FiniteDimensional ℝ (((jetOperator q stripMeasure
       (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u)).comp
-        (H1 V).subtypeL).coprod ι₁).ker := by
-    rw [← floerSobolevOperator_def ω 2]
+        (W1p V q).subtypeL).coprod ι₁).ker := by
+    rw [← floerSobolevOperator_def ω q]
     infer_instance
-  have : FiniteDimensional ℝ (((jetOperator 2 stripMeasure
+  have : FiniteDimensional ℝ (((jetOperator q stripMeasure
       (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)).comp
-        (H1 V).subtypeL).coprod ι₂).ker := by
-    rw [← floerSobolevOperator_def ω 2]
+        (W1p V q).subtypeL).coprod ι₂).ker := by
+    rw [← floerSobolevOperator_def ω q]
     infer_instance
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_forall_gluingKerMap_bijective
-    ENNReal.ofNat_ne_top hMu hMv
+    hq hMu hMv
     (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
     (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hι₁ hι₂
-    (by rw [← floerSobolevOperator_def ω 2]; exact hQ₁)
-    (by rw [← floerSobolevOperator_def ω 2]; exact hQ₂) C
+    (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
+    (by rw [← floerSobolevOperator_def ω q]; exact hQ₂) C
   -- The stabilized operators along `w_R` and of the glued coefficient field are within
   -- `1 / (2 (|C| + 1))`, which is small against the bound `C` on the right inverses.
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
-    (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv
+    (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv
     (by positivity : 0 < 1 / (2 * (|C| + 1)))] with R hR hS Q hQ Q' hQ' hQn hQ'n
-  have hδ := (norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure) _ _).trans_le
+  have hδ := (norm_sub_rev (E := W1p V q × (S₁ × S₂) →L[ℝ] Lp V q stripMeasure) _ _).trans_le
     ((opNorm_coprod_sub_coprod_le _ _ (gluedStabilizer ι₁ ι₂ R)).trans hS)
   have hsmall {c δ : ℝ} (hc : c ≤ C) (hδ0 : 0 ≤ δ) (hδC : δ ≤ 1 / (2 * (|C| + 1))) :
       c * δ < 1 :=
@@ -1010,6 +1076,8 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
     (hsmall hQ'n (norm_nonneg _) hδ) (hsmall hQn (norm_nonneg _) hδ)).comp hg
 
 end Kernel
+
+end Exponent
 
 end RightInverse
 

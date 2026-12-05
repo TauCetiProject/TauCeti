@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Existence
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Restrict
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.SmoothDensity
 
@@ -37,6 +38,12 @@ field, has a formal transpose of order at most `m` with respect to `μ`
 specializes the lemmas proved under the same hypothesis, such as
 `LinearMap.formalAdjoint_comp_of_forall_vectorFieldDerivation`.
 
+Formal adjunction with respect to `μ` commutes with restriction to an open subset `U`, for the
+restricted measure `μ.comap Subtype.val`, which again has a smooth positive density
+(`TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`): `(P|_U)* = (P*)|_U`
+(`LinearMap.formalAdjoint_restrictSectionDifferentialOperators_of_hasSmoothPositiveDensity`). So
+formal adjoints with respect to a smooth positive density can be computed on chart domains.
+
 ## Main results
 
 * `LinearMap.exists_isFormalAdjoint_of_hasSmoothPositiveDensity`: a differential operator of order
@@ -48,6 +55,8 @@ specializes the lemmas proved under the same hypothesis, such as
   `LinearMap.formalAdjoint_add_of_hasSmoothPositiveDensity`,
   `LinearMap.formalAdjoint_sub_of_hasSmoothPositiveDensity`,
   `LinearMap.formalAdjoint_comp_of_hasSmoothPositiveDensity`: the algebra of formal adjoints.
+* `LinearMap.formalAdjoint_restrictSectionDifferentialOperators_of_hasSmoothPositiveDensity`: the
+  formal adjoint of the restriction to an open subset is the restriction of the formal adjoint.
 
 ## References
 
@@ -61,7 +70,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory TauCeti
+open Bundle MeasureTheory TauCeti TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace LinearMap
@@ -186,5 +195,29 @@ theorem formalAdjoint_comp_of_hasSmoothPositiveDensity {F'' : Type*} [NormedAddC
   exact formalAdjoint_comp_of_forall_vectorFieldDerivation
     (fun _ ↦ exists_isFormalTranspose_of_hasSmoothPositiveDensity hμ
       (Derivation.mem_differentialOperators_one _)) hR hP
+
+/-! ### Restriction to open subsets -/
+
+/-- **Formal adjoints commute with restriction.** With respect to a measure `μ` with a smooth
+positive density, the formal adjoint of the restriction `P|_U` of a differential operator to an
+open subset `U`, taken for the restricted measure `μ.comap Subtype.val`, is the restriction of the
+formal adjoint of `P`: `(P|_U)* = (P*)|_U`. -/
+theorem formalAdjoint_restrictSectionDifferentialOperators_of_hasSmoothPositiveDensity
+    (hμ : HasSmoothPositiveDensity E μ)
+    (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m) (U : Opens M) :
+    (U.restrictSectionDifferentialOperators m P :
+        Cₛ^∞⟮𝓘(ℝ, E); F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ →ₗ[ℝ]
+          Cₛ^∞⟮𝓘(ℝ, E); F', (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ W⟯).formalAdjoint
+      (μ.comap Subtype.val) =
+      U.restrictSectionDifferentialOperators m
+        ⟨_, formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ P.property⟩ := by
+  have := hμ.isPositiveDensityMeasure.isLocallyFiniteMeasure
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
+    (F := F) (V := V)
+  exact IsFormalAdjoint.formalAdjoint_restrictSectionDifferentialOperators
+    (Q := ⟨_, formalAdjoint_mem_differentialOperators_of_hasSmoothPositiveDensity hμ P.property⟩)
+    (isFormalAdjoint_formalAdjoint_of_hasSmoothPositiveDensity hμ P.property) U
 
 end LinearMap

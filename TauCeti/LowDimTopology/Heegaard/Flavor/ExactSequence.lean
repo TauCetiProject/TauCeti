@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.LinearAlgebra.Finsupp.BaseChange
 
 /-!
 # The short exact sequences relating the flavors of a Heegaard diagram
@@ -43,13 +44,23 @@ of the infinity differential of `x` survives in `CF⁺` after multiplication by 
 `k = 0`, and the domains with `n_z(D) = 0` are those counted by the hat differential. Like the
 reduction modulo `U`, this needs the counts to be finite.
 
+The first two sequences, and the transfers of `∂ ∘ ∂ = 0` below, use nothing about the differentials
+but these intertwinings. So they are proved for any coefficient ring `R` and any `R[X]`-linear map
+`dm` of `CF⁻`, `R[T;T⁻¹]`-linear map `di` of `CF^∞` and `R`-linear map `dh` of `CF̂` that are
+intertwined in this way, and any linear map `dp` of `CF⁺` induced by `di`. The
+mod-two flavors are one instance and the signed flavors over `ℤ`
+(`TauCeti.LowDimTopology.Heegaard.Flavor.Signed`) another.
+
 The definition of a short exact sequence of differential groups includes that the middle
 differential squares to zero. The combinatorial counts satisfy `∂ ∘ ∂ = 0` only for some diagrams,
 for instance those in which they agree with the holomorphic counts, and it is not proved here. It is
 enough to know it for `CF⁻`: then the infinity differential
 (`TauCeti.HeegaardRegionSystem.infinityDifferential_comp_self_eq_zero_iff`), the plus differential
 (`TauCeti.HeegaardRegionSystem.plusDifferential_comp_self_eq_zero`) and, for finite counts, the hat
-differential (`TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`) square to zero.
+differential (`TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`) square to zero,
+instances of `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_iff_of_apply_mapRange_toLaurent`,
+`TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_apply_mk` and
+`TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_mapRange_constantCoeff_apply`.
 
 ## Main definitions
 
@@ -61,14 +72,17 @@ differential (`TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`) 
 * `TauCeti.HeegaardRegionSystem.infinityDifferential_comp_self_eq_zero_iff`,
   `TauCeti.HeegaardRegionSystem.plusDifferential_comp_self_eq_zero` and
   `TauCeti.HeegaardRegionSystem.hatDifferential_comp_self_eq_zero`: `∂ ∘ ∂ = 0` on `CF⁻` gives it on
-  the other flavors.
+  the other flavors; for any coefficients and matrix,
+  `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_iff_of_apply_mapRange_toLaurent`,
+  `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_apply_mk` and
+  `TauCeti.HeegaardRegionSystem.comp_self_eq_zero_of_mapRange_constantCoeff_apply`.
 * `TauCeti.HeegaardRegionSystem.plusDifferential_hatToPlus`: the inclusion of `CF̂` into `CF⁺`
   intertwines the differentials.
 * `TauCeti.HeegaardRegionSystem.exact_hatToPlus_X_smul`: its image is the kernel of `U`.
 * `TauCeti.HeegaardRegionSystem.isShortExactDifferential_mapRange_toLaurent_mkQ`,
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_X_smul_mapRange_constantCoeff` and
   `TauCeti.HeegaardRegionSystem.isShortExactDifferential_hatToPlus_X_smul`: the three short exact
-  sequences.
+  sequences, the first two for any coefficients and matrix.
 
 ## References
 
@@ -97,8 +111,8 @@ variable (H) in
 /-- The inclusion of `CF̂` into `CF⁺ = CF^∞ / CF⁻` as the kernel of `U`: a generator `x` goes to the
 class of `U⁻¹ x`. -/
 noncomputable def hatToPlus :
-    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice :=
-  H.minusLattice.mkQ.restrictScalars (ZMod 2) ∘ₗ
+    (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) :=
+  (H.minusLattice (ZMod 2)).mkQ.restrictScalars (ZMod 2) ∘ₗ
     Finsupp.mapRange.linearMap (LinearMap.toSpanSingleton (ZMod 2) _ (T (-1)))
 
 /-- `hatToPlus` sends a chain `∑ aₓ x` to the class of `∑ aₓ U⁻¹ x`. -/
@@ -142,7 +156,8 @@ theorem X_smul_hatToPlus (c : H.Generator →₀ ZMod 2) : (X : (ZMod 2)[X]) •
 in the image of `hatToPlus`. -/
 theorem exact_hatToPlus_X_smul :
     Function.Exact H.hatToPlus
-      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice => (X : (ZMod 2)[X]) • y := by
+      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) =>
+        (X : (ZMod 2)[X]) • y := by
   intro y
   refine ⟨fun hy => ?_, fun ⟨c, hc⟩ => hc ▸ X_smul_hatToPlus c⟩
   obtain ⟨c, rfl⟩ := Submodule.mkQ_surjective _ y
@@ -161,7 +176,8 @@ theorem exact_hatToPlus_X_smul :
 /-- On `CF⁺`, `U` is onto: the class of `c` is `U` times the class of `U⁻¹ c`. -/
 theorem X_smul_plus_surjective :
     Function.Surjective
-      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice => (X : (ZMod 2)[X]) • y := by
+      fun y : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2) =>
+        (X : (ZMod 2)[X]) • y := by
   intro y
   obtain ⟨c, rfl⟩ := Submodule.mkQ_surjective _ y
   refine ⟨Submodule.Quotient.mk ((T (-1) : (ZMod 2)[T;T⁻¹]) • c), ?_⟩
@@ -175,6 +191,120 @@ theorem X_smul_plus_surjective :
 
 end HatToPlus
 
+section Generic
+
+/-! ### Any coefficients and any matrix
+
+The transfers of `∂ ∘ ∂ = 0` and the first two short exact sequences only use that the inclusion
+of `CF⁻` into `CF^∞`, and setting `U = 0`, intertwine the differentials. So they are stated here
+for any linear maps `dm` of `CF⁻`, `di` of `CF^∞` and `dh` of `CF̂` over any commutative ring `R`
+which are intertwined in this way. The mod-two flavors below, and the signed flavors over `ℤ`
+(`TauCeti.LowDimTopology.Heegaard.Flavor.Signed`), are instances. -/
+
+variable {R : Type*} [CommRing R]
+  {dm : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+  {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+  {dp : ((H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R) →ₗ[R[X]]
+    (H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R}
+  {dh : (H.Generator →₀ R) →ₗ[R] H.Generator →₀ R}
+
+/-- A linear map `di` of `CF^∞` that agrees on `CF⁻` with a linear map `dm` of `CF⁻` squares to
+zero exactly when `dm` does: `CF^∞` is `CF⁻` with `U` inverted. -/
+theorem comp_self_eq_zero_iff_of_apply_mapRange_toLaurent
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c)) :
+    di ∘ₗ di = 0 ↔ dm ∘ₗ dm = 0 := by
+  have key (c : H.Generator →₀ R[X]) :
+      di (di (Finsupp.mapRange toLaurent (map_zero _) c)) =
+        Finsupp.mapRange toLaurent (map_zero _) (dm (dm c)) := by
+    rw [hdi, hdi]
+  constructor
+  · intro h
+    refine LinearMap.ext fun c => Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective ?_
+    simpa [← key] using LinearMap.congr_fun h (Finsupp.mapRange toLaurent (map_zero _) c)
+  · intro h
+    refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
+    have hx : Finsupp.single x (1 : R[T;T⁻¹]) =
+        Finsupp.mapRange toLaurent (map_zero _) (Finsupp.single x 1) := by
+      rw [Finsupp.mapRange_single, map_one]
+    simpa [hx, key, -Finsupp.mapRange_single] using
+      congr_arg (Finsupp.mapRange toLaurent (map_zero _))
+        (LinearMap.congr_fun h (Finsupp.single x 1))
+
+/-- If a linear map `dm` of `CF⁻` squares to zero, so does a linear map `dp` of
+`CF⁺ = CF^∞ / CF⁻` induced by a linear map `di` of `CF^∞` agreeing with `dm` on `CF⁻`. -/
+theorem comp_self_eq_zero_of_apply_mk
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (h : dm ∘ₗ dm = 0) : dp ∘ₗ dp = 0 := by
+  refine LinearMap.ext fun y => ?_
+  obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  simpa [hdp] using congr_arg Submodule.Quotient.mk
+    (LinearMap.congr_fun ((comp_self_eq_zero_iff_of_apply_mapRange_toLaurent hdi).mpr h) c)
+
+/-- If a linear map `dm` of `CF⁻` squares to zero, so does a linear map `dh` of `CF̂` into which
+setting `U = 0` carries it: `dh` is the base change of `dm` along `constantCoeff`. -/
+theorem comp_self_eq_zero_of_mapRange_constantCoeff_apply
+    (hdh : ∀ c, Finsupp.mapRange constantCoeff (map_zero _) (dm c) =
+      dh (Finsupp.mapRange constantCoeff (map_zero _) c))
+    (h : dm ∘ₗ dm = 0) : dh ∘ₗ dh = 0 :=
+  LinearMap.comp_self_eq_zero_of_comp_mapRange constantCoeff constantCoeff_surjective
+    (LinearMap.ext fun c => (hdh c).symm) h
+
+/-- **`0 → CF⁻ → CF^∞ → CF⁺ → 0`.** If a linear map `dm` of `CF⁻` squares to zero and a linear
+map `di` of `CF^∞` agrees with it on `CF⁻`, the inclusion of the chains with polynomial
+coefficients and the quotient map form a short exact sequence of differential groups, for a
+linear map `dp` of `CF⁺ = CF^∞ / CF⁻` induced by `di`. -/
+theorem isShortExactDifferential_mapRange_toLaurent_mkQ
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (h : dm ∘ₗ dm = 0) :
+    AddMonoidHom.IsShortExactDifferential
+      (Finsupp.mapRange.addMonoidHom (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom)
+      (H.minusLattice R).mkQ.toAddMonoidHom dm.toAddMonoidHom di.toAddMonoidHom
+      dp.toAddMonoidHom where
+  square_zero c :=
+    LinearMap.congr_fun ((comp_self_eq_zero_iff_of_apply_mapRange_toLaurent hdi).mpr h) c
+  injective := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective
+  exact c := by
+    simp only [LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      mem_minusLattice_iff_exists, Set.mem_range, Finsupp.mapRange.addMonoidHom_apply,
+      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+  surjective := Submodule.mkQ_surjective _
+  comm_left c := hdi c
+  comm_right c := (hdp c).symm
+
+/-- **`0 → CF⁻ --U--> CF⁻ → CF̂ → 0`.** If a linear map `dm` of `CF⁻` squares to zero and setting
+`U = 0` carries it into a linear map `dh` of `CF̂`, multiplication by `U` and setting `U = 0` form a
+short exact sequence of differential groups. -/
+theorem isShortExactDifferential_X_smul_mapRange_constantCoeff
+    (hdh : ∀ c, Finsupp.mapRange constantCoeff (map_zero _) (dm c) =
+      dh (Finsupp.mapRange constantCoeff (map_zero _) c))
+    (h : dm ∘ₗ dm = 0) :
+    AddMonoidHom.IsShortExactDifferential
+      (DistribSMul.toAddMonoidHom _ (X : R[X]))
+      (Finsupp.mapRange.addMonoidHom (constantCoeff : R[X] →+* R).toAddMonoidHom)
+      dm.toAddMonoidHom dm.toAddMonoidHom dh.toAddMonoidHom where
+  square_zero c := LinearMap.congr_fun h c
+  injective := isRegular_X.left.isSMulRegular.finsupp
+  exact c := by
+    refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
+    · have hx := Finsupp.ext_iff.mp hc x
+      simp only [Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply,
+        RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Finsupp.coe_zero, Pi.zero_apply,
+        constantCoeff_apply] at hx
+      simpa [hx] using X_mul_divX_add (c x)
+    · rintro ⟨d, rfl⟩
+      ext x
+      simp
+  surjective a := ⟨Finsupp.mapRange Polynomial.C (map_zero _) a, by ext x; simp⟩
+  comm_left c := map_smul dm _ c
+  comm_right c := hdh c
+
+end Generic
+
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ}
 
@@ -184,49 +314,22 @@ section SquareZero
 `CF⁻` with `U` inverted. -/
 theorem infinityDifferential_comp_self_eq_zero_iff :
     H.infinityDifferential χ ∘ₗ H.infinityDifferential χ = 0 ↔
-      H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0 := by
-  have key (c : H.Generator →₀ (ZMod 2)[X]) :
-      H.infinityDifferential χ
-          (H.infinityDifferential χ (Finsupp.mapRange toLaurent (map_zero _) c)) =
-        Finsupp.mapRange toLaurent (map_zero _)
-          (H.minusDifferential χ (H.minusDifferential χ c)) := by
-    rw [infinityDifferential_mapRange_toLaurent, infinityDifferential_mapRange_toLaurent]
-  constructor
-  · intro h
-    refine LinearMap.ext fun c => Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective ?_
-    simpa [← key] using LinearMap.congr_fun h (Finsupp.mapRange toLaurent (map_zero _) c)
-  · intro h
-    refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-    have hx : Finsupp.single x (1 : (ZMod 2)[T;T⁻¹]) =
-        Finsupp.mapRange toLaurent (map_zero _) (Finsupp.single x 1) := by
-      rw [Finsupp.mapRange_single, map_one]
-    simpa [hx, key, -Finsupp.mapRange_single] using
-      congr_arg (Finsupp.mapRange toLaurent (map_zero _))
-        (LinearMap.congr_fun h (Finsupp.single x 1))
+      H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0 :=
+  comp_self_eq_zero_iff_of_apply_mapRange_toLaurent infinityDifferential_mapRange_toLaurent
 
 /-- If the minus differential squares to zero, so does the plus differential. -/
 theorem plusDifferential_comp_self_eq_zero
     (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
-    H.plusDifferential χ ∘ₗ H.plusDifferential χ = 0 := by
-  refine LinearMap.ext fun y => ?_
-  obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  simpa [plusDifferential_mk] using
-    congr_arg Submodule.Quotient.mk
-      (LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c)
+    H.plusDifferential χ ∘ₗ H.plusDifferential χ = 0 :=
+  comp_self_eq_zero_of_apply_mk infinityDifferential_mapRange_toLaurent plusDifferential_mk h
 
 /-- If the minus differential squares to zero and the counts are finite, the hat differential
 squares to zero: it is the reduction of the minus differential modulo `U`. -/
 theorem hatDifferential_comp_self_eq_zero (hfin : ∀ x y, (H.minusDomains χ x y).Finite)
     (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
-    H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0 := by
-  refine LinearMap.ext fun c => ?_
-  have hc : Finsupp.mapRange constantCoeff (map_zero _)
-      (Finsupp.mapRange (Polynomial.C : ZMod 2 →+* (ZMod 2)[X]) (map_zero _) c) = c := by
-    ext x
-    simp
-  rw [LinearMap.comp_apply, ← hc, ← mapRange_constantCoeff_minusDifferential hfin,
-    ← mapRange_constantCoeff_minusDifferential hfin]
-  simpa using congr_arg (Finsupp.mapRange constantCoeff (map_zero _)) (LinearMap.congr_fun h _)
+    H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0 :=
+  comp_self_eq_zero_of_mapRange_constantCoeff_apply (mapRange_constantCoeff_minusDifferential hfin)
+    h
 
 end SquareZero
 
@@ -257,52 +360,6 @@ theorem plusDifferential_hatToPlus (hfin : ∀ x y, (H.minusDomains χ x y).Fini
 end Intertwining
 
 section ShortExact
-
-/-- **`0 → CF⁻ → CF^∞ → CF⁺ → 0`.** If the minus differential squares to zero, the inclusion of
-the chains with polynomial coefficients and the quotient map form a short exact sequence of
-differential groups. -/
-theorem isShortExactDifferential_mapRange_toLaurent_mkQ
-    (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
-    AddMonoidHom.IsShortExactDifferential
-      (Finsupp.mapRange.addMonoidHom (toLaurent : (ZMod 2)[X] →+* (ZMod 2)[T;T⁻¹]).toAddMonoidHom)
-      H.minusLattice.mkQ.toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
-      (H.infinityDifferential χ).toAddMonoidHom (H.plusDifferential χ).toAddMonoidHom where
-  square_zero c := LinearMap.congr_fun (infinityDifferential_comp_self_eq_zero_iff.mpr h) c
-  injective := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective
-  exact c := by
-    simp only [LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-      mem_minusLattice_iff_exists, Set.mem_range, Finsupp.mapRange.addMonoidHom_apply,
-      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
-  surjective := Submodule.mkQ_surjective _
-  comm_left c := infinityDifferential_mapRange_toLaurent c
-  comm_right c := (plusDifferential_mk c).symm
-
-/-- **`0 → CF⁻ --U--> CF⁻ → CF̂ → 0`.** If the minus differential squares to zero and the counts
-are finite, multiplication by `U` and setting `U = 0` form a short exact sequence of differential
-groups. -/
-theorem isShortExactDifferential_X_smul_mapRange_constantCoeff
-    (hfin : ∀ x y, (H.minusDomains χ x y).Finite)
-    (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0) :
-    AddMonoidHom.IsShortExactDifferential
-      (DistribSMul.toAddMonoidHom _ (X : (ZMod 2)[X]))
-      (Finsupp.mapRange.addMonoidHom (constantCoeff : (ZMod 2)[X] →+* ZMod 2).toAddMonoidHom)
-      (H.minusDifferential χ).toAddMonoidHom (H.minusDifferential χ).toAddMonoidHom
-      (H.hatDifferential χ).toAddMonoidHom where
-  square_zero c := LinearMap.congr_fun h c
-  injective := isRegular_X.left.isSMulRegular.finsupp
-  exact c := by
-    refine ⟨fun hc => ⟨Finsupp.mapRange divX divX_zero c, Finsupp.ext fun x => ?_⟩, ?_⟩
-    · have hx := Finsupp.ext_iff.mp hc x
-      simp only [Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply,
-        RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Finsupp.coe_zero, Pi.zero_apply,
-        constantCoeff_apply] at hx
-      simpa [hx] using X_mul_divX_add (c x)
-    · rintro ⟨d, rfl⟩
-      ext x
-      simp
-  surjective a := ⟨Finsupp.mapRange Polynomial.C (map_zero _) a, by ext x; simp⟩
-  comm_left c := map_smul (H.minusDifferential χ) _ c
-  comm_right c := mapRange_constantCoeff_minusDifferential hfin c
 
 /-- **`0 → CF̂ → CF⁺ --U--> CF⁺ → 0`.** If the minus differential squares to zero and the counts
 are finite, the inclusion of `CF̂` into `CF⁺` as the kernel of `U` and multiplication by `U` form a

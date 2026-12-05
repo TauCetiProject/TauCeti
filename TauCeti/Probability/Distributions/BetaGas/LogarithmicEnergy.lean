@@ -13,9 +13,9 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
-import TauCeti.MeasureTheory.Integral.LogarithmicGrowth
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
@@ -189,18 +189,22 @@ theorem tendsto_logarithmicConfinement_of_eventually_le_div_log {V : ℝ → ℝ
     simpa only [Function.comp_def, neg_zero] using
       ((Real.tendsto_log_comp_add_sub_log 1).comp habs).neg
   refine tendsto_atTop_mono' _ ?_ (hlead.atTop_add herr)
-  filter_upwards [hV, habs.eventually_ge_atTop 2] with x hx hx'
-  have hl := Real.log_pos (one_lt_two.trans_le hx')
-  have hmul := (le_div_iff₀ hl).mp hx
+  have hmul := TauCeti.eventually_mul_log_abs_le_of_eventually_le_div_log habs hV
+  filter_upwards [hmul] with x hx
   rw [logarithmicConfinement_def, add_comm (1 : ℝ) |x|]
   simp only [Function.comp_apply]
   nlinarith
 
 /-- The quadratic potential of the Gaussian beta gas is confining. -/
 theorem tendsto_logarithmicConfinement_sq_div_two :
-    Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop :=
-  tendsto_logarithmicConfinement_of_eventually_le_div_log (c := 3) (by norm_num)
-    (tendsto_sq_div_two_div_log_abs.eventually_ge_atTop 3)
+    Tendsto (logarithmicConfinement (fun x : ℝ ↦ x ^ 2 / 2)) (cocompact ℝ) atTop := by
+  have habs := tendsto_abs_cocompact_atTop
+  refine tendsto_atTop_mono' _ ?_ habs
+  filter_upwards [habs.eventually_ge_atTop 8] with x hx
+  have hpos : 0 < 1 + |x| := by positivity
+  have hlog := Real.log_le_sub_one_of_pos hpos
+  rw [logarithmicConfinement_def, ← sq_abs]
+  nlinarith [mul_nonneg (abs_nonneg x) (sub_nonneg.mpr hx)]
 
 /-- A lower semicontinuous confinement term tending to infinity at infinity is bounded below. -/
 theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemicontinuous V)

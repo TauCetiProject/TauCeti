@@ -141,6 +141,33 @@ lemma sectionHomologyMap_comp_twistedHomologyCoefficientMap
   rw [sectionHomologyMap_def, sectionHomologyMap_def, Category.assoc, Category.assoc,
     twistedHomologyMap_naturality, twistedHomologyCoefficientMap_comp, Category.assoc]
 
+variable {f} in
+/-- Two maps of pairs with the same ambient component have the same pushforward along a flat
+section, after the canonical identification of the pulled-back coefficient systems. -/
+lemma sectionHomologyMap_congr {f' : P ⟶ Q} (h : Hom.fst f = Hom.fst f') (k : ℕ) :
+    sectionHomologyMap f K s k =
+      sectionHomologyMap f' K (s ≫ eqToHom (congrArg (fun g : P.fst ⟶ Q.fst ↦
+        (pullback g.hom).obj K) h)) k := by
+  rw [sectionHomologyMap_def, sectionHomologyMap_def, twistedHomologyMap_congr K h,
+    twistedHomologyCoefficientMap_comp, Category.assoc]
+
+/-- **Pushing forward along a flat section is natural in the target pair.** For maps of pairs
+`f : P ⟶ Q` and `g : Q ⟶ S`, a local system `K` on `S` and a flat section `s` of `f*(g*K)` over
+`P`, the pushforward along `s` followed by the map induced by `g` is the pushforward, along the
+composite map of pairs, of `s` read as a section of `(f ≫ g)*K`. -/
+@[reassoc]
+lemma sectionHomologyMap_comp_twistedHomologyMap {S : TopPair.{v}} (g : Q ⟶ S)
+    (K : LocalCoefficientSystem.{u, v, max v w} R S.fst)
+    (s : (constantFunctor P.fst).obj M ⟶
+      (pullback (Hom.fst f).hom).obj ((pullback (Hom.fst g).hom).obj K)) (k : ℕ) :
+    sectionHomologyMap f ((pullback (Hom.fst g).hom).obj K) s k ≫ twistedHomologyMap g K k =
+      sectionHomologyMap (f ≫ g) K (s ≫ (fstPullbackCompIso f g K).inv) k := by
+  rw [sectionHomologyMap_def, sectionHomologyMap_def, twistedHomologyMap_comp,
+    twistedHomologyCoefficientMap_comp, Category.assoc, Category.assoc, Category.assoc,
+    ← Category.assoc (P.twistedHomologyCoefficientMap (fstPullbackCompIso f g K).inv k),
+    ← twistedHomologyCoefficientMap_comp, Iso.inv_hom_id, twistedHomologyCoefficientMap_id,
+    Category.id_comp]
+
 /-- The restriction of a flat section `s` of `f*K` over `P` to the subspace of `P`: a flat
 section of the pullback, along the map of subspaces, of the restriction of `K` to the subspace of
 `Q`. -/

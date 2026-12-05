@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Laplace
 import Mathlib.Analysis.Calculus.DSlope
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.LaplaceTransform.Meromorphic
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FiniteSum
 
 /-!
@@ -180,8 +181,10 @@ theorem residue_primeRemainderTransform {s : ℂ} (h₀ : s ≠ 0) :
   have hinv : AnalyticAt ℂ (fun z : ℂ ↦ z⁻¹) s := analyticAt_id.inv h₀
   rw [Contour.residue_congr_nhdsNE
       (primeRemainderTransform_eventuallyEq_rieszRemainderMellin d q s),
-    Contour.residue_const_smul, Contour.residue_add ((hm U).sub (hm T)) hinv.meromorphicAt,
-    Contour.residue_sub (hm U) (hm T), Contour.residue_eq_zero_of_analyticAt hinv,
+    Contour.residue_const_smul, Contour.residue_add ((hm U).sub (hm T)).eventually_differentiableAt
+      hinv.meromorphicAt.eventually_differentiableAt,
+    Contour.residue_sub (hm U).eventually_differentiableAt (hm T).eventually_differentiableAt,
+    Contour.residue_eq_zero_of_analyticAt hinv,
     add_zero, hsum U hu, hsum T ht, ← sub_div, ← Finset.sum_sub_distrib, smul_eq_mul]
   simp only [U, T, div_eq_mul_inv, mul_inv]
   ring

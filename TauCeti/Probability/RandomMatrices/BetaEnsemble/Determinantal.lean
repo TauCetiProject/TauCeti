@@ -242,15 +242,14 @@ of the Hermite weight at `β = 2`. -/
 private theorem determinantalDensity_hermiteEnsembleFunction (x : Fin n → ℝ) :
     determinantalDensity (fun k : Fin n ↦ hermiteEnsembleFunction n k) x =
       √n ^ (n ^ 2) / (√(2 * π) ^ n * n.superFactorial) * hermiteBetaWeight 2 n x := by
-  have he : (∏ j, rexp (-(n * x j ^ 2 / 4))) ^ 2 = rexp (-(2 * n / 2) * ∑ i, x i ^ 2 / 2) := by
+  have he : (∏ j, rexp (-(n * x j ^ 2 / 4))) ^ 2 = rexp (-(2 * n / 4) * ∑ i, x i ^ 2) := by
     rw [← exp_sum, ← exp_natCast_mul, Finset.mul_sum, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     push_cast
     ring
-  rw [determinantalDensity_def, det_hermiteEnsembleFunction, ← betaGasWeight_sq_div_two,
-    betaGasWeight_eq, norm_eq_abs, sq_abs, rpow_two, sq_abs, Fintype.card_fin,
-    ← hermiteEnsemble_const_eq, ← he]
+  rw [determinantalDensity_def, det_hermiteEnsembleFunction, hermiteBetaWeight_eq,
+    norm_eq_abs, sq_abs, rpow_two, sq_abs, Fintype.card_fin, ← hermiteEnsemble_const_eq, ← he]
   ring
 
 /-! ### The partition function and the ensemble -/

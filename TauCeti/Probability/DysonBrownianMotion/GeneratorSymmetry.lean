@@ -319,9 +319,8 @@ theorem integral_mul_dysonOUGenerator_hermiteBetaEnsemble
     · simp [dysonOUGenerator_def]
     · simp [hermiteBetaEnsemble_zero_left hn]
   have key := integral_mul_dysonOUGenerator_mul_hermiteBetaWeight hβ hf hfc hfD hg
-  have hV : Measurable fun x : ℝ ↦ x ^ 2 / 2 := by fun_prop
-  simp_rw [← betaGas_sq_div_two, integral_betaGas_eq_integral_smul hV, betaGasPDFReal_sq_div_two,
-    hermiteBetaPDFReal_def, smul_eq_mul, mul_assoc, integral_const_mul]
+  simp_rw [integral_hermiteBetaEnsemble_eq_integral_smul, hermiteBetaPDFReal_def, smul_eq_mul,
+    mul_assoc, integral_const_mul]
   simp_rw [mul_comm (hermiteBetaWeight β n _)]
   rw [key]
   ring
