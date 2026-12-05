@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere.RiemannSphere
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Manifold.Energy.Surface
+import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 
 /-!
 # The energy of a pseudoholomorphic sphere is the area of its class
@@ -37,9 +39,12 @@ complement `{∞}` is a null set: the density `form(∂ₓu, ∂ᵧu)` of `u^* f
 over the plane (`TauCeti.SmoothTwoForm.integrable_eval₂_mfderiv_coe`), and its planar integral is
 the area `∫_{S²} u^* form` (`TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`),
 for any two-form on any manifold. For a closed two-form on a compact manifold it is therefore the
-area of the class `u_*[S²]` (`TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`). This is how
-the area of the class of a sphere is read off from a plane, such as a bubble of Gromov compactness,
-which the sphere extends.
+area of the class `u_*[S²]` (`TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`), and,
+read in the real coordinates `Complex.equivRealProdCLM`, the integral over `ℝ × ℝ` of the area
+density `form(∂ₛw, ∂ₜw)` of the plane `w` that `u` restricts to
+(`TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂_of_forall_eq`). This is how the area of
+the class of a sphere is read off from a plane, such as a bubble of Gromov compactness, which the
+sphere extends.
 
 Precomposing a smooth sphere `v` with a smooth map `f` of the Riemann sphere to itself multiplies
 its area by the mapping degree of `f` (`TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`),
@@ -65,6 +70,8 @@ moreover the total area is positive, exactly one is not constant
 * `TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`,
   `TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂`: the area of a sphere, and of its class,
   is the planar integral of its area density in the affine coordinate.
+* `TauCeti.SmoothTwoForm.sphereIntegral_eq_integral_eval₂_of_forall_eq`: the area of the class of
+  a smooth sphere is the planar integral over `ℝ × ℝ` of the area density of its plane chart.
 * `TauCeti.SmoothTwoForm.sphereIntegral_comp_eq_degree_mul`: the area of `v ∘ f` is the degree of
   `f` times the area of `v`.
 * `TauCeti.sphereIntegral_eq_sum_of_sum_sphereIntegral_lt`,
@@ -225,6 +232,49 @@ theorem sphereIntegral_eq_integral_eval₂ (hform : form.IsClosed)
         (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) :=
   (integralTopForm_mpullback_eq_sphereIntegral hform hu).symm.trans
     (integralTopForm_mpullback_eq_integral_eval₂ hu)
+
+/-- **The area of the class of a sphere, read on the plane.** Let `form` be a closed two-form on a
+compact boundaryless Hausdorff manifold `X`, and let `u : OnePoint ℂ → X` be a smooth map of the
+Riemann sphere which on the plane is a map `w : ℝ × ℝ → X` read in the real coordinates
+`Complex.equivRealProdCLM`. Then the integral of `form` over the class `u_*[S²] ∈ π₂(X, u ∞)` is
+the integral over `ℝ × ℝ` of the area density `form(∂ₛw, ∂ₜw)` of `w`. -/
+theorem sphereIntegral_eq_integral_eval₂_of_forall_eq (hform : form.IsClosed)
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) {w : ℝ × ℝ → X}
+    (huw : ∀ z : ℂ, u z = w (Complex.equivRealProdCLM z)) :
+    sphereIntegral form.val (u OnePoint.infty)
+        (HomotopyGroup.map ⟨u, hu.continuous⟩ rfl ⟦riemannSphereSquare⟧) =
+      ∫ y, form.eval₂ (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag) := by
+  -- On the plane `w` is `u` after the inclusion `y ↦ s + it` of the affine chart, whose derivative
+  -- is the identification `ℝ × ℝ ≃ ℂ`: it carries `∂ₛ` and `∂ₜ` to `1` and `i`.
+  have hw : w = u ∘ fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ) :=
+    funext fun y ↦ by simp [huw]
+  have hdw (y : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I w y =
+      (mfderiv 𝓘(ℝ, ℂ) I u (Complex.equivRealProdCLM.symm y)).comp
+        (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ) := by
+    rw [hw, ← OnePoint.mfderiv_coe_comp_equivRealProdCLM_symm]
+    exact mfderiv_comp y ((hu _).mdifferentiableAt (by simp))
+      ((OnePoint.hasMFDerivAt_coe _).comp y
+        (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt).mdifferentiableAt
+  have hd (y a : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) I w y a =
+      mfderiv 𝓘(ℝ, ℂ) I u (Complex.equivRealProdCLM.symm y) (Complex.equivRealProdCLM.symm a) :=
+    congrArg (fun L ↦ L a) (hdw y)
+  have hwy (y : ℝ × ℝ) : w y = u (Complex.equivRealProdCLM.symm y) := by
+    rw [huw, ContinuousLinearEquiv.apply_symm_apply]
+  obtain ⟨g, hg⟩ : ∃ g : ℂ → ℝ, ∀ z : ℂ, g z = form.eval₂ (u z)
+      (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ)) :=
+    ⟨_, fun _ ↦ rfl⟩
+  calc _ = ∫ z, g z := (sphereIntegral_eq_integral_eval₂ hform hu).trans
+        (MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun z ↦ (hg z).symm))
+    _ = ∫ y, g (Complex.measurableEquivRealProd.symm y) :=
+        ((Complex.volume_preserving_equiv_real_prod.symm).integral_comp
+          Complex.measurableEquivRealProd.symm.measurableEmbedding g).symm
+    _ = _ := MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
+  have hy : (Complex.measurableEquivRealProd.symm y : ℂ) = Complex.equivRealProdCLM.symm y := by
+    apply Complex.ext <;> simp [Complex.measurableEquivRealProd_symm_apply]
+  dsimp only
+  rw [hy, hg, hd, hd, equivRealProdCLM_symm_stdComplexLineReal,
+    equivRealProdCLM_symm_stdComplexLineImag, hwy]
 
 end SmoothTwoForm
 

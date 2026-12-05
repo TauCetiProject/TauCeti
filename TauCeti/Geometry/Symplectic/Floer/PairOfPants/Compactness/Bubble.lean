@@ -68,9 +68,9 @@ area of the bubble (in the namespace `TauCeti.SmoothTwoForm`,
 pseudoholomorphic sphere for the frozen structure whose class has area between the quantum
 `κ(p₀, z)` and the mass `m z`
 (`exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_recentered`, in the
-same namespace); the frozen structures are uniformly tame on `M` because `M` is compact. The
-iteration of bubbling to sphere trees and the breaking of Floer cylinders off the ends are not
-proved here.
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, in this file); the frozen structures are
+uniformly tame on `M` because `M` is compact. The iteration of bubbling to sphere trees and the
+breaking of Floer cylinders off the ends are not proved here.
 
 ## References
 
@@ -362,15 +362,11 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_rec
   -- The bubble is holomorphic for the frozen structure `J_{p₀}(z, ·)`, a smooth structure tamed
   -- by `ω`.
   obtain ⟨J₀, hJJ₀⟩ := hJ₀ p₀ hp₀ z (hZ hz)
-  have hJeq (x : M) : J₀.almostComplexStructureAt x = J p₀ z x := by
-    ext v
-    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply, hJJ₀]
-  obtain ⟨b, hbw, hb, hbhol, hbS⟩ := hω.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc
-    hωc J₀ (fun x ↦ (hJeq x).symm ▸ hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩) x) he he_inj
-    (hw.of_le (by simp)) (fun y ↦ (hhol y).trans (hJJ₀ _ _)) (hκ p₀ hp₀ z (hZ hz)) hκw hwm
-  have hwb : e ∘ w = fun y ↦ e (b (equivRealProdCLM.symm y : ℂ)) := funext fun y ↦ by
-    rw [comp_apply, hbw, ContinuousLinearEquiv.apply_symm_apply]
-  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hwb ▸ hwconv, hJJ₀, hb, hbhol, hbS⟩
+  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
+    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc
+      (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) hJJ₀ he he_inj (hw.of_le (by simp)) hhol
+      (hκ p₀ hp₀ z (hZ hz)) hκw hwm hwconv
+  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJJ₀, hb, hbhol, hbS⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred

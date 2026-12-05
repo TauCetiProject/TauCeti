@@ -328,14 +328,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_transl
   obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol, hκw, hwm⟩ := hbub z hz
   -- The bubble is holomorphic for the frozen structure `J_t`, a smooth structure tamed by `ω`.
   obtain ⟨J₀, hJJ₀⟩ := hJ₀ z.2
-  have hJeq (x : M) : J₀.almostComplexStructureAt x = J z.2 x := by
-    ext v
-    rw [SmoothAlmostComplexStructure.almostComplexStructureAt_apply, hJJ₀]
-  obtain ⟨b, hbw, hb, hbhol, hbS⟩ := hω.exists_isPseudoholomorphic_onePoint_sphereIntegral_mem_Icc
-    hωc J₀ (fun x ↦ (hJeq x).symm ▸ hJt z.2 x) he he_inj (hw.of_le (by simp))
-    (fun y ↦ (hhol y).trans (hJJ₀ _ _)) (hκ z) hκw hwm
-  have hwb : e ∘ w = fun y ↦ e (b (Complex.equivRealProdCLM.symm y : ℂ)) := funext fun y ↦ by
-    rw [comp_apply, hbw, ContinuousLinearEquiv.apply_symm_apply]
-  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hwb ▸ hwconv, hJJ₀, hb, hbhol, hbS⟩
+  obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
+    hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc (hJt z.2) hJJ₀ he
+      he_inj (hw.of_le (by simp)) hhol (hκ z) hκw hwm hwconv
+  exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJJ₀, hb, hbhol, hbS⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
