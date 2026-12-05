@@ -57,6 +57,18 @@ theorem Hom.stalkₗ_injective_of_mono (φ : M ⟶ N) [Mono φ] (x : X) :
   rw [Hom.coe_stalkₗ, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
   exact (AddCommGrpCat.mono_iff_injective _).mp h
 
+/-- The support of the source of a monomorphism of `𝒪_X`-modules is contained in the support
+of its target. -/
+theorem Hom.setOf_nontrivial_stalk_subset_of_mono (φ : M ⟶ N) [Mono φ] :
+    {x : X | Nontrivial (M.presheaf.stalk x)} ⊆ {x : X | Nontrivial (N.presheaf.stalk x)} := by
+  exact fun x (_ : Nontrivial _) ↦ (φ.stalkₗ_injective_of_mono x).nontrivial
+
+/-- The support of the target of an epimorphism of `𝒪_X`-modules is contained in the support
+of its source. -/
+theorem Hom.setOf_nontrivial_stalk_subset_of_epi (φ : M ⟶ N) [Epi φ] :
+    {x : X | Nontrivial (N.presheaf.stalk x)} ⊆ {x : X | Nontrivial (M.presheaf.stalk x)} := by
+  exact fun x (_ : Nontrivial _) ↦ (φ.stalkₗ_surjective_of_epi x).nontrivial
+
 /-- An `𝒪_X`-module is zero exactly when all its stalks are zero. -/
 theorem isZero_iff_forall_subsingleton_stalk (M : X.Modules) :
     IsZero M ↔ ∀ x : X, Subsingleton (M.presheaf.stalk x) := by

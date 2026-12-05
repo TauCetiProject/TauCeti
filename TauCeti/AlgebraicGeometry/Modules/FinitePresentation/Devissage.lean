@@ -115,7 +115,9 @@ private theorem exists_hom_restrict_fromSpec_germ_ne_zero (F G : X.Modules)
   have hφm : φ.app ⊤ (F.fromSpecSectionsEquiv hU m) = G.fromSpecSectionsEquiv hU (h m) := by
     refine (moduleSpecΓFunctor_map_apply φ (F.fromSpecSectionsEquiv hU m)).symm.trans ?_
     rw [hφ]
-    -- The underlying map of `ModuleCat.ofHom h₀` is `h₀` by definition.
+    -- The concrete-category instance from `moduleSpecΓFunctor_map_apply` goes through
+    -- `forgetToSheafModuleCat`. Its semireducible wrappers prevent `ModuleCat.hom_ofHom`
+    -- from matching, so identify the definitionally equal underlying functions here.
     change h₀ _ = _
     simp [h₀]
   rw [hφm, LinearEquiv.symm_apply_apply]
@@ -173,7 +175,8 @@ private theorem exists_roof [IsNoetherian X] (F G : X.Modules) [F.IsFinitePresen
     rw [← hψ₂', ← image.fac_assoc, Hom.stalkₗ_comp] at hne
     exact LinearMap.surjective_of_ne_zero fun h ↦ hne (by rw [h, LinearMap.zero_comp])
   · intro y hy
-    have := ((image.ι ψ).stalkₗ_injective_of_mono y).nontrivial
+    have : Nontrivial ((F ⊞ G).presheaf.stalk y) :=
+      (image.ι ψ).setOf_nontrivial_stalk_subset_of_mono hy
     by_contra! hFG
     have := hFG.1
     have := hFG.2
@@ -221,17 +224,17 @@ private theorem devissage_step [IsNoetherian X] (P : X.Modules → Prop)
     rw [← hk] at hlen
     have hkn : n = k + 1 := by exact_mod_cast hlen
     exact ihn k (by omega) (kernel b) inferInstance
-      (fun y (hy : Nontrivial _) ↦ hHT ((kernel.ι b).stalkₗ_injective_of_mono y).nontrivial)
+      ((kernel.ι b).setOf_nontrivial_stalk_subset_of_mono.trans hHT)
       hk.symm
   have hCb : P (cokernel b) := hsmall (cokernel b)
-    (fun y (hy : Nontrivial _) ↦ hGT ((cokernel.π b).stalkₗ_surjective_of_epi y).nontrivial) hξT
+    ((cokernel.π b).setOf_nontrivial_stalk_subset_of_epi.trans hGT) hξT
     (not_nontrivial_iff_subsingleton.mpr (b.subsingleton_stalk_cokernel_of_surjective_stalkₗ hb))
   -- The kernel and cokernel of `a` vanish at `ξ`.
   have hKa : P (kernel a) := hsmall (kernel a)
-    (fun y (hy : Nontrivial _) ↦ hHT ((kernel.ι a).stalkₗ_injective_of_mono y).nontrivial) hξT
+    ((kernel.ι a).setOf_nontrivial_stalk_subset_of_mono.trans hHT) hξT
     (not_nontrivial_iff_subsingleton.mpr (a.subsingleton_stalk_kernel_of_injective_stalkₗ ha.1))
   have hCa : P (cokernel a) := hsmall (cokernel a)
-    (fun y (hy : Nontrivial _) ↦ hM ((cokernel.π a).stalkₗ_surjective_of_epi y).nontrivial) hξT
+    ((cokernel.π a).setOf_nontrivial_stalk_subset_of_epi.trans hM) hξT
     (not_nontrivial_iff_subsingleton.mpr (a.subsingleton_stalk_cokernel_of_surjective_stalkₗ ha.2))
   exact (a.iff_of_kernel_of_cokernel P hexact hKa hCa).1
     ((b.iff_of_kernel_of_cokernel P hexact hKb hCb).2 hPG)
