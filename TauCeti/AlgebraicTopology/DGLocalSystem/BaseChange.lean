@@ -40,6 +40,8 @@ homology are computed from those of the original fibration.
 
 * `TauCeti.fibrationLocalSystemSquareMap R h g hsq hg`: the morphism
   `C_*(F'_p) → g^* C_*(F'_{p'})` induced by a commutative square.
+* `TauCeti.fibrationLocalSystemPullbackSndMap R p' g hg`: the morphism induced by the base change
+  square of `p'` along `g`.
 
 ## Main results
 
@@ -48,7 +50,7 @@ homology are computed from those of the original fibration.
   composes the induced morphisms.
 * `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap`: for Hurewicz fibrations, it is a
   quasi-isomorphism when `h` is a homotopy equivalence on the fibres.
-* `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd`: the DG local system of the base
+* `TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`: the DG local system of the base
   change of a Hurewicz fibration is quasi-isomorphic to the pullback of its DG local system.
 
 ## References
@@ -147,6 +149,16 @@ theorem fibrationLocalSystemSquareMap_comp {E'' B'' : Type u} [TopologicalSpace 
     MooreReplacement.Fiber.squareMap_comp h g h' g' hsq hsq' hg hg',
     cubicalChainModuleLinearMap_comp, LinearMap.comp_apply]
 
+/-- The morphism of DG local systems induced by the **base change square** of `p' : E' → B'`
+along `g : B → B'`, from the DG local system at `b` of the base change `B ×_{B'} E' → B` to the
+pullback along `g` of the DG local system of `p'` at `b'`. For a Hurewicz fibration `p'` it is a
+quasi-isomorphism (`TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`). -/
+abbrev fibrationLocalSystemPullbackSndMap (p' : C(E', B')) (g : C(B, B')) (hg : g b = b') :
+    fibrationLocalSystem R (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom b ⟶
+      (DGLocalSystem.pullback R g hg).obj (fibrationLocalSystem R p' b') :=
+  fibrationLocalSystemSquareMap R (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
+    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg
+
 end SquareMap
 
 section QuasiIso
@@ -172,12 +184,9 @@ Hurewicz fibration `p' : E' → B'` and any map `g : B → B'` with `g b = b'`, 
 DG local system at `b` of the base change `B ×_{B'} E' → B` to the pullback along `g` of the DG
 local system of `p'` at `b'`, induced by the projection `B ×_{B'} E' → E'`, is a
 quasi-isomorphism. -/
-theorem isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd (hp' : IsHurewiczFibration.{u} p')
+theorem isQuasiIso_fibrationLocalSystemPullbackSndMap (hp' : IsHurewiczFibration.{u} p')
     (g : C(B, B')) (hg : g b = b') :
-    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R
-      (p := (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom) (p' := p')
-      (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
-      (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg) := by
+    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemPullbackSndMap R p' g hg) := by
   subst hg
   exact isQuasiIso_fibrationLocalSystemSquareMap (hp'.pullback g) hp' _ g _ rfl
     (TopCat.homeoOfIso ((TopCat.ofHom p').fiberPullbackFstIso (TopCat.ofHom g) b)).toHomotopyEquiv
