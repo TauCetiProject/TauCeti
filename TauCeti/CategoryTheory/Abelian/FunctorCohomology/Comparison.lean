@@ -187,6 +187,7 @@ lemma extComparison_whiskerRight_comp {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : 
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀_assoc]
 
 /-- In degree `0`, `extComparison` sends `Ext.mk₀ f` to `Ext.mk₀ (α ≫ φ.whiskerLeft f ≫ β)`. -/
+@[simp]
 lemma extComparison_zero_mk₀ (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (α : N' ⟶ φ ⋙ N) (f : N ⟶ F) :
     extComparison.{t, t'} φ β α 0 (Ext.mk₀ f) = Ext.mk₀ (α ≫ φ.whiskerLeft f ≫ β) := by
   simp [extComparison_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]

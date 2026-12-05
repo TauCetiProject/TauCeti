@@ -74,7 +74,10 @@ lemma extComparisonValueHom_apply (e : Y.CorepresentableBy A) (φ : C' ⥤ C)
     Category.assoc]
 
 /-- Evaluating `e.extComparisonValueHom φ β u x` on the generator of `y ∈ Y'(B)` gives
-`β.app B (F.map (e.homEquiv.symm (u.app B y)) x)`. -/
+`β.app B (F.map (e.homEquiv.symm (u.app B y)) x)`. Not a `simp` lemma: its left-hand side is not
+in simp normal form, since `simp` rewrites `(Y' ⋙ AddCommGrpCat.free).obj B` through
+`Functor.comp_obj` and `AddCommGrpCat.free_obj_coe` (matching
+`CorepresentableBy.freeHomAddEquiv_symm_apply_app_of`). -/
 lemma extComparisonValueHom_apply_app_of (e : Y.CorepresentableBy A)
     (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F') (u : Y' ⟶ φ ⋙ Y) (x : F.obj A) {B : C'} (y : Y'.obj B) :
     (e.extComparisonValueHom φ β u x).app B (FreeAddCommGroup.of y) =
@@ -108,7 +111,7 @@ lemma extComparison_zero_mk₀_freeHomAddEquiv_symm
           (Functor.associator φ Y AddCommGrpCat.free).hom) 0
         (Ext.mk₀ ((e.freeHomAddEquiv F).symm x)) =
       Ext.mk₀ (e.extComparisonValueHom φ β u x) := by
-  simp [extComparison_zero_mk₀, extComparisonValueHom_apply, Category.assoc]
+  simp [extComparisonValueHom_apply, Category.assoc]
 
 /-- For a corepresentable functor `Y` (via `e : Y.CorepresentableBy A`) and `u : Y' ⟶ φ ⋙ Y`, the
 comparison `Extⁿ(ℤ[Y], F) ⟶ Extⁿ(ℤ[Y'], F')` is bijective in all degrees if and only if
