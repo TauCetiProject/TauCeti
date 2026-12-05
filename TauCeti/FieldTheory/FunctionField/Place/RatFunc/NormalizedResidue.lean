@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Basic
+import TauCeti.FieldTheory.RatFunc.Specialization
 
 /-!
 # Normalized and differential residues of rational functions
@@ -62,45 +63,9 @@ open Polynomial
 
 namespace TauCeti
 
-open Place
+open Place RationalSpecialization
 
 variable {K : Type*} [Field K]
-
-/-! ### The local coordinate `1 - z/u` -/
-
-/-- The function `z - u` is the constant `-u` times `1 - z/u`. -/
-theorem X_sub_C_eq_C_neg_mul (u : Kˣ) :
-    (RatFunc.X - RatFunc.C (u : K) : RatFunc K) =
-      RatFunc.C (-(u : K)) * (1 - RatFunc.X / RatFunc.C (u : K)) := by
-  have hu : RatFunc.C (u : K) ≠ 0 := by simp
-  rw [map_neg]
-  field_simp
-  ring
-
-/-- `1 - z/u` is a uniformizer at the place `z = u`. -/
-@[simp]
-theorem ord_adicOfIrreducible_one_sub_X_div_C (u : Kˣ) :
-    (adicOfIrreducible (irreducible_X_sub_C (u : K))).ord
-      (1 - RatFunc.X / RatFunc.C (u : K)) = 1 := by
-  have hc : RatFunc.C (-(u : K)) ≠ 0 := by simp
-  have hh : (1 - RatFunc.X / RatFunc.C (u : K)) ≠ 0 := by
-    intro h
-    exact RatFunc.X_sub_C_ne_zero (u : K) (by rw [X_sub_C_eq_C_neg_mul, h, mul_zero])
-  have h := ord_adicOfIrreducible_X_sub_C_self (u : K)
-  rwa [X_sub_C_eq_C_neg_mul, ord_mul _ hc hh, ← RatFunc.algebraMap_eq_C, ord_algebraMap,
-    zero_add] at h
-
-/-- The local coordinate `1 - z/u` is nonzero. -/
-private theorem one_sub_X_div_C_ne_zero (u : Kˣ) :
-    (1 - RatFunc.X / RatFunc.C (u : K) : RatFunc K) ≠ 0 := fun h ↦ by
-  simpa [h] using ord_adicOfIrreducible_one_sub_X_div_C u
-
-/-- The function `1/z` is regular at a nonzero point `u`. -/
-private theorem X_inv_mem_integers {u : K} (hu : u ≠ 0) :
-    (RatFunc.X⁻¹ : RatFunc K) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
-  rw [mem_integers_iff_ord_nonneg, ord_inv, ord_adicOfIrreducible_X_of_not_associated _
-    fun h ↦ hu (by simpa using congrArg (eval 0) (eq_of_monic_of_associated (monic_X_sub_C u)
-      monic_X h)), neg_zero]
 
 /-! ### The normalized residue -/
 
@@ -154,7 +119,7 @@ theorem normalizedResidue_eq_neg_inv_mul_residue (u : Kˣ) (f : RatFunc K) :
   · -- `(z - u) ^ j = (-u) ^ j (1 - z/u) ^ j`.
     have hpow : (RatFunc.X - RatFunc.C (u : K)) ^ j =
         RatFunc.C ((-(u : K)) ^ j) * (1 - RatFunc.X / RatFunc.C (u : K)) ^ j := by
-      rw [X_sub_C_eq_C_neg_mul, mul_zpow, map_zpow₀]
+      rw [RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C, mul_zpow, map_zpow₀]
     rw [LinearMap.smul_apply, residue_zpow_uniformizer, hpow, ← RatFunc.smul_eq_C_mul, map_smul,
       normalizedResidue_one_sub_X_div_C_zpow]
     split_ifs with hj
@@ -171,8 +136,13 @@ theorem normalizedResidue_inv_one_sub_X_div_C_mul (u : Kˣ) {g : RatFunc K}
   set P := adicOfIrreducible (irreducible_X_sub_C (u : K))
   set c := RatFunc.eval (RingHom.id K) (u : K) g
   -- `g - g(u)` vanishes at `u`, so dividing it by `1 - z/u` leaves a function regular at `u`.
-  have hsub : g - RatFunc.C c ∈ P.filtration 1 :=
-    P.mem_filtration_one_iff.mpr (valuation_sub_C_eval_lt_one _ hg)
+  have hsub : g - RatFunc.C c ∈ P.filtration 1 := by
+    -- The value of `g` at `u` is its residue at the place `z = u`.
+    have hres := algebraMap_regularEval (u : K) ⟨g, mem_regularSubring_iff.mpr hg⟩
+    rw [regularEval_apply, IsScalarTower.algebraMap_apply K P.integers,
+      IsLocalRing.ResidueField.algebraMap_eq, eq_comm, ← sub_eq_zero, ← map_sub,
+      P.residue_eq_zero_iff_valuation_lt_one] at hres
+    exact P.mem_filtration_one_iff.mpr (by simpa [c, RatFunc.algebraMap_eq_C] using hres)
   have hinv : (1 - RatFunc.X / RatFunc.C (u : K))⁻¹ ∈ P.filtration (-1) := by
     have h := P.mem_filtration_ord (1 - RatFunc.X / RatFunc.C (u : K))⁻¹
     rwa [ord_inv, ord_adicOfIrreducible_one_sub_X_div_C] at h
@@ -212,8 +182,12 @@ theorem differentialResidue_eq_neg_normalizedResidue_mul (u : Kˣ) (f : RatFunc 
 /-- A rational function regular at a nonzero point `u` has differential residue zero there. -/
 theorem differentialResidue_eq_zero_of_mem_integers {u : K} (hu : u ≠ 0) {f : RatFunc K}
     (hf : f ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers) :
-    differentialResidue u f = 0 :=
-  residue_eq_zero_of_mem_integers _ _ _ (ValuationSubring.mul_mem _ _ _ (X_inv_mem_integers hu) hf)
+    differentialResidue u f = 0 := by
+  -- `1/z` is regular at `u ≠ 0`.
+  have hX : (RatFunc.X⁻¹ : RatFunc K) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers :=
+    RatFunc.algebraMap_X (K := K) ▸ mem_regularSubring_iff_mem_integers.mp
+      ((inv_algebraMap_mem_regularSubring_iff X_ne_zero).mpr (by simpa using hu))
+  exact residue_eq_zero_of_mem_integers _ _ _ (ValuationSubring.mul_mem _ _ _ hX hf)
 
 /-- **At a simple pole the two residues differ by a sign**: if `f` has a pole of order at most
 one at a nonzero point `u`, then `dRes_{z=u}(f dz/z) = -rRes_{z=u} f`. -/
@@ -229,7 +203,9 @@ theorem differentialResidue_eq_neg_normalizedResidue (u : Kˣ) {f : RatFunc K}
     have hX0 : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
     field_simp
     ring
-  have hX : RatFunc.X⁻¹ ∈ P.integers := X_inv_mem_integers u.ne_zero
+  have hX : RatFunc.X⁻¹ ∈ P.integers := RatFunc.algebraMap_X (K := K) ▸
+    mem_regularSubring_iff_mem_integers.mp
+      ((inv_algebraMap_mem_regularSubring_iff X_ne_zero).mpr (by simp))
   have ht : RatFunc.X - RatFunc.C (u : K) ∈ P.filtration 1 := by
     have h := P.mem_filtration_ord (RatFunc.X - RatFunc.C (u : K))
     rwa [ord_adicOfIrreducible_X_sub_C_self] at h
@@ -239,6 +215,7 @@ theorem differentialResidue_eq_neg_normalizedResidue (u : Kˣ) {f : RatFunc K}
   simpa using P.mul_mem_filtration ht hf
 
 /-- The differential residue of `(1 - z/u)⁻¹ dz/z` is `-1`. -/
+@[simp]
 theorem differentialResidue_inv_one_sub_X_div_C (u : Kˣ) :
     differentialResidue (u : K) (1 - RatFunc.X / RatFunc.C (u : K))⁻¹ = -1 := by
   rw [differentialResidue_eq_neg_normalizedResidue, normalizedResidue_inv_one_sub_X_div_C]
@@ -255,7 +232,7 @@ theorem differentialResidue_one_sub_X_div_C_zpow_neg_two (u : Kˣ) :
   set h : RatFunc K := 1 - RatFunc.X / RatFunc.C (u : K)
   have hX0 : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
   have hu0 : RatFunc.C (u : K) ≠ 0 := by simp
-  have hh0 : h ≠ 0 := one_sub_X_div_C_ne_zero u
+  have hh0 : h ≠ 0 := RatFunc.one_sub_X_div_C_ne_zero _
   -- `(u/z) h⁻² = h⁻² + h⁻¹ + u/z`, since `u/z = 1/(1 - h)`; and `u/z` is regular at `u`.
   have heq : RatFunc.C (u : K) * RatFunc.X⁻¹ * h ^ (-2 : ℤ) - (h ^ (-2 : ℤ) + h ^ (-1 : ℤ)) =
       RatFunc.C (u : K) * RatFunc.X⁻¹ := by
@@ -268,8 +245,10 @@ theorem differentialResidue_one_sub_X_div_C_zpow_neg_two (u : Kˣ) :
     field_simp
     ring
   have hint : RatFunc.C (u : K) * RatFunc.X⁻¹ ∈ P.integers := by
-    rw [← RatFunc.algebraMap_eq_C]
-    exact P.integers.mul_mem _ _ (algebraMap_mem_integers _ _) (X_inv_mem_integers u.ne_zero)
+    rw [← RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_X]
+    exact P.integers.mul_mem _ _ (algebraMap_mem_integers _ _)
+      (mem_regularSubring_iff_mem_integers.mp
+        ((inv_algebraMap_mem_regularSubring_iff X_ne_zero).mpr (by simp)))
   have hres := normalizedResidue_eq_zero_of_mem_integers u (heq ▸ hint)
   rw [map_sub, sub_eq_zero, map_add, normalizedResidue_one_sub_X_div_C_zpow,
     normalizedResidue_one_sub_X_div_C_zpow] at hres

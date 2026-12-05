@@ -34,6 +34,9 @@ rational function field.
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
   `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`.
+* `TauCeti.Place.ord_adicOfIrreducible_one_sub_X_div_C`: for `u ≠ 0`, the function `1 - X/u`,
+  which is `-u⁻¹ (X - u)` (`RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C`), is also a uniformizer
+  at the place `X = u`.
 * `TauCeti.Place.ord_X_eq_zero_of_ne` and `TauCeti.Place.ord_X_sub_C_eq_zero_of_ne`: `X` is a
   unit at every place other than `X = 0` and `∞`, and `X - a` at every place other than `X = a`
   and `∞`; so `X = 0` and `X = a` are the only places where they vanish
@@ -46,8 +49,6 @@ rational function field.
 * `TauCeti.Place.valuation_ofIrreducible_le_one_iff` and
   `TauCeti.Place.residue_adicOfIrreducible_eq_zero_iff`: regularity and vanishing in the residue
   field are detected by the denominator and numerator respectively.
-* `TauCeti.Place.valuation_sub_C_eval_lt_one`: a function `g` regular at `t = a` agrees with its
-  value `g(a)` there, in that `g - g(a)` vanishes at the place `t = a`.
 * `RatFunc.pow_ne_X`: `X` is not a proper power in `k(X)`.
 * `TauCeti.Place.forall_ord_adicOfIrreducible_nonneg_iff`: the functions regular at every finite
   place are the polynomials.
@@ -148,6 +149,35 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
   rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
     ord_adicOfIrreducible_algebraMap_irreducible _ (irreducible_X_sub_C a),
     ite_eq_left (Associated.refl _)]
+
+/-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
+theorem _root_.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : kˣ) :
+    (RatFunc.X - RatFunc.C (u : k) : RatFunc k) =
+      RatFunc.C (-(u : k)) * (1 - RatFunc.X / RatFunc.C (u : k)) := by
+  have hu : RatFunc.C (u : k) ≠ 0 := by simp
+  rw [map_neg]
+  field_simp
+  ring
+
+/-- The function `1 - X/u` is nonzero. -/
+theorem _root_.RatFunc.one_sub_X_div_C_ne_zero (u : k) :
+    (1 - RatFunc.X / RatFunc.C u : RatFunc k) ≠ 0 := by
+  intro h
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp at h
+  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (by simpa using hu)] at h
+    exact RatFunc.X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+
+/-- For `u ≠ 0`, the function `1 - X/u` is a uniformizer at the place `X = u`. -/
+@[simp]
+theorem ord_adicOfIrreducible_one_sub_X_div_C (u : kˣ) :
+    (adicOfIrreducible (irreducible_X_sub_C (u : k))).ord
+      (1 - RatFunc.X / RatFunc.C (u : k)) = 1 := by
+  have hc : RatFunc.C (-(u : k)) ≠ 0 := by simp
+  have h := ord_adicOfIrreducible_X_sub_C_self (u : k)
+  rwa [RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C,
+    ord_mul _ hc (RatFunc.one_sub_X_div_C_ne_zero _), ← RatFunc.algebraMap_eq_C, ord_algebraMap,
+    zero_add] at h
 
 /-- `X - a` has order zero at every finite place other than its own. -/
 @[simp]
@@ -404,43 +434,5 @@ theorem residue_X_adicOfIrreducible_X_sub_C (a : k) :
       algebraMap k (adicOfIrreducible (irreducible_X_sub_C a)).ResidueField a := by
   simpa [RatFunc.algebraMap_X] using residue_algebraMap_adicOfIrreducible_X_sub_C a X
     (RatFunc.algebraMap_X (K := k) ▸ X_mem_integers_adicOfIrreducible _)
-
-/-- **A function regular at `t = a` minus its value there vanishes at `t = a`**: if the
-denominator of `g` does not vanish at `a`, then `g - g(a)` has valuation less than one at the
-place `t = a`, since `t - a` divides `num - g(a) · denom`. -/
-theorem valuation_sub_C_eval_lt_one (a : k) {g : RatFunc k} (hg : g.denom.eval a ≠ 0) :
-    (adicOfIrreducible (irreducible_X_sub_C a)).valuation
-      (g - RatFunc.C (RatFunc.eval (RingHom.id k) a g)) < 1 := by
-  set c := RatFunc.eval (RingHom.id k) a g
-  have hden : algebraMap k[X] (RatFunc k) g.denom ≠ 0 := RatFunc.algebraMap_ne_zero g.denom_ne_zero
-  obtain ⟨p, hp⟩ : X - C a ∣ g.num - C c * g.denom := by
-    rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_mul, eval_C]
-    simp only [c, RatFunc.eval, eval₂_id]
-    field_simp
-    ring
-  -- `g - g(a) = (t - a) p / denom`, and `t - a` does not divide `denom`.
-  have hsub : g - RatFunc.C c =
-      algebraMap k[X] (RatFunc k) ((X - C a) * p) / algebraMap k[X] (RatFunc k) g.denom := by
-    have hgD : g * algebraMap k[X] (RatFunc k) g.denom = algebraMap k[X] (RatFunc k) g.num := by
-      have h := div_mul_cancel₀ (algebraMap k[X] (RatFunc k) g.num) hden
-      rwa [RatFunc.num_div_denom] at h
-    rw [eq_div_iff hden, sub_mul, hgD, ← RatFunc.algebraMap_C, ← map_mul, ← map_sub, hp]
-  rcases eq_or_ne (g - RatFunc.C c) 0 with h0 | h0
-  · simp [h0]
-  have hnum : algebraMap k[X] (RatFunc k) ((X - C a) * p) ≠ 0 := fun h ↦ h0 (by simp [hsub, h])
-  have hp0 : algebraMap k[X] (RatFunc k) p ≠ 0 := fun h ↦ hnum (by rw [map_mul, h, mul_zero])
-  have hXa : (adicOfIrreducible (irreducible_X_sub_C a)).ord
-      (algebraMap k[X] (RatFunc k) (X - C a)) = 1 := by
-    rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
-    exact ord_adicOfIrreducible_X_sub_C_self a
-  have hden0 : (adicOfIrreducible (irreducible_X_sub_C a)).ord
-      (algebraMap k[X] (RatFunc k) g.denom) = 0 := by
-    rw [ord_adicOfIrreducible_algebraMap, Nat.cast_eq_zero]
-    exact multiplicity_eq_zero_of_not_dvd fun hd ↦ hg (by simpa using dvd_iff_isRoot.mp hd)
-  rw [(adicOfIrreducible _).valuation_lt_one_iff_ord_pos h0, hsub, ord_div _ hnum hden, hden0,
-    map_mul, ord_mul _ (by rwa [map_mul, mul_ne_zero_iff, and_iff_left hp0] at hnum) hp0, hXa,
-    ord_adicOfIrreducible_algebraMap]
-  have := (multiplicity (X - C a) p).zero_le
-  omega
 
 end TauCeti.Place
