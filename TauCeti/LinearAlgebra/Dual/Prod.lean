@@ -79,6 +79,24 @@ theorem coe_kerDualMapProdMapEquiv (x : ker f.dualMap × ker g.dualMap) :
       (x.1 : Module.Dual R N).coprod x.2 := by
   simp [kerDualMapProdMapEquiv]
 
+/-- The first component of `(LinearMap.kerDualMapProdMapEquiv f g).symm Φ` is the restriction
+`Φ ∘ inl` of `Φ` to `N`. -/
+@[simp]
+theorem coe_kerDualMapProdMapEquiv_symm_apply_fst (Φ : ker (f.prodMap g).dualMap) :
+    (((kerDualMapProdMapEquiv f g).symm Φ).1 : Module.Dual R N) =
+      (Φ : Module.Dual R (N × N')) ∘ₗ inl R N N' := by
+  conv_rhs => rw [← (kerDualMapProdMapEquiv f g).apply_symm_apply Φ]
+  rw [coe_kerDualMapProdMapEquiv, coprod_inl]
+
+/-- The second component of `(LinearMap.kerDualMapProdMapEquiv f g).symm Φ` is the restriction
+`Φ ∘ inr` of `Φ` to `N'`. -/
+@[simp]
+theorem coe_kerDualMapProdMapEquiv_symm_apply_snd (Φ : ker (f.prodMap g).dualMap) :
+    (((kerDualMapProdMapEquiv f g).symm Φ).2 : Module.Dual R N') =
+      (Φ : Module.Dual R (N × N')) ∘ₗ inr R N N' := by
+  conv_rhs => rw [← (kerDualMapProdMapEquiv f g).apply_symm_apply Φ]
+  rw [coe_kerDualMapProdMapEquiv, coprod_inr]
+
 end CommSemiring
 
 section CommRing
@@ -119,6 +137,15 @@ theorem cokerDualMapProdMapEquiv_mk (θ : Module.Dual R M) (θ' : Module.Dual R 
   simp only [cokerDualMapProdMapEquiv, LinearEquiv.trans_apply, cokerProdMapEquiv_symm_mk,
     Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
   simp
+
+/-- `(LinearMap.cokerDualMapProdMapEquiv f g).symm` sends `[Φ]` to the pair `([Φ ∘ inl], [Φ ∘ inr])`
+of the classes of the restrictions of `Φ` to `M` and to `M'`. -/
+@[simp]
+theorem cokerDualMapProdMapEquiv_symm_mk (Φ : Module.Dual R (M × M')) :
+    (cokerDualMapProdMapEquiv f g).symm (Submodule.Quotient.mk Φ) =
+      ((Submodule.Quotient.mk (Φ ∘ₗ inl R M M') : Module.Dual R M ⧸ range f.dualMap),
+        (Submodule.Quotient.mk (Φ ∘ₗ inr R M M') : Module.Dual R M' ⧸ range g.dualMap)) := by
+  rw [LinearEquiv.symm_apply_eq, cokerDualMapProdMapEquiv_mk, coprod_comp_inl_inr]
 
 end CommRing
 
