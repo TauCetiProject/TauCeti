@@ -136,8 +136,9 @@ private theorem conj_mem_pLowerCentralSeries {g : G}
   have hf : Continuous f := continuous_induced_rng.mpr <|
     (continuous_subtypeVal.const_mul g).mul_const g⁻¹
   obtain ⟨hxU, hx⟩ := (U.mem_pLowerCentralSeries_iff hU p).mp hx
+  have hfx : (f ⟨x, hxU⟩ : G) = g * x * g⁻¹ := by simp [f]
   have := f.map_pLowerCentralSeries_le hf k (Subgroup.mem_map_of_mem f hx)
-  rwa [← coe_mem_pLowerCentralSeries_iff] at this
+  rwa [← coe_mem_pLowerCentralSeries_iff, hfx] at this
 
 /-- **The levels are normalized by the normalizer of `U`**: every element normalizing `U`
 normalizes each level `λ_k(U)`, since `λ_k(U)` is topologically characteristic in `U`. -/
