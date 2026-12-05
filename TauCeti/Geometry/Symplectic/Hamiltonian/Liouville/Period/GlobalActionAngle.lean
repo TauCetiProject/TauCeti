@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.LinearAlgebra.Matrix.TransposeLattice
 import TauCeti.Topology.Algebra.Module.Matrix
 

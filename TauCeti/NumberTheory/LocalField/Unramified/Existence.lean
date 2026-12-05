@@ -435,6 +435,11 @@ theorem finrank_unramifiedExtension {f : ℕ} (hf : f ≠ 0) :
   finrank_unramifiedExtension_of_isPrimitiveRoot hf
     (exists_isPrimitiveRoot_natCard_pow_sub_one (K := K) Ω hf).choose_spec
 
+/-- The unramified extension of degree `1` is `K`. -/
+@[simp]
+theorem unramifiedExtension_one : unramifiedExtension K Ω 1 = ⊥ :=
+  IntermediateField.finrank_eq_one_iff.1 (finrank_unramifiedExtension one_ne_zero)
+
 variable {K Ω} in
 /-- **The Galois group of the unramified extension of degree `f` has cardinality `f`.** -/
 theorem natCard_algEquiv_unramifiedExtension {f : ℕ} (hf : f ≠ 0) :

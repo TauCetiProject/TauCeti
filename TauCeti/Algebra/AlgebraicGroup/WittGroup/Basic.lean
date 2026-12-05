@@ -56,7 +56,8 @@ is the bundled object.
   `TauCeti.WittGroup.coordinateHopfAlgebra_comul_X`,
   `TauCeti.WittGroup.coordinateHopfAlgebra_counit_X` and
   `TauCeti.WittGroup.coordinateHopfAlgebra_antipode_X`, and algebra maps out of it are
-  determined by these coordinates (`TauCeti.WittGroup.coordinateHopfAlgebra_algHom_ext`).
+  determined by these coordinates (`TauCeti.WittGroup.coordinateHopfAlgebra_algHom_ext`), as
+  are Hopf algebra morphisms out of it (`TauCeti.WittGroup.coordinateHopfAlgebra_hom_ext`).
 * `TauCeti.WittGroup.pointsMulEquiv`: its convolution group of `A`-valued points is the additive
   group of `W_n(A)`, naturally in `A` (`TauCeti.WittGroup.pointsMulEquiv_mapValue`).
 
@@ -308,6 +309,16 @@ theorem coordinateHopfAlgebra_algHom_ext {T : Type v} [Semiring T] [Algebra R T]
     f = g :=
   (AlgHom.cancel_right (coordinateAlgEquiv p n R).surjective).mp <|
     MvPolynomial.algHom_ext (f := f.comp (coordinateAlgEquiv p n R).toAlgHom) h
+
+/-- Two morphisms of commutative Hopf algebras out of the coordinate Hopf algebra of `W_n` are
+equal as soon as they agree on the coordinates `X₀, …, X_{n-1}`. -/
+@[ext]
+theorem coordinateHopfAlgebra_hom_ext {K : CommHopfAlgCat.{u} R}
+    {f g : coordinateHopfAlgebra p n R ⟶ K}
+    (h : ∀ i, f.hom (coordinateAlgEquiv p n R (X i)) = g.hom (coordinateAlgEquiv p n R (X i))) :
+    f = g :=
+  CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    coordinateHopfAlgebra_algHom_ext p n R h
 
 /-- The comultiplication of the bundled coordinate Hopf algebra sends the coordinate `X_i` to the
 `i`-th coordinate of the sum of the two generic Witt vectors `(X_j ⊗ 1)_j` and `(1 ⊗ X_j)_j`. -/
