@@ -28,6 +28,8 @@ pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m A` of `GL_m(A)`. Call a diagonal 
 through the valuation of `A` and establishes diagonal conjugation, splitting, normaliser, and
 transvection membership properties:
 
+* `ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff`: entrywise maximal-ideal
+  criterion for `M - 1` via `A.valuation`.
 * `TauCeti.mem_map_iwahoriOne_iff`: membership in `I₁` via entrywise valuation bounds.
 * `TauCeti.mem_map_ker_residue_iff`: valuation criterion for membership in the
   principal congruence subgroup `ker (GL_m(A) → GL_m(k))` inside `GL_m(K)`.
@@ -82,6 +84,16 @@ namespace TauCeti
 
 open Matrix
 
+/-- An entry `(M - 1) i j` of a matrix over a valuation subring `A` lies in the maximal ideal
+iff its difference from `(1 : Matrix m m K) i j` has valuation strictly less than `1`. -/
+theorem _root_.ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff
+    {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [DecidableEq m]
+    (M : Matrix m m A) (i j : m) :
+    (M - 1) i j ∈ IsLocalRing.maximalIdeal A ↔
+      A.valuation ((M i j : K) - (1 : Matrix m m K) i j) < 1 := by
+  rw [A.valuation_lt_one_iff]
+  simp [Matrix.one_apply, apply_ite Subtype.val]
+
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 
 /-- **Membership in the pro-`p` Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K`
@@ -101,20 +113,18 @@ theorem mem_map_iwahoriOne_iff {g : GL m K} :
       exact A.valuation_le_one _
     · rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
       exact (A.valuation_lt_one_iff _).mp (hklow hji)
-    · rw [GeneralLinearGroup.map_apply, ← map_one (algebraMap A K), ← map_sub,
-        ValuationSubring.algebraMap_apply]
-      exact (A.valuation_lt_one_iff _).mp (hkdiag i)
+    · simpa [GeneralLinearGroup.map_apply] using
+        (A.matrix_sub_one_apply_mem_maximalIdeal_iff (k : Matrix m m A) i i).mp (by
+          simpa using hkdiag i)
   · rintro ⟨h1, hlow, hdiag⟩
     obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
     have hM (i j : m) : ((M i j : A) : K) = g i j := by
       simpa using congr_fun₂ hM_map i j
     have hlowM : ∀ ⦃i j⦄, j < i → M i j ∈ IsLocalRing.maximalIdeal A := fun i j hji ↦
       (A.valuation_lt_one_iff _).mpr (by rw [hM]; exact hlow hji)
-    have hdiagM : ∀ i, M i i - 1 ∈ IsLocalRing.maximalIdeal A := fun i ↦
-      (A.valuation_lt_one_iff _).mpr (by
-        rw [← ValuationSubring.algebraMap_apply, map_sub, map_one,
-          ValuationSubring.algebraMap_apply, hM]
-        exact hdiag i)
+    have hdiagM : ∀ i, M i i - 1 ∈ IsLocalRing.maximalIdeal A := fun i ↦ by
+      simpa using (A.matrix_sub_one_apply_mem_maximalIdeal_iff M i i).mpr (by
+        simpa [hM] using hdiag i)
     obtain ⟨k, hk, hkM⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq
       (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge hlowM hdiagM
     refine ⟨k, hk, ?_⟩
@@ -439,36 +449,30 @@ theorem mem_map_ker_residue_iff {m : Type*} [Fintype m] [DecidableEq m] {g : GL 
   · rintro ⟨k, hk, rfl⟩ i j
     have hmem : ((k : Matrix m m A) - 1) i j ∈ IsLocalRing.maximalIdeal A := by
       simpa [IsLocalRing.ker_residue] using (GeneralLinearGroup.mem_ker_map_iff _).mp hk i j
-    have hval := (A.valuation_lt_one_iff _).mp hmem
-    simpa [GeneralLinearGroup.map_apply, Matrix.one_apply, apply_ite Subtype.val] using hval
+    simpa [GeneralLinearGroup.map_apply] using
+      (A.matrix_sub_one_apply_mem_maximalIdeal_iff (k : Matrix m m A) i j).mp hmem
   · have h1 (i j : m) : A.valuation ((g : Matrix m m K) i j) ≤ 1 := by
       have hone : A.valuation ((1 : Matrix m m K) i j) ≤ 1 := by
         simp only [Matrix.one_apply]; split_ifs <;> simp
       simpa using (A.valuation.map_add ((g : Matrix m m K) i j - (1 : Matrix m m K) i j)
         ((1 : Matrix m m K) i j)).trans (max_le (hlt i j).le hone)
     obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
+    have hM (i j : m) : (M i j : K) = (g : Matrix m m K) i j := by
+      simpa using congr_fun₂ hM_map i j
+    have hmem (i j : m) : (M - 1) i j ∈ IsLocalRing.maximalIdeal A :=
+      (A.matrix_sub_one_apply_mem_maximalIdeal_iff M i j).mpr (by simpa [hM] using hlt i j)
     have hresM : (IsLocalRing.residue A).mapMatrix M = 1 := by
       ext i j
       rw [RingHom.mapMatrix_apply, Matrix.map_apply, ← sub_eq_zero]
-      have hmem : (M - 1) i j ∈ IsLocalRing.maximalIdeal A := by
-        refine (A.valuation_lt_one_iff _).mpr ?_
-        have hentry : (M i j : K) = (g : Matrix m m K) i j := by
-          simpa using congr_fun₂ hM_map i j
-        simpa [Matrix.sub_apply, Matrix.one_apply, hentry, apply_ite Subtype.val] using hlt i j
       simpa [Matrix.one_apply, apply_ite (IsLocalRing.residue A)] using
-        (IsLocalRing.residue_eq_zero_iff _).mpr hmem
-    have hdet : A.valuation (g : Matrix m m K).det = 1 := by
-      have hunit : IsUnit M.det := IsLocalRing.notMem_maximalIdeal.mp <| by
-        rw [← IsLocalRing.residue_eq_zero_iff, RingHom.map_det, hresM, Matrix.det_one]
-        exact one_ne_zero
-      rw [← hM_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ValuationSubring.algebraMap_apply]
-      exact A.valuation_unit hunit.unit
-    obtain ⟨k, hk⟩ := A.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one h1 hdet
-    refine Subgroup.mem_map.mpr ⟨k, (GeneralLinearGroup.mem_ker_map_iff _).mpr fun i j ↦ ?_, hk⟩
-    have hentry : ((k : Matrix m m A) i j : K) = (g : Matrix m m K) i j := by
-      simpa using congr_fun₂ (congrArg (fun x : GL m K ↦ (x : Matrix m m K)) hk) i j
-    rw [IsLocalRing.ker_residue]
-    refine (A.valuation_lt_one_iff _).mpr ?_
-    simpa [Matrix.sub_apply, Matrix.one_apply, hentry, apply_ite Subtype.val] using hlt i j
+        (IsLocalRing.residue_eq_zero_iff _).mpr (hmem i j)
+    have hunit : IsUnit M.det := IsLocalRing.notMem_maximalIdeal.mp <| by
+      rw [← IsLocalRing.residue_eq_zero_iff, RingHom.map_det, hresM, Matrix.det_one]
+      exact one_ne_zero
+    refine Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hunit,
+      (GeneralLinearGroup.mem_ker_map_iff _).mpr fun i j ↦ ?_, ?_⟩
+    · simpa [IsLocalRing.ker_residue] using hmem i j
+    · ext i j
+      simp [GeneralLinearGroup.map_apply, hM]
 
 end TauCeti
