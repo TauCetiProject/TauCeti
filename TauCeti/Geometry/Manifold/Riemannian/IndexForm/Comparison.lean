@@ -67,6 +67,26 @@ theorem IsJacobiFieldOn.indexForm_self_le_of_curvature_nonpos
   exact (h.indexForm_self_le_iff hW hs ha hb).2
     (indexForm_self_nonneg_of_curvature_nonpos hab hR)
 
+/-- The diagonal index integrand of a scalar multiple of a parallel field is the squared
+derivative of the scalar times the squared field norm, minus the scaled curvature term. -/
+theorem indexFormIntegrand_smul_parallel {φ : ℝ → ℝ} {t : ℝ}
+    (hφ : DifferentiableAt ℝ φ t)
+    (hP : MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (P r)) t)
+    (hparallel : alongCurve (leviCivitaConnection I M) γ P t = 0) :
+    indexFormIntegrand I γ (fun r ↦ φ r • P r) (fun r ↦ φ r • P r) t =
+      (deriv φ t) ^ 2 * ‖P t‖ ^ 2 - (φ t) ^ 2 * inner ℝ
+        ((leviCivitaConnection I M).curvatureTensor (γ t) (P t)
+          (curveVelocity I γ t) (curveVelocity I γ t)) (P t) := by
+  rw [indexFormIntegrand_def, alongCurve_smul _ γ P φ hφ
+    (differentiableAt_sectionCoord γ P hP
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
+    hparallel, smul_zero, add_zero]
+  simp only [map_smul, LinearMap.smul_apply, real_inner_smul_left,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs,
+    mul_pow, sq_abs]
+  ring
+
 /-- A lower curvature bound along a parallel field bounds the index of its scalar multiples.
 Differentiability and pointwise bounds are required only in the open interval. -/
 theorem indexForm_self_smul_le_integral_of_parallel {f f' : ℝ → ℝ} (hab : a ≤ b)
@@ -86,13 +106,8 @@ theorem indexForm_self_smul_le_integral_of_parallel {f f' : ℝ → ℝ} (hab : 
   rw [indexForm_def]
   apply intervalIntegral.integral_mono_on_of_le_Ioo hab hindex hmodel
   intro t ht
-  rw [indexFormIntegrand_def, alongCurve_smul _ γ P f (hf t ht).differentiableAt
-    (differentiableAt_sectionCoord γ P (hP t ht)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
-    (hf t ht).deriv, hparallel t ht, smul_zero, add_zero]
-  simp only [map_smul, LinearMap.smul_apply, real_inner_smul_left,
-    real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs,
-    mul_pow, sq_abs]
+  rw [indexFormIntegrand_smul_parallel (hf t ht).differentiableAt (hP t ht)
+    (hparallel t ht), (hf t ht).deriv]
   have hbound := mul_le_mul_of_nonneg_left (hR t ht) (sq_nonneg (f t))
   nlinarith
 

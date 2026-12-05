@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Plateau
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -1051,27 +1052,15 @@ theorem exists_contDiff_plateau {a b δ : ℝ} (hδ : 0 < δ) :
     ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ (∀ r, 0 ≤ ψ r) ∧ (∀ r, ψ r ≤ 1) ∧
       (∀ r ∉ Ioo a b, ψ r = 0) ∧ (∀ r ∈ Icc (a + δ) (b - δ), ψ r = 1) ∧
       b - a - 2 * δ ≤ ∫ r in a..b, ψ r := by
-  set ψ : ℝ → ℝ := fun r ↦
-    Real.smoothTransition ((r - a) / δ) * Real.smoothTransition ((b - r) / δ) with hψ
-  have hψc : ContDiff ℝ ∞ ψ :=
-    (Real.smoothTransition.contDiff.comp (by fun_prop)).mul
-      (Real.smoothTransition.contDiff.comp (by fun_prop))
-  have hψ0 (r : ℝ) (hr : r ∉ Ioo a b) : ψ r = 0 := by
-    rw [mem_Ioo, not_and_or, not_lt, not_lt] at hr
-    rcases hr with hr | hr
-    · have h : (r - a) / δ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hδ.le
-      simp only [hψ, Real.smoothTransition.zero_of_nonpos h, zero_mul]
-    · have h : (b - r) / δ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (by linarith) hδ.le
-      simp only [hψ, Real.smoothTransition.zero_of_nonpos h, mul_zero]
+  let ψ := Real.smoothTransition.plateau a b δ
+  have hψc : ContDiff ℝ ∞ ψ := Real.smoothTransition.contDiff_plateau
+  have hψ0 (r : ℝ) (hr : r ∉ Ioo a b) : ψ r = 0 :=
+    Real.smoothTransition.plateau_eq_zero hδ hr
   have hψnn (r : ℝ) : 0 ≤ ψ r :=
-    mul_nonneg (Real.smoothTransition.nonneg _) (Real.smoothTransition.nonneg _)
-  have hψ1 (r : ℝ) (hr : r ∈ Icc (a + δ) (b - δ)) : ψ r = 1 := by
-    have h₁ : 1 ≤ (r - a) / δ := (one_le_div hδ).2 (by linarith [hr.1])
-    have h₂ : 1 ≤ (b - r) / δ := (one_le_div hδ).2 (by linarith [hr.2])
-    simp only [hψ, Real.smoothTransition.one_of_one_le h₁, Real.smoothTransition.one_of_one_le h₂,
-      mul_one]
-  refine ⟨ψ, hψc, hψnn, fun r ↦ (mul_le_of_le_one_left (Real.smoothTransition.nonneg _)
-    (Real.smoothTransition.le_one _)).trans (Real.smoothTransition.le_one _), hψ0, hψ1, ?_⟩
+    (Real.smoothTransition.plateau_mem_Icc a b δ r).1
+  have hψ1 (r : ℝ) (hr : r ∈ Icc (a + δ) (b - δ)) : ψ r = 1 :=
+    Real.smoothTransition.plateau_eqOn_one hδ hr
+  refine ⟨ψ, hψc, hψnn, fun r ↦ (Real.smoothTransition.plateau_mem_Icc a b δ r).2, hψ0, hψ1, ?_⟩
   rcases le_or_gt (a + δ) (b - δ) with h | h
   · calc b - a - 2 * δ = ∫ _ in (a + δ)..(b - δ), (1 : ℝ) := by
           rw [intervalIntegral.integral_const, smul_eq_mul, mul_one]; ring

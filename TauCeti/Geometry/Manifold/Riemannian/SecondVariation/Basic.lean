@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
+public import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Variation
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.Basic
@@ -512,6 +513,40 @@ theorem indexForm_nonneg_of_isLocalMin_energy_of_curveVelocityLift_eq {a b : ℝ
 section ExponentialExtremum
 
 variable [I.Boundaryless] {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+
+/-- A curve attaining equality in the distance–energy bound locally minimizes energy
+under exponential variations with a field vanishing at both endpoints. -/
+theorem isLocalMin_energy_exponentialVariation_of_dist
+    {N : Type*} [MetricSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
+    [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : N ↦ TangentSpace I x)]
+    [IsRiemannianManifold I N] {γ : ℝ → N} {a b : ℝ}
+    (hab : a < b) {V : ∀ t, TangentSpace I (γ t)}
+    (hV : ContMDiff 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
+    (ha : V a = 0) (hb : V b = 0)
+    (hmin : 2 * (b - a) * energy I γ a b = dist (γ a) (γ b) ^ 2) :
+    IsLocalMin (fun s ↦ energy I (exponentialVariation I γ V s) a b) 0 := by
+  let F := exponentialVariation I γ V
+  have hF := isFixedEndpointVariation_exponentialVariation (I := I) γ V
+    (fun t _ ↦ (hV.contMDiffAt (x := t)).of_le (show (1 : ℕ∞ω) ≤ ∞ by simp)) ha hb
+  obtain ⟨U, V', hU, _, h0, hV', hsm⟩ :=
+    TauCeti.exists_isOpen_prod_contMDiffOn isCompact_uIcc (by simp) hF.contMDiffAt
+  filter_upwards [hU.mem_nhds h0, hF.eventually_apply_left, hF.eventually_apply_right] with
+      s hs hsa hsb
+  have hcurve : ContMDiffOn 𝓘(ℝ) I 1 (F s) (Icc a b) :=
+    hsm.comp (contDiff_prodMk_right s).contMDiff.contMDiffOn
+      (fun t ht ↦ ⟨hs, hV' (Icc_subset_uIcc ht)⟩)
+  let := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : N ↦ TangentSpace I x)
+  have hd := TauCeti.IsRiemannianManifold.dist_le_sqrt_two_mul_energy
+    hcurve hab.le (Subset.refl _)
+  dsimp only [F] at hd
+  rw [hsa, hsb, exponentialVariation_zero] at hd
+  have hnonneg := mul_nonneg (by positivity : 0 ≤ 2 * (b - a))
+    (energy_nonneg (I := I) (exponentialVariation I γ V s) hab.le)
+  have hsq := (Real.le_sqrt dist_nonneg hnonneg).mp hd
+  rw [exponentialVariation_zero]
+  exact le_of_mul_le_mul_left (hmin.trans_le hsq) (by positivity)
 
 /-- **Nonnegativity of the index form from local energy minimality along an exponential
 variation.** If `V` has a `C³` lift on `uIcc a b` and `s ↦ E(exp_(γ ·) (s • V ·))` has a local
