@@ -90,7 +90,16 @@ theorem partialMinusculeCosets_zero_right (R : Type*) [CommRing R] {K : Type*} [
     SetLike.mem_coe, and_iff_left_iff_imp]
   intro hg a b _
   obtain ⟨U, hU⟩ := inv_mem hg
-  exact ⟨U.val a b, by rw [← hU]; rfl⟩
+  exact ⟨U.val a b, by rw [← hU, GeneralLinearGroup.map_apply]⟩
+
+/-- An entry of `(x * y)⁻¹` lies in the range of `algebraMap R K` whenever every summand of the
+matrix product `y⁻¹ * x⁻¹` does. -/
+private theorem mul_inv_entry_mem_range {R : Type*} [CommRing R] {K : Type*} [Field K]
+    [Algebra R K] {n : ℕ} {x y : GL (Fin n) K} {a b : Fin n}
+    (h : ∀ c : Fin n, y⁻¹.val a c * x⁻¹.val c b ∈ Set.range (algebraMap R K)) :
+    (x * y)⁻¹.val a b ∈ Set.range (algebraMap R K) := by
+  rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply]
+  exact Subring.sum_mem (algebraMap R K).range fun c _ ↦ h c
 
 /-- `partialMinusculeCosets R π n m j` is invariant under right multiplication by `GL_n(R)`. -/
 theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : Type*} [Field K]
@@ -100,10 +109,10 @@ theorem mul_mem_partialMinusculeCosets_iff_right {R : Type*} [CommRing R] {K : T
       x ∈ partialMinusculeCosets R π n m j → x * y ∈ partialMinusculeCosets R π n m j := by
     rintro x y ⟨U, rfl⟩ ⟨hxD, hxcols⟩
     have hU : GeneralLinearGroup.map (algebraMap R K) U ∈ integralGL R K (Fin n) := ⟨U, rfl⟩
-    refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff_right hU).mpr hxD, fun i c hc ↦ ?_⟩
-    rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply, ← map_inv]
-    exact Subring.sum_mem (algebraMap R K).range fun k _ ↦
-      Subring.mul_mem _ ⟨U⁻¹.val i k, rfl⟩ (hxcols k c hc)
+    refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff_right hU).mpr hxD, fun i c hc ↦
+      mul_inv_entry_mem_range fun k ↦
+        Subring.mul_mem (algebraMap R K).range
+          ⟨U⁻¹.val i k, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩ (hxcols k c hc)⟩
   exact ⟨fun h ↦ by simpa using hstep (g * l) l⁻¹ (inv_mem hl) h, hstep g l hl⟩
 
 /-- For any element `x` of the minuscule double coset `GL_n(R) η_j GL_n(R)`, scaling `x⁻¹` by `ϖ`
@@ -117,21 +126,22 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag {R : Type*} [Com
   obtain ⟨u, hu, v, hv, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hxD
   obtain ⟨U, rfl⟩ := hu
   obtain ⟨V, rfl⟩ := hv
-  let D : Matrix (Fin n) (Fin n) R := diagonal fun i ↦ if (i : ℕ) < j then 1 else ϖ
-  refine ⟨V⁻¹.val * D * U⁻¹.val, ?_⟩
-  have hD' : (minusculeDiag π n j).val * D.map (algebraMap R K) =
+  refine ⟨V⁻¹.val * minusculeDiagLiftCompl ϖ n j * U⁻¹.val, ?_⟩
+  have hD' : (minusculeDiag π n j).val *
+      (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
       ϖ • (1 : Matrix (Fin n) (Fin n) K) := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab
-      by_cases ha : (a : ℕ) < j <;>
-        simp [D, minusculeDiag_def, ha, Algebra.smul_def, hπ]
-    · simp [D, minusculeDiag_def, hab]
-  have hD : D.map (algebraMap R K) = ϖ • (minusculeDiag π n j)⁻¹.val := by
+    rw [← map_minusculeDiagLift hπ, ← Matrix.map_mul,
+      minusculeDiagLift_mul_minusculeDiagLiftCompl,
+      Matrix.map_smul _ _ (fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def]),
+      Matrix.map_one _ (map_zero _) (map_one _)]
+  have hD : (minusculeDiagLiftCompl ϖ n j).map (algebraMap R K) =
+      ϖ • (minusculeDiag π n j)⁻¹.val := by
     simpa [Matrix.mul_assoc] using congrArg ((minusculeDiag π n j)⁻¹.val * ·) hD'
+  have hmap : ∀ W : GL (Fin n) R,
+      W.val.map (algebraMap R K) = (GeneralLinearGroup.map (algebraMap R K) W).val := fun W ↦ by
+    ext a b; simp [GeneralLinearGroup.map_apply]
   simp only [Matrix.map_mul, hD, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_assoc]
-  rfl
+    Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, hmap]
 
 section DiscreteValuationRing
 
@@ -183,10 +193,10 @@ theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : al
     have hu' : GeneralLinearGroup.map (algebraMap R K) u ∈ integralGL R K (Fin n) := ⟨u, rfl⟩
     refine ⟨(DoubleCoset.mul_mem_doubleCoset_iff hu').mpr hxD, fun a b hb ↦ ?_⟩
     obtain ⟨B, hB⟩ := exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag hπ hxD
-    rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply, ← map_inv]
-    refine Subring.sum_mem (algebraMap R K).range fun c _ ↦ ?_
+    refine mul_inv_entry_mem_range fun c ↦ ?_
     by_cases hc : (c : ℕ) < m
-    · exact Subring.mul_mem _ (hxcols a c hc) ⟨u⁻¹.val c b, rfl⟩
+    · exact Subring.mul_mem (algebraMap R K).range (hxcols a c hc)
+        ⟨u⁻¹.val c b, by rw [← map_inv, GeneralLinearGroup.map_apply]⟩
     · have hmem : u⁻¹.val c b ∈ maximalIdeal R :=
         (mem_parahoricSubgroup _ _).mp (inv_mem hu) c b
           (OrderDual.toDual_lt_toDual.mpr (by simp [hb, hc]))
@@ -195,7 +205,7 @@ theorem mul_mem_partialMinusculeCosets_iff_left (hϖ : Irreducible ϖ) (hπ : al
       refine ⟨B a c * r, ?_⟩
       have hBac : x⁻¹.val a c * algebraMap R K ϖ = algebraMap R K (B a c) := by
         rw [mul_comm, ← Algebra.smul_def]; exact (congrFun (congrFun hB a) c).symm
-      rw [map_mul, ← hBac, mul_assoc, ← map_mul, ← hr]; rfl
+      rw [map_mul, ← hBac, mul_assoc, ← map_mul, ← hr, ← map_inv, GeneralLinearGroup.map_apply]
   exact ⟨fun h ↦ by
     have h' := hstep (GeneralLinearGroup.map (algebraMap R K) k * g) k⁻¹ (inv_mem hk) h
     rwa [map_inv, inv_mul_cancel_left] at h', hstep g k hk⟩
