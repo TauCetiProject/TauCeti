@@ -19,7 +19,8 @@ Over a field `K` equipped with a valuation `v` (and in particular over any ultra
 field `K`), if `c⁴ - 64` is a unit (`v (c⁴ - 64) = 1`), then `c` is automatically integral and the
 quartic doubling forms `WeierstrassCurve.orderTwoFormDoubling c` raise the maximum valuation (or
 norm) of a pair to the fourth power (`WeierstrassCurve.max_valuation_orderTwoFormDoubling`,
-`WeierstrassCurve.norm_orderTwoFormDoubling`).
+`WeierstrassCurve.norm_orderTwoFormDoubling`), hence the `k`-th iterates raise it to the power
+`4 ^ k` (`WeierstrassCurve.norm_iterate_orderTwoFormDoubling`).
 
 ## Provenance
 
@@ -101,6 +102,15 @@ theorem norm_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K 
       using hdisc)) w
   simpa only [NormedField.valuation_apply, ← Prod.nnNorm_def, NNReal.coe_pow, coe_nnNorm]
     using congrArg NNReal.toReal h
+
+/-- Over an ultrametric normed field, if `‖c⁴ - 64‖ = 1`, then the `k`-th iterate of
+`orderTwoFormDoubling c` raises the maximum norm of a pair to the power `4 ^ k`. -/
+theorem norm_iterate_orderTwoFormDoubling {c : K} (hdisc : ‖c ^ 4 - 64‖ = 1) (w : K × K)
+    (k : ℕ) : ‖(orderTwoFormDoubling c)^[k] w‖ = ‖w‖ ^ 4 ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', norm_orderTwoFormDoubling hdisc, ih, ← pow_mul, ← pow_succ]
 
 end NormedField
 

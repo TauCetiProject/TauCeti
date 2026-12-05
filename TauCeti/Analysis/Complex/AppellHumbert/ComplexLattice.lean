@@ -366,6 +366,12 @@ variable (Λ) in
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by
   rw [sigmaSignData_def, semichar_appellHumbertData]
 
+/-- The semicharacter `ε` of the datum `(H, ε)` squares to `1`. -/
+theorem semichar_sigmaSignData_sq (l : Λ) : (sigmaSignData Λ).semichar l ^ 2 = 1 := by
+  ext
+  rw [semichar_sigmaSignData, Circle.coe_pow, coe_sigmaSign, Circle.coe_one]
+  split_ifs <;> norm_num
+
 variable (Λ) in
 /-- The form of the datum `(H, ε)` is `B (l, z) = (π / A) conj(l) z`. -/
 @[simp]

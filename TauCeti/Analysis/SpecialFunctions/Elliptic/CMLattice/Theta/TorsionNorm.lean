@@ -38,28 +38,6 @@ namespace PeriodPair.IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ} {K : Type*} [NormedField K]
 
-private theorem norm_twistedTranslate_add_of_mem {D : AppellHumbertData L.lattice} {f : ℂ → ℂ}
-    (hf : f ∈ D.thetaSpace) (hχ : ∀ l : L.lattice, D.semichar l ^ 2 = 1) (ι : ℂ →+* K)
-    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) (l : L.lattice) :
-    ‖ι (D.twistedTranslate (u + l) f 0)‖ = ‖ι (D.twistedTranslate u f 0)‖ := by
-  rw [AppellHumbertData.twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u l, Pi.smul_apply,
-    smul_eq_mul, map_mul, norm_mul]
-  obtain ⟨m, hm⟩ := D.exists_riemannForm_eq_intCast ⟨(n : ℂ) * u, hnu⟩ l
-  have hE : (n : ℝ) * D.riemannForm u l = m := by
-    have hmul : ((⟨(n : ℂ) * u, hnu⟩ : L.lattice) : ℂ) = (n : ℝ) • u := by
-      simp [Complex.real_smul]
-    rwa [hmul, map_smul, LinearMap.smul_apply, smul_eq_mul] at hm
-  have hpow : (exp (π * I * D.riemannForm u l) * D.semichar l) ^ (2 * n) = 1 := by
-    rw [mul_pow, ← exp_natCast_mul, pow_mul, ← Circle.coe_pow, hχ l, Circle.coe_one, one_pow,
-      mul_one]
-    have hE' : (n : ℂ) * (D.riemannForm u l : ℂ) = m := by exact_mod_cast hE
-    rw [show ((2 * n : ℕ) : ℂ) * (π * I * D.riemannForm u l) = m * (2 * π * I) by
-      push_cast; linear_combination 2 * π * I * hE', exp_int_mul_two_pi_mul_I]
-  have h1 : ‖ι (exp (π * I * D.riemannForm u l) * D.semichar l)‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg _) (mul_ne_zero two_ne_zero hn)).mp
-      (by rw [← norm_pow, ← map_pow, hpow, map_one, norm_one])
-  rw [h1, one_mul]
-
 private theorem norm_twistedTranslate_pair_add_of_mem (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) (l : L.lattice) :
     ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (u + l) (L.translatedTheta t) 0) ^ 2,
@@ -67,21 +45,20 @@ private theorem norm_twistedTranslate_pair_add_of_mem (h : L.IsNormalizedPointed
     ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2)‖ := by
   let D := ZLattice.sigmaSignData L.lattice
-  have hχσ : ∀ m : L.lattice, D.semichar m ^ 2 = 1 := fun m ↦ by
-    ext; simp only [D, ZLattice.semichar_sigmaSignData, Circle.coe_pow, ZLattice.coe_sigmaSign,
-      Circle.coe_one]; split_ifs <;> norm_num
+  have hnu' : n • u ∈ L.lattice := by rwa [nsmul_eq_mul]
   have hχθ : ∀ m : L.lattice,
       (D + AppellHumbertData.ofAddChar (D.riemannChar t)).semichar m ^ 2 = 1 := fun m ↦ by
-    rw [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply,
-      mul_pow, hχσ m, one_mul, sq, ← mul_apply, ← D.riemannChar_add, ← two_mul,
-      D.riemannChar_apply]
+    simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply,
+      mul_pow, D, ZLattice.semichar_sigmaSignData_sq, one_mul]
+    rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul, D.riemannChar_apply]
     exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h.two_mul_mem⟩ m
-  have hθ_eq := norm_twistedTranslate_add_of_mem (L.translatedTheta_mem_thetaSpace t) hχθ ι hn hnu l
+  have hθ_eq := AppellHumbertData.norm_map_twistedTranslate_add_of_mem_thetaSpace
+    (L.translatedTheta_mem_thetaSpace t) hχθ ι hn hnu' l 0
   rw [AppellHumbertData.twistedTranslate_eq_of_form_eq (D := D + _) (D' := D)
     (AppellHumbertData.form_add_ofAddChar _ _), AppellHumbertData.twistedTranslate_eq_of_form_eq
     (D := D + _) (D' := D) (AppellHumbertData.form_add_ofAddChar _ _)] at hθ_eq
-  have hσ_eq := norm_twistedTranslate_add_of_mem L.reducedSigma_mem_thetaSpace_sigmaSignData
-    hχσ ι hn hnu l
+  have hσ_eq := AppellHumbertData.norm_map_twistedTranslate_add_of_mem_thetaSpace
+    L.reducedSigma_mem_thetaSpace_sigmaSignData ZLattice.semichar_sigmaSignData_sq ι hn hnu' l 0
   simp only [Prod.norm_mk, norm_pow, D] at hθ_eq hσ_eq ⊢
   rw [hθ_eq, hσ_eq]
 
@@ -97,14 +74,11 @@ theorem norm_twistedTranslate_zero_sq_two_pow_mul (h : L.IsNormalizedPointed t a
         L.reducedSigma 0) ^ 2)‖ =
     ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate z (L.translatedTheta t) 0) ^ 2,
       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate z L.reducedSigma 0) ^ 2)‖ ^ 4 ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hstep := congrArg (Prod.map ι ι)
-      (h.orderTwoFormDoubling_twistedTranslate_zero_sq (2 ^ k * z))
-    rw [WeierstrassCurve.map_orderTwoFormDoubling] at hstep
-    simp only [Prod.map_apply, map_pow, ← mul_assoc, ← pow_succ'] at hstep
-    rw [← hstep, WeierstrassCurve.norm_orderTwoFormDoubling hdisc, ih, ← pow_mul, ← pow_succ]
+  have hiter := congrArg (Prod.map ι ι)
+    (h.iterate_orderTwoFormDoubling_twistedTranslate_zero_sq k z)
+  rw [WeierstrassCurve.map_iterate_orderTwoFormDoubling] at hiter
+  simp only [Prod.map_apply, map_pow] at hiter
+  rw [← hiter, WeierstrassCurve.norm_iterate_orderTwoFormDoubling hdisc]
 
 /-- At every torsion point `u` (`n * u ∈ Λ`, `n ≠ 0`), `max ‖ι (T_u σ 0)‖ ‖ι (T_u θ 0)‖ = 1`. -/
 theorem max_norm_twistedTranslate_zero_eq_one (h : L.IsNormalizedPointed t a₁)
@@ -119,7 +93,7 @@ theorem max_norm_twistedTranslate_zero_eq_one (h : L.IsNormalizedPointed t a₁)
   have hw_ne : w ≠ 0 := fun h0 ↦ h.notMem <| by
     have h1 := congrArg Prod.fst h0; have h2 := congrArg Prod.snd h0
     simp only [w, Prod.fst_zero, Prod.snd_zero, sq_eq_zero_iff, map_eq_zero,
-      AppellHumbertData.twistedTranslate_apply, zero_add, mul_eq_zero, exp_ne_zero, false_or,
+      AppellHumbertData.twistedTranslate_apply_eq_zero_iff, zero_add,
       L.translatedTheta_eq_zero_iff h.notMem, L.reducedSigma_eq_zero_iff] at h1 h2
     exact (add_mem_cancel_left h2).mp h1
   have hnorm_w : ‖w‖ = 1 := by
