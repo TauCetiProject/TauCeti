@@ -176,12 +176,7 @@ derivative the negative of that of the projection onto `ℝ ∙ u`. -/
 theorem hasFDerivAt_starProjection_orthogonal_span_singleton {v : E} (hv : v ≠ 0) :
     HasFDerivAt (fun u : E ↦ (ℝ ∙ u)ᗮ.starProjection)
       (-starProjectionSpanSingletonFDeriv v) v := by
-  have hF : (fun u : E ↦ (ℝ ∙ u)ᗮ.starProjection) =
-      fun u ↦ ContinuousLinearMap.id ℝ E - (ℝ ∙ u).starProjection := by
-    funext u
-    ext1 ξ
-    simp [Submodule.starProjection_orthogonal_val]
-  rw [hF]
+  rw [funext fun u : E ↦ Submodule.starProjection_orthogonal (ℝ ∙ u)]
   have h := (hasFDerivAt_const (ContinuousLinearMap.id ℝ E) v).sub
     (hasFDerivAt_starProjection_span_singleton hv)
   rwa [zero_sub] at h
