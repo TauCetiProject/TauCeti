@@ -58,34 +58,28 @@ degree `1`, then `H^1 = 0`. -/
 theorem isZero_abutment_one [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 1 ∈ I) :
     IsZero (H 1).X := by
   -- In `E_2^{-1,1} ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0}`, the object `E_2^{1,0}` vanishes,
-  -- so `H^1 ⟶ E_2^{0,1}` is a monomorphism, and it is zero since `d_2` is a monomorphism.
+  -- and `H^1 ⟶ E_2^{0,1}` is zero since `d_2` is a monomorphism.
   have hE' := isZero_page_two_X_of_ne_zero_of_ne_one hE
   have h' : 0 + 1 ∈ I := by simpa using h
   have hz : IsZero ((E.page 2 le_rfl).X (0 + 1, 0)) := hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Mono (V.twoRowsFromAbutment hE' h') :=
-    ((V.twoRows_exact hE' h').exact 1).mono_g (hz.eq_of_src _ _)
   have h0 : V.twoRowsFromAbutment hE' h' = 0 := by
     rw [← cancel_mono ((E.page 2 le_rfl).d (0, 1) (2, 0)), zero_comp]
     exact V.twoRowsFromAbutment_d hE' h' (2, 0)
-  rw [h0] at this
-  simpa using IsZero.of_mono_zero (H (0 + 1)).X ((E.page 2 le_rfl).X (0, 1))
+  simpa using ((V.twoRows_exact hE' h').exact 1).isZero_X₂ (hz.eq_of_src _ _) h0
 
 /-- **`H^2 = 0`.** If `d_2 : E_2^{0,1} ⟶ E_2^{2,0}` is an isomorphism and `E` converges in
 degree `2`, then `H^2 = 0`. -/
 theorem isZero_abutment_two [IsIso ((E.page 2 le_rfl).d (0, 1) (2, 0))] (h : 2 ∈ I) :
     IsZero (H 2).X := by
   -- In `E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2 ⟶ E_2^{1,1} ⟶ E_2^{3,0}`, the object `E_2^{1,1}` vanishes,
-  -- so `E_2^{2,0} ⟶ H^2` is an epimorphism, and it is zero since `d_2` is an epimorphism.
+  -- and `E_2^{2,0} ⟶ H^2` is zero since `d_2` is an epimorphism.
   have hE' := isZero_page_two_X_of_ne_zero_of_ne_one hE
   have h' : 1 + 1 ∈ I := by norm_num [h]
   have hz : IsZero ((E.page 2 le_rfl).X (1, 1)) := hE _ (by simp) (by simp) (by simp) (by simp)
-  have : Epi (V.twoRowsToAbutment hE' h') :=
-    ((V.twoRows_exact hE' h').exact 1).epi_f (hz.eq_of_tgt _ _)
   have h0 : V.twoRowsToAbutment hE' h' = 0 := by
     rw [← cancel_epi ((E.page 2 le_rfl).d (0, 1) (2, 0)), comp_zero]
     exact V.d_twoRowsToAbutment hE' h' (0, 1)
-  rw [h0] at this
-  simpa using IsZero.of_epi_zero ((E.page 2 le_rfl).X (1 + 1, 0)) (H (1 + 1)).X
+  simpa using ((V.twoRows_exact hE' h').exact 1).isZero_X₂ h0 (hz.eq_of_tgt _ _)
 
 /-- **`H^0 ≅ E_2^{0,0}`.** If `E` converges in degree `0`, then the edge map `E_2^{0,0} ⟶ H^0`
 is an isomorphism. -/
