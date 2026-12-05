@@ -113,6 +113,17 @@ theorem pullback_map (f : V ⟶ T) (e : a ≅ b) (l : Lift J a) :
   change _ = 𝟙 _ ≫ _
   simp [pullback, map]
 
+/-- Restricting a transported lift and transporting it again agrees with restricting first and
+then transporting twice, as soon as the two composite isomorphisms agree. -/
+theorem map_pullback_map {d d' : (actionQuotient G X J).obj (.mk (op V))} (f : V ⟶ T)
+    (e₁ : a ≅ b) (e₂ : ((actionQuotient G X J).map f.op.toLoc).toFunctor.obj b ≅ d)
+    (e₃ : ((actionQuotient G X J).map f.op.toLoc).toFunctor.obj a ≅ d') (e₄ : d' ≅ d)
+    (h : ((actionQuotient G X J).map f.op.toLoc).toFunctor.map e₁.hom ≫ e₂.hom = e₃.hom ≫ e₄.hom)
+    (l : Lift J a) :
+    (pullback f (l.map e₁)).map e₂ = ((pullback f l).map e₃).map e₄ := by
+  rw [pullback_map, map_map, map_map]
+  exact map_congr (Iso.ext h) _
+
 /-- Restriction of lifts along an identity is transport along the unit isomorphism of
 `[X/G]`. -/
 theorem pullback_id (l : Lift J a) :

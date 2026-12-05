@@ -158,9 +158,7 @@ theorem liftPresheaf_map_liftMap {a b : (actionQuotient G X J).obj (.mk (op T))}
         ((liftPresheaf J a).map f l) := by
   refine (liftPresheaf_map_apply J b f _).trans ?_
   rw [liftPresheaf_map_apply]
-  refine (congrArg (Lift.map _) (Lift.pullback_map _ _ _)).trans ?_
-  rw [Lift.map_map, Lift.map_map]
-  refine Lift.map_congr (Iso.ext ?_) _
+  refine Lift.map_pullback_map _ _ _ _ _ ?_ l
   exact (Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' U.unop.hom.op.toLoc
     f.unop.left.op.toLoc U'.unop.hom.op.toLoc
       (congrArg (fun k ↦ k.op.toLoc) (Over.w f.unop)))).inv.naturality e.hom

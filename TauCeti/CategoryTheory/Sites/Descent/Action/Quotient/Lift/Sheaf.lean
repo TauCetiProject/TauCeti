@@ -154,13 +154,11 @@ private theorem map_pullback_map_mapComp' (a : (actionQuotient G X J).obj (.mk (
           ((Cat.Hom.toNatIso ((actionQuotient G X J).mapComp' U.hom.op.toLoc (h ≫ g).op.toLoc
             ((h ≫ g) ≫ U.hom).op.toLoc)).app a) := by
   rw [liftPresheaf_map_apply]
-  refine (congrArg (Lift.map _) (Lift.pullback_map h _ L)).trans ?_
-  rw [Lift.map_map, Lift.map_map]
-  refine Lift.map_congr (Iso.ext ?_) _
+  refine Lift.map_pullback_map h _ _ _ _ ?_ L
   have key := (actionQuotient G X J).mapComp'_hom_app_comp_map_mapComp'_hom_app U.hom.op.toLoc
     g.op.toLoc h.op.toLoc (g ≫ U.hom).op.toLoc (h ≫ g).op.toLoc ((h ≫ g) ≫ U.hom).op.toLoc rfl
     rfl (congrArg (fun k ↦ k.op.toLoc) (Category.assoc h g U.hom).symm) rfl a
-  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom]
+  rw [Iso.symm_hom, Iso.symm_hom]
   exact (Iso.comp_inv_eq _).2 ((Iso.eq_inv_comp _).2 key |>.trans (Category.assoc _ _ _).symm)
 
 variable [J.Subcanonical]
