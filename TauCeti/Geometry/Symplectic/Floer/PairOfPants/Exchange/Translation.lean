@@ -92,18 +92,6 @@ private theorem exchangeMap_neg_mem {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) : exchangeMap (-c) z ∈ thricePuncturedSphereReal :=
   (exchangeMap_mem_thricePuncturedSphereReal_iff (by rwa [abs_neg]) z).2 hz
 
-/-- Beyond a positive height of an input end, points lie in the disc `|z| < 3`. -/
-private theorem norm_lt_three_of_pos_fst_positiveEndCoord {q : Puncture} (hq : q ≠ inf)
-    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : ‖Complex.equivRealProdCLM.symm z‖ < 3 := by
-  have h : ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ < 1 / 2 := by
-    refine not_le.1 fun h ↦ (not_le.2 hz) ?_
-    have h' := re_endCoord_nonpos_of_le_norm_sub_endCenter hq h
-    rw [fst_positiveEndCoord]
-    obtain rfl | rfl : q = zero ∨ q = one := by cases q <;> simp_all
-    · rwa [endSign_zero, one_mul]
-    · rwa [endSign_one, one_mul]
-  linarith [norm_le_insert' (Complex.equivRealProdCLM.symm z) q.endCenter, norm_endCenter_le_one q]
-
 /-- Beyond the height `1` of the output end, translates by at most `1` lie off the disc
 `|z| ≤ 8`. -/
 private theorem eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf {c : ℝ} (hc : |c| ≤ 1)
@@ -123,8 +111,9 @@ private theorem eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf {c : ℝ} (
 
 /-- Far out on an input end the map `Φ_c` is the identity near the point. -/
 private theorem exchangeMap_eventuallyEq_id_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ}
-    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c =ᶠ[𝓝 z] id :=
-  exchangeMap_eventuallyEq_id (norm_lt_three_of_pos_fst_positiveEndCoord hq hz)
+    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c =ᶠ[𝓝 z] id := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
+  exact exchangeMap_eventuallyEq_id (by linarith [norm_lt_three_halves_of_re_endCoord_pos hq hz])
 
 /-- Far out on the output end, recentred at `c` with `|c| ≤ 1`, the map `Φ_{-c}` is the
 translation by `-c` near the point. -/
