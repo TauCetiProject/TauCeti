@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Freeness of a monoid algebra under a coefficient extension
@@ -53,6 +55,18 @@ theorem coeff_smul_single_one (a : MonoidAlgebra k G) (c : K) (g : G) :
   rw [RingHom.toModule_smul, MonoidAlgebra.coeff_mul_single_one,
     MonoidAlgebra.coeff_mapRingHom, Algebra.smul_def]
 
+/-- The coefficient at `g` of a finset sum of scalar multiples of elements
+`single 1 (b j)` under the coefficient-extension module structure is the sum
+of the coefficients of the scalars at `g`, acting on the `b j` in `K`. -/
+theorem coeff_sum_smul_single_one (s : Finset ι) (f : ι → MonoidAlgebra k G)
+    (b : ι → K) (g : G) :
+    letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+    ((∑ j ∈ s, f j • MonoidAlgebra.single 1 (b j) : MonoidAlgebra K G).coeff g)
+      = ∑ j ∈ s, (f j).coeff g • b j := by
+  let := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+  simp [MonoidAlgebra.coeff_sum, Finset.sum_apply',
+    MonoidAlgebra.coeff_smul_single_one]
+
 end MonoidAlgebra
 
 namespace Module.Basis
@@ -69,19 +83,9 @@ private theorem linearIndependent_single_one (b : Module.Basis ι k K) :
   rw [linearIndependent_iff'ₛ]
   intro s f g hg i hi
   have hcoeff : ∀ g₀ : G, ∑ j ∈ s, (f j).coeff g₀ • b j
-      = ∑ j ∈ s, (g j).coeff g₀ • b j := by
-    intro g₀
-    calc ∑ j ∈ s, (f j).coeff g₀ • b j
-        = ∑ j ∈ s, ((f j • MonoidAlgebra.single 1 (b j)).coeff g₀) :=
-          Finset.sum_congr rfl fun j _ ↦
-            (MonoidAlgebra.coeff_smul_single_one (f j) (b j) g₀).symm
-      _ = ((∑ j ∈ s, f j • MonoidAlgebra.single 1 (b j)).coeff g₀) := by
-          simp [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-      _ = ((∑ j ∈ s, g j • MonoidAlgebra.single 1 (b j)).coeff g₀) := by
-          rw [hg]
-      _ = ∑ j ∈ s, (g j).coeff g₀ • b j := by
-          simp [MonoidAlgebra.coeff_sum, Finset.sum_apply',
-            MonoidAlgebra.coeff_smul_single_one]
+      = ∑ j ∈ s, (g j).coeff g₀ • b j := fun g₀ ↦
+    by simpa [← MonoidAlgebra.coeff_sum_smul_single_one] using
+      congrArg (·.coeff g₀) hg
   have hzero : ∀ g₀ : G, (f i).coeff g₀ = (g i).coeff g₀ := fun g₀ ↦
     (linearIndependent_iff'ₛ.mp b.linearIndependent) s
       (fun j ↦ (f j).coeff g₀) (fun j ↦ (g j).coeff g₀) (hcoeff g₀) i hi
@@ -169,30 +173,48 @@ theorem mapRingHomMonoidAlgebra_repr_apply (b : Module.Basis ι k K)
   have hx := b.mapRingHomMonoidAlgebra.linearCombination_repr x
   have hcoeff := congrArg (fun y : MonoidAlgebra K G ↦ y.coeff g) hx
   rw [Finsupp.linearCombination_apply, Finsupp.sum] at hcoeff
-  have hsum : x.coeff g
-      = ∑ j ∈ (b.mapRingHomMonoidAlgebra.repr x).support,
-        ((b.mapRingHomMonoidAlgebra.repr x) j).coeff g • b j := by
-    rw [← hcoeff]
-    simp [MonoidAlgebra.coeff_sum, Finset.sum_apply',
-      MonoidAlgebra.coeff_smul_single_one]
-  rw [hsum, ← Module.Basis.coord_apply, map_sum, Finset.sum_apply',
-    Module.Basis.coord_apply]
-  by_cases hi : i ∈ (b.mapRingHomMonoidAlgebra.repr x).support
-  · rw [Finset.sum_eq_single_of_mem i hi]
-    · simp [map_smul, Module.Basis.repr_self]
-    · intro j _ hji
-      simp [map_smul, Module.Basis.repr_self, hji]
-  · have hz : (b.mapRingHomMonoidAlgebra.repr x) i = 0 :=
-      Finsupp.notMem_support_iff.mp hi
-    rw [Finset.sum_eq_zero]
-    · simp only [hz, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-    · intro j hj
-      have hji : j ≠ i := fun h => hi (h ▸ hj)
-      simp [map_smul, Module.Basis.repr_self, hji]
+  simp only [Module.Basis.mapRingHomMonoidAlgebra_apply] at hcoeff
+  rw [MonoidAlgebra.coeff_sum_smul_single_one] at hcoeff
+  have hsum : x.coeff g = Finsupp.linearCombination k b
+      ((Finsupp.mapRange.linearMap ((Finsupp.lapply g).comp
+        (MonoidAlgebra.coeffLinearEquiv k).toLinearMap))
+        (b.mapRingHomMonoidAlgebra.repr x)) := by
+    rw [Finsupp.linearCombination_apply, Finsupp.mapRange.linearMap_apply,
+      Finsupp.sum_mapRange_index (fun j ↦ zero_smul k (b j))]
+    exact hcoeff.symm
+  rw [hsum, b.repr_linearCombination, Finsupp.mapRange.linearMap_apply,
+    Finsupp.mapRange_apply, LinearMap.comp_apply, Finsupp.lapply_apply]
+  simp [MonoidAlgebra.coeffLinearEquiv_apply]
 
 end Module.Basis
 
 namespace TauCeti.MonoidAlgebra
+
+/-- The coefficient-extension linear combination of the coefficientwise
+image of a finitely supported function under `single g` is `single g` of the
+`k`-linear combination of the original function. -/
+private theorem linearCombination_mapRange_lsingle (w : K →₀ k) (g : G) :
+    letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+    Finsupp.linearCombination (MonoidAlgebra k G)
+        (fun c : K ↦ MonoidAlgebra.single 1 c)
+        (w.mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp))
+      = MonoidAlgebra.single g (Finsupp.linearCombination k id w) := by
+  let := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+  induction w using Finsupp.induction_linear with
+  | zero => simp
+  | add w₁ w₂ h₁ h₂ =>
+    have hadd : (w₁ + w₂).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g)
+          (by simp) = w₁.mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g)
+          (by simp) + w₂.mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g)
+          (by simp) := by
+      rw [← Finsupp.mapRange.linearMap_apply, ← Finsupp.mapRange.linearMap_apply,
+        ← Finsupp.mapRange.linearMap_apply, map_add]
+    rw [hadd, map_add, h₁, h₂, ← MonoidAlgebra.single_add, ← map_add]
+  | single i t =>
+    simp [Finsupp.mapRange_single, Finsupp.linearCombination_single,
+      RingHom.toModule_smul, MonoidAlgebra.mapRingHom_single,
+      MonoidAlgebra.single_mul_single, Algebra.smul_def,
+      MonoidAlgebra.lsingle_apply]
 
 /-- **Freeness of a monoid algebra under a coefficient extension.** If `K` is
 free over `k`, then `K[G]` is free over `k[G]` for the module structure
@@ -204,15 +226,59 @@ theorem moduleFree_mapRingHom_monoidAlgebra [Module.Free k K] :
   Module.Free.of_basis (Module.Free.chooseBasis k K).mapRingHomMonoidAlgebra
 
 /-- **Projectivity of a monoid algebra under a coefficient extension.** If
-`K` is free over `k`, then `K[G]` is projective over `k[G]` for the module
-structure induced by the coefficient-extension map
+`K` is projective over `k`, then `K[G]` is projective over `k[G]` for the
+module structure induced by the coefficient-extension map
 `MonoidAlgebra.mapRingHom G (algebraMap k K)`. -/
-theorem moduleProjective_mapRingHom_monoidAlgebra [Module.Free k K] :
+theorem moduleProjective_mapRingHom_monoidAlgebra [Module.Projective k K] :
     letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
     Module.Projective (MonoidAlgebra k G) (MonoidAlgebra K G) :=
   letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
-  letI := moduleFree_mapRingHom_monoidAlgebra (k := k) (K := K) (G := G)
-  Module.Projective.of_free
+  by
+  obtain ⟨s, hs⟩ := Module.Projective.out (R := k) (P := K)
+  let ℓ : G → k →ₗ[k] MonoidAlgebra k G :=
+    fun g ↦ MonoidAlgebra.lsingle (R := k) (S := k) g
+  let i₀ : MonoidAlgebra K G →ₗ[k] (K →₀ MonoidAlgebra k G) :=
+    ((Finsupp.lsum k) fun g ↦ (Finsupp.mapRange.linearMap (ℓ g)).comp s).comp
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
+  have hi₀ : ∀ (g : G) (c : K), i₀ (MonoidAlgebra.single g c)
+      = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := by
+    intro g c
+    simp [i₀, ℓ, Finsupp.mapRange.linearMap_apply, MonoidAlgebra.coeff_single]
+  let i : MonoidAlgebra K G →ₗ[MonoidAlgebra k G] (K →₀ MonoidAlgebra k G) :=
+    { toFun := fun x ↦ i₀ x, map_add' := fun x y ↦ map_add i₀ x y,
+      map_smul' := by
+        intro a x
+        induction a using MonoidAlgebra.induction_linear with
+        | zero => simp
+        | add a₁ a₂ ha₁ ha₂ => simp [add_smul, map_add, ha₁, ha₂]
+        | single g₁ a₁ =>
+          induction x using MonoidAlgebra.induction_linear with
+          | zero => simp
+          | add x₁ x₂ hx₁ hx₂ => simp [map_add, smul_add, hx₁, hx₂]
+          | single g₂ c =>
+            have hsmul : (MonoidAlgebra.single g₁ a₁ : MonoidAlgebra k G) •
+                (MonoidAlgebra.single g₂ c : MonoidAlgebra K G)
+                = MonoidAlgebra.single (g₁ * g₂) (algebraMap k K a₁ * c) := by
+              rw [RingHom.toModule_smul]; simp [MonoidAlgebra.single_mul_single]
+            have hsc : s (algebraMap k K a₁ * c) = a₁ • s c := by
+              rw [← Algebra.smul_def]; exact map_smul s a₁ c
+            rw [hsmul, hi₀, hi₀, hsc]
+            ext c'
+            simp [Finsupp.mapRange_apply, Finsupp.smul_apply, smul_eq_mul,
+              MonoidAlgebra.single_mul_single, MonoidAlgebra.lsingle_apply] }
+  refine Module.Projective.of_split i
+    (Finsupp.linearCombination (MonoidAlgebra k G)
+      (fun c : K ↦ MonoidAlgebra.single 1 c)) ?_
+  rw [LinearMap.ext_iff]
+  intro x
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp [i]
+  | add x y hx hy => simp [map_add, hx, hy]
+  | single g c =>
+    have hii : i (MonoidAlgebra.single g c)
+        = (s c).mapRange (MonoidAlgebra.lsingle (R := k) (S := k) g) (by simp) := hi₀ g c
+    rw [LinearMap.comp_apply, hii, linearCombination_mapRange_lsingle, hs c,
+      LinearMap.id_apply]
 
 end TauCeti.MonoidAlgebra
 
