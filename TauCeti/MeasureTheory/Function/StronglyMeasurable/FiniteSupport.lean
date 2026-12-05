@@ -220,8 +220,10 @@ theorem finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top [Countable ι]
     rintro _ ⟨i, rfl⟩
     rw [Measure.restrict_apply (hA i)]
     by_cases hi : μ (cell ⁻¹' {i}) = ∞
-    · rw [show cell ⁻¹' {i} ∩ T = ∅ from eq_empty_of_forall_notMem fun x ⟨hxi, hxT⟩ ↦
-        hxT ((mem_singleton_iff.1 hxi).symm ▸ hi)]
+    · -- An infinite fibre is disjoint from `T`, so its trace on `T` is empty.
+      have hiT : cell ⁻¹' {i} ∩ T = ∅ := eq_empty_of_forall_notMem fun x ⟨hxi, hxT⟩ ↦
+        hxT ((mem_singleton_iff.1 hxi).symm ▸ hi)
+      rw [hiT]
       simp
     · exact (measure_mono inter_subset_left).trans_lt
         ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))

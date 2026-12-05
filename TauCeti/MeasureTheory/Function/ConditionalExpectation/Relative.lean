@@ -469,9 +469,9 @@ theorem ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f 
     (hf : Integrable f μ) : g =ᵐ[μ] μ[f | m] :=
   h.ae_eq hf.isRelativeCondExp_condExp hf.sigmaIntegrable
 
-/-- On an `m`-measurable set `s` on which `f` is integrable, the restriction of a relative
-conditional expectation of `f` to `s` is Mathlib's conditional expectation of the restriction of
-`f` to `s`. -/
+/-- For a σ-algebra `m` on which the trimmed measure is σ-finite and an `m`-measurable set `s` on
+which `f` is integrable, the restriction of a relative conditional expectation of `f` to `s` agrees
+almost everywhere with Mathlib's conditional expectation of the restriction of `f` to `s`. -/
 theorem indicator_ae_eq_condExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f g)
     {s : Set α} (hs : MeasurableSet[m] s) (hfs : IntegrableOn f s μ) :
     s.indicator g =ᵐ[μ] μ[s.indicator f | m] :=
