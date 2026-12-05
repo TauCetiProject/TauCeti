@@ -134,27 +134,25 @@ theorem cdf_gaussianReal_sub_norm_le_integral_comp_add_right {g : E → ℝ}
     exact absurd ht (not_le.2 (cdf_gaussianReal_pos 0 one_ne_zero t))
   rcases eq_or_ne δ 0 with rfl | hδ
   · simpa using ht
-  -- Compare `g` with the extremal half-space indicator `h` in the direction `u` of `δ`, through
-  -- the Cameron–Martin density `r` of the translate and its value `c` on the boundary of `H`.
+  -- Compare `g` with the half-space indicator `h` via the Cameron–Martin density `r`.
   set s := ‖δ‖
   set u : E := s⁻¹ • δ
   have hzδ : ∀ z, ⟪z, δ⟫ = s * ⟪z, u⟫ := fun z => by
     rw [real_inner_smul_right, ← mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hδ), one_mul]
   set H := {x : E | ⟪x, u⟫ ≤ t}
-  have hH : MeasurableSet H := measurableSet_le (by fun_prop) measurable_const
   set h : E → ℝ := H.indicator 1
   set r : E → ℝ := fun z => exp (⟪z, δ⟫ - s ^ 2 / 2)
   set c : ℝ := exp (s * t - s ^ 2 / 2)
-  have hg1 : ∀ᵐ z ∂stdGaussian E, ‖g z‖ ≤ 1 := by
-    filter_upwards [h0, h1] with z hz0 hz1
-    rwa [Real.norm_eq_abs, abs_of_nonneg hz0]
-  have hh1 : ∀ z, ‖h z‖ ≤ 1 := fun z => norm_indicator_le_norm_self _ z |>.trans_eq (by simp)
+  have hg1 : ∀ᵐ z ∂stdGaussian E, ‖g z‖ ≤ 1 :=
+    (h0.and h1).mono fun z hz => abs_le.2 ⟨by linarith [hz.1], hz.2⟩
   have hgi : Integrable g (stdGaussian E) := .of_bound hg 1 hg1
-  have hhi : Integrable h (stdGaussian E) := (integrable_const (1 : ℝ)).indicator hH
+  have hhi : Integrable h (stdGaussian E) :=
+    (integrable_const (1 : ℝ)).indicator (measurableSet_le (by fun_prop) measurable_const)
   have hr := integrable_exp_inner_sub_stdGaussian δ
   have hrg : Integrable (fun z => r z * g z) (stdGaussian E) := hr.mul_bdd hg hg1
   have hrh : Integrable (fun z => r z * h z) (stdGaussian E) :=
-    hr.mul_bdd hhi.aestronglyMeasurable (.of_forall hh1)
+    hr.mul_bdd (c := 1) hhi.aestronglyMeasurable
+      (.of_forall fun z => (norm_indicator_le_norm_self _ z).trans_eq (by simp))
   -- Pointwise, `(g - h) (r - c) ≥ 0` since `r` is monotone in the coordinate `⟪z, u⟫`.
   have hpt : ∀ᵐ z ∂stdGaussian E, c * (g z - h z) ≤ r z * g z - r z * h z := by
     filter_upwards [h0, h1] with z hz0 hz1
@@ -167,13 +165,10 @@ theorem cdf_gaussianReal_sub_norm_le_integral_comp_add_right {g : E → ℝ}
   -- The weighted means are the translated means, by the Cameron–Martin formula.
   have hgδ : ∫ z, g (z + δ) ∂stdGaussian E = ∫ z, r z * g z ∂stdGaussian E :=
     integral_comp_add_right_stdGaussian g δ
-  have hhδ : ∫ z, r z * h z ∂stdGaussian E = cdf (gaussianReal 0 1) (t - s) :=
-    (integral_comp_add_right_stdGaussian h δ).symm.trans
-      (integral_indicator_setOf_inner_le_and_comp_add_right hδ t).2
-  have hmean : ∫ z, h z ∂stdGaussian E = cdf (gaussianReal 0 1) t :=
-    (integral_indicator_setOf_inner_le_and_comp_add_right hδ t).1
+  obtain ⟨hmean, hhδ⟩ := integral_indicator_setOf_inner_le_and_comp_add_right hδ t
   calc cdf (gaussianReal 0 1) (t - s)
-      = ∫ z, r z * h z ∂stdGaussian E := hhδ.symm
+      = ∫ z, r z * h z ∂stdGaussian E :=
+        hhδ.symm.trans (integral_comp_add_right_stdGaussian h δ)
     _ ≤ ∫ z, r z * h z ∂stdGaussian E +
           c * (∫ z, g z ∂stdGaussian E - ∫ z, h z ∂stdGaussian E) :=
         le_add_of_nonneg_right (mul_nonneg (exp_nonneg _) (sub_nonneg.2 (hmean ▸ ht)))
@@ -203,9 +198,8 @@ theorem integral_comp_add_right_le_cdf_gaussianReal_add_norm {g : E → ℝ}
     rw [integral_undef fun hi => hgδ hi.1]
     exact cdf_nonneg _ _
   -- Otherwise apply the lower form to the complementary function `1 - g` at `-t`.
-  have hg1 : ∀ᵐ z ∂stdGaussian E, ‖g z‖ ≤ 1 := by
-    filter_upwards [h0, h1] with z hz0 hz1
-    rwa [Real.norm_eq_abs, abs_of_nonneg hz0]
+  have hg1 : ∀ᵐ z ∂stdGaussian E, ‖g z‖ ≤ 1 :=
+    (h0.and h1).mono fun z hz => abs_le.2 ⟨by linarith [hz.1], hz.2⟩
   have hcompl : ∀ k : E → ℝ, AEStronglyMeasurable k (stdGaussian E) →
       (∀ᵐ z ∂stdGaussian E, ‖k z‖ ≤ 1) →
       ∫ z, (1 - k z) ∂stdGaussian E = 1 - ∫ z, k z ∂stdGaussian E := fun k hk hk1 => by
