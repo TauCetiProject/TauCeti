@@ -48,10 +48,8 @@ namespace Nat
 `C(2n, n)² (2n + 1)² π ≤ 4 (n + 1) 16 ^ n`. -/
 theorem centralBinom_sq_mul_sq_mul_pi_le (n : ℕ) :
     (n.centralBinom : ℝ) ^ 2 * (2 * n + 1) ^ 2 * π ≤ 4 * (n + 1) * 16 ^ n := by
-  have hfac : (n.centralBinom : ℝ) * n ! * n ! = (2 * n)! := by
-    have h := choose_mul_factorial_mul_factorial (le_mul_of_one_le_left n.zero_le one_le_two)
-    rw [show 2 * n - n = n by omega, ← centralBinom_eq_two_mul_choose] at h
-    exact_mod_cast h
+  have hfac : (n.centralBinom : ℝ) * n ! * n ! = (2 * n)! :=
+    mod_cast centralBinom_mul_factorial_mul_factorial n
   have hW := Wallis.le_W n
   rw [Wallis.W_eq_factorial_ratio, ← hfac, pow_mul, show (2 : ℝ) ^ 4 = 16 by norm_num] at hW
   have hn : (0 : ℝ) < n ! := mod_cast n.factorial_pos
@@ -79,11 +77,8 @@ theorem choose_middle_mul_sqrt_pi_mul_div_two_le_two_pow (n : ℕ) :
   obtain ⟨m, rfl | rfl⟩ := n.even_or_odd'
   · have h := centralBinom_mul_sqrt_pi_mul_le_four_pow m
     rw [centralBinom_eq_two_mul_choose] at h
-    rw [show 2 * m / 2 = m by omega, pow_mul]
-    push_cast
-    convert h using 3
-    · ring
-    · norm_num
+    rwa [show 2 * m / 2 = m by omega, show π * ((2 * m : ℕ) : ℝ) / 2 = π * m by push_cast; ring,
+      pow_mul, show (2 : ℝ) ^ 2 = 4 by norm_num]
   · have h := centralBinom_mul_sqrt_pi_mul_le_four_pow (m + 1)
     rw [show (2 * m + 1) / 2 = m by omega]
     have hs : √(π * ↑(2 * m + 1) / 2) ≤ √(π * ↑(m + 1)) := by
@@ -93,10 +88,10 @@ theorem choose_middle_mul_sqrt_pi_mul_div_two_le_two_pow (n : ℕ) :
     calc ((2 * m + 1).choose m : ℝ) * √(π * ↑(2 * m + 1) / 2)
         ≤ ((2 * m + 1).choose m : ℝ) * √(π * ↑(m + 1)) := by gcongr
       _ ≤ 2 ^ (2 * m + 1) := by
-        rw [centralBinom_succ_eq_two_mul_choose, pow_succ] at h
-        push_cast at h ⊢
-        rw [pow_succ, pow_mul]
-        norm_num
+        have h4 : (4 : ℝ) ^ (m + 1) = 2 * 2 ^ (2 * m + 1) := by
+          rw [pow_succ, pow_succ, pow_mul]
+          ring
+        rw [centralBinom_succ_eq_two_mul_choose, cast_mul, cast_two, h4] at h
         linarith
 
 end Nat

@@ -81,16 +81,22 @@ theorem four_pow_le_two_mul_sqrt_mul_centralBinom {n : ℕ} (hn : n ≠ 0) :
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
   exact h.trans_eq (by norm_num)
 
+/-- The central binomial coefficient times `n! n!` is `(2n)!`. -/
+theorem centralBinom_mul_factorial_mul_factorial (n : ℕ) :
+    n.centralBinom * n ! * n ! = (2 * n)! := by
+  have h := choose_mul_factorial_mul_factorial (le_mul_of_one_le_left n.zero_le one_le_two)
+  rwa [show 2 * n - n = n by omega, ← centralBinom_eq_two_mul_choose] at h
+
 /-- The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` satisfies `2 ^ n n! ≤ 2 n (2n - 1)‼`
 for `n ≠ 0`. -/
 theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n ≠ 0) :
     2 ^ n * n ! ≤ 2 * n * (2 * n - 1)‼ := by
   obtain ⟨k, rfl⟩ := exists_eq_add_one_of_ne_zero hn
-  have hc := choose_mul_factorial_mul_factorial (Nat.le_mul_of_pos_left (k + 1) two_pos)
   have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
     rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
       show 2 * k + 1 + 1 = 2 * (k + 1) by ring, doubleFactorial_two_mul]
-  rw [show 2 * (k + 1) - (k + 1) = k + 1 by omega, ← centralBinom_eq_two_mul_choose, hfac] at hc
+  have hc := centralBinom_mul_factorial_mul_factorial (k + 1)
+  rw [hfac] at hc
   have h4 := four_pow_le_two_mul_self_mul_centralBinom (k + 1) (succ_pos k)
   rw [show 4 ^ (k + 1) = 2 ^ (k + 1) * 2 ^ (k + 1) by rw [← mul_pow]; norm_num] at h4
   rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
