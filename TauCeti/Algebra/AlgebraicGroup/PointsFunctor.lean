@@ -190,8 +190,8 @@ their images under an injective algebra homomorphism. -/
 lemma whiskerRight_pointsFunctor_app_injective {C : Type*} [Category C]
     {F G : C ⥤ CommAlgCat.{w} R} {α : F ⟶ G} {X : C} (hα : Function.Injective (α.app X).hom) :
     Function.Injective ((Functor.whiskerRight α (pointsFunctor (H := H))).app X) := by
-  rw [← GrpCat.Hom.hom, whiskerRight_pointsFunctor_app_hom]
-  exact AlgHom.mapValue_injective hα
+  -- The coercion of a `GrpCat` morphism is the coercion of its underlying monoid homomorphism.
+  exact (whiskerRight_pointsFunctor_app_hom (H := H) α X ▸ AlgHom.mapValue_injective hα :)
 
 /-- The group-valued functor of a family of point subgroups stable under change of value
 algebra: every value-algebra morphism `φ : A ⟶ B` maps `S A` into `S B`, and the functor acts on

@@ -137,7 +137,7 @@ lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((positiveLoopToLoop k H).app R) :=
-  AlgHom.mapValue_injective (CommAlgCat.ofPowerSeries_app_injective k R)
+  whiskerRight_pointsFunctor_app_injective (CommAlgCat.ofPowerSeries_app_injective k R)
 
 end LoopGroups
 

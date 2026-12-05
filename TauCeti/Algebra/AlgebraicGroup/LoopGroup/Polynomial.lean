@@ -257,12 +257,12 @@ noncomputable def positivePolynomialLoopEvalZero :
 
 /-- Evaluation at `t = 0` on `G(R[t])` is `TauCeti.Cocharacter.evalZeroPoint`. -/
 lemma positivePolynomialLoopEvalZero_app_hom (R : CommAlgCat.{w} k) :
-    ((positivePolynomialLoopEvalZero k H).app R).hom = Cocharacter.evalZeroPoint R :=
-  -- Composing with the left unitor does not change the component.
-  (whiskerRight_pointsFunctor_app_hom (CommAlgCat.polynomialEvalZero k) R).trans <| by
-    rw [CommAlgCat.polynomialEvalZero_app_hom]
-    exact MonoidHom.ext fun g ↦
-      (AlgHom.mapValue_apply _ g).trans (Cocharacter.evalZeroPoint_apply _ g).symm
+    ((positivePolynomialLoopEvalZero k H).app R).hom = Cocharacter.evalZeroPoint R := by
+  rw [positivePolynomialLoopEvalZero, NatTrans.comp_app, Functor.leftUnitor_hom_app]
+  -- The unitor component is `𝟙 (pointsFunctor.obj R)`; unfold `𝟭 _ ⋙ pointsFunctor` to match it.
+  dsimp only [Functor.comp_obj, Functor.id_obj]
+  rw [Category.comp_id, whiskerRight_pointsFunctor_app_hom, CommAlgCat.polynomialEvalZero_app_hom,
+    Cocharacter.evalZeroPoint_def]
 
 /-- The **constant loops** `G(R) → G(R[t])`, natural in `R`. -/
 noncomputable def constantPositivePolynomialLoop :
@@ -272,12 +272,12 @@ noncomputable def constantPositivePolynomialLoop :
 
 /-- The constant loops `G(R) → G(R[t])` are `TauCeti.Cocharacter.constPolyPoint`. -/
 lemma constantPositivePolynomialLoop_app_hom (R : CommAlgCat.{w} k) :
-    ((constantPositivePolynomialLoop k H).app R).hom = Cocharacter.constPolyPoint R :=
-  -- Composing with the left unitor does not change the component.
-  (whiskerRight_pointsFunctor_app_hom (CommAlgCat.polynomialC k) R).trans <| by
-    rw [CommAlgCat.polynomialC_app_hom]
-    exact MonoidHom.ext fun g ↦
-      (AlgHom.mapValue_apply _ g).trans (Cocharacter.constPolyPoint_apply _ g).symm
+    ((constantPositivePolynomialLoop k H).app R).hom = Cocharacter.constPolyPoint R := by
+  rw [constantPositivePolynomialLoop, NatTrans.comp_app, Functor.leftUnitor_inv_app]
+  -- The unitor component is `𝟙 (pointsFunctor.obj R)`; unfold `𝟭 _ ⋙ pointsFunctor` to match it.
+  dsimp only [Functor.comp_obj, Functor.id_obj]
+  rw [Category.id_comp, whiskerRight_pointsFunctor_app_hom, CommAlgCat.polynomialC_app_hom,
+    Cocharacter.constPolyPoint_def]
 
 /-- Evaluation at `t = 0` retracts the constant loops: `G(R)` is a natural retract of
 `G(R[t])`. -/
