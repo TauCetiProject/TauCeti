@@ -19,8 +19,10 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # Ordered products of abstract simplicial complexes
 
-The ordered product of two simplicial complexes is the standard staircase triangulation of their
-product. Its vertices are pairs of vertices. A finite set of pairs is a face when both coordinate
+For linearly ordered vertex types, the ordered product of two simplicial complexes is the
+standard staircase triangulation of their product. The underlying chain-face construction and its
+coordinate projections only require coordinate relations, with decidable equality on the vertex
+types. Its vertices are pairs of vertices. A finite set of pairs is a face when both coordinate
 projections are faces and the pairs form a chain for the coordinatewise order. The chain condition
 is essential: without it, the four vertices of a square would span a tetrahedron rather than two
 triangles.
@@ -63,13 +65,15 @@ variable {α β γ δ : Type*}
 
 section OrderedProd
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 
 /-- The ordered product of two pre-abstract simplicial complexes.
 
 A finite set of pairs is a face exactly when its two coordinate images are faces of the factors
-and it is a chain for the coordinatewise order on the product. The linear orders are data in the
-construction: changing them can change the triangulation, though not its intended PL type. -/
+and it is a chain for the coordinatewise relation on the product. The coordinate relations are
+data in the construction. For linear orders this is the staircase triangulation; changing those
+orders can change the triangulation, though not its intended PL type. No product realization
+claim is made for general coordinate relations. -/
 public def orderedProd (K : PreAbstractSimplicialComplex α)
     (L : PreAbstractSimplicialComplex β) : PreAbstractSimplicialComplex (α × β) where
   faces := {σ | σ.image Prod.fst ∈ K ∧ σ.image Prod.snd ∈ L ∧
@@ -154,7 +158,7 @@ namespace SimplicialMap
 
 section Projections
 
-variable [LinearOrder α] [LinearOrder β]
+variable [LE α] [LE β] [DecidableEq α] [DecidableEq β]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- The first coordinate projection from an ordered product is simplicial. -/
@@ -277,7 +281,8 @@ end ProdMkRight
 
 section OrderedProdMap
 
-variable [LinearOrder α] [LinearOrder β] [LinearOrder γ] [LinearOrder δ]
+variable [Preorder α] [Preorder β] [Preorder γ] [Preorder δ]
+  [DecidableEq α] [DecidableEq β] [DecidableEq γ] [DecidableEq δ]
 variable {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
 
 /-- Monotone simplicial maps induce a simplicial map between ordered products. Monotonicity is
