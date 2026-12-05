@@ -94,6 +94,11 @@ theorem innerCovariantDerivative_self_nonneg (σ : Π x : M, V x) (x : M) :
     0 ≤ cov.innerCovariantDerivative σ σ x :=
   (cov σ x).hilbertSchmidtInner_self_nonneg
 
+/-- The Hilbert–Schmidt norm `√⟪∇σ, ∇σ⟫`, as a real number, squares back to `⟪∇σ, ∇σ⟫`. -/
+theorem norm_sqrt_innerCovariantDerivative_self_sq (σ : Π x : M, V x) (x : M) :
+    ‖√(cov.innerCovariantDerivative σ σ x)‖ ^ 2 = cov.innerCovariantDerivative σ σ x := by
+  rw [Real.norm_eq_abs, sq_abs, Real.sq_sqrt (cov.innerCovariantDerivative_self_nonneg σ x)]
+
 /-- `⟪∇σ, ∇σ⟫` vanishes at `x` exactly when the covariant derivative of `σ` vanishes at `x`. -/
 @[simp]
 theorem innerCovariantDerivative_self_eq_zero_iff (σ : Π x : M, V x) (x : M) :

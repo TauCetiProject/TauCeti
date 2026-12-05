@@ -409,20 +409,16 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero {C
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
   · simp [integral_of_isEmpty]
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
-  -- The squared Hilbert–Schmidt norm of `∇'φ`, as the square of a real-valued function.
-  have hsq (y : M) : ‖√(cov'.innerCovariantDerivative (fun z ↦ P z (σ z))
-      (fun z ↦ P z (σ z)) y)‖ ^ 2 =
-      cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y := by
-    rw [Real.norm_eq_abs, sq_abs, Real.sq_sqrt (cov'.innerCovariantDerivative_self_nonneg _ y)]
   obtain ⟨hC0, -, hβ₂, -, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
     hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have h := integral_norm_sq_add_mul_integral_norm_sq_le_of_laplaceBeltrami
     (Dα := fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y))
     (Dβ := fun y ↦ cov' (fun z ↦ σ z - P z (σ z)) y) hr hCr
     ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).continuous hβ₂
-    (by simpa only [hsq] using (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous)
+    (by simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using
+      (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous)
     fun y ↦ ?_
-  · simpa only [hsq] using h
+  · simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using h
   -- The projected Weitzenböck inequality for `β`, with `|∇'φ|` bounded by its
   -- Hilbert–Schmidt norm.
   obtain ⟨-, -, -, -, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
@@ -457,18 +453,15 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
     hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x).1
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   set cov' := cov.addOneForm (smulRightOneForm θ J)
-  have hsq (y : M) : ‖√(cov'.innerCovariantDerivative (fun z ↦ P z (σ z))
-      (fun z ↦ P z (σ z)) y)‖ ^ 2 =
-      cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y := by
-    rw [Real.norm_eq_abs, sq_abs, Real.sq_sqrt (cov'.innerCovariantDerivative_self_nonneg _ y)]
   have h := sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le
     (α := fun y ↦ P y (σ y)) (β := fun y ↦ σ y - P y (σ y))
     (Dα := fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y))
     (Dβ := fun y ↦ cov' (fun z ↦ σ z - P z (σ z)) y) hr hC0 <| by
-      simpa only [hsq] using integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero
-        o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ
-        hPκ hP₁ hP₂ hR hη hD hC hr hCr
-  simp only [hsq] at h
+      simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using
+        integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ
+          hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+          hC hr hCr
+  simp only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] at h
   refine h.trans ?_
   gcongr
   -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere.
