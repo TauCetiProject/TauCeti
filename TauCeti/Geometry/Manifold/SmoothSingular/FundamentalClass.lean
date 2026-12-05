@@ -321,16 +321,10 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
   have key := closedFormHomologyPeriod_mul_integralTopForm_comm o c η₀ η
   rw [hη₀, hper] at key
   have hdd : (d : ℝ) * d = 1 := by rcases hd with h | h <;> simp [d, h]
-  calc closedFormHomologyPeriod η c * integralTopForm sphereOrientation₂ sphereAreaForm.val.val
-      = d * (closedFormHomologyPeriod η c *
-          (d * integralTopForm sphereOrientation₂ sphereAreaForm.val.val)) := by
-        linear_combination (closedFormHomologyPeriod η c *
-          integralTopForm sphereOrientation₂ sphereAreaForm.val.val) * hdd.symm
-    _ = closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass *
-          integralTopForm o η.val := by
-        rw [key]
-        linear_combination (closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass *
-          integralTopForm o η.val) * hdd
+  linear_combination (d : ℝ) * key +
+    (closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass * integralTopForm o η.val -
+      closedFormHomologyPeriod η c *
+        integralTopForm sphereOrientation₂ sphereAreaForm.val.val) * hdd
 
 /-- If the period of the area form `ω` of `S²` on `[S²]` is `ε ∫_{S²} ω`, then for every compact
 connected boundaryless surface `C` charted in a plane, every orientation `o` of `C` and every closed
@@ -391,12 +385,13 @@ theorem exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integr
     ((sphereOrientation₂.toHomologicalOrientation (n := 1)
       finrank_euclideanSpace_fin).isFundamentalClass_intFundamentalClass finrank_euclideanSpace_fin)
   refine ⟨ε, hε, fun hE o η ↦
-    closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o η, ?_⟩
+    closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o η,
+    fun hE o ↦ ?_⟩
   -- The image `u_*[C]_o` is the period of the pullback `u^* β` on `[C]_o`. The class `[C]_o`
   -- lives in the homology of `singularHomologyFunctor` in degree `1 + 1`, which is by definition
   -- the homology of the singular chains in degree `2` where `closedFormHomologyPeriod_mpullback`
   -- is stated; the placeholders below are filled by unification up to this definitional equality.
-  intro E C W' H' X _ _ _ _ _ _ _ _ _ _ _ _ _ J _ _ _ _ _ hE o u hu β
+  intro u hu β
   refine (closedFormHomologyPeriod_mpullback hu β _).symm.trans
     ((closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm (hS _) hE o _).trans ?_)
   rw [closedForms.coe_mpullback, SmoothForm.coe_mpullback]
