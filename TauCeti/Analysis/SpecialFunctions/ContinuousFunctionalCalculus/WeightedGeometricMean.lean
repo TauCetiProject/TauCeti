@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Ope
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # Congruence, exchange, and inversion for the weighted geometric mean
@@ -59,13 +60,6 @@ private theorem cfc_unitary_mul_mul_star [ContinuousMap.UniqueHom ℝ A] (u : un
   · have hea : ¬ IsSelfAdjoint (e a) := fun h => ha (by simpa using h.map e.symm)
     rw [cfc_apply_of_not_predicate _ ha, cfc_apply_of_not_predicate _ hea, map_zero]
 
-omit [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [IsSemitopologicalRing A] [T2Space A] in
-private theorem isStrictlyPositive_star_left_conjugate_iff {a x : A} (hx : IsUnit x) :
-    IsStrictlyPositive (star x * a * x) ↔ IsStrictlyPositive a := by
-  simp only [IsStrictlyPositive.iff_of_unital, hx.star_left_conjugate_nonneg_iff,
-    hx.mul_right_iff, hx.star.mul_left_iff]
-
 /-- For a nonnegative second argument the weighted mean is the congruence by `sqrt a` of a
 real power. -/
 theorem wgm_eq_sqrt_mul_rpow_mul_sqrt (t : ℝ) {a b : A} (hb : 0 ≤ b) :
@@ -75,17 +69,11 @@ theorem wgm_eq_sqrt_mul_rpow_mul_sqrt (t : ℝ) {a b : A} (hb : 0 ≤ b) :
     simpa only [hs.star_eq] using star_left_conjugate_nonneg hb (sqrt a)⁻¹ʳ
   rw [wgm_def, opMean_eq_sqrt_mul_mul, rpow_eq_cfc_real hc]
 
-open scoped NNReal in
-omit [IsSemitopologicalRing A] [T2Space A] in
-private theorem wgm_of_not_isUnit [SeparatelyContinuousMul A]
-    {a : A} (ha : ¬ IsUnit a) (hp : 0 ≤ a)
+private theorem wgm_of_not_isUnit {a : A} (ha : ¬ IsUnit a) (hp : 0 ≤ a)
     (b : A) (t : ℝ) : wgm t a b = (0 : ℝ) ^ t • a := by
   have hzero : conjSqrt (0 : A) b = 0 := by
     simp only [conjSqrt_apply, sqrt_zero, zero_mul]
-  rw [wgm_def, opMean_def, inverse_non_unit _ ha, hzero, cfc_apply_zero,
-    conjSqrt_apply, ← Algebra.commutes, ← Algebra.smul_def, Algebra.smul_mul_assoc,
-    sqrt_eq_nnrpow, ← nnrpow_add (by norm_num) (by norm_num),
-    show (1 / 2 : ℝ≥0) + 1 / 2 = 1 by norm_num, nnrpow_one _ hp]
+  rw [wgm_def, opMean_def, inverse_non_unit _ ha, hzero, cfc_apply_zero, conjSqrt_algebraMap hp]
 
 private theorem exists_unitary_mul_sqrt_conjugate {a x : A} (hx : IsUnit x)
     (ha : IsStrictlyPositive a) :
@@ -110,7 +98,7 @@ theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
   set T := sqrt (star x * a * x)
   by_cases ha : IsStrictlyPositive a
   · have hS : IsUnit S := ha.sqrt.isUnit
-    have hc := (isStrictlyPositive_star_left_conjugate_iff (a := a) hx).2 ha
+    have hc := hx.isStrictlyPositive_star_left_conjugate_iff.2 ha
     have hT : IsUnit T := hc.sqrt.isUnit
     have hSs : star S = S := (sqrt_nonneg _).isSelfAdjoint.star_eq
     have hTs : star T = T := (sqrt_nonneg _).isSelfAdjoint.star_eq
@@ -141,7 +129,7 @@ theorem wgm_star_left_conjugate (t : ℝ) {x : A} (hx : IsUnit x) (a b : A) :
         by simp only [mul_assoc]
       _ = _ := by simp only [hpolar, hpolarStar, mul_assoc]
   · have hc : ¬ IsStrictlyPositive (star x * a * x) :=
-      mt (isStrictlyPositive_star_left_conjugate_iff hx).1 ha
+      mt hx.isStrictlyPositive_star_left_conjugate_iff.1 ha
     by_cases ha₀ : 0 ≤ a
     · have hc₀ := star_left_conjugate_nonneg ha₀ x
       rw [wgm_of_not_isUnit (fun h => hc ⟨hc₀, h⟩) hc₀ _ _,
@@ -160,7 +148,7 @@ theorem wgm_exchange (t : ℝ) {a b : A} (ha : IsStrictlyPositive a)
     rw [hs, ← sqrt_mul_sqrt_self a ha.nonneg, ← mul_assoc S,
       inverse_mul_cancel _ ha.sqrt.isUnit, one_mul, mul_inverse_cancel _ ha.sqrt.isUnit]
   let c := star S * b * S
-  have hc : IsStrictlyPositive c := (isStrictlyPositive_star_left_conjugate_iff hS).2 hb
+  have hc : IsStrictlyPositive c := hS.isStrictlyPositive_star_left_conjugate_iff.2 hb
   have hmodel : wgm t 1 c = wgm (1 - t) c 1 := by
     rw [one_wgm, ← rpow_eq_cfc_real hc.nonneg,
       wgm_eq_sqrt_mul_rpow_mul_sqrt _ zero_le_one, mul_one, sqrt_eq_rpow,
@@ -185,7 +173,7 @@ theorem wgm_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
     · have hbp : IsStrictlyPositive b := ⟨hb, hbu⟩
       have hS := ha.sqrt.isUnit
       have hC : IsStrictlyPositive ((sqrt a)⁻¹ʳ * b * (sqrt a)⁻¹ʳ) := by
-        have := (isStrictlyPositive_star_left_conjugate_iff (a := b) hS.ringInverse).2 hbp
+        have := hS.ringInverse.isStrictlyPositive_star_left_conjugate_iff.2 hbp
         simpa only [ha.sqrt.ringInverse.isSelfAdjoint.star_eq] using this
       set S := sqrt a
       set c := S⁻¹ʳ * b * S⁻¹ʳ
