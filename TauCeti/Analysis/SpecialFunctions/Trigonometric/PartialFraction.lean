@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanhSeries
 
 /-!
@@ -226,16 +227,12 @@ theorem hasDerivAt_cotTerm (n : ℕ) {z : ℂ} (hsub : z - (n + 1) ≠ 0)
 private theorem pi_mul_cot_sub_inv_hasDerivAt {z : ℂ} (hz : z ∈ integerComplement) :
     HasDerivAt (fun w : ℂ ↦ π * cot (π * w) - 1 / w)
       (-π ^ 2 / sin (π * z) ^ 2 + 1 / z ^ 2) z := by
-  have hsin := (hasDerivAt_sin (π * z)).comp z ((hasDerivAt_id z).const_mul (π : ℂ))
-  have hcos := (hasDerivAt_cos (π * z)).comp z ((hasDerivAt_id z).const_mul (π : ℂ))
-  have hcot := (hcos.fun_div hsin (sin_pi_mul_ne_zero hz)).const_mul (π : ℂ)
-  have hinv := (hasDerivAt_id z).inv (integerComplement.ne_zero hz)
+  have hcot := ((Complex.hasDerivAt_cot (sin_pi_mul_ne_zero hz)).comp z
+    ((hasDerivAt_id' z).const_mul (π : ℂ))).const_mul (π : ℂ)
+  have hinv := hasDerivAt_inv (integerComplement.ne_zero hz)
   convert hcot.sub hinv using 1
-  · funext w
-    simp only [cot_eq_cos_div_sin, one_div, Pi.sub_apply, Pi.inv_apply, id_eq, Function.comp_apply]
-  · simp only [Function.comp_apply, id_eq, mul_one]
-    field_simp [sin_pi_mul_ne_zero hz, integerComplement.ne_zero hz]
-    linear_combination (π : ℂ) ^ 2 * z ^ 2 * (sin_sq_add_cos_sq (π * z))
+  · simp only [one_div, Pi.sub_def, Function.comp_def]
+  · ring
 
 /-- The series of squared reciprocals with poles at the integers converges locally uniformly
 on `ℂ`, using the totalized values at the poles. -/
