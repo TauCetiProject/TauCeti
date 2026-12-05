@@ -126,7 +126,7 @@ theorem isHomogeneous_finsuppKernelMap {d₁ : S₁ → ℤ} {d₀ : S₀ → �
   by_cases hp : d₁ p = a
   · by_cases hpq : m p q = 0
     · rw [hpq, mul_zero]
-    · exact (hq (show d₀ q = a + c by rw [hmd p q hpq, hp])).elim
+    · exact (hq ((hmd p q hpq).trans (congrArg (· + c) hp))).elim
   · rw [hx p hp, zero_mul]
 
 end FinsuppKernelMap

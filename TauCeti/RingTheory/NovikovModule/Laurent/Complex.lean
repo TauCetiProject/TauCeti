@@ -132,6 +132,8 @@ variable {R : Type u} [Ring R] {S₁ S₀ : Type v}
   {hδ₁d : ∀ p q, δ₁ p q ≠ 0 → d₁ q = d₁ p + 1} {hδδ₁ : ∀ p q, kernelComp δ₁ δ₁ p q = 0}
   {d₀ : S₀ → ℤ} {δ₀ : S₀ → S₀ → R} {hδ₀ : ∀ p, (support (δ₀ p)).Finite}
   {hδ₀d : ∀ p q, δ₀ p q ≠ 0 → d₀ q = d₀ p + 1} {hδδ₀ : ∀ p q, kernelComp δ₀ δ₀ p q = 0}
+  {S₂ : Type v} {d₂ : S₂ → ℤ} {δ₂ : S₂ → S₂ → R} {hδ₂ : ∀ p, (support (δ₂ p)).Finite}
+  {hδ₂d : ∀ p q, δ₂ p q ≠ 0 → d₂ q = d₂ p + 1} {hδδ₂ : ∀ p q, kernelComp δ₂ δ₂ p q = 0}
 
 /-- The chain map of a kernel `Φ` with finite rows which preserves degrees and commutes with the
 differentials as composite kernels, `δ₁ Φ = Φ δ₀`: in each degree it is the map of `Φ`
@@ -193,14 +195,14 @@ theorem finsuppKernelComplexXEquiv_finsuppKernelComplexHomotopy_hom {Φ Ψ : S�
 /-- Composition of the chain maps of kernels is the chain map of the composite kernel. -/
 theorem finsuppKernelComplexHom_comp {Φ : S₁ → S₀ → R} {hΦ : ∀ p, (support (Φ p)).Finite}
     {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p}
-    {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q} {Ψ : S₀ → S₁ → R}
-    {hΨ : ∀ p, (support (Ψ p)).Finite} {hΨd : ∀ p q, Ψ p q ≠ 0 → d₁ q = d₀ p}
-    {hΨδ : ∀ p q, kernelComp δ₀ Ψ p q = kernelComp Ψ δ₁ p q}
-    (hΦΨd : ∀ p q, kernelComp Φ Ψ p q ≠ 0 → d₁ q = d₁ p)
-    (hΦΨδ : ∀ p q, kernelComp δ₁ (kernelComp Φ Ψ) p q = kernelComp (kernelComp Φ Ψ) δ₁ p q) :
+    {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q} {Ψ : S₀ → S₂ → R}
+    {hΨ : ∀ p, (support (Ψ p)).Finite} {hΨd : ∀ p q, Ψ p q ≠ 0 → d₂ q = d₀ p}
+    {hΨδ : ∀ p q, kernelComp δ₀ Ψ p q = kernelComp Ψ δ₂ p q}
+    (hΦΨd : ∀ p q, kernelComp Φ Ψ p q ≠ 0 → d₂ q = d₁ p)
+    (hΦΨδ : ∀ p q, kernelComp δ₁ (kernelComp Φ Ψ) p q = kernelComp (kernelComp Φ Ψ) δ₂ p q) :
     finsuppKernelComplexHom (hδ₁ := hδ₁) (hδ₁d := hδ₁d) (hδδ₁ := hδδ₁) (hδ₀ := hδ₀)
         (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ hΦ hΦd hΦδ ≫
-      finsuppKernelComplexHom (hδ₀ := hδ₁) (hδ₀d := hδ₁d) (hδδ₀ := hδδ₁) Ψ hΨ hΨd hΨδ =
+      finsuppKernelComplexHom (hδ₀ := hδ₂) (hδ₀d := hδ₂d) (hδδ₀ := hδδ₂) Ψ hΨ hΨd hΨδ =
       finsuppKernelComplexHom (kernelComp Φ Ψ) (fun _ ↦ finite_support_kernelComp (hΦ _) hΨ)
         hΦΨd hΦΨδ :=
   gradedCochainComplex_hom_ext fun n x ↦ by
