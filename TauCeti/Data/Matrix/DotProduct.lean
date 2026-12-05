@@ -41,8 +41,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   integer dot product.
 * `Matrix.intCast_dotProduct_mulVec`: the form of the cast of an integer matrix, at the casts of
   integer vectors, is the cast of the integer value of the form.
-* `Matrix.dotProduct_mul_row_eq_one`: transports a unit row dot-product witness along a linear
-  change of coordinates `f = M *ᵥ g`.
+* `Matrix.row_mul_dotProduct`: the dot product of row `j` of `B * M` with `g` equals the dot
+  product of row `j` of `B` with `M *ᵥ g`.
 * `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -74,15 +74,12 @@ end RingHom
 
 namespace Matrix
 
-/-- Transport of a unit-dot-product witness along a linear change of coordinates `f = M *ᵥ g`: if
-row `j` of `B` has dot product `1` with `f`, then row `j` of `B * M` has dot product `1` with
-`g`. -/
-theorem dotProduct_mul_row_eq_one {m n p R : Type*} [Fintype n] [Fintype p] [Semiring R]
-    (B : Matrix m n R) (M : Matrix n p R) {f : n → R} {g : p → R} (hM : f = M *ᵥ g)
-    (j : m) (h : B j ⬝ᵥ f = 1) :
-    (B * M) j ⬝ᵥ g = 1 := by
-  have h' : ((B * M) *ᵥ g) j = (B *ᵥ f) j := by rw [← mulVec_mulVec, hM]
-  exact h'.trans h
+/-- Taking the dot product of row `j` of a matrix product `B * M` with a vector `g` is the same
+as taking the dot product of row `j` of `B` with `M *ᵥ g`. -/
+theorem row_mul_dotProduct {m n p R : Type*} [Fintype n] [Fintype p] [NonUnitalSemiring R]
+    (B : Matrix m n R) (M : Matrix n p R) (j : m) (g : p → R) :
+    (B * M) j ⬝ᵥ g = B j ⬝ᵥ (M *ᵥ g) :=
+  (congrFun (mulVec_mulVec g B M) j).symm
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
 
 /-!
 # Signs of tuples
@@ -16,8 +17,8 @@ Given an ordering `e : κ ≃ ι` of a finite type `κ`, the sign `e.tupleSign R
 
 For `ι = Fin (n + 1)`, the signs of the tuples obtained by deleting one entry of a tuple of length
 `n + 2` have vanishing alternating sum: the signs of tuples form a Čech cocycle. This is an
-instance of `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero`, about matrices with
-`n + 2` rows and `n + 1` columns every row of which sums to `1`.
+instance of `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`,
+about matrices with `n + 2` rows and `n + 1` columns every row of which sums to `1`.
 
 ## Main results
 
@@ -65,8 +66,8 @@ elements of `κ` one at a time gives tuples whose signs relative to an ordering
 theorem sum_neg_one_pow_mul_tupleSign_comp_succAbove {n : ℕ} (e : κ ≃ Fin (n + 1))
     (k : Fin (n + 2) → κ) :
     ∑ p : Fin (n + 2), (-1 : R) ^ (p : ℕ) * e.tupleSign R (k ∘ p.succAbove) = 0 :=
-  Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero
-    ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) R).submatrix (e ∘ k) id) fun j ↦ by
-      simp [Matrix.one_apply]
+  Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one
+    ((1 : Matrix (Fin (n + 1)) (Fin (n + 1)) R).submatrix (e ∘ k) id) 1 fun j ↦ by
+      simp [dotProduct_one, Matrix.one_apply]
 
 end Equiv

@@ -17,8 +17,7 @@ Bordering a `(d + 1) × d` matrix `B` on the left by a zero column gives the van
 `∑ j, (-1) ^ j * (B j ⬝ᵥ f) * (B.submatrix j.succAbove id).det = 0`. In particular, whenever all
 `d + 1` rows of `B` have dot product `1` with `f` (such as Jouanolou witnesses for a unimodular
 tuple `f`), the alternating sum of the `d × d` maximal minors of `B` vanishes, giving the cocycle
-condition for Grothendieck symbols. Transposing yields the dual column dot-product identities, and
-right-multiplication by a `d × d` matrix `M` scales each maximal minor by `M.det`.
+condition for Grothendieck symbols. Transposing yields the dual column dot-product identities.
 
 ## Main results
 
@@ -26,15 +25,14 @@ right-multiplication by a `d × d` matrix `M` scales each maximal minor by `M.de
   cofactor-minor identity along column `i`.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one`: unit
   dot-product form along column `i`.
-* `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id`: vanishing of
+* `Matrix.sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero`: vanishing of
   the dot-product-weighted alternating sum of `d × d` maximal minors of a `(d + 1) × d` matrix.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_one`:
   vanishing of the alternating sum of maximal minors when every row has dot product `1` with `f`.
 * `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove`,
-  `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove`,
+  `Matrix.sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove_eq_zero`,
   `Matrix.sum_neg_one_pow_mul_det_submatrix_id_succAbove_eq_zero_of_vecMul_eq_one`:
   column-dual identities via transposition.
-* `Matrix.det_submatrix_succAbove_id_mul`: scaling of maximal minors under right multiplication.
 
 ## Provenance
 
@@ -81,7 +79,7 @@ theorem sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one
 /-- **Maximal-minor cocycle identity.** For any `(d + 1) × d` matrix `B` and vector `f : Fin d → R`,
 the alternating sum of the `d × d` maximal minors of `B` weighted by the row dot products
 `B j ⬝ᵥ f` vanishes. -/
-theorem sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id
+theorem sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero
     (B : Matrix (Fin (d + 1)) (Fin d) R) (f : Fin d → R) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (B j ⬝ᵥ f) *
         (B.submatrix j.succAbove id).det = 0 := by
@@ -101,7 +99,7 @@ theorem sum_neg_one_pow_mul_det_submatrix_succAbove_id_eq_zero_of_dotProduct_eq_
     (h : ∀ j : Fin (d + 1), B j ⬝ᵥ f = 1) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (B.submatrix j.succAbove id).det = 0 := by
   simpa only [h, mul_one] using
-    sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id B f
+    sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero B f
 
 /-- Column-dual weighted cofactor-minor identity: summing the `(i, j)`-cofactors of `A` weighted
 by `(f ᵥ* A) j` yields `f i * A.det`. -/
@@ -123,11 +121,11 @@ theorem sum_neg_one_pow_mul_vecMul_mul_det_submatrix_succAbove
 /-- Column-dual maximal-minor cocycle identity: for any `d × (d + 1)` matrix `B` and vector
 `f : Fin d → R`, the alternating sum of the `d × d` maximal minors of `B` weighted by `(f ᵥ* B) j`
 vanishes. -/
-theorem sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove
+theorem sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove_eq_zero
     (B : Matrix (Fin d) (Fin (d + 1)) R) (f : Fin d → R) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (f ᵥ* B) j *
         (B.submatrix id j.succAbove).det = 0 := by
-  rw [← sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id Bᵀ f]
+  rw [← sum_neg_one_pow_mul_dotProduct_mul_det_submatrix_succAbove_id_eq_zero Bᵀ f]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hsub : (Bᵀ.submatrix j.succAbove id).det = (B.submatrix id j.succAbove).det := by
     rw [← det_transpose, transpose_submatrix, transpose_transpose]
@@ -140,15 +138,6 @@ theorem sum_neg_one_pow_mul_det_submatrix_id_succAbove_eq_zero_of_vecMul_eq_one
     (B : Matrix (Fin d) (Fin (d + 1)) R) (f : Fin d → R) (h : f ᵥ* B = 1) :
     ∑ j : Fin (d + 1), (-1 : R) ^ (j : ℕ) * (B.submatrix id j.succAbove).det = 0 := by
   simpa only [h, Pi.one_apply, mul_one] using
-    sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove B f
-
-/-- Right-multiplying a `(d + 1) × d` matrix `B` by a `d × d` matrix `M` scales every `d × d`
-maximal minor of `B` by `M.det`. -/
-theorem det_submatrix_succAbove_id_mul (B : Matrix (Fin (d + 1)) (Fin d) R)
-    (M : Matrix (Fin d) (Fin d) R) (j : Fin (d + 1)) :
-    ((B * M).submatrix j.succAbove id).det = (B.submatrix j.succAbove id).det * M.det := by
-  have hsub : (B * M).submatrix j.succAbove id = B.submatrix j.succAbove id * M := by
-    simpa only [submatrix_id_id] using (submatrix_mul B M j.succAbove id id Function.bijective_id)
-  rw [hsub, det_mul]
+    sum_neg_one_pow_mul_vecMul_mul_det_submatrix_id_succAbove_eq_zero B f
 
 end Matrix
