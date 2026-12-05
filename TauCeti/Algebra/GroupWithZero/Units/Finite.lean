@@ -25,9 +25,9 @@ equation such as `Nat.card K = q ^ 2` is rewritten.
 ## Main results
 
 * `TauCeti.pow_natCard`: in a finite group with zero, `a ^ Nat.card G₀ = a`.
-* `TauCeti.orderOf_units_dvd_card_sub_one`: the order of a unit of a finite group with zero
+* `Units.orderOf_dvd_card_sub_one`: the order of a unit of a finite group with zero
   divides `Fintype.card G₀ - 1`.
-* `TauCeti.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
+* `Units.one_le_card_sub_one_div_orderOf`: in a finite group with zero, the quotient
   `(Fintype.card G₀ - 1) / orderOf u` is positive.
 -/
 
@@ -48,10 +48,14 @@ theorem pow_natCard {G₀ : Type*} [GroupWithZero G₀] [Finite G₀] (a : G₀)
   rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one] at h
   rw [Nat.card_eq_card_units_add_one, pow_succ, h, one_mul]
 
+end TauCeti
+
+namespace Units
+
 /-- In a finite group with zero `G₀`, for instance a finite division ring, the order of a unit
 divides `Fintype.card G₀ - 1`, the number of units. This generalizes Mathlib's
 `ZMod.orderOf_units_dvd_card_sub_one`. -/
-theorem orderOf_units_dvd_card_sub_one {G₀ : Type*} [GroupWithZero G₀] [Fintype G₀]
+theorem orderOf_dvd_card_sub_one {G₀ : Type*} [GroupWithZero G₀] [Fintype G₀]
     (u : G₀ˣ) : orderOf u ∣ Fintype.card G₀ - 1 := by
   classical
   rw [← Fintype.card_units]
@@ -62,6 +66,6 @@ unit is at most the number `Fintype.card G₀ - 1` of units, so their quotient i
 theorem one_le_card_sub_one_div_orderOf {G₀ : Type*} [GroupWithZero G₀] [Fintype G₀] (u : G₀ˣ) :
     1 ≤ (Fintype.card G₀ - 1) / orderOf u :=
   Nat.div_pos (Nat.le_of_dvd (Nat.sub_pos_of_lt Fintype.one_lt_card)
-    (orderOf_units_dvd_card_sub_one u)) (orderOf_pos u)
+    (orderOf_dvd_card_sub_one u)) (orderOf_pos u)
 
-end TauCeti
+end Units

@@ -45,7 +45,7 @@ determines the cycle type. This is how the monodromy of a degree-`q` cover with 
   if and only if `a ≠ 1`.
 * `TauCeti.AffineGroup.right_eq_one_iff_of_fullCycleType_eq` and
   `TauCeti.AffineGroup.orderOf_right_eq_of_fullCycleType_eq`: the full cycle type determines
-  whether `a = 1`, and otherwise the order of `a`.
+  whether `a = 1`, and the order of `a`.
 * `TauCeti.AffineGroup.fullCycleType_toPerm_eq_of_card_fullCycleType_eq`: over a division ring
   of prime cardinality, two elements with the same number of cycles have the same full cycle type.
 
@@ -192,19 +192,20 @@ theorem right_eq_one_iff_of_fullCycleType_eq {g g' : AffineGroup F}
   rw [h, count_one_fullCycleType_toPerm_eq_one_iff] at h1
   exact not_iff_not.mp h1.symm
 
-/-- When the linear part of an affine map is not `1`, the full cycle type of the map determines
-the order of its linear part. -/
-theorem orderOf_right_eq_of_fullCycleType_eq {g g' : AffineGroup F} (hg : g.right ≠ 1)
+/-- The full cycle type of an affine map determines the order of its linear part. -/
+theorem orderOf_right_eq_of_fullCycleType_eq {g g' : AffineGroup F}
     (h : (MulAction.toPerm g : Equiv.Perm F).fullCycleType =
       (MulAction.toPerm g' : Equiv.Perm F).fullCycleType) :
     orderOf g.right = orderOf g'.right := by
+  by_cases hg : g.right = 1
+  · rw [hg, (right_eq_one_iff_of_fullCycleType_eq h).mp hg]
   have hg' : g'.right ≠ 1 := mt (right_eq_one_iff_of_fullCycleType_eq h).mpr hg
   rw [fullCycleType_toPerm_of_right_ne_one hg, fullCycleType_toPerm_of_right_ne_one hg',
     Multiset.cons_inj_right] at h
   have hmem : orderOf g.right ∈
       Multiset.replicate ((Fintype.card F - 1) / orderOf g.right) (orderOf g.right) :=
     Multiset.mem_replicate.mpr
-      ⟨Nat.one_le_iff_ne_zero.mp (one_le_card_sub_one_div_orderOf g.right), rfl⟩
+      ⟨Nat.one_le_iff_ne_zero.mp g.right.one_le_card_sub_one_div_orderOf, rfl⟩
   rw [h] at hmem
   exact Multiset.eq_of_mem_replicate hmem
 
@@ -238,8 +239,8 @@ private theorem fullCycleType_toPerm_eq_fullCycleTypeOfCard (hp : (Fintype.card 
       simp only [fullCycleType_translation g hp hr hl, Multiset.card_singleton,
         fullCycleTypeOfCard, hq1, ↓reduceIte]
   · -- An element whose linear part has order `r ≥ 2` has `1 + m` cycles, `1 ≤ m < q - 1`.
-    have hdvd := orderOf_units_dvd_card_sub_one g.right
-    have h1 := one_le_card_sub_one_div_orderOf g.right
+    have hdvd := g.right.orderOf_dvd_card_sub_one
+    have h1 := g.right.one_le_card_sub_one_div_orderOf
     have h2 : 2 ≤ orderOf g.right := by
       have := orderOf_pos g.right
       have : orderOf g.right ≠ 1 := by rwa [Ne, orderOf_eq_one_iff]
