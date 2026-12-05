@@ -24,8 +24,9 @@ Under the identification of finitely additive functions with distributions
 representation `(g • h)(x) = h(g⁻¹ • x)` of `G` on the test functions
 (`TauCeti.compactlySupportedRep`), that is `(g • L)(h) = L(x ↦ h(g • x))`
 (`TauCeti.equivDual_compactOpensAddContentRep`). Hence the invariant distributions, the invariants
-of the dual representation, are exactly the finitely additive functions with `μ(g • K) = μ(K)` for
-all `g` and `K` (`TauCeti.equivDual_mem_invariants_iff`). Pushforward along a `G`-equivariant
+of the dual representation, are exactly the `R`-valued finitely additive functions with
+`μ(g • K) = μ(K)` for all `g` and `K` (`TauCeti.equivDual_mem_invariants_iff` together with
+`TauCeti.mem_invariants_compactOpensAddContentRep_iff`). Pushforward along a `G`-equivariant
 proper map commutes with translation, so it carries invariant distributions to invariant
 distributions (`TauCeti.CompactOpensAddContent.pushforward_mem_invariants`).
 

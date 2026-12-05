@@ -19,9 +19,9 @@ support, so pullback is an `R`-linear map `C_c^∞(Y, M) → C_c^∞(X, M)`
 (`LocallyConstant.compactlySupported.comapₗ R M f`), contravariantly functorial in `f`. It sends
 the indicator `1_K • m` of a compact open set to the indicator of the preimage `f⁻¹(K)`.
 
-Pullback of test functions is the transpose of the pushforward of distributions along a proper
-map (`TauCeti.CompactOpensAddContent.pushforward`): a distribution `L` on `X` pushes forward to
-`g ↦ L(g ∘ f)` on `Y`.
+The pushforward of distributions along a proper map (`TauCeti.CompactOpensAddContent.pushforward`)
+is the transpose of this pullback: a distribution `L` on `X` pushes forward to `g ↦ L(g ∘ f)` on
+`Y`.
 
 ## Main definitions
 
