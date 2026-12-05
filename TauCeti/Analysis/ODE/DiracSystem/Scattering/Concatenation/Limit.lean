@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.NumeratorLimit
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Transform.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Translation
 

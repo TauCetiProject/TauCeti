@@ -30,6 +30,7 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
 
 ## Main results
 
+* `Real.abs_rpow_le_one_add_sq_rpow`: `|t| ^ r ≤ (1 + t ^ 2) ^ (r / 2)` for `r ≥ 0`.
 * `Real.abs_rpow_le_two_rpow_mul_one_add_sq_rpow` and
   `Real.one_add_sq_rpow_le_two_rpow_mul_abs_rpow`:
   `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t ^ 2) ^ (r / 2)` and
@@ -50,6 +51,13 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
 public section
 
 namespace Real
+
+/-- For a nonnegative exponent `r`, `|t| ^ r ≤ (1 + t²) ^ (r / 2)`. -/
+theorem abs_rpow_le_one_add_sq_rpow (t : ℝ) {r : ℝ} (hr : 0 ≤ r) :
+    |t| ^ r ≤ (1 + t ^ 2) ^ (r / 2) := by
+  rw [← sq_abs t, ← sq_rpow_div_two (abs_nonneg t), sq_abs]
+  gcongr
+  linarith
 
 /-- For `|t| ≥ 1` and an exponent `r` of either sign,
 `|t| ^ r ≤ 2 ^ (|r| / 2) (1 + t²) ^ (r / 2)`. -/
