@@ -43,15 +43,6 @@ open holomorphicStructureSheaf
 variable {s : ℝ} {A : Type} [NormedAddCommGroup A] [NormedSpace ℂ A]
   {t : A} {p : ℂ × A → CircleSobolev s ℂ × CircleSobolev s ℂ}
 
-private theorem analyticAt_mul_prod :
-    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ (w.1.1 * w.1.2, w.2)) (0, t) :=
-  ((analyticAt_fst.comp analyticAt_fst).mul (analyticAt_snd.comp analyticAt_fst)).prod
-    analyticAt_snd
-
-private theorem analyticAt_neckData_mul (hp : AnalyticAt ℂ p (0, t)) :
-    AnalyticAt ℂ (fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2)) (0, t) :=
-  hp.comp_of_eq analyticAt_mul_prod (by simp)
-
 variable [CompleteSpace A]
 
 /-- Pullback by ambient neck evaluation, as an automorphism of the holomorphic stalk at the
@@ -59,7 +50,7 @@ node. The smoothing argument of the moving logarithmic data is the ambient produ
 def neckEvaluationStalkEquiv (hp : AnalyticAt ℂ p (0, t)) :
     (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A)).presheaf.stalk (0, t) ≃+*
       (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A)).presheaf.stalk (0, t) := by
-  let e := neckEvaluationChart (analyticAt_neckData_mul hp)
+  let e := neckEvaluationChart (analyticAt_neckData_mul (z := 0) (by simpa using hp))
   have he : e (0, t) = (0, t) := by simp [e]
   exact (RingEquiv.cast (R := fun z : (ℂ × ℂ) × A ↦
     (holomorphicStructureSheaf 𝓘(ℂ, (ℂ × ℂ) × A) ((ℂ × ℂ) × A)).presheaf.stalk z) he.symm).trans
@@ -67,11 +58,11 @@ def neckEvaluationStalkEquiv (hp : AnalyticAt ℂ p (0, t)) :
         (by
           simp only [e, coe_neckEvaluationChart]
           exact (analyticAt_neckEvaluationWithParameters
-            (analyticAt_neckData_mul hp)).eventually_analyticAt.mono
+            (analyticAt_neckData_mul (z := 0) (by simpa using hp))).eventually_analyticAt.mono
               fun _ h ↦ contMDiffAt_modelSpace_omega_iff_analyticAt.2 h)
         (by simpa only [he] using
           ((analyticAt_neckEvaluationChart_symm
-            (analyticAt_neckData_mul hp)).eventually_analyticAt.mono
+            (analyticAt_neckData_mul (z := 0) (by simpa using hp))).eventually_analyticAt.mono
             fun _ h ↦ contMDiffAt_modelSpace_omega_iff_analyticAt.2 h))
         ((e.open_source.eventually_mem (node_mem_neckEvaluationChart_source _)).mono
           fun _ hw ↦ e.left_inv hw)
@@ -102,7 +93,7 @@ theorem toFilterGerm_neckEvaluationStalkEquiv_symm (hp : AnalyticAt ℂ p (0, t)
       ((neckEvaluationStalkEquiv hp).symm g) =
         (G ∘ (neckEvaluationChart (t := t)
           (p := fun w : (ℂ × ℂ) × A ↦ p (w.1.1 * w.1.2, w.2))
-          (by exact analyticAt_neckData_mul hp)).symm :
+          (analyticAt_neckData_mul (z := 0) (by simpa using hp))).symm :
           (ℂ × ℂ) × A → ℂ) := by
   unfold neckEvaluationStalkEquiv
   rw [RingEquiv.symm_trans_apply]
