@@ -92,6 +92,14 @@ theorem ofMul_inv_mk_toInvertibleSheaf_mem_effectiveClasses {I : X.IdealSheafDat
   rw [← hI.toLineBundleClass_toCartierDivisor]
   exact ofMul_toLineBundleClass_mem_effectiveClasses hI.isEffective_toCartierDivisor
 
+/-- The class of the prime divisor `closure {η}` is effective. -/
+@[simp]
+theorem ofMul_primeDivisorClass_mem_effectiveClasses [IsLocallyNoetherian X]
+    [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] (η : CodimensionOnePoint X) :
+    Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈ X.effectiveClasses := by
+  rw [LineBundleClass.primeDivisorClass_def]
+  exact ofMul_inv_mk_toInvertibleSheaf_mem_effectiveClasses _
+
 section LocallyFactorial
 
 variable [IsNoetherian X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
@@ -126,13 +134,6 @@ theorem effectiveClasses_eq_map_nonneg :
 theorem weilToLineBundleClassHom_mem_effectiveClasses {D : SchemeWeilDivisor X} (hD : 0 ≤ D) :
     weilToLineBundleClassHom X D ∈ X.effectiveClasses :=
   mem_effectiveClasses_iff_exists_weilDivisor.mpr ⟨D, hD, rfl⟩
-
-/-- The class of the prime divisor `closure {η}` is effective. -/
-@[simp]
-theorem ofMul_primeDivisorClass_mem_effectiveClasses (η : CodimensionOnePoint X) :
-    Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈ X.effectiveClasses := by
-  rw [LineBundleClass.primeDivisorClass_def]
-  exact ofMul_inv_mk_toInvertibleSheaf_mem_effectiveClasses _
 
 /-- On a Noetherian integral scheme with factorial local rings, the effective classes generate
 the Picard group: every class is a difference of effective classes. -/

@@ -162,16 +162,6 @@ theorem weilToLineBundleClassHom_eq_zero_iff_of_nonneg (hX : topologicalKrullDim
 
 section Components
 
-omit [AlgebraicGeometry.IsIntegral X] [AlgebraicGeometry.IsNoetherian X]
-  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)] in
-/-- Splitting a component `η` off a Weil divisor with positive coefficient at `η` keeps it
-effective. -/
-private lemma sub_ofPoint_nonneg {D : SchemeWeilDivisor X} (hD : 0 ≤ D)
-    {η : CodimensionOnePoint X} (hη : 0 < WeilDivisor.coeff D η) :
-    0 ≤ D - WeilDivisor.ofPoint η :=
-  sub_nonneg.mpr (zero_add (WeilDivisor.ofPoint η) ▸
-    WeilDivisor.add_ofPoint_le_of_coeff_lt hD (by rwa [WeilDivisor.coeff_zero]))
-
 /-- The class of `D - η` is the class of `D` minus the class of the prime divisor `η`. -/
 private lemma weilToLineBundleClassHom_sub_ofPoint (D : SchemeWeilDivisor X)
     (η : CodimensionOnePoint X) :
@@ -186,7 +176,7 @@ private lemma weilToLineBundleClassHom_sub_ofMul_primeDivisorClass_mem_effective
     weilToLineBundleClassHom X D - Additive.ofMul (LineBundleClass.primeDivisorClass η) ∈
       X.effectiveClasses := by
   rw [← weilToLineBundleClassHom_sub_ofPoint]
-  exact weilToLineBundleClassHom_mem_effectiveClasses (sub_ofPoint_nonneg hD hη)
+  exact weilToLineBundleClassHom_mem_effectiveClasses (WeilDivisor.sub_ofPoint_nonneg hD hη)
 
 /-- **An effective divisor meeting a prime divisor negatively contains it.** On an integral
 projective surface over `k` with factorial local rings, if an effective Weil divisor `D` meets the
@@ -273,7 +263,7 @@ theorem eq_ofPoint_of_weilToLineBundleClassHom_eq_primeDivisorClass
   have hzero : weilToLineBundleClassHom X (D - WeilDivisor.ofPoint η) = 0 := by
     rw [weilToLineBundleClassHom_sub_ofPoint, hDη, sub_self]
   exact sub_eq_zero.mp ((weilToLineBundleClassHom_eq_zero_iff_of_nonneg k hX
-    (sub_ofPoint_nonneg hD hpos)).mp hzero)
+    (WeilDivisor.sub_ofPoint_nonneg hD hpos)).mp hzero)
 
 /-- On an integral projective surface over `k` with factorial local rings, two prime divisors
 with the same class and negative square coincide. -/
