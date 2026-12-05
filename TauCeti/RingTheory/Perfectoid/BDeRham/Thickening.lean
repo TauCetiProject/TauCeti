@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Perfectoid.BDeRham
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
+import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 
 /-!
@@ -22,17 +24,21 @@ algebras.
 
 ## Main definitions and results
 
-* `TauCeti.invertPMap`, `TauCeti.fontaineThickening`, `TauCeti.fontaineThickeningProj`,
-  `TauCeti.fontaineThickeningMap`: localization of ring maps away from `p`, the `n`-th thickening,
-  its projection for `n ≠ 0`, and its functoriality.
-* `TauCeti.fontaineThickeningProj_mk`, `TauCeti.fontaineThickeningProj_surjective`,
-  `TauCeti.ker_fontaineThickeningProj_pow`, `TauCeti.mul_eq_zero_of_mem_ker_fontaineThickeningProj`:
-  evaluation, surjectivity, kernel nilpotency, and square-zero multiplication (`n = 2`).
-* `TauCeti.fontaineThetaInvertP_natural`, `TauCeti.fontaineThickeningMap_mk`,
+* `TauCeti.fontaineThickening`, `TauCeti.fontaineThickeningProj`, `TauCeti.fontaineThickeningMap`:
+  the `n`-th thickening, its projection for `n ≠ 0`, and its functoriality.
+* `TauCeti.fontaineThickening_ringHom_ext`: extensionality for ring homomorphisms out of
+  `fontaineThickening R p n` on Witt vector generators.
+* `TauCeti.fontaineThetaInvertP_algebraMap`, `TauCeti.fontaineThickeningProj_mk`,
+  `TauCeti.fontaineThickeningProj_surjective`, `TauCeti.ker_fontaineThickeningProj_pow_eq_bot`,
+  `TauCeti.mul_eq_zero_of_mem_ker_fontaineThickeningProj`: evaluation, surjectivity, kernel
+  nilpotency, and square-zero multiplication (`n = 2`).
+* `TauCeti.fontaineThetaInvertP_natural_comp`, `TauCeti.fontaineThickeningMap_mk`,
   `TauCeti.fontaineThickeningMap_id`, `TauCeti.fontaineThickeningMap_comp`,
   `TauCeti.fontaineThickeningProj_comp_fontaineThickeningMap`: naturality and functoriality.
-* `TauCeti.existsUnique_lift_fontaineThickening`, `TauCeti.fontaineThickeningMap_comp_lift_eq`:
-  unique lifting from formally étale `A`-algebras and compatibility with `fontaineThickeningMap`.
+* `TauCeti.existsUnique_lift_fontaineThickening`,
+  `TauCeti.fontaineThickeningMap_apply_eq_of_formallyUnramified`: unique lifting from formally
+  étale `A`-algebras and compatibility of maps from formally unramified `A`-algebras with
+  `fontaineThickeningMap`.
 
 ## Provenance
 
@@ -50,20 +56,33 @@ open Ideal WittVector
 
 namespace TauCeti
 
-/-- The ring homomorphism `R[1/p] →+* S[1/p]` induced by `f : R →+* S`. -/
-noncomputable def invertPMap {R S : Type*} [CommRing R] [CommRing S] (p : ℕ) (f : R →+* S) :
-    Localization.Away (p : R) →+* Localization.Away (p : S) :=
-  IsLocalization.map (M := Submonoid.powers (p : R)) (T := Submonoid.powers (p : S))
-    (Localization.Away (p : S)) f (Submonoid.powers_le.mpr (by simp))
-
 section Basic
 
 variable (R : Type*) [CommRing R] (p : ℕ) [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
+@[simp]
+theorem fontaineThetaInvertP_algebraMap (w : WittVector p (PreTilt R p)) :
+    fontaineThetaInvertP R p (algebraMap _ _ w) = algebraMap R _ (fontaineTheta R p w) := by
+  simp [fontaineThetaInvertP, Localization.awayLift]
+
 /-- The `n`-th infinitesimal Fontaine thickening `W(R♭)[1/p] ⧸ (ker θ[1/p]) ^ n`. -/
 abbrev fontaineThickening (n : ℕ) : Type _ :=
   Localization.Away (p : WittVector p (PreTilt R p)) ⧸ RingHom.ker (fontaineThetaInvertP R p) ^ n
+
+/-- Two ring homomorphisms out of `fontaineThickening R p n` are equal if they agree on the images
+of Witt vectors `Ideal.Quotient.mk _ (algebraMap _ _ w)`. -/
+@[ext high]
+theorem fontaineThickening_ringHom_ext {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
+    [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] {T : Type*} [Semiring T] {n : ℕ}
+    {φ ψ : fontaineThickening R p n →+* T}
+    (h : ∀ w : WittVector p (PreTilt R p),
+      φ (Ideal.Quotient.mk _ (algebraMap _ _ w)) =
+        ψ (Ideal.Quotient.mk _ (algebraMap _ _ w))) :
+    φ = ψ := by
+  apply Ideal.Quotient.ringHom_ext
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
+  ext w; exact h w
 
 /-- For `n ≠ 0`, the projection `W(R♭)[1/p] ⧸ (ker θ[1/p]) ^ n →+* R[1/p]`. -/
 noncomputable def fontaineThickeningProj (n : ℕ) (hn : n ≠ 0) :
@@ -84,7 +103,7 @@ theorem fontaineThickeningProj_surjective (n : ℕ) (hn : n ≠ 0)
   let ⟨x, hx⟩ := surjective_fontaineThetaInvertP R p h y; ⟨Ideal.Quotient.mk _ x, hx⟩
 
 /-- The `n`-th power of the kernel of `fontaineThickeningProj R p n hn` is zero. -/
-theorem ker_fontaineThickeningProj_pow (n : ℕ) (hn : n ≠ 0) :
+theorem ker_fontaineThickeningProj_pow_eq_bot (n : ℕ) (hn : n ≠ 0) :
     RingHom.ker (fontaineThickeningProj R p n hn) ^ n = ⊥ := by
   rw [fontaineThickeningProj, Ideal.ker_quotient_lift, ← Ideal.map_pow, Ideal.map_quotient_self]
 
@@ -93,7 +112,8 @@ theorem mul_eq_zero_of_mem_ker_fontaineThickeningProj {a b : fontaineThickening 
     (ha : a ∈ RingHom.ker (fontaineThickeningProj R p 2 two_ne_zero))
     (hb : b ∈ RingHom.ker (fontaineThickeningProj R p 2 two_ne_zero)) : a * b = 0 := by
   let I := RingHom.ker (fontaineThickeningProj R p 2 two_ne_zero)
-  have hsq : I * I = ⊥ := (pow_two I).symm.trans (ker_fontaineThickeningProj_pow R p 2 two_ne_zero)
+  have hsq : I * I = ⊥ :=
+    (pow_two I).symm.trans (ker_fontaineThickeningProj_pow_eq_bot R p 2 two_ne_zero)
   exact Ideal.mem_bot.mp (hsq ▸ Ideal.mul_mem_mul ha hb)
 
 end Basic
@@ -105,21 +125,22 @@ variable {R S : Type*} [CommRing R] [CommRing S] (p : ℕ) [Fact p.Prime]
   [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S]
 
 /-- `fontaineThetaInvertP` is natural with respect to ring homomorphisms `f : R →+* S`. -/
-theorem fontaineThetaInvertP_natural (f : R →+* S) :
-    (fontaineThetaInvertP S p).comp (invertPMap p (WittVector.map (PreTilt.map p f))) =
-      (invertPMap p f).comp (fontaineThetaInvertP R p) := by
+theorem fontaineThetaInvertP_natural_comp (f : R →+* S) :
+    (fontaineThetaInvertP S p).comp
+        (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))) =
+      (Localization.awayNatCastMap p f).comp (fontaineThetaInvertP R p) := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
-  ext w; simp [invertPMap, fontaineThetaInvertP, Localization.awayLift, WittVector.theta_natural]
+  ext w; simp [WittVector.theta_natural]
 
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :
     fontaineThickening R p n →+* fontaineThickening S p n :=
   Ideal.quotientMap (RingHom.ker (fontaineThetaInvertP S p) ^ n)
-    (invertPMap p (WittVector.map (PreTilt.map p f)))
+    (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)))
     (by
       rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow]
       refine Ideal.pow_right_mono (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_) n
-      have h := RingHom.congr_fun (fontaineThetaInvertP_natural p f) x
+      have h := RingHom.congr_fun (fontaineThetaInvertP_natural_comp p f) x
       simp only [RingHom.comp_apply] at h
       rw [Ideal.mem_comap, RingHom.mem_ker, h, RingHom.mem_ker.mp hx, map_zero])
 
@@ -127,30 +148,32 @@ noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :
 theorem fontaineThickeningMap_mk (n : ℕ) (f : R →+* S)
     (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     fontaineThickeningMap p n f (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (invertPMap p (WittVector.map (PreTilt.map p f)) x) := by
-  simp [fontaineThickeningMap]
+      Ideal.Quotient.mk _ (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f)) x) :=
+  Ideal.quotientMap_mk
 
 @[simp]
 theorem fontaineThickeningMap_id (n : ℕ) :
     fontaineThickeningMap p n (RingHom.id R) = RingHom.id (fontaineThickening R p n) := by
-  apply Ideal.Quotient.ringHom_ext
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
-  ext w; simp [fontaineThickeningMap, invertPMap, PreTilt.map_id, IsLocalization.map_eq]
+  ext w
+  simp only [RingHom.id_apply, fontaineThickeningMap_mk, PreTilt.map_id, WittVector.map_id,
+    Localization.awayNatCastMap_id]
 
+/-- `fontaineThickeningMap` respects composition:
+`fontaineThickeningMap p n (g.comp f) =`
+`(fontaineThickeningMap p n g).comp (fontaineThickeningMap p n f)`. -/
 theorem fontaineThickeningMap_comp {T : Type*} [CommRing T] [Fact ¬IsUnit (p : T)]
     [IsAdicComplete (span {(p : T)}) T] (n : ℕ) (g : S →+* T) (f : R →+* S) :
     fontaineThickeningMap p n (g.comp f) =
       (fontaineThickeningMap p n g).comp (fontaineThickeningMap p n f) := by
-  apply Ideal.Quotient.ringHom_ext
-  apply IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p (PreTilt R p)))
-  ext w; simp [fontaineThickeningMap, invertPMap, PreTilt.map_comp, IsLocalization.map_eq,
-    WittVector.map_comp]
+  ext w
+  simp only [RingHom.comp_apply, fontaineThickeningMap_mk, PreTilt.map_comp, WittVector.map_comp,
+    Localization.awayNatCastMap_comp]
 
 /-- `fontaineThickeningProj` is natural with respect to `fontaineThickeningMap`. -/
 theorem fontaineThickeningProj_comp_fontaineThickeningMap (n : ℕ) (hn : n ≠ 0) (f : R →+* S) :
     (fontaineThickeningProj S p n hn).comp (fontaineThickeningMap p n f) =
-      (invertPMap p f).comp (fontaineThickeningProj R p n hn) :=
-  Ideal.Quotient.ringHom_ext (fontaineThetaInvertP_natural p f)
+      (Localization.awayNatCastMap p f).comp (fontaineThickeningProj R p n hn) :=
+  Ideal.Quotient.ringHom_ext (fontaineThetaInvertP_natural_comp p f)
 
 end Functoriality
 
@@ -159,8 +182,9 @@ section Lifting
 variable {A K R : Type*} [CommRing A] [CommRing K] [Algebra A K] [CommRing R] (p n : ℕ)
   [Fact p.Prime] [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
-/-- Every `A`-algebra map from a formally étale `A`-algebra `K` into `R[1/p]` lifts uniquely along
-`fontaineThickeningProj R p n hn`. -/
+/-- If `θ : W(R♭) →+* R` is surjective and `fontaineThickeningProj R p n hn` is compatible with the
+`A`-algebra structures, every `A`-algebra map from a formally étale `A`-algebra `K` into `R[1/p]`
+lifts uniquely along `fontaineThickeningProj R p n hn`. -/
 theorem existsUnique_lift_fontaineThickening [Algebra.FormallyEtale A K]
     [Algebra A (fontaineThickening R p n)] [Algebra A (Localization.Away (p : R))]
     (hn : n ≠ 0) (hsurj : Function.Surjective (fontaineTheta R p))
@@ -170,31 +194,27 @@ theorem existsUnique_lift_fontaineThickening [Algebra.FormallyEtale A K]
       ∀ z : K, fontaineThickeningProj R p n hn (ρ z) = s z := by
   let π : fontaineThickening R p n →ₐ[A] Localization.Away (p : R) :=
     { fontaineThickeningProj R p n hn with commutes' := hcomp }
-  have hπ_surj : Function.Surjective π := fontaineThickeningProj_surjective R p n hn hsurj
-  have hπ_nil :
-      IsNilpotent (RingHom.ker (π : fontaineThickening R p n →+* Localization.Away (p : R))) :=
-    ⟨n, ker_fontaineThickeningProj_pow R p n hn⟩
-  let ρ := Algebra.FormallySmooth.liftOfSurjective s π hπ_surj hπ_nil
-  refine ⟨ρ, fun z ↦ Algebra.FormallySmooth.liftOfSurjective_apply s π hπ_surj hπ_nil z,
-    fun ρ' hρ' ↦ Algebra.FormallyUnramified.ext' (fontaineThickeningProj R p n hn)
-      ⟨n, ker_fontaineThickeningProj_pow R p n hn⟩ ρ' ρ fun z ↦
-        (hρ' z).trans (Algebra.FormallySmooth.liftOfSurjective_apply s π hπ_surj hπ_nil z).symm⟩
+  simpa only [AlgHom.ext_iff, AlgHom.comp_apply, π, AlgHom.coe_mk] using
+    Algebra.FormallyEtale.existsUnique_lift_of_surjective π
+      (fontaineThickeningProj_surjective R p n hn hsurj)
+      ⟨n, ker_fontaineThickeningProj_pow_eq_bot R p n hn⟩ s
 
-/-- Formally étale lifts into infinitesimal Fontaine thickenings commute with
-`fontaineThickeningMap f`. -/
-theorem fontaineThickeningMap_comp_lift_eq {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
-    [IsAdicComplete (span {(p : S)}) S] [Algebra.FormallyUnramified A K]
+/-- Over a formally unramified `A`-algebra `K`, `A`-algebra maps into infinitesimal Fontaine
+thickenings whose projections agree via `Localization.awayNatCastMap p f` are intertwined by
+`fontaineThickeningMap p n f`. -/
+theorem fontaineThickeningMap_apply_eq_of_formallyUnramified {S : Type*} [CommRing S]
+    [Fact ¬IsUnit (p : S)] [IsAdicComplete (span {(p : S)}) S] [Algebra.FormallyUnramified A K]
     [Algebra A (fontaineThickening R p n)] [Algebra A (fontaineThickening S p n)]
     (hn : n ≠ 0) (f : R →+* S)
     (hfA : ∀ a : A, fontaineThickeningMap p n f (algebraMap A _ a) = algebraMap A _ a)
     (ρR : K →ₐ[A] fontaineThickening R p n) (ρS : K →ₐ[A] fontaineThickening S p n)
-    (hproj : ∀ z : K, invertPMap p f (fontaineThickeningProj R p n hn (ρR z)) =
+    (hproj : ∀ z : K, Localization.awayNatCastMap p f (fontaineThickeningProj R p n hn (ρR z)) =
       fontaineThickeningProj S p n hn (ρS z)) (z : K) :
     fontaineThickeningMap p n f (ρR z) = ρS z := by
   let φ : fontaineThickening R p n →ₐ[A] fontaineThickening S p n :=
     { fontaineThickeningMap p n f with commutes' := hfA }
   exact AlgHom.congr_fun (Algebra.FormallyUnramified.ext' (fontaineThickeningProj S p n hn)
-    ⟨n, ker_fontaineThickeningProj_pow S p n hn⟩ (φ.comp ρR) ρS fun w ↦
+    ⟨n, ker_fontaineThickeningProj_pow_eq_bot S p n hn⟩ (φ.comp ρR) ρS fun w ↦
       (RingHom.congr_fun (fontaineThickeningProj_comp_fontaineThickeningMap p n hn f)
         (ρR w)).trans (hproj w)) z
 
