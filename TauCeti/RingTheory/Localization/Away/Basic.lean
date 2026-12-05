@@ -77,6 +77,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
   inverting `r` exactly when its annihilator is killed by powers of `r`.
+* `IsLocalization.Away.algebraMap_mul_invSelf_mul_inv_mul_algebraMap`: the image of `u` times
+  `invSelf s` is inverse to the image of `u⁻¹` times the image of `s` in `S`.
 * `IsLocalization.Away.liftNoncomm_eq`, `IsLocalization.Away.liftNoncomm_comp`,
   `IsLocalization.Away.liftNoncomm_mk'_pow`, `IsLocalization.Away.liftNoncomm_divBy`: the lifted
   ring homomorphism into a possibly non-commutative semiring extends the given map along
@@ -123,6 +125,10 @@ proved here directly from Mathlib's `IsLocalization.injective_iff_isRegular`.
 `IsLocalization.Away.isSMulRegular_algebraMap_iff`, which says when an element becomes a
 nonzerodivisor in the localisation, is **also a later addition with no AINTLIB analogue**, proved
 here directly from Mathlib's `mk'` API.
+
+`IsLocalization.Away.algebraMap_mul_invSelf_mul_inv_mul_algebraMap` is **also a later addition with
+no AINTLIB analogue**, proved here directly from `IsLocalization.Away.mul_invSelf` and
+`Units.mul_inv`.
 
 `Localization.isScalarTower_awayMap` is **also a later addition with no AINTLIB analogue**, proved
 here directly from Mathlib's `IsLocalization.map_eq`.
@@ -570,6 +576,16 @@ theorem isSMulRegular_algebraMap_iff {r a : A} [IsLocalization.Away r B] :
   rw [IsLocalization.mk'_eq_zero_iff]
   refine ⟨⟨r ^ (m + n), m + n, rfl⟩, ?_⟩
   simpa only [pow_add, mul_assoc] using hm
+
+/-- In a localization away from `s` over a base ring `k`, the image of `u : kˣ` times
+`invSelf s` is inverse to the image of `u⁻¹` times the image of `s` in `S`. -/
+theorem algebraMap_mul_invSelf_mul_inv_mul_algebraMap {k R S : Type*}
+    [CommSemiring k] [CommSemiring R] [CommSemiring S] [Algebra k S] [Algebra R S]
+    (s : R) [IsLocalization.Away s S] (u : kˣ) :
+    (algebraMap k S u * invSelf (S := S) s) *
+      (algebraMap k S (↑u⁻¹ : k) * algebraMap R S s) = 1 := by
+  rw [mul_mul_mul_comm, ← map_mul, Units.mul_inv, map_one, mul_comm (invSelf s),
+    mul_invSelf, mul_one]
 
 section LiftNoncomm
 

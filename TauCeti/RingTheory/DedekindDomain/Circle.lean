@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Hypersurface
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # The coordinate ring of the circle
@@ -44,6 +45,8 @@ criterion for plane curves (`MvPolynomial.isDedekindDomain_quotient_span_singlet
 * `TauCeti.CircleRing.rotation`: the rotation matrix `!![x, -y; y, x]` in `SL₂(CircleRing k)`.
 * `TauCeti.CircleRing.lift`: the `k`-algebra map sending `x, y` to a point `(a, b)` of the circle.
 * `TauCeti.CircleRing.stereographicEquiv`: the chart `1 + εx ≠ 0` is `k[t, (1 + t²)⁻¹]`.
+* `TauCeti.CircleRing.chartToOverlap`: the restriction homomorphism from the coordinate ring of
+  `D(1 + εx)` to that of `D(y)`, for `ε² = 1`.
 
 ## Main results
 
@@ -52,6 +55,13 @@ criterion for plane curves (`MvPolynomial.isDedekindDomain_quotient_span_singlet
 * `TauCeti.CircleRing.isCoprime_one_add_x_one_sub_x`: the two charts cover the circle.
 * `TauCeti.CircleRing.instIsDedekindDomain`: over a field in which `2 ≠ 0`, `CircleRing k` is a
   Dedekind domain.
+* `TauCeti.CircleRing.isLocalization_away_y_chartToOverlap`,
+  `TauCeti.CircleRing.isLocalization_away_divBy_y_chartToOverlap`: the overlap `y ≠ 0` is the
+  localization of a chart `1 + εx ≠ 0` away from `y` and from `y / (1 + εx)`.
+* `TauCeti.CircleRing.stereographic_overlap_divBy`,
+  `TauCeti.CircleRing.stereographic_overlap`: on the overlap `y ≠ 0`, the
+  stereographic coordinates at `ε` and `-ε` (in particular `t₊` and `t₋` for `ε = 1`) satisfy
+  `t_ε · t_{-ε} = 1`.
 
 ## References
 
@@ -140,11 +150,10 @@ private theorem map_x_sq_add_map_y_sq {S F : Type*} [CommRing S] [FunLike F (Cir
     [RingHomClass F (CircleRing k) S] (f : F) : f x ^ 2 + f y ^ 2 = 1 := by
   rw [← map_pow, ← map_pow, ← map_add, x_sq_add_y_sq, map_one]
 
-/-- The factorization `y² = (1 - x)(1 + x)`. On the overlap of the charts `1 + x ≠ 0` and
-`1 - x ≠ 0` it says that the stereographic coordinates `y / (1 + x)` and `y / (1 - x)` are
-inverse to each other. -/
-theorem y_sq : (y : CircleRing k) ^ 2 = (1 - x) * (1 + x) := by
-  linear_combination (x_sq_add_y_sq (k := k))
+/-- For `ε` with `ε² = 1`, `(1 + εx)(1 - εx) = y²` in `CircleRing k`. -/
+theorem one_add_smul_x_mul_one_sub_smul_x {ε : k} (hε : ε ^ 2 = 1) :
+    (1 + ε • x : CircleRing k) * (1 - ε • x) = y ^ 2 := by
+  rw [← sq_sub_sq, one_pow, smul_pow, hε, one_smul, ← x_sq_add_y_sq (k := k), add_sub_cancel_left]
 
 /-- **The rotation matrix** `!![x, -y; y, x]` over the circle, which has determinant
 `x² + y² = 1`. Over `k = ℝ`, evaluated at a point `z` of the unit circle it is the rotation of
@@ -223,7 +232,7 @@ end Equation
 
 namespace CircleRing
 
-open Polynomial IsLocalization.Away
+open Polynomial IsLocalization.Away TauCeti.Localization
 
 variable {k : Type*} [CommRing k] {ε : k}
 
@@ -334,15 +343,24 @@ private theorem fromChart_algebraMap (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) (p
     fromChart hε h2 (algebraMap _ _ p) = fromChartAux ε p := by
   simp [fromChart]
 
+private theorem toChart_invSelf_mul (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+    toChart hε h2 (invSelf (1 + ε • x : CircleRing k)) *
+      (2 * invSelf (1 + X ^ 2 : k[X])) = 1 := by
+  rw [← toChartAux_one_add_smul_x hε, ← toChart_algebraMap hε h2]
+  exact map_mul_eq_one (toChart hε h2) (by rw [mul_comm, mul_invSelf])
+
+private theorem fromChart_invSelf_mul (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+    fromChart hε h2 (invSelf (1 + X ^ 2 : k[X])) *
+      (2 * invSelf (1 + ε • x : CircleRing k)) = 1 := by
+  rw [← fromChartAux_one_add_X_sq hε, ← fromChart_algebraMap hε h2]
+  exact map_mul_eq_one (fromChart hε h2) (by rw [mul_comm, mul_invSelf])
+
 private theorem toChart_comp_fromChart (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
     (toChart hε h2).comp (fromChart hε h2) = AlgHom.id k _ := by
   refine IsLocalization.algHom_ext (Submonoid.powers (1 + X ^ 2 : k[X]))
     (Polynomial.algHom_ext ?_)
   -- `(1 + εx)⁻¹` goes to `(1 + t²) / 2`
-  have hv : toChart hε h2 (invSelf (1 + ε • x : CircleRing k)) *
-      (2 * invSelf (1 + X ^ 2 : k[X])) = 1 := by
-    rw [← toChartAux_one_add_smul_x hε, ← toChart_algebraMap hε h2, ← map_mul, mul_comm,
-      mul_invSelf, map_one]
+  have hv := toChart_invSelf_mul hε h2
   -- `t ↦ y / (1 + εx) ↦ (2t / (1 + t²)) · (1 + t²) / 2 = t`
   simp only [AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply,
     fromChart_algebraMap, fromChartAux, aeval_X, map_mul, toChart_algebraMap, toChartAux_y,
@@ -355,10 +373,7 @@ private theorem fromChart_comp_toChart (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) 
     (algHom_ext ?_ ?_)
   all_goals
     -- `(1 + t²)⁻¹` goes to `(1 + εx) / 2`
-    have hw : fromChart hε h2 (invSelf (1 + X ^ 2 : k[X])) *
-        (2 * invSelf (1 + ε • x : CircleRing k)) = 1 := by
-      rw [← fromChartAux_one_add_X_sq hε, ← fromChart_algebraMap hε h2, ← map_mul, mul_comm,
-        mul_invSelf, map_one]
+    have hw := fromChart_invSelf_mul hε h2
     simp only [AlgHom.comp_apply, Algebra.algHom, IsScalarTower.toAlgHom_apply,
       toChart_algebraMap, toChartAux_x, toChartAux_y, map_mul, AlgHom.commutes,
       fromChart_algebraMap, fromChartAux, map_sub, map_one, map_pow, aeval_X, map_ofNat,
@@ -393,6 +408,16 @@ theorem stereographicEquiv_algebraMap_y (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k))
       algebraMap k[X] _ (2 * X) * invSelf (1 + X ^ 2 : k[X]) := by
   rw [stereographicEquiv, AlgEquiv.ofAlgHom_apply, toChart_algebraMap, toChartAux_y]
 
+/-- In the stereographic chart, `(1 + εx)⁻¹ = (1 + t²) / 2`. -/
+@[simp]
+theorem stereographicEquiv_invSelf (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+    stereographicEquiv hε h2 (invSelf (1 + ε • x : CircleRing k)) =
+      algebraMap k _ (↑h2.unit⁻¹ : k) * algebraMap k[X] _ (1 + X ^ 2) :=
+  left_inv_eq_right_inv (toChart_invSelf_mul hε h2) <| by
+    simpa only [h2.unit_spec, map_ofNat] using
+      algebraMap_mul_invSelf_mul_inv_mul_algebraMap
+        (S := Localization.Away (1 + X ^ 2 : k[X])) (1 + X ^ 2 : k[X]) h2.unit
+
 /-- The stereographic coordinate is `t = y / (1 + εx)`. -/
 @[simp]
 theorem stereographicEquiv_symm_algebraMap_X (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
@@ -400,6 +425,141 @@ theorem stereographicEquiv_symm_algebraMap_X (hε : ε ^ 2 = 1) (h2 : IsUnit (2 
       algebraMap (CircleRing k) _ y * invSelf (1 + ε • x : CircleRing k) := by
   rw [stereographicEquiv, AlgEquiv.ofAlgHom_symm_apply, fromChart_algebraMap, fromChartAux,
     aeval_X]
+
+/-- Under the inverse stereographic chart, `(1 + t²)⁻¹ = (1 + εx) / 2`. -/
+@[simp]
+theorem stereographicEquiv_symm_invSelf (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+    (stereographicEquiv hε h2).symm (invSelf (1 + X ^ 2 : k[X])) =
+      algebraMap k _ (↑h2.unit⁻¹ : k) * algebraMap (CircleRing k) _ (1 + ε • x) :=
+  left_inv_eq_right_inv (fromChart_invSelf_mul hε h2) <| by
+    simpa only [h2.unit_spec, map_ofNat] using
+      algebraMap_mul_invSelf_mul_inv_mul_algebraMap
+        (S := Localization.Away (1 + ε • x : CircleRing k)) (1 + ε • x : CircleRing k) h2.unit
+
+/-- In the overlap `(CircleRing k)[y⁻¹]`, `1 + εx` is a unit whenever `ε² = 1`. -/
+theorem isUnit_one_add_smul_x_away_y (hε : ε ^ 2 = 1) :
+    IsUnit (algebraMap (CircleRing k) (Localization.Away (y : CircleRing k)) (1 + ε • x)) :=
+  (IsLocalization.Away.algebraMap_isUnit_iff y).2
+    ⟨2, 1 - ε • x, (one_add_smul_x_mul_one_sub_smul_x hε).symm⟩
+
+/-- The canonical `k`-algebra map from the stereographic chart `(CircleRing k)[(1 + εx)⁻¹]` to
+the overlap `(CircleRing k)[y⁻¹]`, for `ε² = 1`. -/
+noncomputable def chartToOverlap (hε : ε ^ 2 = 1) :
+    Localization.Away (1 + ε • x : CircleRing k) →ₐ[k] Localization.Away (y : CircleRing k) :=
+  liftAlgHom (1 + ε • x : CircleRing k)
+    (f := IsScalarTower.toAlgHom k (CircleRing k) (Localization.Away (y : CircleRing k))) <| by
+    rw [IsScalarTower.toAlgHom_apply]
+    exact isUnit_one_add_smul_x_away_y hε
+
+/-- `chartToOverlap` commutes with the localization map from `CircleRing k`. -/
+@[simp]
+theorem chartToOverlap_algebraMap (hε : ε ^ 2 = 1) (a : CircleRing k) :
+    chartToOverlap hε (algebraMap (CircleRing k) _ a) = algebraMap (CircleRing k) _ a := by
+  simp [chartToOverlap]
+
+/-- `(CircleRing k)[y⁻¹]` is also a localization away from `y²`. -/
+private theorem isLocalization_away_y_sq :
+    IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k)) := by
+  rw [sq (y : CircleRing k)]
+  exact IsLocalization.Away.mul_of_isUnit _ _ (algebraMap_isUnit _)
+
+/-- `chartToOverlap` sends `a / (1 + εx)` to `a(1 - εx) / y²` as a `divBy` over `y²`. -/
+private theorem chartToOverlap_divBy_sq
+    [IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k))]
+    (hε : ε ^ 2 = 1) (a : CircleRing k) :
+    chartToOverlap hε (divBy a (1 + ε • x : CircleRing k)) =
+      divBy (a * (1 - ε • x)) (y ^ 2 : CircleRing k) :=
+  awayLift_divBy (1 + ε • x) (1 - ε • x) (y ^ 2)
+    (one_add_smul_x_mul_one_sub_smul_x hε).symm (isUnit_one_add_smul_x_away_y hε) a
+
+/-- `chartToOverlap` sends `a / (1 + εx)` to `a(1 - εx) / y²`. -/
+@[simp]
+theorem chartToOverlap_divBy (hε : ε ^ 2 = 1) (a : CircleRing k) :
+    chartToOverlap hε (divBy a (1 + ε • x : CircleRing k)) =
+      algebraMap (CircleRing k) _ (a * (1 - ε • x)) * invSelf (y : CircleRing k) ^ 2 := by
+  have := isLocalization_away_y_sq (k := k)
+  rw [chartToOverlap_divBy_sq hε a, divBy_def]
+  have hmk : IsLocalization.mk' (Localization.Away (y : CircleRing k)) (a * (1 - ε • x))
+        (⟨y ^ 2, Submonoid.mem_powers (y ^ 2)⟩ : Submonoid.powers (y ^ 2 : CircleRing k)) =
+      IsLocalization.mk' (Localization.Away (y : CircleRing k)) (a * (1 - ε • x))
+        (⟨y ^ 2, 2, rfl⟩ : Submonoid.powers (y : CircleRing k)) :=
+    IsLocalization.mk'_eq_iff_eq_mul.mpr (IsLocalization.mk'_spec _ _ _).symm
+  rw [hmk, mk'_pow_eq_invSelf_pow_mul, mul_comm]
+
+/-- `chartToOverlap` sends `(1 + εx)⁻¹` to `(1 - εx) / y²`. -/
+@[simp]
+theorem chartToOverlap_invSelf (hε : ε ^ 2 = 1) :
+    chartToOverlap hε (invSelf (1 + ε • x : CircleRing k)) =
+      algebraMap (CircleRing k) _ (1 - ε • x) * invSelf (y : CircleRing k) ^ 2 := by
+  rw [← divBy_one, chartToOverlap_divBy, one_mul]
+
+/-- `CircleRing k`, the stereographic chart `(CircleRing k)[(1 + εx)⁻¹]`, and the overlap
+`(CircleRing k)[y⁻¹]` form a scalar tower via `chartToOverlap`. -/
+theorem isScalarTower_chartToOverlap (hε : ε ^ 2 = 1) :
+    letI := (chartToOverlap hε).toRingHom.toAlgebra
+    IsScalarTower (CircleRing k) (Localization.Away (1 + ε • x : CircleRing k))
+      (Localization.Away (y : CircleRing k)) :=
+  letI := (chartToOverlap hε).toRingHom.toAlgebra
+  IsScalarTower.of_algebraMap_eq' (RingHom.ext fun a => (chartToOverlap_algebraMap hε a).symm)
+
+/-- The overlap `(CircleRing k)[y⁻¹]` is the localization of the stereographic chart
+`(CircleRing k)[(1 + εx)⁻¹]` away from `y`, as an algebra through `chartToOverlap`. -/
+theorem isLocalization_away_y_chartToOverlap (hε : ε ^ 2 = 1) :
+    letI := (chartToOverlap hε).toRingHom.toAlgebra
+    IsLocalization.Away
+      (algebraMap (CircleRing k) (Localization.Away (1 + ε • x : CircleRing k)) y)
+      (Localization.Away (y : CircleRing k)) := by
+  let := (chartToOverlap hε).toRingHom.toAlgebra
+  have := isScalarTower_chartToOverlap hε
+  have : IsLocalization.Away
+      (algebraMap (CircleRing k) (Localization.Away (y : CircleRing k)) (1 + ε • x))
+      (Localization.Away (y : CircleRing k)) :=
+    IsLocalization.away_of_isUnit_of_bijective _ (isUnit_one_add_smul_x_away_y hε)
+      Function.bijective_id
+  exact IsLocalization.Away.commutes (Localization.Away (1 + ε • x : CircleRing k))
+    (Localization.Away (y : CircleRing k)) (Localization.Away (y : CircleRing k)) (1 + ε • x) y
+
+/-- The overlap `(CircleRing k)[y⁻¹]` is the localization of the stereographic chart
+`(CircleRing k)[(1 + εx)⁻¹]` away from the stereographic coordinate `y / (1 + εx)`, as an
+algebra through `chartToOverlap`. -/
+theorem isLocalization_away_divBy_y_chartToOverlap (hε : ε ^ 2 = 1) :
+    letI := (chartToOverlap hε).toRingHom.toAlgebra
+    IsLocalization.Away
+      (divBy (y : CircleRing k) (1 + ε • x) : Localization.Away (1 + ε • x : CircleRing k))
+      (Localization.Away (y : CircleRing k)) := by
+  let := (chartToOverlap hε).toRingHom.toAlgebra
+  have := isLocalization_away_y_chartToOverlap hε
+  rw [← algebraMap_mul_invSelf]
+  exact .of_associated
+    (associated_mul_unit_right _ _ (IsUnit.of_mul_eq_one_right _ (mul_invSelf _)))
+
+/-- **Overlap compatibility of the explicit stereographic coordinates.** On `(CircleRing k)[y⁻¹]`,
+the localized coordinates `y / (1 + εx)` and `y / (1 - εx)` for `ε² = 1` are mutually inverse,
+without assuming `2` is a unit. -/
+theorem stereographic_overlap_divBy (hε : ε ^ 2 = 1) :
+    chartToOverlap hε
+        (divBy (y : CircleRing k) (1 + ε • x) : Localization.Away (1 + ε • x : CircleRing k)) *
+      chartToOverlap ((neg_sq ε).trans hε)
+        (divBy (y : CircleRing k) (1 + (-ε) • x) :
+          Localization.Away (1 + (-ε) • x : CircleRing k)) = 1 := by
+  have := isLocalization_away_y_sq (k := k)
+  rw [chartToOverlap_divBy_sq hε y, chartToOverlap_divBy_sq ((neg_sq ε).trans hε) y,
+    neg_smul, sub_neg_eq_add,
+    ← divBy_mul_divBy_of_eq_mul (S := Localization.Away (y : CircleRing k))
+      (y ^ 2 : CircleRing k) (one_add_smul_x_mul_one_sub_smul_x hε).symm y y,
+    ← sq, divBy_self]
+
+/-- **Overlap compatibility of the stereographic charts.** On `(CircleRing k)[y⁻¹]`, the
+stereographic coordinates `t_ε = y / (1 + εx)` and `t_{-ε} = y / (1 - εx)` for `ε² = 1` are
+mutually inverse: `t_ε · t_{-ε} = 1`. In particular,
+`stereographic_overlap (one_pow 2) h2` gives the plus/minus overlap identity `t₊ · t₋ = 1`. -/
+theorem stereographic_overlap (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k)) :
+    chartToOverlap hε ((stereographicEquiv hε h2).symm (algebraMap k[X] _ X)) *
+      chartToOverlap ((neg_sq ε).trans hε)
+        ((stereographicEquiv ((neg_sq ε).trans hε) h2).symm (algebraMap k[X] _ X)) = 1 := by
+  rw [stereographicEquiv_symm_algebraMap_X, stereographicEquiv_symm_algebraMap_X,
+    algebraMap_mul_invSelf, algebraMap_mul_invSelf]
+  exact stereographic_overlap_divBy hε
 
 end CircleRing
 
