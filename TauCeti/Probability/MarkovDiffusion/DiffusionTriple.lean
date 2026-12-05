@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Algebra.Order.Archimedean
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # Diffusion triples
