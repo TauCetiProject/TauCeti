@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Multiset.Count
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Multisets of natural numbers compared through their initial counts
@@ -28,7 +31,10 @@ elements of size at most `n` as `s` does. Then `t` is pointwise smaller than `s`
 This is the combinatorial step in comparing the degrees of homogeneous generators of two graded
 polynomial algebras `A ⊆ B` of the same dimension: algebraic independence bounds the number of
 generators of `A` of degree at most `n` by the corresponding number for `B`, and an independent
-computation of the sums of the degrees then shows that the two multisets of degrees coincide.
+computation of the sums of the degrees then shows that the two multisets of degrees coincide
+(`Multiset.eq_of_forall_countP_le_le_of_sum_le`). The same initial-count comparison also shows that
+any `r : Fin n → ℕ` with `∑ i, r i ≤ n * (n - 1) / 2` that is not a permutation of `Fin n` has
+strictly more than `k` entries below some `k` (`TauCeti.exists_lt_card_filter_lt_of_sum_le`).
 -/
 
 public section
@@ -105,3 +111,28 @@ theorem eq_of_forall_countP_le_le_of_sum_le {s t : Multiset ℕ} (hcard : card s
       countP_eq_card.2 fun x hx ↦ (htB x hx).trans hk, hcard]
 
 end Multiset
+
+namespace TauCeti
+
+/-- If a tuple `r : Fin n → ℕ` has sum at most `n * (n - 1) / 2` and does not arise from a
+permutation of `Fin n`, then some `k : ℕ` has strictly more than `k` entries of `r` below `k`. -/
+theorem exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
+    (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
+    (hperm : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i ↦ (σ i : ℕ)) = r) :
+    ∃ k : ℕ, k < (Finset.univ.filter fun i ↦ r i < k).card := by
+  by_contra! hle
+  have hmeq : Finset.univ.val.map r = Finset.univ.val.map (Fin.val : Fin n → ℕ) := by
+    refine Multiset.eq_of_forall_countP_le_le_of_sum_le (by simp) (fun m ↦ ?_) ?_
+    · have hcount (f : Fin n → ℕ) :
+          (Finset.univ.val.map f).countP (· ≤ m) =
+            (Finset.univ.filter fun i ↦ f i < m + 1).card := by
+        rw [Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
+          Finset.filter_congr fun _ _ ↦ Nat.lt_add_one_iff.symm]
+      rw [hcount, hcount, Fin.card_filter_val_lt]
+      exact le_min ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin n)) (hle (m + 1))
+    · simp_rw [← Finset.sum_eq_multiset_sum]
+      rw [Fin.sum_val_eq_choose_two, Nat.choose_two_right]
+      exact hsum
+  exact hperm (Function.exists_perm_of_map_univ_eq hmeq)
+
+end TauCeti

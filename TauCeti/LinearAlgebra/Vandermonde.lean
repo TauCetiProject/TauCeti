@@ -162,6 +162,12 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul`: over any commutative ring, the
+  determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j` is
+  `det (vandermonde v) * ∏ i, (p i).coeff i`.
+* `TauCeti.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
+  `(Q i).eval (α j)` has zero determinant when strictly more than `k` polynomials `Q i` have
+  `natDegree` below `k`.
 -/
 
 public section
@@ -668,3 +674,37 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
       min_eq_right (Nat.cast_le.mpr hcard.le)]
 
 end Matrix
+
+/-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying
+`(p i).natDegree ≤ i`, the determinant of the evaluation matrix `((p j).eval (v i))` equals
+`det (vandermonde v)` times the product of the degree-`i` coefficients `(p i).coeff i`. -/
+theorem _root_.Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul {R : Type*} [CommRing R]
+    {n : ℕ} (v : Fin n → R) (p : Fin n → Polynomial R) (hdeg : ∀ i, (p i).natDegree ≤ i) :
+    (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).det =
+      (Matrix.vandermonde v).det * ∏ i : Fin n, (p i).coeff i := by
+  rw [Matrix.eval_matrixOfPolynomials_eq_vandermonde_mul_matrixOfPolynomials v p hdeg,
+    Matrix.det_mul, Matrix.det_of_isUpperTriangular
+      (Matrix.matrixOfPolynomials_isUpperTriangular p hdeg)]
+  simp only [Matrix.of_apply]
+
+namespace TauCeti
+
+/-- If strictly more than `k` polynomials in a family `Q : ι → Polynomial R` over a commutative ring
+`R` have `natDegree` strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has
+zero determinant. -/
+theorem det_eq_zero_of_lt_card_natDegree_lt {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (α : ι → R) (Q : ι → Polynomial R) {k : ℕ}
+    (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
+    (Matrix.of fun i j ↦ (Q i).eval (α j)).det = 0 := by
+  rw [← Matrix.detRowAlternating_apply]
+  refine (Matrix.detRowAlternating (R := R) (n := ι)).map_eq_zero_of_mem_span
+    (fun d : Fin k ↦ fun j ↦ α j ^ (d : ℕ)) hk fun i hi ↦ ?_
+  have hrow : (fun j ↦ (Q i).eval (α j)) =
+      ∑ d : Fin k, (Q i).coeff d • (fun j ↦ α j ^ (d : ℕ)) := by
+    ext j
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [Polynomial.eval_eq_sum_range' (Finset.mem_filter.1 hi).2, ← Fin.sum_univ_eq_sum_range]
+  rw [hrow]
+  exact Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+end TauCeti
