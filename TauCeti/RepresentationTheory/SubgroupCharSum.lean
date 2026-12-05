@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -28,7 +29,11 @@ read off the scalars, so no invertibility of `2` in `k` is needed.
 
 * `TauCeti.asAlgebraHom_subgroupCharSum_apply`: the character sum acts as `∑_{h ∈ H} χ(h) ρ(h)`;
 * `TauCeti.asAlgebraHom_subgroupCharSum_apply_eq_zero`: the character sum annihilates every vector
-  fixed by an element of `H` whose inverse has character `-1`.
+  fixed by an element of `H` whose inverse has character `-1`;
+* `TauCeti.trace_asAlgebraHom_subgroupCharSum`: the trace of `subgroupCharSum χ H` acting on `ρ` is
+  `∑ h : H, χ h * ρ.character h`;
+* `TauCeti.asAlgebraHom_subgroupCharSum_eq_zero_iff`: in characteristic zero, for finite-dimensional
+  `ρ`, `ρ.asAlgebraHom (subgroupCharSum χ H) = 0` iff `∑ h : H, χ h * ρ.character h = 0`.
 -/
 
 public section
@@ -67,5 +72,38 @@ theorem asAlgebraHom_subgroupCharSum_apply_eq_zero
     (by rw [subgroupCharSum_mul_single χ H ⟨p, hp⟩, hχ, neg_one_smul])
 
 end Ring
+
+section Field
+
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+  (χ : G →* k) (H : Subgroup G) [Fintype H]
+
+/-- The trace of `subgroupCharSum χ H` acting on `ρ` is `∑ h : H, χ h * ρ.character h`. -/
+theorem trace_asAlgebraHom_subgroupCharSum (ρ : Representation k G V) :
+    LinearMap.trace k V (ρ.asAlgebraHom (subgroupCharSum χ H)) =
+      ∑ h : H, χ (h : G) * ρ.character (h : G) := by
+  rw [subgroupCharSum_def, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun h _ ↦ ?_
+  rw [map_smul, map_smul, MonoidAlgebra.of_apply, Representation.asAlgebraHom_single_one,
+    smul_eq_mul, Representation.character]
+
+/-- Over a field of characteristic zero, `subgroupCharSum χ H` acts as zero on a finite-dimensional
+representation `ρ` iff `∑ h : H, χ h * ρ.character h = 0`. -/
+theorem asAlgebraHom_subgroupCharSum_eq_zero_iff [CharZero k] [FiniteDimensional k V]
+    (ρ : Representation k G V) :
+    ρ.asAlgebraHom (subgroupCharSum χ H) = 0 ↔
+      ∑ h : H, χ (h : G) * ρ.character (h : G) = 0 := by
+  have hH : (Nat.card H : k) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  refine ⟨fun h ↦ by rw [← trace_asAlgebraHom_subgroupCharSum, h, map_zero], fun hsum ↦ ?_⟩
+  set P : Module.End k V := (Nat.card H : k)⁻¹ • ρ.asAlgebraHom (subgroupCharSum χ H)
+  have hP : IsIdempotentElem P := by
+    simpa only [P, map_smul] using
+      (isIdempotentElem_inv_natCard_smul_subgroupCharSum χ H).map ρ.asAlgebraHom
+  have htr : LinearMap.trace k V P = 0 := by
+    rw [map_smul, trace_asAlgebraHom_subgroupCharSum, hsum, smul_zero]
+  have hP0 : P = 0 := LinearMap.IsIdempotentElem.eq_zero_of_trace_eq_zero hP htr
+  exact (smul_eq_zero.mp hP0).resolve_left (inv_ne_zero hH)
+
+end Field
 
 end TauCeti

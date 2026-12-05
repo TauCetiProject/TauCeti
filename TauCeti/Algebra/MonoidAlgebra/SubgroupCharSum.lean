@@ -42,6 +42,8 @@ where the scalar `χ(p⁻¹)` has to move past the values of `χ`, so `k` is tak
 * `TauCeti.single_mul_subgroupCharSum` and `TauCeti.subgroupCharSum_mul_single`: the two
   translation laws, scaling by `χ(p⁻¹)` for `p ∈ H`;
 * `TauCeti.subgroupCharSum_mul_self`: the character sum squares to `Nat.card H` times itself;
+* `TauCeti.isIdempotentElem_inv_natCard_smul_subgroupCharSum`: dividing by `|H|` over a field yields
+  an idempotent element of `k[G]`;
 * `TauCeti.subgroupCharSum_eq_one` and `TauCeti.subgroupCharSum_eq_sum_of_eq_top`: its values on
   the two extreme subgroups, `⊥` and `⊤`;
 * `TauCeti.exists_mul_subgroupCharSum_one_eq_iff` and `TauCeti.mem_span_subgroupCharSum_one_iff`:
@@ -173,5 +175,20 @@ theorem subgroupCharSum_mul_single (p : H) :
   simp [MonoidAlgebra.smul_single, mul_comm (χ (p : G)⁻¹), mul_assoc, ← map_mul]
 
 end CommSemiring
+
+section Field
+
+variable {k G : Type*} [Field k] [Group G] (χ : G →* k) (H : Subgroup G) [Fintype H]
+
+/-- Dividing `subgroupCharSum χ H` by `|H|` yields an idempotent element of `k[G]` (when
+`|H| = 0` in `k`, the scalar is `0⁻¹ = 0`, which is also idempotent). -/
+theorem isIdempotentElem_inv_natCard_smul_subgroupCharSum :
+    IsIdempotentElem ((Nat.card H : k)⁻¹ • subgroupCharSum χ H) := by
+  by_cases hH : (Nat.card H : k) = 0
+  · simpa only [hH, inv_zero, zero_smul] using IsIdempotentElem.zero
+  · rw [IsIdempotentElem, smul_mul_smul_comm, subgroupCharSum_mul_self,
+      ← Nat.cast_smul_eq_nsmul k, smul_smul, mul_assoc, inv_mul_cancel₀ hH, mul_one]
+
+end Field
 
 end TauCeti
