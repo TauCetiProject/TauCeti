@@ -93,6 +93,23 @@ theorem stalkIdeal_eq_map (I : X.IdealSheafData) (U : X.affineOpens)
     I.stalkIdeal x = (I.ideal U).map (X.presheaf.germ U.val x hxU).hom :=
   map_ideal_germ_eq I _ U x _ hxU
 
+/-- The reduced closure of a point has maximal stalk ideal at that point. -/
+@[simp]
+theorem stalkIdeal_vanishingIdeal_closure_singleton_self (x : X) :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkIdeal x =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ _ hxU,
+    map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU specializes_rfl]
+  simp
+
+/-- Outside the closure of a point, its reduced vanishing ideal has unit stalk. -/
+theorem stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes {x y : X}
+    (h : ¬ y ⤳ x) : (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).stalkIdeal x = ⊤ := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ _ hxU]
+  exact map_ideal_vanishingIdeal_closure_singleton_of_not_specializes hxU h
+
 /-- A germ lies in the stalk ideal exactly when a denominator outside the point's prime
 clears it to a section in the affine ideal. -/
 theorem mem_stalkIdeal_iff (I : X.IdealSheafData) (U : X.affineOpens)
