@@ -11,7 +11,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.MeanInequalities.Young
 import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
-import TauCeti.Basic.ENNReal.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Hardy's inequality for finite sections and series

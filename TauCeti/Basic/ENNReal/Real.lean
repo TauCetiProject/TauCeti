@@ -5,19 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Group.PosPart
 public import Mathlib.Basic.ENNReal.Real
-public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-public import Mathlib.Data.Finset.Range
 import Mathlib.Basic.ENNReal.Inv
 import Mathlib.Basic.Real.Pointwise
 
 /-!
-# `ENNReal.ofReal` of averages, positive parts, differences, and suprema of maxima
-
-For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
-finite average (`ENNReal.ofReal_sum_range_div_rpow`).
+# `ENNReal.ofReal` of positive parts, differences, and suprema of maxima
 
 Because `ENNReal.ofReal` vanishes on `(-∞, 0]`, it absorbs the positive part
 (`ENNReal.ofReal_posPart`), and for `p > 1` it preserves the Hölder conjugate ratio `p / (p - 1)`
@@ -38,8 +32,6 @@ reparametrization of the class along surjections.
 
 ## Main results
 
-* `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
-  computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_posPart`: `ENNReal.ofReal (x⁺) = ENNReal.ofReal x`.
 * `ENNReal.toNNReal_ofReal`: `(ENNReal.ofReal r).toNNReal = r.toNNReal`.
 * `ENNReal.ofReal_div_sub_one`:
@@ -69,16 +61,6 @@ public section
 open scoped ENNReal
 
 namespace ENNReal
-
-/-- The `p`-th power, `p ≥ 0`, of the average of reals `b₀, …, bₙ ≥ 0`, computed in `ℝ≥0∞`: it is
-the `p`-th power of the average of `ENNReal.ofReal b₀, …, ENNReal.ofReal bₙ`. -/
-theorem ofReal_sum_range_div_rpow {p : ℝ} (hp : 0 ≤ p) {b : ℕ → ℝ} {n : ℕ}
-    (hb : ∀ k ∈ Finset.range (n + 1), 0 ≤ b k) :
-    ENNReal.ofReal (((∑ k ∈ Finset.range (n + 1), b k) / ((n : ℝ) + 1)) ^ p) =
-      ((∑ k ∈ Finset.range (n + 1), ENNReal.ofReal (b k)) / ((n : ℝ≥0∞) + 1)) ^ p := by
-  rw [← ENNReal.ofReal_rpow_of_nonneg (div_nonneg (Finset.sum_nonneg hb) (by positivity)) hp,
-    ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_sum_of_nonneg hb,
-    ENNReal.ofReal_add (Nat.cast_nonneg n) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
 
 /-- The positive part of a real number, through `ℝ≥0∞`, is `Real.toNNReal`. -/
 @[simp]
