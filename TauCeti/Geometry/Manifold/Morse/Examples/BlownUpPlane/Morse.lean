@@ -194,6 +194,13 @@ private theorem chartAt_symm_zero (hP : chartAt (ℂ × ℂ) P P = 0) :
     (chartAt (ℂ × ℂ) P).symm 0 = P := by
   rw [← hP, (chartAt (ℂ × ℂ) P).left_inv (mem_chart_source _ P)]
 
+/-- The height at the centre `P` of a chart is the value at `0` of its coordinate expression. -/
+private theorem projectiveBlownUpPlaneHeight_eq_of_chartAt
+    (hφ : projectiveBlownUpPlaneHeight ε ∘ (chartAt (ℂ × ℂ) P).symm = φ)
+    (hP : chartAt (ℂ × ℂ) P P = 0) : projectiveBlownUpPlaneHeight ε P = φ 0 := by
+  rw [← chartAt_symm_zero hP]
+  exact congrFun hφ 0
+
 /-- A point of a chart of `B` is a critical point of the height exactly when its coordinates are
 a critical point of the coordinate expression `φ` of the height. -/
 private theorem mvfderiv_chartAt_symm_eq_zero_iff
@@ -354,37 +361,37 @@ theorem manifoldMorseIndex_projectiveBlownUpPlaneHeight_maxPoint (hε : -1 < ε)
 @[simp]
 theorem projectiveBlownUpPlaneHeight_lowerPole :
     projectiveBlownUpPlaneHeight ε
-      ⟨blownUpPlaneLowerPole, blownUpPlaneLowerPole_mem_projectiveBlownUpPlane⟩ = -ε := by
-  rw [← chartAt_symm_zero chartAt_blownUpPlaneLowerPole_self, ← comp_apply
-    (f := projectiveBlownUpPlaneHeight ε), projectiveBlownUpPlaneHeight_comp_chartAt_lowerPole_symm,
-    comp_apply, blownUpPlaneHeight_lowerPoleChart_zero]
+      ⟨blownUpPlaneLowerPole, blownUpPlaneLowerPole_mem_projectiveBlownUpPlane⟩ = -ε :=
+  (projectiveBlownUpPlaneHeight_eq_of_chartAt
+    projectiveBlownUpPlaneHeight_comp_chartAt_lowerPole_symm
+    chartAt_blownUpPlaneLowerPole_self).trans blownUpPlaneHeight_lowerPoleChart_zero
 
 /-- The height at the upper pole of the exceptional sphere is `ε`. -/
 @[simp]
 theorem projectiveBlownUpPlaneHeight_upperPole :
     projectiveBlownUpPlaneHeight ε
-      ⟨blownUpPlaneUpperPole, blownUpPlaneUpperPole_mem_projectiveBlownUpPlane⟩ = ε := by
-  rw [← chartAt_symm_zero chartAt_blownUpPlaneUpperPole_self, ← comp_apply
-    (f := projectiveBlownUpPlaneHeight ε), projectiveBlownUpPlaneHeight_comp_chartAt_upperPole_symm,
-    comp_apply, blownUpPlaneHeight_upperPoleChart_zero]
+      ⟨blownUpPlaneUpperPole, blownUpPlaneUpperPole_mem_projectiveBlownUpPlane⟩ = ε :=
+  (projectiveBlownUpPlaneHeight_eq_of_chartAt
+    projectiveBlownUpPlaneHeight_comp_chartAt_upperPole_symm
+    chartAt_blownUpPlaneUpperPole_self).trans blownUpPlaneHeight_upperPoleChart_zero
 
 /-- The height at `([1 : 0 : 0], [1 : 0])` is `-1 - ε`. -/
 @[simp]
 theorem projectiveBlownUpPlaneHeight_minPoint :
     projectiveBlownUpPlaneHeight ε
-      ⟨blownUpPlaneMinPoint, blownUpPlaneMinPoint_mem_projectiveBlownUpPlane⟩ = -1 - ε := by
-  rw [← chartAt_symm_zero chartAt_blownUpPlaneMinPoint_self, ← comp_apply
-    (f := projectiveBlownUpPlaneHeight ε), projectiveBlownUpPlaneHeight_comp_chartAt_minPoint_symm,
-    comp_apply, blownUpPlaneHeight_minChart_zero]
+      ⟨blownUpPlaneMinPoint, blownUpPlaneMinPoint_mem_projectiveBlownUpPlane⟩ = -1 - ε :=
+  (projectiveBlownUpPlaneHeight_eq_of_chartAt
+    projectiveBlownUpPlaneHeight_comp_chartAt_minPoint_symm
+    chartAt_blownUpPlaneMinPoint_self).trans blownUpPlaneHeight_minChart_zero
 
 /-- The height at `([0 : 0 : 1], [0 : 1])` is `1 + ε`. -/
 @[simp]
 theorem projectiveBlownUpPlaneHeight_maxPoint :
     projectiveBlownUpPlaneHeight ε
-      ⟨blownUpPlaneMaxPoint, blownUpPlaneMaxPoint_mem_projectiveBlownUpPlane⟩ = 1 + ε := by
-  rw [← chartAt_symm_zero chartAt_blownUpPlaneMaxPoint_self, ← comp_apply
-    (f := projectiveBlownUpPlaneHeight ε), projectiveBlownUpPlaneHeight_comp_chartAt_maxPoint_symm,
-    comp_apply, blownUpPlaneHeight_maxChart_zero]
+      ⟨blownUpPlaneMaxPoint, blownUpPlaneMaxPoint_mem_projectiveBlownUpPlane⟩ = 1 + ε :=
+  (projectiveBlownUpPlaneHeight_eq_of_chartAt
+    projectiveBlownUpPlaneHeight_comp_chartAt_maxPoint_symm
+    chartAt_blownUpPlaneMaxPoint_self).trans blownUpPlaneHeight_maxChart_zero
 
 /-! ### The critical points and the Morse property -/
 
@@ -472,6 +479,18 @@ theorem criticalPoints_projectiveBlownUpPlaneHeight (hε : 0 < ε) :
       minPoint_mem_criticalPoints_projectiveBlownUpPlaneHeight,
       maxPoint_mem_criticalPoints_projectiveBlownUpPlaneHeight]
 
+/-- For `0 < ε`, a point of the blown-up plane is a critical point of the height exactly when it is
+one of the four fixed points of the circle action. -/
+theorem mem_criticalPoints_projectiveBlownUpPlaneHeight_iff (hε : 0 < ε)
+    {x : projectiveBlownUpPlane} :
+    x ∈ criticalPoints 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight ε) ↔
+      x = ⟨blownUpPlaneLowerPole, blownUpPlaneLowerPole_mem_projectiveBlownUpPlane⟩ ∨
+        x = ⟨blownUpPlaneUpperPole, blownUpPlaneUpperPole_mem_projectiveBlownUpPlane⟩ ∨
+        x = ⟨blownUpPlaneMinPoint, blownUpPlaneMinPoint_mem_projectiveBlownUpPlane⟩ ∨
+        x = ⟨blownUpPlaneMaxPoint, blownUpPlaneMaxPoint_mem_projectiveBlownUpPlane⟩ := by
+  simp only [criticalPoints_projectiveBlownUpPlaneHeight hε, mem_preimage, mem_insert_iff,
+    mem_singleton_iff, Subtype.ext_iff]
+
 /-- **The critical points of the height are the fixed points of the circle action**, for `0 < ε`. -/
 theorem image_val_criticalPoints_projectiveBlownUpPlaneHeight (hε : 0 < ε) :
     Subtype.val '' criticalPoints 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight ε) =
@@ -488,10 +507,8 @@ theorem image_val_criticalPoints_projectiveBlownUpPlaneHeight (hε : 0 < ε) :
 theorem isMorse_projectiveBlownUpPlaneHeight (hε : 0 < ε) :
     IsMorse 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight ε) := by
   rw [← isMorseOn_univ, isMorseOn_iff_criticalPoints]
-  refine ⟨(contMDiff_projectiveBlownUpPlaneHeight ε).contMDiffOn, fun ⟨x, hxB⟩ _ hx ↦ ?_⟩
-  rw [criticalPoints_projectiveBlownUpPlaneHeight hε] at hx
-  simp only [mem_preimage, mem_insert_iff, mem_singleton_iff] at hx
-  rcases hx with rfl | rfl | rfl | rfl
+  refine ⟨(contMDiff_projectiveBlownUpPlaneHeight ε).contMDiffOn, fun x _ hx ↦ ?_⟩
+  rcases (mem_criticalPoints_projectiveBlownUpPlaneHeight_iff hε).1 hx with rfl | rfl | rfl | rfl
   · exact isManifoldNondegenerateCriticalPoint_projectiveBlownUpPlaneHeight_lowerPole hε.ne'
   · exact isManifoldNondegenerateCriticalPoint_projectiveBlownUpPlaneHeight_upperPole hε.ne'
   · exact isManifoldNondegenerateCriticalPoint_projectiveBlownUpPlaneHeight_minPoint (by linarith)
@@ -503,10 +520,7 @@ theorem even_manifoldMorseIndex_projectiveBlownUpPlaneHeight (hε : 0 < ε)
     {x : projectiveBlownUpPlane}
     (hx : x ∈ criticalPoints 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight ε)) :
     Even (manifoldMorseIndex 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight ε) x) := by
-  obtain ⟨x, hxB⟩ := x
-  rw [criticalPoints_projectiveBlownUpPlaneHeight hε] at hx
-  simp only [mem_preimage, mem_insert_iff, mem_singleton_iff] at hx
-  rcases hx with rfl | rfl | rfl | rfl
+  rcases (mem_criticalPoints_projectiveBlownUpPlaneHeight_iff hε).1 hx with rfl | rfl | rfl | rfl
   · rw [manifoldMorseIndex_projectiveBlownUpPlaneHeight_lowerPole hε.le]
     exact even_two
   · rw [manifoldMorseIndex_projectiveBlownUpPlaneHeight_upperPole hε]
@@ -544,9 +558,9 @@ theorem bettiNumber_projectiveBlownUpPlane_two (k : Type) [DivisionRing k] :
       manifoldMorseIndex 𝓘(ℝ, ℂ × ℂ) (projectiveBlownUpPlaneHeight 1) x = 2} =
       {⟨blownUpPlaneLowerPole, blownUpPlaneLowerPole_mem_projectiveBlownUpPlane⟩,
         ⟨blownUpPlaneUpperPole, blownUpPlaneUpperPole_mem_projectiveBlownUpPlane⟩} := by
-    ext ⟨x, hxB⟩
-    rw [mem_sep_iff, criticalPoints_projectiveBlownUpPlaneHeight one_pos]
-    simp only [mem_preimage, mem_insert_iff, mem_singleton_iff, Subtype.mk.injEq]
+    ext x
+    rw [mem_sep_iff, mem_criticalPoints_projectiveBlownUpPlaneHeight_iff one_pos, mem_insert_iff,
+      mem_singleton_iff]
     constructor
     · rintro ⟨rfl | rfl | rfl | rfl, h⟩
       · exact Or.inl rfl

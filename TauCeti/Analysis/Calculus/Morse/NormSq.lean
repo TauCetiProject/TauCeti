@@ -355,13 +355,14 @@ theorem fderiv_comp_norm_sq_prod_apply {p : E × F}
   have hN := (hasFDerivAt_fst (𝕜 := ℝ) (p := p)).norm_sq.prodMk
     (hasFDerivAt_snd (𝕜 := ℝ) (p := p)).norm_sq
   have hD : HasFDerivAt (fun p : E × F ↦ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2)) _ p := hg.hasFDerivAt.comp p hN
-  rw [hD.fderiv]
-  -- the inner derivative sends `v` to `(2 ⟪u, u'⟫, 2 ⟪v, v'⟫)`, a combination of the unit vectors
-  have h : ((2 • (innerSL ℝ p.1).comp (ContinuousLinearMap.fst ℝ E F)).prod
-      (2 • (innerSL ℝ p.2).comp (ContinuousLinearMap.snd ℝ E F)) v : ℝ × ℝ) =
-      (2 * ⟪p.1, v.1⟫) • ((1, 0) : ℝ × ℝ) + (2 * ⟪p.2, v.2⟫) • ((0, 1) : ℝ × ℝ) := by
-    ext <;> simp
-  rw [ContinuousLinearMap.comp_apply, h, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+  -- the derivative of `g` is determined by its values on the unit vectors of `ℝ × ℝ`
+  have hw (w : ℝ × ℝ) : fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) w =
+      w.1 * fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) (1, 0) +
+        w.2 * fderiv ℝ g (‖p.1‖ ^ 2, ‖p.2‖ ^ 2) (0, 1) := by
+    conv_lhs => rw [show w = w.1 • ((1, 0) : ℝ × ℝ) + w.2 • ((0, 1) : ℝ × ℝ) by ext <;> simp]
+    simp only [map_add, map_smul, smul_eq_mul]
+  rw [hD.fderiv, ContinuousLinearMap.comp_apply, hw]
+  simp
   ring
 
 /-- **The critical points of a function of two squared norms.** Let `g` be differentiable at
