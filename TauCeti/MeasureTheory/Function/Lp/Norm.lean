@@ -804,11 +804,13 @@ theorem memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul {α ε ε' : Type*} [Measu
 /-- An almost everywhere limit of functions bounded by `C < ∞` in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_of_ae_tendsto_of_eLpNorm_le {α ι V : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup V] {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated] {p : ℝ≥0∞}
-    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hC : C ≠ ∞) (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
+    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ∞)
+    (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
     (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (f · x) u (𝓝 (g x))) :
     MemLp g p μ :=
-  (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
-    hlim).trans_lt hC.lt_top
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 <|
+    (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
+      hlim).trans_lt hC.lt_top
 
 section Restrict
 
@@ -998,7 +1000,8 @@ theorem MemLp.eLpNorm_rpow_toReal_eq_enorm_integral {V : Type*} [NormedAddCommGr
 theorem integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le {V : Type*} [NormedAddCommGroup V]
     {f : α → V} {p : ℝ} (hp : 0 < p) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (hfB : eLpNorm f (ENNReal.ofReal p) μ ≤ B) : ∫ x, ‖f x‖ ^ p ∂μ ≤ B.toReal ^ p := by
-  have hf : MemLp f (ENNReal.ofReal p) μ := hfB.trans_lt hB.lt_top
+  have hf : MemLp f (ENNReal.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2 (hfB.trans_lt hB.lt_top)
   rw [hf.eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal hp.le, ENNReal.ofReal_le_iff_le_toReal hB] at hfB
   have hI : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun x ↦ by positivity

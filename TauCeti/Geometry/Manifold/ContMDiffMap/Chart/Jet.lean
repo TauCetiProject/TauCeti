@@ -226,7 +226,7 @@ theorem chartIteratedFDeriv_neg (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (x : M) (m
 theorem chartIteratedFDeriv_const_of_ne_zero (v : F) (x : M) {m : ℕ} (hm : m ≤ n) (hm0 : m ≠ 0) :
     chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x m hm = 0 := by
   ext z : 1
-  rw [chartIteratedFDeriv_self_target_apply, ContinuousMap.zero_apply,
+  rw [chartIteratedFDeriv_self_target_apply, zero_apply,
     show (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) ∘ (extChartAt I x).symm = fun _ ↦ v from
       funext fun _ ↦ const_apply v _,
     iteratedFDerivWithin_const_of_ne hm0, Pi.zero_apply]
@@ -240,8 +240,8 @@ theorem chartIteratedFDeriv_const_eq (v : F) (x : M) {m : ℕ} (hm : m ≤ n)
   · ext u
     simp only [chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_zero_apply,
       Function.comp_apply, const_apply]
-  · rw [chartIteratedFDeriv_const_of_ne_zero v x hm hm0, ContinuousMap.zero_apply,
-      ContinuousMap.zero_apply]
+  · rw [chartIteratedFDeriv_const_of_ne_zero v x hm hm0, zero_apply,
+      zero_apply]
 
 section Restrict
 
