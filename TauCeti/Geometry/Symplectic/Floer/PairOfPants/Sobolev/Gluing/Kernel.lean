@@ -286,8 +286,11 @@ private theorem norm_coprod_endPreglue_le {q : Puncture} {R L δ ε Bd B' τ T :
     (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ hGRB
     (abs_deriv_slowCutoff_le hR hL) hε hGN hk₂ hβι
   -- The pair-of-pants piece only sees the difference of `M'` and `M`.
-  have hcore' := norm_indicatorMultiplication_compl_jetOperator_sub_le hδ hM hM' hcore f
-  rw [← neg_sub, map_neg, norm_neg, hf_def, Submodule.norm_coe] at hcore'
+  have hcore' := (norm_indicatorMultiplication_jetOperator_sub_le
+    (measurableSet_le_positiveEndCoord q R).compl hM hM'
+      (hcore.mono fun _ h hz ↦ h (by simpa using hz)) f).trans
+    (mul_le_mul_of_nonneg_left (Lp.norm_indicatorMultiplication_apply_le _ f) hδ)
+  rw [hf_def, Submodule.norm_coe] at hcore'
   have hfar := norm_indicatorMultiplication_jetOperator_sub_le
     (measurableSet_le_positiveEndCoord q R) hM hM' (hBd.mono fun _ h _ ↦ h) f
   have hX : ‖jetOperator 2 stripMeasure
@@ -736,8 +739,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective (q : Puncture)
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨⟨hR4, hRT⟩, hRT₁, hRT₂⟩, ⟨hRL, hRB⟩, hR1⟩ := hR
   have hR0 : 0 < R := by linarith
-  have hβ (s : ℝ) : |deriv (slowCutoff R) s| ≤ 1 :=
-    (abs_deriv_slowCutoff_le hR0 hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR0]; linarith)
+  have hβ := abs_deriv_slowCutoff_le_one hR0 hL hRL
   have hMB' := hMB.mono fun z hz ↦ hz.trans (hB' ▸ le_max_left B 0)
   have hBdM : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), ‖M' z - M z‖ ≤ Bd := by
     filter_upwards [hMB', ae_le_lpNorm_exponent_top hM] with z h₁ h₂

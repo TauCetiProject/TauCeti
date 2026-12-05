@@ -200,6 +200,13 @@ theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
   rw [deriv_slowCutoff]
   exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
 
+/-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
+the slowly varying cutoff is at most `1`. -/
+theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (hRL : 2 * L ≤ R) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 1 :=
+  (abs_deriv_slowCutoff_le hR hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR]; linarith)
+
 /-- The slowly varying cutoff is `1` from the height `R` on. -/
 theorem slowCutoff_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R ≤ s) : slowCutoff R s = 1 :=
   neckCutoff_two_div_eq_one hR (sub_nonneg.2 hs)
@@ -342,7 +349,7 @@ private theorem norm_endSplice_le {q : Puncture} {R : ℝ} {M' : ℝ × ℝ → 
 
 /-- If `M'` is within `δ` of `M` almost everywhere below the height `R` of the end `q`, the part
 below `R` of `D_M f - D_{M'} f` has norm at most `δ ‖f‖`. -/
-theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Puncture} {R δ : ℝ}
+private theorem norm_indicatorMultiplication_compl_jetOperator_sub_le {q : Puncture} {R δ : ℝ}
     (hδ : 0 ≤ δ) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     (hM' : MemLp M' ∞ (volume.restrict thricePuncturedSphereReal))
@@ -682,8 +689,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing (q : P
   obtain ⟨⟨⟨hR2, hRT⟩, hRT₁⟩, hRT₂, hRL, hRB⟩ := hR
   have hR0 : 0 < R := by linarith
   have hMB' := hMB.mono fun z hz ↦ hz.trans (hB' ▸ le_max_left B 0)
-  have hβ (s : ℝ) : |deriv (slowCutoff R) s| ≤ 1 :=
-    (abs_deriv_slowCutoff_le hR0 hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR0]; linarith)
+  have hβ := abs_deriv_slowCutoff_le_one hR0 hL hRL
   obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hN hQ₂ (-(2 * R))
   -- Once `R ≥ T`, the translated stabilizer vanishes below `R`.
   have hι₂' (σ : S₂) : ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → translateLp (-(2 * R)) (ι₂ σ) ζ = 0 :=
