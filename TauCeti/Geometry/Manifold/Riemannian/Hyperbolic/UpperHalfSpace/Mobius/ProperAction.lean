@@ -54,19 +54,18 @@ open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfSpace
 
+/-- The denominator of the Möbius action depends continuously on the matrix and the point. -/
+@[fun_prop]
+theorem continuous_denom : Continuous fun p : SL(2, ℂ) × UpperHalfSpace ℂ ↦ denom p.1 p.2 := by
+  simp only [denom_def]
+  fun_prop
+
 /-- The Möbius action of `SL(2, ℂ)` on `ℍ³` is jointly continuous: the coordinates of `A • p`
 are rational functions of the entries of `A` and the coordinates of `p`, with nonvanishing
 denominator `denom A p`. -/
 instance : ContinuousSMul SL(2, ℂ) (UpperHalfSpace ℂ) where
   continuous_smul := by
     rw [isOpenEmbedding_coe.isInducing.continuous_iff]
-    have hc : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ (q.2 : WithLp 2 (ℂ × ℝ)) :=
-      isOpenEmbedding_coe.continuous.comp continuous_snd
-    have ht : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ height q.2 :=
-      ((WithLp.continuous_snd 2 ℂ ℝ).comp hc).congr fun q ↦ snd_coe q.2
-    have hJ : Continuous fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ denom q.1 q.2 := by
-      simp only [denom_def]
-      fun_prop
     have hJ0 (q : SL(2, ℂ) × UpperHalfSpace ℂ) : (denom q.1 q.2 : ℂ) ≠ 0 := by
       exact_mod_cast denom_ne_zero q.1 q.2
     have hfun : (coe ∘ fun q : SL(2, ℂ) × UpperHalfSpace ℂ ↦ q.1 • q.2) = fun q ↦
