@@ -36,6 +36,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
   scalar multiples of a bounded operator compose additively.
 * `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
   orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
+* `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
+  intertwines `exp A` with `exp B`.
 * `ContinuousLinearMap.expEquiv`: the exponential of a bounded operator as a continuous linear
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
@@ -114,6 +116,24 @@ omit [CompleteSpace X] in
 theorem apply_exp_smul_apply (A : X →L[𝕜] X) (t : 𝕜) (z : X) :
     A (exp (t • A) z) = exp (t • A) (A z) := by
   simpa [mul_apply_eq_comp] using congr($(((Commute.refl A).smul_right t).exp_right) z)
+
+/-- **Intertwiners intertwine exponentials.** If a bounded operator `ι : X → Y` intertwines `A`
+with `B`, `ι ∘ A = B ∘ ι`, then it intertwines their exponentials: `ι ∘ exp A = exp B ∘ ι`. For
+instance, the inclusion of an invariant subspace intertwines the restriction of an operator with
+the operator itself. -/
+theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [CompleteSpace Y] (ι : X →L[𝕜] Y) {A : X →L[𝕜] X} {B : Y →L[𝕜] Y}
+    (h : ι.comp A = B.comp ι) : ι.comp (exp A) = (exp B).comp ι := by
+  have hpow (n : ℕ) : ι.comp (A ^ n) = (B ^ n).comp ι := by
+    induction n with
+    | zero => rfl
+    | succ n hn =>
+      rw [pow_succ, pow_succ, mul_def, mul_def, ← comp_assoc, hn, comp_assoc, h, comp_assoc]
+  -- compose the exponential series of `A` with `ι` on the left and that of `B` on the right
+  have hA := (exp_series_hasSum_exp' (𝕂 := 𝕜) A).mapL (compL 𝕜 X X Y ι)
+  have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
+  simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
+  exact hA.unique hB
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
