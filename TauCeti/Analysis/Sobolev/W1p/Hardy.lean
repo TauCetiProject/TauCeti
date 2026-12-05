@@ -7,15 +7,13 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
-import Mathlib.MeasureTheory.Covering.DensityTheorem
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.Poincare.Pointwise
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Bornology.Basic
@@ -28,18 +26,10 @@ Let `Ω` be an open subset of a finite-dimensional real inner product space of d
 an additive Haar measure, and write `M` for the Hardy–Littlewood maximal function
 (`TauCeti.maximalFunction`).
 
-**The pointwise Poincaré inequality.** For `u ∈ W^{1,p}(Ω)` and almost every `x ∈ Ω`, the value of
-`u` at `x` differs from its average over any ball `B(x, R) ⊆ Ω` by at most `2 ^ (2n + 2) R`
-times `M(1_Ω ‖∇u‖)(x)` (`TauCeti.W1p.ae_enorm_value_sub_setAverage_ball_le`). The averages over
-the balls `B(x, R / 2ᵏ)` tend to `u(x)` at the Lebesgue points of `u`, and consecutive averages
-differ by at most `2 ^ (2n + 1) (R / 2ᵏ) M(1_Ω ‖∇u‖)(x)`, by the Poincaré–Wirtinger inequality on
-balls (`TauCeti.W1p.enorm_setAverage_ball_half_sub_le`); the estimates sum to a geometric series.
-If `u` moreover vanishes on a set `S ⊆ B(x, R)` with `θ |B(x, R)| ≤ |S|`, its average over the
-ball is controlled by its mean oscillation, and
-
-`|u(x)| ≤ (2 ^ (2n + 2) + 2 ^ (n + 1) / θ) R M(1_Ω ‖∇u‖)(x)`
-
-(`TauCeti.W1p.ae_enorm_value_le_of_ae_eq_zero`).
+**The pointwise Poincaré inequality.** For `u ∈ W^{1,p}(Ω)` vanishing on a set `S ⊆ B(x, R) ⊆ Ω`
+with `θ |B(x, R)| ≤ |S|`, `|u(x)| ≤ (2 ^ (2n + 2) + 2 ^ (n + 1) / θ) R M(1_Ω ‖∇u‖)(x)` for almost
+every `x ∈ Ω` (`TauCeti.W1p.ae_enorm_value_le_of_ae_eq_zero`, in
+`TauCeti.Analysis.Sobolev.Poincare.Pointwise`).
 
 **Hardy's inequality.** Suppose that `Ω` is bounded and that its complement has density at least
 `θ > 0` at its points up to a scale `r₀ > 0`: `θ |B(z, r)| ≤ |B(z, r) \ Ω|` for `z ∉ Ω` and
@@ -52,20 +42,23 @@ extension of `u ∈ W^{1,p}_0(Ω)` vanishes on the part of the complement of `Ω
 
 for almost every `x ∈ Ω` (`TauCeti.W1p0.exists_ae_enorm_value_le_infDist_mul_maximalFunction`).
 Since `M` is bounded on `L^q` for `q > 1`, `u / dist(·, ∂Ω)` then lies in `L^q(Ω)` whenever `∇u`
-does.
+does, for `1 < q < ∞`.
 
 **Zero boundary values at a larger exponent.** Under the same condition, a function
 `v ∈ W^{1,p}_0(Ω)` whose gradient lies in `L^q(Ω)`, `q < ∞`, is an element of `W^{1,q}_0(Ω)`
-(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). By Hardy's
-inequality `v / dist(·, ∂Ω) ∈ L^q(Ω)`, which makes the cutoffs `ψₖ v`, with `ψₖ` the Lipschitz
-function vanishing within `1 / (k + 1)` of `∂Ω` and equal to `1` beyond `2 / (k + 1)`, converge to
-`v` in `W^{1,q}(Ω)`; they are compactly supported in `Ω`. This is the form in which a weak solution
-in `H¹₀(Ω)` whose gradient has been shown to lie in `L^q(Ω)` becomes a solution in `W^{1,q}_0(Ω)`,
-for instance in the duality arguments of Meyers' `W^{1,p}` theory below the exponent `2`. Some
-condition on the boundary is needed: on the punctured disc `B(0, 1) \ {0}` of `ℝ²` a smooth
-function compactly supported in `B(0, 1)` with value `1` at `0` lies in `W^{1,2}_0` but not in
-`W^{1,q}_0` for `q > 2`. Zero boundary values therefore do not depend on the exponent: an element
-of `W^{1,q}(Ω)` with the value of an element of `W^{1,p}_0(Ω)` lies in `W^{1,q}_0(Ω)`
+(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`). For
+`1 < q < ∞`, Hardy's inequality gives `v / dist(·, ∂Ω) ∈ L^q(Ω)`, which makes the cutoffs `ψₖ v`,
+with `ψₖ` the Lipschitz function vanishing within `1 / (k + 1)` of `∂Ω` and equal to `1` beyond
+`2 / (k + 1)`, converge to `v` in `W^{1,q}(Ω)`; they are compactly supported in `Ω`. This argument
+fails at `q = 1`, where `v / dist(·, ∂Ω)` need not be integrable even on an interval; there
+`q = 1 ≤ p`, and `W^{1,p}_0(Ω) ⊆ W^{1,1}_0(Ω)` holds on every set of finite measure by lowering
+the exponent. This is the form in which a weak solution in `H¹₀(Ω)` whose gradient has been shown
+to lie in `L^q(Ω)` becomes a solution in `W^{1,q}_0(Ω)`, for instance in the duality arguments of
+Meyers' `W^{1,p}` theory below the exponent `2`. Some condition on the boundary is needed: on the
+punctured disc `B(0, 1) \ {0}` of `ℝ²` a smooth function compactly supported in `B(0, 1)` with
+value `1` at `0` lies in `W^{1,2}_0` but not in `W^{1,q}_0` for `q > 2`. Zero boundary values
+therefore do not depend on the exponent: an element of `W^{1,q}(Ω)` with the value of an element of
+`W^{1,p}_0(Ω)` lies in `W^{1,q}_0(Ω)`
 (`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`).
 
 ## References
@@ -88,180 +81,6 @@ namespace TauCeti
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-! ### The pointwise Poincaré inequality -/
-
-/-- The Poincaré–Wirtinger inequality on a ball `B(x, r) ⊆ Ω`, in `L¹` and in terms of the maximal
-function at the centre: `∫_{B(x, r)} |u - ⨍_{B(x, r)} u|` is at most `2 ^ (n + 1) r |B(x, r)|`
-times the maximal function of the zero extension of `‖∇u‖` at `x`, in dimension `n`. -/
-private theorem W1p.lintegral_enorm_value_sub_setAverage_ball_le {x : E} {r : ℝ}
-    (hball : ball x r ⊆ (Omega : Set E)) (u : W1p mu Omega p) :
-    ∫⁻ y in ball x r, ‖W1p.value u y - ⨍ z in ball x r, W1p.value u z ∂mu‖ₑ ∂mu ≤
-      2 ^ (finrank ℝ E + 1) * ENNReal.ofReal r * (mu (ball x r) *
-        maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x) := by
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  set m := ⨍ z in ball x r, W1p.value u z ∂mu
-  have hle : mu.restrict (ball x r) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
-  have : IsFiniteMeasure (mu.restrict (ball x r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hint : IntegrableOn (W1p.value u) (ball x r) mu :=
-    ((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out
-  have hgint : IntegrableOn (W1p.gradient u) (ball x r) mu :=
-    ((Lp.memLp (W1p.gradient u)).mono_measure hle).integrable Fact.out
-  have hP := W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset hball u
-  have hPe : ∫⁻ y in ball x r, ‖W1p.value u y - m‖ₑ ∂mu ≤
-      2 ^ (finrank ℝ E + 1) * ENNReal.ofReal r * ∫⁻ y in ball x r, ‖W1p.gradient u y‖ₑ ∂mu := by
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun y => W1p.value u y - m)
-        (hint.sub (integrableOn_const measure_ball_lt_top.ne)),
-      ← ofReal_integral_norm_eq_lintegral_eNorm hgint]
-    refine (ENNReal.ofReal_le_ofReal (by simpa only [Real.norm_eq_abs] using hP)).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-  -- On `B(x, r) ⊆ Ω` the zero extension of the gradient is the gradient.
-  refine hPe.trans (mul_le_mul_right (le_of_eq_of_le
-    (setLIntegral_congr_fun measurableSet_ball fun y hy => ?_)
-    (setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne)) _)
-  rw [indicator_of_mem (hball hy)]
-
-/-- **One step of the telescoping estimate.** If `B(x, r) ⊆ Ω`, then the averages of
-`u ∈ W^{1,p}(Ω)` over `B(x, r / 2)` and over `B(x, r)` differ by at most `2 ^ (2n + 1) r` times the
-maximal function of the zero extension of `‖∇u‖` at `x`, in dimension `n`. -/
-theorem W1p.enorm_setAverage_ball_half_sub_le {x : E} {r : ℝ} (hr : 0 < r)
-    (hball : ball x r ⊆ (Omega : Set E)) (u : W1p mu Omega p) :
-    ‖(⨍ y in ball x (r / 2), W1p.value u y ∂mu) - ⨍ y in ball x r, W1p.value u y ∂mu‖ₑ ≤
-      2 ^ (2 * finrank ℝ E + 1) * ENNReal.ofReal r *
-        maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x := by
-  set n := finrank ℝ E
-  set m := ⨍ y in ball x r, W1p.value u y ∂mu
-  have hle : mu.restrict (ball x r) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
-  have : IsFiniteMeasure (mu.restrict (ball x r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hint : IntegrableOn (W1p.value u) (ball x r) mu :=
-    ((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out
-  have hsub : ball x (r / 2) ⊆ ball x r := ball_subset_ball (by linarith)
-  have hB0 : mu (ball x (r / 2)) ≠ 0 := (measure_ball_pos mu x (by positivity)).ne'
-  -- Averaging over the smaller ball costs the ratio `2ⁿ` of the measures.
-  have hstep := enorm_setAverage_sub_le_of_subset hsub hB0 measure_ball_lt_top.ne
-    (hint.mono_set hsub).1 m
-  have hratio : mu (ball x r) / mu (ball x (r / 2)) = 2 ^ n := by
-    have h2 := mu.addHaar_ball_two_mul x (r / 2)
-    rw [show 2 * (r / 2) = r by ring] at h2
-    rw [h2, ENNReal.mul_div_cancel_right hB0 measure_ball_lt_top.ne]
-  calc ‖(⨍ y in ball x (r / 2), W1p.value u y ∂mu) - m‖ₑ
-      ≤ mu (ball x r) / mu (ball x (r / 2)) * ⨍⁻ y in ball x r, ‖W1p.value u y - m‖ₑ ∂mu := hstep
-    _ ≤ 2 ^ n * ((2 ^ (n + 1) * ENNReal.ofReal r * (mu (ball x r) *
-          maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x)) /
-            mu (ball x r)) := by
-        rw [hratio, setLAverage_eq]
-        gcongr
-        exact W1p.lintegral_enorm_value_sub_setAverage_ball_le hball u
-    _ = 2 ^ (2 * n + 1) * ENNReal.ofReal r *
-          maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x := by
-        rw [mul_left_comm, mul_comm (mu (ball x r)), ENNReal.mul_div_cancel_right
-          (measure_ball_pos mu x hr).ne' measure_ball_lt_top.ne]
-        ring
-
-/-- **The pointwise Poincaré inequality.** For `u ∈ W^{1,p}(Ω)` and almost every `x ∈ Ω`, the value
-of `u` at `x` differs from its average over every ball `B(x, R) ⊆ Ω` by at most `2 ^ (2n + 2) R`
-times the maximal function of the zero extension of `‖∇u‖` at `x`, in dimension `n`. The exceptional
-set does not depend on `R`: it is the set of non-Lebesgue points of `u`. -/
-theorem W1p.ae_enorm_value_sub_setAverage_ball_le (u : W1p mu Omega p) :
-    ∀ᵐ x ∂mu.restrict Omega, ∀ R : ℝ, 0 < R → ball x R ⊆ (Omega : Set E) →
-      ‖W1p.value u x - ⨍ y in ball x R, W1p.value u y ∂mu‖ₑ ≤
-        2 ^ (2 * finrank ℝ E + 2) * ENNReal.ofReal R *
-          maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x := by
-  have hΩ : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
-  have hloc : LocallyIntegrable ((Omega : Set E).indicator (W1p.value u)) mu :=
-    ((memLp_indicator_iff_restrict hΩ.nullMeasurableSet).2
-      (Lp.memLp (W1p.value u))).locallyIntegrable Fact.out
-  filter_upwards [ae_restrict_of_ae (IsUnifLocDoublingMeasure.ae_tendsto_average mu hloc 1),
-    ae_restrict_mem hΩ] with x hx hxΩ R hR hball
-  set M := maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x
-  set a : ℕ → ℝ := fun k => ⨍ y in ball x (R / 2 ^ k), W1p.value u y ∂mu
-  have hrk (k : ℕ) : 0 < R / 2 ^ k := by positivity
-  have hsubk (k : ℕ) : ball x (R / 2 ^ k) ⊆ (Omega : Set E) :=
-    (ball_subset_ball (div_le_self hR.le (one_le_pow₀ one_le_two))).trans hball
-  -- Consecutive averages are within `2 ^ (2n + 1) M R / 2ᵏ` of each other.
-  have hstep (k : ℕ) : edist (a k) (a (k + 1)) ≤
-      2 ^ (2 * finrank ℝ E + 1) * M * ENNReal.ofReal R / 2 ^ k := by
-    have h := W1p.enorm_setAverage_ball_half_sub_le (hrk k) (hsubk k) u
-    -- The half ball `B(x, (R / 2ᵏ) / 2)` is the ball `B(x, R / 2ᵏ⁺¹)` of `a (k + 1)`.
-    rw [div_div, ← pow_succ] at h
-    rw [edist_comm, eDist_eq_eNorm_sub]
-    refine h.trans_eq ?_
-    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
-      ENNReal.ofReal_ofNat, mul_right_comm, mul_div_assoc]
-  -- At a Lebesgue point the averages tend to the value.
-  have hδ : Tendsto (fun k : ℕ => R / 2 ^ k) atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall hrk⟩
-    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
-      (by norm_num)).const_mul R
-    rw [mul_zero] at h
-    exact h.congr fun k => by rw [one_div, inv_pow, div_eq_mul_inv]
-  have hlim : Tendsto a atTop (𝓝 (W1p.value u x)) := by
-    have h := hx (fun _ => x) (fun k : ℕ => R / 2 ^ k) hδ
-      (Eventually.of_forall fun k => mem_closedBall_self (by positivity))
-    rw [indicator_of_mem hxΩ] at h
-    refine h.congr fun k => ?_
-    rw [Measure.restrict_closedBall_eq_restrict_ball_of_ne_zero mu x (hrk k).ne']
-    exact setAverage_congr_fun measurableSet_ball
-      (Eventually.of_forall fun y hy => indicator_of_mem (hsubk k hy) _)
-  have ha0 : a 0 = ⨍ y in ball x R, W1p.value u y ∂mu := by simp [a]
-  rw [← eDist_eq_eNorm_sub, ← ha0, edist_comm]
-  refine (edist_le_of_edist_le_geometric_two_of_tendsto₀ _ hstep hlim).trans_eq ?_
-  ring
-
-/-- **A pointwise bound for functions vanishing on a large part of a ball.** Let
-`u ∈ W^{1,p}(Ω)` and `θ ≠ 0`. For almost every `x ∈ Ω`, if `u` vanishes almost everywhere on a set
-`S ⊆ B(x, R) ⊆ Ω` with `θ |B(x, R)| ≤ |S|`, then
-
-`|u(x)| ≤ (2 ^ (2n + 2) + 2 ^ (n + 1) / θ) R M(1_Ω ‖∇u‖)(x)`,
-
-in dimension `n`, where `M` is the maximal function. The average of `u` over the ball is controlled
-by its mean oscillation, since `u` vanishes on a fixed proportion of the ball, and the pointwise
-Poincaré inequality (`TauCeti.W1p.ae_enorm_value_sub_setAverage_ball_le`) compares `u(x)` with that
-average. -/
-theorem W1p.ae_enorm_value_le_of_ae_eq_zero (u : W1p mu Omega p) {θ : ℝ≥0∞} (hθ : θ ≠ 0) :
-    ∀ᵐ x ∂mu.restrict Omega, ∀ R : ℝ, 0 < R → ball x R ⊆ (Omega : Set E) → ∀ S ⊆ ball x R,
-      θ * mu (ball x R) ≤ mu S → (∀ᵐ y ∂mu.restrict S, W1p.value u y = 0) →
-      ‖W1p.value u x‖ₑ ≤ (2 ^ (2 * finrank ℝ E + 2) + 2 ^ (finrank ℝ E + 1) / θ) *
-        ENNReal.ofReal R * maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x := by
-  filter_upwards [W1p.ae_enorm_value_sub_setAverage_ball_le u] with x hx R hR hball S hS hθS hzero
-  set m := ⨍ y in ball x R, W1p.value u y ∂mu
-  set M := maximalFunction mu ((Omega : Set E).indicator (W1p.gradient u)) x
-  rcases eq_or_ne M ∞ with hM | hM
-  · rw [hM, ENNReal.mul_top (mul_ne_zero (by positivity) (ENNReal.ofReal_pos.2 hR).ne')]
-    exact le_top
-  have hB0 : mu (ball x R) ≠ 0 := (measure_ball_pos mu x hR).ne'
-  have hBt : mu (ball x R) ≠ ∞ := measure_ball_lt_top.ne
-  -- On `S` the deviation of `u` from `m` is `|m|`, so the mean oscillation bounds `|m|`.
-  have hm : ‖m‖ₑ * θ * mu (ball x R) ≤
-      2 ^ (finrank ℝ E + 1) * ENNReal.ofReal R * M * mu (ball x R) := by
-    calc ‖m‖ₑ * θ * mu (ball x R) ≤ ‖m‖ₑ * mu S := by
-          rw [mul_assoc]
-          gcongr
-      _ = ∫⁻ y in S, ‖W1p.value u y - m‖ₑ ∂mu := by
-          rw [← setLIntegral_const]
-          refine lintegral_congr_ae ?_
-          filter_upwards [hzero] with y hy
-          rw [hy, zero_sub, eNorm_neg]
-      _ ≤ ∫⁻ y in ball x R, ‖W1p.value u y - m‖ₑ ∂mu := lintegral_mono_set hS
-      _ ≤ 2 ^ (finrank ℝ E + 1) * ENNReal.ofReal R * (mu (ball x R) * M) :=
-          W1p.lintegral_enorm_value_sub_setAverage_ball_le hball u
-      _ = 2 ^ (finrank ℝ E + 1) * ENNReal.ofReal R * M * mu (ball x R) := by ring
-  have hm' : ‖m‖ₑ ≤ 2 ^ (finrank ℝ E + 1) / θ * ENNReal.ofReal R * M := by
-    have h := (ENNReal.mul_le_mul_iff_left hB0 hBt).1 hm
-    rw [div_eq_mul_inv, mul_right_comm _ θ⁻¹, mul_right_comm _ θ⁻¹]
-    exact (ENNReal.le_div_iff_mul_le (Or.inl hθ) (Or.inr (by finiteness))).2 h
-  calc ‖W1p.value u x‖ₑ = ‖(W1p.value u x - m) + m‖ₑ := by rw [sub_add_cancel]
-    _ ≤ ‖W1p.value u x - m‖ₑ + ‖m‖ₑ := eNorm_add_le _ _
-    _ ≤ 2 ^ (2 * finrank ℝ E + 2) * ENNReal.ofReal R * M +
-          2 ^ (finrank ℝ E + 1) / θ * ENNReal.ofReal R * M :=
-        add_le_add (hx R hR hball) hm'
-    _ = (2 ^ (2 * finrank ℝ E + 2) + 2 ^ (finrank ℝ E + 1) / θ) * ENNReal.ofReal R * M := by
-        ring
-
 
 /-! ### Hardy's inequality under an exterior measure density condition -/
 
@@ -422,13 +241,6 @@ private theorem norm_fderiv_ramp_infDist_le {s : Set E} {δ : ℝ} (hδ : 0 < δ
   · rw [fderiv_ramp_infDist_eq_zero hδ h, norm_zero]
     positivity
 
-/-- If `δₖ → 0`, then eventually `2 δₖ < d` for each `d > 0`. -/
-private theorem eventually_two_mul_lt {δ : ℕ → ℝ} (hδ : Tendsto δ atTop (𝓝 0)) {d : ℝ}
-    (hd : 0 < d) : ∀ᶠ k in atTop, 2 * δ k < d := by
-  have h := hδ.const_mul 2
-  rw [mul_zero] at h
-  exact h.eventually (gt_mem_nhds hd)
-
 /-- **The cutoff approximants.** For `w ∈ W^{1,q}(Ω)` on a bounded `Ω`, `q < ∞`, and the cutoff
 `ψ = ramp δ δ (dist(·, ∂Ω))`, `δ > 0`, which vanishes within `δ` of `∂Ω`, the product `ψ w` is an
 element of `W^{1,q}_0(Ω)` with weak gradient `ψ ∇w + w ∇ψ`
@@ -481,7 +293,7 @@ private theorem tendsto_eLpNorm_ramp_infDist_smul_sub {F : Type*} [NormedAddComm
     constructor <;> linarith
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
     exact tendsto_const_nhds.congr'
-      ((eventually_two_mul_lt hδ (Omega.isOpen.infDist_compl_pos hne hx)).mono
+      ((hδ.eventually (gt_mem_nhds (half_pos (Omega.isOpen.infDist_compl_pos hne hx)))).mono
         fun k hk => by dsimp only; rw [ramp_eq_one (hδ0 k) (by linarith), one_smul])
 
 omit [mu.IsAddHaarMeasure] in
@@ -524,10 +336,11 @@ private theorem tendsto_eLpNorm_smul_gradient_ramp_infDist (hne : ((Omega : Set 
           ring
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
     exact tendsto_const_nhds.congr'
-      ((eventually_two_mul_lt hδ (Omega.isOpen.infDist_compl_pos hne hx)).mono
+      ((hδ.eventually (gt_mem_nhds (half_pos (Omega.isOpen.infDist_compl_pos hne hx)))).mono
         fun k hk => by
           dsimp only [Pi.zero_apply]
-          rw [_root_.gradient, fderiv_ramp_infDist_eq_zero (hδ0 k) hk, map_zero, smul_zero])
+          rw [_root_.gradient, fderiv_ramp_infDist_eq_zero (hδ0 k) (by linarith), map_zero,
+            smul_zero])
 
 /-- **Gain of integrability up to the boundary for zero boundary values.** Let `Ω` be a bounded
 open subset of a nontrivial finite-dimensional real inner product space whose complement has
