@@ -60,13 +60,9 @@ theorem eventually_exists_homeomorph_comp_eq_secantMap
     (isCompact_range (h.continuous.comp e.symm.continuous)) hU (by
       rintro _ ⟨x, rfl⟩
       exact hfU (mem_range_self _))
-  have hface (σ : Face K) : ∃ F : (σ.val → ℝ) → E,
-      (∀ x : StandardSimplex σ.val, F (fun a => x.val a) = f (faceInclusion K σ x)) ∧
-        ContDiffOn ℝ 1 F (range fun t : Convexity.StdSimplex ℝ σ.val => ⇑t.weights) := by
-    obtain ⟨F, hF, hFc, -⟩ := isSimplexImmersion_iff.mp (h.isSimplexImmersion σ)
-    exact ⟨F, hF, (contMDiffOn_iff_contDiffOn.mp hFc).of_le hn⟩
   filter_upwards [eventually_ne_atTop 0,
-    eventually_norm_secantMap_sub_sub_le_edgewiseSubdivision hface hδ,
+    eventually_norm_secantMap_sub_sub_le_edgewiseSubdivision
+      (h.exists_contDiffOn_faceInclusion hn) hδ,
     h.continuous.eventually_norm_secantMap_sub_lt_edgewiseSubdivision (toFinite K.faces) hδ]
     with k hk hlip hsize
   let Ψ := (edgewiseSubdivisionRealizationHomeomorph K hk).trans e
