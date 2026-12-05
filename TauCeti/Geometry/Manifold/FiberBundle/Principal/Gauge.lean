@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
 
 /-!
@@ -56,9 +57,32 @@ translation by `u(x)` acts by `Ad(u(x)⁻¹)` by equivariance. For a commutative
 is gauge invariant
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative`).
 
+**Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
+tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
+identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
+action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action.
+
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
 `Ad(u) A - (du) u⁻¹`, with curvature `Ad(u) F_A`.
+
+**Stabilizers.** A constant gauge function `c` in the centre of `G` fixes every connection form,
+`Φ_c^* A = A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`):
+`Ad(c⁻¹)` is the identity and `c^* θ = 0`. For a commutative group, `Φ_u^* A = A + u^* θ`, and
+`u^* θ` vanishes exactly when `u` is locally constant
+(`TauCeti.mpullback_leftMaurerCartanForm_eq_zero_iff`), so the gauge functions fixing a connection
+are the locally constant ones
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff`). Such a gauge function
+is constant along the fibres
+(`TauCeti.PrincipalBundle.apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative`), so over a
+preconnected base it is constant
+(`TauCeti.PrincipalBundle.exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant`). Hence the
+stabilizer of every connection is the group of constant gauge functions, a copy of `G`
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`), and
+the based gauge functions, those equal to `1` at a point, act freely on connections
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_one_of_mpullback_gaugeMap_eq_self`). For the circle
+this is the stabilizer of the connection of a reducible Seiberg–Witten configuration `(A, 0)`.
 
 ## Main definitions
 
@@ -68,6 +92,8 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
 * `TauCeti.PrincipalBundle.gaugeEquiv`: `Φ_u` as an equivalence of principal bundles.
 * `TauCeti.PrincipalBundle.gaugeOfEquivariant`: the gauge function of an equivariant
   fibrewise map.
+* `TauCeti.PrincipalBundle.gaugePullback u`: the pullback of tensorial forms of type `Ad` along
+  `Φ_u`, a linear map.
 
 ## Main results
 
@@ -80,6 +106,17 @@ action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matri
   `Φ_u^* A = Ad(u⁻¹) A + u^* θ`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`:
   `F_{Φ_u^* A} = Ad(u⁻¹) F_A`.
+* `TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`: gauge transformations pull
+  tensorial forms of type `Ad` back to tensorial forms.
+* `TauCeti.PrincipalBundle.gaugePullback_one`, `TauCeti.PrincipalBundle.gaugePullback_mul`: the
+  pullback of tensorial forms is a right action of the gauge group.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_const_eq_self_of_mem_center`:
+  constant central gauge functions fix every connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
+  a commutative group over a preconnected base, the stabilizer of a connection form is the group of
+  constant gauge functions.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_one_of_mpullback_gaugeMap_eq_self`: the based gauge
+  functions act freely on connection forms.
 
 ## References
 
@@ -229,6 +266,13 @@ theorem apply_op_smul_of_mem_gaugeGroup {u : ManifoldTotalSpace G P → G}
     (hu : u ∈ gaugeGroup G P IB IG) (g : G) (x : ManifoldTotalSpace G P) :
     u (op g • x) = g⁻¹ * u x * g :=
   hu.2 g x
+
+/-- A gauge function of a commutative structure group is constant along the fibres:
+`u (x · g) = g⁻¹ u(x) g = u(x)`. -/
+theorem apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative [IsMulCommutative G]
+    {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) (g : G)
+    (x : ManifoldTotalSpace G P) : u (op g • x) = u x := by
+  rw [apply_op_smul_of_mem_gaugeGroup hu, mul_comm' g⁻¹ (u x), inv_mul_cancel_right]
 
 /-- **Gauge functions from central functions on the base.** A smooth map from the base to the
 centre of `G`, composed with the projection, is a gauge function. -/
@@ -554,6 +598,164 @@ theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative 
 
 end IsConnectionForm
 
+/-! ### The action on tensorial forms -/
+
+variable {k : ℕ}
+
+namespace IsAdTensorialForm
+
+variable {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
+
+/-- **Gauge transformations act on tensorial forms.** For a gauge function `u`, the pullback of a
+tensorial form along `Φ_u : x ↦ x · u(x)` is tensorial: `Φ_u` covers the identity of the base, so
+it maps vertical vectors to vertical vectors, and it commutes with the right action. -/
+theorem mpullback_gaugeMap (hη : IsAdTensorialForm η) {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P IB IG) :
+    IsAdTensorialForm (SmoothForm.mpullback (gaugeMap u)
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) η) := by
+  have hΦ := contMDiff_gaugeMap (n := ∞) (contMDiff_of_mem_gaugeGroup hu)
+  refine .of_mpullback_op_smul (fun x v i ξ ↦ ?_) fun g ↦ ?_
+  · -- `Φ_u` covers the identity, so it maps the vertical vector `ξ♯` to a vertical vector.
+    rw [SmoothForm.mpullback_apply]
+    refine hη.apply_eq_zero_of_mfderiv_proj_eq_zero _ (j := i) ?_
+    have hcomp := mfderiv_comp x
+      ((ManifoldTotalSpace.contMDiff_proj 1 G P IB IG).mdifferentiable one_ne_zero
+        (gaugeMap u x)) ((hΦ x).mdifferentiableAt (by simp))
+    rw [show ManifoldTotalSpace.proj G P ∘ gaugeMap u = ManifoldTotalSpace.proj G P from
+      funext (proj_gaugeMap u)] at hcomp
+    rw [update_self, ← ContinuousLinearMap.comp_apply, ← hcomp]
+    exact mfderiv_proj_rightFundamentalVectorField x ξ
+  · -- `Φ_u` commutes with right translations, which transform `η` by `Ad(g⁻¹)`.
+    rw [SmoothForm.mpullback_mpullback,
+      SmoothForm.mpullback_congr _ ((contMDiff_const_smul (op g)).comp hΦ)
+        (show gaugeMap u ∘ (fun x ↦ op g • x) = (fun x ↦ op g • x) ∘ gaugeMap u from
+          funext fun x ↦ gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup hu) g x),
+      ← SmoothForm.mpullback_mpullback (gaugeMap u) (fun x ↦ op g • x) hΦ
+        (contMDiff_const_smul (op g)), hη.mpullback_op_smul,
+      SmoothForm.mpullback_mapCoeff (F := EG) (G := EG)
+        (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)]
+
+end IsAdTensorialForm
+
+/-- The **pullback of tensorial forms by a gauge transformation** `u`, along the automorphism
+`Φ_u : x ↦ x · u(x)` of the principal bundle. -/
+def gaugePullback (u : gaugeGroup G P IB IG) :
+    adTensorialForms G P IB IG k →ₗ[ℝ] adTensorialForms G P IB IG k :=
+  (SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
+    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property))).restrict
+    fun _ hη ↦ mem_adTensorialForms.2 ((mem_adTensorialForms.1 hη).mpullback_gaugeMap u.property)
+
+@[simp]
+theorem coe_gaugePullback (u : gaugeGroup G P IB IG) (η : adTensorialForms G P IB IG k) :
+    (gaugePullback u η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) =
+      SmoothForm.mpullback (gaugeMap (u : ManifoldTotalSpace G P → G))
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) η :=
+  (rfl)
+
+/-- The pullback by gauge transformations is a right action: `Φ_{u v}^* = Φ_v^* ∘ Φ_u^*`. -/
+theorem gaugePullback_mul (u v : gaugeGroup G P IB IG) :
+    gaugePullback (k := k) (u * v) = (gaugePullback v).comp (gaugePullback u) :=
+  LinearMap.ext fun η ↦ Subtype.ext
+    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) η.val)
+
+/-- The identity gauge transformation acts trivially on tensorial forms. -/
+@[simp]
+theorem gaugePullback_one : gaugePullback (k := k) (1 : gaugeGroup G P IB IG) = LinearMap.id :=
+  LinearMap.ext fun η ↦ Subtype.ext <| by
+    rw [coe_gaugePullback, LinearMap.id_apply]
+    rw [SmoothForm.mpullback_congr _ contMDiff_id (show gaugeMap
+        ((1 : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) = id by
+          rw [OneMemClass.coe_one, gaugeMap_one]), SmoothForm.mpullback_id, LinearMap.id_apply]
+
 end Connection
+
+/-! ### Stabilizers of connections -/
+
+section Stabilizer
+
+variable [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- **A locally constant gauge function of a commutative group over a preconnected base is
+constant.** It is constant along the fibres, so it is the pullback of a function on the base,
+which is locally constant because the projection is a quotient map. -/
+theorem exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant [IsMulCommutative G]
+    [PreconnectedSpace B] {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (hlc : IsLocallyConstant u) : ∃ c : G, u = fun _ ↦ c := by
+  -- Two points of a fibre differ by the right action, which does not change `u`.
+  have hfib : ∀ x y : TotalSpace G P, x.proj = y.proj →
+      u (ManifoldTotalSpace.homeomorph G P x) = u (ManifoldTotalSpace.homeomorph G P y) := by
+    rintro ⟨b, p⟩ ⟨b', q⟩ (rfl : b = b')
+    rw [← smul_division (G := G) p q]
+    exact (apply_op_smul_of_mem_gaugeGroup_of_isMulCommutative hu _ _).symm.trans
+      (congrArg u (ManifoldTotalSpace.smul_homeomorph _ _))
+  obtain ⟨h, ⟨-, hh⟩, -⟩ :=
+    ManifoldTotalSpace.existsUnique_contMDiff_comp_proj_eq (contMDiff_of_mem_gaugeGroup hu) hfib
+  -- The descended function is locally constant, since `π` is a quotient map.
+  have hh' : IsLocallyConstant h := fun s ↦ by
+    rw [← (FiberBundle.isQuotientMap_proj G P).isOpen_preimage]
+    rw [← Set.preimage_comp, show h ∘ TotalSpace.proj = u ∘ ManifoldTotalSpace.homeomorph G P
+      from funext hh]
+    exact hlc.comp_continuous (ManifoldTotalSpace.homeomorph G P).continuous s
+  obtain ⟨c, hc⟩ := hh'.exists_eq_const
+  refine ⟨c, funext fun x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [← hh y, hc]
+  rfl
+
+namespace IsConnectionForm
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- **Constant central gauge transformations fix every connection form**: for `c` in the centre
+of `G`, `Φ_c^* A = Ad(c⁻¹) A + c^* θ = A`, since `Ad(c⁻¹)` is the identity and the constant map has
+vanishing differential. -/
+theorem mpullback_gaugeMap_const_eq_self_of_mem_center (hA : IsConnectionForm A) {c : G}
+    (hc : c ∈ Subgroup.center G) :
+    SmoothForm.mpullback (gaugeMap fun _ ↦ c) (contMDiff_gaugeMap contMDiff_const) A = A := by
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply (u := fun _ ↦ c) contMDiff_const x v
+  rw [(mpullback_leftMaurerCartanForm_eq_zero_iff (u := fun _ ↦ c) contMDiff_const).2
+      (IsLocallyConstant.const c),
+    Lie.adjointContinuousLinearMap_eq_id_of_mem_center (Subgroup.inv_mem _ hc)] at h
+  -- `Ad(c⁻¹)` is the identity of `GroupLieAlgebra IG G`, whose elements are those of the fibre
+  -- `EG` only by definition, so `id_apply` is stated there.
+  simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
+    h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
+
+/-- **The gauge functions fixing a connection, for a commutative group**: `Φ_u^* A = A` exactly
+when `u` is locally constant, since `Φ_u^* A = A + u^* θ`. -/
+theorem mpullback_gaugeMap_eq_self_iff [IsMulCommutative G] (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A = A ↔ IsLocallyConstant u := by
+  rw [hA.mpullback_gaugeMap_of_isMulCommutative hu, add_eq_left,
+    mpullback_leftMaurerCartanForm_eq_zero_iff]
+
+/-- **The stabilizer of a connection, for a commutative group over a preconnected base**: a gauge
+function fixes a connection form exactly when it is constant. So the stabilizer of every
+connection is the group `G` of constant gauge functions, the centralizer of its holonomy. -/
+theorem mpullback_gaugeMap_eq_self_iff_exists_eq_const [IsMulCommutative G] [PreconnectedSpace B]
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A = A ↔
+      ∃ c : G, u = fun _ ↦ c := by
+  rw [hA.mpullback_gaugeMap_eq_self_iff (contMDiff_of_mem_gaugeGroup hu)]
+  refine ⟨exists_eq_const_of_mem_gaugeGroup_of_isLocallyConstant hu, ?_⟩
+  rintro ⟨c, rfl⟩
+  exact IsLocallyConstant.const c
+
+/-- **The based gauge group acts freely on connections**, for a commutative group over a
+preconnected base: a gauge function fixing a connection form and equal to `1` at one point is
+`1`. -/
+theorem eq_one_of_mpullback_gaugeMap_eq_self [IsMulCommutative G] [PreconnectedSpace B]
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G} (hu : u ∈ gaugeGroup G P IB IG)
+    (h : SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu))
+      A = A) {x₀ : ManifoldTotalSpace G P} (hx₀ : u x₀ = 1) : u = 1 := by
+  obtain ⟨c, rfl⟩ := (hA.mpullback_gaugeMap_eq_self_iff_exists_eq_const hu).1 h
+  exact funext fun _ ↦ hx₀
+
+end IsConnectionForm
+
+end Stabilizer
 
 end TauCeti.PrincipalBundle

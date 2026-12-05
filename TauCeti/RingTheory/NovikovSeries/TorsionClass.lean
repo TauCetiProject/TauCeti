@@ -21,6 +21,11 @@ The inclusion from the group ring induces an injective map on torsion classes
 of total quotient rings. Thus passing to the Novikov completion introduces no
 new sign/monomial identifications of cellular torsions.
 
+A map of algebras compatible with changing the coefficients of the Novikov ring along a ring
+homomorphism `ρ : R →+* S` sends deck units to deck units
+(`TauCeti.NovikovSeries.units_map_deckUnitsHom_of_comp_mapRingHom`), so it also descends to
+torsion classes, for instance from integral to rational coefficients.
+
 ## References
 
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
@@ -57,6 +62,27 @@ theorem map_deckUnitsHom (Q₀ : Type*) [CommRing Q₀]
     AddMonoidAlgebra.deckUnitsHom R
       ((algebraMap (NovikovSeries R H N) Q).comp ofAddMonoidAlgebra) h := by
   rw [AddMonoidAlgebra.units_map_deckUnitsHom, IsLocalization.map_comp]
+
+/-- **Changing coefficients respects the deck units.** If a ring homomorphism `φ : Q →+* Q'`
+between algebras over `Nov(R, H, N)` and `Nov(S, H, N)` is compatible with applying `ρ : R →+* S`
+to the coefficients, it sends the deck unit `e^h` of `Q` to the deck unit `e^h` of `Q'`. So it
+descends to torsion classes (`TauCeti.TorsionClass.map`). -/
+theorem units_map_deckUnitsHom_of_comp_mapRingHom {S : Type*} [CommRing S] {ρ : R →+* S}
+    {Q' : Type*} [CommRing Q'] [Algebra (NovikovSeries S H N) Q'] {φ : Q →+* Q'}
+    (hφ : φ.comp (algebraMap (NovikovSeries R H N) Q) =
+      (algebraMap (NovikovSeries S H N) Q').comp
+        (mapRingHom ρ (AddMonoidHom.id H) exists_period_rescale_id))
+    (h : Multiplicative H) :
+    Units.map (φ : Q →* Q')
+        (AddMonoidAlgebra.deckUnitsHom R
+          ((algebraMap (NovikovSeries R H N) Q).comp ofAddMonoidAlgebra) h) =
+      AddMonoidAlgebra.deckUnitsHom S
+        ((algebraMap (NovikovSeries S H N) Q').comp ofAddMonoidAlgebra) h := by
+  ext
+  simp only [Units.coe_map, AddMonoidAlgebra.coe_deckUnitsHom, RingHom.comp_apply,
+    MonoidHom.coe_ofClass]
+  rw [← RingHom.comp_apply φ, hφ]
+  simp [map_single]
 
 /-- The total-quotient map from the group ring to the Novikov ring descends to the sign/monomial
 quotients of the whole rings, not merely of their units. -/

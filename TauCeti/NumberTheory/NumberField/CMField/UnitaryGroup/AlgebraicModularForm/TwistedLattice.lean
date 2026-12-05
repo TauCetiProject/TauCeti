@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.IntegralGram
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
+
+/-!
+# Twisted lattices of algebraic modular forms
+
+For lifts to a family of character levels, the natural coordinates are the coefficient coordinates
+of the values at the finite adelic class representatives. The Gram matrix for these coordinates
+repeats the coefficient Gram matrix once per class. At free levels this represents the class-sum
+inner product without any stabilizer denominators. Local integrality of the coefficient Gram
+entries suffices to test integrality of each lift in the class coordinates. Combining
+`TwistedLattice.mem_integralVectors_iff` with the class-coordinate test gives integrality
+of a source vector exactly when the test succeeds for every allowed lift.
+
+This is the class-coordinate construction of `New.Data.targetLattice` in
+`New/Reduction/IntegralTargetForms.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
+at revision `72fead1`.
+-/
+
+public section
+noncomputable section
+
+open Matrix NumberField
+open scoped ComplexOrder InnerProductSpace Kronecker
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
+
+section Coordinates
+
+variable (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
+
+local notation "Classes" => DoubleCoset.Quotient
+  (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+  (K : Set (finiteAdelicUnitaryGroup E ι))
+local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
+
+/-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
+def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
+  LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
+    ((PiLp.projₗ 2 _ i.1).comp (V.levelClassEval ρ K χ))
+
+/-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
+@[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
+    (f : Forms) (q : Classes) (j : J) :
+    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
+  simp only [levelClassCoord, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    PiLp.projₗ_apply, levelClassEval_apply]
+
+/-- The class inner product has block diagonal Gram matrix, with one coefficient Gram matrix
+per class. No positivity condition on the whole coordinate space is needed for this identity. -/
+theorem levelClassInnerProductSpace_inner_eq_dotProduct
+    [Fintype (DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set (finiteAdelicUnitaryGroup E ι)))]
+    [DecidableEq (DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (K : Set (finiteAdelicUnitaryGroup E ι)))]
+    [Fintype J] (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℂ)
+    (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q *ᵥ e y)) (f g : Forms) :
+    letI := V.levelClassNormedAddCommGroup ρ K χ
+    letI := V.levelClassInnerProductSpace ρ K χ
+    ⟪f, g⟫_ℂ = star (V.levelClassCoord ρ K χ e f) ⬝ᵥ
+      (((1 : Matrix Classes Classes ℂ) ⊗ₖ Q) *ᵥ V.levelClassCoord ρ K χ e g) := by
+  rw [V.levelClassInnerProductSpace_inner, Matrix.dotProduct_one_kronecker_mulVec]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  simpa only [Pi.star_def, levelClassCoord_apply] using
+    hinner (f.val.val q.out) (g.val.val q.out)
+
+end Coordinates
+
+variable {T J U : Type*} [One T] [Fintype J] [AddCommMonoid U] [Module ℂ U]
+  (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
+  [∀ t, Fintype (DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+    (K t : Set (finiteAdelicUnitaryGroup E ι)))]
+
+local notation "Classes[" t "]" => DoubleCoset.Quotient
+  (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+  (K t : Set (finiteAdelicUnitaryGroup E ι))
+local notation "Forms[" t "]" => V.algebraicModularFormsOfLevel ρ (K t) (χ t)
+
+/-- The twisted lattice of lifts into algebraic modular forms at varying character levels.
+Its integral vectors are tested in the class coordinates of each allowed lift. The norm on each
+space of forms is the unweighted class norm, which is the class-sum norm at free levels. -/
+def twistedLatticeOfLevelForms (lift : ∀ t, U →ₗ[ℂ] Forms[t]) (allowed : T → Nat.Primes → Prop)
+    (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ) (hpos : (Q.map (algebraMap ℚ ℂ)).PosDef)
+    (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
+    (hQ : ∀ t (v : PrimePadicIso), allowed t v.primeIndex → ∀ i j,
+      algebraMap ℚ ℂ (Q i j) ∈ v.integers) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    TwistedLattice (fun t ↦ Forms[t]) (Classes[1] × J) U := by
+  classical
+  letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+  letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+  refine TwistedLattice.ofIntegralGram lift allowed (fun t ↦ V.levelClassCoord ρ (K t) (χ t) e)
+    (fun t ↦ (1 : Matrix Classes[t] Classes[t] ℚ) ⊗ₖ Q) ?_ ?_ ?_
+  · simpa only [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)] using
+      hpos.one_kronecker (m := Classes[1])
+  · intro t f g
+    simpa only [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)] using
+      V.levelClassInnerProductSpace_inner_eq_dotProduct ρ (K t) (χ t) e _ hinner f g
+  · intro t v ht i j
+    by_cases hij : i.1 = j.1
+    · simpa [kronecker_apply, Matrix.one_apply, hij] using hQ t v ht i.2 j.2
+    · simp [hij]
+
+variable (lift : ∀ t, U →ₗ[ℂ] V.algebraicModularFormsOfLevel ρ (K t) (χ t))
+  (allowed : T → Nat.Primes → Prop) (e : W →ₗ[ℂ] (J → ℂ)) (Q : Matrix J J ℚ)
+  (hpos : (Q.map (algebraMap ℚ ℂ)).PosDef)
+  (hinner : ∀ x y : W, ⟪x, y⟫_ℂ = star (e x) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ e y))
+  (hQ : ∀ t (v : PrimePadicIso), allowed t v.primeIndex → ∀ i j,
+    algebraMap ℚ ℂ (Q i j) ∈ v.integers)
+
+/-- The lift maps of the twisted lattice are the given maps into the level spaces. -/
+@[simp] theorem twistedLatticeOfLevelForms_lift :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).lift = lift := by
+  simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_lift]
+
+/-- The twisted lattice uses the given rule for allowed levels. -/
+@[simp] theorem twistedLatticeOfLevelForms_allowed :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).allowed = allowed := by
+  simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_allowed]
+
+/-- The archimedean coordinates are the class coordinates at the distinguished level. -/
+@[simp] theorem twistedLatticeOfLevelForms_coord :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).coord =
+      V.levelClassCoord ρ (K 1) (χ 1) e := by
+  simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_coord]
+
+/-- The archimedean Gram matrix has one copy of `Q` per class at the distinguished level. -/
+@[simp] theorem twistedLatticeOfLevelForms_gram [d : DecidableEq Classes[1]] :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).gram =
+      (1 : Matrix Classes[1] Classes[1] ℚ) ⊗ₖ Q := by
+  rw [Subsingleton.elim d (Classical.decEq Classes[1])]
+  simp only [twistedLatticeOfLevelForms, TwistedLattice.ofIntegralGram_gram]
+
+/-- At an allowed level, a form is integral exactly when its class coordinates are integral. -/
+@[simp] theorem mem_integral_twistedLatticeOfLevelForms_iff (t : T) (v : PrimePadicIso) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    let L := V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ
+    ∀ (ht : L.allowed t v.primeIndex) {f : Forms[t]}, f ∈ L.integral t v ht ↔
+      ∀ q : Classes[t], ∀ j, e (f.val.val q.out) j ∈ v.integers := by
+  intro L ht f
+  simp only [L, twistedLatticeOfLevelForms, TwistedLattice.mem_integral_ofIntegralGram_iff,
+    Prod.forall, levelClassCoord_apply]
+
+/-- The conjugate squared norm is the sum of the coefficient Gram norms of the conjugate
+coordinate vectors of the distinguished lift, one term per class. -/
+theorem twistedLatticeOfLevelForms_normSqAt (σ : ℂ ≃+* ℂ) (u : U) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    let value : Classes[1] → J → ℂ := fun q j ↦ σ (e ((lift 1 u).val.val q.out) j)
+    (V.twistedLatticeOfLevelForms ρ K χ lift allowed e Q hpos hinner hQ).normSqAt σ u =
+      ∑ q, (star (value q) ⬝ᵥ (Q.map (algebraMap ℚ ℂ) *ᵥ value q)).re := by
+  classical
+  simp only [TwistedLattice.normSqAt_def, twistedLatticeOfLevelForms_lift,
+    twistedLatticeOfLevelForms_coord, twistedLatticeOfLevelForms_gram, Matrix.map_kronecker,
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.dotProduct_one_kronecker_mulVec,
+    Complex.re_sum, Pi.star_def, levelClassCoord_apply]
+
+end TauCeti.FramedHermitianSpace

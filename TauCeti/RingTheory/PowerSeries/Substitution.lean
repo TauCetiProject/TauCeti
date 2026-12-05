@@ -71,6 +71,8 @@ of a completed group algebra attached to two topological generators.
 
 * `PowerSeries.coeff_subst_eq_sum_range`, `PowerSeries.coeff_subst_eq_sum_range_of_lt`: finite
   coefficient formulas when the inner series has zero constant coefficient.
+* `PowerSeries.coeff_mul_subst_eq_sum_range`: a finite coefficient formula for a weighted
+  substitution `g * f(q)`.
 * `Continuous.powerSeries_subst`: substitution is jointly continuous in coefficientwise
   continuous families whose inner series have zero constant coefficient.
 * `PowerSeries.HasSubst.C`: a nilpotent constant can be substituted.
@@ -164,6 +166,27 @@ theorem coeff_subst_eq_sum_range_of_lt {R S : Type*} [CommRing R] [CommRing S]
   refine Finset.sum_subset (Finset.range_subset_range.mpr hn) fun k _ hk ↦ ?_
   rw [Finset.mem_range] at hk
   rw [coeff_pow_eq_zero_of_lt hg (by omega : n < k), smul_zero]
+
+/-- A finite coefficient formula for a weighted substitution: if `q` has zero constant
+coefficient, then the coefficient of `Xⁿ` in `g * f(q)` only involves the first `n + 1`
+coefficients of `f`, acting as scalars on the coefficient ring of `g` and `q`.
+
+Adapted from `coeff_mul_subst_eq_sum_range` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMFMathlib/RingTheory/PowerSeries/LagrangeBurmann.lean`. -/
+theorem coeff_mul_subst_eq_sum_range {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (g : S⟦X⟧) (f : R⟦X⟧) {q : S⟦X⟧} (hq : constantCoeff q = 0) (n : ℕ) :
+    coeff n (g * f.subst q) = ∑ k ∈ Finset.range (n + 1), coeff k f • coeff n (g * q ^ k) := by
+  set P : S⟦X⟧ := ∑ k ∈ Finset.range (n + 1), coeff k f • q ^ k
+  have hdvd : X ^ (n + 1) ∣ f.subst q - P := by
+    rw [X_pow_dvd_iff]
+    intro m hm
+    simp only [P, map_sub, coeff_subst_eq_sum_range_of_lt f hq hm, map_sum, coeff_smul, sub_self]
+  obtain ⟨s, hs⟩ := hdvd
+  -- Expose the truncation plus an X^(n+1) tail, whose degree-n coefficient vanishes.
+  rw [show f.subst q = P + X ^ (n + 1) * s by rw [← hs]; ring, mul_add, map_add,
+    mul_left_comm, coeff_X_pow_mul', ite_eq_right (by omega), add_zero, Finset.mul_sum, map_sum]
+  exact Finset.sum_congr rfl fun k _ => by rw [mul_smul_comm, coeff_smul]
 
 /-- When the inner series has zero constant coefficient, composing the truncation of the outer
 series below degree `M` with the truncation of the inner series below degree `N` computes the

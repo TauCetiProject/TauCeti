@@ -72,6 +72,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
 * `AlgHom.descend`: an algebra homomorphism constant on the fibres of a surjective algebra
   homomorphism descends along it, over arbitrary semirings; `AlgHom.descend_unique` says the
   descent is the only homomorphism factoring it.
+* `Function.Injective.smul_eq_smul_of_mul_eq`: clearing a scalar factor `w₁` from
+  `j b = α * j b'` and `α * w₁ = w₀` along an injective `W`-algebra homomorphism `j : B →ₐ[W] L`.
 
 ## Implementation notes
 
@@ -353,3 +355,14 @@ theorem AlgHom.apply_eq_of_sub_eq_sum_mul {R A B ι : Type*} [CommRing R] [Ring 
   simp only [map_sub, AlgHom.commutes, map_sum, map_mul] at hφ
   rw [Finset.sum_eq_zero (fun j hj ↦ by rw [hx j hj, sub_self, zero_mul]), sub_eq_zero] at hφ
   exact hφ
+
+/-- If `j : B →ₐ[W] L` is an injective `W`-algebra homomorphism with `j b = α * j b'` and
+`α * algebraMap W L w₁ = algebraMap W L w₀`, then `w₁ • b = w₀ • b'`. -/
+theorem Function.Injective.smul_eq_smul_of_mul_eq {W B L : Type*} [CommSemiring W] [Semiring B]
+    [Semiring L] [Algebra W B] [Algebra W L] {j : B →ₐ[W] L} (hj : Function.Injective j)
+    {b b' : B} {α : L} {w₀ w₁ : W} (hab : j b = α * j b')
+    (h_mul : α * algebraMap W L w₁ = algebraMap W L w₀) :
+    w₁ • b = w₀ • b' := by
+  refine hj ?_
+  rw [map_smul, map_smul, Algebra.smul_def, Algebra.smul_def, hab, ← mul_assoc,
+    Algebra.commutes, h_mul]

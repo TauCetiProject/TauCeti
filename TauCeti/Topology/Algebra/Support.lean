@@ -12,7 +12,6 @@ public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
-import Mathlib.Topology.Order.ProjIcc
 
 /-!
 # Topological support of a translate
@@ -401,27 +400,29 @@ theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [Topo
       notMem_tsupport_iff_eventuallyEq.1 (hx j)).mono fun y hy ↦ ?_)
     simp [Finset.sum_apply, hy]
 
-/-- For a continuous real scalar function `g` and a function `f` with compact topological support,
-there exists a globally bounded continuous function `g'` (with `0 ≤ C` and `∀ x, |g' x| ≤ C`) such
-that `(fun x ↦ g' x • f x) = fun x ↦ g x • f x`, obtained by clamping `g` with `Set.projIcc`. -/
-theorem exists_continuous_abs_le_fun_smul_eq {X V : Type*} [TopologicalSpace X]
-    [Zero V] [SMulZeroClass ℝ V] {f : X → V} (hf : IsCompact (tsupport f))
-    {g : X → ℝ} (hg : Continuous g) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∃ g' : X → ℝ, Continuous g' ∧ (∀ x, |g' x| ≤ C) ∧
+/-- For a continuous scalar function `g` valued in a linearly ordered additive group with an
+order-closed topology and a function `f` with compact topological support, there exists a globally
+bounded continuous function `g'` (with `0 ≤ C` and `∀ x, |g' x| ≤ C`) such that
+`(fun x ↦ g' x • f x) = fun x ↦ g x • f x`, obtained by clamping `g` to `[-C, C]`. -/
+theorem exists_continuous_abs_le_fun_smul_eq {X R V : Type*} [TopologicalSpace X]
+    [AddGroup R] [LinearOrder R] [AddLeftMono R] [AddRightMono R]
+    [TopologicalSpace R] [OrderClosedTopology R] [Zero V] [SMulZeroClass R V]
+    {f : X → V} (hf : IsCompact (tsupport f)) {g : X → R} (hg : Continuous g) :
+    ∃ C : R, 0 ≤ C ∧ ∃ g' : X → R, Continuous g' ∧ (∀ x, |g' x| ≤ C) ∧
       (fun x ↦ g' x • f x) = fun x ↦ g x • f x := by
   obtain ⟨C₁, hC₁⟩ := hf.bddAbove_image hg.continuousOn
   obtain ⟨C₂, hC₂⟩ := hf.bddBelow_image hg.continuousOn
   set C := max C₁ (max (-C₂) 0)
   have hC0 : 0 ≤ C := (le_max_right _ _).trans (le_max_right _ _)
-  have hC : -C ≤ C := neg_le_self hC0
-  refine ⟨C, hC0, fun x ↦ Set.projIcc (-C) C hC (g x),
-    continuous_subtypeVal.comp (continuous_projIcc.comp hg),
-    fun x ↦ abs_le.2 (Set.projIcc (-C) C hC (g x)).property, funext fun x ↦ ?_⟩
+  have hC : -C ≤ C := (neg_nonpos.2 hC0).trans hC0
+  refine ⟨C, hC0, fun x ↦ max (-C) (min C (g x)), continuous_const.max (continuous_const.min hg),
+    fun x ↦ abs_le'.2 ⟨max_le hC (min_le_left _ _), neg_le.2 (le_max_left _ _)⟩, funext fun x ↦ ?_⟩
   by_cases hx : x ∈ tsupport f
-  · refine congrArg (· • f x) (congrArg Subtype.val (Set.projIcc_of_mem hC ⟨?_, ?_⟩))
-    · exact neg_le.1 ((le_max_left (-C₂) 0).trans (le_max_right _ _)) |>.trans
-        (hC₂ (Set.mem_image_of_mem _ hx))
-    · exact (hC₁ (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)
+  · have h₁ : g x ≤ C := (hC₁ (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)
+    have h₂ : -C ≤ g x := (neg_le.1 ((le_max_left (-C₂) 0).trans (le_max_right _ _))).trans
+      (hC₂ (Set.mem_image_of_mem _ hx))
+    dsimp only
+    rw [min_eq_right h₁, max_eq_right h₂]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti

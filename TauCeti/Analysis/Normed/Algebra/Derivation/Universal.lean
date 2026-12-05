@@ -171,84 +171,87 @@ theorem projection_coe (t : CompletedUniversalOneForms 𝕜 B) : projection t.va
 section Lift
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  (L R : B →L[𝕜] E →L[𝕜] E) (D : B →L[𝕜] E)
+  {L R : B →L[𝕜] E →L[𝕜] E}
 
 /-- The factor map on completed universal one-forms induced by the tensor formula
-`x ⊗ y ↦ L x (D y)`. The bimodule and derivation laws guarantee its universal property. -/
-def lift : CompletedUniversalOneForms 𝕜 B →L[𝕜] E :=
+`x ⊗ y ↦ L x (D y)`; the forward map of `lift`. -/
+private def liftAux (L : B →L[𝕜] E →L[𝕜] E) (D : B →L[𝕜] E) :
+    CompletedUniversalOneForms 𝕜 B →L[𝕜] E :=
   (liftIsometry 𝕜 B B E (L.flip.comp D).flip).domRestrict _
 
-/-- The factor map is the restriction of the bounded tensor lift. -/
-theorem lift_apply (t : CompletedUniversalOneForms 𝕜 B) :
-    lift L D t = liftIsometry 𝕜 B B E (L.flip.comp D).flip t.val := (rfl)
-
-/-- The induced factor map has norm at most the product of the left action and derivation
-norms. In particular, the left action need not be contractive. -/
-theorem norm_lift_le : ‖lift L D‖ ≤ ‖L‖ * ‖D‖ := by
-  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-  intro t
-  exact ((liftIsometry 𝕜 B B E (L.flip.comp D).flip).le_opNorm t.val).trans <| by
-    rw [LinearIsometryEquiv.norm_map]
-    apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-    rw [ContinuousLinearMap.opNorm_flip]
-    simpa only [ContinuousLinearMap.opNorm_flip] using ContinuousLinearMap.opNorm_comp_le L.flip D
-
-variable (hL : ∀ a b x, L (a * b) x = L a (L b x))
-  (hLR : ∀ a b x, L a (R b x) = R b (L a x))
-  (h1 : ∀ x, L 1 x = x) (hD : ∀ a b, D (a * b) = L a (D b) + R b (D a))
-  (hD1 : D 1 = 0)
-
-include h1 hD1 in
-/-- The factor map recovers the given derivation. -/
-@[simp]
-theorem lift_d (b : B) : lift L D (d 𝕜 B b) = D b := by
-  simp [lift, coe_d, h1, hD1]
-
-include hL in
-/-- The factor map intertwines the left actions. -/
-theorem lift_leftAction (a : B) (t : CompletedUniversalOneForms 𝕜 B) :
-    lift L D (leftAction 𝕜 B a t) = L a (lift L D t) := by
+private theorem liftAux_leftAction (hL : ∀ a b x, L (a * b) x = L a (L b x))
+    (D : B →L[𝕜] E) (a : B) (t : CompletedUniversalOneForms 𝕜 B) :
+    liftAux L D (leftAction 𝕜 B a t) = L a (liftAux L D t) := by
   have h : liftIsometry 𝕜 B B E (L.flip.comp D).flip ∘L mulLeft 𝕜 B a =
       L a ∘L liftIsometry 𝕜 B B E (L.flip.comp D).flip := by
     ext x y
     simp [hL]
-  simpa only [lift_apply, coe_leftAction, ContinuousLinearMap.comp_apply] using
-    congrArg (fun f ↦ f t.val) h
+  simpa only [liftAux, ContinuousLinearMap.domRestrict_apply, coe_leftAction,
+    ContinuousLinearMap.comp_apply] using congrArg (fun f ↦ f t.val) h
 
-include hL hLR hD in
 /-- On the multiplication kernel, the correction term in the right Leibniz identity
 vanishes, so the factor map intertwines the right actions. -/
-theorem lift_rightAction (b : B) (t : CompletedUniversalOneForms 𝕜 B) :
-    lift L D (rightAction 𝕜 B b t) = R b (lift L D t) := by
+private theorem liftAux_rightAction (hL : ∀ a b x, L (a * b) x = L a (L b x))
+    (hLR : ∀ a b x, L a (R b x) = R b (L a x)) {D : B →L[𝕜] E}
+    (hD : ∀ a b, D (a * b) = L a (D b) + R b (D a)) (b : B)
+    (t : CompletedUniversalOneForms 𝕜 B) :
+    liftAux L D (rightAction 𝕜 B b t) = R b (liftAux L D t) := by
   let T := liftIsometry 𝕜 B B E (L.flip.comp D).flip
   have h : T ∘L mulRight 𝕜 B b = R b ∘L T + (L.flip (D b)) ∘L mul' 𝕜 B := by
     ext x y
     simp [T, hD, hLR, hL, add_comm]
   have ht := congrArg (fun f ↦ f t.val) h
   have ht0 : mul' 𝕜 B t.val = 0 := LinearMap.mem_ker.mp t.property
-  simpa [T, lift, ht0] using ht
+  simpa [T, liftAux, ht0] using ht
 
-/-- A bounded left-module map on completed universal one-forms is determined by its values
-on the universal differentials. Right intertwining is not needed for uniqueness. -/
-theorem lift_unique (f : CompletedUniversalOneForms 𝕜 B →L[𝕜] E)
-    (hfL : ∀ a t, f (leftAction 𝕜 B a t) = L a (f t)) (hf : ∀ a, f (d 𝕜 B a) = D a) :
-    f = lift L D := by
-  have h : f ∘L projection = liftIsometry 𝕜 B B E (L.flip.comp D).flip := by
-    ext x y
-    simp [hfL, hf]
-  ext t
-  simpa [lift] using congrArg (fun g ↦ g t.val) h
+variable (hL : ∀ a b x, L (a * b) x = L a (L b x))
+  (hLR : ∀ a b x, L a (R b x) = R b (L a x)) (h1 : ∀ x, L 1 x = x)
 
-include hL hLR h1 hD hD1 in
-/-- Every bounded derivation into a unital Banach bimodule factors uniquely through a
-bounded bimodule map from the completed multiplication kernel. -/
-theorem existsUnique_lift :
-    ∃! f : CompletedUniversalOneForms 𝕜 B →L[𝕜] E,
-      (∀ a, f (d 𝕜 B a) = D a) ∧
-      (∀ a t, f (leftAction 𝕜 B a t) = L a (f t)) ∧
-      (∀ a t, f (rightAction 𝕜 B a t) = R a (f t)) := by
-  exact ⟨lift L D, ⟨lift_d L D h1 hD1, lift_leftAction L D hL,
-    lift_rightAction L R D hL hLR hD⟩, fun f hf ↦ lift_unique L D f hf.2.1 hf.1⟩
+/-- Completed universal one-forms represent bounded derivations into a unital Banach
+bimodule: bounded derivations `D` (with `D 1 = 0`) correspond to bounded bimodule maps out of
+`CompletedUniversalOneForms 𝕜 B`, `D` corresponding to the unique map sending `d 𝕜 B b` to
+`D b`. The forward map is given on tensors by `x ⊗ y ↦ L x (D y)`. -/
+def lift :
+    {D : B →L[𝕜] E // D 1 = 0 ∧ ∀ a b, D (a * b) = L a (D b) + R b (D a)} ≃
+      {f : CompletedUniversalOneForms 𝕜 B →L[𝕜] E //
+        (∀ a t, f (leftAction 𝕜 B a t) = L a (f t)) ∧
+          ∀ a t, f (rightAction 𝕜 B a t) = R a (f t)} where
+  toFun D := ⟨liftAux L D, liftAux_leftAction hL D, liftAux_rightAction hL hLR D.property.2⟩
+  invFun f := ⟨f.val ∘L d 𝕜 B, by simp, fun a b ↦ by simp [d_mul, f.property.1, f.property.2]⟩
+  left_inv D := Subtype.ext <| ContinuousLinearMap.ext fun b ↦ by
+    simp [liftAux, coe_d, h1, D.property.1]
+  right_inv f := by
+    have h : f.val ∘L projection = liftIsometry 𝕜 B B E (L.flip.comp (f.val ∘L d 𝕜 B)).flip := by
+      ext x y
+      simp [f.property.1]
+    refine Subtype.ext <| ContinuousLinearMap.ext fun t ↦ ?_
+    simpa [liftAux] using (congrArg (fun g ↦ g t.val) h).symm
+
+/-- The lift is given by the bounded tensor lift of `x ⊗ y ↦ L x (D y)`. -/
+theorem lift_apply (D) (t : CompletedUniversalOneForms 𝕜 B) :
+    (lift hL hLR h1 D).val t = liftIsometry 𝕜 B B E (L.flip.comp D.val).flip t.val := (rfl)
+
+/-- The lift recovers the given derivation. -/
+@[simp]
+theorem lift_d (D) (b : B) : (lift hL hLR h1 D).val (d 𝕜 B b) = D.val b :=
+  congrArg (fun D' ↦ D'.val b) ((lift hL hLR h1).left_inv D)
+
+/-- The derivation corresponding to a bimodule map is its composite with the universal
+derivation. -/
+@[simp]
+theorem lift_symm_apply (f) (b : B) : ((lift hL hLR h1).symm f).val b = f.val (d 𝕜 B b) := (rfl)
+
+/-- The lift has norm at most the product of the left action and derivation norms. In
+particular, the left action need not be contractive. -/
+theorem norm_lift_le (D) : ‖(lift hL hLR h1 D).val‖ ≤ ‖L‖ * ‖D.val‖ := by
+  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+  intro t
+  exact ((liftIsometry 𝕜 B B E (L.flip.comp D.val).flip).le_opNorm t.val).trans <| by
+    rw [LinearIsometryEquiv.norm_map]
+    apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+    rw [ContinuousLinearMap.opNorm_flip]
+    simpa only [ContinuousLinearMap.opNorm_flip] using
+      ContinuousLinearMap.opNorm_comp_le L.flip D.val
 
 end Lift
 
@@ -317,16 +320,17 @@ theorem existsUnique_lift_nonUnital
   have hd := D.comp_unitizationSndL_mul L R h1L h1R hD
   have hd1 : D' 1 = 0 := by simp [D']
   have hn : ‖D'‖ ≤ ‖D‖ := D.norm_comp_unitizationSndL_le
-  refine ⟨lift L D', ⟨?_, lift_leftAction L D' hL, lift_rightAction L R D' hL hLR hd,
-    (norm_lift_le L D').trans (by gcongr)⟩, ?_⟩
-  · intro a
-    simpa [hD'] using lift_d L D' h1L hd1 (WithLp.toLp 1 (a : Unitization 𝕜 A))
-  · intro f hf
-    apply lift_unique L D' f hf.2.1
-    intro u
+  let Φ := lift hL hLR h1L ⟨D', hd1, hd⟩
+  refine ⟨Φ.val, ⟨fun a ↦ ?_, Φ.property.1, Φ.property.2,
+    (norm_lift_le hL hLR h1L _).trans (by gcongr)⟩, fun f hf ↦ ?_⟩
+  · simp [Φ, hD']
+  have h : (lift hL hLR h1L).symm ⟨f, hf.2.1, hf.2.2.1⟩ = ⟨D', hd1, hd⟩ := by
+    refine Subtype.ext (ContinuousLinearMap.ext fun u ↦ ?_)
+    rw [lift_symm_apply]
     conv_lhs => rw [WithLp.unitization_eq_fst_smul_one_add_inr u]
     simp only [map_add, map_smul, d_one, smul_zero, zero_add,
       ← dNonUnital_apply, hf.1, hD']
+  exact congrArg Subtype.val ((lift hL hLR h1L).symm_apply_eq.mp h)
 
 end NonUnital
 

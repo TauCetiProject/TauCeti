@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
-public import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
+public import TauCeti.Analysis.Sobolev.Circle.LoopMultiplication
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
@@ -67,6 +67,8 @@ comparing weak and classical derivatives
   (`TauCeti.CircleSobolev.loopOperator_rotate_of_invariant`).
 * `TauCeti.CircleSobolev.loopOperator_I_smul`: for a loop of complex-linear maps, `L_S` is
   complex linear.
+* `TauCeti.CircleSobolev.mulLoopL2_inclusion`: on an inner product space, the zero-order term is
+  the multiplication by `S` on all of `H⁰` (`TauCeti.CircleSobolev.mulLoopL2`) after the inclusion.
 * `TauCeti.CircleSobolev.isCompactOperator_mulLoop`: the zero-order term is compact.
 * `TauCeti.CircleSobolev.norm_mulLoop_le`: for a loop with `‖S t‖ ≤ M`, the zero-order term has
   norm at most `M` for the `H⁰` norms, and `TauCeti.CircleSobolev.norm_sq_le_of_loopOperator`
@@ -400,18 +402,22 @@ section Inner
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- On `H^s`, `s > 1/2`, multiplication of continuous representatives by `S` is the
+multiplication by `S` on all of `H⁰` (`CircleSobolev.mulLoopL2`) after the inclusion
+`H^s → H⁰`. -/
+theorem mulLoopL2_inclusion (hs : 1 / 2 < s) (S : C(AddCircle T, F →L[ℝ] F))
+    (a : CircleSobolev s F) :
+    mulLoopL2 T S (inclusion (show (0 : ℝ) ≤ s by linarith) a) = mulLoop T hs S a := by
+  rw [mulLoop_apply, ← mulLoopL2_ofContinuousMap, ofContinuousMap_toContinuousMap]
+
 /-- **The multiplication operator is bounded on `H⁰`.** If `‖S t‖ ≤ M` for every `t`,
 multiplication by the loop `S` has `H⁰` norm at most `M` times the `H⁰` norm of its argument, by
 Parseval's identity. -/
 theorem norm_mulLoop_le (hs : 1 / 2 < s) {S : C(AddCircle T, F →L[ℝ] F)} {M : ℝ}
     (hM : ∀ t, ‖S t‖ ≤ M) (a : CircleSobolev s F) :
     ‖mulLoop T hs S a‖ ≤ M * ‖inclusion (show (0 : ℝ) ≤ s by linarith) a‖ := by
-  have := FiniteDimensional.completeSpace ℂ F
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  rw [mulLoop_apply, ← ofContinuousMap_toContinuousMap T hs a]
-  refine norm_ofContinuousMap_le_of_forall_norm_le T hM0 fun x ↦ ?_
-  rw [applyContinuousLinearMap_apply]
-  exact (S x).le_of_opNorm_le (hM x) _
+  rw [← mulLoopL2_inclusion T hs]
+  exact norm_mulLoopL2_apply_le T hM _
 
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:

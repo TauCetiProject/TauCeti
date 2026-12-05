@@ -31,7 +31,11 @@ and of the Dirichlet solution `Φ = (B, D)`:
 (`TauCeti.diracFundamentalMatrix_mul_conj_sub_mul_conj`). At `w = z` this reads
 `Im (conj X₀(t, z) X₁(t, z)) = Im z ∫₀ᵗ |X(s, z)|² ds`
 (`TauCeti.im_conj_mul_diracFundamentalMatrix`), the identity behind the Hermite–Biehler property
-of `A - iC` and `B - iD`. More generally, every solution `Y(s) = M(s, z) y` satisfies
+of `A - iC` and `B - iD`. For `t > 0` and `Im z > 0` it is positive
+(`TauCeti.im_conj_mul_diracFundamentalMatrix_pos`), so `A(t, z)` and `C(t, z)` do not vanish
+(`TauCeti.diracFundamentalMatrix_zero_zero_ne_zero`,
+`TauCeti.diracFundamentalMatrix_one_zero_ne_zero`). More generally, every solution
+`Y(s) = M(s, z) y` satisfies
 `Im (conj Y₀(t) Y₁(t)) - Im (conj y₀ y₁) = Im z ∫₀ᵗ |Y(s)|² ds`
 (`TauCeti.im_conj_mul_diracFundamentalMatrix_mulVec`), the identity behind the Weyl discs.
 
@@ -252,5 +256,23 @@ theorem im_conj_mul_diracFundamentalMatrix (hq : IntegrableOn q (uIcc 0 t)) (z :
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
   have h := im_conj_mul_diracFundamentalMatrix_mulVec hq z (Pi.single j 1)
   fin_cases j <;> simpa [mulVec_single_one] using h
+
+/-- For `t > 0` and `Im z > 0`, the `j`-th column `X = (X₀, X₁)` of the fundamental matrix
+satisfies `Im (conj X₀(t, z) X₁(t, z)) > 0`. -/
+theorem im_conj_mul_diracFundamentalMatrix_pos (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
+    {z : ℂ} (hz : 0 < z.im) (j : Fin 2) :
+    0 < (conj (diracFundamentalMatrix q t z 0 j) * diracFundamentalMatrix q t z 1 j).im := by
+  rw [im_conj_mul_diracFundamentalMatrix (uIcc_of_le ht.le ▸ hq)]
+  exact mul_pos hz (integral_norm_sq_diracFundamentalMatrix_pos hq ht z j)
+
+/-- `A(t, z) ≠ 0` for `t > 0` and `Im z > 0`. -/
+theorem diracFundamentalMatrix_zero_zero_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
+    {z : ℂ} (hz : 0 < z.im) : diracFundamentalMatrix q t z 0 0 ≠ 0 := fun h ↦ by
+  simpa [h] using im_conj_mul_diracFundamentalMatrix_pos hq ht hz 0
+
+/-- `C(t, z) ≠ 0` for `t > 0` and `Im z > 0`. -/
+theorem diracFundamentalMatrix_one_zero_ne_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
+    {z : ℂ} (hz : 0 < z.im) : diracFundamentalMatrix q t z 1 0 ≠ 0 := fun h ↦ by
+  simpa [h] using im_conj_mul_diracFundamentalMatrix_pos hq ht hz 0
 
 end TauCeti

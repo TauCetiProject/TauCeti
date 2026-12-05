@@ -86,14 +86,12 @@ private lemma topologicalKrullDim_subscheme_vanishingIdeal_le_one
     exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
   · exact Order.coheight_ne_zero.mp (by simp [η.property])
 
-private lemma primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE [X.IsProjectiveOver k]
+private lemma primeDivisorSubscheme_relativeDimensionLE
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
-    I.subscheme.IsProjectiveOver k ∧ RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) := by
-  intro I
-  exact ⟨Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι,
-    (relativeDimensionLE_iff_of_field _).mpr
-      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)⟩
+    RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
+  (relativeDimensionLE_iff_of_field _).mpr
+    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
 
 variable [X.IsProjectiveOver k] [IsIntegral X]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
@@ -125,7 +123,7 @@ theorem classIntersectionNumber_primeDivisorClass_right [IsLocallyNoetherian X]
 private lemma primeClass_mem_intersectionAdditiveClasses [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     LineBundleClass.primeDivisorClass η ∈ intersectionAdditiveClasses k (X := X) := by
-  obtain ⟨hproj, hdim'⟩ := primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE k hdim η
+  have := primeDivisorSubscheme_relativeDimensionLE k hdim η
   intro a b
   have h := classIntersectionNumber_third_difference k a b (LineBundleClass.primeDivisorClass η)
   rw [classIntersectionNumber_primeDivisorClass_left k hdim,
@@ -218,6 +216,28 @@ theorem classIntersectionNumber_zpow_right (hdim : topologicalKrullDim X ≤ 2)
   rw [classIntersectionNumber_comm, classIntersectionNumber_zpow_left k hdim,
     classIntersectionNumber_comm]
 
+/-- The surface intersection number with an inverse class is the negative of the intersection
+number. -/
+theorem classIntersectionNumber_inv_right (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a b⁻¹ = -classIntersectionNumber k X a b := by
+  rw [← zpow_neg_one, classIntersectionNumber_zpow_right k hdim]
+  ring
+
+/-- The surface intersection number with an inverse class is the negative of the intersection
+number. -/
+theorem classIntersectionNumber_inv_left (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a⁻¹ b = -classIntersectionNumber k X a b := by
+  rw [classIntersectionNumber_comm, classIntersectionNumber_inv_right k hdim,
+    classIntersectionNumber_comm]
+
+/-- The surface intersection number is unchanged when both classes are inverted. -/
+theorem classIntersectionNumber_inv_inv (hdim : topologicalKrullDim X ≤ 2)
+    (a b : LineBundleClass X) :
+    classIntersectionNumber k X a⁻¹ b⁻¹ = classIntersectionNumber k X a b := by
+  rw [classIntersectionNumber_inv_left k hdim, classIntersectionNumber_inv_right k hdim, neg_neg]
+
 /-- **Distinct prime divisors meet nonnegatively.** On an integral projective scheme of dimension
 at most two with factorial local rings, the surface intersection of the classes of two distinct
 prime divisors is nonnegative: it is the length over `k` of their scheme-theoretic intersection. -/
@@ -225,7 +245,7 @@ theorem classIntersectionNumber_primeDivisorClass_nonneg_of_ne [IsLocallyNoether
     (hdim : topologicalKrullDim X ≤ 2) {η η' : CodimensionOnePoint X} (hne : η ≠ η') :
     0 ≤ classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
       (LineBundleClass.primeDivisorClass η') := by
-  obtain ⟨hproj, hdim'⟩ := primeDivisorSubscheme_projectiveOver_and_relativeDimensionLE k hdim η
+  have := primeDivisorSubscheme_relativeDimensionLE k hdim η
   rw [classIntersectionNumber_primeDivisorClass_left k hdim, LineBundleClass.primeDivisorClass_def]
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne k hne
 

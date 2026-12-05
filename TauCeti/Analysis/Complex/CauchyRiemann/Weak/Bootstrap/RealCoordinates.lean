@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Haar.Prod
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!
 # Interior elliptic bootstrapping in the real coordinates `(s, t)`
@@ -30,7 +30,9 @@ almost everywhere on `Ω`, is of class `C^ℓ` on `Ω`
 (`TauCeti.contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero`). Read through the identification
 `ℂ ≃ ℝ × ℝ`, `s + i t ↦ (s, t)` (`Complex.equivRealProdCLM`), which preserves Lebesgue measure,
 `u` is a weak solution of `∂s u + J(z, u) ∂t u = η(z, u)` with `J = A` and `η = -G`, in the sense
-of `TauCeti.IsWeakCauchyRiemannOn`. This covers the quasilinear equations
+of `TauCeti.IsWeakCauchyRiemannOn`; this transfer holds on any set `S ⊆ ℝ × ℝ`, not only on open
+ones, with the weak derivative taken on the interior of `S`
+(`TauCeti.isWeakCauchyRiemannOn_comp_equivRealProdCLM`). This covers the quasilinear equations
 `∂s u + A(z, u) ∂t u + G(z, u) = 0` of strips and cylinders, such as the Floer equation.
 
 ## References
@@ -46,6 +48,37 @@ open MeasureTheory Set TopologicalSpace
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+omit [FiniteDimensional ℝ V] in
+/-- **Weak solutions in real coordinates.** Let `S ⊆ ℝ × ℝ`, and let `u` be continuous on `S`
+with a weak derivative `Du` on the interior of `S` that is locally `Lᵖ` on `S`. If
+`Du z (1, 0) + A(z, u z) (Du z (0, 1)) + G(z, u z) = 0` almost everywhere on the interior of `S`,
+then, read in the complex coordinate `z = s + i t` through `Complex.equivRealProdCLM`, `u` is a
+weak solution of `∂s u + A(z, u) ∂t u = -G(z, u)` on the preimage of `S`, in the sense of
+`TauCeti.IsWeakCauchyRiemannOn`. -/
+theorem isWeakCauchyRiemannOn_comp_equivRealProdCLM {p : ENNReal} {S : Set (ℝ × ℝ)}
+    {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} {u : ℝ × ℝ → V} (hu : ContinuousOn u S)
+    {Du : ℝ × ℝ → ℝ × ℝ →L[ℝ] V} (hDu : HasWeakFDerivOn volume (Opens.interior S) u Du)
+    (hDuloc : MemLpLoc p S Du)
+    (h : ∀ᵐ z ∂volume.restrict (interior S),
+      Du z (1, 0) + A z (u z) (Du z (0, 1)) + G z (u z) = 0) :
+    IsWeakCauchyRiemannOn p (Complex.equivRealProdCLM ⁻¹' S)
+      (fun z ↦ A (Complex.equivRealProdCLM z)) (fun z v ↦ -G (Complex.equivRealProdCLM z) v)
+      (u ∘ Complex.equivRealProdCLM) := by
+  set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
+  have hint : interior (e ⁻¹' S) = e ⁻¹' interior S := (e.toHomeomorph.preimage_interior S).symm
+  have huc : ContinuousOn (u ∘ e) (e ⁻¹' S) := hu.comp e.continuous.continuousOn fun _ hz ↦ hz
+  refine isWeakCauchyRiemannOn_iff.2 ⟨huc, huc.memLpLoc, fun z ↦ (Du (e z)).comp
+    (e : ℂ →L[ℝ] ℝ × ℝ), hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure e
+      fun z hz ↦ ?_, ((e.memLpLoc_comp_right_iff volume volume).2 hDuloc).clm_comp
+        ((ContinuousLinearMap.compL ℝ ℂ (ℝ × ℝ) V).flip (e : ℂ →L[ℝ] ℝ × ℝ)), ?_⟩
+  · rw [Opens.coe_interior, hint] at hz
+    exact hz
+  · rw [hint]
+    filter_upwards [Complex.ae_restrict_preimage_equivRealProdCLM isOpen_interior.measurableSet h]
+      with z hz
+    rw [← sub_eq_zero, sub_neg_eq_add, ← hz]
+    simp [e]
 
 /-- **Interior elliptic bootstrapping in real coordinates.** Let `2 < p` and `ℓ ≤ ∞`, let
 `Ω ⊆ ℝ × ℝ` be open, and let `A` and `G` be of class `C^ℓ` jointly in `(z, x)` on an open set
@@ -68,32 +101,18 @@ theorem contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero {p : ENNReal} (hp : 2 < 
   -- Read everything in the complex coordinate `z = s + i t`, through `e : ℂ ≃ ℝ × ℝ`.
   set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
   set Ω' : Opens ℂ := ⟨e ⁻¹' Ω, Ω.isOpen.preimage e.continuous⟩
-  have hpres := (Complex.coe_measurableEquivRealProd_eq_equivRealProdCLM ▸
-    Complex.volume_preserving_equiv_real_prod).quasiMeasurePreserving
-  -- An almost-everywhere statement on `Ω` holds almost everywhere on `Ω'` along `e`.
-  have hae {P : ℝ × ℝ → Prop} (hP : ∀ᵐ z ∂volume.restrict (Ω : Set (ℝ × ℝ)), P z) :
-      ∀ᵐ z ∂volume.restrict (Ω' : Set ℂ), P (e z) :=
-    (ae_restrict_iff' (Ω'.isOpen.measurableSet)).2
-      (hpres.ae ((ae_restrict_iff' Ω.isOpen.measurableSet).1 hP))
   have hweak : IsWeakCauchyRiemannOn p (Ω' : Set ℂ) (fun z ↦ A (e z))
-      (fun z v ↦ -G (e z) v) (u ∘ e) := by
-    refine isWeakCauchyRiemannOn_iff_of_isOpen.2 ⟨hu.comp e.continuous.continuousOn
-      fun _ hz ↦ hz, (hu.comp e.continuous.continuousOn fun _ hz ↦ hz).memLpLoc,
-      fun z ↦ (Du (e z)).comp (e : ℂ →L[ℝ] ℝ × ℝ),
-      hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure e fun _ hz ↦ hz, ?_, ?_⟩
-    · have hloc := ((e.memLpLoc_comp_right_iff volume volume).2 hDuloc).clm_comp
-        ((ContinuousLinearMap.compL ℝ ℂ (ℝ × ℝ) V).flip (e : ℂ →L[ℝ] ℝ × ℝ))
-      exact hloc
-    · filter_upwards [hae h] with z hz
-      rw [← sub_eq_zero, sub_neg_eq_add, ← hz]
-      simp [e]
+      (fun z v ↦ -G (e z) v) (u ∘ e) :=
+    isWeakCauchyRiemannOn_comp_equivRealProdCLM hu (by rwa [Opens.interior_coe]) hDuloc
+      (by rwa [Ω.isOpen.interior_eq])
   -- The set on which `A` and `G` are of class `C^ℓ`, read in the complex coordinate.
   set m : ℂ × V → (ℝ × ℝ) × V := fun y ↦ (e y.1, y.2)
   have hm : ContDiff ℝ ℓ m := (e.contDiff.comp contDiff_fst).prodMk contDiff_snd
   have hmaps : MapsTo m (m ⁻¹' W) W := fun _ hy ↦ hy
   have hreg := contDiffOn_of_isWeakCauchyRiemannOn hp (hW.preimage hm.continuous)
     (hA.comp hm.contDiffOn hmaps) ((hG.comp hm.contDiffOn hmaps).neg)
-    (fun z hz ↦ huW (e z) hz) (hae hA2) hweak
+    (fun z hz ↦ huW (e z) hz)
+    (Complex.ae_restrict_preimage_equivRealProdCLM Ω.isOpen.measurableSet hA2) hweak
   have h' := hreg.comp e.symm.contDiff.contDiffOn (s := Ω) fun z hz ↦ by simpa [Ω'] using hz
   simpa [Function.comp_def] using h'
 

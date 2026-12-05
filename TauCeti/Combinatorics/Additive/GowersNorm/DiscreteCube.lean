@@ -1,0 +1,241 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Ring.BooleanRing
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Data.Set.Piecewise
+public import Mathlib.InformationTheory.Hamming
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.InformationTheory.Hamming
+
+/-!
+# The discrete cube
+
+The vertices of the discrete cube of dimension `k` are the tuples `ω : Fin k → Bool`, the value
+`true` standing for the digit `1`; most of this file allows an arbitrary finite index type `ι` in
+place of `Fin k`. The weight `|ω|` of a vertex, its number of coordinates equal to `true`, is
+Mathlib's `hammingNorm ω` (`Bool` is a Boolean ring with `0 = false`), and the vertex
+`fun _ ↦ false` is `0`. This file defines the data attached to a vertex through which Gowers norms
+and box norms are written:
+
+* `TauCeti.DiscreteCube.conjPow ω`, the ring endomorphism `C^{|ω|}` of `ℂ`, which is complex
+  conjugation when `|ω|` is odd and the identity when `|ω|` is even;
+* `TauCeti.DiscreteCube.shift ω h = ∑_{i, ω i} h i`, written `ω · h`, an additive monoid
+  homomorphism in `h : ι → G`;
+* `TauCeti.DiscreteCube.select ω x⁰ x¹`, the point of a product `∀ i, X i` whose `i`-th
+  coordinate is `x¹ i` when `ω i` and `x⁰ i` otherwise.
+
+With these, the `2 ^ k`-th power of the Gowers `U^k` norm of `f : G → ℂ` is the average over
+`x : G` and `h : Fin k → G` of `∏ ω, conjPow ω (f (x + shift ω h))`, and the `2 ^ k`-th power of
+the box norm of `F : (∀ i, X i) → ℂ` is the average over `x⁰, x¹` of
+`∏ ω, conjPow ω (F (select ω x⁰ x¹))`.
+
+Inductive arguments split the cube `Fin (k + 1) → Bool` along its first coordinate: a product over
+the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true ω`
+(`TauCeti.DiscreteCube.prod_cons`), and `conjPow`, `shift` and `select` are computed on
+`Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
+`TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
+`TauCeti.hammingNorm_cons`.
+
+## References
+
+* W. T. Gowers, *A new proof of Szemerédi's theorem*, Geom. Funct. Anal. 11 (2001) 465–588.
+* B. Green and T. Tao, *Linear equations in primes*, Ann. of Math. 171 (2010) 1753–1850,
+  Appendix B.
+-/
+
+public section
+
+open Finset ComplexConjugate
+
+namespace TauCeti.DiscreteCube
+
+/-! ### Splitting the cube along its first coordinate -/
+
+/-- A product over the vertices of the cube `Fin (k + 1) → Bool` is the product over the half
+whose first coordinate is `false` times the product over the half whose first coordinate is
+`true`. -/
+@[to_additive /-- A sum over the vertices of the cube `Fin (k + 1) → Bool` is the sum over the
+half whose first coordinate is `false` plus the sum over the half whose first coordinate is
+`true`. -/]
+theorem prod_cons {M : Type*} [CommMonoid M] {k : ℕ} (F : (Fin (k + 1) → Bool) → M) :
+    ∏ ω, F ω =
+      (∏ ω : Fin k → Bool, F (Fin.cons false ω)) * ∏ ω : Fin k → Bool, F (Fin.cons true ω) := by
+  rw [Fintype.prod_piFinSucc, Fintype.prod_bool, mul_comm]
+
+/-! ### Conjugating according to the parity of the weight -/
+
+section ConjPow
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The weight of a vertex is the number of its coordinates equal to `true`. -/
+theorem hammingNorm_eq_card_filter (ω : ι → Bool) :
+    hammingNorm ω = #{i | ω i = true} := by
+  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
+
+/-- The ring endomorphism `C^{|ω|}` of `ℂ`: complex conjugation when the weight `hammingNorm ω`
+of the vertex `ω` is odd, and the identity when it is even. -/
+noncomputable def conjPow (ω : ι → Bool) : ℂ →+* ℂ :=
+  if Even (hammingNorm ω) then RingHom.id ℂ else starRingEnd ℂ
+
+/-- At even weight, `conjPow ω` is the identity endomorphism. -/
+theorem conjPow_of_even {ω : ι → Bool} (h : Even (hammingNorm ω)) : conjPow ω = RingHom.id ℂ :=
+  ite_eq_left h
+
+/-- At odd weight, `conjPow ω` is the complex conjugation endomorphism. -/
+theorem conjPow_of_odd {ω : ι → Bool} (h : Odd (hammingNorm ω)) : conjPow ω = starRingEnd ℂ :=
+  ite_eq_right (Nat.not_even_iff_odd.mpr h)
+
+/-- At the all-false vertex, `conjPow` is the identity endomorphism. -/
+@[simp]
+theorem conjPow_const_false : conjPow (fun _ : ι ↦ false) = RingHom.id ℂ :=
+  conjPow_of_even (by simp [hammingNorm_eq_card_filter])
+
+/-- Evaluating `conjPow ω` leaves its argument unchanged at even weight and conjugates it at odd
+weight. This is a rewrite lemma rather than a simp rule, so that `simp` can use the norm and
+conjugation rules without expanding an unknown parity into an `if`. -/
+theorem conjPow_apply (ω : ι → Bool) (z : ℂ) :
+    conjPow ω z = if Even (hammingNorm ω) then z else conj z := by
+  unfold conjPow
+  split_ifs <;> rfl
+
+/-- At even weight, applying `conjPow ω` leaves its argument unchanged. -/
+@[simp]
+theorem conjPow_apply_of_even {ω : ι → Bool} (h : Even (hammingNorm ω)) (z : ℂ) :
+    conjPow ω z = z := by
+  simp [conjPow_apply, h]
+
+/-- At odd weight, applying `conjPow ω` conjugates its argument. -/
+@[simp]
+theorem conjPow_apply_of_odd {ω : ι → Bool} (h : Odd (hammingNorm ω)) (z : ℂ) :
+    conjPow ω z = conj z := by
+  simp [conjPow_apply, Nat.not_even_iff_odd.2 h]
+
+theorem conjPow_zero (z : ℂ) : conjPow (0 : ι → Bool) z = z :=
+  conjPow_apply_of_even (by simp) z
+
+@[simp]
+theorem conjPow_conjPow (ω : ι → Bool) (z : ℂ) : conjPow ω (conjPow ω z) = z := by
+  simp only [conjPow_apply]
+  split_ifs <;> simp
+
+/-- The endomorphism `conjPow ω` commutes with complex conjugation. -/
+@[simp]
+theorem conjPow_conj (ω : ι → Bool) (z : ℂ) : conjPow ω (conj z) = conj (conjPow ω z) := by
+  simp only [conjPow_apply]
+  split_ifs <;> rfl
+
+/-- The endomorphism `conjPow ω` preserves the complex norm. -/
+@[simp]
+theorem norm_conjPow (ω : ι → Bool) (z : ℂ) : ‖conjPow ω z‖ = ‖z‖ := by
+  simp only [conjPow_apply]
+  split_ifs <;> simp
+
+@[simp]
+theorem conjPow_ofReal (ω : ι → Bool) (x : ℝ) : conjPow ω x = x := by
+  simp only [conjPow_apply]
+  split_ifs <;> simp
+
+/-- On `Fin.cons b ω`, `conjPow` is that of `ω`, followed by a conjugation if `b = true`. -/
+theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
+    conjPow (Fin.cons b ω : Fin (k + 1) → Bool) z =
+      if b then conj (conjPow ω z) else conjPow ω z := by
+  cases b <;> by_cases h : Even (hammingNorm ω) <;>
+    simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
+
+end ConjPow
+
+/-! ### The shift `ω · h` -/
+
+section Shift
+
+variable {ι : Type*} [Fintype ι] {G : Type*} [AddCommMonoid G]
+
+/-- `ω · h`: the sum of the `h i` over the coordinates `i` where `ω i = true`, as an additive
+monoid homomorphism in `h`. -/
+def shift (ω : ι → Bool) : (ι → G) →+ G where
+  toFun h := ∑ i, if ω i then h i else 0
+  map_zero' := by simp
+  map_add' h h' := by
+    simp only [Pi.add_apply, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
+theorem shift_apply (ω : ι → Bool) (h : ι → G) : shift ω h = ∑ i, if ω i then h i else 0 :=
+  (rfl)
+
+@[simp]
+theorem shift_zero (h : ι → G) : shift (0 : ι → Bool) h = 0 := by
+  simp [shift_apply, Bool.zero_eq_false]
+
+@[simp]
+theorem shift_true (h : ι → G) : shift (fun _ ↦ true) h = ∑ i, h i := by
+  simp [shift_apply]
+
+/-- Additive monoid homomorphisms commute with `shift ω`. -/
+theorem map_shift {H F : Type*} [AddCommMonoid H] [FunLike F G H] [AddMonoidHomClass F G H]
+    (φ : F) (ω : ι → Bool) (h : ι → G) : φ (shift ω h) = shift ω (φ ∘ h) := by
+  simp [shift_apply, map_sum, apply_ite φ]
+
+/-- On `Fin.cons b ω` and `Fin.cons h₀ h`, the shift is that of `ω` and `h`, plus `h₀` if
+`b = true`. -/
+theorem shift_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (h₀ : G) (h : Fin k → G) :
+    shift (Fin.cons b ω : Fin (k + 1) → Bool) (Fin.cons h₀ h : Fin (k + 1) → G) =
+      (if b then h₀ else 0) + shift ω h := by
+  simp [shift_apply, Fin.sum_univ_succ]
+
+end Shift
+
+/-! ### Selecting a vertex of a box -/
+
+section Select
+
+variable {ι : Type*} {X : ι → Type*}
+
+/-- The vertex selected by `ω` of the box spanned by two points `x⁰ x¹ : ∀ i, X i`: its `i`-th
+coordinate is `x¹ i` where `ω i = true` and `x⁰ i` elsewhere. It is `Set.piecewise` along the
+set of coordinates where `ω` is `true`. -/
+def select (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) : ∀ i, X i :=
+  {i | ω i = true}.piecewise x₁ x₀
+
+theorem select_apply (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) (i : ι) :
+    select ω x₀ x₁ i = if ω i then x₁ i else x₀ i := by
+  simp [select, Set.piecewise]
+
+@[simp]
+theorem select_zero (x₀ x₁ : ∀ i, X i) : select (0 : ι → Bool) x₀ x₁ = x₀ := by
+  ext i
+  simp [select_apply, Bool.zero_eq_false]
+
+@[simp]
+theorem select_true (x₀ x₁ : ∀ i, X i) : select (fun _ ↦ true) x₀ x₁ = x₁ := by
+  ext i
+  simp [select_apply]
+
+@[simp]
+theorem select_self (ω : ι → Bool) (x : ∀ i, X i) : select ω x x = x := by
+  ext i
+  simp [select_apply]
+
+/-- Selecting by the complementary vertex exchanges the two points spanning the box. -/
+theorem select_not (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
+    select (fun i ↦ !ω i) x₀ x₁ = select ω x₁ x₀ := by
+  ext i
+  cases h : ω i <;> simp [select_apply, h]
+
+/-- Selecting by `Fin.cons b ω` in a box spanned by `Fin.cons a₀ x₀` and `Fin.cons a₁ x₁` selects
+`a₁` or `a₀` in the first coordinate according to `b`, and selects by `ω` in the others. -/
+theorem select_cons {k : ℕ} {X : Fin (k + 1) → Type*} (b : Bool) (ω : Fin k → Bool) (a₀ a₁ : X 0)
+    (x₀ x₁ : ∀ i : Fin k, X i.succ) :
+    select (Fin.cons b ω : Fin (k + 1) → Bool) (Fin.cons a₀ x₀) (Fin.cons a₁ x₁) =
+      Fin.cons (if b then a₁ else a₀) (select ω x₀ x₁) := by
+  ext i
+  refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [select_apply]
+
+end Select
+
+end TauCeti.DiscreteCube

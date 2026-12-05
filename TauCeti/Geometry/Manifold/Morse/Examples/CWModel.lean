@@ -97,16 +97,16 @@ theorem exists_cwComplex_homotopyEquiv_sphere (hn : n ≠ 0) :
   have : Nontrivial E :=
     nontrivial_of_finrank_pos (by rw [Fact.out (p := finrank ℝ E = n + 1)]; lia)
   obtain ⟨v⟩ : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  obtain ⟨X, _, _, _, hfin, he, hcell⟩ :=
+  obtain ⟨X, _, _, _, hfin, h, hcell, -⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_finite_cwComplex_homotopyEquiv
-  refine ⟨X, _, ‹_›, ‹_›, hfin, he, ?_, ?_, fun m hm0 hmn ↦ ?_⟩
-  · obtain ⟨e⟩ := hcell 0
+  refine ⟨X, _, ‹_›, ‹_›, hfin, ⟨h⟩, ?_, ?_, fun m hm0 hmn ↦ ?_⟩
+  · have e := hcell 0
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     exact ⟨e.trans ((Set.equivOfEq (by ext; simp [hn])).trans (Equiv.Set.singleton (-v)))⟩
-  · obtain ⟨e⟩ := hcell n
+  · have e := hcell n
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     exact ⟨e.trans ((Set.equivOfEq (by ext; simp [hn.symm])).trans (Equiv.Set.singleton v))⟩
-  · obtain ⟨e⟩ := hcell m
+  · have e := hcell m
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     have : IsEmpty {x : sphere (0 : E) 1 | (x = v ∧ n = m) ∨ (x = -v ∧ 0 = m)} :=
       ⟨fun ⟨_, h⟩ ↦ h.elim (fun h ↦ hmn h.2.symm) fun h ↦ hm0 h.2.symm⟩

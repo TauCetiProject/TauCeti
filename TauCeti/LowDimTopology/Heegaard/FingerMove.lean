@@ -41,8 +41,8 @@ this is the finger move at a corner, which is a finger path at every positive cr
 consecutive regions are the steps of winding an `α`-curve along a curve on the surface, as in the
 construction of admissible diagrams. This file constructs only the steps across a `β`-arc having
 the region of the finger to its right; across a `β`-arc having it to its left, the two new points
-would follow each other in the opposite order along the `β`-curve, and that move is not constructed
-here.
+follow each other in the opposite order along the `β`-curve, and that move is
+`TauCeti.HeegaardRegionSystem.leftFingerMove`, in `TauCeti.LowDimTopology.Heegaard.FingerMove.Left`.
 
 **The new diagram.** The finger crosses the `β`-arc in the new points `Sum.inr 0` and then
 `Sum.inr 1`, which follow `a` along its `α`-curve and `b` along its `β`-curve. The cut-off

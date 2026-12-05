@@ -55,7 +55,9 @@ For an integer-valued period map this is the specialisation to one variable, tre
 `TauCeti.RingTheory.NovikovSeries.OrbitZeta.Univariate`.
 
 The specialisation of the product formula to the Lefschetz signs `sgn det (1 - f ^ k)` of
-linearized return maps `f` is in `TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnMap`.
+linearized return maps `f` is in `TauCeti.RingTheory.NovikovSeries.OrbitZeta.ReturnMap`, and the
+orbit zeta function of a single orbit is computed in
+`TauCeti.RingTheory.NovikovSeries.OrbitZeta.Single`.
 
 ## Main definitions
 
@@ -75,6 +77,9 @@ linearized return maps `f` is in `TauCeti.RingTheory.NovikovSeries.OrbitZeta.Ret
 * `TauCeti.NovikovSeries.isUnit_orbitZeta`,
   `TauCeti.NovikovSeries.orbitZeta_sub_one_mem_periodFiltration`: the orbit zeta function is a unit
   congruent to `1` above every positive lower bound of the periods.
+* `TauCeti.NovikovSeries.log_orbitZeta`, `TauCeti.NovikovSeries.orbitZeta_eq_orbitZeta_iff`: the
+  logarithm of the orbit zeta function is the orbit logarithm, so the orbit zeta function
+  determines it.
 * `TauCeti.NovikovSeries.orbitLog_sub_orbitLog_mem_periodFiltration`,
   `TauCeti.NovikovSeries.orbitZeta_sub_orbitZeta_mem_periodFiltration`: below a period cutoff `C`,
   the orbit logarithm and the orbit zeta function only depend on the signs of the iterates of
@@ -90,6 +95,11 @@ linearized return maps `f` is in `TauCeti.RingTheory.NovikovSeries.OrbitZeta.Ret
   `TauCeti.NovikovSeries.finite_support_ite_succ_nsmul_eq`, `TauCeti.NovikovSeries.coeff_orbitLog`:
   only finitely many iterates have a given class, and the coefficient of the orbit logarithm at a
   class is the sum of `ε i (k + 1) / (k + 1)` over them.
+* `TauCeti.NovikovSeries.coeff_orbitLog_succ_nsmul`,
+  `TauCeti.NovikovSeries.orbitLog_eq_orbitLog_iff_of_injective`,
+  `TauCeti.NovikovSeries.orbitZeta_eq_orbitZeta_iff_of_injective`: when distinct iterates have
+  distinct classes, the coefficient at the class of an iterate is its sign divided by its
+  multiplicity, so the orbit logarithm and the orbit zeta function determine the signs.
 * `TauCeti.NovikovSeries.mapRingHom_orbitLog`, `TauCeti.NovikovSeries.mapRingHom_orbitZeta`:
   naturality under pushforward along coefficient and exponent maps.
 
@@ -220,6 +230,22 @@ theorem isUnit_orbitZeta (hpos : ∀ i, 0 < N (γ i)) (ε : ι → ℕ → ℤ) 
     orbitLog_mem_nonnegSubring (fun i => (hpos i).le) ε⟩,
     ← coe_expMulEquiv_apply (K := K) (N := N) ⟨_, orbitLog_mem_posIdeal hpos ε⟩]
   exact (Units.isUnit _).map (nonnegSubring K N).subtype
+
+/-- **The logarithm of the orbit zeta function** is the orbit logarithm, when all periods are
+positive: on the positive ideal the logarithm inverts the exponential. -/
+theorem log_orbitZeta (hpos : ∀ i, 0 < N (γ i)) (ε : ι → ℕ → ℤ) :
+    NormedSpace.log (orbitZeta K N γ ε) = orbitLog K N γ ε := by
+  have h := congrArg (fun a : nonnegSubring K N => (a : NovikovSeries K H N))
+    (isTopologicallyNilpotent_of_mem_posIdeal' (orbitLog_mem_posIdeal (K := K) hpos ε)).log_exp
+  simpa only [coe_log_nonnegSubring, coe_exp_nonnegSubring, orbitZeta_def] using h
+
+/-- **The orbit zeta function determines the orbit logarithm.** When all periods are positive, two
+sign assignments have the same orbit zeta function exactly when they have the same orbit
+logarithm. -/
+theorem orbitZeta_eq_orbitZeta_iff (hpos : ∀ i, 0 < N (γ i)) {ε ε' : ι → ℕ → ℤ} :
+    orbitZeta K N γ ε = orbitZeta K N γ ε' ↔ orbitLog K N γ ε = orbitLog K N γ ε' := by
+  refine ⟨fun h => ?_, fun h => by rw [orbitZeta_def, orbitZeta_def, h]⟩
+  rw [← log_orbitZeta hpos ε, ← log_orbitZeta hpos ε', h]
 
 /-- **Orbit logarithms agree below a cutoff.** If two sign assignments agree on every iterate of
 period below `C`, that is `ε i n = ε' i n` whenever `n ≠ 0` and `n * N (γ i) < C`, then their
@@ -447,6 +473,46 @@ theorem coeff_orbitLog [DecidableEq H] (hpos : ∀ i, 0 < N (γ i))
   by_cases hp : (p.2 + 1) • γ p.1 = h
   · simp [hp]
   · simp [hp, Ne.symm hp]
+
+/-- **Coefficients of the orbit logarithm at an iterate.** When distinct iterates of the orbits
+have distinct classes, the coefficient of the orbit logarithm at the class `(k + 1) • γ i` of the
+`(k + 1)`-fold iterate of the `i`-th orbit is its sign divided by its multiplicity,
+`ε i (k + 1) / (k + 1)`. -/
+theorem coeff_orbitLog_succ_nsmul (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i => N (γ i)) cofinite atTop)
+    (hinj : Function.Injective fun p : ι × ℕ => (p.2 + 1) • γ p.1) (ε : ι → ℕ → ℤ) (i : ι)
+    (k : ℕ) :
+    (orbitLog K N γ ε).coeff ((k + 1) • γ i) =
+      algebraMap ℚ K ((ε i (k + 1) : ℚ) / (k + 1 : ℕ)) := by
+  classical
+  rw [coeff_orbitLog hpos hfin ε,
+    finsum_eq_single _ (i, k) fun p hp => ite_eq_right fun h => hp (hinj h), ite_eq_left rfl]
+
+/-- **The orbit logarithm determines the signs.** Over a nonzero `ℚ`-algebra, when distinct
+iterates of the orbits have distinct classes, two sign assignments have the same orbit logarithm
+exactly when they agree on every iterate. The value at `0`, which is not used, is free. -/
+theorem orbitLog_eq_orbitLog_iff_of_injective [Nontrivial K] (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i => N (γ i)) cofinite atTop)
+    (hinj : Function.Injective fun p : ι × ℕ => (p.2 + 1) • γ p.1) {ε ε' : ι → ℕ → ℤ} :
+    orbitLog K N γ ε = orbitLog K N γ ε' ↔ ∀ i n, n ≠ 0 → ε i n = ε' i n := by
+  refine ⟨fun h i n hn => ?_, fun h => ?_⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+    -- Compare the coefficients at the class of the `(k + 1)`-fold iterate of the `i`-th orbit.
+    have hc := congrArg (fun a : NovikovSeries K H N => a.coeff ((k + 1) • γ i)) h
+    simp only [coeff_orbitLog_succ_nsmul hpos hfin hinj] at hc
+    have hk : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.succ_ne_zero
+    exact_mod_cast (div_left_inj₀ hk).1 ((algebraMap ℚ K).injective hc)
+  · rw [orbitLog, orbitLog]
+    exact tsum_congr fun p => by rw [h p.1 (p.2 + 1) p.2.succ_ne_zero]
+
+/-- **The orbit zeta function determines the signs.** Over a nonzero `ℚ`-algebra, when distinct
+iterates of the orbits have distinct classes, two sign assignments have the same orbit zeta
+function exactly when they agree on every iterate. -/
+theorem orbitZeta_eq_orbitZeta_iff_of_injective [Nontrivial K] (hpos : ∀ i, 0 < N (γ i))
+    (hfin : Tendsto (fun i => N (γ i)) cofinite atTop)
+    (hinj : Function.Injective fun p : ι × ℕ => (p.2 + 1) • γ p.1) {ε ε' : ι → ℕ → ℤ} :
+    orbitZeta K N γ ε = orbitZeta K N γ ε' ↔ ∀ i n, n ≠ 0 → ε i n = ε' i n :=
+  (orbitZeta_eq_orbitZeta_iff hpos).trans (orbitLog_eq_orbitLog_iff_of_injective hpos hfin hinj)
 
 section Map
 

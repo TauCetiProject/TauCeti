@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # A manifold carrying a chosen Riemannian metric
@@ -463,7 +464,7 @@ theorem mfderiv_ofWithMetric_diffeomorphWithMetric
   have hcomp : (ofWithMetric : WithMetric g' → M) ∘ Φ = ofWithMetric := funext fun _ ↦ by simp [Φ]
   have h := DFunLike.congr_fun
     ((Filter.EventuallyEq.of_eq hcomp.symm).mfderiv_eq (I := I) (I' := I) (x := x)) v
-  rw [Φ.mfderiv_comp_diffeomorph hk ofWithMetric x, ContinuousLinearMap.comp_apply,
+  rw [(Φ.isLocalDiffeomorph x).mfderiv_comp hk ofWithMetric, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, ← Φ.mfderivToContinuousLinearEquiv_apply hk x v] at h
   exact h.symm
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Topology.Sion
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Finite.Basic
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Analysis.Convex.AffineOn
 
 /-!

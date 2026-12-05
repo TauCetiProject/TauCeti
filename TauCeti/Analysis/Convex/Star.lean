@@ -16,7 +16,9 @@ The dilates of a set `s` star-convex about `0` increase with the factor: `p • 
 `0 ≤ p ≤ q` (`StarConvex.smul_mono`), and in particular for a convex set containing `0`
 (`Convex.smul_mono_of_zero_mem`). Thresholds defined by dilates, such as successive minima, are
 monotone because of this. A step `ε • w` that stays in a set star-convex at `p` may be shrunk to
-any smaller nonnegative step (`StarConvex.add_smul_mem_of_le`).
+any smaller nonnegative step (`StarConvex.add_smul_mem_of_le`). A function continuous on a set
+star-convex about `a` is continuous along each segment `t ↦ a + t • (p - a)`, `t ∈ [0, 1]`
+(`StarConvex.continuousOn_comp_add_smul_sub`).
 
 For a subspace `W` of a vector space `E` over a linearly ordered field and a linear functional
 `φ` on `E`, the set `{x ∈ W | φ x ≤ 0}` is a closed half of `W`. Its complement in `E` is
@@ -116,6 +118,17 @@ theorem StarConvex.add_smul_mem_of_le {p w : E} {ε η : 𝕜} (hs : StarConvex 
   rwa [smul_smul, div_mul_cancel₀ _ hη.ne'] at h
 
 end Dilate
+
+/-- **Continuity along the segments of a star-convex set.** If `s` is star-convex about `a` and
+`G` is continuous on `s`, then for every `p ∈ s` the map `t ↦ G (a + t • (p - a))` is continuous
+on `[0, 1]`. -/
+theorem StarConvex.continuousOn_comp_add_smul_sub {𝕜 E F : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [AddRightMono 𝕜] [TopologicalSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul 𝕜 E] [TopologicalSpace F] {s : Set E} {a p : E}
+    (hs : StarConvex 𝕜 a s) (hp : p ∈ s) {G : E → F} (hG : ContinuousOn G s) :
+    ContinuousOn (fun t : 𝕜 ↦ G (a + t • (p - a))) (Set.Icc 0 1) :=
+  hG.comp (continuous_const.add (continuous_id.smul continuous_const)).continuousOn
+    fun _ ht ↦ hs.add_smul_sub_mem hp ht.1 ht.2
 
 /-- If `t` is nonempty and star-convex about every point of `s`, then `s ⊆ t`. Nonemptiness is
 needed because the empty set is star-convex about every point. -/

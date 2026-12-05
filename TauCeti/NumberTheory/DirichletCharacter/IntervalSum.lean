@@ -103,6 +103,13 @@ theorem intervalSum_add (M : ℤ) (N N' : ℕ) :
   rw [← Ioc_union_Ioc_eq_Ioc (b := M + N) (by omega) (by omega),
     sum_union (Ioc_disjoint_Ioc_of_le le_rfl)]
 
+/-- An interval of length `N + h` splits either way round:
+`S_χ(M, N) + S_χ(M + N, h) = S_χ(M, h) + S_χ(M + h, N)`. So shifting `(M, M + N]` by `h` changes
+the sum by the sums over the two short intervals `(M, M + h]` and `(M + N, M + N + h]`. -/
+theorem intervalSum_add_intervalSum_add_comm (M : ℤ) (N h : ℕ) :
+    χ.intervalSum M N + χ.intervalSum (M + N) h = χ.intervalSum M h + χ.intervalSum (M + h) N := by
+  rw [← intervalSum_add, ← intervalSum_add, add_comm]
+
 /-- Extending an interval on the right by one adds the value at the new endpoint. -/
 theorem intervalSum_succ (M : ℤ) (N : ℕ) :
     χ.intervalSum M (N + 1) = χ.intervalSum M N + χ ((M : ZMod q) + N + 1) := by

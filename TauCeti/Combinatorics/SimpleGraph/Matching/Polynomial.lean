@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Basic.Finite.Sum
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Sum
+public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -46,6 +48,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   `j ≡ n (mod 2)` occur.
 * `SimpleGraph.monic_matchingPolynomial`, `SimpleGraph.natDegree_matchingPolynomial`: `μ(G)` is
   monic of degree `n`.
+* `SimpleGraph.natTrailingDegree_matchingPolynomial`: the least power in `μ(G)` is `t^(n - 2ν)`,
+  where `ν` is the matching number, stated as `natTrailingDegree μ(G) + 2ν = n` in `ℕ∞`.
 * `SimpleGraph.coeff_matchingPolynomial_card_sub_one`,
   `SimpleGraph.coeff_matchingPolynomial_card_sub_two`: on a nonempty vertex type the coefficient
   of `x^(n - 1)` is `0` and that of `x^(n - 2)` is minus the number of edges.
@@ -64,12 +68,19 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
+* `SimpleGraph.matchingPolynomial_eq_deleteEdges_sub`: the edge-deletion recurrence
+  `μ(G) = μ(G - uv) - μ(G - u - v)` (Godsil, Theorem 2.1 (b)), obtained by comparing the
+  vertex recurrences at `u` before and after deleting `uv`.
 
 ## References
 
 * C. D. Godsil, *Algebraic matching theory*, Electron. J. Combin. 2 (1995), #R8, §§1–2.
 * A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan
   graphs of all degrees*, Ann. of Math. 182 (2015), §3.
+
+The trailing degree is adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>,
+file `ASGT/GraphPolynomials/Matching.lean` (`natTrailingDegree_matchingPolynomial`), where
+the matching number is a natural number defined through finsets of edges.
 -/
 
 public section
@@ -229,6 +240,51 @@ theorem natDegree_matchingPolynomial [Finite V] (G : SimpleGraph V) :
 /-- The matching polynomial is monic. -/
 theorem monic_matchingPolynomial [Finite V] (G : SimpleGraph V) : G.matchingPolynomial.Monic := by
   rw [Monic, leadingCoeff, natDegree_matchingPolynomial, coeff_matchingPolynomial_card]
+
+/-- There is no matching with more edges than the matching number. -/
+theorem matchingCount_eq_zero_of_matchingNum_lt {G : SimpleGraph V} (h : G.matchingNum < k) :
+    G.matchingCount k = 0 := by
+  have hempty : {M : G.Subgraph | M.IsMatching ∧ M.edgeSet.ncard = k} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun M ⟨hM, hk⟩ ↦
+      (hk ▸ hM.ncard_edgeSet_le_matchingNum).not_gt h
+  rw [matchingCount_def, hempty, Set.ncard_empty]
+
+/-- On a finite vertex type there is a matching whose number of edges is the matching number. -/
+theorem matchingCount_toNat_matchingNum_ne_zero {G : SimpleGraph V} [Finite V] :
+    G.matchingCount G.matchingNum.toNat ≠ 0 := by
+  obtain ⟨M, hM, he⟩ := G.matchingNum_exists matchingNum_ne_top_of_finite
+  rw [matchingCount_def]
+  exact Set.ncard_ne_zero_of_mem (a := M) ⟨hM, by rw [Set.ncard_def, he]⟩
+
+/-- **The lowest term of the matching polynomial.** The least power of `t` occurring in the
+matching polynomial of a graph on `n` vertices is `t^(n - 2ν)`, where `ν` is the matching number;
+stated in `ℕ∞` without subtraction. -/
+theorem natTrailingDegree_matchingPolynomial [Finite V] (G : SimpleGraph V) :
+    (G.matchingPolynomial.natTrailingDegree : ℕ∞) + 2 * G.matchingNum = Nat.card V := by
+  set ν := G.matchingNum.toNat
+  have hν : G.matchingNum = ν := (ENat.natCast_toNat matchingNum_ne_top_of_finite).symm
+  have h2ν : 2 * ν ≤ Nat.card V := by
+    have h := G.two_mul_matchingNum_le_card
+    rw [hν, ENat.card_eq_coe_natCard] at h
+    exact_mod_cast h
+  suffices G.matchingPolynomial.natTrailingDegree = Nat.card V - 2 * ν by
+    rw [this, hν]
+    norm_cast
+    omega
+  refine le_antisymm (natTrailingDegree_le_of_ne_zero ?_)
+    (le_natTrailingDegree G.monic_matchingPolynomial.ne_zero fun j hj ↦ ?_)
+  · rw [G.coeff_matchingPolynomial_card_sub_two_mul h2ν]
+    simpa using matchingCount_toNat_matchingNum_ne_zero
+  -- Below `t^(n - 2ν)` only the powers `t^(n - 2k)` with `k > ν` have the parity of `n`.
+  rcases Nat.even_or_odd (Nat.card V + j) with ⟨m, hm⟩ | hodd
+  · obtain ⟨k, hk, rfl⟩ : ∃ k, 2 * k ≤ Nat.card V ∧ j = Nat.card V - 2 * k :=
+      ⟨(Nat.card V - j) / 2, by omega, by omega⟩
+    have hνk : G.matchingNum < k := by
+      rw [hν]
+      exact_mod_cast (by omega : ν < k)
+    rw [G.coeff_matchingPolynomial_card_sub_two_mul hk,
+      matchingCount_eq_zero_of_matchingNum_lt hνk, Nat.cast_zero, mul_zero]
+  · exact G.coeff_matchingPolynomial_eq_zero_of_odd hodd
 
 /-- On a nonempty vertex type the coefficient of `x^(n - 1)` vanishes. -/
 theorem coeff_matchingPolynomial_card_sub_one [Finite V] [Nonempty V] (G : SimpleGraph V) :
@@ -425,6 +481,50 @@ theorem matchingPolynomial_eq_X_mul_sub_sum [Finite V] (G : SimpleGraph V) (u : 
   have hedge (w : G.neighborSet u) := sum_matchingPolynomial_summand_of_adj w.property
   simp_rw [hedge]
   rw [Finset.sum_neg_distrib, sub_eq_add_neg]
+
+/-! ### Edge deletion -/
+
+/-- The edge-deletion recurrence for the matching polynomial: deleting an edge adds the matching
+polynomial of the graph with both endpoints removed. -/
+theorem matchingPolynomial_eq_deleteEdges_sub [Finite V] (G : SimpleGraph V)
+    {u v : V} (huv : G.Adj u v) :
+    G.matchingPolynomial = (G.deleteEdges {s(u, v)}).matchingPolynomial -
+      (G.induce ({u, v}ᶜ : Set V)).matchingPolynomial := by
+  classical
+  let := Fintype.ofFinite V
+  let D := G.deleteEdges {s(u, v)}
+  have hind (s : Set V) (hs : u ∉ s) : D.induce s = G.induce s := by
+    ext a b
+    simp only [D, induce_adj, deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
+    have ha : (a : V) ≠ u := fun h ↦ hs (h ▸ a.property)
+    have hb : (b : V) ≠ u := fun h ↦ hs (h ▸ b.property)
+    tauto
+  have hrec (H : SimpleGraph V) :
+      H.matchingPolynomial = X * (H.induce ({u}ᶜ : Set V)).matchingPolynomial -
+        ∑ w : V, if H.Adj u w then (H.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0 := by
+    have h := H.matchingPolynomial_eq_X_mul_sub_sum u
+    rw [← finsum_eq_sum_of_fintype] at h
+    rw [finsum_set_coe_eq_finsum_mem (f := fun w : V ↦
+      (H.induce ({u, w}ᶜ : Set V)).matchingPolynomial) (H.neighborSet u)] at h
+    simp only [finsum_eq_if, finsum_eq_sum_of_fintype, mem_neighborSet] at h
+    exact h
+  have hD := hrec D
+  rw [hind _ (by simp)] at hD
+  have hindPair (w : V) := hind ({u, w}ᶜ : Set V) (by simp)
+  simp_rw [hindPair] at hD
+  have hsplit (w : V) :
+      (if G.Adj u w then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) =
+        (if D.Adj u w then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) +
+          (if w = v then (G.induce ({u, w}ᶜ : Set V)).matchingPolynomial else 0) := by
+    by_cases hw : w = v
+    · subst w
+      simp [D, deleteEdges_adj, huv]
+    · simp [D, deleteEdges_adj, hw, huv.ne]
+  have hG := hrec G
+  simp_rw [hsplit] at hG
+  rw [Finset.sum_add_distrib] at hG
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hG
+  linear_combination hG - hD
 
 /-! ### Small graphs -/
 

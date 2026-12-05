@@ -29,6 +29,12 @@ for `|s|` large. For a trajectory that is not stationary, `∂s u` does not vani
 this element is nonzero and the kernel of `D_u` is nontrivial
 (`TauCeti.SymplecticForm.ker_floerSobolevOperator_ne_bot`).
 
+This is the case `ξ = ∂s u` of
+`TauCeti.SymplecticForm.exists_mem_ker_floerSobolevOperator_valueL_eq_of_floerJetCoeff_eq_zero`,
+which places every square-integrable `C²` solution of `D_u ξ = 0` of period one in `t` in the
+kernel. For autonomous data it also places the time rotation generator `∂t u` in the kernel
+(`TauCeti.Geometry.Symplectic.Floer.Translation.Autonomous`).
+
 This is the linear shadow of the translation action on Floer trajectories: the tangent line to the
 orbit of `u` under translation lies in the kernel of `D_u`, so the moduli spaces of Floer
 trajectories are divided by this action before their rigid elements are counted.
@@ -101,33 +107,12 @@ theorem exists_mem_ker_floerSobolevOperator_valueL_eq (ω : SymplecticForm V) {H
     (hξ : MemLp (fun z ↦ fderiv ℝ u z (1, 0)) 2 stripMeasure) :
     ∃ x ∈ (ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) u).ker,
-      valueL 2 x = hξ.toLp fun z ↦ fderiv ℝ u z (1, 0) := by
-  have hξd : ContDiff ℝ 2 fun z ↦ fderiv ℝ u z (1, 0) :=
-    (hu.fderiv_right (m := 2) (by norm_num)).clm_apply contDiff_const
-  have hξper (s t : ℝ) : fderiv ℝ u (s, t + 1) (1, 0) = fderiv ℝ u (s, t) (1, 0) := by
-    rw [fderiv_add_snd_of_periodic_snd hper s t]
-  obtain ⟨C, T, hest⟩ := exists_hasSemiFredholmEstimate_floerJetCoeff ω hX hH hxm hndm hxp hndp
-    hJ hJxm hJxp (hu.of_le (by norm_num)) hJu huxm huxp hδm hδp
-  have hM := ω.memLp_floerJetCoeff hH hJ (hu.of_le (by norm_num)) huxm huxp hδm hδp
-  have hD0 := floerJetCoeff_jet_fderiv_eq_zero ω hH hJ hu hF
-  have hD : MemLp (fun z ↦ ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun w ↦ H w.2) u z (jet (fun z ↦ fderiv ℝ u z (1, 0)) z)) 2 stripMeasure := by
-    simp only [hD0, MemLp.zero']
-  have hj := memLp_jet_of_hasSemiFredholmEstimate hM hest hξd hξper hξ hD
-  have hmem := toLp_jet_mem_W1p ENNReal.ofNat_ne_top hξd hξper hj
-  refine ⟨⟨_, hmem⟩, ?_, ?_⟩
-  · -- `D_u` sends the jet of `∂s u` to the class of `D_u (∂s u) = 0`.
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, floerSobolevOperator_def,
-      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-    refine Lp.ext ?_
-    filter_upwards [coeFn_jetOperator hM (hj.toLp _), hj.coeFn_toLp,
-      Lp.coeFn_zero V 2 stripMeasure] with z h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
-    exact hD0 z
-  · -- The value of the jet of `∂s u` is `∂s u`.
-    refine Lp.ext ((coeFn_valueL _).trans ?_)
-    filter_upwards [hj.coeFn_toLp, hξ.coeFn_toLp] with z h₁ h₂
-    simp only [h₁, h₂, StripSobolev.jet_apply]
+      valueL 2 x = hξ.toLp fun z ↦ fderiv ℝ u z (1, 0) :=
+  ω.exists_mem_ker_floerSobolevOperator_valueL_eq_of_floerJetCoeff_eq_zero hX hH hxm hndm hxp
+    hndp hJ hJxm hJxp (hu.of_le (by norm_num)) hJu huxm huxp hδm hδp
+    ((hu.fderiv_right (m := 2) (by norm_num)).clm_apply contDiff_const)
+    (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t])
+    (floerJetCoeff_jet_fderiv_eq_zero ω hH hJ hu hF) hξ
 
 /-- **The kernel of the linearized Floer operator along a nonstationary trajectory is
 nontrivial.** Under the hypotheses of

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import TauCeti.FieldTheory.FunctionField.Consequences.PointSeparation
 
@@ -16,7 +17,8 @@ On a proper regular integral curve of positive genus with exact constant field, 
 equivalent closed points coincide whenever one has residue degree one. Thus the map
 `x ↦ [𝒪_X(x - x₀)]` is injective on rational closed points, for any fixed closed point `x₀`.
 The base point need not be rational for point separation; rationality is needed to make
-these classes have degree zero.
+these classes have degree zero. With a rational base point,
+`abelJacobiPicZero_injective_of_residueDegree_eq_one` gives separation in `Pic⁰ X` itself.
 
 This is the point-separation part of the Abel–Jacobi embedding theorem. The result concerns
 line-bundle classes, and does not construct a scheme morphism or prove an immersion.
@@ -90,6 +92,20 @@ theorem injective_toLineBundleClass_pointDifference
   apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.property
   simpa [WeilDivisor.pointDifference] using
     hlin.add_right (WeilDivisor.OrderSystem.ofScheme X) (WeilDivisor.ofPoint x₀)
+
+/-- On a proper curve of positive genus, distinct points of residue degree one have distinct
+classes under `abelJacobiPicZero`. -/
+lemma abelJacobiPicZero_injective_of_residueDegree_eq_one {x₀ : CodimensionOnePoint X}
+    (hx₀ : (X ↘ Spec (.of k)).residueDegree x₀ = 1) (hg : 0 < X.genus k) :
+    Function.Injective fun x : {x : CodimensionOnePoint X //
+      (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
+  intro x y hxy
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
+  apply injective_toLineBundleClass_pointDifference k hk hg x₀
+  apply Additive.ofMul.injective
+  rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
+    ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]
+  exact congrArg Subtype.val hxy
 
 variable {p : CodimensionOnePoint X} (hp : (X ↘ Spec (.of k)).residueDegree p = 1)
 

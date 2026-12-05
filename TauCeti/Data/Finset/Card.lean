@@ -5,12 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Density
+import Mathlib.Data.Rat.Cast.Order
 
 /-!
 # Cardinality bounds for finsets
+
+* `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
+  the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
 
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
@@ -32,11 +39,21 @@ import Mathlib.Data.Finset.Basic
   than `s` when `u` meets `s`.
 * `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
+* `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
+  (`k ∈ s`) strictly increases its cardinality.
 -/
 
 public section
 
 namespace Finset
+
+/-- The cardinality of a finset divided by the size of its ambient finite type lies in
+`Set.Icc 0 1`, including when the type is empty. -/
+theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α) :
+    (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
+  rw [← nnratCast_dens]
+  exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
 
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/
@@ -47,6 +64,16 @@ theorem two_le_card_filter_eq_of_no_singleton_fiber_on {ι β : Type*} [Decidabl
   obtain ⟨a, ha, rfl⟩ := mem_image.1 hy
   obtain ⟨b, hba, hb, hfb⟩ := h a ha
   exact one_lt_card.2 ⟨a, mem_filter.2 ⟨ha, rfl⟩, b, mem_filter.2 ⟨hb, hfb⟩, hba.symm⟩
+
+/-- Lowering the threshold of `{i ∈ s | x < f i}` below `f k` (for `k ∈ s`) strictly increases
+its cardinality. -/
+theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f : α → β} {x : β}
+    {k : α} [DecidablePred fun i ↦ f k < f i] [DecidablePred fun i ↦ x < f i]
+    (hk : k ∈ s) (h : x < f k) :
+    #{i ∈ s | f k < f i} < #{i ∈ s | x < f i} :=
+  card_lt_card <| ssubset_iff_of_subset
+    (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
+    |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
 
 variable {ι : Type*} [DecidableEq ι]
 

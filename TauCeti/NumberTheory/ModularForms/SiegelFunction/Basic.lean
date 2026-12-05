@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 
 /-!
@@ -421,8 +421,8 @@ theorem siegelFunction_half_zero {τ : ℂ} (hτ : 0 < τ.im) :
     ring
   rw [siegelFunction_eq_qTheta]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq τ, hw, hB,
-    qTheta_sq_self (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ)]
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq τ, hw, hB,
+    qTheta_sq_self (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)]
   simp
 
 /-- `g_{(1/2, 1/2)}(τ) = -e^{-π i / 4} e^{-π i τ / 12} (∏_{n ≥ 0} (1 + s^{2n+1}))²` on the upper
@@ -433,9 +433,9 @@ theorem siegelFunction_half_half {τ : ℂ} (hτ : 0 < τ.im) :
         (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 2 := by
   have hs : ‖-cexp (π * I * τ)‖ < 1 := by
     rw [norm_neg]
-    exact UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ
+    exact TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
   have hq : cexp (2 * π * I * τ) = (-cexp (π * I * τ)) ^ 2 := by
-    rw [neg_sq, UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
+    rw [neg_sq, Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq]
   have hw : cexp (2 * π * I * (((1 / 2 : ℝ) : ℂ) * τ + ((1 / 2 : ℝ) : ℂ))) =
       -cexp (π * I * τ) := by
     rw [← mul_neg_one, ← exp_pi_mul_I, ← Complex.exp_add]
@@ -466,9 +466,9 @@ theorem siegelFunction_zero_half_mul_half_zero_mul_half_half {τ : ℂ} (hτ : 0
   -- Euler's identity in `q = s²` with `s = e^{π i τ}`, the odd product in `q` split into two odd
   -- products in `s`: `E O O⁺ = 1` with `E = ∏ (1 + qⁿ)` and `O, O⁺ = ∏ (1 ∓ s^{2n+1})`.
   have heuler := tprod_one_add_pow_mul_tprod_one_sub_pow_odd (norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩)
-  rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq τ,
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq τ,
     ← tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd
-      (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ),
+      (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ),
     ← mul_assoc] at heuler
   -- The exponential prefactors multiply to `2 ζ₈`.
   have hexp : 2 * I * cexp (π * I * τ / 6) * cexp (-(π * I * τ / 12)) * cexp (-(π * I / 4)) *
@@ -478,7 +478,7 @@ theorem siegelFunction_zero_half_mul_half_zero_mul_half_half {τ : ℂ} (hτ : 0
     simp only [Complex.exp_add, exp_pi_div_two_mul_I]
     ring
   rw [siegelFunction_zero_half hτ, siegelFunction_half_zero hτ, siegelFunction_half_half hτ,
-    UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq τ, ← hexp]
+    Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq τ, ← hexp]
   -- Write the right-hand side as the prefactor times `(E O O⁺)² = 1`.
   conv_rhs => rw [← mul_one (2 * I * _ * _ * _ * _), ← (one_pow 2 : (1 : ℂ) ^ 2 = 1), ← heuler]
   ring

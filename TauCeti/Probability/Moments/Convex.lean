@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Moments.Basic
+public import Mathlib.Probability.Moments.IntegrableExpMul
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+
+/-!
+# Convexity of moment-generating functions
+
+The moment-generating function is strictly convex on its domain of exponential integrability
+unless the random variable vanishes almost everywhere. This includes nonzero constant random
+variables. Restricting to the integrability domain avoids the zero value assigned by the Bochner
+integral outside that domain. These shape properties control solutions of exponential-moment
+equations.
+
+We also prove continuity on closed intervals of exponential integrability and identify the
+right derivative at zero with the mean. The latter requires only a positive exponential moment,
+so it applies when zero is a boundary point of the integrability domain.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set Filter Real
+open scoped Topology
+
+namespace TauCeti
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- A moment-generating function is strictly convex on its integrability domain whenever the
+random variable is not almost surely zero. No finiteness assumption on the measure is needed. -/
+theorem strictConvexOn_mgf (hX : ¬ X =ᵐ[μ] 0) :
+    StrictConvexOn ℝ (integrableExpSet X μ) (mgf X μ) := by
+  refine ⟨convex_integrableExpSet, ?_⟩
+  intro s hs t ht hst a b ha hb hab
+  have hi := convex_integrableExpSet hs ht ha.le hb.le hab
+  have hj := (hs.const_mul a).add (ht.const_mul b)
+  have hle : (fun ω ↦ exp ((a • s + b • t) * X ω)) ≤ᵐ[μ]
+      (fun ω ↦ a * exp (s * X ω) + b * exp (t * X ω)) := by
+    filter_upwards with ω
+    simpa only [smul_eq_mul, add_mul, mul_assoc] using
+      convexOn_exp.2 (mem_univ (s * X ω)) (mem_univ (t * X ω)) ha.le hb.le hab
+  have hne : (∫ ω, exp ((a • s + b • t) * X ω) ∂μ) ≠
+      ∫ ω, (a * exp (s * X ω) + b * exp (t * X ω)) ∂μ := by
+    intro heq
+    have heqae := (integral_eq_iff_of_ae_le hi hj hle).mp heq
+    apply hX
+    filter_upwards [heqae] with ω hω
+    by_contra hx
+    have hst' : s * X ω ≠ t * X ω := fun h ↦ hst (mul_right_cancel₀ hx h)
+    have hlt := strictConvexOn_exp.2 (mem_univ (s * X ω)) (mem_univ (t * X ω))
+      hst' ha hb hab
+    simp only [smul_eq_mul, ← mul_assoc, ← add_mul] at hlt
+    exact hlt.ne hω
+  have hlt := lt_of_le_of_ne (integral_mono_ae hi hj hle) hne
+  simp only [Pi.add_apply] at hlt
+  rw [integral_add (hs.const_mul a) (ht.const_mul b), integral_const_mul,
+    integral_const_mul] at hlt
+  exact hlt
+
+/-- Exponential integrability at the endpoints gives continuity of the moment-generating
+function on the entire closed interval, including its boundary. -/
+theorem continuousOn_mgf_Icc {a b : ℝ}
+    (ha : Integrable (fun ω ↦ exp (a * X ω)) μ)
+    (hb : Integrable (fun ω ↦ exp (b * X ω)) μ) :
+    ContinuousOn (mgf X μ) (Icc a b) := by
+  intro t _
+  apply tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ exp (a * X ω) + exp (b * X ω))
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    exact (integrable_exp_mul_of_le_of_le ha hb hu.1 hu.2).aestronglyMeasurable
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    filter_upwards with ω
+    simp only [norm_eq_abs, abs_exp]
+    by_cases hω : 0 ≤ X ω
+    · exact (exp_le_exp.mpr (mul_le_mul_of_nonneg_right hu.2 hω)).trans
+        (le_add_of_nonneg_left (exp_nonneg _))
+    · exact (exp_le_exp.mpr (mul_le_mul_of_nonpos_right hu.1 (le_of_not_ge hω))).trans
+        (le_add_of_nonneg_right (exp_nonneg _))
+  · exact ha.add hb
+  · filter_upwards with ω using (by fun_prop :
+      ContinuousWithinAt (fun u : ℝ ↦ exp (u * X ω)) (Icc a b) t)
+
+/-- If the random variable is integrable and has an exponential moment at a positive rate,
+the right derivative of its moment-generating function at zero is its mean. This does not
+require exponential integrability at any negative rate. -/
+theorem hasDerivWithinAt_mgf_zero [IsFiniteMeasure μ] (hX : Integrable X μ)
+    {r : ℝ} (hr : 0 < r) (hexp : Integrable (fun ω ↦ exp (r * X ω)) μ) :
+    HasDerivWithinAt (mgf X μ) (∫ ω, X ω ∂μ) (Ici 0) 0 := by
+  have hevent : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 < t ∧ t ≤ r := by
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hr)] with t ht htr
+    exact ⟨ht, htr.le⟩
+  have hlim : Tendsto (fun t : ℝ ↦ ∫ ω, (exp (t * X ω) - 1) / t ∂μ)
+      (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+    apply tendsto_integral_filter_of_dominated_convergence
+      (fun ω ↦ |X ω| + |(exp (r * X ω) - 1) / r|)
+    · filter_upwards [hevent] with t ht
+      exact (((integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2).sub
+        (integrable_const 1)).div_const t).aestronglyMeasurable
+    · filter_upwards [hevent] with t ht
+      filter_upwards with ω
+      have hc : ConvexOn ℝ univ (fun t : ℝ ↦ exp (t * X ω)) := by
+        simpa only [preimage_univ, Function.comp_def, LinearMap.mul_apply', mul_comm] using
+          convexOn_exp.comp_linearMap (LinearMap.mul ℝ ℝ (X ω))
+      have hu := hc.monotoneOn_slope_gt (mem_univ 0) ⟨mem_univ t, ht.1⟩
+        ⟨mem_univ r, hr⟩ ht.2
+      simp only [slope_def_field, zero_mul, exp_zero, sub_zero] at hu
+      have hl : X ω ≤ (exp (t * X ω) - 1) / t :=
+        (le_div_iff₀ ht.1).mpr (by nlinarith [add_one_le_exp (t * X ω)])
+      rw [Real.norm_eq_abs, abs_le]
+      constructor
+      · linarith [neg_abs_le (X ω), abs_nonneg ((exp (r * X ω) - 1) / r)]
+      · linarith [le_abs_self ((exp (r * X ω) - 1) / r), abs_nonneg (X ω)]
+    · exact hX.abs.add (((hexp.sub (integrable_const 1)).div_const r).abs)
+    · filter_upwards with ω
+      have hd := ((hasDerivAt_id (0 : ℝ)).mul_const (X ω)).exp
+      simpa [div_eq_mul_inv, mul_comm] using hd.tendsto_slope_zero_right
+  have heq : (fun t : ℝ ↦ ∫ ω, (exp (t * X ω) - 1) / t ∂μ) =ᶠ[𝓝[>] 0]
+      slope (mgf X μ) 0 := by
+    filter_upwards [hevent] with t ht
+    rw [integral_div, integral_sub
+      (integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2) (integrable_const 1)]
+    simp [slope_def_field, mgf]
+  rw [hasDerivWithinAt_iff_tendsto_slope]
+  simpa only [Ici_sdiff_left] using hlim.congr' heq
+
+end TauCeti
