@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.AlgebraicGeometry.Restrict
-import Mathlib.AlgebraicGeometry.QuasiAffine
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -30,7 +30,8 @@ form in which a free action of a finite group on an affine scheme enters the the
 quotients (`TauCeti.AffineInvariantQuotient.etale_projection`), once the group acts on `Γ(X, ⊤)` by
 pullback along inverses (`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction`).
 
-Morphisms into an affine scheme are determined by their effect on global sections. So if
+Morphisms into an affine scheme, or more generally a quasi-affine one, are determined by their
+effect on global sections. So if
 `j : P ⟶ Q` induces an isomorphism on global sections, as `X ⟶ Spec Γ(X, ⊤)` does, every morphism
 from `P` to an affine scheme extends uniquely along `j`
 (`AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`). Hence, over an affine base `S`, base
@@ -56,6 +57,11 @@ be injective. This is the local reason why an affine blowup changes nothing away
 
 * `AlgebraicGeometry.Scheme.isoSpec_inv_appTop`: the global sections of `X.isoSpec.inv` are
   `(Scheme.ΓSpecIso Γ(X, ⊤)).inv`.
+* `AlgebraicGeometry.ext_of_isQuasiAffine`,
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_appTop_eq`: morphisms into a quasi-affine scheme
+  are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
+  quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
+  the maps from `Γ(U, ⊤)`.
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: on an affine scheme `Z`, the canonical
   `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and the stalk at a prime `M` of
   `Γ(Z, ⊤)`.
@@ -201,6 +207,28 @@ theorem Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply {P Q : Scheme.{u}} 
     [IsIso j.appTop] (Z : Scheme.{u}) [IsAffine Z] (f : P ⟶ Z) :
     j ≫ (j.precompEquivOfIsIsoAppTop Z).symm f = f :=
   (j.precompEquivOfIsIsoAppTop Z).apply_symm_apply f
+
+/-- Morphisms into a quasi-affine scheme are determined by their effect on global sections. -/
+theorem ext_of_isQuasiAffine {X Y : Scheme.{u}} [Y.IsQuasiAffine] {f g : X ⟶ Y}
+    (e : f.appTop = g.appTop) : f = g := by
+  rw [← cancel_mono Y.toSpecΓ, Scheme.toSpecΓ_naturality, Scheme.toSpecΓ_naturality, e]
+
+/-- Let `f : V ⟶ U` be an affine morphism to a quasi-affine scheme and `s : S ⟶ U` a morphism.
+Every ring map `ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with the maps from `Γ(U, ⊤)` is induced by a
+morphism `S ⟶ V` over `U`, which is unique by `AlgebraicGeometry.ext_of_isQuasiAffine`. -/
+theorem Scheme.Hom.exists_comp_eq_and_appTop_eq {V U S : Scheme.{u}} (f : V ⟶ U) [IsAffineHom f]
+    [U.IsQuasiAffine] (s : S ⟶ U) (ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)) (hψ : f.appTop ≫ ψ = s.appTop) :
+    ∃ g : S ⟶ V, g ≫ f = s ∧ g.appTop = ψ := by
+  have hpb := isPullback_toSpecΓ_toSpecΓ f
+  have hw : s ≫ U.toSpecΓ = (S.toSpecΓ ≫ Spec.map ψ) ≫ Spec.map f.appTop := by
+    rw [Category.assoc, ← Spec.map_comp, hψ, Scheme.toSpecΓ_naturality]
+  obtain ⟨g, hgf, hg⟩ : ∃ g : S ⟶ V, g ≫ f = s ∧ g ≫ V.toSpecΓ = S.toSpecΓ ≫ Spec.map ψ :=
+    ⟨hpb.lift s _ hw, hpb.lift_fst _ _ _, hpb.lift_snd _ _ _⟩
+  refine ⟨g, hgf, ?_⟩
+  -- Compare the maps on global sections of the two sides of `hg`.
+  have h := congr(Scheme.Hom.appTop $hg)
+  simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality] at h
+  exact (cancel_epi _).mp h
 
 /-- On an affine scheme `Z`, the stalk at `(isAffineOpen_top Z).fromSpec y` is a `Γ(Z, ⊤)`-algebra
 via the germ map on `⊤`. -/
