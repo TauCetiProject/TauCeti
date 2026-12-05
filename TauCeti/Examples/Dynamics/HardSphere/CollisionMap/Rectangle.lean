@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Dynamics.HardSphere.CollisionMap.FixedTime
+public import TauCeti.Examples.Dynamics.HardSphere.CollisionMap.Inelastic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.LinearAlgebra.Prod
 
@@ -24,9 +24,9 @@ physical region `{a > 1}`, since `2 − a − 4u > 2 − 3 + 2 = 1`
 (`TauCeti.Examples.HardSphere.image_twoBodyMap_collisionRectangle_subset`).
 
 **Non-example: the totally inelastic rule.** Replacing the reflected velocity at contact by its
-tangential part `u − ⟪u, q⟫ q / ε²` (`TauCeti.Examples.HardSphere.inelasticTwoBodyMap`) loses
-the measure preservation: in dimension one the tangential part vanishes, so this rule sends the
-whole rectangle `R` to the single state `(1, 0)`
+tangential part (`TauCeti.Examples.HardSphere.inelasticTwoBodyMap`) loses the measure
+preservation: in dimension one the tangential part vanishes, so this rule sends the whole
+rectangle `R` to the single state `(1, 0)`
 (`TauCeti.Examples.HardSphere.image_inelasticTwoBodyMap_collisionRectangle`), of area `0`
 (`TauCeti.Examples.HardSphere.volume_image_inelasticTwoBodyMap_collisionRectangle`).
 -/
@@ -36,7 +36,6 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped InnerProductSpace
 
 namespace TauCeti.Examples.HardSphere
 
@@ -53,7 +52,8 @@ theorem volume_collisionRectangle : volume collisionRectangle = ENNReal.ofReal (
   norm_num
 
 /-- On the rectangle, the collision time `(1 − a)/u` is less than `4`. -/
-theorem collisionTime_lt_four {p : ℝ × ℝ} (hp : p ∈ collisionRectangle) : (1 - p.1) / p.2 < 4 := by
+private theorem one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle {p : ℝ × ℝ}
+    (hp : p ∈ collisionRectangle) : (1 - p.1) / p.2 < 4 := by
   obtain ⟨⟨_, ha'⟩, hu, hu'⟩ := hp
   rw [div_lt_iff_of_neg (by linarith)]
   linarith
@@ -62,21 +62,20 @@ theorem collisionTime_lt_four {p : ℝ × ℝ} (hp : p ∈ collisionRectangle) :
 theorem collisionRectangle_subset_collidesBefore :
     collisionRectangle ⊆ (collidesBefore 1 4 : Set (ℝ × ℝ)) := fun p hp ↦
   mem_collidesBefore_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
-    (collisionTime_lt_four hp)
+    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Check: on the rectangle, `B_4(a, u) = (2 − a − 4u, −u)`.** -/
 theorem twoBodyMap_collisionRectangle {p : ℝ × ℝ} (hp : p ∈ collisionRectangle) :
     twoBodyMap 1 4 p.1 p.2 = (2 - p.1 - 4 * p.2, -p.2) :=
-  twoBodyMap_real (by linarith [hp.1.1]) (by linarith [hp.2.2]) (collisionTime_lt_four hp)
+  twoBodyMap_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
+    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Check: the image of the rectangle lies in the physical region `{a > 1}`.** -/
 theorem image_twoBodyMap_collisionRectangle_subset :
     (fun p : ℝ × ℝ ↦ twoBodyMap 1 4 p.1 p.2) '' collisionRectangle ⊆ {p | 1 < p.1} := by
   rintro _ ⟨p, hp, rfl⟩
-  change 1 < (twoBodyMap 1 4 p.1 p.2).1
-  rw [twoBodyMap_collisionRectangle hp]
+  simp only [mem_ofPred_eq, twoBodyMap_collisionRectangle hp]
   obtain ⟨⟨_, ha'⟩, _, hu'⟩ := hp
-  dsimp only
   linarith
 
 /-- **Check: the two-body map preserves the area of the rectangle.** The image of
@@ -110,26 +109,6 @@ theorem volume_image_twoBodyMap_collisionRectangle :
     volume_collisionRectangle]
   simp
 
-/-- The **totally inelastic** two-body rule: at a nongrazing contact by time `s`, the relative
-velocity is replaced by its tangential part `u − ⟪u, q⟫ q / ε²` at the contact point `q`, and the
-motion continues freely from `q`; otherwise the motion is free. -/
-def inelasticTwoBodyMap {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (ε s : ℝ) (a u : E) : E × E := by
-  classical
-  exact if HasCollisionBy ε s a u then
-    let q := collisionPoint ε a u
-    let w := u - (⟪u, q⟫_ℝ / ε ^ 2) • q
-    (q + (s - collisionTime ε a u) • w, w)
-  else (a + s • u, u)
-
-/-- In dimension one with `ε = 1`, the totally inelastic rule stops a colliding state at the
-contact point `1`. -/
-theorem inelasticTwoBodyMap_real {a u s : ℝ} (ha : 0 < a) (hu : u < 0) (hs : (1 - a) / u < s) :
-    inelasticTwoBodyMap 1 s a u = (1, 0) := by
-  have h : HasCollisionBy 1 s a u :=
-    hasCollisionBy_of_mem_collidesBefore (mem_collidesBefore_real ha hu hs)
-  simp [inelasticTwoBodyMap, h, collisionPoint_real hu]
-
 /-- **Non-example: the totally inelastic rule sends the whole rectangle to the state `(1, 0)`.** -/
 theorem image_inelasticTwoBodyMap_collisionRectangle :
     (fun p : ℝ × ℝ ↦ inelasticTwoBodyMap 1 4 p.1 p.2) '' collisionRectangle = {(1, 0)} := by
@@ -137,7 +116,7 @@ theorem image_inelasticTwoBodyMap_collisionRectangle :
   refine (hne.image _).subset_singleton_iff.1 ?_
   rintro _ ⟨p, hp, rfl⟩
   exact inelasticTwoBodyMap_real (by linarith [hp.1.1]) (by linarith [hp.2.2])
-    (collisionTime_lt_four hp)
+    (one_sub_fst_div_snd_lt_four_of_mem_collisionRectangle hp)
 
 /-- **Non-example: the totally inelastic rule sends the rectangle, of area `1/2`, to a set of
 area `0`.** -/
