@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Topology.Sheaves.LocallySurjective
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.Topology.Sheaves.Skyscraper
 
 /-!
 # Evaluation of holomorphic bundle sections
@@ -75,13 +76,6 @@ def evaluationToSkyscraper : holomorphicSectionSheaf I F V ⟶
   ⟨StalkSkyscraperPresheafAdjunctionAuxs.toSkyscraperPresheaf
     (X := TopCat.of X) p (stalkEval I F V p)⟩
 
-omit [∀ x, TopologicalSpace (V x)] in
-/-- Off `p`, the fibre skyscraper has only the zero section. -/
-private theorem subsingleton_skyscraperSheaf_obj_of_notMem {U : Opens X} (hp : p ∉ U) :
-    Subsingleton ((skyscraperSheaf (X := TopCat.of X) p (ModuleCat.of ℂ (V p))).obj.obj (op U)) :=
-  ModuleCat.isZero_iff_subsingleton.mp
-    (isTerminalSkyscraperSheafObjObjOfNotMem (X := TopCat.of X) (U := op U) hp).isZero
-
 /-- On an open containing `p`, skyscraper evaluation is ordinary evaluation in the fibre. -/
 theorem evaluationToSkyscraper_app_of_mem (U : Opens X) (hp : p ∈ U) :
     (evaluationToSkyscraper I F V p).hom.app (op U) =
@@ -106,7 +100,8 @@ theorem evaluationToSkyscraper_app_eq_zero_iff (U : Opens X)
     change sectionEval I F V U p hp s = 0 ↔ ∀ h : p ∈ U, s ⟨p, h⟩ = 0
     rw [sectionEval_apply]
     exact ⟨fun h _ ↦ h, fun h ↦ h hp⟩
-  · have := subsingleton_skyscraperSheaf_obj_of_notMem V p hp
+  · have := Topology.subsingleton_skyscraperSheaf_obj_of_notMem (X := TopCat.of X) p
+      (ModuleCat.of ℂ (V p)) hp
     exact iff_of_true (Subsingleton.elim _ _) (fun h ↦ (hp h).elim)
 
 /-- Evaluation onto the fibre skyscraper is an epimorphism for a holomorphic vector bundle.
@@ -130,7 +125,8 @@ instance evaluationToSkyscraper_epi [ContMDiffVectorBundle ω F V I] :
       generalize_proofs _ hV
       exact ((ConcreteCategory.bijective_of_isIso (eqToHom hV)).2.comp
         (τ.sectionEval_surjective (I := I) (U := W) (fun _ hy ↦ hy.2) p hp)) r
-    · have := subsingleton_skyscraperSheaf_obj_of_notMem V p hp
+    · have := Topology.subsingleton_skyscraperSheaf_obj_of_notMem (X := TopCat.of X) p
+        (ModuleCat.of ℂ (V p)) hp
       exact ⟨0, Subsingleton.elim _ _⟩⟩
   exact (Sheaf.isLocallySurjective_iff_epi' _ _).1 this
 

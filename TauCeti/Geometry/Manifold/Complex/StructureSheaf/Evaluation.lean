@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Topology.Sheaves.Exact
+import TauCeti.Topology.Sheaves.Skyscraper
 
 /-!
 # Evaluation of holomorphic sections at a point
@@ -104,9 +105,9 @@ private theorem evaluationToSkyscraper_app_eq_of_not_mem (U : Opens X) (hp : p �
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U))
     (c : (skyscraperSheaf (X := TopCat.of X) p (ModuleCat.of ℂ ℂ)).obj.obj (op U)) :
     (evaluationToSkyscraper I X p).hom.app (op U) f = c :=
-  (ModuleCat.isZero_iff_subsingleton.mp
-    (isTerminalSkyscraperSheafObjObjOfNotMem
-      (X := TopCat.of X) (p₀ := p) (U := op U) (A := ModuleCat.of ℂ ℂ) hp).isZero).elim _ _
+  have := Topology.subsingleton_skyscraperSheaf_obj_of_notMem (X := TopCat.of X) p
+    (ModuleCat.of ℂ ℂ) hp
+  Subsingleton.elim _ _
 
 /-- Evaluation onto the skyscraper is surjective on every open set. -/
 theorem evaluationToSkyscraper_app_surjective (U : Opens X) :

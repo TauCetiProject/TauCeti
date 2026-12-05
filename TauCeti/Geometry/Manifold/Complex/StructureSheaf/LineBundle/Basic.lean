@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 
 /-!
 # The sheaf of holomorphic sections of a holomorphic vector bundle
@@ -240,33 +241,22 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionShea
   s.property
 
 /-- Over a base without isolated points, two sections of the sheaf over an open set that agree
-off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`, and the
-proof follows it. -/
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
+apply `Bundle.apply_eq_of_eventually_nhdsNE`, here to the extensions by zero. -/
 theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
     {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
     (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
   refine ext fun z ↦ ?_
   by_cases hzx : (z : X) = x
-  · have hz := mem_baseSet_trivializationAt F V (z : X)
-    have hcont (u : (holomorphicSectionSheaf I F V).obj.obj U) :
-        ContinuousAt (fun y ↦
-          (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V u) y⟩).2) z :=
-      ((contMDiffAt_section_iff (z : X)).1
-        ((contMDiff_mk_iff_extendSection _).1 (contMDiff u) z)).continuousAt
-    have heq : (fun y ↦ (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V s) y⟩).2)
-        =ᶠ[𝓝[≠] (z : X)]
-          fun y ↦ (trivializationAt F V z ⟨y, extendSectionByZero (toFun I F V t) y⟩).2 := by
+  · have hev : ∀ᶠ y in 𝓝[≠] (z : X),
+        extendSectionByZero (toFun I F V s) y = extendSectionByZero (toFun I F V t) y := by
       filter_upwards [nhdsWithin_le_nhds ((unop U).isOpen.mem_nhds z.property),
         self_mem_nhdsWithin] with y hyU hy
       rw [extendSectionByZero_of_mem _ hyU, extendSectionByZero_of_mem _ hyU]
-      exact congrArg (fun v ↦ (trivializationAt F V z ⟨y, v⟩).2)
-        (h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm))
-    have key := tendsto_nhds_unique
-      (((hcont s).tendsto.mono_left nhdsWithin_le_nhds).congr' heq)
-      ((hcont t).tendsto.mono_left nhdsWithin_le_nhds)
-    simp only [extendSectionByZero_apply_coe] at key
-    rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
-      (trivializationAt F V z).symm_apply_apply_mk hz]
+      exact h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm)
+    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hev
   · exact h z hzx
 
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
