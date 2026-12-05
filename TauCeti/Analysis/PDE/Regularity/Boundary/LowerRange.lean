@@ -44,9 +44,10 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
   (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_contDiff_graph`, in
   the `TauCeti.PDE` namespace).
-* **The two solution classes agree.** On a bounded open set whose complement has positive density
-  at its points, such as a bounded Lipschitz domain, every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an
-  element of `W^{1,q}_0(Ω)`, and conversely, so the two weak formulations above are the same
+* **The two solution classes agree.** On a bounded open set whose complement has density at
+  least `θ > 0` at its points up to a scale `r₀ > 0`, such as a bounded Lipschitz domain, every
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` is an element of `W^{1,q}_0(Ω)`, and conversely, so the two
+  weak formulations above are the same
   (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff`,
   `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_isLipschitzDomain`). Hence
   every solution in the second class obeys the estimate
@@ -296,7 +297,7 @@ Lipschitz domain of `ℝⁿ`, `n ≥ 1`, with an additive Haar measure, and let 
 `u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
 satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`. This is
 `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_measureReal_ball_diff`, since the complement of a
-bounded Lipschitz domain has positive density at its points
+bounded Lipschitz domain has density at least `θ > 0` at its points up to a scale `r₀ > 0`
 (`Set.IsLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff`). -/
 theorem forall_energyFormIntegral_eq_iff_of_isLipschitzDomain [Nonempty ι] {E' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Ω : Opens (EuclideanSpace ℝ ι)}

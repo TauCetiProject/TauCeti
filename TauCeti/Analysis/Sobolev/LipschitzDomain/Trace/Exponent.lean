@@ -24,9 +24,10 @@ model space `ℝ × E` (`Set.IsLipschitzDomainWith`) is such a `U`
 (`Set.IsLipschitzDomainWith.isLipschitzDomain`).
 
 Zero boundary values do not depend on the exponent either: on every bounded open set whose
-complement has positive density at its points, bounded Lipschitz domains among them, an element of
-`W^{1,q}(U)` with the value of an element of `W^{1,p}_0(U)` lies in `W^{1,q}_0(U)`, and a function
-`v ∈ W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)`, `q < ∞`, is an element of `W^{1,q}_0(U)`
+complement has density at least `θ > 0` at its points up to a scale `r₀ > 0`, bounded Lipschitz
+domains among them, an element of `W^{1,q}(U)` with the value of an element of `W^{1,p}_0(U)` lies
+in `W^{1,q}_0(U)`, and a function `v ∈ W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)`,
+`q < ∞`, is an element of `W^{1,q}_0(U)`
 (`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff` and
 `TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`).
 

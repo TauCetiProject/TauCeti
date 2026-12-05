@@ -28,8 +28,8 @@ solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `L u = f` with `f ∈ L^q(Ω)`
 It adds the boundary condition at the larger exponent to
 `exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph`
 (in the `TauCeti` namespace), which places `u` in `W^{2,q}(Ω)`: zero boundary values pass from
-`W^{1,p}_0(Ω)` to `W^{1,q}_0(Ω)` since the complement of the Lipschitz domain `Ω` has positive
-measure density at its points
+`W^{1,p}_0(Ω)` to `W^{1,q}_0(Ω)` since the complement of the Lipschitz domain `Ω` has measure
+density at least `θ > 0` at its points up to a scale `r₀ > 0`
 (`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`).
 
 ## References

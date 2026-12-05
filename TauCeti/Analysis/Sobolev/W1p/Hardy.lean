@@ -54,12 +54,13 @@ fails at `q = 1`, where `v / dist(·, ∂Ω)` need not be integrable even on an 
 `q = 1 ≤ p`, and `W^{1,p}_0(Ω) ⊆ W^{1,1}_0(Ω)` holds on every set of finite measure by lowering
 the exponent. This is the form in which a weak solution in `H¹₀(Ω)` whose gradient has been shown
 to lie in `L^q(Ω)` becomes a solution in `W^{1,q}_0(Ω)`, for instance in the duality arguments of
-Meyers' `W^{1,p}` theory below the exponent `2`. Some condition on the boundary is needed: on the
-punctured disc `B(0, 1) \ {0}` of `ℝ²` a smooth function compactly supported in `B(0, 1)` with
-value `1` at `0` lies in `W^{1,2}_0` but not in `W^{1,q}_0` for `q > 2`. Zero boundary values
-therefore do not depend on the exponent: an element of `W^{1,q}(Ω)` with the value of an element of
+Meyers' `W^{1,p}` theory below the exponent `2`. In consequence of the gain theorem, zero boundary
+values do not depend on the exponent: an element of `W^{1,q}(Ω)` with the value of an element of
 `W^{1,p}_0(Ω)` lies in `W^{1,q}_0(Ω)`
-(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`).
+(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`). Some condition on the
+boundary is needed: on the punctured disc `B(0, 1) \ {0}` of `ℝ²` a smooth function compactly
+supported in `B(0, 1)` with value `1` at `0` lies in `W^{1,2}_0` but not in `W^{1,q}_0` for
+`q > 2`.
 
 ## References
 
