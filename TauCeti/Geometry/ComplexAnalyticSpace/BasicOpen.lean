@@ -288,6 +288,7 @@ variable (I : Ideal (MvPolynomial (Fin n) ℂ)) (p : MvPolynomial (Fin n) ℂ)
 
 /-- Pulling back the holomorphic function of a polynomial along the projection gives the
 holomorphic function of the same polynomial in the first `n` variables. -/
+@[simp]
 theorem precompTop_finInitTop_polynomialToHolomorphic (q : MvPolynomial (Fin n) ℂ) :
     precompTop _ _ finInitTop contMDiff_finInitTop (polynomialToHolomorphic n q) =
       polynomialToHolomorphic (n + 1) (MvPolynomial.rename Fin.castSucc q) :=
@@ -392,7 +393,7 @@ private theorem isOpenEmbedding_projection_base : IsOpenEmbedding (projection I 
   have hhf : h ∘ f' = fun z ↦ z.val.val := funext fun z ↦ by
     have hz := (Ideal.mem_zeroLocus_toHolomorphic_basicOpenIdeal_iff.mp z.property).2
     -- `f' z` has coordinates `Fin.init z`, and `z` lies on the graph of `p⁻¹`.
-    change graphSection p ((projection I p).base z).val.val = z.val.val
+    dsimp only [h, f', Function.comp_apply]
     rw [closedAnalyticSubspace.map_base_apply, coe_finInitTop]
     exact graphSection_init hz
   have hf' : IsEmbedding f' := IsEmbedding.of_comp (hf.subtype_mk _) hh
