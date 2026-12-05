@@ -75,8 +75,7 @@ theorem mem_invariants_adRepresentation_zpowers_iff (ρ : G →* GL n K) (c : G)
 /-- `c` acts on `n → K` by an involution when `ρ(c)` squares to `1`. -/
 theorem involutive_ofGL {ρ : G →* GL n K} {c : G} (hc : ρ c * ρ c = 1) :
     Function.Involutive (ofGL ρ c) := fun y ↦ by
-  rw [ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVecLin_apply,
-    Matrix.mulVec_mulVec, ← Units.val_mul, hc, Units.val_one, Matrix.one_mulVec]
+  simp [ofGL_apply, Matrix.mulVec_mulVec, ← Units.val_mul, hc]
 
 end CommRing
 
@@ -88,9 +87,8 @@ private theorem invariants_adRepresentation_zpowers_eq_comap (ρ : G →* GL n K
     invariants ((adRepresentation ρ).comp (Subgroup.zpowers c).subtype) =
       (Subalgebra.toSubmodule (Subalgebra.centralizer K {ofGL ρ c})).comap
         (toLinAlgEquiv' (R := K) (n := n)).toLinearMap := by
-  have hc : toLinAlgEquiv' (ρ c : Matrix n n K) = ofGL ρ c := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [toLinAlgEquiv'_apply, ofGL_apply, toLin'_apply', mulVecLin_apply]
+  have hc : toLinAlgEquiv' (ρ c : Matrix n n K) = ofGL ρ c :=
+    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply, ofGL_apply]
   ext X
   rw [mem_invariants_adRepresentation_zpowers_iff, Submodule.mem_comap,
     Subalgebra.mem_toSubmodule, Subalgebra.mem_centralizer_iff, AlgEquiv.toLinearMap_apply,
@@ -103,9 +101,8 @@ private theorem ker_traceLinearMap_eq_comap :
       (LinearMap.ker (LinearMap.trace K (n → K))).comap
         (toLinAlgEquiv' (R := K) (n := n)).toLinearMap := by
   ext X
-  have hX : toLinAlgEquiv' X = X.mulVecLin := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [toLinAlgEquiv'_apply, mulVecLin_apply]
+  have hX : toLinAlgEquiv' X = X.mulVecLin :=
+    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
   rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, traceLinearMap_apply,
     AlgEquiv.toLinearMap_apply, hX, Matrix.trace_mulVecLin_eq]
 

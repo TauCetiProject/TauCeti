@@ -125,8 +125,9 @@ noncomputable def centralizerAlgEquiv (hf : IsIdempotentElem f) :
 
 private theorem coe_centralizerAlgEquiv_symm (hf : IsIdempotentElem f)
     (p : Module.End R (range f) × Module.End R (ker f)) :
-    ((centralizerAlgEquiv hf).symm p : Module.End R M) = blockDiag hf p :=
-  (rfl)
+    ((centralizerAlgEquiv hf).symm p : Module.End R M) = blockDiag hf p := by
+  rw [centralizerAlgEquiv, AlgEquiv.symm_symm, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply]
 
 /-- The inverse of `LinearMap.IsIdempotentElem.centralizerAlgEquiv` sends `(A, B)` to the
 endomorphism `x ↦ A (f x) + B (x - f x)`, which is `A` on `range f` and `B` on `ker f`. -/
