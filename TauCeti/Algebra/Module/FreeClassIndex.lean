@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.Module.Projective
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Least free indices of modules
@@ -22,7 +25,9 @@ and lattices.
 
 `Module.freeClassIndex_def` gives its infimum formula, while
 `Module.freeClassIndex_le_natCast_iff` characterizes finite bounds by embeddings.
-`Module.freeClassIndex_equiv` transports the index across semilinear equivalences.
+`Module.freeClassIndex_equiv` transports the index across semilinear equivalences, and
+`Module.freeClassIndex_add_le_mul_of_exact` bounds the index of the middle term of a short exact
+sequence by the product of the indices of its outer terms.
 -/
 
 public section
@@ -156,5 +161,87 @@ theorem freeClassIndex_zero [Subsingleton M] : freeClassIndex R 0 M = 1 := by
   have hr : LinearMap.range f = ⊤ := Subsingleton.elim _ _
   simpa only [hr, Submodule.top_toAddSubgroup, AddSubgroup.index_top, Nat.cast_one] using
     freeClassIndex_le f hf (by simp [hr])
+
+section Exact
+
+variable {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+  {a b : ℕ} {i : N →ₗ[R] M} {p : M →ₗ[R] P}
+
+/-- In a short exact sequence `0 → N → M → P → 0`, free submodules of finite index in `N` and
+in `P` combine to a free submodule of `M` whose index is the product of their indices. -/
+theorem exists_index_eq_mul_of_exact (hi : Function.Injective i) (hp : Function.Surjective p)
+    (hexact : Function.Exact i p) {f₁ : (Fin a → R) →ₗ[R] N} (hf₁ : Function.Injective f₁)
+    {f₂ : (Fin b → R) →ₗ[R] P} (hf₂ : Function.Injective f₂) :
+    ∃ g : (Fin (a + b) → R) →ₗ[R] M, Function.Injective g ∧
+      (LinearMap.range g).toAddSubgroup.index =
+        (LinearMap.range f₁).toAddSubgroup.index * (LinearMap.range f₂).toAddSubgroup.index := by
+  obtain ⟨h, hh⟩ := Module.projective_lifting_property p f₂ hp
+  have hph (w : Fin b → R) : p (h w) = f₂ w := LinearMap.congr_fun hh w
+  -- The map `g₀ (u, w) = i (f₁ u) + h w` on `R^a × R^b`; precomposing with the splitting
+  -- `R^(a + b) ≃ R^a × R^b` gives the required map from `R^(a + b)`.
+  let g₀ : (Fin a → R) × (Fin b → R) →ₗ[R] M := LinearMap.coprod (i ∘ₗ f₁) h
+  let e := LinearEquiv.piFinAppend R R a b
+  have hpg₀ (x : (Fin a → R) × (Fin b → R)) : p (g₀ x) = f₂ x.2 := by
+    simp [g₀, hph, hexact.apply_apply_eq_zero]
+  have hg₀ : Function.Injective g₀ := by
+    refine (injective_iff_map_eq_zero g₀).2 fun x hx => ?_
+    have h₂ : x.2 = 0 := hf₂ (by rw [← hpg₀, hx, map_zero, map_zero])
+    have h₁ : x.1 = 0 := hf₁ (hi (by simpa [g₀, h₂] using hx))
+    exact Prod.ext h₁ h₂
+  refine ⟨g₀ ∘ₗ e.toLinearMap, hg₀.comp e.injective, ?_⟩
+  rw [LinearEquiv.range_comp]
+  set H := (LinearMap.range g₀).toAddSubgroup
+  set K := (LinearMap.range i).toAddSubgroup
+  have hK : p.toAddMonoidHom.ker = K := by
+    rw [← LinearMap.ker_toAddSubgroup, LinearMap.exact_iff.1 hexact]
+  -- The part of `H` in the kernel `K` is the image of `f₁`.
+  have hcomap : H.comap i.toAddMonoidHom = (LinearMap.range f₁).toAddSubgroup := by
+    ext y
+    simp only [H, AddSubgroup.mem_comap, Submodule.mem_toAddSubgroup, LinearMap.mem_range,
+      LinearMap.toAddMonoidHom_coe]
+    constructor
+    · rintro ⟨x, hx⟩
+      have h₂ : x.2 = 0 := hf₂ (by rw [← hpg₀, hx, hexact.apply_apply_eq_zero, map_zero])
+      exact ⟨x.1, hi (by simpa [g₀, h₂] using hx)⟩
+    · rintro ⟨u, rfl⟩
+      exact ⟨(u, 0), by simp [g₀]⟩
+  -- The image of `H` in the cokernel `P` is the image of `f₂`.
+  have hmap : H.map p.toAddMonoidHom = (LinearMap.range f₂).toAddSubgroup := by
+    ext y
+    simp only [H, AddSubgroup.mem_map, Submodule.mem_toAddSubgroup, LinearMap.mem_range,
+      LinearMap.toAddMonoidHom_coe]
+    constructor
+    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+      exact ⟨x.2, (hpg₀ x).symm⟩
+    · rintro ⟨w, rfl⟩
+      exact ⟨g₀ (0, w), ⟨(0, w), rfl⟩, hpg₀ (0, w)⟩
+  have hrange : p.toAddMonoidHom.range = ⊤ :=
+    AddMonoidHom.range_eq_top_of_surjective _ hp
+  rw [← hcomap, ← hmap, AddSubgroup.index_comap, ← LinearMap.range_toAddSubgroup,
+    AddSubgroup.index_map, hrange, AddSubgroup.index_top, mul_one, hK,
+    ← AddSubgroup.relIndex_sup_left K H, AddSubgroup.relIndex_mul_index le_sup_left]
+
+/-- The least free index of the middle term of a short exact sequence `0 → N → M → P → 0` is at
+most the product of the least free indices of its outer terms, in the added rank. -/
+theorem freeClassIndex_add_le_mul_of_exact (hi : Function.Injective i)
+    (hp : Function.Surjective p) (hexact : Function.Exact i p) :
+    freeClassIndex R (a + b) M ≤ freeClassIndex R a N * freeClassIndex R b P := by
+  have hN : freeClassIndex R a N ≠ 0 := (one_le_freeClassIndex.trans_lt' zero_lt_one).ne'
+  have hP : freeClassIndex R b P ≠ 0 := (one_le_freeClassIndex.trans_lt' zero_lt_one).ne'
+  by_cases h₁ : freeClassIndex R a N = ⊤
+  · simp [h₁, ENat.top_mul hP]
+  by_cases h₂ : freeClassIndex R b P = ⊤
+  · simp [h₂, ENat.mul_top hN]
+  obtain ⟨f₁, hf₁, -, he₁⟩ := exists_index_eq_freeClassIndex (freeClassIndex_ne_top_iff.1 h₁)
+  obtain ⟨f₂, hf₂, -, he₂⟩ := exists_index_eq_freeClassIndex (freeClassIndex_ne_top_iff.1 h₂)
+  obtain ⟨g, hg, hindex⟩ := exists_index_eq_mul_of_exact hi hp hexact hf₁ hf₂
+  have hpos : (LinearMap.range g).toAddSubgroup.index ≠ 0 := by
+    rw [hindex]
+    exact mul_ne_zero (fun h => hN (by rw [← he₁, h, Nat.cast_zero]))
+      (fun h => hP (by rw [← he₂, h, Nat.cast_zero]))
+  refine (freeClassIndex_le g hg hpos).trans_eq ?_
+  rw [hindex, Nat.cast_mul, he₁, he₂]
+
+end Exact
 
 end Module
