@@ -103,6 +103,7 @@ theorem finsuppKernelMap_add {m' : S₁ → S₀ → R} (hm' : ∀ p, (support (
   simp [Finsupp.ofSupportFinite_coe, mul_add]
 
 /-- The identity kernel gives the identity map. -/
+@[simp]
 theorem finsuppKernelMap_ite_eq [DecidableEq S₁] :
     finsuppKernelMap (fun p q : S₁ ↦ if p = q then (1 : R) else 0)
       (finite_support_diagonal fun _ ↦ 1) = LinearMap.id := by

@@ -175,6 +175,7 @@ def finsuppKernelComplexHomotopy {Φ Ψ : S₁ → S₀ → R} {hΦ : ∀ p, (su
       sub_eq_iff_eq_add.1 (finsuppKernelMap_sub_finsuppKernelMap hΦ hΨ hK hδ₁ hδ₀ hΦΨ x)
 
 /-- In each degree, the homotopy of a kernel is the map of the kernel. -/
+@[simp]
 theorem finsuppKernelComplexXEquiv_finsuppKernelComplexHomotopy_hom {Φ Ψ : S₁ → S₀ → R}
     {hΦ : ∀ p, (support (Φ p)).Finite} {hΦd : ∀ p q, Φ p q ≠ 0 → d₀ q = d₁ p}
     {hΦδ : ∀ p q, kernelComp δ₁ Φ p q = kernelComp Φ δ₀ p q}
@@ -238,17 +239,26 @@ private def finsuppKernelComplexHomCompHomotopyId {Φ : S₁ → S₀ → R} {Ψ
     Homotopy (finsuppKernelComplexHom (hδ₁ := hδ₁) (hδ₁d := hδ₁d) (hδδ₁ := hδδ₁) (hδ₀ := hδ₀)
         (hδ₀d := hδ₀d) (hδδ₀ := hδδ₀) Φ hΦ hΦd hΦδ ≫ finsuppKernelComplexHom Ψ hΨ hΨd hΨδ)
       (𝟙 _) :=
-  (Homotopy.ofEq (gradedCochainComplexHom_comp _ _ _ _ _ _).symm).trans
-    ((gradedCochainComplexHomotopy _ _ _ _ (finsuppKernelMap K hK)
-      (isHomogeneous_finsuppKernelMap fun p q h ↦ by rw [hKd p q h, sub_eq_add_neg])
-      fun _ x ↦ by
-        have h := finsuppKernelMap_sub_finsuppKernelMap
-          (fun p ↦ finite_support_kernelComp (hΦ p) hΨ) (finite_support_diagonal fun _ ↦ 1) hK hδ₁
-          hδ₁ hΦΨ x
-        rw [finsuppKernelMap_ite_eq, LinearMap.id_apply] at h
-        rw [LinearMap.comp_apply, LinearMap.id_apply, ← sub_eq_iff_eq_add,
-          finsuppKernelMap_finsuppKernelMap, h]).trans
-      (Homotopy.ofEq gradedCochainComplexHom_id))
+  -- The composite kernel `Φ Ψ` commutes with `δ₁`, as `Φ` and `Ψ` commute with the differentials.
+  have hΦΨδ : finsuppKernelMap (kernelComp Φ Ψ) (fun _ ↦ finite_support_kernelComp (hΦ _) hΨ) ∘ₗ
+      finsuppKernelMap δ₁ hδ₁ = finsuppKernelMap δ₁ hδ₁ ∘ₗ
+        finsuppKernelMap (kernelComp Φ Ψ) (fun _ ↦ finite_support_kernelComp (hΦ _) hΨ) := by
+    rw [← finsuppKernelMap_comp, LinearMap.comp_assoc, finsuppKernelMap_comp,
+      finsuppKernelMap_congr hΦδ, ← finsuppKernelMap_comp, ← LinearMap.comp_assoc,
+      finsuppKernelMap_comp, finsuppKernelMap_congr hΨδ, ← finsuppKernelMap_comp,
+      LinearMap.comp_assoc, finsuppKernelMap_comp]
+    all_goals exact fun _ ↦ by apply_rules [finite_support_kernelComp]
+  (Homotopy.ofEq (finsuppKernelComplexHom_comp (fun p q h ↦ by
+      simpa using degree_eq_of_kernelComp_ne_zero (a := 0) (b := 0)
+        (fun r hr ↦ (hΦd p r hr).trans (add_zero _).symm)
+        (fun r hr ↦ (hΨd r q hr).trans (add_zero _).symm) h)
+    fun p q ↦ by
+      simpa [finsuppKernelMap_comp, Finsupp.ofSupportFinite_coe] using
+        congrArg (fun f ↦ f (Finsupp.single p 1) q) hΦΨδ)).trans
+    ((finsuppKernelComplexHomotopy
+      (hΨd := fun p q h ↦ congrArg d₁ (by_contra fun hpq ↦ h (ite_eq_right hpq)).symm)
+      (hΨδ := fun p q ↦ by rw [kernelComp_ite_eq, ite_eq_kernelComp]) K hK hKd hΦΨ).trans
+      (Homotopy.ofEq finsuppKernelComplexHom_ite_eq))
 
 variable [DecidableEq S₀]
 
@@ -499,6 +509,17 @@ theorem cyclicComplexBasis_repr_finsuppKernelComplexIsoUnfold_hom_f (m : ℤ)
       (finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ m x : (Σ i, P i) →₀ R)
         ((degreeEquivOrbitDegree hφ hφn hd m).symm i) :=
   cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic hφ hφn hd hδ hδδ m x i
+
+/-- In degree `m`, the inverse of the isomorphism with the unfolded cyclic complex sends the basis
+vector of an orbit `i` to the generator of degree `m` of `i`. -/
+theorem finsuppKernelComplexXEquiv_finsuppKernelComplexIsoUnfold_inv_f_cyclicComplexBasis (m : ℤ)
+    (i : {i // orbitDegree (fun p ↦ (d p : ZMod n)) i = (m : ZMod n)}) :
+    (finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ m
+      (((finsuppKernelComplexIsoUnfold hφ hφn hd hδ hδδ).inv.f m).hom
+        (cyclicComplexBasis R _ (intCast_apply_vadd hφn.le hd) δ (hδ.intCast Int.cast_one) hδδ
+          (m : ZMod n) i)) : (Σ i, P i) →₀ R) =
+      Finsupp.single ((degreeEquivOrbitDegree hφ hφn hd m).symm i : Σ i, P i) 1 := by
+  simp [finsuppKernelComplexIsoUnfold, finsuppKernelComplexXEquivCyclic]
 
 /-- **The homology of the finite Laurent complex is cyclic homology.** Under the hypotheses of
 `TauCeti.NovikovModule.finsuppKernelComplexIsoUnfold`, the homology of the finite Laurent complex
