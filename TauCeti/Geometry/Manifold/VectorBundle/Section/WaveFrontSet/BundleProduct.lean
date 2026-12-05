@@ -285,7 +285,7 @@ private theorem localProduct_precompCLM (d : FrameCutoff I F V × FrameCutoff I 
         · simp [hx]
         · simp [(hφ x hx).1, (hφ x hx).2]
 
-omit [MeasurableSpace E] [BorelSpace E] in
+omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M] in
 /-- **Expansion in a pair of cut-off frames.** Where the cutoffs of a pair of cut-off frames are
 both `1`, a dual-density test of `V ⊗ W` is the sum over the frames of its contractions with
 `eᵢ ⊗ fⱼ`, spread back along `εⁱ ⊗ φʲ`. -/

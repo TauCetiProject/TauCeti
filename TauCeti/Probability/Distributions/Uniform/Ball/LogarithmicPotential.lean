@@ -39,6 +39,8 @@ distributions are compared to prove weak convergence to it.
 
 * `TauCeti.Probability.integrable_log_norm_sub_uniformBallMeasure`: the logarithmic kernel is
   integrable against the uniform law on a disc.
+* `TauCeti.Probability.setIntegral_ball_log_norm_sub_eq_logarithmicPotential`: the integral of the
+  logarithmic kernel over the disc is its area times the potential.
 * `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_le_norm_sub`: the potential
   outside the open disc.
 * `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt`: the potential
@@ -84,6 +86,19 @@ theorem integrable_log_norm_sub_uniformBallMeasure (c z : ℂ) (r : ℝ) :
     (isCompact_closedBall c r) |>.mono_set ball_subset_closedBall).smul_measure
     (ENNReal.inv_ne_top.2 (measure_ball_pos volume c hr).ne')
 
+/-- The integral of the logarithmic kernel `w ↦ log ‖z - w‖` over the disc `B(c, r)` is the area
+`π r ^ 2` of the disc times the logarithmic potential of the uniform law on it. -/
+theorem setIntegral_ball_log_norm_sub_eq_logarithmicPotential (c z : ℂ) (r : ℝ) :
+    ∫ w in ball c r, log ‖z - w‖ = π * r ^ 2 * (uniformBallMeasure c r).logarithmicPotential z := by
+  rcases lt_trichotomy r 0 with hr | rfl | hr
+  · simp [ball_eq_empty.2 hr.le, uniformBallMeasure_of_neg hr, Measure.logarithmicPotential_def]
+  · simp
+  have hcond := volume.toNNReal_smul_integral_cond_eq_setIntegral (ball c r)
+    (fun w ↦ log ‖z - w‖) measure_ball_lt_top.ne
+  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
+    Complex.volume_real_ball c hr.le, smul_eq_mul] at hcond
+  rw [Measure.logarithmicPotential_def, uniformBallMeasure_of_ne_zero hr.ne', hcond]
+
 /-- The logarithmic potential of the uniform law on a disc of radius `r > 0` as the radial
 integral `2 / r ^ 2 * ∫ ρ in 0..r, ρ * log (max ρ ‖z - c‖)`. -/
 private theorem logarithmicPotential_uniformBallMeasure_eq_integral (c z : ℂ) {r : ℝ}
@@ -109,12 +124,8 @@ private theorem logarithmicPotential_uniformBallMeasure_eq_integral (c z : ℂ) 
     simp_rw [norm_sub_rev z, havg, smul_eq_mul]
     ring
   -- Normalize by the area `π r ^ 2` of the disc.
-  have hcond := volume.toNNReal_smul_integral_cond_eq_setIntegral (ball c r)
-    (fun w ↦ log ‖z - w‖) measure_ball_lt_top.ne
-  rw [hpolar, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def,
-    Complex.volume_real_ball c hr.le, smul_eq_mul] at hcond
-  rw [Measure.logarithmicPotential_def, uniformBallMeasure_of_ne_zero hr.ne',
-    ← mul_right_inj' (by positivity : π * r ^ 2 ≠ 0), hcond]
+  rw [← mul_right_inj' (by positivity : π * r ^ 2 ≠ 0),
+    ← setIntegral_ball_log_norm_sub_eq_logarithmicPotential, hpolar]
   field_simp
 
 /-- **The logarithmic potential of the uniform law on a disc, outside the disc.** For a radius

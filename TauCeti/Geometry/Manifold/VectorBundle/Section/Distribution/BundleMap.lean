@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
@@ -18,8 +19,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 Let `V` and `W` be smooth real vector bundles over a finite-dimensional Hausdorff boundaryless
 Lindelöf manifold `M`. A smooth family of fibrewise linear maps `ϕ x : V x → W x` acts on bundle
-tests pointwise, `s ↦ (x ↦ ϕ x (s x))`, and this is a continuous linear map for the test
-topologies (`TauCeti.BundleTest.mapCLM`), since it is a local operator
+tests pointwise, `s ↦ (x ↦ ϕ x (s x))`, as a continuous linear map for the test topologies
+(`TauCeti.BundleTest.mapCLM`). It is the local operator `ContMDiffSection.mapLinearMap`
+(`TauCeti.BundleTest.mapCLM_eq_localOperatorCLM`), since bundle maps are local operators
 (`ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq`).
 
 A smooth section `A` of the hom bundle `Hom(V, W)` acts on the distributional sections of `V`
@@ -45,7 +47,8 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
 
 ## Main declarations
 
-* `TauCeti.BundleTest.mapCLM`: a smooth bundle map acting on bundle tests.
+* `TauCeti.BundleTest.mapCLM_eq_localOperatorCLM`: a smooth bundle map acting on bundle tests is
+  a local operator.
 * `TauCeti.BundleTest.precompCLM`: precomposition of dual-density tests with a smooth section of
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
@@ -162,22 +165,13 @@ variable [FiniteDimensional ℝ F] (ϕ : ∀ x, V x →ₗ[ℝ] W x)
   (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
     (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G W)))
 
-/-- A **smooth bundle map acting on bundle tests**: a smooth family of fibrewise linear maps
-`ϕ x : V x → W x` sends a test `s` of `V` to the test `x ↦ ϕ x (s x)` of `W`. It is a continuous
-linear map for the test topologies, since it acts on sections as a local operator. -/
-def mapCLM : BundleTest I F V →L[ℝ] BundleTest I G W :=
-  localOperatorCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
-    ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ
-
-/-- A smooth bundle map acts on tests as the local operator `ContMDiffSection.mapLinearMap`. -/
+/-- A smooth bundle map acts on tests (`TauCeti.BundleTest.mapCLM`) as the local operator
+`ContMDiffSection.mapLinearMap`. -/
 theorem mapCLM_eq_localOperatorCLM :
     mapCLM ϕ hϕ = localOperatorCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ :=
-  (rfl)
-
-@[simp]
-theorem mapCLM_apply (s : BundleTest I F V) (x : M) : mapCLM ϕ hϕ s x = ϕ x (s x) := by
-  rw [mapCLM, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
+  ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
+    rw [mapCLM_apply, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
 
 end Map
 
@@ -233,17 +227,20 @@ sections (`TauCeti.BundleDistribution.mapCLM`). -/
 def precompCLM : DualDensityTest I M G W →L[ℝ] DualDensityTest I M F V :=
   mapCLM (precompLinearMap A) (contMDiff_precompLinearMap hA)
 
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℝ G] in
 /-- Precomposition of dual-density tests is the action on tests of the bundle map
 `precompLinearMap A`. -/
 theorem precompCLM_eq_mapCLM :
     precompCLM hA = mapCLM (precompLinearMap A) (contMDiff_precompLinearMap hA) :=
   (rfl)
 
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℝ G] in
 @[simp]
 theorem precompCLM_apply (τ : DualDensityTest I M G W) (x : M) :
     precompCLM hA τ x = (τ x).comp (A x) :=
   mapCLM_apply _ _ τ x
 
+omit [I.Boundaryless] [T2Space M] [LindelofSpace M] [FiniteDimensional ℝ G] in
 /-- Precomposing a dual-density test with `A` gives a test vanishing wherever the original one
 does. -/
 theorem precompCLM_apply_eq_zero {τ : DualDensityTest I M G W} {x : M} (hτ : τ x = 0) :
@@ -252,10 +249,11 @@ theorem precompCLM_apply_eq_zero {τ : DualDensityTest I M G W} {x : M} (hτ : �
 
 end Precomp
 
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- Contracting a scalar dual-density test with a covector field `α` of `W` and then spreading it
 along a smooth section `s` of `W` is multiplying it by the contraction `α (s)`. -/
 theorem precompCLM_toSpanSingletonSection_precompCLM [∀ x, IsTopologicalAddGroup (W x)]
-    [∀ x, ContinuousSMul ℝ (W x)] [FiniteDimensional ℝ G] {α : ∀ x, W x →L[ℝ] Trivial M ℝ x}
+    [∀ x, ContinuousSMul ℝ (W x)] {α : ∀ x, W x →L[ℝ] Trivial M ℝ x}
     (hα : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (G →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (α x)))
     (s : Cₛ^∞⟮I; G, W⟯) (φ : DualDensityTest I M ℝ (Trivial M ℝ)) :
