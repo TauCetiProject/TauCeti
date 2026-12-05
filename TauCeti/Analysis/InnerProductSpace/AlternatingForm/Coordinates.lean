@@ -144,6 +144,7 @@ theorem alternatingFormCoeffs_curryLeft (i : ι) {k : ℕ} (α : V [⋀^Fin (k +
 
 /-- **Contraction kills `0`-forms in coordinates**: the coordinate contraction operator `ιᵢ`
 vanishes on the coordinates of a `0`-form, which are supported on the empty index set. -/
+@[simp]
 theorem exteriorContraction_alternatingFormCoeffs_zero (i : ι) (α : V [⋀^Fin 0]→L[ℝ] ℝ) :
     b.toBasis.exteriorContraction i (b.alternatingFormCoeffs 0 α) = 0 := by
   classical

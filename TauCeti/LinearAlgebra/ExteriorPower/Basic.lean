@@ -762,12 +762,16 @@ theorem _root_.ExteriorAlgebra.basis_mem_exteriorPower {I : Type*} [LinearOrder 
 
 /-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** at an index set of cardinality `n`
 are its coordinates in the basis `b.exteriorPower n` of `⋀ⁿ M`. -/
+@[simp]
 theorem _root_.Module.Basis.exteriorAlgebra_repr_coe {I : Type*} [LinearOrder I]
     (b : Module.Basis I R M) {n : ℕ} (x : ⋀[R]^n M) (s : Set.powersetCard I n) :
     b.ExteriorAlgebra.repr x s = (b.exteriorPower n).repr x s := by
+  -- `b.ExteriorAlgebra` is the collected basis of the components `b.exteriorPower n`,
+  -- reindexed along `Set.powersetCard.prodEquiv`, which sends `⟨n, s⟩` to `s`.
   rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
-    (Set.powersetCard.prodEquiv.symm_apply_eq (x := s) (y := ⟨n, s⟩)).mpr rfl]
-  exact DirectSum.IsInternal.collectedBasis_repr_of_mem _ _ x.property
+    (Set.powersetCard.prodEquiv.symm_apply_eq (x := s) (y := ⟨n, s⟩)).mpr
+      (Set.powersetCard.prodEquiv_apply ⟨n, s⟩).symm,
+    DirectSum.IsInternal.collectedBasis_repr_of_mem _ _ x.property, Subtype.coe_eta]
 
 /-- **The exterior-basis coordinates of an element of `⋀ⁿ M`** vanish at every index set whose
 cardinality is not `n`. -/
