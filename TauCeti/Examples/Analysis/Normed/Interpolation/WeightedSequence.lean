@@ -50,8 +50,8 @@ variable {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] {s₀ 
 /-- Over `𝕜 = ℝ` the weights of `weightedLp`, which act on `A` as scalars cast from `ℝ` to `𝕜`, act
 on a real sequence by multiplication. -/
 private theorem ofReal_smul_eq_mul (w a : ℕ → ℝ) :
-    (fun j ↦ (RCLike.ofReal (w j) : ℝ) • a j) = fun j ↦ w j * a j :=
-  rfl
+    (fun j ↦ (RCLike.ofReal (w j) : ℝ) • a j) = fun j ↦ w j * a j := by
+  simp only [RCLike.ofReal_real_eq_id, id_eq, smul_eq_mul]
 
 /-! ### A single dyadic block -/
 
@@ -192,8 +192,8 @@ theorem not_exists_kMethodENorm_one_le_mul_kMethodENorm_top (hs : s₀ ≠ s₁)
         (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ 1 u := by
     refine ⟨_, ?_, fun u ↦ by simpa only [ofReal_smul_eq_mul] using
       ofReal_mul_eLpNorm_le_kMethodENorm_weightedLp (q := 1) hs hθ.1.le u⟩
-    exact (ENNReal.ofReal_pos.2 (mul_pos (Real.rpow_pos_of_pos (mul_pos
-      (abs_pos.2 (sub_ne_zero.2 hs.symm)) (Real.log_pos one_lt_two)) _) (by positivity))).ne'
+    have := abs_pos.2 (sub_ne_zero.2 hs.symm)
+    exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
   obtain ⟨B, hB, hup⟩ : ∃ B ≠ ∞, ∀ u : (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).SumSpace,
       (weightedLp ℝ ℝ q₀ q₁ s₀ s₁).kMethodENorm θ ∞ u ≤
         B * eLpNorm (fun j : ℕ ↦ (2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) *
