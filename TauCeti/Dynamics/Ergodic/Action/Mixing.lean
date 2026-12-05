@@ -52,7 +52,8 @@ Measure preservation is not part of the definition of mixing; the theorems that 
 
 Every definition and theorem except those about the iterates of a single map
 (`TauCeti.mixingAlong_iterateMulAct_iff`, `TauCeti.iterateMulAct_mk_smul_prod`,
-`TauCeti.ergodicSMul_iterateMulAct_prod_iff` and `TauCeti.weakMixingSMul_iterateMulAct_iff`) has
+`TauCeti.ergodicSMul_of_iterateMulAct_smul_eq`, `TauCeti.ergodicSMul_iterateMulAct_prod_iff` and
+`TauCeti.weakMixingSMul_iterateMulAct_iff`) has
 an additive version (`TauCeti.AddMixingAlong`, `TauCeti.WeakMixingVAdd`), for instance for flows.
 
 ## References
@@ -325,16 +326,15 @@ theorem mixingAlong_iterateMulAct_iff {T : X → X} :
   simp only [mixingAlong_iff, tendsto_map'_iff, Function.comp_def, IterateMulAct.mk_smul]
 
 omit [MeasurableSpace X] in
-/-- The iterates of `T` act on `X × X` coordinatewise as the iterates of `Prod.map T T`. -/
+/-- The iterates of `T` act on `X × X` coordinatewise, by the maps `Prod.map T^[n] T^[n]`. -/
 @[simp]
 theorem iterateMulAct_mk_smul_prod {T : X → X} (n : ℕ) (p : X × X) :
-    (IterateMulAct.mk n : IterateMulAct T) • p =
-      (IterateMulAct.mk n : IterateMulAct (Prod.map T T)) • p := by
-  ext <;> simp [Prod.map_iterate, Prod.smul_fst, Prod.smul_snd]
+    (IterateMulAct.mk n : IterateMulAct T) • p = Prod.map T^[n] T^[n] p :=
+  rfl
 
 /-- Ergodicity of an action of the iterates of `f` transfers to an action of the iterates of `g`
 on the same space whose `n`-th iterate acts by the same map. -/
-private theorem ergodicSMul_of_iterateMulAct_smul_eq {α β Z : Type*} [MeasurableSpace Z]
+theorem ergodicSMul_of_iterateMulAct_smul_eq {α β Z : Type*} [MeasurableSpace Z]
     {ρ : Measure Z} {f : α → α} {g : β → β} [SMul (IterateMulAct f) Z] [SMul (IterateMulAct g) Z]
     (h : ∀ (n : ℕ) (z : Z), (IterateMulAct.mk n : IterateMulAct f) • z =
       (IterateMulAct.mk n : IterateMulAct g) • z)
@@ -351,8 +351,8 @@ the iterates of `Prod.map T T` is: both act by the maps `Prod.map T^[n] T^[n]`. 
 theorem ergodicSMul_iterateMulAct_prod_iff {T : X → X} {ρ : Measure (X × X)} :
     ErgodicSMul (IterateMulAct T) (X × X) ρ ↔
       ErgodicSMul (IterateMulAct (Prod.map T T)) (X × X) ρ :=
-  ⟨ergodicSMul_of_iterateMulAct_smul_eq iterateMulAct_mk_smul_prod,
-    ergodicSMul_of_iterateMulAct_smul_eq fun n p ↦ (iterateMulAct_mk_smul_prod n p).symm⟩
+  ⟨ergodicSMul_of_iterateMulAct_smul_eq fun _ _ ↦ by simp,
+    ergodicSMul_of_iterateMulAct_smul_eq fun _ _ ↦ by simp⟩
 
 /-- **Weak mixing of a map.** A measurable map is weakly mixing, in the sense that the action of
 its iterates is weakly mixing, exactly when `Prod.map T T` is ergodic for `μ × μ`. -/
