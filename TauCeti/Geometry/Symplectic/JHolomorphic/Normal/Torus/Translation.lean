@@ -48,8 +48,10 @@ multiplication by `i` at every point, so the translation restricts to the Sobole
 an element with `a + a = 0` is an involution (`TauCeti.torusZeroOneTranslateL_involutive`).
 
 **The operator.** If the coefficients `ν` and `μ` of `D = ∂bar + ν + μ conj` are invariant under
-`τ_a`, then `D (σ ∘ τ_a) = (D σ) ∘ τ_a` (`TauCeti.torusCauchyRiemannOperator_comp_add_left`), and
-for `1 ≤ p < ∞` the realizations `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` satisfy `D ∘ τ_a^* = τ_a^* ∘ D`
+`τ_a`, then `D (σ ∘ τ_a) = (D σ) ∘ τ_a` (`TauCeti.torusCauchyRiemannOperator_comp_add_left`; for
+`∂bar` itself this is
+`TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left`), and for
+`1 ≤ p < ∞` the realizations `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` satisfy `D ∘ τ_a^* = τ_a^* ∘ D`
 (`TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL`), by density of `C¹` sections.
 
 So on the double cover of a torus, with coefficients pulled back from the torus, the deck
@@ -74,6 +76,8 @@ of the `±1`-eigenspaces with the realizations twisted by sign characters is not
 * `TauCeti.SobolevSection.compDiffeomorphL_constVAdd_involutive`: the same on sections.
 * `TauCeti.torusZeroOneTranslateL_almostComplexStructure`: translations of `(0,1)`-forms are
   complex linear.
+* `TauCeti.SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left`: `∂bar`
+  commutes with translations.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_compDiffeomorphL`: translations commute with the
   realization of a normal operator with invariant coefficients.
 
@@ -133,6 +137,21 @@ theorem torusCauchyRiemannOperator_comp_add_left {ν μ : ℂ ⧸ Λ → ℂ} {a
     (Eq.trans ?_ (torusCauchyRiemannOperator_quotientMk_apply (ν := ν) (μ := μ) σ (c + z) v).symm)
   rw [hσ, conjWirtingerDeriv_comp_add_right (fun w : ℂ ↦ σ w), add_comm z c,
     QuotientAddGroup.mk_add, hν, hμ]
+
+/-- `∂bar` commutes with translations of the torus: `∂bar (σ ∘ τ_a) = (∂bar σ) ∘ τ_a`, the
+one-forms at `x` and at `a + x` both read on the tangent space `ℂ`. -/
+theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_comp_add_left
+    (σ : ℂ ⧸ Λ → ℂ) (a x : ℂ ⧸ Λ) :
+    (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun y ↦ σ (a + y)) x =
+      (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction σ (a + x) := by
+  have h := torusCauchyRiemannOperator_comp_add_left (ν := 0) (μ := 0) (a := a) (fun _ ↦ rfl)
+    (fun _ ↦ rfl) σ x
+  ext v
+  have hv := congr($h v)
+  rw [torusCauchyRiemannOperator_apply (fun y ↦ σ (a + y)) x v,
+    torusCauchyRiemannOperator_apply σ (a + x) v] at hv
+  simp only [Pi.zero_apply, zero_mul, add_zero] at hv
+  exact hv
 
 /-! ### One-forms as sections of a trivial bundle -/
 
