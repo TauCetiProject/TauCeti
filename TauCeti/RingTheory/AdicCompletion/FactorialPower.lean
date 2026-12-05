@@ -404,41 +404,16 @@ theorem factorialIdempotent_eq_of_sub_mem_radical {t t' : S}
     (h : t - t' ∈ (I.map (algebraMap R S)).radical) :
     I.factorialIdempotent t = I.factorialIdempotent t' := by
   classical
-  set e := I.factorialIdempotent t
-  set e' := I.factorialIdempotent t'
-  have he := isIdempotentElem_factorialIdempotent (I := I) t
-  have he' := isIdempotentElem_factorialIdempotent (I := I) t'
+  refine IsHausdorff.eq_of_isIdempotentElem_of_sub_mem_radical I
+    (isIdempotentElem_factorialIdempotent t) (isIdempotentElem_factorialIdempotent t') ?_
   -- Modulo every prime ideal over `I S`, the two idempotents are both `0` or both `1`.
-  have hmk (𝔭 : Ideal S) (h𝔭 : 𝔭.IsPrime) (hI : I.map (algebraMap R S) ≤ 𝔭) :
-      Quotient.mk 𝔭 e = Quotient.mk 𝔭 e' := by
-    have hd : t - t' ∈ 𝔭 := (h𝔭.radical_le_iff.mpr hI) h
-    have hiff : t ∈ 𝔭 ↔ t' ∈ 𝔭 :=
-      ⟨fun ht ↦ by simpa using sub_mem ht hd, fun ht ↦ by simpa using add_mem ht hd⟩
-    rw [Quotient.mk_factorialIdempotent 𝔭 hI, Quotient.mk_factorialIdempotent 𝔭 hI]
-    simp only [hiff]
-  -- So `a * (1 - b)` is an idempotent in the radical of `I S` for `{a, b} = {e, e'}`, hence `0`.
-  have key {a b : S} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
-      (hab : ∀ 𝔭 : Ideal S, 𝔭.IsPrime → I.map (algebraMap R S) ≤ 𝔭 →
-        Quotient.mk 𝔭 a = Quotient.mk 𝔭 b) : a = a * b := by
-    have hf : IsIdempotentElem (a * (1 - b)) := ha.mul hb.one_sub
-    have hrad : a * (1 - b) ∈ (I.map (algebraMap R S)).radical := by
-      rw [radical_eq_sInf, Submodule.mem_sInf]
-      rintro 𝔭 ⟨hI, h𝔭⟩
-      -- Since `b * (1 - b) = 0`, `a * (1 - b) = (a - b) * (1 - b)`, and `a - b ∈ 𝔭`.
-      have hsplit : a * (1 - b) = (a - b) * (1 - b) := by
-        rw [sub_mul, hb.mul_one_sub_self, sub_zero]
-      rw [hsplit]
-      exact mul_mem_right _ _ (Quotient.eq.mp (hab 𝔭 h𝔭 hI))
-    obtain ⟨m, hm⟩ := hrad
-    have hmem : a * (1 - b) ∈ I.map (algebraMap R S) := by
-      rw [← hf.pow_succ_eq m, pow_succ]
-      exact mul_mem_right _ _ hm
-    have h0 := IsHausdorff.eq_zero_of_isIdempotentElem_of_mem I hf
-      ((mem_map_algebraMap_iff _).mp hmem)
-    rwa [mul_one_sub, sub_eq_zero] at h0
-  calc e = e * e' := key he he' hmk
-    _ = e' * e := mul_comm _ _
-    _ = e' := (key he' he fun 𝔭 h𝔭 hI ↦ (hmk 𝔭 h𝔭 hI).symm).symm
+  rw [radical_eq_sInf, Submodule.mem_sInf]
+  rintro 𝔭 ⟨hI, h𝔭⟩
+  have hd : t - t' ∈ 𝔭 := (h𝔭.radical_le_iff.mpr hI) h
+  have hiff : t ∈ 𝔭 ↔ t' ∈ 𝔭 :=
+    ⟨fun ht ↦ by simpa using sub_mem ht hd, fun ht ↦ by simpa using add_mem ht hd⟩
+  rw [← Quotient.eq, Quotient.mk_factorialIdempotent 𝔭 hI, Quotient.mk_factorialIdempotent 𝔭 hI]
+  simp only [hiff]
 
 end Commutative
 
