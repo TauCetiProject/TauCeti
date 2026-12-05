@@ -26,12 +26,12 @@ theorems of Calegari–Geraghty.
 The twist is an action of the group of characters on the representations: the trivial character
 acts trivially, successive twists multiply their characters, and twisting by `η⁻¹` undoes the
 twist by `η`. At each `g` the trace is multiplied by `η g` and the determinant by
-`η g ^ Fintype.card n`. Change of coefficients, conjugation by an invertible matrix and passage to
-the associated linear representation all commute with twisting, and the projectivization is
-unchanged. If `η` and `ρ`
-both have finite image then so does the twist, with at most `|im η| * |im ρ|` elements; when the
-character has finite image, the twist has finite image exactly when `ρ` does. Entrywise continuity
-is preserved when the character is continuous.
+`η g ^ Fintype.card n`. Restriction along a homomorphism, change of coefficients, conjugation
+by an invertible matrix and passage to the associated linear representation all commute with
+twisting, and the projectivization is unchanged. If `η` and `ρ` both have finite image then so
+does the twist, with at most `|im η| * |im ρ|` elements; when the character has finite image, the
+twist has finite image exactly when `ρ` does. Entrywise continuity is preserved when the character
+is continuous.
 
 ## Main definitions
 
@@ -41,6 +41,7 @@ is preserved when the character is continuous.
 
 * `MonoidHom.one_scalarTwist`, `MonoidHom.scalarTwist_scalarTwist`,
   `MonoidHom.inv_scalarTwist_scalarTwist`: the character group acts by twisting.
+* `MonoidHom.scalarTwist_comp`: restriction along a homomorphism commutes with twisting.
 * `MonoidHom.trace_scalarTwist_apply`, `MonoidHom.det_scalarTwist_apply`: the trace and the
   determinant of a twist.
 * `MonoidHom.map_comp_scalarTwist`: reduction of coefficients commutes with twisting.
@@ -103,6 +104,14 @@ theorem scalarTwist_scalarTwist :
   ext g : 1
   simp [← mul_assoc]
 
+/-- Restricting a twist along a homomorphism `f` twists the restriction of `ρ` by the
+restriction of `η`. -/
+@[simp]
+theorem scalarTwist_comp {H : Type*} [Monoid H] (f : H →* G) :
+    (η.scalarTwist ρ).comp f = (η.comp f).scalarTwist (ρ.comp f) := by
+  ext g : 1
+  simp
+
 /-- The trace of the twist at `g` is `η g` times the trace of `ρ g`. -/
 theorem trace_scalarTwist_apply (g : G) :
     (η.scalarTwist ρ g : Matrix n n R).trace = η g * (ρ g : Matrix n n R).trace := by
@@ -157,6 +166,7 @@ theorem projGenLinGroupMk_comp_scalarTwist :
 
 /-- The linear representation associated with the twist is the character twist of the linear
 representation associated with `ρ`. -/
+@[simp]
 theorem ofGL_scalarTwist :
     Representation.ofGL (η.scalarTwist ρ) = Representation.charTwist η (Representation.ofGL ρ) :=
   MonoidHom.ext fun g => by
