@@ -63,8 +63,6 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
-* `TensorProduct.equivOfCompatibleSMul_tmul` and `TensorProduct.equivOfCompatibleSMul_symm_tmul`:
-  evaluating `TensorProduct.equivOfCompatibleSMul` and its inverse on pure tensors.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.eq_liftBaseChangeSemilinear_iff`,
   `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`, `LinearMap.apply_liftBaseChangeSemilinear`,
@@ -381,29 +379,3 @@ theorem tensorSMul_tmul (a : A) (m : M) : tensorSMul R A M (a ⊗ₜ m) = a • 
   simp [tensorSMul]
 
 end TauCeti
-
-namespace TensorProduct
-
-section CompatibleSMul
-
-variable (R A S M N : Type*) [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N] [Module R M]
-  [Module R N] [CommSemiring A] [Module A M] [Module A N] [SMulCommClass R A M]
-  [CommSemiring S] [Module S M] [SMulCommClass R S M] [SMulCommClass A S M]
-  [CompatibleSMul R A M N] [CompatibleSMul A R M N]
-
-/-- Evaluating `TensorProduct.equivOfCompatibleSMul` on a pure tensor preserves the factors. -/
-@[simp]
-theorem equivOfCompatibleSMul_tmul (m : M) (n : N) :
-    equivOfCompatibleSMul R A S M N (m ⊗ₜ[A] n) = m ⊗ₜ[R] n :=
-  rfl
-
-/-- Evaluating `(TensorProduct.equivOfCompatibleSMul _ _ _ _ _).symm` on a pure tensor preserves
-the factors. -/
-@[simp]
-theorem equivOfCompatibleSMul_symm_tmul (m : M) (n : N) :
-    (equivOfCompatibleSMul R A S M N).symm (m ⊗ₜ[R] n) = m ⊗ₜ[A] n :=
-  rfl
-
-end CompatibleSMul
-
-end TensorProduct
