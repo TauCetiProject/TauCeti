@@ -48,7 +48,7 @@ private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
     ∃ φ : (Scheme.Modules.pullback (g ≫ Proj.map F hF)).obj 𝒰 ≅ L.obj, ∀ j,
       φ.hom.app ⊤ ((g ≫ Proj.map F hF).pullbackSectionsLE 𝒰 ⊤ ⊤
         (g ≫ Proj.map F hF).preimage_top.ge (Proj.polynomialCoordinateSection ⊤ j)) =
-      L.evalProjectiveLinearForm s c hcover
+      L.evalProjectiveLinearForm s c
         ⟨F (MvPolynomial.X j), F.map_mem (MvPolynomial.X_mem_homogeneousSubmodule j)⟩ := by
   let p := Proj.map F hF
   let E := Proj.pullbackTwistingSheafIso F hF MvPolynomial.X
@@ -70,13 +70,14 @@ private theorem exists_pullbackIso_comp_map (F : ℬ →+*ᵍ 𝒜)
     (g).preimage_top.ge
   refine ⟨φ ≪≫ e, fun j ↦ ?_⟩
   rw [Iso.trans_hom, Hom.comp_app, ConcreteCategory.comp_apply, hφ,
-    evalProjectiveLinearForm_apply]
+    ← L.evalProjectiveLinearForm_apply s c hcover]
 
 /-- The linear forms substituted for the homogeneous coordinates by a graded map, evaluated on a
 generating family of sections, again generate the line bundle. -/
-theorem iSup_nonvanishingLocus_evalProjectiveLinearForm_eq_top (F : ℬ →+*ᵍ 𝒜)
+theorem iSup_nonvanishingLocus_evalProjectiveLinearForm_eq_top
+    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (F : ℬ →+*ᵍ 𝒜)
     (hF : HomogeneousIdeal.irrelevant 𝒜 ≤ (HomogeneousIdeal.irrelevant ℬ).map F) :
-    ⨆ j, L.obj.nonvanishingLocus (L.evalProjectiveLinearForm s c hcover
+    ⨆ j, L.obj.nonvanishingLocus (L.evalProjectiveLinearForm s c
       ⟨F (MvPolynomial.X j), F.map_mem (MvPolynomial.X_mem_homogeneousSubmodule j)⟩) = ⊤ := by
   obtain ⟨φ, hφ⟩ := L.exists_pullbackIso_comp_map s c hcover F hF
   exact L.iSup_nonvanishingLocus_eq_top_of_pullback _ _ φ hφ
@@ -88,7 +89,7 @@ one. -/
 theorem projectiveMap_comp_map (F : ℬ →+*ᵍ 𝒜)
     (hF : HomogeneousIdeal.irrelevant 𝒜 ≤ (HomogeneousIdeal.irrelevant ℬ).map F) :
     g ≫ Proj.map F hF = L.projectiveMap
-      (fun j ↦ L.evalProjectiveLinearForm s c hcover
+      (fun j ↦ L.evalProjectiveLinearForm s c
         ⟨F (MvPolynomial.X j), F.map_mem (MvPolynomial.X_mem_homogeneousSubmodule j)⟩)
       (c.comp (MvPolynomial.constantCoeff.comp (F.toRingHom.comp MvPolynomial.C)))
       (L.iSup_nonvanishingLocus_evalProjectiveLinearForm_eq_top s c hcover F hF) := by

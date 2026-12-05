@@ -113,7 +113,10 @@ theorem existsUnique_projectiveMap (c : R →+* Γ(X, ⊤))
           ∀ i, e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) = s i := by
   let g := L.projectiveMap s c hcover
   let e := L.projectiveMapPullbackTwistingSheafIso s c hcover
-  have he := L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover
+  have he (i : I) : e.hom.app ⊤ (g.pullbackSectionsLE 𝒯 ⊤ ⊤ g.preimage_top.ge (coord ⊤ i)) =
+      s i := by
+    rw [Scheme.Hom.pullbackSectionsLE_top]
+    exact L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover i
   refine ⟨g, ⟨L.projectiveMap_toSpecCoeff s c hcover, e, he, ?_⟩, ?_⟩
   · intro e' he'
     exact Iso.ext (g.pullbackPolynomialTwistingSheaf_hom_ext _ _ fun i ↦
@@ -132,7 +135,10 @@ theorem comp_projectiveMap (c : R →+* Γ(X, ⊤))
   let g := L.projectiveMap s c hcover
   obtain ⟨e, he⟩ := g.exists_pullbackIso_comp_of_pullback 𝒯 ⊤ f ⊤ g.preimage_top.ge
     (L.projectiveMapPullbackTwistingSheafIso s c hcover) (coord ⊤) s
-    (L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover) f.preimage_top.ge
+    (fun i ↦ by
+      rw [Scheme.Hom.pullbackSectionsLE_top]
+      exact L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover i)
+    f.preimage_top.ge
   refine ((InvertibleSheaf.pullback f).obj L).eq_projectiveMap_of_pullback _ _ (f ≫ g) ?_ e he
   rw [Category.assoc, L.projectiveMap_toSpecCoeff, Scheme.toSpecΓ_naturality_assoc,
     ← Spec.map_comp, ← CommRingCat.ofHom_hom f.appTop, ← CommRingCat.ofHom_comp]

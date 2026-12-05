@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.AlgebraicGeometry.Gluing
 
 /-!
@@ -150,9 +151,9 @@ theorem map_toSpecCoeff_polynomial
   refine RingHom.ext fun x ↦ Subtype.ext ?_
   have hmem : F (MvPolynomial.C x) ∈ MvPolynomial.homogeneousSubmodule σ R 0 :=
     F.map_mem ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr (MvPolynomial.isHomogeneous_C _ x))
-  rw [MvPolynomial.homogeneousSubmodule_zero] at hmem
-  obtain ⟨r, hr⟩ := Submodule.mem_one.mp hmem
-  simp [← hr]
+  simpa only [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
+    MvPolynomial.algebraMap_eq, RingHom.comp_apply, GradedRingHom.coe_toRingHom] using
+    ((MvPolynomial.mem_homogeneousSubmodule _ _).mp hmem).eq_C_constantCoeff
 
 end Map
 

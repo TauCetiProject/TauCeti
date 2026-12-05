@@ -92,17 +92,6 @@ theorem SpecMap_awayLift_awayι_eq_iff (f g : A →+* B) {t : A} (ht : t ∈ �
   · intro h
     rw [h]
 
-/-- On an open mapped into a standard affine chart, a morphism to `Proj` factors through that
-chart by the pullback of the chart ring. -/
-@[reassoc]
-theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι (g : X ⟶ Proj 𝒜) {t : A} {d : ℕ}
-    (ht : t ∈ 𝒜 d) (hd : 0 < d) {V : X.Opens} (hV : V ≤ g ⁻¹ᵁ basicOpen 𝒜 t) :
-    V.toSpecΓ ≫ Spec.map (awayToSection 𝒜 t ≫ g.appLE (basicOpen 𝒜 t) V hV) ≫
-      awayι 𝒜 t ht hd = V.ι ≫ g := by
-  rw [Spec.map_comp, ← Category.assoc V.toSpecΓ, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
-    ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
-    Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
-
 end AlgebraicGeometry.Proj
 
 namespace AlgebraicGeometry.Proj
