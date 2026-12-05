@@ -276,7 +276,8 @@ the sections over `T` are the morphisms `T ⟶ X`, on which `T ⟶ G` acts throu
 `G` on `X`.
 
 Use `toTorsorSectionEquiv` to identify its sections with morphisms into `X`, and
-`toTorsorSectionEquiv_map` and `toTorsorSectionEquiv_smul` for restriction and the action. -/
+`toTorsorSectionEquiv_map` and `toTorsorSectionEquiv_smul` (or `toTorsorSectionEquiv_symm_map` and
+`toTorsorSectionEquiv_symm_smul`) for restriction and the action. -/
 noncomputable def toTorsor (h : J.IsTorsor G X) :
     Sheaf.Torsor (J.uliftYonedaGrp.{w}.obj G) where
   sheaf := J.uliftYoneda.{w}.obj X
@@ -318,6 +319,26 @@ lemma toTorsorSectionEquiv_smul {T : Cᵒᵖ} (g : (J.uliftYonedaGrp.{w}.obj G).
     (x : (toTorsor.{w} h).sheaf.obj.obj T) :
     h.toTorsorSectionEquiv T (g • x) = uliftYonedaGrpObjEquiv G T g • h.toTorsorSectionEquiv T x :=
   uliftYonedaMulActionSheafSectionEquiv_smul G X g x
+
+/-- The section of the torsor of points given by `f ≫ x` is the restriction along `f` of the
+section given by `x`. -/
+@[simp]
+lemma toTorsorSectionEquiv_symm_map {T T' : Cᵒᵖ} (f : T ⟶ T') (x : unop T ⟶ X) :
+    (toTorsor.{w} h).sheaf.obj.map f ((h.toTorsorSectionEquiv T).symm x) =
+      (h.toTorsorSectionEquiv T').symm (f.unop ≫ x) :=
+  (h.toTorsorSectionEquiv T').injective (by
+    rw [toTorsorSectionEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+
+/-- The section of the torsor of points given by `g • x`, for points `g : T ⟶ G` and `x : T ⟶ X`,
+is the action of the section of the sheaf of points of `G` given by `g` on the section given by
+`x`. -/
+@[simp]
+lemma toTorsorSectionEquiv_symm_smul {T : Cᵒᵖ} (g : unop T ⟶ G.X) (x : unop T ⟶ X) :
+    (toTorsorSectionEquiv.{w} h T).symm (g • x) =
+      (uliftYonedaGrpObjEquiv (J := J) G T).symm g • (h.toTorsorSectionEquiv T).symm x :=
+  (h.toTorsorSectionEquiv T).injective (by
+    rw [toTorsorSectionEquiv_smul, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      MulEquiv.apply_symm_apply])
 
 /-- The sections over `T` of the torsor of points of `X` are those of the sheaf of points of `X`
 with its action; on morphisms into `X` this is the identity. It commutes with restriction

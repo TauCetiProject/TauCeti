@@ -100,18 +100,9 @@ private lemma lift_comp_eq_toTorsorSectionEquiv_hom_app
       hZ.toTorsorSectionEquiv (op T) (F.hom.hom.app (op T)
         (Sheaf.Torsor.mulMk ((hX.toTorsorSectionEquiv _).symm x)
           ((hY.toTorsorSectionEquiv _).symm y))) := by
-  have hx : (toTorsor.{w} hX).sheaf.obj.map (lift x y).op
-      ((hX.toTorsorSectionEquiv _).symm (fst X Y)) = (hX.toTorsorSectionEquiv _).symm x :=
-    (hX.toTorsorSectionEquiv _).injective (by
-      rw [toTorsorSectionEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-        Quiver.Hom.unop_op, lift_fst])
-  have hy : (toTorsor.{w} hY).sheaf.obj.map (lift x y).op
-      ((hY.toTorsorSectionEquiv _).symm (snd X Y)) = (hY.toTorsorSectionEquiv _).symm y :=
-    (hY.toTorsorSectionEquiv _).injective (by
-      rw [toTorsorSectionEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-        Quiver.Hom.unop_op, lift_snd])
   rw [← Quiver.Hom.unop_op (lift x y), ← toTorsorSectionEquiv_map,
-    ← NatTrans.naturality_apply F.hom.hom, Sheaf.Torsor.map_mulMk, hx, hy]
+    ← NatTrans.naturality_apply F.hom.hom, Sheaf.Torsor.map_mulMk, toTorsorSectionEquiv_symm_map,
+    toTorsorSectionEquiv_symm_map, Quiver.Hom.unop_op, lift_fst, lift_snd]
 
 /-- **Products of torsor classes under a commutative group object.** For torsors `X`, `Y` and `Z`
 under a commutative group object `G`, the product of the classes of `X` and `Y` under the
@@ -129,14 +120,9 @@ theorem mk_toTorsor_mul_mk_toTorsor_iff :
     refine ⟨hZ.toTorsorSectionEquiv _ (e.hom.hom.hom.app (op (X ⊗ Y))
       (Sheaf.Torsor.mulMk ((hX.toTorsorSectionEquiv _).symm (fst X Y))
         ((hY.toTorsorSectionEquiv _).symm (snd X Y)))), fun T g x y ↦ ?_⟩
-    have hs {W : C} [ModObj G.X W] (hW : J.IsTorsor G W) (w : T ⟶ W) :
-        (hW.toTorsorSectionEquiv (op T)).symm (g • w) =
-          (uliftYonedaGrpObjEquiv G (op T)).symm g • (hW.toTorsorSectionEquiv (op T)).symm w :=
-      (hW.toTorsorSectionEquiv _).injective (by
-        rw [toTorsorSectionEquiv_smul, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-          MulEquiv.apply_symm_apply])
     rw [lift_comp_eq_toTorsorSectionEquiv_hom_app, lift_comp_eq_toTorsorSectionEquiv_hom_app,
-      lift_comp_eq_toTorsorSectionEquiv_hom_app, hs hX, hs hY, Sheaf.Torsor.mulMk_smul_left,
+      lift_comp_eq_toTorsorSectionEquiv_hom_app, toTorsorSectionEquiv_symm_smul,
+      toTorsorSectionEquiv_symm_smul, Sheaf.Torsor.mulMk_smul_left,
       Sheaf.Torsor.mulMk_smul_right, e.hom.map_smul, toTorsorSectionEquiv_smul,
       MulEquiv.apply_symm_apply]
     exact ⟨rfl, rfl⟩
