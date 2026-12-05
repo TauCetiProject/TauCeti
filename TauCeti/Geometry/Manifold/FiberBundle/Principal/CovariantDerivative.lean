@@ -76,8 +76,6 @@ with the Atiyah–Bott form gives the moment map equation of the gauge action.
   `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`.
 * `TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`: the covariant Leibniz rule
   `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B` for the pairing on the base.
-* `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
-  are gauge functions.
 * `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_mulInvariantExp_smul`,
   `TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`: the
   infinitesimal gauge action is `d_A ξ` for the right action and `-d_A ξ` for the left action.
@@ -355,28 +353,6 @@ section Infinitesimal
 
 variable [IB.Boundaryless] [IG.Boundaryless] [T2Space G]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-omit [IB.Boundaryless] [PrincipalBundle G P] in
-/-- **Exponentials of sections of the adjoint bundle are gauge functions**: for a tensorial
-zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, the map
-`x ↦ exp(ξ(x))` is a gauge function, since `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`. Applied to the
-tensorial forms `t • ξ` (`TauCeti.PrincipalBundle.IsAdTensorialForm.smul`), the maps
-`x ↦ exp(t ξ(x))` are gauge functions. -/
-theorem mulInvariantExp_mem_gaugeGroup
-    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
-    (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
-      gaugeGroup G P IB IG := by
-  refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
-  have h := hξ.apply_mfderiv_op_smul g x 0
-  rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
-      ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
-  -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
-  -- trivial bundle where the values of `ξ` live.
-  have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
-      mulInvariantExp (I := IG) (G := G) Y = g⁻¹ * mulInvariantExp X * g := by
-    rintro X _ rfl
-    rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
-  exact key _ _ h
 
 omit [IB.Boundaryless] in
 /-- **The infinitesimal gauge action is the covariant derivative.** For a connection form `A` and a

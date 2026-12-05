@@ -353,7 +353,7 @@ theorem contMDiff_mulInvariantExp
       rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (by exact_mod_cast hm0), one_smul]
 
 /-- For a `C^n` map `f : M → 𝔤` into the Lie algebra, the map `x ↦ exp(f(x))` is `C^n`. -/
-theorem ContMDiff.mulInvariantExp
+theorem _root_.ContMDiff.mulInvariantExp
     [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
     {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
     {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
