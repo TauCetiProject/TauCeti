@@ -154,6 +154,26 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
     simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
 
+/-- **Finiteness along a field extension of coefficients.** For a finite field extension
+`K / k` and a finite monoid `G`, `K[G]` is a finitely generated `k[G]`-module through the
+coefficient-extension map `k[G] →+* K[G]`: it is already finitely generated over `k`, and the
+two scalar actions are compatible. This is the finiteness input for restriction of scalars on
+`G₀` along a field extension. -/
+theorem moduleFinite_mapRingHom_monoidAlgebra {k : Type*} [Field k] (K : Type*) [Field K]
+    [Algebra k K] [Module.Finite k K] {G : Type*} [Monoid G] [Finite G] :
+    letI := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+    Module.Finite (MonoidAlgebra k G) (MonoidAlgebra K G) := by
+  let := (MonoidAlgebra.mapRingHom G (algebraMap k K)).toModule
+  have hcomp : (MonoidAlgebra.mapRingHom G (algebraMap k K)).comp
+        (algebraMap k (MonoidAlgebra k G))
+      = algebraMap k (MonoidAlgebra K G) :=
+    (MonoidAlgebra.mapRingHom_comp_algebraMap (algebraMap k K)).trans
+      (IsScalarTower.algebraMap_eq k K (MonoidAlgebra K G)).symm
+  have htor : IsScalarTower k (MonoidAlgebra k G) (MonoidAlgebra K G) := ⟨fun c a b ↦ by
+    simp only [RingHom.toModule_smul, Algebra.smul_def, RingHom.comp_apply, map_mul,
+      ← DFunLike.congr_fun hcomp c, mul_assoc]⟩
+  exact Module.Finite.of_restrictScalars_finite k (MonoidAlgebra k G) (MonoidAlgebra K G)
+
 /-- If the target of a commutative-monoid homomorphism `p : M →* N` is covered by finitely many
 translates of the image of `p`, then `R[N]` is a finite `R[M]`-module along `mapDomainRingHom R p`
 over any commutative semiring `R`. -/
