@@ -17,6 +17,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Exponential integrals on the real line and radial exponentials
@@ -587,8 +588,7 @@ theorem tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs (K : ℝ) {a : ℝ} (ha : 0
     Tendsto (fun x : ℝ ↦ (1 + |x|) ^ K * Real.exp (-(a * |x|))) (cocompact ℝ) (𝓝 0) := by
   have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero K a ha
   have h2 : Tendsto (fun x : ℝ ↦ 1 + |x|) (cocompact ℝ) atTop :=
-    tendsto_atTop_add_const_left _ 1
-      ((tendsto_norm_cocompact_atTop (E := ℝ)).congr fun x ↦ Real.norm_eq_abs x)
+    tendsto_atTop_add_const_left _ 1 tendsto_abs_cocompact_atTop
   have h3 := (h1.comp h2).const_mul (Real.exp a)
   rw [mul_zero] at h3
   refine h3.congr fun x ↦ ?_
