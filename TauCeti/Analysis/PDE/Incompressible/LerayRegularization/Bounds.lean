@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.LerayRegularization.Solution
-import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -129,17 +129,6 @@ private theorem norm_weakFDerivL_sq_le (v : SolenoidalW1p E 2 μ) :
   rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq, one_smul] at hG
   linarith
 
-/-- If `∫ ‖g‖² ≤ M² c` with `0 ≤ M`, then `‖g‖_{L²} ≤ M √c`. -/
-private theorem eLpNorm_two_le_ofReal_mul_sqrt {α F : Type*} {_ : MeasurableSpace α}
-    {m : Measure α} [NormedAddCommGroup F] {g : α → F} (hg : MemLp g 2 m) {M c : ℝ}
-    (hM : 0 ≤ M) (hle : ∫ x, ‖g x‖ ^ 2 ∂m ≤ M ^ 2 * c) :
-    eLpNorm g 2 m ≤ ENNReal.ofReal (M * √c) := by
-  rw [hg.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
-    ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [← Real.sqrt_sq hM, ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.sqrt_le_sqrt (by simpa only [Real.rpow_two] using hle)
-
 /-- The dissipation `t ↦ ‖∇u(t)‖²` of a weak solution of Leray's regularized equations is
 integrable on `(a, b)`. -/
 private theorem integrable_gradientForm (h : IsLerayRegularizedSolution ν ρ f a b u) :
@@ -186,7 +175,7 @@ theorem eLpNorm_weakFDerivL_comp_le (h : IsLerayRegularizedSolution ν ρ f a b 
   rcases lt_or_ge b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba.le]
   rw [div_eq_mul_inv, ← Real.sqrt_inv]
-  refine eLpNorm_two_le_ofReal_mul_sqrt ((weakFDerivL E 2 μ).comp_memLp' h.memLp)
+  refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt ((weakFDerivL E 2 μ).comp_memLp' h.memLp)
     (norm_add_integral_nonneg hab) ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
       h.integrable_gradientForm (.of_forall fun t ↦ norm_weakFDerivL_sq_le (u t))).trans ?_)
   rw [← div_eq_mul_inv]
@@ -204,7 +193,7 @@ theorem eLpNorm_two_le (h : IsLerayRegularizedSolution ν ρ f a b u) (hν : 0 <
   · simp [Ioo_eq_empty_of_le hba.le]
   set M := ‖w a‖ + ∫ s in a..b, ‖f s‖ with hMdef
   have hG := h.integrable_gradientForm
-  refine eLpNorm_two_le_ofReal_mul_sqrt h.memLp (norm_add_integral_nonneg hab)
+  refine MemLp.eLpNorm_two_le_ofReal_mul_sqrt h.memLp (norm_add_integral_nonneg hab)
     ((integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
       ((integrable_const (M ^ 2)).add hG) ?_).trans ?_)
   -- Pointwise, `‖u‖²_{H¹} = ‖u‖²_{L²} + ‖∇u‖²_{L²} ≤ M² + ‖∇u‖²`.
