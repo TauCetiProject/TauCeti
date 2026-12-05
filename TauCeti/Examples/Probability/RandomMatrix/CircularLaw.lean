@@ -10,6 +10,8 @@ public import TauCeti.Probability.Distributions.CircularLaw
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Support
+import TauCeti.Probability.Distributions.Uniform.Ball.Support
 
 /-!
 # Examples: logarithmic potentials and the circular law in small cases
@@ -26,8 +28,9 @@ law `TauCeti.Probability.circularLaw`.
   `(log ‖a - z‖ + log ‖b - z‖)/2`. When `z` is neither `a` nor `b` this is
   `log ‖det (A - z • 1)‖ / 2`, as the hermitization identity predicts.
 * A complex Ginibre matrix of size `1` has the Dirac mass at its entry as eigenvalue measure. The
-  expected eigenvalue measure is the law of the entry, with density `π⁻¹ exp(-‖z‖²)`. It charges
-  the complement of the closed unit disc, so for `n = 1` it is not yet the circular law.
+  expected eigenvalue measure is the law of the entry, the standard proper complex Gaussian, with
+  density `π⁻¹ exp(-‖z‖²)`. Its support is the whole plane, while the circular law is supported
+  on the closed unit disc, so for `n = 1` it is not yet the circular law.
 
 ## References
 
@@ -90,46 +93,45 @@ logarithm of `‖det (diag(a, b) - z • 1)‖`, as the hermitization identity p
 example {a b z : ℂ} (ha : a ≠ z) (hb : b ≠ z) :
     ((diagonal ![a, b]).eigenvalueMeasure : Measure ℂ).logarithmicPotential z =
       Real.log ‖(diagonal ![a, b] - z • 1).det‖ / 2 := by
-  have hdet : (diagonal ![a, b] - z • 1).det = (a - z) * (b - z) := by
-    rw [smul_one_eq_diagonal, diagonal_sub, det_diagonal, Fin.prod_univ_two]
-    simp
-  rw [logarithmicPotential_eigenvalueMeasure_diagonal_fin_two, hdet, norm_mul,
-    Real.log_mul (norm_ne_zero_iff.mpr (sub_ne_zero.mpr ha))
-      (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hb))]
+  have hz : z ∉ spectrum ℂ (diagonal ![a, b]) := by
+    simp [ha.symm, hb.symm]
+  rw [logarithmicPotential_eigenvalueMeasure_eq_log_norm_det _ hz]
+  simp [div_eq_inv_mul]
 
 /-! ### Complex Ginibre matrices of size one -/
 
 /-- A complex matrix of size one has the Dirac mass at its entry as eigenvalue measure. -/
 example (A : Matrix (Fin 1) (Fin 1) ℂ) :
-    (A.eigenvalueMeasure : Measure ℂ) = Measure.dirac (A 0 0) :=
-  eigenvalueMeasure_toMeasure_of_subsingleton A 0
+    (A.eigenvalueMeasure : Measure ℂ) = Measure.dirac (A 0 0) := by
+  rw [eigenvalueMeasure_of_subsingleton A 0, Measure.coe_toProbabilityMeasure]
+
+/-- The expected eigenvalue measure of a complex Ginibre matrix of size one is the law of its
+entry, the standard proper complex Gaussian. -/
+theorem bind_eigenvalueMeasure_ginibreComplex_one :
+    (ginibreComplex 1 1).bind (fun A ↦ (A.eigenvalueMeasure : Measure ℂ)) =
+      properComplexGaussianScalar := by
+  have hentry := (hasLaw_ginibreComplex_iff.mp (HasLaw.id (μ := ginibreComplex 1 1))).2 0 0
+  simp_rw [eigenvalueMeasure_of_subsingleton _ (0 : Fin 1), Measure.coe_toProbabilityMeasure]
+  rw [Measure.bind_dirac_eq_map _ (by fun_prop)]
+  exact hentry.map_eq
 
 /-- The expected eigenvalue measure of a complex Ginibre matrix of size one has density
 `π⁻¹ exp(-‖z‖²)`. -/
-theorem bind_eigenvalueMeasure_ginibreComplex_one :
+example :
     (ginibreComplex 1 1).bind (fun A ↦ (A.eigenvalueMeasure : Measure ℂ)) =
       volume.withDensity (fun z : ℂ ↦ ENNReal.ofReal (Real.exp (-‖z‖ ^ 2) / Real.pi)) := by
-  have hentry := (hasLaw_ginibreComplex_iff.mp (HasLaw.id (μ := ginibreComplex 1 1))).2 0 0
-  simp_rw [eigenvalueMeasure_toMeasure_of_subsingleton _ (0 : Fin 1)]
-  rw [Measure.bind_dirac_eq_map _ (by fun_prop), ← properComplexGaussianScalar_eq_withDensity]
-  exact hentry.map_eq
+  rw [bind_eigenvalueMeasure_ginibreComplex_one, properComplexGaussianScalar_eq_withDensity]
 
-/-- The expected eigenvalue measure of a complex Ginibre matrix of size one charges the
-complement of the closed unit disc, which the circular law does not, so it is not the circular
-law. -/
+/-- The expected eigenvalue measure of a complex Ginibre matrix of size one is supported on the
+whole plane, while the circular law is supported on the closed unit disc, so it is not the
+circular law. -/
 theorem bind_eigenvalueMeasure_ginibreComplex_one_ne_circularLaw :
     (ginibreComplex 1 1).bind (fun A ↦ (A.eigenvalueMeasure : Measure ℂ)) ≠ circularLaw := by
-  let S : Set ℂ := (Metric.closedBall 0 1)ᶜ
-  have hcirc : circularLaw S = 0 := by
-    refine measure_mono_null (fun z hz ↦ ?_) (ae_iff.mp ae_mem_ball_circularLaw)
-    exact fun h ↦ hz (Metric.ball_subset_closedBall h)
-  have hpos : {z : ℂ | ENNReal.ofReal (Real.exp (-‖z‖ ^ 2) / Real.pi) ≠ 0} = Set.univ := by
-    ext z
-    simp [Real.exp_pos, Real.pi_pos]
   intro h
-  rw [← h, bind_eigenvalueMeasure_ginibreComplex_one, withDensity_apply_eq_zero (by fun_prop),
-    hpos, Set.univ_inter] at hcirc
-  exact Metric.isClosed_closedBall.isOpen_compl.measure_ne_zero volume
-    ⟨2, by norm_num [S]⟩ hcirc
+  have hsupp := congrArg Measure.support h
+  rw [bind_eigenvalueMeasure_ginibreComplex_one, support_properComplexGaussianScalar,
+    circularLaw_def, support_uniformBallMeasure] at hsupp
+  have h2 : (2 : ℂ) ∈ Metric.closedBall 0 1 := hsupp ▸ Set.mem_univ _
+  norm_num at h2
 
 end TauCeti.Examples.CircularLaw
