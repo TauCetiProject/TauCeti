@@ -20,6 +20,7 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
@@ -769,11 +770,7 @@ theorem dvd_two_sub_trace_of_conj_mem_Gamma1 {γ g : SL(2, ℤ)} (h : γ * g * �
 /-- The trace of an element of `Γ(N)` is congruent to `2` modulo `N²`. -/
 theorem sq_dvd_two_sub_trace_of_mem_Gamma {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma N) :
     (N : ℤ) ^ 2 ∣ 2 - (γ : Matrix (Fin 2) (Fin 2) ℤ).trace := by
-  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩, ⟨d, hd⟩⟩ := mem_Gamma_iff_dvd.mp hγ
-  let A : Matrix (Fin 2) (Fin 2) ℤ := !![a, b; c, d]
-  have hA : (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 + (N : ℤ) • A := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [A] <;> omega
+  obtain ⟨A, hA⟩ := Matrix.exists_eq_one_add_smul_of_map_eq_one _ (map_eq_one_of_mem_Gamma hγ)
   refine ⟨A.det, ?_⟩
   rw [← Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one γ.det_coe, hA, sub_add_cancel_left]
   rw [Matrix.det_neg, Matrix.det_smul, Fintype.card_fin]
