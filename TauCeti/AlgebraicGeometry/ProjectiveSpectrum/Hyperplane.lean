@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.Hom
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Prime
@@ -225,26 +226,6 @@ section Basis
 
 variable {κ : Type*} (b : Module.Basis κ k V)
 
-/-- The ring of functions on the standard chart `D₊(b j)` is the polynomial ring on the other
-basis vectors. -/
-private def chartRingEquiv (j : κ) :
-    Γ(ℙ, basicOpen 𝒮 (ιₖ (b j))) ≃+* MvPolynomial {l // l ≠ j} k :=
-  (basicOpenIsoAway 𝒮 (ιₖ (b j)) (ι_mem_homogeneousSubmodule k V (b j))
-    one_pos).commRingCatIsoToRingEquiv.symm.trans (b.symmetricAlgebraAwayEquiv j).toRingEquiv
-
-private theorem chartRingEquiv_awayToSection (j : κ) (a : Away 𝒮 (ιₖ (b j))) :
-    chartRingEquiv b j (awayToSection 𝒮 (ιₖ (b j)) a) = b.symmetricAlgebraAwayEquiv j a := by
-  rw [chartRingEquiv, RingEquiv.trans_apply]
-  exact congrArg _ ((basicOpenIsoAway 𝒮 (ιₖ (b j)) (ι_mem_homogeneousSubmodule k V (b j))
-    one_pos).commRingCatIsoToRingEquiv.symm_apply_apply a)
-
-/-- The function `b l / b j` on the chart `D₊(b j)` is the coordinate `X_l` for `l ≠ j`. -/
-private theorem chartRingEquiv_awayLinearMap {j l : κ} (h : l ≠ j) :
-    chartRingEquiv b j (awayToSection 𝒮 (ιₖ (b j)) (awayLinearMap k (b j) (b l))) =
-      MvPolynomial.X ⟨l, h⟩ := by
-  rw [chartRingEquiv_awayToSection, ← b.symmetricAlgebraAwayEquiv_symm_X j ⟨l, h⟩,
-    AlgEquiv.apply_symm_apply]
-
 /-- The hyperplane of a basis vector is reduced: on each standard chart `D₊(b j)` its local
 equation is a coordinate of the polynomial ring of the chart, or a unit. -/
 private theorem isReduced_subscheme_hyperplaneIdeal_basis (i : κ) :
@@ -264,12 +245,12 @@ private theorem isReduced_subscheme_hyperplaneIdeal_basis (i : κ) :
         Ideal (MvPolynomial {l // l ≠ j} k)).IsPrime := by
       simpa only [Set.image_singleton] using
         MvPolynomial.span_X_image_isPrime (R := k) ({⟨i, h⟩} : Set {l // l ≠ j})
-    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩}).comap (chartRingEquiv b j) =
+    -- on the chart `D₊(b j)`, whose functions are `k[Xₗ : l ≠ j]`, the local equation is `Xᵢ`
+    have he : (Ideal.span {MvPolynomial.X ⟨i, h⟩}).map (b.mvPolynomialEquivBasicOpen j) =
         Ideal.span {awayToSection 𝒮 (ιₖ (b j)) (awayLinearMap k (b j) (b i))} := by
-      rw [← chartRingEquiv_awayLinearMap b h, ← Set.image_singleton, ← Ideal.map_span,
-        Ideal.comap_map_of_bijective _ (chartRingEquiv b j).bijective]
+      rw [Ideal.map_span, Set.image_singleton, Module.Basis.mvPolynomialEquivBasicOpen_X]
     rw [← he]
-    exact (hprime.comap (chartRingEquiv b j)).isRadical
+    exact (Ideal.map_isPrime_of_equiv (b.mvPolynomialEquivBasicOpen j)).isRadical
 
 variable [Nontrivial κ]
 

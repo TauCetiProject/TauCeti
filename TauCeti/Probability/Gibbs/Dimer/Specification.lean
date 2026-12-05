@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Gibbs.Dimer.Basic
 public import TauCeti.Probability.Gibbs.Closed
 import TauCeti.Combinatorics.SimpleGraph.Finite
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Partition
 import Mathlib.Topology.LocallyConstant.Basic
@@ -131,29 +130,22 @@ configuration `ω`, as a measure on `𝔛(G)`, measurable in `ω` for the exteri
 `F`. -/
 def dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) :
     Kernel[(G.dimerSubshift Γ hΓ).exterior F] (G.dimerSubshift Γ hΓ) (G.dimerSubshift Γ hΓ) :=
-  @Kernel.mk _ _ ((G.dimerSubshift Γ hΓ).exterior F) _
-    (fun ω => (G.dimerBoltzmann w F ω.val).comap Subtype.val) <| by
-    refine Measure.measurable_of_measurable_coe (mα := Subtype.instMeasurableSpace)
-      (mβ := (G.dimerSubshift Γ hΓ).exterior F) _ fun C hC => ?_
-    have hemb : MeasurableEmbedding (Subtype.val : G.dimerSubshift Γ hΓ → _) :=
-      .subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-    simp_rw [hemb.comap_apply]
-    exact measurable_dimerBoltzmann_apply Γ hΓ w F (hemb.measurableSet_image' hC)
+  (G.dimerSubshift Γ hΓ).comapValKernel (G.dimerSubshift Γ hΓ).measurableSet_coe F
+    (G.dimerBoltzmann w F) fun _ hs => measurable_dimerBoltzmann_apply Γ hΓ w F hs
 
 /-- The measure `γ^w_F(· | ω)` on `𝔛(G)` is the pullback of the Boltzmann law along the inclusion
 of `𝔛(G)` into the configurations. This holds by definition of `SimpleGraph.dimerKernel`. -/
 theorem dimerKernel_apply_eq_comap (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) :
     dimerKernel Γ hΓ w F ω = (G.dimerBoltzmann w F ω.val).comap Subtype.val :=
-  (rfl)
+  TauCeti.Subshift.comapValKernel_apply_eq_comap ω
 
 /-- The kernel `γ^w_F` gives a set `C ⊆ 𝔛(G)` the Boltzmann mass of its image. -/
 @[simp]
 theorem dimerKernel_apply (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) (ω : G.dimerSubshift Γ hΓ)
     (C : Set (G.dimerSubshift Γ hΓ)) :
-    dimerKernel Γ hΓ w F ω C = G.dimerBoltzmann w F ω.val (Subtype.val '' C) := by
-  rw [dimerKernel_apply_eq_comap]
-  exact (MeasurableEmbedding.subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe).comap_apply _ _
+    dimerKernel Γ hΓ w F ω C = G.dimerBoltzmann w F ω.val (Subtype.val '' C) :=
+  TauCeti.Subshift.comapValKernel_apply ω C
 
 /-- The Boltzmann law `γ^w_F(· | ω)` is carried by the dimer configurations: restricting it to
 `𝔛(G)` does not change it. -/
@@ -168,19 +160,16 @@ theorem restrict_dimerSubshift_dimerBoltzmann (w : G.edgeSet → ℝ) (F : Finse
 the Boltzmann law. -/
 theorem map_val_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) :
-    (dimerKernel Γ hΓ w F ω).map Subtype.val = G.dimerBoltzmann w F ω.val := by
-  have hemb : MeasurableEmbedding (Subtype.val : G.dimerSubshift Γ hΓ → _) :=
-    .subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-  rw [dimerKernel_apply_eq_comap, hemb.map_comap, Subtype.range_coe,
-    restrict_dimerSubshift_dimerBoltzmann]
+    (dimerKernel Γ hΓ w F ω).map Subtype.val = G.dimerBoltzmann w F ω.val :=
+  TauCeti.Subshift.map_val_comapValKernel <| ae_iff.2 <| by
+    simpa using dimerBoltzmann_setOf_not_isDimerConfiguration w F ω.val
 
 /-- Integrating against `γ^w_F(· | ω)` on `𝔛(G)` is integrating against the Boltzmann law. -/
 theorem lintegral_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet)
     (ω : G.dimerSubshift Γ hΓ) (f : (G.edgeSet → Bool) → ℝ≥0∞) :
-    ∫⁻ x, f x.val ∂dimerKernel Γ hΓ w F ω = ∫⁻ x, f x ∂G.dimerBoltzmann w F ω.val := by
-  have h := lintegral_subtype_comap (μ := G.dimerBoltzmann w F ω.val)
-    (G.dimerSubshift Γ hΓ).measurableSet_coe f
-  rwa [restrict_dimerSubshift_dimerBoltzmann] at h
+    ∫⁻ x, f x.val ∂dimerKernel Γ hΓ w F ω = ∫⁻ x, f x ∂G.dimerBoltzmann w F ω.val :=
+  TauCeti.Subshift.lintegral_comapValKernel (ae_iff.2 <| by
+    simpa using dimerBoltzmann_setOf_not_isDimerConfiguration w F ω.val) f
 
 variable (Γ hΓ) in
 /-- For a positive weight, the kernel `γ^w_F` is Markov. -/
@@ -197,30 +186,10 @@ variable (Γ hΓ) in
 /-- The kernel `γ^w_F` is proper: every member of the completion set agrees with `ω` off `F`, so
 an event of the exterior σ-algebra of `F` holds for it exactly when it holds for `ω`. -/
 theorem isProper_dimerKernel (w : G.edgeSet → ℝ) (F : Finset G.edgeSet) :
-    (dimerKernel Γ hΓ w F).IsProper := by
-  have hemb := MeasurableEmbedding.subtypeVal (G.dimerSubshift Γ hΓ).measurableSet_coe
-  refine (Kernel.isProper_iff_inter_eq_indicator_mul
-    ((G.dimerSubshift Γ hΓ).exterior_le F)).2 fun A hA B hB ω => ?_
-  rw [TauCeti.Subshift.exterior_def, MeasurableSpace.measurableSet_comap] at hB
-  obtain ⟨B', hB', rfl⟩ := hB
-  have hdep := hB'.dependsOn_of_cylinderEvents
-  have hA' := hemb.measurableSet_image' hA
-  rw [dimerKernel_apply, dimerKernel_apply, image_inter_preimage,
-    dimerBoltzmann_apply w F _ (s := Subtype.val '' A ∩ B')
-      (by exact hA'.inter (cylinderEvents_le_pi _ hB')),
-    dimerBoltzmann_apply w F _ (s := Subtype.val '' A) (by exact hA'), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun ω' hω' => ?_
-  simp only [Finite.mem_toFinset, mem_dimerCompletionSet] at hω'
-  have hiff : (ω' ∈ B') = (ω.val ∈ B') := hdep fun e he => hω'.2 e he
-  by_cases hωB : ω.val ∈ B'
-  · have hω'B : ω' ∈ B' := hiff ▸ hωB
-    rw [indicator_of_mem (mem_preimage.2 hωB), Pi.one_apply, one_mul]
-    by_cases hω'A : ω' ∈ Subtype.val '' A
-    · rw [indicator_of_mem hω'A, indicator_of_mem (mem_inter hω'A hω'B)]
-    · rw [indicator_of_notMem hω'A, indicator_of_notMem fun h => hω'A (mem_of_mem_inter_left h)]
-  · have hω'B : ω' ∉ B' := hiff ▸ hωB
-    rw [indicator_of_notMem (fun h => hωB (mem_preimage.1 h)), zero_mul,
-      indicator_of_notMem fun h => hω'B (mem_of_mem_inter_right h)]
+    (dimerKernel Γ hΓ w F).IsProper :=
+  TauCeti.Subshift.isProper_comapValKernel fun ω => measure_mono_null
+    (compl_subset_compl.2 fun _ h => (mem_dimerCompletionSet.1 h).2)
+    (by rw [dimerBoltzmann_def]; exact TauCeti.finiteBoltzmannMeasure_compl_eq_zero _ _)
 
 variable (Γ hΓ) in
 /-- **Consistency of the dimer kernels**: `γ^w_Λ ∘ γ^w_Δ = γ^w_Δ` for `Λ ⊆ Δ`. -/
