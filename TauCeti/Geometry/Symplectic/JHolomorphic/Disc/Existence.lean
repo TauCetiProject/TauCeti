@@ -87,7 +87,9 @@ differ by at most `C (‖ξ - ξ'‖ + ε)`, with `C` depending only on `F`. In 
 of the large-parameter analysis, `Q` is the Beltrami coefficient of the almost complex structure in
 coordinates centred at a point of the curve and `ξ` a unit normal vector there, so this is the
 estimate behind the Lipschitz dependence of the family on the base point, which is transferred
-through the rescaling in `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling`.
+through the rescaling in `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Rescaling`. For smooth
+families of coefficients the discs depend smoothly on the coefficient and the first jet
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Smooth`).
 
 The contraction adapts the small-coefficient Beltrami fixed point
 `TauCeti.exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv`
@@ -98,6 +100,11 @@ Cauchy transform regularity lemmas
 for `h ↦ K(u)` is the second-difference estimate
 `Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le`.
 
+## Main definitions
+
+* `TauCeti.beltramiDisc`: the disc `u_{Q, ξ}` with coefficient `Q` and first jet `ξ`, built from
+  the fixed source of the contraction.
+
 ## Main results
 
 * `TauCeti.exists_pos_forall_exists_fderiv_one_add_apply_fderiv_I_eq_zero`: for structures whose
@@ -106,11 +113,11 @@ for `h ↦ K(u)` is the second-difference estimate
   values of norm at most `2` on the unit disc.
 * `TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`:
   the same for the Beltrami equation `\bar∂u = Q(u) ∂u` when `Q(0) = 0` and `DQ` and its
-  Lipschitz constant are small on the closed ball of radius `4`, for a family `u_{Q, ξ}` chosen
-  uniformly in `Q`; if `Q` is also conjugate-linear on the closed ball of radius `2`, the family
-  satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the discs are the complex
-  lines `w ↦ w ξ`; and on the unit disc `u_{Q, ξ}` and its derivative depend Lipschitz
-  continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`.
+  Lipschitz constant are small on the closed ball of radius `4`, for the family
+  `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ`; if `Q` is also conjugate-linear on the closed ball of
+  radius `2`, the family satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the
+  discs are the complex lines `w ↦ w ξ`; and on the unit disc `u_{Q, ξ}` and its derivative depend
+  Lipschitz continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`.
 
 ## References
 
@@ -421,14 +428,19 @@ private theorem norm_discMap_sub_discMap_le (ξ : F) (f g : Source F) {z : ℂ}
   rw [mem_closedBall, dist_zero_right] at hz
   exact h.trans (mul_le_of_le_one_right (by positivity) hz)
 
-/-- A small source gives a disc of norm at most `2` on the unit disc. -/
-private theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
-    (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
-    ‖discMap ξ ⇑f.val z‖ ≤ 2 := by
+/-- On the unit disc the disc of a source is bounded by `‖ξ‖ + 2 ‖D‖ ‖f‖`. -/
+private theorem norm_discMap_le_add (ξ : F) (f : Source F) {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) 1) : ‖discMap ξ ⇑f.val z‖ ≤ ‖ξ‖ + 2 * ‖derivOp F‖ * ‖f‖ := by
   have h := norm_discMap_sub_le ξ f hz centre.property
   rw [coe_centre, discMap_zero, sub_zero, sub_zero] at h
   rw [mem_closedBall, dist_zero_right] at hz
-  exact h.trans (by nlinarith [norm_nonneg z])
+  exact h.trans (mul_le_of_le_one_right (by positivity) hz)
+
+/-- A small source gives a disc of norm at most `2` on the unit disc. -/
+private theorem norm_discMap_le {ξ : F} (hξ : ‖ξ‖ ≤ 1) {f : Source F}
+    (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) 1) :
+    ‖discMap ξ ⇑f.val z‖ ≤ 2 :=
+  (norm_discMap_le_add ξ f hz).trans (by linarith)
 
 end DiscBounds
 
@@ -763,27 +775,30 @@ private theorem fixedPointMap_apply_of_small (hξ : ‖ξ‖ ≤ 1) (hK : SmallC
     ContinuousLinearMap.id_apply,
     kField_eq hξ hK.map_zero hK.differentiableAt hK.norm_fderiv_le hf, wField_apply, kFun]
 
-/-- The fixed-point map sends the ball of radius `radius F` into itself, since
-`‖χ‖ · 16 η ≤ radius F`. -/
-private theorem mapsTo_fixedPointMap (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (hK : SmallCoeff F K) :
-    MapsTo (fixedPointMap ℓ K ξ) (closedBall 0 (radius F)) (closedBall 0 (radius F)) := by
+/-- The fixed-point map sends the ball of radius `radius F` into the open ball of that radius,
+since `‖χ‖ · 16 η < radius F`. -/
+private theorem norm_fixedPointMap_lt (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (hK : SmallCoeff F K)
+    {f : Source F} (hf : f ∈ closedBall 0 (radius F)) : ‖fixedPointMap ℓ K ξ f‖ < radius F := by
   set X := ‖cutoffHolder‖
   set D := ‖derivOp F‖
   have hX : 0 ≤ X := norm_nonneg _
   have hD : 0 ≤ D := (derivOp F).opNorm_nonneg
-  intro f hf
-  rw [mem_closedBall, dist_zero_right]
   calc ‖fixedPointMap ℓ K ξ f‖ ≤ X * ‖gField ℓ K ξ f‖ := norm_fixedPointMap_le f
     _ ≤ X * (16 * smallness F) := by
       gcongr
       exact norm_gField_le hℓ hξ hK.map_zero hK.differentiableAt hK.norm_fderiv_le
         (small_of_mem_closedBall hf)
-    _ ≤ radius F := by
+    _ < radius F := by
       rw [show X * (16 * smallness F) = X / (40 * (X + 1) * (D + 1)) by
           rw [smallness]; field_simp; ring,
-        div_le_iff₀ (by positivity),
+        div_lt_iff₀ (by positivity),
         show radius F * (40 * (X + 1) * (D + 1)) = 10 * (X + 1) by rw [radius]; field_simp; ring]
       linarith
+
+/-- The fixed-point map sends the ball of radius `radius F` into itself. -/
+private theorem mapsTo_fixedPointMap (hℓ : ‖ℓ‖ ≤ 1) (hξ : ‖ξ‖ ≤ 1) (hK : SmallCoeff F K) :
+    MapsTo (fixedPointMap ℓ K ξ) (closedBall 0 (radius F)) (closedBall 0 (radius F)) :=
+  fun _ hf ↦ mem_closedBall_zero_iff.2 (norm_fixedPointMap_lt hℓ hξ hK hf).le
 
 /-- On the ball of radius `radius F` the fixed-point map is a contraction with constant `1 / 2`,
 since `‖χ‖ · 40 η ‖D‖ ≤ 1 / 2`. -/
@@ -1219,11 +1234,32 @@ private theorem discSource_smul {Q : F → F →L[ℝ] F} {ξ : F} (hξ : ‖ξ�
   · rw [mem_supportedHolderSubmodule_iff.mp (fixedPointMap _ _ _ g).property z hz,
       mem_supportedHolderSubmodule_iff.mp g.property z hz]
 
+/-- The **Beltrami disc** `u_{Q, ξ}` with coefficient `Q` and first jet `ξ`: the map
+`w ↦ w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)` whose source `h` is the fixed point of
+`h ↦ χ · Q(u) ∂u` in a fixed ball of `1/2`-Hölder sources supported in the unit disc, with
+`h = 0` if there is none. When `Q` is small and `‖ξ‖ ≤ 1` it solves `\bar∂u = Q(u) ∂u` near `0` with
+`u(0) = 0` and `∂ₛu(0) = ξ`
+(`TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`). -/
+def beltramiDisc (Q : F → F →L[ℝ] F) (ξ : F) : ℂ → F :=
+  discMap ξ ⇑(discSource (wirtingerAtOne F) Q ξ).val
+
+/-- Every Beltrami disc is centred at the origin: `u_{Q, ξ}(0) = 0`, for any coefficient `Q` and
+first jet `ξ`. -/
+@[simp]
+theorem beltramiDisc_apply_zero (Q : F → F →L[ℝ] F) (ξ : F) : beltramiDisc Q ξ 0 = 0 :=
+  discMap_zero ξ _
+
+/-- For the zero coefficient the Beltrami disc with first jet `‖ξ‖ ≤ 1` is the complex line
+`u_{0, ξ}(w) = w ξ`. -/
+@[simp]
+theorem beltramiDisc_zero_apply {ξ : F} (hξ : ‖ξ‖ ≤ 1) (w : ℂ) : beltramiDisc 0 ξ w = w • ξ :=
+  discMap_discSource_zero norm_wirtingerAtOne_le hξ w
+
 /-- **Rotation-equivariant discs solving `\bar∂u = Q(u) ∂u`, depending Lipschitz continuously on
-the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, and
-maps `u_{Q, ξ} : ℂ → F` with the following properties, for all `Q : F → (F →L[ℝ] F)` vanishing at
-`0` which, on the closed ball of radius `4`, are differentiable with `‖DQ‖ ≤ η` and `η`-Lipschitz
-derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
+the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, such
+that the Beltrami discs `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ` have the following properties, for
+all `Q : F → (F →L[ℝ] F)` vanishing at `0` which, on the closed ball of radius `4`, are
+differentiable with `‖DQ‖ ≤ η` and `η`-Lipschitz derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
 
 * Each `u_{Q, ξ}` is `C¹` on the disc of radius `2` with `u_{Q, ξ}(0) = 0`, `∂ₛu_{Q, ξ}(0) = ξ` and
   values of norm at most `2` on the unit disc, and solves the Beltrami equation
@@ -1237,20 +1273,22 @@ derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
   derivatives differ by at most `C (‖ξ - ξ'‖ + ε)`. With `Q' = 0` this says that the disc of a
   coefficient bounded by `ε` is within `C ε` of the complex line `w ↦ w ξ` in the `C¹` norm. -/
 theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le :
-    ∃ η > 0, ∃ C ≥ 0, ∃ u : (F → F →L[ℝ] F) → F → ℂ → F,
+    ∃ η > 0, ∃ C ≥ 0,
       (∀ Q : F → F →L[ℝ] F, Q 0 = 0 →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
         (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x‖ ≤ η) →
         (∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
           ‖fderiv ℝ Q x - fderiv ℝ Q y‖ ≤ η * ‖x - y‖) →
         (∀ ξ : F, ‖ξ‖ ≤ 1 →
-          ContDiffOn ℝ 1 (u Q ξ) (ball 0 2) ∧ u Q ξ 0 = 0 ∧ fderiv ℝ (u Q ξ) 0 1 = ξ ∧
-          (∀ z ∈ closedBall (0 : ℂ) 1, ‖u Q ξ z‖ ≤ 2) ∧
-          ∀ z ∈ ball (0 : ℂ) 2⁻¹,
-            conjWirtingerDeriv (u Q ξ) z 1 = Q (u Q ξ z) (wirtingerDeriv (u Q ξ) z 1)) ∧
+          ContDiffOn ℝ 1 (beltramiDisc Q ξ) (ball 0 2) ∧ beltramiDisc Q ξ 0 = 0 ∧
+          fderiv ℝ (beltramiDisc Q ξ) 0 1 = ξ ∧
+          (∀ z ∈ closedBall (0 : ℂ) 1, ‖beltramiDisc Q ξ z‖ ≤ 2) ∧
+          ∀ z ∈ ball (0 : ℂ) 2⁻¹, conjWirtingerDeriv (beltramiDisc Q ξ) z 1 =
+            Q (beltramiDisc Q ξ z) (wirtingerDeriv (beltramiDisc Q ξ) z 1)) ∧
           ((∀ x ∈ closedBall (0 : F) 2, ∀ v, Q x (I • v) = -(I • Q x v)) →
-            ∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ c : ℂ, ‖c‖ = 1 → ∀ w, u Q (c • ξ) w = u Q ξ (c * w))) ∧
-      (∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ w, u 0 ξ w = w • ξ) ∧
+            ∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ c : ℂ, ‖c‖ = 1 → ∀ w,
+              beltramiDisc Q (c • ξ) w = beltramiDisc Q ξ (c * w))) ∧
+      (∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ w, beltramiDisc 0 ξ w = w • ξ) ∧
       ∀ Q Q' : F → F →L[ℝ] F, Q 0 = 0 → Q' 0 = 0 →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q' x) →
@@ -1263,15 +1301,18 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
         ∀ (ξ ξ' : F) (ε : ℝ), ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 →
           (∀ x ∈ closedBall (0 : F) 4, ‖Q x - Q' x‖ ≤ ε) →
           (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x - fderiv ℝ Q' x‖ ≤ ε) →
-          ∀ z ∈ closedBall (0 : ℂ) 1, ‖u Q ξ z - u Q' ξ' z‖ ≤ C * (‖ξ - ξ'‖ + ε) ∧
-            ‖fderiv ℝ (u Q ξ) z - fderiv ℝ (u Q' ξ') z‖ ≤ C * (‖ξ - ξ'‖ + ε) := by
+          ∀ z ∈ closedBall (0 : ℂ) 1,
+            ‖beltramiDisc Q ξ z - beltramiDisc Q' ξ' z‖ ≤ C * (‖ξ - ξ'‖ + ε) ∧
+              ‖fderiv ℝ (beltramiDisc Q ξ) z - fderiv ℝ (beltramiDisc Q' ξ') z‖ ≤
+                C * (‖ξ - ξ'‖ + ε) := by
+  unfold beltramiDisc
   set D := ‖derivOp F‖
   set X := ‖cutoffHolder‖
   have hD : 0 ≤ D := (derivOp F).opNorm_nonneg
   have hX : 0 ≤ X := norm_nonneg _
   have hη := (smallness_pos (F := F)).le
   refine ⟨smallness F, smallness_pos, 1 + 40 * D * X * (2 * smallness F + 1), by positivity,
-    fun Q ξ ↦ discMap ξ ⇑(discSource (wirtingerAtOne F) Q ξ).val, fun Q hQ0 hd h1 h2 ↦ ?_,
+    fun Q hQ0 hd h1 h2 ↦ ?_,
     fun ξ hξ w ↦ discMap_discSource_zero norm_wirtingerAtOne_le hξ w,
     fun Q Q' hQ0 hQ0' hd hd' h1 h1' h2 h2' ξ ξ' ε hξ hξ' hε0 hε1 z hz ↦ ?_⟩
   · have hQ : SmallCoeff F Q := ⟨hQ0, hd, h1, h2⟩
@@ -1280,8 +1321,7 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
       refine ⟨hC, h0, h1', hb, fun z hz ↦ ?_⟩
       rw [conjWirtingerDeriv_discMap ξ (differentiableAt_cauchyTransform _ z), heq z hz,
         wirtingerAtOne_apply, wirtingerDeriv_eq_complexLinearPart]
-    · dsimp only
-      rw [discSource_smul hξ hQ hQI hc]
+    · rw [discSource_smul hξ hQ hQI hc]
       exact discMap_rotSource hc ξ (discSource_apply_zero norm_wirtingerAtOne_le hξ hQ) w
   · have hQ : SmallCoeff F Q := ⟨hQ0, hd, h1, h2⟩
     have hQ' : SmallCoeff F Q' := ⟨hQ0', hd', h1', h2'⟩
