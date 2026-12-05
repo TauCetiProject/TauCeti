@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 import TauCeti.Topology.Homotopy.DeformationRetract
 
@@ -130,7 +131,7 @@ homogeneous family `p` in chart `i` have surjective Jacobian at every common zer
 enlarged family `Sum.elim p (fun _ ↦ X i)` has surjective cone Jacobian at every point of the
 hyperplane section, then the cone Jacobian of `p` is surjective at every point of its zero
 locus. -/
-theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X [Finite ι]
+theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X
     (hp : ∀ m, (p m).IsHomogeneous (d m)) (i : Fin (n + 1))
     (hrank : ∀ z ∈ affineZeroLocus fun m ↦ dehomogenize i (p m),
       Surjective (jacobiMatrixAt (fun m ↦ dehomogenize i (p m)) z).mulVec)
@@ -138,15 +139,13 @@ theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X [Finite ι]
       Surjective (jacobiMatrixAt (Sum.elim p fun _ : Unit ↦ X i) L.rep).mulVec)
     {L : ℙ ℂ (Fin (n + 1) → ℂ)} (hL : L ∈ complexProjectiveZeroLocus p) :
     Surjective (jacobiMatrixAt p L.rep).mulVec := by
-  cases nonempty_fintype ι
   refine mulVec_surjective_jacobiMatrixAt_rep_of_sumElim (fun L hL hq ↦ ?_) htrans hL
   -- Off the hyperplane, read the rank in the affine chart `i`.
   have hi : L ∈ Projectivization.affineOpen i := by
     rwa [complexProjectiveZeroLocus_X, Set.mem_compl_iff, not_not] at hq
   have ha := (mem_complexProjectiveZeroLocus_iff_eval_affineChart hp hi).1 hL
-  have h := hrank _ (mem_affineZeroLocus.2 ha)
-  rw [Matrix.mulVec_surjective_iff_rank_eq_card, rank_jacobiMatrixAt_dehomogenize i hp ha,
-    ← Matrix.mulVec_surjective_iff_rank_eq_card] at h
+  have h := (mulVec_surjective_jacobiMatrixAt_dehomogenize_iff i hp ha).1
+    (hrank _ (mem_affineZeroLocus.2 ha))
   refine (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp L.rep_ne_zero
     (Fin.insertNth_one_ne_zero i _) ?_).2 h
   rw [Projectivization.mk_rep, ← Projectivization.affineChart_symm_apply,
@@ -591,19 +590,13 @@ The coordinate hyperplane `{x_i = 0}` is the hyperplane of the linear form `Pi.s
 Lefschetz theorems for it are the case `ℓ = Pi.single i 1` of the theorems above, stated with the
 smoothness hypothesis read in the affine chart `i`. -/
 
-/-- The coordinate hyperplane `{x_i = 0}` is the hyperplane of the linear form `Pi.single i 1`. -/
-private theorem toMvPolynomial_replicateRow_single (i : Fin (n + 1)) :
-    (Matrix.replicateRow Unit (Pi.single i (1 : ℂ))).toMvPolynomial = fun _ ↦ X i := by
-  ext1
-  simp [Matrix.toMvPolynomial, Pi.single_apply, apply_ite, X]
-
 /-- The section of `X` by the hyperplane of `Pi.single i 1` is `X ∩ {x_i = 0}`. -/
 private theorem setOf_mem_complexProjectiveZeroLocus_replicateRow_single (i : Fin (n + 1)) :
     {x : complexProjectiveZeroLocus p | (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∈
       complexProjectiveZeroLocus (Matrix.replicateRow Unit (Pi.single i 1)).toMvPolynomial} =
       {x : complexProjectiveZeroLocus p |
         (x : ℙ ℂ (Fin (n + 1) → ℂ)) ∉ Projectivization.affineOpen i} := by
-  simp [toMvPolynomial_replicateRow_single]
+  simp
 
 section Coordinate
 
@@ -617,7 +610,7 @@ include hp hrank htrans
 /-- The coordinate hypotheses of the theorems below are the hypotheses of the arbitrary-hyperplane
 theorems for `ℓ = Pi.single i 1`: `X` is smooth, in particular off `{x_i = 0}`, and this
 hyperplane is transverse to `X`. -/
-private theorem forall_mulVec_surjective_jacobiMatrixAt_replicateRow_single [Finite ι] :
+private theorem forall_mulVec_surjective_jacobiMatrixAt_replicateRow_single :
     (∀ L ∈ complexProjectiveZeroLocus p,
       L ∉ complexProjectiveZeroLocus (Matrix.replicateRow Unit (Pi.single i 1)).toMvPolynomial →
         Surjective (jacobiMatrixAt p L.rep).mulVec) ∧
@@ -625,7 +618,7 @@ private theorem forall_mulVec_surjective_jacobiMatrixAt_replicateRow_single [Fin
         (Sum.elim p (Matrix.replicateRow Unit (Pi.single i 1)).toMvPolynomial),
       Surjective (jacobiMatrixAt
         (Sum.elim p (Matrix.replicateRow Unit (Pi.single i 1)).toMvPolynomial) L.rep).mulVec := by
-  rw [toMvPolynomial_replicateRow_single]
+  rw [Matrix.toMvPolynomial_replicateRow_single]
   exact ⟨fun L hL _ ↦ mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X hp i hrank htrans hL,
     htrans⟩
 

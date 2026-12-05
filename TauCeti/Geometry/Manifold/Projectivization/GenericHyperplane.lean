@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.RegularValue.Polynomial
 import TauCeti.Geometry.Manifold.Sard.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Differentiable
-import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 
 /-!
 # Generic hyperplanes are transverse to a smooth projective zero locus

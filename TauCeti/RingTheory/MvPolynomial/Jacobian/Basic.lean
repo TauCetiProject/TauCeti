@@ -71,6 +71,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.range_mulVecLin_jacobiMatrixAt_dehomogenize`,
   `TauCeti.rank_jacobiMatrixAt_dehomogenize_div`: at a zero, the chart Jacobian and the cone
   Jacobian have the same image and the same rank.
+* `TauCeti.mulVec_surjective_jacobiMatrixAt_dehomogenize_iff`: at a zero, the chart Jacobian is
+  onto exactly when the cone Jacobian is.
 * `TauCeti.rank_jacobiMatrixAt_lt_card`,
   `TauCeti.card_lt_card_of_mulVec_surjective_jacobiMatrixAt`: at a nonzero zero, the rank is less
   than the number of variables, so full rank needs fewer equations than variables.
@@ -347,6 +349,17 @@ theorem range_mulVecLin_jacobiMatrixAt_dehomogenize {n : ℕ} (i : Fin (n + 1))
     refine Fin.succAboveCases i ?_ hmem l
     rw [col_jacobiMatrixAt_insertNth i hp ha]
     exact neg_mem (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hmem j))
+
+/-- At a zero in the standard affine chart where coordinate `i` is one, the Jacobian matrix of
+the dehomogenized equations is onto exactly when the Jacobian matrix of the homogeneous equations
+is, as the two have the same image. -/
+theorem mulVec_surjective_jacobiMatrixAt_dehomogenize_iff {n : ℕ} (i : Fin (n + 1))
+    {p : ι → MvPolynomial (Fin (n + 1)) R} {d : ι → ℕ} (hp : ∀ k, (p k).IsHomogeneous (d k))
+    {a : Fin n → R} (ha : ∀ k, eval a (dehomogenize i (p k)) = 0) :
+    (jacobiMatrixAt (fun k ↦ dehomogenize i (p k)) a).mulVec.Surjective ↔
+      (jacobiMatrixAt p (i.insertNth 1 a)).mulVec.Surjective := by
+  rw [← coe_mulVecLin, ← coe_mulVecLin, ← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
+    range_mulVecLin_jacobiMatrixAt_dehomogenize i hp ha]
 
 /-- At a zero in the standard affine chart where coordinate `i` is one, the Jacobian matrix of
 the dehomogenized equations has the same rank as the Jacobian matrix of the homogeneous
