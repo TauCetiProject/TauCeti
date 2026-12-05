@@ -59,23 +59,19 @@ theorem bmoSeminorm_adjoint (f : X → V →L[𝕜] W) :
   exact LinearIsometry.bmoSeminorm_comp _
 
 /-- Taking adjoints does not change whether an operator field has bounded mean oscillation: the
-adjoint is a real linear isometric equivalence, so it preserves local integrability and the BMO
-seminorm. -/
+adjoint is a real linear isometric equivalence. -/
 @[simp]
 theorem memBMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemBMO (fun x => adjoint (f x)) μ ↔ MemBMO f μ := by
-  have hint (ν : Measure X) : Integrable (fun x => adjoint (f x)) ν ↔ Integrable f ν := by
-    simpa only [adjointRealLinearIsometryEquiv_apply] using
-      (adjointRealLinearIsometryEquiv (𝕜 := 𝕜) (V := V) (W := W)).integrable_comp_iff (φ := f)
-  simp only [memBMO_iff, LocallyIntegrable, IntegrableAtFilter, IntegrableOn, hint,
-    bmoSeminorm_adjoint]
+  rw [← comp_eq_adjoint]
+  exact LinearIsometryEquiv.memBMO_comp_iff _
 
 /-- Taking adjoints does not change whether an operator field has vanishing mean oscillation: the
-adjoint preserves bounded mean oscillation and the VMO modulus. -/
+adjoint is a real linear isometric equivalence. -/
 @[simp]
 theorem memVMO_adjoint_iff (f : X → V →L[𝕜] W) :
     MemVMO (fun x => adjoint (f x)) μ ↔ MemVMO f μ := by
-  rw [memVMO_iff_tendsto, memVMO_iff_tendsto, memBMO_adjoint_iff,
-    funext (vmoModulus_adjoint (μ := μ) f)]
+  rw [← comp_eq_adjoint]
+  exact LinearIsometryEquiv.memVMO_comp_iff _
 
 end ContinuousLinearMap
