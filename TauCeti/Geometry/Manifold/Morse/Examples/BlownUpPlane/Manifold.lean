@@ -752,32 +752,11 @@ theorem isClosedEmbedding_blownUpPlaneExceptionalSphereEmbedding :
 
 /-! ### The circle action by diffeomorphisms -/
 
-/-- The circle action on `ℂP² × ℂP¹` is the product of the maps of projective spaces induced by
-the linear automorphisms `diag(e^{it}, 1, e^{-it})` and `diag(e^{it}, e^{-it})`. -/
-private theorem projectiveBlownUpPlaneCircleAction_eq_prodMap (t : ℝ) :
-    projectiveBlownUpPlaneCircleAction t =
-      Prod.map
-        (map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
-            (![Complex.exp (t * Complex.I), 1, Complex.exp (-(t * Complex.I))] i)
-            (by fin_cases i <;> simp [Complex.exp_ne_zero])).toLinearMap
-          (LinearEquiv.injective _))
-        (map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
-            (![Complex.exp (t * Complex.I), Complex.exp (-(t * Complex.I))] i)
-            (by fin_cases i <;> simp [Complex.exp_ne_zero])).toLinearMap
-          (LinearEquiv.injective _)) := by
-  funext ⟨x₁, x₂⟩
-  induction x₁ using Projectivization.ind with | h z hz =>
-  induction x₂ using Projectivization.ind with | h w hw =>
-  rw [projectiveBlownUpPlaneCircleAction_mk, Prod.map_apply, map_mk, map_mk]
-  congr 2 <;> funext i <;> fin_cases i <;>
-    simp [blownUpPlaneCircleAction_fst, blownUpPlaneCircleAction_snd]
-
 /-- The circle action on `ℂP² × ℂP¹` is holomorphic, indeed `C^r` over `ℂ` for every `r`. -/
 theorem contMDiff_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :
     ContMDiff (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)) r
-      (projectiveBlownUpPlaneCircleAction t) := by
-  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap]
-  exact (contMDiff_map _ _ r).prodMap (contMDiff_map _ _ r)
+      (projectiveBlownUpPlaneCircleAction t) :=
+  (contMDiff_map _ _ r).prodMap (contMDiff_map _ _ r)
 
 /-- The rotation by `t` of the blown-up plane is holomorphic. -/
 private theorem contMDiff_restrict_projectiveBlownUpPlaneCircleAction (t : ℝ) (r : ℕ∞ω) :

@@ -140,7 +140,7 @@ theorem isCompact_projectiveBlownUpPlane : IsCompact projectiveBlownUpPlane :=
 `ℂP² × ℂP¹`, induced by `TauCeti.blownUpPlaneCircleAction` on homogeneous coordinates
 (`TauCeti.projectiveBlownUpPlaneCircleAction_mk`). It preserves the blown-up plane
 (`TauCeti.mapsTo_projectiveBlownUpPlaneCircleAction`). -/
-noncomputable def projectiveBlownUpPlaneCircleAction (t : ℝ)
+@[expose] noncomputable def projectiveBlownUpPlaneCircleAction (t : ℝ)
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ) :=
   (map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
         (![exp (t * I), 1, exp (-(t * I))] i) (by fin_cases i <;> simp [exp_ne_zero])).toLinearMap
