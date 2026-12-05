@@ -40,6 +40,10 @@ so the second item bounds `r`. Every coordinate outside the `(r + 1) m` exceptio
 *weak* for `w`, and the structure of weak elements places it near a progression of small metric
 entropy.
 
+## Main definitions
+
+* `TauCeti.Probability.symmetricGAPDispersion`: the dispersion `D(Q(w))` of `Q(w) = GAP(w, k)`.
+
 ## Main results
 
 * `TauCeti.Probability.exists_concentrationProb_le_sumElim_and_card_filter_lt`: the greedy
@@ -60,6 +64,11 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 variable {ι : Type*}
+
+/-- The dispersion `D(Q(w)) = #Q(w) / #(Q(w) ∩ B(0, 1))` of the symmetric progression `Q(w)` with
+generators `w` and all dimensions `k`, where `B(0, 1)` is the closed unit disc. -/
+@[expose] noncomputable def symmetricGAPDispersion {r : ℕ} (w : Fin r → ℂ) (k : ℕ) : ℝ :=
+  (#(symmetricGAP w fun _ ↦ k) : ℝ) / #{y ∈ symmetricGAP w (fun _ ↦ k) | ‖y‖ ≤ 1}
 
 /-- For `S ⊆ U`, the weight vector `V|_U w^m` (the coordinates in `U` followed by `m` copies of each
 generator `w_i = V_{j_i}`) has concentration probability at most that of `V|_{U \ S} w^m` followed
@@ -140,25 +149,19 @@ private theorem exists_selection_of_state [Fintype ι] (ν : Measure ℂ)
     {θ : ℝ} (hθ : 0 ≤ θ) (U : Finset ι) {r : ℕ} (j : Fin r → ι) (hj : ∀ i, j i ∉ U)
     (hP : concentrationProb ν μ V ≤
       concentrationProb ν μ (Sum.elim (fun x : U ↦ V x) fun p : Fin m × Fin r ↦ V (j p.2)))
-    (hD : θ ^ r ≤ (#(symmetricGAP (V ∘ j) fun _ ↦ k) : ℝ) /
-      #{y ∈ symmetricGAP (V ∘ j) (fun _ ↦ k) | ‖y‖ ≤ 1}) :
+    (hD : θ ^ r ≤ symmetricGAPDispersion (V ∘ j) k) :
     ∃ (r' : ℕ) (j' : Fin r' → ι) (U' : Finset ι), (∀ i, j' i ∉ U') ∧
       #U' + r' * m = #U + r * m ∧
       concentrationProb ν μ V ≤
         concentrationProb ν μ (Sum.elim (fun x : U' ↦ V x) fun p : Fin m × Fin r' ↦ V (j' p.2)) ∧
-      θ ^ r' ≤ (#(symmetricGAP (V ∘ j') fun _ ↦ k) : ℝ) /
-        #{y ∈ symmetricGAP (V ∘ j') (fun _ ↦ k) | ‖y‖ ≤ 1} ∧
-      #{x ∈ U' | θ * ((#(symmetricGAP (V ∘ j') fun _ ↦ k) : ℝ) /
-          #{y ∈ symmetricGAP (V ∘ j') (fun _ ↦ k) | ‖y‖ ≤ 1}) ≤
-        (#(symmetricGAP (Fin.snoc (V ∘ j') (V x)) fun _ ↦ k) : ℝ) /
-          #{y ∈ symmetricGAP (Fin.snoc (V ∘ j') (V x)) (fun _ ↦ k) | ‖y‖ ≤ 1}} < m := by
+      θ ^ r' ≤ symmetricGAPDispersion (V ∘ j') k ∧
+      #{x ∈ U' | θ * symmetricGAPDispersion (V ∘ j') k ≤
+        symmetricGAPDispersion (Fin.snoc (V ∘ j') (V x)) k} < m := by
   classical
   induction U using Finset.strongInduction generalizing r j with
   | H U ih =>
-  by_cases hstop : #{x ∈ U | θ * ((#(symmetricGAP (V ∘ j) fun _ ↦ k) : ℝ) /
-      #{y ∈ symmetricGAP (V ∘ j) (fun _ ↦ k) | ‖y‖ ≤ 1}) ≤
-    (#(symmetricGAP (Fin.snoc (V ∘ j) (V x)) fun _ ↦ k) : ℝ) /
-      #{y ∈ symmetricGAP (Fin.snoc (V ∘ j) (V x)) (fun _ ↦ k) | ‖y‖ ≤ 1}} < m
+  by_cases hstop : #{x ∈ U | θ * symmetricGAPDispersion (V ∘ j) k ≤
+    symmetricGAPDispersion (Fin.snoc (V ∘ j) (V x)) k} < m
   · exact ⟨r, j, U, hj, rfl, hP, hD, hstop⟩
   -- At least `m` coordinates are strong: set `m` of them aside and keep one as a new generator.
   obtain ⟨S, hS, hSm⟩ := exists_subset_card_eq (not_lt.1 hstop)
@@ -169,9 +172,7 @@ private theorem exists_selection_of_state [Fintype ι] (ν : Measure ℂ)
     | last => simpa using fun _ ↦ hsS
     | cast i => simpa using fun h ↦ absurd h (hj i)
   -- The strong coordinate `V_s` multiplies the dispersion by at least `θ`.
-  have hD' : θ ^ (r + 1) ≤
-      (#(symmetricGAP (V ∘ Fin.snoc (α := fun _ ↦ ι) j s) fun _ ↦ k) : ℝ) /
-        #{y ∈ symmetricGAP (V ∘ Fin.snoc (α := fun _ ↦ ι) j s) (fun _ ↦ k) | ‖y‖ ≤ 1} := by
+  have hD' : θ ^ (r + 1) ≤ symmetricGAPDispersion (V ∘ Fin.snoc (α := fun _ ↦ ι) j s) k := by
     rw [Fin.comp_snoc, pow_succ']
     exact (mul_le_mul_of_nonneg_left hD hθ).trans (mem_filter.1 (hS hsS)).2
   obtain ⟨r', j', U', hj'', hU', hP', hD'', hstrong⟩ :=
@@ -184,8 +185,9 @@ private theorem exists_selection_of_state [Fintype ι] (ν : Measure ℂ)
 Theorem 3.2). Let `ν` be a probability measure on `ℂ`, `μ ≤ 2`, `V` a vector of complex weights
 indexed by a finite type of cardinality `n`, `k` a natural number, `m > 0` and `θ ≥ 0`. Write
 `Q(w)` for the symmetric progression with generators `w` and all dimensions `k`, and
-`D(Q) = #Q / #(Q ∩ B(0, 1))`. Then there are `r` coordinates `j_1, …, j_r` and a set `U` of
-`n - r m` coordinates avoiding them such that, with generators `w = V ∘ j`:
+`D(Q(w)) = #Q(w) / #(Q(w) ∩ B(0, 1))` for its dispersion `symmetricGAPDispersion w k`. Then there
+are `r` coordinates `j_1, …, j_r` and a set `U` of `n - r m` coordinates avoiding them such that,
+with generators `w = V ∘ j`:
 * `P_μ(V) ≤ P_μ(V|_U w_1^m ⋯ w_r^m)`, where `V|_U w_1^m ⋯ w_r^m` is the weight vector of the
   coordinates in `U` followed by `m` copies of each `w_i`;
 * `θ ^ r ≤ D(Q(w))`;
@@ -197,12 +199,9 @@ theorem exists_concentrationProb_le_sumElim_and_card_filter_lt [Fintype ι] (ν 
       #U + r * m = Fintype.card ι ∧
       concentrationProb ν μ V ≤
         concentrationProb ν μ (Sum.elim (fun x : U ↦ V x) fun p : Fin m × Fin r ↦ V (j p.2)) ∧
-      θ ^ r ≤ (#(symmetricGAP (V ∘ j) fun _ ↦ k) : ℝ) /
-        #{y ∈ symmetricGAP (V ∘ j) (fun _ ↦ k) | ‖y‖ ≤ 1} ∧
-      #{x ∈ U | θ * ((#(symmetricGAP (V ∘ j) fun _ ↦ k) : ℝ) /
-          #{y ∈ symmetricGAP (V ∘ j) (fun _ ↦ k) | ‖y‖ ≤ 1}) ≤
-        (#(symmetricGAP (Fin.snoc (V ∘ j) (V x)) fun _ ↦ k) : ℝ) /
-          #{y ∈ symmetricGAP (Fin.snoc (V ∘ j) (V x)) (fun _ ↦ k) | ‖y‖ ≤ 1}} < m := by
+      θ ^ r ≤ symmetricGAPDispersion (V ∘ j) k ∧
+      #{x ∈ U | θ * symmetricGAPDispersion (V ∘ j) k ≤
+        symmetricGAPDispersion (Fin.snoc (V ∘ j) (V x)) k} < m := by
   classical
   -- Start with no generators and all coordinates.
   have hP : concentrationProb ν μ V ≤ concentrationProb ν μ
@@ -220,7 +219,7 @@ theorem exists_concentrationProb_le_sumElim_and_card_filter_lt [Fintype ι] (ν 
   have hk : (fun _ : Fin 0 ↦ k) = 0 := Subsingleton.elim _ _
   obtain ⟨r, j, U, hj, hU, hPU, hD, hstrong⟩ :=
     exists_selection_of_state ν hμ V k hm hθ univ Fin.elim0 (fun i ↦ i.elim0) hP
-      (by simp only [hk, symmetricGAP_zero]; simp [filter_singleton])
+      (by simp only [symmetricGAPDispersion, hk, symmetricGAP_zero]; simp [filter_singleton])
   exact ⟨r, j, U, hj, by simpa using hU, hPU, hD, hstrong⟩
 
 end TauCeti.Probability
