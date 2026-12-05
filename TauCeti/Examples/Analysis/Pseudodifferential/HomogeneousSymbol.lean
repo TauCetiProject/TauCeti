@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
 public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 
 /-!
 # Examples: homogeneous symbols and frequency cutoffs

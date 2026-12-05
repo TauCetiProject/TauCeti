@@ -19,6 +19,9 @@ in a pseudometric position space with an arbitrary velocity type.
 The closed set is the phase space of Deng, Hani and Ma, *Long time derivation of the
 Boltzmann equation from hard sphere dynamics*, (1.1). The strict version is used in
 Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
+
+The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is an involution
+that keeps both hard-core sets.
 -/
 
 public section
@@ -169,3 +172,43 @@ theorem translate_mem_openHardCoreSet_iff (a : Y) (Z : Fin N → Y × V) :
 
 end Normed
 end HardSphere
+
+namespace TauCeti.HardSphere
+
+open _root_.HardSphere
+
+variable {N : ℕ} {Y V : Type*}
+
+/-- The velocity negation `(X, V) ↦ (X, −V)` of a phase point. -/
+def negVelocities [Neg V] (Z : Fin N → Y × V) : Fin N → Y × V :=
+  fun i ↦ ((Z i).1, -(Z i).2)
+
+@[simp]
+theorem negVelocities_apply [Neg V] (Z : Fin N → Y × V) (i : Fin N) :
+    negVelocities Z i = ((Z i).1, -(Z i).2) :=
+  (rfl)
+
+@[simp]
+theorem negVelocities_negVelocities [InvolutiveNeg V] (Z : Fin N → Y × V) :
+    negVelocities (negVelocities Z) = Z := by
+  funext i
+  simp
+
+/-- Negating velocities twice gives back the phase point. -/
+theorem negVelocities_involutive [InvolutiveNeg V] :
+    Function.Involutive (negVelocities (N := N) (Y := Y) (V := V)) :=
+  negVelocities_negVelocities
+
+/-- Negating velocities keeps the closed hard-core set, which depends on positions only. -/
+theorem preimage_negVelocities_hardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
+    negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) := by
+  ext Z
+  simp only [Set.mem_preimage, mem_hardCoreSet_iff, negVelocities_apply]
+
+/-- Negating velocities keeps the open hard-core set, which depends on positions only. -/
+theorem preimage_negVelocities_openHardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
+    negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) := by
+  ext Z
+  simp only [Set.mem_preimage, mem_openHardCoreSet_iff, negVelocities_apply]
+
+end TauCeti.HardSphere

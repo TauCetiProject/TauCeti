@@ -30,6 +30,8 @@ facts behind the Morse–Bott property of the pullback of a Morse function along
   the preimage under `dπ` of the kernel of the Hessian of `f`.
 * `TauCeti.IsRegularPoint.manifoldMorseIndex_comp`: the Morse index of `f ∘ π` at `z` is that of
   `f` at `π z`.
+* `TauCeti.eventually_mem_preimage_of_mfderiv_eq_zero`: for a submersion `π`, the preimage of a
+  piece of the critical set of `f` is a piece of the critical set of `f ∘ π`.
 
 ## References
 
@@ -38,7 +40,7 @@ facts behind the Morse–Bott property of the pullback of a Morse function along
 
 public section
 
-open Function Set
+open Filter Function Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -97,5 +99,17 @@ theorem manifoldMorseIndex_comp [FiniteDimensional ℝ E'] (hπ : IsRegularPoint
     QuadraticForm.sigNeg_comp_of_surjective _ (isRegularPoint_iff.1 hπ)]
 
 end IsRegularPoint
+
+/-- **Pieces of the critical set along a submersion.** If `π` is differentiable with onto
+derivative everywhere and `f` is differentiable, and every critical point of `f` near a point of `S`
+lies in `S`, then every critical point of `f ∘ π` near a point of `π⁻¹ S` lies in `π⁻¹ S`: it lies
+over a critical point of `f` near a point of `S`. -/
+theorem eventually_mem_preimage_of_mfderiv_eq_zero {S : Set B} (hπ : MDifferentiable I' I π)
+    (hreg : ∀ z, IsRegularPoint I' I π z) (hf : MDifferentiable I 𝓘(ℝ) f)
+    (hS : ∀ p ∈ S, ∀ᶠ q in 𝓝 p, mfderiv I 𝓘(ℝ) f q = 0 → q ∈ S) :
+    ∀ p ∈ π ⁻¹' S, ∀ᶠ q in 𝓝 p, mfderiv I' 𝓘(ℝ) (f ∘ π) q = 0 → q ∈ π ⁻¹' S :=
+  fun p hp ↦ ((hπ.continuous.tendsto p).eventually (hS _ hp)).mono fun q hq h0 ↦ hq <|
+    mem_criticalPoints_iff_mfderiv_eq_zero.1 <| ((hreg q).mem_criticalPoints_comp_iff (hπ q)
+      (hf (π q))).1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 h0)
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Sites.Equivalence
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Products of locally injective and locally surjective morphisms
@@ -37,7 +38,11 @@ For coefficients in any universe at least as large as the site, sheafification i
 the locally bijective morphisms
 (`CategoryTheory.GrothendieckTopology.wEqualsLocallyBijective_type_max`); in every universe, it
 inverts the locally bijective morphisms
-(`CategoryTheory.GrothendieckTopology.W_of_isLocallyBijective_type`).
+(`CategoryTheory.GrothendieckTopology.W_of_isLocallyBijective_type`). Consequently a locally
+bijective morphism from a presheaf `P` to a sheaf `F` exhibits `F` as the sheafification of `P`:
+the induced morphism of sheaves is an isomorphism (`CategoryTheory.isIso_homMk_sheafifyLift`). This
+is how a constant sheaf, defined as the sheafification of a constant presheaf, is identified with a
+concrete sheaf of locally constant functions.
 -/
 
 public section
@@ -173,3 +178,26 @@ lemma W_of_isLocallyBijective_type {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q)
   exact L.map_comp f g
 
 end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) {A : Type*} [Category* A]
+  {FA : A → A → Type*} {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory A FA] [HasWeakSheafify J A] [J.WEqualsLocallyBijective A]
+
+/-- **A locally bijective morphism to a sheaf is its sheafification.** If sheafification inverts
+exactly the locally bijective morphisms, then for a locally injective and locally surjective
+morphism `φ : P ⟶ F` from a presheaf to a sheaf, the induced morphism `sheafifyLift J φ` from the
+sheafification of `P` to `F` is an isomorphism of sheaves. -/
+theorem isIso_homMk_sheafifyLift {P : Cᵒᵖ ⥤ A} {F : Sheaf J A} (φ : P ⟶ F.obj)
+    [Presheaf.IsLocallyInjective J φ] [Presheaf.IsLocallySurjective J φ] :
+    IsIso (ObjectProperty.homMk (sheafifyLift J φ F.property) :
+      (presheafToSheaf J A).obj P ⟶ F) :=
+  -- On presheaves, the morphism precomposed with `toSheafify` is the locally bijective `φ`, so it
+  -- is a weak equivalence by two-out-of-three.
+  (J.W_sheafToPresheaf_map_iff_isIso _).1 <|
+    J.W.of_precomp _ _ (J.W_toSheafify _) <| by
+      rw [ObjectProperty.ι_map, ObjectProperty.homMk_hom, toSheafify_sheafifyLift]
+      exact J.W_of_isLocallyBijective φ
+
+end CategoryTheory

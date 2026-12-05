@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Valuation
 
 /-!

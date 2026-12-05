@@ -87,10 +87,10 @@ variable [ContinuousConstSMul G G] [T2Space G] [AddCommMonoid M] [Module A M]
 @[simp]
 theorem integral_compactlySupportedRep (g : G) (f : compactlySupported A G M) :
     μ.integral (compactlySupportedRep A G G M g f) = μ.integral f := by
-  refine LinearMap.congr_fun (eq_integral_of_apply_compactOpenIndicator μ
+  refine LinearMap.congr_fun (μ.eq_integral_of_apply_compactOpenIndicator
     (μ.integral ∘ₗ compactlySupportedRep A G G M g) fun K m ↦ ?_) f
   rw [LinearMap.comp_apply, compactlySupportedRep_apply_compactOpenIndicator,
-    integral_compactOpenIndicator, apply_smul]
+    CompactOpensAddContent.integral_compactOpenIndicator, apply_smul]
 
 end Invariance
 
@@ -285,7 +285,7 @@ theorem convolution_compactOpenIndicator_self (U : OpenSubgroup G) (hU : IsCompa
   by_cases hx : x ∈ U
   · -- For `x ∈ U`, the integrand `y ↦ 1_U(y) 1_U(y⁻¹x)` is `1_U`.
     rw [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hx),
-      ← integral_compactOpenIndicator]
+      ← μ.integral_compactOpenIndicator]
     congr 1
     ext y
     by_cases hy : y ∈ U

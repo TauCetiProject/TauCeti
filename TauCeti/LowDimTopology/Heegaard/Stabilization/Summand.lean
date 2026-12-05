@@ -77,7 +77,7 @@ theorem stabilizeEpsilonClassEquiv_epsilonClass (x : H.Generator) :
 /-- The identification of the hat chain groups by stabilization carries the summand of each
 `ε`-class onto the summand of the corresponding class of the stabilized diagram. -/
 theorem map_stabilizeChainEquiv_epsilonSummand (c : H.EpsilonClass) :
-    (H.epsilonSummand (ZMod 2) c).map (H.stabilizeChainEquiv r₀).toLinearMap =
+    (H.epsilonSummand (ZMod 2) c).map (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap =
       (H.stabilize r₀).epsilonSummand (ZMod 2) (H.stabilizeEpsilonClassEquiv r₀ c) := by
   induction c using EpsilonClass.ind with
   | h z =>

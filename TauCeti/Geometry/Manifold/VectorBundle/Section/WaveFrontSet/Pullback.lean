@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -542,8 +541,8 @@ private theorem restrictCLM_chartPullback_eq {x x' : X} {B : Opens E}
   have hκ₁ : ContDiffOn ℝ ∞ (d₁ ∘ f ∘ c₁.symm) (f.chartPreimage c₁ d₁) :=
     f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x')
       (contMDiffOn_baseSetChart _ (f x'))
-  have hτsurj : ∀ y ∈ τ.source, Surjective (fderiv ℝ τ y) := fun y hy ↦
-    (τ.isInvertible_fderiv_of_contDiffOn hτ.1 hτ.2 (by simp) hy).surjective
+  have hτsurj : ∀ y ∈ τ.source, Surjective (fderiv ℝ τ y) :=
+    surjective_fderiv_scalarDensityChart_symm_trans (f x) (f x') subset_rfl
   -- The coordinate expression `κ₁ = d₁ ∘ f ∘ c₁⁻¹` maps `B` into the source `Ω₁` of `τ`.
   let Ω₁ : Opens E' := ⟨τ.source, τ.open_source⟩
   have hBΩ₁ : MapsTo (d₁ ∘ f ∘ c₁.symm) B Ω₁ := f.mapsTo_symm_trans_source hB hBW hBσ
@@ -590,8 +589,7 @@ private theorem isCompatibleChartFamily_pullbackReading :
   -- change of variables.
   have hσsurj : ∀ z ∈ B,
       Surjective (fderiv ℝ ((scalarDensityChart I x').symm.trans (scalarDensityChart I x)) z) :=
-    fun z hz ↦ (OpenPartialHomeomorph.isInvertible_fderiv_of_contDiffOn _ hσ.1 hσ.2 (by simp)
-      (hB hz)).surjective
+    surjective_fderiv_scalarDensityChart_symm_trans x x' fun _ hz ↦ hB hz
   rw [restrictCLM_chartPullback_eq h hB hBW hBσ (hκ.comp (hσ.1.mono hB) hBσ)
       (f.mapsTo_chartPreimage.comp hBσ)
       (adjoint_fderiv_apply_ne_zero_comp_of_surjective (hκ.differentiableOn (by simp))
@@ -622,7 +620,7 @@ theorem pullback_chartReading_eq_pullback_chartReading (α : X) (β₁ β₂ : Y
   set ρ := (scalarDensityChart J β₁).symm.trans (scalarDensityChart J β₂)
   have hρ := contDiffOn_scalarDensityChart_symm_trans_and_symm (I := J) β₂ β₁
   have hρsurj : ∀ z ∈ (⟨ρ.source, ρ.open_source⟩ : Opens E'), Surjective (fderiv ℝ ρ z) :=
-    fun _ hz ↦ (ρ.isInvertible_fderiv_of_contDiffOn hρ.1 hρ.2 (by simp) hz).surjective
+    surjective_fderiv_scalarDensityChart_symm_trans β₂ β₁ subset_rfl
   have hf₁ (z : E) (hz : z ∈ B) :
       f ((scalarDensityChart I α).symm z) ∈ (scalarDensityChart J β₁).source :=
     (f.mem_chartPreimage.1 (hB₁ hz)).2

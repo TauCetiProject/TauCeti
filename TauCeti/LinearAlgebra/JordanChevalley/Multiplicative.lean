@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.RingTheory.Adjoin.Unit
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import Mathlib.RingTheory.Artinian.Instances
-import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # Multiplicative Jordan–Chevalley decomposition
@@ -143,8 +142,7 @@ theorem isSemisimple_pow_iff {n : ℕ} (hn : (n : K) ≠ 0) (g : GeneralLinearGr
   let R := K[X] ⧸ Ideal.span {minpoly K h}
   have : Module.Finite K R := (AdjoinRoot.powerBasis' <| minpoly.monic <| .of_finite K h).finite
   have : IsArtinianRing R := .of_finite K R
-  have : IsReduced R := (Ideal.isRadical_iff_quotient_reduced _).mp <|
-    span_minpoly_eq_annihilator K h ▸ hgn.annihilator_isRadical
+  have : IsReduced R := AdjoinRoot.isReduced_iff_isRadical.mpr hgn.minpoly_squarefree.isRadical
   obtain ⟨s, hs⟩ : ∃ s : K[X], aeval h s = ↑(g ^ n)⁻¹ := by
     rw [← AlgHom.mem_range, ← Algebra.adjoin_singleton_eq_range_aeval]
     exact Units.inv_mem_adjoin _ (IsIntegral.of_finite K h)
@@ -157,8 +155,8 @@ theorem isSemisimple_pow_iff {n : ℕ} (hn : (n : K) ≠ 0) (g : GeneralLinearGr
   have : Module.Finite R S :=
     (AdjoinRoot.powerBasis' <| monic_X_pow_sub_C _ <| by rintro rfl; simp at hn).finite
   have : Module.Finite K S := .trans R S
-  have : IsReduced S := (Ideal.isRadical_iff_quotient_reduced _).mp <|
-    isRadical_iff_span_singleton.mp <| (separable_X_pow_sub_C_unit u <| by
+  have : IsReduced S := AdjoinRoot.isReduced_iff_isRadical.mpr <|
+    (separable_X_pow_sub_C_unit u <| by
       simpa using hn.isUnit.map (algebraMap K R)).squarefree.isRadical
   have hker : ∀ a ∈ Ideal.span {minpoly K h}, aeval h a = 0 := fun a ha ↦ by
     rwa [Ideal.span, ← minpoly.ker_aeval_eq_span_minpoly, RingHom.mem_ker] at ha

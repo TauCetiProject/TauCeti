@@ -17,7 +17,8 @@ when a Hom cocycle space is computed using an embedding into an injective module
 Equivalently, every functional on `V` vanishing on the inverse image of `S` is the
 pullback of a functional on the quotient `W ⧸ S`. Conversely, over any commutative ring, a
 functional factoring through a quotient `V ⧸ U` annihilates `U`
-(`Submodule.comp_mkQ_mem_dualAnnihilator`).
+(`Submodule.comp_mkQ_mem_dualAnnihilator`). A functional annihilates a submodule exactly when it
+vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
 
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
@@ -42,6 +43,14 @@ theorem comp_mkQ_mem_dualAnnihilator {R V : Type*} [CommRing R] [AddCommGroup V]
     (U : Submodule R V) (ψ : Module.Dual R (V ⧸ U)) : ψ ∘ₗ U.mkQ ∈ U.dualAnnihilator := by
   rw [← U.range_dualMap_mkQ_eq, ← LinearMap.dualMap_apply']
   exact LinearMap.mem_range_self _ ψ
+
+/-- A functional annihilates a submodule exactly when it vanishes on a basis of it. -/
+theorem mem_dualAnnihilator_iff_forall_basis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {W : Submodule R M} (b : Module.Basis ι R W) (φ : Module.Dual R M) :
+    φ ∈ W.dualAnnihilator ↔ ∀ i, φ (b i) = 0 := by
+  rw [mem_dualAnnihilator]
+  refine ⟨fun h i ↦ h _ (b i).property, fun h w hw ↦ ?_⟩
+  exact LinearMap.congr_fun (b.ext (f₁ := φ ∘ₗ W.subtype) (f₂ := 0) h) ⟨w, hw⟩
 
 section IsCompl
 

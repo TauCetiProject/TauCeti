@@ -23,7 +23,8 @@ At any root `ζ` of `Φₙ` in a commutative ring `R`, differentiating
 integral cofactor `ζ * ∏_{d ∈ n.properDivisors} Φ_d(ζ)`
 (`Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`,
 `Polynomial.IsRoot.eval_derivative_cyclotomic_dvd`), without needing any domain, characteristic,
-or different-ideal hypotheses.
+or different-ideal hypotheses. For a prime-power order `p ^ (k + 1)` the cofactor is
+`(ζ ^ p ^ k - 1) * ζ` (`Polynomial.IsRoot.eval_derivative_cyclotomic_prime_pow_mul`).
 
 ## Main results
 
@@ -32,6 +33,8 @@ or different-ideal hypotheses.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`: at a root `ζ` of `Φₙ`,
   `Φₙ′(ζ) * (ζ * ∏ d ∈ n.properDivisors, Φ_d(ζ)) = n`.
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_dvd`: at a root `ζ` of `Φₙ`, `Φₙ′(ζ) ∣ n`.
+* `Polynomial.IsRoot.eval_derivative_cyclotomic_prime_pow_mul`: for a prime `p` and a root `ζ`
+  of `Φ_{p^(k+1)}`, `Φ_{p^(k+1)}′(ζ) * ((ζ ^ p ^ k - 1) * ζ) = p ^ (k + 1)`.
 
 ## Provenance
 
@@ -100,5 +103,17 @@ theorem eval_derivative_cyclotomic_mul_prod (hζ : (cyclotomic n R).IsRoot ζ) :
 theorem eval_derivative_cyclotomic_dvd (hζ : (cyclotomic n R).IsRoot ζ) :
     (cyclotomic n R).derivative.eval ζ ∣ (n : R) :=
   ⟨_, hζ.eval_derivative_cyclotomic_mul_prod.symm⟩
+
+/-- At a root `ζ` of `Φ_{p^(k+1)}` for a prime `p`, the product of `Φ_{p^(k+1)}′(ζ)` with
+`ζ ^ p ^ k - 1` and `ζ` is `p ^ (k + 1)`. This is the prime-power case of
+`Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`. -/
+theorem eval_derivative_cyclotomic_prime_pow_mul {p k : ℕ} [hp : Fact p.Prime]
+    (hζ : (cyclotomic (p ^ (k + 1)) R).IsRoot ζ) :
+    (cyclotomic (p ^ (k + 1)) R).derivative.eval ζ * ((ζ ^ p ^ k - 1) * ζ) =
+      (p : R) ^ (k + 1) := by
+  have h := hζ.eval_derivative_cyclotomic_mul_prod
+  rw [Nat.properDivisors_prime_pow hp.out, ← Nat.divisors_prime_pow hp.out, ← eval_prod,
+    prod_cyclotomic_eq_X_pow_sub_one (pow_pos hp.out.pos k)] at h
+  simpa [mul_comm ζ] using h
 
 end Polynomial.IsRoot

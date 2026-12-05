@@ -44,11 +44,17 @@ partial complexes. The argument has two steps.
 * **Invariants.** When the order of `Γ_B` is a unit of `k`, averaging over `Γ_B` retracts the
   chains onto the invariant chains, naturally in the pair
   (`CategoryTheory.Limits.SingleObj.limRetract`). So `R_IJ` is a retract of the K-presheaf of all
-  chains (`TauCeti.ImplicitAtlas.Core.invariantChainsRetract`), and a retract of a homotopy
+  chains (`TauCeti.ImplicitAtlas.supportPairInvariantChainsRetract`), and a retract of a homotopy
   K-sheaf is a homotopy K-sheaf (`TopCat.KPresheaf.IsHomotopyKSheaf.of_retract`).
 
 The same holds for the invariant chains placed in the cochain degrees `n - •` for any integer `n`
 (`TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`).
+Neither step uses more of the deformation pairs than an action of `Γ_B` on a space `Y` and an
+invariant family of supports `K ↦ Z_K` in it satisfying the hypotheses of Lemma A.6.3, so both are
+proved for the pairs `(Y, Y ∖ Z_K)` along any such family
+(`TauCeti.ImplicitAtlas.supportPairPresheaf`,
+`TauCeti.ImplicitAtlas.isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor`); the
+physical boundary pieces of the deformation spaces of an atlas with boundary are another instance.
 In the flag total of the virtual cochain complex, a flag of length `p` reads the partial complexes
 in cochain degrees `d + m_B - p - •`.
 
@@ -57,11 +63,12 @@ are not treated here.
 
 ## Main results
 
-* `TauCeti.ImplicitAtlas.Core.deformationPairChainsIso`: before taking invariants, the chains of the
-  deformation pairs are the relative chains along the supports `Z_K`.
-* `TauCeti.ImplicitAtlas.Core.invariantChainsRetract`: the invariant chains of the deformation
-  pairs, in particular the partial virtual complex, are a retract of the K-presheaf of relative
-  chains along the supports.
+* `TauCeti.ImplicitAtlas.supportPairChainsIso`: before taking invariants, the chains of the pairs
+  `(Y, Y ∖ Z_K)` along an equivariant family of supports are the relative chains along `Z_K`.
+* `TauCeti.ImplicitAtlas.supportPairInvariantChainsRetract`: their invariant chains are a retract
+  of the K-presheaf of relative chains along the supports.
+* `TauCeti.ImplicitAtlas.isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor`: their
+  invariant chains, in any cochain degrees, are a homotopy K-sheaf.
 * `TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor`:
   the invariant chains of the deformation pairs, in any cochain degrees, are a homotopy K-sheaf.
 * `TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_partialVirtualComplex`: the partial virtual complex
@@ -91,50 +98,36 @@ variable {A : Type u} [DecidableEq A] {Γ : A → Type u} [∀ α, Group (Γ α)
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type u} [TopologicalSpace X]
 
-namespace Core
+/-! ### Invariant chains along an equivariant family of supports -/
 
-variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
+section SupportPairs
 
-/-! ### The supports along the compact sets of the base -/
-
-/-- The support `Z_K ⊆ D_(I,J,B)` as a monotone function of the compact set `K ⊆ X`. -/
-def deformationSupportHom (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) :
-    Compacts (TopCat.of X) →o Set (𝒜.deformationSpace I hJB) :=
-  ⟨fun K ↦ 𝒜.deformationSupport I hJB K, fun _ _ h ↦ deformationSupport_mono h⟩
-
-@[simp]
-theorem deformationSupportHom_apply (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
-    (K : Compacts (TopCat.of X)) :
-    𝒜.deformationSupportHom I hJB K = 𝒜.deformationSupport I hJB K :=
-  (rfl)
-
-/-! ### The partial virtual complexes as retracts of relative chains -/
-
-section Complexes
+variable {B : Finset A} (Y : Type u) [TopologicalSpace Y] [MulAction ((α : B) → Γ α) Y]
+  [ContinuousConstSMul ((α : B) → Γ α) Y] (Z : Compacts (TopCat.of X) →o Set Y)
+  (hZ : ∀ (g : (α : B) → Γ α) (K : Compacts (TopCat.of X)), MapsTo (g • ·) (Z K)ᶜ (Z K)ᶜ)
 
 variable (k : Type u) [CommRing k]
 
-/-- The relative chains of the deformation pairs with coefficients in `o_(E_B)^∨`, before taking
+variable (ρ) in
+/-- The relative chains of the pairs `(Y, Y ∖ Z_K)` with coefficients in `o_(E_B)^∨`, before taking
 invariants, are the relative chains along the supports `Z_K`. -/
-def deformationPairChainsIso (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : ℤ) :
-    𝒜.deformationPairPresheaf I hJB ⋙ TopPair.diagonalChainActionFunctor
+def supportPairChainsIso (n : ℤ) :
+    supportPairPresheaf Y Z hZ ⋙ TopPair.diagonalChainActionFunctor
         (partialVirtualCoefficients ρ k B) ⋙
       (evaluation _ _).obj (SingleObj.star _) ⋙
         (ComplexShape.embeddingUpIntLE n).extendFunctor (ModuleCat.{u} k) ≅
-      localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _))
-        (𝒜.deformationSupportHom I hJB) n :=
+      localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _)) Z n :=
   NatIso.ofComponents
     (fun K ↦ ((ComplexShape.embeddingUpIntLE n).extendFunctor (ModuleCat.{u} k)).mapIso
       (eqToIso (TopPair.singularChainComplexFunctor_obj_obj _ _)))
     fun {K L} h ↦ by
       have key : (TopPair.diagonalChainActionMap (partialVirtualCoefficients ρ k B)
-          ((𝒜.deformationPairPresheaf I hJB).map h)).app (SingleObj.star _) ≫
+          ((supportPairPresheaf Y Z hZ).map h)).app (SingleObj.star _) ≫
             eqToHom (TopPair.singularChainComplexFunctor_obj_obj _ _) =
           eqToHom (TopPair.singularChainComplexFunctor_obj_obj _ _) ≫
-            localChainRestriction _
-              ((𝒜.deformationSupportHom I hJB).monotone (leOfHom h.unop)) := by
-        rw [TopPair.diagonalChainActionMap_app_comp_eqToHom, deformationPairPresheaf_map,
-          deformationPairRestriction_app, localChainRestriction_def]
+            localChainRestriction _ (Z.monotone (leOfHom h.unop)) := by
+        rw [TopPair.diagonalChainActionMap_app_comp_eqToHom, supportPairPresheaf_map_app,
+          localChainRestriction_def]
         -- the coefficients `((L.prod' P).obj _).1` of the diagonal action are `L.obj _`
         rfl
       let ext := (ComplexShape.embeddingUpIntLE n).extendFunctor (ModuleCat.{u} k)
@@ -142,17 +135,16 @@ def deformationPairChainsIso (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n 
 
 variable {k} (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
 
-/-- **The invariant chains of the deformation pairs are a retract of the relative chains along the
-supports.** When the orders of the isotropy groups are units of `k`, averaging over `Γ_B` retracts
-the relative chains `C_(n - •)(D_(I,J,B), D_(I,J,B) ∖ Z_K; o_(E_B)^∨)` onto the invariant chains,
-naturally in the compact set `K`, in the cochain degrees `n - •` for every integer `n`. For
-`n = d + m_B` the invariant chains are the partial virtual complex `R_IJ`. -/
-def invariantChainsRetract (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : ℤ) :
-    Retract (𝒜.deformationPairPresheaf I hJB ⋙ invariantChainsFunctor ρ k B n)
-      (localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _))
-        (𝒜.deformationSupportHom I hJB) n) :=
+variable (ρ) in
+/-- **The invariant chains along the supports are a retract of the relative chains.** When the
+orders of the isotropy groups are units of `k`, averaging over `Γ_B` retracts the relative chains
+`C_(n - •)(Y, Y ∖ Z_K; o_(E_B)^∨)` onto the invariant chains, naturally in the compact set `K`, in
+the cochain degrees `n - •` for every integer `n`. -/
+def supportPairInvariantChainsRetract (n : ℤ) :
+    Retract (supportPairPresheaf Y Z hZ ⋙ invariantChainsFunctor ρ k B n)
+      (localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _)) Z n) :=
   letI := Fintype.ofFinite ((α : B) → Γ α)
-  let Φ := 𝒜.deformationPairPresheaf I hJB ⋙
+  let Φ := supportPairPresheaf Y Z hZ ⋙
     TopPair.diagonalChainActionFunctor (partialVirtualCoefficients ρ k B)
   let ext := (ComplexShape.embeddingUpIntLE n).extendFunctor (ModuleCat.{u} k)
   -- the order of `Γ_B = ∏_(α ∈ B) Γ_α` is a unit, as the orders of the `Γ_α` are
@@ -163,7 +155,39 @@ def invariantChainsRetract (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : 
   -- the source is `(Φ ⋙ lim) ⋙ ext` by the definition of `invariantChainsFunctor`
   ((r.map ((Functor.whiskeringLeft _ _ _).obj Φ)).map
     ((Functor.whiskeringRight _ _ _).obj ext)).trans
-      (Retract.ofIso (𝒜.deformationPairChainsIso k I hJB n))
+      (Retract.ofIso (supportPairChainsIso ρ Y Z hZ k n))
+
+omit [DecidableEq A] in
+include hΓ in
+/-- **The invariant chains along an equivariant family of supports are homotopy K-sheaves.** For
+coefficients in a commutative ring in which the orders of the isotropy groups are units, the
+invariant relative chains `K ↦ C_(n - •)(Y, Y ∖ Z_K; o_(E_B)^∨)^(Γ_B)`, in the cochain degrees
+`n - •` for any integer `n`, form a homotopy K-sheaf as soon as the supports satisfy the hypotheses
+of Pardon's Lemma A.6.3 (`TauCeti.isHomotopyKSheaf_localChainKPresheaf`): they are a retract of the
+relative chains along the supports, which form one by that lemma. -/
+theorem isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor [T2Space X]
+    (hbot : Z ⊥ = ∅)
+    (hsup : ∀ K L, Z (K ⊔ L) ⊆ Z K ∪ Z L) (hinf : ∀ K L, Z K ∩ Z L ⊆ Z (K ⊓ L))
+    (hclosed : ∀ K, IsClosed (Z K))
+    (hnhds : ∀ (K : Compacts (TopCat.of X)) (S : Set Y), IsCompact S → Disjoint S (Z K) →
+      ∃ L ∈ K.compactNhds, Disjoint S (Z L)) (n : ℤ) :
+    TopCat.KPresheaf.IsHomotopyKSheaf
+      (supportPairPresheaf Y Z hZ ⋙ invariantChainsFunctor ρ k B n) :=
+  (isHomotopyKSheaf_localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _))
+      Z _ hbot hsup hinf hclosed hnhds).of_retract
+    (supportPairInvariantChainsRetract ρ Y Z hZ hΓ n)
+
+end SupportPairs
+
+namespace Core
+
+variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
+
+/-! ### The partial virtual complexes are homotopy K-sheaves -/
+
+section Complexes
+
+variable {k : Type u} [CommRing k] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
 
 include hΓ in
 /-- **The invariant chains of the deformation pairs are homotopy K-sheaves.** For an implicit
@@ -176,13 +200,11 @@ theorem isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor [T2
     [LocallyCompactSpace X] (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : ℤ) :
     TopCat.KPresheaf.IsHomotopyKSheaf
       (𝒜.deformationPairPresheaf I hJB ⋙ invariantChainsFunctor ρ k B n) :=
-  (isHomotopyKSheaf_localChainKPresheaf ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _))
-      (𝒜.deformationSupportHom I hJB) _
-      deformationSupport_empty (fun K L ↦ (deformationSupport_union (K : Set X) L).subset)
-      (fun K L ↦ (deformationSupport_inter (K : Set X) L).superset)
-      (fun K ↦ isClosed_deformationSupport K.isCompact.isClosed)
-      fun K _ hS hSK ↦ 𝒜.exists_mem_compactNhds_disjoint_deformationSupport K hS hSK
-    ).of_retract (𝒜.invariantChainsRetract hΓ I hJB n)
+  isHomotopyKSheaf_supportPairPresheaf_comp_invariantChainsFunctor _ _ _ hΓ
+    deformationSupport_empty (fun K L ↦ (deformationSupport_union (K : Set X) L).subset)
+    (fun K L ↦ (deformationSupport_inter (K : Set X) L).superset)
+    (fun K ↦ isClosed_deformationSupport K.isCompact.isClosed)
+    (fun K _ hS hSK ↦ 𝒜.exists_mem_compactNhds_disjoint_deformationSupport K hS hSK) n
 
 include hΓ in
 /-- **The partial virtual complexes are homotopy K-sheaves** (Pardon, Section 4.3). For an implicit
