@@ -726,29 +726,9 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
   set o' := hA'.canonicalDetLineOrientation hA'F hK'
   rw [← Module.Ray.detLineSign_map_detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'),
     hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hK'
-      o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray o'.someVector_ray]
-  by_cases hb : Function.Bijective B ∧ Function.Bijective B'
-  · -- The cokernels vanish, so the normalizing sign is `1`, and the trivializations given by
-    -- bijectivity multiply.
-    obtain ⟨hb, hb'⟩ := hb
-    have hp := Module.Ray.detLineSign_rayOfNeZero (f := (B : E →ₗ[ℝ] F)) hb o.someVector_ne_zero
-    have hp' := Module.Ray.detLineSign_rayOfNeZero (f := (B' : E' →ₗ[ℝ] F')) hb'
-      o'.someVector_ne_zero
-    rw [o.someVector_ray] at hp
-    rw [o'.someVector_ray] at hp'
-    have hbb : Function.Bijective ((B : E →ₗ[ℝ] F).prodMap (B' : E' →ₗ[ℝ] F')) := hb.prodMap hb'
-    have hs : (-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) *
-        finrank ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))) = 1 := by
-      rw [LinearMap.finrank_quotient_range_eq_zero_of_surjective (f := (B : E →ₗ[ℝ] F)) hb.2,
-        zero_mul, pow_zero]
-    rw [Module.Ray.detLineSign_rayOfNeZero hbb, LinearEquiv.map_smul, hs, one_smul,
-      LinearMap.detLineEquivOfBijective_detLineProdMapEquiv_symm_tmul (B : E →ₗ[ℝ] F)
-        (B' : E' →ₗ[ℝ] F') hb hb', sign_mul, hp, hp']
-  · -- If `B` or `B'` is not bijective, neither is `B ⊕ B'`, and both sides are `0`.
-    rw [Module.Ray.detLineSign_of_not_bijective fun h ↦ hb (Prod.map_bijective.1 h)]
-    rcases not_and_or.1 hb with h | h
-    · rw [Module.Ray.detLineSign_of_not_bijective h, zero_mul]
-    · rw [Module.Ray.detLineSign_of_not_bijective h, mul_zero]
+      o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray o'.someVector_ray,
+    Module.Ray.detLineSign_rayOfNeZero_neg_one_pow_smul_detLineProdMapEquiv_symm_tmul
+      o.someVector_ne_zero o'.someVector_ne_zero, o.someVector_ray, o'.someVector_ray]
 
 end DirectSum
 
