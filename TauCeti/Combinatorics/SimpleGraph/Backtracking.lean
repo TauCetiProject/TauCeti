@@ -32,6 +32,8 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
 
 * `SimpleGraph.Walk.isChain_ne_edges_iff`: no two consecutive edges of a walk coincide exactly
   when no dart of the walk is followed by its reverse.
+* `SimpleGraph.Walk.isChain_ne_edges_iff_getVert_ne`: no two consecutive edges of a walk coincide
+  exactly when no vertex of the walk equals the vertex two steps further along.
 * `SimpleGraph.Walk.IsTrail.isChain_ne_symm_darts`: a trail does not backtrack.
 * `SimpleGraph.IsAcyclic.isPath_iff_isChain_darts`: in an acyclic graph a walk is a path exactly
   when it does not backtrack.
@@ -78,6 +80,27 @@ theorem isChain_ne_edges_iff {u v : V} (p : G.Walk u v) :
 theorem IsTrail.isChain_ne_symm_darts {u v : V} {p : G.Walk u v} (hp : p.IsTrail) :
     p.darts.IsChain fun d d' => d' ≠ d.symm :=
   p.isChain_ne_edges_iff.mp hp.edges_nodup.isChain
+
+/-- No two consecutive edges of a walk coincide exactly when no vertex of the walk equals the
+vertex two steps further along. -/
+theorem isChain_ne_edges_iff_getVert_ne {u v : V} (p : G.Walk u v) :
+    p.edges.IsChain (· ≠ ·) ↔ ∀ i, i + 2 ≤ p.length → p.getVert i ≠ p.getVert (i + 2) := by
+  induction p with
+  | nil => simp
+  | cons h p ih =>
+    cases p with
+    | nil => simp
+    | cons h' q =>
+      rw [edges_cons, edges_cons, List.isChain_cons_cons, ← edges_cons h' q, ih]
+      refine ⟨fun ⟨hne, hq⟩ i hi => ?_, fun H => ⟨?_, fun i hi => H (i + 1) ?_⟩⟩
+      · rcases i with _ | i
+        · exact fun he => hne (Sym2.eq_iff.2 (.inr ⟨he.trans q.getVert_zero, rfl⟩))
+        · exact hq i (by simp only [length_cons] at hi ⊢; omega)
+      · have := H 0 (by simp)
+        simp only [getVert_zero, getVert_cons_succ, ne_eq] at this
+        simp [h.ne, this]
+      · simp only [length_cons] at hi ⊢
+        omega
 
 /-- A closed walk is a *non-backtracking cycle* when none of its darts is followed by its reverse,
 including across the closing step: no dart of `p.darts ++ p.darts.take 1` is followed by its
