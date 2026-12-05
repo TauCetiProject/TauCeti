@@ -73,7 +73,7 @@ theorem lie_ncoeff_field_eq_zero_of_mem_center {v : V} (hv : v ∈ A.center)
     (fun j _ ↦ (A.mem_center v).mp hv a j (Int.natCast_nonneg j))
 
 /-- The negative-one product of two central states is central. -/
-theorem ncoeff_neg_one_mem_center {u v : V} (hu : u ∈ A.center)
+theorem ncoeff_neg_one_field_apply_mem_center {u v : V} (hu : u ∈ A.center)
     (hv : v ∈ A.center) : ((A.field u)[[-1]]) v ∈ A.center := by
   rw [mem_center]
   intro a n hn
@@ -83,14 +83,14 @@ theorem ncoeff_neg_one_mem_center {u v : V} (hu : u ∈ A.center)
   exact h
 
 /-- The negative-one product is commutative on the center. -/
-theorem ncoeff_neg_one_comm {u v : V} (hu : u ∈ A.center) :
+theorem ncoeff_neg_one_field_apply_comm {u v : V} (hu : u ∈ A.center) :
     ((A.field u)[[-1]]) v = ((A.field v)[[-1]]) u := by
   have h := A.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum u v (-1) 1
     (fun k hk ↦ (A.mem_center u).mp hu v k (by omega))
   simpa using h
 
 /-- The negative-one product is associative when its rightmost state is central. -/
-theorem ncoeff_neg_one_assoc (u v : V) {w : V} (hw : w ∈ A.center) :
+theorem ncoeff_neg_one_field_apply_assoc (u v : V) {w : V} (hw : w ∈ A.center) :
     ((A.field (((A.field u)[[-1]]) v))[[-1]]) w =
       ((A.field u)[[-1]]) (((A.field v)[[-1]]) w) := by
   have h := A.ncoeff_field_ncoeff_apply_apply_eq_sum u v w (-1) (-1) (K := 1)
@@ -100,7 +100,7 @@ theorem ncoeff_neg_one_assoc (u v : V) {w : V} (hw : w ∈ A.center) :
 
 /-- Multiplication on the existing center subtype is the negative-one product. -/
 instance : Mul A.center where
-  mul u v := ⟨((A.field u)[[-1]]) v, A.ncoeff_neg_one_mem_center u.property v.property⟩
+  mul u v := ⟨((A.field u)[[-1]]) v, A.ncoeff_neg_one_field_apply_mem_center u.property v.property⟩
 
 /-- The multiplicative unit is the vacuum. -/
 instance : One A.center where
@@ -123,10 +123,10 @@ instance : CommRing A.center where
   __ := (inferInstance : AddCommGroup A.center)
   __ := (inferInstance : Mul A.center)
   __ := (inferInstance : One A.center)
-  mul_assoc u v w := Subtype.ext (A.ncoeff_neg_one_assoc u v w.property)
+  mul_assoc u v w := Subtype.ext (A.ncoeff_neg_one_field_apply_assoc u v w.property)
   one_mul v := Subtype.ext (by simp)
   mul_one v := Subtype.ext (by simp)
-  mul_comm u v := Subtype.ext (A.ncoeff_neg_one_comm u.property)
+  mul_comm u v := Subtype.ext (A.ncoeff_neg_one_field_apply_comm u.property)
   left_distrib u v w := Subtype.ext (by simp)
   right_distrib u v w := Subtype.ext (by simp)
   zero_mul v := Subtype.ext (by simp)
