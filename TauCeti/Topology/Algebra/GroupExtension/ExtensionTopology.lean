@@ -62,7 +62,7 @@ and when `α` is continuous the two topologies agree
   continuous open surjection.
 * `TauCeti.FactorSet.eventually_continuousAt_canonicalSection_locContTopology`: for a locally
   continuous `α` the canonical section is continuous at every point of a neighbourhood of `1`.
-* `TauCeti.FactorSet.eq_locContTopology_iff`: **uniqueness** — a group topology on the twisted
+* `TauCeti.FactorSet.eq_locContTopology_iff`: **uniqueness**: a group topology on the twisted
   product is this one exactly when the copy of `M` is embedded, the projection is continuous and
   the canonical section is continuous at `1`.
 * `TauCeti.FactorSet.locContTopology_eq_instTopologicalSpace`: for a continuous factor set it is
