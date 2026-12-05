@@ -17,22 +17,32 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 Let `q` be locally integrable on `[0, ∞)` and vanish almost everywhere on `(T, ∞)` for some
 `T ≥ 0`. Then the Weyl function is `m = -E~(T, ·) / E(T, ·)` on the upper half-plane
-(`TauCeti.diracWeylFunction_eq_of_ae_eq_zero`), and the Dirichlet Weyl function is
-`-1 / m = E(T, ·) / E~(T, ·)`. On the closed upper half-plane, `E(T, z)` and `E~(T, z)` are
-`e^{-iTz}` times factors of modulus between `e^{-‖q‖₁}` and `e^{‖q‖₁}`
-(`TauCeti.norm_diracHermiteBiehler_div_exp_bounds`), so both quotients are bounded, holomorphic
-near the closed half-plane and continuous up to the real axis, where
-`Im(-E~/E) = 1 / |E|²` and `Im(E/E~) = 1 / |E~|²` (`TauCeti.im_neg_div_diracHermiteBiehler_ofReal`,
-`TauCeti.im_div_diracHermiteBiehlerDirichlet_ofReal`). The Poisson representation with continuous
-boundary values then gives `β = 0`, `μ_q = dx / |E(T, x)|²` and `μ~_q = dx / |E~(T, x)|²`.
+(`TauCeti.diracWeylFunction_eq_of_ae_eq_zero`). On the closed upper half-plane `E(T, ·)` does not
+vanish and `‖E~(T, ·) / E(T, ·)‖ ≤ e^{2‖q‖₁}`
+(`TauCeti.norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le`), so the quotient is
+bounded, holomorphic near the closed half-plane and continuous up to the real axis, where
+`Im(-E~/E) = 1 / |E|²` (`TauCeti.im_neg_div_diracHermiteBiehler_ofReal`). The Poisson
+representation with continuous boundary values then gives `β = 0` and `μ_q = dx / |E(T, x)|²`.
+The Dirichlet statements `μ~_q = dx / |E~(T, x)|²` follow for the potential `-q`, whose Weyl
+function is `-1 / m` and whose Hermite–Biehler function is `i E~`.
 
 ## Main results
 
+* `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehler`,
+  `TauCeti.isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehlerDirichlet`: for every `t`
+  the measures `dx / |E(t, x)|²` and `dx / |E~(t, x)|²` are Poisson-finite.
 * `TauCeti.diracSpectralMeasure_eq_withDensity_of_ae_eq_zero`: `μ_q = dx / |E(T, x)|²`.
 * `TauCeti.diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero`: `μ~_q = dx / |E~(T, x)|²`.
 * `TauCeti.im_diracWeylFunction_eq_of_ae_eq_zero`,
   `TauCeti.im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero`: `Im m = P[μ_q]` and
   `Im(-1 / m) = P[μ~_q]` on the upper half-plane, so `β = 0`.
+
+## References
+
+* A. Poltoratski, *Pointwise convergence of the non-linear Fourier transform*, Ann. of Math. (2)
+  199 (2024), 741–793, §2.
+* L. Mauth, *On pointwise convergence of the non-linear Fourier transform*, arXiv:2210.12286
+  (2022).
 -/
 
 public section
@@ -44,46 +54,34 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {t : ℝ}
 
-/-- If `a / e` is at least `e^{-c}` and `b / e` at most `e^c` in norm, then `a ≠ 0` and
-`‖b / a‖ ≤ e^{2c}`. -/
-private theorem ne_zero_and_norm_div_le {a b e : ℂ} {c : ℝ} (ha : Real.exp (-c) ≤ ‖a / e‖)
-    (hb : ‖b / e‖ ≤ Real.exp c) : a ≠ 0 ∧ ‖b / a‖ ≤ Real.exp (2 * c) := by
-  have hpos : 0 < ‖a / e‖ := (Real.exp_pos _).trans_le ha
-  have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hpos
-  have he0 : e ≠ 0 := fun h ↦ by simp [h] at hpos
-  refine ⟨ha0, ?_⟩
-  have hq : b / a = (b / e) / (a / e) := by field_simp
-  rw [hq, norm_div, div_le_iff₀ hpos]
-  calc ‖b / e‖ ≤ Real.exp c := hb
-    _ = Real.exp (2 * c) * Real.exp (-c) := by rw [← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (2 * c) * ‖a / e‖ := by gcongr
+/-- If `f` is continuous and `‖f x‖ ≥ e^{-c}` on the real axis, then `dx / |f(x)|²` is
+Poisson-finite. -/
+private theorem isPoissonFinite_withDensity_inv_norm_sq_of_le {f : ℂ → ℂ} (hf : Continuous f)
+    {c : ℝ} (h : ∀ x : ℝ, Real.exp (-c) ≤ ‖f x‖) :
+    IsPoissonFinite (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖f x‖ ^ 2)⁻¹) := by
+  refine isPoissonFinite_withDensity_ofReal <| Integrable.of_bound
+    ((hf.comp continuous_ofReal).norm.pow 2).measurable.inv.aestronglyMeasurable
+    (Real.exp (2 * c)) (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc (‖f x‖ ^ 2)⁻¹ ≤ (Real.exp (-c) ^ 2)⁻¹ := by gcongr; exact h x
+    _ = Real.exp (2 * c) := by rw [← Real.exp_natCast_mul, ← Real.exp_neg]; ring_nf
 
-/-- On the closed upper half-plane, `E(t, z) ≠ 0` and `|E~(t, z) / E(t, z)| ≤ e^{2‖q‖₁}`. -/
-private theorem diracHermiteBiehler_ne_zero_and_norm_div_le (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 ≤ t) {z : ℂ} (hz : 0 ≤ z.im) :
-    diracHermiteBiehler q t z ≠ 0 ∧
-      ‖diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z‖ ≤
-        Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) :=
-  ne_zero_and_norm_div_le (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).1
-    (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).2
+/-- The measure `dx / |E(t, x)|²` is Poisson-finite. -/
+theorem isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehler
+    (hq : IntegrableOn q (uIcc 0 t)) :
+    IsPoissonFinite
+      (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹) :=
+  isPoissonFinite_withDensity_inv_norm_sq_of_le (differentiable_diracHermiteBiehler hq).continuous
+    (exp_neg_le_norm_diracHermiteBiehler_ofReal hq)
 
-/-- On the closed upper half-plane, `E~(t, z) ≠ 0` and `|E(t, z) / E~(t, z)| ≤ e^{2‖q‖₁}`. -/
-private theorem diracHermiteBiehlerDirichlet_ne_zero_and_norm_div_le
-    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) {z : ℂ} (hz : 0 ≤ z.im) :
-    diracHermiteBiehlerDirichlet q t z ≠ 0 ∧
-      ‖diracHermiteBiehler q t z / diracHermiteBiehlerDirichlet q t z‖ ≤
-        Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) :=
-  ne_zero_and_norm_div_le (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).1
-    (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).2
-
-/-- A quotient of entire functions whose denominator does not vanish on the closed upper
-half-plane is holomorphic on the open half-plane and continuous on the closed one. -/
-private theorem differentiableOn_and_continuousOn_div {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
-    (hg : Differentiable ℂ g) (hne : ∀ z : ℂ, 0 ≤ z.im → g z ≠ 0) :
-    DifferentiableOn ℂ (fun z ↦ f z / g z) upperHalfPlaneSet ∧
-      ContinuousOn (fun z ↦ f z / g z) {z : ℂ | 0 ≤ z.im} :=
-  ⟨fun z hz ↦ ((hf z).div (hg z) (hne z (le_of_lt hz))).differentiableWithinAt,
-    fun z hz ↦ ((hf z).div (hg z) (hne z hz)).continuousAt.continuousWithinAt⟩
+/-- The measure `dx / |E~(t, x)|²` is Poisson-finite. -/
+theorem isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehlerDirichlet
+    (hq : IntegrableOn q (uIcc 0 t)) :
+    IsPoissonFinite (volume.withDensity fun x : ℝ ↦
+      ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹) :=
+  isPoissonFinite_withDensity_inv_norm_sq_of_le
+    (differentiable_diracHermiteBiehlerDirichlet hq).continuous
+    (exp_neg_le_norm_diracHermiteBiehlerDirichlet_ofReal hq)
 
 /-- **The Neumann spectral measure of a compactly supported potential.** If `q` is locally
 integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then
@@ -94,23 +92,34 @@ theorem im_diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn q (Ici 0
       (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹) z := by
   have hqT := hq.integrableOn_Icc_of_Ici T
   have hqT' : IntegrableOn q (uIcc 0 T) := uIcc_of_le hT ▸ hqT
-  obtain ⟨hd, hc⟩ := differentiableOn_and_continuousOn_div
-    (differentiable_diracHermiteBiehlerDirichlet hqT').fun_neg
-    (differentiable_diracHermiteBiehler hqT')
-    fun w hw ↦ (diracHermiteBiehler_ne_zero_and_norm_div_le hqT hT hw).1
-  have hS (w : ℂ) (hw : 0 ≤ w.im) :
-      ‖-diracHermiteBiehlerDirichlet q T w / diracHermiteBiehler q T w‖ ≤
-        Real.exp (2 * ∫ s in (0 : ℝ)..T, ‖q s‖) := by
-    rw [neg_div, norm_neg]
-    exact (diracHermiteBiehler_ne_zero_and_norm_div_le hqT hT hw).2
+  have hd (w : ℂ) (hw : 0 ≤ w.im) : DifferentiableAt ℂ
+      (fun w ↦ -diracHermiteBiehlerDirichlet q T w / diracHermiteBiehler q T w) w :=
+    ((differentiable_diracHermiteBiehlerDirichlet hqT').fun_neg w).div
+      (differentiable_diracHermiteBiehler hqT' w) (diracHermiteBiehler_ne_zero hqT hT hw)
   have him (x : ℝ) :
       (-diracHermiteBiehlerDirichlet q T x / diracHermiteBiehler q T x).im =
         (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ :=
     im_neg_div_diracHermiteBiehler_ofReal hqT hT x
   rw [diracWeylFunction_eq_of_ae_eq_zero hq hT h hz,
-    im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn hd hc hS
+    im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn
+      (fun w hw ↦ (hd w (le_of_lt hw)).differentiableWithinAt)
+      (fun w hw ↦ (hd w hw).continuousAt.continuousWithinAt)
+      (fun w hw ↦ by
+        rw [neg_div, norm_neg]
+        exact norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le hqT hT hw)
       (fun x ↦ (him x).symm ▸ by positivity) hz]
   simp_rw [him]
+
+/-- If `q` vanishes almost everywhere on `(T, ∞)`, so does `-q`. -/
+private theorem ae_neg_eq_zero_of_ae_eq_zero {T : ℝ} (h : ∀ᵐ u, u ∈ Ioi T → q u = 0) :
+    ∀ᵐ u, u ∈ Ioi T → (-q) u = 0 :=
+  h.mono fun u hu hu' ↦ by simp [hu hu']
+
+/-- On the real axis, `‖E_{-q}(t, x)‖ = ‖E~_q(t, x)‖`. -/
+private theorem norm_diracHermiteBiehler_neg_potential (hq : LocallyIntegrableOn q (Ici 0))
+    (ht : 0 ≤ t) (x : ℝ) :
+    ‖diracHermiteBiehler (-q) t x‖ = ‖diracHermiteBiehlerDirichlet q t x‖ := by
+  rw [diracHermiteBiehler_neg_potential hq ht, norm_mul, norm_I, one_mul]
 
 /-- **The Dirichlet spectral measure of a compactly supported potential.** If `q` is locally
 integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then
@@ -120,60 +129,9 @@ theorem im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero (hq : LocallyIntegrableOn 
     (-(diracWeylFunction q z)⁻¹).im = upperHalfPlanePoissonIntegral
       (volume.withDensity fun x : ℝ ↦
         ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹) z := by
-  have hqT := hq.integrableOn_Icc_of_Ici T
-  have hqT' : IntegrableOn q (uIcc 0 T) := uIcc_of_le hT ▸ hqT
-  obtain ⟨hd, hc⟩ := differentiableOn_and_continuousOn_div
-    (differentiable_diracHermiteBiehler hqT') (differentiable_diracHermiteBiehlerDirichlet hqT')
-    fun w hw ↦ (diracHermiteBiehlerDirichlet_ne_zero_and_norm_div_le hqT hT hw).1
-  have him (x : ℝ) :
-      (diracHermiteBiehler q T x / diracHermiteBiehlerDirichlet q T x).im =
-        (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ :=
-    im_div_diracHermiteBiehlerDirichlet_ofReal hqT hT x
-  have hm : -(diracWeylFunction q z)⁻¹ =
-      diracHermiteBiehler q T z / diracHermiteBiehlerDirichlet q T z := by
-    rw [diracWeylFunction_eq_of_ae_eq_zero hq hT h hz, neg_div, inv_neg, neg_neg, inv_div]
-  rw [hm, im_eq_upperHalfPlanePoissonIntegral_withDensity_of_continuousOn hd hc
-      (fun w hw ↦ (diracHermiteBiehlerDirichlet_ne_zero_and_norm_div_le hqT hT hw).2)
-      (fun x ↦ (him x).symm ▸ by positivity) hz]
-  simp_rw [him]
-
-/-- The measure `dx / |E(T, x)|²` is Poisson-finite. -/
-private theorem isPoissonFinite_withDensity_inv_norm_sq (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 ≤ t) :
-    IsPoissonFinite
-      (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹) := by
-  have hqt : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
-  obtain ⟨-, hc⟩ := differentiableOn_and_continuousOn_div
-    (differentiable_diracHermiteBiehlerDirichlet hqt).fun_neg
-    (differentiable_diracHermiteBiehler hqt)
-    fun w hw ↦ (diracHermiteBiehler_ne_zero_and_norm_div_le hq ht hw).1
-  have him (x : ℝ) :
-      (-diracHermiteBiehlerDirichlet q t x / diracHermiteBiehler q t x).im =
-        (‖diracHermiteBiehler q t x‖ ^ 2)⁻¹ :=
-    im_neg_div_diracHermiteBiehler_ofReal hq ht x
-  have h := isPoissonFinite_withDensity_im_of_continuousOn hc (fun w hw ↦ by
-      rw [neg_div, norm_neg]
-      exact (diracHermiteBiehler_ne_zero_and_norm_div_le hq ht hw).2)
-    (fun x ↦ (him x).symm ▸ by positivity)
-  simpa only [him] using h
-
-/-- The measure `dx / |E~(T, x)|²` is Poisson-finite. -/
-private theorem isPoissonFinite_withDensity_inv_norm_sq_dirichlet (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 ≤ t) :
-    IsPoissonFinite (volume.withDensity fun x : ℝ ↦
-      ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹) := by
-  have hqt : IntegrableOn q (uIcc 0 t) := uIcc_of_le ht ▸ hq
-  obtain ⟨-, hc⟩ := differentiableOn_and_continuousOn_div
-    (differentiable_diracHermiteBiehler hqt) (differentiable_diracHermiteBiehlerDirichlet hqt)
-    fun w hw ↦ (diracHermiteBiehlerDirichlet_ne_zero_and_norm_div_le hq ht hw).1
-  have him (x : ℝ) :
-      (diracHermiteBiehler q t x / diracHermiteBiehlerDirichlet q t x).im =
-        (‖diracHermiteBiehlerDirichlet q t x‖ ^ 2)⁻¹ :=
-    im_div_diracHermiteBiehlerDirichlet_ofReal hq ht x
-  have h := isPoissonFinite_withDensity_im_of_continuousOn hc
-    (fun w hw ↦ (diracHermiteBiehlerDirichlet_ne_zero_and_norm_div_le hq ht hw).2)
-    (fun x ↦ (him x).symm ▸ by positivity)
-  simpa only [him] using h
+  rw [← diracWeylFunction_neg_potential hq hz,
+    im_diracWeylFunction_eq_of_ae_eq_zero hq.neg hT (ae_neg_eq_zero_of_ae_eq_zero h) hz]
+  simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
 
 /-- **`μ_q = dx / |E(T, x)|²` for a compactly supported potential.** If `q` is locally integrable
 on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then the Neumann
@@ -183,8 +141,9 @@ theorem diracSpectralMeasure_eq_withDensity_of_ae_eq_zero (hq : LocallyIntegrabl
     diracSpectralMeasure q =
       volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ :=
   (eq_diracSpectralMeasure_of_im_eq hq
-    (isPoissonFinite_withDensity_inv_norm_sq (hq.integrableOn_Icc_of_Ici T) hT) (β := 0)
-    fun z hz ↦ by rw [zero_mul, zero_add, im_diracWeylFunction_eq_of_ae_eq_zero hq hT h hz]).symm
+    (isPoissonFinite_withDensity_inv_norm_sq_diracHermiteBiehler
+      (uIcc_of_le hT ▸ hq.integrableOn_Icc_of_Ici T)) (β := 0) fun z hz ↦ by
+      rw [zero_mul, zero_add, im_diracWeylFunction_eq_of_ae_eq_zero hq hT h hz]).symm
 
 /-- **`μ~_q = dx / |E~(T, x)|²` for a compactly supported potential.** If `q` is locally
 integrable on `[0, ∞)` and vanishes almost everywhere on `(T, ∞)` for some `T ≥ 0`, then the
@@ -193,10 +152,9 @@ theorem diracDirichletSpectralMeasure_eq_withDensity_of_ae_eq_zero
     (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T) (h : ∀ᵐ u, u ∈ Ioi T → q u = 0) :
     diracDirichletSpectralMeasure q =
       volume.withDensity fun x : ℝ ↦
-        ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ :=
-  (eq_diracDirichletSpectralMeasure_of_im_eq hq
-    (isPoissonFinite_withDensity_inv_norm_sq_dirichlet (hq.integrableOn_Icc_of_Ici T) hT)
-    (β := 0) fun z hz ↦ by
-      rw [zero_mul, zero_add, im_neg_inv_diracWeylFunction_eq_of_ae_eq_zero hq hT h hz]).symm
+        ENNReal.ofReal (‖diracHermiteBiehlerDirichlet q T x‖ ^ 2)⁻¹ := by
+  rw [← diracSpectralMeasure_neg_potential hq,
+    diracSpectralMeasure_eq_withDensity_of_ae_eq_zero hq.neg hT (ae_neg_eq_zero_of_ae_eq_zero h)]
+  simp_rw [norm_diracHermiteBiehler_neg_potential hq hT]
 
 end TauCeti

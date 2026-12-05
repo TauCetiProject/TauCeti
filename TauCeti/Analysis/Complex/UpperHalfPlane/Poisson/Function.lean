@@ -139,6 +139,14 @@ theorem isPoissonFinite_withDensity_enorm {E : Type*} [NormedAddCommGroup E] [No
   rw [norm_smul, Real.norm_of_nonneg (by positivity), NNReal.smul_def, smul_eq_mul, coe_nnNorm,
     mul_comm]
 
+/-- For a real `f` integrable for the Poisson measure, the measure `f⁺(x) dx` is
+Poisson-finite. -/
+theorem isPoissonFinite_withDensity_ofReal {f : ℝ → ℝ}
+    (hf : Integrable f upperHalfPlanePoissonMeasure) :
+    IsPoissonFinite (volume.withDensity fun x ↦ ENNReal.ofReal (f x)) :=
+  (isPoissonFinite_withDensity_enorm hf).mono
+    (withDensity_mono (.of_forall fun x ↦ Real.ofReal_le_eNorm (f x)))
+
 /-- **`P[h]` is dominated by the Poisson integral of `|h| dx`.** On the open upper half-plane,
 `‖P[h](z)‖ₑ ≤ ∫ P(z, x) |h(x)| dx`. -/
 theorem enorm_upperHalfPlanePoissonIntegralFun_le (h : ℝ → ℂ) {z : ℂ} (hz : 0 < z.im) :

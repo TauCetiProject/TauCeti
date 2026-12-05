@@ -13,7 +13,8 @@ The two finite Dirac Hermite–Biehler functions, divided by the free
 exponential, have modulus between the exponentials of minus and plus the
 integrated norm of the potential throughout the closed upper half-plane.
 These estimates give the denominator comparison with the free Dirac
-de Branges space.
+de Branges space, and bound the quotients `E~ / E` and `E / E~` by
+`exp (2 ∫₀ᵗ |q|)` there.
 
 ## References
 
@@ -79,5 +80,31 @@ theorem norm_diracHermiteBiehlerDirichlet_div_exp_bounds
     (uIcc_of_le ht ▸ hq), mul_right_comm, mul_div_cancel_right₀ _ (exp_ne_zero _),
     norm_mul, norm_neg, norm_I, one_mul, sub_eq_add_neg]
   exact norm_diracScatteringA_add_signedB_bounds hq ht hz _ (norm_neg _)
+
+/-- If `‖a / e‖ ≥ e^{-c}` and `‖b / e‖ ≤ e^c`, then `‖b / a‖ ≤ e^{2c}`. -/
+private theorem norm_div_le_exp_two_mul {a b e : ℂ} {c : ℝ} (ha : Real.exp (-c) ≤ ‖a / e‖)
+    (hb : ‖b / e‖ ≤ Real.exp c) : ‖b / a‖ ≤ Real.exp (2 * c) := by
+  have hpos : 0 < ‖a / e‖ := (Real.exp_pos _).trans_le ha
+  have he : e ≠ 0 := fun h ↦ by simp [h] at hpos
+  rw [← div_div_div_cancel_right₀ he, norm_div, div_le_iff₀ hpos]
+  calc ‖b / e‖ ≤ Real.exp c := hb
+    _ = Real.exp (2 * c) * Real.exp (-c) := by rw [← Real.exp_add]; ring_nf
+    _ ≤ Real.exp (2 * c) * ‖a / e‖ := by gcongr
+
+/-- On the closed upper half-plane, `‖E~(t, z) / E(t, z)‖ ≤ exp (2 ∫₀ᵗ |q|)`. -/
+theorem norm_diracHermiteBiehlerDirichlet_div_diracHermiteBiehler_le
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehlerDirichlet q t z / diracHermiteBiehler q t z‖ ≤
+      Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) :=
+  norm_div_le_exp_two_mul (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).1
+    (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).2
+
+/-- On the closed upper half-plane, `‖E(t, z) / E~(t, z)‖ ≤ exp (2 ∫₀ᵗ |q|)`. -/
+theorem norm_diracHermiteBiehler_div_diracHermiteBiehlerDirichlet_le
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖diracHermiteBiehler q t z / diracHermiteBiehlerDirichlet q t z‖ ≤
+      Real.exp (2 * ∫ s in (0 : ℝ)..t, ‖q s‖) :=
+  norm_div_le_exp_two_mul (norm_diracHermiteBiehlerDirichlet_div_exp_bounds hq ht hz).1
+    (norm_diracHermiteBiehler_div_exp_bounds hq ht hz).2
 
 end TauCeti
