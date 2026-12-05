@@ -208,6 +208,82 @@ private theorem range_fderiv_comp_le_span_tangentConeAt_unstableSet_perturb
   rintro _ ⟨w, rfl⟩
   exact ⟨A.symm (w : E), by simp, by simp⟩
 
+/-- **The universal map is transverse in the starting point.** For `ν`-almost every parameter
+`s`, the map `v ↦ φ^{f_s}_T (e.symm v)` on the unstable subspace of `p`, read through a chart `e`,
+is transverse to the stable set of `q` for `f` at every `v` sent from `C` into `O` and into that
+stable set: this is parametric transversality for `G (v, s) = φ^{f_s}_T (e.symm v)`, which is
+transverse there because of the spanning condition. -/
+private theorem ae_range_fderiv_comp_inl_sup_span_tangentConeAt_stableSet_eq_top {m : ℕ}
+    (hfs : ContDiff ℝ (m + 2) f) (hf : LipschitzWith K (∇ f))
+    (hc : ∀ i, HasCompactSupport (h i)) (hhs : ∀ i, ContDiff ℝ (m + 2) (h i)) {p q : E}
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hm : morseIndex f p ≤ morseIndex f q + m) {C O : Set E}
+    (hhO : ∀ i, Disjoint (tsupport (h i)) O) {T δ : ℝ}
+    (hspan : ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ x ∈ C,
+      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T)
+            (x, s)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
+            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f h s)
+          (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T (x, s)).1) = ⊤)
+    {e : OpenPartialHomeomorph E E} (hes : ∀ z ∈ e.target, ContDiffAt ℝ (m + 1 : ℕ) e.symm z) :
+    ∀ᵐ s ∂ν, ∀ v : hp.contDiffAt.unstableLinearSubspace,
+      ((v : E) ∈ e.target ∧ e.symm (v : E) ∈ C ∧ ‖s‖ < δ ∧
+        (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T (e.symm (v : E), s)).1 ∈
+          O) →
+      (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T (e.symm (v : E), s)).1 ∈
+        Flow.stableSet (negativeGradientFlow f hf) q →
+      LinearMap.range ((fderiv ℝ (fun z : hp.contDiffAt.unstableLinearSubspace ×
+          EuclideanSpace ℝ ι ↦ (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T
+            (e.symm (z.1 : E), z.2)).1) (v, s)).comp
+          (ContinuousLinearMap.inl ℝ _ (EuclideanSpace ℝ ι)) :
+          hp.contDiffAt.unstableLinearSubspace →ₗ[ℝ] E) ⊔
+        Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q)
+          (perturbedFlow f h hf (fun i ↦ (hhs i).of_le le_add_self) hc T
+            (e.symm (v : E), s)).1) = ⊤ := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hh : ∀ i, ContDiff ℝ 2 (h i) := fun i ↦ (hhs i).of_le le_add_self
+  have hm0 : ((m + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (by omega : m + 1 ≠ 0)
+  set Lu := hp.contDiffAt.unstableLinearSubspace
+  set Ls := hq.contDiffAt.stableLinearSubspace
+  set Φ := perturbedFlow f h hf hh hc
+  set S := Flow.stableSet (negativeGradientFlow f hf) q
+  set G : Lu × EuclideanSpace ℝ ι → E := fun z ↦ (Φ T (e.symm (z.1 : E), z.2)).1
+  set U : Set (Lu × EuclideanSpace ℝ ι) :=
+    {z | (z.1 : E) ∈ e.target ∧ e.symm (z.1 : E) ∈ C ∧ ‖z.2‖ < δ ∧ G z ∈ O}
+  have hΦ : ContDiff ℝ (m + 1 : ℕ) (Function.uncurry Φ) := by
+    exact_mod_cast contDiff_perturbedFlow_of_contDiff m hfs hf hh hc hhs
+  have hΦT : ContDiff ℝ (m + 1 : ℕ) (Φ T) :=
+    hΦ.comp (contDiff_const.prodMk contDiff_id)
+  have hGcont : ∀ z ∈ U, G z ∈ S → ContDiffAt ℝ (m + 1 : ℕ) G z := fun z hz _ ↦
+    contDiffAt_fst.comp z (hΦT.contDiffAt.comp z (((hes _ hz.1).comp z
+      (Lu.subtypeL.contDiff.contDiffAt.comp z contDiffAt_fst)).prodMk contDiffAt_snd))
+  -- The stable set of `q` is flattened by `C^(m+1)` charts.
+  have hchart : ∀ z ∈ U, G z ∈ S → ∃ e' : OpenPartialHomeomorph E E, G z ∈ e'.source ∧
+      (∀ y ∈ e'.source, y ∈ S → ContDiffAt ℝ (m + 1 : ℕ) e' y) ∧
+      (∀ y ∈ e'.source, y ∈ S → DifferentiableAt ℝ e'.symm (e' y)) ∧
+      IsSliceChart e' (Ls : Set E) S := fun z _ hz ↦
+    hq.exists_isSliceChart_stableSet hfs hf hz
+  -- `G` is transverse to the stable set: its parameter derivative spans with the flow direction.
+  have htotal : ∀ z ∈ U, G z ∈ S →
+      LinearMap.range (fderiv ℝ G z : Lu × EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
+        Submodule.span ℝ (tangentConeAt ℝ S (G z)) = ⊤ := by
+    rintro ⟨v, s⟩ hz hGS
+    obtain ⟨-, hxC, hs, hGO⟩ := id hz
+    have hD := fderiv_fst_apply_symm_comp_inr (z := (v, s)) ((hes _ hz.1).differentiableAt hm0)
+      (hΦT.differentiable hm0 _)
+    refine eq_top_iff.2 ((range_sup_span_tangentConeAt_stableSet_eq_top hf hhO hGO hGS
+      (hspan s hs _ hxC)).symm.le.trans (sup_le_sup_right ?_ _))
+    rw [← hD]
+    simp only [ContinuousLinearMap.toLinearMap_comp]
+    exact LinearMap.range_comp_le_range _ _
+  have hn : ((finrank ℝ Lu - (finrank ℝ E - finrank ℝ Ls) + 1 : ℕ) : WithTop ℕ∞) ≤
+      ((m + 1 : ℕ) : WithTop ℕ∞) := by
+    rw [hp.finrank_unstableLinearSubspace_sub_sub_finrank_stableLinearSubspace hq]
+    exact_mod_cast (by omega : morseIndex f p - morseIndex f q + 1 ≤ m + 1)
+  exact ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top ν hGcont hchart htotal hn
+
 /-- **Transversality in one chart of the unstable set.** The statement of
 `ae_span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb_eq_top` for the points
 of `C` in the source of one chart `e` flattening the unstable set of `p`. -/
@@ -250,49 +326,19 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
           Submodule.span ℝ (tangentConeAt ℝ
             (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q)
             (negativeGradientFlow (perturb f h s) hf' T x)) = ⊤ := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have hfs2 : ContDiff ℝ 2 f := hfs.of_le le_add_self
   have hh : ∀ i, ContDiff ℝ 2 (h i) := fun i ↦ (hhs i).of_le le_add_self
   have hm0 : ((m + 1 : ℕ) : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (by omega : m + 1 ≠ 0)
+  have hae := ae_range_fderiv_comp_inl_sup_span_tangentConeAt_stableSet_eq_top ν hfs hf hc hhs hp
+    hq hm hhO hspan hes
   set Lu := hp.contDiffAt.unstableLinearSubspace
-  set Ls := hq.contDiffAt.stableLinearSubspace
   set Φ := perturbedFlow f h hf hh hc
   set S := Flow.stableSet (negativeGradientFlow f hf) q
-  -- The universal map: start on the unstable set of `p`, through the chart, and flow for time `T`.
   set G : Lu × EuclideanSpace ℝ ι → E := fun z ↦ (Φ T (e.symm (z.1 : E), z.2)).1
-  set U : Set (Lu × EuclideanSpace ℝ ι) :=
-    {z | (z.1 : E) ∈ e.target ∧ e.symm (z.1 : E) ∈ C ∧ ‖z.2‖ < δ ∧ G z ∈ O}
   have hΦ : ContDiff ℝ (m + 1 : ℕ) (Function.uncurry Φ) := by
     exact_mod_cast contDiff_perturbedFlow_of_contDiff m hfs hf hh hc hhs
   have hΦT : ContDiff ℝ (m + 1 : ℕ) (Φ T) :=
     hΦ.comp (contDiff_const.prodMk contDiff_id)
-  have hGcont : ∀ z ∈ U, G z ∈ S → ContDiffAt ℝ (m + 1 : ℕ) G z := fun z hz _ ↦
-    contDiffAt_fst.comp z (hΦT.contDiffAt.comp z (((hes _ hz.1).comp z
-      (Lu.subtypeL.contDiff.contDiffAt.comp z contDiffAt_fst)).prodMk contDiffAt_snd))
-  -- The stable set of `q` is flattened by `C^(m+1)` charts.
-  have hchart : ∀ z ∈ U, G z ∈ S → ∃ e' : OpenPartialHomeomorph E E, G z ∈ e'.source ∧
-      (∀ y ∈ e'.source, y ∈ S → ContDiffAt ℝ (m + 1 : ℕ) e' y) ∧
-      (∀ y ∈ e'.source, y ∈ S → DifferentiableAt ℝ e'.symm (e' y)) ∧
-      IsSliceChart e' (Ls : Set E) S := fun z _ hz ↦
-    hq.exists_isSliceChart_stableSet hfs hf hz
-  -- `G` is transverse to the stable set: its parameter derivative spans with the flow direction.
-  have htotal : ∀ z ∈ U, G z ∈ S →
-      LinearMap.range (fderiv ℝ G z : Lu × EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
-        Submodule.span ℝ (tangentConeAt ℝ S (G z)) = ⊤ := by
-    rintro ⟨v, s⟩ hz hGS
-    obtain ⟨-, hxC, hs, hGO⟩ := id hz
-    have hD := fderiv_fst_apply_symm_comp_inr (z := (v, s)) ((hes _ hz.1).differentiableAt hm0)
-      (hΦT.differentiable hm0 _)
-    refine eq_top_iff.2 ((range_sup_span_tangentConeAt_stableSet_eq_top hf hhO hGO hGS
-      (hspan s hs _ hxC)).symm.le.trans (sup_le_sup_right ?_ _))
-    rw [← hD]
-    simp only [ContinuousLinearMap.toLinearMap_comp]
-    exact LinearMap.range_comp_le_range _ _
-  have hn : ((finrank ℝ Lu - (finrank ℝ E - finrank ℝ Ls) + 1 : ℕ) : WithTop ℕ∞) ≤
-      ((m + 1 : ℕ) : WithTop ℕ∞) := by
-    rw [hp.finrank_unstableLinearSubspace_sub_sub_finrank_stableLinearSubspace hq]
-    exact_mod_cast (by omega : morseIndex f p - morseIndex f q + 1 ≤ m + 1)
-  have hae := ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top ν hGcont hchart htotal hn
   filter_upwards [hae] with s hs hsδ K' hf' x hxC hxe hyO hys
   -- Read the conclusion at `v = e x`.
   set φ := negativeGradientFlow (perturb f h s) hf'
@@ -306,9 +352,11 @@ private theorem ae_span_tangentConeAt_sup_span_tangentConeAt_perturb_eq_top_of_u
     have h1 : φ T x ∈ Flow.stableSet φ q ∩ O := ⟨hys, hyO⟩
     rw [hSO s hsδ hf'] at h1
     exact h1.1
-  have hU : (v, s) ∈ U := ⟨e.map_source hxe, by rwa [hxv], hsδ, by rwa [hGv]⟩
-  have key := hs v hU (hGv ▸ hyS)
-  rw [hGv] at key
+  have hU : (v : E) ∈ e.target ∧ e.symm (v : E) ∈ C ∧ ‖s‖ < δ ∧ G (v, s) ∈ O :=
+    ⟨e.map_source hxe, by rwa [hxv], hsδ, by rwa [hGv]⟩
+  have hGv' : (Φ T (e.symm (v : E), s)).1 = φ T x := hGv
+  have key := hs v hU (hGv' ▸ hyS)
+  rw [hGv'] at key
   refine eq_top_iff.2 (key.symm.le.trans (sup_le_sup ?_ ?_))
   · -- The derivative in `v` is the image under the flow of the tangent space of the unstable set.
     have hD : (fderiv ℝ G (v, s)).comp (ContinuousLinearMap.inl ℝ Lu (EuclideanSpace ℝ ι)) =
