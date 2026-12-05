@@ -278,6 +278,13 @@ theorem relativeGrading_of_forall_not_isDomainBetween
     (h : ∀ D, ¬H.IsDomainBetween x y D) : H.relativeGrading χ x y = 0 := by
   rw [relativeGrading, dite_eq_right (not_exists.mpr h)]
 
+/-- When some domain joins `x` to `y`, the relative grading is `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` for some
+domain `D` from `x` to `y`, with no normalization of the domains from a generator to itself. -/
+theorem exists_isDomainBetween_relativeGrading_eq (h : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D, H.IsDomainBetween x y D ∧
+      H.relativeGrading χ x y = H.maslovIndex χ x y D - 2 * ∑ z, (D (H.basepoint z) : ℚ) :=
+  ⟨h.choose, h.choose_spec, by rw [relativeGrading, dite_eq_left h]⟩
+
 /-- The relative grading is an integer, since the Maslov index of a domain is one
 (`TauCeti.HeegaardRegionSystem.IsDomainBetween.exists_maslovIndex_eq_intCast`). -/
 theorem exists_relativeGrading_eq_intCast : ∃ k : ℤ, H.relativeGrading χ x y = k := by

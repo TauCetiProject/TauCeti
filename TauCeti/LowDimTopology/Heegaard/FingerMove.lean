@@ -839,7 +839,7 @@ theorem betaBoundary_fingerMove_fingerMoveDomain (D : Region → ℤ) :
 /-- A domain of the new diagram whose boundary has no corner at the two new points, as read along
 the `α`-curve at the second one and along the `β`-curve at the first one, is the transport of its
 restriction to the old regions. -/
-private theorem eq_fingerMoveDomain_of_arcBoundary {D : Region ⊕ Fin 2 → ℤ}
+theorem eq_fingerMoveDomain_of_arcBoundary {D : Region ⊕ Fin 2 → ℤ}
     (hα : (H.fingerMove hP).alphaArcBoundary ((H.fingerMove hP).alphaBoundary D) (Sum.inr 1) = 0)
     (hβ : (H.fingerMove hP).betaArcBoundary ((H.fingerMove hP).betaBoundary D) (Sum.inr 0) = 0) :
     D = H.fingerMoveDomain P (D ∘ Sum.inl) := by
