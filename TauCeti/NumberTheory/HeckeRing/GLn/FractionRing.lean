@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -104,6 +105,24 @@ theorem inverseTranspose_mem_integralGL_iff {g : GL ι K} :
       rw [hmap, hu, GeneralLinearGroup.inverseTranspose_inverseTranspose]⟩
   · rintro ⟨u, rfl⟩
     exact ⟨GeneralLinearGroup.inverseTranspose u, hmap u⟩
+
+/-- Inverse transpose maps `GL_ι(R)` onto itself. -/
+theorem image_inverseTranspose_integralGL :
+    GeneralLinearGroup.inverseTranspose '' (integralGL R K ι : Set (GL ι K)) =
+      (integralGL R K ι : Set (GL ι K)) := by
+  rw [Set.image_eq_preimage_of_inverse GeneralLinearGroup.inverseTranspose_inverseTranspose
+    GeneralLinearGroup.inverseTranspose_inverseTranspose]
+  exact Set.ext fun _ ↦ inverseTranspose_mem_integralGL_iff
+
+/-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
+theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :
+    GeneralLinearGroup.inverseTranspose h ∈
+        DoubleCoset.doubleCoset (GeneralLinearGroup.inverseTranspose g)
+          (integralGL R K ι) (integralGL R K ι) ↔
+      h ∈ DoubleCoset.doubleCoset g (integralGL R K ι) (integralGL R K ι) := by
+  simpa only [image_inverseTranspose_integralGL] using
+    DoubleCoset.mem_doubleCoset_image_iff GeneralLinearGroup.inverseTranspose.injective
+      g (integralGL R K ι : Set (GL ι K)) (integralGL R K ι : Set (GL ι K)) h
 
 /-- Transposition preserves `GL_ι(R)`. -/
 theorem transposeMulEquiv_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
