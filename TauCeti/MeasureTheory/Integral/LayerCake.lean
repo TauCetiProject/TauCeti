@@ -156,7 +156,7 @@ levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
 `∫⁻ x, Φ x * h x ∂m = ∫⁻ t > 0, ∫⁻ x in {x | ofReal t ≤ Φ x}, h x ∂m`.
 
 This is the layer-cake formula for `Φ` against the measure with density `h`. -/
-theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α) [SFinite m]
+theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α)
     {Φ h : α → ℝ≥0∞} (hΦ : AEMeasurable Φ m) (hh : AEMeasurable h m) :
     ∫⁻ x, Φ x * h x ∂m = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m := by
   calc ∫⁻ x, Φ x * h x ∂m = ∫⁻ x, Φ x ∂m.withDensity h := by
@@ -165,8 +165,9 @@ theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α) [SFin
     _ = ∫⁻ t in Ioi 0, m.withDensity h {x | ENNReal.ofReal t ≤ Φ x} :=
         lintegral_eq_lintegral_measure_ofReal_le _
           (hΦ.mono_ac (withDensity_absolutelyContinuous m h))
-    _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m := by
-        simp only [withDensity_apply' h]
+    _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m :=
+        setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
+          withDensity_apply₀ h (nullMeasurableSet_le aemeasurable_const hΦ)
 
 /-- **Two-function layer cake.** The integral of the product of two nonnegative functions is the
 double integral of the measures of the intersections of their strict superlevel sets:
