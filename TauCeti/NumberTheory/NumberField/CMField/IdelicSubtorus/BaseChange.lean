@@ -63,9 +63,9 @@ theorem units_map_mem_ideleCMSubtorus_iff {x : (E ⊗[ℚ] AdeleRing (𝓞 ℚ) 
   set e := (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
   rw [mem_ideleCMSubtorus, mem_cmSubtorusUnits]
   refine exists_congr fun r ↦ ?_
-  rw [← e.injective.eq_iff, map_mul, adeleBaseChangeAlgEquiv_ofCommRight_complexConjBaseChange,
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ← e.injective.eq_iff, map_mul,
+    adeleBaseChangeAlgEquiv_ofCommRight_complexConjBaseChange,
     adeleBaseChangeAlgEquiv_ofCommRight_one_tmul, coe_ideleExtension]
-  rfl
 
 /-- **The idelic points of the CM subtorus are its `𝔸_ℚ`-points.** The base change of adeles
 `E ⊗_ℚ 𝔸_ℚ ≃ 𝔸_E` maps `cmSubtorusUnits E 𝔸_ℚ` onto `ideleCMSubtorus E`. -/
@@ -77,12 +77,11 @@ theorem map_cmSubtorusUnits_eq_ideleCMSubtorus :
       ideleCMSubtorus E := by
   set e := (adeleBaseChangeAlgEquiv ℚ E).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul ℚ E)
   ext y
-  refine ⟨?_, fun hy ↦ ⟨Units.map (e.symm : AdeleRing (𝓞 E) E →* _) y, ?_, ?_⟩⟩
-  · rintro ⟨x, hx, rfl⟩
-    exact units_map_mem_ideleCMSubtorus_iff.2 hx
-  · refine units_map_mem_ideleCMSubtorus_iff.1 ?_
-    convert hy
-    exact Units.ext (e.apply_symm_apply (y : AdeleRing (𝓞 E) E))
-  · exact Units.ext (e.apply_symm_apply (y : AdeleRing (𝓞 E) E))
+  have hy' : Units.map (e : _ →* AdeleRing (𝓞 E) E)
+      (Units.map (e.symm : AdeleRing (𝓞 E) E →* E ⊗[ℚ] AdeleRing (𝓞 ℚ) ℚ) y) = y :=
+    Units.ext <| by simp
+  refine ⟨?_, fun hy ↦ ⟨_, units_map_mem_ideleCMSubtorus_iff.1 (by rwa [hy']), hy'⟩⟩
+  rintro ⟨x, hx, rfl⟩
+  exact units_map_mem_ideleCMSubtorus_iff.2 hx
 
 end TauCeti.GlobalNumberFields
