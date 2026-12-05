@@ -108,6 +108,26 @@ Hessian (`TauCeti.Algebra.Lie.Coadjoint.Height`) and the dimension of the orbit
 * `TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`: a root plane orthogonal to a nonzero root plane
   with the same nonzero root is zero.
 
+## Implementation notes
+
+The proof of multiplicity one
+(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`) is real and needs no
+complexification. Let `x ≠ 0, y` and `u, w` be pairs rotated by the same `α ≠ 0`, with `u, w`
+orthogonal to `x, y`.
+
+* The brackets `A = ⁅x, u⁆ + ⁅y, w⁆` and `C = ⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in
+  `t`. Invariance gives `B(H, A) = α(H) (B(y, u) - B(x, w))` and
+  `B(H, C) = α(H) (B(y, w) + B(x, u))` for `H ∈ t`, which vanish by orthogonality; taking `H = A`
+  and `H = C` shows `A = C = 0`.
+* The bracket `K = ⁅x, y⁆` lies in `t` and `α(K) > 0`
+  (`LinearMap.BilinForm.lieInvariant.root_apply_lie_pos_of_lie_eq_smul`). By the Jacobi identity
+  and `A = C = 0`, `α(K) w = ⁅K, u⁆ = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆`, so by invariance
+  `α(K) B(w, w) = -B(⁅x, w⁆, ⁅x, w⁆) - B(⁅y, w⁆, ⁅y, w⁆) ≤ 0`. Hence `w = 0`, and then
+  `α(K) u = -⁅K, w⁆ = 0` gives `u = 0`.
+
+In the language of complex root spaces, `u + i w` would be a vector of the root space of `x + i y`
+killed by the lowering operator of its `𝔰𝔩₂`-triple, a lowest weight vector of positive weight.
+
 ## References
 
 * R. Bott, *An application of the Morse theory to the topology of Lie-groups*, Bull. Soc. Math.

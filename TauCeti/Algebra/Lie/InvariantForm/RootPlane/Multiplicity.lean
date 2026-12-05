@@ -10,33 +10,18 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
-# Each real root of a compact Lie algebra has a single root plane
+# Distinct root planes have roots distinct up to sign, and are counted by positive roots
 
 Let `B` be a positive definite invariant form on a Lie algebra `L`, the Lie algebra of a compact
 Lie group for instance, and let `t` be a subspace of `L` containing every element commuting with
 it, such as a maximal commutative subspace. A **root pair** of `t` with root `α` is a pair `x, y`
 that every `H ∈ t` rotates by the angle `α(H)`: `⁅H, x⁆ = α(H) y` and `⁅H, y⁆ = -α(H) x`. These
-are the bases `v, J v` of the real root planes `TauCeti.IsRootPlane B t α E J`. **A real root
-has multiplicity one**: if `x ≠ 0, y` is a root pair with root `α ≠ 0`, every root pair `u, w`
+are the bases `v, J v` of the real root planes `TauCeti.IsRootPlane B t α E J`. A real root has
+multiplicity one: if `x ≠ 0, y` is a root pair with root `α ≠ 0`, every root pair `u, w`
 with the same root which is `B`-orthogonal to `x` and `y` has `u = 0`
-(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`, in
+(`LinearMap.BilinForm.eq_zero_of_lie_eq_smul_smul_of_apply_eq_zero`, proved and sketched in
 `TauCeti.Algebra.Lie.Coadjoint.RootPlane`), and so `w = 0` too, applying this to the root pair
 `w, -u`. This file draws the consequences for root-plane decompositions.
-
-The argument is real and needs no complexification.
-
-* The brackets `A = ⁅x, u⁆ + ⁅y, w⁆` and `C = ⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in
-  `t`. Invariance gives `B(H, A) = α(H) (B(y, u) - B(x, w))` and
-  `B(H, C) = α(H) (B(y, w) + B(x, u))` for `H ∈ t`, which vanish by orthogonality; taking `H = A`
-  and `H = C` shows `A = C = 0`.
-* The bracket `K = ⁅x, y⁆` lies in `t` and `α(K) > 0`
-  (`LinearMap.BilinForm.lieInvariant.root_apply_lie_pos_of_lie_eq_smul`). By the Jacobi identity
-  and `A = C = 0`, `α(K) w = ⁅K, u⁆ = ⁅x, ⁅x, w⁆⁆ + ⁅y, ⁅y, w⁆⁆`, so by invariance
-  `α(K) B(w, w) = -B(⁅x, w⁆, ⁅x, w⁆) - B(⁅y, w⁆, ⁅y, w⁆) ≤ 0`. Hence `w = 0`, and then
-  `α(K) u = -⁅K, w⁆ = 0` gives `u = 0`.
-
-In the language of complex root spaces, `u + i w` would be a vector of the root space of `x + i y`
-killed by the lowering operator of its `𝔰𝔩₂`-triple, a lowest weight vector of positive weight.
 
 Consequently, two orthogonal root planes with the same root `α ≠ 0` cannot both be nonzero
 (`TauCeti.IsRootPlane.eq_bot_of_le_orthogonal`, also in `TauCeti.Algebra.Lie.Coadjoint.RootPlane`),
@@ -53,7 +38,7 @@ to which the length formulas of Weyl groups apply.
 ## Main results
 
 * `TauCeti.IsRootPlaneDecomposition.eq_of_eq_or_eq_neg`: distinct planes of a root-plane
-  decomposition have roots that differ up to sign.
+  decomposition have roots that are not equal up to sign.
 * `TauCeti.IsRootPlaneDecomposition.ncard_setOf_isPos_and`: counting positive roots by a condition
   invariant under negation is counting planes by that condition.
 
