@@ -26,9 +26,7 @@ coordinatewise error bounds to spectral error bounds for random matrices.
 
 The first and last sorted eigenvalues bound the quadratic form after scaling by the
 squared norm. Equality at a uniform upper or lower bound characterizes the corresponding
-eigenspace. If the form is less than `c` times the squared norm at every nonzero vector of a
-subspace, then at least as many sorted eigenvalues as its dimension are less than `c`
-(`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt`), by Courant–Fischer.
+eigenspace.
 
 A perturbation smaller than the distance of a sorted eigenvalue from a real threshold
 preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectral gap
@@ -212,55 +210,6 @@ theorem IsHermitian.re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge (hA : A.Is
     simpa [neg_mulVec, dotProduct_neg] using neg_le_neg (h y)
   simpa [neg_mulVec, dotProduct_neg, neg_smul] using
     hA.neg.re_star_dotProduct_mulVec_eq_mul_iff_of_forall_le hneg x
-
-/-- **Counting eigenvalues below a bound by a subspace.** If the Hermitian form of `A` is less
-than `c` times the squared norm at every nonzero vector of a subspace `W`, then at least `dim W`
-of the sorted eigenvalues of `A` are less than `c`. -/
-theorem IsHermitian.finrank_le_card_eigenvalues₀_lt (hA : A.IsHermitian) {c : ℝ}
-    {W : Submodule 𝕜 (ι → 𝕜)}
-    (hW : ∀ x ∈ W, x ≠ 0 → RCLike.re (star x ⬝ᵥ A *ᵥ x) < c * RCLike.re (star x ⬝ᵥ x)) :
-    Module.finrank 𝕜 W ≤ Finset.card {i | hA.eigenvalues₀ i < c} := by
-  set d := Module.finrank 𝕜 W
-  have hd : d ≤ Fintype.card ι :=
-    (Submodule.finrank_le W).trans (Module.finrank_fintype_fun_eq_card 𝕜).le
-  obtain hd0 | hd0 := Nat.eq_zero_or_pos d
-  · rw [hd0]
-    exact Nat.zero_le _
-  let k : Fin (Fintype.card ι) := ⟨Fintype.card ι - d, by omega⟩
-  -- The span of the eigenvectors of the `k + 1` largest eigenvalues meets the copy of `W` in
-  -- Euclidean space, and at a common nonzero vector the form is at least `λₖ` times the squared
-  -- norm, so `λₖ < c`.
-  have hk : hA.eigenvalues₀ k < c := by
-    have hT := isSymmetric_toEuclideanLin_iff.mpr hA
-    set S := (hT.eigenvectorBasis finrank_euclideanSpace).spanIndices ↑(Finset.Iic k)
-    set W' : Submodule 𝕜 (EuclideanSpace 𝕜 ι) :=
-      W.map ((WithLp.linearEquiv 2 𝕜 (ι → 𝕜)).symm : (ι → 𝕜) →ₗ[𝕜] EuclideanSpace 𝕜 ι)
-    have hS : Module.finrank 𝕜 S = k + 1 := by
-      rw [OrthonormalBasis.finrank_spanIndices, Fin.card_Iic]
-    have hW' : Module.finrank 𝕜 W' = d := LinearEquiv.finrank_map_eq _ _
-    obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      (Submodule.inf_ne_bot_of_finrank_lt (V := S) (W := W')
-        (by rw [finrank_euclideanSpace, hS, hW']; simp only [k]; omega))
-    obtain ⟨hzS, hzW⟩ := Submodule.mem_inf.mp hz
-    have hxW : z.ofLp ∈ W := by simpa [W'] using hzW
-    have hx0 : z.ofLp ≠ 0 := by simpa using hz0
-    have h1 := hT.le_re_inner_apply_self_of_mem_spanIndices finrank_euclideanSpace
-      (c := hT.eigenvalues finrank_euclideanSpace k)
-      (fun i hi ↦ hT.eigenvalues_antitone finrank_euclideanSpace (by simpa using hi)) hzS
-    have hnorm : ‖z‖ ^ 2 = RCLike.re (star z.ofLp ⬝ᵥ z.ofLp) := by
-      rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), EuclideanSpace.inner_eq_star_dotProduct]
-      simp [dotProduct_comm]
-    rw [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec, hnorm] at h1
-    have hpos : 0 < RCLike.re (star z.ofLp ⬝ᵥ z.ofLp) := by
-      rw [← hnorm]
-      exact pow_pos (norm_pos_iff.mpr hz0) 2
-    rw [hA.eigenvalues₀_eq_eigenvalues]
-    exact lt_of_mul_lt_mul_right (h1.trans_lt (hW _ hxW hx0)) hpos.le
-  -- Every index from `k` on carries an eigenvalue at most `λₖ`, and there are `d` of them.
-  calc d = Finset.card (Finset.Ici k) := by rw [Fin.card_Ici]; simp only [k]; omega
-    _ ≤ Finset.card {i | hA.eigenvalues₀ i < c} := Finset.card_le_card fun i hi ↦ by
-      rw [Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, (hA.eigenvalues₀_antitone (Finset.mem_Ici.mp hi)).trans_lt hk⟩
 
 /-- The sorted eigenvalues of a real combination `a • A + b • B` of Hermitian matrices are those
 of the same combination of their Euclidean operators. This transfers the operator statements on
