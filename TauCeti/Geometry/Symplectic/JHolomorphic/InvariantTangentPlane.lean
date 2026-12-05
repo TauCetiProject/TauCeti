@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Beltrami.Isothermal
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement
 
 /-!
 # Surfaces with `J`-invariant tangent planes are images of `J`-holomorphic curves
@@ -19,9 +22,9 @@ that, near `c`, the surface `φ` is the image of a `J`-holomorphic curve: there 
 
 `du_w (i v) = J (u w) (du_w v)`
 
-(`TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul`). It needs `φ` of class `C²` at `c`
-and `J` of class `C¹` at `φ c`, and then `e`, `e⁻¹` and `u` are `C¹`. If `φ` and `J` are smooth
-near `c` and `φ c`, then `e`, `e⁻¹` and `u` are smooth
+(`TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul`). For a natural number `k`, it
+needs `φ` of class `C^(k+2)` at `c` and `J` of class `C^(k+1)` at `φ c`, and then `e`, `e⁻¹` and
+`u` are `C^(k+1)`. If `φ` and `J` are smooth near `c` and `φ c`, then `e`, `e⁻¹` and `u` are smooth
 (`TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul_of_contDiffAt_infty`).
 
 This is the step of the local regularity of pseudoholomorphic curves that turns a surface with
@@ -32,23 +35,24 @@ the Seiberg–Witten equations.
 **The induced structure.** Since the tangent planes are `J`-invariant and `dφ_z` is injective,
 there is a unique endomorphism `j z` of the parameter space with `dφ_z ∘ j z = J (φ z) ∘ dφ_z`, and
 `j z ∘ j z = -1`. With a continuous left inverse `P` of `dφ_c`, it is
-`j z = (P ∘ dφ_z)⁻¹ ∘ P ∘ J (φ z) ∘ dφ_z` near `c`, so it is as regular as `dφ` and `J ∘ φ`
-(`TauCeti.exists_contDiffAt_fderiv_apply_eq_apply_fderiv`).
+`j z = (P ∘ dφ_z)⁻¹ ∘ P ∘ J (φ z) ∘ dφ_z` near `c`, built from the left inverse
+`ContinuousLinearMap.leftInverseAlong` of `dφ_z` along `ker P`. So it is as regular as `dφ` and
+`J ∘ φ` (`TauCeti.exists_contDiffAt_fderiv_apply_eq_apply_fderiv`).
 
 **The isothermal chart.** The planar field `j` has an isothermal chart `e` at `c`, in which it is
-multiplication by `i` (`TauCeti.Beltrami.exists_isothermal_chart_of_contDiffAt_of_sq_eq_neg_one`),
-smooth with smooth inverse when `j` is smooth
-(`TauCeti.Beltrami.contDiffOn_infty_and_symm_of_contDiffOn_field`). Writing `v = de_z v'`, the
-chain rule `dφ_z = du_(e z) ∘ de_z` gives
+multiplication by `i`, of class `C^(k+1)` with `C^(k+1)` inverse when `j` is
+(`TauCeti.Beltrami.exists_isothermal_chart_finite_order`), and smooth with smooth inverse when `j`
+is smooth (`TauCeti.Beltrami.contDiffOn_infty_and_symm_of_contDiffOn_field`). Writing
+`v = de_z v'`, the chain rule `dφ_z = du_(e z) ∘ de_z` gives
 `du (i v) = du (de_z (j z v')) = dφ_z (j z v') = J (φ z) (dφ_z v') = J (u (e z)) (du v)`.
 
 ## Main results
 
 * `TauCeti.exists_contDiffAt_fderiv_apply_eq_apply_fderiv`: the structure induced on the parameter
   space of an immersion with `J`-invariant tangent planes.
-* `TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul`: a `C²` immersion with
-  `J`-invariant tangent planes is, near each point, a `C¹` reparametrization of a `C¹`
-  `J`-holomorphic immersion.
+* `TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul`: a `C^(k+2)` immersion with
+  `J`-invariant tangent planes, for `J` of class `C^(k+1)`, is, near each point, a `C^(k+1)`
+  reparametrization of a `C^(k+1)` `J`-holomorphic immersion.
 * `TauCeti.exists_openPartialHomeomorph_fderiv_comp_symm_I_mul_of_contDiffAt_infty`: the same with
   smooth reparametrization and smooth `J`-holomorphic immersion, when `φ` and `J` are smooth.
 
@@ -86,33 +90,29 @@ theorem exists_contDiffAt_fderiv_apply_eq_apply_fderiv {φ : U → E} {c : U} {m
       Function.Injective (fderiv ℝ φ z) ∧
       (∀ v, fderiv ℝ φ z (j z v) = J (φ z) (fderiv ℝ φ z v)) ∧ ∀ v, j z (j z v) = -v := by
   obtain ⟨P, hP⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain hinj
-  -- `A z = P ∘ dφ_z` is the identity at `c`, hence invertible near `c`.
-  let A : U → U →L[ℝ] U := fun z ↦ P ∘L fderiv ℝ φ z
-  have hAc : A c = 1 := ContinuousLinearMap.ext fun v ↦ hP v
   have hdφ : ∀ᶠ z in 𝓝 c, ContDiffAt ℝ m (fderiv ℝ φ) z :=
     hφ.mono fun z hz ↦ hz.fderiv_right hmn
-  have hunit : ∀ᶠ z in 𝓝 c, IsUnit (A z) :=
-    (continuousAt_const.clm_comp hdφ.self_of_nhds.continuousAt).eventually
-      (Units.isOpen.mem_nhds (show IsUnit (A c) by rw [hAc]; exact isUnit_one))
-  refine ⟨fun z ↦ Ring.inverse (A z) * (P ∘L (J (φ z) ∘L fderiv ℝ φ z)), ?_⟩
+  -- `P ∘ dφ_z` is the identity at `c`, hence invertible near `c`.
+  have hPc : (P ∘L fderiv ℝ φ c).IsInvertible := by
+    rw [show P ∘L fderiv ℝ φ c = .id ℝ U from ContinuousLinearMap.ext hP]
+    exact ⟨ContinuousLinearEquiv.refl ℝ U, rfl⟩
+  have hunit : ∀ᶠ z in 𝓝 c, (P ∘L fderiv ℝ φ z).IsInvertible :=
+    (continuousAt_const.clm_comp hdφ.self_of_nhds.continuousAt).eventually hPc.eventually_nhds
+  refine ⟨fun z ↦ (fderiv ℝ φ z).leftInverseAlong P ∘L J (φ z) ∘L fderiv ℝ φ z, ?_⟩
   filter_upwards [hφ, hJ, hJJ, hinv, hunit, hdφ] with z hφz hJz hJJz hinvz hu hdφz
   -- `(P ∘ dφ_z)⁻¹ ∘ P` is a left inverse of `dφ_z`.
-  have hleft : Function.LeftInverse (fun x ↦ Ring.inverse (A z) (P x)) (fderiv ℝ φ z) := fun v ↦ by
-    simpa [A] using congrArg (fun T : U →L[ℝ] U ↦ T v) (Ring.inverse_mul_cancel _ hu)
-  have hj (v : U) : fderiv ℝ φ z (Ring.inverse (A z) (P (J (φ z) (fderiv ℝ φ z v)))) =
-      J (φ z) (fderiv ℝ φ z v) := by
+  have hleft : Function.LeftInverse ((fderiv ℝ φ z).leftInverseAlong P) (fderiv ℝ φ z) :=
+    ContinuousLinearMap.leftInverseAlong_apply_self hu
+  have hj (v : U) :
+      fderiv ℝ φ z ((fderiv ℝ φ z).leftInverseAlong P (J (φ z) (fderiv ℝ φ z v))) =
+        J (φ z) (fderiv ℝ φ z v) := by
     obtain ⟨w, hw⟩ := hinvz v
     rw [ContinuousLinearMap.coe_coe] at hw
-    rw [← hw]
-    exact congrArg _ (hleft w)
-  refine ⟨?_, hleft.injective, fun v ↦ by simpa using hj v, fun v ↦ hleft.injective ?_⟩
-  · have hinvA : ContDiffAt ℝ m (fun z ↦ Ring.inverse (A z)) z := by
-      have h := contDiffAt_ringInverse ℝ (n := m) hu.unit
-      rw [hu.unit_spec] at h
-      exact h.comp z (contDiffAt_const.clm_comp hdφz)
-    exact hinvA.mul (contDiffAt_const.clm_comp
-      ((hJz.comp z (hφz.of_le (le_self_add.trans hmn))).clm_comp hdφz))
-  · simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, map_neg]
+    rw [← hw, hleft w]
+  refine ⟨?_, hleft.injective, fun v ↦ hj v, fun v ↦ hleft.injective ?_⟩
+  · exact (hdφz.leftInverseAlong contDiffAt_const hu).clm_comp
+      ((hJz.comp z (hφz.of_le (le_self_add.trans hmn))).clm_comp hdφz)
+  · simp only [ContinuousLinearMap.comp_apply, map_neg]
     rw [hj, hj, hJJz]
 
 /-- If `e` is an isothermal chart at `e⁻¹ w` for a structure `j` that `dφ` carries to `J`, then
@@ -138,79 +138,88 @@ private theorem fderiv_comp_symm_I_mul_of_fderiv_apply_eq {e : OpenPartialHomeom
       simp [e.left_inv hy]
     rw [hloc.fderiv_eq, fderiv_comp _ hu he, hew, ContinuousLinearMap.comp_apply]
   -- `de` is onto, with right inverse `de⁻¹`.
-  have hsurj (v : ℂ) : fderiv ℝ e (e.symm w) (fderiv ℝ e.symm w v) = v := by
-    have hloc : e ∘ e.symm =ᶠ[𝓝 w] id := by
-      filter_upwards [e.open_target.mem_nhds hw] with y hy
-      simp [e.right_inv hy]
-    have h : fderiv ℝ (e ∘ e.symm) w = fderiv ℝ id w := hloc.fderiv_eq
-    rw [fderiv_comp _ he hes, fderiv_id] at h
-    simpa using congrArg (fun T : ℂ →L[ℝ] ℂ ↦ T v) h
+  have hsurj := e.fderiv_apply_fderiv_symm_apply hw he hes
   refine ⟨fun v v' h ↦ ?_, fun v ↦ ?_⟩
   · rw [← hsurj v, ← hsurj v', ← hchain, ← hchain] at h
     rw [← hsurj v, ← hsurj v', hinj h]
   · rw [← hsurj v, ← hej, ← hchain, hφj, hchain]
 
-/-- The assembly of the two main results: an isothermal chart of the induced structure, cut down
-into `s` and to where the induced structure is defined, reparametrizes `φ` as an immersion solving
-the Cauchy–Riemann equation. -/
-private theorem exists_openPartialHomeomorph_of_fderiv_apply_eq {φ : ℂ → E} {c : ℂ}
-    {j : ℂ → ℂ →L[ℝ] ℂ} (hjc : ContDiffAt ℝ 1 j c)
-    (hj : ∀ᶠ z in 𝓝 c, ContDiffAt ℝ 1 φ z ∧ Function.Injective (fderiv ℝ φ z) ∧
+/-- The assembly of the two main results: a `C^(k+1)` isothermal chart of the induced structure,
+cut down into `s` and to where the induced structure is defined, reparametrizes `φ` as an immersion
+solving the Cauchy–Riemann equation. -/
+private theorem exists_openPartialHomeomorph_of_fderiv_apply_eq (k : ℕ) {φ : ℂ → E} {c : ℂ}
+    {j : ℂ → ℂ →L[ℝ] ℂ} (hjc : ContDiffAt ℝ (k + 1 : ℕ) j c)
+    (hj : ∀ᶠ z in 𝓝 c, ContDiffAt ℝ (k + 1 : ℕ) φ z ∧ Function.Injective (fderiv ℝ φ z) ∧
       (∀ v, fderiv ℝ φ z (j z v) = J (φ z) (fderiv ℝ φ z v)) ∧ ∀ v, j z (j z v) = -v)
     {s : Set ℂ} (hs : s ∈ 𝓝 c) :
     ∃ e : OpenPartialHomeomorph ℂ ℂ, c ∈ e.source ∧ e.source ⊆ s ∧
-      ContDiffOn ℝ 1 e e.source ∧ ContDiffOn ℝ 1 e.symm e.target ∧
+      ContDiffOn ℝ (k + 1 : ℕ) e e.source ∧ ContDiffOn ℝ (k + 1 : ℕ) e.symm e.target ∧
       (∀ z ∈ e.source, ∀ v, fderiv ℝ e z (j z v) = I * fderiv ℝ e z v) ∧
-      ContDiffOn ℝ 1 (φ ∘ e.symm) e.target ∧ ∀ w ∈ e.target,
+      ContDiffOn ℝ (k + 1 : ℕ) (φ ∘ e.symm) e.target ∧ ∀ w ∈ e.target,
         Function.Injective (fderiv ℝ (φ ∘ e.symm) w) ∧
         ∀ v, fderiv ℝ (φ ∘ e.symm) w (I * v) = J (φ (e.symm w)) (fderiv ℝ (φ ∘ e.symm) w v) := by
-  obtain ⟨e₀, hc, he, hes, hlin⟩ :=
-    Beltrami.exists_isothermal_chart_of_contDiffAt_of_sq_eq_neg_one hjc
-      (hj.mono fun z hz ↦ hz.2.2.2)
+  obtain ⟨e₀, hc, -, he₀, hinv₀, hlin₀⟩ :=
+    Beltrami.exists_isothermal_chart_finite_order k hjc (hj.mono fun z hz ↦ hz.2.2.2)
   obtain ⟨t, hts, ht, hct⟩ := mem_nhds_iff.1 (inter_mem hs hj)
-  let e := e₀.restrOpen t ht
-  have hsrc (z : ℂ) (hz : z ∈ e.source) : z ∈ e₀.source ∧ z ∈ t := hz
-  -- Points of the target of `e` lie in the target of `e₀`, where `e₀⁻¹ = e⁻¹` is `C¹`.
-  have htgt (w : ℂ) (hw : w ∈ e.target) : ContDiffAt ℝ 1 e.symm w := by
-    have hz := hsrc _ (e.map_target hw)
-    have hw₀ : w ∈ e₀.target := by
-      have h := e₀.map_source hz.1
-      rwa [show e₀ (e.symm w) = w from e.right_inv hw] at h
-    exact hes w hw₀
-  have hgood (w : ℂ) (hw : w ∈ e.target) := (hts (hsrc _ (e.map_target hw)).2).2
-  refine ⟨e, ⟨hc, hct⟩, fun z hz ↦ (hts (hsrc z hz).2).1,
-    fun z hz ↦ (he z (hsrc z hz).1).contDiffWithinAt, fun w hw ↦ (htgt w hw).contDiffWithinAt,
-    fun z hz ↦ hlin z (hsrc z hz).1, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
-  · exact ((hgood w hw).1.comp w (htgt w hw)).contDiffWithinAt
-  · obtain ⟨hφ, hinj, hφj, -⟩ := hgood w hw
-    exact fderiv_comp_symm_I_mul_of_fderiv_apply_eq hw (hφ.differentiableAt one_ne_zero)
-      ((he _ (hsrc _ (e.map_target hw)).1).differentiableAt one_ne_zero)
-      ((htgt w hw).differentiableAt one_ne_zero) hinj hφj
-      (hlin _ (hsrc _ (e.map_target hw)).1)
+  -- The restriction of `e₀` to `t`: the same map, on the smaller source.
+  obtain ⟨e, hsrc, hcoe⟩ : ∃ e : OpenPartialHomeomorph ℂ ℂ, e.source = e₀.source ∩ t ∧ ⇑e = e₀ :=
+    ⟨e₀.restrOpen t ht, e₀.restrOpen_source t ht, e₀.coe_restrOpen ht⟩
+  have he : ContDiffOn ℝ (k + 1 : ℕ) e e.source := by
+    rw [hcoe, hsrc]
+    exact he₀.mono inter_subset_left
+  have hinv (z : ℂ) (hz : z ∈ e.source) : (fderiv ℝ e z).IsInvertible := by
+    rw [hsrc] at hz
+    rw [hcoe]
+    exact hinv₀ z hz.1
+  have hlin (z : ℂ) (hz : z ∈ e.source) (v : ℂ) : fderiv ℝ e z (j z v) = I * fderiv ℝ e z v := by
+    rw [hsrc] at hz
+    rw [hcoe]
+    exact hlin₀ z hz.1 v
+  have hes : ContDiffOn ℝ (k + 1 : ℕ) e.symm e.target :=
+    e.contDiffOn_symm_of_isInvertible_fderiv he hinv
+  -- Points of the source of `e` lie in `t`, inside `s` and where `φ` is good.
+  have ht' (z : ℂ) (hz : z ∈ e.source) : z ∈ t := by
+    rw [hsrc] at hz
+    exact hz.2
+  have hcs : c ∈ e.source := by
+    rw [hsrc]
+    exact ⟨hc, hct⟩
+  refine ⟨e, hcs, fun z hz ↦ (hts (ht' z hz)).1, he, hes, hlin, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
+  · obtain ⟨-, hφ, -⟩ := hts (ht' _ (e.map_target hw))
+    exact (hφ.comp w (hes.contDiffAt (e.open_target.mem_nhds hw))).contDiffWithinAt
+  · obtain ⟨-, hφ, hinj, hφj, -⟩ := hts (ht' _ (e.map_target hw))
+    exact fderiv_comp_symm_I_mul_of_fderiv_apply_eq hw (hφ.differentiableAt (by simp))
+      ((he.contDiffAt (e.open_source.mem_nhds (e.map_target hw))).differentiableAt (by simp))
+      ((hes.contDiffAt (e.open_target.mem_nhds hw)).differentiableAt (by simp)) hinj hφj
+      (hlin _ (e.map_target hw))
 
 /-- **A surface with `J`-invariant tangent planes is the image of a `J`-holomorphic curve.** Let
-`φ : ℂ → E` be of class `C²` at `c` with injective derivative there, and let `J` be a field of
-endomorphisms of `E`, of class `C¹` at `φ c`, with `J (φ z)² = -1` near `c`. If, for `z` near `c`,
-`J (φ z)` maps the tangent plane `range dφ_z` into itself, then for every neighbourhood `s` of `c`
-there is a `C¹` chart `e` of `ℂ` with `C¹` inverse, defined at `c` and on a subset of `s`, such that
-`u = φ ∘ e⁻¹` is a `C¹` immersion solving the Cauchy–Riemann equation
-`du_w (i v) = J (u w) (du_w v)` on the target of `e`. -/
-theorem exists_openPartialHomeomorph_fderiv_comp_symm_I_mul {φ : ℂ → E} {c : ℂ}
-    (hφ : ContDiffAt ℝ 2 φ c) (hinj : Function.Injective (fderiv ℝ φ c))
-    (hJ : ContDiffAt ℝ 1 J (φ c)) (hJJ : ∀ᶠ z in 𝓝 c, ∀ v, J (φ z) (J (φ z) v) = -v)
+`k` be a natural number, let `φ : ℂ → E` be of class `C^(k+2)` at `c` with injective derivative
+there, and let `J` be a field of endomorphisms of `E`, of class `C^(k+1)` at `φ c`, with
+`J (φ z)² = -1` near `c`. If, for `z` near `c`, `J (φ z)` maps the tangent plane `range dφ_z` into
+itself, then for every neighbourhood `s` of `c` there is a `C^(k+1)` chart `e` of `ℂ` with
+`C^(k+1)` inverse, defined at `c` and on a subset of `s`, such that `u = φ ∘ e⁻¹` is a `C^(k+1)`
+immersion solving the Cauchy–Riemann equation `du_w (i v) = J (u w) (du_w v)` on the target of
+`e`. -/
+theorem exists_openPartialHomeomorph_fderiv_comp_symm_I_mul (k : ℕ) {φ : ℂ → E} {c : ℂ}
+    (hφ : ContDiffAt ℝ (k + 2 : ℕ) φ c) (hinj : Function.Injective (fderiv ℝ φ c))
+    (hJ : ContDiffAt ℝ (k + 1 : ℕ) J (φ c)) (hJJ : ∀ᶠ z in 𝓝 c, ∀ v, J (φ z) (J (φ z) v) = -v)
     (hinv : ∀ᶠ z in 𝓝 c, ∀ v,
       J (φ z) (fderiv ℝ φ z v) ∈ LinearMap.range (fderiv ℝ φ z : ℂ →ₗ[ℝ] E))
     {s : Set ℂ} (hs : s ∈ 𝓝 c) :
     ∃ e : OpenPartialHomeomorph ℂ ℂ, c ∈ e.source ∧ e.source ⊆ s ∧
-      ContDiffOn ℝ 1 e e.source ∧ ContDiffOn ℝ 1 e.symm e.target ∧
-      ContDiffOn ℝ 1 (φ ∘ e.symm) e.target ∧ ∀ w ∈ e.target,
+      ContDiffOn ℝ (k + 1 : ℕ) e e.source ∧ ContDiffOn ℝ (k + 1 : ℕ) e.symm e.target ∧
+      ContDiffOn ℝ (k + 1 : ℕ) (φ ∘ e.symm) e.target ∧ ∀ w ∈ e.target,
         Function.Injective (fderiv ℝ (φ ∘ e.symm) w) ∧
         ∀ v, fderiv ℝ (φ ∘ e.symm) w (I * v) = J (φ (e.symm w)) (fderiv ℝ (φ ∘ e.symm) w v) := by
-  have hφ' : ∀ᶠ z in 𝓝 c, ContDiffAt ℝ 2 φ z := hφ.eventually (by simp)
+  have hφ' : ∀ᶠ z in 𝓝 c, ContDiffAt ℝ (k + 2 : ℕ) φ z :=
+    hφ.eventually (WithTop.coe_injective.ne (ENat.natCast_ne_top _))
   obtain ⟨j, hj⟩ := exists_contDiffAt_fderiv_apply_eq_apply_fderiv hφ'
-    (hφ.continuousAt.tendsto.eventually (hJ.eventually (by simp))) (by norm_num) hinj hJJ hinv
-  obtain ⟨e, hc, hs, he, hes, -, hu, hCR⟩ := exists_openPartialHomeomorph_of_fderiv_apply_eq
-    hj.self_of_nhds.1 ((hφ'.and hj).mono fun z hz ↦ ⟨hz.1.of_le one_le_two, hz.2.2⟩) hs
+    (hφ.continuousAt.tendsto.eventually (hJ.eventually (by simp)))
+    (by exact_mod_cast (show k + 1 + 1 ≤ k + 2 by omega)) hinj hJJ hinv
+  obtain ⟨e, hc, hs, he, hes, -, hu, hCR⟩ := exists_openPartialHomeomorph_of_fderiv_apply_eq k
+    hj.self_of_nhds.1
+    ((hφ'.and hj).mono fun z hz ↦ ⟨hz.1.of_le (by exact_mod_cast Nat.le_succ _), hz.2.2⟩) hs
   exact ⟨e, hc, hs, he, hes, hu, hCR⟩
 
 /-- **A smooth surface with `J`-invariant tangent planes is the image of a smooth `J`-holomorphic
@@ -233,13 +242,19 @@ theorem exists_openPartialHomeomorph_fderiv_comp_symm_I_mul_of_contDiffAt_infty 
         ∀ v, fderiv ℝ (φ ∘ e.symm) w (I * v) = J (φ (e.symm w)) (fderiv ℝ (φ ∘ e.symm) w v) := by
   obtain ⟨j, hj⟩ := exists_contDiffAt_fderiv_apply_eq_apply_fderiv hφ hJ (by simp) hinj hJJ hinv
   -- Cut the chart down to where `φ` and `j` are smooth, so that the chart is smooth as well.
-  obtain ⟨e, hc, hes, he, hes', hlin, -, hCR⟩ := exists_openPartialHomeomorph_of_fderiv_apply_eq
+  obtain ⟨e, hc, hsrc, he, hes, hlin, -, hCR⟩ := exists_openPartialHomeomorph_of_fderiv_apply_eq 0
     (hj.self_of_nhds.1.of_le (by simp)) ((hφ.and hj).mono fun z hz ↦ ⟨hz.1.of_le (by simp), hz.2.2⟩)
     (inter_mem hs (hφ.and hj))
-  obtain ⟨he', hes''⟩ := Beltrami.contDiffOn_infty_and_symm_of_contDiffOn_field
-    (fun z hz ↦ ((hes hz).2.2.1).contDiffWithinAt) (fun z hz ↦ (hes hz).2.2.2.2.2) he hes' hlin
-  refine ⟨e, hc, fun z hz ↦ (hes hz).1, he', hes'', fun w hw ↦ ?_, hCR⟩
-  exact (((hes (e.map_target hw)).2.1).comp w
-    (hes''.contDiffAt (e.open_target.mem_nhds hw))).contDiffWithinAt
+  have hjs : ContDiffOn ℝ ∞ j e.source := fun z hz ↦ by
+    obtain ⟨-, -, hjz, -⟩ := hsrc hz
+    exact hjz.contDiffWithinAt
+  have hsq (z : ℂ) (hz : z ∈ e.source) (v : ℂ) : j z (j z v) = -v := by
+    obtain ⟨-, -, -, -, -, hsqz⟩ := hsrc hz
+    exact hsqz v
+  obtain ⟨he', hes'⟩ := Beltrami.contDiffOn_infty_and_symm_of_contDiffOn_field hjs hsq
+    (he.of_le (by simp)) (hes.of_le (by simp)) hlin
+  refine ⟨e, hc, fun z hz ↦ (hsrc hz).1, he', hes', fun w hw ↦ ?_, hCR⟩
+  obtain ⟨-, hφw, -⟩ := hsrc (e.map_target hw)
+  exact (hφw.comp w (hes'.contDiffAt (e.open_target.mem_nhds hw))).contDiffWithinAt
 
 end TauCeti
