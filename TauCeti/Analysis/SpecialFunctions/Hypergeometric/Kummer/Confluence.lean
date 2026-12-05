@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 

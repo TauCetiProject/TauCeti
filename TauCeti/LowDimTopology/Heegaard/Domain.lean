@@ -537,6 +537,13 @@ theorem add (hD : H.IsDomainBetween x y D) (hE : H.IsDomainBetween y w E) :
 theorem neg (hD : H.IsDomainBetween x y D) : H.IsDomainBetween y x (-D) := by
   refine ⟨?_, ?_⟩ <;> simp only [map_neg, hD.1, hD.2, neg_sub]
 
+/-- Removing copies of the whole surface from a domain from `x` to `y` gives a domain from `x` to
+`y`, since the whole surface has no boundary. -/
+theorem sub_smul_one (hD : H.IsDomainBetween x y D) (m : ℤ) :
+    H.IsDomainBetween x y (D - m • 1) := by
+  refine ⟨?_, ?_⟩ <;> simp only [map_sub, map_zsmul, alphaBoundary_one, betaBoundary_one,
+    smul_zero, sub_zero, hD.1, hD.2]
+
 /-- On an `α`-curve where `x` and `y` differ, the point of `x` is a corner of every domain from
 `x` to `y`, at which the boundary of its `α`-part has coefficient `-1`. -/
 theorem alphaArcBoundary_alphaBoundary_point_left
@@ -639,6 +646,31 @@ theorem IsDomainBetween.exists_nonneg_sub_smul_one_mem_periodicDomains [Subsingl
   · exact ⟨0, le_rfl, by simpa using isDomainBetween_self_iff.mp ⟨hE, isEmptyElim⟩⟩
   · exact ⟨E (H.basepoint z), hE₀ _,
       (isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains z).mp hE⟩
+
+variable (H) in
+/-- The diagram `H` with its basepoints forgotten, `H.withBasepoints` with no basepoints. It has
+the generators and the domains of `H` (`isDomainBetween_withBasepoints`), every domain avoids its
+basepoints, and its periodic domains are all the domains from a generator to itself
+(`mem_periodicDomains_unpointed_iff`). -/
+abbrev unpointed : HeegaardRegionSystem n Point Region Empty :=
+  H.withBasepoints isEmptyElim
+
+variable (H) in
+/-- The domains of the diagram with its basepoints forgotten are those of `H`. -/
+theorem isDomainBetween_unpointed {x y : H.Generator} {D : Region → ℤ} :
+    H.unpointed.IsDomainBetween x y D ↔ H.IsDomainBetween x y D :=
+  isDomainBetween_withBasepoints _
+
+/-- The periodic domains of the diagram with its basepoints forgotten are the domains from any
+generator to itself. -/
+theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ} :
+    E ∈ H.unpointed.periodicDomains ↔ H.IsDomainBetween x x E := by
+  rw [mem_periodicDomains_iff, isDomainBetween_self_iff_arcBoundary_eq_zero]
+  exact ⟨fun h => h.2, fun h => ⟨isEmptyElim, h⟩⟩
+
+/-- The whole surface is a periodic domain of the diagram with its basepoints forgotten. -/
+theorem one_mem_periodicDomains_unpointed : (1 : Region → ℤ) ∈ H.unpointed.periodicDomains :=
+  ⟨isEmptyElim, by simp, by simp⟩
 
 variable (H) in
 /-- The supplied region incidence system is weakly admissible when every nonzero periodic domain

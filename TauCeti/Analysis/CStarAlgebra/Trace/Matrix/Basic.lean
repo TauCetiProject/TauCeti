@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Compression
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Topology.Instances.Matrix
 
 /-!
