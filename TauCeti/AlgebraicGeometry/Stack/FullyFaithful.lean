@@ -99,8 +99,8 @@ lemma IsFiberwiseFullyFaithful.comp {f : Hom X Y} {g : Hom Y Z} (hf : f.IsFiberw
   ⟨inferInstanceAs ((f.app (.mk (op T))).toFunctor ⋙ (g.app (.mk (op T))).toFunctor).Full,
     inferInstanceAs ((f.app (.mk (op T))).toFunctor ⋙ (g.app (.mk (op T))).toFunctor).Faithful⟩
 
-/-- Precomposition with a fiberwise equivalence `φ` neither creates nor destroys fiberwise full
-faithfulness: `φ ≫ g` is fiberwise fully faithful exactly when `g` is. -/
+/-- Precomposition with a fiberwise equivalence `f` neither creates nor destroys fiberwise full
+faithfulness: `f ≫ g` is fiberwise fully faithful exactly when `g` is. -/
 lemma IsFiberwiseEquiv.isFiberwiseFullyFaithful_vcomp_iff {f : Hom X Y} (hf : f.IsFiberwiseEquiv)
     (g : Hom Y Z) :
     IsFiberwiseFullyFaithful (Pseudofunctor.StrongTrans.vcomp f g) ↔
@@ -109,6 +109,11 @@ lemma IsFiberwiseEquiv.isFiberwiseFullyFaithful_vcomp_iff {f : Hom X Y} (hf : f.
   have := (isFiberwiseEquiv_iff f).1 hf T
   -- The component of `g` is that of `f ≫ g` precomposed with a quasi-inverse of that of `f`.
   let e := (f.app (.mk (op T))).toFunctor.asEquivalence
+  -- `(vcomp f g).app` is by definition the `Cat.Hom` composite of the components, whose
+  -- underlying functor is `(f.app _).toFunctor ⋙ (g.app _).toFunctor`, and `e.functor` is
+  -- `(f.app _).toFunctor` by definition of `Functor.asEquivalence`. The rewrite
+  -- `Pseudofunctor.StrongTrans.comp_app` does not apply here because it is stated for the
+  -- instance composition `≫` rather than for `vcomp`, so the type ascriptions below unfold it.
   have : (e.functor ⋙ (g.app (.mk (op T))).toFunctor).Full := (hfg T).1
   have : (e.functor ⋙ (g.app (.mk (op T))).toFunctor).Faithful := (hfg T).2
   exact ⟨Functor.Full.of_iso (e.invFunIdAssoc _), Functor.Faithful.of_iso (e.invFunIdAssoc _)⟩

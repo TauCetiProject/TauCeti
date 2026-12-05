@@ -92,17 +92,14 @@ theorem isMonomorphism_iff (f : Hom X Y) :
         (φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f) ↔ Mono α.hom := by
       rw [hα]
       exact (isFiberwiseFullyFaithful_ofSheafMap_iff α).trans
-        ⟨fun _ ↦ (sheafToPresheaf _ _).map_mono α, fun _ ↦ Sheaf.Hom.mono_of_presheaf_mono _ _ α⟩
+        (Functor.mono_map_iff_mono (sheafToPresheaf _ _) α).symm
     exact (IsFiberwiseEquiv.isFiberwiseFullyFaithful_vcomp_iff (X := ofSheaf F)
       (Y := twoFiberProduct y f) ((isFiberwiseEquiv_iff _).2 fun _ ↦ hφ _) _).symm.trans h
   refine ⟨fun hf ↦ ⟨hf.isRepresentableBySpaces,
       (isFiberwiseFullyFaithful_iff_forall_fst f).2 fun T y ↦ ?_⟩,
     fun ⟨hr, hf⟩ ↦ (representableProperty_iff _ f).2 ⟨hr, fun T y F φ α hφ hα ↦ ?_⟩⟩
-  · obtain ⟨F, φ, -, hφ⟩ := (isRepresentableBySpace_iff _).1
-      ((isRepresentableBySpaces_iff f).1 hf.isRepresentableBySpaces y)
-    obtain ⟨α, hα⟩ := exists_ofSheafMap_eq (G := Scheme.fppfTopology.yoneda.obj T)
-      (φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f)
-    exact (key y φ hφ α hα).2 (hf.prop y φ α hα)
+  · obtain ⟨F, φ, α, -, hφ, hα, hP⟩ := (representableProperty_iff_forall_exists f).1 hf y
+    exact (key y φ hφ α hα).2 hP
   · exact (key y φ hφ α hα).1 ((isFiberwiseFullyFaithful_iff_forall_fst f).1 hf y)
 
 /-- A monomorphism of stacks in groupoids is representable by algebraic spaces. -/
