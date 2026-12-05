@@ -35,6 +35,8 @@ imaginary part is the angular coordinate `t`, with values in `[-1/2, 1/2)`
 of it are smooth (`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form `dt` of the end
 is `v ↦ Im (v / (-2π (w - c_q)))` (`Puncture.endAngularForm`), and it pulls back to `dt`
 along the end lift (`Puncture.endAngularForm_cylindricalEndLift`).
+The circle `s = x` of the end `q` has radius `‖b_q‖ exp (-2πx)` about `c_q`
+(`Puncture.endRadius`), decreasing in `x` (`Puncture.strictAnti_endRadius`).
 The closed annulus `2 exp (2πr) ≤ ‖w‖ ≤ 2 exp (2πR)` is the image of the part `-R ≤ s ≤ -r`,
 `t ∈ [-1/2, 1/2)` of the end at `∞` (`Puncture.exists_cylindricalEndLift_inf_eq`).
 
@@ -278,11 +280,57 @@ theorem cylindricalEndLift_sub_endCenter_ne_zero (q : Puncture) (z : ℂ) :
   rw [cylindricalEndLift_eq, add_sub_cancel_left]
   exact mul_ne_zero q.endScale_ne_zero (Complex.exp_ne_zero _)
 
-/-- An end lift at `z` lies at distance `‖b_q‖ exp (-2π Re z)` from the center of the end. -/
+/-- The radius `‖b_q‖ exp (-2πx)` of the circle `s = x` of the end `q` about the center of the end:
+the end lift at every point of real part `x` lies at this distance from the center
+(`TauCeti.ThricePuncturedSphere.Puncture.norm_cylindricalEndLift_sub_endCenter`). -/
+def endRadius (q : Puncture) (x : ℝ) : ℝ := ‖q.endScale‖ * Real.exp (-(2 * π * x))
+
+theorem endRadius_def (q : Puncture) (x : ℝ) :
+    q.endRadius x = ‖q.endScale‖ * Real.exp (-(2 * π * x)) :=
+  (rfl)
+
+/-- The circle `s = 0` of an end has radius `‖b_q‖`. -/
+@[simp] theorem endRadius_zero (q : Puncture) : q.endRadius 0 = ‖q.endScale‖ := by
+  simp [endRadius_def]
+
+/-- An end lift at `z` lies on the circle `s = Re z` of its end: at distance
+`‖b_q‖ exp (-2π Re z)` from the center of the end. -/
 theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
-    ‖q.cylindricalEndLift z - q.endCenter‖ = ‖q.endScale‖ * Real.exp (-(2 * π * z.re)) := by
-  rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp]
+    ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re := by
+  rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp, endRadius_def]
   simp
+
+theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
+  mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
+
+/-- The circles of an end shrink towards its center as the height grows. -/
+theorem strictAnti_endRadius (q : Puncture) : StrictAnti q.endRadius := fun _ _ h ↦
+  mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (by nlinarith [pi_pos]))
+    (norm_pos_iff.2 q.endScale_ne_zero)
+
+@[simp] theorem endRadius_le_endRadius_iff (q : Puncture) {x y : ℝ} :
+    q.endRadius x ≤ q.endRadius y ↔ y ≤ x :=
+  q.strictAnti_endRadius.le_iff_ge
+
+@[simp] theorem endRadius_lt_endRadius_iff (q : Puncture) {x y : ℝ} :
+    q.endRadius x < q.endRadius y ↔ y < x :=
+  q.strictAnti_endRadius.lt_iff_gt
+
+/-- The circle `s = x` of a finite end has radius `exp (-2πx) / 2`. -/
+theorem endRadius_of_ne_inf {q : Puncture} (hq : q ≠ inf) (x : ℝ) :
+    q.endRadius x = Real.exp (-(2 * π * x)) / 2 := by
+  rw [endRadius_def, norm_endScale hq]
+  ring
+
+/-- On the part `s ≥ 0` of a finite end, the circles have radius at most `1 / 2`. -/
+theorem endRadius_le_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ x) :
+    q.endRadius x ≤ 1 / 2 :=
+  ((q.endRadius_le_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
+
+/-- On the part `s > 0` of a finite end, the circles have radius less than `1 / 2`. -/
+theorem endRadius_lt_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 < x) :
+    q.endRadius x < 1 / 2 :=
+  ((q.endRadius_lt_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
 
 /-- The real part of the exponent of the end lifts. -/
 private theorem re_neg_two_pi_mul (z : ℂ) : (-(2 * (π : ℂ)) * z).re = -(2 * π) * z.re := by
@@ -326,7 +374,7 @@ nonzero `a` stays in the open disc of radius `‖a‖ exp (-2πR) / 2` about `0`
 theorem norm_mul_cylindricalEndLift_zero_lt {a z : ℂ} {R : ℝ} (ha : a ≠ 0) (hz : R < z.re) :
     ‖a * zero.cylindricalEndLift z‖ < ‖a‖ * Real.exp (-(2 * π * R)) / 2 := by
   have h := norm_cylindricalEndLift_sub_endCenter zero z
-  rw [endCenter_zero, sub_zero, endScale_zero] at h
+  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero] at h
   have h2 : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
   rw [norm_mul, h, h2]
   have : Real.exp (-(2 * π * z.re)) < Real.exp (-(2 * π * R)) :=
