@@ -199,7 +199,7 @@ theorem eventually_exp_two_smul_expCoord (J : AlmostComplexStructure V) :
       -(LinearMap.toContinuousLinearMap J'.toLinearMap *
         LinearMap.toContinuousLinearMap J.toLinearMap) := by
   filter_upwards [(tendsto_neg_mul J).eventually (eventually_exp_log _)] with J' hJ'
-  rwa [expCoord, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+  rwa [expCoord_def, smul_inv_smul₀ two_ne_zero]
 
 /-- Near `J`, the exponential of minus twice the exponential coordinate is `-J J'`, the inverse
 of `-J' J`. -/
@@ -273,6 +273,13 @@ theorem eventually_expCoord_mem_tangentSpace (J : AlmostComplexStructure V) :
   rw [mem_tangentSpace]
   exact congrArg ContinuousLinearMap.toLinearMap hanti
 
+/-- Right multiplication by `J` twice is multiplication by `-1`, so `-(X J J) = X`. -/
+private theorem neg_mul_toContinuousLinearMap_mul_self (J : AlmostComplexStructure V)
+    (X : V →L[ℝ] V) :
+    -(X * LinearMap.toContinuousLinearMap J.toLinearMap *
+      LinearMap.toContinuousLinearMap J.toLinearMap) = X := by
+  rw [mul_assoc, J.toContinuousLinearMap_mul_self, mul_neg_one, neg_neg]
+
 /-- **The exponential coordinate inverts the chart near `J`**: `exp(A) J exp(-A) = J'` for
 `A = ½ log(-J' J)`. -/
 theorem eventually_expConj_expCoord (J : AlmostComplexStructure V) :
@@ -280,8 +287,8 @@ theorem eventually_expConj_expCoord (J : AlmostComplexStructure V) :
   filter_upwards [eventually_expCoord_mem_tangentSpace J, eventually_exp_two_smul_expCoord J]
     with J' hT hE
   refine isEmbedding_toContinuousLinearMap.injective ?_
-  rw [toContinuousLinearMap_expConj_of_mem_tangentSpace hT, hE, neg_mul, mul_assoc,
-    J.toContinuousLinearMap_mul_self, mul_neg_one, neg_neg]
+  rw [toContinuousLinearMap_expConj_of_mem_tangentSpace hT, hE, neg_mul,
+    neg_mul_toContinuousLinearMap_mul_self]
 
 /-- **The chart is inverted by the exponential coordinate near `0`**: for `A` anticommuting with
 `J` and close to `0`, the exponential coordinate of `exp(A) J exp(-A)` is `A`. -/
@@ -291,9 +298,8 @@ theorem eventually_expCoord_expConj (J : AlmostComplexStructure V) :
   have htend : Tendsto (fun A : V →L[ℝ] V ↦ (2 : ℝ) • A) (𝓝 0) (𝓝 0) := by
     simpa using (continuous_const_smul (2 : ℝ)).tendsto (0 : V →L[ℝ] V)
   filter_upwards [htend.eventually (eventually_log_exp _)] with A hA hT
-  rw [expCoord, toContinuousLinearMap_expConj_of_mem_tangentSpace hT, mul_assoc,
-    J.toContinuousLinearMap_mul_self, mul_neg_one, neg_neg, hA, smul_smul,
-    inv_mul_cancel₀ two_ne_zero, one_smul]
+  rw [expCoord_def, toContinuousLinearMap_expConj_of_mem_tangentSpace hT,
+    neg_mul_toContinuousLinearMap_mul_self, hA, inv_smul_smul₀ two_ne_zero]
 
 end AlmostComplexStructure
 
