@@ -12,7 +12,8 @@ import Mathlib.Order.Filter.AtTopBot.Archimedean
 /-!
 # Bounds from monotonicity under unit steps
 
-A real function decreasing under unit steps on a half-line and converging at infinity is
+A function on the reals with values in a preorder with an order-closed topology,
+decreasing under unit steps on a half-line and converging at infinity, is
 bounded below by its limit there. This lets recurrence relations give bounds even without
 monotonicity between consecutive steps, for example in estimates for special functions.
 
@@ -27,9 +28,10 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- The value at `x` of a real function decreasing under unit steps on `[x, ∞)` bounds its
-limit at infinity from below. -/
-theorem le_of_add_one_le_of_tendsto {f : ℝ → ℝ} {x l : ℝ}
+/-- The value at `x` of a function from the reals to a preorder with an order-closed topology,
+decreasing under unit steps on `[x, ∞)`, bounds its limit at infinity from below. -/
+theorem le_of_add_one_le_of_tendsto {α : Type*} [TopologicalSpace α] [Preorder α]
+    [OrderClosedTopology α] {f : ℝ → α} {x : ℝ} {l : α}
     (hstep : ∀ y, x ≤ y → f (y + 1) ≤ f y) (hlim : Tendsto f atTop (𝓝 l)) : l ≤ f x := by
   have hanti : Antitone fun k : ℕ => f (x + k) := antitone_nat_of_succ_le fun k => by
     rw [Nat.cast_succ, ← add_assoc]
