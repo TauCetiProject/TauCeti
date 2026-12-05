@@ -29,6 +29,12 @@ the left by `superdiagonalShift n` moves its rows up by one place.
   square over a nontrivial commutative semiring. In particular, a multiplicative map cannot
   send an element with a square root to this block, even without preserving units or being
   continuous.
+
+## References
+
+`TauCeti.superdiagonalShift_pow_apply` is adapted from `pow_jordanBlock_zero_apply` in
+`NASC/MatrixFunctions/FunctionalCalculusAndEquations.lean` of
+[lean-NASC](https://github.com/bjbraams/lean-NASC).
 -/
 
 public section
@@ -100,6 +106,7 @@ theorem superdiagonalShift_mul_apply {k : ℕ} {l : Type*} (B : Matrix (Fin k) l
 
 /-- The entries of a power of the superdiagonal shift: `1` on the `m`-th superdiagonal and `0`
 elsewhere. -/
+@[simp low]
 theorem superdiagonalShift_pow_apply {k : ℕ} (m : ℕ) (i j : Fin k) :
     ((superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ m) i j =
       if (j : ℕ) = i + m then 1 else 0 := by
@@ -113,6 +120,7 @@ theorem superdiagonalShift_pow_apply {k : ℕ} (m : ℕ) (i j : Fin k) :
       rw [dite_eq_right h, ite_eq_right (by omega)]
 
 /-- The `k`-th power of the superdiagonal shift of size `k` vanishes. -/
+@[simp]
 theorem superdiagonalShift_pow_self (k : ℕ) :
     (superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ k = 0 := by
   ext i j
@@ -132,7 +140,7 @@ theorem superdiagonalShift_pow_ne_zero [Nontrivial A] {k m : ℕ} (hm : m < k) :
     (superdiagonalShift k : Matrix (Fin k) (Fin k) A) ^ m ≠ 0 := by
   intro h
   have h₁ := congrFun (congrFun h ⟨0, by omega⟩) ⟨m, hm⟩
-  simp [superdiagonalShift_pow_apply] at h₁
+  simp at h₁
 
 end Semiring
 
