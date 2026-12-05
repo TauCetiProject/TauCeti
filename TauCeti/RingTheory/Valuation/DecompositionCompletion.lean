@@ -42,7 +42,7 @@ Copyright 2026 Anthropic, PBC. The proofs here are new.
 Not in this file: the action of the decomposition group of such a place on `PadicAlgCl p`
 (the identification of the decomposition group with a Galois group of `PadicAlgCl p`), and the
 local field datum (uniformisers, normalised valuations, Frobenius elements) attached
-to a place of `Ω`.
+to a place of `AlgebraicClosure K`.
 -/
 
 public section
@@ -123,9 +123,7 @@ theorem TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq (hv : (p : 𝓞 K) ∈ v
   -- the normal closure of `K` in its algebraic closure, as a type
   set N := ↥(IntermediateField.normalClosure ℚ K (AlgebraicClosure K))
   have : NumberField N := NumberField.of_module_finite ℚ N
-  let ιK : K →ₐ[ℚ] N :=
-    (normalClosure.algHomEquiv ℚ K (AlgebraicClosure K)).symm
-      (IsScalarTower.toAlgHom ℚ K (AlgebraicClosure K))
+  let ιK : K →ₐ[ℚ] N := IsScalarTower.toAlgHom ℚ K N
   have : Normal ℚ (AlgebraicClosure K) :=
     { isAlgebraic := (Algebra.IsAlgebraic.trans ℚ K (AlgebraicClosure K)).isAlgebraic
       splits' := fun _ ↦ IsAlgClosed.splits _ }
@@ -145,26 +143,11 @@ theorem TauCeti.exists_ringHom_padicAlgCl_padicPrime_eq (hv : (p : 𝓞 K) ∈ v
   let xN : 𝓞 N := ⟨ιK (x : K), IsIntegral.map ιK x.property⟩
   have hxN : algebraMap (𝓞 K) (𝓞 N) x = xN := by
     apply Subtype.ext
-    -- the coercion of an integral-closure element is the algebra map into `N`
+    -- the coercion of an integral-closure element is the algebra map into `N`,
+    -- and `ιK` is the scalar-tower algebra map of `K` into `N`
     change algebraMap (𝓞 K) N x = ιK (x : K)
-    rw [IsScalarTower.algebraMap_apply (𝓞 K) K N, ← RingOfIntegers.coe_eq_algebraMap]
-    -- compare the two elements of the normal closure in the algebraic closure:
-    -- `ιK` is the inverse of `normalClosure.algHomEquiv` applied to the algebra map
-    -- of `K`, so `apply_symm_apply` identifies its coercion with
-    -- `algebraMap K _ (x : K)`, and the scalar tower identifies the other
-    -- coercion with the same element
-    have hι : ((ιK (x : K) : N) : AlgebraicClosure K)
-        = algebraMap K (AlgebraicClosure K) (x : K) :=
-      DFunLike.congr_fun ((normalClosure.algHomEquiv ℚ K
-        (AlgebraicClosure K)).apply_symm_apply
-        (IsScalarTower.toAlgHom ℚ K (AlgebraicClosure K))) (x : K)
-    have h1 : ((algebraMap K N (x : K) : N) : AlgebraicClosure K)
-        = algebraMap K (AlgebraicClosure K) (x : K) := by
-      have h := IsScalarTower.algebraMap_apply K N (AlgebraicClosure K) (x : K)
-      rw [IntermediateField.algebraMap_apply] at h
-      exact h.symm
-    apply Subtype.ext
-    exact h1.trans hι.symm
+    rw [IsScalarTower.algebraMap_apply (𝓞 K) K N, ← RingOfIntegers.coe_eq_algebraMap,
+      IsScalarTower.toAlgHom_apply]
   have hσx : (ι₀.toRingHom.comp ((γ⁻¹).toRingHom.comp ιK.toRingHom)) (x : K)
       = ι₀.toRingHom ((γ⁻¹ • xN : 𝓞 N) : N) := by
     simp only [RingHom.comp_apply]
@@ -260,13 +243,8 @@ theorem LiesOver.exists_comap_integerValuationSubring_eq
   let : Algebra K (PadicAlgCl p) := σ.toAlgebra
   obtain ⟨e₀⟩ : Nonempty (AlgebraicClosure K →ₐ[K] PadicAlgCl p) := ⟨IsAlgClosed.lift⟩
   have hcomp : e₀.toRingHom.comp (algebraMap K (AlgebraicClosure K)) = σ := by
-    apply RingHom.ext
-    intro x
-    rw [RingHom.comp_apply]
-    -- the ring-homomorphism coercion of `e₀` applies as the algebra homomorphism
-    change e₀ (algebraMap K (AlgebraicClosure K) x) = σ x
-    rw [AlgHom.commutes]
-    exact DFunLike.congr_fun (RingHom.algebraMap_toAlgebra σ) x
+    rw [AlgHom.toRingHom_eq_coe]
+    exact e₀.comp_algebraMap.trans (RingHom.algebraMap_toAlgebra σ)
   have hB : ((PadicAlgCl.integerValuationSubring p).comap e₀.toRingHom).LiesOver v :=
     liesOver_comap_integerValuationSubring p e₀.toRingHom (by rw [hcomp]; exact hσ)
   -- both places are centred at primes of the integral closure over `v`
