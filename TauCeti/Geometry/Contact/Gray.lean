@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Family
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
 # Gray stability for families of contact forms
