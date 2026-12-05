@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 
@@ -38,13 +38,12 @@ two-vectors of norm `√2`, read in the same frames.
 **The Chern identity.** Suppose that `Ω` is read in the frames from a closed self-dual two-form
 `ω₀` of `M`, as the symplectic form is for a compatible metric. The frames are isometries, so
 `⟪Ω, G⟫` is the pointwise inner product `⟨dθ, ω₀⟩` of the two-forms of `M`
-(`LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap`), and since `ω₀` is closed
-and self-dual, `∫_M ⟨dθ, ω₀⟩ vol` is the Poincaré pairing of the de Rham classes of `dθ` and `ω₀`
-(`TauCeti.SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing`). The
-class of the exact form `dθ` vanishes, so `∫_M ⟪Ω, G⟫ = 0`
-(`TauCeti.SeibergWitten.integral_inner_eq_zero_of_mem_selfDualForms`). The curvature of the
-reference connection, which carries the topology of the twisting line, enters only through the
-bound `K` on its Clifford contraction.
+(`LinearIsometryEquiv.alternatingFormInner_compContinuousLinearMap`). A closed self-dual form is
+coclosed, and coclosed forms are `L²`-orthogonal to exact forms
+(`TauCeti.SmoothForm.integralTopForm_inner_mextDeriv_eq_zero_of_codifferential_eq_zero`), so
+`∫_M ⟪Ω, G⟫ = 0` (`TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`).
+The curvature of the reference connection, which carries the topology of the twisting line, enters
+only through the bound `K` on its Clifford contraction.
 
 Integrating the pointwise bound therefore gives
 
@@ -66,8 +65,8 @@ and `r ≥ max 1 (8 C₀)`, the solutions satisfy
 
 ## Main results
 
-* `TauCeti.SeibergWitten.integral_inner_eq_zero_of_mem_selfDualForms`: the `Ω`-component of the
-  curvature of the twist integrates to zero.
+* `TauCeti.SeibergWitten.integral_inner_eq_zero_of_codifferential_eq_zero`: the `Ω`-component of
+  the curvature of the twist integrates to zero.
 * `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`: the `L¹`
   defect bound for solutions.
 * `TauCeti.SeibergWitten.measureReal_setOf_norm_sq_le_le_of_diracOperator_eq_zero`: the volume of
@@ -153,33 +152,26 @@ private theorem inner_eq_alternatingFormInner
     alternatingFormInner_alternatingFormEquiv, real_inner_comm]
 
 /-- **The `Ω`-component of the curvature of a twist integrates to zero.** On a closed oriented
-Riemannian four-manifold, let `θ` be a real one-form and `ω₀` a closed self-dual two-form, and let
-the two-vectors `G x` and `Ω x` represent `dθ` and `ω₀` in isometric frames `τ x : T_x M ≃ U`.
-Then `∫_M ⟪Ω, G⟫ vol = 0`: the integral is the Poincaré pairing of the de Rham classes of `dθ` and
-`ω₀`, and `dθ` is exact. -/
-theorem integral_inner_eq_zero_of_mem_selfDualForms [CompactSpace M] [BoundarylessManifold I M]
-    (oM : Manifold.Orientation I M (Fin (2 + 2))) (hω : ω₀ ∈ closedForms I M 2)
-    (hω' : ω₀ ∈ SmoothForm.selfDualForms oM)
+Riemannian four-manifold, let `θ` be a real one-form and `ω₀` a coclosed two-form, and let the
+two-vectors `G x` and `Ω x` represent `dθ` and `ω₀` in isometric frames `τ x : T_x M ≃ U`. Then
+`∫_M ⟪Ω, G⟫ vol = 0`: the exact form `dθ` is orthogonal to the coclosed form `ω₀`. A self-dual
+two-form is coclosed exactly when it is closed
+(`TauCeti.SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms`). -/
+theorem integral_inner_eq_zero_of_codifferential_eq_zero [CompactSpace M]
+    [BoundarylessManifold I M] (oM : Manifold.Orientation I M (Fin (2 + 2)))
+    (hδ : SmoothForm.codifferential oM (show 1 + 1 + 2 = 2 + 2 from rfl) ω₀ = 0)
     (hG : ∀ x u v, ⟪G x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = mextDeriv θ.val x ![u, v])
     (hΩω : ∀ x u v, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x v]⟫ = ω₀.val x ![u, v]) :
     ∫ x, ⟪Ω x, G x⟫ ∂riemannianVolume I M = 0 := by
   -- `contMDiff_alternatingFormInner` needs `C^(⊤ + 1)` charts.
   have : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
     simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
-  set dθ := mextDerivₗ I (F := ℝ) 1 θ
-  have hωc : ω₀ ∈ compactlySupportedClosedForms I M 2 :=
-    (mem_compactlySupportedClosedForms I).2 ⟨by simp [compactlySupportedForms_eq_top], hω⟩
-  have hdθ : dθ ∈ closedForms I M 2 := mextDerivₗ_mem_closedForms I 1 θ
-  -- The class of the exact form `dθ` vanishes.
-  have hclass : deRhamCohomology.mk I 2 ⟨dθ, hdθ⟩ = 0 :=
-    (deRhamCohomology.mk_eq_zero_iff I 2 _).2 (by
-      rw [exactForms_succ]
-      exact LinearMap.mem_range_self _ θ)
-  have hcont := (dθ.isSmoothForm.contMDiff_alternatingFormInner ω₀.isSmoothForm).continuous
-  have h := SmoothForm.integralTopForm_inner_smul_riemannianVolumeForm_eq_poincarePairing oM hdθ
-    hωc hω'
-  rw [hclass, map_zero, LinearMap.zero_apply,
-    integralTopForm_smul_riemannianVolumeForm oM hcont (HasCompactSupport.of_compactSpace _)] at h
+  have hcont := ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
+    ω₀.isSmoothForm).continuous
+  have h := SmoothForm.integralTopForm_inner_mextDeriv_eq_zero_of_codifferential_eq_zero oM _ θ
+    hδ (.inl (by simp [compactlySupportedForms_eq_top]))
+  rw [integralTopForm_smul_riemannianVolumeForm oM hcont (HasCompactSupport.of_compactSpace _)]
+    at h
   simpa only [inner_eq_alternatingFormInner τ θ hG hΩω] using h
 
 end Chern
@@ -278,6 +270,9 @@ theorem mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpa
     simp only [inner_eq_alternatingFormInner τ θ hG hΩω]
     exact ((mextDerivₗ I (F := ℝ) 1 θ).isSmoothForm.contMDiff_alternatingFormInner
       ω₀.isSmoothForm).continuous
+  -- The self-dual form `ω₀` is closed, hence coclosed.
+  have hδ := (SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms oM
+    hω').2 ((mem_closedForms_iff_mextDerivₗ_eq_zero I _).1 hω)
   have hint {f : M → ℝ} (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
     hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
   have hf : Continuous fun x ↦ r / 4 * |1 - ‖σ x‖ ^ 2| :=
@@ -292,7 +287,7 @@ theorem mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero [CompactSpa
           fun x ↦ (hpt x).trans_eq (add_assoc _ _ _)) (by norm_num)
     _ = _ := by
         rw [integral_add (hint hg) (integrable_const _), integral_neg,
-          integral_inner_eq_zero_of_mem_selfDualForms τ θ oM hω hω' hG hΩω,
+          integral_inner_eq_zero_of_codifferential_eq_zero τ θ oM hδ hG hΩω,
           integral_const_riemannianVolume]
         ring
 
