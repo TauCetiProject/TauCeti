@@ -21,7 +21,7 @@ and any finite splitting `e : X ⊕ Y ≃ n` on which the sign form is `+1` alon
 
 ## Main results
 
-* `TauCeti.frobenius_norm_submatrix_conjTranspose_mul_self_sub_one_le`:
+* `TauCeti.frobenius_norm_conjTranspose_submatrix_mul_self_sub_one_le`:
   `‖Bᴴ * B - 1‖ ≤ ‖A.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl)‖ ^ 2` for
   `B = A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)`.
 
@@ -46,7 +46,7 @@ namespace TauCeti
 with `ε = +1` on `X`, the Gram deviation `‖Bᴴ * B - 1‖` of `B = A.submatrix (e ∘ Sum.inl)
 (e ∘ Sum.inl)` is at most the squared Frobenius norm of the `Y × X` off-diagonal block
 `A.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl)`. -/
-theorem frobenius_norm_submatrix_conjTranspose_mul_self_sub_one_le
+theorem frobenius_norm_conjTranspose_submatrix_mul_self_sub_one_le
     {n X Y 𝕜 : Type*} [Fintype n] [DecidableEq n] [Fintype X] [DecidableEq X] [Fintype Y]
     [SeminormedRing 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜] {e : X ⊕ Y ≃ n} {ε : n → ℤˣ}
     (hε : ∀ x : X, ε (e (.inl x)) = 1) {A : Matrix n n 𝕜}
