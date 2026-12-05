@@ -326,6 +326,44 @@ theorem positiveEndChartLp_ae_eq_smul (q : Puncture) {β : ℝ × ℝ → ℝ}
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
   rw [h₁, h₂, h₃, hφ, smul_comm, inv_smul_smul₀ (positiveEndChartScale_pos q _).ne']
 
+/-- The part of `S` beyond the height `R` of the end `q`, the points whose longitudinal coordinate
+in the positive end coordinates of `q` is at least `R`, is measurable. -/
+theorem measurableSet_le_positiveEndCoord (q : Puncture) (R : ℝ) :
+    MeasurableSet {z : ℝ × ℝ | R ≤ (positiveEndCoord q z).1} :=
+  measurableSet_le measurable_const (measurable_positiveEndCoord q).fst
+
+/-- Cutting a strip section off to the part beyond the height `a` and reading it along the end
+chart of `q` is cutting its reading along the chart off to the part of the end beyond `a`. -/
+theorem positiveEndChartLp_indicatorMultiplication (q : Puncture) (a : ℝ)
+    (f : Lp W 2 StripSobolev.stripMeasure) :
+    positiveEndChartLp q (Lp.indicatorMultiplication ℝ 2
+        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
+        f) =
+      Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q a)
+        (positiveEndChartLp q f) := by
+  have hpull := positiveEndChartLp_ae_eq_smul q
+    (β := {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}.indicator 1) (positiveEndChartLp q f) (by
+      rw [LinearIsometryEquiv.symm_apply_apply]
+      filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := ℝ)
+        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
+        f] with ζ hζ
+      rw [hζ]
+      by_cases hζa : a ≤ ζ.1
+      · rw [indicator_of_mem (show ζ ∈ {z : ℝ × ℝ | a ≤ z.1} from hζa),
+          indicator_of_mem (show positiveEndChart q ζ ∈
+            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), Pi.one_apply,
+          one_smul]
+      · rw [indicator_of_notMem (show ζ ∉ {z : ℝ × ℝ | a ≤ z.1} from hζa),
+          indicator_of_notMem (show positiveEndChart q ζ ∉
+            {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1} by simpa using hζa), zero_smul])
+  refine Lp.ext ?_
+  filter_upwards [hpull, Lp.indicatorMultiplication_ae (𝕜 := ℝ)
+    (measurableSet_le_positiveEndCoord q a) (positiveEndChartLp q f)] with z h₁ h₂
+  rw [h₁, h₂]
+  by_cases hz : z ∈ {z : ℝ × ℝ | a ≤ (positiveEndCoord q z).1}
+  · rw [indicator_of_mem hz, indicator_of_mem hz, Pi.one_apply, one_smul]
+  · rw [indicator_of_notMem hz, indicator_of_notMem hz, zero_smul]
+
 /-- **Reading a neck function back on `S`.** Let `Φ` be continuous on the neck
 `N = [R - 1, R + 1] × [0, 1]` of the strip and bounded there by `c`. If a function `g` on `S` is
 almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of the end `q`, then `g` lies in `L²(S)`
@@ -544,6 +582,56 @@ theorem norm_endTransferCoeff_le (q : Puncture) (β : ℝ × ℝ → ℝ) (ζ : 
       (hcomb _ _ _ _ _ _ (hd (1, 0) (by simp [Prod.norm_def])) hβa hβb h₁ h₂ h₃))
   · exact (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans
       (hcomb _ _ _ _ _ _ (hd (0, 1) (by simp [Prod.norm_def])) hβb hβa h₁ h₂ h₃))
+
+/-- **The jet coefficient of the transfer with the cutoff `1` is bounded below**: it loses at most a
+factor `2`. At `w = φ'_q(ζ)` with conformal scale `r`, the value component is multiplied by
+`r √ρ(w) ≥ 2π`, since `r = 2π |w - c_q|` and `√ρ(w) ≥ |w - c_q|⁻¹`, and the two derivative
+components are rotated by the unit tangent of the chart, which the inverse rotation undoes up to a
+factor `2` in the sup norm. -/
+theorem norm_le_two_mul_norm_endTransferCoeff_one (q : Puncture) (ζ : ℝ × ℝ) (v : V × V × V) :
+    ‖v‖ ≤ 2 * ‖endTransferCoeff q (fun _ ↦ 1) ζ v‖ := by
+  set r := positiveEndChartScale q ζ with hr_def
+  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 with ha_def
+  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 with hb_def
+  set c := endTransferCoeff q (fun _ ↦ 1) ζ v with hc_def
+  have hr : 0 < r := positiveEndChartScale_pos q ζ
+  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
+    rw [div_pow, div_pow, ← add_div, ← sq_positiveEndChartScale_eq_sq_add_sq]
+    exact div_self (by positivity)
+  have ha : |a / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (b / r)])
+  have hb : |b / r| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 (by nlinarith [sq_nonneg (a / r)])
+  -- The value component is multiplied by `r √ρ(w) ≥ 1`.
+  have hρ : 1 ≤ r * √(cylindricalWeight (positiveEndChart q ζ)) := by
+    have hρ0 := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
+    have h := (inv_le_iff_one_le_mul₀ hρ0).1 (inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
+      (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
+    rw [hr_def, positiveEndChartScale_apply]
+    nlinarith [Real.two_le_pi]
+  have hc : c = ((r * √(cylindricalWeight (positiveEndChart q ζ))) • v.1,
+      (a / r) • v.2.1 - (b / r) • v.2.2, (b / r) • v.2.1 + (a / r) • v.2.2) := by
+    simp only [hc_def, endTransferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero, zero_smul,
+      zero_add, mul_one, one_mul, ← hr_def, ← ha_def, ← hb_def]
+  have hc1 : ‖c.1‖ ≤ ‖c‖ := norm_fst_le c
+  have hc2 : ‖c.2.1‖ ≤ ‖c‖ := (norm_fst_le c.2).trans (norm_snd_le c)
+  have hc3 : ‖c.2.2‖ ≤ ‖c‖ := (norm_snd_le c.2).trans (norm_snd_le c)
+  -- The inverse rotation recovers the derivative components.
+  have hy : v.2.1 = (a / r) • c.2.1 + (b / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.1 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.1 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hz : v.2.2 = -(b / r) • c.2.1 + (a / r) • c.2.2 := by
+    rw [hc]
+    calc v.2.2 = ((a / r) ^ 2 + (b / r) ^ 2) • v.2.2 := by rw [hab, one_smul]
+      _ = _ := by module
+  have hrot (u w : ℝ) (hu : |u| ≤ 1) (hw : |w| ≤ 1) : ‖u • c.2.1 + w • c.2.2‖ ≤ 2 * ‖c‖ := by
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+    nlinarith [abs_nonneg u, abs_nonneg w, norm_nonneg c.2.1, norm_nonneg c.2.2]
+  refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨hy ▸ hrot _ _ ha hb,
+    hz ▸ hrot _ _ (by rwa [abs_neg]) ha⟩⟩
+  have h1 : ‖c.1‖ = r * √(cylindricalWeight (positiveEndChart q ζ)) * ‖v.1‖ := by
+    rw [hc, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith)]
+  nlinarith [norm_nonneg v.1, norm_nonneg c]
 
 /-- If a continuous function `β` vanishes near every point of the plane outside `S` other than the
 center of the end `q`, then `√ρ β` is continuous away from that center. -/
@@ -1144,6 +1232,19 @@ theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
   rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer,
     endTransfer_apply, LinearIsometryEquiv.norm_map]
   exact norm_jetOperator_apply_le (memLp_endTransferCoeff_endCutoff q le_rfl) (ae_of_all _ hτ) _
+
+/-- Cutting the far-end transfer of a cylinder section off to the part of the end `q` beyond the
+height `a` is transferring the part beyond `a` of its image under the jet coefficient of the
+transfer. -/
+theorem indicatorMultiplication_farEndTransfer (q : Puncture) (a : ℝ)
+    (y : CylinderSobolev.H1 V) :
+    Lp.indicatorMultiplication ℝ 2 (measurableSet_le_positiveEndCoord q a)
+        (farEndTransfer q y : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)) =
+      positiveEndChartLp q (Lp.indicatorMultiplication ℝ 2
+        (measurableSet_le measurable_const measurable_fst : MeasurableSet {z : ℝ × ℝ | a ≤ z.1})
+        (jetOperator 2 StripSobolev.stripMeasure (endTransferCoeff q (endCutoff q 1))
+          (y : Lp (V × V × V) 2 StripSobolev.stripMeasure))) := by
+  rw [positiveEndChartLp_indicatorMultiplication, coe_farEndTransfer, endTransfer_apply]
 
 end EndCutoffTransfer
 

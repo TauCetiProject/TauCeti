@@ -87,7 +87,18 @@ negative weight vanish; for positive weights, the piece of weight zero consists 
 So the weighted grading of `MvPolynomial σ R` is concentrated in nonnegative weights, with
 degree-zero part `R`.
 
+Renaming variables preserves weighted homogeneity when it preserves the variable weights;
+an index equivalence also reflects it for the pulled-back weights. For nonzero natural weights
+with a finite degree sublevel, the piece of that degree is a finitely generated module.
+
 ## Main results
+
+* `MvPolynomial.IsWeightedHomogeneous.rename`: weight-preserving renaming preserves weighted
+  homogeneity.
+* `MvPolynomial.isWeightedHomogeneous_rename_equiv_iff`: renaming by an equivalence transports
+  weighted homogeneity using the pulled-back weights.
+* `MvPolynomial.weightedHomogeneousSubmodule_fg_of_finite_le`: nonzero natural weights with a
+  finite sublevel have finitely generated weighted pieces.
 
 * `MvPolynomial.IsWeightedHomogeneous.eval₂_mem`, `MvPolynomial.IsWeightedHomogeneous.aeval_mem`:
   evaluation at elements of graded pieces of the weights of the variables preserves weighted
@@ -218,6 +229,18 @@ theorem IsWeightedHomogeneous.rename {M : Type*} [AddCommMonoid M] {w : σ → M
   rw [rename_eq_aeval]
   exact hφ.aeval fun i ↦ by
     simpa only [Function.comp_apply, hw i] using isWeightedHomogeneous_X R v (f i)
+
+/-- Renaming variables by an equivalence transports weighted homogeneity by pulling back weights. -/
+theorem isWeightedHomogeneous_rename_equiv_iff {M : Type*} [AddCommMonoid M]
+    (φ : MvPolynomial σ R) (e : σ ≃ τ) (w : τ → M) {m : M} :
+    (rename e φ).IsWeightedHomogeneous w m ↔ φ.IsWeightedHomogeneous (w ∘ e) m := by
+  constructor
+  · intro hφ
+    have h := hφ.rename e.symm (v := w ∘ e) fun i => by
+      simp only [Function.comp_apply, Equiv.apply_symm_apply]
+    simpa only [rename_rename, Equiv.symm_comp_self, rename_id_apply] using h
+  · intro hφ
+    exact hφ.rename e fun i => by simp only [Function.comp_apply]
 
 /-- Weighted homogeneity is preserved by an additive map of the weights: if `φ` is weighted
 homogeneous of weight `m` for the weights `w`, it is weighted homogeneous of weight `r m` for the
@@ -718,6 +741,16 @@ theorem mem_bot_of_mem_weightedHomogeneousSubmodule_zero (hw : ∀ i, 0 < w i)
   Algebra.mem_bot.2 ⟨φ.coeff 0, (IsWeightedHomogeneous.eq_C_coeff_zero hφ hw).symm⟩
 
 end NonnegWeight
+
+/- The finite-generation argument below adapts Mathlib's supported-monomial basis proof by
+Antoine Chambert-Loir and María Inés de Frutos-Fernández (original copyright 2022). -/
+/-- Positive weights with a finite sublevel set at degree n give a finitely generated piece. -/
+theorem weightedHomogeneousSubmodule_fg_of_finite_le (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    (weightedHomogeneousSubmodule R w n).FG := by
+  rw [weightedHomogeneousSubmodule_eq_finsupp_supported, ← Module.Finite.iff_fg]
+  have := (Finsupp.finite_of_nat_weight_eq_of_finite_le w hw n hfin).to_subtype
+  exact Module.Finite.of_basis (basisRestrictSupport R {d | Finsupp.weight w d = n})
 
 end CommSemiring
 
