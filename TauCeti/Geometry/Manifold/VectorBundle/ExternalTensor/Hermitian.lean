@@ -171,6 +171,15 @@ def mapL {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 �
 
 omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
   [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
+/-- As a linear map, `f ⊗ g` is `TensorProduct.map` of the underlying linear maps. -/
+theorem mapL_apply {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
+    (z : ExternalTensor 𝕜 V W p) :
+    mapL f g z = (TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2) z :
+      ExternalTensor 𝕜 V' W' q) :=
+  (rfl)
+
+omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
+  [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
 /-- `f ⊗ g` maps `v ⊗ w` to `f v ⊗ g w`. -/
 @[simp]
 theorem mapL_tmul {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
