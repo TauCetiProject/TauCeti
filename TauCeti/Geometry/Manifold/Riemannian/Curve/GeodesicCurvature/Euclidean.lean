@@ -25,6 +25,8 @@ has geodesic curvature `1 / R` relative to the unit normal pointing to its centr
 * `TauCeti.Manifold.geodesicCurvature_add_smul`: an affine line has zero geodesic curvature.
 * `TauCeti.Manifold.geodesicCurvature_circleMap`: the circle `circleMap c R` has geodesic curvature
   `R⁻¹` relative to the normal `-circleMap 0 1`.
+* `TauCeti.Manifold.geodesicCurvature_circleMap_outward`: the circle `circleMap c R` has geodesic
+  curvature `-R⁻¹` relative to the normal `circleMap 0 1`, which points outward for `R > 0`.
 
 ## References
 
