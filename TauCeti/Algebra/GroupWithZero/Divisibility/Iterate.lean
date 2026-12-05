@@ -10,10 +10,10 @@ public import Mathlib.Algebra.Group.Equiv.Defs
 import Mathlib.Algebra.Divisibility.Hom
 
 /-!
-# Divisibility and coprimality along iterates of endomorphisms
+# Divisibility and non-divisibility along iterates of endomorphisms
 
-General divisibility and coprimality laws for iterates `φ^[n]` of a multiplicative endomorphism or
-automorphism `φ : R → R`. These abstract the orbit-separation arguments used for
+General divisibility and non-divisibility laws for iterates `φ^[n]` of a multiplicative
+endomorphism or automorphism `φ : R → R`. These abstract the orbit-separation arguments used for
 Frobenius translates `φ^a E` in Witt rings and period rings.
 
 ## Main results

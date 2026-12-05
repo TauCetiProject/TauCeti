@@ -11,11 +11,12 @@ import Mathlib.RingTheory.Ideal.Prime
 import TauCeti.Algebra.GroupWithZero.Divisibility.Iterate
 
 /-!
-# Frobenius-shift divisibility and coprimality for cyclotomic periods
+# Frobenius-shift divisibility and non-divisibility for cyclotomic periods
 
-Divisibility and coprimality laws for Frobenius translates `φ^a E` of a generator `E` of Fontaine's
-kernel `ker θ` and the shifted cyclotomic period `φ⁻¹(μ(ε))` in `W(A♭)`. These facts control
-`φ`-twisted ideals and prove pairwise coprimality of the translates `φ^a E` as needed in
+Divisibility and non-divisibility laws for Frobenius translates `φ^a E` of a generator `E` of
+Fontaine's kernel `ker θ` and the shifted cyclotomic period `φ⁻¹(μ(ε))` in `W(A♭)`. In
+particular, these show that distinct translates `φ^a E` and `φ^b E` do not divide each other
+(hence are pairwise non-associate primes) and do not divide `[ϖ] * φ⁻¹(μ(ε))`, as used in
 Breuil–Kisin module and crystalline de Rham comparison arguments.
 
 ## Main results
