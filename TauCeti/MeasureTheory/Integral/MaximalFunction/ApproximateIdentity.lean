@@ -17,9 +17,11 @@ import TauCeti.MeasureTheory.Function.Monotone
 import TauCeti.MeasureTheory.Integral.Average
 -- Proof-only: Lebesgue points along open balls, `Measure.ae_tendsto_average_ball_norm_sub`.
 import TauCeti.MeasureTheory.Covering.MovingBall
--- Proof-only: the affine and dilation laws `Measure.setLIntegral_comp_add_smul` and
--- `TauCeti.integral_comp_inv_smul_smul`.
+-- Proof-only: the affine and dilation laws `Measure.setLIntegral_comp_sub_smul`,
+-- `Measure.setLIntegral_ball_comp_sub_smul` and `TauCeti.integral_comp_inv_smul_smul`.
 import TauCeti.MeasureTheory.Integral.Dilation
+-- Proof-only: `Measure.quasiMeasurePreserving_add_smul`.
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 -- Proof-only: radial sets of finite measure are balls up to null sets,
 -- `TauCeti.bddAbove_norm_image_of_measure_ne_top` and `TauCeti.exists_ae_eq_ball_zero`.
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -86,20 +88,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
 
-/-- Precomposing with `y ↦ x - ε • y`, `ε ≠ 0`, and integrating over a set `A` gives
-`|ε⁻ⁿ|` times the integral over `{z | ε⁻¹ • (x - z) ∈ A}`. -/
-private theorem setLIntegral_comp_sub_smul (g : E → ℝ≥0∞) (x : E) {ε : ℝ} (hε : ε ≠ 0)
-    (A : Set E) :
-    ∫⁻ y in A, g (x - ε • y) ∂μ = ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| *
-      ∫⁻ z in (fun z => ε⁻¹ • (x - z)) ⁻¹' A, g z ∂μ := by
-  have hpre : (fun y => x + (-ε) • y) ⁻¹' ((fun z => ε⁻¹ • (x - z)) ⁻¹' A) = A := by
-    ext y
-    simp only [mem_preimage, sub_add_cancel_left, neg_smul, neg_neg, inv_smul_smul₀ hε]
-  have h := Measure.setLIntegral_comp_add_smul μ g x (neg_ne_zero.2 hε)
-    ((fun z => ε⁻¹ • (x - z)) ⁻¹' A)
-  rw [hpre, abs_inv, abs_pow, abs_neg, ← abs_pow, ← abs_inv] at h
-  simpa only [neg_smul, ← sub_eq_add_neg] using h
-
 /-- **Uniform bound over a radial set.** If `A` is closed under passing to vectors of smaller
 norm, then for every `ε ≠ 0` the integral of `y ↦ g (x - ε • y)` over `A` is at most `μ A` times
 the maximal function of `g` at `x`. -/
@@ -113,8 +101,8 @@ private theorem setLIntegral_comp_sub_smul_le_measure_mul_maximalFunction {A : S
     rw [norm_smul, norm_smul, ← dist_eq_norm, ← dist_eq_norm, dist_comm x z, dist_comm x y]
     gcongr
   have hμ : μ A = ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * μ S := by
-    simpa only [setLIntegral_one] using setLIntegral_comp_sub_smul (μ := μ) (fun _ => 1) x hε A
-  rw [setLIntegral_comp_sub_smul g x hε A, hμ, mul_assoc]
+    simpa only [setLIntegral_one] using Measure.setLIntegral_comp_sub_smul μ (fun _ => 1) x hε A
+  rw [Measure.setLIntegral_comp_sub_smul μ g x hε A, hμ, mul_assoc]
   gcongr
   simpa only [eNorm_eq_self] using setLIntegral_le_measure_mul_maximalFunction_of_dist_le
     (μ := μ) (f := g) hS
@@ -126,28 +114,6 @@ private theorem mem_superlevel_of_norm_le (hρ : AntitoneOn ρ (Ici 0)) (t : ℝ
     ∀ y ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖}, ∀ z, ‖z‖ ≤ ‖y‖ →
       z ∈ {y : E | ENNReal.ofReal t ≤ ρ ‖y‖} := fun y hy z hzy =>
   le_trans hy (hρ (mem_Ici.2 (norm_nonneg z)) (mem_Ici.2 (norm_nonneg y)) hzy)
-
-/-- For `ε ≠ 0`, the map `y ↦ x - ε • y` is quasi-measure-preserving for an additive Haar
-measure. -/
-private theorem quasiMeasurePreserving_sub_smul (x : E) {ε : ℝ} (hε : ε ≠ 0) :
-    QuasiMeasurePreserving (fun y => x - ε • y) μ μ :=
-  (Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.comp
-    (Measure.quasiMeasurePreserving_smul μ hε)
-
-/-- Over a ball `B(0, R)`, the integral of `y ↦ g (x - ε • y)` is `μ (B(0, R))` times
-the average of `g` over `B(x, ε R)`, for every `ε > 0`. -/
-private theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∫⁻ y in ball 0 R, g (x - ε • y) ∂μ = μ (ball 0 R) * ⨍⁻ z in ball x (ε * R), g z ∂μ := by
-  have hpre : (fun z => ε⁻¹ • (x - z)) ⁻¹' ball (0 : E) R = ball x (ε * R) := by
-    ext z
-    rw [mem_preimage, mem_ball_zero_iff, mem_ball, norm_smul, Real.norm_of_nonneg
-      (inv_nonneg.2 hε.le), ← dist_eq_norm, dist_comm, inv_mul_lt_iff₀ hε]
-  have hμ : μ (ball 0 R) = ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * μ (ball x (ε * R)) := by
-    simpa only [setLIntegral_one, hpre] using
-      setLIntegral_comp_sub_smul (μ := μ) (fun _ => 1) x hε.ne' (ball 0 R)
-  rw [setLIntegral_comp_sub_smul g x hε.ne', hpre, hμ, mul_assoc,
-    measure_mul_setLAverage _ measure_ball_lt_top.ne]
 
 /-- **Weighted oscillation estimate.** Let `ρ` be nonincreasing on `[0, ∞)` with
 `∫⁻ y, ρ ‖y‖ ∂μ < ∞`, and let `g ≥ 0` have finite maximal function `M g x` at `x`, with averages
@@ -177,7 +143,8 @@ theorem tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage (hρ : Antito
       ∫⁻ t in Ioi 0, F ε t = ∫⁻ y, ρ ‖y‖ * g (x - ε • y) ∂μ :=
     eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) =>
       (lintegral_mul_eq_lintegral_setLIntegral_ofReal_le μ hm.aemeasurable
-        (hg.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_smul x hε.ne'))).symm
+        (hg.comp_quasiMeasurePreserving (by simpa only [neg_smul, ← sub_eq_add_neg] using
+          Measure.quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hε.ne')))).symm
   refine Tendsto.congr' hlayer ?_
   have hlim : ∀ᵐ t ∂(volume.restrict (Ioi (0 : ℝ))), Tendsto (fun ε => F ε t) (𝓝[>] 0) (𝓝 0) := by
     filter_upwards [ae_lt_top hAmeas hAint] with t ht
@@ -198,7 +165,7 @@ theorem tendsto_lintegral_mul_comp_sub_smul_of_tendsto_setLAverage (hρ : Antito
     rw [mul_zero] at h
     refine h.congr' (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) => ?_)
     dsimp only [Function.comp_apply]
-    rw [hF, setLIntegral_ball_comp_sub_smul g x R hε]
+    rw [hF, Measure.setLIntegral_ball_comp_sub_smul μ g x R hε]
   simpa only [lintegral_zero] using tendsto_lintegral_filter_of_dominated_convergence
     (fun t => μ (A t) * maximalFunction μ g x)
     (.of_forall fun ε => Antitone.measurable fun s t hst => lintegral_mono_set (hA_anti hst))
@@ -222,9 +189,12 @@ private theorem norm_convolution_dilation_sub_smul_le (hk_meas : AEStronglyMeasu
   set φ : E → V := fun z => k z • (f (x - ε • z) - v)
   have hφ_le : ∫⁻ z, ‖φ z‖ₑ ∂μ ≤ ∫⁻ z, ρ ‖z‖ * ‖f (x - ε • z) - v‖ₑ ∂μ :=
     lintegral_mono_ae (hk.mono fun z hz => by simp only [φ, eNorm_smul]; gcongr)
+  have hqmp : QuasiMeasurePreserving (fun z => x - ε • z) μ μ := by
+    simpa only [neg_smul, ← sub_eq_add_neg] using
+      Measure.quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hε.ne')
   have hφ : Integrable φ μ :=
-    ⟨hk_meas.smul ((hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_smul x hε.ne')).sub
-      aestronglyMeasurable_const), hasFiniteIntegral_iff_eNorm.2 (hφ_le.trans_lt hfin.lt_top)⟩
+    ⟨hk_meas.smul ((hf.comp_quasiMeasurePreserving hqmp).sub aestronglyMeasurable_const),
+      hasFiniteIntegral_iff_eNorm.2 (hφ_le.trans_lt hfin.lt_top)⟩
   -- Rescale to `∫ k z • f (x - ε • z)` and subtract `∫ k z • v = (∫ k) • v`.
   have hconv : ((fun y => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x -
       (∫ y, k y ∂μ) • v = ∫ z, φ z ∂μ := by
@@ -265,11 +235,9 @@ theorem tendsto_convolution_dilation_of_tendsto_average_norm_sub (hρ : Antitone
     rw [maximalFunction_const]
     exact eNorm_ne_top
   -- Finiteness of `M f x` makes `f` integrable on the balls about `x`.
-  have hint (r : ℝ) : IntegrableOn (fun z => f z - v) (ball x r) μ := by
-    have hfr : IntegrableOn f (ball x r) μ := ⟨hf.restrict, hasFiniteIntegral_iff_eNorm.2
-      ((setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne).trans_lt
-        (ENNReal.mul_lt_top measure_ball_lt_top hMf.lt_top))⟩
-    exact hfr.sub (integrableOn_const measure_ball_lt_top.ne)
+  have hint (r : ℝ) : IntegrableOn (fun z => f z - v) (ball x r) μ :=
+    (integrableOn_ball_of_maximalFunction_ne_top hf measure_ball_lt_top.ne hMf).sub
+      (integrableOn_const measure_ball_lt_top.ne)
   have hg0 : Tendsto (fun r => ⨍⁻ y in ball x r, g y ∂μ) (𝓝[>] 0) (𝓝 0) := by
     have h := ENNReal.tendsto_ofReal hv
     rw [ENNReal.ofReal_zero] at h

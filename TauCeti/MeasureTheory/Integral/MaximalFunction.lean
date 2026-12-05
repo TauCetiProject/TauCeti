@@ -251,6 +251,15 @@ theorem setLIntegral_ball_le_measure_mul_maximalFunction (hμ : μ (ball x r) �
   gcongr
   exact setLAverage_le_maximalFunction μ f x hr
 
+/-- A function whose maximal function is finite at `x` is integrable on every ball of finite
+measure centred at `x`. -/
+theorem integrableOn_ball_of_maximalFunction_ne_top {G : Type*} [TopologicalSpace G]
+    [ContinuousENorm G] {f : X → G} (hf : AEStronglyMeasurable f μ) (hμ : μ (ball x r) ≠ ∞)
+    (hM : maximalFunction μ f x ≠ ∞) : IntegrableOn f (ball x r) μ :=
+  ⟨hf.restrict, hasFiniteIntegral_iff_eNorm.2
+    ((setLIntegral_ball_le_measure_mul_maximalFunction hμ).trans_lt
+      (ENNReal.mul_lt_top hμ.lt_top hM.lt_top))⟩
+
 /-- A bound holding for every ball average bounds the maximal function: the elimination rule. -/
 theorem maximalFunction_le (h : ∀ r > 0, ⨍⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤ a) :
     maximalFunction μ f x ≤ a := by
