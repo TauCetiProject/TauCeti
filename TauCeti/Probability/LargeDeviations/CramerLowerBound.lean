@@ -23,12 +23,18 @@ For a probability law `ν` on `ℝ`, let `M_n` be the mean of `n + 1` independen
 from `ν`, with law `ν.sampleMeanLaw n`. Cramér's lower bound says that for every point `x` and
 radius `δ > 0`,
 `-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(|M_n - x| < δ)`,
-where `legendreRate (logMGF ν) x = sup_t (t x - log ∫ exp (t y) dν(y))`. No integrability
-assumption on `ν` is needed: the logarithmic moment generating function takes the value `⊤`
-where the exponential moment is infinite. Equivalently, every open set `G` has liminf rate at
-least `-inf_G legendreRate (logMGF ν)`; this is the lower bound of the large deviation principle
-for sample means at speed `n + 1`. The proof never uses that `ν` has mass `1`, so the bounds are
-stated for every finite measure `ν`, with `ν.sampleMeanLaw n` of mass `ν(ℝ) ^ (n + 1)`.
+where `legendreRate (logMGF ν) x = sup_t (t x - log ∫ exp (t y) dν(y))` for `ν univ ≤ 1`.
+No integrability assumption on `ν` is needed: the logarithmic moment generating function takes
+the value `⊤` where the exponential moment is infinite. Equivalently, every open set `G` has
+liminf rate at least `-inf_G legendreRate (logMGF ν)`; this is the lower bound of the large
+deviation principle for sample means at speed `n + 1`. The bounds are stated for every finite
+measure `ν`, with
+`ν.sampleMeanLaw n` of mass `ν(ℝ) ^ (n + 1)`. In these finite-measure forms, `legendreRate` is
+the `EReal`-valued Fenchel conjugate clipped below at zero:
+`(legendreRate (logMGF ν) x : EReal) = max 0 (sup_t (t x - log ∫ exp (t y) dν(y)))`.
+Thus all three bounds use the negative of this clipped rate. The clipping is invisible when
+`ν univ ≤ 1`, including probability laws; for mass greater than one the bounds can be weaker
+than those expressed using the untruncated `EReal`-valued Fenchel conjugate.
 
 The proof follows Dembo–Zeitouni, Theorem 2.2.3. After centring at `x`, the law is truncated to
 `[-M, M]`. When both half-lines carry mass, the truncated cumulant generating function has a
@@ -491,7 +497,9 @@ private lemma sampleMeanLaw_eq_map_meanFin (ν : Measure ℝ) (n : ℕ) :
 /-- **Cramér's lower bound for balls.** For a probability law `ν` on `ℝ`, a point `x` and a
 radius `δ > 0`, the mean `M_n` of `n + 1` independent observations from `ν` satisfies
 `-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(|M_n - x| < δ)`. No integrability
-assumption on `ν` is needed, and the bound holds for every finite measure `ν`. -/
+assumption on `ν` is needed. The bound holds for every finite measure `ν`, with `legendreRate`
+the Fenchel conjugate clipped below at zero; it equals the untruncated supremum when
+`ν univ ≤ 1`. -/
 theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball (ν : Measure ℝ)
     [IsFiniteMeasure ν] (x : ℝ) {δ : ℝ} (hδ : 0 < δ) :
     -(legendreRate (logMGF ν) x : EReal) ≤
@@ -523,7 +531,8 @@ theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_ball (ν : Measure �
 /-- **Cramér's lower bound for neighbourhoods.** For a probability law `ν` on `ℝ` and every
 neighbourhood `U` of `x`, the sample means satisfy
 `-legendreRate (logMGF ν) x ≤ liminf (n + 1)⁻¹ log P(M_n ∈ U)`; more generally for every finite
-measure `ν`. -/
+measure `ν`, with `legendreRate` the Fenchel conjugate clipped below at zero. It equals the
+untruncated supremum when `ν univ ≤ 1`. -/
 theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds (ν : Measure ℝ)
     [IsFiniteMeasure ν] {x : ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 x) :
     -(legendreRate (logMGF ν) x : EReal) ≤
@@ -540,7 +549,8 @@ theorem neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds (ν : Me
 on `ℝ` and every open set `G`, the sample means satisfy
 `-inf_G legendreRate (logMGF ν) ≤ liminf (n + 1)⁻¹ log P(M_n ∈ G)`: this is the lower bound
 field of `TauCeti.Probability.HasLDP` at the inverse speed `(n + 1)⁻¹`. The bound holds for every
-finite measure `ν`. -/
+finite measure `ν`, with `legendreRate` the Fenchel conjugate clipped below at zero before
+taking the infimum over `G`. It equals the untruncated supremum when `ν univ ≤ 1`. -/
 theorem neg_iInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw (ν : Measure ℝ)
     [IsFiniteMeasure ν] {G : Set ℝ} (hG : IsOpen G) :
     -((⨅ x ∈ G, legendreRate (logMGF ν) x : ℝ≥0∞) : EReal) ≤
