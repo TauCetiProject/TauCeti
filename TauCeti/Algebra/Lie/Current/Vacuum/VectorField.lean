@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.Algebra.Lie.Current.Vacuum.Basic
 public import TauCeti.Algebra.Vertex.NormalOrder
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.Algebra.Vertex.Graded
+public import TauCeti.Algebra.Vertex.FieldDegree
 
 /-!
 # Vector fields, translation and degree on the vacuum module
@@ -61,8 +61,9 @@ reformulation of the translation property needs `R` to be a `ℚ`-algebra.
   `T^k x₋₁|0⟩ = k! x₋ₖ₋₁|0⟩`.
 * `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_ncoeff_currentField` and
   `TauCeti.CurrentAlgebra.lie_vacuumDegreeOperator_vacuumTranslation`: the degree relations.
-* `ncoeff_normalOrder_currentField_apply_mem_eigenspace_vacuumDegreeOperator`:
-  the mode of index `n` of a normally ordered current pair shifts degree by `1 - n`.
+* `TauCeti.CurrentAlgebra.hasWeight_currentField`: current fields have weight one.
+* `TauCeti.CurrentAlgebra.ncoeff_nthProduct_currentField_apply_mem_eigenspace_vacuumDegreeOperator`:
+  the mode of index `n` of the product of index `k` shifts degree by `-n-k`.
 
 ## References
 
@@ -333,35 +334,33 @@ theorem vacuumTranslation_mem_eigenspace_vacuumDegreeOperator {μ : R}
   rw [add_smul, one_smul, add_comm]
   exact h
 
-/-- The n-th mode of a normally ordered current pair shifts degree by 1 - n. -/
-theorem ncoeff_normalOrder_currentField_apply_mem_eigenspace_vacuumDegreeOperator
-    (x y : L) (n : ℤ) {μ : R} {v : VacuumModule Φ hΦ hΦs a}
-    (hv : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace μ) :
-    ((VertexOperator.normalOrder (J x) (J y))[[n]]) v ∈
-      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ - (n : R) + 1) := by
-  let G (q : ℤ) := (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + (q : R))
-  have hJ (z : L) : VertexOperator.HasWeight G 1 (J z) := by
-    intro q m w hw
-    have hi : μ + ((q + 1 - m - 1 : ℤ) : R) = (μ + (q : R)) - (m : R) := by
-      push_cast
-      ring
-    change ((J z)[[m]]) w ∈
-      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + ((q + 1 - m - 1 : ℤ) : R))
-    rw [hi]
-    exact ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator z m hw
-  have hpair : VertexOperator.HasWeight G 2 (VertexOperator.normalOrder (J x) (J y)) := by
-    have h := (hJ x).nthProduct G (hJ y) (-1)
-    simpa only [show (1 + 1 - (-1) - 1 : ℤ) = 2 by norm_num,
-      VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply] using h
-  have h0 : v ∈ G 0 := by simpa only [G, Int.cast_zero, add_zero] using hv
-  have hn := hpair 0 n v h0
-  have hi : μ + ((0 + 2 - n - 1 : ℤ) : R) = μ - (n : R) + 1 := by
+/-- Current fields have weight one for every shifted family of degree eigenspaces. -/
+theorem hasWeight_currentField (μ : R) (x : L) :
+    VertexOperator.HasWeight
+      (fun q : ℤ ↦ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + (q : R))) 1 (J x) := by
+  apply VertexOperator.hasWeight_def.mpr
+  intro q n v hv
+  have hi : μ + ((q + 1 - n - 1 : ℤ) : R) = (μ + (q : R)) - (n : R) := by
     push_cast
     ring
-  change ((VertexOperator.normalOrder (J x) (J y))[[n]]) v ∈
-    (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + ((0 + 2 - n - 1 : ℤ) : R)) at hn
-  rw [hi] at hn
-  exact hn
+  simpa only [hi] using
+    ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator x n hv
+
+/-- The n-th mode of the k-th current-field product shifts degree by -n-k. -/
+theorem ncoeff_nthProduct_currentField_apply_mem_eigenspace_vacuumDegreeOperator
+    (x y : L) (k n : ℤ) {μ : R} {v : VacuumModule Φ hΦ hΦs a}
+    (hv : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace μ) :
+    ((VertexOperator.nthProduct k (J x) (J y))[[n]]) v ∈
+      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ - (n : R) - (k : R)) := by
+  have hpair := (hasWeight_currentField Φ hΦ hΦs a μ x).nthProduct _
+    (hasWeight_currentField Φ hΦ hΦs a μ y) k
+  have h0 : v ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (μ + ((0 : ℤ) : R)) := by
+    simpa only [Int.cast_zero, add_zero] using hv
+  have hi : μ + ((0 + (1 + 1 - k - 1) - n - 1 : ℤ) : R) =
+      μ - (n : R) - (k : R) := by
+    push_cast
+    ring
+  simpa only [hi] using hpair.map_mem n h0
 
 end TranslationDegree
 
