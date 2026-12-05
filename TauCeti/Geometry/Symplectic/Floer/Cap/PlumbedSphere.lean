@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Plumbing.Clamp
 public import TauCeti.Geometry.Symplectic.Floer.Cap.SeamedFourHoledSphere
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.GluedDisc
 
 /-!
 # The seamed four-holed sphere of a map of the plumbed four-punctured sphere
@@ -32,14 +32,18 @@ circle onto it, and is the identity outside the circle `s_q = L/2 - 1`, turns `u
 whole receiving pair of pants `S` (`TauCeti.Floer.plumbedReceivingMap`). The plumbing map followed
 by the radial clamp which pulls the outside of the middle circle onto it, and is the identity inside
 the circle `s_q = L/2 + 1`, turns `u` into a map of the whole inserted pair of pants
-(`TauCeti.Floer.plumbedInsertedMap`). Both halves are continuous on `S`
-(`TauCeti.Floer.continuousOn_plumbedReceivingMap`, `TauCeti.Floer.continuousOn_plumbedInsertedMap`)
-and agree with `u` along the ends of `Σ_L`, while along the end `q` of the receiving half and the
-end at `∞` of the inserted half both are eventually the loop of `u` along the middle circle
-(`TauCeti.Floer.plumbedNeckLoop`): the plumbing map is the translation by `L` in the end
-coordinates (`TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_add_ofReal`), so the
-circle `s_∞ = -L/2` of `S'` is carried onto the circle `s_q = L/2` of `S`, angle by angle
-(`TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self`,
+(`TauCeti.Floer.plumbedInsertedMap`). Off the annuli where the clamps move points the halves are
+`u` and `u ∘ ψ` (`TauCeti.Floer.plumbedReceivingMap_eq_of_le`,
+`TauCeti.Floer.plumbedInsertedMap_eq_of_le`), and beyond the middle circle, on the end `q` of the
+receiving half and the end at `∞` of the inserted half, both take the values of `u` on the middle
+circle (`TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
+`TauCeti.Floer.plumbedInsertedMap_endChart_of_le`): the plumbing map is the translation by `L` in
+the end coordinates (`TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_add_ofReal`), so
+the circle `s_∞ = -L/2` of `S'` is carried onto the circle `s_q = L/2` of `S`, angle by angle.
+Both halves are continuous on `S` (`TauCeti.Floer.continuousOn_plumbedReceivingMap`,
+`TauCeti.Floer.continuousOn_plumbedInsertedMap`) and agree with `u` along the ends of `Σ_L`, while
+along those two ends both are eventually the loop of `u` along the middle circle
+(`TauCeti.Floer.plumbedNeckLoop`, `TauCeti.Floer.tendsto_plumbedReceivingMap_endChart_self`,
 `TauCeti.Floer.tendsto_plumbedInsertedMap_endChart_inf`).
 
 **The seamed four-holed sphere.** So the two halves are maps of the pair of pants with convergent
@@ -81,6 +85,10 @@ here.
 * `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft`,
   `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomRight`: gluing caps along the seamed
   four-holed sphere is gluing them along the two halves.
+* `TauCeti.Floer.plumbedReceivingMap_eq_of_le`, `TauCeti.Floer.plumbedInsertedMap_eq_of_le`,
+  `TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
+  `TauCeti.Floer.plumbedInsertedMap_endChart_of_le`: the two halves are `u` and `u ∘ ψ` off the
+  clamp annuli, and beyond the middle circle they take the values of `u` on it.
 * `SphericalCapClass.vsub_glue₃_plumbedSphereHomLeft_eq_productClass_add_productClass`,
   `SphericalCapClass.vsub_glue₃_plumbedSphereHomRight_eq_productClass_add_productClass`:
   the class of the map is the sum of the classes of its two halves.
@@ -105,56 +113,6 @@ open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
 
-/-! ### Radial clamps at the circles of a finite end -/
-
-section Clamp
-
-variable {q : Puncture}
-
-/-- The radius `exp (-2πh) / 2` of the circle `s_q = h` of a finite end `q` about its center. -/
-private def endRadius (h : ℝ) : ℝ := Real.exp (-(2 * π * h)) / 2
-
-private theorem endRadius_pos (h : ℝ) : 0 < endRadius h := by
-  unfold endRadius; positivity
-
-private theorem endRadius_lt_endRadius {h h' : ℝ} (hh : h' < h) : endRadius h < endRadius h' := by
-  unfold endRadius
-  gcongr
-
-private theorem endRadius_le_endRadius {h h' : ℝ} (hh : h' ≤ h) : endRadius h ≤ endRadius h' := by
-  unfold endRadius
-  gcongr
-
-/-- The distance from the center of a finite end `q` to its end lift at `z` is the radius of the
-circle at the height `Re z`. -/
-private theorem norm_cylindricalEndLift_sub_endCenter_eq_endRadius (hq : q ≠ inf) (z : ℂ) :
-    ‖q.cylindricalEndLift z - q.endCenter‖ = endRadius z.re := by
-  rw [norm_cylindricalEndLift_sub_endCenter, norm_endScale hq, endRadius]
-  ring
-
-/-- **A radial clamp onto the circle `s_q = h` of a finite end.** A radial clamp about the center
-of a finite end `q` to the radius of the circle `s_q = h` moves each point of the end lying on the
-side of that circle where the clamp is constant along its ray onto the circle: the end lift at `z`
-goes to the end lift at `h + i Im z`. -/
-private theorem radialClamp_cylindricalEndLift (hq : q ≠ inf) {h b : ℝ} {z : ℂ}
-    (hz : (endRadius z.re - endRadius h) / (b - endRadius h) ≤ 0) :
-    radialClamp q.endCenter (endRadius h) b (q.cylindricalEndLift z) =
-      q.cylindricalEndLift (h + z.im * Complex.I) := by
-  have hn := norm_cylindricalEndLift_sub_endCenter_eq_endRadius hq z
-  have hr : endRadius h / endRadius z.re = Real.exp (2 * π * (z.re - h)) := by
-    rw [endRadius, endRadius, div_div_div_cancel_right₀ two_ne_zero, ← Real.exp_sub]
-    ring_nf
-  rw [radialClamp_def, radialRescale_apply, hn, smoothLowerTruncation_of_div_nonpos hz, hr,
-    cylindricalEndLift_eq, cylindricalEndLift_eq, add_sub_cancel_left, Complex.real_smul,
-    Complex.ofReal_exp, mul_left_comm, ← Complex.exp_add]
-  congr 3
-  apply Complex.ext
-  · simp
-    ring
-  · simp
-
-end Clamp
-
 /-! ### The two halves of a map of the plumbed sphere -/
 
 section Halves
@@ -167,7 +125,7 @@ with the radial clamp about the center `c_q` of the end `q` which pushes the dis
 circle `s_q = L/2` of the neck onto that circle and is the identity outside the circle
 `s_q = L/2 - 1`, in real coordinates. -/
 def plumbedReceivingMap (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) : ℝ × ℝ → X :=
-  u ∘ realChart (radialClamp q.endCenter (endRadius (L / 2)) (endRadius (L / 2 - 1)))
+  u ∘ realChart (radialClamp q.endCenter (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)))
 
 /-- The **inserted half** of a map `u` of the plumbed four-punctured sphere
 `Σ_L = ℂ ∖ {0, 1, ψ(1)}`, as a map of the inserted pair of pants `S' = ℂ ∖ {0, 1}`: `u` composed
@@ -175,21 +133,69 @@ with the plumbing map `ψ` followed by the radial clamp about the center `c_q` o
 pulls the outside of the middle circle `s_q = L/2` of the neck onto that circle and is the identity
 inside the circle `s_q = L/2 + 1`, in real coordinates. -/
 def plumbedInsertedMap (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) : ℝ × ℝ → X :=
-  u ∘ realChart (radialClamp q.endCenter (endRadius (L / 2)) (endRadius (L / 2 + 1)) ∘
+  u ∘ realChart (radialClamp q.endCenter (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) ∘
     q.plumbingMap L)
 
 omit [TopologicalSpace X] in
 theorem plumbedReceivingMap_apply (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
     plumbedReceivingMap q L u z = u (realChart (radialClamp q.endCenter
-      (Real.exp (-(2 * π * (L / 2))) / 2) (Real.exp (-(2 * π * (L / 2 - 1))) / 2)) z) :=
+      (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1))) z) :=
   (rfl)
 
 omit [TopologicalSpace X] in
 theorem plumbedInsertedMap_apply (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
     plumbedInsertedMap q L u z = u (realChart (radialClamp q.endCenter
-      (Real.exp (-(2 * π * (L / 2))) / 2) (Real.exp (-(2 * π * (L / 2 + 1))) / 2) ∘
-        q.plumbingMap L) z) :=
+      (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L) z) :=
   (rfl)
+
+omit [TopologicalSpace X] in
+/-- **The receiving half is `u` off the clamp annulus**: it agrees with `u` at the points of `ℂ` at
+distance at least the radius of the circle `s_q = L/2 - 1` from the center `c_q`. -/
+theorem plumbedReceivingMap_eq_of_le {z : ℝ × ℝ}
+    (hz : q.endRadius (L / 2 - 1) ≤ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖) :
+    plumbedReceivingMap q L u z = u z := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2) (y := L / 2 - 1)).2 (by linarith)
+  rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply,
+    radialClamp_of_one_le ((one_le_div (by linarith)).2 (by linarith)),
+    ContinuousLinearEquiv.apply_symm_apply]
+
+omit [TopologicalSpace X] in
+/-- **The receiving half beyond the middle circle**: at the height `s ≥ L/2` of the end `q` it
+takes the value of `u` at the height `L/2`, at the same angle. -/
+theorem plumbedReceivingMap_endChart_of_le {s : ℝ} (hs : L / 2 ≤ s) (t : ℝ) :
+    plumbedReceivingMap q L u (endChart q (s, t)) = u (endChart q (L / 2, t)) := by
+  rw [plumbedReceivingMap_apply, endChart_mk, endChart_mk, TauCeti.Complex.realChart_apply,
+    ContinuousLinearEquiv.symm_apply_apply, radialClamp_cylindricalEndLift]
+  · simp
+  · refine div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 ?_))
+      (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
+    simpa using hs
+
+omit [TopologicalSpace X] in
+/-- **The inserted half is `u ∘ ψ` off the clamp annulus**: it agrees with `u` read through the
+plumbing map `ψ` at the points which `ψ` carries within the radius of the circle `s_q = L/2 + 1`
+of the center `c_q`. -/
+theorem plumbedInsertedMap_eq_of_le {z : ℝ × ℝ}
+    (hz : ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ ≤
+      q.endRadius (L / 2 + 1)) :
+    plumbedInsertedMap q L u z = u (realChart (q.plumbingMap L) z) := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
+  rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, TauCeti.Complex.realChart_apply,
+    Function.comp_apply, radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
+
+omit [TopologicalSpace X] in
+/-- **The inserted half beyond the middle circle**: at the height `s ≤ -L/2` of the output end of
+the inserted pair of pants it takes the value of `u` at the height `L/2` of the end `q`, at the
+same angle, since the plumbing map carries the circle `s_∞ = s` onto the circle `s_q = s + L`. -/
+theorem plumbedInsertedMap_endChart_of_le {s : ℝ} (hs : s ≤ -(L / 2)) (t : ℝ) :
+    plumbedInsertedMap q L u (endChart inf (s, t)) = u (endChart q (L / 2, t)) := by
+  simp only [plumbedInsertedMap_apply, endChart_mk, TauCeti.Complex.realChart_apply,
+    ContinuousLinearEquiv.symm_apply_apply, Function.comp_apply, ← cylindricalEndLift_add_ofReal]
+  rw [radialClamp_cylindricalEndLift]
+  · simp
+  · refine div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 ?_))
+      (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
+    simpa using (by linarith : s + L ≤ L / 2)
 
 /-- The point of the end `q` at height `L/2` and angle `t` lies in the plumbed sphere. -/
 private theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) (t : ℝ) :
@@ -233,12 +239,10 @@ theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 4 < L) :
   refine hu.comp (fun z hz ↦ ?_) fun z hz ↦ ?_
   · exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
       (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q))).continuousAt.continuousWithinAt
-  · change (_ ∧ _) ∧ _
-    rw [equivRealProdCLM_symm_realChart]
-    exact radialClamp_mem_plumbedSphere hq (endRadius_le_endRadius (by linarith))
-      (endRadius_lt_endRadius (by linarith))
-      ((endRadius_lt_endRadius (by linarith : (0 : ℝ) < L / 2 - 1)).trans_eq
-        (by norm_num [endRadius])) (mem_thricePuncturedSphereReal_iff.1 hz)
+  · rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart]
+    exact radialClamp_mem_plumbedSphere hq ((q.endRadius_le_endRadius_iff).2 (by linarith))
+      ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
+      (mem_thricePuncturedSphereReal_iff.1 hz)
 
 /-- The inserted half of a map continuous on the plumbed sphere is continuous on the pair of
 pants. -/
@@ -248,25 +252,11 @@ theorem continuousOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
   · exact (contDiffAt_realChart_of_real (n := 0) ((contDiffAt_radialClamp _ _ _
       (q.plumbingMap_ne_endCenter L (mem_thricePuncturedSphereReal_iff.1 hz).1)).comp _
       ((q.contDiff_plumbingMap L).restrict_scalars ℝ).contDiffAt)).continuousAt.continuousWithinAt
-  · change (_ ∧ _) ∧ _
-    rw [equivRealProdCLM_symm_realChart, Function.comp_apply]
-    exact radialClamp_plumbingMap_mem_plumbedSphere hq (endRadius_le_endRadius (by linarith))
-      (endRadius_lt_endRadius (by linarith))
-      ((endRadius_lt_endRadius (by linarith : (0 : ℝ) < L / 2)).trans_eq
-        (by norm_num [endRadius])) (mem_thricePuncturedSphereReal_iff.1 hz)
-
-omit [TopologicalSpace X] hu in
-/-- Beyond the middle circle, the receiving half is the loop of `u` along the middle circle: at
-the height `s ≥ L/2` of the end `q` it takes the value of `u` at the height `L/2`. -/
-private theorem plumbedReceivingMap_endChart_of_le (hq : q ≠ inf) {s : ℝ}
-    (hs : L / 2 ≤ s) (t : ℝ) :
-    plumbedReceivingMap q L u (endChart q (s, t)) = u (endChart q (L / 2, t)) := by
-  rw [plumbedReceivingMap, Function.comp_apply, endChart_mk, endChart_mk,
-    TauCeti.Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    radialClamp_cylindricalEndLift hq]
-  · simp
-  · refine div_nonpos_of_nonpos_of_nonneg ?_ (sub_pos.2 (endRadius_lt_endRadius (by linarith))).le
-    simpa using sub_nonpos.2 (endRadius_le_endRadius hs)
+  · rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart, Function.comp_apply]
+    exact radialClamp_plumbingMap_mem_plumbedSphere hq
+      ((q.endRadius_le_endRadius_iff).2 (by linarith))
+      ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
+      (mem_thricePuncturedSphereReal_iff.1 hz)
 
 /-- **The receiving half along the end `q` converges to the neck loop**: beyond the middle circle
 its loops are the neck loop. -/
@@ -276,19 +266,7 @@ theorem tendsto_plumbedReceivingMap_endChart_self (hq : q ≠ inf) (hL : 2 < L) 
   refine (((continuous_apply_endChart_half hu hq (by linarith)).tendsto (t : ℝ)).comp
     tendsto_snd).congr' ?_
   filter_upwards [(eventually_ge_atTop (L / 2)).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply,
-    plumbedReceivingMap_endChart_of_le (u := u) hq hz]
-
-omit [TopologicalSpace X] hu in
-/-- The receiving half agrees with `u` at the points of `ℂ` at distance at least the radius of the
-circle `s_q = L/2 - 1` from the center `c_q`. -/
-private theorem plumbedReceivingMap_eq_of_le {z : ℝ × ℝ}
-    (hz : endRadius (L / 2 - 1) ≤ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖) :
-    plumbedReceivingMap q L u z = u z := by
-  have hab := endRadius_lt_endRadius (h := L / 2) (h' := L / 2 - 1) (by linarith)
-  rw [plumbedReceivingMap, Function.comp_apply, TauCeti.Complex.realChart_apply,
-    radialClamp_of_one_le ((one_le_div (by linarith)).2 (by linarith)),
-    ContinuousLinearEquiv.apply_symm_apply]
+  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_le (u := u) hz]
 
 omit hu in
 /-- **The receiving half along another input end.** If the loops of `u` along the input end
@@ -303,12 +281,11 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
   have hcr := norm_endCenter_sub_endCenter hq hr hrq
-  have hd := norm_cylindricalEndLift_sub_endCenter_eq_endRadius hr
-    (Complex.equivRealProdCLM.symm z)
-  have h₁ : endRadius (Complex.equivRealProdCLM.symm z).re ≤ 1 / 2 :=
-    (endRadius_le_endRadius (h' := 0) (by simpa using hz)).trans_eq (by norm_num [endRadius])
-  have h₂ : endRadius (L / 2 - 1) ≤ 1 / 2 :=
-    (endRadius_le_endRadius (h' := 0) (by linarith)).trans_eq (by norm_num [endRadius])
+  have hd : ‖r.cylindricalEndLift (Complex.equivRealProdCLM.symm z) - r.endCenter‖ =
+      r.endRadius (Complex.equivRealProdCLM.symm z).re :=
+    norm_cylindricalEndLift_sub_endCenter r _
+  have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
+  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
   have := norm_sub_le_norm_sub_add_norm_sub q.endCenter
     (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z)) r.endCenter
   rw [norm_sub_rev q.endCenter, norm_sub_rev q.endCenter] at this
@@ -334,11 +311,12 @@ theorem tendsto_plumbedReceivingMap_endChart_inf (hL : 2 < L) {y : X}
     Real.one_le_exp (by
       have : (Complex.equivRealProdCLM.symm z).re ≤ 0 := by simpa using hz
       nlinarith [Real.pi_pos])
-  have h₂ : endRadius (L / 2 - 1) ≤ 1 / 2 :=
-    (endRadius_le_endRadius (h' := 0) (by linarith)).trans_eq (by norm_num [endRadius])
+  -- The circle `s_q = L/2 - 1` has radius at most `‖b_q‖`, and `‖b_q‖ + ‖c_q‖ ≤ 2`.
+  have h₂ : q.endRadius (L / 2 - 1) ≤ ‖q.endScale‖ :=
+    ((q.endRadius_le_endRadius_iff (y := 0)).2 (by linarith)).trans_eq (by simp [endRadius])
   have h₃ := norm_sub_norm_le (inf.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
     q.endCenter
-  have h₄ := norm_endCenter_le_one q
+  have h₄ : ‖q.endScale‖ + ‖q.endCenter‖ ≤ 2 := by cases q <;> norm_num
   linarith
 
 omit hu in
@@ -352,42 +330,27 @@ theorem tendsto_plumbedInsertedMap_endChart (hq : q ≠ inf) (hL : 2 < L) {p : P
     Tendsto (plumbedInsertedMap q L u ∘ endChart p) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
   refine hγ.congr' ?_
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  have hab := endRadius_lt_endRadius (h := L / 2 + 1) (h' := L / 2) (by linarith)
+  rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
+    plumbedInsertedMap_eq_of_le (u := u)]
   set w := p.cylindricalEndLift (Complex.equivRealProdCLM.symm z)
   have hw : ‖w‖ ≤ 2 := by
     simpa using norm_cylindricalEndLift_sub_le hp (c := 0) le_rfl zero_le_one
       (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
-  have hψ : ‖q.plumbingMap L w - q.endCenter‖ ≤ endRadius (L / 2 + 1) := by
-    rw [plumbingMap_apply, add_sub_cancel_left, norm_mul, norm_plumbingFactor_of_ne_inf hq,
-      endRadius]
-    have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * (L / 2 + 1))) :=
-      Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-    nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
-  simp only [Function.comp_apply, plumbedInsertedMap, TauCeti.Complex.realChart_apply,
-    equivRealProdCLM_symm_endChart]
-  rw [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
+  rw [equivRealProdCLM_symm_endChart, plumbingMap_apply, add_sub_cancel_left, norm_mul,
+    norm_plumbingFactor_of_ne_inf hq, endRadius_of_ne_inf hq]
+  have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * (L / 2 + 1))) :=
+    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
+  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
 
-/-- **The inserted half along its output end converges to the neck loop**: the plumbing map carries
-the part `s ≤ -L/2` of the output end of the inserted pair of pants outside the middle circle of
-the neck, angle by angle, and the clamp pulls it onto that circle. -/
+/-- **The inserted half along its output end converges to the neck loop**: beyond the middle circle
+its loops are the neck loop. -/
 theorem tendsto_plumbedInsertedMap_endChart_inf (hq : q ≠ inf) (hL : 2 < L) (t : I) :
     Tendsto (plumbedInsertedMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ))
       (𝓝 (plumbedNeckLoop hu hq (by linarith) t)) := by
   refine (((continuous_apply_endChart_half hu hq (by linarith)).tendsto (t : ℝ)).comp
     tendsto_snd).congr' ?_
   filter_upwards [(eventually_le_atBot (-(L / 2))).prod_inl (𝓝 (t : ℝ))] with z hz
-  obtain ⟨s, t'⟩ := z
-  have hsymm : Complex.equivRealProdCLM.symm (s, t') = ↑s + ↑t' * Complex.I := by
-    simp [Complex.equivRealProdCLM_symm_apply]
-  rw [Function.comp_apply, Function.comp_apply, plumbedInsertedMap, Function.comp_apply,
-    TauCeti.Complex.realChart_apply, equivRealProdCLM_symm_endChart, Function.comp_apply,
-    ← cylindricalEndLift_add_ofReal, radialClamp_cylindricalEndLift hq, endChart_mk, hsymm]
-  · simp
-  · rw [hsymm]
-    refine div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (endRadius_le_endRadius ?_))
-      (sub_neg.2 (endRadius_lt_endRadius (by linarith))).le
-    simp
-    linarith
+  rw [Function.comp_apply, Function.comp_apply, plumbedInsertedMap_endChart_of_le (u := u) hz]
 
 end Halves
 

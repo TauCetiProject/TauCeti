@@ -80,6 +80,7 @@ end loops can be glued.
 public section
 
 open Set Real Function MeasureTheory Manifold TauCeti.ThricePuncturedSphere
+open TauCeti.ThricePuncturedSphere.Puncture (endRadius endRadius_pos endRadius_le_endRadius_iff)
 open scoped Interval
 
 namespace TauCeti.Floer
@@ -90,21 +91,8 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
 
 /-! ### The annuli of the ends -/
 
-/-- The radius `‖b_q‖ exp (-2π x)` of the circle of the end `q` at the height `x`, about the
-center of the end. -/
-private noncomputable def endRadius (q : Puncture) (x : ℝ) : ℝ :=
-  ‖q.endScale‖ * Real.exp (-(2 * π * x))
-
-private theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < endRadius q x :=
-  mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
-
 /-- The circle of the output end at the height `0` is the output circle `‖w‖ = 2`. -/
 private theorem endRadius_inf_zero : endRadius .inf 0 = 2 := by simp [endRadius]
-
-private theorem endRadius_le_endRadius_iff (q : Puncture) {x y : ℝ} :
-    endRadius q x ≤ endRadius q y ↔ y ≤ x := by
-  rw [endRadius, endRadius, mul_le_mul_iff_right₀ (norm_pos_iff.2 q.endScale_ne_zero),
-    Real.exp_le_exp, neg_le_neg_iff, mul_le_mul_iff_right₀ Real.two_pi_pos]
 
 /-- Every positive radius is the radius of the circle of the end at some height. -/
 private theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
