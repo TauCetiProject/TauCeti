@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import Mathlib.RingTheory.Localization.Finiteness
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
@@ -28,7 +30,11 @@ prime ideal stable under it. With localization at a prime `𝔭` this is how sta
 over a Dedekind domain `R` pass to the discrete valuation ring `R_𝔭`, as in
 HermitianFormsAndLattices 4.0a(c): taking `Rₛ`-spans also commutes with intersecting with a
 `K`-subspace (`Submodule.span_inf_restrictScalars_of_isLocalization`) and with `K`-linear images
-(Mathlib's `Submodule.map_span`).
+(Mathlib's `Submodule.map_span`), and the `Rₛ`-span of a full lattice is a full lattice
+(`Submodule.isFullLattice_span_of_isFractionRing`). Consequently a hypothesis `a (M ∩ Z) ⊆ M^∨`
+on an `R`-lattice `M` passes to its localization
+(`LinearMap.smul_mem_dualSubmodule_span_of_isLocalization`), which is the form in which
+`LinearMap.length_quotient_dualSubmodule_map_projectionOnto_le` uses it over `R_𝔭`.
 
 The inclusion `Rₛ (N^∨) ⊆ (Rₛ N)^∨` holds for every `N`. For the converse, a vector `x` of
 `(Rₛ N)^∨` has `B x yᵢ = rᵢ / sᵢ` on generators `yᵢ` of `N`; with `s = ∏ sᵢ = σ(s')` the vector
@@ -41,6 +47,9 @@ The inclusion `Rₛ (N^∨) ⊆ (Rₛ N)^∨` holds for every `N`. For the conve
   `N`.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: `Rₛ (N ∩ Z) = Rₛ N ∩ Z` for a
   `K`-subspace `Z`.
+* `Submodule.isFullLattice_span_of_isFractionRing`: `Rₛ M` is a full lattice if `M` is.
+* `LinearMap.smul_mem_dualSubmodule_span_of_isLocalization`: `a (M ∩ Z) ⊆ M^∨` implies
+  `a (Rₛ M ∩ Z) ⊆ (Rₛ M)^∨`.
 -/
 
 public section
@@ -76,6 +85,16 @@ theorem Submodule.span_inf_restrictScalars_of_isLocalization (S : Submonoid R)
   change r • x ∈ Z.restrictScalars R
   rw [Submodule.restrictScalars_mem, ← algebraMap_smul K r x]
   exact Z.smul_mem _ ((Submodule.restrictScalars_mem Rₛ Z x).1 hxZ)
+
+omit [IsScalarTower R Rₛ K] in
+/-- The `Rₛ`-span of a full `R`-lattice is a full `Rₛ`-lattice, when `K` is also the fraction
+field of `Rₛ`. -/
+instance Submodule.isFullLattice_span_of_isFractionRing [IsFractionRing Rₛ K] (M : Submodule R V)
+    [M.IsFullLattice K] : (Submodule.span Rₛ (M : Set V)).IsFullLattice K := by
+  obtain ⟨s, hs⟩ := Submodule.IsLattice.fg (A := K) (M := M)
+  rw [← hs, Submodule.span_span_of_tower]
+  refine Submodule.isFullLattice_span s.finite_toSet ?_
+  rw [← Submodule.span_span_of_tower R, hs, Submodule.IsFullLattice.span_eq_top]
 
 namespace LinearMap
 
@@ -126,6 +145,30 @@ theorem dualSubmodule_span_of_isLocalization (S : Submonoid R) [IsLocalization S
   rw [← algebraMap_smul K r' x, map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, hσr',
     ← Algebra.smul_def]
   exact hrN _ ⟨y, hy, rfl⟩
+
+/-- **Passing an integrality hypothesis to the localization.** If `a (M ∩ Z) ⊆ M^∨` for a
+finitely generated `R`-submodule `M`, a `K`-subspace `Z` and `a ∈ R`, then the same holds for the
+`Rₛ`-span of `M`: `a (Rₛ M ∩ Z) ⊆ (Rₛ M)^∨`. This is the hypothesis of
+`LinearMap.length_quotient_dualSubmodule_map_projectionOnto_le` for the localized lattice. -/
+theorem smul_mem_dualSubmodule_span_of_isLocalization (S : Submonoid R) [IsLocalization S Rₛ]
+    (hS : ∀ s ∈ S, ∃ s' ∈ S, σ (algebraMap R K s') = algebraMap R K s) {M : Submodule R V}
+    (hM : M.FG) {Z : Submodule K V} {a : R}
+    (haM : ∀ z ∈ Z, z ∈ M → a • z ∈ B.dualSubmodule hσ M) {z : V} (hzZ : z ∈ Z)
+    (hz : z ∈ Submodule.span Rₛ (M : Set V)) :
+    algebraMap R Rₛ a • z ∈ B.dualSubmodule hσₛ (Submodule.span Rₛ (M : Set V)) := by
+  rw [dualSubmodule_span_of_isLocalization B hσ hσₛ S hS hM]
+  have hz' : z ∈ Submodule.span Rₛ ((M ⊓ Z.restrictScalars R : Submodule R V) : Set V) := by
+    rw [Submodule.span_inf_restrictScalars_of_isLocalization S]
+    exact ⟨hz, hzZ⟩
+  have key : Submodule.span Rₛ ((M ⊓ Z.restrictScalars R : Submodule R V) : Set V) ≤
+      (Submodule.span Rₛ (B.dualSubmodule hσ M : Set V)).comap
+        (algebraMap R Rₛ a • LinearMap.id) := by
+    rw [Submodule.span_le]
+    rintro y ⟨hyM, hyZ⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply,
+      algebraMap_smul]
+    exact Submodule.subset_span (haM y hyZ hyM)
+  exact key hz'
 
 end LinearMap
 
