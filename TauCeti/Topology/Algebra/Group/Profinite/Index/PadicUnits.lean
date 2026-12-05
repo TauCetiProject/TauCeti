@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.DyadicUnits
 public import TauCeti.Topology.Algebra.Group.Profinite.Index.Tower
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Topology.Algebra.Group.Profinite.Lagrange
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Order
