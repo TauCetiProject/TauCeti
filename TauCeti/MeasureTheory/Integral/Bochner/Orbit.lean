@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 
 /-!
 # Integration of operator fields with integrable orbits
@@ -91,3 +92,22 @@ theorem orbitIntegralCLM_eq_integral (A : S → X →L[𝕜] Y) (hA : Integrable
   exact (ContinuousLinearMap.integral_apply hA x).symm
 
 end TauCeti
+
+open scoped InnerProductSpace
+
+/-- A weight fixing a nonzero vector under the integrated field of linear isometries is
+integrable if the vector's orbit is almost everywhere strongly measurable. -/
+theorem TauCeti.integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike 𝕜]
+    [MeasurableSpace S] [NormedAddCommGroup V] [NormedSpace ℝ V] [InnerProductSpace 𝕜 V]
+    (A : S → V →ₗᵢ[𝕜] V)
+    {ν : Measure S} {k : S → 𝕜} {v : V} (hv₀ : v ≠ 0)
+    (hA : AEStronglyMeasurable (fun x ↦ A x v) ν) (hv : ∫ x, k x • A x v ∂ν = v) :
+    Integrable k ν := by
+  have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
+  have hnorm : (‖v‖ : 𝕜) ^ 2 ≠ 0 := by exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀)
+  have hk := (hA.inner hiv.aestronglyMeasurable).const_mul (((‖v‖ : 𝕜) ^ 2)⁻¹)
+  have hme : AEStronglyMeasurable k ν := hk.congr (.of_forall fun x ↦ by
+    simp [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_left_comm, hnorm])
+  refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
+    (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
+  simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
