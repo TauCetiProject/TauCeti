@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAction.MirrorStructure
-public import TauCeti.RepresentationTheory.EquivariantMaps
+public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -15,14 +15,14 @@ import TauCeti.RepresentationTheory.Stabilizer
 Let `M` be a mirror structure on `Q` with values in a group `G` (`TauCeti.MirrorStructure`), with
 unfolding `U = (G × Q)/∼`, and let `ρ` be a representation of `G` on a `k`-module `W`. The
 `G`-equivariant maps `Ψ : U → W`, `Ψ (g • p) = ρ g (Ψ p)`, are the sections of the bundle `U × W`
-over `U` that commute with the diagonal action (`Representation.equivariantMaps ρ U`). Since the
-copy `Q × {1}` of `Q` meets every orbit once, such a map is determined by its restriction
-`Φ x = Ψ [1, x]` to `Q`, and the restrictions are exactly the maps `Φ : Q → W` with
-`ρ (reflection i) (Φ x) = Φ x` for `x` on the mirror `i`
+over `U` that commute with the diagonal action, the invariants of `Representation.funLeft ρ U`
+(`Representation.mem_invariants_funLeft_iff`). Since the copy `Q × {1}` of `Q` meets every orbit
+once, such a map is determined by its restriction `Φ x = Ψ [1, x]` to `Q`, and the restrictions are
+exactly the maps `Φ : Q → W` with `ρ (reflection i) (Φ x) = Φ x` for `x` on the mirror `i`
 (`TauCeti.MirrorStructure.restrictEquiv`). These conditions say that `Φ x` is fixed by the
 isotropy group `G_x` (`TauCeti.MirrorStructure.mem_boundaryFunctions_iff_forall_mem_invariants`),
 and the values `Ψ [1, x]` of the equivariant maps are exactly the `G_x`-invariant vectors
-(`TauCeti.MirrorStructure.range_evalEquivariantMaps_point_one`).
+(`TauCeti.MirrorStructure.map_proj_invariants_funLeft_point_one`).
 
 For a rational billiard table `Q` with reflection group `G`, the unfolding is the
 Katok–Zemlyakov surface, and the equivariant maps into `ρ` are the functions on the surface in the
@@ -45,7 +45,7 @@ functions.
 
 * `TauCeti.MirrorStructure.mem_boundaryFunctions_iff`: `Φ` lies in `M.boundaryFunctions ρ` exactly
   when `ρ (M.reflection i) (Φ x) = Φ x` for every `x` on every mirror `i`.
-* `TauCeti.MirrorStructure.range_evalEquivariantMaps_point_one`: the values at `[1, x]` of the
+* `TauCeti.MirrorStructure.map_proj_invariants_funLeft_point_one`: the values at `[1, x]` of the
   equivariant maps are the `G_x`-invariant vectors.
 * `TauCeti.MirrorStructure.apply_eq_zero_of_mem_boundaryFunctions`: where `M.reflection i` acts by
   `-1` and `2` is a non-zero-divisor on `W`, every map in `M.boundaryFunctions ρ` vanishes on the
@@ -107,26 +107,26 @@ private theorem extend_point (Φ : M.boundaryFunctions ρ) (g : G) (x : Q) :
 /-- Restriction to the copy `Q × {1}` is a linear equivalence from the equivariant maps on the
 unfolding onto the maps `Φ : Q → W` with `Φ x` fixed by `G_x`; the inverse extends `Φ` to
 `[g, x] ↦ ρ g (Φ x)`. -/
-def restrictEquiv : ρ.equivariantMaps M.Unfolding ≃ₗ[k] M.boundaryFunctions ρ where
+def restrictEquiv : (ρ.funLeft M.Unfolding).invariants ≃ₗ[k] M.boundaryFunctions ρ where
   toFun Ψ := ⟨fun x => (Ψ : M.Unfolding → W) (M.point 1 x),
     (M.mem_boundaryFunctions_iff_forall_mem_invariants ρ).2 fun x =>
       mem_invariants_comp_subtype_iff.2
-        (M.stabilizer_point_one x ▸ stabilizer_le_stabilizer_apply Ψ.property _)⟩
+        (M.stabilizer_point_one x ▸ stabilizer_le_stabilizer_apply ρ Ψ.property _)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun Φ := ⟨extend M ρ Φ, mem_equivariantMaps.2 fun h p => by
+  invFun Φ := ⟨extend M ρ Φ, (mem_invariants_funLeft_iff ρ).2 fun h p => by
     induction p using Unfolding.induction_on with | point g x => ?_
     rw [smul_point, extend_point, extend_point, map_mul, mul_apply_eq_comp]⟩
   left_inv Ψ := Subtype.ext <| funext fun p => by
     induction p using Unfolding.induction_on with | point g x => ?_
     dsimp only
-    rw [extend_point, ← mem_equivariantMaps.1 Ψ.property, smul_point, mul_one]
+    rw [extend_point, ← (mem_invariants_funLeft_iff ρ).1 Ψ.property, smul_point, mul_one]
   right_inv Φ := Subtype.ext <| funext fun x => by
     dsimp only
     rw [extend_point, map_one, one_apply_eq_self]
 
 @[simp]
-theorem restrictEquiv_apply (Ψ : ρ.equivariantMaps M.Unfolding) (x : Q) :
+theorem restrictEquiv_apply (Ψ : (ρ.funLeft M.Unfolding).invariants) (x : Q) :
     (M.restrictEquiv ρ Ψ : Q → W) x = (Ψ : M.Unfolding → W) (M.point 1 x) :=
   (rfl)
 
@@ -136,12 +136,11 @@ theorem restrictEquiv_symm_apply_point (Φ : M.boundaryFunctions ρ) (g : G) (x 
   extend_point M ρ Φ g x
 
 /-- The values at `[1, x]` of the equivariant maps on the unfolding are exactly the vectors
-fixed by the isotropy group `G_x`. Hence the condition `Ψ [1, x] = 0` cuts out a subspace whose
-quotient is `W^{G_x}` (`LinearMap.quotKerEquivRange`). -/
-theorem range_evalEquivariantMaps_point_one (x : Q) :
-    LinearMap.range (ρ.evalEquivariantMaps M.Unfolding (M.point 1 x)) =
+fixed by the isotropy group `G_x`. -/
+theorem map_proj_invariants_funLeft_point_one (x : Q) :
+    (ρ.funLeft M.Unfolding).invariants.map (LinearMap.proj (M.point 1 x)) =
       invariants (ρ.comp (M.isotropy x).subtype) := by
-  rw [range_evalEquivariantMaps, stabilizer_point_one]
+  rw [map_proj_invariants_funLeft, stabilizer_point_one]
 
 /-- If the reflection of the mirror `i` acts by `-1`, as for a character `χ` with
 `χ (M.reflection i) = -1`, and `2` is a non-zero-divisor on `W`, then every map in

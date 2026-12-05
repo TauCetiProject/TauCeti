@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.RepresentationTheory.Invariants
-public import TauCeti.RepresentationTheory.EquivariantMaps
+public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.CategoryTheory.Galois.Sheaf
 public import TauCeti.RepresentationTheory.ToAction
 
@@ -16,8 +16,8 @@ public import TauCeti.RepresentationTheory.ToAction
 # Sheaves of modules on finite continuous `G`-sets from representations
 
 Let `G` be a topological group and `ρ` a representation of `G` on a `Λ`-module `M`. On a finite
-continuous `G`-set `S`, the `G`-equivariant maps from `S` to `M` form a `Λ`-module
-(`Representation.equivariantMaps`), and restriction along `G`-maps makes them a presheaf of
+continuous `G`-set `S`, the `G`-equivariant maps from `S` to `M` form a `Λ`-module, the invariants
+of `Representation.funLeft ρ S`, and restriction along `G`-maps makes them a presheaf of
 `Λ`-modules (`ContAction.modulePresheaf ρ`). Its underlying presheaf of sets is the presheaf of
 `G`-maps into the underlying `G`-set `Representation.toAction ρ` of `ρ`
 (`ContAction.modulePresheafCompForgetIso`), so it is a sheaf for the jointly surjective topology
@@ -50,7 +50,7 @@ public section
 
 open CategoryTheory Limits Opposite FintypeCatDiscrete
 
-open Representation (mem_equivariantMaps)
+open Representation (mem_invariants_funLeft_iff)
 
 universe u
 
@@ -62,18 +62,18 @@ variable {G : Type u} [Group G] [TopologicalSpace G]
 
 /-- The presheaf of `Λ`-modules of `G`-equivariant maps into a representation `ρ` of `G`, on
 finite continuous `G`-sets; restriction is precomposition. -/
-def modulePresheaf : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ ModuleCat.{u} Λ where
-  obj S := ModuleCat.of Λ (ρ.equivariantMaps ((fiberFunctor G).obj S.unop))
+noncomputable def modulePresheaf : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ ModuleCat.{u} Λ where
+  obj S := ModuleCat.of Λ ((ρ.funLeft ((fiberFunctor G).obj S.unop)).invariants)
   map f := ModuleCat.ofHom
-    { toFun φ := ⟨φ.val ∘ (fiberFunctor G).map f.unop, mem_equivariantMaps.2 fun g s ↦ by
+    { toFun φ := ⟨φ.val ∘ (fiberFunctor G).map f.unop, (mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
         simp only [Function.comp_apply, fiberFunctor_map_smul,
-          mem_equivariantMaps.1 φ.property]⟩
+          (mem_invariants_funLeft_iff ρ).1 φ.property]⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
 
 /-- The sections of `modulePresheaf ρ` over `S` are the `G`-maps from `S` into `ρ`. -/
 noncomputable def modulePresheafObjEquiv (S : ContAction FintypeCat.{u} G) :
-    (modulePresheaf ρ).obj (op S) ≃ₗ[Λ] ρ.equivariantMaps ((fiberFunctor G).obj S) :=
+    (modulePresheaf ρ).obj (op S) ≃ₗ[Λ] (ρ.funLeft ((fiberFunctor G).obj S)).invariants :=
   LinearEquiv.refl _ _
 
 /-- Restriction of `G`-equivariant maps is precomposition. -/
@@ -101,13 +101,13 @@ noncomputable def modulePresheafObjEquivOfBijective {S : ContAction FintypeCat.{
   have he (g : G) (s) : e.symm (g • s) = g * e.symm s :=
     e.symm_apply_eq.mpr (by rw [he₀, mul_smul, ← he₀, e.apply_symm_apply])
   { toFun φ := φ.val s₀
-    invFun m := ⟨fun s ↦ ρ (e.symm s) m, mem_equivariantMaps.2 fun g s ↦ by
+    invFun m := ⟨fun s ↦ ρ (e.symm s) m, (mem_invariants_funLeft_iff ρ).2 fun g s ↦ by
       rw [he, map_mul, mul_apply_eq_comp]⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
     left_inv φ := Subtype.ext (funext fun s ↦ by
       dsimp only
-      rw [← mem_equivariantMaps.1 φ.property, ← he₀, e.apply_symm_apply])
+      rw [← (mem_invariants_funLeft_iff ρ).1 φ.property, ← he₀, e.apply_symm_apply])
     right_inv m := by
       dsimp only
       rw [show e.symm s₀ = 1 from e.symm_apply_eq.mpr (one_smul G s₀).symm, map_one]
@@ -128,7 +128,7 @@ theorem modulePresheafObjEquivOfBijective_symm_apply_smul {S : ContAction Fintyp
     (modulePresheafObjEquiv ρ S ((modulePresheafObjEquivOfBijective ρ s₀ h).symm m)).val
         (g • s₀) =
       ρ g m := by
-  rw [mem_equivariantMaps.1 (Subtype.property _),
+  rw [(mem_invariants_funLeft_iff ρ).1 (Subtype.property _),
     ← modulePresheafObjEquivOfBijective_apply ρ s₀ h,
     LinearEquiv.apply_symm_apply]
 
@@ -139,17 +139,17 @@ noncomputable def modulePresheafCompForgetIso :
       (homPresheaf G).obj ρ.toAction :=
   -- `ρ.toAction` is `Action.ofMulAction` for `MulAction.compHom M ρ`, so its underlying type is
   -- `M` and `g` acts on it by `ρ g`, definitionally (`Representation.toAction_V`,
-  -- `Representation.toAction_ρ_apply`). Hence the defining condition of
-  -- `Representation.equivariantMaps` and `MulActionHom.map_smul'` for `G`-maps into
+  -- `Representation.toAction_ρ_apply`). Hence the condition of
+  -- `Representation.mem_invariants_funLeft_iff` and `MulActionHom.map_smul'` for `G`-maps into
   -- `ρ.toAction.V` agree, and both directions keep the underlying function, so naturality
   -- (precomposition on both sides) is `rfl`. The `let` only states the type `→[G] ρ.toAction.V`
   -- through the `ToType` wrapper of the presheaf's values.
   NatIso.ofComponents (fun S ↦ Equiv.toIso
-    { toFun φ := (⟨φ.val, (mem_equivariantMaps (ρ := ρ)).1 φ.property⟩ :
+    { toFun φ := (⟨φ.val, (mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
       (fiberFunctor G).obj S.unop →[G] ρ.toAction.V)
       invFun φ :=
         let ψ : (fiberFunctor G).obj S.unop →[G] ρ.toAction.V := φ
-        ⟨ψ, (mem_equivariantMaps (ρ := ρ)).2 ψ.map_smul'⟩
+        ⟨ψ, (mem_invariants_funLeft_iff ρ).2 ψ.map_smul'⟩
       left_inv _ := rfl
       right_inv _ := rfl }) fun _ ↦ rfl
 
@@ -179,7 +179,7 @@ Noetherian ring form a finitely generated module. -/
 instance instModuleFiniteModulePresheafObj [IsNoetherianRing Λ] [Module.Finite Λ M]
     (S : (ContAction FintypeCat.{u} G)ᵒᵖ) : Module.Finite Λ ((modulePresheaf ρ).obj S) :=
   have : Finite ((fiberFunctor G).obj S.unop) := inferInstanceAs (Finite S.unop.obj.V)
-  Module.Finite.of_injective (ρ.equivariantMaps ((fiberFunctor G).obj S.unop)).subtype
+  Module.Finite.of_injective ((ρ.funLeft ((fiberFunctor G).obj S.unop)).invariants).subtype
     Subtype.val_injective
 
 variable [IsTopologicalGroup G]
@@ -192,8 +192,8 @@ noncomputable def modulePresheafObjEquivInvariants {S : ContAction FintypeCat.{u
   letI : Unique ((fiberFunctor G).obj S) :=
     Types.isTerminalEquivUnique _ (hS.isTerminalObj (fiberFunctor G))
   { toFun φ := ⟨φ.val default, fun g ↦ by
-      rw [← mem_equivariantMaps.1 φ.property, Subsingleton.elim (g • default) default]⟩
-    invFun v := ⟨fun _ ↦ v, mem_equivariantMaps.2 fun g _ ↦ (v.property g).symm⟩
+      rw [← (mem_invariants_funLeft_iff ρ).1 φ.property, Subsingleton.elim (g • default) default]⟩
+    invFun v := ⟨fun _ ↦ v, (mem_invariants_funLeft_iff ρ).2 fun g _ ↦ (v.property g).symm⟩
     map_add' _ _ := rfl
     map_smul' _ _ := rfl
     left_inv φ := Subtype.ext (funext fun s ↦ by rw [Subsingleton.elim s default])
