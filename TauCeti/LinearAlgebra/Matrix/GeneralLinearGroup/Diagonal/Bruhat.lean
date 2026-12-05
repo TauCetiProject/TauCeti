@@ -127,10 +127,7 @@ theorem diagonalTorus_le :
     diagonalTorus R n ≤ upperTriangularGroup (Fin n) R := by
   intro g hg
   obtain ⟨d, rfl⟩ := mem_diagonalTorus_iff_exists_diagGL.mp hg
-  rw [mem_iff]
-  intro i j hji
-  rw [diagGL_coe]
-  exact Matrix.diagonal_apply_ne _ (ne_of_gt hji)
+  exact diagGL_mem_upperTriangularGroup d
 
 /-- Conjugating by the permutation matrix of `σ` gives an upper-triangular matrix exactly when
 the entries of `g` at `(σ i, σ j)` vanish for all `j < i`. -/

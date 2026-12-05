@@ -237,24 +237,19 @@ theorem transport_vsub_transport (p : Path x y) (D' D : RawCap γ) :
 /-- **Transport of raw caps is a bijection.** When `γ` is not contractible, neither is
 `p.conjLoop γ`, and both sets of raw caps are empty. -/
 theorem transport_bijective (p : Path x y) : Function.Bijective (transport (γ := γ) p) := by
-  refine ⟨fun D D' h => ?_, fun D' => ?_⟩
-  · have : Nonempty (RawCap γ) := ⟨D⟩
-    have : Nonempty (RawCap (p.conjLoop γ)) := ⟨transport p D⟩
-    -- base-point change is injective and sends the difference `D -ᵥ D'` to `0`
-    refine eq_of_vsub_eq_zero ?_
-    simpa [h, ← homotopyGroupMulEquivOfPath_apply] using (transport_vsub_transport p D D').symm
-  · -- a cap of `p.conjLoop γ` shows that `γ` is null-homotopic
-    obtain ⟨D₀⟩ : Nonempty (RawCap γ) := RawCap.nonempty_iff.2 <|
-      Path.Homotopic.of_conj_nullhomotopic (α := p.symm) <| by
-        have hD := RawCap.nonempty_iff.1 ⟨D'⟩
-        rw [Path.conjLoop_apply] at hD
-        rw [Path.symm_symm]
-        exact (Path.Homotopic.trans_assoc _ _ _).trans hD
-    have : Nonempty (RawCap γ) := ⟨D₀⟩
-    have : Nonempty (RawCap (p.conjLoop γ)) := ⟨D'⟩
-    obtain ⟨a, ha⟩ := (homotopyGroupEquivOfPath p).surjective (D' -ᵥ transport p D₀).toMul
-    refine ⟨Additive.ofMul a +ᵥ D₀, ?_⟩
-    rw [transport_vadd, toMul_ofMul, ← homotopyGroupEquivOfPath_apply, ha, ofMul_toMul, vsub_vadd]
+  -- base-point change of `π₂` is a bijection
+  have hφ : Function.Bijective fun a : Additive (π_ 2 X x) ↦
+      Additive.ofMul (homotopyGroupTransport p a.toMul) := by
+    simpa only [Function.comp_def, homotopyGroupEquivOfPath_apply] using
+      Additive.ofMul.bijective.comp ((homotopyGroupEquivOfPath p).bijective.comp
+        Additive.toMul.bijective)
+  -- a cap of `p.conjLoop γ` shows that `γ` is null-homotopic
+  refine bijective_of_vadd hφ (transport_vadd p) fun ⟨D'⟩ ↦ RawCap.nonempty_iff.2 <|
+    Path.Homotopic.of_conj_nullhomotopic (α := p.symm) ?_
+  have hD := RawCap.nonempty_iff.1 ⟨D'⟩
+  rw [Path.conjLoop_apply] at hD
+  rw [Path.symm_symm]
+  exact (Path.Homotopic.trans_assoc _ _ _).trans hD
 
 
 /-- **Transport along the constant path** is gluing the reparametrization
@@ -578,14 +573,9 @@ theorem transport_glue (p : Path x y) (u : (⟨γ₁⟩ : FundamentalGroupoid (�
 /-- **Transport of cap classes is a bijection.** When `γ` is not contractible, neither is
 `p.conjLoop γ`, and both sets of cap classes are empty. -/
 theorem transport_bijective (p : Path x y) :
-    Function.Bijective (transport (ω := ω) (c := c) (γ := γ) p) := by
-  refine ⟨fun q q' h => ?_, fun q' => ?_⟩
-  · induction q using induction_on with | h D =>
-    induction q' using induction_on with | h D' =>
-    simpa [mk_eq_mk_iff] using h
-  · induction q' using induction_on with | h D' =>
-    obtain ⟨D, rfl⟩ := (RawCap.transport_bijective p).2 D'
-    exact ⟨mk ω c D, transport_mk p D⟩
+    Function.Bijective (transport (ω := ω) (c := c) (γ := γ) p) :=
+  bijective_of_vsub (transport_mk p) (RawCap.transport_bijective p).2 (φ := id) (fun _ ↦ id)
+    (transport_vsub_transport p)
 
 /-- **Transport of cap classes along a concatenated path** is transport along `p` and then along
 `q`, after gluing the reparametrization `Path.conjLoopTransPath p q γ` between the conjugated

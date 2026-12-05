@@ -90,6 +90,10 @@ theorem areaMeasure_def :
     areaMeasure U ρ = (volume.restrict U).withDensity fun z ↦ ENNReal.ofReal (ρ z) :=
   (rfl)
 
+/-- The area measure of a conformal metric on a measurable set `U` is carried by `U`. -/
+theorem ae_areaMeasure_mem (hU : MeasurableSet U) : ∀ᵐ z ∂areaMeasure U ρ, z ∈ U :=
+  (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem hU)
+
 /-- A conformal weight is almost everywhere measurable for its area measure. -/
 theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
   (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).mono_ac

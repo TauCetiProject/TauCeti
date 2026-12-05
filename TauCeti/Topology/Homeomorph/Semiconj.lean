@@ -29,6 +29,7 @@ intertwining two homeomorphisms also intertwines all of their integer powers.
   homeomorphism is the corresponding iterate of its inverse.
 * `Homeomorph.coe_zpow`: the underlying function of a power of a homeomorphism is the underlying
   function of the corresponding power of its underlying equivalence.
+* `Homeomorph.zpow_add_apply`: applying `f ^ (m + n)` is applying `f ^ n` and then `f ^ m`.
 * `Function.Semiconj.homeomorph_zpow_right`: semiconjugacy of homeomorphisms is preserved by
   integer powers.
 -/
@@ -59,6 +60,12 @@ the corresponding power of its underlying equivalence. -/
 theorem coe_zpow (f : X ≃ₜ X) (n : ℤ) : ⇑(f ^ n) = ⇑(f.toEquiv ^ n) :=
   congrArg DFunLike.coe
     (map_zpow (MonoidHom.mk' (Homeomorph.toEquiv (X := X) (Y := X)) fun _ _ ↦ rfl) f n)
+
+/-- Applying the `(m + n)`-th power of a homeomorphism is applying its `n`-th power and then its
+`m`-th power. -/
+theorem zpow_add_apply (f : X ≃ₜ X) (m n : ℤ) (x : X) :
+    (f ^ (m + n)) x = (f ^ m) ((f ^ n) x) := by
+  rw [zpow_add, mul_apply]
 
 end Homeomorph
 
