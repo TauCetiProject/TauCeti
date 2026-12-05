@@ -54,9 +54,9 @@ from `log_p` only through its value at `p`.
 
 ## Main results
 
-* `TauCeti.IsIwasawaLog.map_pow`, `map_zpow`, `map_inv`, `map_div`, `map_prod`, `map_neg` and
-  `eq_zero_of_pow_eq_one`: an Iwasawa logarithm is a homomorphism from `Kˣ` to `K` that vanishes
-  on the roots of unity and is even.
+* `TauCeti.IsIwasawaLog.map_pow`, `map_zpow`, `map_inv`, `map_div`, `map_prod`,
+  `map_neg_eq_map` and `eq_zero_of_pow_eq_one`: an Iwasawa logarithm is a homomorphism from `Kˣ`
+  to `K` that vanishes on the roots of unity and is even.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
@@ -227,7 +227,7 @@ theorem eq_zero_of_pow_eq_one [CharZero K] (hL : IsIwasawaLog p L) {x : K} {n : 
   exact h'.resolve_left (Nat.cast_ne_zero.mpr hn.ne')
 
 /-- An Iwasawa logarithm is even. -/
-theorem map_neg [CharZero K] (hL : IsIwasawaLog p L) (x : K) : L (-x) = L x := by
+theorem map_neg_eq_map [CharZero K] (hL : IsIwasawaLog p L) (x : K) : L (-x) = L x := by
   rcases eq_or_ne x 0 with rfl | hx
   · rw [neg_zero]
   rw [← neg_one_mul, hL.map_mul (neg_ne_zero.mpr one_ne_zero) hx,
