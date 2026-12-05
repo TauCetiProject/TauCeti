@@ -73,6 +73,21 @@ noncomputable def ofFinitePresentation {M : ModuleCat.{v} A}
     (LinearEquiv.conj_symm_exact_iff_exact (g ∘ₗ e₁.toLinearMap) f e₀).mpr
       (LinearEquiv.precomp_exact_iff_exact.mpr hg)
 
+/-- The presentation `0 → M → M` of a finitely generated projective module `M`, with no
+relations. -/
+def ofProjective (M : ModuleCat.{v} A) [Module.Finite A M] [Module.Projective A M] :
+    FiniteProjectivePresentation M where
+  P₀ := M
+  P₁ := ModuleCat.of A PUnit
+  p := 0
+  π := LinearMap.id
+  exact y := ⟨fun h ↦ ⟨0, by simpa using h.symm⟩, fun ⟨_, h⟩ ↦ by simpa using h.symm⟩
+  surjective := Function.surjective_id
+
+instance (M : ModuleCat.{v} A) [Module.Finite A M] [Module.Projective A M] :
+    Subsingleton (ofProjective M).P₁ :=
+  inferInstanceAs (Subsingleton PUnit)
+
 end FiniteProjectivePresentation
 
 end TauCeti

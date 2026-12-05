@@ -259,6 +259,12 @@ theorem isProjective_iff_forall_ext1_eq_zero (X : C) :
   rw [← id_mem_projectivelyTrivialIdeal_iff, mem_projectivelyTrivialIdeal_iff_forall_ext1]
   simp only [Ext1.pullback_id]
 
+/-- `Ext¹_E(X, W)` vanishes when `X` is relatively projective. -/
+theorem subsingleton_ext1_of_isProjective (hX : E.isProjective X) (W : C) :
+    Subsingleton (E.Ext1 X W) :=
+  ⟨fun ξ ξ' ↦ by rw [(isProjective_iff_forall_ext1_eq_zero X).1 hX W ξ,
+    (isProjective_iff_forall_ext1_eq_zero X).1 hX W ξ']⟩
+
 /-! ### Injectively trivial morphisms -/
 
 variable (E) in
