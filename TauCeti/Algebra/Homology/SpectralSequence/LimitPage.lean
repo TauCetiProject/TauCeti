@@ -27,6 +27,9 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 * Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`), rebasing invariance
   (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
+* Edge maps: if no differential leaves `pq`, `Z_∞(pq)` is everything and
+  `E_{r₀}(pq) ↠ E_∞(pq)` (`pageXToLimitPage`); if no differential enters `pq`, `B_∞(pq) = 0` and
+  `E_∞(pq) ↪ E_{r₀}(pq)` (`limitPageToPageX`).
 * The zero spectral sequence (`zero`) has a limit page at every position
   (`hasLimitPageAt_zero`).
 * Comparison on limit pages (`Hom.isIso_limitPageMap_of_isIso_hom_f`): a morphism which is an
@@ -334,6 +337,94 @@ theorem limitPageIsoPageX_trans_pageXIsoOfStabilises {s r : ℤ} (hs : r₀ ≤ 
   rw [limitPageIsoPageX, limitPageIsoPageX, SubquotientPresentation.isoOfEq_trans_iso]
   exact SubquotientPresentation.isoOfEq_congr rfl
     (E.pagePresentation_eq_mapIso_pageXIsoOfStabilises pq s hs h r hsr).symm
+
+omit [E.HasInfiniteBoundariesAt pq] in
+/-- If no differential leaves `pq` on any page, `Z_∞(pq)` is all of `E_{r₀}(pq)`. -/
+theorem infiniteCycles_eq_top_of_forall_dFrom_eq_zero
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) : E.infiniteCycles pq = ⊤ := by
+  rw [E.infiniteCycles_eq_of_forall_dFrom_eq_zero pq le_rfl fun r _ ↦ h r _,
+    cyclesSubobject_self]
+
+omit [E.HasInfiniteCyclesAt pq] in
+/-- If no differential enters `pq` on any page, `B_∞(pq)` is zero. -/
+theorem infiniteBoundaries_eq_bot_of_forall_dTo_eq_zero
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) : E.infiniteBoundaries pq = ⊥ := by
+  rw [E.infiniteBoundaries_eq_of_forall_dTo_eq_zero pq le_rfl fun r _ ↦ h r _,
+    boundariesSubobject_self]
+
+/-- If no differential leaves `pq` on any page, `E_{r₀}(pq)` lies in `Z_∞(pq)`. -/
+theorem mk_id_le_limitPagePresentation_Z
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    Subobject.mk (𝟙 ((E.page r₀).X pq)) ≤ (E.limitPagePresentation pq).Z := by
+  rw [limitPagePresentation_Z, E.infiniteCycles_eq_top_of_forall_dFrom_eq_zero pq h]
+  exact le_top
+
+/-- **The edge map onto the limit page.** If no differential leaves `pq` on any page, every element
+of `E_{r₀}(pq)` is an infinite cycle, and `E_{r₀}(pq) = Z_∞(pq) ↠ Z_∞(pq) / B_∞(pq) = E_∞(pq)` is
+the projection (an epimorphism, `epi_pageXToLimitPage`). -/
+noncomputable def pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    (E.page r₀).X pq ⟶ E.limitPage pq :=
+  Subobject.ofMkLE (𝟙 _) _ (E.mk_id_le_limitPagePresentation_Z pq h) ≫
+    (E.limitPagePresentation pq).π
+
+/-- `pageXToLimitPage` is the factorisation of `𝟙` through `Z_∞(pq)` followed by the projection of
+`limitPagePresentation`. -/
+theorem pageXToLimitPage_def (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    E.pageXToLimitPage pq h =
+      Subobject.ofMkLE (𝟙 _) _ (E.mk_id_le_limitPagePresentation_Z pq h) ≫
+        (E.limitPagePresentation pq).π :=
+  (rfl)
+
+instance epi_pageXToLimitPage (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) :
+    Epi (E.pageXToLimitPage pq h) := by
+  have : IsIso (Subobject.ofMkLE (𝟙 _) _ (E.mk_id_le_limitPagePresentation_Z pq h)) :=
+    ⟨(E.limitPagePresentation pq).Z.arrow, by simp, by
+      rw [← cancel_mono (E.limitPagePresentation pq).Z.arrow]; simp⟩
+  rw [pageXToLimitPage_def]
+  infer_instance
+
+/-- If no differential enters `pq` on any page, the inclusion `B_∞(pq) ⟶ Z_∞(pq)`, followed by
+the inclusion of `Z_∞(pq)`, is zero. -/
+theorem ofLE_limitPagePresentation_Z_arrow
+    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    Subobject.ofLE _ _ (E.limitPagePresentation pq).le ≫ (E.limitPagePresentation pq).Z.arrow =
+      0 := by
+  have hB : (E.limitPagePresentation pq).B = ⊥ := by
+    rw [limitPagePresentation_B, E.infiniteBoundaries_eq_bot_of_forall_dTo_eq_zero pq h]
+  rw [Subobject.ofLE_arrow, ← Subobject.ofLE_arrow hB.le, Subobject.bot_arrow, comp_zero]
+
+/-- **The edge map from the limit page.** If no differential enters `pq` on any page,
+`B_∞(pq) = 0`, and `E_∞(pq) = Z_∞(pq) ↪ E_{r₀}(pq)` is the inclusion (a monomorphism,
+`mono_limitPageToPageX`). -/
+noncomputable def limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    E.limitPage pq ⟶ (E.page r₀).X pq :=
+  (E.limitPagePresentation pq).desc _ (E.ofLE_limitPagePresentation_Z_arrow pq h)
+
+/-- `limitPageToPageX` is induced by the inclusion of `Z_∞(pq)`. -/
+theorem limitPageToPageX_def (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    E.limitPageToPageX pq h =
+      (E.limitPagePresentation pq).desc _ (E.ofLE_limitPagePresentation_Z_arrow pq h) :=
+  (rfl)
+
+/-- The projection onto `E_∞(pq)` followed by `limitPageToPageX` is the inclusion of `Z_∞(pq)`. -/
+@[reassoc (attr := simp)]
+theorem π_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    (E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h =
+      (E.limitPagePresentation pq).Z.arrow := by
+  rw [limitPageToPageX_def, SubquotientPresentation.π_desc]
+
+instance mono_limitPageToPageX (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) :
+    Mono (E.limitPageToPageX pq h) := by
+  have hm : Mono ((E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h) := by
+    rw [π_limitPageToPageX]; infer_instance
+  have : Mono (E.limitPagePresentation pq).π := mono_of_mono _ (E.limitPageToPageX pq h)
+  have : IsIso (E.limitPagePresentation pq).π := isIso_of_mono_of_epi _
+  have he : E.limitPageToPageX pq h =
+      inv (E.limitPagePresentation pq).π ≫
+        ((E.limitPagePresentation pq).π ≫ E.limitPageToPageX pq h) := by
+    simp
+  rw [he]
+  infer_instance
 
 end Existence
 
