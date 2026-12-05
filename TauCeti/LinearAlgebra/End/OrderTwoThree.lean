@@ -305,11 +305,8 @@ variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] {
 
 /-- **The eigenspaces of an involution have complementary ranks**: if `σ ^ 2 = 1` and `2 ≠ 0` in the
 domain `R`, then `rank ker (1 - σ) + rank ker (1 + σ) = rank M` as cardinals, for every module `M`.
-
-The map `1 + σ` takes `M` into `ker (1 - σ)` and acts there as multiplication by `2`, whose kernel
-is torsion, so `ker (1 - σ)` and the range of `1 + σ` have the same rank; rank–nullity for `1 + σ`
-concludes. The hypothesis `2 ≠ 0` is needed: in characteristic `2`, for `σ = 1` on `M = R`, both
-kernels are all of `R`. -/
+The hypothesis `2 ≠ 0` is needed: in characteristic `2`, for `σ = 1` on `M = R`, both kernels are
+all of `R`. -/
 theorem rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1) (h2 : (2 : R) ≠ 0) :
     Module.rank R (ker (1 - σ)) + Module.rank R (ker (1 + σ)) = Module.rank R M := by
   -- on `ker (1 - σ)` the map `1 + σ` is multiplication by `2`, so its kernel there has rank zero
@@ -327,9 +324,10 @@ theorem rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1) (h
   rw [hrank, (1 + σ).rank_range_add_rank_ker]
 
 /-- **The eigenspaces of an involution have complementary dimensions**: if `σ ^ 2 = 1`, `2 ≠ 0` in
-the domain `R` and `M` has finite rank, then `rank ker (1 - σ) + rank ker (1 + σ) = rank M`. The
-module `M` need be neither free nor finitely generated; without finite rank the statement fails,
-since `finrank` is `0` in infinite rank. -/
+the domain `R` and `M` has finite rank, then
+`finrank ker (1 - σ) + finrank ker (1 + σ) = finrank M`. The module `M` need be neither free nor
+finitely generated; without finite rank the statement fails, since `finrank` is `0` in infinite
+rank. -/
 theorem finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1)
     (h2 : (2 : R) ≠ 0) (hM : Module.rank R M < Cardinal.aleph0) :
     Module.finrank R (ker (1 - σ)) + Module.finrank R (ker (1 + σ)) = Module.finrank R M := by
