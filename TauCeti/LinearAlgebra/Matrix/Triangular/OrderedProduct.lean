@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Order.Preorder.Finite
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!

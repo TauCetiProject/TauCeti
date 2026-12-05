@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Order.Preorder.Finite
+public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.OrderedProduct
 
@@ -35,12 +36,16 @@ invariant under it.
 
 * `TauCeti.triangularEigenvector X t`: a joint eigenvector `e_t + ∑ (t < s), a_s • e_s` of the
   family `X` when one exists, and `0` when there is none.
+* `TauCeti.triangularEigenbasis`: the unitriangular joint eigenvectors, as a basis of `T → R`.
 
 ## Main results
 
+* `TauCeti.triangularEigenvector_spec`, `TauCeti.triangularEigenvector_eq_zero`: the choice made
+  by `TauCeti.triangularEigenvector` for an arbitrary family.
 * `TauCeti.triangularEigenvector_apply_self`, `TauCeti.triangularEigenvector_apply_of_not_le`,
   `TauCeti.mulVec_triangularEigenvector`: the defining properties of the eigenvector.
 * `TauCeti.eq_triangularEigenvector`: its uniqueness.
+* `TauCeti.triangularEigenbasis_apply`: the vectors of the eigenbasis are the eigenvectors.
 * `TauCeti.triangularEigenvector_dotProduct_mulVec_eq_zero`: the eigenvectors are orthogonal for
   an invariant bilinear form.
 * `TauCeti.det_eq_prod_triangularEigenvector_dotProduct_mulVec`: the determinant of an invariant
@@ -77,6 +82,23 @@ noncomputable def triangularEigenvector (X : ι → Matrix T T R) (t : T) : T �
   if h : ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v then
     h.choose
   else 0
+
+/-- When some vector `v` has `v t = 1`, is supported on the indices `s ≥ t`, and is an eigenvector
+of each `X i` for the diagonal entry `X i t t`, the vector `triangularEigenvector X t` has these
+properties. -/
+theorem triangularEigenvector_spec {X : ι → Matrix T T R} {t : T}
+    (h : ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v) :
+    triangularEigenvector X t t = 1 ∧ (∀ s, ¬ t ≤ s → triangularEigenvector X t s = 0) ∧
+      ∀ i, X i *ᵥ triangularEigenvector X t = X i t t • triangularEigenvector X t := by
+  rw [triangularEigenvector, dite_eq_left h]
+  exact h.choose_spec
+
+/-- When no vector `v` has `v t = 1`, is supported on the indices `s ≥ t`, and is an eigenvector
+of each `X i` for the diagonal entry `X i t t`, the vector `triangularEigenvector X t` is `0`. -/
+theorem triangularEigenvector_eq_zero {X : ι → Matrix T T R} {t : T}
+    (h : ¬ ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v) :
+    triangularEigenvector X t = 0 := by
+  rw [triangularEigenvector, dite_eq_right h]
 
 end Semiring
 
@@ -163,27 +185,47 @@ variable (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0) (hcomm : ∀ i j, Commute 
   (hsep : ∀ s u, s < u → ∃ i, IsUnit (X i s s - X i u u))
 include hX hcomm hsep
 
-private theorem triangularEigenvector_spec (t : T) :
-    triangularEigenvector X t t = 1 ∧ (∀ s, ¬ t ≤ s → triangularEigenvector X t s = 0) ∧
-      ∀ i, X i *ᵥ triangularEigenvector X t = X i t t • triangularEigenvector X t := by
-  have h := exists_joint_eigenvector hX hcomm hsep t
-  rw [triangularEigenvector, dite_eq_left h]
-  exact h.choose_spec
-
 /-- The unitriangular joint eigenvector at `t` has coordinate `1` at `t`. -/
 theorem triangularEigenvector_apply_self (t : T) : triangularEigenvector X t t = 1 :=
-  (triangularEigenvector_spec hX hcomm hsep t).1
+  (triangularEigenvector_spec (exists_joint_eigenvector hX hcomm hsep t)).1
 
 /-- The unitriangular joint eigenvector at `t` is supported on the indices `s ≥ t`. -/
 theorem triangularEigenvector_apply_of_not_le {t s : T} (hts : ¬ t ≤ s) :
     triangularEigenvector X t s = 0 :=
-  (triangularEigenvector_spec hX hcomm hsep t).2.1 s hts
+  (triangularEigenvector_spec (exists_joint_eigenvector hX hcomm hsep t)).2.1 s hts
 
 /-- The unitriangular joint eigenvector at `t` is an eigenvector of `X i` for the diagonal entry
 `X i t t`. -/
 theorem mulVec_triangularEigenvector (i : ι) (t : T) :
     X i *ᵥ triangularEigenvector X t = X i t t • triangularEigenvector X t :=
-  (triangularEigenvector_spec hX hcomm hsep t).2.2 i
+  (triangularEigenvector_spec (exists_joint_eigenvector hX hcomm hsep t)).2.2 i
+
+/-- The change of basis to the unitriangular joint eigenvectors, the matrix whose column `t` is
+`triangularEigenvector X t`, has determinant `1`. -/
+private theorem det_of_triangularEigenvector [DecidableEq T] :
+    (Matrix.of fun s t ↦ triangularEigenvector X t s).det = 1 := by
+  rw [det_eq_prod_diag_of_apply_eq_zero_of_not_le fun s t hts ↦ by
+    simp [triangularEigenvector_apply_of_not_le hX hcomm hsep hts]]
+  simp [triangularEigenvector_apply_self hX hcomm hsep]
+
+/-- The **unitriangular joint eigenbasis** of a commuting family `X` of lower triangular matrices
+whose diagonal entries separate comparable indices by units: the basis of `T → R` whose vector
+at `t` is `triangularEigenvector X t` (`TauCeti.triangularEigenbasis_apply`). -/
+noncomputable def triangularEigenbasis : Module.Basis T R (T → R) :=
+  letI := Classical.decEq T
+  letI : Invertible (Matrix.of fun s t ↦ triangularEigenvector X t s).det :=
+    invertibleOne.copy _ (det_of_triangularEigenvector hX hcomm hsep)
+  (Pi.basisFun R T).map <|
+    (Matrix.of fun s t ↦ triangularEigenvector X t s).toLinearEquiv' (invertibleOfDetInvertible _)
+
+/-- The vector at `t` of the unitriangular joint eigenbasis is `triangularEigenvector X t`. -/
+@[simp]
+theorem triangularEigenbasis_apply (t : T) :
+    triangularEigenbasis hX hcomm hsep t = triangularEigenvector X t := by
+  let _ : DecidableEq T := Classical.decEq T
+  ext s
+  change (Matrix.of fun s t ↦ triangularEigenvector X t s).mulVecLin (Pi.single t 1) s = _
+  simp
 
 end Eigenvector
 
@@ -195,10 +237,7 @@ theorem eq_triangularEigenvector (hX : ∀ i s r, ¬ r ≤ s → X i s r = 0)
     (hsep : ∀ s u, s < u → ∃ i, IsUnit (X i s s - X i u u)) {t : T} {v : T → R} (hvt : v t = 1)
     (hv : ∀ s, ¬ t ≤ s → v s = 0) (hve : ∀ i, X i *ᵥ v = X i t t • v) :
     v = triangularEigenvector X t := by
-  have h : ∃ v : T → R, v t = 1 ∧ (∀ s, ¬ t ≤ s → v s = 0) ∧ ∀ i, X i *ᵥ v = X i t t • v :=
-    ⟨v, hvt, hv, hve⟩
-  rw [triangularEigenvector, dite_eq_left h]
-  obtain ⟨h1, h2, h3⟩ := h.choose_spec
+  obtain ⟨h1, h2, h3⟩ := triangularEigenvector_spec ⟨v, hvt, hv, hve⟩
   exact eq_of_joint_eigenvector hX hsep (hvt.trans h1.symm) hv h2 hve h3
 
 section Gram
@@ -233,10 +272,7 @@ theorem det_eq_prod_triangularEigenvector_dotProduct_mulVec [DecidableEq T] :
   have hsep' : ∀ s u, s < u → ∃ i, IsUnit (X i s s - X i u u) := fun s u h ↦ hsep s u h.ne
   -- The change of basis to the eigenvectors, with columns `f t`, is unitriangular.
   set U : Matrix T T R := Matrix.of fun s t ↦ triangularEigenvector X t s with hU_def
-  have hU : U.det = 1 := by
-    rw [det_eq_prod_diag_of_apply_eq_zero_of_not_le (N := U) fun s t hts ↦ by
-      simp [hU_def, triangularEigenvector_apply_of_not_le hX hcomm hsep' hts]]
-    simp [hU_def, triangularEigenvector_apply_self hX hcomm hsep']
+  have hU : U.det = 1 := det_of_triangularEigenvector hX hcomm hsep'
   have hdiag : Uᵀ * G * U =
       diagonal fun t ↦ triangularEigenvector X t ⬝ᵥ (G *ᵥ triangularEigenvector X t) := by
     ext s t
