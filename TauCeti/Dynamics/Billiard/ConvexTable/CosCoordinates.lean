@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.ConvexTable.NegCosCoordinates
 public import TauCeti.Dynamics.TwistMap.OpenStrip.Deck
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 
 /-!
 # The billiard lift in the coordinates `(s, v)`, `v = cos δ`, is a negative twist map

@@ -22,8 +22,6 @@ directly.
 
 ## Main results
 
-* `Real.cosPartialHomeomorph_apply`, `Real.cosPartialHomeomorph_symm_apply` — Mathlib's
-  `Real.cosPartialHomeomorph` is `cos`, with inverse `arccos`.
 * `TauCeti.negCosPartialHomeomorph` — `δ ↦ −cos δ` from `(0, π)` onto `(−1, 1)`, with its
   coercion, inverse, source and target lemmas.
 * `TauCeti.contDiff_negCosPartialHomeomorph` — it is smooth.
@@ -37,15 +35,6 @@ public section
 noncomputable section
 
 open Set
-
-/-- Mathlib's `Real.cosPartialHomeomorph` is the cosine. -/
-theorem Real.cosPartialHomeomorph_apply (δ : ℝ) : Real.cosPartialHomeomorph δ = Real.cos δ :=
-  (rfl)
-
-/-- The inverse of Mathlib's `Real.cosPartialHomeomorph` is the arccosine. -/
-theorem Real.cosPartialHomeomorph_symm_apply (v : ℝ) :
-    Real.cosPartialHomeomorph.symm v = Real.arccos v :=
-  (rfl)
 
 namespace TauCeti
 
