@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Regular.Flat
 import TauCeti.RingTheory.Regular.RegularSequence
@@ -241,9 +242,7 @@ theorem exists_isRegular_of_ofList_eq_map {I : Ideal R} {rs : List S}
     ∃ ts : List R, ts.length = rs.length ∧ ofList ts = I ∧ IsRegular R ts := by
   classical
   -- `R` is Noetherian, since `S` is and `S` is faithfully flat over `R`
-  have : IsNoetherianRing R :=
-    Submodule.IsNoetherian.of_isNoetherian_tensorProduct_of_faithfullyFlat (A := S)
-      (isNoetherian_of_linearEquiv (TensorProduct.AlgebraTensorModule.rid R S S).symm)
+  have : IsNoetherianRing R := .of_faithfullyFlat S
   obtain ⟨s, hs⟩ : I.FG := IsNoetherian.noetherian I
   -- a regular sublist of the images of generators of `I` generates `I S`
   obtain ⟨v, hv, hvlen, hvspan, hvreg⟩ := hrs.exists_sublist_isRegular_of_ofList_eq
