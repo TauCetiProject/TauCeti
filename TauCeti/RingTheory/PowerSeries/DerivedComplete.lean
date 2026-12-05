@@ -12,17 +12,17 @@ import TauCeti.RingTheory.PowerSeries.AdicComplete
 /-!
 # Derived completeness of power series rings
 
-For a `p`-adically complete ring `A`, the power series ring `A⟦u⟧` is derived `(p, f)`-complete
-for every series `f` whose constant coefficient lies in `(p)`: it is classically complete for the
-ideal `(p, u)` of series with constant coefficient in `(p)`
-(`PowerSeries.isAdicComplete_comap_constantCoeff`), which contains `p` and `f`. This is the
+For an `a`-adically complete ring `A`, the power series ring `A⟦u⟧` is derived `(a, f)`-complete
+for every series `f` whose constant coefficient lies in `(a)`: it is classically complete for the
+ideal `(a, u)` of series with constant coefficient in `(a)`
+(`PowerSeries.isAdicComplete_comap_constantCoeff`), which contains `a` and `f`. This is the
 completeness condition of prisms whose ring is a power series ring, such as the Breuil–Kisin
 prism `(W(k)⟦u⟧, (E))` and the `q`-de Rham prism `(ℤ_p⟦q - 1⟧, ([p]_q))` (Bhatt and Scholze,
 Example 2.20).
 
 ## Main results
 
-* `TauCeti.isDerivedComplete_powerSeries`: derived `(p, f)`-completeness of `A⟦u⟧`.
+* `TauCeti.isDerivedComplete_powerSeries`: derived `(a, f)`-completeness of `A⟦u⟧`.
 
 ## References
 
@@ -38,17 +38,17 @@ namespace TauCeti
 
 variable {A : Type*} [CommRing A]
 
-/-- **`A⟦u⟧` is derived `(p, f)`-complete** for a `p`-adically complete ring `A` and every
-series `f` whose constant coefficient lies in `(p)`: it is complete for the ideal `(p, u)` of
-series with constant coefficient in `(p)`, which contains `p` and `f`. -/
-theorem isDerivedComplete_powerSeries (p : ℕ) [IsAdicComplete (Ideal.span {(p : A)}) A]
-    {f : A⟦X⟧} (hf : PowerSeries.constantCoeff f ∈ Ideal.span {(p : A)}) :
-    IsDerivedComplete (Ideal.span {(p : A⟦X⟧)} ⊔ Ideal.span {f}) A⟦X⟧ := by
-  have := PowerSeries.isAdicComplete_comap_constantCoeff (Ideal.span {(p : A)})
+/-- **`A⟦u⟧` is derived `(a, f)`-complete** for an `a`-adically complete ring `A` and every
+series `f` whose constant coefficient lies in `(a)`: it is complete for the ideal `(a, u)` of
+series with constant coefficient in `(a)`, which contains `a` and `f`. -/
+theorem isDerivedComplete_powerSeries (a : A) [IsAdicComplete (Ideal.span {a}) A]
+    {f : A⟦X⟧} (hf : PowerSeries.constantCoeff f ∈ Ideal.span {a}) :
+    IsDerivedComplete (Ideal.span {PowerSeries.C a} ⊔ Ideal.span {f}) A⟦X⟧ := by
+  have := PowerSeries.isAdicComplete_comap_constantCoeff (Ideal.span {a})
   refine (IsDerivedComplete.of_isAdicComplete
-    (I := (Ideal.span {(p : A)}).comap PowerSeries.constantCoeff)).of_le ?_
+    (I := (Ideal.span {a}).comap PowerSeries.constantCoeff)).of_le ?_
   rw [sup_le_iff, Ideal.span_singleton_le_iff_mem, Ideal.span_singleton_le_iff_mem,
-    Ideal.mem_comap, Ideal.mem_comap, map_natCast]
+    Ideal.mem_comap, Ideal.mem_comap, PowerSeries.constantCoeff_C]
   exact ⟨Ideal.mem_span_singleton_self _, hf⟩
 
 end TauCeti

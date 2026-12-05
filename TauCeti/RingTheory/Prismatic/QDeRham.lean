@@ -75,8 +75,9 @@ def qDeRham : letI := DeltaRing.qDeRham p; Prism p ℤ_[p]⟦X⟧ :=
   letI := DeltaRing.qDeRham p
   ofIsDistinguished (isRegular_qInteger_one_add_X (Nat.cast_ne_zero.mpr hp.out.ne_zero))
     isDistinguished_qInteger_qDeRham
-    (isDerivedComplete_powerSeries p
-      (by rw [constantCoeff_qInteger_one_add_X]; exact Ideal.mem_span_singleton_self _))
+    (by
+      simpa only [map_natCast] using isDerivedComplete_powerSeries (p : ℤ_[p])
+        (by rw [constantCoeff_qInteger_one_add_X]; exact Ideal.mem_span_singleton_self _))
 
 /-- The ideal of the `q`-de Rham prism is `([p]_q)`. -/
 @[simp]

@@ -75,7 +75,9 @@ Example 2.20 (4)). -/
 def breuilKisin : Prism p (WittVector p k)⟦X⟧ :=
   ofIsDistinguished (Polynomial.isRegular_coe_of_ne_zero (Polynomial.ne_zero_of_natDegree_gt hE₀))
     (isDistinguished_coe_of_isEisensteinAt hE hE₀)
-    (isDerivedComplete_powerSeries p (by rw [Polynomial.constantCoeff_coe]; exact hE.mem hE₀))
+    (by
+      simpa only [map_natCast] using isDerivedComplete_powerSeries (p : WittVector p k)
+        (by rw [Polynomial.constantCoeff_coe]; exact hE.mem hE₀))
 
 /-- The ideal of the Breuil–Kisin prism is `(E)`. -/
 @[simp]
