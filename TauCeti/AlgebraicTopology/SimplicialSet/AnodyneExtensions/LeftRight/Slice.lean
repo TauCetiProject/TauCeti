@@ -181,20 +181,9 @@ lemma rlp_map_of_rightFibration (p : X ⟶ S) [RightFibration p] (x : Δ[0] ⟶ 
     (h : 𝟙 Δ[0] ≫ x ≫ p = y) : (monomorphisms SSet.{u}).rlp (map (𝟙 Δ[0]) p h) := by
   rw [rlp_monomorphisms]
   rintro _ _ _ ⟨n⟩
-  refine ⟨fun {a b} sq ↦ ?_⟩
-  -- The square is a map `∂Δ[n] ⋆ Δ[0] ⟶ X` over the restriction of a map `Δ[n] ⋆ Δ[0] ⟶ S`.
-  have hw : (homEquiv a).val ≫ p = join.map ∂Δ[n].ι (𝟙 _) ≫ (homEquiv b).val := by
-    have := congrArg (fun F ↦ (homEquiv F).val) sq.w
-    rwa [homEquiv_comp_map_coe, join.map_id, Category.id_comp, homEquiv_comp_coe] at this
-  have := (join.rightAnodyneExtensions_map_boundary_ι_id n).hasLiftingProperty p
-  have sq' : CommSq (homEquiv a).val (join.map ∂Δ[n].ι (𝟙 _)) p (homEquiv b).val := ⟨hw⟩
-  refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext ?_, hom_ext ?_⟩⟩⟩
-  · calc join.inr _ _ ≫ sq'.lift = join.inr _ _ ≫ join.map ∂Δ[n].ι (𝟙 _) ≫ sq'.lift := by
-          rw [join.inr_map_assoc, Category.id_comp]
-      _ = x := by rw [sq'.fac_left, (homEquiv a).property]
-  · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, sq'.fac_left]
-  · rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, join.map_id, Category.id_comp,
-      sq'.fac_right]
+  obtain rfl : x ≫ p = y := by rwa [Category.id_comp] at h
+  exact (forall_hasLiftingProperty_map_id_iff ∂Δ[n].ι p).2
+    ((join.rightAnodyneExtensions_map_boundary_ι_id n).hasLiftingProperty p) x
 
 end slice
 

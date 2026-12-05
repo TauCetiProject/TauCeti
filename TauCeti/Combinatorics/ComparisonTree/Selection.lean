@@ -18,11 +18,21 @@ Drawing on `CompTree.Solves` and `SimpleGraph.Connected.card_vert_le_card_edgeSe
 `CompTree.Solves.exists_pred_le_cost` bounds the cost of selecting a fixed rank. The comparisons
 made on a ranking must connect the items: otherwise one can move a component across the others
 without changing the output item, but changing its rank.
+The running-minimum tree `CompTree.scanMin` gives the matching upper bound for rank zero in
+`isComparisonComplexity_min`.
+
+## References
+
+* Jeff Erickson, *Algorithms*, lecture notes, Lecture 12, "Lower Bounds", §12.6
+  (revision of Fall 2013).
+* Carnegie Mellon University, *Algorithms* (15-451), Fall 2011, Lecture 6, Claims 6.3 and 6.4:
+  source of the lower-bound argument, stated for the maximum when `n` is a power of two.
 -/
 
 public section
 
-namespace TauCeti.CompTree
+namespace TauCeti
+namespace CompTree
 
 variable {n : ℕ}
 
@@ -101,4 +111,85 @@ theorem Solves.exists_pred_le_cost {t : CompTree n (Fin n)} {k : Fin n}
     ∃ σ : Equiv.Perm (Fin n), n - 1 ≤ t.cost σ :=
   ⟨Equiv.refl _, ht.pred_le_cost _⟩
 
-end TauCeti.CompTree
+/-- Starting with candidate `a`, compare the current smaller item with each item in the list. -/
+def scanMin (a : Fin n) : List (Fin n) → CompTree n (Fin n)
+  | [] => .leaf a
+  | b :: bs => .node a b (scanMin a bs) (scanMin b bs)
+
+/-- With no remaining items, `scanMin` returns the current candidate. -/
+@[simp]
+theorem scanMin_nil (a : Fin n) : scanMin a [] = .leaf a := by rw [scanMin]
+
+/-- With another item to inspect, `scanMin` compares it with the current candidate. -/
+@[simp]
+theorem scanMin_cons (a b : Fin n) (bs : List (Fin n)) :
+    scanMin a (b :: bs) = .node a b (scanMin a bs) (scanMin b bs) := by
+  rw [scanMin]
+
+/-- The depth of `scanMin` is bounded by the number of items still to inspect. -/
+theorem depth_scanMin_le (a : Fin n) (bs : List (Fin n)) :
+    (scanMin a bs).depth ≤ bs.length := by
+  induction bs generalizing a with
+  | nil => simp only [scanMin_nil, depth_leaf, List.length_nil, le_refl]
+  | cons b bs ih =>
+    simp only [scanMin_cons, depth_node, List.length_cons]
+    exact Nat.succ_le_succ (max_le (ih a) (ih b))
+
+/-- The index returned by `scanMin` is one of its candidates. -/
+theorem eval_scanMin_mem {β : Type*} [LinearOrder β]
+    (a : Fin n) (bs : List (Fin n)) (x : Fin n → β) :
+    (scanMin a bs).eval x ∈ a :: bs := by
+  induction bs generalizing a with
+  | nil => simp only [scanMin_nil, eval_leaf, List.mem_singleton]
+  | cons b bs ih =>
+    simp only [scanMin_cons, eval_node]
+    split_ifs
+    · exact ((List.sublist_cons_self b bs).cons_cons a).subset (ih a)
+    · exact List.mem_cons_of_mem a (ih b)
+
+/-- The value selected by `scanMin` is at most that of any candidate. -/
+theorem eval_scanMin_le {β : Type*} [LinearOrder β]
+    (a : Fin n) (bs : List (Fin n)) (x : Fin n → β) :
+    ∀ b ∈ a :: bs, x ((scanMin a bs).eval x) ≤ x b := by
+  induction bs generalizing a with
+  | nil => simp only [scanMin_nil, eval_leaf, List.mem_singleton, forall_eq, le_refl]
+  | cons b bs ih =>
+    intro c hc
+    simp only [scanMin_cons, eval_node]
+    split_ifs with h
+    · rcases List.mem_cons.mp hc with hc | hc
+      · exact ih a _ (List.mem_cons.mpr (Or.inl hc))
+      rcases List.mem_cons.mp hc with hc | hc
+      · subst c
+        exact (ih a _ (List.mem_cons_self ..)).trans h.le
+      exact ih a _ (List.mem_cons_of_mem _ hc)
+    · rcases List.mem_cons.mp hc with hc | hc
+      · subst c
+        exact (ih b _ (List.mem_cons_self ..)).trans (le_of_not_gt h)
+      exact ih b _ hc
+
+end CompTree
+
+/-- Finding the item of rank zero among `n` items takes exactly `n - 1` comparisons in the
+worst case, provided there is at least one item. See Erickson, Lecture 12, §12.6 for the
+dual formulation of finding the maximum. -/
+theorem isComparisonComplexity_min {n : ℕ} (hn : 0 < n) :
+    IsComparisonComplexity (Set.univ : Set (Equiv.Perm (Fin n)))
+      (fun σ a => σ a = ⟨0, hn⟩) (n - 1) := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    let bs := (List.finRange n).map Fin.succ
+    refine ⟨⟨CompTree.scanMin 0 bs, ?_, ?_⟩, ?_⟩
+    · rw [CompTree.solves_iff]
+      intro σ _
+      apply Fin.le_zero_iff.mp
+      have hmem : σ.symm 0 ∈ 0 :: bs := by
+        rw [← List.finRange_succ]
+        exact List.mem_finRange _
+      simpa only [Equiv.apply_symm_apply] using CompTree.eval_scanMin_le 0 bs (⇑σ) _ hmem
+    · simpa [bs] using CompTree.depth_scanMin_le 0 bs
+    · intro t ht
+      exact ⟨Equiv.refl _, Set.mem_univ _, ht.pred_le_cost _⟩
+
+end TauCeti

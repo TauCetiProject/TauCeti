@@ -60,7 +60,7 @@ The integral continuation map along a diffeomorphism `Φ` is the signed pair map
 followed by a relabelling of the critical points
 (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap_eq_comp_signedPairMap`), so the first
 consequence makes the integral continuation maps commute with the augmentations
-(`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed`).
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Basic`).
 
 ## Main results
 

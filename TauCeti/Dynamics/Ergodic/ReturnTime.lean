@@ -33,7 +33,7 @@ disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
 
 * `TauCeti.lt_positiveReturnTime_iff`: `k < positiveReturnTime T A x` iff `T^[i] x ∉ A` for
   `1 ≤ i ≤ k`.
-* `TauCeti.measurable_positiveReturnTime`.
+* `TauCeti.measurable_hittingAfter_iterate` and `TauCeti.measurable_positiveReturnTime`.
 * `MeasureTheory.Conservative.ae_mem_imp_positiveReturnTime_ne_top`: Poincaré recurrence for
   return times.
 * `TauCeti.lintegral_positiveReturnTime_eq_tsum`: the layer-cake formula for the return time.
@@ -156,16 +156,22 @@ theorem lt_positiveReturnTime_inter_eq_preimage {f g : X → X} (hgf : Function.
 
 variable [MeasurableSpace X]
 
-/-- The positive return time to a measurable set under a measurable map is measurable. It is a
-stopping time for the constant filtration. -/
+/-- The hitting time of a measurable set by the orbit process `k ↦ f^[k]` of a measurable map,
+after any time `n`, is measurable as an `ℕ∞`-valued map. It is a stopping time for the constant
+filtration. -/
+theorem measurable_hittingAfter_iterate {f : X → X} (hf : Measurable f) {A : Set X}
+    (hA : MeasurableSet A) (n : ℕ) :
+    Measurable (β := ℕ∞) (hittingAfter (fun k x ↦ f^[k] x) A n) :=
+  -- `ℕ∞` carries the discrete measurable structure and `WithTop ℕ` the Borel one; the identity
+  -- from the countable type `WithTop ℕ` to `ℕ∞` is measurable.
+  (measurable_of_countable (α := WithTop ℕ) (β := ℕ∞) id).comp
+    (Adapted.isStoppingTime_hittingAfter (f := Filtration.const ℕ _ le_rfl)
+      (u := fun k x ↦ f^[k] x) (fun i ↦ hf.iterate i) hA (n := n)).measurable'
+
+/-- The positive return time to a measurable set under a measurable map is measurable. -/
 theorem measurable_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}
-    (hA : MeasurableSet A) : Measurable (positiveReturnTime T A) := by
-  rw [positiveReturnTime_eq_hittingAfter]
-  -- `ℕ∞` carries the discrete measurable structure, `WithTop ℕ` the Borel one: every subset
-  -- of the countable type `WithTop ℕ` is Borel.
-  exact fun s _ ↦ (Adapted.isStoppingTime_hittingAfter (f := Filtration.const ℕ _ le_rfl)
-    (u := fun n x ↦ T^[n] x) (fun i ↦ hT.iterate i) hA (n := 1)).measurable'
-    (@Set.Countable.measurableSet (WithTop ℕ) _ _ s s.to_countable)
+    (hA : MeasurableSet A) : Measurable (positiveReturnTime T A) :=
+  measurable_hittingAfter_iterate hT hA 1
 
 /-- For measurable `T` and `A`, the set where the return time exceeds `k` is measurable. -/
 theorem measurableSet_lt_positiveReturnTime {T : X → X} (hT : Measurable T) {A : Set X}

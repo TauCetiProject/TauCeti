@@ -30,6 +30,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_matrix_vec` — vectorization is measurable.
 * `TauCeti.matrixVecMeasurableEquiv` — vectorization as a measurable equivalence.
 * `TauCeti.instMeasurableAddMatrix` — entrywise addition of matrices is measurable.
+* `TauCeti.instOpensMeasurableSpaceMatrix` — open sets of matrices are measurable when open
+  sets of the second-countable entry space are.
 * `TauCeti.measurable_matrix_mul` — matrix multiplication is measurable, and the
   `MeasurableMul₂` instance it supplies for square matrices.
 * `TauCeti.measurable_matrix_mul_conjTranspose` — the Gram matrix `X * Xᴴ` is measurable.
@@ -152,6 +154,14 @@ theorem measurable_unitDiagonalMatrixOfEntries {ι R : Type*} [MeasurableSpace R
 instance instMeasurableAddMatrix {m n α : Type*} [MeasurableSpace α] [Add α] [MeasurableAdd α] :
     MeasurableAdd (Matrix m n α) :=
   inferInstanceAs (MeasurableAdd (m → n → α))
+
+/-- Open sets of matrices with countably many rows and columns are measurable when open sets of
+the second-countable entry space are. Mathlib's `BorelSpace` instance on matrices requires a
+Borel σ-algebra on the entries; this covers any σ-algebra containing the open sets. -/
+instance instOpensMeasurableSpaceMatrix {m n α : Type*} [Countable m] [Countable n]
+    [TopologicalSpace α] [MeasurableSpace α] [SecondCountableTopology α]
+    [OpensMeasurableSpace α] : OpensMeasurableSpace (Matrix m n α) :=
+  inferInstanceAs (OpensMeasurableSpace (m → n → α))
 
 /-- Matrix multiplication is measurable: each entry of a product is a finite sum of products of
 entries. -/

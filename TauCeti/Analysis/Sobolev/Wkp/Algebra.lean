@@ -134,19 +134,6 @@ private theorem exists_toLpTop (hp' : p ≠ ∞) (hk : (finrank ℝ E : ℝ) < k
   simp only [ContinuousLinearMap.comp_apply, CkHolderSpace.toBoundedContinuousFunctionCLM_apply]
   rw [hx, hu, CkHolderSpace.coe_toBoundedContinuousFunction]
 
-/-- The `Lᵖ` norm of each derivative through order `k` of a `Cᵏ` representative of
-`z ∈ W^{k,p}(E)` is at most `‖z‖`. -/
-private theorem eLpNorm_iteratedFDeriv_le_enorm (z : Wkp (volume : Measure E) ⊤ p k)
-    {h : E → ℝ} (hh : ContDiff ℝ k h) (hz : (value k z : E → ℝ) =ᵐ[volume] h) {i : ℕ}
-    (hi : i ≤ k) : eLpNorm (iteratedFDeriv ℝ i h) p volume ≤ ‖z‖ₑ := by
-  have hres : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume :=
-    Measure.restrict_coe_opens_top volume
-  have hmem := memLp_iteratedFDeriv_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) i hi
-  have hle := lpNorm_iteratedFDeriv_le_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) i hi
-  rw [hres] at hmem hle
-  rw [← ofReal_norm]
-  exact (ENNReal.le_ofReal_iff_toReal_le hmem.eLpNorm_ne_top (norm_nonneg z)).2 hle
-
 omit [Fact (1 ≤ p)] in
 /-- The product estimate for real functions: for `1 ≤ p < ∞`, `k p > dim E` and `i ≤ k`,
 `‖Dⁱ (f g)‖_p ≤ c (‖f‖_∞ + ∑_{l ≤ k} ‖Dˡ f‖_p) (‖g‖_∞ + ∑_{l ≤ k} ‖Dˡ g‖_p)` for compactly
@@ -199,7 +186,9 @@ private theorem eLpNorm_top_add_sum_le {J : Wkp (volume : Measure E) ⊤ p k →
   calc eLpNorm h ∞ volume + ∑ l ∈ Finset.range (k + 1), eLpNorm (iteratedFDeriv ℝ l h) p volume
       ≤ ‖J‖ₑ * ‖z‖ₑ + ∑ _l ∈ Finset.range (k + 1), ‖z‖ₑ := by
         gcongr with l hl
-        exact eLpNorm_iteratedFDeriv_le_enorm z hh hz (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
+        simpa only [Measure.restrict_coe_opens_top] using
+          eLpNorm_iteratedFDeriv_le_of_contDiffOn k z hh.contDiffOn (ae_restrict_of_ae hz) l
+            (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
     _ = (‖J‖ₑ + (k + 1)) * ‖z‖ₑ := by simp [add_mul]
 
 /-- **The algebra estimate for compactly supported representatives.** If the values of

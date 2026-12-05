@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
+import TauCeti.LinearAlgebra.Basis.SumExtend
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -98,29 +99,7 @@ theorem exists_basis_completion_of_covolumeLE {V m ι : Type*} [AddCommGroup V] 
       (of fun a i ↦ coord (b i) a).CovolumeLE G (c + k * h) := by
   classical
   intro k
-  -- Extend in the union, then identify the difference with the new block of indices.
-  let hs : range y ⊆ range y ∪ S := subset_union_left
-  let B := Module.Basis.extendLe hy.linearIndepOn_id hs hS.ge
-  let U := hy.linearIndepOn_id.extend hs
-  let T := U \ range y
-  let e : ι ⊕ T ≃ U :=
-    (Equiv.sumCongr (Equiv.ofInjective y hy.injective) (Equiv.refl T)).trans
-      (Equiv.Set.sumDiffSubset (hy.linearIndepOn_id.subset_extend hs))
-  let : Finite U := Module.Finite.finite_basis B
-  let : Fintype T := Fintype.ofFinite _
-  let b₀ := B.reindex e.symm
-  have hcard := Module.finrank_eq_card_basis b₀
-  rw [Fintype.card_sum] at hcard
-  have hk : Fintype.card T = k := by dsimp only [k]; omega
-  let b := b₀.reindex (Equiv.sumCongr (Equiv.refl ι) (Fintype.equivFinOfCardEq hk))
-  have hinl (i : ι) : b (.inl i) = y i := by
-    simp [b, b₀, B, e, Equiv.Set.sumDiffSubset]
-  have hinr (j : Fin k) : b (.inr j) ∈ S := by
-    let t : T := (Fintype.equivFinOfCardEq hk).symm j
-    have heq : b (.inr j) = (t : V) := by
-      simp [b, b₀, B, e, t, Equiv.Set.sumDiffSubset]
-    rw [heq]
-    exact ((hy.linearIndepOn_id.extend_subset hs) t.property.1).resolve_left t.property.2
+  obtain ⟨b, hinl, hinr⟩ := hy.exists_basis_sum_fin_of_span_union_eq_top hS
   refine ⟨b, hinl, hinr, ?_⟩
   let A : Matrix m ι ℂ := of fun a i ↦ coord (y i) a
   let C : Matrix m (Fin k) ℂ := of fun a j ↦ coord (b (.inr j)) a

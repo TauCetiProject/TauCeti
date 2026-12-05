@@ -82,6 +82,7 @@ theorem coeff_incl (x : TLAlg R δ n) :
 /-- The diagram-algebra tower inclusions are injective at every loop value over every
 commutative ring, with no nontriviality or invertibility assumption. -/
 theorem incl_injective : Function.Injective (incl R δ n) :=
-  (tensorRight (TLCat.of 1 : TLCat R δ)).mapEndAlgHom_injective R (TLCat.of n)
+  ((tensorRight (TLCat.of 1 : TLCat R δ)).mapEndAlgHom_injective_iff R (TLCat.of n)).2
+    (tensorRight (TLCat.of 1 : TLCat R δ)).map_injective
 
 end TauCeti.TLAlg

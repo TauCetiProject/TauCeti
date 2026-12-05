@@ -45,6 +45,9 @@ the diagonal it is the square of the Frobenius seminorm
   rank-one map `x ⊗ y = InnerProductSpace.rankOne ℝ x y`, and its mirror image.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
+* `ContinuousLinearMap.continuous_hilbertSchmidtInner`: joint continuity.
+* `ContinuousLinearMap.abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm`:
+  `|⟪A, B⟫_HS| ≤ d ‖A‖ ‖B‖` with `d` the dimension of the source.
 -/
 
 public section
@@ -169,6 +172,25 @@ theorem hilbertSchmidtInnerL_apply (A B : W →L[ℝ] V) :
     A.hilbertSchmidtInnerL B = A.hilbertSchmidtInner B := by
   simp [hilbertSchmidtInnerL, hilbertSchmidtInnerSL,
     hilbertSchmidtInner_eq_sum A B (stdOrthonormalBasis ℝ W)]
+
+/-- The Hilbert–Schmidt inner product is jointly continuous for the operator norm. -/
+theorem continuous_hilbertSchmidtInner :
+    Continuous fun A : (W →L[ℝ] V) × (W →L[ℝ] V) ↦ A.1.hilbertSchmidtInner A.2 := by
+  simpa using (hilbertSchmidtInnerSL (W := W) (V := V)).isBoundedBilinearMap.continuous
+
+/-- The Hilbert–Schmidt inner product is controlled by the operator norms:
+`|⟪A, B⟫_HS| ≤ d ‖A‖ ‖B‖`, where `d` is the dimension of the source. -/
+theorem abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm (A B : W →L[ℝ] V) :
+    |A.hilbertSchmidtInner B| ≤ Module.finrank ℝ W * ‖A‖ * ‖B‖ := by
+  set b := stdOrthonormalBasis ℝ W
+  rw [hilbertSchmidtInner_eq_sum _ _ b, mul_assoc]
+  calc |∑ i, ⟪A (b i), B (b i)⟫_ℝ| ≤ ∑ _i : Fin (Module.finrank ℝ W), ‖A‖ * ‖B‖ := by
+        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+        refine (abs_real_inner_le_norm _ _).trans ?_
+        calc ‖A (b i)‖ * ‖B (b i)‖ ≤ (‖A‖ * ‖b i‖) * (‖B‖ * ‖b i‖) := by
+              gcongr <;> exact le_opNorm _ _
+          _ = ‖A‖ * ‖B‖ := by rw [b.orthonormal.1 i]; ring
+    _ = _ := by simp
 
 /-- On the diagonal, the Hilbert–Schmidt inner product is the square of the Frobenius seminorm:
 `⟪A, A⟫_HS = ‖A‖_F²`. -/

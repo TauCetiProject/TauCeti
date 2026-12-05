@@ -136,14 +136,8 @@ private theorem pointConjugationAlgHom_bijective (g : WithConv (H →ₐ[R] R)) 
 private theorem counit_comp_pointConjugationAlgHom (g : WithConv (H →ₐ[R] R)) :
     (Bialgebra.counitAlgHom R H).comp (pointConjugationAlgHom g) =
       Bialgebra.counitAlgHom R H := by
-  have hofId : (Algebra.ofId R R).comp (Bialgebra.counitAlgHom R H) =
-      Bialgebra.counitAlgHom R H := by
-    ext x
-    simp
-  have hone : WithConv.toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
-    rw [AlgHom.convOne_def, hofId]
   apply WithConv.toConv_injective
-  rw [comp_pointConjugationAlgHom, hone, mul_one, mul_inv_cancel]
+  rw [comp_pointConjugationAlgHom, Bialgebra.toConv_counitAlgHom, mul_one, mul_inv_cancel]
 
 private theorem map_comp_comul_pointConjugationAlgHom
     (g : WithConv (H →ₐ[R] R)) :

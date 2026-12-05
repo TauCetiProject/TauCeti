@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.UnboundedEdg
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Boundary
 import TauCeti.Analysis.Complex.PlaneSeparation.Segment
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TurningChain
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Separation of Schwarz--Christoffel sides from the closing side

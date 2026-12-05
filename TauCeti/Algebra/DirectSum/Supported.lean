@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
+public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
@@ -28,6 +29,10 @@ The projection fixes the sums of pieces indexed by subsets of the set
 (`TauCeti.DirectSum.supportedProj_eq_self_of_subset`), kills those indexed by disjoint sets
 (`TauCeti.DirectSum.supportedProj_eq_zero_of_disjoint`), and is additive in disjoint index sets
 (`TauCeti.DirectSum.supportedProj_union`).
+
+For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the product of sums
+of pieces is a sum of pieces, indexed by any set containing the sums of the indices
+(`TauCeti.DirectSum.mul_mem_iSup`).
 
 We use Mathlib's `DirectSum.decompose_of_mem_ne` and
 `DirectSum.sum_support_decompose` to detect and reconstruct the allowed support.
@@ -258,6 +263,39 @@ theorem map_supportedProj (f : F) {e : ι → κ} (hf : ∀ i x, x ∈ ℳ i →
         supportedProj_of_notMem (hf i _ x.property) (mt (hST i).1 hi), map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- An injective additive map sending each piece `ℳ i` into `𝒩 (e i)` reflects membership in the
+sum of the pieces indexed by `S`, provided `e i ∈ T` exactly when `i ∈ S`. -/
+theorem map_mem_iSup_iff (f : F) (hinj : Function.Injective f) {e : ι → κ}
+    (hf : ∀ i x, x ∈ ℳ i → f x ∈ 𝒩 (e i)) (hST : ∀ i, e i ∈ T ↔ i ∈ S) {x : M} :
+    f x ∈ (⨆ j : T, 𝒩 j) ↔ x ∈ ⨆ i : S, ℳ i := by
+  refine ⟨fun h ↦ ?_, map_mem_iSup f hf fun i hi ↦ (hST i).2 hi⟩
+  rw [← hinj ((map_supportedProj f hf hST x).trans (supportedProj_eq_self h))]
+  exact supportedProj_mem_iSup ℳ S x
+
 end Map
+
+section Mul
+
+variable {A : Type*} [Add ι] [NonUnitalNonAssocSemiring A] [Module R A]
+  {𝒜 : ι → Submodule R A} [SetLike.GradedMul 𝒜] {S T U : Set ι}
+
+omit [DecidableEq ι] in
+/-- For a multiplication adding the indices of the pieces, the product of a sum of the pieces
+indexed by `S` and a sum of the pieces indexed by `T` is a sum of the pieces indexed by `U`,
+provided `U` contains every sum of an index in `S` and an index in `T`. -/
+theorem mul_mem_iSup (hU : ∀ i ∈ S, ∀ j ∈ T, i + j ∈ U) {x y : A} (hx : x ∈ ⨆ i : S, 𝒜 i)
+    (hy : y ∈ ⨆ j : T, 𝒜 j) : x * y ∈ ⨆ k : U, 𝒜 k := by
+  induction hx using Submodule.iSup_induction' with
+  | mem i x hx =>
+    induction hy using Submodule.iSup_induction' with
+    | mem j y hy =>
+      exact Submodule.mem_iSup_of_mem ⟨_, hU i i.property j j.property⟩
+        (SetLike.mul_mem_graded hx hy)
+    | zero => simp
+    | add y z _ _ hy hz => simpa only [mul_add] using add_mem hy hz
+  | zero => simp
+  | add x z _ _ hx hz => simpa only [add_mul] using add_mem hx hz
+
+end Mul
 
 end TauCeti.DirectSum

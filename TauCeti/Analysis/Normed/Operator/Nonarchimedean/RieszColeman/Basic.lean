@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Operator.RingOpNorm.SpectralProjection
 public import TauCeti.Analysis.Normed.Operator.RowCompact.Idempotent
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Smeval
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -188,18 +189,14 @@ theorem commute_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
 
 /-- Every polynomial in `u` preserves `ker E`. -/
 theorem mapsTo_ker_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
-    Set.MapsTo (Polynomial.aeval u P) E.ker E.ker := by
-  intro x hx
-  have hx' : E x = 0 := LinearMap.mem_ker.mp hx
-  apply LinearMap.mem_ker.mpr
-  simpa only [coe_coe, mul_apply_eq_comp, hx', map_zero] using
-    congr($((hE.commute_aeval P).eq.symm) x)
+    Set.MapsTo (Polynomial.aeval u P) E.ker E.ker := fun _ ↦
+  SemiconjBy.apply_eq_zero (hE.commute_aeval P)
 
 /-- Every polynomial in `u` preserves `range E`. -/
 theorem mapsTo_range_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
     Set.MapsTo (Polynomial.aeval u P) E.range E.range := by
   rw [LinearMap.coe_range, coe_coe]
-  exact Function.Semiconj.mapsTo_range fun x ↦ congr($((hE.commute_aeval P).eq.symm) x)
+  exact Function.Semiconj.mapsTo_range (hE.commute_aeval P).symm.apply_apply
 
 /-- Scaling `Q` by a unit scalar preserves Riesz–Coleman projections. -/
 theorem C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit c) :

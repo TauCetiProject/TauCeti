@@ -56,6 +56,10 @@ finite Sobolev order near every compact set
   `Distribution.notMem_vectorSobolevSingularSupport_iff_forall_basis`: independence of the frame.
 * `Distribution.notMem_vectorSobolevWaveFrontSet_iff`,
   `Distribution.notMem_vectorSobolevSingularSupport_iff`: one cutoff serves all components.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet`: a conic
+  neighbourhood of a covector outside the `H^s` wave front set lies outside it.
+* `Distribution.vectorSobolevWaveFrontSet_eq_empty_iff`: the `H^s` wave front set is empty exactly
+  when that of every component is.
 * `Distribution.vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset`,
   `Distribution.vectorSobolevSingularSupport_sum_mapCLM_smulLeftCLM_subset`: smooth changes of
   frame.
@@ -111,6 +115,12 @@ theorem sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet (s : ℝ) (�
     (T : 𝓓'(Ω, F)) :
     (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s ⊆ T.vectorSobolevWaveFrontSet s :=
   subset_iUnion (fun ℓ : F →L[ℂ] ℂ ↦ (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s) ℓ
+
+/-- A distribution has empty `H^s` wave front set exactly when each of its components does. -/
+theorem vectorSobolevWaveFrontSet_eq_empty_iff {s : ℝ} {T : 𝓓'(Ω, F)} :
+    T.vectorSobolevWaveFrontSet s = ∅ ↔
+      ∀ ℓ : F →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ) T).sobolevWaveFrontSet s = ∅ :=
+  iUnion_eq_empty
 
 /-- The `H^s` wave front set lies in `Ω × (E \ {0})`. -/
 theorem vectorSobolevWaveFrontSet_subset (s : ℝ) (T : 𝓓'(Ω, F)) :
@@ -562,6 +572,20 @@ theorem notMem_vectorSobolevWaveFrontSet_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x ξ 
   · rw [mem_vectorSobolevWaveFrontSet_iff, not_exists]
     exact fun ℓ hℓ ↦ (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2
       (isMicrolocallySobolevAt_iff.2 ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hL ℓ⟩)
+
+/-- **A conic neighbourhood without `H^s` singularities.** If `(x, ξ)`, with `x ∈ Ω` and `ξ ≠ 0`,
+lies outside the `H^s` wave front set of `T`, then so does every point of `U × Γ`, for an open
+neighbourhood `U ⊆ Ω` of `x` and an open cone `Γ` containing `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet {s : ℝ} {T : 𝓓'(Ω, F)}
+    {x ξ : E} (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.vectorSobolevWaveFrontSet s) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧ ξ ∈ Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorSobolevWaveFrontSet s := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hL⟩ := (notMem_vectorSobolevWaveFrontSet_iff hx hξ).1 h
+  refine ⟨Ω ∩ {y | φ y ≠ 0}, Γ, Ω.isOpen.inter (isOpen_ne_fun φ.continuous continuous_const),
+    ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
+  exact (notMem_vectorSobolevWaveFrontSet_iff hy.1 (vectorSobolevWaveFrontSet_subset s T hp).2).2
+    ⟨φ, hy.2, Γ, hΓ, hη, hcone, hL⟩ hp
 
 /-- The `H^s` wave front set is closed in `Ω × (E \ {0})`. -/
 theorem isOpen_diff_vectorSobolevWaveFrontSet (s : ℝ) (T : 𝓓'(Ω, F)) :

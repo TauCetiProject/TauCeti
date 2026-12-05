@@ -69,15 +69,9 @@ private theorem integral_pi_fin {n : ℕ} {X E : Fin n → Type*}
         (.of_forall fun _ ↦ congrArg L (Subsingleton.elim _ _))
       _ = _ := by simp [measureReal_def, v]
   | succ n ih =>
-    have hp := TauCeti.integrable_pi_succ μ (L.integrable_pi hf)
-    rw [TauCeti.integral_pi_succ μ, integral_prod_symm _ hp]
+    rw [TauCeti.integral_pi_fin_succ_eq_integral_integral_finCons μ (L.integrable_pi hf)]
     have hcons (t : X 0) (z : ∀ i : Fin n, X i.succ) :
-        (fun i ↦ f i (((MeasurableEquiv.piFinSuccAbove X 0).symm (t, z)) i)) =
-          Fin.cons (f 0 t) (fun i ↦ f i.succ (z i)) := by
-      have he : (MeasurableEquiv.piFinSuccAbove X 0).symm (t, z) = Fin.cons t z := by
-        rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_zero]
-        exact Fin.consEquiv_apply X (t, z)
-      rw [he]
+        (fun i ↦ f i (Fin.cons t z i)) = Fin.cons (f 0 t) (fun i ↦ f i.succ (z i)) := by
       funext i
       refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
     have hhead (z : ∀ i : Fin n, X i.succ) :

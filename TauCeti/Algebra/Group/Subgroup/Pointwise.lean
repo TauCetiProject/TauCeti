@@ -82,6 +82,12 @@ theorem card_conj_smul_eq (s : G) (H : Subgroup G) :
     Nat.card (MulAut.conj s • H : Subgroup G) = Nat.card H :=
   Nat.card_congr (Subgroup.equivSMul (MulAut.conj s) H).toEquiv.symm
 
+/-- The image of a finite subgroup under a pointwise action, such as its conjugate
+`MulAut.conj s • H`, is finite. -/
+instance {α : Type*} [Group α] [MulDistribMulAction α G] (a : α) (H : Subgroup G) [Finite H] :
+    Finite (a • H : Subgroup G) :=
+  Finite.of_equiv _ (Subgroup.equivSMul a H).toEquiv
+
 /-- The intersection of `U` with its conjugate `gUg⁻¹`, translated back by `g⁻¹`, lies in `U`. -/
 theorem conjAct_inv_smul_inf_conjAct_smul_le (U : Subgroup G) (g : G) :
     ConjAct.toConjAct g⁻¹ • (U ⊓ ConjAct.toConjAct g • U) ≤ U := by

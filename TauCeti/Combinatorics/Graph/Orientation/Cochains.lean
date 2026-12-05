@@ -29,6 +29,9 @@ Changing selected edge directions changes the signs of their cochain coordinates
 
 - `Graph.edgeDifferentialLinear` sends vertex potentials to their edge differences.
 - `Graph.edgeDivergence` sends edge cochains to weighted vertex currents.
+- `Graph.edgeDivergence_edgeDifferential_apply` gives the unit-length vertex formula:
+  the divergence sums the potential at the vertex minus that at the opposite incident
+  endpoint.
 - `Graph.signedIncMatrix` gives the signed incidence matrix for these operators.
 -/
 
@@ -220,6 +223,22 @@ theorem edgeDivergence_apply (K : Type w) [DivisionRing K] [Fintype G.edgeSet]
   apply Finset.sum_congr rfl
   intro e _
   split_ifs <;> simp [div_eq_mul_inv]
+
+/-- At unit edge lengths, the divergence of `edgeDifferential` at `v` sums the difference
+between the potential at `v` and at the opposite endpoint for each incident endpoint.
+A loop contributes zero at both endpoints. -/
+@[simp]
+theorem edgeDivergence_edgeDifferential_apply (K : Type w) [DivisionRing K]
+    [Fintype G.edgeSet] [DecidableEq G.vertexSet] (tail head : G.edgeSet → G.vertexSet)
+    (f : G.vertexSet → K) (v : G.vertexSet) :
+    edgeDivergence K tail head (fun _ ↦ 1) (edgeDifferential tail head f) v =
+      ∑ e, ((if tail e = v then f v - f (head e) else 0) +
+        (if head e = v then f v - f (tail e) else 0)) := by
+  simp only [edgeDivergence_apply, edgeDifferential_apply, Rat.cast_one, div_one]
+  apply Finset.sum_congr rfl
+  intro e _
+  rw [sub_eq_add_neg, apply_ite Neg.neg, neg_sub, neg_zero]
+  congr 1 <;> split_ifs with h <;> simp only [h]
 
 /-- Applying a ring homomorphism to cochain coefficients commutes with divergence. -/
 theorem edgeDivergence_map {K L : Type*} [DivisionRing K] [DivisionRing L]

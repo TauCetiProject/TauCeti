@@ -16,7 +16,13 @@ public import Mathlib.Logic.Function.Iterate
 are suffixes. The failure function of `w` is `fun k ↦ (w.take k).borderLength`.
 For nonempty `w`, `List.take_suffix_iff_exists_iterate` identifies the proper border
 lengths with the values reached after one or more failure links from `w.length`.
-This characterization underlies the computation of the Knuth–Morris–Pratt failure table.
+`List.borderLength_append_singleton` expresses the longest border after appending a letter
+as a finite supremum over borders whose next letter matches. Together, these results
+underlie the computation of the Knuth–Morris–Pratt failure table.
+
+The border extension argument is the elementary cancellation of a common last letter;
+see Knuth, Morris and Pratt, *Fast Pattern Matching in Strings*, SIAM Journal on Computing
+6 (1977), §2, pp. 327–328, for failure links and the failure-table construction.
 -/
 
 public section
@@ -42,6 +48,11 @@ theorem borderLength_def (w : List α) :
 @[simp] theorem borderLength_nil : ([] : List α).borderLength = 0 := by
   classical
   simp [borderLength_def]
+
+/-- A single letter has no nonempty proper border. -/
+@[simp] theorem borderLength_singleton (a : α) : ([a] : List α).borderLength = 0 := by
+  classical
+  simp [borderLength_def, Finset.filter_singleton]
 
 /-- On a nonempty word `w`, the longest border is shorter than `w`. -/
 theorem borderLength_lt_length (w : List α) (hw : 0 < w.length) : w.borderLength < w.length := by
@@ -77,6 +88,42 @@ theorem take_suffix_take_borderLength {w : List α} {i : ℕ} (hi : i < w.length
   have hlen : (w.take i).length ≤ (w.take w.borderLength).length := by
     simpa only [length_take] using min_le_min_right w.length hib
   exact ⟨hib, suffix_of_suffix_length_le hs (take_borderLength_suffix w) hlen⟩
+
+open scoped Classical in
+/-- The longest proper border after appending a letter is the largest extended border
+whose next letter matches, or zero if there is no such border. -/
+theorem borderLength_append_singleton (w : List α) (a : α) :
+    (w ++ [a]).borderLength =
+      ((Finset.range w.length).filter fun i ↦ w.take i <:+ w ∧ w[i]? = some a).sup
+        (· + 1) := by
+  classical
+  have hext (i : ℕ) (hi : i < w.length) :
+      w.take (i + 1) <:+ w ++ [a] ↔ w.take i <:+ w ∧ w[i]? = some a := by
+    rw [take_succ_eq_append_getElem hi, suffix_append_inj_of_length_eq (by rfl)]
+    simp [getElem?_eq_getElem hi]
+  apply Nat.le_antisymm
+  · rw [borderLength_def]
+    apply Finset.sup_le
+    intro j hj
+    obtain ⟨hj, hs⟩ := Finset.mem_filter.mp hj
+    have hjlen : j ≤ w.length := by
+      simp only [Finset.mem_range, length_append, length_singleton] at hj
+      omega
+    cases j with
+    | zero => exact Nat.zero_le _
+    | succ i =>
+      have hi : i < w.length := by omega
+      rw [take_append_of_le_length hjlen] at hs
+      obtain ⟨hs, ha⟩ := (hext i hi).mp hs
+      exact Finset.le_sup (f := fun i ↦ i + 1)
+        (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi, hs, ha⟩)
+  · apply Finset.sup_le
+    intro i hi
+    obtain ⟨hi, hs, ha⟩ := Finset.mem_filter.mp hi
+    have hilen : i < w.length := Finset.mem_range.mp hi
+    apply le_borderLength (by simp only [length_append, length_singleton]; omega)
+    rw [take_append_of_le_length (by omega)]
+    exact (hext i hilen).mpr ⟨hs, ha⟩
 
 /-- For `j ≤ w.length`, the suffixes of `w.take j` that are also prefixes are obtained
 by iterating the failure function on prefix lengths, starting at `j` and allowing zero

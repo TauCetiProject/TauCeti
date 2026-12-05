@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Node.ExceptionalFiber
 public import TauCeti.RingTheory.Node.PlaneCurve
 public import TauCeti.RingTheory.RegularLocalRing.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Smooth.Regular
@@ -93,9 +94,6 @@ theorem exists_quadratic_relation_of_isUnit_det_hessian
     ∃ x y a b : A, maximalIdeal A = Ideal.span {x, y} ∧ x ∈ nonZeroDivisors A ∧
       ¬ (maximalIdeal A).IsPrincipal ∧ a * x ^ 2 + b * x * y + y ^ 2 = 0 ∧
       IsUnit (discrim a b 1) := by
-  have hs2 : Set.range s = {s 0, s 1} := by
-    ext
-    simp [Fin.exists_fin_two, eq_comm]
   have hsm (i : Fin 2) : s i ∈ maximalIdeal P := hs ▸ Ideal.subset_span ⟨i, rfl⟩
   -- The cotangent space of `P` is a plane, so no single element generates `𝔪_P` modulo `𝔪_P²`.
   have hne (z : P) (hz : z ∈ maximalIdeal P) :
@@ -104,12 +102,12 @@ theorem exists_quadratic_relation_of_isUnit_det_hessian
       (by rwa [Set.range_const])
     simp at this
   -- Write `f = a s₀² + b s₀ s₁ + c s₁²`, and bring it to the form `e (a' x² + b' x y + y²)`.
-  rw [hs, hs2] at hf
+  rw [hs, Fin.range_fin_two] at hf
   obtain ⟨a, b, c, rfl⟩ := Ideal.mem_span_pair_sq.1 hf
-  rw [← hs2, ← hs] at hf
+  rw [← Fin.range_fin_two s, ← hs] at hf
   have hd : IsUnit (discrim a b c) := (isUnit_det_hessian_iff_isUnit_discrim hsm hD a b c).1 hH
   obtain ⟨x, y, a', b', e, he, hxy, hfe, hd'⟩ := exists_eq_unit_mul_quadratic_of_isUnit_discrim hd
-  have hm : maximalIdeal P = Ideal.span {x, y} := by rw [hxy, hs, hs2]
+  have hm : maximalIdeal P = Ideal.span {x, y} := by rw [hxy, hs, Fin.range_fin_two]
   have hker' : RingHom.ker π = Ideal.span {a' * x ^ 2 + b' * x * y + y ^ 2} := by
     rw [hker, hfe, Ideal.span_singleton_mul_left_unit he]
   have hprin : ¬ (maximalIdeal P).IsPrincipal :=

@@ -484,6 +484,31 @@ lemma glueRestrictIso_inv_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
     (glueRestrictIso D i).inv.hom.app Z d = (restrictEquiv D i Z.unop).symm d := (rfl)
 
 variable (D) in
+/-- Gluing a descent datum of locally nonempty sheaves along a covering family gives a
+locally nonempty sheaf. -/
+lemma coversTop_glue (hf : Sieve.ofArrows X f ∈ J S)
+    (hD : ∀ i, (J.over (X i)).CoversTop
+      (fun Z : {Z : Over (X i) // Nonempty ((sheafObj D i).obj.obj (op Z))} ↦ Z.val)) :
+    (J.over S).CoversTop
+      (fun T : {T : Over S // Nonempty (GlueSection D T)} ↦ T.val) := by
+  rw [coversTop_iff_of_isTerminal _ _ Over.mkIdTerminal, mem_over_iff]
+  let R (i : ι) : Sieve (X i) := Sieve.overEquiv (Over.mk (𝟙 (X i)))
+    (Sieve.ofObjects
+      (fun Z : {Z : Over (X i) // Nonempty ((sheafObj D i).obj.obj (op Z))} ↦ Z.val) _)
+  refine J.superset_covering ?_ (J.bindOfArrows (R := fun i ↦ (R i).arrows) hf (fun i ↦ ?_))
+  · apply (Sieve.generate_le_iff _ _).2
+    rintro Y _ ⟨i, g, hg⟩
+    rw [Sieve.overEquiv_iff] at hg ⊢
+    obtain ⟨⟨Z, ⟨x⟩⟩, ⟨b⟩⟩ := hg
+    let c : Over.mk g ⟶ Over.mk (g ≫ (Over.mk (𝟙 (X i))).hom) :=
+      Over.homMk (𝟙 _) (by simp)
+    exact ⟨⟨(Over.map (f i)).obj (Over.mk g),
+      ⟨(restrictEquiv D i _).symm ((sheafObj D i).obj.map (c ≫ b).op x)⟩⟩,
+      ⟨Over.homMk (𝟙 _) (by simp)⟩⟩
+  · simpa only [Sieve.generate_sieve] using!
+      (mem_over_iff _ _).mp (hD i (Over.mk (𝟙 (X i))))
+
+variable (D) in
 /-- The descent datum of the glued sheaf of `D` is `D`. -/
 def toDescentDataGlueIso :
     ((J.pseudofunctorOver _).toDescentData f).obj ((glue J f).obj D) ≅ D :=

@@ -393,11 +393,12 @@ theorem doubleCoset_natDiagGL_eq_iUnion_rightCosets_of_prime (hp : p.Prime)
     | none =>
       obtain ⟨γ, hγ, heq⟩ :=
         exists_mem_Gamma1_natDiagGL_mul_eq_primeRep_none hp.pos hσ10 hσ11
-      exact ⟨mapGL ℚ γ, Subgroup.mem_map_of_mem _ hγ, heq⟩
+      exact mem_doubleCoset.mpr ⟨1, one_mem _, mapGL ℚ γ, Subgroup.mem_map_of_mem _ hγ,
+        by rw [one_mul, heq]⟩
     | some b =>
-      exact ⟨mapGL ℚ (ModularGroup.T ^ (b : ℤ)),
+      exact mem_doubleCoset.mpr ⟨1, one_mem _, mapGL ℚ (ModularGroup.T ^ (b : ℤ)),
         Subgroup.mem_map_of_mem _ (T_zpow_mem_Gamma1 N _), by
-        rw [primeRep_some, natDiagGL_mul_mapGL_T_zpow b]⟩
+        rw [one_mul, primeRep_some, natDiagGL_mul_mapGL_T_zpow b]⟩
 
 /-- The decomposition of `doubleCoset_natDiagGL_eq_iUnion_rightCosets_of_prime`, read at the
 chosen representative `D.out` of `diagCosetGamma1 N p` — the shape the slash-sum machinery of

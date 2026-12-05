@@ -66,6 +66,8 @@ tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
   `C^m` distribution of rank `dim M` for every `m ≤ ∞`.
 * `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_of_mem_suspensionVerticalSubspace`: on `V_X`
   the suspension form `Ω = ds ∧ dt + σ_v` is `ω_v`.
+* `TauCeti.SmoothMappingTorus.eval₂_mpullback_snd_fiberForm_pos_of_tames`: an `Ω`-tame almost
+  complex structure preserving `V_X` is tamed by `ω_v` on `V_X`.
 * `TauCeti.SmoothMappingTorus.nondegenerate_restrict_bilinFormAt_fiberForm`: `σ_v` is
   nondegenerate on `V_Y`.
 * `TauCeti.SmoothMappingTorus.ker_bilinFormAt_mpullback_snd_fiberForm`: the kernel of `ω_v` is the
@@ -156,6 +158,20 @@ theorem eval₂_suspensionForm_of_mem_suspensionVerticalSubspace
   -- The zero of `T_{q.1} (ℝ / ℤ)` is the real number `0`.
   change (0 : ℝ) * _ - (0 : ℝ) * _ + _ = _
   rw [zero_mul, zero_mul, sub_zero, zero_add]
+
+/-- **An `Ω`-tame structure preserving `V_X` is tamed by `ω_v` there.** If the suspension form
+`Ω = ds ∧ dt + σ_v` tames an almost complex structure `J` on `X_φ`, then `ω_v(v, J v) > 0` for
+every nonzero vertical vector `v` with `J v` vertical. -/
+theorem eval₂_mpullback_snd_fiberForm_pos_of_tames
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      (UnitAddCircle × SmoothMappingTorus φ)}
+    (hJ : (suspensionForm φ σ hσ).Tames J) {q : UnitAddCircle × SmoothMappingTorus φ}
+    {v : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hv : v ∈ suspensionVerticalSubspace φ q)
+    (hJv : J q v ∈ suspensionVerticalSubspace φ q) (hv₀ : v ≠ 0) :
+    0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q
+      v (J q v) := by
+  rw [← eval₂_suspensionForm_of_mem_suspensionVerticalSubspace hv hJv]
+  exact SmoothTwoForm.tames_iff.1 hJ q v hv₀
 
 /-! ### Nondegeneracy on the vertical bundles -/
 

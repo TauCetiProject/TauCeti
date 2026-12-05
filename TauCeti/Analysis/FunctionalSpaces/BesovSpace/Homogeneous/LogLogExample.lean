@@ -105,7 +105,7 @@ private theorem exists_memSobolev_logLogCutoff :
   let U : Opens ℂ := ⟨ball 0 3, isOpen_ball⟩
   -- On the disc of radius `3`, `log log (4 / ‖z‖)` is the value of an element of `W^{1,2}`.
   obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn (Omega := U)
-    (memLp_logLogInterior (R := 3) (by norm_num))
+    (memLp_logLogInterior (R := 3) (by norm_num) ENNReal.ofNat_ne_top)
     (memLp_fderiv_logLogInterior (R := 3) (by norm_num))
     (hasWeakFDerivOn_logLogInterior.mono fun z hz ↦ ball_subset_ball (by norm_num) hz)
   have hsupp : tsupport unitDiscCutoff ⊆ U := by

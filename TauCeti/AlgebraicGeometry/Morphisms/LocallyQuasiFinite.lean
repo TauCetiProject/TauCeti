@@ -18,7 +18,9 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Locally quasi-finite morphisms
 
-Formal unramifiedness together with local finite type implies local quasi-finiteness.
+Formal unramifiedness together with local finite type implies local quasi-finiteness. A proper
+morphism is quasi-finite at every point lying over an affine open whose inverse image is affine,
+since its restriction there is proper and affine, hence finite.
 
 A locally quasi-finite morphism is strictly monotone for the specialization order on points
 (`x ≤ y` when `y` generizes `x`): it preserves specializations because it is continuous, and two
@@ -35,6 +37,8 @@ of the chart is mapped into a hypersurface.
 
 * `AlgebraicGeometry.LocallyQuasiFinite.of_formallyUnramified`: a formally unramified morphism
   locally of finite type is locally quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
+  quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
   at a point where a morphism is quasi-finite is finite;
   `AlgebraicGeometry.Scheme.Hom.finite_residueField` is the instance for a locally
@@ -64,6 +68,9 @@ of the chart is mapped into a hypersurface.
 ## References
 
 * The Stacks Project, Tag 00PK (a quasi-finite ring map has finite residue field extensions).
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Morphisms/Finite.lean`.
 * The strict monotonicity is a scheme form of `Pcf.height_eq_one_of_liesOver_heightOne` in
   T. Dupuy, T. Tucker and Z. Wang,
   [pcfawd-formalization](https://github.com/tdupu/pcfawd-formalization) at commit
@@ -78,6 +85,20 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry
+
+/-- A proper morphism is quasi-finite over an affine open whose inverse image is affine. -/
+theorem Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [IsProper f] {U : Y.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen (f ⁻¹ᵁ U)) {x : X} (hx : f x ∈ U) : f.QuasiFiniteAt x := by
+  have : IsAffine U.toScheme := hU
+  have : IsAffine (f ⁻¹ᵁ U).toScheme := hV
+  have : IsFinite (f ∣_ U) :=
+    IsFinite.iff_isProper_and_isAffineHom.mpr ⟨inferInstance, isAffineHom_of_isAffine _⟩
+  let z : (f ⁻¹ᵁ U).toScheme := ⟨x, hx⟩
+  have h := (Scheme.Hom.quasiFiniteAt_comp_iff (g := U.ι)).mpr ((f ∣_ U).quasiFiniteAt z)
+  rw [morphismRestrict_ι] at h
+  exact (Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenImmersion
+    (f := (f ⁻¹ᵁ U).ι) (g := f) (x := z)).mp h
 
 /-- A formally unramified morphism that is locally of finite type is locally quasi-finite. -/
 instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Scheme.{u}}

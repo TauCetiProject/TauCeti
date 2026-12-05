@@ -511,6 +511,15 @@ noncomputable instance : NormedAddCommGroup (ProjectiveTensor 𝕜 E F) :=
     (ProjectiveTensor.linearEquiv 𝕜 E F).map_eq_zero_iff.1 <|
       TensorProduct.projectiveSeminorm_eq_zero_iff.1 hu
 
+/-- The norm of `ProjectiveTensor 𝕜 E (F →L[𝕜] G)`, the instance above for the operator space
+`F →L[𝕜] G`, registered directly. Instance search for the total space of a Hom bundle with this
+model fibre does not reach the instance above: there it must find the normed-space structure of
+`F →L[𝕜] G` with a scalar ring homomorphism still being unified, which fails. -/
+noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMap
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
+    NormedAddCommGroup (ProjectiveTensor 𝕜 E (F →L[𝕜] G)) :=
+  inferInstance
+
 noncomputable instance : NormedAddCommGroup (InjectiveTensor 𝕜 E F) :=
   NormedAddCommGroup.ofSeparation fun _ hu ↦
     (InjectiveTensor.linearEquiv 𝕜 E F).map_eq_zero_iff.1 <|
