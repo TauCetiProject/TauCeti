@@ -9,9 +9,6 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere.DoubleCover
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
-import TauCeti.Geometry.Symplectic.Manifold.Surface
-
 /-!
 # The Kirillov–Kostant–Souriau orientation of the coadjoint spheres
 
@@ -23,15 +20,14 @@ orbits of `SO(3)` and `SU(2)`, the spheres, where the area turns out to be `4π 
 of radius `|r|`.
 
 On the unit sphere `S² ⊂ ℝ³` with area form `σ_x(v, w) = x ⬝ (v × w)` (`TauCeti.sphereAreaForm`),
-the symplectic orientation of `r σ`, `r ≠ 0`, is the outward-normal orientation of `S²` when
-`r > 0` and its opposite when `r < 0` (`TauCeti.orientation_smul_sphereAreaForm_of_pos`,
-`TauCeti.orientation_smul_sphereAreaForm_of_neg`), and `r σ` integrates to `4π |r|` for its own
-orientation (`TauCeti.integralTopForm_orientation_smul_sphereAreaForm`). A smooth map onto `S²`
-pulling `r σ` back to a nondegenerate form `τ` therefore preserves or reverses orientation, from
-the symplectic orientation of `τ` to the outward-normal orientation, according to the sign of `r`;
+a smooth map onto `S²` pulling `r σ` back to a nondegenerate form `τ` preserves or reverses
+orientation, from the symplectic orientation of `τ` to the outward-normal orientation, according to
+the sign of `r`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation_sphereOrientation`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationReversingAt_orientation_sphereOrientation`);
 when it is a diffeomorphism, `τ` has area `4π |r|` for its own orientation
 (`integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`).
+`TauCeti.SmoothTwoForm.IsNondegenerate`). This file applies these facts to the coadjoint orbits.
 
 For `SO(3)`, identify the dual of its Lie algebra with `ℝ³`, the vector `m` giving `ν_m`
 (`TauCeti.specialOrthogonalThreeDualEquiv`). For `r ≠ 0` and a unit vector `x₀`, the map
@@ -58,9 +54,6 @@ same orientations and the same KKS area `4π |r|`
 
 ## Main results
 
-* `integralTopForm_orientation_of_mpullback_smul_sphereAreaForm`, in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`: a nondegenerate form pulled back from `r σ` along a
-  diffeomorphism onto `S²` has area `4π |r|` for its symplectic orientation.
 * `integralTopForm_orientation_coadjointOrbitForm_specialOrthogonalThreeDualEquiv_smul`, in the
   namespace `TauCeti`: the KKS area of a coadjoint orbit of `SO(3)` for its KKS orientation is
   `4π |r|`.
@@ -97,60 +90,6 @@ local notation "S²" => sphere (0 : ℝ³) 1
 local notation "o_S²" =>
   Orientation.sphereOrientation
     (Module.Basis.orientation (OrthonormalBasis.toBasis (EuclideanSpace.basisFun (Fin 3) ℝ)))
-
-/-! ### Symplectic maps onto `(S², r σ)` -/
-
-namespace SmoothTwoForm.IsNondegenerate
-
-variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
-  [IsManifold I ∞ N] {τ : SmoothTwoForm I N} (hτ : τ.IsNondegenerate) (h2 : finrank ℝ E = 2)
-  {r : ℝ}
-
-/-- A smooth map `Φ` onto `S²` pulling `r σ`, `r > 0`, back to a nondegenerate two-form `τ` carries
-the symplectic orientation of `τ` to the outward-normal orientation of `S²`. -/
-theorem isOrientationPreservingAt_orientation_sphereOrientation {Φ : N → S²}
-    (hΦ : ContMDiff I (𝓡 2) ∞ Φ) (hr : 0 < r)
-    (h : SmoothForm.mpullback Φ hΦ (r • sphereAreaForm) = τ) (x : N) :
-    Manifold.Orientation.IsOrientationPreservingAt (hτ.orientation h2) o_S² Φ x := by
-  rw [← orientation_smul_sphereAreaForm_of_pos hr]
-  exact hτ.isOrientationPreservingAt_orientation h2 _ finrank_euclideanSpace_fin hΦ h x
-
-/-- A smooth map `Φ` onto `S²` pulling `r σ`, `r < 0`, back to a nondegenerate two-form `τ`
-reverses orientation from the symplectic orientation of `τ` to the outward-normal orientation of
-`S²`. -/
-theorem isOrientationReversingAt_orientation_sphereOrientation {Φ : N → S²}
-    (hΦ : ContMDiff I (𝓡 2) ∞ Φ) (hr : r < 0)
-    (h : SmoothForm.mpullback Φ hΦ (r • sphereAreaForm) = τ) (x : N) :
-    Manifold.Orientation.IsOrientationReversingAt (hτ.orientation h2) o_S² Φ x := by
-  rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right,
-    ← orientation_smul_sphereAreaForm_of_neg hr]
-  exact hτ.isOrientationPreservingAt_orientation h2 _ finrank_euclideanSpace_fin hΦ h x
-
-/-- **The area of a symplectic sphere.** If a diffeomorphism `Φ : N ≃ S²` pulls `r σ` back to a
-nondegenerate two-form `τ`, then `τ` integrates to `4π |r|` over `N` for its symplectic
-orientation. Here `r ≠ 0`, since `τ` is nondegenerate. -/
-theorem integralTopForm_orientation_of_mpullback_smul_sphereAreaForm
-    (Φ : Diffeomorph I (𝓡 2) N S² ∞)
-    (h : SmoothForm.mpullback Φ Φ.contMDiff (r • sphereAreaForm) = τ) :
-    integralTopForm (hτ.orientation h2) τ.val = 4 * Real.pi * |r| := by
-  subst h
-  obtain rfl | hr := eq_or_ne r 0
-  · -- For `r = 0` the form `τ` is zero, which is degenerate at every point.
-    obtain ⟨y⟩ : Nonempty S² := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-    refine absurd ?_ ((SmoothTwoForm.isNondegenerate_iff_forall_ne_zero_of_finrank_eq_two h2).1 hτ
-      (Φ.symm y))
-    rw [zero_smul, map_zero]
-    exact ContinuousAlternatingMap.ext (SmoothBundleForm.val_zero_apply _)
-  -- Change variables along `Φ`, which preserves the symplectic orientations.
-  rw [SmoothForm.coe_mpullback,
-    Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt (f := Φ)
-      (fun x ↦ hτ.isOrientationPreservingAt_orientation h2
-        (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr) finrank_euclideanSpace_fin
-        Φ.contMDiff rfl x) (by simp),
-    integralTopForm_orientation_smul_sphereAreaForm hr]
-
-end SmoothTwoForm.IsNondegenerate
 
 /-! ### The coadjoint orbits of `SO(3)` -/
 
