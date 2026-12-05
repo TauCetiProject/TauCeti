@@ -125,10 +125,14 @@ theorem not_isIdempotentComplete_isFreeFiniteModule_prod (R S : Type u) [CommRin
   have hY : Subsingleton Y.obj := by
     by_contra hns
     have := not_subsingleton_iff_nontrivial.1 hns
+    -- The idempotents `(0, 1)` and `(1, 0)` are orthogonal.
+    have horth : ((0, 1) : R × S) * (1, 0) = 0 := by simp
     have h01 : ((0, 1) : R × S) = 0 := eq_of_smul_eq_smul fun y : Y.obj ↦ by
       have hiy : i.hom.hom y = ((1, 0) : R × S) • i.hom.hom y := by rw [← hpi', hi]
-      rw [zero_smul, ← hi y, ← map_smul, hiy, smul_smul,
-        show ((0, 1) : R × S) * (1, 0) = 0 by simp, zero_smul, map_zero]
+      calc ((0, 1) : R × S) • y = p.hom.hom (((0, 1) : R × S) • i.hom.hom y) := by
+            rw [map_smul, hi]
+        _ = p.hom.hom ((((0, 1) : R × S) * (1, 0)) • i.hom.hom y) := by rw [← smul_smul, ← hiy]
+        _ = (0 : R × S) • y := by rw [horth, zero_smul, map_zero, zero_smul]
     simp [Prod.ext_iff] at h01
   have h1 := hpi' (1, 1)
   rw [Subsingleton.elim (p.hom.hom _) 0, map_zero] at h1
