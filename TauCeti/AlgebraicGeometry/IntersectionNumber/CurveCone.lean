@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalSpace
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Basic
+import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Numerical classes of 1-cycles `N₁(X/S)` and the cone of curves `NE(X/S)`
@@ -56,7 +58,7 @@ nef exactly when it pairs nonnegatively with `NE(X/k)`.
   the points of `S` are closed;
 * `LineBundleClass.isNef_iff_forall_relCurvePairing_nonneg`: over a field, the nef classes are
   those nonnegative on the cone of curves;
-* the `Subsingleton` instance on `N₁(S/S)` for the identity of `S`.
+* `N₁(S/S)` is subsingleton by instance search, since `Num(S/S)` is subsingleton.
 
 ## References
 
@@ -129,12 +131,6 @@ instance (γ : RelCurve f) : γ.ideal.subscheme.Over (Spec (.of (S.residueField 
   letI := f.fiberOverSpecResidueField γ.point
   exact γ.ideal.instOverSubscheme
 
-/-- The structure morphism of the curve over the residue field is induced from the fibre. -/
-theorem over_eq (γ : RelCurve f) :
-    γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) =
-      γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point :=
-  (rfl)
-
 variable [IsProper f]
 
 /-- A curve over `S` is proper over the residue field of its point, as a closed subscheme of a
@@ -146,8 +142,12 @@ instance (γ : RelCurve f) :
 /-- The **degree** `α ↦ (α · C)` of real relative numerical classes on a curve `C` over `S`: the
 real-linear extension of the intersection number over `κ(s)` with `C` of the restriction of a
 class to the fibre `X_s`. -/
-def degree (γ : RelCurve f) : Module.Dual ℝ (RelRealNumericalClasses f) :=
-  relNumericalIntersectionNumberBaseChange γ.over_eq γ.dim_eq ℝ
+def degree (γ : RelCurve f) : Module.Dual ℝ (RelRealNumericalClasses f) := by
+  letI := f.fiberOverSpecResidueField γ.point
+  have h : γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) =
+      γ.ideal.subschemeι ≫ f.fiberToSpecResidueField γ.point :=
+    γ.ideal.over_eq_subschemeι_comp.trans rfl
+  exact relNumericalIntersectionNumberBaseChange h γ.dim_eq ℝ
 
 /-- The degree of `r ⊗ [a]` on a curve `C` over `S` is `r` times the intersection number of the
 pullback of `a` to the fibre with `C`. -/
@@ -217,23 +217,11 @@ with every class of `N¹(X/S)` is zero. -/
 theorem relCurvePairing_separatingRight : (relCurvePairing f).SeparatingRight :=
   fun _ hz ↦ Subtype.ext (LinearMap.ext hz)
 
-/-- Two classes of `N₁(X/S)` are equal when they pair equally with every class of `N¹(X/S)`. -/
-theorem eq_of_forall_relCurvePairing_eq {z w : RelRealCurveClasses f}
-    (h : ∀ α, relCurvePairing f α z = relCurvePairing f α w) : z = w :=
-  Subtype.ext (LinearMap.ext h)
-
 variable (f) in
 /-- **The classes of curves span `N₁(X/S)`.** -/
 theorem span_range_relCurveClass :
-    Submodule.span ℝ (Set.range (relCurveClass (f := f))) = ⊤ := by
-  have h : Set.range (relCurveClass (f := f)) =
-      ((↑) : RelRealCurveClasses f → Module.Dual ℝ (RelRealNumericalClasses f)) ⁻¹'
-        Set.range RelCurve.degree := by
-    ext z
-    refine ⟨?_, fun ⟨γ, hγ⟩ ↦ ⟨γ, Subtype.ext hγ⟩⟩
-    rintro ⟨γ, rfl⟩
-    exact ⟨γ, rfl⟩
-  rw [h, Submodule.span_span_coe_preimage]
+    Submodule.span ℝ (Set.range (relCurveClass (f := f))) = ⊤ :=
+  (Submodule.span_range_subtype_eq_top_iff _ (fun γ ↦ (relCurveClass (f := f) γ).property)).mpr rfl
 
 section Cycles
 
@@ -256,9 +244,8 @@ theorem relCycleClass_single (γ : RelCurve f) (t : ℝ) :
 
 variable (f) in
 /-- Every class of `N₁(X/S)` is the class of a real 1-cycle. -/
-theorem relCycleClass_surjective : Function.Surjective (relCycleClass f) := by
-  rw [← LinearMap.range_eq_top, relCycleClass, Finsupp.range_linearCombination,
-    span_range_relCurveClass]
+theorem relCycleClass_surjective : Function.Surjective (relCycleClass f) :=
+  (span_range_eq_top_iff_surjective_finsuppLinearCombination ℝ).mp (span_range_relCurveClass f)
 
 variable (f) in
 /-- The intersection pairing `N¹(X/S) × Z₁(X/S)_ℝ ⟶ ℝ` of real numerical classes with real
@@ -283,10 +270,13 @@ has class zero in `N₁(X/S)` exactly when it pairs to zero with every class of 
 kernel of the surjective class map is the right radical of the cycle pairing. -/
 theorem ker_relCycleClass :
     LinearMap.ker (relCycleClass f) = rightRadical (relCyclePairing f) := by
-  ext c
-  rw [LinearMap.mem_ker, mem_rightRadical_iff]
-  simp only [relCyclePairing_apply]
-  exact ⟨fun h α ↦ by rw [h, map_zero], fun h ↦ relCurvePairing_separatingRight f _ h⟩
+  have h : rightRadical (relCyclePairing f) =
+      LinearMap.ker ((relCurvePairing f).flip.comp (relCycleClass f)) := by
+    ext c
+    simp only [mem_rightRadical_iff, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.comp_apply,
+      LinearMap.flip_apply, LinearMap.zero_apply, relCyclePairing_apply]
+  rw [h, LinearMap.ker_comp_of_ker_eq_bot _
+    (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp (relCurvePairing_separatingRight f))]
 
 /-- A real 1-cycle has class zero in `N₁(X/S)` exactly when it pairs to zero with the class of
 every line bundle on `X`, as these classes span `N¹(X/S)`. -/
@@ -294,14 +284,15 @@ theorem relCycleClass_eq_zero_iff (c : RelCurve f →₀ ℝ) :
     relCycleClass f c = 0 ↔ ∀ a : LineBundleClass X, relCyclePairing f
       ((1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) c =
         0 := by
-  refine ⟨fun h a ↦ by rw [relCyclePairing_apply, h, map_zero],
-    fun h ↦ relCurvePairing_separatingRight f _ fun α ↦ ?_⟩
-  induction α using TensorProduct.inductionOn with
-  | tmul r x =>
+  rw [← LinearMap.mem_ker, ker_relCycleClass, mem_rightRadical_iff]
+  refine ⟨fun h a ↦ h _, fun h ↦ ?_⟩
+  have he : (relCyclePairing f).flip c = 0 := by
+    apply LinearMap.ext_one_tmul
+    intro x
     obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (Additive.toMul x)
-    rw [← ofMul_toMul x, ← ha, ← mul_one r, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul,
-      LinearMap.smul_apply, ← relCyclePairing_apply, h, smul_zero]
-  | add x y hx hy => rw [map_add, LinearMap.add_apply, hx, hy, add_zero]
+    rw [← ofMul_toMul x, ← ha]
+    exact h a
+  exact LinearMap.congr_fun he
 
 end Cycles
 
@@ -321,34 +312,18 @@ theorem relCurveClass_mem_relCurveCone (γ : RelCurve f) : relCurveClass γ ∈ 
 `Σ tᵢ Cᵢ`, `tᵢ ≥ 0`. -/
 theorem mem_relCurveCone_iff {z : RelRealCurveClasses f} :
     z ∈ relCurveCone f ↔ ∃ c : RelCurve f →₀ ℝ, (∀ γ, 0 ≤ c γ) ∧ relCycleClass f c = z := by
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · induction hz using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨γ, rfl⟩ := hx
-      exact ⟨Finsupp.single γ 1, Finsupp.single_nonneg.mpr zero_le_one, by simp⟩
-    | zero => exact ⟨0, fun _ ↦ le_rfl, map_zero _⟩
-    | add x y _ _ hx hy =>
-      obtain ⟨c, hc, rfl⟩ := hx
-      obtain ⟨d, hd, rfl⟩ := hy
-      exact ⟨c + d, fun γ ↦ add_nonneg (hc γ) (hd γ), map_add _ _ _⟩
-    | smul t x _ hx =>
-      obtain ⟨c, hc, rfl⟩ := hx
-      exact ⟨(t : ℝ) • c, fun γ ↦ mul_nonneg t.property (hc γ), by
-        rw [map_smul, Nonneg.coe_smul]⟩
-  · rintro ⟨c, hc, rfl⟩
-    rw [relCycleClass_apply]
-    exact sum_mem fun γ _ ↦ (relCurveCone f).smul_mem (hc γ) (relCurveClass_mem_relCurveCone γ)
+  simpa only [Set.image_univ, Finsupp.supported_univ, Submodule.mem_top, true_and] using!
+    (PointedCone.mem_hull_image_iff_linearCombination (R := ℝ)
+      (v := relCurveClass (f := f)) (A := Set.univ) (x := z))
 
 /-- A class of `N¹(X/S)` is nonnegative on the cone of curves exactly when it has nonnegative
 degree on every curve over `S`. -/
 theorem forall_relCurvePairing_nonneg_iff (α : RelRealNumericalClasses f) :
     (∀ z ∈ relCurveCone f, 0 ≤ relCurvePairing f α z) ↔ ∀ γ : RelCurve f, 0 ≤ γ.degree α := by
-  refine ⟨fun h γ ↦ h _ (relCurveClass_mem_relCurveCone γ), fun h z hz ↦ ?_⟩
-  have hle : relCurveCone f ≤ PointedCone.dual (relCurvePairing f) {α} := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨γ, rfl⟩
-    simpa using h γ
-  simpa using hle hz
+  change α ∈ PointedCone.dual (relCurvePairing f).flip
+    (PointedCone.hull ℝ (Set.range (relCurveClass (f := f)))) ↔ _
+  rw [PointedCone.dual_hull, PointedCone.mem_dual, Set.forall_mem_range]
+  rfl
 
 end Cone
 
@@ -362,8 +337,9 @@ theorem IsRelNef.relCurvePairing_nonneg {a : LineBundleClass X} (ha : IsRelNef f
       ((1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) z := by
   refine (forall_relCurvePairing_nonneg_iff _).mpr (fun γ ↦ ?_) z hz
   rw [RelCurve.degree_tmul, one_mul]
+  let := f.fiberOverSpecResidueField γ.point
   exact_mod_cast ((isRelNef_iff f a).mp ha γ.point).intersectionNumber_nonneg
-    γ.ideal.subschemeι γ.over_eq γ.dim_eq
+    γ.ideal.subschemeι γ.ideal.over_eq_subschemeι_comp γ.dim_eq
 
 variable (f) in
 /-- **Relative nefness is nonnegativity on the cone of curves** when every point of `S` is
@@ -384,19 +360,9 @@ theorem isNef_iff_forall_relCurvePairing_nonneg {k : Type u} [Field k] (x : X �
     [IsProper x] (a : LineBundleClass X) :
     IsNef k x a ↔ ∀ z ∈ relCurveCone x, 0 ≤ relCurvePairing x
       ((1 : ℝ) ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses x)) z := by
-  have : T1Space (Spec (.of k)) :=
-    ⟨fun s ↦ (Set.eq_univ_of_forall fun t ↦ Subsingleton.elim t s : ({s} : Set _) = _) ▸
-      isClosed_univ⟩
   rw [← isRelNef_iff_isNef, isRelNef_iff_forall_relCurvePairing_nonneg]
 
 end Nef
-
-variable (S) in
-/-- For the identity of `S`, `N₁(S/S)` is zero: `Num(S/S)` is trivial, so no class of `N¹(S/S)`
-is detected by a 1-cycle. -/
-instance : Subsingleton (RelRealCurveClasses (𝟙 S)) :=
-  ⟨fun z w ↦ eq_of_forall_relCurvePairing_eq fun α ↦ by
-    rw [Subsingleton.elim α 0, map_zero, LinearMap.zero_apply, LinearMap.zero_apply]⟩
 
 end LineBundleClass
 
