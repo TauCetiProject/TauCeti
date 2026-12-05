@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Quotient
-public import Mathlib.Algebra.Order.Floor.Div
 public import TauCeti.Algebra.Lie.BaseChange.Basic
 public import TauCeti.Algebra.Lie.Filtration.Basic
 public import TauCeti.Algebra.Lie.Pi.Basic
+public import TauCeti.Algebra.Order.Floor.Div
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Constructions of Lie algebra filtrations
@@ -35,8 +36,9 @@ Examples 6.13 and 6.14, transposed to Lie algebras.
   `n ↦ ⨆_{n ≤ ν i} F_i`, which turns a multidegree filtration into its total-degree or
   weighted-degree filtration.
 
-Each construction comes with the evaluation of its layers and with what it does to full and to
-vanishing layers, which is what records the degree of the new filtration.
+Each construction comes with the evaluation of its layers and with what it does to vanishing
+layers and, where relevant, to full layers, which is what records the degree of the new
+filtration.
 -/
 
 public section
@@ -215,13 +217,6 @@ end BaseChange
 
 section Rescale
 
-/-- Rounded-up division by `m` is subadditive. -/
-private theorem add_ceilDiv_le (i j m : ℕ) : (i + j) ⌈/⌉ m ≤ i ⌈/⌉ m + j ⌈/⌉ m := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  rw [ceilDiv_le_iff_le_mul hm, mul_add]
-  exact add_le_add (le_smul_ceilDiv hm) (le_smul_ceilDiv hm)
-
 /-- The rescaling of a natural-number filtration by `m`: layer `i` is `F.layer ⌈i / m⌉`. For
 `m = 0` every layer is `F.layer 0`. -/
 def rescale (m : ℕ) (F : LieFiltration ℕ R L) : LieFiltration ℕ R L where
@@ -231,7 +226,7 @@ def rescale (m : ℕ) (F : LieFiltration ℕ R L) : LieFiltration ℕ R L where
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · simp
     exact (gc_mul_ceilDiv hm).monotone_l hij
-  lie_mem {i j _ _} hx hy := F.antitone (add_ceilDiv_le i j m) (F.lie_mem hx hy)
+  lie_mem {i j _ _} hx hy := F.antitone (Nat.add_ceilDiv_le i j m) (F.lie_mem hx hy)
 
 /-- Layer `i` of the rescaled filtration is layer `⌈i / m⌉` of the original one. -/
 @[simp] theorem rescale_layer (m : ℕ) (F : LieFiltration ℕ R L) (i : ℕ) :
@@ -250,16 +245,13 @@ theorem rescale_layer_mul {m : ℕ} (hm : 0 < m) (F : LieFiltration ℕ R L) (k 
 /-- For `m ≥ 1`, rescaling keeps the degree-one layer. -/
 theorem rescale_layer_one {m : ℕ} (hm : 0 < m) (F : LieFiltration ℕ R L) :
     (F.rescale m).layer 1 = F.layer 1 := by
-  rw [rescale_layer, Nat.ceilDiv_eq_add_pred_div, Nat.add_sub_cancel_left, Nat.div_self hm]
+  simpa using congrArg F.layer (Nat.mul_add_one_ceilDiv hm 0)
 
 /-- For `m ≥ 1`, rescaling a filtration of degree at most `s` by `m` gives a filtration of degree
 at most `m * s`. -/
 theorem rescale_layer_mul_add_one_eq_bot {m : ℕ} (hm : 0 < m) (F : LieFiltration ℕ R L)
     {s : ℕ} (hs : F.layer (s + 1) = ⊥) : (F.rescale m).layer (m * s + 1) = ⊥ := by
-  have hceil : (m * s + 1) ⌈/⌉ m = s + 1 := by
-    rw [Nat.ceilDiv_eq_add_pred_div, show m * s + 1 + m - 1 = m * s + m by omega,
-      ← Nat.mul_succ, Nat.mul_div_cancel_left _ hm]
-  rw [rescale_layer, hceil, hs]
+  rw [rescale_layer, Nat.mul_add_one_ceilDiv hm, hs]
 
 end Rescale
 
@@ -273,27 +265,10 @@ multidegree this is the total-degree, or weighted-degree, filtration. -/
 def mapIndex (ν : I →ₙ+ J) (F : LieFiltration I R L) : LieFiltration J R L where
   layer n := ⨆ (i : I) (_ : n ≤ ν i), F.layer i
   antitone _ _ hmn := iSup₂_mono' fun i hi ↦ ⟨i, hmn.trans hi, le_rfl⟩
-  lie_mem {m n x y} hx hy := by
-    induction hx using Submodule.iSup_induction' with
-    | mem i x hx =>
-      induction hx using Submodule.iSup_induction' with
-      | mem hi x hx =>
-        induction hy using Submodule.iSup_induction' with
-        | mem j y hy =>
-          induction hy using Submodule.iSup_induction' with
-          | mem hj y hy =>
-            refine Submodule.mem_iSup_of_mem (i + j) (Submodule.mem_iSup_of_mem ?_ ?_)
-            · rw [map_add]
-              exact add_le_add hi hj
-            · exact F.lie_mem hx hy
-          | zero => simp
-          | add _ _ _ _ h₁ h₂ => simpa only [lie_add] using add_mem h₁ h₂
-        | zero => simp
-        | add _ _ _ _ h₁ h₂ => simpa only [lie_add] using add_mem h₁ h₂
-      | zero => simp
-      | add _ _ _ _ h₁ h₂ => simpa only [add_lie] using add_mem h₁ h₂
-    | zero => simp
-    | add _ _ _ _ h₁ h₂ => simpa only [add_lie] using add_mem h₁ h₂
+  lie_mem hx hy := lie_mem_of_mem_iSup _ _ _ (fun i j _ hx _ hy ↦
+    lie_mem_of_mem_iSup _ _ _ (fun hi hj x hx y hy ↦ Submodule.mem_iSup_of_mem (i + j)
+      (Submodule.mem_iSup_of_mem (by rw [map_add]; exact add_le_add hi hj) (F.lie_mem hx hy)))
+      hx hy) hx hy
 
 /-- Layer `n` of a reindexed filtration is the supremum of the layers `i` with `n ≤ ν i`. -/
 @[simp] theorem mapIndex_layer (ν : I →ₙ+ J) (F : LieFiltration I R L) (n : J) :
