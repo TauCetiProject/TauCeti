@@ -31,6 +31,8 @@ the image of `B`.
   linear isometry `W` from `𝕜ᵏ` into `E` has `normDet (A W) = ∏_{i < k} σᵢ(A)`.
 * `LinearMap.norm_det_compression_le`: `‖det (⟪vᵢ, A wⱼ⟫)‖ ≤ ∏_{i < k} σᵢ(A)` for orthonormal
   `v` and `w`.
+* `LinearMap.norm_det_restrict_le`: the determinant of the restriction of `T` to an invariant
+  subspace `V` has norm at most the product of the `dim V` largest singular values.
 * `LinearMap.exists_orthonormal_norm_det_compression_eq_prod_singularValues`: for `k` at most both
   dimensions, some orthonormal families attain this bound.
 * `LinearMap.prod_singularValues_comp_le`: **Horn's product inequality**
@@ -107,6 +109,19 @@ theorem norm_det_compression_le {k : ℕ} (A : E →ₗ[𝕜] F) {v : Fin k → 
   simpa [C] using
     normDet_comp_comp_le_prod_singularValues _ A _ hv.norm_analysisMap_le fun x ↦
       (hw.synthesisMapIsometry.norm_map x).le
+
+/-- The determinant of the restriction of `T` to an invariant subspace `V` has norm at most the
+product of the `dim V` largest singular values of `T`. -/
+theorem norm_det_restrict_le (T : E →ₗ[𝕜] E) {V : Submodule 𝕜 E} (hV : ∀ x ∈ V, T x ∈ V) :
+    ‖(T.restrict hV).det‖ ≤ ∏ i ∈ Finset.range (finrank 𝕜 V), T.singularValues i := by
+  set b := stdOrthonormalBasis 𝕜 V
+  have hb : Orthonormal 𝕜 fun i ↦ (b i : E) := b.orthonormal.comp_linearIsometry V.subtypeₗᵢ
+  have hdet : (T.restrict hV).det = (Matrix.of fun i j ↦ ⟪(b i : E), T (b j)⟫_𝕜).det := by
+    rw [← det_toMatrix b.toBasis]
+    congr 1
+    ext i j
+    simp [toMatrix_apply, b.repr_apply_apply]
+  exact hdet ▸ T.norm_det_compression_le hb hb
 
 /-- The bound `LinearMap.norm_det_compression_le` is attained: when `k` is at most the dimensions
 of `E` and `F`, some orthonormal families `v` and `w` with `k` members have

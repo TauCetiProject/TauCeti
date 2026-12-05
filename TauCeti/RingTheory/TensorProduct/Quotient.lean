@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.TensorProduct.MvPolynomial
 This file complements `Mathlib.RingTheory.TensorProduct.Quotient` with algebra equivalences for
 tensor products involving quotient algebras:
 
+* `TauCeti.quotient_map_isPushout`: quotienting an algebra by an extended ideal is base change.
 * **Double-quotient comparison** (`Algebra.TensorProduct.quotientTensorQuotientEquiv`): quotienting
   both factors of a tensor product is the same as quotienting the tensor product by the sum of the
   two extended ideals. This is the algebra analogue of Mathlib's linear
@@ -41,6 +42,16 @@ tensor products involving quotient algebras:
 public section
 
 open TensorProduct
+
+/-- The quotient of `B` by the extension of `I` is the base change of `B` along `A → A ⧸ I`. -/
+theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)
+    [CommRing A] [CommRing B] [Algebra A B] (I : Ideal A) :
+    Algebra.IsPushout A B (A ⧸ I) (B ⧸ I.map (algebraMap A B)) := by
+  let e := Algebra.TensorProduct.quotIdealMapEquivQuotTensor B I
+  have h : Algebra.IsPushout A (A ⧸ I) B (B ⧸ I.map (algebraMap A B)) :=
+    ⟨IsBaseChange.of_equiv e.symm.toLinearEquiv fun b ↦ e.symm_apply_eq.mpr
+      (Algebra.TensorProduct.quotIdealMapEquivQuotTensor_mk B I b).symm⟩
+  exact h.symm
 
 namespace Algebra.TensorProduct
 

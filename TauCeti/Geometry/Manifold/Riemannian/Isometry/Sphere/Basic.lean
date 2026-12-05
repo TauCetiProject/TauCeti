@@ -205,7 +205,7 @@ theorem exists_linearIsometryEquiv_unitSphereEquiv_apply_eq_self_and_mfderiv_eq
       e (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u) =
         mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u' ∧
       (hx ▸ mfderiv (𝓡 n) (𝓡 n) e.unitSphereEquiv x u) = u' := by
-  obtain ⟨e, he, hu⟩ := exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (x : E)
+  obtain ⟨e, he, hu⟩ := exists_linearIsometryEquiv_apply_eq_self_and_apply_eq (𝕜 := ℝ) (x : E)
     (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u)
     (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x u')
     (by simpa only [← norm_tangentSpace_sphere] using h)

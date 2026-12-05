@@ -586,8 +586,9 @@ private theorem rpow_setLIntegral_window_sq_le {p : ℝ≥0} (hp : 2 < p) {ξ f 
         exact setLIntegral_window_sq_le hξ c hw
     _ = (ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (p : ℝ) *
           eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (p : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-          ← ENNReal.rpow_mul, mul_div_cancel₀ _ two_ne_zero]
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+          ENNReal.rpow_rpow_div_cancel _ _ two_ne_zero,
+          ENNReal.rpow_rpow_div_cancel _ _ two_ne_zero]
     _ ≤ _ := by
         rw [mul_assoc]
         gcongr
