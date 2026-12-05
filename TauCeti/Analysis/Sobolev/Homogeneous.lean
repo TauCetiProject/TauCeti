@@ -43,6 +43,7 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
 ## Main declarations
 
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm f s`: the seminorm `|f|_{\dot H^s}`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_one`: `|f|_{\dot H^1} = ‖ 2π‖ξ‖ 𝓕 f ‖_{L²}`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero_left`,
   `MeasureTheory.Lp.eHomogeneousSobolevNorm_smul`,
   `MeasureTheory.Lp.eHomogeneousSobolevNorm_add_le`:
@@ -103,6 +104,12 @@ theorem eHomogeneousSobolevNorm_def (f : Lp F 2 (volume : Measure E)) (s : ℝ) 
     eHomogeneousSobolevNorm f s =
       eLpNorm (fun ξ ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume :=
   (rfl)
+
+/-- The order-one seminorm `|f|_{\dot H^1} = ‖ 2π‖ξ‖ 𝓕 f ‖_{L²}`, without the real power. -/
+theorem eHomogeneousSobolevNorm_one (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f 1 =
+      eLpNorm (fun ξ ↦ (2 * π * ‖ξ‖) • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
+  simp only [eHomogeneousSobolevNorm_def, Real.rpow_one]
 
 /-- The homogeneous seminorms of the zero function vanish: `|0|_{\dot H^s} = 0`. -/
 @[simp]

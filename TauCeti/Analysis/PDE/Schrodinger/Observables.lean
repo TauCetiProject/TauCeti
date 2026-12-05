@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Fourier.LpSpace.Modulation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -22,7 +23,7 @@ equation `i∂ₜu + Δu = g(u)`:
 * the **variance** `V(f) = ∫ ‖x‖² ‖f(x)‖² dx ∈ [0, ∞]`, computed in physical space
   (`MeasureTheory.Lp.variance`).
 
-Together with the mass `‖f‖²` and the kinetic energy `‖∇f‖² = |f|²_{\dot H^1}`
+Like the mass `‖f‖²` and the energy, whose kinetic part is `‖∇f‖² = |f|²_{\dot H^1}`
 (`MeasureTheory.Lp.eHomogeneousSobolevNorm`), the momentum is conserved by the nonlinear
 Schrödinger flow, and it transforms with the mass under Galilean boosts; the variance is the
 quantity of the virial identity behind Glassey's blow-up theorem and of the pseudo-conformal
@@ -43,8 +44,10 @@ variance.
   momentum agrees with `Im ∫ ⟪f, ∂ₘ f⟫` by Plancherel.
 * `MeasureTheory.Lp.momentum_eq_sum_im_inner_smul`: in an orthonormal basis `(bᵢ)` of `E`,
   `P(f) = ∑ᵢ Im ⟪f, ∂_{bᵢ} f⟫_{L²} bᵢ`.
-* `MeasureTheory.Lp.momentum_eq_add_smul_of_fourier_eq_translateLp`: modulating `f ∈ H¹` by the
-  frequency `v`, which translates `𝓕 f` by `v`, adds `2π ‖f‖₂² v` to the momentum.
+* `MeasureTheory.Lp.momentum_eq_add_smul_of_fourier_eq_translateLp`: translating `𝓕 f` by `v`
+  adds `2π ‖f‖₂² v` to the momentum of `f ∈ H¹`, and
+  `MeasureTheory.Lp.momentum_eq_add_smul_of_ae_eq_fourierChar_smul`: so does modulating `f` by
+  the frequency `v`, `g(x) = e^{2πi⟪v, x⟫} f(x)`.
 * `MeasureTheory.Lp.variance f`: the variance `∫ ‖x‖² ‖f(x)‖² dx`, with
   `MeasureTheory.Lp.variance_eq_eLpNorm_sq`: `V(f) = ‖ ‖x‖ f ‖₂²`, and
   `MeasureTheory.Lp.variance_ne_top_iff_memLp`: `V(f) < ∞` exactly when `‖x‖ f ∈ L²`.
@@ -110,13 +113,15 @@ private theorem lintegral_eNorm_smul_sub_smul_le {a b c : E → F} (ha : AEStron
         have hab : |‖a ξ‖ ^ 2 - ‖b ξ‖ ^ 2| ≤ (‖a ξ‖ + ‖b ξ‖) * ‖a ξ - b ξ‖ := by
           rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity)]
           exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le _ _) (by positivity)
-        rw [← sub_smul, norm_smul, norm_smul, norm_smul, hξ, Pi.sub_apply, Real.norm_eq_abs,
-          Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ ‖a ξ‖ + ‖b ξ‖),
-          abs_of_nonneg (by positivity : 0 ≤ 2 * π * ‖ξ‖), ← mul_sub, abs_mul,
-          abs_of_pos (by positivity : (0 : ℝ) < 2 * π)]
-        calc 2 * π * |‖a ξ‖ ^ 2 - ‖b ξ‖ ^ 2| * ‖ξ‖
-            ≤ 2 * π * ((‖a ξ‖ + ‖b ξ‖) * ‖a ξ - b ξ‖) * ‖ξ‖ := by gcongr
-          _ = _ := by ring
+        calc ‖(2 * π * ‖a ξ‖ ^ 2) • ξ - (2 * π * ‖b ξ‖ ^ 2) • ξ‖
+            = 2 * π * |‖a ξ‖ ^ 2 - ‖b ξ‖ ^ 2| * ‖ξ‖ := by
+              rw [← sub_smul, ← mul_sub, norm_smul, norm_mul, Real.norm_of_nonneg two_pi_pos.le,
+                Real.norm_eq_abs]
+          _ ≤ 2 * π * ((‖a ξ‖ + ‖b ξ‖) * ‖a ξ - b ξ‖) * ‖ξ‖ := by gcongr
+          _ = ‖(‖a ξ‖ + ‖b ξ‖) • (2 * π * ‖ξ‖) • c ξ‖ := by
+              rw [hξ, Pi.sub_apply, norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+                Real.norm_of_nonneg (by positivity)]
+              ring
     _ = eLpNorm ((fun ξ ↦ ‖a ξ‖ + ‖b ξ‖) • fun ξ : E ↦ (2 * π * ‖ξ‖) • c ξ) 1 volume :=
         (eLpNorm_one_eq_lintegral_eNorm (hS.smul hD)).symm
     _ ≤ eLpNorm (fun ξ ↦ ‖a ξ‖ + ‖b ξ‖) 2 volume *
@@ -143,7 +148,8 @@ theorem integrable_two_mul_pi_mul_norm_fourier_sq_smul {f : Lp F 2 (volume : Mea
   have h := lintegral_eNorm_smul_sub_smul_le (b := 0) (Lp.aestronglyMeasurable (𝓕 f))
     aestronglyMeasurable_const (Lp.aestronglyMeasurable (𝓕 f)) (by simp)
   refine lt_of_le_of_lt (by simpa using h) (ENNReal.mul_lt_top (Lp.eLpNorm_lt_top _) ?_)
-  simpa [eHomogeneousSobolevNorm_def] using hf.lt_top
+  rw [← eHomogeneousSobolevNorm_one]
+  exact hf.lt_top
 
 /-- The momentum is quadratic: `P(c f) = ‖c‖² P(f)`. -/
 @[simp]
@@ -166,9 +172,10 @@ theorem momentum_zero : momentum (0 : Lp F 2 (volume : Measure E)) = 0 := by
 theorem momentum_neg (f : Lp F 2 (volume : Measure E)) : momentum (-f) = momentum f := by
   simpa using momentum_smul (-1 : ℂ) f
 
-/-- **Modulation shifts the momentum by the mass.** If the Fourier transform of `g` is that of `f`
-translated by `v`, `𝓕 g(ξ) = 𝓕 f(ξ - v)`, as for the modulation `g(x) = e^{2πi⟪v, x⟫} f(x)`, then
-`P(g) = P(f) + 2π ‖f‖₂² v`, for `f ∈ H¹`. -/
+/-- **Translating the Fourier transform shifts the momentum by the mass.** If the Fourier
+transform of `g` is that of `f` translated by `v`, `𝓕 g(ξ) = 𝓕 f(ξ - v)`, then
+`P(g) = P(f) + 2π ‖f‖₂² v`, for `f ∈ H¹`. The modulation `g(x) = e^{2πi⟪v, x⟫} f(x)` is the case
+`MeasureTheory.Lp.momentum_eq_add_smul_of_ae_eq_fourierChar_smul`. -/
 theorem momentum_eq_add_smul_of_fourier_eq_translateLp {f g : Lp F 2 (volume : Measure E)}
     (hf : eHomogeneousSobolevNorm f 1 ≠ ∞) {v : E}
     (hfg : (𝓕 g : Lp F 2 (volume : Measure E)) = volume.translateLp 2 (-v) (𝓕 f)) :
@@ -188,6 +195,15 @@ theorem momentum_eq_add_smul_of_fourier_eq_translateLp {f g : Lp F 2 (volume : M
   refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
   simp [smul_add]
 
+/-- **Modulation shifts the momentum by the mass.** The modulation `g(x) = e^{2πi⟪v, x⟫} f(x)` of
+`f ∈ H¹` by the frequency `v` has momentum `P(g) = P(f) + 2π ‖f‖₂² v`. -/
+theorem momentum_eq_add_smul_of_ae_eq_fourierChar_smul {f g : Lp F 2 (volume : Measure E)}
+    (hf : eHomogeneousSobolevNorm f 1 ≠ ∞) {v : E}
+    (hg : g =ᵐ[volume] fun x ↦ (𝐞 (inner ℝ v x) : ℂ) • f x) :
+    momentum g = momentum f + (2 * π * ‖f‖ ^ 2) • v :=
+  momentum_eq_add_smul_of_fourier_eq_translateLp hf
+    (fourier_eq_translateLp_of_ae_eq_fourierChar_smul hg)
+
 /-- **The momentum is continuous for the `H¹` distance.** For all `f, g ∈ L²`,
 `‖P(f) - P(g)‖ ≤ (‖f‖₂ + ‖g‖₂) |f - g|_{\dot H^1}`. -/
 theorem eNorm_momentum_sub_le (f g : Lp F 2 (volume : Measure E)) :
@@ -198,11 +214,12 @@ theorem eNorm_momentum_sub_le (f g : Lp F 2 (volume : Measure E)) :
     have h := lintegral_eNorm_smul_sub_smul_le (Lp.aestronglyMeasurable (𝓕 f))
       (Lp.aestronglyMeasurable (𝓕 g)) (Lp.aestronglyMeasurable (𝓕 (f - g)))
       (by rw [FourierTransform.fourier_sub]; exact Lp.coeFn_sub _ _)
-    -- Plancherel: `‖𝓕 h‖₂ = ‖h‖₂`.
+    -- Plancherel: `‖𝓕 h‖₂ = |h|_{\dot H^0} = ‖h‖₂`.
     have hP (h : Lp F 2 (volume : Measure E)) :
         eLpNorm (𝓕 h : Lp F 2 (volume : Measure E)) 2 volume = ‖h‖ₑ := by
-      rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
-    simpa [hP, eHomogeneousSobolevNorm_def] using h
+      simpa only [eHomogeneousSobolevNorm_def, Real.rpow_zero, one_smul] using
+        eHomogeneousSobolevNorm_zero h
+    rwa [hP, hP, ← eHomogeneousSobolevNorm_one] at h
   -- If the bound is finite, the two integrands differ by an integrable function, so they are
   -- both integrable or both not; in the second case both momenta are `0`.
   rcases eq_or_ne ((‖f‖ₑ + ‖g‖ₑ) * eHomogeneousSobolevNorm (f - g) 1) ∞ with htop | htop
@@ -270,8 +287,13 @@ theorem inner_momentum_eq_im_inner {f : Lp F 2 (volume : Measure E)}
     L2.inner_def, ← RCLike.im_to_complex, ← integral_im (L2.integrable_inner _ _)]
   refine integral_congr_ae ?_
   filter_upwards [hd'] with ξ hξ
-  rw [hξ, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K, real_inner_comm]
-  simp [← Complex.ofReal_pow]
+  rw [hξ, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K, real_inner_comm,
+    RCLike.im_to_complex, RCLike.ofReal_eq_complex_ofReal]
+  -- The integrand is `Im (2πi ⟪ξ, m⟫ r²)` with `r = ‖𝓕 f ξ‖`, whose factor `2π ⟪ξ, m⟫ r²` is real.
+  generalize ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ = r
+  rw [show 2 * π * Complex.I * (inner ℝ ξ m : ℂ) * (r : ℂ) ^ 2 =
+      ((2 * π * inner ℝ ξ m * r ^ 2 : ℝ) : ℂ) * Complex.I by push_cast; ring,
+    Complex.mul_I_im, Complex.ofReal_re]
   ring
 
 /-- **The momentum in physical space, in coordinates.** If `(bᵢ)` is an orthonormal basis of `E`
@@ -327,7 +349,8 @@ theorem variance_ne_top_iff_memLp [NormedSpace ℝ F] (f : Lp F 2 (volume : Meas
 
 /-- The variance is quadratic: `V(c f) = ‖c‖² V(f)`. -/
 @[simp]
-theorem variance_smul [NormedSpace ℂ F] (c : ℂ) (f : Lp F 2 (volume : Measure E)) :
+theorem variance_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] (c : 𝕜)
+    (f : Lp F 2 (volume : Measure E)) :
     variance (c • f) = ‖c‖ₑ ^ 2 * variance f := by
   rw [variance_def, variance_def, ← lintegral_const_mul' _ _ (by simp)]
   refine lintegral_congr_ae ?_
