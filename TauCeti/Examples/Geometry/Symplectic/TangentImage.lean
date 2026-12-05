@@ -38,8 +38,9 @@ them from one another. Unqualified names below are in `TauCeti.Examples.Symplect
   (`not_isIsotropicMap_prodMap_id_inl`), since the isotropic count `2 · 3 ≤ 4` fails.
 * **A point in the plane.** In the plane `ℝ × ℝ` with `dq ∧ dp`, the origin, embedded as the
   image of the zero-dimensional space `Fin 0 → ℝ`, is an isotropic embedding
-  (`isIsotropicEmbedding_zero`) and is not coisotropic (`not_isCoisotropicMap_zero`): the
-  isotropic count `2 · 0 ≤ 2` holds and the coisotropic count `2 ≤ 2 · 0` fails.
+  (`isIsotropicEmbedding_zero`), since its source has dimension `0 ≤ 1` and so every tangent
+  image is isotropic. It is not coisotropic (`not_isCoisotropicMap_zero`), since the coisotropic
+  count `2 ≤ 2 · 0` fails.
 
 ## References
 
@@ -180,7 +181,7 @@ theorem not_isIsotropicMap_prodMap_id_inl :
 
 /-- **A point of the plane is isotropic.** The origin of `ℝ × ℝ`, the image of the
 zero-dimensional space `Fin 0 → ℝ` under the zero map, is an isotropic embedding for `dq ∧ dp`:
-the isotropic count `2 · 0 ≤ 2` holds. -/
+its source has dimension `0 ≤ 1`, so every tangent image is isotropic. -/
 theorem isIsotropicEmbedding_zero :
     (SymplecticForm.isNondegenerate_constSmooth (stdSymplecticForm (V := ℝ))).IsIsotropicEmbedding
       𝓘(ℝ, Fin 0 → ℝ) (0 : (Fin 0 → ℝ) →L[ℝ] ℝ × ℝ) :=
