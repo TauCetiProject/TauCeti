@@ -56,7 +56,7 @@ readings of sections in the kernel of `D`, for the complex structure `i`
 `TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`,
 `TauCeti.eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure`). Since a
 `(0,1)`-form is complex antilinear, `η` vanishes at a point exactly when `r` vanishes there
-(`TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_antilinearOfOneL`).
+(`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`).
 
 ## Main results
 
@@ -189,32 +189,6 @@ private theorem coord_equation [_root_.CovariantDerivative.ContMDiffCovariantDer
     rw [_root_.neg_apply, ContinuousLinearMap.lsmul_apply, coeff_apply, ← h]
     abel
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] [∀ x, ContinuousSMul ℂ (V x)] [T2Space M]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x]
-  [FiniteDimensional ℝ F] [RiemannianBundle fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] in
-/-- At a point of the domain of chart `i`, a `(0,1)`-form vanishes exactly when the value at `1`
-of its reading in chart `i` does. -/
-private theorem coord_apply_one_eq_zero_iff
-    (hη01 : ∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x))
-    {i : Fin A.n} {x : M} (hx : x ∈ A.dom i) :
-    A.tangentHom.coord i η (A.chart i x) 1 = 0 ↔ η x = 0 := by
-  have hy : A.chart i x ∈ A.tangentHom.image i := by
-    rw [image_tangentHom]
-    exact A.mem_image.2 ⟨x, hx, rfl⟩
-  have hxx : (A.chart i).symm (A.chart i x) = x :=
-    (A.chart i).left_inv (A.dom_subset_chart_source i hx)
-  have hiff := A.tangentHom.coord_eq_zero_iff (s := η) hy
-  rw [chart_tangentHom, hxx] at hiff
-  have hxe : (A.chart i).symm (A.chart i x) ∈ (A.tangentHom.triv i).baseSet := by
-    rw [hxx]
-    exact A.tangentHom.dom_subset_baseSet i hx
-  have hθ : (ofComplexManifold ℂ M).IsZeroOneForm (η ((A.chart i).symm (A.chart i x))) := by
-    rw [hxx]
-    exact hη01 x
-  refine ⟨fun h ↦ hiff.1 ?_, fun h ↦ by rw [hiff.2 h, zero_apply]⟩
-  rw [A.coord_tangentHom_eq_antilinearOfOneL i hxe hθ, h, map_zero]
-
 variable [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
@@ -243,10 +217,10 @@ theorem IsRealCauchyRiemannOperator.eventually_eq_zero_or_eventually_ne_zero_of_
   have hN : A.dom i ∈ 𝓝 x := (A.isOpen_dom i).mem_nhds hxi
   refine hdich.imp (fun h ↦ ?_) fun h ↦ ?_
   · filter_upwards [((A.chart i).continuousAt hxs).eventually h, hN] with x' hx' hx'N
-    exact (coord_apply_one_eq_zero_iff A hη01 hx'N).1 hx'
+    exact (A.coord_tangentHom_apply_one_eq_zero_iff i (hη01 x') hx'N).1 hx'
   · filter_upwards [((A.chart i).tendsto_nhdsNE hxs).eventually h, nhdsWithin_le_nhds hN]
       with x' hx' hx'N
-    exact fun h ↦ hx' ((coord_apply_one_eq_zero_iff A hη01 hx'N).2 h)
+    exact fun h ↦ hx' ((A.coord_tangentHom_apply_one_eq_zero_iff i (hη01 x') hx'N).2 h)
 
 include hD hJ hDs hV in
 /-- **A nonzero kernel element of the formal adjoint has finitely many zeros.** On a compact
@@ -294,7 +268,7 @@ theorem IsRealCauchyRiemannOperator.eq_zero_of_forall_isBigO_of_mem_kerFormalAdj
   have := A.compactSpace
   refine hD.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη
     (A.isOpen_dom_inter_preimage i isOpen_ball) ⟨x₀, hx₀, mem_ball_self hρ⟩
-    fun x ⟨hx, hxb⟩ ↦ (coord_apply_one_eq_zero_iff A
-      ((hD.mem_kerFormalAdjoint cov).1 hη).2.1 hx).1 (hzero hxb)
+    fun x ⟨hx, hxb⟩ ↦ (A.coord_tangentHom_apply_one_eq_zero_iff i
+      (((hD.mem_kerFormalAdjoint cov).1 hη).2.1 x) hx).1 (hzero hxb)
 
 end TauCeti
