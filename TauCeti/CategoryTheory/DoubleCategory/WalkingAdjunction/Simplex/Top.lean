@@ -68,21 +68,22 @@ instance : topSimplex.IsIso :=
 private theorem topSimplex_eq :
     topSimplex = (topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op) ⋙
       dualHomInverse minus plus := by
-  dsimp only [topSimplex, topSimplexIso]
-  -- Unfold `IsoCat` combinators across `swap minus = plus` and `swap plus = minus`.
-  erw [IsoCat.trans_functor, IsoCat.trans_functor, IsoCat.symm_functor,
-    IsoCat.rightOp_functor, IsoCat.op_functor, topBotIsoCat_functor,
-    botSimplexIso_functor, homDuality_inverse]
+  have h1 : (homDuality minus plus).symm.functor = dualHomInverse minus plus :=
+    (IsoCat.symm_functor (homDuality minus plus)).trans (homDuality_inverse minus plus)
+  have h2 : (topBotIsoCat.rightOp.trans botSimplexIso.op).functor =
+      topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op := by
+    rw [IsoCat.trans_functor, IsoCat.rightOp_functor, IsoCat.op_functor,
+      topBotIsoCat_functor, botSimplexIso_functor]
+  exact (IsoCat.trans_functor _ (homDuality minus plus).symm).trans
+    (congrArg₂ Functor.comp h2 h1)
 
 /-- Realizing a top-preserving ordinal swaps the arrows of the corresponding
 bottom-preserving realization. -/
 theorem topSimplex_obj (X : TopPreserving) :
-    topSimplex.obj X = swapPath (botSimplex.obj ⟨X.obj⟩) := by
-  rw [topSimplex_eq]
-  -- Normalize the composite functor object across `swap minus = plus` and `swap plus = minus`.
-  change (dualHomInverse minus plus).obj (op (botSimplex.obj ⟨X.obj⟩)) = _
-  rw [dualHomInverse_obj]
-  exact Quiver.Path.cast_rfl_rfl (swapPath (botSimplex.obj ⟨X.obj⟩))
+    topSimplex.obj X = swapPath (botSimplex.obj ⟨X.obj⟩) :=
+  (Functor.congr_obj topSimplex_eq X).trans
+    ((dualHomInverse_obj minus plus (op (botSimplex.obj ⟨X.obj⟩))).trans
+      (Quiver.Path.cast_rfl_rfl (swapPath (botSimplex.obj ⟨X.obj⟩))))
 
 /-- The ordinal `[n]` realizes to `(gf)ⁿg`. -/
 @[simp]
@@ -122,15 +123,11 @@ theorem topSimplex_map {X Y : TopPreserving} (α : X ⟶ Y) :
       eqToHom (topSimplex_obj X) ≫
         dualCell (botSimplex.map (topPreservingOpToBotPreserving.map α.op)) ≫
         eqToHom (topSimplex_obj Y).symm := by
-  apply eq_of_heq
-  refine (Functor.hcongr_hom topSimplex_eq α).trans ?_
-  -- Normalize the composite functor map across `swap minus = plus` and `swap plus = minus`.
-  change (dualHomInverse minus plus).map
-    (botSimplex.map (topPreservingOpToBotPreserving.map α.op)).op ≍ _
-  -- Unfold `dualHomInverse_map` and strip boundary transports and the `cast` from `swap_swap`.
-  erw [dualHomInverse_map, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  exact cast_heq _ _
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  have hm := dualHomInverse_map (a := minus) (b := plus)
+    (op (botSimplex.map (topPreservingOpToBotPreserving.map α.op)))
+  refine (Functor.hcongr_hom topSimplex_eq α).trans ((heq_of_eq hm).trans ?_)
+  exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (cast_heq _ _))
 
 /-- Cell reversal intertwines `topSimplex` with the opposite of `botSimplex`
 after finite-order adjoint duality. -/
@@ -138,9 +135,12 @@ theorem topSimplex_comp_dualHom :
     topSimplex ⋙ dualHom minus plus =
       topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op := by
   rw [topSimplex_eq]
-  -- Reassociate across `swap minus = plus` and `swap plus = minus` to cancel `homDuality`.
-  erw [Functor.assoc, ← homDuality_inverse, ← homDuality_functor,
-    (homDuality minus plus).counit_eq, Functor.comp_id]
+  have hdual := (homDuality minus plus).counit_eq
+  simp only [homDuality_functor, homDuality_inverse] at hdual
+  exact (Functor.assoc (topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op)
+    (dualHomInverse minus plus) (dualHom minus plus)).trans
+    ((congrArg ((topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op) ⋙ ·) hdual).trans
+      (Functor.comp_id (topPreservingOpToBotPreserving.rightOp ⋙ botSimplex.op)))
 
 /-- Adjoining a bottom vertex before dualizing to top-preserving maps and realizing
 agrees with negative realization followed by postcomposition with `g`, as an equality
@@ -157,12 +157,9 @@ theorem adjoinBot_op_comp_topSimplex :
     rw [Functor.assoc, ← topBotIsoCat_inverse, ← IsoCat.rightOp_inverse,
       ← topBotIsoCat_functor, ← IsoCat.rightOp_functor,
       topBotIsoCat.rightOp.counit_eq, Functor.comp_id]
-  -- Reassociate across `swap minus = plus` and `swapPath g = f`.
-  change ((adjoinBot.op ⋙ botPreservingToTopPreservingOp.leftOp) ⋙
-      topPreservingOpToBotPreserving.rightOp) ⋙ botSimplex.op =
-    plusSimplex.op ⋙ (postcomp plus f).op
-  rw [hc]
-  exact congrArg Functor.op adjoinBot_comp_botSimplex
+  exact (Functor.assoc _ _ _).symm.trans
+    ((congrArg (· ⋙ botSimplex.op) hc).trans
+      (congrArg Functor.op adjoinBot_comp_botSimplex))
 
 /-- Realizing the dual of a freely bottom-adjoined ordinal gives the realized
 negative path followed by the generating right adjoint. -/
@@ -177,14 +174,10 @@ theorem topSimplex_map_adjoinBot_op {X Y : AugmentedSimplexCategoryᵒᵖ} (α :
     topSimplex.map (botPreservingToTopPreservingOp.leftOp.map (adjoinBot.op.map α)) =
       eqToHom (topSimplex_obj_adjoinBot_op X) ≫
         minusSimplex.map α ▷ g ≫
-        eqToHom (topSimplex_obj_adjoinBot_op Y).symm := by
-  apply eq_of_heq
-  refine HEq.trans (heq_of_eq (Functor.congr_hom adjoinBot_op_comp_topSimplex α)) ?_
-  simp only [Functor.comp_map]
-  -- Unfold `postcomp` to right whiskering and strip boundary transports.
-  erw [postcomp_map, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  exact HEq.rfl
+        eqToHom (topSimplex_obj_adjoinBot_op Y).symm :=
+  (conj_eqToHom_iff_heq _ _ (topSimplex_obj_adjoinBot_op X)
+    (topSimplex_obj_adjoinBot_op Y)).2
+      (Functor.hcongr_hom adjoinBot_op_comp_topSimplex α)
 
 /-- Appending the generating left adjoint after top-preserving realization agrees
 with taking left adjoints, forgetting bottom preservation, and realizing negatively,
@@ -196,11 +189,10 @@ theorem topSimplex_comp_postcomp_f :
   rw [homDuality_functor, Functor.assoc, postcomp_comp_dualHom,
     ← Functor.assoc, topSimplex_comp_dualHom, Functor.assoc,
     minusSimplex_comp_dualHom]
-  -- `swap minus = plus` and `swapPath f = g` match the opposite of `botSimplex_comp_postcomp_g`.
-  change topPreservingOpToBotPreserving.rightOp ⋙ (botSimplex ⋙ postcomp plus g).op =
-    topPreservingOpToBotPreserving.rightOp ⋙ (forgetBot ⋙ plusSimplex).op
-  exact congrArg (topPreservingOpToBotPreserving.rightOp ⋙ ·)
-    (congrArg Functor.op botSimplex_comp_postcomp_g)
+  exact (Functor.assoc _ _ _).trans
+    ((congrArg (topPreservingOpToBotPreserving.rightOp ⋙ ·)
+      (congrArg Functor.op botSimplex_comp_postcomp_g)).trans
+      (Functor.assoc topPreservingOpToBotPreserving.rightOp forgetBot.op plusSimplex.op).symm)
 
 /-- Whiskering a realized top-preserving cell on the right by `f` realizes the
 dualized underlying augmented simplex map, with explicit boundary transports. -/
@@ -208,14 +200,10 @@ theorem whiskerRight_topSimplex_map_f {X Y : TopPreserving} (α : X ⟶ Y) :
     topSimplex.map α ▷ f =
       eqToHom (Functor.congr_obj topSimplex_comp_postcomp_f X) ≫
         minusSimplex.map (forgetBot.map (topPreservingOpToBotPreserving.map α.op)).op ≫
-        eqToHom (Functor.congr_obj topSimplex_comp_postcomp_f Y).symm := by
-  apply eq_of_heq
-  refine HEq.trans (heq_of_eq (Functor.congr_hom topSimplex_comp_postcomp_f α)) ?_
-  simp only [Functor.comp_map]
-  -- Strip the boundary `eqToHom` transports across `Functor.rightOp`/`op` wrappers.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  exact HEq.rfl
+        eqToHom (Functor.congr_obj topSimplex_comp_postcomp_f Y).symm :=
+  (conj_eqToHom_iff_heq _ _ (Functor.congr_obj topSimplex_comp_postcomp_f X)
+    (Functor.congr_obj topSimplex_comp_postcomp_f Y)).2
+      (Functor.hcongr_hom topSimplex_comp_postcomp_f α)
 
 /-- Restricted cofaces `TopPreserving.δ i` realize to the cell-reversals of
 bottom-preserving codegeneracies. -/
@@ -248,15 +236,12 @@ theorem topSimplex_map_δ_zero_zero :
         eqToHom (by
           rw [topSimplex_obj_mk]
           erw [Quiver.Path.loopPow_one, Strict.assoc]) := by
-  rw [topSimplex_map_δ, botSimplex_map_σ_zero_zero, dualCell_comp, dualCell_comp,
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  refine ((conj_eqToHom_iff_heq' _ _ _ _).1 (topSimplex_map_δ (0 : Fin 1))).trans ?_
+  rw [botSimplex_map_σ_zero_zero, dualCell_comp, dualCell_comp,
     dualCell_whiskerLeft, dualCell_counit, dualCell_eqToHom, dualCell_eqToHom]
-  apply eq_of_heq
-  -- Merge and strip all boundary `eqToHom` transports across `swap_plus = minus`.
-  repeat erw [Category.assoc]
-  repeat erw [eqToHom_trans]
-  repeat erw [eqToHom_trans_assoc]
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
   exact congr_arg_heq (fun p : minus ⟶ plus ↦ p ◁ unit) swapPath_f
 
 /-- At `[1]`, the restricted codegeneracy `TopPreserving.σ 0 : [1] ⟶ [0]`
@@ -266,14 +251,12 @@ theorem topSimplex_map_σ_zero_zero :
       eqToHom (by rw [topSimplex_obj_mk]; erw [Quiver.Path.loopPow_one]) ≫
         (counit ▷ g) ≫
         eqToHom (by rw [topSimplex_obj_zero]; exact Strict.id_comp g) := by
-  rw [topSimplex_map_σ, botSimplex_map_δ_zero_zero, dualCell_comp, dualCell_comp,
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  refine ((conj_eqToHom_iff_heq' _ _ _ _).1 (topSimplex_map_σ (0 : Fin 1))).trans ?_
+  rw [botSimplex_map_δ_zero_zero, dualCell_comp, dualCell_comp,
     dualCell_whiskerRight, dualCell_unit, dualCell_eqToHom, dualCell_eqToHom]
-  apply eq_of_heq
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
   refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
-  refine (comp_eqToHom_heq _ _).trans ((eqToHom_comp_heq _ _).trans ?_)
-  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
-  refine HEq.trans ?_ (eqToHom_comp_heq _ _).symm
-  refine HEq.trans ?_ (comp_eqToHom_heq _ _).symm
   exact congr_arg_heq (fun p : minus ⟶ plus ↦ counit ▷ p) swapPath_f
 
 /-- The composite `TopPreserving.δ 0 ≫ TopPreserving.σ 0` on `[0]` realizes
@@ -290,32 +273,44 @@ theorem topSimplex_map_δ_zero_comp_σ_zero :
   rw [h0]
   exact CategoryTheory.Functor.map_id topSimplex _
 
-/-- The strict inverse of top-preserving realization is the concrete ordinal
-interpretation `topOrdinal`. -/
-@[simp]
-theorem topSimplexIso_inverse_eq_topOrdinal :
-    topSimplexIso.inverse = topOrdinal := by
-  dsimp only [topSimplexIso]
-  -- Unfold `IsoCat.inverse` combinators across `swap minus = plus` and `swap plus = minus`.
-  erw [IsoCat.trans_inverse, IsoCat.trans_inverse, IsoCat.symm_inverse,
-    IsoCat.rightOp_inverse, IsoCat.op_inverse, homDuality_functor,
-    topBotIsoCat_inverse, botSimplexIso_inverse_eq_botOrdinal]
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
-  intro p q α
-  apply eq_of_heq
-  rw [topOrdinal_map]
-  -- Strip the `eqToHom` boundary transports from `Functor.ext`; `dualHom`, `op`, and `leftOp`
-  -- agree definitionally with `topOrdinal.map` across `swap minus = plus`.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  rfl
-
 /-- Interpreting a realized top-preserving simplex map recovers that map, as an
 equality of functors. -/
 @[simp]
 theorem topSimplex_comp_topOrdinal :
     topSimplex ⋙ topOrdinal = 𝟭 TopPreserving := by
-  rw [← topSimplexIso_inverse_eq_topOrdinal, ← topSimplexIso_functor]
-  exact topSimplexIso.unit_eq.symm
+  have hdual : topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp =
+      dualHom minus plus ⋙ botOrdinal.op := by
+    refine CategoryTheory.Functor.ext (fun p ↦ ?_) (fun p q α ↦ ?_)
+    · dsimp only [Functor.comp_obj, Functor.rightOp_obj, Functor.op_obj,
+        topPreservingOpToBotPreserving_obj, dualHom_obj, unop_op, topOrdinal_obj]
+      rfl
+    · apply Quiver.Hom.unop_inj
+      apply eq_of_heq
+      simp only [Functor.comp_map, Functor.rightOp_map,
+        topPreservingOpToBotPreserving_map_topOrdinal_map, unop_comp, eqToHom_unop,
+        heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+      refine (heq_of_eq ?_).symm
+      dsimp only [Functor.comp_map, Functor.op_map, dualHom]
+      exact (Quiver.Hom.unop_op _).symm
+  apply topBotIsoCat.rightOp.comp_functor_injective
+  rw [IsoCat.rightOp_functor, topBotIsoCat_functor, Functor.id_comp]
+  exact (Functor.assoc _ _ _).trans
+    ((congrArg (topSimplex ⋙ ·) hdual).trans
+      ((Functor.assoc _ _ _).symm.trans
+        ((congrArg (· ⋙ botOrdinal.op) topSimplex_comp_dualHom).trans
+          ((Functor.assoc _ _ _).trans
+            ((congrArg (topPreservingOpToBotPreserving.rightOp ⋙ ·)
+              (congrArg Functor.op botSimplex_comp_botOrdinal)).trans
+              (Functor.comp_id _))))))
+
+/-- The strict inverse of top-preserving realization is the concrete ordinal
+interpretation `topOrdinal`. -/
+@[simp]
+theorem topSimplexIso_inverse_eq_topOrdinal :
+    topSimplexIso.inverse = topOrdinal := by
+  apply topSimplexIso.functor_comp_injective
+  rw [← topSimplexIso.unit_eq]
+  exact topSimplex_comp_topOrdinal.symm
 
 /-- Realization after concrete ordinal interpretation fixes every mixed path and
 cell from `minus` to `plus`, as an equality of functors. -/

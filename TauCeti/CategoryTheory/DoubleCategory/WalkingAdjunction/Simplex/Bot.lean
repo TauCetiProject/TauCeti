@@ -137,14 +137,9 @@ map by `f`, with explicit boundary transports. -/
 theorem botSimplex_map_adjoinBot {X Y : AugmentedSimplexCategory} (α : X ⟶ Y) :
     botSimplex.map (adjoinBot.map α) =
       eqToHom (botSimplex_obj_adjoinBot X) ≫ plusSimplex.map α ▷ f ≫
-        eqToHom (botSimplex_obj_adjoinBot Y).symm := by
-  apply eq_of_heq
-  refine HEq.trans (heq_of_eq (Functor.congr_hom adjoinBot_comp_botSimplex α)) ?_
-  simp only [Functor.comp_map, postcomp_map]
-  -- Strip the boundary `eqToHom` transports across `Bicategory.postcomp_obj`.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  exact HEq.rfl
+        eqToHom (botSimplex_obj_adjoinBot Y).symm :=
+  (conj_eqToHom_iff_heq _ _ (botSimplex_obj_adjoinBot X)
+    (botSimplex_obj_adjoinBot Y)).2 (Functor.hcongr_hom adjoinBot_comp_botSimplex α)
 
 /-- Appending the generating right adjoint after mixed realization agrees with
 forgetting bottom preservation and then realizing, as an equality of functors. -/
@@ -174,13 +169,10 @@ theorem whiskerRight_botSimplex_map_g {X Y : BotPreserving} (α : X ⟶ Y) :
     botSimplex.map α ▷ g =
       eqToHom (Functor.congr_obj botSimplex_comp_postcomp_g X) ≫
         plusSimplex.map (forgetBot.map α) ≫
-          eqToHom (Functor.congr_obj botSimplex_comp_postcomp_g Y).symm := by
-  apply eq_of_heq
-  refine HEq.trans (heq_of_eq (Functor.congr_hom botSimplex_comp_postcomp_g α)) ?_
-  simp only [Functor.comp_map]
-  -- Strip the boundary `eqToHom` transports across `Bicategory.postcomp_obj`.
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+          eqToHom (Functor.congr_obj botSimplex_comp_postcomp_g Y).symm :=
+  (conj_eqToHom_iff_heq _ _ (Functor.congr_obj botSimplex_comp_postcomp_g X)
+    (Functor.congr_obj botSimplex_comp_postcomp_g Y)).2
+      (Functor.hcongr_hom botSimplex_comp_postcomp_g α)
 
 /-- Realizing a map between freely bottom-adjoined ordinals computes as the
 bicategorical adjunction transpose of its realized restriction. -/
@@ -230,10 +222,8 @@ theorem botSimplex_map_δ_zero_zero :
   have hunit : (ρ_ (𝟙 plus)).inv ≫ (𝟙 plus) ◁ unit ≫ (α_ (𝟙 plus) f g).inv = unit := by
     apply eq_of_heq
     simp only [id_whiskerLeft, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
-      Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, Category.assoc]
-    -- `𝟙 plus ≫ (f ≫ g)` unfolds to `f ≫ g`, stripping the `eqToHom` boundary transports.
-    repeat erw [eqToHom_comp_heq_iff]
-    erw [eqToHom_trans, comp_eqToHom_heq_iff]
+      Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, Category.assoc, eqToHom_trans]
+    exact (eqToHom_comp_heq _ _).trans ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
   rw [hunit]
   simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff,
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
@@ -293,33 +283,34 @@ theorem botSimplex_map_σ_zero (n : ℕ) :
   have hcomp : eqToHom (congrArg plusSimplex.obj (congrArg forgetBot.obj hY.symm)) ≫
       eqToHom (plusSimplex_obj_adjoinBot (ofCard n)) =
       eqToHom hpx ≫ (postcomp plus g).map (eqToHom hpy.symm) := by
-    -- Unfold `postcomp` on `eqToHom` and merge transports; both sides agree by proof irrelevance.
-    erw [eqToHom_map, eqToHom_trans, eqToHom_trans]; rfl
+    apply eq_of_heq; rw [eqToHom_map]
+    exact (eqToHom_comp_heq _ _).trans ((eqToHom_heq_id_cod _ _ _).trans
+      ((eqToHom_comp_heq (C := plus ⟶ plus)
+        (eqToHom (congrArg (postcomp plus g).obj hpy.symm)) hpx).trans
+        (eqToHom_heq_id_cod _ _ (congrArg (postcomp plus g).obj hpy.symm))).symm)
   have hsymm : (adjunction.homEquiv₂).symm
-      (eqToHom hpx ≫ (postcomp plus g).map (eqToHom hpy.symm)) =
-      eqToHom (congrArg (· ≫ f) hpx) ≫
-        (adjunction.postcomp plus).counit.app ((f ≫ g).loopPow n ≫ f) ≫
-        eqToHom hpy.symm := by
+      (eqToHom hpx ≫ (postcomp plus g).map (eqToHom hpy.symm)) ≍
+      (adjunction.postcomp plus).counit.app ((f ≫ g).loopPow n ≫ f) := by
     have hn := (adjunction.postcomp plus).homEquiv_naturality_left_symm
       (eqToHom hpx) ((postcomp plus g).map (eqToHom hpy.symm))
     have hr := (adjunction.postcomp plus).homEquiv_naturality_right_symm
       (𝟙 _) (eqToHom hpy.symm)
     rw [Category.id_comp, CategoryTheory.Adjunction.homEquiv_symm_id] at hr
     simp only [Bicategory.Adjunction.postcomp_homEquiv] at hn hr
-    -- Unfold `Bicategory.postcomp_obj` across the boundary `eqToHom` transports.
-    erw [hn, hr, eqToHom_map]; exact rfl
-  have hbm : botSimplex.map (BotPreserving.σ (0 : Fin (n + 1))) =
-      botSimplex.map α ≫ eqToHom (congrArg botSimplex.obj hY) := by
-    dsimp only [α]; rw [adjoinBotAdjunction_counit_app_mk]
-    -- Unfold `adjoinBot.obj (ofCard n)` to `BotPreserving.mk n` before cancelling `eqToHom`.
-    erw [CategoryTheory.Functor.map_comp, eqToHom_map, Category.assoc,
-      eqToHom_trans, eqToHom_refl, Category.comp_id]; exact rfl
-  rw [hbm, botSimplex_map_adjoinBot_obj, htr, eqToHom_map, hcomp]
-  erw [hsymm]
-  apply eq_of_heq
-  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
-  erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+    refine (heq_of_eq (hn.trans (congrArg ((postcomp plus f).map (eqToHom hpx) ≫ ·) hr))).trans ?_
+    rw [eqToHom_map]
+    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+  have hbm : botSimplex.map (BotPreserving.σ (0 : Fin (n + 1))) ≍ botSimplex.map α := by
+    have hα : α = eqToHom (by dsimp only [X]; rw [adjoinBot_obj, forgetBot_obj, card_of]) ≫
+        BotPreserving.σ (0 : Fin (n + 1)) ≫ eqToHom hY.symm := by
+      dsimp only [α]; rw [adjoinBotAdjunction_counit_app_mk]
+      exact eq_of_heq (eqToHom_comp_heq _ _).symm
+    rw [hα, Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  refine hbm.trans (((conj_eqToHom_iff_heq' _ _ _ _).1 (botSimplex_map_adjoinBot_obj α)).trans ?_)
+  rw [htr, eqToHom_map, hcomp]
+  exact hsymm
 
 /-- At `[1]`, the initial codegeneracy `BotPreserving.σ 0 : [1] ⟶ [0]`
 realizes to `f ◁ counit`. -/
@@ -330,15 +321,11 @@ theorem botSimplex_map_σ_zero_zero :
         erw [Quiver.Path.loopPow_one, Strict.assoc]) ≫
         (f ◁ counit) ≫
         eqToHom (by rw [botSimplex_obj_zero]; exact Strict.comp_id f) := by
-  rw [botSimplex_map_σ_zero 0, Bicategory.Adjunction.postcomp_counit_app,
-    adjunction_counit]
-  apply eq_of_heq
-  erw [Strict.associator_eqToIso, Strict.rightUnitor_eqToIso]
-  simp only [eqToIso.hom]
-  repeat erw [Category.assoc]
-  erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  repeat erw [eqToHom_comp_heq_iff]
-  repeat erw [comp_eqToHom_heq_iff]
+  apply (conj_eqToHom_iff_heq' _ _ _ _).2
+  refine ((conj_eqToHom_iff_heq' _ _ _ _).1 (botSimplex_map_σ_zero 0)).trans ?_
+  rw [Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
+  simp only [Strict.associator_eqToIso, Strict.rightUnitor_eqToIso, eqToIso.hom]
+  refine (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans ?_)
   have h0 : (f ≫ g).loopPow 0 ≫ f = f := by
     erw [Quiver.Path.loopPow_zero, Strict.id_comp]
   exact congr_arg_heq (fun p : plus ⟶ minus ↦ p ◁ counit) h0

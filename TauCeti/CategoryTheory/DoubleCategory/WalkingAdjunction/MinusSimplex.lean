@@ -104,24 +104,11 @@ theorem minusSimplex_comp_dualHom :
     symm
     exact Functor.ext_of_iso minusSimplexCopyIso
       (fun X ↦ (minusSimplex_obj X).symm) (by simp)
-  have hinv : (dualHom plus plus).leftOp = dualHomInverse minus minus := by
-    refine CategoryTheory.Functor.ext (fun p ↦ ?_) (fun p q α ↦ ?_)
-    · -- Unfold `swap minus` and `swap plus` before rewriting `dualHomInverse_obj`.
-      erw [dualHomInverse_obj]
-      exact (Quiver.Path.cast_rfl_rfl _).symm
-    · -- Unfold `swap minus` and `swap plus` before rewriting `dualHomInverse_map`.
-      erw [dualHomInverse_map]
-      simp only [Functor.leftOp_map, dualHom_map, unop_comp, eqToHom_unop,
-        Quiver.Hom.unop_op, Category.assoc]
-      apply eq_of_heq
-      simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff]
-      -- Strip the remaining `dualHomInverse_map` transports and `cast` across `swap_swap`.
-      erw [heq_comp_eqToHom_iff, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-      exact (cast_heq _ _).symm
-  rw [hcopy, hinv]
-  -- Reassociate across the `swap minus = plus` endpoint equality.
-  erw [Functor.assoc, ← homDuality_inverse, ← homDuality_functor,
-    (homDuality minus minus).counit_eq, Functor.comp_id]
+  have hdual := (homDuality minus minus).counit_eq
+  simp only [homDuality_functor, homDuality_inverse, dualHomInverse_minus_minus] at hdual
+  rw [hcopy]
+  exact (Functor.assoc plusSimplex.op (dualHom plus plus).leftOp (dualHom minus minus)).trans
+    ((congrArg (plusSimplex.op ⋙ ·) hdual).trans (Functor.comp_id plusSimplex.op))
 
 /-- The empty opposite ordinal realizes to the empty negative endopath. -/
 @[simp]
