@@ -35,6 +35,12 @@ Let `J` be complex conjugation `f ↦ conj f` on `L²(μ)`, the conjugate-linear
 * `TauCeti.l2Transpose_integralOperatorL2`: the transpose of the integral operator of
   `K ∈ L²(μ ⊗ ν)` is the integral operator of the flipped kernel `TauCeti.swapKernel K`,
   `(y, x) ↦ K (x, y)`.
+
+## References
+
+* V. Lafforgue and M. de la Salle, *Noncommutative Lp-spaces without the completely bounded
+  approximation property*, Duke Math. J. **160** (2011), 71–116, for the transpose through the
+  bilinear pairing and the flip of `S₂` kernels (§1, Remark 1.3).
 -/
 
 public section
