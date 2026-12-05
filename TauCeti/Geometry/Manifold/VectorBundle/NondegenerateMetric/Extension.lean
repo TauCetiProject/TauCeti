@@ -18,16 +18,18 @@ Let `g` be a symmetric nondegenerate metric of class `C^k`, of any signature, on
 An *extension of class `C^l`* of `(M, g)` is a smooth embedding `ι : M → M'` into a manifold with
 the same model, carrying a nondegenerate metric `g'` of class `C^l` with `ι^* g' = g`, such that
 `ι` is not surjective. The pair `(M, g)` is `C^l`-*inextendible* if it has no extension of class
-`C^l` into a connected Hausdorff manifold in the universe of `M`. These are the notions in which
-maximality of a spacetime is stated: a solution of the Einstein equations is maximal when it is
-inextendible, and the regularity `l` of the extended metric is part of the statement.
+`C^l` into a connected Hausdorff manifold in the universe of `M`. Inextendibility results such as
+the `C^0`-inextendibility of the Schwarzschild spacetime are stated in these terms, and the
+regularity `l` of the extended metric is part of the statement.
 
 On a finite-dimensional model, an extension of a manifold without boundary is a local
 diffeomorphism, so its image is open; it preserves the signature, and the connectedness of the
 target forces the same signature everywhere on it. A proper open subset of a manifold, with the
 restricted metric, extends to the whole manifold, and extensions compose with isometric smooth
-embeddings. Since a higher regularity of the extended metric is a stronger requirement on the
-extension, `C^l`-inextendibility implies `C^{l'}`-inextendibility for `l ≤ l'`.
+embeddings. An extension whose target is cut down to an open subset containing its image, but
+not contained in it, is again an extension. Since a higher regularity of the extended metric is a
+stronger requirement on the extension, `C^l`-inextendibility implies `C^{l'}`-inextendibility for
+`l ≤ l'`.
 
 The main result reduces inextendibility to second-countable targets: a connected,
 second-countable manifold without boundary is `C^l`-inextendible as soon as it has no `C^l`
@@ -43,7 +45,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsExtension g g' ι`: `ι` is an extension of `(M, g)` into `(M', g')`.
 * `IsInextendible l g`: `(M, g)` has no extension of class `C^l` into a connected Hausdorff
-  manifold of the same universe and model.
+  manifold of the same universe and model; `isInextendible_iff` unfolds it.
 * `IsInextendible.mono`: `C^l`-inextendibility implies `C^{l'}`-inextendibility for `l ≤ l'`.
 * `IsExtension.isLocalDiffeomorph`, `IsExtension.isOpen_range`: an extension of a manifold
   without boundary with finite-dimensional model is a local diffeomorphism with open image.
@@ -54,6 +56,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   with the restricted metric, extends to the ambient manifold, so it is not inextendible when the
   ambient manifold is connected and Hausdorff.
 * `IsExtension.comp`: extensions compose with isometric smooth embeddings.
+* `IsExtension.codRestrict`: an extension cut down to an open subset of the target that contains
+  its image and some point outside it.
 * `isInextendible_iff_forall_secondCountable`: for a connected second-countable manifold without
   boundary, inextendibility needs to exclude only second-countable extensions.
 
@@ -104,6 +108,15 @@ def IsInextendible (l : ℕ∞ω) (g : ContMDiffNondegenerateMetric (I := I) (M 
 
 variable {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
 
+/-- A metric is `C^l`-inextendible exactly when it has no extension of class `C^l` into a
+connected Hausdorff manifold in its universe. -/
+theorem isInextendible_iff :
+    g.IsInextendible l ↔ ∀ (N : Type u) [TopologicalSpace N] [ChartedSpace H N]
+      [IsManifold I ∞ N] [T2Space N] [ConnectedSpace N]
+      (g' : ContMDiffNondegenerateMetric (I := I) (M := N) l) (ι : M → N),
+      ¬ g.IsExtension g' ι :=
+  Iff.rfl
+
 /-- An inextendible metric has no extension into a connected Hausdorff manifold of its universe. -/
 theorem IsInextendible.not_isExtension (h : g.IsInextendible l) {N : Type u} [TopologicalSpace N]
     [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N] [ConnectedSpace N]
@@ -128,6 +141,22 @@ theorem ofLE (h : g.IsExtension g' ι) {l' : ℕ∞ω} (hl : l' ≤ l) :
   isSmoothEmbedding := h.isSmoothEmbedding
   apply_mfderiv x v w := by rw [ofLE_apply, h.apply_mfderiv]
   range_ne_univ := h.range_ne_univ
+
+/-- An extension `ι : M → M'` whose image lies in an open subset `V` of `M'` restricts to an
+extension into `V`, with the restricted metric, as long as `V` contains a point outside the
+image of `ι`. -/
+theorem codRestrict (h : g.IsExtension g' ι) (V : Opens M') (hιV : ∀ x, ι x ∈ V)
+    (hV : ∃ y ∈ V, y ∉ range ι) :
+    g.IsExtension (g'.restrictOpenTangentSpace V) fun x ↦ (⟨ι x, hιV x⟩ : V) where
+  isSmoothEmbedding := h.isSmoothEmbedding.codRestrict V hιV
+  apply_mfderiv x v w := by
+    rw [restrictOpenTangentSpace_apply, tangentSpaceOpenEquiv_apply, tangentSpaceOpenEquiv_apply,
+      ← mfderiv_subtype_val_comp_apply, ← mfderiv_subtype_val_comp_apply]
+    exact h.apply_mfderiv x v w
+  range_ne_univ hrange := by
+    obtain ⟨y, hyV, hy⟩ := hV
+    obtain ⟨x, hx⟩ := hrange.symm ▸ mem_univ (⟨y, hyV⟩ : V)
+    exact hy ⟨x, congrArg Subtype.val hx⟩
 
 section FiniteDimensional
 
@@ -193,8 +222,7 @@ end FiniteDimensional
 
 end IsExtension
 
-/-- If a metric is `C^l`-inextendible, it is `C^{l'}`-inextendible for every `l ≤ l'`: an
-extension with a metric of class `C^{l'}` is one of class `C^l`. -/
+/-- If a metric is `C^l`-inextendible, it is `C^{l'}`-inextendible for every `l ≤ l'`. -/
 theorem IsInextendible.mono (h : g.IsInextendible l) {l' : ℕ∞ω} (hl : l ≤ l') :
     g.IsInextendible l' :=
   fun _ _ _ _ _ _ g' ι hι ↦ h.not_isExtension (g'.ofLE hl) ι (hι.ofLE hl)
@@ -221,8 +249,7 @@ theorem not_isInextendible_restrictOpenTangentSpace {N : Type u} [TopologicalSpa
 /-- **Inextendibility is tested on second-countable extensions.** A connected, second-countable
 manifold without boundary with finite-dimensional model is `C^l`-inextendible exactly when it has
 no extension of class `C^l` into a connected, second-countable Hausdorff manifold of its universe.
-Indeed, an extension `ι : M → M'` restricts to an extension into the union of `ι(M)` with a
-connected chart neighbourhood of a frontier point of `ι(M)`, which is second countable. -/
+-/
 theorem isInextendible_iff_forall_secondCountable [FiniteDimensional ℝ E] [I.Boundaryless]
     [SecondCountableTopology M] [ConnectedSpace M] (l : ℕ∞ω)
     (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :
@@ -242,21 +269,10 @@ theorem isInextendible_iff_forall_secondCountable [FiniteDimensional ℝ E] [I.B
   have : LocallyConnectedSpace N := ChartedSpace.locallyConnectedSpace H N
   obtain ⟨U, ⟨hUo, hpU, hUc⟩, hUsub⟩ := (LocallyConnectedSpace.open_connected_basis p).mem_iff.mp
     ((chartAt H p).open_source.mem_nhds (mem_chart_source H p))
-  -- The enlarged open set `V = ι(M) ∪ U` and the restriction of `ι` into it.
+  -- The enlarged open set `V = ι(M) ∪ U`, into which `ι` restricts to an extension.
   let V : Opens N := ⟨range ι ∪ U, hopen.union hUo⟩
   have hιV (x : M) : ι x ∈ V := Or.inl (mem_range_self x)
-  let ι' : M → V := fun x ↦ ⟨ι x, hιV x⟩
-  have hval : Subtype.val ∘ ι' = ι := rfl
-  have hext : g.IsExtension (g'.restrictOpenTangentSpace V) ι' :=
-    { isSmoothEmbedding := hι.isSmoothEmbedding.codRestrict V hιV
-      apply_mfderiv x v w := by
-        rw [restrictOpenTangentSpace_apply, tangentSpaceOpenEquiv_apply,
-          tangentSpaceOpenEquiv_apply, ← mfderiv_subtype_val_comp_apply,
-          ← mfderiv_subtype_val_comp_apply, hval]
-        exact hι.apply_mfderiv x v w
-      range_ne_univ := fun hrange ↦ by
-        obtain ⟨x, hx⟩ := hrange.symm ▸ mem_univ (⟨p, Or.inr hpU⟩ : V)
-        exact hpι ⟨x, congrArg Subtype.val hx⟩ }
+  have hext := hι.codRestrict V hιV ⟨p, Or.inr hpU, hpι⟩
   -- `V` is connected: `ι(M)` and `U` are connected and meet, since `p ∈ closure ι(M)`.
   have : ConnectedSpace V := isConnected_iff_connectedSpace.mp <|
     (isConnected_range hι.isSmoothEmbedding.contMDiff.continuous).union
@@ -270,6 +286,6 @@ theorem isInextendible_iff_forall_secondCountable [FiniteDimensional ℝ E] [I.B
     ((chartAt H p).isOpenEmbedding_restrict.isEmbedding.comp
       (IsEmbedding.inclusion hUsub)).secondCountableTopology
   have : SecondCountableTopology V := TauCeti.secondCountableTopology_union hopen hUo
-  exact h V (g'.restrictOpenTangentSpace V) ι' hext
+  exact h V _ _ hext
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
