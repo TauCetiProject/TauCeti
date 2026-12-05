@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Surgery.Basic
 public import TauCeti.Topology.Category.TopCat.Pushout
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 
 /-!
 # Constructing surgery on a framed sphere
@@ -46,6 +47,14 @@ private theorem isClosedEmbedding_ballSphereBoundary :
       (inclusion (sphere_subset_closedBall :
         sphere (0 : E) 1 ⊆ closedBall (0 : E) 1)) :=
     .inclusion _ (isClosed_sphere.preimage continuous_subtypeVal)
+  have hmap : ballSphereBoundaryInclusion (E := E) (F := F) =
+      Prod.map (inclusion sphere_subset_closedBall) id := by
+    funext q
+    apply Prod.ext
+    · apply Subtype.ext
+      exact coe_ballSphereBoundaryInclusion_fst q
+    · exact ballSphereBoundaryInclusion_snd q
+  rw [hmap]
   exact hi.prodMap (IsClosedEmbedding.id (X := sphere (0 : F) 1))
 
 namespace SphereSurgery
@@ -85,16 +94,16 @@ def ofPushout (hφ : Function.Injective φ)
   refine
     { exteriorEmbedding := pushout.inl f g
       isClosedEmbedding_exteriorEmbedding :=
-        TopCat.isClosedEmbedding_of_isPushout sq isClosedEmbedding_ballSphereBoundary
+        TauCeti.TopCat.isClosedEmbedding_of_isPushout sq isClosedEmbedding_ballSphereBoundary
       ballSphereEmbedding := pushout.inr f g
       isClosedEmbedding_ballSphereEmbedding :=
-        TopCat.isClosedEmbedding_of_isPushout sq.flip hseam
+        TauCeti.TopCat.isClosedEmbedding_of_isPushout sq.flip hseam
       exteriorEmbedding_sphereExteriorBoundaryInclusion := sq.w_apply
-      range_union_range := TopCat.range_union_range_of_isPushout sq
+      range_union_range := TauCeti.TopCat.range_union_range_of_isPushout sq
       range_inter_range_subset := ?_ }
   rintro p ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
   obtain ⟨q, _, hqy⟩ :=
-    (TopCat.inl_eq_inr_iff_of_isPushout sq hseam.injective x y).1 (hx.trans hy.symm)
+    (TauCeti.TopCat.inl_eq_inr_iff_of_isPushout sq hseam.injective x y).1 (hx.trans hy.symm)
   exact ⟨q, (congrArg (pushout.inr f g) hqy).trans hy⟩
 
 end SphereSurgery
