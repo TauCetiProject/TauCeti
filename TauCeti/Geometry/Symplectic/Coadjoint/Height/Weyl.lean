@@ -70,6 +70,7 @@ holds for it
   `X` at which no root of a root-plane decomposition vanishes.
 * `TauCeti.Lie.weylOrbitPoint`: the point `e (w μ)` of the Weyl orbit of `μ`, read in the image
   `t` of `𝔱`.
+* `TauCeti.Lie.equivLieSubalgebraOfSubgroup`: the identification `t ≃ 𝔱` given by `e⁻¹`.
 
 ## Main results
 
@@ -430,6 +431,53 @@ theorem weylOrbitPoint_mul
     weylOrbitPoint ht μ (w₁ * w₂) =
       weylOrbitPoint ht (T.weylAdjointRepresentation (I := I) w₂ μ) w₁ :=
   Subtype.ext <| by simp only [coe_weylOrbitPoint, map_mul, mul_apply_eq_comp]
+
+/-- **The image `t` of `𝔱`, identified with `𝔱`.** When `t` is the image of the Lie algebra `𝔱`
+of `T` under `e`, the inverse `e⁻¹` restricts to a linear equivalence `t ≃ 𝔱`. -/
+def equivLieSubalgebraOfSubgroup
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
+    t ≃ₗ[ℝ] (lieSubalgebraOfSubgroup (I := I) T).toSubmodule :=
+  (((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint).toLinearEquiv.submoduleMap _).trans
+      (LinearEquiv.ofEq _ _ ht.symm)).symm
+
+omit [IsMulCommutative T] in
+/-- The inverse of the identification `t ≃ 𝔱` is `e`. -/
+@[simp]
+theorem coe_equivLieSubalgebraOfSubgroup_symm
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (D : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    ((equivLieSubalgebraOfSubgroup ht).symm D : GroupLieAlgebra I G) =
+      leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint D :=
+  (rfl)
+
+omit [IsMulCommutative T] in
+/-- The identification `t ≃ 𝔱` is `e⁻¹`. -/
+@[simp]
+theorem coe_equivLieSubalgebraOfSubgroup
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) (H : t) :
+    (equivLieSubalgebraOfSubgroup ht H : LeftInvariantDerivation I G) =
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).symm H := by
+  conv_rhs => rw [← (equivLieSubalgebraOfSubgroup ht).symm_apply_apply H,
+    coe_equivLieSubalgebraOfSubgroup_symm, LieEquiv.symm_apply_apply]
+
+/-- The Weyl orbit point of `μ` at the identity is `μ`, read in `t`. -/
+theorem weylOrbitPoint_one
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    weylOrbitPoint ht μ 1 = (equivLieSubalgebraOfSubgroup ht).symm μ :=
+  Subtype.ext <| by
+    rw [coe_weylOrbitPoint, map_one, one_apply_eq_self, coe_equivLieSubalgebraOfSubgroup_symm]
 
 /-- **The coadjoint orbit of `μ` meets `t` in the Weyl orbit of `μ`.** Let `T` be a maximal torus
 of a compact Lie group, `B` an invariant form with trivial left radical, and `t` the image of the

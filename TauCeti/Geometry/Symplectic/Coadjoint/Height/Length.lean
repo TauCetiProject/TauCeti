@@ -121,49 +121,32 @@ theorem _root_.TauCeti.IsRootPlane.exists_forall_weylOrbitPoint_eq_reflection
       ∃ w : T.normalizerQuotient, ∀ μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule,
         weylOrbitPoint ht μ w = Module.reflection hc (weylOrbitPoint ht μ 1) := by
   set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
+    BoundarylessManifold.isInteriorPoint with he
   -- Pull the form and the plane back to the left-invariant derivations along `e`, through the
-  -- identification `et : t ≃ 𝔱`.
+  -- identification `t ≃ 𝔱`.
   set B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
     B.compl₁₂ e.toLinearMap e.toLinearMap
-  have ht' : t.map e.symm.toLinearEquiv.toLinearMap =
-      (lieSubalgebraOfSubgroup (I := I) T).toSubmodule := by
-    rw [ht, ← Submodule.map_comp]
-    convert Submodule.map_id _
-    ext D
-    simp
-  let et : t ≃ₗ[ℝ] (lieSubalgebraOfSubgroup (I := I) T).toSubmodule :=
-    (e.symm.toLinearEquiv.submoduleMap t).trans (LinearEquiv.ofEq _ _ ht')
-  have het (H : t) : (et H : LeftInvariantDerivation I G) = e.symm H := by
-    simp [et]
-  have het' (D : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
-      (et.symm D : GroupLieAlgebra I G) = e D := by
-    have h := het (et.symm D)
-    rw [LinearEquiv.apply_symm_apply] at h
-    rw [h, LieEquiv.apply_symm_apply]
-  have hplane := h.map e.symm (B' := B') (by simp [B']) et het
-    (e.symm.toLinearEquiv.submoduleMap V) (LinearEquiv.submoduleMap_apply _ _)
-  have ha' : a ∘ₗ et.symm.toLinearMap ≠ 0 := fun h ↦ ha <| LinearMap.ext fun H ↦ by
-    simpa using LinearMap.congr_fun h (et H)
+  have hplane := h.map e.symm (B' := B') (by simp [B']) (equivLieSubalgebraOfSubgroup ht)
+    (coe_equivLieSubalgebraOfSubgroup ht) (e.symm.toLinearEquiv.submoduleMap V)
+    (LinearEquiv.submoduleMap_apply _ _)
+  have ha' : a ∘ₗ (equivLieSubalgebraOfSubgroup ht).symm.toLinearMap ≠ 0 := fun h ↦
+    ha <| LinearMap.ext fun H ↦ by
+      simpa using LinearMap.congr_fun h (equivLieSubalgebraOfSubgroup ht H)
   have hBp' : B'.toQuadraticMap.PosDef := fun x hx ↦ by
     simpa [B', LinearMap.BilinMap.toQuadraticMap_apply] using
       hBp (e x) ((LinearEquiv.map_ne_zero_iff e.toLinearEquiv).2 hx)
   obtain ⟨c, hc, hcB, -, n, hn, -⟩ := hT.exists_weylAdjointRepresentation_eq_reflection
     (hBs.compl₁₂ _) hBp' (hB.compl₁₂ e.toLieHom) hplane ha' (by simpa using hV)
   -- Read the coroot `c ∈ 𝔱` and its reflection in `t`.
-  refine ⟨et.symm c, hc, fun Y hY ↦ ?_, n, fun μ ↦ Subtype.ext ?_⟩
-  · have h := hcB (et Y) (by simpa using hY)
-    rw [het] at h
-    simpa [B', het'] using h
-  · have hμ : et.symm μ = weylOrbitPoint ht μ 1 :=
-      Subtype.ext (by rw [het', coe_weylOrbitPoint, map_one, one_apply_eq_self])
-    rw [coe_weylOrbitPoint, hn, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
-      Module.reflection_apply, ← hμ]
-    simp only [Submodule.coe_sub, Submodule.coe_smul, map_sub, map_smul, het', LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap]
-    -- `coe_weylOrbitPoint` states `e` with its own proof that `1` is an interior point; the two
-    -- sides differ only in that proof.
-    rfl
+  refine ⟨(equivLieSubalgebraOfSubgroup ht).symm c, hc, fun Y hY ↦ ?_, n, fun μ ↦ Subtype.ext ?_⟩
+  · simpa only [B', LinearMap.compl₁₂_apply, LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom,
+      coe_equivLieSubalgebraOfSubgroup, coe_equivLieSubalgebraOfSubgroup_symm, ← he,
+      LieEquiv.apply_symm_apply] using
+      hcB (equivLieSubalgebraOfSubgroup ht Y) (by simpa using hY)
+  · rw [coe_weylOrbitPoint, hn, LinearEquiv.coe_toLinearMap, Module.reflection_apply,
+      Module.reflection_apply, weylOrbitPoint_one]
+    simp only [Submodule.coe_sub, Submodule.coe_smul, map_sub, map_smul,
+      coe_equivLieSubalgebraOfSubgroup_symm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 variable [Finite ι] (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
   (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant (GroupLieAlgebra I G))
