@@ -25,10 +25,11 @@ variations `TauCeti.SymplecticForm.hamiltonianVariations`.
 
 * **The zeroth-order term of a variation.** Where `K_s(z)` and `δK(z)` are differentiable, the
   zeroth-order term of `(J, K_s + δK, K_t)` is that of `(J, K_s, K_t)` minus the Hamiltonian
-  vector field of `δK(z)` (`TauCeti.SymplecticForm.floerZerothOrder_add_apply`, in
-  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`). So it is continuous in `(z, y)` when
-  that of `(J, K_s, K_t)` is (`TauCeti.SymplecticForm.continuous_floerZerothOrder_add`), and its
-  target derivative is `G' - dX_{δK}` (`TauCeti.SymplecticForm.hasFDerivAt_floerZerothOrder_add`).
+  vector field of `δK(z)` (`TauCeti.SymplecticForm.floerZerothOrder_add_apply`). So it is
+  continuous in `(z, y)` when that of `(J, K_s, K_t)` is
+  (`TauCeti.SymplecticForm.continuous_floerZerothOrder_add`), and its target derivative is
+  `G' - dX_{δK}` (`TauCeti.SymplecticForm.hasFDerivAt_floerZerothOrder_add`, all three in
+  `TauCeti.Geometry.Symplectic.Floer.Linearization.Basic`).
 * **Compactly supported variations.** For a jointly `C²` family `δK` of compact support, the target
   derivatives `dX_{δK(z)}(y)` of the Hamiltonian vector fields are continuous with compact support
   in `(z, y)`, so they are bounded
@@ -80,41 +81,6 @@ open scoped ENNReal NNReal
 namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-! ### The zeroth-order term of a compactly supported variation -/
-
-section Variation
-
-variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
-  {δK : ℝ × ℝ → V → ℝ}
-
-/-- **The zeroth-order term of a variation is continuous.** If the zeroth-order term
-`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` is continuous in `(z, y)` and `K_s(z)` is
-differentiable, then so is the zeroth-order term `G - X_{δK}` of `(J, K_s + δK, K_t)`, for a jointly
-`C¹` variation `δK`. -/
-theorem continuous_floerZerothOrder_add (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
-    (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 1 (uncurry δK)) :
-    Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt)) := by
-  rw [show ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt = _ from funext fun z ↦
-    ω.floerZerothOrder_add J Kt (hKs z)
-      ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero)]
-  exact hGc.sub (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hδK)).continuous
-
-/-- **The target derivative of the zeroth-order term of a variation.** If the zeroth-order term
-`G = -X_{K_s} - J X_{K_t}` of `(J, K_s, K_t)` has the target derivative `G'(z, y)` at every `y` and
-`K_s(z)` is differentiable, then for a jointly `C²` variation `δK` the zeroth-order term of
-`(J, K_s + δK, K_t)` has the target derivative `G'(z, y) - dX_{δK(z)}(y)`. -/
-theorem hasFDerivAt_floerZerothOrder_add {G' : V → V →L[ℝ] V} {z : ℝ × ℝ}
-    (hG : ∀ y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' y) y)
-    (hKs : Differentiable ℝ (Ks z)) (hδK : ContDiff ℝ 2 (uncurry δK)) (y : V) :
-    HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z)
-      (G' y - fderiv ℝ (ω.hamiltonianVectorField (δK z)) y) y := by
-  have hX := ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hδK z
-  rw [ω.floerZerothOrder_add J Kt hKs
-    ((hδK.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero)]
-  exact (hG y).sub (hX y).hasFDerivAt
-
-end Variation
 
 /-! ### Local parametric transversality on the cylinder -/
 

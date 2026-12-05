@@ -10,8 +10,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.Stabilization.Compact
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Symplectic.Floer.Perturbation.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ParametricSection
-import TauCeti.Geometry.Symplectic.Floer.Transversality.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
