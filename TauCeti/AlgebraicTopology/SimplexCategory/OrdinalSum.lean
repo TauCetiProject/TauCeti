@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Augmented.Monoidal
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 
 /-!
 # Ordinal sums with a nonempty factor
@@ -45,6 +46,28 @@ lemma tensorHomOf_apply_natAdd {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A 
       ((g.toOrderHom i).natAdd (Y.len + 1)).cast (Nat.succ_add Y.len (B.len + 1)) := by
   ext
   simp [tensorHomOf, Fin.addCases]
+
+/-- Vertex formula for the ordinal sum of two nonempty simplex maps: vertices in the first
+factor map by `f`, and vertices in the second factor map by `g` shifted by `Y.len + 1`. -/
+lemma tensorHomOf_toOrderHom_val {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B)
+    (k : Fin ((tensorObjOf X A).len + 1)) :
+    ((tensorHomOf f g).toOrderHom k).val =
+      if hk : k.val < X.len + 1 then (f.toOrderHom ⟨k.val, hk⟩).val
+      else Y.len + 1 + (g.toOrderHom ⟨k.val - (X.len + 1), by
+        have := k.isLt; simp only [tensorObjOf, SimplexCategory.len_mk] at this; omega⟩).val := by
+  by_cases hk : k.val < X.len + 1
+  · have hk' : k = ((⟨k.val, hk⟩ : Fin (X.len + 1)).castAdd (A.len + 1)).cast
+        (Nat.succ_add X.len (A.len + 1)) := Fin.ext rfl
+    conv_lhs => rw [hk', tensorHomOf_apply_castAdd]
+    simp [hk]
+  · have hk_lt : k.val < X.len + 1 + (A.len + 1) := by
+      have := k.isLt
+      simp only [tensorObjOf, SimplexCategory.len_mk] at this
+      omega
+    have hk' : k = ((⟨k.val - (X.len + 1), by omega⟩ : Fin (A.len + 1)).natAdd
+        (X.len + 1)).cast (Nat.succ_add X.len (A.len + 1)) := Fin.ext (by simp; omega)
+    conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
+    simp [hk]
 
 end AugmentedSimplexCategory
 
@@ -290,40 +313,6 @@ namespace TauCeti.SimplexCategory
 
 open _root_.SimplexCategory
 
-private lemma hom_heq_of_len_eq {X₁ Y₁ X₂ Y₂ : SimplexCategory}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂}
-    (h : ∀ k : Fin (X₁.len + 1),
-      (f.toOrderHom k).val = (g.toOrderHom (Fin.cast (congrArg (fun T ↦ T.len + 1) hX) k)).val) :
-    HEq f g := by
-  subst hX hY
-  apply heq_of_eq
-  apply SimplexCategory.Hom.ext; apply DFunLike.ext; intro k; apply Fin.ext
-  exact h k
-
-private lemma δ_toOrderHom_val {n : ℕ} (i : Fin (n + 2)) (k : Fin (n + 1)) :
-    ((SimplexCategory.δ i).toOrderHom k).val = if k.val < i.val then k.val else k.val + 1 := by
-  have hdef : (SimplexCategory.δ i).toOrderHom k = i.succAbove k := rfl
-  rw [hdef]
-  by_cases h : k.castSucc < i
-  · rw [Fin.succAbove_of_castSucc_lt i k h]
-    simp only [Fin.lt_def, Fin.val_castSucc] at h
-    simp [h]
-  · rw [Fin.succAbove_of_le_castSucc i k (not_lt.mp h)]
-    simp only [Fin.lt_def, Fin.val_castSucc] at h
-    simp [h]
-
-private lemma σ_toOrderHom_val {n : ℕ} (i : Fin (n + 1)) (k : Fin (n + 2)) :
-    ((SimplexCategory.σ i).toOrderHom k).val = if k.val ≤ i.val then k.val else k.val - 1 := by
-  have hdef : (SimplexCategory.σ i).toOrderHom k = i.predAbove k := rfl
-  rw [hdef]
-  by_cases h : k ≤ i.castSucc
-  · rw [Fin.predAbove_of_le_castSucc i k h]
-    simp only [Fin.le_def, Fin.val_castSucc] at h
-    simp [h]
-  · rw [Fin.predAbove_of_castSucc_lt i k (not_le.mp h)]
-    simp only [Fin.le_def, Fin.val_castSucc] at h
-    simp [h]
-
 /-- Appending an identity ordinal to a coface preserves its skipped vertex index. -/
 lemma ordinalSumRight_map_δ_id {a : ℕ} (i : Fin (a + 2)) (A : AugmentedSimplexCategory) :
     ordinalSumRight.map (X := (⦋a⦌, A)) (Y := (⦋a + 1⦌, A))
@@ -337,30 +326,17 @@ lemma ordinalSumRight_map_δ_id {a : ℕ} (i : Fin (a + 2)) (A : AugmentedSimple
     apply eq_of_heq
     -- Strip boundary transports so both sides reduce to the same face map at `a + 0 = a`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    rfl
+    exact δ_heq_of_eq rfl rfl
   | of B =>
     rw [ordinalSumRight_map_of]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares `tensorHomOf` directly with `δ`.
+    -- Strip boundary transports so `hom_heq_of_toOrderHom_val` compares `tensorHomOf` with `δ`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
-    rw [δ_toOrderHom_val]
-    simp only [WithInitial.down_id, Fin.val_cast]
-    by_cases hk : k.val < a + 1
-    · have hk' : k = ((⟨k.val, hk⟩ : Fin (a + 1)).castAdd (B.len + 1)).cast
-          (Nat.succ_add a (B.len + 1)) := Fin.ext rfl
-      conv_lhs => rw [hk', tensorHomOf_apply_castAdd]
-      erw [Fin.val_cast, Fin.val_castAdd, δ_toOrderHom_val]
-    · have hk_lt : k.val < a + 1 + (B.len + 1) := by
-        have := k.isLt
-        simp only [tensorObjOf, SimplexCategory.len_mk] at this
-        omega
-      have hk' : k = ((⟨k.val - (a + 1), by omega⟩ : Fin (B.len + 1)).natAdd
-          (a + 1)).cast (Nat.succ_add a (B.len + 1)) := Fin.ext (by simp; omega)
-      conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
-      erw [Fin.val_cast, Fin.val_natAdd]
-      simp only [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
-      split_ifs <;> omega
+    refine hom_heq_of_toOrderHom_val (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
+    simp only [WithInitial.down_id, tensorHomOf_toOrderHom_val, toOrderHom_δ_val,
+      SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq, Fin.val_cast,
+      SimplexCategory.len_mk]
+    split_ifs <;> omega
 
 /-- Appending an identity ordinal to a codegeneracy preserves its collapsed vertex index. -/
 lemma ordinalSumRight_map_σ_id {a : ℕ} (i : Fin (a + 1)) (A : AugmentedSimplexCategory) :
@@ -375,30 +351,17 @@ lemma ordinalSumRight_map_σ_id {a : ℕ} (i : Fin (a + 1)) (A : AugmentedSimple
     apply eq_of_heq
     -- Strip boundary transports so both sides reduce to the same degeneracy at `a + 0 = a`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    rfl
+    exact σ_heq_of_eq rfl rfl
   | of B =>
     rw [ordinalSumRight_map_of]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares `tensorHomOf` directly with `σ`.
+    -- Strip boundary transports so `hom_heq_of_toOrderHom_val` compares `tensorHomOf` with `σ`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
-    rw [σ_toOrderHom_val]
-    simp only [WithInitial.down_id, Fin.val_cast]
-    by_cases hk : k.val < a + 2
-    · have hk' : k = ((⟨k.val, hk⟩ : Fin (a + 2)).castAdd (B.len + 1)).cast
-          (Nat.succ_add (a + 1) (B.len + 1)) := Fin.ext rfl
-      conv_lhs => rw [hk', tensorHomOf_apply_castAdd]
-      erw [Fin.val_cast, Fin.val_castAdd, σ_toOrderHom_val]
-    · have hk_lt : k.val < a + 2 + (B.len + 1) := by
-        have := k.isLt
-        simp only [tensorObjOf, SimplexCategory.len_mk] at this
-        omega
-      have hk' : k = ((⟨k.val - (a + 2), by omega⟩ : Fin (B.len + 1)).natAdd
-          (a + 2)).cast (Nat.succ_add (a + 1) (B.len + 1)) := Fin.ext (by simp; omega)
-      conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
-      erw [Fin.val_cast, Fin.val_natAdd]
-      simp only [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
-      split_ifs <;> omega
+    refine hom_heq_of_toOrderHom_val (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
+    simp only [WithInitial.down_id, tensorHomOf_toOrderHom_val, toOrderHom_σ_val,
+      SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq, Fin.val_cast,
+      SimplexCategory.len_mk]
+    split_ifs <;> omega
 
 /-- Prepending an identity ordinal to a coface shifts its skipped vertex index by the
 left ordinal's cardinality. -/
@@ -412,45 +375,20 @@ lemma ordinalSumLeft_map_id_δ (A : AugmentedSimplexCategory) {a : ℕ} (i : Fin
   | star =>
     rw [ordinalSumLeft_map_star]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares both sides at `0 + a = a`.
+    -- Strip boundary transports so `δ_heq_of_eq` compares both sides at `0 + a = a`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp) (by ext; simp) fun k ↦ ?_
-    rw [δ_toOrderHom_val, δ_toOrderHom_val]
-    have hcast : (Fin.cast (congrArg (fun T : _root_.SimplexCategory ↦ T.len + 1)
-        (by ext; simp : ⦋a⦌ = ⦋AugmentedSimplexCategory.card .star + a⦌)) k).val = k.val := rfl
-    rw [hcast]
-    simp [AugmentedSimplexCategory.card_star]
+    exact δ_heq_of_eq (by simp) (by simp)
   | of B =>
     rw [ordinalSumLeft_map_of]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares `tensorHomOf` directly with `δ`.
+    -- Strip boundary transports so `hom_heq_of_toOrderHom_val` compares `tensorHomOf` with `δ`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
-    rw [δ_toOrderHom_val]
-    have hkcast : (Fin.cast (congrArg (fun T : _root_.SimplexCategory ↦ T.len + 1)
-        (by ext; simp; omega :
-          tensorObjOf B ⦋a⦌ = ⦋AugmentedSimplexCategory.card (WithInitial.of B) + a⦌)) k).val =
-        k.val := rfl
-    rw [hkcast]
-    simp only [WithInitial.down_id, AugmentedSimplexCategory.card_of]
-    by_cases hk : k.val < B.len + 1
-    · have hk' : k = ((⟨k.val, hk⟩ : Fin (B.len + 1)).castAdd (a + 1)).cast
-          (Nat.succ_add B.len (a + 1)) := Fin.ext rfl
-      conv_lhs => rw [hk', tensorHomOf_apply_castAdd]
-      erw [Fin.val_cast, Fin.val_castAdd]
-      simp only [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
-      split_ifs <;> omega
-    · have hk_lt : k.val < B.len + 1 + (a + 1) := by
-        have := k.isLt
-        simp only [tensorObjOf, SimplexCategory.len_mk] at this
-        omega
-      have hk' : k = ((⟨k.val - (B.len + 1), by omega⟩ : Fin (a + 1)).natAdd
-          (B.len + 1)).cast (Nat.succ_add B.len (a + 1)) := Fin.ext (by simp; omega)
-      conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
-      erw [Fin.val_cast, Fin.val_natAdd, δ_toOrderHom_val]
-      have hcmp_iff : k.val - (B.len + 1) < i.val ↔ k.val < B.len + 1 + i.val := by omega
-      by_cases hcmp : k.val < B.len + 1 + i.val <;>
-        simp [hcmp, hcmp_iff] <;> omega
+    refine hom_heq_of_toOrderHom_val (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
+    rw [toOrderHom_δ_val, Fin.val_cast]
+    simp only [WithInitial.down_id, tensorHomOf_toOrderHom_val, toOrderHom_δ_val,
+      SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq,
+      AugmentedSimplexCategory.card_of, SimplexCategory.len_mk, Fin.val_mk]
+    by_cases hcmp : k.val < B.len + 1 + i.val <;> simp [hcmp] <;> split_ifs <;> omega
 
 /-- Prepending an identity ordinal to a codegeneracy shifts its collapsed vertex index by the
 left ordinal's cardinality. -/
@@ -464,46 +402,19 @@ lemma ordinalSumLeft_map_id_σ (A : AugmentedSimplexCategory) {a : ℕ} (i : Fin
   | star =>
     rw [ordinalSumLeft_map_star]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares both sides at `0 + a = a`.
+    -- Strip boundary transports so `σ_heq_of_eq` compares both sides at `0 + a = a`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp) (by ext; simp) fun k ↦ ?_
-    rw [σ_toOrderHom_val, σ_toOrderHom_val]
-    have hcast : (Fin.cast (congrArg (fun T : _root_.SimplexCategory ↦ T.len + 1)
-        (by ext; simp : ⦋a + 1⦌ = ⦋AugmentedSimplexCategory.card .star + a + 1⦌)) k).val =
-        k.val := rfl
-    rw [hcast]
-    simp [AugmentedSimplexCategory.card_star]
+    exact σ_heq_of_eq (by simp) (by simp)
   | of B =>
     rw [ordinalSumLeft_map_of]
     apply eq_of_heq
-    -- Strip boundary transports so `hom_heq_of_len_eq` compares `tensorHomOf` directly with `σ`.
+    -- Strip boundary transports so `hom_heq_of_toOrderHom_val` compares `tensorHomOf` with `σ`.
     erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-    refine hom_heq_of_len_eq (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
-    rw [σ_toOrderHom_val]
-    have hkcast : (Fin.cast (congrArg (fun T : _root_.SimplexCategory ↦ T.len + 1)
-        (by ext; simp; omega :
-          tensorObjOf B ⦋a + 1⦌ =
-            ⦋AugmentedSimplexCategory.card (WithInitial.of B) + a + 1⦌)) k).val =
-        k.val := rfl
-    rw [hkcast]
-    simp only [WithInitial.down_id, AugmentedSimplexCategory.card_of]
-    by_cases hk : k.val < B.len + 1
-    · have hk' : k = ((⟨k.val, hk⟩ : Fin (B.len + 1)).castAdd (a + 2)).cast
-          (Nat.succ_add B.len (a + 2)) := Fin.ext rfl
-      conv_lhs => rw [hk', tensorHomOf_apply_castAdd]
-      erw [Fin.val_cast, Fin.val_castAdd]
-      simp only [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
-      split_ifs <;> omega
-    · have hk_lt : k.val < B.len + 1 + (a + 2) := by
-        have := k.isLt
-        simp only [tensorObjOf, SimplexCategory.len_mk] at this
-        omega
-      have hk' : k = ((⟨k.val - (B.len + 1), by omega⟩ : Fin (a + 2)).natAdd
-          (B.len + 1)).cast (Nat.succ_add B.len (a + 2)) := Fin.ext (by simp; omega)
-      conv_lhs => rw [hk', tensorHomOf_apply_natAdd]
-      erw [Fin.val_cast, Fin.val_natAdd, σ_toOrderHom_val]
-      have hcmp_iff : k.val - (B.len + 1) ≤ i.val ↔ k.val ≤ B.len + 1 + i.val := by omega
-      by_cases hcmp : k.val ≤ B.len + 1 + i.val <;>
-        simp [hcmp, hcmp_iff] <;> omega
+    refine hom_heq_of_toOrderHom_val (by ext; simp; omega) (by ext; simp; omega) fun k ↦ ?_
+    rw [toOrderHom_σ_val, Fin.val_cast]
+    simp only [WithInitial.down_id, tensorHomOf_toOrderHom_val, toOrderHom_σ_val,
+      SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq,
+      AugmentedSimplexCategory.card_of, SimplexCategory.len_mk, Fin.val_mk]
+    by_cases hcmp : k.val ≤ B.len + 1 + i.val <;> simp [hcmp] <;> split_ifs <;> omega
 
 end TauCeti.SimplexCategory

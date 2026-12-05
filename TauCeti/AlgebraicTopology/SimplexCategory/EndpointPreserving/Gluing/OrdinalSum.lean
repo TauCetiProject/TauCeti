@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Adjunction.OrdinalSum
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Endpoint gluing with an adjoined bottom vertex as ordinal sum
@@ -18,8 +19,8 @@ vertices above the newly adjoined bottom and endpoint-preserving maps preserve t
 gluing vertex, this holds as an equality of functors for every augmented ordinal,
 including the empty ordinal.
 
-This identifies the ordinal-sum action of a mixed path in the walking adjunction
-with endpoint gluing on the negative hom-category's interval model.
+This is used to identify left whiskering of negative cells by a mixed path with endpoint gluing
+(see `TauCeti.WalkingAdjunction.precomp_comp_botOrdinal_minus`).
 
 ## References
 
@@ -64,26 +65,6 @@ theorem intervalBot_map_mk_zero_hom {X Y : EndpointPreserving} (f : X ⟶ Y) :
   erw [intervalBot_map_hom, ← eqToHom_comp_iff]
   exact h
 
-private lemma botComp_hom {X Y Z : BotPreserving} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).hom = f.hom ≫ g.hom := rfl
-
-private lemma eqToHom_hom {X Y : BotPreserving} (h : X = Y) :
-    (eqToHom h).hom = eqToHom (congrArg WideSubcategory.obj h) :=
-  eqToHom_map (wideSubcategoryInclusion preservesBot) h
-
-private lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len + 1)) :
-    ((eqToHom h).toOrderHom i).val = i.val := by
-  subst h
-  rfl
-
-private lemma comp_eqToHom_comp_val {x a b c d : SimplexCategory}
-    (h1 : a = b) (h2 : c = d) (u : x ⟶ a) (ψ : b ⟶ c) (i : Fin (x.len + 1)) :
-    ((u ≫ eqToHom h1 ≫ ψ ≫ eqToHom h2).toOrderHom i).val =
-      (ψ.toOrderHom ((eqToHom h1).toOrderHom (u.toOrderHom i))).val := by
-  subst h1
-  subst h2
-  rfl
-
 private theorem gluingInl_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
     (f : X ⟶ Y) (A : AugmentedSimplexCategory) :
     gluingInl X.obj (adjoinBot.obj A).obj ≫
@@ -93,7 +74,9 @@ private theorem gluingInl_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
               (f, 𝟙 (BotPreserving.mk 0)) ×ₘ 𝟙 A) ≫
           eqToHom (intervalBot_obj_adjoinBot Y A).symm).hom =
       f.hom ≫ gluingInl Y.obj (adjoinBot.obj A).obj := by
-  rw [botComp_hom, botComp_hom, eqToHom_hom, eqToHom_hom, BotPreserving.ordinalSum_map_hom]
+  rw [WideSubcategory.comp_def, WideSubcategory.comp_def,
+    WideSubcategory.eqToHom_hom, WideSubcategory.eqToHom_hom,
+    BotPreserving.ordinalSum_map_hom]
   cases A with
   | star =>
     rw [ordinalSumRight_map_star, intervalBot_map_mk_zero_hom]
@@ -102,12 +85,20 @@ private theorem gluingInl_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
     apply eq_of_heq
     -- Reassociate and strip `eqToHom` transports around `f.hom`.
     repeat erw [Category.assoc]
-    repeat erw [eqToHom_comp_heq_iff]
+    refine (eqToHom_comp_heq_iff _ _ _).mpr ?_
+    refine (eqToHom_comp_heq_iff _ _ _).mpr ?_
+    refine (eqToHom_comp_heq_iff _ _ _).mpr ?_
+    refine (heq_comp_eqToHom_iff _ _ ?_).mpr ?_
+    · simp [intervalBot_obj]
+    · erw [← Category.assoc, comp_eqToHom_heq_iff]
+      exact (comp_eqToHom_heq_iff _ _ _).mpr HEq.rfl
   | of B =>
     rw [ordinalSumRight_map_of]
     apply SimplexCategory.Hom.ext; apply DFunLike.ext; intro i; apply Fin.ext
-    -- Rewrite across the composition chain where `.1.hom` sits inside `BotPreserving`.
-    erw [comp_eqToHom_comp_val]
+    -- Expand composition to `toOrderHom` and strip the outer `eqToHom` transport on `.val`.
+    repeat erw [SimplexCategory.comp_toOrderHom]
+    simp only [OrderHom.comp_coe, Function.comp_apply]
+    erw [SimplexCategory.eqToHom_toOrderHom_val]
     have hi : (eqToHom (congrArg WideSubcategory.obj
           (intervalBot_obj_adjoinBot X (.of B)))).toOrderHom
         ((gluingInl X.obj (adjoinBot.obj (.of B)).obj).toOrderHom i) =
@@ -116,16 +107,16 @@ private theorem gluingInl_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
           (Nat.succ_add (intervalBot.obj (X, BotPreserving.mk 0)).obj.len (B.len + 1)) := by
       apply Fin.ext
       -- Unfold `WideSubcategory.obj` and `adjoinBot.obj` wrappers when computing vertex indices.
-      erw [eqToHom_toOrderHom_val, gluingInl_apply]
-      rfl
+      erw [SimplexCategory.eqToHom_toOrderHom_val, gluingInl_apply]
+      simp
     -- Transport `hi` and `tensorHomOf_apply_castAdd` across `BotPreserving` wrappers.
     erw [hi, tensorHomOf_apply_castAdd]
     -- Unfold `intervalBot.map` and `EndpointPreserving` wrappers to reach vertex arithmetic.
     erw [intervalBot_map_mk_zero_hom, SimplexCategory.comp_toOrderHom,
-      SimplexCategory.comp_toOrderHom, SimplexCategory.comp_toOrderHom, gluingInl_apply]
+      SimplexCategory.comp_toOrderHom, gluingInl_apply]
     simp only [OrderHom.comp_coe, Function.comp_apply, Fin.val_cast, Fin.val_castAdd]
     -- Strip the outer `eqToHom` transport.
-    erw [eqToHom_toOrderHom_val]
+    erw [SimplexCategory.eqToHom_toOrderHom_val]
 
 private lemma endpointPreserving_hom_last_val {X Y : EndpointPreserving} (f : X ⟶ Y)
     (a : Fin (X.obj.len + 1)) (ha : a.val = X.obj.len) :
@@ -151,9 +142,10 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot_of {X Y : EndpointPreserving
       gluingInr Y.obj (adjoinBot.obj (.of B)).obj := by
   rw [ordinalSumRight_map_of]
   apply SimplexCategory.Hom.ext; apply DFunLike.ext; intro j; apply Fin.ext
-  -- Rewrite across the composition chain where `.1.hom` sits inside `BotPreserving`.
-  erw [comp_eqToHom_comp_val]
-  simp only [WithInitial.down_id]
+  -- Expand composition to `toOrderHom` and strip the outer `eqToHom` transport on `.val`.
+  repeat erw [SimplexCategory.comp_toOrderHom]
+  simp only [OrderHom.comp_coe, Function.comp_apply, WithInitial.down_id]
+  erw [SimplexCategory.eqToHom_toOrderHom_val]
   induction j using Fin.cases with
   | zero =>
     have hj : (eqToHom (congrArg WideSubcategory.obj
@@ -164,7 +156,7 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot_of {X Y : EndpointPreserving
           (B.len + 1)) := by
       apply Fin.ext
       -- Unfold `WideSubcategory.obj` and `adjoinBot.obj` wrappers when computing vertex `0`.
-      erw [eqToHom_toOrderHom_val, gluingInr_apply]
+      erw [SimplexCategory.eqToHom_toOrderHom_val, gluingInr_apply]
       simp [intervalBot_obj]
     -- Transport `hj` and `tensorHomOf_apply_castAdd` across `BotPreserving` wrappers.
     erw [hj, tensorHomOf_apply_castAdd]
@@ -174,10 +166,10 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot_of {X Y : EndpointPreserving
     simp only [OrderHom.comp_coe, Function.comp_apply, Fin.val_cast, Fin.val_castAdd,
       Fin.val_zero, Nat.add_zero]
     -- Strip the outer `eqToHom` transport across `BotPreserving` wrappers.
-    erw [eqToHom_toOrderHom_val]
+    erw [SimplexCategory.eqToHom_toOrderHom_val]
     refine (endpointPreserving_hom_last_val f _ ?_).trans rfl
     -- Evaluate the inner `eqToHom` transport on `Fin.last`.
-    erw [eqToHom_toOrderHom_val]
+    erw [SimplexCategory.eqToHom_toOrderHom_val]
     simp [intervalBot_obj]
   | succ k =>
     have hj : (eqToHom (congrArg WideSubcategory.obj
@@ -188,7 +180,7 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot_of {X Y : EndpointPreserving
           (Nat.succ_add (intervalBot.obj (X, BotPreserving.mk 0)).obj.len (B.len + 1)) := by
       apply Fin.ext
       -- Unfold `WideSubcategory.obj` and `adjoinBot.obj` wrappers when computing `k.succ`.
-      erw [eqToHom_toOrderHom_val, gluingInr_apply]
+      erw [SimplexCategory.eqToHom_toOrderHom_val, gluingInr_apply]
       simp [intervalBot_obj]
       omega
     -- Transport `hj`, `tensorHomOf_apply_natAdd`, and `gluingInr_apply` across wrappers.
@@ -206,7 +198,9 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
               (f, 𝟙 (BotPreserving.mk 0)) ×ₘ 𝟙 A) ≫
           eqToHom (intervalBot_obj_adjoinBot Y A).symm).hom =
       gluingInr Y.obj (adjoinBot.obj A).obj := by
-  rw [botComp_hom, botComp_hom, eqToHom_hom, eqToHom_hom, BotPreserving.ordinalSum_map_hom]
+  rw [WideSubcategory.comp_def, WideSubcategory.comp_def,
+    WideSubcategory.eqToHom_hom, WideSubcategory.eqToHom_hom,
+    BotPreserving.ordinalSum_map_hom]
   cases A with
   | star =>
     rw [ordinalSumRight_map_star, intervalBot_map_mk_zero_hom]
@@ -216,15 +210,15 @@ private theorem gluingInr_comp_ordinalSum_adjoinBot {X Y : EndpointPreserving}
     repeat erw [SimplexCategory.comp_toOrderHom]
     simp only [OrderHom.comp_coe]
     -- Strip outer `eqToHom` transports on `.val`.
-    erw [eqToHom_toOrderHom_val, eqToHom_toOrderHom_val]
+    erw [SimplexCategory.eqToHom_toOrderHom_val, SimplexCategory.eqToHom_toOrderHom_val]
     refine (endpointPreserving_hom_last_val f _ ?_).trans ?_
     · -- Evaluate the nested `eqToHom` transports on `gluingInr _ 0`.
-      erw [eqToHom_toOrderHom_val, eqToHom_toOrderHom_val,
+      erw [SimplexCategory.eqToHom_toOrderHom_val, SimplexCategory.eqToHom_toOrderHom_val,
         gluingInr_apply, Fin.val_mk, Fin.val_zero]
-      rfl
+      simp
     · -- Unfold `adjoinBot.obj .star` and evaluate `0 : Fin 1`.
       erw [gluingInr_apply, Fin.val_mk, Fin.val_zero]
-      rfl
+      simp
   | of B => exact gluingInr_comp_ordinalSum_adjoinBot_of f B
 
 /-- Gluing an interval with the identity on an adjoined-bottom ordinal equals gluing the
@@ -255,7 +249,6 @@ theorem intervalBot_adjoinBot_eq_ordinalSum (A : AugmentedSimplexCategory) :
             intervalBot).prod' ((Functor.const EndpointPreserving).obj A) ⋙
         BotPreserving.ordinalSum := by
   refine CategoryTheory.Functor.ext (fun X ↦ intervalBot_obj_adjoinBot X A) fun X Y f ↦ ?_
-  -- Expose the functor-composition and product-functor wrappers for `intervalBot_map_id_adjoinBot`.
-  exact intervalBot_map_id_adjoinBot f A
+  simpa [Functor.comp_map] using intervalBot_map_id_adjoinBot f A
 
 end TauCeti.SimplexCategory.EndpointGluing
