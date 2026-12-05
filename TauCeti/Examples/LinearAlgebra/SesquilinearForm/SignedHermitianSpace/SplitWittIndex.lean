@@ -30,8 +30,8 @@ variable {F : Type*} [Field F]
 abbrev swapHom : F × F →+* F × F := (RingEquiv.prodComm : F × F ≃+* F × F)
 
 /-- The involution `swapHom` swaps the two coordinates. -/
-theorem swapHom_apply (x : F × F) : swapHom x = x.swap :=
-  congrFun RingEquiv.coe_prodComm x
+theorem swapHom_apply (x : F × F) : swapHom x = x.swap := by
+  rw [RingEquiv.coe_toRingHom, RingEquiv.coe_prodComm]
 
 /-- The involution `(a, b) ↦ (b, a)` is its own inverse. -/
 local instance instRingHomInvPairSwapHom : RingHomInvPair (swapHom (F := F)) swapHom :=
@@ -56,7 +56,8 @@ variable {V : Type*} [AddCommGroup V] [Module (F × F) V] [Module.Free (F × F) 
 theorem equivalent_hyperbolicProdLine (H : SignedHermitianSpace (F × F) V swapHom 1)
     (hV : finrank (F × F) V = 3) : Equivalent H (hyperbolicProdLine F) := by
   have h := H.equivalent_hyperbolic_prod_split swapHom_apply (line F) (by simp [hV])
-  rw [hV, show (3 : ℕ) / 2 = 1 from rfl] at h
+  rw [hV] at h
+  simp only [Nat.reduceDiv] at h
   exact h
 
 end TauCeti.Examples.SplitWittIndex
