@@ -94,8 +94,7 @@ theorem verticalTorusChernNumber_refl {J : SmoothAlmostComplexStructure I M} (hJ
       mfderiv (𝓘(ℝ).prod I) I (liftOfInvariant (Diffeomorph.refl I M ∞) id fun _ ↦ rfl)
         (mk _ t x) (mfderiv I (𝓘(ℝ).prod I) (mk (Diffeomorph.refl I M ∞) t) x v) = v := by
     rw [mfderiv_liftOfInvariant_mfderiv_mk _ le_rfl (fun _ ↦ rfl) (by simp) contMDiffAt_id,
-      mfderiv_id]
-    rfl
+      mfderiv_id, ContinuousLinearMap.id_apply]
   -- The projection identifies `(V, σ_v)` with the pullback of `(TM, σ)`: every vertical vector at
   -- `[t, x]` is the image of a tangent vector at `x` under the fibre inclusion at time `t`.
   rw [verticalTorusChernNumber_def]

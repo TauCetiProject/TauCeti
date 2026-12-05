@@ -339,6 +339,18 @@ theorem restrictTorusChernNumber_eq_of_homotopy (H : C(unitInterval × (Fin 2 �
   haveI := hD.vectorBundle
   torusClutchingNumber_eq_of_homotopy H hR hT
 
+/-- The chosen complex structure on `D` compatible with `σ|D` is tamed by `σ` on every fibre. -/
+private theorem tames_choose_restrict (x : M) (v : D x) (hv : v ≠ 0) :
+    letI := hD.fiberBundle
+    haveI := hD.vectorBundle
+    0 < σ.eval₂ x (v : TangentSpace I x)
+      ((σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose x v :
+        TangentSpace I x) := by
+  let := hD.fiberBundle
+  have := hD.vectorBundle
+  simpa using
+    ((σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose_spec.1 x).tames v hv
+
 /-! ### Comparison along a map identifying a tangent bundle with the distribution -/
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -365,11 +377,8 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
       σ.restrictTorusChernNumber hD h G ((⟨f, hf.continuous⟩ : C(N, M)).comp u) := by
   let := hD.fiberBundle
   have := hD.vectorBundle
-  obtain ⟨hJ₀, -⟩ := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose_spec
+  have hJ := σ.tames_choose_restrict hD h
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
-  have hJ : ∀ x (v : D x), v ≠ 0 →
-      0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x) := fun x v hv ↦ by
-    simpa using (hJ₀ x).tames v hv
   -- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential is an isomorphism
   -- of complex vector bundles from `(TN, K)` to the pullback of `(D, J)`.
   exact (torusClutchingNumber_map_of_continuousLinearEquiv ⟨f, hf.continuous⟩
@@ -401,11 +410,8 @@ theorem torusClutchingNumber_comp_eq_restrictTorusChernNumber {g : M → N}
       σ.restrictTorusChernNumber hD h G u := by
   let := hD.fiberBundle
   have := hD.vectorBundle
-  obtain ⟨hJ₀, -⟩ := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose_spec
+  have hJ := σ.tames_choose_restrict hD h
   set J := (σ.exists_compatible_restrictSymplecticForm_contMDiff hD h).choose
-  have hJ : ∀ x (v : D x), v ≠ 0 →
-      0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x) := fun x v hv ↦ by
-    simpa using (hJ₀ x).tames v hv
   -- The complex-linear part `v ↦ (dg v - K (dg (J v))) / 2` of the differential on `D` is an
   -- isomorphism of complex vector bundles from `(D, J)` to the pullback of `(TN, K)`.
   exact torusClutchingNumber_map_of_continuousLinearEquiv ⟨g, hg.continuous⟩

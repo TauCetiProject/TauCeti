@@ -254,8 +254,8 @@ theorem continuous_complexLinearPart_totalSpace (K' : ContinuousComplexStructure
       TotalSpace.mk' F' (f q.proj) ((-2⁻¹ : ℝ) • K' (f q.proj) (a q.proj (J q.proj q.snd))) :=
     continuous_const.smul_totalSpace (hKc.comp (ha.comp hJc))
   refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
-  rw [TauCeti.complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
-  rfl
+  rw [TauCeti.complexLinearPart_apply, smul_sub, sub_eq_add_neg, ← neg_smul,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe]
 
 end Hom
 
