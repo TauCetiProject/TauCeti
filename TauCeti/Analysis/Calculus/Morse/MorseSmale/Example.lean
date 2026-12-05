@@ -144,8 +144,7 @@ theorem morseIndex_cosAddHalfSq_of_cos_eq_one {z : EuclideanSpace ℝ (Fin 2)}
     (hc : Real.cos (z 0) = 1) : morseIndex cosAddHalfSq z = 1 := by
   rw [cosAddHalfSq_eq_sumAddProd]
   exact morseIndex_sumAddProd_eq_one Real.contDiff_cos.contDiffAt contDiff_half_sq.contDiffAt
-      contDiff_const.contDiffAt
-    contDiff_const.contDiffAt (by simp) (by simp [deriv_deriv_sq_div_two, hc])
+      contDiff_const.contDiffAt contDiff_const.contDiffAt (by simp [deriv_deriv_sq_div_two, hc])
 
 /-- The negative-gradient flow of `cos x + y² / 2`. -/
 local notation "Φ" => negativeGradientFlow cosAddHalfSq lipschitzWith_gradient_cosAddHalfSq

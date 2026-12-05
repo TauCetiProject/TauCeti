@@ -411,20 +411,18 @@ theorem morseIndex_saddlePairPotential_zero_zero :
     morseIndex saddlePairPotential !₂[0, 0] = 1 := by
   rw [saddlePairPotential_eq]
   refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
-      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_ ?_
-  · norm_num [deriv_potC, deriv_potD]
-  · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
-      potD]
+      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_
+  simp only [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD]
+  norm_num [deriv_potC, deriv_potD, potC, potD]
 
 /-- The critical point `(1, 0)` is a saddle. -/
 theorem morseIndex_saddlePairPotential_one_zero :
     morseIndex saddlePairPotential !₂[1, 0] = 1 := by
   rw [saddlePairPotential_eq]
   refine morseIndex_sumAddProd_eq_one contDiff_potA.contDiffAt (by fun_prop)
-      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_ ?_
-  · norm_num [deriv_potC, deriv_potD]
-  · norm_num [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD, potC,
-      potD]
+      contDiff_potC.contDiffAt contDiff_potD.contDiffAt ?_
+  simp only [deriv_deriv_potA, deriv_deriv_sq_div_two, deriv_deriv_potC, deriv_deriv_potD]
+  norm_num [deriv_potC, deriv_potD, potC, potD]
 
 /-- **The sublevel sets are compact.** The function is at least `(x² + y²) / 4 - 5 / 4 - log 4`. -/
 theorem isCompact_sublevel_saddlePairPotential (c : ℝ) :
