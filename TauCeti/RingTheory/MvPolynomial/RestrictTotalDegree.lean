@@ -42,6 +42,8 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   degree at most `m`.
 * `MvPolynomial.restrictTotalDegree_eq_span`: the monomials of degree at most `m` span the
   polynomials of total degree at most `m`.
+* `MvPolynomial.map_aeval_restrictTotalDegree_eq_span`: the values at a point of the polynomials of
+  total degree at most `m` are spanned by the values of these monomials.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
   at most `m`, whose coordinates are the coefficients.
 * `MvPolynomial.map_restrictTotalDegree_uniqueAlgEquiv`,
@@ -121,6 +123,18 @@ theorem restrictTotalDegree_eq_span (m : ℕ) :
     restrictTotalDegree σ R m =
       Submodule.span R ((monomial · 1) '' {s : σ →₀ ℕ | s.degree ≤ m}) := by
   rw [restrictTotalDegree_eq_restrictSupport, restrictSupport_eq_span]
+
+/-- The values at `x` of the polynomials of total degree at most `m` are spanned by the values
+`∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m`. -/
+theorem map_aeval_restrictTotalDegree_eq_span {A : Type*} [CommSemiring A] [Algebra R A]
+    (x : σ → A) (m : ℕ) :
+    (restrictTotalDegree σ R m).map (aeval x).toLinearMap =
+      Submodule.span R (Set.range fun s : {s : σ →₀ ℕ // s.degree ≤ m} ↦
+        (s : σ →₀ ℕ).prod fun j e ↦ x j ^ e) := by
+  rw [restrictTotalDegree_eq_span, Submodule.map_span, ← Set.image_comp]
+  congr 1
+  ext y
+  simp [aeval_monomial]
 
 variable (σ R) in
 /-- The monomial basis of the polynomials of total degree at most `m`, indexed by exponents of
