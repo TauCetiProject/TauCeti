@@ -58,25 +58,15 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpaceable E]
 
-/-- `x ^ q = (x ^ 2) ^ (q / 2)` for `0 ≤ x`, the form in which the parallelogram identity enters
-both pointwise Clarkson inequalities. -/
-private theorem rpow_eq_sq_rpow_div_two {x : ℝ} (hx : 0 ≤ x) (q : ℝ) :
-    x ^ q = (x ^ 2) ^ (q / 2) := by
-  rw [Real.rpow_div_two_eq_sqrt _ (sq_nonneg x), Real.sqrt_sq hx]
-
-/-- The parallelogram identity with squared norms. -/
-private theorem norm_add_sq_add_norm_sub_sq (a b : E) :
-    ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
-  simpa only [sq] using InnerProductSpaceable.parallelogram_identity a b
-
 /-- **The pointwise Clarkson inequality.** For `2 ≤ q` and vectors `a`, `b` of a normed group
 satisfying the parallelogram identity,
 `‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q)`. -/
 theorem norm_add_rpow_add_norm_sub_rpow_le {q : ℝ} (hq : 2 ≤ q) (a b : E) :
     ‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 ^ (q - 1) * (‖a‖ ^ q + ‖b‖ ^ q) := by
   have hr : 1 ≤ q / 2 := by linarith
-  have hsq (x : E) := rpow_eq_sq_rpow_div_two (norm_nonneg x) q
-  have hpar := norm_add_sq_add_norm_sub_sq a b
+  have hsq (x : E) := (Real.sq_rpow_div_two (norm_nonneg x) q).symm
+  have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+    simpa only [← sq] using InnerProductSpaceable.parallelogram_identity a b
   calc ‖a + b‖ ^ q + ‖a - b‖ ^ q
       = (‖a + b‖ ^ 2) ^ (q / 2) + (‖a - b‖ ^ 2) ^ (q / 2) := by rw [hsq, hsq]
     _ ≤ (‖a + b‖ ^ 2 + ‖a - b‖ ^ 2) ^ (q / 2) :=
@@ -97,8 +87,9 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_two_mul {q : ℝ} (hq₀ : 0 ≤ q) (
     (a b : E) : ‖a + b‖ ^ q + ‖a - b‖ ^ q ≤ 2 * (‖a‖ ^ q + ‖b‖ ^ q) := by
   have hs₀ : 0 ≤ q / 2 := by linarith
   have hs₁ : q / 2 ≤ 1 := by linarith
-  have hsq (x : E) := rpow_eq_sq_rpow_div_two (norm_nonneg x) q
-  have hpar := norm_add_sq_add_norm_sub_sq a b
+  have hsq (x : E) := (Real.sq_rpow_div_two (norm_nonneg x) q).symm
+  have hpar : ‖a + b‖ ^ 2 + ‖a - b‖ ^ 2 = 2 * (‖a‖ ^ 2 + ‖b‖ ^ 2) := by
+    simpa only [← sq] using InnerProductSpaceable.parallelogram_identity a b
   -- Concavity of `t ↦ t ^ (q / 2)` at the midpoint of `‖a + b‖ ^ 2` and `‖a - b‖ ^ 2`.
   have hmid : 1 / 2 * (‖a + b‖ ^ 2) ^ (q / 2) + 1 / 2 * (‖a - b‖ ^ 2) ^ (q / 2) ≤
       (‖a‖ ^ 2 + ‖b‖ ^ 2) ^ (q / 2) := by

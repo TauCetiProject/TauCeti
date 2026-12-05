@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Convex.Uniform.Rpow
 import TauCeti.Analysis.InnerProductSpace.Clarkson
+import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.Holder
@@ -192,27 +194,19 @@ private theorem le_two_mul_rpow_of_le_add_mul {r q S a₁ a₂ b₁ b₂ : ℝ} 
   -- Hölder's inequality in `ℝ²` gives `S ≤ N (2 S ^ (r - 1)) ^ (1 / r)`.
   have h₃ := Real.inner_le_Lp_mul_Lq_of_nonneg Finset.univ hrq.symm
     (f := ![a₁, a₂]) (g := ![b₁, b₂])
-    (by intro i _; fin_cases i <;> simpa) (by intro i _; fin_cases i <;> simpa)
+    (by simp [Fin.forall_fin_two, ha₁, ha₂]) (by simp [Fin.forall_fin_two, hb₁, hb₂])
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h₃
   set N := (a₁ ^ q + a₂ ^ q) ^ (1 / q)
   have hN : 0 ≤ N := by positivity
   have hle : S ≤ N * (2 * S ^ (r - 1)) ^ (1 / r) := h₁.trans (h₃.trans (by gcongr))
   have hNr : N ^ r = (a₁ ^ q + a₂ ^ q) ^ (r - 1) := by
     rw [← Real.rpow_mul (by positivity), one_div_mul_eq_div, hrq.div_conj_eq_sub_one]
-  rw [← hNr]
-  rcases hS.eq_or_lt with h0 | h0
-  · rw [← h0]; positivity
-  -- Raise to the power `r` and cancel `S ^ (r - 1) > 0`.
-  have hpow : S * S ^ (r - 1) ≤ 2 * N ^ r * S ^ (r - 1) := by
-    calc S * S ^ (r - 1) = S ^ r := by
-          rw [← Real.rpow_one_add' hS (by linarith)]; ring_nf
-      _ ≤ (N * (2 * S ^ (r - 1)) ^ (1 / r)) ^ r := by gcongr
-      _ = 2 * N ^ r * S ^ (r - 1) := by
-          have h : ((2 * S ^ (r - 1)) ^ (1 / r)) ^ r = 2 * S ^ (r - 1) := by
-            rw [← Real.rpow_mul (by positivity), one_div_mul_cancel (by linarith), Real.rpow_one]
-          rw [Real.mul_rpow hN (by positivity), h]
-          ring
-  exact le_of_mul_le_mul_right hpow (Real.rpow_pos_of_pos h0 _)
+  -- Absorb the factor `S ^ (1 - 1 / r)` on the right.
+  have h₄ : (2 * S ^ (r - 1)) ^ (1 / r) = 2 ^ r⁻¹ * S ^ (1 - r⁻¹) := by
+    rw [one_div, Real.mul_rpow zero_le_two (Real.rpow_nonneg hS _), ← Real.rpow_mul hS,
+      sub_mul, mul_inv_cancel₀ (by linarith), one_mul]
+  rw [← hNr, mul_comm]
+  exact Real.le_rpow_mul_of_le_mul_rpow_mul_rpow (by linarith) hN zero_le_two (h₄ ▸ hle)
 
 /-- **Clarkson's mixed inequality** for scalar `Lᵖ`, `2 ≤ p < ∞`: for Hölder conjugates
 `p.toReal` and `q`,
@@ -223,16 +217,17 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : 
     {q : ℝ} (hpq : p.toReal.HolderConjugate q) (hp : 2 ≤ p.toReal) (f g : Lp 𝕜 p μ) :
     ‖f + g‖ ^ p.toReal + ‖f - g‖ ^ p.toReal ≤ 2 * (‖f‖ ^ q + ‖g‖ ^ q) ^ (p.toReal - 1) := by
   obtain ⟨hp0, hpt⟩ := ENNReal.toReal_pos_iff.mp hpq.pos
-  have : Fact (1 ≤ p) := ⟨le_of_not_gt fun h ↦
-    hpq.lt.not_ge (by simpa using ENNReal.toReal_mono ENNReal.one_ne_top h.le)⟩
   set r := p.toReal
   set q' := ENNReal.ofReal q
   have hq' : q'.toReal = q := ENNReal.toReal_ofReal hpq.symm.nonneg
   have : p.HolderConjugate q' := ENNReal.HolderConjugate.of_toReal (by rwa [hq'])
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q'⟩
   have : Fact (1 ≤ q') := ⟨ENNReal.HolderConjugate.one_le q' p⟩
+  have hq2 : q ≤ 2 := by
+    simpa [hq'] using ENNReal.toReal_mono ENNReal.ofNat_ne_top (ENNReal.HolderConjugate.le_two
+      (q := q') (by simpa using (ENNReal.ofReal_le_iff_le_toReal hpt.ne).2 hp))
   -- Test `f + g` and `f - g` against their extremal functions `Φ` and `Ψ` in `L^q`.
-  have hext := exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul 𝕜 (H := 𝕜) (μ := μ) (q := q')
-    hpt.ne
+  have hext := exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul 𝕜 (H := 𝕜) (q := q') hpt.ne (μ := μ)
   obtain ⟨Φ, hΦ, -, hΦu⟩ := hext (f + g)
   obtain ⟨Ψ, hΨ, -, hΨv⟩ := hext (f - g)
   have hpair : ∀ᵐ x ∂μ, ⟪f x, (Φ + Ψ) x⟫_𝕜 + ⟪g x, (Φ - Ψ) x⟫_𝕜 =
@@ -264,8 +259,7 @@ theorem norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate_of_two_le {𝕜 : 
       _ ≤ _ := by rw [hS]; exact (norm_add_le _ _).trans (add_le_add (hH _ _) (hH _ _))
   -- The second Clarkson inequality in `L^q` bounds the test functions by `S`.
   · have hc := norm_add_rpow_add_norm_sub_rpow_le_of_holderConjugate (p := q') (q := r)
-      (by rw [hq']; exact hpq.symm) (by rw [hq']; nlinarith [hpq.sub_one_mul_conj, hpq.symm.pos])
-      Φ Ψ
+      (by rw [hq']; exact hpq.symm) (by rwa [hq']) Φ Ψ
     rw [hq'] at hc
     have hpow {u : Lp 𝕜 p μ} {v : Lp 𝕜 q' μ} (h : ‖v‖ ≤ ‖u‖ ^ (r - 1)) : ‖v‖ ^ q ≤ ‖u‖ ^ r := by
       rw [← hpq.sub_one_mul_conj, Real.rpow_mul (norm_nonneg u)]
