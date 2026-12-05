@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import TauCeti.AlgebraicGeometry.Curves.Degree.Ample
+import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
@@ -87,10 +89,7 @@ theorem isFinite_of_intersectionNumber_pullback_pos [CompactSpace Y] (f : X ⟶ 
     IsFinite f := by
   by_contra hfin
   obtain ⟨y, hy, C, i, hi, hC, hdim⟩ := f.exists_curve_in_fiber_of_not_isFinite hfin
-  have : IsClosedImmersion (Y.fromSpecResidueField y) :=
-    isClosed_singleton_iff_isClosedImmersion.mp hy
-  have : IsClosedImmersion (f.fiberι y) :=
-    inferInstanceAs (IsClosedImmersion (Limits.pullback.fst f (Y.fromSpecResidueField y)))
+  have : IsClosedImmersion (f.fiberι y) := f.isClosedImmersion_fiberι hy
   -- The curve `C` lies in the fibre over `y`, and is a proper `k`-scheme through `X`.
   let j := i ≫ f.fiberι y
   let : C.Over (Spec (.of k)) := ⟨j ≫ X ↘ Spec (.of k)⟩
@@ -147,25 +146,13 @@ theorem IsGloballyGenerated.isAmple_mk {L : InvertibleSheaf X} (hL : L.IsGloball
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   -- Finitely many global sections generate `L`.
   choose t ht using isGloballyGenerated_iff.mp hL
-  obtain ⟨T, hT⟩ := isCompact_univ.elim_finite_subcover
-    (fun x : X ↦ (L.obj.nonvanishingLocus (t x) : Set X))
-    (fun x : X ↦ (L.obj.nonvanishingLocus (t x)).isOpen)
-    (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, ht x⟩)
+  obtain ⟨T, hcover⟩ := L.obj.exists_finset_iSup_nonvanishingLocus_eq_top t ht
   let s (x : T) : Γ(L.obj, ⊤) := t x
-  have hcover : (⨆ x : T, L.obj.nonvanishingLocus (s x)) = ⊤ := by
-    refine top_unique fun x _ ↦ ?_
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ x))
-    exact Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxy⟩
   -- They define a morphism `p` to projective space over `k`, which is proper.
   let A := MvPolynomial.homogeneousSubmodule T k
   let c : k →+* Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom
-  have hc : X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c) = X ↘ Spec (.of k) := by
-    simp [c, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc]
   let p := L.projectiveMap s c hcover
-  have hp : p ≫ Proj.toSpecCoeff A = X ↘ Spec (.of k) :=
-    (L.projectiveMap_toSpecCoeff s c hcover).trans hc
-  have : IsProper (p ≫ Proj.toSpecCoeff A) := hp ▸ ‹_›
-  have : IsProper p := IsProper.of_comp p (Proj.toSpecCoeff A)
+  have : IsProper p := L.isProper_projectiveMap_appTop s hcover (X ↘ Spec (.of k))
   have : CompactSpace (Proj A) := QuasiCompact.compactSpace_of_compactSpace (Proj.toSpecCoeff A)
   -- The ample sheaf `𝒪(1)` pulls back to `L`.
   let M : InvertibleSheaf (Proj A) :=

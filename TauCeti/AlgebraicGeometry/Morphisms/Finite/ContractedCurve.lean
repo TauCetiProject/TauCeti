@@ -87,12 +87,7 @@ theorem exists_curve_in_fiber_of_not_isFinite (hf : ¬ IsFinite f) :
     have : T1Space F := ⟨hall⟩
     have : Finite F := TopologicalSpace.NoetherianSpace.finite_of_t1Space
     exact hyinf ((f.fiberHomeo y).finite_iff.mp ‹_›)
-  have hzpos : 0 < Order.height z := by
-    rw [Order.height_pos]
-    intro hmin
-    refine hz (closure_eq_iff_isClosed.mp (Set.Subset.antisymm (fun w hw ↦ ?_) subset_closure))
-    have hwz : w ≤ z := specializes_iff_mem_closure.mpr hw
-    exact Set.mem_singleton_iff.mpr (le_antisymm hwz (hmin hwz))
+  have hzpos : 0 < Order.height z := TauCeti.height_pos_of_not_isClosed_singleton hz
   have hfin : Order.height z < ⊤ := by
     rw [TauCeti.AlgebraicGeometry.height_eq_toNat_trdeg_residueField (Y.residueField y) z]
     exact ENat.natCast_lt_top _
@@ -108,6 +103,6 @@ theorem exists_curve_in_fiber_of_not_isFinite (hf : ¬ IsFinite f) :
   rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion I.subschemeι,
     I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal,
     Closeds.coe_mk, ← TauCeti.height_eq_topologicalKrullDim_closure_singleton, hw]
-  rfl
+  norm_cast
 
 end AlgebraicGeometry.Scheme.Hom
