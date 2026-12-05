@@ -43,6 +43,8 @@ and avoid exposing the definitional equality of the objects being transported.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
+* `CategoryTheory.Functor.eqToHom_conjugate_map_congr`: equal functors have equal actions on a
+  morphism, after transport along equalities of the endpoints.
 * `CategoryTheory.Functor.map_comp_eqToHom_of_isThin`: on a thin category, the images under a
   functor of two morphisms between equal endpoints agree up to the transports along those
   equalities.
@@ -196,6 +198,15 @@ theorem eqToHom_conjugate_map_conjugate {C D : Type*} [Category* C] [Category* D
         eqToHom (hB.trans (congrArg F.obj hY)).symm := by
   subst hX hY hA hB
   simp
+
+/-- Equal functors have equal actions on a morphism, transported along equalities of the endpoints
+of the images. -/
+theorem eqToHom_conjugate_map_congr {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D}
+    (h : F = G) {X Y : C} {A B : D} (hA : A = F.obj X) (hB : F.obj Y = B) (f : X ⟶ Y) :
+    eqToHom hA ≫ F.map f ≫ eqToHom hB =
+      eqToHom (hA.trans (congr_obj h X)) ≫ G.map f ≫ eqToHom ((congr_obj h Y).symm.trans hB) := by
+  subst h
+  rfl
 
 /-- On a thin category, such as a preorder, the images under a functor `F` of two morphisms
 `f : X ⟶ Y` and `g : X' ⟶ Y'` between equal endpoints agree up to the transports along those

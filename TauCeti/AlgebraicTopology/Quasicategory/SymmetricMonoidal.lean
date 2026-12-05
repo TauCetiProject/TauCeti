@@ -32,7 +32,9 @@ condition does not depend on the choice of transports
 A symmetric monoidal functor between symmetric monoidal quasicategories `p` and `q` is a map
 `C^⊗ ⟶ D^⊗` over `N(Fin_*)` preserving coCartesian edges; a lax symmetric monoidal functor is only
 required to preserve the coCartesian edges lying over inert maps, that is, it is a map of
-`∞`-operads `SSet.InfinityOperad.Hom p q`.
+`∞`-operads `SSet.InfinityOperad.Hom p q`. A symmetric monoidal quasicategory is itself an
+`∞`-operad (`SSet.SymmetricMonoidal.infinityOperad`, in the file
+`TauCeti/AlgebraicTopology/Quasicategory/InfinityOperad/SymmetricMonoidal.lean`).
 
 ## Main definitions
 
