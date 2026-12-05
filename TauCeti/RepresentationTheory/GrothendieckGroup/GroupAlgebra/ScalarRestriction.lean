@@ -110,6 +110,31 @@ private theorem equivFinsuppOfBasisLeft_smul
 
 end Equiv
 
+omit [FiniteDimensional k K] [Finite G] in
+/-- The composite basis isomorphism `K ⊗[k] V ≃ₗ[k] (Fin n → V)` — Mathlib's
+`TensorProduct.equivFinsuppOfBasisLeft` followed by `Finsupp.linearEquivFunOnFinite` —
+intertwines the scalar-extension action with the diagonal action, for a
+finite-dimensional representation `V`. This packages
+`equivFinsuppOfBasisLeft_smul` for the single use in the class computation below. -/
+private theorem equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep
+    {n : ℕ} (b : Module.Basis (Fin n) k K) (V : FDRep k G) (a : k[G])
+    (x : K ⊗[k] Representation.asModule V.ρ) :
+    (TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
+      Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))
+      ((Representation.baseChange K
+        (V.ρ : Representation k G (Representation.asModule V.ρ))).asAlgebraHom
+        (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
+      a • ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
+        Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n)) x) := by
+  have h := equivFinsuppOfBasisLeft_smul (V := Representation.asModule V.ρ) K b
+    (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
+  have h2 := congrArg
+    (⇑(Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))) h
+  refine (LinearEquiv.trans_apply _).trans (h2.trans ?_)
+  rw [LinearEquiv.trans_apply]
+  funext i
+  rfl
+
 /-- The class of the scalar extension of a representation, restricted back to `k[G]`, is
 `[K : k]` times the original class. -/
 theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of (V : FDRep k G) :
@@ -130,23 +155,6 @@ theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of (V : FDRep k G
   -- The `k[G]`-action on `Representation.asModule V.ρ` is definitionally
   -- `V.ρ.asAlgebraHom`, so the compatibility hypothesis `hact` of the intertwining lemma
   -- holds by `rfl` at its single use below.
-  have hcomp : ∀ (a : k[G]) (x : K ⊗[k] Representation.asModule V.ρ),
-      (TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-        Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))
-        ((Representation.baseChange K
-          (V.ρ : Representation k G (Representation.asModule V.ρ))).asAlgebraHom
-          (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
-        a • ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
-          Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n)) x) := by
-    intro a x
-    have h := equivFinsuppOfBasisLeft_smul (V := Representation.asModule V.ρ) K b
-      (V.ρ : Representation k G (Representation.asModule V.ρ)) (fun a w ↦ rfl) a x
-    have h2 := congrArg
-      (⇑(Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))) h
-    refine (LinearEquiv.trans_apply _).trans (h2.trans ?_)
-    rw [LinearEquiv.trans_apply]
-    funext i
-    rfl
   have h1 : ((RingHom.finiteModulesRestrictScalars
         (MonoidAlgebra.mapRingHom G (algebraMap k K))
         (MonoidAlgebra.moduleFinite_mapRingHom_monoidAlgebra K)).obj
@@ -167,7 +175,7 @@ theorem groupAlgebraRestrictScalarsK0_groupAlgebraBaseChangeK0_of (V : FDRep k G
             (M₂ := (Fin n → Representation.asModule V.ρ))
             ((TensorProduct.equivFinsuppOfBasisLeft b ≪≫ₗ
               Finsupp.linearEquivFunOnFinite k (Representation.asModule V.ρ) (Fin n))).toAddEquiv
-            (fun a x ↦ hcomp a x)))
+            (fun a x ↦ equivFinsuppOfBasisLeft_comp_linearEquivFunOnFinite_smul_fdRep K b V a x)))
   have h2 : FGModuleCat.of k[G] (Fin n → Representation.asModule V.ρ) ≅
       ⨁ fun _ : Fin n ↦ FGModuleCat.of k[G] (Representation.asModule V.ρ) :=
     ObjectProperty.isoMk _
