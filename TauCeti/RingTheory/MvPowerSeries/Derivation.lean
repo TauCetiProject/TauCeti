@@ -78,8 +78,10 @@ end Ext
 
 section Coordinates
 
-variable [CommSemiring k] [CommSemiring K] [Algebra k K] [Fintype σ] in
-private theorem sum_smul_pderiv_restrictScalars_apply (v : σ → MvPowerSeries σ K)
+/-- A linear combination of base-restricted partial derivatives evaluates to the weighted sum
+of their values. -/
+theorem sum_smul_pderiv_restrictScalars_apply [CommSemiring k] [CommSemiring K] [Algebra k K]
+    [Fintype σ] (v : σ → MvPowerSeries σ K)
     (f : MvPowerSeries σ K) :
     (∑ i, v i • (pderiv (R := K) i).restrictScalars k) f = ∑ i, v i * pderiv i f := by
   rw [← Derivation.coeFn_coe, Derivation.coe_sum_linearMap]

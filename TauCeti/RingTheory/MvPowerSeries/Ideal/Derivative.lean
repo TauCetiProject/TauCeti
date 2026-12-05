@@ -28,11 +28,11 @@ number of iterations. Bounded orders require cancellation only by the relevant d
 
 * `Ideal.derivativeIdeal_span_pderiv_mvPowerSeries`: formula for a set of generators.
 * `Ideal.map_algebraMap_derivativeIdeal_mvPowerSeries`: extension of polynomial derivative ideals.
-* `Ideal.derivativeIdeal_le_pow_span_X_iff`: the variable-ideal power comparison at fixed precision.
+* `Ideal.derivativeIdeal_le_pow_span_X_iff_mvPowerSeries`: the variable-ideal power comparison.
 * `Ideal.localOrder_derivativeIdeal_mvPowerSeries`: one step of order lowering.
-* `Ideal.localOrder_derivativeIdeal_of_localOrder_eq_nat`: order lowering at a fixed positive order.
-* `Ideal.localOrder_iterate_derivativeIdeal_mvPowerSeries`: iterated order lowering.
-* `Ideal.exists_order_one_mem_iterate_derivativeIdeal_mvPowerSeries`: an order-one element.
+* `Ideal.localOrder_derivativeIdeal_mvPowerSeries_of_localOrder_eq_natCast`: fixed-order lowering.
+* `Ideal.localOrder_derivativeIdeal_iterate_mvPowerSeries`: iterated order lowering.
+* `Ideal.exists_order_eq_one_mem_derivativeIdeal_iterate_mvPowerSeries`: an order-one element.
 
 ## References
 
@@ -94,7 +94,7 @@ theorem map_algebraMap_derivativeIdeal_mvPowerSeries (I : Ideal (MvPolynomial σ
       (MvPowerSeries.pderiv_coe (R := K) (i := i) f).symm)
 
 /-- The comparison with polynomial ideals is compatible with every iteration. -/
-theorem map_algebraMap_iterate_derivativeIdeal_mvPowerSeries (I : Ideal (MvPolynomial σ K))
+theorem map_algebraMap_derivativeIdeal_iterate_mvPowerSeries (I : Ideal (MvPolynomial σ K))
     (n : ℕ) :
     (((derivativeIdeal K)^[n]) I).map
       (algebraMap (MvPolynomial σ K) (MvPowerSeries σ K)) =
@@ -114,7 +114,8 @@ variable [CommSemiring k] [CommRing K] [Algebra k K] [Finite σ]
 
 /-- At a given precision, the derivative ideal lowers variable-adic order by one if the
 precision annihilates no nonzero coefficient. Only the degree at that precision is tested. -/
-theorem derivativeIdeal_le_pow_span_X_iff {n : ℕ} (hn : ∀ a : K, n • a = 0 → a = 0) :
+theorem derivativeIdeal_le_pow_span_X_iff_mvPowerSeries {n : ℕ}
+    (hn : ∀ a : K, n • a = 0 → a = 0) :
     I.derivativeIdeal k ≤ (span (Set.range (X : σ → MvPowerSeries σ K))) ^ n ↔
       I ≤ (span (Set.range (X : σ → MvPowerSeries σ K))) ^ (n + 1) := by
   refine ⟨fun h f hf ↦ ?_, derivativeIdeal_le_pow_of_le_pow_succ k⟩
@@ -149,7 +150,7 @@ variable [CommSemiring k] [Field K] [Algebra k K] [Finite σ]
 
 /-- At fixed positive order, the derivative ideal lowers local order when multiplication by
 that order is injective on the coefficient field. -/
-theorem localOrder_derivativeIdeal_of_localOrder_eq_nat {d : ℕ}
+theorem localOrder_derivativeIdeal_mvPowerSeries_of_localOrder_eq_natCast {d : ℕ}
     (hI : I.localOrder = (d + 1 : ℕ)) (hc : ∀ a : K, (d + 1) • a = 0 → a = 0) :
     (I.derivativeIdeal k).localOrder = d := by
   have hle := localOrder_le_localOrder_derivativeIdeal_add_one k I
@@ -162,7 +163,7 @@ theorem localOrder_derivativeIdeal_of_localOrder_eq_nat {d : ℕ}
   have h : (↑(d + 1 : ℕ) : ℕ∞) ≤ (I.derivativeIdeal k).localOrder :=
     (Nat.cast_le.mpr hdm).trans hm
   rw [natCast_le_localOrder_iff, maximalIdeal_eq_span_range_X] at h
-  have hmore := (derivativeIdeal_le_pow_span_X_iff hc).mp h
+  have hmore := (derivativeIdeal_le_pow_span_X_iff_mvPowerSeries hc).mp h
   rw [← maximalIdeal_eq_span_range_X, ← natCast_le_localOrder_iff, hI, Nat.cast_le] at hmore
   omega
 
@@ -186,11 +187,11 @@ theorem localOrder_derivativeIdeal_mvPowerSeries (I : Ideal (MvPowerSeries σ K)
       have hcancel (a : K) (ha : (n + 1) • a = 0) : a = 0 :=
         (nsmul_eq_zero_iff.mp ha).resolve_right n.succ_ne_zero
       rw [← Nat.cast_one (R := ℕ∞), ← ENat.natCast_sub, Nat.succ_sub_one]
-      exact localOrder_derivativeIdeal_of_localOrder_eq_nat (k := k) hI hcancel
+      exact localOrder_derivativeIdeal_mvPowerSeries_of_localOrder_eq_natCast (k := k) hI hcancel
 
 /-- The order of the iterated derivative ideal is the original local order minus the number of
 iterations. -/
-theorem localOrder_iterate_derivativeIdeal_mvPowerSeries (I : Ideal (MvPowerSeries σ K)) (n : ℕ) :
+theorem localOrder_derivativeIdeal_iterate_mvPowerSeries (I : Ideal (MvPowerSeries σ K)) (n : ℕ) :
     (((derivativeIdeal k)^[n]) I).localOrder = I.localOrder - n := by
   simpa only [orderAt_closedPoint] using
     orderAt_derivativeIdeal_iterate_eq_sub_of_forall k I (IsLocalRing.closedPoint _) n
@@ -200,7 +201,7 @@ theorem localOrder_iterate_derivativeIdeal_mvPowerSeries (I : Ideal (MvPowerSeri
 omit [IsAddTorsionFree K] in
 /-- If an ideal has positive finite local order `d` and the integers from two through `d`
 act injectively on coefficients, its `(d - 1)`-st derivative ideal contains an order-one series. -/
-theorem exists_order_one_mem_iterate_derivativeIdeal_mvPowerSeries {d : ℕ}
+theorem exists_order_eq_one_mem_derivativeIdeal_iterate_mvPowerSeries {d : ℕ}
     (hd : 0 < d) (h : I.localOrder = d)
     (hc : ∀ m : ℕ, 2 ≤ m → m ≤ d → ∀ a : K, m • a = 0 → a = 0) :
     ∃ f ∈ ((derivativeIdeal k)^[d - 1]) I, f.order = 1 := by
@@ -211,7 +212,7 @@ theorem exists_order_one_mem_iterate_derivativeIdeal_mvPowerSeries {d : ℕ}
     | succ n ih =>
       have hn' : n < d := by omega
       have hpos : 0 < d - n := by omega
-      have hstep := localOrder_derivativeIdeal_of_localOrder_eq_nat (k := k) (I :=
+      have hstep := localOrder_derivativeIdeal_mvPowerSeries_of_localOrder_eq_natCast (k := k) (I :=
         ((derivativeIdeal k)^[n]) I) (d := d - n - 1)
         (by simpa only [Nat.sub_add_cancel hpos] using ih hn')
         (by simpa only [Nat.sub_add_cancel hpos] using hc (d - n) (by omega) (by omega))
@@ -222,19 +223,9 @@ theorem exists_order_one_mem_iterate_derivativeIdeal_mvPowerSeries {d : ℕ}
     have hindex : d - 1 < d := by omega
     have hrem : d - (d - 1) = 1 := by omega
     simpa only [hrem, Nat.cast_one] using hiter (d - 1) hindex
-  have h1 : J ≤ IsLocalRing.maximalIdeal _ ^ 1 :=
-    (natCast_le_localOrder_iff J 1).mp (by simp [hJ])
-  have h2 : ¬J ≤ IsLocalRing.maximalIdeal _ ^ 2 := by
-    rw [← natCast_le_localOrder_iff, hJ]
-    norm_num
-  obtain ⟨f, hf, hf₂⟩ := not_le_iff_exists_mem_notMem.mp h2
-  have hf₁ := mem_maximalIdeal_pow_iff_le_order.mp (h1 hf)
-  rw [mem_maximalIdeal_pow_iff_le_order] at hf₂
-  have hnotTop : f.order ≠ ⊤ := fun hh ↦ hf₂ (by simp [hh])
-  refine ⟨f, hf, ?_⟩
-  lift f.order to ℕ using hnotTop with n hn
-  norm_cast at hf₁ hf₂ ⊢
-  omega
+  obtain ⟨⟨f, hf⟩, hfo⟩ := ciInf_mem (fun f : J ↦ (f : MvPowerSeries σ K).order)
+  rw [← localOrder_eq_iInf_mvPowerSeries_order, hJ] at hfo
+  exact ⟨f, hf, hfo⟩
 
 end LocalOrder
 
