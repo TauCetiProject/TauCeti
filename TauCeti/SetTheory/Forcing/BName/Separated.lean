@@ -286,7 +286,7 @@ theorem truth_restrict {D : Set (BName.{v, w} B)} (hD : MapsTo mk D S) (hS : Sur
 
 /-- Every assignment of separated names in `S` is the assignment of the separated names of an
 assignment of names whose separated names lie in `S`. -/
-private theorem exists_restrict_comp_eq {γ : Type*} (v : γ → S) :
+theorem exists_restrict_comp_eq {γ : Type*} (v : γ → S) :
     ∃ v₀ : γ → mk ⁻¹' S, (mapsTo_preimage mk S).restrict mk (mk ⁻¹' S) S ∘ v₀ = v :=
   ((mapsTo_preimage mk S).restrict_surjective_iff.2 mk_surjective.surjOn_preimage).comp_left v
 
