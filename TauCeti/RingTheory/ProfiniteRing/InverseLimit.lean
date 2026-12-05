@@ -19,9 +19,12 @@ and show independence of the non-principal ultrafilter on `ℕ`.
 
 ## Main definitions and results
 
-* `natQuotientLimit`, `mem_natQuotientLimit`, `toNatQuotientLimit`, `toNatQuotientLimit_apply`,
+* `natQuotientLimit`, `mem_natQuotientLimit`, `natQuotientLimitProj`,
+  `natQuotientLimitProj_apply`, `factor_comp_natQuotientLimitProj`, `natQuotientLimitLift`,
+  `natQuotientLimitLift_apply_val`, `natQuotientLimitProj_comp_lift`, `natQuotientLimit_hom_ext`,
+  `toNatQuotientLimit`, `toNatQuotientLimit_apply`, `natQuotientLimitProj_comp_toNatQuotientLimit`,
   `equivNatQuotientLimit`, `equivNatQuotientLimit_apply`, `mk_equivNatQuotientLimit_symm`: the
-  inverse limit of `R ⧸ M R` over `M : ℕ+` and the canonical map.
+  inverse limit of `R ⧸ M R` over `M : ℕ+`, its universal property, and the canonical map.
 * `bijective_toNatQuotientLimit_of_forall_existsUnique_ultralim`,
   `forall_existsUnique_ultralim_of_finite_quotient_and_bijective`,
   `forall_existsUnique_ultralim_iff_finite_quotient_and_bijective`: characterization of unique
@@ -65,15 +68,86 @@ theorem mem_natQuotientLimit {c : ∀ M : ℕ+, R ⧸ Ideal.span {(M.val : R)}} 
       (c N) = c M := by
   rfl
 
+/-- The `M`-th coordinate projection from `natQuotientLimit R` to `R ⧸ M R`. -/
+def natQuotientLimitProj (M : ℕ+) :
+    natQuotientLimit R →+* R ⧸ Ideal.span {(M.val : R)} :=
+  (Pi.evalRingHom (fun M : ℕ+ ↦ R ⧸ Ideal.span {(M.val : R)}) M).comp
+    (natQuotientLimit R).subtype
+
+/-- Applying `natQuotientLimitProj R M` extracts the `M`-th coordinate. -/
+@[simp]
+theorem natQuotientLimitProj_apply (c : natQuotientLimit R) (M : ℕ+) :
+    natQuotientLimitProj R M c = c.val M := by
+  rfl
+
+/-- Transition maps commute with the coordinate projections of `natQuotientLimit R`. -/
+theorem factor_comp_natQuotientLimitProj {M N : ℕ+} (h : M ∣ N) :
+    (Ideal.Quotient.factor
+      (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))).comp
+      (natQuotientLimitProj R N) = natQuotientLimitProj R M := by
+  ext c
+  exact c.property h
+
+/-- Universal property of `natQuotientLimit R`: a compatible family of ring homomorphisms
+`f M : S →+* R ⧸ M R` lifts to a ring homomorphism `S →+* natQuotientLimit R`. -/
+def natQuotientLimitLift {S : Type*} [NonAssocSemiring S]
+    (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
+    (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
+      Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
+        (f N s) = f M s) :
+    S →+* natQuotientLimit R :=
+  (RingHom.pi f).codRestrict (natQuotientLimit R) fun s _ _ h ↦ hf h s
+
+/-- The `M`-th coordinate of `natQuotientLimitLift` is `f M`. -/
+@[simp]
+theorem natQuotientLimitLift_apply_val {S : Type*} [NonAssocSemiring S]
+    (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
+    (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
+      Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
+        (f N s) = f M s) (s : S) (M : ℕ+) :
+    (natQuotientLimitLift R f hf s).val M = f M s := by
+  rfl
+
+/-- Composing `natQuotientLimitLift` with the `M`-th projection recovers `f M`. -/
+@[simp]
+theorem natQuotientLimitProj_comp_lift {S : Type*} [NonAssocSemiring S]
+    (f : ∀ M : ℕ+, S →+* R ⧸ Ideal.span {(M.val : R)})
+    (hf : ∀ ⦃M N : ℕ+⦄ (h : M ∣ N) (s : S),
+      Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast (PNat.dvd_iff.mp h)))
+        (f N s) = f M s) (M : ℕ+) :
+    (natQuotientLimitProj R M).comp (natQuotientLimitLift R f hf) = f M := by
+  rfl
+
+/-- Two ring homomorphisms into `natQuotientLimit R` are equal if their compositions with
+all coordinate projections agree. -/
+@[ext]
+theorem natQuotientLimit_hom_ext {S : Type*} [NonAssocSemiring S]
+    {g₁ g₂ : S →+* natQuotientLimit R}
+    (h : ∀ M : ℕ+, (natQuotientLimitProj R M).comp g₁ = (natQuotientLimitProj R M).comp g₂) :
+    g₁ = g₂ := by
+  ext s M
+  exact RingHom.congr_fun (h M) s
+
 /-- The canonical ring homomorphism from `R` to `natQuotientLimit R`. -/
 def toNatQuotientLimit : R →+* natQuotientLimit R :=
-  (RingHom.pi fun M : ℕ+ ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)})).codRestrict
-    (natQuotientLimit R) fun r _ _ _ ↦ Ideal.Quotient.factor_mk _ r
+  natQuotientLimitLift R (fun M : ℕ+ ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)}))
+    fun _ _ _ r ↦ Ideal.Quotient.factor_mk _ r
 
 /-- The `M`-th component of `toNatQuotientLimit R r` is the residue class of `r` modulo `M R`. -/
 @[simp]
 theorem toNatQuotientLimit_apply (r : R) (M : ℕ+) :
     (toNatQuotientLimit R r).val M = Ideal.Quotient.mk (Ideal.span {(M.val : R)}) r := by
+  rfl
+
+/-- Composing `toNatQuotientLimit R` with the `M`-th projection gives the quotient map to
+`R ⧸ M R`. -/
+@[simp]
+theorem natQuotientLimitProj_comp_toNatQuotientLimit (M : ℕ+) :
+    (natQuotientLimitProj R M).comp (toNatQuotientLimit R) =
+      Ideal.Quotient.mk (Ideal.span {(M.val : R)}) := by
   rfl
 
 variable {R}
@@ -112,11 +186,7 @@ theorem forall_existsUnique_ultralim_of_finite_quotient_and_bijective
   have hpure (M : ℕ+) : ∃ a : R ⧸ Ideal.span {(M.val : R)},
       ∀ᶠ N in (u : Filter ℕ), Ideal.Quotient.mk _ (x N) = a := by
     have := hfin M
-    obtain ⟨a, ha⟩ := Ultrafilter.eq_pure_of_finite
-      (Ultrafilter.map (fun N ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)}) (x N)) u)
-    have ha' : {a} ∈ Ultrafilter.map
-        (fun N ↦ Ideal.Quotient.mk (Ideal.span {(M.val : R)}) (x N)) u := by simp [ha]
-    exact ⟨a, Filter.mem_map.mp ha'⟩
+    exact Ultrafilter.eventually_exists_iff.mp (Filter.Eventually.of_forall fun N ↦ ⟨_, rfl⟩)
   choose c hc using hpure
   have hcompat : c ∈ natQuotientLimit R := fun M N _ ↦ by
     obtain ⟨k, hkM, hkN⟩ := ((hc M).and (hc N)).exists
