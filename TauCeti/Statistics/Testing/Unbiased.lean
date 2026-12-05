@@ -11,6 +11,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 public import TauCeti.Statistics.Sufficiency.Basic
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Kernel.Disintegration.Map
 import TauCeti.Statistics.ExponentialFamily.LogPartition
 import TauCeti.Statistics.Testing.NeymanPearson
@@ -147,13 +148,6 @@ private lemma two_tail_threshold {T φ : X → ℝ} {c₁ c₂ a d k₀ k₁ : �
     · nlinarith [(hk (T x)).2 (Or.inr (hT h₁))]
     · nlinarith [(hk (T x)).2 (Or.inl (not_lt.1 h₁))]
 
-/-- If a nonnegative integrable `ψ` has integral `0`, then so has `h ψ` for every `h`. -/
-private lemma integral_mul_eq_zero_of_integral_eq_zero {μ : Measure X} {ψ : X → ℝ}
-    (hψ₀ : 0 ≤ᵐ[μ] ψ) (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0) (h : X → ℝ) :
-    ∫ x, h x * ψ x ∂μ = 0 :=
-  integral_eq_zero_of_ae (((integral_eq_zero_iff_of_nonneg_ae hψ₀ hψ).1 h0).mono fun x hx ↦ by
-    simp [hx])
-
 /-- **Two-tailed tests in an exponential family.** Let `η₀` be an interior point of the natural
 parameter space. A function `φ` equal to `1` where `T < c₁` or `T > c₂` and to `0` where
 `c₁ < T < c₂` is at least as powerful at every `η` as every test `ψ` with the same size and the
@@ -195,7 +189,7 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
     rw [integral_undef hφi] at hsize
     rw [integral_undef fun h ↦ hφi (integrable_mul_exp_mul_of_abs_le_one hT hfree hη₀m h)]
     refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans_le
-      (integral_mul_eq_zero_of_integral_eq_zero
+      (MeasureTheory.integral_mul_eq_zero_of_integral_eq_zero
         (ae_of_all _ fun x ↦ mul_nonneg (hψ.nonneg x) (exp_pos _).le) (hψ.integrable_mul hη₀')
         hsize fun x ↦ exp ((η - η₀) * T x)).le
     simp only [hfac x]
@@ -251,7 +245,7 @@ theorem testPower_eq_and_integral_mul_eq_of_unbiased {ν : Measure X} {T : X →
     refine ⟨hβ, ?_⟩
     rw [testPower_def] at hβ
     rw [zero_mul]
-    exact integral_mul_eq_zero_of_integral_eq_zero (hac.ae_le hψ₀)
+    exact MeasureTheory.integral_mul_eq_zero_of_integral_eq_zero (hac.ae_le hψ₀)
       (Integrable.of_bound (hψm.mono_ac hac) C (hac.ae_le hψC)) hβ T
   have hpow (η : ℝ) : testPower (exponentialFamilyMeasure ν T) ψ η =
       (∫ x, ψ x * exp (η * T x) ∂ν) / mgf T ν η := by

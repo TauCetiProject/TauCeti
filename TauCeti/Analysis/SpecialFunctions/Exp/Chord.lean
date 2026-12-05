@@ -76,9 +76,7 @@ theorem exists_chord_exp_mul (d c₁ c₂ : ℝ) :
         (z - x) * G y ≤ (z - y) * G x + (y - x) * G z := by
       rcases hxy.lt_or_eq with hxy | rfl
       · rcases hyz.lt_or_eq with hyz | rfl
-        · have := hconv.slope_mono_adjacent (Set.mem_univ x) (Set.mem_univ z) hxy hyz
-          rw [div_le_div_iff₀ (by linarith) (by linarith)] at this
-          nlinarith
+        · exact hconv.secant_mono_aux1 (Set.mem_univ x) (Set.mem_univ z) hxy hyz
         · nlinarith
       · nlinarith
     have hpos : 0 < c₂ - c₁ := by linarith
