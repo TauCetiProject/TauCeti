@@ -77,14 +77,14 @@ theorem centralSign_two_mul {h : ℕ} (hh : h ≠ 0) : centralSign (2 * h) = -(-
 /-- For `k ≥ 2`, the central sign times `(-1) ^ (k / 2)` is `-1`. At `k = 0` both factors are `1`,
 so the hypothesis cannot be dropped. -/
 theorem centralSign_mul_neg_one_pow {k : ℕ} (hk : 2 ≤ k) : centralSign k * (-1) ^ (k / 2) = -1 := by
-  have hk2 : k / 2 = k / 2 - 1 + 1 := by omega
-  rw [centralSign_def, hk2, Nat.add_sub_cancel, pow_succ, ← mul_assoc, ← mul_pow]
-  simp
+  obtain ⟨m, hm⟩ : ∃ m, k / 2 = m + 1 := ⟨k / 2 - 1, by omega⟩
+  simp [centralSign_def, hm, pow_succ, ← mul_pow]
 
 /-- For `k ≥ 2`, raising the weight by `2` changes the central sign. -/
 theorem centralSign_add_two {k : ℕ} (hk : 2 ≤ k) : centralSign (k + 2) = -centralSign k := by
-  have hk2 : (k + 2) / 2 - 1 = k / 2 - 1 + 1 := by omega
-  rw [centralSign_def, centralSign_def, hk2, pow_succ, mul_neg_one]
+  obtain ⟨m, hm⟩ : ∃ m, k / 2 = m + 1 := ⟨k / 2 - 1, by omega⟩
+  have hm2 : (k + 2) / 2 = m + 2 := by omega
+  simp [centralSign_def, hm, hm2, pow_succ]
 
 /-- For `k ≥ 2`, raising the weight by `4` preserves the central sign. At `k = 0` it does not:
 the sign is `1` in weight `0` and `-1` in weight `4`. -/
