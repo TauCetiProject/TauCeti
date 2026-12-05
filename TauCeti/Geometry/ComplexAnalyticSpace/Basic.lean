@@ -122,6 +122,15 @@ def toOverStalkEquiv (z : zeroLocus J) :
         (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val :=
   ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z).trans (stalkEquiv J z)
 
+/-- The local-model stalk isomorphism is the universe-lift comparison followed by the
+quotient comparison. -/
+theorem toOverStalkEquiv_apply (z : zeroLocus J)
+    (s : (toOver.{u} J).left.presheaf.stalk (ULift.up z)) :
+    toOverStalkEquiv J z s =
+      stalkEquiv J z ((closedAnalyticSubspace J).uliftStalkRingEquiv.{u} z s) := by
+  unfold toOverStalkEquiv
+  rfl
+
 variable {J} in
 /-- The stalk isomorphism of the local model sends the germ of a section at `z` to its class at
 `z`. -/
