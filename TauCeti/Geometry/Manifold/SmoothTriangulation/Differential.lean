@@ -29,9 +29,9 @@ subcomplex whose image lies in the chart source, is a star immersion
 the secant approximation and rectification theorems for star immersions apply to it. The manifold
 `M` may have boundary or corners.
 
-The homeomorphism is essential: the two edges `t ↦ (t, t ^ 2)` and `t ↦ (t, -t ^ 2)` leaving the
-origin of the plane form an injective map which is an immersion on each edge, but its differential
-at the common vertex identifies the two edges.
+That `κ` is a homeomorphism onto the manifold `M` is essential: the two edges `t ↦ (t, t ^ 2)` and
+`t ↦ (t, -t ^ 2)` leaving the origin of the plane form a topological embedding into the plane which
+is an immersion on each edge, but its differential at the common vertex identifies the two edges.
 
 ## Main results
 
