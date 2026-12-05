@@ -68,6 +68,36 @@ theorem Intertwines.comp (hAB : A.Intertwines B X)
   mem_domain x := hBC.mem_domain ⟨X x, hAB.mem_domain x⟩
   apply_eq x := (congrArg Y (hAB.apply_eq x)).trans (hBC.apply_eq ⟨X x, hAB.mem_domain x⟩)
 
+/-- The zero continuous linear map intertwines any two partial operators. -/
+@[simp] theorem intertwines_zero (A : E →ₗ.[𝕜] E) (B : F →ₗ.[𝕜] F) :
+    A.Intertwines B (0 : E →L[𝕜] F) := by
+  rw [intertwines_iff_forall_mem_graph]
+  exact fun _ _ => B.graph.zero_mem
+
+/-- The sum of two intertwiners preserves the original domain and action. -/
+theorem Intertwines.add [ContinuousAdd F] {Y : E →L[𝕜] F} (hX : A.Intertwines B X)
+    (hY : A.Intertwines B Y) : A.Intertwines B (X + Y) := by
+  rw [intertwines_iff_forall_mem_graph] at hX hY ⊢
+  exact fun p hp => B.graph.add_mem (hX p hp) (hY p hp)
+
+/-- A scalar multiple of an intertwiner preserves the original domain and action. -/
+theorem Intertwines.smul [SMulCommClass 𝕜 𝕜 F] [ContinuousConstSMul 𝕜 F]
+    (hX : A.Intertwines B X) (c : 𝕜) : A.Intertwines B (c • X) := by
+  rw [intertwines_iff_forall_mem_graph] at hX ⊢
+  exact fun p hp => B.graph.smul_mem c (hX p hp)
+
+/-- A finite sum of intertwiners preserves the original domain and action. -/
+theorem intertwines_sum [ContinuousAdd F] {ι : Type*} (s : Finset ι)
+    (X : ι → E →L[𝕜] F) (hX : ∀ i ∈ s, A.Intertwines B (X i)) :
+    A.Intertwines B (∑ i ∈ s, X i) := by
+  classical
+  induction s using Finset.induction_on generalizing hX with
+  | empty => simpa using intertwines_zero A B
+  | @insert i s hi ih =>
+    rw [Finset.sum_insert hi]
+    exact (hX i (Finset.mem_insert_self i s)).add
+      (ih fun j hj => hX j (Finset.mem_insert_of_mem hj))
+
 end LinearPMap
 
 variable {𝕜 E F : Type*} [Ring 𝕜]
