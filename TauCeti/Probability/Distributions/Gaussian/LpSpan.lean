@@ -32,11 +32,13 @@ exponent `p`, its `Lᵖ` norm is `c * √(∑ i, ‖a i‖ ^ 2)`, where `c` is t
 These values come from the absolute moments of `γ`, which are moments of the chi laws with one and
 two degrees of freedom.
 
-Consequently, for `1 ≤ p < ∞`, an independent Gaussian family `g` of this kind in `Lᵖ` spans an
-isometric copy of `ℓ²`: the map sending the `i`-th unit vector to `c⁻¹ • g i` extends to a linear
-isometry from `ℓ²(ι, 𝕜)` onto the closed linear span of the family, for `𝕜 = ℝ` and `𝕜 = ℂ`. The
-isometry is `TauCeti.lpTwoSummation`. Such Gaussian spans are the standard device for transferring
-estimates for scalar operators to Hilbert-valued functions.
+Consequently, for `1 ≤ p < ∞`, an independent Gaussian family `g` of this kind in `Lᵖ`, real
+centered with a common variance `v ≠ 0` or standard proper complex, spans an isometric copy of
+`ℓ²` (a zero-variance family is zero, so its span is trivial): the map sending the `i`-th unit
+vector to `c⁻¹ • g i` extends to a linear isometry from `ℓ²(ι, 𝕜)` onto the closed linear span of
+the family, for `𝕜 = ℝ` and `𝕜 = ℂ`. The isometry is `TauCeti.lpTwoSummation`. Such Gaussian
+spans are the standard device for transferring estimates for scalar operators to Hilbert-valued
+functions.
 
 ## Main results
 
