@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The sheaf of holomorphic sections of a holomorphic vector bundle

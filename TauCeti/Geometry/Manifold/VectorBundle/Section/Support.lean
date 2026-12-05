@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Topology.Perfect
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Compactly supported smooth bundle sections
@@ -39,11 +40,10 @@ These lemmas allow arbitrary topological module targets `G`.
 
 The smoothness of multiplication is supplied by Mathlib's `ContMDiff.smul_section`.
 
-Two sections of a fiber bundle whose bundled maps are continuous at a non-isolated point `z`
-and which agree on a punctured neighbourhood of `z` agree at `z`
-(`Bundle.apply_eq_of_eventually_nhdsNE`). Hence, over a base without isolated points, two
-sections that agree off a point are equal (`ContMDiffSection.eq_of_forall_ne`). Any section
-vanishes off the closure of its nonzero locus (`Bundle.apply_eq_zero_of_notMem_closure`).
+Over a base without isolated points, two sections that agree off a point are equal
+(`ContMDiffSection.eq_of_forall_ne`), by the pointwise topological statement
+`Bundle.apply_eq_of_eventually_nhdsNE`. Any section vanishes off the closure of its nonzero locus
+(`Bundle.apply_eq_zero_of_notMem_closure`).
 -/
 
 public section
@@ -56,28 +56,6 @@ theorem Bundle.apply_eq_zero_of_notMem_closure {M : Type*} [TopologicalSpace M] 
     [∀ x, Zero (V x)] {σ : Π x, V x} {y : M} (hy : y ∉ closure {x | σ x ≠ 0}) : σ y = 0 := by
   by_contra h
   exact hy (subset_closure h)
-
-/-- Two sections of a fiber bundle whose bundled maps are continuous at a non-isolated point `z`
-and which agree on a punctured neighbourhood of `z` agree at `z`: read both in the trivialization
-at `z`, where they are continuous functions with the same limit along `𝓝[≠] z`. -/
-theorem Bundle.apply_eq_of_eventually_nhdsNE {B F : Type*} [TopologicalSpace B]
-    [TopologicalSpace F] [T2Space F] {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] {s t : Π x, V x} {z : B}
-    [(𝓝[≠] z).NeBot] (hs : ContinuousAt (fun y ↦ TotalSpace.mk' F y (s y)) z)
-    (ht : ContinuousAt (fun y ↦ TotalSpace.mk' F y (t y)) z)
-    (h : ∀ᶠ y in 𝓝[≠] z, s y = t y) : s z = t z := by
-  have : ∀ w, Nonempty (V w) := fun w ↦ ⟨s w⟩
-  have hz := mem_baseSet_trivializationAt F V z
-  have heq : (fun y ↦ (trivializationAt F V z ⟨y, s y⟩).2) =ᶠ[𝓝[≠] z]
-      fun y ↦ (trivializationAt F V z ⟨y, t y⟩).2 :=
-    h.mono fun y hy ↦ by dsimp only; rw [hy]
-  have key := tendsto_nhds_unique
-    ((((FiberBundle.continuousAt_totalSpace F _).1 hs).2.tendsto.mono_left
-      nhdsWithin_le_nhds).congr' heq)
-    (((FiberBundle.continuousAt_totalSpace F _).1 ht).2.tendsto.mono_left nhdsWithin_le_nhds)
-  dsimp only at key
-  rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
-    (trivializationAt F V z).symm_apply_apply_mk hz]
 
 namespace ContMDiffSection
 
