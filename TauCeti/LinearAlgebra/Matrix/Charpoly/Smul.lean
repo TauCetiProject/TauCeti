@@ -56,7 +56,7 @@ theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
   let M' : Matrix n n R[X] := M.map C
   have hpoly : ((X : R[X]) • M').charpoly = M'.charpoly.scaleRoots (X : R[X]) := by
     have hcomp := charpoly_smul_comp_C_mul_X M' (X : R[X])
-    apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro i
+    ext i : 2
     rw [Polynomial.coeff_scaleRoots, Matrix.charpoly_natDegree_eq_dim]
     by_cases hi : i ≤ Fintype.card n
     · have hci := congrArg (fun p ↦ p.coeff i) hcomp
@@ -87,10 +87,8 @@ theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
       congr 1
       ext i j
       simp [M']
-    ext i
-    rw [Polynomial.coeff_map, Polynomial.coeff_scaleRoots, Polynomial.coeff_scaleRoots,
-      Matrix.charpoly_natDegree_eq_dim, Matrix.charpoly_natDegree_eq_dim, map_mul, map_pow,
-      coe_evalRingHom, eval_X, ← hM', Polynomial.coeff_map, coe_evalRingHom]
+    rw [Polynomial.map_scaleRoots _ _ _ (by simp [(Matrix.charpoly_monic _).leadingCoeff]),
+      hM', coe_evalRingHom, eval_X]
   rw [hlhs, hrhs] at hmap
   exact hmap
 
