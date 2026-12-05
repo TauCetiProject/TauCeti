@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The Floer equation in a chart of a manifold
@@ -117,7 +118,7 @@ applies to a manifold target.
 
 The pointwise symplectic linear algebra of such a map is in
 `TauCeti.Geometry.Symplectic.Manifold.TwoForm` and
-`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold`: `dφ_x` is injective
+`TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality`: `dφ_x` is injective
 (`TauCeti.SmoothTwoForm.IsNondegenerate.injective_mvfderiv`), and if it is also surjective it
 carries the Hamiltonian vector field of `g ∘ φ` at `x` to the Hamiltonian vector field of `g` for
 `ω₀` at `φ x` (`TauCeti.SmoothTwoForm.IsNondegenerate.mvfderiv_hamiltonianVectorField_comp`) and a
