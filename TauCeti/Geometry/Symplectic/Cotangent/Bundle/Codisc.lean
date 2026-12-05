@@ -244,12 +244,19 @@ def centeredCodiscMap : C(codiscBundle I M, codiscBundle I M) :=
   ⟨(mapsTo_codiscBundle hσ hc hσc).restrict _ _ _,
     (VectorBundle.affineHomeomorph c hc.ne' σ hσ).continuous.restrict _⟩
 
+/-- The centred codisc map is the restriction of the affine homeomorphism `z ↦ c • z + σ` of
+`T*M`. -/
+private theorem coe_centeredCodiscMap (z : codiscBundle I M) :
+    (centeredCodiscMap hσ hc hσc z : CotangentBundle I M) =
+      VectorBundle.affineHomeomorph c hc.ne' σ hσ z.val :=
+  (rfl)
+
 /-- The centred codisc map is `z ↦ c • z + σ`. -/
 @[simp]
 theorem coe_centeredCodiscMap_apply (z : codiscBundle I M) :
     (centeredCodiscMap hσ hc hσc z : CotangentBundle I M) =
-      TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (c • z.val.snd + σ z.val.proj) :=
-  VectorBundle.affineHomeomorph_apply c hc.ne' σ hσ z.val
+      TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (c • z.val.snd + σ z.val.proj) := by
+  rw [coe_centeredCodiscMap, VectorBundle.affineHomeomorph_apply]
 
 /-- The centred codisc map covers the identity of `M`. -/
 theorem proj_centeredCodiscMap (z : codiscBundle I M) :
@@ -276,6 +283,7 @@ theorem image_range_centeredCodiscMap :
   simp only [mem_image, mem_range, mem_ofPred_eq]
   constructor
   · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
+    rw [coe_centeredCodiscMap]
     exact (norm_snd_affineHomeomorph_sub hσ hc w.val).trans_le
       (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 w.property))
   · intro hz
@@ -283,19 +291,21 @@ theorem image_range_centeredCodiscMap :
     refine ⟨_, ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩, rfl⟩, ?_⟩
     · rw [mem_codiscBundle, norm_snd_affineHomeomorph_symm hσ hc]
       exact inv_mul_le_one_of_le₀ hz hc.le
-    · exact (VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z
+    · rw [coe_centeredCodiscMap]
+      exact (VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z
 
 /-- **The centred codisc bundle misses the zero section** when `σ` is longer than the radius
 everywhere: if `c < ‖σ x‖` for every `x`, no covector `c • z + σ` with `z ∈ D*M` vanishes. -/
 theorem snd_centeredCodiscMap_ne_zero (hσc' : ∀ x, c < ‖σ x‖) (z : codiscBundle I M) :
     (centeredCodiscMap hσ hc hσc z : CotangentBundle I M).snd ≠ 0 := by
   intro h
-  rw [coe_centeredCodiscMap_apply, ← VectorBundle.affineHomeomorph_apply c hc.ne' σ hσ] at h
+  rw [coe_centeredCodiscMap] at h
+  -- The covector `0 = c • z + σ` lies at distance `‖σ‖` from `σ`, and at distance `c * ‖z‖ ≤ c`.
   have hle : ‖σ z.val.proj‖ ≤ c := by
     have hz := norm_snd_affineHomeomorph_sub hσ hc z.val
-    rw [h, zero_sub, VectorBundle.affineHomeomorph_apply] at hz
-    exact ((norm_neg (E := TangentSpace I z.val.proj →L[ℝ] ℝ) _).symm.trans hz).trans_le
-      (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 z.property))
+    rw [h, zero_sub, VectorBundle.affineHomeomorph_apply,
+      norm_neg (E := TangentSpace I z.val.proj →L[ℝ] ℝ)] at hz
+    exact hz.trans_le (mul_le_of_le_one_right hc.le (mem_codiscBundle.1 z.property))
   exact (hle.trans_lt (hσc' z.val.proj)).false
 
 end Centered
@@ -424,12 +434,19 @@ def centeredOpenCodiscMap :
     openCodiscBundle I M → openCodiscBundle I M :=
   (mapsTo_openCodiscBundle hσ hc hσc).restrict _ _ _
 
+/-- The restriction of the centred codisc map to the interior is the restriction of the affine
+homeomorphism `z ↦ c • z + σ` of `T*M`. -/
+private theorem coe_centeredOpenCodiscMap (z : openCodiscBundle I M) :
+    (centeredOpenCodiscMap hσ hc hσc z : CotangentBundle I M) =
+      VectorBundle.affineHomeomorph c hc.ne' σ hσ z.val :=
+  (rfl)
+
 /-- The restriction of the centred codisc map to the interior is `z ↦ c • z + σ`. -/
 @[simp]
 theorem coe_centeredOpenCodiscMap_apply (z : openCodiscBundle I M) :
     (centeredOpenCodiscMap hσ hc hσc z : CotangentBundle I M) =
-      TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (c • z.val.snd + σ z.val.proj) :=
-  VectorBundle.affineHomeomorph_apply c hc.ne' σ hσ z.val
+      TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (c • z.val.snd + σ z.val.proj) := by
+  rw [coe_centeredOpenCodiscMap, VectorBundle.affineHomeomorph_apply]
 
 /-- The restriction of the centred codisc map to the interior covers the identity of `M`. -/
 theorem proj_centeredOpenCodiscMap (z : openCodiscBundle I M) :
@@ -443,14 +460,16 @@ theorem mem_range_centeredOpenCodiscMap {z : openCodiscBundle I M} :
     z ∈ range (centeredOpenCodiscMap hσ hc hσc) ↔ ‖z.val.snd - σ z.val.proj‖ < c := by
   constructor
   · rintro ⟨w, rfl⟩
+    rw [coe_centeredOpenCodiscMap]
     exact (norm_snd_affineHomeomorph_sub hσ hc w.val).trans_lt
       (mul_lt_of_lt_one_right hc (mem_openCodiscBundle.1 w.property))
   · intro hz
     -- The preimage is `c⁻¹ • (z - σ)`, of norm `c⁻¹ * ‖z - σ‖ < 1`.
-    refine ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩,
-      Subtype.ext ((VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z.val)⟩
-    rw [mem_openCodiscBundle, norm_snd_affineHomeomorph_symm hσ hc]
-    exact (inv_mul_lt_one₀ hc).2 hz
+    refine ⟨⟨(VectorBundle.affineHomeomorph c hc.ne' σ hσ).symm z, ?_⟩, Subtype.ext ?_⟩
+    · rw [mem_openCodiscBundle, norm_snd_affineHomeomorph_symm hσ hc]
+      exact (inv_mul_lt_one₀ hc).2 hz
+    · rw [coe_centeredOpenCodiscMap]
+      exact (VectorBundle.affineHomeomorph c hc.ne' σ hσ).apply_symm_apply z.val
 
 /-- **The image of the restriction of the centred codisc map to the interior** is the open codisc
 bundle `{‖p - σ‖ < c}` of radius `c` centred at `σ`. -/
