@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 public import TauCeti.Topology.Homotopy.Contractible
+public import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
 /-!
 # The Lefschetz number and the Lefschetz zeta function of a continuous map
@@ -192,21 +193,11 @@ private theorem lefschetzZeta_eq_subst [Algebra ℚ k] {s : Finset ℕ}
   simp_rw [lefschetzZeta_def, lefschetzNumber_eq_sum hs, singularHomologyMap_iterate]
 
 /-- Homotopic self-maps have iterates with the same Lefschetz numbers, since the iterates of
-homotopic maps are homotopic. -/
+homotopic maps are homotopic (`ContinuousMap.Homotopic.iterate`). -/
 theorem lefschetzNumber_iterate_eq_of_homotopic {f g : C(X, X)} (H : f.Homotopic g) (n : ℕ) :
     (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k =
-      (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k := by
-  refine lefschetzNumber_eq_of_homotopic ?_
-  induction n with
-  | zero => exact ContinuousMap.Homotopic.refl _
-  | succ n ih =>
-    rw [show (⟨f^[n + 1], f.continuous.iterate (n + 1)⟩ : C(X, X)) =
-        (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).comp f from
-        ContinuousMap.ext (Function.iterate_succ_apply f n),
-      show (⟨g^[n + 1], g.continuous.iterate (n + 1)⟩ : C(X, X)) =
-        (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).comp g from
-        ContinuousMap.ext (Function.iterate_succ_apply g n)]
-    exact ih.comp H
+      (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k :=
+  lefschetzNumber_eq_of_homotopic (H.iterate n)
 
 /-- **Homotopy invariance of the Lefschetz zeta function.** Homotopic self-maps have the same
 Lefschetz zeta function: their iterates have the same Lefschetz numbers. -/

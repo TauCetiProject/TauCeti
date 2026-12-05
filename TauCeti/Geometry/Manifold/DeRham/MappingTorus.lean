@@ -37,10 +37,9 @@ This file computes `N`:
 * `N` takes integer values, since the periods of `dt₁` on `H₁(ℝ / ℤ; ℤ)` are integers
   (`AddCircle.exists_homologyPeriodHom_timeForm_eq_intCast_mul`);
 * `N` is natural: on the image `f_* c` of a class under a smooth map `f : X → Y_φ` it is the
-  period of `f^* dt`. In particular it is preserved by the map of mapping tori induced by a smooth
-  semiconjugacy, and the integer-iterate map `Y_(φ^k) → Y_φ` multiplies it by `k`. It is also
-  preserved by every continuous map of mapping tori lying over the circle, such as the
-  diffeomorphism induced by an isotopy of the monodromy;
+  period of `f^* dt`, and the integer-iterate map `Y_(φ^k) → Y_φ` multiplies it by `k`. It is
+  preserved by every continuous map of mapping tori lying over the circle, such as the map induced
+  by a smooth semiconjugacy or the diffeomorphism induced by an isotopy of the monodromy;
 * if each positive iterate of `φ` has finitely many fixed points (for instance, `M` compact and `φ`
   nondegenerate up to every period), then for distinct points `x i` of positive periods `d i` the
   time periods `N [γ_(x i)] = d i` tend to infinity, so only finitely many of these closed orbit
@@ -69,11 +68,11 @@ to `dt`; its period homomorphism is `-N`
 * `TauCeti.SmoothMappingTorus.timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj`: `N`
   factors through the projection to the circle.
 * `TauCeti.SmoothMappingTorus.exists_timePeriodHom_eq_intCast`: `N` takes integer values.
-* `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_map`,
-  `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_iterateMap`: naturality under
-  semiconjugacies and the iterate law.
 * `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_of_forall_proj_eq`: continuous maps
   of mapping tori over the circle preserve time periods.
+* `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_map`,
+  `TauCeti.SmoothMappingTorus.timePeriodHom_singularHomologyMap_iterateMap`: naturality under
+  semiconjugacies, a corollary of the previous result, and the iterate law.
 * `TauCeti.SmoothMappingTorus.tendsto_timePeriodHom_closedOrbitHomologyClass`: for distinct
   periodic points of a diffeomorphism each of whose positive iterates has finitely many fixed
   points, the time periods of their closed orbits tend to infinity.
@@ -246,16 +245,6 @@ variable {E' H' N : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDi
   [IsManifold J ∞ N] [T2Space N] [LocallyCompactSpace N]
   (ψ : N ≃ₘ⟮J, J⟯ N) {g : M → N} (h : Semiconj g φ ψ) (hg : ContMDiff I J ∞ g)
 
-/-- **Naturality of the time period.** The map `[t, x] ↦ [t, g x]` of mapping tori induced by a
-smooth semiconjugacy `g ∘ φ = ψ ∘ g` preserves time periods. -/
-@[simp]
-theorem timePeriodHom_singularHomologyMap_map
-    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
-    timePeriodHom ψ (ContinuousMap.singularHomologyMap ℤ 1
-        ⟨map φ ψ g h, (contMDiff_map φ ψ g h hg).continuous⟩ c) = timePeriodHom φ c := by
-  rw [timePeriodHom_singularHomologyMap (contMDiff_map φ ψ g h hg), mpullback_map_timeForm φ ψ h hg,
-    timePeriodHom_def]
-
 variable {φ ψ} in
 /-- **Maps over the circle preserve time periods.** A continuous map `F : Y_φ → Y_ψ` of mapping
 tori lying over the circle, `p ∘ F = p`, preserves time periods, since the time period factors
@@ -280,6 +269,15 @@ theorem intTimePeriodHom_singularHomologyMap_of_forall_proj_eq
   Int.cast_injective (α := ℝ) <| by
     rw [intCast_intTimePeriodHom, intCast_intTimePeriodHom,
       timePeriodHom_singularHomologyMap_of_forall_proj_eq F hF]
+
+/-- **Naturality of the time period.** The map `[t, x] ↦ [t, g x]` of mapping tori induced by a
+smooth semiconjugacy `g ∘ φ = ψ ∘ g` preserves time periods, since it lies over the circle. -/
+@[simp]
+theorem timePeriodHom_singularHomologyMap_map
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    timePeriodHom ψ (ContinuousMap.singularHomologyMap ℤ 1
+        ⟨map φ ψ g h, (contMDiff_map φ ψ g h hg).continuous⟩ c) = timePeriodHom φ c :=
+  timePeriodHom_singularHomologyMap_of_forall_proj_eq _ (proj_map φ ψ g h) c
 
 end Map
 
