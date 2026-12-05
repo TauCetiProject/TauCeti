@@ -19,6 +19,9 @@ domain of the multiplicative `U_t` operator homomorphism on pro-`p` Iwahori inva
 * `TauCeti.mem_dominantTorus_iff`: membership characterization.
 * `TauCeti.comp_swap_mem_dominantTorus_of_valuation_eq`: invariance under swapping equal-valuation
   entries.
+* `Valuation.IsEquiv.map_mem_dominantTorus_iff` and
+  `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of `dominantTorus` and
+  strict monotonicity of valuations under equivalent valuations.
 
 ## References
 
@@ -69,3 +72,28 @@ theorem comp_swap_mem_dominantTorus_of_valuation_eq {m R Γ₀ : Type*} [Preorde
   exact fun a b hab ↦ by simpa [Function.comp_apply, hval] using ht hab
 
 end TauCeti
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [Ring R] [Ring S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀'] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `t : m → Rˣ` maps into
+`TauCeti.dominantTorus m w` iff `t ∈ TauCeti.dominantTorus m v`. -/
+theorem map_mem_dominantTorus_iff (hι : (w.comap ι).IsEquiv v) {t : m → Rˣ} :
+    (fun i ↦ Units.map ι.toMonoidHom (t i)) ∈ TauCeti.dominantTorus m w ↔
+      t ∈ TauCeti.dominantTorus m v := by
+  simp only [TauCeti.mem_dominantTorus_iff, Monotone]
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    Valuation.comap_apply] using hι (t i : R) (t j : R)
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `i ↦ w (ι (t i))` is strictly increasing
+iff `i ↦ v (t i)` is strictly increasing. -/
+theorem strictMono_valuation_comp_map_iff (hι : (w.comap ι).IsEquiv v) {t : m → R} :
+    (StrictMono fun i ↦ w (ι (t i))) ↔ StrictMono fun i ↦ v (t i) := by
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ ?_
+  simpa only [Valuation.comap_apply] using hι.lt_iff_lt (x := t i) (y := t j)
+
+end Valuation.IsEquiv
