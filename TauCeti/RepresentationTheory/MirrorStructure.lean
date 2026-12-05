@@ -28,12 +28,15 @@ For a rational billiard table `Q` with reflection group `G`, the unfolding is th
 Katok–Zemlyakov surface, and the equivariant maps into `ρ` are the functions on the surface in the
 symmetry sector of `ρ`: by `restrictEquiv`, they are the functions on the table with the
 reflection conditions `ρ (σ_S) (Φ x) = Φ x` on each side `S`. For a character `χ` with
-`χ (σ_S) = -1`, the condition is the Dirichlet condition `Φ = 0` on `S`
+`χ (σ_S) = -1` and coefficients on which `2` is a non-zero-divisor (`IsSMulRegular W (2 : k)`, as
+for real or complex coefficients), the condition is the Dirichlet condition `Φ = 0` on `S`
 (`TauCeti.MirrorStructure.apply_eq_zero_of_mem_boundaryFunctions`); for `χ (σ_S) = 1` it is empty.
 For the permutation representation of `G` on the functions on an orbit `G • θ` of directions, with
 stabilizer `K_θ`, the equivariant maps are the `K_θ`-invariant functions `f` on the surface
-(`Ψ p (g • θ) = f (g⁻¹ • p)`). Their restrictions `Φ x (g • θ) = f [g⁻¹, x]` are the pullbacks of
-`f` along the unfolding map `(x, g • θ) ↦ [g⁻¹, x]`, and the conditions
+(`Ψ p (g • θ) = f (g⁻¹ • p)`). Their restrictions are `Φ x (g • θ) = f [g⁻¹, x]`, which depends
+only on `g • θ` because `f` is `K_θ`-invariant; for trivial `K_θ` this is the pullback of `f` along
+the unfolding map `(x, g • θ) ↦ [g⁻¹, x]`, and in general along the induced map into the quotient
+of the surface by `K_θ`. The conditions
 `Φ x (σ_S • v) = Φ x v` on the side `S` are the identifications of the billiard phase space.
 Only the algebraic statements are proved here: no topology, regularity or norm is put on the
 functions.
@@ -86,6 +89,7 @@ theorem mem_boundaryFunctions_iff_forall_mem_invariants {Φ : Q → W} :
 /-- The condition that `Φ x` be fixed by `G_x` only needs to be checked on the generators: `Φ`
 lies in `M.boundaryFunctions ρ` exactly when `ρ (M.reflection i) (Φ x) = Φ x` for every point `x`
 of every mirror `i`. -/
+@[simp]
 theorem mem_boundaryFunctions_iff {Φ : Q → W} :
     Φ ∈ M.boundaryFunctions ρ ↔ ∀ i, ∀ x ∈ M.mirror i, ρ (M.reflection i) (Φ x) = Φ x := by
   simp only [mem_boundaryFunctions_iff_forall_mem_invariants, mem_invariants_comp_subtype_iff,
@@ -156,9 +160,7 @@ theorem apply_eq_zero_of_mem_boundaryFunctions {Φ : Q → W} (hΦ : Φ ∈ M.bo
   have h := (M.mem_boundaryFunctions_iff ρ).1 hΦ i x hx
   rw [hi] at h
   refine h2 ?_
-  change (2 : k) • Φ x = (2 : k) • 0
-  rw [two_smul, smul_zero]
-  exact neg_eq_iff_add_eq_zero.1 h
+  simpa only [two_smul, smul_zero] using neg_eq_iff_add_eq_zero.1 h
 
 end MirrorStructure
 
