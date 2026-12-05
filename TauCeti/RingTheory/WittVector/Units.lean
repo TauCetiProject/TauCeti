@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+
 /-!
 # The Teichmüller splitting and units of Witt vectors
 
@@ -61,12 +63,21 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
+* `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
+  any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
   is a domain.
 
 ## References
 
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, Example 6.1.6.
+
+## Provenance
+
+* `RingHom.injective_of_not_isNilpotent_natCast` is adapted and generalized from
+  `New.Lift.wittToQpBar_injective` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -258,6 +269,14 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
     rw [hcoeff, isUnit_pow_iff (pow_ne_zero _ hp.out.ne_zero), ← isUnit_iff_isUnit_coeff_zero]
       at hn
     exact associated_mul_unit_right ((p : 𝕎 R) ^ n) y hn
+
+/-- Over a perfect field `k` of characteristic `p`, any ring homomorphism `φ : 𝕎 k →+* K` into a
+semiring where `(p : K)` is not nilpotent is injective. -/
+theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
+    [PerfectRing k p] [Semiring K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
+    Function.Injective φ :=
+  TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map φ
+    (WittVector.irreducible p) (by simpa [map_natCast] using hp)
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/
