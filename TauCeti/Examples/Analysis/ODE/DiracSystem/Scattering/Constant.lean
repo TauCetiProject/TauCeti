@@ -15,17 +15,17 @@ are those of the constant potential `c`.
 
 * **Real frequencies above `|c|`.** For real `x` with `|c| < |x|` and `κ = √(x² - |c|²)`,
   `|ρ(T, x)|² = |c|² sin²(κT) / (κ² + |c|² sin²(κT))`
-  (`TauCeti.Examples.DiracConstant.norm_sq_diracScatteringRho_const`).
+  (`TauCeti.Examples.DiracSystem.norm_sq_diracScatteringRho_const`).
 * **At `x = 0`.** `ρ(T, 0) = (c / |c|) tanh(|c| T)`
-  (`TauCeti.Examples.DiracConstant.diracScatteringRho_const_zero`); for `q = 1_[0, 1]` this is
-  `tanh 1` (`TauCeti.Examples.DiracConstant.diracScatteringRho_one_one_zero`), and it is `< 1`.
+  (`TauCeti.Examples.DiracSystem.diracScatteringRho_const_zero`); for `q = 1_[0, 1]` this is
+  `tanh 1` (`TauCeti.Examples.DiracSystem.diracScatteringRho_one_one_zero`), and it is `< 1`.
 -/
 
 public section
 
 open Complex
 
-namespace TauCeti.Examples.DiracConstant
+namespace TauCeti.Examples.DiracSystem
 
 /-- **Real frequencies above `|c|`.** For a constant potential `c`, real `x` with `|c| < |x|`
 and `κ = √(x² - |c|²)`, `|ρ(T, x)|² = |c|² sin²(κT) / (κ² + |c|² sin²(κT))`. -/
@@ -79,4 +79,4 @@ theorem norm_diracScatteringRho_one_one_zero_lt_one :
   rw [diracScatteringRho_one_one_zero, Complex.norm_real, Real.norm_eq_abs]
   exact Real.abs_tanh_lt_one 1
 
-end TauCeti.Examples.DiracConstant
+end TauCeti.Examples.DiracSystem

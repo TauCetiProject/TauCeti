@@ -44,7 +44,7 @@ theorem diracFundamentalMatrix_const (c z : ℂ) {κ : ℂ} (hκ : κ ≠ 0)
     diracFundamentalMatrix (fun _ ↦ c) t z =
       cosh (t * κ) • 1 + (sinh (t * κ) / κ) • diracCoeff (fun _ ↦ c) z 0 := by
   apply EquivLike.injective (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
-  rw [toEuclideanCLM_diracFundamentalMatrix_const, propagator_const_eq_cosh_add_sinh_of_sq_eq hκ
+  rw [toEuclideanCLM_diracFundamentalMatrix_const, propagator_const_eq_ccosh_add_csinh hκ
     (by rw [← map_mul, diracCoeff_mul_self, hκ2, map_smul, map_one]), sub_zero]
   simp only [map_add, map_smul, map_one]
 

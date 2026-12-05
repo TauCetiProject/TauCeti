@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 For a constant coefficient `A` on a complex Banach space with `A² = κ²` for a nonzero complex
 number `κ`, the propagator is `N(t, s) = cosh((t - s) κ) + (sinh((t - s) κ) / κ) A`
-(`TauCeti.propagator_const_eq_cosh_add_sinh_of_sq_eq`). This is the complex form of
+(`TauCeti.propagator_const_eq_ccosh_add_csinh`). This is the complex form of
 `TauCeti.propagator_const_eq_cosh_add_sinh`, which takes `κ` real; for imaginary `κ = iλ` it is
 the trigonometric form `cos((t - s) λ) + (sin((t - s) λ) / λ) A`. Both are instances of
 `TauCeti.propagator_const_eq_smul_one_add_smul`.
@@ -31,7 +31,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedSpace ℝ
 
 /-- **Constant coefficients squaring to a complex scalar.** If `A² = κ²` with `κ ≠ 0` complex,
 then `N(t, s) = cosh((t - s) κ) + (sinh((t - s) κ) / κ) A` for the constant coefficient `A`. -/
-theorem propagator_const_eq_cosh_add_sinh_of_sq_eq {A : E →L[ℂ] E} {κ : ℂ} (hκ : κ ≠ 0)
+theorem propagator_const_eq_ccosh_add_csinh {A : E →L[ℂ] E} {κ : ℂ} (hκ : κ ≠ 0)
     (hA : A * A = κ ^ 2 • 1) (t s : ℝ) :
     propagator (fun _ ↦ A) t s =
       cosh ((t - s : ℝ) * κ) • 1 + (sinh ((t - s : ℝ) * κ) / κ) • A := by
