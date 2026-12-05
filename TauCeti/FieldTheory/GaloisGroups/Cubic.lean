@@ -170,6 +170,7 @@ theorem irreducible_X_pow_three_sub_two : Irreducible (X ^ 3 - 2 : ℚ[X]) := by
 section CubeRootsOfTwo
 
 /-- The roots of `X³ - 2` in a domain that is a `ℚ`-algebra are its cube roots of `2`. -/
+@[simp]
 theorem mem_rootSet_X_pow_three_sub_two {L : Type*} [CommRing L] [IsDomain L] [Algebra ℚ L]
     {x : L} : x ∈ (X ^ 3 - 2 : ℚ[X]).rootSet L ↔ x ^ 3 = 2 := by
   simpa only [map_ofNat] using mem_rootSet_X_pow_sub_C (F := ℚ) (a := 2) (x := x) three_ne_zero

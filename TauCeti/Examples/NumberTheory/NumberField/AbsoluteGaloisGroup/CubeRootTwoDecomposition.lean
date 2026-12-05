@@ -52,7 +52,10 @@ namespace TauCeti.Examples.CubeRootTwoDecomposition
 
 open TauCeti.GaloisRep
 
-/-- `G_ℚ` as the automorphism group of `ℚ^alg`, to apply its elements to elements of `ℚ^alg`. -/
+/-- `G_ℚ` as the automorphism group of `ℚ^alg`, to apply its elements to elements of `ℚ^alg`.
+`Field.absoluteGaloisGroup ℚ` unfolds to this type, so the lemmas below state their elements of
+`G_ℚ` at type `Γ` and pass them to the `Field.absoluteGaloisGroup ℚ` API unchanged, naming that
+type only where unification or `simp` needs it back. -/
 local notation "Γ" => AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ
 
 /-- The integral closure of `𝓞 ℚ` in `ℚ^alg`. -/
@@ -158,8 +161,7 @@ private theorem smul_eq_of_mem_decompositionGroup (hQv : Q.under (𝓞 ℚ) = v.
 /-- An arithmetic Frobenius at `Q` above `5` sends a primitive cube root of unity `ζ` to `ζ²`. -/
 private theorem apply_eq_sq_of_isArithFrobAtIntegralPrime (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) {ζ : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
-    {σ : Field.absoluteGaloisGroup ℚ} (hσ : IsArithFrobAtIntegralPrime σ Q) :
-    DFunLike.coe (F := Γ) σ ζ = ζ ^ 2 := by
+    {σ : Γ} (hσ : IsArithFrobAtIntegralPrime σ Q) : σ ζ = ζ ^ 2 := by
   obtain ⟨z, hzζ, hz⟩ := exists_coe_eq_of_pow_eq three_pos (n := 3) (m := 1)
     (by exact_mod_cast hζ.pow_eq_one)
   rw [Nat.cast_one] at hz
@@ -171,16 +173,14 @@ private theorem apply_eq_sq_of_isArithFrobAtIntegralPrime (hQv : Q.under (𝓞 �
   rw [hQv, ← Ideal.absNorm_eq_natCard, hp] at hσz
   have : ζ ^ 5 = ζ ^ 2 := by
     rw [show 5 = 3 + 2 by rfl, pow_add, hζ.pow_eq_one, one_mul]
-  simpa [hzζ, this] using hσz
+  simpa [coe_toIntegralClosure_apply (F := ℚ) σ, hzζ, this] using hσz
 
 /-- An automorphism of `ℚ^alg` fixing a cube root `a` of `2` and a primitive cube root of unity
 `ζ` restricts to the identity of `ℚ(∛2, ζ₃)`. -/
 private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : IsPrimitiveRoot ζ 3)
     (ha : a ^ 3 = 2) {τ : Γ} (hτa : τ a = a) (hτζ : τ ζ = ζ) :
     AlgEquiv.restrictNormalHom splittingField τ = 1 := by
-  rw [← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker,
-    IntermediateField.mem_fixingSubgroup_iff]
-  intro x hx
+  refine (AlgEquiv.restrictNormal_eq_one_iff _ τ).mpr fun x hx ↦ ?_
   -- `τ` fixes every root `ζ ^ i * a`, hence the field they generate
   have hle : splittingField ≤ IntermediateField.fixedField (Subgroup.zpowers τ) := by
     rw [IntermediateField.adjoin_le_iff]
@@ -198,16 +198,17 @@ private theorem restrictNormalHom_eq_one {ζ a : AlgebraicClosure ℚ} (hζ : Is
 primitive cube root of unity `ζ`, and an element `σ₀ ∈ D_Q` with `σ₀ ζ = ζ²`. -/
 private theorem exists_data [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) :
-    ∃ (a ζ : AlgebraicClosure ℚ) (σ₀ : Field.absoluteGaloisGroup ℚ), a ^ 3 = 2 ∧
-      IsPrimitiveRoot ζ 3 ∧ σ₀ ∈ decompositionGroup ℚ Q ∧ DFunLike.coe (F := Γ) σ₀ ζ = ζ ^ 2 ∧
-      ∀ σ ∈ decompositionGroup ℚ Q, DFunLike.coe (F := Γ) σ a = a := by
+    ∃ (a ζ : AlgebraicClosure ℚ) (σ₀ : Γ), a ^ 3 = 2 ∧ IsPrimitiveRoot ζ 3 ∧
+      σ₀ ∈ decompositionGroup ℚ Q ∧ σ₀ ζ = ζ ^ 2 ∧
+      ∀ σ : Γ, σ ∈ decompositionGroup ℚ Q → σ a = a := by
   obtain ⟨α, hα, hα3⟩ := exists_sub_three_mem hQv hp
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure ℚ) 3
   have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
   obtain ⟨σ₀, hσ₀⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
   refine ⟨α, ζ, σ₀, coe_pow_three hα, hζ,
-    IsArithFrobAt.mem_stabilizer hσ₀, apply_eq_sq_of_isArithFrobAtIntegralPrime hQv hp hζ hσ₀,
+    IsArithFrobAt.mem_stabilizer (G := Field.absoluteGaloisGroup ℚ) hσ₀,
+    apply_eq_sq_of_isArithFrobAtIntegralPrime hQv hp hζ hσ₀,
     fun σ hσ ↦ (smul_integralClosure_eq_iff σ α).mp
       (smul_eq_of_mem_decompositionGroup hQv hp hα hα3 hσ)⟩
 
@@ -223,40 +224,33 @@ private theorem mem_splittingField {ζ a : AlgebraicClosure ℚ} (hζ : IsPrimit
     div_mem (hroot _ hζa) (hroot _ ha)
 
 /-- **The image of `D_Q` in `Gal(L/ℚ)` is `{1, r₀}`** for the restriction `r₀ ≠ 1` of an element
-`σ₀ ∈ D_Q` with `σ₀ ζ = ζ²`. -/
+`σ₀ ∈ D_Q` fixing a cube root `a` of `2`, which every element of `D_Q` fixes. -/
 private theorem map_decompositionGroup_eq [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) :
-    ∃ (a ζ : AlgebraicClosure ℚ) (σ₀ : Field.absoluteGaloisGroup ℚ), a ^ 3 = 2 ∧
-      IsPrimitiveRoot ζ 3 ∧ σ₀ ∈ decompositionGroup ℚ Q ∧ DFunLike.coe (F := Γ) σ₀ ζ = ζ ^ 2 ∧
-      DFunLike.coe (F := Γ) σ₀ a = a ∧
-      AlgEquiv.restrictNormalHom splittingField σ₀ ≠ 1 ∧
+    ∃ (a ζ : AlgebraicClosure ℚ) (σ₀ : Γ), a ^ 3 = 2 ∧ IsPrimitiveRoot ζ 3 ∧
+      σ₀ ∈ decompositionGroup ℚ Q ∧ σ₀ a = a ∧ AlgEquiv.restrictNormalHom splittingField σ₀ ≠ 1 ∧
       ∀ r ∈ (decompositionGroup ℚ Q).map (AlgEquiv.restrictNormalHom splittingField),
         r = 1 ∨ r = AlgEquiv.restrictNormalHom splittingField σ₀ := by
   obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hfix⟩ := exists_data hQv hp
-  refine ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hfix σ₀ hσ₀, fun h ↦ ?_, ?_⟩
+  refine ⟨a, ζ, σ₀, ha, hζ, hσ₀, hfix σ₀ hσ₀, fun h ↦ ?_, ?_⟩
   · -- `σ₀` would fix `ζ ∈ L`
-    -- `Field.absoluteGaloisGroup ℚ` unfolds to `Γ`; `τ₀` is `σ₀` with that type
-    let τ₀ : Γ := σ₀
-    have h' : τ₀ ∈ (AlgEquiv.restrictNormalHom splittingField).ker := MonoidHom.mem_ker.mpr h
-    rw [IntermediateField.restrictNormalHom_ker, IntermediateField.mem_fixingSubgroup_iff] at h'
     have h2 : ζ ^ 2 = ζ ^ 1 :=
-      (hσ₀ζ.symm.trans (h' ζ (mem_splittingField hζ ha))).trans (pow_one ζ).symm
+      (hσ₀ζ.symm.trans ((AlgEquiv.restrictNormal_eq_one_iff _ σ₀).mp h ζ
+        (mem_splittingField hζ ha))).trans (pow_one ζ).symm
     exact absurd (hζ.pow_inj (by norm_num) (by norm_num) h2) (by norm_num)
-  rintro r ⟨σ, hσ, rfl⟩
-  let τ : Γ := σ
-  have hτa : τ a = a := hfix σ hσ
+  rintro r ⟨(σ : Γ), hσ, rfl⟩
+  have hσa : σ a = a := hfix σ hσ
   -- `σ ζ` is a primitive cube root of unity, so `ζ` or `ζ²`
-  have hσζ : IsPrimitiveRoot (τ ζ) 3 := hζ.map_of_injective τ.injective
+  have hσζ : IsPrimitiveRoot (σ ζ) 3 := hζ.map_of_injective σ.injective
   obtain ⟨i, hi, hσi⟩ := hζ.eq_pow_of_pow_eq_one hσζ.pow_eq_one
   interval_cases i
   · exact absurd (hσi.symm.trans (pow_zero ζ)) (hσζ.ne_one (by norm_num))
-  · exact .inl (restrictNormalHom_eq_one hζ ha hτa (by rw [← hσi, pow_one]))
+  · exact .inl (restrictNormalHom_eq_one hζ ha hσa (by rw [← hσi, pow_one]))
   · -- `σ₀⁻¹ σ` fixes `a` and `ζ`
     right
-    let τ₀ : Γ := σ₀
-    have h1 : AlgEquiv.restrictNormalHom splittingField (τ₀⁻¹ * τ) = 1 := by
+    have h1 : AlgEquiv.restrictNormalHom splittingField (σ₀⁻¹ * σ) = 1 := by
       refine restrictNormalHom_eq_one hζ ha ?_ ?_
-      · rw [AlgEquiv.mul_apply, hτa, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
+      · rw [AlgEquiv.mul_apply, hσa, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
         exact (hfix σ₀ hσ₀).symm
       · rw [AlgEquiv.mul_apply, ← hσi, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
         exact hσ₀ζ.symm
@@ -267,7 +261,7 @@ private theorem map_decompositionGroup_eq [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
 theorem natCard_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
     (hp : Ideal.absNorm v.asIdeal = 5) :
     Nat.card ((decompositionGroup ℚ Q).map (AlgEquiv.restrictNormalHom splittingField)) = 2 := by
-  obtain ⟨a, ζ, σ₀, -, -, hσ₀, -, -, hne, hH⟩ := map_decompositionGroup_eq hQv hp
+  obtain ⟨a, ζ, σ₀, -, -, hσ₀, -, hne, hH⟩ := map_decompositionGroup_eq hQv hp
   set H := (decompositionGroup ℚ Q).map (AlgEquiv.restrictNormalHom splittingField)
   have hr₀ : AlgEquiv.restrictNormalHom splittingField σ₀ ∈ H := ⟨σ₀, hσ₀, rfl⟩
   rw [Nat.card_eq_two_iff]
@@ -284,8 +278,7 @@ theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
     (hp : Ideal.absNorm v.asIdeal = 5) :
     ¬ ((decompositionGroup ℚ Q).map (AlgEquiv.restrictNormalHom splittingField)).Normal := by
   intro hN
-  obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀ζ, hσ₀a, hne, hH⟩ := map_decompositionGroup_eq hQv hp
-  let τ₀ : Γ := σ₀
+  obtain ⟨a, ζ, σ₀, ha, hζ, hσ₀, hσ₀a, hne, hH⟩ := map_decompositionGroup_eq hQv hp
   have ha0 := ne_zero_of_pow_three_eq_two ha
   have hζa := mul_pow_three_eq_two hζ.pow_eq_one ha
   -- an automorphism `γ` with `γ a = ζ a`: both are roots of the irreducible `X³ - 2`
@@ -293,7 +286,7 @@ theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
     (Normal.minpoly_eq_iff_mem_orbit (AlgebraicClosure ℚ)).mp
       ((minpoly_eq_X_pow_three_sub_two hζa).trans (minpoly_eq_X_pow_three_sub_two ha).symm)
   set r : Γ →* (splittingField ≃ₐ[ℚ] splittingField) := AlgEquiv.restrictNormalHom splittingField
-  have hconj : r (γ * τ₀ * γ⁻¹) ∈ (decompositionGroup ℚ Q).map r := by
+  have hconj : r (γ * σ₀ * γ⁻¹) ∈ (decompositionGroup ℚ Q).map r := by
     rw [map_mul, map_mul, map_inv]
     exact hN.conj_mem _ ⟨σ₀, hσ₀, rfl⟩ _
   rcases hH _ hconj with h | h
@@ -301,24 +294,22 @@ theorem not_normal_map_decompositionGroup [Q.IsPrime] (hQv : Q.under (𝓞 ℚ) 
     rw [map_mul, map_mul, map_inv, mul_inv_eq_one, mul_eq_left] at h
     exact hne h
   · -- `δ = σ₀⁻¹ γ σ₀ γ⁻¹` fixes `L ∋ ζ a`, but sends it to `σ₀⁻¹ (ζ a)`
-    have hδ : r (τ₀⁻¹ * (γ * τ₀ * γ⁻¹)) = 1 := by
+    have hδ : r (σ₀⁻¹ * (γ * σ₀ * γ⁻¹)) = 1 := by
       rw [map_mul, map_inv, h, inv_mul_cancel]
-    rw [← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker,
-      IntermediateField.mem_fixingSubgroup_iff] at hδ
     have hmem : ζ * a ∈ splittingField :=
       IntermediateField.subset_adjoin _ _ (mem_rootSet_X_pow_three_sub_two.mpr hζa)
-    have key : (τ₀⁻¹ * (γ * τ₀ * γ⁻¹)) (ζ * a) = ζ * a := hδ _ hmem
+    have key : (σ₀⁻¹ * (γ * σ₀ * γ⁻¹)) (ζ * a) = ζ * a :=
+      (AlgEquiv.restrictNormal_eq_one_iff _ _).mp hδ _ hmem
     have hγinv : γ⁻¹ (ζ * a) = a := by
       rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, hγ]
     -- `γ σ₀ γ⁻¹` fixes `ζ a`
-    have hconjζa : (γ * τ₀ * γ⁻¹) (ζ * a) = ζ * a := by
+    have hconjζa : (γ * σ₀ * γ⁻¹) (ζ * a) = ζ * a := by
       rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hγinv, hσ₀a, hγ]
-    -- so `σ₀` fixes `ζ a`, while `σ₀ (ζ a) = ζ² a`
-    have hτ₀ζa : τ₀ (ζ * a) = ζ * a := by
+    -- so `σ₀` fixes `ζ a` and `a`, hence `ζ`, and restricts to `1`
+    have hσ₀ζa : σ₀ (ζ * a) = ζ * a := by
       rw [AlgEquiv.mul_apply, hconjζa, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq] at key
       exact key.symm
-    rw [map_mul, hσ₀ζ, hσ₀a] at hτ₀ζa
-    have h2 : ζ ^ 2 = ζ ^ 1 := (mul_right_cancel₀ ha0 hτ₀ζa).trans (pow_one ζ).symm
-    exact absurd (hζ.pow_inj (by norm_num) (by norm_num) h2) (by norm_num)
+    rw [map_mul, hσ₀a] at hσ₀ζa
+    exact hne (restrictNormalHom_eq_one hζ ha hσ₀a (mul_right_cancel₀ ha0 hσ₀ζa))
 
 end TauCeti.Examples.CubeRootTwoDecomposition
