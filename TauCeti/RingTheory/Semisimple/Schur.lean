@@ -251,12 +251,10 @@ theorem _root_.IsSimpleModule.algebraMap_end_bijective_of_lift_rank_lt
   have : Nontrivial S := IsSimpleModule.nontrivial A S
   obtain ⟨s, hs⟩ := exists_ne (0 : S)
   -- Evaluation at `s` is injective: a nonzero endomorphism of a simple module is bijective.
-  let ev : Module.End A S →ₗ[k] S :=
-    { toFun f := f s
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+  let ev : Module.End A S →ₗ[k] S := LinearMap.applyₗ' k s
   have hev : Function.Injective ev := by
     refine (injective_iff_map_eq_zero ev).2 fun f hf ↦ by_contra fun hf0 ↦ hs ?_
+    rw [LinearMap.applyₗ'_apply_apply] at hf
     exact (LinearMap.bijective_of_ne_zero hf0).injective (hf.trans (map_zero f).symm)
   refine IsAlgClosed.algebraMap_bijective_of_lift_rank_lt (lt_of_le_of_lt ?_ h)
   simpa using Cardinal.lift_le.{u}.2 (LinearMap.lift_rank_le_of_injective ev hev)

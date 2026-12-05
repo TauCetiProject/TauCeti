@@ -239,9 +239,7 @@ theorem QuotientGroup.countable_of_isOpen_of_lindelofSpace {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] [LindelofSpace G] {J : Subgroup G}
     (hJ : IsOpen (J : Set G)) : Countable (G ⧸ J) := by
   have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
-  have : LindelofSpace (G ⧸ J) := ⟨by
-    simpa [Set.image_univ_of_surjective QuotientGroup.mk_surjective] using
-      isLindelof_univ.image (X := G) continuous_quotient_mk'⟩
+  have : LindelofSpace (G ⧸ J) := Quotient.lindelofSpace
   exact countable_of_Lindelof_of_discrete
 
 namespace Subgroup

@@ -27,9 +27,8 @@ then holds with no admissibility or finite-dimensionality hypothesis: every inte
 endomorphism is a scalar. The algebraic input is that a division algebra of dimension less than
 `#k` over `k` is `k` (`IsAlgClosed.algebraMap_bijective_of_lift_rank_lt`).
 
-This is the form of Schur's lemma used for the uniqueness half of the smooth Stone–von Neumann
-theorem, where the representations are infinite-dimensional and the scalar endomorphism algebra
-identifies an irreducible representation of the Heisenberg group up to isomorphism.
+Schur's lemma in this form applies to the infinite-dimensional irreducible smooth
+representations of the Heisenberg group, where it shows that the centre acts by a character.
 
 ## Main results
 
