@@ -578,34 +578,32 @@ section CellFamily
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
   {P : Type*} [TopologicalSpace P]
   (ψ : P → ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
-  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ p i, closedBall 0 √ε ⊆ (ψ p i).target)
+  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+  (hdisc : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ p i).target)
   (hf : ∀ p i, ∀ y ∈ (ψ p i).source,
     f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ p i y j ^ 2)
   (hs : ∀ i, ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (ψ q.1 i).symm q.2)
-    (univ ×ˢ closedBall 0 √ε))
+    (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
 
 include hs in
 /-- The characteristic maps `P × D^{k i} → M_{c+ε}`, `(p, w) ↦ (ψ p i)⁻¹(√ε • (w, 0))`, of the
 cells of a family of charts `ψ p i` in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`, whose
-targets contain the closed ball of radius `√ε` and whose inverses are jointly continuous in `p`
-and the point of that ball. Over each `p` it is
+targets contain the closed negative-coordinate disc of radius `√ε` and whose inverses are jointly
+continuous in `p` and the point of that disc. Over each `p` it is
 `OpenPartialHomeomorph.morseCharacteristicMap` of `ψ p i`. -/
 def morseFamilyCharacteristicMap (i : ι) : C(P × TopCat.disk.{u} (k i), {x | f x ≤ c + ε}) where
-  toFun q := (ψ q.1 i).morseCharacteristicMap (hk i) hε (inter_subset_left.trans (hball q.1 i))
-    (hf q.1 i) q.2
+  toFun q := (ψ q.1 i).morseCharacteristicMap (hk i) hε (hdisc q.1 i) (hf q.1 i) q.2
   continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-    ((continuousOn_morseCellMap_family (ψ := fun p ↦ ψ p i) (hk i)
-      ((hs i).mono (prod_mono subset_rfl inter_subset_left))).comp_continuous
+    ((continuousOn_morseCellMap_family (ψ := fun p ↦ ψ p i) (hk i) (hs i)).comp_continuous
       (continuous_fst.prodMk (continuous_subtypeVal.comp (continuous_uliftDown.comp
         continuous_snd))) fun q ↦ ⟨mem_univ _, q.2.down.property⟩).congr fun q ↦
-      (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply
-        (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2).symm
+      (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc q.1 i) (hf q.1 i) (hk i) hε
+        q.2).symm
 
 @[simp]
 theorem morseFamilyCharacteristicMap_apply (i : ι) (q : P × TopCat.disk.{u} (k i)) :
-    morseFamilyCharacteristicMap ψ k hk hε hball hf hs i q =
-      (ψ q.1 i).morseCharacteristicMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
-        q.2 :=
+    morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i q =
+      (ψ q.1 i).morseCharacteristicMap (hk i) hε (hdisc q.1 i) (hf q.1 i) q.2 :=
   (rfl)
 
 include hs in
@@ -615,13 +613,12 @@ into the lower sublevel `M_{c-ε}`, viewed inside `M_{c+ε}`. Over each `p` it i
 `OpenPartialHomeomorph.morseAttachingMap` of `ψ p i`. -/
 def morseFamilyAttachingMap (i : ι) :
     C(P × TopCat.diskBoundary.{u} (k i), {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) where
-  toFun q := ⟨morseFamilyCharacteristicMap ψ k hk hε hball hf hs i
+  toFun q := ⟨morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i
       (q.1, TopCat.diskBoundaryInclusion (k i) q.2),
     (congrArg f (OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion
-      (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2)).trans_le
-        ((ψ q.1 i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
-          q.2).property⟩
-  continuous_toFun := ((morseFamilyCharacteristicMap ψ k hk hε hball hf hs i).continuous.comp
+      (hdisc q.1 i) (hf q.1 i) (hk i) hε q.2)).trans_le
+        ((ψ q.1 i).morseAttachingMap (hk i) hε (hdisc q.1 i) (hf q.1 i) q.2).property⟩
+  continuous_toFun := ((morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i).continuous.comp
     (continuous_fst.prodMk ((TopCat.diskBoundaryInclusion (k i)).hom.continuous.comp
       continuous_snd))).subtype_mk _
 
@@ -629,36 +626,35 @@ def morseFamilyAttachingMap (i : ι) :
 compatibility `TauCeti.fiberwiseCellComparison` and `TauCeti.fiberwiseCellReattachment` require. -/
 theorem morseFamilyCharacteristicMap_diskBoundaryInclusion (i : ι) (p : P)
     (s : TopCat.diskBoundary.{u} (k i)) :
-    morseFamilyCharacteristicMap ψ k hk hε hball hf hs i (p, TopCat.diskBoundaryInclusion (k i) s) =
-      morseFamilyAttachingMap ψ k hk hε hball hf hs i (p, s) :=
+    morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i (p, TopCat.diskBoundaryInclusion (k i) s) =
+      morseFamilyAttachingMap ψ k hk hε hdisc hf hs i (p, s) :=
   (rfl)
 
 @[simp]
 theorem coe_morseFamilyAttachingMap_apply (i : ι) (q : P × TopCat.diskBoundary.{u} (k i)) :
-    ((morseFamilyAttachingMap ψ k hk hε hball hf hs i q : {x | f x ≤ c + ε}) : M) =
-      (ψ q.1 i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball q.1 i)) (hf q.1 i)
-        q.2 :=
-  OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion
-    (inter_subset_left.trans (hball q.1 i)) (hf q.1 i) (hk i) hε q.2
+    ((morseFamilyAttachingMap ψ k hk hε hdisc hf hs i q : {x | f x ≤ c + ε}) : M) =
+      (ψ q.1 i).morseAttachingMap (hk i) hε (hdisc q.1 i) (hf q.1 i) q.2 :=
+  OpenPartialHomeomorph.coe_morseCharacteristicMap_diskBoundaryInclusion (hdisc q.1 i)
+    (hf q.1 i) (hk i) hε q.2
 
 variable {P' : Type*} [TopologicalSpace P'] (g : P' → P)
   (hs' : ∀ i, ContinuousOn (fun q : P' × EuclideanSpace ℝ (Fin n) ↦ (ψ (g q.1) i).symm q.2)
-    (univ ×ˢ closedBall 0 √ε))
+    (univ ×ˢ (closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0})))
 
 /-- The characteristic maps of the charts restricted along a map `g : P' → P` of parameter spaces
 are the characteristic maps over `P` restricted along `g`. -/
 theorem morseFamilyCharacteristicMap_comp_apply (i : ι) (p : P') (w : TopCat.disk.{u} (k i)) :
-    morseFamilyCharacteristicMap (fun p ↦ ψ (g p)) k hk hε (fun p ↦ hball (g p))
+    morseFamilyCharacteristicMap (fun p ↦ ψ (g p)) k hk hε (fun p ↦ hdisc (g p))
         (fun p ↦ hf (g p)) hs' i (p, w) =
-      morseFamilyCharacteristicMap ψ k hk hε hball hf hs i (g p, w) :=
+      morseFamilyCharacteristicMap ψ k hk hε hdisc hf hs i (g p, w) :=
   (rfl)
 
 /-- The attaching maps of the charts restricted along a map `g : P' → P` of parameter spaces are
 the attaching maps over `P` restricted along `g`. -/
 theorem morseFamilyAttachingMap_comp_apply (i : ι) (p : P') (s : TopCat.diskBoundary.{u} (k i)) :
-    morseFamilyAttachingMap (fun p ↦ ψ (g p)) k hk hε (fun p ↦ hball (g p))
+    morseFamilyAttachingMap (fun p ↦ ψ (g p)) k hk hε (fun p ↦ hdisc (g p))
         (fun p ↦ hf (g p)) hs' i (p, s) =
-      morseFamilyAttachingMap ψ k hk hε hball hf hs i (g p, s) :=
+      morseFamilyAttachingMap ψ k hk hε hdisc hf hs i (g p, s) :=
   (rfl)
 
 /-- **A homotopy of families of maps of pairs into `χ ∘ h` forces `h` to preserve the boundary
@@ -671,15 +667,15 @@ theorem mapsTo_range_diskBoundaryInclusion_of_homotopy_morseFamilyCharacteristic
     (hε : 0 < ε) {i : ι}
     {h : C(P × TopCat.disk.{u} (k i), TopCat.disk.{u} (k i))}
     {g' : C(P × TopCat.disk.{u} (k i), {x | f x ≤ c + ε})}
-    (K : g'.Homotopy ((morseFamilyCharacteristicMap ψ k hk hε.le hball hf hs i).comp
+    (K : g'.Homotopy ((morseFamilyCharacteristicMap ψ k hk hε.le hdisc hf hs i).comp
       (ContinuousMap.fst.prodMk h)))
     (p : P) (hK : ∀ t (s : TopCat.diskBoundary.{u} (k i)),
       K (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈ {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) :
     MapsTo (fun w ↦ h (p, w)) (range (TopCat.diskBoundaryInclusion (k i)))
       (range (TopCat.diskBoundaryInclusion (k i))) := by
   rintro _ ⟨s, rfl⟩
-  rw [← OpenPartialHomeomorph.preimage_morseCharacteristicMap_sublevel
-    (inter_subset_left.trans (hball p i)) (hf p i) (hk i) hε]
+  rw [← OpenPartialHomeomorph.preimage_morseCharacteristicMap_sublevel (hdisc p i) (hf p i)
+    (hk i) hε]
   simpa using hK 1 s
 
 end CellFamily
@@ -689,28 +685,28 @@ section ConstFamily
 variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
   {P : Type*} [TopologicalSpace P]
   (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
-  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+  (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
+  (hdisc : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
   (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
 
-include hball in
 /-- The inverses of a family of charts `φ i` not depending on a parameter in `P` are jointly
-continuous in the parameter and the point of the closed ball of radius `√ε`. This is the joint
-continuity hypothesis of `TauCeti.morseFamilyCharacteristicMap` for the constant family
-`fun _ : P ↦ φ`. -/
-theorem continuousOn_symm_const (i : ι) :
-    ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (φ i).symm q.2)
-      (univ ×ˢ closedBall 0 √ε) :=
-  ((φ i).continuousOn_symm.mono (hball i)).comp continuousOn_snd fun _ hq ↦ hq.2
+continuous in the parameter and the point of subsets `s i` of their targets. For `s i` the closed
+negative-coordinate discs of radius `√ε`, this is the joint continuity hypothesis of
+`TauCeti.morseFamilyCharacteristicMap` for the constant family `fun _ : P ↦ φ`. -/
+theorem continuousOn_symm_const {s : ι → Set (EuclideanSpace ℝ (Fin n))}
+    (hs : ∀ i, s i ⊆ (φ i).target) (i : ι) :
+    ContinuousOn (fun q : P × EuclideanSpace ℝ (Fin n) ↦ (φ i).symm q.2) (univ ×ˢ s i) :=
+  ((φ i).continuousOn_symm.mono (hs i)).comp continuousOn_snd fun _ hq ↦ hq.2
 
 /-- Over each `p`, the attaching maps of the constant family `fun _ : P ↦ φ` are the attaching maps
 of `φ`, with the lower sublevel `M_{c-ε}` viewed inside `M_{c+ε}`. -/
 theorem morseFamilyAttachingMap_const_apply (i : ι) (p : P) (s : TopCat.diskBoundary.{u} (k i)) :
-    morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hball) (fun _ ↦ hf)
-        (continuousOn_symm_const φ hball) i (p, s) =
+    morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
+        (continuousOn_symm_const φ hdisc) i (p, s) =
       sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)
-        ((φ i).morseAttachingMap (hk i) hε (inter_subset_left.trans (hball i)) (hf i) s) :=
+        ((φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) s) :=
   Subtype.ext (Subtype.ext ((coe_morseFamilyAttachingMap_apply (fun _ : P ↦ φ) k hk hε
-    (fun _ ↦ hball) (fun _ ↦ hf) (continuousOn_symm_const φ hball) i (p, s)).trans
+    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc) i (p, s)).trans
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _).symm))
 
 end ConstFamily
