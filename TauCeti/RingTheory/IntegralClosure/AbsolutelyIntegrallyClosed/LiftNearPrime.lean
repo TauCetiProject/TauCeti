@@ -79,9 +79,9 @@ theorem exists_ringHom_lift_away {R B A : Type u} [CommRing R] [CommRing B] [Com
     obtain ⟨r, -, hr⟩ := exists_isRoot_of_eval₂_eq_zero κ hq_monic hq_eval
     exact ⟨algebraMap A _ r, by rwa [← IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K]⟩
   let ψ : B →+* Localization.AtPrime p :=
-    ι.liftOfInjective (IsFractionRing.injective _ K) φ h_mem
+    φ.codRestrictOfInjective ι (IsFractionRing.injective _ K) h_mem
   have hψ_apply (b : B) : ι (ψ b) = φ b :=
-    RingHom.apply_liftOfInjective ι (IsFractionRing.injective _ K) φ h_mem b
+    φ.codRestrictOfInjective_comp_apply ι (IsFractionRing.injective _ K) h_mem b
   have hψ : ψ.comp f = (algebraMap A (Localization.AtPrime p)).comp g := RingHom.ext fun x ↦
     IsFractionRing.injective _ K <| by
       simpa [ι, κ, hψ_apply, IsScalarTower.algebraMap_apply A (Localization.AtPrime p) K] using

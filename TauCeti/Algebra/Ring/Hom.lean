@@ -41,8 +41,8 @@ A ring equivalence `e : R ≃+* S` transports polynomial equations in both direc
 along field and completion isomorphisms.
 
 A ring homomorphism `χ : R →+* L` whose image lies in the range of an injective ring homomorphism
-`ι : K →+* L` lifts uniquely across `ι` to a ring homomorphism `R →+* K`
-(`RingHom.liftOfInjective`).
+`ι : K →+* L` restricts uniquely across `ι` to a ring homomorphism `R →+* K`
+(`RingHom.codRestrictOfInjective`).
 
 ## Main results
 
@@ -80,9 +80,10 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
-* `RingHom.liftOfInjective`, `RingHom.apply_liftOfInjective`, `RingHom.comp_liftOfInjective`,
-  `RingHom.eq_liftOfInjective`: unique lift of a ring homomorphism across an injective ring
-  homomorphism whose range contains its image.
+* `RingHom.codRestrictOfInjective`, `RingHom.codRestrictOfInjective_comp_apply`,
+  `RingHom.codRestrictOfInjective_comp`, `RingHom.eq_codRestrictOfInjective`: unique codomain
+  restriction of a ring homomorphism across an injective ring homomorphism whose range contains
+  its image.
 
 ## Provenance
 
@@ -371,41 +372,40 @@ theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
     · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
   NoZeroDivisors.to_isDomain R
 
-/-- Given an injective ring homomorphism `ι : K →+* L` and a ring homomorphism `χ : R →+* L`
-whose image lies in the range of `ι`, the unique ring homomorphism `R →+* K` lifting `χ`
-across `ι`. -/
-noncomputable def liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
-    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+/-- Given a ring homomorphism `χ : R →+* L` whose image lies in the range of an injective ring
+homomorphism `ι : K →+* L`, the unique ring homomorphism `R →+* K` factoring `χ` through `ι`. -/
+noncomputable def codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) : R →+* K :=
   (RingEquiv.ofLeftInverseS (Function.leftInverse_invFun hι)).symm.toRingHom.comp
     (χ.codRestrict ι.rangeS h)
 
-/-- Pointwise defining property of `RingHom.liftOfInjective`:
-`ι (ι.liftOfInjective hι χ h x) = χ x`. -/
+/-- Pointwise defining property of `RingHom.codRestrictOfInjective`:
+`ι (χ.codRestrictOfInjective ι hι h x) = χ x`. -/
 @[simp]
-theorem apply_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
-    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+theorem codRestrictOfInjective_comp_apply {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
-    ι (ι.liftOfInjective hι χ h x) = χ x := by
-  simp only [liftOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    ι (χ.codRestrictOfInjective ι hι h x) = χ x := by
+  simp only [codRestrictOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
     RingHom.coe_coe, RingEquiv.ofLeftInverseS_symm_apply]
   exact Function.invFun_eq (h x)
 
-/-- Bundled lifting property of `RingHom.liftOfInjective`:
-`ι.comp (ι.liftOfInjective hι χ h) = χ`. -/
+/-- Bundled factoring property of `RingHom.codRestrictOfInjective`:
+`ι.comp (χ.codRestrictOfInjective ι hι h) = χ`. -/
 @[simp]
-theorem comp_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
-    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+theorem codRestrictOfInjective_comp {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) :
-    ι.comp (ι.liftOfInjective hι χ h) = χ :=
-  RingHom.ext (apply_liftOfInjective ι hι χ h)
+    ι.comp (χ.codRestrictOfInjective ι hι h) = χ :=
+  RingHom.ext (codRestrictOfInjective_comp_apply χ ι hι h)
 
-/-- Uniqueness of `RingHom.liftOfInjective`: any ring homomorphism `φ : R →+* K` satisfying
-`ι.comp φ = χ` equals `ι.liftOfInjective hι χ h`. -/
-theorem eq_liftOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
-    [NonAssocSemiring L] (ι : K →+* L) (hι : Function.Injective ι) (χ : R →+* L)
+/-- Uniqueness of `RingHom.codRestrictOfInjective`: any ring homomorphism `φ : R →+* K` satisfying
+`ι.comp φ = χ` equals `χ.codRestrictOfInjective ι hι h`. -/
+theorem eq_codRestrictOfInjective {R K L : Type*} [NonAssocSemiring R] [NonAssocSemiring K]
+    [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) (φ : R →+* K) (hφ : ι.comp φ = χ) :
-    φ = ι.liftOfInjective hι χ h :=
-  (RingHom.cancel_left hι).mp (hφ.trans (comp_liftOfInjective ι hι χ h).symm)
+    φ = χ.codRestrictOfInjective ι hι h :=
+  (RingHom.cancel_left hι).mp (hφ.trans (codRestrictOfInjective_comp χ ι hι h).symm)
 
 end RingHom

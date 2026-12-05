@@ -84,8 +84,8 @@ theorem IsPurelyInseparable.nonempty_algHom_of_forall_exists_pow_eq (K M : Type*
     exact hG Algebra.mem_top
   -- Invert `ψ` on its range. This is only a ring map: `ψ` is `K`-semilinear along Frobenius,
   -- not `K`-linear.
-  let σ : M →+* K' := ψ.liftOfInjective hψ θ hgood
-  have hσ (x : M) : ψ (σ x) = θ x := RingHom.apply_liftOfInjective ψ hψ θ hgood x
+  let σ : M →+* K' := θ.codRestrictOfInjective ψ hψ hgood
+  have hσ (x : M) : ψ (σ x) = θ x := θ.codRestrictOfInjective_comp_apply ψ hψ hgood x
   -- `K`-linearity is forced by injectivity of `ψ`.
   exact ⟨{ toRingHom := σ
            commutes' := fun a ↦ hψ ((hσ _).trans (hKθ a)) }⟩

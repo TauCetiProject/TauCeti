@@ -53,13 +53,13 @@ theorem hasLift_of_specMap_comp {X Y : Scheme.{u}} [Y.IsSeparated] {f : X ⟶ Y}
     S.commSq.HasLift := by
   -- `φ` factors through `R`, as `σ : A ⟶ R`.
   let σ : A ⟶ .of S.R := CommRingCat.ofHom
-    ((algebraMap S.R S.K).liftOfInjective (IsFractionRing.injective S.R S.K) φ.hom hR)
+    (φ.hom.codRestrictOfInjective (algebraMap S.R S.K) (IsFractionRing.injective S.R S.K) hR)
   have h₁ : Spec.map (CommRingCat.ofHom (algebraMap S.R S.K)) ≫ Spec.map σ ≫ c = S.i₁ := by
     rw [← Spec.map_comp_assoc, ← hφ]
     congr 2
     ext a
-    exact RingHom.apply_liftOfInjective (algebraMap S.R S.K) (IsFractionRing.injective S.R S.K)
-      φ.hom hR a
+    exact φ.hom.codRestrictOfInjective_comp_apply (algebraMap S.R S.K)
+      (IsFractionRing.injective S.R S.K) hR a
   refine ⟨⟨⟨Spec.map σ ≫ c, h₁, ?_⟩⟩⟩
   -- Both morphisms `Spec R ⟶ Y` lift the same valuative square over `Y ⟶ ⊤_`, and such lifts
   -- are unique because `Y` is separated.

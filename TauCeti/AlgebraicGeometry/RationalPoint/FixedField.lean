@@ -97,12 +97,12 @@ private theorem exists_SpecMap_comp_eq (hι : Set.range ι = {a | ∀ σ ∈ S, 
       (a₁ := ⟨y, ψ ≫ CommRingCat.ofHom σ⟩) (a₂ := ⟨y, ψ⟩) h
     simpa using congr($h a)
   have hmem : ∀ a, ∃ b, ι b = ψ.hom a := fun a ↦ RingHom.mem_fieldRange.mp (hfix a)
-  refine ⟨Spec.map (CommRingCat.ofHom (ι.liftOfInjective ι.injective ψ.hom hmem)) ≫
+  refine ⟨Spec.map (CommRingCat.ofHom (ψ.hom.codRestrictOfInjective ι ι.injective hmem)) ≫
     X.fromSpecResidueField y, ?_⟩
   rw [← Category.assoc, ← Spec.map_comp]
   congr 2
   ext a
-  exact RingHom.apply_liftOfInjective ι ι.injective ψ.hom hmem a
+  exact ψ.hom.codRestrictOfInjective_comp_apply ι ι.injective hmem a
 
 /-- **Points over a fixed field.** Let `ι : F →+* L` be a homomorphism of fields whose image is
 the set of elements of `L` fixed by every `σ ∈ S`. Composition with `Spec.map ι` identifies the

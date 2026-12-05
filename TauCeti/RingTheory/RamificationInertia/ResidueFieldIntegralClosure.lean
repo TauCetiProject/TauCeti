@@ -166,15 +166,15 @@ private theorem integralClosure_le_range :
 map `S_Q → L` on its range. -/
 private noncomputable def fromIntegralClosure :
     integralClosure Rₚ L →+* Localization.AtPrime Q :=
-  (localizationToField Q hker).liftOfInjective (localizationToField_injective Q hker)
-    (integralClosure Rₚ L).toSubring.subtype
+  (integralClosure Rₚ L).toSubring.subtype.codRestrictOfInjective
+    (localizationToField Q hker) (localizationToField_injective Q hker)
     (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property)
 
 omit [Algebra.IsIntegral R S] in
 private theorem localizationToField_fromIntegralClosure (b : integralClosure Rₚ L) :
     localizationToField Q hker (fromIntegralClosure P Rₚ Q hker hL b) = b :=
-  RingHom.apply_liftOfInjective (localizationToField Q hker)
-    (localizationToField_injective Q hker) (integralClosure Rₚ L).toSubring.subtype
+  (integralClosure Rₚ L).toSubring.subtype.codRestrictOfInjective_comp_apply
+    (localizationToField Q hker) (localizationToField_injective Q hker)
     (fun b ↦ integralClosure_le_range P Rₚ Q hker hL b.property) b
 
 omit [Algebra.IsIntegral R S] in

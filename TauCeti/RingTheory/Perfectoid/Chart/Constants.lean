@@ -25,7 +25,7 @@ injective when `A♭` is a domain, `f ≠ 0`, and `(p : A)` is not nilpotent.
 Given a field `K`, a nontrivial commutative ring `L`, `ι : K →+* L`, `j : A →+* L`, and a range
 witness `h : ∀ c : Λ, ∃ y : K, ι y = j (thetaConst p A f c)`, `thetaConstLift ι j h : Λ →+* K`
 is the unique ring homomorphism lifting `j ∘ thetaConst p A f` across `ι`; it is injective when
-`A♭` is a domain, `f ≠ 0`, and `K` has characteristic zero. The range witness is supplied by
+`A♭` is a domain, `f ≠ 0`, and `(p : K)` is not nilpotent. The range witness is supplied by
 `exists_thetaConst_lift` whenever `A♭` is a domain, `f ≠ 0`, `K` is algebraically closed, `L` is a
 domain, and `ι` agrees with `j ∘ thetaConst p A f` on `ℤ_p` via `ψ : ℤ_[p] →+* K`.
 
@@ -38,7 +38,7 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
   `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ` pointwise in
   `A_inf`.
 * **Lift-based criterion** (`map_map_subtype_eq_iff_map_thetaConstLift_eq`,
-  `fixes_roots_iff_map_map_subtype_eq_of_lift`): assuming `[CharZero K]`, for endomorphisms
+  `fixes_roots_iff_map_map_subtype_eq_of_lift`): assuming `¬IsNilpotent (p : K)`, for endomorphisms
   `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying the two commuting squares
   `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`, `WittVector.map (PreTilt.map p τ)` fixes
   `c ∈ Λ` in `A_inf` iff `g` fixes `thetaConstLift ι j h c`; when in addition
@@ -50,22 +50,23 @@ When `A♭` is a domain and `f ≠ 0`, there are two fixed-point criteria on `Λ
 * `TauCeti.Perfectoid.Chart.thetaConst`, `thetaConst_apply`, `thetaConst_injective`: `θ|_Λ`, its
   evaluation formula, and its injectivity when `A♭` is a domain, `f ≠ 0`, and `(p : A)` is not
   nilpotent.
-* `TauCeti.Perfectoid.Chart.exists_thetaConst_lift`, `thetaConstLift`, `thetaConstLift_spec`,
-  `comp_thetaConstLift`, `thetaConstLift_injective`: existence of the range witness when `A♭` is a
-  domain, `f ≠ 0`, `K` is algebraically closed, `L` is a domain, and `ι` and `j ∘ θ|_Λ` agree on
-  `ℤ_p` via `ψ : ℤ_[p] →+* K`; the resulting lift `thetaConstLift` across `ι : K →+* L`; and its
-  injectivity when `A♭` is a domain, `f ≠ 0`, and `[CharZero K]`.
+* `TauCeti.Perfectoid.Chart.exists_thetaConst_lift`, `thetaConstLift`,
+  `thetaConstLift_comp_apply`, `thetaConstLift_comp`, `thetaConstLift_injective`: existence of the
+  range witness when `A♭` is a domain, `f ≠ 0`, `K` is algebraically closed, `L` is a domain, and
+  `ι` and `j ∘ θ|_Λ` agree on `ℤ_p` via `ψ : ℤ_[p] →+* K`; the resulting lift `thetaConstLift`
+  across `ι : K →+* L`; and its injectivity when `A♭` is a domain, `f ≠ 0`, and
+  `¬IsNilpotent (p : K)`.
 * `TauCeti.Perfectoid.Chart.map_map_subtype_eq_iff_map_thetaConstLift_eq`: pointwise comparison
   between `WittVector.map (PreTilt.map p τ)` fixing `c ∈ Λ` in `A_inf` and `g` fixing
-  `thetaConstLift ι j h c`, assuming `A♭` is a domain, `f ≠ 0`, `[CharZero K]`, and the two
-  commuting squares `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`.
+  `thetaConstLift ι j h c`, assuming `A♭` is a domain, `f ≠ 0`, `¬IsNilpotent (p : K)`, and the
+  two commuting squares `∀ x, σ (ι x) = ι (g x)` and `∀ a, σ (j a) = j (τ a)`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq`: for `φ : Λ →+* R` into a domain
   `R`, `τ : PreTilt A p →+* PreTilt A p`, and `g : R →+* R` satisfying the pointwise equivalence
   `hcomm`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `R` iff `WittVector.map τ` fixes `Λ`
   pointwise in `A_inf`, assuming `A♭` is a domain, `f ≠ 0`, and `Nat.card 𝔽_[A, p, f] = p ^ f`.
 * `TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift`: lift-based specialization
   for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` satisfying `∀ x, σ (ι x) = ι (g x)` and
-  `∀ a, σ (j a) = j (τ a)`, assuming `A♭` is a domain, `f ≠ 0`, `[CharZero K]`, and
+  `∀ a, σ (j a) = j (τ a)`, assuming `A♭` is a domain, `f ≠ 0`, `¬IsNilpotent (p : K)`, and
   `Nat.card 𝔽_[A, p, f] = p ^ f`.
 
 ## Attribution
@@ -104,7 +105,7 @@ theorem fixes_roots_iff_map_map_subtype_eq [IsDomain (PreTilt A p)] {f : ℕ} (h
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : Finite 𝔽_[A, p, f] := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   rw [← hcard]
-  exact TauCeti.WittVector.fixes_roots_iff_map_map_eq 𝔽_[A, p, f].subtype τ φ g hcomm
+  exact 𝔽_[A, p, f].subtype.fixes_roots_iff_map_map_eq τ φ g hcomm
 
 variable [IsAdicComplete (span {(p : A)}) A]
 
@@ -139,7 +140,7 @@ theorem exists_thetaConst_lift [IsDomain (PreTilt A p)] {f : ℕ} (hf : f ≠ 0)
     (c : 𝕎 𝔽_[A, p, f]) : ∃ y : K, ι y = j (thetaConst p A f c) := by
   have _ := finite_frobeniusFixedSubring (PreTilt A p) p f hf
   have _ := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact TauCeti.WittVector.exists_lift_of_comp_padicIntHom p ι (j.comp (thetaConst p A f)) ψ hψ c
+  exact ι.exists_lift_of_comp_padicIntHom (j.comp (thetaConst p A f)) ψ hψ c
 
 section Lift
 
@@ -150,35 +151,34 @@ include h
 /-- Given a range witness `h` that `j ∘ thetaConst p A f` lands in `ι.range`, the unique ring
 homomorphism `W(𝔽_[A, p, f]) →+* K` lifting `j ∘ thetaConst p A f` across `ι`. -/
 noncomputable def thetaConstLift : 𝕎 𝔽_[A, p, f] →+* K :=
-  ι.liftOfInjective ι.injective (j.comp (thetaConst p A f)) h
+  (j.comp (thetaConst p A f)).codRestrictOfInjective ι ι.injective h
 
 /-- Pointwise defining property of `thetaConstLift`: `ι (thetaConstLift ι j h c) = j (θ|_Λ c)`. -/
 @[simp]
-theorem thetaConstLift_spec (c : 𝕎 𝔽_[A, p, f]) :
+theorem thetaConstLift_comp_apply (c : 𝕎 𝔽_[A, p, f]) :
     ι (thetaConstLift ι j h c) = j (thetaConst p A f c) :=
-  RingHom.apply_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h c
+  (j.comp (thetaConst p A f)).codRestrictOfInjective_comp_apply ι ι.injective h c
 
 /-- Bundled lifting property of `thetaConstLift`: `ι ∘ thetaConstLift ι j h = j ∘ θ|_Λ`. -/
 @[simp]
-theorem comp_thetaConstLift : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
-  RingHom.comp_liftOfInjective ι ι.injective (j.comp (thetaConst p A f)) h
+theorem thetaConstLift_comp : ι.comp (thetaConstLift ι j h) = j.comp (thetaConst p A f) :=
+  (j.comp (thetaConst p A f)).codRestrictOfInjective_comp ι ι.injective h
 
 /-- The lifted map `thetaConstLift : W(𝔽_[A, p, f]) →+* K` is injective when `A♭` is a domain,
-`f ≠ 0`, and `K` has characteristic zero. -/
-theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0) [CharZero K] :
+`f ≠ 0`, and `(p : K)` is not nilpotent. -/
+theorem thetaConstLift_injective [IsDomain (PreTilt A p)] (hf : f ≠ 0)
+    (hp : ¬IsNilpotent (p : K)) :
     Function.Injective (thetaConstLift ι j h) := by
-  let φ := thetaConstLift ι j h
   let _ : Field 𝔽_[A, p, f] := (isField_frobeniusFixedSubring (PreTilt A p) p hf).toField
   have _ : PerfectRing 𝔽_[A, p, f] p := perfectRing_frobeniusFixedSubring (PreTilt A p) p f hf
-  exact φ.injective_of_not_isNilpotent_natCast
-    fun hnil ↦ (Fact.out : p.Prime).ne_zero (Nat.cast_eq_zero.mp hnil.eq_zero)
+  exact (thetaConstLift ι j h).injective_of_not_isNilpotent_natCast hp
 
-/-- Assuming `A♭` is a domain, `f ≠ 0`, and `K` has characteristic zero, for `g : K →+* K`,
+/-- Assuming `A♭` is a domain, `f ≠ 0`, and `(p : K)` is not nilpotent, for `g : K →+* K`,
 `σ : L →+* L`, and `τ : A →+* A` compatible with `ι` and `j` (`σ ∘ ι = ι ∘ g`, `σ ∘ j = j ∘ τ`),
 the map induced by `τ` on `A_inf` fixes `c ∈ W(𝔽_[A, p, f])` if and only if `g` fixes
 `thetaConstLift ι j h c`. -/
 theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (hf : f ≠ 0)
-    [CharZero K] (g : K →+* K) (σ : L →+* L) (τ : A →+* A)
+    (hp : ¬IsNilpotent (p : K)) (g : K →+* K) (σ : L →+* L) (τ : A →+* A)
     (hι : ∀ x : K, σ (ι x) = ι (g x)) (hj : ∀ a : A, σ (j a) = j (τ a)) (c : 𝕎 𝔽_[A, p, f]) :
     WittVector.map (PreTilt.map p τ) (WittVector.map 𝔽_[A, p, f].subtype c) =
       WittVector.map 𝔽_[A, p, f].subtype c ↔
@@ -193,23 +193,24 @@ theorem map_map_subtype_eq_iff_map_thetaConstLift_eq [IsDomain (PreTilt A p)] (h
     rw [thetaConst_apply, ← hsub, WittVector.theta_natural, ← hj, thetaConst_apply]
   have hlift : thetaConstLift ι j h (WittVector.map res c) =
       g (thetaConstLift ι j h c) := ι.injective <| by
-    rw [thetaConstLift_spec, ← hι, thetaConstLift_spec, hnat]
+    rw [thetaConstLift_comp_apply, ← hι, thetaConstLift_comp_apply, hnat]
   rw [hsub, (WittVector.map_injective (p := p) _ Subtype.val_injective).eq_iff, ← hlift,
-    (thetaConstLift_injective ι j h hf).eq_iff]
+    (thetaConstLift_injective ι j h hf hp).eq_iff]
 
 /-- **Fixing `W(𝔽_[A, p, f])` pointwise vs. fixing `(p ^ f - 1)`-th roots of unity (in `K ↪ L`):**
-assuming `A♭` is a domain, `f ≠ 0`, `K` has characteristic zero, and
+assuming `A♭` is a domain, `f ≠ 0`, `(p : K)` is not nilpotent, and
 `Nat.card 𝔽_[A, p, f] = p ^ f`, for `g : K →+* K`, `σ : L →+* L`, and `τ : A →+* A` compatible with
 `ι` and `j`, `g` fixes all `(p ^ f - 1)`-th roots of unity in `K` iff `τ` fixes `W(𝔽_[A, p, f])`
 pointwise in `A_inf`. -/
 theorem fixes_roots_iff_map_map_subtype_eq_of_lift [IsDomain (PreTilt A p)] (hf : f ≠ 0)
-    [CharZero K] (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) (g : K →+* K) (σ : L →+* L) (τ : A →+* A)
-    (hι : ∀ x : K, σ (ι x) = ι (g x)) (hj : ∀ a : A, σ (j a) = j (τ a)) :
+    (hp : ¬IsNilpotent (p : K)) (hcard : Nat.card 𝔽_[A, p, f] = p ^ f) (g : K →+* K)
+    (σ : L →+* L) (τ : A →+* A) (hι : ∀ x : K, σ (ι x) = ι (g x))
+    (hj : ∀ a : A, σ (j a) = j (τ a)) :
     (∀ ζ : K, ζ ^ (p ^ f - 1) = 1 → g ζ = ζ) ↔
       ∀ c : 𝕎 𝔽_[A, p, f], WittVector.map (PreTilt.map p τ)
         (WittVector.map 𝔽_[A, p, f].subtype c) = WittVector.map 𝔽_[A, p, f].subtype c :=
   fixes_roots_iff_map_map_subtype_eq hf hcard (thetaConstLift ι j h) g (PreTilt.map p τ)
-    (map_map_subtype_eq_iff_map_thetaConstLift_eq ι j h hf g σ τ hι hj)
+    (map_map_subtype_eq_iff_map_thetaConstLift_eq ι j h hf hp g σ τ hι hj)
 
 end Lift
 

@@ -50,13 +50,13 @@ roots, and there are at most `q - 1` roots.
   free by Mathlib's instance `Module.free_of_finite_type_torsion_free'`.
 * `TauCeti.WittVector.natCard_eq_pow_finrank_padicInt`: `#k = p ^ rank_{ℤ_p} 𝕎 k`.
 * `TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq`: if `#k = p ^ a`, the rank is `a`.
-* `TauCeti.WittVector.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
+* `RingHom.exists_lift_of_comp_padicIntHom`: any ring map `χ : 𝕎 k →+* L` into a domain
   such that `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K` (with `K`
   algebraically closed and `ι : K →+* L`) takes values in `ι.range`.
 * `RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller`: for a finite field `k` and a ring
   homomorphism `φ` from `𝕎 k` to a domain, `y ^ (#k - 1) = 1` if and only if `y` is `φ [x]` for a
   unit `x` of `k`.
-* `TauCeti.WittVector.fixes_roots_iff_map_map_eq`: for a finite field `k`, a ring homomorphism
+* `RingHom.fixes_roots_iff_map_map_eq`: for a finite field `k`, a ring homomorphism
   `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and compatible endomorphisms
   `τ : S →+* S` and `g : R →+* R`, `g` fixes `(#k - 1)`-th roots of unity in `R` if and only if
   `WittVector.map τ` fixes `WittVector.map s (𝕎 k)` pointwise.
@@ -129,44 +129,38 @@ theorem finrank_padicInt_eq_of_natCard_eq {a : ℕ} (h : Nat.card k = p ^ a) :
 
 end Rank
 
-/-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
-`χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
-and `ι.comp ψ = χ.comp (padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K`. -/
-theorem exists_lift_of_comp_padicIntHom {k K L : Type*} [CommRing k] [Finite k] [CharP k p]
-    [PerfectRing k p] [Field K] [IsAlgClosed K] [CommRing L] [IsDomain L] (ι : K →+* L)
-    (χ : 𝕎 k →+* L) (ψ : ℤ_[p] →+* K) (hψ : ι.comp ψ = χ.comp (padicIntHom p k)) (c : 𝕎 k) :
-    ∃ y : K, ι y = χ c := by
-  let _ : Algebra ℤ_[p] (𝕎 k) := (padicIntHom p k).toAlgebra
-  let _ : Algebra K L := ι.toAlgebra
-  have _ := instFinitePadicInt p k
-  have hint : IsIntegral K (χ c) :=
-    (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c).map_of_comp_eq ψ χ hψ
-  exact (TauCeti.isIntegrallyClosedIn_of_isAlgClosed (k := K) (A := L)).algebraMap_eq_of_integral
-    hint
-
 end TauCeti.WittVector
 
 namespace RingHom
 
 open WittVector
 
-variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p] {K : Type*}
+/-- Every element of `𝕎 k` (for a finite perfect ring `k` of characteristic `p`) maps under
+`χ : 𝕎 k →+* L` into the image of `ι : K →+* L` when `K` is algebraically closed, `L` is a domain,
+and `ι.comp ψ = χ.comp (TauCeti.WittVector.padicIntHom p k)` for a supplied `ψ : ℤ_[p] →+* K`. -/
+theorem exists_lift_of_comp_padicIntHom {p : ℕ} [Fact p.Prime] {k K L : Type*} [CommRing k]
+    [_root_.Finite k] [CharP k p] [PerfectRing k p] [Field K] [IsAlgClosed K] [CommRing L]
+    [IsDomain L] (ι : K →+* L) (χ : WittVector p k →+* L) (ψ : ℤ_[p] →+* K)
+    (hψ : ι.comp ψ = χ.comp (TauCeti.WittVector.padicIntHom p k)) (c : WittVector p k) :
+    ∃ y : K, ι y = χ c := by
+  let _ : Algebra ℤ_[p] (WittVector p k) := (TauCeti.WittVector.padicIntHom p k).toAlgebra
+  let _ : Algebra K L := ι.toAlgebra
+  have _ := TauCeti.WittVector.instFinitePadicInt p k
+  have hint : _root_.IsIntegral K (χ c) :=
+    (Algebra.IsIntegral.isIntegral (R := ℤ_[p]) c).map_of_comp_eq ψ χ hψ
+  exact (TauCeti.isIntegrallyClosedIn_of_isAlgClosed (k := K) (A := L)).algebraMap_eq_of_integral
+    hint
 
 /-- **Roots of `y ^ (q - 1) = 1` are Teichmüller representatives.** Let `k` be a finite field with
 `q` elements and `φ` a ring homomorphism from `𝕎 k` to a domain `K`, for instance an embedding of
 `W(𝔽_q)` into an algebraic closure of `ℚ_p`. Then `y ∈ K` satisfies `y ^ (q - 1) = 1` exactly
 when `y = φ [x]` for a unit `x` of `k`. -/
-theorem pow_natCard_sub_one_eq_one_iff_exists_teichmuller [_root_.Finite k] [CommRing K]
+theorem pow_natCard_sub_one_eq_one_iff_exists_teichmuller {p : ℕ} [Fact p.Prime] {k : Type*}
+    [Field k] [CharP k p] {K : Type*} [_root_.Finite k] [CommRing K]
     [IsDomain K] (φ : WittVector p k →+* K) (y : K) :
     y ^ (Nat.card k - 1) = 1 ↔ ∃ x : kˣ, φ (teichmuller p (x : k)) = y :=
   (φ.toMonoidHom.comp (teichmuller p)).pow_natCard_sub_one_eq_one_iff_exists
     φ.injective_comp_teichmuller y
-
-end RingHom
-
-namespace TauCeti.WittVector
-
-open _root_.WittVector
 
 /-- **Fixing `𝕎 k` pointwise vs. fixing `(#k - 1)`-th roots of unity.** For a finite field `k`,
 a ring homomorphism `s : k →+* S`, a ring homomorphism `φ : 𝕎 k →+* R` into a domain, and
@@ -174,7 +168,7 @@ endomorphisms `τ : S →+* S` and `g : R →+* R` such that `WittVector.map τ`
 `WittVector.map s c` iff `g` fixes `φ c`, `g` fixes all `(#k - 1)`-th roots of unity in `R` iff
 `WittVector.map τ` fixes `WittVector.map s c` for every `c : 𝕎 k`. -/
 theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Field k]
-    [Finite k] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S) (τ : S →+* S)
+    [_root_.Finite k] [CommRing S] [CommRing R] [IsDomain R] (s : k →+* S) (τ : S →+* S)
     (φ : WittVector p k →+* R) (g : R →+* R)
     (hcomm : ∀ c : WittVector p k,
       WittVector.map τ (WittVector.map s c) = WittVector.map s c ↔ g (φ c) = φ c) :
@@ -195,7 +189,7 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
       congrArg (fun w : WittVector p S ↦ w.coeff 0) (hteich (c.coeff n))
   · by_cases hp : (p : k) = 0
     · have : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
-      obtain ⟨u, rfl⟩ := (RingHom.pow_natCard_sub_one_eq_one_iff_exists_teichmuller φ ζ).mp hζ
+      obtain ⟨u, rfl⟩ := (φ.pow_natCard_sub_one_eq_one_iff_exists_teichmuller ζ).mp hζ
       exact (hcomm (teichmuller p (u : k))).mp (hfix _)
     · have : Invertible (p : k) := invertibleOfNonzero hp
       let ψ : k →+* WittVector p k :=
@@ -204,4 +198,4 @@ theorem fixes_roots_iff_map_map_eq {p : ℕ} [Fact p.Prime] {k S R : Type*} [Fie
         ((φ.comp ψ).toMonoidHom.pow_natCard_sub_one_eq_one_iff_exists (φ.comp ψ).injective ζ).mp hζ
       exact (hcomm (ψ (x : k))).mp (hfix _)
 
-end TauCeti.WittVector
+end RingHom

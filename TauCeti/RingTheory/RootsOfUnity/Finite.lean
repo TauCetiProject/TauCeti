@@ -28,6 +28,15 @@ assumption is needed: for an infinite `F` both `Nat.card F - 1` and `Nat.card F�
 * `MonoidHom.pow_natCard_sub_one_eq_one_iff_exists`: for an injective multiplicative map
   `μ : k →* R` from a finite commutative group with zero `k` into an integral domain `R`, the
   `(#k - 1)`-st roots of unity in `R` are precisely the images `μ x` for `x : kˣ`.
+
+## Provenance
+
+`MonoidHom.pow_natCard_sub_one_eq_one_iff_exists` is adapted from
+`New.Lift.exists_flatFq_teichmuller_eq` in
+`grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from Teichmüller maps on finite fields to
+arbitrary injective monoid homomorphisms from a finite commutative group with zero.
 -/
 
 public section
