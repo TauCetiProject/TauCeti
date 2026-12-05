@@ -53,8 +53,8 @@ indecomposability of the left ideal it generates.
   (`TauCeti.isIndecomposableModule_iff_isLocalRing_end`) read through the previous theorem.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
-* `Prod.isPrimitiveIdempotent_one_zero` and `Prod.isPrimitiveIdempotent_zero_one`: `(1, 0)` and
-  `(0, 1)` are primitive in `R × S` when `1` is primitive in the corresponding factor.
+* `Prod.isPrimitiveIdempotent_mk_zero` and `Prod.isPrimitiveIdempotent_zero_mk`: `(e, 0)` and
+  `(0, e)` are primitive in `R × S` when `e` is primitive in the corresponding factor.
 
 ## Implementation notes
 
@@ -422,12 +422,12 @@ theorem isIdempotentElem_zero_one [Semiring R] [Semiring S] :
     IsIdempotentElem ((0, 1) : R × S) := by
   simp [IsIdempotentElem]
 
-/-- `(1, 0)` is a primitive idempotent of `R × S` when `1` is primitive in `R`: in a decomposition
-of `(1, 0)` into orthogonal idempotents, the first components decompose `1`, and the second
+/-- `(e, 0)` is a primitive idempotent of `R × S` when `e` is primitive in `R`: in a decomposition
+of `(e, 0)` into orthogonal idempotents, the first components decompose `e`, and the second
 components vanish. -/
-theorem isPrimitiveIdempotent_one_zero [Semiring R] [Semiring S]
-    (h : IsPrimitiveIdempotent (1 : R)) : IsPrimitiveIdempotent ((1, 0) : R × S) where
-  isIdempotentElem := isIdempotentElem_one_zero
+theorem isPrimitiveIdempotent_mk_zero [Semiring R] [Semiring S] {e : R}
+    (h : IsPrimitiveIdempotent e) : IsPrimitiveIdempotent ((e, 0) : R × S) where
+  isIdempotentElem := Prod.ext h.isIdempotentElem.eq (mul_zero 0)
   ne_zero h0 := h.ne_zero congr(Prod.fst $h0)
   eq_zero_or_eq_zero_of_add {e₁ e₂} h₁ h₂ h₁₂ h₂₁ hsum := by
     -- The second components `b`, `d` are idempotents with `b + d = 0` and `b * d = d * b = 0`, so
@@ -448,11 +448,11 @@ theorem isPrimitiveIdempotent_one_zero [Semiring R] [Semiring S]
     · exact .inl (Prod.ext ha hb)
     · exact .inr (Prod.ext hc hd)
 
-/-- `(0, 1)` is a primitive idempotent of `R × S` when `1` is primitive in `S`, by swapping the
+/-- `(0, e)` is a primitive idempotent of `R × S` when `e` is primitive in `S`, by swapping the
 factors. -/
-theorem isPrimitiveIdempotent_zero_one [Semiring R] [Semiring S]
-    (h : IsPrimitiveIdempotent (1 : S)) : IsPrimitiveIdempotent ((0, 1) : R × S) := by
-  simpa using (isPrimitiveIdempotent_one_zero (S := R) h).map
+theorem isPrimitiveIdempotent_zero_mk [Semiring R] [Semiring S] {e : S}
+    (h : IsPrimitiveIdempotent e) : IsPrimitiveIdempotent ((0, e) : R × S) := by
+  simpa using (isPrimitiveIdempotent_mk_zero (S := R) h).map
     (RingEquiv.prodComm (R := S) (S := R))
 
 end Prod
