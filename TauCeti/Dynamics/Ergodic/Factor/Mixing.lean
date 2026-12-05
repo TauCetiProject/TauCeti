@@ -14,9 +14,9 @@ public import TauCeti.Dynamics.Ergodic.MixingOfOrder
 A factor map `π` from `T` on `(X, μ)` to `S` on `(Y, ν)` pulls back the correlations of `S`
 to correlations of `T`: `ν (⋂ i, S^[n_i] ⁻¹' A_i) = μ (⋂ i, T^[n_i] ⁻¹' π ⁻¹' A_i)`
 (`TauCeti.IsFactorMap.measureReal_iInter_preimage_iterate`). So mixing of every order passes to
-factors whose map is measurable (`TauCeti.IsFactorMap.isMixingOfOrder`), in particular strong
-mixing (`TauCeti.IsFactorMap.mixingAlong_iterateMulAct`), and mixing of every order is invariant
-under isomorphism mod 0 (`TauCeti.IsIsomorphicModNull.isMixingOfOrder_iff`).
+factors whose transformation `S` is measurable (`TauCeti.IsFactorMap.isMixingOfOrder`), in
+particular strong mixing (`TauCeti.IsFactorMap.mixingAlong_iterateMulAct`), and mixing of every
+order is invariant under isomorphism mod 0 (`TauCeti.IsIsomorphicModNull.isMixingOfOrder_iff`).
 -/
 
 public section
@@ -47,8 +47,8 @@ theorem measureReal_iInter_preimage_iterate (h : IsFactorMap π T S μ ν)
   simp only [Function.comp_apply] at hxi
   rw [hxi]
 
-/-- **Mixing of every order passes to factors.** A factor of a system mixing of order `k`, whose
-map is measurable, is mixing of order `k`. -/
+/-- **Mixing of every order passes to factors.** A factor `S` of a system mixing of order `k` is
+mixing of order `k`, provided `S` is measurable. -/
 theorem isMixingOfOrder (h : IsFactorMap π T S μ ν) {k : ℕ} (hT : IsMixingOfOrder T μ k)
     (hS : Measurable S) : IsMixingOfOrder S ν k := by
   refine ⟨h.measurePreserving_target hT.toMeasurePreserving hS, fun A hA ↦ ?_⟩
@@ -60,8 +60,8 @@ theorem isMixingOfOrder (h : IsFactorMap π T S μ ν) {k : ℕ} (hT : IsMixingO
   exact (h.measureReal_iInter_preimage_iterate hT.toMeasurePreserving.quasiMeasurePreserving hS
     (fun i ↦ Fin.partialSum g i) hA).symm
 
-/-- **Strong mixing passes to factors.** A factor of a strongly mixing measure-preserving map,
-whose map is measurable, is strongly mixing. -/
+/-- **Strong mixing passes to factors.** A factor `S` of a strongly mixing measure-preserving
+map is strongly mixing, provided `S` is measurable. -/
 theorem mixingAlong_iterateMulAct (h : IsFactorMap π T S μ ν) (hT : MeasurePreserving T μ μ)
     (hS : Measurable S) (hmix : MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop)) :
     MixingAlong (IterateMulAct S) Y ν (map IterateMulAct.mk atTop) :=
