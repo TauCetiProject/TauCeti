@@ -63,6 +63,8 @@ These closure properties are ported from `roed-math/TauCeti-w2-fresh`, branch
 * `LineBundleClass.isAmple_pow_iff`: a positive power is ample exactly when the class is.
 * `LineBundleClass.IsAmple.mul_mk_of_isGloballyGenerated` and `LineBundleClass.IsAmple.mul`:
   tensoring with a globally generated line bundle, or another ample class, preserves ampleness.
+* `LineBundleClass.IsAmple.mul_pullback`: an ample class tensored with the pullback of an ample
+  class along any morphism is ample.
 * `LineBundleClass.IsAmple.pullback` and `LineBundleClass.isAmple_pullback_iff_of_isIso`:
   affine pullback preserves ampleness, and isomorphic schemes have corresponding ample classes.
 
@@ -76,6 +78,10 @@ These closure properties are ported from `roed-math/TauCeti-w2-fresh`, branch
   scheme, the defining affine nonvanishing neighbourhoods need only cover the closed points.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.exists_finset_isAffineOpen_nonvanishingLocus`:
   finitely many such nonvanishing loci cover a scheme carrying an ample class.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_finset_nonvanishingLocus_eq_of_dvd`:
+  a finite affine open cover of `X` and a positive exponent `D` such that every member of the
+  cover is the nonvanishing locus of a global section of `L^{⊗P}`, for every positive multiple
+  `P` of `D`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_common_power_nonvanishing_cover`:
   some positive tensor power `L^{⊗D}` admits global sections with affine nonvanishing loci
   covering `X`.
@@ -201,6 +207,23 @@ theorem IsAmple.mul {a b : LineBundleClass X} (ha : a.IsAmple) (hb : b.IsAmple) 
   ha.mul_of_forall_exists_nonvanishingLocus fun x ↦ by
     obtain ⟨m, hm, M, hM, t, hxt, -⟩ := hb.exists_isAffineOpen_nonvanishingLocus x
     exact ⟨m, hm, M, hM, t, hxt⟩
+
+/-- **An ample class times the pullback of an ample class is ample.** -/
+theorem IsAmple.mul_pullback {Y : Scheme.{u}} {f : X ⟶ Y} {a : LineBundleClass X}
+    {b : LineBundleClass Y} (ha : a.IsAmple) (hb : b.IsAmple) :
+    (a * LineBundleClass.pullback f b).IsAmple :=
+  ha.mul_of_forall_exists_nonvanishingLocus fun x ↦ by
+    obtain ⟨m, hm, M, hM, t, hxt, -⟩ := hb.exists_isAffineOpen_nonvanishingLocus (f x)
+    refine ⟨m, hm, (InvertibleSheaf.pullback f).obj M,
+      by rw [← LineBundleClass.pullback_mk, hM, pullback_pow],
+      f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t, ?_⟩
+    -- The section is a section of the module pullback, whose type is that of the line-bundle
+    -- pullback only up to `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`). Neither `rw` nor
+    -- `dsimp` can rewrite it, since the goal is not type-correct without that conversion.
+    change x ∈ ((Scheme.Modules.pullback f).obj M.obj).nonvanishingLocus
+      (f.pullbackSectionsLE M.obj ⊤ ⊤ (by simp) t)
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE f (U := ⊤) (V := ⊤) (by simp) t]
+    exact ⟨TopologicalSpace.Opens.mem_top x, hxt⟩
 
 /-- **Ampleness is preserved by pullback along an affine morphism.** If `a` is ample on `Y` and
 `e : X ⟶ Y` is an affine morphism, for instance a closed immersion or an isomorphism, then the
@@ -341,6 +364,29 @@ universe u
 
 variable {X : Scheme.{u}}
 
+/-- For an ample line bundle `L`, there are a positive exponent `D` and a finite cover of `X` by
+affine opens such that, for every positive multiple `P` of `D`, each member of the cover is the
+nonvanishing locus of a global section of `L^{⊗P}`. -/
+theorem exists_finset_nonvanishingLocus_eq_of_dvd (L : InvertibleSheaf X)
+    (hL : (LineBundleClass.mk L).IsAmple) :
+    ∃ (D : ℕ) (_ : 0 < D) (S : Finset X.Opens), (∀ U ∈ S, IsAffineOpen U) ∧
+      sSup (S : Set X.Opens) = ⊤ ∧ ∀ P : ℕ, D ∣ P → 0 < P → ∀ U ∈ S,
+        ∃ t : Γ(TauCeti.tensorPow L.obj P, ⊤),
+          (TauCeti.tensorPow L.obj P).nonvanishingLocus t = U := by
+  classical
+  obtain ⟨S, hS, hmem⟩ := hL.exists_finset_isAffineOpen_nonvanishingLocus
+  choose haff n hn L₀ hL₀ s hs using fun U : S ↦ hmem U.val U.property
+  refine ⟨∏ U : S, n U, Finset.prod_pos fun U _ ↦ hn U, S, fun U hU ↦ haff ⟨U, hU⟩, hS,
+    fun P hDP hP U hU ↦ ?_⟩
+  obtain ⟨q, hq⟩ := (Finset.dvd_prod_of_mem n (Finset.mem_univ ⟨U, hU⟩)).trans hDP
+  have hqpos : 0 < q := Nat.pos_of_ne_zero fun hq0 ↦ hP.ne' (by simp [hq, hq0])
+  have hmk : LineBundleClass.mk (TauCeti.tensorPow L P) =
+      LineBundleClass.mk (L₀ ⟨U, hU⟩) ^ q := by
+    rw [LineBundleClass.mk_tensorPow, hL₀, ← pow_mul, hq]
+  obtain ⟨t, ht⟩ := exists_nonvanishingLocus_eq_of_mk_eq_pow hqpos hmk (s ⟨U, hU⟩)
+  refine ⟨(eqToIso (tensorPow_obj L P)).hom.app ⊤ t, ?_⟩
+  rw [Scheme.Modules.nonvanishingLocus_hom_app, ht, hs]
+
 /-- For an ample line bundle `L`, some positive power `L^{⊗D}` admits global sections whose
 affine nonvanishing loci cover `X`. -/
 theorem exists_common_power_nonvanishing_cover (L : InvertibleSheaf X)
@@ -348,26 +394,10 @@ theorem exists_common_power_nonvanishing_cover (L : InvertibleSheaf X)
     ∃ (D : ℕ) (_ : 0 < D), ∀ x : X, ∃ t : Γ(TauCeti.tensorPow L.obj D, ⊤),
       x ∈ (TauCeti.tensorPow L.obj D).nonvanishingLocus t ∧
         IsAffineOpen ((TauCeti.tensorPow L.obj D).nonvanishingLocus t) := by
-  classical
-  obtain ⟨S, hS, hmem⟩ := hL.exists_finset_isAffineOpen_nonvanishingLocus
-  choose haff n hn L₀ hL₀ s hs using fun U : S ↦ hmem U.val U.property
-  let D : ℕ := ∏ U : S, n U
-  have hDpos : 0 < D := Finset.prod_pos fun U _ ↦ hn U
-  have hlift (U : S) : ∃ t : Γ(TauCeti.tensorPow L.obj D, ⊤),
-      (TauCeti.tensorPow L.obj D).nonvanishingLocus t = U.val := by
-    obtain ⟨q, hqeq⟩ := Finset.dvd_prod_of_mem n (Finset.mem_univ U)
-    have hqpos : 0 < q := Nat.pos_of_ne_zero fun hq0 ↦ by
-      rw [hq0, mul_zero] at hqeq
-      exact hDpos.ne' hqeq
-    have hmk : LineBundleClass.mk (TauCeti.tensorPow L D) = LineBundleClass.mk (L₀ U) ^ q := by
-      rw [LineBundleClass.mk_tensorPow, hL₀ U, ← pow_mul]
-      exact congrArg (LineBundleClass.mk L ^ ·) hqeq
-    obtain ⟨t, ht⟩ := exists_nonvanishingLocus_eq_of_mk_eq_pow hqpos hmk (s U)
-    refine ⟨(eqToIso (tensorPow_obj L D)).hom.app ⊤ t, ?_⟩
-    rw [Scheme.Modules.nonvanishingLocus_hom_app, ht, hs U]
-  choose t ht using hlift
-  refine ⟨D, hDpos, fun x ↦ ?_⟩
+  obtain ⟨D, hD, S, haff, hS, hsec⟩ := L.exists_finset_nonvanishingLocus_eq_of_dvd hL
+  refine ⟨D, hD, fun x ↦ ?_⟩
   obtain ⟨U, hUS, hxU⟩ := Opens.mem_sSup.mp (hS.symm ▸ Opens.mem_top x)
-  exact ⟨t ⟨U, hUS⟩, (ht ⟨U, hUS⟩).symm ▸ hxU, (ht ⟨U, hUS⟩).symm ▸ haff ⟨U, hUS⟩⟩
+  obtain ⟨t, ht⟩ := hsec D dvd_rfl hD U hUS
+  exact ⟨t, ht ▸ hxU, ht ▸ haff U hUS⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
