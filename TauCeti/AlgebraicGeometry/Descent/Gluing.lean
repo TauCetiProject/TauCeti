@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Descent.Open
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
+
 /-!
 # Gluing effective descent data
 
@@ -187,7 +189,8 @@ map into `V`. -/
 private theorem preimage_range_transition {V W : J} (h : V ≤ W) :
     pullback.fst (Y W).hom p ⁻¹' Set.range (transition Y g h).left =
       (pieceHom Y g W).hom.left ⁻¹' 𝒱 V := by
-  rw [← range_baseChangeHom, range_baseChangeHom_transition]
+  rw [← Scheme.Pullback.range_fst_of_isPullback (isPullback_baseChangeHom p _),
+    range_baseChangeHom_transition]
 
 private theorem range_transition_inter_subset {V₁ V₂ W : J} (h₁ : V₁ ≤ W) (h₂ : V₂ ≤ W)
     (h : V₁ ⊓ V₂ ≤ W) :
@@ -363,7 +366,7 @@ private theorem exists_mem_range_ιGluedBaseChange (z : ((Over.pullback p).obj (
   obtain ⟨V, y, hy⟩ :=
     Scheme.IsLocallyDirected.ι_jointly_surjective (gluingFunctor Y g) (pullback.fst _ p z)
   refine ⟨V, ?_⟩
-  rw [range_baseChangeHom]
+  rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_baseChangeHom p _)]
   exact ⟨y, hy⟩
 
 variable {Y g} in
