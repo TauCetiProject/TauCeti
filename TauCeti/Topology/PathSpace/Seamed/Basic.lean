@@ -32,6 +32,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
   continuous map with the seam relation.
 * `TauCeti.SeamedPath.ofContinuousFamily`: the path of seamed paths between two given seamed
   paths of a jointly continuous map on the square with the seam relation.
+* `TauCeti.SeamedPath.sphereLoop`: the loop of seamed paths `t ↦ (s ↦ p (s, t))` at the constant
+  path traced by a sphere `p` at a fixed point of `φ`.
 * `TauCeti.SeamedPath.map`: the map of seamed path spaces induced by a map `g` intertwining two
   seams, `g ∘ φ = ψ ∘ g`.
 
@@ -57,6 +59,7 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 public section
 
 open unitInterval Function
+open scoped Topology.Homotopy
 
 namespace TauCeti
 
@@ -251,6 +254,26 @@ theorem homotopic_of_continuous_square {γ γ₀ : SeamedPath φ} {p q : Path γ
     (fun s ↦ SeamedPath.ext fun t ↦ by simpa using hq s t)
     (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₀ a t)
     (fun a ↦ SeamedPath.ext fun t ↦ by simpa using h₁ a t)
+
+/-! ### The loop of seamed paths traced by a sphere -/
+
+/-- **The loop of seamed paths traced by a sphere at a fixed point.** A sphere `p`, a map of the
+square sending its boundary to a fixed point `x` of `φ`, traces the loop `t ↦ (s ↦ p (s, t))` of
+`φ`-seamed paths at the constant path at `x`: each path `s ↦ p (s, t)` starts and ends at `x`. -/
+def sphereLoop {x : X} (hx : IsFixedPt φ x) (p : Ω^ (Fin 2) X x) :
+    Ω^ (Fin 1) (SeamedPath φ) (const x hx) :=
+  have hb (t : Fin 1 → I) {s : I} (hs : s = 0 ∨ s = 1) : p ![s, t 0] = x :=
+    GenLoop.boundary p _ ⟨0, by simpa using hs⟩
+  ⟨continuousFamily (fun q : (Fin 1 → I) × I ↦ p ![q.2, q.1 0]) (by fun_prop)
+      fun t ↦ (hb t (.inr rfl)).trans ((congrArg φ (hb t (.inl rfl))).trans hx).symm,
+    fun t ⟨i, hi⟩ ↦ ext fun s ↦ by
+      rw [Subsingleton.elim i 0] at hi
+      exact GenLoop.boundary p _ ⟨1, by simpa using hi⟩⟩
+
+@[simp]
+theorem sphereLoop_apply {x : X} (hx : IsFixedPt φ x) (p : Ω^ (Fin 2) X x) (t : Fin 1 → I)
+    (s : I) : (sphereLoop hx p t).val s = p ![s, t 0] :=
+  (rfl)
 
 /-! ### Functoriality -/
 
