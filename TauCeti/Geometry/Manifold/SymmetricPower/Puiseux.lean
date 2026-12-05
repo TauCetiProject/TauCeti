@@ -217,7 +217,7 @@ private theorem exists_perm_mdifferentiableOn_branches {w : ℂ} (hf : Continuou
     (hu ζ (hρr hζ)).2 hζ0
   have hc := Complex.isPrimitiveRoot_exp N hN
   obtain ⟨σ, hσ⟩ := exists_perm_pow_apply_eq_of_map_eq_pow (g := fun s => (f (w + s) : Multiset α))
-    hρ hc hN (fun i => (hud i).continuousOn.mono hρr) hinj hroots
+    hρ hc.pow_eq_one hN (fun i => (hud i).continuousOn.mono hρr) hinj hroots
   exact ⟨ρ, hρ, min_le_right _ _, _, hc, u, σ, fun i => (hud i).mono hρr, hroots, hinj, hσ⟩
 
 /-- **Local normalization of the incidence correspondence across the diagonal.** Let `f` be a

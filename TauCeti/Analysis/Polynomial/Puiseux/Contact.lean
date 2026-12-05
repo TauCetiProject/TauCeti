@@ -52,16 +52,15 @@ theorem existsUnique_root_rotation_perm {E : Type*} [TopologicalSpace E]
   classical
   have hroots (b : E × ℂ) : (∏ i, (X - C (r i b))).roots = Finset.univ.val.map fun i ↦ r i b := by
     rw [Finset.prod_eq_multiset_prod,
-      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map fun i ↦ r i b), Multiset.map_map]
-    rfl
+      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map fun i ↦ r i b), Multiset.map_map,
+      Function.comp_def]
   -- the roots of `P` at `(x, (ζ t) ^ N) = (x, t ^ N)` are the labelled roots at `t` and at `ζ t`
   obtain ⟨σ, hσ⟩ := exists_perm_apply_eq_apply_mul_of_map_eq hU hR hζnorm hr hinj fun b hb ↦ by
     have h := hP (b.1, ζ * b.2) (mapsTo_prodMk_smul_ball hζnorm hb)
     simp only [mul_pow, hζ, one_mul] at h
     rw [← hroots, ← hroots, ← h, hP b hb]
   refine ⟨σ, hσ, fun σ' hσ' ↦ Equiv.ext fun i ↦ ?_⟩
-  have ht₀ : ((R / 2 : ℝ) : ℂ) ∈ ball (0 : ℂ) R \ {0} := by
-    refine ⟨by simp [abs_of_pos hR]; linarith, by simpa using hR.ne'⟩
+  have ht₀ := ofReal_half_mem_ball_sdiff_zero hR
   have hb₀ : (x₀.val, ((R / 2 : ℝ) : ℂ)) ∈ U ×ˢ (ball (0 : ℂ) R \ {0}) := ⟨x₀.property, ht₀⟩
   exact hinj _ hb₀ ((hσ' i _ ⟨hb₀.1, ht₀.1⟩).trans (hσ i _ ⟨hb₀.1, ht₀.1⟩).symm)
 

@@ -377,7 +377,8 @@ private theorem exists_perm_root_branches (hr : 0 < r)
     exact Multiset.inj_on_of_nodup_map hnd i (mem_univ_val i) j (mem_univ_val j) hij
   have hc := Complex.isPrimitiveRoot_exp n hn
   obtain ⟨σ, hσ⟩ :=
-    exists_perm_pow_apply_eq_of_map_eq_pow (g := fun y ↦ R (x + y)) hρ hc hn huc hinj hroots
+    exists_perm_pow_apply_eq_of_map_eq_pow (g := fun y ↦ R (x + y)) hρ hc.pow_eq_one hn huc hinj
+      hroots
   exact ⟨ρ, hρ, hρ1, min_le_right _ _, _, hc, u, σ, huc, hroots, hinj, hσ⟩
 
 /-- **Normalization of the root multigraph across a collision, with branch multiplicities.** Let

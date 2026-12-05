@@ -26,7 +26,9 @@ of unity permutes them: there is a permutation `σ` of the labels with `u_(σʲ 
 on the whole disc, centre included (`TauCeti.exists_perm_pow_apply_eq_of_map_eq`,
 `TauCeti.exists_perm_pow_apply_eq_of_map_eq_pow`). The same holds for branches on `U ×ˢ ball 0 ρ`
 depending on a parameter in a preconnected set `U`
-(`TauCeti.exists_perm_apply_eq_apply_mul_of_map_eq`).
+(`TauCeti.exists_perm_apply_eq_apply_mul_of_map_eq`). The base point of these connectedness
+arguments is the real point `ρ / 2` of the punctured disc
+(`TauCeti.ofReal_half_mem_ball_sdiff_zero`).
 
 When `c` is a primitive `n`-th root of unity, the cycles of `σ` are the local branches of the
 `m`-tuple at the centre. Along a cycle of length `k`, the branch `u_a` is invariant under the
@@ -56,6 +58,13 @@ open Finset Metric Polynomial Set
 namespace TauCeti
 
 variable {X : Type*} {m n : ℕ} {ρ : ℝ} {c : ℂ} {u : Fin m → ℂ → X} {σ : Equiv.Perm (Fin m)}
+
+/-- For `0 < ρ`, the real point `ρ / 2` lies in the punctured disc of radius `ρ` about `0`. -/
+theorem ofReal_half_mem_ball_sdiff_zero (hρ : 0 < ρ) :
+    ((ρ / 2 : ℝ) : ℂ) ∈ ball (0 : ℂ) ρ \ {0} := by
+  refine ⟨?_, by simpa using hρ.ne'⟩
+  rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  linarith
 
 /-- **Rotation permutes labelled branches over a parameter set.** Let `u_i` be continuous branches
 on `U ×ˢ ball 0 ρ`, for a preconnected `U`, with values in a Hausdorff space and distinct off
@@ -94,8 +103,7 @@ theorem exists_perm_apply_eq_apply_mul_of_map_eq {E : Type*} [TopologicalSpace E
       exact Multiset.mem_map_of_mem _ (mem_univ_val i)
     obtain ⟨j, -, hj⟩ := Multiset.mem_map.1 h
     exact ⟨j, hj⟩
-  have hb₀ : (x₀, ((ρ / 2 : ℝ) : ℂ)) ∈ S :=
-    ⟨hx₀, by simp [abs_of_pos hρ]; linarith, by simpa using hρ.ne'⟩
+  have hb₀ : (x₀, ((ρ / 2 : ℝ) : ℂ)) ∈ S := ⟨hx₀, ofReal_half_mem_ball_sdiff_zero hρ⟩
   choose p hp using fun i ↦ hmem i ⟨_, hb₀⟩
   -- `S` is connected and the branches are distinct there, so the label is constant
   have hS (i : Fin m) : EqOn (u (p i)) (fun b ↦ u i (κ b)) S := fun b hb ↦
@@ -144,14 +152,14 @@ theorem exists_perm_pow_apply_eq_of_map_eq [TopologicalSpace X] [T2Space X] (hρ
 depends on `ζ` only through `ζⁿ`. Then the rotation by an `n`-th root of unity `c` permutes them:
 there is a permutation `σ` of the labels with `u_(σʲ i)(ζ) = u_i(cʲ ζ)` on the whole disc. -/
 theorem exists_perm_pow_apply_eq_of_map_eq_pow [TopologicalSpace X] [T2Space X]
-    {g : ℂ → Multiset X} (hρ : 0 < ρ) (hc : IsPrimitiveRoot c n) (hn : n ≠ 0)
+    {g : ℂ → Multiset X} (hρ : 0 < ρ) (hc : c ^ n = 1) (hn : n ≠ 0)
     (huc : ∀ i, ContinuousOn (u i) (ball 0 ρ))
     (hinj : ∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ u i ζ)
     (hg : ∀ ζ ∈ ball (0 : ℂ) ρ, g (ζ ^ n) = univ.val.map fun i ↦ u i ζ) :
     ∃ σ : Equiv.Perm (Fin m), ∀ j i, ∀ ζ ∈ ball (0 : ℂ) ρ, u ((σ ^ j) i) ζ = u i (c ^ j * ζ) :=
-  exists_perm_pow_apply_eq_of_map_eq hρ (hc.norm'_eq_one hn) huc hinj fun ζ hζ ↦ by
-    rw [← hg ζ hζ, ← hg _ (by simpa [hc.norm'_eq_one hn] using hζ), mul_pow, hc.pow_eq_one,
-      one_mul]
+  have hc1 : ‖c‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hc hn
+  exists_perm_pow_apply_eq_of_map_eq hρ hc1 huc hinj fun ζ hζ ↦ by
+    rw [← hg ζ hζ, ← hg _ (by simpa [hc1] using hζ), mul_pow, hc, one_mul]
 
 /-- Under a rotation of the labels as in `TauCeti.exists_perm_pow_apply_eq_of_map_eq`, by a
 primitive `n`-th root of unity, every label comes back to itself after `n` rotations: the length
@@ -161,12 +169,10 @@ theorem minimalPeriod_dvd_and_pos_and_div_ne_zero (hρ : 0 < ρ) (hc : IsPrimiti
     (hinj : ∀ ζ ∈ ball (0 : ℂ) ρ, ζ ≠ 0 → Function.Injective fun i ↦ u i ζ) (i : Fin m) :
     Function.minimalPeriod σ i ∣ n ∧ 0 < Function.minimalPeriod σ i ∧
       n / Function.minimalPeriod σ i ≠ 0 := by
-  have hζ : ((ρ / 2 : ℝ) : ℂ) ∈ ball (0 : ℂ) ρ := by
-    rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    linarith
+  obtain ⟨hζ, hζ0⟩ := ofReal_half_mem_ball_sdiff_zero hρ
   have hk : Function.minimalPeriod σ i ∣ n :=
     (MulAction.pow_smul_eq_iff_minimalPeriod_dvd (a := σ) (b := i)).1 <|
-    hinj _ hζ (by simpa using hρ.ne') (a₁ := (σ ^ n) i) (a₂ := i) (by
+    hinj _ hζ hζ0 (a₁ := (σ ^ n) i) (a₂ := i) (by
       simp only
       rw [hσ n i _ hζ, hc.pow_eq_one, one_mul])
   have hk0 := Nat.pos_of_dvd_of_pos hk (Nat.pos_of_ne_zero hn)
