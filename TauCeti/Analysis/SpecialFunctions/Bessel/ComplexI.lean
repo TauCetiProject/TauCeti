@@ -35,6 +35,8 @@ integer orders.
 * `Complex.hasSum_besselI`: the power series of `I_ν(z)`, for every `z`;
 * `Complex.besselI_one_half_eq_sinh_div`: the order-`1/2` formula in terms of `sinh` divided by
   a principal square root, valid on all of `ℂ`;
+* `Complex.two_div_pi_mul_cpow_one_half`: `(2/(πz))^{1/2} = 1/(√π (z/2)^{1/2})` off the negative
+  real axis;
 * `Complex.besselI_one_half`, `Real.besselI_one_half`: the order-`1/2` formula in terms of `sinh`
   (DLMF 10.39.1), on the complex slit plane and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
@@ -152,22 +154,28 @@ theorem besselI_one_half_eq_sinh_div (z : ℂ) :
   rw [hΓ, hpow, hodd]
   field
 
+/-- Off the negative real axis, the half-order prefactor `(2/(πz))^{1/2}` is
+`1/(√π (z/2)^{1/2})`, with principal powers; at `z = 0` both sides are `0`. -/
+theorem two_div_pi_mul_cpow_one_half {z : ℂ} (hz : z.arg ≠ π) :
+    (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / (√π * (z / 2) ^ (1 / 2 : ℂ)) := by
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · simp
+  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using hz
+  have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
+    push_cast
+    field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
+  have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
+  rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
+  norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
+  rw [hbase, ← h]
+  simp only [one_div, ← mul_inv, mul_comm]
+
 /-- On the slit plane, the order-`1/2` modified Bessel function satisfies
 `I_{1/2}(z) = (2/(πz))^{1/2} sinh z` with the principal power (DLMF 10.39.1). -/
 theorem besselI_one_half {z : ℂ} (hz : z ∈ slitPlane) :
     besselI (1 / 2) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sinh z := by
-  have hz₀ : z ≠ 0 := slitPlane_ne_zero hz
-  have harg : (z / 2).arg ≠ π := by simpa only [arg_div_ofNat] using slitPlane_arg_ne_pi hz
-  have hc : (2 / (π * z)) ^ (1 / 2 : ℂ) = 1 / ((√π : ℝ) * (z / 2) ^ (1 / 2 : ℂ)) := by
-    have hbase : 2 / (π * z) = ((π⁻¹ : ℝ) : ℂ) / (z / 2) := by
-      push_cast
-      field_simp [hz₀, ofReal_ne_zero.mpr Real.pi_ne_zero]
-    have h := TauCeti.one_div_cpow_mul_ofReal_rpow harg (inv_nonneg.mpr Real.pi_pos.le) (1 / 2)
-    rw [← Real.sqrt_eq_rpow, Real.sqrt_inv, ofReal_inv] at h
-    norm_num only [ofReal_div, ofReal_one, ofReal_ofNat] at h
-    rw [hbase, ← h]
-    simp only [one_div, ← mul_inv, mul_comm]
-  rw [hc, besselI_one_half_eq_sinh_div, div_eq_mul_one_div, mul_comm]
+  rw [two_div_pi_mul_cpow_one_half (slitPlane_arg_ne_pi hz), besselI_one_half_eq_sinh_div,
+    div_eq_mul_one_div, mul_comm]
 
 /-! ### Analyticity -/
 
