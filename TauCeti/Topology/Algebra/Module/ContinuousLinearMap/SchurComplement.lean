@@ -280,6 +280,22 @@ theorem coprod_prod_coprod_comp_shearEquiv_symm :
   rw [coprod_prod_coprod_eq_comp]
   ext x <;> simp
 
+/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
+`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, for the underlying linear maps:
+the form in which transport of determinant lines along squares (`LinearMap.detLineCongr`) is
+stated. Applying `LinearMap.ext` to the continuous square in place gives a proof whose type
+matches only after unfolding coercions, which breaks rewriting in the statements that use it. -/
+theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
+    ((((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[R] F₁ × F₂) :
+        E₁ × E₂ →ₗ[R] F₁ × F₂) ∘ₗ
+        (((A.symm : F₁ →L[R] E₁) ∘L B).shearEquiv.symm.toLinearEquiv.toLinearMap) =
+      ((ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂)
+        (C ∘L (A.symm : F₁ →L[R] E₁))).toLinearEquiv.toLinearMap ∘ₗ
+        ((A : E₁ →L[R] F₁) : E₁ →ₗ[R] F₁).prodMap
+          ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂) :=
+  LinearMap.ext fun x ↦
+    DFunLike.congr_fun (A.coprod_prod_coprod_comp_shearEquiv_symm B C D) x
+
 /-- A block operator with invertible upper left block `A` is the block-diagonal operator `A ⊕ S`,
 with the Schur complement `S = D - C A⁻¹ B`, up to continuous linear equivalences of its domain
 and codomain: the unitriangular factors of

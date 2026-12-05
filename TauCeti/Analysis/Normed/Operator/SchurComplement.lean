@@ -41,7 +41,9 @@ equivalent, with explicit constants depending only on `‖A⁻¹‖`, `‖B‖` 
 * **Continuity.** For families of blocks continuous on a set of parameters, the block operators
   (`ContinuousOn.clm_coprod_prod_coprod`) and, when the upper left blocks are invertible, the
   Schur complements (`ContinuousOn.continuousLinearEquiv_schurComplement`) are continuous on that
-  set.
+  set. So are the shears and skew products along continuous families of maps
+  (`ContinuousOn.clm_shearEquiv`, `ContinuousOn.continuousLinearEquiv_skewProd`), which give the
+  unitriangular factors of the LDU factorization.
 
 In an adiabatic or Lyapunov–Schmidt reduction, where `A` is a uniformly invertible fast block and
 `S` the slow operator, these transfer uniform estimates for the slow operator to the full
@@ -208,5 +210,26 @@ theorem ContinuousOn.continuousLinearEquiv_schurComplement {A : X → E₁ ≃L[
     ContinuousOn (fun x ↦ (A x).schurComplement (B x) (C x) (D x)) s := by
   simp only [ContinuousLinearEquiv.schurComplement_def]
   exact hD.sub (hC.clm_comp (hA.continuousLinearEquiv_symm.clm_comp hB))
+
+/-- The shears `(x₁, x₂) ↦ (x₁ + T x x₂, x₂)` along a family `T` continuous on `s` form a family
+continuous on `s`. -/
+theorem ContinuousOn.clm_shearEquiv {T : X → E₂ →L[𝕜] E₁} (hT : ContinuousOn T s) :
+    ContinuousOn (fun x ↦ ((T x).shearEquiv : E₁ × E₂ →L[𝕜] E₁ × E₂)) s := by
+  refine ContinuousOn.congr (f := fun x ↦ .id 𝕜 _ +
+      ContinuousLinearMap.inl 𝕜 E₁ E₂ ∘L T x ∘L ContinuousLinearMap.snd 𝕜 E₁ E₂)
+    (continuousOn_const.add (continuousOn_const.clm_comp (hT.clm_comp continuousOn_const)))
+    fun x _ ↦ ?_
+  ext <;> simp
+
+/-- The skew products `(y₁, y₂) ↦ (e y₁, e' y₂ + T x y₁)` of fixed `e` and `e'` along a family `T`
+continuous on `s` form a family continuous on `s`. -/
+theorem ContinuousOn.continuousLinearEquiv_skewProd (e : E₁ ≃L[𝕜] F₁) (e' : E₂ ≃L[𝕜] F₂)
+    {T : X → E₁ →L[𝕜] F₂} (hT : ContinuousOn T s) :
+    ContinuousOn (fun x ↦ (e.skewProd e' (T x) : E₁ × E₂ →L[𝕜] F₁ × F₂)) s := by
+  refine ContinuousOn.congr (f := fun x ↦ (e : E₁ →L[𝕜] F₁).prodMap (e' : E₂ →L[𝕜] F₂) +
+      ContinuousLinearMap.inr 𝕜 F₁ F₂ ∘L T x ∘L ContinuousLinearMap.fst 𝕜 E₁ E₂)
+    (continuousOn_const.add (continuousOn_const.clm_comp (hT.clm_comp continuousOn_const)))
+    fun x _ ↦ ?_
+  ext <;> simp
 
 end Continuity

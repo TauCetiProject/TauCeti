@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Line
+public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement
 
 /-!
@@ -24,6 +25,12 @@ lines
 respects the trivializations given by bijectivity
 (`ContinuousLinearEquiv.detLineEquivOfBijective_detLineCoprodProdCoprodEquiv`).
 
+Through the LDU factorization `M ∘ U⁻¹ = L ∘ (A ⊕ S)`
+(`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`), the inverse isomorphism is the
+transport of determinant lines along this square, after the identification of `det S` with
+`det (A ⊕ S)` through the kernel and cokernel of `S`
+(`ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr`).
+
 That this isomorphism carries continuous orientations of families of Schur complements to
 continuous orientations of the block operators is proved in
 `TauCeti.Analysis.Fredholm.DeterminantLine.SchurComplement`.
@@ -35,6 +42,8 @@ continuous orientations of the block operators is proved in
 * `ContinuousLinearEquiv.detLineEquivOfBijective_detLineCoprodProdCoprodEquiv`,
   `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_detLineEquivOfBijective_symm_one`: for
   bijective `S` the isomorphism respects the trivializations given by bijectivity.
+* `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr`: the inverse
+  isomorphism through the LDU factorization.
 
 ## References
 
@@ -111,5 +120,48 @@ theorem detLineCoprodProdCoprodEquiv_detLineEquivOfBijective_symm_one [Nontrivia
         E₂ →ₗ[R] F₂)) hS).symm 1 := by
   rw [LinearEquiv.eq_symm_apply, detLineEquivOfBijective_detLineCoprodProdCoprodEquiv A B C D hS,
     LinearEquiv.apply_symm_apply]
+
+section LDU
+
+variable [IsTopologicalAddGroup E₁] [ContinuousAdd E₂]
+
+/-- **The isomorphism through the LDU factorization.** The inverse of `det M ≃ det S` is the
+transport of determinant lines along the square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
+`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, after the identification of
+`det S` with `det (A ⊕ S)` through the kernel and cokernel of `S`. -/
+theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
+    (y : ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂).detLine) :
+    (A.detLineCoprodProdCoprodEquiv B C D).symm y =
+      (((A : E₁ →L[R] F₁) : E₁ →ₗ[R] F₁).prodMap
+          ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂)).detLineCongr
+        ((A.symm : F₁ →L[R] E₁) ∘L B).shearEquiv.symm.toLinearEquiv
+        ((ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂)
+          (C ∘L (A.symm : F₁ →L[R] E₁))).toLinearEquiv
+        (A.coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap B C D)
+        (LinearMap.detLineCongrKerCoker
+          (LinearMap.kerProdMapEquivOfInjective (f := ((A : E₁ →L[R] F₁) : E₁ →ₗ[R] F₁))
+            ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂) A.injective).symm
+          (LinearMap.cokerProdMapEquivOfSurjective (f := ((A : E₁ →L[R] F₁) : E₁ →ₗ[R] F₁))
+            ((A.schurComplement B C D : E₂ →L[R] F₂) : E₂ →ₗ[R] F₂) A.surjective).symm
+          y) := by
+  -- `A.injective` and `A.surjective` are stated for the coercion of `A`, which agrees with that of
+  -- its underlying linear map only after unfolding; abstracting them restates them for the latter,
+  -- so that the rewrites below match.
+  generalize_proofs
+  rw [LinearMap.detLineCongr_eq_detLineCongrKerCoker, ← LinearEquiv.trans_apply,
+    ← LinearMap.detLineCongrKerCoker_trans, detLineCoprodProdCoprodEquiv_def,
+    LinearMap.detLineCongrKerCoker_symm]
+  congr 2
+  · refine LinearEquiv.ext fun z ↦ Subtype.ext ?_
+    rw [LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply,
+      LinearMap.coe_kerProdMapEquivOfInjective_symm_apply, coe_kerCoprodProdCoprodEquiv_symm_apply]
+    simp
+  · refine LinearEquiv.ext fun z ↦ ?_
+    induction z using Submodule.Quotient.induction_on
+    rw [LinearEquiv.trans_apply, LinearMap.cokerProdMapEquivOfSurjective_symm_mk,
+      Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, cokerCoprodProdCoprodEquiv_symm_mk]
+    simp
+
+end LDU
 
 end ContinuousLinearEquiv

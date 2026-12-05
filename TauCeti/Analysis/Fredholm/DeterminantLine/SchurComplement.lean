@@ -73,67 +73,7 @@ open Filter Set Topology
 variable {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
   [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-
-section LDU
-
-variable (A : E₁ ≃L[ℝ] F₁) (B : E₂ →L[ℝ] F₁) (C : E₁ →L[ℝ] F₂) (D : E₂ →L[ℝ] F₂)
-
-/-- The square `M ∘ U⁻¹ = L ∘ (A ⊕ S)` of
-`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`, for the underlying linear
-maps, the form in which transport of determinant lines along squares is stated. Applying
-`LinearMap.ext` to the continuous square in place gives a proof whose type matches only after
-unfolding coercions, which breaks rewriting in the statements that use it. -/
-private theorem coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap :
-    ((((A : E₁ →L[ℝ] F₁).coprod B).prod (C.coprod D) : E₁ × E₂ →L[ℝ] F₁ × F₂) :
-        E₁ × E₂ →ₗ[ℝ] F₁ × F₂) ∘ₗ
-        (((A.symm : F₁ →L[ℝ] E₁) ∘L B).shearEquiv.symm.toLinearEquiv.toLinearMap) =
-      ((ContinuousLinearEquiv.refl ℝ F₁).skewProd (.refl ℝ F₂)
-        (C ∘L (A.symm : F₁ →L[ℝ] E₁))).toLinearEquiv.toLinearMap ∘ₗ
-        ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁).prodMap
-          ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂) :=
-  LinearMap.ext fun x ↦
-    DFunLike.congr_fun (A.coprod_prod_coprod_comp_shearEquiv_symm B C D) x
-
-/-- **The isomorphism through the LDU factorization.** The inverse of `det M ≃ det S` is the
-transport of determinant lines along the square `M ∘ U⁻¹ = L ∘ (A ⊕ S)`, after the identification
-of `det S` with `det (A ⊕ S)` through the kernel and cokernel of `S`. -/
-private theorem detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr
-    (hA : Function.Bijective ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
-    (y : ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂).detLine) :
-    (A.detLineCoprodProdCoprodEquiv B C D).symm y =
-      (((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁).prodMap
-          ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)).detLineCongr
-        ((A.symm : F₁ →L[ℝ] E₁) ∘L B).shearEquiv.symm.toLinearEquiv
-        ((ContinuousLinearEquiv.refl ℝ F₁).skewProd (.refl ℝ F₂)
-          (C ∘L (A.symm : F₁ →L[ℝ] E₁))).toLinearEquiv
-        (coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap A B C D)
-        (LinearMap.detLineCongrKerCoker
-          (LinearMap.kerProdMapEquivOfInjective (f := ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
-            ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
-            hA.injective).symm
-          (LinearMap.cokerProdMapEquivOfSurjective (f := ((A : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
-            ((A.schurComplement B C D : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
-            hA.surjective).symm
-          y) := by
-  rw [LinearMap.detLineCongr_eq_detLineCongrKerCoker, ← LinearEquiv.trans_apply,
-    ← LinearMap.detLineCongrKerCoker_trans,
-    ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv_def, LinearMap.detLineCongrKerCoker_symm]
-  congr 2
-  · refine LinearEquiv.ext fun z ↦ Subtype.ext ?_
-    rw [LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply,
-      LinearMap.coe_kerProdMapEquivOfInjective_symm_apply,
-      ContinuousLinearEquiv.coe_kerCoprodProdCoprodEquiv_symm_apply]
-    simp
-  · refine LinearEquiv.ext fun z ↦ ?_
-    induction z using Submodule.Quotient.induction_on
-    rw [LinearEquiv.trans_apply, LinearMap.cokerProdMapEquivOfSurjective_symm_mk,
-      Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-      ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv_symm_mk]
-    simp
-
-end LDU
-
-variable [CompleteSpace E₁] [CompleteSpace E₂] [CompleteSpace F₁] [CompleteSpace F₂]
+  [CompleteSpace E₁] [CompleteSpace E₂] [CompleteSpace F₁] [CompleteSpace F₂]
 
 section Coherent
 
@@ -183,23 +123,14 @@ theorem IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm
   have hU : ContinuousOn
       (fun x ↦ ((((A x).symm : F₁ →L[ℝ] E₁) ∘L B x).shearEquiv.symm :
         E₁ × E₂ →L[ℝ] E₁ × E₂)) s := by
-    refine ContinuousOn.congr (f := fun x ↦ .id ℝ _ - inl ℝ E₁ E₂ ∘L
-      (((A x).symm : F₁ →L[ℝ] E₁) ∘L B x) ∘L snd ℝ E₁ E₂) ?_ fun x _ ↦ ?_
-    · exact continuousOn_const.sub (continuousOn_const.clm_comp
-        ((hA'.clm_comp hB).clm_comp continuousOn_const))
-    · ext <;> simp
-  have hL : ContinuousOn (fun x ↦ ((ContinuousLinearEquiv.refl ℝ F₁).skewProd (.refl ℝ F₂)
-      (C x ∘L ((A x).symm : F₁ →L[ℝ] E₁)) : F₁ × F₂ →L[ℝ] F₁ × F₂)) s := by
-    refine ContinuousOn.congr (f := fun x ↦ .id ℝ _ + inr ℝ F₁ F₂ ∘L
-      (C x ∘L ((A x).symm : F₁ →L[ℝ] E₁)) ∘L fst ℝ F₁ F₂) ?_ fun x _ ↦ ?_
-    · exact continuousOn_const.add (continuousOn_const.clm_comp
-        ((hC.clm_comp hA').clm_comp continuousOn_const))
-    · ext <;> simp
+    simpa only [shearEquiv_symm, Pi.neg_apply] using (hA'.clm_comp hB).neg.clm_shearEquiv
+  have hL := (hC.clm_comp hA').continuousLinearEquiv_skewProd
+    (ContinuousLinearEquiv.refl ℝ F₁) (.refl ℝ F₂)
   have key := hw.detLineCongr (hA.prod_mapL ℝ hS) (fun x hx ↦ (hFA x).prodMap (hF x hx)) hU hL
-    fun x ↦ coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap (A x) (B x) (C x) (D x)
+    fun x ↦ (A x).coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap (B x) (C x) (D x)
   convert key using 1
   exact funext fun x ↦
-    detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (A x) (B x) (C x) (D x) (hAb x) (v x)
+    (A x).detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (B x) (C x) (D x) (v x)
 
 /-- **Orientation transport through the Schur complement.** Along paths of blocks continuous
 between `a` and `b`, with invertible upper left blocks and Fredholm Schur complements `S t`,
