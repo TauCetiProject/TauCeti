@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO

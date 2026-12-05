@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 public import Mathlib.NumberTheory.ZetaValues
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 

@@ -14,7 +14,7 @@ import TauCeti.Analysis.Complex.VerticalStrip.PowerBounds
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Bounds

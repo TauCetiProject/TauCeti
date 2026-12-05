@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Coordinate
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.RingTheory.MvPowerSeries.Inverse

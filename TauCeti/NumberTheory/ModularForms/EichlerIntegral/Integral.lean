@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.ResToImagAxis
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 

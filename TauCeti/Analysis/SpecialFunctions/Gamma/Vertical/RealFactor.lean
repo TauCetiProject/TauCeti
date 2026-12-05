@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
 /-!
 # Endpoint bounds for the real archimedean gamma factor

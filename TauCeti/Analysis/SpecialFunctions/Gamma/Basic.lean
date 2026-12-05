@@ -100,6 +100,8 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `−ℕ`.
 * `Real.eventually_ne_neg_natCast`, `Complex.eventually_ne_neg_natCast` — the points near a
   number off `−ℕ` are off `−ℕ`.
+* `Complex.norm_inv_Gamma_add_natCast_mul_Gamma_le` —
+  `‖1 / Γ(s + k)‖ Γ(x + k) ≤ ‖1 / Γ(s)‖ Γ(x)` for `0 < x ≤ Re s`.
 * `Complex.norm_inv_Gamma_add_natCast_le` — `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!` for `1 ≤ Re s`, the
   complex counterpart of the half-line bound used for series with coefficients `1 / Γ(b + k)`.
 * `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` —
@@ -111,9 +113,6 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast`,
   `Real.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast` — `(Γ s)⁻¹ = (s)_n (Γ(s + n))⁻¹`
   for all `s` and `n`, including at the nonpositive integer poles of `Γ`.
-* `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
-  `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
-  sides vanish.
 * `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
   `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:
@@ -387,28 +386,40 @@ theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re)
     simp only [neg_re, Nat.cast_add, Nat.cast_one, add_re, natCast_re, one_re] at hre
     linarith [k.cast_nonneg (α := ℝ)]
 
+/-- The reciprocal Gamma function along `s + k`, compared with the real Gamma function: for
+`0 < x ≤ Re s`, `‖1 / Γ(s + k)‖ Γ(x + k) ≤ ‖1 / Γ(s)‖ Γ(x)`. -/
+theorem norm_inv_Gamma_add_natCast_mul_Gamma_le {s : ℂ} {x : ℝ} (hx : 0 < x) (hxs : x ≤ s.re)
+    (k : ℕ) : ‖(Gamma (s + k))⁻¹‖ * Real.Gamma (x + k) ≤ ‖(Gamma s)⁻¹‖ * Real.Gamma x := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hxk : 0 < x + k := by positivity
+    have hnorm : x + k ≤ ‖s + k‖ := by
+      refine le_trans ?_ (re_le_norm _)
+      simp only [add_re, natCast_re]
+      linarith
+    have hrec : ‖(Gamma (s + k))⁻¹‖ = ‖s + k‖ * ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ := by
+      rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + k), norm_mul, Nat.cast_succ,
+        add_assoc]
+    calc ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * Real.Gamma (x + (k + 1 : ℕ))
+        = ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * (x + k) * Real.Gamma (x + k) := by
+          simp only [Nat.cast_add, Nat.cast_one, ← add_assoc]
+          rw [Real.Gamma_add_one hxk.ne']
+          ring
+      _ ≤ ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * ‖s + k‖ * Real.Gamma (x + k) := by
+          gcongr
+      _ = ‖(Gamma (s + k))⁻¹‖ * Real.Gamma (x + k) := by rw [hrec]; ring
+      _ ≤ ‖(Gamma s)⁻¹‖ * Real.Gamma x := ih
+
 /-- On the half-plane `1 ≤ Re s`, the reciprocal Gamma function decays factorially along
 `s + k`: `‖1 / Γ(s + k)‖ ≤ ‖1 / Γ(s)‖ / k!`. Together with the boundedness of `1 / Γ` on compact
 sets, this gives locally uniform bounds for series with coefficients `1 / Γ(b + k)` as functions
 of a complex parameter `b`. -/
 theorem norm_inv_Gamma_add_natCast_le {s : ℂ} (hs : 1 ≤ s.re) (k : ℕ) :
     ‖(Gamma (s + k))⁻¹‖ ≤ ‖(Gamma s)⁻¹‖ / k ! := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hk : ((k + 1 : ℕ) : ℝ) ≤ ‖s + k‖ := by
-      refine le_trans ?_ (Complex.re_le_norm _)
-      rw [add_re, natCast_re, Nat.cast_succ]
-      linarith
-    -- `1 / Γ(s + k) = (s + k) / Γ(s + k + 1)`
-    have hrec : ‖(Gamma (s + k))⁻¹‖ = ‖s + k‖ * ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ := by
-      rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + k), norm_mul, Nat.cast_succ,
-        add_assoc]
-    rw [Nat.factorial_succ, Nat.cast_mul, le_div_iff₀ (by positivity)]
-    calc ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * ((k + 1 : ℕ) * k !)
-        ≤ ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * (‖s + k‖ * k !) := by gcongr
-      _ = ‖(Gamma (s + k))⁻¹‖ * k ! := by rw [hrec]; ring
-      _ ≤ ‖(Gamma s)⁻¹‖ := (le_div_iff₀ (by positivity)).1 ih
+  have h := norm_inv_Gamma_add_natCast_mul_Gamma_le zero_lt_one hs k
+  rw [add_comm (1 : ℝ), Real.Gamma_nat_eq_factorial, Real.Gamma_one, mul_one] at h
+  exact (le_div_iff₀ (by positivity)).2 h
 
 /-- For every complex `c`, the reciprocal Gamma function decays along `c + k` like `1 / k!` up to a
 polynomial factor: if `1 - Re c ≤ N` and `‖c‖ ≤ R`, then
@@ -631,17 +642,6 @@ theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℝ) (n :
 end Real
 
 namespace Complex
-
-open scoped Real in
-/-- Euler's reflection formula in reciprocal form: for `s ∉ -ℕ`,
-`Γ(s) * sin (π * s) = π / Γ(1 - s)`. This identity also holds at positive integers `s = n + 1`,
-where both sides vanish (`sin (π * (n + 1)) = 0` and `Γ(-n) = 0`). -/
-theorem Gamma_mul_sin_pi_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
-    Gamma s * sin (π * s) = π / Gamma (1 - s) := by
-  have h := inv_Gamma_mul_inv_Gamma_one_sub s
-  rw [eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at h
-  rw [← h]
-  field_simp [Gamma_ne_zero hs]
 
 open scoped Real in
 /-- The reflection formula for the reciprocal Gamma function in the shifted form

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Periodic
+public import TauCeti.Analysis.Complex.Periodic.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Infty

@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Analytic.ExtractZeros
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic

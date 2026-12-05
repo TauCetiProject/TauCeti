@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
@@ -35,6 +36,9 @@ On a seminormed group, as `‖s‖ → ∞`:
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
   whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`.
+
+Also, `(1 + t) ^ K * exp (-(b * t)) → 0` as `t → ∞` for every real `K` and `b > 0`
+(`Real.tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero`).
 
 These are the comparisons behind the order of growth of an entire function.
 
@@ -695,6 +699,18 @@ theorem IsBigO.nhdsWithin_norm_sub_rpow_of_le {E R : Type*} [NormedAddCommGroup 
 end Asymptotics
 
 namespace Real
+
+/-- For every real `K` and every `b > 0`, the polynomially modulated exponential
+`(1 + t) ^ K e^{-b t}` tends to `0` as `t → ∞`. -/
+theorem tendsto_one_add_rpow_mul_exp_neg_mul_atTop_nhds_zero (K : ℝ) {b : ℝ} (hb : 0 < b) :
+    Tendsto (fun t : ℝ => (1 + t) ^ K * exp (-(b * t))) atTop (𝓝 0) := by
+  have := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero K b hb).comp
+    (tendsto_atTop_add_const_left _ 1 tendsto_id)).mul_const (exp b)
+  rw [zero_mul] at this
+  refine this.congr fun t => ?_
+  simp only [Function.comp, id, mul_assoc, ← exp_add]
+  ring_nf
+
 
 /-- The logarithm of an affine function is `O(log x)` at infinity: `log (a + b * x) = O(log x)`
 as `x → ∞`, for all real `a` and `b`. -/

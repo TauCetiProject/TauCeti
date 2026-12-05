@@ -51,6 +51,9 @@ This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.si
 `|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
 `‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
 (`Complex.sq_norm_cos_add_sq_norm_sin`).
+Integer shifts preserve `‖sin (πz)‖`
+(`Complex.norm_sin_pi_mul_add_intCast`), and shifting both sine factors by the same integer
+preserves their product (`Complex.sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast`).
 -/
 
 public section
@@ -359,5 +362,21 @@ theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
       mul_le_mul (norm_cos_le_exp_abs_im z) (norm_inv_sin_le hz) (norm_nonneg _)
         (Real.exp_pos _).le
     _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
+
+/-- `‖sin (π (z + n))‖ = ‖sin (π z)‖` for every integer `n`. -/
+theorem norm_sin_pi_mul_add_intCast (z : ℂ) (n : ℤ) :
+    ‖sin (π * (z + n))‖ = ‖sin (π * z)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) n, sin_antiperiodic.add_int_mul_eq n]
+  rcases Int.isUnit_iff.1 (Int.negOnePow n).isUnit with h | h <;> simp [h]
+
+/-- `sin (π (a + j)) sin (π (b + j)) = sin (π a) sin (π b)` for every integer `j`. -/
+theorem sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast (a b : ℂ) (j : ℤ) :
+    sin (π * (a + j)) * sin (π * (b + j)) = sin (π * a) * sin (π * b) := by
+  rw [mul_add, mul_add, mul_comm (π : ℂ) j, sin_antiperiodic.add_int_mul_eq j,
+    sin_antiperiodic.add_int_mul_eq j]
+  have h : ((j.negOnePow : ℤ) : ℂ) * ((j.negOnePow : ℤ) : ℂ) = 1 := by
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+    simp
+  linear_combination (sin (π * a) * sin (π * b)) * h
 
 end Complex
