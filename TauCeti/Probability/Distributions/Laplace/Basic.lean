@@ -47,6 +47,8 @@ hypothesis.
 ## Main results
 
 * `isProbabilityMeasure_laplaceMeasure` — it is a probability measure when `0 < b`;
+* `laplacePDF_le_exp_mul_laplacePDF` — moving the location by `δ` changes the density by at most
+  the factor `exp (|δ| / b)`;
 * `hasPDF_of_hasLaw_laplaceMeasure`, `pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure` and
   `rnDeriv_laplaceMeasure` — the `HasPDF` bridge, the density, and the Radon–Nikodym derivative;
 * `cdf_laplaceMeasure_eq` — the cdf is `exp ((x - μ) / b) / 2` below the location and
@@ -175,6 +177,22 @@ theorem measurable_laplacePDFReal (μ b : ℝ) : Measurable (laplacePDFReal μ b
 theorem measurable_laplacePDF (μ b : ℝ) : Measurable (laplacePDF μ b) :=
   (measurable_laplacePDFReal μ b).ennreal_ofReal
 
+/-- Moving the location of the Laplace density from `μ'` to `μ` multiplies it by at most
+`exp (|μ - μ'| / b)`. For `b ≤ 0` both densities vanish.
+
+Adapted from `CKSD.laplacePDF_le_exp_mul` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Mechanisms.lean`. -/
+theorem laplacePDF_le_exp_mul_laplacePDF (μ μ' b x : ℝ) :
+    laplacePDF μ b x ≤ ENNReal.ofReal (Real.exp (|μ - μ'| / b)) * laplacePDF μ' b x := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [laplacePDF_of_nonpos hb]
+  rw [laplacePDF_of_pos hb, laplacePDF_of_pos hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    mul_left_comm, ← Real.exp_add]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
+    (by positivity))
+  rw [← add_div, div_le_div_iff_of_pos_right hb]
+  linarith [abs_sub_le x μ μ']
+
 /-- Below the location the absolute value resolves and the density is an exponential factor. -/
 private lemma laplacePDFReal_eq_left (hb : 0 < b) {y : ℝ} (hy : y ≤ μ) :
     laplacePDFReal μ b y = (2 * b)⁻¹ * Real.exp (-(μ / b)) * Real.exp (b⁻¹ * y) := by
@@ -292,6 +310,16 @@ theorem isProbabilityMeasure_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
   constructor
   rw [laplaceMeasure_eq_withDensity, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, lintegral_laplacePDF_eq_one hb μ]
+
+/-- The Laplace law is a probability measure for a positive scale and the zero measure
+otherwise. -/
+instance isZeroOrProbabilityMeasure_laplaceMeasure (μ b : ℝ) :
+    IsZeroOrProbabilityMeasure (laplaceMeasure μ b) := by
+  rcases le_or_gt b 0 with hb | hb
+  · rw [laplaceMeasure_of_nonpos hb]
+    infer_instance
+  · have := isProbabilityMeasure_laplaceMeasure hb μ
+    infer_instance
 
 /-! ### Transfer to the density -/
 
@@ -438,14 +466,9 @@ theorem integrable_sub_const_laplaceMeasure (μ : ℝ) :
   simpa [Real.norm_eq_abs] using h
 
 /-- The identity is integrable against a Laplace law for every scale. -/
-theorem integrable_id_laplaceMeasure (μ : ℝ) : Integrable id (laplaceMeasure μ b) := by
-  by_cases hb : 0 < b
-  · have hp : IsProbabilityMeasure (laplaceMeasure μ b) :=
-      isProbabilityMeasure_laplaceMeasure hb μ
-    have h := (integrable_sub_const_laplaceMeasure (b := b) μ).add (integrable_const μ)
-    refine h.congr (ae_of_all _ fun y => ?_)
-    simp
-  · simp [laplaceMeasure_of_nonpos (not_lt.mp hb)]
+theorem integrable_id_laplaceMeasure (μ : ℝ) : Integrable id (laplaceMeasure μ b) :=
+  ((integrable_sub_const_laplaceMeasure (b := b) μ).add (integrable_const μ)).congr
+    (ae_of_all _ fun y => by simp)
 
 /-- **The mean deviation of a Laplace law from its location vanishes.**
 
