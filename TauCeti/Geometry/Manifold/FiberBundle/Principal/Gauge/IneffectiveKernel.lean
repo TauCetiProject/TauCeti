@@ -24,7 +24,7 @@ Let `C = ker (Ad : G → Aut 𝔤)`. This kernel is the centralizer `C_G(G⁰)` 
 (`TauCeti.Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer`), which is the centre for
 connected `G` and all of `G` for discrete `G`. This file identifies `I_P` with the locally
 constant gauge functions with values in `C`
-(`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_isLocallyConstant`):
+(`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant`):
 
 `u ∈ I_P ↔ u(x) ∈ C_G(G⁰) for every x, and u is locally constant`.
 
@@ -56,7 +56,8 @@ with a subgroup of `C`: the set where two elements of `I_P` agree is open and cl
 under the right action, hence is everything
 (`TauCeti.PrincipalBundle.exists_eq_const_of_isLocallyConstant_of_apply_op_smul`). Under the same
 hypotheses, for a connected structure group `C = Z(G)`, and `I_P` consists of the constant gauge
-functions with central values (`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_eq_const`).
+functions with central values
+(`TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_mem_center_eq_const`).
 For a discrete structure group, `𝔤 = 0`, and every gauge transformation acts trivially, over any
 base (`TauCeti.PrincipalBundle.ineffectiveKernel_eq_top`).
 
@@ -78,13 +79,14 @@ in general the stabilizer of a flat connection is the centralizer of its holonom
   functions with values in `C_G(G⁰)` lie in the ineffective kernel.
 * `TauCeti.PrincipalBundle.mem_centralizer_of_mem_ineffectiveKernel`: the values of an element of
   the ineffective kernel lie in `C_G(G⁰)`.
-* `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_isLocallyConstant`: the ineffective kernel
-  consists of the locally constant gauge functions with values in `C_G(G⁰)`.
+* `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant`:
+  the ineffective kernel consists of the locally constant gauge functions with values in `C_G(G⁰)`.
 * `TauCeti.PrincipalBundle.eq_of_mem_ineffectiveKernel_of_apply_eq`,
   `TauCeti.PrincipalBundle.evalIneffectiveKernel_injective`: over a preconnected base, elements of
   the ineffective kernel are determined by their value at one point.
-* `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_eq_const`: for a connected structure
-  group, the ineffective kernel is the group of constant gauge functions with central values.
+* `TauCeti.PrincipalBundle.mem_ineffectiveKernel_iff_exists_mem_center_eq_const`: for a connected
+  structure group, the ineffective kernel is the group of constant gauge functions with central
+  values.
 * `TauCeti.PrincipalBundle.ineffectiveKernel_eq_top`: for a structure group with zero Lie algebra
   every gauge transformation acts trivially.
 
@@ -231,7 +233,8 @@ theorem mem_centralizer_of_mem_ineffectiveKernel {u : gaugeGroup G P IB IG}
 /-- **The ineffective kernel of the gauge action.** Over a Hausdorff σ-compact base of positive
 finite dimension, a gauge transformation fixes every connection form exactly when it is locally
 constant with values in `C = ker (Ad) = C_G(G⁰)`. -/
-theorem mem_ineffectiveKernel_iff_isLocallyConstant {u : gaugeGroup G P IB IG} :
+theorem mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant
+    {u : gaugeGroup G P IB IG} :
     u ∈ ineffectiveKernel G P IB IG ↔
       (∀ x, (u : ManifoldTotalSpace G P → G) x ∈
           Subgroup.centralizer (connectedComponent (1 : G))) ∧
@@ -255,8 +258,8 @@ theorem eq_of_mem_ineffectiveKernel_of_apply_eq [PreconnectedSpace B] {u v : gau
     (hu : u ∈ ineffectiveKernel G P IB IG) (hv : v ∈ ineffectiveKernel G P IB IG)
     {x₀ : ManifoldTotalSpace G P}
     (h : (u : ManifoldTotalSpace G P → G) x₀ = (v : ManifoldTotalSpace G P → G) x₀) : u = v := by
-  have hu' := (mem_ineffectiveKernel_iff_isLocallyConstant.1 hu).2
-  have hv' := (mem_ineffectiveKernel_iff_isLocallyConstant.1 hv).2
+  have hu' := (mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant.1 hu).2
+  have hv' := (mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant.1 hv).2
   -- The agreement predicate is locally constant and invariant under the right action.
   have hinv (g : G) (x : ManifoldTotalSpace G P) :
       ((u : ManifoldTotalSpace G P → G) (op g • x) = (v : ManifoldTotalSpace G P → G) (op g • x)) =
@@ -303,13 +306,13 @@ theorem evalIneffectiveKernel_injective [PreconnectedSpace B] (x₀ : ManifoldTo
 /-- **The ineffective kernel for a connected structure group**: over a preconnected Hausdorff
 σ-compact base of positive finite dimension, it is the group of constant gauge functions whose
 value lies in the centre of `G`. -/
-theorem mem_ineffectiveKernel_iff_exists_eq_const [PreconnectedSpace G] [PreconnectedSpace B]
-    {u : gaugeGroup G P IB IG} :
+theorem mem_ineffectiveKernel_iff_exists_mem_center_eq_const [PreconnectedSpace G]
+    [PreconnectedSpace B] {u : gaugeGroup G P IB IG} :
     u ∈ ineffectiveKernel G P IB IG ↔
       ∃ c ∈ Subgroup.center G, (u : ManifoldTotalSpace G P → G) = fun _ ↦ c := by
   have hC : Subgroup.centralizer (connectedComponent (1 : G)) = Subgroup.center G := by
     rw [PreconnectedSpace.connectedComponent_eq_univ, Subgroup.centralizer_univ]
-  rw [mem_ineffectiveKernel_iff_isLocallyConstant, hC]
+  rw [mem_ineffectiveKernel_iff_forall_mem_centralizer_and_isLocallyConstant, hC]
   refine ⟨fun ⟨hc, hlc⟩ ↦ ?_, ?_⟩
   · -- A gauge function with central values is invariant under the right action.
     obtain ⟨c, hc'⟩ := exists_eq_const_of_isLocallyConstant_of_apply_op_smul hlc fun g x ↦ by
