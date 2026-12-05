@@ -192,12 +192,6 @@ noncomputable section
 
 variable {I : Type u} [Category.{u} I] {F : I ⥤ Scheme.{u}} {c : Cone F} {i₀ : I}
 
-/-- The intersection of two quasi-compact opens of a quasi-separated scheme is quasi-compact. -/
-private lemma isCompact_inf {X : Scheme.{u}} [QuasiSeparatedSpace X] {U V : X.Opens}
-    (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X)) :
-    IsCompact ((U ⊓ V : X.Opens) : Set X) :=
-  hU.inter_of_isOpen hV U.isOpen V.isOpen
-
 /-- If functions `g a b` at a stage `K` over `i₀` satisfy the cocycle identities and restrict on
 the limit to the transition functions of a unit cocycle `cY`, then `cY` is the pullback of the
 unit cocycle they define. -/
@@ -264,7 +258,8 @@ private lemma exists_opensDiagramResLE_cocycle (hc : IsLimit c) {s : Type*} [Fin
   -- The defects of the cocycle identity vanish on the limit, hence at a later stage.
   obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero
     (A := fun x : s × s × s ↦ V x.1 ⊓ V x.2.1 ⊓ V x.2.2)
-    (fun x ↦ isCompact_inf (isCompact_inf (hV _).isCompact (hV _).isCompact) (hV _).isCompact)
+    (fun x ↦ ((hV _).isCompact.inter_of_isOpen (hV _).isCompact (V _).isOpen
+      (V _).isOpen).inter_of_isOpen (hV _).isCompact (V _ ⊓ V _).isOpen (V _).isOpen)
     (fun x ↦ ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _ inf_le_left)).appTop
           (h x.1 x.2.1) *
         ((F.obj j.left).homOfLE (Scheme.Hom.preimage_mono _
@@ -293,7 +288,7 @@ private lemma exists_unitCocycle_pull_eq (hc : IsLimit c) {s : Type*} [Finite s]
       d.pull (f' := fun a ↦ (c.π.app i₀ ⁻¹ᵁ V a).ι) (p := c.π.app K.left) (α := id)
         (p' := fun a ↦ opensConeResLE K (V a)) (fun a ↦ Scheme.Hom.resLE_comp_ι _ _) = cY := by
   have hc2 (a b : s) : IsCompact ((V a ⊓ V b : (F.obj i₀).Opens) : Set (F.obj i₀)) :=
-    isCompact_inf (hV a).isCompact (hV b).isCompact
+    (hV a).isCompact.inter_of_isOpen (hV b).isCompact (V a).isOpen (V b).isOpen
   -- The transition functions of `cY`, as functions on the preimages of `V a ⊓ V b`.
   let v (a b : s) : Γ((c.π.app i₀ ⁻¹ᵁ (V a ⊓ V b) : Scheme), ⊤) := cY.valInf a b
   -- They come from a stage `j₁`.
