@@ -11,7 +11,6 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.Topology.LocallyConstant.ClopenRingHom
 
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.LocallyConstant.CharP
 
 /-!
