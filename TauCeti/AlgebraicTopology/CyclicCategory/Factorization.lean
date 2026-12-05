@@ -153,6 +153,14 @@ lemma ofSimplex_apply (φ : ⦋m⦌ ⟶ ⦋n⦌) (r : Fin (m + 1)) :
     ofSimplex φ r = ((φ.toOrderHom r : ℕ) : ℤ) :=
   fromSimplex_map_apply φ r
 
+lemma ofSimplex_apply_of_le (φ : ⦋m⦌ ⟶ ⦋n⦌) {r : ℕ} (hr : r ≤ m) :
+    ofSimplex φ r = ((φ.toOrderHom ⟨r, Nat.lt_add_one_of_le hr⟩ : ℕ) : ℤ) :=
+  ofSimplex_apply φ ⟨r, _⟩
+
+@[simp]
+lemma ofSimplex_apply_zero (φ : ⦋m⦌ ⟶ ⦋n⦌) : ofSimplex φ 0 = ((φ.toOrderHom 0 : ℕ) : ℤ) :=
+  ofSimplex_apply_of_le φ (Nat.zero_le m)
+
 /-- **Factorisation in `Λ_∞`.** `f = τ_m ^ j ≫ φ` with `j` the rotation index and `φ` the
 simplicial part of `f`. -/
 lemma τZPow_comp_ofSimplex_simplexPart (f : mk m ⟶ mk n) :
@@ -162,9 +170,7 @@ lemma τZPow_comp_ofSimplex_simplexPart (f : mk m ⟶ mk n) :
     rw [h, ← Category.assoc, ← τZPow_add, add_neg_cancel, τZPow_zero, Category.id_comp]
   refine hom_ext_of_le fun r hr ↦ ?_
   dsimp only at hr
-  have := ofSimplex_apply (simplexPart f) (⟨r, by omega⟩ : Fin (m + 1))
-  simp only at this
-  rw [this, coe_simplexPart_apply, comp_apply, τZPow_apply]
+  rw [ofSimplex_apply_of_le _ hr, coe_simplexPart_apply, comp_apply, τZPow_apply]
   congr 1
   push_cast
   ring
@@ -173,14 +179,16 @@ lemma τZPow_comp_ofSimplex_simplexPart (f : mk m ⟶ mk n) :
 @[simp]
 lemma rotationIndex_τZPow_comp (j : ℤ) (φ : ⦋m⦌ ⟶ ⦋n⦌) :
     rotationIndex (τZPow m j ≫ ofSimplex φ) = j := by
-  rw [rotationIndex_eq_iff, comp_apply, comp_apply, τZPow_apply, τZPow_apply, sub_self,
-    show j - 1 - j = ((Fin.last m : ℕ) : ℤ) + (-1) * ((m : ℤ) + 1) by rw [Fin.val_last]; ring,
-    map_add_mul_mk, ofSimplex_apply]
-  have := ofSimplex_apply φ 0
-  simp only [Fin.val_zero, Nat.cast_zero] at this
-  rw [this]
-  have := (φ.toOrderHom (Fin.last m)).isLt
-  simp only [SimplexCategory.len_mk] at this
+  -- `τZPow m j ≫ ofSimplex φ` sends `j` to `φ 0 ≥ 0`, and `j - 1` to `-1`, which is `m` shifted
+  -- one period back, so to `φ m - (n + 1) < 0`.
+  have hshift : ofSimplex φ (-1) = ofSimplex φ m - ((n : ℤ) + 1) := by
+    have := map_add_mul_mk (ofSimplex φ) m (-1)
+    rw [show (m : ℤ) + -1 * ((m : ℤ) + 1) = -1 by ring] at this
+    linarith
+  have hlast : (φ.toOrderHom ⟨m, Nat.lt_add_one m⟩ : ℕ) < n + 1 :=
+    (φ.toOrderHom ⟨m, Nat.lt_add_one m⟩).isLt
+  rw [rotationIndex_eq_iff]
+  simp [τZPow_apply, hshift, ofSimplex_apply_of_le φ le_rfl]
   omega
 
 /-- **Uniqueness of the factorisation in `Λ_∞`**, for the simplicial part. -/
