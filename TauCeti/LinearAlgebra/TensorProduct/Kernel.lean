@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
@@ -29,8 +27,7 @@ The first is the form wanted when the map is a quotient map, where the kernel of
 to be identified with the extension of the submodule quotiented by. The second is the form wanted
 for a kernel that should commute with every base change, such as the ring of invariants
 `B^G = ker (b ↦ (g • b - b)_g)` of a finite group acting on an algebra `B` over a Dedekind domain,
-where flatness of the cokernel is its torsion-freeness. Over a field, an arbitrary family of linear
-maps with trivial joint kernel likewise retains trivial joint kernel after extension of scalars.
+where flatness of the cokernel is its torsion-freeness.
 
 ## Main results
 
@@ -50,8 +47,6 @@ maps with trivial joint kernel likewise retains trivial joint kernel after exten
   finitely presented.
 * `LinearMap.finite_ker_baseChange`: over a field, the kernel of a scalar-extended linear map from
   a finite-dimensional space is finitely generated over any coefficient algebra.
-* `LinearMap.baseChange_jointly_injective`: over a field, base change preserves joint injectivity of
-  an arbitrary family of linear maps.
 
 ## References
 
@@ -124,28 +119,6 @@ theorem finite_ker_baseChange {F A M N : Type*} [Field F] [Ring A] [Algebra F A]
   let _ : Module.Flat F (N ⧸ range f) := Module.Flat.of_free
   rw [ker_baseChange_of_flat_quotient_range A f, Submodule.baseChange]
   exact Module.Finite.range ((ker f).subtype.baseChange A)
-
-/-- Over a field `F`, base change along an `F`-algebra `B` preserves joint injectivity of an
-arbitrary family of `F`-linear maps. -/
-theorem baseChange_jointly_injective {F B V κ : Type*} {S : κ → Type*}
-    [Field F] [Ring B] [Algebra F B]
-    [AddCommGroup V] [Module F V] [∀ i, AddCommGroup (S i)] [∀ i, Module F (S i)]
-    (f : ∀ i, V →ₗ[F] S i) (hinj : ∀ v : V, (∀ i, f i v = 0) → v = 0)
-    (z : B ⊗[F] V) (hz : ∀ i, (f i).baseChange B z = 0) : z = 0 := by
-  classical
-  let b := Module.Basis.ofVectorSpace F B
-  let eV := (b.repr.rTensor V).trans (TensorProduct.finsuppLeft F F F V _)
-  refine eV.injective (Finsupp.ext fun j ↦ (_root_.TensorProduct.lid F V).injective ?_)
-  simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-  refine hinj _ fun i ↦ ?_
-  let eS := (b.repr.rTensor (S i)).trans (TensorProduct.finsuppLeft F F F (S i) _)
-  have hmap : ∀ w : B ⊗[F] V, f i ((_root_.TensorProduct.lid F V) (eV w j)) =
-      (_root_.TensorProduct.lid F (S i)) (eS ((f i).baseChange B w) j) := fun w ↦ by
-    induction w using TensorProduct.inductionOn with
-    | tmul b' v =>
-      simp [eV, eS, LinearMap.baseChange_tmul, TensorProduct.finsuppLeft_apply_tmul_apply]
-    | add _ _ h₁ h₂ => simp only [map_add, Finsupp.add_apply, h₁, h₂]
-  rw [hmap z, hz i, map_zero, Finsupp.zero_apply, map_zero]
 
 end LinearMap
 
