@@ -30,8 +30,8 @@ variable {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E] {e : E}
 def IsClosedLipNorm (L : ExtendedLipschitzSeminorm e) : Prop :=
   L.IsLipNorm ∧ LowerSemicontinuous ⇑L
 
-/-- Closed Lip-norms are precisely the lower semicontinuous Lip-norms. -/
-theorem isClosedLipNorm_iff_lowerSemicontinuous (L : ExtendedLipschitzSeminorm e) :
+/-- Unfolding `IsClosedLipNorm` gives the Lip-norm and lower semicontinuity conditions. -/
+theorem isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous (L : ExtendedLipschitzSeminorm e) :
     L.IsClosedLipNorm ↔ L.IsLipNorm ∧ LowerSemicontinuous ⇑L := Iff.rfl
 
 -- Neither characterization is a simp rule: callers choose between lower semicontinuity
@@ -39,13 +39,13 @@ theorem isClosedLipNorm_iff_lowerSemicontinuous (L : ExtendedLipschitzSeminorm e
 /-- Closed Lip-norms are precisely Lip-norms with norm-closed sublevel sets. -/
 theorem isClosedLipNorm_iff (L : ExtendedLipschitzSeminorm e) :
     L.IsClosedLipNorm ↔ L.IsLipNorm ∧ ∀ r : ℝ≥0∞, IsClosed {a | L a ≤ r} :=
-  (L.isClosedLipNorm_iff_lowerSemicontinuous).trans
+  (L.isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous).trans
     (and_congr_right' lowerSemicontinuous_iff_isClosed_preimage)
 
 /-- A closed Lip-norm is a Lip-norm. -/
 theorem IsClosedLipNorm.isLipNorm {L : ExtendedLipschitzSeminorm e} (h : L.IsClosedLipNorm) :
     L.IsLipNorm :=
-  (L.isClosedLipNorm_iff_lowerSemicontinuous.mp h).1
+  (L.isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous.mp h).1
 
 /-- Every sublevel set of a closed Lip-norm is norm-closed. -/
 theorem IsClosedLipNorm.isClosed_setOf_le {L : ExtendedLipschitzSeminorm e} (h : L.IsClosedLipNorm)
