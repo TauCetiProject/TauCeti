@@ -19,6 +19,24 @@ import TauCeti.RepresentationTheory.Character.Charpoly
 Combines characteristic-polynomial approximation along `TauCeti.GaloisRep.mostFrobenii` with
 semisimple character cancellation and ultrametric monic factor cancellation.
 
+## Main results
+
+* `TauCeti.ContinuousRep.tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod`: along
+  `mostFrobeniiAt F (j x)`, if `ρ` of rank `n + card T` is approximated at the trace index by
+  `P y * ∏ l, (X - C (c l y))` with `P y` monic of degree `n` and `c l → a l`, then
+  `-(P y).nextCoeff` converges to `tr (ρ x) - ∑ l, a l`.
+* `TauCeti.ContinuousRep.finrank_eq_add_card_of_mostFrobenii_approx`: approximation of `ρ` along
+  `mostFrobenii F` by `P y * ∏ l : ι, (X - C (ψ l y.frob : K))` with `P y` monic of degree `n`
+  forces `Module.finrank K M = n + Fintype.card ι`.
+* `TauCeti.ContinuousRep.tendsto_neg_nextCoeff_of_mostFrobenii_approx`: along
+  `mostFrobeniiAt F g`, `-(P y).nextCoeff` converges to `tr (ρ g) - ∑ l, ψ l g` for any
+  continuous representation `ρ` approximated along `mostFrobenii F` by
+  `P y * ∏ l, (X - C (ψ l y.frob : K))`.
+* `TauCeti.ContinuousRep.exists_subrepresentation_mostFrobenii_approx_of_mul_prod`: given
+  approximations of `ρ₀` and `ρ₁` along `mostFrobenii F` by `P y * ∏ l, (X - C (ψᵢ l y.frob))`
+  for disjoint families of continuous characters `ψ₀, ψ₁`, `ρ₀` has a semisimple `n`-dimensional
+  subrepresentation approximated along `mostFrobenii F` by `P y`.
+
 Adapted and generalized from `New.GaloisRep.Attached.tendsto_trace_sub`,
 `New.GaloisRep.Attached.of_trace_sub`, and `New.GaloisRep.Attached.exists_attached_of_mul_prod`
 (`grh/src/Lib/GaloisRep/Main/AllRanks.lean`) in `grh-lean`
@@ -75,8 +93,12 @@ theorem tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod {F H K M T : Type*} [Fi
   simp only [R, Polynomial.prod_X_sub_C_nextCoeff, Function.comp_apply]
   ring
 
-private theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
-    [Field F] [∀ g : Field.absoluteGaloisGroup F, NeBot (mostFrobeniiAt F g)] [NormedField K]
+/-- If a finite-dimensional continuous representation `ρ` of `Gal(F^alg/F)` over a normed field `K`
+has Frobenius characteristic polynomials approximated along `mostFrobenii F` by
+`P y * ∏ l : ι, (X - C (ψ l y.frob : K))` where `P y` is monic of degree `n`, then
+`Module.finrank K M = n + Fintype.card ι`. -/
+theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
+    [Field F] [NeBot (mostFrobenii F)] [NormedField K]
     [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
     [Fintype ι] (ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M)
     {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ} {P : FrobeniusDatum F → K[X]} {n : ℕ}
@@ -84,7 +106,6 @@ private theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
     (hρ : ∀ η > 0, ∀ᶠ y in mostFrobenii F, ∀ i : ℕ,
       ‖((ρ y.frob).charpoly - P y * ∏ l : ι, (X - C (ψ l y.frob : K))).coeff i‖ ≤ η) :
     Module.finrank K M = n + Fintype.card ι := by
-  have : NeBot (mostFrobenii F) := neBot_of_le (mostFrobeniiAt_le_mostFrobenii (F := F) 1)
   obtain ⟨y, ⟨hmon, hdeg⟩, hy⟩ := (hP_monic.and (hρ (1 / 2) (by norm_num))).exists
   have hR : (∏ l : ι, (X - C (ψ l y.frob : K))).Monic :=
     Polynomial.monic_prod_X_sub_C _ _
@@ -107,8 +128,12 @@ private theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
     rw [hlead, norm_one] at h
     linarith
 
-private theorem tendsto_neg_nextCoeff_of_mostFrobenii_approx {F K M ι : Type*} [Field F]
-    [∀ g : Field.absoluteGaloisGroup F, NeBot (mostFrobeniiAt F g)] [NormedField K]
+/-- If a finite-dimensional continuous representation `ρ` of `Gal(F^alg/F)` over a normed field `K`
+has Frobenius characteristic polynomials approximated along `mostFrobenii F` by
+`P y * ∏ l : ι, (X - C (ψ l y.frob : K))` for continuous characters `ψ` and monic degree-`n`
+polynomials `P y`, then `-(P y).nextCoeff` converges along `mostFrobeniiAt F g` to
+`tr (ρ g) - ∑ l, ψ l g`. -/
+theorem tendsto_neg_nextCoeff_of_mostFrobenii_approx {F K M ι : Type*} [Field F] [NormedField K]
     [AddCommGroup M] [Module K M] [FiniteDimensional K M] [TopologicalSpace M]
     [IsModuleTopology K M] [Fintype ι] (ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M)
     {ψ : ι → Field.absoluteGaloisGroup F →* Kˣ} (hψ : ∀ l, Continuous fun g ↦ (ψ l g : K))
@@ -118,8 +143,12 @@ private theorem tendsto_neg_nextCoeff_of_mostFrobenii_approx {F K M ι : Type*} 
       ‖((ρ y.frob).charpoly - P y * ∏ l : ι, (X - C (ψ l y.frob : K))).coeff i‖ ≤ η)
     (g : Field.absoluteGaloisGroup F) :
     Tendsto (fun y : FrobeniusDatum F ↦ -(P y).nextCoeff) (mostFrobeniiAt F g)
-      (𝓝 (LinearMap.trace K M (ρ g) - ∑ l : ι, (ψ l g : K))) :=
-  ρ.tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod (j := id) (fun _ hs ↦ by simpa using hs)
+      (𝓝 (LinearMap.trace K M (ρ g) - ∑ l : ι, (ψ l g : K))) := by
+  by_cases hbot : mostFrobeniiAt F g = ⊥
+  · simp [hbot]
+  have : NeBot (mostFrobeniiAt F g) := ⟨hbot⟩
+  have : NeBot (mostFrobenii F) := neBot_of_le (mostFrobeniiAt_le_mostFrobenii g)
+  exact ρ.tendsto_neg_nextCoeff_mostFrobeniiAt_of_mul_prod (j := id) (fun _ hs ↦ by simpa using hs)
     (finrank_eq_add_card_of_mostFrobenii_approx ρ hP_monic hρ)
     (mostFrobeniiAt_le_mostFrobenii g hP_monic)
     (fun l ↦ (hψ l).continuousAt.tendsto.comp (tendsto_frob_mostFrobeniiAt g)) fun U hU ↦
@@ -158,6 +187,7 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
       ∀ η > 0, ∀ᶠ y in mostFrobenii F, ∀ i : ℕ,
         ‖((ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule y.frob).charpoly -
           P y).coeff i‖ ≤ η := by
+  have : NeBot (mostFrobenii F) := neBot_of_le (mostFrobeniiAt_le_mostFrobenii (F := F) 1)
   have hlim₀ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₀ hψ₀ hP_monic hρ₀
   have hdim₀ := finrank_eq_add_card_of_mostFrobenii_approx ρ₀ hP_monic hρ₀
   have hlim₁ := tendsto_neg_nextCoeff_of_mostFrobenii_approx ρ₁ hψ₁ hP_monic hρ₁
@@ -167,11 +197,8 @@ theorem exists_subrepresentation_mostFrobenii_approx_of_mul_prod {F K M₀ M₁ 
   have hcp := Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum (ρ := ρ₀.toRepresentation)
     (σ := (ρ₀.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation)
     (ψ := fun l ↦ (Units.coeHom K).comp (ψ₀ l)) (fun g ↦ by
-      -- Both `ContinuousRep.subrepresentation` and `Subrepresentation.toRepresentation` act by
-      -- `LinearMap.restrict` on the invariant submodule `σ.toSubmodule`.
-      have h : (ρ₀ g).restrict (σ.apply_mem_toSubmodule g) = σ.toRepresentation g :=
-        LinearMap.ext fun x ↦ Subtype.ext (by simp [LinearMap.restrict_apply])
-      simpa [Representation.character, h] using hσ_char g) y.frob
+      rw [ρ₀.toRepresentation_subrepresentation_toSubmodule σ]
+      simpa [Representation.character] using hσ_char g) y.frob
   simp only [ContinuousRep.coe_toRepresentation, MonoidHom.comp_apply, Units.coeHom_apply] at hcp
   refine Polynomial.Monic.norm_coeff_le_of_mul (q := ∏ l : ι₀, (X - C (ψ₀ l y.frob : K)))
     (Polynomial.monic_prod_X_sub_C _ _) (fun j ↦ ?_) i
