@@ -31,7 +31,8 @@ This file proves the twist-index facts below.
 
 * **Comparing twist indices.** A map of sign characters that is a bijection between the nonzero
   sign characters of sign `-1` for two assignments of signs shows that their twist indices agree
-  (`TauCeti.twistIndex_eq_of_bijOn`).
+  (`TauCeti.twistIndex_eq_of_bijOn`). In particular the twist index does not depend on the sign
+  `s 0` of the trivial sign character (`TauCeti.twistIndex_update_zero`).
 * **Change of trivialization.** An isomorphism `Λ ≃ Λ'` of lattices transports sign characters and
   preserves the twist index (`TauCeti.twistIndex_comp_addMonoidHomCongrLeft`). Reversing the
   orientation of `C` acts on `Λ` by `-1`, which fixes every sign character since `-1 = 1` in
@@ -90,6 +91,15 @@ theorem twistIndex_eq_of_bijOn {s : (Λ →+ ZMod 2) → SignType} {t : (Λ' →
     (hf : Set.BijOn f {χ | χ ≠ 0 ∧ s χ = -1} {φ | φ ≠ 0 ∧ t φ = -1}) :
     twistIndex s = twistIndex t :=
   Nat.card_congr hf.equiv
+
+/-- The twist index ignores the sign of the trivial sign character: changing `s 0` does not
+change it. -/
+@[simp]
+theorem twistIndex_update_zero [DecidableEq (Λ →+ ZMod 2)] (s : (Λ →+ ZMod 2) → SignType)
+    (a : SignType) : twistIndex (Function.update s 0 a) = twistIndex s := by
+  have hset : {χ | χ ≠ 0 ∧ Function.update s 0 a χ = -1} = {χ | χ ≠ 0 ∧ s χ = -1} :=
+    Set.ext fun χ ↦ and_congr_right fun hχ ↦ by rw [Function.update_of_ne hχ]
+  exact twistIndex_eq_of_bijOn (f := id) (by rw [hset]; exact Set.bijOn_id _)
 
 /-- **Change of trivialization.** Transporting the sign characters along an isomorphism of
 lattices `e : Λ ≃ Λ'` does not change the twist index. -/
@@ -158,6 +168,13 @@ noncomputable def twistLabel [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (h : fi
 theorem val_twistLabel [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (h : finrank ℤ Λ = 2)
     (s : (Λ →+ ZMod 2) → SignType) :
     (twistLabel h s : ℕ) = twistIndex s := (rfl)
+
+/-- The twist label ignores the sign of the trivial sign character. -/
+@[simp]
+theorem twistLabel_update_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ] [DecidableEq (Λ →+ ZMod 2)]
+    (h : finrank ℤ Λ = 2) (s : (Λ →+ ZMod 2) → SignType) (a : SignType) :
+    twistLabel h (Function.update s 0 a) = twistLabel h s :=
+  Fin.ext <| by simp
 
 section Intersection
 
