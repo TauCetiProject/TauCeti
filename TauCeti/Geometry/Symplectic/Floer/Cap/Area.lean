@@ -323,32 +323,9 @@ private theorem trans_reparam_apply (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
     (hw.toPath.trans hv.toPath).reparam concatReparamI continuous_concatReparamI
         concatReparamI_zero concatReparamI_one s t =
       rectangleTrans w v ((s : ℝ), (t : ℝ)) := by
-  have h := hw.apply_one_eq_apply_zero hv
-  have hβ₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
-  have hβ₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
-  rw [Path.coe_reparam, Function.comp_apply, Path.trans_apply]
-  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
-  · -- First half: `w`.
-    have hc : (concatReparamI s : ℝ) ≤ 1 / 2 := by
-      rw [concatReparamI, Path.coe_transReparam_of_le hs, id]
-      linarith
-    rw [dite_eq_left hc, rectangleTrans_eq_left h (by simp only; linarith)]
-    simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_le hs, Function.comp_apply,
-      Prod.map_apply, id_eq]
-    congr 2
-    ring
-  · rw [rectangleTrans_eq_right h (by simp only; linarith)]
-    simp only [Function.comp_apply, Prod.map_apply, id_eq]
-    split_ifs with hc
-    · -- Second half, while the path rests at `γ₂`.
-      rw [concatReparamI, Path.coe_transReparam_of_lt hs, id] at hc
-      have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq, hz]
-      norm_num [h]
-    · -- Second half: `v`.
-      simp only [toPath_apply, concatReparamI, Path.coe_transReparam_of_lt hs, id_eq]
-      congr 2
-      ring
+  rw [Path.coe_reparam, Function.comp_apply, concatReparamI, Path.trans_apply,
+    rectangleTrans_apply_eq_ite (hw.apply_one_eq_apply_zero hv)]
+  split_ifs <;> simp [toPath_apply]
 
 /-- **Gluing smooth based homotopies.** The concatenation `rectangleTrans w v` of a smooth based
 homotopy `w` from `γ₁` to `γ₂` and a smooth based homotopy `v` from `γ₂` to `γ₃` is a smooth based

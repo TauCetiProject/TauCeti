@@ -269,9 +269,7 @@ paths, run backwards. -/
 @[simp]
 theorem map_componentPath (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     hu.componentPath.map continuous_subtypeVal = hu.seamedPath.symm :=
-  Path.ext <| funext fun s ↦ by
-    rw [Path.map_coe, Function.comp_apply, componentPath,
-      Path.coe_subtypeHomeomorphOfPathComponentSubset_symm_apply]
+  Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm _ _
 
 /-- **The point of the universal cover of a reference cylinder**: the class of its path of seamed
 paths, run backwards from `γ₀` to `γ` in the path component of `γ₀`. -/
@@ -368,10 +366,8 @@ theorem toUniversalCover_rectangleTrans (hu : IsSmoothReferenceCylinder I ψ γ 
       (b := ⟨γ, (hu.rectangleTrans hw).mem_pathComponent⟩)
       (pathComponent_congr hw.mem_pathComponent).subset).symm hu.seamedPath.symm)).map
         continuous_subtypeVal = (hu.seamedPath.trans hw.seamedPath).symm := by
-    rw [Path.map_trans, Path.trans_symm, map_componentPath]
-    exact congrArg _ (Path.ext <| funext fun s ↦ by
-      rw [Path.map_coe, Function.comp_apply,
-        Path.coe_subtypeHomeomorphOfPathComponentSubset_symm_apply])
+    rw [Path.map_trans, Path.trans_symm, map_componentPath,
+      Path.map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm]
   rw [map_componentPath, hR, seamedPath_rectangleTrans hu hw]
   exact ⟨(Path.Homotopy.reparam _ _ _ _ _).symm₂.symm⟩
 
