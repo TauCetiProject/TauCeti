@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Poisson.Interval
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 
 /-!
 # Poisson summation for a finite Dirichlet sum
@@ -63,13 +63,7 @@ theorem tendsto_sum_fourier_indicator_Icc_cpow {a b : ℝ} {s : ℂ}
     Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.Icc 1 N, (𝓕 f (n : ℝ) + 𝓕 f (-(n : ℝ)))) atTop
       (𝓝 (∑ n ∈ Finset.Ioc ⌊a⌋₊ ⌊b⌋₊, (n : ℂ) ^ (-s) -
         ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s))) := by
-  have hpos {t : ℝ} (ht : t ∈ Set.uIcc a b) : 0 < t :=
-    ha.trans_le ((Set.uIcc_of_le hab ▸ ht).1)
-  have hpow : ∫ t in a..b, (t : ℂ) ^ (-s) =
-      ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) := by
-    rw [integral_cpow (Or.inr ⟨fun h ↦ hs (by linear_combination -h), fun h ↦
-      (hpos h).ne' rfl⟩), neg_add_eq_sub]
-  simpa only [hpow] using
+  simpa only [integral_cpow_neg_of_pos ha (ha.trans_le hab) hs] using
     tendsto_sum_fourier_indicator_Icc_cpow_integral (s := s) ha hab haInt hbInt
 
 end TauCeti

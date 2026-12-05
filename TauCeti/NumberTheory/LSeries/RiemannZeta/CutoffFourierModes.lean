@@ -12,6 +12,7 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Algebra.Order.Field.RatioMonotone
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.NonstationaryPhase.FirstDerivative
@@ -50,20 +51,6 @@ private theorem hasDerivAt_cutoffPhase (ν d : ℝ) {x : ℝ} (hx : x ≠ 0) :
   · simp only [mul_one]
     field_simp [hx]
 
-private theorem abs_linear_eq {ν d x : ℝ} (h : |d| ≤ |ν| * x) :
-    |ν * x - d| = |ν| * x - (if 0 < ν then d else -d) := by
-  split_ifs with hν
-  · rw [abs_of_pos hν] at h ⊢
-    exact abs_of_nonneg (sub_nonneg.mpr ((le_abs_self d).trans h))
-  · rw [abs_of_nonpos (le_of_not_gt hν)] at h ⊢
-    have hh : ν * x ≤ d := by nlinarith only [h, neg_abs_le d]
-    rw [abs_of_nonpos (sub_nonpos.mpr hh)]
-    ring
-
-private theorem linear_ne {ν d x : ℝ} (h : |d| < |ν| * x) : ν * x - d ≠ 0 := by
-  rw [← abs_pos, abs_linear_eq h.le]
-  split_ifs <;> linarith only [h, le_abs_self d, neg_abs_le d]
-
 private theorem abs_cutoffRatio (σ : ℝ) (j : ℕ) {ν d x : ℝ} (hx : 0 ≤ x) :
     |x ^ (-σ) / (ν * x - d) ^ (j + 1) / ((ν * x - d) / x)| =
       x ^ (-σ) * (x / |ν * x - d| ^ 2) * (1 / |ν * x - d|) ^ j := by
@@ -84,7 +71,7 @@ private theorem antitoneOn_abs_cutoffRatio {σ : ℝ} (hσ : 0 ≤ σ) (j : ℕ)
   have hypos := hxpos.trans_le hxy
   dsimp only
   rw [abs_cutoffRatio σ j hypos.le, abs_cutoffRatio σ j hxpos.le,
-    abs_linear_eq hx.le, abs_linear_eq hy.le]
+    abs_mul_sub_eq_of_abs_le hx.le, abs_mul_sub_eq_of_abs_le hy.le]
   let d' := if 0 < ν then d else -d
   have hd' : d' ≤ |d| := by dsimp [d']; split_ifs <;> linarith [neg_abs_le d, le_abs_self d]
   have hxD : 0 < |ν| * x - d' := sub_pos.mpr (hd'.trans_lt hx)
@@ -121,10 +108,10 @@ private theorem norm_integral_cutoffAmp_le {σ : ℝ} (hσ : 0 ≤ σ) (j : ℕ)
   exact norm_intervalIntegral_smul_fourierChar_le_of_antitoneOn_abs_div hab
     (φ' := fun x ↦ (ν * x - d) / x) (h := fun x ↦ x ^ (-σ) / (ν * x - d) ^ (j + 1))
     (fun x hx ↦ (hasDerivAt_cutoffPhase ν d (hxpos x hx).ne').hasDerivWithinAt)
-    hd (fun x hx ↦ div_ne_zero (linear_ne (hp x hx)) (hxpos x hx).ne')
+    hd (fun x hx ↦ div_ne_zero (mul_sub_ne_zero_of_abs_lt (hp x hx)) (hxpos x hx).ne')
     ((continuousOn_cutoffAmp σ j (fun x hx ↦ (hxpos x hx).ne')
-      (fun x hx ↦ linear_ne (hp x hx))).div hd
-      (fun x hx ↦ div_ne_zero (linear_ne (hp x hx)) (hxpos x hx).ne'))
+      (fun x hx ↦ mul_sub_ne_zero_of_abs_lt (hp x hx))).div hd
+      (fun x hx ↦ div_ne_zero (mul_sub_ne_zero_of_abs_lt (hp x hx)) (hxpos x hx).ne'))
     ((antitoneOn_abs_cutoffRatio hσ j).mono (fun x hx ↦ hp x hx))
 
 private noncomputable def cutoffK : ℂ := 2 * (Real.pi : ℂ) * I
@@ -292,7 +279,7 @@ private theorem norm_cutoffMode_sub_boundary_le {s : ℂ} {ν a b : ℝ} (hσ : 
   set d := s.im / (2 * Real.pi)
   have ha0 : 0 < a := pos_of_mul_pos_right ((abs_nonneg d).trans_lt ha) (abs_nonneg ν)
   rw [cutoffMode_sub_boundary s ha0 hab fun x hx ↦
-    linear_ne (ha.trans_le (mul_le_mul_of_nonneg_left hx.1 (abs_nonneg ν)))]
+    mul_sub_ne_zero_of_abs_lt (ha.trans_le (mul_le_mul_of_nonneg_left hx.1 (abs_nonneg ν)))]
   have h₁ := norm_integral_cutoffAmp_le hσ 0 ha hab
   have h₂ := norm_integral_cutoffAmp_le hσ 1 ha hab
   rw [abs_ratio_eq _ _ ha0] at h₁ h₂

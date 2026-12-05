@@ -8,11 +8,10 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
 import TauCeti.NumberTheory.LSeries.RiemannZeta.CutoffFourierModes
@@ -61,27 +60,6 @@ private def squaredCutoffSum (t : ℝ) : ℝ :=
 
 private def cubicCutoffBound (t : ℝ) : ℝ :=
   1 / (1 - |t|) ^ 3 + (2 * (riemannZeta 3).re - 1)
-
-private theorem hasSum_pairedShiftSquare {t : ℝ}
-    (ht : t = 0 ∨ (t : ℂ) ∈ integerComplement) :
-    HasSum (pairedShiftPower 2 t) (squaredCutoffSum t) := by
-  by_cases h0 : t = 0
-  · subst t
-    have h : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (Real.pi ^ 2 / 6) := by
-      simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
-    convert h.add h using 1
-    · funext n
-      simp [pairedShiftPower]
-    · simp [squaredCutoffSum]
-      ring
-  · have hc := hasSum_one_div_sub_sq_add_one_div_add_sq (ht.resolve_left h0)
-    have he (n : ℕ) : ((t : ℂ) - (n + 1)) ^ 2 = (((n : ℂ) + 1) - (t : ℂ)) ^ 2 := by
-      ring
-    have h := Complex.hasSum_re (hc.congr_fun fun n ↦ by rw [he])
-    unfold pairedShiftPower
-    simpa only [squaredCutoffSum, ite_eq_right h0, ← ofReal_natCast, ← ofReal_one, ← ofReal_add,
-      ← ofReal_sub, ← ofReal_mul, ← ofReal_div, ← ofReal_pow, ← ofReal_sin, ofReal_re, add_comm t]
-      using h
 
 /-- The nonzero-mode contribution at the lower cutoff `x`. The contribution at the upper cutoff
 has the opposite sign. The expression is zero when `s.im = 0`. -/
@@ -173,10 +151,12 @@ private theorem hasSum_cutoffMajorant {σ a t : ℝ} (ha : 0 ≤ a ^ (-σ - 1)) 
     ∃ C : ℝ, HasSum (fun n ↦ a ^ (-σ - 1) / (2 * Real.pi ^ 2) *
       (σ * pairedShiftPower 2 t n + |t| * pairedShiftPower 3 t n)) C ∧
       C ≤ a ^ (-σ - 1) * dirichletCutoffErrorConstant σ t := by
-  have hquad := hasSum_pairedShiftSquare (t := t) (by
+  have hquad : HasSum (pairedShiftPower 2 t) (squaredCutoffSum t) := by
+    unfold pairedShiftPower squaredCutoffSum
+    apply hasSum_one_div_sub_sq_add_one_div_add_sq_real
     by_cases h0 : t = 0
     · exact Or.inl h0
-    · exact Or.inr (ofReal_mem_integerComplement_of_abs_lt_one ht h0))
+    · exact Or.inr (ofReal_mem_integerComplement_of_abs_lt_one ht h0)
   have hcubic : Summable (pairedShiftPower 3 t) :=
     (hasSum_one_div_sub_pow_add_one_div_add_pow (by decide : 1 < 3) t).summable
   have hcl : ∑' n, pairedShiftPower 3 t n ≤ cubicCutoffBound t :=
@@ -261,11 +241,7 @@ theorem norm_dirichletSum_sub_cutoffApprox_le {s : ℂ} {a b : ℝ}
         (dirichletCutoffCorrection s a - dirichletCutoffCorrection s b))‖ ≤
       a ^ (-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / a) := by
   have ha0 : 0 < a := (abs_nonneg _).trans_lt ha
-  have hpow : ∫ t in a..b, (t : ℂ) ^ (-s) =
-      ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) := by
-    rw [integral_cpow (Or.inr ⟨fun h ↦ hs (by linear_combination -h), fun h ↦
-      (ha0.trans_le (Set.uIcc_of_le hab ▸ h).1).ne' rfl⟩), neg_add_eq_sub]
-  rw [← hpow]
+  rw [← integral_cpow_neg_of_pos ha0 (ha0.trans_le hab) hs]
   exact norm_dirichletSum_sub_cutoffIntegral_le hσ hab haHalf hbHalf ha
 
 end TauCeti
