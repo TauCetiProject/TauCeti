@@ -48,7 +48,7 @@ with `ε = +1` on `X`, the Gram deviation `‖Bᴴ * B - 1‖` of `B = A.submatr
 `A.submatrix (e ∘ Sum.inr) (e ∘ Sum.inl)`. -/
 theorem frobenius_norm_submatrix_conjTranspose_mul_self_sub_one_le
     {n X Y 𝕜 : Type*} [Fintype n] [DecidableEq n] [Fintype X] [DecidableEq X] [Fintype Y]
-    [SeminormedRing 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜] (e : X ⊕ Y ≃ n) {ε : n → ℤˣ}
+    [SeminormedRing 𝕜] [StarAddMonoid 𝕜] [NormedStarGroup 𝕜] {e : X ⊕ Y ≃ n} {ε : n → ℤˣ}
     (hε : ∀ x : X, ε (e (.inl x)) = 1) {A : Matrix n n 𝕜}
     (hA : Aᴴ * Matrix.diagonal (fun i ↦ (ε i : 𝕜)) * A = Matrix.diagonal (fun i ↦ (ε i : 𝕜))) :
     ‖(A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl))ᴴ * A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) - 1‖ ≤

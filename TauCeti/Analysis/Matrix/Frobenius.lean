@@ -79,8 +79,8 @@ and the inner product together.
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit
   `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC.)
 * `Matrix.frobenius_norm_mul_le` and `Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le`
-  — submultiplicativity of the Frobenius norm for rectangular matrices over any seminormed ring,
-  and the resulting sign-twisted Gram bound `‖Cᴴ * diagonal δ * C‖ ≤ ‖C‖ ^ 2`.
+  — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+  seminormed ring, and the resulting sign-twisted Gram bound `‖Cᴴ * diagonal δ * C‖ ≤ ‖C‖ ^ 2`.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products.
 * `Matrix.frobenius_inner_lie_left` — the adjoint of commutation by `X` is commutation by `Xᴴ`.
@@ -590,8 +590,9 @@ theorem frobenius_norm_of_ite_le [SeminormedAddCommGroup E] (r : m → n → Pro
     (X : Matrix m n E) : ‖Matrix.of fun i j ↦ if r i j then X i j else 0‖ ≤ ‖X‖ :=
   frobenius_norm_le_of_norm_le fun i j ↦ by by_cases hij : r i j <;> simp [hij]
 
-/-- Submultiplicativity of the Frobenius norm for rectangular matrices over any seminormed ring. -/
-theorem frobenius_norm_mul_le {K k : Type*} [Fintype k] [SeminormedRing K]
+/-- Submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
+seminormed ring. -/
+theorem frobenius_norm_mul_le {K k : Type*} [Fintype k] [NonUnitalSeminormedRing K]
     (P : Matrix m k K) (Q : Matrix k n K) : ‖P * Q‖ ≤ ‖P‖ * ‖Q‖ := by
   have h_entry (i : m) (j : n) :
       ‖(P * Q) i j‖ ^ 2 ≤ (∑ r : k, ‖P i r‖ ^ 2) * ∑ r : k, ‖Q r j‖ ^ 2 := by
