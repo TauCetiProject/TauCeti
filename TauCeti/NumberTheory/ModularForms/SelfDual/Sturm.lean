@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.SelfDual
 public import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # A finite test for self-duality
