@@ -228,17 +228,12 @@ theorem singularCohomologyMap_ofSubsetMap_eq_of_homotopy {U K : Set X} (hU : IsO
   rw [← cancel_mono (TopPair.singularCohomologyMap (excisionMap U Kᶜ) n),
     ← singularCohomologyMap_comp, ← singularCohomologyMap_comp]
   -- On `(U, U ∖ K)` both composites are the maps of pairs of the restrictions of `g₀` and `g₁`.
-  have e₀ : excisionMap U Kᶜ ≫ ofSubsetMap g₀ h₀ = ofSubsetMap (X := TopCat.of U)
-      (TopCat.ofHom (g₀.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩))
-      (fun x hx ↦ F.apply_zero x ▸ hF 0 x hx) := by
+  have e (g : X ⟶ Y) (hg : Set.MapsTo g Kᶜ T) : excisionMap U Kᶜ ≫ ofSubsetMap g hg =
+      ofSubsetMap (X := TopCat.of U)
+        (TopCat.ofHom (g.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩)) (fun _ hx ↦ hg hx) := by
     rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_eq_ofSubsetMap]
     exact ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
-  have e₁ : excisionMap U Kᶜ ≫ ofSubsetMap g₁ h₁ = ofSubsetMap (X := TopCat.of U)
-      (TopCat.ofHom (g₁.hom.comp ⟨Subtype.val, continuous_subtypeVal⟩))
-      (fun x hx ↦ F.apply_one x ▸ hF 1 x hx) := by
-    rw [← interPairMapOfSubset_eq_excisionMap, interPairMapOfSubset_eq_ofSubsetMap]
-    exact ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ rfl
-  rw [e₀, e₁]
+  rw [e g₀ h₀, e g₁ h₁]
   exact (ofSubsetHomotopy (X := TopCat.of U) F fun t x hx ↦ hF t x hx).congr_singularCohomologyMap
     R k M n
 

@@ -73,9 +73,9 @@ component of the core and a tube whose fibre directions are framed by its deriva
 `TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul` writes the Euler class of a complex
 line bundle with a section as a sum `Σ mₐ cₐ` over the components of the zero set, where `cₐ`
 restricts, on a neighbourhood of its component, to the zero class of a local defining function
-`gₐ`. Whenever `gₐ` is the normal coordinate of a framed tube around its component, this file
-identifies that zero class with the class pulled back by the collapse of the tube, as soon as the
-derivative of `gₐ` along the fibres of the tube is the identity on its core. Supplying such tubes,
+`gₐ`. Given a framed tube around its component, this file identifies that zero class with the
+class pulled back by the collapse of the tube as soon as the derivative of `gₐ` along the fibres of
+the tube is the identity on its core. Supplying such tubes,
 and comparing the resulting sum with a first Chern class, is not done here.
 
 ## Main results
@@ -202,10 +202,9 @@ theorem singularCohomologyMap_ofSubsetMap_onePointThomPairIncl_of_norm_sub_lt
   have hc : coe.comp ν = (pontryaginThomCollapseMap hτ).comp
       ⟨Subtype.val, continuous_subtypeVal⟩ := by
     ext x
-    refine (?_ : (ν x : OnePoint V) = pontryaginThomCollapse τ x).trans
-      (congrFun (coe_pontryaginThomCollapseMap hτ) x).symm
-    rw [← hq x, pontryaginThomCollapse_apply hτ.injective]
-    rfl
+    simp only [ContinuousMap.comp_apply, coe_pontryaginThomCollapseMap, ContinuousMap.coe_mk]
+    rw [← hq x, ← Prod.mk.eta (p := (e.symm x : S × V)), pontryaginThomCollapse_apply hτ.injective]
+    simp [ν, coe]
   -- The straight-line homotopy on `U` from `g` to `ν`, followed by `V → V⁺`, ends at the collapse.
   let F := ((ContinuousMap.Homotopy.refl coe).comp (.affine (g.comp
     ⟨Subtype.val, continuous_subtypeVal⟩) ν)).cast rfl hc
