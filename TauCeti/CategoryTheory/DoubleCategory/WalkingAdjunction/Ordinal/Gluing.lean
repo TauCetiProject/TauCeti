@@ -59,12 +59,13 @@ diagrammatic order of factors. -/
 theorem plusOrdinal_obj_mixed_comp (p : plus ⟶ minus) (r : minus ⟶ plus) :
     plusOrdinal.obj (p ≫ r) = AugmentedSimplexCategory.inclusion.obj
       (EndpointGluing.functor.obj (topOrdinal.obj r, botOrdinal.obj p)) := by
-  rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
-  -- Cat evaluation needs the concrete categories behind the named endpoints.
-  erw [Cat.Hom.comp_obj, ordinalInterpretation_map_top_eq_gluing]
-  -- Evaluate functor composition, prod', the constant and identity functors;
-  -- botOrdinal.obj is evaluation of ordinalInterpretation at the empty ordinal.
-  rfl
+  have h : plusOrdinal.obj (p ≫ r) =
+      (ordinalInterpretation.map r).toFunctor.obj (botOrdinal.obj p) := by
+    rw [plusOrdinal_obj, ordinalInterpretation.map_comp]
+    -- Cat evaluation needs the concrete categories behind the named endpoints.
+    erw [Cat.Hom.comp_obj, botOrdinal_obj]
+  rw [h, ordinalInterpretation_map_top_eq_gluing]
+  simp only [Functor.comp_obj, Functor.prod'_obj, Functor.const_obj_obj, Functor.id_obj]
 
 /-- Right whiskering fixes the top-preserving factor of endpoint gluing and
 applies the bottom-preserving ordinal map to the other factor. -/
