@@ -142,8 +142,8 @@ theorem exists_mem_smoothingPseudodifferentialOperators_sub_comp_add_eq_id [Meas
     simp only [hR, smoothKernelOperator_apply]
     exact integral_mul_integral_eq_integral_kernelComp μ k s u.contMDiff.continuous x
   have hsxy (y : M) : s (x, y) * u y = K (x, y) * u y + kernelComp μ k s (x, y) * u y := by
-    rw [← add_mul]
-    exact congrArg (· * u y) (congrArg (· (x, y)) hseq)
+    conv_lhs => rw [hseq]
+    rw [ContinuousMap.add_apply, ContinuousMap.coe_mk, add_mul]
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.add_apply, LinearMap.id_apply,
     map_add, ContMDiffMap.coe_sub, ContMDiffMap.coe_add, Pi.sub_apply, Pi.add_apply, hRS,
     smoothKernelOperator_apply, hR]
