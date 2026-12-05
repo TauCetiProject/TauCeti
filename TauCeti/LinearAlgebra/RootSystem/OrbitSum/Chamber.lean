@@ -77,9 +77,7 @@ section Positivity
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] {σ : P.Aut} {i : ι}
 
-/-- A nonzero orbit sum pairs positively with the coroot of each root in its orbit: for the
-canonical root form, `2 (β, β)` is `⟨β, αᵢ∨⟩` times the sum of the squared lengths of the roots in
-the orbit. -/
+/-- A nonzero orbit sum pairs positively with the coroot of each root in its orbit. -/
 theorem zero_lt_coroot'_orbitSum_self (h : P.orbitSum σ i ≠ 0) :
     0 < P.coroot' i (P.orbitSum σ i) := by
   classical
@@ -161,9 +159,7 @@ private theorem sum_pairingIn_orbitIndices_eq_one_or_two
   have := Finset.sum_nonpos hle
   omega
 
-/-- For a simple root `αᵢ`, the coroot value `⟨β_O, αᵢ∨⟩` is `1` or `2`: it is positive by
-`RootPairing.zero_lt_coroot'_orbitSum_self`, and at most `2` since distinct simple roots pair
-nonpositively. -/
+/-- For a simple root `αᵢ`, the coroot value `⟨β_O, αᵢ∨⟩` is `1` or `2`. -/
 theorem coroot'_orbitSum_self_eq_one_or_two (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
     (hi : i ∈ b.support) :
     P.coroot' i (P.orbitSum σ i) = 1 ∨ P.coroot' i (P.orbitSum σ i) = 2 := by
@@ -338,15 +334,16 @@ private theorem exists_pow_partner (hσ : ∀ j ∈ b.support, σ.indexEquiv j �
     (by omega) k (Finset.mem_erase.mpr ⟨hkq, Finset.mem_erase.mpr ⟨hka, hk⟩⟩)
 
 /-- **Block reflection of a simple orbit of adjacent pairs.** If `⟨β_O, αᵢ∨⟩ = 1` for a simple
-root `αᵢ`, the orbit `O` of `i` is a disjoint union of pairs `{αⱼ, αⱼ'}` with `⟨αⱼ, αⱼ'∨⟩ = -1`,
-and the product of the commuting reflections in the roots `αⱼ + αⱼ'` is a Weyl group element
-commuting with `σ` that acts on `σ`-fixed weights by `x ↦ x - 2 ⟨x, αᵢ∨⟩ β_O`. -/
+root `αᵢ`, some Weyl group element commutes with `σ` and acts on `σ`-fixed weights by
+`x ↦ x - 2 ⟨x, αᵢ∨⟩ β_O`. -/
 theorem exists_weylGroup_commute_smul_eq_of_coroot'_orbitSum_self_eq_one
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (hi : i ∈ b.support)
     (h1 : P.coroot' i (P.orbitSum σ i) = 1) :
     ∃ w : P.weylGroup, (w : P.Aut) * σ = σ * w ∧ ∀ x ∈ LinearMap.fixedSubmodule σ.weightMap,
       w • x = x - (2 * P.coroot' i x) • P.orbitSum σ i := by
   classical
+  -- The orbit `O` of `i` is a disjoint union of pairs `{αⱼ, αⱼ'}` with `⟨αⱼ, αⱼ'∨⟩ = -1`; the
+  -- witness is the product of the commuting reflections in the roots `αⱼ + αⱼ'`.
   obtain ⟨m, hm⟩ := exists_pow_partner hσ hi
     (FaithfulSMul.algebraMap_injective ℤ R (by rw [← coroot'_orbitSum_self_eq_sum, h1, map_one]))
   set q := σ.indexEquiv ^ m
