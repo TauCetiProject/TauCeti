@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.Gap
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
-import Mathlib.Algebra.Module.Projective
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -19,7 +18,7 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 `Module.End.exists_projectionGap_map_pow_le` bounds the projection gap by a constant independent
 of the iteration count times the product of restriction power norms.
-`LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue` supplies the power bounds for
+`Module.End.exists_norm_pow_le_of_hasEigenvalue` supplies the power bounds for
 `Module.End.exists_projectionGap_map_pow_dominantSubspace_le`.
 
 ## References
@@ -36,8 +35,9 @@ namespace Module.End
 is bounded by a constant independent of the iteration count times the product of the
 power norms of the restriction to `V` and the inverse restriction to `U`. -/
 theorem exists_projectionGap_map_pow_le {𝕜 F : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     (T : Module.End 𝕜 F) {U V W : Submodule 𝕜 F}
+    [FiniteDimensional 𝕜 U] [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W]
     (hU : ∀ x ∈ U, T x ∈ U) (hV : ∀ x ∈ V, T x ∈ V)
     (A : (End 𝕜 U)ˣ) (hA : (A : End 𝕜 U) = T.restrict hU)
     (hUVW : U ≤ W ⊔ V) (hdim : Module.finrank 𝕜 W ≤ Module.finrank 𝕜 U) :
@@ -60,17 +60,18 @@ theorem exists_projectionGap_map_pow_le {𝕜 F : Type*} [RCLike 𝕜]
   refine (Submodule.directedProjectionGap_le_iff U S (by positivity)).2 fun u hu => ?_
   let y : U := (Ainv ^ k) ⟨u, hu⟩
   let w := (decomp y).1
-  have hsum : (w : F) + (X y : F) = (y : F) :=
-    congrArg Subtype.val (LinearMap.congr_fun hdecomp y)
+  have hsum : (w : F) + (X y : F) = (y : F) := by
+    simpa only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.inclusion_apply,
+      add, LinearMap.coprod_apply, Submodule.subtype_apply, w, X,
+      LinearMap.coe_toContinuousLinearMap', LinearMap.snd_apply] using
+      congrArg Subtype.val (LinearMap.congr_fun hdecomp y)
   have hw : (w : F) = (y : F) - (X y : F) := eq_sub_of_add_eq hsum
   have hy : (T ^ k) (y : F) = u := by
     have hc : (T.restrict hU ^ k) y = ⟨u, hu⟩ := by
       have hy' : y = ((↑A⁻¹ : End 𝕜 U) ^ k) ⟨u, hu⟩ := by
         simp only [y, Ainv, ← map_pow]
         exact LinearMap.congr_fun (LinearMap.coe_toContinuousLinearMap _) _
-      have hcancel := (A ^ k).mul_inv
-      rw [Units.inv_pow_eq_pow_inv, Units.val_pow_eq_pow_val] at hcancel
-      rw [← hA, hy', ← mul_apply_eq_comp, hcancel, one_apply_eq_self]
+      rw [← hA, hy', ← mul_apply_eq_comp, pow_mul_pow_eq_one k A.mul_inv, one_apply_eq_self]
     rw [pow_restrict k hU] at hc
     exact congrArg Subtype.val hc
   have hxy : (T ^ k) (X y : F) = ((B ^ k) (X y) : F) := by
@@ -113,17 +114,16 @@ theorem exists_projectionGap_map_pow_dominantSubspace_le {E : Type*}
     (by rw [hdim, Submodule.finrank_add_eq_of_isCompl
       (T.isCompl_dominantSubspace_subdominantSubspace α)])).2 hW
   obtain ⟨A, hA⟩ := T.isUnit_restrict_dominantSubspace hα
-  let B := toContinuousLinearMap V (T.restrict hV)
-  let Ainv := toContinuousLinearMap U (↑A⁻¹ : End ℂ U)
   obtain ⟨D, hD, hgap⟩ :=
     T.exists_projectionGap_map_pow_le hU hV A hA (hWV.sup_eq_top.symm ▸ le_top) hdim.le
   rcases subsingleton_or_nontrivial V with hV₀ | hV₀
-  · have hB (k : ℕ) : B ^ k = 0 := Subsingleton.elim _ _
-    refine ⟨0, le_rfl, fun k => ?_⟩
-    have hk : (W.map (T ^ k)).projectionGap U ≤ D * (‖B ^ k‖ * ‖Ainv ^ k‖) := hgap k
-    simpa only [hB, norm_zero, zero_mul, mul_zero] using hk
-  have hsmall μ (hμ : HasEigenvalue (T.restrict hV) μ) : ‖μ‖ < r * α :=
-    hr μ hμ.of_restrict_subdominantSubspace.1 hμ.of_restrict_subdominantSubspace.2
+  · have hB (k : ℕ) : (toContinuousLinearMap V (T.restrict hV)) ^ k = 0 := Subsingleton.elim _ _
+    exact ⟨0, le_rfl, fun k ↦ by simpa only [hB, norm_zero, zero_mul, mul_zero] using hgap k⟩
+  have hsmall μ : ∀ {hv : ∀ x ∈ T.subdominantSubspace α, T x ∈ T.subdominantSubspace α},
+      HasEigenvalue (T.restrict hv) μ → ‖μ‖ < r * α := by
+    rw [subdominantSubspace_eq_iSup]
+    exact fun {_} h ↦ let hs := h.of_restrict_biSup_maxGenEigenspace (s := {z | ‖z‖ < α})
+      hr μ hs.1 hs.2
   obtain ⟨μ, hμ⟩ := exists_eigenvalue (T.restrict hV)
   obtain ⟨b, hb, hbr⟩ := ((finite_hasEigenvalue (T.restrict hV)).image (‖·‖)).insert 0
     |>.exists_between' (Set.finite_singleton (r * α)) <| by
@@ -133,26 +133,25 @@ theorem exists_projectionGap_map_pow_dominantSubspace_le {E : Type*}
   have ha : α⁻¹ < r / b := by
     rw [lt_div_iff₀ hb₀, inv_mul_eq_div, div_lt_iff₀ hα]
     exact hbr _ rfl
-  obtain ⟨CB, hCB, hpowB⟩ := LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue (T.restrict hV)
+  obtain ⟨CB, hCB, hpowB⟩ := Module.End.exists_norm_pow_le_of_hasEigenvalue (T.restrict hV) hb₀.le
     fun ν hν ↦ hb _ (.inr ⟨ν, hν, rfl⟩)
-  obtain ⟨CA, hCA, hpowA⟩ := LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue
-    (↑A⁻¹ : End ℂ U) fun ν hν ↦ by
+  have ha₀ : 0 < r / b := (inv_pos.mpr hα).trans ha
+  obtain ⟨CA, hCA, hpowA⟩ := Module.End.exists_norm_pow_le_of_hasEigenvalue
+    (↑A⁻¹ : End ℂ U) ha₀.le fun ν hν ↦ by
       have he : HasEigenvalue (T.restrict hU) ν⁻¹ := by
         rw [← hA, hasEigenvalue_iff_mem_spectrum]
         exact spectrum.inv₀_mem (hasEigenvalue_iff_mem_spectrum.mp hν)
-      have hn := inv_anti₀ hα he.of_restrict_dominantSubspace.2
+      have hlarge : ∀ {hu : ∀ x ∈ T.dominantSubspace α, T x ∈ T.dominantSubspace α},
+          HasEigenvalue (T.restrict hu) ν⁻¹ → α ≤ ‖ν⁻¹‖ := by
+        rw [dominantSubspace_eq_iSup]
+        exact fun {_} h ↦ (h.of_restrict_biSup_maxGenEigenspace (s := {z | α ≤ ‖z‖})).2
+      have hn := inv_anti₀ hα (hlarge he)
       rw [norm_inv, inv_inv] at hn
       exact hn.trans_lt ha
-  have ha₀ : 0 < r / b := (inv_pos.mpr hα).trans ha
   refine ⟨D * (CB * CA), by positivity, fun k ↦ (hgap k).trans ?_⟩
-  have hB : ‖B ^ k‖ ≤ CB * b ^ k :=
-    (B ^ k).opNorm_le_bound (by positivity) fun x ↦ by
-      simpa only [B, ← map_pow, toContinuousLinearMap_apply] using hpowB k x
-  have hAi : ‖Ainv ^ k‖ ≤ CA * (r / b) ^ k :=
-    (Ainv ^ k).opNorm_le_bound (by positivity) fun x ↦ by
-      simpa only [Ainv, ← map_pow, toContinuousLinearMap_apply] using hpowA k x
   calc
-    _ ≤ D * ((CB * b ^ k) * (CA * (r / b) ^ k)) := by gcongr
+    _ ≤ D * ((CB * b ^ k) * (CA * (r / b) ^ k)) := by
+      gcongr <;> first | exact hpowB k | exact hpowA k
     _ = D * (CB * CA) * (b * (r / b)) ^ k := by rw [mul_pow]; ring
     _ = _ := by rw [mul_div_cancel₀ _ hb₀.ne']
 
