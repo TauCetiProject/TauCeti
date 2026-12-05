@@ -30,10 +30,12 @@ noncomputable def extendByZero : Matrix m' n' R :=
 /-- Extension by zero sends the zero matrix to the zero matrix. -/
 @[simp]
 theorem extendByZero_zero : (0 : Matrix m n R).extendByZero er ec = 0 := by
+  have hrow (x : m) : (0 : Matrix m n R) x = 0 := by
+    funext y
+    exact Matrix.zero_apply x y
   ext i j
-  change Function.extend er (fun _ ↦ Function.extend ec (fun _ ↦ (0 : R))
-    (fun _ ↦ 0)) (fun _ ↦ fun _ ↦ 0) i j = 0
-  simp only [Function.extend_const]
+  simp only [extendByZero, of_apply, hrow, Pi.zero_def, Function.extend_const,
+    Matrix.zero_apply]
 
 /-- A row at an embedded index is the original row extended by zero. -/
 theorem extendByZero_apply_row (i : m) (j : n') :
@@ -91,8 +93,7 @@ theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n'
     (M.extendByZero er ec).extendByZero er' ec' =
       M.extendByZero (er.trans er') (ec.trans ec') := by
   have hz : Function.extend ec' (0 : n' → R) 0 = 0 := by
-    change Function.extend ec' (fun _ ↦ (0 : R)) (fun _ ↦ 0) = fun _ ↦ 0
-    exact Function.extend_const ec' 0
+    simpa only [Pi.zero_def] using Function.extend_const ec' (0 : R)
   have hzComp : (fun v : n' → R ↦ Function.extend ec' v 0) ∘
       (0 : m' → n' → R) = (0 : m' → n'' → R) := by
     funext _
@@ -105,11 +106,13 @@ theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n'
       (fun v : n' → R ↦ Function.extend ec' v 0) er 0 x
     rw [hzComp] at h
     exact h
+  have hrow (x : m') : (M.extendByZero er ec) x =
+      Function.extend er (fun a ↦ Function.extend ec (M a) 0) 0 x := by
+    funext y
+    rw [extendByZero, of_apply]
   ext i j
-  change Function.extend er'
-    (fun x ↦ Function.extend ec' (Function.extend er
-      (fun a ↦ Function.extend ec (M a) 0) 0 x) 0) 0 i j = _
-  simp_rw [hr]
+  rw [extendByZero, of_apply]
+  simp_rw [hrow, hr]
   simp only [extendByZero, of_apply, Function.Embedding.coe_trans,
     er.injective.extend_comp er'.injective, ec.injective.extend_comp ec'.injective,
     Pi.zero_comp]
@@ -132,13 +135,9 @@ theorem extendByZero_add {S : Type*} [AddZeroClass S] (M N : Matrix m n S) :
 theorem extendByZero_sum {A S : Type*} [AddCommMonoid S] (s : Finset A)
     (N : A → Matrix m n S) :
     (∑ a ∈ s, N a).extendByZero er ec = ∑ a ∈ s, (N a).extendByZero er ec := by
-  ext i j
-  by_cases hi : i ∈ Set.range er
-  · obtain ⟨i, rfl⟩ := hi
-    by_cases hj : j ∈ Set.range ec
-    · obtain ⟨j, rfl⟩ := hj
-      simp only [extendByZero_apply, Matrix.sum_apply]
-    · simp [Matrix.sum_apply, hj]
-  · simp [Matrix.sum_apply, hi]
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty, extendByZero_zero]
+  | @insert a s ha ih => simp only [Finset.sum_insert ha, extendByZero_add, ih]
 
 end Matrix
