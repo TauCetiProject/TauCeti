@@ -119,14 +119,10 @@ variable [MeasurableSpace Z]
 private lemma integrable_exp_neg_mul_empiricalRisk [IsFiniteMeasure π]
     (hℓ : Measurable (uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ) (S : Fin n → Z) :
     Integrable (fun θ ↦ exp (-(β * empiricalRisk ℓ S θ))) π := by
-  refine .of_bound ?_ (exp |β|) (ae_of_all _ fun θ ↦ ?_)
-  · exact ((measurable_empiricalRisk hℓ).comp measurable_prodMk_right).const_mul β |>.neg.exp
-      |>.aestronglyMeasurable
-  · have h0 := empiricalRisk_nonneg (fun z ↦ (hb θ z).1) S
-    have h1 := empiricalRisk_le_one (fun z ↦ (hb θ z).2) S
-    rw [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp, neg_le]
-    calc -|β| ≤ -|β| * empiricalRisk ℓ S θ := by nlinarith [abs_nonneg β]
-      _ ≤ β * empiricalRisk ℓ S θ := by nlinarith [neg_abs_le β]
+  simpa only [neg_mul] using integrable_exp_mul_of_mem_Icc (X := (empiricalRisk ℓ S ·)) (t := -β)
+    ((measurable_empiricalRisk hℓ).comp measurable_prodMk_right).aemeasurable
+    (ae_of_all _ fun θ ↦
+      ⟨empiricalRisk_nonneg (fun z ↦ (hb θ z).1) S, empiricalRisk_le_one (fun z ↦ (hb θ z).2) S⟩)
 
 /-- For a jointly measurable loss with values in `[0, 1]`, the potential `-β r(θ, S)` of the Gibbs
 posterior is integrable against every finite measure. -/
