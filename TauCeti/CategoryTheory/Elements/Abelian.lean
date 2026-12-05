@@ -167,11 +167,10 @@ lemma elementsLeftKan.ι_comp_map (M : X.Elements ⥤ AddCommGrpCat.{w}) {c c' :
     elementsLeftKan.ι X M c x ≫ ((elementsLeftKan X).obj M).map f =
       M.map ⟨f, h⟩ ≫ elementsLeftKan.ι X M c' y := by
   subst h
+  dsimp only [elementsLeftKan, elementsLeftKanObjMap, elementsLeftKan.ι]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun m ↦ ?_)
-  exact DirectSum.toAddMonoid_of
-    (fun z : X.obj c ↦
-      (DirectSum.of (fun w : X.obj c' ↦ M.obj (X.elementsMk c' w)) (X.map f z)).comp
-        (M.map ⟨f, rfl⟩).hom) x m
+  simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
+    DirectSum.toAddMonoid_of]
 
 open Classical in
 /-- Action of `((elementsLeftKan X).obj M).map f` on `elementsLeftKan.ι X M c x`. -/
@@ -190,8 +189,10 @@ lemma elementsLeftKan.ι_comp_map_app {M N : X.Elements ⥤ AddCommGrpCat.{w}} (
     (c : C) (x : X.obj c) :
     elementsLeftKan.ι X M c x ≫ ((elementsLeftKan X).map α).app c =
       α.app (X.elementsMk c x) ≫ elementsLeftKan.ι X N c x := by
+  dsimp only [elementsLeftKan, elementsLeftKan.ι]
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun m ↦ ?_)
-  exact DirectSum.map_of (fun z : X.obj c ↦ (α.app (X.elementsMk c z)).hom) x m
+  simp only [AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply,
+    DirectSum.map_of]
 
 open Classical in
 /-- Universal morphism out of `((elementsLeftKan X).obj M).obj c` given by a family of morphisms on
@@ -207,7 +208,8 @@ lemma elementsLeftKan.ι_comp_desc {M : X.Elements ⥤ AddCommGrpCat.{w}} {A : A
     {c : C} (φ : ∀ x : X.obj c, M.obj (X.elementsMk c x) ⟶ A) (x : X.obj c) :
     elementsLeftKan.ι X M c x ≫ elementsLeftKan.desc X φ = φ x := by
   refine AddCommGrpCat.hom_ext (AddMonoidHom.ext fun m ↦ ?_)
-  exact DirectSum.toAddMonoid_of (fun z : X.obj c ↦ (φ z).hom) x m
+  simp only [elementsLeftKan, elementsLeftKan.ι, elementsLeftKan.desc, AddCommGrpCat.hom_comp,
+    AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply, DirectSum.toAddMonoid_of]
 
 /-- `elementsLeftKan X` is left adjoint to restriction along `Functor.Elements.π X`. -/
 noncomputable def elementsLeftKanAdjunction :
@@ -237,8 +239,8 @@ inclusion `elementsLeftKan.ι`. -/
 @[simp]
 lemma elementsLeftKanAdjunction_unit_app_app (M : X.Elements ⥤ AddCommGrpCat.{w})
     (a : X.Elements) :
-    ((elementsLeftKanAdjunction X).unit.app M).app a = elementsLeftKan.ι X M a.obj a.val :=
-  Category.comp_id _
+    ((elementsLeftKanAdjunction X).unit.app M).app a = elementsLeftKan.ι X M a.obj a.val := by
+  simp [elementsLeftKanAdjunction, Adjunction.mkOfHomEquiv_unit_app]
 
 /-- The component of the counit of `elementsLeftKanAdjunction X` at `c : C` is the descent of the
 identity morphisms on all fibers over `c`. -/
@@ -246,7 +248,7 @@ identity morphisms on all fibers over `c`. -/
 lemma elementsLeftKanAdjunction_counit_app_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     ((elementsLeftKanAdjunction X).counit.app G).app c =
       elementsLeftKan.desc X (M := Elements.π X ⋙ G) fun _ ↦ 𝟙 (G.obj c) := by
-  rfl
+  simp [elementsLeftKanAdjunction, Adjunction.mkOfHomEquiv_counit_app]
 
 instance : (elementsLeftKan X).Additive where
   map_add {M N} α β := by
