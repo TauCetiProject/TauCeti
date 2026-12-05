@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import TauCeti.Geometry.Manifold.Measure.Atlas
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 
@@ -18,8 +19,8 @@ Let `u : M → N` be a map between manifolds modelled on real normed spaces `E` 
 differential. The family need not be continuous, nor `u`, so `Du` is not a section of a continuous
 bundle over `M`. Its *coefficients* in a source chart `φ = extChartAt I x₀` and a target chart
 `ψ = extChartAt J y₀` are the maps `y ↦ dψ_{u(φ⁻¹ y)} ∘ Du (φ⁻¹ y) ∘ dφ⁻¹_y : E →L[ℝ] E'`
-(`TauCeti.chartMFDerivCoeff`), read on the part of the target of `φ` that is mapped into the source
-of `ψ`. This set need not be open. The family is *chart measurable*,
+(`TauCeti.chartTangentHom` at the preferred charts), read on the part of the target of `φ` that is
+mapped into the source of `ψ`. This set need not be open. The family is *chart measurable*,
 `TauCeti.IsChartMeasurableMFDeriv I J u Du`, when every such coefficient map is almost everywhere
 strongly measurable on that set for the measure `volume` on the model.
 
@@ -56,14 +57,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {Du Du' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)}
 
 variable (I J) in
-/-- The coefficients of a family `Du x : T_xM →L[ℝ] T_{u x}N` along `u` in the preferred charts
-`φ` at `x₀` and `ψ` at `y₀`: the map `y ↦ dψ_{u(φ⁻¹ y)} ∘ Du (φ⁻¹ y) ∘ dφ⁻¹_y` on the model. -/
-@[expose] noncomputable def chartMFDerivCoeff (x₀ : M) (y₀ : N) (u : M → N)
-    (Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)) (y : E) : E →L[ℝ] E' :=
-  (mvfderiv J (extChartAt J y₀) (u ((extChartAt I x₀).symm y))).comp
-    ((Du ((extChartAt I x₀).symm y)).comp (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y))
-
-variable (I J) in
 /-- The set on which the coefficients of a family along `u` in the preferred charts at `x₀` and
 `y₀` are read: the points of the target of the chart at `x₀` that `u` maps into the source of the
 chart at `y₀`. -/
@@ -79,13 +72,14 @@ for the measure `volume` on the model, on the set of points of the source chart 
 maps into the target chart source. -/
 def IsChartMeasurableMFDeriv (u : M → N)
     (Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x)) : Prop :=
-  ∀ (x₀ : M) (y₀ : N), AEStronglyMeasurable (chartMFDerivCoeff I J x₀ y₀ u Du)
-    (volume.restrict (chartMFDerivDomain I J x₀ y₀ u))
+  ∀ (x₀ : M) (y₀ : N),
+    AEStronglyMeasurable (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du)
+      (volume.restrict (chartMFDerivDomain I J x₀ y₀ u))
 
 /-- Unfolding characterization of `IsChartMeasurableMFDeriv`. -/
 theorem isChartMeasurableMFDeriv_iff :
     IsChartMeasurableMFDeriv I J u Du ↔ ∀ (x₀ : M) (y₀ : N),
-      AEStronglyMeasurable (chartMFDerivCoeff I J x₀ y₀ u Du)
+      AEStronglyMeasurable (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du)
         (volume.restrict (chartMFDerivDomain I J x₀ y₀ u)) :=
   Iff.rfl
 
@@ -96,12 +90,9 @@ theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
     IsChartMeasurableMFDeriv 𝓘(ℝ, E) 𝓘(ℝ, E') u Du ↔
       AEStronglyMeasurable (β := E →L[ℝ] E') Du volume := by
   have hcoeff (x₀ : E) (y₀ : E') :
-      chartMFDerivCoeff 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u Du = Du := by
-    have h₁ : ⇑(extChartAt 𝓘(ℝ, E) x₀).symm = id := by simp
-    have h₂ : ⇑(extChartAt 𝓘(ℝ, E') y₀) = id := by simp
+      chartTangentHom 𝓘(ℝ, E) 𝓘(ℝ, E') (chartAt E x₀) (chartAt E' y₀) u Du = Du := by
     ext y v
-    unfold chartMFDerivCoeff mvfderiv
-    rw [h₁, h₂, mfderiv_id, mfderiv_id]
+    simp only [chartAt_self_eq, chartTangentHom_refl]
     rfl
   have hdom (x₀ : E) (y₀ : E') : chartMFDerivDomain 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u = univ := by
     simp [chartMFDerivDomain]
@@ -123,8 +114,7 @@ theorem IsChartMeasurableMFDeriv.congr_ae (hDu : IsChartMeasurableMFDeriv I J u 
   refine (ae_restrict_iff' (measurableSet_extChartAt_target x₀)).2 ?_
   filter_upwards [hae] with y hy hyt
   have hy' : Du ((extChartAt I x₀).symm y) = Du' ((extChartAt I x₀).symm y) := hy hyt
-  unfold chartMFDerivCoeff
-  rw [hy']
+  exact chartTangentHom_congr hy'
 
 omit [(volume : Measure E).IsAddHaarMeasure] in
 /-- On a boundaryless source, the differential of a `C¹` map is chart measurable: its coefficients
@@ -142,21 +132,15 @@ theorem _root_.ContMDiff.isChartMeasurableMFDeriv_mfderiv [I.Boundaryless] [IsMa
   have hC1 : ContDiffOn ℝ 1 (ψ ∘ u ∘ φ.symm) (chartMFDerivDomain I J x₀ y₀ u) :=
     (contMDiff_iff.1 hu).2 x₀ y₀
   -- Its derivative is the coefficient map, by the chain rule.
-  have hcoeff : ∀ y ∈ chartMFDerivDomain I J x₀ y₀ u,
-      fderiv ℝ (ψ ∘ u ∘ φ.symm) y = chartMFDerivCoeff I J x₀ y₀ u (fun x ↦ mfderiv I J u x) y := by
+  have hcoeff : ∀ y ∈ chartMFDerivDomain I J x₀ y₀ u, fderiv ℝ (ψ ∘ u ∘ φ.symm) y =
+      chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u (fun x ↦ mfderiv I J u x) y := by
     intro y hy
-    have hsymm : MDifferentiableAt 𝓘(ℝ, E) I φ.symm y :=
-      (mdifferentiableOn_extChartAt_symm (I := I) (x := x₀) y hy.1).mdifferentiableAt
-        ((isOpen_extChartAt_target x₀).mem_nhds hy.1)
-    have hψ : MDifferentiableAt J 𝓘(ℝ, E') ψ (u (φ.symm y)) := by
-      have h := hy.2
-      rw [mem_preimage, mem_preimage, extChartAt_source] at h
-      exact mdifferentiableAt_extChartAt h
-    have h₁ := mfderiv_comp y (hu.mdifferentiableAt one_ne_zero) hsymm
-    have h₂ := mfderiv_comp y hψ ((hu.mdifferentiableAt one_ne_zero).comp y hsymm)
-    rw [h₁, mfderiv_eq_fderiv] at h₂
-    -- The tangent spaces of the models are the models, and the casts are identities.
-    exact ContinuousLinearMap.ext fun v ↦ congrArg (· v) h₂
+    have hz : y ∈ interior (extChartAt I x₀).target := by
+      rw [(isOpen_extChartAt_target (I := I) x₀).interior_eq]; exact hy.1
+    have hy' : u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source := by
+      simpa only [mem_preimage, extChartAt_source] using hy.2
+    exact (chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas x₀)
+      (IsManifold.chart_mem_maximalAtlas y₀) hz hy' (hu.mdifferentiableAt one_ne_zero)).symm
   refine ((hC1.continuousOn_fderiv_of_isOpen hΩ le_rfl).aestronglyMeasurable
     hΩ.measurableSet).congr ?_
   exact ae_restrict_of_forall_mem hΩ.measurableSet hcoeff
