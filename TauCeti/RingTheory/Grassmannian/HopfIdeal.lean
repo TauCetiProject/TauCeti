@@ -362,6 +362,23 @@ theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H �
 
 end IsBaseChange
 
+section BaseChangeEquiv
+
+variable {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R'] {k : ℕ} {A : Type w}
+  [CommRing A] [Algebra R A] [Algebra R' A] [IsScalarTower R R' A] {H : Type*} [Ring H]
+  [HopfAlgebra R H]
+
+/-- The Hopf-ideal locus is unchanged under the canonical equivalence between points of the
+Grassmannian of `R' ⊗[R] H` and points of the Grassmannian of `H` over an `R'`-algebra. -/
+@[simp]
+theorem hopfIdealLocus_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] H); A)) :
+    (baseChangeEquiv R' N).hopfIdealLocus = N.hopfIdealLocus := by
+  rw [baseChangeEquiv_eq_grassmannianEquiv]
+  exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
+    (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
+
+end BaseChangeEquiv
+
 section Congr
 
 variable {R : Type*} [CommRing R] {k : ℕ} {A : Type w} [CommRing A] [Algebra R A]

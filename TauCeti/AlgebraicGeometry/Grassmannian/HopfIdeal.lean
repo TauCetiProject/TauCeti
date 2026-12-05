@@ -199,10 +199,7 @@ theorem comap_baseChangeHom_schemeHopfIdealLocus :
     (schemeHopfIdealLocus R H k).comap (baseChangeHom R R' H k) =
       schemeHopfIdealLocus R' (R' ⊗[R] H) k :=
   comap_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ by
-      rw [baseChangeEquiv_eq_grassmannianEquiv]
-      exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
-        (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
+    hopfIdealLocus_baseChangeEquiv
 
 variable (R R' H k) in
 /-- **Base change of the closed subscheme of Hopf ideals.** For a Hopf algebra `H`
@@ -218,10 +215,7 @@ theorem isPullback_baseChangeHom_schemeHopfIdealLocus :
       ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
       (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   isPullback_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
-    fun N ↦ by
-      rw [baseChangeEquiv_eq_grassmannianEquiv]
-      exact (TensorProduct.isBaseChange R H R').hopfIdealLocus_grassmannianEquiv
-        (BialgEquiv.refl R' (R' ⊗[R] H)) (fun _ ↦ rfl) N
+    hopfIdealLocus_baseChangeEquiv
 
 end BaseChange
 
