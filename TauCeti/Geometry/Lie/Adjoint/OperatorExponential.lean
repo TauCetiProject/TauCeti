@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # Exponentiating the commutator operator
@@ -34,6 +35,8 @@ multiplication-operator identities in `TauCeti/Analysis/Normed/Operator/Mul.lean
 * `TauCeti.Lie.exp_continuousCommutator`: the corresponding equality of bounded operators.
 * `TauCeti.Lie.hasSum_iterate_continuousCommutator`: the adjoint series
   `∑ₙ (n!)⁻¹ • (ad x)ⁿ y` sums to `exp x * y * exp (-x)`.
+* `TauCeti.Lie.apply_exp_apply_eq_exp_mul_mul_exp_neg`: a bounded operator intertwining `A` with
+  the commutator by `x` carries `exp A` to conjugation by `exp x`.
 * `TauCeti.Lie.continuousCommutator_toLinearMap`: its underlying linear map is Mathlib's
   `LieAlgebra.ad`.
 -/
@@ -123,6 +126,20 @@ theorem hasSum_iterate_continuousCommutator (x y : R) :
   rw [ContinuousLinearMap.apply_apply, exp_continuousCommutator_apply] at h
   convert h using 2 with n
   rw [ContinuousLinearMap.apply_apply, smul_apply, FunLike.coe_pow_eq_iterate]
+
+/-- **Intertwiners of the commutator carry exponentials to conjugations.** If a bounded operator
+`ι : E → R` intertwines `A` with the commutator `y ↦ x * y - y * x`, then
+`ι (exp A v) = exp x * ι v * exp (-x)`. For the inclusion of a subspace of `R` invariant under the
+commutator, this computes the exponential of the restricted commutator. -/
+theorem apply_exp_apply_eq_exp_mul_mul_exp_neg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (ι : E →L[ℝ] R) {A : E →L[ℝ] E} {x : R}
+    (h : ∀ v, ι (A v) = x * ι v - ι v * x) (v : E) :
+    ι (exp A v) = exp x * ι v * exp (-x) := by
+  have hA : ι.comp A = (continuousCommutator ℝ x).comp ι := by
+    ext1 w
+    simp [h]
+  rw [← exp_continuousCommutator_apply, ← ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_exp_of_comp_eq ι hA, ContinuousLinearMap.comp_apply]
 
 end Complete
 
