@@ -211,8 +211,8 @@ theorem phase_X₂_eq_phase_X₃_of_isZero_X₁ (Z : StabilityFunction C) {S : S
   have : IsIso S.g := hS.isIso_g_iff.2 h₁
   exact Z.phase_eq_of_iso (asIso S.g)
 
-/-- The middle term of a short exact sequence has phase at most `φ` when each nonzero outer term
-does. -/
+/-- A nonzero middle term of a short exact sequence has phase at most `φ` when each nonzero outer
+term does. -/
 theorem phase_le_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
     (hS : S.ShortExact) (h₂ : ¬ IsZero S.X₂) {φ : ℝ}
     (h₁ : ¬ IsZero S.X₁ → Z.phase S.X₁ ≤ φ) (h₃ : ¬ IsZero S.X₃ → Z.phase S.X₃ ≤ φ) :
@@ -227,8 +227,8 @@ theorem phase_le_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
   exact hlt.not_ge (((Z.phase_le_phase_iff_of_shortExact hS hz₃).1
     ((h₁ hz₁).trans hlt.le)).trans (h₃ hz₃))
 
-/-- The middle term of a short exact sequence has phase at least `φ` when each nonzero outer term
-does. -/
+/-- A nonzero middle term of a short exact sequence has phase at least `φ` when each nonzero outer
+term does. -/
 theorem le_phase_of_shortExact (Z : StabilityFunction C) {S : ShortComplex C}
     (hS : S.ShortExact) (h₂ : ¬ IsZero S.X₂) {φ : ℝ}
     (h₁ : ¬ IsZero S.X₁ → φ ≤ Z.phase S.X₁) (h₃ : ¬ IsZero S.X₃ → φ ≤ Z.phase S.X₃) :
