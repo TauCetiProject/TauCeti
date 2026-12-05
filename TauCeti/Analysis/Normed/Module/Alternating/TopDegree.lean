@@ -109,6 +109,12 @@ theorem coordDet_apply (A : F₁ →L[𝕜] F') (h : Module.finrank 𝕜 F₁ = 
       (Module.finBasis 𝕜 F').det fun j ↦ A (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j)) := by
   rw [coordDet]
 
+/-- On an endomorphism, the coordinate determinant `ContinuousLinearMap.coordDet` is Mathlib's
+determinant `LinearMap.det`. -/
+theorem coordDet_eq_det (A : F₁ →L[𝕜] F₁) : A.coordDet rfl = LinearMap.det (A : F₁ →ₗ[𝕜] F₁) := by
+  rw [← mul_one (LinearMap.det _), ← (Module.finBasis 𝕜 F₁).det_self, ← Module.Basis.det_comp]
+  rfl
+
 variable [CompleteSpace 𝕜]
 
 /-- The coordinate determinant `ContinuousLinearMap.coordDet` is the continuous determinant form
