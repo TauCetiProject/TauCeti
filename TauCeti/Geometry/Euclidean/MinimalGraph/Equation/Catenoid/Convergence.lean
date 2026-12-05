@@ -9,12 +9,13 @@ public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Catenoid
+public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -74,6 +75,13 @@ theorem scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight [NormedSpace ℝ E]
     scaledUpperCatenoidHeight a x = a * upperCatenoidHeight (a⁻¹ • x) := by
   simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha), div_eq_mul_inv, mul_comm]
 
+/-- The scaled upper half-catenoid height is the simultaneous dilation of the unit-radius
+height. -/
+theorem scaledUpperCatenoidHeight_eq_dilatedHeight [NormedSpace ℝ E] {a : ℝ} (ha : 0 ≤ a) :
+    scaledUpperCatenoidHeight (E := E) a = dilatedHeight upperCatenoidHeight a := by
+  ext x
+  rw [scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha, dilatedHeight_apply]
+
 /-- The logarithmic form `a arcosh (‖x‖ / a) = a log (‖x‖ + √(‖x‖² - a²)) - a log a`. -/
 theorem scaledUpperCatenoidHeight_eq_log {a : ℝ} (ha : 0 ≤ a) {x : E} (hx : x ≠ 0) :
     scaledUpperCatenoidHeight a x =
@@ -103,13 +111,9 @@ variable [InnerProductSpace ℝ E]
 theorem contDiffAt_scaledUpperCatenoidHeight {n : WithTop ℕ∞} {a : ℝ} (ha : 0 < a)
     {x : E} (hx : a < ‖x‖) : ContDiffAt ℝ n (scaledUpperCatenoidHeight a) x := by
   have hx' : 1 < ‖a⁻¹ • x‖ := by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha.le),
-      ← div_eq_inv_mul]
-    exact (lt_div_iff₀ ha).2 (by simpa using hx)
-  have heq : scaledUpperCatenoidHeight a =
-      fun y : E ↦ a * upperCatenoidHeight (a⁻¹ • y) :=
-    funext (scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha.le)
-  rw [heq]
+    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
+  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le,
+    funext (dilatedHeight_apply upperCatenoidHeight a)]
   exact contDiffAt_const.mul ((contDiffAt_upperCatenoidHeight hx').comp x
     (contDiffAt_id.const_smul a⁻¹))
 
@@ -118,12 +122,8 @@ theorem nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero [FiniteDimension
     (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
     nondivergenceOperator (scaledUpperCatenoidHeight a) x = 0 := by
   have hx' : 1 < ‖a⁻¹ • x‖ := by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha.le), ← div_eq_inv_mul]
-    exact (lt_div_iff₀ ha).2 (by simpa using hx)
-  have heq : scaledUpperCatenoidHeight (E := E) a = dilatedHeight upperCatenoidHeight a := by
-    ext y
-    rw [scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha.le, dilatedHeight_apply]
-  rw [heq, nondivergenceOperator_dilatedHeight,
+    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
+  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le, nondivergenceOperator_dilatedHeight,
     nondivergenceOperator_upperCatenoidHeight_eq_zero hE hx', mul_zero]
 
 /-- The scaled upper half-catenoid solves the two-dimensional divergence equation. -/
