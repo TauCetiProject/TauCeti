@@ -17,31 +17,20 @@ Brauer's induction theorem is proved in
 `TauCeti.ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary` over an
 algebraically closed field of characteristic zero. This file removes the algebraic closedness
 hypothesis at the cost of the roots of unity that the character values actually involve: if a
-characteristic-zero field `K` contains a primitive `e`-th root of unity, where
-`e = Monoid.exponent G`, then every virtual character of `G` over `K` is already an integral
-combination of virtual characters induced from elementary subgroups.
-
-The proof is descent along the algebraic closure `L` of `K`. Brauer's theorem over `L` writes a
-virtual character over `L` as an induced one; the virtual characters over `L` are exactly the
-scalar extensions of virtual characters over `K`
-(`TauCeti.virtualCharacters_eq_map_of_isPrimitiveRoot`, applied to `G` and to each of its
-subgroups, whose exponents divide `e`), and induction commutes with the scalar extension
-(`Subgroup.indClassFun_comp`), so the induced virtual characters over `L` are exactly the scalar
-extensions of the induced virtual characters over `K`. Injectivity of the scalar extension then
-gives the equality over `K`.
-
-Re-running the algebraically closed proof over `K` itself is not possible with the current
-API: its local inputs, such as the spanning of the class functions by the irreducible characters,
-are stated for algebraically closed fields, and `K` is a splitting field for `G` only through the
-descent theorem used here.
+characteristic-zero field `K` contains a primitive `n`-th root of unity, where the exponent of
+`G` divides `n`, then every virtual character of `G` over `K` is already an integral combination
+of virtual characters induced from elementary subgroups.
 
 ## Main results
 
+* `TauCeti.ClassFunction.indVirtualCharacters_eq_map_of_isPrimitiveRoot`: for any family of
+  subgroups, the induced virtual characters over an algebraically closed extension `L` of `K`
+  are exactly the scalar extensions of the induced virtual characters over `K`.
 * `TauCeti.ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot`:
   **Brauer's induction theorem over a field of definition**, in virtual-character lattice form.
 * `TauCeti.ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot`: the
   constant function `1` is induced from the elementary subgroups.
-* `TauCeti.ClassFunction.indVirtualCharacterDirectSumAddHom_surjective_of_isPrimitiveRoot`:
+* `ClassFunction.indVirtualCharacterDirectSumAddHom_isElementary_surjective_of_isPrimitiveRoot`:
   the direct sum of induction maps from elementary subgroups is surjective.
 
 ## References
@@ -57,63 +46,62 @@ namespace TauCeti
 
 namespace ClassFunction
 
-universe u v
+universe u v w
 
 variable {K : Type u} {G : Type v} [Field K] [Group G] [Finite G]
 
-/-- The virtual characters induced from elementary subgroups over the algebraic closure of `K`
-are exactly the scalar extensions of those induced over `K`, provided `K` contains a primitive
-`Monoid.exponent G`-th root of unity: a virtual character of a subgroup over the closure descends
-to `K` by `TauCeti.virtualCharacters_eq_map_of_isPrimitiveRoot`, since the exponent of the
-subgroup divides the exponent of `G`, and induction commutes with scalar extension. -/
-private theorem indVirtualCharacters_algebraicClosure_le_map [CharZero K]
-    {ζ : K} (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
-    indVirtualCharacters (AlgebraicClosure K) G (fun E ↦ IsElementary E) ≤
-      (indVirtualCharacters K G (fun E ↦ IsElementary E)).map
-        ((algebraMap K (AlgebraicClosure K)).toAddMonoidHom.compLeft G) := by
-  classical
-  let _ : NeZero (Monoid.exponent G) := ⟨Monoid.exponent_ne_zero_of_finite⟩
-  rw [indVirtualCharacters_le_iff]
-  intro S hS ψ hψ
-  have hSexp : Monoid.exponent S ∣ Monoid.exponent G :=
-    Monoid.exponent_dvd_of_monoidHom S.subtype S.subtype_injective
-  have hψ' : ψ ∈ (virtualCharacters K S).map
-      ((algebraMap K (AlgebraicClosure K)).toAddMonoidHom.compLeft S) := by
-    rw [← virtualCharacters_eq_map_of_isPrimitiveRoot hζ hSexp]
-    exact hψ
-  obtain ⟨ψ₀, hψ₀, hψ₀eq⟩ := AddSubgroup.mem_map.mp hψ'
-  refine AddSubgroup.mem_map.mpr
-    ⟨Subgroup.indClassFun S ψ₀, indClassFun_mem_indVirtualCharacters hS hψ₀, ?_⟩
-  rw [← hψ₀eq]
-  exact (Subgroup.indClassFun_comp S (algebraMap K (AlgebraicClosure K)).toAddMonoidHom ψ₀).symm
+/-- **Induced virtual characters descend to a field of definition.** Let `K` be a field of
+characteristic zero containing a primitive `n`-th root of unity, where the exponent of the finite
+group `G` divides `n`, and let `L` be an algebraically closed extension of `K`. Then for every
+family `P` of subgroups, the virtual characters over `L` induced from `P` are exactly the scalar
+extensions of the virtual characters over `K` induced from `P`. -/
+theorem indVirtualCharacters_eq_map_of_isPrimitiveRoot {L : Type w} [Field L] [Algebra K L]
+    [CharZero K] [IsAlgClosed L] (P : Subgroup G → Prop) {n : ℕ} [NeZero n] {ζ : K}
+    (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
+    indVirtualCharacters L G P =
+      (indVirtualCharacters K G P).map ((algebraMap K L).toAddMonoidHom.compLeft G) := by
+  -- Scalar extension of coefficients is postcomposition with the algebra map.
+  have hcomp (X : Type v) (h : X → K) :
+      (algebraMap K L).toAddMonoidHom.compLeft X h = (algebraMap K L).toAddMonoidHom ∘ h :=
+    funext fun x ↦ by simp [AddMonoidHom.compLeft_apply]
+  apply le_antisymm
+  · rw [indVirtualCharacters_le_iff]
+    intro S hS ψ hψ
+    -- The exponent of a subgroup divides that of `G`, so `ψ` descends to `K`.
+    have hSexp : Monoid.exponent S ∣ n :=
+      (Monoid.exponent_dvd_of_monoidHom S.subtype S.subtype_injective).trans hG
+    rw [virtualCharacters_eq_map_of_isPrimitiveRoot hζ hSexp] at hψ
+    obtain ⟨ψ₀, hψ₀, rfl⟩ := AddSubgroup.mem_map.mp hψ
+    refine AddSubgroup.mem_map.mpr
+      ⟨Subgroup.indClassFun S ψ₀, indClassFun_mem_indVirtualCharacters hS hψ₀, ?_⟩
+    rw [hcomp, hcomp, Subgroup.indClassFun_comp]
+  · rw [AddSubgroup.map_le_iff_le_comap, indVirtualCharacters_le_iff]
+    intro S hS ψ hψ
+    rw [AddSubgroup.mem_comap, hcomp, ← Subgroup.indClassFun_comp, RingHom.toAddMonoidHom_eq_coe,
+      AddMonoidHom.coe_ofClass]
+    exact indClassFun_mem_indVirtualCharacters hS
+      ((algebraMap K L).comp_mem_virtualCharacters hψ)
 
 /-- **Brauer's induction theorem over a field of definition.** Let `K` be a field of
-characteristic zero containing a primitive `e`-th root of unity, where `e` is the exponent of
-the finite group `G`. Then every virtual character of `G` over `K` is an integral combination
+characteristic zero containing a primitive `n`-th root of unity, where the exponent of the finite
+group `G` divides `n`. Then every virtual character of `G` over `K` is an integral combination
 of virtual characters induced from elementary subgroups, with no algebraic closedness
 hypothesis on `K`. -/
 theorem indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot
-    [CharZero K] {ζ : K} (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
+    [CharZero K] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    (hG : Monoid.exponent G ∣ n) :
     indVirtualCharacters K G (fun E ↦ IsElementary E) = virtualCharacters K G := by
-  classical
-  let _ : NeZero (Monoid.exponent G) := ⟨Monoid.exponent_ne_zero_of_finite⟩
-  have : CharZero (AlgebraicClosure K) :=
-    charZero_of_injective_algebraMap (algebraMap K (AlgebraicClosure K)).injective
   refine le_antisymm indVirtualCharacters_le_virtualCharacters fun f hf ↦ ?_
-  have hfL : ((algebraMap K (AlgebraicClosure K)).toAddMonoidHom.compLeft G) f ∈
-      indVirtualCharacters (AlgebraicClosure K) G (fun E ↦ IsElementary E) := by
-    have h := (algebraMap K (AlgebraicClosure K)).comp_mem_virtualCharacters hf
-    rw [← indVirtualCharacters_eq_virtualCharacters_isElementary] at h
-    exact h
-  obtain ⟨g, hg, hgf⟩ := AddSubgroup.mem_map.mp
-    (indVirtualCharacters_algebraicClosure_le_map hζ hfL)
-  have hgf' : ∀ x : G, algebraMap K (AlgebraicClosure K) (g x) =
-      algebraMap K (AlgebraicClosure K) (f x) := fun x ↦ by
-    have hx := congrFun hgf x
-    exact hx
-  have hfg : f = g := funext fun x ↦
-    (algebraMap K (AlgebraicClosure K)).injective (hgf' x).symm
-  rwa [hfg]
+  let ι := (algebraMap K (AlgebraicClosure K)).toAddMonoidHom.compLeft G
+  have hι (h : G → K) : ι h = algebraMap K (AlgebraicClosure K) ∘ h :=
+    funext fun x ↦ by simp [ι, AddMonoidHom.compLeft_apply]
+  have hιinj : Function.Injective ι := fun g₁ g₂ h ↦
+    (algebraMap K (AlgebraicClosure K)).injective.comp_left (by rwa [hι, hι] at h)
+  have hfL : ι f ∈ (indVirtualCharacters K G (fun E ↦ IsElementary E)).map ι := by
+    rw [← indVirtualCharacters_eq_map_of_isPrimitiveRoot _ hζ hG,
+      indVirtualCharacters_eq_virtualCharacters_isElementary, hι]
+    exact (algebraMap K (AlgebraicClosure K)).comp_mem_virtualCharacters hf
+  exact (AddSubgroup.mem_map_iff_mem hιinj).mp hfL
 
 /-- **The constant function `1` is induced from the elementary subgroups**, over a field of
 definition as in
@@ -121,21 +109,23 @@ definition as in
 By `TauCeti.ClassFunction.indVirtualCharacters_eq_virtualCharacters_iff` this single membership
 is equivalent to the full induction theorem. -/
 theorem one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot
-    [CharZero K] {ζ : K} (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
+    [CharZero K] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    (hG : Monoid.exponent G ∣ n) :
     (1 : G → K) ∈ indVirtualCharacters K G (fun E ↦ IsElementary E) :=
-  indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot hζ ▸
+  indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot hζ hG ▸
     one_mem_virtualCharacters
 
 /-- The direct sum of induction maps from elementary subgroups is surjective, over a field of
 definition as in
 `TauCeti.ClassFunction.indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot`.
 This is the direct-sum formulation of Brauer's induction theorem over `K`. -/
-theorem indVirtualCharacterDirectSumAddHom_surjective_of_isPrimitiveRoot
-    [CharZero K] {ζ : K} (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
+theorem indVirtualCharacterDirectSumAddHom_isElementary_surjective_of_isPrimitiveRoot
+    [CharZero K] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+    (hG : Monoid.exponent G ∣ n) :
     Function.Surjective
       (indVirtualCharacterDirectSumAddHom K G (fun E ↦ IsElementary E)) :=
   indVirtualCharacterDirectSumAddHom_surjective_iff.mpr
-    (indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot hζ)
+    (indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot hζ hG)
 
 end ClassFunction
 
