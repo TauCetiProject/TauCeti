@@ -152,22 +152,22 @@ private def interBilin (hp₀ : 1 < p₀)
         (besselPotentialSpace E K k p₀ (k + 1 : ℕ) p₁).inter :=
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ ℂ
-      (fun x y ↦ ⟨(bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ)
+      (fun x y ↦ ⟨(bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ ℝ)
           ((besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interFst x)
           ((besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interFst y),
-        bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ)
+        bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ ℝ)
           ((besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interSnd x)
           ((besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interSnd y)),
         (CompatibleCouple.mem_inter_iff _).2 <| by
           simpa using toDistr_bilinOfFinrankLtL_eq_toDistr_bilinOfFinrankLtL hp₀ hkp₀ hp₁ hkp₁
-            (B.bilinearRestrictScalars ℝ) (by simpa using embed₀_interFst _ x)
+            (B.bilinearRestrictScalars ℝ ℝ) (by simpa using embed₀_interFst _ x)
             (by simpa using embed₀_interFst _ y)⟩)
       (fun x x' y ↦ by ext <;> simp)
       (fun c x y ↦ by ext <;> simp [bilinOfFinrankLtL_bilinearRestrictScalars_smul_left])
       (fun x y y' ↦ by ext <;> simp)
       (fun c x y ↦ by ext <;> simp [bilinOfFinrankLtL_bilinearRestrictScalars_smul_right]))
-    (max ‖bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ)‖
-      ‖bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ)‖)
+    (max ‖bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ ℝ)‖
+      ‖bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ ℝ)‖)
     fun x y ↦ by
       rw [norm_inter]
       refine max_le ?_ ?_
@@ -183,7 +183,7 @@ private theorem interFst_interBilin
     (hp₀ : 1 < p₀) (hkp₀ : (finrank ℝ E : ℝ) < k * p₀) (hp₁ : 1 < p₁)
     (hkp₁ : (finrank ℝ E : ℝ) < (k + 1 : ℕ) * p₁) (B : F →L[ℂ] G →L[ℂ] K) (x y) :
     (besselPotentialSpace E K k p₀ (k + 1 : ℕ) p₁).interFst (interBilin hp₀ hkp₀ hp₁ hkp₁ B x y) =
-      bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ)
+      bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ ℝ)
         ((besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interFst x)
         ((besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interFst y) := by
   simp [interBilin, interFst_apply]
@@ -193,7 +193,7 @@ private theorem interSnd_interBilin
     (hp₀ : 1 < p₀) (hkp₀ : (finrank ℝ E : ℝ) < k * p₀) (hp₁ : 1 < p₁)
     (hkp₁ : (finrank ℝ E : ℝ) < (k + 1 : ℕ) * p₁) (B : F →L[ℂ] G →L[ℂ] K) (x y) :
     (besselPotentialSpace E K k p₀ (k + 1 : ℕ) p₁).interSnd (interBilin hp₀ hkp₀ hp₁ hkp₁ B x y) =
-      bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ)
+      bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ ℝ)
         ((besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interSnd x)
         ((besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interSnd y) := by
   simp [interBilin, interSnd_apply]
@@ -203,7 +203,7 @@ private theorem norm_interFst_interBilin_le (hp₀ : 1 < p₀)
     (hkp₀ : (finrank ℝ E : ℝ) < k * p₀) (hp₁ : 1 < p₁)
     (hkp₁ : (finrank ℝ E : ℝ) < (k + 1 : ℕ) * p₁) (B : F →L[ℂ] G →L[ℂ] K) (x y) :
     ‖(besselPotentialSpace E K k p₀ (k + 1 : ℕ) p₁).interFst (interBilin hp₀ hkp₀ hp₁ hkp₁ B x y)‖ ≤
-      ‖bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ)‖ *
+      ‖bilinOfFinrankLtL k hp₀ hkp₀ (B.bilinearRestrictScalars ℝ ℝ)‖ *
         (‖(besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interFst x‖ *
           ‖(besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interFst y‖) := by
   rw [interFst_interBilin, ← mul_assoc]
@@ -214,7 +214,7 @@ private theorem norm_interSnd_interBilin_le (hp₀ : 1 < p₀)
     (hkp₀ : (finrank ℝ E : ℝ) < k * p₀) (hp₁ : 1 < p₁)
     (hkp₁ : (finrank ℝ E : ℝ) < (k + 1 : ℕ) * p₁) (B : F →L[ℂ] G →L[ℂ] K) (x y) :
     ‖(besselPotentialSpace E K k p₀ (k + 1 : ℕ) p₁).interSnd (interBilin hp₀ hkp₀ hp₁ hkp₁ B x y)‖ ≤
-      ‖bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ)‖ *
+      ‖bilinOfFinrankLtL (k + 1) hp₁ hkp₁ (B.bilinearRestrictScalars ℝ ℝ)‖ *
         (‖(besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).interSnd x‖ *
           ‖(besselPotentialSpace E G k p₀ (k + 1 : ℕ) p₁).interSnd y‖) := by
   rw [interSnd_interBilin, ← mul_assoc]
@@ -272,7 +272,7 @@ private theorem exists_inclusionLp_ae_eq_bilin_of_mem_Ioo {k : ℕ} (hk : 1 ≤ 
       hp₀' ENNReal.coe_ne_top hp₁' ENNReal.coe_ne_top hθ hpp hs (Nat.cast_nonneg k) y
     rw [interFst_interBilin] at hK
     filter_upwards [hK, hF, hG, coeFn_inclusionLp_bilinOfFinrankLtL hp₀ hkp₀
-      (B.bilinearRestrictScalars ℝ) _ _] with t h₁ h₂ h₃ h₄
+      (B.bilinearRestrictScalars ℝ ℝ) _ _] with t h₁ h₂ h₃ h₄
     rw [h₁, h₄, h₂, h₃, ContinuousLinearMap.bilinearRestrictScalars_apply_apply]
   -- The pointwise product relation is closed, so it holds everywhere.
   have hall : ∀ ab : (besselPotentialSpace E F k p₀ (k + 1 : ℕ) p₁).ComplexMethodSpace θ ×
@@ -314,7 +314,7 @@ theorem MemSobolev.exists_memSobolev_bilin_of_one_le (hp : 1 < p) (hs : 1 ≤ s)
   rcases (Nat.floor_le (zero_le_one.trans hs)).eq_or_lt with h | h
   · -- An integer order `s = ⌊s⌋`.
     rw [← h] at hu hv hsp ⊢
-    simpa using hu.exists_memSobolev_bilin hp hsp (B.bilinearRestrictScalars ℝ) hv
+    simpa using hu.exists_memSobolev_bilin hp hsp (B.bilinearRestrictScalars ℝ ℝ) hv
   -- A fractional order `s = (1 - θ) k + θ (k + 1)` with `k = ⌊s⌋ ≥ 1` and `θ = s - k`.
   obtain ⟨k, hk, θ, hθ, rfl⟩ : ∃ k : ℕ, 1 ≤ k ∧ ∃ θ ∈ Ioo (0 : ℝ) 1,
       s = (1 - θ) * k + θ * (k + 1 : ℕ) :=
@@ -408,9 +408,9 @@ theorem bilinOfOneLeOfFinrankLtL_natCast {k : ℕ} (hp : 1 < p) (hk : 1 ≤ (k :
     (hkp : (finrank ℝ E : ℝ) < k * p) (B : F →L[ℂ] G →L[ℂ] K) (u : H^{k, p}(E, F))
     (v : H^{k, p}(E, G)) :
     bilinOfOneLeOfFinrankLtL k hp hk hkp B u v =
-      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ) u v :=
+      bilinOfFinrankLtL k hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v :=
   ((eq_bilinOfOneLeOfFinrankLtL_iff hp hk hkp B).2 <| by
-    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ) u v).symm
+    simpa using coeFn_inclusionLp_bilinOfFinrankLtL hp hkp (B.bilinearRestrictScalars ℝ ℝ) u v).symm
 
 /-- The products of two orders and exponents agree: if `u₀ ∈ H^{s₀,p₀}` and `u₁ ∈ H^{s₁,p₁}` are
 the same tempered distribution, and so are `v₀` and `v₁`, then so are the products

@@ -1273,9 +1273,8 @@ theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞
     · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, hy]
     · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy, Complex.real_smul]
   · by_cases hy : φ y = 0
-    · simp [TestFunction.smulLeftCLM_apply, hy]
-    · simp [TestFunction.smulLeftCLM_apply, TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy,
-        Complex.real_smul, mul_assoc]
+    · simp [hy]
+    · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy, Complex.real_smul, mul_assoc]
 
 /-- **The product with a multiple, on the right.** Multiplying the second factor by a function
 `g`, real and smooth on `Ω`, multiplies the product by `g`: `S (g T) = g (S T)`. -/
