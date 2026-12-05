@@ -184,8 +184,7 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
   -- `π ∘ φ` pulls `η` back to the restriction of `σ` to `μ'⁻¹(0)`, since `i ∘ φ = i'`.
   have hπφη : SmoothForm.mpullback (π ∘ ⇑φ) hπφ.contMDiff η = SmoothForm.mpullback Subtype.val
       (hμ'.isSmoothEmbedding_coe_levelSubMulAction hreg' hn).contMDiff σ := by
-    have hσ : SmoothForm.mpullback _ (Diffeomorph.refl I' M ∞).contMDiff σ = σ := by
-      simp only [Diffeomorph.coe_refl, SmoothForm.mpullback_id, LinearMap.id_apply]
+    have hσ := SmoothForm.mpullback_refl σ
     have hcomp := SmoothForm.mpullback_mpullback φ π φ.contMDiff hπ.contMDiff η
     have hval := SmoothForm.mpullback_mpullback_of_comp_eq φ.contMDiff
       (hμ.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
