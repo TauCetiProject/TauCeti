@@ -60,6 +60,8 @@ members vanishing on `A`, because linear maps to `O ⧸ (p)` extend
 * `Submodule.length_map_mkQ_span_image_le`: over a principal ideal domain, the image of the
   relations `Φ (z a)`, `a ∈ A`, is no longer than the module of functions modulo its members
   vanishing on `A`.
+* `Submodule.mem_of_forall_mem_functionModule_apply_eq_zero`: over a principal ideal domain, if
+  every function vanishes at `g`, then `Φ (z g) ∈ N`.
 
 ## Provenance
 
@@ -219,6 +221,20 @@ section Relations
 variable {O R F V G : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O] [Semiring R]
   [AddCommGroup F] [Module O F] [Module R F] [SMul O R] [IsScalarTower O R F] [AddCommGroup V]
   [Module O V]
+
+/-- **Points at which every function vanishes.** Over a principal ideal domain, if `Φ (p • v) ∈ N`
+for all `v` with `p ≠ 0`, and every member of the module of functions of `N` vanishes at `g`, then
+`Φ (z g) ∈ N`: functions to `O ⧸ (p)` separate the points of `V ⧸ Φ⁻¹(N)`. -/
+theorem mem_of_forall_mem_functionModule_apply_eq_zero {N : Submodule R F} {Φ : V →ₗ[O] F}
+    {z : G → V} {p : O} (hp : p ≠ 0) (hpN : ∀ v, Φ (p • v) ∈ N) {g : G}
+    (h : ∀ c ∈ N.functionModule Φ z p, c g = 0) : Φ (z g) ∈ N := by
+  by_contra hx
+  set W := (N.restrictScalars O).comap Φ
+  obtain ⟨Ψ, hΨ⟩ := TauCeti.exists_linearMap_quotient_span_singleton_apply_ne_zero hp
+    (smul_quotient_comap_eq_zero hpN) (x := W.mkQ (z g)) (by
+      rw [ne_eq, mkQ_apply, Quotient.mk_eq_zero]
+      simpa [W] using hx)
+  exact hΨ (h _ (apply_mkQ_mem_functionModule Ψ))
 
 /-- **The cost of the relations `Φ (z a)`.** Over a principal ideal domain, if `Φ (p • v) ∈ N`
 for all `v` with `p ≠ 0`, the image in `F ⧸ N` of the relations `Φ (z a)`, `a ∈ A`, is no longer
