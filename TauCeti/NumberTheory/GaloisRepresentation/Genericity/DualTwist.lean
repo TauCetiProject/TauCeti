@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CharTwist
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.StrongGenericPrimes
+import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
 # Genericity of duals and of unramified twists
@@ -72,8 +73,7 @@ theorem isGenericAt_inverseTranspose_iff :
       ρ).IsGenericAt I frob q ↔ ρ.IsGenericAt I frob q := by
   rw [isGenericAt_iff, isGenericAt_iff, ker_comp_of_injective _ _ (MulEquiv.injective _)]
   refine and_congr_right fun _ ↦ ?_
-  rw [comp_apply, MonoidHom.coe_ofClass, Matrix.GeneralLinearGroup.coe_inverseTranspose,
-    Matrix.isGenericAt_transpose_iff, Matrix.coe_units_inv,
+  simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, Matrix.coe_units_inv,
     Matrix.isGenericAt_inv_iff (ρ frob).isUnit]
 
 /-- **The dual of a representation is strongly generic exactly when the representation is.** -/
@@ -127,14 +127,9 @@ above `v` are conjugate, and the kernel of `χ` is normal. -/
 theorem isStronglyGenericPrime_charTwist_iff {χ : Gal(L/F) →* kˣ} (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [Q.LiesOver v.asIdeal] (hχ : Q.inertia Gal(L/F) ≤ χ.ker) :
     (χ.charTwist r).IsStronglyGenericPrime v ↔ r.IsStronglyGenericPrime v := by
-  rw [isStronglyGenericPrime_iff, isStronglyGenericPrime_iff]
-  refine and_congr_right fun _ ↦ forall_congr' fun P ↦ forall_congr' fun _ ↦
-    forall_congr' fun _ ↦ forall_congr' fun σ ↦ forall_congr' fun _ ↦
-      isStronglyGenericAt_charTwist_iff ?_
-  obtain ⟨γ, hγ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal Q P Gal(L/F)
-  rw [← hγ, Ideal.inertia_smul, Subgroup.map_le_iff_le_comap]
-  intro g hg
-  simp [mem_ker.1 (hχ hg)]
+  have h (P : Ideal (𝓞 L)) [P.IsPrime] [P.LiesOver v.asIdeal] : P.inertia Gal(L/F) ≤ χ.ker :=
+    Ideal.inertia_le_of_liesOver v.asIdeal Q P Gal(L/F) hχ
+  simp +contextual only [isStronglyGenericPrime_iff, isStronglyGenericAt_charTwist_iff, h]
 
 end StronglyGenericPrime
 
@@ -163,10 +158,7 @@ theorem isDecomposedGenericPrime_charTwist_iff {χ : Gal(L/F) →* kˣ}
     (hχ : ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})],
       Q.inertia Gal(L/F) ≤ χ.ker) :
     (χ.charTwist r).IsDecomposedGenericPrime p ↔ r.IsDecomposedGenericPrime p := by
-  rw [isDecomposedGenericPrime_iff, isDecomposedGenericPrime_iff]
-  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    forall_congr' fun Q ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun σ ↦
-      forall_congr' fun _ ↦ isGenericAt_charTwist_iff (hχ Q)
+  simp +contextual only [isDecomposedGenericPrime_iff, isGenericAt_charTwist_iff, hχ]
 
 end DecomposedGenericPrime
 
