@@ -20,7 +20,7 @@ hypersurfaces.
 
 ## Main results
 
-* `TauCeti.ambientTestWeightedEnergy_mono_weight`: the weighted energy for `w` times
+* `TauCeti.min_one_inv_sq_mul_ambientTestWeightedEnergy_le`: the weighted energy for `w` times
   `min(1, b⁻²)` is at most the weighted energy for `w'` when `w' ≤ b w` along the immersion.
 * `CovariantDerivative.IsAmbientStrictlyStableWith.mono_const`: a smaller positive constant.
 * `CovariantDerivative.IsAmbientStrictlyStableWith.of_le_mul_weight`: change of weight.
@@ -49,7 +49,7 @@ variable {E H M G N : Type*}
 
 /-- The factor `min(1, b⁻²)` lowers a weighted pointwise energy for the weight `w` below the one
 for a weight `w' ≤ b w`. -/
-theorem min_one_inv_sq_mul_add_le {b w w' : ℝ≥0} (hb : 0 < b) (hw : w' ≤ b * w)
+private theorem min_one_inv_sq_mul_add_le {b w w' : ℝ≥0} (hb : 0 < b) (hw : w' ≤ b * w)
     (D Z : ℝ≥0∞) :
     ((min 1 (b⁻¹ ^ 2) : ℝ≥0) : ℝ≥0∞) * (D + ((w : ℝ≥0∞)⁻¹) ^ 2 * Z) ≤
       D + ((w' : ℝ≥0∞)⁻¹) ^ 2 * Z := by
@@ -71,8 +71,8 @@ theorem min_one_inv_sq_mul_add_le {b w w' : ℝ≥0} (hb : 0 < b) (hw : w' ≤ b
 
 /-- If `w' ≤ b w` along the immersion, for a constant `b > 0`, the weighted energy for `w` times
 `min(1, b⁻²)` is at most the weighted energy for `w'`. -/
-theorem ambientTestWeightedEnergy_mono_weight {f : M → N} (μ : Measure M) {w w' : C(N, ℝ≥0)}
-    {b : ℝ≥0} (hb : 0 < b) (hw : ∀ x, w' (f x) ≤ b * w (f x)) (ζ : N → ℝ) :
+theorem min_one_inv_sq_mul_ambientTestWeightedEnergy_le {f : M → N} (μ : Measure M)
+    {w w' : C(N, ℝ≥0)} {b : ℝ≥0} (hb : 0 < b) (hw : ∀ x, w' (f x) ≤ b * w (f x)) (ζ : N → ℝ) :
     ((min 1 (b⁻¹ ^ 2) : ℝ≥0) : ℝ≥0∞) * ambientTestWeightedEnergy I f μ w ζ ≤
       ambientTestWeightedEnergy I f μ w' ζ := by
   rw [ambientTestWeightedEnergy_def, ambientTestWeightedEnergy_def, ← lintegral_const_mul' _ _
@@ -118,7 +118,7 @@ theorem IsAmbientStrictlyStableWith.of_le_mul_weight {w w' : C(N, ℝ≥0)} {κ 
   refine ⟨mul_pos h.1 (lt_min one_pos (by positivity)), fun ζ hζ ↦ le_trans ?_ (h.2 ζ hζ)⟩
   refine EReal.coe_ennreal_le_coe_ennreal_iff.2 (add_le_add_right ?_ _)
   rw [ENNReal.coe_mul, mul_assoc]
-  exact mul_le_mul_right (ambientTestWeightedEnergy_mono_weight μ hb hw ζ) _
+  exact mul_le_mul_right (min_one_inv_sq_mul_ambientTestWeightedEnergy_le μ hb hw ζ) _
 
 /-- If `w' ≤ b w` along the immersion, for a constant `b > 0`, strict stability with weight `w'`
 gives strict stability with weight `w`. -/
