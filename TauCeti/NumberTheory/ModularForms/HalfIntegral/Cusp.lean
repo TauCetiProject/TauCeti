@@ -54,6 +54,7 @@ theorem ZeroAtCusps.boundedAtCusps (hf : ZeroAtCusps k f) : BoundedAtCusps k f :
   boundedAtCusps_iff.mpr fun A ↦ (zeroAtCusps_iff.mp hf A).isBoundedAtImInfty
 
 /-- The zero function vanishes at every cusp. -/
+@[simp]
 theorem zeroAtCusps_zero : ZeroAtCusps k 0 := fun _ ↦ by
   simp only [Pi.zero_apply, norm_zero, zero_div]
   exact tendsto_const_nhds
@@ -74,6 +75,20 @@ theorem ZeroAtCusps.const_smul (hf : ZeroAtCusps k f) (c : ℂ) :
   simpa only [Pi.smul_apply, norm_smul, mul_div_assoc, mul_zero] using
     (zeroAtCusps_iff.mp hf A).const_mul ‖c‖
 
+/-- Vanishing at every cusp is preserved by negation. -/
+theorem ZeroAtCusps.neg (hf : ZeroAtCusps k f) : ZeroAtCusps k (-f) := fun A ↦ by
+  simpa only [Pi.neg_apply, norm_neg] using zeroAtCusps_iff.mp hf A
+
+/-- Negation preserves and reflects vanishing at every cusp. -/
+@[simp]
+theorem zeroAtCusps_neg_iff : ZeroAtCusps k (-f) ↔ ZeroAtCusps k f :=
+  ⟨fun hf ↦ by simpa only [neg_neg] using hf.neg, ZeroAtCusps.neg⟩
+
+/-- Vanishing at every cusp is preserved by subtraction. -/
+theorem ZeroAtCusps.sub (hf : ZeroAtCusps k f) (hg : ZeroAtCusps k g) :
+    ZeroAtCusps k (f - g) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
 /-- A cusp form of half-integral weight is a form whose normalized norm vanishes at every cusp. -/
 def IsCuspForm (f : HalfIntegralForm k Γ) : Prop := ZeroAtCusps k f
 
@@ -81,11 +96,42 @@ def IsCuspForm (f : HalfIntegralForm k Γ) : Prop := ZeroAtCusps k f
 theorem isCuspForm_iff (f : HalfIntegralForm k Γ) : IsCuspForm f ↔ ZeroAtCusps k f :=
   (Iff.rfl)
 
+/-- The zero form is cuspidal. -/
+@[simp]
+theorem isCuspForm_zero : IsCuspForm (0 : HalfIntegralForm k Γ) :=
+  zeroAtCusps_zero
+
+/-- Cuspidality is preserved by addition. -/
+theorem IsCuspForm.add {f g : HalfIntegralForm k Γ} (hf : IsCuspForm f) (hg : IsCuspForm g) :
+    IsCuspForm (f + g) := by
+  simpa only [isCuspForm_iff, FunLike.coe_add] using
+    ((isCuspForm_iff f).mp hf).add ((isCuspForm_iff g).mp hg)
+
+/-- Cuspidality is preserved by complex scaling. -/
+theorem IsCuspForm.const_smul {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) (c : ℂ) :
+    IsCuspForm (c • f) := by
+  simpa only [isCuspForm_iff, FunLike.coe_smul] using
+    ((isCuspForm_iff f).mp hf).const_smul c
+
+/-- Cuspidality is preserved by negation. -/
+theorem IsCuspForm.neg {f : HalfIntegralForm k Γ} (hf : IsCuspForm f) : IsCuspForm (-f) := by
+  simpa only [isCuspForm_iff, FunLike.coe_neg] using ((isCuspForm_iff f).mp hf).neg
+
+/-- Negation preserves and reflects cuspidality. -/
+@[simp]
+theorem isCuspForm_neg_iff {f : HalfIntegralForm k Γ} : IsCuspForm (-f) ↔ IsCuspForm f := by
+  simp only [isCuspForm_iff, FunLike.coe_neg, zeroAtCusps_neg_iff]
+
+/-- Cuspidality is preserved by subtraction. -/
+theorem IsCuspForm.sub {f g : HalfIntegralForm k Γ} (hf : IsCuspForm f) (hg : IsCuspForm g) :
+    IsCuspForm (f - g) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
 /-- The complex subspace of cusp forms of weight `k + 1/2` on `Γ`. -/
 def cuspSpace (k : ℕ) (Γ : Subgroup SL(2, ℤ)) : Submodule ℂ (HalfIntegralForm k Γ) where
   carrier := {f | IsCuspForm f}
-  zero_mem' := zeroAtCusps_zero
-  add_mem' := ZeroAtCusps.add
+  zero_mem' := isCuspForm_zero
+  add_mem' := IsCuspForm.add
   smul_mem' c _ hf := hf.const_smul c
 
 /-- Membership in the cusp subspace is cuspidality. -/
@@ -105,9 +151,16 @@ def restrictCusp (h : Γ' ≤ Γ) : cuspSpace k Γ →ₗ[ℂ] cuspSpace k Γ' :
 
 /-- Restriction on cusp forms has the original underlying form. -/
 @[simp]
-theorem coe_restrictCusp (h : Γ' ≤ Γ) (f : cuspSpace k Γ) :
+theorem val_restrictCusp (h : Γ' ≤ Γ) (f : cuspSpace k Γ) :
     (restrictCusp h f : HalfIntegralForm k Γ') = restrict h f :=
   (rfl)
+
+/-- Restriction is injective on cusp forms. -/
+theorem restrictCusp_injective (h : Γ' ≤ Γ) : Function.Injective (restrictCusp (k := k) h) := by
+  intro f g hfg
+  apply Subtype.ext
+  apply restrict_injective h
+  simpa only [val_restrictCusp] using congrArg Subtype.val hfg
 
 /-- A function vanishing at every cusp tends to zero at infinity. -/
 theorem ZeroAtCusps.isZeroAtImInfty (hf : ZeroAtCusps k f) : IsZeroAtImInfty f := by
@@ -119,30 +172,10 @@ theorem IsCuspForm.isZeroAtImInfty {f : HalfIntegralForm k Γ} (hf : IsCuspForm 
     IsZeroAtImInfty f :=
   (isCuspForm_iff f).mp hf |>.isZeroAtImInfty
 
-/-- For a period-one form, vanishing at infinity is equivalent to zero constant coefficient.
-This tests only the cusp at infinity. -/
-theorem isZeroAtImInfty_iff_coeff_zero (f : HalfIntegralForm k Γ)
-    (hT : ModularGroup.T ∈ Γ) : IsZeroAtImInfty f ↔ coeff f 0 = 0 := by
-  constructor
-  · intro hf
-    exact tendsto_nhds_unique (f.tendsto_atImInfty hT) hf
-  · intro hf
-    simpa only [IsZeroAtImInfty, ZeroAtFilter, hf] using f.tendsto_atImInfty hT
-
 /-- The constant Fourier coefficient of a period-one cusp form vanishes. -/
 theorem IsCuspForm.coeff_zero {f : HalfIntegralForm k Γ} (hf : IsCuspForm f)
-    (hT : ModularGroup.T ∈ Γ) : coeff f 0 = 0 :=
-  (f.isZeroAtImInfty_iff_coeff_zero hT).mp hf.isZeroAtImInfty
-
-/-- Odd powers of theta tend to one at infinity. -/
-theorem tendsto_thetaPow_atImInfty (k : ℕ) :
-    Tendsto (thetaPow k : HalfIntegralForm k Γ) atImInfty (𝓝 1) := by
-  have ht := (thetaPow (Γ := ⊤) 0).tendsto_atImInfty (Subgroup.mem_top _)
-  simp only [coeff_thetaPow_zero, ite_true] at ht
-  convert ht.pow (2 * k + 1) using 1
-  · ext z
-    simp only [thetaPow_apply, mul_zero, zero_add, pow_one]
-  · simp
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) : coeff f 0 = 0 :=
+  (f.isZeroAtImInfty_iff_coeff_zero hfper).mp hf.isZeroAtImInfty
 
 /-- No odd power of theta is a cusp form, on any subgroup. -/
 @[simp]
@@ -160,8 +193,8 @@ theorem ZeroAtCusps.isZeroAtImInfty_mul_slash (hf : ZeroAtCusps k f)
   simp_rw [norm_mul_slash_apply k l]
   simpa only [ZeroAtFilter, Pi.mul_def] using h
 
-/-- The product of a half-integral weight cusp form and a modular form is an integral-weight
-cusp form on `Γ ∩ Γ₁(4)`. -/
+/-- The product of a half-integral weight cusp form and a half-integral weight modular form
+on `Γ` is an integral-weight cusp form on `Γ ∩ Γ₁(4)`. -/
 noncomputable def cuspMul (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
     CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + l + 1) where
   toSlashInvariantForm := (f.val.mul g).toSlashInvariantForm
@@ -172,40 +205,81 @@ noncomputable def cuspMul (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
         simpa only [ModularForm.toFun_eq_coe, coe_mul] using
           f.property.isZeroAtImInfty_mul_slash g.bdd A
 
+/-- Forgetting cuspidality recovers the modular-form product. -/
+@[simp]
+theorem coe_cuspMul (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
+    (cuspMul f g : ModularForm _ _) = f.val.mul g :=
+  ModularForm.ext fun _ ↦ rfl
+
 /-- The integral-weight cusp product evaluates to the pointwise product. -/
 @[simp]
 theorem cuspMul_apply (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) (z : ℍ) :
-    cuspMul f g z = f.val z * g z :=
-  mul_apply f.val g z
+    cuspMul f g z = f.val z * g z := by
+  rw [← CuspForm.toModularFormₗ_apply (cuspMul f g) z,
+    CuspForm.toModularFormₗ_eq_coe, coe_cuspMul, mul_apply]
+
+/-- The cusp product is additive in the first factor. -/
+theorem add_cuspMul (f₁ f₂ : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
+    cuspMul (f₁ + f₂) g = cuspMul f₁ g + cuspMul f₂ g := by
+  ext z
+  simp only [cuspMul_apply, Submodule.coe_add, add_apply, _root_.add_mul]
+
+/-- The cusp product is additive in the second factor. -/
+theorem cuspMul_add (f : cuspSpace k Γ) (g₁ g₂ : HalfIntegralForm l Γ) :
+    cuspMul f (g₁ + g₂) = cuspMul f g₁ + cuspMul f g₂ := by
+  ext z
+  simp only [cuspMul_apply, add_apply, _root_.mul_add]
+
+/-- The cusp product commutes with complex scaling in the first factor. -/
+theorem smul_cuspMul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
+    cuspMul (c • f) g = c • cuspMul f g := by
+  ext z
+  simp only [cuspMul_apply, Submodule.coe_smul, smul_apply, smul_eq_mul, mul_assoc]
+
+/-- The cusp product commutes with complex scaling in the second factor. -/
+theorem cuspMul_smul (c : ℂ) (f : cuspSpace k Γ) (g : HalfIntegralForm l Γ) :
+    cuspMul f (c • g) = c • cuspMul f g := by
+  ext z
+  simp only [cuspMul_apply, smul_apply, smul_eq_mul, mul_left_comm]
+
+/-- The cusp product with zero on the left vanishes. -/
+@[simp]
+theorem zero_cuspMul (g : HalfIntegralForm l Γ) : cuspMul (0 : cuspSpace k Γ) g = 0 := by
+  ext z
+  simp only [cuspMul_apply, Submodule.coe_zero, zero_apply, MulZeroClass.zero_mul]
+
+/-- The cusp product with zero on the right vanishes. -/
+@[simp]
+theorem cuspMul_zero (f : cuspSpace k Γ) : cuspMul f (0 : HalfIntegralForm l Γ) = 0 := by
+  ext z
+  simp only [cuspMul_apply, zero_apply, MulZeroClass.mul_zero]
 
 /-- Multiplication by theta on cusp forms, with values in integral-weight cusp forms. -/
 noncomputable def cuspMulTheta :
     cuspSpace k Γ →ₗ[ℂ] CuspForm (Γ ⊓ Gamma1 4 : Subgroup SL(2, ℤ)) (k + 1) where
-  toFun f :=
-    { toSlashInvariantForm := (mulTheta f.val).toSlashInvariantForm
-      holo' := (mulTheta f.val).holo'
-      zero_at_cusps' hc := by
-        apply (OnePoint.isZeroAt_iff_forall_SL2Z
-          (hc.mono (Subgroup.map_le_range _ _))).mpr
-        intro A _
-        have hfun : ⇑(mulTheta f.val) = ⇑f.val * ⇑(thetaPow 0 : HalfIntegralForm 0 Γ) := by
-          ext z
-          simp only [mulTheta_apply, Pi.mul_apply, thetaPow_apply, mul_zero, zero_add, pow_one]
-        rw [ModularForm.toFun_eq_coe, hfun]
-        simpa only [Nat.cast_zero, add_zero] using
-          f.property.isZeroAtImInfty_mul_slash (thetaPow 0).bdd A }
+  toFun f := CuspForm.mcast (by simp) (cuspMul f (thetaPow 0))
   map_add' f g := by
     ext z
-    exact congrArg (fun F : ModularForm _ _ ↦ F z) (map_add mulTheta f.val g.val)
+    simp only [CuspForm.mcast_apply, cuspMul_apply, Submodule.coe_add, add_apply, _root_.add_mul]
   map_smul' c f := by
     ext z
-    exact congrArg (fun F : ModularForm _ _ ↦ F z) (map_smul mulTheta c f.val)
+    simp only [CuspForm.mcast_apply, cuspMul_apply, Submodule.coe_smul, smul_apply,
+      smul_eq_mul, mul_assoc, RingHom.id_apply]
 
 /-- Multiplication by theta on cusp forms is pointwise multiplication. -/
 @[simp]
 theorem cuspMulTheta_apply (f : cuspSpace k Γ) (z : ℍ) :
-    cuspMulTheta f z = f.val z * jacobiTheta (2 * (z : ℂ)) :=
-  mulTheta_apply f.val z
+    cuspMulTheta f z = f.val z * jacobiTheta (2 * (z : ℂ)) := by
+  simp only [cuspMulTheta, LinearMap.coe_mk, AddHom.coe_mk, CuspForm.mcast_apply, cuspMul_apply,
+    thetaPow_apply, mul_zero, zero_add, pow_one]
+
+/-- Forgetting cuspidality recovers the modular-form theta multiplication map. -/
+@[simp]
+theorem coe_cuspMulTheta (f : cuspSpace k Γ) :
+    (cuspMulTheta f : ModularForm _ _) = mulTheta f.val := by
+  ext z
+  rw [← CuspForm.toModularFormₗ_eq_coe, CuspForm.toModularFormₗ_apply,
+    cuspMulTheta_apply, mulTheta_apply]
 
 /-- Multiplication by theta is injective on cusp forms. -/
 theorem cuspMulTheta_injective : Function.Injective (cuspMulTheta (k := k) (Γ := Γ)) := by

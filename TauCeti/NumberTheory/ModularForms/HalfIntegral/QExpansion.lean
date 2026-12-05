@@ -201,6 +201,24 @@ theorem tendsto_atImInfty (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ �
   rw [h0]
   exact tendsto_atImInfty_of_hasSum_qExpansion one_pos (f.hasSum_qExpansion hT)
 
+/-- For a period-one form, vanishing at infinity is equivalent to zero constant coefficient.
+This tests only the cusp at infinity. -/
+theorem isZeroAtImInfty_iff_coeff_zero (f : HalfIntegralForm k Γ)
+    (hfper : Function.Periodic (f ∘ ofComplex) 1) : IsZeroAtImInfty f ↔ coeff f 0 = 0 := by
+  have h0 : (qExpansion 1 f).coeff 0 = coeff f 0 := by
+    rw [qExpansion_coeff_eq_exp_mul_fourierCoeffOn one_pos hfper f.holo
+      f.isBoundedAtImInfty one_pos, coeff_eq_exp_mul_fourierCoeffOn]
+    simp
+  have hlim : Tendsto f atImInfty (𝓝 (coeff f 0)) := by
+    rw [← h0]
+    exact tendsto_atImInfty_of_hasSum_qExpansion one_pos
+      (UpperHalfPlane.hasSum_qExpansion one_pos hfper f.holo f.isBoundedAtImInfty)
+  constructor
+  · intro hf
+    exact tendsto_nhds_unique hlim hf
+  · intro hf
+    simpa only [IsZeroAtImInfty, ZeroAtFilter, hf] using hlim
+
 /-- Two forms on a group containing `T` are equal when their coefficients of nonnegative index
 agree. -/
 theorem ext_coeff {f g : HalfIntegralForm k Γ} (hT : ModularGroup.T ∈ Γ)
@@ -244,6 +262,16 @@ theorem coeff_thetaPow_zero (n : ℤ) :
       (analyticAt_cuspFunction_zero one_pos ((thetaPow 0).periodic_comp_ofComplex hT)
         (thetaPow 0).holo (thetaPow 0).isBoundedAtImInfty) hsum m]
   simp [Int.isSquare_natCast_iff]
+
+/-- Odd powers of theta tend to one at infinity. -/
+theorem tendsto_thetaPow_atImInfty (k : ℕ) :
+    Tendsto (thetaPow k : HalfIntegralForm k Γ) atImInfty (𝓝 1) := by
+  have ht := (thetaPow (Γ := ⊤) 0).tendsto_atImInfty (Subgroup.mem_top _)
+  simp only [coeff_thetaPow_zero, ite_true] at ht
+  convert ht.pow (2 * k + 1) using 1
+  · ext z
+    simp only [thetaPow_apply, mul_zero, zero_add, pow_one]
+  · simp
 
 end HalfIntegralForm
 
