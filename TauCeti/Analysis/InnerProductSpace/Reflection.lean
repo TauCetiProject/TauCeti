@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Topology.MetricSpace.HausdorffDimension
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
@@ -73,6 +74,13 @@ moves a fixed point of a sphere continuously to every point of the complement of
 local trivializations of bundles of frames over the sphere need. Moving the second normal from `a`
 to `a + b` connects this rotation to the identity by an analytic path of linear isometries
 (`TauCeti.exists_contDiff_path_apply_eq`).
+
+In every dimension other than one, linear isometries of determinant `1` act transitively on each
+sphere (`TauCeti.exists_det_eq_one_apply_eq`). In finite dimension at least two, the rotation
+carrying `x` to `y` has determinant `1` when `y ≠ -x`, and `-x` is reached by
+`TauCeti.exists_det_eq_one_apply_eq_neg`. In dimension
+zero, which includes infinite dimension, every determinant is `1`, so the reflection in the
+hyperplane orthogonal to `x - y` alone sends `x` to `y`.
 
 Composing four such reflections rotates a whole `C^k` path `u` of unit vectors orthogonal to a
 vector `v` back to its value `u s₀`, by a `C^k` family of linear isometries fixing `v`, as soon as
@@ -607,6 +615,12 @@ theorem pairRotation_apply (a b x : F) :
     pairRotation a b x = (ℝ ∙ (a + b))ᗮ.reflection ((ℝ ∙ a)ᗮ.reflection x) :=
   (rfl)
 
+/-- The rotation carrying `a` to `b` is the product of its two reflections, the reflection in
+the hyperplane orthogonal to `a` acting first. -/
+theorem pairRotation_eq_mul (a b : F) :
+    pairRotation a b = (ℝ ∙ (a + b))ᗮ.reflection * (ℝ ∙ a)ᗮ.reflection :=
+  (LinearIsometryEquiv.mul_def _ _).symm
+
 theorem pairRotation_symm_apply (a b x : F) :
     (pairRotation a b).symm x = (ℝ ∙ a)ᗮ.reflection ((ℝ ∙ (a + b))ᗮ.reflection x) :=
   (rfl)
@@ -629,6 +643,31 @@ theorem pairRotation_self (a : F) : pairRotation a a = LinearIsometryEquiv.refl 
   have hspan : (ℝ ∙ (a + a)) = ℝ ∙ a := by
     rw [← two_smul ℝ a, Submodule.span_singleton_smul_eq (isUnit_of_invertible (2 : ℝ))]
   simp only [pairRotation, hspan, Submodule.reflection_trans_reflection]
+
+/-- **Linear isometries of determinant `1` act transitively on spheres.** Unless `F` has
+dimension one, a linear isometry of determinant `1` carries any vector `x` to any vector `y` of
+the same norm. This includes infinite-dimensional spaces, where every linear endomorphism has
+determinant `1`. In dimension one the statement fails: `1` and `-1` have the same norm, but the
+only linear isometry of determinant `1` is the identity. -/
+theorem exists_det_eq_one_apply_eq (hF : Module.finrank ℝ F ≠ 1) {x y : F} (h : ‖x‖ = ‖y‖) :
+    ∃ r : F ≃ₗᵢ[ℝ] F, (LinearEquiv.det r.toLinearEquiv : ℝ) = 1 ∧ r x = y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · exact ⟨LinearIsometryEquiv.refl ℝ F, by simp, rfl⟩
+  rcases Nat.lt_or_ge (Module.finrank ℝ F) 2 with hF₂ | hF₂
+  · refine ⟨(ℝ ∙ (x - y))ᗮ.reflection, ?_, Submodule.reflection_sub h⟩
+    rw [LinearEquiv.coe_det, LinearMap.det_eq_one_of_finrank_eq_zero (by omega)]
+  rcases eq_or_ne y (-x) with rfl | hxy'
+  · exact exists_det_eq_one_apply_eq_neg hF₂ x
+  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos (by omega)
+  have hx : x ≠ 0 := by
+    rintro rfl
+    exact hxy (norm_eq_zero.1 (h.symm.trans norm_zero)).symm
+  have hxy₀ : x + y ≠ 0 := fun h₀ => hxy' (eq_neg_of_add_eq_zero_right h₀)
+  refine ⟨pairRotation x y, ?_, pairRotation_apply_self h⟩
+  rw [pairRotation_eq_mul, LinearIsometryEquiv.det_toLinearEquiv_mul, Units.val_mul,
+    linearEquiv_det_reflection_orthogonal_singleton hxy₀,
+    linearEquiv_det_reflection_orthogonal_singleton hx]
+  norm_num
 
 /-- The rotation carrying `a` to `b x`, applied to `y x`, depends continuously on a parameter `x`
 wherever `a + b x ≠ 0`. -/
@@ -755,12 +794,6 @@ private def IsJoinedToOne (e : F ≃ₗᵢ[ℝ] F) : Prop :=
   ∃ R : ℝ → F ≃ₗᵢ[ℝ] F, ContDiff ℝ ω (fun p : ℝ × F => R p.1 p.2) ∧ (∀ x, R 0 x = x) ∧
     ∀ x, R 1 x = e x
 
-/-- The determinant of a product of linear isometries is the product of their determinants. -/
-private theorem det_toLinearEquiv_mul (e f : F ≃ₗᵢ[ℝ] F) :
-    (LinearEquiv.det (e * f).toLinearEquiv : ℝ) =
-      LinearEquiv.det e.toLinearEquiv * LinearEquiv.det f.toLinearEquiv := by
-  simp [mul_def]
-
 /-- The identity is joined to itself by the constant path. -/
 private theorem isJoinedToOne_one : IsJoinedToOne (1 : F ≃ₗᵢ[ℝ] F) :=
   ⟨fun _ => 1, by simpa using contDiff_snd, fun _ => rfl, fun _ => rfl⟩
@@ -858,8 +891,8 @@ private theorem isJoinedToOne_list_prod [FiniteDimensional ℝ F] (l : List F) :
       simpa [hg] using ih
     have hdet : (LinearEquiv.det (g * φ).toLinearEquiv : ℝ) =
         -LinearEquiv.det φ.toLinearEquiv := by
-      rw [det_toLinearEquiv_mul, TauCeti.linearEquiv_det_reflection_orthogonal_singleton hv,
-        neg_one_mul]
+      rw [det_toLinearEquiv_mul, Units.val_mul,
+        TauCeti.linearEquiv_det_reflection_orthogonal_singleton hv, neg_one_mul]
     rw [hdet]
     refine ⟨fun h => ?_, fun h a ha => ?_⟩
     · -- `g * φ` is the conjugate of `φ * g` by `g`.

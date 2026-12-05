@@ -156,11 +156,21 @@ variable [IsTranslationInvariant S]
 
 /-- **Translation commutes with first-order operators.** Translating `D_M f` by `a` in the `s`
 direction gives the operator of the translated coefficient field `M (· + a, ·)` applied to the
-translate of `f`. -/
-theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
-    (a : ℝ) (f : Lp (V × V × V) p stripMeasure) :
+translate of `f`; for a coefficient field that is not essentially bounded both operators are `0`. -/
+theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (a : ℝ)
+    (f : Lp (V × V × V) p stripMeasure) :
     translateLp a (jetOperator p stripMeasure M f) =
       jetOperator p stripMeasure (fun z ↦ M (z + (a, 0))) (translateLp a f) := by
+  by_cases hM : MemLp M ∞ stripMeasure
+  swap
+  · -- Neither coefficient field is essentially bounded: both operators are `0`.
+    have hMa : ¬ MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure := fun h ↦ hM <| by
+      convert h.comp_measurePreserving (measurePreserving_add_strip (-a)) using 1
+      funext z
+      simp only [Function.comp_apply, add_assoc, Prod.mk_add_mk, neg_add_cancel, add_zero]
+      exact congrArg M (Prod.ext (by simp) (by simp))
+    rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hMa]
+    simp
   have hMa : MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure :=
     hM.comp_measurePreserving (measurePreserving_add_strip a)
   refine Lp.ext ?_
@@ -177,7 +187,7 @@ stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` on `jetClosure p S × U` has a
 inverse `Q`, then so does the stabilized operator `(ξ, σ) ↦ D_{M(· + a, ·)} ξ + (ι σ)(· + a, ·)` of
 the translated data, with norm at most `‖Q‖`: it is `Q` conjugated by the translations by `a`. -/
 theorem exists_rightInverse_coprod_jetOperator_comp_add {U : Type*} [NormedAddCommGroup U]
-    [NormedSpace ℝ U] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    [NormedSpace ℝ U] {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     {ι : U →L[ℝ] Lp W p stripMeasure} {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × U}
     (hQ : (((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).coprod ι).comp Q =
       ContinuousLinearMap.id ℝ _) (a : ℝ) :
@@ -196,7 +206,7 @@ theorem exists_rightInverse_coprod_jetOperator_comp_add {U : Type*} [NormedAddCo
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.coe_prodMap', Prod.map_fst, Prod.map_snd, ContinuousLinearEquiv.coe_coe,
       LinearIsometryEquiv.coe_toContinuousLinearEquiv, Submodule.subtypeL_apply, coe_translate,
-      ContinuousLinearMap.id_apply, ← translateLp_jetOperator hM, ← map_add, h,
+      ContinuousLinearMap.id_apply, ← translateLp_jetOperator, ← map_add, h,
       translateLp_translateLp, add_neg_cancel, translateLp_zero]
   · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun η ↦ ?_
     have h := Q.le_opNorm (translateLp (-a) η)
@@ -212,14 +222,14 @@ linear right inverse `Q` on `W^{1,p}`, then so does the operator of the translat
 field `M (· + a, ·)`, with norm at most `‖Q‖`: it is `Q` conjugated by the translation by `a`.
 This is the case of the zero stabilizer in `exists_rightInverse_coprod_jetOperator_comp_add`. -/
 theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ stripMeasure) {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S}
+    {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S}
     (hQ : ((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).comp Q =
       ContinuousLinearMap.id ℝ _) (a : ℝ) :
     ∃ Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S,
       ((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp
         (jetClosure p S).subtypeL).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add
     (ι := (0 : Unit →L[ℝ] Lp W p stripMeasure)) (Q := Q.prod 0)
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
@@ -813,8 +823,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨⟨hRT₁, hRT₂⟩, hRT⟩, hR1, hR2L, hRL⟩ := hR
   have hRpos : 0 < R := by linarith
-  obtain ⟨Q₁', hQ₁', hQ₁'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM₁ hQ₁ R
-  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM₂ hQ₂ (-R)
+  obtain ⟨Q₁', hQ₁', hQ₁'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hQ₁ R
+  obtain ⟨Q₂', hQ₂', hQ₂'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hQ₂ (-R)
   obtain ⟨hG, hGB⟩ := memLp_uncurry_gluedCoeff hM₁ hM₂ R
   have hcut : 2 / R * L ≤ 1 := by rw [div_mul_eq_mul_div, div_le_one hRpos]; linarith
   obtain ⟨Q₀, hQ₀n, hE⟩ := exists_splicedInverse hG

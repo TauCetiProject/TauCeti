@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.Hexagon
 public import TauCeti.KnotTheory.Grid.CrossingChange.Basic
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # The hexagon homotopy of a crossing change

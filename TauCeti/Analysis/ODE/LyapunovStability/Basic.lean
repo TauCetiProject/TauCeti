@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Exp
 
@@ -17,8 +19,11 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 `x′ = f x` from a prescribed initial point on nonnegative time.
 Restarting a forward solution at a nonnegative time gives a forward solution
 from the point reached at that time. Every complete integral curve with the prescribed initial
-value belongs to the forward-solution set. `TauCeti.IsLyapunovStable` requires existence
-and uniform closeness of forward solutions from sufficiently close initial points.
+value belongs to the forward-solution set. When `f` is Lipschitz near each point of one of them,
+in particular when it is continuously differentiable there, two forward solutions from the same
+point agree at all nonnegative times (`TauCeti.eqOn_of_mem_forwardSolutions_of_lipschitzOnWith`,
+`TauCeti.eqOn_of_mem_forwardSolutions_of_contDiffAt`). `TauCeti.IsLyapunovStable` requires
+existence and uniform closeness of forward solutions from sufficiently close initial points.
 `TauCeti.isLyapunovStable_iff` characterizes this predicate.
 `TauCeti.IsLyapunovStable.eq_of_mem_forwardSolutions` shows that forward solutions from a
 stable point are constant, and `TauCeti.IsLyapunovStable.eq_zero` shows it is an equilibrium.
@@ -71,6 +76,30 @@ forward solution from `x`. -/
 theorem mem_forwardSolutions_of_isIntegralCurve (hγ : IsIntegralCurve γ (fun _ ↦ f))
     (h₀ : γ 0 = x) : γ ∈ forwardSolutions f x :=
   mem_forwardSolutions_iff.mpr ⟨h₀, hγ.isIntegralCurveOn _⟩
+
+/-- Two forward solutions of `x′ = f x` from the same point agree at every nonnegative time,
+provided `f` is Lipschitz on a neighbourhood of each point the first one passes through then.
+Their values at negative times are unconstrained. -/
+theorem eqOn_of_mem_forwardSolutions_of_lipschitzOnWith {δ : ℝ → E}
+    (hγ : γ ∈ forwardSolutions f x) (hδ : δ ∈ forwardSolutions f x)
+    (hf : ∀ t ≥ 0, ∃ K, ∃ U ∈ 𝓝 (γ t), LipschitzOnWith K f U) :
+    Set.EqOn γ δ (Set.Ici 0) := by
+  obtain ⟨hγ₀, hγc⟩ := mem_forwardSolutions_iff.mp hγ
+  obtain ⟨hδ₀, hδc⟩ := mem_forwardSolutions_iff.mp hδ
+  refine isPreconnected_Ici.ode_eqOn (V := fun p ↦ f p.2) (fun t ht ↦ ?_) Set.self_mem_Ici
+    (hγ₀.trans hδ₀.symm) hγc hδc
+  obtain ⟨K, U, hU, hK⟩ := hf t (Set.mem_Ici.mp ht)
+  exact ⟨K, Set.univ ×ˢ U, prod_mem_nhds Filter.univ_mem hU, fun _ ↦ hK.mono fun _ hy ↦ hy.2⟩
+
+/-- Two forward solutions of `x′ = f x` from the same point agree at every nonnegative time,
+provided `f` is continuously differentiable at each point the first one passes through then;
+in particular for a `C¹` field. -/
+theorem eqOn_of_mem_forwardSolutions_of_contDiffAt {δ : ℝ → E}
+    (hγ : γ ∈ forwardSolutions f x) (hδ : δ ∈ forwardSolutions f x)
+    (hf : ∀ t ≥ 0, ContDiffAt ℝ 1 f (γ t)) :
+    Set.EqOn γ δ (Set.Ici 0) :=
+  eqOn_of_mem_forwardSolutions_of_lipschitzOnWith hγ hδ fun t ht ↦
+    (hf t ht).exists_lipschitzOnWith
 
 /-- A point `x₀` is Lyapunov stable for `f` if, for every `ε > 0`, all sufficiently close
 initial points admit forward solutions and every such solution stays within distance

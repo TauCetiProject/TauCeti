@@ -221,7 +221,7 @@ theorem exists_pos_forall_isSimplexImmersion_sum_smul (h : IsSimplexImmersion �
     simp only [Fintype.linearCombination_apply, hFg]
   rw [hsecant]
   exact LinearMap.isSimplexImmersion _ (hδF (fun a i => (p a).val i) d (fun a =>
-    Finset.range_standardSimplex_coordinates σ ▸ mem_range_self (p a)) hd
+    Finset.standardSimplex_coordinates_mem_range_weights (p a)) hd
     hdδ hpd fun v hv => by simpa only [Fintype.linearCombination_apply] using hfat v hv)
 
 end TauCeti.IsSimplexImmersion

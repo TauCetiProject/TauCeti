@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Spectral decompositions of self-adjoint operators

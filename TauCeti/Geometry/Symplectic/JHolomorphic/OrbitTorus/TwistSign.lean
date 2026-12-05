@@ -58,9 +58,17 @@ The kernel of `D` is described by the return map for `C²` maps
 realizations see `C¹` solutions; averaging in `s` produces a `C²` kernel element from a `C¹` one
 (`TauCeti.exists_contDiff_two_ne_zero_orbitTorusOperator_eq_zero_of_contDiff_one`).
 
-These statements compare where the signs vanish. That the nonzero signs agree as well, so that
-the label of the orbit torus is the one prescribed by `sgn det (1 ∓ P)`, is a comparison of
-determinant line orientations which this file does not make.
+These statements compare where the signs vanish. For the two characters nontrivial on `S¹` the
+nonzero signs agree as well: both are `+`
+(`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`). The determinant sign of the
+twisted operator is the orientation transported from the complex-linear operator `∂bar + ν`
+along the segment `∂bar + ν + τ μ conj`, `0 ≤ τ ≤ 1`, read against the orientation given by
+bijectivity. Each loop `2 (ν + τ μ conj)` of this segment is again symmetric, so by the kernel
+criterion above no operator of the segment has a nonzero solution twisted nontrivially on `S¹`.
+The whole segment is therefore invertible, and the sign is `+`
+(`TauCeti.torusTwistSign_eq_one_of_apply_ne_zero`). For the two characters trivial on `S¹` the
+operators degenerate along such a segment, and that their nonzero signs are `sgn det (1 ∓ P)` is
+a comparison of determinant line orientations which this file does not make.
 
 ## Main results
 
@@ -73,6 +81,9 @@ determinant line orientations which this file does not make.
   determinant signs of the realizations.
 * `TauCeti.forall_torusTwistSign_ne_zero_iff`: all four twisted signs are nonzero exactly when
   `det (1 - P) ≠ 0` and `det (1 + P) ≠ 0`.
+* `TauCeti.torusTwistSign_eq_one_of_apply_ne_zero`,
+  `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`: the twisted sign of a
+  character nontrivial on `S¹` is `+`, the sign prescribed by the return map.
 
 ## References
 
@@ -253,6 +264,30 @@ theorem signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSi
       Int.cast_neg, neg_one_smul, one_smul, ← neg_add', Matrix.det_neg, ite_true, one_ne_zero,
       ite_false, sign_eq_zero_iff, true_and] <;> norm_num
 
+/-- **The segment to the complex-linear part of a symmetric loop.** If the loop
+`S(t) = 2 (ν + μ conj)` is symmetric, `C¹` and `d`-periodic, then so is `2 (ν + τ μ conj)` for
+every real `τ`. With `J₀ = i` it is `((1 + τ) / 2) S + ((τ - 1) / 2) J₀ S J₀`, since
+`J₀ S J₀ = 2 (-ν + μ conj)`, and `J₀ S J₀` is symmetric because `J₀` is skew-adjoint. -/
+private theorem exists_symm_loop_ofReal_mul (hS : ∀ t x y, ⟪S t x, y⟫ = ⟪x, S t y⟫)
+    (hS1 : ContDiff ℝ 1 S) (hper : Function.Periodic S d)
+    (hνμ : ∀ z w, S z.im w = 2 * (ν z * w + μ z * conj w)) (τ : ℝ) :
+    ∃ S' : ℝ → ℂ →L[ℝ] ℂ, (∀ t x y, ⟪S' t x, y⟫ = ⟪x, S' t y⟫) ∧ ContDiff ℝ 1 S' ∧
+      Function.Periodic S' d ∧ ∀ z w, S' z.im w = 2 * (ν z * w + τ * μ z * conj w) := by
+  set J : ℂ →L[ℝ] ℂ := I • ContinuousLinearMap.id ℝ ℂ with hJ
+  have hJ_apply (x : ℂ) : J x = I * x := by simp [hJ]
+  have hJ_inner (x y : ℂ) : ⟪J x, y⟫ = -⟪x, J y⟫ := by
+    simpa [hJ_apply] using Complex.real_inner_I_mul_left x y
+  refine ⟨fun t ↦ ((1 + τ) / 2) • S t + ((τ - 1) / 2) • (J ∘L S t ∘L J), fun t x y ↦ ?_,
+    ?_, fun t ↦ ?_, fun z w ↦ ?_⟩
+  · simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, inner_add_left,
+      inner_add_right, real_inner_smul_left, real_inner_smul_right, hS, hJ_inner, neg_neg]
+  · fun_prop
+  · simp only [hper t]
+  · simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, hJ_apply, hνμ,
+      Complex.real_smul, map_mul, Complex.conj_I]
+    push_cast
+    linear_combination ((τ - 1) * (ν z * w - μ z * conj w)) * Complex.I_sq
+
 end Characters
 
 /-! ### The twisted determinant signs of an orbit torus -/
@@ -311,6 +346,55 @@ theorem forall_torusTwistSign_ne_zero_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
     simp
   have hχ := h (ψ.comp e.symm.toAddMonoidHom)
   rwa [hψ] at hχ
+
+/-- **The twisted signs of an orbit torus along the circle are `+`.** Under the hypotheses of
+`TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, let the sign character `χ` of
+`Λ` be nontrivial on the period `ℓ = e (1, 0)` of the circle factor. Then the twisted determinant
+sign of `χ` is `+`: the orientation transported from the complex orientation of the
+complex-linear reference is the orientation given by bijectivity. -/
+theorem torusTwistSign_eq_one_of_apply_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hℓ : 0 < ℓ) (hd : 0 < d) (hS : ∀ t x y, ⟪S t x, y⟫ = ⟪x, S t y⟫) (hS1 : ContDiff ℝ 1 S)
+    (hper : Function.Periodic S d)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (e : ℤ × ℤ ≃+ Λ) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    {χ : Λ →+ ZMod 2} (hχ : χ (e (1, 0)) ≠ 0) :
+    torusTwistSign A hν hμ hp hp_top χ = 1 := by
+  rw [torusTwistSign_def]
+  refine detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective hp hp_top
+    fun τ _ ↦ ?_
+  rw [← torusCauchyRiemannSobolevL_ofReal_mul]
+  refine bijective_torusCauchyRiemannSobolevL_of_ker_eq_bot A _ _ hp hp_top ?_
+  -- `∂bar + ν + τ μ conj` is the orbit-torus operator of a symmetric loop, so its kernel twisted
+  -- by `χ` is trivial: the sign the return map prescribes for `χ` is `+`.
+  obtain ⟨S', hS', hS'1, hper', hνμ'⟩ := exists_symm_loop_ofReal_mul hS hS1 hper hνμ τ
+  have hbot := (signTwisted_inf_contDiffCauchyRiemannKernel_ne_bot_iff_orbitTorusTwistSign_eq_zero
+    hℓ hd hS' hS'1 hper' hνμ' e he₁ he₂ χ).not.2
+    (by rw [orbitTorusTwistSign_eq_one_of_apply_ne_zero _ (by simpa using hχ)]; decide)
+  rw [ne_eq, not_not] at hbot
+  -- The kernel of the realization is that twisted kernel, in the phase frame of `χ`.
+  rw [← Submodule.subsingleton_iff_eq_bot]
+  exact ((kerTorusCauchyRiemannSobolevLEquivSignTwisted A _ _ (signCharacterLift χ)
+    (cexp_signCharacterLift χ) (ν₀ := fun z : ℂ ↦ ν z) (μ₀ := fun z : ℂ ↦ τ * μ z)
+    (fun z ↦ by rfl) (fun z ↦ by rw [torusLinearPhase_mk, mul_assoc]) hp).trans
+    (LinearEquiv.ofEq _ _ hbot)).toEquiv.subsingleton
+
+/-- **The twisted signs of an orbit torus along the circle are those of its return map.** Under
+the hypotheses of `TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, for a sign
+character `χ` nontrivial on the period `e (1, 0)` of the circle factor, the twisted determinant
+sign of `χ` is the sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by the return map
+`P`, namely `+`. -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hℓ : 0 < ℓ) (hd : 0 < d) (hS : ∀ t x y, ⟪S t x, y⟫ = ⟪x, S t y⟫) (hS1 : ContDiff ℝ 1 S)
+    (hper : Function.Periodic S d)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (e : ℤ × ℤ ≃+ Λ) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    {χ : Λ →+ ZMod 2} (hχ : χ (e (1, 0)) ≠ 0) :
+    torusTwistSign A hν hμ hp hp_top χ =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
+  rw [torusTwistSign_eq_one_of_apply_ne_zero A hν hμ hp hp_top hℓ hd hS hS1 hper hνμ e he₁ he₂ hχ,
+    orbitTorusTwistSign_eq_one_of_apply_ne_zero _ (by simpa using hχ)]
 
 end Sobolev
 

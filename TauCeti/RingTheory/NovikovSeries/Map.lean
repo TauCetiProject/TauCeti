@@ -572,6 +572,12 @@ theorem coeff_mapLinearEquiv (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : 
     (mapLinearEquiv e v).coeff h = e (v.coeff h) := by
   simp [mapLinearEquiv]
 
+/-- A coefficient of `mapLinearEquiv e v` vanishes exactly when that of `v` does, so the two series
+have the same support. -/
+theorem coeff_mapLinearEquiv_eq_zero_iff (e : V ≃ₗ[R] W) (v : NovikovSeries V H N) (h : H) :
+    (mapLinearEquiv e v).coeff h = 0 ↔ v.coeff h = 0 := by
+  rw [coeff_mapLinearEquiv, LinearEquiv.map_eq_zero_iff]
+
 /-- The coefficients of `(mapLinearEquiv e).symm w` are the images under `e.symm` of those of
 `w`. -/
 @[simp]
