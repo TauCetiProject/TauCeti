@@ -39,6 +39,9 @@ Scaling a square matrix by a semifield scalar scales its nonsingular inverse by 
 `v * M.map f * w = M.map f`, the mapped inverse satisfies `w * M⁻¹.map f * v = M⁻¹.map f`
 (`Matrix.mul_map_nonsing_inv_mul`).
 
+When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either order, returns it
+(`Matrix.mulVec_nonsing_inv_mulVec`, `Matrix.nonsing_inv_mulVec_mulVec`).
+
 `LinearMap.toMatrix_ringInverse` identifies the matrix of an endomorphism's ring inverse.
 
 By the cofactor formula, the last diagonal entry of the inverse of a matrix of size `k + 1` is
@@ -172,6 +175,16 @@ theorem inv_mul_mul_transpose_inv_mul_eq_one {L M : Matrix n n R} (hLdet : IsUni
     _ = L⁻¹ * (L * Lᵀ) * L⁻¹ᵀ := by rw [← hgram]
     _ = (L⁻¹ * L) * (Lᵀ * L⁻¹ᵀ) := by simp only [Matrix.mul_assoc]
     _ = 1 := by rw [nonsing_inv_mul L hLdet, hLinvt_right, Matrix.one_mul]
+
+/-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
+theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
+    A *ᵥ (A⁻¹ *ᵥ v) = v := by
+  rw [mulVec_mulVec, mul_nonsing_inv A h, one_mulVec]
+
+/-- Multiplying a vector by `A` and then by `A⁻¹` returns it, when `det A` is a unit. -/
+theorem nonsing_inv_mulVec_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
+    A⁻¹ *ᵥ (A *ᵥ v) = v := by
+  rw [mulVec_mulVec, nonsing_inv_mul A h, one_mulVec]
 
 end Matrix
 
