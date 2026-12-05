@@ -239,6 +239,8 @@ theorem IsAmple.pullback {Y : Scheme.{u}} {a : LineBundleClass Y} (h : a.IsAmple
     -- The nonvanishing locus of a pulled-back global section is the preimage of the original one,
     -- which is affine when the original one is, since `e` is affine.
     obtain ⟨n, hn, L, hL, s, hx, hs⟩ := h.exists_isAffineOpen_nonvanishingLocus (e x)
+    -- `InvertibleSheaf.pullback_obj_obj` identifies the underlying sheaves definitionally;
+    -- `Scheme.Hom.preimage_top` identifies the domain of the pulled-back global section.
     let s' : Γ(((InvertibleSheaf.pullback e).obj L).obj, ⊤) := e.pullbackSections L.obj ⊤ s
     have hs' : ((InvertibleSheaf.pullback e).obj L).obj.nonvanishingLocus s' =
         e ⁻¹ᵁ L.obj.nonvanishingLocus s :=

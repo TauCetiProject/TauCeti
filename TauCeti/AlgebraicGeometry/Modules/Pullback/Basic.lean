@@ -456,6 +456,17 @@ lemma pullbackObjUnitIso_congr {f g : X ⟶ Y} (hf : f = g) :
   simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app,
     Category.id_comp]
 
+/-- The inverse identification of a pulled-back structure sheaf is compatible with the
+comparison of iterated pullback along `f`, `g` with pullback along `h = f ≫ g`. -/
+@[reassoc]
+lemma pullbackObjUnitIso_inv_comp_congr (f : X ⟶ Y) (g : Y ⟶ Z) {h : X ⟶ Z}
+    (w : f ≫ g = h) :
+    (pullbackObjUnitIso f).inv ≫ (pullback f).map (pullbackObjUnitIso g).inv ≫
+        (pullbackComp f g ≪≫ pullbackCongr w).hom.app (𝟙_ Z.Modules) =
+      (pullbackObjUnitIso h).inv := by
+  subst w
+  simpa [pullbackCongr] using pullbackObjUnitIso_inv_comp f g
+
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and
 `f^* g^* M ≅ h^* M` for `h = f ≫ g`. -/
