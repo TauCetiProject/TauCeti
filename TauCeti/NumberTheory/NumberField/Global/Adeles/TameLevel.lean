@@ -67,8 +67,7 @@ theorem exists_isTameAtLevel_integralAdeleEquiv {E E' : Type*}
   let φ := integralAdeleEquiv E' E' σ.toRingEquiv
   let ι := algebraMap (𝓞 E') (integralAdeles (𝓞 E') E')
   have hhom_pow (i : ℕ) (a) : (φ.toRingHom ^ i) a = (φ ^ i) a := by
-    rw [RingHom.coe_pow]
-    exact (congr_fun (RingAut.coe_pow φ i) a).symm
+    simp [RingHom.coe_pow]
   have hpow_one : φ.toRingHom ^ Module.finrank E E' = RingHom.id _ := RingHom.ext fun a ↦ by
     rw [hhom_pow, integralAdeleEquiv_pow_finrank_eq_one, RingAut.one_eq_refl, RingEquiv.refl_apply,
       RingHom.id_apply]
@@ -76,10 +75,8 @@ theorem exists_isTameAtLevel_integralAdeleEquiv {E E' : Type*}
   obtain ⟨e, he_tr⟩ := he
   obtain ⟨x, hx⟩ : ∃ x : 𝓞 E', σ • x ≠ x := by
     by_contra! hall
-    refine hσ (AlgEquiv.ext fun y ↦ ?_)
-    obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 E') y
-    rw [map_div₀, AlgEquiv.one_apply]
-    exact congrArg₂ (· / ·) (congrArg Subtype.val (hall a)) (congrArg Subtype.val (hall b))
+    exact hσ <| AlgEquiv.ext <| RingHom.congr_fun <| IsFractionRing.ringHom_ext (A := 𝓞 E')
+      (f1 := σ.toRingHom) (f2 := RingHom.id E') fun a ↦ congrArg Subtype.val (hall a)
   have hC_ne : (Ideal.span {σ • x - x}).absNorm ≠ 0 := by
     simpa [Ideal.absNorm_eq_zero_iff, sub_eq_zero] using hx
   refine ⟨_, hC_ne, fun m hm h_red ↦ ⟨hm, ?_, hpow_one, hp.pos, ?_⟩⟩
