@@ -144,7 +144,7 @@ theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
     convert hR using 2 with n
     rw [expNeg_coe]
     push_cast [Real.coe_toNNReal _ (Real.exp_pos _).le]
-    rfl
+    norm_cast
   rw [ENNReal.ofReal, ← hN.tsum_eq, ENNReal.coe_tsum hN.summable]
   congr 1 with n
   rw [ENNReal.coe_mul, ENNReal.coe_div (by positivity)]
