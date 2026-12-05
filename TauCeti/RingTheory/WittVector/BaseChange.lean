@@ -17,12 +17,13 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Base change of Witt vectors along tensor products of rings with surjective Frobenius
 
 Let `p` be a prime, `k` a commutative ring, and `R`, `B` be `k`-algebras of characteristic `p`
-with surjective Frobenius (in particular, perfect rings of characteristic `p`; the tensor product
+with surjective Frobenius (for example, perfect rings of characteristic `p`; the tensor product
 `R ⊗[k] B` then automatically has surjective Frobenius as well, without needing reducedness).
 Given a commutative ring `W₀` mapping onto `k` (such as
 `W₀ = ℤ_[p]` for `k = ZMod p`, or `W₀ = W(k)`) and a `W(R)`-algebra `S` in a scalar tower
@@ -35,10 +36,7 @@ induces a bijection on `(p)`-adic completions.
 
 ## Main definitions and results
 
-* `TauCeti.WittVector.frobenius_surjective`, `TauCeti.WittVector.coeff_zero_eq_zero_iff_p_dvd`:
-  over a characteristic-`p` ring with surjective Frobenius, the Witt-vector Frobenius is surjective
-  and `x.coeff 0 = 0` holds if and only if `p ∣ x`.
-* `TauCeti.WittVector.smul_coeff_zero_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
+* `TauCeti.WittVector.coeff_zero_smul_of_algebraMap_eq_coeff_zero`: compatibility of the zeroth Witt
   coordinate with scalar multiplication in a tower `W₀ → W(R) → R`.
 * `TauCeti.WittVector.constantCoeffLinearMap`, `TauCeti.WittVector.constantCoeffLinearMap_apply`:
   zeroth Witt coordinate as an `R`-linear map `W(A) →ₗ[R] A`.
@@ -78,33 +76,9 @@ namespace TauCeti.WittVector
 
 open _root_.WittVector
 
-/-- If Frobenius on a characteristic-`p` ring `A` is surjective, then the Witt-vector Frobenius
-`WittVector.frobenius : W(A) →+* W(A)` is surjective. -/
-theorem frobenius_surjective (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
-    (hfrob : Function.Surjective (_root_.frobenius A p)) :
-    Function.Surjective (frobenius : WittVector p A →+* WittVector p A) := fun x ↦
-  ⟨WittVector.mk p fun n ↦ (hfrob (x.coeff n)).choose,
-    WittVector.ext fun n ↦ by
-      rw [coeff_frobenius_charP]
-      exact (hfrob (x.coeff n)).choose_spec⟩
-
-/-- Over a characteristic-`p` ring `A` with surjective Frobenius, a Witt vector `x : W(A)` has
-zeroth coordinate `0` if and only if `p ∣ x`. -/
-theorem coeff_zero_eq_zero_iff_p_dvd (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
-    (hfrob : Function.Surjective (_root_.frobenius A p)) (x : WittVector p A) :
-    x.coeff 0 = 0 ↔ (p : WittVector p A) ∣ x := by
-  refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
-  · obtain ⟨y, hy⟩ := frobenius_surjective p hfrob (x.shift 1)
-    refine ⟨y, ?_⟩
-    rw [mul_comm (p : WittVector p A), ← verschiebung_frobenius, hy]
-    simpa using eq_iterate_verschiebung (x := x) (n := 1) (by simp [hx])
-  · subst hy
-    rw [mul_comm (p : WittVector p A)]
-    exact mul_charP_coeff_zero y
-
 /-- If `algebraMap (WittVector p R) R` is the zeroth Witt coordinate in a scalar tower
 `W₀ → W(R) → R`, then the zeroth Witt coordinate commutes with `W₀`-scalar multiplication. -/
-theorem smul_coeff_zero_of_algebraMap_eq_coeff_zero (p : ℕ) [Fact p.Prime]
+theorem coeff_zero_smul_of_algebraMap_eq_coeff_zero (p : ℕ) [Fact p.Prime]
     {W₀ R : Type*} [CommRing W₀] [CommRing R] [Algebra W₀ R] [Algebra W₀ (WittVector p R)]
     [Algebra (WittVector p R) R] [IsScalarTower W₀ (WittVector p R) R]
     (hR' : ∀ x : WittVector p R, algebraMap (WittVector p R) R x = x.coeff 0)
@@ -188,7 +162,7 @@ include hfrobR hR' in
 private theorem rTensor_algebraLinearMap_bijective :
     Function.Bijective (TensorProduct.AlgebraTensorModule.rTensor (R := W₀)
       (A := WittVector p R) B (Algebra.linearMap (WittVector p R) R)) := by
-  have hR := smul_coeff_zero_of_algebraMap_eq_coeff_zero (W₀ := W₀) p hR'
+  have hR := coeff_zero_smul_of_algebraMap_eq_coeff_zero (W₀ := W₀) p hR'
   have h1 := rTensor_constantCoeff_bijective (R := W₀) p hR hfrobR B fun b ↦ by
     rw [← Nat.cast_smul_eq_nsmul B, CharP.cast_eq_zero, zero_smul]
   have hf_eq : constantCoeffLinearMap p hR =

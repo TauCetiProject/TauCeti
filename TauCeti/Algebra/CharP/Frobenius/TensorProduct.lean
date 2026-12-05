@@ -12,8 +12,11 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 # Frobenius on tensor products
 
 The tensor product of Frobenius endomorphisms agrees with Frobenius on the tensor product over a
-finite field (`TauCeti.tensorProductMap_frobeniusAlgHom_pow`), and surjectivity of Frobenius
-transfers from two algebras to their tensor product (`TauCeti.frobenius_surjective_tensorProduct`).
+finite field (`TauCeti.tensorProductMap_frobeniusAlgHom_pow`); this identity makes Frobenius
+commute with bialgebra comultiplication, allowing the algebra endomorphism to be promoted to a
+bialgebra endomorphism. Over an arbitrary commutative semiring `k`, surjectivity of Frobenius
+transfers from two `k`-algebras to their tensor product
+(`TauCeti.frobenius_surjective_tensorProduct`), which feeds Witt-vector base change.
 
 ## References
 
