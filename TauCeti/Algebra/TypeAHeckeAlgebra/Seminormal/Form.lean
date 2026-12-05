@@ -21,12 +21,13 @@ functions on the standard tableaux of shape `μ`, which carry the seminormal rep
 `TauCeti.TypeAHeckeAlgebra.seminormalRep` of `H_n(q)`, this file constructs the bilinear form for
 which the generators `T_i` act self-adjointly. It is diagonal in the tableau basis `v_U`:
 
-`⟨v_U, v_V⟩ = δ_(U, V) γ_U`, `γ_U = ∏ Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2`,
+`⟨v_U, v_V⟩ = δ_(U, V) γ_U`, `γ_U = ∏ seminormalOffDiag Q e`,
 
 the product running over the pairs of labels `j < k` of `U` with `e = content j - content k ≥ 2`,
 that is, with `k` at least two diagonals below `j`. Each factor is the off-diagonal coefficient
-`TauCeti.TypeAHeckeAlgebra.seminormalOffDiag Q e` of the seminormal form. At `Q = 1` the factors
-are `1 - 1 / e ^ 2`.
+`TauCeti.TypeAHeckeAlgebra.seminormalOffDiag Q e` of the seminormal form, which equals
+`Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2` when `[e]_Q ≠ 0`, for example under the
+split-semisimplicity criterion. At `Q = 1` the factors are `1 - 1 / e ^ 2`.
 
 Exchanging the labels `k` and `k + 1` of `U`, at axial distance `d`, changes only the pair
 `k, k + 1` among these pairs, which gives `γ_(s_k U) E(-d) = γ_U E(d)` with
@@ -41,13 +42,10 @@ and `v_(s_k U)`.
 
 ## Main results
 
-* `TauCeti.TypeAHeckeAlgebra.isAdjointPair_reverse_of_forall_isSelfAdjoint_T`: for any
-  representation of `H_n(q)` and any bilinear form for which the generators act self-adjointly,
-  every element and its image under the reversal anti-involution `T_w ↦ T_(w⁻¹)` act as an adjoint
-  pair.
 * `TauCeti.TypeAHeckeAlgebra.isSelfAdjoint_seminormalForm_seminormalRep_T` and
   `TauCeti.TypeAHeckeAlgebra.isAdjointPair_seminormalForm_seminormalRep_reverse`: the seminormal
-  form is invariant.
+  form is invariant, through
+  `TauCeti.TypeAHeckeAlgebra.isAdjointPair_reverse_of_forall_isSelfAdjoint_T`.
 * `TauCeti.TypeAHeckeAlgebra.forall_isSelfAdjoint_seminormalRep_T_iff`: under the
   split-semisimplicity criterion `[d]_Q ≠ 0` for `0 < d ≤ n`, the invariant forms are exactly the
   scalar multiples of the seminormal form.
@@ -74,56 +72,6 @@ namespace TauCeti.TypeAHeckeAlgebra
 
 open YoungTableau Matrix
 
-/-! ### Forms for which the generators are self-adjoint -/
-
-section Representation
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {q : Rˣ} {n : ℕ}
-  {ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M} {B : LinearMap.BilinForm R M}
-
-/-- If the generators of `H_n(q)` act self-adjointly for a bilinear form `B`, then every element `x`
-and its reversal `x*`, with `T_w* = T_(w⁻¹)`, act as an adjoint pair:
-`B (x • u) v = B u (x* • v)`. -/
-theorem isAdjointPair_reverse_of_forall_isSelfAdjoint_T (hB : ∀ i, B.IsSelfAdjoint (ρ (T q i)))
-    (x : TypeAHeckeAlgebra R q n) : LinearMap.IsAdjointPair B B (ρ x) (ρ (reverse q x)) := by
-  have hx : x ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    rw [reverse_T]
-    exact hB i
-  | algebraMap r =>
-    rw [reverse_algebraMap, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
-    exact LinearMap.isAdjointPair_one.smul r
-  | add x y _ _ hx hy =>
-    rw [map_add, map_add, map_add]
-    exact hx.add hy
-  | mul x y _ _ hx hy =>
-    rw [reverse_mul, map_mul, map_mul]
-    exact hx.mul hy
-
-/-- If the generators of `H_n(q)` act self-adjointly for a bilinear form, so do the additive
-Jucys–Murphy elements. -/
-theorem isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T
-    (hB : ∀ i, B.IsSelfAdjoint (ρ (T q i))) (i : Fin n) :
-    B.IsSelfAdjoint (ρ (additiveJucysMurphy q i)) := by
-  obtain ⟨k, hk⟩ := i
-  induction k with
-  | zero =>
-    have : NeZero n := ⟨by omega⟩
-    rw [show (⟨0, hk⟩ : Fin n) = 0 from rfl, additiveJucysMurphy_zero, map_zero]
-    exact LinearMap.isAdjointPair_zero
-  | succ k ih =>
-    have hT := hB ⟨k, by omega⟩
-    have h := ((hT.mul (ih (by omega))).mul hT).add (hT.smul (↑q⁻¹ : R))
-    rw [← mul_assoc] at h
-    rw [additiveJucysMurphy_succ, map_add, map_mul, map_mul, map_smul]
-    exact h
-
-end Representation
-
 variable {K : Type*} [Field K] {μ : YoungDiagram}
 
 /-! ### The weights -/
@@ -134,7 +82,8 @@ variable (Q : K)
 
 /-- The weight `γ_U` of a standard tableau `U` in the seminormal form: the product, over the pairs
 of labels `j < k` whose contents differ by `e = content j - content k > 1`, of the off-diagonal
-coefficient `seminormalOffDiag Q e = Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2`. -/
+coefficient `seminormalOffDiag Q e`, which equals `Q [e + 1]_Q [e - 1]_Q / [e]_Q ^ 2` when
+`[e]_Q ≠ 0`. -/
 noncomputable def seminormalGamma (U : StandardYoungTableau μ) : K :=
   ∏ p : Fin μ.card × Fin μ.card with
       p.1 < p.2 ∧ 1 < labelContent U.toTableau p.1 - labelContent U.toTableau p.2,
@@ -338,7 +287,7 @@ private theorem swapOrSelf_involutive (k : ℕ) (hk : k + 1 < μ.card) :
   by_cases h : |axialDistance U.toTableau k hk| = 1
   · simp only [swapOrSelf, h, ↓reduceDIte]
   · have h' : ¬|axialDistance (U.swap k hk h).toTableau k hk| = 1 := by
-      rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+      rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
     simp only [swapOrSelf, h, h', ↓reduceDIte, StandardYoungTableau.swap_swap]
 
 /-- The off-diagonal part `E(d) ψ(s_k U)` of the action of `g_k = q T_k` at a standard tableau `U`,
@@ -352,8 +301,8 @@ private theorem seminormalRep_T_apply_eq (i : Fin (μ.card - 1)) (hk : (i : ℕ)
     (ψ : StandardYoungTableau μ → K) (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (T q i) ψ U = (↑q⁻¹ : K) *
       (seminormalDiag ((q : K) ^ 2) (axialDistance U.toTableau i hk) * ψ U +
-        offDiagPart ((q : K) ^ 2) i hk ψ U) :=
-  seminormalRep_T_apply i ψ U
+        offDiagPart ((q : K) ^ 2) i hk ψ U) := by
+  rw [seminormalRep_T_apply, offDiagPart]
 
 /-- A generator acts self-adjointly for a diagonal form whose weights satisfy the exchange relation
 of `seminormalGamma_swap_mul`. -/
@@ -374,7 +323,7 @@ private theorem isSelfAdjoint_seminormalRep_T_of_swap (β : StandardYoungTableau
     by_cases h : |axialDistance U.toTableau i hk| = 1
     · simp only [h, ↓reduceDIte, zero_mul, mul_zero]
     · simp only [h, ↓reduceDIte, StandardYoungTableau.swap_swap,
-        StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+        StandardYoungTableau.axialDistance_swap, abs_neg]
       linear_combination -(φ U * ψ (U.swap i hk h)) * hβ U i hk h
   simp only [Matrix.toBilin'_apply', dotProduct, mulVec_diagonal, seminormalRep_T_apply_eq i hk]
   rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
@@ -431,13 +380,13 @@ private theorem apply_single_swap_mul {B : LinearMap.BilinForm K (StandardYoungT
       B (Pi.single U 1) (Pi.single U 1) *
         seminormalOffDiag ((q : K) ^ 2) (axialDistance U.toTableau k hk) := by
   have h' : |axialDistance (U.swap k hk h).toTableau k hk| ≠ 1 := by
-    rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+    rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
   have hne := U.swap_ne_self k hk h
   have hT := hB ⟨k, by omega⟩ (Pi.single U 1) (Pi.single (U.swap k hk h) 1)
   rw [seminormalRep_T_single_of_abs_ne_one (i := ⟨k, by omega⟩) U h,
     seminormalRep_T_single_of_abs_ne_one (i := ⟨k, by omega⟩) (U.swap k hk h) h'] at hT
-  simp only [StandardYoungTableau.swap_swap, StandardYoungTableau.toTableau_swap,
-    axialDistance_relabel_swap, neg_neg, map_add, map_smul,
+  simp only [StandardYoungTableau.swap_swap, StandardYoungTableau.axialDistance_swap,
+    neg_neg, map_add, map_smul,
     LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, apply_single_single_eq_zero hB hne.symm,
     mul_zero, zero_add] at hT
   have hq : (↑q⁻¹ : K) ≠ 0 := q⁻¹.ne_zero

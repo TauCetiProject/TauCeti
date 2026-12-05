@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 public import TauCeti.GroupTheory.Coxeter.Hecke.Reverse
@@ -59,6 +60,9 @@ Murphy's elements `m_st` (`TauCeti.TypeAHeckeAlgebra.reverse_murphyElement`).
   `T_(w⁻¹)`.
 * `TauCeti.TypeAHeckeAlgebra.toInfinite_reverse`: the embedding into the infinite algebra
   intertwines the two reversals.
+* `TauCeti.TypeAHeckeAlgebra.isAdjointPair_reverse_of_forall_isSelfAdjoint_T`: for any
+  representation of `H_n(q)` and any bilinear form for which the generators act self-adjointly,
+  every element and its reversal act as an adjoint pair.
 
 ## References
 
@@ -296,5 +300,37 @@ theorem toInfinite_reverse (x : TypeAHeckeAlgebra R q n) :
 theorem reverseOpEquiv_symm_apply (x : (TypeAHeckeAlgebra R q n)ᵐᵒᵖ) :
     (reverseOpEquiv q).symm x = reverse q (unop x) := by
   rw [AlgEquiv.symm_apply_eq, ← op_reverse, reverse_reverse, op_unop]
+
+/-! ### Forms for which the generators are self-adjoint -/
+
+section Representation
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+  {ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M} {B : LinearMap.BilinForm R M}
+
+/-- If the generators of `H_n(q)` act self-adjointly for a bilinear form `B`, then every element `x`
+and its reversal `x*`, with `T_w* = T_(w⁻¹)`, act as an adjoint pair:
+`B (x • u) v = B u (x* • v)`. -/
+theorem isAdjointPair_reverse_of_forall_isSelfAdjoint_T (hB : ∀ i, B.IsSelfAdjoint (ρ (T q i)))
+    (x : TypeAHeckeAlgebra R q n) : LinearMap.IsAdjointPair B B (ρ x) (ρ (reverse q x)) := by
+  have hx : x ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
+    rw [adjoin_range_T]
+    trivial
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx =>
+    obtain ⟨i, rfl⟩ := hx
+    rw [reverse_T]
+    exact hB i
+  | algebraMap r =>
+    rw [reverse_algebraMap, AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+    exact LinearMap.isAdjointPair_one.smul r
+  | add x y _ _ hx hy =>
+    rw [map_add, map_add, map_add]
+    exact hx.add hy
+  | mul x y _ _ hx hy =>
+    rw [reverse_mul, map_mul, map_mul]
+    exact hx.mul hy
+
+end Representation
 
 end TauCeti.TypeAHeckeAlgebra

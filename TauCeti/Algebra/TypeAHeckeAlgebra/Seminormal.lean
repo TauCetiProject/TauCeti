@@ -654,9 +654,9 @@ theorem seminormalRep_T_single_of_abs_ne_one (i : Fin (μ.card - 1)) (U : Standa
   by_cases hV' : V = U.swap i (by omega) h
   · subst hV'
     have h' : ¬|axialDistance (U.swap i (by omega) h).toTableau i (by omega)| = 1 := by
-      rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+      rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
     rw [dite_eq_right h', StandardYoungTableau.swap_swap, Pi.single_eq_same, Pi.single_eq_of_ne hV,
-      Pi.single_eq_same, StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap]
+      Pi.single_eq_same, StandardYoungTableau.axialDistance_swap]
     ring
   rw [Pi.single_eq_of_ne hV, Pi.single_eq_of_ne hV']
   split_ifs with h'
@@ -688,7 +688,7 @@ theorem seminormalRep_T_single_of_abs_eq_one (i : Fin (μ.card - 1)) (U : Standa
     · ring
     · intro hVU
       subst hVU
-      rw [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg] at h
+      rw [StandardYoungTableau.axialDistance_swap, abs_neg] at h
       exact h' h
 
 /-- The additive Jucys–Murphy elements act on extensions by zero of tableau functions by the

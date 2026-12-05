@@ -172,7 +172,7 @@ private theorem single_mem_seminormalMatrices
       obtain ⟨k, hk, h, rfl⟩ := hUV
       rename_i U _
       have h' : |axialDistance (U.swap k hk h).toTableau k hk| ≠ 1 := by
-        rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+        rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
       have hfwd := single_swap_mem_seminormalMatrices (hμ := hμ) hn U k hk h
       have hbwd := single_swap_mem_seminormalMatrices (hμ := hμ) hn _ k hk h'
       rw [StandardYoungTableau.swap_swap] at hbwd
